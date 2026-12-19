@@ -1,4 +1,4 @@
-import type { Assignment, DispatchPlan, IncidentView, Priority } from "@/lib/api/types";
+import type { Assignment, DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
 import { ALERT_TITLE_VI, UNASSIGNED_REASON_VI } from "@/lib/vocab";
 
 /**
@@ -121,6 +121,79 @@ export function splitSummaryVi(
     helped !== null ? `đội hỗ trợ chở ${helped}` : null,
   ].filter(Boolean);
   return `Tách cho ${support.length + 1} đội${parts.length ? `: ${parts.join(", ")}` : ""}${total}`;
+}
+
+/**
+ * Các đội chỉ huy chọn được cho một lệnh khi đổi đội trước lúc duyệt (F14 T022): đội đang đề xuất cho lệnh luôn có;
+ * thêm đội đang sẵn sàng, không bị phương án khác còn chờ duyệt giữ (cả lệnh chính lẫn đội hỗ trợ), không phải đội hỗ
+ * trợ trong phương án này. Đội đề xuất đứng đầu, các đội còn lại theo thứ tự danh sách đội.
+ */
+export function swapOptions(
+  plan: Pick<DispatchPlan, "plan_id" | "assignments" | "support_assignments">,
+  incidentId: string,
+  teams: readonly Team[],
+  otherPlans: readonly Pick<DispatchPlan, "plan_id" | "status" | "assignments" | "support_assignments">[] = [],
+): Team[] {
+  const order = plan.assignments.find((a) => a.incident_id === incidentId);
+  if (!order) return [];
+  const helpers = new Set((Array.isArray(plan.support_assignments) ? plan.support_assignments : []).map((s) => s.team_id));
+  const reserved = new Set<string>();
+  for (const p of otherPlans) {
+    if (p.plan_id === plan.plan_id || p.status !== "DE_XUAT") continue;
+    for (const a of p.assignments) reserved.add(a.team_id);
+    for (const s of Array.isArray(p.support_assignments) ? p.support_assignments : []) reserved.add(s.team_id);
+  }
+  const proposed = teams.find((t) => t.team_id === order.team_id);
+  const out: Team[] = proposed ? [proposed] : [];
+  for (const t of teams) {
+    if (t.team_id === order.team_id) continue;
+    if (t.status !== "san_sang") continue;
+    if (reserved.has(t.team_id) || helpers.has(t.team_id)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+/**
+ * Phần `swaps` gửi kèm quyết định: chỉ lệnh có trong `approve` và chỉ khi khác đội máy đề xuất. Từ chối hết
+ * (`approve` rỗng) thì rỗng; chọn lại đúng đội đề xuất cũng không gửi.
+ */
+export function swapsFor(
+  plan: Pick<DispatchPlan, "assignments">,
+  picked: Iterable<string>,
+  chosen: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const approved = new Set(picked);
+  const out: Record<string, string> = {};
+  for (const a of plan.assignments) {
+    if (!approved.has(a.incident_id)) continue;
+    const teamId = chosen[a.incident_id];
+    if (teamId && teamId !== a.team_id) out[a.incident_id] = teamId;
+  }
+  return out;
+}
+
+/**
+ * Các lệnh được duyệt trùng đội sau khi đổi, theo thứ tự phương án. Đổi chéo hai đội là hợp lệ (mỗi đội vẫn một
+ * lệnh); lệnh bỏ tick không được xét.
+ */
+export function swapConflicts(
+  plan: Pick<DispatchPlan, "assignments">,
+  picked: Iterable<string>,
+  chosen: Readonly<Record<string, string>>,
+): string[] {
+  const approved = new Set(picked);
+  const byTeam = new Map<string, string[]>();
+  for (const a of plan.assignments) {
+    if (!approved.has(a.incident_id)) continue;
+    const teamId = chosen[a.incident_id] ?? a.team_id;
+    const list = byTeam.get(teamId);
+    if (list) list.push(a.incident_id);
+    else byTeam.set(teamId, [a.incident_id]);
+  }
+  const clash = new Set<string>();
+  for (const ids of byTeam.values()) if (ids.length > 1) ids.forEach((id) => clash.add(id));
+  return plan.assignments.filter((a) => clash.has(a.incident_id)).map((a) => a.incident_id);
 }
 
 /**

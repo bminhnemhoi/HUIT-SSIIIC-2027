@@ -27,6 +27,9 @@ import {
   splitPlans,
   splitSummaryVi,
   supportOf,
+  swapConflicts,
+  swapOptions,
+  swapsFor,
   floodAware,
   floodNotesVi,
   routeNoteVi,
@@ -38,6 +41,7 @@ import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NAR
 import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
+import { TeamSwap, teamDisplayName } from "./team-swap";
 
 /** Thẻ nổi che bản đồ: cột trái 88 + 352 + 12, cột phải 16 + 432 + 12, thanh trên 72, dải đội 72. */
 /** Phần bản đồ bị khối dính mép che (H-06): khối trái 348 px, cột phải 400 px khi có tờ lệnh, thanh nút đáy 40 px. */
@@ -125,8 +129,10 @@ export function DispatchView() {
     <PlanSheet
       key={plan.plan_id}
       plan={plan}
+      otherPlans={plans.data ?? []}
       incById={incById}
       teamById={teamById}
+      teams={teams.data ?? []}
       picked={picked}
       onPicked={setPicked}
       focus={focus}
@@ -298,8 +304,10 @@ function EmptySheet() {
 /** Tờ lệnh: mỗi lệnh một dòng giấy với thời gian đi viết to; chỉ huy chọn rồi phê duyệt. */
 function PlanSheet({
   plan,
+  otherPlans,
   incById,
   teamById,
+  teams,
   picked,
   onPicked,
   focus,
@@ -307,8 +315,10 @@ function PlanSheet({
   onApproved,
 }: {
   plan: DispatchPlan;
+  otherPlans: DispatchPlan[];
   incById: Map<string, IncidentView>;
   teamById: Map<string, Team>;
+  teams: Team[];
   picked: Set<string>;
   onPicked: (s: Set<string>) => void;
   focus: string | null;
@@ -318,7 +328,11 @@ function PlanSheet({
   const identity = useIdentity();
   const decide = useDecidePlan();
   const [note, setNote] = useState("");
+  // F14 T022: đổi đội trước khi duyệt (incident_id → team_id). Giữ nguyên qua các lần danh sách đội tự cập nhật.
+  const [swapped, setSwapped] = useState<Record<string, string>>({});
   const isChief = identity.role === "chi_huy";
+  const deciding = planStatus(plan) === "DE_XUAT";
+  const canSwapRows = isChief && deciding;
   const etaBasis = etaBasisVi(plan.closures_snapshot);
   // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
   // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
@@ -330,13 +344,43 @@ function PlanSheet({
       : null;
   const stops = stopOrder(plan.assignments);
 
+  const chosen = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const a of plan.assignments) out[a.incident_id] = swapped[a.incident_id] ?? a.team_id;
+    return out;
+  }, [plan.assignments, swapped]);
+  const conflicts = useMemo(() => new Set(swapConflicts(plan, picked, chosen)), [plan, picked, chosen]);
+  // Đội đã đổi không còn trong danh sách chọn được (vừa nhận nhiệm vụ khác): giữ lựa chọn, khóa nút duyệt cho tới khi
+  // chọn lại. Lệnh bỏ tick không xét trùng hay khóa.
+  const stalePicked = plan.assignments.some((a) => {
+    const chosenId = chosen[a.incident_id];
+    if (!picked.has(a.incident_id) || chosenId === a.team_id) return false;
+    if (supportOf(plan, a.incident_id).length > 0) return false;
+    return !swapOptions(plan, a.incident_id, teams, otherPlans).some((t) => t.team_id === chosenId);
+  });
+  const locked = conflicts.size > 0 || stalePicked;
+
+  const setSwap = (incidentId: string, teamId: string) => {
+    const proposed = plan.assignments.find((a) => a.incident_id === incidentId)?.team_id;
+    setSwapped((prev) => {
+      const next = { ...prev };
+      if (teamId === proposed) delete next[incidentId];
+      else next[incidentId] = teamId;
+      return next;
+    });
+  };
+
   // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
   const send = (approve: string[]) =>
-    void sendDecision(decide.mutateAsync, { planId: plan.plan_id, body: { approve, note: note.trim() } }, (p) => {
-      const { title, description } = decisionToastVi(p, approve.length);
-      toast.success(title, { description });
-      onApproved(approve.length);
-    });
+    void sendDecision(
+      decide.mutateAsync,
+      { planId: plan.plan_id, body: { approve, note: note.trim(), swaps: swapsFor(plan, approve, chosen) } },
+      (p) => {
+        const { title, description } = decisionToastVi(p, approve.length);
+        toast.success(title, { description });
+        onApproved(approve.length);
+      },
+    );
 
   const roleTip = "Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). Đổi vai trò demo ở thanh trên.";
   const toggle = (id: string, on: boolean) => {
@@ -371,6 +415,15 @@ function PlanSheet({
           const support = supportOf(plan, a.incident_id);
           const split = splitSummaryVi(a, support);
           const route = routeNoteVi(a, aware);
+          // F14 T022: chỉ huy đổi đội cho lệnh (trừ sự vụ đã tách cho nhiều đội).
+          const chosenId = chosen[a.incident_id] ?? a.team_id;
+          const changed = chosenId !== a.team_id;
+          const chosenTeam = teamById.get(chosenId);
+          const options = canSwapRows && support.length === 0 ? swapOptions(plan, a.incident_id, teams, otherPlans) : [];
+          const stale = canSwapRows && changed && !options.some((t) => t.team_id === chosenId);
+          const clash = conflicts.has(a.incident_id);
+          const people = inc?.people_count ?? a.people_total ?? null;
+          const shortCapacity = changed && chosenTeam && people != null && chosenTeam.capacity < people;
           return (
             <li
               key={a.incident_id}
@@ -393,10 +446,51 @@ function PlanSheet({
                   <PriorityGlyph priority={inc?.priority ?? null} size={11} />
                   <span className="truncate">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
                 </p>
-                <p className="mt-0.5 truncate text-xs text-ink-soft">
-                  {team?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? a.team_id} · {TEAM_MODE_VI[a.mode] ?? a.mode}
-                  {stop && ` · điểm ${stop.n}/${stop.of}`}
-                </p>
+                {canSwapRows && support.length === 0 ? (
+                  <div className="mt-1.5">
+                    <TeamSwap
+                      incidentId={a.incident_id}
+                      options={options}
+                      value={chosenId}
+                      chosenTeam={chosenTeam}
+                      onChange={(teamId) => setSwap(a.incident_id, teamId)}
+                      stale={stale}
+                    />
+                    {changed && (
+                      <p className="mt-0.5 text-xs text-ink-soft">
+                        {teamDisplayName(chosenTeam, chosenId)} · {TEAM_MODE_VI[chosenTeam?.mode ?? a.mode] ?? a.mode}
+                      </p>
+                    )}
+                    {changed && (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+                        <span>Máy đề xuất: {teamDisplayName(team, a.team_id)}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSwap(a.incident_id, a.team_id)}
+                          className="font-medium text-primary underline underline-offset-2"
+                        >
+                          Dùng lại đội đề xuất
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-0.5 truncate text-xs text-ink-soft">
+                      {teamDisplayName(team, a.team_id)} · {TEAM_MODE_VI[a.mode] ?? a.mode}
+                      {stop && ` · điểm ${stop.n}/${stop.of}`}
+                    </p>
+                    {canSwapRows && support.length > 0 && (
+                      <p className="text-xs text-ink-soft">Sự vụ đã chia cho nhiều đội nên chưa đổi được đội.</p>
+                    )}
+                  </>
+                )}
+                {clash && (
+                  <p className="mt-1 flex items-start gap-1 text-xs font-medium text-p1-ink">
+                    <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                    Đội này đã nhận một lệnh khác trong phương án
+                  </p>
+                )}
                 {inc && inc.state !== "PROPOSED" && (
                   <p className="text-xs text-review-ink">Hiện: {STATE_VI[inc.state]}</p>
                 )}
@@ -406,30 +500,40 @@ function PlanSheet({
                     <ul aria-label={`Đội hỗ trợ cho ${inc?.ticket_code ?? a.incident_id}`}>
                       {support.map((s) => (
                         <li key={s.teamId} className="truncate">
-                          Hỗ trợ: {teamById.get(s.teamId)?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? s.teamId}
+                          Hỗ trợ: {teamDisplayName(teamById.get(s.teamId), s.teamId)}
                           {s.carried !== null && ` · chở ${s.carried} người`}
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
-                {capWarn && (
+                {shortCapacity && (
+                  <p className="flex items-start gap-1 text-xs font-medium text-ink">
+                    <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                    Đội chở {chosenTeam.capacity} người, sự vụ có {people} người
+                  </p>
+                )}
+                {!changed && capWarn && (
                   <p className="flex items-start gap-1 text-xs font-medium text-ink">
                     <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
                     Vượt sức chứa: {capWarn}
                   </p>
                 )}
-                {route && (
+                {!changed && route && (
                   <p className={cn("flex items-start gap-1 text-xs", route.warn ? "font-medium text-ink" : "text-ink-soft")}>
                     {route.warn && <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />}
                     {route.text}
                   </p>
                 )}
               </div>
-              <p className="text-right">
-                <span className="num text-[2rem]">{Math.round(a.eta_minutes)}′</span>
-                <span className="block text-[0.6875rem] text-ink-soft">ước tính</span>
-              </p>
+              {changed ? (
+                <p className="max-w-28 text-right text-xs text-ink-soft">Thời gian tới sẽ tính lại khi duyệt</p>
+              ) : (
+                <p className="text-right">
+                  <span className="num text-[2rem]">{Math.round(a.eta_minutes)}′</span>
+                  <span className="block text-[0.6875rem] text-ink-soft">ước tính</span>
+                </p>
+              )}
             </li>
           );
         })}
@@ -484,7 +588,7 @@ function PlanSheet({
               <Gate allowed={isChief} tip={roleTip}>
                 <Button
                   className="h-11 flex-1 rounded-full"
-                  disabled={!isChief || decide.isPending || picked.size === 0}
+                  disabled={!isChief || decide.isPending || picked.size === 0 || locked}
                   onClick={() => send([...picked])}
                 >
                   {decide.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
@@ -508,6 +612,13 @@ function PlanSheet({
                 >
                   Gửi thử để xem lá chắn chính sách
                 </button>
+              </p>
+            )}
+            {locked && (
+              <p role="status" className="text-xs font-medium text-p1-ink">
+                {conflicts.size > 0
+                  ? "Chưa phê duyệt được: có đội trùng giữa các lệnh được duyệt."
+                  : "Chưa phê duyệt được: đội đã chọn không còn sẵn sàng."}
               </p>
             )}
             <ErrorNotice error={decide.error} />
