@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
@@ -32,6 +33,7 @@ MSG_HOA_THINH = (
     "Cứu với nước lên tới mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có 3 người kẹt trên mái"
 )
 MSG_SON_THANH = "Cứu với nước lên tới mái nhà ở xã Sơn Thành, huyện Tây Hòa, Phú Yên, có 3 người kẹt trên mái"
+RESHARE_SON_THANH = "Mọi người xem video này, ông cụ ngồi trên nóc nhà kêu cứu ở xã Sơn Thành, huyện Tây Hòa, nước cuồn cuộn. Share mạnh!"
 MSG_NO_PLACE = "cứu với nước lên nhanh lắm, cả nhà đang trên mái"
 OUT_OF_SCOPE = "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách"
 
@@ -100,8 +102,11 @@ def test_lists_show_own_communes_and_incidents_without_a_commune(scoped):
     assert ids["hoa_thinh"] in listed
     assert ids["no_place"] in listed  # chưa biết xã: không được rơi khỏi hàng đợi (R7, I6)
     assert ids["son_thanh"] not in listed
+    center = client.app.state.center  # pyright: ignore
+    waiting = center.ingest(RESHARE_SON_THANH, Channel.ZALO).incident_id
+    assert waiting in center.pending_reviews()  # có thật trong hàng chờ duyệt, nên vế dưới không rỗng
     reviews = set(client.get("/api/reviews").json())
-    assert ids["son_thanh"] not in reviews
+    assert waiting not in reviews
 
 
 def test_an_account_with_two_communes_sees_both(scoped):
@@ -170,3 +175,36 @@ def test_event_stream_skips_other_communes(scoped):
     assert ids["hoa_thinh"] in body
     assert ids["no_place"] in body
     assert ids["son_thanh"] not in body
+
+
+def _incident_routes() -> list[tuple[str, str]]:
+    return sorted(
+        (method, rc.path)
+        for rc in iter_route_contexts(api.app.routes)
+        if "{incident_id}" in rc.path
+        for method in (rc.methods or set()) - {"HEAD"}
+    )
+
+
+def test_the_audit_sees_the_incident_routes():
+    assert len(_incident_routes()) >= 20
+
+
+@pytest.mark.parametrize(
+    ("method", "path"), _incident_routes(), ids=[f"{m} {p}" for m, p in _incident_routes()]
+)
+def test_every_incident_route_refuses_another_commune_first(scoped, method: str, path: str):
+    """Mọi điểm vào có sự vụ trên đường dẫn từ chối sự vụ xã khác TRƯỚC khi xét thân yêu cầu: thân rỗng mà vẫn ra 403 ngoài
+    phạm vi (chứ không phải 422) thì phụ thuộc ``require`` đã chặn, không trông vào lớp dịch vụ (FR-012)."""
+    client, ids = scoped
+    url = path.replace("{incident_id}", ids["son_thanh"]).replace("{household_id}", "H-0001")
+    answers = []
+    for user in (
+        "truc-hoa-thinh",
+        "chi-huy-hoa-thinh",
+    ):  # mỗi thao tác cho ít nhất một trong hai vai bàn trực
+        client.cookies.clear()
+        assert login(client, user).status_code == 200
+        r = client.request(method, url, json={} if method != "GET" else None)
+        answers.append((r.status_code, r.json().get("detail") if r.status_code == 403 else None))
+    assert (403, OUT_OF_SCOPE) in answers, answers
