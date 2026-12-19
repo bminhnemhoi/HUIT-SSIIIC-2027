@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from cuunan.cards.builder import TaskCard
+from cuunan.comms.outbound import MemoryOutbox
 from cuunan.domain.models import (
     CitizenMessage,
     DispatchPlan,
@@ -74,6 +75,8 @@ class MemoryStore:
     active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
     outbox: list[CitizenMessage] = field(default_factory=list)
+    # F16 T038: trạng thái gửi của từng tin trong hộp thư đi (một dòng mỗi tin, khóa chống gửi trùng)
+    outbound: MemoryOutbox = field(default_factory=MemoryOutbox)
     citizen_replies: dict[str, CitizenReply] = field(default_factory=dict)
     alerts_sent: set[str] = field(default_factory=set)
     # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
@@ -174,6 +177,7 @@ class MemoryStore:
             ):
                 table.clear()
             self.outbox.clear()
+            self.outbound.clear()
             self.alerts_sent.clear()
             with self._events_lock:
                 self._events.clear()

@@ -101,6 +101,7 @@ CATALOGUE = frozenset(
         "HANDOVER",
         "TEAM:DA_TOI",
         "CITIZEN:REPLY",
+        "OUTBOX:FAILED",  # F16 GĐ1 T038: hết đường gửi, bàn trực thấy "chưa gửi được"
         "CLOSURE:THEM",
         "CLOSURE:GO",
         "HOUSEHOLD:STATUS",

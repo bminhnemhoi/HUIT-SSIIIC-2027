@@ -5,10 +5,10 @@ Bộ nối ở đây là bản giả lập: không có mạng, không có số t
 
 from __future__ import annotations
 
-import dataclasses
 from datetime import timedelta
 
 import pytest
+
 from cuunan.comms.channels.fake_template import FakeTemplateAdapter
 from cuunan.comms.outbound import (
     BACKOFF,
@@ -18,10 +18,10 @@ from cuunan.comms.outbound import (
     OutboundWorker,
     SendOutcome,
 )
-
 from cuunan.comms.templates import render
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import PlanDecision
+from cuunan.store.sqlite import SqliteStore
 from tests.conftest import T0, Clock
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1
 
@@ -79,7 +79,7 @@ def test_transient_failure_retried_once_delivered(center, clock, commander, team
     iid = _en_route(center, commander, team_lead)
     row = _row(center, "DOI_DANG_DEN")
     assert (row.status, row.attempts, row.incident_id) == ("cho_gui", 0, iid)
-    assert not center.outbound.add(dataclasses.replace(row, item_id="out-lan-hai"))
+    assert not center.outbound.add(row.model_copy(update={"item_id": "out-lan-hai"}))
     assert len([i for i in center.outbound.items() if i.idempotency_key == row.idempotency_key]) == 1
 
     zalo = FlakyAdapter(Channel.ZALO, {"DOI_DANG_DEN": 2})
@@ -141,7 +141,7 @@ def test_backoff_then_undelivered_after_five_attempts():
 def test_replay_messages_are_never_sent():
     """Tin của kênh phát lại không bao giờ tới bộ nối (AC-F16-06)."""
     outbox = MemoryOutbox()
-    assert outbox.add(dataclasses.replace(_item("k-replay", channel=Channel.REPLAY), status="da_gui"))
+    assert outbox.add(_item("k-replay", channel=Channel.REPLAY).model_copy(update={"status": "da_gui"}))
     zalo = FlakyAdapter(Channel.ZALO)
     worker = OutboundWorker(
         outbox, {Channel.ZALO: zalo}, clock=Clock(), can_sms=lambda _: True, on_failed=lambda _: None
@@ -198,3 +198,20 @@ def test_provider_template_approved_is_sent_on_the_first_channel(center, command
     worker.run_once()
     row = _row(center, "DOI_DANG_DEN")
     assert (row.status, row.fallback_used, row.message.channel) == ("da_gui", False, Channel.ZALO)
+
+
+def test_rows_survive_a_restart_and_a_half_sent_row_is_retried(tmp_path):
+    """Kho SQLite giữ hàng đợi qua lần tắt máy; dòng đang gửi dở về "chờ gửi" để lượt sau gửi tiếp."""
+    path = tmp_path / "store.sqlite"
+    store = SqliteStore(path)
+    with store.lock:
+        store.outbound.add(_item("k-cho"))
+        store.outbound.add(_item("k-dang").model_copy(update={"status": "dang_gui", "attempts": 1}))
+        store.outbound.add(_item("k-xong").model_copy(update={"status": "da_gui", "attempts": 1}))
+    store.close(commit=False)
+    again = SqliteStore(path)
+    try:
+        rows = {i.idempotency_key: (i.status, i.attempts) for i in again.outbound.items()}
+        assert rows == {"k-cho": ("cho_gui", 0), "k-dang": ("cho_gui", 1), "k-xong": ("da_gui", 1)}
+    finally:
+        again.close(commit=False)

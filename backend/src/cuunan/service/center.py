@@ -37,7 +37,8 @@ from cuunan.auth.permissions import (
 from cuunan.auth.scope import OUT_OF_SCOPE_HOUSEHOLD_VI, OUT_OF_SCOPE_VI, ScopeReason, UserScope
 from cuunan.cards.builder import TaskCard, revoke_card, update_card
 from cuunan.cards.builder import build_card as build_task_card
-from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, OutboundItem, Recipient
+from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, Recipient
+from cuunan.comms.outbound import ChannelAdapter, MemoryOutbox, OutboundItem, OutboundWorker
 from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
@@ -2522,7 +2523,7 @@ class CommandCenter:
             once = f"tin-dan:{item.idempotency_key[:32]}"
             if decision is None or incident_id is None or self.ledger.find(once) is not None:
                 return False
-            self._deliver(msg, incident_id, decision, once=once)
+            self._deliver(msg, incident_id, decision, once=once, queue_key=item.idempotency_key)
             return True
 
     def _send_reply_choice(self, msg: CitizenMessage) -> bool:
@@ -2569,10 +2570,12 @@ class CommandCenter:
         extra: dict[str, Any] | None = None,
         *,
         once: str | None = None,
+        queue_key: str | None = None,
     ) -> None:
-        """Đưa tin vào hộp thư đi và ghi ``OUTBOX`` kèm dấu vết của cổng (AC-F18-15)."""
+        """Đưa tin vào hộp thư đi và ghi ``OUTBOX`` kèm dấu vết của cổng (AC-F18-15); tin có kênh đẩy thì thêm một dòng
+        vào hàng đợi gửi (F16 T038), khóa là ``queue_key`` hoặc băm của tin và bản ghi ``OUTBOX``."""
         self.store.outbox.append(msg)
-        self.ledger.append(
+        entry = self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="truyen-thong",
             action="OUTBOX",
@@ -2587,6 +2590,10 @@ class CommandCenter:
             idempotency_key=once,
         )
         self.store.emit("outbox", self.now(), {"incident_id": incident_id, **msg.model_dump(mode="json")})
+        if queue_key is None:
+            parts = [msg.contact_ref, msg.ticket_code, incident_id, msg.template_id, entry.seq]
+            queue_key = hashlib.sha256(json.dumps(parts, separators=(",", ":")).encode()).hexdigest()
+        self._queue_outbound(msg, incident_id, queue_key)
         if (
             msg.template_id == "CON_NGUY_HIEM"
             and msg.contact_ref is not None
@@ -2596,6 +2603,63 @@ class CommandCenter:
             self.reply_router.record_prompt(
                 ReplyPrompt(incident_id, msg.contact_ref, msg.ticket_code, msg.template_id, self.now())
             )
+
+    def _queue_outbound(self, msg: CitizenMessage, incident_id: str, key: str) -> None:
+        """(Dưới khóa kho) Tin phát lại vào hàng ở ``da_gui``, không bao giờ tới bộ nối (AC-F16-06); tin của kênh đẩy có
+        khóa liên lạc thì ``cho_gui``. Tin trang web và tin không có khóa liên lạc không có kênh đẩy: chỉ ở hộp thư đi."""
+        if msg.channel == Channel.REPLAY:
+            status = "da_gui"
+        elif msg.channel in _REPLY_CHANNELS and msg.contact_ref is not None:
+            status = "cho_gui"
+        else:
+            return
+        self.store.outbound.add(
+            OutboundItem(
+                item_id=new_id("out"),
+                idempotency_key=key,
+                message=msg,
+                status=status,
+                next_attempt_at=self.now(),
+                incident_id=incident_id,
+            )
+        )
+
+    @property
+    def outbound(self) -> MemoryOutbox:
+        """Hàng đợi gửi của hộp thư đi (một dòng mỗi tin có kênh đẩy)."""
+        return self.store.outbound
+
+    def outbound_worker(self, adapters: Mapping[Channel, ChannelAdapter]) -> OutboundWorker:
+        """Tiến trình gửi trên hàng đợi của kho (F16 T038), dưới khóa kho để kho bền ghi xuống đĩa mỗi lượt. Chỉ dựng
+        khi có bộ nối; ở OFFLINE không dựng, tin nằm ở ``cho_gui`` (contracts/outbound-queue.md bước 5)."""
+        return OutboundWorker(
+            self.store.outbound,
+            adapters,
+            clock=self.now,
+            can_sms=self._can_sms,
+            on_failed=self._outbound_failed,
+            lock=self.store.lock,
+        )
+
+    def _can_sms(self, contact_ref: str | None) -> bool:
+        """Khóa liên lạc trỏ tới một số điện thoại trong kho PII (khóa của bộ nối Zalo thì không)."""
+        value = self.vault.reveal(contact_ref) if contact_ref is not None else None
+        return value is not None and looks_like_phone(value)
+
+    def _outbound_failed(self, item: OutboundItem) -> None:
+        """(Dưới khóa kho) Hết đường gửi: một ``OUTBOX:FAILED``, không ghi số, khóa liên lạc hay nội dung tin."""
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="truyen-thong",
+            action="OUTBOX:FAILED",
+            incident_id=item.incident_id,
+            payload={
+                "template_id": item.message.template_id,
+                "attempts": item.attempts,
+                "channel": item.message.channel.value,
+            },
+            at=self.now(),
+        )
 
     # ------------------------------------------------------------------ hàng chờ hỏi người (F18 US5)
     def _ask_human(self, action: ProposedAction, decision: PolicyDecision) -> str:
