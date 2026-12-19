@@ -336,7 +336,7 @@ export function DeskView() {
       <div
         ref={leftRef}
         className={cn(
-          "fixed z-20 flex flex-col overflow-hidden border-rule bg-panel",
+          "fixed z-20 flex flex-col overflow-hidden border-rule bg-panel shadow-float",
           narrow
             ? "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame border-t"
             : "top-0 left-14 max-h-[calc(100dvh-44px)] w-[348px] rounded-br-frame border-r border-b max-[1180px]:w-[300px]",
@@ -377,7 +377,7 @@ export function DeskView() {
       <div
         ref={rightRef}
         className={cn(
-          "fixed top-0 right-0 z-30 flex flex-col overflow-hidden border-b border-rule bg-panel",
+          "fixed top-0 right-0 z-30 flex flex-col overflow-hidden border-b border-rule bg-panel shadow-float",
           narrow ? "left-0" : "max-h-[calc(100dvh-56px)] w-[400px] rounded-bl-frame border-l max-[1180px]:w-[372px]",
         )}
       >
@@ -386,7 +386,7 @@ export function DeskView() {
       </div>
 
       {narrow && !sandboxOn && deferredId && (
-        <div ref={sheetRef} className="fixed inset-x-0 bottom-13 z-30 flex max-h-[62dvh] flex-col overflow-hidden rounded-t-frame bg-panel">
+        <div ref={sheetRef} className="fixed inset-x-0 bottom-13 z-30 flex max-h-[62dvh] flex-col overflow-hidden rounded-t-frame bg-panel shadow-float">
           {detail}
         </div>
       )}

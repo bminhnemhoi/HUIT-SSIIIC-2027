@@ -85,6 +85,17 @@ export function PanelHeader({ title, onClose }: { title: string; onClose: () => 
   );
 }
 
+/**
+ * Lý do do máy chủ ghép "cờ · cờ · im lặng X giờ · ghi chú": cờ đã có dòng riêng nên bỏ khỏi đây, và im lặng từ hai
+ * ngày trở lên thì nói bằng ngày.
+ */
+export function householdReason(r: Pick<HouseholdReviewRow, "reason_vi" | "flags" | "silent_minutes">): string {
+  const rest = r.reason_vi.split(" · ").slice(r.flags.length).join(" · ") || r.reason_vi;
+  const days = Math.floor((r.silent_minutes ?? 0) / 1440);
+  const text = days >= 2 ? rest.replace(/im lặng \d+ giờ( \d+ phút)?/i, `im lặng ${days} ngày`) : rest;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** "Thôn 2" giữ nguyên; dữ liệu chỉ ghi số ("2") thì thêm chữ "Thôn". */
 function thonLabel(thon: string): string {
   const t = thon.trim();
@@ -185,7 +196,7 @@ function HouseholdRow({
         <span className="shrink-0 text-ui-sm text-ink-soft tabular">{r.members} người</span>
       </div>
       {r.flags.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{r.flags.join(", ")}</p>}
-      <p className="mt-1 text-ui-sm text-ink">{r.reason_vi}</p>
+      <p className="mt-1 text-ui-sm text-ink">{householdReason(r)}</p>
       <div className="mt-2">
         {r.open_check_request_id ? (
           <p className="text-ui-sm text-ink-soft">Đã đề nghị, chờ người chỉ huy</p>

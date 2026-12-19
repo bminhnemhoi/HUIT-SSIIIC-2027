@@ -225,6 +225,13 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       schedule(qk.blindMode, qk.incidents, ["incident"]);
     });
+    // F19: bàn khác (hoặc bộ theo dõi mạng) vừa đổi chế độ, hay mạng đã ổn định lại.
+    for (const name of ["mode.changed", "mode.suggestion"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(qk.mode, qk.health, qk.ledger);
+      });
+    }
     // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
     source.addEventListener("automation", (e) => {
       cursor.track(e.lastEventId);

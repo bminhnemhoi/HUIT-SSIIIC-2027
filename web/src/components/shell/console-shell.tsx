@@ -131,7 +131,7 @@ function ShortcutHelp({ open, onClose }: { open: boolean; onClose: () => void })
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onClose();
       }}
-      className="fixed bottom-2 left-16 z-50 w-64 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink outline-none max-[860px]:bottom-16 max-[860px]:left-2"
+      className="fixed bottom-2 left-16 z-50 w-64 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float outline-none max-[860px]:bottom-16 max-[860px]:left-2"
     >
       <p className="mb-2 font-semibold">Phím tắt</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -183,6 +183,16 @@ function useShortcutHelp(enabled: boolean) {
   return { open, show, close, toggle: () => (open ? close() : show()) };
 }
 
+/** Biểu tượng Kairos (hướng B của `design/logo/`): vòng trực hở một góc cho đúng một điểm cần chốt. */
+function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+      <path d="M28 16A12 12 0 1 1 16 4v4a8 8 0 1 0 8 8h4Z" fill="currentColor" />
+      <circle cx="24" cy="8" r="4" className="fill-primary" />
+    </svg>
+  );
+}
+
 function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: () => void; keysOpen: boolean }) {
   const { light, toggle } = useConsoleTheme();
   return (
@@ -193,9 +203,9 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
       <Link
         href="/"
         aria-label={`${PRODUCT_NAME}, về bàn trực`}
-        className="mb-3 grid size-9 place-items-center rounded-full border border-rule-strong font-display text-lg text-ink"
+        className="mb-3 grid size-10 place-items-center rounded-control text-ink transition-colors hover:bg-secondary"
       >
-        {PRODUCT_NAME.startsWith("[") ? "K" : PRODUCT_NAME.slice(0, 1)}
+        <BrandMark className="size-8" />
       </Link>
       <div className="flex flex-col items-center gap-1">
         {NAV.slice(0, 5).map((n) => (
@@ -374,7 +384,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
       <AutomationSwitch
         hint={
           <>
-            Chế độ vận hành {h?.mode ?? "chưa rõ"}. Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
+            Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
             {streamOk ? "Đang nhận cập nhật trực tiếp." : "Mất luồng cập nhật, đang nối lại."}
           </>
         }
@@ -389,36 +399,25 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           {apiDown ? "MẤT API" : (h?.mode ?? "")}. {streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
         </span>
       </AutomationSwitch>
-      {automationStopped && (
-        <span
-          role="status"
-          className="inline-flex h-full items-center bg-review-soft px-3 text-ui-sm font-semibold whitespace-nowrap text-review-ink"
-        >
-          Tự động hóa: ĐÃ DỪNG
+      <Pill
+        hint={
+          !h || apiDown
+            ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
+            : h.ledger_valid === false
+              ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+              : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
+        }
+        className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
+      >
+        {h?.ledger_valid === false ? (
+          <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
+        ) : (
+          <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
+        )}
+        <span>
+          <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
         </span>
-      )}
-      {/* Đang dừng thì nhường chỗ cho nhãn, trừ khi chuỗi băm lỗi: cảnh báo đó luôn phải thấy. */}
-      {(!automationStopped || h?.ledger_valid === false) && (
-        <Pill
-          hint={
-            !h || apiDown
-              ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
-              : h.ledger_valid === false
-                ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
-                : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
-          }
-          className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
-        >
-          {h?.ledger_valid === false ? (
-            <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
-          ) : (
-            <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
-          )}
-          <span>
-            <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
-          </span>
-        </Pill>
-      )}
+      </Pill>
       <GeoPill health={h} apiDown={apiDown} />
       <Pill
         hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
@@ -454,11 +453,21 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
     </Select>
   );
 
+  // Nhãn dừng nằm ở dòng riêng để không chèn mất tên vai, nhật ký hay giờ.
+  const stoppedLabel = automationStopped && (
+    <p role="status" className="shrink-0 bg-review-soft px-3 py-1.5 text-ui-sm font-semibold text-review-ink">
+      Tự động hóa: ĐÃ DỪNG
+    </p>
+  );
+
   if (strip) {
     return (
-      <div className="flex h-11 shrink-0 items-stretch divide-x divide-rule" role="group" aria-label="Trạng thái hệ thống">
-        {pills}
-        {account}
+      <div className="shrink-0">
+        <div className="flex h-11 items-stretch divide-x divide-rule" role="group" aria-label="Trạng thái hệ thống">
+          {pills}
+          {account}
+        </div>
+        {stoppedLabel}
       </div>
     );
   }
@@ -466,6 +475,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
     <div className="pointer-events-auto flex items-center gap-2" role="group" aria-label="Trạng thái hệ thống">
       <div className="chrome-surface flex h-9 items-stretch divide-x divide-rule overflow-hidden rounded-full">{pills}</div>
       {account}
+      {stoppedLabel}
     </div>
   );
 }
@@ -474,9 +484,9 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
  * Khối dính mép dùng chung (H-05, H-06). Cột phải: dải trạng thái 44 px ở trên, nội dung bên dưới, bo góc dưới trái.
  * Khối trái: sát thanh icon, bo góc dưới phải. Màn hẹp (≤ 860 px): khối trái thành tấm ở nửa dưới, bo hai góc trên.
  */
-export const DOCK_RIGHT = "fixed top-0 right-0 z-30 flex flex-col overflow-hidden border-b border-rule bg-panel";
+export const DOCK_RIGHT = "fixed top-0 right-0 z-30 flex flex-col overflow-hidden border-b border-rule bg-panel shadow-float";
 export const DOCK_RIGHT_WIDE = "max-h-[calc(100dvh-56px)] w-[400px] rounded-bl-frame border-l max-[1180px]:w-[372px]";
-export const DOCK_LEFT = "fixed z-20 flex flex-col overflow-hidden border-rule bg-panel";
+export const DOCK_LEFT = "fixed z-20 flex flex-col overflow-hidden border-rule bg-panel shadow-float";
 export const DOCK_LEFT_WIDE =
   "top-0 left-14 max-h-[calc(100dvh-44px)] w-[348px] rounded-br-frame border-r border-b max-[1180px]:w-[300px]";
 export const DOCK_SHEET = "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame border-t";
@@ -510,6 +520,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const fullMap = MAP_ROUTES.some((r) => (r === "/" ? pathname === "/" : isActive(pathname, r)));
   const main = useRef<HTMLElement>(null);
   const keys = useShortcutHelp(desk);
+  const stopped = useAutomation().data?.state === "DA_DUNG";
   usePageEntrance(main, pathname);
   return (
     <div className="relative min-h-dvh bg-background">
@@ -517,7 +528,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       {!fullMap && <TopBar pathname={pathname} />}
       <main
         ref={main}
-        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pt-11 pb-24 min-[861px]:pb-0 min-[861px]:pl-14")}
+        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pb-24 min-[861px]:pb-0 min-[861px]:pl-14", !fullMap && (stopped ? "pt-19" : "pt-11"))}
       >
         {children}
       </main>

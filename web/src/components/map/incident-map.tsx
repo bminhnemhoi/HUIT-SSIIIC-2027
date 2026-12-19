@@ -970,7 +970,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           {legendOpen && (
             <div
               id="desk-legend"
-              className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
+              className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink shadow-float max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
             >
               <LegendList />
             </div>
@@ -979,7 +979,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             role="toolbar"
             aria-label="Điều khiển bản đồ"
             className={cn(
-              "absolute right-0 bottom-0 z-10 flex h-10 overflow-hidden border-t border-l border-rule bg-panel text-ui-sm text-ink",
+              "absolute right-0 bottom-0 z-10 flex h-10 overflow-hidden border-t border-l border-rule bg-panel text-ui-sm text-ink shadow-float",
               "max-[860px]:top-0 max-[860px]:bottom-auto max-[860px]:border-t-0 max-[860px]:border-b",
               legendOpen ? "max-[860px]:rounded-bl-none" : "rounded-tl-frame max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame",
             )}
