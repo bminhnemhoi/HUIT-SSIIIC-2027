@@ -8,6 +8,7 @@ import { isOutOfArea } from "@/components/map/geo";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { CommuneFilter } from "./commune-filter";
 import { PriorityGlyph, SourceLabels } from "./marks";
 
 export type PriorityFilter = Priority | "none";
@@ -17,12 +18,15 @@ export interface QueueFilters {
   /** Một nhóm trong `STATE_GROUPS`, hoặc `SAFE_GROUP` (bấm "đã an toàn" ở dòng số liệu). */
   group: string;
   text: string;
+  /** Tên xã MỚI đang lọc; rỗng nghĩa là không lọc theo xã. */
+  communes: string[];
 }
 
 export const DEFAULT_FILTERS: QueueFilters = {
   priorities: [],
   group: "open",
   text: "",
+  communes: [],
 };
 /** Nhóm riêng của dòng số liệu: chỉ các sự vụ đã an toàn (RESOLVED). */
 export const SAFE_GROUP = "safe";
@@ -46,10 +50,21 @@ function fold(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 }
 
+/**
+ * Tên xã để so khớp: bỏ dấu bằng `fold`, rồi bỏ tiền tố loại đơn vị. Danh mục trả tên đầy đủ ("Xã Hòa Thịnh") còn
+ * `location.commune` có thể là tên ngắn ("Hòa Thịnh") hoặc tên mới đầy đủ, nên phải bỏ tiền tố ở cả hai phía.
+ */
+function communeName(s: string): string {
+  return fold(s.trim())
+    .replace(/^(?:xa|phuong|thi tran|dac khu)\s+/, "")
+    .trim();
+}
+
 export function applyFilters(rows: IncidentView[], f: QueueFilters): IncidentView[] {
   const safe = f.group === SAFE_GROUP;
   const group = STATE_GROUPS.find((g) => g.id === f.group) ?? STATE_GROUPS[0];
   const q = fold(f.text.trim());
+  const communes = f.communes.map(communeName).filter(Boolean);
   return rows.filter((r) => {
     if (safe) {
       if (r.state !== "RESOLVED") return false;
@@ -60,6 +75,11 @@ export function applyFilters(rows: IncidentView[], f: QueueFilters): IncidentVie
     if (f.priorities.length) {
       const key: PriorityFilter = r.priority ?? "none";
       if (!f.priorities.includes(key)) return false;
+    }
+    // F12 AC-F12-17: chỉ giữ sự vụ của các xã đã chọn; sự vụ chưa gán xã (chỉ có tọa độ) luôn hiện, không bị lọc ẩn.
+    if (communes.length) {
+      const name = r.location.commune?.trim();
+      if (name && !communes.includes(communeName(name))) return false;
     }
     if (q) {
       const hay = fold(
@@ -392,6 +412,15 @@ export const Queue = memo(function Queue({
                     </button>
                   ))}
               </div>
+              {filters.communes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSearchOpen(true)}
+                  className={cn(CHIP, "h-10 shrink-0 bg-select text-ink")}
+                >
+                  Đang lọc <span className="tabular">{filters.communes.length}</span> xã
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Tìm"
@@ -406,22 +435,28 @@ export const Queue = memo(function Queue({
       )}
 
       {searchOpen && (
-        <div
-          className="flex flex-wrap gap-1 border-b border-rule px-3 py-2"
-          role="group"
-          aria-label="Lọc theo nhóm trạng thái"
-        >
-          {STATE_GROUPS.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              aria-pressed={filters.group === g.id}
-              onClick={() => onFilters({ ...filters, group: g.id })}
-              className={CHIP}
-            >
-              {g.label}
-            </button>
-          ))}
+        <div className="shrink-0 border-b border-rule">
+          <div
+            className="flex flex-wrap gap-1 px-3 pt-2 pb-2"
+            role="group"
+            aria-label="Lọc theo nhóm trạng thái"
+          >
+            {STATE_GROUPS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                aria-pressed={filters.group === g.id}
+                onClick={() => onFilters({ ...filters, group: g.id })}
+                className={CHIP}
+              >
+                {g.label}
+              </button>
+            ))}
+          </div>
+          <CommuneFilter
+            value={filters.communes}
+            onChange={(communes) => onFilters({ ...filters, communes })}
+          />
         </div>
       )}
 
