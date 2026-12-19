@@ -146,6 +146,7 @@ hash      = sha256(canonical).hexdigest()
 | `REPLAY:TUA` (có, F04) | người bấm | `replay/runner.py` | `scenario_id`, `to`, `injected`, `role` | — | — |
 | `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `get_rehearsal_operator` | `command`, `role` | — | — |
 | `GEO:CANDIDATES` (có, #16 Goong, gộp 18/12/2026) | human (người yêu cầu) | `backend/src/cuunan/service/center.py`, hàm `location_candidates` | `kind`, `requested_by`, `service`, `provider`, `sources`, `query_sha256` (băm truy vấn, không ghi truy vấn), `result_count`, `live_calls`, `cache_hits` | — | — |
+| `RATIONALE_FALLBACK` (có, F11 US3) | system `triage-rationale` | `backend/src/cuunan/service/center.py`, hàm `enrich_rationale` | `reason`, `model_version`; không chứa văn bản do mô hình viết | — | — |
 
 Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 

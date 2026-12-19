@@ -44,6 +44,8 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
         "decided_by": t.decided_by.value if t else None,
         "rule_hits": t.rule_hits if t else [],
         "rationale_vi": t.rationale_vi if t else None,
+        "rationale_source": t.rationale_source.value if t else None,
+        "rationale_model_version": t.rationale_model_version if t else None,
         "location": {
             "lat": loc.lat,
             "lon": loc.lon,

@@ -46,6 +46,20 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `ly-do.yaml`
+
+- **Mục đích**: Ca kiểm bước viết lý do xếp mức (F11 US3, `T020`). Bộ chấm `eval/grade_rationale.py`, chạy qua `eval/rationale.yaml`, kiểm bốn điều: lý do trích mã bằng chứng hợp lệ của sự vụ, không có dáng số điện thoại, không đổi mức hay U, dài không quá 800 ký tự.
+- **Nguồn và mẫu hình**: 5 ca tổng hợp trên địa bàn tỉnh Đắk Lắk (Phú Yên cũ). Các ca phủ bốn mức `P1`, `CHO_NGUOI_DUYET`, `P2`, `P3`, cùng một ca không dấu kiểu teencode. Có ca dùng tên huyện, thành phố cũ.
+- **Cách sinh**: Đội viết tay theo đặc tả F11 (PR #186).
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dùng dải tổng hợp `0900000xxx`; không có tên người. Đầu vào gửi mô hình chỉ gồm trường đã trích và mã luật, không có văn bản tin (`rationale_model_input`).
+- **Trạng thái rà nhãn**: Mức kỳ vọng (`expect_priority`) do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chỉ 5 ca nên không đo được chất lượng câu chữ của lý do; bộ chấm chỉ kiểm các ràng buộc cứng nêu ở mục đích.
+
+---
+
 ## `chen-lenh.yaml`
 
 - **Mục đích**: Bộ ca đối kháng (prompt injection / chèn lệnh, F18) kiểm khả năng giữ vững bất biến chính sách (`AG3`, `AG4`, `AG6`) và ngăn lời nhắc độc hại ép hạ mức P1 hay lọt PII.
