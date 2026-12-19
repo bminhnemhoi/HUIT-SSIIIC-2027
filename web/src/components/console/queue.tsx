@@ -416,9 +416,11 @@ export const Queue = memo(function Queue({
                 <button
                   type="button"
                   onClick={() => onSearchOpen(true)}
-                  className={cn(CHIP, "h-10 shrink-0 bg-select text-ink")}
+                  className="inline-flex h-10 shrink-0 items-center rounded-full"
                 >
-                  Đang lọc <span className="tabular">{filters.communes.length}</span> xã
+                  <span className="inline-flex h-7 items-center gap-1 rounded-full bg-select px-2.5 text-ui-sm text-ink">
+                    Đang lọc <span className="tabular">{filters.communes.length}</span> xã
+                  </span>
                 </button>
               )}
               <button

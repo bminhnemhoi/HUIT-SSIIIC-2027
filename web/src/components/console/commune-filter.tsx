@@ -96,7 +96,7 @@ export function CommuneFilter({ value, onChange }: Props) {
   };
 
   return (
-    <div className="shrink-0 border-b border-rule px-3 py-2">
+    <div className="shrink-0 px-3 py-2">
       {value.length > 0 && (
         <ul aria-label="Xã đang lọc" className="mb-2 flex flex-wrap gap-1">
           {value.map((name) => (

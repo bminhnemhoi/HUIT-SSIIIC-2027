@@ -15,7 +15,7 @@ const REVIEW_PAGE_SIZE = 200;
 
 /** Nút phụ: nền dịu, cao 40 px, vòng tiêu điểm của toàn ứng dụng. */
 const QUIET_BUTTON =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-muted disabled:cursor-default disabled:text-ink-faint";
+  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select disabled:cursor-default disabled:text-ink-faint";
 
 /** Dòng độ phủ "Đã rõ X / Y hộ trong vùng ngập"; tỉ lệ dưới 0,8 thì cảnh báo bằng chữ và data-tone. */
 function CoverageText({ coverage }: { coverage: Pick<HouseholdCoverage, "known" | "in_flood" | "ratio"> }) {
@@ -51,13 +51,13 @@ function HouseholdFooterButton({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex h-10 shrink-0 items-center justify-between gap-2 border-t border-rule px-5 text-left text-ui-sm text-ink-soft outline-offset-[-2px] transition-colors hover:bg-secondary hover:text-ink"
+      className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-t border-rule px-5 py-1 text-left text-xs text-ink-soft outline-offset-[-2px] transition-colors hover:bg-secondary hover:text-ink"
     >
       <span className="shrink-0 whitespace-nowrap">
         <b className="font-semibold text-ink tabular">{total}</b> hộ chưa rõ tình trạng
       </span>
       {cov && cov.in_flood > 0 && (
-        <span className="min-w-0 text-right text-xs leading-tight">
+        <span className="min-w-0 text-right leading-tight">
           <CoverageText coverage={cov} />
         </span>
       )}
