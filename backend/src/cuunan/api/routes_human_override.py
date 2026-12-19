@@ -23,7 +23,7 @@ class ReasonIn(BaseModel):
     )  # khoảng trắng và ký tự vô hình do máy chủ từ chối, có thông báo tiếng Việt
 
 
-@router.get("/api/automation")
+@router.get("/api/automation", dependencies=[Depends(require("console.read", read=True))])
 def automation_state(center: CenterDep) -> dict[str, Any]:
     return center.automation.state()
 

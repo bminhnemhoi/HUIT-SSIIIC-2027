@@ -60,12 +60,15 @@ def test_app_has_the_routes_this_audit_expects():
     assert len(_routes()) >= 25
 
 
-@pytest.mark.xfail(
-    strict=True, reason="chờ F26 T003 và T009: gắn require(op) vào mọi điểm đọc", raises=AssertionError
-)
 def test_every_route_is_public_or_guarded():
+    """F26 T009: mọi điểm vào hoặc công khai, hoặc gắn ``require(op)``, hoặc có cổng riêng ở ``WRITE_EXEMPT``.
+
+    ``GET /api/auth/me`` tự đòi phiên của chính người gọi. Ở chế độ demo, ``require(op, read=True)`` không kiểm gì (danh
+    tính tự khai); hành vi theo từng chế độ có kiểm thử ở ``test_auth_read_guard.py``.
+    """
+    allowed = PUBLIC_NOW | EXEMPT | WRITE_EXEMPT | {("GET", "/api/auth/me")}
     unguarded = sorted(
-        f"{m} {p}" for (m, p), r in _routes().items() if (m, p) not in PUBLIC_NOW | EXEMPT and not _guards(r)
+        f"{m} {p}" for (m, p), r in _routes().items() if (m, p) not in allowed and not _guards(r)
     )
     assert not unguarded, "điểm chưa công khai và chưa gắn require(op): " + "; ".join(unguarded)
 

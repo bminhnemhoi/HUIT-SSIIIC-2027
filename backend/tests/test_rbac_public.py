@@ -73,8 +73,7 @@ def test_unknown_ticket_code_is_404_and_leaks_nothing(client):
         assert secret not in r.text
 
 
-@pytest.mark.xfail(strict=True, reason="chờ F26 T009: khai báo PUBLIC_ROUTES", raises=ImportError)
 def test_public_routes_listed():
-    from cuunan.api.main import PUBLIC_ROUTES  # type: ignore[attr-defined]
+    from cuunan.api.main import PUBLIC_ROUTES
 
     assert {(m.upper(), p) for m, p in PUBLIC_ROUTES} == SPEC_PUBLIC_ROUTES

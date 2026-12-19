@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import Depends, Header, HTTPException, Request
 
 from cuunan.auth.permissions import PERMISSIONS
-from cuunan.auth.sessions import SESSION_COOKIE, AuthError, AuthService
+from cuunan.auth.sessions import MSG_EXPIRED, SESSION_COOKIE, AuthError, AuthService
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.replay.runner import ReplayRunner
@@ -128,7 +128,11 @@ def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: Ce
 
 
 def require(
-    op: str, *, action_vi: str | None = None, enforce: Literal["here", "service"] = "here"
+    op: str,
+    *,
+    action_vi: str | None = None,
+    enforce: Literal["here", "service"] = "here",
+    read: bool = False,
 ) -> Callable[..., Actor]:
     """Phụ thuộc của một điểm vào cần vai (F26 T003, T004): trả ``Actor`` khi người gọi có vai trong dòng ``op`` của
     ``PERMISSIONS``. Thiếu danh tính thì 401 (như ``get_actor``); sai vai thì ghi một ``AUTH:TU_CHOI`` rồi trả 403
@@ -141,9 +145,26 @@ def require(
     dịch vụ tương ứng PHẢI gọi nó, có test hành vi ở ``test_rbac_routes.py``), nên lời gọi trong máy (phát lại, đồ thị)
     cũng không vượt được ma trận. Điểm vào có sự vụ trong đường dẫn dùng ``"service"`` để sự vụ không tồn tại vẫn là 404
     và nhật ký không nhận mã sự vụ chưa kiểm chứng; ``"here"`` hiện dành cho điểm không có đối tượng nào để tra.
+
+    ``read=True`` dành cho điểm ĐỌC (F26 T009): ở chế độ đăng nhập thì đòi phiên (401) rồi kiểm vai như ``"here"`` (sai vai
+    ghi ``AUTH:TU_CHOI`` không kèm mã sự vụ, vì sự vụ chưa được tra). Ở chế độ demo thì không kiểm gì và trả người gọi
+    như ``get_optional_actor``: danh tính demo là tiêu đề tự khai, kiểm ở điểm đọc không thêm an toàn nào mà làm hỏng giao
+    diện đang đọc không kèm danh tính (F12-T059).
     """
     if op not in PERMISSIONS:  # lỗi cấu hình: bắt lúc nạp mô-đun, không đợi tới lần gọi đầu tiên
         raise KeyError(f"thao tác chưa có trong PERMISSIONS: {op}")
+
+    if read:
+
+        def read_dependency(request: Request, center: CenterDep, actor: OptionalActorDep) -> Actor:
+            if getattr(request.app.state, "auth", None) is None:
+                return actor
+            if actor is UNKNOWN_ACTOR:
+                raise HTTPException(401, MSG_EXPIRED)
+            center.check_role(op, actor, None, action_vi)
+            return actor
+
+        return read_dependency
 
     def dependency(request: Request, center: CenterDep, actor: ActorDep) -> Actor:
         if enforce == "here":

@@ -145,6 +145,8 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("plan.read", _ALL, "xem phương án điều động", "F26", "xa_minh"),
         Permission("replay.read", _ALL, "xem trạng thái phát lại", "F26", "xa_minh"),
         Permission("events.read", _ALL, "nghe luồng sự kiện", "F26", "xa_minh"),
+        # T009 (19/12/2026): trạng thái chung của bàn trực (chế độ, tự động hóa, danh mục xã, vùng chặn, trạng thái bản đồ)
+        Permission("console.read", _ALL, "xem trạng thái bàn trực", "F26", "tat_ca"),
     )
 }
 

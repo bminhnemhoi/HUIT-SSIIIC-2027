@@ -36,7 +36,7 @@ class BlindFinalIn(BaseModel):
     )
 
 
-@router.get("/api/blind-assessment/mode")
+@router.get("/api/blind-assessment/mode", dependencies=[Depends(require("console.read", read=True))])
 def blind_mode(center: CenterDep) -> dict[str, Any]:
     """Trạng thái chế độ: ``on``, ``since``, ``changed_by_role``, ``source`` (cấu hình hay công tắc). Không cần danh tính."""
     return center.blind.mode()
@@ -74,7 +74,7 @@ def blind_final(
     return center.blind.finalize(incident_id, body.keep, body.reason, actor)
 
 
-@router.get("/api/stats/disagreement")
+@router.get("/api/stats/disagreement", dependencies=[Depends(require("stats.disagreement", read=True))])
 def disagreement(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Bất đồng người–máy, chỉ tổng hợp kèm cỡ mẫu ``n``; không có cột theo cán bộ. Có ``base_accuracy`` hoặc "chưa đo"."""
     center.check_role("stats.disagreement", actor, None, "xem thống kê bất đồng")

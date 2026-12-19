@@ -26,7 +26,7 @@ class CheckRequestIn(BaseModel):
     note: str = Field("", max_length=200)  # lý do ngắn; không ghi họ tên hay số điện thoại
 
 
-@router.get("/api/households/review")
+@router.get("/api/households/review", dependencies=[Depends(require("household.view", read=True))])
 def review(
     center: CenterDep,
     actor: ActorDep,
@@ -37,13 +37,13 @@ def review(
     return center.households.review_page(actor, page, size)
 
 
-@router.get("/api/households/coverage")
+@router.get("/api/households/coverage", dependencies=[Depends(require("household.view", read=True))])
 def coverage(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """``known`` hộ đã rõ tình trạng trên ``in_flood`` hộ trong vùng ngập; ``ratio`` rỗng khi chưa có hộ trong vùng."""
     return center.households.coverage_view(actor)
 
 
-@router.get("/api/households/map")
+@router.get("/api/households/map", dependencies=[Depends(require("household.view", read=True))])
 def household_map(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Tầng hộ (F38 AC-F38-08, AC-F38-18): GeoJSON điểm của hộ trong vùng ngập, tô theo trạng thái; không danh tính."""
     return center.households.map_view(actor)
@@ -145,7 +145,7 @@ def write_status(
     )
 
 
-@router.get("/api/silence-cells")
+@router.get("/api/silence-cells", dependencies=[Depends(require("household.view", read=True))])
 def silence_cells(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Tầng vùng im lặng (AC-F38-06): ô trong vùng ngập dạng GeoJSON, kèm nguồn số nhà ("tổng hợp" ở GĐ1)."""
     return center.silence.geojson(actor)
@@ -192,7 +192,10 @@ def card_household_checked(
     return center.mark_household_from_card(card_id, household_id, body.team_id, actor).model_dump(mode="json")
 
 
-@router.get("/api/incidents/{incident_id}/household-candidates")
+@router.get(
+    "/api/incidents/{incident_id}/household-candidates",
+    dependencies=[Depends(require("household.view", read=True))],
+)
 def household_candidates(incident_id: str, center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Tối đa năm hộ gần nhất để chọn khi không gắn chắc được (F38 AC-F38-21): mã hộ, thôn, khoảng cách."""
     return center.households.candidates(incident_id, actor)
