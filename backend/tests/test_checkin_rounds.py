@@ -7,7 +7,6 @@ diễn tập, nên mọi tin đi bộ nối giả lập; ca nào cần bộ nố
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from datetime import timedelta, timezone
@@ -29,6 +28,7 @@ from cuunan.service import CommandCenter
 from cuunan.service.center import RoleDeniedError
 from tests.conftest import Clock
 from tests.test_household_review import hh
+from tests.test_ledger_decisions import PHONE_SHAPE
 from tests.test_restart_resume import durable, kill
 
 VN = timezone(timedelta(hours=7))
@@ -497,4 +497,4 @@ def test_summary_after_close(center, clock, checkin_template):
     assert s["close_hash"] == closed.hash
     text = json.dumps(s, ensure_ascii=False)
     assert "ref-" not in text
-    assert not re.search(r"0\d{9}", text)
+    assert not PHONE_SHAPE.search(text)  # dáng số điện thoại đứng riêng, không khớp nhầm giữa mã băm hex
