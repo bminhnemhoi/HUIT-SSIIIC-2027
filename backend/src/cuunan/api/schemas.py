@@ -9,6 +9,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 from cuunan.domain.enums import (
     CallbackResult,
+    Channel,
     LocationResolution,
     Priority,
     SenderKind,
@@ -26,6 +27,15 @@ class ImageIn(BaseModel):
     data_b64: str = Field(min_length=1)
 
 
+class FailedIntakeOut(BaseModel):
+    msg_id: str
+    status_vi: str
+    channel: Channel
+    received_at: datetime
+    text_redacted: str
+    attempts: int
+
+
 class DeviceLocationIn(BaseModel):
     """Vị trí từ nút "Gửi vị trí của tôi" (F05 T037). Nguồn luôn là ``device``, người gửi không chọn được."""
 
@@ -33,7 +43,7 @@ class DeviceLocationIn(BaseModel):
 
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
-    accuracy_m: float | None = Field(default=None, gt=0)
+    accuracy_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
     def to_reported(self) -> ReportedLocation:
         return ReportedLocation(lat=self.lat, lon=self.lon, accuracy_m=self.accuracy_m, source="device")

@@ -18,11 +18,12 @@ import time
 from collections import OrderedDict, deque
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field, ValidationError
 
 from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
@@ -104,6 +105,7 @@ from cuunan.extraction import (
     Origin,
 )
 from cuunan.extraction.image_models import FlagConclusion
+from cuunan.extraction.rules import life_danger
 from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
 from cuunan.fusion import (
     Deduplicator,
@@ -134,7 +136,7 @@ from cuunan.geo.routing import Router
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
 from cuunan.geo.service import build_geo_service
 from cuunan.intake.models import TICKET_ALPHABET, IntakeReceipt
-from cuunan.intake.queue import IntakeItem, IntakeQueue
+from cuunan.intake.queue import IntakeFailure, IntakeItem, IntakeQueue
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
 from cuunan.modes import ConnectivityMonitor, ModeService, ModeState, http_probe
@@ -201,6 +203,8 @@ _PICK_UNCERTAINTY_M = {
     LocationResolution.THON_TO: float(HAMLET_M),
 }
 _REPLY_CHANNELS = frozenset({Channel.ZALO, Channel.SMS, Channel.TELEGRAM})
+# F05 T022: tin của tiến trình nền lỗi thì thử lại sau 1 giây rồi 2 giây; hết lượt thì vào hàng "Cần xử lý tay".
+_MAX_INTAKE_ATTEMPTS = 3
 
 PUBLIC_STATUS_VI: dict[IncidentState, str] = {
     S.RECEIVED: "Đã nhận",
@@ -306,6 +310,10 @@ DEMO_RESET_FAILED_VI = (
 
 class DemoResetFailedError(RuntimeError):
     """Không cất được nhật ký nên không làm mới dữ liệu demo; không có gì thay đổi (API: 409)."""
+
+
+class IntakeProcessingFailedError(RuntimeError):
+    """Tin đã hết lượt thử và nằm ở hàng "Cần xử lý tay" trên bàn trực (F05 T022)."""
 
 
 class IntakeSupersededError(ValueError):
@@ -665,6 +673,9 @@ class CommandCenter:
         # Giá trị người trực đã tự đặt, giữ theo mã tin để đi cùng tin khi sự vụ được gộp hay tách
         self._human_set: dict[str, set[str]] = {}
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
+        # Tin xếp sau (F05 T022) và lượt thử lại chưa ghi xong: không chặn thứ tự ghi của tin thường, nhưng tick() vẫn
+        # coi là chưa xong.
+        self._intake_deferred: set[int] = set()
         self._review_open: set[str] = set()
         # F16 x F01: người giữ mã phiếu báo "đã an toàn" (sự vụ → thời điểm báo). Không tự đóng sự vụ; danh sách gọi
         # lại hiện cờ này để người trực gọi xác nhận rồi đóng (quyết định của Vai A ngày 16/12/2026).
@@ -991,7 +1002,9 @@ class CommandCenter:
         if isinstance(accepted, IngestResult):  # gửi lặp cùng khóa: kết quả của lần đầu
             return accepted
         assert isinstance(accepted, tuple)
-        return self._process_intake(accepted[1])
+        result = self._process_intake(accepted[1])
+        assert result is not None  # không qua hàng đợi: lỗi được ném ra, không trả None
+        return result
 
     def accept(
         self,
@@ -1053,7 +1066,7 @@ class CommandCenter:
             return accepted
         assert isinstance(accepted, tuple)
         receipt, item = accepted
-        self.intake_queue.pending.append(item)
+        self.intake_queue.push(item)
         return receipt
 
     def _route_reply(
@@ -1097,12 +1110,17 @@ class CommandCenter:
             return receipt
 
     def run_once(self) -> IngestResult | None:
-        """Xử lý tin đến sớm nhất đang chờ trong hàng (tiến trình nền); hàng rỗng thì trả ``None``."""
+        """Xử lý một tin trong hàng của tiến trình nền: lượt thử lại đã tới giờ, rồi tin thường đến sớm nhất, tin gửi
+        lặp xen vào sau (F05 T022). Hàng rỗng, hoặc tin vừa lỗi (đã hẹn thử lại hay vào hàng "Cần xử lý tay"), thì trả
+        ``None``."""
         with self.store.lock:
-            if not self.intake_queue.pending:
+            item = self.intake_queue.pop(self.now())
+            if item is None:
                 return None
-            item = self.intake_queue.pending.popleft()
-        return self._process_intake(item)
+            if item.attempts:
+                # Một lượt thử không được chặn các tin đã xếp hàng phía sau nó.
+                self._intake_deferred.add(item.turn)
+        return self._process_intake(item, queued=True)
 
     def _accept(
         self,
@@ -1134,6 +1152,8 @@ class CommandCenter:
         # nhận như tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
         image_sha = ",".join(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images)
         body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}"
+        if reported_location is not None:  # gửi lại với vị trí đã sửa là tin mới, không phải lần gửi lặp
+            body = f"{body}\x1f{reported_location.model_dump_json()}"
         body_sha = hashlib.sha256((body + (f"\x1f{contact_ref}" if contact_ref else "")).encode()).hexdigest()
         msg_id = new_id("msg")
         at = received_at or self.now()
@@ -1227,14 +1247,15 @@ class CommandCenter:
                 at=self.now(),
             )
             self._note_truncation(msg)
-            self._flag_flood(msg)
+            deferred = self._flag_flood(msg)
             if stored and image_service is self.images:
                 image_service.record_received(stored, self.now())
             if on_stored is not None:
                 on_stored(msg)
             turn = next(self._intake_tickets)
-            self._intake_pending.add(turn)
-            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem)
+            # Tin xếp sau không giữ chỗ trong thứ tự ghi (tin thường đến sau không phải chờ nó), nhưng vẫn được theo dõi.
+            (self._intake_deferred if deferred else self._intake_pending).add(turn)
+            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred)
 
     def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
         """(Dưới khóa kho) Cấp biên nhận cho tin vừa lưu."""
@@ -1278,17 +1299,33 @@ class CommandCenter:
             }
         return self._ticket_codes_from_ledger
 
-    def _process_intake(self, item: IntakeItem) -> IngestResult:
-        """Chặng 2 và 3 cho một tin đã có biên nhận, kèm gốc vết "Tiếp nhận tin" khi bật truy vết (F25 T009)."""
+    def _process_intake(self, item: IntakeItem, *, queued: bool = False) -> IngestResult | None:
+        """Chặng 2 và 3 cho một tin đã có biên nhận, kèm gốc vết "Tiếp nhận tin" khi bật truy vết (F25 T009).
+
+        ``queued``: tin của tiến trình nền. Lỗi thì không ném ra mà hẹn thử lại, hết lượt thì vào hàng "Cần xử lý tay";
+        trả ``None`` (F05 T022). Đường ``ingest`` vẫn ném lỗi cho bên gọi như cũ."""
         with self.tracing.span("Tiếp nhận tin", root=True) as span, collecting() as model_calls:
             waiting_since = time.perf_counter()
             with self.store.lock:
                 if self.store.boot_id != item.boot_id:
+                    if queued:
+                        return None
                     raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
                 msg = self.store.messages[item.msg_id]
                 graph, pending, image_service = self.intake_graph, self._intake_pending, self.images
                 self._trace_intake(span, msg, (time.perf_counter() - waiting_since) * 1000)
-            result = self._run_intake(msg, item.idem, item.turn, pending, item.boot_id, graph, image_service)
+            result = self._run_intake(
+                msg,
+                item.idem,
+                item.turn,
+                pending,
+                item.boot_id,
+                graph,
+                image_service,
+                queued=item if queued else None,
+            )
+            if result is None:
+                return None
             set_attrs(
                 span,
                 **{
@@ -1315,28 +1352,33 @@ class CommandCenter:
             },
         )
 
-    def _flag_flood(self, msg: RawMessage) -> None:
-        """(Dưới khóa kho) Cửa sổ trượt theo khóa liên lạc (F05 T022, AC-F05-10). Chỉ GẮN CỜ: tin vẫn được lưu và đi
-        qua đủ bộ quy tắc, nên tin tính mạng của cùng số vẫn ra P1; cờ không bao giờ hạ mức hay bỏ tin."""
+    def _flag_flood(self, msg: RawMessage) -> bool:
+        """(Dưới khóa kho) Cửa sổ trượt theo khóa liên lạc (F05 T022, AC-F05-10). Tin vượt ngưỡng mang cờ và được xử lý
+        sau tin thường, trừ khi bộ quy tắc tính mạng thấy dấu hiệu nguy hiểm: tin đó đi tiếp ngay. Tin vẫn được lưu và
+        đi qua đủ bộ quy tắc; cờ không bao giờ hạ mức hay bỏ tin. Trả ``True`` khi tin được xếp sau."""
         if msg.contact_ref is None:
-            return
+            return False
         window = timedelta(seconds=self.settings.intake_flood_window_s)
         times = self._flood.setdefault(msg.contact_ref, deque())
         while times and times[0] <= msg.received_at - window:
             times.popleft()
         times.append(msg.received_at)
-        if len(times) > self.settings.intake_flood_max:
-            self.ledger.append(
-                actor_kind=ActorKind.SYSTEM,
-                actor_id="cong-tiep-nhan",
-                action="MSG:FLAGGED_FLOOD",
-                payload={
-                    "msg_id": msg.msg_id,
-                    "count": len(times),
-                    "window_s": self.settings.intake_flood_window_s,
-                },
-                at=self.now(),
-            )
+        if len(times) <= self.settings.intake_flood_max:
+            return False
+        deferred = not life_danger(msg.text)
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="cong-tiep-nhan",
+            action="MSG:FLAGGED_FLOOD",
+            payload={
+                "msg_id": msg.msg_id,
+                "count": len(times),
+                "window_s": self.settings.intake_flood_window_s,
+                "deferred": deferred,
+            },
+            at=self.now(),
+        )
+        return deferred
 
     def _note_truncation(self, msg: RawMessage) -> None:
         """(Dưới khóa kho) Tin dài hơn ``intake_extract_max_chars``: bản lưu giữ nguyên văn, chỉ phần đầu vào trích
@@ -1360,18 +1402,36 @@ class CommandCenter:
         boot: str,
         graph: Any,
         image_service: ImageService,
-    ) -> IngestResult:
-        """Chặng 2 và 3 của ``ingest`` cho một tin đã nằm trong kho (tin vừa nhận, hoặc tin dở dang của lần chạy trước)."""
-        thread = f"msg:{msg.msg_id}"
+        *,
+        queued: IntakeItem | None = None,
+    ) -> IngestResult | None:
+        """Chặng 2 và 3 của ``ingest`` cho một tin đã nằm trong kho (tin vừa nhận, hoặc tin dở dang của lần chạy trước).
+
+        ``queued``: mục hàng đợi của tiến trình nền (F05 T022). Lỗi thì hẹn thử lại, lượt thử chạy tiếp từ điểm lưu của
+        đồ thị để bước đã ghi không chạy lại; hết ``_MAX_INTAKE_ATTEMPTS`` lượt thì ghi ``MSG:PROCESS_FAILED`` và tin vào
+        hàng "Cần xử lý tay". Khi đó trả ``None``."""
+        msg_id = msg.msg_id
+        config: RunnableConfig = {"configurable": {"thread_id": f"msg:{msg_id}"}}
+        retry_scheduled = False
         try:
+            saved = graph.get_state(config) if queued is not None and queued.attempts else None
             # Chặng 2, ngoài khóa: đồ thị chạy nút "extract" rồi dừng (interrupt_after).
-            graph.invoke({"msg_id": msg.msg_id}, {"configurable": {"thread_id": thread}})
+            if saved is None or not saved.values:
+                graph.invoke({"msg_id": msg_id}, config)
+            elif saved.next == ("extract",):
+                graph.invoke(None, config)
             with self._intake_turn:
                 self._await_turn(turn, pending, boot)
                 if self.store.boot_id != boot:
                     raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
                 # Chặng 3, dưới khóa: đồ thị chạy tiếp fuse → triage → notify.
-                out = graph.invoke(None, {"configurable": {"thread_id": thread}})
+                if saved is not None and saved.next == ("fuse",) and msg_id not in self._extracted:
+                    raise IntakeProcessingFailedError("không chạy lại bước gộp có thể đã ghi một phần")
+                out = (
+                    saved.values
+                    if saved is not None and saved.values and not saved.next
+                    else graph.invoke(None, config)
+                )
                 inc = self.incident(out["incident_id"])
                 result = IngestResult(
                     msg_id=msg.msg_id,
@@ -1384,23 +1444,57 @@ class CommandCenter:
                 )
                 if idem is not None:
                     self.store.ingest_results[msg.msg_id] = result
+        except Exception as exc:
+            if queued is None:
+                raise
+            retry_scheduled = self._intake_failed(queued, exc, boot)
+            return None
         finally:
             with self._intake_turn:
-                # Lần đầu lỗi giữa chừng: gỡ khóa để lần gửi lại được xử lý như tin mới, không chờ mãi.
+                # Lần đầu lỗi giữa chừng: gỡ khóa để lần gửi lại được xử lý như tin mới, không chờ mãi. Tin của tiến
+                # trình nền giữ khóa: lần gửi lại nhận đúng biên nhận cũ trong lúc chờ thử lại hay chờ xử lý tay.
                 if (
-                    idem is not None
+                    queued is None
+                    and idem is not None
                     and msg.msg_id not in self.store.ingest_results
                     and self.store.idempotency.get(idem, ("",))[0] == msg.msg_id
                 ):
                     del self.store.idempotency[idem]
                 pending.discard(turn)
-                # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi.
-                self._extracted.pop(msg.msg_id, None)
+                self._intake_deferred.discard(turn)
+                # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi (lượt thử lại còn cần nó).
+                if not retry_scheduled:
+                    self._extracted.pop(msg.msg_id, None)
                 self._intake_turn.notify_all()
         # Ngoài khóa kho: mô tả ảnh không chặn bàn trực, không đổi mức hay trạng thái đã trả về ở trên.
         if msg.attachments and image_service is self.images:
             image_service.submit(result.msg_id, result.incident_id)
         return result
+
+    def _intake_failed(self, item: IntakeItem, exc: Exception, boot: str) -> bool:
+        """Tin của tiến trình nền vừa lỗi: hẹn lượt thử kế tiếp (trả ``True``) hoặc, khi hết lượt, ghi
+        ``MSG:PROCESS_FAILED`` chỉ với loại lỗi (chuỗi lỗi có thể chứa chữ trong tin) và đưa tin vào hàng "Cần xử lý
+        tay"."""
+        with self._intake_turn:
+            if self.store.boot_id != boot:
+                return False
+            attempts = item.attempts + 1
+            now = self.now()
+            kind = type(exc).__name__
+            if attempts < _MAX_INTAKE_ATTEMPTS:
+                log.warning("tin %s lỗi ở lượt %d (%s), hẹn thử lại", item.msg_id, attempts, kind)
+                self.intake_queue.schedule_retry(replace(item, attempts=attempts), now)
+                return True
+            log.error("tin %s lỗi sau %d lượt (%s): chuyển xử lý tay", item.msg_id, attempts, kind)
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="cong-tiep-nhan",
+                action="MSG:PROCESS_FAILED",
+                payload={"msg_id": item.msg_id, "error_type": kind, "attempts": attempts},
+                at=now,
+            )
+            self.intake_queue.failed[item.msg_id] = IntakeFailure(now, kind, attempts)
+            return False
 
     def resume_interrupted(self) -> int:
         """Làm nốt việc mà lần chạy trước bỏ dở, theo thứ tự nhận tin (F03 FR-009); trả số tin đã xử lý.
@@ -1456,6 +1550,7 @@ class CommandCenter:
         def settled() -> bool:
             return (
                 first_id in self.store.ingest_results
+                or first_id in self.intake_queue.failed
                 or self.store.idempotency.get(idem, ("",))[0] != first_id
                 or self.store.boot_id != boot
             )
@@ -1465,6 +1560,8 @@ class CommandCenter:
                 raise TimeoutError(f"tin cùng khóa idempotency trên kênh {idem[0]} vẫn đang xử lý")
             if self.store.boot_id != boot:
                 raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
+            if first_id in self.intake_queue.failed:
+                raise IntakeProcessingFailedError("tin cần xử lý tay")
             return self.store.ingest_results.get(first_id)
 
     def _await_turn(self, turn: int, pending: set[int], boot: str) -> None:
@@ -2792,9 +2889,10 @@ class CommandCenter:
             self.store.incidents[new.incident_id] = new
             self.store.tickets[new.ticket_code] = new.incident_id
             self.store.msg_to_incident[report_id] = new.incident_id
-            if (
-                report_id in self.intake_queue.receipts
-            ):  # mã phiếu riêng của tin (F05) đi theo tin sang sự vụ mới
+            # Mã phiếu riêng của tin (F05) đi theo tin sang sự vụ mới. Biên nhận chỉ sống trong phiên: sau khi khởi động
+            # lại, ``_receipt_for`` dựng lại nó từ bản ghi ``MSG:RECEIVED`` (tin cũ không có mã riêng thì bỏ qua).
+            if report_id in self.intake_queue.receipts or report_id in self._logged_ticket_codes():
+                self._receipt_for(report_id)
                 moved_receipt = self.intake_queue.link(report_id, new.incident_id, primary=False)
                 self.store.tickets[moved_receipt.ticket_code] = new.incident_id
             why = f"tách khỏi sự vụ {origin.ticket_code}: {reason}"
@@ -4681,12 +4779,13 @@ class CommandCenter:
 
         I5 chờ tới lượt sau khi còn tin đã nhận mà chưa ghi xong (đang trích xuất ngoài khóa): tin đó có thể là xác nhận
         mới của chính sự vụ, nên STALE và tin "còn nguy hiểm không" lúc này có thể sai. Hoãn I5 là hướng an toàn (sự vụ
-        ở lại hàng chờ); I4 không hoãn.
+        ở lại hàng chờ). Tin đã hết lượt thử chỉ hoãn I5 của sự vụ đã gắn tin đó (F05 T022). I4 không hoãn.
         """
         alerts: list[str] = []
         with self.store.lock:
             now = self.now()
-            intake_settled = not self._intake_pending
+            intake_settled = not (self._intake_pending or self._intake_deferred or self.intake_queue.retries)
+            failed_messages = self.intake_queue.failed.keys()
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:
@@ -4710,7 +4809,11 @@ class CommandCenter:
                     )
                     alerts.append(inc.incident_id)
                 self._rescore_waiting(inc, now)
-                if intake_settled and should_go_stale(inc, now, self.settings.stale_after_hours):
+                if (
+                    intake_settled
+                    and should_go_stale(inc, now, self.settings.stale_after_hours)
+                    and failed_messages.isdisjoint(inc.report_ids)
+                ):
                     self._walk(inc, [S.STALE], SYSTEM, "báo hộ quá lâu chưa có xác nhận mới (I5)")
                     self._emit(inc)
             # F38 T027 (AC-F38-04, R-08): "ở lại, an toàn" tới hạn thành sự kiện "hết hạn" trong sổ hộ và nhật ký
@@ -4789,6 +4892,26 @@ class CommandCenter:
             inc = self.incident(inc.merged_into)
             merged_into = inc.ticket_code
         return norm, inc, merged_into
+
+    def failed_intake(self, actor: Actor) -> list[dict[str, Any]]:
+        """Hàng "Cần xử lý tay" (F05 T022): tin của tiến trình nền đã hết lượt thử, mới nhất trước. Chữ trong tin đã che
+        số, tên và tọa độ; không có chuỗi lỗi."""
+        with self.store.lock:
+            self.check_role("incident.review", actor, None, "xem tin cần xử lý tay")
+            rows: list[dict[str, Any]] = []
+            for msg_id, failure in reversed(self.intake_queue.failed.items()):
+                msg = self.store.messages[msg_id]
+                rows.append(
+                    {
+                        "msg_id": msg_id,
+                        "status_vi": "Cần xử lý tay",
+                        "channel": msg.channel,
+                        "received_at": msg.received_at,
+                        "text_redacted": redact_free_text(msg.text),
+                        "attempts": failure.attempts,
+                    }
+                )
+            return rows
 
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
