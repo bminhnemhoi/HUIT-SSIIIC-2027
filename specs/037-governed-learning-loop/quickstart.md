@@ -3,7 +3,7 @@
 **Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2)
 
 Mọi lệnh lấy từ `AGENTS.md` mục 8 (chỉ thu hẹp `pytest` và Playwright về các tệp của F37), từ lệnh `cuunan-learning` của
-contracts/learning-cli.md và lệnh `cuunan-accounts` của F26. Kiểm thử dùng mô hình giả lập trả đầu ra ghi sẵn theo mã băm thành phần, đồng hồ
+contracts/learning-cli.md và lệnh `cuunan-account` của F26. Kiểm thử dùng mô hình giả lập trả đầu ra ghi sẵn theo mã băm thành phần, đồng hồ
 tiêm vào và thư mục tạm; mọi socket ra ngoài bị chặn, nên không cần mạng và không cần Ollama (`mode=OFFLINE`). Mọi tin, nhãn, người sửa, xã
 và sự vụ là tổng hợp, số liên lạc chỉ trong dải `0900000xxx`. Trên Windows đặt `PYTHONIOENCODING=utf-8` trước khi chạy lệnh in tiếng Việt.
 F37 cần bảng quyền của F26, khung đánh giá của F24 (`eval/e2e_runner.py`, sổ đóng băng), luật chính sách của F18, nhật ký của F02, khuôn thẻ
@@ -75,11 +75,11 @@ học nằm trong `backend/.state/` (`releases/`, `learning/`), ngoài kho Git.
 ```bash
 cd backend
 # tài khoản thử (F26): một kỹ sư AI, hai thành viên hội đồng, một người rà nhãn, một chỉ huy xã
-uv run cuunan-accounts add --user ks-ai --role ky_su_ai
-uv run cuunan-accounts add --user hd-mot --role hoi_dong_mo_hinh
-uv run cuunan-accounts add --user hd-hai --role hoi_dong_mo_hinh
-uv run cuunan-accounts add --user ra-nhan --role kiem_nhan
-uv run cuunan-accounts add --user cb-chihuy --role chi_huy --commune 22276
+uv run cuunan-account add --user-id ks-ai --name "<tên hiển thị>" --by <mã quản trị> --role ky_su_ai
+uv run cuunan-account add --user-id hd-mot --name "<tên hiển thị>" --by <mã quản trị> --role hoi_dong_mo_hinh
+uv run cuunan-account add --user-id hd-hai --name "<tên hiển thị>" --by <mã quản trị> --role hoi_dong_mo_hinh
+uv run cuunan-account add --user-id ra-nhan --name "<tên hiển thị>" --by <mã quản trị> --role kiem_nhan
+uv run cuunan-account add --user-id cb-chihuy --name "<tên hiển thị>" --by <mã quản trị> --role chi_huy --commune 22276
 
 # cửa sổ 1: API bàn trực, vòng học bật, mô hình cục bộ
 CUUNAN_LEARNING_ENABLED=true CUUNAN_LLM_PROVIDER=ollama uv run cuunan-api
