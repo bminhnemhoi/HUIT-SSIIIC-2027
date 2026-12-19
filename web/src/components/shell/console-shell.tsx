@@ -25,7 +25,9 @@ import { useLightTheme } from "@/lib/console-theme";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
+import { useAutomation } from "@/lib/api/gd1-queries";
 import type { GeoStatus, Health, Role } from "@/lib/api/types";
+import { AutomationSwitch } from "@/components/console/automation-switch";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -358,16 +360,18 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
   const replay = useReplay();
   const { status } = useEventStream();
   const identity = useIdentity();
+  const automation = useAutomation();
   const h = health.data;
   const apiDown = health.isError;
   const scenario = replay.data?.scenario_id;
+  const automationStopped = automation.data?.state === "DA_DUNG";
   const modeLabel = apiDown ? "Mất kết nối" : h?.mode === "ONLINE" ? "Trực tuyến" : h?.mode === "DEGRADED" ? "Suy giảm" : h?.mode === "OFFLINE" ? "Offline" : "…";
   const modeDot = apiDown ? "bg-destructive" : h?.mode === "ONLINE" ? "bg-ok" : "bg-review";
   const streamOk = status === "open";
 
   const pills = (
     <>
-      <Pill
+      <AutomationSwitch
         hint={
           <>
             Chế độ vận hành {h?.mode ?? "chưa rõ"}. Trích xuất bằng {h ? (LLM_VI[h.llm_provider] ?? h.llm_provider) : "chưa rõ"}.{" "}
@@ -384,26 +388,36 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
         <span className="sr-only">
           {apiDown ? "MẤT API" : (h?.mode ?? "")}. {streamOk ? "Luồng trực tiếp đang mở" : "Đang nối lại luồng"}
         </span>
-      </Pill>
-      <Pill
-        hint={
-          !h || apiDown
-            ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
-            : h.ledger_valid === false
-              ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
-              : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
-        }
-        className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
-      >
-        {h?.ledger_valid === false ? (
-          <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
-        ) : (
-          <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
-        )}
-        <span>
-          <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
+      </AutomationSwitch>
+      {automationStopped && (
+        <span
+          role="status"
+          className="inline-flex h-full items-center bg-review-soft px-3 text-ui-sm font-semibold whitespace-nowrap text-review-ink"
+        >
+          Tự động hóa: ĐÃ DỪNG
         </span>
-      </Pill>
+      )}
+      {!automationStopped && (
+        <Pill
+          hint={
+            !h || apiDown
+              ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
+              : h.ledger_valid === false
+                ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+                : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
+          }
+          className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
+        >
+          {h?.ledger_valid === false ? (
+            <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
+          ) : (
+            <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
+          )}
+          <span>
+            <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span className="text-ink-soft">nhật ký</span>
+          </span>
+        </Pill>
+      )}
       <GeoPill health={h} apiDown={apiDown} />
       <Pill
         hint={scenario ? `Giờ của kịch bản ${scenario}. Thời gian chờ tính theo đồng hồ này.` : "Giờ hệ thống. Thời gian chờ tính theo đồng hồ này."}
