@@ -3,9 +3,8 @@
 Theo làm rõ 2 của spec: quản trị xem nhật ký và hộp thư đi, kiểm chứng và xuất nhật ký nội bộ, tạo nháp báo cáo, bắt đầu
 và dừng phát lại, đổi chế độ (F19); không duyệt điều động, không hạ P1, không bác bỏ, không duyệt báo cáo gửi ra ngoài.
 Các thao tác bàn trực khác đã kiểm ở ``test_rbac_matrix.py``; ở đây là những ô còn lại và vế "làm được thì sổ ghi đúng
-mã người". Đọc nhật ký và hộp thư đi hiện mở cho mọi người gọi (đóng lại là việc của T009), nên ca này chỉ kiểm quản
-trị đọc được, không coi đó là bằng chứng phân quyền đọc.
-"""
+mã người". Ca này chạy ở chế độ demo, nơi đọc nhật ký và hộp thư đi mở cho mọi người gọi, nên chỉ kiểm quản trị đọc
+được. Khóa đọc theo vai ở chế độ đăng nhập (T009) có kiểm thử riêng ở ``test_auth_read_guard.py``."""
 
 from __future__ import annotations
 

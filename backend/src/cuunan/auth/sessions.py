@@ -27,6 +27,7 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from cuunan.auth.accounts import Account, AccountBook, burn_time, verify_password
+from cuunan.auth.scope import UserScope
 from cuunan.config import Settings
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
@@ -369,3 +370,14 @@ class AuthService:
 
     def consume_reauth(self, actor: Actor, plan_id: str, token: str | None) -> bool:
         return self._grants.consume(token, actor.actor_id, plan_id, self._clock())
+
+    def scope_of(self, actor: Actor) -> UserScope | None:
+        """Phạm vi xã hoặc đội của người đăng nhập (T022, T010). ``None`` cho hệ thống, mô hình và lời gọi trong máy
+        không gắn tài khoản: các lời gọi đó không đi qua phiên đăng nhập."""
+        if actor.kind != ActorKind.HUMAN:
+            return None
+        account = self._book.get(actor.actor_id)
+        if account is None:
+            return None
+        team_id = account.team_id if actor.role == Role.DOI_TRUONG else None
+        return UserScope(frozenset(account.communes), team_id)

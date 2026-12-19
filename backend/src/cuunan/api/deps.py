@@ -13,7 +13,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, Header, HTTPException, Request
 
-from cuunan.auth.permissions import PERMISSIONS
+from cuunan.auth.permissions import PERMISSIONS, is_allowed
 from cuunan.auth.sessions import MSG_EXPIRED, SESSION_COOKIE, AuthError, AuthService
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
@@ -150,6 +150,10 @@ def require(
     ghi ``AUTH:TU_CHOI`` không kèm mã sự vụ, vì sự vụ chưa được tra). Ở chế độ demo thì không kiểm gì và trả người gọi
     như ``get_optional_actor``: danh tính demo là tiêu đề tự khai, kiểm ở điểm đọc không thêm an toàn nào mà làm hỏng giao
     diện đang đọc không kèm danh tính (F12-T059).
+
+    Phạm vi (F26 T022, T010; data-model mục 8): ở chế độ đăng nhập, điểm vào có ``{incident_id}`` trên đường dẫn còn đòi
+    sự vụ thuộc xã của tài khoản (đội trưởng: đội của mình). Ngoài phạm vi thì ``AUTH:TU_CHOI`` mang mã sự vụ và 403, kể cả
+    khi vai do lớp dịch vụ xét (``"service"``). Sự vụ không tồn tại thì bỏ qua để điểm vào trả 404 như cũ.
     """
     if op not in PERMISSIONS:  # lỗi cấu hình: bắt lúc nạp mô-đun, không đợi tới lần gọi đầu tiên
         raise KeyError(f"thao tác chưa có trong PERMISSIONS: {op}")
@@ -161,14 +165,22 @@ def require(
                 return actor
             if actor is UNKNOWN_ACTOR:
                 raise HTTPException(401, MSG_EXPIRED)
-            center.check_role(op, actor, None, action_vi)
+            with center.store.lock:
+                center.check_role(op, actor, None, action_vi)
+                center.check_scope(op, actor, request.path_params.get("incident_id"))
             return actor
 
         return read_dependency
 
     def dependency(request: Request, center: CenterDep, actor: ActorDep) -> Actor:
-        if enforce == "here":
-            center.check_role(op, actor, request.path_params.get("incident_id"), action_vi)
+        incident_id = request.path_params.get("incident_id")
+        with center.store.lock:
+            if enforce == "here":
+                center.check_role(op, actor, incident_id, action_vi)
+            elif is_allowed(op, actor):
+                # Phạm vi xét ở đây cho mọi điểm vào có sự vụ trên đường dẫn, kể cả khi vai do lớp dịch vụ xét: ngoài
+                # phạm vi thì không được chạm vào sự vụ, dù luật nào xét trước (F26 FR-012). Sai vai vẫn để lớp dịch vụ.
+                center.check_scope(op, actor, incident_id)
         return actor
 
     return dependency

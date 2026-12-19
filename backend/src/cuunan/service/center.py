@@ -26,7 +26,15 @@ from typing import TYPE_CHECKING, Any, Literal
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field, ValidationError
 
-from cuunan.auth.permissions import DENIAL_ACTION, PERMISSIONS, RoleDeniedError, denial_message, is_allowed
+from cuunan.auth.permissions import (
+    DENIAL_ACTION,
+    PERMISSIONS,
+    RoleDeniedError,
+    ScopeDeniedError,
+    denial_message,
+    is_allowed,
+)
+from cuunan.auth.scope import OUT_OF_SCOPE_VI, ScopeReason, UserScope
 from cuunan.cards.builder import TaskCard, revoke_card, update_card
 from cuunan.cards.builder import build_card as build_task_card
 from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, OutboundItem, Recipient
@@ -693,6 +701,9 @@ class CommandCenter:
         # vòng đời với ``_plan_threads``: phương án được quyết thì nhả.
         self._held_teams: dict[str, dict[str, str]] = {}
         self._propose_requester: dict[str, Actor | None] = {}
+        # F26 T022, T010: phạm vi xã hoặc đội của người đăng nhập; API đặt khi chạy ở chế độ đăng nhập. ``None`` (demo,
+        # phát lại, kiểm thử gọi thẳng) thì không lọc gì.
+        self.scope_of: Callable[[Actor], UserScope | None] | None = None
         # F23: tuyến tránh ngập hỏi trước, ngoài khóa kho, cho từng lượt đề xuất (theo thread của đồ thị điều động)
         self._propose_flood: dict[str, FloodRouting | None] = {}
         self._propose_matrix: dict[str, PrefetchedMatrix] = {}  # #16: ma trận Goong đã lấy ngoài khóa kho
@@ -926,6 +937,7 @@ class CommandCenter:
         là một dòng ``POLICY:CHAN`` với thông báo của lá chắn (AC-F13-08, AC-F18-07), và TRƯỚC mọi thay đổi.
         """
         if is_allowed(op, actor):
+            self.check_scope(op, actor, incident_id)
             return
         self.ledger.append(
             actor_kind=actor.kind,
@@ -944,6 +956,75 @@ class CommandCenter:
             model_version=UNKNOWN_MODEL_VERSION if actor.kind == ActorKind.MODEL else None,
         )
         raise RoleDeniedError(op, denial_message(op, action_vi))
+
+    def out_of_scope(self, actor: Actor | None, incident_id: str | None) -> ScopeReason | None:
+        """Lý do sự vụ nằm ngoài xã hoặc đội của người gọi (F26 R7), hoặc ``None``. Sự vụ không tồn tại thì ``None`` để
+        điểm vào vẫn trả 404 như cũ."""
+        if self.scope_of is None or actor is None or incident_id is None:
+            return None
+        incident = self.store.incidents.get(incident_id)
+        scope = self.scope_of(actor) if incident is not None else None
+        return None if scope is None or incident is None else scope.refuses(incident)
+
+    def sees(self, actor: Actor | None, incident_id: str | None) -> bool:
+        """Người gọi có được thấy sự vụ này trong danh sách không (T022, T010)."""
+        return self.out_of_scope(actor, incident_id) is None
+
+    def check_scope(self, op: str, actor: Actor, incident_id: str | None) -> None:
+        """Đúng vai mà sự vụ ngoài phạm vi thì ghi một ``AUTH:TU_CHOI`` (lý do ``pham_vi_xa`` hoặc ``pham_vi_doi``) rồi
+        ném lỗi (API: 403 "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách").
+
+        Xét với mọi thao tác chạm vào một sự vụ, không theo cột ``scope`` của dòng quyền: FR-012 nói mọi điểm vào dữ liệu
+        sự vụ đều lọc theo xã, và nhiều dòng cũ (F10, F18, F23) còn để mặc định ``tat_ca`` dù thao tác gắn với sự vụ."""
+        reason = self.out_of_scope(actor, incident_id)
+        if reason is None:
+            return
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action=DENIAL_ACTION,
+            incident_id=incident_id,
+            payload={
+                "op": op,
+                "role": actor.role.value if actor.role else None,
+                "required_roles": [r.value for r in PERMISSIONS[op].roles],
+                "reason": reason,
+            },
+            at=self.now(),
+        )
+        raise ScopeDeniedError(op, OUT_OF_SCOPE_VI)
+
+    @staticmethod
+    def _plan_incidents(plan: DispatchPlan) -> list[str]:
+        ids = [a.incident_id for a in (*plan.assignments, *plan.support_assignments)]
+        return list(dict.fromkeys([*ids, *plan.unassigned, *plan.held_for_review]))
+
+    def sees_plan(self, actor: Actor | None, plan: DispatchPlan) -> bool:
+        """Phương án hiện cho người gọi khi mọi sự vụ trong đó thuộc phạm vi của họ: đúng tập phương án họ được quyết."""
+        return all(self.sees(actor, iid) for iid in self._plan_incidents(plan))
+
+    def check_plan_scope(self, op: str, actor: Actor, plan: DispatchPlan) -> None:
+        """Quyết hay xem tuyến của một phương án đòi mọi sự vụ trong đó thuộc phạm vi (lần từ chối mang mã sự vụ đầu
+        tiên ngoài phạm vi). Duyệt một phần cũng trả các sự vụ còn lại về hàng chờ, nên xét cả phương án."""
+        for incident_id in self._plan_incidents(plan):
+            self.check_scope(op, actor, incident_id)
+
+    def sees_event(self, actor: Actor | None, kind: str, data: Mapping[str, Any]) -> bool:
+        """Luồng sự kiện chỉ chuyển sự kiện của sự vụ, phương án và hành động chờ trong phạm vi (T022, T010). Không chờ
+        khóa kho, như chính luồng (đọc bộ đệm không chờ khóa)."""
+        if self.scope_of is None or actor is None:
+            return True
+        incident_id = data.get("incident_id")
+        if isinstance(incident_id, str):
+            return self.sees(actor, incident_id)
+        if kind.startswith("plan.") and (plan := self.store.plans.get(str(data.get("plan_id")))) is not None:
+            return self.sees_plan(actor, plan)
+        if (
+            kind == "policy.pending"
+            and (item := self.store.pending.get(str(data.get("action_id")))) is not None
+        ):
+            return self.sees(actor, item.action.incident_id)
+        return True
 
     # ------------------------------------------------------------------ cổng tiếp nhận
     def ingest(
@@ -2920,6 +3001,8 @@ class CommandCenter:
             now = self.now()
             rows = []
             for inc in self.store.incidents.values():
+                if not self.sees(actor, inc.incident_id):  # F26 T022, T010
+                    continue
                 safe_at = self._citizen_safe_at.get(inc.incident_id)
                 status = verification_status(inc)
                 if inc.state in (S.RESOLVED, S.REJECTED) or (
@@ -3739,10 +3822,13 @@ class CommandCenter:
         now = self.now()
         # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
         # POL-010: chỉ sự vụ đã qua bước kiểm chứng vào bộ giải; sự vụ bị chặn vẫn ở hàng đợi.
+        requester = self._propose_requester.get(thread)  # F26 T022: chỉ sự vụ trong xã của người bấm đề xuất
         ready = [
             i
             for i in self.store.incidents.values()
-            if i.state in {S.TRIAGED, S.ESCALATED} and self._routable(i)
+            if i.state in {S.TRIAGED, S.ESCALATED}
+            and self._routable(i)
+            and self.sees(requester, i.incident_id)
         ]
         # P1 đang chờ người xem lại vẫn được xếp trước mọi P2 (A3): solver xét nó như mọi P1, đội nó nhận được giữ.
         held = {
@@ -3752,6 +3838,7 @@ class CommandCenter:
             and i.triage is not None
             and i.triage.category == Priority.P1
             and self._routable(i)
+            and self.sees(requester, i.incident_id)
         }
         # F14 T021 (AC-F14-13): đội đang nằm trong một phương án DE_XUAT khác (lệnh hoặc giữ cho P1 chờ người xem lại)
         # được tính là bận, không phải bị gạt khỏi danh sách: sự vụ chỉ có đội đó trong tầm với mang lý do "thiếu đội".
@@ -3932,6 +4019,7 @@ class CommandCenter:
         with self.store.lock:
             self.check_role("routes.view", actor, None)
             plan = self.store.plans[plan_id]
+            self.check_plan_scope("routes.view", actor, plan)  # F26 T022, T010
             live = {a.route_ref for a in plan.assignments if a.route_ref is not None}
             routes = [r for r in self.store.routes.get(plan_id, []) if r.route_ref in live]
             return feature_collection(plan, routes)
@@ -4067,6 +4155,7 @@ class CommandCenter:
             # Sau luật POL-004 (người không phải chỉ huy vẫn bị chặn bằng POLICY:CHAN như trước): bảng quyền là nơi duy nhất
             # nói ai được duyệt, nên đổi dòng `plan.decide` thì hành vi đổi theo, không chỉ phụ thuộc vào luật cứng.
             self.check_role("plan.decide", actor)
+            self.check_plan_scope("plan.decide", actor, plan)  # F26 T022, T010
             if plan_id in self._broken_plans and decision.approve:
                 raise ValueError(PLAN_BROKEN_VI)
             self._check_swaps(plan, decision)

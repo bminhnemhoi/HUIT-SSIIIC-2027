@@ -147,6 +147,7 @@ def make_auth(settings: Settings, center: CommandCenter) -> AuthService | None:
         )
     auth = AuthService(settings, book, center.ledger, ledger_clock=center.now)
     auth.record_account_changes()  # thay đổi tài khoản có hiệu lực từ lần khởi động này (F26 data-model mục 6)
+    center.scope_of = auth.scope_of  # F26 T022, T010: phạm vi xã hoặc đội theo tài khoản
     return auth
 
 
@@ -626,6 +627,8 @@ def incidents(
     priority: str | None = None,
 ) -> list[dict[str, Any]]:
     rows = center.queue(viewer.actor_id)
+    with center.store.lock:  # F26 T022, T010: chỉ sự vụ trong xã hoặc đội của người đăng nhập (demo: tất cả)
+        rows = [r for r in rows if center.sees(viewer, r["incident_id"])]
     if state:
         rows = [r for r in rows if r["state"] == state]
     if priority:
@@ -652,6 +655,8 @@ def media(image_id: str, center: CenterDep, actor: ActorDep) -> Response:
     att = center.images.attachments.get(image_id)
     if att is None:
         raise HTTPException(404, "không có ảnh này")
+    with center.store.lock:  # F26 T022, T010: ảnh của sự vụ ngoài phạm vi thì từ chối như mở chính sự vụ đó
+        center.check_scope("incident.read", actor, center.store.msg_to_incident.get(att.msg_id))
     if att.mime not in _MEDIA_TYPES:
         body = {
             "detail": "ảnh có định dạng chưa đọc được",
@@ -675,7 +680,8 @@ def image_flags(
     """Hàng "Cần người xem" tạm cho ảnh: cờ dấu hiệu tính mạng đứng đầu, cùng loại thì cờ cũ trước."""
     center.require_image_role(actor)
     with center.store.lock:
-        return [flag_view(f) for f in center.images.flags(status=status, incident_id=incident_id)]
+        flags = center.images.flags(status=status, incident_id=incident_id)
+        return [flag_view(f) for f in flags if center.sees(actor, f.incident_id)]  # F26 T022, T010
 
 
 @app.post("/api/image-flags/{flag_id}/review")
@@ -825,7 +831,10 @@ def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
 @app.get("/api/policy/pending", dependencies=[Depends(require("review.read", read=True))])
 def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
-    return [_pending_view(p) for p in center.pending_actions()]
+    with center.store.lock:  # F26 T022, T010: hành động gắn sự vụ ngoài phạm vi thì không hiện
+        return [
+            _pending_view(p) for p in center.pending_actions() if center.sees(actor, p.action.incident_id)
+        ]
 
 
 @app.post("/api/policy/pending/{action_id}/decision")
@@ -963,8 +972,9 @@ def resolve_escalated(
 
 
 @app.get("/api/reviews", dependencies=[Depends(require("review.read", read=True))])
-def reviews(center: CenterDep) -> list[str]:
-    return center.pending_reviews()
+def reviews(center: CenterDep, viewer: OptionalActorDep) -> list[str]:
+    with center.store.lock:  # F26 T022, T010
+        return [iid for iid in center.pending_reviews() if center.sees(viewer, iid)]
 
 
 # ------------------------------------------------------------------ vị trí trực tuyến (Goong)
@@ -1036,9 +1046,10 @@ def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.pro
 
 
 @app.get("/api/dispatch/plans", dependencies=[Depends(require("plan.read", read=True))])
-def plans(center: CenterDep) -> list[dict[str, Any]]:
+def plans(center: CenterDep, viewer: OptionalActorDep) -> list[dict[str, Any]]:
     with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
-        return [plan_view(p) for p in center.store.plans.values()]
+        # F26 T022, T010: chỉ phương án mà mọi sự vụ thuộc phạm vi người xem
+        return [plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
@@ -1303,6 +1314,7 @@ def _sse(kind: str, data: dict[str, Any], seq: int | None = None) -> dict[str, s
 async def events(
     request: Request,
     center: CenterDep,
+    viewer: OptionalActorDep,
     since: int | None = Query(None, ge=0),
     boot_id: str | None = Query(None, max_length=64),
 ) -> EventSourceResponse:
@@ -1331,7 +1343,9 @@ async def events(
                 seq = 0
             for ev in batch.events:
                 seq = ev.seq
-                yield _sse(ev.kind, ev.data, ev.seq)
+                # F26 T022, T010: sự kiện ngoài phạm vi không chuyển
+                if center.sees_event(viewer, ev.kind, ev.data):
+                    yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
             if await request.is_disconnected():
                 return
