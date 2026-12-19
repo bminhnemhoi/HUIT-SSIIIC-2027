@@ -159,6 +159,10 @@ class RoleDeniedError(PermissionError):
         self.op = op
 
 
+class ScopeDeniedError(RoleDeniedError):
+    """Đúng vai nhưng sự vụ ngoài xã hoặc đội của người dùng (F26 T022, T010); API trả 403 như sai vai."""
+
+
 def is_allowed(op: str, actor: Actor) -> bool:
     """Chỉ con người có vai trong dòng của thao tác; hệ thống, mô hình và người không có vai đều không."""
     return actor.kind == ActorKind.HUMAN and actor.role in PERMISSIONS[op].roles

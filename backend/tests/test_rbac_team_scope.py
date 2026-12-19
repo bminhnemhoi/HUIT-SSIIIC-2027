@@ -86,7 +86,7 @@ def test_team_leader_sees_only_own_team(teams_client: TestClient):
     assert r.status_code == 403
     assert r.json()["detail"] == OUT_OF_SCOPE
     denial = [e for e in ledger_actions(teams_client) if e.action == "AUTH:TU_CHOI"][-1]
-    assert (denial.actor_id, denial.payload["reason"]) == (other, "phạm vi đội")
+    assert (denial.actor_id, denial.payload["reason"]) == (other, "pham_vi_doi")
     teams_client.post("/api/auth/logout")
 
     own = _leader_of(teams_client, team_id, own=True)

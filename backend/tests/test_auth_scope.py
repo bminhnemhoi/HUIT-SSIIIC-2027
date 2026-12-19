@@ -1,7 +1,7 @@
 """F26 T016 (AC-F26-02, FR-012, research R7): phạm vi xã khi chạy ở chế độ đăng nhập.
 
 Người dùng chỉ mở được sự vụ thuộc xã của tài khoản mình; ngoài phạm vi thì 403 và một dòng ``AUTH:TU_CHOI`` lý do
-"phạm vi xã". Sự vụ chưa có mã xã (đang ``NEED_INFO``) hiện cho mọi người của địa bàn, vì chưa biết thuộc xã nào và không
+``pham_vi_xa``. Sự vụ chưa có mã xã (đang ``NEED_INFO``) hiện cho mọi người của địa bàn, vì chưa biết thuộc xã nào và không
 được để rơi khỏi hàng đợi. Ở chế độ demo không lọc (danh tính tự khai).
 """
 
@@ -16,7 +16,15 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.config import Settings
 from cuunan.domain.enums import Channel, Role
-from tests.test_auth_login import ledger_actions, login, login_settings, make_account, write_accounts
+from tests.asgi_stream import read_stream
+from tests.test_auth_login import (
+    PASSWORD,
+    ledger_actions,
+    login,
+    login_settings,
+    make_account,
+    write_accounts,
+)
 
 HOA_THINH = "22276"
 SON_THANH = "22250"
@@ -69,7 +77,7 @@ def test_commander_other_commune_denied(scoped):
     [denial] = [e for e in ledger_actions(client) if e.action == "AUTH:TU_CHOI"]
     assert denial.actor_id == "chi-huy-hoa-thinh"
     assert denial.incident_id == ids["son_thanh"]
-    assert denial.payload["reason"] == "phạm vi xã"
+    assert denial.payload["reason"] == "pham_vi_xa"
     assert denial.payload["op"] == "incident.read"
 
 
@@ -112,3 +120,53 @@ def test_demo_mode_does_not_filter_by_commune(settings: Settings, monkeypatch):
         b = center.ingest(MSG_SON_THANH, Channel.ZALO).incident_id
         listed = {row["incident_id"] for row in c.get("/api/incidents").json()}
         assert {a, b} <= listed
+
+
+def _plan_ids(plan: dict) -> set[str]:
+    assigned = {a["incident_id"] for a in (*plan["assignments"], *plan.get("support_assignments", []))}
+    return assigned | set(plan["unassigned"]) | set(plan.get("held_for_review", []))
+
+
+def test_dispatch_proposes_only_own_communes(scoped):
+    client, ids = scoped
+    login(client, "chi-huy-hoa-thinh")
+    plan = client.post("/api/dispatch/propose").json()
+    assert ids["hoa_thinh"] in _plan_ids(plan)
+    assert ids["son_thanh"] not in _plan_ids(plan)
+
+
+def test_a_plan_with_another_communes_incident_is_hidden_and_cannot_be_decided(scoped):
+    client, ids = scoped
+    login(client, "chi-huy-hai-xa")
+    plan = client.post("/api/dispatch/propose").json()
+    assert ids["son_thanh"] in _plan_ids(plan)
+    client.post("/api/auth/logout")
+
+    login(client, "chi-huy-hoa-thinh")
+    assert plan["plan_id"] not in {p["plan_id"] for p in client.get("/api/dispatch/plans").json()}
+    token = client.post("/api/auth/reauth", json={"password": PASSWORD, "plan_id": plan["plan_id"]}).json()
+    r = client.post(
+        f"/api/dispatch/{plan['plan_id']}/decision",
+        json={"approve": [ids["hoa_thinh"]]},
+        headers={"X-Reauth-Token": token["reauth_token"]},
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"] == OUT_OF_SCOPE
+    assert client.app.state.center.store.plans[plan["plan_id"]].status == "DE_XUAT"  # pyright: ignore
+
+
+def test_callback_queue_shows_only_own_communes(scoped):
+    client, ids = scoped
+    login(client, "truc-hoa-thinh")
+    queued = {row["incident_id"] for row in client.get("/api/callback-queue").json()}
+    assert ids["hoa_thinh"] in queued
+    assert ids["son_thanh"] not in queued
+
+
+def test_event_stream_skips_other_communes(scoped):
+    client, ids = scoped
+    login(client, "chi-huy-hoa-thinh")
+    body = read_stream(client, "/api/events", "since=0", seconds=1.5).text
+    assert ids["hoa_thinh"] in body
+    assert ids["no_place"] in body
+    assert ids["son_thanh"] not in body

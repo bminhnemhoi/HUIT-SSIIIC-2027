@@ -101,7 +101,7 @@ còn trong tài khoản thì 401.
 
 | `action` | Tác nhân | `payload` | Khi nào |
 |---|---|---|---|
-| `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` ("vai", "phạm vi đội", "phạm vi xã"); phạm vi đội có mã `pham_vi_doi` và `chi_tiet` (`sai_doi`, `the_thu_hoi`, `ho_khong_thuoc_su_vu`), đang dùng ở nút "Đã kiểm tra" từng hộ của F15/F38 kèm `household_id`, `team_id` | `require` từ chối |
+| `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` (`vai`; `pham_vi_xa`, `pham_vi_doi` khi đúng vai mà sự vụ ngoài xã hoặc đội của tài khoản, T022, T010); nút "Đã kiểm tra" từng hộ ghi `pham_vi_doi` kèm `chi_tiet` (`sai_doi`, `the_thu_hoi`, `ho_khong_thuoc_su_vu`), đang dùng ở nút "Đã kiểm tra" từng hộ của F15/F38 kèm `household_id`, `team_id` | `require` từ chối |
 | `AUTH:DANG_NHAP_SAI` (GĐ1) | `system` / `auth` | `user_id`, `so_lan`; mã không có thật ghi `user_id` rỗng và `tai_khoan_co_that` sai (người dùng hay gõ nhầm mật khẩu vào ô mã, mà nhật ký không xóa được) | mỗi lần sai mật khẩu, kể cả khi xác thực lại |
 | `AUTH:KHOA_TAM` (GĐ1) | `system` / `auth` | `user_id` (như trên), `het_khoa_luc` | đủ số lần sai |
 | `AUTH:XAC_THUC_LAI` (GĐ1) | người | `plan_id` | cấp mã xác thực lại |
@@ -121,3 +121,43 @@ nhật ký quyết định (không phải quyết định); số lần đăng nh
 | `login_lock_min` | `int` | 15 [Mục tiêu] |
 | `reauth_ttl_min` | `int` | 5 [Mục tiêu] |
 | `accounts_path` | `Path \| None` | `None` nghĩa là `<state_dir>/accounts.json` |
+
+## 8. Phạm vi xã và đội (`backend/src/cuunan/auth/scope.py`, GĐ1: T022, T010)
+
+Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là tiêu đề tự khai, nên không có xã hay đội của người dùng để xét.
+
+**Luật** (research R7):
+
+- `truc_xa`, `chi_huy`, `quan_tri` thấy sự vụ có `commune_code` thuộc `Account.communes`. Sự vụ chưa có mã xã hiện cho mọi người.
+- `doi_truong` thấy sự vụ có đội mình là đội chính (`assigned_team_id`) hoặc đội hỗ trợ (`support_team_ids`, F14 T027).
+  Với vai này phạm vi đội thay cho phạm vi xã, vì đội có thể được điều sang xã bên cạnh.
+
+**Cách áp**:
+
+- **Mở hay thao tác trên một sự vụ.** Ngoài phạm vi thì 403 "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách".
+  Nhật ký ghi một dòng `AUTH:TU_CHOI` mang mã sự vụ và lý do `pham_vi_xa` hoặc `pham_vi_doi`. Có hai chỗ xét:
+  - phụ thuộc `require(op)` với mọi điểm có `{incident_id}` trên đường dẫn;
+  - `CommandCenter.check_role` với mọi thao tác dịch vụ nhận mã sự vụ, kể cả mã nằm trong thân yêu cầu (cập nhật đội,
+    hành động chờ người có thẩm quyền).
+  Phạm vi xét với mọi thao tác chạm vào sự vụ, không theo cột `scope` ở mục 1, vì FR-012 nói mọi điểm vào dữ liệu sự vụ.
+  Sự vụ không tồn tại vẫn trả 404.
+- **Danh sách** chỉ gồm sự vụ trong phạm vi:
+  - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`;
+  - luồng `/api/events`, với sự kiện của sự vụ, phương án và hành động chờ;
+  - ảnh `/api/media/{image_id}`, xét theo sự vụ của tin kèm ảnh.
+- **Điều động.**
+  - Nút đề xuất chỉ đưa vào bộ giải các sự vụ trong phạm vi của người bấm.
+  - Phương án chỉ hiện và chỉ được duyệt hay xem tuyến khi mọi sự vụ trong đó thuộc phạm vi. Duyệt một phần cũng trả
+    các sự vụ còn lại về hàng chờ, nên xét cả phương án.
+  - Danh sách đội không lọc, vì đội có thể được điều sang xã khác.
+
+**Không lọc, có chủ ý**:
+
+| Điểm | Vì sao |
+|---|---|
+| Nhật ký (`/api/ledger*`) | kiểm chuỗi băm cần cả chuỗi; bản ghi không chứa dữ liệu cá nhân |
+| Báo cáo nhanh và CAP | số đếm của cả trạm chỉ huy |
+| Hộp thư đi | tin gắn mã phiếu chứ không gắn sự vụ, chỉ `chi_huy` và `quan_tri` xem |
+| `/api/intake/failed` | tin chưa thành sự vụ nên chưa biết xã |
+
+**Chưa lọc, làm ở bước sau**: sổ hộ (F38), ô im lặng, vòng hỏi an toàn (F16). Hộ có `commune_code` nên lọc được theo cùng luật.
