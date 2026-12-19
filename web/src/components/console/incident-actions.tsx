@@ -192,6 +192,7 @@ export function IncidentActions({
   const primary: ActionTab = review ? "duyet" : "goi-lai";
   const toggle = (t: ActionTab) => {
     if (current === t) {
+      fromMenu.current = false;
       if (t === "ghim") pin.cancel();
       onOpen(null);
       return;
@@ -230,7 +231,7 @@ export function IncidentActions({
           hasMenu ? "grid-cols-[1fr_1fr_1fr_40px]" : "grid-cols-3",
         )}
       >
-        <div role="tablist" aria-label="Thao tác" className={cn("grid grid-cols-3 gap-2", hasMenu && "col-span-3")}>
+        <div role="tablist" aria-label="Thao tác" className="col-span-3 grid grid-cols-3 gap-2">
           {tabs.map((t) => {
             const on = current === t;
             return (

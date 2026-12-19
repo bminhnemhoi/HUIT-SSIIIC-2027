@@ -91,6 +91,7 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
             </label>
             <select
               id="ho-target"
+              autoFocus
               value={target}
               onChange={(e) => setTarget(e.target.value as HandoverTargetCode | "")}
               className={cn(FIELD, "h-10")}
