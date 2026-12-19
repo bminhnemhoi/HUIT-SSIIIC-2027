@@ -115,6 +115,10 @@ def test_variants_are_deterministic():
     assert "nước" not in first["no_diacritics"]
     assert "nuoc" in first["no_diacritics"].lower()
     # Bản teencode đổi từ phổ biến sang teencode thực địa
-    assert "ko" in first["teencode"].lower() or "dc" in first["teencode"].lower() or "nc" in first["teencode"].lower()
+    assert (
+        "ko" in first["teencode"].lower()
+        or "dc" in first["teencode"].lower()
+        or "nc" in first["teencode"].lower()
+    )
     # Bản tên xã cũ đổi về huyện Tây Hòa, Phú Yên
     assert "Tây Hòa" in first["old_admin"] or "Phú Yên" in first["old_admin"]
