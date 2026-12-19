@@ -1,0 +1,77 @@
+"""F26 T009 (AC-F26-08): ở chế độ đăng nhập, mọi điểm đọc không công khai đòi phiên và kiểm vai.
+
+Ở chế độ demo, điểm đọc giữ như cũ: danh tính chỉ là tiêu đề tự khai (ai cũng gõ được), nên kiểm vai ở điểm đọc không
+thêm an toàn nào mà làm hỏng giao diện đang đọc không kèm danh tính (F12-T059 làm phía giao diện).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from cuunan.api import main as api
+from cuunan.config import Settings
+from cuunan.domain.enums import Role
+from tests.test_auth_login import EXPIRED, ledger_actions, login, login_settings, make_account, write_accounts
+from tests.test_rbac_routes import EXEMPT, PUBLIC_NOW, _routes
+
+# Điểm đọc tự kiểm danh tính theo cách riêng: phiên của chính người gọi
+OWN_SESSION = {("GET", "/api/auth/me")}
+READS = sorted(
+    (m, p) for (m, p) in _routes() if m == "GET" and (m, p) not in PUBLIC_NOW | EXEMPT | OWN_SESSION
+)
+
+
+def _concrete(path: str) -> str:
+    return re.sub(r"\{[^}]+\}", "khong-co", path)
+
+
+@pytest.fixture
+def login_client(settings: Settings, tmp_path: Path, monkeypatch) -> Iterator[TestClient]:
+    write_accounts(
+        tmp_path / "accounts.json",
+        make_account("truc-xa-a", Role.TRUC_XA),
+        make_account("doi-truong-a", Role.DOI_TRUONG, team_id="DOI-01"),
+    )
+    configured = login_settings(settings, tmp_path)
+    monkeypatch.setattr(api, "get_settings", lambda: configured)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def test_the_audit_sees_the_reads():
+    assert len(READS) >= 40, "bộ duyệt không thấy điểm đọc; cách liệt kê điểm vào đã đổi"
+
+
+@pytest.mark.parametrize(("method", "path"), READS, ids=[f"{m} {p}" for m, p in READS])
+def test_every_read_needs_a_session_in_login_mode(login_client: TestClient, method: str, path: str):
+    r = login_client.request(method, _concrete(path))
+    assert r.status_code == 401, f"{path}: {r.status_code} {r.text[:120]}"
+    assert r.json()["detail"] == EXPIRED
+
+
+def test_a_read_outside_the_role_is_refused_and_logged(login_client: TestClient):
+    assert login(login_client, "doi-truong-a").status_code == 200
+    r = login_client.get("/api/ledger")
+    assert r.status_code == 403
+    assert r.json()["op"] == "ledger.read"
+    denials = [e for e in ledger_actions(login_client) if e.action == "AUTH:TU_CHOI"]
+    assert [(e.actor_id, e.payload["op"]) for e in denials] == [("doi-truong-a", "ledger.read")]
+
+
+def test_a_read_inside_the_role_works(login_client: TestClient):
+    assert login(login_client, "truc-xa-a").status_code == 200
+    assert login_client.get("/api/incidents").status_code == 200
+    assert login_client.get("/api/ledger").status_code == 200
+    assert login_client.get("/api/mode").status_code == 200
+
+
+def test_demo_mode_reads_are_unchanged(settings: Settings, monkeypatch):
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as c:
+        for path in ("/api/incidents", "/api/ledger", "/api/mode", "/api/teams", "/api/reviews"):
+            assert c.get(path).status_code == 200, path
