@@ -42,4 +42,13 @@ describe("visibleTab", () => {
       for (const t of ["goi-lai", "ghim", "doi-muc"]) assert.equal(visibleTab(t, { ...base, role }), t, `${role}/${t}`);
     }
   });
+
+  it("ba thao tác trong menu ⋯ theo cùng luật vai: chỉ truc_xa, chi_huy mở được", () => {
+    for (const role of ["truc_xa", "chi_huy"]) {
+      for (const t of ["sua", "chuyen", "tra-ve"]) assert.equal(visibleTab(t, { ...base, role }), t, `${role}/${t}`);
+    }
+    for (const role of ["doi_truong", "quan_tri", "", "vai_la"]) {
+      for (const t of ["sua", "chuyen", "tra-ve"]) assert.equal(visibleTab(t, { ...base, role }), null, `${role}/${t}`);
+    }
+  });
 });
