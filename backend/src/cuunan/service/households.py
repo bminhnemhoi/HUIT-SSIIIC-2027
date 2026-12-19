@@ -186,6 +186,12 @@ class HouseholdService:
         except KeyError:
             raise NotFoundError(household_id) from None
 
+    def _in_scope(self, op: str, actor: Actor, household_id: str) -> Household:
+        """Hộ có trong sổ (không thì ``NotFoundError``) và thuộc xã của người gọi (F26 FR-012)."""
+        household = self._household(household_id)
+        self._c.check_household_scope(op, actor, household_id, household.commune_code)
+        return household
+
     def _store_event(self, st: HouseholdStatus) -> None:
         self._household(st.household_id)
         self._events.setdefault(st.household_id, []).append(st)
@@ -364,12 +370,18 @@ class HouseholdService:
             open_check_incident_id=check_id,  # F38: sự vụ kiểm tra đang mở của hộ, nếu có
         )
 
-    def coverage(self, now: datetime | None = None) -> Coverage:
-        """Số hộ trong vùng ngập đã rõ tình trạng trên số hộ trong vùng ngập. Hộ ngoài vùng ngập không tính."""
+    def coverage(self, now: datetime | None = None, *, viewer: Actor | None = None) -> Coverage:
+        """Số hộ trong vùng ngập đã rõ tình trạng trên số hộ trong vùng ngập. Hộ ngoài vùng ngập không tính.
+
+        ``viewer``: chỉ tính hộ thuộc xã của người xem (F26 FR-012; demo hay ``None`` thì cả sổ)."""
         with self._c.store.lock:
             now = now or self._c.now()
             flooded = self._flooded()
-            in_flood = [hid for hid in self._households if flooded[hid]]
+            in_flood = [
+                hid
+                for hid, h in self._households.items()
+                if flooded[hid] and self._c.sees_commune(viewer, h.commune_code)
+            ]
             known = sum(1 for hid in in_flood if self._effective(hid, now) in KNOWN_STATES)
             ratio = known / len(in_flood) if in_flood else None
             if not self._households:
@@ -464,7 +476,7 @@ class HouseholdService:
     # ------------------------------------------------------------------ cho API (có kiểm vai)
     def review_page(self, actor: Actor, page: int, size: int) -> dict[str, Any]:
         self._c.check_role("household.view", actor)
-        rows = self.review_queue()
+        rows = [r for r in self.review_queue() if self._c.sees_commune(actor, r.commune_code)]  # F26 FR-012
         start = (page - 1) * size
         return {
             "rows": [r.model_dump(mode="json") for r in rows[start : start + size]],
@@ -474,7 +486,7 @@ class HouseholdService:
 
     def coverage_view(self, actor: Actor) -> dict[str, Any]:
         self._c.check_role("household.view", actor)
-        return self.coverage().model_dump(mode="json")
+        return self.coverage(viewer=actor).model_dump(mode="json")
 
     def map_view(self, actor: Actor) -> dict[str, Any]:
         """Tầng hộ của bản đồ (AC-F38-08, AC-F38-18): điểm của hộ trong vùng ngập, tô theo trạng thái. Chỉ mã hộ, thôn,
@@ -497,7 +509,10 @@ class HouseholdService:
                     },
                 }
                 for h in sorted(self._households.values(), key=lambda h: h.household_id)
-                if flooded[h.household_id] and h.lat is not None and h.lon is not None
+                if flooded[h.household_id]
+                and h.lat is not None
+                and h.lon is not None
+                and self._c.sees_commune(actor, h.commune_code)  # F26 FR-012
             ]
             return {"type": "FeatureCollection", "features": features, "computed_at": now.isoformat()}
 
@@ -510,7 +525,7 @@ class HouseholdService:
         """
         with self._c.store.lock:
             self._c.check_role("household.check_request", actor, None, "đề nghị cử người kiểm tra")
-            self._household(household_id)
+            self._in_scope("household.check_request", actor, household_id)
             for existing in self._requests.values():
                 if existing.household_id == household_id:
                     return existing, False
@@ -576,7 +591,7 @@ class HouseholdService:
         đang gắn với một sự vụ mở là mâu thuẫn: ``ValueError`` nêu sự vụ đó, không ghi (contracts/household-api.md)."""
         with self._c.store.lock:
             self._c.check_role("household.status", actor, None, "ghi tình trạng hộ")
-            self._household(household_id)
+            self._in_scope("household.status", actor, household_id)
             if source not in MANUAL_SOURCES.get(state, frozenset()):
                 raise ValueError(f"không ghi tay được trạng thái {state.value} với nguồn {source.value}")
             if (
@@ -606,6 +621,11 @@ class HouseholdService:
                 raise ValueError(f"không ghi tay được trạng thái {state.value} với nguồn {source.value}")
             if len(household_ids) > BULK_MAX:
                 raise ValueError(f"tối đa {BULK_MAX} mã hộ một lần")
+            for (
+                hid
+            ) in household_ids:  # F26 FR-012: cả lô bị từ chối trước khi ghi hộ nào, không ghi nửa chừng
+                if hid in self._households:
+                    self._in_scope("household.status", actor, hid)
             updated: list[str] = []
             unknown: list[str] = []
             seen: set[str] = set()
@@ -761,12 +781,16 @@ class HouseholdService:
             inc = self._c.incident(incident_id)
             if inc.state in _CLOSED_INCIDENT:
                 raise ValueError("sự vụ đã đóng, không gắn thêm hộ")
+            if household_id in self._households:  # F26 FR-012: hộ cũng phải thuộc xã của người gắn
+                self._in_scope("household.link", actor, household_id)
             return self.link(household_id, incident_id, "nguoi_chon", actor.actor_id, actor_kind=actor.kind)
 
     def unlink(self, incident_id: str, household_id: str, actor: Actor, reason: str) -> HouseholdState:
         """Gỡ gắn: hộ về trạng thái ngay trước lần gắn, một bản ghi ``HOUSEHOLD:UNLINK`` kèm lý do (AC-F38-22)."""
         with self._c.store.lock:
             self._c.check_role("household.link", actor, incident_id, "gỡ gắn sự vụ với hộ")
+            if household_id in self._households:
+                self._in_scope("household.link", actor, household_id)
             lk = self._active_link(household_id, incident_id)
             if lk is None:
                 raise NotFoundError(f"{household_id} không gắn với {incident_id}")

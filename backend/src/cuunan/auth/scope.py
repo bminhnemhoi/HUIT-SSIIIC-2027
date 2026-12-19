@@ -16,6 +16,7 @@ from typing import Literal
 from cuunan.domain.models import Incident
 
 OUT_OF_SCOPE_VI = "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách"
+OUT_OF_SCOPE_HOUSEHOLD_VI = "Hộ này không thuộc xã bạn phụ trách"
 
 # Mã lý do trong ``AUTH:TU_CHOI`` (F26 data-model mục 6), cùng kiểu với ``vai`` và ``pham_vi_doi`` của nút "Đã kiểm tra".
 ScopeReason = Literal["pham_vi_xa", "pham_vi_doi"]
@@ -25,6 +26,10 @@ ScopeReason = Literal["pham_vi_xa", "pham_vi_doi"]
 class UserScope:
     communes: frozenset[str]
     team_id: str | None = None  # chỉ đặt khi vai của phiên là đội trưởng
+
+    def allows_commune(self, commune_code: str | None) -> bool:
+        """Dữ liệu gắn với một xã (hộ trong sổ hộ F38): theo xã của tài khoản, cả với đội trưởng. Chưa rõ xã thì hiện."""
+        return commune_code is None or commune_code in self.communes
 
     def refuses(self, incident: Incident) -> ScopeReason | None:
         """Lý do sự vụ nằm ngoài phạm vi, hoặc ``None`` khi người dùng được xem."""

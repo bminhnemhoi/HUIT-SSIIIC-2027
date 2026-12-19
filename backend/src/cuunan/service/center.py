@@ -34,7 +34,7 @@ from cuunan.auth.permissions import (
     denial_message,
     is_allowed,
 )
-from cuunan.auth.scope import OUT_OF_SCOPE_VI, ScopeReason, UserScope
+from cuunan.auth.scope import OUT_OF_SCOPE_HOUSEHOLD_VI, OUT_OF_SCOPE_VI, ScopeReason, UserScope
 from cuunan.cards.builder import TaskCard, revoke_card, update_card
 from cuunan.cards.builder import build_card as build_task_card
 from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, OutboundItem, Recipient
@@ -994,6 +994,35 @@ class CommandCenter:
         )
         raise ScopeDeniedError(op, OUT_OF_SCOPE_VI)
 
+    def sees_commune(self, actor: Actor | None, commune_code: str | None) -> bool:
+        """Dữ liệu gắn với một xã, như hộ trong sổ hộ (F26 FR-012): hiện khi xã thuộc tài khoản; demo thì luôn hiện."""
+        if self.scope_of is None or actor is None:
+            return True
+        scope = self.scope_of(actor)
+        return scope is None or scope.allows_commune(commune_code)
+
+    def check_household_scope(
+        self, op: str, actor: Actor, household_id: str, commune_code: str | None
+    ) -> None:
+        """Hộ ngoài xã của người gọi: một ``AUTH:TU_CHOI`` lý do ``pham_vi_xa`` kèm ``household_id`` rồi 403 "Hộ này không
+        thuộc xã bạn phụ trách". Gọi trước mọi thay đổi."""
+        if self.sees_commune(actor, commune_code):
+            return
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action=DENIAL_ACTION,
+            payload={
+                "op": op,
+                "role": actor.role.value if actor.role else None,
+                "required_roles": [r.value for r in PERMISSIONS[op].roles],
+                "reason": "pham_vi_xa",
+                "household_id": household_id,
+            },
+            at=self.now(),
+        )
+        raise ScopeDeniedError(op, OUT_OF_SCOPE_HOUSEHOLD_VI)
+
     @staticmethod
     def _plan_incidents(plan: DispatchPlan) -> list[str]:
         ids = [a.incident_id for a in (*plan.assignments, *plan.support_assignments)]
@@ -1850,6 +1879,7 @@ class CommandCenter:
             self.check_role("household.check", actor, None, "đi kiểm tra hộ")
             hh = self.households
             household = hh.household(household_id)
+            self.check_household_scope("household.check", actor, household_id, household.commune_code)
             open_id = hh.open_check_incident(household_id)
             if open_id is not None:
                 return open_id, False
