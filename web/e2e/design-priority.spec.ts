@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { postMessage as sendAndWait } from "./helpers";
 import { E2E_MAP_KEY } from "../src/lib/test-hook";
 
 /**
@@ -46,9 +47,9 @@ async function blockExternal(page: Page): Promise<string[]> {
 }
 
 async function postMessage(request: APIRequestContext, text: string) {
-  const res = await request.post(`${API}/api/messages`, { data: { text } });
-  expect(res.status(), `POST /api/messages: ${await res.text()}`).toBe(201);
-  return (await res.json()) as { incident_id: string; ticket_code: string | null; priority: string | null; merged: boolean };
+  const posted = await sendAndWait(request, { text }, { api: API });
+  const detail = (await (await request.get(`${API}/api/incidents/${posted.incident_id}`)).json()) as { priority: string | null };
+  return { ...posted, priority: detail.priority };
 }
 
 /** Chữ mức trong hàng đợi; "Chờ người duyệt" chấp nhận cả cách viết ngắn "Chờ duyệt". */

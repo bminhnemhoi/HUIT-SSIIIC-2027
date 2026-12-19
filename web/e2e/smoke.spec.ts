@@ -168,8 +168,8 @@ test("Ghim vị trí: tìm ứng viên vị trí ở chế độ cục bộ, ng�
 
   await page.goto(`/?id=${encodeURIComponent(id)}`);
   const bar = page.getByLabel("Trạng thái hệ thống");
-  // Thanh trạng thái có ô dịch vụ địa chỉ (#16): "địa chỉ cục bộ" hoặc "Goong …".
-  await expect(bar).toContainText(/địa chỉ cục bộ|Goong/);
+  // Dải trạng thái chỉ báo dịch vụ địa chỉ khi có trục trặc (H-06); nguồn ghi ở từng ứng viên bên dưới.
+  await expect(bar).toBeVisible();
   await page.getByRole("tab", { name: "Ghim vị trí" }).click();
   const finder = page.getByRole("region", { name: "Tìm vị trí chi tiết" });
   await finder.getByRole("button", { name: "Tìm ứng viên từ tin báo" }).click();

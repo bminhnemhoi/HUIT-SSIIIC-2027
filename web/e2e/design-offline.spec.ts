@@ -95,8 +95,6 @@ test("font families at most two", async ({ page }) => {
   }
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 
-  test.fail(true, "chờ F41 T064: giao diện đang nạp ba họ phông (Be Vietnam Pro, Lora, IBM Plex Mono)");
-
   for (const { route, families, tabular } of perRoute) {
     expect(families.length, `${route}: tối đa hai họ phông; đang nạp ${families.join(", ")}`).toBeLessThanOrEqual(2);
     expect(tabular, `${route}: chữ số chưa đều`).toEqual([]);

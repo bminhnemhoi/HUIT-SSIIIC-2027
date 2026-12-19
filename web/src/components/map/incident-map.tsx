@@ -549,14 +549,15 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           id: "areas-fill",
           type: "fill",
           source: "areas",
-          paint: { "fill-color": ["get", "color"], "fill-opacity": 0.04 },
+          // Sự vụ chưa xếp mức không có màu riêng: thiếu màu thì lấy màu "chưa rõ", không để thành đen.
+          paint: { "fill-color": ["coalesce", ["get", "color"], MAP_COLORS.none], "fill-opacity": 0.04 },
         });
         m.addLayer({
           id: "areas-line",
           type: "line",
           source: "areas",
           paint: live.current.deskControls
-            ? { "line-color": MAP_COLORS.cream, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 1 }
+            ? { "line-color": light ? MAP_COLORS.ink : MAP_COLORS.cream, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 1 }
             : { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
         });
         m.addSource("routes", { type: "geojson", data: empty, lineMetrics: true });

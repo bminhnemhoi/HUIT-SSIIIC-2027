@@ -117,7 +117,7 @@ export function DispatchView() {
     </>
   );
   const emptySheet = {
-    text: "Chưa có lệnh nào để duyệt. Bấm “Đề xuất phương án” để solver ghép đội sẵn sàng với các sự vụ P1, P2 đã xếp mức. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.",
+    text: "Chưa có lệnh nào để duyệt. Bấm “Đề xuất phương án” để máy ghép đội sẵn sàng với các sự vụ P1, P2. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.",
   };
   // Tờ lệnh tự có lề và đường kẻ; chỉ khung rỗng/đang tải cần lề của khối.
   const sheetPad = plan ? undefined : "px-5 py-4";

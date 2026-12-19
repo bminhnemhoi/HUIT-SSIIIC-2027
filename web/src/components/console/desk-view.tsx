@@ -242,6 +242,8 @@ export function DeskView() {
       const target = e.target as HTMLElement | null;
       const s = state.current;
       if (e.key === "Escape") {
+        // Sa bàn 3D đang mở thì Esc là để đóng sa bàn (sa-ban-3d.tsx tự nghe), không đóng chi tiết đang ẩn bên dưới.
+        if (s.sandboxOn) return;
         if (e.defaultPrevented || popupOpen()) return;
         // Lùi từng bước: bỏ ghim, đóng thẻ (rà soát hộ / tin cần người xem), đóng tìm, đóng form hoặc tab, đóng chi tiết.
         if (s.pinActive || s.pendingPin) {
@@ -396,7 +398,8 @@ export function DeskView() {
         )}
       >
         <StatusCluster strip />
-        {!narrow && !hidden && detail}
+        {/* Chỉ ẩn, không gỡ: mở sa bàn hay "Mở rộng" không được làm mất ghi chú đang gõ. */}
+        {!narrow && <div className={hidden ? "hidden" : "contents"}>{detail}</div>}
       </div>
 
       {narrow && !sandboxOn && deferredId && (

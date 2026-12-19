@@ -52,9 +52,9 @@ const camera = (page: Page): Promise<Camera> =>
     return { pitch: m.getPitch(), bearing: m.getBearing(), zoom: m.getZoom(), maxZoom: m.getMaxZoom(), rotate: m.dragRotate.isEnabled() };
   }, E2E_MAP_KEY);
 
-/** Hai bảng bên thu lại bằng `inert` (không nhận tab, không vào cây trợ năng) chứ không ẩn hẳn, nên kiểm thuộc tính đó. */
+/** Hai bảng bên thu lại khi sa bàn mở: ẩn hẳn (display: none) hoặc `inert`, đều không nhận tab và không vào cây trợ năng. */
 const isInert = (page: Page) =>
-  page.getByRole("listbox", { name: "Danh sách sự vụ" }).evaluate((el) => Boolean(el.closest("[inert]")));
+  page.getByRole("listbox", { name: "Danh sách sự vụ", includeHidden: true }).evaluate((el) => Boolean(el.closest("[inert]")) || el.getClientRects().length === 0);
 
 /** Mã phiếu của sự vụ đang mở ở bảng phải (nhãn «Phiếu sự vụ XXXXXX»). */
 const selectedTicket = (page: Page) =>
@@ -182,15 +182,17 @@ test("Sa bàn mở bằng nút: nhấn lên dấu 2D nằm dưới cảnh không
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("Đổi cỡ cửa sổ qua mốc 1024 px khi sa bàn đang mở không kẹt hai bảng bên ở trạng thái thu", async ({ page, request }) => {
+test("Đổi cỡ cửa sổ qua mốc 860 px khi sa bàn đang mở không kẹt hai bảng bên ở trạng thái thu", async ({ page, request }) => {
   await openDesk(page, request);
   await page.getByRole("button", { name: /^Mở sa bàn 3D/ }).click();
   await expectTilted(page);
   await expect.poll(() => isInert(page)).toBe(true);
-  // Dưới 1024 px bố cục khác nên bản đồ bị dựng lại: sa bàn mất, nhưng bàn trực không được còn tưởng nó đang mở.
-  await page.setViewportSize({ width: 900, height: 768 });
+  // Dưới 860 px bố cục khác nhưng bản đồ giữ nguyên, sa bàn vẫn mở; đóng bằng Esc thì hai bảng phải trở lại.
+  await page.setViewportSize({ width: 820, height: 768 });
   await page.waitForTimeout(600);
   await page.setViewportSize({ width: 1366, height: 768 });
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Sa bàn 3D" })).toHaveCount(0);
   await expect.poll(() => isInert(page)).toBe(false);
   await expect(page.getByRole("button", { name: "Mở rộng" })).toBeVisible();
