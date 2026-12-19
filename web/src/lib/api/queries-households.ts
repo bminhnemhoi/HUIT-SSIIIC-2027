@@ -4,8 +4,9 @@
  * Gọi và hook cho các API ghi tình trạng hộ của F38 (T049). Tách khỏi `queries.ts`/`gd1-queries.ts` theo phiếu.
  * Mẫu theo `queries.ts`; danh tính demo gửi kèm, máy chủ vẫn là nơi quyết quyền (`household.status`).
  */
-import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { api, type Identity } from "./client";
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { API_BASE } from "@/lib/config";
+import { ApiError, NetworkError, api, type Identity } from "./client";
 import type { components } from "./schema";
 import { qk } from "./keys";
 import { useIdentity } from "@/lib/identity";
@@ -59,6 +60,90 @@ export function bulkHouseholdStatus(
   });
 }
 
+/** Hộ gần nhất để người trực chọn khi gắn không chắc (F38 AC-F38-21). */
+export interface HouseholdCandidate {
+  household_id: string;
+  thon: string;
+  distance_m: number;
+}
+
+/** `POST /api/incidents/{id}/household-link` — `domain/households.py:HouseholdLink`. */
+export interface HouseholdLinkResult {
+  household_id: string;
+  incident_id: string;
+  /** `domain/households.py:LinkMethod` (enum chưa có trong OpenAPI). */
+  method: "khoang_cach" | "khoa_ho" | "nguoi_chon" | "kiem_tra" | "diem_danh";
+  distance_m: number | null;
+  actor_id: string;
+  at: string;
+  active: boolean;
+}
+
+export function fetchHouseholdCandidates(
+  identity: Identity,
+  incidentId: string,
+  signal?: AbortSignal,
+): Promise<HouseholdCandidate[]> {
+  return api<HouseholdCandidate[]>(`/api/incidents/${encodeURIComponent(incidentId)}/household-candidates`, {
+    identity,
+    signal,
+  });
+}
+
+export function linkHousehold(
+  identity: Identity,
+  incidentId: string,
+  householdId: string,
+): Promise<HouseholdLinkResult> {
+  return api<HouseholdLinkResult>(`/api/incidents/${encodeURIComponent(incidentId)}/household-link`, {
+    method: "POST",
+    body: { household_id: householdId } satisfies Schemas["LinkIn"],
+    identity,
+  });
+}
+
+/**
+ * `DELETE /api/incidents/{id}/household-link/{household_id}`: gỡ gắn, hộ về trạng thái trước lần gắn, phải ghi lý do.
+ * `api()` chưa nhận phương thức DELETE nên gọi thẳng `fetch`, giữ cùng cách gửi danh tính và cùng `ApiError`/`NetworkError`.
+ */
+export async function unlinkHousehold(
+  identity: Identity,
+  incidentId: string,
+  householdId: string,
+  reason: string,
+): Promise<{ restored_state: string }> {
+  let res: Response;
+  try {
+    res = await fetch(
+      `${API_BASE}/api/incidents/${encodeURIComponent(incidentId)}/household-link/${encodeURIComponent(householdId)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-Actor-Id": identity.actorId,
+          "X-Actor-Role": identity.role,
+        },
+        body: JSON.stringify({ reason } satisfies Schemas["UnlinkIn"]),
+        cache: "no-store",
+      },
+    );
+  } catch {
+    throw new NetworkError();
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = (await res.json()) as { detail?: unknown; message_vi?: string };
+      detail = String(body.message_vi ?? body.detail ?? detail);
+    } catch {
+      /* giữ statusText */
+    }
+    throw new ApiError(res.status, detail);
+  }
+  return (await res.json()) as { restored_state: string };
+}
+
 function useInvalidate() {
   const qc = useQueryClient();
   return (...keys: QueryKey[]) => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: k })));
@@ -82,5 +167,40 @@ export function useBulkHouseholdStatus() {
   return useMutation({
     mutationFn: ({ ids, note }: { ids: string[]; note?: string }) => bulkHouseholdStatus(identity, ids, note),
     onSettled: () => invalidate(qk.householdReview, qk.householdCoverage, qk.ledger),
+  });
+}
+
+/** Hộ gần nhất của một sự vụ, chỉ gọi khi tab Bằng chứng đang mở. */
+export function useHouseholdCandidates(incidentId: string, enabled: boolean) {
+  const identity = useIdentity();
+  return useQuery({
+    queryKey: ["households", "candidates", incidentId, identity.actorId, identity.role],
+    queryFn: ({ signal }) => fetchHouseholdCandidates(identity, incidentId, signal),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Bàn trực chọn hộ cho sự vụ; làm mới danh sách ứng viên, chi tiết sự vụ và nhật ký. */
+export function useLinkHousehold() {
+  const identity = useIdentity();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ incidentId, householdId }: { incidentId: string; householdId: string }) =>
+      linkHousehold(identity, incidentId, householdId),
+    onSettled: (_d, _e, v) =>
+      invalidate(["households", "candidates"], qk.incident(v.incidentId), qk.ledger),
+  });
+}
+
+/** Gỡ gắn hộ khỏi sự vụ; phải có lý do. */
+export function useUnlinkHousehold() {
+  const identity = useIdentity();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ incidentId, householdId, reason }: { incidentId: string; householdId: string; reason: string }) =>
+      unlinkHousehold(identity, incidentId, householdId, reason),
+    onSettled: (_d, _e, v) =>
+      invalidate(["households", "candidates"], qk.incident(v.incidentId), qk.ledger),
   });
 }

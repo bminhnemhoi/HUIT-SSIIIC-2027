@@ -33,6 +33,7 @@ import {
   ruleLabel,
 } from "@/lib/vocab";
 import { BlindAssessment } from "./blind-assessment";
+import { HouseholdLink, type LinkedHousehold } from "./household-link";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
@@ -372,6 +373,27 @@ function reasonLines(main: string): string[] {
     .map((x) => x.charAt(0).toUpperCase() + x.slice(1));
 }
 
+/**
+ * Liên kết hộ còn hiệu lực của sự vụ (F38 US7). Máy chủ trả `household_links` trong chi tiết nhưng `types.ts` chưa khai,
+ * nên đọc phòng thủ: thiếu hoặc sai kiểu thì coi như chưa gắn.
+ */
+function householdLinksOf(d: Detail): LinkedHousehold[] {
+  const raw = (d as Detail & { household_links?: unknown }).household_links;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x) => {
+    if (typeof x !== "object" || x === null) return [];
+    const row = x as { household_id?: unknown; method?: unknown; distance_m?: unknown };
+    if (typeof row.household_id !== "string") return [];
+    return [
+      {
+        household_id: row.household_id,
+        method: typeof row.method === "string" ? row.method : "",
+        distance_m: typeof row.distance_m === "number" ? row.distance_m : null,
+      },
+    ];
+  });
+}
+
 function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: boolean; outOfArea: boolean; blindPending?: boolean }) {
   const loc = d.location;
   const uncertainty = uncertaintyMetres(loc);
@@ -456,6 +478,8 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
           </ol>
         </Block>
       )}
+
+      <HouseholdLink incidentId={d.incident_id} linked={householdLinksOf(d)} />
 
       <Block title={`Tin đã gộp · ${d.requests.length}`}>
         <ol className="space-y-1.5">

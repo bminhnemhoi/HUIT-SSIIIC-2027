@@ -39,6 +39,18 @@ export function parseHouseholdIds(raw: string): string[] {
   return [...seen].slice(0, BULK_LIMIT);
 }
 
+/** "120 m", "1,4 km": khoảng cách từ hộ ứng viên tới điểm sự vụ (F38 T044). Thiếu số thì nói rõ là chưa rõ. */
+export function formatHouseholdDistance(m: number | null): string {
+  if (m == null) return "chưa rõ khoảng cách";
+  return m >= 1000 ? `${(m / 1000).toFixed(1).replace(".", ",")} km` : `${Math.round(m)} m`;
+}
+
+/** Tên thôn để hiện cạnh mã hộ: giữ "Thôn 2" nếu đã có chữ, dữ liệu chỉ ghi số thì thêm "Thôn". */
+export function householdThonLabel(thon: string): string {
+  const t = thon.trim();
+  return /^thôn\b/i.test(t) ? t : `Thôn ${t}`;
+}
+
 /** Câu báo sau khi máy chủ trả `updated` và `unknown_ids`, để người trực biết mã nào vào sổ, mã nào không. */
 export function bulkResultText(updated: string[], unknownIds: string[]): string {
   const ok = `${updated.length} hộ đã ghi "đã sơ tán"`;
