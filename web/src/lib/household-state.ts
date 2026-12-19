@@ -18,6 +18,21 @@ export const MANUAL_STATE_OPTIONS: readonly { value: ManualHouseholdState; label
   { value: "chua_ro", label: "Chưa rõ tình trạng" },
 ];
 
+/** Nhãn sáu trạng thái của sổ hộ (bản đồ và chú giải), khớp `HouseholdState` của máy chủ. */
+export const HOUSEHOLD_STATE_VI: Record<string, string> = {
+  chua_ro: "Chưa rõ tình trạng",
+  da_so_tan: "Đã sơ tán",
+  o_lai_an_toan: "Ở lại, an toàn",
+  can_ho_tro: "Cần hỗ trợ",
+  mat_lien_lac: "Mất liên lạc",
+  da_kiem_tra: "Đã kiểm tra",
+};
+
+/** Nhãn tiếng Việt của một trạng thái hộ; mã lạ không hiện ra giao diện. */
+export function householdStateVi(state: string): string {
+  return HOUSEHOLD_STATE_VI[state] ?? "Chưa rõ tình trạng";
+}
+
 /** Nhãn tiếng Việt của một trạng thái ghi tay. */
 export function manualStateLabel(state: ManualHouseholdState): string {
   return MANUAL_STATE_OPTIONS.find((o) => o.value === state)?.label ?? state;

@@ -204,3 +204,90 @@ export function useUnlinkHousehold() {
       invalidate(["households", "candidates"], qk.incident(v.incidentId), qk.ledger),
   });
 }
+
+/* ------------------------------------------------------------------ hai lớp bản đồ của F38 (T037, T038) */
+
+/** Điểm hộ trên bản đồ (`service/households.py:map_view`): chỉ mã hộ, thôn, số người, trạng thái và cờ. */
+export interface HouseholdMapProps {
+  household_id: string;
+  thon: string;
+  members: number;
+  state: string;
+  cannot_self_move: boolean;
+  location_resolution?: string;
+}
+
+export interface HouseholdMapCollection {
+  type: "FeatureCollection";
+  features: GeoJSON.Feature<GeoJSON.Point, HouseholdMapProps>[];
+  computed_at?: string;
+}
+
+/** Ô vùng im lặng (`domain/households.py:SilenceCell`). */
+export interface SilenceCellProps {
+  cell_id: string;
+  buildings_in_flood: number;
+  located_messages: number;
+  is_silent: boolean;
+  window_hours: number;
+  buildings_source: "tong_hop" | "that";
+  computed_at: string;
+  open_check_incident_id: string | null;
+}
+
+export interface SilenceCollection {
+  type: "FeatureCollection";
+  features: GeoJSON.Feature<GeoJSON.Polygon, SilenceCellProps>[];
+  computed_at?: string;
+  buildings_source?: "tong_hop" | "that";
+  window_hours?: number;
+  min_buildings?: number;
+}
+
+export function fetchHouseholdMap(identity: Identity, signal?: AbortSignal): Promise<HouseholdMapCollection> {
+  return api<HouseholdMapCollection>("/api/households/map", { identity, signal });
+}
+
+export function fetchSilenceCells(identity: Identity, signal?: AbortSignal): Promise<SilenceCollection> {
+  return api<SilenceCollection>("/api/silence-cells", { identity, signal });
+}
+
+/** `POST /api/silence-cells/{id}/check`: chỉ tạo đề nghị khảo sát, gọi lại khi đang mở thì trả `created: false`. */
+export function surveySilenceCell(identity: Identity, cellId: string): Promise<{ incident_id: string; created: boolean }> {
+  return api<{ incident_id: string; created: boolean }>(
+    `/api/silence-cells/${encodeURIComponent(cellId)}/check`,
+    { method: "POST", body: { note: "" } satisfies Schemas["CheckRequestIn"], identity },
+  );
+}
+
+/** Tầng hộ chỉ gọi khi lớp được bật (mặc định tắt), nên tắt thì không có yêu cầu nào ra máy chủ. */
+export function useHouseholdMap(enabled: boolean) {
+  const identity = useIdentity();
+  return useQuery({
+    queryKey: ["households", "map", identity.actorId, identity.role],
+    queryFn: ({ signal }) => fetchHouseholdMap(identity, signal),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Tầng vùng im lặng chỉ gọi khi lớp được bật (mặc định tắt). */
+export function useSilenceCells(enabled: boolean) {
+  const identity = useIdentity();
+  return useQuery({
+    queryKey: ["households", "silence", identity.actorId, identity.role],
+    queryFn: ({ signal }) => fetchSilenceCells(identity, signal),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Gửi đề nghị khảo sát vùng khi người trực bấm; làm mới tầng im lặng và hàng đợi sự vụ. */
+export function useSurveySilenceCell() {
+  const identity = useIdentity();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (cellId: string) => surveySilenceCell(identity, cellId),
+    onSettled: () => invalidate(["households", "silence"], qk.incidents, qk.needsReview),
+  });
+}
