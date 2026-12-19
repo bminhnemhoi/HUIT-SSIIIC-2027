@@ -203,7 +203,9 @@ Bảng do `data/tools/check_scenario.py` tính và ghi vào. Tỷ lệ tính tr�
 - Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp (`source = minh_hoa_tong_hop`) đặt quanh chính các tâm xã mà sự vụ bám vào. Hệ thống hiện bằng chứng từ lớp này là "Vùng ngập minh họa (dữ liệu tổng hợp)" và không tính vào độ tin cậy. Phải thay bằng sản phẩm Copernicus EMS (EMSR848) khi đã tải về và kiểm tra giấy phép.
 - Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.
 
-## 9. Rà soát nhãn (việc của con người)
+## 9. Rà soát nhãn và Vai trò trong đánh giá
+
+- **Vai trò trong đánh giá**: **`phat-trien`** (tập phát triển). S1 đã được dùng để phát triển, đối chiếu và chỉnh quy tắc/từ điển; không dùng số đo trên S1 để công bố như kết quả trên tập giữ riêng (AG8; tập giữ riêng là S2 và các tệp đóng băng của F24 trong `eval/FROZEN.md`).
 
 1. Hai thành viên rà độc lập `urgency`, `is_duplicate_of`, `is_false_or_stale`, `vulnerable` cho cả 77 tin, ghi bất đồng vào `notes` hoặc một file riêng.
 2. Tính Cohen's kappa cho `urgency` và cho quyết định trùng hay không trùng; thống nhất các ca lệch.
