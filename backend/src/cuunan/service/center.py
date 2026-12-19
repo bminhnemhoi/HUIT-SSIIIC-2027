@@ -179,6 +179,7 @@ from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open
 from cuunan.store.media import VN_TZ
 from cuunan.triage import sort_key, triage
 from cuunan.triage.commune_risk import count_open, score_for
+from cuunan.triage.rationale import TriageRationale, gate_rationale, generate_rationale, template_rationale
 
 if TYPE_CHECKING:
     import httpx
@@ -444,6 +445,7 @@ class CommandCenter:
         use_configured_client: bool = True,
         clock: Callable[[], datetime] | None = None,
         text_writer: TextWriter | None = None,
+        rationale_writer: TextWriter | None = None,
         vision_client: VisionClient | None = None,
         image_mode: Literal["sync", "thread"] = "sync",
         geo_transport: httpx.BaseTransport | None = None,
@@ -471,6 +473,9 @@ class CommandCenter:
         self.text_writer = text_writer
         if text_writer is None and use_configured_client and s.sitrep_rewrite_enabled:
             self.text_writer = make_text_writer(s)
+        # F11 US3 (T022): bộ viết lý do xếp mức, chỉ chạy khi ONLINE và ngoài khóa kho
+        self._rationale_writer = rationale_writer
+        self._rationale_cache: dict[str, TriageRationale] = {}
         self.resolver = AdminResolver(
             s.operating_provinces,
             s.reference_file("admin_aliases.csv"),
@@ -1469,6 +1474,9 @@ class CommandCenter:
         # Ngoài khóa kho: mô tả ảnh không chặn bàn trực, không đổi mức hay trạng thái đã trả về ở trên.
         if msg.attachments and image_service is self.images:
             image_service.submit(result.msg_id, result.incident_id)
+        # F11 US3 (T022): viết lý do xếp mức bằng mô hình chỉ ở ONLINE, ngoài khóa kho sau khi TRIAGE đã ghi.
+        if self._rationale_writer is not None:
+            self.enrich_rationale(result.incident_id)
         return result
 
     def _intake_failed(self, item: IntakeItem, exc: Exception, boot: str) -> bool:
@@ -2133,6 +2141,91 @@ class CommandCenter:
         if inc.state == S.REVIEW:
             self._open_review(inc)
         self._emit(inc)
+
+    def _cloud_rationale_check(self, text: str) -> str | None:
+        """POL-003 trước khi gửi đầu vào viết lý do tới mô hình ngoài máy (F11 T022)."""
+        decision = self.policy.check(
+            ProposedAction(
+                action="GOI_LLM_DAM_MAY",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="triage-rationale",
+                payload={"text": text},
+            )
+        )
+        return None if decision.allowed else ("; ".join(decision.reasons_vi) or decision.verdict.value)
+
+    def enrich_rationale(
+        self,
+        incident_id: str,
+        *,
+        proposal: TriageRationale | Mapping[str, Any] | None = None,
+    ) -> TriageRationale:
+        """F11 US3 (T021, T022): áp cổng lý do hoặc gọi mô hình ở ONLINE ngoài khóa kho.
+
+        Không bao giờ thay đổi ``category``, ``urgency``, ``rule_hits`` hay ``abstained`` của quyết định.
+        Nếu đề xuất sai hoặc quá giờ → giữ lý do theo mẫu (``rules``) và ghi đúng một ``RATIONALE_FALLBACK``
+        (không chứa văn bản mô hình).
+        """
+        with self.store.lock:
+            inc = self.incident(incident_id)
+            if inc.triage is None:
+                raise KeyError(f"sự vụ {incident_id} chưa có quyết định xếp mức")
+            inc_snap = inc.model_copy(deep=True)
+            decision_snap = inc.triage.model_copy(deep=True)
+            valid_ids = {e.evidence_id for e in inc_snap.evidence} or set(decision_snap.evidence_ids)
+            mode = self.mode
+            writer = self._rationale_writer
+
+        # Ngoài khóa kho: chạy kiểm đề xuất hoặc gọi mô hình (chỉ ONLINE).
+        if proposal is not None:
+            rationale, fallback_reason = gate_rationale(decision_snap, valid_ids, proposal)
+            attempted_model = (
+                proposal.model_version
+                if isinstance(proposal, TriageRationale)
+                else str(proposal.get("model_version") or "unknown")
+            )
+        else:
+            rationale, fallback_reason = generate_rationale(
+                inc_snap,
+                decision_snap,
+                writer=writer,
+                mode=mode,
+                cloud_check=self._cloud_rationale_check,
+                cache=self._rationale_cache,
+            )
+            attempted_model = writer.model if writer is not None else "template"
+
+        with self.store.lock:
+            inc_cur = self.store.incidents.get(incident_id)
+            if inc_cur is None or inc_cur.triage is None:
+                return template_rationale(decision_snap)
+            cur = inc_cur.triage
+            if fallback_reason is not None:
+                self.ledger.append(
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="triage-rationale",
+                    action="RATIONALE_FALLBACK",
+                    incident_id=incident_id,
+                    payload={"reason": fallback_reason, "model_version": attempted_model},
+                    at=self.now(),
+                )
+                return template_rationale(cur)
+            # Chỉ cập nhật câu diễn giải và nhãn nguồn khi quyết định chưa bị đổi; không bao giờ đổi mức hay U.
+            if (
+                cur.category == decision_snap.category
+                and cur.urgency == decision_snap.urgency
+                and cur.rule_hits == decision_snap.rule_hits
+                and cur.abstained == decision_snap.abstained
+            ):
+                inc_cur.triage = cur.model_copy(
+                    update={
+                        "rationale_vi": rationale.text_vi,
+                        "rationale_source": rationale.source,
+                        "rationale_model_version": rationale.model_version,
+                    }
+                )
+                self._emit(inc_cur)
+            return rationale
 
     def _rescore_waiting(self, inc: Incident, now: datetime) -> None:
         """F11 T035 (AC-F11-15, FR-016): vòng định kỳ chấm lại sự vụ TRIAGED do hệ thống xếp, theo thời gian chờ mới.

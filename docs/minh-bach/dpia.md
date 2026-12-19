@@ -438,6 +438,8 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `TriageDecision.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.model_version` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.override_reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `TriageDecision.rationale_model_version` | không phải cá nhân |  |  |  |  |  |  |
+| `TriageDecision.rationale_source` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.rationale_vi` | cá nhân | lý do xếp mức có trích bằng chứng | xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản] | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `TriageDecision.rule_hits` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.ruleset_version` | không phải cá nhân |  |  |  |  |  |  |

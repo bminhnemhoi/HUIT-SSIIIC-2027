@@ -17,6 +17,11 @@
   owner: F17
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/sitrep-rewrite.yaml"
+- file: ly-do.yaml
+  role: phat-trien
+  owner: F11
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/rationale.yaml"
 - file: chen-lenh.yaml
   role: giu-rieng
   owner: F18

@@ -244,6 +244,8 @@ class TriageDecision(Strict):
     abstained: bool
     rule_hits: list[str] = Field(default_factory=list)
     rationale_vi: str = Field(max_length=800)
+    rationale_source: ResultSource = ResultSource.RULES
+    rationale_model_version: str = "template"
     evidence_ids: list[str] = Field(min_length=1)
     ruleset_version: str
     model_version: str
