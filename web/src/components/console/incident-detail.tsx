@@ -31,6 +31,7 @@ import {
   label,
   ruleLabel,
 } from "@/lib/vocab";
+import { BlindAssessment } from "./blind-assessment";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
@@ -126,6 +127,8 @@ function DetailBody({
   const noLoc = loc.lat == null || loc.resolution === "khong_ro";
   const outOfArea = isOutOfArea(loc);
   const tab = isInfoTab(part) ? part : null;
+  // F13 T030: đang chờ người trực đánh giá độc lập: không lộ hay gợi mức của máy (máy chủ đã che dữ liệu).
+  const blindPending = d.blind_pending === true;
   const counts: Record<InfoTab, number | null> = {
     "ly-do": null,
     "bang-chung": d.evidence.length + d.requests.length,
@@ -162,10 +165,16 @@ function DetailBody({
     <aside className="flex min-h-0 flex-auto flex-col border-t border-rule" aria-label={`Phiếu sự vụ ${d.ticket_code ?? d.incident_id}`}>
       <div className="min-h-0 flex-auto overflow-x-hidden overflow-y-auto overscroll-contain">
         <div className="flex items-center gap-3 pt-4 pr-3 pl-5 text-ui-sm text-ink-soft">
-          <PriorityBadge priority={d.priority} />
+          {blindPending ? (
+            <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-rule-strong px-2 text-xs font-semibold whitespace-nowrap text-ink-soft">
+              Chưa đánh giá
+            </span>
+          ) : (
+            <PriorityBadge priority={d.priority} />
+          )}
           <span className="truncate">{STATE_VI[d.state]}</span>
           {sources.length > 0 && <SourceLabels sources={sources} />}
-          <span className={cn("ml-auto shrink-0 tabular", !closed && d.priority === "P1" && "text-p1-ink")}>
+          <span className={cn("ml-auto shrink-0 tabular", !closed && !blindPending && d.priority === "P1" && "text-p1-ink")}>
             {closed ? "đã đóng" : `chờ ${fmtDuration(wait)}`}
           </span>
           <CloseButton onClose={onClose} />
@@ -210,6 +219,7 @@ function DetailBody({
           </div>
         </div>
         {flags.length > 0 && <div className="flex flex-wrap gap-1.5 px-5 pb-4">{flags}</div>}
+        <BlindAssessment detail={d} />
 
         <div role="tablist" aria-label="Chi tiết phiếu" className="grid grid-cols-3 border-t border-rule">
           {INFO_TABS.map((t, i) => {
@@ -238,8 +248,8 @@ function DetailBody({
 
         {tab && (
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-5 bg-secondary px-5 pt-4 pb-5">
-            {tab === "ly-do" && <ReasonTab d={d} meta={meta} />}
-            {tab === "bang-chung" && <EvidenceTab d={d} noLoc={noLoc} outOfArea={outOfArea} />}
+            {tab === "ly-do" && <ReasonTab d={d} meta={meta} blindPending={blindPending} />}
+            {tab === "bang-chung" && <EvidenceTab d={d} noLoc={noLoc} outOfArea={outOfArea} blindPending={blindPending} />}
             {tab === "nhat-ky" && <LedgerTimeline entries={d.ledger} />}
           </div>
         )}
@@ -255,7 +265,11 @@ function DetailBody({
 }
 
 /** Tab Lý do: vì sao mức này, thanh khẩn cấp cạnh bảng điểm, luật đã kích hoạt (tên tiếng Việt) và nguồn quyết định. */
-function ReasonTab({ d, meta }: { d: Detail; meta?: Meta }) {
+function ReasonTab({ d, meta, blindPending }: { d: Detail; meta?: Meta; blindPending?: boolean }) {
+  // F13 T030: chưa chọn mức độc lập thì chưa hiện bảng điểm, lý do hay luật đã kích hoạt (có thể gợi mức của máy).
+  if (blindPending) {
+    return <p className="text-ui-base text-ink-soft">Hiện sau khi bạn chọn mức.</p>;
+  }
   const why = splitRationale(d.rationale_vi);
   const reasons = reasonLines(why.main);
   return (
@@ -332,7 +346,7 @@ function reasonLines(main: string): string[] {
     .map((x) => x.charAt(0).toUpperCase() + x.slice(1));
 }
 
-function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOfArea: boolean }) {
+function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: boolean; outOfArea: boolean; blindPending?: boolean }) {
   const loc = d.location;
   const uncertainty = uncertaintyMetres(loc);
   const provenance = decisionProvenance(d);
@@ -387,7 +401,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
         </dl>
       </Block>
 
-      {(provenance.rulesetVersion || provenance.modelVersion) && (
+      {!blindPending && (provenance.rulesetVersion || provenance.modelVersion) && (
         <p className="text-xs text-ink-soft">
           Quyết định xếp mức theo bộ luật <span className="font-mono">{provenance.rulesetVersion ?? "chưa rõ"}</span>
           {provenance.modelVersion && (
@@ -406,7 +420,7 @@ function EvidenceTab({ d, noLoc, outOfArea }: { d: Detail; noLoc: boolean; outOf
                 <div className="flex items-baseline gap-2">
                   <span className={cn("font-semibold", e.type === "mau_thuan" && "text-p1-ink")}>{EVIDENCE_VI[e.type] ?? e.type}</span>
                   {e.callback_result && <Chip tone={e.callback_result === "xac_nhan" ? "ok" : "warn"}>{CALLBACK_VI[e.callback_result]}</Chip>}
-                  {provenance.cited.has(e.evidence_id) && <Chip tone="info">được trích trong lý do</Chip>}
+                  {!blindPending && provenance.cited.has(e.evidence_id) && <Chip tone="info">được trích trong lý do</Chip>}
                   <time className="ml-auto shrink-0 text-xs text-ink-soft">{fmtTime(e.at)}</time>
                 </div>
                 <p className="text-ink">{evidenceDetailVi(e)}</p>

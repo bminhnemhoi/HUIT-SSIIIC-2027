@@ -25,12 +25,15 @@ export type ActionTab = "duyet" | "goi-lai" | "ghim" | "doi-muc" | "sua" | "chuy
  * Vai ngoài `truc_xa`, `chi_huy` (kể cả `doi_truong`, `quan_tri`) không có thẻ nào: trả null để hiện chế độ chỉ xem.
  * Năm thao tác trong menu "⋯" ("sua", "tach", "gop", "chuyen", "tra-ve") theo cùng luật; điều kiện riêng của từng mục
  * (vai, trạng thái ESCALATED, số tin, sự vụ đã đóng) nằm ở `incident-actions.tsx` vì còn phụ thuộc sự vụ.
+ * `blindPending` (F13 T030): chế độ đánh giá độc lập đang chờ người trực chọn mức; máy chưa hiện đề xuất nên chưa mở
+ * được "Duyệt" và "Đổi mức". "Gọi lại" và "Ghim vị trí" vẫn mở được.
  */
 export function visibleTab(
   wanted: ActionTab,
-  opts: { role: Role | string; pendingReview: boolean; noLocation: boolean },
+  opts: { role: Role | string; pendingReview: boolean; noLocation: boolean; blindPending?: boolean },
 ): ActionTab | null {
   if (!canDecidePriority(opts.role)) return null;
+  if (opts.blindPending && (wanted === "duyet" || wanted === "doi-muc")) return null;
   if (wanted !== "duyet" || opts.pendingReview) return wanted;
   return opts.noLocation ? "ghim" : "goi-lai";
 }
