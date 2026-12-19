@@ -393,9 +393,9 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 | AC-F16-14 | Đạt | `backend/tests/test_reply_router.py::test_safe_reply_on_active_goes_to_review`; `backend/tests/test_reply_router.py::test_safe_reply_while_team_en_route_flags_a_callback` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-15 | Một phần | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; `backend/tests/test_citizen_feedback.py::test_multiple_sources_without_callback_do_not_send_confirmed` (kiểm thử duyệt tạm mẫu `DA_XAC_MINH`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `DA_XAC_MINH` (T056); tới lúc đó tin vào hàng "Chờ người có thẩm quyền" (POL-002) |
 | AC-F16-16 | Một phần | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; mẫu không có số phút: `backend/tests/test_feedback_templates.py::test_status_templates_fill_only_the_ticket` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `PHAN_CONG_LAI` (T056); tới lúc đó tin vào hàng "Chờ người có thẩm quyền" (POL-002) |
-| AC-F16-17 | Chưa | Hộp thư đi là danh sách trong bộ nhớ, không có thử lại `backend/src/cuunan/service/center.py:398` | T028, T034, T037, T038, T039 |
-| AC-F16-18 | Chưa | — | T035, T040 |
-| AC-F16-19 | Chưa | — | T036, T038, T041, T042 |
+| AC-F16-17 | Một phần | Bản bộ nhớ: thử lại có lùi, khóa chống gửi trùng, tới nơi đúng một lần (`backend/tests/test_outbound_queue.py::test_transient_failure_retried_once_delivered`); kho SQLite giữ hàng đợi qua lần tắt máy. Còn bản Postgres gửi đúng một lần qua lần khởi động lại (T037, T039) | T028, T034, T037, T038, T039 |
+| AC-F16-18 | Đạt | `backend/tests/test_templates.py::test_every_template_sms_fits_160_ascii`; bộ nối SMS gửi bản này (`test_fallback_to_sms_then_undelivered`). Câu SMS chờ Vai A duyệt ở T056 | T035, T040 |
+| AC-F16-19 | Một phần | Rơi về SMS khi có số, `chua_gui_duoc` và `OUTBOX:FAILED` khi không (`backend/tests/test_outbound_queue.py::test_fallback_to_sms_then_undelivered`); bàn trực đọc `GET /api/outbox/delivery`. Còn giao diện hộp thư đi (T042) | T036, T038, T041, T042 |
 | AC-F16-20 | Chưa | — | T043, T046 |
 | AC-F16-21 | Chưa | — | T044, T047, T048 |
 | AC-F16-22 | Chưa | — | T045, T046 |

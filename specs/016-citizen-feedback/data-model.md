@@ -82,6 +82,9 @@ Validator phụ: với giá trị khe dài nhất đã khai báo (mã phiếu 6 
 | `attempts` | `int` | 0–5 |
 | `next_attempt_at` | `datetime` | |
 | `fallback_used` | `bool` | Đã chuyển sang SMS |
+| `incident_id` | `str \| None` | Sự vụ của tin (thêm 19/12, để ghi `OUTBOX:FAILED` đúng sự vụ) |
+| `sms` | `str \| None` | Bản không dấu ≤ 160 ký tự mà bộ nối SMS gửi (thêm 19/12, T040) |
+| `simulated` | `bool` | Lượt gửi gần nhất qua bộ nối giả lập (thêm 19/12): bàn trực hiện nhãn "mô phỏng" |
 
 ## 3. Bảng lưu trữ (GĐ1, `infra/db/schema.sql`)
 
@@ -115,7 +118,7 @@ Không bảng nào chứa số điện thoại thô.
 | `STATE:STALE->RESOLVED` | Cán bộ trực gọi lại, xác nhận an toàn | tác nhân là cán bộ trực | Đã có (dạng chung) |
 | `STATE:STALE->TRIAGED` | Người dân báo còn nguy hiểm | `reason = "người dân báo còn nguy hiểm"` | Đã có (dạng chung) |
 | `CITIZEN:REPLY` | Mọi câu trả lời không đổi trạng thái | `kind`, `incident_state`; không ghi nguyên văn | Mới, đề nghị chủ F02 thêm vào danh mục |
-| `OUTBOX:FAILED` | Hết lượt thử, không còn kênh dự phòng (GĐ1) | `template_id`, `attempts` | Mới (GĐ1) |
+| `OUTBOX:FAILED` | Hết lượt thử, không còn kênh dự phòng (GĐ1) | `template_id`, `attempts`, `channel` | Có từ 19/12 (T038) |
 
 ## 6. Thay đổi đề xuất cho hợp đồng của F01 (chờ chủ F01)
 

@@ -58,6 +58,8 @@ from cuunan.auth import RoleDeniedError
 from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
 from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.comms.outbound import OutboundStatus
+from cuunan.comms.outbound import statuses as outbound_statuses
 from cuunan.comms.replies import RouteResult
 from cuunan.comms.templates import APPROVED_TEMPLATES, render
 from cuunan.config import Settings, get_settings
@@ -1149,6 +1151,40 @@ def ledger_anchor_check(
 def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
     with center.store.lock:
         return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
+
+
+@app.get("/api/outbox/delivery", dependencies=[Depends(require("outbox.read", read=True))])
+def outbox_delivery(
+    center: CenterDep,
+    status: Annotated[
+        OutboundStatus | None, Query(description="lọc theo trạng thái gửi, ví dụ chua_gui_duoc")
+    ] = None,
+    limit: int = Query(100, ge=1, le=1000),
+) -> dict[str, Any]:
+    """F16 T038 (AC-F16-19): trạng thái gửi từng tin có kênh đẩy, để bàn trực thấy tin "chưa gửi được". Không có khóa
+    liên lạc, số hay nội dung tin; nội dung xem ở ``/api/outbox``."""
+    with center.store.lock:
+        rows = center.outbound.items()
+        counts = outbound_statuses(rows)
+        picked = [r for r in rows if status is None or r.status == status][-limit:]
+        return {
+            "counts": counts,
+            "items": [
+                {
+                    "item_id": r.item_id,
+                    "incident_id": r.incident_id,
+                    "ticket_code": r.message.ticket_code,
+                    "template_id": r.message.template_id,
+                    "channel": r.message.channel.value,
+                    "status": r.status,
+                    "attempts": r.attempts,
+                    "fallback_used": r.fallback_used,
+                    "next_attempt_at": r.next_attempt_at.isoformat(),
+                    "simulated": r.simulated,
+                }
+                for r in picked
+            ],
+        }
 
 
 @app.get("/api/reports/sitrep", dependencies=[Depends(require("report.view", read=True))])

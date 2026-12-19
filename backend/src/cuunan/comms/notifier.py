@@ -5,9 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from cuunan.comms.feedback_templates import render_feedback
+from cuunan.comms.outbound import OutboundItem
 from cuunan.comms.templates import render
 from cuunan.domain.enums import Channel
 from cuunan.domain.enums import IncidentState as S
@@ -34,17 +35,6 @@ class Recipient:
     contact_ref: str | None
     ticket_code: str
     channel: Channel
-
-
-@dataclass(frozen=True, slots=True)
-class OutboundItem:
-    item_id: str
-    idempotency_key: str
-    message: CitizenMessage
-    status: Literal["cho_gui", "da_gui"]
-    next_attempt_at: datetime
-    attempts: int = 0
-    fallback_used: bool = False
 
 
 class CitizenNotifier:
@@ -109,6 +99,7 @@ class CitizenNotifier:
                 message=message,
                 status="da_gui" if channel == Channel.REPLAY else "cho_gui",
                 next_attempt_at=now,
+                incident_id=inc.incident_id,
             )
             if self._enqueue(item):
                 queued.append(item)
