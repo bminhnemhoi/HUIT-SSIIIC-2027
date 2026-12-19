@@ -1,17 +1,22 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CrosshairIcon, Loader2Icon } from "lucide-react";
+import { CrosshairIcon, EllipsisIcon, Loader2Icon } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
+import { ESCALATION_ROLES, FIELD_EDIT_ROLES, HANDOVER_ROLES } from "@/lib/api/gd1";
 import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
 import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { canDecidePriority, REASON_PII_HINT, type ActionTab } from "@/lib/permissions";
 import { CALLBACK_VI, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { EditFieldsForm } from "./edit-fields-form";
 import { ErrorNotice } from "./error-notice";
+import { HandoffCard } from "./handoff-card";
 import { LocationFinder } from "./location-finder";
 import { Kbd } from "./queue";
+import { ReturnQueueForm } from "./return-queue-form";
 
 export interface PinControl {
   active: boolean;
@@ -30,16 +35,28 @@ const CALLBACK_SHORT: Record<CallbackResult, string> = {
   sai_thong_tin: "Tin sai",
 };
 
-const ACTION_LABEL: Record<ActionTab, string> = { "goi-lai": "Gọi lại", ghim: "Ghim vị trí", "doi-muc": "Đổi mức", duyet: "Duyệt" };
+export const ACTION_LABEL: Record<ActionTab, string> = {
+  "goi-lai": "Gọi lại",
+  ghim: "Ghim vị trí",
+  "doi-muc": "Đổi mức",
+  duyet: "Duyệt",
+  sua: "Sửa thông tin",
+  chuyen: "Chuyển 113, 114, 115",
+  "tra-ve": "Trả về hàng chờ xã",
+};
+
+/** Ba thao tác ít dùng trong menu "⋯"; phần còn lại là bốn thẻ chính trên hàng nút. */
+const MENU_TABS: ActionTab[] = ["sua", "chuyen", "tra-ve"];
+const isMenuTab = (t: ActionTab | null): t is "sua" | "chuyen" | "tra-ve" => t != null && MENU_TABS.includes(t);
 
 /** Nút chính, đặc màu mực tím. Mỗi lúc chỉ một nút như vậy trên khối chi tiết. */
-const SOLID =
+export const SOLID =
   "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-default disabled:bg-secondary disabled:text-ink-faint";
-const QUIET =
+export const QUIET =
   "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-secondary px-4 font-semibold text-ink transition-colors hover:bg-muted";
-const FIELD =
+export const FIELD =
   "w-full rounded-control border border-input bg-background px-3 text-ui-base text-ink outline-none placeholder:text-ink-faint focus-visible:border-primary";
-const LABEL = "mb-2 block text-ui-sm font-medium text-ink-soft";
+export const LABEL = "mb-2 block text-ui-sm font-medium text-ink-soft";
 
 /**
  * Nút nối liền nhau dạng radio (chọn một): chỉ bo hai đầu ngoài, chỗ nối để vuông. `cols` = 2 xếp lưới 2×2 (bốn
@@ -101,7 +118,7 @@ function Segmented<T extends string>({
   );
 }
 
-function Submit({ pending, children, disabled, joined }: { pending: boolean; children: ReactNode; disabled?: boolean; joined?: boolean }) {
+export function Submit({ pending, children, disabled, joined }: { pending: boolean; children: ReactNode; disabled?: boolean; joined?: boolean }) {
   return (
     <button
       type="submit"
@@ -115,9 +132,10 @@ function Submit({ pending, children, disabled, joined }: { pending: boolean; chi
 }
 
 /**
- * Ba nút thao tác (Gọi lại, Ghim vị trí, Đổi mức; sự vụ chờ duyệt thì "Duyệt" thay "Đổi mức") và form của nút đang
- * mở. Form chỉ bung khi bấm, mỗi lúc một form. Khi form mở, nút của nó chuyển nền tím nhạt để nút gửi trong form là
- * nút chính duy nhất.
+ * Ba nút thao tác (Gọi lại, Ghim vị trí, Đổi mức; sự vụ chờ duyệt thì "Duyệt" thay "Đổi mức"), nút "⋯" cho ba thao tác ít
+ * dùng (sửa thông tin, chuyển 113/114/115, trả về hàng chờ xã) và form của nút đang mở. Form chỉ bung khi bấm, mỗi lúc
+ * một form. Khi form mở, nút của nó chuyển nền tím nhạt để nút gửi trong form là nút chính duy nhất. Nút "⋯" nằm ngoài
+ * `role="tablist"` vì ba mục của nó là lệnh, không phải thẻ.
  */
 export function IncidentActions({
   detail,
@@ -136,11 +154,23 @@ export function IncidentActions({
   const mayDecide = canDecidePriority(identity.role);
   const review = detail.pending_review;
   const pinning = pin.active || pin.pending != null;
-  const current: ActionTab | null = pinning ? "ghim" : open === "duyet" && !review ? null : open;
+
+  // Mục của menu "⋯" theo vai và trạng thái sự vụ (đúng bảng quyền của máy chủ); không có mục nào thì không hiện nút.
+  const menu: ActionTab[] = [
+    ...(FIELD_EDIT_ROLES.includes(identity.role) ? (["sua"] as const) : []),
+    ...(HANDOVER_ROLES.includes(identity.role) ? (["chuyen"] as const) : []),
+    ...(detail.state === "ESCALATED" && ESCALATION_ROLES.includes(identity.role) ? (["tra-ve"] as const) : []),
+  ];
+  const hasMenu = menu.length > 0;
+  const raw: ActionTab | null = pinning ? "ghim" : open === "duyet" && !review ? null : open;
+  // Thao tác trong menu đã không còn dùng được (đổi vai, sự vụ hết ESCALATED) thì đóng form.
+  const current: ActionTab | null = raw != null && isMenuTab(raw) && !menu.includes(raw) ? null : raw;
   // Form nằm trên hàng nút (như file mẫu), nên khi người trực mở form thì đưa con trỏ vào ô đầu tiên của form: dùng
   // bàn phím không phải Tab vòng lên. Bấm chuột thì không thấy viền con trỏ (chỉ hiện với bàn phím).
   const panelRef = useRef<HTMLDivElement>(null);
   const focusForm = useRef(false);
+  // Chọn mục trong menu thì Radix tự trả con trỏ về nút "⋯"; nhường con trỏ cho form vừa mở (effect bên dưới).
+  const fromMenu = useRef(false);
   useEffect(() => {
     if (!current || !focusForm.current) return;
     focusForm.current = false;
@@ -162,6 +192,7 @@ export function IncidentActions({
   const primary: ActionTab = review ? "duyet" : "goi-lai";
   const toggle = (t: ActionTab) => {
     if (current === t) {
+      fromMenu.current = false;
       if (t === "ghim") pin.cancel();
       onOpen(null);
       return;
@@ -171,38 +202,97 @@ export function IncidentActions({
     onOpen(t);
     if (t === "ghim") pin.start();
   };
+  const menuOpen = isMenuTab(current);
 
   return (
     <section aria-label="Thao tác của người trực" className="shrink-0">
       {current && (
-        <div ref={panelRef} id={`act-${current}`} role="tabpanel" aria-labelledby={`act-tab-${current}`} className="border-t border-rule px-5 pt-4">
+        <div
+          ref={panelRef}
+          id={`act-${current}`}
+          role={menuOpen ? "region" : "tabpanel"}
+          aria-label={menuOpen ? ACTION_LABEL[current] : undefined}
+          aria-labelledby={menuOpen ? undefined : `act-tab-${current}`}
+          className="border-t border-rule px-5 pt-4"
+        >
           {current === "goi-lai" && <CallbackForm id={detail.incident_id} done={() => onOpen(null)} />}
           {current === "ghim" && <LocationForm detail={detail} pin={pin} done={() => onOpen(null)} />}
           {current === "doi-muc" && <PriorityForm detail={detail} done={() => onOpen(null)} />}
           {current === "duyet" && <ReviewForm detail={detail} done={() => onOpen(null)} />}
+          {current === "sua" && <EditFieldsForm detail={detail} done={() => onOpen(null)} />}
+          {current === "chuyen" && <HandoffCard id={detail.incident_id} done={() => onOpen(null)} />}
+          {current === "tra-ve" && <ReturnQueueForm id={detail.incident_id} done={() => onOpen(null)} />}
         </div>
       )}
-      <div role="tablist" aria-label="Thao tác" className={cn("grid grid-cols-3 gap-2 px-5 pt-4 pb-5", !current && "border-t border-rule")}>
-        {tabs.map((t) => {
-          const on = current === t;
-          return (
-            <button
-              key={t}
-              id={`act-tab-${t}`}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-controls={on ? `act-${t}` : undefined}
-              onClick={() => toggle(t)}
-              className={cn(
-                on ? "inline-flex h-10 items-center justify-center rounded-control bg-select font-semibold text-primary" : current === null && t === primary ? SOLID : QUIET,
-                "px-2",
-              )}
-            >
-              {ACTION_LABEL[t]}
-            </button>
-          );
-        })}
+      <div
+        className={cn(
+          "grid gap-2 px-5 pt-4 pb-5",
+          !current && "border-t border-rule",
+          hasMenu ? "grid-cols-[1fr_1fr_1fr_40px]" : "grid-cols-3",
+        )}
+      >
+        <div role="tablist" aria-label="Thao tác" className="col-span-3 grid grid-cols-3 gap-2">
+          {tabs.map((t) => {
+            const on = current === t;
+            return (
+              <button
+                key={t}
+                id={`act-tab-${t}`}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-controls={on ? `act-${t}` : undefined}
+                onClick={() => toggle(t)}
+                className={cn(
+                  on ? "inline-flex h-10 items-center justify-center rounded-control bg-select font-semibold text-primary" : current === null && t === primary ? SOLID : QUIET,
+                  "px-2",
+                )}
+              >
+                {ACTION_LABEL[t]}
+              </button>
+            );
+          })}
+        </div>
+        {hasMenu && (
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                aria-label="Thao tác khác"
+                className={cn(
+                  menuOpen ? "inline-flex h-10 items-center justify-center rounded-control bg-select text-primary" : cn(QUIET, "px-0"),
+                )}
+              >
+                <EllipsisIcon className="size-4" aria-hidden />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                sideOffset={4}
+                onCloseAutoFocus={(e) => {
+                  if (!fromMenu.current) return;
+                  fromMenu.current = false;
+                  e.preventDefault();
+                }}
+                className="z-50 min-w-44 rounded-control border border-rule-strong bg-panel p-1"
+              >
+                {menu.map((t) => (
+                  <DropdownMenu.Item
+                    key={t}
+                    onSelect={() => {
+                      fromMenu.current = true;
+                      toggle(t);
+                    }}
+                    className="flex h-10 cursor-pointer items-center rounded-control px-3 text-ui-sm text-ink outline-none select-none data-[highlighted]:bg-secondary"
+                  >
+                    {ACTION_LABEL[t]}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        )}
       </div>
     </section>
   );
@@ -256,6 +346,7 @@ function CallbackForm({ id, done }: { id: string; done: () => void }) {
           </Submit>
         </div>
       </div>
+      {result === "sai_thong_tin" && <p className="text-ui-sm text-ink-soft">Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.</p>}
       <p className="text-ui-sm text-ink-soft">“Còn nguy hiểm” mới chuyển sang Đã xác minh.</p>
       <ErrorNotice error={m.error} />
     </form>
@@ -345,7 +436,7 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
   );
 }
 
-function ReasonField({ id, value, onChange, label }: { id: string; value: string; onChange: (v: string) => void; label: string }) {
+export function ReasonField({ id, value, onChange, label }: { id: string; value: string; onChange: (v: string) => void; label: string }) {
   return (
     <div>
       <label htmlFor={id} className={LABEL}>
