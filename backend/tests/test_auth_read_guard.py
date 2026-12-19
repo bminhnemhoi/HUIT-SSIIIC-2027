@@ -10,6 +10,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 
@@ -79,11 +80,55 @@ def test_demo_mode_reads_are_unchanged(settings: Settings, monkeypatch):
             assert c.get(path).status_code == 200, path
 
 
+def _stream_status(client: TestClient, path: str) -> int:
+    """Mã trạng thái của một điểm trả luồng, rồi ngắt kết nối ngay.
+
+    ``TestClient`` chờ đọc hết thân trả lời, nên với luồng sự kiện đang mở nó chờ mãi. Ở đây gọi ứng dụng ASGI trực tiếp
+    trong vòng sự kiện của ``TestClient`` (cùng nơi chạy lifespan), lấy mã ở ``http.response.start`` rồi gửi
+    ``http.disconnect``; có hạn 10 giây để kiểm thử đỏ chứ không treo khi luồng mở mà không cần phiên."""
+
+    async def run() -> int:
+        seen: dict[str, int] = {}
+        started = anyio.Event()
+        asked = False
+
+        async def receive() -> dict[str, object]:
+            nonlocal asked
+            if not asked:
+                asked = True
+                return {"type": "http.request", "body": b"", "more_body": False}
+            await started.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message: dict[str, object]) -> None:
+            if message["type"] == "http.response.start":
+                seen["status"] = int(message["status"])  # type: ignore[arg-type]
+                started.set()
+
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": "GET",
+            "scheme": "http",
+            "path": path,
+            "raw_path": path.encode(),
+            "query_string": b"",
+            "root_path": "",
+            "headers": [(b"host", b"testserver")],
+            "client": ("testclient", 50000),
+            "server": ("testserver", 80),
+        }
+        with anyio.move_on_after(10):
+            await client.app(scope, receive, send)
+        return seen.get("status", 0)
+
+    return client.portal.call(run)  # type: ignore[union-attr]
+
+
 def test_the_event_stream_needs_a_session_in_login_mode(login_client: TestClient):
     """AC-F26-08: luồng sự kiện cũng đòi phiên (phía giao diện mở luồng kèm cookie là việc của F12-T059)."""
-    r = login_client.get("/api/events")
-    assert r.status_code == 401
-    assert r.json()["detail"] == EXPIRED
+    assert _stream_status(login_client, "/api/events") == 401
 
 
 def test_citizen_routes_work_without_a_session_in_login_mode(login_client: TestClient):
