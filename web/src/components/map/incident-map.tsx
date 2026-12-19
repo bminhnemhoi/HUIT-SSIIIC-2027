@@ -612,7 +612,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
         // Ô vùng im lặng có nút bấm nên cần ô riêng: ô chú thích rê chuột ở trên đổi nội dung theo con trỏ.
-        const surveyPopup: Popup = new ml.Popup({ closeButton: true, closeOnClick: true, offset: 12, maxWidth: "280px" });
+        const surveyPopup: Popup = new ml.Popup({ closeButton: false, closeOnClick: true, offset: 12, maxWidth: "280px" });
         let hovered: string | null = null;
         const setHovered = (id: string | null) => {
           if (hovered === id) return;
@@ -1162,6 +1162,8 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           {legendOpen && (
             <div
               id="desk-legend"
+              // Khối chi tiết đang mở ở bên phải thì chú giải đứng cạnh nó, không chui xuống dưới (mất công tắc lớp).
+              style={inset.right > 100 ? { right: inset.right } : undefined}
               className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink shadow-float max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
             >
               <LegendList overlay={overlay} />

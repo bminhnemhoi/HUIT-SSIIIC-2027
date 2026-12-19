@@ -221,7 +221,7 @@ function HouseholdRow({
   return (
     <li className="px-3 py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="min-w-0 text-ui-md font-semibold text-ink">{thonLabel(r.thon)}</span>
+        <span className="min-w-0 text-ui-md font-semibold text-ink">{thonLabel(r.thon)} <span className="text-ui-sm font-normal text-ink-soft">{r.household_id}</span></span>
         <span className="shrink-0 text-ui-sm text-ink-soft tabular">{r.members} người</span>
       </div>
       {r.flags.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{r.flags.join(", ")}</p>}
