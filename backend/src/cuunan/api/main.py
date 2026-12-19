@@ -1343,9 +1343,8 @@ async def events(
                 seq = 0
             for ev in batch.events:
                 seq = ev.seq
-                if center.sees_event(
-                    viewer, ev.kind, ev.data
-                ):  # F26 T022, T010: sự kiện ngoài phạm vi không chuyển
+                # F26 T022, T010: sự kiện ngoài phạm vi không chuyển
+                if center.sees_event(viewer, ev.kind, ev.data):
                     yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
             if await request.is_disconnected():
