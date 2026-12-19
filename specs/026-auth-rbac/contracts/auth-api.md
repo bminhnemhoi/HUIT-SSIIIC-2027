@@ -17,7 +17,8 @@ Thân: `LoginRequest` (data-model.md mục 3).
 
 ## `POST /api/auth/logout`
 
-Xóa cookie. Luôn trả 204.
+Xóa cookie. Luôn trả 204. Bổ sung 19/12/2026 (T020): máy chủ còn thu hồi đúng phiên đó trong bộ nhớ tới giờ hết hạn của
+nó, nên một bản sao cookie bị lộ cũng không dùng lại được sau khi đăng xuất. Danh sách thu hồi mất khi khởi động lại.
 
 ## `GET /api/auth/me`
 

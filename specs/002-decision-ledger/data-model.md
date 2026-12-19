@@ -98,6 +98,10 @@ hash      = sha256(canonical).hexdigest()
 | `MODE:DOI` (có, F19) | human, hoặc system `mode-monitor`, qua POL-013 | `modes/state.py`, hàm `change` | `from_mode`, `to_mode`, `kind` (`tay`, `tu_dong`), `reason` (đã che) | — | — |
 | `MODE:XUNG_DOT` (có, F19) | người đổi | `modes/state.py`, hàm `change` | `from_mode` (bên gọi tưởng là), `current_mode`, `to_mode` | — | — |
 | `AUTH:TU_CHOI` (có, F26) | người bị từ chối (theo tác nhân gọi) | `center.py`, hàm `_require_role` | `op` (mã quyền), `role`, `required_roles`, `reason` (`vai`) | — | — |
+| `AUTH:DANG_NHAP_SAI` (có, F26 GĐ1 T020) | system `auth` | `backend/src/cuunan/auth/sessions.py`, hàm `_check_password` (đăng nhập và xác thực lại) | `user_id` (chỉ khi tài khoản có thật; mã không có thật ghi `user_id` rỗng và `tai_khoan_co_that` sai), `so_lan` (lần sai liên tiếp) | — | — |
+| `AUTH:KHOA_TAM` (có, F26 GĐ1 T020) | system `auth` | `auth/sessions.py`, hàm `_check_password` | `user_id` (như trên), `het_khoa_luc` | — | — |
+| `AUTH:XAC_THUC_LAI` (có, F26 GĐ1 T023) | human `chi_huy` | `auth/sessions.py`, hàm `reauth` | `plan_id` (không có mã xác thực lại) | — | — |
+| `AUTH:TAI_KHOAN` (có, F26 GĐ1 T019) | human `quan_tri` chạy lệnh `cuunan-account` (system `auth` khi tệp sửa tay) | `auth/sessions.py`, hàm `record_account_changes`, lúc máy chủ khởi động | `user_id`, `roles`, `communes`, `team_id`, `is_demo`, `disabled`, `cap_nhat_luc`, `role` | — | — |
 | `POLICY_QUEUE:CHO` (có, F18 T043) | system `policy-guardian` | `center.py`, hàm đưa kết quả `HOI_NGUOI` vào hàng chờ | `action_id`, `requested`, `by`, `rules`, `policy_version` | — | — |
 | `POLICY_QUEUE:DA_DUYET`, `POLICY_QUEUE:TU_CHOI` (có, F18 T043) | human `chi_huy` | `center.py`, hàm `decide_pending` | `action_id`, `requested`, `by`, `role`, `note`, `result` | — | — |
 | `REPORT:NHAP` (có, F17) | người lập (`truc_xa`, `chi_huy`, `quan_tri`) | `center.py`, hàm `create_report` | `report_id`, `fingerprint`, `ledger_anchor`, `role`, `cap_identifier`, `cap_status`, `text_source`, `text_model`, `rewrite_reason` | — | — |

@@ -67,6 +67,10 @@ CATALOGUE = frozenset(
         "MODE:XUNG_DOT",
         # có ở mã, bổ sung vào mục 3 cùng T051
         "AUTH:TU_CHOI",  # F26: sai vai
+        "AUTH:DANG_NHAP_SAI",  # F26 GĐ1: sai mật khẩu (chế độ đăng nhập)
+        "AUTH:KHOA_TAM",
+        "AUTH:XAC_THUC_LAI",  # F26 GĐ1 T023: nhập lại mật khẩu trước khi duyệt điều động
+        "AUTH:TAI_KHOAN",  # F26 GĐ1 T019: thay đổi tài khoản có hiệu lực lúc khởi động
         "POLICY_QUEUE:CHO",  # F18 T043: hành động HOI_NGUOI vào hàng chờ
         "POLICY_QUEUE:DA_DUYET",
         "POLICY_QUEUE:TU_CHOI",
