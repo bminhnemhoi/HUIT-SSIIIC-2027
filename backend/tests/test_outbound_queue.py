@@ -242,12 +242,15 @@ def test_desk_sees_delivery_status_without_contact_or_text(client):
     queued = len(center.outbound.items())
     assert queued >= 1
     center.outbound_worker({Channel.ZALO: FakeTemplateAdapter()}).run_once()  # không có bộ nối SMS: hết đường
+    with center.store.lock:  # một tin khác đã tới nơi: bộ lọc phải bỏ nó ra
+        center.outbound.add(_item("k-xong").model_copy(update={"status": "da_gui", "attempts": 1}))
 
     truc = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
     r = client.get("/api/outbox/delivery", params={"status": "chua_gui_duoc"}, headers=truc)
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["counts"]["chua_gui_duoc"] == queued
+    assert body["counts"]["da_gui"] == 1
     assert len(body["items"]) == queued
     row = body["items"][0]
     assert set(row) == {
@@ -263,5 +266,6 @@ def test_desk_sees_delivery_status_without_contact_or_text(client):
         "simulated",
     }
     assert row["status"] == "chua_gui_duoc"
+    assert row["simulated"] is True  # bộ nối giả lập: bàn trực hiện nhãn "mô phỏng"
     assert "0900000" not in r.text
     assert "Tin tự động" not in r.text
