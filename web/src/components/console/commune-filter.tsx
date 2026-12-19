@@ -19,6 +19,8 @@ const DEBOUNCE_MS = 300;
 interface Props {
   /** Tên xã MỚI đang lọc, ví dụ "Xã Hòa Thịnh". */
   value: string[];
+  /** Số sự vụ đang mở của từng xã (khóa `communeKey`); chip xã đang lọc ghi kèm, ví dụ "Xã Hòa Mỹ 3". */
+  counts?: Record<string, number>;
   onChange: (next: string[]) => void;
 }
 
@@ -27,7 +29,7 @@ interface Props {
  * tên cũ; chọn xong thành chip tròn có nút bỏ. Bàn phím: mũi tên chọn gợi ý, Enter chọn, Esc đóng gợi ý mà không
  * lùi bước ở bàn trực. Danh mục chỉ được hỏi khi đã gõ đủ 2 ký tự, sau khi hoãn.
  */
-export function CommuneFilter({ value, onChange }: Props) {
+export function CommuneFilter({ value, counts, onChange }: Props) {
   const listId = useId();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
@@ -105,6 +107,11 @@ export function CommuneFilter({ value, onChange }: Props) {
               className="inline-flex h-10 items-center gap-1 rounded-full bg-select pr-0 pl-3 text-ui-sm text-ink"
             >
               <span className="whitespace-nowrap">{name}</span>
+              <span className="tabular text-ink-soft">
+                <span className="sr-only">, </span>
+                {counts?.[communeKey(name)] ?? 0}
+                <span className="sr-only"> sự vụ đang mở</span>
+              </span>
               <button
                 type="button"
                 aria-label={`Bỏ lọc ${name}`}
