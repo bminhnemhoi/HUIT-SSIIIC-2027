@@ -3,7 +3,7 @@
 **Ngày**: 2026-12-10 | **Chủ spec**: Tiến (theo #2)
 
 Mọi lệnh lấy từ `AGENTS.md` mục 8 (chỉ thu hẹp `pytest` và Playwright về các tệp của F43), từ lệnh `cuunan-locale` và cờ mới của
-`cuunan-replay` ở contracts/locale-cli.md, lệnh `cuunan-accounts` của F26 và lệnh `cuunan-drill serve` của F35. Kiểm thử dùng gói thử `XA`, mô hình
+`cuunan-replay` ở contracts/locale-cli.md, lệnh `cuunan-account` của F26 và lệnh `cuunan-drill serve` của F35. Kiểm thử dùng gói thử `XA`, mô hình
 giả, đồng hồ tiêm vào và kho trong bộ nhớ; fixture `no_network` chặn mọi socket, nên không cần mạng và không cần Ollama (`mode=OFFLINE`). Mọi tin
 và số liên lạc là tổng hợp (số Việt Nam trong dải `0900000xxx`, số `+62` trong dải không cấp). Trên Windows đặt `PYTHONIOENCODING=utf-8` trước khi
 chạy lệnh in tiếng Việt. F43 cần luật của F18, bảng quyền của F26, bộ mẫu dữ liệu của F16, bộ chạy đánh giá của F24, chế độ diễn tập của F35 và
@@ -86,7 +86,7 @@ Gói mô phỏng chỉ chạy ở phòng diễn tập của F35 và ở trình p
 
 - **Phòng diễn tập** (mục 5, 6, 9): `cuunan-drill serve` của F35 ở cổng 8200, web của nó ở cổng 3020. Đăng nhập bằng danh tính demo của F35 trong
   `data/drills/demo-identities.md` (HV-01 vai `truc_xa`). Phòng diễn tập chỉ có bộ nối giả lập và từ chối cấu hình mô hình đám mây.
-- **Bản vận hành** (mục 7): `cuunan-api` ở cổng 8000, web ở cổng 3000, tài khoản tạo bằng `cuunan-accounts` của F26. Bản này nạp gói `ID` để duyệt và
+- **Bản vận hành** (mục 7): `cuunan-api` ở cổng 8000, web ở cổng 3000, tài khoản tạo bằng `cuunan-account` của F26. Bản này nạp gói `ID` để duyệt và
   chạy cổng nhưng không chạy nó.
 
 F43 không mở cổng mới. Ollama ở cổng 11434 không bắt buộc. Tin ra nằm ở `GET /api/outbox`; không gửi tin thật.
@@ -101,9 +101,9 @@ cd ../web && CUUNAN_LOCALE_PACK=../data/locales/ID/sim-1 pnpm gen:locale \
 
 # bản vận hành cho màn quản trị gói (cửa sổ 3, 4); cờ --org, --pack thêm ở T018
 cd backend
-uv run cuunan-accounts add --user qt-mot --role quan_tri_trien_khai
-uv run cuunan-accounts add --user qt-hai --role quan_tri_trien_khai
-uv run cuunan-accounts add --user dt-id --role doi_tac_ban_dia --org "Tổ chức thử" --pack ID
+uv run cuunan-account add --user-id qt-mot --name "<tên hiển thị>" --by <mã quản trị> --role quan_tri_trien_khai
+uv run cuunan-account add --user-id qt-hai --name "<tên hiển thị>" --by <mã quản trị> --role quan_tri_trien_khai
+uv run cuunan-account add --user-id dt-id --name "<tên hiển thị>" --by <mã quản trị> --role doi_tac_ban_dia --org "Tổ chức thử" --pack ID
 uv run cuunan-api
 cd ../web && pnpm gen:locale && pnpm dev                                   # http://localhost:3000, gói VN
 ```
