@@ -873,7 +873,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     }
     if (!markerRef.current) {
       const el = document.createElement("div");
-      el.className = "size-5 rounded-full border-[3px] border-background bg-primary shadow-[var(--shadow-pin)]";
+      el.className = "size-5 rounded-full border-3 border-background bg-primary shadow-[var(--shadow-pin)]";
       el.setAttribute("aria-label", "Vị trí đang ghim");
       markerRef.current = new ml.Marker({ element: el, draggable: true }).setLngLat(pendingPin).addTo(m);
       markerRef.current.on("dragend", () => {
