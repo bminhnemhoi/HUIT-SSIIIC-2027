@@ -37,7 +37,7 @@ Việc nhờ F26 (Q8, đã trả lời; F43 không sửa spec F26): bốn điể
 
 Điều kiện F26 đã nhận cho hai vai mới (Hiếu Yuto, chủ F26, PR #57):
 
-1. `quan_tri_trien_khai` và `doi_tac_ban_dia` không gắn phạm vi xã; chỉ `quan_tri` cấp bằng `cuunan-accounts add`; chỉ làm việc ở máy chủ.
+1. `quan_tri_trien_khai` và `doi_tac_ban_dia` không gắn phạm vi xã; chỉ `quan_tri` cấp bằng `cuunan-account add`; chỉ làm việc ở máy chủ.
    `doi_tac_ban_dia` bắt buộc có `organization` không rỗng; `pack_codes` chỉ hợp lệ ở vai này; thiếu một trong hai thì lệnh từ chối cấp
    (cờ `--org`, `--pack`).
 2. Hai vai không có thao tác nào ngoài các dòng `locale.*` ở bảng trên; mọi thao tác khác, kể cả đọc sự vụ hay nhật ký, bị từ chối mặc định
