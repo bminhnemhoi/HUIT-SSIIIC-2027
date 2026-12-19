@@ -65,6 +65,26 @@ function HouseholdFooterButton({ onOpen }: { onOpen: () => void }) {
   );
 }
 
+/**
+ * Đầu chung của các thẻ thay chỗ hàng đợi trong khối trái ("Rà soát hộ", "Tin cần người xem"): nút quay lại hàng
+ * đợi và tiêu đề thẻ. Dùng chung một chỗ để hai thẻ cùng khung, không chép lại.
+ */
+export function PanelHeader({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <header className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
+      <button
+        type="button"
+        aria-label="Về hàng đợi"
+        onClick={onClose}
+        className="grid size-10 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
+      >
+        <ArrowLeftIcon className="size-5" aria-hidden />
+      </button>
+      <h1 className="min-w-0 font-display text-ui-xl leading-tight [text-wrap:balance]">{title}</h1>
+    </header>
+  );
+}
+
 /** "Thôn 2" giữ nguyên; dữ liệu chỉ ghi số ("2") thì thêm chữ "Thôn". */
 function thonLabel(thon: string): string {
   const t = thon.trim();
@@ -98,17 +118,7 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <section aria-label="Rà soát hộ" className="flex min-h-0 flex-auto flex-col">
-      <header className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
-        <button
-          type="button"
-          aria-label="Về hàng đợi"
-          onClick={onClose}
-          className="grid size-10 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
-        >
-          <ArrowLeftIcon className="size-5" aria-hidden />
-        </button>
-        <h1 className="min-w-0 font-display text-ui-xl leading-tight [text-wrap:balance]">Hộ chưa rõ tình trạng</h1>
-      </header>
+      <PanelHeader title="Hộ chưa rõ tình trạng" onClose={onClose} />
 
       {cov && cov.in_flood > 0 && (
         <p className="shrink-0 px-5 pb-3 text-ui-sm">
