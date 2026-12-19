@@ -93,6 +93,19 @@ export function applyFilters(rows: IncidentView[], f: QueueFilters): IncidentVie
   });
 }
 
+/**
+ * F13 T030 (AC-F13-18): sự vụ đang chờ người trực tự đánh giá (`blind_pending`) đứng đầu hàng đợi, giữ nguyên thứ
+ * tự tương đối của từng nhóm (không sắp lại theo điểm của máy để thứ tự không lộ mức đề xuất). Không có sự vụ nào
+ * như vậy thì trả lại đúng mảng cũ, thứ tự giống hệt lúc chưa có tính năng này.
+ */
+export function sortBlindPendingFirst(rows: IncidentView[]): IncidentView[] {
+  if (!rows.some((r) => r.blind_pending === true)) return rows;
+  const waiting: IncidentView[] = [];
+  const rest: IncidentView[] = [];
+  for (const r of rows) (r.blind_pending === true ? waiting : rest).push(r);
+  return [...waiting, ...rest];
+}
+
 function summary(i: IncidentView): string {
   const who = i.people_count ? `${i.people_count} người` : "Chưa rõ số người";
   const what = i.hazards.length ? (HAZARD_VI[i.hazards[0]] ?? i.hazards[0]) : null;
@@ -168,6 +181,8 @@ const QueueRow = memo(function QueueRow({
         noLoc,
       });
   const late = wait != null && wait >= 60 && r.priority === "P1";
+  // F13 T030: chờ người trực tự đánh giá thì không hiện ký hiệu hay màu của mức nào (đề xuất của máy đang bị che).
+  const blind = r.blind_pending === true;
   // Nhãn nguồn chỉ hiện khi kết quả là lưu sẵn hoặc trực tiếp (bất biến 7); "rules" đã nằm ở tab Lý do.
   const sources = r.result_sources.filter((s) => s !== "rules");
   return (
@@ -199,13 +214,18 @@ const QueueRow = memo(function QueueRow({
           closed && "opacity-60",
         )}
       >
-        <PriorityGlyph priority={r.priority} size={11} />
+        {blind ? <span aria-hidden /> : <PriorityGlyph priority={r.priority} size={11} />}
         <span className="min-w-0">
           <span className="block truncate text-ui-md font-semibold">
             {r.location.commune ?? "Chưa rõ xã"}
             <span className="sr-only">, mã {r.ticket_code ?? r.incident_id}</span>
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-ui-sm text-ink-soft">
+            {blind && (
+              <span className="shrink-0 rounded-full bg-review-soft px-1.5 text-xs font-medium text-review-ink">
+                Chờ bạn đánh giá
+              </span>
+            )}
             {f && (
               <span
                 className={cn(

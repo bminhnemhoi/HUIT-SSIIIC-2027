@@ -13,7 +13,11 @@ import { useMedia } from "@/lib/use-media";
 import { useThrottledValue } from "@/lib/use-throttled-value";
 import { HouseholdFooter, HouseholdReview } from "./household-review";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
-import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, type QueueFilters } from "./queue";
+import { NeedsReview, NeedsReviewFooter } from "./needs-review";
+import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, sortBlindPendingFirst, type QueueFilters } from "./queue";
+
+/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
+type LeftPanel = "households" | "needs-review" | null;
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -78,8 +82,8 @@ export function DeskView() {
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_FILTERS);
   const [searchOpen, setSearchOpen] = useState(false);
   const [part, setPart] = useState<DetailPart | null>(null);
-  // Thẻ "Rà soát hộ" thay chỗ hàng đợi trong khối trái khi người trực bấm dòng "N hộ chưa rõ tình trạng".
-  const [households, setHouseholds] = useState(false);
+  // Thẻ "Rà soát hộ" / "Tin cần người xem" thay chỗ hàng đợi trong khối trái khi người trực bấm dòng đếm ở cuối.
+  const [panel, setPanel] = useState<LeftPanel>(null);
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -113,7 +117,8 @@ export function DeskView() {
   const sheetBox = useBox(sheetEl);
 
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
-  const rows = useMemo(() => applyFilters(all, filters), [all, filters]);
+  // F13 T030: sự vụ chờ người trực tự đánh giá đứng đầu hàng đợi; không có thì giữ nguyên thứ tự của bộ lọc.
+  const rows = useMemo(() => sortBlindPendingFirst(applyFilters(all, filters)), [all, filters]);
   // Chỉ bản đồ dùng bản tiết lưu (tối đa 4 lần/giây): sự kiện dồn về từng khung thì bản đồ không dựng lại GeoJSON
   // 2 000 điểm mỗi khung. Hàng đợi và phiếu chi tiết vẫn dùng `all` ngay.
   const mapIncidents = useThrottledValue(all, 250);
@@ -173,7 +178,7 @@ export function DeskView() {
   );
   const openSearch = useCallback((open: boolean) => {
     setSearchOpen(open);
-    if (open) setHouseholds(false); // ô tìm nằm trong hàng đợi, đang bị thẻ "Rà soát hộ" thay chỗ
+    if (open) setPanel(null); // ô tìm nằm trong hàng đợi, đang bị thẻ "Rà soát hộ" hoặc "Tin cần người xem" thay chỗ
     if (open) requestAnimationFrame(() => searchRef.current?.focus());
     // Đóng tìm thì bỏ chữ đã gõ và nhóm trạng thái đã chọn trong ô tìm (nhóm "đã an toàn" ở dòng số liệu giữ nguyên).
     // Lọc xã KHÔNG bị xóa khi đóng ô tìm (F12 T042).
@@ -195,10 +200,20 @@ export function DeskView() {
   );
   const toggleFull = useCallback(() => setFull((v) => !v), []);
 
+  // Thẻ "Tin cần người xem": đóng thẻ rồi mở sự vụ của tin, kể cả khi bộ lọc hàng đợi đang giấu sự vụ đó (phiếu chi
+  // tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
+  const openFromNeedsReview = useCallback((id: string) => {
+    setPanel(null);
+    setSelectedId(id);
+    setUserClosed(false);
+    setPart(null);
+    cancelPin();
+  }, [cancelPin]);
+
   // Phím tắt: ↑ ↓ (và J K) chuyển sự vụ, / tìm, G ghim vị trí, C nhập cuộc gọi, M ẩn hoặc hiện các khối, Esc lùi từng bước.
-  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, households });
+  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel });
   useEffect(() => {
-    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, households };
+    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel };
   });
   useEffect(() => {
     const move = (delta: number) => {
@@ -214,11 +229,11 @@ export function DeskView() {
       const s = state.current;
       if (e.key === "Escape") {
         if (e.defaultPrevented || popupOpen()) return;
-        // Lùi từng bước: bỏ ghim, đóng rà soát hộ, đóng tìm, đóng form hoặc tab, đóng chi tiết.
+        // Lùi từng bước: bỏ ghim, đóng thẻ (rà soát hộ / tin cần người xem), đóng tìm, đóng form hoặc tab, đóng chi tiết.
         if (s.pinActive || s.pendingPin) {
           cancelPin();
           if (s.part === "ghim") setPart(null);
-        } else if (s.households) setHouseholds(false);
+        } else if (s.panel) setPanel(null);
         else if (s.searchOpen) openSearch(false);
         else if (s.part) setPart(null);
         else if (s.shownId) s.closeDetail();
@@ -234,8 +249,9 @@ export function DeskView() {
       const arrow = e.key === "ArrowDown" || e.key === "ArrowUp";
       // Mũi tên trên bản đồ đang có tiêu điểm là để di chuyển bản đồ.
       if (arrow && target?.closest(".maplibregl-canvas-container, [role='tablist'], [role='toolbar']")) return;
-      // Đang rà soát hộ thì hàng đợi không hiện: đừng đổi sự vụ ngầm, để mũi tên cuộn danh sách hộ.
-      if (s.households && (e.key === "j" || e.key === "k" || arrow)) return;
+      // Đang mở thẻ thay chỗ hàng đợi (rà soát hộ / tin cần người xem) thì hàng đợi không hiện: đừng đổi sự vụ ngầm,
+      // để mũi tên cuộn danh sách trong thẻ.
+      if (s.panel && (e.key === "j" || e.key === "k" || arrow)) return;
       if (e.key === "j" || e.key === "k" || arrow) {
         e.preventDefault();
         const id = move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);
@@ -327,8 +343,10 @@ export function DeskView() {
           (sandboxOn || (full && !narrow)) && "hidden",
         )}
       >
-        {households ? (
-          <HouseholdReview onClose={() => setHouseholds(false)} />
+        {panel === "households" ? (
+          <HouseholdReview onClose={() => setPanel(null)} />
+        ) : panel === "needs-review" ? (
+          <NeedsReview onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
         ) : (
           <>
             <Queue
@@ -350,7 +368,8 @@ export function DeskView() {
               onSearchOpen={openSearch}
               teams={teamCount}
             />
-            <HouseholdFooter onOpen={() => setHouseholds(true)} />
+            <NeedsReviewFooter onOpen={() => setPanel("needs-review")} />
+            <HouseholdFooter onOpen={() => setPanel("households")} />
           </>
         )}
       </div>
