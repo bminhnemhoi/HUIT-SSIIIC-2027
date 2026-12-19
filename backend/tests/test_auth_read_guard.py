@@ -16,7 +16,9 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.config import Settings
 from cuunan.domain.enums import Role
+from tests.intake_helpers import submit
 from tests.test_auth_login import EXPIRED, ledger_actions, login, login_settings, make_account, write_accounts
+from tests.test_center_flow import MSG_A
 from tests.test_rbac_routes import EXEMPT, PUBLIC_NOW, _routes
 
 # Điểm đọc tự kiểm danh tính theo cách riêng: phiên của chính người gọi
@@ -75,3 +77,19 @@ def test_demo_mode_reads_are_unchanged(settings: Settings, monkeypatch):
     with TestClient(api.app) as c:
         for path in ("/api/incidents", "/api/ledger", "/api/mode", "/api/teams", "/api/reviews"):
             assert c.get(path).status_code == 200, path
+
+
+def test_the_event_stream_needs_a_session_in_login_mode(login_client: TestClient):
+    """AC-F26-08: luồng sự kiện cũng đòi phiên (phía giao diện mở luồng kèm cookie là việc của F12-T059)."""
+    r = login_client.get("/api/events")
+    assert r.status_code == 401
+    assert r.json()["detail"] == EXPIRED
+
+
+def test_citizen_routes_work_without_a_session_in_login_mode(login_client: TestClient):
+    """AC-F26-09: người dân không có tài khoản; gửi tin, tra mã phiếu và tình trạng máy chủ vẫn không cần phiên."""
+    assert login_client.get("/health").status_code == 200
+    posted = submit(login_client, {"text": MSG_A, "phone": "0900000123"})
+    ticket = login_client.get(f"/api/tickets/{posted['ticket_code']}")
+    assert ticket.status_code == 200
+    assert "0900000123" not in ticket.text
