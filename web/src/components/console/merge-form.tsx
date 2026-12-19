@@ -5,14 +5,15 @@ import { toast } from "sonner";
 import { communeKey, foldChars } from "@/lib/address";
 import { useMergeIncidents } from "@/lib/api/f09-queries";
 import { useIncidents } from "@/lib/api/queries";
-import type { IncidentDetail, IncidentView } from "@/lib/api/types";
+import type { IncidentDetail, IncidentState, IncidentView } from "@/lib/api/types";
 import { fmtTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CLOSED_STATES } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { FIELD, LABEL, ReasonField, Submit } from "./incident-actions";
 
 const MAX_ROWS = 20;
+/** Máy chủ chỉ cho gộp sự vụ đang chờ điều động (`service/center.py:merge_incidents`). */
+const ABSORBABLE: IncidentState[] = ["TRIAGED", "REVIEW"];
 
 /** Khoảng cách gần đúng (bậc hai) tới sự vụ đang mở; `Infinity` khi thiếu tọa độ. */
 function distanceSq(a: IncidentDetail, b: IncidentView): number {
@@ -28,7 +29,7 @@ function distanceSq(a: IncidentDetail, b: IncidentView): number {
 
 /**
  * Gộp sự vụ khác vào sự vụ đang mở (F13 T048, F09). Danh sách lấy từ `useIncidents()` nên tự cập nhật; lựa chọn
- * giữ nguyên qua các lần cập nhật, chỉ bỏ chọn khi sự vụ đã chọn không còn mở.
+ * giữ nguyên qua các lần cập nhật, chỉ bỏ chọn khi sự vụ đã chọn không còn chờ điều động.
  */
 export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
   const m = useMergeIncidents();
@@ -39,10 +40,10 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
   const [lost, setLost] = useState(false);
   const [reason, setReason] = useState("");
 
-  // Bỏ chính sự vụ đang mở và sự vụ đã đóng; cùng xã lên trước, rồi gần nhất theo tọa độ.
+  // Bỏ chính sự vụ đang mở và sự vụ không còn chờ điều động; cùng xã lên trước, rồi gần nhất theo tọa độ.
   const open = useMemo(() => {
     const myCommune = communeKey(detail.location.commune);
-    const rows = (q.data ?? []).filter((i) => i.incident_id !== detail.incident_id && !CLOSED_STATES.includes(i.state));
+    const rows = (q.data ?? []).filter((i) => i.incident_id !== detail.incident_id && ABSORBABLE.includes(i.state));
     return rows.sort((a, b) => {
       const ac = myCommune && communeKey(a.location.commune) === myCommune ? 0 : 1;
       const bc = myCommune && communeKey(b.location.commune) === myCommune ? 0 : 1;
@@ -53,7 +54,7 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
     });
   }, [q.data, detail]);
 
-  // Sự vụ đã chọn không còn mở (đã đóng hoặc biến mất sau khi danh sách tự cập nhật) thì bỏ chọn và báo một dòng.
+  // Sự vụ đã chọn không còn gộp được (đã điều đội, đã đóng hoặc biến mất sau khi danh sách tự cập nhật) thì bỏ chọn và báo một dòng.
   // Chỉ xét khi danh sách đã tải xong, để lúc đang tải không báo nhầm.
   const vanished = selected !== "" && q.data != null && !open.some((i) => i.incident_id === selected);
   if (vanished) {
@@ -61,6 +62,7 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
     setLost(true);
   }
   const choice = selected;
+  const chosen = open.find((i) => i.incident_id === choice);
   const pick = (id: string) => {
     setSelected(id);
     setLost(false);
@@ -120,11 +122,11 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
               <div key={n} className="h-12 animate-pulse rounded-control bg-secondary motion-reduce:animate-none" />
             ))}
           </div>
-        ) : q.isError ? (
+        ) : q.isError && !q.data ? (
           <ErrorNotice error={q.error} />
         ) : shown.rows.length === 0 ? (
           <p className="text-ui-sm text-ink-soft">
-            {filter.trim() ? "Không có sự vụ nào khớp." : "Không còn sự vụ nào khác để gộp."}
+            {filter.trim() ? "Không có sự vụ nào khớp." : "Không có sự vụ nào khác đang chờ điều động để gộp."}
           </p>
         ) : (
           <>
@@ -180,10 +182,17 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
         )}
         {lost && (
           <p role="status" className="mt-2 text-ui-sm text-ink-soft">
-            Sự vụ đã chọn không còn mở.
+            Sự vụ đã chọn không còn chờ điều động, hãy chọn lại.
           </p>
         )}
       </fieldset>
+      {/* Nói rõ sự vụ sắp gộp, vì ô lọc có thể đang giấu dòng đã chọn. */}
+      {chosen && (
+        <p className="text-ui-sm text-ink">
+          Đã chọn <span className="font-medium tabular">{chosen.ticket_code ?? chosen.incident_id}</span>,{" "}
+          {chosen.location.commune ?? "chưa rõ xã"}
+        </p>
+      )}
       <ReasonField id="mg-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} />
       <p className="text-ui-sm text-ink-soft">Mức ưu tiên cao hơn được giữ. Gộp nhầm thì tách lại được.</p>
       <div className="flex justify-end">

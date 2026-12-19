@@ -28,7 +28,8 @@ export function SplitForm({ detail, done }: { detail: IncidentDetail; done: () =
       {
         onSuccess: (res) => {
           toast.success("Đã tách thành sự vụ mới", {
-            description: res.new.ticket_code ? `Mã phiếu ${res.new.ticket_code}` : undefined,
+            description:
+              [res.new.ticket_code && `Mã phiếu ${res.new.ticket_code}`, ...res.warnings].filter(Boolean).join(". ") || undefined,
           });
           setReason("");
           setReportId("");
