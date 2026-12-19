@@ -106,6 +106,42 @@ export function sortBlindPendingFirst(rows: IncidentView[]): IncidentView[] {
   return [...waiting, ...rest];
 }
 
+/** "Chưa có mức": máy chưa xếp hoặc từ chối tự quyết (kể cả khi tự động hóa đang dừng). */
+export function isUnleveled(r: IncidentView): boolean {
+  return r.priority == null || r.priority === "CHO_NGUOI_DUYET";
+}
+
+/** Dấu hiệu tính mạng theo quy tắc (mã `R_TINH_MANG_*`; dữ liệu mẫu cũ dùng dấu gạch `R-TINH-MANG-…`). */
+export function hasLifeSign(r: IncidentView): boolean {
+  return (r.rule_hits ?? []).some((h) => h.startsWith("R_TINH_MANG") || h.startsWith("R-TINH-MANG"));
+}
+
+/**
+ * F13 T039 (AC-F13-22): khi tự động hóa đã dừng, hàng đợi là hàng thủ công. Nhóm chờ đánh giá độc lập vẫn đứng
+ * đầu như hiện nay; sau đó sự vụ P1, rồi sự vụ CHƯA có mức xếp theo giờ tin đến (`first_reported_at`, cũ nhất
+ * trước), rồi phần còn lại theo thứ tự hiện có. Đang chạy bình thường thì trả lại đúng mảng cũ.
+ */
+export function manualOrder(rows: IncidentView[], stopped: boolean): IncidentView[] {
+  if (!stopped) return rows;
+  const blind: IncidentView[] = [];
+  const p1: IncidentView[] = [];
+  const unleveled: IncidentView[] = [];
+  const rest: IncidentView[] = [];
+  for (const r of rows) {
+    if (r.blind_pending === true) blind.push(r);
+    else if (r.priority === "P1") p1.push(r);
+    else if (isUnleveled(r)) unleveled.push(r);
+    else rest.push(r);
+  }
+  const time = (r: IncidentView) => {
+    const t = Date.parse(r.first_reported_at);
+    return Number.isNaN(t) ? Number.POSITIVE_INFINITY : t;
+  };
+  // `sort` ổn định: hai sự vụ cùng giờ đến thì giữ thứ tự hiện có.
+  unleveled.sort((a, b) => time(a) - time(b));
+  return [...blind, ...p1, ...unleveled, ...rest];
+}
+
 function summary(i: IncidentView): string {
   const who = i.people_count ? `${i.people_count} người` : "Chưa rõ số người";
   const what = i.hazards.length ? (HAZARD_VI[i.hazards[0]] ?? i.hazards[0]) : null;
@@ -183,6 +219,9 @@ const QueueRow = memo(function QueueRow({
   const late = wait != null && wait >= 60 && r.priority === "P1";
   // F13 T030: chờ người trực tự đánh giá thì không hiện ký hiệu hay màu của mức nào (đề xuất của máy đang bị che).
   const blind = r.blind_pending === true;
+  // F13 T039: sự vụ chưa có mức mà quy tắc vẫn thấy dấu hiệu tính mạng (khi tự động hóa đang dừng): hiện nhãn, không
+  // được để nó chìm như một dòng chờ duyệt bình thường. Nhóm chờ đánh giá độc lập không lộ luật của máy.
+  const lifeSign = !blind && !closed && isUnleveled(r) && hasLifeSign(r);
   // Nhãn nguồn chỉ hiện khi kết quả là lưu sẵn hoặc trực tiếp (bất biến 7); "rules" đã nằm ở tab Lý do.
   const sources = r.result_sources.filter((s) => s !== "rules");
   return (
@@ -224,6 +263,11 @@ const QueueRow = memo(function QueueRow({
             {blind && (
               <span className="shrink-0 rounded-full bg-review-soft px-1.5 text-xs font-medium text-review-ink">
                 Chờ bạn đánh giá
+              </span>
+            )}
+            {lifeSign && (
+              <span className="shrink-0 rounded-full bg-p1-soft px-1.5 text-xs font-medium text-p1-ink">
+                Có dấu hiệu tính mạng
               </span>
             )}
             {f && (

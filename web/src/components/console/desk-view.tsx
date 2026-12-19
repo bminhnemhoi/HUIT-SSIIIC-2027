@@ -7,6 +7,7 @@ import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
 import { NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
+import { useAutomation } from "@/lib/api/gd1-queries";
 import { useEventStream } from "@/lib/events";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
@@ -14,7 +15,7 @@ import { useThrottledValue } from "@/lib/use-throttled-value";
 import { HouseholdFooter, HouseholdReview } from "./household-review";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
-import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, sortBlindPendingFirst, type QueueFilters } from "./queue";
+import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
 /** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
 type LeftPanel = "households" | "needs-review" | null;
@@ -72,6 +73,8 @@ export function DeskView() {
   const teams = useTeams();
   const reviews = useReviews();
   const health = useHealth();
+  // F13 T039 (AC-F13-22): tự động hóa đã dừng thì hàng đợi thành hàng thủ công, chưa có mức xếp theo giờ đến.
+  const stopped = useAutomation().data?.state === "DA_DUNG";
   const flood = useFloodZones();
   const { overdue } = useEventStream();
   const narrow = useMedia(NARROW_QUERY, false);
@@ -118,7 +121,11 @@ export function DeskView() {
 
   const all = useMemo(() => incidents.data ?? [], [incidents.data]);
   // F13 T030: sự vụ chờ người trực tự đánh giá đứng đầu hàng đợi; không có thì giữ nguyên thứ tự của bộ lọc.
-  const rows = useMemo(() => sortBlindPendingFirst(applyFilters(all, filters)), [all, filters]);
+  // F13 T039: khi tự động hóa đã dừng thì xếp lại hàng thủ công (P1, rồi chưa có mức theo giờ đến, rồi còn lại).
+  const rows = useMemo(
+    () => manualOrder(sortBlindPendingFirst(applyFilters(all, filters)), stopped),
+    [all, filters, stopped],
+  );
   const pendingSet = useMemo(() => new Set(reviews.data ?? []), [reviews.data]);
   // Cờ tắt khi sự vụ đã có đội hoặc đã đóng, và hiện lại nếu đội báo không tiếp cận được (lib/overdue.ts).
   const overdueSet = useMemo(() => activeOverdueIds(overdue, all), [overdue, all]);

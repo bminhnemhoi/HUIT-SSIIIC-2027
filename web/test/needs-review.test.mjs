@@ -65,7 +65,7 @@ const {
   fetchNeedsReview,
   rerunNeedsReview,
 } = await import("@/lib/api/needs-review-queries");
-const { sortBlindPendingFirst } = await import("@/components/console/queue");
+const { sortBlindPendingFirst, manualOrder, hasLifeSign, isUnleveled } = await import("@/components/console/queue");
 const { API_BASE } = await import("@/lib/config");
 
 const TRUC_XA = { actorId: "truc-xa-demo", role: "truc_xa" };
@@ -209,5 +209,59 @@ describe("sortBlindPendingFirst — nhóm Chờ bạn đánh giá (F13 AC-F13-18
       row("z", { priority: "P1" }),
     ];
     assert.deepEqual(sortBlindPendingFirst(rows).map((r) => r.incident_id), ["x", "y", "z"]);
+  });
+});
+
+describe("manualOrder — hàng đợi thủ công khi tự động hóa đã dừng (F13 AC-F13-22)", () => {
+  const row = (id, over = {}) => ({
+    incident_id: id,
+    priority: "P2",
+    state: "TRIAGED",
+    first_reported_at: "2026-12-19T08:00:00+07:00",
+    rule_hits: [],
+    ...over,
+  });
+
+  test("đang chạy bình thường thì thứ tự giống hệt hiện nay và trả lại đúng mảng cũ", () => {
+    const rows = [row("a", { priority: "P3" }), row("b", { priority: null }), row("c", { priority: "P1" })];
+    assert.equal(manualOrder(rows, false), rows);
+  });
+
+  test("đã dừng: nhóm chờ đánh giá độc lập đứng đầu, rồi P1, rồi chưa có mức theo giờ đến cũ nhất trước, rồi còn lại", () => {
+    const rows = [
+      row("p2-old", { priority: "P2", first_reported_at: "2026-12-19T06:00:00+07:00" }),
+      row("wait-new", { priority: "CHO_NGUOI_DUYET", first_reported_at: "2026-12-19T09:00:00+07:00" }),
+      row("p3", { priority: "P3", first_reported_at: "2026-12-19T05:00:00+07:00" }),
+      row("wait-null", { priority: null, first_reported_at: "2026-12-19T07:00:00+07:00" }),
+      row("p1", { priority: "P1", first_reported_at: "2026-12-19T10:00:00+07:00" }),
+      row("blind", { priority: null, blind_pending: true, first_reported_at: "2026-12-19T11:00:00+07:00" }),
+      row("p2-new", { priority: "P2", first_reported_at: "2026-12-19T04:00:00+07:00" }),
+    ];
+    const out = manualOrder(rows, true);
+    assert.deepEqual(
+      out.map((r) => r.incident_id),
+      ["blind", "p1", "wait-null", "wait-new", "p2-old", "p3", "p2-new"],
+    );
+    // Không sửa mảng gốc tại chỗ.
+    assert.deepEqual(rows.map((r) => r.incident_id), ["p2-old", "wait-new", "p3", "wait-null", "p1", "blind", "p2-new"]);
+  });
+
+  test("chưa có mức là priority null hoặc CHO_NGUOI_DUYET; cùng giờ đến thì giữ thứ tự hiện có", () => {
+    const rows = [
+      row("u1", { priority: "CHO_NGUOI_DUYET", first_reported_at: "2026-12-19T08:00:00+07:00" }),
+      row("u2", { priority: null, first_reported_at: "2026-12-19T08:00:00+07:00" }),
+      row("u3", { priority: "CHO_NGUOI_DUYET", first_reported_at: "2026-12-19T07:00:00+07:00" }),
+    ];
+    assert.deepEqual(manualOrder(rows, true).map((r) => r.incident_id), ["u3", "u1", "u2"]);
+    assert.equal(isUnleveled(rows[0]), true);
+    assert.equal(isUnleveled(row("x", { priority: "P2" })), false);
+    assert.equal(isUnleveled(row("x", { priority: "P1" })), false);
+  });
+
+  test("sự vụ có dấu hiệu tính mạng theo quy tắc được nhận ra từ rule_hits", () => {
+    assert.equal(hasLifeSign(row("a", { rule_hits: ["R_TINH_MANG_CAP_CUU_Y_TE"] })), true);
+    assert.equal(hasLifeSign(row("b", { rule_hits: ["R-TINH-MANG-01"] })), true);
+    assert.equal(hasLifeSign(row("c", { rule_hits: ["R_TU_DONG_DUNG", "R_KEU_CUU"] })), false);
+    assert.equal(hasLifeSign(row("d", { rule_hits: undefined })), false);
   });
 });
