@@ -37,6 +37,7 @@ class FlakyAdapter:
         self.channel = channel
         self._left = dict(fail_first or {})
         self.delivered: list[tuple[str, str]] = []  # (mã mẫu, mã phiếu)
+        self.texts: list[str | None] = []  # bản SMS mà bộ nối nhận
 
     def send(self, item: OutboundItem) -> SendOutcome:
         tpl = item.message.template_id
@@ -44,6 +45,7 @@ class FlakyAdapter:
             self._left[tpl] -= 1
             return "loi_tam"
         self.delivered.append((tpl, item.message.ticket_code))
+        self.texts.append(item.sms)
         return "da_gui"
 
 
@@ -165,6 +167,11 @@ def test_fallback_to_sms_then_undelivered(center, clock, commander, team_lead):
     row = _row(center, "DOI_DANG_DEN")
     assert (row.status, row.fallback_used, row.message.channel) == ("da_gui", True, Channel.SMS)
     assert ("DOI_DANG_DEN", row.message.ticket_code) in sms.delivered
+    # bộ nối SMS gửi bản không dấu (AC-F16-18), không phải câu có dấu
+    assert row.sms is not None
+    assert row.sms in sms.texts
+    assert row.sms.isascii()
+    assert row.message.ticket_code in row.sms
     assert zalo.simulated
     assert zalo.label_vi == "mô phỏng"
     assert not [e for e in center.ledger.for_incident(with_phone) if e.action == "OUTBOX:FAILED"]
