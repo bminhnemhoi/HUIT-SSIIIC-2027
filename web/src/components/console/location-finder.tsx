@@ -8,6 +8,7 @@ import { AddressCombobox } from "@/components/address-combobox";
 import { GeoSourceBadge } from "@/components/geo-source-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { communeKey, fmtDistanceKm, fmtUncertainty, haversineKm, sameCommune } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useGeoPlace, useHealth, useLocationAction, useLocationCandidates } from "@/lib/api/queries";
@@ -240,13 +241,9 @@ function CandidateRow({
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1">
             <GeoSourceBadge source={c.source} provider={c.provider} />
-            <Chip tone="quiet" title={`Độ phân giải: ${RESOLUTION_VI[c.resolution]}; bán kính bất định ước tính`}>
-              {RES_SHORT[c.resolution]} · {fmtUncertainty(c.uncertainty_m)}
-            </Chip>
+            <Tooltip><TooltipTrigger asChild><Chip tone="quiet">{RES_SHORT[c.resolution]} · {fmtUncertainty(c.uncertainty_m)}</Chip></TooltipTrigger><TooltipContent>Độ phân giải: {RESOLUTION_VI[c.resolution]}; bán kính bất định ước tính</TooltipContent></Tooltip>
             {distance != null && (
-              <Chip tone="quiet" title="Khoảng cách đường chim bay từ vị trí hiện tại của sự vụ">
-                cách điểm hiện tại {fmtDistanceKm(distance)}
-              </Chip>
+              <Tooltip><TooltipTrigger asChild><Chip tone="quiet">cách điểm hiện tại {fmtDistanceKm(distance)}</Chip></TooltipTrigger><TooltipContent>Khoảng cách đường chim bay từ vị trí hiện tại của sự vụ</TooltipContent></Tooltip>
             )}
             {inCommune === true && (
               <Chip tone="ok">
@@ -254,9 +251,7 @@ function CandidateRow({
               </Chip>
             )}
             {inCommune === false && (
-              <Chip tone="danger" title="Xã của ứng viên khác xã đã giải từ tin báo">
-                <TriangleAlertIcon className="size-3" aria-hidden /> khác xã — kiểm tra lại
-              </Chip>
+              <Tooltip><TooltipTrigger asChild><Chip tone="danger"><TriangleAlertIcon className="size-3" aria-hidden /> khác xã — kiểm tra lại</Chip></TooltipTrigger><TooltipContent>Xã của ứng viên khác xã đã giải từ tin báo</TooltipContent></Tooltip>
             )}
           </div>
         </div>
