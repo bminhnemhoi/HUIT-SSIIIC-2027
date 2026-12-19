@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { memo, useId } from "react";
 import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
-import { isOutOfArea } from "@/components/map/geo";
+import { estimatedFromCommune, isOutOfArea } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
@@ -19,7 +19,6 @@ import {
   EVIDENCE_VI,
   HAZARD_VI,
   MISSING_VI,
-  OUT_OF_AREA_VI,
   PRIORITY_LONG_VI,
   RESOLUTION_VI,
   SENDER_VI,
@@ -33,6 +32,7 @@ import {
   ruleLabel,
 } from "@/lib/vocab";
 import { BlindAssessment } from "./blind-assessment";
+import { HouseholdLink, type LinkedHousehold } from "./household-link";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
@@ -150,9 +150,10 @@ function DetailBody({
     d.pending_review && <Chip key="pr" tone="warn">Chờ người duyệt</Chip>,
     outOfArea && (
       <Chip key="oa" tone="warn">
-        <MapPinXIcon className="size-3" aria-hidden /> {OUT_OF_AREA_VI}
+        <MapPinXIcon className="size-3" aria-hidden /> Ngoài địa bàn, hỏi lại
       </Chip>
     ),
+    locationFromCandidate(d) && <Chip key="vc" tone="quiet">Vị trí ứng viên</Chip>,
     noLoc && !outOfArea && (
       <Chip key="nl" tone="warn">
         <MapPinOffIcon className="size-3" aria-hidden /> Thiếu vị trí
@@ -372,6 +373,37 @@ function reasonLines(main: string): string[] {
     .map((x) => x.charAt(0).toUpperCase() + x.slice(1));
 }
 
+/**
+ * Vị trí hiện tại được đặt từ một ứng viên của dịch vụ địa chỉ (F12 T057): bản ghi `SET_LOCATION` gần nhất có nguồn
+ * `goi_y_dia_chi`. Nhãn chỉ để người trực biết vị trí này là do người chọn, không phải máy tự áp.
+ */
+function locationFromCandidate(d: Detail): boolean {
+  let latest: LedgerEntry | undefined;
+  for (const e of d.ledger) if (e.action === "SET_LOCATION") latest = e;
+  return latest?.payload.source === "goi_y_dia_chi";
+}
+
+/**
+ * Liên kết hộ còn hiệu lực của sự vụ (F38 US7). Máy chủ trả `household_links` trong chi tiết nhưng `types.ts` chưa khai,
+ * nên đọc phòng thủ: thiếu hoặc sai kiểu thì coi như chưa gắn.
+ */
+function householdLinksOf(d: Detail): LinkedHousehold[] {
+  const raw = (d as Detail & { household_links?: unknown }).household_links;
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x) => {
+    if (typeof x !== "object" || x === null) return [];
+    const row = x as { household_id?: unknown; method?: unknown; distance_m?: unknown };
+    if (typeof row.household_id !== "string") return [];
+    return [
+      {
+        household_id: row.household_id,
+        method: typeof row.method === "string" ? row.method : "",
+        distance_m: typeof row.distance_m === "number" ? row.distance_m : null,
+      },
+    ];
+  });
+}
+
 function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: boolean; outOfArea: boolean; blindPending?: boolean }) {
   const loc = d.location;
   const uncertainty = uncertaintyMetres(loc);
@@ -410,6 +442,12 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
               <>
                 <dt className="text-ink-soft">Sai số</dt>
                 <dd>khoảng {fmtMetres(uncertainty)}</dd>
+              </>
+            )}
+            {estimatedFromCommune(loc) && (
+              <>
+                <dt className="text-ink-soft">Cách xác định</dt>
+                <dd>Vị trí ước lượng theo tâm xã; vòng nét đứt trên bản đồ là khoảng có thể đang ở.</dd>
               </>
             )}
           </dl>
@@ -456,6 +494,8 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
           </ol>
         </Block>
       )}
+
+      <HouseholdLink incidentId={d.incident_id} linked={householdLinksOf(d)} />
 
       <Block title={`Tin đã gộp · ${d.requests.length}`}>
         <ol className="space-y-1.5">

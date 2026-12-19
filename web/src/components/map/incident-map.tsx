@@ -2,11 +2,21 @@
 
 import { cn } from "@/lib/utils";
 import { BoxIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon, MaximizeIcon, MinusIcon, PanelsLeftRightIcon, PlusIcon } from "lucide-react";
-import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
+import type { GeoJSONSource, MapGeoJSONFeature, MapLayerMouseEvent, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { TOKENS } from "@/design/tokens";
+import { HOUSEHOLD_ROLES } from "@/lib/api/gd1";
 import type { FloodCollection } from "@/lib/api/queries";
+import {
+  useHouseholdMap,
+  useSilenceCells,
+  useSurveySilenceCell,
+  type SilenceCellProps,
+} from "@/lib/api/queries-households";
 import { useLightTheme } from "@/lib/console-theme";
+import { householdStateVi } from "@/lib/household-state";
+import { useIdentity } from "@/lib/identity";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
@@ -44,12 +54,33 @@ import {
   SELECT_MIN_ZOOM,
   clusterClickAction,
   clusterSummaryVi,
+  floodSourceVi,
   incidentLayers,
   orderSpot,
   parseClusterImage,
   parsePinImage,
 } from "./incident-layers";
-import { LegendList, MapLegend } from "./map-legend";
+import { LegendList, MapLegend, type OverlayLegend } from "./map-legend";
+import {
+  HH_ALONE_LAYER,
+  HH_ALONE_SOURCE,
+  HH_CLUSTER_LAYER,
+  HH_CLUSTER_SOURCE,
+  HH_ICON_PREFIX,
+  HH_POINT_LAYER,
+  HOUSEHOLD_CLUSTER,
+  HOUSEHOLD_STATES,
+  SILENCE_FILL_LAYER,
+  SILENCE_LINE_LAYER,
+  SILENCE_SOURCE,
+  householdClusterIcon,
+  householdIcon,
+  householdLayers,
+  parseHouseholdClusterImage,
+  silenceLayers,
+  silenceSourceVi,
+  splitHouseholds,
+} from "./silence-layers";
 import { SpotList } from "./spot-list";
 
 /** Ranh xã cục bộ trong web/public (không gọi Internet). */
@@ -171,6 +202,21 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   const [error, setError] = useState<string | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
   const spotSeq = useRef(0);
+
+  // Hai lớp F38 trong bảng Chú giải (T037, T038): mặc định tắt và tắt thì hook không gọi API.
+  const [showHouseholds, setShowHouseholds] = useState(false);
+  const [showSilence, setShowSilence] = useState(false);
+  const households = useHouseholdMap(showHouseholds);
+  const silence = useSilenceCells(showSilence);
+  const survey = useSurveySilenceCell();
+  const identity = useIdentity();
+  // Trình xử lý bản đồ đăng ký một lần nên đọc vai và hàm gửi qua ref.
+  const surveyRef = useRef(survey);
+  const identityRef = useRef(identity);
+  useEffect(() => {
+    surveyRef.current = survey;
+    identityRef.current = identity;
+  });
 
   // Đóng danh sách của một điểm khi người trực chọn sự vụ ở nơi khác (hàng đợi, J/K, chấm khác) hoặc bắt đầu ghim.
   const [seen, setSeen] = useState({ selectedId, pinMode });
@@ -345,12 +391,17 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           m.addImage(`team:${mode}:1`, teamIcon(mode, true), { pixelRatio: 2 });
         }
         m.addImage(P1_TAG_IMAGE, p1TagIcon(), { pixelRatio: 2 });
-        // Dấu nhóm (số sự vụ + màu mức cao nhất) vẽ khi lần đầu cần tới, không cần phông glyph.
+        for (const state of HOUSEHOLD_STATES) {
+          m.addImage(`${HH_ICON_PREFIX}${state}`, householdIcon(state), { pixelRatio: 2 });
+        }
+        // Dấu nhóm (số sự vụ hoặc số hộ) vẽ khi lần đầu cần tới, không cần phông glyph.
         m.setMissingStyleImageResolver((id) => {
           const c = parseClusterImage(id);
           if (c && !m.hasImage(id)) m.addImage(id, clusterIcon(c.count, c.top), { pixelRatio: 2 });
           const pin = parsePinImage(id);
           if (pin && !m.hasImage(id)) m.addImage(id, pinIcon(pin.key, pin.assigned), { pixelRatio: 2 });
+          const hc = parseHouseholdClusterImage(id);
+          if (hc !== null && !m.hasImage(id)) m.addImage(id, householdClusterIcon(hc), { pixelRatio: 2 });
         });
         const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
         m.fitBounds(DEFAULT_BOUNDS, { duration: 0 });
@@ -465,7 +516,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         m.addSource("flood", {
           type: "geojson",
           data: empty,
-          attribution: "Ngập: mô phỏng",
+          attribution: "Ngập: dữ liệu tổng hợp",
         });
         m.addLayer({
           id: "flood-fill",
@@ -533,6 +584,15 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             "line-dasharray": [1, 1.6],
           },
         });
+        // Hai lớp F38 (T037, T038) nằm dưới điểm sự vụ và dưới đội, mặc định ẩn; tắt thì không có dữ liệu.
+        m.addSource(SILENCE_SOURCE, { type: "geojson", data: empty });
+        for (const layer of silenceLayers()) m.addLayer(layer);
+        m.addSource(HH_CLUSTER_SOURCE, { type: "geojson", data: empty, ...HOUSEHOLD_CLUSTER });
+        m.addSource(HH_ALONE_SOURCE, { type: "geojson", data: empty });
+        for (const layer of householdLayers()) m.addLayer(layer);
+        for (const id of [SILENCE_FILL_LAYER, SILENCE_LINE_LAYER, HH_CLUSTER_LAYER, HH_POINT_LAYER, HH_ALONE_LAYER]) {
+          m.setLayoutProperty(id, "visibility", "none");
+        }
         m.addSource("teams", { type: "geojson", data: empty });
         m.addLayer({
           id: "teams",
@@ -614,13 +674,92 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           }
           const f = e.features?.[0];
           if (!f) return;
-          const p = f.properties as { depth_class: string };
+          const p = f.properties as { depth_class: string; source?: unknown };
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
-          el.textContent = `Vùng ngập · ${depthVi(p.depth_class)} · dữ liệu mô phỏng`;
+          // T058: nguồn ghi theo từng vùng, không gộp mọi vùng vào một nhãn.
+          el.textContent = `Vùng ngập · ${depthVi(p.depth_class)} · ${floodSourceVi(p.source)}`;
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
         m.on("mouseleave", "flood-fill", () => popup.remove());
+
+        // Hộ dân: rê chuột xem mã hộ, thôn, trạng thái và số người; không tên, không số điện thoại.
+        const householdHover = (e: MapLayerMouseEvent) => {
+          if (live.current.pinMode || quiet()) return;
+          if (m.queryRenderedFeatures(e.point, { layers: clickable }).length) return;
+          const f = e.features?.[0];
+          const p = f?.properties as
+            | { household_id?: string; thon?: string; state?: string; members?: number; cannot_self_move?: boolean }
+            | undefined;
+          if (!p?.household_id) return;
+          const el = document.createElement("div");
+          el.className = "text-xs text-ink";
+          const strong = document.createElement("strong");
+          strong.textContent = `Hộ ${p.household_id} · ${p.thon ?? "chưa rõ thôn"}`;
+          el.appendChild(strong);
+          const state = document.createElement("div");
+          state.textContent = `${householdStateVi(String(p.state ?? ""))} · ${Number(p.members ?? 0)} người${
+            p.cannot_self_move ? " · không tự di chuyển được" : ""
+          }`;
+          el.appendChild(state);
+          popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+        };
+        m.on("mousemove", HH_POINT_LAYER, householdHover);
+        m.on("mousemove", HH_ALONE_LAYER, householdHover);
+        m.on("mouseleave", HH_POINT_LAYER, () => popup.remove());
+        m.on("mouseleave", HH_ALONE_LAYER, () => popup.remove());
+
+        // Ô vùng im lặng: bấm ô hiện nút "Đề nghị khảo sát vùng"; chỉ gửi khi người trực bấm nút.
+        m.on("click", SILENCE_FILL_LAYER, (e) => {
+          if (live.current.pinMode || quiet()) return;
+          // Điểm sự vụ, đội hay hộ nằm trên ô thì bấm thuộc về lớp trên.
+          if (
+            m.queryRenderedFeatures(e.point, {
+              layers: [...clickable, "teams", HH_CLUSTER_LAYER, HH_POINT_LAYER, HH_ALONE_LAYER],
+            }).length
+          ) {
+            return;
+          }
+          const f = e.features?.[0];
+          const p = f?.properties as SilenceCellProps | undefined;
+          if (!p) return;
+          const el = document.createElement("div");
+          el.className = "text-xs text-ink";
+          const strong = document.createElement("strong");
+          strong.textContent = `Vùng im lặng · ${Number(p.buildings_in_flood)} nhà trong vùng ngập`;
+          el.appendChild(strong);
+          const meta = document.createElement("div");
+          meta.textContent = `${Number(p.located_messages)} tin có vị trí trong ${Number(p.window_hours)} giờ · nguồn số nhà: ${silenceSourceVi(
+            p.buildings_source,
+          )}`;
+          el.appendChild(meta);
+          if (p.open_check_incident_id) {
+            const note = document.createElement("div");
+            note.className = "mt-1 text-ink-soft";
+            note.textContent = "Đã có sự vụ khảo sát vùng đang mở.";
+            el.appendChild(note);
+          } else if (HOUSEHOLD_ROLES.includes(identityRef.current.role)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className =
+              "mt-2 inline-flex h-10 items-center rounded-control bg-secondary px-3 font-semibold text-ink transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+            btn.textContent = "Đề nghị khảo sát vùng";
+            btn.addEventListener("click", () => {
+              popup.remove();
+              const cellId = String(p.cell_id);
+              surveyRef.current.mutate(cellId, {
+                onSuccess: (r) =>
+                  r.created ? toast.success("Đã đề nghị khảo sát vùng") : toast.success("Vùng đã có sự vụ khảo sát"),
+                onError: (err) =>
+                  toast.error("Không gửi được đề nghị khảo sát", {
+                    description: err instanceof Error ? err.message : "",
+                  }),
+              });
+            });
+            el.appendChild(btn);
+          }
+          popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+        });
 
         /** Bấm một nhóm: phóng tới mức tách nhóm, hoặc mở danh sách nếu trùng tọa độ / đã ở mức tối đa. */
         const openCluster = async (f: MapGeoJSONFeature) => {
@@ -814,6 +953,36 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     (m.getSource("flood") as GeoJSONSource | undefined)?.setData(flood as GeoJSON.FeatureCollection);
   }, [ready, flood]);
 
+  // Tầng hộ (T037): hộ mất liên lạc có người không tự di chuyển được đi nguồn riêng, không gom cụm.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    const { cluster, alone } =
+      showHouseholds && households.data
+        ? splitHouseholds(households.data.features)
+        : { cluster: [], alone: [] };
+    (m.getSource(HH_CLUSTER_SOURCE) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: cluster,
+    });
+    (m.getSource(HH_ALONE_SOURCE) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: alone,
+    });
+    const visibility = showHouseholds ? "visible" : "none";
+    for (const id of [HH_CLUSTER_LAYER, HH_POINT_LAYER, HH_ALONE_LAYER]) m.setLayoutProperty(id, "visibility", visibility);
+  }, [ready, showHouseholds, households.data]);
+
+  // Tầng vùng im lặng (T038): chỉ vẽ ô thật sự im lặng; tắt lớp thì xoá dữ liệu.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    const features = showSilence && silence.data ? silence.data.features.filter((f) => f.properties.is_silent) : [];
+    (m.getSource(SILENCE_SOURCE) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
+    const visibility = showSilence ? "visible" : "none";
+    for (const id of [SILENCE_FILL_LAYER, SILENCE_LINE_LAYER]) m.setLayoutProperty(id, "visibility", visibility);
+  }, [ready, showSilence, silence.data]);
+
   // Vùng bị thẻ nổi che thay đổi (đổi cỡ màn hình): giữ tâm bản đồ trong phần còn nhìn thấy.
   const insetKey = `${inset.top},${inset.right},${inset.bottom},${inset.left}`;
   useEffect(() => {
@@ -884,6 +1053,33 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
       markerRef.current.setLngLat(pendingPin);
     }
   }, [ready, pendingPin]);
+
+  // Hai lớp F38: chú giải nói rõ đang bật/tắt, số hộ hoặc số ô và nguồn dữ liệu. Vai không có quyền xem hộ thì không
+  // hiện mục này (máy chủ vẫn chặn thật).
+  const silentCount = (silence.data?.features ?? []).filter((f) => f.properties.is_silent).length;
+  const errorText = (err: unknown) => (err instanceof Error ? err.message : "Không tải được lớp dữ liệu");
+  const overlay: OverlayLegend | undefined = HOUSEHOLD_ROLES.includes(identity.role)
+    ? {
+        households: showHouseholds,
+        silence: showSilence,
+        onToggleHouseholds: setShowHouseholds,
+        onToggleSilence: setShowSilence,
+        householdsNote: !showHouseholds
+          ? "Đang tắt"
+          : households.isPending
+            ? "Đang tải…"
+            : households.isError
+              ? errorText(households.error)
+              : `${households.data?.features.length ?? 0} hộ trong vùng ngập · nguồn: sổ hộ của xã`,
+        silenceNote: !showSilence
+          ? "Đang tắt"
+          : silence.isPending
+            ? "Đang tải…"
+            : silence.isError
+              ? errorText(silence.error)
+              : `${silentCount} ô im lặng · nguồn số nhà: ${silenceSourceVi(silence.data?.buildings_source ?? "tong_hop")}`,
+      }
+    : undefined;
 
   return (
     <div
@@ -965,7 +1161,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
               id="desk-legend"
               className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink shadow-float max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
             >
-              <LegendList />
+              <LegendList overlay={overlay} />
             </div>
           )}
           <div
@@ -1037,7 +1233,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           >
             <ExpandIcon className="size-4" aria-hidden />
           </button>
-          <MapLegend mapBox={container} ready={ready} />
+          <MapLegend mapBox={container} ready={ready} overlay={overlay} />
         </>
       )}
 
