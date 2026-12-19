@@ -102,7 +102,7 @@ const floodZones = {
   features: [
     {
       type: "Feature",
-      properties: { zone_id: "mock-zone-1", source: "synthetic", depth_class: "gt_1m", note: "Dữ liệu tổng hợp" },
+      properties: { zone_id: "mock-zone-1", source: "synthetic", depth_class: "1_2m", note: "Dữ liệu tổng hợp" },
       geometry: {
         type: "Polygon",
         coordinates: [[[109.15, 13.0], [109.25, 13.0], [109.25, 13.1], [109.15, 13.1], [109.15, 13.0]]],

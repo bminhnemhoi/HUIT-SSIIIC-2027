@@ -1,6 +1,7 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { GeoSource } from "@/lib/api/types";
 import { GEO_SOURCE_LONG_VI, GEO_SOURCE_VI } from "@/lib/address";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const STYLE: Record<GeoSource, string> = {
   live: "bg-ink text-panel border-ink",
@@ -12,16 +13,23 @@ const STYLE: Record<GeoSource, string> = {
 export function GeoSourceBadge({ source, provider, className }: { source: GeoSource; provider?: string; className?: string }) {
   const who = provider && provider !== "local" ? ` (${provider === "goong" ? "Goong" : provider})` : "";
   return (
-    <span
-      title={GEO_SOURCE_LONG_VI[source] + who}
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center rounded-sm border px-1.5 text-xs leading-none whitespace-nowrap",
-        STYLE[source],
-        className,
-      )}
-    >
-      <span className="sr-only">Nguồn: </span>
-      {GEO_SOURCE_VI[source]}
-    </span>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            tabIndex={0}
+            className={cn(
+              "inline-flex h-5 shrink-0 items-center rounded-full border px-1.5 text-xs leading-none whitespace-nowrap",
+              STYLE[source],
+              className,
+            )}
+          >
+            <span className="sr-only">Nguồn: </span>
+            {GEO_SOURCE_VI[source]}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{GEO_SOURCE_LONG_VI[source] + who}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

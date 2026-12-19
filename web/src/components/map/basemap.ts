@@ -1,5 +1,6 @@
 import type * as Protomaps from "@protomaps/basemaps";
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
+import { TOKENS } from "@/design/tokens";
 import { BASEMAP_ASSETS, TILES_URL } from "@/lib/config";
 import { MAP_COLORS } from "./geo";
 
@@ -22,23 +23,23 @@ const LABEL_LANG = "vi";
 function kairosFlavor(basemaps: typeof Protomaps) {
   return {
     ...basemaps.namedFlavor("dark"),
-    background: "#1d1b17",
-    earth: "#211e1a",
-    water: "#1d2a33",
-    buildings: "#2b2721",
-    boundaries: "#6b655a",
-    park_a: "#1f231d",
-    park_b: "#20261f",
-    wood_a: "#20241e",
-    wood_b: "#20241e",
-    minor_a: "#36322b",
-    minor_b: "#2f2b25",
-    major: "#4a443a",
-    highway: "#5a5347",
-    city_label: "#b9b1a2",
-    city_label_halo: "#1a1814",
-    subplace_label: "#8f887c",
-    ocean_label: "#6f8ea3",
+    background: MAP_COLORS.paper,
+    earth: TOKENS.dark["map-base-earth"],
+    water: TOKENS.dark["map-base-water"],
+    buildings: TOKENS.dark["map-base-buildings"],
+    boundaries: TOKENS.dark["map-base-boundaries"],
+    park_a: TOKENS.dark["map-base-park"],
+    park_b: TOKENS.dark["map-base-park-alt"],
+    wood_a: TOKENS.dark["map-base-wood"],
+    wood_b: TOKENS.dark["map-base-wood"],
+    minor_a: TOKENS.dark["map-base-minor"],
+    minor_b: TOKENS.dark["map-base-minor-alt"],
+    major: TOKENS.dark["map-base-major"],
+    highway: TOKENS.dark["map-base-highway"],
+    city_label: TOKENS.dark["map-base-city-label"],
+    city_label_halo: MAP_COLORS.ink,
+    subplace_label: TOKENS.dark["map-base-subplace-label"],
+    ocean_label: TOKENS.dark["map-base-ocean-label"],
   };
 }
 
@@ -46,27 +47,28 @@ function kairosFlavor(basemaps: typeof Protomaps) {
 function kairosLightFlavor(basemaps: typeof Protomaps) {
   return {
     ...basemaps.namedFlavor("light"),
-    background: "#ece6d9",
-    earth: "#efe9dc",
-    water: "#cfdbe0",
-    buildings: "#e2dbcc",
-    boundaries: "#9a9182",
-    park_a: "#e6e6d6",
-    park_b: "#e3e5d3",
-    wood_a: "#e4e5d4",
-    wood_b: "#e4e5d4",
-    minor_a: "#ddd5c5",
-    minor_b: "#e4ddcf",
-    major: "#d2c8b5",
-    highway: "#c6b9a1",
-    city_label: "#4a443a",
-    city_label_halo: "#f6f2e9",
-    subplace_label: "#6b655a",
-    ocean_label: "#4f6f84",
+    background: MAP_PAPER_LIGHT,
+    earth: TOKENS.light["map-base-earth"],
+    water: TOKENS.light["map-base-water"],
+    buildings: TOKENS.light["map-base-buildings"],
+    boundaries: TOKENS.light["map-base-boundaries"],
+    park_a: TOKENS.light["map-base-park"],
+    park_b: TOKENS.light["map-base-park-alt"],
+    wood_a: TOKENS.light["map-base-wood"],
+    wood_b: TOKENS.light["map-base-wood"],
+    minor_a: TOKENS.light["map-base-minor"],
+    minor_b: TOKENS.light["map-base-minor-alt"],
+    major: TOKENS.light["map-base-major"],
+    highway: TOKENS.light["map-base-highway"],
+    city_label: TOKENS.light["map-base-city-label"],
+    city_label_halo: TOKENS.light["background"],
+    subplace_label: TOKENS.light["map-base-subplace-label"],
+    ocean_label: TOKENS.light["map-base-ocean-label"],
   };
 }
 
-export const MAP_PAPER_LIGHT = "#ece6d9";
+/** Nền giấy của sa bàn ở chế độ sáng (token `map-paper-light`). */
+export const MAP_PAPER_LIGHT = TOKENS.light["map-paper-light"];
 
 export function basemapStyle(
   files: BasemapFiles,

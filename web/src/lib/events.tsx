@@ -31,8 +31,10 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         open: (since) =>
           new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`),
         invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
-        upsertIncident: (view) =>
-          qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) => mergeIncident(old, view)),
+        upsertIncidents: (views) =>
+          qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) =>
+            views.reduce<IncidentView[] | undefined>((rows, view) => mergeIncident(rows, view), old),
+          ),
         findIncident: (id) => {
           for (const [, rows] of qc.getQueriesData<IncidentView[]>({ queryKey: qk.incidents })) {
             const hit = rows?.find((x) => x.incident_id === id);

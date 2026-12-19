@@ -1,0 +1,45 @@
+{
+  "note": "Chuỗi tiếng Việt dài TỔNG HỢP cho F41 T059. Không phải dữ liệu người dân thật; tên xã, địa chỉ và tên đội đều là chuỗi ghép để thử xuống dòng, dấu chồng Ặ, Ẫ, Ỷ, Ỗ và độ rộng khung.",
+  "strings": [
+    {
+      "kind": "commune",
+      "text": "Xã Phước Thịnh Thượng ĐẶNG Hòa Mỹ Trung Đông, huyện Tây Hòa Bắc, tỉnh Phú Yên Cũ, vùng giáp ranh ba xã ven sông Ba, xã Hòa Thịnh"
+    },
+    {
+      "kind": "commune",
+      "text": "Phường Hòa Hiệp Trung MẪU Thịnh Thượng, quận Đông Hòa Nam, thành phố Tuy Hòa Mới, khu đô thị ven biển phía đông"
+    },
+    {
+      "kind": "commune",
+      "text": "Xã Sơn Thành Đông KỶ NIỆM Phước Thượng, huyện Sơn Hòa Tây, tỉnh Đắk Lắk Mới, vùng nông nghiệp phía tây bắc"
+    },
+    {
+      "kind": "address",
+      "text": "Số nhà 125/47/9 đường ĐẶNG Văn HỖ TRỢ, tổ dân phố Chợ Cũ, phường Phú Lâm, thành phố Tuy Hòa, tỉnh Đắk Lắk"
+    },
+    {
+      "kind": "address",
+      "text": "Thôn Phước Mỹ Trung, xóm Đồng Bàu Cạn, ấp Tân Thạnh Đông, xã Hòa Thắng, huyện Phú Hòa, tỉnh Đắk Lắk"
+    },
+    {
+      "kind": "address",
+      "text": "Khu phố 4, hẻm 235/18 MẪU giáo Hòa Bình, đường Nguyễn Huệ nối dài, thị trấn La Hai, huyện Đồng Xuân"
+    },
+    {
+      "kind": "address",
+      "text": "Tổ dân phố KỶ NIỆM 12, ngõ 68/9/3 đường Trần Hưng Đạo, xã Hòa An, huyện Phú Hòa, tỉnh Đắk Lắk"
+    },
+    {
+      "kind": "team",
+      "text": "Đội cứu hộ phản ứng nhanh HỖ TRỢ ĐẶNG Phước Thịnh Thượng, xã Hòa Mỹ Đông, huyện Tây Hòa, tỉnh Đắk Lắk"
+    },
+    {
+      "kind": "team",
+      "text": "Tổ dân quân tự vệ MẪU Thịnh Thượng KỶ NIỆM, xã An Hiệp, huyện Tuy An, tỉnh Đắk Lắk"
+    },
+    {
+      "kind": "team",
+      "text": "Đội xung kích phòng chống thiên tai HỖ TRỢ cộng đồng, xã Xuân Phước, huyện Đồng Xuân, tỉnh Đắk Lắk"
+    }
+  ]
+}

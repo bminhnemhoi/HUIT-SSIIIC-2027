@@ -42,4 +42,39 @@ describe("visibleTab", () => {
       for (const t of ["goi-lai", "ghim", "doi-muc"]) assert.equal(visibleTab(t, { ...base, role }), t, `${role}/${t}`);
     }
   });
+
+  it("ba thao tác trong menu ⋯ theo cùng luật vai: chỉ truc_xa, chi_huy mở được", () => {
+    for (const role of ["truc_xa", "chi_huy"]) {
+      for (const t of ["sua", "chuyen", "tra-ve"]) assert.equal(visibleTab(t, { ...base, role }), t, `${role}/${t}`);
+    }
+    for (const role of ["doi_truong", "quan_tri", "", "vai_la"]) {
+      for (const t of ["sua", "chuyen", "tra-ve"]) assert.equal(visibleTab(t, { ...base, role }), null, `${role}/${t}`);
+    }
+  });
+
+  it("đánh giá độc lập chưa chọn mức (blind_pending): không mở được Duyệt và Đổi mức, vẫn Gọi lại và Ghim vị trí", () => {
+    for (const role of ["truc_xa", "chi_huy"]) {
+      assert.equal(visibleTab("duyet", { ...base, role, blindPending: true }), null, `${role}/duyet`);
+      assert.equal(
+        visibleTab("doi-muc", { ...base, role, pendingReview: false, blindPending: true }),
+        null,
+        `${role}/doi-muc`,
+      );
+      assert.equal(visibleTab("goi-lai", { ...base, role, blindPending: true }), "goi-lai", `${role}/goi-lai`);
+      assert.equal(visibleTab("ghim", { ...base, role, blindPending: true }), "ghim", `${role}/ghim`);
+    }
+    for (const role of ["doi_truong", "quan_tri"]) {
+      assert.equal(visibleTab("duyet", { ...base, role, blindPending: true }), null, `${role}/duyet`);
+      assert.equal(visibleTab("doi-muc", { ...base, role, blindPending: true }), null, `${role}/doi-muc`);
+    }
+  });
+
+  it("tách và gộp tin trong menu ⋯ theo cùng luật vai: chỉ truc_xa, chi_huy mở được", () => {
+    for (const role of ["truc_xa", "chi_huy"]) {
+      for (const t of ["tach", "gop"]) assert.equal(visibleTab(t, { ...base, role }), t, `${role}/${t}`);
+    }
+    for (const role of ["doi_truong", "quan_tri", "", "vai_la"]) {
+      for (const t of ["tach", "gop"]) assert.equal(visibleTab(t, { ...base, role }), null, `${role}/${t}`);
+    }
+  });
 });

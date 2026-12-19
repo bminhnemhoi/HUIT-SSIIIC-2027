@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Loader2Icon, LockIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -54,24 +54,36 @@ export function ReplayView() {
     stop.reset();
     start.mutate(
       { scenario: chosen, speed: sp, limit: lim },
-      { onSuccess: (r) => toast.success(`Bắt đầu phát ${r.scenario_id}`, { description: `${r.total} tin, tốc độ ${r.speed}×` }) },
+      {
+        onSuccess: (r) =>
+          toast.success(`Bắt đầu phát ${r.scenario_id}`, { description: `${r.total} tin, tốc độ ${r.speed}×` }),
+      },
     );
   };
 
   const clock = s?.scenario_time ? new Date(s.scenario_time) : null;
   const hhmm = clock
-    ? clock.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Ho_Chi_Minh" })
+    ? clock.toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "Asia/Ho_Chi_Minh",
+      })
     : "--:--";
   const day = clock
-    ? clock.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" })
+    ? clock.toLocaleDateString("vi-VN", {
+        weekday: "long",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        timeZone: "Asia/Ho_Chi_Minh",
+      })
     : "chưa có giờ kịch bản";
 
   return (
     <div className="pb-6">
-      <div
-        className="mx-3 flex h-9 items-center justify-center gap-3 rounded-full text-[0.8125rem] font-semibold tracking-wide text-[#1a1814] lg:mr-4 lg:ml-0"
-        style={{ background: "repeating-linear-gradient(135deg, #d9a92e 0 14px, #c8961f 14px 28px)" }}
-      >
+      {/* H-06: dải vàng đặc dính mép trên, không sọc. Nhãn trung thực bắt buộc (bất biến 7). */}
+      <div className="flex h-9 items-center justify-center gap-3 bg-(--replay-banner-stripe) text-ui-sm font-bold tracking-wide text-replay-banner-ink">
         DIỄN TẬP · dữ liệu tổng hợp, không phải tình hình thật
       </div>
 
@@ -91,15 +103,15 @@ export function ReplayView() {
           <p className="num mt-4 text-[clamp(4.5rem,12vw,8rem)] tracking-tight" aria-live="off">
             {hhmm}
           </p>
-          <p className="mt-2 text-[0.9375rem] text-ink-soft first-letter:uppercase">{day}</p>
+          <p className="mt-2 text-ui-md text-ink-soft first-letter:uppercase">{day}</p>
         </section>
 
-        {q.isPending && <div className="h-16 animate-pulse rounded-3xl bg-secondary" />}
+        {q.isPending && <div className="h-16 animate-pulse rounded-control bg-secondary" />}
         {s && (
-          <section aria-label="Tiến độ phát lại" className="glass rounded-3xl px-6 py-5">
-            <div className="flex items-baseline justify-between text-[0.8125rem] text-ink-soft tabular">
+          <section aria-label="Tiến độ phát lại" className="border-t border-rule pt-5">
+            <div className="flex items-baseline justify-between text-ui-sm text-ink-soft tabular">
               <span>
-                <span className="num text-[1.5rem] text-ink">{s.sent}</span> / {s.total} tin đã phát
+                <span className="num text-ui-2xl text-ink">{s.sent}</span> / {s.total} tin đã phát
               </span>
               <span>{pct}%</span>
             </div>
@@ -111,10 +123,13 @@ export function ReplayView() {
               aria-label="Tiến độ phát lại"
               className="relative mt-3 h-2 overflow-hidden rounded-full bg-secondary"
             >
-              <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${pct}%` }} />
+              <div
+                className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-(--duration-slow)"
+                style={{ transform: `scaleX(${pct / 100})` }}
+              />
             </div>
             {s.errors.length > 0 && (
-              <ul className="mt-3 max-h-32 space-y-0.5 overflow-y-auto rounded-2xl bg-p1-soft px-3 py-2 font-mono text-xs text-p1-ink">
+              <ul className="mt-3 max-h-32 space-y-0.5 overflow-y-auto rounded-control bg-p1-soft px-3 py-2 font-mono text-xs text-p1-ink">
                 {s.errors.map((e, i) => (
                   <li key={i}>{e}</li>
                 ))}
@@ -124,7 +139,7 @@ export function ReplayView() {
         )}
         <ErrorNotice error={q.error} />
 
-        <form onSubmit={submit} className="glass space-y-5 rounded-3xl px-6 py-5" aria-label="Điều khiển phát lại">
+        <form onSubmit={submit} className="space-y-5 border-t border-rule pt-5" aria-label="Điều khiển phát lại">
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <div className="space-y-1.5">
               <Label htmlFor="scn">Kịch bản</Label>
@@ -132,7 +147,7 @@ export function ReplayView() {
                 id="scn"
                 value={chosen}
                 onChange={(e) => setScenario(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-rule-strong bg-panel px-3 font-mono text-[0.8125rem] text-ink"
+                className="h-10 w-full rounded-control border border-rule-strong bg-panel px-3 font-mono text-ui-sm text-ink"
               >
                 {available.length === 0 && <option value="">Không có kịch bản trong data/scenarios</option>}
                 {available.map((a) => (
@@ -152,14 +167,14 @@ export function ReplayView() {
                 placeholder="tất cả"
                 value={limit}
                 onChange={(e) => setLimit(e.target.value)}
-                className="h-11 rounded-2xl"
+                className="h-10 rounded-control"
               />
             </div>
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">Tốc độ so với nhịp gốc</legend>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="chrome-surface flex rounded-full p-1">
+              <div className="flex">
                 {SPEEDS.map((v) => (
                   <button
                     key={v}
@@ -167,8 +182,10 @@ export function ReplayView() {
                     aria-pressed={speed === String(v)}
                     onClick={() => setSpeed(String(v))}
                     className={cn(
-                      "h-9 rounded-full px-4 text-[0.8125rem] tabular transition-colors duration-150",
-                      speed === String(v) ? "bg-ink font-semibold text-background" : "text-ink-soft hover:text-ink",
+                      "-ml-px h-10 border border-rule-strong px-4 text-ui-sm tabular transition-colors duration-(--duration-base) first:ml-0 first:rounded-l-control last:rounded-r-control",
+                      speed === String(v)
+                        ? "relative z-10 border-primary bg-select font-semibold text-ink"
+                        : "text-ink-soft hover:text-ink",
                     )}
                   >
                     {v}×
@@ -182,7 +199,7 @@ export function ReplayView() {
                 value={speed}
                 onChange={(e) => setSpeed(e.target.value)}
                 aria-label="Tốc độ tùy chọn"
-                className="h-11 w-28 rounded-full"
+                className="h-10 w-28 rounded-control"
               />
             </div>
             <p className="text-xs text-ink-soft">S1 dài 36 giờ: 600× mất khoảng 3,6 phút, 2000× khoảng 65 giây.</p>
@@ -190,7 +207,7 @@ export function ReplayView() {
           <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-4">
             <Button
               type="submit"
-              className="h-12 rounded-full px-6 text-[0.9375rem]"
+              className="h-10 px-5"
               disabled={!mayStart || !chosen || s?.running || start.isPending}
               aria-describedby={mayStart ? undefined : "replay-start-why"}
             >
@@ -200,7 +217,7 @@ export function ReplayView() {
             <Button
               type="button"
               variant="outline"
-              className="h-12 rounded-full px-5"
+              className="h-10 px-5"
               disabled={!s?.running || stop.isPending}
               onClick={() => stop.mutate()}
             >
@@ -240,18 +257,20 @@ function DemoReset({ running }: { running: boolean }) {
   const allowed = DEMO_RESET_ROLES.includes(identity.role);
   const h = health.data;
   const reasons = [
-    !allowed && `Chỉ người chỉ huy được làm mới dữ liệu demo. Bạn đang là ${roleLabel(identity.role)}; đổi vai trò demo ở thanh trên.`,
+    !allowed &&
+      `Chỉ người chỉ huy được làm mới dữ liệu demo. Bạn đang là ${roleLabel(identity.role)}; đổi vai trò demo ở thanh trên.`,
     running && "Đang phát lại: bấm “Dừng” trước khi làm mới.",
   ].filter((r): r is string => Boolean(r));
 
   return (
-    <section aria-labelledby="demo-reset" className="space-y-3 rounded-3xl border border-dashed border-rule-strong px-6 py-5">
+    <section aria-labelledby="demo-reset" className="space-y-3 border-t-2 border-p1/50 pt-5">
       <div>
-        <h2 id="demo-reset" className="text-[0.9375rem] font-semibold">
+        <h2 id="demo-reset" className="text-ui-md font-semibold">
           Làm mới dữ liệu demo
         </h2>
-        <p className="mt-0.5 text-[0.8125rem] text-ink-soft">
-          Xóa sự vụ, tin, phương án và hộp thư đi; đội về sẵn sàng. Nhật ký không bị xóa: chuỗi cũ được cất lại, mở chuỗi mới.
+        <p className="mt-0.5 text-ui-sm text-ink-soft">
+          Xóa sự vụ, tin, phương án và hộp thư đi; đội về sẵn sàng. Nhật ký không bị xóa: chuỗi cũ được cất lại, mở
+          chuỗi mới.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
