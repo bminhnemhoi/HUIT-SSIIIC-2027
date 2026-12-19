@@ -107,7 +107,11 @@ export function CommuneFilter({ value, counts, onChange }: Props) {
               className="inline-flex h-10 items-center gap-1 rounded-full bg-select pr-0 pl-3 text-ui-sm text-ink"
             >
               <span className="whitespace-nowrap">{name}</span>
-              <span className="tabular text-ink-soft">{counts?.[communeKey(name)] ?? 0}</span>
+              <span className="tabular text-ink-soft">
+                <span className="sr-only">, </span>
+                {counts?.[communeKey(name)] ?? 0}
+                <span className="sr-only"> sự vụ đang mở</span>
+              </span>
               <button
                 type="button"
                 aria-label={`Bỏ lọc ${name}`}

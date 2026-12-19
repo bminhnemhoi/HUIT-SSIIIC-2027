@@ -208,20 +208,21 @@ const QueueRow = memo(function QueueRow({
   const wait = closed ? null : minutesBetween(r.first_reported_at, now);
   const noLoc = r.location.resolution === "khong_ro" || r.location.lat == null;
   const outOfArea = isOutOfArea(r.location);
-  const f = closed
-    ? null
-    : flag(r, {
-        pending: pending.has(r.incident_id),
-        overdue: overdue.has(r.incident_id),
-        outOfArea,
-        noLoc,
-      });
-  const late = wait != null && wait >= 60 && r.priority === "P1";
   // F13 T030: chờ người trực tự đánh giá thì không hiện ký hiệu hay màu của mức nào (đề xuất của máy đang bị che).
   const blind = r.blind_pending === true;
   // F13 T039: sự vụ chưa có mức mà quy tắc vẫn thấy dấu hiệu tính mạng (khi tự động hóa đang dừng): hiện nhãn, không
   // được để nó chìm như một dòng chờ duyệt bình thường. Nhóm chờ đánh giá độc lập không lộ luật của máy.
   const lifeSign = !blind && !closed && isUnleveled(r) && hasLifeSign(r);
+  const f = closed
+    ? null
+    : flag(r, {
+        // Nhãn "Có dấu hiệu tính mạng" đã là cờ quan trọng nhất của dòng: không xếp chồng thêm "Chờ duyệt".
+        pending: !lifeSign && pending.has(r.incident_id),
+        overdue: overdue.has(r.incident_id),
+        outOfArea,
+        noLoc,
+      });
+  const late = wait != null && wait >= 60 && r.priority === "P1";
   // Nhãn nguồn chỉ hiện khi kết quả là lưu sẵn hoặc trực tiếp (bất biến 7); "rules" đã nằm ở tab Lý do.
   const sources = r.result_sources.filter((s) => s !== "rules");
   return (
