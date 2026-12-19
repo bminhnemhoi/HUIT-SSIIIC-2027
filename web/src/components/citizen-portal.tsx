@@ -207,7 +207,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             </p>
             <p className="text-ui-md text-ink-soft">
               Tin tự động.{" "}
-              <a href="tel:112" className="font-semibold text-ink underline">
+              <a href="tel:112" className="relative inline-flex min-h-6 items-center font-semibold text-ink underline">
                 Khẩn cấp gọi 112
               </a>
               .
@@ -284,7 +284,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
-            className="paper w-full rounded-control px-4 py-3 text-ui-lg leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-ring"
+            className="paper w-full rounded-control px-4 py-3 text-ui-lg leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           />
           <p id="msg-hint" className="text-ui-base text-ink-soft">
             Ghi thôn, xã (tên cũ cũng được) và số người.
@@ -344,7 +344,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                   value={w.value}
                   checked={who === w.value}
                   onChange={() => setWho(w.value)}
-                  className="size-5 accent-[var(--primary)]"
+                  className="size-6 accent-[var(--primary)]"
                 />
                 {w.label}
               </label>
@@ -364,7 +364,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             maxLength={20}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-12 w-full rounded-control border border-rule-strong bg-panel px-4 text-ui-lg text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            className="h-12 w-full rounded-control border border-rule-strong bg-panel px-4 text-ui-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           />
           <p className="text-ui-base text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
         </div>
@@ -435,7 +435,7 @@ function TicketLookup() {
           autoComplete="off"
           spellCheck={false}
           placeholder="VD: AT2S7S"
-          className="h-14 min-w-0 flex-1 rounded-control border border-rule-strong bg-panel px-4 font-mono text-ui-xl tracking-[0.18em] text-ink uppercase focus-visible:outline-2 focus-visible:outline-ring"
+          className="h-14 min-w-0 flex-1 rounded-control border border-rule-strong bg-panel px-4 font-mono text-ui-xl tracking-[0.18em] text-ink uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         />
         <button
           type="submit"

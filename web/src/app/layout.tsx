@@ -25,12 +25,13 @@ export const viewport: Viewport = {
 /**
  * Chế độ của bàn trực đọc trước khi vẽ để không chớp trắng: mặc định tối "phòng trực đêm",
  * người trực chọn sáng thì lưu ở localStorage["theme.console"] (F41).
+ * `<html>` mang sẵn lớp `dark` (máy chủ vẽ); đoạn chặn đổi sang `light` trước khung hình đầu (F41 T044).
  */
-const THEME_SCRIPT = `try{if(localStorage.getItem("theme.console")==="light"&&!location.pathname.startsWith("/gui-yeu-cau"))document.documentElement.dataset.theme="light"}catch(e){}`;
+const THEME_SCRIPT = `try{var e=document.documentElement,p=location.pathname.startsWith("/gui-yeu-cau");if(p){if(matchMedia("(prefers-color-scheme: light)").matches){e.classList.remove("dark");e.classList.add("light")}}else if(localStorage.getItem("theme.console")==="light"){e.dataset.theme="light";e.classList.remove("dark");e.classList.add("light")}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className="h-full" suppressHydrationWarning>
+    <html lang="vi" className="h-full dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
