@@ -22,6 +22,7 @@ from cuunan import RULESET_VERSION, __version__
 from cuunan.api.checkins import router as checkins_router
 from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
+from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_fields import router as fields_router
@@ -54,10 +55,12 @@ from cuunan.api.schemas import (
     TicketReceiptOut,
 )
 from cuunan.auth import RoleDeniedError
+from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
+from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
 from cuunan.comms.replies import RouteResult
 from cuunan.comms.templates import APPROVED_TEMPLATES, render
-from cuunan.config import get_settings
+from cuunan.config import Settings, get_settings
 from cuunan.domain import enums
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
@@ -120,13 +123,42 @@ async def _probe_forever(center: CommandCenter, interval_s: float) -> None:
             log.exception("nhịp dò kết nối lỗi; thử lại ở nhịp sau")
 
 
+def refuse_demo_identity_in_actual_operation(settings: Settings) -> None:
+    """F26 T021 (AC-F26-19): vận hành với dữ liệu thật (CAP ``Actual``) thì không nhận danh tính tự khai của bản demo.
+
+    Kiểm ở đây, lúc máy chủ khởi động, chứ không ở ``Settings``: công cụ khác (xuất CAP, phát lại) vẫn đọc được cấu hình
+    ``Actual`` mà không cần phần đăng nhập của API."""
+    if settings.cap_status == "Actual" and settings.auth_mode != "login":
+        raise RuntimeError(
+            "Không khởi động máy chủ: vận hành với dữ liệu thật (CUUNAN_CAP_STATUS=Actual) phải bật đăng nhập "
+            "(CUUNAN_AUTH_MODE=login, kèm CUUNAN_SESSION_SECRET và tệp tài khoản)"
+        )
+
+
+def make_auth(settings: Settings, center: CommandCenter) -> AuthService | None:
+    """Phần đăng nhập khi ``auth_mode`` là login; ``None`` ở demo (các điểm ``/api/auth/*`` khi đó trả 404)."""
+    if settings.auth_mode != "login":
+        return None
+    path = settings.accounts_file()
+    book = AccountBook.load(path)
+    if not len(book):
+        log.warning(
+            "chế độ đăng nhập nhưng chưa có tài khoản nào ở %s; thêm bằng lệnh cuunan-account add", path
+        )
+    auth = AuthService(settings, book, center.ledger, ledger_clock=center.now)
+    auth.record_account_changes()  # thay đổi tài khoản có hiệu lực từ lần khởi động này (F26 data-model mục 6)
+    return auth
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = settings_at_startup(get_settings())
+    refuse_demo_identity_in_actual_operation(settings)
     # F21: mô tả ảnh chạy ở luồng nền để mã phiếu trả về ngay, không chờ mô hình đọc ảnh
     center = CommandCenter(settings)
     center.set_image_mode("thread")
     app.state.center = center
+    app.state.auth = make_auth(settings, center)
     app.state.ticket_limiter = SlidingWindowLimiter()
     app.state.runner = ReplayRunner(center)
     app.state.ticker = ticker = (
@@ -174,17 +206,26 @@ app = FastAPI(
     description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
     lifespan=lifespan,
 )
+app.include_router(auth_router)  # F26 GĐ1: chỉ có tác dụng khi CUUNAN_AUTH_MODE=login
 app.include_router(blind_router)
 app.include_router(fields_router)
 app.include_router(needs_review_router)
 
 
 class _ConfiguredCORS(CORSMiddleware):
-    """CORS theo ``CUUNAN_CORS_ORIGINS`` (mặc định chỉ web trên chính máy này), đọc khi ứng dụng dựng middleware."""
+    """CORS theo ``CUUNAN_CORS_ORIGINS`` (mặc định chỉ web trên chính máy này), đọc khi ứng dụng dựng middleware.
+
+    Ở chế độ đăng nhập, trình duyệt phải gửi cookie phiên sang API: bật ``allow_credentials`` (an toàn vì danh sách
+    nguồn không bao giờ là ``*``, xem ``Settings._parse_origins``)."""
 
     def __init__(self, app: ASGIApp) -> None:
+        settings = get_settings()
         super().__init__(
-            app, allow_origins=get_settings().cors_origins, allow_methods=["*"], allow_headers=["*"]
+            app,
+            allow_origins=settings.cors_origins,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            allow_credentials=settings.auth_mode == "login",
         )
 
 
@@ -978,9 +1019,20 @@ def plans(center: CenterDep) -> list[dict[str, Any]]:
 def decide(
     plan_id: str,
     body: PlanDecision,
+    request: Request,
     center: CenterDep,
     actor: Annotated[Actor, Depends(require("plan.decide", enforce="service"))],
+    x_reauth_token: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
+    # F26 T023 (FR-013): ở chế độ đăng nhập, người có quyền duyệt phải xác thực lại cho đúng phương án này. Người không
+    # có quyền vẫn đi tiếp để bộ điều phối từ chối và ghi AUTH:TU_CHOI như mọi lần sai vai.
+    auth: AuthService | None = getattr(request.app.state, "auth", None)
+    if (
+        auth is not None
+        and is_allowed("plan.decide", actor)
+        and not auth.consume_reauth(actor, plan_id, x_reauth_token)
+    ):
+        raise HTTPException(403, MSG_NEED_REAUTH)
     return center.decide_plan(plan_id, body, actor)
 
 

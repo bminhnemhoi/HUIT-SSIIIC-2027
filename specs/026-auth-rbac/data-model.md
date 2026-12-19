@@ -57,8 +57,14 @@ thông báo "Cần vai <danh sách vai tiếng Việt> để <label_vi>".
 | `password_hash` | `str` | dạng `scrypt$n$r$p$<muối base64>$<băm base64>` |
 | `is_demo` | `bool` | mặc định `False` |
 | `disabled` | `bool` | mặc định `False` |
+| `updated_by` | `str \| None` | mã người quản trị chạy lệnh `cuunan-account` lần cuối (bổ sung 19/12/2026, T019) |
+| `updated_at` | `datetime \| None` | giờ sửa lần cuối, có múi giờ (bổ sung 19/12/2026, T019) |
 
 Hợp đồng strict, `extra=forbid`. Tệp chỉ đọc khi khởi động và khi lệnh dòng lệnh thêm tài khoản ghi lại.
+
+Lệnh dòng lệnh không ghi nhật ký quyết định (bổ sung 19/12/2026): kho nhật ký SQLite chỉ có một người ghi là máy chủ,
+tiến trình khác ghi chen sẽ giành số thứ tự của chuỗi băm. Lúc khởi động, máy chủ ghi `AUTH:TAI_KHOAN` cho mỗi cặp
+(`user_id`, `updated_at`) chưa có trong nhật ký, tức đúng lúc thay đổi có hiệu lực.
 
 ## 3. Lệnh đăng nhập `LoginRequest`
 
@@ -95,10 +101,10 @@ còn trong tài khoản thì 401.
 | `action` | Tác nhân | `payload` | Khi nào |
 |---|---|---|---|
 | `AUTH:TU_CHOI` (GĐ1) | người gọi (`human`, mã người, vai) | `op`, `required_roles`, `reason` ("vai", "phạm vi đội", "phạm vi xã"); phạm vi đội có mã `pham_vi_doi` và `chi_tiet` (`sai_doi`, `the_thu_hoi`, `ho_khong_thuoc_su_vu`), đang dùng ở nút "Đã kiểm tra" từng hộ của F15/F38 kèm `household_id`, `team_id` | `require` từ chối |
-| `AUTH:DANG_NHAP_SAI` (GĐ1) | `system` / `auth` | `user_id`, `so_lan` | mỗi lần sai mật khẩu |
-| `AUTH:KHOA_TAM` (GĐ1) | `system` / `auth` | `user_id`, `het_khoa_luc` | đủ số lần sai |
+| `AUTH:DANG_NHAP_SAI` (GĐ1) | `system` / `auth` | `user_id`, `so_lan`; mã không có thật ghi `user_id` rỗng và `tai_khoan_co_that` sai (người dùng hay gõ nhầm mật khẩu vào ô mã, mà nhật ký không xóa được) | mỗi lần sai mật khẩu, kể cả khi xác thực lại |
+| `AUTH:KHOA_TAM` (GĐ1) | `system` / `auth` | `user_id` (như trên), `het_khoa_luc` | đủ số lần sai |
 | `AUTH:XAC_THUC_LAI` (GĐ1) | người | `plan_id` | cấp mã xác thực lại |
-| `AUTH:TAI_KHOAN` (GĐ1) | người chạy lệnh (`human`, mã người, `quan_tri`) | `user_id`, `roles`, `communes`, `team_id` | thêm hoặc sửa tài khoản |
+| `AUTH:TAI_KHOAN` (GĐ1) | người chạy lệnh (`human`, mã người, `quan_tri`); `system` / `auth` khi tệp sửa tay không có `updated_by` | `user_id`, `roles`, `communes`, `team_id`, `is_demo`, `disabled`, `cap_nhat_luc`, `role` | lần khởi động đầu tiên sau khi thêm hoặc sửa tài khoản (mục 2) |
 
 Không bản ghi nào chứa mật khẩu, mã băm, cookie, mã xác thực lại hay họ tên hiển thị. Đăng nhập thành công không ghi
 nhật ký quyết định (không phải quyết định); số lần đăng nhập thuộc nhật ký truy cập của F25.

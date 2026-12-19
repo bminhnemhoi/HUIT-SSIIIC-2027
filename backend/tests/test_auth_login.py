@@ -9,6 +9,7 @@ Mật khẩu trong tệp này là chuỗi tổng hợp chỉ dùng cho kiểm th
 
 from __future__ import annotations
 
+import io
 import json
 import secrets
 import time
@@ -16,13 +17,14 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from cuunan.auth.accounts import Account, AccountBook, hash_password, verify_password
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from cuunan.api import main as api
+from cuunan.auth.accounts import Account, AccountBook, hash_password, verify_password
+from cuunan.auth.accounts import main as accounts_cli
 from cuunan.config import Settings
-from cuunan.domain.enums import Role
+from cuunan.domain.enums import ActorKind, Role
 
 PASSWORD = "mat-khau-tong-hop-1"
 SECRET = secrets.token_urlsafe(32)  # khóa phiên sinh lúc chạy kiểm thử, không nằm trong kho mã
@@ -127,7 +129,7 @@ def test_role_comes_from_the_account_not_the_header(client: TestClient):
     assert (me.json()["user_id"], me.json()["role"]) == ("truc-xa-a", "truc_xa")
 
     # Thao tác chỉ dành cho chỉ huy: tiêu đề tự khai "chi_huy" không làm người trực thành chỉ huy.
-    denied = client.post("/api/blind-mode", json={"enabled": True}, headers=forged)
+    denied = client.post("/api/blind-assessment/mode", json={"on": True, "reason": "thử vai"}, headers=forged)
     assert denied.status_code == 403
 
 
@@ -141,6 +143,13 @@ def test_wrong_password_and_unknown_user_get_the_same_answer(client: TestClient)
     unknown = login(client, "khong-co-ai", PASSWORD)
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json()["detail"] == unknown.json()["detail"] == "Mã người dùng hoặc mật khẩu không đúng"
+
+
+def test_a_password_typed_into_the_user_field_never_reaches_the_ledger(client: TestClient):
+    assert login(client, "mat-khau-go-nham", "x").status_code == 401
+    failures = [e for e in ledger_actions(client) if e.action == "AUTH:DANG_NHAP_SAI"]
+    assert failures[-1].payload == {"user_id": None, "tai_khoan_co_that": False, "so_lan": 1}
+    assert "mat-khau-go-nham" not in json.dumps([e.payload for e in ledger_actions(client)])
 
 
 def test_an_account_with_two_roles_must_pick_one(client: TestClient):
@@ -165,8 +174,12 @@ def test_a_forged_cookie_is_refused(client: TestClient):
     cookie = client.cookies.get("cuunan_phien")
     assert cookie is not None
     body, _, signature = cookie.partition(".")
+    client.cookies.clear()  # set() thêm một cookie khác miền chứ không thay cookie thật
     client.cookies.set("cuunan_phien", body + "." + ("A" * len(signature)))
     assert client.get("/api/auth/me").status_code == 401
+    client.cookies.clear()
+    client.cookies.set("cuunan_phien", cookie)
+    assert client.get("/api/auth/me").status_code == 200  # đúng cookie gốc thì vẫn dùng được
 
 
 # ------------------------------------------------------------------ phiên hết hạn (AC-F26-17)
@@ -182,7 +195,7 @@ def test_an_expired_session_is_refused_and_nothing_is_logged_under_it(
         assert me.status_code == 401
         assert me.json()["detail"] == EXPIRED
         before = len(ledger_actions(c))
-        r = c.post("/api/blind-mode", json={"enabled": True})
+        r = c.post("/api/blind-assessment/mode", json={"on": True, "reason": "thử hết hạn"})
         assert r.status_code == 401
         assert r.json()["detail"] == EXPIRED
         assert all(e.actor_id != "chi-huy-a" for e in ledger_actions(c)[before:])
@@ -242,3 +255,34 @@ def test_auth_routes_do_not_exist_in_demo_mode(settings: Settings, monkeypatch):
             c.post("/api/auth/login", json={"user_id": "truc-xa-a", "password": PASSWORD}).status_code == 404
         )
         assert c.get("/api/auth/me").status_code == 404
+
+
+# ------------------------------------------------------------------ lệnh thêm tài khoản và AUTH:TAI_KHOAN (T019)
+def test_the_account_command_writes_a_hash_and_the_server_logs_the_change_once(
+    settings: Settings, tmp_path: Path, monkeypatch, capsys
+):
+    configured = login_settings(settings, tmp_path, persist_ledger=True)
+    monkeypatch.setattr("cuunan.config.get_settings", lambda: configured)
+    monkeypatch.setattr("sys.stdin", io.StringIO(PASSWORD + "\n"))
+    argv = ["add", "--user-id", "chi-huy-moi", "--name", "Chỉ huy thử", "--role", "chi_huy"]
+    assert accounts_cli([*argv, "--commune", COMMUNE, "--by", "quan-tri-a", "--password-stdin"]) == 0
+    assert PASSWORD not in capsys.readouterr().out
+    stored = (tmp_path / "accounts.json").read_text(encoding="utf-8")
+    assert PASSWORD not in stored
+    account = AccountBook.load(tmp_path / "accounts.json").get("chi-huy-moi")
+    assert account is not None
+    assert verify_password(PASSWORD, account.password_hash)
+    assert account.updated_by == "quan-tri-a"
+
+    monkeypatch.setattr(api, "get_settings", lambda: configured)
+    for _ in range(2):  # khởi động hai lần với cùng tệp: chỉ một bản ghi cho một lần sửa
+        with TestClient(api.app) as c:
+            assert login(c, "chi-huy-moi").status_code == 200
+            changes = [e for e in ledger_actions(c) if e.action == "AUTH:TAI_KHOAN"]
+    [entry] = changes
+    assert (entry.actor_kind, entry.actor_id) == (ActorKind.HUMAN, "quan-tri-a")
+    assert entry.payload["roles"] == ["chi_huy"]
+    assert entry.payload["cap_nhat_luc"] == account.updated_at.isoformat()
+    dumped = json.dumps(entry.payload, ensure_ascii=False)
+    assert "scrypt" not in dumped
+    assert "Chỉ huy thử" not in dumped

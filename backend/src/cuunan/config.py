@@ -86,6 +86,15 @@ class Settings(BaseSettings):
     # với ``store_backend=sqlite`` thì muối tự sinh nằm trong ``vault.sqlite`` và giữ qua lần khởi động.
     ledger_salt: SecretStr = SecretStr("")
     contact_key: SecretStr = SecretStr("")
+    # F26 GĐ1 (data-model mục 7, research R4, R5, R6): ``demo`` lấy danh tính từ X-Actor-Id, X-Actor-Role (tự khai, không
+    # phải xác thực); ``login`` lấy từ phiên đăng nhập bằng tài khoản cục bộ. Các thời hạn và ngưỡng là [Mục tiêu].
+    auth_mode: Literal["demo", "login"] = "demo"
+    session_secret: SecretStr = SecretStr("")  # khóa ký cookie phiên; bắt buộc khi auth_mode là login
+    session_ttl_h: float = Field(default=8.0, gt=0, le=24)
+    login_max_failures: int = Field(default=5, ge=1, le=20)
+    login_lock_min: int = Field(default=15, ge=1, le=24 * 60)
+    reauth_ttl_min: int = Field(default=5, ge=1, le=60)
+    accounts_path: Path | None = None  # mặc định <state_dir>/accounts.json (ngoài kho mã)
     # Bộ đệm kết quả LLM. Bản cho kịch bản demo nằm trong data/cache/ (dữ liệu tổng hợp, không PII)
     llm_cache_path: Path = REPO_ROOT / "data" / "cache" / "llm_cache.json"
     # F21 (research R-04): ảnh đã xóa EXIF, đặt tên theo sha256, không commit. Giới hạn là [Mục tiêu], chỉnh được.
@@ -406,6 +415,18 @@ class Settings(BaseSettings):
                 f"({self.triage_theta2}) < CUUNAN_TRIAGE_THETA1 ({self.triage_theta1}) ≤ 100"
             )
         return self
+
+    @model_validator(mode="after")
+    def _require_session_secret(self) -> Settings:
+        if self.auth_mode == "login" and len(self.session_secret.get_secret_value().strip()) < 32:
+            raise ValueError(
+                "CUUNAN_SESSION_SECRET (ít nhất 32 ký tự) là bắt buộc khi CUUNAN_AUTH_MODE=login"
+            )
+        return self
+
+    def accounts_file(self) -> Path:
+        """Tính lúc dùng để ``model_copy(update={"state_dir": ...})`` vẫn đúng (như ``geo_cache_file``)."""
+        return self.accounts_path or self.state_dir / "accounts.json"
 
     @model_validator(mode="after")
     def _require_contact_key(self) -> Settings:

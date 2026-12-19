@@ -53,7 +53,7 @@ Mỗi mục có câu hỏi, quyết định, lý do và phương án đã loại
 - **Quyết định**: cookie `cuunan_phien` chứa mã người dùng, vai hiệu lực, giờ hết hạn, ký HMAC-SHA256 bằng khóa
   `CUUNAN_SESSION_SECRET` (đặt trong `backend/.env`, không trong kho mã). Cookie `HttpOnly`, `SameSite=Lax`. CORS bật
   `allow_credentials` cho hai nguồn hiện có; giao diện gửi `credentials: "include"` và luồng sự kiện mở với
-  `withCredentials`. Máy chủ không lưu phiên. Đăng xuất xóa cookie; phiên hết hạn thì 401 với thông báo "Phiên đăng nhập
+  `withCredentials`. Máy chủ không lưu phiên (chỉ giữ trong bộ nhớ danh sách phiên đã đăng xuất mà chưa hết hạn, bổ sung 19/12/2026). Đăng xuất xóa cookie; phiên hết hạn thì 401 với thông báo "Phiên đăng nhập
   đã hết hạn, vui lòng đăng nhập lại".
 - **Lý do**: chạy OFFLINE, không thêm phụ thuộc, dùng được với `EventSource` (trình duyệt tự gửi cookie).
 - **Đã loại**: (a) chuẩn mã thông báo có thư viện riêng: thêm phụ thuộc cho việc `hmac` làm được; (b) dịch vụ định danh
