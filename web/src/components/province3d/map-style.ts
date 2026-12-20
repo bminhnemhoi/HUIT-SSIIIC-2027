@@ -5,6 +5,10 @@ import { DATA_URL, type Meta3D } from "./data";
 import { SKY } from "./palette";
 
 export const SHARP_SOURCE = "anh-net";
+const sharpUrl = (z: number | string, x: number | string, y: number | string) =>
+  `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=${encodeURIComponent(ARCGIS_KEY)}`;
+/** Ô ảnh vệ tinh nét để phủ mái nhà; không có khóa thì không có. */
+export const imageryUrl = ARCGIS_KEY ? sharpUrl : undefined;
 
 /** Địa hình, ảnh nền và ranh phường. Ảnh lưu sẵn luôn nằm dưới ảnh nét, nên mất mạng vẫn còn nền. */
 export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: string): StyleSpecification {
@@ -29,7 +33,7 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
     },
   };
   const t = TOKENS.dark;
-  const tone = { "raster-saturation": -0.18, "raster-contrast": 0.1, "raster-brightness-max": 0.8 } as const;
+  const tone = { "raster-saturation": 0.04, "raster-contrast": 0.08, "raster-brightness-max": 0.96 } as const;
   const dem = { type: "raster-dem" as const, tiles: [`${base}${DATA_URL}/dem/{z}/{x}/{y}.png`], encoding: "terrarium" as const, tileSize: 256, minzoom: 8, maxzoom: 13, bounds: meta.baseBounds };
   return {
     version: 8,
@@ -38,9 +42,10 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
       ...(ARCGIS_KEY && {
         [SHARP_SOURCE]: {
           type: "raster" as const,
-          tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(ARCGIS_KEY)}`],
+          tiles: [sharpUrl("{z}", "{x}", "{y}")],
           tileSize: 256,
-          maxzoom: 19,
+          // Esri không có mức 19 ở vùng này (trả 404): dừng ở 18, khoảng 0,6 m mỗi điểm ảnh.
+          maxzoom: 18,
           attribution: "Powered by Esri | Esri, Vantor, Earthstar Geographics",
         },
       }),
@@ -69,16 +74,16 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
         id: "bong-nui",
         type: "hillshade",
         source: "dem-bong",
-        paint: { "hillshade-illumination-direction": 235, "hillshade-exaggeration": 0.42, "hillshade-shadow-color": t["map-ink"], "hillshade-highlight-color": SKY.horizon },
+        paint: { "hillshade-illumination-direction": 235, "hillshade-exaggeration": 0.26, "hillshade-shadow-color": t["map-ink"], "hillshade-highlight-color": SKY.horizon },
       },
       {
         id: "duong",
         type: "line",
         source: "duong",
-        paint: { "line-color": t["map-label"], "line-opacity": 0.42, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 0.6, 17, 7] },
+        paint: { "line-color": t["map-label"], "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.4, 16, ARCGIS_KEY ? 0 : 0.42], "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 0.6, 17, 7] },
       },
       ...(ARCGIS_KEY ? [] : [{ id: "ria", type: "fill" as const, source: "ria", paint: { "fill-color": t["map-paper"], "fill-antialias": false } }]),
-      { id: "ngoai", type: "fill", source: "ngoai", paint: { "fill-color": t["map-ink"], "fill-opacity": 0.42 } },
+      { id: "ngoai", type: "fill", source: "ngoai", paint: { "fill-color": t["map-ink"], "fill-opacity": 0.3 } },
       { id: "phuong", type: "line", source: "phuong", paint: { "line-color": t["map-primary"], "line-width": 2, "line-opacity": 0.85 } },
     ],
   };

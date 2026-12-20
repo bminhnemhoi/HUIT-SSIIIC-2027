@@ -55,8 +55,16 @@ flat varying float vNx;
 uniform float uSelected;
 uniform float uLift;
 uniform vec3 uEye;
+uniform vec4 uRoofNear;
+uniform vec4 uRoofWide;
+varying vec4 vTile; // tọa độ ô ảnh vệ tinh: mức gần, mức xa
 void main() {
   vec3 p = place(vLocal);
+  // Lấy ảnh theo đúng chân nhà, thụt vào một chút để mái không dính màu sân.
+  vec2 foot = vec2(position.x * aSize.x, position.z > 1.5 ? 0.0 : position.y * aSize.y) * 0.92;
+  float fc = cos(aSize.w), fs = sin(aSize.w);
+  vec2 at = aPos.xy + vec2(foot.x * fc - foot.y * fs, foot.x * fs + foot.y * fc);
+  vTile = vec4(uRoofNear.xy + vec2(at.x, -at.y) * uRoofNear.z, uRoofWide.xy + vec2(at.x, -at.y) * uRoofWide.z);
   // Nhìn từ cao, mặt nước được nâng để khỏi chìm vào địa hình: nâng nhà theo đúng bấy nhiêu.
   p.z += uLift - 0.3;
   vec3 n = normal;
@@ -86,6 +94,21 @@ flat varying float vNx;
 uniform vec3 uShallow;
 uniform vec3 uMid;
 uniform vec3 uDeep;
+uniform sampler2D uRoofNearMap;
+uniform sampler2D uRoofNearMask;
+uniform sampler2D uRoofWideMap;
+uniform sampler2D uRoofWideMask;
+uniform vec4 uRoofNear;
+uniform vec4 uRoofWide;
+uniform vec2 uRoofNearAt;
+uniform vec2 uRoofWideAt;
+varying vec4 vTile;
+// Ảnh mái tại một ô; w là phần đã có ảnh (0 khi ngoài vùng nạp hoặc ô chưa về).
+vec4 roofAt(sampler2D map, sampler2D mask, vec2 tile, vec2 at, float radius) {
+  float inside = smoothstep(radius - 0.75, radius - 1.75, length(tile - at));
+  vec4 c = texture2D(map, tile / 16.0);
+  return vec4(c.rgb, inside * texture2D(mask, (floor(tile) + 0.5) / 16.0).r);
+}
 float band(float x, float w, float aa) { return smoothstep(w + aa, w - aa, abs(x)); }
 void main() {
   vec3 n = normalize(vNormal2);
@@ -100,7 +123,16 @@ void main() {
   float flooded = smoothstep(0.04, 0.22, wet);
   vec3 col;
   if (abs(vInfo.x - 1.0) < 0.5) {
-    col = mix(dry, tint * (0.90 + 0.14 * fract(seed * 5.3)), flooded * 0.92);
+    vec4 wideRoof = roofAt(uRoofWideMap, uRoofWideMask, vTile.zw, uRoofWideAt, uRoofWide.w);
+    vec4 nearRoof = roofAt(uRoofNearMap, uRoofNearMask, vTile.xy, uRoofNearAt, uRoofNear.w);
+    float photo = max(wideRoof.a, nearRoof.a);
+    vec3 real = mix(wideRoof.rgb, nearRoof.rgb, nearRoof.a);
+    // Ảnh đã có nắng sẵn: nâng sáng vừa đủ để mái tách khỏi mặt đất.
+    real = min(real * 1.22 + 0.05, vec3(1.0));
+    col = mix(dry, real, photo);
+    // Nhà ngập: nhuộm màu mức nước lên mái thật, vẫn còn thấy ngói và tôn bên dưới.
+    float shade = mix(1.0, 0.62 + 0.75 * dot(real, vec3(0.30, 0.59, 0.11)), photo);
+    col = mix(col, tint * shade * (0.92 + 0.12 * fract(seed * 5.3)), flooded * mix(0.74, 0.62, photo));
     // Sóng tôn chạy theo chiều dốc, chỉ rõ khi ở gần.
     float f = fwidth(vLocal.x) * 1.5;
     float rib = 0.5 + 0.5 * sin(vLocal.x * 9.0);
@@ -215,7 +247,10 @@ void main() {
   vec3 v = normalize(uEye - vWorld);
   float dist = length(uEye - vWorld);
   float wide = smoothstep(800.0, 5000.0, dist);
-  float body = smoothstep(mix(0.14, 0.05, wide), mix(0.26, 0.34, wide), w) * frame;
+  // Mép nước sắc nét: bẻ nhẹ theo nhiễu để hết bậc thang của lưới dữ liệu, chỉ làm mềm đúng một điểm ảnh.
+  float edge = w + ((vnoise(vWorld.xy * 0.09) - 0.5) * 0.10 + (vnoise(vWorld.xy * 0.4) - 0.5) * 0.05) * (1.0 - wide);
+  float soft = clamp(fwidth(w) * 1.2, 0.012, 0.12);
+  float body = smoothstep(0.16 - soft, 0.16 + soft, edge) * frame;
   if (body < 0.01) discard;
   float fine = smoothstep(2600.0, 250.0, dist);
   float far = smoothstep(16000.0, 2500.0, dist);
@@ -224,8 +259,8 @@ void main() {
   float s0 = swell(q), sx = swell(q + vec2(14.0, 0.0)), sy = swell(q + vec2(0.0, 14.0));
   vec3 n = normalize(vec3((h0 - hx) * 0.55 * fine + (s0 - sx) * 0.32 * far, (h0 - hy) * 0.55 * fine + (s0 - sy) * 0.32 * far, 1.0));
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
-  vec3 shallow = vec3(0.21, 0.36, 0.41);
-  vec3 deep = vec3(0.05, 0.17, 0.28);
+  vec3 shallow = vec3(0.30, 0.43, 0.45);
+  vec3 deep = vec3(0.07, 0.21, 0.32);
   vec3 col = mix(shallow, deep, smoothstep(0.1, 2.6, w));
   vec3 r = reflect(-v, n);
   vec3 sky = mix(vec3(0.91, 0.70, 0.52), vec3(0.36, 0.43, 0.55), clamp(r.z * 1.7, 0.0, 1.0));
@@ -233,9 +268,10 @@ void main() {
   float spec = pow(max(dot(r, uSun), 0.0), 220.0) * 1.5 + pow(max(dot(r, uSun), 0.0), 24.0) * 0.16;
   col += vec3(1.0, 0.82, 0.58) * spec;
   // Mép nước sáng nhẹ để đọc được ranh ngập khi nhìn xa.
-  float rim = smoothstep(0.05, 0.22, w) * smoothstep(0.60, 0.24, w);
-  col = mix(col, vec3(0.74, 0.80, 0.78), rim * 0.24 * wide);
-  float a = body * mix(0.66, 0.90, smoothstep(0.2, 2.0, w));
+  float rim = body * smoothstep(0.16 + soft * 3.0 + 0.05, 0.16, edge);
+  col = mix(col, vec3(0.80, 0.86, 0.85), rim * 0.5);
+  // Nước nông trong để còn thấy sân, đường, bờ ruộng bên dưới; càng sâu càng đặc.
+  float a = body * max(mix(0.34, 0.78, smoothstep(0.15, 2.4, w)), max(rim * 0.6, clamp(fres, 0.0, 0.8)));
   gl_FragColor = vec4(haze(col, vWorld), a * uWaterAlpha);
 }`;
 

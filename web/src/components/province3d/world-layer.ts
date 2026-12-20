@@ -31,6 +31,7 @@ import {
 } from "three";
 import { CLASS_DEPTH_M, type World3D } from "./data";
 import { DEPTH_TONE, ROUTE_TONE, SKY, SUN } from "./palette";
+import { createRoofImagery } from "./roof-imagery";
 import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, SHADOW_FRAG, SHADOW_VERT, WATER_FRAG, WATER_VERT } from "./shaders";
 
 const CHUNK_M = 1200;
@@ -89,7 +90,7 @@ function houseTemplate() {
 export function createWorldLayer(
   mercator: typeof import("maplibre-gl").MercatorCoordinate,
   world: World3D,
-  hooks: { onError?: (e: unknown) => void } = {},
+  hooks: { onError?: (e: unknown) => void; imageryUrl?: (z: number, x: number, y: number) => string } = {},
 ): WorldLayer {
   const { meta, houses: H, ground, water } = world;
   const [x0, y0, x1, y1] = meta.extent;
@@ -127,7 +128,24 @@ export function createWorldLayer(
   };
 
   const scene = new Scene();
-  const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
+  const roofs = createRoofImagery(hooks.imageryUrl ?? (() => ""), origin, unit);
+  const [roofNear, roofWide] = roofs.levels;
+  const houseMat = new ShaderMaterial({
+    vertexShader: HOUSE_VERT,
+    fragmentShader: HOUSE_FRAG,
+    uniforms: {
+      ...u,
+      uRoofNearMap: { value: roofNear.color },
+      uRoofNearMask: { value: roofNear.mask },
+      uRoofNear: { value: roofNear.place },
+      uRoofNearAt: { value: roofNear.center },
+      uRoofWideMap: { value: roofWide.color },
+      uRoofWideMask: { value: roofWide.mask },
+      uRoofWide: { value: roofWide.place },
+      uRoofWideAt: { value: roofWide.center },
+    },
+    side: DoubleSide,
+  });
   const shadowMat = new ShaderMaterial({
     vertexShader: SHADOW_VERT,
     fragmentShader: SHADOW_FRAG,
@@ -375,11 +393,17 @@ export function createWorldLayer(
       u.uLift.value = 0.3 + Math.max(eye.z, 0) * 0.0012;
       if (motion) u.uClock.value = ((performance.now() - startedAt) / 1000) % 3600;
       renderer.resetState();
+      let loadingRoofs = false;
+      if (hooks.imageryUrl && map) {
+        const c = map.getCenter();
+        loadingRoofs = roofs.update(renderer, mercator.fromLngLat(c, 0), map.getZoom());
+      }
       renderer.render(scene, camera);
       drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
-      if (motion) map?.triggerRepaint();
+      if (motion || loadingRoofs) map?.triggerRepaint();
     },
     onRemove() {
+      roofs.dispose();
       for (const c of chunks) c.house.geometry.dispose();
       waterGeo.dispose();
       beamGeo.dispose();

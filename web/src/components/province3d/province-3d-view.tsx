@@ -21,7 +21,7 @@ import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { CLASS_LABEL, DATA_URL, countsAt, depthClassAt, loadWorld, pickHouse, type World3D } from "./data";
-import { SHARP_SOURCE, sceneStyle } from "./map-style";
+import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
 import { DEPTH_TONE } from "./palette";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
@@ -156,7 +156,7 @@ export function Province3DView() {
         mapRef.current = m;
         worldRef.current = w;
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "Copernicus EMS, Sentinel-2, GLO-30 | © OpenStreetMap, Overture" }), "bottom-left");
-        const layer = createWorldLayer(ml.MercatorCoordinate, w, { onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") });
+        const layer = createWorldLayer(ml.MercatorCoordinate, w, { imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") });
         layerRef.current = layer;
         const card = document.createElement("div");
         const team = document.createElement("div");
@@ -535,7 +535,7 @@ export function Province3DView() {
             <dt className="font-semibold">Nước</dt>
             <dd className="text-ink-soft">Độ sâu do mô hình Copernicus EMSR848 tính, không phải đo tại chỗ.</dd>
             <dt className="font-semibold">Nhà</dt>
-            <dd className="text-ink-soft">Vị trí thật từ Overture, gồm cả kho và chuồng. Chiều cao và kiểu mái là minh họa.</dd>
+            <dd className="text-ink-soft">Vị trí thật từ Overture, gồm cả kho và chuồng. {sharp ? "Màu mái lấy từ ảnh vệ tinh; chiều cao và dáng mái là minh họa." : "Chiều cao và kiểu mái là minh họa."}</dd>
             <dt className="font-semibold">Đường</dt>
             <dd className="text-ink-soft">Tính trên mạng đường Overture, ngập từ 0,5 m ngày 20/11, không tính cầu.</dd>
             <dt className="font-semibold">Ảnh nền</dt>
