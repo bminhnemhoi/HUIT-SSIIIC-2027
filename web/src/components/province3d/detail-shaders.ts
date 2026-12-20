@@ -1,0 +1,455 @@
+/** GLSL cho lớp nhìn gần: nhà theo khuôn, mặt đất, đường, cây. Mọi chi tiết vẽ bằng công thức nên phóng gần vẫn sắc. */
+import { SHADE } from "./shade";
+import { COMMON, DEPTH_VERT } from "./shaders";
+
+const NOISE = /* glsl */ `
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+`;
+
+/** Vùng nhìn gần: trong bán kính thì vẽ nhà chi tiết, ngoài thì khối gọn; hai bên bù nhau bằng chấm mờ. */
+export const NEAR = /* glsl */ `
+uniform vec3 uNear; // tâm, bán kính
+// Mỗi căn, mỗi cây đổi nguyên vật ở một khoảng cách riêng, nên không thấy vạch ranh.
+float nearness(vec2 p) { return uNear.z < 1.0 ? 0.0 : smoothstep(uNear.z, uNear.z * 0.86, distance(p, uNear.xy)); }
+`;
+
+const PROJECT = /* glsl */ `
+#ifdef SHADOW_PASS
+uniform mat4 uShadowMat;
+#define PROJECT(p) (uShadowMat * vec4(p, 1.0))
+#else
+#define PROJECT(p) clipPull(p)
+#endif
+`;
+export const SHADOW_PASS_FRAG = /* glsl */ `void main() { gl_FragColor = vec4(1.0); }`;
+
+export const KIT_VERT = /* glsl */ `
+${DEPTH_VERT}
+${NEAR}
+${PROJECT}
+attribute vec4 aAnchor;
+attribute float aPart;
+attribute vec3 aPos;
+attribute vec4 aSize; // dài, rộng, cao tường, góc
+attribute vec4 aDepth;
+attribute vec3 aFree;
+attribute vec4 aTone; // màu mái đọc từ ảnh, kiểu nhà
+attribute vec3 aMeta; // số thứ tự, số tầng, độ cao nóc
+uniform float uSelected;
+uniform float uLift;
+uniform float uGrow;
+varying vec3 vLocal;
+varying vec3 vRel;
+varying vec3 vWorld;
+flat varying vec4 vInfo; // phần, độ sâu, hạt, kiểu nhà
+flat varying vec4 vDim; // dài, rộng, cao tường, số tầng
+flat varying vec3 vTone;
+flat varying float vSel;
+void main() {
+  float d = houseDepth(aDepth.xyz, aFree);
+  vec3 l = vec3(aAnchor.x * aSize.x, aAnchor.y * aSize.y, aAnchor.z * aSize.z + aAnchor.w * aMeta.z) + position;
+  float sel = abs(aMeta.x - uSelected) < 0.5 ? 1.0 : 0.0;
+  if (aPart > 7.5) {
+    // Viền báo ngập nằm ngay trên mặt nước; nhà khô thì thu về một điểm.
+    l.z = d + 0.22;
+    if (d < 0.05 && sel < 0.5) l = vec3(0.0, 0.0, -3.0);
+#ifdef SHADOW_PASS
+    l = vec3(0.0, 0.0, -3.0);
+#endif
+  }
+  l.z *= uGrow;
+  float c = cos(aSize.w), s = sin(aSize.w);
+  vRel = vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z);
+  vLocal = l;
+  vWorld = aPos + vRel + vec3(0.0, 0.0, uLift - 0.05);
+  vInfo = vec4(aPart, d, aDepth.w, aTone.w);
+  vDim = vec4(aSize.xyz, aMeta.y);
+  vTone = aTone.rgb;
+  vSel = sel;
+  gl_Position = PROJECT(vWorld);
+#ifndef SHADOW_PASS
+  if (aDepth.w * 0.98 + 0.01 > nearness(aPos.xy)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+#endif
+}`;
+
+export const KIT_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+${NOISE}
+${NEAR}
+${SHADE}
+uniform vec3 uShallow;
+uniform vec3 uMid;
+uniform vec3 uDeep;
+uniform float uClock;
+varying vec3 vLocal;
+varying vec3 vRel;
+varying vec3 vWorld;
+flat varying vec4 vInfo;
+flat varying vec4 vDim;
+flat varying vec3 vTone;
+flat varying float vSel;
+float band(float x, float w, float aa) { return smoothstep(w + aa, w - aa, abs(x)); }
+void main() {
+  int part = int(vInfo.x + 0.5);
+  int kit = int(vInfo.w + 0.5);
+  float wet = vInfo.y, seed = vInfo.z;
+  vec3 tint = wet < 1.0 ? uShallow : (wet < 2.0 ? mix(uShallow, uMid, smoothstep(0.9, 1.4, wet)) : mix(uMid, uDeep, smoothstep(1.9, 2.8, wet)));
+  if (part == 8) {
+    gl_FragColor = vec4(haze(vSel > 0.5 && wet < 0.05 ? vec3(0.98, 0.95, 0.86) : tint, vWorld), 1.0);
+    return;
+  }
+  vec3 v = normalize(uEye - vWorld);
+  vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel)));
+  if (dot(n, v) < 0.0) n = -n;
+  float px = length(vec2(length(dFdx(vRel)), length(dFdy(vRel))));
+  vec3 col;
+  float gloss = 0.0;
+  if (part == 0) {
+    // Tường sơn: năm sắc hay gặp, loang ố nhẹ ở chân.
+    float k = fract(seed * 9.7);
+    col = k < 0.34 ? vec3(0.91, 0.87, 0.77) : k < 0.56 ? vec3(0.93, 0.83, 0.60) : k < 0.74 ? vec3(0.72, 0.83, 0.86) : k < 0.88 ? vec3(0.88, 0.89, 0.88) : vec3(0.72, 0.84, 0.74);
+    vec3 ll = vLocal;
+    bool onEnd = abs(abs(ll.x) - vDim.x * 0.5) < min(0.04, abs(abs(ll.y) - vDim.y * 0.5));
+    float along = onEnd ? ll.y : ll.x;
+    float span = onEnd ? vDim.y : vDim.x;
+    float fh = vDim.z / vDim.w;
+    float floorNo = clamp(floor(ll.z / fh), 0.0, vDim.w - 1.0);
+    float z = ll.z - floorNo * fh;
+    bool tube = kit == 1 || kit == 2;
+    bool front = tube ? (onEnd && ll.x > 0.0) : (!onEnd && ll.y < 0.0);
+    bool blank = tube && !onEnd;
+    float cell = span / max(floor(span / (kit == 5 ? 3.4 : 3.0)), 1.0);
+    float idx = floor((along + span * 0.5) / cell);
+    float uu = mod(along + span * 0.5, cell) - cell * 0.5;
+    float r = hash(vec2(idx + floorNo * 13.0, floor(seed * 255.0)));
+    bool isDoor = front && (floorNo < 0.5 || tube || kit == 5) && (tube || abs(idx - floor(span / cell * 0.5)) < 0.1 || (kit == 5 && mod(idx, 2.0) < 0.5));
+    float aa = px * 0.7;
+    float inWall = step(0.0, ll.z) * step(ll.z, vDim.z - 0.3) * step(1.5, span);
+    vec2 hw = isDoor ? vec2(tube && floorNo < 0.5 ? min(cell * 0.42, 1.7) : 0.62, 1.12) : vec2(0.62, 0.62);
+    float cz = isDoor ? 1.14 : 1.65;
+    float has = inWall * (blank ? step(0.82, r) : isDoor ? 1.0 : step(0.22, r));
+    float frame = band(uu, hw.x + 0.11, aa) * band(z - cz, hw.y + 0.11, aa) * has;
+    float pane = band(uu, hw.x, aa) * band(z - cz, hw.y, aa) * has;
+    float mull = max(band(uu, 0.035, aa), band(fract((z - cz) / 0.62 + 0.5) - 0.5, 0.05, aa / 0.62));
+    col *= 0.93 + 0.10 * vnoise(vec2(along * 0.7, ll.z * 0.9) + seed * 40.0);
+    col *= mix(vec3(0.66, 0.60, 0.52), vec3(1.0), smoothstep(-0.1, 1.1, ll.z + 0.4 * vnoise(vec2(along * 1.6, seed * 70.0))));
+    // Vệt nước cũ loang dưới mái.
+    col *= 1.0 - 0.12 * smoothstep(0.55, 0.9, vnoise(vec2(along * 2.4, ll.z * 0.25) + seed * 11.0)) * smoothstep(0.0, 1.5, ll.z);
+    if (vDim.w > 1.5) col *= 1.0 - 0.22 * band(z, 0.07, aa) * step(0.5, floorNo);
+    vec3 wood = fract(seed * 5.1) < 0.5 ? vec3(0.34, 0.22, 0.14) : vec3(0.24, 0.36, 0.42);
+    vec3 glass = mix(vec3(0.13, 0.17, 0.20), mix(vec3(0.66, 0.70, 0.72), vec3(0.40, 0.53, 0.68), 0.5), 0.18 + 0.55 * pow(1.0 - max(dot(n, v), 0.0), 2.0));
+    vec3 leaf = isDoor ? (tube && floorNo < 0.5 ? vec3(0.50, 0.53, 0.55) * (0.86 + 0.14 * step(0.5, fract(z * 5.0))) : wood * 1.15) : glass;
+    col = mix(col, fract(seed * 3.3) < 0.6 ? vec3(0.93, 0.92, 0.88) : wood, frame);
+    col = mix(col, mix(leaf, wood * 0.9, isDoor ? 0.0 : mull), pane);
+    if (!isDoor) gloss = pane * 0.6;
+  } else if (part == 1) {
+    // Mái: màu lấy từ ảnh vệ tinh, vân ngói hoặc sóng tôn vẽ bằng công thức.
+    bool tile = vTone.r > vTone.b * 1.22 && vTone.r > vTone.g * 1.12 && kit != 4;
+    float lum = dot(vTone, vec3(0.30, 0.59, 0.11));
+    float slope = length(vec2(vLocal.y, vLocal.z - vDim.z));
+    if (tile) {
+      col = mix(vec3(0.47, 0.25, 0.19), vec3(0.66, 0.39, 0.29), clamp(lum * 1.5 - 0.15, 0.0, 1.0));
+      float row = slope / 0.36, cl = vLocal.x / 0.26 + 0.5 * mod(floor(row), 2.0);
+      float f = clamp(1.4 - px / 0.14, 0.0, 1.0);
+      col *= 1.0 + (0.22 * (hash(vec2(floor(cl), floor(row)) + seed) - 0.5)) * f;
+      col *= 1.0 - f * (0.30 * smoothstep(0.78, 1.0, fract(row)) + 0.16 * smoothstep(0.30, 0.5, abs(fract(cl) - 0.5)));
+      col = mix(col, col * vec3(0.66, 0.70, 0.62), smoothstep(0.62, 0.95, vnoise(vLocal.xy * 0.45 + seed * 31.0)) * 0.4);
+    } else {
+      vec3 base = clamp(vTone * 1.12 + 0.05, 0.0, 1.0);
+      col = mix(vec3(lum * 1.1 + 0.05), base, 1.15);
+      col = clamp(mix(col, vec3(0.60, 0.63, 0.65), 0.22), 0.14, 0.90);
+      float f = clamp(1.3 - px / 0.13, 0.0, 1.0);
+      float rib = sin(vLocal.x * 6.2832 / 0.27);
+      col *= 1.0 + 0.13 * rib * f;
+      col *= 1.0 - 0.16 * band(fract(vLocal.x / 1.08) - 0.5, 0.03, px / 1.08) * clamp(1.3 - px / 0.5, 0.0, 1.0);
+      float rust = smoothstep(0.62, 0.9, vnoise(vec2(vLocal.x * 1.1, vLocal.y * 0.28) + seed * 53.0)) * step(0.45, fract(seed * 6.7));
+      col = mix(col, vec3(0.48, 0.29, 0.19), rust * 0.55);
+      gloss = 0.16;
+    }
+  } else if (part == 2) {
+    float k = fract(seed * 17.3);
+    col = k < 0.4 ? vec3(0.42, 0.55, 0.62) : k < 0.7 ? vec3(0.62, 0.64, 0.64) : k < 0.85 ? vec3(0.34, 0.50, 0.42) : vec3(0.60, 0.34, 0.27);
+    float f = clamp(1.3 - px / 0.13, 0.0, 1.0);
+    col *= 1.0 + 0.13 * sin((kit == 1 || kit == 2 ? vLocal.y : vLocal.x) * 6.2832 / 0.27) * f;
+    gloss = 0.14;
+  } else if (part == 3) {
+    col = vec3(0.66, 0.64, 0.60) * (0.86 + 0.22 * vnoise(vLocal.xy * 0.8 + seed * 21.0));
+    if (vLocal.z > 2.0) col *= 1.0 - 0.10 * max(band(fract(vLocal.x / 1.2) - 0.5, 0.02, px / 1.2), band(fract(vLocal.y / 1.2) - 0.5, 0.02, px / 1.2));
+  } else if (part == 4) col = fract(seed * 4.9) < 0.6 ? vec3(0.80, 0.78, 0.73) : vec3(0.42, 0.31, 0.23);
+  else if (part == 5) {
+    col = vec3(0.74, 0.78, 0.82);
+    gloss = 0.7;
+  } else if (part == 6) col = fract(seed * 8.3) < 0.7 ? vec3(0.92, 0.90, 0.85) : vec3(0.80, 0.70, 0.52);
+  else {
+    col = mix(vec3(0.60, 0.66, 0.70), vec3(0.72, 0.70, 0.64), fract(seed * 13.0));
+    float f = clamp(1.3 - px / 0.13, 0.0, 1.0);
+    col *= 1.0 + 0.10 * sin((abs(n.z) > 0.5 ? vLocal.x : vLocal.x + vLocal.y) * 6.2832 / 0.3) * f;
+    float gate = band(vLocal.x, min(2.4, vDim.x * 0.2), px) * band(vLocal.z - 1.6, 1.9, px) * step(vLocal.y, -vDim.y * 0.5 + 0.05) * step(30.0, vDim.x * vDim.y);
+    col = mix(col, vec3(0.30, 0.36, 0.42), gate);
+  }
+  float sh = shade(vWorld + n * 0.22);
+  vec3 lit = sunlight(col, n, sh);
+  // Góc tường sát đất tối lại, cho nhà bám xuống nền.
+  if (n.z < 0.5) lit *= 0.74 + 0.26 * smoothstep(-0.2, 1.6, vLocal.z - wet);
+  vec3 r = reflect(-v, n);
+  vec3 sky = mix(vec3(0.88, 0.87, 0.82), vec3(0.45, 0.58, 0.74), clamp(r.z, 0.0, 1.0));
+  lit = mix(lit, sky, gloss * (0.25 + 0.5 * pow(1.0 - max(dot(n, v), 0.0), 3.0)));
+  lit += vec3(1.0, 0.92, 0.76) * gloss * pow(max(dot(r, uSun), 0.0), 40.0) * sh * 0.8;
+  // Phần tường ướt ngay trên mặt nước.
+  if (wet > 0.05) lit *= 1.0 - 0.32 * smoothstep(0.5, 0.0, vLocal.z - wet);
+  if (vSel > 0.5) lit *= 1.12;
+  gl_FragColor = vec4(haze(lit, vWorld), 1.0);
+}`;
+
+export const GROUND_VERT = /* glsl */ `
+${DEPTH_VERT}
+uniform float uLift;
+uniform vec4 uRoofNear;
+uniform vec4 uRoofWide;
+varying vec3 vWorld;
+varying vec4 vTile;
+void main() {
+  vWorld = position + vec3(0.0, 0.0, uLift);
+  vTile = vec4(uRoofNear.xy + vec2(position.x, -position.y) * uRoofNear.z, uRoofWide.xy + vec2(position.x, -position.y) * uRoofWide.z);
+  gl_Position = clipPull(vWorld);
+}`;
+
+/** Mặt đất: ảnh vệ tinh cho biết chỗ nào là cỏ, đất, sân; hạt cỏ, sỏi, khe gạch vẽ thêm bằng nhiễu nhiều cỡ. */
+export const GROUND_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+${NOISE}
+${NEAR}
+${SHADE}
+uniform sampler2D uRoofNearMap;
+uniform sampler2D uRoofNearMask;
+uniform sampler2D uRoofWideMap;
+uniform sampler2D uRoofWideMask;
+uniform vec4 uRoofNear;
+uniform vec4 uRoofWide;
+uniform vec2 uRoofNearAt;
+uniform vec2 uRoofWideAt;
+varying vec3 vWorld;
+varying vec4 vTile;
+vec4 photoAt(sampler2D map, sampler2D mask, vec2 tile, vec2 at, float radius, float bias) {
+  float inside = smoothstep(radius - 0.75, radius - 1.75, length(tile - at));
+  return vec4(texture2D(map, tile / 16.0, bias).rgb, inside * texture2D(mask, (floor(tile) + 0.5) / 16.0).r);
+}
+void main() {
+  vec4 w = photoAt(uRoofWideMap, uRoofWideMask, vTile.zw, uRoofWideAt, uRoofWide.w, 0.0);
+  vec4 k = photoAt(uRoofNearMap, uRoofNearMask, vTile.xy, uRoofNearAt, uRoofNear.w, 1.3);
+  float have = max(w.a, k.a);
+  float alpha = nearness(vWorld.xy) * have;
+  if (alpha < 0.004) discard;
+  vec3 ph = mix(w.rgb, k.rgb, k.a);
+  vec2 q = vWorld.xy;
+  float px = length(fwidth(q));
+  float L = dot(ph, vec3(0.30, 0.59, 0.11));
+  float big = vnoise(q * 0.06) * 0.6 + vnoise(q * 0.19) * 0.4;
+  float mid = vnoise(q * 0.7) * 0.6 + vnoise(q * 1.9 + 7.0) * 0.4;
+  float fine = vnoise(q * 5.2) * 0.55 + vnoise(q * 12.0 + 3.0) * 0.45;
+  float fm = clamp(1.4 - px / 0.9, 0.0, 1.0), ff = clamp(1.4 - px / 0.14, 0.0, 1.0);
+  float veg = smoothstep(0.006, 0.026, ph.g - max(ph.r * 0.97, ph.b) + (mid - 0.5) * 0.05);
+  float blue = smoothstep(0.02, 0.08, ph.b - ph.r) * (1.0 - veg);
+  float soil = smoothstep(0.06, 0.10, ph.r - ph.b + (mid - 0.5) * 0.06) * (1.0 - veg);
+  vec3 grass = mix(vec3(0.17, 0.27, 0.10), vec3(0.46, 0.55, 0.24), smoothstep(0.08, 0.46, L));
+  grass *= mix(vec3(1.0), vec3(0.80, 0.92, 0.78) + vec3(0.42, 0.30, 0.22) * big, 0.8);
+  grass *= 1.0 + (mid - 0.5) * 0.42 * fm + (fine - 0.5) * 0.62 * ff;
+  grass = mix(grass, vec3(0.50, 0.42, 0.28), smoothstep(0.74, 0.90, big + (mid - 0.5) * 0.3) * 0.55);
+  vec3 dirt = mix(vec3(0.46, 0.38, 0.28), vec3(0.64, 0.55, 0.42), smoothstep(0.2, 0.75, L));
+  dirt *= 1.0 + (mid - 0.5) * 0.22 * fm + (fine - 0.5) * 0.34 * ff;
+  // Sân gạch, xi măng: khe ô 3 m.
+  vec3 yard = vec3(mix(0.46, 0.62, smoothstep(0.2, 0.85, L))) * vec3(1.03, 1.0, 0.94);
+  vec2 g = abs(fract(q / 3.0) - 0.5);
+  yard *= 1.0 - 0.16 * smoothstep(0.485 - px / 3.0, 0.5, max(g.x, g.y)) * clamp(1.4 - px / 0.3, 0.0, 1.0);
+  yard *= 1.0 + (mid - 0.5) * 0.14 * fm + (fine - 0.5) * 0.12 * ff;
+  vec3 col = mix(mix(yard, dirt, soil), grass, veg);
+  col = mix(col, ph * (0.96 + 0.1 * mid), blue * 0.8);
+  // Giữ một phần màu ảnh để từng thửa vẫn khác nhau, bỏ bớt mảng tối do bóng sẵn trong ảnh.
+  col = mix(col, max(ph * 1.15 + 0.05, vec3(0.10, 0.13, 0.08)), 0.20);
+  float bump = (vnoise(q * 1.9) - vnoise(q * 1.9 + vec2(0.4, 0.25))) * 0.5 * fm;
+  vec3 n = normalize(vec3(bump * veg, bump * veg, 1.0));
+  vec3 lit = sunlight(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)));
+  gl_FragColor = vec4(haze(lit, vWorld), alpha);
+}`;
+
+/** Đường: `aRoad` = ngang (m, từ tim), dọc (m), nửa bề rộng, hạng; hạng âm là thành cầu. */
+export const ROAD_VERT = /* glsl */ `
+${DEPTH_VERT}
+${PROJECT}
+attribute vec4 aRoad;
+uniform float uLift;
+varying vec3 vWorld;
+varying vec4 vRoad;
+void main() {
+  vWorld = position + vec3(0.0, 0.0, uLift);
+  vRoad = aRoad;
+#ifdef SHADOW_PASS
+  gl_Position = PROJECT(vWorld);
+#else
+  gl_Position = clipPull(vWorld + normalize(uEye - vWorld) * 0.35);
+#endif
+}`;
+export const ROAD_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+${NOISE}
+${SHADE}
+uniform float uSolid;
+varying vec3 vWorld;
+varying vec4 vRoad;
+float line(float x, float w, float aa) { return smoothstep(w + aa, w - aa, abs(x)) * min(1.0, w / aa + 0.15); }
+void main() {
+  float dist = length(vWorld - uEye);
+  float a = uSolid > 0.5 ? 1.0 : smoothstep(3600.0, 1700.0, dist);
+  if (a < 0.01) discard;
+  float x = vRoad.x, s = vRoad.y, half_ = vRoad.z, rank = vRoad.w;
+  vec3 n = vec3(0.0, 0.0, 1.0);
+  vec3 col;
+  if (rank < -0.5) {
+    n = normalize(cross(dFdx(vWorld - uEye), dFdy(vWorld - uEye)));
+    if (dot(n, uEye - vWorld) < 0.0) n = -n;
+    col = vec3(0.74, 0.72, 0.67) * (0.92 + 0.10 * vnoise(vWorld.xy * 0.6));
+  } else {
+    float aa = max(fwidth(x), 0.01);
+    float fine = (vnoise(vWorld.xy * 6.0) - 0.5) * clamp(1.4 - aa / 0.12, 0.0, 1.0);
+    float worn = vnoise(vec2(x * 0.9, s * 0.05)) - 0.5;
+    if (rank < 2.5) {
+      col = vec3(0.335, 0.335, 0.34) * (1.0 + worn * 0.22 + fine * 0.22);
+      vec3 paint = vec3(0.90, 0.88, 0.80);
+      col = mix(col, paint, line(abs(x) - (half_ - 0.45), 0.08, aa) * 0.85 * step(rank, 1.5));
+      float dash = smoothstep(0.0, 0.2, fract(s / 8.0) - 0.0) * smoothstep(0.52, 0.48, fract(s / 8.0));
+      col = mix(col, rank < 0.5 ? paint : vec3(0.92, 0.80, 0.42), line(x, 0.08, aa) * dash * 0.9);
+    } else if (rank < 4.5) {
+      // Đường bê tông: khe co giãn 5 m.
+      col = vec3(0.66, 0.64, 0.59) * (1.0 + worn * 0.2 + fine * 0.14);
+      col *= 1.0 - 0.22 * line(fract(s / 5.0) * 5.0 - 2.5, 0.04, max(fwidth(s), 0.01));
+    } else col = vec3(0.60, 0.50, 0.37) * (1.0 + worn * 0.3 + fine * 0.3);
+    if (uSolid < 0.5) {
+      float rough = rank > 2.5 ? (vnoise(vWorld.xy * 0.9) - 0.5) * 0.5 : 0.0;
+      a *= smoothstep(half_ + 0.02, half_ - max(aa * 1.5, rank > 4.5 ? 0.7 : 0.15), abs(x) + rough);
+    }
+  }
+  vec3 lit = sunlight(col, n, shade(vWorld + n * 0.15));
+  gl_FragColor = vec4(haze(lit, vWorld), a);
+}`;
+
+export const FLORA_VERT = /* glsl */ `
+${DEPTH_VERT}
+${PROJECT}
+attribute float aPart;
+attribute vec4 aAt; // gốc, hạt
+attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt
+uniform float uLift;
+uniform float uClock;
+varying vec3 vWorld;
+varying vec3 vN;
+varying vec3 vLeaf;
+flat varying vec3 vKind; // phần, hạt, đậm nhạt
+void main() {
+  float c = cos(aShape.z), s = sin(aShape.z);
+  vec3 l = vec3(position.xy * aShape.x, position.z * aShape.y);
+  l.xy = vec2(l.x * c - l.y * s, l.x * s + l.y * c);
+  // Gió: ngọn đưa nhiều hơn gốc, mỗi cây lệch nhịp.
+  if (aPart < 2.5) l.xy += vec2(0.8, 0.5) * sin(uClock * 1.3 + aAt.w * 40.0 + aAt.x * 0.05) * position.z * position.z * 0.16;
+  vWorld = aAt.xyz + l + vec3(0.0, 0.0, uLift - 0.1);
+  vN = vec3(normal.x * c - normal.y * s, normal.x * s + normal.y * c, normal.z);
+  vLeaf = position * vec3(aShape.x, aShape.x, aShape.y);
+  vKind = vec3(aPart, aAt.w, aShape.w);
+  gl_Position = PROJECT(vWorld);
+}`;
+export const FLORA_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+${NOISE}
+${NEAR}
+${SHADE}
+varying vec3 vWorld;
+varying vec3 vN;
+varying vec3 vLeaf;
+flat varying vec3 vKind;
+void main() {
+  vec3 v = normalize(uEye - vWorld);
+  vec3 n = normalize(vN);
+  float seed = vKind.y;
+  vec3 col;
+  float leafy = 0.0;
+  if (vKind.x < 0.5 || (vKind.x > 1.5 && vKind.x < 2.5)) {
+    leafy = 1.0;
+    col = mix(vec3(0.19, 0.31, 0.11), vec3(0.42, 0.53, 0.19), clamp(vKind.z + (seed - 0.5) * 0.5, 0.0, 1.0));
+    float px = length(fwidth(vLeaf));
+    vec2 q = vLeaf.xy + vLeaf.z * vec2(0.7, 1.3);
+    float f = clamp(1.4 - px / 0.45, 0.0, 1.0);
+    float m = vnoise(q * 2.1 + seed * 50.0) * 0.55 + vnoise(q * 5.3) * 0.45;
+    col *= 1.0 + (m - 0.5) * 1.15 * f;
+    n = normalize(n + (vec3(m, vnoise(q * 2.1 + 9.0), 0.5) - 0.5) * 0.9 * f);
+  } else col = vKind.x < 1.5 ? vec3(0.36, 0.29, 0.22) : vec3(0.64, 0.62, 0.58);
+  if (leafy < 0.5 && dot(n, v) < 0.0) n = -n;
+  float sh = shade(vWorld + n * 0.5);
+  vec3 lit = sunlight(col, n, mix(sh, 1.0, leafy * 0.18));
+  lit += col * vec3(0.9, 0.9, 0.4) * leafy * 0.22 * max(dot(-v, uSun), 0.0);
+  lit *= mix(1.0, 0.66 + 0.40 * clamp(n.z * 0.5 + 0.5, 0.0, 1.0), leafy);
+  gl_FragColor = vec4(haze(lit, vWorld), 1.0);
+}`;
+
+/** Xe và xuồng cứu hộ: màu theo đỉnh, phóng to khi nhìn xa để còn thấy. */
+export const MOVER_VERT = /* glsl */ `
+${DEPTH_VERT}
+attribute vec3 aColor;
+uniform vec4 uMover; // vị trí, góc
+uniform float uLift;
+uniform float uClock;
+uniform float uAfloat;
+varying vec3 vWorld;
+varying vec3 vRel;
+varying vec3 vCol;
+void main() {
+  float k = clamp(distance(uEye, uMover.xyz) / 420.0, 1.0, 26.0);
+  float c = cos(uMover.w), s = sin(uMover.w);
+  vec3 l = position * k;
+  l.z += uAfloat * sin(uClock * 2.1 + position.x * 0.4) * 0.10 * k;
+  vRel = vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z);
+  vWorld = uMover.xyz + vRel + vec3(0.0, 0.0, uLift + 0.1);
+  vCol = aColor;
+  gl_Position = clipPull(vWorld);
+}`;
+export const MOVER_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+varying vec3 vWorld;
+varying vec3 vRel;
+varying vec3 vCol;
+void main() {
+  vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel)));
+  if (dot(n, uEye - vWorld) < 0.0) n = -n;
+  gl_FragColor = vec4(haze(vCol * (0.58 + 0.6 * max(dot(n, uSun), 0.0)), vWorld), 1.0);
+}`;
+/** Vệt nước sau xuồng: chữ V tỏa dần. */
+export const WAKE_VERT = /* glsl */ `
+${DEPTH_VERT}
+uniform vec4 uMover;
+uniform float uLift;
+varying vec2 vQ;
+void main() {
+  float k = clamp(distance(uEye, uMover.xyz) / 420.0, 1.0, 26.0);
+  float c = cos(uMover.w), s = sin(uMover.w);
+  vQ = position.xy;
+  vec2 l = vec2(-2.0 - position.x * 26.0, position.y * (1.4 + position.x * 7.5)) * k;
+  vec3 p = uMover.xyz + vec3(l.x * c - l.y * s, l.x * s + l.y * c, uLift + 0.12);
+  gl_Position = clipPull(p);
+}`;
+export const WAKE_FRAG = /* glsl */ `
+precision highp float;
+uniform float uClock;
+varying vec2 vQ;
+void main() {
+  float arm = smoothstep(0.30, 0.0, abs(abs(vQ.y) - 0.78));
+  float foam = smoothstep(0.5, 0.0, abs(vQ.y)) * smoothstep(0.35, 0.0, vQ.x);
+  float ripple = 0.65 + 0.35 * sin(vQ.x * 46.0 + uClock * 7.0);
+  gl_FragColor = vec4(0.95, 0.94, 0.90, max(arm * ripple, foam) * pow(1.0 - vQ.x, 1.6) * 0.75);
+}`;

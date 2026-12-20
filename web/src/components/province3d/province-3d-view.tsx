@@ -5,7 +5,7 @@
  * làm việc; "Xem demo" mới chạy cảnh bay khoảng 20 giây và luôn mang nhãn Diễn tập.
  */
 import gsap from "gsap";
-import { InfoIcon, MaximizeIcon, PlayIcon, RouteIcon, SirenIcon, XIcon } from "lucide-react";
+import { InfoIcon, MaximizeIcon, MountainIcon, PlayIcon, RouteIcon, SirenIcon, XIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,15 +20,18 @@ import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
-import { CLASS_LABEL, DATA_URL, countsAt, depthClassAt, loadWorld, pickHouse, type World3D } from "./data";
+import { CLASS_DEPTH_M, CLASS_LABEL, DATA_URL, countsAt, countsRaised, depthClassAt, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
+import { raisedDepth } from "./flood";
 import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
+import { routeTo, routeToDry, type Path } from "./network";
 import { DEPTH_TONE } from "./palette";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
 const num = new Intl.NumberFormat("vi-VN");
 const km = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+const metre = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const DAY = ["20/11", "22/11", "26/11"];
-const HOME = { center: [109.334, 12.984] as [number, number], zoom: 14.1, pitch: 62, bearing: -24 };
+const HOME = { center: [109.3368, 12.9787] as [number, number], zoom: 16.5, pitch: 63, bearing: -38 };
 const WARD_VIEW = { center: [109.345, 12.972] as [number, number], zoom: 12.5, pitch: 52, bearing: -18 };
 const LEVELS = [
   { tone: DEPTH_TONE.shallow, label: "dưới 1 m" },
@@ -36,6 +39,9 @@ const LEVELS = [
   { tone: DEPTH_TONE.deep, label: "trên 2 m" },
 ];
 
+/** Tuyến đang hiện cho căn nhà được chọn: đội tới cứu, hay đưa dân tới chỗ khô. */
+type Goal = "rescue" | "dry";
+type Plan = { goal: Goal; path: Path | null; from: string };
 type Picked = { house: number; lngLat: [number, number]; incident: IncidentView | null };
 
 const place = (i: IncidentView): [number, number] | null => (i.location.lon != null && i.location.lat != null ? [i.location.lon, i.location.lat] : null);
@@ -53,7 +59,7 @@ export function Province3DView() {
   const mapRef = useRef<MLMap | null>(null);
   const layerRef = useRef<WorldLayer | null>(null);
   const worldRef = useRef<World3D | null>(null);
-  const markerRef = useRef<{ card: Marker; team: Marker } | null>(null);
+  const markerRef = useRef<{ card: Marker } | null>(null);
   const markerCtor = useRef<typeof Marker | null>(null);
   const demoRef = useRef<gsap.core.Timeline | null>(null);
   const timeTween = useRef<gsap.core.Tween | null>(null);
@@ -62,6 +68,8 @@ export function Province3DView() {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [t, setT] = useState(0);
+  const [extra, setExtra] = useState(0);
+  const [goal, setGoal] = useState<Goal | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [routeOn, setRouteOn] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -121,9 +129,12 @@ export function Province3DView() {
     }
     const at = house >= 0 ? layer.toLngLat(w.houses.x[house], w.houses.y[house]) : place(incident!)!;
     setPicked({ house, lngLat: at, incident });
-    map.flyTo({ center: at, zoom: Math.max(map.getZoom(), 17.3), pitch: 64, duration: live.current.reduced ? 0 : 1600, essential: false });
+    // Màn hẹp: tấm thông tin che nửa dưới, nên đẩy căn nhà lên phần còn nhìn thấy.
+    const up = window.matchMedia(NARROW_QUERY).matches ? -0.1 * window.innerHeight : 0;
+    map.flyTo({ center: at, offset: [0, up], zoom: Math.max(map.getZoom(), 17.3), pitch: 64, duration: live.current.reduced ? 0 : 1600, essential: false });
   }, []);
   const pickRef = useRef(pick);
+  const pickedHouse = picked?.house ?? -1;
 
   // Dựng bản đồ một lần.
   useEffect(() => {
@@ -145,7 +156,7 @@ export function Province3DView() {
           style: sceneStyle(w.meta, ward, window.location.origin),
           ...HOME,
           minZoom: 11.2,
-          maxZoom: 18.6,
+          maxZoom: 19.6,
           maxPitch: 78,
           maxBounds: [bw + 0.01, bs + 0.01, be + 0.12, bn - 0.01],
           attributionControl: false,
@@ -155,16 +166,13 @@ export function Province3DView() {
         map = m;
         mapRef.current = m;
         worldRef.current = w;
-        m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "Copernicus EMS, Sentinel-2, GLO-30 | © OpenStreetMap, Overture" }), "bottom-left");
+        m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "Copernicus EMS, Sentinel-2, GLO-30 | Meta, WRI | © OpenStreetMap, Overture" }), "bottom-left");
         const layer = createWorldLayer(ml.MercatorCoordinate, w, { imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") });
         layerRef.current = layer;
         const card = document.createElement("div");
-        const team = document.createElement("div");
-        team.className = "size-4 border-2 border-background bg-ok shadow-float";
         markerCtor.current = ml.Marker;
         markerRef.current = {
           card: new ml.Marker({ element: card, anchor: "bottom", offset: [0, -26] }).setLngLat(HOME.center),
-          team: new ml.Marker({ element: team }).setLngLat(HOME.center),
         };
         setCardEl(card);
         detach = attachTestHook(window, "__kairos3d", { map: m, layer, world: w }, E2E_HOOKS);
@@ -277,6 +285,47 @@ export function Province3DView() {
     };
   }, [ready, routeOn, demo]);
 
+  // Tuyến tới nhà đang chọn, tính lại khi đổi nhà, đổi ngày hoặc đổi mức nước giả định.
+  const day = Math.round(t);
+  const plan = useMemo<Plan | null>(() => {
+    if (!world || !goal || pickedHouse < 0) return null;
+    const at: [number, number] = [world.houses.x[pickedHouse], world.houses.y[pickedHouse]];
+    if (goal === "dry") return { goal, path: routeToDry(world.net, at, (x, y) => spareAt(world, day, x, y), day, extra), from: "" };
+    const [x0, y0, x1, y1] = world.meta.extent;
+    const near = (teams.data ?? [])
+      .map((x) => ({ name: x.name, p: toLocal(world.meta.origin, [x.lon, x.lat]) }))
+      .filter(({ p: [x, y] }) => x > x0 && x < x1 && y > y0 && y < y1)
+      .sort((a, b) => Math.hypot(a.p[0] - at[0], a.p[1] - at[1]) - Math.hypot(b.p[0] - at[0], b.p[1] - at[1]))[0];
+    const start = near ?? { name: "Tuy Hòa", p: toLocal(world.meta.origin, world.meta.routes.safe.line[0]) };
+    return { goal, path: routeTo(world.net, start.p, at, day, extra), from: start.name };
+  }, [world, goal, pickedHouse, day, extra, teams.data]);
+
+  useEffect(() => {
+    const layer = layerRef.current;
+    const m = mapRef.current;
+    if (!ready || !layer || !m || demo || !plan?.path) return;
+    const { pts, km: long } = plan.path;
+    layer.setHouseRoute(pts);
+    const box = pts.map(([x, y]) => layer.toLngLat(x, y));
+    const lon = box.map((p) => p[0]);
+    const lat = box.map((p) => p[1]);
+    const calm = live.current.reduced;
+    m.fitBounds([[Math.min(...lon), Math.min(...lat)], [Math.max(...lon), Math.max(...lat)]], { padding: narrow ? { top: 130, right: 40, bottom: Math.round(window.innerHeight * 0.46) + 80, left: 40 } : { top: 90, right: 290, bottom: 90, left: 380 }, pitch: 50, bearing: m.getBearing(), maxZoom: 17, duration: calm ? 0 : 1800 });
+    const o = { draw: 0, go: 0 };
+    const tl = gsap.timeline();
+    tl.to(o, { draw: 1, duration: calm ? 0 : 1.6, ease: "power2.inOut", onUpdate: () => layer.setRoute("house", o.draw) }, calm ? 0 : 0.5);
+    if (calm) layer.setMover("house", 0);
+    else tl.to(o, { go: 1, duration: Math.min(Math.max(long * 2.2, 7), 26), ease: "none", repeat: -1, repeatDelay: 0.8, onUpdate: () => layer.setMover("house", o.go) });
+    return () => {
+      tl.kill();
+      layer.setMover("house", null);
+      layer.setHouseRoute(null);
+    };
+  }, [ready, plan, demo, narrow]);
+  useEffect(() => {
+    layerRef.current?.setRise(demo ? 0 : extra);
+  }, [ready, extra, demo]);
+
   // Thẻ nhỏ bám theo căn nhà đang chọn.
   useEffect(() => {
     const m = mapRef.current;
@@ -287,6 +336,12 @@ export function Province3DView() {
     else mk.remove();
   }, [picked, demo]);
 
+  /** Kéo mức nước giả định: luôn tính từ một ngày đo, không tính từ lúc nội suy. */
+  const raise = (v: number) => {
+    timeTween.current?.kill();
+    setT((x) => Math.round(x));
+    setExtra(v);
+  };
   const goTime = (v: number) => {
     timeTween.current?.kill();
     const o = { v: live.current.t };
@@ -304,7 +359,7 @@ export function Province3DView() {
     demoRef.current = null;
     const layer = layerRef.current;
     const m = mapRef.current;
-    markerRef.current?.team.remove();
+    layer?.setMover("safe", null);
     layer?.setWaterAlpha(1);
     layer?.setGrow(1);
     layer?.setRoute("safe", 0);
@@ -339,6 +394,8 @@ export function Province3DView() {
     timeTween.current?.kill();
     setPicked(null);
     setInfoOpen(false);
+    setGoal(null);
+    setExtra(0);
     setT(0);
     layer.setWaterAlpha(0);
     layer.setBeams([]);
@@ -374,8 +431,7 @@ export function Province3DView() {
       .call(fly({ center: [109.322, 13.012], zoom: 12.75, pitch: 54, bearing: -10, duration: 3600 }), [], 12.4)
       .to(o, { draw: 1, duration: 3, ease: "power1.inOut", onUpdate: () => layer.setRoute("safe", o.draw) }, 13.6)
       .call(say("Đội cứu hộ lên đường"), [], 16.8)
-      .call(() => void markerRef.current?.team.setLngLat(layer.routePoint("safe", 0)).addTo(m), [], 16.6)
-      .to(o, { team: 1, duration: 4, ease: "power1.inOut", onUpdate: () => void markerRef.current?.team.setLngLat(layer.routePoint("safe", o.team)) }, 16.8)
+      .to(o, { team: 1, duration: 4, ease: "power1.inOut", onUpdate: () => layer.setMover("safe", o.team) }, 16.8)
       .to({}, { duration: 0.8 });
   };
 
@@ -384,16 +440,22 @@ export function Province3DView() {
       if (e.key !== "Escape") return;
       if (demoRef.current) stopDemo();
       else if (infoOpen) setInfoOpen(false);
+      else if (goal) setGoal(null);
       else setPicked(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [infoOpen, stopDemo]);
+  }, [infoOpen, goal, stopDemo]);
 
   const meta = world?.meta;
-  const now = meta ? countsAt(meta.counts, demo ? 0 : t) : null;
+  const raised = useMemo(() => (world && extra > 0 ? countsRaised(world.houses, day, extra) : null), [world, day, extra]);
+  const now = meta ? (!demo && raised ? raised : countsAt(meta.counts, demo ? 0 : t)) : null;
   const rise = demo ? demo.rise : 1;
   const total = now ? Math.round((now[0] + now[1] + now[2]) * rise) : 0;
+  const more = raised && meta && !demo ? total - meta.counts[day].reduce((a, b) => a + b, 0) : 0;
+  const card = picked && world && (
+    <HouseCard world={world} picked={picked} t={t} extra={extra} plan={plan} onGoal={(g) => setGoal((x) => (x === g ? null : g))} teams={teams.data ?? []} sheet={narrow} onClose={() => setPicked(null)} />
+  );
   const exact = Math.abs(t - Math.round(t)) < 0.02;
   const nextUrgent = () => {
     if (!p1.length) return;
@@ -426,8 +488,8 @@ export function Province3DView() {
         </div>
       )}
 
-      {ready && meta && now && (
-        <section aria-label="Tình hình ngập" className={cn(DOCK_LEFT, narrow ? DOCK_SHEET : "top-0 left-14 w-[300px] rounded-br-frame border-r border-b", "gap-4 p-4")}>
+      {ready && meta && now && !(narrow && picked && !demo) && (
+        <section aria-label="Tình hình ngập" className={cn(DOCK_LEFT, narrow ? cn(DOCK_SHEET, "overflow-y-auto") : "top-0 left-14 w-[300px] rounded-br-frame border-r border-b", "gap-4 p-4")}>
           <div>
             <h1 className="text-ui-md font-semibold text-ink">Phường Đông Hòa</h1>
             <p className="mt-2 grid gap-1">
@@ -466,7 +528,8 @@ export function Province3DView() {
                   value={t}
                   onChange={(e) => {
                     timeTween.current?.kill();
-                    setT(Number(e.target.value));
+                    const v = Number(e.target.value);
+                    setT(extra > 0 ? Math.round(v) : v);
                   }}
                   aria-label="Ngày"
                   aria-valuetext={exact ? `${DAY[Math.round(t)]}/2025` : `giữa ${DAY[Math.floor(t)]} và ${DAY[Math.floor(t) + 1]}, nội suy`}
@@ -486,6 +549,22 @@ export function Province3DView() {
                   ))}
                 </div>
                 <p className="text-ui-xs text-ink-faint">{exact ? "Mô hình Copernicus từ ảnh vệ tinh" : "Nội suy giữa hai ngày đo"}</p>
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between gap-2 text-ui-sm">
+                  <label htmlFor="nuoc-len" className="text-ink">
+                    Nếu nước lên thêm
+                  </label>
+                  <output htmlFor="nuoc-len" className="font-semibold text-ink tabular">
+                    {extra > 0 ? `${metre.format(extra)} m` : "0 m"}
+                  </output>
+                </div>
+                <input id="nuoc-len" type="range" min={0} max={2} step={0.1} value={extra} onChange={(e) => raise(Number(e.target.value))} aria-valuetext={`${metre.format(extra)} mét, giả định`} className="h-6 w-full cursor-pointer accent-primary" />
+                {extra > 0 && (
+                  <p role="status" className="text-ui-xs text-ink-soft">
+                    <b className="font-semibold text-ink tabular">+{num.format(more)} nhà ngập</b>, giả định
+                  </p>
+                )}
               </div>
               {p1.length > 0 && (
                 <button
@@ -535,9 +614,13 @@ export function Province3DView() {
             <dt className="font-semibold">Nước</dt>
             <dd className="text-ink-soft">Độ sâu do mô hình Copernicus EMSR848 tính, không phải đo tại chỗ.</dd>
             <dt className="font-semibold">Nhà</dt>
-            <dd className="text-ink-soft">Vị trí thật từ Overture, gồm cả kho và chuồng. {sharp ? "Màu mái lấy từ ảnh vệ tinh; chiều cao và dáng mái là minh họa." : "Chiều cao và kiểu mái là minh họa."}</dd>
+            <dd className="text-ink-soft">Vị trí thật từ Overture, gồm cả kho và chuồng. {sharp ? "Màu mái theo ảnh vệ tinh; kiểu nhà và số tầng là minh họa." : "Kiểu nhà và số tầng là minh họa."}</dd>
             <dt className="font-semibold">Đường</dt>
             <dd className="text-ink-soft">Tính trên mạng đường Overture, ngập từ 0,5 m ngày 20/11, không tính cầu.</dd>
+            <dt className="font-semibold">Nước lên</dt>
+            <dd className="text-ink-soft">Giả định: so mực nước gần nhất với nền cao độ 30 m, không phải dự báo.</dd>
+            <dt className="font-semibold">Cây</dt>
+            <dd className="text-ink-soft">Vị trí theo chiều cao tán lá (Meta, WRI) và màu ảnh; dáng cây là minh họa.</dd>
             <dt className="font-semibold">Ảnh nền</dt>
             <dd className="text-ink-soft">{sharp ? "Ảnh vệ tinh nét, tải trực tuyến." : "Ảnh lưu sẵn, nét 10 m."}</dd>
           </dl>
@@ -559,15 +642,41 @@ export function Province3DView() {
         </div>
       )}
 
-      {cardEl && picked && world && createPortal(<HouseCard world={world} picked={picked} t={t} teams={teams.data ?? []} onClose={() => setPicked(null)} />, cardEl)}
+      {/* Màn rộng: thẻ bám theo nhà. Màn hẹp: thẻ thay chỗ tấm dưới để không che bản đồ. */}
+      {card && !narrow && cardEl && createPortal(card, cardEl)}
+      {card && narrow && !demo && <section aria-label="Nơi đang chọn" className={cn(DOCK_LEFT, DOCK_SHEET, "overflow-y-auto p-4")}>{card}</section>}
 
       {ready && ARCGIS_KEY && !sharp && <span className="sr-only">Đang dùng ảnh nền lưu sẵn</span>}
     </div>
   );
 }
 
-function HouseCard({ world, picked, t, teams, onClose }: { world: World3D; picked: Picked; t: number; teams: { name: string; lat: number; lon: number }[]; onClose: () => void }) {
-  const cls = picked.house >= 0 ? depthClassAt(world.houses, picked.house, t) : null;
+function HouseCard({
+  world,
+  picked,
+  t,
+  extra,
+  plan,
+  onGoal,
+  teams,
+  sheet,
+  onClose,
+}: {
+  world: World3D;
+  picked: Picked;
+  t: number;
+  extra: number;
+  plan: Plan | null;
+  onGoal: (g: Goal) => void;
+  teams: { name: string; lat: number; lon: number }[];
+  /** Nằm trong tấm dưới của màn hẹp: không tự vẽ khung. */
+  sheet: boolean;
+  onClose: () => void;
+}) {
+  const h = world.houses;
+  const base = picked.house >= 0 ? depthClassAt(h, picked.house, t) : null;
+  const depth = base === null ? 0 : raisedDepth(CLASS_DEPTH_M[base], h.free[Math.round(t) * h.n + picked.house], extra);
+  const cls = base === null || extra <= 0 ? base : depth < 0.05 ? 0 : depth < 0.5 ? 1 : depth < 1 ? 2 : depth < 2 ? 3 : depth < 4 ? 4 : 5;
   const tone = cls === null ? "var(--ink-faint)" : cls === 0 ? "var(--ok-ink)" : cls < 3 ? DEPTH_TONE.shallow : cls === 3 ? DEPTH_TONE.mid : DEPTH_TONE.deep;
   const inc = picked.incident;
   const rough = inc != null && !exactPlace(inc);
@@ -577,20 +686,57 @@ function HouseCard({ world, picked, t, teams, onClose }: { world: World3D; picke
       role="dialog"
       aria-label={rough ? "Nơi cần cứu" : "Nhà đang chọn"}
       onClick={(e) => e.stopPropagation()}
-      className="w-60 animate-[rise-in_200ms_ease-out] rounded-control border border-rule bg-panel p-3 text-ink shadow-float motion-reduce:animate-none"
+      className={cn("animate-[rise-in_200ms_ease-out] text-ink motion-reduce:animate-none", !sheet && "w-60 rounded-control border border-rule bg-panel p-3 shadow-float")}
     >
       <div className="flex items-start justify-between gap-2">
         <p className="flex items-center gap-2">
           <span className="h-8 w-1 rounded-full" style={{ background: tone }} aria-hidden />
           <span>
             <span className="block text-ui-xl leading-tight font-bold tabular">{rough ? (inc.location.commune ?? "Chưa rõ xã") : cls === null ? "Chưa rõ" : CLASS_LABEL[cls]}</span>
-            <span className="block text-ui-xs text-ink-soft">{rough ? "vị trí ước lượng" : cls === 0 ? "ngày đang xem" : "nước quanh nhà"}</span>
+            <span className="block text-ui-xs text-ink-soft">{rough ? "vị trí ước lượng" : extra > 0 ? `nếu nước lên ${metre.format(extra)} m` : cls === 0 ? "ngày đang xem" : "nước quanh nhà"}</span>
           </span>
         </p>
         <button type="button" onClick={onClose} aria-label="Đóng" className="-mt-1 -mr-1 grid size-8 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink">
           <XIcon className="size-4" aria-hidden />
         </button>
       </div>
+      {picked.house >= 0 && (
+        <div className="mt-3 grid gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["rescue", RouteIcon, "Đường cứu"],
+                ["dry", MountainIcon, "Chỗ khô"],
+              ] as const
+            ).map(([g, Icon, label]) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => onGoal(g)}
+                aria-pressed={plan?.goal === g}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-control border border-rule text-ui-sm font-semibold transition-colors hover:bg-secondary aria-pressed:border-primary aria-pressed:bg-secondary"
+              >
+                <Icon className="size-4" aria-hidden />
+                {label}
+              </button>
+            ))}
+          </div>
+          {plan && (
+            <p role="status" className="text-ui-sm text-ink-soft">
+              {!plan.path ? (
+                "Không tìm được đường. Gọi đội xác minh."
+              ) : (
+                <>
+                  <b className="font-semibold text-ink tabular">{plan.path.km < 1 ? `${num.format(Math.round(plan.path.km * 100) * 10)} m` : `${km.format(plan.path.km)} km`}</b>
+                  {plan.goal === "rescue" && ` từ ${plan.from}`}
+                  {plan.path.floodedKm >= 0.05 ? `, ${km.format(plan.path.floodedKm)} km ngập từ 0,5 m` : ", không đoạn nào ngập 0,5 m"}
+                  {plan.goal === "dry" && <span className="block text-ui-xs">Gợi ý theo dữ liệu, cần xác minh tại chỗ.</span>}
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      )}
       {inc && (
         <div className="mt-3 grid gap-2 border-t border-rule pt-3 text-ui-sm">
           <p>

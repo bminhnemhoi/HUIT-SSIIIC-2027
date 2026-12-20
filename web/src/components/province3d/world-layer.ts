@@ -10,8 +10,10 @@ import {
   Camera,
   Color,
   DataTexture,
+  DataUtils,
   DoubleSide,
   Frustum,
+  HalfFloatType,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   LessDepth,
@@ -30,6 +32,8 @@ import {
   AdditiveBlending,
 } from "three";
 import { CLASS_DEPTH_M, type World3D } from "./data";
+import { createDetailLayer } from "./detail-layer";
+import { createMover } from "./mover";
 import { DEPTH_TONE, ROUTE_TONE, SKY, SUN } from "./palette";
 import { createRoofImagery } from "./roof-imagery";
 import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, SHADOW_FRAG, SHADOW_VERT, WATER_FRAG, WATER_VERT } from "./shaders";
@@ -37,11 +41,18 @@ import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, S
 const CHUNK_M = 1200;
 const SHADOW_FAR_M = 4200;
 
-export type RouteKey = "safe" | "short";
+/** `safe`, `short`: tuyến dựng sẵn của phường. `house`: tuyến tính tại chỗ tới nhà đang chọn. */
+export type RouteKey = "safe" | "short" | "house";
 export type Beam = { lngLat: [number, number]; color: string; strength: number };
 
 export type WorldLayer = CustomLayerInterface & {
   setTime: (t: number) => void;
+  /** Giả định nước lên thêm bao nhiêu mét. */
+  setRise: (m: number) => void;
+  /** Đặt tuyến tới nhà đang chọn (mét cục bộ); null để bỏ. */
+  setHouseRoute: (pts: [number, number][] | null) => void;
+  /** Đặt xe hoặc xuồng tại phần `v` của tuyến; null để ẩn. */
+  setMover: (key: RouteKey, v: number | null) => void;
   /** 0 nhà chìm trong đất, 1 nhà đủ cao. */
   setGrow: (v: number) => void;
   setWaterAlpha: (v: number) => void;
@@ -57,7 +68,7 @@ export type WorldLayer = CustomLayerInterface & {
   toLngLat: (x: number, y: number) => [number, number];
   /** Cao độ mặt đất đã phóng cao (m) tại một điểm cục bộ. */
   groundAt: (x: number, y: number) => number;
-  stats: () => { calls: number; triangles: number };
+  stats: () => { calls: number; triangles: number; houses: number; flora: number };
 };
 
 export const WORLD_LAYER_ID = "toan-canh-3d";
@@ -116,6 +127,7 @@ export function createWorldLayer(
     uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
     uFogFar: { value: 21000 },
     uTime: { value: 0 },
+    uRise: { value: 0 },
     uGrow: { value: 1 },
     uSelected: { value: -1 },
     uClock: { value: 0 },
@@ -130,26 +142,38 @@ export function createWorldLayer(
   const scene = new Scene();
   const roofs = createRoofImagery(hooks.imageryUrl ?? (() => ""), origin, unit);
   const [roofNear, roofWide] = roofs.levels;
-  const houseMat = new ShaderMaterial({
-    vertexShader: HOUSE_VERT,
-    fragmentShader: HOUSE_FRAG,
-    uniforms: {
-      ...u,
-      uRoofNearMap: { value: roofNear.color },
-      uRoofNearMask: { value: roofNear.mask },
-      uRoofNear: { value: roofNear.place },
-      uRoofNearAt: { value: roofNear.center },
-      uRoofWideMap: { value: roofWide.color },
-      uRoofWideMask: { value: roofWide.mask },
-      uRoofWide: { value: roofWide.place },
-      uRoofWideAt: { value: roofWide.center },
-    },
-    side: DoubleSide,
-  });
+  const roofUniforms = {
+    uRoofNearMap: { value: roofNear.color },
+    uRoofNearMask: { value: roofNear.mask },
+    uRoofNear: { value: roofNear.place },
+    uRoofNearAt: { value: roofNear.center },
+    uRoofWideMap: { value: roofWide.color },
+    uRoofWideMask: { value: roofWide.mask },
+    uRoofWide: { value: roofWide.place },
+    uRoofWideAt: { value: roofWide.center },
+  };
+  const step = water.width / ground.w;
+  const px = (x1 - x0) / water.width;
+  // Cao độ đúng trên mặt tam giác của lưới đất, để nhà, đường, cây không hụt hay lún.
+  const groundAt = (x: number, y: number) => {
+    const c = Math.min(Math.max(((x - x0) / px - 0.5) / step, 0), ground.w - 1.001);
+    const r = Math.min(Math.max(((y1 - y) / px - 0.5) / step, 0), ground.h - 1.001);
+    const k = Math.floor(r) * ground.w + Math.floor(c);
+    const fx = c - Math.floor(c);
+    const fy = r - Math.floor(r);
+    const [a, b, d, e] = [ground.z[k], ground.z[k + 1], ground.z[k + ground.w], ground.z[k + ground.w + 1]];
+    return fx + fy <= 1 ? a + (b - a) * fx + (d - a) * fy : e + (d - e) * (1 - fx) + (b - e) * (1 - fy);
+  };
+  const detail = createDetailLayer(world, u, roofs, roofUniforms, groundAt);
+  const near = detail.shared;
+  scene.add(detail.scene);
+  const mover = createMover(u);
+  scene.add(...mover.meshes);
+  const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: { ...near, ...roofUniforms }, side: DoubleSide });
   const shadowMat = new ShaderMaterial({
     vertexShader: SHADOW_VERT,
     fragmentShader: SHADOW_FRAG,
-    uniforms: u,
+    uniforms: near,
     transparent: true,
     side: DoubleSide,
     // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
@@ -175,13 +199,17 @@ export function createWorldLayer(
     const pos = new Float32Array(ids.length * 3);
     const size = new Float32Array(ids.length * 4);
     const dep = new Float32Array(ids.length * 4);
+    const spare = new Float32Array(ids.length * 3);
     const id = new Float32Array(ids.length);
     const ward = new Float32Array(ids.length);
     const c = new Vector3();
     ids.forEach((i, j) => {
       pos.set([H.x[i], H.y[i], H.ground[i]], j * 3);
       size.set([H.length[i], H.width[i], H.eave[i], H.angle[i]], j * 4);
-      for (let d = 0; d < 3; d++) dep[j * 4 + d] = CLASS_DEPTH_M[H.depth[d * H.n + i]];
+      for (let d = 0; d < 3; d++) {
+        dep[j * 4 + d] = CLASS_DEPTH_M[H.depth[d * H.n + i]];
+        spare[j * 3 + d] = H.free[d * H.n + i];
+      }
       dep[j * 4 + 3] = H.seed[i] / 255;
       id[j] = i;
       ward[j] = H.ward[i];
@@ -191,6 +219,7 @@ export function createWorldLayer(
     g.setAttribute("aPos", new InstancedBufferAttribute(pos, 3));
     g.setAttribute("aSize", new InstancedBufferAttribute(size, 4));
     g.setAttribute("aDepth", new InstancedBufferAttribute(dep, 4));
+    g.setAttribute("aFree", new InstancedBufferAttribute(spare, 3));
     g.setAttribute("aId", new InstancedBufferAttribute(id, 1));
     g.setAttribute("aWard", new InstancedBufferAttribute(ward, 1));
     g.instanceCount = ids.length;
@@ -209,8 +238,6 @@ export function createWorldLayer(
   depthTex.minFilter = LinearMipmapLinearFilter;
   depthTex.generateMipmaps = true;
   depthTex.needsUpdate = true;
-  const step = water.width / ground.w;
-  const px = (x1 - x0) / water.width;
   const vp = new Float32Array(ground.w * ground.h * 3);
   const vuv = new Float32Array(ground.w * ground.h * 2);
   const wetAt = new Uint8Array(ground.w * ground.h);
@@ -228,6 +255,13 @@ export function createWorldLayer(
           }
         }
     }
+  // Vùng khô nhưng trũng có thể ngập khi giả định nước lên thêm, nên lưới nước phủ sẵn.
+  for (let k = 0; k < wetAt.length; k++) if (world.free.some((f) => f[k] > -2.6)) wetAt[k] = 1;
+  const freeHalf = new Uint16Array(ground.w * ground.h * 4);
+  for (let k = 0; k < ground.w * ground.h; k++) for (let d = 0; d < 3; d++) freeHalf[k * 4 + d] = DataUtils.toHalfFloat(world.free[d][k]);
+  const freeTex = new DataTexture(freeHalf, ground.w, ground.h, RGBAFormat, HalfFloatType);
+  freeTex.magFilter = freeTex.minFilter = LinearFilter;
+  freeTex.needsUpdate = true;
   const index: number[] = [];
   for (let r = 0; r < ground.h - 1; r++)
     for (let c = 0; c < ground.w - 1; c++) {
@@ -243,7 +277,7 @@ export function createWorldLayer(
   const waterMat = new ShaderMaterial({
     vertexShader: WATER_VERT,
     fragmentShader: WATER_FRAG,
-    uniforms: { ...u, uDepth: { value: depthTex } },
+    uniforms: { ...near, uDepth: { value: depthTex }, uFree: { value: freeTex }, uFreeMap: { value: new Vector4(water.width, water.height, ground.w, ground.h) } },
     transparent: true,
     depthWrite: false,
     blending: NormalBlending,
@@ -272,16 +306,6 @@ export function createWorldLayer(
   beams.renderOrder = 3;
   scene.add(beams);
 
-  const groundAt = (x: number, y: number) => {
-    const c = Math.min(Math.max(((x - x0) / px - 0.5) / step, 0), ground.w - 1.001);
-    const r = Math.min(Math.max(((y1 - y) / px - 0.5) / step, 0), ground.h - 1.001);
-    const ci = Math.floor(c);
-    const ri = Math.floor(r);
-    const z = (a: number, b: number) => ground.z[b * ground.w + a];
-    const fx = c - ci;
-    const fy = r - ri;
-    return (z(ci, ri) * (1 - fx) + z(ci + 1, ri) * fx) * (1 - fy) + (z(ci, ri + 1) * (1 - fx) + z(ci + 1, ri + 1) * fx) * fy;
-  };
   const toLocal = ([lng, lat]: [number, number]): [number, number] => {
     const m = mercator.fromLngLat([lng, lat], 0);
     return [(m.x - origin.x) / unit, (origin.y - m.y) / unit];
@@ -296,9 +320,8 @@ export function createWorldLayer(
     if (c < 0 || r < 0 || c >= water.width || r >= water.height) return 0;
     return water.data[(r * water.width + c) * 4] * 0.02;
   };
-  const makeRoute = (key: RouteKey) => {
+  const makeRoute = (key: RouteKey, raw: [number, number][]) => {
     // Chia đoạn 30 m để dải bám địa hình và mặt nước.
-    const raw = meta.routes[key].line.map(toLocal);
     const pts: [number, number][] = [raw[0]];
     for (let i = 1; i < raw.length; i++) {
       const [ax, ay] = raw[i - 1];
@@ -349,7 +372,16 @@ export function createWorldLayer(
       const f = (s - cum[i - 1]) / Math.max(cum[i] - cum[i - 1], 1e-6);
       return toLngLat(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f);
     };
-    return { mesh, g, m, draw: own.uDraw, at };
+    /** Vị trí và hướng đi tại phần `v`. */
+    const pose = (v: number) => {
+      const s = Math.min(Math.max(v, 0), 1) * total;
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < s) i++;
+      const [a, b] = [pts[i - 1], pts[i]];
+      const f = (s - cum[i - 1]) / Math.max(cum[i] - cum[i - 1], 1e-6);
+      return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, angle: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+    };
+    return { mesh, g, m, draw: own.uDraw, at, pose };
   };
   const set = <T,>(slot: { value: T }, v: T) => {
     if (slot.value === v) return;
@@ -357,7 +389,19 @@ export function createWorldLayer(
     map?.triggerRepaint();
   };
 
-  const routes = { safe: makeRoute("safe"), short: makeRoute("short") };
+  type Route = ReturnType<typeof makeRoute>;
+  const routes: Record<RouteKey, Route | null> = {
+    safe: makeRoute("safe", meta.routes.safe.line.map(toLocal)),
+    short: makeRoute("short", meta.routes.short.line.map(toLocal)),
+    house: null,
+  };
+  const dropRoute = (r: Route | null) => {
+    if (!r) return;
+    scene.remove(r.mesh);
+    r.g.dispose();
+    r.m.dispose();
+  };
+  let canvasSize = "";
 
   return {
     id: WORLD_LAYER_ID,
@@ -393,31 +437,57 @@ export function createWorldLayer(
       u.uLift.value = 0.3 + Math.max(eye.z, 0) * 0.0012;
       if (motion) u.uClock.value = ((performance.now() - startedAt) / 1000) % 3600;
       renderer.resetState();
-      let loadingRoofs = false;
-      if (hooks.imageryUrl && map) {
+      // Đổi cỡ màn hoặc hạ độ phân giải thì khung vẽ phải theo.
+      const canvas = renderer.domElement;
+      const size = `${canvas.width}x${canvas.height}`;
+      if (canvasSize !== size) {
+        canvasSize = size;
+        renderer.setViewport(0, 0, canvas.width, canvas.height);
+      }
+      let busy = false;
+      if (map) {
         const c = map.getCenter();
-        loadingRoofs = roofs.update(renderer, mercator.fromLngLat(c, 0), map.getZoom());
+        if (hooks.imageryUrl) busy = roofs.update(renderer, mercator.fromLngLat(c, 0), map.getZoom());
+        const [x, y] = toLocal([c.lng, c.lat]);
+        const far = Math.hypot(eye.x - x, eye.y - y, eye.z - groundAt(x, y));
+        busy = detail.update(renderer, { x, y }, u.uGrow.value < 0.99 ? Infinity : far, eye.z) || busy;
       }
       renderer.render(scene, camera);
       drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
-      if (motion || loadingRoofs) map?.triggerRepaint();
+      if (motion || busy) map?.triggerRepaint();
     },
     onRemove() {
       roofs.dispose();
+      detail.dispose();
+      mover.dispose();
+      freeTex.dispose();
       for (const c of chunks) c.house.geometry.dispose();
       waterGeo.dispose();
       beamGeo.dispose();
       depthTex.dispose();
-      for (const r of Object.values(routes)) {
-        r.g.dispose();
-        r.m.dispose();
-      }
+      for (const r of Object.values(routes)) dropRoute(r);
       for (const m of [houseMat, shadowMat, waterMat, beamMat]) m.dispose();
       renderer?.dispose();
       renderer = null;
       map = null;
     },
     setTime: (t) => set(u.uTime, Math.min(Math.max(t, 0), 2)),
+    setRise: (m) => set(u.uRise, m),
+    setHouseRoute(pts) {
+      dropRoute(routes.house);
+      routes.house = pts && pts.length > 1 ? makeRoute("house", pts) : null;
+      map?.triggerRepaint();
+    },
+    setMover(key, v) {
+      const r = routes[key];
+      if (v == null || !r) mover.hide();
+      else {
+        const p = r.pose(v);
+        const d = waterAt(p.x, p.y);
+        mover.place(p.x, p.y, groundAt(p.x, p.y) + d, p.angle, d > 0.5);
+      }
+      map?.triggerRepaint();
+    },
     setGrow: (v) => set(u.uGrow, v),
     setWaterAlpha: (v) => set(u.uWaterAlpha, v),
     setSelected: (i) => set(u.uSelected, i),
@@ -439,21 +509,24 @@ export function createWorldLayer(
       map?.triggerRepaint();
     },
     setRoute(key, v) {
-      routes[key].mesh.visible = v > 0;
-      set(routes[key].draw, v);
+      const r = routes[key];
+      if (!r) return;
+      r.mesh.visible = v > 0;
+      set(r.draw, v);
     },
-    routePoint: (key, v) => routes[key].at(v),
+    routePoint: (key, v) => routes[key]?.at(v) ?? meta.origin,
     setMotion(on) {
       motion = on;
       map?.triggerRepaint();
     },
     setShadows(on) {
       shadowsOn = on;
+      detail.setShadows(on);
       map?.triggerRepaint();
     },
     toLocal,
     toLngLat,
     groundAt,
-    stats: () => drawn,
+    stats: () => ({ ...drawn, ...detail.stats() }),
   };
 }

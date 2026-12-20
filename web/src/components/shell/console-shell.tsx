@@ -426,7 +426,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
         )}
         <span>
           <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span
-            className={cn("text-ink-soft", strip && "max-[1180px]:sr-only", strip && (h?.ledger_entries ?? 0) > 999 && "sr-only")}
+            className={cn("text-ink-soft", strip && "max-[1180px]:sr-only", strip && (scenario || (h?.ledger_entries ?? 0) > 999) && "sr-only")}
           >
             nhật ký
           </span>
@@ -449,7 +449,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
         aria-label="Vai trò demo"
         className={cn(
           "min-w-0 border-0 text-ui-sm font-semibold text-ink shadow-none",
-          strip ? "ml-auto h-full! rounded-none bg-transparent px-2 hover:bg-secondary" : "chrome-surface h-9! rounded-full px-3",
+          strip ? "ml-auto h-full! gap-1 rounded-none bg-transparent pr-1.5 pl-2 hover:bg-secondary" : "chrome-surface h-9! rounded-full px-3",
         )}
       >
         <SelectValue />
@@ -515,7 +515,7 @@ function TopBar({ pathname }: { pathname: string }) {
     <header
       className={cn(
         DOCK_RIGHT,
-        "w-[400px] rounded-bl-frame border-l max-[1180px]:w-[372px] max-[860px]:left-0 max-[860px]:w-auto max-[860px]:rounded-none max-[860px]:border-l-0",
+        "w-[424px] rounded-bl-frame border-l max-[1180px]:w-[372px] max-[860px]:left-0 max-[860px]:w-auto max-[860px]:rounded-none max-[860px]:border-l-0",
       )}
     >
       <p className="sr-only">{CONTEXT[key] ?? PRODUCT_NAME}</p>

@@ -23,4 +23,9 @@ test("toan canh 3d: canh hien, demo bam moi chay va bo qua duoc", async ({ page 
   await expect(page.getByRole("button", { name: "26/11" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Đường cứu" }).click();
   await expect(page.getByText(/Tránh ngập/)).toBeVisible();
+
+  // Nước lên thêm là giả định: số nhà ngập tăng và có nhãn.
+  await page.getByRole("button", { name: "20/11" }).click();
+  await page.getByLabel("Nếu nước lên thêm").fill("1");
+  await expect(page.getByText(/nhà ngập, giả định/)).toBeVisible();
 });

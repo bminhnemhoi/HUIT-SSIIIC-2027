@@ -10,8 +10,10 @@ const TILE = 256;
 const MAX_LOADING = 8;
 const UPLOADS_PER_FRAME = 2;
 const FADE_STEP = 16;
+/** Cạnh bản thu nhỏ của một ô giữ trong bộ nhớ để đọc màu mái và chỗ có cây xanh. */
+const PX = 64;
 
-type Slot = { key: string; state: "empty" | "loading" | "ready" | "failed"; bitmap?: ImageBitmap; retryAt: number };
+type Slot = { key: string; state: "empty" | "loading" | "ready" | "failed"; bitmap?: ImageBitmap; retryAt: number; px?: Uint8ClampedArray };
 export type RoofLevel = ReturnType<typeof createLevel>;
 
 /** `origin` là gốc cục bộ theo Mercator [0, 1]; `unit` là số đơn vị Mercator trên một mét. */
@@ -52,11 +54,14 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
   const levels = [createLevel(18, 6.5, 15, origin, unit), createLevel(16, 7.5, 13.2, origin, unit)];
   const abort = new AbortController();
   let loading = 0;
+  let version = 0;
+  const probe = typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(PX, PX).getContext("2d", { willReadFrequently: true });
 
   const request = (l: RoofLevel, s: Slot, x: number, y: number) => {
     const key = `${x}/${y}`;
     s.bitmap?.close();
     s.bitmap = undefined;
+    s.px = undefined;
     s.key = key;
     s.state = "loading";
     loading++;
@@ -64,8 +69,13 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
       .then((bmp) => {
-        if (s.key === key && !abort.signal.aborted) s.bitmap = bmp;
-        else bmp.close();
+        if (s.key !== key || abort.signal.aborted) return bmp.close();
+        s.bitmap = bmp;
+        if (l === levels[0] && probe) {
+          probe.drawImage(bmp, 0, 0, PX, PX);
+          s.px = probe.getImageData(0, 0, PX, PX).data;
+          version++;
+        }
       })
       .catch(() => {
         if (s.key !== key) return;
@@ -77,6 +87,28 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
 
   return {
     levels,
+    /** Tăng mỗi khi có thêm ô ảnh gần, để lớp chi tiết biết mà dựng lại. */
+    version: () => version,
+    /** Màu ảnh (0–1) tại một điểm cục bộ; null khi ô chưa về. Trung bình 3 × 3 điểm, mỗi điểm khoảng 2,3 m. */
+    colorAt(x: number, y: number, wide = 1): { r: number; g: number; b: number } | null {
+      const l = levels[0];
+      const tx = l.place.x + x * l.place.z;
+      const ty = l.place.y - y * l.place.z;
+      const [ix, iy] = [Math.floor(tx), Math.floor(ty)];
+      const s = l.slots[tileSlot(ix, iy)];
+      if (!s.px || s.key !== `${ix + l.base[0]}/${iy + l.base[1]}`) return null;
+      const [cx, cy] = [Math.floor((tx - ix) * PX), Math.floor((ty - iy) * PX)];
+      let [r, g, b, n] = [0, 0, 0, 0];
+      for (let j = -wide; j <= wide; j++)
+        for (let i = -wide; i <= wide; i++) {
+          const k = (Math.min(Math.max(cy + j, 0), PX - 1) * PX + Math.min(Math.max(cx + i, 0), PX - 1)) * 4;
+          r += s.px[k];
+          g += s.px[k + 1];
+          b += s.px[k + 2];
+          n += 255;
+        }
+      return { r: r / n, g: g / n, b: b / n };
+    },
     /** Gọi mỗi khung hình: xin ô còn thiếu quanh điểm nhìn, đưa ô đã tải lên card đồ họa, cho hiện dần. Trả về true khi còn việc. */
     update(renderer: WebGLRenderer, at: { x: number; y: number }, zoom: number): boolean {
       let busy = false;

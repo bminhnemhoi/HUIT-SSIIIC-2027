@@ -2,6 +2,9 @@
  * Dữ liệu màn Toàn cảnh 3D (Đông Hòa), dựng sẵn bằng `data/tools/build_toan_canh_3d.py` vào web/public/geo3d.
  * Nhà: 18 byte một căn (6 số uint16 rồi 6 số uint8). Nước: ảnh ba kênh, mỗi kênh một ngày đo.
  */
+import { headroom, raisedDepth, sampleGrid } from "./flood";
+import { fillSpare, parseNet, type Net, type NetFile } from "./network";
+
 export const DATA_URL = "/geo3d/dong-hoa";
 
 export type Route3D = { km: number; floodedKm: number; line: [number, number][] };
@@ -17,6 +20,8 @@ export type Meta3D = {
   baseBounds: [number, number, number, number];
   exaggeration: number;
   routes: { short: Route3D; safe: Route3D };
+  /** Khu có cây đo từ bản đồ chiều cao tán lá: tây, nam, đông, bắc (mét cục bộ). */
+  detail: { bounds: [number, number, number, number]; trees: number };
 };
 
 export type Houses = {
@@ -34,6 +39,8 @@ export type Houses = {
   depth: Uint8Array;
   ward: Uint8Array;
   seed: Uint8Array;
+  /** Mực dư (m) từng ngày khi giả định nước lên thêm, xếp như `depth`. */
+  free: Float32Array;
 };
 
 export function parseHouses(buf: ArrayBuffer, meta: Meta3D): Houses {
@@ -43,7 +50,7 @@ export function parseHouses(buf: ArrayBuffer, meta: Meta3D): Houses {
   const b = new Uint8Array(buf, n * 12, n * 6);
   const [x0, y0, x1, y1] = meta.extent;
   const f = () => new Float32Array(n);
-  const h: Houses = { n, x: f(), y: f(), length: f(), width: f(), angle: f(), ground: f(), eave: f(), depth: new Uint8Array(n * 3), ward: new Uint8Array(n), seed: new Uint8Array(n) };
+  const h: Houses = { n, x: f(), y: f(), length: f(), width: f(), angle: f(), ground: f(), eave: f(), depth: new Uint8Array(n * 3), ward: new Uint8Array(n), seed: new Uint8Array(n), free: new Float32Array(n * 3) };
   for (let i = 0; i < n; i++) {
     const p = i * 6;
     h.x[i] = x0 + (a[p] / 65535) * (x1 - x0);
@@ -108,7 +115,61 @@ async function pixels(url: string): Promise<ImageData> {
   return ctx.getImageData(0, 0, bmp.width, bmp.height);
 }
 
-export type World3D = { meta: Meta3D; houses: Houses; water: ImageData; ground: { w: number; h: number; z: Float32Array } };
+/** Cây: x, y, cao, bán kính tán (m) và hạt ngẫu nhiên 0–1. */
+export type Trees = { n: number; v: Float32Array };
+export function parseTrees(buf: ArrayBuffer, meta: Meta3D): Trees {
+  const n = meta.detail.trees;
+  const a = new Uint16Array(buf, 0, n * 2);
+  const b = new Uint8Array(buf, n * 4, n * 4);
+  const [x0, y0, x1, y1] = meta.detail.bounds;
+  const v = new Float32Array(n * 5);
+  for (let i = 0; i < n; i++) {
+    v[i * 5] = x0 + (a[i * 2] / 65535) * (x1 - x0);
+    v[i * 5 + 1] = y0 + (a[i * 2 + 1] / 65535) * (y1 - y0);
+    v[i * 5 + 2] = b[i * 4] * 0.1;
+    v[i * 5 + 3] = b[i * 4 + 1] * 0.05;
+    v[i * 5 + 4] = b[i * 4 + 2] / 255;
+  }
+  return { n, v };
+}
+
+/** Số nhà ngập trong phường (ba mức) khi nước ngày `day` lên thêm `rise` mét. */
+export function countsRaised(h: Houses, day: number, rise: number): [number, number, number] {
+  const c: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < h.n; i++) {
+    if (!h.ward[i]) continue;
+    const d = raisedDepth(CLASS_DEPTH_M[h.depth[day * h.n + i]], h.free[day * h.n + i], rise);
+    if (d > 0.04) c[d < 1 ? 0 : d < 2 ? 1 : 2]++;
+  }
+  return c;
+}
+
+/** Kinh vĩ độ sang mét cục bộ quanh `origin`: Web Mercator chia tỉ lệ tại gốc, cùng hệ với lớp vẽ 3D. */
+export function toLocal(origin: [number, number], [lng, lat]: [number, number]): [number, number] {
+  const rad = Math.PI / 180;
+  const y = (v: number) => Math.log(Math.tan(Math.PI / 4 + (v * rad) / 2));
+  const k = 6371008.8 * Math.cos(origin[1] * rad);
+  return [(lng - origin[0]) * rad * k, (y(lat) - y(origin[1])) * k];
+}
+
+/** Mực dư (m) tại một điểm cục bộ vào ngày `day`. */
+export function spareAt(w: Pick<World3D, "meta" | "ground" | "free" | "water">, day: number, x: number, y: number): number {
+  const [x0, , x1, y1] = w.meta.extent;
+  const cell = (x1 - x0) / w.ground.w;
+  const half = (0.5 * w.ground.w) / w.water.width;
+  return sampleGrid(w.ground, w.free[day], (x - x0) / cell - half, (y1 - y) / cell - half);
+}
+
+export type World3D = {
+  meta: Meta3D;
+  houses: Houses;
+  water: ImageData;
+  ground: { w: number; h: number; z: Float32Array };
+  net: Net;
+  trees: Trees;
+  /** Mực dư từng ngày trên lưới mặt đất. */
+  free: Float32Array[];
+};
 
 export async function loadWorld(signal: AbortSignal): Promise<World3D> {
   const get = async (f: string) => {
@@ -117,8 +178,33 @@ export async function loadWorld(signal: AbortSignal): Promise<World3D> {
     return r;
   };
   const meta = (await (await get("meta.json")).json()) as Meta3D;
-  const [buf, water, g] = await Promise.all([get("houses.bin").then((r) => r.arrayBuffer()), pixels(`${DATA_URL}/water.png`), pixels(`${DATA_URL}/ground.png`)]);
-  const z = new Float32Array(g.width * g.height);
-  for (let i = 0; i < z.length; i++) z[i] = (g.data[i * 4] * 256 + g.data[i * 4 + 1]) * 0.05 * meta.exaggeration;
-  return { meta, houses: parseHouses(buf, meta), water, ground: { w: g.width, h: g.height, z } };
+  const [buf, treeBuf, net, water, g] = await Promise.all([
+    get("houses.bin").then((r) => r.arrayBuffer()),
+    get("trees.bin").then((r) => r.arrayBuffer()),
+    get("net.json").then((r) => r.json() as Promise<NetFile>),
+    pixels(`${DATA_URL}/water.png`),
+    pixels(`${DATA_URL}/ground.png`),
+  ]);
+  const size = g.width * g.height;
+  const z = new Float32Array(size);
+  const real = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    real[i] = (g.data[i * 4] * 256 + g.data[i * 4 + 1]) * 0.05;
+    z[i] = real[i] * meta.exaggeration;
+  }
+  const step = water.width / g.width;
+  const free = [0, 1, 2].map((d) => {
+    const depth = new Float32Array(size);
+    for (let r = 0; r < g.height; r++) for (let c = 0; c < g.width; c++) depth[r * g.width + c] = water.data[(r * step * water.width + c * step) * 4 + d] * 0.02;
+    return headroom({ w: g.width, h: g.height }, real, depth);
+  });
+  const houses = parseHouses(buf, meta);
+  const [x0, , , y1] = meta.extent;
+  const cell = ((meta.extent[2] - x0) / water.width) * step;
+  for (let i = 0; i < houses.n; i++)
+    for (let d = 0; d < 3; d++) houses.free[d * houses.n + i] = Math.min(sampleGrid({ w: g.width, h: g.height }, free[d], (houses.x[i] - x0) / cell - 0.5 / step, (y1 - houses.y[i]) / cell - 0.5 / step), -0.05);
+  const ground = { w: g.width, h: g.height, z };
+  const roads = parseNet(net);
+  fillSpare(roads, (d, x, y) => spareAt({ meta, ground, free, water }, d, x, y));
+  return { meta, houses, water, ground, net: roads, trees: parseTrees(treeBuf, meta), free };
 }
