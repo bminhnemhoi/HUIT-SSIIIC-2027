@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import {
+  BoxIcon,
   CircleAlertIcon,
   FileTextIcon,
   GlobeIcon,
@@ -41,6 +42,7 @@ const NAV: NavItem[] = [
   { href: "/doi", label: "Thẻ nhiệm vụ của đội", short: "Đội", icon: UsersRoundIcon, mobile: true },
   { href: "/bao-cao", label: "Báo cáo và nhật ký", short: "Báo cáo", icon: FileTextIcon, mobile: true },
   { href: "/dien-tap", label: "Diễn tập và phát lại", short: "Diễn tập", icon: HistoryIcon, mobile: true },
+  { href: "/toan-canh", label: "Toàn cảnh 3D Đông Hòa", short: "Toàn cảnh", icon: BoxIcon },
   { href: "/ca-nuoc", label: "Atlas cả nước (mô phỏng)", short: "Cả nước", icon: GlobeIcon },
   { href: "/tinh", label: "Trung tâm tỉnh (mô phỏng)", short: "Tỉnh", icon: HexagonIcon },
 ];
@@ -58,6 +60,7 @@ const CONTEXT: Record<string, string> = {
   "/doi": "Hiện trường",
   "/bao-cao": "Báo cáo",
   "/dien-tap": "Diễn tập",
+  "/toan-canh": "Toàn cảnh 3D",
   "/ca-nuoc": "Toàn quốc",
   "/tinh": "Trung tâm tỉnh",
 };

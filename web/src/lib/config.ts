@@ -53,3 +53,9 @@ export const MAP_MAX_ZOOM = 17;
  * cần sửa số này.
  */
 export const SA_BAN_MAX_ZOOM = MAP_MAX_ZOOM;
+
+/**
+ * Khóa ArcGIS Location Platform cho ảnh vệ tinh nét của màn Toàn cảnh 3D (tùy chọn, chỉ quyền xem bản đồ nền). Không có
+ * khóa hoặc mất mạng thì màn này dùng ảnh Sentinel-2 lưu sẵn trong `public/geo3d`.
+ */
+export const ARCGIS_KEY = process.env.NEXT_PUBLIC_ARCGIS_KEY ?? "";

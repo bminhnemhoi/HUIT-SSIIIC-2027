@@ -1,0 +1,435 @@
+/**
+ * Lớp tùy biến MapLibre vẽ nhà, bóng đổ, mặt nước và cột sáng bằng three.js, chung bộ đệm độ sâu với địa hình.
+ * Nhà chia mảng 1,2 km: mảng ngoài tầm nhìn bỏ qua, mảng xa không vẽ bóng; chi tiết cửa và mái tôn tan dần theo khoảng
+ * cách ngay trong shader nên không có cú "bật" khi lại gần.
+ */
+import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from "maplibre-gl";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Camera,
+  Color,
+  DataTexture,
+  DoubleSide,
+  Frustum,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  LessDepth,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Matrix4,
+  Mesh,
+  NormalBlending,
+  RGBAFormat,
+  Scene,
+  ShaderMaterial,
+  Sphere,
+  Vector3,
+  Vector4,
+  WebGLRenderer,
+  AdditiveBlending,
+} from "three";
+import { CLASS_DEPTH_M, type World3D } from "./data";
+import { DEPTH_TONE, ROUTE_TONE, SKY, SUN } from "./palette";
+import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, SHADOW_FRAG, SHADOW_VERT, WATER_FRAG, WATER_VERT } from "./shaders";
+
+const CHUNK_M = 1200;
+const SHADOW_FAR_M = 4200;
+
+export type RouteKey = "safe" | "short";
+export type Beam = { lngLat: [number, number]; color: string; strength: number };
+
+export type WorldLayer = CustomLayerInterface & {
+  setTime: (t: number) => void;
+  /** 0 nhà chìm trong đất, 1 nhà đủ cao. */
+  setGrow: (v: number) => void;
+  setWaterAlpha: (v: number) => void;
+  setSelected: (i: number) => void;
+  setBeams: (beams: Beam[], height?: number) => void;
+  /** Hiện tuyến tới phần `v` (0–1) chiều dài; 0 là ẩn. */
+  setRoute: (key: RouteKey, v: number) => void;
+  /** Điểm trên tuyến tại phần `v`, để đặt dấu đội đang đi. */
+  routePoint: (key: RouteKey, v: number) => [number, number];
+  setMotion: (on: boolean) => void;
+  setShadows: (on: boolean) => void;
+  toLocal: (lngLat: [number, number]) => [number, number];
+  toLngLat: (x: number, y: number) => [number, number];
+  /** Cao độ mặt đất đã phóng cao (m) tại một điểm cục bộ. */
+  groundAt: (x: number, y: number) => number;
+  stats: () => { calls: number; triangles: number };
+};
+
+export const WORLD_LAYER_ID = "toan-canh-3d";
+
+function houseTemplate() {
+  const p: number[] = [];
+  const n: number[] = [];
+  const part: number[] = [];
+  const tri = (a: number[], b: number[], c: number[], nn: number[], k: number) => {
+    p.push(...a, ...b, ...c);
+    n.push(...nn, ...nn, ...nn);
+    part.push(k, k, k);
+  };
+  const quad = (a: number[], b: number[], c: number[], d: number[], nn: number[], k: number) => {
+    tri(a, b, c, nn, k);
+    tri(a, c, d, nn, k);
+  };
+  const h = 0.5;
+  quad([-h, -h, 0], [h, -h, 0], [h, -h, 1], [-h, -h, 1], [0, -1, 0], 0);
+  quad([h, h, 0], [-h, h, 0], [-h, h, 1], [h, h, 1], [0, 1, 0], 0);
+  quad([h, -h, 0], [h, h, 0], [h, h, 1], [h, -h, 1], [1, 0, 0], 0);
+  quad([-h, h, 0], [-h, -h, 0], [-h, -h, 1], [-h, h, 1], [-1, 0, 0], 0);
+  tri([h, -h, 1], [h, h, 1], [h, 0, 2], [1, 0, 0], 2);
+  tri([-h, h, 1], [-h, -h, 1], [-h, 0, 2], [-1, 0, 0], 2);
+  quad([-h, -h, 1], [h, -h, 1], [h, 0, 2], [-h, 0, 2], [0, -1, 1], 1);
+  quad([h, h, 1], [-h, h, 1], [-h, 0, 2], [h, 0, 2], [0, 1, 1], 1);
+  return { position: new BufferAttribute(new Float32Array(p), 3), normal: new BufferAttribute(new Float32Array(n), 3), part: new BufferAttribute(new Float32Array(part), 1) };
+}
+
+export function createWorldLayer(
+  mercator: typeof import("maplibre-gl").MercatorCoordinate,
+  world: World3D,
+  hooks: { onError?: (e: unknown) => void } = {},
+): WorldLayer {
+  const { meta, houses: H, ground, water } = world;
+  const [x0, y0, x1, y1] = meta.extent;
+  const origin = mercator.fromLngLat(meta.origin, 0);
+  const unit = origin.meterInMercatorCoordinateUnits();
+  const local = new Matrix4().makeTranslation(origin.x, origin.y, 0).scale(new Vector3(unit, -unit, unit));
+
+  let map: MLMap | null = null;
+  let renderer: WebGLRenderer | null = null;
+  let motion = true;
+  let shadowsOn = true;
+  const startedAt = performance.now();
+  const camera = new Camera();
+  const mvp = new Matrix4();
+  const frustum = new Frustum();
+  const eye = new Vector3();
+  const eye4 = new Vector4();
+  let drawn = { calls: 0, triangles: 0 };
+
+  const u = {
+    uEye: { value: eye },
+    uSun: { value: new Vector3(...SUN).normalize() },
+    uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
+    uFogFar: { value: 21000 },
+    uTime: { value: 0 },
+    uGrow: { value: 1 },
+    uSelected: { value: -1 },
+    uClock: { value: 0 },
+    uLift: { value: 0.35 },
+    uWaterAlpha: { value: 1 },
+    uBeam: { value: 1 },
+    uShallow: { value: new Color().setStyle(DEPTH_TONE.shallow, "srgb-linear") },
+    uMid: { value: new Color().setStyle(DEPTH_TONE.mid, "srgb-linear") },
+    uDeep: { value: new Color().setStyle(DEPTH_TONE.deep, "srgb-linear") },
+  };
+
+  const scene = new Scene();
+  const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
+  const shadowMat = new ShaderMaterial({
+    vertexShader: SHADOW_VERT,
+    fragmentShader: SHADOW_FRAG,
+    uniforms: u,
+    transparent: true,
+    side: DoubleSide,
+    // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
+    depthWrite: true,
+    depthFunc: LessDepth,
+  });
+
+  // Gom nhà theo mảng.
+  const buckets = new Map<string, number[]>();
+  for (let i = 0; i < H.n; i++) {
+    const k = `${Math.floor((H.x[i] - x0) / CHUNK_M)}:${Math.floor((H.y[i] - y0) / CHUNK_M)}`;
+    const b = buckets.get(k);
+    if (b) b.push(i);
+    else buckets.set(k, [i]);
+  }
+  const tpl = houseTemplate();
+  const chunks: { sphere: Sphere; house: Mesh; shadow: Mesh }[] = [];
+  for (const ids of buckets.values()) {
+    const g = new InstancedBufferGeometry();
+    g.setAttribute("position", tpl.position);
+    g.setAttribute("normal", tpl.normal);
+    g.setAttribute("aPart", tpl.part);
+    const pos = new Float32Array(ids.length * 3);
+    const size = new Float32Array(ids.length * 4);
+    const dep = new Float32Array(ids.length * 4);
+    const id = new Float32Array(ids.length);
+    const ward = new Float32Array(ids.length);
+    const c = new Vector3();
+    ids.forEach((i, j) => {
+      pos.set([H.x[i], H.y[i], H.ground[i]], j * 3);
+      size.set([H.length[i], H.width[i], H.eave[i], H.angle[i]], j * 4);
+      for (let d = 0; d < 3; d++) dep[j * 4 + d] = CLASS_DEPTH_M[H.depth[d * H.n + i]];
+      dep[j * 4 + 3] = H.seed[i] / 255;
+      id[j] = i;
+      ward[j] = H.ward[i];
+      c.add(new Vector3(H.x[i], H.y[i], H.ground[i]));
+    });
+    c.divideScalar(ids.length);
+    g.setAttribute("aPos", new InstancedBufferAttribute(pos, 3));
+    g.setAttribute("aSize", new InstancedBufferAttribute(size, 4));
+    g.setAttribute("aDepth", new InstancedBufferAttribute(dep, 4));
+    g.setAttribute("aId", new InstancedBufferAttribute(id, 1));
+    g.setAttribute("aWard", new InstancedBufferAttribute(ward, 1));
+    g.instanceCount = ids.length;
+    const house = new Mesh(g, houseMat);
+    const shadow = new Mesh(g, shadowMat);
+    house.frustumCulled = shadow.frustumCulled = false;
+    house.renderOrder = 0;
+    shadow.renderOrder = 2;
+    chunks.push({ sphere: new Sphere(c, CHUNK_M), house, shadow });
+    scene.add(house, shadow);
+  }
+
+  // Mặt nước: lưới theo nền đất, bỏ những ô khô cả ba ngày.
+  const depthTex = new DataTexture(new Uint8Array(water.data.buffer), water.width, water.height, RGBAFormat);
+  depthTex.magFilter = LinearFilter;
+  depthTex.minFilter = LinearMipmapLinearFilter;
+  depthTex.generateMipmaps = true;
+  depthTex.needsUpdate = true;
+  const step = water.width / ground.w;
+  const px = (x1 - x0) / water.width;
+  const vp = new Float32Array(ground.w * ground.h * 3);
+  const vuv = new Float32Array(ground.w * ground.h * 2);
+  const wetAt = new Uint8Array(ground.w * ground.h);
+  for (let r = 0; r < ground.h; r++)
+    for (let c = 0; c < ground.w; c++) {
+      const k = r * ground.w + c;
+      vp.set([x0 + (c * step + 0.5) * px, y1 - (r * step + 0.5) * px, ground.z[k]], k * 3);
+      vuv.set([(c * step + 0.5) / water.width, (r * step + 0.5) / water.height], k * 2);
+      for (let dr = 0; dr < step && !wetAt[k]; dr++)
+        for (let dc = 0; dc < step; dc++) {
+          const q = (Math.min(r * step + dr, water.height - 1) * water.width + Math.min(c * step + dc, water.width - 1)) * 4;
+          if (water.data[q] | water.data[q + 1] | water.data[q + 2]) {
+            wetAt[k] = 1;
+            break;
+          }
+        }
+    }
+  const index: number[] = [];
+  for (let r = 0; r < ground.h - 1; r++)
+    for (let c = 0; c < ground.w - 1; c++) {
+      const a = r * ground.w + c;
+      const b = a + 1;
+      const d = a + ground.w;
+      if (wetAt[a] || wetAt[b] || wetAt[d] || wetAt[d + 1]) index.push(a, d, b, b, d, d + 1);
+    }
+  const waterGeo = new BufferGeometry();
+  waterGeo.setAttribute("position", new BufferAttribute(vp, 3));
+  waterGeo.setAttribute("uv", new BufferAttribute(vuv, 2));
+  waterGeo.setIndex(index);
+  const waterMat = new ShaderMaterial({
+    vertexShader: WATER_VERT,
+    fragmentShader: WATER_FRAG,
+    uniforms: { ...u, uDepth: { value: depthTex } },
+    transparent: true,
+    depthWrite: false,
+    blending: NormalBlending,
+    side: DoubleSide,
+  });
+  const waterMesh = new Mesh(waterGeo, waterMat);
+  waterMesh.frustumCulled = false;
+  waterMesh.renderOrder = 1;
+  scene.add(waterMesh);
+
+  const beamGeo = new InstancedBufferGeometry();
+  beamGeo.setAttribute("position", new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
+  beamGeo.instanceCount = 0;
+  const beamMat = new ShaderMaterial({
+    vertexShader: BEAM_VERT,
+    fragmentShader: BEAM_FRAG,
+    uniforms: u,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+  });
+  const beams = new Mesh(beamGeo, beamMat);
+  beams.frustumCulled = false;
+  beams.visible = false;
+  beams.renderOrder = 3;
+  scene.add(beams);
+
+  const groundAt = (x: number, y: number) => {
+    const c = Math.min(Math.max(((x - x0) / px - 0.5) / step, 0), ground.w - 1.001);
+    const r = Math.min(Math.max(((y1 - y) / px - 0.5) / step, 0), ground.h - 1.001);
+    const ci = Math.floor(c);
+    const ri = Math.floor(r);
+    const z = (a: number, b: number) => ground.z[b * ground.w + a];
+    const fx = c - ci;
+    const fy = r - ri;
+    return (z(ci, ri) * (1 - fx) + z(ci + 1, ri) * fx) * (1 - fy) + (z(ci, ri + 1) * (1 - fx) + z(ci + 1, ri + 1) * fx) * fy;
+  };
+  const toLocal = ([lng, lat]: [number, number]): [number, number] => {
+    const m = mercator.fromLngLat([lng, lat], 0);
+    return [(m.x - origin.x) / unit, (origin.y - m.y) / unit];
+  };
+  const toLngLat = (x: number, y: number): [number, number] => {
+    const l = new mercator(origin.x + x * unit, origin.y - y * unit, 0).toLngLat();
+    return [l.lng, l.lat];
+  };
+  const waterAt = (x: number, y: number) => {
+    const c = Math.round((x - x0) / px - 0.5);
+    const r = Math.round((y1 - y) / px - 0.5);
+    if (c < 0 || r < 0 || c >= water.width || r >= water.height) return 0;
+    return water.data[(r * water.width + c) * 4] * 0.02;
+  };
+  const makeRoute = (key: RouteKey) => {
+    // Chia đoạn 30 m để dải bám địa hình và mặt nước.
+    const raw = meta.routes[key].line.map(toLocal);
+    const pts: [number, number][] = [raw[0]];
+    for (let i = 1; i < raw.length; i++) {
+      const [ax, ay] = raw[i - 1];
+      const [bx, by] = raw[i];
+      const k = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 30));
+      for (let j = 1; j <= k; j++) pts.push([ax + ((bx - ax) * j) / k, ay + ((by - ay) * j) / k]);
+    }
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = cum[cum.length - 1];
+    const pos = new Float32Array(pts.length * 6);
+    const side = new Float32Array(pts.length * 4);
+    const along = new Float32Array(pts.length * 2);
+    const idx: number[] = [];
+    pts.forEach(([x, y], i) => {
+      const a = pts[Math.max(i - 1, 0)];
+      const b = pts[Math.min(i + 1, pts.length - 1)];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const nx = -(b[1] - a[1]) / l;
+      const ny = (b[0] - a[0]) / l;
+      const z = groundAt(x, y) + waterAt(x, y);
+      pos.set([x, y, z, x, y, z], i * 6);
+      side.set([-nx, -ny, nx, ny], i * 4);
+      along.set([cum[i] / total, cum[i] / total], i * 2);
+      if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
+    });
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(pos, 3));
+    g.setAttribute("aSide", new BufferAttribute(side, 2));
+    g.setAttribute("aAlong", new BufferAttribute(along, 1));
+    g.setIndex(idx);
+    const own = {
+      uTone: { value: new Color().setStyle(ROUTE_TONE[key], "srgb-linear") },
+      uDraw: { value: 0 },
+      uLength: { value: total },
+      uDashed: { value: key === "short" ? 1 : 0 },
+    };
+    const m = new ShaderMaterial({ vertexShader: ROUTE_VERT, fragmentShader: ROUTE_FRAG, uniforms: { ...u, ...own }, transparent: true, depthWrite: false, side: DoubleSide });
+    const mesh = new Mesh(g, m);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    mesh.renderOrder = 4;
+    scene.add(mesh);
+    const at = (v: number): [number, number] => {
+      const s = Math.min(Math.max(v, 0), 1) * total;
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < s) i++;
+      const f = (s - cum[i - 1]) / Math.max(cum[i] - cum[i - 1], 1e-6);
+      return toLngLat(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f);
+    };
+    return { mesh, g, m, draw: own.uDraw, at };
+  };
+  const set = <T,>(slot: { value: T }, v: T) => {
+    if (slot.value === v) return;
+    slot.value = v;
+    map?.triggerRepaint();
+  };
+
+  const routes = { safe: makeRoute("safe"), short: makeRoute("short") };
+
+  return {
+    id: WORLD_LAYER_ID,
+    type: "custom",
+    renderingMode: "3d",
+    onAdd(m, gl) {
+      map = m;
+      try {
+        renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
+        renderer.autoClear = false;
+        depthTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      } catch (e) {
+        renderer = null;
+        hooks.onError?.(e);
+      }
+    },
+    render(_gl, o: CustomRenderMethodInput) {
+      if (!renderer) return;
+      mvp.fromArray(o.defaultProjectionData.mainMatrix as unknown as number[]);
+      camera.projectionMatrix.multiplyMatrices(mvp, local);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      // Vị trí mắt là điểm mà phép chiếu đưa về (0, 0, 1, 0).
+      eye4.set(0, 0, 1, 0).applyMatrix4(camera.projectionMatrixInverse);
+      eye.set(eye4.x / eye4.w, eye4.y / eye4.w, eye4.z / eye4.w);
+      frustum.setFromProjectionMatrix(camera.projectionMatrix);
+      for (const c of chunks) {
+        const seen = u.uGrow.value > 0.01 && frustum.intersectsSphere(c.sphere);
+        c.house.visible = seen;
+        c.shadow.visible = seen && shadowsOn && u.uGrow.value > 0.6 && eye.distanceTo(c.sphere.center) < SHADOW_FAR_M + CHUNK_M;
+      }
+      // Nhìn từ trên cao thì không khí trong hơn, không để sương nhuộm mất màu nước.
+      u.uFogFar.value = Math.max(21000, eye.z * 5.5);
+      u.uLift.value = 0.3 + Math.max(eye.z, 0) * 0.0012;
+      if (motion) u.uClock.value = ((performance.now() - startedAt) / 1000) % 3600;
+      renderer.resetState();
+      renderer.render(scene, camera);
+      drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      if (motion) map?.triggerRepaint();
+    },
+    onRemove() {
+      for (const c of chunks) c.house.geometry.dispose();
+      waterGeo.dispose();
+      beamGeo.dispose();
+      depthTex.dispose();
+      for (const r of Object.values(routes)) {
+        r.g.dispose();
+        r.m.dispose();
+      }
+      for (const m of [houseMat, shadowMat, waterMat, beamMat]) m.dispose();
+      renderer?.dispose();
+      renderer = null;
+      map = null;
+    },
+    setTime: (t) => set(u.uTime, Math.min(Math.max(t, 0), 2)),
+    setGrow: (v) => set(u.uGrow, v),
+    setWaterAlpha: (v) => set(u.uWaterAlpha, v),
+    setSelected: (i) => set(u.uSelected, i),
+    setBeams(list, height = 1) {
+      const pos = new Float32Array(list.length * 3);
+      const tone = new Float32Array(list.length * 4);
+      const c = new Color();
+      list.forEach((b, i) => {
+        const [x, y] = toLocal(b.lngLat);
+        pos.set([x, y, groundAt(x, y)], i * 3);
+        c.setStyle(b.color, "srgb-linear");
+        tone.set([c.r, c.g, c.b, b.strength], i * 4);
+      });
+      beamGeo.setAttribute("aPos", new InstancedBufferAttribute(pos, 3));
+      beamGeo.setAttribute("aTone", new InstancedBufferAttribute(tone, 4));
+      beamGeo.instanceCount = list.length;
+      beams.visible = list.length > 0;
+      u.uBeam.value = height;
+      map?.triggerRepaint();
+    },
+    setRoute(key, v) {
+      routes[key].mesh.visible = v > 0;
+      set(routes[key].draw, v);
+    },
+    routePoint: (key, v) => routes[key].at(v),
+    setMotion(on) {
+      motion = on;
+      map?.triggerRepaint();
+    },
+    setShadows(on) {
+      shadowsOn = on;
+      map?.triggerRepaint();
+    },
+    toLocal,
+    toLngLat,
+    groundAt,
+    stats: () => drawn,
+  };
+}

@@ -1,0 +1,85 @@
+import type { StyleSpecification } from "maplibre-gl";
+import { ARCGIS_KEY } from "@/lib/config";
+import { TOKENS } from "@/design/tokens";
+import { DATA_URL, type Meta3D } from "./data";
+import { SKY } from "./palette";
+
+export const SHARP_SOURCE = "anh-net";
+
+/** Địa hình, ảnh nền và ranh phường. Ảnh lưu sẵn luôn nằm dưới ảnh nét, nên mất mạng vẫn còn nền. */
+export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: string): StyleSpecification {
+  const [w, s, e, n] = meta.baseBounds;
+  const rings = ward.features.flatMap((f) => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates.map((p) => p[0]) : f.geometry.type === "Polygon" ? [f.geometry.coordinates[0]] : []));
+  const outside: GeoJSON.Feature = {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "Polygon", coordinates: [[[w - 1, s - 1], [e + 1, s - 1], [e + 1, n + 1], [w - 1, n + 1], [w - 1, s - 1]], ...rings] },
+  };
+  // Ngoài rìa dữ liệu độ cao, bóng núi bị kéo thành sọc: phủ kín bằng màu nền (ảnh lưu sẵn đã mờ hẳn ở đó).
+  const [ix, iy] = [(e - w) * 0.015, (n - s) * 0.015];
+  const rim: GeoJSON.Feature = {
+    type: "Feature",
+    properties: {},
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [[w - 1, s - 1], [e + 1, s - 1], [e + 1, n + 1], [w - 1, n + 1], [w - 1, s - 1]],
+        [[w + ix, s + iy], [e - ix, s + iy], [e - ix, n - iy], [w + ix, n - iy], [w + ix, s + iy]],
+      ],
+    },
+  };
+  const t = TOKENS.dark;
+  const tone = { "raster-saturation": -0.18, "raster-contrast": 0.1, "raster-brightness-max": 0.8 } as const;
+  const dem = { type: "raster-dem" as const, tiles: [`${base}${DATA_URL}/dem/{z}/{x}/{y}.png`], encoding: "terrarium" as const, tileSize: 256, minzoom: 8, maxzoom: 13, bounds: meta.baseBounds };
+  return {
+    version: 8,
+    sources: {
+      nen: { type: "image", url: `${base}${DATA_URL}/base.webp`, coordinates: [[w, n], [e, n], [e, s], [w, s]] },
+      ...(ARCGIS_KEY && {
+        [SHARP_SOURCE]: {
+          type: "raster" as const,
+          tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${encodeURIComponent(ARCGIS_KEY)}`],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: "Powered by Esri | Esri, Vantor, Earthstar Geographics",
+        },
+      }),
+      dem,
+      "dem-bong": dem,
+      duong: { type: "geojson", data: `${base}${DATA_URL}/roads.geojson` },
+      ngoai: { type: "geojson", data: outside },
+      ria: { type: "geojson", data: rim },
+      phuong: { type: "geojson", data: ward },
+    },
+    terrain: { source: "dem", exaggeration: meta.exaggeration },
+    sky: {
+      "sky-color": SKY.top,
+      "horizon-color": SKY.horizon,
+      "fog-color": SKY.fog,
+      "sky-horizon-blend": 0.75,
+      "horizon-fog-blend": 0.7,
+      "fog-ground-blend": 0.72,
+      "atmosphere-blend": 0,
+    },
+    layers: [
+      { id: "dat", type: "background", paint: { "background-color": t["map-paper"] } },
+      { id: "nen", type: "raster", source: "nen", paint: tone },
+      ...(ARCGIS_KEY ? [{ id: SHARP_SOURCE, type: "raster" as const, source: SHARP_SOURCE, paint: tone }] : []),
+      {
+        id: "bong-nui",
+        type: "hillshade",
+        source: "dem-bong",
+        paint: { "hillshade-illumination-direction": 235, "hillshade-exaggeration": 0.42, "hillshade-shadow-color": t["map-ink"], "hillshade-highlight-color": SKY.horizon },
+      },
+      {
+        id: "duong",
+        type: "line",
+        source: "duong",
+        paint: { "line-color": t["map-label"], "line-opacity": 0.42, "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 0.6, 17, 7] },
+      },
+      ...(ARCGIS_KEY ? [] : [{ id: "ria", type: "fill" as const, source: "ria", paint: { "fill-color": t["map-paper"], "fill-antialias": false } }]),
+      { id: "ngoai", type: "fill", source: "ngoai", paint: { "fill-color": t["map-ink"], "fill-opacity": 0.42 } },
+      { id: "phuong", type: "line", source: "phuong", paint: { "line-color": t["map-primary"], "line-width": 2, "line-opacity": 0.85 } },
+    ],
+  };
+}
