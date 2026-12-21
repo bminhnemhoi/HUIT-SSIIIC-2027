@@ -32,7 +32,7 @@ import {
 import { CLASS_DEPTH_M, type World3D } from "./data";
 import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
-import { KIT, KIT_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, riseOf, type KitId } from "./kit";
+import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
 import { HALF_WIDTH, buildRoads, resample } from "./roads";
 import type { createRoofImagery } from "./roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "./trees-shader";
@@ -49,6 +49,9 @@ const TOP_PX = 2048;
 /** Xa hơn mức này (m, từ mắt tới giữa màn) thì chỉ vẽ khối gọn. */
 const FAR_M = 4600;
 const NEAR_MAX_M = 1650;
+/** Nhà cách mắt trong khoảng này (m) dùng mẫu Blender; xa hơn thì khuôn gọn, nhìn không khác. */
+const MODEL_M = 240;
+const MAX_MODELS = 420;
 
 type Cell = { houses: number[]; roads: number[] };
 /** Cây và cột điện xếp phẳng, 8 số mỗi cái: x, y, z, loài + hạt, bán kính, cao, góc, đậm nhạt. */
@@ -66,6 +69,7 @@ export function createDetailLayer(
   roofUniforms: Record<string, IUniform>,
   matUniforms: Record<string, IUniform>,
   zAt: (x: number, y: number) => number,
+  onReady: () => void,
 ) {
   const { houses: H, ground, meta, net } = world;
   const [x0, y0, x1, y1] = meta.extent;
@@ -287,20 +291,43 @@ export function createDetailLayer(
     a.addUpdateRange(0, n * a.itemSize);
     a.needsUpdate = true;
   };
-  const kits = kitTemplates().map((t) => {
+  const slot = (max: number) => {
     const g = new InstancedBufferGeometry();
-    applyKit(g, t);
     g.instanceCount = 0;
     const a = {
-      pos: dyn(g, "aPos", MAX_HOUSES, 3),
-      size: dyn(g, "aSize", MAX_HOUSES, 4),
-      depth: dyn(g, "aDepth", MAX_HOUSES, 4),
-      free: dyn(g, "aFree", MAX_HOUSES, 3),
-      tone: dyn(g, "aTone", MAX_HOUSES, 4),
-      meta: dyn(g, "aMeta", MAX_HOUSES, 3),
+      pos: dyn(g, "aPos", max, 3),
+      size: dyn(g, "aSize", max, 4),
+      depth: dyn(g, "aDepth", max, 4),
+      free: dyn(g, "aFree", max, 3),
+      tone: dyn(g, "aTone", max, 4),
+      meta: dyn(g, "aMeta", max, 3),
     };
-    return { g, a, mesh: add(g, kitMat, kitCast, 0) };
-  });
+    return { g, a, max };
+  };
+  const kits = [
+    ...kitTemplates().map((t) => {
+      const s = slot(MAX_HOUSES);
+      applyKit(s.g, t);
+      return { ...s, mesh: add(s.g, kitMat, kitCast, 0) };
+    }),
+    // Mẫu Blender xếp sau các khuôn gọn; chưa tải xong thì để trống và khuôn gọn vẽ thay.
+    ...Array.from({ length: MODEL_COUNT }, () => {
+      const s = slot(MAX_MODELS);
+      return { ...s, mesh: add(s.g, kitMat, kitCast, 0) };
+    }),
+  ];
+  let modelsReady = false;
+  const abort = new AbortController();
+  fetch("/geo3d/vat-lieu/nha.bin", { signal: abort.signal })
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((buf) => {
+      if (abort.signal.aborted) return;
+      parseModels(buf).forEach((t, i) => applyKit(kits[KIT_COUNT + i].g, t));
+      modelsReady = true;
+      dirty = true;
+      onReady();
+    })
+    .catch(() => undefined);
   const rows = (g: InstancedBufferGeometry, max: number, m: ShaderMaterial, cast: ShaderMaterial) => ({ g, max, at: dyn(g, "aAt", max, 4), shape: dyn(g, "aShape", max, 4), mesh: add(g, m, cast, 0) });
   const poleGeo = new InstancedBufferGeometry();
   const pole = poleTemplate();
@@ -338,15 +365,15 @@ export function createDetailLayer(
   const castCam = new Camera();
   let shadowsOn = true;
   let close = true;
-  const filled = { x: Infinity, y: Infinity, r: 0 };
+  const filled = { x: Infinity, y: Infinity, r: 0, eye: new Vector3(Infinity, 0, 0) };
   let dirty = true;
   let shadowDirty = false;
   let sharpNow = 0;
   let lastFill = 0;
-  let shown = { houses: 0, flora: 0 };
+  let shown = { houses: 0, flora: 0, models: 0 };
 
-  const fill = (cx: number, cy: number, r: number) => {
-    const nk = new Array<number>(KIT_COUNT).fill(0);
+  const fill = (cx: number, cy: number, r: number, eye: Vector3) => {
+    const nk = new Array<number>(kits.length).fill(0);
     const np = { trees: 0, poles: 0 };
     const reach = (r + CELL) ** 2;
     for (const [k, b] of built) {
@@ -356,10 +383,15 @@ export function createDetailLayer(
       for (const i of cells.get(k)?.houses ?? []) {
         if ((H.x[i] - cx) ** 2 + (H.y[i] - cy) ** 2 > r * r) continue;
         const kit = kitOf[i] as KitId;
-        const j = nk[kit];
-        if (j >= MAX_HOUSES) continue;
-        nk[kit]++;
-        const { a } = kits[kit];
+        let use: number = kit;
+        if (modelsReady && Math.hypot(H.x[i] - eye.x, H.y[i] - eye.y, H.ground[i] - eye.z) < MODEL_M) {
+          const m = modelFor(kit, H.length[i], H.width[i], { r: tone[i * 3], g: tone[i * 3 + 1], b: tone[i * 3 + 2] });
+          if (m >= 0 && nk[KIT_COUNT + m] < MAX_MODELS) use = KIT_COUNT + m;
+        }
+        const j = nk[use];
+        if (j >= kits[use].max) continue;
+        nk[use]++;
+        const { a } = kits[use];
         const seed = H.seed[i] / 255;
         a.pos.setXYZ(j, H.x[i], H.y[i], H.ground[i]);
         a.size.setXYZW(j, H.length[i], H.width[i], eaveOf(kit, H.eave[i], seed), H.angle[i] + turn[i]);
@@ -404,8 +436,9 @@ export function createDetailLayer(
       }
     groundIndex.needsUpdate = true;
     groundGeo.setDrawRange(0, q);
-    shown = { houses: nk.reduce((a, b) => a + b, 0), flora: np.trees + np.poles };
+    shown = { houses: nk.reduce((a, b) => a + b, 0), flora: np.trees + np.poles, models: nk.slice(KIT_COUNT).reduce((a, b) => a + b, 0) };
     Object.assign(filled, { x: cx, y: cy, r });
+    filled.eye.copy(eye);
     near.value.set(cx, cy, r);
     shadowDirty = true;
   };
@@ -453,13 +486,13 @@ export function createDetailLayer(
     /** Biến dùng chung, gồm vùng nhìn gần và tấm bóng đổ. */
     shared,
     /** Gọi mỗi khung hình trước khi vẽ. `focus`: điểm giữa màn; `far`: khoảng cách từ mắt tới đó. Trả về true khi còn việc. */
-    update(renderer: WebGLRenderer, focus: { x: number; y: number }, far: number, eyeZ: number): boolean {
+    update(renderer: WebGLRenderer, focus: { x: number; y: number }, far: number, eye: Vector3): boolean {
       scene.visible = close;
       if (!close) {
         near.value.z = 0;
         return false;
       }
-      flat.visible = deck.visible = eyeZ < 2600;
+      flat.visible = deck.visible = eye.z < 2600;
       const on = far < FAR_M;
       groundMesh.visible = on;
       const started = performance.now();
@@ -509,9 +542,9 @@ export function createDetailLayer(
       }
       const behind = made ? waiting.length > 0 : idle();
       const now = performance.now();
-      const changed = Math.hypot(focus.x - filled.x, focus.y - filled.y) > Math.max(radius * 0.07, 30) || Math.abs(radius - filled.r) > radius * 0.08;
+      const changed = Math.hypot(focus.x - filled.x, focus.y - filled.y) > Math.max(radius * 0.07, 30) || Math.abs(radius - filled.r) > radius * 0.08 || (far < 700 && eye.distanceTo(filled.eye) > 25);
       if ((changed && now - lastFill > 60) || (dirty && now - lastFill > 350)) {
-        fill(focus.x, focus.y, radius);
+        fill(focus.x, focus.y, radius, eye);
         dirty = false;
         lastFill = now;
       }
@@ -519,6 +552,8 @@ export function createDetailLayer(
       if ((shadowDirty || Math.abs(sharp - sharpNow) > sharpNow * 0.25) && shadowsOn) castShadows(renderer, sharp);
       return want.length > 0 || dirty || changed || behind;
     },
+    /** Hướng mặt tiền của căn (radian, từ trục đông). Nhà ống quay đầu hồi ra đường, còn lại quay cạnh dài. */
+    facing: (i: number) => H.angle[i] + turn[i] + (kitOf[i] === KIT.tube2 || kitOf[i] === KIT.tube3 ? 0 : -Math.PI / 2),
     /** Tắt phần nhìn gần cho máy không kham nổi: còn khối nhà gọn, nước và đường cứu. */
     setClose(on: boolean) {
       close = on;
@@ -530,6 +565,7 @@ export function createDetailLayer(
     },
     stats: () => ({ ...shown, prepared: total ? 1 - waiting.length / total : 1 }),
     dispose() {
+      abort.abort();
       for (const m of mats) m.dispose();
       for (const t of [...kits, ...plantSets]) t.g.dispose();
       roads.flat.dispose();

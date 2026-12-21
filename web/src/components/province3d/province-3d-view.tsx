@@ -5,9 +5,8 @@
  * làm việc; "Xem demo" mới chạy cảnh bay khoảng 20 giây và luôn mang nhãn Diễn tập.
  */
 import gsap from "gsap";
-import { InfoIcon, MaximizeIcon, MountainIcon, PlayIcon, RouteIcon, SirenIcon, XIcon } from "lucide-react";
+import { InfoIcon, MaximizeIcon, PlayIcon, RouteIcon, SirenIcon, XIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DOCK_LEFT, DOCK_SHEET, NARROW_QUERY } from "@/components/shell/console-shell";
@@ -20,11 +19,12 @@ import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
-import { CLASS_DEPTH_M, CLASS_LABEL, DATA_URL, countsAt, countsRaised, depthClassAt, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
-import { raisedDepth } from "./flood";
+import { DATA_URL, countsAt, countsRaised, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
+import { HouseCard, rangeOf, type Goal, type Picked, type Plan } from "./house-card";
 import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
-import { routeTo, routeToDry, type Path } from "./network";
+import { routeTo, routeToDry } from "./network";
 import { DEPTH_TONE } from "./palette";
+import { exactPlace, metres, place } from "./places";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
 /** Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ. */
@@ -40,21 +40,6 @@ const LEVELS = [
   { tone: DEPTH_TONE.mid, label: "1–2 m" },
   { tone: DEPTH_TONE.deep, label: "trên 2 m" },
 ];
-
-/** Tuyến đang hiện cho căn nhà được chọn: đội tới cứu, hay đưa dân tới chỗ khô. */
-type Goal = "rescue" | "dry";
-type Plan = { goal: Goal; path: Path | null; from: string };
-type Picked = { house: number; lngLat: [number, number]; incident: IncidentView | null };
-
-const place = (i: IncidentView): [number, number] | null => (i.location.lon != null && i.location.lat != null ? [i.location.lon, i.location.lat] : null);
-
-/** Chỉ vị trí chính xác mới được dựng cột sáng lên đúng một căn nhà; còn lại gom theo xã. */
-const exactPlace = (i: IncidentView) => i.location.precise === true;
-
-function metres(a: [number, number], b: [number, number]) {
-  const k = Math.cos((a[1] * Math.PI) / 180);
-  return Math.hypot((a[0] - b[0]) * 111320 * k, (a[1] - b[1]) * 110574);
-}
 
 export function Province3DView() {
   const box = useRef<HTMLDivElement>(null);
@@ -132,8 +117,10 @@ export function Province3DView() {
     const at = house >= 0 ? layer.toLngLat(w.houses.x[house], w.houses.y[house]) : place(incident!)!;
     setPicked({ house, lngLat: at, incident });
     // Màn hẹp: tấm thông tin che nửa dưới, nên đẩy căn nhà lên phần còn nhìn thấy.
-    const up = window.matchMedia(NARROW_QUERY).matches ? -0.1 * window.innerHeight : 0;
-    map.flyTo({ center: at, offset: [0, up], zoom: Math.max(map.getZoom(), 17.3), pitch: 64, duration: live.current.reduced ? 0 : 1600, essential: false });
+    // Màn rộng: thẻ nằm bên phải nhà nên nhà lùi sang trái một chút.
+    const slim = window.matchMedia(NARROW_QUERY).matches;
+    const view = house >= 0 ? { zoom: slim ? 19.8 : 20.6, pitch: 71, bearing: layer.bearingTo(house) + 24 } : { zoom: Math.max(map.getZoom(), 17.3), pitch: 64 };
+    map.flyTo({ center: at, offset: slim ? [0, -0.2 * window.innerHeight] : [-90, 70], ...view, duration: live.current.reduced ? 0 : 1600, essential: false });
   }, []);
   const pickRef = useRef(pick);
   const pickedHouse = picked?.house ?? -1;
@@ -158,7 +145,7 @@ export function Province3DView() {
           style: sceneStyle(w.meta, ward, window.location.origin),
           ...HOME,
           minZoom: 11.2,
-          maxZoom: 19.6,
+          maxZoom: 21,
           maxPitch: 78,
           maxBounds: [bw + 0.01, bs + 0.01, be + 0.12, bn - 0.01],
           attributionControl: false,
@@ -174,7 +161,7 @@ export function Province3DView() {
         const card = document.createElement("div");
         markerCtor.current = ml.Marker;
         markerRef.current = {
-          card: new ml.Marker({ element: card, anchor: "bottom", offset: [0, -26] }).setLngLat(HOME.center),
+          card: new ml.Marker({ element: card, anchor: "left", offset: [260, -40] }).setLngLat(HOME.center),
         };
         setCardEl(card);
         detach = attachTestHook(window, "__kairos3d", { map: m, layer, world: w }, E2E_HOOKS);
@@ -340,6 +327,22 @@ export function Province3DView() {
     if (picked && !demo) mk.setLngLat(picked.lngLat).addTo(m);
     else mk.remove();
   }, [picked, demo]);
+
+  // Thước đo và hình người trước nhà: hiện dần, và chạy theo ngày hay mức nước giả định.
+  const gaugeOn = useRef({ v: 0 });
+  const range = world && pickedHouse >= 0 && !demo ? rangeOf(world, pickedHouse, t, extra) : null;
+  const [lo, hi] = [range?.lo ?? 0, range?.hi ?? 0];
+  const showGauge = range != null && plan == null;
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!ready || !layer) return;
+    const o = gaugeOn.current;
+    const tw = gsap.to(o, { v: showGauge ? 1 : 0, duration: live.current.reduced ? 0 : 0.7, ease: "power2.out", onUpdate: () => layer.setGauge(lo, hi, o.v) });
+    layer.setGauge(lo, hi, o.v);
+    return () => {
+      tw.kill();
+    };
+  }, [ready, showGauge, lo, hi]);
 
   /** Kéo mức nước giả định: luôn tính từ một ngày đo, không tính từ lúc nội suy. */
   const raise = (v: number) => {
@@ -652,111 +655,6 @@ export function Province3DView() {
       {card && narrow && !demo && <section aria-label="Nơi đang chọn" className={cn(DOCK_LEFT, DOCK_SHEET, "overflow-y-auto p-4")}>{card}</section>}
 
       {ready && ARCGIS_KEY && !sharp && <span className="sr-only">Đang dùng ảnh nền lưu sẵn</span>}
-    </div>
-  );
-}
-
-function HouseCard({
-  world,
-  picked,
-  t,
-  extra,
-  plan,
-  onGoal,
-  teams,
-  sheet,
-  onClose,
-}: {
-  world: World3D;
-  picked: Picked;
-  t: number;
-  extra: number;
-  plan: Plan | null;
-  onGoal: (g: Goal) => void;
-  teams: { name: string; lat: number; lon: number }[];
-  /** Nằm trong tấm dưới của màn hẹp: không tự vẽ khung. */
-  sheet: boolean;
-  onClose: () => void;
-}) {
-  const h = world.houses;
-  const base = picked.house >= 0 ? depthClassAt(h, picked.house, t) : null;
-  const depth = base === null ? 0 : raisedDepth(CLASS_DEPTH_M[base], h.free[Math.round(t) * h.n + picked.house], extra);
-  const cls = base === null || extra <= 0 ? base : depth < 0.05 ? 0 : depth < 0.5 ? 1 : depth < 1 ? 2 : depth < 2 ? 3 : depth < 4 ? 4 : 5;
-  const tone = cls === null ? "var(--ink-faint)" : cls === 0 ? "var(--ok-ink)" : cls < 3 ? DEPTH_TONE.shallow : cls === 3 ? DEPTH_TONE.mid : DEPTH_TONE.deep;
-  const inc = picked.incident;
-  const rough = inc != null && !exactPlace(inc);
-  const near = inc && !rough && teams.length ? teams.map((x) => ({ name: x.name, d: metres(picked.lngLat, [x.lon, x.lat]) })).sort((a, b) => a.d - b.d)[0] : null;
-  return (
-    <div
-      role="dialog"
-      aria-label={rough ? "Nơi cần cứu" : "Nhà đang chọn"}
-      onClick={(e) => e.stopPropagation()}
-      className={cn("animate-[rise-in_200ms_ease-out] text-ink motion-reduce:animate-none", !sheet && "w-60 rounded-control border border-rule bg-panel p-3 shadow-float")}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="flex items-center gap-2">
-          <span className="h-8 w-1 rounded-full" style={{ background: tone }} aria-hidden />
-          <span>
-            <span className="block text-ui-xl leading-tight font-bold tabular">{rough ? (inc.location.commune ?? "Chưa rõ xã") : cls === null ? "Chưa rõ" : CLASS_LABEL[cls]}</span>
-            <span className="block text-ui-xs text-ink-soft">{rough ? "vị trí ước lượng" : extra > 0 ? `nếu nước lên ${metre.format(extra)} m` : cls === 0 ? "ngày đang xem" : "nước quanh nhà"}</span>
-          </span>
-        </p>
-        <button type="button" onClick={onClose} aria-label="Đóng" className="-mt-1 -mr-1 grid size-8 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink">
-          <XIcon className="size-4" aria-hidden />
-        </button>
-      </div>
-      {picked.house >= 0 && (
-        <div className="mt-3 grid gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                ["rescue", RouteIcon, "Đường cứu"],
-                ["dry", MountainIcon, "Chỗ khô"],
-              ] as const
-            ).map(([g, Icon, label]) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => onGoal(g)}
-                aria-pressed={plan?.goal === g}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-control border border-rule text-ui-sm font-semibold transition-colors hover:bg-secondary aria-pressed:border-primary aria-pressed:bg-secondary"
-              >
-                <Icon className="size-4" aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
-          {plan && (
-            <p role="status" className="text-ui-sm text-ink-soft">
-              {!plan.path ? (
-                "Không tìm được đường. Gọi đội xác minh."
-              ) : (
-                <>
-                  <b className="font-semibold text-ink tabular">{plan.path.km < 1 ? `${num.format(Math.round(plan.path.km * 100) * 10)} m` : `${km.format(plan.path.km)} km`}</b>
-                  {plan.goal === "rescue" && ` từ ${plan.from}`}
-                  {plan.path.floodedKm >= 0.05 ? `, ${km.format(plan.path.floodedKm)} km ngập từ 0,5 m` : ", không đoạn nào ngập 0,5 m"}
-                  {plan.goal === "dry" && <span className="block text-ui-xs">Gợi ý theo dữ liệu, cần xác minh tại chỗ.</span>}
-                </>
-              )}
-            </p>
-          )}
-        </div>
-      )}
-      {inc && (
-        <div className="mt-3 grid gap-2 border-t border-rule pt-3 text-ui-sm">
-          <p>
-            <b className="font-semibold">{inc.people_count != null ? `${inc.people_count} người` : "Chưa rõ số người"}</b> cần cứu
-          </p>
-          {near && (
-            <p className="text-ink-soft">
-              {near.name}, cách {km.format(near.d / 1000)} km
-            </p>
-          )}
-          <Button asChild size="lg" className="mt-1 w-full">
-            <Link href={`/?id=${encodeURIComponent(inc.incident_id)}`}>Mở sự vụ</Link>
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

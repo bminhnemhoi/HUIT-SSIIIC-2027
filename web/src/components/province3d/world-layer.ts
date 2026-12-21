@@ -33,6 +33,7 @@ import {
 } from "three";
 import { CLASS_DEPTH_M, type World3D } from "./data";
 import { createDetailLayer } from "./detail-layer";
+import { createGauge } from "./gauge-mesh";
 import { createMaterials } from "./materials";
 import { createMover } from "./mover";
 import { DEPTH_TONE, ROUTE_TONE, SKY, SUN } from "./palette";
@@ -58,6 +59,10 @@ export type WorldLayer = CustomLayerInterface & {
   setGrow: (v: number) => void;
   setWaterAlpha: (v: number) => void;
   setSelected: (i: number) => void;
+  /** Khoảng mực nước (m) vẽ lên nhà đang chọn và thước đo; `strength` 0–1 là mức hiện, nhà xung quanh nhạt theo. */
+  setGauge: (lo: number, hi: number, strength: number) => void;
+  /** Hướng nhìn (độ) để thấy mặt tiền của căn nhà. */
+  bearingTo: (i: number) => number;
   setBeams: (beams: Beam[], height?: number) => void;
   /** Hiện tuyến tới phần `v` (0–1) chiều dài; 0 là ẩn. */
   setRoute: (key: RouteKey, v: number) => void;
@@ -133,6 +138,8 @@ export function createWorldLayer(
     uRise: { value: 0 },
     uGrow: { value: 1 },
     uSelected: { value: -1 },
+    uGauge: { value: new Vector3() },
+    uTint: { value: new Color() },
     uClock: { value: 0 },
     uLift: { value: 0.35 },
     uWaterAlpha: { value: 1 },
@@ -170,11 +177,13 @@ export function createWorldLayer(
     const [a, b, d, e] = [ground.z[k], ground.z[k + 1], ground.z[k + ground.w], ground.z[k + ground.w + 1]];
     return fx + fy <= 1 ? a + (b - a) * fx + (d - a) * fy : e + (d - e) * (1 - fx) + (b - e) * (1 - fy);
   };
-  const detail = createDetailLayer(world, u, roofs, roofUniforms, materials.uniforms, groundAt);
+  const detail = createDetailLayer(world, u, roofs, roofUniforms, materials.uniforms, groundAt, () => map?.triggerRepaint());
   const near = detail.shared;
   scene.add(detail.scene);
   const mover = createMover(u);
   scene.add(...mover.meshes);
+  const gauge = createGauge(u);
+  scene.add(gauge.mesh);
   const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: { ...near, ...roofUniforms }, side: DoubleSide });
   const shadowMat = new ShaderMaterial({
     vertexShader: SHADOW_VERT,
@@ -409,6 +418,12 @@ export function createWorldLayer(
     r.m.dispose();
   };
   let canvasSize = "";
+  /** Mặt tiền của căn: hướng, khoảng cách từ tâm ra tới tường trước, và nửa bề ngang (m). */
+  const front = (i: number) => {
+    const angle = detail.facing(i);
+    const long = Math.abs(Math.cos(angle - H.angle[i])) > 0.7;
+    return { angle, reach: (long ? H.length[i] : H.width[i]) / 2, side: Math.min((long ? H.width[i] : H.length[i]) / 2, 6) + 0.6 };
+  };
 
   return {
     id: WORLD_LAYER_ID,
@@ -466,7 +481,16 @@ export function createWorldLayer(
         if (hooks.imageryUrl) busy = roofs.update(renderer, mercator.fromLngLat(c, 0), map.getZoom());
         const [x, y] = toLocal([c.lng, c.lat]);
         const far = Math.hypot(eye.x - x, eye.y - y, eye.z - groundAt(x, y));
-        busy = detail.update(renderer, { x, y }, u.uGrow.value < 0.99 ? Infinity : far, eye.z) || busy;
+        busy = detail.update(renderer, { x, y }, u.uGrow.value < 0.99 ? Infinity : far, eye) || busy;
+      }
+      const sel = u.uSelected.value;
+      gauge.mesh.visible = sel >= 0 && u.uGauge.value.z > 0.01;
+      if (gauge.mesh.visible) {
+        // Đứng trước mặt tiền, lệch sang một bên để không che cửa.
+        const { angle, reach, side } = front(sel);
+        const [c, s] = [Math.cos(angle), Math.sin(angle)];
+        const [x, y] = [H.x[sel] + c * (reach + 1.6) + s * side, H.y[sel] + s * (reach + 1.6) - c * side];
+        gauge.place(x, y, H.ground[sel] + u.uLift.value);
       }
       renderer.render(scene, camera);
       drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
@@ -477,6 +501,7 @@ export function createWorldLayer(
       detail.dispose();
       materials.dispose();
       mover.dispose();
+      gauge.dispose();
       freeTex.dispose();
       for (const c of chunks) c.house.geometry.dispose();
       waterGeo.dispose();
@@ -508,6 +533,15 @@ export function createWorldLayer(
     setGrow: (v) => set(u.uGrow, v),
     setWaterAlpha: (v) => set(u.uWaterAlpha, v),
     setSelected: (i) => set(u.uSelected, i),
+    setGauge(lo, hi, strength) {
+      u.uGauge.value.set(lo, hi, strength);
+      u.uTint.value.setStyle(hi <= 1 ? DEPTH_TONE.shallow : hi <= 2 ? DEPTH_TONE.mid : DEPTH_TONE.deep, "srgb-linear");
+      map?.triggerRepaint();
+    },
+    bearingTo(i) {
+      const { angle } = front(i);
+      return (Math.atan2(-Math.cos(angle), -Math.sin(angle)) * 180) / Math.PI;
+    },
     setBeams(list, height = 1) {
       const pos = new Float32Array(list.length * 3);
       const tone = new Float32Array(list.length * 4);

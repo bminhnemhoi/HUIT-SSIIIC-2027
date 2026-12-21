@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { countsAt, depthClassAt, parseHouses, pickHouse, toLocal } from "../src/components/province3d/data.ts";
 import { raisedDepth } from "../src/components/province3d/flood.ts";
+import { accessTo, bodyLine, depthRange } from "../src/components/province3d/gauge.ts";
+import { parseModels } from "../src/components/province3d/kit.ts";
 import { edgeDepth, fillSpare, parseNet, routeTo, routeToDry } from "../src/components/province3d/network.ts";
 
 const dir = new URL("../public/geo3d/dong-hoa/", import.meta.url);
@@ -77,4 +79,30 @@ test("nước lên thêm: nhà trong vùng ngập không bao giờ giảm, và t
   assert.equal(raisedDepth(0, -0.5, 1.5), 1);
   assert.equal(raisedDepth(1.5, -0.05, 1), 2.5);
   assert.deepEqual(toLocal(meta.origin, meta.origin), [0, 0]);
+});
+
+test("mức ngập của nhà: giữ nguyên khoảng dữ liệu, không bịa số lẻ, và nói đúng tới đâu trên người", () => {
+  assert.deepEqual(depthRange(3, -50, 0), { lo: 1, hi: 2 });
+  assert.equal(bodyLine(depthRange(0, -1, 0)), "Nước chưa tới nhà");
+  assert.equal(bodyLine(depthRange(1, 0, 0)), "Tới đầu gối người lớn");
+  assert.equal(bodyLine(depthRange(3, 0, 0)), "Từ thắt lưng tới quá đầu người lớn");
+  assert.equal(bodyLine(depthRange(4, 0, 0)), "Quá đầu người lớn");
+  assert.deepEqual(depthRange(3, 0, 1), { lo: 2, hi: 3 });
+  assert.deepEqual(depthRange(0, -1, 0.5), { lo: 0, hi: 0 });
+});
+
+test("lối vào nhà lấy mức xấu hơn giữa nhà và đường", () => {
+  const net = demo();
+  const dry = { lo: 0, hi: 0 };
+  assert.equal(accessTo(net, [100, 0], dry, 0, 0), "boat");
+  assert.equal(accessTo(net, [100, 0], dry, 1, 0), "road");
+  assert.equal(accessTo(net, [100, 0], { lo: 0, hi: 0.5 }, 1, 0), "wade");
+  assert.equal(accessTo(net, [100, 0], { lo: 0.5, hi: 1 }, 1, 0), "boat");
+});
+
+test("tệp mẫu nhà đọc được, mọi chỉ số nằm trong số đỉnh", () => {
+  const b = readFileSync(new URL("../public/geo3d/vat-lieu/nha.bin", import.meta.url));
+  const models = parseModels(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  assert.equal(models.length, 4);
+  for (const m of models) assert.ok(m.index.array.every((i) => i < m.part.count));
 });

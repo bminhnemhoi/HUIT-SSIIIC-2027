@@ -6,6 +6,9 @@
 import { BufferAttribute, type BufferGeometry } from "three";
 
 export const PART = { wall: 0, roof: 1, porch: 2, slab: 3, trim: 4, steel: 5, rail: 6, shed: 7, ring: 8 } as const;
+/** Mẫu dựng trong Blender (data/tools/blender_nha_3d.py) dùng thêm phần 9–20: tường trơn, kính, gỗ, cửa cuốn, sắt, lá... */
+export const MODEL = { tile: 0, iron: 1, tube2: 2, tube3: 3 } as const;
+export const MODEL_COUNT = 4;
 export const KIT = { gable: 0, tube2: 1, tube3: 2, flat: 3, barn: 4, school: 5, hut: 6 } as const;
 export type KitId = (typeof KIT)[keyof typeof KIT];
 export const KIT_COUNT = 7;
@@ -164,7 +167,42 @@ export function kitTemplates(): KitTemplate[] {
     };
   });
 }
-export const applyKit = (g: BufferGeometry, t: KitTemplate) => {
+/** Đọc nha.bin: mỗi mẫu [số đỉnh, số chỉ số, đỉnh i16 x 8, chỉ số u16, đệm tròn 4 byte]. */
+export function parseModels(buf: ArrayBuffer): (KitTemplate & { index: BufferAttribute })[] {
+  const out: (KitTemplate & { index: BufferAttribute })[] = [];
+  let at = 0;
+  while (at < buf.byteLength) {
+    const [nv, ni] = new Uint32Array(buf, at, 2);
+    const v = new Int16Array(buf, at + 8, nv * 8);
+    const anchor = new Float32Array(nv * 4);
+    const offset = new Float32Array(nv * 3);
+    const part = new Float32Array(nv);
+    for (let i = 0; i < nv; i++) {
+      for (let k = 0; k < 4; k++) anchor[i * 4 + k] = v[i * 8 + k] / 10000;
+      for (let k = 0; k < 3; k++) offset[i * 3 + k] = v[i * 8 + 4 + k] / 1000;
+      part[i] = v[i * 8 + 7];
+    }
+    out.push({
+      anchor: new BufferAttribute(anchor, 4),
+      offset: new BufferAttribute(offset, 3),
+      part: new BufferAttribute(part, 1),
+      index: new BufferAttribute(new Uint16Array(buf.slice(at + 8 + nv * 16, at + 8 + nv * 16 + ni * 2)), 1),
+      triangles: ni / 3,
+    });
+    at += Math.ceil((8 + nv * 16 + ni * 2) / 4) * 4;
+  }
+  if (out.length !== MODEL_COUNT) throw new Error(`nha.bin: cần ${MODEL_COUNT} mẫu, nhận ${out.length}`);
+  return out;
+}
+
+/** Mẫu chi tiết cho căn này, hoặc -1 khi nền nhà quá nhỏ so với cửa và ban công của mẫu. */
+export function modelFor(kit: KitId, length: number, width: number, tone: RoofTone): number {
+  if (kit === KIT.gable) return length < 7 || width < 4 || length > 24 ? -1 : isTile(tone) ? MODEL.tile : MODEL.iron;
+  if ((kit === KIT.tube2 || kit === KIT.tube3) && width >= 4 && length >= 8) return kit === KIT.tube2 ? MODEL.tube2 : MODEL.tube3;
+  return -1;
+}
+export const applyKit = (g: BufferGeometry, t: KitTemplate & { index?: BufferAttribute }) => {
+  if (t.index) g.setIndex(t.index);
   g.setAttribute("aAnchor", t.anchor);
   g.setAttribute("position", t.offset);
   g.setAttribute("aPart", t.part);

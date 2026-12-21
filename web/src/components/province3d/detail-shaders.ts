@@ -50,11 +50,13 @@ flat varying vec4 vInfo; // phần, độ sâu, hạt, kiểu nhà
 flat varying vec4 vDim; // dài, rộng, cao tường, số tầng
 flat varying vec3 vTone;
 flat varying float vSel;
+flat varying float vBit;
 void main() {
+  vBit = fract(aAnchor.x * 7.31 + aAnchor.y * 3.17 + aDepth.w * 5.3);
   float d = houseDepth(aDepth.xyz, aFree);
   vec3 l = vec3(aAnchor.x * aSize.x, aAnchor.y * aSize.y, aAnchor.z * aSize.z + aAnchor.w * aMeta.z) + position;
   float sel = abs(aMeta.x - uSelected) < 0.5 ? 1.0 : 0.0;
-  if (aPart > 7.5) {
+  if (aPart > 7.5 && aPart < 8.5) {
     // Viền báo ngập nằm ngay trên mặt nước; nhà khô thì thu về một điểm.
     l.z = d + 0.22;
     if (d < 0.05 && sel < 0.5) l = vec3(0.0, 0.0, -3.0);
@@ -88,6 +90,8 @@ uniform vec3 uShallow;
 uniform vec3 uMid;
 uniform vec3 uDeep;
 uniform float uClock;
+uniform vec3 uGauge; // mức ngập thấp nhất, cao nhất (m) của nhà đang chọn, và mức làm nổi 0–1
+flat varying float vBit;
 varying vec3 vLocal;
 varying vec3 vRel;
 varying vec3 vWorld;
@@ -134,8 +138,9 @@ void main() {
   vec3 skin = texture(uMat, vec3(uv, layer)).rgb * 2.0;
   vec3 skinN = texture(uMatN, vec3(uv, layer)).rgb;
   vec3 flatN = n;
-  if (part <= 3 || part == 7) n = bumped(n, vRel, uv, skinN, part == 0 ? 0.5 : tile ? 1.1 : 0.85);
-  if (part == 0) {
+  bool plain = part == 9;
+  if (part <= 3 || part == 7 || plain) n = bumped(n, vRel, uv, skinN, part == 0 || plain ? 0.5 : tile ? 1.1 : 0.85);
+  if (part == 0 || plain) {
     // Tường sơn: năm sắc hay gặp, loang ố nhẹ ở chân.
     float k = fract(seed * 9.7);
     col = k < 0.34 ? vec3(0.91, 0.87, 0.77) : k < 0.56 ? vec3(0.93, 0.83, 0.60) : k < 0.74 ? vec3(0.72, 0.83, 0.86) : k < 0.88 ? vec3(0.88, 0.89, 0.88) : vec3(0.72, 0.84, 0.74);
@@ -155,7 +160,7 @@ void main() {
     float r = hash(vec2(idx + floorNo * 13.0, floor(seed * 255.0)));
     bool isDoor = front && (floorNo < 0.5 || tube || kit == 5) && (tube || abs(idx - floor(span / cell * 0.5)) < 0.1 || (kit == 5 && mod(idx, 2.0) < 0.5));
     float aa = px * 0.7;
-    float inWall = step(0.0, ll.z) * step(ll.z, vDim.z - 0.3) * step(1.5, span);
+    float inWall = plain ? 0.0 : step(0.0, ll.z) * step(ll.z, vDim.z - 0.3) * step(1.5, span);
     vec2 hw = isDoor ? vec2(tube && floorNo < 0.5 ? min(cell * 0.42, 1.7) : 0.62, 1.12) : vec2(0.62, 0.62);
     float cz = isDoor ? 1.14 : 1.65;
     float has = inWall * (blank ? step(0.82, r) : isDoor ? 1.0 : step(0.22, r));
@@ -211,7 +216,43 @@ void main() {
     col = vec3(0.74, 0.78, 0.82);
     gloss = 0.7;
   } else if (part == 6) col = fract(seed * 8.3) < 0.7 ? vec3(0.92, 0.90, 0.85) : vec3(0.80, 0.70, 0.52);
-  else {
+  else if (part == 10) {
+    // Kính: tối trong nhà, phản chiếu trời.
+    col = vec3(0.07, 0.10, 0.12);
+    gloss = 0.75;
+  } else if (part == 11) {
+    float k = fract(seed * 5.1);
+    vec3 wood = k < 0.5 ? vec3(0.36, 0.22, 0.13) : k < 0.75 ? vec3(0.22, 0.36, 0.40) : vec3(0.27, 0.38, 0.27);
+    col = wood * (0.86 + 0.28 * vnoise(vec2((vLocal.x + vLocal.y) * 26.0, vLocal.z * 2.2)));
+    gloss = 0.06;
+  } else if (part == 12) {
+    float k = fract(seed * 7.9);
+    col = k < 0.45 ? vec3(0.62, 0.65, 0.67) : k < 0.75 ? vec3(0.36, 0.50, 0.60) : vec3(0.66, 0.62, 0.52);
+    gloss = 0.16;
+  } else if (part == 13) {
+    col = fract(seed * 11.7) < 0.6 ? vec3(0.16, 0.17, 0.18) : vec3(0.80, 0.80, 0.77);
+    gloss = 0.12;
+  } else if (part == 14) col = mix(vec3(0.16, 0.30, 0.09), vec3(0.34, 0.47, 0.16), vnoise(vLocal.xy * 6.0));
+  else if (part == 15) col = vec3(0.60, 0.33, 0.21) * (0.85 + 0.25 * vnoise(vLocal.xy * 5.0 + vLocal.z * 4.0));
+  else if (part == 16) {
+    // Gạch ốp 30 x 60 cm có mạch vữa.
+    float k = fract(seed * 23.0);
+    vec2 q = vec2(sideWall ? vLocal.y : vLocal.x, vLocal.z) / vec2(0.6, 0.3);
+    col = (k < 0.5 ? vec3(0.52, 0.34, 0.26) : k < 0.8 ? vec3(0.48, 0.49, 0.48) : vec3(0.62, 0.55, 0.42)) * (0.92 + 0.14 * hash(floor(q)));
+    float fade = clamp(1.4 - px / 0.12, 0.0, 1.0);
+    col = mix(col, vec3(0.70, 0.67, 0.61), fade * max(step(0.985, fract(q.x)), step(0.97, fract(q.y))));
+    gloss = 0.10;
+  } else if (part == 17) col = vec3(0.88, 0.87, 0.82) * (0.92 + 0.10 * vnoise(vLocal.xy * 1.3 + vLocal.z));
+  else if (part == 18) col = vec3(0.07, 0.07, 0.075);
+  else if (part == 19) {
+    float k = vBit;
+    col = k < 0.2 ? vec3(0.62, 0.16, 0.15) : k < 0.4 ? vec3(0.20, 0.33, 0.55) : k < 0.6 ? vec3(0.86, 0.84, 0.79) : k < 0.8 ? vec3(0.25, 0.27, 0.30) : vec3(0.78, 0.62, 0.32);
+  } else if (part == 20) {
+    float k = fract(seed * 17.3);
+    col = k < 0.4 ? vec3(0.42, 0.55, 0.62) : k < 0.7 ? vec3(0.62, 0.64, 0.64) : k < 0.85 ? vec3(0.34, 0.50, 0.42) : vec3(0.60, 0.34, 0.27);
+    col *= 0.88 + 0.2 * vnoise(vLocal.xy * 0.9 + seed * 9.0);
+    gloss = 0.14;
+  } else {
     col = mix(vec3(0.60, 0.66, 0.70), vec3(0.72, 0.70, 0.64), fract(seed * 13.0));
     col *= mix(vec3(1.0), skin, 1.1);
     float gate = band(vLocal.x, min(2.4, vDim.x * 0.2), px) * band(vLocal.z - 1.6, 1.9, px) * step(vLocal.y, -vDim.y * 0.5 + 0.05) * step(30.0, vDim.x * vDim.y);
@@ -227,7 +268,18 @@ void main() {
   lit += vec3(1.0, 0.92, 0.76) * gloss * pow(max(dot(r, uSun), 0.0), 40.0) * sh * 0.8;
   // Phần tường ướt ngay trên mặt nước.
   if (wet > 0.05) lit *= 1.0 - 0.32 * smoothstep(0.5, 0.0, vLocal.z - wet);
-  if (vSel > 0.5) lit *= 1.12;
+  if (vSel > 0.5) {
+    lit *= 1.06;
+    // Vệt nước trên tường: cả khoảng từ mức thấp nhất tới mức cao nhất, vì dữ liệu chỉ cho biết khoảng.
+    if (uGauge.y > 0.01) {
+      float in01 = smoothstep(uGauge.x - 0.02, uGauge.x + 0.02, vLocal.z) * smoothstep(uGauge.y + 0.02, uGauge.y - 0.02, vLocal.z);
+      lit = mix(lit, tint, uGauge.z * (0.34 * in01 + 0.55 * band(vLocal.z - uGauge.y, 0.03, px * 0.7)));
+    }
+  } else {
+    // Nhà xung quanh lùi lại để căn đang xem nổi lên.
+    float lum = dot(lit, vec3(0.30, 0.59, 0.11));
+    lit = mix(lit, vec3(lum) * vec3(0.80, 0.82, 0.84) + 0.05, uGauge.z * 0.62);
+  }
   gl_FragColor = vec4(haze(lit, vWorld), 1.0);
 }`;
 
