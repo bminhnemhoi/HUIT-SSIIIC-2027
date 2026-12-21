@@ -662,3 +662,25 @@
     bottom: auto;
   }
 }
+
+/* Thông báo ngắn: rơi xuống nhanh rồi hãm êm; biểu tượng bật ra sau nửa nhịp. */
+[data-sonner-toaster].toaster { font-family: inherit; }
+[data-sonner-toaster] [data-sonner-toast] {
+  transition: transform 420ms var(--ease-out), opacity var(--duration-slow) var(--ease-out);
+}
+[data-sonner-toast][data-mounted="true"] .toast-disc {
+  animation: toast-pop 360ms var(--ease-out) 90ms backwards;
+}
+[data-sonner-toast][data-mounted="true"] .toast-disc-alert {
+  animation: toast-pop 360ms var(--ease-out) 90ms backwards, toast-ring 900ms var(--ease-out) 380ms 2;
+}
+@keyframes toast-pop {
+  from { transform: scale(0.4) rotate(-30deg); opacity: 0; }
+}
+@keyframes toast-ring {
+  from { box-shadow: 0 0 0 0 var(--destructive); }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast], [data-sonner-toast] .toast-disc { animation: none !important; transition: none; }
+}

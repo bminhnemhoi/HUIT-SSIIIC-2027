@@ -80,6 +80,13 @@ export function DeskView() {
   const narrow = useMedia(NARROW_QUERY, false);
 
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get("id"));
+  // Bấm "Xem" ở thông báo khi đang đứng sẵn tại Bàn trực: địa chỉ đổi thì chọn đúng sự vụ đó.
+  const linked = params.get("id");
+  const [seenLink, setSeenLink] = useState(linked);
+  if (linked !== seenLink) {
+    setSeenLink(linked);
+    if (linked) setSelectedId(linked);
+  }
   // Người trực đã đóng chi tiết: không tự mở lại sự vụ đầu hàng đợi.
   const [userClosed, setUserClosed] = useState(false);
   const [filters, setFilters] = useState<QueueFilters>(DEFAULT_FILTERS);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { mergeIncident } from "@/lib/api/incident-cache";
 import { qk } from "@/lib/api/keys";
@@ -22,6 +23,9 @@ const Ctx = createContext<EventState>({ status: "connecting", overdue: [] });
 /** Nối luồng SSE (lib/live-stream.ts) với bộ đệm truy vấn, thanh trạng thái, cờ quá hạn và thông báo. */
 export function EventStreamProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
+  const router = useRouter();
+  /** Sự vụ quá hạn đang nằm chung trong một thông báo; thông báo tắt thì đếm lại từ đầu. */
+  const grouped = useRef(new Set<string>());
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [overdue, setOverdue] = useState<OverdueAlert[]>([]);
 
@@ -44,9 +48,24 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         },
         setStatus,
         updateOverdue: setOverdue,
-        warn: (title, description) => toast.warning(title, { description }),
+        warn: (title, description, overdueId) => {
+          if (!overdueId) {
+            toast.warning(title, { description });
+            return;
+          }
+          const ids = grouped.current.add(overdueId);
+          const one = ids.size === 1;
+          const forget = () => ids.clear();
+          toast.warning(one ? "Nơi cần cứu ngay chưa có đội" : `${ids.size} nơi cần cứu ngay chưa có đội`, {
+            id: "p1-qua-han",
+            duration: 10_000,
+            action: { label: "Xem", onClick: () => router.push(one ? `/?id=${encodeURIComponent(overdueId)}` : "/") },
+            onDismiss: forget,
+            onAutoClose: forget,
+          });
+        },
       }),
-    [qc],
+    [qc, router],
   );
 
   const value = useMemo(() => ({ status, overdue }), [status, overdue]);
