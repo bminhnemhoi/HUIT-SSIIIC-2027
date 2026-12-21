@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { countArea, cutOff, houseNodes, inside } from "../src/components/province3d/analysis.ts";
 import { countsAt, depthClassAt, parseHouses, pickHouse, toLocal } from "../src/components/province3d/data.ts";
 import { raisedDepth } from "../src/components/province3d/flood.ts";
 import { accessTo, bodyLine, depthRange } from "../src/components/province3d/gauge.ts";
@@ -105,4 +106,32 @@ test("tệp mẫu nhà đọc được, mọi chỉ số nằm trong số đỉn
   const models = parseModels(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   assert.equal(models.length, 4);
   for (const m of models) assert.ok(m.index.array.every((i) => i < m.part.count));
+});
+
+test("khoanh vùng: khoanh trọn phường thì số nhà ngập khớp bảng, vùng rỗng thì bằng 0", () => {
+  const ward = { ...houses, ward: undefined };
+  const idx = [...Array(houses.n).keys()].filter((i) => houses.ward[i]);
+  const only = { n: idx.length, x: Float32Array.from(idx, (i) => houses.x[i]), y: Float32Array.from(idx, (i) => houses.y[i]), depth: Uint8Array.from([0, 1, 2].flatMap((d) => idx.map((i) => houses.depth[d * houses.n + i]))), free: new Float32Array(idx.length * 3).fill(-50) };
+  const all = [[-2e4, -2e4], [2e4, -2e4], [2e4, 2e4], [-2e4, 2e4]];
+  const c = countArea(only, all, 0, 0);
+  assert.equal(c.houses, meta.wardHouses);
+  assert.deepEqual(c.levels, meta.counts[0]);
+  assert.equal(countArea(ward, [[0, 0], [1, 1]], 0, 0).houses, 0);
+  assert.ok(inside([[0, 0], [4, 0], [0, 4]], 1, 1));
+  assert.ok(!inside([[0, 0], [4, 0], [0, 4]], 3, 3));
+});
+
+test("cô lập: chỉ tính nhà mà mọi lối ra đều ngập từ 0,5 m, và nước rút thì hết", () => {
+  // Rìa trái x=0; nút 1 và 2 ở giữa, nối với rìa bằng đúng một đoạn ngập 1,5 m ngày đầu, 0,3 m ngày hai.
+  const net = parseNet({ nodes: [[0, 50000], [50000, 50000], [52000, 50000]], edges: [[0, 1, 0, 0, 150, 30, 0], [1, 2, 0, 0, 0, 0, 0]] });
+  const h = { n: 3, x: Float32Array.of(5000, 5190, 20), y: Float32Array.of(5010, 5010, 5010), depth: new Uint8Array(9), free: new Float32Array(9).fill(-50) };
+  const box = [0, 0, 10000, 10000];
+  const near = houseNodes(net, h);
+  assert.deepEqual([...near], [1, 2, 0]);
+  const wet = cutOff(net, h, near, box, 0, 0, undefined, 1);
+  assert.equal(wet.houses, 2);
+  assert.deepEqual(wet.groups.map((g) => g.houses), [2]);
+  assert.deepEqual(wet.blocked, [0]);
+  assert.equal(cutOff(net, h, near, box, 1, 0, undefined, 1).houses, 0);
+  assert.equal(cutOff(net, h, near, box, 0, 0, Uint8Array.of(1, 0, 1), 1).houses, 1);
 });

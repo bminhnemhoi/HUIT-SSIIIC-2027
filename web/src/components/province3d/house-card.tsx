@@ -16,7 +16,9 @@ import { exactPlace, metres } from "./places";
 /** Tuyến đang hiện cho căn nhà được chọn: đội tới cứu, hay đưa dân tới chỗ khô. */
 export type Goal = "rescue" | "dry";
 export type Plan = { goal: Goal; path: Path | null; from: string };
-export type Picked = { house: number; lngLat: [number, number]; incident: IncidentView | null };
+/** Hộ cần ưu tiên (sổ hộ). `off`: cách căn nhà gần nhất bao nhiêu mét; null khi quanh đó không có nhà. */
+export type CareHome = { id: string; at: [number, number]; members: number; notes: string[]; state: string; off: number | null };
+export type Picked = { house: number; lngLat: [number, number]; incident: IncidentView | null; home?: CareHome | null };
 
 const num = new Intl.NumberFormat("vi-VN");
 const km = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -118,7 +120,9 @@ export function HouseCard({
   const title = rough
     ? (inc.location.commune ?? "Chưa rõ xã")
     : !range
-      ? "Chưa rõ"
+      ? picked.home
+        ? "Hộ cần ưu tiên"
+        : "Chưa rõ"
       : extra > 0 && range.hi > 0
         ? `${metre.format(range.lo)}–${metre.format(range.hi)} m`
         : CLASS_LABEL[depthClassAt(h, house, t)];
@@ -133,13 +137,25 @@ export function HouseCard({
         {range && <FloodFigure range={range} />}
         <div className="min-w-0 flex-1">
           <p className="text-ui-xl leading-tight font-bold tabular">{title}</p>
-          <p className="mt-1 text-ui-sm text-ink">{rough ? "Vị trí ước lượng" : range ? bodyLine(range) : "Không có dữ liệu ngập"}</p>
+          <p className="mt-1 text-ui-sm text-ink">{rough ? "Vị trí ước lượng" : range ? bodyLine(range) : picked.home ? "Điểm khai báo không trùng nhà nào trên bản đồ" : "Không có dữ liệu ngập"}</p>
           {range && range.hi > 0 && <p className="mt-1 text-ui-xs text-ink-soft">{extra > 0 ? `Giả định nước lên ${metre.format(extra)} m` : "Theo mô hình, không đo tại chỗ"}</p>}
         </div>
         <button type="button" onClick={onClose} aria-label="Đóng" className="-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink">
           <XIcon className="size-4" aria-hidden />
         </button>
       </div>
+
+      {picked.home && (
+        <div className="rounded-control bg-secondary p-3 text-ui-sm">
+          <p className="font-semibold tabular">{picked.home.members} người trong hộ</p>
+          {picked.home.notes.map((x) => (
+            <p key={x}>{x}</p>
+          ))}
+          <p className="mt-1 text-ui-xs text-ink-soft">
+            {picked.home.state}. Dữ liệu tổng hợp{picked.home.off ? `, điểm khai báo cách nhà ${picked.home.off} m` : ""}.
+          </p>
+        </div>
+      )}
 
       {house >= 0 && (
         <>

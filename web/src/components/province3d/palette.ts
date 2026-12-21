@@ -3,7 +3,7 @@
  * Độ sâu dùng một dải xanh từ nhạt tới đậm; đỏ và cam để dành riêng cho nơi cần cứu.
  */
 export const DEPTH_TONE = { shallow: "#b5e4ea", mid: "#52b2e8", deep: "#3a6ff2" } as const;
-export const ROUTE_TONE = { safe: "#a9f0cd", short: "#f0a58a", house: "#a9f0cd" } as const;
+export const ROUTE_TONE = { safe: "#a9f0cd", short: "#f0a58a", house: "#a9f0cd", area: "#cfc8ff" } as const;
 export const SKY = { top: "#6d8fb5", horizon: "#e6dfd0", fog: "#bfc6c6" } as const;
 /** Hướng nắng (đông, bắc, lên): mặt trời ở tây nam, cao khoảng 36 độ. */
 export const SUN: [number, number, number] = [-0.66, -0.47, 0.59];

@@ -5,7 +5,7 @@
  * làm việc; "Xem demo" mới chạy cảnh bay khoảng 20 giây và luôn mang nhãn Diễn tập.
  */
 import gsap from "gsap";
-import { InfoIcon, MaximizeIcon, PlayIcon, RouteIcon, SirenIcon, XIcon } from "lucide-react";
+import { Columns2Icon, InfoIcon, LassoIcon, MaximizeIcon, PlayIcon, RouteIcon, RouteOffIcon, SirenIcon, XIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,12 +19,16 @@ import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
+import { countArea, cutOff, houseNodes, inside, thin, type Pt } from "./analysis";
 import { DATA_URL, countsAt, countsRaised, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
-import { HouseCard, rangeOf, type Goal, type Picked, type Plan } from "./house-card";
+import { HouseCard, rangeOf, type CareHome, type Goal, type Picked, type Plan } from "./house-card";
 import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
 import { routeTo, routeToDry } from "./network";
 import { DEPTH_TONE } from "./palette";
 import { exactPlace, metres, place } from "./places";
+import { AreaPanel, CompareBar, CutPanel, NAMED_GROUPS, groupName, type Tool } from "./tools";
+import { useCareHomes } from "./use-care-homes";
+import { useLasso } from "./use-lasso";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
 /** Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ. */
@@ -35,6 +39,9 @@ const metre = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximum
 const DAY = ["20/11", "22/11", "26/11"];
 const HOME = { center: [109.3368, 12.9787] as [number, number], zoom: 16.5, pitch: 63, bearing: -38 };
 const WARD_VIEW = { center: [109.345, 12.972] as [number, number], zoom: 12.5, pitch: 52, bearing: -18 };
+/** Biểu tượng người ngồi xe lăn của lucide, vẽ thẳng vì nút nằm trong dấu của bản đồ. */
+const CARE_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/><path d="M18 19v-5.78a1 1 0 0 0-1.196-.98L13 13"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="m5 8 2.527-2.527a1 1 0 0 1 1.091-.215l4.802 2a.5.5 0 0 1 .215.753L11.14 11.5"/><circle cx="16" cy="4" r="1" fill="currentColor"/></svg>';
 const LEVELS = [
   { tone: DEPTH_TONE.shallow, label: "dưới 1 m" },
   { tone: DEPTH_TONE.mid, label: "1–2 m" },
@@ -58,7 +65,12 @@ export function Province3DView() {
   const [extra, setExtra] = useState(0);
   const [goal, setGoal] = useState<Goal | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [routeOn, setRouteOn] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const [area, setArea] = useState<Pt[] | null>(null);
+  const [split, setSplit] = useState(0.55);
+  const [versus, setVersus] = useState<1 | 2>(2);
+  const lassoLine = useRef<SVGPolygonElement>(null);
+  const routeOn = tool === "route";
   const [infoOpen, setInfoOpen] = useState(false);
   const [sharp, setSharp] = useState(false);
   const [demo, setDemo] = useState<{ line: string; rise: number } | null>(null);
@@ -67,6 +79,7 @@ export function Province3DView() {
   const reduced = useMedia("(prefers-reduced-motion: reduce)", false);
   const incidents = useIncidents();
   const teams = useTeams();
+  const homes = useCareHomes(world);
 
   const urgent = useMemo(() => {
     const ext = world?.meta.baseBounds;
@@ -77,6 +90,8 @@ export function Province3DView() {
     });
   }, [incidents.data, world]);
   const p1 = useMemo(() => urgent.filter((i) => i.priority === "P1"), [urgent]);
+
+  const comparing = tool === "compare" && !demo;
 
   /** Nơi cần cứu chỉ biết tới xã: một nhãn cho mỗi xã, không chỉ vào nhà nào. */
   const communes = useMemo(() => {
@@ -91,12 +106,12 @@ export function Province3DView() {
     return [...by.values()];
   }, [p1]);
 
-  const live = useRef({ urgent, reduced, demo: false, t });
+  const live = useRef({ urgent, homes, reduced, demo: false, t, tool });
   useEffect(() => {
-    live.current = { urgent, reduced, demo: demo != null, t };
+    live.current = { urgent, homes, reduced, demo: demo != null, t, tool };
   });
 
-  const pick = useCallback((lngLat: [number, number], known?: IncidentView) => {
+  const pick = useCallback((lngLat: [number, number], known?: IncidentView, home?: CareHome) => {
     const w = worldRef.current;
     const layer = layerRef.current;
     const map = mapRef.current;
@@ -109,13 +124,15 @@ export function Province3DView() {
       return;
     }
     const [x, y] = layer.toLocal(incident ? place(incident)! : lngLat);
-    const house = pickHouse(w.houses, x, y, incident ? 60 : 5);
-    if (house < 0 && !incident) {
+    const house = pickHouse(w.houses, x, y, incident ? 60 : home ? 40 : 5);
+    if (house < 0 && !incident && !home) {
       setPicked(null);
       return;
     }
-    const at = house >= 0 ? layer.toLngLat(w.houses.x[house], w.houses.y[house]) : place(incident!)!;
-    setPicked({ house, lngLat: at, incident });
+    const at = house >= 0 ? layer.toLngLat(w.houses.x[house], w.houses.y[house]) : (home?.at ?? place(incident!)!);
+    // Bấm thẳng vào nhà cũng phải thấy hộ cần ưu tiên đã khớp với căn đó.
+    const lives = home ?? live.current.homes.find((h) => h.off != null && pickHouse(w.houses, ...layer.toLocal(h.at), 40) === house) ?? null;
+    setPicked({ house, lngLat: at, incident, home: house >= 0 || home ? lives : null });
     // Màn hẹp: tấm thông tin che nửa dưới, nên đẩy căn nhà lên phần còn nhìn thấy.
     // Màn rộng: thẻ nằm bên phải nhà nên nhà lùi sang trái một chút.
     const slim = window.matchMedia(NARROW_QUERY).matches;
@@ -172,7 +189,7 @@ export function Province3DView() {
           setReady(true);
         });
         m.on("click", (e) => {
-          if (!live.current.demo) pickRef.current([e.lngLat.lng, e.lngLat.lat]);
+          if (!live.current.demo && live.current.tool !== "area" && live.current.tool !== "compare") pickRef.current([e.lngLat.lng, e.lngLat.lat]);
         });
         m.on("data", (e) => {
           if (e.dataType === "source" && e.sourceId === SHARP_SOURCE && "tile" in e && e.tile) setSharp(true);
@@ -204,6 +221,8 @@ export function Province3DView() {
     let buf: number[] = [];
     let slow = 0;
     let step = 0;
+    const before = m.getPixelRatio();
+    const soften = (r: number) => m.setPixelRatio(Math.min(m.getPixelRatio(), r));
     const onRender = () => {
       const now = performance.now();
       const gap = now - last;
@@ -218,17 +237,22 @@ export function Province3DView() {
       slow = 0;
       step += 1;
       // Bỏ phần vẽ dư trước, rồi mới giảm nét, sau cùng mới bỏ bóng đổ.
-      if (step === 1) m.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-      else if (step === 2) m.setPixelRatio(1);
+      if (step === 1) soften(Math.min(window.devicePixelRatio, 1.5));
+      else if (step === 2) soften(1);
       else if (step === 3) layer.setShadows(false);
-      else if (step === 4) m.setPixelRatio(0.8);
+      else if (step === 4) soften(0.8);
       else if (step === 5) layer.setClose(false);
     };
     m.on("render", onRender);
     return () => {
       m.off("render", onRender);
+      // So hai ngày vẽ cảnh hai lần: có phải giảm nét thì chỉ giảm trong lúc đó.
+      if (!comparing || !step || mapRef.current !== m) return;
+      m.setPixelRatio(before);
+      if (step >= 3) layer.setShadows(true);
+      if (step >= 5) layer.setClose(true);
     };
-  }, [ready, reduced]);
+  }, [ready, reduced, comparing]);
 
   useEffect(() => {
     layerRef.current?.setMotion(!reduced);
@@ -243,7 +267,7 @@ export function Province3DView() {
   useEffect(() => {
     const m = mapRef.current;
     const Ctor = markerCtor.current;
-    if (!ready || !m || !Ctor || demo) return;
+    if (!ready || !m || !Ctor || demo || comparing) return;
     const made = communes.map((c) => {
       const el = document.createElement("button");
       el.type = "button";
@@ -260,7 +284,7 @@ export function Province3DView() {
       return new Ctor({ element: el }).setLngLat(c.at).addTo(m);
     });
     return () => made.forEach((x) => x.remove());
-  }, [ready, communes, demo]);
+  }, [ready, communes, demo, comparing]);
   useEffect(() => {
     if (demo) return;
     const layer = layerRef.current;
@@ -277,6 +301,53 @@ export function Province3DView() {
     };
   }, [ready, routeOn, demo]);
 
+  // Hộ cần ưu tiên: dấu tròn đặt đúng điểm khai báo.
+  useEffect(() => {
+    const m = mapRef.current;
+    const Ctor = markerCtor.current;
+    if (!ready || !m || !Ctor || demo || comparing) return;
+    const made = homes.map((h) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "grid size-9 place-items-center rounded-full border border-rule bg-panel text-review-ink shadow-float max-[860px]:size-11";
+      el.setAttribute("aria-label", `Hộ cần ưu tiên, ${h.members} người: ${h.notes.join(", ")}. Dữ liệu tổng hợp`);
+      el.title = h.notes.join(", ");
+      el.innerHTML = CARE_ICON;
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pickRef.current(h.at, undefined, h);
+      });
+      return new Ctor({ element: el, anchor: "bottom", offset: [0, -14] }).setLngLat(h.at).addTo(m);
+    });
+    return () => made.forEach((x) => x.remove());
+  }, [ready, homes, demo, comparing]);
+
+  // Khoanh vùng: viền bám mặt đất, đếm lại khi đổi ngày hoặc đổi mức nước giả định.
+  const takeArea = (px: Pt[]) => {
+    const m = mapRef.current;
+    const layer = layerRef.current;
+    if (!m || !layer) return;
+    setArea(
+      thin(
+        px.map((p) => {
+          const c = m.unproject(p);
+          return layer.toLocal([c.lng, c.lat]);
+        }),
+        2,
+      ),
+    );
+  };
+  const takeView = () => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    const [l, top, rt, b] = narrow ? [12, 110, r.width - 12, r.height * 0.5] : [310, 60, r.width - 20, r.height - 60];
+    takeArea([[l, top], [(l + rt) / 2, top], [rt, top], [rt, b], [(l + rt) / 2, b], [l, b]]);
+  };
+  useLasso(ready && !demo && tool === "area" && !area, mapRef, lassoLine, takeArea);
+  useEffect(() => {
+    layerRef.current?.setArea(tool === "area" && !demo ? area : null);
+  }, [ready, tool, area, demo]);
+
   // Tuyến tới nhà đang chọn, tính lại khi đổi nhà, đổi ngày hoặc đổi mức nước giả định.
   const day = Math.round(t);
   const plan = useMemo<Plan | null>(() => {
@@ -291,6 +362,49 @@ export function Province3DView() {
     const start = near ?? { name: "Tuy Hòa", p: toLocal(world.meta.origin, world.meta.routes.safe.line[0]) };
     return { goal, path: routeTo(world.net, start.p, at, day, extra), from: start.name };
   }, [world, goal, pickedHouse, day, extra, teams.data]);
+
+  const areaCount = useMemo(() => (world && area ? countArea(world.houses, area, day, extra) : null), [world, area, day, extra]);
+  const areaHomes = useMemo(() => (world && area ? homes.filter((h) => inside(area, ...toLocal(world.meta.origin, h.at))) : []), [world, area, homes]);
+
+  // Nơi bị cô lập: đường ngập nổi lên, các cụm đông nhà nhất có tên trên bản đồ.
+  const cutting = tool === "cut" && !demo;
+  const nodes = useMemo(() => (world && cutting ? houseNodes(world.net, world.houses) : null), [world, cutting]);
+  const cut = useMemo(() => (world && nodes ? cutOff(world.net, world.houses, nodes, world.meta.extent, day, extra, world.houses.ward) : null), [world, nodes, day, extra]);
+  const goGroup = useCallback(
+    (at: Pt) => {
+      const layer = layerRef.current;
+      if (layer) mapRef.current?.flyTo({ center: layer.toLngLat(...at), zoom: 14.6, pitch: 48, duration: live.current.reduced ? 0 : 1400 });
+    },
+    [],
+  );
+  useEffect(() => {
+    const layer = layerRef.current;
+    const m = mapRef.current;
+    const Ctor = markerCtor.current;
+    if (!ready || !layer || !m || !Ctor || !world || !cut) return;
+    layer.setBlocked(cut.blocked.map((i) => world.net.edges[i].pts));
+    const made = cut.groups.slice(0, NAMED_GROUPS).map((g, i) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "grid size-9 place-items-center rounded-full border-2 border-ink bg-panel text-ui-base font-bold text-ink shadow-float max-[860px]:size-11";
+      el.textContent = groupName(i);
+      el.title = `${num.format(g.houses)} nhà`;
+      el.setAttribute("aria-label", `Cụm ${groupName(i)}, ${num.format(g.houses)} nhà bị cô lập`);
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        goGroup(g.at);
+      });
+      return new Ctor({ element: el }).setLngLat(layer.toLngLat(...g.at)).addTo(m);
+    });
+    return () => {
+      layer.setBlocked(null);
+      made.forEach((x) => x.remove());
+    };
+  }, [ready, world, cut, goGroup]);
+
+  useEffect(() => {
+    layerRef.current?.setSplit(comparing ? { a: 0, b: versus, x: split } : null);
+  }, [ready, comparing, versus, split]);
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -356,10 +470,34 @@ export function Province3DView() {
     timeTween.current = gsap.to(o, { v, duration: reduced ? 0 : 1.4 * Math.max(Math.abs(v - o.v), 0.4), ease: "power2.inOut", onUpdate: () => setT(o.v) });
   };
 
-  const showRoutes = () => {
-    const next = !routeOn;
-    setRouteOn(next);
-    if (next) mapRef.current?.flyTo({ center: [109.322, 13.012], zoom: 12.9, pitch: 48, bearing: -12, duration: reduced ? 0 : 1800 });
+  /** Mỗi lúc một công cụ; bấm lại công cụ đang mở thì đóng. */
+  const openTool = (next: Tool) => {
+    const on = tool === next ? null : next;
+    setTool(on);
+    setArea(null);
+    setInfoOpen(false);
+    if (!on) return;
+    setPicked(null);
+    setGoal(null);
+    const m = mapRef.current;
+    if (!m) return;
+    const duration = reduced ? 0 : 1400;
+    if (on === "route") m.flyTo({ center: [109.322, 13.012], zoom: 12.9, pitch: 48, bearing: -12, duration });
+    if (on === "cut") m.flyTo({ ...WARD_VIEW, pitch: 40, duration });
+    // Nhìn gần thẳng đứng thì nét khoanh mới rơi đúng chỗ tay kéo.
+    if (on === "area") m.easeTo({ pitch: Math.min(m.getPitch(), 38), zoom: Math.min(m.getZoom(), 15.4), duration });
+    if (on === "compare") {
+      timeTween.current?.kill();
+      setT((x) => Math.round(x));
+      setExtra(0);
+      // Đưa khu trung tâm vào đúng vạch chia để hai bên khác nhau ngay từ đầu.
+      const wide = box.current?.clientWidth ?? 0;
+      m.flyTo({ ...HOME, zoom: 14.4, pitch: 50, offset: narrow ? [0, -0.12 * window.innerHeight] : [(split - 0.5) * wide, 0], duration });
+    }
+  };
+  const closeTool = () => {
+    setTool(null);
+    setArea(null);
   };
 
   const stopDemo = useCallback(() => {
@@ -372,7 +510,7 @@ export function Province3DView() {
     layer?.setGrow(1);
     layer?.setRoute("safe", 0);
     layer?.setSelected(-1);
-    setRouteOn(false);
+    setTool(null);
     setDemo(null);
     m?.stop();
     m?.easeTo({ ...HOME, duration: live.current.reduced ? 0 : 1200 });
@@ -403,6 +541,8 @@ export function Province3DView() {
     setPicked(null);
     setInfoOpen(false);
     setGoal(null);
+    setTool(null);
+    setArea(null);
     setExtra(0);
     setT(0);
     layer.setWaterAlpha(0);
@@ -449,11 +589,15 @@ export function Province3DView() {
       if (demoRef.current) stopDemo();
       else if (infoOpen) setInfoOpen(false);
       else if (goal) setGoal(null);
-      else setPicked(null);
+      else if (picked) setPicked(null);
+      else {
+        setTool(null);
+        setArea(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [infoOpen, goal, stopDemo]);
+  }, [infoOpen, goal, picked, stopDemo]);
 
   const meta = world?.meta;
   const raised = useMemo(() => (world && extra > 0 ? countsRaised(world.houses, day, extra) : null), [world, day, extra]);
@@ -461,6 +605,7 @@ export function Province3DView() {
   const rise = demo ? demo.rise : 1;
   const total = now ? Math.round((now[0] + now[1] + now[2]) * rise) : 0;
   const more = raised && meta && !demo ? total - meta.counts[day].reduce((a, b) => a + b, 0) : 0;
+  const wet = (d: number) => (meta ? meta.counts[d].reduce((a, b) => a + b, 0) : 0);
   const card = picked && world && (
     <HouseCard world={world} picked={picked} t={t} extra={extra} plan={plan} onGoal={(g) => setGoal((x) => (x === g ? null : g))} teams={teams.data ?? []} sheet={narrow} onClose={() => setPicked(null)} />
   );
@@ -475,6 +620,11 @@ export function Province3DView() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-background min-[861px]:left-14">
       <div ref={box} className="toan-canh size-full" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} role="region" aria-label="Cảnh 3D phường Đông Hòa" />
+
+      <svg className="pointer-events-none absolute inset-0 z-10 size-full" aria-hidden>
+        <polygon ref={lassoLine} className="fill-primary/20 stroke-primary" strokeWidth={2} strokeLinejoin="round" />
+      </svg>
+      {ready && comparing && <CompareBar x={split} left={DAY[0]} right={DAY[versus]} onChange={setSplit} />}
 
       {!ready && !error && (
         <p role="status" className="absolute inset-0 grid place-items-center text-ui-base text-ink-soft">
@@ -496,17 +646,27 @@ export function Province3DView() {
         </div>
       )}
 
-      {ready && meta && now && !(narrow && picked && !demo) && (
+      {ready && meta && now && !(narrow && !demo && (picked || tool === "area" || tool === "cut")) && (
         <section aria-label="Tình hình ngập" className={cn(DOCK_LEFT, narrow ? cn(DOCK_SHEET, "overflow-y-auto") : "top-0 left-14 w-[300px] rounded-br-frame border-r border-b", "gap-4 p-4")}>
           <div>
             <h1 className="text-ui-md font-semibold text-ink">Phường Đông Hòa</h1>
             <p className="mt-2 grid gap-1">
-              <span className="text-ui-3xl leading-none font-bold tracking-tight text-ink tabular">{num.format(total)}</span>
-              <span className="text-ui-sm text-ink-soft">nhà trong vùng ngập</span>
+              <span className="text-ui-3xl leading-none font-bold tracking-tight text-ink tabular">{num.format(comparing ? wet(versus) : total)}</span>
+              <span className="text-ui-sm text-ink-soft">{comparing ? `nhà còn ngập ngày ${DAY[versus]}, ngày 20/11 là ${num.format(wet(0))}` : "nhà trong vùng ngập"}</span>
             </p>
           </div>
 
-          <div>
+          {comparing && (
+            <div role="group" aria-label="So ngày 20/11 với" className="grid grid-cols-2 gap-2">
+              {([1, 2] as const).map((d) => (
+                <button key={d} type="button" onClick={() => setVersus(d)} aria-pressed={versus === d} className="min-h-10 rounded-control border border-rule text-ui-sm font-semibold text-ink-soft tabular transition-colors hover:bg-secondary aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-ink max-[860px]:min-h-11">
+                  So với {DAY[d]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className={cn(comparing && "hidden")}>
             <div className="flex h-2 overflow-hidden rounded-full bg-secondary" aria-hidden>
               {LEVELS.map((l, i) => (
                 <span key={l.label} style={{ width: `${((now[i] * rise) / meta.wardHouses) * 100}%`, background: l.tone }} />
@@ -525,7 +685,7 @@ export function Province3DView() {
             </dl>
           </div>
 
-          {!demo && (
+          {!demo && !comparing && (
             <>
               <div>
                 <input
@@ -593,18 +753,27 @@ export function Province3DView() {
         <div className="fixed right-0 bottom-0 z-20 flex h-10 items-stretch overflow-hidden rounded-tl-frame border-t border-l border-rule bg-panel text-ui-sm text-ink shadow-float max-[860px]:top-11 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-b">
           <button type="button" onClick={() => mapRef.current?.flyTo({ ...WARD_VIEW, duration: reduced ? 0 : 1400 })} className="flex min-w-10 items-center gap-2 px-3 transition-colors hover:bg-secondary">
             <MaximizeIcon className="size-4" aria-hidden />
-            <span className="max-[480px]:sr-only">Toàn phường</span>
+            <span className="whitespace-nowrap max-[1180px]:sr-only">Toàn phường</span>
           </button>
-          <button type="button" onClick={showRoutes} aria-pressed={routeOn} className="flex min-w-10 items-center gap-2 border-l border-rule px-3 transition-colors hover:bg-secondary aria-pressed:bg-secondary">
-            <RouteIcon className="size-4" aria-hidden />
-            <span className="max-[480px]:sr-only">Đường cứu</span>
-          </button>
+          {(
+            [
+              ["route", RouteIcon, "Đường cứu"],
+              ["area", LassoIcon, "Khoanh vùng"],
+              ["cut", RouteOffIcon, "Bị cô lập"],
+              ["compare", Columns2Icon, "So hai ngày"],
+            ] as const
+          ).map(([k, Icon, label]) => (
+            <button key={k} type="button" onClick={() => openTool(k)} aria-pressed={tool === k} aria-label={label} className="flex min-w-10 items-center justify-center gap-2 border-l border-rule px-3 whitespace-nowrap transition-colors hover:bg-secondary aria-pressed:bg-select">
+              <Icon className="size-4 shrink-0" aria-hidden />
+              <span className="max-[1180px]:sr-only">{label}</span>
+            </button>
+          ))}
           <button type="button" onClick={() => setInfoOpen((v) => !v)} aria-expanded={infoOpen} aria-label="Nguồn dữ liệu" className="flex min-w-10 items-center justify-center border-l border-rule transition-colors hover:bg-secondary aria-expanded:bg-secondary">
             <InfoIcon className="size-4" aria-hidden />
           </button>
           <button type="button" onClick={startDemo} className="flex items-center gap-2 bg-primary px-4 font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary/85">
-            <PlayIcon className="size-4" aria-hidden />
-            Xem demo
+            <PlayIcon className="size-4 shrink-0" aria-hidden />
+            <span className="max-[480px]:sr-only">Xem demo</span>
           </button>
         </div>
       )}
@@ -616,6 +785,9 @@ export function Province3DView() {
         </p>
       )}
 
+      {ready && !demo && !(narrow ? picked : infoOpen) && tool === "area" && <AreaPanel sheet={narrow} count={areaCount} homes={areaHomes} onView={takeView} onRedo={() => setArea(null)} onClose={closeTool} />}
+      {ready && !demo && !(narrow ? picked : infoOpen) && cut && <CutPanel sheet={narrow} cut={cut} onGo={(i) => goGroup(cut.groups[i].at)} onClose={closeTool} />}
+
       {infoOpen && !demo && (
         <div role="dialog" aria-label="Nguồn dữ liệu" className="fixed right-3 bottom-13 z-30 w-80 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float max-[860px]:top-25 max-[860px]:bottom-auto">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
@@ -625,6 +797,10 @@ export function Province3DView() {
             <dd className="text-ink-soft">Vị trí thật từ Overture, gồm cả kho và chuồng. {sharp ? "Màu mái theo ảnh vệ tinh; kiểu nhà và số tầng là minh họa." : "Kiểu nhà và số tầng là minh họa."}</dd>
             <dt className="font-semibold">Đường</dt>
             <dd className="text-ink-soft">Tính trên mạng đường Overture, ngập từ 0,5 m ngày 20/11, không tính cầu.</dd>
+            <dt className="font-semibold">Cô lập</dt>
+            <dd className="text-ink-soft">Nhà mà mọi lối ra khỏi vùng dữ liệu đều qua đường ngập từ 0,5 m.</dd>
+            <dt className="font-semibold">Hộ</dt>
+            <dd className="text-ink-soft">Hộ cần ưu tiên là dữ liệu tổng hợp để diễn tập.</dd>
             <dt className="font-semibold">Nước lên</dt>
             <dd className="text-ink-soft">Giả định: so mực nước gần nhất với nền cao độ 30 m, không phải dự báo.</dd>
             <dt className="font-semibold">Cây</dt>

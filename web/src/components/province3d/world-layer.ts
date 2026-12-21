@@ -43,8 +43,8 @@ import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, S
 const CHUNK_M = 1200;
 const SHADOW_FAR_M = 4200;
 
-/** `safe`, `short`: tuyến dựng sẵn của phường. `house`: tuyến tính tại chỗ tới nhà đang chọn. */
-export type RouteKey = "safe" | "short" | "house";
+/** `safe`, `short`: tuyến dựng sẵn của phường. `house`: tuyến tới nhà đang chọn. `area`: viền vùng khoanh tay. */
+export type RouteKey = "safe" | "short" | "house" | "area";
 export type Beam = { lngLat: [number, number]; color: string; strength: number };
 
 export type WorldLayer = CustomLayerInterface & {
@@ -53,6 +53,12 @@ export type WorldLayer = CustomLayerInterface & {
   setRise: (m: number) => void;
   /** Đặt tuyến tới nhà đang chọn (mét cục bộ); null để bỏ. */
   setHouseRoute: (pts: [number, number][] | null) => void;
+  /** Viền vùng khoanh (mét cục bộ, tự khép kín); null để bỏ. */
+  setArea: (pts: [number, number][] | null) => void;
+  /** Tô các đoạn đường không qua được; null để bỏ. */
+  setBlocked: (lines: [number, number][][] | null) => void;
+  /** Chia đôi màn để so hai ngày: trái là ngày `a`, phải là ngày `b`, vạch ở phần `x` (0–1) bề ngang. */
+  setSplit: (s: { a: number; b: number; x: number } | null) => void;
   /** Đặt xe hoặc xuồng tại phần `v` của tuyến; null để ẩn. */
   setMover: (key: RouteKey, v: number | null) => void;
   /** 0 nhà chìm trong đất, 1 nhà đủ cao. */
@@ -336,8 +342,8 @@ export function createWorldLayer(
     if (c < 0 || r < 0 || c >= water.width || r >= water.height) return 0;
     return water.data[(r * water.width + c) * 4] * 0.02;
   };
-  const makeRoute = (key: RouteKey, raw: [number, number][]) => {
-    // Chia đoạn 30 m để dải bám địa hình và mặt nước.
+  /** Chia đoạn 30 m để dải bám địa hình và mặt nước. */
+  const densify = (raw: [number, number][]) => {
     const pts: [number, number][] = [raw[0]];
     for (let i = 1; i < raw.length; i++) {
       const [ax, ay] = raw[i - 1];
@@ -347,28 +353,41 @@ export function createWorldLayer(
     }
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    const total = cum[cum.length - 1];
-    const pos = new Float32Array(pts.length * 6);
-    const side = new Float32Array(pts.length * 4);
-    const along = new Float32Array(pts.length * 2);
+    return { pts, cum };
+  };
+  /** Dải nổi theo một hay nhiều đường gấp khúc; `along` chia cho `unitM` mét. */
+  const ribbon = (lines: ReturnType<typeof densify>[], unitM: number) => {
+    const count = lines.reduce((n, l) => n + l.pts.length, 0);
+    const pos = new Float32Array(count * 6);
+    const side = new Float32Array(count * 4);
+    const along = new Float32Array(count * 2);
     const idx: number[] = [];
-    pts.forEach(([x, y], i) => {
-      const a = pts[Math.max(i - 1, 0)];
-      const b = pts[Math.min(i + 1, pts.length - 1)];
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const nx = -(b[1] - a[1]) / l;
-      const ny = (b[0] - a[0]) / l;
-      const z = groundAt(x, y) + waterAt(x, y);
-      pos.set([x, y, z, x, y, z], i * 6);
-      side.set([-nx, -ny, nx, ny], i * 4);
-      along.set([cum[i] / total, cum[i] / total], i * 2);
-      if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2 - 1, i * 2 + 1, i * 2);
-    });
+    let k = 0;
+    for (const { pts, cum } of lines)
+      pts.forEach(([x, y], i) => {
+        const a = pts[Math.max(i - 1, 0)];
+        const b = pts[Math.min(i + 1, pts.length - 1)];
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        const nx = -(b[1] - a[1]) / l;
+        const ny = (b[0] - a[0]) / l;
+        const z = groundAt(x, y) + waterAt(x, y);
+        pos.set([x, y, z, x, y, z], k * 6);
+        side.set([-nx, -ny, nx, ny], k * 4);
+        along.set([cum[i] / unitM, cum[i] / unitM], k * 2);
+        if (i) idx.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2);
+        k++;
+      });
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(pos, 3));
     g.setAttribute("aSide", new BufferAttribute(side, 2));
     g.setAttribute("aAlong", new BufferAttribute(along, 1));
     g.setIndex(idx);
+    return g;
+  };
+  const makeRoute = (key: RouteKey, raw: [number, number][]) => {
+    const { pts, cum } = densify(raw);
+    const total = cum[cum.length - 1];
+    const g = ribbon([{ pts, cum }], total);
     const own = {
       uTone: { value: new Color().setStyle(ROUTE_TONE[key], "srgb-linear") },
       uDraw: { value: 0 },
@@ -410,14 +429,29 @@ export function createWorldLayer(
     safe: makeRoute("safe", meta.routes.safe.line.map(toLocal)),
     short: makeRoute("short", meta.routes.short.line.map(toLocal)),
     house: null,
+    area: null,
   };
-  const dropRoute = (r: Route | null) => {
+  let blocked: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial } | null = null;
+  let split: { a: number; b: number; x: number } | null = null;
+  const dropRoute = (r: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial } | null) => {
     if (!r) return;
     scene.remove(r.mesh);
     r.g.dispose();
     r.m.dispose();
   };
   let canvasSize = "";
+  const slice = new Matrix4();
+  /** Chỉ vẽ mảng nhà lọt vào dải màn hình từ `l` tới `r` (−1 mép trái, 1 mép phải). */
+  const cull = (l: number, r: number) => {
+    const k = 2 / (r - l);
+    slice.set(k, 0, 0, (-k * (l + r)) / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1).multiply(camera.projectionMatrix);
+    frustum.setFromProjectionMatrix(slice);
+    for (const c of chunks) {
+      const seen = u.uGrow.value > 0.01 && frustum.intersectsSphere(c.sphere);
+      c.house.visible = seen;
+      c.shadow.visible = seen && shadowsOn && u.uGrow.value > 0.6 && eye.distanceTo(c.sphere.center) < SHADOW_FAR_M + CHUNK_M;
+    }
+  };
   /** Mặt tiền của căn: hướng, khoảng cách từ tâm ra tới tường trước, và nửa bề ngang (m). */
   const front = (i: number) => {
     const angle = detail.facing(i);
@@ -457,12 +491,7 @@ export function createWorldLayer(
       // Vị trí mắt là điểm mà phép chiếu đưa về (0, 0, 1, 0).
       eye4.set(0, 0, 1, 0).applyMatrix4(camera.projectionMatrixInverse);
       eye.set(eye4.x / eye4.w, eye4.y / eye4.w, eye4.z / eye4.w);
-      frustum.setFromProjectionMatrix(camera.projectionMatrix);
-      for (const c of chunks) {
-        const seen = u.uGrow.value > 0.01 && frustum.intersectsSphere(c.sphere);
-        c.house.visible = seen;
-        c.shadow.visible = seen && shadowsOn && u.uGrow.value > 0.6 && eye.distanceTo(c.sphere.center) < SHADOW_FAR_M + CHUNK_M;
-      }
+      cull(-1, 1);
       // Nhìn từ trên cao thì không khí trong hơn, không để sương nhuộm mất màu nước.
       u.uFogFar.value = Math.max(21000, eye.z * 5.5);
       u.uLift.value = 0.3 + Math.max(eye.z, 0) * 0.0012;
@@ -492,8 +521,27 @@ export function createWorldLayer(
         const [x, y] = [H.x[sel] + c * (reach + 1.6) + s * side, H.y[sel] + s * (reach + 1.6) - c * side];
         gauge.place(x, y, H.ground[sel] + u.uLift.value);
       }
-      renderer.render(scene, camera);
-      drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      if (split) {
+        // Hai nửa màn cùng một góc nhìn, khác ngày: vẽ hai lượt, mỗi lượt chỉ tô nửa của mình.
+        const at = Math.round(canvas.width * split.x);
+        const day = u.uTime.value;
+        drawn = { calls: 0, triangles: 0 };
+        renderer.setScissorTest(true);
+        for (const [time, x, w] of [[split.a, 0, at], [split.b, at, canvas.width - at]]) {
+          if (w < 1) continue;
+          u.uTime.value = time;
+          cull((x / canvas.width) * 2 - 1, ((x + w) / canvas.width) * 2 - 1);
+          renderer.setScissor(x, 0, w, canvas.height);
+          renderer.render(scene, camera);
+          drawn.calls += renderer.info.render.calls;
+          drawn.triangles += renderer.info.render.triangles;
+        }
+        renderer.setScissorTest(false);
+        u.uTime.value = day;
+      } else {
+        renderer.render(scene, camera);
+        drawn = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+      }
       if (motion || busy) map?.triggerRepaint();
     },
     onRemove() {
@@ -508,6 +556,7 @@ export function createWorldLayer(
       beamGeo.dispose();
       depthTex.dispose();
       for (const r of Object.values(routes)) dropRoute(r);
+      dropRoute(blocked);
       for (const m of [houseMat, shadowMat, waterMat, beamMat]) m.dispose();
       renderer?.dispose();
       renderer = null;
@@ -518,6 +567,36 @@ export function createWorldLayer(
     setHouseRoute(pts) {
       dropRoute(routes.house);
       routes.house = pts && pts.length > 1 ? makeRoute("house", pts) : null;
+      map?.triggerRepaint();
+    },
+    setArea(pts) {
+      dropRoute(routes.area);
+      routes.area = pts && pts.length > 2 ? makeRoute("area", [...pts, pts[0]]) : null;
+      if (routes.area) {
+        routes.area.mesh.visible = true;
+        // Viền vùng khoanh là lớp chú thích: luôn nổi trên nhà, cây và mặt nước để không đứt đoạn.
+        routes.area.m.depthTest = false;
+        routes.area.draw.value = 1;
+      }
+      map?.triggerRepaint();
+    },
+    setBlocked(lines) {
+      dropRoute(blocked);
+      blocked = null;
+      if (lines?.length) {
+        const g = ribbon(lines.map(densify), 1);
+        const own = { uTone: { value: new Color().setStyle(ROUTE_TONE.short, "srgb-linear") }, uDraw: { value: 1e9 }, uLength: { value: 1 }, uDashed: { value: 1 } };
+        const m = new ShaderMaterial({ vertexShader: ROUTE_VERT, fragmentShader: ROUTE_FRAG, uniforms: { ...u, ...own }, transparent: true, depthWrite: false, side: DoubleSide });
+        const mesh = new Mesh(g, m);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 3;
+        scene.add(mesh);
+        blocked = { mesh, g, m };
+      }
+      map?.triggerRepaint();
+    },
+    setSplit(s) {
+      split = s;
       map?.triggerRepaint();
     },
     setMover(key, v) {
