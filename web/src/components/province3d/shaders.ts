@@ -302,21 +302,21 @@ void main() {
   vec2 q = vWorld.xy;
   float grain = max(length(dFdx(q)), length(dFdy(q)));
   mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
-  vec2 slope = ripple(q, 13.0, vec2(0.10, 0.05), grain) * 0.030
-             + ripple(turn * q, 5.2, vec2(-0.16, 0.20), grain) * 0.050
-             + ripple(turn * turn * q, 2.1, vec2(0.34, -0.22), grain) * 0.075
-             + ripple(q, 0.9, vec2(-0.5, -0.42), grain) * 0.060;
+  vec2 slope = ripple(q, 13.0, vec2(0.10, 0.05), grain) * 0.034
+             + ripple(turn * q, 5.2, vec2(-0.16, 0.20), grain) * 0.028
+             + ripple(turn * turn * q, 2.1, vec2(0.34, -0.22), grain) * 0.034
+             + ripple(q, 0.9, vec2(-0.5, -0.42), grain) * 0.030;
   vec3 n = normalize(vec3(slope, 1.0));
   // Phù sa: chỗ nông ánh vàng đất, chỗ sâu nâu sẫm ngả lạnh.
-  vec3 col = mix(vec3(0.57, 0.45, 0.295), vec3(0.37, 0.285, 0.185), smoothstep(0.1, 2.6, w));
+  vec3 col = mix(vec3(0.56, 0.44, 0.285), vec3(0.40, 0.30, 0.185), smoothstep(0.1, 2.6, w));
   float sh = shade(vWorld + vec3(0.0, 0.0, 0.1));
   col *= mix(0.62, 1.0, sh);
   // Phản chiếu trời: nhìn xiên thì sáng như gương, nhìn thẳng xuống thì thấy màu phù sa.
   vec3 r = reflect(-v, n);
   float up = clamp(r.z, 0.0, 1.0);
-  vec3 sky = mix(vec3(0.83, 0.87, 0.89), vec3(0.34, 0.50, 0.66), smoothstep(0.0, 0.75, up));
+  vec3 sky = mix(vec3(0.80, 0.83, 0.84), vec3(0.42, 0.53, 0.62), smoothstep(0.0, 0.75, up));
   float fres = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-  float mirror = clamp(0.21 + fres * 1.10, 0.0, 0.82);
+  float mirror = clamp(0.17 + fres * 1.05, 0.0, 0.76);
   col = mix(col, sky, mirror * mix(0.55, 1.0, sh));
   float spec = pow(max(dot(r, uSun), 0.0), 220.0) * 1.5 + pow(max(dot(r, uSun), 0.0), 24.0) * 0.16;
   col += vec3(1.0, 0.95, 0.84) * spec * sh;

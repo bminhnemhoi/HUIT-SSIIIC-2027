@@ -33,6 +33,7 @@ import {
 } from "three";
 import { CLASS_DEPTH_M, type World3D } from "./data";
 import { createDetailLayer } from "./detail-layer";
+import { createMaterials } from "./materials";
 import { createMover } from "./mover";
 import { DEPTH_TONE, ROUTE_TONE, SKY, SUN } from "./palette";
 import { createRoofImagery } from "./roof-imagery";
@@ -64,11 +65,13 @@ export type WorldLayer = CustomLayerInterface & {
   routePoint: (key: RouteKey, v: number) => [number, number];
   setMotion: (on: boolean) => void;
   setShadows: (on: boolean) => void;
+  /** Bật tắt phần dựng chi tiết khi lại gần. */
+  setClose: (on: boolean) => void;
   toLocal: (lngLat: [number, number]) => [number, number];
   toLngLat: (x: number, y: number) => [number, number];
   /** Cao độ mặt đất đã phóng cao (m) tại một điểm cục bộ. */
   groundAt: (x: number, y: number) => number;
-  stats: () => { calls: number; triangles: number; houses: number; flora: number };
+  stats: () => { calls: number; triangles: number; houses: number; flora: number; prepared: number };
 };
 
 export const WORLD_LAYER_ID = "toan-canh-3d";
@@ -133,6 +136,8 @@ export function createWorldLayer(
     uClock: { value: 0 },
     uLift: { value: 0.35 },
     uWaterAlpha: { value: 1 },
+    uDepth: { value: null as DataTexture | null },
+    uBox: { value: new Vector4(x0, y1, 1 / (x1 - x0), water.width / water.height / (x1 - x0)) },
     uBeam: { value: 1 },
     uShallow: { value: new Color().setStyle(DEPTH_TONE.shallow, "srgb-linear") },
     uMid: { value: new Color().setStyle(DEPTH_TONE.mid, "srgb-linear") },
@@ -140,7 +145,8 @@ export function createWorldLayer(
   };
 
   const scene = new Scene();
-  const roofs = createRoofImagery(hooks.imageryUrl ?? (() => ""), origin, unit);
+  const roofs = createRoofImagery(hooks.imageryUrl ?? (() => ""), origin, unit, hooks.imageryUrl != null);
+  const materials = createMaterials(() => map?.triggerRepaint());
   const [roofNear, roofWide] = roofs.levels;
   const roofUniforms = {
     uRoofNearMap: { value: roofNear.color },
@@ -164,7 +170,7 @@ export function createWorldLayer(
     const [a, b, d, e] = [ground.z[k], ground.z[k + 1], ground.z[k + ground.w], ground.z[k + ground.w + 1]];
     return fx + fy <= 1 ? a + (b - a) * fx + (d - a) * fy : e + (d - e) * (1 - fx) + (b - e) * (1 - fy);
   };
-  const detail = createDetailLayer(world, u, roofs, roofUniforms, groundAt);
+  const detail = createDetailLayer(world, u, roofs, roofUniforms, materials.uniforms, groundAt);
   const near = detail.shared;
   scene.add(detail.scene);
   const mover = createMover(u);
@@ -238,6 +244,7 @@ export function createWorldLayer(
   depthTex.minFilter = LinearMipmapLinearFilter;
   depthTex.generateMipmaps = true;
   depthTex.needsUpdate = true;
+  u.uDepth.value = depthTex;
   const vp = new Float32Array(ground.w * ground.h * 3);
   const vuv = new Float32Array(ground.w * ground.h * 2);
   const wetAt = new Uint8Array(ground.w * ground.h);
@@ -412,6 +419,15 @@ export function createWorldLayer(
       try {
         renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
+        // Không có card đồ họa thì trình duyệt vẽ bằng CPU: dùng bản nhẹ ngay, không chờ đo tốc độ.
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        if (/swiftshader|llvmpipe|basic render|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
+          shadowsOn = false;
+          detail.setShadows(false);
+          detail.setClose(false);
+          // Đổi cỡ khung vẽ ngay trong lúc gắn lớp sẽ làm MapLibre dựng lại giữa chừng, nên để sang nhịp sau.
+          setTimeout(() => map?.setPixelRatio(0.5));
+        }
         depthTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       } catch (e) {
         renderer = null;
@@ -459,6 +475,7 @@ export function createWorldLayer(
     onRemove() {
       roofs.dispose();
       detail.dispose();
+      materials.dispose();
       mover.dispose();
       freeTex.dispose();
       for (const c of chunks) c.house.geometry.dispose();
@@ -517,6 +534,10 @@ export function createWorldLayer(
     routePoint: (key, v) => routes[key]?.at(v) ?? meta.origin,
     setMotion(on) {
       motion = on;
+      map?.triggerRepaint();
+    },
+    setClose(on) {
+      detail.setClose(on);
       map?.triggerRepaint();
     },
     setShadows(on) {

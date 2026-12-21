@@ -10,10 +10,12 @@ const TILE = 256;
 const MAX_LOADING = 8;
 const UPLOADS_PER_FRAME = 2;
 const FADE_STEP = 16;
-/** Cạnh bản thu nhỏ của một ô giữ trong bộ nhớ để đọc màu mái và chỗ có cây xanh. */
-const PX = 64;
+/** Ô mức 16 giữ trong bộ nhớ để đọc màu mái và chỗ có cây xanh: mỗi điểm khoảng 2,3 m, cả phường chỉ khoảng 200 ô. */
+const PX = 256;
+const SURVEY_Z = 16;
+const SURVEY_LOADING = 6;
 
-type Slot = { key: string; state: "empty" | "loading" | "ready" | "failed"; bitmap?: ImageBitmap; retryAt: number; px?: Uint8ClampedArray };
+type Slot = { key: string; state: "empty" | "loading" | "ready" | "failed"; bitmap?: ImageBitmap; retryAt: number };
 export type RoofLevel = ReturnType<typeof createLevel>;
 
 /** `origin` là gốc cục bộ theo Mercator [0, 1]; `unit` là số đơn vị Mercator trên một mét. */
@@ -50,7 +52,7 @@ function createLevel(z: number, radius: number, minZoom: number, origin: { x: nu
 
 export const tileSlot = (x: number, y: number) => (((y % N) + N) % N) * N + (((x % N) + N) % N);
 
-export function createRoofImagery(url: (z: number, x: number, y: number) => string, origin: { x: number; y: number }, unit: number) {
+export function createRoofImagery(url: (z: number, x: number, y: number) => string, origin: { x: number; y: number }, unit: number, enabled = true) {
   const levels = [createLevel(18, 6.5, 15, origin, unit), createLevel(16, 7.5, 13.2, origin, unit)];
   const abort = new AbortController();
   let loading = 0;
@@ -61,7 +63,6 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
     const key = `${x}/${y}`;
     s.bitmap?.close();
     s.bitmap = undefined;
-    s.px = undefined;
     s.key = key;
     s.state = "loading";
     loading++;
@@ -71,11 +72,6 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
       .then((bmp) => {
         if (s.key !== key || abort.signal.aborted) return bmp.close();
         s.bitmap = bmp;
-        if (l === levels[0] && probe) {
-          probe.drawImage(bmp, 0, 0, PX, PX);
-          s.px = probe.getImageData(0, 0, PX, PX).data;
-          version++;
-        }
       })
       .catch(() => {
         if (s.key !== key) return;
@@ -85,26 +81,74 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
       .finally(() => loading--);
   };
 
+  const survey = new Map<string, Uint8ClampedArray | "loading" | "failed">();
+  const queue: { x: number; y: number; key: string }[] = [];
+  let surveying = 0;
+  const size = 2 ** SURVEY_Z;
+  const tileOf = (x: number, y: number) => [origin.x * size + x * unit * size, origin.y * size - y * unit * size];
+  const pump = () => {
+    while (probe && surveying < SURVEY_LOADING && queue.length) {
+      const t = queue.shift()!;
+      surveying++;
+      fetch(url(SURVEY_Z, t.x, t.y), { signal: abort.signal })
+        .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
+        .then((bmp) => {
+          probe.drawImage(bmp, 0, 0, PX, PX);
+          bmp.close();
+          survey.set(t.key, probe.getImageData(0, 0, PX, PX).data);
+        })
+        .catch(() => survey.set(t.key, "failed"))
+        .finally(() => {
+          surveying--;
+          version++;
+          if (!abort.signal.aborted) pump();
+        });
+    }
+  };
+
   return {
     levels,
+    /** Xin ảnh khảo sát quanh một điểm; `first` thì chen lên đầu hàng. Trả về true khi đã có đủ (hoặc chắc chắn không có). */
+    survey(x: number, y: number, r: number, first = false): boolean {
+      if (!enabled || !probe) return true;
+      const [ax, ay] = tileOf(x - r, y + r);
+      const [bx, by] = tileOf(x + r, y - r);
+      let done = true;
+      for (let ty = Math.floor(ay); ty <= Math.floor(by); ty++)
+        for (let tx = Math.floor(ax); tx <= Math.floor(bx); tx++) {
+          const key = `${tx}/${ty}`;
+          const s = survey.get(key);
+          if (s === "loading" && first) {
+            const i = queue.findIndex((t) => t.key === key);
+            if (i > 0) queue.unshift(...queue.splice(i, 1));
+          }
+          if (s === undefined) {
+            survey.set(key, "loading");
+            if (first) queue.unshift({ x: tx, y: ty, key });
+            else queue.push({ x: tx, y: ty, key });
+          }
+          if (s === undefined || s === "loading") done = false;
+        }
+      pump();
+      return done;
+    },
     /** Tăng mỗi khi có thêm ô ảnh gần, để lớp chi tiết biết mà dựng lại. */
     version: () => version,
     /** Màu ảnh (0–1) tại một điểm cục bộ; null khi ô chưa về. Trung bình 3 × 3 điểm, mỗi điểm khoảng 2,3 m. */
     colorAt(x: number, y: number, wide = 1): { r: number; g: number; b: number } | null {
-      const l = levels[0];
-      const tx = l.place.x + x * l.place.z;
-      const ty = l.place.y - y * l.place.z;
+      const [tx, ty] = tileOf(x, y);
       const [ix, iy] = [Math.floor(tx), Math.floor(ty)];
-      const s = l.slots[tileSlot(ix, iy)];
-      if (!s.px || s.key !== `${ix + l.base[0]}/${iy + l.base[1]}`) return null;
+      const px = survey.get(`${ix}/${iy}`);
+      if (!px || typeof px === "string") return null;
       const [cx, cy] = [Math.floor((tx - ix) * PX), Math.floor((ty - iy) * PX)];
       let [r, g, b, n] = [0, 0, 0, 0];
       for (let j = -wide; j <= wide; j++)
         for (let i = -wide; i <= wide; i++) {
           const k = (Math.min(Math.max(cy + j, 0), PX - 1) * PX + Math.min(Math.max(cx + i, 0), PX - 1)) * 4;
-          r += s.px[k];
-          g += s.px[k + 1];
-          b += s.px[k + 2];
+          r += px[k];
+          g += px[k + 1];
+          b += px[k + 2];
           n += 255;
         }
       return { r: r / n, g: g / n, b: b / n };

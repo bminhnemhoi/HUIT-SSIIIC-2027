@@ -1,4 +1,5 @@
 /** GLSL cho lớp nhìn gần: nhà theo khuôn, mặt đất, đường, cây. Mọi chi tiết vẽ bằng công thức nên phóng gần vẫn sắc. */
+import { SURFACE } from "./materials";
 import { SHADE } from "./shade";
 import { COMMON, DEPTH_VERT } from "./shaders";
 
@@ -17,7 +18,7 @@ uniform vec3 uNear; // tâm, bán kính
 float nearness(vec2 p) { return uNear.z < 1.0 ? 0.0 : smoothstep(uNear.z, uNear.z * 0.86, distance(p, uNear.xy)); }
 `;
 
-const PROJECT = /* glsl */ `
+export const PROJECT = /* glsl */ `
 #ifdef SHADOW_PASS
 uniform mat4 uShadowMat;
 #define PROJECT(p) (uShadowMat * vec4(p, 1.0))
@@ -82,6 +83,7 @@ ${COMMON}
 ${NOISE}
 ${NEAR}
 ${SHADE}
+${SURFACE}
 uniform vec3 uShallow;
 uniform vec3 uMid;
 uniform vec3 uDeep;
@@ -109,6 +111,30 @@ void main() {
   float px = length(vec2(length(dFdx(vRel)), length(dFdy(vRel))));
   vec3 col;
   float gloss = 0.0;
+  // Chọn lớp vật liệu trước rồi đọc ảnh một lần, ngoài mọi nhánh, để mức thu nhỏ tính đúng.
+  float slope = length(vec2(vLocal.y, vLocal.z - vDim.z));
+  bool tile = part == 1 && vTone.r > vTone.b * 1.22 && vTone.r > vTone.g * 1.12 && kit != 4;
+  bool sideWall = abs(abs(vLocal.x) - vDim.x * 0.5) < min(0.04, abs(abs(vLocal.y) - vDim.y * 0.5));
+  float layer = 2.0;
+  vec2 uv = vec2(sideWall ? vLocal.y : vLocal.x, vLocal.z) / 2.6;
+  if (part == 1) {
+    layer = tile ? 0.0 : 1.0;
+    uv = vec2(vLocal.x, slope) / (tile ? 2.5 : 1.9);
+  } else if (part == 2) {
+    layer = 1.0;
+    uv = (kit == 1 || kit == 2 ? vLocal.yx : vLocal.xy) / 1.9;
+  } else if (part == 3) {
+    layer = 6.0;
+    uv = vLocal.xy / 2.8;
+  } else if (part == 7) {
+    layer = 1.0;
+    uv = vec2(abs(n.z) > 0.5 || !sideWall ? vLocal.x : vLocal.y, vLocal.z) / 1.9;
+  }
+  uv += vec2(floor(seed * 37.0) * 0.27, floor(seed * 91.0) * 0.19);
+  vec3 skin = texture(uMat, vec3(uv, layer)).rgb * 2.0;
+  vec3 skinN = texture(uMatN, vec3(uv, layer)).rgb;
+  vec3 flatN = n;
+  if (part <= 3 || part == 7) n = bumped(n, vRel, uv, skinN, part == 0 ? 0.5 : tile ? 1.1 : 0.85);
   if (part == 0) {
     // Tường sơn: năm sắc hay gặp, loang ố nhẹ ở chân.
     float k = fract(seed * 9.7);
@@ -146,26 +172,27 @@ void main() {
     vec3 leaf = isDoor ? (tube && floorNo < 0.5 ? vec3(0.50, 0.53, 0.55) * (0.86 + 0.14 * step(0.5, fract(z * 5.0))) : wood * 1.15) : glass;
     col = mix(col, fract(seed * 3.3) < 0.6 ? vec3(0.93, 0.92, 0.88) : wood, frame);
     col = mix(col, mix(leaf, wood * 0.9, isDoor ? 0.0 : mull), pane);
+    // Khuôn cửa lõm vào tường: mép trên và mép phía nắng tối lại, bậu cửa sáng lên.
+    float inset = pane * (smoothstep(hw.y - 0.42, hw.y, z - cz) * 0.55 + smoothstep(hw.x - 0.22, hw.x, abs(uu)) * 0.25);
+    col *= 1.0 - inset;
+    float sill = band(uu, hw.x + 0.2, aa) * band(z - cz + hw.y + 0.16, 0.05, aa) * has * (isDoor ? 0.0 : 1.0);
+    col = mix(col, vec3(0.86, 0.84, 0.79), sill);
+    col *= 1.0 - 0.34 * band(uu, hw.x + 0.2, aa) * smoothstep(0.55, 0.0, cz - hw.y - 0.2 - z) * step(z, cz - hw.y - 0.2) * has * (isDoor ? 0.0 : 1.0);
+    col *= mix(mix(vec3(1.0), skin, 1.5), vec3(1.0), pane);
+    n = normalize(mix(n, flatN, pane));
     if (!isDoor) gloss = pane * 0.6;
   } else if (part == 1) {
     // Mái: màu lấy từ ảnh vệ tinh, vân ngói hoặc sóng tôn vẽ bằng công thức.
-    bool tile = vTone.r > vTone.b * 1.22 && vTone.r > vTone.g * 1.12 && kit != 4;
     float lum = dot(vTone, vec3(0.30, 0.59, 0.11));
-    float slope = length(vec2(vLocal.y, vLocal.z - vDim.z));
     if (tile) {
       col = mix(vec3(0.47, 0.25, 0.19), vec3(0.66, 0.39, 0.29), clamp(lum * 1.5 - 0.15, 0.0, 1.0));
-      float row = slope / 0.36, cl = vLocal.x / 0.26 + 0.5 * mod(floor(row), 2.0);
-      float f = clamp(1.4 - px / 0.14, 0.0, 1.0);
-      col *= 1.0 + (0.22 * (hash(vec2(floor(cl), floor(row)) + seed) - 0.5)) * f;
-      col *= 1.0 - f * (0.30 * smoothstep(0.78, 1.0, fract(row)) + 0.16 * smoothstep(0.30, 0.5, abs(fract(cl) - 0.5)));
+      col *= mix(vec3(1.0), skin, 0.9);
       col = mix(col, col * vec3(0.66, 0.70, 0.62), smoothstep(0.62, 0.95, vnoise(vLocal.xy * 0.45 + seed * 31.0)) * 0.4);
     } else {
       vec3 base = clamp(vTone * 1.12 + 0.05, 0.0, 1.0);
       col = mix(vec3(lum * 1.1 + 0.05), base, 1.15);
       col = clamp(mix(col, vec3(0.60, 0.63, 0.65), 0.22), 0.14, 0.90);
-      float f = clamp(1.3 - px / 0.13, 0.0, 1.0);
-      float rib = sin(vLocal.x * 6.2832 / 0.27);
-      col *= 1.0 + 0.13 * rib * f;
+      col *= mix(vec3(1.0), skin, 1.15);
       col *= 1.0 - 0.16 * band(fract(vLocal.x / 1.08) - 0.5, 0.03, px / 1.08) * clamp(1.3 - px / 0.5, 0.0, 1.0);
       float rust = smoothstep(0.62, 0.9, vnoise(vec2(vLocal.x * 1.1, vLocal.y * 0.28) + seed * 53.0)) * step(0.45, fract(seed * 6.7));
       col = mix(col, vec3(0.48, 0.29, 0.19), rust * 0.55);
@@ -174,11 +201,10 @@ void main() {
   } else if (part == 2) {
     float k = fract(seed * 17.3);
     col = k < 0.4 ? vec3(0.42, 0.55, 0.62) : k < 0.7 ? vec3(0.62, 0.64, 0.64) : k < 0.85 ? vec3(0.34, 0.50, 0.42) : vec3(0.60, 0.34, 0.27);
-    float f = clamp(1.3 - px / 0.13, 0.0, 1.0);
-    col *= 1.0 + 0.13 * sin((kit == 1 || kit == 2 ? vLocal.y : vLocal.x) * 6.2832 / 0.27) * f;
+    col *= mix(vec3(1.0), skin, 1.1);
     gloss = 0.14;
   } else if (part == 3) {
-    col = vec3(0.66, 0.64, 0.60) * (0.86 + 0.22 * vnoise(vLocal.xy * 0.8 + seed * 21.0));
+    col = vec3(0.66, 0.64, 0.60) * mix(vec3(1.0), skin, 1.2) * (0.86 + 0.22 * vnoise(vLocal.xy * 0.8 + seed * 21.0));
     if (vLocal.z > 2.0) col *= 1.0 - 0.10 * max(band(fract(vLocal.x / 1.2) - 0.5, 0.02, px / 1.2), band(fract(vLocal.y / 1.2) - 0.5, 0.02, px / 1.2));
   } else if (part == 4) col = fract(seed * 4.9) < 0.6 ? vec3(0.80, 0.78, 0.73) : vec3(0.42, 0.31, 0.23);
   else if (part == 5) {
@@ -187,13 +213,12 @@ void main() {
   } else if (part == 6) col = fract(seed * 8.3) < 0.7 ? vec3(0.92, 0.90, 0.85) : vec3(0.80, 0.70, 0.52);
   else {
     col = mix(vec3(0.60, 0.66, 0.70), vec3(0.72, 0.70, 0.64), fract(seed * 13.0));
-    float f = clamp(1.3 - px / 0.13, 0.0, 1.0);
-    col *= 1.0 + 0.10 * sin((abs(n.z) > 0.5 ? vLocal.x : vLocal.x + vLocal.y) * 6.2832 / 0.3) * f;
+    col *= mix(vec3(1.0), skin, 1.1);
     float gate = band(vLocal.x, min(2.4, vDim.x * 0.2), px) * band(vLocal.z - 1.6, 1.9, px) * step(vLocal.y, -vDim.y * 0.5 + 0.05) * step(30.0, vDim.x * vDim.y);
     col = mix(col, vec3(0.30, 0.36, 0.42), gate);
   }
-  float sh = shade(vWorld + n * 0.22);
-  vec3 lit = sunlight(col, n, sh);
+  float sh = shade(vWorld + flatN * 0.22);
+  vec3 lit = sunlit(col, n, sh, skylight(vWorld + flatN * 0.5));
   // Góc tường sát đất tối lại, cho nhà bám xuống nền.
   if (n.z < 0.5) lit *= 0.74 + 0.26 * smoothstep(-0.2, 1.6, vLocal.z - wet);
   vec3 r = reflect(-v, n);
@@ -226,6 +251,12 @@ ${COMMON}
 ${NOISE}
 ${NEAR}
 ${SHADE}
+${SURFACE}
+// Hai cỡ, hai hướng xoay, trộn theo nhiễu: mắt không nhận ra ảnh lặp.
+vec3 spread(sampler2DArray map, vec2 q, float size, float layer, float pick) {
+  vec2 r = mat2(0.829, 0.559, -0.559, 0.829) * q;
+  return mix(texture(map, vec3(q / size, layer)).rgb, texture(map, vec3(r / (size * 1.73) + 0.37, layer)).rgb, pick);
+}
 uniform sampler2D uRoofNearMap;
 uniform sampler2D uRoofNearMask;
 uniform sampler2D uRoofWideMap;
@@ -257,24 +288,36 @@ void main() {
   float veg = smoothstep(0.006, 0.026, ph.g - max(ph.r * 0.97, ph.b) + (mid - 0.5) * 0.05);
   float blue = smoothstep(0.02, 0.08, ph.b - ph.r) * (1.0 - veg);
   float soil = smoothstep(0.06, 0.10, ph.r - ph.b + (mid - 0.5) * 0.06) * (1.0 - veg);
+  float pick = smoothstep(0.35, 0.65, vnoise(q * 0.23 + 11.0));
+  vec3 tGrass = spread(uMat, q, 3.4, 3.0, pick) * 2.0;
+  vec3 tDirt = spread(uMat, q, 3.0, 4.0, pick) * 2.0;
+  vec3 tYard = spread(uMat, q, 3.6, 6.0, pick) * 2.0;
+  vec3 tLeafy = spread(uMat, q, 2.7, 7.0, pick) * 2.0;
   vec3 grass = mix(vec3(0.17, 0.27, 0.10), vec3(0.46, 0.55, 0.24), smoothstep(0.08, 0.46, L));
   grass *= mix(vec3(1.0), vec3(0.80, 0.92, 0.78) + vec3(0.42, 0.30, 0.22) * big, 0.8);
   grass *= 1.0 + (mid - 0.5) * 0.42 * fm + (fine - 0.5) * 0.62 * ff;
   grass = mix(grass, vec3(0.50, 0.42, 0.28), smoothstep(0.74, 0.90, big + (mid - 0.5) * 0.3) * 0.55);
+  grass *= mix(vec3(1.0), mix(tGrass, tLeafy, smoothstep(0.45, 0.62, vnoise(q * 0.11 + 31.0)) * 0.6), 1.25);
   vec3 dirt = mix(vec3(0.46, 0.38, 0.28), vec3(0.64, 0.55, 0.42), smoothstep(0.2, 0.75, L));
   dirt *= 1.0 + (mid - 0.5) * 0.22 * fm + (fine - 0.5) * 0.34 * ff;
+  dirt *= mix(vec3(1.0), tDirt, 1.1);
   // Sân gạch, xi măng: khe ô 3 m.
   vec3 yard = vec3(mix(0.46, 0.62, smoothstep(0.2, 0.85, L))) * vec3(1.03, 1.0, 0.94);
   vec2 g = abs(fract(q / 3.0) - 0.5);
   yard *= 1.0 - 0.16 * smoothstep(0.485 - px / 3.0, 0.5, max(g.x, g.y)) * clamp(1.4 - px / 0.3, 0.0, 1.0);
   yard *= 1.0 + (mid - 0.5) * 0.14 * fm + (fine - 0.5) * 0.12 * ff;
+  yard *= mix(vec3(1.0), tYard, 1.5);
+  // Cỏ thật ngả ô liu: bớt rực để không chói cạnh nước phù sa.
+  grass = mix(vec3(dot(grass, vec3(0.30, 0.59, 0.11))) * vec3(1.04, 1.0, 0.82), grass, 0.62) * 0.9;
   vec3 col = mix(mix(yard, dirt, soil), grass, veg);
   col = mix(col, ph * (0.96 + 0.1 * mid), blue * 0.8);
   // Giữ một phần màu ảnh để từng thửa vẫn khác nhau, bỏ bớt mảng tối do bóng sẵn trong ảnh.
   col = mix(col, max(ph * 1.15 + 0.05, vec3(0.10, 0.13, 0.08)), 0.20);
   float bump = (vnoise(q * 1.9) - vnoise(q * 1.9 + vec2(0.4, 0.25))) * 0.5 * fm;
   vec3 n = normalize(vec3(bump * veg, bump * veg, 1.0));
-  vec3 lit = sunlight(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)));
+  vec3 rough = spread(uMatN, q, 3.4, 3.0, pick) * veg + spread(uMatN, q, 3.0, 4.0, pick) * (1.0 - veg);
+  n = normalize(n + vec3(rough.r * 2.0 - 1.0, rough.b * 2.0 - 1.0, 0.0) * 0.75);
+  vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));
   gl_FragColor = vec4(haze(lit, vWorld), alpha);
 }`;
 
@@ -300,6 +343,7 @@ precision highp float;
 ${COMMON}
 ${NOISE}
 ${SHADE}
+${SURFACE}
 uniform float uSolid;
 varying vec3 vWorld;
 varying vec4 vRoad;
@@ -311,6 +355,8 @@ void main() {
   float x = vRoad.x, s = vRoad.y, half_ = vRoad.z, rank = vRoad.w;
   vec3 n = vec3(0.0, 0.0, 1.0);
   vec3 col;
+  vec2 uv = vec2(x, s) / 4.2;
+  vec3 tar = texture(uMat, vec3(uv, 5.0)).rgb * 2.0, slab = texture(uMat, vec3(uv, 6.0)).rgb * 2.0, soil = texture(uMat, vec3(uv, 4.0)).rgb * 2.0;
   if (rank < -0.5) {
     n = normalize(cross(dFdx(vWorld - uEye), dFdy(vWorld - uEye)));
     if (dot(n, uEye - vWorld) < 0.0) n = -n;
@@ -320,22 +366,22 @@ void main() {
     float fine = (vnoise(vWorld.xy * 6.0) - 0.5) * clamp(1.4 - aa / 0.12, 0.0, 1.0);
     float worn = vnoise(vec2(x * 0.9, s * 0.05)) - 0.5;
     if (rank < 2.5) {
-      col = vec3(0.335, 0.335, 0.34) * (1.0 + worn * 0.22 + fine * 0.22);
+      col = vec3(0.335, 0.335, 0.34) * (1.0 + worn * 0.22 + fine * 0.12) * mix(vec3(1.0), tar, 0.9);
       vec3 paint = vec3(0.90, 0.88, 0.80);
       col = mix(col, paint, line(abs(x) - (half_ - 0.45), 0.08, aa) * 0.85 * step(rank, 1.5));
       float dash = smoothstep(0.0, 0.2, fract(s / 8.0) - 0.0) * smoothstep(0.52, 0.48, fract(s / 8.0));
       col = mix(col, rank < 0.5 ? paint : vec3(0.92, 0.80, 0.42), line(x, 0.08, aa) * dash * 0.9);
     } else if (rank < 4.5) {
       // Đường bê tông: khe co giãn 5 m.
-      col = vec3(0.66, 0.64, 0.59) * (1.0 + worn * 0.2 + fine * 0.14);
+      col = vec3(0.66, 0.64, 0.59) * (1.0 + worn * 0.2 + fine * 0.08) * mix(vec3(1.0), slab, 1.4);
       col *= 1.0 - 0.22 * line(fract(s / 5.0) * 5.0 - 2.5, 0.04, max(fwidth(s), 0.01));
-    } else col = vec3(0.60, 0.50, 0.37) * (1.0 + worn * 0.3 + fine * 0.3);
+    } else col = vec3(0.60, 0.50, 0.37) * (1.0 + worn * 0.3 + fine * 0.15) * mix(vec3(1.0), soil, 0.9);
     if (uSolid < 0.5) {
       float rough = rank > 2.5 ? (vnoise(vWorld.xy * 0.9) - 0.5) * 0.5 : 0.0;
       a *= smoothstep(half_ + 0.02, half_ - max(aa * 1.5, rank > 4.5 ? 0.7 : 0.15), abs(x) + rough);
     }
   }
-  vec3 lit = sunlight(col, n, shade(vWorld + n * 0.15));
+  vec3 lit = sunlit(col, n, shade(vWorld + n * 0.15), skylight(vWorld + n * 0.4));
   gl_FragColor = vec4(haze(lit, vWorld), a);
 }`;
 
@@ -367,7 +413,6 @@ export const FLORA_FRAG = /* glsl */ `
 precision highp float;
 ${COMMON}
 ${NOISE}
-${NEAR}
 ${SHADE}
 varying vec3 vWorld;
 varying vec3 vN;

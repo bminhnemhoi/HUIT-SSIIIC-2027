@@ -1,6 +1,7 @@
 /**
  * Lớp nhìn gần: quanh chỗ đang xem thì thay khối nhà bằng nhà dựng theo khuôn, đất bằng mặt đất có hạt, thêm cây và
- * cột điện. Dữ liệu chia ô 150 m, dựng dần mỗi khung hình vài ô và giữ lại; bóng đổ chỉ tính lại khi khung nhìn đi xa.
+ * cột điện. Dữ liệu chia ô 150 m: ô quanh chỗ đang xem dựng trước, cả phường dựng nốt ở nền ngay sau khi mở màn, nên lại
+ * gần chỗ nào cũng có sẵn. Bóng đổ chỉ tính lại khi khung nhìn đi xa.
  */
 import {
   BufferAttribute,
@@ -23,27 +24,35 @@ import {
   UnsignedIntType,
   Vector3,
   WebGLRenderTarget,
+  ZeroFactor,
+  OneFactor,
   type IUniform,
   type WebGLRenderer,
 } from "three";
 import { CLASS_DEPTH_M, type World3D } from "./data";
 import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG } from "./detail-shaders";
-import { FLORA, floraTemplates } from "./flora";
+import { POLE, poleTemplate } from "./flora";
 import { KIT, KIT_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, riseOf, type KitId } from "./kit";
 import { HALF_WIDTH, buildRoads, resample } from "./roads";
 import type { createRoofImagery } from "./roof-imagery";
+import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "./trees-shader";
 
 const CELL = 150;
-const MAX_HOUSES = 5000;
-const MAX_FLORA = 26000;
-const CELLS_PER_FRAME = 3;
+const MAX_HOUSES = 9000;
+const MAX_TREES = 90000;
+const MAX_POLES = 4000;
+/** Thời gian dựng ô trong một khung hình (ms): quanh chỗ đang xem và ở nền. */
+const NEAR_MS = 5;
+const IDLE_MS = 2.5;
 const SHADOW_PX = 4096;
+const TOP_PX = 2048;
 /** Xa hơn mức này (m, từ mắt tới giữa màn) thì chỉ vẽ khối gọn. */
-const FAR_M = 2300;
+const FAR_M = 4600;
+const NEAR_MAX_M = 1650;
 
 type Cell = { houses: number[]; roads: number[] };
-/** Mỗi cây: loại, x, y, z, hạt, bán kính, cao, góc, đậm nhạt. */
-type Built = { flora: number[][]; version: number; complete: boolean };
+/** Cây và cột điện xếp phẳng, 8 số mỗi cái: x, y, z, loài + hạt, bán kính, cao, góc, đậm nhạt. */
+type Built = { trees: Float32Array; poles: Float32Array; version: number; complete: boolean };
 
 const rand = (a: number, b: number) => {
   const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -55,6 +64,7 @@ export function createDetailLayer(
   u: Record<string, IUniform>,
   roofs: ReturnType<typeof createRoofImagery>,
   roofUniforms: Record<string, IUniform>,
+  matUniforms: Record<string, IUniform>,
   zAt: (x: number, y: number) => number,
 ) {
   const { houses: H, ground, meta, net } = world;
@@ -138,7 +148,11 @@ export function createDetailLayer(
     let complete = true;
     for (const i of cells.get(k)?.houses ?? []) if (!styleHouse(i, nearRoads)) complete = false;
 
-    const flora: number[][] = [];
+    const trees: number[] = [];
+    const poleRows: number[] = [];
+    const plant = (kind: number, x: number, y: number, seed: number, r: number, h: number, a: number, tone: number) =>
+      (kind === POLE ? poleRows : trees).push(x, y, zAt(x, y), kind + Math.min(seed, 0.98), r, h, a, tone);
+    const broad = (seed: number) => Math.floor(((seed * 7.77) % 1) * 3);
     const isFree = (x: number, y: number, r: number) => {
       for (const i of nearHouses) {
         const dx = x - H.x[i];
@@ -158,7 +172,7 @@ export function createDetailLayer(
     };
     for (const i of treeAt.get(k) ?? []) {
       const [x, y, h, r, s] = world.trees.v.subarray(i * 5, i * 5 + 5);
-      if (isFree(x, y, 0.8)) flora.push([FLORA.tree, x, y, zAt(x, y), s, r, h, s * 6.28, 0.35]);
+      if (isFree(x, y, 0.8)) plant(broad(s), x, y, s, r, h, s * 6.28, 0.35);
     }
     // Chỗ ảnh vệ tinh cho thấy tán xanh thẫm thì trồng thêm cây: vị trí theo ảnh, dáng cây là minh họa.
     const cx = k % cols;
@@ -185,34 +199,59 @@ export function createDetailLayer(
         const palm = dense && rand(size, s) < 0.13;
         const r = palm ? 2.6 : dense ? 1.7 + size * 1.5 : 0.8 + size * 0.7;
         const h = palm ? 7 + size * 4 : dense ? 4.2 + size * 4.2 : 1.1 + size * 1.2;
-        flora.push([palm ? FLORA.palm : dense ? FLORA.tree : FLORA.bush, x, y, zAt(x, y), s, r, h, size * 6.28, Math.min(lum * 2.2, 1)]);
+        plant(palm ? 3 : dense ? broad(s) : 1, x, y, s, r, h, size * 6.28, Math.min(lum * 2.2, 1));
       }
     for (const i of poleAt.get(k) ?? []) {
       const p = poles[i];
-      if (isFree(p.x, p.y, 0.1)) flora.push([FLORA.pole, p.x, p.y, zAt(p.x, p.y), 0.5, 8.4, 8.4, p.a, 0]);
+      if (isFree(p.x, p.y, 0.1)) plant(POLE, p.x, p.y, 0.5, 8.4, 8.4, p.a, 0);
     }
-    return { flora, version: roofs.version(), complete };
+    return { trees: new Float32Array(trees), poles: new Float32Array(poleRows), version: roofs.version(), complete };
   };
 
-  const target = new WebGLRenderTarget(SHADOW_PX, SHADOW_PX, { depthBuffer: true });
-  const depth = new DepthTexture(SHADOW_PX, SHADOW_PX, UnsignedIntType);
-  depth.minFilter = depth.magFilter = NearestFilter;
-  target.depthTexture = depth;
-  const shadowMatrix = new Matrix4();
-  const shadowU = { uShadowMap: { value: depth }, uShadowMat: { value: shadowMatrix }, uShadowOn: { value: 0 } };
+  const shadowTarget = (size: number) => {
+    const t = new WebGLRenderTarget(size, size, { depthBuffer: true });
+    t.depthTexture = new DepthTexture(size, size, UnsignedIntType);
+    t.depthTexture.minFilter = t.depthTexture.magFilter = NearestFilter;
+    return t;
+  };
+  // Ba lượt dựng độ sâu: nắng quanh mắt (nét), nắng cả vùng (rộng), và nhìn thẳng từ trên xuống cho góc khuất.
+  const passes = [
+    { target: shadowTarget(SHADOW_PX), mat: new Matrix4(), key: "Near" },
+    { target: shadowTarget(SHADOW_PX), mat: new Matrix4(), key: "" },
+    { target: shadowTarget(TOP_PX), mat: new Matrix4(), key: "Top" },
+  ];
+  const [tight, wide, top] = passes;
+  const shadowU = {
+    uShadowNear: { value: tight.target.depthTexture },
+    uShadowNearMat: { value: tight.mat },
+    uShadowMap: { value: wide.target.depthTexture },
+    uShadowMat: { value: wide.mat },
+    uTopMap: { value: top.target.depthTexture },
+    uTopMat: { value: top.mat },
+    uShadowOn: { value: 0 },
+  };
   const near = { value: new Vector3(0, 0, 0) };
   const shared: Record<string, IUniform> = { ...u, ...shadowU, uNear: near };
   // Lượt dựng bóng không được đọc chính tấm bóng đang ghi.
-  const castUniforms: Record<string, IUniform> = { ...u, uShadowMat: shadowU.uShadowMat };
+  const castUniforms: Record<string, IUniform> = { ...u, ...matUniforms, uShadowMat: { value: new Matrix4() }, uCastDir: { value: new Vector3() } };
 
   const scene = new Scene();
   const castScene = new Scene();
-  const mat = (v: string, f: string, extra: Record<string, IUniform> = {}) => new ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: { ...shared, ...extra }, side: DoubleSide });
-  const castMat = (v: string) => new ShaderMaterial({ vertexShader: v, fragmentShader: SHADOW_PASS_FRAG, uniforms: castUniforms, side: DoubleSide, defines: { SHADOW_PASS: 1 } });
+  const mat = (v: string, f: string, extra: Record<string, IUniform> = {}) => new ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: { ...shared, ...matUniforms, ...extra }, side: DoubleSide });
+  const castMat = (v: string, f: string = SHADOW_PASS_FRAG) => new ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: castUniforms, side: DoubleSide, defines: { SHADOW_PASS: 1 } });
   const kitMat = mat(KIT_VERT, KIT_FRAG);
   const kitCast = castMat(KIT_VERT);
   const floraMat = mat(FLORA_VERT, FLORA_FRAG);
   const floraCast = castMat(FLORA_VERT);
+  const treeMat = mat(TREE_VERT, TREE_FRAG);
+  const treeCast = castMat(TREE_VERT, TREE_CAST_FRAG);
+  // Mép lá mịn nhờ độ phủ điểm mẫu; giữ nguyên kênh trong suốt của khung vẽ để nền trang không lộ qua lá.
+  treeMat.alphaToCoverage = true;
+  treeMat.blending = CustomBlending;
+  treeMat.blendSrc = OneFactor;
+  treeMat.blendDst = ZeroFactor;
+  treeMat.blendSrcAlpha = ZeroFactor;
+  treeMat.blendDstAlpha = OneFactor;
   const groundMat = mat(GROUND_VERT, GROUND_FRAG, roofUniforms);
   // Trộn mép vào ảnh nền, nhưng vẫn vẽ trước nhà như vật đặc.
   groundMat.blending = CustomBlending;
@@ -223,7 +262,7 @@ export function createDetailLayer(
   const roadMat = mat(ROAD_VERT, ROAD_FRAG, { uSolid: { value: 0 } });
   roadMat.transparent = true;
   roadMat.depthWrite = false;
-  const mats = [kitMat, kitCast, floraMat, floraCast, groundMat, deckMat, deckCast, roadMat];
+  const mats = [kitMat, kitCast, floraMat, floraCast, treeMat, treeCast, groundMat, deckMat, deckCast, roadMat];
 
   const add = (g: BufferGeometry, m: ShaderMaterial, cast: ShaderMaterial | null, order: number) => {
     const mesh = new Mesh(g, m);
@@ -262,14 +301,17 @@ export function createDetailLayer(
     };
     return { g, a, mesh: add(g, kitMat, kitCast, 0) };
   });
-  const flora = floraTemplates().map((t) => {
-    const g = new InstancedBufferGeometry();
-    g.setAttribute("position", t.position);
-    g.setAttribute("normal", t.normal);
-    g.setAttribute("aPart", t.part);
-    g.instanceCount = 0;
-    return { g, at: dyn(g, "aAt", MAX_FLORA, 4), shape: dyn(g, "aShape", MAX_FLORA, 4), mesh: add(g, floraMat, floraCast, 0) };
-  });
+  const rows = (g: InstancedBufferGeometry, max: number, m: ShaderMaterial, cast: ShaderMaterial) => ({ g, max, at: dyn(g, "aAt", max, 4), shape: dyn(g, "aShape", max, 4), mesh: add(g, m, cast, 0) });
+  const poleGeo = new InstancedBufferGeometry();
+  const pole = poleTemplate();
+  poleGeo.setAttribute("position", pole.position);
+  poleGeo.setAttribute("normal", pole.normal);
+  poleGeo.setAttribute("aPart", pole.part);
+  const card = new InstancedBufferGeometry();
+  card.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  const plants = { trees: rows(card, MAX_TREES, treeMat, treeCast), poles: rows(poleGeo, MAX_POLES, floraMat, floraCast) };
+  const plantSets = Object.values(plants);
+  for (const t of plantSets) t.g.instanceCount = 0;
   const roads = buildRoads(net, zAt);
   const flat = add(roads.flat, roadMat, null, 0.5);
   const deck = add(roads.deck, deckMat, deckCast, 0);
@@ -285,7 +327,7 @@ export function createDetailLayer(
     }
   const groundGeo = new BufferGeometry();
   groundGeo.setAttribute("position", new BufferAttribute(groundPos, 3));
-  const GROUND_N = 39;
+  const GROUND_N = 56;
   const groundIndex = new BufferAttribute(new Uint32Array((GROUND_N * 2) ** 2 * 6), 1);
   groundIndex.setUsage(DynamicDrawUsage);
   groundGeo.setIndex(groundIndex);
@@ -295,16 +337,17 @@ export function createDetailLayer(
   const sunCam = new OrthographicCamera();
   const castCam = new Camera();
   let shadowsOn = true;
+  let close = true;
   const filled = { x: Infinity, y: Infinity, r: 0 };
   let dirty = true;
   let shadowDirty = false;
+  let sharpNow = 0;
   let lastFill = 0;
   let shown = { houses: 0, flora: 0 };
 
   const fill = (cx: number, cy: number, r: number) => {
     const nk = new Array<number>(KIT_COUNT).fill(0);
-    const nf = flora.map(() => 0);
-    const treeR = Math.min(r, 620) ** 2;
+    const np = { trees: 0, poles: 0 };
     const reach = (r + CELL) ** 2;
     for (const [k, b] of built) {
       const mx = x0 + ((k % cols) + 0.5) * CELL - cx;
@@ -325,13 +368,16 @@ export function createDetailLayer(
         a.tone.setXYZW(j, tone[i * 3], tone[i * 3 + 1], tone[i * 3 + 2], kit);
         a.meta.setXYZ(j, i, kit === KIT.tube3 ? 3 : kit === KIT.tube2 || kit === KIT.school ? 2 : 1, riseOf(kit, H.width[i]));
       }
-      for (const f of b.flora) {
-        if ((f[1] - cx) ** 2 + (f[2] - cy) ** 2 > treeR) continue;
-        const j = nf[f[0]];
-        if (j >= MAX_FLORA) continue;
-        nf[f[0]]++;
-        flora[f[0]].at.setXYZW(j, f[1], f[2], f[3], f[4]);
-        flora[f[0]].shape.setXYZW(j, f[5], f[6], f[7], f[8]);
+      for (const name of ["trees", "poles"] as const) {
+        const src = b[name];
+        const t = plants[name];
+        const n = Math.min(src.length / 8, t.max - np[name]);
+        let j = np[name] * 4;
+        for (let q = 0; q < n * 8; q += 8, j += 4) {
+          t.at.array.set(src.subarray(q, q + 4), j);
+          t.shape.array.set(src.subarray(q + 4, q + 8), j);
+        }
+        np[name] += n;
       }
     }
     kits.forEach((t, i) => {
@@ -339,12 +385,13 @@ export function createDetailLayer(
       t.mesh.visible = nk[i] > 0;
       for (const a of Object.values(t.a)) commit(a, nk[i]);
     });
-    flora.forEach((t, i) => {
-      t.g.instanceCount = nf[i];
-      t.mesh.visible = nf[i] > 0;
-      commit(t.at, nf[i]);
-      commit(t.shape, nf[i]);
-    });
+    for (const name of ["trees", "poles"] as const) {
+      const t = plants[name];
+      t.g.instanceCount = np[name];
+      t.mesh.visible = np[name] > 0;
+      commit(t.at, np[name]);
+      commit(t.shape, np[name]);
+    }
     const ci = Math.floor((cx - x0) / gCell);
     const ri = Math.floor((y1 - cy) / gCell);
     const n = Math.min(Math.ceil(r / gCell) + 1, GROUND_N);
@@ -357,34 +404,49 @@ export function createDetailLayer(
       }
     groundIndex.needsUpdate = true;
     groundGeo.setDrawRange(0, q);
-    shown = { houses: nk.reduce((a, b) => a + b, 0), flora: nf.reduce((a, b) => a + b, 0) };
+    shown = { houses: nk.reduce((a, b) => a + b, 0), flora: np.trees + np.poles };
     Object.assign(filled, { x: cx, y: cy, r });
     near.value.set(cx, cy, r);
     shadowDirty = true;
   };
 
-  const castShadows = (renderer: WebGLRenderer) => {
+  const castShadows = (renderer: WebGLRenderer, sharp: number) => {
     const c = new Vector3(filled.x, filled.y, zAt(filled.x, filled.y));
-    const reach = filled.r * 1.02;
-    Object.assign(sunCam, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 2600 });
-    sunCam.up.set(0, 0, 1);
-    sunCam.position.copy(c).addScaledVector(u.uSun.value as Vector3, 1300);
-    sunCam.lookAt(c);
-    sunCam.updateMatrixWorld();
-    sunCam.updateProjectionMatrix();
-    shadowMatrix.multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse);
     // MapLibre ép dải độ sâu hẹp lại cho lớp 3D; tấm bóng cần trọn dải 0–1, nếu không mọi thứ tự đổ bóng lên mình.
     const gl = renderer.getContext();
     const range = gl.getParameter(gl.DEPTH_RANGE) as Float32Array;
     gl.depthRange(0, 1);
-    renderer.setRenderTarget(target);
-    renderer.clear(true, true, false);
-    renderer.render(castScene, castCam);
+    for (const pass of passes) {
+      const down = pass === top;
+      const dir = down ? new Vector3(0, 0, 1) : (u.uSun.value as Vector3);
+      const reach = pass === wide ? filled.r * 1.02 : sharp;
+      Object.assign(sunCam, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: down ? 401 : 3601 });
+      sunCam.up.set(0, down ? 1 : 0, down ? 0 : 1);
+      sunCam.position.copy(c).addScaledVector(dir, down ? 200 : 1800);
+      sunCam.lookAt(c);
+      sunCam.updateMatrixWorld();
+      sunCam.updateProjectionMatrix();
+      pass.mat.multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse);
+      (castUniforms.uShadowMat.value as Matrix4).copy(pass.mat);
+      (castUniforms.uCastDir.value as Vector3).copy(dir);
+      renderer.setRenderTarget(pass.target);
+      renderer.clear(true, true, false);
+      renderer.render(castScene, castCam);
+    }
     renderer.setRenderTarget(null);
     gl.depthRange(range[0], range[1]);
     shadowU.uShadowOn.value = 1;
     shadowDirty = false;
+    sharpNow = sharp;
   };
+
+  // Cả phường xếp hàng dựng ở nền, từ giữa ra.
+  const waiting = [...cells.entries()]
+    .filter(([, c]) => c.houses.some((i) => H.ward[i]))
+    .map(([k]) => ({ k, x: x0 + ((k % cols) + 0.5) * CELL, y: y0 + (Math.floor(k / cols) + 0.5) * CELL }))
+    .sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y));
+  const total = waiting.length;
+  for (let i = waiting.length - 1; i >= 0; i--) roofs.survey(waiting[i].x, waiting[i].y, CELL / 2);
 
   return {
     scene,
@@ -392,17 +454,32 @@ export function createDetailLayer(
     shared,
     /** Gọi mỗi khung hình trước khi vẽ. `focus`: điểm giữa màn; `far`: khoảng cách từ mắt tới đó. Trả về true khi còn việc. */
     update(renderer: WebGLRenderer, focus: { x: number; y: number }, far: number, eyeZ: number): boolean {
+      scene.visible = close;
+      if (!close) {
+        near.value.z = 0;
+        return false;
+      }
       flat.visible = deck.visible = eyeZ < 2600;
       const on = far < FAR_M;
       groundMesh.visible = on;
+      const started = performance.now();
+      const idle = () => {
+        while (waiting.length && performance.now() - started < IDLE_MS) {
+          const w = waiting[waiting.length - 1];
+          if (!roofs.survey(w.x, w.y, CELL / 2 + 4)) break;
+          waiting.pop();
+          if (!built.get(w.k)?.complete) built.set(w.k, buildCell(w.k));
+        }
+        return waiting.length > 0;
+      };
       if (!on) {
         near.value.z = 0;
         shadowU.uShadowOn.value = 0;
         filled.x = Infinity;
-        for (const t of [...kits, ...flora]) t.mesh.visible = false;
-        return false;
+        for (const t of [...kits, ...plantSets]) t.mesh.visible = false;
+        return idle();
       }
-      const radius = Math.min(Math.max(far, 560), 900) * Math.min((FAR_M - far) / 500, 1);
+      const radius = Math.min(Math.max(far * 1.15, 620), NEAR_MAX_M) * Math.min((FAR_M - far) / 900, 1);
       const version = roofs.version();
       const want: [number, number][] = [];
       const n = Math.ceil(radius / CELL);
@@ -419,10 +496,18 @@ export function createDetailLayer(
           if (!b || (!b.complete && b.version !== version)) want.push([d + (b ? 400 : 0), cy * cols + cx]);
         }
       want.sort((a, b) => a[0] - b[0]);
-      for (const [, k] of want.slice(0, CELLS_PER_FRAME)) {
+      let made = 0;
+      for (const [, k] of want) {
+        if (performance.now() - started > NEAR_MS) break;
+        // Có ảnh khảo sát rồi hẵng dựng, để nhà không đổi màu, đổi kiểu sau khi đã hiện.
+        const x = x0 + ((k % cols) + 0.5) * CELL;
+        const y = y0 + (Math.floor(k / cols) + 0.5) * CELL;
+        if (!roofs.survey(x, y, CELL / 2 + 4, true)) continue;
         built.set(k, buildCell(k));
+        made++;
         dirty = true;
       }
+      const behind = made ? waiting.length > 0 : idle();
       const now = performance.now();
       const changed = Math.hypot(focus.x - filled.x, focus.y - filled.y) > Math.max(radius * 0.07, 30) || Math.abs(radius - filled.r) > radius * 0.08;
       if ((changed && now - lastFill > 60) || (dirty && now - lastFill > 350)) {
@@ -430,22 +515,27 @@ export function createDetailLayer(
         dirty = false;
         lastFill = now;
       }
-      if (shadowDirty && shadowsOn) castShadows(renderer);
-      return want.length > 0 || dirty || changed;
+      const sharp = Math.min(Math.max(far * 0.9, 190), 620);
+      if ((shadowDirty || Math.abs(sharp - sharpNow) > sharpNow * 0.25) && shadowsOn) castShadows(renderer, sharp);
+      return want.length > 0 || dirty || changed || behind;
+    },
+    /** Tắt phần nhìn gần cho máy không kham nổi: còn khối nhà gọn, nước và đường cứu. */
+    setClose(on: boolean) {
+      close = on;
     },
     setShadows(on: boolean) {
       shadowsOn = on;
       shadowDirty = on;
       if (!on) shadowU.uShadowOn.value = 0;
     },
-    stats: () => shown,
+    stats: () => ({ ...shown, prepared: total ? 1 - waiting.length / total : 1 }),
     dispose() {
       for (const m of mats) m.dispose();
-      for (const t of [...kits, ...flora]) t.g.dispose();
+      for (const t of [...kits, ...plantSets]) t.g.dispose();
       roads.flat.dispose();
       roads.deck.dispose();
       groundGeo.dispose();
-      target.dispose();
+      for (const p of passes) p.target.dispose();
     },
   };
 }

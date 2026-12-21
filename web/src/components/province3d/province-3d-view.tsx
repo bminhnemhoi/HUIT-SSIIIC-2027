@@ -27,6 +27,8 @@ import { routeTo, routeToDry, type Path } from "./network";
 import { DEPTH_TONE } from "./palette";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
+/** Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ. */
+const sharpRatio = () => Math.min(Math.max(window.devicePixelRatio * 1.35, 1.5), 2.1);
 const num = new Intl.NumberFormat("vi-VN");
 const km = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const metre = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -161,7 +163,7 @@ export function Province3DView() {
           maxBounds: [bw + 0.01, bs + 0.01, be + 0.12, bn - 0.01],
           attributionControl: false,
           canvasContextAttributes: { antialias: true, powerPreference: "high-performance" },
-          pixelRatio: Math.min(window.devicePixelRatio, 1.5),
+          pixelRatio: sharpRatio(),
         });
         map = m;
         mapRef.current = m;
@@ -228,9 +230,12 @@ export function Province3DView() {
       if (slow < 3) return;
       slow = 0;
       step += 1;
-      if (step === 1) m.setPixelRatio(Math.min(window.devicePixelRatio, 1));
-      else if (step === 2) layer.setShadows(false);
-      else if (step === 3) m.setPixelRatio(0.8);
+      // Bỏ phần vẽ dư trước, rồi mới giảm nét, sau cùng mới bỏ bóng đổ.
+      if (step === 1) m.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      else if (step === 2) m.setPixelRatio(1);
+      else if (step === 3) layer.setShadows(false);
+      else if (step === 4) m.setPixelRatio(0.8);
+      else if (step === 5) layer.setClose(false);
     };
     m.on("render", onRender);
     return () => {
