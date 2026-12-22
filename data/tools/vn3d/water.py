@@ -2,7 +2,7 @@
 
   python water.py stage | tiles [vùng] [thư mục ra]
 Lớp water: biển, sông, hồ, ao (đa giác; class, name, is_salt). Lớp waterway: tim sông, kênh, suối. Lớp coastline: bờ biển, lấy từ mép đa giác biển.
-Tên biển không ghi trong ô. Tên không phải chữ La-tinh bỏ. Sông hồ ngoài biên quá khoảng 2 km bỏ; biển giữ đủ khung.
+Tên biển không ghi trong ô. Tên không phải chữ La-tinh bỏ; quanh Hoàng Sa, Trường Sa chỉ giữ tên tiếng Việt có dấu. Sông hồ ngoài biên quá khoảng 2 km bỏ; biển giữ đủ khung.
 """
 import sys
 from pathlib import Path
@@ -36,7 +36,8 @@ def stage():
         and (subtype='ocean' or exists (select 1 from vn where tx between floor((x0+180)/360*4096)::int and floor((x1+180)/360*4096)::int
           and ty between {ty % "y1"} and {ty % "y0"}))""")
     for name, dim in (("water", 2), ("waterway", 1)):
-        c.execute(f"""copy (select coalesce(class,subtype) as class, case when subtype='ocean' or not regexp_full_match(name,'[\\p{{Latin}}\\p{{M}}\\p{{N}}\\p{{P}}\\s]*') then null else name end as name,
+        c.execute(f"""copy (select coalesce(class,subtype) as class, case when subtype='ocean' or not regexp_full_match(name,'[\\p{{Latin}}\\p{{M}}\\p{{N}}\\p{{P}}\\s]*')
+            or (x0>110.5 and not regexp_matches(lower(name),'[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]')) then null else name end as name,
             coalesce(is_salt,false) as is_salt, case when {dim}=2 then 5 when class='river' then 8 when class='canal' then 11 when class='stream' then 12 else 13 end minz,
             ST_Transform(geometry,'OGC:CRS84','EPSG:3857',true) geometry from w where ST_Dimension(geometry)={dim}) to '{(S / f"{name}.parquet").as_posix()}'""")
         print(name, c.execute(f"select class,count(*),count(name) from '{(S / f'{name}.parquet').as_posix()}' group by all order by 2 desc").fetchall())

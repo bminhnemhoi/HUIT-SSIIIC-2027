@@ -16,13 +16,38 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from common import HALF, OUT, SRC, TileStore, merc, region_box, vn_tiles
+from common import HALF, OUT, SRC, TileStore, lonlat, merc, region_box, vn_tiles
 
 Z = 14
 N14 = 2**Z
 SIZE = 2 * HALF / N14
 DT = np.dtype([("t", "<u4"), ("x", "<u2"), ("y", "<u2"), ("l", "<u2"), ("w", "<u2"), ("a", "<u2"), ("h", "<u2"), ("s", "u1"), ("r", "u1")])
 STAGE = SRC / "stage" / "houses"
+ISLES = 110.5  # kinh độ: phía đông là Hoàng Sa, Trường Sa
+
+
+# Quanh hai cửa sông biên giới (Móng Cái, Hà Tiên) chỉ nhận nhà nằm hẳn trong ranh giới tỉnh, để không lấy nhà nước láng giềng.
+BORDER = [(107.90, 21.44, 108.12, 21.70), (104.30, 10.34, 104.56, 10.55)]
+
+
+def offshore(x, y):
+    """Nhà nằm ngoài ranh giới tỉnh nhưng thuộc Việt Nam: ranh giới nguồn cắt sát mép nước (nhà ven biển, nhà trên bến, đất lấn biển)
+    và vẽ lệch ở vài đảo. Nhận nhà cách ranh giới dưới 1 km và cách bờ biển dưới 2 km; quanh Hoàng Sa, Trường Sa dưới 5 km."""
+    import geopandas as gpd
+    import shapely
+
+    lon, lat = lonlat(x, y)
+    pt = shapely.points(x, y)
+
+    def near(g, d):
+        return np.isin(np.arange(len(pt)), shapely.STRtree(g).query(pt, predicate="dwithin", distance=d)[0])
+
+    vn = shapely.get_parts(gpd.read_parquet(SRC / "stage" / "provinces.parquet").geometry.values)
+    coast = gpd.read_parquet(SRC / "stage" / "coastline.parquet").geometry.values
+    sea = near(vn, 1000) & near(coast, 2000)
+    for w, s, e, n in BORDER:
+        sea &= ~((lon > w) & (lon < e) & (lat > s) & (lat < n))
+    return sea | ((lon > ISLES) & near(vn, 5000))
 
 
 def rects(g):
@@ -55,7 +80,7 @@ def stage(path, touch, inside):
     prov = gpd.read_parquet(SRC / "stage" / "provinces.parquet").geometry.values
     for p in prov:
         shapely.prepare(p)
-    out, seen, bad, clipped = [], 0, 0, 0
+    out, seen, bad, clipped, off = [], 0, 0, 0, 0
     for b in pq.ParquetFile(path).iter_batches(150_000, columns=["id", "height", "num_floors", "geometry"]):
         g = shapely.from_wkb(b.column("geometry").to_numpy(zero_copy_only=False))
         seen += len(g)
@@ -79,6 +104,10 @@ def stage(path, touch, inside):
                 hit = shapely.contains_xy(p, cx[edge], cy[edge])
                 keep[edge[hit]] = True
                 edge = edge[~hit]
+        if len(edge):
+            sea = offshore(cx[edge], cy[edge])
+            keep[edge[sea]] = True
+            off += int(sea.sum())
         h = b.column("height").to_numpy(zero_copy_only=False).astype("f8")[ok]
         fl = b.column("num_floors").to_numpy(zero_copy_only=False).astype("f8")[ok]
         seed = np.array([zlib.crc32(i.encode()) & 255 for i in b.column("id").to_pylist()], "u1")[ok]
@@ -97,7 +126,7 @@ def stage(path, touch, inside):
     tmp = dst.with_name("tmp_" + dst.name)
     np.save(tmp, r)
     tmp.replace(dst)
-    print(path.stem, "nguồn trong khung", seen, "trong Việt Nam", len(r), "có chiều cao", int(r["s"].sum()), "hình rỗng", bad, "dài quá 1310 m", clipped, flush=True)
+    print(path.stem, "nguồn trong khung", seen, "trong Việt Nam", len(r), "(ngoài ranh giới, ven biển:", off, ")", "có chiều cao", int(r["s"].sum()), "hình rỗng", bad, "dài quá 1310 m", clipped, flush=True)
 
 
 def encode(r):
@@ -168,7 +197,9 @@ if __name__ == "__main__":
         STAGE.mkdir(parents=True, exist_ok=True)
         def code(a):
             return np.sort(a[:, 0].astype("i8") * N14 + a[:, 1])
-        touch, inside = map(code, vn_tiles(Z))
+        isle = vn_tiles(Z, 5000)[0]
+        touch = code(np.unique(np.r_[vn_tiles(Z, 1000)[0], isle[isle[:, 0] > (ISLES + 180) / 360 * N14]], axis=0))
+        inside = code(vn_tiles(Z)[1])
         for p in sorted((SRC / "buildings").glob("part-*.parquet")):
             if len(sys.argv) < 3 or p.stem[-3:] in sys.argv[2:]:
                 stage(p, touch, inside)

@@ -29,8 +29,8 @@ def load():
     return a, o, t, (t // N14 + x / 65536) * SIZE - HALF, HALF - (t % N14 + y / 65536) * SIZE
 
 
-def count(g, t, px, py, want):
-    """Số nhà trong một xã; want: thêm danh sách chỉ số nhà (để lấy mẫu)."""
+def count(g, t, px, py):
+    """Số nhà trong một xã và chỉ số của chúng."""
     n, idx = 0, []
     for p in shapely.get_parts(g):
         shapely.prepare(p)
@@ -44,8 +44,7 @@ def count(g, t, px, py, want):
                 continue
             hit = shapely.contains_xy(p, px[a:b], py[a:b])
             n += int(hit.sum())
-            if want:
-                idx.append(a + np.flatnonzero(hit))
+            idx.append(a + np.flatnonzero(hit))
     return n, idx
 
 
@@ -55,14 +54,23 @@ def main():
         com = com[com.province_code.isin(region.split(","))]
     meta = {c["code"]: c for c in json.loads((SRC / "stage" / "communes.json").read_text(encoding="utf-8"))}
     files, order, t, px, py = load()
-    rows, pool = [], {}
+    rows, pool, seen = [], {}, np.zeros(len(t), bool)
     for code, prov, g in zip(com.code, com.province_code, com.geometry, strict=True):
-        n, idx = count(g, t, px, py, prov in SAMPLE)
+        n, idx = count(g, t, px, py)
+        for i in idx:
+            seen[i] = True
         rows.append({**meta[code], "houses": n})
-        if idx:
+        if idx and prov in SAMPLE:
             pool.setdefault(prov, []).extend(idx)
+    if region == "ca-nuoc":  # nhà ven biển ngoài đường ranh giới (houses.offshore): tính cho xã gần nhất
+        left = np.flatnonzero(~seen)
+        i, j = shapely.STRtree(com.geometry.values).query_nearest(shapely.points(px[left], py[left]), max_distance=5000, all_matches=False)
+        for k, n in zip(*np.unique(j, return_counts=True), strict=True):
+            rows[k]["houses"] += int(n)
+            rows[k]["houses_offshore"] = int(n)
+        print("nhà ngoài ranh giới tính cho xã gần nhất", len(i), "không xã nào nhận", len(left) - len(i))
     status = "chờ duyệt pháp lý"
-    (out / "communes.json").write_text(json.dumps({"status": status, "note": "houses: số nền nhà trong dữ liệu Overture, không phải số hộ dân. Số 0 nghĩa là không có trong dữ liệu.",
+    (out / "communes.json").write_text(json.dumps({"status": status, "note": "houses: số nền nhà trong dữ liệu Overture, không phải số hộ dân. Số 0 nghĩa là không có trong dữ liệu. houses_offshore: phần nằm ngoài đường ranh giới (ven biển, đảo) tính cho xã gần nhất.",
                                                    "communes": rows}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("xã", len(rows), "nhà", sum(r["houses"] for r in rows), "xã không có nhà trong dữ liệu:", [r["name"] for r in rows if not r["houses"]])
     if region == "ca-nuoc":

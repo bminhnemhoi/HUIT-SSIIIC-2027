@@ -30,7 +30,7 @@ def build(out, layers, box, zmin, zmax, metadata):
         X0, X1, Y0, Y1 = int((x0 + HALF) // size), int((x1 + HALF) // size), int((HALF - y1) // size), int((HALF - y0) // size)
         tol = 0 if z == zmax else size / 2048
         for name, (_, cols, big) in layers.items():
-            if big and z in (8, 11):  # chia nhỏ đa giác lớn theo ô z-1 để các mức sau khỏi cắt lại cả hình
+            if big and z in (8, 11, 13):  # chia nhỏ đa giác lớn theo ô z-1 để các mức sau khỏi cắt lại cả hình
                 p = 2 * HALF / 2 ** (z - 1)
                 c.execute(f"""create table p as with a as (select *, unnest(range(floor((x0+{HALF})/{p})::int, floor((x1+{HALF})/{p})::int+1)) tx from s_{name}),
                     b as (select *, unnest(range(floor(({HALF}-y1)/{p})::int, floor(({HALF}-y0)/{p})::int+1)) ty from a),
