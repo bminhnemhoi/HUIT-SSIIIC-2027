@@ -61,6 +61,12 @@ Không có trường nào khác (AC-F16-03 áp dụng cho cả câu trả lời 
 
 Validator phụ: với giá trị khe dài nhất đã khai báo (mã phiếu 6 ký tự, `eta` 3 chữ số), `sms` sau khi điền ≤ 160 ký tự.
 
+Cập nhật 19/12 (Claude, Minh chưa rà): làm ở `backend/src/cuunan/comms/templates.py` (`MessageTemplate`,
+`load_catalogue`), tệp `data/reference/mau-tin-nguoi-dan.toml` (đọc theo `data_dir`, ảnh Docker là `/data`). Thêm so với
+bảng trên: khe chỉ được là `ticket`, `eta`, `codes`; mẫu phải có `ticket` hoặc `codes`; `sms` phải đúng bằng `body_vi`
+bỏ dấu kết bằng "Tin tu dong. Khan cap goi 112." (cách Vai A duyệt 19/12); khe dài nhất của `codes` là 5 mã phiếu; mã mẫu
+lặp trong tệp thì từ chối. Cả 12 mẫu có `approved_by = "vai_a"`, `approved_on = 2026-12-19`, `version = 1`.
+
 ### 2.5 `LastSeen` (mới), GĐ1
 
 | Trường | Kiểu | Ràng buộc |
@@ -70,6 +76,11 @@ Validator phụ: với giá trị khe dài nhất đã khai báo (mã phiếu 6 
 | `battery_pct` | `int \| None` | 0–100 |
 | `lat`, `lon` | `float \| None` | Cả hai cùng có hoặc cùng không (validator); trong hộp giới hạn Việt Nam |
 | `source` | `Literal["tra_loi_pin", "ghim_vi_tri", "tin_moi"]` | |
+
+Cập nhật 19/12 (Claude, Minh chưa rà): bản đang chạy (`backend/src/cuunan/comms/replies.py`) có `incident_id`, `at`,
+`battery_pct` (int 0–100) và `source = "tra_loi_pin"`; chưa có `lat`, `lon` và hai nguồn còn lại. Kho lưu ở phần
+`last_seen` (một dòng mỗi sự vụ, câu trả lời mới hơn ghi đè; bản SQLite giữ qua lần khởi động). Giao diện sự vụ có trường
+chỉ đọc `last_seen = {at, battery_pct, low_battery, source}`; `low_battery` khi pin ≤ 20% `[Mục tiêu]`, tính lúc dựng.
 
 ### 2.6 `OutboundItem` (mới), GĐ1 — một dòng của hàng đợi tin ra
 
@@ -113,7 +124,7 @@ Không bảng nào chứa số điện thoại thô.
 
 | Hành động | Khi nào | Payload | Mới? |
 |---|---|---|---|
-| `OUTBOX` | Mỗi tin vào hộp thư đi | `template_id`; GĐ1 thêm `template_version`, `channel` | Đã có |
+| `OUTBOX` | Mỗi tin vào hộp thư đi | `template_id`; GĐ1 thêm `template_version`, `channel` | Đã có; `template_version` có từ 19/12 (T051) |
 | `CITIZEN:REPLY` | Người dân trả lời theo mã phiếu | tác nhân `dan:<mã>`, `ack` (ví dụ `SE_GOI_LAI`) | Đã có |
 | `STATE:STALE->RESOLVED` | Cán bộ trực gọi lại, xác nhận an toàn | tác nhân là cán bộ trực | Đã có (dạng chung) |
 | `STATE:STALE->TRIAGED` | Người dân báo còn nguy hiểm | `reason = "người dân báo còn nguy hiểm"` | Đã có (dạng chung) |

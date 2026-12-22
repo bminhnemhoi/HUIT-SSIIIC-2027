@@ -99,7 +99,7 @@ def test_message_outside_templates_waits_for_commander(center, commander, monkey
     """T044: tin ngoài mẫu (POL-002 hỏi người) vào hàng chờ thay vì bị bỏ; duyệt thì vào hộp thư đi đúng một lần."""
     from cuunan.policy.rules import pol_002_citizen_template
 
-    monkeypatch.setattr(pol_002_citizen_template, "APPROVED_TEMPLATES", {})  # coi mọi mẫu là ngoài danh mục
+    monkeypatch.setattr(pol_002_citizen_template, "CATALOGUE", {})  # coi mọi mẫu là ngoài bộ mẫu
     a = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
     assert not center.store.outbox
     pending = center.pending_actions()

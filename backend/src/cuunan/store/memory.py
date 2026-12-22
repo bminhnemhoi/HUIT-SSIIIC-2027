@@ -29,7 +29,7 @@ from cuunan.domain.models import (
 )
 
 if TYPE_CHECKING:
-    from cuunan.comms.replies import CitizenReply
+    from cuunan.comms.replies import CitizenReply, LastSeen
     from cuunan.dispatch.routes import RouteGeometry
 
 
@@ -78,6 +78,8 @@ class MemoryStore:
     # F16 T038: trạng thái gửi của từng tin trong hộp thư đi (một dòng mỗi tin, khóa chống gửi trùng)
     outbound: MemoryOutbox = field(default_factory=MemoryOutbox)
     citizen_replies: dict[str, CitizenReply] = field(default_factory=dict)
+    # F16 T047: "lần cuối thấy" theo sự vụ (bảng incident_last_seen), một dòng mỗi sự vụ
+    last_seen: dict[str, LastSeen] = field(default_factory=dict)
     alerts_sent: set[str] = field(default_factory=set)
     # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
     # quả của lần đó theo msg_id, để lần lặp trả lại đúng mã phiếu. Khóa gồm cả kênh: cùng update_id ở hai kênh là
@@ -174,6 +176,7 @@ class MemoryStore:
                 self.idempotency,
                 self.ingest_results,
                 self.citizen_replies,
+                self.last_seen,
             ):
                 table.clear()
             self.outbox.clear()

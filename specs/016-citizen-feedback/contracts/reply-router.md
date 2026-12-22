@@ -28,10 +28,14 @@ RouteResult:
    - `an_toan`: ở `STALE` thì ghi lời báo và đưa vào danh sách gọi lại, không tự đóng; khác thì thêm bằng chứng "người dân báo đã an toàn" và đưa vào hàng chờ
      duyệt của F13.
    - `con_nguy_hiem`: ở `STALE` thì `STALE → TRIAGED`; khác thì chỉ ghi.
-   - `pin`: ghi `LastSeen`; không đổi trạng thái, không đổi ưu tiên.
+   - `pin`: ghi `LastSeen` (câu mới hơn ghi đè) và làm mới sự vụ trên bàn trực (`incident.upserted`); không đổi trạng
+     thái, không đổi ưu tiên.
 4. Nhiều sự vụ khớp: gửi `CHON_MA` liệt kê mã; câu trả lời tiếp theo dạng mã phiếu được ghi `chon_ma` và áp lại câu trả lời
    đang chờ cho sự vụ đã chọn.
 5. Không bao giờ đóng sự vụ khi không chắc thuộc sự vụ nào.
+
+Cập nhật 19/12 (Claude, Minh chưa rà): dòng `reply_prompt` được ghi sau tin `CON_NGUY_HIEM` và sau tin `HOI_PIN` (chỉ
+gửi theo tin của chính người gặp nạn, một lần mỗi sự vụ). Dòng `reply_prompt` còn sống trong phiên, chưa lưu xuống kho.
 
 ## Kiểm thử
 

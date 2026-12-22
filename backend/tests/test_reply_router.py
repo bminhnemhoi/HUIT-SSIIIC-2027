@@ -2,10 +2,10 @@
 
 import pytest
 
-from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.comms.templates import CATALOGUE
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import PlanDecision
-from tests.test_center_flow import RELATIVE_P2
+from tests.test_center_flow import MSG_A, RELATIVE_P2
 
 S = IncidentState
 PHONE = "0900000104"
@@ -83,13 +83,18 @@ def test_two_open_incidents_ask_to_choose(center, clock, monkeypatch):
     offset = len(center.store.outbox)
     expected_codes = {first.ticket_code, second.ticket_code}
 
-    # POL-002 vẫn chặn theo cấu hình thật. Chỉ mô phỏng phê duyệt trong ca này.
+    # Mẫu chưa có người duyệt thì POL-002 chặn và tin trả lời không được xếp (F16 US7). Vai A duyệt CHON_MA ngày
+    # 19/12/2026, nên phần sau chạy với bộ mẫu thật.
+    approved = CATALOGUE["CHON_MA"]
+    monkeypatch.setitem(
+        CATALOGUE, "CHON_MA", approved.model_copy(update={"approved_by": None, "approved_on": None})
+    )
     with pytest.raises(RuntimeError, match="chưa xếp được tin hỏi chọn mã phiếu"):
         center.accept("AN TOAN", Channel.ZALO, phone=PHONE)
     assert len(center.store.outbox) == offset
     assert all(inc.state == S.STALE for inc in incidents)
     assert not center.store.citizen_replies
-    monkeypatch.setitem(APPROVED_TEMPLATES, "CHON_MA", "")
+    monkeypatch.setitem(CATALOGUE, "CHON_MA", approved)
 
     result = _route(center, clock, "AN TOAN", contact)
     assert result.kind == "ASKED_TO_CHOOSE"
@@ -172,3 +177,65 @@ def test_bot_reply_retry_returns_same_result(center, clock, operator):
     assert len(center.store.citizen_replies) == 1
     assert len(center.store.messages) == 1
     assert center.ledger.verify()
+
+
+# --- US6: câu trả lời pin thành "lần cuối thấy" (AC-F16-21) ---------------------------------------------------------
+def test_battery_reply_sets_last_seen_not_priority(center, clock, settings, monkeypatch):
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    contact = center.store.messages[r.msg_id].contact_ref
+    assert contact is not None
+    before = center.incident(r.incident_id).triage
+    assert before is not None
+    assert center.incident_detail(r.incident_id)["last_seen"] is None
+    clock.advance(minutes=4)
+
+    result = _route(center, clock, "15%", contact)
+    assert result.kind == "ROUTED"
+    assert result.incident_id == r.incident_id
+    after = center.incident(r.incident_id).triage
+    assert after is not None
+    assert (after.category, after.urgency, after.rule_hits) == (
+        before.category,
+        before.urgency,
+        before.rule_hits,
+    )
+    seen = center.incident_detail(r.incident_id)["last_seen"]
+    assert seen == {
+        "at": clock().isoformat(),
+        "battery_pct": 15,
+        "low_battery": True,
+        "source": "tra_loi_pin",
+    }
+    events = [e for e in center.store.events_since(0) if e.kind == "incident.upserted"]
+    assert events[-1].data["incident_id"] == r.incident_id
+    assert events[-1].data["last_seen"]["battery_pct"] == 15
+
+    clock.advance(minutes=1)
+    _route(center, clock, "pin 40", contact)
+    seen = center.incident_detail(r.incident_id)["last_seen"]
+    assert (seen["battery_pct"], seen["low_battery"]) == (40, False)
+
+    # bàn trực đọc qua API như mọi trường của chi tiết sự vụ
+    from fastapi.testclient import TestClient
+
+    from cuunan.api import main as api
+
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as client:
+        api_center = api.app.state.center
+        rr = api_center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+        ref = api_center.store.messages[rr.msg_id].contact_ref
+        api_center.reply_router.try_route(
+            text="18", contact_ref=ref, channel=Channel.ZALO, at=api_center.now()
+        )
+        body = client.get(f"/api/incidents/{rr.incident_id}").json()
+        assert body["last_seen"]["battery_pct"] == 18
+        assert body["last_seen"]["low_battery"] is True
+
+
+def test_battery_without_a_question_is_not_a_reply(center, clock):
+    """Không có câu hỏi nào gửi cho số này thì "15%" không phải câu trả lời (vào cổng tiếp nhận như tin thường)."""
+    r = _report(center, RELATIVE_P2)
+    contact = center.store.messages[r.msg_id].contact_ref
+    assert _route(center, clock, "15%", contact).kind == "NOT_A_REPLY"
+    assert center.incident_detail(r.incident_id)["last_seen"] is None

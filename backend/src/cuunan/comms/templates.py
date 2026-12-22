@@ -1,16 +1,24 @@
-"""Kho mẫu tin ĐÃ DUYỆT gửi người dân (POL-002). LLM không soạn tin tự do cho người dân.
+"""Bộ mẫu tin gửi người dân (POL-002). LLM không soạn tin tự do cho người dân.
 
-Mỗi mẫu có khe ``{...}`` cố định; ``render`` từ chối khe lạ hoặc thiếu. Mọi tin đều kết thúc
-bằng dòng ghi rõ là tin tự động (Luật AI 134/2025: minh bạch nội dung do máy tạo).
+Câu chữ là dữ liệu có phiên bản và người duyệt, nạp từ ``data/reference/mau-tin-nguoi-dan.toml`` (F16 US7,
+data-model.md mục 2.4). Mỗi mẫu có khe ``{...}`` cố định; ``render`` từ chối khe lạ hoặc thiếu. Mẫu thiếu người duyệt
+vẫn điền được, nhưng cổng POL-002 trả "hỏi người" nên tin không đi khi chưa có người có thẩm quyền duyệt (AC-F16-23).
+Mọi tin đều kết thúc bằng dòng ghi rõ là tin tự động (Luật AI 134/2025: minh bạch nội dung do máy tạo).
 """
 
 from __future__ import annotations
 
 import string
+import tomllib
 from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cuunan.domain.enums import Channel
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from cuunan.config import REPO_ROOT, get_settings
+from cuunan.domain.enums import Channel, IncidentState
 from cuunan.domain.models import CitizenMessage
 from cuunan.geo.ascii_fold import ascii_fold
 
@@ -18,17 +26,96 @@ if TYPE_CHECKING:
     from cuunan.checkin.models import CheckInMessage
 
 FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn Kairos. Khẩn cấp gọi 112.)"  # tên Vai A chốt 22/12/2026
+SMS_MAX = 160
+# Dòng tin tự động ngắn cho SMS; cùng câu với dòng của tin điểm danh mà Vai A đã duyệt ngày 19/12/2026.
+SMS_FOOTER = "Tin tu dong. Khan cap goi 112."
+# Tin hỏi chọn mã liệt kê tối đa từng này mã, để bản SMS vừa 160 ký tự (AC-F16-18). Người báo vẫn trả lời được mọi mã
+# đang mở của số mình; bộ định tuyến nhận cả mã không có trong danh sách.
+MAX_CHOICE_CODES = 5
+# Giá trị dài nhất của từng khe, để kiểm bản SMS sau khi điền (data-model.md mục 2.4).
+_LONGEST = {"ticket": "W" * 6, "eta": "999", "codes": ", ".join(["W" * 6] * MAX_CHOICE_CODES)}
 
-APPROVED_TEMPLATES: dict[str, str] = {
-    # F05 T009 (AC-F05-01): người dân không được đọc tin này như lời hứa cứu hộ.
-    "TIEP_NHAN": "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại.",
-    "HOI_VI_TRI": "Mã {ticket}: chưa xác định được vị trí. Vui lòng nhắn thôn/xóm, tên xã và một mốc gần nhà, hoặc gửi ghim vị trí.",
-    # Không hứa giờ đến lúc mới giao đội (F16 Clarifications, F18 POL-009): giờ đến chỉ có sau khi đội lên đường.
-    "DA_GIAO_DOI": "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại.",
-    "DOI_DANG_DEN": "Mã {ticket}: đội cứu hộ đang trên đường tới. Nếu tình hình thay đổi, nhắn lại ngay.",
-    "XAC_NHAN_AN_TOAN": "Mã {ticket}: đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
-    "CON_NGUY_HIEM": "Mã {ticket}: hệ thống chưa nhận cập nhật mới. Nếu vẫn còn nguy hiểm, trả lời CON để được ưu tiên lại.",
-}
+
+class TemplateError(ValueError):
+    pass
+
+
+def _fields(text: str) -> set[str]:
+    return {f for _, f, _, _ in string.Formatter().parse(text) if f is not None}
+
+
+def fold_sms(body_vi: str) -> str:
+    """Bản SMS của một câu có dấu: bỏ dấu, một dòng, kết bằng ``SMS_FOOTER`` (cách làm Vai A duyệt ngày 19/12/2026)."""
+    return " ".join(f"{ascii_fold(body_vi)} {SMS_FOOTER}".split())
+
+
+class MessageTemplate(BaseModel):
+    """Một mẫu của bộ mẫu (data-model.md mục 2.4)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$")
+    version: int = Field(ge=1)
+    body_vi: str = Field(min_length=1, max_length=400)
+    sms: str = Field(min_length=1)
+    slots: tuple[str, ...]
+    allowed_states: tuple[IncidentState, ...] = ()
+    approved_by: str | None = Field(default=None, min_length=1)
+    approved_on: date | None = None
+
+    @model_validator(mode="after")
+    def _semantic(self) -> MessageTemplate:
+        declared = set(self.slots)
+        if len(declared) != len(self.slots) or not declared <= set(_LONGEST):
+            raise ValueError(f"mẫu {self.id}: khe lặp hoặc khe lạ {sorted(declared - set(_LONGEST))}")
+        if _fields(self.body_vi) != declared or _fields(self.sms) != declared:
+            raise ValueError(f"mẫu {self.id}: khe của câu và của bản SMS phải đúng bằng {sorted(declared)}")
+        if not declared & {"ticket", "codes"}:
+            raise ValueError(f"mẫu {self.id}: tin phải mang mã phiếu")
+        if "eta" in declared and self.allowed_states != (IncidentState.EN_ROUTE,):
+            raise ValueError(f"mẫu {self.id}: giờ đến ước lượng chỉ dùng khi đội đã lên đường (POL-009)")
+        if (self.approved_by is None) != (self.approved_on is None):
+            raise ValueError(f"mẫu {self.id}: người duyệt và ngày duyệt phải đi cùng nhau")
+        if self.sms != fold_sms(self.body_vi):
+            raise ValueError(
+                f"mẫu {self.id}: bản SMS phải là đúng câu có dấu bỏ dấu, kết bằng {SMS_FOOTER!r}"
+            )
+        filled = self.sms.format(**{slot: _LONGEST[slot] for slot in self.slots})
+        if len(filled) > SMS_MAX or not filled.isascii() or not filled.isprintable():
+            raise ValueError(
+                f"mẫu {self.id}: bản SMS điền khe dài nhất dài {len(filled)} ký tự, quá {SMS_MAX}"
+            )
+        return self
+
+    @property
+    def approved(self) -> bool:
+        return self.approved_by is not None
+
+
+def load_catalogue(path: Path) -> dict[str, MessageTemplate]:
+    """Đọc bộ mẫu ``[[mau]]``; mẫu sai luật thì ``ValueError``, mã mẫu lặp thì ``TemplateError``."""
+    rows = tomllib.loads(path.read_text(encoding="utf-8")).get("mau", [])
+    catalogue: dict[str, MessageTemplate] = {}
+    for row in rows:
+        tpl = MessageTemplate.model_validate(row)
+        if tpl.id in catalogue:
+            raise TemplateError(f"mẫu {tpl.id} khai hai lần trong {path.name}")
+        catalogue[tpl.id] = tpl
+    return catalogue
+
+
+def _catalogue_path() -> Path:
+    """Theo ``data_dir`` như mọi tệp tham chiếu (ảnh Docker để dữ liệu ở ``/data``); thư mục đó không có bộ mẫu thì
+    dùng bản trong repo."""
+    name = Path("reference") / "mau-tin-nguoi-dan.toml"
+    configured = get_settings().data_dir / name
+    return configured if configured.is_file() else REPO_ROOT / "data" / name
+
+
+CATALOGUE_PATH = _catalogue_path()
+CATALOGUE: dict[str, MessageTemplate] = load_catalogue(CATALOGUE_PATH)
+# Câu có dấu của các mẫu đã duyệt lúc nạp (cho ``/api/meta`` và mã cũ); cổng POL-002 đọc thẳng ``CATALOGUE``.
+APPROVED_TEMPLATES: dict[str, str] = {tid: tpl.body_vi for tid, tpl in CATALOGUE.items() if tpl.approved}
 
 
 # F16 (data-model.md mục 4): câu trả về trên trang tra cứu sau khi người báo bấm "Tôi đã an toàn" hoặc "Tôi vẫn còn nguy
@@ -44,40 +131,29 @@ REPLY_ACK: dict[str, str] = {
 }
 
 
-class TemplateError(ValueError):
-    pass
-
-
 def render(
     template_id: str, *, ticket: str, channel: Channel, contact_ref: str | None, **slots: object
 ) -> CitizenMessage:
-    if template_id not in APPROVED_TEMPLATES:
-        raise TemplateError(f"mẫu {template_id} chưa được duyệt")
-    tpl = APPROVED_TEMPLATES[template_id]
-    needed = {f for _, f, _, _ in string.Formatter().parse(tpl) if f}
-    given = {"ticket", *slots}
-    if needed != given:
-        raise TemplateError(f"khe không khớp mẫu {template_id}: cần {sorted(needed)}, có {sorted(given)}")
-    body = tpl.format(ticket=ticket, **slots) + "\n" + FOOTER
+    tpl = CATALOGUE.get(template_id)
+    if tpl is None:
+        raise TemplateError(f"mẫu {template_id} không có trong bộ mẫu")
+    needed = set(tpl.slots) - {"ticket"}
+    if set(slots) != needed:
+        raise TemplateError(f"khe không khớp mẫu {template_id}: cần {sorted(needed)}, có {sorted(slots)}")
+    body = tpl.body_vi.format(ticket=ticket, **slots) + "\n" + FOOTER
     return CitizenMessage(
         ticket_code=ticket, contact_ref=contact_ref, channel=channel, template_id=template_id, body_vi=body
     )
 
 
 # ------------------------------------------------------------------ F16 US5: bản SMS (AC-F16-18, data-model.md mục 2.4)
-SMS_MAX = 160
-# Dòng tin tự động ngắn cho SMS; cùng câu với dòng của tin điểm danh mà Vai A đã duyệt ngày 19/12/2026.
-SMS_FOOTER = "Tin tu dong. Khan cap goi 112."
-
-
 def sms_text(msg: CitizenMessage) -> str:
     """Bản SMS của một tin đã điền khe: đúng câu đã duyệt, bỏ dấu, một dòng, thay dòng tin tự động bằng ``SMS_FOOTER``.
 
     Bộ nối SMS gửi bản này, không gửi câu có dấu. Bản quá ``SMS_MAX`` ký tự hay còn ký tự ngoài ASCII in được thì
     ``TemplateError`` (``tests/test_templates.py`` giữ mọi mẫu trong giới hạn với khe dài nhất).
     """
-    body = msg.body_vi.removesuffix(FOOTER).strip()
-    text = " ".join(f"{ascii_fold(body)} {SMS_FOOTER}".split())
+    text = fold_sms(msg.body_vi.removesuffix(FOOTER).strip())
     if len(text) > SMS_MAX or not text.isascii() or not text.isprintable():
         raise TemplateError(f"bản SMS của mẫu {msg.template_id} quá {SMS_MAX} ký tự hoặc còn ký tự lạ")
     return text

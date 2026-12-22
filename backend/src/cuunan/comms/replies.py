@@ -21,6 +21,8 @@ if TYPE_CHECKING:
 
 ReplyKind = Literal["an_toan", "con_nguy_hiem", "pin", "chon_ma"]
 _PROMPT_TTL = timedelta(hours=24)
+# Ngưỡng cờ "pin yếu" trên bàn trực [Mục tiêu]; Vai A duyệt 20% ngày 19/12/2026 (F16 research.md Q2).
+LOW_BATTERY_PCT = 20
 _BATTERY = re.compile(r"(?:pin\s*)?([0-9]{1,3})\s*%?")
 _SAFE = frozenset({"an toan", "da an toan", "an toan roi"})
 _DANGER = frozenset({"con", "con nguy hiem", "van con"})
@@ -60,10 +62,25 @@ class CitizenReply:
 
 @dataclass(frozen=True, slots=True)
 class LastSeen:
+    """ "Lần cuối thấy" của một sự vụ (F16 data-model mục 2.5): một dòng mỗi sự vụ, tin mới hơn thì ghi đè. Bàn trực chỉ
+    đọc; xếp mức (F11) không đọc nên mức ưu tiên không đổi (AC-F16-21)."""
+
     incident_id: str
     at: datetime
     battery_pct: int
     source: Literal["tra_loi_pin"] = "tra_loi_pin"
+
+
+def last_seen_view(seen: LastSeen | None) -> dict[str, object] | None:
+    """Trường chỉ đọc ``last_seen`` của giao diện sự vụ; cờ "pin yếu" tính lúc dựng, không lưu (research.md R-08)."""
+    if seen is None:
+        return None
+    return {
+        "at": seen.at.isoformat(),
+        "battery_pct": seen.battery_pct,
+        "low_battery": seen.battery_pct <= LOW_BATTERY_PCT,
+        "source": seen.source,
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +204,7 @@ class ReplyRouter:
             previous = self.last_seen.get(incident_id)
             if previous is None or previous.at <= at:
                 self.last_seen[incident_id] = LastSeen(incident_id, at, parsed.battery_pct)
+                self._apply_reply(reply)  # bên gọi báo bàn trực; không đổi trạng thái hay mức ưu tiên
         elif parsed.kind == "an_toan" or state == IncidentState.STALE:
             self._apply_reply(reply)
         self.citizen_replies[reply.reply_id] = reply
