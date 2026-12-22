@@ -600,9 +600,12 @@ class CommandCenter:
                 "mode.suggestion", self.now(), {"upgrade_suggested": value, "mode": self.mode.value}
             )
 
-    def mode_note(self) -> str:
-        """Ghi chú khi chế độ yêu cầu mô hình đám mây mà không có (trường hợp biên của spec F19)."""
-        if self.mode != OperatingMode.OFFLINE and not self.extraction.has_cloud_client:
+    def mode_note(self, mode: OperatingMode | None = None) -> str:
+        """Ghi chú khi chế độ yêu cầu mô hình đám mây mà không có (trường hợp biên của spec F19).
+
+        ``mode`` là chế độ của bản chụp người gọi đã đọc, để nhãn và ghi chú cùng một lần đọc; bỏ trống thì đọc chế độ lúc chạy."""
+        current = self.mode if mode is None else mode
+        if current != OperatingMode.OFFLINE and not self.extraction.has_cloud_client:
             return "không có mô hình đám mây"
         return ""
 
