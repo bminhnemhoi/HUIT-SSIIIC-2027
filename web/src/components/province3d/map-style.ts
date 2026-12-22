@@ -33,7 +33,7 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
     },
   };
   const t = TOKENS.dark;
-  const tone = { "raster-saturation": 0.04, "raster-contrast": 0.08, "raster-brightness-max": 0.96 } as const;
+  const tone = { "raster-saturation": 0.1, "raster-contrast": 0.14, "raster-brightness-max": 1 } as const;
   const dem = { type: "raster-dem" as const, tiles: [`${base}${DATA_URL}/dem/{z}/{x}/{y}.png`], encoding: "terrarium" as const, tileSize: 256, minzoom: 8, maxzoom: 13, bounds: meta.baseBounds };
   return {
     version: 8,

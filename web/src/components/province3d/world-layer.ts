@@ -139,7 +139,7 @@ export function createWorldLayer(
     uEye: { value: eye },
     uSun: { value: new Vector3(...SUN).normalize() },
     uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
-    uFogFar: { value: 21000 },
+    uFogFar: { value: 30000 },
     uTime: { value: 0 },
     uRise: { value: 0 },
     uGrow: { value: 1 },
@@ -489,7 +489,7 @@ export function createWorldLayer(
       eye.set(eye4.x / eye4.w, eye4.y / eye4.w, eye4.z / eye4.w);
       cull(-1, 1);
       // Nhìn từ trên cao thì không khí trong hơn, không để sương nhuộm mất màu nước.
-      u.uFogFar.value = Math.max(21000, eye.z * 5.5);
+      u.uFogFar.value = Math.max(30000, eye.z * 7);
       u.uLift.value = 0.3 + Math.max(eye.z, 0) * 0.0012;
       if (motion) u.uClock.value = ((performance.now() - startedAt) / 1000) % 3600;
       renderer.resetState();

@@ -189,6 +189,8 @@ void main() {
   float sun = max(dot(n, uSun), 0.0);
   vec3 sky = mix(vec3(0.40, 0.37, 0.33), vec3(0.50, 0.57, 0.67), n.z * 0.5 + 0.5);
   vec3 lit = col * (sky + vec3(1.06, 0.94, 0.76) * sun);
+  // Từ xa mỗi nhà chỉ còn vài điểm ảnh: hạ sáng về mức mái nhà trong ảnh vệ tinh, không thành đốm trắng.
+  lit *= mix(1.0, 0.66, smoothstep(900.0, 4200.0, dist));
   // Ngoài phường trực: dịu đi để mắt ở lại phường.
   float outside = 1.0 - vInfo.w;
   float g = dot(lit, vec3(0.30, 0.59, 0.11));
@@ -284,6 +286,16 @@ vec2 ripple(vec2 p, float len, vec2 drift, float grain) {
   float h = vnoise(q);
   return vec2(h - vnoise(q + vec2(e, 0.0)), h - vnoise(q + vec2(0.0, e))) / e * keep;
 }
+// Mây và trời xanh ở độ cao 1.400 m, nhìn qua tia phản chiếu: mặt nước có mảng sáng tối trôi chậm như ngoài thật.
+vec3 skyAt(vec3 r, vec3 p, float grain) {
+  float up = max(r.z, 0.05);
+  vec2 c = (p.xy + r.xy / up * 1400.0) / 900.0 + uClock * vec2(0.006, 0.004);
+  float m = vnoise(c) * 0.55 + vnoise(c * 2.3 + 7.1) * 0.28 + vnoise(c * 5.1 + 3.7) * 0.17 * clamp(1.4 - grain * 0.02, 0.0, 1.0);
+  vec3 blue = mix(vec3(0.72, 0.77, 0.80), vec3(0.33, 0.41, 0.48), smoothstep(0.0, 0.7, r.z));
+  // Nhìn từ trên cao thì bỏ bóng mây: mảng sáng tối lớn dễ bị đọc nhầm thành chỗ nông chỗ sâu.
+  float low = 1.0 - smoothstep(700.0, 2200.0, uEye.z);
+  return mix(blue, vec3(0.84, 0.85, 0.84), mix(0.25, smoothstep(0.46, 0.72, m), low) * 0.7);
+}
 void main() {
   vec3 d = texture2D(uDepth, vUv2).rgb * 5.1;
   float w = uTime < 1.0 ? mix(d.r, d.g, uTime) : mix(d.g, d.b, uTime - 1.0);
@@ -302,29 +314,35 @@ void main() {
   vec2 q = vWorld.xy;
   float grain = max(length(dFdx(q)), length(dFdy(q)));
   mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
-  vec2 slope = ripple(q, 13.0, vec2(0.10, 0.05), grain) * 0.034
-             + ripple(turn * q, 5.2, vec2(-0.16, 0.20), grain) * 0.028
+  // Vệt gió: có mảng gợn nhiều, có mảng phẳng như gương.
+  float gust = smoothstep(0.30, 0.72, vnoise(turn * q / vec2(210.0, 70.0) + uClock * 0.012));
+  vec2 slope = ripple(turn * q, 46.0, vec2(0.03, 0.02), grain) * 0.011
+             + ripple(q, 13.0, vec2(0.10, 0.05), grain) * 0.052
+             + ripple(turn * q, 5.2, vec2(-0.16, 0.20), grain) * 0.046
              + ripple(turn * turn * q, 2.1, vec2(0.34, -0.22), grain) * 0.034
              + ripple(q, 0.9, vec2(-0.5, -0.42), grain) * 0.030;
+  slope *= 0.55 + 0.85 * gust;
   vec3 n = normalize(vec3(slope, 1.0));
-  // Phù sa: chỗ nông ánh vàng đất, chỗ sâu nâu sẫm ngả lạnh.
-  vec3 col = mix(vec3(0.56, 0.44, 0.285), vec3(0.40, 0.30, 0.185), smoothstep(0.1, 2.6, w));
+  // Phù sa: chỗ nông ánh nâu, chỗ sâu sẫm hẳn. Nước luôn tối hơn đất khô để không lẫn với đất trống.
+  vec3 col = mix(vec3(0.400, 0.322, 0.212), vec3(0.262, 0.210, 0.138), smoothstep(0.1, 2.4, w));
+  col *= 0.90 + 0.20 * vnoise(q / 160.0);
   float sh = shade(vWorld + vec3(0.0, 0.0, 0.1));
   col *= mix(0.62, 1.0, sh);
   // Phản chiếu trời: nhìn xiên thì sáng như gương, nhìn thẳng xuống thì thấy màu phù sa.
   vec3 r = reflect(-v, n);
-  float up = clamp(r.z, 0.0, 1.0);
-  vec3 sky = mix(vec3(0.80, 0.83, 0.84), vec3(0.42, 0.53, 0.62), smoothstep(0.0, 0.75, up));
+  // Nước đục nhuộm ấm cả phần phản chiếu; để trời xám nguyên thì mặt nước trông như nhựa đường.
+  vec3 sky = skyAt(r, vWorld, grain) * vec3(1.0, 0.97, 0.91);
   float fres = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-  float mirror = clamp(0.17 + fres * 1.05, 0.0, 0.76);
+  float mirror = clamp(0.13 + fres * 1.15, 0.0, 0.80);
   col = mix(col, sky, mirror * mix(0.55, 1.0, sh));
-  float spec = pow(max(dot(r, uSun), 0.0), 220.0) * 1.5 + pow(max(dot(r, uSun), 0.0), 24.0) * 0.16;
+  float glint = max(dot(r, uSun), 0.0);
+  float spec = pow(glint, 260.0) * 2.2 + pow(glint, 28.0) * 0.18 * (0.5 + gust);
   col += vec3(1.0, 0.95, 0.84) * spec * sh;
   // Mép nước sáng nhẹ để đọc được ranh ngập khi nhìn xa.
   float rim = body * smoothstep(0.16 + soft * 3.0 + 0.05, 0.16, edge);
-  col = mix(col, vec3(0.88, 0.83, 0.72), rim * 0.45);
+  col = mix(col, vec3(0.80, 0.80, 0.74), rim * 0.34);
   // Nước nông trong để còn thấy sân, đường, bờ ruộng bên dưới; càng sâu càng đặc.
-  float a = body * max(mix(0.60, 0.97, smoothstep(0.15, 1.5, w)), max(rim * 0.6, clamp(fres, 0.0, 0.8)));
+  float a = body * max(mix(0.78, 0.98, smoothstep(0.15, 0.9, w)), max(rim * 0.6, clamp(fres, 0.0, 0.8)));
   gl_FragColor = vec4(haze(col, vWorld), a * uWaterAlpha);
 }`;
 
