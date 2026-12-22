@@ -25,19 +25,27 @@ def main():
             ds.update(importlib.import_module(m).MAU)
     ids = args[2].split(",") if len(args) > 2 else list(ds)
     os.makedirs(args[0], exist_ok=True)
+    hong = []
     for k in ids:
         t = time.time()
         gan, xa = ds[k](False), ds[k](True)
         dz = khoi.ha_day(gan)
         khoi.ha_day(xa)
         path = os.path.join(args[0], k + ".bin")
-        a, b = khoi.ghi(path, gan, xa)
+        try:
+            a, b = khoi.ghi(path, gan, xa)
+        except AssertionError as e:
+            hong.append(str(e))
+            continue
         print(f"DUNG {k} gan {a} xa {b} byte {os.path.getsize(path)} day {dz:.2f} {time.time() - t:.1f}s", flush=True)
         if len(args) > 1 and args[1] != "-":
             os.makedirs(args[1], exist_ok=True)
             nuoc = k in NUOC
             khoi.chup(gan, os.path.join(args[1], k), GOC.get(k, khoi.chup.__defaults__[0]), nuoc=nuoc)
             khoi.chup(xa, os.path.join(args[1], k + "-xa"), (khoi.chup.__defaults__[0][1],), nuoc=nuoc)
+
+    if hong:
+        raise SystemExit("Error: " + "; ".join(hong))
 
 
 main()

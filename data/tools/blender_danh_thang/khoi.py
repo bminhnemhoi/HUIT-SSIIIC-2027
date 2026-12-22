@@ -35,6 +35,7 @@ class Khoi(Solid):
     def __init__(self, xa=False):
         super().__init__()
         self.xa = xa
+        self.nhe = False  # bản xa có rất nhiều mái: bỏ bờ mái, mái chỉ một đoạn dốc
 
     def n(self, gan, xa):
         return xa if self.xa else gan
@@ -147,7 +148,8 @@ class Khoi(Solid):
 
         `song`: bước sóng ngói (m), 0 là phẳng. `bo`: vật liệu bờ nóc và bờ chảy. `dua`: (nửa a, nửa b) của tường dưới mái.
         """
-        nv = nv or self.n(5, 2)
+        nv = nv or self.n(5, 1 if self.nhe else 2)
+        bo = None if self.xa and self.nhe else bo
         nu = nu or self.n(8, 2)
         k = [max(2, round(2 * q / song / 2) * 2) if song and not self.xa else nu for q in (a, b)]
         goc = ((-1, -1), (1, -1), (1, 1), (-1, 1))
