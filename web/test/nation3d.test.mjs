@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
-import { canopy, lookOf, netOf, palmShare, roadRank } from "../src/components/nation3d/near-tiles.ts";
+import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, shapeAt, shapesOf } from "../src/components/nation3d/scope.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
@@ -123,6 +123,17 @@ test("cây: theo tỉ lệ phủ tán, không có tán thì không có cây; mi�
   assert.ok(canopy(0.9, 8, 80).count > canopy(0.3, 8, 80).count);
   assert.ok(palmShare(10, 2, 1) > palmShare(21, 2, 1));
   assert.equal(palmShare(10, 900, 1), 0);
+});
+
+test("cây: rừng bị thủng số đo thì trồng minh họa, khoảng trống nhỏ và ruộng thì không", () => {
+  const tile = (land) => { const px = new Uint8Array(256 * 256 * 4); for (let i = 0; i < px.length; i += 4) px[i] = land; return px; };
+  const forest = tile(1);
+  assert.deepEqual([surfaceAt(forest, 0, 0).guessed, surfaceAt(forest, 255, 255).guessed], [true, true]);
+  forest.set([1, 50, 200], (100 * 256 + 102) * 4);
+  assert.deepEqual(surfaceAt(forest, 100, 100), { land: 1, cover: 0, height: 0, guessed: false });
+  assert.deepEqual([surfaceAt(forest, 102, 100).height, surfaceAt(forest, 102, 100).guessed], [10, false]);
+  assert.equal(surfaceAt(forest, 110, 100).guessed, true);
+  assert.equal(surfaceAt(tile(4), 100, 100).cover, 0);
 });
 
 test("điểm cứu hộ: loại lạ thì bỏ, không tên thì lấy tên loại, loại gấp hiện từ xa", () => {

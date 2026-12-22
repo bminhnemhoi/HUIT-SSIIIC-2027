@@ -48,7 +48,7 @@ import { HALF_WIDTH, buildRoads, resample } from "@/components/province3d/roads"
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
-import { LAND, canopy, lookOf, netOf, palmShare, roadRank, type HouseLook, type RoadLine } from "./near-tiles";
+import { LAND, canopy, lookOf, netOf, palmShare, roadRank, surfaceAt, type HouseLook, type RoadLine } from "./near-tiles";
 import { DEM_Z, EARTH_M, HOUSE_Z, type HouseTile } from "./tiles";
 
 const N = 2 ** HOUSE_Z;
@@ -456,8 +456,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         const photo = roofs.colorAt(mx, my, 0);
         const lum = photo ? photo.r * 0.3 + photo.g * 0.59 + photo.b * 0.11 : 0.2;
         if (surf) {
-          const k = ((oy + r) * 256 + ox + c) * 4;
-          [land, high, cover] = [surf[k], surf[k + 1] * 0.2, surf[k + 2] / 255];
+          ({ land, cover, height: high } = surfaceAt(surf, ox + c, oy + r));
         } else if (photo) {
           const green = photo.g - Math.max(photo.r, photo.b);
           // Chưa có dữ liệu tán cây: chỉ đoán ở mảng xanh thẫm, vì ruộng lúa cũng xanh.

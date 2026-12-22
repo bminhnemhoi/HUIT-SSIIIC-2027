@@ -10,7 +10,7 @@ const RANK: Record<string, number> = { motorway: 0, trunk: 0, primary: 1, second
 export const roadRank = (cls: unknown): number => (typeof cls === "string" ? (RANK[cls] ?? -1) : -1);
 
 /** Loại đất trong kênh R của be-mat.pmtiles. */
-export const LAND = { field: 4, built: 5, water: 8, mangrove: 10 } as const;
+export const LAND = { tree: 1, field: 4, built: 5, water: 8, mangrove: 10 } as const;
 
 export type RoadLine = { rank: number; bridge: boolean; pts: [number, number][]; /** Đầu này bị cắt ở mép ô. */ cutStart: boolean; cutEnd: boolean };
 
@@ -68,6 +68,23 @@ export function canopy(cover: number, height: number, area: number): { count: nu
   if (cover < 0.04 || height < 1.5) return { count: 0, radius: 0 };
   const radius = Math.min(Math.max(height * 0.3, 1.2), 4);
   return { count: Math.min((cover * area) / (Math.PI * radius * radius), 3), radius };
+}
+
+/** Quanh điểm này từng ấy điểm ảnh (khoảng 65 m) đều trống số đo mới coi là lỗ hổng của nguồn. */
+const HOLE = 3;
+
+/**
+ * Đất và cây tại một điểm ảnh của ô mặt đất 256x256 (RGBA). Nguồn chiều cao cây thủng theo dải ảnh và theo mây nhưng ghi số 0;
+ * nơi bản đồ đất ghi là rừng mà cả vùng trống số đo thì trồng cây minh họa, khoảng trống nhỏ trong rừng thì giữ nguyên.
+ */
+export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: number; cover: number; height: number; guessed: boolean } {
+  const k = (y * 256 + x) * 4;
+  const land = px[k];
+  const seen = { land, cover: px[k + 2] / 255, height: px[k + 1] * 0.2, guessed: false };
+  if (px[k + 2] > 0 || (land !== LAND.tree && land !== LAND.mangrove)) return seen;
+  for (let r = Math.max(y - HOLE, 0); r <= Math.min(y + HOLE, 255); r++)
+    for (let c = Math.max(x - HOLE, 0); c <= Math.min(x + HOLE, 255); c++) if (px[(r * 256 + c) * 4 + 2] > 0) return seen;
+  return { land, cover: 0.55, height: land === LAND.mangrove ? 6 : 9, guessed: true };
 }
 
 /** Phần dừa trong đám cây: nhiều ở đồng bằng phía nam và ven biển thấp, gần như không có trên núi và ngoài Bắc. */

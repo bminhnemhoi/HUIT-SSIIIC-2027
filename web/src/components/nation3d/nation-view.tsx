@@ -596,7 +596,9 @@ export function NationView() {
             <dt className="font-semibold">Núi</dt>
             <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật.</dd>
             <dt className="font-semibold">Mặt đất</dt>
-            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Kiểu nhà, cây và màu tường khi nhìn gần là minh họa.</dd>
+            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Kiểu nhà và màu tường khi nhìn gần là minh họa.</dd>
+            <dt className="font-semibold">Cây, ruộng</dt>
+            <dd className="text-ink-soft">Loại đất ESA WorldCover 2021, chiều cao cây Meta và WRI (ảnh gốc © 2016 Maxar). Khoảng 31% diện tích rừng không có số đo chiều cao; nơi trống cả vùng thì cây là minh họa.</dd>
             <dt className="font-semibold">Danh thắng</dt>
             <dd className="text-ink-soft">Mẫu tự dựng theo ảnh tham khảo, không phải bản đo đạc. Ảnh chụp từ Wikimedia Commons, tác giả ghi trên từng thẻ.</dd>
             <dt className="font-semibold">Ranh giới</dt>
