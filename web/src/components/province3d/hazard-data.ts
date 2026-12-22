@@ -107,7 +107,7 @@ export function hazardRows(h: Hazards | undefined, at: Pos, now: number): Hazard
   return (["flood", "rain", "river", "storm"] as const).map((kind) => ({ kind, label: LABEL[kind], ...(line[kind] ?? NONE) }));
 }
 
-function within(p: Pos, ring: Ring): boolean {
+export function within(p: Pos, ring: Ring): boolean {
   let on = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [[ax, ay], [bx, by]] = [ring[i], ring[j]];

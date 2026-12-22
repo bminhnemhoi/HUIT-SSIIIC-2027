@@ -10,3 +10,6 @@ export function drawsOnCpu(): boolean {
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   return /swiftshader|llvmpipe|basic render|software/i.test(name);
 }
+
+/** Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ. */
+export const sharpRatio = () => Math.min(Math.max(window.devicePixelRatio * 1.35, 1.5), 2.1);

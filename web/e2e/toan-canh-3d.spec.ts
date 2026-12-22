@@ -98,3 +98,11 @@ test("toan canh 3d: thien tai hom nay thay bang lu cu va noi ro cho chua co du l
   await expect(panel).toHaveCount(0);
   await expect(page.getByText("nhà trong vùng ngập")).toBeVisible();
 });
+
+test("ca nuoc 3d: may chu chua co du lieu thi noi ro va co loi ve", async ({ page }) => {
+  await page.route("**/vn3d/communes.json", (r) => r.fulfill({ status: 404 }));
+  await page.goto("/toan-canh/ca-nuoc");
+  await expect(page.getByText("Máy chủ này chưa có dữ liệu bản đồ cả nước.")).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("link", { name: "Về Đông Hòa" }).click();
+  await expect(page).toHaveURL(/\/toan-canh$/);
+});

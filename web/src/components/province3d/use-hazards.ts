@@ -43,15 +43,15 @@ function pill(text: string, label: string, dot: string) {
   return el;
 }
 
-/** Vẽ các lớp đang bật lên bản đồ; tắt hoặc đóng thì gỡ sạch. */
-export function useHazardLayers(map: MLMap | null, Ctor: typeof Marker | null, data: Hazards | undefined, on: Record<HazardKind, boolean> | null, day: number) {
+/** Vẽ các lớp đang bật lên bản đồ; tắt hoặc đóng thì gỡ sạch. `mask` false: màn gọi tự vẽ phần vệ tinh chưa thấy. */
+export function useHazardLayers(map: MLMap | null, Ctor: typeof Marker | null, data: Hazards | undefined, on: Record<HazardKind, boolean> | null, day: number, below: string = WORLD_LAYER_ID, mask = true) {
   const { flood, rain, river, storm } = on ?? {};
   useEffect(() => {
     if (!map || !Ctor || !data) return;
     const ids: string[] = [];
     const marks: Marker[] = [];
     const t = TOKENS.dark;
-    const before = map.getLayer(WORLD_LAYER_ID) ? WORLD_LAYER_ID : undefined;
+    const before = map.getLayer(below) ? below : undefined;
     const add = (id: string, geo: GeoJSON.GeoJSON, layers: { type: "fill" | "line"; paint: Record<string, unknown>; filter?: unknown }[]) => {
       map.addSource(id, { type: "geojson", data: geo, tolerance: 0.2 });
       layers.forEach((l, i) => {
@@ -66,7 +66,7 @@ export function useHazardLayers(map: MLMap | null, Ctor: typeof Marker | null, d
     };
     const wet = layerOf(data, "flood");
     if (flood && wet?.data) {
-      put("tt-chua-thay", unseen(wet, [100, 4, 120, 25]), [{ type: "fill", paint: { "fill-color": t["map-label"], "fill-opacity": 0.35, "fill-antialias": false } }]);
+      if (mask) put("tt-chua-thay", unseen(wet, [100, 4, 120, 25]), [{ type: "fill", paint: { "fill-color": t["map-label"], "fill-opacity": 0.35, "fill-antialias": false } }]);
       put("tt-ngap", wet.data as GeoJSON.FeatureCollection, [
         { type: "fill", paint: { "fill-color": DEPTH_TONE.mid, "fill-opacity": 0.6 } },
         { type: "line", paint: { "line-color": DEPTH_TONE.shallow, "line-width": 1 } },
@@ -97,5 +97,5 @@ export function useHazardLayers(map: MLMap | null, Ctor: typeof Marker | null, d
       ids.forEach((id) => map.getLayer(id) && map.removeLayer(id));
       sources.forEach((id) => map.getSource(id) && map.removeSource(id));
     };
-  }, [map, Ctor, data, flood, rain, river, storm, day]);
+  }, [map, Ctor, data, flood, rain, river, storm, day, below, mask]);
 }

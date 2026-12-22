@@ -10,39 +10,22 @@ import { DEPTH_TONE } from "./palette";
 
 const ICON = { flood: WavesLadderIcon, rain: CloudRainIcon, river: WavesIcon, storm: TornadoIcon } as const;
 
-export function HazardPanel({
-  sheet,
-  place,
-  rows,
-  on,
-  state,
-  onToggle,
-  onRetry,
-  onClose,
-}: {
-  sheet: boolean;
-  place: string;
+type Lines = {
   rows: HazardRow[];
   on: Record<HazardKind, boolean>;
   /** `cached`: có lớp đang dùng bản lưu. */
   state: "loading" | "error" | "cached" | "live";
   onToggle: (k: HazardKind) => void;
   onRetry: () => void;
-  onClose: () => void;
-}) {
+  /** Bản đồ có đang phủ mờ phần vệ tinh chưa thấy không. */
+  masked?: boolean;
+};
+
+/** Bốn dòng ngập, mưa, sông, bão cùng chú giải; dùng cho cả màn một phường và màn cả nước. */
+export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true }: Lines) {
   const flood = rows.find((r) => r.kind === "flood");
   return (
-    <section aria-label="Thiên tai hôm nay" className={cn(DOCK_LEFT, sheet ? cn(DOCK_SHEET, "overflow-y-auto") : "top-0 left-14 w-[300px] rounded-br-frame border-r border-b", "gap-3 p-4")}>
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h1 className="text-ui-md font-semibold text-ink">Thiên tai hôm nay</h1>
-          <p className="text-ui-sm text-ink-soft">Quanh {place}</p>
-        </div>
-        <button type="button" onClick={onClose} aria-label="Đóng thiên tai" className="-mt-1 -mr-2 grid size-9 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink max-[860px]:size-11">
-          <XIcon className="size-4" aria-hidden />
-        </button>
-      </div>
-
+    <>
       {state === "loading" ? (
         <p role="status" className="text-ui-sm text-ink-soft">
           Đang lấy số liệu…
@@ -86,15 +69,48 @@ export function HazardPanel({
                 <span className="size-3 rounded-full" style={{ background: DEPTH_TONE.mid }} aria-hidden />
                 Có nước
               </li>
-              <li className="flex items-center gap-1.5">
-                <span className="size-3 rounded-full opacity-50" style={{ background: TOKENS.dark["map-label"] }} aria-hidden />
-                Vệ tinh chưa thấy, chưa rõ có ngập
-              </li>
+              {masked && (
+                <li className="flex items-center gap-1.5">
+                  <span className="size-3 rounded-full opacity-50" style={{ background: TOKENS.dark["map-label"] }} aria-hidden />
+                  Vệ tinh chưa thấy, chưa rõ có ngập
+                </li>
+              )}
             </ul>
           )}
           {state === "cached" && <p className="text-ui-xs text-ink-soft">Đang dùng bản lưu, có thể đã cũ.</p>}
         </>
       )}
+    </>
+  );
+}
+
+export function HazardPanel({
+  sheet,
+  place,
+  rows,
+  on,
+  state,
+  onToggle,
+  onRetry,
+  onClose,
+}: {
+  sheet: boolean;
+  place: string;
+  onClose: () => void;
+} & Lines) {
+  return (
+    <section aria-label="Thiên tai hôm nay" className={cn(DOCK_LEFT, sheet ? cn(DOCK_SHEET, "overflow-y-auto") : "top-0 left-14 w-[300px] rounded-br-frame border-r border-b", "gap-3 p-4")}>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h1 className="text-ui-md font-semibold text-ink">Thiên tai hôm nay</h1>
+          <p className="text-ui-sm text-ink-soft">Quanh {place}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Đóng thiên tai" className="-mt-1 -mr-2 grid size-9 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink max-[860px]:size-11">
+          <XIcon className="size-4" aria-hidden />
+        </button>
+      </div>
+
+      <HazardLines rows={rows} on={on} state={state} onToggle={onToggle} onRetry={onRetry} />
     </section>
   );
 }

@@ -5,8 +5,9 @@
  * làm việc; "Xem demo" mới chạy cảnh bay khoảng 20 giây và luôn mang nhãn Diễn tập.
  */
 import gsap from "gsap";
-import { CloudLightningIcon, Columns2Icon, InfoIcon, LassoIcon, MaximizeIcon, PlayIcon, RouteIcon, RouteOffIcon, SirenIcon, XIcon } from "lucide-react";
+import { CloudLightningIcon, Columns2Icon, GlobeIcon, InfoIcon, LassoIcon, MaximizeIcon, PlayIcon, RouteIcon, RouteOffIcon, SirenIcon, XIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DOCK_LEFT, DOCK_SHEET, NARROW_QUERY } from "@/components/shell/console-shell";
@@ -22,7 +23,7 @@ import { CLOSED_STATES } from "@/lib/vocab";
 import { countArea, cutOff, houseNodes, inside, thin, type Pt } from "./analysis";
 import { DATA_URL, countsAt, countsRaised, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
 import { HouseCard, rangeOf, type CareHome, type Goal, type Picked, type Plan } from "./house-card";
-import { drawsOnCpu } from "./gpu";
+import { drawsOnCpu, sharpRatio } from "./gpu";
 import { hazardRows, type HazardKind } from "./hazard-data";
 import { HazardPanel } from "./hazard-panel";
 import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
@@ -35,8 +36,6 @@ import { boxAround, useHazardLayers, useHazards } from "./use-hazards";
 import { useLasso } from "./use-lasso";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
-/** Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ. */
-const sharpRatio = () => Math.min(Math.max(window.devicePixelRatio * 1.35, 1.5), 2.1);
 const num = new Intl.NumberFormat("vi-VN");
 const km = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const metre = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -804,6 +803,10 @@ export function Province3DView() {
             <MaximizeIcon className="size-4" aria-hidden />
             <span className="whitespace-nowrap max-[1180px]:sr-only">Toàn phường</span>
           </button>
+          <Link href="/toan-canh/ca-nuoc" className="flex min-w-10 items-center gap-2 border-l border-rule px-3 transition-colors hover:bg-secondary">
+            <GlobeIcon className="size-4 shrink-0" aria-hidden />
+            <span className="whitespace-nowrap max-[1180px]:sr-only">Cả nước</span>
+          </Link>
           {(
             [
               ["route", RouteIcon, "Đường cứu"],
