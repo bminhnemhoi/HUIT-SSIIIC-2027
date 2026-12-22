@@ -408,6 +408,34 @@ def test_contract_rejects_well_formed_but_wrong_meaning(name):
         cls(**{**valid, **wrong})
 
 
+def test_proposed_action_accepts_mode_change():
+    """AC-F01-27 (F01 T052, phần DOI_CHE_DO): đề xuất đổi chế độ của người chỉ huy được nhận; loại hành động không có
+    trong danh sách vẫn bị từ chối. Kênh ``ra_soat`` (AC-F01-28) chờ F38 câu hỏi Q3."""
+    from cuunan.domain.enums import Role
+    from cuunan.domain.models import ProposedAction
+
+    change = ProposedAction(
+        action="DOI_CHE_DO",
+        actor_kind=ActorKind.HUMAN,
+        actor_id="cb-chihuy-01",
+        actor_role=Role.CHI_HUY,
+        payload={
+            "from_mode": "ONLINE",
+            "to_mode": "OFFLINE",
+            "direction": "ha",
+            "reason": "mất mạng diện rộng",
+        },
+    )
+    assert change.action == "DOI_CHE_DO"
+    with pytest.raises(ValidationError, match="action"):
+        ProposedAction(
+            action="XOA_NHAT_KY",  # type: ignore[arg-type]
+            actor_kind=ActorKind.HUMAN,
+            actor_id="cb-chihuy-01",
+            actor_role=Role.CHI_HUY,
+        )
+
+
 class TestNewSemanticChecks:
     """T044, T045: các ràng buộc ngữ nghĩa mới, mỗi ràng buộc một ca ngoài ca chung ở trên."""
 
