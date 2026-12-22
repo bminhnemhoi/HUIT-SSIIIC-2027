@@ -1,7 +1,8 @@
 # Hồ sơ tự phân loại hệ thống AI theo Luật Trí tuệ nhân tạo: bản nháp
 
 Bản nháp cho F28 T041, T042 (AC-F28-15, FR-013). Soạn ngày 23/12/2026 trên nhánh `feat/f28-tu-phan-loai`. Claude soạn
-và đối chiếu văn bản; **Vai A (Minh) chưa rà và chưa duyệt.** Hồ sơ hoàn chỉnh, đánh giá sự phù hợp, ký và thông báo cơ
+và đối chiếu văn bản. **Vai A (Minh) duyệt qua câu hỏi ngày 23/12/2026 hai phần:** mức rủi ro tự xếp, và bốn chỗ sửa ở
+mục "Hệ quả cho các tài liệu khác". Vai A chưa tự rà văn bản luật; các phần khác chưa duyệt. Hồ sơ hoàn chỉnh, đánh giá sự phù hợp, ký và thông báo cơ
 quan có thẩm quyền thuộc GĐ2+, trước khi đưa hệ thống vào sử dụng thật (spec F28 mục Ngoài phạm vi).
 
 Bản này không phải ý kiến tư vấn pháp lý. Mọi kết luận ở đây là cách đội hiểu văn bản, chờ người có chuyên môn xem.
@@ -30,7 +31,8 @@ Vai trò theo Luật 134/2025/QH15 Điều 3 và Luật 91/2025/QH15 Điều 2, 
 ## Mức rủi ro tự xếp
 
 Lập kế hoạch như hệ thống **có rủi ro cao**. Đây là giả định mặc định của F28 (research.md, câu hỏi 2), chưa phải mức
-pháp lý đã xác định. Vai A chưa duyệt.
+pháp lý đã xác định. Vai A duyệt cách xếp này ngày 23/12/2026. Lúc duyệt, Vai A đã được báo rằng theo bản tin thứ cấp, sáu
+lĩnh vực của Quyết định 33/2026/QĐ-TTg không có phòng thủ dân sự, và phụ lục chưa đọc.
 
 ### Lý do
 
@@ -124,7 +126,9 @@ F18 T056 giao Vai A rà bộ luật trước Chung kết. Bảng dưới là đi
 | POL-008, POL-010 | Luật 134 Điều 14 khoản 1 điểm a | kiểm chứng trước khi điều động là biện pháp quản lý rủi ro |
 | POL-011, POL-013 | Luật 134 Điều 14 khoản 2 điểm a | vận hành đúng mục đích và phạm vi đã phân loại |
 
-## Hệ quả cho các tài liệu khác (đề xuất, chờ Vai A)
+## Hệ quả cho các tài liệu khác
+
+Vai A duyệt mục 1, 2, 3 ngày 23/12/2026 và Claude đã sửa cùng ngày. Mục 4 là lưu ý, không có chỗ sửa.
 
 1. **DPIA, cột cơ sở pháp lý.**
    - 88 dòng ghi "xử lý khẩn cấp để bảo vệ tính mạng, sức khỏe (Luật 91/2025/QH15) [chưa xác minh điều khoản]". Nội
@@ -132,15 +136,20 @@ F18 T056 giao Vai A rà bộ luật trước Chung kết. Bảng dưới là đi
    - 34 dòng lấy Luật 134/2025/QH15 làm cơ sở xử lý dữ liệu cá nhân.
      - Cơ sở xử lý không cần đồng ý nằm ở Luật 91 Điều 19 khoản 1. Với việc của Ban Chỉ huy, điểm gần nhất là điểm c.
      - Luật 134 Điều 14 khoản 1 điểm c là nghĩa vụ ghi nhật ký. Đó không phải cơ sở để xử lý dữ liệu cá nhân.
+   - Đã sửa ở `dpia.md`: 88 dòng ghi điểm a; 34 dòng ghi điểm c. Với 28 dòng truy vết, mục đích dẫn Luật 134 Điều 14
+     khoản 1 điểm c. Với 6 dòng phân quyền, mục đích dẫn Luật 91 Điều 30 khoản 3.
 2. **Câu 21 của `docs/HUIT-SSIIC-2026/10-hoi-dap-van-dap.md`** ghi "mốc làm hồ sơ là trước 1/3/2027".
    - Mốc chuyển tiếp chỉ dành cho hệ thống đã hoạt động trước khi văn bản có hiệu lực: Luật 134 Điều 35, và theo trang
      thứ cấp là cả Quyết định 33/2026.
    - Với Kairos, hồ sơ phân loại phải có trước khi đưa vào sử dụng.
+   - Đã sửa câu 21.
 3. **Cơ sở "tình trạng khẩn cấp" ở F37 và F28 research.** `specs/037-governed-learning-loop/research.md` ghi "Điều 19
    khoản 1, tình trạng khẩn cấp".
    - Trong Luật 91, "tình trạng khẩn cấp" là điểm b, gắn với việc giải quyết tình trạng khẩn cấp.
    - Bảo vệ tính mạng, sức khỏe trong trường hợp cấp bách là điểm a.
-   - Cần chọn một điểm và ghi giống nhau ở mọi tài liệu.
+   - Chọn điểm a, giống `dpia.md`.
+   - Đã sửa `specs/037-governed-learning-loop/research.md`, `spec.md` và `specs/042-citizen-companion/research.md`.
+   - `docs/DE-AN-SAN-PHAM.md` mục ma trận tuân thủ chỉ tóm tắt cả điểm a và điểm b, không chọn cơ sở, nên giữ nguyên.
 4. **Lớp dữ liệu nhạy cảm và miễn trừ.** Luật 91 Điều 38 khoản 2 không miễn đánh giá tác động cho bên trực tiếp xử lý
    dữ liệu nhạy cảm. Vì vậy khi thí điểm thật, đội không thể dựa vào miễn trừ cho doanh nghiệp khởi nghiệp.
 

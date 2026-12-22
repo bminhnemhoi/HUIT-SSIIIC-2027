@@ -169,7 +169,7 @@ Demo không có dữ liệu thật; số điện thoại bị tách sang kho ri�
 
 ### 21. Theo Luật AI, sản phẩm có thuộc nhóm rủi ro cao không?
 
-Đội lập kế hoạch như thể có. Luật Trí tuệ nhân tạo 134/2025/QH15 không cho AI thay thẩm quyền quyết định của con người trong cơ quan nhà nước [Báo Lâm Đồng, 12/2/2026]; thiết kế "máy đề xuất, người quyết" cùng POL-001 và POL-004 bám điều này. Danh mục rủi ro cao (Nghị định 142/2026/NĐ-CP, Quyết định 33/2026/QĐ-TTg) đội mới đọc qua bản tóm tắt [S], chưa xác minh phụ lục ngành; mốc làm hồ sơ là trước 1/3/2027.
+Đội lập kế hoạch như thể có. Luật Trí tuệ nhân tạo 134/2025/QH15 không cho AI thay thẩm quyền quyết định của con người trong cơ quan nhà nước [Báo Lâm Đồng, 12/2/2026]; thiết kế "máy đề xuất, người quyết" cùng POL-001 và POL-004 bám điều này. Danh mục rủi ro cao (Nghị định 142/2026/NĐ-CP, Quyết định 33/2026/QĐ-TTg) đội mới đọc qua bản tóm tắt [S], chưa xác minh phụ lục ngành. Thời hạn chuyển tiếp ở Luật 134/2025/QH15 Điều 35 chỉ dành cho hệ thống đã đưa vào hoạt động trước ngày luật có hiệu lực (01/3/2026). Kairos chưa đưa vào sử dụng ở đơn vị nào, nên hồ sơ phân loại phải có trước khi đưa vào sử dụng. Bản nháp hồ sơ: `docs/minh-bach/tu-phan-loai-ai.md` (Vai A chốt ngày 23/12/2026 lập như rủi ro cao).
 
 **Bằng chứng:** `docs/DE-AN-SAN-PHAM.md` mục 9.1 (ma trận tuân thủ) và Phụ lục D (dòng 1); `docs/POLICY.md` (cột "Căn cứ").
 

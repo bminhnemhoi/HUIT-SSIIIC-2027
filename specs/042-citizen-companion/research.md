@@ -282,7 +282,8 @@ thống nhất #13 mục 6.4, 6.5, 7. Phiên bản và giấy phép thư viện 
   - vòng người thân: mục đích "người thân theo dõi tình trạng an toàn của hộ", cơ sở là sự đồng ý của hộ (Luật Bảo vệ dữ liệu cá nhân 91/2025),
     dữ liệu tối thiểu theo R-12, thời hạn theo R-11;
   - ứng dụng tùy chọn: mục đích "hỏi lại khi điện thoại nằm im trong đợt lũ", cơ sở là sự đồng ý lúc cài, dữ liệu cảm biến thô không rời máy.
-  Hỏi đáp dùng cùng cơ sở với việc xử lý tin kêu cứu (bảo vệ tính mạng trong tình trạng khẩn cấp), vì câu hỏi là tin của chính người đang chờ cứu.
+  Hỏi đáp dùng cùng cơ sở với việc xử lý tin kêu cứu (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a: bảo vệ tính mạng, sức khỏe
+  trong trường hợp cấp bách; sửa ngày 23/12/2026 theo F28 `tu-phan-loai-ai.md`), vì câu hỏi là tin của chính người đang chờ cứu.
 - **Lý do**: hai phần trên không còn là xử lý tin kêu cứu, nên cần mục đích và cơ sở riêng.
 
 ## R-22 Lưu trữ
