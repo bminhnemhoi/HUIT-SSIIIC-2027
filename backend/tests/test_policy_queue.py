@@ -8,6 +8,7 @@ luồng sự kiện có ``policy.pending``, ``policy.decided``.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -114,6 +115,81 @@ def test_message_outside_templates_waits_for_commander(center, commander, monkey
     assert outbox[0].payload["pending_action_id"] == first.action_id
 
 
+# ------------------------------------------------------------------ F18 T056: thời hạn của hàng chờ (Vai A chốt 23/12/2026)
+def test_citizen_message_request_expires_after_30_minutes(center, commander, clock, monkeypatch):
+    """Tin gửi dân lỗi thời nhanh ("đội đang tới"): mục chờ quá 30 phút thì hết hạn, không còn duyệt được."""
+    from cuunan.policy.rules import pol_002_citizen_template
+
+    monkeypatch.setattr(pol_002_citizen_template, "CATALOGUE", {})  # coi mọi mẫu là ngoài bộ mẫu
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    waiting = center.pending_actions()
+    assert waiting
+    assert {p.action.action for p in waiting} == {"GUI_TIN_DAN"}
+    first = waiting[0]
+    assert first.expires_at == first.requested_at + timedelta(minutes=30)
+    seq0 = center.store.events_since(0)[-1].seq
+
+    clock.advance(minutes=29, seconds=59)
+    assert {p.status for p in center.pending_actions()} == {"CHO"}
+    clock.advance(seconds=1)
+
+    # Duyệt đúng lúc hết hạn: mục không còn chờ, tin không vào hộp thư đi.
+    with pytest.raises(ValueError, match="không còn chờ quyết định \\(HET_HAN\\)"):
+        center.decide_pending(first.action_id, True, "duyệt muộn", commander)
+    assert not center.store.outbox
+    assert "OUTBOX" not in _actions(center)
+
+    listed = center.pending_actions()
+    assert {p.status for p in listed} == {"HET_HAN"}
+    assert all(p.decided_by is None for p in listed)
+    expired = [e for e in center.ledger if e.action == "POLICY_QUEUE:HET_HAN"]
+    assert len(expired) == len(waiting)  # mỗi mục đúng một bản ghi, kể cả khi đọc hàng nhiều lần
+    center.pending_actions()
+    assert _actions(center).count("POLICY_QUEUE:HET_HAN") == len(waiting)
+    entry = next(e for e in expired if e.payload["action_id"] == first.action_id)
+    assert entry.actor_id == "policy-guardian"
+    assert entry.payload == {
+        "action_id": first.action_id,
+        "requested": "GUI_TIN_DAN",
+        "by": first.requested_by,
+        "expires_at": first.expires_at.isoformat(),
+    }
+    decided = [e for e in center.store.events_since(seq0) if e.kind == "policy.decided"]
+    assert {e.payload["status"] for e in decided} == {"HET_HAN"}
+    assert len(decided) == len(waiting)
+    assert center.ledger.verify()
+
+
+def test_report_request_expires_after_two_hours_and_a_new_request_opens_a_new_item(
+    center, operator, commander, clock
+):
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    with pytest.raises(PolicyViolationError) as info:
+        center.export_cap(operator)
+    action_id = info.value.pending_action_id
+    (item,) = center.pending_actions()
+    assert item.expires_at == item.requested_at + timedelta(hours=2)
+
+    clock.advance(minutes=31)  # hạn của tin gửi dân không áp cho bản tin
+    assert center.pending_actions()[0].status == "CHO"
+    clock.advance(hours=1, minutes=29)
+
+    # Xin lại khi mục cũ đã quá hạn (chưa ai đọc hàng): mục cũ hết hạn, yêu cầu mới mở mục mới.
+    with pytest.raises(PolicyViolationError) as again:
+        center.export_cap(operator)
+    assert again.value.pending_action_id == f"{action_id}-2"
+    old, new = center.pending_actions()
+    assert (old.action_id, old.status) == (action_id, "HET_HAN")
+    assert (new.status, new.expires_at) == ("CHO", new.requested_at + timedelta(hours=2))
+    assert _actions(center).count("POLICY_QUEUE:HET_HAN") == 1
+
+    # Mục mới vẫn duyệt được như thường.
+    done = center.decide_pending(new.action_id, True, "đã đối chiếu số liệu", commander)
+    assert done.status == "DA_DUYET"
+    assert _actions(center).count("REPORT:XUAT_CAP") == 1
+    assert center.ledger.verify()
+
+
 # ------------------------------------------------------------------ API (contracts/policy-api.md mục 3)
 @pytest.fixture
 def client(settings, monkeypatch) -> Iterator[TestClient]:
@@ -137,6 +213,7 @@ def test_pending_api(client):
     assert item["incident_id"] is None
     assert item["requested_by"] == "human:truc-b"
     assert item["status"] == "CHO"
+    assert item["expires_at"] is not None  # F18 T056: bản tin hết hạn sau 2 giờ
     assert item["rules"][0]["rule_id"] == "POL-006"
     assert item["rules"][0]["verdict"] == "HOI_NGUOI"
 
