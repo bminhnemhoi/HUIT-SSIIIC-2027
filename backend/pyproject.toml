@@ -1,7 +1,7 @@
 [project]
 name = "cuunan"
 version = "0.1.0"
-description = "Lõi xử lý của [Tên dự án]: trợ lý AI hỗ trợ điều phối cứu nạn cho Ban Chỉ huy PTDS cấp xã (HUIT SSIIC 2026)"
+description = "Lõi xử lý của Kairos: trợ lý AI hỗ trợ điều phối cứu nạn cho Ban Chỉ huy PTDS cấp xã (HUIT SSIIC 2026)"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 license = { text = "Proprietary — chưa chọn giấy phép (xem docs/adr)" }

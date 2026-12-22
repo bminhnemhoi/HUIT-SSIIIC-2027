@@ -17,7 +17,7 @@ from cuunan.geo.ascii_fold import ascii_fold
 if TYPE_CHECKING:
     from cuunan.checkin.models import CheckInMessage
 
-FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn [Tên dự án]. Khẩn cấp gọi 112.)"
+FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn Kairos. Khẩn cấp gọi 112.)"  # tên Vai A chốt 22/12/2026
 
 APPROVED_TEMPLATES: dict[str, str] = {
     # F05 T009 (AC-F05-01): người dân không được đọc tin này như lời hứa cứu hộ.

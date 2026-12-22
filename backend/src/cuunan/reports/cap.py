@@ -147,7 +147,7 @@ def build_cap(
         ("urgency", "Immediate"),
         ("severity", "Extreme" if has_p1 else "Severe"),
         ("certainty", "Likely"),
-        ("senderName", "Bàn điều phối cứu nạn [Tên dự án]"),
+        ("senderName", "Bàn điều phối cứu nạn Kairos"),
         ("headline", f"{len(open_)} điểm cần cứu nạn đang mở tại {area_name}"),
         (
             "description",

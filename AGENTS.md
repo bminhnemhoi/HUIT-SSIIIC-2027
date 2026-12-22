@@ -12,7 +12,7 @@
   - Schema: mục 5.4.
   - Phạm vi demo 12/12: mục 10.1.
 - Ghi chú nghiên cứu gốc nằm ở `research_notes/Nâng cấp Aegis cho SSIIC 2026/`, gồm 01 đến 06.
-- Tên sản phẩm là **Kairos** (Tiến chốt 19/12/2026, chờ Minh duyệt trong PR). Tài liệu cũ còn ghi `[Tên dự án]` thì hiểu là Kairos; không tự đặt tên khác.
+- Tên sản phẩm là **Kairos** (đề xuất trong #198, Vai A duyệt ngày 22/12/2026; trùng tên đề tài đã đăng ký). Tài liệu cũ còn ghi `[Tên dự án]` thì hiểu là Kairos; mã, giao diện và chữ gửi ra ngoài dùng Kairos. Không tự đặt tên khác.
 
 ## 2. Quy tắc bắt buộc về tính nguyên gốc
 
