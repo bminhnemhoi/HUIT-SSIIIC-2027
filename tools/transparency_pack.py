@@ -1130,6 +1130,195 @@ def model_card_problems(text: str, root: Path = ROOT) -> list[str]:
 
 
 # ---------------------------------------------------------------------------------------------- lệnh check, build
+# ------------------------------------------------------------- tự phân loại AI và lưu giữ (F28 T040–T043)
+SELF_CLASS_SECTIONS: dict[str, str] = {
+    "Mức rủi ro": r"mức rủi ro",
+    "Lý do": r"lý do",
+    "Căn cứ": r"căn cứ",
+    "Biện pháp giám sát": r"biện pháp giám sát",
+    "Chưa xác minh": r"chưa xác minh",
+}
+SELF_CLASS_SOURCES = (
+    "134/2025/QH15",
+    "142/2026/NĐ-CP",
+    "33/2026/QĐ-TTg",
+    "91/2025/QH15",
+    "356/2025/NĐ-CP",
+    "53/2022/NĐ-CP",
+)
+SELF_CLASS_MEASURES = ("lệnh điều động", "P1", "chuỗi băm", "tin tự động")
+SOURCE_CERTAINTY = ("gốc", "thứ cấp")
+RETENTION_CLASSES = (
+    "tin gốc",
+    "kho dữ liệu cá nhân",
+    "sự vụ",
+    "nhật ký quyết định",
+    "bộ đệm kết quả mô hình",
+    "bản ghi phát lại",
+    "dữ liệu đánh giá",
+    "tài khoản người dùng",
+)
+RETENTION_STATUSES = ("đã thực thi", "thực thi một phần", "chưa thực thi")
+_RISK_LEVEL_RE = re.compile(r"rủi ro (cao|trung bình|thấp)", re.IGNORECASE)
+_ARTICLE_RE = re.compile(r"\bĐiều \d+")
+_AC_RE = re.compile(r"\bAC-F\d{2}-\d{2}\b")
+_TEST_REF_RE = re.compile(r"([\w./-]+\.py)::(\w+)")
+_LEGAL_BASIS_RE = re.compile(r"\b(Luật|Nghị định|Thông tư|Điều)\b")
+
+
+def _section(text: str, pattern: str) -> str | None:
+    """Thân của mục đầu tiên có tiêu đề khớp ``pattern`` (mọi cấp), tới tiêu đề cùng cấp hoặc cao hơn."""
+    heads = list(re.finditer(r"(?m)^(#{1,6})\s+(.*?)\s*$", text))
+    for i, head in enumerate(heads):
+        if re.search(pattern, head.group(2), re.IGNORECASE):
+            level = len(head.group(1))
+            end = next((h.start() for h in heads[i + 1 :] if len(h.group(1)) <= level), len(text))
+            return text[head.end() : end]
+    return None
+
+
+def _dict_rows(text: str) -> list[dict[str, str]]:
+    """Mọi dòng của mọi bảng Markdown trong ``text``, mỗi dòng là dict theo tiêu đề của bảng chứa nó."""
+    rows: list[dict[str, str]] = []
+    header: list[str] | None = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line.startswith("|"):
+            header = None
+            continue
+        if re.match(r"^\|[\s:|-]+\|$", line):
+            continue
+        cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip("|"))]
+        if header is None:
+            header = cells
+        else:
+            rows.append(dict(zip(header, cells, strict=False)))
+    return rows
+
+
+def _spec_acs(root: Path) -> set[str]:
+    found: set[str] = set()
+    for spec in sorted((root / "specs").glob("*/spec.md")):
+        found.update(re.findall(r"\*\*(AC-F\d{2}-\d{2})\*\*", spec.read_text(encoding="utf-8")))
+    return found
+
+
+def _test_exists(root: Path, path: str, name: str) -> bool:
+    file = root / path
+    if not file.is_file():
+        return False
+    return (
+        re.search(rf"(?m)^\s*(async\s+)?def {re.escape(name)}\(", file.read_text(encoding="utf-8"))
+        is not None
+    )
+
+
+def self_classification_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Hồ sơ tự phân loại đủ mục của AC-F28-15 và FR-013; căn cứ đủ sáu văn bản của T041 (F28 T040)."""
+    tag = "TỰ PHÂN LOẠI: "
+    problems: list[str] = []
+    sections = {label: _section(text, pattern) for label, pattern in SELF_CLASS_SECTIONS.items()}
+    problems += [f"{tag}thiếu mục '{label}'" for label, body in sections.items() if body is None]
+
+    level = sections["Mức rủi ro"]
+    if level is not None:
+        own = re.split(r"(?m)^#", level, maxsplit=1)[0]
+        if not _RISK_LEVEL_RE.search(own):
+            problems.append(f"{tag}mục 'Mức rủi ro' không nêu mức (rủi ro cao, trung bình hay thấp)")
+
+    basis = sections["Căn cứ"]
+    if basis is not None:
+        rows = [r for r in _dict_rows(basis) if "Văn bản" in r]
+        problems += [
+            f"{tag}căn cứ thiếu {source}"
+            for source in SELF_CLASS_SOURCES
+            if not any(source in r["Văn bản"] for r in rows)
+        ]
+        for row in rows:
+            doc = row["Văn bản"]
+            certainty = row.get("Mức chắc chắn", "").strip().lower()
+            if certainty not in SOURCE_CERTAINTY:
+                problems.append(
+                    f"{tag}căn cứ {doc}: mức chắc chắn '{certainty}' không phải 'gốc' hay 'thứ cấp'"
+                )
+            article = row.get("Điều khoản", "")
+            if not _ARTICLE_RE.search(article) and "chưa xác minh" not in article.lower():
+                problems.append(f"{tag}căn cứ {doc} không nêu Điều (hoặc ghi 'chưa xác minh')")
+            if certainty == "gốc" and "http" not in row.get("Nguồn đã đọc", ""):
+                problems.append(f"{tag}căn cứ {doc}: ghi 'gốc' mà không nêu nơi đọc bản gốc")
+
+    measures = sections["Biện pháp giám sát"]
+    if measures is not None:
+        rows = [r for r in _dict_rows(measures) if "Biện pháp" in r]
+        problems += [
+            f"{tag}thiếu biện pháp '{keyword}'"
+            for keyword in SELF_CLASS_MEASURES
+            if not any(keyword.lower() in r["Biện pháp"].lower() for r in rows)
+        ]
+        known = _spec_acs(root)
+        for row in rows:
+            name, evidence = row["Biện pháp"], row.get("Bằng chứng", "")
+            acs, tests = _AC_RE.findall(evidence), _TEST_REF_RE.findall(evidence)
+            if not acs and not tests:
+                problems.append(f"{tag}biện pháp '{name}' không dẫn tới kịch bản chấp nhận hay kiểm thử")
+            problems += [
+                f"{tag}biện pháp '{name}': không có {ac} trong specs/" for ac in acs if ac not in known
+            ]
+            problems += [
+                f"{tag}biện pháp '{name}': không có kiểm thử {path}::{test}"
+                for path, test in tests
+                if not _test_exists(root, path, test)
+            ]
+
+    todo = sections["Chưa xác minh"]
+    if todo is not None and not re.search(r"(?m)^\s*[-*]\s+\S", todo):
+        problems.append(f"{tag}mục 'Chưa xác minh' trống")
+    return problems
+
+
+def retention_rows(text: str) -> dict[str, dict[str, str]]:
+    """Dòng đầu tiên của mỗi loại dữ liệu trong bảng có cột "Loại dữ liệu"."""
+    found: dict[str, dict[str, str]] = {}
+    for row in _dict_rows(text):
+        name = row.get("Loại dữ liệu")
+        if name is None:
+            continue
+        key = name.strip().strip("`*").lower()
+        for data_class in RETENTION_CLASSES:
+            if key.startswith(data_class):
+                found.setdefault(data_class, row)
+    return found
+
+
+def retention_problems(text: str) -> list[str]:
+    """Chính sách lưu giữ đủ tám loại của AC-F28-16 và FR-014 (F28 T040)."""
+    tag = "LƯU GIỮ: "
+    problems: list[str] = []
+    rows = retention_rows(text)
+    for data_class in RETENTION_CLASSES:
+        row = rows.get(data_class)
+        if row is None:
+            problems.append(f"{tag}thiếu loại '{data_class}'")
+            continue
+        period = row.get("Thời hạn", "").strip()
+        if "[Mục tiêu]" not in period and not _LEGAL_BASIS_RE.search(period):
+            problems.append(f"{tag}'{data_class}': thời hạn '{period}' không có nhãn [Mục tiêu] hay căn cứ")
+        if not row.get("Cách xóa hoặc ẩn danh", "").strip():
+            problems.append(f"{tag}'{data_class}': thiếu cách xóa hoặc ẩn danh")
+        if not row.get("Chỗ thực thi", "").strip():
+            problems.append(f"{tag}'{data_class}': thiếu chỗ thực thi")
+        status = row.get("Trạng thái", "").strip()
+        low = status.lower()
+        if not low.startswith(RETENTION_STATUSES):
+            problems.append(
+                f"{tag}'{data_class}': trạng thái '{status}' không phải đã thực thi, thực thi một phần hay chưa thực thi"
+            )
+        elif not low.startswith("đã thực thi") and not _FEATURE_ID_RE.search(status):
+            said = status.split("(")[0].strip()
+            problems.append(f"{tag}'{data_class}': {said} mà không nêu tính năng chịu trách nhiệm")
+    return problems
+
+
 def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -> int:
     codes: list[int] = []
     if only in {"all", "deps"}:

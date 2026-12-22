@@ -655,6 +655,9 @@ def test_retention_and_ledger_risks_listed():
     assert ledger is not None
     assert ledger["Thời hạn"].strip()
     dpia = (ROOT / "docs" / "minh-bach" / "dpia.md").read_text(encoding="utf-8")
+    in_ledger = [r for r in tp._dict_rows(dpia) if "nhật ký quyết định" in r.get("Nơi lưu", "")]
+    assert in_ledger
+    assert all(r.get("Thời hạn lưu", "").strip(" —-") for r in in_ledger)
     risks = "\n".join(r for r in dpia.splitlines() if r.startswith("| R")).lower()
     for phrase in ("gọi lại", "duyệt phương án", "đổi mức", "ghim vị trí", "f02", "t043"):
         assert phrase in risks, phrase
