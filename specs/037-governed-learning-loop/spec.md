@@ -66,7 +66,8 @@ không đổi luật xếp mức hay sàn P1, và không cho mô hình học đ�
   nhãn; bộ chiếu chạy lại được và dựng lại toàn bộ kho từ nhật ký. Nhãn từ phiên phát lại gắn nguồn "phát lại"; phòng diễn tập (F35) không
   bao giờ sinh nhãn.
 - H: Dùng nhãn từ vận hành thật để huấn luyện có cơ sở pháp lý không? → Đ: Việc xử lý dữ liệu khi cứu nạn dựa vào Luật Bảo vệ dữ liệu cá
-  nhân 91/2025 Điều 19 khoản 1 (bảo vệ tính mạng, tình trạng khẩn cấp). Dùng lại để cải thiện mô hình là một mục đích khác, phải có dòng
+  nhân 91/2025/QH15 Điều 19 khoản 1 điểm a (bảo vệ tính mạng, sức khỏe trong trường hợp cấp bách; sửa ngày 23/12/2026 theo
+  F28 `tu-phan-loai-ai.md`). Dùng lại để cải thiện mô hình là một mục đích khác, phải có dòng
   riêng trong đánh giá tác động xử lý dữ liệu (F28) được Vai A duyệt. Tới khi có dòng đó, kho vẫn thu nhãn (dùng cho đánh giá mức khớp nội
   bộ, như F13 đã cho), nhưng bộ dựng tập từ chối đưa nhãn từ dữ liệu thật vào tập huấn luyện, ghi lý do "chưa có cơ sở pháp lý cho mục đích
   huấn luyện". Dữ liệu tổng hợp và ghi âm có đồng ý không bị chặn ở bước này.

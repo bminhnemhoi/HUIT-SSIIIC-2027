@@ -156,8 +156,10 @@ ngày 10/12/2026.
     duyệt, người duyệt (Vai A). Cấu hình `CUUNAN_LEARNING_LEGAL_BASIS` trỏ tới mã dòng đó; bộ dựng tập đọc trạng thái dòng qua lệnh
     `tools/transparency_pack.py check` của F28. Thiếu hay chưa duyệt: nhãn từ dữ liệu thật bị loại với lý do `chua_co_co_so_phap_ly`
     (AC-F37-13).
-  - Mỗi nhãn mang `legal_basis` (của việc xử lý gốc, mặc định "Luật 91/2025 Điều 19 khoản 1, tình trạng khẩn cấp") và `allowed_purposes`
-    (`danh_gia` luôn có; `huan_luyen` chỉ khi dòng DPIA đã duyệt tại thời điểm thu).
+  - Mỗi nhãn mang `legal_basis` của việc xử lý gốc và `allowed_purposes`.
+    - `legal_basis` mặc định "Luật 91/2025/QH15 Điều 19 khoản 1 điểm a": bảo vệ tính mạng, sức khỏe trong trường hợp cấp
+      bách. Sửa ngày 23/12/2026 theo F28 `tu-phan-loai-ai.md`, vì "tình trạng khẩn cấp" là điểm b.
+    - `allowed_purposes`: `danh_gia` luôn có; `huan_luyen` chỉ khi dòng DPIA đã duyệt tại thời điểm thu.
   - Dữ liệu tổng hợp (nguồn `phat_lai` của kịch bản tổng hợp không đóng băng) và ghi âm có đồng ý mang `allowed_purposes` theo giấy tờ đồng ý.
 - **Lý do**: Điều 19 khoản 1 Luật 91/2025 cho phép xử lý không cần đồng ý để bảo vệ tính mạng; dùng lại để cải thiện mô hình là mục đích
   khác (đề án, bảng pháp lý ở phụ lục). Quyết định có cơ sở hay không là việc của Vai A và tư vấn pháp lý, không phải của mã.

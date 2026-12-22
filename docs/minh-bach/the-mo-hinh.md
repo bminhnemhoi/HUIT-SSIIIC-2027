@@ -1,4 +1,4 @@
-# Thẻ mô hình (Model Card) — [Tên dự án]
+# Thẻ mô hình (Model Card) — Kairos
 
 **Trạng thái**: Bản nháp GĐ1 (chờ Vai A duyệt; số đo chính thức điền ở F28 T026 sau khi F24 có bảng `ket-qua` trên tập giữ riêng đóng băng).
 **Nguyên tắc**: Không dùng số đo trên tập phát triển để công bố như kết quả; mọi ngưỡng chưa đo trên tập giữ riêng đều gắn nhãn `[Mục tiêu]` (AG8).
@@ -7,7 +7,7 @@
 
 ## 1. Thành phần hệ thống
 
-Hệ thống **[Tên dự án]** là kiến trúc lai có máy trạng thái tất định; **AI đề xuất, người chỉ huy quyết định**:
+Hệ thống **Kairos** là kiến trúc lai có máy trạng thái tất định; **AI đề xuất, người chỉ huy quyết định**:
 
 1. **Bộ trích xuất quy tắc (`cuunan.extraction.rules` + `cuunan.nlp`)**: chạy hoàn toàn ngoại tuyến, tất định, là phương án dự phòng bắt buộc khi không có mô hình và là lưới an toàn hợp nhất theo chiều bảo toàn nguy hiểm tính mạng.
 2. **Mô hình ngôn ngữ cục bộ (Ollama)**: trích xuất trường có cấu trúc (`LlmFields`) qua schema Pydantic v2 và validator ngữ nghĩa ở chế độ OFFLINE hoặc ONLINE; không tự quyết định mức ưu tiên hay phân công.

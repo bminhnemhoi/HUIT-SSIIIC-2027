@@ -4,7 +4,7 @@
 
 - Tệp khóa Python: `backend/uv.lock`, SHA-256 `d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7`
 - Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `5f022fb5d06b74764fbeb254e2af0444e9f6bf75d1f2ba1b3a67d6455d0915d7`
-- Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 2, chưa xác định 127.
+- Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 4, chưa xác định 101.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
 - "chưa xác định": gói không khai mã SPDX, chỉ có nhãn mơ hồ hoặc văn bản tự do; công cụ không đoán, Vai A ánh xạ trong `docs/minh-bach/giay-phep-anh-xa.json` sau khi đọc tệp giấy phép của gói.
 
@@ -12,25 +12,25 @@
 
 | Gói | Phiên bản | Nhóm | Trực tiếp | SPDX | Nguồn SPDX | Phân loại | Nền tảng | Lý do | Vai duyệt |
 |---|---|---|---|---|---|---|---|---|---|
-| aiosqlite | 0.22.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| aiosqlite | 0.22.1 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | annotated-doc | 0.0.7 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | annotated-types | 0.8.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| anthropic | 2.18.0 | tuy-chon | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| anthropic | 2.18.0 | tuy-chon | có | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | anyio | 4.16.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| asn1crypto | 1.5.1 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| certifi | 2026.11.20 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| charset-normalizer | 3.5.3 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| asn1crypto | 1.5.1 | tuy-chon | không | MIT | ánh xạ | cho-phep |  |  |  |
+| certifi | 2026.11.20 | san-pham | không | MPL-2.0 | ánh xạ | can-duyet |  | gián tiếp qua httpx, requests, geopy; dùng nguyên bản, không sửa mã; MPL-2.0 chỉ đòi công bố sửa đổi của chính tệp MPL | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| charset-normalizer | 3.5.3 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | click | 8.5.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| colorama | 0.4.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform == 'win32' |  |  |
+| colorama | 0.4.6 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform == 'win32' |  |  |
 | coverage | 7.18.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| distro | 1.9.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| docstring-parser | 0.18.0 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| distro | 1.9.0 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
+| docstring-parser | 0.18.0 | tuy-chon | không | MIT | ánh xạ | cho-phep |  |  |  |
 | elementpath | 5.1.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | fastapi | 0.166.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| geographiclib | 2.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| geopy | 2.5.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| geographiclib | 2.1 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
+| geopy | 2.5.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | googleapis-common-protos | 1.76.0 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
-| h11 | 0.16.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| h11 | 0.16.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | httpcore | 1.0.9 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | httpcore2 | 2.18.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform != 'emscripten' |  |  |
 | httptools | 0.9.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -42,8 +42,8 @@
 | jiter | 0.19.0 | tuy-chon | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | jsonpatch | 1.48 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | jsonpointer | 3.12 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| langchain-core | 1.9.2 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| langchain-protocol | 0.0.22 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| langchain-core | 1.9.2 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
+| langchain-protocol | 0.0.22 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | langgraph | 1.3.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | langgraph-checkpoint | 4.3.2 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | langgraph-checkpoint-sqlite | 3.1.3 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -64,9 +64,9 @@
 | ormsgpack | 1.13.1 | san-pham | không | Apache-2.0 OR MIT | siêu dữ liệu | cho-phep |  |  |  |
 | packaging | 26.4 | san-pham | không | Apache-2.0 OR BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | pandas | 3.1.2 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| pg8000 | 1.31.8 | tuy-chon | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| pg8000 | 1.31.8 | tuy-chon | có | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
 | pillow | 13.0.0 | san-pham | có | MIT-CMU | siêu dữ liệu | cho-phep |  |  |  |
-| pluggy | 1.7.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| pluggy | 1.7.0 | phat-trien | không | MIT | ánh xạ | cho-phep |  |  |  |
 | protobuf | 7.37.0 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | pydantic | 2.14.4 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pydantic-core | 2.50.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -76,33 +76,33 @@
 | pytest | 9.2.0 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pytest-cov | 7.1.0 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | python-dateutil | 4.0.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| python-dotenv | 1.2.4 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| python-dotenv | 1.2.4 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
 | pyvroom | 1.15.2 | san-pham | có | BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| pyyaml | 6.0.4 | san-pham | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| requests | 2.34.2 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| requests-toolbelt | 1.0.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| pyyaml | 6.0.4 | san-pham | có | MIT | ánh xạ | cho-phep |  |  |  |
+| requests | 2.34.2 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
+| requests-toolbelt | 1.0.0 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | ruff | 0.17.6 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | scramp | 1.5.0 | tuy-chon | không | MIT-0 | siêu dữ liệu | cho-phep |  |  |  |
 | shapely | 2.2.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| sniffio | 1.3.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| sqlite-vec | 0.1.9 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| sniffio | 1.3.1 | san-pham | không | MIT OR Apache-2.0 | ánh xạ | cho-phep |  |  |  |
+| sqlite-vec | 0.1.9 | san-pham | không | MIT OR Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | sse-starlette | 3.7.1 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | starlette | 1.10.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | tenacity | 9.2.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
-| tqdm | 4.70.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| tqdm | 4.70.1 | san-pham | không | MPL-2.0 AND MIT | ánh xạ | can-duyet |  | gián tiếp qua vietnamadminunits; dùng nguyên bản, không sửa mã | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
 | truststore | 0.10.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform != 'emscripten' |  |  |
 | typing-extensions | 4.16.0 | san-pham | không | PSF-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | typing-inspection | 0.4.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| tzdata | 2026.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| tzdata | 2026.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | urllib3 | 2.8.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | uuid-utils | 0.20.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | uvicorn | 0.56.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | uvloop | 0.24.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh | platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32' |  |  |
-| vietnamadminunits | 1.0.4 | san-pham | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| watchfiles | 1.3.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| vietnamadminunits | 1.0.4 | san-pham | có | MIT | ánh xạ | cho-phep |  |  |  |
+| watchfiles | 1.3.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | websockets | 17.4 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | xmlschema | 4.3.2 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| xxhash | 4.1.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| xxhash | 4.1.0 | san-pham | không | BSD-2-Clause | ánh xạ | cho-phep |  |  |  |
 | zstandard | 0.26.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 
 ## Node (web/pnpm-lock.yaml)
