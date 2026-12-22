@@ -155,7 +155,7 @@ def test_citizen_message_request_expires_after_30_minutes(center, commander, clo
         "expires_at": first.expires_at.isoformat(),
     }
     decided = [e for e in center.store.events_since(seq0) if e.kind == "policy.decided"]
-    assert {e.payload["status"] for e in decided} == {"HET_HAN"}
+    assert {e.data["status"] for e in decided} == {"HET_HAN"}
     assert len(decided) == len(waiting)
     assert center.ledger.verify()
 
@@ -188,6 +188,17 @@ def test_report_request_expires_after_two_hours_and_a_new_request_opens_a_new_it
     assert done.status == "DA_DUYET"
     assert _actions(center).count("REPORT:XUAT_CAP") == 1
     assert center.ledger.verify()
+
+
+def test_reading_the_queue_alone_marks_expired_items(center, operator, clock):
+    """Bàn trực chỉ đọc hàng (không ai quyết, không ai xin lại) vẫn thấy mục quá hạn là ``HET_HAN``."""
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    with pytest.raises(PolicyViolationError):
+        center.export_cap(operator)
+    clock.advance(hours=2)
+    (item,) = center.pending_actions()
+    assert item.status == "HET_HAN"
+    assert _actions(center).count("POLICY_QUEUE:HET_HAN") == 1
 
 
 # ------------------------------------------------------------------ API (contracts/policy-api.md mục 3)

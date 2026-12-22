@@ -325,6 +325,16 @@ class NotFoundError(KeyError):
     pass
 
 
+# F18 T056 (Vai A chốt 23/12/2026): mục của hàng "Chờ người có thẩm quyền" hết hạn khi chưa ai quyết. Tin gửi dân lỗi
+# thời nhanh nhất ("đội đang tới"), nên hạn ngắn nhất. Loại hành động khác vào hàng mà chưa có hạn riêng nhận hạn ngắn nhất.
+PENDING_TTL: dict[str, timedelta] = {"GUI_TIN_DAN": timedelta(minutes=30), "XUAT_BAO_CAO": timedelta(hours=2)}
+
+
+def pending_ttl(action: str) -> timedelta:
+    """Thời hạn chờ của một loại hành động trong hàng "Chờ người có thẩm quyền" (F18 T056)."""
+    return PENDING_TTL.get(action, min(PENDING_TTL.values()))
+
+
 class DataRequestStateError(RuntimeError):
     """Thao tác trên phản ánh sai thứ tự (F28 T073): đóng khi chưa phản hồi, sửa khi đã đóng. API: 409."""
 
@@ -2974,6 +2984,7 @@ class CommandCenter:
         Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu thì trả lại mục đang chờ,
         không thêm mục, không thêm bản ghi. Mục đã có quyết định thì yêu cầu mới mở mục mới.
         """
+        self._expire_pending()  # mục cũ đã quá hạn không được trả lại cho yêu cầu mới
         target = action.payload.get("template_id") or action.payload.get("format")
         key = json.dumps(
             [action.action, action.incident_id, target, f"{action.actor_kind}:{action.actor_id}"]
@@ -2994,6 +3005,7 @@ class CommandCenter:
             action=action,
             rules=[v for v in decision.verdicts if v.verdict == Verdict.HOI_NGUOI],
             requested_at=now,
+            expires_at=now + pending_ttl(action.action),
         )
         self.store.pending[action_id] = item
         rules = [v.model_dump(mode="json") for v in item.rules]
@@ -3016,9 +3028,42 @@ class CommandCenter:
         )
         return action_id
 
+    def _expire_pending(self) -> None:
+        """(Dưới khóa kho) Chuyển mục ``CHO`` đã tới ``expires_at`` sang ``HET_HAN`` (F18 T056).
+
+        Mỗi mục có đúng một bản ghi ``POLICY_QUEUE:HET_HAN`` và một sự kiện ``policy.decided``. Hạn được xét mỗi khi hàng
+        được đọc, có quyết định hay nhận yêu cầu mới, nên không cần việc chạy nền: một mục quá hạn không bao giờ chạy được.
+        """
+        now = self.now()
+        for item in sorted(self.store.pending.values(), key=lambda p: (p.requested_at, p.action_id)):
+            if item.status != "CHO":
+                continue
+            deadline = item.expires_at or item.requested_at + pending_ttl(item.action.action)
+            if now < deadline:
+                continue
+            self.store.pending[item.action_id] = item.model_copy(
+                update={"status": "HET_HAN", "decided_at": now}
+            )
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="policy-guardian",
+                action="POLICY_QUEUE:HET_HAN",
+                incident_id=item.action.incident_id,
+                payload={
+                    "action_id": item.action_id,
+                    "requested": item.action.action,
+                    "by": item.requested_by,
+                    "expires_at": deadline.isoformat(),
+                },
+                at=now,
+            )
+            self.store.emit("policy.decided", now, {"action_id": item.action_id, "status": "HET_HAN"})
+
     def pending_actions(self) -> list[PendingPolicyAction]:
-        """Hàng "Chờ người có thẩm quyền", cũ trước mới sau (mọi vai xem được; chỉ ``chi_huy`` quyết)."""
+        """Hàng "Chờ người có thẩm quyền", cũ trước mới sau (mọi vai xem được; chỉ ``chi_huy`` quyết). Mục quá hạn hiện
+        là ``HET_HAN``."""
         with self.store.lock:
+            self._expire_pending()
             return sorted(self.store.pending.values(), key=lambda p: (p.requested_at, p.action_id))
 
     def decide_pending(self, action_id: str, approve: bool, note: str, actor: Actor) -> PendingPolicyAction:
@@ -3034,6 +3079,8 @@ class CommandCenter:
             self.check_role(
                 "policy.decide", actor, item.action.incident_id, "duyệt hành động chờ người có thẩm quyền"
             )
+            self._expire_pending()  # F18 T056: mục quá hạn không còn duyệt được
+            item = self.store.pending[action_id]
             if item.status != "CHO":
                 raise ValueError(f"mục {action_id} không còn chờ quyết định ({item.status})")
             result: dict[str, Any] | None = None

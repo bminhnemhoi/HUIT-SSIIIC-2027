@@ -830,6 +830,7 @@ def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
         "incident_id": p.action.incident_id,
         "requested_by": p.requested_by,
         "requested_at": p.requested_at.isoformat(),
+        "expires_at": p.expires_at.isoformat() if p.expires_at else None,  # F18 T056
         "rules": [r.model_dump(mode="json") for r in p.rules],
         "status": p.status,
         "decided_by": p.decided_by,

@@ -625,14 +625,15 @@ def requires_approver(action: str) -> bool:
     return action in APPROVER_ACTIONS or bool(_APPROVER_TRANSITION.match(action))
 
 
-PendingStatus = Literal["CHO", "DA_DUYET", "TU_CHOI"]
+PendingStatus = Literal["CHO", "DA_DUYET", "TU_CHOI", "HET_HAN"]
 
 
 class PendingPolicyAction(Strict):
     """Mục của hàng "Chờ người có thẩm quyền" (F18 data-model mục 6, T043): một hành động cổng trả ``HOI_NGUOI``.
 
-    Vòng đời ``CHO → DA_DUYET`` (hành động chạy ngay, đúng một lần) hoặc ``CHO → TU_CHOI`` (hủy); không có chuyển ngược.
-    ``action_id`` là khóa chống lặp, băm từ loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu.
+    Vòng đời ``CHO → DA_DUYET`` (hành động chạy ngay, đúng một lần), ``CHO → TU_CHOI`` (hủy) hoặc ``CHO → HET_HAN`` (quá
+    ``expires_at`` mà chưa ai quyết, F18 T056); không có chuyển ngược. ``action_id`` là khóa chống lặp, băm từ loại hành
+    động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu.
     """
 
     action_id: str = Field(pattern=r"^pa-[0-9a-f]{16}(?:-\d+)?$")
@@ -640,6 +641,9 @@ class PendingPolicyAction(Strict):
     rules: list[PolicyVerdict] = Field(min_length=1)  # các kết luận HOI_NGUOI
     requested_at: datetime
     status: PendingStatus = "CHO"
+    # F18 T056 (Vai A chốt 23/12/2026): tin gửi dân 30 phút, bản tin 2 giờ sau ``requested_at``; mục lưu trước đó không
+    # có trường này thì hạn tính lại từ ``requested_at`` (``service.center.pending_ttl``)
+    expires_at: datetime | None = None
     decided_by: str | None = None
     decided_at: datetime | None = None
     note: str = Field(default="", max_length=500)

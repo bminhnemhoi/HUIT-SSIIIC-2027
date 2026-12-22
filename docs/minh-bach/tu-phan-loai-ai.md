@@ -113,14 +113,16 @@ Mỗi dòng dẫn tới kịch bản chấp nhận hoặc kiểm thử đang có
 | Nút dừng tự động hóa; chỉ người chỉ huy bật lại, có lý do (POL-024) | Luật 134 Điều 7 khoản 4, Điều 14 khoản 2 điểm b | AC-F13-23; `backend/tests/policy/test_pol_024_automation_resume.py::test_commander_with_reason_allowed` |
 | Không gửi số điện thoại, email chưa che tới mô hình đặt ở nước ngoài (POL-003) | Luật 91 Điều 20 khoản 1 điểm c | AC-F18-16; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked` |
 
-## Đối chiếu bộ luật chính sách với hai luật (đề xuất cho F18 T056)
+## Đối chiếu bộ luật chính sách với hai luật (F18 T056)
 
-F18 T056 giao Vai A rà bộ luật trước Chung kết. Bảng dưới là điểm khởi đầu cho việc rà đó, chưa phải kết luận.
+Vai A duyệt kết quả rà ngày 23/12/2026. Kết luận, ba khoảng trống phải xử lý trước khi chạy thật và cột "Căn cứ" theo
+điều khoản nằm ở `docs/POLICY.md`, mục "Rà soát pháp lý trước Chung kết (F18 T056)". POL-009 (không hứa giờ đến khi
+đội chưa lên đường) không dựa vào điều luật nào, nên không có trong bảng.
 
 | Luật chính sách | Điều khoản đội cho là gần nhất | Ghi chú |
 |---|---|---|
 | POL-001, POL-004, POL-005, POL-024 | Luật 134 Điều 4 khoản 2; Điều 7 khoản 4; Điều 27 khoản 2 | con người giữ quyền quyết định và quyền can thiệp |
-| POL-002, POL-009, POL-012 | Luật 134 Điều 11 khoản 1; Điều 4 khoản 2 | tin gửi người dân từ mẫu đã duyệt, có nhãn tin tự động |
+| POL-002, POL-012 | Luật 134 Điều 11 khoản 1; Điều 4 khoản 2 | tin gửi người dân từ mẫu đã duyệt, có nhãn tin tự động |
 | POL-003, POL-007 | Luật 91 Điều 20 khoản 1 điểm c; Điều 37 khoản 2 điểm a | giữ dữ liệu cá nhân thật trong nước; bên nhận phải có hợp đồng |
 | POL-006 | Luật 134 Điều 27 khoản 2 | bản tin ra ngoài do người chỉ huy ký |
 | POL-008, POL-010 | Luật 134 Điều 14 khoản 1 điểm a | kiểm chứng trước khi điều động là biện pháp quản lý rủi ro |

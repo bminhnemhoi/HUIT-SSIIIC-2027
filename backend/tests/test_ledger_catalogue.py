@@ -74,6 +74,7 @@ CATALOGUE = frozenset(
         "POLICY_QUEUE:CHO",  # F18 T043: hành động HOI_NGUOI vào hàng chờ
         "POLICY_QUEUE:DA_DUYET",
         "POLICY_QUEUE:TU_CHOI",
+        "POLICY_QUEUE:HET_HAN",  # F18 T056: mục chờ quá hạn (Vai A chốt 23/12/2026)
         "REPORT:NHAP",  # F17: bản nháp báo cáo nhanh
         "REPORT:DUYET",  # F17: chỉ huy duyệt đúng dấu vết
         "REPORT:SITREP",  # F17: xuất văn báo cáo nhanh

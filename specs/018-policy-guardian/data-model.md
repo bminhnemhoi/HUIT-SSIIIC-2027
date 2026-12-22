@@ -146,8 +146,12 @@ Luật sửa ở GĐ2+ (User Story 7, nâng phiên bản bộ luật một lần
 | `action` | `ProposedAction` | hành động gốc |
 | `rules` | list `PolicyVerdict` | các kết luận HOI_NGUOI |
 | `requested_at` | datetime | đồng hồ hệ thống |
-| `status` | `CHO`, `DA_DUYET`, `TU_CHOI` | |
-| `decided_by`, `decided_at`, `note` | | chỉ `chi_huy`; ghi nhật ký `POLICY_QUEUE:DA_DUYET` hoặc `POLICY_QUEUE:TU_CHOI` |
+| `expires_at` | datetime hoặc `null` | `requested_at` cộng 30 phút với `GUI_TIN_DAN`, 2 giờ với `XUAT_BAO_CAO`; loại khác nhận hạn ngắn nhất (`PENDING_TTL`, T056); `null` ở mục lưu trước 23/12/2026, khi đó hạn tính lại từ `requested_at` |
+| `status` | `CHO`, `DA_DUYET`, `TU_CHOI`, `HET_HAN` | |
+| `decided_by`, `decided_at`, `note` | | chỉ `chi_huy`; ghi nhật ký `POLICY_QUEUE:DA_DUYET` hoặc `POLICY_QUEUE:TU_CHOI`. Mục hết hạn có `decided_at` là lúc hệ thống ghi nhận hết hạn, `decided_by` để `null` |
 
-Vòng đời: `CHO → DA_DUYET` (hành động được thực hiện ngay, đúng một lần) hoặc `CHO → TU_CHOI` (hủy). Không
-có chuyển ngược. Mục `CHO` không tự hết hạn ở GĐ1 sớm; thời hạn do Vai A chốt (T056).
+Vòng đời: `CHO → DA_DUYET` (hành động được thực hiện ngay, đúng một lần), `CHO → TU_CHOI` (hủy) hoặc
+`CHO → HET_HAN` (tới `expires_at` mà chưa ai quyết). Không có chuyển ngược. Thời hạn do Vai A chốt ngày 23/12/2026 (T056).
+Hạn được xét khi hàng được đọc, khi có quyết định và khi nhận yêu cầu mới; mỗi mục hết hạn có đúng một bản ghi
+`POLICY_QUEUE:HET_HAN` (`action_id`, `requested`, `by`, `expires_at`) và một sự kiện `policy.decided` với `status = HET_HAN`.
+Yêu cầu mới cho đúng việc đó mở mục mới (`action_id` thêm hậu tố `-2`, `-3`…).
