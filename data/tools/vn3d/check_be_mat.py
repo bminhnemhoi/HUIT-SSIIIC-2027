@@ -60,6 +60,19 @@ def tile(x, y):
     return np.asarray(im).astype(int)
 
 
+def esa(px, py):
+    """Mã ESA gốc của điểm chứa từng tọa độ mercator (đọc bằng rasterio.sample, không qua be_mat.land)."""
+    lon, lat = lonlat(px, py)
+    out = np.zeros(len(lon), int)
+    cell = np.c_[lat // 3 * 3, lon // 3 * 3].astype(int)
+    for la, lo in np.unique(cell, axis=0):
+        p, m = SRC / "loai-dat" / f"ESA_WorldCover_10m_2021_v200_N{la:02d}E{lo:03d}_Map.tif", (cell == (la, lo)).all(1)
+        if p.exists():
+            with rasterio.open(p) as d:
+                out[m] = [v[0] for v in d.sample(np.c_[lon[m], lat[m]])]
+    return np.where(out == 95, 10, out // 10)
+
+
 def points(keys, rng):
     """R so với điểm ESA chứa tâm điểm ảnh; G, B tính lại từ cửa sổ nguồn cây cắt theo tọa độ."""
     wrong, seen, tree, hi = [], [], 0, 0
@@ -69,13 +82,7 @@ def points(keys, rng):
         i, j = rng.integers(0, 256, 2)
         a = tile(x, y)
         mx, my = x * SIZE - HALF + (j + 0.5) * PX, HALF - y * SIZE - (i + 0.5) * PX
-        lon, lat = (float(v) for v in lonlat(mx, my))
-        p = SRC / "loai-dat" / f"ESA_WorldCover_10m_2021_v200_N{int(lat // 3) * 3:02d}E{int(lon // 3) * 3:03d}_Map.tif"
-        esa = 0
-        if p.exists():
-            with rasterio.open(p) as d:
-                esa = int(next(d.sample([(lon, lat)]))[0])
-        want = [10 if esa == 95 else esa // 10, 0, 0]
+        want = [int(esa(np.array([mx]), np.array([my]))[0]), 0, 0]
         q = "".join(str((x >> s & 1) + 2 * (y >> s & 1)) for s in range(13, 4, -1))
         p = SRC / "cay" / f"{q}.tif"
         if p.exists():
@@ -96,24 +103,29 @@ def points(keys, rng):
 
 
 def seams(keys, rng):
-    """Chênh lệch qua mép ô phải ngang chênh lệch qua đường giữa ô (cột, hàng 127|128).
+    """Qua mép ô: R hai bên mép phải đúng mã ESA; chênh lệch G, B phải ngang chênh lệch qua đường giữa ô (cột, hàng 127|128).
     Không so với cột bất kỳ: nguồn cây được Meta suy luận theo mảnh 1024 điểm, có sẵn đường nối ở cả mép ô lẫn giữa ô."""
-    have = set(keys.tolist())
+    have, u = set(keys.tolist()), (np.arange(256) + 0.5) * PX
     for what, step, z9 in (("đông-tây", N14, False), ("bắc-nam", 1, False), ("đông-tây qua mép tệp z9", N14, True), ("bắc-nam qua mép tệp z9", 1, True)):
         pos = keys // N14 if step == N14 else keys % N14
         c = [k for k in keys[(pos % 32 == 31) == z9].tolist() if k + step in have]
         if not c:
             print(f"    không có cặp ô {what} trong tệp này")
             continue
-        s, inner = np.zeros(3), np.zeros(3)
-        for k in rng.permutation(c)[:120]:
-            a, b = tile(*divmod(int(k), N14)), tile(*divmod(int(k) + step, N14))
+        s, inner, wrong = np.zeros(2), np.zeros(2), 0
+        for n, k in enumerate(rng.permutation(c)[:120]):
+            (x, y), (x2, y2) = divmod(int(k), N14), divmod(int(k) + step, N14)
+            a, b = tile(x, y), tile(x2, y2)
             if step == N14:
                 a, b = a.transpose(1, 0, 2), b.transpose(1, 0, 2)
-            for t, (u, v) in ((s, (a[-1], b[0])), (inner, (a[127], a[128])), (inner, (b[127], b[128]))):
-                t += [(u[:, 0] != v[:, 0]).mean(), abs(u[:, 1] - v[:, 1]).mean(), abs(u[:, 2] - v[:, 2]).mean()]
+            if n < 10:
+                for v, d in ((a[-1], -PX / 2), (b[0], PX / 2)):
+                    ew, ns = np.full(256, x2 * SIZE - HALF + d), np.full(256, HALF - y2 * SIZE - d)
+                    wrong += int((v[:, 0] != (esa(ew, HALF - y * SIZE - u) if step == N14 else esa(x * SIZE - HALF + u, ns))).sum())
+            for t, (p, q) in ((s, (a[-1], b[0])), (inner, (a[127], a[128])), (inner, (b[127], b[128]))):
+                t += abs(p[:, 1:] - q[:, 1:]).mean(0)
         r = s / np.maximum(inner / 2, 1e-9)
-        ok(f"khớp mép {what}", (abs(r - 1) < 0.25).all(), f"{min(len(c), 120)} cặp; tỉ số chênh tại mép / giữa ô (R, G, B): {np.round(r, 2).tolist()}")
+        ok(f"khớp mép {what}", wrong == 0 and (abs(r - 1) < 0.25).all(), f"{min(len(c), 120)} cặp; tỉ số chênh tại mép / giữa ô (G, B): {np.round(r, 2).tolist()}; R sai so với ESA {wrong} điểm")
 
 
 def count(keys):
@@ -148,19 +160,18 @@ def on_water(geom, x0, y0, x1, y1):
 
 
 def water():
-    g = gpd.read_parquet(SRC / "stage" / "water.parquet")
+    g = gpd.read_parquet(SRC / "stage" / "water.parquet")  # tọa độ là mét WebMercator dù nhãn CRS trong tệp ghi kinh vĩ độ
     for kind, places in (("hồ", LAKES), ("biển", COASTS)):
         for n, (lon, lat) in places.items():
             cx, cy = merc(lon, lat)
             d = 6000 if kind == "hồ" else 4000
             box = shapely.box(cx - d, cy - d, cx + d, cy + d)
-            ll = shapely.box(*(float(v) for v in (*lonlat(cx - d - 500, cy - d - 500), *lonlat(cx + d + 500, cy + d + 500))))
             s = g[(g["class"] == "ocean") == (kind == "biển")]
-            s = s[s.intersects(ll)]
+            s = s[s.intersects(box)]
             if kind == "hồ":
                 s = s[s.name == n]
-            geom = shapely.transform(shapely.union_all(shapely.intersection(shapely.make_valid(s.geometry.values), ll)), lambda c: np.column_stack(merc(c[:, 0], c[:, 1])))
-            geom = shapely.intersection(shapely.buffer(geom, -100), box)  # lùi 100 m khỏi bờ: nguồn 10 m và mực nước hồ thay đổi
+            # Lùi 100 m khỏi bờ: loại đất chỉ chi tiết 10 m và mực nước hồ thay đổi.
+            geom = shapely.intersection(shapely.buffer(shapely.union_all(shapely.make_valid(s.geometry.values)), -100), box)
             r = None if geom.is_empty else on_water(geom, *geom.bounds)
             if r is None:
                 (ok(f"{kind} {n}", False, "không có điểm nào") if name == "be-mat" else print(f"    {kind} {n}: ngoài tệp thử"))
