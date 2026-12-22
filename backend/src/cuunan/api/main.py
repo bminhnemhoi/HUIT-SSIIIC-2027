@@ -26,6 +26,7 @@ from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_fields import router as fields_router
+from cuunan.api.routes_hazards import router as hazards_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.routes_needs_review import router as needs_review_router
@@ -251,6 +252,7 @@ app.include_router(human_override_router)
 app.include_router(communes_router)  # F12 T041
 app.include_router(households_router)  # F12 T047
 app.include_router(checkins_router)  # F32
+app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
 
 
 @app.exception_handler(NotFoundError)
