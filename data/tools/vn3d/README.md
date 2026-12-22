@@ -21,3 +21,20 @@ python check.py                     # kiểm, khoảng 20 giây
 ```
 
 Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses.pmtiles`.
+
+## Điểm cứu hộ, ảnh thật, kiểm 1:1
+
+Cần có `src/stage` và `houses.pmtiles`, `roads.pmtiles` từ các bước trên.
+
+```bash
+python diem.py tai                  # Overture Places, OSM (Geofabrik; Hoàng Sa và Trường Sa qua Overpass); có rồi thì bỏ qua
+python diem.py                      # diem.pmtiles, diem.json (khoảng 30 giây)
+python anh_that.py                  # anh-that.json: siêu dữ liệu ảnh Wikimedia Commons, Panoramax; gọi lần lượt, có đệm
+python anh_that.py do-phu           # độ phủ ảnh tại 40 điểm -> src/anh/do-phu.json
+python check_dung_1_1.py            # do-dung.json; lần đầu đọc cột nguồn của Overture trên S3 nên lâu
+python check_diem.py                # kiểm điểm và ảnh, khoảng 10 giây
+```
+
+- `diem`: chỉ là công trình có trong nguồn mở. Không được gọi là điểm sơ tán hay nơi an toàn; thiếu điểm không có nghĩa là ngoài thực tế không có. Tên có thể là tên xã cũ trước 1/7/2025.
+- `anh-that`: lọc theo chữ, chưa ai xem từng ảnh. Khi hiện phải kèm tác giả, giấy phép và liên kết trang gốc.
+- `do-dung`: lệch so với OpenStreetMap, không phải so với thực địa.
