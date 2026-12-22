@@ -589,7 +589,7 @@ export function NationView() {
         </div>
       )}
       {infoOpen && (
-        <div role="dialog" aria-label="Nguồn dữ liệu" className="fixed right-3 bottom-13 z-30 w-80 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float max-[860px]:top-25 max-[860px]:bottom-auto">
+        <div role="dialog" aria-label="Nguồn dữ liệu" className="fixed right-3 bottom-13 z-30 max-h-[calc(100dvh-7rem)] w-80 overflow-y-auto overscroll-contain rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float max-[860px]:top-25 max-[860px]:bottom-auto max-[860px]:max-h-[calc(100dvh-10.5rem)]">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
             <dt className="font-semibold">Nhà</dt>
             <dd className="text-ink-soft">47,2 triệu nền nhà đúng vị trí và kích thước theo Overture, không phải số hộ. So với OpenStreetMap, tâm nhà thường lệch khoảng 4 m. Chiều cao hầu hết là ước tính.</dd>
