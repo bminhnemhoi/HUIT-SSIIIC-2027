@@ -539,7 +539,7 @@ soạn phải ghi vào khai báo sử dụng AI và được Vai A rà trước 
 số dòng của hai tệp này theo bản trên nhánh). Không chạy bộ kiểm thử trên máy đối chiếu; trạng thái dựa trên đọc mã và tên
 kiểm thử. Không AC nào được ghi "Đạt" vì F28 chưa có tệp nào của gói minh bạch.
 
-Cập nhật 23/12/2026 (Claude, Minh chưa rà): chỉ hai dòng AC-F28-15 và AC-F28-16 được đối chiếu lại trên `feat/f28-tu-phan-loai`; các dòng khác vẫn là ảnh chụp ngày 10/12.
+Cập nhật 23/12/2026 (Claude, Minh chưa rà): chỉ các dòng AC-F28-15, AC-F28-16, AC-F28-19, AC-F28-20 được đối chiếu lại trên `feat/f28-tu-phan-loai` và `feat/f28-khai-bao-khop-ma`; các dòng khác vẫn là ảnh chụp ngày 10/12.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
@@ -561,5 +561,5 @@ Cập nhật 23/12/2026 (Claude, Minh chưa rà): chỉ hai dòng AC-F28-15 và 
 | AC-F28-16 | Đạt | Vai A chưa rà. `docs/minh-bach/chinh-sach-luu-giu.md`: tám loại dữ liệu, mỗi loại có thời hạn `[Mục tiêu]`, cách xóa hoặc ẩn danh, chỗ thực thi và trạng thái; bảy loại ghi chưa thực thi hoặc thực thi một phần kèm tính năng chịu trách nhiệm. `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | Vai A chốt thời hạn; tác vụ xóa theo hạn chưa có tính năng nhận (F05, F03 đề xuất) |
 | AC-F28-17 | Một phần | `data/scenarios/S1-dong-dak-lak-2025-11/datasheet.md` (đủ mục, nhãn chưa rà); `data/README.md` (mô tả ngắn dữ liệu tham chiếu, chưa phải datasheet); tệp ca đánh giá chưa có datasheet | T050, T051, T052 |
 | AC-F28-18 | Một phần | `docs/KHAI-BAO-SU-DUNG-AI.md:58` (ghi công dữ liệu nền bản đồ ODbL); chưa có mục ghi công tập trung và rủi ro chủ quyền | T050, T053 |
-| AC-F28-19 | Chưa | — (`docs/KHAI-BAO-SU-DUNG-AI.md:40` khai gói checkpointer SQLite "dùng ở" thư mục đồ thị, nhưng `backend/src/cuunan/graph/pipelines.py:15` nhập checkpointer trong bộ nhớ; `docs/KHAI-BAO-SU-DUNG-AI.md:21` ghi cứng số ca kiểm thử; `docs/KHAI-BAO-SU-DUNG-AI.md:23` nói kiểm cú pháp lược đồ bằng một thư viện không có trong `backend/uv.lock`; `backend/src/cuunan/dispatch/solver.py:71` nhập một gói chưa có dòng khai báo; sáu gói dev trong `web/package.json` chưa có dòng) | T001, T002, T060, T062 |
-| AC-F28-20 | Chưa | — (phần dịch vụ bản đồ và địa chỉ trong nước đang làm — nhánh feat/goong-geo, chưa gộp) | T037, T061 |
+| AC-F28-19 | Đạt | Vai A chưa rà. `backend/tests/test_khai_bao.py`: mọi phụ thuộc trực tiếp (cả nhóm tùy chọn và nhóm dev của hai phía) và mọi gói mà `backend/src/cuunan` nhập có dòng ở mục 4; dòng "dùng ở" khớp mã nhập; số ca kiểm thử kèm commit. Ba câu sai đã biết ngày 10/12 đã sửa (pglast trả 0 dòng). `backend/tests/test_khai_bao.py::test_direct_dependencies_are_declared`, `backend/tests/test_khai_bao.py::test_imported_packages_are_declared`, `backend/tests/test_khai_bao.py::test_declared_usage_matches_imports` | Đối chiếu lại ở commit đóng băng mã 5/1/2027 |
+| AC-F28-20 | Đạt | Vai A chưa rà. Dòng Goong của khai báo mục 4 có điều khoản, máy chủ (theo issue #13, chưa xác minh với Goong), dữ liệu gửi đi, chế độ, POL-007; DPIA ghi điều kiện hợp đồng (Luật 91/2025/QH15 Điều 37 khoản 2 điểm a). `backend/tests/test_khai_bao.py::test_outbound_services_declared`, `backend/tests/test_transparency_pack.py::test_dpia_outbound_channels_zero_real_pii` | Xác minh vị trí máy chủ với Goong; đọc bản gốc Nghị định 356/2025/NĐ-CP Điều 7 |
