@@ -398,29 +398,31 @@ Bản thân việc ghi nhật ký không cần phê duyệt: nó là bằng ch�
 - Luật chính sách về dịch vụ bản đồ (không gửi dữ liệu cá nhân hay tọa độ ra dịch vụ bản đồ) đang làm ở
   nhánh khác (xem ghi chú ở mục Hiện trạng); F02 chỉ ghi lại các bản ghi chặn của luật đó.
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 22/12/2026, commit 0a1b0ba)
+
+Đối chiếu lần đầu ngày 10/12/2026 ở `f79e2cc`. Lần này Claude đối chiếu lại toàn bảng sau khi 42/55 việc đã xong; Minh chưa rà.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F02-01 | Một phần | `backend/src/cuunan/ledger/ledger.py:96-104` (báo dòng đứt đầu tiên); `backend/tests/test_ledger.py::test_tampering_is_detected` (3 bản ghi, trong bộ nhớ); `backend/tests/test_ledger.py::test_reload_detects_file_edit` (sửa tệp, không kiểm vị trí) | T009, T015 |
-| AC-F02-02 | Một phần | `infra/db/schema.sql:335-342` (trigger của kho thí điểm, chưa từng chạy); `backend/tests/test_schema_sql.py::test_ledger_is_append_only_in_sql` (chỉ so chuỗi văn bản); bản demo dùng bộ nhớ hoặc tệp sửa được: `backend/src/cuunan/config.py:41`, `backend/src/cuunan/service/center.py:135` | T010, T016 |
-| AC-F02-03 | Một phần | `backend/src/cuunan/service/center.py:716-722` (người duyệt nằm ở `actor_id`, ghi chú tự do không che); `backend/src/cuunan/ledger/ledger.py:81` (`ruleset_version`); hợp đồng chưa có `approver_id`, `inputs_hash`: `backend/src/cuunan/domain/models.py:319-332`; `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` | T020, T004, T024, T025, T026 |
-| AC-F02-04 | Chưa | — | T011 |
-| AC-F02-05 | Một phần | `backend/tests/test_ledger.py::test_deleting_an_entry_is_detected` (xóa trong bộ nhớ, không kiểm vị trí); `backend/src/cuunan/ledger/ledger.py:96-104`; cờ trên bàn trực: `web/src/components/shell/console-shell.tsx:243-260` | T009, T015 |
-| AC-F02-06 | Một phần | `backend/src/cuunan/ledger/ledger.py:40-49` (nạp lại và kiểm chứng); `backend/tests/test_ledger.py::test_persists_and_reloads` (không ghi tiếp sau khi nạp); lưu tệp tắt mặc định ở `backend/src/cuunan/config.py:41`, bật ở `infra/docker-compose.yml:20` | T010, T016, T017 |
+| AC-F02-01 | Đạt | `backend/tests/test_ledger.py::test_verify_pinpoints_tampered_seq_50`; `backend/tests/test_ledger_store.py::test_store_verify_pinpoints_a_privileged_edit_at_seq_50`; quickstart mục 3 chạy lại 22/12 báo đứt đúng số thứ tự 50 | — |
+| AC-F02-02 | Đạt | `backend/tests/test_ledger_store.py::test_store_rejects_update`; `backend/tests/test_ledger_store.py::test_store_rejects_delete`; quickstart mục 3 chạy lại 22/12: UPDATE và DELETE trên `decision_log` bị từ chối | T016: Vai B duyệt mã kho |
+| AC-F02-03 | Đạt | `backend/tests/test_ledger_decisions.py::test_dispatch_approval_entry_has_approver_and_inputs_hash` (có `approver_id`, `ruleset_version`, `inputs_hash` trùng bản đề xuất, không có dáng số điện thoại); họ tên bị che: `backend/tests/test_ledger_redaction.py::test_free_text_is_redacted_before_ledger` | — |
+| AC-F02-04 | Một phần | `backend/tests/test_ledger_perf.py::test_append_median_under_5ms`; trung vị 0,099 ms (NORMAL) và 0,876 ms (FULL) trên laptop dev [Đã đo: 22/12/2026, quickstart mục 6] | T048: đo trên laptop demo |
+| AC-F02-05 | Một phần | `backend/tests/test_ledger.py::test_verify_pinpoints_deleted_seq_50`; `backend/tests/test_ledger.py::test_verify_detects_inserted_entry`; `backend/tests/test_ledger_store.py::test_store_verify_pinpoints_a_privileged_delete_at_seq_50`; cờ trên bàn trực đọc `ledger_valid` ở `web/src/components/shell/console-shell.tsx` nhưng chưa có kiểm thử trình duyệt | T056: kiểm thử trình duyệt cho cờ nhật ký (Vai D) |
+| AC-F02-06 | Đạt | `backend/tests/test_ledger_store.py::test_reopen_continues_chain` (kho không được đóng, mở lại đủ 30 bản ghi, kiểm chứng, bản ghi kế mang số 30) | T016: Vai B duyệt mã kho |
 | AC-F02-07 | Đạt | `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition`; `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` (chuỗi hợp lệ sau S1); `backend/src/cuunan/domain/state_machine.py:74-97` | — |
-| AC-F02-08 | Một phần | `backend/src/cuunan/service/center.py:504-516` (bản ghi đổi mức của người, chưa có `approver_id`, `inputs_hash`); `backend/src/cuunan/policy/engine.py:68-80` (ghi bản ghi chặn); `backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward`; `backend/tests/policy/test_engine.py::test_non_allow_verdicts_are_logged_and_enforce_raises` | T020, T024 |
-| AC-F02-09 | Chưa | — | T021, T026 |
-| AC-F02-10 | Một phần | Ở `f79e2cc`: `backend/src/cuunan/service/center.py:587-594` ghi vĩ độ, kinh độ thô vào bản ghi ghim vị trí. Cập nhật 11/12 ở `1914888`: bản ghi `SET_LOCATION` chỉ còn `from`, `to`, `commune_code`, `loc_hash` (commit `33c97af`), bàn trực hiện mức phân giải và mã xã (commit `66b2eb2`), cả hai gộp ở PR #61 `f77f49d`; kiểm thử `test_ledger_redaction.py::test_set_location_entry_has_no_raw_coordinates` xanh, không xfail; CI xanh ở `f77f49d` và `1914888`. Ghi tên tệp trần vì nhánh spec chưa có mã này. Còn "Một phần" vì T021 chờ Vai A chấp nhận vế che chữ | T021 |
-| AC-F02-11 | Một phần | Ở gốc nhánh spec (f79e2cc) các lời ghi của bàn trực đã truyền giờ hệ thống: `backend/src/cuunan/service/center.py:200`, `backend/src/cuunan/service/center.py:236`; cổng chưa có đồng hồ ở gốc này. Phương án (b), Vai A chốt 11/12: mọi lời ghi truyền `at=self.now()`, cổng có `clock=self.now`; `test_replay.py::test_s1_ledger_times_stay_inside_the_scenario_window` (mọi bản ghi của một lượt S1, kể cả `POLICY:CHAN`, trong khung giờ kịch bản, không đi lùi, chuỗi hợp lệ), `policy/test_engine.py::test_logged_verdicts_use_the_engine_clock`; khóa thêm `test_ledger_clock.py::test_every_ledger_append_passes_system_time` (PR #91). Ghi tên tệp trần vì nhánh spec tách từ f79e2cc. Đạt trên feat/khung-du-an; thành Đạt ở đây khi nhánh spec nhận mã của #61 | T022, T029 |
-| AC-F02-12 | Một phần | `backend/src/cuunan/api/main.py:226-231` (trả JSON, tối đa 5.000 bản ghi); `web/src/components/console/reports-view.tsx:174-247` (200 bản ghi gần nhất, chưa có nút xuất) | T030, T035, T037 |
-| AC-F02-13 | Chưa | — | T031, T036 |
-| AC-F02-14 | Chưa | — | T030, T035 |
-| AC-F02-15 | Một phần | đầu chuỗi hiện trên bàn trực sau khi kiểm chứng: `web/src/components/console/reports-view.tsx:191-196`, `backend/src/cuunan/api/main.py:234-239`; báo cáo nhanh chưa in neo | T032, T039 |
-| AC-F02-16 | Chưa | — | T033, T038 |
-| AC-F02-17 | Một phần | `infra/db/schema.sql:319-342` (bảng và trigger chặn sửa, xóa, làm rỗng); `infra/db/schema.sql:391` (thu quyền sửa của tài khoản ứng dụng, xung đột với khóa dòng ở trigger nối chuỗi) | T040, T042 |
-| AC-F02-18 | Một phần | `infra/db/schema.sql:346-360` (trigger kiểm nối chuỗi khi thêm, chưa từng chạy) | T040, T042, T043, T044 |
-| AC-F02-19 | Chưa | — | T041, T045 |
+| AC-F02-08 | Đạt | `backend/tests/test_ledger_decisions.py::test_p1_override_entry_has_approver`; vế lý do trống: `backend/tests/test_ledger_decisions.py::test_p1_downgrade_without_reason_is_blocked_and_logged` (thêm 22/12, ba lượt cố ý phá đều đỏ) | — |
+| AC-F02-09 | Đạt | `backend/tests/test_ledger_redaction.py::test_free_text_is_redacted_before_ledger`; `backend/tests/test_ledger_redaction.py::test_redact_free_text_cases` | — |
+| AC-F02-10 | Đạt | `backend/tests/test_ledger_redaction.py::test_set_location_entry_has_no_raw_coordinates` | — |
+| AC-F02-11 | Đạt | `backend/tests/policy/test_engine.py::test_logged_verdicts_use_the_engine_clock`; `backend/tests/test_replay.py::test_s1_ledger_times_stay_inside_the_scenario_window` (giờ không đi lùi) | — |
+| AC-F02-12 | Một phần | Phía máy chủ: `backend/tests/test_api.py::test_ledger_export_full_chain` (hơn 5.000 bản ghi, từ số thứ tự 0, tóm tắt có số bản ghi, đầu chuỗi, thời điểm xuất) | Nút "Xuất nhật ký" trên bàn trực (T034, T037, Vai D) |
+| AC-F02-13 | Đạt | `backend/tests/test_verify_ledger_tool.py::test_tool_matches_ledger_verify`; `backend/tests/test_verify_ledger_tool.py::test_tool_pinpoints_seq_120`; quickstart mục 8 chạy lại 22/12 bằng `python -I` | — |
+| AC-F02-14 | Đạt | `backend/tests/test_api.py::test_ledger_export_requires_role` (`truc_xa`, `doi_truong` nhận 403 kèm thông báo tiếng Việt và bản ghi chặn); bản ghi `EXPORT` mang `approver_id` và số bản ghi: `backend/tests/test_api.py::test_ledger_export_full_chain` | — |
+| AC-F02-15 | Đạt | `backend/tests/test_sitrep_anchor.py::test_sitrep_prints_the_anchor`; `backend/tests/test_sitrep_anchor.py::test_sitrep_anchor_detects_tail_truncation`; `backend/tests/test_sitrep_anchor.py::test_anchor_detects_full_rewrite`; quickstart mục 8 chạy lại 22/12 (neo đúng `ok`, neo sai `mismatch`) | — |
+| AC-F02-16 | Đạt | `backend/tests/test_ledger_audit.py::test_audit_flags_system_p1_downgrade` (đúng hai vi phạm AG4, I1 kèm số thứ tự); `backend/tests/test_ledger_audit.py::test_s1_replay_has_no_invariant_violation` (không còn xfail); quickstart mục 2 chạy lại 22/12: `ledger_violations` = 0 | — |
+| AC-F02-17 | Đạt | `backend/tests/test_pilot_audit_log.py::test_app_role_cannot_update_or_delete`, chạy ở job CI `pilot-db`; 22/12 cố ý phá lược đồ (bỏ trigger chặn và REVOKE; bỏ trigger nối chuỗi) đều đỏ | — |
+| AC-F02-18 | Đạt | `backend/tests/test_pilot_audit_log.py::test_concurrent_writers_do_not_fork` (phiên sau chờ, bị từ chối, ghi lại với số 2, chuỗi không phân nhánh); 22/12 bỏ khóa tư vấn và khóa chính của `seq` thì đỏ | — |
+| AC-F02-19 | Đạt | `backend/tests/test_ledger_decisions.py::test_replayed_apply_node_does_not_duplicate_entry` | — |
 
 Ghi chú đối chiếu (mục này được dùng tên công nghệ và đường dẫn mã):
 
