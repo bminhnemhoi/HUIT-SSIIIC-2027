@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { countArea, cutOff, houseNodes, inside } from "../src/components/province3d/analysis.ts";
-import { countsAt, depthClassAt, parseHouses, pickHouse, toLocal } from "../src/components/province3d/data.ts";
+import { countsAt, depthClassAt, onWater, parseHouses, parseSea, pickHouse, toLocal } from "../src/components/province3d/data.ts";
 import { raisedDepth } from "../src/components/province3d/flood.ts";
 import { accessTo, bodyLine, depthRange } from "../src/components/province3d/gauge.ts";
 import { KIT, MODEL, modelFor, parseModels } from "../src/components/province3d/kit.ts";
@@ -202,4 +202,22 @@ test("lan can và trụ chỉ dựng trên cầu, nằm trong bề rộng mặt 
   }
   for (let i = 0; i < piers.length; i += 8) assert.ok(off(piers[i], piers[i + 1]) < 0.01);
   assert.equal(parseSolids(file("cau"), []).length, 5);
+});
+
+test("biển, sông hồ là mặt nước, đất liền và ngoài khung thì không", () => {
+  // Ảnh 2 × 2: biển, sông / đất, đất. Khung vuông 200 m, góc tây bắc ở (-100, 100).
+  const sea = parseSea({ width: 2, data: [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 0, 255, 60, 60, 0, 255] });
+  const box = [-100, 100, 200];
+  assert.equal(onWater(sea, box, -50, 50), true);
+  assert.equal(onWater(sea, box, 50, 50), true);
+  assert.equal(onWater(sea, box, -50, -50), false);
+  assert.equal(onWater(sea, box, 50, -50), false);
+  assert.equal(onWater(sea, box, 500, 0), false);
+  assert.equal(onWater(sea, box, 0, -500), false);
+});
+
+test("khung biển phủ trọn vùng dữ liệu của phường", () => {
+  const [left, top, side] = meta.sea.box;
+  const [x0, y0, x1, y1] = meta.extent;
+  assert.ok(left <= x0 + 0.01 && top >= y1 && left + side >= x1 && top - side <= y0);
 });

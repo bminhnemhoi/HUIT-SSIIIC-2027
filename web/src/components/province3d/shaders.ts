@@ -52,7 +52,7 @@ attribute vec4 aSize; // dài, rộng, cao tường, góc
 attribute vec4 aDepth; // độ sâu ba ngày (m), hạt ngẫu nhiên
 uniform float uGrow;
 /** Trong vùng nhìn gần đã có nhà dựng chi tiết, khối gọn nhường chỗ. */
-bool replaced() { return uNear.z > 1.0 && aDepth.w * 0.98 + 0.01 <= smoothstep(uNear.z, uNear.z * 0.86, distance(aPos.xy, uNear.xy)); }
+bool replaced() { return uNear.z > 1.0 && aDepth.w * 0.98 + 0.01 <= smoothstep(uNear.z, uNear.z * 0.68, distance(aPos.xy, uNear.xy)); }
 float depthNow() { return houseDepth(aDepth.xyz, aFree); }
 float roofRise() { return min(aSize.y * 0.30, 2.9) * (aSize.y > 13.0 ? 0.55 : 1.0); }
 vec3 place(out vec3 local) {
@@ -260,18 +260,8 @@ void main() {
   gl_Position = clipPull(p);
 }`;
 
-export const WATER_FRAG = /* glsl */ `
-precision highp float;
-${COMMON}
-uniform float uRise;
-${FREE}
-${SHADE_GLSL}
-uniform sampler2D uDepth;
-uniform float uTime;
-uniform float uClock;
-uniform float uWaterAlpha;
-varying vec2 vUv2;
-varying vec3 vWorld;
+/** Sóng gió và trời phản chiếu, dùng chung cho nước lũ và mặt biển. */
+const WAVES = /* glsl */ `
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -296,6 +286,21 @@ vec3 skyAt(vec3 r, vec3 p) {
   float low = 1.0 - smoothstep(700.0, 2200.0, uEye.z);
   return mix(blue, vec3(0.84, 0.85, 0.84), mix(0.25, smoothstep(0.30, 0.85, m), low) * 0.7);
 }
+`;
+
+export const WATER_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+uniform float uRise;
+${FREE}
+${SHADE_GLSL}
+uniform sampler2D uDepth;
+uniform float uTime;
+uniform float uClock;
+uniform float uWaterAlpha;
+varying vec2 vUv2;
+varying vec3 vWorld;
+${WAVES}
 void main() {
   vec3 d = texture2D(uDepth, vUv2).rgb * 5.1;
   float w = uTime < 1.0 ? mix(d.r, d.g, uTime) : mix(d.g, d.b, uTime - 1.0);
@@ -422,4 +427,65 @@ void main() {
   float flow = uDashed > 0.5 ? 0.0 : smoothstep(0.75, 1.0, fract(vM * 0.035 - uClock * 0.55));
   vec3 c = mix(uTone, vec3(1.0), core * (0.25 + flow * 0.6));
   gl_FragColor = vec4(c, max(core * 0.96, glow * 0.34) * (uDashed > 0.5 ? 0.8 : 1.0));
+}`;
+
+/** Mặt biển: một tấm phẳng ở cao độ 0, cắt theo đường bờ của bản đồ. Che mây và vệt ghép ảnh có sẵn trong ảnh vệ tinh. */
+export const SEA_VERT = /* glsl */ `
+${DEPTH_VERT}
+uniform float uLift;
+varying vec3 vWorld;
+void main() {
+  vWorld = position + vec3(0.0, 0.0, uLift);
+  gl_Position = clipPull(vWorld);
+}`;
+
+export const SEA_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+uniform sampler2D uSea;
+uniform vec3 uSeaBox; // mép tây, mép bắc, 1 / cạnh
+uniform float uClock;
+varying vec3 vWorld;
+${WAVES}
+void main() {
+  vec2 q = vWorld.xy;
+  vec2 uv = vec2(q.x - uSeaBox.x, uSeaBox.y - q.y) * uSeaBox.z;
+  float s = texture2D(uSea, uv).r + (vnoise(q * 0.05) - 0.5) * 0.18;
+  float soft = clamp(fwidth(s), 0.05, 0.4);
+  float body = smoothstep(0.5 - soft, 0.5 + soft, s);
+  // Ra gần mép khung thì tan vào ảnh nền.
+  vec2 e = min(uv, 1.0 - uv);
+  body *= smoothstep(0.0, 0.12, min(e.x + step(uv.x, 0.5), e.y));
+  if (body < 0.01) discard;
+  vec3 v = normalize(uEye - vWorld);
+  float dist = length(uEye - vWorld);
+  float wide = smoothstep(800.0, 6000.0, dist);
+  float grain = max(length(dFdx(q)), length(dFdy(q)));
+  mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
+  float gust = smoothstep(0.25, 0.75, vnoise(turn * q / vec2(520.0, 190.0) + uClock * 0.01));
+  vec2 g = turn * q * vec2(1.0, 0.34);
+  vec2 g2 = turn * turn * q * vec2(1.0, 0.42);
+  vec2 slope = ripple(g, 64.0, vec2(0.05, 0.02), grain) * 0.030
+             + ripple(g2, 21.0, vec2(0.09, 0.05), grain) * 0.034
+             + ripple(g, 7.0, vec2(-0.14, 0.09), grain) * 0.040
+             + ripple(g2, 2.4, vec2(0.30, -0.12), grain) * 0.044;
+  vec3 n = normalize(vec3(slope * (0.7 + 0.8 * gust), 1.0));
+  // Càng xa bờ càng sẫm: mức ảnh thu nhỏ của bản đồ biển cho biết gần hay xa bờ.
+  float off = smoothstep(0.5, 1.0, textureLod(uSea, uv, 6.0).r);
+  float shore = smoothstep(0.5, 0.98, textureLod(uSea, uv, 3.0).r);
+  vec3 col = mix(vec3(0.33, 0.33, 0.25), vec3(0.115, 0.215, 0.225), shore);
+  col = mix(col, vec3(0.045, 0.125, 0.155), off * 0.85);
+  col *= 0.94 + 0.12 * vnoise(q / 420.0);
+  vec3 r = reflect(-v, n);
+  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  col = mix(col, skyAt(r, vWorld), clamp(0.05 + fres * 0.95, 0.0, 0.8));
+  float glint = max(dot(r, uSun), 0.0);
+  float spec = pow(glint, 300.0) * 1.4 + pow(glint, 30.0) * 0.16;
+  col += vec3(1.0, 0.95, 0.84) * (1.0 - exp(-spec * 1.3)) * 0.32;
+  // Sóng bạc đầu chạy vào bờ.
+  float near = 1.0 - smoothstep(0.55, 0.95, textureLod(uSea, uv, 2.0).r);
+  float line = sin(textureLod(uSea, uv, 3.0).r * 34.0 + uClock * 0.7 + vnoise(q * 0.02) * 5.0) * 0.5 + 0.5;
+  float foam = near * smoothstep(0.62, 0.95, line * 0.75 + vnoise(q * 0.16 + uClock * 0.1) * 0.4);
+  col = mix(col, vec3(0.86, 0.87, 0.84), foam * 0.75 * (1.0 - 0.5 * wide));
+  gl_FragColor = vec4(haze(col, vWorld), body * 0.97);
 }`;

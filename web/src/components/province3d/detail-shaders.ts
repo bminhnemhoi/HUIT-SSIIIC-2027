@@ -15,7 +15,7 @@ float vnoise(vec2 p) {
 export const NEAR = /* glsl */ `
 uniform vec3 uNear; // tâm, bán kính
 // Mỗi căn, mỗi cây đổi nguyên vật ở một khoảng cách riêng, nên không thấy vạch ranh.
-float nearness(vec2 p) { return uNear.z < 1.0 ? 0.0 : smoothstep(uNear.z, uNear.z * 0.86, distance(p, uNear.xy)); }
+float nearness(vec2 p) { return uNear.z < 1.0 ? 0.0 : smoothstep(uNear.z, uNear.z * 0.68, distance(p, uNear.xy)); }
 `;
 
 export const PROJECT = /* glsl */ `

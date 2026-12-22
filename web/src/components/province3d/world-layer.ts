@@ -23,6 +23,7 @@ import {
   Mesh,
   NormalBlending,
   RGBAFormat,
+  RGFormat,
   Scene,
   ShaderMaterial,
   Sphere,
@@ -38,7 +39,7 @@ import { createMaterials } from "./materials";
 import { createMover } from "./mover";
 import { DEPTH_TONE, ROUTE_TONE, SKY, SUN } from "./palette";
 import { createRoofImagery } from "./roof-imagery";
-import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, SHADOW_FRAG, SHADOW_VERT, WATER_FRAG, WATER_VERT } from "./shaders";
+import { BEAM_FRAG, BEAM_VERT, HOUSE_FRAG, HOUSE_VERT, ROUTE_FRAG, ROUTE_VERT, SEA_FRAG, SEA_VERT, SHADOW_FRAG, SHADOW_VERT, WATER_FRAG, WATER_VERT } from "./shaders";
 
 const CHUNK_M = 1200;
 const SHADOW_FAR_M = 4200;
@@ -136,7 +137,15 @@ export function createWorldLayer(
   const eye4 = new Vector4();
   let drawn = { calls: 0, triangles: 0 };
 
+  const [seaLeft, seaTop, seaSide] = meta.sea.box;
+  const seaTex = new DataTexture(world.sea.rg as Uint8Array<ArrayBuffer>, world.sea.size, world.sea.size, RGFormat);
+  seaTex.magFilter = LinearFilter;
+  seaTex.minFilter = LinearMipmapLinearFilter;
+  seaTex.generateMipmaps = true;
+  seaTex.needsUpdate = true;
   const u = {
+    uSea: { value: seaTex },
+    uSeaBox: { value: new Vector3(seaLeft, seaTop, 1 / seaSide) },
     uEye: { value: eye },
     uSun: { value: new Vector3(...SUN).normalize() },
     uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
@@ -310,6 +319,32 @@ export function createWorldLayer(
   waterMesh.frustumCulled = false;
   waterMesh.renderOrder = 1;
   scene.add(waterMesh);
+
+  // Chia lưới để phép kéo nhẹ về phía mắt đúng ở mọi chỗ, không bị nội suy qua cả tấm 40 km.
+  const SEA_N = 160;
+  const seaPos = new Float32Array((SEA_N + 1) ** 2 * 3);
+  const seaIndex: number[] = [];
+  for (let r = 0; r <= SEA_N; r++)
+    for (let c = 0; c <= SEA_N; c++) {
+      const k = r * (SEA_N + 1) + c;
+      seaPos.set([seaLeft + (c / SEA_N) * seaSide, seaTop - (r / SEA_N) * seaSide, 0], k * 3);
+      if (r < SEA_N && c < SEA_N) seaIndex.push(k, k + SEA_N + 1, k + 1, k + 1, k + SEA_N + 1, k + SEA_N + 2);
+    }
+  const seaGeo = new BufferGeometry();
+  seaGeo.setAttribute("position", new BufferAttribute(seaPos, 3));
+  seaGeo.setIndex(seaIndex);
+  const seaMat = new ShaderMaterial({
+    vertexShader: SEA_VERT,
+    fragmentShader: SEA_FRAG,
+    uniforms: u,
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+  });
+  const seaMesh = new Mesh(seaGeo, seaMat);
+  seaMesh.frustumCulled = false;
+  seaMesh.renderOrder = 0.5;
+  scene.add(seaMesh);
 
   const beamGeo = new InstancedBufferGeometry();
   beamGeo.setAttribute("position", new BufferAttribute(new Float32Array([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0]), 3));
@@ -552,9 +587,11 @@ export function createWorldLayer(
       waterGeo.dispose();
       beamGeo.dispose();
       depthTex.dispose();
+      seaTex.dispose();
+      seaGeo.dispose();
       for (const r of Object.values(routes)) dropRoute(r);
       dropRoute(blocked);
-      for (const m of [houseMat, shadowMat, waterMat, beamMat]) m.dispose();
+      for (const m of [houseMat, shadowMat, waterMat, seaMat, beamMat]) m.dispose();
       renderer?.dispose();
       renderer = null;
       map = null;

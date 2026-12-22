@@ -29,7 +29,7 @@ import {
   type IUniform,
   type WebGLRenderer,
 } from "three";
-import { CLASS_DEPTH_M, type World3D } from "./data";
+import { CLASS_DEPTH_M, onWater, type World3D } from "./data";
 import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
@@ -40,7 +40,7 @@ import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "./trees-shader";
 
 const CELL = 150;
 const MAX_HOUSES = 9000;
-const MAX_TREES = 90000;
+const MAX_TREES = 170000;
 const MAX_POLES = 4000;
 /** Thời gian dựng ô trong một khung hình (ms): quanh chỗ đang xem và ở nền. */
 const NEAR_MS = 5;
@@ -48,11 +48,18 @@ const IDLE_MS = 2.5;
 const SHADOW_PX = 4096;
 const TOP_PX = 2048;
 /** Xa hơn mức này (m, từ mắt tới giữa màn) thì chỉ vẽ khối gọn. */
-const FAR_M = 4600;
-const NEAR_MAX_M = 1650;
+const FAR_M = 8200;
+/** Vùng dựng chi tiết quanh giữa màn (m). Ảnh nền mức 16 phủ tới khoảng 3,4 km nên không nới quá mức này. */
+const NEAR_MAX_M = 3300;
+/** Bóng đổ rộng nhất (m): xa hơn thì bóng một căn nhà chỉ còn chừng một điểm ảnh. */
+const SHADOW_MAX_M = 1900;
 /** Nhà cách mắt trong khoảng này (m) dùng mẫu Blender đầy đủ; xa hơn thì bản rút gọn của đúng mẫu đó. */
 const MODEL_M = 240;
 const MAX_MODELS = 420;
+/** Xa hơn nữa (m) thì khuôn gọn, ít tam giác hơn mà nhìn không khác. */
+const BLOCK_M = 1100;
+/** Từ khoảng này (m) cây thưa dần, cây còn lại to lên chút để tán rừng vẫn kín. */
+const THIN_M = 1100;
 const MAX_NEAR_POLES = 300;
 /** Cột điện nhô khỏi đất (m), bằng mẫu Blender. */
 const POLE_M = 7.1;
@@ -88,6 +95,7 @@ export function createDetailLayer(
   const { houses: H, ground, meta, net } = world;
   const [x0, y0, x1, y1] = meta.extent;
   const cols = Math.ceil((x1 - x0) / CELL);
+  const wet = (x: number, y: number) => onWater(world.sea, meta.sea.box, x, y);
   const key = (x: number, y: number) => Math.floor((y - y0) / CELL) * cols + Math.floor((x - x0) / CELL);
   const cells = new Map<number, Cell>();
   const cellAt = (k: number) => {
@@ -190,7 +198,7 @@ export function createDetailLayer(
     };
     for (const i of treeAt.get(k) ?? []) {
       const [x, y, h, r, s] = world.trees.v.subarray(i * 5, i * 5 + 5);
-      if (isFree(x, y, 0.8)) plant(broad(s), x, y, s, r, h, s * 6.28, 0.35);
+      if (!wet(x, y) && isFree(x, y, 0.8)) plant(broad(s), x, y, s, r, h, s * 6.28, 0.35);
     }
     // Chỗ ảnh vệ tinh cho thấy tán xanh thẫm thì trồng thêm cây: vị trí theo ảnh, dáng cây là minh họa.
     const cx = k % cols;
@@ -201,6 +209,8 @@ export function createDetailLayer(
         const s = rand(cx * 31 + a, cy * 17 + b);
         const x = x0 + cx * CELL + (a + 0.15 + 0.7 * s) * gap;
         const y = y0 + cy * CELL + (b + 0.15 + 0.7 * rand(b + s, a)) * gap;
+        // Biển và sông trong ảnh cũng xanh lục như rừng, nên phải hỏi bản đồ trước.
+        if (wet(x, y)) continue;
         const c = roofs.colorAt(x, y, 0);
         if (!c) {
           complete = false;
@@ -272,7 +282,16 @@ export function createDetailLayer(
   treeMat.blendDst = ZeroFactor;
   treeMat.blendSrcAlpha = ZeroFactor;
   treeMat.blendDstAlpha = OneFactor;
-  const groundMat = mat(GROUND_VERT, GROUND_FRAG, roofUniforms);
+  // Cắt cỏ theo đúng mép nước của bản đồ. Chèn từ ngoài để phần vẽ mặt đất không phải biết tới biển và sông.
+  const dryOnly = GROUND_FRAG.replace(
+    "void main() {",
+    `uniform sampler2D uSea;
+uniform vec3 uSeaBox;
+void main() {
+  vec2 seaUv = vec2(vWorld.x - uSeaBox.x, uSeaBox.y - vWorld.y) * uSeaBox.z;
+  if (textureLod(uSea, seaUv, 1.6).r > 0.10 || texture2D(uSea, seaUv).g > 0.4) discard;`,
+  );
+  const groundMat = mat(GROUND_VERT, dryOnly, roofUniforms);
   // Trộn mép vào ảnh nền, nhưng vẫn vẽ trước nhà như vật đặc.
   groundMat.blending = CustomBlending;
   groundMat.blendSrc = SrcAlphaFactor;
@@ -396,7 +415,15 @@ export function createDetailLayer(
     }
   const groundGeo = new BufferGeometry();
   groundGeo.setAttribute("position", new BufferAttribute(groundPos, 3));
-  const GROUND_N = 56;
+  // Ô đất nằm trọn trong biển, sông thì không phủ cỏ.
+  const wetCell = new Uint8Array(ground.w * ground.h);
+  for (let r = 0; r < ground.h; r++)
+    for (let c = 0; c < ground.w; c++) {
+      const x = x0 + (c + half) * gCell;
+      const y = y1 - (r + half) * gCell;
+      wetCell[r * ground.w + c] = wet(x, y) && wet(x + gCell, y) && wet(x, y - gCell) && wet(x + gCell, y - gCell) ? 1 : 0;
+    }
+  const GROUND_N = Math.ceil(NEAR_MAX_M / gCell) + 2;
   const groundIndex = new BufferAttribute(new Uint32Array((GROUND_N * 2) ** 2 * 6), 1);
   groundIndex.setUsage(DynamicDrawUsage);
   groundGeo.setIndex(groundIndex);
@@ -429,8 +456,9 @@ export function createDetailLayer(
         let use: number = kit;
         if (modelsReady) {
           const m = modelFor(kit, H.length[i], H.width[i], { r: tone[i * 3], g: tone[i * 3 + 1], b: tone[i * 3 + 2] });
-          const full = nk[KIT_COUNT + m] < MAX_MODELS && Math.hypot(H.x[i] - eye.x, H.y[i] - eye.y, H.ground[i] - eye.z) < MODEL_M;
-          if (m >= 0) use = KIT_COUNT + m + (full ? 0 : MODEL_COUNT);
+          const d = Math.hypot(H.x[i] - eye.x, H.y[i] - eye.y, H.ground[i] - eye.z);
+          const full = nk[KIT_COUNT + m] < MAX_MODELS && d < MODEL_M;
+          if (m >= 0 && d < BLOCK_M) use = KIT_COUNT + m + (full ? 0 : MODEL_COUNT);
         }
         const j = nk[use];
         if (j >= kits[use].max) continue;
@@ -447,10 +475,15 @@ export function createDetailLayer(
       for (const name of ["trees", "poles"] as const) {
         const src = b[name];
         const t = plants[name];
-        const n = Math.min(src.length / 8, t.max - np[name]);
+        const n = src.length / 8;
+        // Mỗi ô 150 m chung một mức thưa, tính từ mắt.
+        const far = Math.hypot(mx + cx - eye.x, my + cy - eye.y, eye.z);
+        const keep = name === "trees" ? Math.min(Math.max(THIN_M / far, 0.3), 1) : 1;
+        const grow = Math.min(1 / Math.sqrt(keep), 1.55);
         let j = np[name] * 4;
         let kept = 0;
-        for (let q = 0; q < n * 8; q += 8) {
+        for (let q = 0; q < n * 8 && np[name] + kept < t.max; q += 8) {
+          if (keep < 1 && ((src[q + 3] % 1) * 13.7) % 1 > keep) continue;
           // Cột điện gần mắt dùng mẫu đầy đủ, quay cần đèn ra phía đường.
           if (name === "poles" && solidsReady && ns.poles < MAX_NEAR_POLES && Math.hypot(src[q] - eye.x, src[q + 1] - eye.y, src[q + 2] - eye.z) < MODEL_M) {
             solids.poles.at.setXYZW(ns.poles, src[q], src[q + 1], src[q + 2], src[q + 6] - Math.PI / 2);
@@ -459,6 +492,10 @@ export function createDetailLayer(
           }
           t.at.array.set(src.subarray(q, q + 4), j);
           t.shape.array.set(src.subarray(q + 4, q + 8), j);
+          if (keep < 1) {
+            t.shape.array[j] *= grow;
+            t.shape.array[j + 1] *= 1 + (grow - 1) * 0.35;
+          }
           j += 4;
           kept++;
         }
@@ -499,6 +536,7 @@ export function createDetailLayer(
     for (let rr = Math.max(ri - n, 0); rr < Math.min(ri + n, ground.h - 1); rr++)
       for (let cc = Math.max(ci - n, 0); cc < Math.min(ci + n, ground.w - 1); cc++) {
         const a = rr * ground.w + cc;
+        if (wetCell[a]) continue;
         const d = a + ground.w;
         for (const v of [a, d, a + 1, a + 1, d, d + 1]) groundIndex.array[q++] = v;
       }
@@ -520,7 +558,7 @@ export function createDetailLayer(
     for (const pass of passes) {
       const down = pass === top;
       const dir = down ? new Vector3(0, 0, 1) : (u.uSun.value as Vector3);
-      const reach = pass === wide ? filled.r * 1.02 : sharp;
+      const reach = pass === wide ? Math.min(filled.r * 1.02, SHADOW_MAX_M) : sharp;
       Object.assign(sunCam, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: down ? 401 : 3601 });
       sunCam.up.set(0, down ? 1 : 0, down ? 0 : 1);
       sunCam.position.copy(c).addScaledVector(dir, down ? 200 : 1800);
@@ -580,7 +618,7 @@ export function createDetailLayer(
         for (const t of [...kits, ...plantSets]) t.mesh.visible = false;
         return idle();
       }
-      const radius = Math.min(Math.max(far * 1.15, 620), NEAR_MAX_M) * Math.min((FAR_M - far) / 900, 1);
+      const radius = Math.min(Math.max(far * 1.15, 620), NEAR_MAX_M) * Math.min((FAR_M - far) / 1600, 1);
       const version = roofs.version();
       const want: [number, number][] = [];
       const n = Math.ceil(radius / CELL);
