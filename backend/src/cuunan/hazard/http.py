@@ -21,6 +21,7 @@ ALLOWED_HOSTS = frozenset(
         "www.gdacs.org",
     }
 )
+Transport = httpx.BaseTransport  # mọi lời gọi mạng của lớp thiên tai chỉ đi qua tệp này
 JSON_MAX = 8 * 1024 * 1024
 
 

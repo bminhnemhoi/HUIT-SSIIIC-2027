@@ -238,6 +238,9 @@ def clip(
     coverage: CoverageCollection, data: FloodCollection, bbox: BBox
 ) -> tuple[CoverageCollection | None, FloodCollection | None]:
     """Cắt theo khung đang xem. Khung không có chỗ nào được quan sát thì trả ``(None, None)``."""
+    w, s, e, n = NATIONAL_FLOOD
+    if bbox[0] <= w and bbox[1] <= s and bbox[2] >= e and bbox[3] >= n:
+        return coverage, data  # xem cả nước: không có gì phải cắt
     box = shapely.box(*bbox)
 
     def cut(geom: MultiPolygonGeometry) -> BaseGeometry:

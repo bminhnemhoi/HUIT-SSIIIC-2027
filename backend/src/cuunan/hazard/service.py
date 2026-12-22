@@ -19,13 +19,12 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Self
 
-import httpx
 from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError, model_validator
 
 from cuunan.config import OperatingMode, Settings
 from cuunan.hazard import flood, storm, weather
 from cuunan.hazard.frames import NATIONAL_FRAME, BBox, Frame, frame_for
-from cuunan.hazard.http import Fetcher, SourceError
+from cuunan.hazard.http import Fetcher, SourceError, Transport
 from cuunan.hazard.models import (
     CoverageCollection,
     FloodCollection,
@@ -101,7 +100,7 @@ def write_entry(folder: Path, entry: Entry) -> None:
     fd, tmp = tempfile.mkstemp(prefix=".ghi-", suffix=".tmp", dir=folder)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(entry.model_dump_json(exclude_none=True) + "\n")
+            fh.write(entry.model_dump_json() + "\n")
         os.replace(tmp, folder / _file_name(entry.kind, entry.frame))
     finally:
         Path(tmp).unlink(missing_ok=True)
@@ -156,7 +155,7 @@ class HazardService:
         settings: Settings,
         mode: Callable[[], OperatingMode],
         *,
-        transport: httpx.BaseTransport | None = None,
+        transport: Transport | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._mode, self._enabled = mode, settings.hazard_live
