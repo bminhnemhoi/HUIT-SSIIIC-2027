@@ -14,12 +14,21 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
         return None  # bước đề xuất của bộ giải thuộc POL-010; POL-004 xét lệnh giao sau khi chỉ huy duyệt
     if action.actor_kind != ActorKind.HUMAN or action.actor_role != Role.CHI_HUY:
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Chỉ người chỉ huy mới được giao nhiệm vụ"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Chỉ người chỉ huy mới được giao nhiệm vụ",
+            reason_code="DISPATCH_NOT_COMMANDER",
         )
     if action.payload.get("plan_status") != "DA_DUYET" or not action.payload.get("approver_id"):
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Kế hoạch điều động chưa được duyệt"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Kế hoạch điều động chưa được duyệt",
+            reason_code="DISPATCH_PLAN_UNAPPROVED",
         )
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Kế hoạch đã được chỉ huy duyệt"
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi="Kế hoạch đã được chỉ huy duyệt",
+        reason_code="DISPATCH_PLAN_APPROVED",
     )

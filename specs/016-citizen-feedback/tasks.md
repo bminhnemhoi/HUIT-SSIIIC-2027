@@ -306,7 +306,7 @@ Tuần 4 (03–07/01): hướng dẫn chờ, pin, bộ mẫu, chặn dò mã, đ
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
 | AC-F16-01 | `backend/tests/test_citizen_feedback.py::test_en_route_message_sent` | T006 |
-| AC-F16-02 | `backend/tests/test_center_flow.py::test_no_eta_promise_before_en_route`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked` (cả hai do F18 viết) | T009, T011 |
+| AC-F16-02 | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked` (cả hai do F18 viết) | T009, T011 |
 | AC-F16-03 | `backend/tests/test_api.py::test_ticket_reply_has_only_public_fields` | T012, T014 |
 | AC-F16-04 | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-05 | `backend/tests/test_citizen_feedback.py::test_assigned_message_has_no_eta` | T007, T009 |

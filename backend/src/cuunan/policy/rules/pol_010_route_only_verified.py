@@ -19,10 +19,14 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
         return None
     if action.payload.get("verified") is True:
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Sự vụ đã qua bước kiểm chứng"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHO_PHEP,
+            reason_vi="Sự vụ đã qua bước kiểm chứng",
+            reason_code="DISPATCH_INCIDENT_VERIFIED",
         )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHAN,
         reason_vi="Sự vụ chưa qua bước kiểm chứng, chưa đưa vào phương án điều động",
+        reason_code="DISPATCH_INCIDENT_UNVERIFIED",
     )

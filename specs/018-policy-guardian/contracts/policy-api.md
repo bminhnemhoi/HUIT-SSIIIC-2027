@@ -5,7 +5,7 @@
 Danh tính demo GĐ0: header `X-Actor-Id` và `X-Actor-Role` (`backend/src/cuunan/api/deps.py`). Đây không phải
 xác thực; F26 thay ở GĐ1. Mọi ví dụ dùng mã cán bộ tổng hợp.
 
-## 1. Lỗi chính sách (đã có, giữ nguyên)
+## 1. Lỗi chính sách (đã có; thêm `reason_codes` ngày 23/12/2026)
 
 Mọi điểm cuối gọi `policy.enforce` trả về khi kết quả khác CHO_PHEP:
 
@@ -16,12 +16,16 @@ Content-Type: application/json
 {
   "detail": "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt",
   "verdict": "HOI_NGUOI",
-  "rules": ["POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"]
+  "rules": ["POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"],
+  "reason_codes": ["REPORT_RELEASE_NEEDS_COMMANDER"]
 }
 ```
 
 - `verdict`: `CHAN` hoặc `HOI_NGUOI`.
 - `rules`: các chuỗi "mã luật: lý do" của luật có kết quả bằng kết quả cuối (`PolicyDecision.reasons_vi`).
+- `reason_codes` (thêm ngày 23/12/2026, F18 T060): mã lý do của đúng các luật trong `rules`, cùng thứ tự
+  (`PolicyDecision.reason_codes`). Giao diện dịch lý do theo khóa `policy.<reason_code>` (F43). Bảng mã ở `docs/POLICY.md`,
+  mục "Mã lý do". Khóa mới chỉ thêm vào, bên đọc cũ không phải đổi gì.
 - Giao diện hiện "Lá chắn chính sách: cần người có thẩm quyền" (`web/src/lib/api/client.ts`, `describeError`).
 - Không có danh tính: 401 `thiếu X-Actor-Id / X-Actor-Role (bản demo)`; vai trò lạ: 400.
 
@@ -69,7 +73,7 @@ Danh tính bắt buộc; mọi vai trò xem được, chỉ `chi_huy` quyết đ
     "incident_id": null,
     "requested_by": "human:truc-xa-demo",
     "requested_at": "2025-11-19T21:40:00+07:00",
-    "rules": [{"rule_id": "POL-006", "verdict": "HOI_NGUOI", "reason_vi": "Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"}],
+    "rules": [{"rule_id": "POL-006", "verdict": "HOI_NGUOI", "reason_vi": "Gửi báo cáo ra ngoài cần chỉ huy ký duyệt", "reason_code": "REPORT_RELEASE_NEEDS_COMMANDER"}],
     "status": "CHO"
   }
 ]

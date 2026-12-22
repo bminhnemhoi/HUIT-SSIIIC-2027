@@ -18,9 +18,15 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     if action.action != "DAT_TRANG_THAI" or action.payload.get("to") != "CONFIRMED":
         return None
     if action.payload.get("has_successful_callback") is True:  # chỉ đúng True, không nhận "true" hay 1
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Đã có gọi lại xác nhận")
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHO_PHEP,
+            reason_vi="Đã có gọi lại xác nhận",
+            reason_code="CALLBACK_CONFIRMED",
+        )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHAN,
         reason_vi="Chỉ gọi lại xác nhận thành công mới được đặt đã xác minh",
+        reason_code="CALLBACK_REQUIRED",
     )

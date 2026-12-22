@@ -20,11 +20,18 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
             rule_id=RULE_ID,
             verdict=Verdict.CHAN,
             reason_vi="Tin điểm danh chỉ gửi khi người chỉ huy đã duyệt đợt",
+            reason_code="CHECKIN_APPROVER_MISSING",
         )
     if p.get("round_state") != "da_duyet":
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Đợt điểm danh không ở trạng thái đã duyệt"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Đợt điểm danh không ở trạng thái đã duyệt",
+            reason_code="CHECKIN_ROUND_NOT_APPROVED",
         )
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi=f"Đợt {p.get('round_id')} do người chỉ huy duyệt"
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi=f"Đợt {p.get('round_id')} do người chỉ huy duyệt",
+        reason_code="CHECKIN_ROUND_APPROVED",
     )

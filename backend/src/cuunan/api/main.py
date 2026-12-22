@@ -264,6 +264,7 @@ async def _policy(_: Request, exc: PolicyViolationError) -> Response:
         "detail": str(exc),
         "verdict": exc.decision.verdict.value,
         "rules": exc.decision.reasons_vi,
+        "reason_codes": exc.decision.reason_codes,  # F18 T060: cùng thứ tự với ``rules``
     }
     if exc.pending_action_id:  # F18 T044: hành động đã vào hàng "Chờ người có thẩm quyền"
         body["action_id"] = exc.pending_action_id

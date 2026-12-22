@@ -24,8 +24,8 @@ from cuunan.policy.pii_patterns import has_coordinates, has_person_name, has_pho
 RULE_ID = "POL-007"
 
 
-def _chan(reason: str) -> PolicyVerdict:
-    return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason)
+def _chan(reason: str, *, reason_code: str) -> PolicyVerdict:
+    return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason, reason_code=reason_code)
 
 
 def evaluate(action: ProposedAction) -> PolicyVerdict | None:
@@ -34,21 +34,31 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     p = action.payload
     mode = str(p.get("mode", "OFFLINE"))
     if mode == "OFFLINE":
-        return _chan("Chế độ OFFLINE: không gọi dịch vụ bản đồ bên ngoài")
+        return _chan("Chế độ OFFLINE: không gọi dịch vụ bản đồ bên ngoài", reason_code="GEO_OFFLINE")
     if mode == "DEGRADED" and not p.get("allow_degraded", False):
-        return _chan("Chế độ DEGRADED: chỉ dùng bộ đệm, chưa cho phép gọi dịch vụ bản đồ trực tiếp")
+        return _chan(
+            "Chế độ DEGRADED: chỉ dùng bộ đệm, chưa cho phép gọi dịch vụ bản đồ trực tiếp",
+            reason_code="GEO_DEGRADED_CACHE_ONLY",
+        )
     if mode not in {"ONLINE", "DEGRADED"}:
-        return _chan(f"Chế độ vận hành không hợp lệ: {mode[:20]}")
+        return _chan(f"Chế độ vận hành không hợp lệ: {mode[:20]}", reason_code="GEO_MODE_INVALID")
     query = str(p.get("query", ""))
     if has_phone_or_email(query):
-        return _chan("Truy vấn bản đồ còn SĐT/email: không gửi ra ngoài")
+        return _chan("Truy vấn bản đồ còn SĐT/email: không gửi ra ngoài", reason_code="GEO_QUERY_CONTACT")
     if has_person_name(query):
         return _chan(
-            "Truy vấn bản đồ có dáng tên người (danh xưng + tên, hoặc họ tên đầy đủ): không gửi ra ngoài"
+            "Truy vấn bản đồ có dáng tên người (danh xưng + tên, hoặc họ tên đầy đủ): không gửi ra ngoài",
+            reason_code="GEO_QUERY_PERSON_NAME",
         )
     coords = bool(p.get("has_coords", False)) or has_coordinates(query)
     if coords and not p.get("allow_coords", False):
-        return _chan("Tọa độ người dân là dữ liệu nhạy cảm: cấu hình chưa cho phép gửi ra ngoài")
+        return _chan(
+            "Tọa độ người dân là dữ liệu nhạy cảm: cấu hình chưa cho phép gửi ra ngoài",
+            reason_code="GEO_COORDS_NOT_ALLOWED",
+        )
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Chỉ gửi địa danh đã tách khỏi dữ liệu cá nhân"
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi="Chỉ gửi địa danh đã tách khỏi dữ liệu cá nhân",
+        reason_code="GEO_PLACE_ONLY",
     )

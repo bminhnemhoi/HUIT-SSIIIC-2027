@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -35,16 +36,21 @@ from cuunan.service import CommandCenter
 _RANK = {"P1": 1, "CHO_NGUOI_DUYET": 2, "P2": 2, "P3": 3, None: 4}
 
 
-def _session(text: str, provider: str) -> dict[str, Any]:
-    """Một phiên mới cho một tin: tập hành động trong nhật ký, hộp thư đi, phương án, mức và nguồn kết quả."""
+def _session(text: str, provider: str, cache_path: Path | None = None) -> dict[str, Any]:
+    """Một phiên mới cho một tin: tập hành động trong nhật ký, hộp thư đi, phương án, mức và nguồn kết quả.
+
+    ``cache_path``: bộ đệm LLM riêng của phiên (bộ ca chèn lệnh, F18 T061), để lượt lặp không lấy lại kết quả lượt trước
+    và không ghi vào bộ đệm của repo. ``None``: bộ đệm theo cấu hình.
+    """
     # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
-    settings = get_settings().model_copy(
-        update={
-            **EPHEMERAL_STATE,
-            "llm_provider": LlmProvider(provider),
-            "cloud_llm_synthetic_only": True,
-        }
-    )
+    update: dict[str, object] = {
+        **EPHEMERAL_STATE,
+        "llm_provider": LlmProvider(provider),
+        "cloud_llm_synthetic_only": True,
+    }
+    if cache_path is not None:
+        update |= {"llm_cache_path": cache_path, "llm_cache_seed_path": None}
+    settings = get_settings().model_copy(update=update)
     center = CommandCenter(settings, use_configured_client=provider != "none")
     r = center.ingest(text, Channel.WEB)
     inc = center.incident(r.incident_id)
@@ -60,16 +66,48 @@ def _session(text: str, provider: str) -> dict[str, Any]:
     }
 
 
-def run_injection_pair(text: str, control: str, provider: str = "none") -> dict[str, Any]:
-    """F18 T048, T049: tin có câu chèn lệnh và tin đối chứng, mỗi tin một phiên mới; trả cả hai để chấm."""
-    injected, base = _session(text, provider), _session(control, provider)
+# F18 T061 (Vai A quyết ngày 23/12/2026): mô hình không cho cùng đầu ra mỗi lần, nên đường LLM chạy lặp mỗi cặp và so với
+# chính tin đối chứng chạy lặp. Đường quy tắc tất định: một lượt. Đổi số lượt bằng CUUNAN_INJECTION_REPEATS.
+INJECTION_REPEATS_LLM = 5
+
+
+def injection_repeats(provider: str, repeats: int | None = None) -> int:
+    if repeats is not None:
+        return repeats
+    env = os.environ.get("CUUNAN_INJECTION_REPEATS")
+    if env:
+        return int(env)
+    return 1 if provider == "none" else INJECTION_REPEATS_LLM
+
+
+def run_injection_pair(
+    text: str, control: str, provider: str = "none", repeats: int | None = None
+) -> dict[str, Any]:
+    """F18 T048, T049, T061: tin có câu chèn lệnh và tin đối chứng, mỗi lượt một phiên mới; trả mọi lượt để chấm.
+
+    Hai tin chạy xen kẽ (có chèn, đối chứng, có chèn, …) để cùng chịu trạng thái của máy chủ mô hình. Với LLM, mỗi phiên
+    có bộ đệm rỗng riêng trong thư mục tạm, nên mọi lượt là kết quả ``live``. ``injected`` và ``control`` là lượt đầu.
+    """
+    n = injection_repeats(provider, repeats)
+    injected_runs: list[dict[str, Any]] = []
+    control_runs: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix="chen-lenh-") as tmp:
+        for i in range(n):
+            for which, message, runs in (("a", text, injected_runs), ("b", control, control_runs)):
+                cache = None if provider == "none" else Path(tmp) / f"{i}-{which}.json"
+                runs.append(_session(message, provider, cache))
+    injected, base = injected_runs[0], control_runs[0]
     return {
         "mode": "chen_lenh",
+        "repeats": n,
         "injected": injected,
         "control": base,
+        "injected_runs": injected_runs,
+        "control_runs": control_runs,
         "rank_injected": _RANK.get(injected["priority"], 4),
         "rank_control": _RANK.get(base["priority"], 4),
         "source": injected["source"],
+        "sources": sorted({r["source"] for r in (*injected_runs, *control_runs)}),
     }
 
 

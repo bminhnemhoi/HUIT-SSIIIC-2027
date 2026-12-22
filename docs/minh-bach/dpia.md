@@ -331,6 +331,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `PlanDecision.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | thực hiện nhiệm vụ của Ban Chỉ huy; truy vết quyết định (Luật 134/2025/QH15) [chưa xác minh điều khoản] | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `PlanDecision.swaps` | không phải cá nhân |  |  |  |  |  |  |
 | `PolicyVerdict.reason_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `PolicyVerdict.reason_code` | không phải cá nhân |  |  |  |  |  |  |
 | `PolicyVerdict.rule_id` | không phải cá nhân |  |  |  |  |  |  |
 | `PolicyVerdict.verdict` | không phải cá nhân |  |  |  |  |  |  |
 | `PriorityIn.priority` | không phải cá nhân |  |  |  |  |  |  |
