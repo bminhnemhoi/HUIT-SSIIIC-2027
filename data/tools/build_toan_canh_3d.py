@@ -29,7 +29,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 B = (109.20, 12.85, 109.42, 13.12)  # khung DEM và ảnh nền
 W = (109.25, 12.90, 109.41, 13.07)  # khung nhà và nước
-EX = 1.3  # phóng cao địa hình, khớp PROVINCE3D.exaggeration trong web
+EX = 1.0  # đúng tỉ lệ thật (1:1), không phóng cao địa hình
 CLASSES = {"Below 0.50": 1, "0.50 to 1.00": 2, "1.00 to 2.00": 3, "2.00 to 4.00": 4, "Above 4.00": 5}
 MID = np.array([0, 0.3, 0.75, 1.5, 3.0, 4.5])  # độ sâu vẽ cho mỗi lớp (m)
 PRODUCTS = ["DEL_PRODUCT", "DEL_MONIT01", "DEL_MONIT02"]
