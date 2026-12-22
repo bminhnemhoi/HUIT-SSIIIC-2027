@@ -189,7 +189,7 @@ trong nước (đang làm — nhánh feat/goong-geo) khi được gộp.
 
 ## Phase 8: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T070 [GĐ1] [Vai A] [~1h] Chạy quickstart.md bước 1 đến 5 khi chặn mạng; đo thời gian lệnh build (SC-004) và ghi kết quả có nhãn đã đo; cập nhật trạng thái từng phần trong mục lục và cột Hiện trạng của spec — docs/minh-bach/README.md, specs/028-transparency-pack/spec.md — DoD: lệnh check thoát 0; mục lục khớp tệp có thật
+- [ ] T070 [GĐ1] [Vai A] [~1h] Chạy quickstart.md bước 1 đến 5 khi chặn mạng; đo thời gian lệnh build (SC-004) và ghi kết quả có nhãn đã đo; cập nhật trạng thái từng phần trong mục lục và cột Hiện trạng của spec — docs/minh-bach/README.md, specs/028-transparency-pack/spec.md — DoD: lệnh check thoát 0; mục lục khớp tệp có thật Cập nhật 23/12 (Claude, chưa đủ DoD nên chưa đánh dấu): bước 1, 3, 4, 5 đã chạy. Socket bị chặn trong tiến trình Python, không tắt mạng cả máy. `build` 1,16 và 1,13 giây, hai lần cho ba tệp giống nhau từng byte (SC-004, mục tiêu ≤ 60 giây). Bước 4 hỏng vì lệnh versions chỉ đọc JSONL trong khi nhật ký lưu bền đã là SQLite từ F02 T016; đã sửa kèm kiểm thử đỏ trước (d557e8c), quickstart sửa theo. `check` thoát 2 vì T018 chờ Vai A duyệt, nên DoD chưa đạt; bảng phụ thuộc và bảng phiên bản đã sinh lại.
 - [ ] T071 [GĐ1] [Vai A] [~1h] Tập trả lời bộ câu hỏi pháp lý của báo cáo dự án mục 12 bằng cách chỉ tới mục của gói; ghi biên bản (SC-007) — docs/minh-bach/README.md — DoD: biên bản có mọi câu hỏi pháp lý, mỗi câu chỉ tới một mục; câu chưa trả lời được thành việc mới
 
 ---

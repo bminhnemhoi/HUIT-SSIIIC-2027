@@ -2,9 +2,9 @@
 
 > Sinh bằng `uv run --project backend python tools/transparency_pack.py deps`; không sửa tay. Kiểm lệch bằng lệnh `check` (F28).
 
-- Tệp khóa Python: `backend/uv.lock`, SHA-256 `b22b77be707a274d7ce292caf58110a097d9585f8afb46ce73c537aab13b6f27`
-- Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `311bef477027c1cbf75b08d7899be12ed46112567f532b8b4f7bd2c8048829cf`
-- Tổng: 83 gói Python, 703 gói Node; cấm 0, cần duyệt 2, chưa xác định 125.
+- Tệp khóa Python: `backend/uv.lock`, SHA-256 `d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7`
+- Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `5f022fb5d06b74764fbeb254e2af0444e9f6bf75d1f2ba1b3a67d6455d0915d7`
+- Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 2, chưa xác định 127.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
 - "chưa xác định": gói không khai mã SPDX, chỉ có nhãn mơ hồ hoặc văn bản tự do; công cụ không đoán, Vai A ánh xạ trong `docs/minh-bach/giay-phep-anh-xa.json` sau khi đọc tệp giấy phép của gói.
 
@@ -29,6 +29,7 @@
 | fastapi | 0.166.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | geographiclib | 2.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | geopy | 2.5.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| googleapis-common-protos | 1.76.0 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | h11 | 0.16.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | httpcore | 1.0.9 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | httpcore2 | 2.18.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform != 'emscripten' |  |  |
@@ -52,12 +53,21 @@
 | nodeenv | 1.12.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | numpy | 2.5.5 | san-pham | không | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-api | 1.46.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-exporter-http-transport | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-exporter-otlp-common | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-exporter-otlp-proto-common | 1.46.1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-exporter-otlp-proto-http | 1.46.1 | tuy-chon | có | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-proto | 1.46.1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-sdk | 1.46.1 | tuy-chon | có | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| opentelemetry-semantic-conventions | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | orjson | 3.13.0 | san-pham | không | MPL-2.0 AND (Apache-2.0 OR MIT) | siêu dữ liệu | cho-phep |  |  |  |
 | ormsgpack | 1.13.1 | san-pham | không | Apache-2.0 OR MIT | siêu dữ liệu | cho-phep |  |  |  |
 | packaging | 26.4 | san-pham | không | Apache-2.0 OR BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | pandas | 3.1.2 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | pg8000 | 1.31.8 | tuy-chon | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| pillow | 13.0.0 | san-pham | có | MIT-CMU | siêu dữ liệu | cho-phep |  |  |  |
 | pluggy | 1.7.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| protobuf | 7.37.0 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | pydantic | 2.14.4 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pydantic-core | 2.50.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pydantic-settings | 2.16.4 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -84,7 +94,6 @@
 | typing-extensions | 4.16.0 | san-pham | không | PSF-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | typing-inspection | 0.4.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tzdata | 2026.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| unidecode | 1.4.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | urllib3 | 2.8.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | uuid-utils | 0.20.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | uvicorn | 0.56.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
@@ -131,6 +140,7 @@
 | @babel/types | 7.29.17 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @cacheable/memory | 2.2.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @cacheable/utils | 2.5.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @dimforge/rapier3d-compat | 0.12.0 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @dotenvx/dotenvx | 1.75.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | @dotenvx/primitives | 0.8.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | @emnapi/runtime | 1.11.3 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
@@ -147,6 +157,7 @@
 | @floating-ui/react-dom | 2.1.9 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @floating-ui/utils | 0.2.12 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @fontsource/be-vietnam-pro | 5.3.1 | san-pham | có | OFL-1.1 | siêu dữ liệu | cho-phep |  |  |  |
+| @gsap/react | 2.1.2 | san-pham | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | @humanfs/core | 0.19.2 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @humanfs/node | 0.16.8 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @humanfs/types | 0.15.0 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
@@ -309,7 +320,10 @@
 | @tailwindcss/turbopack | 4.3.3 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @tanstack/query-core | 5.108.7 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @tanstack/react-query | 5.108.7 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @tanstack/react-virtual | 3.15.3 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @tanstack/virtual-core | 3.22.1 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @ts-morph/common | 0.29.1 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @tweenjs/tween.js | 23.1.3 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @types/esrecurse | 4.3.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @types/estree | 1.0.11 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @types/geojson | 7946.0.16 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -318,7 +332,10 @@
 | @types/node | 20.19.43 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @types/react | 19.3.3 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @types/react-dom | 19.3.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @types/stats.js | 0.17.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @types/three | 0.187.0 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @types/validate-npm-package-name | 4.0.2 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| @types/webxr | 0.5.24 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @typescript-eslint/eslint-plugin | 8.75.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @typescript-eslint/parser | 8.75.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @typescript-eslint/project-service | 8.75.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -409,6 +426,7 @@
 | convert-source-map | 2.0.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | cross-spawn | 7.1.2 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | csstype | 3.2.4 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| culori | 4.0.2 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | damerau-levenshtein | 1.0.8 | phat-trien | không | BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | data-view-buffer | 1.0.2 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | data-view-byte-length | 1.0.2 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -510,6 +528,7 @@
 | globalthis | 1.0.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | gopd | 1.2.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | graceful-fs | 4.2.12 | san-pham | không | BlueOak-1.0.0 | siêu dữ liệu | cho-phep |  |  |  |
+| gsap | 3.15.1 | san-pham | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | has-bigints | 1.1.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | has-property-descriptors | 1.0.2 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | has-proto | 1.2.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -620,6 +639,7 @@
 | math-intrinsics | 1.1.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | merge-stream | 2.0.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | merge2 | 1.4.1 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| meshoptimizer | 1.1.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | micromatch | 4.0.8 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | mimic-fn | 2.1.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | mimic-fn | 3.1.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -755,6 +775,7 @@
 | systeminformation | 5.33.32 | san-pham | không | chưa xác định | không có | chua-xac-dinh | os: darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android |  |  |
 | tailwindcss | 4.3.3 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tapable | 2.3.6 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| three | 0.187.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tiny-invariant | 1.3.3 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tinyglobby | 0.2.17 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tinyqueue | 3.0.0 | san-pham | không | ISC | siêu dữ liệu | cho-phep |  |  |  |
