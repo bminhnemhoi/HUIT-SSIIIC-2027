@@ -4,7 +4,7 @@ Hợp đồng: ``specs/028-transparency-pack/contracts/transparency-pack-cli.md`
 
 Cách dùng (từ gốc repo):
   uv run --project backend python tools/transparency_pack.py deps [--node-licenses web-licenses.json]
-  uv run --project backend python tools/transparency_pack.py versions [--ledger backend/data/ledger.jsonl]
+  uv run --project backend python tools/transparency_pack.py versions [--ledger backend/.state/ledger.sqlite3]
   uv run --project backend python tools/transparency_pack.py check [--only deps|dpia|datasheet]
   uv run --project backend python tools/transparency_pack.py build
 
@@ -27,9 +27,11 @@ import importlib.util
 import inspect
 import json
 import re
+import sqlite3
 import sys
 import tomllib
 from collections.abc import Iterable, Sequence
+from contextlib import closing
 from dataclasses import dataclass, field
 from importlib import metadata
 from pathlib import Path
@@ -639,14 +641,33 @@ def code_versions() -> list[tuple[str, str, str]]:
     ]
 
 
+def _ledger_lines(path: Path) -> list[str]:
+    """Bản ghi của nhật ký, mỗi bản ghi một chuỗi JSON theo số thứ tự.
+
+    Nhận tệp JSONL hoặc kho SQLite của F02 T016 (``.sqlite3``, ``.sqlite``, ``.db``). Kho không bao giờ mở để ghi,
+    nên lệnh không tạo kho rỗng và không đổi tệp; trigger chặn sửa của kho không thay cho phép kiểm băm phía sau.
+    """
+    from cuunan.ledger.store import is_store_path
+
+    try:
+        if is_store_path(path):
+            if not path.is_file():
+                raise FileNotFoundError(f"không có tệp {path}")
+            # Không có tệp -wal thì không ai đang ghi: mở bất biến, SQLite không tạo tệp phụ -wal, -shm. Có tệp -wal
+            # (máy chủ đang chạy hay vừa dừng đột ngột) thì mở chỉ đọc để đọc cả phần chưa gộp vào tệp chính.
+            mode = "mode=ro" if path.with_name(path.name + "-wal").exists() else "immutable=1"
+            with closing(sqlite3.connect(f"{path.resolve().as_uri()}?{mode}", uri=True)) as db:
+                return [row[0] for row in db.execute("SELECT entry_json FROM decision_log ORDER BY seq")]
+        return [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except (OSError, UnicodeDecodeError, sqlite3.Error) as exc:
+        raise InputError(f"KHÔNG ĐỌC ĐƯỢC: {_rel(path)} ({exc})") from exc
+
+
 def read_ledger_versions(path: Path) -> tuple[dict[tuple[str, str], list[str]], int, str]:
     """Kiểm chuỗi rồi gom (loại, giá trị) → các mốc ``at``; chỉ đọc khóa được phép và ``payload.policy_version``."""
     from cuunan.ledger.ledger import verify_lines
 
-    try:
-        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    except (OSError, UnicodeDecodeError) as exc:
-        raise InputError(f"KHÔNG ĐỌC ĐƯỢC: {_rel(path)} ({exc})") from exc
+    lines = _ledger_lines(path)
     hashes = verify_lines(lines)  # ném LedgerIntegrityError với seq đứt đầu tiên
     seen: dict[tuple[str, str], list[str]] = {}
     for line in lines:
@@ -1316,6 +1337,115 @@ def retention_problems(text: str) -> list[str]:
         elif not low.startswith("đã thực thi") and not _FEATURE_ID_RE.search(status):
             said = status.split("(")[0].strip()
             problems.append(f"{tag}'{data_class}': {said} mà không nêu tính năng chịu trách nhiệm")
+    return problems
+
+
+# ------------------------------------------------------------------------------------------------ ghi công
+ATTRIBUTION_LICENCES = ("ODbL", "CC BY-IGO")
+ATTRIBUTION_STATUSES = ("đang dùng", "thiếu ghi công", "chưa dùng")
+_WEB_PATH_RE = re.compile(r"`(web/[\w./\[\]-]+)`")
+
+
+def attribution_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Mục ghi công của AC-F28-18 (F28 T050, T053).
+
+    Mỗi nguồn đang dùng có giấy phép, câu ghi công, nơi hiển thị là tệp có thật trong ``web/`` và chuỗi ghi công mà
+    tệp đó thật sự chứa; nguồn chưa dùng nêu tính năng sẽ đưa vào; nguồn đang dùng mà giao diện chưa ghi công thì ghi
+    "thiếu ghi công" kèm tính năng phải sửa. Có nguồn ODbL và CC BY-IGO. Có mục rủi ro chủ quyền
+    nêu Hoàng Sa, Trường Sa và trỏ tới chỗ thực hiện biện pháp trong mã.
+    """
+    tag = "GHI CÔNG: "
+    problems: list[str] = []
+    rows = [r for r in _dict_rows(text) if "Nguồn" in r and "Giấy phép" in r]
+    if not rows:
+        return [
+            f"{tag}thiếu bảng nguồn (cột Nguồn, Giấy phép, Câu ghi công, Nơi hiển thị, Chuỗi trong mã, Trạng thái)"
+        ]
+    for licence in ATTRIBUTION_LICENCES:
+        if not any(licence in r.get("Giấy phép", "") for r in rows):
+            problems.append(f"{tag}không có nguồn nào theo giấy phép {licence}")
+    for row in rows:
+        source = row.get("Nguồn", "").strip() or "?"
+        status = row.get("Trạng thái", "").strip()
+        if not status.lower().startswith(ATTRIBUTION_STATUSES):
+            problems.append(
+                f"{tag}'{source}': trạng thái '{status}' không phải đang dùng, thiếu ghi công hay chưa dùng"
+            )
+            continue
+        if status.lower().startswith(("chưa dùng", "thiếu ghi công")):
+            if not _FEATURE_ID_RE.search(status):
+                said = status.split(";")[0].strip()
+                problems.append(f"{tag}'{source}': {said} mà không nêu tính năng chịu trách nhiệm")
+            continue
+        if not row.get("Câu ghi công", "").strip():
+            problems.append(f"{tag}'{source}': thiếu câu ghi công")
+        paths = _WEB_PATH_RE.findall(row.get("Nơi hiển thị", ""))
+        missing = [p for p in paths if not (root / p).is_file()]
+        if not paths or missing:
+            problems.append(
+                f"{tag}'{source}': nơi hiển thị phải là tệp có thật trong web/ (thiếu: {missing or 'không có'})"
+            )
+            continue
+        needle = row.get("Chuỗi trong mã", "").strip().strip("`")
+        if not needle:
+            problems.append(f"{tag}'{source}': thiếu chuỗi trong mã")
+        elif not any(needle in (root / p).read_text(encoding="utf-8") for p in paths):
+            problems.append(f"{tag}'{source}': không tệp nào ở nơi hiển thị chứa '{needle}'")
+    risk = _section(text, r"chủ quyền")
+    if risk is None:
+        problems.append(f"{tag}thiếu mục rủi ro chủ quyền")
+    else:
+        for name in ("Hoàng Sa", "Trường Sa"):
+            if name not in risk:
+                problems.append(f"{tag}mục rủi ro chủ quyền không nêu {name}")
+        paths = _WEB_PATH_RE.findall(risk)
+        if not paths or any(not (root / p).is_file() for p in paths):
+            problems.append(
+                f"{tag}mục rủi ro chủ quyền phải trỏ tới tệp có thật trong web/ thực hiện biện pháp"
+            )
+    return problems
+
+
+# --------------------------------------------------------------------------------------------- rủi ro DPIA
+DPIA_AC13_SAMPLE = "cuu voi, nuoc ngap toi mai roi, nha ong Nguyen Van T. o thon 3, goi so may ban nha"
+
+
+def dpia_risk_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Rủi ro mở của DPIA trung thực (AC-F28-13, F28 T032).
+
+    Trạng thái chỉ là mở hoặc đóng; mọi kiểm thử được dẫn phải có trong repo, rủi ro đóng phải dẫn ít nhất một; còn rủi
+    ro che số máy bàn hay họ tên đang mở thì không được có cụm "đã che hết"; mục rủi ro trích tin mẫu không dấu của
+    AC-F28-13.
+    """
+    tag = "DPIA RỦI RO: "
+    section = _section(text, r"^Rủi ro")
+    if section is None:
+        return [f"{tag}thiếu mục Rủi ro mở"]
+    problems: list[str] = []
+    rows = [r for r in _dict_rows(section) if "Mã" in r]
+    if not rows:
+        problems.append(f"{tag}thiếu bảng rủi ro")
+    masking_open = False
+    for row in rows:
+        code = row.get("Mã", "?").strip()
+        status_key = next((k for k in row if k.startswith("Trạng thái")), "")
+        tests_key = next((k for k in row if k.startswith("Kiểm thử")), "")
+        status = row.get(status_key, "").strip().lower()
+        refs = _TEST_REF_RE.findall(row.get(tests_key, ""))
+        if status not in ("mở", "đóng"):
+            problems.append(f"{tag}{code}: trạng thái '{status}' không phải mở hay đóng")
+        if status == "đóng" and not refs:
+            problems.append(f"{tag}{code}: ghi đóng mà không dẫn kiểm thử đóng rủi ro")
+        for path, name in refs:
+            if not _test_exists(root, path, name):
+                problems.append(f"{tag}{code}: kiểm thử {path}::{name} không có trong repo")
+        description = row.get("Mô tả", "").lower()
+        if status == "mở" and ("máy bàn" in description or "họ tên" in description):
+            masking_open = True
+    if masking_open and "đã che hết" in text.lower():
+        problems.append(f"{tag}còn rủi ro che số máy bàn hay họ tên đang mở mà tài liệu ghi 'đã che hết'")
+    if DPIA_AC13_SAMPLE not in section:
+        problems.append(f"{tag}mục rủi ro chưa trích tin mẫu không dấu của AC-F28-13")
     return problems
 
 

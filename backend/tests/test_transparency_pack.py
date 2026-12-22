@@ -17,7 +17,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import shutil
+import sqlite3
 import sys
+from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
 
@@ -276,7 +278,7 @@ def test_check_writes_nothing(tmp_path):
 
 
 # ------------------------------------------------------------------ versions (T020)
-def _ledger(path: Path) -> None:
+def _ledger(path: Path) -> DecisionLedger:
     ledger = DecisionLedger(path)
     rows = [
         ("TRIAGE:XEP_MUC", ActorKind.MODEL, "mcda-v2", {"vi": "Hòa Thịnh"}),
@@ -295,6 +297,7 @@ def _ledger(path: Path) -> None:
             model_version=model,
             at=T0 + timedelta(minutes=k),
         )
+    return ledger
 
 
 def test_versions_from_ledger_no_payload(tmp_path):
@@ -328,6 +331,51 @@ def test_broken_ledger_stops(tmp_path, capsys):
     assert tp.main(["versions", "--ledger", str(log), "--out", str(tmp_path / "ra")]) == 4
     assert "NHẬT KÝ ĐỨT CHUỖI tại seq 1" in capsys.readouterr().out
     assert not (tmp_path / "ra" / "phien-ban.md").exists()
+
+
+def test_versions_reads_sqlite_store(tmp_path):
+    """Quickstart bước 4: từ F02 T016 nhật ký lưu bền là ``ledger.sqlite3``; lệnh versions đọc được mà không ghi vào kho."""
+    db = tmp_path / "ledger.sqlite3"
+    _ledger(db).close()
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 0
+    md = (tmp_path / "ra" / "phien-ban.md").read_text(encoding="utf-8")
+    assert "policy-kiem-thu-1" in md
+    assert "6 bản ghi" in md
+    assert "0900000123" not in md
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()} == before
+
+
+def test_versions_reads_a_store_that_is_still_open(tmp_path):
+    """Máy chủ còn giữ kho: bản ghi mới có thể còn trong tệp -wal; lệnh phải đọc cả phần đó."""
+    db = tmp_path / "ledger.sqlite3"
+    ledger = _ledger(db)
+    try:
+        assert (tmp_path / "ledger.sqlite3-wal").exists()
+        assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 0
+        assert "6 bản ghi" in (tmp_path / "ra" / "phien-ban.md").read_text(encoding="utf-8")
+    finally:
+        ledger.close()
+
+
+def test_broken_sqlite_ledger_stops(tmp_path, capsys):
+    db = tmp_path / "ledger.sqlite3"
+    _ledger(db).close()
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("DROP TRIGGER decision_log_no_update")  # người giữ tệp làm được (giả định của F02)
+        conn.execute(
+            "UPDATE decision_log SET entry_json = replace(entry_json, 'POLICY:CHAN', 'POLICY:CHO_PHEP') WHERE seq = 1"
+        )
+        conn.commit()
+    assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 4
+    assert "NHẬT KÝ ĐỨT CHUỖI tại seq 1" in capsys.readouterr().out
+    assert not (tmp_path / "ra" / "phien-ban.md").exists()
+
+
+def test_missing_sqlite_ledger_is_unreadable(tmp_path):
+    db = tmp_path / "khong-co.sqlite3"
+    assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 3
+    assert not db.exists()  # không tạo kho rỗng
 
 
 # ------------------------------------------------------------------ DPIA (T030, T031)
@@ -661,3 +709,91 @@ def test_retention_and_ledger_risks_listed():
     risks = "\n".join(r for r in dpia.splitlines() if r.startswith("| R")).lower()
     for phrase in ("gọi lại", "duyệt phương án", "đổi mức", "ghim vị trí", "f02", "t043"):
         assert phrase in risks, phrase
+
+
+# ------------------------------------------------------------------- F28 T050 (phần ghi công), T032, T053
+
+ATTRIBUTION = ROOT / "docs" / "minh-bach" / "ghi-cong.md"
+
+_ATTRIB_OK = """# Ghi công
+
+| Nguồn | Giấy phép | Câu ghi công | Nơi hiển thị | Chuỗi trong mã | Trạng thái |
+|---|---|---|---|---|---|
+| Nền bản đồ | ODbL 1.0 | © OpenStreetMap contributors | `web/src/components/map/basemap.ts` | `OpenStreetMap contributors` | đang dùng |
+| Ranh tỉnh | CC BY-IGO 3.0 | Ranh tỉnh: OCHA | `web/src/components/map/incident-map.tsx` | `CC BY-IGO 3.0` | đang dùng |
+| Lớp ngập vệ tinh | CC BY 4.0 | © Copernicus | chưa có | | chưa dùng; F10 thay ở GĐ1 |
+
+## Rủi ro chủ quyền
+
+Nền chi tiết không chạm Hoàng Sa, Trường Sa: `web/src/lib/config.ts`.
+"""
+
+
+def test_attribution_sources_listed():
+    """AC-F28-18, T053: mỗi nguồn có giấy phép, câu ghi công, nơi hiển thị có thật chứa câu đó; có rủi ro chủ quyền."""
+    assert ATTRIBUTION.exists(), "chưa có docs/minh-bach/ghi-cong.md (F28 T053)"
+    assert tp.attribution_problems(ATTRIBUTION.read_text(encoding="utf-8"), ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("| ODbL 1.0 |", "| MIT |", "giấy phép ODbL"),
+        ("`web/src/components/map/basemap.ts`", "`web/src/khong-co.ts`", "nơi hiển thị phải là tệp có thật"),
+        ("`OpenStreetMap contributors` |", "`Nguồn: bản đồ của đội` |", "không tệp nào ở nơi hiển thị chứa"),
+        ("| © OpenStreetMap contributors |", "|  |", "thiếu câu ghi công"),
+        ("chưa dùng; F10 thay ở GĐ1", "chưa dùng", "không nêu tính năng"),
+        ("chưa dùng; F10 thay ở GĐ1", "thiếu ghi công", "thiếu ghi công mà không nêu tính năng"),
+        ("| đang dùng |\n| Ranh tỉnh", "| có thể |\n| Ranh tỉnh", "trạng thái 'có thể'"),
+        ("Hoàng Sa, ", "", "không nêu Hoàng Sa"),
+        ("`web/src/lib/config.ts`", "cấu hình bản đồ", "phải trỏ tới tệp có thật"),
+        ("## Rủi ro chủ quyền", "## Ghi chú", "thiếu mục rủi ro chủ quyền"),
+    ],
+)
+def test_attribution_check_catches_gaps(old, new, expected):
+    assert tp.attribution_problems(_ATTRIB_OK, ROOT) == []
+    assert old in _ATTRIB_OK
+    problems = tp.attribution_problems(_ATTRIB_OK.replace(old, new), ROOT)
+    assert any(expected in p for p in problems), problems
+
+
+_DPIA_RISK_OK = f"""# DPIA
+
+## Rủi ro mở
+
+| Mã | Mô tả | Tính năng sửa | Kiểm thử đóng rủi ro | Trạng thái (mở/đóng) |
+|---|---|---|---|---|
+| R1 | Số máy bàn và họ tên có thể lọt qua bộ che, ví dụ "{tp.DPIA_AC13_SAMPLE} 0257 3823 456" | F06 | `backend/tests/test_ledger.py::test_tampering_is_detected` | mở |
+| R2 | Ghi chú tự do vào nhật ký | F02 | `backend/tests/test_ledger.py::test_tampering_is_detected` | đóng |
+"""
+
+
+def test_dpia_open_risks_not_closed_without_test():
+    """AC-F28-13, T032: rủi ro đóng phải dẫn kiểm thử có thật; không 'đã che hết' khi rủi ro che còn mở; trích tin mẫu."""
+    text = (ROOT / "docs" / "minh-bach" / "dpia.md").read_text(encoding="utf-8")
+    assert tp.dpia_risk_problems(text, ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (
+            "`backend/tests/test_ledger.py::test_tampering_is_detected` | đóng",
+            "chưa có | đóng",
+            "R2: ghi đóng mà không dẫn",
+        ),
+        (
+            "test_ledger.py::test_tampering_is_detected` | đóng",
+            "test_ledger.py::test_khong_co` | đóng",
+            "không có trong repo",
+        ),
+        ("| mở |", "| có lẽ |", "R1: trạng thái 'có lẽ'"),
+        ("## Rủi ro mở\n", "## Rủi ro mở\n\nBộ che đã che hết số và tên.\n", "đã che hết"),
+        ("nuoc ngap toi mai roi", "nuoc ngap", "tin mẫu không dấu của AC-F28-13"),
+    ],
+)
+def test_dpia_risk_check_catches_gaps(old, new, expected):
+    assert tp.dpia_risk_problems(_DPIA_RISK_OK, ROOT) == []
+    assert old in _DPIA_RISK_OK
+    problems = tp.dpia_risk_problems(_DPIA_RISK_OK.replace(old, new), ROOT)
+    assert any(expected in p for p in problems), problems

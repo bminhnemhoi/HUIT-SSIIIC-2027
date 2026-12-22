@@ -46,7 +46,8 @@ git diff --stat docs/minh-bach/   # lần hai không đổi byte nào (SC-004)
 cd backend
 CUUNAN_PERSIST_LEDGER=true uv run cuunan-replay --json
 cd ..
-uv run --project backend python tools/transparency_pack.py versions --ledger backend/.state/ledger.jsonl
+# từ F02 T016 nhật ký lưu bền là kho SQLite; lệnh chỉ đọc, kho đang mở thì đọc cả tệp -wal
+uv run --project backend python tools/transparency_pack.py versions --ledger backend/.state/ledger.sqlite3
 grep -c "0900000" docs/minh-bach/phien-ban.md   # kỳ vọng 0: không chép tải trọng
 ```
 
@@ -57,6 +58,14 @@ uv run --project backend python tools/transparency_pack.py check
 ```
 
 Kỳ vọng: mã thoát 0. Đỏ thì đọc dòng lỗi theo `contracts/transparency-pack-cli.md`.
+
+Đo ngày 23/12/2026 (Claude, trên máy phát triển của Vai A, Windows 11). Socket bị chặn trong tiến trình Python, không
+tắt mạng cả máy.
+
+- `build`: 1,16 giây và 1,13 giây, hai lần cho ba tệp giống nhau từng byte.
+- `deps`: 0,18 đến 0,23 giây.
+- `versions` trên kho 654 bản ghi của một lượt phát lại S1: 0,76 giây.
+- `check` thoát 2 vì 17 ánh xạ nhãn giấy phép và 2 ngoại lệ (certifi, tqdm) chờ Vai A duyệt (T018).
 
 ## 6. Kiểm cấu trúc spec
 

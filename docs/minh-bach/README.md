@@ -19,6 +19,7 @@ có thật trong repo. Bản trước của trang này (11/12/2026) còn xếp D
 | Đánh giá tác động xử lý dữ liệu cá nhân (DPIA), bản nháp | `dpia.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_dpia_covers_every_contract_field`, `backend/tests/test_transparency_pack.py::test_dpia_outbound_channels_zero_real_pii` | Vai A chưa rà (F28 T034). Cột cơ sở pháp lý còn ghi "chưa xác minh điều khoản"; đề xuất điều khoản cụ thể ở `tu-phan-loai-ai.md`, mục "Hệ quả cho các tài liệu khác" |
 | Hồ sơ tự phân loại AI, bản nháp | `tu-phan-loai-ai.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_self_classification_sections` | Vai A chưa duyệt mức tự xếp. Bốn văn bản hướng dẫn mới đọc qua nguồn thứ cấp |
 | Chính sách lưu giữ, bản nháp | `chinh-sach-luu-giu.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | Thời hạn mang `[Mục tiêu]` chờ Vai A; phần lớn loại dữ liệu chưa có cơ chế xóa theo hạn |
+| Ghi công nguồn bên thứ ba, bản nháp | `ghi-cong.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_attribution_sources_listed` (tệp hiển thị phải chứa đúng chuỗi ghi công) | Vai D chưa rà; ba khoảng hở ở trang Toàn quốc |
 | Datasheet | `data/scenarios/*/datasheet.md`, `data/reference/datasheet.md`, `eval/cases/datasheet.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_datasheet_for_every_dataset` | Nhãn của kịch bản chưa được hai người rà |
 
 Tài liệu liên quan, không thuộc gói nhưng gói trích: chính sách giấy phép (`docs/adr/0007-chinh-sach-giay-phep.md`), sổ
@@ -28,7 +29,7 @@ luật chính sách (`docs/POLICY.md`), quyết định về nhật ký chuỗi 
 
 | Hồ sơ | Việc | Ghi chú |
 |---|---|---|
-| Ghi công nguồn bên thứ ba | F28 T053 (Vai D) | dữ liệu bản đồ ODbL, nơi hiển thị trên bàn trực |
+| Ghi công trên trang Toàn quốc | F28 T055 (Vai D) | Open-Meteo, ảnh đã cắt, nguồn hình tỉnh (`ghi-cong.md`, Việc còn mở) |
 | Kiểm khai báo AI với mã | F28 T001, T060 | |
 | Dòng dịch vụ bản đồ trực tuyến trong DPIA và khai báo | F28 T037, T061 | |
 | Chạy quickstart khi chặn mạng, đo thời gian lệnh build | F28 T070 | |
