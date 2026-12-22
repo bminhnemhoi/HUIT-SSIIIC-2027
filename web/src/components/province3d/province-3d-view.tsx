@@ -655,7 +655,7 @@ export function Province3DView() {
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background min-[861px]:left-14">
-      <div ref={box} className="toan-canh size-full" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} role="region" aria-label="Cảnh 3D phường Đông Hòa" />
+      <div ref={box} className="toan-canh toan-canh-phuong size-full" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} role="region" aria-label="Cảnh 3D phường Đông Hòa" />
 
       <svg className="pointer-events-none absolute inset-0 z-10 size-full" aria-hidden>
         <polygon ref={lassoLine} className="fill-primary/20 stroke-primary" strokeWidth={2} strokeLinejoin="round" />

@@ -11,6 +11,19 @@ test("toan canh 3d: canh hien, demo bam moi chay va bo qua duoc", async ({ page 
   const box = await scene.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThan(400);
 
+  // Dòng ghi công bắt buộc đọc được trọn: không khối nào nằm đè lên bất kỳ dòng chữ nào của nó.
+  const credit = scene.locator(".maplibregl-ctrl-attrib-inner");
+  await expect(credit).toContainText("OpenStreetMap");
+  const covered = await credit.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()]
+      .filter((r) => r.width > 4)
+      .flatMap((r) => [r.left + 2, r.right - 2].map((x) => document.elementFromPoint(x, r.top + r.height / 2)))
+      .filter((hit) => !hit?.closest(".maplibregl-ctrl-attrib")).length;
+  });
+  expect(covered).toBe(0);
+
   // Mục menu "Diễn tập" luôn có; nhãn của demo đi cùng nút Bỏ qua.
   const demo = page.locator("div").filter({ has: page.getByRole("button", { name: "Bỏ qua" }) }).last();
   await expect(demo).toHaveCount(0);
@@ -105,4 +118,27 @@ test("ca nuoc 3d: may chu chua co du lieu thi noi ro va co loi ve", async ({ pag
   await expect(page.getByText("Máy chủ này chưa có dữ liệu bản đồ cả nước.")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("link", { name: "Về Đông Hòa" }).click();
   await expect(page).toHaveURL(/\/toan-canh$/);
+});
+
+/** Thông báo rơi xuống ở màn hẹp không được che thanh nút, dòng ghi công hay dải trạng thái. */
+test("toan canh 3d: thong bao o man hep khong de len nut va dong ghi cong", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/\/api\/events/, (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: 'event: stream.hello\ndata: {"boot_id":"e2e","last_seq":5}\n\nid: 6\nevent: alert\ndata: {"kind":"P1_QUA_HAN","incident_id":"su-vu-thu"}\n\n',
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/toan-canh");
+  const toast = page.locator("[data-sonner-toast]").first();
+  await expect(toast).toContainText("Nơi cần cứu ngay chưa có đội", { timeout: 60_000 });
+  // Giữ thông báo đứng lại (Sonner ngừng đếm giờ khi rê chuột) trong lúc chờ cảnh dựng xong.
+  await toast.hover();
+  const credit = page.locator(".maplibregl-ctrl-attrib-inner");
+  await expect(credit).toContainText("OpenStreetMap", { timeout: 60_000 });
+  const lowest = await Promise.all([credit, page.getByRole("button", { name: "Xem demo" })].map(async (l) => { const b = await l.boundingBox(); return (b?.y ?? 9999) + (b?.height ?? 0); }));
+  await expect.poll(async () => (await toast.boundingBox())?.y ?? 0).toBeGreaterThanOrEqual(Math.max(...lowest));
 });

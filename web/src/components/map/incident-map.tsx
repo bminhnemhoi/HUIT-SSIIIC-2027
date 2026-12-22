@@ -1120,7 +1120,13 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
       {/* Không dùng absolute: CSS của MapLibre (ngoài @layer) đặt .maplibregl-map { position: relative }. */}
       <div ref={container} className="h-full w-full" aria-label="Bản đồ sự vụ" role="region" />
 
-      <div className="pointer-events-none absolute top-[calc(var(--mi-t)+12px)] left-[calc(var(--mi-l)+12px)] z-10 flex max-w-[min(26rem,calc(100%-var(--mi-l)-var(--mi-r)-4rem))] flex-col gap-1.5">
+      <div
+        className={cn(
+          "pointer-events-none absolute top-[calc(var(--mi-t)+12px)] left-[calc(var(--mi-l)+12px)] z-10 flex max-w-[min(26rem,calc(100%-var(--mi-l)-var(--mi-r)-4rem))] flex-col gap-1.5",
+          // Màn hẹp: góc trên là dòng nguồn bản đồ, nên chỉ dẫn nằm ngay trên tấm hàng đợi.
+          deskControls && "max-[860px]:top-auto max-[860px]:bottom-[calc(var(--mi-b)+12px)]",
+        )}
+      >
         {pinMode && (
           <p
             role="status"

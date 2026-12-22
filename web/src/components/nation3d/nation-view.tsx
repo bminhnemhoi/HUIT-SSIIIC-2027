@@ -55,7 +55,7 @@ export function NationView() {
   const provinces = useMemo(() => provincesOf(communes), [communes]);
   const hits = useMemo(() => search(communes, provinces, text), [communes, provinces, text]);
 
-  const padding = useCallback(() => (window.matchMedia(NARROW_QUERY).matches ? { top: 100, right: 24, bottom: Math.round(window.innerHeight * 0.46) + 76, left: 24 } : { top: 70, right: 40, bottom: 70, left: 340 }), []);
+  const padding = useCallback(() => (window.matchMedia(NARROW_QUERY).matches ? { top: 136, right: 24, bottom: Math.round(window.innerHeight * 0.46) + 76, left: 24 } : { top: 70, right: 40, bottom: 70, left: 340 }), []);
   const go = useCallback(
     (map: MLMap, b: BBox4, tilt: number) => map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: padding(), pitch: tilt, bearing: 0, maxZoom: 15.2, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2200, essential: false }),
     [padding],
@@ -195,6 +195,8 @@ export function NationView() {
     }
     return [...by.values()];
   }, [urgent, communes, provinces]);
+  // Nơi chưa biết ở tỉnh nào thì không lên được bản đồ: phải nói ra, kẻo số ở bảng và số trên bản đồ lệch nhau.
+  const unplaced = provinces.length ? urgent.length - calls.reduce((a, c) => a + c.n, 0) : 0;
   useEffect(() => {
     if (!stage) return;
     const made = calls.map(({ p, n, at }) => {
@@ -362,6 +364,7 @@ export function NationView() {
           {callsHere > 0 && (
             <p className="rounded-control bg-p1-soft px-3 py-2 text-ui-base font-semibold text-p1-ink tabular">
               {callsHere} nơi cần cứu ngay{chosen?.kind === "commune" && " trong tỉnh"}
+              {!chosen && unplaced > 0 && <span className="block text-ui-sm font-normal">{unplaced} nơi chưa rõ ở đâu, cần gọi lại</span>}
             </p>
           )}
           <HazardLines

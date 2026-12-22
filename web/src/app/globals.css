@@ -651,7 +651,7 @@
   background: transparent !important;
   color: var(--ghi-cong);
   font-size: var(--text-ui-xs);
-  text-shadow: 0 1px 3px black;
+  text-shadow: 0 0 2px black, 0 0 4px black, 0 1px 6px black;
 }
 .toan-canh .maplibregl-ctrl-attrib a {
   color: inherit;
@@ -662,9 +662,22 @@
     bottom: auto;
   }
 }
+/* Thanh nút của màn Đông Hòa dài: dòng ghi công nằm ngay trên thanh để luôn đọc trọn. */
+@media (min-width: 861px) and (max-width: 1800px) {
+  .toan-canh-phuong .maplibregl-ctrl-bottom-left {
+    bottom: 40px;
+  }
+}
 
 /* Thông báo ngắn: rơi xuống nhanh rồi hãm êm; biểu tượng bật ra sau nửa nhịp. */
 [data-sonner-toaster].toaster { font-family: inherit; }
+/* Màn hẹp: nằm dưới dải trạng thái; màn có bản đồ thì dưới cả thanh nút và dòng nguồn. */
+@media (max-width: 1180px) {
+  html [data-sonner-toaster].toaster[data-y-position="top"] { top: 56px; }
+}
+@media (max-width: 860px) {
+  html:has(.toan-canh, .desk-map) [data-sonner-toaster].toaster[data-y-position="top"] { top: 144px; }
+}
 [data-sonner-toaster] [data-sonner-toast] {
   transition: transform 420ms var(--ease-out), opacity var(--duration-slow) var(--ease-out);
 }
