@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, netOf, palmShare, roadRank } from "../src/components/nation3d/near-tiles.ts";
+import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, shapeAt, shapesOf } from "../src/components/nation3d/scope.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
 
@@ -122,4 +123,11 @@ test("cây: theo tỉ lệ phủ tán, không có tán thì không có cây; mi�
   assert.ok(canopy(0.9, 8, 80).count > canopy(0.3, 8, 80).count);
   assert.ok(palmShare(10, 2, 1) > palmShare(21, 2, 1));
   assert.equal(palmShare(10, 900, 1), 0);
+});
+
+test("điểm cứu hộ: loại lạ thì bỏ, không tên thì lấy tên loại, loại gấp hiện từ xa", () => {
+  assert.equal(readPoint({ loai: "la", ten: "X" }, [106, 10]), null);
+  assert.deepEqual(readPoint({ loai: "ben_thuyen", nguon: "OSM" }, [106, 10]), { name: "Bến thuyền", kind: "Bến thuyền", source: "OpenStreetMap", at: [106, 10] });
+  assert.equal(readPoint({ loai: "benh_vien", ten: " Bệnh viện A ", nguon: "OSM+Overture" }, [106, 10]).name, "Bệnh viện A");
+  assert.ok(shownFrom("benh_vien") < shownFrom("truong_hoc"));
 });

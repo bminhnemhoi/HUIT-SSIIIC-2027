@@ -30,7 +30,7 @@ UA = {"User-Agent": "open-map-tiles-builder/1.0"}
 ISLES = 110.5  # phía đông kinh độ này là Hoàng Sa, Trường Sa
 GAN = 80  # mét, ngưỡng khử trùng của phiếu
 MIN_CONF = 0.5  # dưới mức này Overture phần lớn là trang mạng xã hội cũ hoặc gắn sai loại
-MINZ = {"benh_vien": 8, "cuu_hoa": 8, "ben_thuyen": 9, "ubnd": 10, "cong_an": 10, "tram_y_te": 11, "cau": 11, "tram_xang": 11, "cho": 12, "truong_hoc": 12}
+MINZ = {"benh_vien": 8, "chuyen_khoa": 12, "cuu_hoa": 8, "ben_thuyen": 9, "ubnd": 10, "cong_an": 10, "tram_y_te": 11, "cau": 11, "tram_xang": 11, "cho": 12, "truong_hoc": 12}
 
 # Overture: phải khớp cả tên lẫn nhóm. Nhóm rộng (government_office, None) chấp nhận được vì tên đã neo ở đầu chuỗi.
 CHUNG = {None, "community_and_government", "government_office", "social_or_community_service", "public_service", "geographic_entities"}
@@ -49,7 +49,7 @@ OVT = {
     "cho": (r"chợ ", {"farmers_market", "market", "food_and_beverage_store", "shopping", None}),
 }
 SAI = {
-    "benh_vien": r"thú |thẩm m[ỹĩ]|điện thoại|laptop|máy tính|đồng hồ|ô tô|xe |giày|túi|đồ (da|gỗ|chơi|điện)|\btóc\b|búp bê|cây cảnh|cây xanh|nhà thuốc|căng tin",
+    "benh_vien": r"thú |thẩm m[ỹĩ]|điện thoại|laptop|máy tính|đồng hồ|ô tô|xe |giày|túi|đồ (da|gỗ|chơi|điện)|\btóc\b|búp bê|cây cảnh|cây xanh|cây trồng|nhà thuốc|căng tin|implant|nha khoa|trồng răng|\bspa\b|hội đông y|tiêm |bãi đậu|vnvc",
     "cho": r"chợ (xe|đồ (cũ|si|da|gỗ|điện|chơi)|sim|ô tô|tốt|nhà đất|bđs|bất động|điện thoại|laptop|sỉ|thuốc|phụ tùng)\b|online|mua bán|thanh lý",
     "ben_thuyen": r"hàng không|sân bay|nhà hàng|cà phê|coffee|quán|cảng cạn|\bicd\b|cảng vụ",
     "truong_hoc": r"cựu|hội phụ huynh|\blớp \d|\bk\d\d\b|lái xe|đồng phục|photo|confession|đoàn trường|\bfan\b",
@@ -57,6 +57,8 @@ SAI = {
     "ubnd": r"quán|cổng ",
     "cau": r"cầu (lông|thang|đường|nguyện|mây shop)",
 }
+# Bệnh viện thật nhưng không phải nơi đưa người bị nạn tới trước: tách loại riêng để đội không tới nhầm.
+CHUYEN_KHOA = re.compile(r"\bmắt\b|răng hàm mặt|da liễu|tâm thần|cổ truyền|đông y|phục hồi|điều dưỡng|nam khoa|nam học|hiếm muộn|vô sinh|\bivf\b|dinh dưỡng|vật lý trị liệu|chăm sóc sức kho", re.I)
 # Quân sự: bỏ hết, kể cả bệnh viện quân y (thuộc quân đội).
 QUAN_SU = (r"quân sự|quân khu|quân đội|quân đoàn|quân y|quân chủng|quốc phòng|bộ đội|biên phòng|doanh trại|hải quân|không quân|sư đoàn|trung đoàn|lữ đoàn|tiểu đoàn|"
            r"sĩ quan|sỹ quan|cảnh sát biển|vùng \d hải|ra ?đa\b|phòng không|binh chủng|tăng thiết giáp|lục quân|đặc công|hậu cần|bộ tư lệnh|cảnh sát cơ động|(viện|bv) (tw |trung ương |số )?(4|7a?|7b|13|17|87|91|103|105|108|109|110|120|121|175|211|268|354)\b|quan su|quan doi|quan y|military|army|naval|navy")
@@ -140,6 +142,11 @@ def ket_noi():
 
 
 # ---------- đọc nguồn ----------
+def tach_vien(lo, ten):
+    n = unicodedata.normalize("NFC", ten or "").lower()
+    return "chuyen_khoa" if lo == "benh_vien" and "đa khoa" not in n and CHUYEN_KHOA.search(n) else lo
+
+
 def loai_osm(t):
     """Thẻ OSM -> loại, hoặc None."""
     a, n = t.get("amenity"), (t.get("name") or "").lower()
@@ -214,7 +221,7 @@ def doc_osm(c):
     out = []
     for t, lon, lat, _, k in pts:
         if (lo := loai_osm(t)):
-            out.append({"loai": lo, "ten": ten_osm(t), "lon": lon, "lat": lat, "src": "OSM", "tc": None, "uu": 0 if k == "w" else 1, "qs": bool(t.get("quan_su")), "la": bool(CHU_LA.search(t.get("name") or ""))})
+            out.append({"loai": tach_vien(lo, ten_osm(t)), "ten": ten_osm(t), "lon": lon, "lat": lat, "src": "OSM", "tc": None, "uu": 0 if k == "w" else 1, "qs": bool(t.get("quan_su")), "la": bool(CHU_LA.search(t.get("name") or ""))})
     out += [{"loai": "cau", "ten": n, "lon": x, "lat": y, "src": "OSM", "tc": None, "uu": 0, "qs": False, "la": False} for n, x, y in gop_cau(cauv)]
     return out, mil
 
@@ -262,7 +269,7 @@ def doc_overture(c):
             for lo, (rx, nhom) in OVT.items():
                 if cat in nhom and re.match(rx, n):
                     if not (lo in SAI and re.search(SAI[lo], n)):
-                        out.append({"loai": lo, "ten": ten.strip(), "lon": lon, "lat": lat, "src": "Overture", "tc": round(cf, 2), "uu": 2, "qs": False, "la": False})
+                        out.append({"loai": tach_vien(lo, ten), "ten": ten.strip(), "lon": lon, "lat": lat, "src": "Overture", "tc": round(cf, 2), "uu": 2, "qs": False, "la": False})
                     break
     return out
 

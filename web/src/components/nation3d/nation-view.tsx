@@ -4,7 +4,7 @@
  * Bản đồ 3D cả nước: lùi ra thấy vùng ngập, bão và số nơi cần cứu mỗi tỉnh; lại gần thì nhà dựng đúng vị trí, đúng tỉ lệ.
  * Bình thường chỉ một bảng bên trái: tìm nơi, rồi bốn dòng thiên tai của nơi đó.
  */
-import { InfoIcon, SearchIcon, Undo2Icon, XIcon } from "lucide-react";
+import { InfoIcon, LifeBuoyIcon, SearchIcon, Undo2Icon, XIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +25,7 @@ import { CLOSED_STATES } from "@/lib/vocab";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
 import { VN_DATA, nationStyle } from "./nation-style";
+import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { blend, clipTo, paintUnseen, shapeAt, shapesOf, type Shape } from "./scope";
 
 /** Khung mở đầu phải thấy trọn đất liền, Hoàng Sa và Trường Sa. */
@@ -57,6 +58,9 @@ export function NationView() {
   const [attempt, setAttempt] = useState(0);
   const [chosen, setChosen] = useState<Place | null>(null);
   const [house, setHouse] = useState<House | null>(null);
+  const [spot, setSpot] = useState<RescuePoint | null>(null);
+  /** null: máy chủ này không có tệp điểm. */
+  const [points, setPoints] = useState<boolean | null>(null);
   const [text, setText] = useState("");
   const [infoOpen, setInfoOpen] = useState(false);
   const [unseen, setUnseen] = useState(false);
@@ -88,6 +92,7 @@ export function NationView() {
       if (move) remember();
       setChosen(p);
       setHouse(null);
+      setSpot(null);
       setText("");
       const map = stage?.map;
       if (!map) return;
@@ -182,6 +187,7 @@ export function NationView() {
           setCommunes(list.communes);
           setShapes(shapesOf(borders));
           setStage({ map: m, Ctor: ml.Marker });
+          void hasPoints(ctrl.signal).then((ok) => !ctrl.signal.aborted && setPoints(ok || null));
         });
         m.scrollZoom.setWheelZoomRate(1 / 320);
         m.on("zoom", () => setLevel(levelOf(m.getZoom())));
@@ -198,6 +204,9 @@ export function NationView() {
           if (first && performance.now() - first.t < 400) return;
           first = { at, zoom: m.getZoom(), t: performance.now() };
           const z = m.getZoom();
+          const s = pointAt(m, e.point);
+          setSpot(s);
+          if (s) return setHouse(null);
           if (z >= HOUSE_MIN_ZOOM + 0.5) {
             const h = layer.houseAt(at, 4);
             setHouse(h);
@@ -229,6 +238,8 @@ export function NationView() {
       layerRef.current = null;
     };
   }, [attempt, padding]);
+
+  useEffect(() => (stage && points ? addPoints(stage.map) : undefined), [stage, points]);
 
   // Hai quần đảo luôn có tên, ở mọi mức nhìn xa.
   useEffect(() => {
@@ -336,12 +347,13 @@ export function NationView() {
       if (e.key !== "Escape") return;
       if (infoOpen) setInfoOpen(false);
       else if (text) setText("");
+      else if (spot) setSpot(null);
       else if (house) setHouse(null);
       else if (chosen) choose(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [infoOpen, text, house, chosen, choose]);
+  }, [infoOpen, text, spot, house, chosen, choose]);
 
   // Dấu nhỏ trên căn nhà đang chọn.
   useEffect(() => {
@@ -444,9 +456,35 @@ export function NationView() {
             onMask={zone ? undefined : () => setUnseen((v) => !v)}
             onRetry={() => void hazards.refetch()}
           />
+          {points != null && (
+            <button
+              type="button"
+              aria-pressed={points}
+              onClick={() => {
+                setPoints(!points);
+                setSpot(null);
+              }}
+              className="-mx-2 grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-control p-2 text-left transition-colors hover:bg-secondary aria-pressed:bg-secondary"
+            >
+              <LifeBuoyIcon className={cn("size-5", points ? "text-ink" : "text-ink-faint")} aria-hidden />
+              <span className="grid gap-0.5">
+                <span className="text-ui-base font-semibold text-ink">Điểm cho đội cứu hộ</span>
+                <span className="text-ui-xs text-ink-soft">{points && level === "nation" ? "Lại gần một xã để thấy" : "Y tế, cứu hỏa, bến thuyền, trụ sở, trạm xăng"}</span>
+              </span>
+            </button>
+          )}
         </section>
       )}
 
+      {stage && spot && (
+        <section aria-label="Điểm đang chọn" className="fixed right-3 bottom-13 z-20 grid w-64 gap-1 rounded-control border border-rule bg-panel p-3 text-ui-sm shadow-float max-[860px]:top-25 max-[860px]:bottom-auto">
+          <p className="text-ui-md font-semibold text-balance text-ink">{spot.name}</p>
+          <p className="text-ink-soft">
+            {spot.name !== spot.kind && `${spot.kind}. `}Chưa ai xác nhận nơi này đang mở hay an toàn, cần gọi trước.
+          </p>
+          <p className="text-ui-xs text-ink-soft">Nguồn: {spot.source}</p>
+        </section>
+      )}
       {stage && house && (
         <section aria-label="Căn nhà đang chọn" className="fixed right-3 bottom-13 z-20 grid w-64 gap-1 rounded-control border border-rule bg-panel p-3 text-ui-sm shadow-float max-[860px]:top-25 max-[860px]:bottom-auto">
           <p className="text-ui-md font-semibold text-ink tabular">
@@ -482,13 +520,15 @@ export function NationView() {
         <div role="dialog" aria-label="Nguồn dữ liệu" className="fixed right-3 bottom-13 z-30 w-80 rounded-control border border-rule bg-panel p-4 text-ui-sm text-ink shadow-float max-[860px]:top-25 max-[860px]:bottom-auto">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
             <dt className="font-semibold">Nhà</dt>
-            <dd className="text-ink-soft">47,2 triệu nền nhà đúng vị trí và kích thước theo Overture, không phải số hộ. Chiều cao hầu hết là ước tính.</dd>
+            <dd className="text-ink-soft">47,2 triệu nền nhà đúng vị trí và kích thước theo Overture, không phải số hộ. So với OpenStreetMap, tâm nhà thường lệch khoảng 4 m. Chiều cao hầu hết là ước tính.</dd>
             <dt className="font-semibold">Núi</dt>
             <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật.</dd>
             <dt className="font-semibold">Mặt đất</dt>
             <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Kiểu nhà, cây và màu tường khi nhìn gần là minh họa.</dd>
             <dt className="font-semibold">Ranh giới</dt>
             <dd className="text-ink-soft">34 tỉnh, 3.321 xã. Đang chờ duyệt, chưa phải bản đồ chính thức.</dd>
+            <dt className="font-semibold">Điểm cứu hộ</dt>
+            <dd className="text-ink-soft">OpenStreetMap và Overture, chưa kiểm tại chỗ. Thiếu trên bản đồ không có nghĩa là không có.</dd>
             <dt className="font-semibold">Nơi cần cứu</dt>
             <dd className="text-ink-soft">Lấy từ Bàn trực, dữ liệu tổng hợp để diễn tập.</dd>
           </dl>
