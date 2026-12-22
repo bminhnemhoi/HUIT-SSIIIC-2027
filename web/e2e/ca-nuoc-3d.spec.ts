@@ -25,6 +25,18 @@ test("ca nuoc 3d: so ngap theo dung ranh gioi, tim xa va lui ve ca nuoc", async 
   await expect(panel.getByRole("heading", { name: "Cả nước" })).toBeVisible();
   await expect(levels.getByRole("button", { name: "Cả nước" })).toHaveAttribute("aria-pressed", "true");
 
+  // Danh thắng: ảnh thật kèm tác giả; nơi chưa có ảnh thì nói rõ.
+  await page.getByLabel("Tìm xã, tỉnh").fill("chua cau");
+  await page.keyboard.press("Enter");
+  const card = page.getByRole("region", { name: "Danh thắng đang xem" });
+  await expect(card.getByRole("img", { name: /Chùa Cầu/ })).toBeVisible();
+  await expect(card.getByRole("link", { name: /Gary Todd.*CC0/ })).toBeVisible();
+  await page.getByLabel("Tìm xã, tỉnh").fill("chua dau");
+  await page.keyboard.press("Enter");
+  await expect(card.getByText("Chưa có ảnh thật dùng được cho nơi này.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+
   await page.getByLabel("Tìm xã, tỉnh").fill("hoa thinh");
   await page.keyboard.press("Enter");
   await expect(panel.getByRole("heading", { name: "Xã Hoà Thịnh" })).toBeVisible();

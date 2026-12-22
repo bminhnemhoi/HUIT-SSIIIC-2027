@@ -647,6 +647,10 @@
 }
 
 /* Toàn cảnh 3D: dòng ghi công ở góc dưới trái, chữ sáng trên cảnh, không có ô nền. */
+/* Trình chiếu: chỉ còn cảnh, dòng ghi công và nhãn dữ liệu diễn tập. */
+html[data-trinh-chieu] .fixed:not(.canh-chieu),
+html[data-trinh-chieu] .toaster { display: none; }
+html[data-trinh-chieu] .canh-chieu { left: 0; }
 .toan-canh .maplibregl-ctrl-attrib {
   background: transparent !important;
   color: var(--ghi-cong);

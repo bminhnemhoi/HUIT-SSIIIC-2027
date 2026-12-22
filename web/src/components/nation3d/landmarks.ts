@@ -22,6 +22,9 @@ export type Landmark = {
   thay_nha: [number, number][][];
 };
 
+/** Ảnh chụp thật, đã có người xem và chọn (data/tools/anh_danh_thang.py). */
+export type SightPhoto = { rong: number; cao: number; tac_gia: string; giay_phep: string; trang_goc: string; nam: number | null };
+
 export type Solid = { position: Float32Array; normal: Float32Array; color: Uint8Array; index: Uint16Array };
 
 /** Hai mẫu gần và xa, đã xoay về trục đông, bắc, lên. Màu: đỏ, lục, lam, mã vật liệu. */

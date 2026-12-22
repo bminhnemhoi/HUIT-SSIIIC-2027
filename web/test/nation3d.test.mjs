@@ -162,3 +162,18 @@ test("khối khổng lồ vắt trên sườn núi bị bỏ; xưởng to trên 
   assert.deepEqual([...withoutSlopeSlabs(h, 2300, (x) => x * 2300 * 0.3).seed], [2, 3]);
   assert.equal(withoutSlopeSlabs(h, 2300, () => 12).n, 3);
 });
+
+test("ảnh danh thắng: tệp có thật, đủ tác giả, giấy phép mở và trang gốc", async () => {
+  const { access, readFile } = await import("node:fs/promises");
+  const dir = new URL("../public/geo3d/danh-thang/", import.meta.url);
+  const photos = JSON.parse(await readFile(new URL("anh.json", dir), "utf8"));
+  const ids = new Set(JSON.parse(await readFile(new URL("bang.json", dir), "utf8")).map((l) => l.id));
+  assert.ok(Object.keys(photos).length >= 20);
+  for (const [id, p] of Object.entries(photos)) {
+    assert.ok(ids.has(id), id);
+    await access(new URL(`anh/${id}.webp`, dir));
+    assert.ok(p.tac_gia && p.rong > 0 && p.cao > 0, id);
+    assert.match(p.giay_phep, /^(CC0|CC BY(-SA)? \d\.\d|Public domain)$/, id);
+    assert.match(p.trang_goc, /^https:\/\/commons\.wikimedia\.org\/wiki\//, id);
+  }
+});

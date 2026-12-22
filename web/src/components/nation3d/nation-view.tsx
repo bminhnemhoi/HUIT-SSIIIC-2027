@@ -18,16 +18,17 @@ import { DOCK_LEFT, DOCK_SHEET, NARROW_QUERY } from "@/components/shell/console-
 import { Button } from "@/components/ui/button";
 import { TOKENS } from "@/design/tokens";
 import { useIncidents } from "@/lib/api/queries";
-import { E2E_HOOKS, VN_PROVINCES_URL } from "@/lib/config";
+import { E2E_HOOKS, PRESENT_MODE, VN_PROVINCES_URL } from "@/lib/config";
 import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
-import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark } from "./landmarks";
+import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark, type SightPhoto } from "./landmarks";
 import { VN_DATA, nationStyle } from "./nation-style";
 import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
+import { SightCard } from "./sight-card";
 import { blend, clipTo, paintUnseen, shapeAt, shapesOf, type Shape } from "./scope";
 
 /** Khung mở đầu phải thấy trọn đất liền, Hoàng Sa và Trường Sa. */
@@ -37,6 +38,8 @@ const NATION: BBox4 = [102, 6.5, 117.5, 23.5];
 const FOG: BBox4 = [102, 6, 118, 24];
 /** Xã của người trực: nơi hạ xuống khi tâm nhìn đang ở ngoài khơi. */
 const HOME = "22258";
+/** Điểm bay sẵn khi trình chiếu, sau phím 1 (cả nước): Hà Nội, Huế, xã của người trực, miền Tây. */
+const STOPS = ["lang-bac", "ngo-mon", HOME, "cau-can-tho"];
 const LEVELS: [Level, string][] = [
   ["nation", "Cả nước"],
   ["commune", "Xã"],
@@ -50,6 +53,13 @@ type House = NonNullable<ReturnType<NationLayer["houseAt"]>>;
 type Pose = { center: [number, number]; zoom: number; pitch: number; bearing: number; chosen: Place | null };
 type Place = { kind: "commune"; item: Commune } | { kind: "province"; item: Province };
 
+/** Màn hẹp: tấm thông tin chiếm nửa dưới, nên dời điểm đến vào giữa phần bản đồ còn nhìn thấy. */
+function clearShift(card: number): number {
+  if (!window.matchMedia(NARROW_QUERY).matches) return 0;
+  const h = window.innerHeight;
+  return Math.round((124 + h * 0.54 - 52 - card) / 2 - h / 2);
+}
+
 export function NationView() {
   const box = useRef<HTMLDivElement>(null);
   const layerRef = useRef<NationLayer | null>(null);
@@ -62,6 +72,8 @@ export function NationView() {
   const [chosen, setChosen] = useState<Place | null>(null);
   const [house, setHouse] = useState<House | null>(null);
   const [spot, setSpot] = useState<RescuePoint | null>(null);
+  const [sight, setSight] = useState<Landmark | null>(null);
+  const [photos, setPhotos] = useState<Record<string, SightPhoto>>({});
   /** null: máy chủ này không có tệp điểm. */
   const [points, setPoints] = useState<boolean | null>(null);
   const [text, setText] = useState("");
@@ -97,6 +109,7 @@ export function NationView() {
       setChosen(p);
       setHouse(null);
       setSpot(null);
+      setSight(null);
       setText("");
       const map = stage?.map;
       if (!map) return;
@@ -106,18 +119,22 @@ export function NationView() {
     [stage, go, remember],
   );
   const flyIn = useCallback(
-    (at: [number, number], zoom: number, pitch: number) => {
+    (at: [number, number], zoom: number, pitch: number, card = 0) => {
       remember();
-      stage?.map.flyTo({ center: at, zoom, pitch, padding: { top: 0, right: 0, bottom: 0, left: 0 }, curve: 1.3, duration: still() ? 0 : 1800, essential: false });
+      stage?.map.flyTo({ center: at, zoom, pitch, offset: [0, clearShift(card)], padding: { top: 0, right: 0, bottom: 0, left: 0 }, curve: 1.3, duration: still() ? 0 : 1800, essential: false });
     },
     [stage, remember],
   );
-  const see = (l: Landmark) => {
-    setText("");
-    setHouse(null);
-    setSpot(null);
-    flyIn([l.lon, l.lat], landmarkZoom(l), 62);
-  };
+  const see = useCallback(
+    (l: Landmark) => {
+      setText("");
+      setHouse(null);
+      setSpot(null);
+      setSight(l);
+      flyIn([l.lon, l.lat], landmarkZoom(l), 62, 108);
+    },
+    [flyIn],
+  );
   const toLevel = (l: Level) => {
     const map = stage?.map;
     if (!map) return;
@@ -137,9 +154,9 @@ export function NationView() {
     choose(pose.chosen, false);
     stage.map.flyTo({ center: pose.center, zoom: pose.zoom, pitch: pose.pitch, bearing: pose.bearing, padding: { top: 0, right: 0, bottom: 0, left: 0 }, curve: 1.3, duration: still() ? 0 : 1500, essential: false });
   };
-  const live = useRef({ choose, communes, provinces, shapes, flyIn });
+  const live = useRef({ choose, communes, provinces, shapes, flyIn, see });
   useEffect(() => {
-    live.current = { choose, communes, provinces, shapes, flyIn };
+    live.current = { choose, communes, provinces, shapes, flyIn, see };
   });
 
   useEffect(() => {
@@ -198,6 +215,7 @@ export function NationView() {
           m.addLayer(layer, "ten-tinh");
           setCommunes(list.communes);
           setLandmarks(sightList);
+          void fetch(`${LANDMARK_DIR}/anh.json`, { signal: ctrl.signal }).then(async (r) => r.ok && setPhotos(await r.json()), () => {});
           setShapes(shapesOf(borders));
           setStage({ map: m, Ctor: ml.Marker });
           void hasPoints(ctrl.signal).then((ok) => !ctrl.signal.aborted && setPoints(ok || null));
@@ -219,7 +237,8 @@ export function NationView() {
           const z = m.getZoom();
           const name = m.queryRenderedFeatures(e.point, { layers: ["ten-danh-thang"] })[0]?.properties.name;
           const sight = sightList.find((x) => x.ten === name);
-          if (sight) return live.current.flyIn([sight.lon, sight.lat], landmarkZoom(sight), 62);
+          if (sight) return live.current.see(sight);
+          setSight(null);
           const s = pointAt(m, e.point);
           setSpot(s);
           if (s) return setHouse(null);
@@ -366,13 +385,36 @@ export function NationView() {
       if (e.key !== "Escape") return;
       if (infoOpen) setInfoOpen(false);
       else if (text) setText("");
+      else if (sight) setSight(null);
       else if (spot) setSpot(null);
       else if (house) setHouse(null);
       else if (chosen) choose(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [infoOpen, text, spot, house, chosen, choose]);
+  }, [infoOpen, text, sight, spot, house, chosen, choose]);
+
+  const [bare, setBare] = useState(false);
+  useEffect(() => {
+    if (!PRESENT_MODE || !stage) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input, textarea, select")) return;
+      if (e.shiftKey && e.code === "KeyP") return setBare((v) => !v);
+      const n = Number(e.key);
+      if (!(n >= 1 && n <= STOPS.length + 1)) return;
+      if (n === 1) return choose(null);
+      const l = landmarks.find((x) => x.id === STOPS[n - 2]);
+      const c = communes.find((x) => x.code === STOPS[n - 2]);
+      if (l) see(l);
+      else if (c) flyIn(heartOf(c), 16.2, 62);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stage, landmarks, communes, choose, see, flyIn]);
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-trinh-chieu", bare);
+    return () => document.documentElement.removeAttribute("data-trinh-chieu");
+  }, [bare]);
 
   // Dấu nhỏ trên căn nhà đang chọn.
   useEffect(() => {
@@ -389,7 +431,8 @@ export function NationView() {
   const hitLabel = (h: Hit) => (h.kind === "province" ? "Tỉnh, thành phố" : h.item.province);
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-background min-[861px]:left-14">
+    <div className="canh-chieu fixed inset-0 overflow-hidden bg-background min-[861px]:left-14">
+      {bare && <p className="absolute right-3 bottom-3 z-20 rounded-full bg-panel px-3 py-1 text-ui-xs text-ink-soft">Dữ liệu diễn tập</p>}
       <div ref={box} className="toan-canh size-full" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} role="region" aria-label="Bản đồ 3D cả nước" />
 
       {!stage && !error && (
@@ -504,6 +547,7 @@ export function NationView() {
         </section>
       )}
 
+      {stage && sight && <SightCard sight={sight} photo={photos[sight.id]} onClose={() => setSight(null)} />}
       {stage && spot && (
         <section aria-label="Điểm đang chọn" className="fixed right-3 bottom-13 z-20 grid w-64 gap-1 rounded-control border border-rule bg-panel p-3 text-ui-sm shadow-float max-[860px]:top-25 max-[860px]:bottom-auto">
           <p className="text-ui-md font-semibold text-balance text-ink">{spot.name}</p>
@@ -553,6 +597,8 @@ export function NationView() {
             <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật.</dd>
             <dt className="font-semibold">Mặt đất</dt>
             <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Kiểu nhà, cây và màu tường khi nhìn gần là minh họa.</dd>
+            <dt className="font-semibold">Danh thắng</dt>
+            <dd className="text-ink-soft">Mẫu tự dựng theo ảnh tham khảo, không phải bản đo đạc. Ảnh chụp từ Wikimedia Commons, tác giả ghi trên từng thẻ.</dd>
             <dt className="font-semibold">Ranh giới</dt>
             <dd className="text-ink-soft">34 tỉnh, 3.321 xã. Đang chờ duyệt, chưa phải bản đồ chính thức.</dd>
             <dt className="font-semibold">Điểm cứu hộ</dt>
