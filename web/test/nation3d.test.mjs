@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { provincesOf, search } from "../src/components/nation3d/communes.ts";
+import { canopy, lookOf, netOf, palmShare, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { blend, clipTo, shapeAt, shapesOf } from "../src/components/nation3d/scope.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
 
@@ -84,4 +85,31 @@ test("số ngập chỉ tính phần trong ranh giới, và bản gần thay b�
   assert.equal(shapeAt([105, 13], [home]), undefined);
   const mix = blend(make([sq(108.5, 12.5, 0.01)], [sq(109.5, 13.5, 0.01)]), make([sq(108.52, 12.52, 0.001)]), [108.4, 12.4, 108.9, 12.9]);
   assert.deepEqual(mix.layers[0].data.features.map((f) => f.geometry.coordinates[0][0][0][0]), [109.5, 108.52]);
+});
+
+test("mạng đường của một ô: nối hai đoạn chung đầu, nhớ đầu bị cắt ở mép ô", () => {
+  const net = netOf([
+    { rank: 1, bridge: false, pts: [[0, 0], [50, 0]], cutStart: true, cutEnd: false },
+    { rank: 1, bridge: true, pts: [[50.05, 0.02], [90, 0]], cutStart: false, cutEnd: false },
+    { rank: 1, bridge: false, pts: [[5, 5], [5.1, 5]], cutStart: false, cutEnd: false },
+  ]);
+  assert.equal(net.edges.length, 2);
+  assert.equal(net.edges[0].b, net.edges[1].a);
+  assert.deepEqual([...net.open], [net.edges[0].a]);
+  assert.equal(roadRank("footway"), -1);
+  assert.equal(roadRank("trunk"), 0);
+});
+
+test("kiểu nhà: nhà cao thành khối nhiều tầng đúng chiều cao, nhà thấp dùng mẫu nhà ở", () => {
+  const tall = lookOf({ length: 30, width: 20, height: 66, measured: true }, null, 5, 0.3);
+  assert.deepEqual([tall.tall, tall.eave, tall.floors], [true, 66, 20]);
+  assert.equal(lookOf({ length: 10, width: 8, height: 4, measured: false }, null, 30, 0.3).tall, false);
+});
+
+test("cây: theo tỉ lệ phủ tán, không có tán thì không có cây; miền Bắc và trên núi ít dừa", () => {
+  assert.equal(canopy(0.01, 8, 80).count, 0);
+  assert.equal(canopy(0.6, 0.5, 80).count, 0);
+  assert.ok(canopy(0.9, 8, 80).count > canopy(0.3, 8, 80).count);
+  assert.ok(palmShare(10, 2, 1) > palmShare(21, 2, 1));
+  assert.equal(palmShare(10, 900, 1), 0);
 });

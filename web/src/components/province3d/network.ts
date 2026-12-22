@@ -11,6 +11,8 @@ export type Net = {
   at: number[][];
   /** 1 với nút thuộc mạng liền mạch lớn nhất; đoạn cụt rời rạc thì 0. */
   main: Uint8Array;
+  /** Nút bị cắt ở mép ô dữ liệu: cầu qua đó còn nối tiếp ở ô bên, không hạ xuống. */
+  open?: Set<number>;
 };
 export type NetEdge = { a: number; b: number; rank: number; bridge: boolean; depth: [number, number, number]; /** Mực dư (m) ở điểm thấp nhất của đoạn, từng ngày; âm là còn cao hơn mặt nước. */ spare: [number, number, number]; pts: [number, number][]; m: number };
 export type Path = { pts: [number, number][]; km: number; floodedKm: number; maxDepth: number };

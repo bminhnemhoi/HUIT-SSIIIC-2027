@@ -7,6 +7,7 @@ import type { PMTiles } from "pmtiles";
 import { BufferAttribute, Camera, Color, DoubleSide, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, LessDepth, Matrix4, Mesh, Scene, ShaderMaterial, Sphere, Vector3, Vector4, WebGLRenderer } from "three";
 import { SKY, SUN } from "@/components/province3d/palette";
 import { DEM_Z, EARTH_M, HOUSE_Z, demAt, parseHouseTile, tilesAround, type HouseTile } from "./tiles";
+import { createNearLayer } from "./near-layer";
 import { HOUSE_FRAG, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
 
 export const NATION_LAYER_ID = "nha-ca-nuoc";
@@ -24,7 +25,7 @@ const TINT_TILES = 14;
 type Tile = { key: string; x: number; y: number; n: number; house: Mesh | null; shadow: Mesh | null; data: HouseTile | null; tint: "none" | "loading" | "done"; seen: number; top: number };
 
 export type NationLayer = CustomLayerInterface & {
-  stats: () => { tiles: number; houses: number; loading: number; calls: number; triangles: number };
+  stats: () => { tiles: number; houses: number; loading: number; calls: number; triangles: number; near: ReturnType<ReturnType<typeof createNearLayer>["stats"]> | null };
   /** Nhà gần một điểm nhất, trong vòng `reach` mét. */
   houseAt: (lngLat: [number, number], reach: number) => { length: number; width: number; height: number; measured: boolean; at: [number, number] } | null;
 };
@@ -59,7 +60,7 @@ const ROOFS = [[150, 88, 66], [118, 132, 146], [184, 184, 178], [142, 74, 62], [
 
 export function createNationLayer(
   ml: typeof import("maplibre-gl"),
-  src: { houses: PMTiles; terrain: PMTiles },
+  src: { houses: PMTiles; terrain: PMTiles; roads: PMTiles; water: PMTiles; surface: PMTiles },
   opt: { lite?: boolean; imageryUrl?: (z: number, x: number, y: number) => string; onError?: (e: unknown) => void } = {},
 ): NationLayer {
   let map: MLMap | null = null;
@@ -84,7 +85,9 @@ export function createNationLayer(
     uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
     uFogFar: { value: 30000 },
     uGrow: { value: 1 },
+    uNear: { value: new Vector3() },
   };
+  let near: ReturnType<typeof createNearLayer> | null = null;
   const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
   // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
   const shadowMat = new ShaderMaterial({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
@@ -236,6 +239,15 @@ export function createNationLayer(
       try {
         renderer = new WebGLRenderer({ canvas: mm.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
+        if (!opt.lite) {
+          const houses = async (x: number, y: number) => {
+            const have = tiles.get(`${x}/${y}`)?.data;
+            if (have) return have;
+            const res = await src.houses.getZxy(HOUSE_Z, x, y, abort.signal);
+            return res ? parseHouseTile(res.data as ArrayBuffer) : null;
+          };
+          near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, pixels }, opt.imageryUrl, () => map?.triggerRepaint());
+        }
       } catch (e) {
         renderer = null;
         opt.onError?.(e);
@@ -261,6 +273,9 @@ export function createNationLayer(
       const z = map.getZoom();
       u.uGrow.value = Math.min(Math.max((z - HOUSE_MIN_ZOOM) / 0.5, 0.02), 1);
       frustum.setFromProjectionMatrix(camera.projectionMatrix);
+      renderer.resetState();
+      const busy = near?.update(renderer, o.defaultProjectionData.mainMatrix as unknown as number[], c, up, z) ?? false;
+      near?.region(c, flat, u.uNear.value);
       const ball = new Sphere();
       for (const t of list) {
         const k = Math.cos(Math.atan(Math.sinh(Math.PI * (1 - (2 * (t.y + 0.5)) / N)))) ** -1 * Math.cos(lat);
@@ -286,18 +301,24 @@ export function createNationLayer(
       renderer.render(scene, camera);
       drawn.calls = renderer.info.render.calls;
       drawn.triangles = renderer.info.render.triangles;
+      near?.render(renderer);
+      drawn.calls += renderer.info.render.calls;
+      drawn.triangles += renderer.info.render.triangles;
+      if (busy) map.triggerRepaint();
       if (loading < LOADING && tiles.size < MAX_TILES && loading > 0) map.triggerRepaint();
     },
     onRemove() {
       abort.abort();
       for (const t of [...tiles.values()]) drop(t);
+      near?.dispose();
+      near = null;
       houseMat.dispose();
       shadowMat.dispose();
       renderer?.dispose();
       renderer = null;
       map = null;
     },
-    stats: () => ({ tiles: tiles.size, loading, ...drawn }),
+    stats: () => ({ tiles: tiles.size, loading, ...drawn, near: near?.stats() ?? null }),
     houseAt([lng, lat], reach) {
       const p = ml.MercatorCoordinate.fromLngLat([lng, lat]);
       const t = tiles.get(`${Math.floor(p.x * N)}/${Math.floor(p.y * N)}`);

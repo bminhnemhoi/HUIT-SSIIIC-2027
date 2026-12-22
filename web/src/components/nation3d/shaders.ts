@@ -6,6 +6,13 @@ attribute vec4 aSize; // dài, rộng, cao, góc
 attribute vec4 aTint; // màu mái, hạt
 uniform vec3 uEye;
 uniform float uGrow;
+uniform vec3 uNear; // vùng nhìn gần: tâm, bán kính
+// Căn đã có bản chi tiết thì khối gọn nhường chỗ. Cùng công thức với nearness() của lớp nhìn gần.
+bool replaced() {
+  if (uNear.z < 1.0) return false;
+  vec2 at = (modelMatrix * vec4(aPos, 1.0)).xy;
+  return aTint.a * 0.98 + 0.01 <= smoothstep(uNear.z, uNear.z * 0.68, distance(at, uNear.xy));
+}
 float flatRoof() { return aSize.z > 6.4 || (aSize.y < 6.0 && aSize.x > aSize.y * 1.9 && aTint.a > 0.45) ? 1.0 : 0.0; }
 float rise() { return flatRoof() > 0.5 ? 0.02 : clamp(aSize.y * 0.21, 0.5, 2.6); }
 vec3 place(out vec3 l) {
@@ -44,7 +51,7 @@ void main() {
   bool side = abs(normal.x) > 0.5;
   vAlong = side ? vLocal.y : vLocal.x;
   vInfo = vec4(aPart, aSize.z, flatRoof(), (side ? aSize.y : aSize.x) * 0.5);
-  gl_Position = clipPull(p, 0.0);
+  gl_Position = replaced() ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
 }`;
 
 export const HOUSE_FRAG = /* glsl */ `
@@ -112,7 +119,7 @@ void main() {
   p = vec3(p.xy - uSun.xy / uSun.z * h, aPos.z + 0.25);
   p = (modelMatrix * vec4(p, 1.0)).xyz;
   vDist = length(uEye - p);
-  gl_Position = clipPull(p, 0.2);
+  gl_Position = replaced() ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.2);
 }`;
 
 export const SHADOW_FRAG = /* glsl */ `

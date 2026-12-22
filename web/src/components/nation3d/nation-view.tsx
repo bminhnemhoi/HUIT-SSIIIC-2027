@@ -121,7 +121,7 @@ export function NationView() {
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "Copernicus GLO-30 | © OpenStreetMap, Overture" }), "bottom-left");
         const layer = createNationLayer(
           ml,
-          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`) },
+          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`), roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water: new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`), surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
           { lite, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;

@@ -35,9 +35,10 @@ export function bridgeRamp(net: Net): Map<number, number> {
     if (!e.bridge) continue;
     for (const n of [e.a, e.b]) {
       if (d.has(n)) continue;
-      const end = net.at[n].length === 1 || net.at[n].some((k) => !net.edges[k].bridge);
-      d.set(n, end ? 0 : Infinity);
-      if (end) queue.push(n);
+      const cut = net.open?.has(n) ?? false;
+      const end = !cut && (net.at[n].length === 1 || net.at[n].some((k) => !net.edges[k].bridge));
+      d.set(n, end ? 0 : cut ? RAMP_M : Infinity);
+      if (end || cut) queue.push(n);
     }
   }
   while (queue.length) {
