@@ -2443,7 +2443,12 @@ class CommandCenter:
         vẫn đúng sau khi khởi động lại).
 
         Câu hỏi pin chỉ đi theo tin do chính người gặp nạn gửi qua kênh trả lời được: pin máy của người thân ở xa không
-        phải "lần cuối thấy" của người đang kẹt. Người thân vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt."""
+        phải "lần cuối thấy" của người đang kẹt. Người thân vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt.
+
+        Khi tự động hóa đang dừng (F13 US6), chỉ tiếp nhận, che dữ liệu cá nhân và tin ``TIEP_NHAN`` còn chạy: không
+        gửi hai câu này. Khóa chống lặp chưa dùng, nên sau khi bật lại, tin kế tiếp của sự vụ vẫn kéo theo hai câu."""
+        if self.automation.stopped:
+            return
         if inc.triage is None or not any(hit.startswith(_LIFE_RULE) for hit in inc.triage.rule_hits):
             return
         self._send("HUONG_DAN_CHO", inc, once=f"f16-huong-dan-cho:{inc.incident_id}", receipt=receipt)

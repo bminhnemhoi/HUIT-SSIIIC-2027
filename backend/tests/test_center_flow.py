@@ -147,7 +147,9 @@ def test_unlocated_life_case_is_need_info_but_still_p1(center):
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
     assert r.state == "NEED_INFO"
     assert r.priority == "P1"
-    assert [m.template_id for m in center.store.outbox] == ["TIEP_NHAN", "HOI_VI_TRI"]
+    # F16 US6: sự vụ có luật nguy hiểm tính mạng nhận thêm câu hướng dẫn trong lúc chờ; người gửi không rõ là ai nên
+    # không có câu hỏi pin
+    assert [m.template_id for m in center.store.outbox] == ["TIEP_NHAN", "HOI_VI_TRI", "HUONG_DAN_CHO"]
 
 
 def test_operator_pin_unblocks_need_info(center, operator):

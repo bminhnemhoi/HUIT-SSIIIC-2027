@@ -58,7 +58,7 @@ RULES: tuple[Rule, ...] = (
     pol_013_mode_change.evaluate,
     pol_024_automation_resume.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.18.2"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2026.12.19.1"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 # Dấu vân tay mã nguồn bộ luật của từng phiên bản (F18 T040, AC-F18-18). Sửa luật mà không nâng phiên bản thì
 # tests/policy/test_policy_version.py đỏ và in dấu mới; ghi dấu đó dưới phiên bản MỚI, không sửa dòng cũ.
 POLICY_FINGERPRINTS: dict[str, str] = {
@@ -72,6 +72,7 @@ POLICY_FINGERPRINTS: dict[str, str] = {
     "policy-2026.12.17.1": "4e428787444f5fbbea321879a059db7a51b74b13393ac4324aca7eb9b8b0cd15",
     "policy-2026.12.18.1": "8c0fed3c4a12aa0ddb54913a3bf25e8edacb0daa7e656e1587c261b62b3d871b",
     "policy-2026.12.18.2": "a73f3a727bd79c64c6303ea403358831feaf3abeba521bc7a584a22d9e9ba0bf",
+    "policy-2026.12.19.1": "dc6bc27aaf71cd1cf9f4ca23d5c394195c4fe5c56f9ea60c9dd470f1b84ba3da",
 }
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
