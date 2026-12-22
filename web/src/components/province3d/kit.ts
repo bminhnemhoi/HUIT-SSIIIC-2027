@@ -7,11 +7,11 @@ import { BufferAttribute, type BufferGeometry } from "three";
 
 export const PART = { wall: 0, roof: 1, porch: 2, slab: 3, trim: 4, steel: 5, rail: 6, shed: 7, ring: 8 } as const;
 /** Mẫu dựng trong Blender (data/tools/blender_nha_3d.py) dùng thêm phần 9–20: tường trơn, kính, gỗ, cửa cuốn, sắt, lá... */
-export const MODEL = { tile: 0, iron: 1, tube2: 2, tube3: 3 } as const;
-export const MODEL_COUNT = 4;
-export const KIT = { gable: 0, tube2: 1, tube3: 2, flat: 3, barn: 4, school: 5, hut: 6 } as const;
+export const MODEL = { tile: 0, iron: 1, tube2: 2, tube3: 3, flat: 4, barn: 5, school: 6, shop: 7 } as const;
+export const MODEL_COUNT = 8;
+export const KIT = { gable: 0, tube2: 1, tube3: 2, flat: 3, barn: 4, school: 5, hut: 6, shop: 7 } as const;
 export type KitId = (typeof KIT)[keyof typeof KIT];
-export const KIT_COUNT = 7;
+export const KIT_COUNT = 8;
 
 type P = [ax: number, ay: number, az: number, aw: number, ox: number, oy: number, oz: number];
 type Out = { anchor: number[]; offset: number[]; part: number[] };
@@ -140,6 +140,8 @@ BUILD[KIT.hut] = (o) => {
   for (const x of [-1, 1]) quad(o, PART.trim, p(x, -1, 0), p(x, 1, 0), p(x, 1, 0.08), p(x, -1, 0.08));
 };
 
+BUILD[KIT.shop] = BUILD[KIT.flat];
+
 /** Viền báo ngập: dải phẳng quanh nền nhà, shader đặt nó ngay trên mặt nước. */
 const ring = (o: Out) => {
   const i = 0.5;
@@ -167,7 +169,7 @@ export function kitTemplates(): KitTemplate[] {
     };
   });
 }
-/** Đọc nha.bin: mỗi mẫu [số đỉnh, số chỉ số, đỉnh i16 x 8, chỉ số u16, đệm tròn 4 byte]. */
+/** Đọc nha.bin và nha-xa.bin: mỗi mẫu [số đỉnh, số chỉ số, đỉnh i16 x 8, chỉ số u16, đệm tròn 4 byte]. */
 export function parseModels(buf: ArrayBuffer): (KitTemplate & { index: BufferAttribute })[] {
   const out: (KitTemplate & { index: BufferAttribute })[] = [];
   let at = 0;
@@ -191,7 +193,7 @@ export function parseModels(buf: ArrayBuffer): (KitTemplate & { index: BufferAtt
     });
     at += Math.ceil((8 + nv * 16 + ni * 2) / 4) * 4;
   }
-  if (out.length !== MODEL_COUNT) throw new Error(`nha.bin: cần ${MODEL_COUNT} mẫu, nhận ${out.length}`);
+  if (out.length !== MODEL_COUNT) throw new Error(`mẫu nhà: cần ${MODEL_COUNT} mẫu, nhận ${out.length}`);
   return out;
 }
 
@@ -199,6 +201,10 @@ export function parseModels(buf: ArrayBuffer): (KitTemplate & { index: BufferAtt
 export function modelFor(kit: KitId, length: number, width: number, tone: RoofTone): number {
   if (kit === KIT.gable) return length < 7 || width < 4 || length > 24 ? -1 : isTile(tone) ? MODEL.tile : MODEL.iron;
   if ((kit === KIT.tube2 || kit === KIT.tube3) && width >= 4 && length >= 8) return kit === KIT.tube2 ? MODEL.tube2 : MODEL.tube3;
+  if (kit === KIT.flat && width >= 5 && length >= 7 && length <= 24) return MODEL.flat;
+  if (kit === KIT.shop && width >= 5 && length >= 6 && length <= 20) return MODEL.shop;
+  if (kit === KIT.barn && width >= 8 && length >= 12) return MODEL.barn;
+  if (kit === KIT.school && width >= 6 && length >= 20) return MODEL.school;
   return -1;
 }
 export const applyKit = (g: BufferGeometry, t: KitTemplate & { index?: BufferAttribute }) => {
@@ -221,11 +227,13 @@ export function chooseKit(length: number, width: number, tone: RoofTone, roadM: 
   if (isTile(tone)) return KIT.gable;
   // Nhà ống bám mặt đường, hẹp và sâu.
   if (width < 7.2 && length / width > 1.7 && roadM < 26) return seed < 0.22 ? KIT.tube3 : seed < 0.62 ? KIT.tube2 : KIT.gable;
+  // Quán mái bằng, mặt mở ra đường.
+  if (roadM < 14 && seed > 0.8) return KIT.shop;
   return seed < 0.2 ? KIT.flat : KIT.gable;
 }
 
 /** Cao tường (m) theo kiểu nhà. */
 export const eaveOf = (kit: KitId, eave: number, seed: number) =>
   kit === KIT.tube2 ? 6.9 + seed * 0.5 : kit === KIT.tube3 ? 10.2 + seed * 0.6 : kit === KIT.school ? 7.2 : kit === KIT.barn ? 5.4 + seed : kit === KIT.hut ? 2.4 : Math.max(eave, 3.3);
-/** Nóc cao hơn đầu tường bao nhiêu (m). */
-export const riseOf = (kit: KitId, width: number) => (kit === KIT.barn ? Math.min(width * 0.12, 2.6) : kit === KIT.gable || kit === KIT.school ? Math.min(width * 0.27, 3.1) : 0);
+/** Nóc cao hơn đầu tường bao nhiêu (m); với nhà mái bằng là chiều cao tầng 2, bằng 0 thì nhà một tầng. */
+export const riseOf = (kit: KitId, width: number, seed: number) => (kit === KIT.flat ? (seed < 0.08 ? 3.4 : 0) : kit === KIT.barn ? Math.min(width * 0.12, 2.6) : kit === KIT.gable || kit === KIT.school ? Math.min(width * 0.27, 3.1) : 0);

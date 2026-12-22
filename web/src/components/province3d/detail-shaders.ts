@@ -497,34 +497,38 @@ void main() {
 /** Xe và xuồng cứu hộ: màu theo đỉnh, phóng to khi nhìn xa để còn thấy. */
 export const MOVER_VERT = /* glsl */ `
 ${DEPTH_VERT}
-attribute vec3 aColor;
+attribute vec4 aColor; // màu, độ bóng
 uniform vec4 uMover; // vị trí, góc
 uniform float uLift;
 uniform float uClock;
 uniform float uAfloat;
 varying vec3 vWorld;
-varying vec3 vRel;
-varying vec3 vCol;
+varying vec4 vCol;
+varying vec3 vN;
 void main() {
   float k = clamp(distance(uEye, uMover.xyz) / 420.0, 1.0, 26.0);
   float c = cos(uMover.w), s = sin(uMover.w);
   vec3 l = position * k;
   l.z += uAfloat * sin(uClock * 2.1 + position.x * 0.4) * 0.10 * k;
-  vRel = vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z);
-  vWorld = uMover.xyz + vRel + vec3(0.0, 0.0, uLift + 0.1);
+  vec3 rel = vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z);
+  vWorld = uMover.xyz + rel + vec3(0.0, 0.0, uLift + 0.1);
   vCol = aColor;
+  vN = vec3(normal.x * c - normal.y * s, normal.x * s + normal.y * c, normal.z);
   gl_Position = clipPull(vWorld);
 }`;
 export const MOVER_FRAG = /* glsl */ `
 precision highp float;
 ${COMMON}
 varying vec3 vWorld;
-varying vec3 vRel;
-varying vec3 vCol;
+varying vec4 vCol;
+varying vec3 vN;
 void main() {
-  vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel)));
-  if (dot(n, uEye - vWorld) < 0.0) n = -n;
-  gl_FragColor = vec4(haze(vCol * (0.58 + 0.6 * max(dot(n, uSun), 0.0)), vWorld), 1.0);
+  vec3 n = normalize(vN), v = normalize(uEye - vWorld), r = reflect(-v, n);
+  vec3 lit = vCol.rgb * (mix(vec3(0.44, 0.42, 0.39), vec3(0.56, 0.60, 0.66), n.z * 0.5 + 0.5) + vec3(0.62, 0.56, 0.46) * max(dot(n, uSun), 0.0));
+  vec3 sky = mix(vec3(0.84, 0.85, 0.83), vec3(0.45, 0.58, 0.72), clamp(r.z, 0.0, 1.0));
+  lit = mix(lit, sky, vCol.a * (0.14 + 0.6 * pow(1.0 - max(dot(n, v), 0.0), 3.0)));
+  lit += vec3(1.0, 0.94, 0.82) * vCol.a * pow(max(dot(r, uSun), 0.0), 60.0);
+  gl_FragColor = vec4(haze(lit, vWorld), 1.0);
 }`;
 /** Vệt nước sau xuồng: chữ V tỏa dần. */
 export const WAKE_VERT = /* glsl */ `

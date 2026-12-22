@@ -186,7 +186,7 @@ export function createWorldLayer(
   const detail = createDetailLayer(world, u, roofs, roofUniforms, materials.uniforms, groundAt, () => map?.triggerRepaint());
   const near = detail.shared;
   scene.add(detail.scene);
-  const mover = createMover(u);
+  const mover = createMover(u, () => map?.triggerRepaint());
   scene.add(...mover.meshes);
   const gauge = createGauge(u);
   scene.add(gauge.mesh);

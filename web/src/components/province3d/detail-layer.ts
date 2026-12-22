@@ -49,7 +49,7 @@ const TOP_PX = 2048;
 /** Xa hơn mức này (m, từ mắt tới giữa màn) thì chỉ vẽ khối gọn. */
 const FAR_M = 4600;
 const NEAR_MAX_M = 1650;
-/** Nhà cách mắt trong khoảng này (m) dùng mẫu Blender; xa hơn thì khuôn gọn, nhìn không khác. */
+/** Nhà cách mắt trong khoảng này (m) dùng mẫu Blender đầy đủ; xa hơn thì bản rút gọn của đúng mẫu đó. */
 const MODEL_M = 240;
 const MAX_MODELS = 420;
 
@@ -310,24 +310,26 @@ export function createDetailLayer(
       applyKit(s.g, t);
       return { ...s, mesh: add(s.g, kitMat, kitCast, 0) };
     }),
-    // Mẫu Blender xếp sau các khuôn gọn; chưa tải xong thì để trống và khuôn gọn vẽ thay.
-    ...Array.from({ length: MODEL_COUNT }, () => {
-      const s = slot(MAX_MODELS);
+    // Mẫu Blender xếp sau các khuôn gọn: bản đầy đủ rồi bản xa. Chưa tải xong thì để trống và khuôn gọn vẽ thay.
+    ...Array.from({ length: MODEL_COUNT * 2 }, (_, i) => {
+      const s = slot(i < MODEL_COUNT ? MAX_MODELS : MAX_HOUSES);
       return { ...s, mesh: add(s.g, kitMat, kitCast, 0) };
     }),
   ];
   let modelsReady = false;
   const abort = new AbortController();
-  fetch("/geo3d/vat-lieu/nha.bin", { signal: abort.signal })
-    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-    .then((buf) => {
+  const load = (name: string) => fetch(`/geo3d/vat-lieu/${name}.bin`, { signal: abort.signal }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
+  Promise.all([load("nha"), load("nha-xa")])
+    .then((files) => {
       if (abort.signal.aborted) return;
-      parseModels(buf).forEach((t, i) => applyKit(kits[KIT_COUNT + i].g, t));
+      files.flatMap(parseModels).forEach((t, i) => applyKit(kits[KIT_COUNT + i].g, t));
       modelsReady = true;
       dirty = true;
       onReady();
     })
-    .catch(() => undefined);
+    .catch((e: unknown) => {
+      if (!abort.signal.aborted) console.warn("Không nạp được mẫu nhà 3D, dùng khuôn gọn:", e);
+    });
   const rows = (g: InstancedBufferGeometry, max: number, m: ShaderMaterial, cast: ShaderMaterial) => ({ g, max, at: dyn(g, "aAt", max, 4), shape: dyn(g, "aShape", max, 4), mesh: add(g, m, cast, 0) });
   const poleGeo = new InstancedBufferGeometry();
   const pole = poleTemplate();
@@ -384,9 +386,10 @@ export function createDetailLayer(
         if ((H.x[i] - cx) ** 2 + (H.y[i] - cy) ** 2 > r * r) continue;
         const kit = kitOf[i] as KitId;
         let use: number = kit;
-        if (modelsReady && Math.hypot(H.x[i] - eye.x, H.y[i] - eye.y, H.ground[i] - eye.z) < MODEL_M) {
+        if (modelsReady) {
           const m = modelFor(kit, H.length[i], H.width[i], { r: tone[i * 3], g: tone[i * 3 + 1], b: tone[i * 3 + 2] });
-          if (m >= 0 && nk[KIT_COUNT + m] < MAX_MODELS) use = KIT_COUNT + m;
+          const full = nk[KIT_COUNT + m] < MAX_MODELS && Math.hypot(H.x[i] - eye.x, H.y[i] - eye.y, H.ground[i] - eye.z) < MODEL_M;
+          if (m >= 0) use = KIT_COUNT + m + (full ? 0 : MODEL_COUNT);
         }
         const j = nk[use];
         if (j >= kits[use].max) continue;
@@ -398,7 +401,7 @@ export function createDetailLayer(
         a.depth.setXYZW(j, CLASS_DEPTH_M[H.depth[i]], CLASS_DEPTH_M[H.depth[H.n + i]], CLASS_DEPTH_M[H.depth[2 * H.n + i]], seed);
         a.free.setXYZ(j, H.free[i], H.free[H.n + i], H.free[2 * H.n + i]);
         a.tone.setXYZW(j, tone[i * 3], tone[i * 3 + 1], tone[i * 3 + 2], kit);
-        a.meta.setXYZ(j, i, kit === KIT.tube3 ? 3 : kit === KIT.tube2 || kit === KIT.school ? 2 : 1, riseOf(kit, H.width[i]));
+        a.meta.setXYZ(j, i, kit === KIT.tube3 ? 3 : kit === KIT.tube2 || kit === KIT.school ? 2 : 1, riseOf(kit, H.width[i], seed));
       }
       for (const name of ["trees", "poles"] as const) {
         const src = b[name];
@@ -436,7 +439,7 @@ export function createDetailLayer(
       }
     groundIndex.needsUpdate = true;
     groundGeo.setDrawRange(0, q);
-    shown = { houses: nk.reduce((a, b) => a + b, 0), flora: np.trees + np.poles, models: nk.slice(KIT_COUNT).reduce((a, b) => a + b, 0) };
+    shown = { houses: nk.reduce((a, b) => a + b, 0), flora: np.trees + np.poles, models: nk.slice(KIT_COUNT, KIT_COUNT + MODEL_COUNT).reduce((a, b) => a + b, 0) };
     Object.assign(filled, { x: cx, y: cy, r });
     filled.eye.copy(eye);
     near.value.set(cx, cy, r);

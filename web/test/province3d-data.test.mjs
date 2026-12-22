@@ -5,7 +5,8 @@ import { countArea, cutOff, houseNodes, inside } from "../src/components/provinc
 import { countsAt, depthClassAt, parseHouses, pickHouse, toLocal } from "../src/components/province3d/data.ts";
 import { raisedDepth } from "../src/components/province3d/flood.ts";
 import { accessTo, bodyLine, depthRange } from "../src/components/province3d/gauge.ts";
-import { parseModels } from "../src/components/province3d/kit.ts";
+import { KIT, MODEL, modelFor, parseModels } from "../src/components/province3d/kit.ts";
+import { parseSolids } from "../src/components/province3d/mover.ts";
 import { edgeDepth, fillSpare, parseNet, routeTo, routeToDry } from "../src/components/province3d/network.ts";
 
 const dir = new URL("../public/geo3d/dong-hoa/", import.meta.url);
@@ -104,7 +105,7 @@ test("lối vào nhà lấy mức xấu hơn giữa nhà và đường", () => {
 test("tệp mẫu nhà đọc được, mọi chỉ số nằm trong số đỉnh", () => {
   const b = readFileSync(new URL("../public/geo3d/vat-lieu/nha.bin", import.meta.url));
   const models = parseModels(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-  assert.equal(models.length, 4);
+  assert.equal(models.length, 8);
   for (const m of models) assert.ok(m.index.array.every((i) => i < m.part.count));
 });
 
@@ -134,4 +135,34 @@ test("cô lập: chỉ tính nhà mà mọi lối ra đều ngập từ 0,5 m, v
   assert.deepEqual(wet.blocked, [0]);
   assert.equal(cutOff(net, h, near, box, 1, 0, undefined, 1).houses, 0);
   assert.equal(cutOff(net, h, near, box, 0, 0, Uint8Array.of(1, 0, 1), 1).houses, 1);
+});
+
+const file = (name) => {
+  const b = readFileSync(new URL(`../public/geo3d/vat-lieu/${name}.bin`, import.meta.url));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+};
+
+test("mỗi mẫu nhà có bản xa nhẹ hơn hẳn, cùng thứ tự", () => {
+  const full = parseModels(file("nha"));
+  const far = parseModels(file("nha-xa"));
+  assert.equal(far.length, full.length);
+  far.forEach((t, i) => assert.ok(t.triangles < 350 && t.triangles * 10 < full[i].triangles));
+});
+
+test("kiểu nhà mới chỉ dùng mẫu khi nền đủ rộng", () => {
+  assert.equal(modelFor(KIT.school, 36, 8, null), MODEL.school);
+  assert.equal(modelFor(KIT.barn, 30, 15, null), MODEL.barn);
+  assert.equal(modelFor(KIT.flat, 11, 8, null), MODEL.flat);
+  assert.equal(modelFor(KIT.shop, 10, 8, null), MODEL.shop);
+  assert.equal(modelFor(KIT.barn, 8, 5, null), -1);
+});
+
+test("xe và xuồng quay đầu theo hướng chạy, đúng cỡ mét", () => {
+  const [boat, pickup, truck] = parseSolids(file("cuu-ho"), [0.25]).map((g) => {
+    g.computeBoundingBox();
+    return g.boundingBox;
+  });
+  for (const b of [boat, pickup, truck]) assert.ok(b.max.x - b.min.x > 2 * (b.max.y - b.min.y));
+  assert.ok(Math.abs(boat.min.z + 0.25) < 0.02);
+  assert.ok(Math.abs(pickup.min.z) < 0.02);
 });

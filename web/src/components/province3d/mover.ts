@@ -1,57 +1,63 @@
-/** Xe cứu hộ và xuồng máy dựng từ vài khối hộp; chạy dọc tuyến, chỗ nước sâu thì đổi sang xuồng có vệt nước. */
+/** Xe bán tải cứu hộ và xuồng máy chạy dọc tuyến; chỗ nước sâu thì đổi sang xuồng có vệt nước. Mẫu dựng trong Blender. */
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector4, type IUniform } from "three";
 import { MOVER_FRAG, MOVER_VERT, WAKE_FRAG, WAKE_VERT } from "./detail-shaders";
 
-type V3 = [number, number, number];
+/** Màu (sRGB 0-1) và độ bóng theo mã vật liệu trong data/tools/blender_cuu_ho_cau_3d.py. */
+const PAINT: Record<number, [r: number, g: number, b: number, gloss: number]> = {
+  5: [0.8, 0.83, 0.85, 0.5],
+  10: [0.13, 0.17, 0.2, 0.85],
+  11: [0.48, 0.34, 0.24, 0.05],
+  12: [0.58, 0.64, 0.66, 0.2],
+  13: [0.3, 0.31, 0.32, 0.2],
+  17: [0.9, 0.9, 0.87, 0.1],
+  18: [0.15, 0.15, 0.16, 0.05],
+  21: [0.93, 0.93, 0.91, 0.45],
+  22: [0.8, 0.16, 0.13, 0.4],
+  23: [0.13, 0.13, 0.14, 0.04],
+  24: [0.98, 0.96, 0.88, 0.6],
+  25: [0.95, 0.18, 0.14, 0.6],
+  26: [0.98, 0.5, 0.12, 0.06],
+  27: [0.72, 0.53, 0.42, 0.03],
+  28: [0.4, 0.47, 0.35, 0.03],
+  32: [0.88, 0.46, 0.17, 0.3],
+};
+const OTHER = [0.6, 0.6, 0.6, 0.1] as const;
 
-/** Các khối hộp; `nose` thu hẹp đầu trước (mũi xuồng). */
-function boxes(list: { c: V3; from: V3; to: V3; nose?: number }[]) {
-  const p: number[] = [];
-  const k: number[] = [];
-  for (const { c, from, to, nose = 1 } of list) {
-    const my = (from[1] + to[1]) / 2;
-    const v = (i: number, j: number, m: number): V3 => [i ? to[0] : from[0], my + ((j ? to[1] : from[1]) - my) * (i ? nose : 1), m ? to[2] : from[2]];
-    const q = (a: V3, b: V3, d: V3, e: V3) => {
-      for (const x of [a, b, d, a, d, e]) {
-        p.push(...x);
-        k.push(...c);
-      }
-    };
-    q(v(0, 0, 0), v(1, 0, 0), v(1, 0, 1), v(0, 0, 1));
-    q(v(1, 1, 0), v(0, 1, 0), v(0, 1, 1), v(1, 1, 1));
-    q(v(1, 0, 0), v(1, 1, 0), v(1, 1, 1), v(1, 0, 1));
-    q(v(0, 1, 0), v(0, 0, 0), v(0, 0, 1), v(0, 1, 1));
-    q(v(0, 0, 1), v(1, 0, 1), v(1, 1, 1), v(0, 1, 1));
+/** Đọc cuu-ho.bin: mỗi mẫu [số đỉnh, số chỉ số, đỉnh i16 x 8, chỉ số u16, đệm tròn 4 byte]. Mẫu quay mặt về -Y, web chạy theo +X. */
+export function parseSolids(buf: ArrayBuffer, sink: number[]): BufferGeometry[] {
+  const out: BufferGeometry[] = [];
+  let at = 0;
+  while (at < buf.byteLength) {
+    const [nv, ni] = new Uint32Array(buf, at, 2);
+    const v = new Int16Array(buf, at + 8, nv * 8);
+    const pos = new Float32Array(nv * 3);
+    const nor = new Float32Array(nv * 3);
+    const col = new Float32Array(nv * 4);
+    const down = sink[out.length] ?? 0;
+    for (let i = 0; i < nv; i++) {
+      const o = i * 8;
+      pos.set([-v[o + 1] / 1000, v[o] / 1000, v[o + 2] / 1000 - down], i * 3);
+      nor.set([-v[o + 4] / 32767, v[o + 3] / 32767, v[o + 5] / 32767], i * 3);
+      col.set(PAINT[v[o + 6]] ?? OTHER, i * 4);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(pos, 3));
+    g.setAttribute("normal", new BufferAttribute(nor, 3));
+    g.setAttribute("aColor", new BufferAttribute(col, 4));
+    g.setIndex(new BufferAttribute(new Uint16Array(buf.slice(at + 8 + nv * 16, at + 8 + nv * 16 + ni * 2)), 1));
+    out.push(g);
+    at += Math.ceil((8 + nv * 16 + ni * 2) / 4) * 4;
   }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
-  g.setAttribute("aColor", new BufferAttribute(new Float32Array(k), 3));
-  return g;
+  return out;
 }
 
-const WHITE: V3 = [0.95, 0.95, 0.92];
-const GREEN: V3 = [0.2, 0.62, 0.44];
-const DARK: V3 = [0.16, 0.18, 0.2];
-const VEST: V3 = [0.98, 0.72, 0.22];
+/** Thứ tự mẫu trong cuu-ho.bin và phần chìm dưới nước (m). */
+const BOAT = 0;
+const PICKUP = 1;
+const SINK = [0.25];
 
-export function createMover(u: Record<string, IUniform>) {
+export function createMover(u: Record<string, IUniform>, onReady: () => void) {
   const at = { value: new Vector4() };
-  const truck = boxes([
-    { c: DARK, from: [-3.4, -1.1, 0.2], to: [3.3, 1.1, 0.9] },
-    { c: WHITE, from: [-3.6, -1.25, 0.9], to: [1.2, 1.25, 3.0] },
-    { c: GREEN, from: [-3.63, -1.28, 1.5], to: [1.22, 1.28, 2.0] },
-    { c: WHITE, from: [1.4, -1.15, 0.8], to: [3.5, 1.15, 2.5] },
-    { c: DARK, from: [2.4, -1.17, 1.6], to: [3.53, 1.17, 2.3] },
-  ]);
-  const boat = boxes([
-    { c: GREEN, from: [-2.8, -1.05, -0.2], to: [2.0, 1.05, 0.5] },
-    { c: GREEN, from: [2.0, -1.05, -0.1], to: [3.8, 1.05, 0.65], nose: 0.15 },
-    { c: DARK, from: [-2.3, -0.75, 0.5], to: [1.7, 0.75, 0.53] },
-    { c: DARK, from: [-3.3, -0.25, -0.2], to: [-2.8, 0.25, 0.95] },
-    { c: VEST, from: [-1.9, -0.3, 0.5], to: [-1.4, 0.3, 1.5] },
-    { c: VEST, from: [0.6, -0.65, 0.5], to: [1.05, -0.1, 1.4] },
-    { c: VEST, from: [0.3, 0.1, 0.5], to: [0.75, 0.65, 1.4] },
-  ]);
   const wake = new BufferGeometry();
   const w: number[] = [];
   const N = 16;
@@ -61,28 +67,50 @@ export function createMover(u: Record<string, IUniform>) {
     w.push(a, -1, 0, b, -1, 0, b, 1, 0, a, -1, 0, b, 1, 0, a, 1, 0);
   }
   wake.setAttribute("position", new BufferAttribute(new Float32Array(w), 3));
-  const mat = (afloat: number) => new ShaderMaterial({ vertexShader: MOVER_VERT, fragmentShader: MOVER_FRAG, uniforms: { ...u, uMover: at, uAfloat: { value: afloat } }, side: DoubleSide });
+  const mat = (afloat: number) => new ShaderMaterial({ vertexShader: MOVER_VERT, fragmentShader: MOVER_FRAG, uniforms: { ...u, uMover: at, uAfloat: { value: afloat } } });
   const mats = [mat(0), mat(1), new ShaderMaterial({ vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, uniforms: { ...u, uMover: at }, transparent: true, depthWrite: false, side: DoubleSide })];
-  const geos = [truck, boat, wake];
-  const meshes = geos.map((g, i) => {
+  const meshes = [new BufferGeometry(), new BufferGeometry(), wake].map((g, i) => {
     const m = new Mesh(g, mats[i]);
     m.frustumCulled = false;
     m.visible = false;
     m.renderOrder = i === 2 ? 1.5 : 5;
     return m;
   });
+  let ready = false;
+  let show: "none" | "land" | "water" = "none";
+  const apply = () => {
+    meshes[0].visible = ready && show === "land";
+    meshes[1].visible = meshes[2].visible = ready && show === "water";
+  };
+  const abort = new AbortController();
+  fetch("/geo3d/vat-lieu/cuu-ho.bin", { signal: abort.signal })
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((buf) => {
+      if (abort.signal.aborted) return;
+      const solids = parseSolids(buf, SINK);
+      meshes[0].geometry = solids[PICKUP];
+      meshes[1].geometry = solids[BOAT];
+      ready = true;
+      apply();
+      onReady();
+    })
+    .catch((e: unknown) => {
+      if (!abort.signal.aborted) console.warn("Không nạp được mẫu xe, xuồng 3D:", e);
+    });
   return {
     meshes,
     hide() {
-      for (const m of meshes) m.visible = false;
+      show = "none";
+      apply();
     },
     place(x: number, y: number, z: number, angle: number, afloat: boolean) {
       at.value.set(x, y, z, angle);
-      meshes[0].visible = !afloat;
-      meshes[1].visible = meshes[2].visible = afloat;
+      show = afloat ? "water" : "land";
+      apply();
     },
     dispose() {
-      for (const g of geos) g.dispose();
+      abort.abort();
+      for (const m of meshes) m.geometry.dispose();
       for (const m of mats) m.dispose();
     },
   };
