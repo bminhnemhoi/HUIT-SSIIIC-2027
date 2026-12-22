@@ -346,6 +346,18 @@ def test_versions_reads_sqlite_store(tmp_path):
     assert {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()} == before
 
 
+def test_versions_reads_a_store_that_is_still_open(tmp_path):
+    """Máy chủ còn giữ kho: bản ghi mới có thể còn trong tệp -wal; lệnh phải đọc cả phần đó."""
+    db = tmp_path / "ledger.sqlite3"
+    ledger = _ledger(db)
+    try:
+        assert (tmp_path / "ledger.sqlite3-wal").exists()
+        assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 0
+        assert "6 bản ghi" in (tmp_path / "ra" / "phien-ban.md").read_text(encoding="utf-8")
+    finally:
+        ledger.close()
+
+
 def test_broken_sqlite_ledger_stops(tmp_path, capsys):
     db = tmp_path / "ledger.sqlite3"
     _ledger(db).close()

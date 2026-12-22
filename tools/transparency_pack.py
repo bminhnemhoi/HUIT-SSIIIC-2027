@@ -4,7 +4,7 @@ Hợp đồng: ``specs/028-transparency-pack/contracts/transparency-pack-cli.md`
 
 Cách dùng (từ gốc repo):
   uv run --project backend python tools/transparency_pack.py deps [--node-licenses web-licenses.json]
-  uv run --project backend python tools/transparency_pack.py versions [--ledger backend/data/ledger.jsonl]
+  uv run --project backend python tools/transparency_pack.py versions [--ledger backend/.state/ledger.sqlite3]
   uv run --project backend python tools/transparency_pack.py check [--only deps|dpia|datasheet]
   uv run --project backend python tools/transparency_pack.py build
 
@@ -27,9 +27,11 @@ import importlib.util
 import inspect
 import json
 import re
+import sqlite3
 import sys
 import tomllib
 from collections.abc import Iterable, Sequence
+from contextlib import closing
 from dataclasses import dataclass, field
 from importlib import metadata
 from pathlib import Path
@@ -639,14 +641,33 @@ def code_versions() -> list[tuple[str, str, str]]:
     ]
 
 
+def _ledger_lines(path: Path) -> list[str]:
+    """Bản ghi của nhật ký, mỗi bản ghi một chuỗi JSON theo số thứ tự.
+
+    Nhận tệp JSONL hoặc kho SQLite của F02 T016 (``.sqlite3``, ``.sqlite``, ``.db``). Kho không bao giờ mở để ghi,
+    nên lệnh không tạo kho rỗng và không đổi tệp; trigger chặn sửa của kho không thay cho phép kiểm băm phía sau.
+    """
+    from cuunan.ledger.store import is_store_path
+
+    try:
+        if is_store_path(path):
+            if not path.is_file():
+                raise FileNotFoundError(f"không có tệp {path}")
+            # Không có tệp -wal thì không ai đang ghi: mở bất biến, SQLite không tạo tệp phụ -wal, -shm. Có tệp -wal
+            # (máy chủ đang chạy hay vừa dừng đột ngột) thì mở chỉ đọc để đọc cả phần chưa gộp vào tệp chính.
+            mode = "mode=ro" if path.with_name(path.name + "-wal").exists() else "immutable=1"
+            with closing(sqlite3.connect(f"{path.resolve().as_uri()}?{mode}", uri=True)) as db:
+                return [row[0] for row in db.execute("SELECT entry_json FROM decision_log ORDER BY seq")]
+        return [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    except (OSError, UnicodeDecodeError, sqlite3.Error) as exc:
+        raise InputError(f"KHÔNG ĐỌC ĐƯỢC: {_rel(path)} ({exc})") from exc
+
+
 def read_ledger_versions(path: Path) -> tuple[dict[tuple[str, str], list[str]], int, str]:
     """Kiểm chuỗi rồi gom (loại, giá trị) → các mốc ``at``; chỉ đọc khóa được phép và ``payload.policy_version``."""
     from cuunan.ledger.ledger import verify_lines
 
-    try:
-        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    except (OSError, UnicodeDecodeError) as exc:
-        raise InputError(f"KHÔNG ĐỌC ĐƯỢC: {_rel(path)} ({exc})") from exc
+    lines = _ledger_lines(path)
     hashes = verify_lines(lines)  # ném LedgerIntegrityError với seq đứt đầu tiên
     seen: dict[tuple[str, str], list[str]] = {}
     for line in lines:
