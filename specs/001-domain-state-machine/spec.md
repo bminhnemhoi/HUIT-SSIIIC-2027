@@ -592,7 +592,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 - Ứng viên vị trí do người trực chọn (đang làm — nhánh tích hợp bản đồ) đi qua cùng kiểm tra vùng hoạt động của F01 khi được áp dụng.
 - Mọi dữ liệu ví dụ và kiểm thử là dữ liệu tổng hợp; số điện thoại dạng 0900000xxx.
 
-## Hiện trạng (đối chiếu mã ngày 22/12/2026, commit 3ec4fb0)
+## Hiện trạng (đối chiếu mã ngày 22/12/2026, commit f8d598b)
 
 Đối chiếu lần đầu ngày 10/12/2026 ở `f79e2cc`. Lần này Claude đối chiếu lại AC-F01-01 đến AC-F01-28 bằng tên kiểm thử (không dùng số dòng); AC-F01-29 đến AC-F01-38 là GĐ2+, giữ nguyên. Minh chưa rà.
 
@@ -627,7 +627,7 @@ Phát lại S1 ngày 22/12/2026 ở `3ec4fb0` (chỉ quy tắc, OFFLINE; quickst
 | AC-F01-25 | Đạt | `backend/tests/test_models.py::test_contract_inventory` (15 hợp đồng, cấm trường lạ, mỗi hợp đồng một ca đúng cấu trúc sai nghĩa) | — |
 | AC-F01-26 | Đạt | `backend/tests/test_models.py::test_raw_message_keeps_long_text_and_reported_location` | — |
 | AC-F01-27 | Đạt | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` (thêm 22/12; hai lượt cố ý phá đều đỏ) | T054: Vai B duyệt từ vựng |
-| AC-F01-28 | Chưa | Kênh `ra_soat` chưa có trong mã | T052, T054: chờ F38 câu hỏi Q3 (chủ F01, chủ F10) |
+| AC-F01-28 | Đạt | `backend/tests/test_models.py::test_channel_has_household_review` (lõi miền, lược đồ, kiểu web viết tay và sinh, nhãn); `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | — |
 | AC-F01-29 | Chưa | `backend/src/cuunan/domain/state_machine.py:48-50` vị từ chỉ huy chỉ nhận `chi_huy`; `backend/src/cuunan/domain/enums.py:124-128` chưa có vai cấp tỉnh; `backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py:15` POL-004 so vai riêng với `chi_huy`, không đọc vị từ của hàm chuyển | T055, T057, T064 |
 | AC-F01-30 | Chưa | `backend/src/cuunan/domain/state_machine.py:29` từ `ASSIGNED` chỉ đi được `EN_ROUTE` | T055, T058 |
 | AC-F01-31 | Chưa | `backend/src/cuunan/service/center.py:529-534` thao tác lấy giờ từ đồng hồ máy chủ và ghi vào nhật ký của bộ điều phối | T056, T059 |

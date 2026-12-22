@@ -186,7 +186,7 @@ Trung bình.
 
 1. **AC-F38-06** (tiêu chí 6) — **Given** một ô lưới có ≥ 30 nhà trong vùng ngập và 0 tin trong 6 giờ `[Mục tiêu]`, **When** tính tầng vùng, **Then** ô được tô là "vùng im lặng" kèm số nhà và thời điểm, và không hành động nào được tạo tự động.
 2. **AC-F38-18** — **Given** tầng hộ được bật, **When** hiển thị bản đồ, **Then** mỗi hộ trong vùng ngập là một điểm tô theo trạng thái; hộ "chưa rõ" và "mất liên lạc" nổi hơn hộ đã rõ; ở mức thu nhỏ cả xã, các điểm gom cụm nhưng cụm có hộ "mất liên lạc" có người không tự di chuyển được vẫn hiện riêng.
-3. **AC-F38-19** — **Given** cán bộ chọn một vùng im lặng, **When** bấm "đề nghị khảo sát vùng", **Then** hệ thống tạo một sự vụ kiểm tra ở tâm ô với độ phân giải "vùng", đi theo đúng đường của AC-F38-03.
+3. **AC-F38-19** — **Given** cán bộ chọn một vùng im lặng, **When** bấm "đề nghị khảo sát vùng", **Then** hệ thống tạo một sự vụ kiểm tra ở tâm ô với độ phân giải cấp thôn/tổ và bán kính 142 m (nửa đường chéo ô; Vai A chọn ngày 22/12/2026 thay cho mức "vùng" riêng), đi theo đúng đường của AC-F38-03.
 
 ---
 
@@ -413,7 +413,7 @@ Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, đ
 |---|---|---|---|
 | AC-F38-01 | Đạt | `backend/tests/test_households_status.py::test_silent_household_is_unknown_not_safe` (18/12/2026) | — |
 | AC-F38-02 | Đạt | `backend/tests/test_households_api.py::test_review_queue_separate_from_incidents` (18/12/2026) | — |
-| AC-F38-03 | Đạt | `backend/tests/test_households_check.py::test_check_incident_goes_through_gates` (18/12/2026) | Kênh `ra_soat` riêng chờ T022 (Q3) |
+| AC-F38-03 | Đạt | `backend/tests/test_households_check.py::test_check_incident_goes_through_gates` (18/12/2026); `backend/tests/test_households_check.py::test_check_incident_priority_from_rules` (kênh `ra_soat`, 22/12/2026) | Loại bằng chứng hồ sơ hộ: T022, chờ chủ F10 (#210) |
 | AC-F38-04 | Đạt | `backend/tests/test_households_status.py::test_safe_expires_to_lost_contact` (18/12/2026) | — |
 | AC-F38-05 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_counts_known_over_in_flood` (18/12/2026) | — |
 | AC-F38-06 | Một phần | `backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action`; `backend/tests/test_households_silence.py::test_silence_cells_api` (18/12/2026): máy chủ tính ô im lặng, không tạo hành động | T037 (tô ô trên bản đồ, Vai D) |
@@ -429,7 +429,7 @@ Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, đ
 | AC-F38-16 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change` (18/12/2026) | — |
 | AC-F38-17 | Đạt | `backend/tests/test_households_coverage.py::test_coverage_without_registry` (18/12/2026) | — |
 | AC-F38-18 | Một phần | `backend/src/cuunan/api/routes_households.py:46` (tầng hộ) và `backend/src/cuunan/api/routes_households.py:148` (tầng vùng): máy chủ có dữ liệu cho hai tầng (18/12/2026) | T034, T037, T038 (giao diện bản đồ, Vai D) |
-| AC-F38-19 | Một phần | `backend/tests/test_households_check.py::test_survey_cell_creates_area_check` (18/12/2026): máy chủ tạo sự vụ khảo sát ở tâm ô | T038 (nút trên cửa sổ ô, Vai D); độ phân giải "vùng" riêng chờ T022 (Q3) |
+| AC-F38-19 | Một phần | `backend/tests/test_households_check.py::test_survey_cell_creates_area_check` (18/12/2026): máy chủ tạo sự vụ khảo sát ở tâm ô, kênh `ra_soat`, `thon_to` với bán kính 142 m (Q7, 22/12/2026) | T038 (nút trên cửa sổ ô, Vai D) |
 | AC-F38-20 | Đạt | `backend/tests/test_households_link.py::test_link_single_household_within_radius`; `backend/tests/test_households_link.py::test_repin_links_household` (18/12/2026) | — |
 | AC-F38-21 | Một phần | `backend/tests/test_households_link.py::test_ambiguous_link_left_to_human` (18/12/2026): máy chủ không gắn, trả tối đa 5 ứng viên, gắn tay có nhật ký | T044 (hộp chọn hộ trên giao diện, Vai D) |
 | AC-F38-22 | Một phần | `backend/tests/test_households_link.py::test_unlink_restores_previous_state` (18/12/2026): máy chủ gỡ gắn và khôi phục | T044 (nút gỡ gắn trên giao diện, Vai D) |

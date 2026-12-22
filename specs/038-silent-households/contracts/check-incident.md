@@ -11,8 +11,9 @@ def create_check_incident(target: HouseholdTarget | CellTarget, actor: Actor) ->
 2. Nếu mục tiêu đã có sự vụ kiểm tra đang mở (liên kết `kiem_tra` còn hiệu lực, sự vụ chưa `RESOLVED` hay `REJECTED`): trả sự
    vụ đó, `created = False` (AC-F38-12).
 3. Dựng `ExtractedRequest`:
-   - `channel = ra_soat` (khi F01 đồng ý; trước đó `hotline` kèm cờ trong bảng liên kết, ghi rõ trong plan);
-   - `location`: nhà (độ phân giải `nha`) hoặc tâm thôn, hoặc tâm ô với độ phân giải "vùng";
+   - `channel = ra_soat` (chủ F01 đồng ý ngày 22/12/2026, có từ `f8d598b`; trước đó là `hotline` kèm cờ trong bảng liên kết);
+   - `location`: nhà (độ phân giải `nha`) hoặc tâm thôn, hoặc tâm ô với độ phân giải `thon_to` và bán kính 142 m (Q7, Vai A
+     duyệt 22/12/2026; không có mức "vùng");
    - `vulnerable`: của hộ; `people_count`: `members`;
    - `hazards = [nuoc_dang]` khi trong vùng ngập; `water_trend = khong_ro`;
    - `contact_lost = True` khi hộ `mat_lien_lac`;
