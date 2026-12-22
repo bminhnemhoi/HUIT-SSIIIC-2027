@@ -19,11 +19,14 @@ const PAINT: Record<number, [r: number, g: number, b: number, gloss: number]> = 
   26: [0.98, 0.5, 0.12, 0.06],
   27: [0.72, 0.53, 0.42, 0.03],
   28: [0.4, 0.47, 0.35, 0.03],
+  29: [0.74, 0.72, 0.67, 0.03],
+  30: [0.33, 0.33, 0.34, 0.03],
+  31: [0.42, 0.2, 0.12, 0.4],
   32: [0.88, 0.46, 0.17, 0.3],
 };
 const OTHER = [0.6, 0.6, 0.6, 0.1] as const;
 
-/** Đọc cuu-ho.bin: mỗi mẫu [số đỉnh, số chỉ số, đỉnh i16 x 8, chỉ số u16, đệm tròn 4 byte]. Mẫu quay mặt về -Y, web chạy theo +X. */
+/** Đọc cuu-ho.bin, cau.bin: mỗi mẫu [số đỉnh, số chỉ số, đỉnh i16 x 8, chỉ số u16, đệm tròn 4 byte]. Mẫu quay mặt về -Y, web chạy theo +X. */
 export function parseSolids(buf: ArrayBuffer, sink: number[]): BufferGeometry[] {
   const out: BufferGeometry[] = [];
   let at = 0;

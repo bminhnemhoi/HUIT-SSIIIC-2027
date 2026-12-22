@@ -30,9 +30,10 @@ import {
   type WebGLRenderer,
 } from "three";
 import { CLASS_DEPTH_M, type World3D } from "./data";
-import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG } from "./detail-shaders";
+import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
+import { parseSolids } from "./mover";
 import { HALF_WIDTH, buildRoads, resample } from "./roads";
 import type { createRoofImagery } from "./roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "./trees-shader";
@@ -52,6 +53,11 @@ const NEAR_MAX_M = 1650;
 /** Nhà cách mắt trong khoảng này (m) dùng mẫu Blender đầy đủ; xa hơn thì bản rút gọn của đúng mẫu đó. */
 const MODEL_M = 240;
 const MAX_MODELS = 420;
+const MAX_NEAR_POLES = 300;
+/** Cột điện nhô khỏi đất (m), bằng mẫu Blender. */
+const POLE_M = 7.1;
+/** Thứ tự mẫu trong cau.bin. */
+const SOLID = { rails: 1, piers: 2, poles: 4 } as const;
 
 type Cell = { houses: number[]; roads: number[] };
 /** Cây và cột điện xếp phẳng, 8 số mỗi cái: x, y, z, loài + hạt, bán kính, cao, góc, đậm nhạt. */
@@ -207,7 +213,7 @@ export function createDetailLayer(
       }
     for (const i of poleAt.get(k) ?? []) {
       const p = poles[i];
-      if (isFree(p.x, p.y, 0.1)) plant(POLE, p.x, p.y, 0.5, 8.4, 8.4, p.a, 0);
+      if (isFree(p.x, p.y, 0.1)) plant(POLE, p.x, p.y, 0.5, POLE_M, POLE_M, p.a, 0);
     }
     return { trees: new Float32Array(trees), poles: new Float32Array(poleRows), version: roofs.version(), complete };
   };
@@ -247,6 +253,8 @@ export function createDetailLayer(
   const kitCast = castMat(KIT_VERT);
   const floraMat = mat(FLORA_VERT, FLORA_FRAG);
   const floraCast = castMat(FLORA_VERT);
+  const solidMat = mat(SOLID_VERT, SOLID_FRAG);
+  const solidCast = castMat(SOLID_VERT);
   const treeMat = mat(TREE_VERT, TREE_FRAG);
   const treeCast = castMat(TREE_VERT, TREE_CAST_FRAG);
   // Mép lá mịn nhờ độ phủ điểm mẫu; giữ nguyên kênh trong suốt của khung vẽ để nền trang không lộ qua lá.
@@ -266,7 +274,7 @@ export function createDetailLayer(
   const roadMat = mat(ROAD_VERT, ROAD_FRAG, { uSolid: { value: 0 } });
   roadMat.transparent = true;
   roadMat.depthWrite = false;
-  const mats = [kitMat, kitCast, floraMat, floraCast, treeMat, treeCast, groundMat, deckMat, deckCast, roadMat];
+  const mats = [kitMat, kitCast, floraMat, floraCast, solidMat, solidCast, treeMat, treeCast, groundMat, deckMat, deckCast, roadMat];
 
   const add = (g: BufferGeometry, m: ShaderMaterial, cast: ShaderMaterial | null, order: number) => {
     const mesh = new Mesh(g, m);
@@ -339,9 +347,33 @@ export function createDetailLayer(
   const card = new InstancedBufferGeometry();
   card.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   const plants = { trees: rows(card, MAX_TREES, treeMat, treeCast), poles: rows(poleGeo, MAX_POLES, floraMat, floraCast) };
-  const plantSets = Object.values(plants);
-  for (const t of plantSets) t.g.instanceCount = 0;
   const roads = buildRoads(net, zAt);
+  const spans = { rails: new Float32Array(roads.rails), piers: new Float32Array(roads.piers) };
+  const solids = {
+    rails: rows(new InstancedBufferGeometry(), spans.rails.length / 8, solidMat, solidCast),
+    piers: rows(new InstancedBufferGeometry(), spans.piers.length / 8, solidMat, solidCast),
+    poles: rows(new InstancedBufferGeometry(), MAX_NEAR_POLES, solidMat, solidCast),
+  };
+  let solidsReady = false;
+  load("cau")
+    .then((buf) => {
+      if (abort.signal.aborted) return;
+      const parsed = parseSolids(buf, []);
+      for (const name of ["rails", "piers", "poles"] as const) {
+        const from = parsed[SOLID[name]];
+        const { g } = solids[name];
+        for (const key of ["position", "normal", "aColor"]) g.setAttribute(key, from.getAttribute(key));
+        g.setIndex(from.getIndex());
+      }
+      solidsReady = true;
+      dirty = true;
+      onReady();
+    })
+    .catch((e: unknown) => {
+      if (!abort.signal.aborted) console.warn("Không nạp được mẫu cầu, cột điện 3D:", e);
+    });
+  const plantSets = [...Object.values(plants), ...Object.values(solids)];
+  for (const t of plantSets) t.g.instanceCount = 0;
   const flat = add(roads.flat, roadMat, null, 0.5);
   const deck = add(roads.deck, deckMat, deckCast, 0);
 
@@ -377,6 +409,7 @@ export function createDetailLayer(
   const fill = (cx: number, cy: number, r: number, eye: Vector3) => {
     const nk = new Array<number>(kits.length).fill(0);
     const np = { trees: 0, poles: 0 };
+    const ns = { rails: 0, piers: 0, poles: 0 };
     const reach = (r + CELL) ** 2;
     for (const [k, b] of built) {
       const mx = x0 + ((k % cols) + 0.5) * CELL - cx;
@@ -408,11 +441,20 @@ export function createDetailLayer(
         const t = plants[name];
         const n = Math.min(src.length / 8, t.max - np[name]);
         let j = np[name] * 4;
-        for (let q = 0; q < n * 8; q += 8, j += 4) {
+        let kept = 0;
+        for (let q = 0; q < n * 8; q += 8) {
+          // Cột điện gần mắt dùng mẫu đầy đủ, quay cần đèn ra phía đường.
+          if (name === "poles" && solidsReady && ns.poles < MAX_NEAR_POLES && Math.hypot(src[q] - eye.x, src[q + 1] - eye.y, src[q + 2] - eye.z) < MODEL_M) {
+            solids.poles.at.setXYZW(ns.poles, src[q], src[q + 1], src[q + 2], src[q + 6] - Math.PI / 2);
+            solids.poles.shape.setXYZW(ns.poles++, 1, 1, 1, 0);
+            continue;
+          }
           t.at.array.set(src.subarray(q, q + 4), j);
           t.shape.array.set(src.subarray(q + 4, q + 8), j);
+          j += 4;
+          kept++;
         }
-        np[name] += n;
+        np[name] += kept;
       }
     }
     kits.forEach((t, i) => {
@@ -426,6 +468,21 @@ export function createDetailLayer(
       t.mesh.visible = np[name] > 0;
       commit(t.at, np[name]);
       commit(t.shape, np[name]);
+    }
+    for (const name of ["rails", "piers"] as const) {
+      const src = spans[name];
+      for (let q = 0; solidsReady && q < src.length; q += 8) {
+        if ((src[q] - cx) ** 2 + (src[q + 1] - cy) ** 2 > r * r) continue;
+        solids[name].at.array.set(src.subarray(q, q + 4), ns[name] * 4);
+        solids[name].shape.array.set(src.subarray(q + 4, q + 8), ns[name]++ * 4);
+      }
+    }
+    for (const name of ["rails", "piers", "poles"] as const) {
+      const t = solids[name];
+      t.g.instanceCount = ns[name];
+      t.mesh.visible = ns[name] > 0;
+      commit(t.at, ns[name]);
+      commit(t.shape, ns[name]);
     }
     const ci = Math.floor((cx - x0) / gCell);
     const ri = Math.floor((y1 - cy) / gCell);

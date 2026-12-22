@@ -1,4 +1,4 @@
-/** Dải đường và cầu dựng từ mạng đường thật. Cầu được nâng lên khỏi mặt nước, có thành cầu và trụ. */
+/** Dải đường và cầu dựng từ mạng đường thật. Cầu được nâng lên khỏi mặt nước, có lan can và trụ. */
 import { BufferAttribute, BufferGeometry } from "three";
 import type { Net, NetEdge } from "./network";
 
@@ -7,6 +7,9 @@ export const HALF_WIDTH = [6.2, 4.6, 3.4, 2.3, 1.7, 1.3] as const;
 const DECK_M = 4.2;
 const RAMP_M = 70;
 const STEP_M = 14;
+/** Bề dày bản mặt cầu và chiều cao trụ mẫu (m). */
+const SLAB_M = 1.1;
+const PIER_M = 7;
 
 /** Chia nhỏ đường gấp khúc để bám mặt đất. Mỗi điểm: x, y, quãng đường đã đi. */
 export function resample(pts: [number, number][], step: number): [number, number, number][] {
@@ -58,8 +61,10 @@ const ease = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { flat: BufferGeometry; deck: BufferGeometry } {
+export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { flat: BufferGeometry; deck: BufferGeometry; /** Lan can và trụ, 8 số mỗi cái: x, y, z, góc, co giãn dài, ngang, cao, độ dốc. */ rails: number[]; piers: number[] } {
   const ramp = bridgeRamp(net);
+  const rails: number[] = [];
+  const piers: number[] = [];
   const make = (edges: NetEdge[], bridge: boolean) => {
     const pos: number[] = [];
     const road: number[] = [];
@@ -76,6 +81,7 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { f
       const za = zAt(p[0][0], p[0][1]);
       const zb = zAt(p[p.length - 1][0], p[p.length - 1][1]);
       let prev: number[] | null = null;
+      let pz = 0;
       p.forEach(([x, y, s], i) => {
         const a = p[Math.max(i - 1, 0)];
         const b = p[Math.min(i + 1, p.length - 1)];
@@ -97,41 +103,27 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { f
         const base = za + (zb - za) * (total ? s / total : 0);
         const z = Math.max(base, zAt(x, y)) + 0.1 + DECK_M * ease(near / RAMP_M);
         const at = (side: number, dz: number, rank: number) => v(x + nx * half * side, y + ny * half * side, z + dz, half * side, s, half, rank);
-        const w = 1 + 0.25 / half;
-        // Mặt cầu, hai thành trong, hai thành ngoài (hạng -1 là bê tông).
-        const cur = [at(-1, 0, e.rank), at(1, 0, e.rank), at(-1, 0.85, -1), at(-1, 0, -1), at(1, 0.85, -1), at(1, 0, -1), at(-w, 0.85, -1), at(-w, -1.1, -1), at(w, 0.85, -1), at(w, -1.1, -1)];
+        // Mặt cầu, hai cạnh bản và đáy (hạng -1 là bê tông). Lan can và trụ là mẫu Blender, xếp riêng ở dưới.
+        const cur = [at(-1, 0, e.rank), at(1, 0, e.rank), at(-1, 0, -1), at(-1, -SLAB_M, -1), at(1, 0, -1), at(1, -SLAB_M, -1)];
         if (prev) {
           for (const [m, n] of [
             [0, 1],
             [2, 3],
             [4, 5],
-            [6, 7],
-            [8, 9],
-            [2, 6],
-            [4, 8],
-            [7, 9],
+            [3, 5],
           ])
             idx.push(prev[m], cur[m], prev[n], prev[n], cur[m], cur[n]);
-        }
-        prev = cur;
-        if (i % 2 === 1 && near > 12) {
-          const tx = (b[0] - a[0]) / l;
-          const ty = (b[1] - a[1]) / l;
-          for (const side of [-0.55, 0.55]) {
-            const c = [
-              [-0.6, -0.6],
-              [0.6, -0.6],
-              [0.6, 0.6],
-              [-0.6, 0.6],
-            ].map(([f, g]) => [x + nx * (half * side + g) + tx * f, y + ny * (half * side + g) + ty * f]);
-            for (let q = 0; q < 4; q++) {
-              const m = c[q];
-              const n = c[(q + 1) % 4];
-              const k = [v(m[0], m[1], base - 4, 0, s, half, -1), v(n[0], n[1], base - 4, 0, s, half, -1), v(n[0], n[1], z - 1, 0, s, half, -1), v(m[0], m[1], z - 1, 0, s, half, -1)];
-              idx.push(k[0], k[1], k[2], k[0], k[2], k[3]);
-            }
+          const [px, py] = p[i - 1];
+          const run = Math.hypot(x - px, y - py) || 1;
+          const [ux, uy] = [(x - px) / run, (y - py) / run];
+          for (const side of [-1, 1]) {
+            const off = side * (half - 0.2);
+            rails.push((x + px) / 2 - uy * off, (y + py) / 2 + ux * off, (z + pz) / 2 - 0.05, Math.atan2(uy, ux), (run + 0.1) / 12, 1, 1, (z - pz) / run);
           }
         }
+        pz = z;
+        prev = cur;
+        if (i % 2 === 1 && near > 12) piers.push(x, y, z - SLAB_M - PIER_M, Math.atan2(b[1] - a[1], b[0] - a[0]), 1, (half * 2) / 8, 1, 0);
       });
     }
     const g = new BufferGeometry();
@@ -151,5 +143,7 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { f
       order.filter((e) => e.bridge),
       true,
     ),
+    rails,
+    piers,
   };
 }

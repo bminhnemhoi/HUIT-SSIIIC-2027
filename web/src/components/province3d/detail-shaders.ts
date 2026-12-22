@@ -494,6 +494,44 @@ void main() {
   gl_FragColor = vec4(haze(lit, vWorld), 1.0);
 }`;
 
+/** Lan can, trụ cầu, cột điện ở gần: mẫu Blender xếp nhiều bản, màu theo đỉnh. */
+export const SOLID_VERT = /* glsl */ `
+${DEPTH_VERT}
+${PROJECT}
+attribute vec4 aColor; // màu, độ bóng
+attribute vec4 aAt; // gốc, góc
+attribute vec4 aShape; // co giãn dài, ngang, cao; độ dốc theo chiều dài
+uniform float uLift;
+varying vec3 vWorld;
+varying vec4 vCol;
+varying vec3 vN;
+void main() {
+  float c = cos(aAt.w), s = sin(aAt.w);
+  vec3 l = position * aShape.xyz;
+  l.z += l.x * aShape.w;
+  vec3 n = normal / aShape.xyz;
+  vWorld = aAt.xyz + vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z + uLift);
+  vN = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  vCol = aColor;
+  gl_Position = PROJECT(vWorld);
+}`;
+export const SOLID_FRAG = /* glsl */ `
+precision highp float;
+${COMMON}
+${NOISE}
+${SHADE}
+varying vec3 vWorld;
+varying vec4 vCol;
+varying vec3 vN;
+void main() {
+  vec3 n = normalize(vN), v = normalize(uEye - vWorld);
+  if (dot(n, v) < 0.0) n = -n;
+  vec3 col = vCol.rgb * (0.92 + 0.12 * vnoise(vWorld.xy * 0.6 + vWorld.z));
+  vec3 lit = sunlit(col, n, shade(vWorld + n * 0.15), skylight(vWorld + n * 0.4));
+  lit += vec3(1.0, 0.94, 0.82) * vCol.a * pow(max(dot(reflect(-v, n), uSun), 0.0), 50.0) * 0.6;
+  gl_FragColor = vec4(haze(lit, vWorld), 1.0);
+}`;
+
 /** Xe và xuồng cứu hộ: màu theo đỉnh, phóng to khi nhìn xa để còn thấy. */
 export const MOVER_VERT = /* glsl */ `
 ${DEPTH_VERT}

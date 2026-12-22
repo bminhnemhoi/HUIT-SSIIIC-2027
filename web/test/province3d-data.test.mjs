@@ -8,6 +8,7 @@ import { accessTo, bodyLine, depthRange } from "../src/components/province3d/gau
 import { KIT, MODEL, modelFor, parseModels } from "../src/components/province3d/kit.ts";
 import { parseSolids } from "../src/components/province3d/mover.ts";
 import { edgeDepth, fillSpare, parseNet, routeTo, routeToDry } from "../src/components/province3d/network.ts";
+import { buildRoads } from "../src/components/province3d/roads.ts";
 
 const dir = new URL("../public/geo3d/dong-hoa/", import.meta.url);
 const meta = JSON.parse(readFileSync(new URL("meta.json", dir), "utf8"));
@@ -179,4 +180,26 @@ test("tuyến cứu nằm trên mạng đường ở mọi nơi, kể cả rìa 
       }),
     );
   for (const k of ["short", "safe"]) for (const c of meta.routes[k].line) assert.ok(off(toLocal(meta.origin, c)) < 2.5, `${k} ${c}`);
+});
+
+test("lan can và trụ chỉ dựng trên cầu, nằm trong bề rộng mặt cầu", () => {
+  const net = parseNet(JSON.parse(readFileSync(new URL("net.json", dir), "utf8")), meta);
+  const { rails, piers } = buildRoads(net, () => 0);
+  const pts = net.edges.filter((e) => e.bridge).flatMap((e) => e.pts.slice(1).map((p, i) => [...e.pts[i], ...p]));
+  const off = (x, y) =>
+    Math.min(
+      ...pts.map(([a, b, c, d]) => {
+        const [u, v] = [c - a, d - b];
+        const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
+        return Math.hypot(a + u * t - x, b + v * t - y);
+      }),
+    );
+  assert.ok(rails.length > 0 && piers.length > 0);
+  for (let i = 0; i < rails.length; i += 8) {
+    assert.ok(rails.slice(i, i + 8).every(Number.isFinite));
+    assert.ok(off(rails[i], rails[i + 1]) < 6.8);
+    assert.ok(Math.abs(rails[i + 7]) < 0.12, `dốc ${rails[i + 7]}`);
+  }
+  for (let i = 0; i < piers.length; i += 8) assert.ok(off(piers[i], piers[i + 1]) < 0.01);
+  assert.equal(parseSolids(file("cau"), []).length, 5);
 });
