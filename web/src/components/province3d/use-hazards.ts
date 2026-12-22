@@ -5,7 +5,7 @@ import { TOKENS } from "@/design/tokens";
 import { api } from "@/lib/api/client";
 import { qk } from "@/lib/api/keys";
 import { layerOf, rivers, unseen, type HazardKind, type Hazards } from "./hazard-data";
-import { DEPTH_TONE } from "./palette";
+import { DEPTH_TONE, SILT_TONE } from "./palette";
 import { WORLD_LAYER_ID } from "./world-layer";
 
 export type BBox = [number, number, number, number];
@@ -68,7 +68,7 @@ export function useHazardLayers(map: MLMap | null, Ctor: typeof Marker | null, d
     if (flood && wet?.data) {
       if (mask) put("tt-chua-thay", unseen(wet, [100, 4, 120, 25]), [{ type: "fill", paint: { "fill-color": t["map-label"], "fill-opacity": 0.35, "fill-antialias": false } }]);
       put("tt-ngap", wet.data as GeoJSON.FeatureCollection, [
-        { type: "fill", paint: { "fill-color": DEPTH_TONE.mid, "fill-opacity": 0.6 } },
+        { type: "fill", paint: { "fill-color": mask ? DEPTH_TONE.mid : ["interpolate", ["linear"], ["zoom"], 12.5, DEPTH_TONE.mid, 14.5, SILT_TONE], "fill-opacity": mask ? 0.6 : ["interpolate", ["linear"], ["zoom"], 12.5, 0.6, 14.5, 0.82] } },
         { type: "line", paint: { "line-color": DEPTH_TONE.shallow, "line-width": 1 } },
       ]);
     }

@@ -7,6 +7,7 @@ import type { PMTiles } from "pmtiles";
 import { BufferAttribute, Camera, Color, DoubleSide, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, LessDepth, Matrix4, Mesh, Scene, ShaderMaterial, Sphere, Vector3, Vector4, WebGLRenderer } from "three";
 import { SKY, SUN } from "@/components/province3d/palette";
 import { DEM_Z, EARTH_M, HOUSE_Z, demAt, parseHouseTile, tilesAround, type HouseTile } from "./tiles";
+import type { FloodShape } from "./flood-mask";
 import { createNearLayer } from "./near-layer";
 import { HOUSE_FRAG, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
 
@@ -26,6 +27,8 @@ type Tile = { key: string; x: number; y: number; n: number; house: Mesh | null; 
 
 export type NationLayer = CustomLayerInterface & {
   stats: () => { tiles: number; houses: number; loading: number; calls: number; triangles: number; near: ReturnType<ReturnType<typeof createNearLayer>["stats"]> | null };
+  /** Vùng ngập để lớp nhìn gần vẽ thành mặt nước. */
+  setFlood: (shapes: FloodShape[]) => void;
   /** Nhà gần một điểm nhất, trong vòng `reach` mét. */
   houseAt: (lngLat: [number, number], reach: number) => { length: number; width: number; height: number; measured: boolean; at: [number, number] } | null;
 };
@@ -88,6 +91,7 @@ export function createNationLayer(
     uNear: { value: new Vector3() },
   };
   let near: ReturnType<typeof createNearLayer> | null = null;
+  let flood: FloodShape[] = [];
   const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
   // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
   const shadowMat = new ShaderMaterial({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
@@ -247,6 +251,7 @@ export function createNationLayer(
             return res ? parseHouseTile(res.data as ArrayBuffer) : null;
           };
           near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, pixels }, opt.imageryUrl, () => map?.triggerRepaint());
+          near.setFlood(flood);
         }
       } catch (e) {
         renderer = null;
@@ -319,6 +324,10 @@ export function createNationLayer(
       map = null;
     },
     stats: () => ({ tiles: tiles.size, loading, ...drawn, near: near?.stats() ?? null }),
+    setFlood(shapes) {
+      flood = shapes;
+      near?.setFlood(shapes);
+    },
     houseAt([lng, lat], reach) {
       const p = ml.MercatorCoordinate.fromLngLat([lng, lat]);
       const t = tiles.get(`${Math.floor(p.x * N)}/${Math.floor(p.y * N)}`);

@@ -47,6 +47,7 @@ import { DEPTH_TONE, SKY, SUN } from "@/components/province3d/palette";
 import { HALF_WIDTH, buildRoads, resample } from "@/components/province3d/roads";
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
+import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
 import { LAND, canopy, lookOf, netOf, palmShare, roadRank, type HouseLook, type RoadLine } from "./near-tiles";
 import { DEM_Z, EARTH_M, HOUSE_Z, type HouseTile } from "./tiles";
 
@@ -109,7 +110,7 @@ const swap = (src: string, from: string, to: string) => {
   return src.replace(from, to);
 };
 /** Nước: màu sâu theo ảnh, gợn nhỏ, phản chiếu trời mạnh dần khi nhìn xiên, vệt nắng; mép nông ngả màu bùn. */
-const WATER_GLSL = `float wet = smoothstep(0.42, 0.58, land.r);
+const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
   if (wet > 0.001) {
     vec2 w1 = q * 0.21 + vec2(uClock * 0.11, uClock * 0.05), w2 = q * 0.63 - vec2(uClock * 0.09, -uClock * 0.16);
     float calm = clamp(1.3 - px / 1.6, 0.12, 1.0);
@@ -120,10 +121,14 @@ const WATER_GLSL = `float wet = smoothstep(0.42, 0.58, land.r);
     vec3 r = reflect(-v, wn);
     vec3 sky = mix(vec3(0.86, 0.87, 0.85), vec3(0.42, 0.57, 0.74), clamp(r.z * 1.2, 0.0, 1.0));
     vec3 deep = mix(vec3(L) * vec3(0.92, 1.0, 0.98), ph, 0.75) * 0.82 + vec3(0.02, 0.035, 0.04);
+    // Nước lũ đục phù sa, còn lờ mờ thấy bờ ruộng, sân bên dưới.
+    deep = mix(deep, vec3(0.375, 0.290, 0.178) * (0.82 + 0.3 * vnoise(q / 140.0)) + (vec3(L) - 0.25) * 0.16, flood * 0.92);
     vec3 water = mix(deep * (0.72 + 0.28 * shade(vWorld + vec3(0.0, 0.0, 0.2))), sky, fres);
     water += vec3(1.0, 0.93, 0.8) * pow(max(dot(r, uSun), 0.0), 220.0) * 0.5 * calm;
-    water = mix(water * vec3(1.05, 0.96, 0.82), water, smoothstep(0.5, 0.95, land.r));
+    water = mix(water * vec3(1.05, 0.96, 0.82), water, smoothstep(0.5, 0.95, max(land.r, flood)));
     lit = mix(lit, water, wet);
+    // Vệt sáng xanh nhạt đúng mép ngập: nước nâu cạnh đất nâu vẫn nhận ra ngay.
+    lit = mix(lit, vec3(0.71, 0.89, 0.92), 4.0 * flood * (1.0 - flood) * 0.75);
   }
   gl_FragColor = vec4(haze(lit, vWorld), alpha);`;
 const rand = (a: number, b: number) => {
@@ -134,9 +139,9 @@ const rand = (a: number, b: number) => {
 /** Mặt đất: sông hồ có gợn và phản chiếu trời, ruộng có luống. Chỗ chỉ biết là nước theo lưới 10 m thì giữ nguyên ảnh. */
 const LAND_FRAG = swap(
   swap(
-    swap(swap(GROUND_FRAG, "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", "uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\nvoid main() {\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));"),
+    swap(swap(GROUND_FRAG, "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
     "nearness(vWorld.xy) * have;",
-    "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), smoothstep(0.3, 0.7, land.r));",
+    "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), max(smoothstep(0.3, 0.7, land.r), flood));",
   ),
   "float bump = ",
   `vec2 plot = floor(mat2(0.94, 0.34, -0.34, 0.94) * q / vec2(46.0, 27.0));
@@ -149,7 +154,7 @@ const LAND_FRAG = swap(
 /** Tán lá quanh ta luôn nhận ánh trời từ mọi phía: rừng rậm không được tối đen khi nhìn ngược nắng. */
 const LEAF_FRAG = swap(TREE_FRAG, "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá");
 /** Đường hiện dần cùng vùng nhìn gần; ngoài vùng đó ảnh vệ tinh đã có đường. */
-const NEAR_ROAD_FRAG = swap(swap(ROAD_FRAG, "uniform float uSolid;", `${NEAR}\nuniform float uSolid;`), "if (a < 0.01) discard;", "float close = nearness(vWorld.xy);\n  a = uSolid > 0.5 ? step(0.05, close) : a * close;\n  if (a < 0.01) discard;");
+const NEAR_ROAD_FRAG = swap(swap(swap(ROAD_FRAG, "uniform float uSolid;", `${NEAR}\n${FLOOD_GLSL}\nuniform float uSolid;`), "  gl_FragColor = vec4(haze(lit, vWorld), a);", "  // Đường trong vùng ngập chìm dưới nước, chỉ còn vệt mờ; mặt cầu thì vẫn khô.\n  if (uSolid < 0.5) a *= 1.0 - 0.8 * floodAt(vWorld.xy);\n  gl_FragColor = vec4(haze(lit, vWorld), a);"), "if (a < 0.01) discard;", "float close = nearness(vWorld.xy);\n  a = uSolid > 0.5 ? step(0.05, close) : a * close;\n  if (a < 0.01) discard;");
 
 export type NearSource = {
   roads: PMTiles;
@@ -204,6 +209,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const surfOwner = new Array<string>(SURF * SURF).fill("");
   const surfAt = new Vector3();
 
+  const flood = createFloodMask();
   const materials = createMaterials(repaint);
   let roofs = createRoofImagery(() => "", origin, 1, false);
   const roofUniforms: Record<string, IUniform> = Object.fromEntries(["uRoofNearMap", "uRoofNearMask", "uRoofNear", "uRoofNearAt", "uRoofWideMap", "uRoofWideMask", "uRoofWide", "uRoofWideAt"].map((k) => [k, { value: null }]));
@@ -454,7 +460,8 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
           [land, high, cover] = [surf[k], surf[k + 1] * 0.2, surf[k + 2] / 255];
         } else if (photo) {
           const green = photo.g - Math.max(photo.r, photo.b);
-          if (green > 0.03 && lum < 0.25) [cover, high] = [0.7, 5.5];
+          // Chưa có dữ liệu tán cây: chỉ đoán ở mảng xanh thẫm, vì ruộng lúa cũng xanh.
+          if (green > 0.03 && lum < 0.15) [cover, high] = [0.35, 5.5];
         }
         const damp = me.t.wet?.[(((oy + r) * MASK) / 256) * MASK + ((ox + c) * MASK) / 256 + MASK + 1] ?? 0;
         if (land === LAND.water || damp > 100) continue;
@@ -499,7 +506,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     uShadowOn: { value: 0 },
   };
   const near = new Vector3();
-  const shared: Record<string, IUniform> = { ...u, ...shadowU, uNear: { value: near }, ...materials.uniforms };
+  const shared: Record<string, IUniform> = { ...u, ...shadowU, uNear: { value: near }, uFloodMap: { value: flood.map }, uFloodAt: { value: flood.place }, ...materials.uniforms };
   const castU: Record<string, IUniform> = { ...u, ...materials.uniforms, uShadowMat: { value: new Matrix4() }, uCastDir: { value: new Vector3() } };
 
   const scene = new Scene();
@@ -765,6 +772,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     side = 1 / N / unit;
     cell = side / SUB;
     surfAt.set(((origin.x * N) % SURF) / SURF, ((origin.y * N) % SURF) / SURF, 1 / side / SURF);
+    flood.reset();
     roofs.dispose();
     roofs = createRoofImagery(imageryUrl ?? (() => ""), origin, unit, imageryUrl != null);
     bindRoofs();
@@ -808,6 +816,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         return false;
       }
       scene.visible = true;
+      flood.update(focus, origin, unit);
       let busy = imageryUrl ? roofs.update(renderer, c, zoom) : false;
       const radius = Math.min(Math.max(far * 1.15, 620), NEAR_MAX_M) * Math.min((FAR_M - far) / 1200, 1);
 
@@ -881,6 +890,10 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     render(renderer: WebGLRenderer) {
       if (scene.visible && near.z > 1) renderer.render(scene, camera);
     },
+    setFlood(shapes: FloodShape[]) {
+      flood.set(shapes);
+      repaint();
+    },
     stats: () => ({ ...shown, radius: Math.round(near.z), ready: Math.round(filled.ready), wanted: Math.round(filled.r), tiles: tiles.size, cells: built.size }),
     dispose() {
       abort.abort();
@@ -891,6 +904,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       groundGeo.dispose();
       for (const p of passes) p.target.dispose();
       for (const t of [surfTex, dry]) t.dispose();
+      flood.dispose();
       roofs.dispose();
       materials.dispose();
     },

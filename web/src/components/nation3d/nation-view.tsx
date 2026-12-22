@@ -9,6 +9,7 @@ import type { Map as MLMap, Marker } from "maplibre-gl";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { drawsOnCpu, sharpRatio } from "@/components/province3d/gpu";
+import { floodShapes } from "@/components/nation3d/flood-mask";
 import { hazardRows, layerOf, rivers, type HazardKind } from "@/components/province3d/hazard-data";
 import { HazardLines } from "@/components/province3d/hazard-panel";
 import { imageryUrl } from "@/components/province3d/map-style";
@@ -327,6 +328,9 @@ export function NationView() {
   }, [chosen, zone, nation, local, shapes, at, day, fog]);
   const drawn = useMemo(() => (nation && local && zone ? blend(nation, local, zone) : nation), [nation, local, zone]);
   useHazardLayers(stage?.map ?? null, stage?.Ctor ?? null, drawn, on, day, NATION_LAYER_ID, false);
+  useEffect(() => {
+    if (stage) layerRef.current?.setFlood(on.flood && drawn ? floodShapes(layerOf(drawn, "flood")?.data?.features ?? []) : []);
+  }, [stage, drawn, on.flood]);
 
   // Phần vệ tinh chưa nhìn rõ phủ mờ theo đúng hình đất nước; lại gần thì tan đi, bảng bên trái nói thay.
   useEffect(() => {
