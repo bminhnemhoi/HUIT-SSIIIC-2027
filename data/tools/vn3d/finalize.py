@@ -10,9 +10,10 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import shapely
+from pmtiles.reader import MmapSource, Reader
+
 from common import HALF, OUT, RELEASE, SRC, lonlat, region_box
 from houses import N14, SIZE, STAGE
-from pmtiles.reader import MmapSource, Reader
 
 region = (sys.argv[1:] or ["ca-nuoc"])[0]
 out = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
@@ -20,32 +21,39 @@ SAMPLE = ("01", "15", "44", "66", "79", "91")  # Hà Nội, Lào Cai, Quảng Tr
 
 
 def load():
+    """Mọi nhà xếp theo ô z14; tọa độ giữ dạng u16 trong ô để đỡ bộ nhớ."""
     a = [np.load(f, mmap_mode="r") for f in sorted(STAGE.glob("part-*.npy"))]
     t = np.concatenate([q["t"] for q in a])
-    o = np.argsort(t, kind="stable")
-    t = t[o]
-    x = np.concatenate([q["x"] for q in a])[o]
-    y = np.concatenate([q["y"] for q in a])[o]
-    return a, o, t, (t // N14 + x / 65536) * SIZE - HALF, HALF - (t % N14 + y / 65536) * SIZE
+    o = np.argsort(t, kind="stable").astype("u4")
+    return a, o, t[o], np.concatenate([q["x"] for q in a])[o], np.concatenate([q["y"] for q in a])[o]
 
 
-def count(g, t, px, py):
-    """Số nhà trong một xã và chỉ số của chúng."""
-    n, idx = 0, []
+def merc_of(t, x, y, i):
+    k = t[i]
+    return (k // N14 + x[i] / 65536) * SIZE - HALF, HALF - (k % N14 + y[i] / 65536) * SIZE
+
+
+def count(g, t, x, y, seen):
+    """Đánh dấu nhà nằm trong một xã, trả các đoạn chỉ số: ô nằm trọn trong xã thì lấy cả ô, ô ở rìa thì xét từng nhà."""
+    idx = []
     for p in shapely.get_parts(g):
-        shapely.prepare(p)
         x0, y0, x1, y1 = p.bounds
-        for tx in range(int((x0 + HALF) // SIZE), int((x1 + HALF) // SIZE) + 1):
-            a, b = np.searchsorted(t, [tx * N14 + int((HALF - y1) // SIZE), tx * N14 + int((HALF - y0) // SIZE) + 1])
-            if a == b:
-                continue
-            strip = shapely.box(tx * SIZE - HALF, y0, (tx + 1) * SIZE - HALF, y1)
-            if not shapely.intersects(p, strip):
-                continue
-            hit = shapely.contains_xy(p, px[a:b], py[a:b])
-            n += int(hit.sum())
-            idx.append(a + np.flatnonzero(hit))
-    return n, idx
+        tx, ty = np.meshgrid(np.arange(int((x0 + HALF) // SIZE), int((x1 + HALF) // SIZE) + 1),
+                             np.arange(int((HALF - y1) // SIZE), int((HALF - y0) // SIZE) + 1))
+        tx, ty = tx.ravel(), ty.ravel()
+        key = (tx * N14 + ty).astype(t.dtype)  # cùng kiểu với t, nếu không numpy chép lại cả mảng mỗi lần gọi
+        a, b = np.searchsorted(t, key), np.searchsorted(t, key, side="right")
+        k = b > a
+        tx, ty, a, b = tx[k], ty[k], a[k], b[k]
+        shapely.prepare(p)
+        full = shapely.contains_properly(p, shapely.box(tx * SIZE - HALF, HALF - (ty + 1) * SIZE, (tx + 1) * SIZE - HALF, HALF - ty * SIZE))
+        for i, j, whole in zip(a, b, full, strict=True):
+            r = np.arange(i, j)
+            if not whole:
+                r = r[shapely.contains_xy(p, *merc_of(t, x, y, r))]
+            idx.append(r[~seen[r]])  # nhà đúng đường chung của hai xã chỉ tính một lần
+            seen[idx[-1]] = True
+    return idx
 
 
 def main():
@@ -53,18 +61,17 @@ def main():
     if region != "ca-nuoc":
         com = com[com.province_code.isin(region.split(","))]
     meta = {c["code"]: c for c in json.loads((SRC / "stage" / "communes.json").read_text(encoding="utf-8"))}
-    files, order, t, px, py = load()
+    files, order, t, x, y = load()
     rows, pool, seen = [], {}, np.zeros(len(t), bool)
     for code, prov, g in zip(com.code, com.province_code, com.geometry, strict=True):
-        n, idx = count(g, t, px, py)
-        for i in idx:
-            seen[i] = True
+        idx = count(g, t, x, y, seen)
+        n = sum(map(len, idx))
         rows.append({**meta[code], "houses": n})
         if idx and prov in SAMPLE:
             pool.setdefault(prov, []).extend(idx)
     if region == "ca-nuoc":  # nhà ven biển ngoài đường ranh giới (houses.offshore): tính cho xã gần nhất
         left = np.flatnonzero(~seen)
-        i, j = shapely.STRtree(com.geometry.values).query_nearest(shapely.points(px[left], py[left]), max_distance=5000, all_matches=False)
+        i, j = shapely.STRtree(com.geometry.simplify(20).values).query_nearest(shapely.points(*merc_of(t, x, y, left)), max_distance=5000, all_matches=False)
         for k, n in zip(*np.unique(j, return_counts=True), strict=True):
             rows[k]["houses"] += int(n)
             rows[k]["houses_offshore"] = int(n)
@@ -83,7 +90,7 @@ def main():
                 for i in rng.choice(np.concatenate(pool[p]), 5, replace=False):
                     k = int(np.searchsorted(start, order[i], side="right") - 1)
                     r = files[k][order[i] - start[k]]
-                    lo, la = lonlat(px[i], py[i])
+                    lo, la = lonlat(*merc_of(t, x, y, i))
                     w.writerow([next(q["province"] for q in rows if q["province_code"] == p), f"{lo:.6f}", f"{la:.6f}", f"{r['l'] * 0.02:.2f}", f"{r['w'] * 0.02:.2f}", f"{math.degrees(r['a'] / 65536 * math.pi):.1f}"])
     overture = {"name": f"Overture Maps {RELEASE}", "url": "https://docs.overturemaps.org/attribution/", "retrieved": "2026-12-22"}
     src = {

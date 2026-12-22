@@ -10,8 +10,9 @@ import urllib.request
 import zipfile
 
 import geopandas as gpd
-from common import OUT, SRC
 from shapely.geometry import shape
+
+from common import OUT, SRC
 
 COMMIT = "8b78ba5118715e1fa81769286724db79346abf52"
 URL = f"https://raw.githubusercontent.com/thanglequoc/vietnamese-provinces-database/{COMMIT}/json/vn_provinces_wards_geojson.zip"

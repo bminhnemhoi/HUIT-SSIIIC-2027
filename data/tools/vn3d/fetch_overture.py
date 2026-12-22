@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import duckdb
+
 from common import BOXES, RELEASE, SRC
 
 S3 = f"s3://overturemaps-us-west-2/release/{RELEASE}"

@@ -16,6 +16,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+
 from common import HALF, OUT, SRC, TileStore, lonlat, merc, region_box, vn_tiles
 
 Z = 14
@@ -67,6 +68,16 @@ def rects(g):
     long, short = np.maximum(d0, d1), np.minimum(d0, d1)
     f = np.sqrt(np.minimum(shapely.area(q) / (long * short), 1)) * k
     return cx, cy, long * f, short * f, np.arctan2(e[:, 1], e[:, 0]) % math.pi, k
+
+
+def unique(r):
+    """Xếp theo ô và bỏ nhà trùng hẳn tâm và kích thước (nguồn có vài căn ghi hai mã); giữ căn đứng trước trong tệp."""
+    r = r[np.argsort(r["t"], kind="stable")]
+    a = r["t"].astype("u8") << 32 | r["x"].astype("u8") << 16 | r["y"]
+    b = r["l"].astype("u4") << 16 | r["w"]
+    o = np.lexsort((b, a))
+    same = (a[o][1:] == a[o][:-1]) & (b[o][1:] == b[o][:-1])
+    return np.delete(r, o[1:][same])
 
 
 def stage(path, touch, inside):
@@ -122,11 +133,12 @@ def stage(path, touch, inside):
             r[name] = v
         out.append(r[keep])
     r = np.concatenate(out) if out else np.zeros(0, DT)
-    r = r[np.argsort(r["t"], kind="stable")]
+    n = len(r)
+    r = unique(r)
     tmp = dst.with_name("tmp_" + dst.name)
     np.save(tmp, r)
     tmp.replace(dst)
-    print(path.stem, "nguồn trong khung", seen, "trong Việt Nam", len(r), "(ngoài ranh giới, ven biển:", off, ")", "có chiều cao", int(r["s"].sum()), "hình rỗng", bad, "dài quá 1310 m", clipped, flush=True)
+    print(path.stem, "nguồn trong khung", seen, "trong Việt Nam", len(r), "(ngoài ranh giới, ven biển:", off, ")", "bỏ trùng", n - len(r), "có chiều cao", int(r["s"].sum()), "hình rỗng", bad, "dài quá 1310 m", clipped, flush=True)
 
 
 def encode(r):

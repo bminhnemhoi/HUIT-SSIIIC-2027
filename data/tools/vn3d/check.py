@@ -3,23 +3,26 @@
 Nhà: đọc lại ô z14, đếm so với src/stage/houses (đã lọc từ nguồn), dò bản ghi trùng, so bảng đếm z6-z13. Đông Hòa: so houses.bin.
 Địa hình: 200 điểm ngẫu nhiên so thẳng tệp GLO-30. Đường, nước, ranh giới: giải mã ô mẫu, đếm xã, tìm Hoàng Sa và Trường Sa.
 """
+import contextlib
 import gzip
 import io
 import json
 import math
 import random
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import mapbox_vector_tile
 import numpy as np
 import rasterio
-from common import HALF, OUT, SRC, lonlat, merc, region_box, tile_range, vn_tiles
-from houses import N14, SIZE, STAGE, Z, decode
-from mvt import connect
 from PIL import Image
 from pmtiles.reader import MmapSource, Reader, all_tiles
 from pmtiles.tile import zxy_to_tileid
+
+from common import HALF, OUT, SRC, lonlat, merc, region_box, tile_range, vn_tiles
+from houses import N14, SIZE, STAGE, Z, decode
+from mvt import connect
 
 REPO = Path(__file__).resolve().parents[3]
 region = (sys.argv[1:] or ["ca-nuoc"])[0]
@@ -165,19 +168,19 @@ def vector(name):
         src = MmapSource(f)
         rd = Reader(src)
         zmax = rd.header()["max_zoom"]
-        sizes, zs, seen, codes, provs, layers = [], set(), 0, set(), set(), {}
+        sizes, zs, top, codes, provs, layers = [], set(), 0, set(), set(), {}
         for (z, x, y), b in all_tiles(src):
             zs.add(z)
             sizes.append(len(b))
-            seen += 1
             full = name == "communes" and z == 8
-            if full or zxy_to_tileid(z, x, y) % 997 == 0 or len(b) == max(sizes):
+            if full or zxy_to_tileid(z, x, y) % 997 == 0 or len(b) > top:
+                top = max(top, len(b))
                 for ln, ly in mapbox_vector_tile.decode(gzip.decompress(b)).items():
                     layers[ln] = layers.get(ln, 0) + len(ly["features"])
                     if full:
                         (codes if ln == "communes" else provs).update(q["properties"]["code"] for q in ly["features"])
     ok(f"{name}: ô mẫu giải mã được, đủ mức z5-z{zmax}", bool(layers) and zs == set(range(5, zmax + 1)), str(layers))
-    print(f"    {seen} ô, trung vị {np.median(sizes) / 1024:.1f} KB, lớn nhất {max(sizes) / 1024:.0f} KB")
+    print(f"    {len(sizes)} ô, trung vị {np.median(sizes) / 1024:.1f} KB, lớn nhất {max(sizes) / 1024:.0f} KB")
     if name == "communes" and region == "ca-nuoc":
         ok("ranh giới: đủ 34 tỉnh, 3.321 xã, có Hoàng Sa và Trường Sa ở z8", len(codes) == 3321 and len(provs) == 34 and {"20333", "22736"} <= codes, f"{len(provs)} tỉnh, {len(codes)} xã")
 
@@ -189,13 +192,26 @@ def communes_json():
        f"{len(c)} xã, {sum(q['houses'] for q in c.values())} nhà")
 
 
-houses()
-raw_source()
-if region in ("ca-nuoc", "66"):
-    dong_hoa()
-terrain()
-for v in ("roads", "water", "communes"):
-    vector(v)
-communes_json()
-print("KẾT QUẢ:", "ĐẠT TẤT CẢ" if not bad else f"SAI {len(bad)}: {bad}")
-sys.exit(bool(bad))
+def run(name, *a):
+    """Chạy một mục trong tiến trình con; trả chữ in ra và các lỗi."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        try:
+            globals()[name](*a)
+        except Exception as e:
+            ok(f"{name}{a}", False, repr(e))
+    return buf.getvalue(), bad[:]
+
+
+if __name__ == "__main__":
+    jobs = [("houses",), ("raw_source",), ("terrain",), ("vector", "water"), ("vector", "roads"), ("vector", "communes"), ("communes_json",)]
+    if region in ("ca-nuoc", "66"):
+        jobs.append(("dong_hoa",))
+    wrong = []
+    with ProcessPoolExecutor(2, max_tasks_per_child=1) as ex:
+        for f in [ex.submit(run, *j) for j in jobs]:
+            text, b = f.result()
+            print(text, end="", flush=True)
+            wrong += b
+    print("KẾT QUẢ:", "ĐẠT TẤT CẢ" if not wrong else f"SAI {len(wrong)}: {wrong}")
+    sys.exit(bool(wrong))
