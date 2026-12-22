@@ -26,6 +26,7 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi="Tin ngoài mẫu đã duyệt: cần người duyệt trước khi gửi",
+            reason_code="CITIZEN_MSG_OFF_TEMPLATE",
         )
     version = action.payload.get("template_version", template.version)
     if not template.approved or version != template.version:
@@ -34,15 +35,20 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi=f"Mẫu {template.id} bản {version} chưa có người duyệt: cần người duyệt trước khi gửi",
+            reason_code="CITIZEN_TEMPLATE_UNAPPROVED",
         )
     if FOOTER not in body:
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Thiếu dòng ghi rõ đây là tin tự động"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Thiếu dòng ghi rõ đây là tin tự động",
+            reason_code="CITIZEN_MSG_FOOTER_MISSING",
         )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHO_PHEP,
         reason_vi=f"Mẫu {template.id} bản {template.version} đã duyệt",
+        reason_code="CITIZEN_TEMPLATE_APPROVED",
     )
 
 
@@ -54,13 +60,18 @@ def _checkin(action: ProposedAction) -> PolicyVerdict:
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi="Mẫu tin chưa được duyệt: cần người có thẩm quyền duyệt câu chữ trước khi gửi",
+            reason_code="CHECKIN_TEMPLATE_UNAPPROVED",
         )
     if FOOTER not in str(p.get("body_vi", "")) or CHECKIN_SMS_FOOTER not in str(p.get("sms", "")):
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Thiếu dòng ghi rõ đây là tin tự động"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Thiếu dòng ghi rõ đây là tin tự động",
+            reason_code="CITIZEN_MSG_FOOTER_MISSING",
         )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHO_PHEP,
         reason_vi=f"Mẫu {tpl.template_id} bản {tpl.version} đã duyệt",
+        reason_code="CHECKIN_TEMPLATE_APPROVED",
     )

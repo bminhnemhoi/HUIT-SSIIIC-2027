@@ -8,7 +8,8 @@ Mọi hành động sắp rời hệ thống (gửi tin cho người dân, giao 
 - **Dấu vết của kết quả cho phép (AC-F18-15, F18 T037):** `CHO_PHEP` không sinh bản ghi `POLICY:*` riêng. Thay vào đó, bản ghi của chính hành động (`OUTBOX`, `PLAN:DA_DUYET` hay `PLAN:TU_CHOI`, `PRIORITY_OVERRIDE`, `REPORT:XUAT_CAP`, `EXPORT`, `DEMO_RESET`) mang `policy` (mã các luật đã áp dụng) và `policy_version`.
 - **Đóng khi lỗi (AC-F18-11, F18 T034):** luật ném lỗi thì cổng coi là `CHAN` mang mã của chính luật đó, có bản ghi như mọi lần chặn. `ProposedAction` thiếu khóa ngữ cảnh bắt buộc bị từ chối ngay khi tạo: `DOI_MUC_UU_TIEN` cần `from` và `to`, `DAT_TRANG_THAI` cần `to`, `GOI_LLM_DAM_MAY` cần `text`, `XUAT_BAO_CAO` cần `audience`. Trước đây thiếu `audience` thì POL-006 coi là bản nháp nội bộ và cho qua.
 - **Nhật ký:** mọi kết quả khác `CHO_PHEP` được ghi vào nhật ký quyết định chuỗi băm, kèm mã luật và phiên bản bộ luật, theo đồng hồ của hệ thống như mọi dòng khác (giờ kịch bản khi đang phát lại). Ngoại lệ duy nhất là ô gợi ý địa chỉ của bàn trực, kiểm POL-007 với `record=False` (xem chi tiết POL-007). Khi người đổi mức được cho phép, dòng `PRIORITY_OVERRIDE` ghi thêm mã luật đã xét (`policy`, ví dụ `["POL-001"]` khi hạ P1).
-- **Phiên bản hiện tại:** `policy-2026.12.22.1` (22/12/2026, F16 US7: POL-002 đọc bộ mẫu có phiên bản `data/reference/mau-tin-nguoi-dan.toml`; mẫu chưa ghi người duyệt, hoặc tin mang phiên bản khác bản đã duyệt, thì `HOI_NGUOI`).
+- **Phiên bản hiện tại:** `policy-2026.12.22.2` (22/12/2026, F18 T060: mọi kết luận của mọi luật mang mã lý do `reason_code`, xem mục [Mã lý do](#mã-lý-do); kết quả và câu `reason_vi` của mọi luật không đổi).
+  - Trước đó, `policy-2026.12.22.1` (22/12/2026, F16 US7: POL-002 đọc bộ mẫu có phiên bản `data/reference/mau-tin-nguoi-dan.toml`; mẫu chưa ghi người duyệt, hoặc tin mang phiên bản khác bản đã duyệt, thì `HOI_NGUOI`).
   - Trước đó, `policy-2026.12.19.1` (19/12/2026: POL-013 tự tính hướng đổi từ `from_mode` và `to_mode`, không tin trường `direction` của bên gọi; hướng lệch với hai chế độ, hoặc thiếu hay sai chế độ, thì `CHAN`).
   - Trước đó, `policy-2026.12.18.2` (18/12/2026: thêm POL-012 của F32, tin điểm danh chỉ gửi khi người chỉ huy đã duyệt đợt; POL-002 xét thêm mẫu điểm danh hai dạng; bộ nạp ngữ cảnh đặt `round_state`, `approver_id`, `approver_role` từ đợt trong kho).
   - Trước đó, `policy-2026.12.18.1` (18/12/2026: gộp nhánh `feat/goong-geo` (#16), thêm POL-007 dữ liệu cá nhân trong truy vấn gửi dịch vụ bản đồ trực tuyến; nhánh đó tự đặt `policy-2026.12.10`, nhưng số này đã gắn với bộ luật trước lần đổi số D4 nên không dùng lại. POL-003 và POL-007 dùng chung một hàm nhận SĐT, email trong `policy/pii_patterns.py`). Trước đó `policy-2026.12.17.1` (17/12/2026: thêm POL-013 đổi chế độ vận hành, F19). Trước đó `policy-2026.12.16.2` (16/12/2026: gộp hai nhánh cùng nâng phiên bản — `policy-2026.12.14.1` thêm POL-024 của F13, `policy-2026.12.16.1` cho POL-003 chặn mọi đề nghị gửi ảnh tới LLM đám mây của F21 T027; bộ luật gộp mang phiên bản mới, hai dấu cũ giữ nguyên trong `POLICY_FINGERPRINTS`).
@@ -65,6 +66,85 @@ Ngoài lớp luật này, cơ sở dữ liệu pilot (`infra/db/schema.sql`) ch�
 - phân công khi kế hoạch chưa duyệt (I1);
 - hệ thống tự xếp P1 mà không có luật tính mạng;
 - sửa hoặc xóa nhật ký kiểm toán (I7).
+
+## Mã lý do
+
+Từ `policy-2026.12.22.2` (F18 T060, data-model F18 mục 2), mỗi kết luận của luật mang `reason_code`. Giao diện dùng mã này
+làm khóa dịch (`policy.<reason_code>`, F43). `reason_vi` giữ nguyên và vẫn là câu ghi vào nhật ký cho cơ quan Việt Nam.
+
+- Mã cố định theo nhánh kết luận và chỉ thuộc một luật. Hai nhánh cùng câu trong một luật có thể dùng chung một mã.
+- Mã dạng `^[A-Z][A-Z0-9_]{2,63}$` và không chứa dữ liệu người dân. Phần đổi theo dữ liệu (tên mẫu, bản, đợt) chỉ có trong `reason_vi`.
+- Bản ghi `POLICY:*` mới có khóa `reason_code` trong từng mục của `payload.rules`. Bản ghi cũ không có khóa này và vẫn kiểm được chuỗi băm.
+- Luật mới phải trả mã ngay khi viết. `tests/policy/test_rule_coverage.py::test_every_verdict_has_a_reason_code` đọc cây
+  cú pháp của từng mô-đun luật. Kiểm thử đỏ khi một lời gọi `PolicyVerdict` thiếu mã, khi mã không phải chuỗi cố định, hoặc khi một mã thuộc hai luật.
+- Bảng dưới phải khớp mã: `tests/policy/test_policy_doc.py` đỏ khi thiếu hoặc thừa một dòng.
+- Dòng "Cổng" là mã của chính cổng, không thuộc luật nào. Lần chặn vì luật lỗi vẫn mang mã luật của luật đó; lần chặn vì
+  không nạp được ngữ cảnh mang mã luật `POL-000`.
+
+| Mã luật | `reason_code` | Kết luận | `reason_vi` |
+|---|---|---|---|
+| POL-001 | `P1_DOWNGRADE_NOT_ALLOWED` | `CHAN` | Chỉ cán bộ trực hoặc người chỉ huy được hạ mức P1 |
+| POL-001 | `P1_DOWNGRADE_REASON_MISSING` | `CHAN` | Hạ mức P1 phải ghi lý do |
+| POL-001 | `P1_DOWNGRADE_BY_DESK` | `CHO_PHEP` | Cán bộ trực hoặc người chỉ huy hạ P1, có lý do |
+| POL-002 | `CITIZEN_MSG_OFF_TEMPLATE` | `HOI_NGUOI` | Tin ngoài mẫu đã duyệt: cần người duyệt trước khi gửi |
+| POL-002 | `CITIZEN_TEMPLATE_UNAPPROVED` | `HOI_NGUOI` | Mẫu <mẫu> bản <bản> chưa có người duyệt: cần người duyệt trước khi gửi |
+| POL-002 | `CITIZEN_MSG_FOOTER_MISSING` | `CHAN` | Thiếu dòng ghi rõ đây là tin tự động |
+| POL-002 | `CITIZEN_TEMPLATE_APPROVED` | `CHO_PHEP` | Mẫu <mẫu> bản <bản> đã duyệt |
+| POL-002 | `CHECKIN_TEMPLATE_UNAPPROVED` | `HOI_NGUOI` | Mẫu tin chưa được duyệt: cần người có thẩm quyền duyệt câu chữ trước khi gửi |
+| POL-002 | `CHECKIN_TEMPLATE_APPROVED` | `CHO_PHEP` | Mẫu <mẫu> bản <bản> đã duyệt |
+| POL-003 | `CLOUD_IMAGE_DENIED` | `CHAN` | Đề nghị gửi ảnh tới LLM đám mây: ảnh chỉ được mô tả bằng mô hình trên máy này |
+| POL-003 | `CLOUD_PII_UNMASKED` | `CHAN` | Nội dung gửi LLM đám mây còn SĐT/email chưa che |
+| POL-003 | `CLOUD_PII_MASKED` | `CHO_PHEP` | Đã che PII trước khi gọi LLM đám mây |
+| POL-004 | `DISPATCH_NOT_COMMANDER` | `CHAN` | Chỉ người chỉ huy mới được giao nhiệm vụ |
+| POL-004 | `DISPATCH_PLAN_UNAPPROVED` | `CHAN` | Kế hoạch điều động chưa được duyệt |
+| POL-004 | `DISPATCH_PLAN_APPROVED` | `CHO_PHEP` | Kế hoạch đã được chỉ huy duyệt |
+| POL-005 | `AUTO_REJECT_LIFE_DANGER` | `CHAN` | Hệ thống không được tự loại sự vụ có dấu hiệu nguy hiểm tính mạng |
+| POL-005 | `AUTO_REJECT_DENIED` | `CHAN` | Hệ thống không được tự loại sự vụ |
+| POL-005 | `REJECT_ROLE_DENIED` | `CHAN` | Chỉ cán bộ trực hoặc người chỉ huy được bác bỏ sự vụ |
+| POL-005 | `REJECT_REASON_MISSING` | `CHAN` | Bác bỏ sự vụ phải ghi lý do |
+| POL-005 | `REJECT_BY_DESK` | `CHO_PHEP` | Cán bộ trực hoặc người chỉ huy bác bỏ, có ghi nhật ký |
+| POL-006 | `REPORT_INTERNAL_DRAFT` | `CHO_PHEP` | Bản nháp nội bộ |
+| POL-006 | `REPORT_RELEASE_BY_MODEL_DENIED` | `CHAN` | Mô hình ngôn ngữ không được đề nghị gửi báo cáo ra ngoài |
+| POL-006 | `REPORT_RELEASE_NEEDS_COMMANDER` | `HOI_NGUOI` | Gửi báo cáo ra ngoài cần chỉ huy ký duyệt |
+| POL-006 | `LEDGER_EXPORT_BY_COMMANDER` | `CHO_PHEP` | Chỉ huy xuất nhật ký quyết định ra ngoài |
+| POL-006 | `REPORT_NOT_APPROVED` | `HOI_NGUOI` | Báo cáo chưa được chỉ huy duyệt: duyệt bản này rồi mới gửi ra ngoài |
+| POL-006 | `REPORT_CHANGED_SINCE_APPROVAL` | `HOI_NGUOI` | Dấu vết nội dung khác bản chỉ huy đã duyệt: duyệt lại bản đang gửi |
+| POL-006 | `REPORT_APPROVED_VERSION` | `CHO_PHEP` | Gửi đúng bản chỉ huy đã duyệt |
+| POL-007 | `GEO_OFFLINE` | `CHAN` | Chế độ OFFLINE: không gọi dịch vụ bản đồ bên ngoài |
+| POL-007 | `GEO_DEGRADED_CACHE_ONLY` | `CHAN` | Chế độ DEGRADED: chỉ dùng bộ đệm, chưa cho phép gọi dịch vụ bản đồ trực tiếp |
+| POL-007 | `GEO_MODE_INVALID` | `CHAN` | Chế độ vận hành không hợp lệ: <chế độ> |
+| POL-007 | `GEO_QUERY_CONTACT` | `CHAN` | Truy vấn bản đồ còn SĐT/email: không gửi ra ngoài |
+| POL-007 | `GEO_QUERY_PERSON_NAME` | `CHAN` | Truy vấn bản đồ có dáng tên người (danh xưng + tên, hoặc họ tên đầy đủ): không gửi ra ngoài |
+| POL-007 | `GEO_COORDS_NOT_ALLOWED` | `CHAN` | Tọa độ người dân là dữ liệu nhạy cảm: cấu hình chưa cho phép gửi ra ngoài |
+| POL-007 | `GEO_PLACE_ONLY` | `CHO_PHEP` | Chỉ gửi địa danh đã tách khỏi dữ liệu cá nhân |
+| POL-008 | `CALLBACK_CONFIRMED` | `CHO_PHEP` | Đã có gọi lại xác nhận |
+| POL-008 | `CALLBACK_REQUIRED` | `CHAN` | Chỉ gọi lại xác nhận thành công mới được đặt đã xác minh |
+| POL-009 | `ETA_EN_ROUTE` | `CHO_PHEP` | Đội đã lên đường, giờ đến là ước lượng |
+| POL-009 | `ETA_BEFORE_EN_ROUTE` | `CHAN` | Không hứa giờ đến khi đội chưa lên đường |
+| POL-010 | `DISPATCH_INCIDENT_VERIFIED` | `CHO_PHEP` | Sự vụ đã qua bước kiểm chứng |
+| POL-010 | `DISPATCH_INCIDENT_UNVERIFIED` | `CHAN` | Sự vụ chưa qua bước kiểm chứng, chưa đưa vào phương án điều động |
+| POL-011 | `DEMO_RESET_LIVE_DATA` | `CHAN` | Đang vận hành với dữ liệu thật: không được xóa dữ liệu |
+| POL-011 | `DEMO_RESET_NOT_HUMAN` | `CHAN` | Chỉ con người được làm mới dữ liệu demo |
+| POL-011 | `DEMO_RESET_ROLE_DENIED` | `HOI_NGUOI` | Làm mới dữ liệu demo cần người chỉ huy hoặc quản trị |
+| POL-011 | `DEMO_RESET_ALLOWED` | `CHO_PHEP` | Diễn tập với dữ liệu tổng hợp, người có thẩm quyền |
+| POL-012 | `CHECKIN_APPROVER_MISSING` | `CHAN` | Tin điểm danh chỉ gửi khi người chỉ huy đã duyệt đợt |
+| POL-012 | `CHECKIN_ROUND_NOT_APPROVED` | `CHAN` | Đợt điểm danh không ở trạng thái đã duyệt |
+| POL-012 | `CHECKIN_ROUND_APPROVED` | `CHO_PHEP` | Đợt <đợt> do người chỉ huy duyệt |
+| POL-013 | `MODE_REASON_MISSING` | `CHAN` | Đổi chế độ vận hành phải ghi lý do (ít nhất 3 ký tự) |
+| POL-013 | `MODE_DIRECTION_INVALID` | `CHAN` | Hướng đổi chế độ không hợp lệ |
+| POL-013 | `MODE_ENDPOINTS_INVALID` | `CHAN` | Thiếu chế độ đi hoặc chế độ đến, hoặc không phải chế độ vận hành |
+| POL-013 | `MODE_DIRECTION_MISMATCH` | `CHAN` | Hướng đổi không khớp với chế độ đi và chế độ đến |
+| POL-013 | `MODE_CHANGE_BY_AUTHORITY` | `CHO_PHEP` | Người có thẩm quyền đổi chế độ |
+| POL-013 | `MODE_RAISE_ROLE_DENIED` | `CHAN` | Chỉ chỉ huy hoặc quản trị được nâng chế độ vận hành |
+| POL-013 | `MODE_CHANGE_ROLE_DENIED` | `CHAN` | Chỉ cán bộ trực, chỉ huy hoặc quản trị được đổi chế độ vận hành |
+| POL-013 | `MODE_RAISE_BY_MONITOR_DENIED` | `CHAN` | Chỉ chỉ huy hoặc quản trị được nâng chế độ vận hành; bộ theo dõi chỉ được hạ |
+| POL-013 | `MODE_LOWER_BY_MONITOR` | `CHO_PHEP` | Bộ theo dõi kết nối hạ chế độ |
+| POL-013 | `MODE_CHANGE_ACTOR_DENIED` | `CHAN` | Chỉ người có thẩm quyền hoặc bộ theo dõi kết nối được đổi chế độ vận hành |
+| POL-024 | `AUTOMATION_RESUME_ROLE_DENIED` | `CHAN` | Chỉ người chỉ huy được bật lại tự động hóa |
+| POL-024 | `AUTOMATION_RESUME_REASON_MISSING` | `CHAN` | Bật lại tự động hóa phải ghi lý do |
+| POL-024 | `AUTOMATION_RESUME_BY_COMMANDER` | `CHO_PHEP` | Người chỉ huy bật lại tự động hóa, có ghi nhật ký |
+| Cổng | `POLICY_RULE_ERROR` | `CHAN` | Luật gặp lỗi khi xét hành động: chặn để an toàn, cần kiểm tra luật |
+| Cổng | `POLICY_CONTEXT_UNAVAILABLE` | `CHAN` | Không nạp được ngữ cảnh từ kho: chặn để an toàn |
 
 ## Sổ đăng ký mã luật
 

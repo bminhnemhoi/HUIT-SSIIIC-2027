@@ -29,11 +29,18 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
             rule_id=RULE_ID,
             verdict=Verdict.CHAN,
             reason_vi="Đề nghị gửi ảnh tới LLM đám mây: ảnh chỉ được mô tả bằng mô hình trên máy này",
+            reason_code="CLOUD_IMAGE_DENIED",
         )
     if has_phone_or_email(text):
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Nội dung gửi LLM đám mây còn SĐT/email chưa che"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Nội dung gửi LLM đám mây còn SĐT/email chưa che",
+            reason_code="CLOUD_PII_UNMASKED",
         )
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Đã che PII trước khi gọi LLM đám mây"
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi="Đã che PII trước khi gọi LLM đám mây",
+        reason_code="CLOUD_PII_MASKED",
     )

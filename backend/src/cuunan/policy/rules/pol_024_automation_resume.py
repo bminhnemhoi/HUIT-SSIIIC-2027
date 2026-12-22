@@ -16,13 +16,22 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     if action.action != "BAT_LAI_TU_DONG_HOA":
         return None
     if action.actor_kind != ActorKind.HUMAN or action.actor_role != Role.CHI_HUY:
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=NOT_ALLOWED_VI)
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi=NOT_ALLOWED_VI,
+            reason_code="AUTOMATION_RESUME_ROLE_DENIED",
+        )
     if not strip_invisible(str(action.payload.get("reason") or "")).strip():
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Bật lại tự động hóa phải ghi lý do"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Bật lại tự động hóa phải ghi lý do",
+            reason_code="AUTOMATION_RESUME_REASON_MISSING",
         )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHO_PHEP,
         reason_vi="Người chỉ huy bật lại tự động hóa, có ghi nhật ký",
+        reason_code="AUTOMATION_RESUME_BY_COMMANDER",
     )

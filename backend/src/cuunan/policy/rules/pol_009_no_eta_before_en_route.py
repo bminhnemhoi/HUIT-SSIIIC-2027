@@ -18,8 +18,14 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
         return None
     if action.payload.get("incident_state") == "EN_ROUTE":
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Đội đã lên đường, giờ đến là ước lượng"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHO_PHEP,
+            reason_vi="Đội đã lên đường, giờ đến là ước lượng",
+            reason_code="ETA_EN_ROUTE",
         )
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Không hứa giờ đến khi đội chưa lên đường"
+        rule_id=RULE_ID,
+        verdict=Verdict.CHAN,
+        reason_vi="Không hứa giờ đến khi đội chưa lên đường",
+        reason_code="ETA_BEFORE_EN_ROUTE",
     )

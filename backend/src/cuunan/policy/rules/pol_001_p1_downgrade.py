@@ -27,9 +27,22 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     if old != "P1" or new == "P1":
         return None
     if action.actor_kind != ActorKind.HUMAN or action.actor_role not in DOWNGRADE_ROLES:
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=NOT_ALLOWED_VI)
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi=NOT_ALLOWED_VI,
+            reason_code="P1_DOWNGRADE_NOT_ALLOWED",
+        )
     if not strip_invisible(str(action.payload.get("reason") or "")).strip():
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Hạ mức P1 phải ghi lý do")
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Hạ mức P1 phải ghi lý do",
+            reason_code="P1_DOWNGRADE_REASON_MISSING",
+        )
     return PolicyVerdict(
-        rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Cán bộ trực hoặc người chỉ huy hạ P1, có lý do"
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi="Cán bộ trực hoặc người chỉ huy hạ P1, có lý do",
+        reason_code="P1_DOWNGRADE_BY_DESK",
     )

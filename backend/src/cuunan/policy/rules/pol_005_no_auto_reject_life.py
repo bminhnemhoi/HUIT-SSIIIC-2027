@@ -16,6 +16,7 @@ from cuunan.nlp.normalize import strip_invisible
 RULE_ID = "POL-005"
 REJECT_ROLES = frozenset({Role.TRUC_XA, Role.CHI_HUY})
 NOT_ALLOWED_VI = "Chỉ cán bộ trực hoặc người chỉ huy được bác bỏ sự vụ"
+AUTO_REJECT_VI = "Hệ thống không được tự loại sự vụ"
 
 
 def evaluate(action: ProposedAction) -> PolicyVerdict | None:
@@ -23,14 +24,30 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
         return None
     life = any(str(r).startswith("R_TINH_MANG") for r in action.payload.get("rule_hits", []))
     if action.actor_kind != ActorKind.HUMAN:
-        reason = "Hệ thống không được tự loại sự vụ" + (" có dấu hiệu nguy hiểm tính mạng" if life else "")
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason)
+        if life:
+            return PolicyVerdict(
+                rule_id=RULE_ID,
+                verdict=Verdict.CHAN,
+                reason_vi=f"{AUTO_REJECT_VI} có dấu hiệu nguy hiểm tính mạng",
+                reason_code="AUTO_REJECT_LIFE_DANGER",
+            )
+        return PolicyVerdict(
+            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=AUTO_REJECT_VI, reason_code="AUTO_REJECT_DENIED"
+        )
     if action.actor_role not in REJECT_ROLES:
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=NOT_ALLOWED_VI)
+        return PolicyVerdict(
+            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=NOT_ALLOWED_VI, reason_code="REJECT_ROLE_DENIED"
+        )
     if not strip_invisible(str(action.payload.get("reason") or "")).strip():
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Bác bỏ sự vụ phải ghi lý do")
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Bác bỏ sự vụ phải ghi lý do",
+            reason_code="REJECT_REASON_MISSING",
+        )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHO_PHEP,
         reason_vi="Cán bộ trực hoặc người chỉ huy bác bỏ, có ghi nhật ký",
+        reason_code="REJECT_BY_DESK",
     )

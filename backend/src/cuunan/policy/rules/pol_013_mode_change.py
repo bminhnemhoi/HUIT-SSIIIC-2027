@@ -23,8 +23,8 @@ _STAY_ROLES = LOWER_ROLES
 _RANK = {OperatingMode.OFFLINE: 0, OperatingMode.DEGRADED: 1, OperatingMode.ONLINE: 2}
 
 
-def _block(reason_vi: str) -> PolicyVerdict:
-    return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason_vi)
+def _block(reason_vi: str, *, reason_code: str) -> PolicyVerdict:
+    return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason_vi, reason_code=reason_code)
 
 
 def _actual_direction(payload: dict[str, object]) -> str | None:
@@ -40,29 +40,53 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     if action.action != "DOI_CHE_DO":
         return None
     if len(strip_invisible(str(action.payload.get("reason", ""))).strip()) < MIN_REASON_CHARS:
-        return _block("Đổi chế độ vận hành phải ghi lý do (ít nhất 3 ký tự)")
+        return _block(
+            "Đổi chế độ vận hành phải ghi lý do (ít nhất 3 ký tự)", reason_code="MODE_REASON_MISSING"
+        )
     direction = action.payload.get("direction")
     if direction not in {"ha", "nang", "giu"}:
-        return _block("Hướng đổi chế độ không hợp lệ")
+        return _block("Hướng đổi chế độ không hợp lệ", reason_code="MODE_DIRECTION_INVALID")
     # Quyền theo hướng nên hướng không được tin từ người gọi: tính lại từ hai chế độ, lệch hoặc thiếu thì chặn.
     actual = _actual_direction(action.payload)
     if actual is None:
-        return _block("Thiếu chế độ đi hoặc chế độ đến, hoặc không phải chế độ vận hành")
+        return _block(
+            "Thiếu chế độ đi hoặc chế độ đến, hoặc không phải chế độ vận hành",
+            reason_code="MODE_ENDPOINTS_INVALID",
+        )
     if actual != direction:
-        return _block("Hướng đổi không khớp với chế độ đi và chế độ đến")
+        return _block(
+            "Hướng đổi không khớp với chế độ đi và chế độ đến", reason_code="MODE_DIRECTION_MISMATCH"
+        )
     if action.actor_kind == ActorKind.HUMAN:
         roles = {"ha": LOWER_ROLES, "nang": RAISE_ROLES, "giu": _STAY_ROLES}[direction]
         if action.actor_role in roles:
             return PolicyVerdict(
-                rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Người có thẩm quyền đổi chế độ"
+                rule_id=RULE_ID,
+                verdict=Verdict.CHO_PHEP,
+                reason_vi="Người có thẩm quyền đổi chế độ",
+                reason_code="MODE_CHANGE_BY_AUTHORITY",
             )
         if direction == "nang":
-            return _block("Chỉ chỉ huy hoặc quản trị được nâng chế độ vận hành")
-        return _block("Chỉ cán bộ trực, chỉ huy hoặc quản trị được đổi chế độ vận hành")
+            return _block(
+                "Chỉ chỉ huy hoặc quản trị được nâng chế độ vận hành", reason_code="MODE_RAISE_ROLE_DENIED"
+            )
+        return _block(
+            "Chỉ cán bộ trực, chỉ huy hoặc quản trị được đổi chế độ vận hành",
+            reason_code="MODE_CHANGE_ROLE_DENIED",
+        )
     if action.actor_kind == ActorKind.SYSTEM and action.actor_id == MONITOR_ID:
         if direction == "nang":
-            return _block("Chỉ chỉ huy hoặc quản trị được nâng chế độ vận hành; bộ theo dõi chỉ được hạ")
+            return _block(
+                "Chỉ chỉ huy hoặc quản trị được nâng chế độ vận hành; bộ theo dõi chỉ được hạ",
+                reason_code="MODE_RAISE_BY_MONITOR_DENIED",
+            )
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Bộ theo dõi kết nối hạ chế độ"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHO_PHEP,
+            reason_vi="Bộ theo dõi kết nối hạ chế độ",
+            reason_code="MODE_LOWER_BY_MONITOR",
         )
-    return _block("Chỉ người có thẩm quyền hoặc bộ theo dõi kết nối được đổi chế độ vận hành")
+    return _block(
+        "Chỉ người có thẩm quyền hoặc bộ theo dõi kết nối được đổi chế độ vận hành",
+        reason_code="MODE_CHANGE_ACTOR_DENIED",
+    )

@@ -22,19 +22,25 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
             rule_id=RULE_ID,
             verdict=Verdict.CHAN,
             reason_vi="Đang vận hành với dữ liệu thật: không được xóa dữ liệu",
+            reason_code="DEMO_RESET_LIVE_DATA",
         )
     if action.actor_kind != ActorKind.HUMAN:
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Chỉ con người được làm mới dữ liệu demo"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHAN,
+            reason_vi="Chỉ con người được làm mới dữ liệu demo",
+            reason_code="DEMO_RESET_NOT_HUMAN",
         )
     if action.actor_role not in RESET_ROLES:
         return PolicyVerdict(
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi="Làm mới dữ liệu demo cần người chỉ huy hoặc quản trị",
+            reason_code="DEMO_RESET_ROLE_DENIED",
         )
     return PolicyVerdict(
         rule_id=RULE_ID,
         verdict=Verdict.CHO_PHEP,
         reason_vi="Diễn tập với dữ liệu tổng hợp, người có thẩm quyền",
+        reason_code="DEMO_RESET_ALLOWED",
     )

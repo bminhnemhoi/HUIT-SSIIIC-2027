@@ -574,6 +574,9 @@ class PolicyVerdict(Strict):
     rule_id: str = Field(pattern=r"^POL-\d{3}$")  # F01 T044: mã luật như ở docs/POLICY.md
     verdict: Verdict
     reason_vi: str = Field(min_length=1)
+    # F18 T060 (data-model mục 2): mã cố định theo nhánh kết luận để giao diện dịch lý do (F43); mỗi mã thuộc một luật.
+    # Mặc định None để kết luận ghi trước khi có trường vẫn đọc được; ``reason_vi`` vẫn là câu ghi vào nhật ký.
+    reason_code: str | None = Field(default=None, pattern=r"^[A-Z][A-Z0-9_]{2,63}$")
 
 
 # F02 D5: quyết định của người ở các điểm I1, I3, I6, AG3, AG4 phải mang approver_id bằng actor_id.

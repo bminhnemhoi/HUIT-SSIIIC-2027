@@ -20,20 +20,32 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     if action.action != "XUAT_BAO_CAO":
         return None
     if action.payload.get("audience", "noi_bo") == "noi_bo":
-        return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Bản nháp nội bộ")
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.CHO_PHEP,
+            reason_vi="Bản nháp nội bộ",
+            reason_code="REPORT_INTERNAL_DRAFT",
+        )
     if action.actor_kind == ActorKind.MODEL:
         return PolicyVerdict(
             rule_id=RULE_ID,
             verdict=Verdict.CHAN,
             reason_vi="Mô hình ngôn ngữ không được đề nghị gửi báo cáo ra ngoài",
+            reason_code="REPORT_RELEASE_BY_MODEL_DENIED",
         )
     if action.actor_kind != ActorKind.HUMAN or action.actor_role != Role.CHI_HUY:
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.HOI_NGUOI, reason_vi="Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"
+            rule_id=RULE_ID,
+            verdict=Verdict.HOI_NGUOI,
+            reason_vi="Gửi báo cáo ra ngoài cần chỉ huy ký duyệt",
+            reason_code="REPORT_RELEASE_NEEDS_COMMANDER",
         )
     if action.payload.get("report") == LEDGER_REPORT:
         return PolicyVerdict(
-            rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Chỉ huy xuất nhật ký quyết định ra ngoài"
+            rule_id=RULE_ID,
+            verdict=Verdict.CHO_PHEP,
+            reason_vi="Chỉ huy xuất nhật ký quyết định ra ngoài",
+            reason_code="LEDGER_EXPORT_BY_COMMANDER",
         )
     return _approved_version(action)
 
@@ -47,6 +59,7 @@ def _approved_version(action: ProposedAction) -> PolicyVerdict:
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi="Báo cáo chưa được chỉ huy duyệt: duyệt bản này rồi mới gửi ra ngoài",
+            reason_code="REPORT_NOT_APPROVED",
         )
     if approved.get("approval_id") != p.get("approval_id") or approved.get("fingerprint") != p.get(
         "fingerprint"
@@ -55,5 +68,11 @@ def _approved_version(action: ProposedAction) -> PolicyVerdict:
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi="Dấu vết nội dung khác bản chỉ huy đã duyệt: duyệt lại bản đang gửi",
+            reason_code="REPORT_CHANGED_SINCE_APPROVAL",
         )
-    return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi="Gửi đúng bản chỉ huy đã duyệt")
+    return PolicyVerdict(
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi="Gửi đúng bản chỉ huy đã duyệt",
+        reason_code="REPORT_APPROVED_VERSION",
+    )
