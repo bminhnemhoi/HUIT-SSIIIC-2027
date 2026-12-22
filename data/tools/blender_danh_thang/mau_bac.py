@@ -2,7 +2,7 @@
 
 import math
 
-from khoi import BT, CAY, DA, DUONG, GACH, GO, GOM, KIM, KINH, NGOI, VAI, VANG, VOI, Khoi, P, mau
+from khoi import CAY, DA, GACH, GO, KIM, KINH, NGOI, VOI, Khoi, P, mau
 
 NGOI_DO, NGOI_SAM, BO = mau(NGOI, "A2513A"), mau(NGOI, "84503E"), mau(NGOI, "7A4A3A")
 GO_DO, GO_NAU, GO_TOI = mau(GO, "8E3326"), mau(GO, "6B4630"), mau(GO, "3A261C")
@@ -11,7 +11,27 @@ KINH_TOI, TOI = mau(KINH, "26323B"), mau(VOI, "2B2A2A")
 CO_XANH, SAN_GACH, SAN_DA = mau(CAY, "6E8B4A"), mau(GACH, "B0705A"), mau(DA, "B9B4A8")
 
 
-def nha_co(o, cx, cy, a, b, z0, cao, noc, ngoi=NGOI_SAM, bo=BO, tuong=KEM, cot=GO_DO, dua=1.4, cong=0.7, gian=5, hien=1.4, nen=0.5, noc_co=0.62, song=0.32):
+def nha_co(
+    o,
+    cx,
+    cy,
+    a,
+    b,
+    z0,
+    cao,
+    noc,
+    ngoi=NGOI_SAM,
+    bo=BO,
+    tuong=KEM,
+    cot=GO_DO,
+    dua=1.4,
+    cong=0.7,
+    gian=5,
+    hien=1.4,
+    nen=0.5,
+    noc_co=0.62,
+    song=0.32,
+):
     """Nhà gỗ truyền thống: nền đá, hàng cột hiên, tường, cửa bức bàn, mái bốn dốc góc đao."""
     if nen:
         o.hop(SAN_DA, cx - a - 0.6, cx + a + 0.6, cy - b - 0.6, cy + b + 0.6, z0, z0 + nen, 0.05)
@@ -29,7 +49,9 @@ def nha_co(o, cx, cy, a, b, z0, cao, noc, ngoi=NGOI_SAM, bo=BO, tuong=KEM, cot=G
         if not o.xa or i in (0, gian):
             o.cot(cot, x, cy - b + 0.2, 0.17, z, z + cao, 8)
     ze = z + cao - 0.25
-    o.mai(ngoi, cx, cy, a + dua, b + dua, ze, a * noc_co, 0.0, z + cao + noc, cong, song=song, bo=bo, dua=(a, b))
+    o.mai(
+        ngoi, cx, cy, a + dua, b + dua, ze, a * noc_co, 0.0, z + cao + noc, cong, song=song, bo=bo, dua=(a, b)
+    )
     return z + cao + noc
 
 
@@ -37,7 +59,13 @@ def lang_bac(xa):
     o = Khoi(xa)
     da, dam, sang, do = mau(DA, "8F8C88"), mau(DA, "6E6A67"), mau(DA, "A9A6A1"), mau(DA, "5E2A2A")
     # Ba bậc nền tam cấp, trên có dải cây; lối chính giữa.
-    for a, b, z0, z1 in ((20.55, 18.15, 0, 2.6), (17.6, 16.4, 2.6, 5.2), (15.4, 14.6, 5.2, 7.8), (13.55, 12.95, 7.8, 9.4), (11.55, 11.2, 9.4, 10.4)):
+    for a, b, z0, z1 in (
+        (20.55, 18.15, 0, 2.6),
+        (17.6, 16.4, 2.6, 5.2),
+        (15.4, 14.6, 5.2, 7.8),
+        (13.55, 12.95, 7.8, 9.4),
+        (11.55, 11.2, 9.4, 10.4),
+    ):
         o.hop(da, -a, a, -b, b, z0, z1, 0.08)
         o.hop(sang, -a - 0.12, a + 0.12, -b - 0.12, b + 0.12, z1 - 0.35, z1 + 0.02)
     if not xa:
@@ -76,7 +104,21 @@ def lang_bac(xa):
     for x, y in ((60.3, -9.7), (-61.8, -12.1)):
         o.hop(da, x - 30, x + 30, y + 1.2, y + 8.1, 0, 5.2, 0.05)
         k = o.n(9, 3)
-        o.prism(sang, [(y + 1.2, 0), (y + 1.2, 5.0)] + [q for i in range(k) for q in ((y + 1.2 - 9.0 * i / k, 5.0 - 4.2 * i / k), (y + 1.2 - 9.0 * (i + 1) / k, 5.0 - 4.2 * i / k))][1:] + [(y - 7.8, 0)], x - 32.8, x + 32.8)
+        o.prism(
+            sang,
+            [(y + 1.2, 0), (y + 1.2, 5.0)]
+            + [
+                q
+                for i in range(k)
+                for q in (
+                    (y + 1.2 - 9.0 * i / k, 5.0 - 4.2 * i / k),
+                    (y + 1.2 - 9.0 * (i + 1) / k, 5.0 - 4.2 * i / k),
+                )
+            ][1:]
+            + [(y - 7.8, 0)],
+            x - 32.8,
+            x + 32.8,
+        )
     return o
 
 
@@ -98,20 +140,33 @@ def khue_van_cac(xa):
     for h in (0, 90, 180, 270):
         a = math.radians(h)
         f = o.mat(math.sin(a) * 1.75, -math.cos(a) * 1.75, h)
-        vong = lambda r, n: [(math.cos(i / n * math.tau) * r, 5.8 + math.sin(i / n * math.tau) * r) for i in range(n)]
+        vong = lambda r, n: [
+            (math.cos(i / n * math.tau) * r, 5.8 + math.sin(i / n * math.tau) * r) for i in range(n)
+        ]
         o.phang(mau(GO, "C4543A"), vong(0.92, o.n(24, 8)), f, -0.05, 0.08)
         o.phang(TOI, vong(0.72, o.n(24, 8)), f, 0, 0.11)
         if not xa:
             for i in range(12):
                 t = i / 12 * math.tau
                 c, s = math.cos(t), math.sin(t)
-                o.phang(GO_DO, [(c * r - s * w, 5.8 + s * r + c * w) for r, w in ((0.2, -0.04), (0.8, -0.05), (0.8, 0.05), (0.2, 0.04))], f, 0.05, 0.15)
+                o.phang(
+                    GO_DO,
+                    [
+                        (c * r - s * w, 5.8 + s * r + c * w)
+                        for r, w in ((0.2, -0.04), (0.8, -0.05), (0.8, 0.05), (0.2, 0.04))
+                    ],
+                    f,
+                    0.05,
+                    0.15,
+                )
             o.phang(GO_DO, vong(0.24, 12), f, 0.05, 0.16)
         g = o.mat(math.sin(a) * 2.55, -math.cos(a) * 2.55, h)
         q = [g(u, 0, 0)[4:6] for u in (-2.5, 2.5)]
         o.lan_can(GO_DO, q[0], q[1], 4.6, 0.65, 0.42, 0.08)
     # Hai tầng mái ngói.
-    o.mai(NGOI_DO, 0, 0, 3.55, 3.55, 6.55, 1.75, 1.75, 7.45, 0.45, song=0.26, bo=TRANG, bo_r=0.1, dua=(2.4, 2.4))
+    o.mai(
+        NGOI_DO, 0, 0, 3.55, 3.55, 6.55, 1.75, 1.75, 7.45, 0.45, song=0.26, bo=TRANG, bo_r=0.1, dua=(2.4, 2.4)
+    )
     o.hop(GO_DO, -1.6, 1.6, -1.6, 1.6, 7.3, 7.95)
     o.mai(NGOI_DO, 0, 0, 2.65, 2.65, 7.75, 1.15, 0, 9.1, 0.42, song=0.26, bo=TRANG, bo_r=0.1, dua=(1.6, 1.6))
     # Tường và hai cửa bên Bi Văn, Súc Văn.
@@ -123,7 +178,22 @@ def khue_van_cac(xa):
         o.hop(voi, s * 14.9, s * 18.1, -0.65, 0.65, 0, 3.2, 0.03)
         for h in (0, 180):
             o.cua(o.mat(s * 16.5, -0.65 if h == 0 else 0.65, h), 0, 0, 1.4, 2.4, TOI, TRANG, 0.7)
-        o.mai(NGOI_DO, s * 16.5, 0, 2.0, 1.05, 3.1, 1.1, 0, 4.0, 0.25, song=0.26, bo=TRANG, bo_r=0.08, dua=(1.5, 0.6))
+        o.mai(
+            NGOI_DO,
+            s * 16.5,
+            0,
+            2.0,
+            1.05,
+            3.1,
+            1.1,
+            0,
+            4.0,
+            0.25,
+            song=0.26,
+            bo=TRANG,
+            bo_r=0.08,
+            dua=(1.5, 0.6),
+        )
     return o
 
 
@@ -136,16 +206,48 @@ def lung_cu(xa):
     for i in range(8):
         a, b = (t + (i + k) * math.pi / 4 for k in (0, 1))
         if i != 5:
-            o.lan_can(vien, (9.0 * math.cos(a), 9.0 * math.sin(a)), (9.0 * math.cos(b), 9.0 * math.sin(b)), 0.9, 0.9, 1.7, 0.16)
+            o.lan_can(
+                vien,
+                (9.0 * math.cos(a), 9.0 * math.sin(a)),
+                (9.0 * math.cos(b), 9.0 * math.sin(b)),
+                0.9,
+                0.9,
+                1.7,
+                0.16,
+            )
     o.bac(SAN_DA, -2.2, 2.2, -8.55, -10.4, 0.9)
     # Chân tháp phình, thân bát giác 3,8 m, đài trên loe ra, tổng 20,25 m.
-    o.tron(da, 0, 0, [(3.6, 1.5), (3.6, 4.6), (3.2, 5.1), (2.15, 5.6), (1.98, 17.2), (2.2, 17.6), (3.0, 18.7), (3.0, 19.15)], 8, t)
+    o.tron(
+        da,
+        0,
+        0,
+        [
+            (3.6, 1.5),
+            (3.6, 4.6),
+            (3.2, 5.1),
+            (2.15, 5.6),
+            (1.98, 17.2),
+            (2.2, 17.6),
+            (3.0, 18.7),
+            (3.0, 19.15),
+        ],
+        8,
+        t,
+    )
     o.tron(vien, 0, 0, [(3.75, 4.35), (3.75, 4.75)], 8, t)
     o.tron(vien, 0, 0, [(2.25, 16.6), (2.25, 16.95)], 8, t)
     o.tron(vien, 0, 0, [(3.12, 18.7), (3.12, 19.15)], 8, t)
     for i in range(8):
         a, b = (t + (i + k) * math.pi / 4 for k in (0, 1))
-        o.lan_can(vien, (2.95 * math.cos(a), 2.95 * math.sin(a)), (2.95 * math.cos(b), 2.95 * math.sin(b)), 19.15, 1.1, 1.0, 0.12)
+        o.lan_can(
+            vien,
+            (2.95 * math.cos(a), 2.95 * math.sin(a)),
+            (2.95 * math.cos(b), 2.95 * math.sin(b)),
+            19.15,
+            1.1,
+            1.0,
+            0.12,
+        )
         h = i * 45
         c = math.radians(h)
         f = o.mat(math.sin(c) * 3.33, -math.cos(c) * 3.33, h)
@@ -153,8 +255,21 @@ def lung_cu(xa):
             o.cua(f, 0, 1.5, 1.2, 2.2, GO_TOI, vien)
         elif not xa:  # phù điêu mặt trống đồng
             n = 20
-            for r, m, d in ((1.0, mau(KIM, "8A6A3A"), 0.08), (0.72, mau(KIM, "A9854A"), 0.12), (0.3, mau(KIM, "8A6A3A"), 0.16)):
-                o.phang(m, [(math.cos(k / n * math.tau) * r, 3.05 + math.sin(k / n * math.tau) * r) for k in range(n)], f, -0.05, d)
+            for r, m, d in (
+                (1.0, mau(KIM, "8A6A3A"), 0.08),
+                (0.72, mau(KIM, "A9854A"), 0.12),
+                (0.3, mau(KIM, "8A6A3A"), 0.16),
+            ):
+                o.phang(
+                    m,
+                    [
+                        (math.cos(k / n * math.tau) * r, 3.05 + math.sin(k / n * math.tau) * r)
+                        for k in range(n)
+                    ],
+                    f,
+                    -0.05,
+                    d,
+                )
         if i % 2 == 0 and not xa:
             g = o.mat(math.sin(c) * 1.9, -math.cos(c) * 1.9, h)
             for z in (8, 11, 14):
@@ -174,7 +289,9 @@ def nha_hat_hai_phong(xa):
     for s in (-1, 1):
         o.hop(vang, s * 9.3, s * 13.2, -17, 20, 0.9, 5.4)
         o.prism(xanh, [(-17.6, 5.3), (20.6, 5.3), (20.6, 5.7), (-17.6, 5.7)], *sorted((s * 9.2, s * 14.2)))
-        o.day_cua(o.mat(s * 13.2, 1.5, s * 90), [(i - 3) * 5.2 for i in range(7)], 1.2, 1.7, 3.2, KINH_TOI, chi)
+        o.day_cua(
+            o.mat(s * 13.2, 1.5, s * 90), [(i - 3) * 5.2 for i in range(7)], 1.2, 1.7, 3.2, KINH_TOI, chi
+        )
         o.lan_can(chi, (s * 14.2, -24.2), (s * 14.2, 24.2), 0.9, 0.8, 2.2, 0.2)
     # Thân khán phòng và khối sân khấu cao phía sau.
     o.hop(vang, -9.3, 9.3, -19.5, 23.5, 0.9, 13.0)
@@ -219,7 +336,15 @@ def chua_keo(xa):
         for i in range(n):
             for j in range(n):
                 if i in (0, n - 1) or j in (0, n - 1):
-                    o.cot(go, (i / (n - 1) - 0.5) * 2 * r, (j / (n - 1) - 0.5) * 2 * r, 0.2 if r > 3 else 0.14, z, z + cao, 8)
+                    o.cot(
+                        go,
+                        (i / (n - 1) - 0.5) * 2 * r,
+                        (j / (n - 1) - 0.5) * 2 * r,
+                        0.2 if r > 3 else 0.14,
+                        z,
+                        z + cao,
+                        8,
+                    )
 
     def con_son(z, r, ra):  # các lớp con sơn đỡ mái
         for h in (0, 90, 180, 270):
@@ -229,7 +354,18 @@ def chua_keo(xa):
             for i in range(k):
                 u = (i / (k - 1) - 0.5) * 2 * r
                 for q in range(3):
-                    o.phang(go, [(u - 0.07, z + q * 0.22), (u + 0.07, z + q * 0.22), (u + 0.07, z + q * 0.22 + 0.15), (u - 0.07, z + q * 0.22 + 0.15)], f, 0, ra * (q + 1) / 3)
+                    o.phang(
+                        go,
+                        [
+                            (u - 0.07, z + q * 0.22),
+                            (u + 0.07, z + q * 0.22),
+                            (u + 0.07, z + q * 0.22 + 0.15),
+                            (u - 0.07, z + q * 0.22 + 0.15),
+                        ],
+                        f,
+                        0,
+                        ra * (q + 1) / 3,
+                    )
 
     # Tầng dưới: tường ván, cửa bốn mặt.
     tang(0.85, 3.7, 3.2, 4)
@@ -272,9 +408,22 @@ def sa_pa(xa):
     than.mai_hoi(ngoi, 0, 0, 17.8, 5.8, 5.7, 11.0, hoi=da, dua=0.35, bo=ngoi, song=0.4)
     for s in (0, 180):
         f = than.mat(0, -5.2 if s == 0 else 5.2, s)
-        than.day_cua(f, [(i - 3) * 4.4 for i in range(7) if abs(i - 3) != 2], 1.9, 1.2, 3.2, KINH_TOI, chi, 1.0)
+        than.day_cua(
+            f, [(i - 3) * 4.4 for i in range(7) if abs(i - 3) != 2], 1.9, 1.2, 3.2, KINH_TOI, chi, 1.0
+        )
         for i in range(8):
-            than.phang(da, [((i - 3.5) * 4.4 - 0.35, 0.6), ((i - 3.5) * 4.4 + 0.35, 0.6), ((i - 3.5) * 4.4 + 0.35, 4.6), ((i - 3.5) * 4.4 - 0.35, 5.2)], f, 0, 0.7)
+            than.phang(
+                da,
+                [
+                    ((i - 3.5) * 4.4 - 0.35, 0.6),
+                    ((i - 3.5) * 4.4 + 0.35, 0.6),
+                    ((i - 3.5) * 4.4 + 0.35, 4.6),
+                    ((i - 3.5) * 4.4 - 0.35, 5.2),
+                ],
+                f,
+                0,
+                0.7,
+            )
     o.gop(than, 0, 2, 0, 90)
     o.hop(da, -9.0, 9.0, 6.5, 13.0, 0.6, 5.4)
     o.mai_hoi(ngoi, 0, 9.75, 9.4, 3.7, 5.2, 9.0, hoi=da, bo=ngoi, song=0.4)
@@ -288,7 +437,16 @@ def sa_pa(xa):
     for h, y in ((0, -17.6), (180, -13.0)):
         o.phang(da, [(-2.4, 17.4), (2.4, 17.4), (0, 20.0)], o.mat(0, y, h), -4.4 if h == 0 else -0.2, 0)
     for s in (-1, 1):
-        o.add([P(x, y, z) for z0, z1 in ((17.2, 20.05), (17.45, 20.3)) for y in (-17.9, -12.7) for x, z in ((s * 2.75, z0), (0, z1))], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], chi)
+        o.add(
+            [
+                P(x, y, z)
+                for z0, z1 in ((17.2, 20.05), (17.45, 20.3))
+                for y in (-17.9, -12.7)
+                for x, z in ((s * 2.75, z0), (0, z1))
+            ],
+            [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+            chi,
+        )
     g = o.mat(0, -17.6, 0)
     o.cua(g, 0, 6.6, 2.7, 11.0, da, chi, 1.9, nep=0.25)
     for s in (-1, 1):
@@ -307,4 +465,11 @@ def sa_pa(xa):
     return o
 
 
-MAU = {"lang-bac": lang_bac, "van-mieu": khue_van_cac, "lung-cu": lung_cu, "hai-phong": nha_hat_hai_phong, "chua-keo": chua_keo, "sa-pa": sa_pa}
+MAU = {
+    "lang-bac": lang_bac,
+    "van-mieu": khue_van_cac,
+    "lung-cu": lung_cu,
+    "hai-phong": nha_hat_hai_phong,
+    "chua-keo": chua_keo,
+    "sa-pa": sa_pa,
+}

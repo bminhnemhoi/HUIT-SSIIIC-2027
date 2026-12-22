@@ -63,25 +63,45 @@ def main():
     d = duckdb.connect()
     d.execute("set memory_limit='1800MB'; set threads=4; set preserve_insertion_order=false")
     d.execute("create table o(k varchar, x0 double, y0 double, x1 double, y1 double)")
-    d.executemany("insert into o values (?,?,?,?,?)", [(k, *box(la, lo, far)) for k, (la, lo, _, far, _) in TIM.items()])
-    d.execute(f"create table n as select o.k, n.id, lon, lat, tags from '{src}/nodes.parquet' n join o on lon between x0 and x1 and lat between y0 and y1")
-    d.execute(f"create table u as select id, tags, refs from '{src}/ways.parquet' where cardinality(tags) > 0")
-    d.execute("create table w as select distinct n.k, r.id from (select id, unnest(refs) nid from u) r join n on n.id = r.nid")
-    d.execute("create table wr as select u.id, unnest(u.refs) nid, generate_subscripts(u.refs, 1) i from u where id in (select id from w)")
-    d.execute(f"create table g as select wr.id, list([lon, lat] order by i) pts from wr join '{src}/nodes.parquet' n on n.id = wr.nid group by wr.id")
+    d.executemany(
+        "insert into o values (?,?,?,?,?)", [(k, *box(la, lo, far)) for k, (la, lo, _, far, _) in TIM.items()]
+    )
+    d.execute(
+        f"create table n as select o.k, n.id, lon, lat, tags from '{src}/nodes.parquet' n join o on lon between x0 and x1 and lat between y0 and y1"
+    )
+    d.execute(
+        f"create table u as select id, tags, refs from '{src}/ways.parquet' where cardinality(tags) > 0"
+    )
+    d.execute(
+        "create table w as select distinct n.k, r.id from (select id, unnest(refs) nid from u) r join n on n.id = r.nid"
+    )
+    d.execute(
+        "create table wr as select u.id, unnest(u.refs) nid, generate_subscripts(u.refs, 1) i from u where id in (select id from w)"
+    )
+    d.execute(
+        f"create table g as select wr.id, list([lon, lat] order by i) pts from wr join '{src}/nodes.parquet' n on n.id = wr.nid group by wr.id"
+    )
     for k, (la, lo, near, _, name) in TIM.items():
         x0, y0, x1, y1 = box(la, lo, near)
         gan = lambda pts: any(x0 <= p[0] <= x1 and y0 <= p[1] <= y1 for p in pts)
         els = []
-        for i, lon, lat, tags in d.execute("select id, lon, lat, tags from n where k = ? and cardinality(tags) > 0", [k]).fetchall():
+        for i, lon, lat, tags in d.execute(
+            "select id, lon, lat, tags from n where k = ? and cardinality(tags) > 0", [k]
+        ).fetchall():
             if gan([(lon, lat)]) or re.search(name, tags.get("name", "")):
                 els.append({"type": "node", "id": i, "lon": lon, "lat": lat, "tags": tags})
-        for i, tags, pts in d.execute("select u.id, u.tags, g.pts from w join u using (id) join g using (id) where w.k = ?", [k]).fetchall():
+        for i, tags, pts in d.execute(
+            "select u.id, u.tags, g.pts from w join u using (id) join g using (id) where w.k = ?", [k]
+        ).fetchall():
             if gan(pts) or re.search(name, tags.get("name", "")):
-                els.append({"type": "way", "id": i, "tags": tags, "geometry": [{"lon": a, "lat": b} for a, b in pts]})
+                els.append(
+                    {"type": "way", "id": i, "tags": tags, "geometry": [{"lon": a, "lat": b} for a, b in pts]}
+                )
         els.sort(key=lambda e: (e["type"], e["id"]))
         path = out / f"{k}.json"
-        path.with_suffix(".tmp").write_text(json.dumps({"elements": els}, ensure_ascii=False), encoding="utf-8")
+        path.with_suffix(".tmp").write_text(
+            json.dumps({"elements": els}, ensure_ascii=False), encoding="utf-8"
+        )
         path.with_suffix(".tmp").replace(path)
         print(k, len(els), flush=True)
 

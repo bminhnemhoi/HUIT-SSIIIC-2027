@@ -37,7 +37,10 @@ def main():
         except AssertionError as e:
             hong.append(f"{k}: {e}")
             continue
-        print(f"DUNG {k} gan {a} xa {b} byte {os.path.getsize(path)} day {dz:.2f} {time.time() - t:.1f}s", flush=True)
+        print(
+            f"DUNG {k} gan {a} xa {b} byte {os.path.getsize(path)} day {dz:.2f} {time.time() - t:.1f}s",
+            flush=True,
+        )
         if len(args) > 1 and args[1] != "-":
             os.makedirs(args[1], exist_ok=True)
             nuoc = k in NUOC

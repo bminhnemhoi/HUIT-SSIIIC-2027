@@ -2,8 +2,17 @@
 
 import math
 
-from khoi import BT, CAY, DA, DUONG, GACH, GO, GOM, KIM, KINH, NGOI, VAI, VANG, VOI, Khoi, P, mau
-from mau_bac import BO, CO_XANH, GO_DO, GO_NAU, GO_TOI, KEM, KINH_TOI, NGOI_DO, NGOI_SAM, SAN_DA, SAN_GACH, TOI, TRANG, XAM, nha_co
+from khoi import BT, DA, DUONG, GACH, GO, GOM, KIM, KINH, NGOI, VOI, Khoi, P, mau
+from mau_bac import (
+    CO_XANH,
+    GO_DO,
+    GO_TOI,
+    SAN_DA,
+    SAN_GACH,
+    TOI,
+    TRANG,
+    XAM,
+)
 
 GACH_CHAM, GACH_SAM, GACH_SANG = mau(GACH, "985338"), mau(GACH, "74402F"), mau(GACH, "A8623F")
 DA_CHAM = mau(DA, "8A8377")
@@ -16,14 +25,33 @@ def ngo_mon(xa):
     gach, da = mau(GACH, "8F7B66"), mau(DA, "A39C8D")
     # Đài chữ U theo nền OSM, cao 5 m, hơi thu vào ở trên.
     # Đặt cân qua trục giữa.
-    nen = [(-28, -12.1), (-13.5, -12.1), (-13.5, -3), (13.5, -3), (13.5, -12.1), (28, -12.1), (28, 8.4), (21.2, 8.4), (21.2, 12.7), (-21.2, 12.7), (-21.2, 8.4), (-28, 8.4)]
+    nen = [
+        (-28, -12.1),
+        (-13.5, -12.1),
+        (-13.5, -3),
+        (13.5, -3),
+        (13.5, -12.1),
+        (28, -12.1),
+        (28, 8.4),
+        (21.2, 8.4),
+        (21.2, 12.7),
+        (-21.2, 12.7),
+        (-21.2, 8.4),
+        (-28, 8.4),
+    ]
     vong = [[P(x * k, (y - 0.3) * k + 0.3, z) for x, y in nen] for k, z in ((1.0, 0), (0.975, 4.9))]
     n = len(nen)
     from mathutils import Vector
     from mathutils.geometry import tessellate_polygon
 
     cap = tessellate_polygon([[Vector((x, y, 0)) for x, y in nen]])
-    o.add(vong[0] + vong[1], [tuple(t) for t in cap] + [tuple(n + i for i in t) for t in cap] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], gach)
+    o.add(
+        vong[0] + vong[1],
+        [tuple(t) for t in cap]
+        + [tuple(n + i for i in t) for t in cap]
+        + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)],
+        gach,
+    )
     for i in range(n):
         a, b = (tuple(vong[1][j % n][4:6]) for j in (i, i + 1))
         o.lan_can(da, a, b, 4.9, 1.0, 1.5, 0.22)
@@ -38,7 +66,16 @@ def ngo_mon(xa):
             o.cua(o.mat(s * 16.5, y, h), 0, 0, 2.4, 3.8, TOI, da, 1.2)
         if not xa:  # ô chữ thọ tròn trên cánh
             k = 16
-            o.phang(da, [(math.cos(i / k * math.tau) * 0.6, 2.9 + math.sin(i / k * math.tau) * 0.6) for i in range(k)], o.mat(s * 21, -11.95, 0), -0.1, 0.12)
+            o.phang(
+                da,
+                [
+                    (math.cos(i / k * math.tau) * 0.6, 2.9 + math.sin(i / k * math.tau) * 0.6)
+                    for i in range(k)
+                ],
+                o.mat(s * 21, -11.95, 0),
+                -0.1,
+                0.12,
+            )
     o.cua(o.mat(0, 12.7, 180), 0, 0, 3.4, 4.1, TOI, da)
     # Lầu Ngũ Phụng: chín bộ mái, giữa ngói vàng, hai bên ngói xanh. Hai tầng.
     z = 4.9
@@ -91,10 +128,20 @@ def chua_cau(xa):
     # Mố và trụ đá có vòm.
     f = o.mat(0, yc - 2.0, 0)
     poly = [(-9.2, 0), (-5.6, 0)]
-    vom = lambda c, r, h: [(c + r * math.cos(math.pi * (1 - i / o.n(8, 4))), h * 0.55 + h * 0.45 * math.sin(math.pi * i / o.n(8, 4))) for i in range(o.n(8, 4) + 1)]
+    vom = lambda c, r, h: [
+        (
+            c + r * math.cos(math.pi * (1 - i / o.n(8, 4))),
+            h * 0.55 + h * 0.45 * math.sin(math.pi * i / o.n(8, 4)),
+        )
+        for i in range(o.n(8, 4) + 1)
+    ]
     for c, r, h in ((-4.2, 1.1, 2.0), (0, 1.7, 2.5), (4.2, 1.1, 2.0)):
         poly += [(c - r, 0), *vom(c, r, h), (c + r, 0)]
-    poly += [(5.6, 0), (9.2, 0), (9.2, 2.6)] + [(9.2 - 18.4 * i / 12, 2.6 + 0.75 * math.sin(math.pi * i / 12)) for i in range(1, 12)] + [(-9.2, 2.6)]
+    poly += (
+        [(5.6, 0), (9.2, 0), (9.2, 2.6)]
+        + [(9.2 - 18.4 * i / 12, 2.6 + 0.75 * math.sin(math.pi * i / 12)) for i in range(1, 12)]
+        + [(-9.2, 2.6)]
+    )
     o.phang(da, poly, f, -4.0, 0)
     san = lambda x: 2.62 + 0.75 * math.sin(math.pi * (x + 9.2) / 18.4)
     n = 6
@@ -108,7 +155,11 @@ def chua_cau(xa):
             if abs((x0 + x1) / 2) < 1.2 and y < yc:
                 continue
             for a in (0.25, 0.85):
-                o.add([P(x, y + d, san(x) + a + h) for h in (0, 0.12) for d in (-0.05, 0.05) for x in (x0, x1)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], go)
+                o.add(
+                    [P(x, y + d, san(x) + a + h) for h in (0, 0.12) for d in (-0.05, 0.05) for x in (x0, x1)],
+                    [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                    go,
+                )
             for k in range(o.n(6, 0)):
                 x = x0 + (x1 - x0) * (k + 0.5) / 6
                 o.hop(go, x - 0.04, x + 0.04, y - 0.04, y + 0.04, san(x) + 0.25, san(x) + 0.9)
@@ -120,7 +171,14 @@ def chua_cau(xa):
             x = -7.2 + 14.4 * i / k
             z = 5.0 + 0.85 * math.sin(math.pi * (x + 7.2) / 14.4) ** 0.8 if 0 < i < k else 5.0
             y0, y1 = yc + s * 2.75, yc
-            q = [(y0, z - 0.12), (y0, z), ((y0 + y1) / 2, z + 0.75), (y1, z + 1.6), (y1, z + 1.42), ((y0 + y1) / 2, z + 0.6)]
+            q = [
+                (y0, z - 0.12),
+                (y0, z),
+                ((y0 + y1) / 2, z + 0.75),
+                (y1, z + 1.6),
+                (y1, z + 1.42),
+                ((y0 + y1) / 2, z + 0.6),
+            ]
             rows.append([P(x, *c) for c in q])
         o.vong(ngoi, rows)
     pts = [(-7.3 + 14.6 * i / k, yc, 6.68 + 0.85 * math.sin(math.pi * i / k) ** 0.8) for i in range(k + 1)]
@@ -129,13 +187,23 @@ def chua_cau(xa):
     if not xa:
         for x in (-7.2, -2.4, 0, 2.4, 7.2):
             z = 6.7 + 0.85 * math.sin(math.pi * (x + 7.2) / 14.4) ** 0.8 if abs(x) < 7.1 else 6.7
-            o.phang(trang, [(-0.5, 0), (0.5, 0), (0.28, 0.5), (0.45, 0.85), (0, 0.6), (-0.45, 0.85), (-0.28, 0.5)], o.mat(x, yc, 0), -0.1, 0.1)
+            o.phang(
+                trang,
+                [(-0.5, 0), (0.5, 0), (0.28, 0.5), (0.45, 0.85), (0, 0.6), (-0.45, 0.85), (-0.28, 0.5)],
+                o.mat(x, yc, 0),
+                -0.1,
+                0.1,
+            )
     # Tường hồng và cổng hai đầu cầu.
     for s in (-1, 1):
         o.hop(hong, s * 7.0, s * 9.2, yc - 2.9, yc - 2.0, 2.6, 5.0)
         o.hop(hong, s * 7.0, s * 9.2, yc + 2.0, yc + 2.9, 2.6, 5.0)
         o.hop(hong, s * 7.0, s * 7.5, yc - 2.9, yc + 2.9, 4.6, 5.9)
-        o.prism(ngoi, [(yc - 3.2, 5.8), (yc + 3.2, 5.8), (yc + 1.2, 6.4), (yc - 1.2, 6.4)], *sorted((s * 6.8, s * 7.9)))
+        o.prism(
+            ngoi,
+            [(yc - 3.2, 5.8), (yc + 3.2, 5.8), (yc + 1.2, 6.4), (yc - 1.2, 6.4)],
+            *sorted((s * 6.8, s * 7.9)),
+        )
         for y in (yc - 2.45, yc + 2.45):
             o.prism(ngoi, [(y - 0.65, 4.95), (y + 0.65, 4.95), (y, 5.45)], *sorted((s * 7.2, s * 9.4)))
     # Miếu Bắc Đế Trấn Vũ: phía -y, dựng trên trụ đá giữa lạch.
@@ -152,7 +220,11 @@ def chua_cau(xa):
 # ---- Tháp Chăm ----
 def vom_lua(o, f, z0, w, h, day):
     """Cửa giả: các lớp vòm hình mũi giáo lồng nhau."""
-    lop = ((1.0, 0.45, GACH_SANG), (0.74, 0.62, GACH_CHAM), (0.5, 0.75, GACH_SAM)) if not o.xa else ((1.0, 0.6, GACH_SAM),)
+    lop = (
+        ((1.0, 0.45, GACH_SANG), (0.74, 0.62, GACH_CHAM), (0.5, 0.75, GACH_SAM))
+        if not o.xa
+        else ((1.0, 0.6, GACH_SAM),)
+    )
     for k, d, m in lop:
         o.tam(m, f, 0, z0, w * k, h * (0.55 + 0.45 * k), -0.1, day * d, h * 0.42 * k)
 
@@ -163,12 +235,31 @@ def thap_cham(o, cx, cy, r, than, tang, dinh, cua=90, tien_sanh=2.4, ti=0.7, goc
     r: nửa cạnh thân; than: cao thân; cua: hướng cửa thật.
     """
     rx, ry = r, r * day_ngang
-    o.khoi(GACH_SAM, cx, cy, [(rx + 0.75, ry + 0.75, 0), (rx + 0.75, ry + 0.75, than * 0.06), (rx + 0.45, ry + 0.45, than * 0.08), (rx + 0.45, ry + 0.45, than * 0.14), (rx + 0.15, ry + 0.15, than * 0.17)])
+    o.khoi(
+        GACH_SAM,
+        cx,
+        cy,
+        [
+            (rx + 0.75, ry + 0.75, 0),
+            (rx + 0.75, ry + 0.75, than * 0.06),
+            (rx + 0.45, ry + 0.45, than * 0.08),
+            (rx + 0.45, ry + 0.45, than * 0.14),
+            (rx + 0.15, ry + 0.15, than * 0.17),
+        ],
+    )
     zc = than * 0.86
     o.khoi(GACH_CHAM, cx, cy, [(rx, ry, than * 0.1), (rx * 0.97, ry * 0.97, zc)])
     for i, e in enumerate((0.18, 0.42, 0.68) if not o.xa else (0.5,)):  # diềm nhô dần
         k = 3 if not o.xa else 1
-        o.hop(GACH_SANG if i % 2 else GACH_CHAM, cx - rx - e, cx + rx + e, cy - ry - e, cy + ry + e, zc + (than - zc) * i / k, zc + (than - zc) * (i + 1) / k + 0.02)
+        o.hop(
+            GACH_SANG if i % 2 else GACH_CHAM,
+            cx - rx - e,
+            cx + rx + e,
+            cy - ry - e,
+            cy + ry + e,
+            zc + (than - zc) * i / k,
+            zc + (than - zc) * (i + 1) / k + 0.02,
+        )
     for h in (0, 90, 180, 270):
         a = math.radians(h)
         rr, w = (ry, rx) if h % 180 == 0 else (rx, ry)
@@ -195,7 +286,19 @@ def thap_cham(o, cx, cy, r, than, tang, dinh, cua=90, tien_sanh=2.4, ti=0.7, goc
         hh = tong * cao[i] / sum(cao)
         k0, k = k, k * ti
         x1, y1 = rx * k, ry * k
-        o.khoi(GACH_CHAM, cx, cy, [(rx * k0 * 0.92, ry * k0 * 0.92, z - 0.05), (rx * k0 * 0.9, ry * k0 * 0.9, z + hh * 0.12), (x1 * 1.04, y1 * 1.04, z + hh * 0.14), (x1, y1, z + hh * 0.72), (x1 * 1.14, y1 * 1.14, z + hh * 0.78), (x1 * 1.14, y1 * 1.14, z + hh)])
+        o.khoi(
+            GACH_CHAM,
+            cx,
+            cy,
+            [
+                (rx * k0 * 0.92, ry * k0 * 0.92, z - 0.05),
+                (rx * k0 * 0.9, ry * k0 * 0.9, z + hh * 0.12),
+                (x1 * 1.04, y1 * 1.04, z + hh * 0.14),
+                (x1, y1, z + hh * 0.72),
+                (x1 * 1.14, y1 * 1.14, z + hh * 0.78),
+                (x1 * 1.14, y1 * 1.14, z + hh),
+            ],
+        )
         for h in (0, 90, 180, 270):
             a = math.radians(h)
             rr, w = (y1, x1) if h % 180 == 0 else (x1, y1)
@@ -207,21 +310,58 @@ def thap_cham(o, cx, cy, r, than, tang, dinh, cua=90, tien_sanh=2.4, ti=0.7, goc
                 for sy in (-1, 1):
                     q = min(rx, ry) * k0 * 0.17
                     x, y = cx + sx * rx * k0 * 0.86, cy + sy * ry * k0 * 0.86
-                    o.khoi(GACH_SANG, x, y, [(q, q, z - 0.05), (q, q, z + hh * 0.34), (q * 1.25, q * 1.25, z + hh * 0.36), (q * 1.2, q * 1.2, z + hh * 0.44), (q * 0.6, q * 0.6, z + hh * 0.5), (q * 0.12, q * 0.12, z + hh * 0.72)])
+                    o.khoi(
+                        GACH_SANG,
+                        x,
+                        y,
+                        [
+                            (q, q, z - 0.05),
+                            (q, q, z + hh * 0.34),
+                            (q * 1.25, q * 1.25, z + hh * 0.36),
+                            (q * 1.2, q * 1.2, z + hh * 0.44),
+                            (q * 0.6, q * 0.6, z + hh * 0.5),
+                            (q * 0.12, q * 0.12, z + hh * 0.72),
+                        ],
+                    )
         z += hh
     # Chóp đá hình búp sen.
     q = min(rx, ry) * k
     o.khoi(GACH_CHAM, cx, cy, [(q * 0.95, q * 0.95, z - 0.05), (q * 0.55, q * 0.55, z + (dinh - z) * 0.35)])
-    o.tron(DA_CHAM, cx, cy, [(q * 0.55, z + (dinh - z) * 0.3), (q * 0.62, z + (dinh - z) * 0.5), (q * 0.4, z + (dinh - z) * 0.8), (0.03, dinh)], 8, math.pi / 8)
+    o.tron(
+        DA_CHAM,
+        cx,
+        cy,
+        [
+            (q * 0.55, z + (dinh - z) * 0.3),
+            (q * 0.62, z + (dinh - z) * 0.5),
+            (q * 0.4, z + (dinh - z) * 0.8),
+            (0.03, dinh),
+        ],
+        8,
+        math.pi / 8,
+    )
 
 
 def thap_khmer(o, cx, cy, r, than, dinh, cua=90):
     """Tháp kiểu Tháp Đôi: thân vuông, bộ mái cong nhiều lớp khối gạch thu dần, không có tháp góc nhỏ."""
-    o.khoi(DA_CHAM, cx, cy, [(r + 0.8, r + 0.8, 0), (r + 0.8, r + 0.8, 0.7), (r + 0.4, r + 0.4, 0.9), (r + 0.4, r + 0.4, 1.5)])
+    o.khoi(
+        DA_CHAM,
+        cx,
+        cy,
+        [(r + 0.8, r + 0.8, 0), (r + 0.8, r + 0.8, 0.7), (r + 0.4, r + 0.4, 0.9), (r + 0.4, r + 0.4, 1.5)],
+    )
     o.khoi(GACH_CHAM, cx, cy, [(r, r, 1.4), (r * 0.97, r * 0.97, than - 1.2)])
     for i, e in enumerate((0.2, 0.5, 0.35) if not o.xa else (0.4,)):
         n = 3 if not o.xa else 1
-        o.hop((GACH_SANG, DA_CHAM, GACH_CHAM)[i], cx - r - e, cx + r + e, cy - r - e, cy + r + e, than - 1.3 + 1.3 * i / n, than - 1.3 + 1.3 * (i + 1) / n + 0.02)
+        o.hop(
+            (GACH_SANG, DA_CHAM, GACH_CHAM)[i],
+            cx - r - e,
+            cx + r + e,
+            cy - r - e,
+            cy + r + e,
+            than - 1.3 + 1.3 * i / n,
+            than - 1.3 + 1.3 * (i + 1) / n + 0.02,
+        )
     for h in (0, 90, 180, 270):
         a = math.radians(h)
         f = o.mat(cx + math.sin(a) * r, cy - math.cos(a) * r, h)
@@ -241,13 +381,33 @@ def thap_khmer(o, cx, cy, r, than, dinh, cua=90):
         t0, t1 = i / n, (i + 1) / n
         q0, q1 = (r * 0.98 * math.sqrt(max(0.0, 1 - (t * 0.93) ** 2.1)) for t in (t0, t1))
         z0, z1 = than + H * t0, than + H * t1
-        o.khoi(GACH_CHAM if i % 2 else GACH_SAM, cx, cy, [(q0, q0, z0 - 0.02), (q0 * 0.985, q0 * 0.985, z0 + (z1 - z0) * 0.72), (min(q0, q1 * 1.02), min(q0, q1 * 1.02), z1)])
+        o.khoi(
+            GACH_CHAM if i % 2 else GACH_SAM,
+            cx,
+            cy,
+            [
+                (q0, q0, z0 - 0.02),
+                (q0 * 0.985, q0 * 0.985, z0 + (z1 - z0) * 0.72),
+                (min(q0, q1 * 1.02), min(q0, q1 * 1.02), z1),
+            ],
+        )
         if not o.xa and i < n - 1:
             for h in (0, 90, 180, 270):
                 a = math.radians(h)
                 f = o.mat(cx + math.sin(a) * q0, cy - math.cos(a) * q0, h)
                 for u in (-0.92, -0.46, 0, 0.46, 0.92):
-                    o.tam(GACH_SANG, f, u * q0 * 0.93, z0, q0 * 0.17, (z1 - z0) * 1.05, -0.4, 0.13, (z1 - z0) * 0.3, 4)
+                    o.tam(
+                        GACH_SANG,
+                        f,
+                        u * q0 * 0.93,
+                        z0,
+                        q0 * 0.17,
+                        (z1 - z0) * 1.05,
+                        -0.4,
+                        0.13,
+                        (z1 - z0) * 0.3,
+                        4,
+                    )
 
 
 def thap_nhan(xa):
@@ -265,38 +425,59 @@ def thap_doi(xa):
     return o
 
 
-THAP_DOI = ((-8.0, 4.3, 11.5, 20.0), (8.0, 3.6, 10.0, 18.0))
+# Tâm hai nền trong Overture cách nhau 11,2 m theo trục bắc - nam; tháp lớn ở phía bắc (+x khi mặt trước nhìn đông).
+THAP_DOI = ((5.6, 4.3, 11.5, 20.0), (-5.6, 3.6, 10.0, 18.0))
 
 
 def kon_tum(xa):
-    """Nhà thờ gỗ: thân nâu đen, tường trắng, mái ngói, mặt tiền giật bốn cấp cao 24 m có hoa hồng."""
+    """Nhà thờ gỗ: thân nâu đen, tường trắng, mái ngói, mặt tiền giật bốn cấp cao 24 m có hoa hồng. Nền 52,7 x 35,6 m theo OSM."""
     o = Khoi(xa)
-    go, dam, tuong, ngoi, kinh = mau(GO, "6B3E26"), mau(GO, "3E2418"), mau(VOI, "EFE8D6"), mau(NGOI, "A0563C"), mau(KINH, "5C7C86")
-    o.hop(SAN_DA, -11.5, 11.5, -21.5, 21.5, 0, 1.0)
-    o.bac(SAN_DA, -5, 5, -21.5, -24.0, 1.0)
+    go, dam, tuong, ngoi, kinh = (
+        mau(GO, "6B3E26"),
+        mau(GO, "3E2418"),
+        mau(VOI, "EFE8D6"),
+        mau(NGOI, "A0563C"),
+        mau(KINH, "5C7C86"),
+    )
+    o.hop(SAN_DA, -11.5, 11.5, -26.3, 26.3, 0, 1.0)
+    o.bac(SAN_DA, -5, 5, -26.3, -28.8, 1.0)
     than = Khoi(xa)
     # Hiên cột chạy hai bên, thân giữa cao hơn (nóc theo x rồi xoay 90 độ).
-    than.hop(tuong, -20.0, 17.0, -6.6, 6.6, 1.0, 5.4)
-    than.hop(tuong, -20.0, 17.0, -3.9, 3.9, 5.4, 8.6)
+    than.hop(tuong, -24.8, 25.2, -6.6, 6.6, 1.0, 5.4)
+    than.hop(tuong, -24.8, 25.2, -3.9, 3.9, 5.4, 8.6)
     for s in (-1, 1):
-        than.prism(ngoi, [(s * 9.6, 4.5), (s * 9.6, 4.72), (s * 3.9, 7.1), (s * 3.9, 6.85)], -20.3, 17.5)
-        for i in range(o.n(12, 5)):
-            x = -19.5 + 36.5 * i / (o.n(12, 5) - 1)
+        than.prism(ngoi, [(s * 9.6, 4.5), (s * 9.6, 4.72), (s * 3.9, 7.1), (s * 3.9, 6.85)], -25.0, 25.7)
+        for i in range(o.n(15, 6)):
+            x = -24.2 + 49 * i / (o.n(15, 6) - 1)
             than.hop(go, x - 0.14, x + 0.14, s * 9.0 - 0.14, s * 9.0 + 0.14, 1.0, 4.8)
-        f = than.mat(-1.5, s * 6.6, 0 if s < 0 else 180)
-        than.day_cua(f, [(i - 4.5) * 3.5 for i in range(10)], 1.4, 1.5, 3.0, dam, go, 0.7)
+        f = than.mat(0.5, s * 6.6, 0 if s < 0 else 180)
+        than.day_cua(f, [(i - 6) * 3.5 for i in range(0, 13, o.n(1, 3))], 1.4, 1.5, 3.0, dam, go, 0.7)
         if not xa:
-            than.day_cua(than.mat(-1.5, s * 3.9, 0 if s < 0 else 180), [(i - 4.5) * 3.5 for i in range(10)], 7.2, 1.2, 1.0, kinh, go)
-    than.mai_hoi(ngoi, 0.5, 0, 17.2, 4.8, 8.3, 12.6, hoi=go, bo=ngoi, song=0.4)
+            than.day_cua(
+                than.mat(0.5, s * 3.9, 0 if s < 0 else 180),
+                [(i - 6) * 3.5 for i in range(13)],
+                7.2,
+                1.2,
+                1.0,
+                kinh,
+                go,
+            )
+    than.mai_hoi(ngoi, 2.0, 0, 23.8, 4.8, 8.3, 12.6, hoi=go, bo=ngoi, song=0.4)
     o.gop(than, 0, 0, 0, 90)
     # Cánh ngang phía sau.
-    o.hop(tuong, -11.0, 11.0, 7.5, 14.0, 1.0, 5.6)
-    o.mai_hoi(ngoi, 0, 10.75, 11.4, 4.2, 5.4, 9.4, hoi=go, bo=ngoi, song=0.4)
+    o.hop(SAN_DA, -17.8, 17.8, -4.8, 13.0, 0, 1.0)
+    o.hop(tuong, -17.2, 17.2, -4.2, 12.4, 1.0, 5.6)
+    o.mai_hoi(ngoi, 0, 4.1, 17.9, 9.4, 5.1, 11.4, hoi=go, bo=ngoi, song=0.4)
     for s in (-1, 1):
-        o.cua(o.mat(s * 11.0, 10.75, s * 90), 0, 1.6, 2.4, 3.4, kinh, go, 1.2)
+        o.cua(o.mat(s * 17.2, 4.1, s * 90), 0, 1.6, 2.4, 3.4, kinh, go, 1.2)
     # Mặt tiền bốn cấp.
-    y0 = -20.5
-    for a, z0, z1, d in ((8.6, 1.0, 6.6, 0.0), (6.0, 6.6, 12.0, 0.25), (3.7, 12.0, 16.4, 0.5), (1.7, 16.4, 20.6, 0.7)):
+    y0 = -25.3
+    for a, z0, z1, d in (
+        (8.6, 1.0, 6.6, 0.0),
+        (6.0, 6.6, 12.0, 0.25),
+        (3.7, 12.0, 16.4, 0.5),
+        (1.7, 16.4, 20.6, 0.7),
+    ):
         o.hop(go, -a, a, y0 + d, y0 + 4.6 - d, z0, z1)
         o.hop(dam, -a - 0.25, a + 0.25, y0 + d - 0.25, y0 + 4.85 - d, z1 - 0.35, z1)
         for s in (-1, 1):
@@ -311,14 +492,25 @@ def kon_tum(xa):
         o.cua(f, u, 1.0, 2.6 if u == 0 else 2.0, 4.6 if u == 0 else 3.8, dam, tuong, 1.3 if u == 0 else 1.0)
     g = o.mat(0, y0 + 0.25, 0)
     k = o.n(24, 8)
-    vong = lambda r: [(math.cos(i / k * math.tau) * r, 9.3 + math.sin(i / k * math.tau) * r) for i in range(k)]
+    vong = lambda r: [
+        (math.cos(i / k * math.tau) * r, 9.3 + math.sin(i / k * math.tau) * r) for i in range(k)
+    ]
     for r, m, d in ((1.9, dam, 0.12), (1.6, kinh, 0.18), (0.45, tuong, 0.26)):
         o.phang(m, vong(r), g, -0.05, d)
     if not xa:
         for i in range(8):
             t = i / 8 * math.tau
             c, s = math.cos(t), math.sin(t)
-            o.phang(tuong, [(c * r - s * w, 9.3 + s * r + c * w) for r, w in ((0.3, -0.06), (1.6, -0.06), (1.6, 0.06), (0.3, 0.06))], g, 0.05, 0.24)
+            o.phang(
+                tuong,
+                [
+                    (c * r - s * w, 9.3 + s * r + c * w)
+                    for r, w in ((0.3, -0.06), (1.6, -0.06), (1.6, 0.06), (0.3, 0.06))
+                ],
+                g,
+                0.05,
+                0.24,
+            )
         for u in (-4.2, 4.2):
             o.cua(g, u, 7.6, 1.2, 3.0, kinh, tuong, 0.6)
     for u in (-1.6, 0, 1.6):
@@ -346,16 +538,42 @@ def cau_rong(xa):
     for i in range(k):
         x0, x1 = (-L + 2 * L * j / k for j in (i, i + 1))
         for m, w, t0, t1 in ((be, 18.75, -1.6, -0.1), (nhua, 15.2, -0.15, 0.0)):
-            o.add([P(x, y, zd(x) + t) for t in (t0, t1) for y in (-w, w) for x in (x0, x1)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], m)
+            o.add(
+                [P(x, y, zd(x) + t) for t in (t0, t1) for y in (-w, w) for x in (x0, x1)],
+                [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                m,
+            )
         for s in (-1, 1):
-            o.add([P(x, s * (18.6 + d), zd(x) + t) for t in (0, 1.0) for d in (-0.12, 0.12) for x in (x0, x1)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], XAM)
+            o.add(
+                [P(x, s * (18.6 + d), zd(x) + t) for t in (0, 1.0) for d in (-0.12, 0.12) for x in (x0, x1)],
+                [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                XAM,
+            )
         if not xa:
-            o.add([P(x, y, zd(x) + t) for t in (-3.4, -1.55) for y in (-5.5 if t < -2 else -8.0, 5.5 if t < -2 else 8.0) for x in (x0, x1)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], be)
+            o.add(
+                [
+                    P(x, y, zd(x) + t)
+                    for t in (-3.4, -1.55)
+                    for y in (-5.5 if t < -2 else -8.0, 5.5 if t < -2 else 8.0)
+                    for x in (x0, x1)
+                ],
+                [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                be,
+            )
             for s in (-1, 1):  # vạch sơn
                 xm = (x0 + x1) / 2
-                o.hop(mau(DUONG, "D8D8D2"), xm - 3, xm + 3, s * 7 - 0.12, s * 7 + 0.12, zd(xm) - 0.02, zd(xm) + 0.05)
+                o.hop(
+                    mau(DUONG, "D8D8D2"),
+                    xm - 3,
+                    xm + 3,
+                    s * 7 - 0.12,
+                    s * 7 + 0.12,
+                    zd(xm) - 0.02,
+                    zd(xm) + 0.05,
+                )
     for x in moc[1:-1]:
         o.khoi(be, x, 0, [(3.4, 9.0, 0), (3.4, 9.0, 1.6), (1.9, 6.5, 2.0), (2.2, 7.5, zd(x) - 1.5)])
+
     # Thân rồng: chùm năm ống uốn sóng dọc tim cầu; đỉnh cao nhất ở nhịp 200 m.
     def cung(x):
         """Vòm: parabol giữa các mố trụ để đỉnh tròn, chân gọn."""
@@ -369,7 +587,11 @@ def cau_rong(xa):
     tru = lambda x: zd(x) + 1.2 + cung(x)
     n = o.n(92, 34)
     xs = [-268 + 520 * i / n for i in range(n + 1)]
-    ong_ = ((0, 0.75, 0.62), (0.85, 0.1, 0.62), (-0.85, 0.1, 0.62), (0.5, -0.8, 0.62), (-0.5, -0.8, 0.62)) if not xa else ((0, 0, 1.5),)
+    ong_ = (
+        ((0, 0.75, 0.62), (0.85, 0.1, 0.62), (-0.85, 0.1, 0.62), (0.5, -0.8, 0.62), (-0.5, -0.8, 0.62))
+        if not xa
+        else ((0, 0, 1.5),)
+    )
     for dy, dz, r in ong_:
         for a, b in zip(xs, xs[1:]):
             o.ong(vang, (a, dy * 1.05, tru(a) + dz * 1.05), (b, dy * 1.05, tru(b) + dz * 1.05), r, n=6)
@@ -377,32 +599,89 @@ def cau_rong(xa):
         for a, b in zip(xs, xs[1:]):  # vảy lưng
             m, z = (a + b) / 2, tru((a + b) / 2) + 1.7
             d = (tru(b) - tru(a)) / (b - a)
-            o.phang(vang2, [(-1.9, -1.9 * d - 0.2), (1.9, 1.9 * d - 0.2), (0.7, 0.7 * d + 1.5)], o.mat(m, 0, 0), -0.1, 0.1)
+            o.phang(
+                vang2,
+                [(-1.9, -1.9 * d - 0.2), (1.9, 1.9 * d - 0.2), (0.7, 0.7 * d + 1.5)],
+                o.mat(m, 0, 0),
+                -0.1,
+                0.1,
+            )
         for a in xs[::1]:
             if cung(a) > 3:  # cáp treo thẳng đứng
                 o.ong(XAM, (a, 0, zd(a)), (a, 0, tru(a) - 0.8), 0.09, n=4)
     # Đuôi: hình bông sen vểnh lên ở đầu tây.
     p = [(-268, 1.2), (-278, 5.0), (-286, 9.5), (-291, 14.0), (-290, 18.0)]
     for (a, u), (b, v) in zip(p, p[1:]):
-        o.ong(vang, (a, 0, zd(a) + u), (b, 0, zd(b) + v), 1.5 - (a + 268) * -0.02, 1.3 - (b + 268) * -0.02, n=8)
+        o.ong(
+            vang, (a, 0, zd(a) + u), (b, 0, zd(b) + v), 1.5 - (a + 268) * -0.02, 1.3 - (b + 268) * -0.02, n=8
+        )
     for t in (-50, -20, 10, 40, 70):
         a = math.radians(t + 90)
         z = zd(-290) + 18
-        o.phang(vang2, [(-290 - 0.9 * math.sin(a), z + 0.9 * math.cos(a) - 0.5), (-290 + 0.9 * math.sin(a), z - 0.9 * math.cos(a) - 0.5), (-290 + math.cos(a) * 5.2, z + math.sin(a) * 5.2)], o.mat(0, 0, 0), -0.35, 0.35)
+        o.phang(
+            vang2,
+            [
+                (-290 - 0.9 * math.sin(a), z + 0.9 * math.cos(a) - 0.5),
+                (-290 + 0.9 * math.sin(a), z - 0.9 * math.cos(a) - 0.5),
+                (-290 + math.cos(a) * 5.2, z + math.sin(a) * 5.2),
+            ],
+            o.mat(0, 0, 0),
+            -0.35,
+            0.35,
+        )
     # Đầu rồng: cổ vươn, hàm há, sừng, bờm, mắt.
     co = [(252, 1.2), (260, 4.5), (266, 9.5), (270, 13.5)]
     for (a, u), (b, v) in zip(co, co[1:]):
         o.ong(vang, (a, 0, zd(a) + u), (b, 0, zd(b) + v), 1.7, 1.9, n=8)
     z = zd(270) + 13.5
     f = o.mat(270, 0, 0)
-    o.phang(vang, [(-3.2, -2.2), (1.0, -1.6), (4.5, 0.2), (9.0, 0.6), (10.2, 2.0), (8.2, 3.0), (5.0, 2.8), (2.6, 4.6), (-1.0, 4.4), (-3.4, 2.4)], lambda u, v, d: f(u, v + z, d), -1.6, 1.6)
-    o.phang(vang, [(-1.8, -2.4), (2.0, -3.0), (7.4, -2.2), (8.6, -1.2), (4.6, -1.3), (1.2, -1.0)], lambda u, v, d: f(u, v + z, d), -1.2, 1.2)
-    o.phang(mau(KIM, "B8321F"), [(1.5, -1.5), (4.8, -1.3), (4.6, 0.1), (1.6, -1.0)], lambda u, v, d: f(u, v + z, d), -0.9, 0.9)
+    o.phang(
+        vang,
+        [
+            (-3.2, -2.2),
+            (1.0, -1.6),
+            (4.5, 0.2),
+            (9.0, 0.6),
+            (10.2, 2.0),
+            (8.2, 3.0),
+            (5.0, 2.8),
+            (2.6, 4.6),
+            (-1.0, 4.4),
+            (-3.4, 2.4),
+        ],
+        lambda u, v, d: f(u, v + z, d),
+        -1.6,
+        1.6,
+    )
+    o.phang(
+        vang,
+        [(-1.8, -2.4), (2.0, -3.0), (7.4, -2.2), (8.6, -1.2), (4.6, -1.3), (1.2, -1.0)],
+        lambda u, v, d: f(u, v + z, d),
+        -1.2,
+        1.2,
+    )
+    o.phang(
+        mau(KIM, "B8321F"),
+        [(1.5, -1.5), (4.8, -1.3), (4.6, 0.1), (1.6, -1.0)],
+        lambda u, v, d: f(u, v + z, d),
+        -0.9,
+        0.9,
+    )
     for s in (-1, 1):
         o.ong(vang2, (269.5, s * 1.0, z + 4.0), (264.5, s * 2.2, z + 7.2), 0.45, 0.12, n=6)
         o.ball(TRANG, (273.6, s * 1.65, z + 2.4), 0.75, o.n(10, 4), o.n(6, 2))
         for k in range(o.n(4, 1)):
-            o.phang(vang2, [(-2.0 - k * 0.5, 3.2 - k * 1.6), (-1.4 - k * 0.5, 1.6 - k * 1.6), (-6.6 - k * 0.2, 3.0 - k * 1.9)], lambda u, v, d, s=s: f(u, v + z, d + s * 1.3), -0.25, 0.25)
+            o.phang(
+                vang2,
+                [
+                    (-2.0 - k * 0.5, 3.2 - k * 1.6),
+                    (-1.4 - k * 0.5, 1.6 - k * 1.6),
+                    (-6.6 - k * 0.2, 3.0 - k * 1.9),
+                ],
+                lambda u, v, d, s=s: f(u, v + z, d + s * 1.3),
+                -0.25,
+                0.25,
+            )
         o.ong(vang2, (278.8, s * 1.0, z + 1.6), (283.5, s * 3.0, z - 1.6), 0.2, 0.08, n=5)
     if not xa:  # đèn đường
         for i in range(17):
@@ -459,10 +738,23 @@ def hien_luong(xa):
         o.hop(chi, x - 1.3, x + 1.3, s * 2.8, s * 5.2, zd + 6.0, zd + 6.5)
     f = o.mat(x, 0, 90)
     k = o.n(12, 4)
-    o.phang(v, [(5, zd + 6.2), (5, zd + 8.6), (-5, zd + 8.6), (-5, zd + 6.2), (-3, zd + 6.2)] + [(-3 * math.cos(math.pi * i / k), zd + 4.6 + 3 * math.sin(math.pi * i / k)) for i in range(k + 1)], f, -1.0, 1.0)
+    o.phang(
+        v,
+        [(5, zd + 6.2), (5, zd + 8.6), (-5, zd + 8.6), (-5, zd + 6.2), (-3, zd + 6.2)]
+        + [(-3 * math.cos(math.pi * i / k), zd + 4.6 + 3 * math.sin(math.pi * i / k)) for i in range(k + 1)],
+        f,
+        -1.0,
+        1.0,
+    )
     o.hop(chi, x - 1.3, x + 1.3, -5.3, 5.3, zd + 8.4, zd + 8.9)
     k = o.n(16, 6)
-    o.phang(mau(VOI, "C9392B"), [(math.cos(i / k * math.tau) * 1.1, zd + 10 + math.sin(i / k * math.tau) * 1.1) for i in range(k)], f, -0.3, 0.3)
+    o.phang(
+        mau(VOI, "C9392B"),
+        [(math.cos(i / k * math.tau) * 1.1, zd + 10 + math.sin(i / k * math.tau) * 1.1) for i in range(k)],
+        f,
+        -0.3,
+        0.3,
+    )
     return o
 
 
@@ -486,7 +778,16 @@ def pa_uon(xa):
     for i in range(k):
         x0, x1 = (-L + 2 * L * j / k for j in (i, i + 1))
         hop = [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)]
-        o.add([P(x, y * 2.6, zd - (day(x) if b == 0 else 0.35)) for b in (0, 1) for y in (-1, 1) for x in (x0, x1)], hop, be)
+        o.add(
+            [
+                P(x, y * 2.6, zd - (day(x) if b == 0 else 0.35))
+                for b in (0, 1)
+                for y in (-1, 1)
+                for x in (x0, x1)
+            ],
+            hop,
+            be,
+        )
     o.hop(be, -L, L, -4.5, 4.5, zd - 0.4, zd - 0.05)
     o.hop(nhua, -L, L, -3.9, 3.9, zd - 0.1, zd)
     for s in (-1, 1):
@@ -529,12 +830,45 @@ def dong_loc(xa):
             f = o.mat(math.sin(a) * (r - 0.25), -math.cos(a) * (r - 0.25), h)
             k, w = o.n(10, 4), (r - 1.1) * 0.92
             y = z + cao - 0.2
-            o.phang(voi, [(r - 0.6, y - w * 0.95), (r - 0.6, y), (-r + 0.6, y), (-r + 0.6, y - w * 0.95), (-w, y - w * 0.95)] + [(-w * math.cos(math.pi * i / k), y - w * 0.95 + w * 0.75 * math.sin(math.pi * i / k)) for i in range(1, k)] + [(w, y - w * 0.95)], f, -0.5, 0.1)
+            o.phang(
+                voi,
+                [
+                    (r - 0.6, y - w * 0.95),
+                    (r - 0.6, y),
+                    (-r + 0.6, y),
+                    (-r + 0.6, y - w * 0.95),
+                    (-w, y - w * 0.95),
+                ]
+                + [
+                    (-w * math.cos(math.pi * i / k), y - w * 0.95 + w * 0.75 * math.sin(math.pi * i / k))
+                    for i in range(1, k)
+                ]
+                + [(w, y - w * 0.95)],
+                f,
+                -0.5,
+                0.1,
+            )
             if t and not xa:
                 g = o.mat(math.sin(a) * (r - 0.2), -math.cos(a) * (r - 0.2), h)
                 q = [g(u, 0, 0)[4:6] for u in (-w, w)]
                 o.lan_can(vien, q[0], q[1], z + 0.1, 0.8, 0.7, 0.1)
-        o.mai(ngoi, 0, 0, r + 1.0, r + 1.0, z + cao - 0.2, r - 0.6, r - 0.6, z + cao + 0.75, 0.35, song=0.4, bo=vien, bo_r=0.09, dua=(r, r), nv=3 if not xa else 1)
+        o.mai(
+            ngoi,
+            0,
+            0,
+            r + 1.0,
+            r + 1.0,
+            z + cao - 0.2,
+            r - 0.6,
+            r - 0.6,
+            z + cao + 0.75,
+            0.35,
+            song=0.4,
+            bo=vien,
+            bo_r=0.09,
+            dua=(r, r),
+            nv=3 if not xa else 1,
+        )
         z += cao + 0.45
         r *= 0.9
     if not xa:
@@ -557,7 +891,14 @@ def thanh_nha_ho(xa):
     k = o.n(14, 6)
     poly = [(-a, 0)]
     for c, r, h in cua:
-        poly += [(c - r, 0)] + [(c - r * math.cos(math.pi * i / k), h - r + r * math.sin(math.pi * i / k)) for i in range(k + 1)] + [(c + r, 0)]
+        poly += (
+            [(c - r, 0)]
+            + [
+                (c - r * math.cos(math.pi * i / k), h - r + r * math.sin(math.pi * i / k))
+                for i in range(k + 1)
+            ]
+            + [(c + r, 0)]
+        )
     poly += [(a, 0), (a, H), (-a, H)]
     o.phang(tone[0], poly, f, -D, 0)
     if not xa:  # đá khối ốp mặt trước, sau
@@ -569,11 +910,28 @@ def thanh_nha_ho(xa):
                 u = -a
                 while u < a - 0.2:
                     w = min(rng.uniform(1.6, 3.6), a - u)
-                    q = [(u + 0.03, z + 0.03), (u + w - 0.03, z + 0.03), (u + w - 0.03, z + hh - 0.03), (u + 0.03, z + hh - 0.03)]
+                    q = [
+                        (u + 0.03, z + 0.03),
+                        (u + w - 0.03, z + 0.03),
+                        (u + w - 0.03, z + hh - 0.03),
+                        (u + 0.03, z + hh - 0.03),
+                    ]
+
                     def dinh(c, r, h, p):  # điểm nằm trong lòng vòm (kể cả vành múi bưởi)
                         R = r + 0.75
-                        return (abs(p[0] - c) < R and p[1] < h - r) or math.hypot(p[0] - c, p[1] - (h - r)) < R
-                    if not any(dinh(c, r, h_, p) for c, r, h_ in cua for p in q + [((q[0][0] + q[1][0]) / 2, (q[0][1] + q[2][1]) / 2), ((q[0][0] + q[1][0]) / 2, q[0][1])]):
+                        return (abs(p[0] - c) < R and p[1] < h - r) or math.hypot(
+                            p[0] - c, p[1] - (h - r)
+                        ) < R
+
+                    if not any(
+                        dinh(c, r, h_, p)
+                        for c, r, h_ in cua
+                        for p in q
+                        + [
+                            ((q[0][0] + q[1][0]) / 2, (q[0][1] + q[2][1]) / 2),
+                            ((q[0][0] + q[1][0]) / 2, q[0][1]),
+                        ]
+                    ):
                         o.phang(rng.choice(tone), q, g, -0.1, rng.uniform(0.04, 0.14))
                     u += w
                 z += hh
@@ -581,7 +939,10 @@ def thanh_nha_ho(xa):
                 n = 11
                 for i in range(n):
                     t0, t1 = (math.pi * (j) / n for j in (i + 0.04, i + 0.96))
-                    q = [(c - rr * math.cos(t), h_ - r + rr * math.sin(t)) for rr, t in ((r, t0), (r + 0.7, t0), (r + 0.7, t1), (r, t1))]
+                    q = [
+                        (c - rr * math.cos(t), h_ - r + rr * math.sin(t))
+                        for rr, t in ((r, t0), (r + 0.7, t0), (r + 0.7, t1), (r, t1))
+                    ]
                     o.phang(rng.choice(tone), q, g, -0.1, 0.12)
     # Vọng lâu đã mất: chỉ còn mặt nền có hàng lỗ cột; tường thành đá thấp hai bên, sau lưng là lũy đất.
     o.hop(tone[1], -a, a, -7.58, -6.7, H, H + 0.35)
@@ -595,9 +956,31 @@ def thanh_nha_ho(xa):
                 while u < 57.5:
                     w = min(rng.uniform(1.8, 3.8), 58 - u)
                     x = sorted((s * (u + 0.04), s * (u + w - 0.04)))
-                    o.phang(rng.choice(tone), [(x[0], j * 1.2 + 0.03), (x[1], j * 1.2 + 0.03), (x[1], j * 1.2 + 1.17), (x[0], j * 1.2 + 1.17)], g, -0.1, rng.uniform(0.04, 0.14))
+                    o.phang(
+                        rng.choice(tone),
+                        [
+                            (x[0], j * 1.2 + 0.03),
+                            (x[1], j * 1.2 + 0.03),
+                            (x[1], j * 1.2 + 1.17),
+                            (x[0], j * 1.2 + 1.17),
+                        ],
+                        g,
+                        -0.1,
+                        rng.uniform(0.04, 0.14),
+                    )
                     u += w
     return o
 
 
-MAU = {"ngo-mon": ngo_mon, "chua-cau": chua_cau, "thap-nhan": thap_nhan, "thap-doi": thap_doi, "kon-tum": kon_tum, "cau-rong": cau_rong, "hien-luong": hien_luong, "pa-uon": pa_uon, "dong-loc": dong_loc, "thanh-nha-ho": thanh_nha_ho}
+MAU = {
+    "ngo-mon": ngo_mon,
+    "chua-cau": chua_cau,
+    "thap-nhan": thap_nhan,
+    "thap-doi": thap_doi,
+    "kon-tum": kon_tum,
+    "cau-rong": cau_rong,
+    "hien-luong": hien_luong,
+    "pa-uon": pa_uon,
+    "dong-loc": dong_loc,
+    "thanh-nha-ho": thanh_nha_ho,
+}

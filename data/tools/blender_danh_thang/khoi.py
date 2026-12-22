@@ -57,23 +57,45 @@ class Khoi(Solid):
 
     def khoi(self, m, cx, cy, tang):
         """Chồng các hình chữ nhật (nửa x, nửa y, z) thành khối liền."""
-        rows = [[P(cx + sx * a, cy + sy * b, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for a, b, z in tang]
+        rows = [
+            [P(cx + sx * a, cy + sy * b, z) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            for a, b, z in tang
+        ]
         self.vong(m, rows)
 
     def vong(self, m, rows):
         """Nối các vòng điểm cùng số đỉnh thành khối kín."""
         n = len(rows[0])
-        f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rows) - 1) for i in range(n)]
+        f = [
+            (k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i)
+            for k in range(len(rows) - 1)
+            for i in range(n)
+        ]
         f += [tuple(range(n)), tuple(range((len(rows) - 1) * n, len(rows) * n))]
         self.add([p for r in rows for p in r], f, m)
 
     def tron(self, m, x, y, prof, n=16, lech=0.0):
         """Khối tròn xoay đứng; `prof` là danh sách (bán kính, z). `n` = 4, 6, 8 thì ra khối đa giác."""
         n = max(4, n if not self.xa else min(n, 8))
-        self.vong(m, [[P(x + math.cos(lech + i / n * math.tau) * max(r, 0.002), y + math.sin(lech + i / n * math.tau) * max(r, 0.002), z) for i in range(n)] for r, z in prof])
+        self.vong(
+            m,
+            [
+                [
+                    P(
+                        x + math.cos(lech + i / n * math.tau) * max(r, 0.002),
+                        y + math.sin(lech + i / n * math.tau) * max(r, 0.002),
+                        z,
+                    )
+                    for i in range(n)
+                ]
+                for r, z in prof
+            ],
+        )
 
     def cot(self, m, x, y, r, z0, z1, n=10, r1=None):
-        self.tron(m, x, y, [(r, z0), (r if r1 is None else r1, z1)], self.n(n, 4), math.pi / 4 if self.xa else 0)
+        self.tron(
+            m, x, y, [(r, z0), (r if r1 is None else r1, z1)], self.n(n, 4), math.pi / 4 if self.xa else 0
+        )
 
     def ong(self, m, a, b, r, r1=None, n=8):
         self.tube(m, P(*a), P(*b), r, r1, n=self.n(n, 4))
@@ -86,7 +108,13 @@ class Khoi(Solid):
         """Đa giác (u, v), có thể lõm, kéo dày từ d0 tới d1; `at(u, v, d)` trả về điểm."""
         n = len(poly)
         cap = tessellate_polygon([[Vector((u, v, 0)) for u, v in poly]])
-        self.add([at(u, v, d) for d in (d0, d1) for u, v in poly], [tuple(t) for t in cap] + [tuple(n + i for i in t) for t in cap] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m)
+        self.add(
+            [at(u, v, d) for d in (d0, d1) for u, v in poly],
+            [tuple(t) for t in cap]
+            + [tuple(n + i for i in t) for t in cap]
+            + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)],
+            m,
+        )
 
     def mat(self, x, y, huong):
         """Hệ trục của một mặt đứng: gốc (x, y), nhìn ra `huong` độ (0 là -Y, 90 là +X). Trả về at(u, z, d) với d nhô ra ngoài."""
@@ -116,7 +144,17 @@ class Khoi(Solid):
         """Cửa: tấm viền nhô ra và ruột tối; bản xa chỉ còn ruột."""
         if vien and not self.xa:
             chan = nep * 0.5 if z0 > 0.1 else 0
-            self.tam(vien, f, u, z0 - chan, w + 2 * nep, h + nep + chan, -0.05, day, vom * (1 + 2 * nep / w) if vom else 0)
+            self.tam(
+                vien,
+                f,
+                u,
+                z0 - chan,
+                w + 2 * nep,
+                h + nep + chan,
+                -0.05,
+                day,
+                vom * (1 + 2 * nep / w) if vom else 0,
+            )
             self.tam(kinh, f, u, z0, w, h, day - 0.02, day + 0.03, vom)
         else:
             self.tam(kinh, f, u, z0, w, h, -0.05, 0.08, vom, 6)
@@ -132,7 +170,11 @@ class Khoi(Solid):
         d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         q = (-d[1] * day / 2, d[0] * day / 2)
         for z0, z1 in ((z + cao - 0.14, z + cao),) if not self.xa else ((z, z + cao),):
-            self.add([P(p[0] + s * q[0], p[1] + s * q[1], zz) for zz in (z0, z1) for s in (-1, 1) for p in (a, b)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], m)
+            self.add(
+                [P(p[0] + s * q[0], p[1] + s * q[1], zz) for zz in (z0, z1) for s in (-1, 1) for p in (a, b)],
+                [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                m,
+            )
         if not self.xa:
             for i in range(k + 1):
                 x, y = a[0] + d[0] * L * i / k, a[1] + d[1] * L * i / k
@@ -149,7 +191,27 @@ class Khoi(Solid):
         poly += [(y_ngoai, 0.0)]
         self.prism(m, poly, x0, x1)
 
-    def mai(self, m, cx, cy, a, b, ze, a2, b2, z2, cong=0.0, vong=1.25, day=0.18, song=0.0, bo=None, bo_r=0.16, dua=None, nu=None, nv=None):
+    def mai(
+        self,
+        m,
+        cx,
+        cy,
+        a,
+        b,
+        ze,
+        a2,
+        b2,
+        z2,
+        cong=0.0,
+        vong=1.25,
+        day=0.18,
+        song=0.0,
+        bo=None,
+        bo_r=0.16,
+        dua=None,
+        nu=None,
+        nv=None,
+    ):
         """Mái bốn dốc lõm nhẹ, góc vểnh `cong` mét, từ diềm (nửa a, nửa b, cao ze) lên (a2, b2, z2); b2 = 0 là nóc.
 
         `song`: bước sóng ngói (m), 0 là phẳng. `bo`: vật liệu bờ nóc và bờ chảy. `dua`: (nửa a, nửa b) của tường dưới mái.
@@ -186,7 +248,11 @@ class Khoi(Solid):
         low = [ring(0, -day, False), [(*p[:6], p[6] - day - 0.05) for p in ring(v, 0, False)]]
         rows = [low[1], low[0], *top]
         n = len(rows[0])
-        f = [(r * n + i, r * n + (i + 1) % n, (r + 1) * n + (i + 1) % n, (r + 1) * n + i) for r in range(len(rows) - 1) for i in range(n)]
+        f = [
+            (r * n + i, r * n + (i + 1) % n, (r + 1) * n + (i + 1) % n, (r + 1) * n + i)
+            for r in range(len(rows) - 1)
+            for i in range(n)
+        ]
         verts = [p for r in rows for p in r]
         # Nắp dưới và nắp trên là quạt quanh điểm giữa.
         for r, zc in ((0, rows[0]), (len(rows) - 1, rows[-1])):
@@ -208,7 +274,13 @@ class Khoi(Solid):
                 for i in range(k + 1):
                     v = i / k
                     g = 1 + (cong * 0.25 / max(a, b)) * (1 - v) ** 2
-                    pts.append((cx + sx * (a + (a2 - a) * v) * g, cy + sy * (b + (b2 - b) * v) * g, ze + (z2 - ze) * v**vong + cong * (1 - v) ** 2 + r * 0.6))
+                    pts.append(
+                        (
+                            cx + sx * (a + (a2 - a) * v) * g,
+                            cy + sy * (b + (b2 - b) * v) * g,
+                            ze + (z2 - ze) * v**vong + cong * (1 - v) ** 2 + r * 0.6,
+                        )
+                    )
                 if cong and not self.xa:  # đầu đao cuộn lên
                     p = pts[0]
                     pts.insert(0, (p[0] + sx * r * 2.2, p[1] + sy * r * 2.2, p[2] + r * 4))
@@ -218,7 +290,13 @@ class Khoi(Solid):
             self.hop(m, cx - a2 - r, cx + a2 + r, cy - r, cy + r, z2 - r * 0.5, z2 + r * 3)
             if not self.xa:
                 for s in (-1, 1):
-                    self.phang(m, [(0, 0), (r * 5, 0), (r * 2.4, r * 4), (r * 3.4, r * 8), (0, r * 5)], lambda u, w, d, s=s: P(cx + s * (a2 - r * 3 + u), cy + d, z2 + r * 2 + w), -r * 0.9, r * 0.9)
+                    self.phang(
+                        m,
+                        [(0, 0), (r * 5, 0), (r * 2.4, r * 4), (r * 3.4, r * 8), (0, r * 5)],
+                        lambda u, w, d, s=s: P(cx + s * (a2 - r * 3 + u), cy + d, z2 + r * 2 + w),
+                        -r * 0.9,
+                        r * 0.9,
+                    )
         else:
             for s in (-1, 1):
                 self.hop(m, cx - a2, cx + a2, cy + s * b2 - r, cy + s * b2 + r, z2, z2 + r * 2)
@@ -227,14 +305,29 @@ class Khoi(Solid):
     def mai_hoi(self, m, cx, cy, a, b, ze, z2, day=0.16, dua=0.4, hoi=None, bo=None, song=0.0):
         """Mái hai dốc, nóc theo x; `hoi` là vật liệu tường đầu hồi, `dua` là phần mái nhô ra khỏi hồi."""
         if hoi:
-            self.prism(hoi, [(cy - b + 0.3, ze), (cy + b - 0.3, ze), (cy, z2 - 0.1)], cx - a + dua, cx + a - dua)
+            self.prism(
+                hoi, [(cy - b + 0.3, ze), (cy + b - 0.3, ze), (cy, z2 - 0.1)], cx - a + dua, cx + a - dua
+            )
         k = max(1, round(2 * a / song)) if song and not self.xa else 1
         for s in (-1, 1):
             if k == 1:
-                self.add([P(cx + x, y, z + t) for t in (-day, 0) for y, z in ((cy + s * b, ze), (cy, z2)) for x in (-a, a)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], m)
+                self.add(
+                    [
+                        P(cx + x, y, z + t)
+                        for t in (-day, 0)
+                        for y, z in ((cy + s * b, ze), (cy, z2))
+                        for x in (-a, a)
+                    ],
+                    [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                    m,
+                )
                 continue
-            poly = [(-a, -day), (a, -day)] + [(a - 2 * a * i / (2 * k), 0.09 if i % 2 else 0) for i in range(2 * k + 1)]
-            self.phang(m, poly, lambda u, t, d, s=s: P(cx + u, cy + s * b * (1 - d), ze + (z2 - ze) * d + t), 0, 1)
+            poly = [(-a, -day), (a, -day)] + [
+                (a - 2 * a * i / (2 * k), 0.09 if i % 2 else 0) for i in range(2 * k + 1)
+            ]
+            self.phang(
+                m, poly, lambda u, t, d, s=s: P(cx + u, cy + s * b * (1 - d), ze + (z2 - ze) * d + t), 0, 1
+            )
         if bo:
             self.hop(bo, cx - a - 0.05, cx + a + 0.05, cy - 0.16, cy + 0.16, z2 - 0.05, z2 + 0.32)
 
@@ -247,18 +340,41 @@ class Khoi(Solid):
         wave = lambda t: math.sin(t * math.tau * 1.1) * w * 0.05 * t
         for i in range(k):
             t0, t1 = i / k, (i + 1) / k
-            self.add([P(x + w * t, y + wave(t) + d, zz) for zz in (top - h, top) for d in (-0.02, 0.02) for t in (t0, t1)], [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)], do)
+            self.add(
+                [
+                    P(x + w * t, y + wave(t) + d, zz)
+                    for zz in (top - h, top)
+                    for d in (-0.02, 0.02)
+                    for t in (t0, t1)
+                ],
+                [(0, 1, 5, 4), (3, 2, 6, 7), (1, 3, 7, 5), (2, 0, 4, 6), (4, 5, 7, 6), (0, 2, 3, 1)],
+                do,
+            )
         r = h * 0.3
-        star = [(math.cos(math.pi / 2 + i * math.pi / 5) * r * (1 if i % 2 == 0 else 0.382), math.sin(math.pi / 2 + i * math.pi / 5) * r * (1 if i % 2 == 0 else 0.382)) for i in range(10)]
+        star = [
+            (
+                math.cos(math.pi / 2 + i * math.pi / 5) * r * (1 if i % 2 == 0 else 0.382),
+                math.sin(math.pi / 2 + i * math.pi / 5) * r * (1 if i % 2 == 0 else 0.382),
+            )
+            for i in range(10)
+        ]
         off = w * 0.06
-        self.phang(sao, star, lambda u, v, d: P(x + w / 2 + u, y + wave(0.5 + u / w) + d, top - h / 2 + v), -off, off)
+        self.phang(
+            sao, star, lambda u, v, d: P(x + w / 2 + u, y + wave(0.5 + u / w) + d, top - h / 2 + v), -off, off
+        )
 
 
 def goi(o, buoc):
     """Đóng gói một mẫu; xếp lại mặt để cùng mã thì ra cùng tệp."""
     r5 = lambda c: (round(c[0] * 31) << 11) | (round(c[1] * 63) << 5) | round(c[2] * 31)
     i16 = lambda u: u - 65536 if u > 32767 else u
-    rows = [[(*(round(c / buoc) for c in co), *(round(c * 32767) for c in n), p[0], i16(r5(p[1]))) for co, n in row] for row, p in o.tri]
+    rows = [
+        [
+            (*(round(c / buoc) for c in co), *(round(c * 32767) for c in n), p[0], i16(r5(p[1])))
+            for co, n in row
+        ]
+        for row, p in o.tri
+    ]
     rows = sorted(min(r[k:] + r[:k] for k in range(3)) for r in rows)
     seen, tri = {}, []
     for r in rows:
@@ -269,7 +385,11 @@ def goi(o, buoc):
             continue
         tri += [seen.setdefault(q, len(seen)) for q in r]
     assert len(seen) < 65536, f"{len(seen)} đỉnh"
-    raw = struct.pack("<IIfI", len(seen), len(tri), buoc, 0) + b"".join(struct.pack("<8h", *v) for v in seen) + struct.pack(f"<{len(tri)}H", *tri)
+    raw = (
+        struct.pack("<IIfI", len(seen), len(tri), buoc, 0)
+        + b"".join(struct.pack("<8h", *v) for v in seen)
+        + struct.pack(f"<{len(tri)}H", *tri)
+    )
     return raw + b"\0" * (-len(raw) % 4), len(tri) // 3
 
 
@@ -328,7 +448,10 @@ def chup(o, path, goc=(("truoc", (0.35, -1, 0.28)), ("flycam", (0.8, -1, 0.85)))
     bpy.ops.mesh.primitive_plane_add(size=size * 60, location=(0, 0, -0.02 - size * 1e-4))
     g = bpy.data.materials.new("dat")
     g.use_nodes = True
-    g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*lin(mau(0, "3E6470" if nuoc else dat)[1]), 1)
+    g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (
+        *lin(mau(0, "3E6470" if nuoc else dat)[1]),
+        1,
+    )
     g.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
     bpy.context.object.data.materials.append(g)
     sun = bpy.data.objects.new("nang", bpy.data.lights.new("nang", "SUN"))
