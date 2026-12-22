@@ -68,6 +68,14 @@ const rand = (a: number, b: number) => {
   return v - Math.floor(v);
 };
 
+/** Nhiễu mượt cỡ `size` mét, để bụi cây mọc thành cụm theo bờ thửa thay vì rải đều. */
+const clump = (x: number, y: number, size: number) => {
+  const [i, j] = [Math.floor(x / size), Math.floor(y / size)];
+  const f = (t: number) => t * t * (3 - 2 * t);
+  const [u, v] = [f(x / size - i), f(y / size - j)];
+  return (rand(i, j) * (1 - u) + rand(i + 1, j) * u) * (1 - v) + (rand(i, j + 1) * (1 - u) + rand(i + 1, j + 1) * u) * v;
+};
+
 export function createDetailLayer(
   world: World3D,
   u: Record<string, IUniform>,
@@ -203,7 +211,7 @@ export function createDetailLayer(
         if (green < 0.012 || lum > 0.36) continue;
         const dense = green > 0.03 && lum < 0.25;
         const keep = rand(s * 77, a * 3 + b);
-        if (keep > (dense ? 0.86 : 0.3)) continue;
+        if (keep > (dense ? 0.86 : clump(x, y, 38) > 0.68 ? 0.5 : 0.015)) continue;
         const size = rand(s * 91, a + b);
         if (!isFree(x, y, dense ? 1.1 : 0.7)) continue;
         const palm = dense && rand(size, s) < 0.13;
