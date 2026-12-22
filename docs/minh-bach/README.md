@@ -20,6 +20,7 @@ Trang này liệt kê các hồ sơ chứng minh Kairos làm đúng điều nó 
 | Hồ sơ tự phân loại AI, bản nháp | `tu-phan-loai-ai.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_self_classification_sections` | Vai A duyệt lập như rủi ro cao (23/12/2026). Bốn văn bản hướng dẫn mới đọc qua nguồn thứ cấp; phụ lục Quyết định 33/2026/QĐ-TTg chưa đọc |
 | Chính sách lưu giữ, bản nháp | `chinh-sach-luu-giu.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | Vai A duyệt bốn thời hạn (30 ngày cho dữ liệu cá nhân, 12 tháng cho nhật ký); các thời hạn khác chưa duyệt. Thời hạn giữ `[Mục tiêu]` vì phần lớn loại dữ liệu chưa có cơ chế xóa theo hạn |
 | Ghi công nguồn bên thứ ba, bản nháp | `ghi-cong.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_attribution_sources_listed` (tệp hiển thị phải chứa đúng chuỗi ghi công) | Vai D chưa rà; ba khoảng hở ở trang Toàn quốc |
+| Biên bản tập hỏi đáp pháp lý, bản chuẩn bị | `bien-ban-hoi-dap-phap-ly.md` | Đọc tay: mỗi câu pháp lý của báo cáo dự án mục 12 và của bộ hỏi đáp vấn đáp chỉ tới một mục của gói | Vai A chưa tập (F28 T071); hai khoảng hở thành T072, T073 |
 | Datasheet | `data/scenarios/*/datasheet.md`, `data/reference/datasheet.md`, `eval/cases/datasheet.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_datasheet_for_every_dataset` | Nhãn của kịch bản chưa được hai người rà |
 
 Tài liệu liên quan, không thuộc gói nhưng gói trích: chính sách giấy phép (`docs/adr/0007-chinh-sach-giay-phep.md`), sổ
@@ -32,5 +33,7 @@ luật chính sách (`docs/POLICY.md`), quyết định về nhật ký chuỗi 
 | Ghi công trên trang Toàn quốc | F28 T055 (Vai D) | Open-Meteo, ảnh đã cắt, nguồn hình tỉnh (`ghi-cong.md`, Việc còn mở) |
 | Kiểm bảng phụ thuộc trong CI | F28 T017 | |
 | Vai A duyệt DPIA | F28 T034 | |
-| Biên bản trả lời câu hỏi pháp lý của báo cáo dự án mục 12 | F28 T071 | |
+| Vai A tập trả lời câu hỏi pháp lý, ghi vào biên bản | F28 T071 | |
+| Quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân | F28 T072 | Luật 134/2025/QH15 Điều 12; Luật 91/2025/QH15 Điều 23 |
+| Cơ chế tiếp nhận phản ánh của người có dữ liệu bị xử lý | F28 T073 | Luật 91/2025/QH15 Điều 19 khoản 2 điểm d |
 | Hồ sơ tự phân loại hoàn chỉnh, đánh giá sự phù hợp, thông báo cơ quan có thẩm quyền | GĐ2+, ngoài F28 | trước khi đưa vào sử dụng thật (Luật 134/2025/QH15 Điều 10 khoản 1, 3; Điều 13 khoản 1) |

@@ -190,7 +190,9 @@ trong nước (đang làm — nhánh feat/goong-geo) khi được gộp.
 ## Phase 8: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T070 [GĐ1] [Vai A] [~1h] Chạy quickstart.md bước 1 đến 5 khi chặn mạng; đo thời gian lệnh build (SC-004) và ghi kết quả có nhãn đã đo; cập nhật trạng thái từng phần trong mục lục và cột Hiện trạng của spec — docs/minh-bach/README.md, specs/028-transparency-pack/spec.md — DoD: lệnh check thoát 0; mục lục khớp tệp có thật Cập nhật 23/12 (Claude, chưa đủ DoD nên chưa đánh dấu): bước 1, 3, 4, 5 đã chạy. Socket bị chặn trong tiến trình Python, không tắt mạng cả máy. `build` 1,16 và 1,13 giây, hai lần cho ba tệp giống nhau từng byte (SC-004, mục tiêu ≤ 60 giây). Bước 4 hỏng vì lệnh versions chỉ đọc JSONL trong khi nhật ký lưu bền đã là SQLite từ F02 T016; đã sửa kèm kiểm thử đỏ trước (d557e8c), quickstart sửa theo. `check` thoát 2 vì T018 chờ Vai A duyệt, nên DoD chưa đạt; bảng phụ thuộc và bảng phiên bản đã sinh lại.
-- [ ] T071 [GĐ1] [Vai A] [~1h] Tập trả lời bộ câu hỏi pháp lý của báo cáo dự án mục 12 bằng cách chỉ tới mục của gói; ghi biên bản (SC-007) — docs/minh-bach/README.md — DoD: biên bản có mọi câu hỏi pháp lý, mỗi câu chỉ tới một mục; câu chưa trả lời được thành việc mới
+- [ ] T071 [GĐ1] [Vai A] [~1h] Tập trả lời bộ câu hỏi pháp lý của báo cáo dự án mục 12 bằng cách chỉ tới mục của gói; ghi biên bản (SC-007) — docs/minh-bach/README.md — DoD: biên bản có mọi câu hỏi pháp lý, mỗi câu chỉ tới một mục; câu chưa trả lời được thành việc mới Cập nhật 23/12 (Claude, chưa đánh dấu vì Vai A chưa tập): bản chuẩn bị docs/minh-bach/bien-ban-hoi-dap-phap-ly.md. Bản này có 6 câu pháp lý của mục 12 (câu 1, 2, 3 tách hai, 4, 15) và 7 câu của bộ hỏi đáp vấn đáp; mỗi câu chỉ tới một mục của gói. Hai khoảng hở thành việc mới T072, T073.
+- [ ] T072 [GĐ1] [Vai A] [~1.5h] Viết quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân: ai phát hiện, ai bấm dừng tự động hóa (POL-024), ai báo ai; thông báo cơ quan có thẩm quyền theo Luật 134/2025/QH15 Điều 12 khoản 2; thông báo vi phạm trong 72 giờ theo Luật 91/2025/QH15 Điều 23 khoản 1 — docs/minh-bach/ (tệp mới), docs/minh-bach/README.md — DoD: mỗi bước chỉ tới vai, kênh và mốc thời gian; bước dựa vào chức năng có thật dẫn tới kiểm thử của chức năng đó; biên bản hỏi đáp pháp lý câu 3a không còn khoảng hở
+- [ ] T073 [GĐ1] [Vai A] [~1h] Viết cơ chế tiếp nhận và xử lý phản ánh, kiến nghị của người có dữ liệu bị xử lý theo Luật 91/2025/QH15 Điều 19 khoản 2 điểm d: kênh nhận, ai trả lời, trong bao lâu; chưa có kênh thì ghi chưa có và giao tính năng, không viết như đã có — docs/minh-bach/dpia.md, docs/minh-bach/README.md — DoD: DPIA có mục phản ánh chỉ tới kênh có thật hoặc việc đã giao; biên bản hỏi đáp pháp lý câu 3b không còn khoảng hở
 
 ---
 
@@ -259,6 +261,8 @@ trước ba tiêu chí của danh mục (AC-F28-01, AC-F28-02, AC-F28-03) và c�
 - T062 · Vai A · ~0.5h · khai báo AI cho F28 GĐ1
 - T070 · Vai A · ~1h · chạy quickstart, đo SC-004, cập nhật Hiện trạng
 - T071 · Vai A · ~1h · tập hỏi–đáp pháp lý
+- T072 · Vai A · ~1.5h · quy trình xử lý sự cố AI và dữ liệu cá nhân
+- T073 · Vai A · ~1h · cơ chế tiếp nhận phản ánh của chủ thể dữ liệu
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
