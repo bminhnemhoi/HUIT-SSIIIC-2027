@@ -172,10 +172,11 @@ def test_citizen_message_ticket_format_and_automated_label():
 # bằng ``OperatingArea.contains``; tọa độ được giữ để người trực thấy, tin bị coi là thiếu vị trí (hỏi lại người dân)
 # và vị trí không dùng để điều đội. Chỉ tọa độ ngoài lãnh thổ Việt Nam mới bị validator chặn.
 def test_out_of_area_coordinates_flagged_with_ask_back():
-    from cuunan.geo.area import OperatingArea
+    from cuunan.geo.area import operating_area
 
-    # khung bao: vĩ độ nhỏ, kinh độ nhỏ, vĩ độ lớn, kinh độ lớn
-    area = OperatingArea(boxes=((12.15, 107.45, 13.75, 109.50),))
+    # Địa bàn Đắk Lắk dựng từ danh bạ đơn vị hành chính như lúc chạy (F01 T013), không dựng khung tay trong kiểm thử.
+    area = operating_area(["Đắk Lắk"])
+    assert area.boxes, "không nạp được địa bàn Đắk Lắk từ danh bạ đơn vị hành chính"
     base = {
         "report_id": "m1",
         "channel": Channel.ZALO,
