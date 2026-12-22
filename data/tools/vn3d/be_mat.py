@@ -10,6 +10,7 @@ Mỗi điểm ảnh gộp đúng 8x8 điểm nguồn cây.
 B = 0 KHÔNG chắc là không có cây: nguồn cây có lỗ hổng theo dải ảnh vệ tinh và theo mây nhưng ghi số 0, không có mã trống. Nơi R = 1 hoặc 10
 mà cả vùng B = 0 thì coi là chưa rõ chiều cao: dựa vào R để trồng cây minh họa. Manifest ghi tỉ lệ này theo từng ô z9.
 """
+
 import hashlib
 import json
 import os
@@ -33,11 +34,23 @@ CELL, NODATA, TREE = 36000, 255, 2  # cạnh tệp ESA; mã trống của nguồ
 CODE = np.zeros(256, "u1")
 CODE[[10, 20, 30, 40, 50, 60, 70, 80, 90, 95]] = range(1, 11)
 SOURCES = [
-    {"name": "High Resolution Canopy Height Maps v1 (Meta và World Resources Institute)", "url": "https://registry.opendata.aws/dataforgood-fb-forests/", "license": "CC BY 4.0", "folder": "cay"},
-    {"name": "ESA WorldCover 10 m 2021 v200", "url": "https://esa-worldcover.org/en/data-access", "license": "CC BY 4.0", "folder": "loai-dat"},
+    {
+        "name": "High Resolution Canopy Height Maps v1 (Meta và World Resources Institute)",
+        "url": "https://registry.opendata.aws/dataforgood-fb-forests/",
+        "license": "CC BY 4.0",
+        "folder": "cay",
+    },
+    {
+        "name": "ESA WorldCover 10 m 2021 v200",
+        "url": "https://esa-worldcover.org/en/data-access",
+        "license": "CC BY 4.0",
+        "folder": "loai-dat",
+    },
 ]
-ATTRIBUTION = ("© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium; "
-               "High Resolution Canopy Height Maps by WRI and Meta (2024), source imagery © 2016 Maxar (CC BY 4.0)")
+ATTRIBUTION = (
+    "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium; "
+    "High Resolution Canopy Height Maps by WRI and Meta (2024), source imagery © 2016 Maxar (CC BY 4.0)"
+)
 
 
 def quadkey(x, y, z=9):
@@ -51,7 +64,9 @@ def corner(q):
 def wanted():
     """Ô z14 chạm lãnh thổ, cộng ô ven biển có nhà nằm ngoài đường ranh giới (xem houses.offshore)."""
     t = vn_tiles(Z)[0]
-    h = np.unique(np.concatenate([np.unique(np.load(f, mmap_mode="r")["t"]) for f in STAGE.glob("part-*.npy")])).astype("i8")
+    h = np.unique(
+        np.concatenate([np.unique(np.load(f, mmap_mode="r")["t"]) for f in STAGE.glob("part-*.npy")])
+    ).astype("i8")
     return np.union1d(t[:, 0].astype("i8") * N14 + t[:, 1], h)
 
 
@@ -80,6 +95,7 @@ def land(lon, lat):
 
 def canopy(a):
     """(G, B, số điểm nguồn trống) từ 2048x2048 điểm nguồn."""
+
     def cells(v):
         return v.reshape(256, 8, 256, 8).sum((1, 3), dtype="u4")
 
@@ -92,12 +108,18 @@ def canopy(a):
 
 def png(a):
     """PNG RGB không lọc dòng: với dữ liệu này nhỏ hơn cách tự chọn bộ lọc của Pillow khoảng 6%."""
+
     def chunk(t, b):
         return struct.pack(">I", len(b)) + t + b + struct.pack(">I", zlib.crc32(t + b))
 
     h, w, _ = a.shape
     raw = np.c_[np.zeros((h, 1), "u1"), a.reshape(h, -1)].tobytes()
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
 
 
 def gaps(b):
@@ -115,7 +137,12 @@ def build(q, keys):
     src = rasterio.open(path) if path.exists() else None
     if src:
         t = src.transform
-        assert src.shape == (65536, 65536) and src.dtypes[0] == "uint8" and abs(t.c - (x0 * size - HALF)) < 0.01 and abs(t.f - (HALF - y0 * size)) < 0.01, path
+        assert (
+            src.shape == (65536, 65536)
+            and src.dtypes[0] == "uint8"
+            and abs(t.c - (x0 * size - HALF)) < 0.01
+            and abs(t.f - (HALF - y0 * size)) < 0.01
+        ), path
     keys = []
     for y in range(32):
         row = [x for x in range(32) if (x0 + x) * N14 + y0 + y in have]
@@ -123,7 +150,9 @@ def build(q, keys):
             continue
         lon, lat = lonlat(x0 * size - HALF + u, HALF - (y0 + y) * size - u[:256])
         ground = land(lon, lat)
-        trees = src.read(1, window=((y * 2048, (y + 1) * 2048), (0, 65536))) if src else None  # tệp nén theo dòng nên đọc cả dải
+        trees = (
+            src.read(1, window=((y * 2048, (y + 1) * 2048), (0, 65536))) if src else None
+        )  # tệp nén theo dòng nên đọc cả dải
         for x in row:
             o = np.zeros((256, 256, 3), "u1")
             o[..., 0] = ground[:, x * 256 : (x + 1) * 256]
@@ -136,10 +165,18 @@ def build(q, keys):
     if src:
         src.close()
     tmp = STAGE_BM / f"{q}.tmp.npz"
-    np.savez(tmp, keys=np.array(keys), sizes=np.array([len(b) for b in blobs]), data=np.frombuffer(b"".join(blobs), "u1"),
-             stats=np.array([0 if src else len(keys), no_land, empty]))
+    np.savez(
+        tmp,
+        keys=np.array(keys),
+        sizes=np.array([len(b) for b in blobs]),
+        data=np.frombuffer(b"".join(blobs), "u1"),
+        stats=np.array([0 if src else len(keys), no_land, empty]),
+    )
     tmp.replace(STAGE_BM / f"{q}.npz")
-    return f"{q}: {len(keys)} ô, {time.time() - t0:.0f} giây, {sum(map(len, blobs)) / len(keys) / 1024:.1f} KB mỗi ô" + ("" if src else ", KHÔNG có dữ liệu cây")
+    return (
+        f"{q}: {len(keys)} ô, {time.time() - t0:.0f} giây, {sum(map(len, blobs)) / len(keys) / 1024:.1f} KB mỗi ô"
+        + ("" if src else ", KHÔNG có dữ liệu cây")
+    )
 
 
 def stage(only):
@@ -163,7 +200,9 @@ def stage(only):
                 for f in done:
                     print(time.strftime("%H:%M"), f.result(), "| còn", len(todo) + len(run), flush=True)
             elif time.time() - max(p.stat().st_mtime for p in (SRC / "cay").iterdir()) > 1800:
-                raise SystemExit(f"30 phút không có tệp cây mới, còn thiếu {todo}: chạy lại fetch_be_mat.py rồi chạy lại lệnh này")
+                raise SystemExit(
+                    f"30 phút không có tệp cây mới, còn thiếu {todo}: chạy lại fetch_be_mat.py rồi chạy lại lệnh này"
+                )
             else:
                 time.sleep(20)
     print("XONG", flush=True)
@@ -183,7 +222,9 @@ def tiles(only):
     for q in want:
         with np.load(STAGE_BM / f"{q}.npz") as d:
             keys, data, end, stats = d["keys"], d["data"], np.cumsum(d["sizes"]), d["stats"]
-        assert keys.tolist() == sorted(g[q], key=lambda k: (k % N14, k // N14)), f"{q}: danh sách ô đã đổi, xóa tệp npz rồi chạy lại"
+        assert keys.tolist() == sorted(g[q], key=lambda k: (k % N14, k // N14)), (
+            f"{q}: danh sách ô đã đổi, xóa tệp npz rồi chạy lại"
+        )
         blobs = [data[a:b].tobytes() for a, b in zip([0, *end[:-1]], end, strict=True)]
         t, z = np.sum(list(pool.map(gaps, blobs)), 0).tolist()
         wood, hole = wood + t, hole + z
@@ -197,10 +238,20 @@ def tiles(only):
         if stats[0]:
             no_tree[q] = int(stats[0])
     size = 2 * HALF / N14
-    (w, n), (e, s) = lonlat(edge[0] * size - HALF, HALF - edge[1] * size), lonlat(edge[2] * size - HALF, HALF - edge[3] * size)
+    (w, n), (e, s) = (
+        lonlat(edge[0] * size - HALF, HALF - edge[1] * size),
+        lonlat(edge[2] * size - HALF, HALF - edge[3] * size),
+    )
     box = tuple(float(v) for v in (w, s, e, n)) if only else region_box("ca-nuoc")
     count = len(store.index)
-    store.close(TileType.PNG, Compression.NONE, box, Z, Z, {"name": "Bề mặt đất và cây", "tileSize": 256, "format": __doc__, "attribution": ATTRIBUTION})
+    store.close(
+        TileType.PNG,
+        Compression.NONE,
+        box,
+        Z,
+        Z,
+        {"name": "Bề mặt đất và cây", "tileSize": 256, "format": __doc__, "attribution": ATTRIBUTION},
+    )
     h = hashlib.sha256()
     with path.open("rb") as f:
         while b := f.read(1 << 22):
@@ -209,16 +260,37 @@ def tiles(only):
     for s in SOURCES:
         files = sorted((SRC / s["folder"]).glob("*.tif"))
         day = [date.fromtimestamp(f(p.stat().st_mtime for p in files)).isoformat() for f in (min, max)]
-        src.append({**{k: v for k, v in s.items() if k != "folder"}, "retrieved": day, "files": len(files), "bytes": sum(p.stat().st_size for p in files)})
-    info = {"file": path.name, "bytes": path.stat().st_size, "sha256": h.hexdigest(), "date": f"{date.today()}", "zoom": Z, "tiles": count,
-            "tiles_no_canopy": int(total[0]), "no_canopy_z9": no_tree, "tiles_no_land_cover": int(total[1]), "canopy_nodata_points": int(total[2]),
-            "tree_cover_without_canopy": round(hole / max(wood, 1), 3), "tree_cover_without_canopy_z9": share,
-            "note": "tree_cover_without_canopy: phần diện tích ESA ghi là cây hoặc rừng ngập mặn mà B = 0; gồm lỗ hổng của nguồn chiều cao cây (dải ảnh, mây) và chỗ hai nguồn khác nhau, chưa tách được hai phần",
-            "attribution": ATTRIBUTION, "sources": src}
+        src.append(
+            {
+                **{k: v for k, v in s.items() if k != "folder"},
+                "retrieved": day,
+                "files": len(files),
+                "bytes": sum(p.stat().st_size for p in files),
+            }
+        )
+    info = {
+        "file": path.name,
+        "bytes": path.stat().st_size,
+        "sha256": h.hexdigest(),
+        "date": f"{date.today()}",
+        "zoom": Z,
+        "tiles": count,
+        "tiles_no_canopy": int(total[0]),
+        "no_canopy_z9": no_tree,
+        "tiles_no_land_cover": int(total[1]),
+        "canopy_nodata_points": int(total[2]),
+        "tree_cover_without_canopy": round(hole / max(wood, 1), 3),
+        "tree_cover_without_canopy_z9": share,
+        "note": "tree_cover_without_canopy: phần diện tích ESA ghi là cây hoặc rừng ngập mặn mà B = 0; gồm lỗ hổng của nguồn chiều cao cây (dải ảnh, mây) và chỗ hai nguồn khác nhau, chưa tách được hai phần",
+        "attribution": ATTRIBUTION,
+        "sources": src,
+    }
     tmp = OUT / f"manifest-{name}.json.tmp"
     tmp.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(OUT / f"manifest-{name}.json")
-    print(json.dumps({k: v for k, v in info.items() if k not in ("sources", "attribution")}, ensure_ascii=False))
+    print(
+        json.dumps({k: v for k, v in info.items() if k not in ("sources", "attribution")}, ensure_ascii=False)
+    )
 
 
 if __name__ == "__main__":
