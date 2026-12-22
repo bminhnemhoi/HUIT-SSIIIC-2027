@@ -10,10 +10,9 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import shapely
-from pmtiles.reader import MmapSource, Reader
-
 from common import HALF, OUT, RELEASE, SRC, lonlat, region_box
 from houses import N14, SIZE, STAGE
+from pmtiles.reader import MmapSource, Reader
 
 region = (sys.argv[1:] or ["ca-nuoc"])[0]
 out = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT

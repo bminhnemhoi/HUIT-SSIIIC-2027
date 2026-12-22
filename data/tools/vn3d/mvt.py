@@ -3,9 +3,8 @@ import gzip
 from concurrent.futures import ThreadPoolExecutor
 
 import duckdb
-from pmtiles.tile import Compression, TileType
-
 from common import HALF, SRC, TileStore, merc
+from pmtiles.tile import Compression, TileType
 
 
 def connect(mem="1800MB", threads=6):

@@ -13,9 +13,8 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
-from PIL import Image
-
 from common import BOXES, HALF, OUT, SRC, TileStore, lonlat, region_box, tile_range
+from PIL import Image
 
 ZMIN, ZMAX, ROOT_Z = 5, 12, 8
 SEA = set((SRC / "dem" / "khong-co.txt").read_text().split()) if (SRC / "dem" / "khong-co.txt").exists() else set()

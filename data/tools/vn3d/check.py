@@ -16,13 +16,12 @@ from pathlib import Path
 import mapbox_vector_tile
 import numpy as np
 import rasterio
-from PIL import Image
-from pmtiles.reader import MmapSource, Reader, all_tiles
-from pmtiles.tile import zxy_to_tileid
-
 from common import HALF, OUT, SRC, lonlat, merc, region_box, tile_range, vn_tiles
 from houses import N14, SIZE, STAGE, Z, decode
 from mvt import connect
+from PIL import Image
+from pmtiles.reader import MmapSource, Reader, all_tiles
+from pmtiles.tile import zxy_to_tileid
 
 REPO = Path(__file__).resolve().parents[3]
 region = (sys.argv[1:] or ["ca-nuoc"])[0]
