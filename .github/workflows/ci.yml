@@ -98,10 +98,12 @@ jobs:
             -c "ALTER ROLE cuunan_app_login PASSWORD '$APP_PW'"
           echo "CUUNAN_DB_URL=postgresql://cuunan_app_login:$APP_PW@127.0.0.1:5432/cuunan" >> "$GITHUB_ENV"
           echo "CUUNAN_DB_ADMIN_URL=postgresql://cuunan:$ADMIN_PW@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
-      - name: Kiểm thử kho thí điểm (AC-F02-17, AC-F02-18)
+      - name: Kiểm thử kho thí điểm (AC-F02-17, AC-F02-18; hàng đợi tin ra F16 T037)
         env:
           CUUNAN_REQUIRE_PILOT: "1"
-        run: uv run pytest -q -o addopts= -rs tests/test_pilot_audit_log.py tests/test_ledger_store.py tests/test_ledger.py tests/test_schema_sql.py
+        run: >-
+          uv run pytest -q -o addopts= -rs tests/test_pilot_audit_log.py tests/test_ledger_store.py tests/test_ledger.py
+          tests/test_schema_sql.py tests/test_outbound_queue_pg.py
       - name: Nhật ký CSDL khi lỗi
         if: failure()
         shell: bash
