@@ -23,6 +23,25 @@ DIMS = [
     (10, 8, 3.9, 0),
 ]
 RING = 8
+# nha-vung.bin (blender_nha_vung_3d.py): tên, cỡ thử, số tam giác cho phép, có viền báo ngập hay không.
+VUNG = [
+    ("ống Hà Nội", (15, 4.2, 14.2, 3.3), 6000, True),
+    ("nhà sàn", (12, 8, 5.2, 3.4), 6000, True),
+    ("nhà dài", (36, 6, 3.9, 3.0), 6000, True),
+    ("ven kênh", (10, 7, 3.3, 1.5), 6000, True),
+    ("chung cư đế", (40, 18, 4.2, 0), 6000, True),
+    ("chung cư tầng", (40, 18, 3.2, 0), 6000, False),
+    ("chung cư mái", (40, 18, 0, 0), 6000, False),
+    ("cao ốc đế", (30, 30, 9, 0), 6000, True),
+    ("cao ốc tầng", (30, 30, 3.8, 0), 6000, False),
+    ("cao ốc mái", (30, 30, 0, 0), 6000, False),
+    ("ống Hà Nội xa", (15, 4.2, 14.2, 3.3), 350, True),
+    ("nhà sàn xa", (12, 8, 5.2, 3.4), 350, True),
+    ("nhà dài xa", (36, 6, 3.9, 3.0), 350, True),
+    ("ven kênh xa", (10, 7, 3.3, 1.5), 350, True),
+    ("chung cư xa", (40, 18, 39.4, 0), 350, True),
+    ("cao ốc xa", (30, 30, 88.8, 0), 350, True),
+]
 # Kích thước mong đợi x, y, z (m), sai số 0,02.
 SOLIDS = {
     "cuu-ho.bin": [("xuồng máy", None), ("xe bán tải", None), ("xe tải", None)],
@@ -78,22 +97,24 @@ def report(tag, pts, tris, count):
     return size
 
 
-def check_houses(path: Path, limit) -> list:
+def check_houses(path: Path, spec) -> list:
+    """`spec`: từng mẫu là (tên, cỡ thử, giới hạn tam giác, có viền báo ngập)."""
     models, sizes = read(path), []
-    need(len(models) == 8, f"{path.name}: cần 8 mẫu, có {len(models)}")
-    for i, ((v, tris), dim, name) in enumerate(zip(models, DIMS, NAMES, strict=False)):
+    need(len(models) == len(spec), f"{path.name}: cần {len(spec)} mẫu, có {len(models)}")
+    for i, ((v, tris), (name, dim, limit, ring)) in enumerate(zip(models, spec, strict=False)):
         tag = f"{path.name} {i} {name}"
         if any(k >= len(v) for t in tris for k in t):
             need(False, f"{tag}: chỉ số vượt số đỉnh")
             sizes.append(None)
             continue
         need(len({k for t in tris for k in t}) == len(v), f"{tag}: có đỉnh thừa")
-        need(len(tris) < limit(i), f"{tag}: {len(tris)} tam giác, quá {limit(i)}")
+        need(len(tris) < limit, f"{tag}: {len(tris)} tam giác, quá {limit}")
         need(all(0 <= p[7] <= 20 for p in v), f"{tag}: mã phần ngoài 0-20")
         # Ngói bờ chồng lên nhau nên neo được phép quá mép tới 1%.
         need(all(abs(p[0]) <= 5100 and abs(p[1]) <= 5100 for p in v), f"{tag}: neo ngang ngoài nền nhà")
         need(all(0 <= p[2] <= 10100 and -100 <= p[3] <= 10100 for p in v), f"{tag}: neo cao ngoài 0-1")
-        need(sum(v[t[0]][7] == RING for t in tris) == 8, f"{tag}: viền báo ngập phải có 8 tam giác")
+        rings = sum(v[t[0]][7] == RING for t in tris)
+        need(rings == 8 * ring, f"{tag}: viền báo ngập có {rings} tam giác, phải là {8 * ring}")
         pos = [
             (
                 p[0] / 1e4 * dim[0] + p[4] / 1e3,
@@ -141,8 +162,15 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     here = Path(__file__).resolve().parents[2] / "web/public/geo3d/vat-lieu"
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else here
-    near = check_houses(root / "nha.bin", lambda i: 6000 if i > 3 else 20000)
-    far = check_houses(root / "nha-xa.bin", lambda i: 350)
+    spec = [(n, d, 6000 if i > 3 else 20000, True) for i, (n, d) in enumerate(zip(NAMES, DIMS, strict=True))]
+    near = check_houses(root / "nha.bin", spec)
+    far = check_houses(root / "nha-xa.bin", [(n, d, 350, True) for n, d in zip(NAMES, DIMS, strict=True)])
+    vung = check_houses(root / "nha-vung.bin", VUNG)
+    for (name, *_), a, b in zip(VUNG[:4], vung[:4], vung[10:14], strict=False):
+        need(
+            bool(a and b) and all(abs(p - q) < 2.2 for p, q in zip(a, b, strict=True)),
+            f"{name}: bản xa lệch cỡ bản gần",
+        )
     for name, a, b in zip(NAMES, near, far, strict=False):
         # Bản xa bỏ đồ đạc sân và ăng-ten nên chỉ đòi dáng tổng thể không lớn hơn và không hụt quá 1,5 m.
         need(
