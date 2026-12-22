@@ -21,3 +21,19 @@ python check.py                     # kiểm, khoảng 20 giây
 ```
 
 Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses.pmtiles`.
+
+## Bề mặt đất và cây (`be-mat.pmtiles`)
+
+```bash
+python fetch_be_mat.py              # khoảng 65 GB vào src/cay và src/loai-dat, chạy lại thì tải tiếp
+python be_mat.py stage              # 3 tiến trình, mỗi tiến trình dưới 0,4 GB; chạy song song với lệnh tải được, đứt thì chạy lại
+python be_mat.py tiles              # out/be-mat.pmtiles và out/manifest-be-mat.json
+python check_be_mat.py              # kiểm, dưới một phút
+```
+
+Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi đó `tiles` ghi ra `be-mat-thu.pmtiles` và lệnh kiểm nhận thêm `be-mat-thu`. Ô z14, PNG RGB không mất dữ liệu: R loại đất, G chiều cao cây (0,2 m), B tỉ lệ có cây; chi tiết ở đầu tệp `be_mat.py`.
+
+- Đọc từng điểm: không nội suy kênh R, và tắt chuyển đổi màu cùng nhân alpha khi giải mã PNG.
+- `G = B = 0` ở ô liệt kê trong `no_canopy_z9` của manifest nghĩa là không có dữ liệu cây, không phải không có cây.
+- Nguồn cây được suy luận theo mảnh 1024 điểm (khoảng 1,2 km) nên có sẵn đường nối mờ ở mép và giữa ô; giữ nguyên, không làm trơn.
+- Loại đất là của năm 2021. Ngày chụp ảnh dùng cho chiều cao cây khác nhau theo nơi, nguồn ghi trong tệp GeoJSON riêng (chưa tải).
