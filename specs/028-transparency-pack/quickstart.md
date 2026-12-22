@@ -69,6 +69,20 @@ tắt mạng cả máy.
 - Bước 2: 79 gói Python và 344 gói Node của nhóm sản phẩm, 0 bị cấm, 4 cần xem (certifi, tqdm, gsap, @gsap/react).
 - Sau khi Vai A duyệt mọi ánh xạ và ngoại lệ (T018): `deps` thoát 0, hai lần cho cùng byte; `check` thoát 0.
 
+Chạy lại ngày 23/12/2026 cho T070 (Claude), trên `becbe71` (nhánh `feat/khung-du-an` sau #216, #217, #218); socket vẫn bị
+chặn trong tiến trình Python:
+
+- Bước 1: bộ kiểm thử backend 3926 passed, 28 skipped, 12 xfailed trong 416 giây (trên `861513c`, cùng cây mã với
+  `becbe71`); `pyright src` 0 lỗi.
+- Bước 2: job "giấy phép phụ thuộc (ADR-0007)" của CI đạt trên PR #218.
+- Bước 3: `deps` thoát 0 trong 0,17 và 0,18 giây; hai lần cho cùng byte; bảng đã cam kết không đổi.
+- Bước 4: phát lại S1 vào một thư mục trạng thái riêng (`CUUNAN_STATE_DIR=.state/t070`), rồi `versions` thoát 0 trong
+  0,81 giây trên 654 bản ghi; không có chuỗi `0900000`. Phiên bản và số bản ghi trùng bảng đã cam kết; chỉ đường dẫn
+  tệp, băm bản ghi cuối và giờ máy khác, nên giữ `phien-ban.md` đã cam kết.
+- Bước 5: `check` thoát 0 trong 1,65 giây. `build` (gồm `deps`, `versions`, `check`) thoát 0 trong 1,87 và 1,90 giây,
+  hai lần cho ba tệp giống nhau từng byte (SC-004, mục tiêu ≤ 60 giây).
+- Bước 6: `check_specs.py --strict specs/028-transparency-pack` không lỗi.
+
 ## 6. Kiểm cấu trúc spec
 
 ```bash

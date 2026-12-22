@@ -3,8 +3,9 @@
 Trang này liệt kê các hồ sơ chứng minh Kairos làm đúng điều nó nói, ở dạng người ngoài đội kiểm được. Spec đầy đủ là F28
 (`specs/028-transparency-pack/`). F28 thuộc GĐ1 (Chung kết 08/01/2027).
 
-Đối chiếu lại ngày 23/12/2026 trên nhánh `feat/f28-giay-phep-de-xuat`, sau quyết định của Vai A cùng ngày. Bảng chỉ ghi
-"Đã có" khi tệp có thật trong repo. Lệnh `tools/transparency_pack.py check` thoát 0 trên máy phát triển. Bản trước của trang này (11/12/2026) còn xếp DPIA và thẻ mô hình vào "Để GĐ1"; DPIA vào repo ngày
+Đối chiếu lại ngày 23/12/2026 trên `becbe71` (nhánh `feat/khung-du-an` sau #216, #217, #218; F28 T070). Bảng chỉ ghi
+"Đã có" khi tệp có thật trong repo; 26 đường dẫn của trang này đều có thật. Lệnh `tools/transparency_pack.py check` thoát 0
+khi socket bị chặn (`specs/028-transparency-pack/quickstart.md`, lần chạy lại ngày 23/12/2026). Bản trước của trang này (11/12/2026) còn xếp DPIA và thẻ mô hình vào "Để GĐ1"; DPIA vào repo ngày
 16/12/2026 qua PR #121, thẻ mô hình cùng ngày qua nhánh `feat/luan-f28-model-card`.
 
 ## Đã có
