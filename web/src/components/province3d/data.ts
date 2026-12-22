@@ -144,11 +144,16 @@ export function countsRaised(h: Houses, day: number, rise: number): [number, num
   return c;
 }
 
+/**
+ * Bán kính (m) của EPSG:3857, hệ mà script dựng dữ liệu dùng. MapLibre đổi mét theo 6.371.008,8 m, nhỏ hơn 0,11%:
+ * dùng lẫn hai số thì nhà lệch khỏi ảnh vệ tinh tới 8–10 m ở rìa phường.
+ */
+export const EARTH_M = 6378137;
 /** Kinh vĩ độ sang mét cục bộ quanh `origin`: Web Mercator chia tỉ lệ tại gốc, cùng hệ với lớp vẽ 3D. */
 export function toLocal(origin: [number, number], [lng, lat]: [number, number]): [number, number] {
   const rad = Math.PI / 180;
   const y = (v: number) => Math.log(Math.tan(Math.PI / 4 + (v * rad) / 2));
-  const k = 6371008.8 * Math.cos(origin[1] * rad);
+  const k = EARTH_M * Math.cos(origin[1] * rad);
   return [(lng - origin[0]) * rad * k, (y(lat) - y(origin[1])) * k];
 }
 

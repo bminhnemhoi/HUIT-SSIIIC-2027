@@ -31,7 +31,7 @@ import {
   WebGLRenderer,
   AdditiveBlending,
 } from "three";
-import { CLASS_DEPTH_M, type World3D } from "./data";
+import { CLASS_DEPTH_M, EARTH_M, type World3D } from "./data";
 import { createDetailLayer } from "./detail-layer";
 import { createGauge } from "./gauge-mesh";
 import { createMaterials } from "./materials";
@@ -120,8 +120,9 @@ export function createWorldLayer(
   const { meta, houses: H, ground, water } = world;
   const [x0, y0, x1, y1] = meta.extent;
   const origin = mercator.fromLngLat(meta.origin, 0);
-  const unit = origin.meterInMercatorCoordinateUnits();
-  const local = new Matrix4().makeTranslation(origin.x, origin.y, 0).scale(new Vector3(unit, -unit, unit));
+  // Mặt bằng theo đúng hệ của dữ liệu; chiều cao theo MapLibre để khớp với địa hình nền.
+  const unit = 1 / (2 * Math.PI * EARTH_M * Math.cos((meta.origin[1] * Math.PI) / 180));
+  const local = new Matrix4().makeTranslation(origin.x, origin.y, 0).scale(new Vector3(unit, -unit, origin.meterInMercatorCoordinateUnits()));
 
   let map: MLMap | null = null;
   let renderer: WebGLRenderer | null = null;

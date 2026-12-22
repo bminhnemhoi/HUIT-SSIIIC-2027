@@ -166,3 +166,17 @@ test("xe và xuồng quay đầu theo hướng chạy, đúng cỡ mét", () => 
   assert.ok(Math.abs(boat.min.z + 0.25) < 0.02);
   assert.ok(Math.abs(pickup.min.z) < 0.02);
 });
+
+test("tuyến cứu nằm trên mạng đường ở mọi nơi, kể cả rìa phường (đúng 1:1)", () => {
+  const net = parseNet(JSON.parse(readFileSync(new URL("net.json", dir), "utf8")), meta);
+  const seg = net.edges.flatMap((e) => e.pts.slice(1).map((p, i) => [...e.pts[i], ...p]));
+  const off = ([x, y]) =>
+    Math.min(
+      ...seg.map(([a, b, c, d]) => {
+        const [u, v] = [c - a, d - b];
+        const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
+        return Math.hypot(a + u * t - x, b + v * t - y);
+      }),
+    );
+  for (const k of ["short", "safe"]) for (const c of meta.routes[k].line) assert.ok(off(toLocal(meta.origin, c)) < 2.5, `${k} ${c}`);
+});
