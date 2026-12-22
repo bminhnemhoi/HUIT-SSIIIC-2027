@@ -1,6 +1,6 @@
 /** Danh mục xã cả nước: tìm theo tên, khung nhìn của tỉnh, điểm đặt tên trên bản đồ. Hàm thuần. */
 export type BBox4 = [number, number, number, number];
-export type Commune = { code: string; name: string; province: string; province_code: string; bbox: BBox4; houses: number };
+export type Commune = { code: string; name: string; province: string; province_code: string; bbox: BBox4; houses: number; /** Khu đông nhà nhất, nơi hạ xuống khi xem nhà. */ heart?: [number, number] };
 export type Province = { code: string; name: string; bbox: BBox4; at: [number, number]; houses: number };
 
 export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().trim();
@@ -29,6 +29,26 @@ export function provincesOf(list: Commune[]): Province[] {
       houses: all.reduce((a, c) => a + c.houses, 0),
     };
   });
+}
+
+export const heartOf = (c: Commune): [number, number] => c.heart ?? centre(c.bbox);
+
+/** Ba mức nhìn của thanh nút. */
+export type Level = "nation" | "commune" | "house";
+export const levelOf = (zoom: number): Level => (zoom < 9 ? "nation" : zoom < 15.6 ? "commune" : "house");
+
+/** Xã đang ở dưới tâm nhìn: khung chứa điểm, gần tâm khung nhất. Ở ngoài khơi thì không có. */
+export function communeAt(list: Commune[], [x, y]: [number, number]): Commune | null {
+  let best: Commune | null = null;
+  let near = Infinity;
+  for (const c of list) {
+    const [w, s, e, n] = c.bbox;
+    if (x < w || x > e || y < s || y > n || ARCHIPELAGOS.includes(c.name)) continue;
+    const [cx, cy] = centre(c.bbox);
+    const d = Math.hypot(x - cx, y - cy);
+    if (d < near) [near, best] = [d, c];
+  }
+  return best;
 }
 
 export type Hit = { kind: "province"; item: Province } | { kind: "commune"; item: Commune };

@@ -158,8 +158,8 @@ void main() {
   vec3 col = three(uTree);
   float lum = dot(col, vec3(0.30, 0.59, 0.11));
   float leaf = smoothstep(-0.02, 0.05, col.g - max(col.r * 0.98, col.b));
-  vec3 fresh = mix(vec3(0.74, 0.88, 0.66), vec3(0.98, 0.94, 0.64), fract(vKind.x * 7.3));
-  col = mix(col, mix(vec3(lum), col, 0.74) * fresh * mix(0.82, 1.12, vKind.y), leaf);
+  vec3 fresh = mix(vec3(0.72, 0.84, 0.66), vec3(0.88, 0.88, 0.66), fract(vKind.x * 7.3));
+  col = mix(col, mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y), leaf);
   vec3 p = vWorld + vD * bulge * vKind.z * 0.42;
   float sh = shade(p + n * 0.3);
   vec3 lit = sunlit(col, n, sh, 0.62 + 0.38 * clamp(vOff.y * 1.4 + 0.75, 0.0, 1.0));

@@ -469,7 +469,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
           const z = zAt(x, y);
           const palm = high < 14 && rand(size * 7, s) < palmShare(lat, z, land);
           const h = palm ? Math.max(high * 0.9, 6) + size * 3.5 : high * (0.75 + size * 0.5);
-          trees.push(x, y, z, (palm ? 3 : Math.floor(((s * 7.77) % 1) * 3)) + Math.min(s, 0.98), palm ? 2.6 : radius * (0.85 + size * 0.35), h, size * 6.28, Math.min(0.35 + lum * 1.8, 1));
+          trees.push(x, y, z, (palm ? 3 : Math.floor(((s * 7.77) % 1) * 3)) + Math.min(s, 0.98), palm ? 2.6 : radius * (0.85 + size * 0.35), h, size * 6.28, Math.min(0.25 + lum * 1.2, 0.8));
         }
       }
     if (me) for (let i = 0, p = me.t.poles[me.i]; i < p.length; i += 3) if (isFree(p[i], p[i + 1], 0.1)) poles.push(p[i], p[i + 1], zAt(p[i], p[i + 1]), 4.5, POLE_M, POLE_M, p[i + 2], 0);

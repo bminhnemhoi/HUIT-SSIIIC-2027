@@ -19,10 +19,12 @@ type Lines = {
   onRetry: () => void;
   /** Bản đồ có đang phủ mờ phần vệ tinh chưa thấy không. */
   masked?: boolean;
+  /** Có thì phần phủ mờ là tùy chọn, bật tắt ngay trong chú giải. */
+  onMask?: () => void;
 };
 
 /** Bốn dòng ngập, mưa, sông, bão cùng chú giải; dùng cho cả màn một phường và màn cả nước. */
-export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true }: Lines) {
+export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true, onMask }: Lines) {
   const flood = rows.find((r) => r.kind === "flood");
   return (
     <>
@@ -63,13 +65,19 @@ export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true 
               );
             })}
           </ul>
+          {onMask && flood && (
+            <button type="button" aria-pressed={masked} onClick={onMask} className="-my-1 flex min-h-10 items-center gap-2 justify-self-start rounded-control px-2 text-ui-sm text-ink-soft transition-colors hover:bg-secondary hover:text-ink aria-pressed:bg-secondary aria-pressed:text-ink">
+              <span className="size-3 rounded-full opacity-50" style={{ background: TOKENS.dark["map-label"] }} aria-hidden />
+              {masked ? "Ẩn vùng vệ tinh chưa thấy" : "Xem vùng vệ tinh chưa thấy"}
+            </button>
+          )}
           {flood?.drawable && on.flood && (
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-ui-xs text-ink-soft" aria-label="Chú giải ngập">
               <li className="flex items-center gap-1.5">
                 <span className="size-3 rounded-full" style={{ background: DEPTH_TONE.mid }} aria-hidden />
                 Có nước
               </li>
-              {masked && (
+              {masked && !onMask && (
                 <li className="flex items-center gap-1.5">
                   <span className="size-3 rounded-full opacity-50" style={{ background: TOKENS.dark["map-label"] }} aria-hidden />
                   Vệ tinh chưa thấy, chưa rõ có ngập

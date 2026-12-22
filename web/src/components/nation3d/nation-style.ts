@@ -35,7 +35,7 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
     sky: { "sky-color": SKY.top, "horizon-color": SKY.horizon, "fog-color": SKY.fog, "sky-horizon-blend": 0.75, "horizon-fog-blend": 0.7, "fog-ground-blend": 0.78, "atmosphere-blend": 0 },
     layers: [
       { id: "dat", type: "background", paint: { "background-color": t["map-paper"] } },
-      ...(imageryUrl ? [{ id: "anh", type: "raster" as const, source: "anh", paint: { "raster-saturation": 0.08, "raster-contrast": 0.12 } }] : []),
+      ...(imageryUrl ? [{ id: "anh", type: "raster" as const, source: "anh", paint: { "raster-saturation": 0.02, "raster-contrast": 0.04, "raster-brightness-min": 0.05 } }] : []),
       ...(ARCGIS_KEY
         ? []
         : [

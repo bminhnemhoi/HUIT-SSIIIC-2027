@@ -55,6 +55,14 @@ def count(g, t, x, y, seen):
     return idx
 
 
+def heart(t, x, y, idx):
+    """Khu đông nhà nhất của xã: ô 250 m nhiều nhà nhất, lấy trung bình vị trí nhà trong đó. Web hạ xuống đây khi mở xã."""
+    mx, my = merc_of(t, x, y, np.concatenate(idx))
+    _, cell, n = np.unique(np.floor(mx / 250).astype("i8") * (1 << 20) + np.floor(my / 250).astype("i8"), return_inverse=True, return_counts=True)
+    k = cell == n.argmax()
+    return [round(float(v), 5) for v in lonlat(mx[k].mean(), my[k].mean())]
+
+
 def main():
     com = gpd.read_parquet(SRC / "stage" / "communes.parquet")
     if region != "ca-nuoc":
@@ -65,7 +73,7 @@ def main():
     for code, prov, g in zip(com.code, com.province_code, com.geometry, strict=True):
         idx = count(g, t, x, y, seen)
         n = sum(map(len, idx))
-        rows.append({**meta[code], "houses": n})
+        rows.append({**meta[code], "houses": n, **({"heart": heart(t, x, y, idx)} if n else {})})
         if idx and prov in SAMPLE:
             pool.setdefault(prov, []).extend(idx)
     if region == "ca-nuoc":  # nhà ven biển ngoài đường ranh giới (houses.offshore): tính cho xã gần nhất
@@ -76,7 +84,7 @@ def main():
             rows[k]["houses_offshore"] = int(n)
         print("nhà ngoài ranh giới tính cho xã gần nhất", len(i), "không xã nào nhận", len(left) - len(i))
     status = "chờ duyệt pháp lý"
-    (out / "communes.json").write_text(json.dumps({"status": status, "note": "houses: số nền nhà trong dữ liệu Overture, không phải số hộ dân. Số 0 nghĩa là không có trong dữ liệu. houses_offshore: phần nằm ngoài đường ranh giới (ven biển, đảo) tính cho xã gần nhất.",
+    (out / "communes.json").write_text(json.dumps({"status": status, "note": "houses: số nền nhà trong dữ liệu Overture, không phải số hộ dân. Số 0 nghĩa là không có trong dữ liệu. houses_offshore: phần nằm ngoài đường ranh giới (ven biển, đảo) tính cho xã gần nhất. heart: khu đông nhà nhất.",
                                                    "communes": rows}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("xã", len(rows), "nhà", sum(r["houses"] for r in rows), "xã không có nhà trong dữ liệu:", [r["name"] for r in rows if not r["houses"]])
     if region == "ca-nuoc":

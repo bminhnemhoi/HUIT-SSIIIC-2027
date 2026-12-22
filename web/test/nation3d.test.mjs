@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { provincesOf, search } from "../src/components/nation3d/communes.ts";
+import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, netOf, palmShare, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { blend, clipTo, shapeAt, shapesOf } from "../src/components/nation3d/scope.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
@@ -27,6 +27,16 @@ function tile(list) {
   tail.forEach(([, h], j) => v.setUint16(start + 4 + tail.length * 4 + j * 2, h * 10, true));
   return v.buffer;
 }
+
+test("mức nhìn theo độ phóng, và xã dưới tâm nhìn", () => {
+  assert.deepEqual([5, 12, 17].map(levelOf), ["nation", "commune", "house"]);
+  const xa = (code, name, bbox) => ({ code, name, bbox, province: "Tỉnh A", province_code: "1", houses: 1 });
+  const list = [xa("1", "Xã Lớn", [108, 12, 109, 13]), xa("2", "Phường Nhỏ", [108.6, 12.6, 108.8, 12.8]), xa("3", "Đặc khu Trường Sa", [111, 7, 117, 12])];
+  assert.equal(communeAt(list, [108.7, 12.7]).code, "2");
+  assert.equal(communeAt(list, [108.1, 12.1]).code, "1");
+  assert.equal(communeAt(list, [109.5, 15]), null);
+  assert.equal(communeAt(list, [112, 9]), null, "không hạ xuống giữa biển Trường Sa");
+});
 
 test("ô nhà: đúng vị trí, kích thước mét thật, và nhà cao hơn 25,5 m lấy ở phần đuôi", () => {
   const t = parseHouseTile(tile([

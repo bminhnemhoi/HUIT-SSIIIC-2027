@@ -11,6 +11,20 @@ test("ca nuoc 3d: so ngap theo dung ranh gioi, tim xa va lui ve ca nuoc", async 
   await expect(page.getByText("Quần đảo Hoàng Sa (Việt Nam)")).toBeVisible();
   await expect(page.getByText("Quần đảo Trường Sa (Việt Nam)")).toBeVisible();
 
+  // Vùng vệ tinh chưa thấy không tự phủ lên bản đồ, nhưng luôn mở được.
+  const unseen = panel.getByRole("button", { name: "Xem vùng vệ tinh chưa thấy" });
+  await unseen.click();
+  await panel.getByRole("button", { name: "Ẩn vùng vệ tinh chưa thấy" }).click();
+
+  // Ba mức nhìn, và quay lại từng bước.
+  const levels = page.getByRole("group", { name: "Mức nhìn" });
+  await levels.getByRole("button", { name: "Xã" }).click();
+  await expect(panel.getByRole("heading", { name: "Phường Đông Hoà" })).toBeVisible();
+  await expect(levels.getByRole("button", { name: "Xã" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Quay lại chỗ trước" }).click();
+  await expect(panel.getByRole("heading", { name: "Cả nước" })).toBeVisible();
+  await expect(levels.getByRole("button", { name: "Cả nước" })).toHaveAttribute("aria-pressed", "true");
+
   await page.getByLabel("Tìm xã, tỉnh").fill("hoa thinh");
   await page.keyboard.press("Enter");
   await expect(panel.getByRole("heading", { name: "Xã Hoà Thịnh" })).toBeVisible();
