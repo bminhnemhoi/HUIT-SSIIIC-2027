@@ -132,7 +132,7 @@ backend/src/cuunan/geo/area.py                 # GĐ0: OperatingArea dựng từ
 backend/src/cuunan/service/center.py           # GĐ0: bỏ gán thẳng (293), _retriage() giữ P1 qua _hold_p1 và POL-001 (PR #46), set_location() truyền vùng; step_propose() thôi tự leo thang (T010)
                                                # GĐ1: escalate(), return_to_queue(), resolve_escalated()
 backend/src/cuunan/fusion/dedup.py             # GĐ0: new_incident() tạo ở RECEIVED
-backend/src/cuunan/geo/locate.py               # GĐ0: ghim ngoài vùng mang in_area sai (PR #46); T018: giải tiếp bằng tên xã (phối hợp nhánh feat/goong-geo)
+backend/src/cuunan/geo/locate.py               # GĐ0: ghim ngoài vùng mang in_area sai (PR #46); T018 đóng 22/12 (Vai A: không giải tiếp bằng tên xã)
 backend/src/cuunan/api/main.py                 # GĐ1: ba endpoint leo thang, trả về hàng chờ, đóng
 web/src/lib/events.tsx                         # GĐ0: thông báo nổi tối thiểu P1_KHONG_DU_DOI (hiển thị đầy đủ thuộc F14)
 backend/tests/test_state_machine.py            # GĐ0, GĐ1: ca mới

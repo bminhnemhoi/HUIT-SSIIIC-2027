@@ -110,13 +110,16 @@ tin qua lõi điều phối và đọc trạng thái, hộp thư đi, nhật ký
    bị bỏ vì xa điểm tham chiếu quá 15 km [Mục tiêu], vị trí về cấp xã Hòa Thịnh, độ tin cậy ≤ 0,7, không phải độ
    phân giải tọa độ.
 4. **AC-F08-10** — **Given** tin "cuu voi nuoc len toi noc, ghim 21.0285, 105.8542" (tọa độ ở Hà Nội, không có tên
-   xã) và vùng hoạt động là tỉnh Đắk Lắk, **When** định vị, **Then** tọa độ bị gạt, độ phân giải là "không rõ", sự
-   vụ vào `NEED_INFO`, người dân nhận mẫu tin hỏi lại vị trí, nhật ký ghi cờ "ngoài địa bàn" mà không chép tọa độ, và
-   sự vụ không có trong đề xuất điều động. Lỗi đã thấy: tin như vậy được giao cho đội cách 941,8 km [Đã đo: phiên
+   xã) và vùng hoạt động là tỉnh Đắk Lắk, **When** định vị, **Then** tọa độ được giữ kèm cờ ngoài địa bàn để người
+   trực xác minh và không dùng được cho việc gì, sự vụ vào `NEED_INFO`, người dân nhận mẫu tin hỏi lại vị trí, nhật ký
+   ghi lý do "ngoài địa bàn" mà không chép tọa độ, và sự vụ không có trong đề xuất điều động. (Cập nhật 22/12/2026
+   theo D7 của F01: bản trước ghi "tọa độ bị gạt, độ phân giải không rõ".) Lỗi đã thấy: tin như vậy được giao cho đội cách 941,8 km [Đã đo: phiên
    đối chiếu độc lập ngày 10/12/2026].
 5. **AC-F08-11** — **Given** tin không dấu dùng tên cũ "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen,
-   ghim 21.0285, 105.8542", **When** định vị, **Then** tọa độ ghim bị gạt, vị trí ở mức thôn của Xã Hòa Thịnh với tọa
-   độ tâm xã, và bàn trực thấy lý do "tọa độ ngoài địa bàn đã bị bỏ".
+   ghim 21.0285, 105.8542", **When** định vị, **Then** tọa độ được giữ kèm cờ ngoài địa bàn và không dùng được, vị trí
+   mang sẵn Xã Hòa Thịnh đã giải, sự vụ vào `NEED_INFO` như AC-F08-10 để người trực ghim tay hoặc người dân gửi lại vị
+   trí, và bàn trực thấy lý do "Vị trí ngoài địa bàn — cần xác minh". (Cập nhật 22/12/2026, Vai A duyệt: bản trước
+   cho sự vụ đi tiếp ở mức thôn với tọa độ tâm xã.)
 
 ---
 
@@ -257,8 +260,8 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
   tên xã hoặc hỏi lại.
 - **Nhiều tọa độ trong một tin**: lấy tọa độ đầu tiên nằm trong vùng hoạt động; tọa độ ngoài vùng bị gạt như
   AC-F08-10.
-- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ bị gạt, sự vụ đi tiếp ở mức thôn hoặc xã
-  (AC-F08-11).
+- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ giữ kèm cờ và không dùng; sự vụ vào `NEED_INFO`,
+  vị trí mang sẵn xã đã giải để người trực ghim tay (AC-F08-11; Vai A duyệt 22/12/2026).
 - **Plus Code ngắn mà tin không có tên xã**: không có điểm tham chiếu, nên không khôi phục và không đoán; tin được giải
   tiếp bằng tên xã nếu có, không thì hỏi lại.
 - **Chuỗi trông như Plus Code trong văn bản thường**: chỉ nhận mã đúng bảng chữ của Plus Code và có dấu "+"; khôi phục
@@ -287,8 +290,9 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
   đầy đủ 10 ký tự sinh từ chính tọa độ; dữ liệu sự vụ gửi bàn trực PHẢI có Plus Code (AC-F08-03, AC-F08-08).
 - **FR-006**: Plus Code ngắn chỉ được khôi phục quanh tâm xã giải được từ cùng tin; điểm khôi phục cách điểm tham chiếu
   quá 15 km [Mục tiêu] PHẢI bị bỏ (AC-F08-09).
-- **FR-007**: Tọa độ ngoài vùng hoạt động PHẢI bị gạt và KHÔNG ĐƯỢC dùng cho việc gì; tin được giải tiếp bằng tên xã
-  nếu có; nhật ký ghi cờ "ngoài địa bàn" mà không chép tọa độ. Vùng hoạt động là vùng của F01, F08 không định nghĩa
+- **FR-007**: Tọa độ ngoài vùng hoạt động KHÔNG ĐƯỢC dùng cho việc gì; tọa độ được giữ kèm cờ ngoài địa bàn để người
+  trực xác minh (D7 của F01) và sự vụ chờ người ở `NEED_INFO`, kể cả khi tin có tên xã, khi đó vị trí mang sẵn xã đã
+  giải (Vai A duyệt 22/12/2026); nhật ký ghi lý do "ngoài địa bàn" mà không chép tọa độ. Vùng hoạt động là vùng của F01, F08 không định nghĩa
   vùng thứ hai (AC-F08-10, AC-F08-11).
 - **FR-008**: Không giải được vị trí dùng được thì `Location` PHẢI có độ phân giải "không rõ", sự vụ PHẢI vào
   `NEED_INFO` qua máy trạng thái và người dân PHẢI nhận mẫu tin hỏi lại vị trí đã duyệt, một lần (AC-F08-04,
@@ -484,8 +488,8 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-07 | Đạt | `backend/tests/test_geo.py::test_old_and_new_names_resolve` (ca "xa An Ninh Dong, Tuy An"); `backend/tests/test_geo.py::test_bare_old_commune_names` (ca "La Hai nuoc song Ky Lo len" ra 22081) | — |
 | AC-F08-08 | Chưa | — | T004, T008, T014, T017 |
 | AC-F08-09 | Chưa | — | T005, T008 |
-| AC-F08-10 | Chưa | — | T006 |
-| AC-F08-11 | Chưa | — | T006, T034 |
+| AC-F08-10 | Đạt | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` (đúng tin của tiêu chí qua cả luồng; cập nhật 22/12, Claude, Minh chưa rà); `backend/tests/test_location_area.py::test_old_names_with_out_of_area_pin_asks_again` (mức bước định vị) | — |
+| AC-F08-11 | Một phần | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` (đúng tin của tiêu chí qua cả luồng; cập nhật 22/12, Claude, Minh chưa rà) | Bàn trực hiện lý do: T034 |
 | AC-F08-12 | Chưa | — | T009, T012, T036 |
 | AC-F08-13 | Đạt | `backend/tests/test_geo.py::test_ambiguous_bare_name_needs_evidence_or_hint`; hòa điểm thì không đoán: `backend/src/cuunan/geo/admin.py:217-219` | — |
 | AC-F08-14 | Một phần | Tin mới gỡ `NEED_INFO` khi vị trí đã rõ: `backend/src/cuunan/service/center.py:308-311`; tin gộp lấy vị trí tốt hơn: `backend/src/cuunan/fusion/dedup.py:201-209`; cùng số đang luôn gộp (`backend/src/cuunan/fusion/dedup.py:153-154`, F09 đổi luật này). Chưa có kiểm thử | T010 |

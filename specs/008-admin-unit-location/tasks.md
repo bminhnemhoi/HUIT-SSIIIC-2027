@@ -49,13 +49,13 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 
 - [ ] T004 [P] [US2] [GĐ0] [Vai E] [~0.5h] Viết test_locate_link_gives_plus_code (đường link có ?q=12.889,109.257 ra toa_do và plus_code 10 ký tự) và test_locate_gps_gives_full_plus_code (tin "nha o 13.0712, 109.2156 co 4 nguoi": plus_code là pluscode.encode của tọa độ, decode về cách điểm vào dưới 15 m) (AC-F08-03, AC-F08-08) — backend/tests/test_geo.py — DoD: hai kiểm thử đỏ trên mã hiện tại vì plus_code rỗng (locate.py:38-40)
 - [ ] T005 [US2] [GĐ0] [Vai E] [~0.5h] Viết test_short_plus_code_far_from_commune_rejected: "nha em 8X2V+QH Hoa Thinh" ra cấp xã 22276, độ tin cậy ≤ 0,7, không phải toa_do; thêm ca mã ngắn sinh bằng encode quanh tâm Hòa Thịnh rồi cắt 4 ký tự đầu: khôi phục được, plus_code lưu là mã đầy đủ (AC-F08-09) — backend/tests/test_geo.py — DoD: kiểm thử đỏ trên mã hiện tại (hiện ra toa_do 0,85 cách tâm xã 55,3 km và lưu mã ngắn)
-- [ ] T006 [US2] [GĐ0] [Vai E] [~0.5h] Viết test_locate_drops_out_of_area_coordinates với vùng hoạt động Đắk Lắk: "cuu voi nuoc len toi noc, ghim 21.0285, 105.8542" ra khong_ro, không có tọa độ; tin có tên cũ "thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen" kèm cùng ghim ra cấp thôn Xã Hòa Thịnh ở tâm xã; cờ ngoài địa bàn có mặt và không chứa tọa độ (AC-F08-10, AC-F08-11) — backend/tests/test_geo.py — DoD: kiểm thử đỏ trên mã hiện tại, xanh sau bản vá ở bước định vị của F01 (T018 trong specs/001-domain-state-machine/tasks.md); phần luồng đầy đủ (NEED_INFO, HOI_VI_TRI, không vào đề xuất điều động) là test_out_of_area_pin_becomes_need_info của F01
+- [x] T006 [US2] [GĐ0] [Vai E] [~0.5h] Viết test_locate_drops_out_of_area_coordinates với vùng hoạt động Đắk Lắk: "cuu voi nuoc len toi noc, ghim 21.0285, 105.8542" ra khong_ro, không có tọa độ; tin có tên cũ "thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen" kèm cùng ghim ra cấp thôn Xã Hòa Thịnh ở tâm xã; cờ ngoài địa bàn có mặt và không chứa tọa độ (AC-F08-10, AC-F08-11) — backend/tests/test_geo.py — DoD: kiểm thử đỏ trên mã hiện tại, xanh sau bản vá ở bước định vị của F01 (T018 trong specs/001-domain-state-machine/tasks.md); phần luồng đầy đủ (NEED_INFO, HOI_VI_TRI, không vào đề xuất điều động) là test_out_of_area_pin_becomes_need_info của F01 — Cập nhật 22/12 (Claude, Minh chưa rà): theo D7 và quyết định Vai A ngày 22/12/2026 (F01 T018 đóng), tọa độ ngoài địa bàn được giữ kèm cờ chứ không bị gạt, nên tên và vế "đỏ trên mã hiện tại" của DoD không còn đúng. Hai tin của AC-F08-10 và AC-F08-11 (theo câu đã sửa) được kiểm qua cả luồng: NEED_INFO, ghim giữ nguyên, xã giữ sẵn ở tin thứ hai, HOI_VI_TRI, không vào đề xuất, nhật ký không chép tọa độ. Không đỏ trước (khóa hồi quy); bốn lượt cố ý phá đều đỏ — bằng chứng: `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator`
 
 ### Cài đặt
 
 - [x] T007 [US2] [GĐ0] [Vai D] [~2h] Mã hóa, giải và khôi phục Plus Code theo đặc tả công khai, tìm tọa độ và đường link trong văn bản — backend/src/cuunan/geo/pluscode.py — bằng chứng: backend/tests/test_geo.py::test_pluscode_known_vector_and_roundtrip, backend/tests/test_geo.py::test_pluscode_short_code_recovered_near_commune, backend/tests/test_geo.py::test_locate_prefers_coordinates
 - [ ] T008 [US2] [GĐ0] [Vai D] [~1h] Trong locate(): sinh plus_code đầy đủ từ tọa độ cuối cùng cho mọi nhánh có tọa độ; sau khi khôi phục mã ngắn, bỏ mã nếu cách tâm xã quá plus_code_max_recover_km (mới, 15 km) và đi tiếp nhánh địa chỉ; lưu mã đầy đủ thay cho mã người dân gõ; sửa ví dụ sai ở chú thích pluscode.py:3 — backend/src/cuunan/geo/locate.py — DoD: T004, T005 xanh; mọi ca cũ của test_geo.py xanh; tham số mới có trong config.py và backend/env.example
-- [ ] T034 [US2] [GĐ0] [Vai D] [~0.5h] Dòng nhật ký "Trích xuất" trên bàn trực hiện "tọa độ ngoài địa bàn đã bị bỏ (cách địa bàn N km)" khi bản ghi EXTRACT có out_of_area, không hiện tọa độ — web/src/lib/vocab.ts — DoD: `pnpm lint && pnpm typecheck` sạch; quickstart.md bước 5 thấy dòng này ở sự vụ có ghim Hà Nội; cần bản vá ở bước định vị của F01 đã ghi cờ
+- [ ] T034 [US2] [GĐ0] [Vai D] [~0.5h] Dòng nhật ký "Trích xuất" trên bàn trực hiện "tọa độ ngoài địa bàn đã bị bỏ (cách địa bàn N km)" khi bản ghi EXTRACT có out_of_area, không hiện tọa độ — web/src/lib/vocab.ts — DoD: `pnpm lint && pnpm typecheck` sạch; quickstart.md bước 5 thấy dòng này ở sự vụ có ghim Hà Nội; cần bản vá ở bước định vị của F01 đã ghi cờ — Cập nhật 22/12 (Claude, Minh chưa rà): theo D7 và quyết định Vai A ngày 22/12/2026, tọa độ không bị bỏ và `EXTRACT` không có `out_of_area`; lý do hiện cho bàn trực là trường `reason` ("Vị trí ngoài địa bàn — cần xác minh") của bản ghi `STATE:NORMALISED->NEED_INFO`. Vai D sửa câu "đã bị bỏ" và nguồn dữ liệu của DoD khi làm việc này
 
 ## Phase 5: User Story 3 — Không rõ vị trí thì hỏi lại, không đoán [GĐ0] (Ưu tiên story: Cao)
 
@@ -139,7 +139,7 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
   feat/goong-geo nếu đã gộp.
 - Kiểm thử trước cài đặt: T035 trước T036; T004, T005 trước T008; T009 trước T012; T013 trước T016; T014 trước T017;
   T015 trước T019.
-- T036, T008 và bản vá ở bước định vị của F01 (T018 trong `specs/001-domain-state-machine/tasks.md`) cùng sửa
+- T036, T008 và bản vá ở bước định vị của F01 (T018 trong `specs/001-domain-state-machine/tasks.md`, đóng không làm ngày 22/12/2026) cùng sửa
   `backend/src/cuunan/geo/locate.py`: làm nối tiếp theo thứ tự đó. T009 chỉ xanh khi có cả T012 và T036.
 - T016 chặn T017, T018, T019. T017 chặn T018 (web đọc ba khóa mới). T034 của F08 và T034 của F12 cùng sửa
   `web/src/lib/vocab.ts`, làm nối tiếp.
@@ -242,8 +242,8 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F08-07 | `backend/tests/test_geo.py::test_old_and_new_names_resolve`; `backend/tests/test_geo.py::test_bare_old_commune_names` | T003 |
 | AC-F08-08 | `backend/tests/test_geo.py::test_locate_gps_gives_full_plus_code`; `backend/tests/test_api.py::test_incident_view_has_precision_and_plus_code` | T004, T008, T014, T017 |
 | AC-F08-09 | `backend/tests/test_geo.py::test_short_plus_code_far_from_commune_rejected` | T005, T008 |
-| AC-F08-10 | `backend/tests/test_geo.py::test_locate_drops_out_of_area_coordinates`; `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` (của F01) | T006 |
-| AC-F08-11 | `backend/tests/test_geo.py::test_locate_drops_out_of_area_coordinates` | T006, T034 |
+| AC-F08-10 | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` | T006 |
+| AC-F08-11 | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` | T006, T034 |
 | AC-F08-12 | `backend/tests/test_center_flow.py::test_province_only_needs_info`; `backend/tests/test_geo.py::test_ward_named_like_province_needs_unit_word` | T009, T012, T036 |
 | AC-F08-13 | `backend/tests/test_geo.py::test_ambiguous_bare_name_needs_evidence_or_hint` | T003 |
 | AC-F08-14 | `backend/tests/test_center_flow.py::test_citizen_reply_unblocks_need_info` | T010 |

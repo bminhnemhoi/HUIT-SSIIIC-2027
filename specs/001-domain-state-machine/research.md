@@ -41,6 +41,10 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
     có, không có thì `KHONG_RO`; ghi `out_of_area = true` và khoảng cách làm tròn tới km vào dữ liệu kèm của
     bản ghi `EXTRACT`, không chép lại tọa độ. Sự vụ đi tiếp `NORMALISED → NEED_INFO` như mọi tin thiếu vị
     trí, gửi mẫu `HOI_VI_TRI` (`center.py:373`).
+  - Cập nhật 22/12/2026: mã chốt khác đoạn trên. Theo D7 (PR #46), tọa độ ngoài vùng được giữ với `in_area` sai,
+    không bị gạt, và bản ghi `EXTRACT` không có khóa `out_of_area`; lý do "Vị trí ngoài địa bàn — cần xác minh" nằm ở
+    bản ghi chuyển `NORMALISED → NEED_INFO`, không chép tọa độ. Vai A quyết ngày 22/12 không giải tiếp bằng tên xã
+    (T018 đóng): tin còn tên xã cũng vào `NEED_INFO`, vị trí mang sẵn xã để người trực ghim tay.
   - Thao tác ghim của người trực với tọa độ ngoài vùng: lỗi kiểm tra Pydantic là `ValueError`, API trả 409
     với thông điệp tiếng Việt (`backend/src/cuunan/api/main.py:82-86`); sự vụ không đổi.
 - **Lý do**: Lỗi giao đội cách 941,8 km [Đã đo: kiểm tra độc lập ngày 10/12/2026] đến từ việc chỉ so khung
@@ -60,7 +64,7 @@ tiếp ngày 10/12/2026; không chạy bộ kiểm thử vì máy thiếu bộ n
   các tỉnh cũ hợp thành địa bàn, nới 0,05°, dùng ở `GeoService._in_area()` để bỏ gợi ý ngoài địa bàn (đọc
   nhánh ngày 10/12/2026, chưa gộp). Không giữ hai định nghĩa địa bàn: nhánh nào gộp sau thì dựng
   `OperatingArea` từ nguồn của nhánh gộp trước (T016). F01 không sửa tệp nào của nhánh này. Bước định vị
-  (`geo/locate.py`) thuộc F08; T018 chỉ là bản vá tối thiểu để validator mới không làm mất tin.
+  (`geo/locate.py`) thuộc F08; T018 là bản vá tối thiểu dự kiến, đã đóng không làm ngày 22/12/2026 (Vai A), vì validator theo D7 không làm mất tin.
 
 ## R-03. Kiểm thử thuộc tính không thêm phụ thuộc
 

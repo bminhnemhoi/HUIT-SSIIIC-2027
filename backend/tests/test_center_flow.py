@@ -758,6 +758,43 @@ def test_out_of_area_pin_becomes_need_info(center):
     assert r.incident_id not in plan["unassigned"]
 
 
+# --- F01 T018, đóng theo quyết định của Vai A ngày 22/12/2026: tin có ghim ngoài địa bàn mà chữ trong tin còn tên thôn,
+# xã trong địa bàn KHÔNG đi tiếp theo tên xã. Sự vụ vào NEED_INFO và người dân được hỏi lại vị trí như AC-F01-11; vị trí
+# giữ sẵn xã đã giải để người trực ghim tay. Nhật ký ghi lý do "ngoài địa bàn" mà không chép tọa độ (FR-010).
+# Hai tin là đúng tin của AC-F08-10 (ghim Hà Nội, không tên xã) và AC-F08-11 (cùng ghim, kèm tên thôn, xã cũ).
+@pytest.mark.parametrize(
+    ("text", "commune"),
+    [
+        ("cuu voi nuoc len toi noc, ghim 21.0285, 105.8542", (None, None)),
+        (
+            "cuu voi nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, ghim 21.0285, 105.8542",
+            ("22276", "Xã Hòa Thịnh"),  # sẵn cho người trực ghim tay
+        ),
+    ],
+    ids=["ac-f08-10-khong-ten-xa", "ac-f08-11-co-ten-xa"],
+)
+def test_out_of_area_pin_with_in_area_commune_waits_for_operator(center, text, commune):
+    r = center.ingest(text, Channel.ZALO, phone="0900000207")
+    inc = center.incident(r.incident_id)
+    assert inc.state == S.NEED_INFO
+    loc = inc.location
+    assert (loc.in_area, loc.usable) == (False, False)
+    assert (loc.lat, loc.lon) == (21.0285, 105.8542)  # ghim giữ nguyên để người trực xác minh (D7)
+    assert (loc.commune_code, loc.commune_name) == commune
+    assert "HOI_VI_TRI" in [m.template_id for m in center.store.outbox]
+    plan = center.propose_dispatch()
+    assert r.incident_id not in {a["incident_id"] for a in plan["assignments"]}
+    assert r.incident_id not in plan["unassigned"]
+    reasons = [
+        e.payload["reason"]
+        for e in center.ledger
+        if e.action == "STATE:NORMALISED->NEED_INFO" and e.incident_id == r.incident_id
+    ]
+    assert reasons == ["Vị trí ngoài địa bàn — cần xác minh"]
+    raw = [e.model_dump_json() for e in center.ledger]
+    assert not [line for line in raw if "21.0285" in line or "105.854" in line]  # nhật ký không chép tọa độ
+
+
 # --- F09 T014 (AC-F09 US4): cặp vùng biên ở OFFLINE được gắn cờ, không gộp; cờ hiện trong chi tiết sự vụ và không
 # đổi mức, trạng thái hay đội. Điểm của cặp nằm giữa ngưỡng cờ 0,35 và ngưỡng gộp 0,55.
 BORDER_FIRST = "Cứu với nhà bà H. ở thôn Mỹ Xuân xã Hòa Thịnh, nước lên tới mái, bà 85 tuổi nằm liệt"

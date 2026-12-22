@@ -328,9 +328,10 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 - **Ghim bị đảo vĩ độ và kinh độ** (ví dụ "109.257, 12.889"): bộ trích tọa độ không nhận; nếu vẫn lọt vào hợp
   đồng thì vị trí bị đánh dấu ngoài địa bàn và hệ thống hỏi lại.
 - **Ghim trong địa bàn nhưng mâu thuẫn với tên xã trong tin**: lõi miền chỉ kiểm vùng; đối chiếu xã thuộc F08.
-- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ không được dùng; sự vụ đi tiếp ở cấp xã như mọi
-  vị trí cấp xã (bàn trực gọi lại để chốt nhà). Mã sau PR #46 chưa làm điều này: ghim được xét trước tên xã nên sự vụ
-  vào `NEED_INFO` chờ người (an toàn, nhưng chậm hơn); phần giải tiếp bằng tên xã còn ở T018.
+- **Ghim ngoài địa bàn nhưng tin có tên xã trong địa bàn**: tọa độ không được dùng; sự vụ vào `NEED_INFO`, người
+  dân được hỏi lại vị trí, và vị trí mang sẵn xã đã giải để người trực ghim tay. Vai A chọn cách này ngày 22/12/2026
+  thay cho đi tiếp ở cấp xã: người xác minh vị trí trước khi điều đội, và bước định vị không phải đổi gần ngày đóng
+  băng mã. T018 đóng, không làm.
 - **Thu hồi lệnh giao khi đội đã bấm "Nhận"** (GĐ2+, AC-F01-30): sự vụ đã ở `EN_ROUTE`; chuyển thu hồi chỉ đi từ
   `ASSIGNED` nên bị từ chối; đội báo không tiếp cận được thì sự vụ đi đường `EN_ROUTE → BLOCKED → TRIAGED` sẵn có.
 - **Hai thao tác cùng lúc trên một sự vụ** (người chỉ huy duyệt trong khi tin mới làm xếp lại): các chuyển chạy
@@ -357,7 +358,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 - **FR-007**: Hệ thống KHÔNG ĐƯỢC tự hạ mức của sự vụ đang P1; lần xếp lại chỉ được giữ hoặc nâng mức, kể cả khi độ tin cậy giảm vì tin bị nghi sai hoặc tin chia sẻ lại (độ tin cậy không bao giờ làm rơi một ca nguy hiểm tính mạng, theo #13 mục 6.2 và mục 8), và mọi lần hạ P1 phải do người có vai trò làm, kèm lý do, được ghi nhật ký (I3, AG4) (AC-F01-14, AC-F01-15).
 - **FR-008**: Mọi hợp đồng PHẢI cấm trường lạ và có kiểm tra ngữ nghĩa; P1 do hệ thống đặt phải có luật tính mạng; P1 do người đặt phải có lý do ghi đè (AC-F01-02, AC-F01-13, AC-F01-25).
 - **FR-009**: Hợp đồng vị trí PHẢI mang kết quả kiểm vùng hoạt động đã cấu hình; vị trí ngoài vùng KHÔNG ĐƯỢC dùng để điều đội và yêu cầu đã trích PHẢI ghi thiếu `location` để hỏi lại người dân; chưa cấu hình vùng thì không kết luận "ngoài vùng"; tọa độ ngoài lãnh thổ Việt Nam bị từ chối với thông báo có cụm "hỏi lại người dân" (AC-F01-03, AC-F01-11).
-- **FR-010**: Tin có tọa độ ngoài địa bàn KHÔNG ĐƯỢC bị bỏ và tọa độ đó KHÔNG ĐƯỢC dùng để điều đội hay đưa vào báo cáo ra ngoài; nếu tin không còn thông tin vị trí nào khác thì sự vụ vào `NEED_INFO` và người dân được hỏi lại vị trí; nếu tin còn tên xã hoặc thôn trong địa bàn thì sự vụ đi tiếp ở độ phân giải đó (AC-F01-12).
+- **FR-010**: Tin có tọa độ ngoài địa bàn KHÔNG ĐƯỢC bị bỏ và tọa độ đó KHÔNG ĐƯỢC dùng để điều đội hay đưa vào báo cáo ra ngoài; tọa độ được giữ kèm cờ ngoài địa bàn để người trực xác minh (D7). Sự vụ vào `NEED_INFO` và người dân được hỏi lại vị trí, kể cả khi tin còn tên xã hoặc thôn trong địa bàn; khi đó vị trí mang sẵn xã đã giải để người trực ghim tay (AC-F01-11, AC-F01-12). Vai A duyệt ngày 22/12/2026 thay cho cách đi tiếp ở cấp xã của bản trước.
 - **FR-011**: Khi vị trí không rõ, danh sách trường còn thiếu của yêu cầu PHẢI chứa `location` (AC-F01-03).
 - **FR-012**: Lõi miền PHẢI cung cấp phép kiểm I4 (P1 quá T phút chưa có đội: chưa `ASSIGNED` hay `EN_ROUTE`, `ESCALATED` vẫn tính, `RESOLVED` và `REJECTED` không tính) và I5 (tin báo hộ quá X giờ chưa xác nhận thì `STALE`); I5 KHÔNG ĐƯỢC đưa sự vụ P1 sang `STALE` (PR #46); T và X là tham số cấu hình theo địa bàn; mỗi sự vụ quá hạn chỉ sinh một cảnh báo (AC-F01-16, AC-F01-17).
 - **FR-013**: Sự vụ mới PHẢI bắt đầu ở `RECEIVED` (AC-F01-09).
@@ -610,7 +611,7 @@ Phát lại S1 ngày 22/12/2026 ở `3ec4fb0` (chỉ quy tắc, OFFLINE; quickst
 | AC-F01-09 | Đạt | `backend/tests/test_state_machine.py::test_no_direct_state_assignment_outside_state_machine`; `backend/tests/test_state_machine.py::test_direct_state_assignment_raises`; sự vụ mới ở `RECEIVED`: `backend/tests/test_center_flow.py::test_full_rescue_flow` | — |
 | AC-F01-10 | Một phần | Phía máy chủ đạt: `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own`; `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation`; sự kiện `alert` có câu tiếng Việt: `backend/tests/test_p1_no_team.py::test_every_alert_event_has_kind_incident_and_a_vietnamese_message` | T011: vế thông báo trên bàn trực khi phát lại S1 (Vai D) |
 | AC-F01-11 | Đạt | `backend/tests/test_location_area.py::test_old_names_with_out_of_area_pin_asks_again` (đúng tin và hai ghim của tiêu chí, qua `locate()` với địa bàn từ cấu hình); `backend/tests/test_models.py::test_out_of_area_coordinates_flagged_with_ask_back` (mức hợp đồng) | — |
-| AC-F01-12 | Đạt | `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` (đúng tin và ghim của tiêu chí); `backend/tests/test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed` | Nhánh còn lại của FR-010 (ghim ngoài vùng mà tin còn tên xã trong địa bàn) là T018, chờ Vai A chọn vì mâu thuẫn với AC-F01-11 |
+| AC-F01-12 | Đạt | `backend/tests/test_center_flow.py::test_out_of_area_pin_becomes_need_info` (đúng tin và ghim của tiêu chí); `backend/tests/test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed`; `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` (tin còn tên xã trong địa bàn cũng chờ người, FR-010 theo quyết định 22/12) | — |
 | AC-F01-13 | Đạt | `backend/tests/test_models.py::test_human_p1_without_rule_needs_reason` | — |
 | AC-F01-14 | Đạt | `backend/tests/test_state_machine.py::test_keep_p1_floor_unit`; `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1`; `backend/tests/test_center_flow.py::test_human_cannot_be_silently_overridden_downward` | — |
 | AC-F01-15 | Đạt | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1`; `backend/tests/policy/test_pol_001_p1_downgrade.py::test_human_with_reason_may_downgrade`; `backend/tests/test_center_flow.py::test_priority_override_ledger_records_actor_levels_reason` | — |
