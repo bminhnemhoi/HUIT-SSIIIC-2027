@@ -115,7 +115,7 @@ function houseTemplate() {
 export function createWorldLayer(
   mercator: typeof import("maplibre-gl").MercatorCoordinate,
   world: World3D,
-  hooks: { onError?: (e: unknown) => void; imageryUrl?: (z: number, x: number, y: number) => string } = {},
+  hooks: { onError?: (e: unknown) => void; /** Máy vẽ bằng CPU: bỏ bóng đổ và phần dựng chi tiết ngay từ đầu. */ lite?: boolean; imageryUrl?: (z: number, x: number, y: number) => string } = {},
 ): WorldLayer {
   const { meta, houses: H, ground, water } = world;
   const [x0, y0, x1, y1] = meta.extent;
@@ -468,14 +468,10 @@ export function createWorldLayer(
       try {
         renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
-        // Không có card đồ họa thì trình duyệt vẽ bằng CPU: dùng bản nhẹ ngay, không chờ đo tốc độ.
-        const info = gl.getExtension("WEBGL_debug_renderer_info");
-        if (/swiftshader|llvmpipe|basic render|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
+        if (hooks.lite) {
           shadowsOn = false;
           detail.setShadows(false);
           detail.setClose(false);
-          // Đổi cỡ khung vẽ ngay trong lúc gắn lớp sẽ làm MapLibre dựng lại giữa chừng, nên để sang nhịp sau.
-          setTimeout(() => map?.setPixelRatio(0.5));
         }
         depthTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       } catch (e) {

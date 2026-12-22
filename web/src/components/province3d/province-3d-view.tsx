@@ -22,6 +22,7 @@ import { CLOSED_STATES } from "@/lib/vocab";
 import { countArea, cutOff, houseNodes, inside, thin, type Pt } from "./analysis";
 import { DATA_URL, countsAt, countsRaised, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
 import { HouseCard, rangeOf, type CareHome, type Goal, type Picked, type Plan } from "./house-card";
+import { drawsOnCpu } from "./gpu";
 import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
 import { routeTo, routeToDry } from "./network";
 import { DEPTH_TONE } from "./palette";
@@ -157,6 +158,7 @@ export function Province3DView() {
         if (ctrl.signal.aborted || !box.current) return;
         ml.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
         const [bw, bs, be, bn] = w.meta.baseBounds;
+        const lite = drawsOnCpu();
         const m = new ml.Map({
           container: box.current,
           style: sceneStyle(w.meta, ward, window.location.origin),
@@ -166,14 +168,14 @@ export function Province3DView() {
           maxPitch: 78,
           maxBounds: [bw + 0.01, bs + 0.01, be + 0.12, bn - 0.01],
           attributionControl: false,
-          canvasContextAttributes: { antialias: true, powerPreference: "high-performance" },
-          pixelRatio: sharpRatio(),
+          canvasContextAttributes: { antialias: !lite, powerPreference: "high-performance" },
+          pixelRatio: lite ? 0.5 : sharpRatio(),
         });
         map = m;
         mapRef.current = m;
         worldRef.current = w;
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "Copernicus EMS, Sentinel-2, GLO-30 | Meta, WRI | © OpenStreetMap, Overture" }), "bottom-left");
-        const layer = createWorldLayer(ml.MercatorCoordinate, w, { imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") });
+        const layer = createWorldLayer(ml.MercatorCoordinate, w, { lite, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") });
         layerRef.current = layer;
         const card = document.createElement("div");
         markerCtor.current = ml.Marker;
