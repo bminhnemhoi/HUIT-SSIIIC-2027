@@ -436,6 +436,36 @@ def test_proposed_action_accepts_mode_change():
         )
 
 
+def test_channel_has_household_review():
+    """AC-F01-28 (F01 T052; F38 câu hỏi Q3, Vai A duyệt 22/12/2026): kênh ``ra_soat`` cho sự vụ mở từ rà soát hộ.
+
+    Tin kênh ``ra_soat`` dựng được ``RawMessage``; từ vựng kênh của lõi miền, lược đồ lưu trữ, kiểu dữ liệu của giao
+    diện (viết tay và sinh từ OpenAPI) và nhãn tiếng Việt là cùng một tập, nên thêm kênh ở một nơi mà quên nơi khác thì đỏ.
+    """
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+
+    def values(path: str, pattern: str, item: str) -> set[str]:
+        text = (root / path).read_text(encoding="utf-8")
+        m = re.search(pattern, text, re.S)
+        assert m, f"không thấy từ vựng kênh trong {path}"
+        return set(re.findall(item, m.group(1), re.M))
+
+    msg = RawMessage(channel="ra_soat", received_at=T0, text="kiểm tra hộ theo sổ")
+    assert msg.channel is Channel.RA_SOAT
+    core = {c.value for c in Channel}
+    assert "ra_soat" in core
+    storage = values("infra/db/schema.sql", r"CREATE TYPE channel AS ENUM \(([^)]*)\)", r"'([a-z_]+)'")
+    web_types = values("web/src/lib/api/types.ts", r"export type Channel = ([^;]+);", r'"([a-z_]+)"')
+    generated = values("web/src/lib/api/schema.d.ts", r"\bChannel: ([^;]+);", r'"([a-z_]+)"')
+    labels = values(
+        "web/src/lib/vocab.ts", r"CHANNEL_VI: Record<Channel, string> = \{([^}]*)\}", r"^\s*([a-z_]+):"
+    )
+    assert core == storage == web_types == generated == labels
+
+
 class TestNewSemanticChecks:
     """T044, T045: các ràng buộc ngữ nghĩa mới, mỗi ràng buộc một ca ngoài ca chung ở trên."""
 

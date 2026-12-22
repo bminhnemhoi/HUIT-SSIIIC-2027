@@ -79,6 +79,13 @@ def test_replay_messages_not_deliverable():
     assert is_deliverable(_msg(Channel.SMS)) is True
 
 
+def test_household_review_messages_not_deliverable():
+    """Sự vụ mở từ rà soát hộ (kênh ``ra_soat``, F38) không có người gửi: không tin nào được gửi qua kênh đó."""
+    from cuunan.comms.delivery import is_deliverable
+
+    assert is_deliverable(_msg(Channel.RA_SOAT)) is False
+
+
 # --- US3: người báo trả lời theo mã phiếu --------------------------------------------------------------------------
 
 
