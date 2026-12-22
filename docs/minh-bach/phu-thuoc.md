@@ -4,7 +4,7 @@
 
 - Tệp khóa Python: `backend/uv.lock`, SHA-256 `d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7`
 - Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `5f022fb5d06b74764fbeb254e2af0444e9f6bf75d1f2ba1b3a67d6455d0915d7`
-- Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 4, chưa xác định 101.
+- Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 31, chưa xác định 0.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
 - "chưa xác định": gói không khai mã SPDX, chỉ có nhãn mơ hồ hoặc văn bản tự do; công cụ không đoán, Vai A ánh xạ trong `docs/minh-bach/giay-phep-anh-xa.json` sau khi đọc tệp giấy phép của gói.
 
@@ -22,7 +22,7 @@
 | charset-normalizer | 3.5.3 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | click | 8.5.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | colorama | 0.4.6 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform == 'win32' |  |  |
-| coverage | 7.18.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| coverage | 7.18.0 | phat-trien | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | distro | 1.9.0 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | docstring-parser | 0.18.0 | tuy-chon | không | MIT | ánh xạ | cho-phep |  |  |  |
 | elementpath | 5.1.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -32,11 +32,11 @@
 | googleapis-common-protos | 1.76.0 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | h11 | 0.16.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | httpcore | 1.0.9 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| httpcore2 | 2.18.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform != 'emscripten' |  |  |
+| httpcore2 | 2.18.1 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform != 'emscripten' |  |  |
 | httptools | 0.9.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | httpx | 0.29.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | httpx2 | 2.18.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| httpx2-jsfetch | 1.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform == 'emscripten' |  |  |
+| httpx2-jsfetch | 1.0 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform == 'emscripten' |  |  |
 | idna | 3.21 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | iniconfig | 2.3.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | jiter | 0.19.0 | tuy-chon | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -50,7 +50,7 @@
 | langgraph-prebuilt | 1.1.3 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | langgraph-sdk | 0.4.14 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | langsmith | 0.16.10 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| nodeenv | 1.12.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| nodeenv | 1.12.0 | phat-trien | không | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
 | numpy | 2.5.5 | san-pham | không | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-api | 1.46.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-exporter-http-transport | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
@@ -67,12 +67,12 @@
 | pg8000 | 1.31.8 | tuy-chon | có | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
 | pillow | 13.0.0 | san-pham | có | MIT-CMU | siêu dữ liệu | cho-phep |  |  |  |
 | pluggy | 1.7.0 | phat-trien | không | MIT | ánh xạ | cho-phep |  |  |  |
-| protobuf | 7.37.0 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| protobuf | 7.37.0 | tuy-chon | không | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
 | pydantic | 2.14.4 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pydantic-core | 2.50.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pydantic-settings | 2.16.4 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pygments | 2.21.0 | phat-trien | không | BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| pyright | 1.1.414 | phat-trien | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| pyright | 1.1.414 | phat-trien | có | MIT | ánh xạ | cho-phep |  |  |  |
 | pytest | 9.2.0 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | pytest-cov | 7.1.0 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | python-dateutil | 4.0.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
@@ -90,14 +90,14 @@
 | starlette | 1.10.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | tenacity | 9.2.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | tqdm | 4.70.1 | san-pham | không | MPL-2.0 AND MIT | ánh xạ | can-duyet |  | gián tiếp qua vietnamadminunits; dùng nguyên bản, không sửa mã | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
-| truststore | 0.10.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | sys_platform != 'emscripten' |  |  |
+| truststore | 0.10.5 | san-pham | không | MIT | ánh xạ | cho-phep | sys_platform != 'emscripten' |  |  |
 | typing-extensions | 4.16.0 | san-pham | không | PSF-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | typing-inspection | 0.4.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tzdata | 2026.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | urllib3 | 2.8.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | uuid-utils | 0.20.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | uvicorn | 0.56.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| uvloop | 0.24.0 | san-pham | không | chưa xác định | không có | chua-xac-dinh | platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32' |  |  |
+| uvloop | 0.24.0 | san-pham | không | MIT OR Apache-2.0 | ánh xạ | cho-phep | platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32' |  |  |
 | vietnamadminunits | 1.0.4 | san-pham | có | MIT | ánh xạ | cho-phep |  |  |  |
 | watchfiles | 1.3.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | websockets | 17.4 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
@@ -143,7 +143,7 @@
 | @dimforge/rapier3d-compat | 0.12.0 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @dotenvx/dotenvx | 1.75.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | @dotenvx/primitives | 0.8.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| @emnapi/runtime | 1.11.3 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| @emnapi/runtime | 1.11.3 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | @eslint-community/eslint-utils | 4.10.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @eslint-community/eslint-utils | 4.9.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @eslint-community/regexpp | 4.12.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -157,39 +157,39 @@
 | @floating-ui/react-dom | 2.1.9 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @floating-ui/utils | 0.2.12 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @fontsource/be-vietnam-pro | 5.3.1 | san-pham | có | OFL-1.1 | siêu dữ liệu | cho-phep |  |  |  |
-| @gsap/react | 2.1.2 | san-pham | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| @gsap/react | 2.1.2 | san-pham | có | LicenseRef-GSAP-Standard-No-Charge | ánh xạ | can-duyet |  | hoạt ảnh giao diện, dùng nguyên bản; Kairos không phải công cụ dựng hoạt ảnh nên không thuộc trường hợp cấm; rủi ro: điều khoản có thể đổi hay bị thu hồi, nên giữ được giao diện khi gỡ GSAP | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
 | @humanfs/core | 0.19.2 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @humanfs/node | 0.16.8 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @humanfs/types | 0.15.0 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @humanwhocodes/module-importer | 1.0.1 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @humanwhocodes/retry | 0.4.3 | phat-trien | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @img/colour | 1.1.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| @img/sharp-darwin-arm64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| @img/sharp-darwin-x64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| @img/sharp-freebsd-wasm32 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | os: freebsd |  |  |
-| @img/sharp-libvips-darwin-arm64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| @img/sharp-libvips-darwin-x64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| @img/sharp-libvips-linux-arm | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: linux; libc: glibc |  |  |
-| @img/sharp-libvips-linux-arm64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| @img/sharp-libvips-linux-ppc64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: ppc64; os: linux; libc: glibc |  |  |
-| @img/sharp-libvips-linux-riscv64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: riscv64; os: linux; libc: glibc |  |  |
-| @img/sharp-libvips-linux-s390x | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: s390x; os: linux; libc: glibc |  |  |
-| @img/sharp-libvips-linux-x64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| @img/sharp-libvips-linuxmusl-arm64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| @img/sharp-libvips-linuxmusl-x64 | 1.3.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| @img/sharp-linux-arm | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: linux; libc: glibc |  |  |
-| @img/sharp-linux-arm64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| @img/sharp-linux-ppc64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: ppc64; os: linux; libc: glibc |  |  |
-| @img/sharp-linux-riscv64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: riscv64; os: linux; libc: glibc |  |  |
-| @img/sharp-linux-s390x | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: s390x; os: linux; libc: glibc |  |  |
-| @img/sharp-linux-x64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| @img/sharp-linuxmusl-arm64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| @img/sharp-linuxmusl-x64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| @img/sharp-wasm32 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
-| @img/sharp-webcontainers-wasm32 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: wasm32 |  |  |
-| @img/sharp-win32-arm64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: win32 |  |  |
-| @img/sharp-win32-ia32 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: ia32; os: win32 |  |  |
-| @img/sharp-win32-x64 | 0.35.6 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: win32 |  |  |
+| @img/sharp-darwin-arm64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: arm64; os: darwin |  |  |
+| @img/sharp-darwin-x64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: x64; os: darwin |  |  |
+| @img/sharp-freebsd-wasm32 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | os: freebsd |  |  |
+| @img/sharp-libvips-darwin-arm64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: arm64; os: darwin | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-darwin-x64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: x64; os: darwin | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linux-arm | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: arm; os: linux; libc: glibc | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linux-arm64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: arm64; os: linux; libc: glibc | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linux-ppc64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: ppc64; os: linux; libc: glibc | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linux-riscv64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: riscv64; os: linux; libc: glibc | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linux-s390x | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: s390x; os: linux; libc: glibc | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linux-x64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: x64; os: linux; libc: glibc | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linuxmusl-arm64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: arm64; os: linux; libc: musl | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-libvips-linuxmusl-x64 | 1.3.5 | san-pham | không | LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: x64; os: linux; libc: musl | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-linux-arm | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: arm; os: linux; libc: glibc |  |  |
+| @img/sharp-linux-arm64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: glibc |  |  |
+| @img/sharp-linux-ppc64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: ppc64; os: linux; libc: glibc |  |  |
+| @img/sharp-linux-riscv64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: riscv64; os: linux; libc: glibc |  |  |
+| @img/sharp-linux-s390x | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: s390x; os: linux; libc: glibc |  |  |
+| @img/sharp-linux-x64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: x64; os: linux; libc: glibc |  |  |
+| @img/sharp-linuxmusl-arm64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: musl |  |  |
+| @img/sharp-linuxmusl-x64 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: x64; os: linux; libc: musl |  |  |
+| @img/sharp-wasm32 | 0.35.6 | san-pham | không | Apache-2.0 AND LGPL-3.0-or-later AND MIT | ánh xạ | can-duyet |  | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-webcontainers-wasm32 | 0.35.6 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep | cpu: wasm32 |  |  |
+| @img/sharp-win32-arm64 | 0.35.6 | san-pham | không | Apache-2.0 AND LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: arm64; os: win32 | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-win32-ia32 | 0.35.6 | san-pham | không | Apache-2.0 AND LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: ia32; os: win32 | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
+| @img/sharp-win32-x64 | 0.35.6 | san-pham | không | Apache-2.0 AND LGPL-3.0-or-later | ánh xạ | can-duyet | cpu: x64; os: win32 | libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
 | @isaacs/nonrecursive-glob-match | 1.1.0 | san-pham | không | BlueOak-1.0.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @jridgewell/gen-mapping | 0.3.13 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @jridgewell/remapping | 2.3.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -212,25 +212,25 @@
 | @next/env | 16.5.1 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @next/eslint-plugin-next | 16.5.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @next/safe-image-optimization | 0.0.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| @next/safe-image-optimization-darwin-arm64 | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| @next/safe-image-optimization-darwin-x64 | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| @next/safe-image-optimization-freebsd-wasm | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | os: freebsd |  |  |
-| @next/safe-image-optimization-linux-arm64-gnu | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| @next/safe-image-optimization-linux-arm64-musl | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| @next/safe-image-optimization-linux-riscv64-gnu | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: riscv64; os: linux; libc: glibc |  |  |
-| @next/safe-image-optimization-linux-x64-gnu | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| @next/safe-image-optimization-linux-x64-musl | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| @next/safe-image-optimization-webcontainers-wasm | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: wasm32 |  |  |
-| @next/safe-image-optimization-win32-arm64-msvc | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: win32 |  |  |
-| @next/safe-image-optimization-win32-x64-msvc | 0.0.5 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: win32 |  |  |
-| @next/swc-darwin-arm64 | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| @next/swc-darwin-x64 | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| @next/swc-linux-arm64-gnu | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| @next/swc-linux-arm64-musl | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| @next/swc-linux-x64-gnu | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| @next/swc-linux-x64-musl | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| @next/swc-win32-arm64-msvc | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: win32 |  |  |
-| @next/swc-win32-x64-msvc | 16.5.1 | san-pham | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: win32 |  |  |
+| @next/safe-image-optimization-darwin-arm64 | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: darwin |  |  |
+| @next/safe-image-optimization-darwin-x64 | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: darwin |  |  |
+| @next/safe-image-optimization-freebsd-wasm | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | os: freebsd |  |  |
+| @next/safe-image-optimization-linux-arm64-gnu | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: glibc |  |  |
+| @next/safe-image-optimization-linux-arm64-musl | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: musl |  |  |
+| @next/safe-image-optimization-linux-riscv64-gnu | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: riscv64; os: linux; libc: glibc |  |  |
+| @next/safe-image-optimization-linux-x64-gnu | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: glibc |  |  |
+| @next/safe-image-optimization-linux-x64-musl | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: musl |  |  |
+| @next/safe-image-optimization-webcontainers-wasm | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: wasm32 |  |  |
+| @next/safe-image-optimization-win32-arm64-msvc | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: win32 |  |  |
+| @next/safe-image-optimization-win32-x64-msvc | 0.0.5 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: win32 |  |  |
+| @next/swc-darwin-arm64 | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: darwin |  |  |
+| @next/swc-darwin-x64 | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: darwin |  |  |
+| @next/swc-linux-arm64-gnu | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: glibc |  |  |
+| @next/swc-linux-arm64-musl | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: musl |  |  |
+| @next/swc-linux-x64-gnu | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: glibc |  |  |
+| @next/swc-linux-x64-musl | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: musl |  |  |
+| @next/swc-win32-arm64-msvc | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: win32 |  |  |
+| @next/swc-win32-x64-msvc | 16.5.1 | san-pham | không | MIT | ánh xạ | cho-phep | cpu: x64; os: win32 |  |  |
 | @nodelib/fs.scandir | 2.1.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @nodelib/fs.stat | 2.0.5 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @nodelib/fs.walk | 1.2.8 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -305,18 +305,18 @@
 | @swc/helpers | 0.5.24 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | @tailwindcss/node | 4.3.3 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @tailwindcss/oxide | 4.3.3 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| @tailwindcss/oxide-android-arm64 | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: android |  |  |
-| @tailwindcss/oxide-darwin-arm64 | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| @tailwindcss/oxide-darwin-x64 | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| @tailwindcss/oxide-freebsd-x64 | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: freebsd |  |  |
-| @tailwindcss/oxide-linux-arm-gnueabihf | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: linux |  |  |
-| @tailwindcss/oxide-linux-arm64-gnu | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| @tailwindcss/oxide-linux-arm64-musl | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| @tailwindcss/oxide-linux-x64-gnu | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| @tailwindcss/oxide-linux-x64-musl | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| @tailwindcss/oxide-wasm32-wasi | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: wasm32 |  |  |
-| @tailwindcss/oxide-win32-arm64-msvc | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: win32 |  |  |
-| @tailwindcss/oxide-win32-x64-msvc | 4.3.3 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: win32 |  |  |
+| @tailwindcss/oxide-android-arm64 | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: android |  |  |
+| @tailwindcss/oxide-darwin-arm64 | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: darwin |  |  |
+| @tailwindcss/oxide-darwin-x64 | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: darwin |  |  |
+| @tailwindcss/oxide-freebsd-x64 | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: freebsd |  |  |
+| @tailwindcss/oxide-linux-arm-gnueabihf | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm; os: linux |  |  |
+| @tailwindcss/oxide-linux-arm64-gnu | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: glibc |  |  |
+| @tailwindcss/oxide-linux-arm64-musl | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: musl |  |  |
+| @tailwindcss/oxide-linux-x64-gnu | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: glibc |  |  |
+| @tailwindcss/oxide-linux-x64-musl | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: musl |  |  |
+| @tailwindcss/oxide-wasm32-wasi | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: wasm32 |  |  |
+| @tailwindcss/oxide-win32-arm64-msvc | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: win32 |  |  |
+| @tailwindcss/oxide-win32-x64-msvc | 4.3.3 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: win32 |  |  |
 | @tailwindcss/turbopack | 4.3.3 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @tanstack/query-core | 5.108.7 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @tanstack/react-query | 5.108.7 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -346,27 +346,27 @@
 | @typescript-eslint/typescript-estree | 8.75.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @typescript-eslint/utils | 8.75.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | @typescript-eslint/visitor-keys | 8.75.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| @unrs/resolver-binding-android-arm-eabi | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: android |  |  |
-| @unrs/resolver-binding-android-arm64 | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: android |  |  |
-| @unrs/resolver-binding-darwin-arm64 | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| @unrs/resolver-binding-darwin-x64 | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| @unrs/resolver-binding-freebsd-x64 | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: freebsd |  |  |
-| @unrs/resolver-binding-linux-arm-gnueabihf | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: linux |  |  |
-| @unrs/resolver-binding-linux-arm-musleabihf | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: linux |  |  |
-| @unrs/resolver-binding-linux-arm64-gnu | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| @unrs/resolver-binding-linux-arm64-musl | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| @unrs/resolver-binding-linux-loong64-gnu | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: loong64; os: linux; libc: glibc |  |  |
-| @unrs/resolver-binding-linux-loong64-musl | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: loong64; os: linux; libc: musl |  |  |
-| @unrs/resolver-binding-linux-ppc64-gnu | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: ppc64; os: linux; libc: glibc |  |  |
-| @unrs/resolver-binding-linux-riscv64-gnu | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: riscv64; os: linux; libc: glibc |  |  |
-| @unrs/resolver-binding-linux-riscv64-musl | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: riscv64; os: linux; libc: musl |  |  |
-| @unrs/resolver-binding-linux-s390x-gnu | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: s390x; os: linux; libc: glibc |  |  |
-| @unrs/resolver-binding-linux-x64-gnu | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| @unrs/resolver-binding-linux-x64-musl | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| @unrs/resolver-binding-openharmony-arm64 | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: openharmony |  |  |
-| @unrs/resolver-binding-win32-arm64-msvc | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: win32 |  |  |
-| @unrs/resolver-binding-win32-ia32-msvc | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: ia32; os: win32 |  |  |
-| @unrs/resolver-binding-win32-x64-msvc | 1.13.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: win32 |  |  |
+| @unrs/resolver-binding-android-arm-eabi | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm; os: android |  |  |
+| @unrs/resolver-binding-android-arm64 | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: android |  |  |
+| @unrs/resolver-binding-darwin-arm64 | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: darwin |  |  |
+| @unrs/resolver-binding-darwin-x64 | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: darwin |  |  |
+| @unrs/resolver-binding-freebsd-x64 | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: freebsd |  |  |
+| @unrs/resolver-binding-linux-arm-gnueabihf | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm; os: linux |  |  |
+| @unrs/resolver-binding-linux-arm-musleabihf | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm; os: linux |  |  |
+| @unrs/resolver-binding-linux-arm64-gnu | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: glibc |  |  |
+| @unrs/resolver-binding-linux-arm64-musl | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: linux; libc: musl |  |  |
+| @unrs/resolver-binding-linux-loong64-gnu | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: loong64; os: linux; libc: glibc |  |  |
+| @unrs/resolver-binding-linux-loong64-musl | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: loong64; os: linux; libc: musl |  |  |
+| @unrs/resolver-binding-linux-ppc64-gnu | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: ppc64; os: linux; libc: glibc |  |  |
+| @unrs/resolver-binding-linux-riscv64-gnu | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: riscv64; os: linux; libc: glibc |  |  |
+| @unrs/resolver-binding-linux-riscv64-musl | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: riscv64; os: linux; libc: musl |  |  |
+| @unrs/resolver-binding-linux-s390x-gnu | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: s390x; os: linux; libc: glibc |  |  |
+| @unrs/resolver-binding-linux-x64-gnu | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: glibc |  |  |
+| @unrs/resolver-binding-linux-x64-musl | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: linux; libc: musl |  |  |
+| @unrs/resolver-binding-openharmony-arm64 | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: openharmony |  |  |
+| @unrs/resolver-binding-win32-arm64-msvc | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: arm64; os: win32 |  |  |
+| @unrs/resolver-binding-win32-ia32-msvc | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: ia32; os: win32 |  |  |
+| @unrs/resolver-binding-win32-x64-msvc | 1.13.0 | phat-trien | không | MIT | ánh xạ | cho-phep | cpu: x64; os: win32 |  |  |
 | acorn | 8.19.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | acorn-jsx | 5.3.2 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | agent-base | 7.1.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -528,7 +528,7 @@
 | globalthis | 1.0.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | gopd | 1.2.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | graceful-fs | 4.2.12 | san-pham | không | BlueOak-1.0.0 | siêu dữ liệu | cho-phep |  |  |  |
-| gsap | 3.15.1 | san-pham | có | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| gsap | 3.15.1 | san-pham | có | LicenseRef-GSAP-Standard-No-Charge | ánh xạ | can-duyet |  | hoạt ảnh giao diện, dùng nguyên bản; Kairos không phải công cụ dựng hoạt ảnh nên không thuộc trường hợp cấm; rủi ro: điều khoản có thể đổi hay bị thu hồi, nên giữ được giao diện khi gỡ GSAP | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
 | has-bigints | 1.1.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | has-property-descriptors | 1.0.2 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | has-proto | 1.2.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -617,17 +617,17 @@
 | language-tags | 1.0.9 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | levn | 0.4.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | lightningcss | 1.32.0 | phat-trien | không | MPL-2.0 | siêu dữ liệu | can-duyet |  |  |  |
-| lightningcss-android-arm64 | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: android |  |  |
-| lightningcss-darwin-arm64 | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: darwin |  |  |
-| lightningcss-darwin-x64 | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: darwin |  |  |
-| lightningcss-freebsd-x64 | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: freebsd |  |  |
-| lightningcss-linux-arm-gnueabihf | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm; os: linux |  |  |
-| lightningcss-linux-arm64-gnu | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: glibc |  |  |
-| lightningcss-linux-arm64-musl | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: linux; libc: musl |  |  |
-| lightningcss-linux-x64-gnu | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: glibc |  |  |
-| lightningcss-linux-x64-musl | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: linux; libc: musl |  |  |
-| lightningcss-win32-arm64-msvc | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: arm64; os: win32 |  |  |
-| lightningcss-win32-x64-msvc | 1.32.0 | phat-trien | không | chưa xác định | không có | chua-xac-dinh | cpu: x64; os: win32 |  |  |
+| lightningcss-android-arm64 | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: arm64; os: android |  |  |
+| lightningcss-darwin-arm64 | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: arm64; os: darwin |  |  |
+| lightningcss-darwin-x64 | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: x64; os: darwin |  |  |
+| lightningcss-freebsd-x64 | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: x64; os: freebsd |  |  |
+| lightningcss-linux-arm-gnueabihf | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: arm; os: linux |  |  |
+| lightningcss-linux-arm64-gnu | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: arm64; os: linux; libc: glibc |  |  |
+| lightningcss-linux-arm64-musl | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: arm64; os: linux; libc: musl |  |  |
+| lightningcss-linux-x64-gnu | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: x64; os: linux; libc: glibc |  |  |
+| lightningcss-linux-x64-musl | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: x64; os: linux; libc: musl |  |  |
+| lightningcss-win32-arm64-msvc | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: arm64; os: win32 |  |  |
+| lightningcss-win32-x64-msvc | 1.32.0 | phat-trien | không | MPL-2.0 | ánh xạ | can-duyet | cpu: x64; os: win32 |  |  |
 | locate-path | 3.0.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | locate-path | 6.0.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | log-symbols | 6.0.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -772,7 +772,7 @@
 | styled-jsx | 5.1.6 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | supports-color | 10.2.2 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | supports-preserve-symlinks-flag | 1.0.0 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| systeminformation | 5.33.32 | san-pham | không | chưa xác định | không có | chua-xac-dinh | os: darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android |  |  |
+| systeminformation | 5.33.32 | san-pham | không | MIT | ánh xạ | cho-phep | os: darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android |  |  |
 | tailwindcss | 4.3.3 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | tapable | 2.3.6 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | three | 0.187.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
