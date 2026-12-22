@@ -26,10 +26,18 @@ Một tin là **phản ánh** khi đủ ba điều:
 2. Tin bắt đầu bằng cụm "phan anh". Cách so: bỏ dấu, không phân biệt hoa thường, bỏ khoảng trắng đầu tin. Sau cụm này
    là hết tin hoặc một ký tự không phải chữ. Vì vậy "PHẢN ÁNH", "Phan anh:", "phan anh ABC234" đều được nhận; "phan
    anhxyz" thì không.
-3. Bộ quy tắc trích xuất (`extraction.rules.analyse`) **không** thấy mối nguy nào trong tin (`hazards` rỗng).
-   - Tin "PHAN ANH nhà tôi vẫn ngập, chưa ai tới" có mối nguy, nên đi luồng cứu nạn như mọi tin.
-   - Tin như vậy nhận biên nhận `TIEP_NHAN` và không vào hàng phản ánh.
-   - Vì thế một lời kêu cứu không bao giờ bị giữ lại ở hàng phản ánh.
+3. Tin không có dấu hiệu cứu nạn nào. Tin bị loại khỏi hàng phản ánh nếu có bất kỳ điều nào sau:
+   - bộ quy tắc trích xuất (`extraction.rules.analyse`) thấy một mối nguy cụ thể; nhãn `khac` không tính, vì đó là nhãn
+     bộ quy tắc gán khi không nhận ra mối nguy nào;
+   - bộ quy tắc thấy một nhóm dễ tổn thương;
+   - tin có từ ngữ kêu cứu, so sau khi bỏ dấu: cứu, kẹt, ngập, lũ, nước, sập, sạt lở, chưa ai, chưa tới, mất liên lạc,
+     không liên lạc, nguy hiểm, giúp, khẩn cấp, cấp cứu, bị thương, chết, sơ tán, trợ giúp, đội chưa
+     (`comms.data_requests.sounds_like_rescue`).
+
+   Tin bị loại đi luồng cứu nạn như mọi tin: nhận biên nhận `TIEP_NHAN` và không vào hàng phản ánh. Người dân hay dùng
+   chữ "phản ánh" để báo chậm cứu hộ ("Phản ánh: chưa ai đến cứu nhà tôi"), mà bộ quy tắc chỉ gán nhãn `khac` cho nhiều
+   tin như vậy; vì thế mới cần thêm danh sách từ. Sai theo hướng này chỉ làm một phản ánh thật vào hàng tin cứu nạn, nơi
+   cán bộ trực vẫn đọc được. Một lời kêu cứu thì không bao giờ bị giữ lại ở hàng phản ánh.
 
 Tin là câu trả lời ngắn của bộ định tuyến F16 ("AN TOAN", "CON", "15%", mã phiếu) được xét trước; cụm "phan anh" không
 trùng câu trả lời nào.
@@ -42,8 +50,8 @@ khởi động lại. Các trường:
 | Trường | Giá trị |
 |---|---|
 | `request_id` | mã mới |
-| `ticket_code` | mã phiếu mới, cùng bộ ký tự với mã phiếu tin cứu nạn, để người dân tra và nhắc lại |
-| `related_ticket` | mã phiếu đầu tiên trong tin mà kho có thật; không có thì `null` |
+| `ticket_code` | mã mới, cùng bộ ký tự và không trùng mã phiếu tin cứu nạn, để người dân nhắc lại khi liên hệ. Tra cứu công khai `/api/tickets/{code}` chỉ dành cho tin cứu nạn, nên mã phản ánh tra ra "Không tìm thấy mã này" |
+| `related_ticket` | mã phiếu đầu tiên trong tin đã được cấp thật (của sự vụ, của tin đang chờ xử lý, hay của một phản ánh); không có thì `null` |
 | `channel` | kênh nhận |
 | `contact_ref` | khóa của số liên lạc trong kho dữ liệu cá nhân, không phải số thô |
 | `text` | chữ của tin, đã che số điện thoại như tin cứu nạn (`redact_phones`) |

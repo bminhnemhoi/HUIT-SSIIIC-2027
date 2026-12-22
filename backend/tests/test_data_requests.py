@@ -93,6 +93,27 @@ def test_message_with_any_hazard_stays_on_the_rescue_path(center):
     assert len(center.store.messages) == 1
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "PHAN ANH cuu voi",
+        "Phản ánh: chưa ai đến cứu nhà tôi",
+        "phan anh mat lien lac voi me toi tu toi qua",
+        "phan anh me toi 80 tuoi o mot minh",
+        "Phản ánh: đội chưa tới, nhà tôi nguy hiểm lắm",
+        "phan anh giup toi voi",
+        "phan anh ong toi bi benh can cap cuu",
+    ],
+)
+def test_rescue_words_keep_a_complaint_on_the_rescue_path(center, text):
+    """Người dân hay dùng chữ "phản ánh" để báo chậm cứu hộ; bộ quy tắc gán mối nguy "khác" cho nhiều tin như vậy, nên
+    từ ngữ kêu cứu hay nhóm dễ tổn thương cũng giữ tin ở luồng cứu nạn (contracts/kenh-phan-anh.md mục 1)."""
+    assert is_data_request(text)
+    receipt = center.accept(text, Channel.ZALO, phone=PHONE)
+    assert isinstance(receipt, IntakeReceipt)
+    assert not center.store.data_requests
+
+
 def test_only_live_channels_are_routed(center):
     receipt = center.accept(COMPLAINT, Channel.HOTLINE, phone=PHONE)
     assert isinstance(receipt, IntakeReceipt)
@@ -352,6 +373,15 @@ def test_web_form_complaint_gets_a_ticket_and_an_ack(client):
     assert body["ticket_code"] in body["ack_vi"]
     queue = client.get("/api/data-requests", headers=CHI_HUY).json()
     assert [q["ticket_code"] for q in queue] == [body["ticket_code"]]
+
+
+def test_web_form_sends_the_complaint_ack_once_approved(client, monkeypatch):
+    own = templates.CATALOGUE["PHAN_ANH_DA_NHAN"]
+    approved = own.model_copy(update={"approved_by": "vai_a", "approved_on": datetime(2026, 12, 24).date()})
+    monkeypatch.setitem(templates.CATALOGUE, "PHAN_ANH_DA_NHAN", approved)
+    body = client.post("/api/messages", json={"text": "phan anh: xin xem du lieu cua toi"}).json()
+    assert body["ack_vi"].startswith("Đã nhận phản ánh về dữ liệu cá nhân")
+    assert body["ticket_code"] in body["ack_vi"]
 
 
 def test_api_handles_the_queue_by_role(client):

@@ -91,12 +91,21 @@ LIVE = {
 }
 
 
+PENDING = {"PHAN_ANH_DA_NHAN"}  # F28 T073: Claude đề xuất 23/12/2026, chờ Vai A duyệt câu chữ
+
+
 def test_catalogue_file_holds_every_template_with_an_approver():
-    """Câu chữ là dữ liệu: mười mẫu đang chạy và hai mẫu US6, mỗi mẫu có phiên bản, người duyệt và ngày duyệt."""
+    """Câu chữ là dữ liệu: mười mẫu đang chạy và hai mẫu US6, mỗi mẫu có phiên bản, người duyệt và ngày duyệt.
+
+    Mẫu chờ duyệt (F28 T073: ``PHAN_ANH_DA_NHAN``) nằm trong tệp nhưng chưa có người duyệt, nên cổng POL-002 không cho đi.
+    """
     catalogue = load_catalogue(CATALOGUE_PATH)
-    assert set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"}
+    assert set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"} | PENDING
     for tpl in catalogue.values():
         assert tpl.version >= 1
+        if tpl.id in PENDING:
+            assert (tpl.approved_by, tpl.approved_on) == (None, None)
+            continue
         assert tpl.approved_by == "vai_a"
         assert tpl.approved_on is not None
     assert catalogue["DOI_DANG_DEN_ETA"].allowed_states == (IncidentState.EN_ROUTE,)

@@ -90,6 +90,11 @@ CATALOGUE = frozenset(
         "MSG:FLAGGED_FLOOD",  # F05 GĐ1 T022 (AC-F05-10): cùng một mã liên lạc gửi dồn
         "MSG:PROCESS_FAILED",  # F05 GĐ1 T022: tiến trình nền hết lượt thử, tin vào hàng "Cần xử lý tay"
         "CALL:ENTERED",  # F05 GĐ1 T041 (AC-F05-20): cán bộ trực nhập tay một cuộc gọi
+        # F28 T073: kênh phản ánh của người có dữ liệu bị xử lý (contracts/kenh-phan-anh.md mục 5)
+        "DSR:RECEIVED",
+        "DSR:RESPONDED",
+        "DSR:CONTACT_REVEALED",
+        "DSR:CLOSED",
         "EDIT_FIELDS",
         "AUTOMATION_STOP",
         "AUTOMATION_RESUME",

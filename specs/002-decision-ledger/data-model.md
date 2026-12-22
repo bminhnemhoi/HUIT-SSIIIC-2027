@@ -119,6 +119,10 @@ hash      = sha256(canonical).hexdigest()
 | `MSG:FLAGGED_FLOOD` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_flag_flood` | `msg_id`, `count` (số tin trong cửa sổ), `window_s`, `deferred` (tin được xếp sau tin thường); không ghi mã liên lạc | — | — |
 | `MSG:PROCESS_FAILED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_intake_failed` | `msg_id`, `error_type` (tên lớp lỗi, không ghi chuỗi lỗi vì có thể chứa chữ trong tin), `attempts`; tin vào hàng "Cần xử lý tay" | — | — |
 | `CALL:ENTERED` (có, F05 GĐ1) | human `truc_xa` | `center.py`, hàm `accept_call` | `msg_id`, `ticket_code`; số người gọi chỉ vào kho dữ liệu cá nhân | — | — |
+| `DSR:RECEIVED` (có, F28 T073) | system `cong-tiep-nhan` | `center.py`, hàm `_route_data_request` | `request_id`, `ticket_code`, `channel`, `pii_masked`, `has_related_ticket`, `ack_template`; không ghi chữ tin, số hay khóa liên lạc | — | — |
+| `DSR:RESPONDED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `respond_data_request` | `request_id`, `kind`, `done_due_at`, `late` | — | — |
+| `DSR:CONTACT_REVEALED` (có, F28 T073) | human `chi_huy` | `center.py`, hàm `data_request_contact` | `request_id`; không ghi số | — | — |
+| `DSR:CLOSED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `close_data_request` | `request_id`, `outcome`, `late`; ghi chú chỉ ở kho, đã che số | — | — |
 | `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`; một bản ghi cho mỗi trường | — | — |
 | `AUTOMATION_STOP`, `AUTOMATION_RESUME` (có, F13 GĐ1) | human `chi_huy` | `service/automation.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_MODE_ON`, `BLIND_MODE_OFF` (có, F13 GĐ1) | human | `service/blind.py` | `reason` (đã che), `role` | — | — |

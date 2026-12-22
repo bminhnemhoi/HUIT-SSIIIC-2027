@@ -37,6 +37,25 @@ from cuunan.auth.permissions import (
 from cuunan.auth.scope import OUT_OF_SCOPE_HOUSEHOLD_VI, OUT_OF_SCOPE_VI, ScopeReason, UserScope
 from cuunan.cards.builder import TaskCard, revoke_card, update_card
 from cuunan.cards.builder import build_card as build_task_card
+from cuunan.comms.data_requests import (
+    ACK_TEMPLATE as DATA_REQUEST_ACK,
+)
+from cuunan.comms.data_requests import (
+    CHANNELS as DATA_REQUEST_CHANNELS,
+)
+from cuunan.comms.data_requests import (
+    FALLBACK_ACK_TEMPLATE as DATA_REQUEST_FALLBACK_ACK,
+)
+from cuunan.comms.data_requests import (
+    REPLY_WORKING_DAYS,
+    DataRequestReceipt,
+    add_working_days,
+    close_problem,
+    done_due,
+    is_data_request,
+    mentioned_tickets,
+    sounds_like_rescue,
+)
 from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, Recipient
 from cuunan.comms.outbound import ChannelAdapter, MemoryOutbox, OutboundItem, OutboundWorker
 from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult, last_seen_view
@@ -54,6 +73,9 @@ from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
     Channel,
+    DataRequestKind,
+    DataRequestOutcome,
+    DataRequestState,
     EvidenceType,
     Hazard,
     IncidentState,
@@ -77,6 +99,7 @@ from cuunan.domain.models import (
     ClosureLayer,
     ClosurePolygon,
     CommuneRiskScore,
+    DataSubjectRequest,
     DecisionLogEntry,
     DispatchPlan,
     DuplicateCandidate,
@@ -115,7 +138,7 @@ from cuunan.extraction import (
     Origin,
 )
 from cuunan.extraction.image_models import FlagConclusion
-from cuunan.extraction.rules import life_danger
+from cuunan.extraction.rules import analyse, life_danger
 from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
 from cuunan.fusion import (
     Deduplicator,
@@ -302,6 +325,10 @@ class NotFoundError(KeyError):
     pass
 
 
+class DataRequestStateError(RuntimeError):
+    """Thao tác trên phản ánh sai thứ tự (F28 T073): đóng khi chưa phản hồi, sửa khi đã đóng. API: 409."""
+
+
 class TeamActionError(ValueError):
     """Lỗi nghiệp vụ của nút hiện trường."""
 
@@ -417,6 +444,19 @@ def _template_version(template_id: str) -> dict[str, int]:
     """Phiên bản của mẫu trong bộ mẫu, cho cổng POL-002 và bản ghi ``OUTBOX`` (F16 US7)."""
     tpl = TEMPLATE_CATALOGUE.get(template_id)
     return {"template_version": tpl.version} if tpl is not None else {}
+
+
+def _data_request_view(request: DataSubjectRequest, now: datetime) -> dict[str, Any]:
+    """Một dòng của hàng phản ánh: không có khóa liên lạc, chỉ cờ có số hay không (contracts/kenh-phan-anh.md mục 3)."""
+    view = request.model_dump(mode="json", exclude={"contact_ref"})
+    view["has_contact"] = request.contact_ref is not None
+    view["reply_overdue"] = request.state == DataRequestState.MOI and now > request.reply_due_at
+    view["done_overdue"] = (
+        request.state != DataRequestState.DA_DONG
+        and request.done_due_at is not None
+        and now > request.done_due_at
+    )
+    return view
 
 
 def _latest_contact(inc: Incident) -> str | None:
@@ -677,6 +717,8 @@ class CommandCenter:
         # F16 T032, T033: câu trả lời ngắn qua bot đi qua bộ định tuyến trước hàng đợi tiếp nhận. Bản ghi câu trả lời
         # nằm trong kho (bản SQLite giữ qua lần khởi động); lời hỏi và lựa chọn đang chờ chỉ sống trong phiên.
         self._bot_reply_results: dict[tuple[Channel, str, str, str], RouteResult] = {}
+        # F28 T073: biên nhận phản ánh theo (kênh, khóa gửi lặp), chỉ sống trong phiên
+        self._data_request_receipts: dict[tuple[Channel, str], DataRequestReceipt] = {}
         self.reply_router = ReplyRouter(
             state_for=self._state_for_reply,
             apply_reply=self._apply_bot_reply,
@@ -896,7 +938,11 @@ class CommandCenter:
     def _new_ticket(self) -> str:
         while True:
             code = "".join(secrets.choice(TICKET_ALPHABET) for _ in range(6))
-            if code not in self.store.tickets and code not in self.intake_queue.codes:
+            if (
+                code not in self.store.tickets
+                and code not in self.intake_queue.codes
+                and all(r.ticket_code != code for r in self.store.data_requests.values())
+            ):
                 return code
 
     def _walk(
@@ -1158,16 +1204,22 @@ class CommandCenter:
         images: Sequence[ImageUpload] = (),
         idempotency_key: str | None = None,
         address: str | None = None,
-    ) -> IntakeReceipt | RouteResult:
+    ) -> IntakeReceipt | RouteResult | DataRequestReceipt:
         """Lưu tin và cấp mã phiếu trước khi trích xuất (F05 GĐ1, contracts/intake-http.md mục 1); tiến trình nền
         (``IntakeWorker`` gọi ``run_once``) xử lý theo thứ tự nhận. Gửi lặp cùng khóa trả lại biên nhận của lần đầu.
 
         F16 T033: trên kênh có bot (Zalo, SMS, Telegram), câu trả lời ngắn của người đã báo tin ("AN TOAN", "CON",
-        "15%", mã phiếu) đi qua ``ReplyRouter`` trước hàng đợi và trả ``RouteResult``: không thành tin mới, không gộp."""
+        "15%", mã phiếu) đi qua ``ReplyRouter`` trước hàng đợi và trả ``RouteResult``: không thành tin mới, không gộp.
+
+        F28 T073: tin bắt đầu bằng "phan anh" mà bộ quy tắc không thấy mối nguy nào thành phản ánh về dữ liệu cá nhân và
+        trả ``DataRequestReceipt`` (``contracts/kenh-phan-anh.md``)."""
         with self.store.lock:  # RLock: định tuyến và lưu tin là một bước, như ở nhánh gốc
             routed = self._route_reply(text, channel, phone, idempotency_key)
             if routed is not None:
                 return routed
+            request = self._route_data_request(text, channel, phone, idempotency_key)
+            if request is not None:
+                return request
             return self._enqueue(
                 text,
                 channel,
@@ -1234,6 +1286,206 @@ class CommandCenter:
         if key is not None:
             self._bot_reply_results[key] = routed
         return routed
+
+    # ------------------------------------------------------------------ F28 T073: kênh phản ánh
+    def _route_data_request(
+        self, text: str, channel: Channel, phone: str | None, idempotency_key: str | None
+    ) -> DataRequestReceipt | None:
+        """(Dưới khóa kho) Biên nhận nếu tin là phản ánh về dữ liệu cá nhân (contracts/kenh-phan-anh.md mục 1, 2);
+        ``None`` thì tin vào cổng tiếp nhận như thường. Tin có bất kỳ mối nguy nào theo bộ quy tắc luôn đi luồng cứu nạn,
+        để một lời kêu cứu không bao giờ nằm lại ở hàng phản ánh."""
+        if channel not in DATA_REQUEST_CHANNELS or not is_data_request(text):
+            return None
+        clean = to_nfc_clean(text)
+        findings = analyse(clean)
+        # Hazard.KHAC là nhãn bộ quy tắc gán khi không nhận ra mối nguy cụ thể, nên không tính; mối nguy cụ thể, nhóm dễ
+        # tổn thương hay từ ngữ kêu cứu đều giữ tin ở luồng cứu nạn.
+        if (
+            set(findings.hazards) - {Hazard.KHAC}
+            or findings.vulnerable
+            or sounds_like_rescue(clean)
+            or life_danger(clean)
+        ):
+            return None
+        key = (channel, idempotency_key) if idempotency_key else None
+        if key is not None and key in self._data_request_receipts:
+            return self._data_request_receipts[key]
+        redacted, refs = redact_phones(clean, self.vault)
+        contact = (
+            self.vault.store(phone) if phone and looks_like_phone(phone) else (refs[0] if refs else None)
+        )
+        at = self.now()
+        related = next((code for code in mentioned_tickets(clean) if self._ticket_issued(code)), None)
+        ticket = self._new_ticket()
+        ack_template, ack_vi, ack_sms = self._data_request_ack(ticket, channel, contact)
+        request = DataSubjectRequest(
+            request_id=new_id("dsr"),
+            ticket_code=ticket,
+            related_ticket=related,
+            channel=channel,
+            contact_ref=contact,
+            text=redacted,
+            received_at=at,
+            reply_due_at=add_working_days(at, REPLY_WORKING_DAYS),
+            ack_template=ack_template,
+        )
+        self.store.data_requests[request.request_id] = request
+        self.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="cong-tiep-nhan",
+            action="DSR:RECEIVED",
+            payload={
+                "request_id": request.request_id,
+                "ticket_code": ticket,
+                "channel": channel.value,
+                "pii_masked": len(refs),
+                "has_related_ticket": related is not None,
+                "ack_template": ack_template,
+            },
+            at=at,
+        )
+        receipt = DataRequestReceipt(request.request_id, ticket, ack_template, ack_vi, ack_sms)
+        if key is not None:
+            self._data_request_receipts[key] = receipt
+        return receipt
+
+    def _ticket_issued(self, code: str) -> bool:
+        """Mã phiếu đã cấp thật: của sự vụ, của tin đang chờ xử lý, đã ghi ở ``MSG:RECEIVED``, hay của một phản ánh."""
+        return (
+            code in self.store.tickets
+            or code in self.intake_queue.codes
+            or code in self._logged_ticket_codes().values()
+            or any(r.ticket_code == code for r in self.store.data_requests.values())
+        )
+
+    def _data_request_ack(
+        self, ticket: str, channel: Channel, contact: str | None
+    ) -> tuple[str | None, str | None, str | None]:
+        """Tin xác nhận qua cổng POL-002: mẫu riêng khi đã duyệt, chưa duyệt thì mẫu ``TIEP_NHAN`` đã duyệt."""
+        own = TEMPLATE_CATALOGUE.get(DATA_REQUEST_ACK)
+        template_id = DATA_REQUEST_ACK if own is not None and own.approved else DATA_REQUEST_FALLBACK_ACK
+        msg = render(template_id, ticket=ticket, channel=channel, contact_ref=contact)
+        action = ProposedAction(
+            action="GUI_TIN_DAN",
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="cong-tiep-nhan",
+            payload={
+                "template_id": template_id,
+                **_template_version(template_id),
+                "body_vi": msg.body_vi,
+                "slots": ["ticket"],
+            },
+        )
+        if not self.policy.check(action).allowed:
+            return None, None, None
+        return template_id, msg.body_vi, sms_text(msg)
+
+    def _data_request(self, request_id: str) -> DataSubjectRequest:
+        request = self.store.data_requests.get(request_id)
+        if request is None:
+            raise NotFoundError(request_id)
+        return request
+
+    def data_requests(self, actor: Actor) -> list[dict[str, Any]]:
+        """Hàng phản ánh, mới nhất trước; cờ quá hạn tính lúc đọc (contracts/kenh-phan-anh.md mục 3)."""
+        with self.store.lock:
+            self.check_role("data_request.handle", actor, None, "xem hàng phản ánh")
+            now = self.now()
+            return [_data_request_view(r, now) for r in reversed(self.store.data_requests.values())]
+
+    def respond_data_request(self, request_id: str, kind: DataRequestKind, actor: Actor) -> dict[str, Any]:
+        """Người xử lý đã liên hệ người phản ánh và xếp loại yêu cầu; hạn làm xong tính theo loại (mục 4)."""
+        with self.store.lock:
+            self.check_role("data_request.handle", actor, None, "phản hồi phản ánh")
+            request = self._data_request(request_id)
+            if request.state == DataRequestState.DA_DONG:
+                raise DataRequestStateError("Phản ánh này đã đóng")
+            now = self.now()
+            responded_at = request.responded_at or now
+            due = done_due(request.received_at, kind)
+            request = request.model_copy(
+                update={
+                    "state": DataRequestState.DA_PHAN_HOI,
+                    "kind": kind,
+                    "responded_at": responded_at,
+                    "done_due_at": due,
+                    "handled_by": actor.actor_id,
+                }
+            )
+            self.store.data_requests[request_id] = request
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="DSR:RESPONDED",
+                payload={
+                    "request_id": request_id,
+                    "kind": kind.value,
+                    "done_due_at": due.isoformat(),
+                    "late": responded_at > request.reply_due_at,
+                },
+                at=now,
+            )
+            return _data_request_view(request, now)
+
+    def close_data_request(
+        self, request_id: str, outcome: DataRequestOutcome, note: str | None, actor: Actor
+    ) -> dict[str, Any]:
+        """Đóng phản ánh đã phản hồi. Không làm theo yêu cầu thì ghi đã báo người yêu cầu thế nào (Luật 91/2025/QH15
+        Điều 13 khoản 3, Điều 14 khoản 5); ghi chú được che số, không vào nhật ký."""
+        with self.store.lock:
+            self.check_role("data_request.handle", actor, None, "đóng phản ánh")
+            request = self._data_request(request_id)
+            if request.state == DataRequestState.DA_DONG:
+                raise DataRequestStateError("Phản ánh này đã đóng")
+            kind, due = request.kind, request.done_due_at
+            if kind is None or due is None:
+                raise DataRequestStateError("Phản ánh chưa phản hồi: phản hồi và xếp loại trước khi đóng")
+            problem = close_problem(kind, outcome, note)
+            if problem is not None:
+                raise ValueError(problem)
+            now = self.now()
+            masked = (
+                redact_phones(to_nfc_clean(note).strip(), self.vault)[0] if note and note.strip() else None
+            )
+            request = request.model_copy(
+                update={
+                    "state": DataRequestState.DA_DONG,
+                    "outcome": outcome,
+                    "outcome_note": masked,
+                    "closed_at": now,
+                    "handled_by": actor.actor_id,
+                }
+            )
+            self.store.data_requests[request_id] = request
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="DSR:CLOSED",
+                payload={
+                    "request_id": request_id,
+                    "outcome": outcome.value,
+                    "late": now > due,
+                },
+                at=now,
+            )
+            return _data_request_view(request, now)
+
+    def data_request_contact(self, request_id: str, actor: Actor) -> str:
+        """Số thật để gọi lại người phản ánh: chỉ người chỉ huy, mỗi lần xem có một ``DSR:CONTACT_REVEALED``."""
+        with self.store.lock:
+            self.check_role("data_request.contact", actor, None, "xem số người phản ánh")
+            request = self._data_request(request_id)
+            phone = self.vault.reveal(request.contact_ref) if request.contact_ref is not None else None
+            if phone is None or not looks_like_phone(phone):
+                raise NotFoundError(f"{request_id}: không có số liên lạc")
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="DSR:CONTACT_REVEALED",
+                payload={"request_id": request_id},
+                at=self.now(),
+            )
+            return phone
 
     def accept_call(self, text: str, phone: str | None, actor: Actor) -> IntakeReceipt:
         """Cán bộ trực nhập một cuộc gọi (F05 T041, AC-F05-20): kênh hotline, số vào kho dữ liệu cá nhân, một bản ghi

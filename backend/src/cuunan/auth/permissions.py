@@ -83,6 +83,10 @@ PERMISSIONS: dict[str, Permission] = {
         # Nút dừng tự động hóa (F13 US6): dừng là hướng an toàn nên cả cán bộ trực được bấm; bật lại qua luật
         # POL-024 (chỉ chỉ huy), không qua bảng này.
         Permission("automation.stop", _DESK, "dừng tự động hóa", "F13"),
+        # F28 T073: hàng phản ánh của người có dữ liệu bị xử lý (Luật 91/2025/QH15 Điều 19 khoản 2 điểm d). Xem số để
+        # gọi lại chỉ người chỉ huy, vì đó là số thật trong kho dữ liệu cá nhân (contracts/kenh-phan-anh.md mục 3).
+        Permission("data_request.handle", _COMMANDER_ADMIN, "xử lý phản ánh về dữ liệu cá nhân", "F28"),
+        Permission("data_request.contact", (Role.CHI_HUY,), "xem số để gọi lại người phản ánh", "F28"),
         # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
         # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
         Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),

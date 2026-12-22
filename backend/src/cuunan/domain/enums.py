@@ -164,3 +164,29 @@ class Verdict(StrEnum):
     CHO_PHEP = "CHO_PHEP"
     HOI_NGUOI = "HOI_NGUOI"
     CHAN = "CHAN"
+
+
+# ------------------------------------------------------------------ F28 T073: kênh phản ánh của chủ thể dữ liệu
+class DataRequestKind(StrEnum):
+    """Loại yêu cầu của người có dữ liệu bị xử lý (Luật 91/2025/QH15 Điều 4 khoản 1); người xử lý chọn khi phản hồi."""
+
+    XEM = "xem"
+    SUA = "sua"
+    CUNG_CAP = "cung_cap"
+    HAN_CHE = "han_che"
+    PHAN_DOI = "phan_doi"
+    XOA = "xoa"
+    PHAN_ANH = "phan_anh"  # phản ánh, kiến nghị khác
+
+
+class DataRequestState(StrEnum):
+    MOI = "MOI"
+    DA_PHAN_HOI = "DA_PHAN_HOI"
+    DA_DONG = "DA_DONG"
+
+
+class DataRequestOutcome(StrEnum):
+    DA_THUC_HIEN = "da_thuc_hien"
+    # Luật 91/2025/QH15 Điều 10 khoản 1, Điều 14 khoản 2: hạn chế, phản đối, xóa không áp dụng khi xử lý theo Điều 19
+    KHONG_AP_DUNG_DIEU_19 = "khong_ap_dung_dieu_19"
+    KHONG_THUC_HIEN = "khong_thuc_hien"

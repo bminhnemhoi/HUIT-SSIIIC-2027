@@ -10,6 +10,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, fie
 from cuunan.domain.enums import (
     CallbackResult,
     Channel,
+    DataRequestKind,
+    DataRequestOutcome,
+    DataRequestState,
     LocationResolution,
     Priority,
     Role,
@@ -350,3 +353,51 @@ class ReauthOut(BaseModel):
 
     reauth_token: str
     expires_at: AwareDatetime
+
+
+# ------------------------------------------------------------------ F28 T073: kênh phản ánh (contracts/kenh-phan-anh.md)
+class DataRequestRespondIn(BaseModel):
+    """Người xử lý đã liên hệ người phản ánh và xếp loại yêu cầu."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: DataRequestKind
+
+
+class DataRequestCloseIn(BaseModel):
+    """Đóng phản ánh. Không làm theo yêu cầu thì ``note`` ghi đã báo người yêu cầu thế nào (ít nhất 10 ký tự)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    outcome: DataRequestOutcome
+    note: str | None = Field(default=None, max_length=500)
+
+
+class DataRequestOut(Strict):
+    """Một dòng của hàng phản ánh: không có khóa liên lạc, chỉ cờ ``has_contact``; chữ tin đã che số điện thoại."""
+
+    request_id: str
+    ticket_code: str
+    related_ticket: str | None
+    channel: Channel
+    text: str
+    received_at: datetime
+    reply_due_at: datetime
+    state: DataRequestState
+    kind: DataRequestKind | None
+    responded_at: datetime | None
+    done_due_at: datetime | None
+    outcome: DataRequestOutcome | None
+    outcome_note: str | None
+    closed_at: datetime | None
+    handled_by: str | None
+    ack_template: str | None
+    has_contact: bool
+    reply_overdue: bool
+    done_overdue: bool
+
+
+class DataRequestContactOut(Strict):
+    """Số thật để người chỉ huy gọi lại người phản ánh; mỗi lần xem có một bản ghi ``DSR:CONTACT_REVEALED``."""
+
+    phone: str

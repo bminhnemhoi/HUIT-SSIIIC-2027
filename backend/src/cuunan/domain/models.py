@@ -31,6 +31,9 @@ from cuunan.domain.enums import (
     ActorKind,
     CallbackResult,
     Channel,
+    DataRequestKind,
+    DataRequestOutcome,
+    DataRequestState,
     EvidenceType,
     Hazard,
     IncidentState,
@@ -497,6 +500,31 @@ class DispatchPlan(Strict):
         if len(teams) != len(set(teams)) and self.solver == "greedy":
             raise ValueError("phương án greedy không được giao một đội cho hai sự vụ")
         return self
+
+
+# ------------------------------------------------------------------ F28 T073: kênh phản ánh
+class DataSubjectRequest(Strict):
+    """Một phản ánh hay yêu cầu về dữ liệu cá nhân (Luật 91/2025/QH15 Điều 19 khoản 2 điểm d), theo
+    ``specs/028-transparency-pack/contracts/kenh-phan-anh.md`` mục 2. Không mang số thô: chỉ khóa của kho dữ liệu cá
+    nhân; chữ tin và ghi chú đã che số điện thoại."""
+
+    request_id: str
+    ticket_code: str
+    related_ticket: str | None = None
+    channel: Channel
+    contact_ref: str | None = None
+    text: str
+    received_at: datetime
+    reply_due_at: datetime
+    state: DataRequestState = DataRequestState.MOI
+    kind: DataRequestKind | None = None
+    responded_at: datetime | None = None
+    done_due_at: datetime | None = None
+    outcome: DataRequestOutcome | None = None
+    outcome_note: str | None = None
+    closed_at: datetime | None = None
+    handled_by: str | None = None
+    ack_template: str | None = None
 
 
 # ------------------------------------------------------------------ đầu ra & quản trị
