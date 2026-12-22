@@ -14,13 +14,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import khoi
 
 GOC = {}  # góc chụp riêng: id -> ((tên, hướng), ...)
-NUOC = {"ha-long", "cau-rong", "cau-can-tho", "hien-luong", "pa-uon", "chua-cau", "cau-kinh"}
+NUOC = {"ha-long", "cau-rong", "cau-can-tho", "hien-luong", "pa-uon", "chua-cau", "mui-ca-mau"}
 
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1 :]
     ds = {}
-    for m in ("mau_bac", "mau_trung", "mau_nam"):
+    for m in ("mau_bac", "mau_bac_2", "mau_trung", "mau_nam"):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py")):
             ds.update(importlib.import_module(m).MAU)
     ids = args[2].split(",") if len(args) > 2 else list(ds)
@@ -28,14 +28,14 @@ def main():
     hong = []
     for k in ids:
         t = time.time()
-        gan, xa = ds[k](False), ds[k](True)
-        dz = khoi.ha_day(gan)
-        khoi.ha_day(xa)
         path = os.path.join(args[0], k + ".bin")
         try:
+            gan, xa = ds[k](False), ds[k](True)
+            dz = khoi.ha_day(gan)
+            khoi.ha_day(xa)
             a, b = khoi.ghi(path, gan, xa)
         except AssertionError as e:
-            hong.append(str(e))
+            hong.append(f"{k}: {e}")
             continue
         print(f"DUNG {k} gan {a} xa {b} byte {os.path.getsize(path)} day {dz:.2f} {time.time() - t:.1f}s", flush=True)
         if len(args) > 1 and args[1] != "-":

@@ -173,7 +173,7 @@ def thap_cham(o, cx, cy, r, than, tang, dinh, cua=90, tien_sanh=2.4, ti=0.7, goc
         a = math.radians(h)
         rr, w = (ry, rx) if h % 180 == 0 else (rx, ry)
         f = o.mat(cx + math.sin(a) * rr, cy - math.cos(a) * rr, h)
-        for u in (-0.9, -0.62, 0.62, 0.9):
+        for u in (-0.9, -0.62, 0.62, 0.9) if not (o.xa and o.nhe) else ():
             o.tam(GACH_SANG, f, u * w, than * 0.15, w * 0.17, zc - than * 0.13, -0.3, 0.28)
         if h == cua:
             g = Khoi(o.xa)
@@ -200,9 +200,9 @@ def thap_cham(o, cx, cy, r, than, tang, dinh, cua=90, tien_sanh=2.4, ti=0.7, goc
             a = math.radians(h)
             rr, w = (y1, x1) if h % 180 == 0 else (x1, y1)
             f = o.mat(cx + math.sin(a) * rr, cy - math.cos(a) * rr, h)
-            if not o.xa or i == 0:
+            if not o.xa or (i == 0 and not o.nhe):
                 vom_lua(o, f, z + hh * 0.12, w * 0.85, hh * 0.85, 0.5 * k)
-        if goc:
+        if goc and not (o.xa and o.nhe and i):
             for sx in (-1, 1):
                 for sy in (-1, 1):
                     q = min(rx, ry) * k0 * 0.17

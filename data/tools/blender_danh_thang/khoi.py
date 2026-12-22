@@ -37,6 +37,12 @@ class Khoi(Solid):
         self.xa = xa
         self.nhe = False  # bản xa có rất nhiều mái: bỏ bờ mái, mái chỉ một đoạn dốc
 
+    def mat_ho(self, c, m):
+        """Một tam giác lẻ của mặt hở (địa hình); mặt ngoài ngược chiều kim đồng hồ."""
+        n = (c[1] - c[0]).cross(c[2] - c[0])
+        if n.length > 1e-9:
+            self.tri.append(([(Vector(q), n.normalized()) for q in c], m))
+
     def n(self, gan, xa):
         return xa if self.xa else gan
 
@@ -195,7 +201,7 @@ class Khoi(Solid):
 
     def bo_noc(self, m, cx, cy, a, b, ze, a2, b2, z2, cong, vong, r):
         """Bờ nóc và bốn bờ chảy của mai()."""
-        k = self.n(6, 1)
+        k = self.n(6, 2)
         for sx in (-1, 1):
             for sy in (-1, 1):
                 pts = []
