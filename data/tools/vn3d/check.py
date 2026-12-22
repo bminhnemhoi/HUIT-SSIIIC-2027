@@ -14,8 +14,9 @@ from pathlib import Path
 import mapbox_vector_tile
 import numpy as np
 import rasterio
-from common import HALF, OUT, SRC, lonlat, merc, region_box
+from common import HALF, OUT, SRC, lonlat, merc, region_box, tile_range, vn_tiles
 from houses import N14, SIZE, STAGE, Z, decode
+from mvt import connect
 from PIL import Image
 from pmtiles.reader import MmapSource, Reader, all_tiles
 from pmtiles.tile import zxy_to_tileid
@@ -63,6 +64,33 @@ def houses():
     ok("nhà: không trùng (cùng tâm và kích thước)", dup == 0, f"{dup} bản ghi")
     ok("nhà: bảng đếm z6-z13 khớp", all(v == n for v in low.values()))
     print(f"    ô z14: {len(sizes)}, trung vị {np.median(sizes) / 1024:.1f} KB, 95% {np.percentile(sizes, 95) / 1024:.0f} KB, lớn nhất {max(sizes) / 1024:.0f} KB")
+
+
+def raw_source():
+    """Đếm lại thẳng từ tệp Overture (DuckDB, tâm nền nhà) tại 20 ô nằm trọn trong Việt Nam, không qua bước lọc của houses.py."""
+    inside = vn_tiles(Z)[1]
+    a, b = tile_range(region_box(region), Z)[:2], tile_range(region_box(region), Z)[2:]
+    inside = inside[((inside >= a) & (inside <= b)).all(1)]
+    with (out / "houses.pmtiles").open("rb") as f:
+        rd = Reader(MmapSource(f))
+        pick, got = [], []
+        for x, y in np.random.default_rng(5).permutation(inside):
+            if q := rd.get(Z, int(x), int(y)):
+                pick.append((int(x), int(y)))
+                got.append(len(decode(gzip.decompress(q))))
+            if len(pick) == 20:
+                break
+    c = connect("1200MB", 4)
+    cond = []
+    for x, y in pick:
+        (w, s) = lonlat(x * SIZE - HALF, HALF - (y + 1) * SIZE)
+        (e, n) = lonlat((x + 1) * SIZE - HALF, HALF - y * SIZE)
+        cond.append(f"select {x} tx, {y} ty, {w!r}::double w, {s!r}::double s, {e!r}::double e, {n!r}::double n".replace("np.float64(", "").replace(")::", "::"))
+    c.execute("create table b as " + " union all ".join(cond))
+    have = dict(((x, y), n) for x, y, n in c.execute(f"""select tx, ty, count(*) from (select b.*, ST_Centroid(geometry) p from read_parquet('{(SRC / "buildings" / "part-*.parquet").as_posix()}') h
+        join b on h.x1>=b.w and h.x0<=b.e and h.y1>=b.s and h.y0<=b.n) where ST_X(p)>=w and ST_X(p)<e and ST_Y(p)>s and ST_Y(p)<=n group by all""").fetchall())
+    d = [abs(have.get(k, 0) - g) for k, g in zip(pick, got, strict=True)]
+    ok("nhà: 20 ô ngẫu nhiên khớp tệp nguồn thô", max(d) <= 1, f"{sum(got)} nhà trong ô, {sum(have.values())} trong nguồn, lệch lớn nhất {max(d)} (nhà có tâm đúng mép ô)")
 
 
 def dong_hoa():
@@ -162,6 +190,7 @@ def communes_json():
 
 
 houses()
+raw_source()
 if region in ("ca-nuoc", "66"):
     dong_hoa()
 terrain()
