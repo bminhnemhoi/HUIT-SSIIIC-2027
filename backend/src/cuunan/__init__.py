@@ -1,4 +1,4 @@
-"""cuunan — lõi xử lý của [Tên dự án].
+"""cuunan — lõi xử lý của Kairos.
 
 Nguyên tắc: AI đề xuất – con người quyết định – hệ thống chứng minh.
 Xem AGENTS.md ở gốc repo để biết các bất biến không được phá.

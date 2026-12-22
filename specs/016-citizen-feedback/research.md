@@ -136,7 +136,7 @@ phút cho tra cứu và trả lời cộng lại; vượt thì khóa 5 phút, tr
 
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định nếu chưa có |
 |---|---|---|---|
-| Q1 | Tên sản phẩm trong dòng tin tự động là gì sau PR đổi tên? | Vai A, Minh | Giữ chỗ giữ tên hiện tại |
+| Q1 | Tên sản phẩm trong dòng tin tự động là gì sau PR đổi tên? | Vai A, Minh | Giữ chỗ giữ tên hiện tại. Đã trả lời 22/12/2026: Vai A duyệt "(Tin tự động từ hệ thống hỗ trợ cứu nạn Kairos. Khẩn cấp gọi 112.)" |
 | Q2 | Ngưỡng "pin yếu" và khung chờ câu hỏi pin | Vai A | 20%, 10 phút. Đã trả lời 19/12/2026: Vai A duyệt 20%, hỏi tối đa một lần mỗi sự vụ |
 | Q3 | Bot Zalo của đội có gửi tin chủ động ngoài cửa sổ trả lời được không? | Luân, Minh (#2) | Không; ngoài cửa sổ thì rơi về SMS |
 | Q4 | Mẫu tin chủ động của nhà cung cấp nhắn tin có được duyệt trước Chung kết không? | Vai A (F30) | Không; chạy bản giả lập có nhãn "mô phỏng" |

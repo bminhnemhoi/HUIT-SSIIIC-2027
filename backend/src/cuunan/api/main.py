@@ -204,7 +204,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="[Tên dự án] — API điều phối cứu nạn",
+    title="Kairos — API điều phối cứu nạn",
     version=__version__,
     description="AI đề xuất – con người quyết định – hệ thống chứng minh. Bản GĐ0 (demo, dữ liệu tổng hợp).",
     lifespan=lifespan,

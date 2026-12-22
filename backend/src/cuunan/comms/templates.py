@@ -25,7 +25,7 @@ from cuunan.geo.ascii_fold import ascii_fold
 if TYPE_CHECKING:
     from cuunan.checkin.models import CheckInMessage
 
-FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn [Tên dự án]. Khẩn cấp gọi 112.)"
+FOOTER = "(Tin tự động từ hệ thống hỗ trợ cứu nạn Kairos. Khẩn cấp gọi 112.)"  # tên Vai A chốt 22/12/2026
 SMS_MAX = 160
 # Dòng tin tự động ngắn cho SMS; cùng câu với dòng của tin điểm danh mà Vai A đã duyệt ngày 19/12/2026.
 SMS_FOOTER = "Tin tu dong. Khan cap goi 112."
