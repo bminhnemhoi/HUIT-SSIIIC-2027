@@ -179,14 +179,14 @@ gửi được.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T043 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-20 (đỏ): sự vụ mới có dấu hiệu nguy hiểm tính mạng nhận `TIEP_NHAN` rồi `HUONG_DAN_CHO`; sự vụ không có dấu hiệu thì không nhận — backend/tests/test_citizen_feedback.py — DoD: test_wait_guidance_after_ack_for_life_threat đỏ
-- [ ] T044 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-21 (đỏ): trả lời "15%" sau tin `HOI_PIN` thì sự vụ có `last_seen` với pin 15 và giờ nhận; giao diện sự vụ có cờ pin yếu; mức ưu tiên và điểm không đổi — backend/tests/test_reply_router.py — DoD: test_battery_reply_sets_last_seen_not_priority đỏ
-- [ ] T045 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-22 (đỏ): không trả lời câu hỏi pin, quá 10 phút trên đồng hồ giả, không có tin `HOI_PIN` thứ hai trong cùng sự vụ — backend/tests/test_citizen_feedback.py — DoD: test_battery_asked_at_most_once đỏ
+- [x] T043 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-20 (đỏ): sự vụ mới có dấu hiệu nguy hiểm tính mạng nhận `TIEP_NHAN` rồi `HUONG_DAN_CHO`; sự vụ không có dấu hiệu thì không nhận — backend/tests/test_citizen_feedback.py — DoD: test_wait_guidance_after_ack_for_life_threat đỏ — Cập nhật 19/12 (Claude, Minh chưa rà): đỏ ở eb320bd (chưa có `HUONG_DAN_CHO`), xanh sau 29a25df; thêm ca không có dấu hiệu nguy hiểm thì không nhận (`test_no_wait_guidance_without_life_threat`) và ca người thân chỉ nhận hướng dẫn, không bị hỏi pin (`test_battery_question_goes_to_the_person_at_risk_only`) — bằng chứng: `backend/tests/test_citizen_feedback.py::test_wait_guidance_after_ack_for_life_threat`
+- [x] T044 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-21 (đỏ): trả lời "15%" sau tin `HOI_PIN` thì sự vụ có `last_seen` với pin 15 và giờ nhận; giao diện sự vụ có cờ pin yếu; mức ưu tiên và điểm không đổi — backend/tests/test_reply_router.py — DoD: test_battery_reply_sets_last_seen_not_priority đỏ — Cập nhật 19/12 (Claude, Minh chưa rà): đỏ ở eb320bd (`KeyError: 'last_seen'`), xanh sau 29a25df; kiểm cả sự kiện `incident.upserted` cho bàn trực, câu trả lời mới hơn ghi đè, đọc qua `GET /api/incidents/{id}`; cờ trên giao diện là T048 — bằng chứng: `backend/tests/test_reply_router.py::test_battery_reply_sets_last_seen_not_priority`, `test_battery_without_a_question_is_not_a_reply`
+- [x] T045 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-22 (đỏ): không trả lời câu hỏi pin, quá 10 phút trên đồng hồ giả, không có tin `HOI_PIN` thứ hai trong cùng sự vụ — backend/tests/test_citizen_feedback.py — DoD: test_battery_asked_at_most_once đỏ — Cập nhật 19/12 (Claude, Minh chưa rà): đỏ ở eb320bd, xanh sau 29a25df; đồng hồ giả qua 11 phút, tin mới của cùng người vào cùng sự vụ chỉ kéo theo tin xác nhận — bằng chứng: `backend/tests/test_citizen_feedback.py::test_battery_asked_at_most_once`
 
 ### Cài đặt
 
-- [ ] T046 [US6] [GĐ1] [Vai B] [~1h] Mẫu `HUONG_DAN_CHO`, `HOI_PIN`; gửi sau tin xác nhận khi sự vụ có dấu hiệu nguy hiểm tính mạng; ghi `reply_prompt` — backend/src/cuunan/comms/notifier.py — DoD: T043, T045 xanh
-- [ ] T047 [US6] [GĐ1] [Vai B] [~2h] `LastSeen`, bảng `incident_last_seen`, trường chỉ đọc `last_seen` trong giao diện sự vụ — backend/src/cuunan/comms/models.py — DoD: T044 xanh; F11 không đọc bảng này
+- [x] T046 [US6] [GĐ1] [Vai B] [~1h] Mẫu `HUONG_DAN_CHO`, `HOI_PIN`; gửi sau tin xác nhận khi sự vụ có dấu hiệu nguy hiểm tính mạng; ghi `reply_prompt` — backend/src/cuunan/comms/notifier.py — DoD: T043, T045 xanh — Cập nhật 19/12 (Claude, Minh chưa rà): làm ở `CommandCenter._wait_guidance` (`backend/src/cuunan/service/center.py`), gọi sau tin xác nhận trong `step_notify`, không ở notifier.py: tin xác nhận gửi từ đây. Luật kích hoạt là có luật `R_TINH_MANG_*` trong quyết định xếp mức. Mỗi câu một lần mỗi sự vụ bằng khóa chống lặp trong nhật ký. `HOI_PIN` chỉ theo tin do chính người gặp nạn gửi qua kênh trả lời được và ghi `reply_prompt` (Claude đề xuất, chờ Minh chốt) — bằng chứng: T043, T045 xanh ở 29a25df
+- [x] T047 [US6] [GĐ1] [Vai B] [~2h] `LastSeen`, bảng `incident_last_seen`, trường chỉ đọc `last_seen` trong giao diện sự vụ — backend/src/cuunan/comms/models.py — DoD: T044 xanh; F11 không đọc bảng này — Cập nhật 19/12 (Claude, Minh chưa rà): `LastSeen` ở `backend/src/cuunan/comms/replies.py`; bảng `last_seen` của kho (SQLite giữ qua lần khởi động, một dòng mỗi sự vụ); `last_seen` chỉ đọc trong `incident_view` kèm `low_battery` khi pin ≤ 20%; xếp mức không đọc bảng này. Chưa có vị trí riêng trong `LastSeen` (nguồn `ghim_vi_tri`, `tin_moi`): vị trí sự vụ vẫn hiện như cũ. Khi làm, phát hiện và sửa lỗi kho SQLite không ghi được câu trả lời ngắn (PR #197) — bằng chứng: T044 xanh; `backend/tests/store/test_store_contract.py::test_last_seen_keeps_one_row_per_incident`
 - [ ] T048 [US6] [GĐ1] [Vai D] [~1h] Cờ "pin yếu" và dòng "lần cuối thấy" trong chi tiết sự vụ (phối hợp chủ F12) — web/src/components/console/incident-detail.tsx — DoD: kiểm thử giao diện đọc được cờ; `pnpm lint && pnpm typecheck` sạch
 
 **Điểm dừng**: User Story 6 kiểm được độc lập.
@@ -197,17 +197,17 @@ gửi được.
 
 **Mục tiêu**: câu chữ là dữ liệu có phiên bản và người duyệt; mẫu chưa duyệt không đi; trang tra cứu chặn dò mã.
 
-**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_templates.py tests/test_api.py -k "template or bruteforce"`
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_templates.py tests/test_ticket_ratelimit.py -k "template or bruteforce"`
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T049 [P] [US7] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-23 (đỏ): bộ mẫu có một mẫu thiếu người duyệt thì cổng chính sách trả `HOI_NGUOI` và hộp thư đi không có tin; mẫu đã duyệt thì bản ghi `OUTBOX` có `template_id` và `template_version` — backend/tests/test_templates.py — DoD: test_unapproved_template_needs_human đỏ
+- [x] T049 [P] [US7] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F16-23 (đỏ): bộ mẫu có một mẫu thiếu người duyệt thì cổng chính sách trả `HOI_NGUOI` và hộp thư đi không có tin; mẫu đã duyệt thì bản ghi `OUTBOX` có `template_id` và `template_version` — backend/tests/test_templates.py — DoD: test_unapproved_template_needs_human đỏ — Cập nhật 19/12 (Claude, Minh chưa rà): đỏ ở ffa3232 (`ImportError: CATALOGUE`), xanh sau 7267469; thêm kiểm thử POL-002 theo phiên bản và người duyệt, và kiểm bộ nạp từ chối mẫu sai — bằng chứng: `backend/tests/test_templates.py::test_unapproved_template_needs_human`, `test_approved_template_logs_id_and_version`, `backend/tests/policy/test_pol_002_citizen_template.py::test_message_from_another_template_version_needs_human`; 9/9 lượt cố ý phá đều đỏ
 - [x] T050 [P] [US7] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F16-24 (đỏ): 11 mã khác nhau trong một phút từ một địa chỉ thì lần thứ 11 trả 429 với câu có "112", điểm trả lời dùng chung giới hạn — backend/tests/test_api.py — DoD: test_ticket_bruteforce_locked đỏ. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #84 (tests/test_ticket_ratelimit.py, đỏ rồi xanh); đánh [x] khi #84 gộp — bằng chứng: không đỏ trước; xanh trên nhánh chung (fe1e9d8); thử làm hỏng ngày 17/12, không commit: bộ giới hạn dò mã không khóa khi gặp mã khác nhau thứ 11 (ở api/ratelimit.py) thì `tests/test_ticket_ratelimit.py::test_ticket_bruteforce_locked` đỏ (quy tắc đánh dấu của Vai A ngày 17/12)
 
 ### Cài đặt
 
-- [ ] T051 [US7] [GĐ1] [Vai B] [~2h] Tệp bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` và bộ nạp kiểm bằng `MessageTemplate`; `APPROVED_TEMPLATES` đọc từ tệp — backend/src/cuunan/comms/templates.py — DoD: T049 phần nhật ký xanh; T035 vẫn xanh
-- [ ] T052 [US7] [GĐ1] [Vai B] [~1h] POL-002 trả `HOI_NGUOI` cho mẫu thiếu người duyệt (phối hợp chủ F18) — backend/src/cuunan/policy/rules/pol_002_citizen_template.py — DoD: T049 xanh; kiểm thử POL-002 cũ vẫn xanh
+- [x] T051 [US7] [GĐ1] [Vai B] [~2h] Tệp bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` và bộ nạp kiểm bằng `MessageTemplate`; `APPROVED_TEMPLATES` đọc từ tệp — backend/src/cuunan/comms/templates.py — DoD: T049 phần nhật ký xanh; T035 vẫn xanh — Cập nhật 19/12 (Claude, Minh chưa rà): `data/reference/mau-tin-nguoi-dan.toml` (12 mẫu) và `load_catalogue` kiểm bằng `MessageTemplate`; bản SMS phải đúng là câu có dấu bỏ dấu, kết bằng dòng tin tự động; `APPROVED_TEMPLATES` dựng từ tệp. Bảng câu chữ trong `feedback_templates.py` bỏ, đọc từ bộ mẫu — bằng chứng: T049 phần nhật ký xanh; T035 (`test_every_template_sms_fits_160_ascii`) vẫn xanh
+- [x] T052 [US7] [GĐ1] [Vai B] [~1h] POL-002 trả `HOI_NGUOI` cho mẫu thiếu người duyệt (phối hợp chủ F18) — backend/src/cuunan/policy/rules/pol_002_citizen_template.py — DoD: T049 xanh; kiểm thử POL-002 cũ vẫn xanh — Cập nhật 19/12 (Claude, Minh chưa rà): POL-002 trả `HOI_NGUOI` khi mẫu không có người duyệt hoặc tin mang phiên bản khác bản đã duyệt; nâng phiên bản bộ luật — bằng chứng: T049 xanh; kiểm thử POL-002 cũ vẫn xanh
 - [x] T053 [US7] [GĐ1] [Vai B] [~1.5h] Giới hạn theo cửa sổ trượt, khóa là băm địa chỉ người gọi, cho tra cứu và trả lời — backend/src/cuunan/api/ratelimit.py — DoD: T050 xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #84 (api/ratelimit.py, cửa sổ trượt 60 giây, 10 mã khác nhau, khóa theo băm địa chỉ) — bằng chứng: backend/tests/test_ticket_ratelimit.py::test_ticket_bruteforce_locked; xanh trên CI của feat/khung-du-an ở 9a32c5b
 
 **Điểm dừng**: User Story 7 kiểm được độc lập.
@@ -218,7 +218,7 @@ gửi được.
 
 - [ ] T054 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md ở chế độ OFFLINE sau khi xong GĐ0, điền dòng "Sau sửa GĐ0" của bảng R-07, cập nhật mục Hiện trạng của spec — specs/016-citizen-feedback/research.md — DoD: bảng đủ hai dòng; mọi việc GĐ0 đã tick có bằng chứng
 - [ ] T055 [GĐ0] [Vai A] [~0.5h] Khai báo phần dùng AI khi viết spec và mã GĐ0 của F16 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F16 ngày 10–11/12/2026
-- [ ] T056 [GĐ1] [Vai A] [~1h] Duyệt câu chữ mọi mẫu mới (có dấu và SMS), danh sách từ khóa trả lời, ngưỡng pin; ghi người duyệt và ngày vào bộ mẫu — data/reference/mau-tin-nguoi-dan.toml — DoD: không mẫu nào thiếu người duyệt; Q2, Q5 ở research.md có câu trả lời
+- [ ] T056 [GĐ1] [Vai A] [~1h] Duyệt câu chữ mọi mẫu mới (có dấu và SMS), danh sách từ khóa trả lời, ngưỡng pin; ghi người duyệt và ngày vào bộ mẫu — data/reference/mau-tin-nguoi-dan.toml — DoD: không mẫu nào thiếu người duyệt; Q2, Q5 ở research.md có câu trả lời — Cập nhật 19/12 (Claude, Minh chưa rà): Vai A đã duyệt ngày 19/12/2026 câu chữ 12 mẫu (10 mẫu đang chạy giữ nguyên chữ, bản 1; `HUONG_DAN_CHO`, `HOI_PIN` nguyên văn), cách làm bản SMS (câu có dấu bỏ dấu, kết bằng "Tin tu dong. Khan cap goi 112.") và ngưỡng pin 20%; đã ghi `approved_by = "vai_a"`, `approved_on = 2026-12-19` vào bộ mẫu. Còn Q5 (từ khóa phương ngữ) chờ Vai C, Luân
 - [ ] T057 [GĐ1] [Vai E] [~1h] Đo SC-004 trên bộ 30 câu trả lời ngắn tổng hợp và SC-005 với bộ nối giả lập lỗi 20%; ghi kết quả — specs/016-citizen-feedback/research.md — DoD: có bảng số đo kèm commit; số chưa đạt ghi rõ, không làm tròn lên
 - [ ] T058 [GĐ1] [Vai B] [~0.5h] Khai báo AI phần GĐ1 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F16 GĐ1; không thêm phụ thuộc mới ngoài thư viện Postgres dùng chung với F05
 
@@ -328,7 +328,7 @@ Tuần 4 (03–07/01): hướng dẫn chờ, pin, bộ mẫu, chặn dò mã, đ
 | AC-F16-21 | `backend/tests/test_reply_router.py::test_battery_reply_sets_last_seen_not_priority` | T044, T047, T048 |
 | AC-F16-22 | `backend/tests/test_citizen_feedback.py::test_battery_asked_at_most_once` | T045, T046 |
 | AC-F16-23 | `backend/tests/test_templates.py::test_unapproved_template_needs_human` | T049, T051, T052 |
-| AC-F16-24 | `backend/tests/test_api.py::test_ticket_bruteforce_locked` | T050, T053 |
+| AC-F16-24 | `backend/tests/test_ticket_ratelimit.py::test_ticket_bruteforce_locked` | T050, T053 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
