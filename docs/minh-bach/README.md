@@ -21,6 +21,7 @@ Trang này liệt kê các hồ sơ chứng minh Kairos làm đúng điều nó 
 | Chính sách lưu giữ, bản nháp | `chinh-sach-luu-giu.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | Vai A duyệt bốn thời hạn (30 ngày cho dữ liệu cá nhân, 12 tháng cho nhật ký); các thời hạn khác chưa duyệt. Thời hạn giữ `[Mục tiêu]` vì phần lớn loại dữ liệu chưa có cơ chế xóa theo hạn |
 | Ghi công nguồn bên thứ ba, bản nháp | `ghi-cong.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_attribution_sources_listed` (tệp hiển thị phải chứa đúng chuỗi ghi công) | Vai D chưa rà; ba khoảng hở ở trang Toàn quốc |
 | Quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân, bản nháp | `quy-trinh-su-co.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_incident_procedure_steps_are_actionable`, `backend/tests/test_transparency_pack.py::test_check_dpia_reports_incident_step_without_deadline`; lệnh `check --only dpia` | Claude soạn 23/12/2026 (F28 T072); Vai A chưa duyệt; mốc nội bộ là đề xuất, mốc 72 giờ là của luật |
+| Kênh phản ánh của người có dữ liệu bị xử lý | `../../specs/028-transparency-pack/contracts/kenh-phan-anh.md`; `GET /api/data-requests` | Kiểm thử: `backend/tests/test_data_requests.py` (41 ca) | F28 T073; Vai A chọn làm trong hệ thống ngày 23/12/2026; câu chữ tin xác nhận `PHAN_ANH_DA_NHAN` chờ duyệt; màn hình hàng phản ánh là việc của Vai D |
 | Biên bản tập hỏi đáp pháp lý, bản chuẩn bị | `bien-ban-hoi-dap-phap-ly.md` | Đọc tay: mỗi câu pháp lý của báo cáo dự án mục 12 và của bộ hỏi đáp vấn đáp chỉ tới một mục của gói | Vai A chưa tập (F28 T071); hai khoảng hở thành T072, T073 |
 | Datasheet | `data/scenarios/*/datasheet.md`, `data/reference/datasheet.md`, `eval/cases/datasheet.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_datasheet_for_every_dataset` | Nhãn của kịch bản chưa được hai người rà |
 
@@ -35,5 +36,6 @@ luật chính sách (`docs/POLICY.md`), quyết định về nhật ký chuỗi 
 | Vai A duyệt DPIA | F28 T034 | |
 | Vai A tập trả lời câu hỏi pháp lý, ghi vào biên bản | F28 T071 | |
 | Vai A duyệt quy trình xử lý sự cố | F28 T072 đã có bản nháp | Mốc nội bộ, cách hiểu "sự cố nghiêm trọng" |
-| Cơ chế tiếp nhận phản ánh của người có dữ liệu bị xử lý | F28 T073 | Luật 91/2025/QH15 Điều 19 khoản 2 điểm d |
+| Vai A duyệt câu chữ tin xác nhận phản ánh `PHAN_ANH_DA_NHAN` và thời hạn lưu phản ánh 12 tháng | F28 T073 đã có mã | Tới lúc duyệt, tin phản ánh nhận câu của `TIEP_NHAN` |
+| Màn hình hàng phản ánh trên bàn trực | Vai D | Dữ liệu ở `GET /api/data-requests` |
 | Hồ sơ tự phân loại hoàn chỉnh, đánh giá sự phù hợp, thông báo cơ quan có thẩm quyền | GĐ2+, ngoài F28 | trước khi đưa vào sử dụng thật (Luật 134/2025/QH15 Điều 10 khoản 1, 3; Điều 13 khoản 1) |

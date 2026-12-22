@@ -140,3 +140,13 @@ slots = ["codes"]
 allowed_states = []
 approved_by = "vai_a"
 approved_on = 2026-12-19
+
+[[mau]]
+# F28 T073: xác nhận đã nhận tin phản ánh về dữ liệu cá nhân (contracts/kenh-phan-anh.md mục 2). Claude đề xuất ngày
+# 23/12/2026, chờ Vai A duyệt câu chữ; trước khi duyệt, tin phản ánh nhận câu của TIEP_NHAN.
+id = "PHAN_ANH_DA_NHAN"
+version = 1
+body_vi = "Đã nhận phản ánh về dữ liệu cá nhân, mã {ticket}. Ban Chỉ huy xã sẽ trả lời trong 2 ngày làm việc qua số bạn để lại."
+sms = "Da nhan phan anh ve du lieu ca nhan, ma {ticket}. Ban Chi huy xa se tra loi trong 2 ngay lam viec qua so ban de lai. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []

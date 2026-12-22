@@ -19,6 +19,7 @@ from cuunan.cards.builder import TaskCard
 from cuunan.comms.outbound import MemoryOutbox
 from cuunan.domain.models import (
     CitizenMessage,
+    DataSubjectRequest,
     DispatchPlan,
     Incident,
     NeedsReviewItem,
@@ -80,6 +81,8 @@ class MemoryStore:
     citizen_replies: dict[str, CitizenReply] = field(default_factory=dict)
     # F16 T047: "lần cuối thấy" theo sự vụ (bảng incident_last_seen), một dòng mỗi sự vụ
     last_seen: dict[str, LastSeen] = field(default_factory=dict)
+    # F28 T073: phản ánh của người có dữ liệu bị xử lý (contracts/kenh-phan-anh.md mục 2)
+    data_requests: dict[str, DataSubjectRequest] = field(default_factory=dict)
     alerts_sent: set[str] = field(default_factory=set)
     # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
     # quả của lần đó theo msg_id, để lần lặp trả lại đúng mã phiếu. Khóa gồm cả kênh: cùng update_id ở hai kênh là
@@ -177,6 +180,7 @@ class MemoryStore:
                 self.ingest_results,
                 self.citizen_replies,
                 self.last_seen,
+                self.data_requests,
             ):
                 table.clear()
             self.outbox.clear()

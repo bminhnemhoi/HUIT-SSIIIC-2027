@@ -25,6 +25,7 @@ from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_communes import router as communes_router
+from cuunan.api.routes_data_requests import router as data_requests_router
 from cuunan.api.routes_fields import router as fields_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
@@ -58,6 +59,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
 from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.comms.data_requests import DataRequestReceipt
 from cuunan.comms.outbound import OutboundStatus
 from cuunan.comms.outbound import statuses as outbound_statuses
 from cuunan.comms.replies import RouteResult
@@ -248,6 +250,7 @@ class _ConfiguredCORS(CORSMiddleware):
 
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
+app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(communes_router)  # F12 T041
 app.include_router(households_router)  # F12 T047
 app.include_router(checkins_router)  # F32
@@ -560,6 +563,8 @@ def post_message(
     )
     if isinstance(receipt, RouteResult):
         raise RuntimeError("cổng web không định tuyến câu trả lời bot")
+    if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
+        return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
     return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
 

@@ -36,6 +36,7 @@ from cuunan.comms.outbound import OutboundItem
 from cuunan.comms.replies import CitizenReply, LastSeen
 from cuunan.domain.models import (
     CitizenMessage,
+    DataSubjectRequest,
     DispatchPlan,
     ExtractedRequest,
     Incident,
@@ -232,6 +233,7 @@ class SqliteStore(MemoryStore):
             ("tickets", str, False),
             ("citizen_replies", CitizenReply, False),  # F16 T032: câu trả lời ngắn của người dân
             ("last_seen", LastSeen, True),  # F16 T047: một dòng mỗi sự vụ, tin mới hơn ghi đè
+            ("data_requests", DataSubjectRequest, True),  # F28 T073: phản ánh đổi trạng thái khi được xử lý
         ):
             table: dict[str, Any] = getattr(self, name)
             self.attach(name, kind, lambda t=table: t, table.update, mutable=mutable)
