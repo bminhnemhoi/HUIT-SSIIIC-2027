@@ -15,12 +15,15 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
+from cuunan.comms.replies import CitizenReply
 from cuunan.domain import models
 from cuunan.domain.enums import Channel, TeamMode
 from cuunan.domain.models import CitizenMessage, RawMessage, Team
+from cuunan.service import CommandCenter
 from cuunan.store import MemoryStore
 from cuunan.store.sqlite import SqliteStore, StoreError
 from cuunan.store.vault import SqliteVault
+from tests.durable_tools import durable, kill
 
 AT = datetime(2025, 11, 19, 21, 0, tzinfo=UTC)
 SRC = Path(__file__).resolve().parents[2] / "src" / "cuunan"
@@ -139,6 +142,34 @@ def test_everything_written_under_the_lock_survives(reopen):
     assert [m.body_vi for m in again.outbox] == ["câu 1", "câu 2"]
     assert again.idempotency == {("web", "khóa"): ("m1", "dau-van")}
     assert again.alerts_sent == {"sv-1"}
+
+
+def test_a_citizen_reply_survives_with_everything_else(reopen):
+    """Câu trả lời ngắn của người dân (F16 T032) ghi được xuống đĩa: một kiểu chưa dựng xong mà làm hỏng lần ghi thì cả
+    giao dịch hỏng theo, mã phiếu và mọi thay đổi khác cùng lần giữ khóa cũng mất."""
+    store = reopen()
+    received = CitizenReply("reply-1", "sv-1", "ref-1", "pin", Channel.ZALO, AT, battery_pct=15)
+    with store.lock:
+        store.tickets["ABC234"] = "sv-1"
+        store.citizen_replies["reply-1"] = received
+    assert store.write_ok
+    again = reopen()
+    assert again.tickets == {"ABC234": "sv-1"}
+    assert again.citizen_replies == {"reply-1": received}
+
+
+def test_every_part_of_a_durable_center_has_a_complete_schema(settings, tmp_path):
+    """Mọi phần mà bàn trực đăng ký vào kho SQLite có lược đồ Pydantic dựng xong (kiểu nhập chỉ khi kiểm kiểu thì không
+    dựng được, và lần ghi đầu tiên có phần đó sẽ hỏng cả giao dịch)."""
+    center = CommandCenter(durable(settings, state_dir=tmp_path), use_configured_client=False)
+    try:
+        assert isinstance(center.store, SqliteStore)
+        parts = center.store._parts
+        assert "citizen_replies" in parts
+        incomplete = sorted(name for name, part in parts.items() if not part._type.pydantic_complete)
+        assert incomplete == []
+    finally:
+        kill(center)
 
 
 def test_no_field_hidden_from_the_api_is_lost_on_disk(reopen):
