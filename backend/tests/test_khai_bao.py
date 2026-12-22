@@ -42,7 +42,16 @@ MODULE_TO_PACKAGE: dict[str, str] = {
 
 # Thư viện gọi mạng và các lời gọi tạo kết nối hoặc gửi yêu cầu. Nhập ``httpx`` chỉ để khai kiểu hay bắt lỗi thì không
 # tính là gọi dịch vụ.
-NET_LIBRARIES = ("httpx", "requests", "anthropic", "openai", "urllib.request", "http.client", "socket")
+NET_LIBRARIES = (
+    "httpx",
+    "requests",
+    "anthropic",
+    "openai",
+    "urllib.request",
+    "http.client",
+    "socket",
+    "opentelemetry.exporter.otlp.proto.http.trace_exporter",
+)
 NET_CALLS = frozenset(
     {
         "Client",
@@ -65,6 +74,7 @@ NET_CALLS = frozenset(
         "HTTPSConnection",
         "socket",
         "create_connection",
+        "OTLPSpanExporter",
     }
 )
 
@@ -198,7 +208,8 @@ def usage_mismatches(text: str, root: Path, lock_names: set[str]) -> list[str]:
 
 
 def outbound_callers(src: Path) -> set[str]:
-    """Mô-đun (``backend/src/cuunan/…``) tạo máy khách mạng hoặc gửi yêu cầu bằng một thư viện gọi mạng."""
+    """Mô-đun (``backend/src/cuunan/…``) tạo máy khách mạng, gửi yêu cầu, hoặc kế thừa lớp máy khách của một thư
+    viện gọi mạng."""
     found = set()
     for file in sorted(src.rglob("*.py")):
         tree = ast.parse(file.read_text(encoding="utf-8"))
@@ -212,17 +223,19 @@ def outbound_callers(src: Path) -> set[str]:
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module in NET_LIBRARIES:
                 for alias in node.names:
                     members[alias.asname or alias.name] = alias.name
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
+        targets = [n.func for n in ast.walk(tree) if isinstance(n, ast.Call)]
+        targets += [base for n in ast.walk(tree) if isinstance(n, ast.ClassDef) for base in n.bases]
+        for func in targets:
             while isinstance(func, ast.Attribute) and isinstance(func.value, ast.Attribute):
                 func = func.value
-            if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
-                if func.value.id in modules and func.attr in NET_CALLS:
-                    found.add(f"backend/src/{file.relative_to(src.parent).as_posix()}")
-            elif isinstance(func, ast.Name) and members.get(func.id) in NET_CALLS:
+            if (
+                isinstance(func, ast.Attribute)
+                and isinstance(func.value, ast.Name)
+                and func.value.id in modules
+                and func.attr in NET_CALLS
+            ) or (isinstance(func, ast.Name) and members.get(func.id) in NET_CALLS):
                 found.add(f"backend/src/{file.relative_to(src.parent).as_posix()}")
+                break
     return found
 
 
@@ -309,6 +322,10 @@ def _fake_tree(tmp_path: Path) -> Path:
     (src / "goi" / "an.py").write_text(
         "from requests import Session\nimport yaml\n\n\ndef send():\n    return Session()\n", encoding="utf-8"
     )
+    (src / "goi" / "lop.py").write_text(
+        "def build():\n    from requests import Session\n\n    class Own(Session):\n        pass\n\n    return Own\n",
+        encoding="utf-8",
+    )
     (src / "goi" / "kieu.py").write_text(
         "import httpx\n\n\ndef is_http(e):\n    return isinstance(e, httpx.HTTPStatusError)\n",
         encoding="utf-8",
@@ -350,10 +367,15 @@ def test_fake_tree_usage_mismatch_flagged(tmp_path: Path) -> None:
 
 def test_fake_tree_outbound_module_flagged(tmp_path: Path) -> None:
     src = _fake_tree(tmp_path)
-    assert outbound_callers(src) == {"backend/src/cuunan/goi/khai.py", "backend/src/cuunan/goi/an.py"}
+    assert outbound_callers(src) == {
+        "backend/src/cuunan/goi/khai.py",
+        "backend/src/cuunan/goi/an.py",
+        "backend/src/cuunan/goi/lop.py",
+    }
     problems = undeclared_outbound(_FAKE_DECLARATION, src)
-    assert problems == [
-        "KHAI BÁO: mô-đun backend/src/cuunan/goi/an.py gọi dịch vụ ngoài nhưng mục 4 không có đường dẫn này"
+    assert [p.split()[3] for p in problems] == [
+        "backend/src/cuunan/goi/an.py",
+        "backend/src/cuunan/goi/lop.py",
     ]
 
 
