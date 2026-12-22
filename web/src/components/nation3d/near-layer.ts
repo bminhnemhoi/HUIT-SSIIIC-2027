@@ -791,7 +791,11 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     /** Gọi mỗi khung hình, trước khi vẽ khối gọn. `c`: tâm màn theo Mercator; `up`: Mercator trên một mét chiều cao. */
     update(renderer: WebGLRenderer, main: ArrayLike<number>, c: Point, up: number, zoom: number): boolean {
       if (!placed || Math.hypot(c.x - origin.x, c.y - origin.y) / unit > REBASE_M) {
-        if (zoom < 14) return false;
+        if (zoom < 14) {
+          // Bay thẳng tới nơi khác ở mức nhìn xa: cảnh gần của chỗ cũ phải ẩn ngay, không thì nó dính theo tâm nhìn.
+          scene.visible = false;
+          return false;
+        }
         rebase(c);
       }
       camera.projectionMatrix.fromArray(main as number[]).multiply(m.makeTranslation(origin.x, origin.y, 0)).multiply(m.makeScale(unit, -unit, up));

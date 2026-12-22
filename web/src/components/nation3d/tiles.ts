@@ -49,6 +49,29 @@ export function parseHouseTile(buf: ArrayBuffer): HouseTile {
   return { n, x, y, length, width, height, angle, measured, seed };
 }
 
+/** Giữ lại những căn nhà thỏa điều kiện. */
+export function keepHouses(h: HouseTile, ok: (i: number) => boolean): HouseTile {
+  const keep = Array.from({ length: h.n }, (_, i) => i).filter(ok);
+  if (keep.length === h.n) return h;
+  const f = (a: Float32Array) => Float32Array.from(keep, (i) => a[i]);
+  const b = (a: Uint8Array) => Uint8Array.from(keep, (i) => a[i]);
+  return { n: keep.length, x: f(h.x), y: f(h.y), length: f(h.length), width: f(h.width), height: f(h.height), angle: f(h.angle), measured: b(h.measured), seed: b(h.seed) };
+}
+
+const SLAB_M = 90;
+const SLAB_RELIEF_M = 15;
+/** Khối dài trên 90 m mà bốn góc chênh nhau trên 15 m là nền nhà nhận nhầm trên sườn núi. `side`: bề ngang ô (m); `z`: độ cao tại (x, y) của ô. */
+export const withoutSlopeSlabs = (h: HouseTile, side: number, z: (x: number, y: number) => number) =>
+  keepHouses(h, (i) => {
+    if (h.length[i] < SLAB_M || h.measured[i]) return true;
+    const [c, s] = [Math.cos(h.angle[i]), Math.sin(h.angle[i])];
+    const at = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([p, q]) => {
+      const [a, b] = [(p * h.length[i]) / 2, (q * h.width[i]) / 2];
+      return z(h.x[i] + (a * c - b * s) / side, h.y[i] - (a * s + b * c) / side);
+    });
+    return Math.max(...at) - Math.min(...at) < SLAB_RELIEF_M;
+  });
+
 /**
  * Độ cao (m) trong ô terrarium 256 điểm. MapLibre đặt điểm thứ i đúng ở vị trí i/256 của ô, nên lấy mẫu theo đúng cách đó
  * để chân nhà trùng mặt đất đang vẽ.

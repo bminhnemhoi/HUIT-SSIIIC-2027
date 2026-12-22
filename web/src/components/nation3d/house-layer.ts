@@ -6,8 +6,10 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from
 import type { PMTiles } from "pmtiles";
 import { BufferAttribute, Camera, Color, DoubleSide, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, LessDepth, Matrix4, Mesh, Scene, ShaderMaterial, Sphere, Vector3, Vector4, WebGLRenderer } from "three";
 import { SKY, SUN } from "@/components/province3d/palette";
-import { DEM_Z, EARTH_M, HOUSE_Z, demAt, parseHouseTile, tilesAround, type HouseTile } from "./tiles";
+import { DEM_Z, EARTH_M, HOUSE_Z, demAt, parseHouseTile, tilesAround, withoutSlopeSlabs, type HouseTile } from "./tiles";
 import type { FloodShape } from "./flood-mask";
+import { createLandmarkLayer } from "./landmark-layer";
+import { withoutLandmarks, type Landmark } from "./landmarks";
 import { createNearLayer } from "./near-layer";
 import { HOUSE_FRAG, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
 
@@ -64,7 +66,7 @@ const ROOFS = [[150, 88, 66], [118, 132, 146], [184, 184, 178], [142, 74, 62], [
 export function createNationLayer(
   ml: typeof import("maplibre-gl"),
   src: { houses: PMTiles; terrain: PMTiles; roads: PMTiles; water: PMTiles; surface: PMTiles },
-  opt: { lite?: boolean; imageryUrl?: (z: number, x: number, y: number) => string; onError?: (e: unknown) => void } = {},
+  opt: { lite?: boolean; landmarks?: Landmark[]; imageryUrl?: (z: number, x: number, y: number) => string; onError?: (e: unknown) => void } = {},
 ): NationLayer {
   let map: MLMap | null = null;
   let renderer: WebGLRenderer | null = null;
@@ -92,6 +94,17 @@ export function createNationLayer(
   };
   let near: ReturnType<typeof createNearLayer> | null = null;
   let flood: FloodShape[] = [];
+  let marks: ReturnType<typeof createLandmarkLayer> | null = null;
+  const taken = (opt.landmarks ?? []).flatMap((l) => l.thay_nha);
+  const housesOf = (buf: ArrayBuffer, x: number, y: number, ground: Uint8ClampedArray | null) => {
+    const h = withoutLandmarks(parseHouseTile(buf), { x, y, n: N }, taken);
+    if (!ground) return h;
+    const k = 2 ** (HOUSE_Z - DEM_Z);
+    // Nhà sát mép có góc lấn sang ô bên: kẹp vào mép ô độ cao.
+    const edge = (v: number) => Math.min(Math.max(v, 0), 0.9999);
+    const side = (2 * Math.PI * EARTH_M) / Math.cosh(Math.PI * (1 - (2 * (y + 0.5)) / N)) / N;
+    return withoutSlopeSlabs(h, side, (hx, hy) => demAt(ground, edge(((x % k) + hx) / k), edge(((y % k) + hy) / k)));
+  };
   const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
   // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
   const shadowMat = new ShaderMaterial({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
@@ -120,7 +133,7 @@ export function createNationLayer(
     const k = 2 ** s;
     const [res, ground] = await Promise.all([src.houses.getZxy(HOUSE_Z, t.x, t.y, abort.signal), demTile(t.x >> s, t.y >> s)]);
     if (!res || abort.signal.aborted) return;
-    const h = parseHouseTile(res.data as ArrayBuffer);
+    const h = housesOf(res.data as ArrayBuffer, t.x, t.y, ground);
     const lat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (t.y + 0.5)) / N)));
     const side = (2 * Math.PI * EARTH_M * Math.cos(lat)) / N;
     const pos = new Float32Array(h.n * 3);
@@ -243,12 +256,14 @@ export function createNationLayer(
       try {
         renderer = new WebGLRenderer({ canvas: mm.getCanvas(), context: gl, antialias: true });
         renderer.autoClear = false;
+        if (opt.landmarks?.length) marks = createLandmarkLayer(opt.landmarks, u, demTile, () => map?.triggerRepaint());
         if (!opt.lite) {
           const houses = async (x: number, y: number) => {
             const have = tiles.get(`${x}/${y}`)?.data;
             if (have) return have;
-            const res = await src.houses.getZxy(HOUSE_Z, x, y, abort.signal);
-            return res ? parseHouseTile(res.data as ArrayBuffer) : null;
+            const s = HOUSE_Z - DEM_Z;
+            const [res, ground] = await Promise.all([src.houses.getZxy(HOUSE_Z, x, y, abort.signal), demTile(x >> s, y >> s)]);
+            return res ? housesOf(res.data as ArrayBuffer, x, y, ground) : null;
           };
           near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, pixels }, opt.imageryUrl, () => map?.triggerRepaint());
           near.setFlood(flood);
@@ -264,7 +279,6 @@ export function createNationLayer(
       const list = wanted();
       for (const t of tiles.values()) if (t.house && t.shadow) t.house.visible = t.shadow.visible = false;
       drawn = { calls: 0, triangles: 0, houses: 0 };
-      if (!list.length) return;
       // Gốc tọa độ chạy theo tâm nhìn, nên số thực 32 bit của card đủ chính xác ở mọi nơi trên cả nước.
       const c = ml.MercatorCoordinate.fromLngLat(map.getCenter(), 0);
       const lat = (map.getCenter().lat * Math.PI) / 180;
@@ -309,6 +323,10 @@ export function createNationLayer(
       near?.render(renderer);
       drawn.calls += renderer.info.render.calls;
       drawn.triangles += renderer.info.render.triangles;
+      if (z > 10.5 && marks?.render(renderer, camera, c, flat, Math.cos(lat))) {
+        drawn.calls += renderer.info.render.calls;
+        drawn.triangles += renderer.info.render.triangles;
+      }
       if (busy) map.triggerRepaint();
       if (loading < LOADING && tiles.size < MAX_TILES && loading > 0) map.triggerRepaint();
     },
@@ -317,6 +335,8 @@ export function createNationLayer(
       for (const t of [...tiles.values()]) drop(t);
       near?.dispose();
       near = null;
+      marks?.dispose();
+      marks = null;
       houseMat.dispose();
       shadowMat.dispose();
       renderer?.dispose();

@@ -131,3 +131,34 @@ test("điểm cứu hộ: loại lạ thì bỏ, không tên thì lấy tên lo�
   assert.equal(readPoint({ loai: "benh_vien", ten: " Bệnh viện A ", nguon: "OSM+Overture" }, [106, 10]).name, "Bệnh viện A");
   assert.ok(shownFrom("benh_vien") < shownFrom("truong_hoc"));
 });
+
+test("danh thắng: đủ 34 tỉnh, mẫu đọc được, nhà trùng nền bị bỏ, nhà bên cạnh còn", async () => {
+  const { parseLandmark, withoutLandmarks, searchLandmarks } = await import("../src/components/nation3d/landmarks.ts");
+  const { readFile } = await import("node:fs/promises");
+  const dir = new URL("../public/geo3d/danh-thang/", import.meta.url);
+  const list = JSON.parse(await readFile(new URL("bang.json", dir), "utf8"));
+  assert.equal(new Set(list.map((l) => l.tinh)).size, 34);
+  for (const l of list) {
+    const raw = await readFile(new URL(`${l.id}.bin`, dir));
+    const solids = parseLandmark(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), l.goc);
+    assert.equal(solids.length, 2, l.id);
+    for (const s of solids) assert.ok(s.index.every((i) => i * 3 < s.position.length), l.id);
+  }
+  const n = 2 ** 14;
+  const [x, y] = [13000, 7400];
+  const lon = (u) => ((x + u) / n) * 360 - 180;
+  const lat = (v) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + v)) / n))) * 180) / Math.PI;
+  const one = (a, b) => Float32Array.of(a, b);
+  const tile = { n: 2, x: one(0.5, 0.8), y: one(0.5, 0.8), length: one(9, 10), width: one(5, 6), height: one(4, 7), angle: one(0, 1), measured: Uint8Array.of(0, 1), seed: Uint8Array.of(3, 4) };
+  const left = withoutLandmarks(tile, { x, y, n }, [[[lon(0.4), lat(0.4)], [lon(0.6), lat(0.4)], [lon(0.6), lat(0.6)], [lon(0.4), lat(0.6)]]]);
+  assert.deepEqual([left.n, left.height[0], left.measured[0], left.seed[0]], [1, 7, 1, 4]);
+  assert.equal(searchLandmarks(list, "ngo mon")[0]?.id, "ngo-mon");
+});
+
+test("khối khổng lồ vắt trên sườn núi bị bỏ; xưởng to trên đất bằng, nhà nhỏ trên dốc và nhà có số đo thì giữ", async () => {
+  const { withoutSlopeSlabs } = await import("../src/components/nation3d/tiles.ts");
+  const f = (...a) => Float32Array.of(...a);
+  const h = { n: 3, x: f(0.5, 0.5, 0.5), y: f(0.5, 0.5, 0.5), length: f(270, 20, 270), width: f(215, 10, 215), height: f(5, 4, 5), angle: f(0.4, 0, 0.4), measured: Uint8Array.of(0, 0, 1), seed: Uint8Array.of(1, 2, 3) };
+  assert.deepEqual([...withoutSlopeSlabs(h, 2300, (x) => x * 2300 * 0.3).seed], [2, 3]);
+  assert.equal(withoutSlopeSlabs(h, 2300, () => 12).n, 3);
+});

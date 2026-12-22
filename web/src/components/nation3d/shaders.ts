@@ -126,3 +126,90 @@ export const SHADOW_FRAG = /* glsl */ `
 precision highp float;
 varying float vDist;
 void main() { gl_FragColor = vec4(0.07, 0.06, 0.09, 0.42 * smoothstep(5200.0, 2200.0, vDist)); }`;
+
+/** Danh thắng: tọa độ mét quanh tâm công trình, màu và mã vật liệu theo đỉnh. */
+const MARK_HEAD = /* glsl */ `
+attribute vec4 aPaint; // màu, mã vật liệu
+uniform vec3 uEye;
+vec4 clipPull(vec3 p, float more) {
+  vec3 to = uEye - p;
+  float d = length(to);
+  vec4 a = projectionMatrix * vec4(p, 1.0);
+  vec4 b = projectionMatrix * vec4(p + to / d * min(more + d * 0.0012, d * 0.2), 1.0);
+  a.z = b.z / b.w * a.w;
+  return a;
+}`;
+
+export const LANDMARK_VERT = /* glsl */ `
+${MARK_HEAD}
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec3 vN;
+flat varying float vKind;
+varying vec3 vCol;
+void main() {
+  vLocal = position;
+  vN = normal;
+  vCol = aPaint.rgb / 255.0;
+  vKind = aPaint.a;
+  vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+  gl_Position = clipPull(vWorld, 0.4);
+}`;
+
+export const LANDMARK_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uEye;
+uniform vec3 uSun;
+uniform vec3 uFog;
+uniform float uFogFar;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec3 vN;
+flat varying float vKind;
+varying vec3 vCol;
+bool is(float k) { return abs(vKind - k) < 0.5; }
+// Sọc mảnh, tan dần khi nhỏ hơn một điểm ảnh để không lấp lánh.
+float groove(float x, float gap, float w) {
+  float f = fwidth(x);
+  float q = abs(fract(x / gap) - 0.5) * gap;
+  return smoothstep(w + f, w, q) * smoothstep(gap * 0.5, gap * 0.16, f);
+}
+float grain(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+void main() {
+  vec3 n = normalize(vN), v = normalize(uEye - vWorld);
+  if (dot(n, v) < 0.0) n = -n;
+  float dist = length(uEye - vWorld);
+  vec3 col = vCol;
+  vec2 across = normalize(vec2(-n.y, n.x) + 1e-4);
+  float along = dot(vLocal.xy, across);
+  float gloss = 0.05, tight = 40.0, mirror = 0.0;
+  if (is(1.0)) {
+    col *= 1.0 - 0.26 * groove(along, 0.34, 0.05) - 0.14 * groove(vLocal.z, 0.24, 0.03);
+    gloss = 0.12;
+  } else if (is(7.0)) col *= 1.0 - 0.2 * groove(vLocal.z, 0.22, 0.025) + 0.10 * (grain(vec3(along * 2.0, vLocal.z * 4.5, 1.0)) - 0.5) * smoothstep(400.0, 120.0, dist);
+  else if (is(2.0) || is(9.0)) col *= 1.0 - 0.12 * groove(vLocal.z, 1.2, 0.02);
+  else if (is(3.0)) col *= 1.0 - 0.18 * groove(along, 0.22, 0.02);
+  else if (is(4.0)) { gloss = 0.5; tight = 60.0; mirror = 0.12; }
+  else if (is(5.0)) { gloss = 0.9; tight = 160.0; mirror = 0.5; }
+  else if (is(6.0)) col *= 0.82 + 0.36 * grain(vLocal * 1.4);
+  else if (is(10.0)) { gloss = 0.9; tight = 36.0; mirror = 0.2; }
+  else if (is(12.0)) { gloss = 0.45; tight = 80.0; mirror = 0.1; }
+  float sun = max(dot(n, uSun), 0.0);
+  vec3 lit = col * (vec3(1.0, 0.95, 0.86) * sun * 1.02 + mix(vec3(0.3, 0.29, 0.27), vec3(0.42, 0.47, 0.54), n.z * 0.5 + 0.5));
+  lit *= mix(0.74, 1.0, smoothstep(0.0, 2.2, vLocal.z));
+  vec3 r = reflect(-v, n);
+  float rim = 0.25 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  lit = mix(lit, mix(vec3(0.72, 0.74, 0.74), vec3(0.42, 0.57, 0.76), clamp(r.z, 0.0, 1.0)), mirror * rim);
+  lit += vec3(1.0, 0.93, 0.8) * gloss * pow(max(dot(r, uSun), 0.0), tight) * 0.7;
+  gl_FragColor = vec4(mix(lit, uFog, 1.0 - exp(-pow(dist / uFogFar, 1.6))), 1.0);
+}`;
+
+export const LANDMARK_SHADOW_VERT = /* glsl */ `
+${MARK_HEAD}
+uniform vec3 uSun;
+varying float vDist;
+void main() {
+  vec3 p = (modelMatrix * vec4(position.xy - uSun.xy / uSun.z * max(position.z, 0.0), 0.3, 1.0)).xyz;
+  vDist = length(uEye - p);
+  gl_Position = clipPull(p, 0.6);
+}`;

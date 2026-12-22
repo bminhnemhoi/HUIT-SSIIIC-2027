@@ -12,11 +12,11 @@ const KINDS = {
   tram_y_te: { label: "Trạm y tế", near: 0, d: "M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1M8 15a6 6 0 0 0 12 0v-3M18 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0" },
   ubnd: { label: "Ủy ban nhân dân", near: 0, d: "M10 18v-7M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949zM14 18v-7M18 18v-7M3 22h18M6 18v-7" },
   cong_an: { label: "Công an", near: 0, d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" },
-  chuyen_khoa: { label: "Bệnh viện chuyên khoa, chưa chắc có cấp cứu", near: 14, d: "M4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h4a1 1 0 0 1 1 1v4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4a1 1 0 0 1 1-1h4a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-4a1 1 0 0 1-1-1V4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4a1 1 0 0 1-1 1z" },
-  tram_xang: { label: "Trạm xăng", near: 12.5, d: "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16M2 21h13M3 9h11" },
-  truong_hoc: { label: "Trường học", near: 14, d: "M14 21v-3a2 2 0 0 0-4 0v3M18 4.933V21M4 6l7.106-3.79a2 2 0 0 1 1.788 0L20 6M6 11l-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11M6 4.933V21M10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0" },
-  cho: { label: "Chợ", near: 14, d: "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" },
-  cau: { label: "Cầu", near: 14.5, d: "M10 9.728V16M14 9.728V16M18 20V4M22 11l-4-4A7.5 7.5 0 0 1 6 7l-4 4M22 16H2M6 20V4" },
+  chuyen_khoa: { label: "Bệnh viện chuyên khoa, chưa chắc có cấp cứu", near: 15, d: "M4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h4a1 1 0 0 1 1 1v4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4a1 1 0 0 1 1-1h4a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-4a1 1 0 0 1-1-1V4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4a1 1 0 0 1-1 1z" },
+  tram_xang: { label: "Trạm xăng", near: 14.5, d: "M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16M2 21h13M3 9h11" },
+  truong_hoc: { label: "Trường học", near: 16, d: "M14 21v-3a2 2 0 0 0-4 0v3M18 4.933V21M4 6l7.106-3.79a2 2 0 0 1 1.788 0L20 6M6 11l-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11M6 4.933V21M10 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0" },
+  cho: { label: "Chợ", near: 16, d: "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" },
+  cau: { label: "Cầu", near: 16, d: "M10 9.728V16M14 9.728V16M18 20V4M22 11l-4-4A7.5 7.5 0 0 1 6 7l-4 4M22 16H2M6 20V4" },
 } as const;
 type Kind = keyof typeof KINDS;
 const ORDER = Object.keys(KINDS) as Kind[];
@@ -72,9 +72,9 @@ export function addPoints(map: MLMap) {
       "icon-image": ["concat", "diem:", ["get", "loai"]],
       "icon-size": ["interpolate", ["linear"], ["zoom"], 9.5, 0.62, 14, 0.85, 17, 1],
       // Nhìn xa thì giãn ra, chỉ giữ điểm gấp nhất mỗi khu.
-      "icon-padding": ["interpolate", ["linear"], ["zoom"], 9.5, 30, 12.5, 22, 14.5, 6],
+      "icon-padding": ["interpolate", ["linear"], ["zoom"], 9.5, 34, 12.5, 40, 14.5, 34, 16.5, 12],
       "symbol-sort-key": ["match", ["get", "loai"], ...ORDER.flatMap((k, i) => [k, i]), ORDER.length] as never,
-      "text-field": ["step", ["zoom"], "", 15, ["coalesce", ["get", "ten"], ""]],
+      "text-field": ["step", ["zoom"], "", 15.5, ["coalesce", ["get", "ten"], ""]],
       "text-font": ["Be Vietnam Pro"],
       "text-size": 12,
       "text-anchor": "top",

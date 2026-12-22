@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
+import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark } from "./landmarks";
 import { VN_DATA, nationStyle } from "./nation-style";
 import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { blend, clipTo, paintUnseen, shapeAt, shapesOf, type Shape } from "./scope";
@@ -55,6 +56,7 @@ export function NationView() {
   const [stage, setStage] = useState<{ map: MLMap; Ctor: typeof Marker } | null>(null);
   const [communes, setCommunes] = useState<Commune[]>([]);
   const [shapes, setShapes] = useState<Shape[]>([]);
+  const [landmarks, setLandmarks] = useState<Landmark[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [chosen, setChosen] = useState<Place | null>(null);
@@ -72,7 +74,8 @@ export function NationView() {
   const [on, setOn] = useState<Record<HazardKind, boolean>>({ flood: true, rain: false, river: false, storm: true });
   const narrow = useMedia(NARROW_QUERY, false);
   const provinces = useMemo(() => provincesOf(communes), [communes]);
-  const hits = useMemo(() => search(communes, provinces, text), [communes, provinces, text]);
+  const sights = useMemo(() => searchLandmarks(landmarks, text), [landmarks, text]);
+  const hits = useMemo(() => search(communes, provinces, text, 7 - sights.length), [communes, provinces, text, sights.length]);
 
   const padding = useCallback(() => (window.matchMedia(NARROW_QUERY).matches ? { top: 136, right: 24, bottom: Math.round(window.innerHeight * 0.46) + 76, left: 24 } : { top: 70, right: 40, bottom: 70, left: 340 }), []);
   const go = useCallback(
@@ -109,6 +112,12 @@ export function NationView() {
     },
     [stage, remember],
   );
+  const see = (l: Landmark) => {
+    setText("");
+    setHouse(null);
+    setSpot(null);
+    flyIn([l.lon, l.lat], landmarkZoom(l), 62);
+  };
   const toLevel = (l: Level) => {
     const map = stage?.map;
     if (!map) return;
@@ -140,7 +149,7 @@ export function NationView() {
     void (async () => {
       try {
         const base = window.location.origin;
-        const [ml, pm, list, borders] = await Promise.all([
+        const [ml, pm, list, borders, sightList] = await Promise.all([
           import("maplibre-gl"),
           import("pmtiles"),
           fetch(`${VN_DATA}/communes.json`, { signal: ctrl.signal }).then((r) => (r.ok ? (r.json() as Promise<{ communes: Commune[] }>) : null)),
@@ -148,6 +157,8 @@ export function NationView() {
             if (!r.ok) throw new Error("ranh giới tỉnh");
             return r.json() as Promise<GeoJSON.FeatureCollection>;
           }),
+          // Thiếu bảng này thì bản đồ vẫn chạy, chỉ không có danh thắng.
+          fetch(`${LANDMARK_DIR}/bang.json`, { signal: ctrl.signal }).then((r) => (r.ok ? (r.json() as Promise<Landmark[]>) : []), () => []),
           document.fonts.load('600 13px "Be Vietnam Pro"'),
         ]);
         if (ctrl.signal.aborted || !box.current) return;
@@ -161,7 +172,7 @@ export function NationView() {
         const lite = drawsOnCpu();
         const m = new ml.Map({
           container: box.current,
-          style: nationStyle(list.communes, provincesOf(list.communes), base),
+          style: nationStyle(list.communes, provincesOf(list.communes), base, sightList),
           bounds: [[VN[0], VN[1]], [VN[2], VN[3]]],
           fitBoundsOptions: { padding: padding() },
           minZoom: 2.5,
@@ -179,13 +190,14 @@ export function NationView() {
         const layer = createNationLayer(
           ml,
           { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`), roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water: new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`), surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
-          { lite, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
+          { lite, landmarks: sightList, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer }, E2E_HOOKS);
         m.on("load", () => {
           m.addLayer(layer, "ten-tinh");
           setCommunes(list.communes);
+          setLandmarks(sightList);
           setShapes(shapesOf(borders));
           setStage({ map: m, Ctor: ml.Marker });
           void hasPoints(ctrl.signal).then((ok) => !ctrl.signal.aborted && setPoints(ok || null));
@@ -205,6 +217,9 @@ export function NationView() {
           if (first && performance.now() - first.t < 400) return;
           first = { at, zoom: m.getZoom(), t: performance.now() };
           const z = m.getZoom();
+          const name = m.queryRenderedFeatures(e.point, { layers: ["ten-danh-thang"] })[0]?.properties.name;
+          const sight = sightList.find((x) => x.ten === name);
+          if (sight) return live.current.flyIn([sight.lon, sight.lat], landmarkZoom(sight), 62);
           const s = pointAt(m, e.point);
           setSpot(s);
           if (s) return setHouse(null);
@@ -407,15 +422,24 @@ export function NationView() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              if (hits[0]) choose(hits[0]);
+              if (sights[0]) see(sights[0]);
+              else if (hits[0]) choose(hits[0]);
             }}
           >
             <label className="flex h-10 items-center gap-2 rounded-control border border-rule px-3 focus-within:border-primary max-[860px]:h-11">
               <SearchIcon className="size-4 shrink-0 text-ink-soft" aria-hidden />
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm xã, tỉnh" aria-label="Tìm xã, tỉnh" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-ui-base text-ink outline-none placeholder:text-ink-soft" />
+              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Tìm xã, tỉnh, danh thắng" aria-label="Tìm xã, tỉnh, danh thắng" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-ui-base text-ink outline-none placeholder:text-ink-soft" />
             </label>
             {text.trim().length > 1 && (
               <ul className="-mx-2 mt-2 grid" aria-label="Kết quả tìm">
+                {sights.map((l) => (
+                  <li key={l.id}>
+                    <button type="button" onClick={() => see(l)} className="grid min-h-11 w-full content-center rounded-control px-2 py-1 text-left transition-colors hover:bg-secondary">
+                      <span className="text-ui-base font-semibold text-ink">{l.ten}</span>
+                      <span className="text-ui-xs text-ink-soft">Danh thắng, {l.tinh}</span>
+                    </button>
+                  </li>
+                ))}
                 {hits.map((h) => (
                   <li key={`${h.kind}${h.item.code}`}>
                     <button type="button" onClick={() => choose(h)} className="grid min-h-11 w-full content-center rounded-control px-2 py-1 text-left transition-colors hover:bg-secondary">
@@ -424,7 +448,7 @@ export function NationView() {
                     </button>
                   </li>
                 ))}
-                {!hits.length && <li className="px-2 text-ui-sm text-ink-soft">Không thấy nơi này.</li>}
+                {!hits.length && !sights.length && <li className="px-2 text-ui-sm text-ink-soft">Không thấy nơi này.</li>}
               </ul>
             )}
           </form>

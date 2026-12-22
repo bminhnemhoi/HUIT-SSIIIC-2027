@@ -4,6 +4,7 @@ import { TOKENS } from "@/design/tokens";
 import { imageryUrl } from "@/components/province3d/map-style";
 import { DEPTH_TONE, SKY } from "@/components/province3d/palette";
 import { centre, shortName, type Commune, type Province } from "./communes";
+import type { Landmark } from "./landmarks";
 
 export const VN_DATA = "/vn3d";
 const FONT = ["Be Vietnam Pro"];
@@ -14,7 +15,7 @@ const points = (list: { name: string; at: [number, number]; rank: number }[]): G
 });
 
 /** Ảnh vệ tinh trên địa hình thật 1:1, ranh giới và tên. Không có ảnh thì vẽ sông, biển, đường để vẫn đọc được. */
-export function nationStyle(communes: Commune[], provinces: Province[], base: string): StyleSpecification {
+export function nationStyle(communes: Commune[], provinces: Province[], base: string, landmarks: Landmark[] = []): StyleSpecification {
   const t = TOKENS.dark;
   const pm = (f: string) => `pmtiles://${base}${VN_DATA}/${f}.pmtiles`;
   const dem = { type: "raster-dem" as const, url: pm("terrain"), encoding: "terrarium" as const, tileSize: 256 };
@@ -29,6 +30,7 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
       duong: { type: "vector", url: pm("roads") },
       ...(!ARCGIS_KEY && { nuoc: { type: "vector" as const, url: pm("water") } }),
       "ten-tinh": { type: "geojson", data: points(provinces.map((p) => ({ name: shortName(p.name), at: p.at, rank: -p.houses }))) },
+      "ten-danh-thang": { type: "geojson", data: points(landmarks.map((l) => ({ name: l.ten, at: [l.lon, l.lat], rank: 0 }))) },
       "ten-xa": { type: "geojson", data: points(communes.map((c) => ({ name: shortName(c.name), at: centre(c.bbox), rank: -c.houses }))) },
     },
     terrain: { source: "dem", exaggeration: 1 },
@@ -62,6 +64,7 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
       { id: "xa-chon", type: "line", source: "xa", "source-layer": "communes", filter: ["==", ["get", "code"], ""], paint: { "line-color": t["map-primary"], "line-width": 3 } },
       { id: "ten-tinh", type: "symbol", source: "ten-tinh", minzoom: 5.6, maxzoom: 9.6, layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 13, "symbol-sort-key": ["get", "rank"], "text-padding": 6 }, paint: text },
       { id: "ten-xa", type: "symbol", source: "ten-xa", minzoom: 9.6, maxzoom: 14.5, layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 13, "symbol-sort-key": ["get", "rank"], "text-padding": 10 }, paint: text },
+      { id: "ten-danh-thang", type: "symbol", source: "ten-danh-thang", minzoom: 11, layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 13, "text-anchor": "top", "text-offset": [0, 1.2], "text-max-width": 12, "text-padding": 8 }, paint: text },
     ],
   };
 }
