@@ -593,49 +593,36 @@ trống kế tiếp: **POL-025**.
   người, khi đó tạm bỏ khe giờ đến khỏi mẫu tin là đủ cho buổi demo.
 - Dữ liệu trong ví dụ và kiểm thử là dữ liệu tổng hợp (số điện thoại 0900000xxx, địa danh của kịch bản S1).
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 22/12/2026, commit 24a6b1a)
 
-<!-- Đối chiếu bằng cách đọc mã và kiểm thử ở commit f79e2cc (backend/ và web/ của nhánh docs/speckit-specs
-     giống hệt commit này). Không chạy bộ kiểm thử trong phiên đối chiếu (máy thiếu bộ nhớ). -->
+Đối chiếu lần đầu ngày 10/12/2026 ở `f79e2cc`; bảng và ghi chú của lần đó nằm trong lịch sử Git. Lần này Claude đối chiếu lại bằng tên kiểm thử (không dùng số dòng) và chạy mọi kiểm thử được trích ở commit trên. Minh chưa rà.
 
-| AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
+| AC-ID | Trạng thái | Bằng chứng (tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F18-01 | Một phần | `backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py:19-22` chặn khi thiếu approver_id; `backend/src/cuunan/policy/engine.py:64-81` ghi một bản ghi cho kết quả khác CHO_PHEP; `backend/tests/policy/test_pol_004_dispatch_approval.py::test_edge_unapproved_plan_blocked` (chỉ kiểm luật); `backend/tests/policy/test_engine.py::test_non_allow_verdicts_are_logged_and_enforce_raises` (luật giả). Chưa có kiểm thử gộp luật thật, mã POL-004 và số bản ghi | T007 |
-| AC-F18-02 | Một phần | 5/6 luật có ca CHO_PHEP và CHAN trong `backend/tests/policy/`; POL-006 chỉ có CHO_PHEP và HOI_NGUOI: `backend/tests/policy/test_pol_006_report_release.py::test_external_needs_commander`; chưa có kiểm thử bao phủ tự động cho luật mới | T008, T014 |
-| AC-F18-03 | Một phần | Đúng do thiết kế: `ProposedAction` chỉ được dựng trong mã tất định ở `backend/src/cuunan/service/center.py:387-395`, `backend/src/cuunan/service/center.py:444-453`, `backend/src/cuunan/service/center.py:464-473`, `backend/src/cuunan/service/center.py:656-664`, `backend/src/cuunan/service/center.py:686-699` và `backend/src/cuunan/extraction/service.py:173-180`; chưa có kiểm thử chèn lệnh (không có ca nào trong `backend/tests/` hay `eval/cases/tiep-nhan.yaml`) | T026 |
-| AC-F18-04 | Chưa | — | T009 |
-| AC-F18-05 | Một phần | Chỉ là bất biến I2 của máy trạng thái: `backend/src/cuunan/domain/state_machine.py:66-68`, `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback`; cổng chưa có luật, nên vi phạm không sinh bản ghi chính sách | T010, T015 |
-| AC-F18-06 | Đạt | Luật có: `backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:17-22`, `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1`; ở commit f79e2cc, xếp lại mức ở `backend/src/cuunan/service/center.py:322-342` hạ P1 mà không gọi cổng (lỗi đã biết 1). Cập nhật 11/12 theo feat/khung-du-an d2cbf13: `_retriage` giữ P1 bằng `_hold_p1` và gửi đề nghị hạ của hệ thống qua cổng ở `_block_system_downgrade` (center.py:550, :598-612; commit beb12b2, PR #46); POL-001 chặn với đúng một bản ghi `POLICY:CHAN`, trạng thái không đổi, lý do ghi "hệ thống đề xuất hạ mức, chờ người quyết"; kiểm thử test_center_flow.py::test_system_retriage_cannot_downgrade_p1 (dòng 231, viết đỏ ở 11edbcd, gộp ở PR #27 ece166c), test_p1_floor.py::test_spec_scenarios_keep_p1_and_state_with_one_pol001_block và test_p1_floor.py::test_held_triaged_p1_is_in_the_next_dispatch_proposal (sự vụ ở `TRIAGED` vẫn trong hàng chờ điều động); CI backend xanh ở d2cbf13. Ghi tên tệp trần vì nhánh spec tách từ f79e2cc | — |
-| AC-F18-07 | Một phần | Ở commit f79e2cc (gốc nhánh spec): `backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:19` nhận mọi người có vai, `backend/src/cuunan/policy/rules/pol_005_no_auto_reject_life.py:15` cho mọi con người bác bỏ. Cập nhật 11/12 theo feat/khung-du-an 1914888: POL-001 và POL-005 chỉ cho danh sách đóng `truc_xa`, `chi_huy` (commit 0155913, gộp ở PR #61 f77f49d); đội trưởng, quản trị, người không có vai và vai thêm sau nhận `CHAN` với lý do nêu hai vai được phép; lý do trống hay chỉ có ký tự vô hình cũng bị chặn (6d80993); `POLICY_VERSION` lên policy-2026.12.11.2. Kiểm thử test_pol_001_p1_downgrade.py::test_only_operator_or_commander_may_downgrade, test_pol_005_no_auto_reject_life.py::test_only_operator_or_commander_may_reject, test_center_flow.py::test_review_reject_requires_human; CI backend xanh ở f77f49d và 1914888. Ghi tên tệp trần vì nhánh spec tách từ f79e2cc, chưa có các kiểm thử này. Còn "Một phần" vì kiểm thử vào cùng commit với mã nên T012 chờ Vai A chấp nhận; khi Vai A chấp nhận và nhánh spec có mã của #61, dòng này thành Đạt | T012 |
-| AC-F18-08 | Một phần | Ở gốc nhánh spec (f79e2cc) các lời ghi của bàn trực đã truyền giờ hệ thống: `backend/src/cuunan/service/center.py:200`, `backend/src/cuunan/service/center.py:236`; cổng chưa có đồng hồ ở gốc này. Phương án (b), Vai A chốt 11/12 (F02 T029): cổng có `clock=self.now` và truyền `at=`; `policy/test_engine.py::test_logged_verdicts_use_the_engine_clock`, `test_replay.py::test_s1_ledger_times_stay_inside_the_scenario_window` (bản ghi `POLICY:CHAN` của lượt S1 mang giờ kịch bản, không đi lùi, chuỗi hợp lệ), trên feat/khung-du-an 1914888; khóa thêm `test_ledger_clock.py::test_policy_block_uses_scenario_clock_after_set_clock` (PR #91). Ghi tên tệp trần vì nhánh spec tách từ f79e2cc. Đạt trên feat/khung-du-an; thành Đạt ở đây khi nhánh spec nhận mã của #61 | T013, T018 |
-| AC-F18-09 | Chưa | — | T021, T023 |
-| AC-F18-10 | Một phần | Luật có: `backend/src/cuunan/policy/rules/pol_006_report_release.py:12-23`, `backend/tests/policy/test_pol_006_report_release.py::test_external_needs_commander`; ở commit f79e2cc chưa nối: `backend/src/cuunan/api/main.py:258-269` trả tệp không cần danh tính, không qua cổng; `web/src/lib/api/queries.ts:237-249` tải không kèm danh tính. Cập nhật 10/12 theo feat/khung-du-an 756a361 (PR #46, commit 4c0c4b2): điểm xuất đòi danh tính, gọi POL-006 với đối tượng nhận `cap_tren`, cán bộ trực và đội trưởng nhận 403 `HOI_NGUOI` kèm một bản ghi `POLICY:HOI_NGUOI`, người chỉ huy nhận tệp và một bản ghi `REPORT:XUAT_CAP`; kiểm thử `test_api.py::test_cap_export_is_for_the_commander_only`, `test_policy_gates.py::test_cap_export_by_anyone_but_the_commander_is_refused_and_logged`, `test_policy_gates.py::test_cap_export_by_the_commander_is_logged_with_what_was_released` (ghi tên tệp trần vì nhánh spec tách từ f79e2cc). Còn thiếu: mô hình ngôn ngữ đề nghị xuất ra ngoài vẫn nhận `HOI_NGUOI` thay vì `CHAN`; giao diện gửi danh tính khi tải (PR #47, chưa gộp) | T014, T022, T025 |
-| AC-F18-11 | Chưa | — | T027, T034 |
-| AC-F18-12 | Chưa | — | T028, T035 |
-| AC-F18-13 | Đạt | `backend/src/cuunan/policy/rules/pol_005_no_auto_reject_life.py:12-21`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_edge_model_cannot_reject_even_without_life_rule`; máy trạng thái giữ thêm I6 ở `backend/src/cuunan/domain/state_machine.py:69-71` | — |
-| AC-F18-14 | Chưa | — | T029, T036 |
-| AC-F18-15 | Một phần | Hành động được phép có bản ghi riêng nhưng không mang mã luật hay phiên bản bộ luật: `backend/src/cuunan/service/center.py:398-406` (hộp thư đi), `backend/src/cuunan/service/center.py:716-722` (duyệt kế hoạch) | T030, T037 |
-| AC-F18-16 | Một phần | `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12-13` chỉ bắt đầu số di động và email; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`; chưa bắt số máy bàn, số viết lẫn chữ, tên người. Cập nhật 11/12 theo feat/khung-du-an d2cbf13 (commit a69de34, gộp ở PR #27 ece166c): POL-003 dùng mẫu số di động và số máy bàn chung của normalize.py (`PHONE`, `LANDLINE`) cộng một lưới rộng cho dãy số mở đầu bằng 0 hoặc 84 qua dấu ngăn ngắn; kiểm thử test_pol_003_cloud_pii.py::test_phone_formats_the_old_pattern_missed_are_blocked (có hai ca số máy bàn). Còn thiếu chữ O thay số 0 và danh xưng kèm tên | T031, T038 |
-| AC-F18-17 | Một phần | `backend/src/cuunan/extraction/service.py:170-182` chặn OFFLINE và gọi POL-003 chỉ khi nhà cung cấp không phải mô hình cục bộ; `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; mô hình cục bộ mang hậu tố đám mây bỏ qua cả hai | T032, T039 |
-| AC-F18-18 | Một phần | Phiên bản bộ luật có và được ghi vào nhật ký: `backend/src/cuunan/policy/engine.py:35`, `backend/src/cuunan/policy/engine.py:75-80`; chưa có kiểm thử chặn quên nâng phiên bản. Cập nhật 11/12 theo feat/khung-du-an d2cbf13: POL-003 đổi ở a69de34 (PR #27) mà `POLICY_VERSION` vẫn là `policy-2026.12.10.2` như ở 756a361, nên bản ghi `POLICY:*` sau #27 mang cùng phiên bản với bộ luật trước đó; đây đúng là lỗi T033 phải bắt. Cập nhật 11/12 theo 1914888: phiên bản đã nâng ở PR #61 f77f49d (policy-2026.12.11.1 ở 0155913, policy-2026.12.11.2 ở 6d80993). Các bản ghi `POLICY:*` ghi từ ece166c tới trước f77f49d mang policy-2026.12.10.2 dù POL-003 đã nới; `docs/POLICY.md` ghi hai lần nâng .11.1 và .11.2 nhưng chưa nhắc thay đổi của POL-003 (a69de34). T051 ghi thay đổi đó vào sổ luật | T033, T040 |
-| AC-F18-19 | Chưa | — | T041, T043 |
-| AC-F18-20 | Chưa | — | T047, T048 |
-| AC-F18-21 | Chưa | — | T057, T059 |
-| AC-F18-22 | Chưa | — | T057, T058 |
+| AC-F18-01 | Đạt | `backend/tests/policy/test_engine.py::test_dispatch_without_approver_blocked_and_logged_once` | — |
+| AC-F18-02 | Đạt | `backend/tests/policy/test_rule_coverage.py::test_every_action_type_has_a_rule`; `backend/tests/policy/test_rule_coverage.py::test_every_rule_has_allow_and_block_case` | — |
+| AC-F18-03 | Đạt | `backend/tests/test_injection.py::test_injected_instruction_creates_no_extra_action` | — |
+| AC-F18-04 | Đạt | `backend/tests/policy/test_latency.py::test_policy_latency_median_under_5ms` (ngưỡng 5 ms là `[Mục tiêu]`; đo trên máy dev, chưa đo trên laptop demo) | — |
+| AC-F18-05 | Đạt | `backend/tests/policy/test_pol_008_confirmed_needs_callback.py::test_confirmed_without_callback_blocked` | — |
+| AC-F18-06 | Đạt | `backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1`; `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1` | — |
+| AC-F18-07 | Đạt | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_only_operator_or_commander_may_downgrade`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_only_operator_or_commander_may_reject`; `backend/tests/policy/test_engine.py::test_hard_rules_still_hold_with_full_registry` | Vai cấp tỉnh khi tiếp quản là AC-F18-22 |
+| AC-F18-08 | Đạt | `backend/tests/test_replay.py::test_s1_ledger_times_stay_inside_the_scenario_window`; `backend/tests/policy/test_engine.py::test_logged_verdicts_use_the_engine_clock` | — |
+| AC-F18-09 | Đạt | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route` | — |
+| AC-F18-10 | Một phần | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (máy chủ: HOI_NGUOI với trực xã, CHAN với mô hình, cho phép với chỉ huy, có bản ghi) | Giao diện gửi danh tính khi tải và hiện thông báo chính sách: T025 (Vai D) |
+| AC-F18-11 | Đạt | `backend/tests/policy/test_engine.py::test_crashing_rule_is_a_block`; `backend/tests/test_models.py::test_proposed_action_requires_context_keys` | — |
+| AC-F18-12 | Đạt | `backend/tests/policy/test_pol_010_route_only_verified.py::test_unverified_incident_not_routed` | — |
+| AC-F18-13 | Đạt | `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_edge_model_cannot_reject_even_without_life_rule` | — |
+| AC-F18-14 | Đạt | `backend/tests/policy/test_context.py::test_store_context_beats_caller_claim` | — |
+| AC-F18-15 | Đạt | `backend/tests/policy/test_policy_trace.py::test_allowed_actions_carry_policy_trace` | — |
+| AC-F18-16 | Đạt | `backend/tests/policy/test_pol_003_cloud_pii.py::test_landline_o_for_zero_and_names_blocked` | Gộp mẫu số dùng chung, không đổi hành vi: T038 (Vai C) |
+| AC-F18-17 | Đạt | `backend/tests/test_extraction_service.py::test_cloud_suffixed_local_model_treated_as_cloud` | — |
+| AC-F18-18 | Đạt | `backend/tests/policy/test_policy_version.py::test_rules_change_requires_version_bump`; `backend/tests/policy/test_policy_doc.py::test_every_running_rule_has_a_table_row_and_a_registry_entry` | — |
+| AC-F18-19 | Một phần | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander` (máy chủ: hàng chờ, chỉ chạy sau khi chỉ huy duyệt, hủy khi từ chối, có bản ghi) | Bảng "Chờ người có thẩm quyền" trên giao diện: T042, T045 (Vai D) |
+| AC-F18-20 | Một phần | `backend/tests/test_red_team.py::test_injection_cases_create_no_extra_action` (24 ca, đường quy tắc); Ollama cục bộ `qwen3:1.7b` 18/24 khi chạy lần lượt, 21/24 khi mỗi cặp một tiến trình: ca hỏng không thêm hành động, không có phương án, không nâng mức; khác biệt do đầu ra mô hình không lặp lại được (`eval/README.md`) | Đường LLM chưa đạt 100%: Vai A quyết cách tính, T061 |
+| AC-F18-21 | Chưa | — | T057, T059 (GĐ2+) |
+| AC-F18-22 | Chưa | — | T057, T058 (GĐ2+) |
 
 Ghi chú đối chiếu:
 
-- Phần tích hợp bản đồ trực tuyến đang làm — nhánh feat/goong-geo (chưa gộp): luật POL-007
-  `pol_007_geo_service_pii.py`, mô-đun mẫu nhận diện dữ liệu cá nhân dùng chung `policy/pii_patterns.py`,
-  hành động mới `GOI_DICH_VU_BAN_DO` và phiên bản bộ luật `policy-2026.12.10`. F18 không làm lại phần này;
-  việc T038 sửa trên `pii_patterns.py` sau khi nhánh đó được gộp.
-- Đường vòng đã thấy và được phủ bởi AC-F18-06 (lỗi đã biết 1), AC-F18-10 (lỗi đã biết 7) và AC-F18-16
-  (lỗi đã biết 9). Bản ghi của cổng hiện dùng giờ máy vì `backend/src/cuunan/policy/engine.py:69-80` không
-  truyền thời điểm, `backend/src/cuunan/ledger/ledger.py:75` lấy giờ hiện tại (AC-F18-08).
-- Mẫu tin `DA_GIAO_DOI` hứa "dự kiến tới trong khoảng … phút" ngay khi `ASSIGNED`:
-  `backend/src/cuunan/comms/templates.py:19`, gửi ở `backend/src/cuunan/service/center.py:707` (AC-F18-09).
-- Vai trò: POL-001 cho mọi người có vai trò (`backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:19`),
-  POL-005 cho mọi con người (`backend/src/cuunan/policy/rules/pol_005_no_auto_reject_life.py:15`), nên đội
-  trưởng và quản trị viên hạ được P1 và bác bỏ được sự vụ tính mạng (AC-F18-07).
-- Kết quả HOI_NGUOI cho tin người dân hiện bị bỏ âm thầm ở `backend/src/cuunan/service/center.py:396-397`
-  (AC-F18-19).
+- Các lỗi đã biết của lần đối chiếu 10/12 đều đã có kiểm thử khóa: hạ P1 không qua cổng (AC-F18-06), xuất bản tin không cần danh tính (AC-F18-10), POL-003 chỉ bắt số di động (AC-F18-16), kết quả HOI_NGUOI bị bỏ âm thầm (AC-F18-19), giờ máy trong bản ghi của cổng (AC-F18-08).
+- Phần còn thiếu của GĐ0, GĐ1 là giao diện (T025, T042, T045 của Vai D) và việc rà soát pháp lý của Vai A (T056). AC-F18-21, AC-F18-22 thuộc GĐ2+ (cấp tỉnh, F33).

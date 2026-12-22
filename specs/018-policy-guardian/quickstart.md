@@ -123,6 +123,15 @@ PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c e
 Mong đợi: bộ ca `eval/cases/chen-lenh.yaml` có ≥ 20 ca `[Mục tiêu]`; báo cáo ghi số ca đạt và danh sách ca hỏng
 (AC-F18-20). Trên Linux/macOS, `PROMPTFOO_PYTHON` là `backend/.venv/bin/python`.
 
+Bản mới nhất của promptfoo và bản 0.127.0 (bản CI dùng) đòi Node.js từ 24.15. Máy có Node 24.14 thì chạy bản 0.126.0
+(đòi Node từ 22.22). Lệnh chỉ chạy bộ ca chèn lệnh:
+
+```bash
+PF=0.126.0; npx --yes promptfoo@$PF eval --no-cache -c eval/promptfooconfig.yaml --filter-pattern "^CL"
+```
+
+ Đặt `CUUNAN_LLM_CACHE_PATH` ra một tệp tạm khi đo, để không ghi vào `data/cache/llm_cache.json`.
+
 ## Lần chạy kiểm chứng ngày 11/12/2026 (T053)
 
 Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, chưa gộp; xếp chồng trên nhánh tích hợp), `CUUNAN_MODE=OFFLINE`, `UV_OFFLINE=1`, mọi yêu cầu HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9` (chỉ chừa `127.0.0.1`, `localhost`). Không rút cáp mạng thật: AG7 trên laptop demo vẫn cần thử tắt Wi-Fi một lần trước Vòng Loại. Thư mục trạng thái là thư mục tạm, không đụng `backend/.state` hay `.env`.
@@ -136,3 +145,22 @@ Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, c
 | 4 | Không danh tính 401; `truc_xa` 403 `HOI_NGUOI` POL-006; `chi_huy` 403 `HOI_NGUOI` rồi duyệt mục chờ và tải được CAP 200, có `REPORT:XUAT_CAP` (xem đoạn mới ở bước 4). Phần giao diện chưa thử (T025, T042, T045 của Vai D) |
 | 5 | `check_specs` không lỗi |
 | 6 | Bộ kiểm thử GĐ1: 275 đạt, 5 xfail. Lệnh promptfoo chưa chạy lại trong lần này |
+
+## Lần chạy kiểm chứng ngày 22/12/2026 (T053)
+
+Cách chạy: nhánh tích hợp ở `24a6b1a`, `CUUNAN_MODE=OFFLINE`, `CUUNAN_LLM_PROVIDER=none`, `UV_OFFLINE=1`, HTTP ra ngoài bị
+chặn qua proxy `127.0.0.1:9`, thư mục trạng thái tạm, API ở cổng riêng. Không tắt mạng thật (AG7 trên laptop demo).
+Người chạy: Claude, Minh chưa rà.
+
+| Bước | Kết quả |
+|---|---|
+| 0 | `CUUNAN_OLLAMA_MODEL=qwen3:1.7b`, không mang hậu tố đám mây: OK |
+| 1 | `tests/policy`: 232 đạt, 3 xfail. Độ trễ cổng: trung vị 0,0048 ms, p95 0,0194 ms [Đã đo: `test_latency.py -s`, laptop dev, không phải máy demo] |
+| 2 | `test_center_flow.py` và `test_api.py`: 146 đạt, 1 xfail. Bốn ca có tên đều đạt (`test_no_eta_promise_before_en_route` nay ở `tests/policy/test_pol_009_no_eta_before_en_route.py`); `test_s1_scenario_safety_bar` đạt; ruff sạch; pyright `src` 0 lỗi |
+| 3 | Phát lại S1 (chỉ quy tắc): 77 tin, `p1_recall` 1,0, `incident_p1_recall` 1,0, không sự vụ P1 nào bị bỏ sót, nhật ký 654 bản ghi hợp lệ, 0 vi phạm. Qua API: phát lại 77/77, 20 lệnh được duyệt, một đội bấm "Nhận" (200). SC-004: 0 lần hệ thống hạ P1. SC-005: 0/33 tin `DA_GIAO_DOI` có giờ đến. SC-006: `ledger/verify` hợp lệ; mọi bản ghi sau khi khởi động mang giờ kịch bản (năm 2025), chỉ bản ghi `MODE:KHOI_DONG` lúc máy chủ bật mang giờ máy |
+| 4 | Không danh tính 401; `truc_xa` 403 `HOI_NGUOI` (POL-006); `chi_huy` gọi lần đầu 403 `HOI_NGUOI` ("Báo cáo chưa được chỉ huy duyệt"); `truc_xa` duyệt mục chờ 403; `chi_huy` duyệt 200; tải kết quả 200, tệp CAP 1.2; một bản ghi `REPORT:XUAT_CAP`; hai bản ghi `POLICY:HOI_NGUOI` đều mang `policy-2026.12.22.1` |
+| 5 | `check_specs` không lỗi |
+| 6 | Bộ ca chèn lệnh qua promptfoo 0.126.0: quy tắc 24/24 (`rules`), Ollama `qwen3:1.7b` 18/24 (`live`). Ca hỏng và nguyên nhân ở `eval/README.md` |
+
+Chưa thử trên giao diện (bước 4, phần bàn trực): nút tải CAP gửi danh tính là T025 của Vai D.
+
