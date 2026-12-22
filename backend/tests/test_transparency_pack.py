@@ -891,3 +891,19 @@ _BASIS_ROW_REAL = (
     "bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách "
     "(Luật 91/2025/QH15 Điều 19 khoản 1 điểm a)"
 )
+
+
+def test_check_dpia_reports_risk_closed_without_test(tmp_path, capsys):
+    """Lệnh check --only dpia chạy cả kiểm rủi ro (T032): rủi ro ghi đóng mà không dẫn kiểm thử làm lệnh thoát mã 7."""
+    out = tmp_path / "minh-bach"
+    shutil.copytree(ROOT / "docs" / "minh-bach", out)
+    dpia = out / "dpia.md"
+    text = dpia.read_text(encoding="utf-8")
+    rows = [line for line in text.splitlines() if line.startswith("| R2 |")]
+    assert len(rows) == 1
+    assert rows[0].rstrip().endswith("| mở |")
+    cells = rows[0].split("|")
+    cells[4], cells[5] = " chưa có ", " đóng "
+    dpia.write_text(text.replace(rows[0], "|".join(cells)), encoding="utf-8")
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
+    assert "R2: ghi đóng mà không dẫn" in capsys.readouterr().out

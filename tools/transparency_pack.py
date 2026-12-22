@@ -1449,6 +1449,73 @@ def dpia_risk_problems(text: str, root: Path = ROOT) -> list[str]:
     return problems
 
 
+_LAW_RE = re.compile(r"\b(Luật|Nghị định|Quyết định|Thông tư) (\d+/\d{4}/[\w-]+)")
+_ARTICLE_NO_RE = re.compile(r"\bĐiều (\d+)")
+
+
+def _cited_laws(cell: str) -> list[tuple[str, str, list[str]]]:
+    """Văn bản nêu trong ô theo thứ tự: (loại, số hiệu, các Điều nêu sau nó và trước văn bản kế tiếp)."""
+    hits = list(_LAW_RE.finditer(cell))
+    cited = []
+    for i, hit in enumerate(hits):
+        end = hits[i + 1].start() if i + 1 < len(hits) else len(cell)
+        cited.append((hit.group(1), hit.group(2), _ARTICLE_NO_RE.findall(cell[hit.end() : end])))
+    return cited
+
+
+def _source_certainty(sources: str) -> tuple[set[str], dict[tuple[str, str], str]]:
+    """Số hiệu văn bản ở mục Căn cứ của hồ sơ tự phân loại, và mức chắc chắn của từng cặp (số hiệu, Điều)."""
+    laws: set[str] = set()
+    certainty: dict[tuple[str, str], str] = {}
+    for row in _dict_rows(sources):
+        if "Văn bản" not in row or "Mức chắc chắn" not in row:
+            continue
+        found = _LAW_RE.search(row["Văn bản"])
+        if found is None:
+            continue
+        number = found.group(2)
+        laws.add(number)
+        level = row["Mức chắc chắn"].strip().lower()
+        for article in _ARTICLE_NO_RE.findall(row.get("Điều khoản", "")):
+            if certainty.get((number, article)) != "gốc":
+                certainty[(number, article)] = level
+    return laws, certainty
+
+
+def dpia_legal_basis_problems(text: str, sources: str) -> list[str]:
+    """Cơ sở pháp lý của DPIA (F28 T034): mỗi ô có nội dung nêu văn bản kèm Điều.
+
+    Mỗi cặp văn bản và Điều phải có ở mục Căn cứ của ``tu-phan-loai-ai.md``, nơi ghi mức chắc chắn của nguồn. Văn bản
+    mới đọc thứ cấp thì ô phải ghi "thứ cấp", để người đọc DPIA không hiểu nhầm là đã đọc bản gốc.
+    """
+    tag = "DPIA: cơ sở pháp lý "
+    laws, certainty = _source_certainty(sources)
+    problems: list[str] = []
+    for row in _dict_rows(text):
+        cell = row.get("Cơ sở pháp lý", "").strip()
+        if not cell:
+            continue
+        field = next(iter(row.values()), "").strip()
+        cited = _cited_laws(cell)
+        if not cited:
+            problems.append(f"{tag}{field}: không nêu văn bản")
+        for kind, number, articles in cited:
+            name = f"{kind} {number}"
+            if not articles:
+                problems.append(f"{tag}{field}: {name} chưa nêu Điều")
+            elif number not in laws:
+                problems.append(f"{tag}{field}: {name} không có ở mục Căn cứ của tu-phan-loai-ai.md")
+            for article in articles if number in laws else []:
+                level = certainty.get((number, article))
+                if level is None:
+                    problems.append(f"{tag}{field}: Điều {article} của {name} không có ở mục Căn cứ")
+                elif level != "gốc" and "thứ cấp" not in cell.lower():
+                    problems.append(
+                        f"{tag}{field}: {name} Điều {article} mới đọc thứ cấp mà ô không ghi 'thứ cấp'"
+                    )
+    return problems
+
+
 def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -> int:
     codes: list[int] = []
     if only in {"all", "deps"}:
@@ -1481,7 +1548,14 @@ def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -
             found = [f"DPIA: chưa có {_rel(dpia)}"]
         else:
             text = dpia.read_text(encoding="utf-8")
-            found = dpia_field_problems(text) + dpia_outbound_problems(text, src)
+            sources_path = out / "tu-phan-loai-ai.md"
+            sources = sources_path.read_text(encoding="utf-8") if sources_path.exists() else ""
+            found = (
+                dpia_field_problems(text)
+                + dpia_outbound_problems(text, src)
+                + dpia_legal_basis_problems(text, sources)
+                + dpia_risk_problems(text, root)
+            )
         for message in found:
             _say(message)
             codes.append(DPIA)
