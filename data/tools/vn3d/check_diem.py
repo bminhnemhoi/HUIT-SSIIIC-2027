@@ -84,7 +84,7 @@ def anh():
     giay = {q["giay_phep"] for q in a}
     ok("ảnh: chỉ CC0, CC BY, CC BY-SA, phạm vi công cộng", all(re.match(r"(CC0|CC BY(-SA)? \d|Public domain)", v, re.I) and not re.search(r"\b(NC|ND)\b", v) for v in giay), sorted(giay))
     ok("ảnh: không trùng trang gốc", len({q["trang_goc"] for q in a}) == len(a))
-    vn = shapely.union_all(gpd.read_parquet(SRC / "stage" / "provinces_ll.parquet").geometry.simplify(0.001).buffer(0.02).values)
+    vn = shapely.union_all(shapely.buffer(gpd.read_parquet(SRC / "stage" / "provinces_ll.parquet").geometry.simplify(0.001).values, 0.02))
     ok("ảnh: tọa độ trong lãnh thổ (nới 2 km)", all(shapely.contains_xy(vn, q["lon"], q["lat"]) for q in a))
     print("    nơi không có ảnh:", [n["ten"] for n in d["noi"] if not n["anh"]] or "không")
 

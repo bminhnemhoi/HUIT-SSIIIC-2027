@@ -37,3 +37,20 @@ Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi
 - `G = B = 0` ở ô liệt kê trong `no_canopy_z9` của manifest nghĩa là không có dữ liệu cây, không phải không có cây.
 - Nguồn cây được suy luận theo mảnh 1024 điểm (khoảng 1,2 km) nên có sẵn đường nối mờ ở mép và giữa ô; giữ nguyên, không làm trơn.
 - Loại đất là của năm 2021. Ngày chụp ảnh dùng cho chiều cao cây khác nhau theo nơi, nguồn ghi trong tệp GeoJSON riêng (chưa tải).
+
+## Điểm cứu hộ, ảnh thật, kiểm 1:1
+
+Cần có `src/stage` và `houses.pmtiles`, `roads.pmtiles` từ các bước trên.
+
+```bash
+python diem.py tai                  # Overture Places, OSM (Geofabrik; Hoàng Sa và Trường Sa qua Overpass); có rồi thì bỏ qua
+python diem.py                      # diem.pmtiles, diem.json (khoảng 30 giây)
+python anh_that.py                  # anh-that.json: siêu dữ liệu ảnh Wikimedia Commons, Panoramax; gọi lần lượt, có đệm
+python anh_that.py do-phu           # độ phủ ảnh tại 40 điểm -> src/anh/do-phu.json
+python check_dung_1_1.py            # do-dung.json; lần đầu đọc cột nguồn của Overture trên S3 nên lâu
+python check_diem.py                # kiểm điểm và ảnh, khoảng 10 giây
+```
+
+- `diem`: chỉ là công trình có trong nguồn mở. Không được gọi là điểm sơ tán hay nơi an toàn; thiếu điểm không có nghĩa là ngoài thực tế không có. Tên có thể là tên xã cũ trước 1/7/2025.
+- `anh-that`: lọc theo chữ, chưa ai xem từng ảnh. Khi hiện phải kèm tác giả, giấy phép và liên kết trang gốc.
+- `do-dung`: lệch so với OpenStreetMap, không phải so với thực địa.
