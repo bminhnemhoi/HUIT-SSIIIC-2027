@@ -33,7 +33,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from cuunan.cards.builder import TaskCard
 from cuunan.comms.outbound import OutboundItem
-from cuunan.comms.replies import CitizenReply
+from cuunan.comms.replies import CitizenReply, LastSeen
 from cuunan.domain.models import (
     CitizenMessage,
     DispatchPlan,
@@ -231,6 +231,7 @@ class SqliteStore(MemoryStore):
             ("active_card_ids", str, False),
             ("tickets", str, False),
             ("citizen_replies", CitizenReply, False),  # F16 T032: câu trả lời ngắn của người dân
+            ("last_seen", LastSeen, True),  # F16 T047: một dòng mỗi sự vụ, tin mới hơn ghi đè
         ):
             table: dict[str, Any] = getattr(self, name)
             self.attach(name, kind, lambda t=table: t, table.update, mutable=mutable)

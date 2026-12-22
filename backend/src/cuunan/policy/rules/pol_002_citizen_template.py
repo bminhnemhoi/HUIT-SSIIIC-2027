@@ -6,7 +6,7 @@ Tin điểm danh (F32, ``kind = "diem_danh"``) dùng kho mẫu hai dạng: mẫu
 thì phải hỏi người (AC-F32-10); thiếu dòng tin tự động ở bản đầy đủ hay bản SMS thì chặn.
 """
 
-from cuunan.comms.templates import APPROVED_TEMPLATES, CHECKIN_SMS_FOOTER, CHECKIN_TEMPLATES, FOOTER
+from cuunan.comms.templates import CATALOGUE, CHECKIN_SMS_FOOTER, CHECKIN_TEMPLATES, FOOTER
 from cuunan.domain.enums import Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 
@@ -20,17 +20,30 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     body = str(action.payload.get("body_vi", ""))
     if action.payload.get("kind") == "diem_danh":
         return _checkin(action)
-    if tpl not in APPROVED_TEMPLATES:
+    template = CATALOGUE.get(str(tpl))
+    if template is None:
         return PolicyVerdict(
             rule_id=RULE_ID,
             verdict=Verdict.HOI_NGUOI,
             reason_vi="Tin ngoài mẫu đã duyệt: cần người duyệt trước khi gửi",
         )
+    version = action.payload.get("template_version", template.version)
+    if not template.approved or version != template.version:
+        # F16 US7 (AC-F16-23): mẫu chưa ghi người duyệt, hoặc tin mang bản câu chữ khác bản đã duyệt
+        return PolicyVerdict(
+            rule_id=RULE_ID,
+            verdict=Verdict.HOI_NGUOI,
+            reason_vi=f"Mẫu {template.id} bản {version} chưa có người duyệt: cần người duyệt trước khi gửi",
+        )
     if FOOTER not in body:
         return PolicyVerdict(
             rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi="Thiếu dòng ghi rõ đây là tin tự động"
         )
-    return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHO_PHEP, reason_vi=f"Mẫu {tpl} đã duyệt")
+    return PolicyVerdict(
+        rule_id=RULE_ID,
+        verdict=Verdict.CHO_PHEP,
+        reason_vi=f"Mẫu {template.id} bản {template.version} đã duyệt",
+    )
 
 
 def _checkin(action: ProposedAction) -> PolicyVerdict:

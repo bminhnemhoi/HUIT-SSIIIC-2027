@@ -39,7 +39,8 @@ from cuunan.cards.builder import TaskCard, revoke_card, update_card
 from cuunan.cards.builder import build_card as build_task_card
 from cuunan.comms.notifier import STATUS_TEMPLATES, CitizenNotifier, Recipient
 from cuunan.comms.outbound import ChannelAdapter, MemoryOutbox, OutboundItem, OutboundWorker
-from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult
+from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult, last_seen_view
+from cuunan.comms.templates import CATALOGUE as TEMPLATE_CATALOGUE
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
@@ -213,6 +214,10 @@ _PICK_UNCERTAINTY_M = {
     LocationResolution.THON_TO: float(HAMLET_M),
 }
 _REPLY_CHANNELS = frozenset({Channel.ZALO, Channel.SMS, Channel.TELEGRAM})
+# F16 T032, T046: sau các tin này, câu trả lời ngắn của người nhận được hiểu là trả lời cho đúng sự vụ của tin
+_PROMPT_TEMPLATES = frozenset({"CON_NGUY_HIEM", "HOI_PIN"})
+# Tiền tố mã của luật nguy hiểm tính mạng (sàn P1); có luật này kích hoạt thì gửi hướng dẫn trong lúc chờ (F16 US6)
+_LIFE_RULE = "R_TINH_MANG"
 # F05 T022: tin của tiến trình nền lỗi thì thử lại sau 1 giây rồi 2 giây; hết lượt thì vào hàng "Cần xử lý tay".
 _MAX_INTAKE_ATTEMPTS = 3
 
@@ -406,6 +411,12 @@ def _needs_place(loc: Location) -> str | None:
 def plan_inputs_hash(plan: DispatchPlan) -> str:
     """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm."""
     return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
+
+
+def _template_version(template_id: str) -> dict[str, int]:
+    """Phiên bản của mẫu trong bộ mẫu, cho cổng POL-002 và bản ghi ``OUTBOX`` (F16 US7)."""
+    tpl = TEMPLATE_CATALOGUE.get(template_id)
+    return {"template_version": tpl.version} if tpl is not None else {}
 
 
 def _latest_contact(inc: Incident) -> str | None:
@@ -672,6 +683,7 @@ class CommandCenter:
             send_choice=self._send_reply_choice,
         )
         self.reply_router.citizen_replies = self.store.citizen_replies
+        self.reply_router.last_seen = self.store.last_seen  # F16 T047: "lần cuối thấy" giữ qua lần khởi động
         # F16 T029, T031: tin trạng thái theo từng lần chuyển, cho từng người báo theo biên nhận của chính họ
         self.notifier = CitizenNotifier(
             recipients_for=self._feedback_recipients,
@@ -855,6 +867,8 @@ class CommandCenter:
         # F38 AC-F38-11: sự vụ kiểm tra mang nhãn "Kiểm tra hộ" trên hàng đợi và trỏ về hộ (chỉ mã hộ, không danh tính)
         view["household_check"] = self.households.check_label(inc.incident_id)
         view["area_check"] = self.silence.area_label(inc.incident_id)  # F38 AC-F38-19: "Khảo sát vùng"
+        # F16 AC-F16-21: giờ và pin của câu trả lời gần nhất, cờ pin yếu; chỉ đọc, không vào điểm xếp mức
+        view["last_seen"] = last_seen_view(self.store.last_seen.get(inc.incident_id))
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
     def incident_detail(
@@ -2417,11 +2431,39 @@ class CommandCenter:
                     self._send("HOI_VI_TRI", inc)
             return {}
         receipt = self._receipt_for(msg_id)
-        if is_new or self.store.messages[msg_id].contact_ref is not None:
+        acked = is_new or self.store.messages[msg_id].contact_ref is not None
+        if acked:
             self._send("TIEP_NHAN", inc, receipt=receipt)
         if is_new and inc.state == S.NEED_INFO:
             self._send("HOI_VI_TRI", inc, receipt=receipt)
+        if acked:
+            self._wait_guidance(inc, receipt)
         return {}
+
+    def _wait_guidance(self, inc: Incident, receipt: IntakeReceipt | None) -> None:
+        """F16 US6 (AC-F16-20, AC-F16-22): sau tin xác nhận của sự vụ có luật nguy hiểm tính mạng kích hoạt, gửi câu
+        hướng dẫn trong lúc chờ đã duyệt rồi câu hỏi pin, mỗi câu một lần mỗi sự vụ (khóa chống lặp trong nhật ký, nên
+        vẫn đúng sau khi khởi động lại).
+
+        Câu hỏi pin chỉ đi theo tin do chính người gặp nạn gửi qua kênh trả lời được: pin máy của người thân ở xa không
+        phải "lần cuối thấy" của người đang kẹt. Người thân vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt.
+
+        Khi tự động hóa đang dừng (F13 US6), chỉ tiếp nhận, che dữ liệu cá nhân và tin ``TIEP_NHAN`` còn chạy: không
+        gửi hai câu này. Khóa chống lặp chưa dùng, nên sau khi bật lại, tin kế tiếp của sự vụ vẫn kéo theo hai câu."""
+        if self.automation.stopped:
+            return
+        if inc.triage is None or not any(hit.startswith(_LIFE_RULE) for hit in inc.triage.rule_hits):
+            return
+        self._send("HUONG_DAN_CHO", inc, once=f"f16-huong-dan-cho:{inc.incident_id}", receipt=receipt)
+        if receipt is None:
+            return
+        source = self.store.messages[receipt.msg_id]
+        if (
+            source.sender_kind == SenderKind.NAN_NHAN
+            and source.contact_ref is not None
+            and source.channel in _REPLY_CHANNELS
+        ):
+            self._send("HOI_PIN", inc, once=f"f16-hoi-pin:{inc.incident_id}", receipt=receipt)
 
     # ------------------------------------------------------------------ tin cho người dân
     def _send(
@@ -2475,6 +2517,7 @@ class CommandCenter:
             # POL-009 xét khe giờ đến theo trạng thái sự vụ lúc gửi.
             payload={
                 "template_id": msg.template_id,
+                **_template_version(msg.template_id),
                 "body_vi": msg.body_vi,
                 "slots": sorted({"ticket", *slots}),
                 "incident_state": inc.state.value,
@@ -2548,7 +2591,13 @@ class CommandCenter:
     def _apply_bot_reply(self, reply: CitizenReply) -> None:
         """(Dưới khóa kho) Câu "an toàn" hay "còn nguy hiểm" qua bot đi đúng đường của nút trả lời theo mã phiếu: sự
         vụ STALE báo còn nguy hiểm thì về hàng đợi. Báo an toàn thì không tự đóng (quyết định 16/12: dân báo, người
-        trực đóng) mà thành bằng chứng mâu thuẫn, cờ gọi lại, và sự vụ đã xếp mức vào hàng duyệt, như điểm danh F32."""
+        trực đóng) mà thành bằng chứng mâu thuẫn, cờ gọi lại, và sự vụ đã xếp mức vào hàng duyệt, như điểm danh F32.
+        Câu trả lời pin chỉ làm mới giao diện sự vụ trên bàn trực ("lần cuối thấy", F16 T047)."""
+        if reply.kind == "pin":
+            inc = self.store.incidents.get(reply.incident_id)
+            if inc is not None:
+                self.store.emit("incident.upserted", self.now(), self._view(inc))
+            return
         if reply.kind not in ("an_toan", "con_nguy_hiem"):
             return
         recipient = next(
@@ -2585,6 +2634,7 @@ class CommandCenter:
             incident_id=incident_id,
             payload={
                 "template_id": msg.template_id,
+                **_template_version(msg.template_id),  # F16 US7 (AC-F16-23): bản câu chữ đã gửi
                 "has_contact": msg.contact_ref is not None,
                 **decision.trace,
                 **(extra or {}),
@@ -2598,11 +2648,11 @@ class CommandCenter:
             queue_key = hashlib.sha256(json.dumps(parts, separators=(",", ":")).encode()).hexdigest()
         self._queue_outbound(msg, incident_id, queue_key)
         if (
-            msg.template_id == "CON_NGUY_HIEM"
+            msg.template_id in _PROMPT_TEMPLATES
             and msg.contact_ref is not None
             and msg.channel in _REPLY_CHANNELS
         ):
-            # F16 T032: câu trả lời ngắn sau tin này được hiểu là trả lời cho đúng sự vụ này
+            # F16 T032, T046: câu trả lời ngắn sau tin này được hiểu là trả lời cho đúng sự vụ này
             self.reply_router.record_prompt(
                 ReplyPrompt(incident_id, msg.contact_ref, msg.ticket_code, msg.template_id, self.now())
             )

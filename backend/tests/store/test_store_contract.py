@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel
 
-from cuunan.comms.replies import CitizenReply
+from cuunan.comms.replies import CitizenReply, LastSeen
 from cuunan.domain import models
 from cuunan.domain.enums import Channel, TeamMode
 from cuunan.domain.models import CitizenMessage, RawMessage, Team
@@ -156,6 +156,17 @@ def test_a_citizen_reply_survives_with_everything_else(reopen):
     again = reopen()
     assert again.tickets == {"ABC234": "sv-1"}
     assert again.citizen_replies == {"reply-1": received}
+
+
+def test_last_seen_keeps_one_row_per_incident(reopen):
+    """F16 T047: "lần cuối thấy" là bảng riêng, một dòng mỗi sự vụ; câu trả lời mới hơn ghi đè, còn sau lần mở lại."""
+    store = reopen()
+    with store.lock:
+        store.last_seen["sv-1"] = LastSeen("sv-1", AT, 15)
+    with store.lock:
+        store.last_seen["sv-1"] = LastSeen("sv-1", AT.replace(minute=10), 12)
+    again = reopen()
+    assert again.last_seen == {"sv-1": LastSeen("sv-1", AT.replace(minute=10), 12)}
 
 
 def test_every_part_of_a_durable_center_has_a_complete_schema(settings, tmp_path):

@@ -5,12 +5,12 @@ Kiểm thử T006–T008, T015–T017 và US4 của ``specs/016-citizen-feedback
 
 import pytest
 
-from cuunan.comms.templates import APPROVED_TEMPLATES
+from cuunan.comms.templates import CATALOGUE
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, SenderKind
 from cuunan.domain.models import CitizenMessage
 from cuunan.service import NotFoundError, PlanDecision
 from cuunan.service.center import IngestResult
-from tests.test_center_flow import MSG_A, RELATIVE_P2, RELATIVES
+from tests.test_center_flow import MSG_A, MSG_B, RELATIVE_P2, RELATIVES
 
 S = IncidentState
 
@@ -204,9 +204,7 @@ def test_multiple_sources_without_callback_do_not_send_confirmed(center, clock):
 
 @pytest.mark.parametrize("event", ["confirmed", "blocked"])
 def test_confirmed_and_blocked_messages(center, operator, commander, team_lead, monkeypatch, event):
-    # POL-002 tiếp tục chặn các mẫu chưa duyệt bên ngoài ca kiểm thử.
-    monkeypatch.setitem(APPROVED_TEMPLATES, "DA_XAC_MINH", "")
-    monkeypatch.setitem(APPROVED_TEMPLATES, "PHAN_CONG_LAI", "")
+    # DA_XAC_MINH và PHAN_CONG_LAI có trong bộ mẫu, Vai A duyệt ngày 19/12/2026 (F16 US7).
     if event == "confirmed":
         # Dừng đồ thị ở UNCONFIRMED để gọi lại diễn ra trước khi hệ thống xếp mức.
         with monkeypatch.context() as patch:
@@ -257,3 +255,71 @@ def test_one_message_per_public_transition(center, operator):
     replayed = center.notifier.on_transition(inc, S.TRIAGED, S.RESOLVED, transitions[-1].seq)
     assert not replayed
     assert [msg.template_id for msg in _new_messages(center, offset)] == ["XAC_NHAN_AN_TOAN"]
+
+
+# --- US6: hướng dẫn trong lúc chờ, hỏi pin (AC-F16-20, AC-F16-22) -------------------------------------------------
+VICTIM_UPDATE = (
+    "Nuoc van dang len, ba 85 tuoi van nam liet tren mai, thon My Xuan Hoa Thinh Tay Hoa. SDT 0900000123"
+)
+
+
+def _sent(center, incident_id: str) -> list[str]:
+    return [e.payload["template_id"] for e in center.ledger.for_incident(incident_id) if e.action == "OUTBOX"]
+
+
+def test_wait_guidance_after_ack_for_life_threat(center):
+    """Sự vụ mới có dấu hiệu nguy hiểm tính mạng: sau tin xác nhận, người báo nhận đúng câu hướng dẫn đã duyệt rồi câu
+    hỏi pin; không có lời khuyên ngoài mẫu."""
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert any(hit.startswith("R_TINH_MANG") for hit in inc.triage.rule_hits)
+    sent = _sent(center, r.incident_id)
+    assert sent[0] == "TIEP_NHAN"
+    assert sent.index("TIEP_NHAN") < sent.index("HUONG_DAN_CHO") < sent.index("HOI_PIN")
+    contact = center.store.messages[r.msg_id].contact_ref
+    [guide] = [m for m in center.store.outbox if m.template_id == "HUONG_DAN_CHO"]
+    approved = CATALOGUE["HUONG_DAN_CHO"].body_vi.format(ticket=r.ticket_code)
+    assert guide.body_vi.splitlines()[0] == approved
+    assert (guide.contact_ref, guide.channel, guide.ticket_code) == (contact, Channel.ZALO, r.ticket_code)
+    queued = {i.message.template_id: i.status for i in center.outbound.items()}
+    assert queued["HUONG_DAN_CHO"] == queued["HOI_PIN"] == "cho_gui"
+
+
+def test_no_wait_guidance_without_life_threat(center):
+    r = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105")
+    assert r.priority == Priority.P2.value
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert not any(hit.startswith("R_TINH_MANG") for hit in inc.triage.rule_hits)
+    sent = _sent(center, r.incident_id)
+    assert "TIEP_NHAN" in sent
+    assert not {"HUONG_DAN_CHO", "HOI_PIN"} & set(sent)
+
+
+def test_battery_question_goes_to_the_person_at_risk_only(center):
+    """Người thân ở xa nhận câu hướng dẫn để nhắn lại cho người đang kẹt, nhưng không bị hỏi pin: pin của máy người
+    thân không phải "lần cuối thấy" của người gặp nạn."""
+    r = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000106")
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert any(hit.startswith("R_TINH_MANG") for hit in inc.triage.rule_hits)
+    sent = _sent(center, r.incident_id)
+    assert "HUONG_DAN_CHO" in sent
+    assert "HOI_PIN" not in sent
+
+
+def test_battery_asked_at_most_once(center, clock):
+    """Không trả lời câu hỏi pin, quá 10 phút: tin mới của cùng người vào cùng sự vụ không kéo theo câu hỏi pin thứ hai,
+    và câu hướng dẫn cũng không lặp."""
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    assert _sent(center, r.incident_id).count("HOI_PIN") == 1
+    clock.advance(minutes=11)
+    center.tick()
+    again = center.ingest(VICTIM_UPDATE, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    assert again.incident_id == r.incident_id
+    sent = _sent(center, r.incident_id)
+    assert sent.count("TIEP_NHAN") == 2  # người báo vẫn nhận xác nhận cho tin mới
+    assert sent.count("HOI_PIN") == 1
+    assert sent.count("HUONG_DAN_CHO") == 1
+    assert [m.template_id for m in center.store.outbox].count("HOI_PIN") == 1

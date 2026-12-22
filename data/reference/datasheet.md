@@ -102,6 +102,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `mau-tin-nguoi-dan.toml`
+
+- **Mục đích**: Bộ mẫu tin gửi người dân (F16 US7, `data-model.md` mục 2.4): câu có dấu, bản SMS không dấu, khe, trạng thái được gửi, phiên bản, người duyệt và ngày duyệt của từng mẫu. Cổng POL-002 chỉ cho gửi mẫu đã có người duyệt và đúng phiên bản đã duyệt.
+- **Nguồn và mẫu hình**: Câu chữ do đội soạn trong spec F05, F08, F16; Vai A duyệt ngày 19/12/2026. Bản SMS sinh bằng cách bỏ dấu đúng câu đã duyệt (`ascii_fold`), kết bằng "Tin tu dong. Khan cap goi 112.".
+- **Cách sinh**: Viết tay trong kho mã nguồn; bộ nạp `load_catalogue` (`backend/src/cuunan/comms/templates.py`) kiểm khe, luật giờ đến chỉ ở `EN_ROUTE`, bản SMS khớp câu có dấu và vừa 160 ký tự với giá trị khe dài nhất.
+- **Tổng hợp hay thật**: Không phải dữ liệu đo; là câu chữ vận hành của hệ thống.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; mã phiếu chỉ là khe `{ticket}` điền lúc gửi.
+- **Trạng thái rà nhãn**: Không có nhãn; 12 mẫu đã có người duyệt (`approved_by = "vai_a"`, `approved_on = 2026-12-19`, bản 1).
+- **Vai trò trong đánh giá**: `phat-trien` — dùng khi chạy sản phẩm và kiểm thử, không dùng làm số đo đánh giá.
+- **Giấy phép**: CC BY 4.0 (biên soạn của đội).
+- **Giới hạn**: Chỉ tiếng Việt; từ khóa trả lời theo phương ngữ (F16 Q5) chưa có. Đổi câu thì phải tăng `version` và để trống người duyệt cho tới khi Vai A duyệt lại.
+
+---
+
 ## `teams.json`
 
 - **Mục đích**: Danh sách các đội cứu hộ tổng hợp (sức chứa, kỹ năng, loại phương tiện, tọa độ căn cứ) cho bộ giải điều động VROOM (F14) và mô phỏng S1.

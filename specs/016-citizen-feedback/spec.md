@@ -64,6 +64,21 @@ GĐ1 (Chung kết 08/01/2027) thêm:
 - H: Tin "đã xác minh" gửi lúc nào? → Đ: GĐ1, khi sự vụ sang `CONFIRMED` (gọi lại thành công theo F10). Không gửi khi sự vụ
   chỉ có nhiều nguồn: "đã xác minh" phải đúng nghĩa đã có người kiểm.
 
+### Phiên 2026-12-19
+
+Vai A trả lời qua phiên Claude ngày 19/12/2026; Claude ghi lại.
+
+- H: Câu hướng dẫn trong lúc chờ nói gì? → Đ: Duyệt nguyên văn: "Mã {ticket}: trong lúc chờ, hãy lên chỗ cao nhất an
+  toàn, giữ pin điện thoại, báo hiệu bằng vật sáng màu hoặc đèn." Gửi sau tin xác nhận khi sự vụ có dấu hiệu nguy hiểm
+  tính mạng.
+- H: Câu hỏi pin và ngưỡng "pin yếu"? → Đ: "Mã {ticket}: pin điện thoại của bạn còn bao nhiêu phần trăm? Trả lời một số,
+  ví dụ 30." Cờ pin yếu khi pin ≤ 20% `[Mục tiêu]`; hỏi tối đa một lần mỗi sự vụ; mức ưu tiên không đổi.
+- H: Bản SMS viết thế nào? → Đ: Đúng câu có dấu đã duyệt, bỏ dấu, kết bằng "Tin tu dong. Khan cap goi 112.".
+- H: Mười mẫu đang chạy có cần sửa chữ không? → Đ: Không. Ghi vào bộ mẫu là bản 1, người duyệt `vai_a`, ngày 19/12/2026.
+- H: Câu hỏi pin gửi cho ai? → Đ (Vai A duyệt 22/12/2026): chỉ theo tin do chính người gặp nạn gửi
+  (`sender_kind = nan_nhan`) qua kênh trả lời được. Người thân báo hộ vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt, nhưng pin máy của họ không
+  phải "lần cuối thấy" của người gặp nạn.
+
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
 Vai trò: người dân, người thân báo hộ. Cán bộ trực bàn xã (`truc_xa`) chỉ thấy kết quả trên bàn trực. Mọi tin, mã phiếu
@@ -389,18 +404,18 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 | AC-F16-10 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-11 | Đạt | `backend/tests/test_citizen_feedback.py::test_each_reporter_gets_own_message`; mã của từng người báo giữ qua khởi động lại: `backend/tests/test_restart_resume.py::test_reporters_keep_their_ticket_codes_after_a_restart` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-12 | Đạt | `backend/tests/test_reply_router.py::test_short_reply_routed_not_fused`; `backend/tests/test_reply_router.py::test_new_flood_report_is_not_a_short_reply` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
-| AC-F16-13 | Một phần | `backend/tests/test_reply_router.py::test_two_open_incidents_ask_to_choose` (kiểm thử duyệt tạm mẫu `CHON_MA`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `CHON_MA` (T056); tới lúc đó cổng chính sách không cho gửi, bộ định tuyến báo lỗi để bộ nối kênh giữ tin và gửi lại |
+| AC-F16-13 | Đạt | `backend/tests/test_reply_router.py::test_two_open_incidents_ask_to_choose` chạy với bộ mẫu thật: Vai A duyệt `CHON_MA` ngày 19/12/2026; kiểm thử vẫn giữ đường mẫu chưa duyệt thì bộ định tuyến báo lỗi (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-14 | Đạt | `backend/tests/test_reply_router.py::test_safe_reply_on_active_goes_to_review`; `backend/tests/test_reply_router.py::test_safe_reply_while_team_en_route_flags_a_callback` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
-| AC-F16-15 | Một phần | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; `backend/tests/test_citizen_feedback.py::test_multiple_sources_without_callback_do_not_send_confirmed` (kiểm thử duyệt tạm mẫu `DA_XAC_MINH`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `DA_XAC_MINH` (T056); tới lúc đó tin vào hàng "Chờ người có thẩm quyền" (POL-002) |
-| AC-F16-16 | Một phần | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; mẫu không có số phút: `backend/tests/test_feedback_templates.py::test_status_templates_fill_only_the_ticket` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | Vai A duyệt câu chữ `PHAN_CONG_LAI` (T056); tới lúc đó tin vào hàng "Chờ người có thẩm quyền" (POL-002) |
+| AC-F16-15 | Đạt | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; `backend/tests/test_citizen_feedback.py::test_multiple_sources_without_callback_do_not_send_confirmed`; `DA_XAC_MINH` đã duyệt trong bộ mẫu (19/12/2026), kiểm thử không còn duyệt tạm (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-16 | Đạt | `backend/tests/test_citizen_feedback.py::test_confirmed_and_blocked_messages`; mẫu không có số phút: `backend/tests/test_feedback_templates.py::test_status_templates_fill_only_the_ticket`; `PHAN_CONG_LAI` đã duyệt trong bộ mẫu (19/12/2026) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-17 | Một phần | Bản bộ nhớ: thử lại có lùi, khóa chống gửi trùng, tới nơi đúng một lần (`backend/tests/test_outbound_queue.py::test_transient_failure_retried_once_delivered`); kho SQLite giữ hàng đợi qua lần tắt máy. Còn bản Postgres gửi đúng một lần qua lần khởi động lại (T037, T039) | T028, T034, T037, T038, T039 |
-| AC-F16-18 | Đạt | `backend/tests/test_templates.py::test_every_template_sms_fits_160_ascii`; bộ nối SMS gửi bản này (`test_fallback_to_sms_then_undelivered`). Câu SMS chờ Vai A duyệt ở T056 | T035, T040 |
+| AC-F16-18 | Đạt | `backend/tests/test_templates.py::test_every_template_sms_fits_160_ascii`; bộ nối SMS gửi bản này (`test_fallback_to_sms_then_undelivered`). Cách làm bản SMS Vai A duyệt ngày 19/12/2026; bộ nạp bộ mẫu từ chối bản SMS khác câu đã duyệt | T035, T040 |
 | AC-F16-19 | Một phần | Rơi về SMS khi có số, `chua_gui_duoc` và `OUTBOX:FAILED` khi không (`backend/tests/test_outbound_queue.py::test_fallback_to_sms_then_undelivered`); bàn trực đọc `GET /api/outbox/delivery`. Còn giao diện hộp thư đi (T042) | T036, T038, T041, T042 |
-| AC-F16-20 | Chưa | — | T043, T046 |
-| AC-F16-21 | Chưa | — | T044, T047, T048 |
-| AC-F16-22 | Chưa | — | T045, T046 |
-| AC-F16-23 | Chưa | Mẫu là hằng trong mã, không có phiên bản hay người duyệt `backend/src/cuunan/comms/templates.py:16` | T049, T051, T052 |
-| AC-F16-24 | Chưa | — | T050, T053 |
+| AC-F16-20 | Đạt | `backend/tests/test_citizen_feedback.py::test_wait_guidance_after_ack_for_life_threat`; không có dấu hiệu thì không gửi: `test_no_wait_guidance_without_life_threat` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-21 | Một phần | Câu trả lời "15%" ghi "lần cuối thấy" (giờ, pin), giao diện sự vụ có `last_seen.low_battery` khi pin ≤ 20%, mức ưu tiên và điểm không đổi: `backend/tests/test_reply_router.py::test_battery_reply_sets_last_seen_not_priority`; giữ qua lần khởi động: `backend/tests/store/test_store_contract.py::test_last_seen_keeps_one_row_per_incident` (đối chiếu 19/12/2026, Claude, Minh chưa rà). Còn cờ "pin yếu" trên bàn trực (T048) và vị trí riêng của "lần cuối thấy" (nguồn ghim vị trí) | T048 |
+| AC-F16-22 | Đạt | `backend/tests/test_citizen_feedback.py::test_battery_asked_at_most_once` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-23 | Đạt | Bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` có phiên bản và người duyệt; mẫu thiếu người duyệt thì POL-002 trả "hỏi người", hộp thư đi không có tin: `backend/tests/test_templates.py::test_unapproved_template_needs_human`; bản ghi `OUTBOX` có `template_version`: `test_approved_template_logs_id_and_version`; khác phiên bản đã duyệt: `backend/tests/policy/test_pol_002_citizen_template.py::test_message_from_another_template_version_needs_human` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-24 | Đạt | `backend/tests/test_ticket_ratelimit.py::test_ticket_bruteforce_locked` (T050, T053 của hieuhcod0904) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 

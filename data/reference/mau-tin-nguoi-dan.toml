@@ -1,0 +1,142 @@
+# Bộ mẫu tin gửi người dân (F16 US7, specs/016-citizen-feedback/data-model.md mục 2.4).
+#
+# Câu chữ là dữ liệu có phiên bản và người duyệt. Mẫu thiếu người duyệt thì cổng POL-002 trả "hỏi người" và tin không
+# đi (AC-F16-23). Đổi câu thì tăng `version` và để trống `approved_by`, `approved_on` cho tới khi Vai A duyệt lại.
+#
+# `sms` là đúng câu `body_vi` bỏ dấu, kết bằng "Tin tu dong. Khan cap goi 112." (cách làm Vai A duyệt ngày 19/12/2026);
+# bộ nạp từ chối bản SMS khác câu có dấu, và bản điền khe dài nhất phải vừa 160 ký tự.
+# `allowed_states` rỗng là mọi trạng thái; mẫu có khe `eta` chỉ được gửi khi đội đã lên đường (POL-009).
+#
+# Vai A (Minh) duyệt ngày 19/12/2026: mười câu đang chạy giữ nguyên chữ, bản 1; HUONG_DAN_CHO, HOI_PIN nguyên văn.
+
+[[mau]]
+# F05 T009 (AC-F05-01): người dân không được đọc tin này như lời hứa cứu hộ.
+id = "TIEP_NHAN"
+version = 1
+body_vi = "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại."
+sms = "Da ghi nhan, chua phai xac nhan cuu ho. Ma theo doi: {ticket}. Giu may, can bo xa co the goi lai. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F08: tin chưa xác định được vị trí.
+id = "HOI_VI_TRI"
+version = 1
+body_vi = "Mã {ticket}: chưa xác định được vị trí. Vui lòng nhắn thôn/xóm, tên xã và một mốc gần nhà, hoặc gửi ghim vị trí."
+sms = "Ma {ticket}: chua xac dinh duoc vi tri. Vui long nhan thon/xom, ten xa va mot moc gan nha, hoac gui ghim vi tri. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US6 (AC-F16-20): gửi sau tin xác nhận khi sự vụ có dấu hiệu nguy hiểm tính mạng; chỉ ba lời khuyên.
+id = "HUONG_DAN_CHO"
+version = 1
+body_vi = "Mã {ticket}: trong lúc chờ, hãy lên chỗ cao nhất an toàn, giữ pin điện thoại, báo hiệu bằng vật sáng màu hoặc đèn."
+sms = "Ma {ticket}: trong luc cho, hay len cho cao nhat an toan, giu pin dien thoai, bao hieu bang vat sang mau hoac den. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US6 (AC-F16-21, AC-F16-22): hỏi tối đa một lần mỗi sự vụ.
+id = "HOI_PIN"
+version = 1
+body_vi = "Mã {ticket}: pin điện thoại của bạn còn bao nhiêu phần trăm? Trả lời một số, ví dụ 30."
+sms = "Ma {ticket}: pin dien thoai cua ban con bao nhieu phan tram? Tra loi mot so, vi du 30. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 Clarifications, F18 POL-009: không hứa giờ đến lúc mới giao đội.
+id = "DA_GIAO_DOI"
+version = 1
+body_vi = "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại."
+sms = "Ma {ticket}: da phan cong doi cuu ho. He thong se nhan khi doi len duong. O noi cao, giu pin dien thoai. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US1.
+id = "DOI_DANG_DEN"
+version = 1
+body_vi = "Mã {ticket}: đội cứu hộ đang trên đường tới. Nếu tình hình thay đổi, nhắn lại ngay."
+sms = "Ma {ticket}: doi cuu ho dang tren duong toi. Neu tinh hinh thay doi, nhan lai ngay. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US1, POL-009: giờ đến ước lượng chỉ khi đội đã lên đường.
+id = "DOI_DANG_DEN_ETA"
+version = 1
+body_vi = "Mã {ticket}: đội cứu hộ đang trên đường tới, ước lượng còn {eta} phút."
+sms = "Ma {ticket}: doi cuu ho dang tren duong toi, uoc luong con {eta} phut. Tin tu dong. Khan cap goi 112."
+slots = ["ticket", "eta"]
+allowed_states = ["EN_ROUTE"]
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US1: chỉ gửi khi có cuộc gọi lại thành công.
+id = "DA_XAC_MINH"
+version = 1
+body_vi = "Mã {ticket}: cán bộ xã đã xác minh yêu cầu."
+sms = "Ma {ticket}: can bo xa da xac minh yeu cau. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US1: đội báo không tiếp cận được.
+id = "PHAN_CONG_LAI"
+version = 1
+body_vi = "Mã {ticket}: đang phân công lại đội cứu hộ. Hệ thống sẽ nhắn khi có cập nhật."
+sms = "Ma {ticket}: dang phan cong lai doi cuu ho. He thong se nhan khi co cap nhat. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US2: sự vụ quá hạn không có cập nhật.
+id = "CON_NGUY_HIEM"
+version = 1
+body_vi = "Mã {ticket}: hệ thống chưa nhận cập nhật mới. Nếu vẫn còn nguy hiểm, trả lời CON để được ưu tiên lại."
+sms = "Ma {ticket}: he thong chua nhan cap nhat moi. Neu van con nguy hiem, tra loi CON de duoc uu tien lai. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 US2.
+id = "XAC_NHAN_AN_TOAN"
+version = 1
+body_vi = "Mã {ticket}: đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại."
+sms = "Ma {ticket}: da ghi nhan ban an toan. Cam on ban da bao lai. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
+
+[[mau]]
+# F16 T032: một số có nhiều sự vụ mở; liệt kê tối đa 5 mã.
+id = "CHON_MA"
+version = 1
+body_vi = "Bạn muốn trả lời cho yêu cầu nào? Nhắn lại một mã: {codes}."
+sms = "Ban muon tra loi cho yeu cau nao? Nhan lai mot ma: {codes}. Tin tu dong. Khan cap goi 112."
+slots = ["codes"]
+allowed_states = []
+approved_by = "vai_a"
+approved_on = 2026-12-19
