@@ -7,7 +7,9 @@ nào vào bộ luật mà thiếu ca chứng minh nó chặn được.
 
 from __future__ import annotations
 
+import ast
 import inspect
+import re
 import sys
 import types
 import typing
@@ -17,6 +19,7 @@ import pytest
 from cuunan.comms.templates import FOOTER
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import ProposedAction
+from cuunan.policy import engine
 from cuunan.policy.engine import RULES
 
 ALLOW, ASK, BLOCK = Verdict.CHO_PHEP, Verdict.HOI_NGUOI, Verdict.CHAN
@@ -320,3 +323,62 @@ def test_every_action_type_has_a_rule():
     action_types = set(typing.get_args(ProposedAction.model_fields["action"].annotation))
     covered = {action.action for cases in CASES.values() for _, action, _ in cases}
     assert action_types <= covered, f"loại hành động chưa có luật: {sorted(action_types - covered)}"
+
+
+# F18 T060 (data-model mục 2): mã lý do để giao diện dịch lý do theo ngôn ngữ (F43); ``reason_vi`` giữ nguyên.
+REASON_CODE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
+
+
+def reason_codes_in_source(module: types.ModuleType) -> set[str]:
+    """Mã lý do viết trong mô-đun luật, đọc từ cây cú pháp nên thấy cả nhánh chưa có ca mẫu.
+
+    Mọi lời gọi ``PolicyVerdict`` phải truyền ``reason_code``. Giá trị là chuỗi cố định, hoặc ``reason_code=reason_code``
+    trong hàm phụ có tham số ``reason_code`` chỉ nhận theo tên (để nơi gọi hàm phụ cũng phải viết chuỗi cố định).
+    """
+    tree = ast.parse(inspect.getsource(module))
+    codes: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            positional = [a.arg for a in (*node.args.posonlyargs, *node.args.args)]
+            assert "reason_code" not in positional, (
+                f"{module.RULE_ID}: {node.name} phải nhận reason_code theo tên"
+            )
+        if not isinstance(node, ast.Call):
+            continue
+        kw = {k.arg: k.value for k in node.keywords}
+        if isinstance(node.func, ast.Name) and node.func.id == "PolicyVerdict":
+            assert "reason_code" in kw, (
+                f"{module.RULE_ID} dòng {node.lineno}: PolicyVerdict thiếu reason_code"
+            )
+        value = kw.get("reason_code")
+        if value is None:
+            continue
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            codes.add(value.value)
+        else:
+            where = f"{module.RULE_ID} dòng {node.lineno}: reason_code phải là chuỗi cố định"
+            assert isinstance(value, ast.Name), where
+            assert value.id == "reason_code", where
+    return codes
+
+
+def test_every_verdict_has_a_reason_code():
+    """Mọi kết luận của mọi luật trong RULES mang ``reason_code`` đúng dạng; mỗi mã thuộc đúng một luật; mã của cổng
+    (luật lỗi, không nạp được ngữ cảnh) không trùng mã của luật nào."""
+    owner: dict[str, str] = {}
+    for rule_id, module in _rule_ids().items():
+        written = reason_codes_in_source(module)
+        assert written, f"{rule_id} chưa có mã lý do"
+        for label, action, _ in CASES[rule_id]:
+            verdict = module.evaluate(action)  # type: ignore[attr-defined]
+            assert getattr(verdict, "reason_code", None) in written, (rule_id, label)
+        for code in sorted(written):
+            assert REASON_CODE.match(code), (rule_id, code)
+            assert owner.setdefault(code, rule_id) == rule_id, (
+                f"mã {code} thuộc cả {owner[code]} và {rule_id}"
+            )
+    for name in ("CRASH_REASON_CODE", "CONTEXT_REASON_CODE"):
+        code = getattr(engine, name, None)
+        assert isinstance(code, str), name
+        assert REASON_CODE.match(code), name
+        assert code not in owner, f"mã {code} của cổng trùng mã của {owner.get(code)}"

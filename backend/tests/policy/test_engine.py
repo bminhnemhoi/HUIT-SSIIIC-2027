@@ -117,3 +117,43 @@ def test_crashing_rule_is_a_block():
     assert [e.action for e in ledger] == ["POLICY:CHAN"]
     with pytest.raises(PolicyViolationError, match="POL-006"):
         PolicyEngine(rules=(broken,)).enforce(action)
+
+
+def test_fail_closed_verdicts_carry_engine_reason_codes():
+    """F18 T060: lần chặn do luật lỗi và do bộ nạp ngữ cảnh lỗi mang mã lý do của cổng, để giao diện dịch được."""
+    from cuunan.policy import engine as eng
+    from cuunan.policy.rules import pol_006_report_release
+
+    def broken(action: ProposedAction) -> PolicyVerdict | None:
+        raise KeyError("payload hỏng")
+
+    def no_store(action: ProposedAction) -> ProposedAction:
+        raise RuntimeError("kho không đọc được")
+
+    broken.__module__ = pol_006_report_release.__name__
+    crashed = PolicyEngine(rules=(broken,)).check(_action())
+    assert [v.reason_code for v in crashed.verdicts] == [getattr(eng, "CRASH_REASON_CODE", "?")]
+    lost = PolicyEngine(rules=(), context=no_store).check(_action())
+    assert [v.reason_code for v in lost.verdicts] == [getattr(eng, "CONTEXT_REASON_CODE", "?")]
+
+
+def test_policy_entry_records_reason_code():
+    """F18 T060 (DoD): bản ghi ``POLICY:*`` mới mang ``reason_code`` trong ``payload.rules``; chuỗi vẫn kiểm được."""
+    from cuunan.domain.enums import Role
+
+    ledger = DecisionLedger()
+    action = ProposedAction(
+        action="GIAO_NHIEM_VU",
+        actor_kind=ActorKind.HUMAN,
+        actor_id="truc-xa-a",
+        actor_role=Role.TRUC_XA,
+        incident_id="inc-1",
+        payload={"plan_status": "DA_DUYET", "approver_id": "truc-xa-a"},
+    )
+    decision = PolicyEngine(ledger).check(action)
+    blocked = [v for v in decision.verdicts if v.verdict == Verdict.CHAN]
+    rules = ledger.last().payload["rules"]  # type: ignore[union-attr]
+    assert [r["rule_id"] for r in rules] == ["POL-004"]
+    assert [r.get("reason_code") for r in rules] == [v.reason_code for v in blocked]
+    assert all(r.get("reason_code") for r in rules)
+    assert ledger.verify()
