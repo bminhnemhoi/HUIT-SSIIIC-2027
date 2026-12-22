@@ -17,7 +17,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import shutil
+import sqlite3
 import sys
+from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
 
@@ -276,7 +278,7 @@ def test_check_writes_nothing(tmp_path):
 
 
 # ------------------------------------------------------------------ versions (T020)
-def _ledger(path: Path) -> None:
+def _ledger(path: Path) -> DecisionLedger:
     ledger = DecisionLedger(path)
     rows = [
         ("TRIAGE:XEP_MUC", ActorKind.MODEL, "mcda-v2", {"vi": "Hòa Thịnh"}),
@@ -295,6 +297,7 @@ def _ledger(path: Path) -> None:
             model_version=model,
             at=T0 + timedelta(minutes=k),
         )
+    return ledger
 
 
 def test_versions_from_ledger_no_payload(tmp_path):
@@ -328,6 +331,39 @@ def test_broken_ledger_stops(tmp_path, capsys):
     assert tp.main(["versions", "--ledger", str(log), "--out", str(tmp_path / "ra")]) == 4
     assert "NHẬT KÝ ĐỨT CHUỖI tại seq 1" in capsys.readouterr().out
     assert not (tmp_path / "ra" / "phien-ban.md").exists()
+
+
+def test_versions_reads_sqlite_store(tmp_path):
+    """Quickstart bước 4: từ F02 T016 nhật ký lưu bền là ``ledger.sqlite3``; lệnh versions đọc được mà không ghi vào kho."""
+    db = tmp_path / "ledger.sqlite3"
+    _ledger(db).close()
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 0
+    md = (tmp_path / "ra" / "phien-ban.md").read_text(encoding="utf-8")
+    assert "policy-kiem-thu-1" in md
+    assert "6 bản ghi" in md
+    assert "0900000123" not in md
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir() if p.is_file()} == before
+
+
+def test_broken_sqlite_ledger_stops(tmp_path, capsys):
+    db = tmp_path / "ledger.sqlite3"
+    _ledger(db).close()
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("DROP TRIGGER decision_log_no_update")  # người giữ tệp làm được (giả định của F02)
+        conn.execute(
+            "UPDATE decision_log SET entry_json = replace(entry_json, 'POLICY:CHAN', 'POLICY:CHO_PHEP') WHERE seq = 1"
+        )
+        conn.commit()
+    assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 4
+    assert "NHẬT KÝ ĐỨT CHUỖI tại seq 1" in capsys.readouterr().out
+    assert not (tmp_path / "ra" / "phien-ban.md").exists()
+
+
+def test_missing_sqlite_ledger_is_unreadable(tmp_path):
+    db = tmp_path / "khong-co.sqlite3"
+    assert tp.main(["versions", "--ledger", str(db), "--out", str(tmp_path / "ra")]) == 3
+    assert not db.exists()  # không tạo kho rỗng
 
 
 # ------------------------------------------------------------------ DPIA (T030, T031)
