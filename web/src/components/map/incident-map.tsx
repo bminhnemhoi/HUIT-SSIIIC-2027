@@ -1,15 +1,26 @@
 "use client";
 
-import { cn } from "cn";
-import { BoxIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon } from "lucide-react";
-import type { GeoJSONSource, MapGeoJSONFeature, Map as MLMap, Marker, Popup } from "maplibre-gl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import { BoxIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon, MaximizeIcon, MinusIcon, PanelsLeftRightIcon, PlusIcon } from "lucide-react";
+import type { GeoJSONSource, MapGeoJSONFeature, MapLayerMouseEvent, Map as MLMap, Marker, Popup } from "maplibre-gl";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { TOKENS } from "@/design/tokens";
+import { HOUSEHOLD_ROLES } from "@/lib/api/gd1";
 import type { FloodCollection } from "@/lib/api/queries";
+import {
+  useHouseholdMap,
+  useSilenceCells,
+  useSurveySilenceCell,
+  type SilenceCellProps,
+} from "@/lib/api/queries-households";
 import { useLightTheme } from "@/lib/console-theme";
+import { householdStateVi } from "@/lib/household-state";
+import { useIdentity } from "@/lib/identity";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
-import { DEPTH_VI, OUT_OF_AREA_VI, PRIORITY_VI } from "@/lib/vocab";
+import { DEPTH_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
 import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
 import { SaBanPanel, useSaBan3D } from "@/components/map3d/sa-ban-3d";
@@ -18,18 +29,24 @@ import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
   type LocationHintProps,
   MAP_COLORS,
+  TEAM_MODES,
+  circlePolygon,
   clusterIcon,
+  depthLabelIcon,
   graticule,
   inMapArea,
   incidentFeatures,
   locationHintVi,
   p1TagIcon,
+  pinIcon,
   selectedFeature,
   teamFeatures,
   teamIcon,
 } from "./geo";
 import {
   CLICKABLE_LAYERS,
+  CLICKABLE_LAYERS_DETACHED,
+  HOVER_SOURCE,
   INCIDENT_CLUSTER,
   INCIDENT_SOURCE,
   P1_TAG_IMAGE,
@@ -37,11 +54,33 @@ import {
   SELECT_MIN_ZOOM,
   clusterClickAction,
   clusterSummaryVi,
+  floodSourceVi,
   incidentLayers,
   orderSpot,
   parseClusterImage,
+  parsePinImage,
 } from "./incident-layers";
-import { MapLegend } from "./map-legend";
+import { LegendList, MapLegend, type OverlayLegend } from "./map-legend";
+import {
+  HH_ALONE_LAYER,
+  HH_ALONE_SOURCE,
+  HH_CLUSTER_LAYER,
+  HH_CLUSTER_SOURCE,
+  HH_ICON_PREFIX,
+  HH_POINT_LAYER,
+  HOUSEHOLD_CLUSTER,
+  HOUSEHOLD_STATES,
+  SILENCE_FILL_LAYER,
+  SILENCE_LINE_LAYER,
+  SILENCE_SOURCE,
+  householdClusterIcon,
+  householdIcon,
+  householdLayers,
+  parseHouseholdClusterImage,
+  silenceLayers,
+  silenceSourceVi,
+  splitHouseholds,
+} from "./silence-layers";
 import { SpotList } from "./spot-list";
 
 /** Ranh xã cục bộ trong web/public (không gọi Internet). */
@@ -66,6 +105,17 @@ export interface IncidentMapProps {
   routes?: MapRoute[];
   /** Các điểm cần nằm trong khung nhìn (màn Thẻ đội): khi đổi thì bản đồ bay tới khung bao. */
   fitTo?: [number, number][];
+  /**
+   * Bàn trực (H-05): thanh nút dính góc dưới phải (phóng to, thu nhỏ, xem toàn vùng, mở rộng, chú giải), thước tỉ lệ
+   * và dòng nguồn ở góc dưới trái, sự vụ đang chọn tách khỏi cụm, vòng sai số chỉ cho sự vụ đang chọn.
+   */
+  deskControls?: boolean;
+  /** Bàn trực: các khối đang ẩn (phím M). */
+  full?: boolean;
+  onToggleFull?: () => void;
+  /** Bàn trực: sự vụ đang được rê chuột ở hàng đợi hoặc trên bản đồ. */
+  hoverId?: string | null;
+  onHover?: (id: string | null) => void;
   /** Bật chế độ 3D và sa bàn (#41). Mặc định tắt: Tiến chỉ giao cho bàn trực, màn Điều động và Thẻ đội giữ như cũ. */
   sandbox3d?: boolean;
   /** Yêu cầu mở sa bàn 3D từ ngoài (nút trong phiếu sự vụ). `key` đổi mỗi lần bấm để bấm lại cùng một chỗ vẫn mở. */
@@ -73,6 +123,12 @@ export interface IncidentMapProps {
   /** Báo khi sa bàn mở hoặc đóng, để bàn trực thu hai bảng bên cho sa bàn có chỗ. */
   onSandboxActive?: (active: boolean) => void;
 }
+
+const DESK_CTL =
+  "flex min-w-10 items-center justify-center gap-2 border-l border-rule transition-colors first:border-l-0 hover:bg-secondary aria-pressed:bg-secondary";
+
+/** Vòng sai số chỉ vẽ khi vị trí là ước lượng (từ địa danh); ghim tay hoặc tọa độ đo thì không vẽ. */
+const ESTIMATE_RING_MIN_M = 250;
 
 export type MapRoute = { id: string; from: [number, number]; to: [number, number]; on: boolean; focus: boolean };
 
@@ -133,7 +189,7 @@ let protocolReady = false;
 type Spot = { ids: string[]; samePlace: boolean; key: number };
 
 /** Bản đồ sự vụ: chạy hoàn toàn cục bộ (PMTiles trong public/ hoặc nền trống), không gọi Internet. */
-export function IncidentMap(props: IncidentMapProps) {
+export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   const { incidents, teams, flood, selectedId, pinMode, pendingPin, pinTarget } = props;
   const inset = props.inset ?? NO_INSET;
   const container = useRef<HTMLDivElement>(null);
@@ -142,10 +198,26 @@ export function IncidentMap(props: IncidentMapProps) {
   const libRef = useRef<typeof import("maplibre-gl") | null>(null);
   const [ready, setReady] = useState(false);
   const light = useLightTheme();
+  const builtOnce = useRef(false);
   const [basemap, setBasemap] = useState<BasemapFiles | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spot, setSpot] = useState<Spot | null>(null);
   const spotSeq = useRef(0);
+
+  // Hai lớp F38 trong bảng Chú giải (T037, T038): mặc định tắt và tắt thì hook không gọi API.
+  const [showHouseholds, setShowHouseholds] = useState(false);
+  const [showSilence, setShowSilence] = useState(false);
+  const households = useHouseholdMap(showHouseholds);
+  const silence = useSilenceCells(showSilence);
+  const survey = useSurveySilenceCell();
+  const identity = useIdentity();
+  // Trình xử lý bản đồ đăng ký một lần nên đọc vai và hàm gửi qua ref.
+  const surveyRef = useRef(survey);
+  const identityRef = useRef(identity);
+  useEffect(() => {
+    surveyRef.current = survey;
+    identityRef.current = identity;
+  });
 
   // Đóng danh sách của một điểm khi người trực chọn sự vụ ở nơi khác (hàng đợi, J/K, chấm khác) hoặc bắt đầu ghim.
   const [seen, setSeen] = useState({ selectedId, pinMode });
@@ -282,18 +354,27 @@ export function IncidentMap(props: IncidentMapProps) {
         // Lùi xa nhất là cả nước (VN_VIEW_BOUNDS); nền chi tiết chỉ có trong Đắk Lắk, phần còn lại là ranh tỉnh OCHA.
         maxBounds: VN_VIEW_BOUNDS,
         renderWorldCopies: false,
-        attributionControl: { compact: false },
+        attributionControl: live.current.deskControls ? false : { compact: false },
         maxZoom: MAP_MAX_ZOOM,
         minZoom: VN_MIN_ZOOM,
         // Khóa xoay ở 2D. Chỉ khi sa bàn 3D mở mới bật `dragRotate` (xem openSandboxRef), và lúc đó cần kéo nghiêng được.
         dragRotate: false,
         pitchWithRotate: true,
         cooperativeGestures: false,
+        // Đổi sáng/tối dựng lại bản đồ: bỏ hiệu ứng hiện dần để người trực thấy lại các điểm ngay.
+        fadeDuration: builtOnce.current ? 0 : 300,
       });
+      builtOnce.current = true;
       map.touchZoomRotate.disableRotation();
       map.setPadding(live.current.inset ?? NO_INSET);
-      map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
-      map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
+      if (live.current.deskControls) {
+        // Thước và nguồn nằm chung góc dưới trái, không khối nào che (xem .desk-map trong globals.css).
+        map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 100 }), "bottom-left");
+        map.addControl(new ml.AttributionControl({ compact: false }), "bottom-left");
+      } else {
+        map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        map.addControl(new ml.ScaleControl({ unit: "metric", maxWidth: 120 }), "bottom-right");
+      }
       mapRef.current = map;
       detachTestHook = attachTestHook(window, E2E_MAP_KEY, map, E2E_HOOKS);
 
@@ -306,13 +387,25 @@ export function IncidentMap(props: IncidentMapProps) {
       map.on("load", () => {
         if (!map) return;
         const m = map;
-        m.addImage("team-ready", teamIcon(false), { pixelRatio: 2 });
-        m.addImage("team-busy", teamIcon(true), { pixelRatio: 2 });
+        for (const [code, text] of Object.entries(DEPTH_VI)) {
+          m.addImage(`depth:${code}`, depthLabelIcon(`Ngập ${text}`), { pixelRatio: 2 });
+        }
+        for (const mode of TEAM_MODES) {
+          m.addImage(`team:${mode}:0`, teamIcon(mode, false), { pixelRatio: 2 });
+          m.addImage(`team:${mode}:1`, teamIcon(mode, true), { pixelRatio: 2 });
+        }
         m.addImage(P1_TAG_IMAGE, p1TagIcon(), { pixelRatio: 2 });
-        // Dấu nhóm (số sự vụ + màu mức cao nhất) vẽ khi lần đầu cần tới, không cần phông glyph.
+        for (const state of HOUSEHOLD_STATES) {
+          m.addImage(`${HH_ICON_PREFIX}${state}`, householdIcon(state), { pixelRatio: 2 });
+        }
+        // Dấu nhóm (số sự vụ hoặc số hộ) vẽ khi lần đầu cần tới, không cần phông glyph.
         m.setMissingStyleImageResolver((id) => {
           const c = parseClusterImage(id);
           if (c && !m.hasImage(id)) m.addImage(id, clusterIcon(c.count, c.top), { pixelRatio: 2 });
+          const pin = parsePinImage(id);
+          if (pin && !m.hasImage(id)) m.addImage(id, pinIcon(pin.key, pin.assigned), { pixelRatio: 2 });
+          const hc = parseHouseholdClusterImage(id);
+          if (hc !== null && !m.hasImage(id)) m.addImage(id, householdClusterIcon(hc), { pixelRatio: 2 });
         });
         const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
         m.fitBounds(DEFAULT_BOUNDS, { duration: 0 });
@@ -350,7 +443,12 @@ export function IncidentMap(props: IncidentMapProps) {
             geometry: { type: "Polygon", coordinates: [[[vw, vs], [ve, vs], [ve, vn], [vw, vn], [vw, vs]]] },
           },
         });
-        m.addLayer({ id: "vn-sea", type: "fill", source: "vn-sea", paint: { "fill-color": light ? "#d9e3e6" : "#18232b", "fill-opacity": fadeOut } });
+        m.addLayer({
+          id: "vn-sea",
+          type: "fill",
+          source: "vn-sea",
+          paint: { "fill-color": light ? TOKENS.light["map-sea"] : TOKENS.dark["map-sea"], "fill-opacity": fadeOut },
+        });
         m.addSource("vn-provinces", {
           type: "geojson",
           data: VN_PROVINCES_URL,
@@ -360,15 +458,18 @@ export function IncidentMap(props: IncidentMapProps) {
           id: "vn-provinces-land",
           type: "fill",
           source: "vn-provinces",
-          paint: { "fill-color": light ? "#efe9dc" : "#26231e", "fill-opacity": fadeOut },
+          paint: {
+            "fill-color": light ? TOKENS.light["map-land"] : TOKENS.dark["map-land"],
+            "fill-opacity": fadeOut,
+          },
         });
         m.addLayer({
           id: "vn-provinces-line",
           type: "line",
           source: "vn-provinces",
           paint: {
-            "line-color": light ? "#4a443a" : "#ede7da",
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.35, 7, 0.25, 8, 0] as unknown as number,
+            "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 4, 0.25, 7, 0.16, 8, 0] as unknown as number,
             "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 7, 0.9] as unknown as number,
           },
         });
@@ -396,22 +497,30 @@ export function IncidentMap(props: IncidentMapProps) {
           attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>',
         });
         if (!tiles) {
-          m.addLayer({ id: "communes-land", type: "fill", source: "communes", paint: { "fill-color": light ? "#efe9dc" : "#24211c", "fill-opacity": 1 } });
+          m.addLayer({
+            id: "communes-land",
+            type: "fill",
+            source: "communes",
+            paint: {
+              "fill-color": light ? TOKENS.light["map-commune-land"] : TOKENS.dark["map-commune-land"],
+              "fill-opacity": 1,
+            },
+          });
         }
         m.addLayer({
           id: "communes-line",
           type: "line",
           source: "communes",
           paint: {
-            "line-color": light ? "#4a443a" : "#ede7da",
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.14, 11, 0.3],
+            "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.08, 11, 0.18],
             "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 12, 1.2],
           },
         });
         m.addSource("flood", {
           type: "geojson",
           data: empty,
-          attribution: "Ngập: mô phỏng",
+          attribution: "Ngập: dữ liệu tổng hợp",
         });
         m.addLayer({
           id: "flood-fill",
@@ -423,20 +532,37 @@ export function IncidentMap(props: IncidentMapProps) {
           id: "flood-line",
           type: "line",
           source: "flood",
-          paint: { "line-color": MAP_COLORS.floodLine, "line-width": 1, "line-opacity": 0.7 },
+          paint: { "line-color": MAP_COLORS.floodLine, "line-width": 1, "line-opacity": 0.25 },
+        });
+        // Độ sâu ghi thẳng trên mép vùng ngập; mã lạ thì không có nhãn (chú thích khi rê chuột nói "chưa rõ độ sâu").
+        m.addLayer({
+          id: "flood-depth",
+          type: "symbol",
+          source: "flood",
+          minzoom: 9,
+          filter: ["in", ["get", "depth_class"], ["literal", Object.keys(DEPTH_VI)]],
+          layout: {
+            "symbol-placement": "line",
+            "symbol-spacing": 700,
+            "icon-image": ["concat", "depth:", ["get", "depth_class"]],
+            "icon-rotation-alignment": "viewport",
+          },
         });
         m.addSource("areas", { type: "geojson", data: empty });
         m.addLayer({
           id: "areas-fill",
           type: "fill",
           source: "areas",
-          paint: { "fill-color": ["get", "color"], "fill-opacity": 0.04 },
+          // Sự vụ chưa xếp mức không có màu riêng: thiếu màu thì lấy màu "chưa rõ", không để thành đen.
+          paint: { "fill-color": ["coalesce", ["get", "color"], MAP_COLORS.none], "fill-opacity": 0.04 },
         });
         m.addLayer({
           id: "areas-line",
           type: "line",
           source: "areas",
-          paint: { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
+          paint: live.current.deskControls
+            ? { "line-color": light ? MAP_COLORS.ink : MAP_COLORS.cream, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 1 }
+            : { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
         });
         m.addSource("routes", { type: "geojson", data: empty, lineMetrics: true });
         m.addLayer({
@@ -463,22 +589,41 @@ export function IncidentMap(props: IncidentMapProps) {
             "line-dasharray": [1, 1.6],
           },
         });
+        // Hai lớp F38 (T037, T038) nằm dưới điểm sự vụ và dưới đội, mặc định ẩn; tắt thì không có dữ liệu.
+        m.addSource(SILENCE_SOURCE, { type: "geojson", data: empty });
+        for (const layer of silenceLayers()) m.addLayer(layer);
+        m.addSource(HH_CLUSTER_SOURCE, { type: "geojson", data: empty, ...HOUSEHOLD_CLUSTER });
+        m.addSource(HH_ALONE_SOURCE, { type: "geojson", data: empty });
+        for (const layer of householdLayers()) m.addLayer(layer);
+        for (const id of [SILENCE_FILL_LAYER, SILENCE_LINE_LAYER, HH_CLUSTER_LAYER, HH_POINT_LAYER, HH_ALONE_LAYER]) {
+          m.setLayoutProperty(id, "visibility", "none");
+        }
         m.addSource("teams", { type: "geojson", data: empty });
         m.addLayer({
           id: "teams",
           type: "symbol",
           source: "teams",
           layout: {
-            "icon-image": ["case", ["get", "busy"], "team-busy", "team-ready"],
+            "icon-image": ["concat", "team:", ["get", "mode"], ":", ["case", ["get", "busy"], "1", "0"]],
             "icon-allow-overlap": true,
             "icon-ignore-placement": true,
           },
         });
         m.addSource(INCIDENT_SOURCE, { type: "geojson", data: empty, ...INCIDENT_CLUSTER });
         m.addSource(SELECTED_SOURCE, { type: "geojson", data: empty });
-        for (const layer of incidentLayers()) m.addLayer(layer);
+        m.addSource(HOVER_SOURCE, { type: "geojson", data: empty });
+        for (const layer of incidentLayers({ detachSelected: Boolean(live.current.deskControls) })) m.addLayer(layer);
+        const clickable = live.current.deskControls ? CLICKABLE_LAYERS_DETACHED : CLICKABLE_LAYERS;
 
         const popup: Popup = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 12, maxWidth: "260px" });
+        // Ô vùng im lặng có nút bấm nên cần ô riêng: ô chú thích rê chuột ở trên đổi nội dung theo con trỏ.
+        const surveyPopup: Popup = new ml.Popup({ closeButton: false, closeOnClick: true, offset: 12, maxWidth: "280px" });
+        let hovered: string | null = null;
+        const setHovered = (id: string | null) => {
+          if (hovered === id) return;
+          hovered = id;
+          live.current.onHover?.(id);
+        };
         popupRef.current = popup;
         // Sa bàn 3D mở thì các đối tượng 2D nằm dưới cảnh 3D: không hiện chú thích hay con trỏ "bấm được" cho thứ người
         // trực không còn thấy.
@@ -488,11 +633,12 @@ export function IncidentMap(props: IncidentMapProps) {
           m.getCanvas().style.cursor = "";
           return true;
         };
-        m.on("mousemove", CLICKABLE_LAYERS, (e) => {
+        m.on("mousemove", clickable, (e) => {
           if (live.current.pinMode || quiet()) return;
           m.getCanvas().style.cursor = "pointer";
           const f = e.features?.[0];
           if (!f) return;
+          setHovered(f.properties.cluster ? null : ((f.properties.id as string | undefined) ?? null));
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
           const strong = document.createElement("strong");
@@ -513,8 +659,9 @@ export function IncidentMap(props: IncidentMapProps) {
           }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
-        m.on("mouseleave", CLICKABLE_LAYERS, () => {
+        m.on("mouseleave", clickable, () => {
           m.getCanvas().style.cursor = "";
+          setHovered(null);
           popup.remove();
         });
         m.on("mousemove", "teams", (e) => {
@@ -529,18 +676,98 @@ export function IncidentMap(props: IncidentMapProps) {
         });
         m.on("mouseleave", "teams", () => popup.remove());
         m.on("mousemove", "flood-fill", (e) => {
-          if (live.current.pinMode || quiet() || m.queryRenderedFeatures(e.point, { layers: [...CLICKABLE_LAYERS, "teams"] }).length) {
+          if (live.current.pinMode || quiet() || m.queryRenderedFeatures(e.point, { layers: [...clickable, "teams"] }).length) {
             return;
           }
           const f = e.features?.[0];
           if (!f) return;
-          const p = f.properties as { zone_id: string; depth_class: string };
+          const p = f.properties as { depth_class: string; source?: unknown };
           const el = document.createElement("div");
           el.className = "text-xs text-ink";
-          el.textContent = `Vùng ngập ${p.zone_id} · sâu ${DEPTH_VI[p.depth_class] ?? p.depth_class} · dữ liệu tổng hợp`;
+          // T058: nguồn ghi theo từng vùng, không gộp mọi vùng vào một nhãn.
+          el.textContent = `Vùng ngập · ${depthVi(p.depth_class)} · ${floodSourceVi(p.source)}`;
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         });
         m.on("mouseleave", "flood-fill", () => popup.remove());
+
+        // Hộ dân: rê chuột xem mã hộ, thôn, trạng thái và số người; không tên, không số điện thoại.
+        const householdHover = (e: MapLayerMouseEvent) => {
+          if (live.current.pinMode || quiet()) return;
+          if (m.queryRenderedFeatures(e.point, { layers: clickable }).length) return;
+          const f = e.features?.[0];
+          const p = f?.properties as
+            | { household_id?: string; thon?: string; state?: string; members?: number; cannot_self_move?: boolean }
+            | undefined;
+          if (!p?.household_id) return;
+          const el = document.createElement("div");
+          el.className = "text-xs text-ink";
+          const strong = document.createElement("strong");
+          strong.textContent = `Hộ ${p.household_id} · ${p.thon ?? "chưa rõ thôn"}`;
+          el.appendChild(strong);
+          const state = document.createElement("div");
+          state.textContent = `${householdStateVi(String(p.state ?? ""))} · ${Number(p.members ?? 0)} người${
+            p.cannot_self_move ? " · không tự di chuyển được" : ""
+          }`;
+          el.appendChild(state);
+          popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+        };
+        m.on("mousemove", HH_POINT_LAYER, householdHover);
+        m.on("mousemove", HH_ALONE_LAYER, householdHover);
+        m.on("mouseleave", HH_POINT_LAYER, () => popup.remove());
+        m.on("mouseleave", HH_ALONE_LAYER, () => popup.remove());
+
+        // Ô vùng im lặng: bấm ô hiện nút "Đề nghị khảo sát vùng"; chỉ gửi khi người trực bấm nút.
+        m.on("click", SILENCE_FILL_LAYER, (e) => {
+          if (live.current.pinMode || quiet()) return;
+          // Điểm sự vụ, đội hay hộ nằm trên ô thì bấm thuộc về lớp trên.
+          if (
+            m.queryRenderedFeatures(e.point, {
+              layers: [...clickable, "teams", HH_CLUSTER_LAYER, HH_POINT_LAYER, HH_ALONE_LAYER],
+            }).length
+          ) {
+            return;
+          }
+          const f = e.features?.[0];
+          const p = f?.properties as SilenceCellProps | undefined;
+          if (!p) return;
+          const el = document.createElement("div");
+          el.className = "text-xs text-ink";
+          const strong = document.createElement("strong");
+          strong.textContent = `Vùng im lặng · ${Number(p.buildings_in_flood)} nhà trong vùng ngập`;
+          el.appendChild(strong);
+          const meta = document.createElement("div");
+          meta.textContent = `${Number(p.located_messages)} tin có vị trí trong ${Number(p.window_hours)} giờ · nguồn số nhà: ${silenceSourceVi(
+            p.buildings_source,
+          )}`;
+          el.appendChild(meta);
+          if (p.open_check_incident_id) {
+            const note = document.createElement("div");
+            note.className = "mt-1 text-ink-soft";
+            note.textContent = "Đã có sự vụ khảo sát vùng đang mở.";
+            el.appendChild(note);
+          } else if (HOUSEHOLD_ROLES.includes(identityRef.current.role)) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className =
+              "mt-2 inline-flex h-10 items-center rounded-control bg-secondary px-3 font-semibold text-ink transition-colors hover:bg-select focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+            btn.textContent = "Đề nghị khảo sát vùng";
+            btn.addEventListener("click", () => {
+              surveyPopup.remove();
+              const cellId = String(p.cell_id);
+              surveyRef.current.mutate(cellId, {
+                onSuccess: (r) =>
+                  r.created ? toast.success("Đã đề nghị khảo sát vùng") : toast.success("Vùng đã có sự vụ khảo sát"),
+                onError: (err) =>
+                  toast.error("Không gửi được đề nghị khảo sát", {
+                    description: err instanceof Error ? err.message : "",
+                  }),
+              });
+            });
+            el.appendChild(btn);
+          }
+          popup.remove();
+          surveyPopup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
+        });
 
         /** Bấm một nhóm: phóng tới mức tách nhóm, hoặc mở danh sách nếu trùng tọa độ / đã ở mức tối đa. */
         const openCluster = async (f: MapGeoJSONFeature) => {
@@ -574,7 +801,7 @@ export function IncidentMap(props: IncidentMapProps) {
 
         m.on("click", (e) => {
           const pinMode = live.current.pinMode;
-          const f = pinMode ? undefined : m.queryRenderedFeatures(e.point, { layers: CLICKABLE_LAYERS })[0];
+          const f = pinMode ? undefined : m.queryRenderedFeatures(e.point, { layers: clickable })[0];
           // Một đối tượng không phải nhóm mà cũng không có mã sự vụ thì bỏ qua, như trước.
           if (f && !f.properties.cluster && !f.properties.id) return;
           const hit: MapHit = !f ? null : f.properties.cluster ? { kind: "cluster" } : { kind: "incident", id: String(f.properties.id) };
@@ -636,22 +863,71 @@ export function IncidentMap(props: IncidentMapProps) {
     // Đổi sáng/tối thì dựng lại bản đồ; các lớp dữ liệu tự nạp lại khi "ready" bật trở lại.
   }, [light]);
 
-  const features = useMemo(() => incidentFeatures(incidents), [incidents]);
-  const selection = useMemo(() => selectedFeature(incidents, selectedId), [incidents, selectedId]);
+  const deskControls = Boolean(props.deskControls);
+  const all = useMemo(() => incidentFeatures(incidents), [incidents]);
+  // Bàn trực: sự vụ đang chọn tách khỏi nguồn gom cụm (vẽ riêng ở SELECTED_SOURCE), và chỉ nó có vòng sai số.
+  // Gom cụm lại 2 000 điểm tốn thời gian: bấm J/K liên tiếp thì chờ người trực dừng rồi mới tách sự vụ ra khỏi cụm.
+  // Vòng chọn và vòng sai số vẫn theo `selectedId` ngay.
+  const [splitId, setSplitId] = useState(selectedId);
+  useEffect(() => {
+    const timer = setTimeout(() => setSplitId(selectedId), 250);
+    return () => clearTimeout(timer);
+  }, [selectedId]);
+  const points = useMemo(
+    () => (deskControls ? { ...all.points, features: all.points.features.filter((f) => f.id !== splitId) } : all.points),
+    [all, deskControls, splitId],
+  );
+  const areas = useMemo(() => {
+    if (!deskControls) return all.areas;
+    const sel = all.points.features.find((f) => f.id === selectedId);
+    const radius = Number(sel?.properties?.radius_m ?? 0);
+    const [lon, lat] = (sel?.geometry.coordinates ?? [0, 0]) as [number, number];
+    return {
+      type: "FeatureCollection" as const,
+      features:
+        sel && radius >= ESTIMATE_RING_MIN_M
+          ? [{ type: "Feature" as const, geometry: circlePolygon(lon, lat, radius / 1000), properties: { id: selectedId } }]
+          : [],
+    };
+  }, [all, deskControls, selectedId]);
+  const selection = useMemo(
+    () =>
+      deskControls
+        ? { type: "FeatureCollection" as const, features: all.points.features.filter((f) => f.id === selectedId) }
+        : selectedFeature(incidents, selectedId),
+    [all, deskControls, incidents, selectedId],
+  );
+  const hoverId = props.hoverId ?? null;
+  const hovering = useMemo(
+    () => ({ type: "FeatureCollection" as const, features: all.points.features.filter((f) => f.id === hoverId && f.id !== selectedId) }),
+    [all, hoverId, selectedId],
+  );
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m || !deskControls) return;
+    (m.getSource(HOVER_SOURCE) as GeoJSONSource | undefined)?.setData(hovering);
+  }, [ready, deskControls, hovering]);
+  const [legendOpen, setLegendOpen] = useState(false);
+  // Thông báo nổi trên bản đồ: Bàn trực dùng nền phẳng (H-05, không kính mờ).
+  const note = deskControls ? "border border-rule bg-panel" : "glass";
   const spotItems = useMemo(() => (spot ? orderSpot(spot.ids, incidents) : []), [spot, incidents]);
-  const missing = useMemo(() => incidents.filter((i) => i.location.lat == null).length, [incidents]);
-  // Bản đồ khóa trong tỉnh: điểm ngoài khung không thể hiện ra, nên phải báo thay vì lặng lẽ giấu đi.
-  const offMap = useMemo(
-    () => incidents.filter(({ location: l }) => l.lat != null && l.lon != null && !inMapArea(l.lon, l.lat)).length,
+  // Thiếu tọa độ, hoặc tọa độ ngoài khung khóa của bản đồ: không vẽ được, nên phải báo thay vì lặng lẽ giấu đi (F12 T038).
+  const unplaced = useMemo(
+    () =>
+      incidents.filter(({ location: l }) => l.lat == null || l.lon == null || !inMapArea(l.lon, l.lat)).length,
     [incidents],
   );
 
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m) return;
-    (m.getSource(INCIDENT_SOURCE) as GeoJSONSource | undefined)?.setData(features.points);
-    (m.getSource("areas") as GeoJSONSource | undefined)?.setData(features.areas);
-  }, [ready, features]);
+    (m.getSource(INCIDENT_SOURCE) as GeoJSONSource | undefined)?.setData(points);
+  }, [ready, points]);
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    (m.getSource("areas") as GeoJSONSource | undefined)?.setData(areas);
+  }, [ready, areas]);
 
   // Vòng chọn theo tọa độ thật của sự vụ đang chọn (không theo trọng tâm của dấu nhóm chứa nó, xem SELECT_MIN_ZOOM).
   useEffect(() => {
@@ -697,6 +973,36 @@ export function IncidentMap(props: IncidentMapProps) {
     (m.getSource("flood") as GeoJSONSource | undefined)?.setData(flood as GeoJSON.FeatureCollection);
   }, [ready, flood]);
 
+  // Tầng hộ (T037): hộ mất liên lạc có người không tự di chuyển được đi nguồn riêng, không gom cụm.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    const { cluster, alone } =
+      showHouseholds && households.data
+        ? splitHouseholds(households.data.features)
+        : { cluster: [], alone: [] };
+    (m.getSource(HH_CLUSTER_SOURCE) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: cluster,
+    });
+    (m.getSource(HH_ALONE_SOURCE) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: alone,
+    });
+    const visibility = showHouseholds ? "visible" : "none";
+    for (const id of [HH_CLUSTER_LAYER, HH_POINT_LAYER, HH_ALONE_LAYER]) m.setLayoutProperty(id, "visibility", visibility);
+  }, [ready, showHouseholds, households.data]);
+
+  // Tầng vùng im lặng (T038): chỉ vẽ ô thật sự im lặng; tắt lớp thì xoá dữ liệu.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    const features = showSilence && silence.data ? silence.data.features.filter((f) => f.properties.is_silent) : [];
+    (m.getSource(SILENCE_SOURCE) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
+    const visibility = showSilence ? "visible" : "none";
+    for (const id of [SILENCE_FILL_LAYER, SILENCE_LINE_LAYER]) m.setLayoutProperty(id, "visibility", visibility);
+  }, [ready, showSilence, silence.data]);
+
   // Vùng bị thẻ nổi che thay đổi (đổi cỡ màn hình): giữ tâm bản đồ trong phần còn nhìn thấy.
   const insetKey = `${inset.top},${inset.right},${inset.bottom},${inset.left}`;
   useEffect(() => {
@@ -728,7 +1034,15 @@ export function IncidentMap(props: IncidentMapProps) {
     if (sandboxOpenRef.current || flightStartedRef.current) return;
     const inc = live.current.incidents.find((i) => i.incident_id === selectedId);
     if (inc?.location.lat != null && inc.location.lon != null && inMapArea(inc.location.lon, inc.location.lat)) {
-      m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom: Math.max(m.getZoom(), SELECT_MIN_ZOOM), duration: 450 });
+      // Bàn trực: vị trí ước lượng thì phóng đủ gần để vòng sai số (bán kính thật) rộng khoảng 32px, tối đa mức 15.
+      const f = incidentFeatures([inc]).points.features[0];
+      const r = Number(f?.properties?.radius_m ?? 0);
+      const ringZoom =
+        live.current.deskControls && r >= ESTIMATE_RING_MIN_M
+          ? Math.min(15, Math.log2((156543 * Math.cos((inc.location.lat * Math.PI) / 180) * 32) / r))
+          : 0;
+      const zoom = Math.max(m.getZoom(), SELECT_MIN_ZOOM, ringZoom);
+      m.easeTo({ center: [inc.location.lon, inc.location.lat], zoom, duration: 450 });
     }
   }, [ready, selectedId]);
   // Gỡ cờ sau mỗi lần cập nhật. PHẢI khai báo sau hai effect trên để cờ chỉ có hiệu lực trong đúng lần mở sa bàn.
@@ -748,7 +1062,7 @@ export function IncidentMap(props: IncidentMapProps) {
     }
     if (!markerRef.current) {
       const el = document.createElement("div");
-      el.className = "size-5 rounded-full border-[3px] border-background bg-primary shadow-[0_1px_3px_rgb(0_0_0/0.35)]";
+      el.className = "size-5 rounded-full border-3 border-background bg-primary shadow-[var(--shadow-pin)]";
       el.setAttribute("aria-label", "Vị trí đang ghim");
       markerRef.current = new ml.Marker({ element: el, draggable: true }).setLngLat(pendingPin).addTo(m);
       markerRef.current.on("dragend", () => {
@@ -760,9 +1074,40 @@ export function IncidentMap(props: IncidentMapProps) {
     }
   }, [ready, pendingPin]);
 
+  // Hai lớp F38: chú giải nói rõ đang bật/tắt, số hộ hoặc số ô và nguồn dữ liệu. Vai không có quyền xem hộ thì không
+  // hiện mục này (máy chủ vẫn chặn thật).
+  const silentCount = (silence.data?.features ?? []).filter((f) => f.properties.is_silent).length;
+  const errorText = (err: unknown) => (err instanceof Error ? err.message : "Không tải được lớp dữ liệu");
+  const overlay: OverlayLegend | undefined = HOUSEHOLD_ROLES.includes(identity.role)
+    ? {
+        households: showHouseholds,
+        silence: showSilence,
+        onToggleHouseholds: setShowHouseholds,
+        onToggleSilence: setShowSilence,
+        householdsNote: !showHouseholds
+          ? "Đang tắt"
+          : households.isPending
+            ? "Đang tải…"
+            : households.isError
+              ? errorText(households.error)
+              : `${households.data?.features.length ?? 0} hộ trong vùng ngập · nguồn: sổ hộ của xã`,
+        silenceNote: !showSilence
+          ? "Đang tắt"
+          : silence.isPending
+            ? "Đang tải…"
+            : silence.isError
+              ? errorText(silence.error)
+              : `${silentCount} ô im lặng · nguồn số nhà: ${silenceSourceVi(silence.data?.buildings_source ?? "tong_hop")}`,
+      }
+    : undefined;
+
   return (
     <div
-      className={cn("map-inset relative h-full w-full bg-[#1d1b17] [[data-theme=light]_&]:bg-[#ece6d9]", pinMode && "map-pin-mode")}
+      className={cn(
+        "map-inset relative h-full w-full bg-[var(--map-paper)] [[data-theme=light]_&]:bg-[var(--map-paper-light)]",
+        deskControls && "desk-map",
+        pinMode && "map-pin-mode",
+      )}
       style={
         {
           "--mi-t": `${inset.top}px`,
@@ -779,7 +1124,7 @@ export function IncidentMap(props: IncidentMapProps) {
         {pinMode && (
           <p
             role="status"
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-medium text-ink"
+            className={cn(note, "flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink")}
           >
             <CrosshairIcon className="size-4 shrink-0" aria-hidden />
             Bấm vào bản đồ để ghim vị trí{pinTarget ? ` cho sự vụ ${pinTarget}` : ""} · Esc để hủy
@@ -788,7 +1133,7 @@ export function IncidentMap(props: IncidentMapProps) {
         {mode3d && !sandboxOpen && !pinMode && (
           <p
             role="status"
-            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-[0.8125rem] font-medium text-ink"
+            className="glass flex items-center gap-2 rounded-full px-4 py-2 text-ui-sm font-medium text-ink"
           >
             <BoxIcon className="size-4 shrink-0" aria-hidden />
             Chế độ 3D: bấm một sự vụ hoặc một điểm trên bản đồ để mở sa bàn
@@ -797,26 +1142,19 @@ export function IncidentMap(props: IncidentMapProps) {
         {/* Khi đang ghim hoặc xem sa bàn, ẩn các thông báo phụ để người trực chỉ thấy một chỉ dẫn. */}
         {!pinMode && !sandboxOpen && basemap && !basemap.tiles && (
           <p
-            className="glass pointer-events-auto rounded-xl px-3 py-2 text-xs text-ink-soft"
+            className={cn(note, "pointer-events-auto rounded-control px-3 py-2 text-xs text-ink-soft")}
           >
             Chưa có nền bản đồ offline, đang dùng ranh xã và lưới 0,1°.
           </p>
         )}
-        {!pinMode && !sandboxOpen && missing > 0 && (
-          <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
+        {!pinMode && !sandboxOpen && unplaced > 0 && (
+          <p className={cn(note, "pointer-events-auto flex items-center gap-1.5 rounded-control px-3 py-2 text-xs text-review-ink")}>
             <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
-            {missing} sự vụ chưa có tọa độ, chỉ xem được ở hàng đợi.
-          </p>
-        )}
-        {!pinMode && !sandboxOpen && offMap > 0 && (
-          <p className="glass pointer-events-auto flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs text-review-ink">
-            <MapPinOffIcon className="size-3.5 shrink-0" aria-hidden />
-            {offMap} sự vụ có tọa độ ngoài vùng bản đồ Đắk Lắk nên không hiện trên bản đồ.
-            Xem ở hàng đợi, nhãn “{OUT_OF_AREA_VI}”.
+            {unplaced} sự vụ chưa có vị trí dùng được, chỉ xem ở hàng đợi.
           </p>
         )}
         {error && (
-          <p className="glass pointer-events-auto rounded-xl px-3 py-2 text-xs text-p1-ink">
+          <p className={cn(note, "pointer-events-auto rounded-control px-3 py-2 text-xs text-p1-ink")}>
             Lỗi bản đồ: {error}
           </p>
         )}
@@ -836,30 +1174,89 @@ export function IncidentMap(props: IncidentMapProps) {
         />
       )}
 
-      <button
-        type="button"
-        onClick={() => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 })}
-        className="chrome-surface absolute top-[calc(var(--mi-t)+88px)] right-[calc(var(--mi-r)+10px)] z-10 grid size-[34px] place-items-center rounded-full text-ink transition-colors hover:bg-secondary"
-        aria-label="Xem toàn vùng"
-      >
-        <ExpandIcon className="size-4" aria-hidden />
-      </button>
-
-      {/* Chế độ 2D/3D (#41). Ở 3D, bấm sự vụ hoặc chỗ trống mở sa bàn; ở 2D bấm sự vụ vẫn chỉ là chọn sự vụ. */}
-      {sandbox3d && (
-        <button
-          type="button"
-          aria-pressed={mode3d}
-          onClick={() => {
-            if (mode3d && sandboxOpen) sandbox.close();
-            setMode3d((v) => !v);
-          }}
-          className="chrome-surface absolute top-[calc(var(--mi-t)+130px)] right-[calc(var(--mi-r)+10px)] z-10 grid size-[34px] place-items-center rounded-full text-ink transition-colors hover:bg-secondary aria-pressed:bg-secondary aria-pressed:ring-2 aria-pressed:ring-primary"
-          aria-label={mode3d ? "Tắt chế độ 3D" : "Bật chế độ 3D: bấm bản đồ để mở sa bàn"}
-          title="Chế độ 3D (sa bàn mô phỏng)"
-        >
-          <BoxIcon className="size-4" aria-hidden />
-        </button>
+      {deskControls ? (
+        <>
+          {legendOpen && (
+            <div
+              id="desk-legend"
+              // Khối chi tiết đang mở ở bên phải thì chú giải đứng cạnh nó, không chui xuống dưới (mất công tắc lớp).
+              style={inset.right > 100 ? { right: inset.right } : undefined}
+              className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink shadow-float max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
+            >
+              <LegendList overlay={overlay} />
+            </div>
+          )}
+          <div
+            role="toolbar"
+            aria-label="Điều khiển bản đồ"
+            className={cn(
+              "absolute right-0 bottom-0 z-10 flex h-10 overflow-hidden border-t border-l border-rule bg-panel text-ui-sm text-ink shadow-float",
+              "max-[860px]:top-0 max-[860px]:bottom-auto max-[860px]:border-t-0 max-[860px]:border-b",
+              legendOpen ? "max-[860px]:rounded-bl-none" : "rounded-tl-frame max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame",
+            )}
+          >
+            {[
+              { label: "Phóng to", icon: PlusIcon, run: () => mapRef.current?.zoomIn({ duration: 250 }) },
+              { label: "Thu nhỏ", icon: MinusIcon, run: () => mapRef.current?.zoomOut({ duration: 250 }) },
+              {
+                label: "Xem toàn vùng",
+                icon: ExpandIcon,
+                run: () => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 }),
+              },
+            ].map(({ label, icon: Icon, run }) => (
+              <button key={label} type="button" aria-label={label} onClick={run} className={DESK_CTL}>
+                <Icon className="size-4" aria-hidden />
+              </button>
+            ))}
+            {sandbox3d && (
+              <button
+                type="button"
+                aria-pressed={mode3d}
+                aria-label={mode3d ? "Tắt chế độ 3D" : "Bật chế độ 3D: bấm bản đồ để mở sa bàn"}
+                onClick={() => {
+                  if (mode3d && sandboxOpen) sandbox.close();
+                  setMode3d((v) => !v);
+                }}
+                className={cn(DESK_CTL, "px-3", mode3d && "font-semibold text-primary")}
+              >
+                <BoxIcon className="size-4" aria-hidden /> 3D
+              </button>
+            )}
+            {props.onToggleFull && !sandboxOpen && (
+              <button
+                type="button"
+                aria-pressed={Boolean(props.full)}
+                onClick={props.onToggleFull}
+                className={cn(DESK_CTL, "px-3.5 max-[860px]:hidden")}
+              >
+                {props.full ? <PanelsLeftRightIcon className="size-4" aria-hidden /> : <MaximizeIcon className="size-4" aria-hidden />}
+                {props.full ? "Hiện các khối" : "Mở rộng"}
+                <kbd className="font-sans text-xs font-semibold text-ink-soft">M</kbd>
+              </button>
+            )}
+            <button
+              type="button"
+              aria-expanded={legendOpen}
+              aria-controls="desk-legend"
+              onClick={() => setLegendOpen((v) => !v)}
+              className={cn(DESK_CTL, "px-3.5", legendOpen && "bg-secondary")}
+            >
+              Chú giải
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.fitBounds(DEFAULT_BOUNDS, { padding: 24, duration: 400 })}
+            className="chrome-surface absolute top-[calc(var(--mi-t)+88px)] right-[calc(var(--mi-r)+10px)] z-10 grid size-[34px] place-items-center rounded-full text-ink transition-colors hover:bg-secondary"
+            aria-label="Xem toàn vùng"
+          >
+            <ExpandIcon className="size-4" aria-hidden />
+          </button>
+          <MapLegend mapBox={container} ready={ready} overlay={overlay} />
+        </>
       )}
 
       {sandboxOpen && (
@@ -875,8 +1272,6 @@ export function IncidentMap(props: IncidentMapProps) {
         </div>
       )}
       <SaBanDebug read={sandbox.readDebug} />
-
-      <MapLegend mapBox={container} ready={ready} />
     </div>
   );
-}
+});

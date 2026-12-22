@@ -109,7 +109,7 @@ async function renderedIncidentCounts(page: Page): Promise<RenderedCounts> {
     const seenSingles = new Set<string>();
     let clustered = 0;
     let singles = 0;
-    for (const f of m.queryRenderedFeatures({ layers: ["inc-clusters", "inc-points"] })) {
+    for (const f of m.queryRenderedFeatures({ layers: ["inc-clusters", "inc-points", "inc-selected"] })) {
       const p = f.properties as Record<string, unknown>;
       if (p.cluster) {
         const id = Number(p.cluster_id);
@@ -177,7 +177,8 @@ test("nen va lop", async ({ page, request }) => {
       protomaps: bySource.protomaps ?? 0,
       flood: bySource.flood ?? 0,
       teams: bySource.teams ?? 0,
-      incidents: bySource.incidents ?? 0,
+      // Sự vụ đang chọn nằm ở nguồn riêng, tách khỏi cụm (quyết định 18/12/2026).
+      incidents: (bySource.incidents ?? 0) + (bySource.selected ?? 0),
       objectsOnCanvas: rendered.length,
     };
   });
@@ -448,29 +449,22 @@ test("vong bat dinh", async ({ page, request }) => {
   expect(communeUncertainty, "Số máy chủ của sự vụ tâm xã").toBeGreaterThanOrEqual(3_000);
   expect(pinnedUncertainty, "Số máy chủ của sự vụ đã ghim").toBeLessThanOrEqual(100);
 
-  await page.goto("/");
+  // Chỉ sự vụ đang chọn có vòng, và chỉ khi vị trí là ước lượng; ghim xong thì vòng mất (quyết định 18/12/2026).
+  await page.goto(`/?id=${commune.incident_id}`);
   await waitMapIdle(page);
   await expect
-    .poll(async () => Object.keys(await areaRadii(page)).length, { timeout: 20_000, message: "Chờ nguồn vòng vẽ xong" })
-    .toBe(2);
-  const radii = await areaRadii(page);
-  console.log(
-    `vong bat dinh — đo được ${JSON.stringify(radii)}; máy chủ: tâm xã ${communeUncertainty} m, ghim ${pinnedUncertainty} m`,
-  );
-  // Điều kiện tiên quyết: cả hai sự vụ đều có vòng.
-  expect(radii[commune.incident_id], "Sự vụ tâm xã không có vòng").toBeGreaterThan(0);
-  expect(radii[pinned.incident_id], "Sự vụ đã ghim không có vòng").toBeGreaterThan(0);
-
+    .poll(async () => Object.keys(await areaRadii(page)), { timeout: 20_000, message: "Chờ nguồn vòng vẽ xong" })
+    .toEqual([commune.incident_id]);
+  const measured = (await areaRadii(page))[commune.incident_id];
   // Vòng phải khớp số máy chủ gửi; cho phép 5% vì phép đo lấy hộp bao của đa giác xấp xỉ đường tròn.
-  const deviation = (measured: number, server: number) => Math.abs(measured - server) / server;
   expect(
-    deviation(radii[commune.incident_id], communeUncertainty),
-    `Vòng tâm xã lệch quá 5%: đo ${radii[commune.incident_id]} m, máy chủ ${communeUncertainty} m`,
+    Math.abs(measured - communeUncertainty) / communeUncertainty,
+    `Vòng tâm xã lệch quá 5%: đo ${measured} m, máy chủ ${communeUncertainty} m`,
   ).toBeLessThanOrEqual(0.05);
-  expect(
-    deviation(radii[pinned.incident_id], pinnedUncertainty),
-    `Vòng ghim lệch quá 5%: đo ${radii[pinned.incident_id]} m, máy chủ ${pinnedUncertainty} m`,
-  ).toBeLessThanOrEqual(0.05);
+
+  await page.goto(`/?id=${pinned.incident_id}`);
+  await waitMapIdle(page);
+  await expect.poll(async () => Object.keys(await areaRadii(page)), { message: "Sự vụ đã ghim không còn vòng" }).toEqual([]);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -489,7 +483,7 @@ test("vong bat dinh: chu thich", async ({ page, request }) => {
       () =>
         page.evaluate(() => {
           const m = window.__cuunanMap!;
-          const f = m.queryRenderedFeatures({ layers: ["inc-points"] });
+          const f = m.queryRenderedFeatures({ layers: ["inc-points", "inc-selected"] });
           return f.length;
         }),
       { timeout: 20_000, message: "Chờ chấm sự vụ hiện ra" },
@@ -509,7 +503,6 @@ test("vong bat dinh: chu thich", async ({ page, request }) => {
 
   // T034 chưa làm: chú thích đang là "Vị trí ước lượng, sai số khoảng …, (vòng nét đứt)" (geo.ts:107-115),
   // chưa nói vị trí ước lượng theo tâm xã như AC-F12-14.
-  test.fail(true, "chờ T034: chú thích 'vị trí ước lượng theo tâm xã'");
   expect(text).toContain("vị trí ước lượng theo tâm xã");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -529,7 +522,6 @@ test("nhan tong hop: chu giai", async ({ page }) => {
   expect(text).toContain("Vùng ngập");
 
   // Chú giải đang ghi "Vùng ngập (mô phỏng)", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
-  test.fail(true, "chờ AC-F12-16: chú giải ghi 'dữ liệu tổng hợp'");
   expect(text).toContain("dữ liệu tổng hợp");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -546,7 +538,6 @@ test("nhan tong hop: dong nguon ban do", async ({ page }) => {
   expect(text).toContain("Ngập");
 
   // Dòng ghi công đang là "Ngập: mô phỏng", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
-  test.fail(true, "chờ AC-F12-16: dòng ghi nguồn bản đồ ghi 'dữ liệu tổng hợp'");
   expect(text).toContain("dữ liệu tổng hợp");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

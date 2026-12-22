@@ -52,11 +52,11 @@ export function ManualCallDialog({ open, onOpenChange }: { open: boolean; onOpen
         </AlertDialogHeader>
         {done ? (
           <div className="space-y-3">
-            <p className="text-[0.9375rem] text-ink-soft">Đọc mã này cho người gọi:</p>
+            <p className="text-ui-md text-ink-soft">Đọc mã này cho người gọi:</p>
             <p data-testid="ticket-code" className="font-mono text-5xl font-bold tracking-[0.18em]">
               {done.ticket_code}
             </p>
-            <p className="text-[0.9375rem] text-ink-soft">{done.ack_vi}</p>
+            <p className="text-ui-md text-ink-soft">{done.ack_vi}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -81,7 +81,7 @@ export function ManualCallDialog({ open, onOpenChange }: { open: boolean; onOpen
               rows={5}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="w-full rounded-md border-2 border-input bg-panel px-3 py-2 text-[1rem]"
+              className="w-full rounded-md border-2 border-input bg-panel px-3 py-2 text-ui-md"
             />
             <label htmlFor="call-phone" className="block font-semibold">
               Số gọi lại (không bắt buộc)

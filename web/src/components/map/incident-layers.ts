@@ -9,15 +9,19 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification } from "maplibre-gl";
 import type { IncidentView } from "@/lib/api/types";
 import { MAP_MAX_ZOOM } from "@/lib/config";
-import { MAP_COLORS, MARKER_KEYS, MARKER_RANK, type MarkerKey, clusterDiameter, markerKey } from "./geo";
+import { MAP_COLORS, MARKER_KEYS, MARKER_RANK, PIN_BASE_RADIUS, type MarkerKey, clusterDiameter, markerKey } from "./geo";
 
 export const INCIDENT_SOURCE = "incidents";
 export const SELECTED_SOURCE = "selected";
+/** Điểm đang được rê chuột ở hàng đợi hoặc trên bản đồ (Bàn trực). */
+export const HOVER_SOURCE = "hovered";
 export const P1_TAG_IMAGE = "p1-tag";
 const CLUSTER_IMAGE = "cluster:";
 
 /** Lớp bấm được, lớp trên cùng trước (thứ tự của `queryRenderedFeatures`). */
 export const CLICKABLE_LAYERS = ["inc-p1-tag", "inc-clusters", "inc-points"];
+/** Như trên, cộng chấm đang chọn đã tách khỏi cụm (chỉ có khi `detachSelected`). */
+export const CLICKABLE_LAYERS_DETACHED = ["inc-selected-tag", "inc-selected-dot", ...CLICKABLE_LAYERS];
 
 /**
  * Bán kính vòng chọn (px): bao trọn cả dấu nhóm lớn nhất. Vòng đặt ở tọa độ thật của sự vụ, còn dấu nhóm nằm ở
@@ -47,20 +51,28 @@ export const INCIDENT_CLUSTER = {
   } as Record<string, [string, unknown]>,
 };
 
-/** Bán kính chấm đơn theo số người đã biết: [số người, px]. */
+/** Bán kính hình đơn theo số người đã biết: [số người, px]. */
 const DOT_STOPS: [number, number][] = [
-  [1, 5.5],
-  [4, 7],
-  [10, 9],
-  [30, 12],
+  [1, 7],
+  [4, 8],
+  [10, 10],
+  [30, 13],
   [100, 16],
 ];
 const byPeople = (out: (r: number) => unknown) =>
   ["interpolate", ["linear"], ["get", "people"], ...DOT_STOPS.flatMap(([n, r]) => [n, out(r)])] as ExpressionSpecification;
 const DOT_RADIUS = byPeople((r) => r);
-const DOT_STROKE = ["case", ["get", "assigned"], 2.5, 1.5] as ExpressionSpecification;
-/** Viền mực ngoài cùng của chấm: chấm màu sáng (chờ duyệt, P2) vẫn có ranh rõ trên nền sáng. */
+/** Viền mực ngoài cùng: hình màu sáng (chờ duyệt, P2) vẫn có ranh rõ trên nền sáng. */
 const HALO = 1.25;
+
+export const PIN_IMAGE = "pin:";
+/** Ảnh theo mức và tình trạng giao đội, ví dụ `pin:P1:0`. Hình khác nhau theo mức nên không cần phân biệt màu. */
+const PIN_LAYOUT = {
+  "icon-image": ["concat", PIN_IMAGE, ["get", "key"], ":", ["case", ["get", "assigned"], "1", "0"]] as ExpressionSpecification,
+  "icon-size": byPeople((r) => r / PIN_BASE_RADIUS),
+  "icon-allow-overlap": true,
+  "icon-ignore-placement": true,
+};
 
 /** Nhãn P1 đặt chéo lên góc phải, mép dưới trái chạm mép dấu: không che tâm dấu, lớn dần theo cỡ dấu. */
 const tagOffset = (outerRadius: number): ExpressionSpecification => {
@@ -85,35 +97,45 @@ const TAG_OFFSET = [
 const SINGLE: FilterSpecification = ["!", ["has", "point_count"]];
 const CLOSED_FADE = (closed: number) => ["case", ["get", "closed"], closed, 1] as ExpressionSpecification;
 
-/** Các lớp sự vụ, từ dưới lên: viền mực, chấm đơn, dấu nhóm, vòng chọn, nhãn P1. */
-export function incidentLayers(): LayerSpecification[] {
+/**
+ * Các lớp sự vụ, từ dưới lên: hình đơn theo mức, dấu nhóm, vòng chọn, nhãn P1.
+ *
+ * `detachSelected` (Bàn trực, H-05): sự vụ đang chọn đã bị lấy khỏi nguồn gom cụm và nằm trong `SELECTED_SOURCE` với
+ * đủ thuộc tính, nên nó được vẽ thành chấm riêng có viền kem sát chấm, không bao giờ đè lên một dấu nhóm. Thêm vòng
+ * sáng của điểm đang được rê chuột (`HOVER_SOURCE`).
+ */
+export function incidentLayers({ detachSelected = false }: { detachSelected?: boolean } = {}): LayerSpecification[] {
+  const ringRadius = detachSelected ? (["+", DOT_RADIUS, 8] as ExpressionSpecification) : SELECT_RING_RADIUS;
+  const detached: LayerSpecification[] = detachSelected
+    ? [
+        {
+          id: "inc-hover",
+          type: "circle",
+          source: HOVER_SOURCE,
+          paint: {
+            "circle-color": "transparent",
+            "circle-radius": ["+", DOT_RADIUS, 7] as ExpressionSpecification,
+            "circle-stroke-color": MAP_COLORS.cream,
+            "circle-stroke-width": 1.5,
+            "circle-stroke-opacity": 0.7,
+          },
+        },
+        {
+          id: "inc-selected-dot",
+          type: "symbol",
+          source: SELECTED_SOURCE,
+          layout: PIN_LAYOUT,
+        },
+      ]
+    : [];
   return [
     {
-      id: "inc-halo",
-      type: "circle",
-      source: INCIDENT_SOURCE,
-      filter: SINGLE,
-      layout: { "circle-sort-key": ["get", "rank"] },
-      paint: {
-        "circle-color": MAP_COLORS.ink,
-        "circle-radius": ["+", DOT_RADIUS, DOT_STROKE, HALO],
-        "circle-opacity": CLOSED_FADE(0.3),
-      },
-    },
-    {
       id: "inc-points",
-      type: "circle",
+      type: "symbol",
       source: INCIDENT_SOURCE,
       filter: SINGLE,
-      layout: { "circle-sort-key": ["get", "rank"] },
-      paint: {
-        "circle-color": ["get", "color"],
-        "circle-radius": DOT_RADIUS,
-        "circle-opacity": CLOSED_FADE(0.3),
-        "circle-stroke-color": ["case", ["get", "assigned"], MAP_COLORS.primary, MAP_COLORS.cream],
-        "circle-stroke-width": DOT_STROKE,
-        "circle-stroke-opacity": CLOSED_FADE(0.4),
-      },
+      layout: { ...PIN_LAYOUT, "symbol-sort-key": ["get", "rank"] },
+      paint: { "icon-opacity": CLOSED_FADE(0.4) },
     },
     {
       id: "inc-clusters",
@@ -132,10 +154,10 @@ export function incidentLayers(): LayerSpecification[] {
       type: "circle",
       source: SELECTED_SOURCE,
       paint: {
-        "circle-color": "rgba(0,0,0,0)",
-        "circle-radius": SELECT_RING_RADIUS,
+        "circle-color": "transparent",
+        "circle-radius": ringRadius,
         "circle-stroke-color": MAP_COLORS.cream,
-        "circle-stroke-width": 5,
+        "circle-stroke-width": detachSelected ? 2.5 : 5,
       },
     },
     {
@@ -143,12 +165,13 @@ export function incidentLayers(): LayerSpecification[] {
       type: "circle",
       source: SELECTED_SOURCE,
       paint: {
-        "circle-color": "rgba(0,0,0,0)",
-        "circle-radius": SELECT_RING_RADIUS + 1.25,
+        "circle-color": "transparent",
+        "circle-radius": detachSelected ? (["+", DOT_RADIUS, 9.25] as ExpressionSpecification) : SELECT_RING_RADIUS + 1.25,
         "circle-stroke-color": MAP_COLORS.ink,
-        "circle-stroke-width": 2.5,
+        "circle-stroke-width": detachSelected ? 1.5 : 2.5,
       },
     },
+    ...detached,
     {
       id: "inc-p1-tag",
       type: "symbol",
@@ -164,7 +187,31 @@ export function incidentLayers(): LayerSpecification[] {
         "icon-ignore-placement": true,
       },
     },
+    ...(detachSelected
+      ? ([
+          {
+            id: "inc-selected-tag",
+            type: "symbol",
+            source: SELECTED_SOURCE,
+            filter: ["==", ["get", "rank"], MARKER_RANK.P1],
+            layout: {
+              "icon-image": P1_TAG_IMAGE,
+              "icon-anchor": "bottom-left",
+              "icon-offset": TAG_OFFSET,
+              "icon-allow-overlap": true,
+              "icon-ignore-placement": true,
+            },
+          },
+        ] satisfies LayerSpecification[])
+      : []),
   ];
+}
+
+/** Đọc mã ảnh do lớp `inc-points` sinh ra (`pin:<mức>:<đã giao đội>`); mã khác trả null. */
+export function parsePinImage(id: string): { key: MarkerKey; assigned: boolean } | null {
+  const m = /^pin:(\w+):([01])$/.exec(id);
+  const key = MARKER_KEYS.find((k) => k === m?.[1]);
+  return m && key ? { key, assigned: m[2] === "1" } : null;
 }
 
 /** Đọc mã ảnh do lớp `inc-clusters` sinh ra (`cluster:<số sự vụ>:<hạng cao nhất>`); mã khác trả null. */
@@ -235,4 +282,16 @@ export function clusterSummaryVi(props: Record<string, unknown>): string {
     if (n > 0) parts.push(`${n} ${SUMMARY_VI[k]}`);
   }
   return parts.join(" · ");
+}
+
+/**
+ * Nhãn tiếng Việt của nguồn vùng ngập (thuộc tính `source` của từng vùng, F12 T058). Bản demo dùng vùng tổng hợp;
+ * khi lớp thật Copernicus EMSR848 vào thì cùng một hàm đọc ra tên nguồn, không đổi chỗ khác.
+ */
+export function floodSourceVi(source: unknown): string {
+  const s = typeof source === "string" ? source.trim() : "";
+  if (!s) return "chưa rõ nguồn";
+  if (s === "minh_hoa_tong_hop") return "dữ liệu tổng hợp";
+  if (/emsr|copernicus/i.test(s)) return "Copernicus EMSR848";
+  return "nguồn khác";
 }

@@ -1,14 +1,14 @@
-// Tên sản phẩm trên giao diện: mã trong repo giữ chỗ giữ tên (AGENTS.md mục 1); máy demo đặt tên thật lúc build
+// Tên sản phẩm trên giao diện: mặc định là Kairos (DESIGN.md H-07); đổi được lúc build
 // bằng NEXT_PUBLIC_TEN_SAN_PHAM. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { PRODUCT_NAME_PLACEHOLDER, resolveProductName } from "@/lib/product-name";
+import { DEFAULT_PRODUCT_NAME, resolveProductName } from "@/lib/product-name";
 
 describe("tên sản phẩm hiển thị", () => {
-  test("chưa đặt biến hoặc để trống thì dùng chỗ giữ tên", () => {
-    assert.equal(PRODUCT_NAME_PLACEHOLDER, "[Tên dự án]");
+  test("chưa đặt biến hoặc để trống thì dùng tên mặc định", () => {
+    assert.equal(DEFAULT_PRODUCT_NAME, "Kairos");
     for (const raw of [undefined, "", "   ", "\t\n"]) {
-      assert.equal(resolveProductName(raw), PRODUCT_NAME_PLACEHOLDER, JSON.stringify(raw));
+      assert.equal(resolveProductName(raw), DEFAULT_PRODUCT_NAME, JSON.stringify(raw));
     }
   });
 

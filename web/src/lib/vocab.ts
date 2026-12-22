@@ -71,6 +71,39 @@ export const HAZARD_VI: Record<Hazard, string> = {
   khac: "khác",
 };
 
+/**
+ * Mã loại thiên tai theo Quyết định 18/2021/QĐ-TTg Điều 3 (22 loại; các mục trùng như sạt lở đất do mưa lũ và do
+ * hạn hán gộp một mã). Dùng cho trường `hazard` của `web/src/design/atlas/province-risk.json`; mã tiếng Việt không
+ * dấu, nhãn là chữ hiện trên giao diện. Khác `HAZARD_VI` ở trên: đó là loại sự vụ của bàn trực, không phải loại
+ * thiên tai phân cấp rủi ro.
+ */
+export const HAZARD_CODES = {
+  bao: "bão",
+  ap_thap_nhiet_doi: "áp thấp nhiệt đới",
+  mua_lon: "mưa lớn",
+  lu: "lũ",
+  ngap_lut: "ngập lụt",
+  lu_quet: "lũ quét",
+  sat_lo_dat: "sạt lở đất",
+  sut_lun_dat: "sụt lún đất",
+  nang_nong: "nắng nóng",
+  han_han: "hạn hán",
+  xam_nhap_man: "xâm nhập mặn",
+  gio_manh_bien: "gió mạnh trên biển",
+  suong_mu: "sương mù",
+  nuoc_dang: "nước dâng",
+  loc: "lốc",
+  set: "sét",
+  mua_da: "mưa đá",
+  ret_hai: "rét hại",
+  suong_muoi: "sương muối",
+  chay_rung: "cháy rừng",
+  dong_dat: "động đất",
+  song_than: "sóng thần",
+} as const;
+
+export type HazardCode = keyof typeof HAZARD_CODES;
+
 export const VULNERABLE_VI: Record<Vulnerable, string> = {
   tre_so_sinh: "trẻ sơ sinh",
   tre_em: "trẻ em",
@@ -137,6 +170,16 @@ export const EVIDENCE_VI: Record<EvidenceType, string> = {
   doi_hien_truong: "Đội hiện trường",
   mau_thuan: "Mâu thuẫn",
 };
+
+/**
+ * Câu tóm tắt bàn giao do máy chủ dựng có mã bằng chứng ("bao_cao_doc_lap ev-25d…"). Người trực đọc câu này qua điện
+ * thoại cho 113/114/115, nên đổi mã loại thành tên tiếng Việt và bỏ mã số; mã đầy đủ vẫn ở tab Bằng chứng và nhật ký.
+ */
+export function plainSummaryVi(text: string): string {
+  return text
+    .replace(/\s+ev-[0-9a-z]+/gi, "")
+    .replace(/\b[a-z]+(?:_[a-z]+)+\b|\bmua\b(?=[,.])/g, (code) => EVIDENCE_VI[code as EvidenceType]?.toLowerCase() ?? code);
+}
 
 export const CALLBACK_VI: Record<CallbackResult, string> = {
   xac_nhan: "Liên lạc được, còn nguy hiểm",
@@ -306,6 +349,12 @@ export const DEPTH_VI: Record<string, string> = {
   tren_2m: "trên 2 m",
 };
 
+/** Độ sâu để hiện cho người trực; mã lạ thì nói chưa rõ, không in mã ra màn hình. */
+export function depthVi(code: string | null | undefined): string {
+  const known = code ? DEPTH_VI[code] : undefined;
+  return known ? `sâu ${known}` : "chưa rõ độ sâu";
+}
+
 /**
  * Luật xếp mức: giữ mã gốc để đối chiếu nhật ký, thêm mô tả ngắn (cùng ý với backend `triage/scoring.py`; kiểm thử
  * `test/rule-vocab.test.mjs` đòi mọi mã ở đó có mô tả).
@@ -357,6 +406,36 @@ function mergeReasonVi(reason: string): string {
   if (!m) return reason;
   return "cùng nhóm " + m[1].split(", ").map((c) => (known(VULNERABLE_VI, c) ? VULNERABLE_VI[c] : c)).join(", ");
 }
+
+/** Tên tiếng Việt của các bản ghi chỉ cần một câu; mã chưa có ở đây hiện "Bản ghi hệ thống" kèm mã. */
+const LEDGER_TITLE_VI: Record<string, string> = {
+  "AUTH:TU_CHOI": "Từ chối vì không đủ quyền",
+  "CALL:ENTERED": "Nhập tin từ cuộc gọi",
+  "CARD:TAO": "Tạo thẻ nhiệm vụ cho đội",
+  "CARD:CAP_NHAT": "Cập nhật thẻ nhiệm vụ",
+  "CARD:THU_HOI": "Thu hồi thẻ nhiệm vụ",
+  "CITIZEN:REPLY": "Người dân trả lời",
+  "CLOSURE:THEM": "Thêm đoạn đường bị chặn",
+  "CLOSURE:GO": "Gỡ đoạn đường bị chặn",
+  "HOUSEHOLD:STATUS": "Ghi tình trạng hộ",
+  "HOUSEHOLD:LINK": "Gắn hộ vào sự vụ",
+  "HOUSEHOLD:UNLINK": "Gỡ hộ khỏi sự vụ",
+  "HOUSEHOLD:CHECK_REQUESTED": "Đề nghị cử người kiểm tra hộ",
+  "HOUSEHOLD:EPISODE_CLOSED": "Kết thúc đợt rà soát hộ",
+  "MODE:KHOI_DONG": "Hệ thống khởi động",
+  "MODE:DOI": "Đổi chế độ vận hành",
+  "MSG:DUPLICATE": "Tin gửi lặp, không tính lại",
+  "NEEDS_REVIEW:THEM": "Tin cần người xem",
+  "NEEDS_REVIEW:CHAY_LAI": "Cho máy đọc lại tin",
+  "REPLAY:BAT_DAU": "Bắt đầu phát lại kịch bản",
+  "REPLAY:DUNG": "Dừng phát lại kịch bản",
+  "REPORT:NHAP": "Lưu báo cáo nháp",
+  "REPORT:DUYET": "Duyệt báo cáo",
+  "REPORT:SITREP": "Lập báo cáo nhanh",
+  "REPORT:XUAT_CAP": "Xuất bản tin CAP",
+  "STORE:KHOI_PHUC": "Khôi phục dữ liệu",
+  "TEAM:DA_TOI": "Đội báo đã tới nơi",
+};
 
 /** Một dòng nhật ký quyết định → câu tiếng Việt ngắn. Giữ mã gốc ở `code` để đối chiếu. */
 export function describeLedger(e: LedgerEntry): { title: string; detail: string } {
@@ -446,7 +525,17 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
         title: "Cảnh báo P1 chờ người trực xem lại",
         detail: `giữ đội ${asText(p.reserved_team_id)} · phương án ${asText(p.plan_id)}`,
       };
-    default:
-      return { title: a, detail: Object.keys(p).length ? JSON.stringify(p) : "" };
+    case "DEDUP_FLAG":
+      return {
+        title: "Nghi trùng, chưa gộp",
+        detail: Array.isArray(p.reasons) ? p.reasons.map((r) => mergeReasonVi(asText(r))).join("; ") : "",
+      };
+    default: {
+      // Không in JSON ra màn (DESIGN.md, luật 7). Bản ghi đầy đủ vẫn nằm trong tệp nhật ký xuất ra.
+      const household = p.household_id ? `hộ ${asText(p.household_id)}` : "";
+      const reason = asText(p.reason ?? p.note);
+      const title = LEDGER_TITLE_VI[a];
+      return { title: title ?? "Bản ghi hệ thống", detail: [title ? "" : a, household, reason].filter(Boolean).join(" · ") };
+    }
   }
 }

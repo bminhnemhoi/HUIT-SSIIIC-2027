@@ -46,6 +46,8 @@ function harness() {
     statuses: [],
     overdue: [],
     incidents: new Map(),
+    /** Mỗi lần xả bộ đệm theo khung hình: mảng view đã gộp (bản mới nhất của mỗi sự vụ). */
+    batches: [],
   };
   h.stop = startEventStream({
     open: (since) => {
@@ -54,7 +56,10 @@ function harness() {
       return s;
     },
     invalidate: (key) => h.invalidated.push(key === undefined ? ALL : JSON.stringify(key)),
-    upsertIncident: (v) => h.incidents.set(v.incident_id, v),
+    upsertIncidents: (views) => {
+      h.batches.push(views);
+      for (const v of views) h.incidents.set(v.incident_id, v);
+    },
     findIncident: (id) => h.incidents.get(id),
     setStatus: (s) => h.statuses.push(s),
     updateOverdue: (fn) => {
@@ -166,7 +171,8 @@ describe("lần nối đầu", () => {
     mock.timers.tick(400);
     const keys = new Set(h.invalidated);
     assert.equal(keys.size, h.invalidated.length);
-    for (const k of [qk.incidents, qk.reviews, qk.health, qk.ledger, qk.sitrep, qk.incident("a"), qk.incident("b")]) {
+    // `qk.incidents` không có: sự kiện đã mang dòng, bộ đệm cập nhật ngay (F12 T066).
+    for (const k of [qk.reviews, qk.health, qk.ledger, qk.sitrep, qk.incident("a"), qk.incident("b")]) {
       assert.ok(keys.has(JSON.stringify(k)), JSON.stringify(k));
     }
     h.stop();
@@ -269,6 +275,84 @@ describe("backend cũ chưa gửi stream.hello", () => {
     h.invalidated.length = 0;
     h.src.open();
     assert.deepEqual(h.invalidated, [ALL]);
+    h.stop();
+  });
+});
+
+describe("gộp cập nhật sự vụ theo khung hình (F12 T066)", () => {
+  /** Đưa một sự vụ vào bộ đệm trước (sự vụ mới xả ngay), rồi xóa dấu các lần xả. */
+  function seeded() {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 0));
+    h.src.emit("incident.upserted", p1("a"), 1);
+    h.batches.length = 0;
+    h.invalidated.length = 0;
+    return h;
+  }
+
+  test("nhiều cập nhật trong một khung: một lần upsertIncidents, bản mới nhất thắng", () => {
+    const h = seeded();
+    for (let i = 0; i < 20; i += 1) h.src.emit("incident.upserted", p1("a", { urgency: i / 20 }), i + 2);
+    assert.equal(h.batches.length, 0, "trong cùng khung thì chưa xả");
+    mock.timers.tick(50); // không có requestAnimationFrame trong node: xả bằng setTimeout 50
+    assert.equal(h.batches.length, 1, "một khung một lần ghi bộ đệm");
+    assert.equal(h.batches[0].length, 1, "bản sau thay bản trước trong bộ đệm");
+    assert.equal(h.batches[0][0].urgency, 19 / 20);
+    h.stop();
+  });
+
+  test("sự vụ MỚI xả ngay trong cùng sự kiện, không chờ khung", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 0));
+    h.src.emit("incident.upserted", p1("moi"), 1);
+    assert.equal(h.batches.length, 1);
+    assert.deepEqual(h.batches[0].map((v) => v.incident_id), ["moi"]);
+    assert.equal(h.incidents.get("moi").incident_id, "moi", "findIncident thấy ngay");
+    h.stop();
+  });
+
+  test("nâng lên P1 xả ngay; cập nhật P2 bình thường vẫn chờ khung", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 0));
+    h.src.emit("incident.upserted", p1("a", { priority: "P2" }), 1); // sự vụ mới: xả ngay
+    h.batches.length = 0;
+    h.invalidated.length = 0;
+    h.src.emit("incident.upserted", p1("a", { priority: "P2", urgency: 0.3 }), 2);
+    assert.equal(h.batches.length, 0, "P2 không phải đường nhanh");
+    h.src.emit("incident.upserted", p1("a", { priority: "P1" }), 3);
+    assert.equal(h.batches.length, 1, "P1 mới phải hiện ngay");
+    assert.equal(h.batches[0][0].priority, "P1");
+    h.stop();
+  });
+
+  test("sự kiện có view: không đọc lại danh sách, vẫn đọc lại các truy vấn khác", () => {
+    const h = seeded();
+    h.src.emit("incident.upserted", p1("a"), 2);
+    mock.timers.tick(400);
+    assert.ok(!h.invalidated.includes(JSON.stringify(qk.incidents)), "bộ đệm đã có dòng, không đọc lại danh sách");
+    for (const k of [qk.incident("a"), qk.reviews, qk.health, qk.ledger, qk.sitrep]) {
+      assert.ok(h.invalidated.includes(JSON.stringify(k)), JSON.stringify(k));
+    }
+    h.stop();
+  });
+
+  test("sự kiện KHÔNG parse được: vẫn đọc lại danh sách", () => {
+    const h = seeded();
+    h.src.emit("incident.upserted", "{broken", 2);
+    mock.timers.tick(400);
+    assert.ok(h.invalidated.includes(JSON.stringify(qk.incidents)));
+    h.stop();
+  });
+
+  test("stream.reset xóa bộ đệm đang chờ", () => {
+    const h = seeded();
+    h.src.emit("incident.upserted", p1("a", { urgency: 0.1 }), 2);
+    h.src.emit("stream.reset", hello("b1-r1", 0));
+    mock.timers.tick(50);
+    assert.equal(h.batches.length, 0, "cập nhật của kho cũ không được ghi sau khi làm mới");
     h.stop();
   });
 });

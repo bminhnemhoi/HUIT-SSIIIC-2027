@@ -25,8 +25,8 @@ export interface StreamDeps {
   open(since: number | null): EventSourceLike;
   /** Làm mới truy vấn theo khóa; không có khóa thì làm mới mọi truy vấn. */
   invalidate(key?: QueryKey): void;
-  /** Cập nhật ngay dòng sự vụ trong bộ đệm hàng đợi, không chờ đọc lại. */
-  upsertIncident(view: IncidentView): void;
+  /** Ghi một lô cập nhật sự vụ vào bộ đệm hàng đợi trong MỘT lần, không chờ đọc lại. */
+  upsertIncidents(views: IncidentView[]): void;
   findIncident(id: string): IncidentView | undefined;
   setStatus(status: StreamStatus): void;
   updateOverdue(update: (prev: OverdueAlert[]) => OverdueAlert[]): void;
@@ -40,10 +40,13 @@ const ALERT_TITLES: Record<string, string> = ALERT_TITLE_VI;
 const HISTORY_WINDOW_MS = 1500;
 const RETRY_MS = 3000;
 const FLUSH_MS = 400;
+/** Không có `requestAnimationFrame` (node) hoặc tab đang ẩn: xả bộ đệm cập nhật sự vụ sau ngần này. */
+const VIEW_FLUSH_MS = 50;
 
 /**
  * Luồng SSE `GET /api/events`. Mỗi sự kiện làm mới đúng các truy vấn liên quan (gộp trong 400 ms để không dồn
- * yêu cầu khi phát lại nhanh). Khi mất kết nối, tự nối lại sau 3 giây với `since=<seq cuối>`.
+ * yêu cầu khi phát lại nhanh). Cập nhật sự vụ ghi thẳng vào bộ đệm hàng đợi, gộp theo khung hình: một lô sự kiện
+ * dồn dập chỉ vẽ lại hàng đợi một lần. Khi mất kết nối, tự nối lại sau 3 giây với `since=<seq cuối>`.
  *
  * Phục hồi (hợp đồng C1, xem lib/stream.ts): `stream.hello` cho biết phiên backend. Phiên đổi (backend khởi động
  * lại) thì xóa trạng thái cục bộ và nối lại từ 0; `stream.reset` (làm mới dữ liệu demo) thì xóa trạng thái cục bộ
@@ -65,6 +68,49 @@ export function startEventStream(deps: StreamDeps): () => void {
   let disposed = false;
   const pending = new Map<string, QueryKey>();
 
+  /** Cập nhật sự vụ đang chờ xả: bản sau thay bản trước của cùng một sự vụ. */
+  const pendingViews = new Map<string, IncidentView>();
+  let viewRaf: number | undefined;
+  let viewTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const cancelViewFlush = () => {
+    if (viewRaf !== undefined) {
+      cancelAnimationFrame(viewRaf);
+      viewRaf = undefined;
+    }
+    if (viewTimer !== undefined) {
+      clearTimeout(viewTimer);
+      viewTimer = undefined;
+    }
+  };
+  const flushViews = () => {
+    cancelViewFlush();
+    if (!pendingViews.size) return;
+    const views = Array.from(pendingViews.values());
+    pendingViews.clear();
+    deps.upsertIncidents(views);
+  };
+  /** Bỏ cập nhật đang chờ mà không ghi: kho đã khác hẳn (làm mới demo) hoặc luồng vừa đứt. */
+  const discardViews = () => {
+    cancelViewFlush();
+    pendingViews.clear();
+  };
+  const scheduleViews = () => {
+    if (viewRaf !== undefined || viewTimer !== undefined) return;
+    const hidden = typeof document !== "undefined" && document.hidden === true;
+    if (typeof requestAnimationFrame === "function" && !hidden) {
+      viewRaf = requestAnimationFrame(() => {
+        viewRaf = undefined;
+        flushViews();
+      });
+    } else {
+      viewTimer = setTimeout(() => {
+        viewTimer = undefined;
+        flushViews();
+      }, VIEW_FLUSH_MS);
+    }
+  };
+
   const flush = () => {
     flushTimer = undefined;
     pending.forEach((key) => deps.invalidate(key));
@@ -82,6 +128,7 @@ export function startEventStream(deps: StreamDeps): () => void {
   };
   /** Kho phía backend đã khác hẳn: cảnh báo cũ thuộc về sự vụ không còn, mọi truy vấn phải đọc lại. */
   const forgetLocalState = () => {
+    discardViews();
     deps.updateOverdue(() => []);
     refreshAll();
   };
@@ -144,10 +191,18 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       const view = parse<IncidentView>(e);
       if (view) {
-        deps.upsertIncident(view);
+        // Sự kiện đã mang dòng đầy đủ: gộp vào bộ đệm hàng đợi thay vì đọc lại cả danh sách. Sự vụ mới và sự vụ
+        // vừa lên P1 xả ngay, không chờ khung hình, để dòng ưu tiên cao nhất hiện tức thì.
+        const known = deps.findIncident(view.incident_id);
+        pendingViews.set(view.incident_id, view);
+        if (!known || (view.priority === "P1" && known.priority !== "P1")) flushViews();
+        else scheduleViews();
         schedule(qk.incident(view.incident_id));
+      } else {
+        // Không đọc được dòng: lần đọc lại danh sách là đường duy nhất để không mất sự vụ.
+        schedule(qk.incidents);
       }
-      schedule(qk.incidents, qk.reviews, qk.health, qk.ledger, qk.sitrep);
+      schedule(qk.reviews, qk.health, qk.ledger, qk.sitrep);
     });
     source.addEventListener("plan.proposed", (e) => {
       cursor.track(e.lastEventId);
@@ -169,6 +224,18 @@ export function startEventStream(deps: StreamDeps): () => void {
     source.addEventListener("blind_mode", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.blindMode, qk.incidents, ["incident"]);
+    });
+    // F19: bàn khác (hoặc bộ theo dõi mạng) vừa đổi chế độ, hay mạng đã ổn định lại.
+    for (const name of ["mode.changed", "mode.suggestion"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(qk.mode, qk.health, qk.ledger);
+      });
+    }
+    // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
+    source.addEventListener("automation", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(qk.automation, qk.ledger);
     });
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);
@@ -197,6 +264,7 @@ export function startEventStream(deps: StreamDeps): () => void {
     source.onerror = () => {
       source.close();
       if (es === source) es = null;
+      discardViews();
       if (disposed) return;
       firstConnection = false;
       lostStream = true;
@@ -211,5 +279,6 @@ export function startEventStream(deps: StreamDeps): () => void {
     es?.close();
     clearTimeout(retryTimer);
     clearTimeout(flushTimer);
+    discardViews();
   };
 }

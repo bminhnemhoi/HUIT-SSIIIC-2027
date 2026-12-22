@@ -131,7 +131,8 @@ describe("vòng sai số vị trí", () => {
 
   test("chú thích tiếng Việt: chỉ nêu con số khi backend gửi bán kính, không bịa độ chính xác cho backend cũ", () => {
     assert.deepEqual(locationHintVi({ radius_m: 4500, radius_known: true, out_of_area: false }), [
-      "Vị trí ước lượng, sai số khoảng 4,5 km (vòng nét đứt)",
+      "Đây là vị trí ước lượng theo tâm xã",
+      "Sai số khoảng 4,5 km (vòng nét đứt)",
     ]);
     assert.deepEqual(locationHintVi({ radius_m: 50, radius_known: true, out_of_area: false }), ["Sai số vị trí khoảng 50 m"]);
     assert.deepEqual(locationHintVi({ radius_m: 3000, radius_known: false, out_of_area: false }), [

@@ -1,7 +1,12 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { Priority, ResultSource } from "@/lib/api/types";
-import { PRIORITY_LONG_VI, PRIORITY_VI, SOURCE_VI } from "@/lib/vocab";
+import { PRIORITY_LONG_VI, PRIORITY_VI } from "@/lib/vocab";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SourceLabel } from "@/components/design/labels";
+
+/** Nhãn trung thực dùng chung (F41 T050): xuất lại để các màn không phải đổi import. */
+export { SourceLabel };
 
 const PRIORITY_STYLE: Record<Priority, string> = {
   P1: "bg-p1-solid text-on-solid border-p1-solid",
@@ -56,59 +61,53 @@ export function PriorityBadge({
   priority,
   size = "sm",
   className,
+  focusable = true,
 }: {
+  /** `false` khi nhãn nằm trong nút hoặc liên kết: không tạo thêm điểm dừng bàn phím lồng bên trong. */
+  focusable?: boolean;
   priority: Priority | null;
   size?: "sm" | "lg";
   className?: string;
 }) {
   const text = priority ? PRIORITY_VI[priority] : "Chưa xếp";
+  const hint = priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức";
   return (
-    <span
-      aria-label={priority ? PRIORITY_LONG_VI[priority] : "Chưa xếp mức"}
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
-        size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-[0.8125rem]",
-        priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft",
-        className,
-      )}
-    >
-      {priority === "P1" && (
-        <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
-          <path d="M6 0.8L11.4 11H0.6Z" fill="currentColor" />
-        </svg>
-      )}
-      {text}
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* span nhận tiêu điểm, không phải nút: nhãn nằm trong listbox hàng đợi nên không được lồng nút. Esc đóng gợi ý. */}
+        <span
+          data-design-component="priority"
+          data-level={priority ?? "NONE"}
+          tabIndex={focusable ? 0 : undefined}
+          aria-label={hint}
+          className={cn(
+            "inline-flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap",
+            size === "sm" ? "h-5 px-2 text-xs" : "h-7 px-2.5 text-ui-sm",
+            priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft",
+            className,
+          )}
+        >
+          {priority === "P1" && (
+            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
+              <path d="M6 0.8L11.4 11H0.6Z" fill="currentColor" />
+            </svg>
+          )}
+          {text}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="max-w-64">
+        {hint}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
-const SOURCE_STYLE: Record<ResultSource, string> = {
-  live: "bg-ok-soft text-ok-ink border-ok-ink",
-  cached: "border-ink-faint text-ink-soft",
-  rules: "border-dashed border-primary text-primary",
-};
-
-/** Nhãn trung thực về nguồn kết quả (bất biến 7): live / cached / rules. */
-export function SourceLabel({ source }: { source: ResultSource }) {
-  return (
-    <span
-      aria-label={`Nguồn kết quả: ${SOURCE_VI[source]}`}
-      className={cn(
-        "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-[0.6875rem] leading-none",
-        SOURCE_STYLE[source],
-      )}
-    >
-      {source}
-    </span>
-  );
-}
-
-export function SourceLabels({ sources }: { sources: ResultSource[] }) {
+export function SourceLabels({ sources, focusable }: { sources: ResultSource[]; focusable?: boolean }) {
   if (!sources.length) return null;
   return (
     <span className="inline-flex gap-1">
       {sources.map((s) => (
-        <SourceLabel key={s} source={s} />
+        <SourceLabel key={s} source={s} focusable={focusable} />
       ))}
     </span>
   );
@@ -153,7 +152,7 @@ export function Chip({
 export function SectionTitle({ children, count, aside }: { children: ReactNode; count?: number; aside?: ReactNode }) {
   return (
     <div className="mb-2 flex items-baseline justify-between gap-2">
-      <h3 className="text-[0.8125rem] font-semibold text-ink">
+      <h3 className="text-ui-sm font-semibold text-ink">
         {children}
         {count != null && <span className="ml-1.5 font-normal text-ink-soft tabular">{count}</span>}
       </h3>
@@ -172,7 +171,7 @@ export function Meter({ value, tone = "ink", label }: { value: number; tone?: "i
       aria-valuemax={1}
       aria-valuenow={Number(value.toFixed(2))}
       aria-label={label}
-      className="relative block h-2 w-full overflow-hidden rounded-[2px] bg-secondary ring-1 ring-rule ring-inset"
+      className="relative block h-1.5 w-full overflow-hidden rounded-full bg-rule-strong/60"
     >
       <span
         className={cn(

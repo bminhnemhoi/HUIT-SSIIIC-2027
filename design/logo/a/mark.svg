@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <title>Kairos — Hướng A: Khoanh điểm ưu tiên (Biểu tượng)</title>
+  <path d="M4 14V4h10v4H8v6H4Z" fill="#1f1c17"/>
+  <path d="M28 18v10H18v-4h6v-6h4Z" fill="#1f1c17"/>
+  <rect x="12" y="12" width="8" height="8" fill="#3f3a8f"/>
+</svg>

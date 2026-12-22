@@ -1,16 +1,19 @@
 "use client";
 
 import { CountUp } from "@/lib/count-up";
-import { cn } from "cn";
-import { Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ChevronDownIcon, Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { DataState } from "@/components/design/data-state";
 import { IncidentMap, type MapInset, type MapRoute } from "@/components/map/incident-map";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ESCALATION_ROLES, HANDOVER_ROLES } from "@/lib/api/gd1";
+import { useEscalateIncident } from "@/lib/api/gd1-queries";
 import { useDecidePlan, useFloodZones, useIncidents, usePlans, useProposeDispatch, useTeams } from "@/lib/api/queries";
 import type { DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtTime } from "@/lib/format";
@@ -27,6 +30,9 @@ import {
   splitPlans,
   splitSummaryVi,
   supportOf,
+  swapConflicts,
+  swapOptions,
+  swapsFor,
   floodAware,
   floodNotesVi,
   routeNoteVi,
@@ -34,13 +40,26 @@ import {
 } from "@/lib/plans";
 import { describeTravelSource } from "@/lib/travel-source";
 import { useMedia } from "@/lib/use-media";
-import { STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
+import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
+import { CLOSED_STATES, STATE_VI, TEAM_MODE_VI, TEAM_STATUS_VI, etaBasisVi, stopOrder } from "@/lib/vocab";
+import { ConfirmDialog } from "./confirm-dialog";
+import {
+  dispatchConfirmCopy,
+  dispatchConfirmSnapshot,
+  dispatchSnapshotValid,
+  type ConfirmCopy,
+  type DispatchConfirmSnapshot,
+} from "./confirm-copy";
 import { ErrorNotice } from "./error-notice";
+import { HandoffCard } from "./handoff-card";
+import { QUIET, ReasonField, Submit } from "./incident-actions";
 import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
+import { TeamSwap, teamDisplayName } from "./team-swap";
 
 /** Thẻ nổi che bản đồ: cột trái 88 + 352 + 12, cột phải 16 + 432 + 12, thanh trên 72, dải đội 72. */
-const DISPATCH_INSET: MapInset = { top: 72, right: 460, bottom: 80, left: 452 };
-const NO_INSET: MapInset = { top: 0, right: 0, bottom: 0, left: 0 };
+/** Phần bản đồ bị khối dính mép che (H-06): khối trái 348 px, cột phải 400 px khi có tờ lệnh, thanh nút đáy 40 px. */
+const insetFor = (narrow: boolean, sheet: boolean): MapInset =>
+  narrow ? { top: 0, right: 0, bottom: 0, left: 0 } : { top: 0, right: sheet ? 400 : 0, bottom: 40, left: 348 };
 
 /** Điều động (F14): solver đề xuất, chỉ người chỉ huy phê duyệt từng lệnh (I1). Bản đồ vẽ tuyến đề xuất. */
 export function DispatchView() {
@@ -49,7 +68,7 @@ export function DispatchView() {
   const teams = useTeams();
   const flood = useFloodZones();
   const propose = useProposeDispatch();
-  const wide = useMedia("(min-width: 1024px)");
+  const narrow = useMedia(NARROW_QUERY);
   const [focus, setFocus] = useState<string | null>(null);
   const [checked, setChecked] = useState<Record<string, Set<string>>>({});
   const [stamp, setStamp] = useState<number | null>(null);
@@ -75,6 +94,33 @@ export function DispatchView() {
 
   const ready = (incidents.data ?? []).filter((i) => i.state === "TRIAGED");
   const freeTeams = (teams.data ?? []).filter((t) => t.status === "san_sang").length;
+
+  // F41 T054: bốn trạng thái của khối điều động — đang tải, lỗi (thử lại), rỗng, và mất kết nối nhưng còn dữ liệu cũ.
+  const plansPending = plans.isPending && !plans.data;
+  const plansFailed = plans.isError && !plans.data;
+  const plansStale = plans.isError && plans.data && plans.dataUpdatedAt ? new Date(plans.dataUpdatedAt).toISOString() : null;
+  const listStatus = plansPending ? "loading" : plansFailed ? "error" : "ready";
+  // Lỗi đọc phương án đã hiện một lần ở khối danh sách kèm "Thử lại"; tờ lệnh không lặp lại cùng lỗi đó.
+  const sheetStatus = plansPending ? "loading" : plan ? "ready" : plansFailed ? "ready" : "empty";
+  const listSkeleton = (
+    <>
+      <div className="h-6 w-40 animate-pulse rounded-control bg-secondary" />
+      <div className="mt-3 h-16 animate-pulse rounded-control bg-secondary" />
+      <div className="mt-3 h-28 animate-pulse rounded-control bg-secondary" />
+    </>
+  );
+  const sheetSkeleton = (
+    <>
+      <div className="h-7 w-48 animate-pulse rounded-control bg-secondary" />
+      <div className="mt-3 h-24 animate-pulse rounded-control bg-secondary" />
+      <div className="mt-3 h-24 animate-pulse rounded-control bg-secondary" />
+    </>
+  );
+  const emptySheet = {
+    text: "Chưa có lệnh nào để duyệt. Bấm “Đề xuất phương án” để máy ghép đội sẵn sàng với các sự vụ P1, P2. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.",
+  };
+  // Tờ lệnh tự có lề và đường kẻ; chỉ khung rỗng/đang tải cần lề của khối.
+  const sheetPad = plan ? undefined : "px-5 py-4";
 
   const routes = useMemo<MapRoute[]>(() => {
     if (!plan) return [];
@@ -123,8 +169,10 @@ export function DispatchView() {
     <PlanSheet
       key={plan.plan_id}
       plan={plan}
+      otherPlans={plans.data ?? []}
       incById={incById}
       teamById={teamById}
+      teams={teams.data ?? []}
       picked={picked}
       onPicked={setPicked}
       focus={focus}
@@ -145,36 +193,77 @@ export function DispatchView() {
       pinMode={false}
       pendingPin={null}
       onPick={() => {}}
-      inset={wide ? DISPATCH_INSET : NO_INSET}
+      inset={insetFor(narrow, Boolean(plan))}
       routes={routes}
+      deskControls
     />
   );
 
-  if (!wide) {
+  const teamLine = <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />;
+
+  if (narrow) {
     return (
-      <div className="flex flex-col gap-3 px-3 pb-6">
-        {summary}
-        <ErrorNotice error={propose.error} />
-        <div className="h-[46vh] overflow-hidden rounded-3xl border border-rule">{map}</div>
-        {sheet}
-        <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />
-        {historyCard}
-      </div>
+      <>
+        <div className="fixed inset-x-0 top-11 bottom-13 z-0">{map}</div>
+        <div className={cn(DOCK_RIGHT, "left-0")}>
+          <StatusCluster strip />
+        </div>
+        <div className={cn(DOCK_LEFT, DOCK_SHEET, "max-h-[62dvh] overflow-y-auto")}>
+          <DataState
+            status={listStatus}
+            skeleton={listSkeleton}
+            empty={{ text: "Chưa đọc được phương án nào từ kho." }}
+            error={plans.error}
+            onRetry={() => void plans.refetch()}
+            staleAt={plansStale}
+          >
+            {summary}
+          </DataState>
+          <ErrorNotice error={propose.error} />
+          <DataState
+            status={sheetStatus}
+            skeleton={sheetSkeleton}
+            empty={emptySheet}
+            error={plans.error}
+            onRetry={() => void plans.refetch()}
+            className={sheetPad}
+          >
+            {sheet}
+          </DataState>
+          {teamLine}
+          {historyCard}
+        </div>
+        {stamp != null && <ApprovedStamp count={stamp} />}
+      </>
     );
   }
 
   return (
     <>
-      <div className="fixed inset-0 z-0">{map}</div>
-      <div className="map-vignette pointer-events-none fixed inset-0 z-10" aria-hidden />
-      <div className="fixed top-[72px] bottom-[84px] left-[88px] z-20 flex w-[22rem] flex-col gap-3">
-        {summary}
-        <ErrorNotice error={propose.error} />
-        <div className="min-h-0 flex-1 overflow-y-auto">{historyCard}</div>
+      <div className="fixed inset-y-0 right-0 left-14 z-0">{map}</div>
+      <div className={cn(DOCK_LEFT, DOCK_LEFT_WIDE)}>
+        <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <DataState
+            status={listStatus}
+            skeleton={listSkeleton}
+            empty={{ text: "Chưa đọc được phương án nào từ kho." }}
+            error={plans.error}
+            onRetry={() => void plans.refetch()}
+            staleAt={plansStale}
+          >
+            {summary}
+          </DataState>
+          <ErrorNotice error={propose.error} />
+          {sheetStatus === "empty" && (
+            <DataState status="empty" skeleton={null} empty={emptySheet} className={sheetPad} />
+          )}
+          {teamLine}
+          {historyCard}
+        </div>
       </div>
-      <div className="fixed top-[72px] right-4 bottom-4 z-20 w-[27rem] overflow-y-auto pb-1">{sheet ?? <EmptySheet />}</div>
-      <div className="fixed bottom-4 left-[88px] right-[460px] z-20">
-        <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />
+      <div className={cn(DOCK_RIGHT, DOCK_RIGHT_WIDE)}>
+        <StatusCluster strip />
+        {sheet && <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-rule">{sheet}</div>}
       </div>
       {stamp != null && <ApprovedStamp count={stamp} />}
     </>
@@ -227,43 +316,35 @@ function PlanSummary({
     ];
   }
   return (
-    <section aria-label="Tóm tắt điều động" className="glass rounded-3xl p-5">
-      <p className="flex items-center gap-2 text-xs text-ink-soft">
+    <section aria-label="Tóm tắt điều động" className="px-5 pt-4 pb-5">
+      {plan && (
+        <p className="mb-1 flex items-center gap-2 text-xs text-ink-soft">
+          Máy đề xuất lúc <time className="tabular">{fmtTime(plan.created_at)}</time>
+          <SourceLabel source="rules" />
+        </p>
+      )}
+      <h1 className="font-display text-ui-xl leading-tight [text-wrap:balance]">
         {plan ? (
           <>
-            Máy đề xuất lúc <time className="tabular">{fmtTime(plan.created_at)}</time>
-            <SourceLabel source="rules" />
-          </>
-        ) : (
-          "Chưa có phương án chờ duyệt"
-        )}
-      </p>
-      <h1 className="mt-1.5 font-display text-[1.875rem] leading-[1.1]">
-        {plan ? (
-          <>
-            {plan.assignments.length} lệnh
-            <br />
-            <em className="text-primary">chờ chỉ huy duyệt</em>
+            {plan.assignments.length} lệnh <em className="text-primary">chờ chỉ huy duyệt</em>
           </>
         ) : (
           <>
-            {ready.length} sự vụ
-            <br />
-            <em className="text-primary">chờ phân công</em>
+            {ready.length} sự vụ <em className="text-primary">chờ phân công</em>
           </>
         )}
       </h1>
       <dl className="mt-4 flex justify-between gap-3 border-t border-rule pt-4">
         {stats.map(([v, l]) => (
           <div key={l} className="min-w-0">
-            <dd className="num text-[1.5rem]">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+            <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
             <dt className="mt-1.5 text-xs leading-tight whitespace-nowrap text-ink-soft">{l}</dt>
           </div>
         ))}
       </dl>
       {!plan && (
         <>
-          <Button className="mt-4 h-10 w-full rounded-full" onClick={onPropose} disabled={proposing}>
+          <Button className="mt-4 h-10 w-full" onClick={onPropose} disabled={proposing}>
             {proposing ? <Loader2Icon className="animate-spin" aria-hidden /> : <RouteIcon aria-hidden />}
             Đề xuất phương án
           </Button>
@@ -278,22 +359,13 @@ function PlanSummary({
   );
 }
 
-function EmptySheet() {
-  return (
-    <div className="paper rounded-3xl px-6 py-7">
-      <p className="font-display text-[1.375rem] leading-tight">Chưa có lệnh nào để duyệt</p>
-      <p className="mt-2 text-[0.8125rem] text-ink-soft">
-        Bấm “Đề xuất phương án” để solver ghép đội sẵn sàng với các sự vụ P1, P2 đã xếp mức. Mỗi lệnh chỉ chạy khi chỉ huy duyệt.
-      </p>
-    </div>
-  );
-}
-
 /** Tờ lệnh: mỗi lệnh một dòng giấy với thời gian đi viết to; chỉ huy chọn rồi phê duyệt. */
 function PlanSheet({
   plan,
+  otherPlans,
   incById,
   teamById,
+  teams,
   picked,
   onPicked,
   focus,
@@ -301,8 +373,10 @@ function PlanSheet({
   onApproved,
 }: {
   plan: DispatchPlan;
+  otherPlans: DispatchPlan[];
   incById: Map<string, IncidentView>;
   teamById: Map<string, Team>;
+  teams: Team[];
   picked: Set<string>;
   onPicked: (s: Set<string>) => void;
   focus: string | null;
@@ -312,7 +386,18 @@ function PlanSheet({
   const identity = useIdentity();
   const decide = useDecidePlan();
   const [note, setNote] = useState("");
+  // F14 T022: đổi đội trước khi duyệt (incident_id → team_id). Giữ nguyên qua các lần danh sách đội tự cập nhật.
+  const [swapped, setSwapped] = useState<Record<string, string>>({});
+  // F41 T053: duyệt điều động mở hộp xác nhận; hộp chốt sẵn lệnh, đổi đội, ghi chú đang hiển thị để gửi đúng nội dung đó.
+  const [confirm, setConfirm] = useState<{ snap: DispatchConfirmSnapshot; copy: ConfirmCopy } | null>(null);
+  // F14 T040: bảng leo thang/chuyển giao đang mở cho một sự vụ chưa có đội; mở bảng đó thì ẩn hàng nút duyệt để chỉ
+  // còn một nút chính trên tờ lệnh.
+  const [panel, setPanel] = useState<PanelState | null>(null);
+  const panelInc = panel ? incById.get(panel.id) : undefined;
+  const panelOpen = panel != null && plan.unassigned.includes(panel.id) && panelInc != null && !CLOSED_STATES.includes(panelInc.state);
   const isChief = identity.role === "chi_huy";
+  const deciding = planStatus(plan) === "DE_XUAT";
+  const canSwapRows = isChief && deciding;
   const etaBasis = etaBasisVi(plan.closures_snapshot);
   // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
   // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
@@ -322,15 +407,81 @@ function PlanSheet({
     !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
       ? describeTravelSource(plan.closures_snapshot)
       : null;
-  const stops = stopOrder(plan.assignments);
+  const chosen = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const a of plan.assignments) out[a.incident_id] = swapped[a.incident_id] ?? a.team_id;
+    return out;
+  }, [plan.assignments, swapped]);
+  // Lệnh đã đổi đội không còn nằm trên tuyến của đội cũ, nên không tính vào "điểm 2/2".
+  const stops = stopOrder(plan.assignments.filter((a) => chosen[a.incident_id] === a.team_id));
+  const conflicts = useMemo(() => new Set(swapConflicts(plan, picked, chosen)), [plan, picked, chosen]);
+  // Đội đã đổi không còn trong danh sách chọn được (vừa nhận nhiệm vụ khác): giữ lựa chọn, khóa nút duyệt cho tới khi
+  // chọn lại. Lệnh bỏ tick không xét trùng hay khóa.
+  const stalePicked = plan.assignments.some((a) => {
+    const chosenId = chosen[a.incident_id];
+    if (!picked.has(a.incident_id) || chosenId === a.team_id) return false;
+    if (supportOf(plan, a.incident_id).length > 0) return false;
+    return !swapOptions(plan, a.incident_id, teams, otherPlans).some((t) => t.team_id === chosenId);
+  });
+  const locked = conflicts.size > 0 || stalePicked;
+
+  const setSwap = (incidentId: string, teamId: string) => {
+    const proposed = plan.assignments.find((a) => a.incident_id === incidentId)?.team_id;
+    setSwapped((prev) => {
+      const next = { ...prev };
+      if (teamId === proposed) delete next[incidentId];
+      else next[incidentId] = teamId;
+      return next;
+    });
+  };
 
   // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
   const send = (approve: string[]) =>
-    void sendDecision(decide.mutateAsync, { planId: plan.plan_id, body: { approve, note: note.trim() } }, (p) => {
-      const { title, description } = decisionToastVi(p, approve.length);
-      toast.success(title, { description });
-      onApproved(approve.length);
+    void sendDecision(
+      decide.mutateAsync,
+      { planId: plan.plan_id, body: { approve, note: note.trim(), swaps: swapsFor(plan, approve, chosen) } },
+      (p) => {
+        const { title, description } = decisionToastVi(p, approve.length);
+        toast.success(title, { description });
+        onApproved(approve.length);
+      },
+    );
+
+  // Hộp xác nhận gửi đúng nội dung đã chốt lúc mở; lỗi ném ra để hộp hiện ngay bên trong và thử lại được.
+  const sendConfirmed = async (snap: DispatchConfirmSnapshot) => {
+    const p = await decide.mutateAsync({
+      planId: snap.planId,
+      body: { approve: snap.approve, note: snap.note, swaps: snap.swaps },
     });
+    const { title, description } = decisionToastVi(p, snap.approve.length);
+    toast.success(title, { description });
+    onApproved(snap.approve.length);
+  };
+  const snapshotValid = (snap: DispatchConfirmSnapshot) =>
+    dispatchSnapshotValid(snap, {
+      planId: plan.plan_id,
+      status: planStatus(plan),
+      assignments: plan.assignments,
+      support: plan.support_assignments,
+      stateOf: (id) => incById.get(id)?.state,
+      locked,
+    });
+  // Phương án hoặc sự vụ đổi tới mức nội dung trong hộp không còn đúng (dữ liệu tự làm mới) thì đóng hộp, không gửi.
+  const confirmLive = confirm != null && snapshotValid(confirm.snap);
+  if (confirm && !confirmLive) setConfirm(null);
+  const askApprove = () => {
+    const approve = [...picked];
+    const snap = dispatchConfirmSnapshot(plan, picked, chosen, note);
+    const copy = dispatchConfirmCopy({
+      assignments: plan.assignments,
+      support: plan.support_assignments,
+      approve,
+      chosen,
+      note,
+      role: identity.role,
+    });
+    setConfirm({ snap, copy });
+  };
 
   const roleTip = "Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). Đổi vai trò demo ở thanh trên.";
   const toggle = (id: string, on: boolean) => {
@@ -341,13 +492,11 @@ function PlanSheet({
   };
 
   return (
-    <article className="paper rounded-3xl" aria-labelledby={`plan-${plan.plan_id}`}>
+    <>
+    <article aria-labelledby={`plan-${plan.plan_id}`}>
       <header className="flex items-start justify-between gap-3 px-6 pt-5">
         <div>
-          <p className="text-xs text-ink-soft">
-            Phương án <span className="font-mono">{plan.plan_id}</span>
-          </p>
-          <h2 id={`plan-${plan.plan_id}`} className="mt-1 font-display text-[1.375rem] leading-tight">
+          <h2 id={`plan-${plan.plan_id}`} className="font-display text-ui-xl leading-tight whitespace-nowrap">
             Duyệt từng lệnh
           </h2>
         </div>
@@ -365,6 +514,15 @@ function PlanSheet({
           const support = supportOf(plan, a.incident_id);
           const split = splitSummaryVi(a, support);
           const route = routeNoteVi(a, aware);
+          // F14 T022: chỉ huy đổi đội cho lệnh (trừ sự vụ đã tách cho nhiều đội).
+          const chosenId = chosen[a.incident_id] ?? a.team_id;
+          const changed = chosenId !== a.team_id;
+          const chosenTeam = teamById.get(chosenId);
+          const options = canSwapRows && support.length === 0 ? swapOptions(plan, a.incident_id, teams, otherPlans) : [];
+          const stale = canSwapRows && changed && !options.some((t) => t.team_id === chosenId);
+          const clash = conflicts.has(a.incident_id);
+          const people = inc?.people_count ?? a.people_total ?? null;
+          const shortCapacity = changed && chosenTeam && people != null && chosenTeam.capacity < people;
           return (
             <li
               key={a.incident_id}
@@ -383,14 +541,27 @@ function PlanSheet({
                 onCheckedChange={(v) => toggle(a.incident_id, v === true)}
               />
               <div className="min-w-0">
-                <p className="flex items-center gap-2 truncate text-[0.9375rem] font-semibold">
+                <p className="flex items-center gap-2 text-ui-md font-semibold">
                   <PriorityGlyph priority={inc?.priority ?? null} size={11} />
-                  <span className="truncate">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
+                  <span className="min-w-0 break-words">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
                 </p>
-                <p className="mt-0.5 truncate text-xs text-ink-soft">
-                  {team?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? a.team_id} · {TEAM_MODE_VI[a.mode] ?? a.mode}
-                  {stop && ` · điểm ${stop.n}/${stop.of}`}
-                </p>
+                {!(canSwapRows && support.length === 0) && (
+                  <>
+                    <p className="mt-0.5 break-words text-xs text-ink-soft">
+                      {teamDisplayName(team, a.team_id)} · {TEAM_MODE_VI[a.mode] ?? a.mode}
+                      {stop && ` · điểm ${stop.n}/${stop.of}`}
+                    </p>
+                    {canSwapRows && support.length > 0 && (
+                      <p className="text-xs text-ink-soft">Sự vụ đã chia cho nhiều đội nên chưa đổi được đội.</p>
+                    )}
+                  </>
+                )}
+                {clash && (
+                  <p className="mt-1 flex items-start gap-1 text-xs font-medium text-p1-ink">
+                    <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                    Đội này đã nhận một lệnh khác trong phương án
+                  </p>
+                )}
                 {inc && inc.state !== "PROPOSED" && (
                   <p className="text-xs text-review-ink">Hiện: {STATE_VI[inc.state]}</p>
                 )}
@@ -399,31 +570,70 @@ function PlanSheet({
                     <p className="font-medium text-ink">{split}</p>
                     <ul aria-label={`Đội hỗ trợ cho ${inc?.ticket_code ?? a.incident_id}`}>
                       {support.map((s) => (
-                        <li key={s.teamId} className="truncate">
-                          Hỗ trợ: {teamById.get(s.teamId)?.name.replace(/\s*\(TỔNG HỢP\)/i, "") ?? s.teamId}
+                        <li key={s.teamId} className="break-words">
+                          Hỗ trợ: {teamDisplayName(teamById.get(s.teamId), s.teamId)}
                           {s.carried !== null && ` · chở ${s.carried} người`}
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
-                {capWarn && (
+                {shortCapacity && (
+                  <p className="flex items-start gap-1 text-xs font-medium text-ink">
+                    <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
+                    Đội chở {chosenTeam.capacity} người, sự vụ có {people} người
+                  </p>
+                )}
+                {!changed && capWarn && (
                   <p className="flex items-start gap-1 text-xs font-medium text-ink">
                     <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
                     Vượt sức chứa: {capWarn}
                   </p>
                 )}
-                {route && (
+                {!changed && route && (
                   <p className={cn("flex items-start gap-1 text-xs", route.warn ? "font-medium text-ink" : "text-ink-soft")}>
                     {route.warn && <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />}
                     {route.text}
                   </p>
                 )}
               </div>
-              <p className="text-right">
-                <span className="num text-[2rem]">{Math.round(a.eta_minutes)}′</span>
-                <span className="block text-[0.6875rem] text-ink-soft">ước tính</span>
-              </p>
+              {changed ? (
+                <p className="max-w-28 text-right text-xs text-ink-soft">Thời gian tới sẽ tính lại khi duyệt</p>
+              ) : (
+                <p className="text-right">
+                  <span className="num text-[2rem]">{Math.round(a.eta_minutes)}′</span>
+                  <span className="block text-[0.6875rem] text-ink-soft">ước tính</span>
+                </p>
+              )}
+              {canSwapRows && support.length === 0 && (
+              <div className="col-span-2 col-start-2 mt-2">
+                <TeamSwap
+                  incidentId={a.incident_id}
+                  options={options}
+                  value={chosenId}
+                  chosenTeam={chosenTeam}
+                  onChange={(teamId) => setSwap(a.incident_id, teamId)}
+                  stale={stale}
+                />
+                {!changed && stop && (
+                  <p className="mt-0.5 text-xs text-ink-soft">
+                    Điểm {stop.n}/{stop.of} của đội này
+                  </p>
+                )}
+                {changed && (
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+                    <span>Máy đề xuất: {teamDisplayName(team, a.team_id)}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSwap(a.incident_id, a.team_id)}
+                      className="font-medium text-primary underline underline-offset-2"
+                    >
+                      Dùng lại đội đề xuất
+                    </button>
+                  </p>
+                )}
+              </div>
+              )}
             </li>
           );
         })}
@@ -435,8 +645,13 @@ function PlanSheet({
         <p className="flex items-start gap-2 text-xs text-ink-soft">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
           <span>
-            Thời gian đi chỉ để tham khảo{etaBasis ? `: ${lowerFirst(etaBasis)}` : "."}
-            {travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
+            Thời gian đi chỉ để tham khảo.{travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
+            {etaBasis && (
+              <details className="mt-1">
+                <summary className="cursor-pointer font-medium text-ink">Cách tính thời gian</summary>
+                <span className="mt-1 block">{etaBasis}</span>
+              </details>
+            )}
           </span>
         </p>
         {travel && (
@@ -462,35 +677,39 @@ function PlanSheet({
           </ul>
         )}
 
-        <UnassignedBlock plan={plan} incById={incById} />
+        <UnassignedBlock plan={plan} incById={incById} panel={panel} onPanel={setPanel} />
 
         {canDecide(plan) && (
           <>
-            <Input
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={300}
-              placeholder="Ghi chú của chỉ huy (tùy chọn)"
-              aria-label="Ghi chú của chỉ huy"
-              className="h-9"
-            />
-            <div className="flex items-center gap-2">
-              <Gate allowed={isChief} tip={roleTip}>
-                <Button
-                  className="h-11 flex-1 rounded-full"
-                  disabled={!isChief || decide.isPending || picked.size === 0}
-                  onClick={() => send([...picked])}
-                >
-                  {decide.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
-                  Phê duyệt {picked.size} lệnh
-                </Button>
-              </Gate>
-              <Gate allowed={isChief} tip={roleTip}>
-                <Button variant="outline" className="h-11 rounded-full" disabled={!isChief || decide.isPending} onClick={() => send([])}>
-                  Từ chối
-                </Button>
-              </Gate>
-            </div>
+            {!panelOpen && (
+              <>
+                <Input
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={300}
+                  placeholder="Ghi chú của chỉ huy (tùy chọn)"
+                  aria-label="Ghi chú của chỉ huy"
+                  className="h-9"
+                />
+                <div className="flex items-center gap-2">
+                  <Gate allowed={isChief} tip={roleTip}>
+                    <Button
+                      className="h-11 flex-1 rounded-control"
+                      disabled={!isChief || decide.isPending || picked.size === 0 || locked}
+                      onClick={askApprove}
+                    >
+                      {decide.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
+                      Phê duyệt {picked.size} lệnh
+                    </Button>
+                  </Gate>
+                  <Gate allowed={isChief} tip={roleTip}>
+                    <Button variant="outline" className="h-11 rounded-control" disabled={!isChief || decide.isPending} onClick={() => send([])}>
+                      Từ chối
+                    </Button>
+                  </Gate>
+                </div>
+              </>
+            )}
             {!isChief && (
               <p className="text-xs text-ink-soft">
                 Bạn đang là {roleLabel(identity.role)}, không phê duyệt được.{" "}
@@ -504,11 +723,39 @@ function PlanSheet({
                 </button>
               </p>
             )}
+            {locked && (
+              <p role="status" className="text-xs font-medium text-p1-ink">
+                {conflicts.size > 0
+                  ? "Chưa phê duyệt được: có đội trùng giữa các lệnh được duyệt."
+                  : "Chưa phê duyệt được: đội đã chọn không còn sẵn sàng."}
+              </p>
+            )}
             <ErrorNotice error={decide.error} />
           </>
         )}
       </div>
     </article>
+    {confirm && confirmLive && (
+      <ConfirmDialog
+        open
+        onOpenChange={(next) => !next && setConfirm(null)}
+        title={confirm.copy.title}
+        confirmLabel={confirm.copy.confirmLabel}
+        tone={confirm.copy.destructive ? "destructive" : "default"}
+        owner={confirm.copy.owner}
+        entered={confirm.copy.entered}
+        onConfirm={async () => {
+          if (!snapshotValid(confirm.snap)) {
+            setConfirm(null);
+            return;
+          }
+          await sendConfirmed(confirm.snap);
+        }}
+      >
+        <p>{confirm.copy.consequence}</p>
+      </ConfirmDialog>
+    )}
+    </>
   );
 }
 
@@ -529,8 +776,8 @@ function ApprovedStamp({ count }: { count: number }) {
 /** Dải đội ở đáy màn: mỗi đội một chấm trạng thái, ô vuông là ký hiệu đội như trên bản đồ. */
 function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentView[] }) {
   return (
-    <section aria-label="Lực lượng" className="chrome-surface flex items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5">
-      <span className="shrink-0 px-3 text-xs text-ink-soft">Đội</span>
+    <section aria-label="Lực lượng" className="flex items-center gap-1 overflow-x-auto border-t border-rule px-3 py-2">
+      <span className="shrink-0 px-2 text-xs text-ink-soft">Đội</span>
       {teams.map((t) => {
         // F14 T027: đội hỗ trợ cũng đang có việc
         const task = incidents.find(
@@ -543,7 +790,7 @@ function TeamStrip({ teams, incidents }: { teams: Team[]; incidents: IncidentVie
             <TooltipTrigger asChild>
               <span
                 tabIndex={0}
-                className="flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs whitespace-nowrap hover:bg-secondary"
+                className="flex shrink-0 items-center gap-2 rounded-control px-2.5 py-1.5 text-xs whitespace-nowrap hover:bg-secondary"
               >
                 <span className="size-2 border border-ink/70 bg-ink/80" aria-hidden />
                 {shortTeam(t.name)}
@@ -591,17 +838,21 @@ function HistoryCard({
   latestEmptyId: string | null;
 }) {
   if (history.length === 0) return null;
+  // Thu gọn sẵn (H-06); mở sẵn khi lần đề xuất gần nhất không có lệnh, để thấy ngay vì sao.
   return (
-    <section aria-labelledby="hist" className="glass rounded-3xl p-4">
-      <h2 id="hist" className="px-1 text-[0.875rem] font-semibold">
-        Lịch sử phương án <span className="font-normal text-ink-soft tabular">{history.length}</span>
-      </h2>
-      <ul className="mt-2 divide-y divide-rule">
+    <details aria-labelledby="hist" className="group border-t border-rule" open={latestEmptyId != null}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 hover:bg-secondary [&::-webkit-details-marker]:hidden">
+        <h2 id="hist" className="text-ui-sm font-semibold">
+          Lịch sử phương án <span className="font-normal text-ink-soft tabular">{history.length}</span>
+        </h2>
+        <ChevronDownIcon className="ml-auto size-4 text-ink-soft transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <ul className="divide-y divide-rule px-4 pb-2">
         {history.map((p) => {
           const status = planStatus(p);
           const label = planStatusVi(p);
           return (
-            <li key={p.plan_id} className="px-1 py-2 text-[0.8125rem]">
+            <li key={p.plan_id} className="px-1 py-2 text-ui-sm">
               <div className="flex items-center gap-2">
                 <time className="font-mono text-xs text-ink-soft tabular">{fmtDateTime(p.created_at)}</time>
                 <span className="ml-auto">
@@ -624,7 +875,7 @@ function HistoryCard({
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 }
 
@@ -654,33 +905,40 @@ function NoOrderDetail({
 }
 
 /** Sự vụ chưa có đội phù hợp và lời cảnh báo P1 của một phương án (cả phương án chờ duyệt lẫn không có lệnh). */
+type PanelState = { id: string; kind: "escalate" | "handover" };
+
 function UnassignedBlock({
   plan,
   incById,
   className,
+  panel,
+  onPanel,
 }: {
   plan: DispatchPlan;
   incById: Map<string, IncidentView>;
   className?: string;
+  panel?: PanelState | null;
+  onPanel?: (p: PanelState | null) => void;
 }) {
   const alerts = planP1Alerts(plan, (id) => incById.get(id));
   if (plan.unassigned.length === 0 && alerts.length === 0) return null;
   return (
     <div className={cn("space-y-2", className)}>
       {plan.unassigned.length > 0 && (
-        <section className="rounded-sm border border-p1/30 bg-p1-soft/60 px-3 py-2">
-          <h3 className="text-[0.8125rem] font-semibold text-p1-ink">
+        <section className="rounded-control border border-p1/30 bg-p1-soft/60 px-3 py-2">
+          <h3 className="text-ui-sm font-semibold text-p1-ink">
             Chưa có đội phù hợp: {plan.unassigned.length} sự vụ
           </h3>
           <p className="text-xs text-ink-soft">
             Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất sau; trạng thái hiện tại ghi cạnh từng mã.
           </p>
           <IncidentChips ids={plan.unassigned} incById={incById} reasonOf={(id) => unassignedReasonVi(plan, id)} />
+          <UnassignedActions ids={plan.unassigned} incById={incById} panel={panel} onPanel={onPanel} />
         </section>
       )}
       {alerts.map((a) => (
-        <section key={a.kind} className="rounded-sm border border-p1/50 bg-p1-soft px-3 py-2 text-p1-ink">
-          <h3 className="flex items-start gap-1.5 text-[0.8125rem] font-semibold">
+        <section key={a.kind} className="rounded-control border border-p1/50 bg-p1-soft px-3 py-2 text-p1-ink">
+          <h3 className="flex items-start gap-1.5 text-ui-sm font-semibold">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               Cảnh báo {a.title}:{" "}
@@ -715,9 +973,9 @@ function IncidentChips({
           <li key={id}>
             <Link
               href={`/?id=${encodeURIComponent(id)}`}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-rule bg-panel px-1.5 py-0.5 text-xs text-ink hover:bg-secondary"
+              className="inline-flex items-center gap-1.5 rounded-control border border-rule bg-panel px-1.5 py-0.5 text-xs text-ink hover:bg-secondary"
             >
-              <PriorityBadge priority={inc?.priority ?? null} />
+              <PriorityBadge priority={inc?.priority ?? null} focusable={false} />
               <span className="font-mono">{inc?.ticket_code ?? id}</span>
               {inc && <span className="text-ink-soft">{STATE_VI[inc.state]}</span>}
               {reason && <span className="text-ink-soft">· {reason}</span>}
@@ -729,12 +987,128 @@ function IncidentChips({
   );
 }
 
+/**
+ * Hai lối đi cho sự vụ chưa có đội phù hợp (F14 T040, US6): người chỉ huy "Chuyển lên cấp trên" (có lý do, qua
+ * `useEscalateIncident`), cán bộ trực xã hoặc người chỉ huy mở thẻ chuyển giao 113/114/115 (`HandoffCard`). Hệ thống
+ * không tự chuyển: người phải bấm. Chỉ hiện khi trạng thái sự vụ cho phép và vai có quyền (`ESCALATION_ROLES`,
+ * `HANDOVER_ROLES` của máy chủ).
+ */
+function UnassignedActions({
+  ids,
+  incById,
+  panel,
+  onPanel,
+}: {
+  ids: readonly string[];
+  incById: Map<string, IncidentView>;
+  /** Mở bảng do tờ lệnh giữ (để ẩn hàng nút duyệt); bỏ trống thì tự giữ ở lịch sử phương án. */
+  panel?: PanelState | null;
+  onPanel?: (p: PanelState | null) => void;
+}) {
+  const identity = useIdentity();
+  const canEscalate = ESCALATION_ROLES.includes(identity.role);
+  const canHandover = HANDOVER_ROLES.includes(identity.role);
+  const [local, setLocal] = useState<PanelState | null>(null);
+  const open = panel !== undefined ? panel : local;
+  const setOpen = (p: PanelState | null) => (onPanel ? onPanel(p) : setLocal(p));
+  if (!canEscalate && !canHandover) return null;
+  const rows = ids.filter((id) => {
+    const inc = incById.get(id);
+    if (!inc) return false;
+    const closed = CLOSED_STATES.includes(inc.state);
+    return (canEscalate && inc.state === "TRIAGED") || (canHandover && !closed);
+  });
+  if (rows.length === 0) return null;
+  return (
+    <ul aria-label="Leo thang và chuyển giao sự vụ chưa có đội" className="mt-2 space-y-2">
+      {rows.map((id) => {
+        const inc = incById.get(id);
+        const ticket = inc?.ticket_code ?? id;
+        const mayEscalate = canEscalate && inc?.state === "TRIAGED";
+        const mayHandover = canHandover && inc != null && !CLOSED_STATES.includes(inc.state);
+        const isHere = (kind: "escalate" | "handover") => open?.id === id && open.kind === kind;
+        const toggle = (kind: "escalate" | "handover") => setOpen(isHere(kind) ? null : { id, kind });
+        return (
+          <li key={id} className="border-t border-rule/70 pt-2 first:border-t-0 first:pt-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-semibold">{ticket}</span>
+              {inc && <span className="text-xs text-ink-soft">{STATE_VI[inc.state]}</span>}
+              <span className="ml-auto flex flex-wrap items-center gap-2">
+                {mayEscalate && !isHere("escalate") && (
+                  <button type="button" className={cn(QUIET, "px-3 text-ui-sm")} onClick={() => toggle("escalate")}>
+                    Chuyển lên cấp trên
+                  </button>
+                )}
+                {mayHandover && !isHere("handover") && (
+                  <button type="button" className={cn(QUIET, "px-3 text-ui-sm")} onClick={() => toggle("handover")}>
+                    Chuyển giao 113/114/115
+                  </button>
+                )}
+              </span>
+            </div>
+            {isHere("escalate") && <EscalateForm id={id} ticket={ticket} done={() => setOpen(null)} />}
+            {isHere("handover") && (
+              <div className="mt-2">
+                <HandoffCard id={id} done={() => setOpen(null)} />
+                <div className="mt-2 flex justify-end">
+                  <button type="button" className={cn(QUIET, "px-3 text-ui-sm")} onClick={() => setOpen(null)}>
+                    Đóng thẻ chuyển giao
+                  </button>
+                </div>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Ô lý do bắt buộc rồi gửi đề nghị cấp trên hỗ trợ (TRIAGED → ESCALATED, chỉ người chỉ huy). */
+function EscalateForm({ id, ticket, done }: { id: string; ticket: string; done: () => void }) {
+  const m = useEscalateIncident();
+  const [reason, setReason] = useState("");
+  const valid = reason.trim().length >= 3;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!valid || m.isPending) return;
+    m.mutate(
+      { id, reason: reason.trim() },
+      {
+        onSuccess: () => {
+          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
+          done();
+        },
+      },
+    );
+  };
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-2">
+      <ReasonField
+        id={`esc-reason-${id}`}
+        label="Lý do chuyển lên cấp trên (bắt buộc)"
+        value={reason}
+        onChange={setReason}
+      />
+      <div className="flex justify-end gap-2">
+        <button type="button" className={cn(QUIET, "px-3 text-ui-sm")} onClick={done}>
+          Quay lại
+        </button>
+        <Submit pending={m.isPending} disabled={!valid}>
+          Chuyển lên cấp trên
+        </Submit>
+      </div>
+      <ErrorNotice error={m.error} />
+    </form>
+  );
+}
+
 function Gate({ allowed, tip, children }: { allowed: boolean; tip: string; children: React.ReactNode }) {
   if (allowed) return <>{children}</>;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex rounded-md">
+        <span tabIndex={0} className="inline-flex rounded-control">
           {children}
         </span>
       </TooltipTrigger>

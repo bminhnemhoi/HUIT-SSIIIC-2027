@@ -62,9 +62,8 @@ test.describe("Duyệt và đổi mức theo vai", () => {
     const panel = actions.getByRole("tabpanel");
     await expect(panel.getByText("Không ghi họ tên, số điện thoại")).toBeVisible();
     // Chọn mức khác mức hiện tại của sự vụ đầu hàng đợi (mức hiện tại bị `disabled`).
-    const level = panel.getByLabel("Mức mới");
-    const target = await level.locator("option:not([disabled])").first().getAttribute("value");
-    await level.selectOption(target!);
+    // "Mức mới" là nhóm nút chọn một (radio); mức hiện tại bị `disabled`.
+    await panel.getByRole("group", { name: "Mức mới" }).getByRole("radio", { disabled: false }).first().check();
     const reason = panel.getByLabel("Lý do (bắt buộc)");
     await reason.fill("     ");
     await expect(panel.getByRole("button", { name: "Đổi mức" })).toBeDisabled();
@@ -186,19 +185,17 @@ test.describe("Ghim điểm ngoài địa bàn (F13 GĐ1)", () => {
     expect(rejected.location.lon).toBe(before.location.lon);
     expect(external).toEqual([]);
 
-    test.fail(true, "chờ F13 T022: báo ghim ngoài địa bàn");
-
     // Phần giao diện: đặt đúng điểm đó trong thẻ Ghim vị trí; điểm vẫn hiện và sự vụ không đổi.
     const actions = await openIncidentAs(page, incident_id, "truc_xa", "truc-xa-demo");
     await actions.getByRole("tab", { name: "Ghim vị trí" }).click();
     const panel = actions.getByRole("tabpanel");
-    await panel.getByRole("button", { name: "Chọn trên bản đồ" }).click();
+    await expect(panel.getByText("Bấm vào bản đồ để đặt điểm")).toBeVisible();
     await waitMapReady(page);
     await pickOnMap(page, [105.8542, 21.0285], 14);
     await expect(panel.getByText("Điểm đã chọn")).toBeVisible();
     await panel.getByRole("button", { name: "Xác nhận vị trí" }).click();
     await expect(actions.getByText("Điểm nằm ngoài địa bàn: chọn lại")).toBeVisible();
-    await expect(panel.getByText(/105\.8542/)).toBeVisible();
+    await expect(panel.getByText(/105\.85/)).toBeVisible();
 
     const afterUi = await readIncident();
     expect(afterUi.priority).toBe(before.priority);

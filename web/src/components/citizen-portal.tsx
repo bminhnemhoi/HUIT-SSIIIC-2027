@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddressCombobox } from "@/components/address-combobox";
@@ -38,7 +38,7 @@ export function CitizenPortal() {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cn(
-              "h-11 rounded-full text-[0.9375rem] font-semibold transition-colors duration-150",
+              "h-11 rounded-full text-ui-md font-semibold transition-colors duration-(--duration-base)",
               tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
             )}
           >
@@ -47,7 +47,7 @@ export function CitizenPortal() {
         ))}
       </div>
       {tab === "gui" ? <RequestForm onLookup={() => setTab("tra")} /> : <TicketLookup />}
-      <footer className="space-y-1.5 border-t border-rule pt-4 text-[0.875rem] text-ink-soft">
+      <footer className="space-y-1.5 border-t border-rule pt-4 text-ui-base text-ink-soft">
         <p>
           Kênh hỗ trợ Ban Chỉ huy Phòng thủ dân sự xã, <strong className="text-ink">không thay thế 112 và 113</strong>.
         </p>
@@ -206,43 +206,43 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     return (
       <section aria-live="polite" className="space-y-5">
         <div>
-          <p className="text-[0.875rem] text-ink-soft">Đã gửi tới bàn trực xã</p>
-          <h1 className="mt-1 font-display text-[2rem] leading-[1.1]">
+          <p className="text-ui-base text-ink-soft">Đã gửi tới bàn trực xã</p>
+          <h1 className="mt-1 font-display text-ui-3xl leading-[1.1]">
             Đã ghi nhận,
             <br />
             <em className="text-primary">giữ máy bên mình</em>
           </h1>
         </div>
-        <div className="paper relative overflow-hidden rounded-3xl">
+        <div className="paper relative overflow-hidden rounded-frame">
           {done.ticket_code && (
             <div className="relative px-6 pt-6 pb-5">
               <Guilloche />
-              <p className="relative text-[0.8125rem] text-ink-soft">Mã phiếu của bạn</p>
+              <p className="relative text-ui-sm text-ink-soft">Mã phiếu của bạn</p>
               <p className="relative mt-1 font-mono text-[2.5rem] font-medium tracking-[0.18em]">{done.ticket_code}</p>
-              <p className="relative mt-1 text-[0.875rem] text-ink-soft">Ghi lại mã này để tra trạng thái.</p>
+              <p className="relative mt-1 text-ui-base text-ink-soft">Ghi lại mã này để tra trạng thái.</p>
             </div>
           )}
           <div className="tear mx-6" aria-hidden />
           <div className="space-y-4 px-6 pt-5 pb-6">
             <ol className="grid grid-cols-4 gap-1.5" aria-label="Trạng thái">
               {STEPS.map((s, i) => (
-                <li key={s} className="text-[0.75rem] leading-tight" aria-current={i === 0 ? "step" : undefined}>
+                <li key={s} className="text-ui-xs leading-tight" aria-current={i === 0 ? "step" : undefined}>
                   <span className={cn("mb-1.5 block h-1 rounded-full", i === 0 ? "bg-primary" : "bg-rule")} aria-hidden />
                   <span className={i === 0 ? "font-semibold" : "text-ink-soft"}>{s}</span>
                 </li>
               ))}
             </ol>
-            <p className="rounded-2xl bg-review-soft px-4 py-2.5 text-[0.9375rem] font-semibold text-review-ink">
+            <p className="rounded-control bg-review-soft px-4 py-2.5 text-ui-md font-semibold text-review-ink">
               Đây chưa phải xác nhận cứu hộ.
             </p>
-            <p className="text-[0.9375rem] text-ink-soft">
+            <p className="text-ui-md text-ink-soft">
               Tin tự động.{" "}
-              <a href="tel:112" className="font-semibold text-ink underline">
+              <a href="tel:112" className="relative inline-flex min-h-6 items-center font-semibold text-ink underline">
                 Khẩn cấp gọi 112
               </a>
               .
             </p>
-            <ul className="space-y-1.5 text-[1rem]">
+            <ul className="space-y-1.5 text-ui-md">
               <li>Lên chỗ cao, giữ pin điện thoại.</li>
               <li>Cán bộ xã có thể gọi lại cho bạn.</li>
               <li>Tình hình đổi thì gửi thêm tin.</li>
@@ -253,7 +253,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           <button
             type="button"
             onClick={onLookup}
-            className="chrome-surface h-12 rounded-full text-[0.9375rem] font-semibold hover:bg-secondary"
+            className="chrome-surface h-12 rounded-full text-ui-md font-semibold hover:bg-secondary"
           >
             Tra mã phiếu
           </button>
@@ -267,7 +267,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
               setWho("khong_ro");
               send.reset();
             }}
-            className="chrome-surface h-12 rounded-full text-[0.9375rem] font-semibold hover:bg-secondary"
+            className="chrome-surface h-12 rounded-full text-ui-md font-semibold hover:bg-secondary"
           >
             Gửi tin khác
           </button>
@@ -279,14 +279,14 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
   const err = send.error ? describeError(send.error) : null;
   return (
     <section aria-labelledby="req" className="space-y-5">
-      <h1 id="req" className="font-display text-[2rem] leading-[1.1]">
+      <h1 id="req" className="font-display text-ui-3xl leading-[1.1]">
         Bạn cần cứu hộ?
         <br />
         <em className="text-primary">Viết vài dòng là đủ</em>
       </h1>
       <form onSubmit={submit} className="space-y-5">
         <div className="space-y-2">
-          <label htmlFor="msg" className="block text-[1rem] font-semibold">
+          <label htmlFor="msg" className="block text-ui-md font-semibold">
             Bạn ở đâu, chuyện gì đang xảy ra?
           </label>
           <div className="flex flex-wrap gap-2" aria-label="Thêm nhanh tình huống">
@@ -297,7 +297,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                 onClick={() => addQuick(q)}
                 aria-pressed={text.includes(q)}
                 className={cn(
-                  "h-10 rounded-full border px-3.5 text-[0.875rem] transition-colors duration-150",
+                  "h-10 rounded-full border px-3.5 text-ui-base transition-colors duration-(--duration-base)",
                   text.includes(q) ? "border-primary bg-select text-ink" : "border-rule-strong text-ink hover:bg-secondary",
                 )}
               >
@@ -315,18 +315,18 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Ví dụ: Nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt"
-            className="paper w-full rounded-2xl px-4 py-3 text-[1.0625rem] leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-ring"
+            className="paper w-full rounded-control px-4 py-3 text-ui-lg leading-relaxed text-ink shadow-none placeholder:text-ink-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           />
-          <p id="msg-hint" className="text-[0.875rem] text-ink-soft">
+          <p id="msg-hint" className="text-ui-base text-ink-soft">
             Ghi thôn, xã (tên cũ cũng được) và số người.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="addr" className="block text-[1.0625rem] font-semibold">
+          <label htmlFor="addr" className="block text-ui-lg font-semibold">
             Thôn/xóm, xã (tên cũ cũng được)
           </label>
-          <p id="addr-hint" className="text-[0.9375rem] text-ink-soft">
+          <p id="addr-hint" className="text-ui-md text-ink-soft">
             Không bắt buộc. Gõ vài chữ, không dấu cũng được, rồi chọn đúng xã trong danh sách nếu có.
           </p>
           <AddressCombobox
@@ -346,12 +346,12 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             type="button"
             onClick={locate}
             disabled={!loaded || send.isPending || placeState === "wait"}
-            className="chrome-surface flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-[0.9375rem] font-semibold hover:bg-secondary disabled:opacity-60"
+            className="chrome-surface flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-ui-md font-semibold hover:bg-secondary disabled:opacity-60"
           >
             {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
             Gửi vị trí của tôi
           </button>
-          <p aria-live="polite" className="text-[0.875rem] text-ink-soft">
+          <p aria-live="polite" className="text-ui-base text-ink-soft">
             {placeState === "ok" && place
               ? place.accuracy_m === null
                 ? "Đã lấy vị trí. Vị trí này chỉ để cán bộ tìm đúng nơi."
@@ -363,13 +363,13 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-[1rem] font-semibold">Bạn là ai?</legend>
+          <legend className="text-ui-md font-semibold">Bạn là ai?</legend>
           <div className="grid gap-2">
             {WHO.map((w) => (
               <label
                 key={w.value}
                 className={cn(
-                  "flex h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 text-[1rem] transition-colors duration-150",
+                  "flex h-12 cursor-pointer items-center gap-3 rounded-control border px-4 text-ui-md transition-colors duration-(--duration-base)",
                   who === w.value ? "border-primary bg-select font-semibold" : "border-rule-strong hover:bg-secondary",
                 )}
               >
@@ -379,7 +379,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                   value={w.value}
                   checked={who === w.value}
                   onChange={() => setWho(w.value)}
-                  className="size-5 accent-[var(--primary)]"
+                  className="size-6 accent-[var(--primary)]"
                 />
                 {w.label}
               </label>
@@ -388,7 +388,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         </fieldset>
 
         <div className="space-y-1.5">
-          <label htmlFor="phone" className="block text-[1rem] font-semibold">
+          <label htmlFor="phone" className="block text-ui-md font-semibold">
             Số để cán bộ gọi lại <span className="font-normal text-ink-soft">(không bắt buộc)</span>
           </label>
           <input
@@ -399,13 +399,13 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             maxLength={20}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="h-12 w-full rounded-2xl border border-rule-strong bg-panel px-4 text-[1.0625rem] text-ink focus-visible:outline-2 focus-visible:outline-ring"
+            className="h-12 w-full rounded-control border border-rule-strong bg-panel px-4 text-ui-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           />
-          <p className="text-[0.875rem] text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
+          <p className="text-ui-base text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
         </div>
 
         {err && (
-          <div role="alert" className="rounded-2xl border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
+          <div role="alert" className="rounded-control border border-p1 bg-p1-soft px-4 py-3 text-ui-md text-p1-ink">
             <p className="font-semibold">Chưa gửi được.</p>
             <p>
               {send.error instanceof ApiError && send.error.status === 422
@@ -426,7 +426,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         <button
           type="submit"
           disabled={!loaded || send.isPending || text.trim().length < 3}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-[1.0625rem] font-semibold text-primary-foreground transition-transform duration-150 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-ui-lg font-semibold text-primary-foreground transition-transform duration-(--duration-base) hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
         >
           {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
           Gửi yêu cầu
@@ -452,7 +452,7 @@ function TicketLookup() {
   const notFound = lookup.error instanceof ApiError && lookup.error.status === 404;
   return (
     <section aria-labelledby="lookup" className="space-y-5">
-      <h1 id="lookup" className="font-display text-[2rem] leading-[1.1]">
+      <h1 id="lookup" className="font-display text-ui-3xl leading-[1.1]">
         Tra mã phiếu
         <br />
         <em className="text-primary">xem đội đã tới đâu</em>
@@ -470,7 +470,7 @@ function TicketLookup() {
           autoComplete="off"
           spellCheck={false}
           placeholder="VD: AT2S7S"
-          className="h-14 min-w-0 flex-1 rounded-2xl border border-rule-strong bg-panel px-4 font-mono text-[1.375rem] tracking-[0.18em] text-ink uppercase focus-visible:outline-2 focus-visible:outline-ring"
+          className="h-14 min-w-0 flex-1 rounded-control border border-rule-strong bg-panel px-4 font-mono text-ui-xl tracking-[0.18em] text-ink uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         />
         <button
           type="submit"
@@ -483,18 +483,18 @@ function TicketLookup() {
       </form>
       <div aria-live="polite">
         {lookup.data && (
-          <div className="paper relative overflow-hidden rounded-3xl px-6 py-6">
+          <div className="paper relative overflow-hidden rounded-frame px-6 py-6">
             <Guilloche />
-            <p className="relative font-mono text-[0.9375rem] tracking-[0.18em] text-ink-soft">{lookup.data.ticket_code}</p>
-            <p className="relative mt-2 font-display text-[1.75rem] leading-tight">{lookup.data.status_vi}</p>
-            <p className="relative mt-2 text-[0.875rem] text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
-            <p className="relative mt-4 text-[0.875rem] text-ink-soft">Hệ thống không hứa giờ đội tới. Nguy hiểm tăng thì gọi 112.</p>
+            <p className="relative font-mono text-ui-md tracking-[0.18em] text-ink-soft">{lookup.data.ticket_code}</p>
+            <p className="relative mt-2 font-display text-ui-3xl leading-tight">{lookup.data.status_vi}</p>
+            <p className="relative mt-2 text-ui-base text-ink-soft">Cập nhật lúc {fmtFull(lookup.data.updated_at)}</p>
+            <p className="relative mt-4 text-ui-base text-ink-soft">Hệ thống không hứa giờ đội tới. Nguy hiểm tăng thì gọi 112.</p>
             <div className="relative mt-4 grid gap-2">
               <button
                 type="button"
                 onClick={() => answer("an_toan")}
                 disabled={reply.isPending}
-                className="chrome-surface h-12 rounded-full text-[0.9375rem] font-semibold hover:bg-secondary disabled:opacity-60"
+                className="chrome-surface h-12 rounded-control text-ui-md font-semibold hover:bg-secondary disabled:opacity-60"
               >
                 Tôi đã an toàn
               </button>
@@ -502,25 +502,25 @@ function TicketLookup() {
                 type="button"
                 onClick={() => answer("con_nguy_hiem")}
                 disabled={reply.isPending}
-                className="h-12 rounded-full border border-p1 bg-p1-soft text-[0.9375rem] font-semibold text-p1-ink hover:opacity-90 disabled:opacity-60"
+                className="h-12 rounded-control border border-p1 bg-p1-soft text-ui-md font-semibold text-p1-ink hover:opacity-90 disabled:opacity-60"
               >
                 Tôi vẫn còn nguy hiểm
               </button>
             </div>
             {reply.data && (
-              <p role="status" className="relative mt-3 rounded-2xl bg-review-soft px-4 py-2.5 text-[0.9375rem] text-review-ink">
+              <p role="status" className="relative mt-3 rounded-control bg-review-soft px-4 py-2.5 text-ui-md text-review-ink">
                 {reply.data.message_vi}
               </p>
             )}
             {reply.error && (
-              <p role="alert" className="relative mt-3 rounded-2xl border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
+              <p role="alert" className="relative mt-3 rounded-control border border-p1 bg-p1-soft px-4 py-3 text-ui-md text-p1-ink">
                 Không gửi được câu trả lời. Hãy gọi 112 nếu khẩn cấp.
               </p>
             )}
           </div>
         )}
         {lookup.error && (
-          <p role="alert" className="rounded-2xl border border-p1 bg-p1-soft px-4 py-3 text-[1rem] text-p1-ink">
+          <p role="alert" className="rounded-control border border-p1 bg-p1-soft px-4 py-3 text-ui-md text-p1-ink">
             {notFound ? "Không tìm thấy mã này. Kiểm tra lại từng ký tự." : "Không kết nối được hệ thống. Hãy gọi 112 nếu khẩn cấp."}
           </p>
         )}
