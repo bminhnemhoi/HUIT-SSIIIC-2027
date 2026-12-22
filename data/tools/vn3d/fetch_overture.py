@@ -16,7 +16,9 @@ WHERE = [" and not ".join([h, *HIT[:i]]) for i, h in enumerate(HIT)]
 # Số thứ tự tệp chạm khung Việt Nam ở bản RELEASE (đọc từ thống kê bbox của parquet); đổi bản thì phải dò lại.
 BB = "bbox.xmin x0,bbox.ymin y0,bbox.xmax x1,bbox.ymax y1"
 SETS = {
-    "buildings": ("theme=buildings/type=building", f"id,height,num_floors,{BB},geometry", range(342, 376)),
+    "buildings": ("theme=buildings/type=building", f"id,height,num_floors,{BB},geometry", 
+                  # Đắk Lắk trước, rồi Bắc Bộ và miền Trung, rồi phần còn lại. 376 có Hoàng Sa, Trường Sa. Các tệp 342-375 không ghi ở đây nằm trọn ngoài Việt Nam.
+                  (369, 370, 372, 374, 373, 375, 371, 376, 367, 366, 365, 368, 361, 343, 346, 347, 342)),
     "segments": ("theme=transportation/type=segment",
                  f"id,subtype,class,names.primary as name,road_flags,rail_flags,{BB},geometry",
                  (97, 99, 103, 108, 109, 110, 115, 120)),

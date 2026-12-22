@@ -55,5 +55,5 @@ def build(out, layers, box, zmin, zmax, metadata):
                 n += len(rows)
         print(f"  {store.path.name} z{z}: {n} ô", flush=True)
     c.close()
-    vl = [{"id": k, "fields": {a: "Boolean" if a in ("bridge", "tunnel") else "String" for a in v}, "minzoom": zmin, "maxzoom": zmax} for k, v in field.items()]
+    vl = [{"id": k, "fields": {a: "Boolean" if a in ("bridge", "tunnel", "is_salt") else "String" for a in v}, "minzoom": zmin, "maxzoom": zmax} for k, v in field.items()]
     store.close(TileType.MVT, Compression.GZIP, box, zmin, zmax, {"vector_layers": vl, **metadata})
