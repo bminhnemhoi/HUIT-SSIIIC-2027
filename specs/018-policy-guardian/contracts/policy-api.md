@@ -73,6 +73,7 @@ Danh tính bắt buộc; mọi vai trò xem được, chỉ `chi_huy` quyết đ
     "incident_id": null,
     "requested_by": "human:truc-xa-demo",
     "requested_at": "2025-11-19T21:40:00+07:00",
+    "expires_at": "2025-11-19T23:40:00+07:00",
     "rules": [{"rule_id": "POL-006", "verdict": "HOI_NGUOI", "reason_vi": "Gửi báo cáo ra ngoài cần chỉ huy ký duyệt", "reason_code": "REPORT_RELEASE_NEEDS_COMMANDER"}],
     "status": "CHO"
   }
@@ -89,7 +90,7 @@ Danh tính bắt buộc; mọi vai trò xem được, chỉ `chi_huy` quyết đ
 |---|---|
 | `chi_huy`, mục đang `CHO` | 200; `approve = true` thực hiện hành động đúng một lần, `false` hủy; ghi `POLICY_QUEUE:DA_DUYET` hoặc `POLICY_QUEUE:TU_CHOI` |
 | Vai trò khác | 403 |
-| Mục không còn `CHO` | 409 |
+| Mục không còn `CHO`, kể cả mục đã quá `expires_at` (`HET_HAN`, T056) | 409 |
 | `action_id` lạ | 404 |
 
 Gọi lại cùng quyết định cho cùng `action_id` không thực hiện hành động lần hai (khóa chống lặp).

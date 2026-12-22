@@ -628,4 +628,4 @@ trống kế tiếp: **POL-025**.
 Ghi chú đối chiếu:
 
 - Các lỗi đã biết của lần đối chiếu 10/12 đều đã có kiểm thử khóa: hạ P1 không qua cổng (AC-F18-06), xuất bản tin không cần danh tính (AC-F18-10), POL-003 chỉ bắt số di động (AC-F18-16), kết quả HOI_NGUOI bị bỏ âm thầm (AC-F18-19), giờ máy trong bản ghi của cổng (AC-F18-08).
-- Phần còn thiếu của GĐ0, GĐ1 là giao diện (T025, T042, T045 của Vai D) và việc rà soát pháp lý của Vai A (T056). AC-F18-21, AC-F18-22 thuộc GĐ2+ (cấp tỉnh, F33).
+- Phần còn thiếu của GĐ0, GĐ1 là giao diện (T025, T042, T045 của Vai D). Vai A đã duyệt kết quả rà soát pháp lý ngày 23/12/2026 (T056, `docs/POLICY.md` mục "Rà soát pháp lý trước Chung kết"): giữ danh sách vai, hàng chờ hết hạn sau 30 phút với tin gửi dân và 2 giờ với bản tin. AC-F18-21, AC-F18-22 thuộc GĐ2+ (cấp tỉnh, F33).
