@@ -17,6 +17,7 @@ from common import BOXES, HALF, OUT, SRC, TileStore, lonlat, region_box, tile_ra
 from PIL import Image
 
 ZMIN, ZMAX, ROOT_Z = 5, 12, 8
+SEA = set((SRC / "dem" / "khong-co.txt").read_text().split()) if (SRC / "dem" / "khong-co.txt").exists() else set()
 cache, lock = OrderedDict(), threading.Lock()
 
 
@@ -31,6 +32,8 @@ def cell(lat, lon):
             with rasterio.open(p) as d:
                 assert d.shape == (3600, 3600) and abs(d.transform.c - (lon - 1 / 7200)) < 1e-6 and abs(d.transform.f - (lat + 1 + 1 / 7200)) < 1e-6
                 a = d.read(1)
+        elif p.stem not in SEA:
+            raise SystemExit(f"thiếu {p.name}: chạy fetch_dem.py cho xong (chỉ ô có trong khong-co.txt mới được coi là biển)")
         cache[lat, lon] = a
         while len(cache) > 14:
             cache.popitem(last=False)

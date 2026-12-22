@@ -36,7 +36,8 @@ def cell(c):
     raise SystemExit(f"không tải được {dst.stem}")
 
 
-cells = sorted({(la, lo) for w, s, e, n in BOXES for la in range(math.floor(s), math.ceil(n)) for lo in range(math.floor(w), math.ceil(e))})
+M = 0.09  # ô z12 rộng 0,088 độ có thể thò ra ngoài khung
+cells = sorted({(la, lo) for w, s, e, n in BOXES for la in range(math.floor(s - M), math.ceil(n + M)) for lo in range(math.floor(w - M), math.ceil(e + M))})
 with ThreadPoolExecutor(6) as ex:
     missing |= {m for m in ex.map(cell, cells) if m}
 MISS.write_text("\n".join(sorted(missing)))
