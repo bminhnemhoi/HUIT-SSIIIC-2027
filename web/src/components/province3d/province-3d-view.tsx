@@ -5,7 +5,7 @@
  * làm việc; "Xem demo" mới chạy cảnh bay khoảng 20 giây và luôn mang nhãn Diễn tập.
  */
 import gsap from "gsap";
-import { Columns2Icon, InfoIcon, LassoIcon, MaximizeIcon, PlayIcon, RouteIcon, RouteOffIcon, SirenIcon, XIcon } from "lucide-react";
+import { CloudLightningIcon, Columns2Icon, InfoIcon, LassoIcon, MaximizeIcon, PlayIcon, RouteIcon, RouteOffIcon, SirenIcon, XIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -23,12 +23,15 @@ import { countArea, cutOff, houseNodes, inside, thin, type Pt } from "./analysis
 import { DATA_URL, countsAt, countsRaised, loadWorld, pickHouse, spareAt, toLocal, type World3D } from "./data";
 import { HouseCard, rangeOf, type CareHome, type Goal, type Picked, type Plan } from "./house-card";
 import { drawsOnCpu } from "./gpu";
+import { hazardRows, type HazardKind } from "./hazard-data";
+import { HazardPanel } from "./hazard-panel";
 import { SHARP_SOURCE, imageryUrl, sceneStyle } from "./map-style";
 import { routeTo, routeToDry } from "./network";
 import { DEPTH_TONE } from "./palette";
 import { exactPlace, metres, place } from "./places";
 import { AreaPanel, CompareBar, CutPanel, NAMED_GROUPS, groupName, type Tool } from "./tools";
 import { useCareHomes } from "./use-care-homes";
+import { boxAround, useHazardLayers, useHazards } from "./use-hazards";
 import { useLasso } from "./use-lasso";
 import { createWorldLayer, type WorldLayer } from "./world-layer";
 
@@ -39,6 +42,7 @@ const km = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const metre = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const DAY = ["20/11", "22/11", "26/11"];
 const HOME = { center: [109.3368, 12.9787] as [number, number], zoom: 16.5, pitch: 63, bearing: -38 };
+const HAZARD_VIEW = { center: [109.345, 12.985] as [number, number], zoom: 11.9, pitch: 38, bearing: 0 };
 const WARD_VIEW = { center: [109.345, 12.972] as [number, number], zoom: 12.5, pitch: 52, bearing: -18 };
 /** Biểu tượng người ngồi xe lăn của lucide, vẽ thẳng vì nút nằm trong dấu của bản đồ. */
 const CARE_ICON =
@@ -56,6 +60,7 @@ export function Province3DView() {
   const worldRef = useRef<World3D | null>(null);
   const markerRef = useRef<{ card: Marker } | null>(null);
   const markerCtor = useRef<typeof Marker | null>(null);
+  const [stage, setStage] = useState<{ map: MLMap; Ctor: typeof Marker } | null>(null);
   const demoRef = useRef<gsap.core.Timeline | null>(null);
   const timeTween = useRef<gsap.core.Tween | null>(null);
   const [world, setWorld] = useState<World3D | null>(null);
@@ -70,6 +75,7 @@ export function Province3DView() {
   const [area, setArea] = useState<Pt[] | null>(null);
   const [split, setSplit] = useState(0.55);
   const [versus, setVersus] = useState<1 | 2>(2);
+  const [hazardOn, setHazardOn] = useState<Record<HazardKind, boolean>>({ flood: true, rain: false, river: false, storm: true });
   const lassoLine = useRef<SVGPolygonElement>(null);
   const routeOn = tool === "route";
   const [infoOpen, setInfoOpen] = useState(false);
@@ -188,10 +194,11 @@ export function Province3DView() {
           m.addLayer(layer);
           layer.setMotion(!live.current.reduced);
           setWorld(w);
+          setStage({ map: m, Ctor: ml.Marker });
           setReady(true);
         });
         m.on("click", (e) => {
-          if (!live.current.demo && live.current.tool !== "area" && live.current.tool !== "compare") pickRef.current([e.lngLat.lng, e.lngLat.lat]);
+          if (!live.current.demo && live.current.tool !== "area" && live.current.tool !== "compare" && live.current.tool !== "hazard") pickRef.current([e.lngLat.lng, e.lngLat.lat]);
         });
         m.on("data", (e) => {
           if (e.dataType === "source" && e.sourceId === SHARP_SOURCE && "tile" in e && e.tile) setSharp(true);
@@ -208,6 +215,7 @@ export function Province3DView() {
       timeTween.current?.kill();
       detach();
       setCardEl(null);
+      setStage(null);
       map?.remove();
       mapRef.current = null;
       layerRef.current = null;
@@ -404,6 +412,28 @@ export function Province3DView() {
     };
   }, [ready, world, cut, goGroup]);
 
+  // Thiên tai hôm nay: ẩn trận lũ 11/2025 để hai thứ không lẫn vào nhau.
+  const hazarding = tool === "hazard" && !demo;
+  const hazardBox = useMemo(() => (world && hazarding ? boxAround(world.meta.origin) : null), [world, hazarding]);
+  const hazards = useHazards(hazardBox);
+  const hazardAt = hazards.dataUpdatedAt;
+  const hazardLines = useMemo(() => hazardRows(hazards.data, HAZARD_VIEW.center, hazardAt), [hazards.data, hazardAt]);
+  useHazardLayers(hazarding ? (stage?.map ?? null) : null, stage?.Ctor ?? null, hazards.data, hazardOn, hazardAt);
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!ready || !layer || !hazarding) return;
+    layer.setFlood(false);
+    return () => layer.setFlood(true);
+  }, [ready, hazarding]);
+  // Cỏ và đất dựng chi tiết phủ kín mặt bản đồ, sẽ che mất vùng ngập vệ tinh thấy.
+  const covering = hazarding && hazardOn.flood;
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!ready || !layer || !covering) return;
+    layer.setClose(false);
+    return () => layer.setClose(true);
+  }, [ready, covering]);
+
   useEffect(() => {
     layerRef.current?.setSplit(comparing ? { a: 0, b: versus, x: split } : null);
   }, [ready, comparing, versus, split]);
@@ -485,6 +515,11 @@ export function Province3DView() {
     if (!m) return;
     const duration = reduced ? 0 : 1400;
     if (on === "route") m.flyTo({ center: [109.322, 13.012], zoom: 12.9, pitch: 48, bearing: -12, duration });
+    if (on === "hazard") {
+      timeTween.current?.kill();
+      setExtra(0);
+      m.flyTo({ ...HAZARD_VIEW, duration });
+    }
     if (on === "cut") m.flyTo({ ...WARD_VIEW, pitch: 40, duration });
     // Nhìn gần thẳng đứng thì nét khoanh mới rơi đúng chỗ tay kéo.
     if (on === "area") m.easeTo({ pitch: Math.min(m.getPitch(), 38), zoom: Math.min(m.getZoom(), 15.4), duration });
@@ -648,7 +683,19 @@ export function Province3DView() {
         </div>
       )}
 
-      {ready && meta && now && !(narrow && !demo && (picked || tool === "area" || tool === "cut")) && (
+      {ready && hazarding && (
+        <HazardPanel
+          sheet={narrow}
+          place="phường Đông Hòa"
+          rows={hazardLines}
+          on={hazardOn}
+          state={hazards.data ? (hazards.data.layers.some((l) => l.status === "cached") ? "cached" : "live") : hazards.isError ? "error" : "loading"}
+          onToggle={(k) => setHazardOn((o) => ({ ...o, [k]: !o[k] }))}
+          onRetry={() => void hazards.refetch()}
+          onClose={closeTool}
+        />
+      )}
+      {ready && meta && now && !hazarding && !(narrow && !demo && (picked || tool === "area" || tool === "cut")) && (
         <section aria-label="Tình hình ngập" className={cn(DOCK_LEFT, narrow ? cn(DOCK_SHEET, "overflow-y-auto") : "top-0 left-14 w-[300px] rounded-br-frame border-r border-b", "gap-4 p-4")}>
           <div>
             <h1 className="text-ui-md font-semibold text-ink">Phường Đông Hòa</h1>
@@ -763,6 +810,7 @@ export function Province3DView() {
               ["area", LassoIcon, "Khoanh vùng"],
               ["cut", RouteOffIcon, "Bị cô lập"],
               ["compare", Columns2Icon, "So hai ngày"],
+              ["hazard", CloudLightningIcon, "Thiên tai"],
             ] as const
           ).map(([k, Icon, label]) => (
             <button key={k} type="button" onClick={() => openTool(k)} aria-pressed={tool === k} aria-label={label} className="flex min-w-10 items-center justify-center gap-2 border-l border-rule px-3 whitespace-nowrap transition-colors hover:bg-secondary aria-pressed:bg-select">

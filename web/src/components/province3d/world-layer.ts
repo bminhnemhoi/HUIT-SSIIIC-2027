@@ -65,6 +65,8 @@ export type WorldLayer = CustomLayerInterface & {
   /** 0 nhà chìm trong đất, 1 nhà đủ cao. */
   setGrow: (v: number) => void;
   setWaterAlpha: (v: number) => void;
+  /** Bật tắt trận lũ 11/2025: mặt nước, màu nhà ngập và cây chìm. */
+  setFlood: (on: boolean) => void;
   setSelected: (i: number) => void;
   /** Khoảng mực nước (m) vẽ lên nhà đang chọn và thước đo; `strength` 0–1 là mức hiện, nhà xung quanh nhạt theo. */
   setGauge: (lo: number, hi: number, strength: number) => void;
@@ -152,6 +154,7 @@ export function createWorldLayer(
     uFogFar: { value: 30000 },
     uTime: { value: 0 },
     uRise: { value: 0 },
+    uFlood: { value: 1 },
     uGrow: { value: 1 },
     uSelected: { value: -1 },
     uGauge: { value: new Vector3() },
@@ -645,6 +648,10 @@ export function createWorldLayer(
     },
     setGrow: (v) => set(u.uGrow, v),
     setWaterAlpha: (v) => set(u.uWaterAlpha, v),
+    setFlood(on) {
+      set(u.uFlood, on ? 1 : 0);
+      set(u.uWaterAlpha, on ? 1 : 0);
+    },
     setSelected: (i) => set(u.uSelected, i),
     setGauge(lo, hi, strength) {
       u.uGauge.value.set(lo, hi, strength);

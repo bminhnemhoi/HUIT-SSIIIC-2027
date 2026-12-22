@@ -10,7 +10,7 @@ import type { AreaCount, CutOff } from "./analysis";
 import type { CareHome } from "./house-card";
 import { DEPTH_TONE } from "./palette";
 
-export type Tool = "route" | "area" | "cut" | "compare";
+export type Tool = "route" | "area" | "cut" | "compare" | "hazard";
 
 const num = new Intl.NumberFormat("vi-VN");
 /** Tên cụm trên bản đồ và trong danh sách. */

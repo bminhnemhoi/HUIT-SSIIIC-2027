@@ -21,8 +21,9 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 export const DEPTH_VERT = /* glsl */ `
 uniform float uTime;
 uniform float uRise;
+uniform float uFlood; // 0: không vẽ trận lũ 11/2025 (đang xem thiên tai hôm nay)
 uniform vec3 uEye;
-float atTime(vec3 d) { return uTime < 1.0 ? mix(d.x, d.y, uTime) : mix(d.y, d.z, uTime - 1.0); }
+float atTime(vec3 d) { return uFlood * (uTime < 1.0 ? mix(d.x, d.y, uTime) : mix(d.y, d.z, uTime - 1.0)); }
 float houseDepth(vec3 day, vec3 spare) {
   float d = atTime(day);
   if (uRise < 0.01) return d;
