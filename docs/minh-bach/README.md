@@ -1,33 +1,36 @@
 # Gói minh bạch và tuân thủ: mục lục
 
-Trang này liệt kê các hồ sơ chứng minh [Tên dự án] làm đúng điều nó nói, ở dạng người ngoài đội kiểm được. Spec đầy đủ
-là F28 (`specs/028-transparency-pack/`, bản nháp ở PR #20). F28 thuộc GĐ1 (Chung kết 08/01/2027). Ở GĐ0 (Vòng Loại
-12/12/2026) chỉ có ba phần dưới đây.
+Trang này liệt kê các hồ sơ chứng minh Kairos làm đúng điều nó nói, ở dạng người ngoài đội kiểm được. Spec đầy đủ là F28
+(`specs/028-transparency-pack/`). F28 thuộc GĐ1 (Chung kết 08/01/2027).
 
-Đối chiếu ngày 11/12/2026 trên `feat/khung-du-an` (`c4fa129`, sau PR #54, #61, #60). Bảng chỉ ghi "Đã có" khi tệp có
-thật trong repo.
+Đối chiếu ngày 23/12/2026 trên nhánh `feat/f28-tu-phan-loai` (tách từ `feat/khung-du-an`). Bảng chỉ ghi "Đã có" khi tệp
+có thật trong repo. Bản trước của trang này (11/12/2026) còn xếp DPIA và thẻ mô hình vào "Để GĐ1"; DPIA vào repo ngày
+16/12/2026 qua PR #121, thẻ mô hình cùng ngày qua nhánh `feat/luan-f28-model-card`.
 
 ## Đã có
 
 | Hồ sơ | Tệp | Kiểm thế nào | Giới hạn hiện tại |
 |---|---|---|---|
-| Khai báo sử dụng AI và phụ thuộc | `docs/KHAI-BAO-SU-DUNG-AI.md` | Đọc tay. Mỗi dòng có cột ngày, công cụ, phần việc, người rà; nhiều dòng còn chờ điền người rà, dòng PR #50 chưa khai công cụ. Số ca kiểm thử ghi kèm commit đã đếm hoặc đã chạy | Bảng phụ thuộc viết tay, gộp theo nhóm, chưa đủ mọi gói bắc cầu. Chưa có kiểm thử đối chiếu khai báo với mã (F28 T001) |
-| Bộ kiểm giấy phép phụ thuộc | `tools/check_licenses.py`, kiểm thử `backend/tests/test_check_licenses.py`; job "giấy phép phụ thuộc (ADR-0007)" trong `.github/workflows/ci.yml` | CI chạy trên mọi pull request và mỗi lần đẩy lên `main`. Ở `d2cbf13` và `3adb8fe` (PR #61): 64 gói Python 0 bị cấm, 2 cần xem (MPL-2.0: certifi, tqdm); 339 gói Node 0 bị cấm | Chỉ xét phụ thuộc sản phẩm. Nhóm tùy chọn (`--extra cloud`) và ảnh Docker chưa được kiểm tự động |
-| Datasheet của kịch bản S1 | `data/scenarios/S1-dong-dak-lak-2025-11/datasheet.md` | Đọc tay; `data/tools/check_scenario.py` soát kịch bản | Chỉ có cho S1. Dữ liệu tham chiếu (`data/reference/`) và bộ ca `eval/` chưa có datasheet |
+| Khai báo sử dụng AI và phụ thuộc | `docs/KHAI-BAO-SU-DUNG-AI.md` | Đọc tay. Mỗi dòng có ngày, công cụ, phần việc, người rà | Nhiều dòng ghi "Minh chưa rà". Chưa có kiểm thử đối chiếu khai báo với mã (F28 T001, T060) |
+| Bảng phụ thuộc và ánh xạ giấy phép | `phu-thuoc.md`, `phu-thuoc.json`, `giay-phep-anh-xa.json` | `tools/transparency_pack.py deps` sinh lại; `check --only deps` báo lệch. Kiểm thử: `backend/tests/test_transparency_pack.py::test_dependency_table_covers_lockfiles` | Gói chưa xác định ở nhóm sản phẩm và tùy chọn còn chờ Vai A điền (F28 T018); job CI chưa chạy bước kiểm bảng (T017) |
+| Bộ kiểm giấy phép phụ thuộc | `tools/check_licenses.py`; job "giấy phép phụ thuộc (ADR-0007)" trong `.github/workflows/ci.yml` | CI chạy trên mọi pull request. Kiểm thử: `backend/tests/test_check_licenses.py` | Như bảng phụ thuộc |
+| Bảng phiên bản | `phien-ban.md` | `tools/transparency_pack.py versions` đọc nhật ký quyết định. Kiểm thử: `backend/tests/test_transparency_pack.py::test_versions_from_ledger_no_payload` | |
+| Thẻ mô hình | `the-mo-hinh.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_model_card_sections` | Số đo trên tập giữ riêng chờ F24 (F28 T026) |
+| Đánh giá tác động xử lý dữ liệu cá nhân (DPIA), bản nháp | `dpia.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_dpia_covers_every_contract_field`, `backend/tests/test_transparency_pack.py::test_dpia_outbound_channels_zero_real_pii` | Vai A chưa rà (F28 T034). Cột cơ sở pháp lý còn ghi "chưa xác minh điều khoản"; đề xuất điều khoản cụ thể ở `tu-phan-loai-ai.md`, mục "Hệ quả cho các tài liệu khác" |
+| Hồ sơ tự phân loại AI, bản nháp | `tu-phan-loai-ai.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_self_classification_sections` | Vai A chưa duyệt mức tự xếp. Bốn văn bản hướng dẫn mới đọc qua nguồn thứ cấp |
+| Chính sách lưu giữ, bản nháp | `chinh-sach-luu-giu.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | Thời hạn mang `[Mục tiêu]` chờ Vai A; phần lớn loại dữ liệu chưa có cơ chế xóa theo hạn |
+| Datasheet | `data/scenarios/*/datasheet.md`, `data/reference/datasheet.md`, `eval/cases/datasheet.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_datasheet_for_every_dataset` | Nhãn của kịch bản chưa được hai người rà |
 
-Tài liệu liên quan đã có, không thuộc gói nhưng gói sẽ trích: chính sách giấy phép (`docs/adr/0007-chinh-sach-giay-phep.md`),
-sổ luật chính sách (`docs/POLICY.md`), quyết định về nhật ký chuỗi băm (`docs/adr/0008-nhat-ky-quyet-dinh-chuoi-bam.md`).
+Tài liệu liên quan, không thuộc gói nhưng gói trích: chính sách giấy phép (`docs/adr/0007-chinh-sach-giay-phep.md`), sổ
+luật chính sách (`docs/POLICY.md`), quyết định về nhật ký chuỗi băm (`docs/adr/0008-nhat-ky-quyet-dinh-chuoi-bam.md`).
 
-## Để GĐ1
+## Còn mở
 
-Chưa có tệp nào cho các phần dưới đây. Không trình bày chúng như đã làm.
-
-| Hồ sơ | Spec | Ghi chú |
+| Hồ sơ | Việc | Ghi chú |
 |---|---|---|
-| Bảng phụ thuộc đủ mọi gói, kèm mã SPDX, sinh từ hai tệp khóa | F28 | Chia ba nhóm: sản phẩm, tùy chọn, phát triển |
-| Kiểm thử đối chiếu khai báo AI với mã (`backend/tests/test_khai_bao.py`) | F28 T001 | Việc GĐ0 chưa làm; chuyển GĐ1 nếu không kịp trước giờ đóng băng |
-| Thẻ mô hình | F28 | Mọi con số phải có nguồn đo. Mô hình đang dùng ghi tạm ở mục 4.1 của khai báo AI |
-| Datasheet cho dữ liệu tham chiếu và bộ ca đánh giá | F28, F24 | |
-| Bản nháp đánh giá tác động xử lý dữ liệu cá nhân (DPIA) | F28 | |
-| Bản nháp hồ sơ tự phân loại AI theo Luật Trí tuệ nhân tạo 134/2025/QH15 | F28 | Bản hoàn chỉnh ở GĐ2+ |
-| Chính sách lưu giữ dữ liệu | F28 | |
+| Ghi công nguồn bên thứ ba | F28 T053 (Vai D) | dữ liệu bản đồ ODbL, nơi hiển thị trên bàn trực |
+| Kiểm khai báo AI với mã | F28 T001, T060 | |
+| Dòng dịch vụ bản đồ trực tuyến trong DPIA và khai báo | F28 T037, T061 | |
+| Chạy quickstart khi chặn mạng, đo thời gian lệnh build | F28 T070 | |
+| Biên bản trả lời câu hỏi pháp lý của báo cáo dự án mục 12 | F28 T071 | |
+| Hồ sơ tự phân loại hoàn chỉnh, đánh giá sự phù hợp, thông báo cơ quan có thẩm quyền | GĐ2+, ngoài F28 | trước khi đưa vào sử dụng thật (Luật 134/2025/QH15 Điều 10 khoản 1, 3; Điều 13 khoản 1) |

@@ -507,3 +507,157 @@ def test_model_card_sections():
     assert "chưa dùng" in text.lower()
     assert "chỉ ở online" in text.lower()
     assert "phien-ban.md" in text
+
+
+# ------------------------------------------------------------------ tự phân loại AI, chính sách lưu giữ (T040, T033)
+SELF_CLASS = ROOT / "docs" / "minh-bach" / "tu-phan-loai-ai.md"
+RETENTION = ROOT / "docs" / "minh-bach" / "chinh-sach-luu-giu.md"
+
+_SELF_OK = """# Hồ sơ tự phân loại
+
+## Mức rủi ro tự xếp
+
+Lập kế hoạch như hệ thống có rủi ro cao.
+
+### Lý do
+
+Có thể gây thiệt hại đến tính mạng.
+
+## Căn cứ
+
+| Văn bản | Điều khoản | Nội dung | Mức chắc chắn | Nguồn đã đọc |
+|---|---|---|---|---|
+| Luật 134/2025/QH15 | Điều 9 khoản 1 điểm a | định nghĩa rủi ro cao | gốc | https://example.org/134.docx |
+| Nghị định 142/2026/NĐ-CP | Điều 8 khoản 1 | tiêu chí | thứ cấp | bài báo |
+| Quyết định 33/2026/QĐ-TTg | chưa xác minh | danh mục | thứ cấp | bài báo |
+| Luật 91/2025/QH15 | Điều 19 khoản 1 điểm a | không cần đồng ý | gốc | https://example.org/91.docx |
+| Nghị định 356/2025/NĐ-CP | Điều 4 | nhạy cảm | thứ cấp | issue #13 |
+| Nghị định 53/2022/NĐ-CP | chưa xác minh | lưu nhật ký | thứ cấp | research.md R8 |
+
+## Biện pháp giám sát của con người
+
+| Biện pháp | Căn cứ | Bằng chứng |
+|---|---|---|
+| Người chỉ huy duyệt mọi lệnh điều động | Điều 14 | AC-F18-01; `backend/tests/policy/test_pol_004_dispatch_approval.py::test_system_cannot_assign` |
+| Chỉ người hạ P1 | Điều 4 | `backend/tests/policy/test_pol_001_p1_downgrade.py::test_system_cannot_downgrade_p1` |
+| Nhật ký quyết định chuỗi băm | Điều 14 | `backend/tests/test_ledger.py::test_tampering_is_detected` |
+| Nhãn tin tự động | Điều 11 | `backend/tests/test_product_name.py::test_every_citizen_message_ends_with_the_named_footer` |
+
+## Việc chưa xác minh
+
+- Phụ lục của Quyết định 33/2026/QĐ-TTg: chưa xác minh.
+"""
+
+
+def test_self_classification_sections():
+    """AC-F28-15, FR-013, T041: hồ sơ của repo đủ mục, đủ sáu văn bản căn cứ, biện pháp dẫn tới AC hoặc kiểm thử có thật."""
+    assert SELF_CLASS.exists(), "chưa có docs/minh-bach/tu-phan-loai-ai.md (F28 T042)"
+    text = SELF_CLASS.read_text(encoding="utf-8")
+    assert tp.self_classification_problems(text, ROOT) == []
+    assert "chưa xác minh" in text.lower()
+
+
+def test_self_classification_check_accepts_a_complete_draft():
+    assert tp.self_classification_problems(_SELF_OK, ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (
+            "Lập kế hoạch như hệ thống có rủi ro cao.",
+            "Chưa chọn.",
+            "TỰ PHÂN LOẠI: mục 'Mức rủi ro' không nêu mức",
+        ),
+        ("### Lý do", "### Ghi chú", "TỰ PHÂN LOẠI: thiếu mục 'Lý do'"),
+        (
+            "| Nghị định 53/2022/NĐ-CP |",
+            "| Nghị định 99/2099/NĐ-CP |",
+            "TỰ PHÂN LOẠI: căn cứ thiếu 53/2022/NĐ-CP",
+        ),
+        ("| định nghĩa rủi ro cao | gốc |", "| định nghĩa rủi ro cao | chắc |", "mức chắc chắn 'chắc'"),
+        (
+            "| Điều 9 khoản 1 điểm a |",
+            "| khoản 1 |",
+            "TỰ PHÂN LOẠI: căn cứ Luật 134/2025/QH15 không nêu Điều",
+        ),
+        ("| https://example.org/91.docx |", "| bản tóm tắt |", "ghi 'gốc' mà không nêu nơi đọc bản gốc"),
+        (
+            "test_system_cannot_assign",
+            "test_khong_co_that",
+            "test_pol_004_dispatch_approval.py::test_khong_co_that",
+        ),
+        ("AC-F18-01;", "AC-F18-99;", "không có AC-F18-99"),
+        (
+            "| Nhật ký quyết định chuỗi băm |",
+            "| Nhật ký quyết định |",
+            "TỰ PHÂN LOẠI: thiếu biện pháp 'chuỗi băm'",
+        ),
+        ("- Phụ lục của Quyết định 33/2026/QĐ-TTg: chưa xác minh.\n", "", "mục 'Chưa xác minh' trống"),
+    ],
+)
+def test_self_classification_check_catches_gaps(old, new, expected):
+    assert old in _SELF_OK
+    problems = tp.self_classification_problems(_SELF_OK.replace(old, new), ROOT)
+    assert any(expected in p for p in problems), problems
+
+
+_RETENTION_OK = """# Chính sách lưu giữ
+
+| Loại dữ liệu | Thời hạn | Cách xóa hoặc ẩn danh | Chỗ thực thi | Trạng thái |
+|---|---|---|---|---|
+| Tin gốc | 30 ngày sau khi đóng sự vụ [Mục tiêu] | xóa | `infra/db/schema.sql` | chưa thực thi (F02) |
+| Kho dữ liệu cá nhân | 30 ngày sau khi đóng sự vụ [Mục tiêu] | xóa số thật | `pii.contact.purge_after` | chưa thực thi (F03) |
+| Sự vụ | 12 tháng [Mục tiêu] | ẩn danh | lược đồ thí điểm | chưa thực thi (F02) |
+| Nhật ký quyết định | 12 tháng [Mục tiêu] | cắt kỳ | `DecisionLedger.rotate` | đã thực thi |
+| Bộ đệm kết quả mô hình | đến khi làm mới [Mục tiêu] | xóa tệp | `data/cache/` | đã thực thi |
+| Bản ghi phát lại | 12 tháng [Mục tiêu] | xóa | `backend/.state/` | chưa thực thi (F24) |
+| Dữ liệu đánh giá | giữ cùng repo [Mục tiêu] | không có dữ liệu cá nhân | `eval/` | đã thực thi |
+| Tài khoản người dùng | đến khi khóa tài khoản [Mục tiêu] | xóa | F26 | chưa thực thi (F26) |
+"""
+
+
+def test_retention_policy_covers_data_classes():
+    """AC-F28-16, FR-014: chính sách lưu giữ của repo có đủ tám loại, mỗi dòng có thời hạn, cách xóa, chỗ thực thi, trạng thái."""
+    assert RETENTION.exists(), "chưa có docs/minh-bach/chinh-sach-luu-giu.md (F28 T043)"
+    assert tp.retention_problems(RETENTION.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("| Bản ghi phát lại |", "| Bản ghi khác |", "LƯU GIỮ: thiếu loại 'bản ghi phát lại'"),
+        ("| 12 tháng [Mục tiêu] | cắt kỳ |", "| 12 tháng | cắt kỳ |", "'nhật ký quyết định': thời hạn"),
+        (
+            "| chưa thực thi (F26) |",
+            "| chưa thực thi |",
+            "'tài khoản người dùng': chưa thực thi mà không nêu",
+        ),
+        ("| xóa số thật |", "|  |", "'kho dữ liệu cá nhân': thiếu cách xóa"),
+        (
+            "| `DecisionLedger.rotate` | đã thực thi |",
+            "| `DecisionLedger.rotate` | có lẽ |",
+            "trạng thái 'có lẽ'",
+        ),
+    ],
+)
+def test_retention_check_catches_gaps(old, new, expected):
+    assert tp.retention_problems(_RETENTION_OK) == []
+    assert old in _RETENTION_OK
+    problems = tp.retention_problems(_RETENTION_OK.replace(old, new))
+    assert any(expected in p for p in problems), problems
+
+
+def test_retention_and_ledger_risks_listed():
+    """F28 T033 (phần chính sách lưu giữ): dòng nhật ký quyết định có thời hạn ở cả hai tài liệu; DPIA giữ rủi ro chữ tự do."""
+    rows = tp.retention_rows(RETENTION.read_text(encoding="utf-8"))
+    ledger = rows.get("nhật ký quyết định")
+    assert ledger is not None
+    assert ledger["Thời hạn"].strip()
+    dpia = (ROOT / "docs" / "minh-bach" / "dpia.md").read_text(encoding="utf-8")
+    in_ledger = [r for r in tp._dict_rows(dpia) if "nhật ký quyết định" in r.get("Nơi lưu", "")]
+    assert in_ledger
+    assert all(r.get("Thời hạn lưu", "").strip(" —-") for r in in_ledger)
+    risks = "\n".join(r for r in dpia.splitlines() if r.startswith("| R")).lower()
+    for phrase in ("gọi lại", "duyệt phương án", "đổi mức", "ghim vị trí", "f02", "t043"):
+        assert phrase in risks, phrase
