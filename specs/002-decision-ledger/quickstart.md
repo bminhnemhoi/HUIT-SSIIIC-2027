@@ -102,7 +102,7 @@ Ghi trung vị và p95 vào bảng dưới, kèm cấu hình máy. Chưa đo th�
 |---|---|---|---|---|
 | SQLite | NORMAL | 0,096 ms [Đã đo: 11/12/2026, 1.000 lần ghi] (mốc ≤ 5 ms [Mục tiêu]) | 0,172 ms | laptop dev, Intel Core i5-12450HX, 16 GB RAM, SSD, Windows 11 |
 | JSONL (kho cũ, để so) | — | 0,183 ms [Đã đo: cùng lần] | 0,314 ms | như trên |
-| SQLite | FULL | chưa đo | chưa đo | laptop demo |
+| SQLite | FULL | 0,876 ms [Đã đo: 22/12/2026, 1.000 lần ghi, laptop dev như trên] (mốc ≤ 5 ms [Mục tiêu]) | 1,432 ms | laptop dev như trên; laptop demo chưa đo |
 
 ## 7. Làm mới chuỗi giữa hai buổi demo
 
@@ -159,3 +159,24 @@ Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, c
 | 8 | Phát lại S1 qua API, đề xuất 23 lệnh, chỉ huy duyệt, một đội nhận: `valid: true`, 642 bản ghi. Xuất `audience=ben_ngoai`: `chi_huy` 200, `truc_xa` 403. `python -I tools/verify_ledger.py` in `hợp lệ · 651 bản ghi · đầu chuỗi 26ca0ed1…`, trùng `hash` của dòng cuối trong tệp (đầu chuỗi trên API đi tiếp vì lần xuất tự ghi một bản ghi). Sửa một ký tự ở `seq` 120: `chuỗi đứt tại seq 120 (hash_mismatch)`, mã thoát 1. `--anchor 325:4f553abd…` hợp lệ; `GET /api/ledger/anchor?seq=325&hash=…` trả `status: ok` |
 
 Còn mở: mục 4 và mục 8 phần giao diện (T034, T037, Vai D); mục 5 phần đồng hồ (T022, T029); SQLite `FULL` chưa đo.
+
+## Lần chạy kiểm chứng ngày 22/12/2026 (T048, T050, T017)
+
+Cách chạy: nhánh tích hợp `feat/khung-du-an` ở commit `887e007`, các điều kiện khác như lần 11/12 (`CUUNAN_MODE=OFFLINE`,
+`UV_OFFLINE=1`, HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9`, thư mục trạng thái tạm). Vẫn **không** tắt mạng thật,
+nên chưa đủ điều kiện "khi tắt mạng" của T048, T050: còn một lần chạy tắt Wi-Fi trên laptop demo. Người chạy: Claude,
+Minh chưa rà.
+
+| Mục | Kết quả |
+|---|---|
+| 1 | `test_ledger.py`, `test_state_machine.py`, `test_center_flow.py`: 323 đạt, 1 xfail. `test_ledger_store.py`, `test_ledger_decisions.py`, `test_ledger_redaction.py`, `test_ledger_clock.py`: 66 đạt, 14 bỏ qua (ca Postgres; cùng ngày chạy trên CSDL dựng từ ảnh `infra/db`: bộ thí điểm như job `pilot-db` 92 đạt). `test_ledger_clock.py` đã có |
+| 2 | `654 True`; `ledger_violations` = 0 |
+| 3 | UPDATE bị chặn (`decision_log là chỉ ghi thêm: không được sửa`), DELETE bị chặn (`… không được xóa`). Sau khi gỡ trigger và sửa, nạp lại báo `chuỗi băm đứt tại số thứ tự 50 (EXTRACT: nội dung khác băm)` |
+| 4 | `/api/ledger/verify` 200 `valid: true`; `/api/ledger?limit=5` 200. Phần giao diện chưa thử (Vai D) |
+| 5 | Xem mục 1 |
+| 6 | Đã ghi vào bảng trên, gồm SQLite `FULL` lần đầu |
+| 7 | `/api/demo/reset`: `truc_xa` 403; `chi_huy` 200; chuỗi mới có đúng một bản ghi `LEDGER:CHUOI_MOI`, `valid: true`; chuỗi cũ ở `ledger-archive/` (cả `.sqlite3` và `.jsonl`) |
+| 8 | Phát lại S1 qua API (77/77 tin), đề xuất 20 lệnh, chỉ huy duyệt (200): `valid: true`, 754 bản ghi. Xuất `audience=ben_ngoai`: `chi_huy` 200, `truc_xa` 403. `python -I tools/verify_ledger.py` in `hợp lệ · 754 bản ghi`; sửa một ký tự ở `seq` 120: `chuỗi đứt tại seq 120 (hash_mismatch)`, mã thoát 1. Lần phát lại thứ hai: `--anchor 324:5f8eb24c…` mã thoát 0, neo sai một ký tự in `nhật ký không khớp neo #324 (mismatch)`, mã thoát 1; `GET /api/ledger/anchor` trả `ok` và `mismatch` tương ứng |
+
+Còn mở: một lần chạy tắt mạng thật trên laptop demo (T048, T050; AG7); mục 4 và 8 phần giao diện (Vai D); SQLite
+`FULL` trên laptop demo.
