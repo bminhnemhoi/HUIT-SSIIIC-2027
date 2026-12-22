@@ -1,0 +1,108 @@
+"""Đếm nhà theo xã -> communes.json; 30 căn mẫu -> check-points.csv; manifest.json.  python finalize.py [vùng] [thư mục ra]"""
+import csv
+import hashlib
+import json
+import math
+import sys
+from datetime import date
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import shapely
+from common import HALF, OUT, RELEASE, SRC, lonlat, region_box
+from houses import N14, SIZE, STAGE
+from pmtiles.reader import MmapSource, Reader
+
+region = (sys.argv[1:] or ["ca-nuoc"])[0]
+out = Path(sys.argv[2]) if len(sys.argv) > 2 else OUT
+SAMPLE = ("01", "15", "44", "66", "79", "91")  # Hà Nội, Lào Cai, Quảng Trị, Đắk Lắk, TP.HCM, An Giang
+
+
+def load():
+    a = [np.load(f, mmap_mode="r") for f in sorted(STAGE.glob("part-*.npy"))]
+    t = np.concatenate([q["t"] for q in a])
+    o = np.argsort(t, kind="stable")
+    t = t[o]
+    x = np.concatenate([q["x"] for q in a])[o]
+    y = np.concatenate([q["y"] for q in a])[o]
+    return a, o, t, (t // N14 + x / 65536) * SIZE - HALF, HALF - (t % N14 + y / 65536) * SIZE
+
+
+def count(g, t, px, py, want):
+    """Số nhà trong một xã; want: thêm danh sách chỉ số nhà (để lấy mẫu)."""
+    n, idx = 0, []
+    for p in shapely.get_parts(g):
+        shapely.prepare(p)
+        x0, y0, x1, y1 = p.bounds
+        for tx in range(int((x0 + HALF) // SIZE), int((x1 + HALF) // SIZE) + 1):
+            a, b = np.searchsorted(t, [tx * N14 + int((HALF - y1) // SIZE), tx * N14 + int((HALF - y0) // SIZE) + 1])
+            if a == b:
+                continue
+            strip = shapely.box(tx * SIZE - HALF, y0, (tx + 1) * SIZE - HALF, y1)
+            if not shapely.intersects(p, strip):
+                continue
+            hit = shapely.contains_xy(p, px[a:b], py[a:b])
+            n += int(hit.sum())
+            if want:
+                idx.append(a + np.flatnonzero(hit))
+    return n, idx
+
+
+def main():
+    com = gpd.read_parquet(SRC / "stage" / "communes.parquet")
+    if region != "ca-nuoc":
+        com = com[com.province_code.isin(region.split(","))]
+    meta = {c["code"]: c for c in json.loads((SRC / "stage" / "communes.json").read_text(encoding="utf-8"))}
+    files, order, t, px, py = load()
+    rows, pool = [], {}
+    for code, prov, g in zip(com.code, com.province_code, com.geometry, strict=True):
+        n, idx = count(g, t, px, py, prov in SAMPLE)
+        rows.append({**meta[code], "houses": n})
+        if idx:
+            pool.setdefault(prov, []).extend(idx)
+    status = "chờ duyệt pháp lý"
+    (out / "communes.json").write_text(json.dumps({"status": status, "note": "houses: số nền nhà trong dữ liệu Overture, không phải số hộ dân. Số 0 nghĩa là không có trong dữ liệu.",
+                                                   "communes": rows}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("xã", len(rows), "nhà", sum(r["houses"] for r in rows), "xã không có nhà trong dữ liệu:", [r["name"] for r in rows if not r["houses"]])
+    if region == "ca-nuoc":
+        rng = np.random.default_rng(2026)
+        start = np.cumsum([0, *(len(f) for f in files)])
+        with (out / "check-points.csv").open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["province", "lon", "lat", "dai_m", "rong_m", "goc_do_tu_huong_dong_nguoc_kim"])
+            for p in SAMPLE:
+                for i in rng.choice(np.concatenate(pool[p]), 5, replace=False):
+                    k = int(np.searchsorted(start, order[i], side="right") - 1)
+                    r = files[k][order[i] - start[k]]
+                    lo, la = lonlat(px[i], py[i])
+                    w.writerow([next(q["province"] for q in rows if q["province_code"] == p), f"{lo:.6f}", f"{la:.6f}", f"{r['l'] * 0.02:.2f}", f"{r['w'] * 0.02:.2f}", f"{math.degrees(r['a'] / 65536 * math.pi):.1f}"])
+    overture = {"name": f"Overture Maps {RELEASE}", "url": "https://docs.overturemaps.org/attribution/", "retrieved": "2026-12-22"}
+    src = {
+        "houses.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề buildings)"},
+        "roads.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề transportation)"},
+        "water.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề base)"},
+        "terrain.pmtiles": {"name": "Copernicus DEM GLO-30", "url": "https://registry.opendata.aws/copernicus-dem/", "retrieved": "2026-12-22",
+                            "license": "Licence for the use of Copernicus WorldDEM-30 (bắt buộc giữ câu ghi nguồn trong siêu dữ liệu tệp)"},
+        "communes.pmtiles": {"name": "thanglequoc/vietnamese-provinces-database @8b78ba51, hình gốc từ sapnhap.bando.com.vn", "retrieved": "2026-12-22",
+                             "url": "https://github.com/thanglequoc/vietnamese-provinces-database", "license": "MIT (theo kho); điều khoản của trang gốc: chưa xác nhận", "status": status},
+    }
+    src["communes.json"] = src["communes.pmtiles"]
+    info = {}
+    for n, s in src.items():
+        p = out / n
+        h = hashlib.sha256()
+        with p.open("rb") as f:
+            while b := f.read(1 << 22):
+                h.update(b)
+        info[n] = {"bytes": p.stat().st_size, "sha256": h.hexdigest(), "source": s}
+        if p.suffix == ".pmtiles":
+            with p.open("rb") as f:
+                q = Reader(MmapSource(f)).header()
+            info[n].update(minzoom=q["min_zoom"], maxzoom=q["max_zoom"], tiles=q["addressed_tiles_count"])
+    (out / "manifest.json").write_text(json.dumps({"version": f"{date.today():%Y.%m.%d}", "date": f"{date.today()}", "region": region,
+                                                   "bbox": [round(v, 5) for v in region_box(region)], "files": info}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("tổng MB", round(sum(v["bytes"] for v in info.values()) / 1e6, 1))
+
+
+main()
