@@ -98,3 +98,18 @@ Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, c
 | 6 | `check_specs` không lỗi |
 
 Ruff sạch; pyright `src`: 0 lỗi.
+
+## Lần chạy kiểm chứng ngày 22/12/2026 (T047)
+
+Cách chạy: nhánh `feat/f01-dong-viec` ở `3ec4fb0` (nhánh tích hợp `05550e8` cộng ba commit chỉ sửa kiểm thử),
+`CUUNAN_MODE=OFFLINE`, `UV_OFFLINE=1`, HTTP ra ngoài bị chặn qua proxy `127.0.0.1:9`, thư mục trạng thái tạm. Vẫn
+không tắt mạng thật (AG7 trên laptop demo). Người chạy: Claude, Minh chưa rà.
+
+| Bước | Kết quả |
+|---|---|
+| 1 | `test_state_machine.py`: 211 đạt; bốn ca có tên đều đạt, gồm `test_keep_p1_floor_unit` |
+| 2 | `test_models.py`: 80 đạt; `test_out_of_area_coordinates_flagged_with_ask_back` nay dùng địa bàn Đắk Lắk dựng từ danh bạ |
+| 3 | `test_center_flow.py` và `policy/test_pol_001_p1_downgrade.py`: 94 đạt, 1 xfail (chờ F10 T043); năm ca có tên đều có và đạt |
+| 4 | Toàn bộ: 3.795 đạt, 28 bỏ qua (ca cần CSDL Postgres thí điểm và ca đo riêng), 12 xfail, 0 hỏng, 447 giây trên laptop dev. Phát lại S1 (`--json`, chỉ quy tắc): 77 tin, 59 sự vụ (52 theo nhãn), `p1_recall` 1,0, `incident_p1_recall` 1,0, `p1_precision` 0,629, `incident_p1_precision` 0,667, `urgency_accuracy` 0,545, nhật ký 654 bản ghi hợp lệ, 0 vi phạm, tỉ lệ leo thang 0. S1 là tập phát triển, nhãn chưa rà (`CHUA_RA_SOAT`) |
+| 5 | Xem T031: 1.000 chuỗi, cả tệp 1,1 giây; thêm 20 hạt giống khác không đỏ |
+
