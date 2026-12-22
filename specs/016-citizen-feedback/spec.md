@@ -390,17 +390,20 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit c100e01)
 
+Cập nhật 22/12/2026 (T054, Claude, Minh chưa rà): đối chiếu lại các dòng GĐ0 trên commit `929f23f` của `feat/khung-du-an`, chạy lại các kiểm thử bằng chứng (đều xanh). Các dòng GĐ1 đã đối chiếu ngày 19/12/2026.
+
+
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F16-01 | Một phần | Đội bấm "Nhận" thì gửi `DOI_DANG_DEN` `backend/src/cuunan/service/center.py:742-743`; `backend/tests/test_center_flow.py::test_full_rescue_flow` chỉ kiểm có `DA_GIAO_DOI`, chưa kiểm `DOI_DANG_DEN` | T006 |
+| AC-F16-01 | Đạt | Đội bấm "Nhận" thì tin `DOI_DANG_DEN` vào hộp thư đi ngay, mang mã phiếu của người báo: `backend/tests/test_citizen_feedback.py::test_en_route_message_sent` (đối chiếu 22/12/2026) | — |
 | AC-F16-02 | Đạt | POL-009 chặn tin có khe giờ đến khi sự vụ chưa `EN_ROUTE` và ghi `POLICY:CHAN`: `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; tin `DA_GIAO_DOI` lúc `ASSIGNED` không có số phút, đội bấm "Nhận" mới có `DOI_DANG_DEN`: `::test_no_eta_promise_before_en_route` (xanh trên fe1e9d8, 17/12) | — |
-| AC-F16-03 | Một phần | Tra cứu trả 3 trường `backend/src/cuunan/service/center.py:786-795`; `backend/tests/test_api.py::test_post_message_and_ticket` chỉ kiểm có `status_vi` | T012, T014 |
+| AC-F16-03 | Đạt | Trả lời tra cứu chỉ có mã, trạng thái công khai và giờ cập nhật: `backend/tests/test_api.py::test_ticket_reply_has_only_public_fields` (đối chiếu 22/12/2026) | — |
 | AC-F16-04 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
-| AC-F16-05 | Chưa | Như AC-F16-02 | T007, T009 |
-| AC-F16-06 | Một phần | Kênh của tin ra lấy theo tin đầu `backend/src/cuunan/service/center.py:381`; chưa có bộ nối thật nên chưa có chỗ chặn và chưa có kiểm thử | T008, T010 |
-| AC-F16-07 | Một phần | Mã được viết hoa trước khi tra `backend/src/cuunan/service/center.py:787`; thông báo 404 là "không tìm thấy: <mã>" `backend/src/cuunan/api/main.py:64-66`; trang web hiện câu tiếng Việt `web/src/components/citizen-portal.tsx:229`; chưa cắt khoảng trắng ở máy chủ | T013, T014 |
+| AC-F16-05 | Đạt | Tin `DA_GIAO_DOI` lúc `ASSIGNED` không có số phút; POL-009 chặn khe giờ đến trước `EN_ROUTE`: `backend/tests/test_citizen_feedback.py::test_assigned_message_has_no_eta`; đo lại R-07: 0 tin có số phút trước `EN_ROUTE` (đối chiếu 22/12/2026) | — |
+| AC-F16-06 | Đạt | Tin của sự vụ phát lại chỉ nằm trong hộp thư đi, không giao cho bộ nối: `backend/tests/test_citizen_feedback.py::test_replay_messages_not_deliverable`; hàng đợi tin ra ghi sẵn `da_gui`: `backend/tests/test_outbound_queue.py::test_replay_messages_are_never_sent` (đối chiếu 22/12/2026) | — |
+| AC-F16-07 | Đạt | Mã viết thường hoặc có khoảng trắng vẫn ra đúng sự vụ; mã không có trả câu tiếng Việt: `backend/tests/test_api.py::test_ticket_lookup_normalises_and_404_vi` (đối chiếu 22/12/2026) | — |
 | AC-F16-08 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_danger_reply_requeues_stale` | T016, T020 |
-| AC-F16-09 | Chưa | — | T017, T018, T019, T020, T021, T022 |
+| AC-F16-09 | Một phần | Phía máy chủ: câu "an toàn" không đóng sự vụ nào, mã không có hoặc sự vụ không ở `STALE` thì người dân nhận câu trả về: `backend/tests/test_citizen_feedback.py::test_safe_reply_never_closes_active_incident`, `backend/tests/test_api.py::test_reply_endpoint_contract`; phía trang web: `web/e2e/citizen-reply.spec.ts` đã có trên nhánh tích hợp (đối chiếu 22/12/2026) | T019, T022: Vai D rà và đánh dấu |
 | AC-F16-10 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-11 | Đạt | `backend/tests/test_citizen_feedback.py::test_each_reporter_gets_own_message`; mã của từng người báo giữ qua khởi động lại: `backend/tests/test_restart_resume.py::test_reporters_keep_their_ticket_codes_after_a_restart` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-12 | Đạt | `backend/tests/test_reply_router.py::test_short_reply_routed_not_fused`; `backend/tests/test_reply_router.py::test_new_flood_report_is_not_a_short_reply` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |

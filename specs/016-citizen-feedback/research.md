@@ -100,7 +100,7 @@ sau khi điền khe dài nhất. Không sinh tự động bằng cách cắt: ki
 | Trước sửa GĐ0 (đo khi viết spec, 10/12/2026) | `c100e01` | 1 (mẫu `DA_GIAO_DOI` lúc `ASSIGNED`) | Có | Không (chưa có đường trả lời) |
 | Trước sửa GĐ0 (T001, trên commit tích hợp) | `1914888` (11/12/2026, laptop demo) | 1 | Có | Không |
 | Sau sửa GĐ0 (đo một phần: PR #76, chưa có #67) | `7117782` (11/12/2026) | 1 (câu `DA_GIAO_DOI` mới nằm ở #67) | Có | Có |
-| Sau sửa GĐ0 (T054, sau khi #67 và #76 gộp) | | | | |
+| Sau sửa GĐ0 (T054, sau khi #67 và #76 gộp) | `929f23f` (22/12/2026, laptop của Minh, OFFLINE) | 0 | Có | Có (`citizen_reply`; theo quyết định Vai A ngày 16/12, câu "an toàn" vào hàng duyệt và người trực đóng) |
 
 Cách đo ở quickstart.md bước 2.
 
