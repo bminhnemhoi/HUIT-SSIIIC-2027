@@ -174,6 +174,12 @@ def _served_remotely(url: str, model: str, timeout_s: float) -> bool | None:
     return bool(info.get("remote_host") or info.get("remote_model"))
 
 
+# Ollama chưa bật thì mỗi lần hỏi ``/api/show`` là một kết nối bị từ chối (khoảng 2 giây trên Windows), mà ``cloud`` được
+# đọc cho mọi tin, kể cả tin trúng bộ đệm (khóa bộ đệm phụ thuộc vào nó): S1 77 tin mất 164 giây. Nhớ "không kết nối được"
+# trong khoảng này rồi mới hỏi lại; câu trả lời rõ ràng của Ollama vẫn được nhớ vĩnh viễn như trước.
+UNREACHABLE_RECHECK_S = 5.0
+
+
 class OllamaLocality:
     """Thuộc tính ``cloud`` của một máy khách Ollama: văn bản có rời máy này không.
 
@@ -183,6 +189,7 @@ class OllamaLocality:
     _url: str
     _timeout: float
     _cloud: bool | None
+    _unreachable_until: float = 0.0
 
     def _init_locality(self, url: str, model: str, timeout_s: float) -> None:
         self._locality_model = model
@@ -192,8 +199,11 @@ class OllamaLocality:
     def cloud(self) -> bool:
         if self._cloud is not None:
             return self._cloud
+        if time.monotonic() < self._unreachable_until:
+            return False
         remote = _served_remotely(self._url, self._locality_model, self._timeout)
         if remote is None:
+            self._unreachable_until = time.monotonic() + UNREACHABLE_RECHECK_S
             return False
         self._cloud = remote
         return remote

@@ -546,7 +546,7 @@ def test_a_model_ollama_runs_here_is_local_and_asked_once(monkeypatch):
 
 def test_ollama_not_running_is_not_cloud_and_is_asked_again(monkeypatch):
     """Không kết nối được tới Ollama trên máy này: không văn bản nào rời máy (lời gọi trích xuất cũng hỏng), nên không
-    coi là đám mây; lần sau hỏi lại vì Ollama có thể vừa bật."""
+    coi là đám mây; hỏi lại sau vài giây vì Ollama có thể vừa bật."""
     calls: list = []
 
     def refused(url, json=None, timeout=None, **kw):
@@ -557,7 +557,9 @@ def test_ollama_not_running_is_not_cloud_and_is_asked_again(monkeypatch):
     client = OllamaClient("http://localhost:11434", "qwen3:1.7b")
     assert client.cloud is False
     assert client.cloud is False
-    assert len(calls) == 2
+    assert (
+        len(calls) == 1
+    )  # nhớ vài giây (UNREACHABLE_RECHECK_S); hỏi lại sau đó: tests/test_ollama_down_probe.py
 
 
 @pytest.mark.parametrize(
