@@ -1449,6 +1449,48 @@ def dpia_risk_problems(text: str, root: Path = ROOT) -> list[str]:
     return problems
 
 
+INCIDENT_BASES = ("Luật 134/2025/QH15 Điều 12", "Luật 91/2025/QH15 Điều 23")
+NO_FUNCTION = "không dựa vào chức năng"
+
+
+def incident_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Quy trình xử lý sự cố (F28 T072): mỗi bước làm được ngay, và bước nào dựa vào chức năng thì chức năng có kiểm thử.
+
+    Bảng các bước có cột Bước, Ai làm, Kênh hoặc chức năng, Mốc thời gian, Kiểm thử. Ô kiểm thử dẫn kiểm thử có thật,
+    hoặc ghi "không dựa vào chức năng" cho bước chỉ là việc của người (gọi điện, gửi văn bản). Văn bản nêu cả hai căn cứ
+    báo sự cố: Luật 134/2025/QH15 Điều 12 (sự cố AI) và Luật 91/2025/QH15 Điều 23 (vi phạm dữ liệu cá nhân).
+    """
+    tag = "SỰ CỐ: "
+    problems = [f"{tag}thiếu căn cứ {basis}" for basis in INCIDENT_BASES if basis not in text]
+    rows = [r for r in _dict_rows(text) if "Bước" in r and "Ai làm" in r]
+    if not rows:
+        return [
+            *problems,
+            f"{tag}thiếu bảng các bước (cột Bước, Ai làm, Kênh hoặc chức năng, Mốc thời gian, Kiểm thử)",
+        ]
+    for row in rows:
+        step = row["Bước"].strip()
+        for column, label in (
+            ("Ai làm", "ai làm"),
+            ("Kênh hoặc chức năng", "kênh"),
+            ("Mốc thời gian", "mốc thời gian"),
+        ):
+            if not row.get(column, "").strip():
+                problems.append(f"{tag}{step}: thiếu {label}")
+        cell = row.get("Kiểm thử", "")
+        refs = _TEST_REF_RE.findall(cell)
+        if not refs and NO_FUNCTION not in cell:
+            problems.append(
+                f"{tag}{step}: thiếu kiểm thử (ghi '{NO_FUNCTION}' nếu bước không dùng chức năng nào)"
+            )
+        problems += [
+            f"{tag}{step}: kiểm thử {path}::{name} không có trong repo"
+            for path, name in refs
+            if not _test_exists(root, path, name)
+        ]
+    return problems
+
+
 _LAW_RE = re.compile(r"\b(Luật|Nghị định|Quyết định|Thông tư) (\d+/\d{4}/[\w-]+)")
 _ARTICLE_NO_RE = re.compile(r"\bĐiều (\d+)")
 
@@ -1556,6 +1598,11 @@ def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -
                 + dpia_legal_basis_problems(text, sources)
                 + dpia_risk_problems(text, root)
             )
+        procedure = out / "quy-trinh-su-co.md"
+        if procedure.exists():
+            found += incident_problems(procedure.read_text(encoding="utf-8"), root)
+        else:
+            found.append(f"SỰ CỐ: chưa có {_rel(procedure)} (F28 T072)")
         for message in found:
             _say(message)
             codes.append(DPIA)

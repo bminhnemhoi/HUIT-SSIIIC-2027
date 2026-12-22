@@ -22,12 +22,13 @@ Kỳ vọng: mọi kiểm thử xanh; `tests/test_khai_bao.py` đỏ trên khai 
 
 ```bash
 # ở gốc repo
-uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > /tmp/req.txt
+uv sync --project backend --all-extras
+uv export --project backend --no-dev --all-extras --frozen --no-hashes --no-emit-project > /tmp/req.txt
 uv run --project backend python tools/check_licenses.py python --only /tmp/req.txt
 cd web && pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
 ```
 
-Kỳ vọng: 0 gói cấm. Lưu ý: lệnh xuất không có `--extra cloud`, nên nhóm tùy chọn chưa được kiểm; T017 thêm bước này.
+Kỳ vọng: 0 gói cấm. Lệnh như job "giấy phép phụ thuộc" của CI: cài và xuất cả nhóm tùy chọn (cloud, pilot).
 
 ## 3. Sinh bảng phụ thuộc khi chặn mạng (GĐ1)
 
@@ -54,10 +55,10 @@ grep -c "0900000" docs/minh-bach/phien-ban.md   # kỳ vọng 0: không chép t�
 ## 5. Chạy mọi bước kiểm của gói (GĐ1)
 
 ```bash
-uv run --project backend python tools/transparency_pack.py check
+uv run --project backend python tools/transparency_pack.py check --node-licenses backend/.state/node-licenses.json
 ```
 
-Kỳ vọng: mã thoát 0. Đỏ thì đọc dòng lỗi theo `contracts/transparency-pack-cli.md`.
+Kỳ vọng: mã thoát 0. Thiếu `--node-licenses` thì mọi gói Node mất nguồn giấy phép và lệnh báo bảng lệch (mã 5). Đỏ thì đọc dòng lỗi theo `contracts/transparency-pack-cli.md`.
 
 Đo ngày 23/12/2026 (Claude, trên máy phát triển của Vai A, Windows 11). Socket bị chặn trong tiến trình Python, không
 tắt mạng cả máy.
@@ -65,7 +66,8 @@ tắt mạng cả máy.
 - `build`: 1,16 giây và 1,13 giây, hai lần cho ba tệp giống nhau từng byte.
 - `deps`: 0,18 đến 0,23 giây.
 - `versions` trên kho 654 bản ghi của một lượt phát lại S1: 0,76 giây.
-- `check` thoát 2 vì 17 ánh xạ nhãn giấy phép và 2 ngoại lệ (certifi, tqdm) chờ Vai A duyệt (T018).
+- Bước 2: 79 gói Python và 344 gói Node của nhóm sản phẩm, 0 bị cấm, 4 cần xem (certifi, tqdm, gsap, @gsap/react).
+- Sau khi Vai A duyệt mọi ánh xạ và ngoại lệ (T018): `deps` thoát 0, hai lần cho cùng byte; `check` thoát 0.
 
 ## 6. Kiểm cấu trúc spec
 

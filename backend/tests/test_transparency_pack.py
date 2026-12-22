@@ -907,3 +907,61 @@ def test_check_dpia_reports_risk_closed_without_test(tmp_path, capsys):
     dpia.write_text(text.replace(rows[0], "|".join(cells)), encoding="utf-8")
     assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
     assert "R2: ghi đóng mà không dẫn" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------------------------------ quy trình sự cố
+INCIDENT = ROOT / "docs" / "minh-bach" / "quy-trinh-su-co.md"
+
+
+def test_incident_procedure_steps_are_actionable():
+    """F28 T072: mỗi bước nêu ai làm, kênh, mốc thời gian; kiểm thử được dẫn có thật; đủ hai căn cứ báo sự cố."""
+    assert tp.incident_problems(INCIDENT.read_text(encoding="utf-8"), ROOT) == []
+
+
+_INCIDENT_OK = """Căn cứ: Luật 134/2025/QH15 Điều 12; Luật 91/2025/QH15 Điều 23.
+
+| Bước | Ai làm | Kênh hoặc chức năng | Mốc thời gian | Kiểm thử |
+|---|---|---|---|---|
+| Dừng tự động hóa | cán bộ trực | nút dừng | ngay | `backend/tests/test_human_review.py::test_kill_switch_stop_rules` |
+| Báo cơ quan chuyên trách | Ban Chỉ huy | văn bản | chậm nhất 72 giờ | không dựa vào chức năng |
+"""
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("| cán bộ trực |", "|  |", "Dừng tự động hóa: thiếu ai làm"),
+        ("| nút dừng |", "|  |", "Dừng tự động hóa: thiếu kênh"),
+        ("| chậm nhất 72 giờ |", "|  |", "Báo cơ quan chuyên trách: thiếu mốc thời gian"),
+        ("test_kill_switch_stop_rules", "test_khong_co", "không có trong repo"),
+        ("| không dựa vào chức năng |", "|  |", "Báo cơ quan chuyên trách: thiếu kiểm thử"),
+        ("Luật 91/2025/QH15 Điều 23", "Luật 91/2025/QH15", "thiếu căn cứ Luật 91/2025/QH15 Điều 23"),
+        ("Luật 134/2025/QH15 Điều 12", "Luật AI", "thiếu căn cứ Luật 134/2025/QH15 Điều 12"),
+        ("| Bước |", "| Việc |", "thiếu bảng các bước"),
+    ],
+)
+def test_incident_check_catches_gaps(old, new, expected):
+    assert tp.incident_problems(_INCIDENT_OK, ROOT) == []
+    assert old in _INCIDENT_OK
+    problems = tp.incident_problems(_INCIDENT_OK.replace(old, new), ROOT)
+    assert any(expected in p for p in problems), problems
+
+
+def test_check_dpia_reports_incident_step_without_deadline(tmp_path, capsys):
+    """Lệnh check --only dpia kiểm cả quy trình sự cố (T072): bước thiếu mốc thời gian làm lệnh thoát mã 7."""
+    out = tmp_path / "minh-bach"
+    shutil.copytree(ROOT / "docs" / "minh-bach", out)
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == 0
+    capsys.readouterr()
+    procedure = out / "quy-trinh-su-co.md"
+    text = procedure.read_text(encoding="utf-8")
+    rows = [line for line in text.splitlines() if line.startswith("| Dừng tự động hóa |")]
+    assert len(rows) == 1
+    cells = rows[0].split("|")
+    cells[4] = "  "
+    procedure.write_text(text.replace(rows[0], "|".join(cells)), encoding="utf-8")
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
+    assert "Dừng tự động hóa: thiếu mốc thời gian" in capsys.readouterr().out
+    procedure.unlink()
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
+    assert "SỰ CỐ: chưa có" in capsys.readouterr().out
