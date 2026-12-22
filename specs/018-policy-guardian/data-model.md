@@ -64,7 +64,7 @@ thái thật trong kho (hoặc "KHONG_CO"), và POL-004 trả CHAN (AC-F18-14).
 | `rule_id` | str | dạng "POL-" kèm ba chữ số; khớp hằng `RULE_ID` của mô-đun luật |
 | `verdict` | `Verdict` | `CHO_PHEP`, `HOI_NGUOI`, `CHAN` |
 | `reason_vi` | str | không rỗng, tiếng Việt có dấu, câu cố định của luật, không chứa dữ liệu người dân |
-| `reason_code` (mới, GĐ2+) | str hoặc `None` | khớp `^[A-Z][A-Z0-9_]{2,63}$`, ví dụ `DATA_CROSS_BORDER_DENIED`; cố định theo nhánh kết luận của luật; mỗi mã chỉ thuộc một luật; không chứa dữ liệu người dân |
+| `reason_code` (từ `policy-2026.12.22.2`) | str hoặc `None` | khớp `^[A-Z][A-Z0-9_]{2,63}$`, ví dụ `DATA_CROSS_BORDER_DENIED`; cố định theo nhánh kết luận của luật; mỗi mã chỉ thuộc một luật; không chứa dữ liệu người dân |
 
 `reason_code` là thay đổi hợp đồng GĐ2+ do F43 xin (PR #57, research R-13, câu hỏi Q6; data-model.md mục 3 của F43):
 giao diện dịch lý do theo ngôn ngữ bằng mã này, còn `reason_vi` giữ nguyên và vẫn là câu ghi vào nhật ký cho cơ quan
@@ -76,6 +76,8 @@ nằm ở dữ liệu của F43 (spec.md mục "Sổ mã luật"). `payload.rule
 bản ghi mới; bản ghi cũ giữ nguyên nội dung đã băm nên chuỗi cũ vẫn kiểm được. Thêm trường không đổi kết quả của luật
 nào nhưng sửa mã các luật, nên nâng `POLICY_VERSION` một lần (FR-019). Trong lúc chờ, giao diện hiện `reason_vi` kèm
 mã luật. Việc của F18: T060.
+
+Cập nhật 23/12/2026 (Claude, Minh chưa rà): T060 đã làm. 14 luật đang chạy trả 60 mã, cổng có thêm hai mã `POLICY_RULE_ERROR` và `POLICY_CONTEXT_UNAVAILABLE` cho lần chặn khi lỗi. Bảng mã ở `docs/POLICY.md` mục "Mã lý do".
 
 ## 3. `PolicyDecision` (kết quả của cổng)
 

@@ -151,6 +151,11 @@ class PolicyDecision:
     def reasons_vi(self) -> list[str]:
         return [f"{v.rule_id}: {v.reason_vi}" for v in self.verdicts if v.verdict == self.verdict]
 
+    @property
+    def reason_codes(self) -> list[str | None]:
+        """Mã lý do (F18 T060) của đúng các kết luận trong ``reasons_vi``, cùng thứ tự, để giao diện dịch lý do."""
+        return [v.reason_code for v in self.verdicts if v.verdict == self.verdict]
+
 
 class PolicyViolationError(PermissionError):
     def __init__(self, decision: PolicyDecision, pending_action_id: str | None = None) -> None:
