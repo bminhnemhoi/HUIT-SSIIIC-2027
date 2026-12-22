@@ -196,6 +196,20 @@ def test_cap_export_is_for_the_commander_only(client, path):
     assert actions[-1] == "REPORT:XUAT_CAP"
 
 
+def test_policy_error_body_carries_reason_codes(client):
+    """F18 T060: thân lỗi 403 của cổng mang ``reason_codes`` cùng thứ tự với ``rules`` để giao diện dịch lý do (F43);
+    mục trong hàng "Chờ người có thẩm quyền" mang ``reason_code`` trên từng kết luận."""
+    submit(client, {"text": MSG_A})
+    asked = client.get("/api/reports/cap", headers=TRUC)
+    assert asked.status_code == 403
+    body = asked.json()
+    assert body["rules"] == ["POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt"]
+    assert body.get("reason_codes") == ["REPORT_RELEASE_NEEDS_COMMANDER"]
+    pending = client.get("/api/policy/pending", headers=CHI_HUY).json()
+    item = next(p for p in pending if p["action_id"] == body["action_id"])
+    assert [r.get("reason_code") for r in item["rules"]] == ["REPORT_RELEASE_NEEDS_COMMANDER"]
+
+
 def test_unknown_incident_404(client):
     assert client.get("/api/incidents/khong-co").status_code == 404
 
