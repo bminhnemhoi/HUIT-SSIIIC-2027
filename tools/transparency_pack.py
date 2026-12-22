@@ -1319,6 +1319,111 @@ def retention_problems(text: str) -> list[str]:
     return problems
 
 
+# ------------------------------------------------------------------------------------------------ ghi công
+ATTRIBUTION_LICENCES = ("ODbL", "CC BY-IGO")
+ATTRIBUTION_STATUSES = ("đang dùng", "chưa dùng")
+_WEB_PATH_RE = re.compile(r"`(web/[\w./\[\]-]+)`")
+
+
+def attribution_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Mục ghi công của AC-F28-18 (F28 T050, T053).
+
+    Mỗi nguồn đang dùng có giấy phép, câu ghi công, nơi hiển thị là tệp có thật trong ``web/`` và chuỗi ghi công mà
+    tệp đó thật sự chứa; nguồn chưa dùng nêu tính năng sẽ đưa vào. Có nguồn ODbL và CC BY-IGO. Có mục rủi ro chủ quyền
+    nêu Hoàng Sa, Trường Sa và trỏ tới chỗ thực hiện biện pháp trong mã.
+    """
+    tag = "GHI CÔNG: "
+    problems: list[str] = []
+    rows = [r for r in _dict_rows(text) if "Nguồn" in r and "Giấy phép" in r]
+    if not rows:
+        return [
+            f"{tag}thiếu bảng nguồn (cột Nguồn, Giấy phép, Câu ghi công, Nơi hiển thị, Chuỗi trong mã, Trạng thái)"
+        ]
+    for licence in ATTRIBUTION_LICENCES:
+        if not any(licence in r.get("Giấy phép", "") for r in rows):
+            problems.append(f"{tag}không có nguồn nào theo giấy phép {licence}")
+    for row in rows:
+        source = row.get("Nguồn", "").strip() or "?"
+        status = row.get("Trạng thái", "").strip()
+        if not status.lower().startswith(ATTRIBUTION_STATUSES):
+            problems.append(f"{tag}'{source}': trạng thái '{status}' không phải đang dùng hay chưa dùng")
+            continue
+        if status.lower().startswith("chưa dùng"):
+            if not _FEATURE_ID_RE.search(status):
+                problems.append(f"{tag}'{source}': chưa dùng mà không nêu tính năng sẽ đưa vào")
+            continue
+        if not row.get("Câu ghi công", "").strip():
+            problems.append(f"{tag}'{source}': thiếu câu ghi công")
+        paths = _WEB_PATH_RE.findall(row.get("Nơi hiển thị", ""))
+        missing = [p for p in paths if not (root / p).is_file()]
+        if not paths or missing:
+            problems.append(
+                f"{tag}'{source}': nơi hiển thị phải là tệp có thật trong web/ (thiếu: {missing or 'không có'})"
+            )
+            continue
+        needle = row.get("Chuỗi trong mã", "").strip().strip("`")
+        if not needle:
+            problems.append(f"{tag}'{source}': thiếu chuỗi trong mã")
+        elif not any(needle in (root / p).read_text(encoding="utf-8") for p in paths):
+            problems.append(f"{tag}'{source}': không tệp nào ở nơi hiển thị chứa '{needle}'")
+    risk = _section(text, r"chủ quyền")
+    if risk is None:
+        problems.append(f"{tag}thiếu mục rủi ro chủ quyền")
+    else:
+        for name in ("Hoàng Sa", "Trường Sa"):
+            if name not in risk:
+                problems.append(f"{tag}mục rủi ro chủ quyền không nêu {name}")
+        paths = _WEB_PATH_RE.findall(risk)
+        if not paths or any(not (root / p).is_file() for p in paths):
+            problems.append(
+                f"{tag}mục rủi ro chủ quyền phải trỏ tới tệp có thật trong web/ thực hiện biện pháp"
+            )
+    return problems
+
+
+# --------------------------------------------------------------------------------------------- rủi ro DPIA
+DPIA_AC13_SAMPLE = "cuu voi, nuoc ngap toi mai roi, nha ong Nguyen Van T. o thon 3, goi so may ban nha"
+
+
+def dpia_risk_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Rủi ro mở của DPIA trung thực (AC-F28-13, F28 T032).
+
+    Trạng thái chỉ là mở hoặc đóng; mọi kiểm thử được dẫn phải có trong repo, rủi ro đóng phải dẫn ít nhất một; còn rủi
+    ro che số máy bàn hay họ tên đang mở thì không được có cụm "đã che hết"; mục rủi ro trích tin mẫu không dấu của
+    AC-F28-13.
+    """
+    tag = "DPIA RỦI RO: "
+    section = _section(text, r"^Rủi ro")
+    if section is None:
+        return [f"{tag}thiếu mục Rủi ro mở"]
+    problems: list[str] = []
+    rows = [r for r in _dict_rows(section) if "Mã" in r]
+    if not rows:
+        problems.append(f"{tag}thiếu bảng rủi ro")
+    masking_open = False
+    for row in rows:
+        code = row.get("Mã", "?").strip()
+        status_key = next((k for k in row if k.startswith("Trạng thái")), "")
+        tests_key = next((k for k in row if k.startswith("Kiểm thử")), "")
+        status = row.get(status_key, "").strip().lower()
+        refs = _TEST_REF_RE.findall(row.get(tests_key, ""))
+        if status not in ("mở", "đóng"):
+            problems.append(f"{tag}{code}: trạng thái '{status}' không phải mở hay đóng")
+        if status == "đóng" and not refs:
+            problems.append(f"{tag}{code}: ghi đóng mà không dẫn kiểm thử đóng rủi ro")
+        for path, name in refs:
+            if not _test_exists(root, path, name):
+                problems.append(f"{tag}{code}: kiểm thử {path}::{name} không có trong repo")
+        description = row.get("Mô tả", "").lower()
+        if status == "mở" and ("máy bàn" in description or "họ tên" in description):
+            masking_open = True
+    if masking_open and "đã che hết" in text.lower():
+        problems.append(f"{tag}còn rủi ro che số máy bàn hay họ tên đang mở mà tài liệu ghi 'đã che hết'")
+    if DPIA_AC13_SAMPLE not in section:
+        problems.append(f"{tag}mục rủi ro chưa trích tin mẫu không dấu của AC-F28-13")
+    return problems
+
+
 def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -> int:
     codes: list[int] = []
     if only in {"all", "deps"}:

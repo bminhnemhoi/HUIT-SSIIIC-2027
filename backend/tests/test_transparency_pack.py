@@ -661,3 +661,90 @@ def test_retention_and_ledger_risks_listed():
     risks = "\n".join(r for r in dpia.splitlines() if r.startswith("| R")).lower()
     for phrase in ("gọi lại", "duyệt phương án", "đổi mức", "ghim vị trí", "f02", "t043"):
         assert phrase in risks, phrase
+
+
+# ------------------------------------------------------------------- F28 T050 (phần ghi công), T032, T053
+
+ATTRIBUTION = ROOT / "docs" / "minh-bach" / "ghi-cong.md"
+
+_ATTRIB_OK = """# Ghi công
+
+| Nguồn | Giấy phép | Câu ghi công | Nơi hiển thị | Chuỗi trong mã | Trạng thái |
+|---|---|---|---|---|---|
+| Nền bản đồ | ODbL 1.0 | © OpenStreetMap contributors | `web/src/components/map/basemap.ts` | `OpenStreetMap contributors` | đang dùng |
+| Ranh tỉnh | CC BY-IGO 3.0 | Ranh tỉnh: OCHA | `web/src/components/map/incident-map.tsx` | `CC BY-IGO 3.0` | đang dùng |
+| Lớp ngập vệ tinh | CC BY 4.0 | © Copernicus | chưa có | | chưa dùng; F10 thay ở GĐ1 |
+
+## Rủi ro chủ quyền
+
+Nền chi tiết không chạm Hoàng Sa, Trường Sa: `web/src/lib/config.ts`.
+"""
+
+
+def test_attribution_sources_listed():
+    """AC-F28-18, T053: mỗi nguồn có giấy phép, câu ghi công, nơi hiển thị có thật chứa câu đó; có rủi ro chủ quyền."""
+    assert ATTRIBUTION.exists(), "chưa có docs/minh-bach/ghi-cong.md (F28 T053)"
+    assert tp.attribution_problems(ATTRIBUTION.read_text(encoding="utf-8"), ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("| ODbL 1.0 |", "| MIT |", "giấy phép ODbL"),
+        ("`web/src/components/map/basemap.ts`", "`web/src/khong-co.ts`", "nơi hiển thị phải là tệp có thật"),
+        ("`OpenStreetMap contributors` |", "`Nguồn: bản đồ của đội` |", "không tệp nào ở nơi hiển thị chứa"),
+        ("| © OpenStreetMap contributors |", "|  |", "thiếu câu ghi công"),
+        ("chưa dùng; F10 thay ở GĐ1", "chưa dùng", "không nêu tính năng"),
+        ("| đang dùng |\n| Ranh tỉnh", "| có thể |\n| Ranh tỉnh", "trạng thái 'có thể'"),
+        ("Hoàng Sa, ", "", "không nêu Hoàng Sa"),
+        ("`web/src/lib/config.ts`", "cấu hình bản đồ", "phải trỏ tới tệp có thật"),
+        ("## Rủi ro chủ quyền", "## Ghi chú", "thiếu mục rủi ro chủ quyền"),
+    ],
+)
+def test_attribution_check_catches_gaps(old, new, expected):
+    assert tp.attribution_problems(_ATTRIB_OK, ROOT) == []
+    assert old in _ATTRIB_OK
+    problems = tp.attribution_problems(_ATTRIB_OK.replace(old, new), ROOT)
+    assert any(expected in p for p in problems), problems
+
+
+_DPIA_RISK_OK = f"""# DPIA
+
+## Rủi ro mở
+
+| Mã | Mô tả | Tính năng sửa | Kiểm thử đóng rủi ro | Trạng thái (mở/đóng) |
+|---|---|---|---|---|
+| R1 | Số máy bàn và họ tên có thể lọt qua bộ che, ví dụ "{tp.DPIA_AC13_SAMPLE} 0257 3823 456" | F06 | `backend/tests/test_ledger.py::test_tampering_is_detected` | mở |
+| R2 | Ghi chú tự do vào nhật ký | F02 | `backend/tests/test_ledger.py::test_tampering_is_detected` | đóng |
+"""
+
+
+def test_dpia_open_risks_not_closed_without_test():
+    """AC-F28-13, T032: rủi ro đóng phải dẫn kiểm thử có thật; không 'đã che hết' khi rủi ro che còn mở; trích tin mẫu."""
+    text = (ROOT / "docs" / "minh-bach" / "dpia.md").read_text(encoding="utf-8")
+    assert tp.dpia_risk_problems(text, ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (
+            "`backend/tests/test_ledger.py::test_tampering_is_detected` | đóng",
+            "chưa có | đóng",
+            "R2: ghi đóng mà không dẫn",
+        ),
+        (
+            "test_ledger.py::test_tampering_is_detected` | đóng",
+            "test_ledger.py::test_khong_co` | đóng",
+            "không có trong repo",
+        ),
+        ("| mở |", "| có lẽ |", "R1: trạng thái 'có lẽ'"),
+        ("## Rủi ro mở\n", "## Rủi ro mở\n\nBộ che đã che hết số và tên.\n", "đã che hết"),
+        ("nuoc ngap toi mai roi", "nuoc ngap", "tin mẫu không dấu của AC-F28-13"),
+    ],
+)
+def test_dpia_risk_check_catches_gaps(old, new, expected):
+    assert tp.dpia_risk_problems(_DPIA_RISK_OK, ROOT) == []
+    assert old in _DPIA_RISK_OK
+    problems = tp.dpia_risk_problems(_DPIA_RISK_OK.replace(old, new), ROOT)
+    assert any(expected in p for p in problems), problems
