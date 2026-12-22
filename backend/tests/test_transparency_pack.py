@@ -797,3 +797,97 @@ def test_dpia_risk_check_catches_gaps(old, new, expected):
     assert old in _DPIA_RISK_OK
     problems = tp.dpia_risk_problems(_DPIA_RISK_OK.replace(old, new), ROOT)
     assert any(expected in p for p in problems), problems
+
+
+# ---------------------------------------------------------------------------------------- cơ sở pháp lý của DPIA
+def test_dpia_legal_basis_cites_articles_from_read_sources():
+    """F28 T034, DoD: mọi ô cơ sở pháp lý của DPIA nêu Điều, và Điều đó có ở mục Căn cứ của hồ sơ tự phân loại kèm mức
+    chắc chắn."""
+    dpia = (ROOT / "docs" / "minh-bach" / "dpia.md").read_text(encoding="utf-8")
+    sources = (ROOT / "docs" / "minh-bach" / "tu-phan-loai-ai.md").read_text(encoding="utf-8")
+    assert tp.dpia_legal_basis_problems(dpia, sources) == []
+
+
+_SOURCES_OK = """## Căn cứ
+
+| Văn bản | Điều khoản | Nội dung | Mức chắc chắn | Nguồn |
+|---|---|---|---|---|
+| Luật 91/2025/QH15 (Luật Bảo vệ dữ liệu cá nhân) | Điều 19 khoản 1 điểm a, c | x | gốc | x |
+| Luật 134/2025/QH15 | Điều 14 khoản 1 điểm c | x | gốc | x |
+| Nghị định 356/2025/NĐ-CP | Điều 4 khoản 1 | x | thứ cấp | x |
+"""
+
+_BASIS = "bảo vệ tính mạng (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a)"
+_BASIS_TWO = (
+    "phục vụ (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); nhật ký (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c)"
+)
+_DPIA_BASIS_OK = f"""| Hợp đồng.trường | Loại | Mục đích | Cơ sở pháp lý | Nơi lưu | Thời hạn lưu | Ai được xem | Ra khỏi hệ thống |
+|---|---|---|---|---|---|---|---|
+| `A.phone` | cá nhân | cứu nạn | {_BASIS} | kho | 30 ngày | trực | không |
+| `A.actor` | cá nhân | truy vết | {_BASIS_TWO} | nhật ký | 12 tháng | chỉ huy | không |
+| `A.count` | không phải cá nhân |  |  |  |  |  |  |
+"""
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (
+            _BASIS,
+            "bảo vệ tính mạng (Luật 91/2025/QH15) [chưa xác minh điều khoản]",
+            "`A.phone`: Luật 91/2025/QH15 chưa nêu Điều",
+        ),
+        (_BASIS, "bảo vệ tính mạng", "`A.phone`: không nêu văn bản"),
+        (
+            _BASIS,
+            "x (Luật 91/2025/QH15 Điều 22 khoản 1)",
+            "Điều 22 của Luật 91/2025/QH15 không có ở mục Căn cứ",
+        ),
+        (_BASIS, "x (Luật 99/2025/QH15 Điều 19)", "Luật 99/2025/QH15 không có ở mục Căn cứ"),
+        (
+            _BASIS,
+            "x (Nghị định 356/2025/NĐ-CP Điều 4 khoản 1)",
+            "Nghị định 356/2025/NĐ-CP Điều 4 mới đọc thứ cấp",
+        ),
+        (
+            "(Luật 134/2025/QH15 Điều 14 khoản 1 điểm c)",
+            "(Luật 134/2025/QH15)",
+            "`A.actor`: Luật 134/2025/QH15 chưa nêu Điều",
+        ),
+        ("| `A.count` | không phải cá nhân |  |", "| `A.count` | không phải cá nhân | x |", None),
+    ],
+)
+def test_dpia_legal_basis_check_catches_gaps(old, new, expected):
+    assert tp.dpia_legal_basis_problems(_DPIA_BASIS_OK, _SOURCES_OK) == []
+    assert old in _DPIA_BASIS_OK
+    problems = tp.dpia_legal_basis_problems(_DPIA_BASIS_OK.replace(old, new), _SOURCES_OK)
+    if expected is None:
+        assert problems == []
+    else:
+        assert any(expected in p for p in problems), problems
+
+
+def test_secondary_basis_passes_when_marked():
+    """Văn bản mới đọc thứ cấp vẫn dùng được nếu ô ghi rõ 'thứ cấp' cho người đọc DPIA."""
+    text = _DPIA_BASIS_OK.replace(_BASIS, "x (Nghị định 356/2025/NĐ-CP Điều 4 khoản 1, thứ cấp)")
+    assert tp.dpia_legal_basis_problems(text, _SOURCES_OK) == []
+
+
+def test_check_dpia_reports_unverified_basis(tmp_path, capsys):
+    """Lệnh check --only dpia chạy cả kiểm cơ sở pháp lý: ô chưa nêu Điều làm lệnh thoát mã 7."""
+    out = tmp_path / "minh-bach"
+    shutil.copytree(ROOT / "docs" / "minh-bach", out)
+    dpia = out / "dpia.md"
+    text = dpia.read_text(encoding="utf-8")
+    assert _BASIS_ROW_REAL in text
+    dpia.write_text(
+        text.replace(_BASIS_ROW_REAL, "bảo vệ tính mạng (Luật 91/2025/QH15)", 1), encoding="utf-8"
+    )
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
+    assert "chưa nêu Điều" in capsys.readouterr().out
+
+
+_BASIS_ROW_REAL = (
+    "bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách "
+    "(Luật 91/2025/QH15 Điều 19 khoản 1 điểm a)"
+)
