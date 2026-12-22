@@ -31,7 +31,7 @@ export type GeoSource = GeoCandidate["source"];
 
 export type Priority = Schemas["Priority"];
 /** Kênh tin. Không còn trong OpenAPI vì cổng HTTP chỉ nhận "web"; giữ đủ giá trị cho dữ liệu sự vụ (domain/enums.py). */
-export type Channel = "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
+export type Channel = "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay" | "ra_soat";
 export type SenderKind = Schemas["SenderKind"];
 export type CallbackResult = Schemas["CallbackResult"];
 export type TeamUpdateStatus = TeamUpdateIn["status"];

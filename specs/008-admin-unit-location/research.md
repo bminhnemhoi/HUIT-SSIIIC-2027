@@ -74,7 +74,7 @@ tệp nào trong repo.
 ## R-05. Tọa độ ngoài địa bàn: chia việc
 
 - **Quyết định**: F01 sở hữu `OperatingArea` (dựng từ `operating_provinces`, không biên đệm, theo D7), validator (`specs/001-domain-state-machine/tasks.md`
-  T016) và bản vá ở bước định vị (T018, Vai D): `locate()` nhận vùng, gạt tọa độ ngoài vùng, giải tiếp bằng tên xã,
+  T016) và bản vá ở bước định vị (T018, Vai D; đóng không làm ngày 22/12/2026, xem cập nhật cuối mục): `locate()` nhận vùng, gạt tọa độ ngoài vùng, giải tiếp bằng tên xã,
   không có thì `khong_ro`, ghi `out_of_area` và khoảng cách làm tròn km vào bản ghi `EXTRACT`, không chép tọa độ. F14
   chặn sự vụ ngoài địa bàn và đội ngoài tầm với ở bước đề xuất. F08 viết kiểm thử mức bước định vị (T006) cho hai ca
   AC-F08-10 và AC-F08-11; kiểm thử luồng đầy đủ là `test_out_of_area_pin_becomes_need_info` của F01 (T014 của F01).
@@ -82,6 +82,10 @@ tệp nào trong repo.
   ngày 10/12/2026] có hai lớp chặn (F08 ở đầu vào, F14 ở bước đề xuất).
 - **Phương án đã cân nhắc**: F08 tự thêm khung bao vào `locate()`: bị loại vì sinh định nghĩa thứ hai, trái DoD của
   F01 T016 ("chỉ còn một nguồn khung bao địa bàn trong mã").
+- **Cập nhật 22/12/2026**: mã chốt theo D7 (PR #46) khác đoạn trên: tọa độ ngoài vùng được giữ với `in_area` sai, không
+  bị gạt; `EXTRACT` không có khóa `out_of_area`, lý do "Vị trí ngoài địa bàn — cần xác minh" nằm ở bản ghi chuyển
+  `NORMALISED → NEED_INFO`. Vai A quyết ngày 22/12 không giải tiếp bằng tên xã (F01 T018 đóng): tin còn tên xã cũng vào
+  `NEED_INFO`, vị trí mang sẵn xã để người trực ghim tay. AC-F08-10, AC-F08-11 và FR-007 đã sửa theo.
 
 ## R-06. Nguồn ranh giới xã cho GĐ1
 

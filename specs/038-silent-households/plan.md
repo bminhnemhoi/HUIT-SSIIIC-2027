@@ -47,7 +47,7 @@ Không cần ca promptfoo vì F38 không dùng LLM
 
 **Ràng buộc (Constraints)**: im lặng không bao giờ là an toàn; hàng rà soát không tự tạo hành động (AG3); sự vụ kiểm tra đi
 qua `transition()` và bộ quy tắc của F11 (AG2, I7); không tên, không số thô trên giao diện và nhật ký (AG6); chạy OFFLINE
-(AG7); không sửa enum của F01 khi chủ F01 chưa đồng ý (research.md Q3); không đặt hộ vào hàng sự vụ (#13 mục 6.1)
+(AG7); không sửa enum của F01 khi chủ F01 chưa đồng ý (research.md Q3; chủ F01 đồng ý ngày 22/12/2026); không đặt hộ vào hàng sự vụ (#13 mục 6.1)
 
 **Quy mô/Phạm vi (Scale/Scope)**: một xã; sổ hộ mẫu S1 khoảng 150 hộ; đo hiệu năng trên 2.000 hộ và 500 ô tổng hợp
 
@@ -126,7 +126,7 @@ backend/src/cuunan/households/silence.py       # (mới) tầng vùng
 backend/src/cuunan/households/linking.py       # (mới) gắn sự vụ với hộ
 backend/src/cuunan/api/households.py           # (mới) router các điểm HTTP
 backend/src/cuunan/service/center.py           # thuộc tính households, nhật ký HOUSEHOLD:*, hết hạn trong tick
-backend/src/cuunan/domain/enums.py             # sau khi chủ F01, F10 đồng ý: kênh ra_soat, loại bằng chứng hồ sơ hộ
+backend/src/cuunan/domain/enums.py             # kênh ra_soat (có từ 22/12/2026); loại bằng chứng hồ sơ hộ chờ chủ F10 (#210)
 infra/db/schema.sql                            # ba bảng của F38 (khi F27 bật Postgres)
 data/tools/gen_households.py                   # (mới) sinh sổ hộ mẫu S1 và lớp số nhà
 data/scenarios/S1-dong-dak-lak-2025-11/households.json, building_cells.json  # (mới) dữ liệu tổng hợp

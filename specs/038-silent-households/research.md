@@ -39,6 +39,8 @@ quy tắc xếp ưu tiên?
 "mất liên lạc", `contact_ref = None` (hộ không tự gửi yêu cầu nên không gửi tin trạng thái cho hộ), `source = rules`; rồi đi
 qua đúng đường tạo sự vụ, gắn bằng chứng "hồ sơ hộ" và xếp ưu tiên bằng `triage()` của F11. Kênh của yêu cầu là giá trị mới
 `ra_soat` (đề nghị chủ F01 thêm vào `Channel`); trong lúc chờ, dùng bảng liên kết hộ–sự vụ để nhận ra sự vụ kiểm tra.
+Cập nhật 22/12/2026: chủ F01 đồng ý (Q3), kênh có từ `f8d598b`; bảng liên kết vẫn trỏ sự vụ về hộ. Bằng chứng "hồ sơ hộ"
+chưa có: chủ F10 được hỏi ở #210, trong lúc chờ sự vụ kiểm tra vẫn nhận bằng chứng `bao_cao_doc_lap` như một tin.
 
 **Lý do**: không có lối tắt nào bỏ qua máy trạng thái (I7, nguyên tắc III). Dùng chính bộ quy tắc thì một hộ nằm liệt, mất
 liên lạc trong vùng ngập được luật `R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP` đưa lên P1, và lý do hiện rõ; F38 không tự đặt mức.
@@ -99,11 +101,11 @@ cả khi `tick` chưa chạy.
 |---|---|---|---|
 | Q1 | 12/12 chọn phương án A hay B (#13 mục 11)? | Cả nhóm | A: chỉ slide; F38 làm ở GĐ1 |
 | Q2 | Hạn "ở lại, an toàn", bán kính gắn hộ, ngưỡng tầng vùng | Vai A, sau khi hỏi cán bộ xã | 6 giờ, 100 m, 30 nhà trong 6 giờ |
-| Q3 | Chủ F01 có đồng ý thêm `Channel.RA_SOAT` không? | Minh (F01) | Có; trước đó dùng bảng liên kết để nhận ra sự vụ kiểm tra |
+| Q3 | Chủ F01 có đồng ý thêm `Channel.RA_SOAT` không? | Minh (F01) | **Đã trả lời 22/12/2026 (Minh): Có.** Kênh thêm ở `f8d598b` (PR #207). Loại bằng chứng hồ sơ hộ thuộc F10, hỏi chủ F10 ở #210 |
 | Q4 | Có thêm thư viện lưới lục giác (Apache-2.0) không? | Vai A | Không; dùng lưới vuông 200 m |
 | Q5 | Danh sách hộ thật lấy từ xã nào, theo căn cứ nào? | Vai A (sau Chung kết) | Chưa dùng; chỉ sổ tổng hợp |
 | Q6 | SC-006 chưa đạt trên S1 (quickstart.md bước 4): đổi câu chuyện dữ liệu demo (cụ bà S1-HH-0001 sang "mất liên lạc"), đổi thứ tự R-02 (trạng thái trước cờ), hay giữ và ghi chưa đạt? | Vai A | Giữ, ghi chưa đạt; không sửa dữ liệu hay thứ tự khi chưa có quyết định |
-| Q7 | Độ phân giải "vùng" cho sự vụ khảo sát ô (AC-F38-19) | Minh (F01), cùng Q3 | Tạm dùng `thon_to` với bán kính 142 m (nửa đường chéo ô) |
+| Q7 | Độ phân giải "vùng" cho sự vụ khảo sát ô (AC-F38-19) | Minh (F01), cùng Q3 | **Đã trả lời 22/12/2026 (Minh): dùng `thon_to` với bán kính 142 m** (nửa đường chéo ô), không thêm mức "vùng" vào lõi miền |
 
 ## Số đo
 

@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
-from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
+from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, Role
 from cuunan.domain.households import HouseholdState, StatusSource
 from cuunan.domain.state_machine import Actor
 from cuunan.service import PlanDecision, ReviewDecision
@@ -98,6 +98,8 @@ def test_check_incident_priority_from_rules(center):
     assert row["household_check"] == {"household_id": "H-0001", "label_vi": "Kiểm tra hộ"}
     (link,) = center.households.links_for(iid)
     assert (link.household_id, link.method, link.active) == ("H-0001", "kiem_tra", True)
+    # Kênh riêng cho sự vụ mở từ rà soát hộ (F38 T022, Q3 Vai A duyệt 22/12/2026), không mượn kênh tổng đài
+    assert [r.channel for r in inc.requests] == [Channel.RA_SOAT]
 
 
 def test_second_check_reuses_open_incident(center, commander):
@@ -177,7 +179,9 @@ def test_survey_cell_creates_area_check(client):
     assert inc.triage is not None
     lat, lon = cell_center(cell)
     assert (round(inc.location.lat, 6), round(inc.location.lon, 6)) == (round(lat, 6), round(lon, 6))
-    assert inc.location.resolution.value == "thon_to"  # cấp vùng, không phải nhà
+    # Q7 (Vai A duyệt 22/12/2026): cấp thôn/tổ với bán kính nửa đường chéo ô 200 m, không thêm mức "vùng"
+    assert (inc.location.resolution.value, inc.location.uncertainty_m) == ("thon_to", 142.0)
+    assert [r.channel for r in inc.requests] == [Channel.RA_SOAT]
     (req,) = [e for e in center.ledger if e.action == "HOUSEHOLD:CHECK_REQUESTED"]
     assert req.payload["target"] == cell_id(cell)
     assert center.store.outbox == []

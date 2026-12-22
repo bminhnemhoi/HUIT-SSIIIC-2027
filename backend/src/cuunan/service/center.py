@@ -1929,7 +1929,7 @@ class CommandCenter:
             )
             req = ExtractedRequest(
                 report_id=new_id("kiem-tra"),
-                channel=Channel.HOTLINE,  # chờ F01 thêm kênh ``ra_soat`` (F38 Q3); bảng liên kết nhận ra sự vụ kiểm tra
+                channel=Channel.RA_SOAT,  # F38 Q3, Vai A duyệt 22/12/2026; bảng liên kết vẫn trỏ sự vụ về hộ
                 received_at=now,
                 people_count=household.members,
                 vulnerable=list(household.vulnerable),
@@ -1968,7 +1968,7 @@ class CommandCenter:
                 lat=lat,
                 lon=lon,
                 plus_code=pluscode.encode(lat, lon),
-                # Chưa có độ phân giải "vùng" (F38 Q3): cấp thôn/tổ là gần nhất, không phải một nhà cụ thể
+                # F38 Q7, Vai A duyệt 22/12/2026: cấp thôn/tổ, không thêm mức "vùng" vào lõi miền
                 resolution=LocationResolution.THON_TO,
                 confidence=0.5,
                 uncertainty_m=142.0,  # nửa đường chéo ô 200 m
@@ -1976,7 +1976,7 @@ class CommandCenter:
             )
             req = ExtractedRequest(
                 report_id=new_id("khao-sat"),
-                channel=Channel.HOTLINE,  # như sự vụ kiểm tra hộ: chờ kênh ``ra_soat``
+                channel=Channel.RA_SOAT,  # như sự vụ kiểm tra hộ
                 received_at=now,
                 hazards=[Hazard.NUOC_DANG] if self.silence.in_flood(value) else [Hazard.KHAC],
                 contact_ref=None,

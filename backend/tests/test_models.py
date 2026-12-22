@@ -172,10 +172,11 @@ def test_citizen_message_ticket_format_and_automated_label():
 # bằng ``OperatingArea.contains``; tọa độ được giữ để người trực thấy, tin bị coi là thiếu vị trí (hỏi lại người dân)
 # và vị trí không dùng để điều đội. Chỉ tọa độ ngoài lãnh thổ Việt Nam mới bị validator chặn.
 def test_out_of_area_coordinates_flagged_with_ask_back():
-    from cuunan.geo.area import OperatingArea
+    from cuunan.geo.area import operating_area
 
-    # khung bao: vĩ độ nhỏ, kinh độ nhỏ, vĩ độ lớn, kinh độ lớn
-    area = OperatingArea(boxes=((12.15, 107.45, 13.75, 109.50),))
+    # Địa bàn Đắk Lắk dựng từ danh bạ đơn vị hành chính như lúc chạy (F01 T013), không dựng khung tay trong kiểm thử.
+    area = operating_area(["Đắk Lắk"])
+    assert area.boxes, "không nạp được địa bàn Đắk Lắk từ danh bạ đơn vị hành chính"
     base = {
         "report_id": "m1",
         "channel": Channel.ZALO,
@@ -405,6 +406,64 @@ def test_contract_rejects_well_formed_but_wrong_meaning(name):
     cls, valid, wrong = _contract(name)
     with pytest.raises(ValidationError):
         cls(**{**valid, **wrong})
+
+
+def test_proposed_action_accepts_mode_change():
+    """AC-F01-27 (F01 T052, phần DOI_CHE_DO): đề xuất đổi chế độ của người chỉ huy được nhận; loại hành động không có
+    trong danh sách vẫn bị từ chối. Kênh ``ra_soat`` (AC-F01-28) chờ F38 câu hỏi Q3."""
+    from cuunan.domain.enums import Role
+    from cuunan.domain.models import ProposedAction
+
+    change = ProposedAction(
+        action="DOI_CHE_DO",
+        actor_kind=ActorKind.HUMAN,
+        actor_id="cb-chihuy-01",
+        actor_role=Role.CHI_HUY,
+        payload={
+            "from_mode": "ONLINE",
+            "to_mode": "OFFLINE",
+            "direction": "ha",
+            "reason": "mất mạng diện rộng",
+        },
+    )
+    assert change.action == "DOI_CHE_DO"
+    with pytest.raises(ValidationError, match="action"):
+        ProposedAction(
+            action="XOA_NHAT_KY",  # type: ignore[arg-type]
+            actor_kind=ActorKind.HUMAN,
+            actor_id="cb-chihuy-01",
+            actor_role=Role.CHI_HUY,
+        )
+
+
+def test_channel_has_household_review():
+    """AC-F01-28 (F01 T052; F38 câu hỏi Q3, Vai A duyệt 22/12/2026): kênh ``ra_soat`` cho sự vụ mở từ rà soát hộ.
+
+    Tin kênh ``ra_soat`` dựng được ``RawMessage``; từ vựng kênh của lõi miền, lược đồ lưu trữ, kiểu dữ liệu của giao
+    diện (viết tay và sinh từ OpenAPI) và nhãn tiếng Việt là cùng một tập, nên thêm kênh ở một nơi mà quên nơi khác thì đỏ.
+    """
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+
+    def values(path: str, pattern: str, item: str) -> set[str]:
+        text = (root / path).read_text(encoding="utf-8")
+        m = re.search(pattern, text, re.S)
+        assert m, f"không thấy từ vựng kênh trong {path}"
+        return set(re.findall(item, m.group(1), re.M))
+
+    msg = RawMessage(channel="ra_soat", received_at=T0, text="kiểm tra hộ theo sổ")
+    assert msg.channel is Channel.RA_SOAT
+    core = {c.value for c in Channel}
+    assert "ra_soat" in core
+    storage = values("infra/db/schema.sql", r"CREATE TYPE channel AS ENUM \(([^)]*)\)", r"'([a-z_]+)'")
+    web_types = values("web/src/lib/api/types.ts", r"export type Channel = ([^;]+);", r'"([a-z_]+)"')
+    generated = values("web/src/lib/api/schema.d.ts", r"\bChannel: ([^;]+);", r'"([a-z_]+)"')
+    labels = values(
+        "web/src/lib/vocab.ts", r"CHANNEL_VI: Record<Channel, string> = \{([^}]*)\}", r"^\s*([a-z_]+):"
+    )
+    assert core == storage == web_types == generated == labels
 
 
 class TestNewSemanticChecks:
