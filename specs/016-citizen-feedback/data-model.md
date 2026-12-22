@@ -102,6 +102,7 @@ chỉ đọc `last_seen = {at, battery_pct, low_battery, source}`; `low_battery`
 | Bảng | Cột chính | Chỉ mục |
 |---|---|---|
 | `citizen_outbox` | `item_id`, `idempotency_key`, `incident_id`, `contact_ref`, `channel`, `template_id`, `template_version`, `body`, `status`, `attempts`, `next_attempt_at` | Duy nhất `idempotency_key`; `(status, next_attempt_at)` cho tiến trình gửi |
+| | Cập nhật 22/12 (T039): thêm `seq` (thứ tự vào hàng), `claimed_at` (giờ một tiến trình gửi giữ dòng), `fallback_used`, `simulated` và `item` (bản đầy đủ của dòng, nguồn khi đọc); cột nội dung tên là `body_vi`. Không khóa ngoại tới `incident` hay `pii.contact`, vì kho sự vụ và kho số lúc chạy còn ở SQLite | Duy nhất `idempotency_key`; `(status, next_attempt_at)` |
 | `citizen_reply` | các trường của `CitizenReply` | `(contact_ref, received_at)` |
 | `incident_last_seen` | các trường của `LastSeen` | Khóa chính `incident_id` |
 | `reply_prompt` | `incident_id`, `contact_ref`, `template_id`, `sent_at` | `(contact_ref, sent_at)`: biết hệ thống vừa hỏi ai, để định tuyến câu trả lời |

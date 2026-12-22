@@ -42,6 +42,21 @@ Cập nhật 19/12 (Claude, Minh chưa rà), bản bộ nhớ ở `backend/src/c
   "Tin tu dong. Khan cap goi 112." (câu Vai A đã duyệt cho tin điểm danh ngày 19/12). Bộ nối SMS gửi trường này.
 - **Khóa.** Tiến trình gọi `MemoryOutbox` dưới khóa của kho, nên kho SQLite giữ hàng đợi qua lần tắt máy. Dòng đang gửi
   dở (`dang_gui`) về `cho_gui` khi nạp lại: có thể gửi lại một lần. Bản Postgres (T039) mới khóa được đúng một lần.
+
+Cập nhật 22/12 (Claude, Minh chưa rà), bản Postgres ở `backend/src/cuunan/comms/pg_outbound.py`, bảng `citizen_outbox`
+của `infra/db/schema.sql`:
+
+- **Cùng giao diện với bản bộ nhớ** (`add`, `items`, `save`, `due`), nên `OutboundWorker` chạy nguyên vẹn; thêm `add_all`
+  ghi mọi tin của một lần chuyển trạng thái trong một giao dịch.
+- **Giữ dòng.** `due` chọn dòng đến hạn bằng `FOR UPDATE SKIP LOCKED` và đổi sang `dang_gui` kèm `claimed_at` trong cùng một
+  câu lệnh: hai tiến trình gửi không lấy cùng một dòng, dòng đang bị khóa thì bỏ qua chứ không chờ.
+- **Tiến trình dừng giữa chừng.** Dòng `dang_gui` giữ quá `CLAIM_LEASE` (2 phút) được tiến trình khác lấy lại; dòng `da_gui`
+  không bao giờ bị lấy lại. Còn một khe: tiến trình dừng sau khi bộ nối nhận tin mà trước khi ghi `da_gui` thì tin đó được
+  gửi lại một lần. Bộ nối nhận cả khóa chống gửi trùng, nên bộ nối thật (F30) bỏ được lần lặp.
+- **Giờ** theo đồng hồ của ứng dụng (giờ kịch bản khi phát lại), không theo `now()` của CSDL.
+- **Quyền.** Tài khoản ứng dụng đọc, thêm, sửa; không xóa được dòng.
+- **Chưa có:** tin vào hàng trong cùng giao dịch với lần đổi trạng thái của sự vụ, vì kho sự vụ lúc chạy còn ở SQLite.
+  Khi kho sự vụ chuyển sang Postgres (F27), hai việc dùng chung giao dịch của `add_all`.
 - **Bàn trực đọc** `GET /api/outbox/delivery?status=chua_gui_duoc`. Mỗi dòng gồm mã phiếu, mã mẫu, kênh, trạng thái, số
   lượt, đã rơi về SMS chưa, và `simulated` (bộ nối giả lập, hiện nhãn "mô phỏng"), kèm số dòng theo trạng thái. Không có
   khóa liên lạc, số hay nội dung tin. Quyền `outbox.read`.

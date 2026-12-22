@@ -1,0 +1,211 @@
+"""F16 T037: hàng đợi tin ra trên CSDL thí điểm Postgres (contracts/outbound-queue.md, data-model.md mục 3).
+
+Chạy bằng tài khoản đăng nhập của ứng dụng (``cuunan_app_login``) trên một CSDL nhân từ CSDL mẫu đã nạp
+``infra/db/schema.sql`` (xem ``tests/pilot_db.py``). Thiếu ``CUUNAN_DB_URL`` hoặc ``CUUNAN_DB_ADMIN_URL`` thì bỏ qua; job
+``pilot-db`` của CI đặt ``CUUNAN_REQUIRE_PILOT=1`` nên ở đó không được bỏ qua.
+
+Bộ nối là bản giả lập: không mạng, không số thật. Đồng hồ là đồng hồ giả của ``conftest``; hàng đợi so giờ theo đồng hồ của
+ứng dụng truyền vào, không theo ``now()`` của CSDL.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Callable
+
+import pytest
+
+from cuunan.comms.outbound import OutboundItem, OutboundWorker, SendOutcome
+from cuunan.comms.pg_outbound import CLAIM_LEASE, PgOutbox
+from cuunan.comms.templates import render
+from cuunan.domain.enums import Channel
+from tests.conftest import T0, Clock
+from tests.pilot_db import requires_pilot
+
+pytestmark = requires_pilot
+
+
+class ProcessStopped(BaseException):
+    """Tiến trình gửi bị dừng ngang (tắt máy, bị giết): không phải ``Exception`` nên tiến trình gửi không bắt được."""
+
+
+class CountingAdapter:
+    """Bộ nối giả lập đếm số lần mỗi tin tới nơi. ``stop_at``: lượt gửi thứ mấy thì tiến trình bị dừng ngang, trước khi
+    tin của lượt đó đi. ``interleave``: việc chạy chen vào ngay trước lượt gửi đầu tiên."""
+
+    simulated = True
+
+    def __init__(self, channel: Channel, *, stop_at: int | None = None) -> None:
+        self.channel = channel
+        self.stop_at = stop_at
+        self.calls = 0
+        self.delivered: Counter[str] = Counter()
+        self.interleave: Callable[[], object] | None = None
+
+    def send(self, item: OutboundItem) -> SendOutcome:
+        if self.interleave is not None:
+            run, self.interleave = self.interleave, None
+            run()
+        self.calls += 1
+        if self.stop_at is not None and self.calls == self.stop_at:
+            raise ProcessStopped
+        self.delivered[item.idempotency_key] += 1
+        return "da_gui"
+
+
+def _rows(n: int) -> list[OutboundItem]:
+    rows = []
+    for i in range(n):
+        msg = render("DOI_DANG_DEN", ticket=f"T{i:05d}", channel=Channel.ZALO, contact_ref=f"ref-{i}")
+        rows.append(
+            OutboundItem(
+                item_id=f"out-{i}",
+                idempotency_key=f"key-{i}",
+                message=msg,
+                status="cho_gui",
+                next_attempt_at=T0,
+                incident_id=f"inc-{i}",
+            )
+        )
+    return rows
+
+
+def _worker(
+    outbox: PgOutbox, adapter: CountingAdapter, clock: Clock, failed: list[OutboundItem]
+) -> OutboundWorker:
+    return OutboundWorker(
+        outbox,  # pyright: ignore[reportArgumentType]  # cùng giao diện với MemoryOutbox
+        {Channel.ZALO: adapter},
+        clock=clock,
+        can_sms=lambda ref: False,
+        on_failed=failed.append,
+    )
+
+
+def test_outbox_survives_restart_pg(pilot_db):
+    """Tiến trình gửi bị dừng ngang ở tin thứ 8 trên 20. Tiến trình mới mở kết nối mới: tin đã gửi không gửi lại; tin bị
+    giữ dở được nhận lại sau hạn giữ; mỗi tin tới nơi đúng một lần."""
+    clock = Clock()
+    first = PgOutbox(pilot_db.url)
+    for row in _rows(20):
+        assert first.add(row)
+    assert not first.add(_rows(1)[0].model_copy(update={"item_id": "out-lan-hai"}))  # khóa chống gửi trùng
+    assert len(first.items()) == 20
+
+    stopped = CountingAdapter(Channel.ZALO, stop_at=8)
+    failed: list[OutboundItem] = []
+    with pytest.raises(ProcessStopped):
+        _worker(first, stopped, clock, failed).run_once()
+    first.close()  # tiến trình chết: kết nối mất, không dọn gì
+
+    second = PgOutbox(pilot_db.url)  # khởi động lại
+    statuses = Counter(item.status for item in second.items())
+    assert statuses == {"da_gui": 7, "dang_gui": 13}
+
+    resumed = CountingAdapter(Channel.ZALO)
+    worker = _worker(second, resumed, clock, failed)
+    assert worker.run_once() == 0  # còn trong hạn giữ của tiến trình cũ: chưa ai được lấy
+    clock.advance(seconds=CLAIM_LEASE.total_seconds() + 1)
+    assert worker.run_once() == 13
+
+    delivered = stopped.delivered + resumed.delivered
+    assert set(delivered) == {f"key-{i}" for i in range(20)}
+    assert all(count == 1 for count in delivered.values())
+    assert all(item.status == "da_gui" for item in second.items())
+    assert not failed
+    second.close()
+
+
+def test_two_workers_never_take_the_same_row_pg(pilot_db):
+    """Hai tiến trình gửi, hai kết nối, cùng một bảng: tiến trình thứ hai chạy chen vào giữa lượt gửi của tiến trình thứ
+    nhất. Dòng đang được một bên giữ thì bên kia bỏ qua (khóa dòng bỏ qua dòng đang khóa); mỗi tin tới nơi đúng một lần."""
+    clock = Clock()
+    one, two = PgOutbox(pilot_db.url, batch=5), PgOutbox(pilot_db.url, batch=5)
+    for row in _rows(12):
+        assert one.add(row)
+    failed: list[OutboundItem] = []
+    first_adapter, second_adapter = CountingAdapter(Channel.ZALO), CountingAdapter(Channel.ZALO)
+    first, second = _worker(one, first_adapter, clock, failed), _worker(two, second_adapter, clock, failed)
+
+    first_adapter.interleave = second.run_once
+    assert first.run_once() == 5
+    assert second_adapter.calls == 5  # tiến trình thứ hai lấy đúng năm dòng khác
+    assert first.run_once() + second.run_once() == 2
+
+    delivered = first_adapter.delivered + second_adapter.delivered
+    assert set(delivered) == {f"key-{i}" for i in range(12)}
+    assert all(count == 1 for count in delivered.values())
+    assert not set(first_adapter.delivered) & set(second_adapter.delivered)
+    one.close()
+    two.close()
+
+
+def test_a_claim_is_atomic_and_skips_locked_rows_pg(pilot_db):
+    """``due`` giữ dòng ngay trong câu lệnh chọn: kết nối khác gọi ngay sau, chưa ai ghi gì thêm, cũng không thấy lại các
+    dòng đó. Dòng mà một tiến trình khác đang khóa (giao dịch chưa xác nhận) thì bị bỏ qua, không phải chờ."""
+    one, two = PgOutbox(pilot_db.url, batch=4), PgOutbox(pilot_db.url)
+    for row in _rows(10):
+        assert one.add(row)
+    first = [item.item_id for item in one.due(T0, [Channel.ZALO])]
+    assert first == [f"out-{i}" for i in range(4)]
+
+    holder = pilot_db.connect()
+    try:
+        holder.run("START TRANSACTION")
+        holder.run("SELECT item_id FROM cuunan.citizen_outbox WHERE item_id = 'out-4' FOR UPDATE")
+        two.con.run("SET statement_timeout = 3000")  # chờ khóa thì hỏng sau 3 giây thay vì treo
+        second = [item.item_id for item in two.due(T0, [Channel.ZALO])]
+        assert second == [f"out-{i}" for i in range(5, 10)]
+        holder.run("ROLLBACK")
+    finally:
+        holder.close()
+    assert [item.item_id for item in two.due(T0, [Channel.ZALO])] == ["out-4"]
+    assert {item.status for item in one.items()} == {"dang_gui"}
+    one.close()
+    two.close()
+
+
+def test_messages_of_one_transition_are_written_together_pg(pilot_db):
+    """Các tin của một lần chuyển trạng thái vào hàng trong một giao dịch: một dòng hỏng thì không dòng nào được ghi."""
+    outbox = PgOutbox(pilot_db.url)
+    good, other = _rows(2)
+    broken = other.model_copy(update={"item_id": good.item_id})  # trùng khóa chính
+    with pytest.raises(Exception, match="citizen_outbox"):
+        outbox.add_all([good, broken])
+    assert outbox.items() == []
+    assert outbox.add_all(_rows(2)) == 2
+    assert [item.item_id for item in outbox.items()] == ["out-0", "out-1"]
+    outbox.close()
+
+
+def test_retry_and_fallback_state_round_trips_pg(pilot_db):
+    """Mọi trường của dòng (số lượt, giờ thử lại, kênh sau khi rơi về SMS, nhãn mô phỏng, bản SMS) đọc lại đúng như đã
+    ghi; ứng dụng không xóa được dòng nào."""
+    from pg8000.exceptions import DatabaseError
+
+    outbox = PgOutbox(pilot_db.url)
+    [row] = _rows(1)
+    assert outbox.add(row.model_copy(update={"sms": "Doi cuu ho dang den. Tin tu dong. Khan cap goi 112."}))
+    sms = row.message.model_copy(update={"channel": Channel.SMS})
+    changed = row.model_copy(
+        update={
+            "message": sms,
+            "status": "cho_gui",
+            "attempts": 3,
+            "fallback_used": True,
+            "simulated": True,
+            "next_attempt_at": T0.replace(minute=17),
+            "sms": "Doi cuu ho dang den. Tin tu dong. Khan cap goi 112.",
+        }
+    )
+    outbox.save(changed)
+    assert outbox.items() == [changed]
+    assert outbox.due(T0, [Channel.ZALO]) == []  # kênh đã đổi sang SMS, chưa tới giờ
+    assert [i.item_id for i in outbox.due(T0.replace(minute=17), [Channel.SMS])] == [row.item_id]
+    outbox.close()
+    con = pilot_db.connect()  # tài khoản của ứng dụng
+    try:
+        with pytest.raises(DatabaseError):
+            con.run("DELETE FROM cuunan.citizen_outbox")
+    finally:
+        con.close()

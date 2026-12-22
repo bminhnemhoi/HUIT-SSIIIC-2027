@@ -462,6 +462,31 @@ CREATE TABLE notification (
   delivery_status  text NOT NULL DEFAULT 'cho_gui' CHECK (delivery_status IN ('cho_gui', 'da_gui', 'loi'))
 );
 
+-- Hàng đợi tin ra của F16 GĐ1 (specs/016-citizen-feedback/data-model.md mục 3, contracts/outbound-queue.md), dùng lúc
+-- chạy bởi backend/src/cuunan/comms/pg_outbound.py. Tiến trình gửi giữ dòng bằng FOR UPDATE SKIP LOCKED và claimed_at;
+-- dòng "dang_gui" quá hạn giữ thì tiến trình khác lấy lại. Cột item là bản đầy đủ của dòng (OutboundItem), các cột
+-- khác để lọc. Không khóa ngoại tới incident hay pii.contact: kho sự vụ và kho số điện thoại lúc chạy còn ở SQLite,
+-- tin chỉ mang khóa liên lạc, không số thô. Ứng dụng không có quyền xóa dòng (xem phần quyền cuối tệp).
+CREATE TABLE citizen_outbox (
+  seq              bigint GENERATED ALWAYS AS IDENTITY UNIQUE,         -- thứ tự vào hàng
+  item_id          text PRIMARY KEY,
+  idempotency_key  text NOT NULL UNIQUE,                               -- sha256(liên hệ | sự vụ | mẫu | lần chuyển)
+  incident_id      text,
+  contact_ref      text,
+  channel          channel NOT NULL,                                   -- đổi sang 'sms' khi rơi về SMS
+  template_id      text NOT NULL CHECK (template_id ~ '^[A-Z][A-Z0-9_]*$'),
+  template_version integer CHECK (template_version >= 1),
+  body_vi          text NOT NULL CHECK (length(body_vi) <= 500),
+  status           text NOT NULL CHECK (status IN ('cho_gui', 'dang_gui', 'da_gui', 'chua_gui_duoc')),
+  attempts         smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+  next_attempt_at  timestamptz NOT NULL,
+  claimed_at       timestamptz,                                        -- giờ một tiến trình gửi giữ dòng
+  fallback_used    boolean NOT NULL DEFAULT false,
+  simulated        boolean NOT NULL DEFAULT false,                     -- bàn trực hiện nhãn "mô phỏng"
+  item             jsonb NOT NULL
+);
+CREATE INDEX citizen_outbox_due ON citizen_outbox (status, next_attempt_at);
+
 -- -----------------------------------------------------------------------------
 -- 9b. Điểm danh an toàn (F32, specs/032-safety-check-in/data-model.md mục 3). Lúc chạy dùng kho SQLite của
 --     backend/src/cuunan/store/sqlite.py; các bảng này là hợp đồng lưu trữ khi F27 bật Postgres. Không cột nào chứa số
