@@ -134,6 +134,17 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile --ignore-scripts
           pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
+      # F28 T017: bảng phụ thuộc đã cam kết (docs/minh-bach/phu-thuoc.md, phu-thuoc.json) phải khớp hai tệp khóa và giấy
+      # phép đã cài. Gói cần duyệt hay chưa xác định ở nhóm sản phẩm phải có lý do đã ký trong giay-phep-anh-xa.json.
+      # Lệch thì thoát 5, in tên gói và lệnh sinh lại; thiếu lý do thì thoát 2. Bảng có cả gói phát triển nên danh sách
+      # giấy phép Node lấy đủ, không --prod. Gói chỉ có trên một số nền tảng lấy giấy phép từ bảng ánh xạ (research.md R3),
+      # nên máy Linux của CI và máy Windows sinh cùng một bảng.
+      - name: Bảng phụ thuộc của gói minh bạch (F28)
+        if: hashFiles('web/pnpm-lock.yaml') != ''
+        shell: bash
+        run: |
+          (cd web && pnpm licenses list --json > "$RUNNER_TEMP/node-licenses.json")
+          uv run --frozen --all-extras --project backend python tools/transparency_pack.py check --only deps --node-licenses "$RUNNER_TEMP/node-licenses.json"
 
   specs:
     name: cấu trúc spec (Spec Kit, FEATURES.md mục 5)
