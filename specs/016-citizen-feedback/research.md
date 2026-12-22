@@ -100,7 +100,7 @@ sau khi điền khe dài nhất. Không sinh tự động bằng cách cắt: ki
 | Trước sửa GĐ0 (đo khi viết spec, 10/12/2026) | `c100e01` | 1 (mẫu `DA_GIAO_DOI` lúc `ASSIGNED`) | Có | Không (chưa có đường trả lời) |
 | Trước sửa GĐ0 (T001, trên commit tích hợp) | `1914888` (11/12/2026, laptop demo) | 1 | Có | Không |
 | Sau sửa GĐ0 (đo một phần: PR #76, chưa có #67) | `7117782` (11/12/2026) | 1 (câu `DA_GIAO_DOI` mới nằm ở #67) | Có | Có |
-| Sau sửa GĐ0 (T054, sau khi #67 và #76 gộp) | | | | |
+| Sau sửa GĐ0 (T054, sau khi #67 và #76 gộp) | `929f23f` (22/12/2026, laptop của Minh, OFFLINE) | 0 | Có | Có (`citizen_reply`; theo quyết định Vai A ngày 16/12, câu "an toàn" vào hàng duyệt và người trực đóng) |
 
 Cách đo ở quickstart.md bước 2.
 
@@ -132,6 +132,43 @@ phút cho tra cứu và trả lời cộng lại; vượt thì khóa 5 phút, tr
 
 **Lý do**: một tiến trình API cho một xã là đủ; không thêm dịch vụ. Địa chỉ IP băm nên không lưu dữ liệu cá nhân thô.
 
+## R-11 Số đo SC-004 và SC-005 (T057, GĐ1)
+
+Cách đo: `backend/tests/test_f16_success_criteria.py`. Mã được đo: `118ba91`, nhánh `feat/f16-templates` (#200) sau khi
+gộp nhánh tích hợp. Đo ngày 22/12/2026 trên laptop của Minh. Bộ câu do Claude viết trước khi chạy; Minh chưa rà.
+
+| Tiêu chí | Bộ đo | Kết quả | So với mục tiêu |
+|---|---|---|---|
+| SC-004 | 30 câu trả lời ngắn tổng hợp theo danh sách từ khóa ở spec mục Giả định, có biến thể hoa thường, có dấu hoặc không, khoảng trắng thừa, kênh Zalo hoặc SMS. Ba tình huống: A, 14 câu trả lời câu hỏi lại khi sự vụ `STALE`; B, 8 câu trả lời câu hỏi pin; C, 4 cặp (8 câu) khi cùng số có hai sự vụ đang mở | 30/30. A: 14/14 về đúng sự vụ. B: 8/8 về đúng sự vụ, ghi đúng phần trăm pin. C: 4/4 câu đầu được hỏi lại kèm đủ hai mã phiếu, 4/4 mã được chọn về đúng sự vụ. 0 sự vụ mới, 0 tin mới, 0 lần gộp | Đạt `[Mục tiêu]` 100% |
+| SC-005 | 5 hạt giống × 200 tin `DOI_DANG_DEN` qua tiến trình gửi thật. Bộ nối giả lập lỗi tạm thời mỗi lượt với xác suất 0,2; tỉ lệ lỗi thật 0,170 đến 0,222 theo hạt giống, chung là 250/1.250 lượt = 0,200. Tiến trình gửi thứ hai chạy chen vào giữa mỗi lượt gửi của tiến trình thứ nhất | 1.000/1.000 tin tới đúng một lần. 0 tin tới hai lần, 0 tin "chưa gửi được", 0 tin phải rơi về SMS | Đạt `[Mục tiêu]` 100% |
+
+Phép đo có bắt được lỗi không: 7 lượt cố ý phá, mỗi lượt sửa một chỗ trong mã, đều làm kiểm thử đỏ.
+
+- Cổng tiếp nhận bỏ qua bộ định tuyến: 26/26 ca SC-004 đỏ.
+- Không bỏ dấu trước khi so từ khóa: 8 ca có dấu đỏ.
+- Không hỏi lại khi có hai sự vụ: 4/4 ca tình huống C đỏ.
+- Mẫu pin không nhận khoảng trắng trước "%": ca " 20 % " đỏ.
+- Không đánh dấu "đang gửi" khi lấy tin: 5/5 hạt giống đỏ, vì tin bị gửi hai lần. Lượt đầu dùng hai luồng thật thì lỗi
+  này sống sót, vì hai luồng không chen nhau đúng lúc. Phép đo đã đổi sang cho tiến trình thứ hai chạy chen vào một cách
+  tất định.
+- Tin đã gửi vẫn để "chờ gửi": 5/5 đỏ.
+- Không thử lại khi lỗi tạm thời: 5/5 đỏ.
+
+Giới hạn:
+
+- **Ngoài danh sách từ khóa (Q5).** Bộ 30 câu chỉ gồm dạng trong danh sách. Đo thêm 8 dạng ngoài danh sách: "Còn nha",
+  "còn ạ", "an toàn rồi ạ", "đã an toàn rồi", "pin còn 15%", "15 phần trăm", "ok", "Cảm ơn".
+  - 0/8 được hiểu là câu trả lời.
+  - 8/8 đi qua cổng tiếp nhận như tin thường và gộp vào đúng sự vụ của người báo; 0 sự vụ mới.
+  - Hệ quả: "an toàn rồi ạ" không vào hàng duyệt "đã an toàn", "pin còn 15%" không ghi "lần cuối thấy".
+  - Đây là dữ liệu cho Vai C và Luân khi trả lời Q5. Kiểm thử
+    `test_reply_outside_the_keyword_list_never_opens_an_incident` giữ điều kiện "không sinh sự vụ mới" cả khi danh sách
+    được mở rộng.
+- **Bản bộ nhớ của hàng đợi.** SC-005 đo trên hàng đợi trong bộ nhớ. Khi tắt máy giữa lúc gửi, dòng "đang gửi" có thể
+  được gửi lại một lần (contracts/outbound-queue.md); bản Postgres (T039) chưa làm.
+- **Chỉ lỗi tạm thời.** Bộ nối giả lập chỉ lỗi tạm thời. Lỗi hẳn và bộ nối treo lâu không nằm trong phép đo này; lỗi hẳn
+  có kiểm thử riêng ở `test_outbound_queue.py`.
+
 ## Câu hỏi chờ người khác trả lời
 
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định nếu chưa có |
@@ -140,4 +177,4 @@ phút cho tra cứu và trả lời cộng lại; vượt thì khóa 5 phút, tr
 | Q2 | Ngưỡng "pin yếu" và khung chờ câu hỏi pin | Vai A | 20%, 10 phút. Đã trả lời 19/12/2026: Vai A duyệt 20%, hỏi tối đa một lần mỗi sự vụ |
 | Q3 | Bot Zalo của đội có gửi tin chủ động ngoài cửa sổ trả lời được không? | Luân, Minh (#2) | Không; ngoài cửa sổ thì rơi về SMS |
 | Q4 | Mẫu tin chủ động của nhà cung cấp nhắn tin có được duyệt trước Chung kết không? | Vai A (F30) | Không; chạy bản giả lập có nhãn "mô phỏng" |
-| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định |
+| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11 |
