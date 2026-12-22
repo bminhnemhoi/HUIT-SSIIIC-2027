@@ -324,20 +324,22 @@ void main() {
              + ripple(g, 4.3, vec2(-0.16, 0.10), grain) * 0.026
              + ripple(g2, 1.9, vec2(0.34, -0.12), grain) * 0.034
              + ripple(g, 0.85, vec2(-0.5, -0.22), grain) * 0.036;
-  slope *= 0.55 + 0.85 * gust;
+  slope *= mix(0.7 + 2.0 * gust, 0.55 + 0.85 * gust, wide);
   vec3 n = normalize(vec3(slope, 1.0));
   // Phù sa: chỗ nông ánh nâu, chỗ sâu sẫm hẳn. Nước luôn tối hơn đất khô để không lẫn với đất trống.
-  vec3 col = mix(vec3(0.520, 0.405, 0.255), vec3(0.385, 0.290, 0.172), smoothstep(0.1, 2.4, w));
+  float deep = smoothstep(0.1, 2.4, w);
+  vec3 col = mix(mix(vec3(0.400, 0.310, 0.195), vec3(0.250, 0.195, 0.122), deep),
+                 mix(vec3(0.520, 0.405, 0.255), vec3(0.385, 0.290, 0.172), deep), wide);
   col *= 0.90 + 0.20 * vnoise(q / 160.0);
   float sh = shade(vWorld + vec3(0.0, 0.0, 0.1));
   col *= mix(0.62, 1.0, sh);
   // Phản chiếu trời: nhìn xiên thì sáng như gương, nhìn thẳng xuống thì thấy màu phù sa.
   vec3 r = reflect(-v, n);
-  // Nước đục nhuộm ấm cả phần phản chiếu; để trời xám nguyên thì mặt nước trông như nhựa đường.
-  vec3 sky = skyAt(r, vWorld) * vec3(1.0, 0.945, 0.845);
+  // Nhìn gần thì giữ nguyên màu trời: phản chiếu cùng tông nâu với phù sa sẽ trông như bãi cát. Nhìn xa mới nhuộm ấm.
+  vec3 sky = skyAt(r, vWorld) * mix(vec3(0.93, 0.97, 1.0), vec3(1.0, 0.945, 0.845), wide);
   float fres = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
   // Mức phản chiếu nền đủ cao để nhìn từ trên xuống vẫn ra mặt nước, không ra bùn.
-  float mirror = clamp(mix(0.22, 0.25, wide) + fres * 1.05, 0.0, 0.82);
+  float mirror = clamp(mix(0.14, 0.25, wide) + fres * mix(1.6, 1.05, wide), 0.0, mix(0.92, 0.82, wide));
   col = mix(col, sky, mirror * mix(0.55, 1.0, sh));
   float glint = max(dot(r, uSun), 0.0);
   float spec = pow(glint, 420.0) * 1.6 + pow(glint, 40.0) * 0.22;
