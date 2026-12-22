@@ -14,9 +14,9 @@ from collections import Counter
 from collections.abc import Callable
 
 import pytest
-from cuunan.comms.pg_outbound import CLAIM_LEASE, PgOutbox
 
 from cuunan.comms.outbound import OutboundItem, OutboundWorker, SendOutcome
+from cuunan.comms.pg_outbound import CLAIM_LEASE, PgOutbox
 from cuunan.comms.templates import render
 from cuunan.domain.enums import Channel
 from tests.conftest import T0, Clock
@@ -136,6 +136,31 @@ def test_two_workers_never_take_the_same_row_pg(pilot_db):
     assert set(delivered) == {f"key-{i}" for i in range(12)}
     assert all(count == 1 for count in delivered.values())
     assert not set(first_adapter.delivered) & set(second_adapter.delivered)
+    one.close()
+    two.close()
+
+
+def test_a_claim_is_atomic_and_skips_locked_rows_pg(pilot_db):
+    """``due`` giữ dòng ngay trong câu lệnh chọn: kết nối khác gọi ngay sau, chưa ai ghi gì thêm, cũng không thấy lại các
+    dòng đó. Dòng mà một tiến trình khác đang khóa (giao dịch chưa xác nhận) thì bị bỏ qua, không phải chờ."""
+    one, two = PgOutbox(pilot_db.url, batch=4), PgOutbox(pilot_db.url)
+    for row in _rows(10):
+        assert one.add(row)
+    first = [item.item_id for item in one.due(T0, [Channel.ZALO])]
+    assert first == [f"out-{i}" for i in range(4)]
+
+    holder = pilot_db.connect()
+    try:
+        holder.run("START TRANSACTION")
+        holder.run("SELECT item_id FROM cuunan.citizen_outbox WHERE item_id = 'out-4' FOR UPDATE")
+        two.con.run("SET statement_timeout = 3000")  # chờ khóa thì hỏng sau 3 giây thay vì treo
+        second = [item.item_id for item in two.due(T0, [Channel.ZALO])]
+        assert second == [f"out-{i}" for i in range(5, 10)]
+        holder.run("ROLLBACK")
+    finally:
+        holder.close()
+    assert [item.item_id for item in two.due(T0, [Channel.ZALO])] == ["out-4"]
+    assert {item.status for item in one.items()} == {"dang_gui"}
     one.close()
     two.close()
 
