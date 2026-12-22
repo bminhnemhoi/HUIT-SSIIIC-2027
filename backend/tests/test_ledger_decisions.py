@@ -13,6 +13,7 @@ import pytest
 from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority
 from cuunan.ledger import DecisionLedger
+from cuunan.policy.engine import PolicyViolationError
 from cuunan.service import PlanDecision, ReviewDecision
 from tests.test_center_flow import MSG_A, RESHARE
 
@@ -107,6 +108,26 @@ def test_p1_override_entry_has_approver(center, operator):
     assert (entry.payload["from"], entry.payload["to"]) == ("P1", "P2")
     assert entry.payload["reason"]
     assert entry.inputs_hash == overridden
+    assert center.ledger.verify()
+
+
+def test_p1_downgrade_without_reason_is_blocked_and_logged(center, operator):
+    """AC-F02-08, vế sau: cùng thao tác nhưng lý do trống (kể cả chỉ có khoảng trắng): bị chặn, mức giữ P1, không có
+    bản ghi đổi mức, và nhật ký có đúng một bản ghi chặn của cổng chính sách nêu POL-001."""
+    r = center.ingest(MSG_A, Channel.ZALO)
+    assert center.incident(r.incident_id).triage.category == Priority.P1
+    before = len(center.ledger)
+
+    with pytest.raises(PolicyViolationError):
+        center.set_priority(r.incident_id, Priority.P2, "   ", operator)
+
+    assert center.incident(r.incident_id).triage.category == Priority.P1
+    new = list(center.ledger)[before:]
+    assert [e.action for e in new] == ["POLICY:CHAN"]
+    block = new[0]
+    assert block.incident_id == r.incident_id
+    assert any(rule["rule_id"] == "POL-001" for rule in block.payload["rules"])
+    assert not [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
     assert center.ledger.verify()
 
 
