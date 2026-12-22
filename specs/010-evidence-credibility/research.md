@@ -98,9 +98,21 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 | Lần đo | Commit | Sự vụ có bằng chứng vùng ngập | Sự vụ có khớp hiểm họa > 0 | p1_recall | Sự vụ đổi mức |
 |---|---|---|---|---|---|
 | Phiên đối chiếu độc lập | f79e2cc | 44/59 [Đã đo: phiên đối chiếu độc lập ngày 10/12/2026] | 44/59 | chưa ghi | — |
-| Trước (T001) | chờ đo | chờ đo | chờ đo | chờ đo | — |
-| Sau (T047) | chờ đo | chờ đo | 0 [Mục tiêu] | không giảm [Mục tiêu] | chờ đo |
+| Trước (T001) | 7c22ea06 (cha của 406298f8) | 44/59 [Đã đo: 22/12/2026] | 44/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,55) [Đã đo: 22/12/2026] | — |
+| Sau (T047) | 24a6b1a1 | 46/59 [Đã đo: 22/12/2026] | 0/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,629) [Đã đo: 22/12/2026] | 10 sự vụ, không có P1: 6 từ P3 lên P2, 3 từ P2 và 1 từ P3 sang chờ người duyệt; không do F10 (xem dưới) |
 | Lớp thật (T035) | chờ đo | chờ đo | chờ đo | chờ đo | chờ đo |
+
+**Kết quả đo ngày 22/12/2026** (`cuunan-replay --json` và một bản chụp mức theo ngày giờ tin đầu, tọa độ, số người của sự vụ; chỉ bộ quy tắc, không LLM; ba commit):
+
+| Commit | Có bằng chứng vùng ngập | Khớp hiểm họa > 0 | Mức (P1, P2, P3, chờ người duyệt) |
+|---|---|---|---|
+| 7c22ea06 (cha của bản sửa) | 44/59 | 44/59 | 24, 8, 19, 8 |
+| 406298f8 (bản sửa F10: lớp minh họa không cộng điểm) | 44/59 | 0/59 | 24, 8, 19, 8 |
+| 24a6b1a1 (nhánh chung hôm nay) | 46/59 | 0/59 | 24, 11, 10, 14 |
+
+- Chỉ bản sửa F10 thì **không sự vụ nào đổi mức** và p1_recall giữ 1,0: lớp tổng hợp chỉ mất phần cộng điểm tin cậy.
+- Từ 406298f8 đến nay có 10 sự vụ đổi mức (không có P1) (số sự vụ có bằng chứng ngập cũng tăng từ 44 lên 46), không phải do bản sửa F10. Chưa truy ra từng commit.
+- Phát hiện: quy tắc "đang ở trong nước" của xếp mức (`triage/scoring.py`, `_in_flood_zone`) vẫn đọc bằng chứng vùng ngập minh họa. Bỏ hẳn lớp minh họa thì 3 sự vụ S1 từ P1 xuống P2 hoặc chờ người duyệt. Đó là hướng an toàn (chỉ lên mức), nên không sửa; `test_s1_synthetic_flood_layer_never_lowers_a_level_and_only_raises_to_p1` khóa hướng đó. Spec chỉ nói lớp tổng hợp không cộng điểm tin cậy; có nên để nó làm sự vụ lên P1 hay không là câu hỏi cho chủ spec.
 
 ## R-08. Đếm nguồn theo người quan sát gốc (GĐ1)
 

@@ -220,6 +220,36 @@ def test_s1_no_credit_from_synthetic_flood_layer():
     assert all(e.payload["credibility_parts"]["khop_hiem_hoa"] == 0.0 for e in triage_rows)
 
 
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_synthetic_flood_layer_never_lowers_a_level_and_only_raises_to_p1(tmp_path):
+    """F10 T005: so hai lần phát lại S1 chỉ khác lớp ngập (lớp minh họa của demo và một lớp rỗng), cùng tin, cùng bộ quy tắc.
+
+    Lớp tổng hợp không cộng điểm tin cậy (test trên), nhưng quy tắc "đang ở trong nước" của xếp mức vẫn đọc nó: ba sự vụ
+    S1 lên P1 vì nằm trong đa giác minh họa mà nước chưa rút. Đây là hướng an toàn (lên mức, không bao giờ xuống), nên
+    phép kiểm chặn mọi thay đổi khác: lớp tổng hợp không được hạ mức nào và không được đưa sự vụ nào lên mức khác P1."""
+    empty = tmp_path / "flood_zones.geojson"
+    empty.write_text('{"type": "FeatureCollection", "features": []}', encoding="utf-8")
+
+    def levels(flood_file: Path | None) -> dict[tuple, str | None]:
+        s = get_settings().model_copy(update={"llm_provider": "none", "flood_layer_file": flood_file})
+        center = CommandCenter(s, use_configured_client=False)
+        ReplayRunner(center).run_sync(load_scenario(s.data_dir, S1))
+        keyed: dict[tuple, str | None] = {}
+        for inc in center.store.incidents.values():
+            key = (inc.first_reported_at, inc.location.lat, inc.location.lon, inc.people_count)
+            while key in keyed:
+                key += ("+",)
+            keyed[key] = inc.triage.category.value if inc.triage else None
+        return keyed
+
+    with_layer, without_layer = levels(None), levels(empty)
+    assert with_layer.keys() == without_layer.keys()
+    changed = {k: (without_layer[k], with_layer[k]) for k in with_layer if with_layer[k] != without_layer[k]}
+    assert all(after == Priority.P1.value for _, after in changed.values()), sorted(changed.values())
+    assert [v for v in without_layer.values() if v == Priority.P1.value]  # có P1 để so
+    assert all(with_layer[k] == Priority.P1.value for k, v in without_layer.items() if v == Priority.P1.value)
+
+
 # --- F04 T016 (AC-F04-12): bảng chỉ số tự ghi vai trò tập và trạng thái rà nhãn
 DEV_WARNING = "Số trên tập phát triển, nhãn chưa rà; không dùng làm kết quả"
 

@@ -524,13 +524,13 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-02 | Đạt | `backend/src/cuunan/domain/state_machine.py:66-68` chỉ đọc bằng chứng gọi lại thành công (`backend/src/cuunan/domain/models.py:218-223`), không đọc C; `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | — |
 | AC-F10-03 | Một phần | `backend/src/cuunan/service/center.py:544-547` chuyển sang `CONFIRMED` khi sự vụ còn ở `UNCONFIRMED`; `backend/src/cuunan/service/center.py:535-543` ghi bản ghi `CALLBACK`; `backend/tests/test_center_flow.py::test_callback_confirms_then_safe_resolves` có gọi `record_callback` nhưng sự vụ đã ở `TRIAGED` và kiểm thử không khẳng định trạng thái `CONFIRMED`, nên chưa có kiểm thử nào chứng minh lần chuyển `UNCONFIRMED → CONFIRMED` qua lệnh ghi gọi lại; trong luồng thật sự vụ đã sang `TRIAGED` ngay sau khi gộp (`backend/src/cuunan/service/center.py:360-361`) | T013 |
 | AC-F10-04 | Một phần | Giữ P1 khi C thấp: `backend/src/cuunan/triage/scoring.py:226-227`, `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility`; hàng đợi trả mọi sự vụ: `backend/src/cuunan/service/center.py:783-784`; nhãn "Chưa xác minh" chỉ gắn với trạng thái `UNCONFIRMED` (`web/src/lib/vocab.ts:39`), nên ca đã xếp mức chỉ hiện "Đã xếp mức" (`web/src/components/console/queue.tsx:244`) | T007, T010, T011 |
-| AC-F10-05 | Một phần | `backend/src/cuunan/fusion/evidence.py:45` ghi nguồn "lớp ngập synthetic" bằng tiếng Anh; `backend/src/cuunan/fusion/evidence.py:85` cộng mọi bằng chứng vùng ngập vào khớp hiểm họa, kể cả bằng chứng từ lớp tổng hợp | T004, T006 |
-| AC-F10-06 | Chưa | — | T001, T005, T006 |
+| AC-F10-05 | Đạt | `backend/tests/test_evidence.py::test_synthetic_flood_zone_labelled_and_not_counted`; `backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer` | T004, T005, T006 (22/12/2026) |
+| AC-F10-06 | Đạt | `backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer`, `::test_s1_synthetic_flood_layer_never_lowers_a_level_and_only_raises_to_p1`; số đo trước và sau ở `research.md` R-07 [Đã đo: 22/12/2026] | T001, T005 |
 | AC-F10-07 | Một phần | `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility` chỉ thử C = 0,05; `backend/src/cuunan/triage/scoring.py:222-230` xét luật tính mạng trước điều kiện C < 0,25 | T008 |
 | AC-F10-08 | Chưa | — | T002, T003, T009, T010, T011 |
 | AC-F10-09 | Một phần | `backend/tests/test_center_flow.py::test_callback_confirms_then_safe_resolves` chỉ khẳng định C > 0,5 sau xác nhận; `backend/src/cuunan/service/center.py:535-543` ghi bản ghi gọi lại có mã người; chưa có nhãn xác minh; lời nhắc `web/src/components/console/incident-actions.tsx:164` hứa chuyển sang "Đã xác minh" mà mã không làm | T014, T010, T018 |
-| AC-F10-10 | Chưa | — | T015, T017 |
-| AC-F10-11 | Chưa | — | T019, T020 |
+| AC-F10-10 | Đạt | `backend/tests/test_evidence.py::test_unreachable_after_confirmed_keeps_credibility` | T015, T017 (22/12/2026) |
+| AC-F10-11 | Đạt | `backend/tests/test_evidence.py::test_reshare_not_counted_as_independent_source` | T019, T020 (22/12/2026) |
 | AC-F10-12 | Chưa | — | T021, T023, T025 |
 | AC-F10-13 | Chưa | — | T021, T023 |
 | AC-F10-14 | Chưa | — | T022, T024 |
