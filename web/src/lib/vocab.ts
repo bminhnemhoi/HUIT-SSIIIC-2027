@@ -151,6 +151,7 @@ export const CHANNEL_VI: Record<Channel, string> = {
   hotline: "Tổng đài",
   telegram: "Telegram",
   replay: "Phát lại",
+  ra_soat: "Rà soát hộ",
 };
 
 export const SENDER_VI: Record<SenderKind, string> = {

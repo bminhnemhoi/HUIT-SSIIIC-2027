@@ -2141,7 +2141,7 @@ export interface components {
          * Channel
          * @enum {string}
          */
-        Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay";
+        Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay" | "ra_soat";
         /** CheckInPreview */
         CheckInPreview: {
             /** In Area */

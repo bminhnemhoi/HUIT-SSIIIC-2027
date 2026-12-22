@@ -22,7 +22,7 @@ SET search_path = cuunan, public;
 -- -----------------------------------------------------------------------------
 -- 1. Enum (khớp domain/enums.py)
 -- -----------------------------------------------------------------------------
-CREATE TYPE channel AS ENUM ('zalo', 'sms', 'web', 'hotline', 'telegram', 'replay');
+CREATE TYPE channel AS ENUM ('zalo', 'sms', 'web', 'hotline', 'telegram', 'replay', 'ra_soat');
 CREATE TYPE sender_kind AS ENUM ('nan_nhan', 'nguoi_than', 'tinh_nguyen', 'khong_ro');
 CREATE TYPE hazard AS ENUM ('nuoc_dang', 'mac_ket', 'sat_lo', 'cap_cuu_y_te', 'thieu_nhu_yeu_pham', 'khac');
 CREATE TYPE vulnerable AS ENUM ('tre_so_sinh', 'tre_em', 'nguoi_gia', 'thai_phu', 'khuyet_tat', 'benh_nen', 'nam_liet');

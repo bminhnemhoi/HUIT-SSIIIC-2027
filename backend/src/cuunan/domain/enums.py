@@ -13,6 +13,9 @@ class Channel(StrEnum):
     HOTLINE = "hotline"  # bản ghi/phiên âm cuộc gọi
     TELEGRAM = "telegram"
     REPLAY = "replay"  # trình phát lại thảm họa
+    # Sự vụ do người trực mở từ rà soát hộ hoặc khảo sát ô im lặng (F38); không có người gửi nên không trả lời được.
+    # Vai A duyệt ngày 22/12/2026 (F38 câu hỏi Q3).
+    RA_SOAT = "ra_soat"
 
 
 class SenderKind(StrEnum):
