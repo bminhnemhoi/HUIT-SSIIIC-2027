@@ -75,8 +75,8 @@ Vai A trả lời qua phiên Claude ngày 19/12/2026; Claude ghi lại.
   ví dụ 30." Cờ pin yếu khi pin ≤ 20% `[Mục tiêu]`; hỏi tối đa một lần mỗi sự vụ; mức ưu tiên không đổi.
 - H: Bản SMS viết thế nào? → Đ: Đúng câu có dấu đã duyệt, bỏ dấu, kết bằng "Tin tu dong. Khan cap goi 112.".
 - H: Mười mẫu đang chạy có cần sửa chữ không? → Đ: Không. Ghi vào bộ mẫu là bản 1, người duyệt `vai_a`, ngày 19/12/2026.
-- Claude đề xuất, Minh chưa rà: câu hỏi pin chỉ gửi theo tin do chính người gặp nạn gửi (`sender_kind = nan_nhan`) qua
-  kênh trả lời được. Người thân báo hộ vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt, nhưng pin máy của họ không
+- H: Câu hỏi pin gửi cho ai? → Đ (Vai A duyệt 22/12/2026): chỉ theo tin do chính người gặp nạn gửi
+  (`sender_kind = nan_nhan`) qua kênh trả lời được. Người thân báo hộ vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt, nhưng pin máy của họ không
   phải "lần cuối thấy" của người gặp nạn.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*

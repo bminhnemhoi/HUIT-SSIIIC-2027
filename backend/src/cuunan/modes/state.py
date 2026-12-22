@@ -147,7 +147,9 @@ class ModeService:
             actor_id=STARTUP_ACTOR,
             action="MODE:KHOI_DONG",
             payload={"mode": snap.mode.value, "mode_note": note},
-            at=snap.changed_at,
+            # Giờ lúc ghi, không phải giờ dựng ``ModeState``: bản ghi khôi phục (``STORE:KHOI_PHUC``) đứng trước nó trong chuỗi
+            # và được ghi muộn hơn lúc dựng, nên dùng giờ dựng làm giờ trong nhật ký đi lùi.
+            at=self._now(),
         )
 
     def change(self, req: ModeChangeRequest, actor: Actor, *, kind: Kind = "tay") -> ModeSnapshot:
@@ -203,16 +205,19 @@ class ModeService:
                 "reason": reason,
             }
             try:
+                if req.to_mode == OperatingMode.OFFLINE:
+                    # OFFLINE không để vết chạy nào rời máy, kể cả khi tiến trình khởi động ở ONLINE. Tắt vết trước khi ghi
+                    # nhật ký: không tắt được thì chưa hạ (chế độ, nhật ký và sự kiện cùng đứng nguyên), tắt rồi mà ghi
+                    # nhật ký hỏng thì chế độ cũ chạy tiếp, chỉ thiếu vết, không có chiều ngược lại.
+                    self._on_offline()
                 self._ledger.append(
                     actor_kind=actor.kind, actor_id=actor.actor_id, action="MODE:DOI", payload=payload, at=at
                 )
             except Exception:
                 self._state.restore(
                     before
-                )  # không ghi được nhật ký thì không đổi chế độ: chế độ và nhật ký không lệch nhau
+                )  # không đổi được trọn vẹn thì không đổi chế độ: chế độ và nhật ký không lệch nhau
                 raise
-            if req.to_mode == OperatingMode.OFFLINE:
-                self._on_offline()  # OFFLINE không để vết chạy nào rời máy, kể cả khi tiến trình khởi động ở ONLINE
             self._store.emit(
                 "mode.changed",
                 at,

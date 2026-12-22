@@ -7,6 +7,7 @@ ngắn hơn 3 ký tự sau khi bỏ khoảng trắng và ký tự vô hình (nh�
 nên chưa có ở đây: tới lúc đó ``drill-script`` vẫn bị chặn như hệ thống khác.
 """
 
+from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Role, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 from cuunan.nlp.normalize import strip_invisible
@@ -17,10 +18,22 @@ MONITOR_ID = "mode-monitor"
 LOWER_ROLES = frozenset({Role.TRUC_XA, Role.CHI_HUY, Role.QUAN_TRI})
 RAISE_ROLES = frozenset({Role.CHI_HUY, Role.QUAN_TRI})
 _STAY_ROLES = LOWER_ROLES
+# Hạng của chế độ; cùng thứ hạng với ``cuunan.modes.direction_of`` (luật không nhập từ ``cuunan.modes`` vì gói đó nhập
+# lại chính sách). Một kiểm thử so hai nơi trên mọi cặp chế độ.
+_RANK = {OperatingMode.OFFLINE: 0, OperatingMode.DEGRADED: 1, OperatingMode.ONLINE: 2}
 
 
 def _block(reason_vi: str) -> PolicyVerdict:
     return PolicyVerdict(rule_id=RULE_ID, verdict=Verdict.CHAN, reason_vi=reason_vi)
+
+
+def _actual_direction(payload: dict[str, object]) -> str | None:
+    """Hướng thật tính từ ``from_mode`` và ``to_mode``; ``None`` khi thiếu hoặc không phải chế độ vận hành."""
+    try:
+        a, b = OperatingMode(payload.get("from_mode")), OperatingMode(payload.get("to_mode"))
+    except (ValueError, TypeError):
+        return None
+    return "giu" if _RANK[a] == _RANK[b] else ("ha" if _RANK[b] < _RANK[a] else "nang")
 
 
 def evaluate(action: ProposedAction) -> PolicyVerdict | None:
@@ -31,6 +44,12 @@ def evaluate(action: ProposedAction) -> PolicyVerdict | None:
     direction = action.payload.get("direction")
     if direction not in {"ha", "nang", "giu"}:
         return _block("Hướng đổi chế độ không hợp lệ")
+    # Quyền theo hướng nên hướng không được tin từ người gọi: tính lại từ hai chế độ, lệch hoặc thiếu thì chặn.
+    actual = _actual_direction(action.payload)
+    if actual is None:
+        return _block("Thiếu chế độ đi hoặc chế độ đến, hoặc không phải chế độ vận hành")
+    if actual != direction:
+        return _block("Hướng đổi không khớp với chế độ đi và chế độ đến")
     if action.actor_kind == ActorKind.HUMAN:
         roles = {"ha": LOWER_ROLES, "nang": RAISE_ROLES, "giu": _STAY_ROLES}[direction]
         if action.actor_role in roles:

@@ -25,6 +25,7 @@ import {
 import type { BlindFinalIn, EditFieldsIn, HandoverIn } from "./gd1-types";
 import { viewerKey } from "./incident-cache";
 import { qk } from "./keys";
+import { changeMode, fetchMode, type ModeChangeIn } from "./mode";
 import type { BlindLevel } from "./types";
 
 /**
@@ -88,6 +89,16 @@ export function useBlindMode() {
   });
 }
 
+/** Chế độ vận hành (F19); đọc lại mỗi 5 giây như `/health`. Backend cũ chưa có đường dẫn thì chỉ là không có dữ liệu. */
+export function useMode() {
+  return useQuery({
+    queryKey: qk.mode,
+    queryFn: ({ signal }) => fetchMode(signal),
+    refetchInterval: 5000,
+    retry: false,
+  });
+}
+
 /**
  * Thống kê bất đồng người–máy (chỉ `chi_huy`, `quan_tri`). `enabled = false` khi người xem không có vai, để không
  * gọi ra 403.
@@ -134,6 +145,16 @@ export function useSetBlindMode() {
     mutationFn: ({ on, reason }: { on: boolean; reason: string }) => setBlindMode(identity, on, reason),
     onSettled: () =>
       invalidate(qk.blindMode, qk.incidents, ["incident"], qk.reviews, qk.ledger),
+  });
+}
+
+/** Đổi chế độ vận hành. Trả về sau khi đã đọc lại chế độ, để câu báo 409 nói đúng chế độ đang chạy. */
+export function useChangeMode() {
+  const identity = useIdentity();
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (body: ModeChangeIn) => changeMode(identity, body),
+    onSettled: () => invalidate(qk.mode, qk.health, qk.ledger),
   });
 }
 

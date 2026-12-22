@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { CircleCheckIcon, Loader2Icon, MapPinnedIcon, SearchIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { AddressCombobox } from "@/components/address-combobox";
 import { GeoSourceBadge } from "@/components/geo-source-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { communeKey, fmtDistanceKm, fmtUncertainty, haversineKm, sameCommune } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useGeoPlace, useHealth, useLocationAction, useLocationCandidates } from "@/lib/api/queries";
@@ -34,7 +35,7 @@ function candidateKey(c: GeoCandidate): string {
  * địa danh ra ngoài, không gửi nguyên văn tin) và ô tra cứu thủ công. Không có gì tự áp dụng: người trực
  * bấm “Dùng vị trí này” rồi xác nhận, vị trí mới được ghi nhật ký kèm nguồn gốc.
  */
-export function LocationFinder({ detail }: { detail: IncidentDetail }) {
+export function LocationFinder({ detail, onApplied }: { detail: IncidentDetail; onApplied?: () => void }) {
   const id = detail.incident_id;
   const health = useHealth();
   const cands = useLocationCandidates(id);
@@ -68,6 +69,7 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
       },
       {
         onSuccess: () => {
+          onApplied?.();
           toast.success("Đã đặt vị trí theo gợi ý", {
             description: `${c.label} · ${RESOLUTION_VI[c.resolution]}. Sự vụ được xếp lại mức.`,
           });
@@ -98,7 +100,7 @@ export function LocationFinder({ detail }: { detail: IncidentDetail }) {
   return (
     <section aria-labelledby={`tim-vi-tri-${id}`} className="mt-3 space-y-2 border-t border-rule pt-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 id={`tim-vi-tri-${id}`} className="text-[0.8125rem] font-semibold">
+        <h4 id={`tim-vi-tri-${id}`} className="text-ui-sm font-semibold">
           Tìm vị trí chi tiết
         </h4>
         <Button type="button" size="sm" variant="outline" onClick={() => void cands.refetch()} disabled={cands.isFetching}>
@@ -223,7 +225,7 @@ function CandidateRow({
   return (
     <li
       className={cn(
-        "rounded-md border bg-panel px-2.5 py-2 text-[0.8125rem]",
+        "rounded-md border bg-panel px-2.5 py-2 text-ui-sm",
         inCommune === false ? "border-p1/40" : "border-rule",
         confirming && "border-primary ring-1 ring-primary/30",
       )}
@@ -239,13 +241,9 @@ function CandidateRow({
           )}
           <div className="mt-1 flex flex-wrap items-center gap-1">
             <GeoSourceBadge source={c.source} provider={c.provider} />
-            <Chip tone="quiet" title={`Độ phân giải: ${RESOLUTION_VI[c.resolution]}; bán kính bất định ước tính`}>
-              {RES_SHORT[c.resolution]} · {fmtUncertainty(c.uncertainty_m)}
-            </Chip>
+            <Tooltip><TooltipTrigger asChild><Chip tone="quiet">{RES_SHORT[c.resolution]} · {fmtUncertainty(c.uncertainty_m)}</Chip></TooltipTrigger><TooltipContent>Độ phân giải: {RESOLUTION_VI[c.resolution]}; bán kính bất định ước tính</TooltipContent></Tooltip>
             {distance != null && (
-              <Chip tone="quiet" title="Khoảng cách đường chim bay từ vị trí hiện tại của sự vụ">
-                cách điểm hiện tại {fmtDistanceKm(distance)}
-              </Chip>
+              <Tooltip><TooltipTrigger asChild><Chip tone="quiet">cách điểm hiện tại {fmtDistanceKm(distance)}</Chip></TooltipTrigger><TooltipContent>Khoảng cách đường chim bay từ vị trí hiện tại của sự vụ</TooltipContent></Tooltip>
             )}
             {inCommune === true && (
               <Chip tone="ok">
@@ -253,9 +251,7 @@ function CandidateRow({
               </Chip>
             )}
             {inCommune === false && (
-              <Chip tone="danger" title="Xã của ứng viên khác xã đã giải từ tin báo">
-                <TriangleAlertIcon className="size-3" aria-hidden /> khác xã — kiểm tra lại
-              </Chip>
+              <Tooltip><TooltipTrigger asChild><Chip tone="danger"><TriangleAlertIcon className="size-3" aria-hidden /> khác xã — kiểm tra lại</Chip></TooltipTrigger><TooltipContent>Xã của ứng viên khác xã đã giải từ tin báo</TooltipContent></Tooltip>
             )}
           </div>
         </div>

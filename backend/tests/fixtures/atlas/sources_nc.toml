@@ -1,0 +1,10 @@
+# Nguồn tổng hợp có giấy phép ngoài danh sách cho phép: script dựng phải dừng (F41 T066).
+allowed_licenses = ["CC0-1.0"]
+merge_table = "merge_table.json"
+
+[[layer]]
+name = "provinces"
+url = "provinces_synthetic.geojson"
+sha256 = "26bda6c6ac060a308a34fb941285ee5f1eb5022996ed1eec5e3dde5a8dee26fb"
+license = "XYZ-NC"
+attribution = "Nguồn giả định chỉ để kiểm thử việc từ chối giấy phép"

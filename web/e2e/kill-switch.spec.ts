@@ -5,11 +5,10 @@ import { blockExternal } from "./fixtures/console";
  * F13 T034: nút dừng toàn bộ tự động hóa (US6, AC-F13-21..23).
  *
  * Phần đã có ở máy chủ (PR #109): đọc trạng thái, dừng bằng API (truc_xa, có lý do), bật lại (chỉ chi_huy, có lý
- * do), và phát sự kiện SSE `automation`. Phần giao diện — nút "Dừng tự động hóa" có ô lý do và nhãn trạng thái
- * "Tự động hóa: ĐÃ DỪNG" ở thanh đầu — chờ F13 T039.
+ * do), và phát sự kiện SSE `automation`. Phần giao diện (F13 T039): bấm ô chế độ ở dải trạng thái để mở bảng
+ * điều khiển, nút "Dừng tự động hóa" có ô lý do và hộp xác nhận, nhãn trạng thái "Tự động hóa: ĐÃ DỪNG" ở thanh đầu.
  *
- * Cần backend THẬT (`cd backend && uv run cuunan-api`); không với tới thì bỏ qua như human-review.spec.ts. Mọi
- * phép kiểm dựng dữ liệu và các vế đã có đặt TRƯỚC `test.fail`.
+ * Cần backend THẬT (`cd backend && uv run cuunan-api`); không với tới thì bỏ qua như human-review.spec.ts.
  */
 const API = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 /** Web của lượt chạy (playwright.config.ts): newContext dựng tay không nhận `use.baseURL`. */
@@ -85,8 +84,6 @@ test.describe("Dừng tự động hóa (F13 GĐ1)", () => {
       expect(stopped.ok(), `Dừng thất bại: ${stopped.status()} ${await stopped.text()}`).toBeTruthy();
       expect(((await stopped.json()) as { state: string }).state).toBe("DA_DUNG");
 
-      test.fail(true, "chờ F13 T039: nhãn trạng thái tự động hóa");
-
       await expect(b.page.getByText("Tự động hóa: ĐÃ DỪNG")).toBeVisible({ timeout: 5000 });
     } finally {
       await ctxA.close();
@@ -107,13 +104,13 @@ test.describe("Dừng tự động hóa (F13 GĐ1)", () => {
       expect(a.external).toEqual([]);
       expect(b.external).toEqual([]);
 
-      test.fail(true, "chờ F13 T039: nút dừng tự động hóa");
-
-      // Nút và hộp xác nhận của T039: chữ của ô lý do/nút xác nhận CHƯA RÕ trong spec, dùng vai trò và nhãn.
+      // Mở bảng điều khiển từ ô chế độ trong nhóm "Trạng thái hệ thống".
+      const status = a.page.getByRole("group", { name: "Trạng thái hệ thống" });
+      await status.getByRole("button", { name: /Offline|Trực tuyến|Suy giảm|Mất kết nối/ }).click();
       const stop = a.page.getByRole("button", { name: "Dừng tự động hóa" });
       await expect(stop).toBeVisible();
       await stop.click();
-      const dialog = a.page.getByRole("dialog");
+      const dialog = a.page.getByRole("dialog", { name: /Dừng tự động hóa/ });
       await dialog.getByLabel(/lý do/i).fill("Kiểm thử trình duyệt: dừng trên giao diện");
       await dialog.getByRole("button", { name: /xác nhận/i }).click();
 

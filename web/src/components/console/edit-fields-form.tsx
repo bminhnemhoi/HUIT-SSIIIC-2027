@@ -1,0 +1,149 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { useEditIncidentFields } from "@/lib/api/gd1-queries";
+import type { EditFieldsIn } from "@/lib/api/gd1-types";
+import type { Hazard, IncidentDetail, Vulnerable } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
+import { HAZARD_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { ErrorNotice } from "./error-notice";
+import { FIELD, LABEL, ReasonField, Submit } from "./incident-actions";
+
+const HAZARDS = Object.keys(HAZARD_VI) as Hazard[];
+const VULNERABLES = Object.keys(VULNERABLE_VI) as Vulnerable[];
+
+/** Xếp lại danh sách chọn theo thứ tự ô hiển thị để so sánh và gửi ổn định. */
+function canonical<T extends string>(order: readonly T[], chosen: readonly T[]): T[] {
+  const set = new Set(chosen);
+  return order.filter((v) => set.has(v));
+}
+
+function sameList<T extends string>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** Nhóm chip tròn chọn nhiều: checkbox thật ẩn về mặt hình, chữ và viền đổi theo `:checked`. */
+function ChipGroup<T extends string>({
+  legend,
+  options,
+  labels,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: readonly T[];
+  labels: Record<T, string>;
+  value: readonly T[];
+  onChange: (next: T[]) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className={LABEL}>{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((v) => {
+          const on = value.includes(v);
+          return (
+            <label
+              key={v}
+              className={cn(
+                "relative inline-flex h-10 cursor-pointer items-center rounded-full border px-3 text-ui-sm transition-colors",
+                on
+                  ? "border-primary bg-select font-semibold text-primary"
+                  : "border-rule-strong text-ink hover:bg-secondary",
+                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={on}
+                className="sr-only"
+                onChange={(e) => onChange(e.target.checked ? canonical(options, [...value, v]) : value.filter((x) => x !== v))}
+              />
+              {labels[v]}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Sửa số người, loại nguy hiểm và nhóm cần ưu tiên (F13 T048). Giá trị đầu chốt một lần lúc mở form: dữ liệu tự
+ * cập nhật không ghi đè thứ đang sửa. Chỉ gửi trường đã đổi; tin gốc của người dân không bị sửa.
+ */
+export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
+  const m = useEditIncidentFields();
+  const [initial] = useState(() => ({
+    people: detail.people_count ?? null,
+    hazards: canonical(HAZARDS, detail.hazards),
+    vulnerable: canonical(VULNERABLES, detail.vulnerable),
+  }));
+  const [people, setPeople] = useState(() => (initial.people != null ? String(initial.people) : ""));
+  const [hazards, setHazards] = useState<Hazard[]>(() => [...initial.hazards]);
+  const [vulnerable, setVulnerable] = useState<Vulnerable[]>(() => [...initial.vulnerable]);
+  const [reason, setReason] = useState("");
+
+  const trimmedPeople = people.trim();
+  const parsedPeople = /^\d+$/.test(trimmedPeople) ? Number(trimmedPeople) : NaN;
+  const peopleValid =
+    trimmedPeople === "" ? initial.people == null : Number.isInteger(parsedPeople) && parsedPeople >= 1 && parsedPeople <= 500;
+  const peopleChanged = peopleValid && (trimmedPeople === "" ? null : parsedPeople) !== initial.people;
+  const hazardsChanged = !sameList(hazards, initial.hazards);
+  const vulnerableChanged = !sameList(vulnerable, initial.vulnerable);
+  const changed = peopleChanged || hazardsChanged || vulnerableChanged;
+  const valid = changed && peopleValid && reason.trim().length >= 3;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    const body: EditFieldsIn = { reason: reason.trim() };
+    if (peopleChanged) body.people_count = parsedPeople;
+    if (hazardsChanged) body.hazards = hazards;
+    if (vulnerableChanged) body.vulnerable = vulnerable;
+    m.mutate(
+      { id: detail.incident_id, body },
+      {
+        onSuccess: () => {
+          toast.success("Đã sửa thông tin, máy xếp lại mức");
+          setReason("");
+          done();
+        },
+      },
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-3">
+      <div>
+        <label htmlFor="ed-people" className={LABEL}>
+          Số người
+        </label>
+        <input
+          id="ed-people"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={500}
+          step={1}
+          value={people}
+          aria-invalid={!peopleValid}
+          onChange={(e) => setPeople(e.target.value)}
+          className={cn(FIELD, "h-10 w-28 tabular")}
+        />
+        {!peopleValid && <p className="mt-1 text-xs text-p1-ink">Số người phải từ 1 đến 500.</p>}
+      </div>
+      <ChipGroup legend="Nguy hiểm" options={HAZARDS} labels={HAZARD_VI} value={hazards} onChange={setHazards} />
+      <ChipGroup legend="Người cần ưu tiên" options={VULNERABLES} labels={VULNERABLE_VI} value={vulnerable} onChange={setVulnerable} />
+      <ReasonField id="ed-reason" label="Lý do sửa (bắt buộc)" value={reason} onChange={setReason} />
+      <p className="text-ui-sm text-ink-soft">Tin gốc của người dân không bị sửa.</p>
+      <div className="flex justify-end">
+        <Submit pending={m.isPending} disabled={!valid}>
+          Lưu thay đổi
+        </Submit>
+      </div>
+      <ErrorNotice error={m.error} />
+    </form>
+  );
+}

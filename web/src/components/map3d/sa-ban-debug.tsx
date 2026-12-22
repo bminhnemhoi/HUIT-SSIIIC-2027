@@ -27,7 +27,7 @@ export function SaBanDebug({ read }: { read: () => DebugReading | null }) {
   return (
     <aside
       aria-label="Đo hiệu năng"
-      className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/75 px-2.5 py-1.5 font-mono text-xs leading-snug text-white"
+      className="pointer-events-none absolute bottom-3 left-3 rounded-control border border-rule bg-panel/95 px-2.5 py-1.5 font-mono text-xs leading-snug text-ink"
     >
       {lines.map((l) => (
         <p key={l}>{l}</p>

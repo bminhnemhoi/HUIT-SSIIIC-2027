@@ -1,25 +1,29 @@
+import { TOKENS } from "@/design/tokens";
 import { inAreaFlag, uncertaintyMetres } from "@/lib/api/guards";
-import type { IncidentLocation, IncidentView, Priority, Team } from "@/lib/api/types";
+import type { IncidentLocation, IncidentView, Priority, Team, TeamMode } from "@/lib/api/types";
 import { MAP_MAX_BOUNDS } from "@/lib/config";
 import { fmtMetres } from "@/lib/format";
 import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
 
-/** Màu dấu trên bản đồ (hex vì MapLibre đọc màu theo CSS cơ bản). Khớp token tối --p1, --review, --p2, --p3. Sa bàn luôn tối. */
+/**
+ * Màu dấu trên bản đồ, đọc từ tệp token (src/design/tokens.json → tokens.ts). MapLibre nhận màu dạng chuỗi CSS nên
+ * dùng thẳng giá trị token. Sa bàn giữ bảng màu tối kể cả khi bàn trực chuyển sang "sổ sách" (F41 T018).
+ */
 export const MAP_COLORS = {
-  P1: "#e0574f",
-  CHO_NGUOI_DUYET: "#d9a92e",
-  P2: "#db7535",
-  P3: "#8f887c",
-  none: "#6b655a",
-  ink: "#1a1814",
-  cream: "#ede7da",
-  primary: "#a9a4f0",
-  route: "#b9b4ff",
-  flood: "#5689b0",
-  floodLine: "#7fb0d6",
-  paper: "#1d1b17",
-  grid: "#2a2721",
-  gridMajor: "#38332c",
+  P1: TOKENS.dark["p1"],
+  CHO_NGUOI_DUYET: TOKENS.dark["review"],
+  P2: TOKENS.dark["p2"],
+  P3: TOKENS.dark["p3"],
+  none: TOKENS.dark["map-incident-none"],
+  ink: TOKENS.dark["map-ink"],
+  cream: TOKENS.dark["map-label"],
+  primary: TOKENS.dark["map-primary"],
+  route: TOKENS.dark["map-route"],
+  flood: TOKENS.dark["map-flood"],
+  floodLine: TOKENS.dark["map-flood-line"],
+  paper: TOKENS.dark["map-paper"],
+  grid: TOKENS.dark["map-grid"],
+  gridMajor: TOKENS.dark["map-grid-major"],
 } as const;
 
 export function priorityColor(p: Priority | null): string {
@@ -98,7 +102,13 @@ export interface LocationHintProps {
 }
 
 /** Từ bán kính này trở lên, vị trí là suy ra từ địa danh (thôn, xã), không phải tọa độ đo hay ghim tay. */
-const ESTIMATED_FROM_M = 250;
+export const ESTIMATED_FROM_M = 250;
+
+/** Vị trí ước lượng theo tâm xã/thôn: `uncertainty_m` của máy chủ từ ngưỡng `ESTIMATED_FROM_M` trở lên. */
+export function estimatedFromCommune(loc: IncidentLocation): boolean {
+  const m = uncertaintyMetres(loc);
+  return m !== null && m >= ESTIMATED_FROM_M;
+}
 
 /**
  * Chú thích khi rê chuột lên một sự vụ. Chỉ nêu con số khi backend gửi bán kính; với backend cũ, bán kính theo
@@ -109,8 +119,11 @@ export function locationHintVi(p: LocationHintProps): string[] {
   if (p.out_of_area) lines.push(OUT_OF_AREA_VI);
   if (p.radius_m <= 0) return lines;
   if (!p.radius_known) lines.push("Vị trí ước lượng (vòng nét đứt)");
-  else if (p.radius_m >= ESTIMATED_FROM_M) lines.push(`Vị trí ước lượng, sai số khoảng ${fmtMetres(p.radius_m)} (vòng nét đứt)`);
-  else lines.push(`Sai số vị trí khoảng ${fmtMetres(p.radius_m)}`);
+  else if (p.radius_m >= ESTIMATED_FROM_M) {
+    // T034, AC-F12-14: tọa độ là tâm xã dù nhãn là thôn hay số nhà; nói thẳng cách xác định rồi mới nêu sai số.
+    lines.push("Đây là vị trí ước lượng theo tâm xã");
+    lines.push(`Sai số khoảng ${fmtMetres(p.radius_m)} (vòng nét đứt)`);
+  } else lines.push(`Sai số vị trí khoảng ${fmtMetres(p.radius_m)}`);
   return lines;
 }
 
@@ -124,7 +137,8 @@ export function incidentFeatures(incidents: IncidentView[]): {
   const areas = new Map<string, { rank: number; feature: GeoJSON.Feature<GeoJSON.Polygon> }>();
   for (const i of incidents) {
     const { lat, lon } = i.location;
-    if (lat == null || lon == null) continue;
+    // Thiếu tọa độ hoặc ngoài khung bản đồ: không vẽ; bản đồ đếm vào "chưa có vị trí dùng được" (F12 T038).
+    if (lat == null || lon == null || !inMapArea(lon, lat)) continue;
     const color = priorityColor(i.priority);
     const key = markerKey(i);
     const closed = key === "closed";
@@ -186,7 +200,7 @@ export function teamFeatures(teams: Team[]): GeoJSON.FeatureCollection<GeoJSON.P
     features: teams.map((t) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [t.lon, t.lat] },
-      properties: { id: t.team_id, name: t.name, busy: t.status === "dang_lam_nhiem_vu" },
+      properties: { id: t.team_id, name: t.name, busy: t.status === "dang_lam_nhiem_vu", mode: t.mode },
     })),
   };
 }
@@ -216,27 +230,6 @@ export function graticule(bounds: [[number, number], [number, number]]): GeoJSON
   return { type: "FeatureCollection", features };
 }
 
-/** Biểu tượng đội: hình vuông (khác hình tròn của sự vụ). Vẽ bằng canvas, không cần tải sprite. */
-export function teamIcon(busy: boolean): { width: number; height: number; data: Uint8ClampedArray } {
-  const size = 30;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = MAP_COLORS.cream;
-  ctx.fillRect(3, 3, size - 6, size - 6);
-  ctx.fillStyle = MAP_COLORS.ink;
-  ctx.fillRect(6, 6, size - 12, size - 12);
-  if (busy) {
-    ctx.fillStyle = MAP_COLORS.cream;
-    ctx.fillRect(10, 10, size - 20, size - 20);
-    ctx.fillStyle = MAP_COLORS.primary;
-    ctx.fillRect(12, 12, size - 24, size - 24);
-  }
-  const img = ctx.getImageData(0, 0, size, size);
-  return { width: size, height: size, data: img.data };
-}
-
 type IconData = { width: number; height: number; data: Uint8ClampedArray };
 /** Ảnh vẽ bằng canvas ở mật độ 2× (thêm vào bản đồ với `pixelRatio: 2`). */
 const ICON_SCALE = 2;
@@ -258,6 +251,81 @@ function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.arc(x, y, r, 0, 2 * Math.PI);
   ctx.fillStyle = color;
   ctx.fill();
+}
+
+/** Bán kính gốc (px) của hình sự vụ; bản đồ phóng thu ảnh này theo số người. */
+export const PIN_BASE_RADIUS = 10;
+const PIN_HALF = PIN_BASE_RADIUS + 5;
+
+/** Đường viền hình theo mức, cùng bộ hình với `PriorityGlyph`: tam giác, thoi, tròn; P3 là vòng rỗng. */
+function pinPath(ctx: CanvasRenderingContext2D, key: MarkerKey, r: number) {
+  const c = PIN_HALF;
+  ctx.beginPath();
+  if (key === "P1") {
+    const k = r * 1.22;
+    ctx.moveTo(c, c - k);
+    ctx.lineTo(c + k * 0.95, c + k * 0.72);
+    ctx.lineTo(c - k * 0.95, c + k * 0.72);
+    ctx.closePath();
+  } else if (key === "CHO_NGUOI_DUYET") {
+    const k = r * 1.2;
+    ctx.moveTo(c, c - k);
+    ctx.lineTo(c + k, c);
+    ctx.lineTo(c, c + k);
+    ctx.lineTo(c - k, c);
+    ctx.closePath();
+  } else {
+    ctx.arc(c, c, r, 0, 2 * Math.PI);
+  }
+}
+
+/** Hình của một sự vụ: viền mực ngoài, viền kem (đã giao đội thì viền tím), ruột theo mức. */
+export function pinIcon(key: MarkerKey, assigned: boolean): IconData {
+  const size = PIN_HALF * 2;
+  return drawIcon(size, size, (ctx) => {
+    const color = key === "closed" ? MAP_COLORS.none : MAP_COLORS[key];
+    const edge = assigned ? 4 : 3;
+    ctx.lineJoin = "round";
+    pinPath(ctx, key, PIN_BASE_RADIUS - 1);
+    ctx.strokeStyle = MAP_COLORS.ink;
+    ctx.lineWidth = edge + 3.5;
+    ctx.stroke();
+    ctx.strokeStyle = assigned ? MAP_COLORS.primary : MAP_COLORS.cream;
+    ctx.lineWidth = edge;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (key === "P3") disc(ctx, PIN_HALF, PIN_HALF, PIN_BASE_RADIUS * 0.42, MAP_COLORS.ink);
+  });
+}
+
+/** Phương tiện vẽ trên lưới 24 px: ca nô, xe, đi bộ. Đường nét đơn giản để đọc được ở 24 px. */
+const TEAM_GLYPH: Record<TeamMode, string> = {
+  ca_no: "M4 13.5h16l-2.6 4.5H6.6L4 13.5ZM11 5v7H6.2L11 5Zm2 2.5 4 4.5h-4V7.5Z",
+  duong_bo: "M3 7h10v8H3V7Zm11 2.5h3.4L21 13v2h-7V9.5ZM5 16.2a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z",
+  di_bo: "M12 3.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4ZM9.8 8.4h4.4l2.6 4-1.5 1-1.5-2.2v2.6l2 6h-2.1L12 15.4l-1.7 4.4H8.2l2-6v-2.6L8.700 13.400l-1.5-1 2.600-4Z",
+};
+export const TEAM_MODES: readonly TeamMode[] = ["duong_bo", "ca_no", "di_bo"];
+
+/**
+ * Biểu tượng đội: ô vuông bo nhẹ có hình phương tiện (sự vụ không bao giờ là hình vuông). Nền kem là sẵn sàng, nền
+ * tím là đang làm nhiệm vụ.
+ */
+export function teamIcon(mode: TeamMode, busy: boolean): IconData {
+  const size = 28;
+  return drawIcon(size, size, (ctx) => {
+    ctx.beginPath();
+    ctx.roundRect(1, 1, size - 2, size - 2, 6);
+    ctx.fillStyle = busy ? MAP_COLORS.primary : MAP_COLORS.cream;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = MAP_COLORS.ink;
+    ctx.stroke();
+    ctx.translate(4, 4);
+    ctx.scale(20 / 24, 20 / 24);
+    ctx.fillStyle = MAP_COLORS.ink;
+    ctx.fill(new Path2D(TEAM_GLYPH[mode]));
+  });
 }
 
 /** Đường kính (px CSS) của dấu nhóm theo số sự vụ bên trong. */
@@ -284,6 +352,26 @@ export function clusterIcon(count: number, rank: number): IconData {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, c, c + 0.5);
+  });
+}
+
+/** Nhãn độ sâu đặt trên mép vùng ngập (như số ghi trên đường đồng mức). Vẽ canvas nên không cần phông glyph. */
+export function depthLabelIcon(text: string): IconData {
+  const w = Math.ceil(text.length * 6.4) + 14;
+  const h = 18;
+  return drawIcon(w, h, (ctx) => {
+    ctx.beginPath();
+    ctx.roundRect(1, 1, w - 2, h - 2, (h - 2) / 2);
+    ctx.fillStyle = MAP_COLORS.ink;
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = MAP_COLORS.floodLine;
+    ctx.stroke();
+    ctx.fillStyle = MAP_COLORS.cream;
+    ctx.font = `600 11px ${ICON_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, w / 2, h / 2 + 0.5);
   });
 }
 

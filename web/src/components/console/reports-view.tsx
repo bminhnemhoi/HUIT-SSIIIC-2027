@@ -1,52 +1,66 @@
 "use client";
 
-import { cn } from "cn";
-import { CheckIcon, ClipboardCopyIcon, FileDownIcon, Loader2Icon, LockIcon, RefreshCwIcon, ShieldCheckIcon, ShieldXIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  CheckIcon,
+  ClipboardCopyIcon,
+  FileDownIcon,
+  Loader2Icon,
+  LockIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  ShieldXIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DataState } from "@/components/design/data-state";
+import { PrintMeta } from "@/components/design/print-meta";
 import { Button } from "@/components/ui/button";
 import { CAP_ROLES } from "@/lib/api/commands";
 import { downloadCap, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
+import type { ReportFull } from "@/lib/api/queries-reports";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
+import { previewPrintAnchor, printAnchorOf, type ReportPrintAnchor } from "@/lib/report-state";
 import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
+import { ConfirmDialog } from "./confirm-dialog";
+import { capConfirmCopy } from "./confirm-copy";
 import { ErrorNotice } from "./error-notice";
-import { Chip, SourceLabel } from "./marks";
+import { ReportApproval } from "./report-approval";
 
 /** Báo cáo (F17, F16, F02): tờ sitrep từ số liệu kho + CAP 1.2; sổ nhật ký chuỗi băm và hộp thư tin tự động. */
 export function ReportsView() {
   const [tab, setTab] = useState<"ledger" | "outbox">("ledger");
   return (
-    <div className="lg:h-[calc(100dvh-88px)] lg:overflow-hidden">
-      <div className="grid gap-4 px-3 pb-6 lg:h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:pr-4 lg:pl-0">
-        <SitrepSection />
-        <section className="glass flex min-h-[30rem] flex-col overflow-hidden rounded-3xl lg:min-h-0">
-          <div role="tablist" aria-label="Nhật ký hoặc tin tự động" className="flex gap-1 px-5 pt-4">
-            {(
-              [
-                ["ledger", "Nhật ký quyết định"],
-                ["outbox", "Tin tự động"],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={cn(
-                  "h-9 rounded-full px-4 text-[0.8125rem] font-semibold transition-colors duration-150",
-                  tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === "ledger" ? <LedgerSection /> : <OutboxSection />}
-        </section>
-      </div>
+    // H-06: trang phẳng hai cột, ngăn bằng một đường kẻ, cao theo nội dung (không thẻ, không khung cao hết màn).
+    <div className="grid items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:divide-x lg:divide-rule">
+      <SitrepSection />
+      <section className="flex min-w-0 flex-col border-t border-rule lg:border-t-0">
+        <div role="tablist" aria-label="Nhật ký hoặc tin tự động" className="flex border-b border-rule px-3">
+          {(
+            [
+              ["ledger", "Nhật ký quyết định"],
+              ["outbox", "Tin tự động"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={cn(
+                "-mb-px h-11 border-b-2 px-4 text-ui-sm font-semibold transition-colors duration-150",
+                tab === k ? "border-primary text-ink" : "border-transparent text-ink-soft hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === "ledger" ? <LedgerSection /> : <OutboxSection />}
+      </section>
     </div>
   );
 }
@@ -65,11 +79,11 @@ function Numbers({ n }: { n: SitrepNumbers }) {
   const pr: Priority[] = ["P1", "CHO_NGUOI_DUYET", "P2", "P3"];
   return (
     <details className="group">
-      <summary className="cursor-pointer text-[0.8125rem] font-medium text-ink-soft select-none hover:text-ink">
+      <summary className="cursor-pointer text-ui-sm font-medium text-ink-soft select-none hover:text-ink">
         Toàn bộ số liệu
       </summary>
       <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
-        <dl className="text-[0.8125rem]">
+        <dl className="text-ui-sm">
           <NumRow k="Tin đã nhận" v={n.reports_total} />
           <NumRow k="Sự vụ (sau gộp)" v={n.incidents_total} />
           <NumRow k="Đang mở" v={n.incidents_open} />
@@ -78,7 +92,7 @@ function Numbers({ n }: { n: SitrepNumbers }) {
           <NumRow k="Thiếu vị trí" v={n.need_location} />
           <NumRow k="Đề nghị cấp trên" v={n.escalated} />
         </dl>
-        <dl className="text-[0.8125rem]">
+        <dl className="text-ui-sm">
           {pr.map((p) => (
             <NumRow key={p} k={`Đang mở · ${PRIORITY_VI[p]}`} v={n.by_priority[p] ?? 0} />
           ))}
@@ -104,22 +118,28 @@ function SitrepSection() {
   const q = useSitrep();
   const identity = useIdentity();
   const canCap = CAP_ROLES.includes(identity.role);
-  const [busy, setBusy] = useState(false);
-  // Lỗi tải CAP (403 của lá chắn chính sách) hiện ngay dưới nút, không chỉ trong thông báo nổi rồi biến mất.
-  const [capError, setCapError] = useState<unknown>(null);
+  // F17 T016: bản báo cáo đã lưu (nháp hoặc đã duyệt). Chưa lưu thì màn hình đang xem bản xem nhanh từ kho.
+  const [report, setReport] = useState<ReportFull | null>(null);
+  // F41 T053: tải CAP mở hộp xác nhận trước khi tải; lỗi (403 của lá chắn chính sách) hiện ngay trong hộp.
+  const [capOpen, setCapOpen] = useState(false);
+  const copy = capConfirmCopy({ role: identity.role });
   const cap = async () => {
-    setBusy(true);
-    setCapError(null);
-    try {
-      await downloadCap(identity);
-      toast.success("Đã tải tệp CAP 1.2 về máy");
-    } catch (err) {
-      setCapError(err);
-    } finally {
-      setBusy(false);
-    }
+    await downloadCap(identity);
+    toast.success("Đã tải tệp CAP 1.2 về máy");
   };
-  const n = q.data?.numbers;
+  const n = report?.numbers ?? q.data?.numbers;
+  // Bản in lấy neo từ dữ liệu báo cáo lúc TẠO (F41 T047); chưa lưu thì chốt neo của bản xem nhanh một lần, không đọc
+  // lại nhật ký lúc in: nhật ký có thêm bản ghi thì neo trên tờ in vẫn giữ nguyên.
+  const [previewAnchor, setPreviewAnchor] = useState<ReportPrintAnchor | null>(null);
+  if (!previewAnchor && q.data) {
+    const anchor = previewPrintAnchor(
+      (q.data as { anchor?: { seq: number; hash: string } | null }).anchor,
+      q.data.numbers.at,
+    );
+    // Chốt neo ngay trong lượt vẽ đầu có dữ liệu (mẫu "chỉnh trạng thái khi dữ liệu đổi" của React), không đợi effect.
+    if (anchor) setPreviewAnchor(anchor);
+  }
+  const printAnchor = report ? printAnchorOf(report) : previewAnchor;
   const big: [string, string, boolean][] = n
     ? [
         [String(n.reports_total), "tin đã nhận", false],
@@ -129,53 +149,81 @@ function SitrepSection() {
       ]
     : [];
   return (
-    <section aria-labelledby="sitrep" className="paper flex min-w-0 flex-col overflow-hidden rounded-3xl lg:min-h-0">
-      <div className="space-y-5 overflow-y-auto px-6 pt-6 pb-4 lg:px-8">
-        <div className="flex items-center justify-between gap-2">
-          <Chip tone="warn">Bản nháp, chưa gửi</Chip>
-          <span className="flex items-center gap-2 text-xs text-ink-soft">
-            Số liệu đếm từ kho <SourceLabel source="rules" />
-          </span>
-        </div>
-        <h1 id="sitrep" className="font-display text-[2.25rem] leading-[1.05]">
-          Báo cáo nhanh
-          <br />
-          <em className="text-primary">lúc {n ? fmtTime(n.at) : "…"}</em>
+    <section aria-labelledby="sitrep" className="flex min-w-0 flex-col">
+      <div className="space-y-5 px-6 pt-6 pb-4 lg:px-8">
+        <h1 id="sitrep" className="font-display text-ui-2xl leading-tight">
+          Báo cáo nhanh <em className="text-primary">lúc {n ? fmtTime(n.at) : "…"}</em>
         </h1>
-        {q.isPending && <div className="h-40 animate-pulse rounded-2xl bg-secondary" />}
-        {n && (
-          <dl className="flex justify-between gap-4 border-y border-rule py-4">
-            {big.map(([v, l, hot]) => (
-              <div key={l}>
-                <dd className={cn("num text-[2.5rem]", hot && "text-p1-ink")}>{v}</dd>
-                <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
+        <DataState
+          status={q.isPending ? "loading" : q.isError && !q.data ? "error" : "ready"}
+          skeleton={
+            <>
+              <div className="h-6 w-48 animate-pulse rounded-control bg-secondary" />
+              <div className="h-20 animate-pulse rounded-control bg-secondary" />
+              <div className="h-40 animate-pulse rounded-control bg-secondary" />
+            </>
+          }
+          empty={{
+            text: "Chưa có số liệu để lập báo cáo. Tin đầu tiên vào kho thì tờ báo cáo tự hiện ở đây; số liệu đếm từ kho, không do mô hình đếm.",
+          }}
+          error={q.error}
+          onRetry={() => void q.refetch()}
+          staleAt={q.isError && q.data ? (q.dataUpdatedAt ? new Date(q.dataUpdatedAt).toISOString() : null) : null}
+        >
+          <ReportApproval report={report} previewText={q.data?.text_vi ?? null} applyReport={setReport} />
+          {n && (
+            <dl className="mt-4 flex justify-between gap-4 border-y border-rule py-4">
+              {big.map(([v, l, hot]) => (
+                <div key={l}>
+                  <dd className={cn("num text-ui-2xl", hot && "text-p1-ink")}>{v}</dd>
+                  <dt className="mt-1.5 text-xs text-ink-soft">{l}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
+          {q.data && (
+            <>
+              <pre className="mt-4 font-sans text-ui-base leading-[1.75] whitespace-pre-wrap text-ink">
+                {(report?.text_vi ?? q.data.text_vi)}
+              </pre>
+              <div className="mt-3">
+                <Numbers n={n ?? q.data.numbers} />
               </div>
-            ))}
-          </dl>
-        )}
-        {q.data && (
-          <>
-            <pre className="font-sans text-[0.875rem] leading-[1.75] whitespace-pre-wrap text-ink">{q.data.text_vi}</pre>
-            <Numbers n={q.data.numbers} />
-          </>
-        )}
-        <ErrorNotice error={q.error} />
+            </>
+          )}
+        </DataState>
       </div>
-      <div className="mt-auto space-y-2 border-t border-rule px-6 py-4 lg:px-8">
+      <div className="space-y-2 border-t border-rule px-6 py-4 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <Button className="h-11 rounded-full px-5" onClick={cap} disabled={busy || !canCap} aria-describedby={canCap ? undefined : "cap-role"}>
-            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <FileDownIcon aria-hidden />}
+          <Button
+            className="h-10 px-5"
+            onClick={() => setCapOpen(true)}
+            disabled={!canCap}
+            aria-describedby={canCap ? undefined : "cap-role"}
+          >
+            <FileDownIcon aria-hidden />
             Tải CAP 1.2
           </Button>
           <Button
             variant="outline"
-            className="h-11 rounded-full"
+            className="h-10"
             disabled={!q.data}
-            onClick={() => q.data && navigator.clipboard.writeText(q.data.text_vi).then(() => toast.success("Đã sao chép báo cáo"))}
+            onClick={() => {
+              // Sao chép đúng bản đang hiện: bản đã lưu (nháp hoặc đã duyệt) chứ không phải số liệu vừa làm mới.
+              const text = report?.text_vi ?? q.data?.text_vi;
+              if (text) navigator.clipboard.writeText(text).then(() => toast.success("Đã sao chép báo cáo"));
+            }}
           >
             <ClipboardCopyIcon aria-hidden /> Sao chép
           </Button>
-          <Button variant="ghost" size="icon" className="size-11 rounded-full" onClick={() => q.refetch()} disabled={q.isFetching} aria-label="Làm mới số liệu">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10"
+            onClick={() => q.refetch()}
+            disabled={q.isFetching}
+            aria-label="Làm mới số liệu"
+          >
             <RefreshCwIcon className={cn(q.isFetching && "animate-spin")} aria-hidden />
           </Button>
         </div>
@@ -183,14 +231,32 @@ function SitrepSection() {
           <p id="cap-role" className="text-xs text-ink-soft">
             <LockIcon className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
             Chỉ chỉ huy tải được CAP; bạn đang là {roleLabel(identity.role)}.{" "}
-            <button type="button" className="font-medium text-primary underline underline-offset-2 disabled:opacity-50" disabled={busy} onClick={cap}>
+            <button
+              type="button"
+              className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
+              onClick={() => setCapOpen(true)}
+            >
               Gửi thử để xem lá chắn chính sách
             </button>
           </p>
         )}
-        <ErrorNotice error={capError} />
         <p className="text-xs text-ink-soft">Tệp CAP chỉ tải về máy này; hệ thống không tự phát cảnh báo ra ngoài.</p>
       </div>
+      <div className="px-6 lg:px-8">
+        <PrintMeta anchor={printAnchor} />
+      </div>
+      <ConfirmDialog
+        open={capOpen}
+        onOpenChange={setCapOpen}
+        title={copy.title}
+        confirmLabel={copy.confirmLabel}
+        tone={copy.destructive ? "destructive" : "default"}
+        owner={copy.owner}
+        entered={copy.entered}
+        onConfirm={cap}
+      >
+        <p>{copy.consequence}</p>
+      </ConfirmDialog>
     </section>
   );
 }
@@ -201,23 +267,27 @@ function OutboxSection() {
   const rows = [...(q.data ?? [])].reverse();
   const known = new Set((incidents.data ?? []).map((i) => i.ticket_code));
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-5">
+    <div className="px-5 pt-3 pb-5">
       <p className="px-1 text-xs text-ink-soft">
         {rows.length} tin, soạn từ mẫu đã duyệt và đều ghi là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
       </p>
       <ErrorNotice error={q.error} />
-      {q.data && rows.length === 0 && <p className="mt-3 px-1 text-[0.8125rem] text-ink-soft">Chưa có tin nào được gửi.</p>}
-      <ol className="mt-3 space-y-2">
+      {q.data && rows.length === 0 && <p className="mt-3 px-1 text-ui-sm text-ink-soft">Chưa có tin nào được gửi.</p>}
+      <ol className="mt-3 divide-y divide-rule border-y border-rule">
         {rows.map((m, i) => (
-          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="paper rounded-2xl px-4 py-3 text-[0.8125rem] shadow-none">
+          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="px-1 py-3 text-ui-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono font-semibold tracking-wide">{m.ticket_code}</span>
               <span className="text-ink-soft">{TEMPLATE_VI[m.template_id] ?? m.template_id}</span>
               <span className="ml-auto text-xs text-ink-soft">{CHANNEL_VI[m.channel] ?? m.channel}</span>
             </div>
             <p className="mt-1.5 whitespace-pre-line text-ink">{m.body_vi}</p>
-            {!m.contact_ref && <p className="mt-1 text-xs text-ink-soft">Không có số liên lạc, người dân tra bằng mã phiếu.</p>}
-            {!known.has(m.ticket_code) && <p className="text-xs text-ink-soft">Mã phiếu không còn trong hàng đợi hiện tại.</p>}
+            {!m.contact_ref && (
+              <p className="mt-1 text-xs text-ink-soft">Không có số liên lạc, người dân tra bằng mã phiếu.</p>
+            )}
+            {!known.has(m.ticket_code) && (
+              <p className="text-xs text-ink-soft">Mã phiếu không còn trong hàng đợi hiện tại.</p>
+            )}
           </li>
         ))}
       </ol>
@@ -232,7 +302,7 @@ function LedgerSection() {
   const rows = [...(q.data ?? [])].reverse();
   const v = verify.data;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex flex-col">
       <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-3">
         <p className="text-xs text-ink-soft">
           {v ? (
@@ -250,13 +320,13 @@ function LedgerSection() {
             "Chỉ ghi thêm. Mỗi dòng chứa băm của dòng trước; sửa một dòng là đứt chuỗi."
           )}
         </p>
-        <Button variant="outline" className="h-9 rounded-full" onClick={() => verify.mutate()} disabled={verify.isPending}>
+        <Button variant="outline" className="h-9" onClick={() => verify.mutate()} disabled={verify.isPending}>
           {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
           Kiểm tra chuỗi
         </Button>
       </div>
       <ErrorNotice error={verify.error ?? q.error} />
-      <ol className="min-h-0 flex-1 overflow-y-auto border-t border-rule">
+      <ol className="border-t border-rule">
         {rows.map((e, i) => {
           const d = describeLedger(e);
           const policy = e.action.startsWith("POLICY:");
@@ -264,17 +334,19 @@ function LedgerSection() {
             <li
               key={e.seq}
               className={cn(
-                "grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-rule/70 py-2 pr-5 text-[0.8125rem]",
+                "grid grid-cols-[3.25rem_3.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-rule/70 py-2 pr-5 text-ui-sm",
                 policy && "bg-p1-soft/40",
                 e.actor_kind === "human" && "bg-select/30",
               )}
             >
-              <span className="border-r border-p1/40 pr-2 text-right font-mono text-[0.6875rem] text-ink-faint tabular">{e.seq}</span>
+              <span className="border-r border-p1/40 pr-2 text-right font-mono text-[0.6875rem] text-ink-faint tabular">
+                {e.seq}
+              </span>
               <time className="font-mono text-xs text-ink-soft tabular">{fmtTime(e.at)}</time>
               <span className="min-w-0">
                 <span className="font-medium">{d.title}</span>
                 {d.detail && <span className="text-ink-soft"> · {d.detail}</span>}
-                <span className="block truncate text-xs text-ink-faint">
+                <span className="block break-words text-xs text-ink-faint">
                   {ACTOR_VI[e.actor_kind]} <span className="font-mono">{e.actor_id}</span>
                   {e.incident_id && <span className="font-mono"> · {e.incident_id}</span>}
                 </span>
@@ -294,7 +366,10 @@ function LedgerSection() {
           );
         })}
       </ol>
-      <p className="border-t border-rule px-6 py-2 text-xs text-ink-faint">200 dòng gần nhất · {fmtFull(rows[0]?.at)}</p>
+      {rows.length === 0 && !q.isPending && (
+        <p className="px-6 py-4 text-ui-sm text-ink-soft">Chưa có dòng nhật ký nào.</p>
+      )}
+      <p className="px-6 py-2 text-xs text-ink-faint">200 dòng gần nhất · {fmtFull(rows[0]?.at)}</p>
     </div>
   );
 }
