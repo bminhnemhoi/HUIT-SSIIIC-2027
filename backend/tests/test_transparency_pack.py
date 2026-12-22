@@ -945,3 +945,23 @@ def test_incident_check_catches_gaps(old, new, expected):
     assert old in _INCIDENT_OK
     problems = tp.incident_problems(_INCIDENT_OK.replace(old, new), ROOT)
     assert any(expected in p for p in problems), problems
+
+
+def test_check_dpia_reports_incident_step_without_deadline(tmp_path, capsys):
+    """Lệnh check --only dpia kiểm cả quy trình sự cố (T072): bước thiếu mốc thời gian làm lệnh thoát mã 7."""
+    out = tmp_path / "minh-bach"
+    shutil.copytree(ROOT / "docs" / "minh-bach", out)
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == 0
+    capsys.readouterr()
+    procedure = out / "quy-trinh-su-co.md"
+    text = procedure.read_text(encoding="utf-8")
+    rows = [line for line in text.splitlines() if line.startswith("| Dừng tự động hóa |")]
+    assert len(rows) == 1
+    cells = rows[0].split("|")
+    cells[4] = "  "
+    procedure.write_text(text.replace(rows[0], "|".join(cells)), encoding="utf-8")
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
+    assert "Dừng tự động hóa: thiếu mốc thời gian" in capsys.readouterr().out
+    procedure.unlink()
+    assert tp.main(["check", "--only", "dpia", "--out", str(out)]) == tp.DPIA
+    assert "SỰ CỐ: chưa có" in capsys.readouterr().out
