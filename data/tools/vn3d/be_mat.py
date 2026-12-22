@@ -6,7 +6,9 @@
 Ô z14, 256x256, PNG RGB 8 bit, WebMercator, hàng đầu là phía bắc:
   R = loại đất: 1 cây, 2 bụi, 3 cỏ, 4 ruộng, 5 xây dựng, 6 đất trống, 7 tuyết, 8 nước, 9 đầm lầy, 10 rừng ngập mặn, 0 không có dữ liệu (lấy mẫu gần nhất).
   B = tỉ lệ điểm nguồn cao từ 2 m, 0-255. G = chiều cao trung bình của đúng các điểm đó, đơn vị 0,2 m, bão hòa ở 51 m; B = 0 thì G = 0.
-Mỗi điểm ảnh gộp đúng 8x8 điểm nguồn cây. Không có dữ liệu cây thì G = B = 0: xem manifest để biết ô nào, đừng hiểu là không có cây.
+Mỗi điểm ảnh gộp đúng 8x8 điểm nguồn cây.
+B = 0 KHÔNG chắc là không có cây: nguồn cây có lỗ hổng theo dải ảnh vệ tinh và theo mây nhưng ghi số 0, không có mã trống. Nơi R = 1 hoặc 10
+mà cả vùng B = 0 thì coi là chưa rõ chiều cao: dựa vào R để trồng cây minh họa. Manifest ghi tỉ lệ này theo từng ô z9.
 """
 import hashlib
 import json
@@ -15,7 +17,7 @@ import struct
 import sys
 import time
 import zlib
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, wait
 from datetime import date
 
 import numpy as np
@@ -98,6 +100,13 @@ def png(a):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
+def gaps(b):
+    """(số điểm ESA ghi là cây hoặc rừng ngập mặn, trong đó B = 0) của một PNG do png() ghi."""
+    a = np.frombuffer(zlib.decompress(b[41:-16]), "u1").reshape(256, 769)[:, 1:].reshape(256, 256, 3)
+    t = (a[..., 0] == 1) | (a[..., 0] == 10)
+    return int(t.sum()), int((t & (a[..., 2] == 0)).sum())
+
+
 def build(q, keys):
     t0, (x0, y0), size = time.time(), corner(q), 2 * HALF / N14
     path, have = SRC / "cay" / f"{q}.tif", set(keys)
@@ -170,13 +179,19 @@ def tiles(only):
     name = "be-mat-thu" if only else "be-mat"
     path = OUT / f"{name}.pmtiles"
     store, total, no_tree, edge = TileStore(path), np.zeros(3, "i8"), {}, [N14, N14, 0, 0]
+    wood, hole, share, pool = 0, 0, {}, ThreadPoolExecutor(4)
     for q in want:
         with np.load(STAGE_BM / f"{q}.npz") as d:
             keys, data, end, stats = d["keys"], d["data"], np.cumsum(d["sizes"]), d["stats"]
         assert keys.tolist() == sorted(g[q], key=lambda k: (k % N14, k // N14)), f"{q}: danh sách ô đã đổi, xóa tệp npz rồi chạy lại"
-        for k, a, b in zip(keys.tolist(), [0, *end[:-1]], end, strict=True):
+        blobs = [data[a:b].tobytes() for a, b in zip([0, *end[:-1]], end, strict=True)]
+        t, z = np.sum(list(pool.map(gaps, blobs)), 0).tolist()
+        wood, hole = wood + t, hole + z
+        if t:
+            share[q] = round(z / t, 3)
+        for k, b in zip(keys.tolist(), blobs, strict=True):
             x, y = divmod(k, N14)
-            store.add(Z, x, y, data[a:b].tobytes())
+            store.add(Z, x, y, b)
             edge = [min(edge[0], x), min(edge[1], y), max(edge[2], x + 1), max(edge[3], y + 1)]
         total += stats
         if stats[0]:
@@ -197,6 +212,8 @@ def tiles(only):
         src.append({**{k: v for k, v in s.items() if k != "folder"}, "retrieved": day, "files": len(files), "bytes": sum(p.stat().st_size for p in files)})
     info = {"file": path.name, "bytes": path.stat().st_size, "sha256": h.hexdigest(), "date": f"{date.today()}", "zoom": Z, "tiles": count,
             "tiles_no_canopy": int(total[0]), "no_canopy_z9": no_tree, "tiles_no_land_cover": int(total[1]), "canopy_nodata_points": int(total[2]),
+            "tree_cover_without_canopy": round(hole / max(wood, 1), 3), "tree_cover_without_canopy_z9": share,
+            "note": "tree_cover_without_canopy: phần diện tích ESA ghi là cây hoặc rừng ngập mặn mà B = 0; gồm lỗ hổng của nguồn chiều cao cây (dải ảnh, mây) và chỗ hai nguồn khác nhau, chưa tách được hai phần",
             "attribution": ATTRIBUTION, "sources": src}
     tmp = OUT / f"manifest-{name}.json.tmp"
     tmp.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")

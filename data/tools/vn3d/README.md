@@ -34,6 +34,6 @@ python check_be_mat.py              # kiểm, dưới một phút
 Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi đó `tiles` ghi ra `be-mat-thu.pmtiles` và lệnh kiểm nhận thêm `be-mat-thu`. Ô z14, PNG RGB không mất dữ liệu: R loại đất, G chiều cao cây (0,2 m), B tỉ lệ có cây; chi tiết ở đầu tệp `be_mat.py`.
 
 - Đọc từng điểm: không nội suy kênh R, và tắt chuyển đổi màu cùng nhân alpha khi giải mã PNG.
-- `G = B = 0` ở ô liệt kê trong `no_canopy_z9` của manifest nghĩa là không có dữ liệu cây, không phải không có cây.
+- **`B = 0` không chắc là không có cây.** Nguồn chiều cao cây thủng theo dải ảnh vệ tinh và theo mây, nhất là vùng núi phía Bắc, và ghi số 0 thay vì mã trống. Nơi `R` là 1 hoặc 10 mà cả vùng `B = 0` thì trồng cây minh họa theo `R`. Manifest ghi tỉ lệ theo từng ô z9 (`tree_cover_without_canopy_z9`) và các ô hoàn toàn không có tệp nguồn (`no_canopy_z9`).
 - Nguồn cây được suy luận theo mảnh 1024 điểm (khoảng 1,2 km) nên có sẵn đường nối mờ ở mép và giữa ô; giữ nguyên, không làm trơn.
 - Loại đất là của năm 2021. Ngày chụp ảnh dùng cho chiều cao cây khác nhau theo nơi, nguồn ghi trong tệp GeoJSON riêng (chưa tải).
