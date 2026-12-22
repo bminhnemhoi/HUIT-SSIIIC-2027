@@ -695,6 +695,7 @@ def test_attribution_sources_listed():
         ("`OpenStreetMap contributors` |", "`Nguồn: bản đồ của đội` |", "không tệp nào ở nơi hiển thị chứa"),
         ("| © OpenStreetMap contributors |", "|  |", "thiếu câu ghi công"),
         ("chưa dùng; F10 thay ở GĐ1", "chưa dùng", "không nêu tính năng"),
+        ("chưa dùng; F10 thay ở GĐ1", "thiếu ghi công", "thiếu ghi công mà không nêu tính năng"),
         ("| đang dùng |\n| Ranh tỉnh", "| có thể |\n| Ranh tỉnh", "trạng thái 'có thể'"),
         ("Hoàng Sa, ", "", "không nêu Hoàng Sa"),
         ("`web/src/lib/config.ts`", "cấu hình bản đồ", "phải trỏ tới tệp có thật"),

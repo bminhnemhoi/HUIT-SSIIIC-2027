@@ -1321,7 +1321,7 @@ def retention_problems(text: str) -> list[str]:
 
 # ------------------------------------------------------------------------------------------------ ghi công
 ATTRIBUTION_LICENCES = ("ODbL", "CC BY-IGO")
-ATTRIBUTION_STATUSES = ("đang dùng", "chưa dùng")
+ATTRIBUTION_STATUSES = ("đang dùng", "thiếu ghi công", "chưa dùng")
 _WEB_PATH_RE = re.compile(r"`(web/[\w./\[\]-]+)`")
 
 
@@ -1329,7 +1329,8 @@ def attribution_problems(text: str, root: Path = ROOT) -> list[str]:
     """Mục ghi công của AC-F28-18 (F28 T050, T053).
 
     Mỗi nguồn đang dùng có giấy phép, câu ghi công, nơi hiển thị là tệp có thật trong ``web/`` và chuỗi ghi công mà
-    tệp đó thật sự chứa; nguồn chưa dùng nêu tính năng sẽ đưa vào. Có nguồn ODbL và CC BY-IGO. Có mục rủi ro chủ quyền
+    tệp đó thật sự chứa; nguồn chưa dùng nêu tính năng sẽ đưa vào; nguồn đang dùng mà giao diện chưa ghi công thì ghi
+    "thiếu ghi công" kèm tính năng phải sửa. Có nguồn ODbL và CC BY-IGO. Có mục rủi ro chủ quyền
     nêu Hoàng Sa, Trường Sa và trỏ tới chỗ thực hiện biện pháp trong mã.
     """
     tag = "GHI CÔNG: "
@@ -1346,11 +1347,14 @@ def attribution_problems(text: str, root: Path = ROOT) -> list[str]:
         source = row.get("Nguồn", "").strip() or "?"
         status = row.get("Trạng thái", "").strip()
         if not status.lower().startswith(ATTRIBUTION_STATUSES):
-            problems.append(f"{tag}'{source}': trạng thái '{status}' không phải đang dùng hay chưa dùng")
+            problems.append(
+                f"{tag}'{source}': trạng thái '{status}' không phải đang dùng, thiếu ghi công hay chưa dùng"
+            )
             continue
-        if status.lower().startswith("chưa dùng"):
+        if status.lower().startswith(("chưa dùng", "thiếu ghi công")):
             if not _FEATURE_ID_RE.search(status):
-                problems.append(f"{tag}'{source}': chưa dùng mà không nêu tính năng sẽ đưa vào")
+                said = status.split(";")[0].strip()
+                problems.append(f"{tag}'{source}': {said} mà không nêu tính năng chịu trách nhiệm")
             continue
         if not row.get("Câu ghi công", "").strip():
             problems.append(f"{tag}'{source}': thiếu câu ghi công")
