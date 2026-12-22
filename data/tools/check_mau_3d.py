@@ -1,0 +1,161 @@
+"""Kiểm các mẫu 3D trong web/public/geo3d/vat-lieu mà không cần Blender. Thoát mã 1 nếu có lỗi.
+
+python data/tools/check_mau_3d.py [thư mục chứa .bin]
+
+Khuôn tệp xem đầu blender_nha_3d.py (nhà) và blender_cuu_ho_cau_3d.py (xe, xuồng, cầu).
+Kiểm: số mẫu, số tam giác, kích thước (m), chỉ số, mã vật liệu, đáy ở 0, pháp tuyến dài 1 và cùng phía mặt tam giác.
+"""
+
+import struct
+import sys
+from pathlib import Path
+
+NAMES = ["cấp 4 ngói", "cấp 4 tôn", "nhà ống 2", "nhà ống 3", "mái bằng", "kho xưởng", "trường học", "quán"]
+# Cỡ nền nhà dùng để đo thử: dài, rộng, cao tường, cao mái.
+DIMS = [
+    (11.5, 7.2, 3.5, 1.95),
+    (11.5, 7.2, 3.5, 1.95),
+    (14.5, 4.8, 7.1, 0),
+    (14.5, 4.8, 10.65, 0),
+    (11, 8, 3.6, 3.4),
+    (30, 15, 6, 1.8),
+    (36, 8, 7.2, 2.16),
+    (10, 8, 3.9, 0),
+]
+RING = 8
+# Kích thước mong đợi x, y, z (m), sai số 0,02.
+SOLIDS = {
+    "cuu-ho.bin": [("xuồng máy", None), ("xe bán tải", None), ("xe tải", None)],
+    "cau.bin": [
+        ("nhịp", (8.0, 12.0, 1.15)),
+        ("lan can", (0.4, 12.0, 1.1)),
+        ("trụ", (7.6, 2.0, 7.0)),
+        ("đầu cầu", None),
+        ("cột điện", None),
+    ],
+}
+# Khoảng cỡ thật chấp nhận được cho mẫu không có số cố định: (nhỏ nhất, lớn nhất) theo x, y, z.
+RANGE = {
+    "xuồng máy": ((1.7, 2.2), (5.0, 6.5), (1.3, 1.8)),
+    "xe bán tải": ((1.8, 2.2), (5.1, 5.6), (1.7, 2.05)),
+    "xe tải": ((2.2, 2.8), (6.8, 7.8), (2.7, 3.3)),
+    "đầu cầu": ((8.0, 8.8), (5.0, 6.0), (4.8, 5.4)),
+    "cột điện": ((0.5, 0.7), (1.5, 2.3), (7.05, 7.15)),
+}
+errors: list[str] = []
+
+
+def need(ok: bool, text: str) -> None:
+    if not ok:
+        errors.append(text)
+
+
+def read(path: Path):
+    """Trả về từng mẫu: danh sách đỉnh (8 số nguyên) và danh sách tam giác."""
+    raw, at, out = path.read_bytes(), 0, []
+    while at < len(raw):
+        nv, ni = struct.unpack_from("<II", raw, at)
+        end = at + 8 + nv * 16 + ni * 2
+        if nv == 0 or ni % 3 or end > len(raw):
+            raise ValueError(f"{path.name}: mẫu {len(out)} hỏng ở byte {at}")
+        v = list(struct.iter_unpack("<8h", raw[at + 8 : at + 8 + nv * 16]))
+        i = struct.unpack_from(f"<{ni}H", raw, at + 8 + nv * 16)
+        out.append((v, list(zip(i[::3], i[1::3], i[2::3], strict=True))))
+        at = (end + 3) // 4 * 4
+    return out
+
+
+def cross(a, b, c):
+    p, q = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+    return (p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+
+
+def report(tag, pts, tris, count):
+    size = [max(p[k] for p in pts) - min(p[k] for p in pts) for k in range(3)]
+    print(
+        f"{tag:32} {len(tris):6} tam giác {count:6} đỉnh  {size[0]:6.2f} x {size[1]:6.2f} x {size[2]:5.2f} m"
+    )
+    return size
+
+
+def check_houses(path: Path, limit) -> list:
+    models, sizes = read(path), []
+    need(len(models) == 8, f"{path.name}: cần 8 mẫu, có {len(models)}")
+    for i, ((v, tris), dim, name) in enumerate(zip(models, DIMS, NAMES, strict=False)):
+        tag = f"{path.name} {i} {name}"
+        if any(k >= len(v) for t in tris for k in t):
+            need(False, f"{tag}: chỉ số vượt số đỉnh")
+            sizes.append(None)
+            continue
+        need(len({k for t in tris for k in t}) == len(v), f"{tag}: có đỉnh thừa")
+        need(len(tris) < limit(i), f"{tag}: {len(tris)} tam giác, quá {limit(i)}")
+        need(all(0 <= p[7] <= 20 for p in v), f"{tag}: mã phần ngoài 0-20")
+        # Ngói bờ chồng lên nhau nên neo được phép quá mép tới 1%.
+        need(all(abs(p[0]) <= 5100 and abs(p[1]) <= 5100 for p in v), f"{tag}: neo ngang ngoài nền nhà")
+        need(all(0 <= p[2] <= 10100 and -100 <= p[3] <= 10100 for p in v), f"{tag}: neo cao ngoài 0-1")
+        need(sum(v[t[0]][7] == RING for t in tris) == 8, f"{tag}: viền báo ngập phải có 8 tam giác")
+        pos = [
+            (
+                p[0] / 1e4 * dim[0] + p[4] / 1e3,
+                p[1] / 1e4 * dim[1] + p[5] / 1e3,
+                p[2] / 1e4 * dim[2] + p[3] / 1e4 * dim[3] + p[6] / 1e3,
+            )
+            for p in v
+        ]
+        flat = sum(max(map(abs, cross(*(pos[k] for k in t)))) < 1e-7 for t in tris)
+        need(flat <= len(tris) * 0.01, f"{tag}: {flat} tam giác không có diện tích")
+        shown = [q for q, p in zip(pos, v, strict=True) if p[7] != RING and q[2] >= 0]
+        sizes.append(report(tag, shown, tris, len(v)))
+    return sizes
+
+
+def check_solids(path: Path, spec) -> None:
+    models = read(path)
+    need(len(models) == len(spec), f"{path.name}: cần {len(spec)} mẫu, có {len(models)}")
+    for i, ((v, tris), (name, want)) in enumerate(zip(models, spec, strict=False)):
+        tag = f"{path.name} {i} {name}"
+        if any(k >= len(v) for t in tris for k in t):
+            need(False, f"{tag}: chỉ số vượt số đỉnh")
+            continue
+        need(len(tris) < 6000, f"{tag}: {len(tris)} tam giác, quá 6000")
+        need(all((p[6] == 5 or 9 <= p[6] <= 32) and p[7] == 0 for p in v), f"{tag}: mã vật liệu lạ")
+        worst = max(abs((p[3] ** 2 + p[4] ** 2 + p[5] ** 2) ** 0.5 / 32767 - 1) for p in v)
+        need(worst < 1e-3, f"{tag}: pháp tuyến lệch độ dài 1 tới {worst:.4f}")
+        turned = flat = 0
+        for t in tris:
+            n = cross(*(v[k] for k in t))
+            flat += not any(n)
+            turned += any(sum(n[k] * v[j][3 + k] for k in range(3)) <= 0 for j in t)
+        need(flat == 0, f"{tag}: {flat} tam giác không có diện tích")
+        need(turned == 0, f"{tag}: {turned} tam giác ngược phía pháp tuyến")
+        pos = [tuple(c / 1e3 for c in p[:3]) for p in v]
+        need(abs(min(p[2] for p in pos)) < 0.002, f"{tag}: đáy ở {min(p[2] for p in pos)}, phải là 0")
+        size = report(tag, pos, tris, len(v))
+        bounds = [(w - 0.02, w + 0.02) for w in want] if want else RANGE[name]
+        need(
+            all(a <= s <= b for s, (a, b) in zip(size, bounds, strict=True)), f"{tag}: kích thước {size} sai"
+        )
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    here = Path(__file__).resolve().parents[2] / "web/public/geo3d/vat-lieu"
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else here
+    near = check_houses(root / "nha.bin", lambda i: 6000 if i > 3 else 20000)
+    far = check_houses(root / "nha-xa.bin", lambda i: 350)
+    for name, a, b in zip(NAMES, near, far, strict=False):
+        # Bản xa bỏ đồ đạc sân và ăng-ten nên chỉ đòi dáng tổng thể không lớn hơn và không hụt quá 1,5 m.
+        need(
+            bool(a and b) and all(-0.3 < p - q < 1.5 for p, q in zip(a, b, strict=True)),
+            f"{name}: bản xa lệch cỡ bản gần",
+        )
+    for file, spec in SOLIDS.items():
+        check_solids(root / file, spec)
+    for e in errors:
+        print("LỖI", e)
+    print("HỎNG" if errors else "ĐẠT")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
