@@ -776,7 +776,7 @@ def _run_and_check(
 def make_center(settings, clock, monkeypatch):
     """Mỗi chuỗi một trung tâm mới; dùng chung bộ giải địa chỉ (chỉ đọc) cho nhanh."""
     resolver = CommandCenter(settings, use_configured_client=False, clock=clock).resolver
-    monkeypatch.setattr(center_module, "AdminResolver", lambda *_a, **_k: resolver)
+    monkeypatch.setattr(center_module.AdminResolver, "for_area", lambda _settings: resolver)
 
     def make() -> tuple[CommandCenter, Clock]:
         fresh = Clock()

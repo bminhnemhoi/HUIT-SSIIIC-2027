@@ -292,6 +292,9 @@ chính thức chứa điểm đó. Quy tắc chỉ được chỉnh trên 10 t�
    luôn trả một xã. Trên 57 xã cũ bị chia có địa chỉ thật, xã đó chỉ đúng 66%, còn nơi ở thật nằm trong các xã đã nhận tới
    97%. Nay `Location.doubt_vi` nêu đủ các xã và bảo hỏi tên thôn; xã ghi vào sự vụ là xã đang chứa tâm xã cũ (đúng 69%), để
    tên xã và điểm trên bản đồ không nói hai nơi. Trước đó "Hòa Trị, Phú Hòa" ra Phường Tuy Hòa với điểm nằm ở Xã Phú Hòa 2.
+7. **Tên Tây Nguyên gõ liền hay thiếu dấu nháy được viết lại trước khi đọc** ("Cư Mgar", "Cưmgar", "EASUP", "Ban Mê Thuột",
+   `geo/spelling.py`). Kiểm thử quét mọi tên của tỉnh (`test_geo_spelling.py`). Không áp dụng cho tên Việt, vì "hoaan" có thể là
+   hai tên.
 
 **Kết quả trên tỉnh phát triển** [Đã đo: 23/12/2026, 2.538 tên đơn vị từ 8.273 địa chỉ thật, thăm dò]:
 
@@ -302,11 +305,14 @@ chính thức chứa điểm đó. Quy tắc chỉ được chỉnh trên 10 t�
 | **Sai xã mà không báo** | **8,4%** | **1,9%** |
 | Không gắn xã, hỏi lại | 8,3% | 12,4% |
 
-Đổi lấy 4,1 điểm phần trăm hỏi lại, số lần trả sai mà im lặng giảm hơn bốn lần. Với cứu nạn, hỏi thêm một câu rẻ hơn cho đội
+**Kết quả trên các tỉnh giữ riêng** [Đã đo: 24/12/2026, `67a098ba`, 2.672 tên từ 25.005 địa chỉ thật]: đúng xã 87,1% → 88,4%; sai
+mà không báo 10,2% → 2,4%; có báo 4,5%; không gắn xã 2,7% → 4,8% (`eval/geo/README.md`).
+
+Hỏi lại nhiều hơn vài điểm phần trăm, đổi lấy số lần trả sai mà im lặng giảm hơn bốn lần. Với cứu nạn, hỏi thêm một câu rẻ hơn cho đội
 chạy nhầm xã. Gõ không dấu cho kết quả gần như nhau (sai 2,4%).
 
 **Còn lại.** Phần lớn ca hỏi lại ở Đắk Lắk là tin chỉ nêu thôn và huyện cũ ("Ngân Điền, Sơn Hòa, Phú Yên"): cần danh bạ cấp
-thôn. Số trên tỉnh giữ riêng và danh sách tên cũ (T020–T024) ghi ở `eval/geo/README.md`.
+thôn. Danh sách tên cũ (T020–T024) ghi ở `eval/geo/README.md`.
 
 **Phương án đã loại.** Mô hình ngôn ngữ chọn xã: trái AG2, và không giải thích được cho người trực. Học trọng số từ địa chỉ
 OSM: địa chỉ bản đồ không giống tin nhắn lúc nguy cấp, và luật viết tay đọc được bằng mắt.

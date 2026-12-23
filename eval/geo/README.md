@@ -57,7 +57,8 @@ Cần Thơ, Tây Ninh. Các tỉnh khác là nhóm giữ riêng; công cụ ch�
 | 23/12/2026 | Địa chỉ thật, cách chia ban đầu (4.604 tên) | trước khi sửa | đúng 84,4%, sai 9,9%, không gắn xã 5,7% |
 | 23/12/2026 | Địa chỉ thật, cách chia hiện nay (2.672 tên) | trước khi sửa | đúng 87,1%, sai 10,2%, không gắn xã 2,7% |
 | 23/12/2026 | Địa chỉ thật, cách chia hiện nay | bản sửa đầu tiên | đúng 88,0%, sai 7,7%, không gắn xã 4,3% |
-| 23/12/2026 | Danh sách tên cũ (120 câu) | lần chạy đầu | **đúng 115 (95,8%)**, sai 1, không gắn xã 4 |
+| 23/12/2026 | Danh sách tên cũ (120 câu) | lần chạy đầu, trước `67a098ba` | **đúng 115 (95,8%)**, sai 1, không gắn xã 4 |
+| 24/12/2026 | Địa chỉ thật, cách chia hiện nay | `67a098ba`, lần cuối | **đúng 88,4%, có báo 4,5%, sai mà không báo 2,4%, không gắn xã 4,8%** |
 
 Sau khi xem năm câu hỏng của lần chạy đầu để sửa, danh sách tên cũ **không còn là dữ liệu giữ riêng** cho các bản sau. Con số báo
 cáo là 95,8%, đo trước khi sửa; các số sau đó chỉ dùng để chống hồi quy.
@@ -76,7 +77,20 @@ cáo là 95,8%, đo trước khi sửa; các số sau đó chỉ dùng để ch�
 
 Khoảng tin cậy Wilson 95% của tỉ lệ đúng: 90,6% tới 98,2%. Mốc 95% của SC-001 nằm trong khoảng này, nên với 120 câu chưa thể nói
 chắc là tỉ lệ thật vượt 95%. Bốn câu không gắn xã đều gõ tên Ê Đê liền chữ hay thiếu dấu nháy ("Cư Mgar", "Eakar"). Câu sai gọi
-Buôn Ma Thuột là "Ban Me Thuot".
+Buôn Ma Thuột là "Ban Me Thuot". `geo/spelling.py` sửa cả hai loại cho mọi tên trong tỉnh; danh sách nay đúng 120/120, con số này chỉ
+để chống hồi quy.
+
+**Địa chỉ thật, các tỉnh giữ riêng** [Đã đo: 24/12/2026, `67a098ba`, 25.005 địa chỉ, 2.672 tên đơn vị, mỗi tên tính một lần]
+
+| | Trước khi sửa (`144e7d9c`) | Bản cuối | Khoảng tin cậy 95% | Gõ không dấu |
+|---|---|---|---|---|
+| Đúng xã | 87,1% | 88,4% | 87,2–89,6% | 88,3% |
+| Trả một phần của xã bị chia, câu báo có nêu xã đúng | 0 | 4,5% | 3,7–5,3% | 4,4% |
+| **Sai xã mà không báo** | **10,2%** | **2,4%** | 1,8–3,0% | 3,6% |
+| Không gắn xã, chờ hỏi lại | 2,7% | 4,8% | 4,0–5,6% | 3,7% |
+
+Phần lợi chính không nằm ở tỉ lệ đúng mà ở chỗ sai trong im lặng giảm hơn bốn lần: khi chưa chắc, hệ thống nói ra để người trực
+hỏi. Trước lần đo cuối này nhóm giữ riêng đã bị mở ba lần (bảng trên), nên nó không còn hoàn toàn "chưa thấy".
 
 **Địa chỉ thật, tỉnh phát triển**: bảng ở F08 `research.md` R-10. Đây là số thăm dò, không phải kết quả giữ riêng.
 
