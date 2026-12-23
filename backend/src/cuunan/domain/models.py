@@ -10,10 +10,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
+from itertools import groupby, pairwise
 from typing import Annotated, Any, Literal
 from uuid import uuid4
 
@@ -123,6 +125,108 @@ class RawMessage(Strict):
         if v.tzinfo is None:
             raise ValueError("received_at phải có múi giờ (ví dụ +07:00)")
         return v
+
+
+# ------------------------------------------------------------------ bản phiên âm tin thoại (F20)
+
+# Tin thoại dài hơn không phiên âm mà ghi nhận bằng văn bản giữ chỗ [Mục tiêu]; ``Settings.asr_max_seconds`` ≤ số này
+ASR_MAX_SECONDS = 120.0
+TRANSCRIPT_PLACEHOLDER_VI = "[Không nhận dạng được tin thoại, cần nghe lại]"
+SEGMENT_END_SLACK_S = 0.5  # bộ nhận dạng làm tròn mốc giờ nên đoạn cuối có thể quá thời lượng một chút
+
+Speaker = Literal["nguoi_goi", "tong_dai_vien", "khong_ro"]
+SPEAKER_PREFIX: dict[Speaker, str] = {"nguoi_goi": "NG: ", "tong_dai_vien": "TĐV: ", "khong_ro": ""}
+RereadField = Literal["people_count", "location", "age", "hazard", "vulnerable"]
+RereadReason = Literal["low_confidence", "self_correction", "noise_adjacent", "conflicting_values"]
+RereadStatus = Literal["open", "confirmed", "corrected"]
+
+
+class TranscriptSegment(Strict):
+    """Một đoạn của bản phiên âm (F20 data-model mục 2.1). ``text`` phải là chữ đã che số điện thoại."""
+
+    start_s: float = Field(ge=0, allow_inf_nan=False)
+    end_s: float = Field(gt=0, allow_inf_nan=False)
+    text: str = Field(default="", max_length=2000)
+    confidence: Score01
+    speaker: Speaker
+    unclear: bool = False  # bị lọc vì không rõ lời (research.md R5): không góp chữ vào ``Transcript.text``
+
+    @field_validator("text")
+    @classmethod
+    def _one_line_nfc(cls, v: str) -> str:
+        """Một dòng, để chữ trong đoạn không giả làm một lượt lời khác ("\\nTĐV: …")."""
+        return " ".join(unicodedata.normalize("NFC", v).split())
+
+    @model_validator(mode="after")
+    def _semantic(self) -> TranscriptSegment:
+        if self.end_s <= self.start_s:
+            raise ValueError("đoạn phải kết thúc sau khi bắt đầu")
+        return self
+
+
+class Transcript(Strict):
+    """Bản phiên âm của một tin thoại (F20 data-model mục 2.2). Độ tin cậy ở đây không bao giờ là đầu vào xếp mức."""
+
+    msg_id: str = Field(min_length=1)
+    audio_ref: str | None = Field(default=None, pattern=r"^pii://audio/[0-9a-f]{16}$")
+    audio_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    duration_s: float | None = Field(gt=0, allow_inf_nan=False)  # None: tệp không đọc được, chỉ khi giữ chỗ
+    segments: list[TranscriptSegment] = Field(default_factory=list)
+    engine: str = Field(min_length=1)
+    model_version: str = Field(min_length=1)
+    params_version: str = Field(min_length=1)
+    source: Literal[ResultSource.LIVE, ResultSource.CACHED]
+    synthetic: bool  # theo cấu hình triển khai, không theo người gửi (FR-017)
+    reread_fields: list[RereadField] = Field(default_factory=list)
+    placeholder: bool = False
+
+    @model_validator(mode="after")
+    def _semantic(self) -> Transcript:
+        if (self.audio_ref is None) != (self.audio_sha256 is None):
+            raise ValueError("khóa âm thanh và mã băm phải cùng có hoặc cùng không")
+        if self.audio_ref and self.audio_sha256 and not self.audio_ref.endswith(self.audio_sha256[:16]):
+            raise ValueError("khóa âm thanh không khớp mã băm")
+        if len(set(self.reread_fields)) != len(self.reread_fields):
+            raise ValueError("trường cần đọc lại bị lặp")
+        for prev, cur in pairwise(self.segments):
+            if cur.start_s < prev.end_s:
+                raise ValueError("các đoạn phải theo thứ tự thời gian và không chồng nhau")
+        heard = any(s.text for s in self.segments if not s.unclear)
+        if self.placeholder:
+            if heard:
+                raise ValueError("đã nghe ra chữ thì không được dùng văn bản giữ chỗ")
+            return self
+        if not heard:
+            raise ValueError("bản phiên âm không có chữ nào thì phải là bản giữ chỗ")
+        if self.duration_s is None or self.duration_s > ASR_MAX_SECONDS:
+            raise ValueError(f"thời lượng phải biết trước và không quá {ASR_MAX_SECONDS:g} giây")
+        if self.segments[-1].end_s > self.duration_s + SEGMENT_END_SLACK_S:
+            raise ValueError("đoạn cuối vượt quá thời lượng âm thanh")
+        return self
+
+    @property
+    def text(self) -> str:
+        """Văn bản đưa vào trích xuất: mỗi lượt lời một dòng, có "NG:"/"TĐV:" khi biết ai nói; bỏ đoạn không rõ lời."""
+        if self.placeholder:
+            return TRANSCRIPT_PLACEHOLDER_VI
+        clear = [s for s in self.segments if s.text and not s.unclear]
+        turns = [(who, " ".join(s.text for s in run)) for who, run in groupby(clear, lambda s: s.speaker)]
+        return "\n".join(f"{SPEAKER_PREFIX[who]}{said}" for who, said in turns)
+
+    @property
+    def min_confidence(self) -> float:
+        return min((s.confidence for s in self.segments if s.text and not s.unclear), default=0.0)
+
+
+class RereadFlag(Strict):
+    """Cờ "đọc lại" của một trường nghe không chắc (F20 data-model mục 2.3). Bước xếp mức không bao giờ đọc cờ này."""
+
+    field: RereadField
+    reason: RereadReason
+    heard: list[Annotated[str, Field(min_length=1, max_length=200)]] = Field(min_length=1, max_length=5)
+    chosen: str | None = Field(default=None, max_length=200)
+    status: RereadStatus = "open"
+    segment_index: list[Annotated[int, Field(ge=0)]] = Field(default_factory=list)
 
 
 _SUB_COMMUNE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA, LocationResolution.THON_TO})
