@@ -7,6 +7,7 @@ import threading
 import time
 
 import pytest
+from pydantic import SecretStr
 
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Channel, ResultSource
@@ -51,7 +52,9 @@ class _Writer:
 
 
 def _center(settings, clock, writer, *, mode=OperatingMode.ONLINE, setting="gop") -> CommandCenter:
-    s = settings.model_copy(update={"mode": mode, "dedup_adjudication": setting, "contact_key": "kiem-thu-f09"})
+    s = settings.model_copy(
+        update={"mode": mode, "dedup_adjudication": setting, "contact_key": SecretStr("kiem-thu-f09")}
+    )
     return CommandCenter(s, use_configured_client=False, clock=clock, pair_writer=writer)
 
 
@@ -137,11 +140,19 @@ def test_hard_veto_never_sent(settings, clock):
     """Khác thôn, khác xã là chặn cứng: cặp không tới mô hình, dù mô hình sẽ nói "cùng hộ"."""
     writer = _Writer(_reply())
     center = _center(settings, clock, writer)
-    center.ingest("Nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa nước ngập, cần xuồng", Channel.ZALO, phone="0900000311")
+    center.ingest(
+        "Nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa nước ngập, cần xuồng", Channel.ZALO, phone="0900000311"
+    )
     clock.advance(minutes=5)
-    center.ingest("Nhà ở thôn Cảnh Phước xã Hòa Thịnh huyện Tây Hòa nước ngập, cần xuồng", Channel.ZALO, phone="0900000312")
+    center.ingest(
+        "Nhà ở thôn Cảnh Phước xã Hòa Thịnh huyện Tây Hòa nước ngập, cần xuồng",
+        Channel.ZALO,
+        phone="0900000312",
+    )
     clock.advance(minutes=5)
-    center.ingest("Nhà ở xã Xuân Phước huyện Đồng Xuân nước ngập, cần xuồng", Channel.ZALO, phone="0900000313")
+    center.ingest(
+        "Nhà ở xã Xuân Phước huyện Đồng Xuân nước ngập, cần xuồng", Channel.ZALO, phone="0900000313"
+    )
     assert writer.calls == []
     assert not _entries(center, "MERGE")
 
@@ -171,6 +182,10 @@ def test_off_by_default_and_when_automation_is_stopped(settings, clock, commande
     assert settings.dedup_adjudication == "tat"
     writer = _Writer(_reply())
     _send_pair(_center(settings, clock, writer, setting="tat"), clock)
+    stopped = _center(settings, clock, writer)
+    stopped.automation.stop("diễn tập dừng tự động hóa", commander)
+    _, second = _send_pair(stopped, clock)
+    assert not second.merged
     assert writer.calls == []
 
 
@@ -195,12 +210,18 @@ def test_store_is_not_locked_while_the_model_thinks(settings, clock):
     assert got == [True]
 
 
-def test_cloud_model_gets_masked_text_and_goes_through_policy(settings, clock):
+def test_cloud_model_gets_masked_text_and_goes_through_policy(settings, clock, monkeypatch):
     writer = _Writer(_reply(), cloud=True)
     center = _center(settings, clock, writer)
+    asked: list[tuple[str, str]] = []
+    check = center.policy.check
+    monkeypatch.setattr(
+        center.policy, "check", lambda act, **kw: asked.append((act.action, act.actor_id)) or check(act, **kw)
+    )
     _send_pair(center, clock)
     assert len(writer.calls) == 1
-    assert any(e.action.startswith("POLICY") for e in center.ledger)
+    assert "bà H." not in writer.calls[0]
+    assert ("GOI_LLM_DAM_MAY", "hop-nhat") in asked
 
     seen: list[str] = []
     a, b = "nhà bà Nguyễn Thị Năm ngập tới mái", "bà Nguyễn Thị Năm kẹt trên mái"
@@ -211,6 +232,20 @@ def test_cloud_model_gets_masked_text_and_goes_through_policy(settings, clock):
     blocked = adjudicate_pair(a, b, writer=writer, mode=OperatingMode.ONLINE, cloud_check=lambda _t: "chặn")
     assert blocked.fault == "policy_blocked"
     assert len(writer.calls) == calls
+
+
+def test_policy_block_keeps_the_flag_and_sends_nothing(settings, clock):
+    """Số viết kiểu lạ mà bộ che bỏ sót: POL-003 chặn, không gửi, cờ vẫn còn cho người trực."""
+    writer = _Writer(_reply(), cloud=True)
+    center = _center(settings, clock, writer)
+    center.ingest(f"{BORDER_FIRST}, gọi 0900/000/127", Channel.ZALO, phone="0900000301")
+    clock.advance(minutes=5)
+    second = center.ingest(BORDER_SECOND, Channel.ZALO, phone="0900000302")
+    assert writer.calls == []
+    assert not second.merged
+    assert any(e.payload["requested"] == "GOI_LLM_DAM_MAY" for e in _entries(center, "POLICY:CHAN"))
+    (flag,) = _entries(center, "DEDUP_FLAG")
+    assert any("chính sách không cho gửi" in r for r in flag.payload["reasons"])
 
 
 def test_second_question_about_the_same_pair_is_answered_from_cache():
