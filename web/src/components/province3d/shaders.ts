@@ -365,8 +365,16 @@ void main() {
   float px = max(fwidth(edge), 1e-4);
   float rim = body * (1.0 - smoothstep(1.2, 2.4, (edge - 0.16) / px));
   col = mix(col, vec3(0.86, 0.85, 0.78), rim * 0.55);
+  // Sóng vỗ mép ngập: vệt bọt đứt quãng trôi dần vào bờ. Chỉ vẽ khi đủ gần để không thành nhiễu.
+  float shore = (edge - 0.16) / px * grain; // số mét tính từ mép nước
+  float lap = 0.0;
+  if (shore < 4.0 && grain < 0.6) {
+    float crest = sin((shore / 1.5 + uClock * 0.32 + vnoise(q * 0.23) * 1.4) * 6.2832);
+    lap = smoothstep(0.70, 0.98, crest) * smoothstep(4.0, 0.6, shore) * (0.30 + 0.70 * vnoise(q * 1.6 - uClock * 0.35)) * clamp(1.6 - grain * 2.7, 0.0, 1.0) * body;
+    col = mix(col, vec3(0.90, 0.89, 0.83), lap * 0.65);
+  }
   // Nước nông trong để còn thấy sân, đường, bờ ruộng bên dưới; càng sâu càng đặc.
-  float a = body * max(mix(0.70, 0.97, smoothstep(0.2, 1.5, w)), max(rim * 0.6, clamp(fres, 0.0, 0.8)));
+  float a = body * max(mix(0.70, 0.97, smoothstep(0.2, 1.5, w)), max(max(rim * 0.6, lap * 0.55), clamp(fres, 0.0, 0.8)));
   gl_FragColor = vec4(haze(col, vWorld), a * uWaterAlpha);
 }`;
 

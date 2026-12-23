@@ -268,6 +268,13 @@ void main() {
   lit += vec3(1.0, 0.92, 0.76) * gloss * pow(max(dot(r, uSun), 0.0), 40.0) * sh * 0.8;
   // Phần tường ướt ngay trên mặt nước.
   if (wet > 0.05) lit *= 1.0 - 0.32 * smoothstep(0.5, 0.0, vLocal.z - wet);
+  // Sóng vỗ chân tường: đường bọt nhấp nhô quanh mực nước, chỉ thấy khi nhìn gần.
+  if (wet > 0.05 && n.z < 0.5 && px < 0.12) {
+    float along = vLocal.x + vLocal.y;
+    float level = wet + 0.045 * sin(uClock * 1.7 + along * 2.3 + seed * 40.0) + 0.030 * sin(uClock * 2.9 - along * 5.1);
+    float foam = smoothstep(0.09 + px, 0.02, abs(vLocal.z - level - 0.04)) * (0.45 + 0.55 * vnoise(vec2(along * 6.0 + uClock * 0.6, vLocal.z * 8.0)));
+    lit = mix(lit, vec3(0.86, 0.85, 0.80), foam * 0.7 * clamp(1.6 - px / 0.075, 0.0, 1.0));
+  }
   if (vSel > 0.5) {
     lit *= 1.06;
     // Vệt nước trên tường: cả khoảng từ mức thấp nhất tới mức cao nhất, vì dữ liệu chỉ cho biết khoảng.
@@ -547,7 +554,8 @@ void main() {
   float k = clamp(distance(uEye, uMover.xyz) / 420.0, 1.0, 26.0);
   float c = cos(uMover.w), s = sin(uMover.w);
   vec3 l = position * k;
-  l.z += uAfloat * sin(uClock * 2.1 + position.x * 0.4) * 0.10 * k;
+  // Xuồng nhấp nhô theo sóng và nghiêng nhẹ hai bên.
+  l.z += uAfloat * (sin(uClock * 2.1 + position.x * 0.4) * 0.10 + position.y * sin(uClock * 1.4) * 0.07) * k;
   vec3 rel = vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z);
   vWorld = uMover.xyz + rel + vec3(0.0, 0.0, uLift + 0.1);
   vCol = aColor;
@@ -589,6 +597,12 @@ varying vec2 vQ;
 void main() {
   float arm = smoothstep(0.30, 0.0, abs(abs(vQ.y) - 0.78));
   float foam = smoothstep(0.5, 0.0, abs(vQ.y)) * smoothstep(0.35, 0.0, vQ.x);
-  float ripple = 0.65 + 0.35 * sin(vQ.x * 46.0 + uClock * 7.0);
-  gl_FragColor = vec4(0.95, 0.94, 0.90, max(arm * ripple, foam) * pow(1.0 - vQ.x, 1.6) * 0.75);
+  float ripple = 0.65 + 0.35 * sin(vQ.x * 46.0 - uClock * 7.0); // gợn trôi lùi ra xa xuồng
+  float inner = smoothstep(0.14, 0.0, abs(abs(vQ.y) - 0.40)) * smoothstep(0.75, 0.1, vQ.x) * (0.55 + 0.45 * sin(vQ.x * 80.0 - uClock * 11.0));
+  // Bọt khuấy ngay sau máy: hạt nhỏ đổi liên tục.
+  vec2 cell = vec2(vQ.x * 90.0 - uClock * 14.0, vQ.y * 14.0);
+  float grain = fract(sin(dot(floor(cell), vec2(127.1, 311.7))) * 43758.5453);
+  float churn = smoothstep(0.55, 0.1, abs(vQ.y)) * smoothstep(0.55, 0.0, vQ.x) * (0.35 + 0.65 * grain);
+  float white = max(max(arm * ripple, inner * 0.6), max(foam * 0.8, churn));
+  gl_FragColor = vec4(0.95, 0.94, 0.90, white * pow(1.0 - vQ.x, 1.6) * 0.8);
 }`;
