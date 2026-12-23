@@ -5,6 +5,7 @@ import pytest
 
 from cuunan.domain.enums import LocationResolution
 from cuunan.geo import AdminResolver, FloodLayer, find_coordinates, haversine_m, locate, pluscode
+from cuunan.geo.admin import _COMMON_WORD_NAMES, _clean, _vau_rows, convert_address
 
 
 @pytest.fixture(scope="module")
@@ -183,6 +184,156 @@ def test_ambiguous_bare_name_needs_evidence_or_hint():
 def test_district_name_is_not_taken_as_commune():
     m = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"]).resolve("nhà ở huyện Tây Hòa")
     assert m is None or m.score < 1
+
+
+# ---- F08: tên tỉnh, tên huyện cũ đứng cạnh nhau không được đọc thành tên xã
+
+
+def _old_units() -> list[dict]:
+    """Mọi xã, phường cũ của hai tỉnh cũ trong địa bàn, đọc từ dữ liệu đi kèm thư viện."""
+    return _vau_rows(
+        "SELECT ward, district, province, wardShort, districtShort, districtType, provinceShort "
+        "FROM admin_units_legacy WHERE provinceShort IN ('Phú Yên', 'Đắk Lắk') AND ward IS NOT NULL"
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "thôn 3 xã Xuân Phước huyện Đồng Xuân Phú Yên",
+        "thon 3 xa Xuan Phuoc h.Dong Xuan Phu Yen",
+    ],
+)
+def test_locate_old_admin_hamlet_dong_xuan(resolver, text):
+    """AC-F08-01, AC-F08-05: tên huyện cũ viết đủ hay viết tắt đều ra xã mới, giữ lại địa chỉ cũ."""
+    loc = locate(text, resolver)
+    assert loc.resolution == LocationResolution.THON_TO
+    assert (loc.commune_code, loc.commune_name) == ("22111", "Xã Xuân Phước")
+    assert loc.province_name == "Tỉnh Đắk Lắk"
+    assert loc.confidence <= 0.5
+    assert loc.old_admin_text == "Xã Xuân Phước, Huyện Đồng Xuân, Tỉnh Phú Yên"
+
+
+@pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
+@pytest.mark.parametrize(
+    "text", ["phường Phú Yên, nước ngập tới cổ", "p.Phu Yen nuoc ngap", "KP3 P. Phú Yên"]
+)
+def test_ward_named_like_province_needs_unit_word(area_hint, text):
+    """AC-F08-12: người ở phường Phú Yên mới vẫn được nhận khi viết chữ chỉ loại đơn vị."""
+    assert locate(text, AdminResolver(["Đắk Lắk"], area_hint=area_hint)).commune_code == "22240"
+
+
+@pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nha toi o Phu Yen nuoc ngap toi co",
+        "nhà tôi ở tỉnh Phú Yên nước ngập",
+        "khu phố 3 Phú Yên nước lên",
+        "nha o Binh Thuan",  # tên tỉnh cũ khác, trùng xã Bình Thuận cũ ở Buôn Hồ
+    ],
+)
+def test_province_name_alone_names_no_commune(area_hint, text):
+    """AC-F08-04, AC-F08-12: tên tỉnh cũ hay mới, có hay không có chữ "tỉnh", không phải tên xã."""
+    loc = locate(text, AdminResolver(["Đắk Lắk"], area_hint=area_hint))
+    assert loc.resolution == LocationResolution.KHONG_RO
+    assert (loc.commune_code, loc.lat) == (None, None)
+
+
+@pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
+def test_old_district_and_province_never_name_a_commune(area_hint):
+    """AC-F08-06 cho mọi huyện cũ của địa bàn: "Tuy Hòa, Phú Yên" từng ra Xã Sơn Thành.
+
+    Bộ khớp đọc "Hòa, Phú" ở chỗ hai địa danh giáp nhau thành xã Hòa Phú cũ của huyện Tây Hòa.
+    """
+    r = AdminResolver(["Đắk Lắk"], area_hint=area_hint)
+    districts = {(u["districtType"], u["districtShort"], u["provinceShort"]) for u in _old_units()}
+    assert len(districts) == 24
+    wrong = {}
+    for unit, district, province in sorted(districts):
+        texts = [f"nhà ở {unit} {district}, {province} nước lên", f"o {unit} {district} {province}"]
+        if province == "Phú Yên":  # tỉnh không còn: người viết dùng bản đồ cũ, tên trơn là tên huyện
+            texts += [f"nhà ở {district}, {province} nước lên", f"{district} - {province}"]
+        for text in texts:
+            loc = locate(text, r)
+            if loc.commune_code is not None:
+                wrong[text] = loc.commune_name
+    assert wrong == {}
+
+
+@pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
+def test_every_old_address_resolves_to_its_own_commune(area_hint):
+    """Địa chỉ cũ ghi đủ xã, huyện, tỉnh thì ra đúng xã mới: "Ea Lâm, Sông Hinh, Phú Yên" từng ra Xã Sông Hinh.
+
+    Đáp án là kết quả đổi địa chỉ chính thức viết đầy đủ của thư viện, không lấy từ bộ giải đang kiểm.
+    """
+    r = AdminResolver(["Đắk Lắk"], area_hint=area_hint)
+    wrong = {}
+    units = _old_units()
+    assert len(units) > 280
+    for u in units:
+        truth = str(convert_address(f"{u['ward']}, {u['district']}, {u['province']}").ward_code)
+        texts = [
+            f"{u['ward']}, {u['district']}, {u['province']}",
+            f"{u['ward']} {u['district']} {u['province']}",
+        ]
+        if not u["wardShort"].isdigit() and _clean(u["wardShort"]) not in _COMMON_WORD_NAMES:
+            texts.append(f"{u['wardShort']}, {u['districtShort']}, {u['provinceShort']}")
+        for text in texts:
+            m = r.resolve(text)
+            if m is None or m.ward_code != truth:
+                wrong[text] = (m.ward if m else None, truth)
+    assert wrong == {}
+
+
+# ---- F08: Plus Code đầy đủ cho mọi nguồn tọa độ
+
+
+@pytest.mark.parametrize(
+    ("text", "lat", "lon"),
+    [
+        ("nha o 13.0712, 109.2156 co 4 nguoi", 13.0712, 109.2156),
+        ("cứu với https://maps.google.com/?q=12.889,109.257", 12.889, 109.257),
+    ],
+    ids=["cap-so", "duong-link"],
+)
+def test_locate_coordinates_give_full_plus_code(resolver, text, lat, lon):
+    """AC-F08-03, AC-F08-08."""
+    loc = locate(text, resolver)
+    assert loc.resolution == LocationResolution.TOA_DO
+    assert loc.plus_code == pluscode.encode(lat, lon)
+    assert len(loc.plus_code.replace("+", "")) == 10
+    assert haversine_m(*pluscode.decode(loc.plus_code), lat, lon) < 15
+
+
+def test_short_plus_code_is_stored_in_full(resolver):
+    """AC-F08-09: mã người dân gõ thiếu 4 ký tự đầu; đội phải nhận mã đầy đủ, dùng được ở bất cứ đâu."""
+    full = pluscode.encode(12.8901, 109.2602)
+    loc = locate(f"nha em {full[4:].lower()} Hoa Thinh", resolver)
+    assert loc.resolution == LocationResolution.TOA_DO
+    assert loc.commune_code == "22276"
+    assert loc.plus_code == full
+    assert full[4:].lower() in loc.raw_text  # lời người dân giữ nguyên
+
+
+def test_short_plus_code_keeps_the_precision_the_citizen_gave(resolver):
+    """Mã 11 ký tự có ô nhỏ hơn: khôi phục không được làm rơi ký tự nào sau dấu +."""
+    full = pluscode.encode(12.8901, 109.2602)
+    loc = locate(f"nha em {full[4:]}2 Hoa Thinh", resolver)
+    assert loc.plus_code == f"{full}2"
+
+
+def test_full_plus_code_is_stored_as_given(resolver):
+    full = pluscode.encode(12.8901, 109.2602)
+    assert locate(f"nha em o {full.lower()}", resolver).plus_code == full
+
+
+def test_short_plus_code_far_from_commune_rejected(resolver):
+    """AC-F08-09: mã chỉ ra chỗ cách tâm xã 55 km thì bỏ mã, giữ vị trí cấp xã."""
+    loc = locate("nha em 8X2V+QH Hoa Thinh", resolver)
+    assert loc.resolution == LocationResolution.XA
+    assert (loc.commune_code, loc.plus_code) == ("22276", None)
+    assert loc.confidence <= 0.7
 
 
 def _zone_feature(zone_id: str, source: str | None) -> dict:
