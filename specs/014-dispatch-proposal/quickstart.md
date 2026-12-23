@@ -111,7 +111,7 @@ diện.
 ```bash
 uv run pytest tests/test_dispatch_edit.py tests/test_dispatch_skills.py tests/test_dispatch_matrix.py tests/test_dispatch_explain.py tests/test_dispatch_escalation.py tests/test_dispatch_handover.py -q
 pnpm test:e2e                                   # trong web/, gồm web/e2e/dispatch.spec.ts
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
 ```
 
 ## Lần chạy kiểm chứng ngày 11/12/2026 (T042)

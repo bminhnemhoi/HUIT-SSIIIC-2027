@@ -55,7 +55,7 @@ uv run cuunan-api                         # API ở http://127.0.0.1:8000 (/docs
 ## 4. Bộ ca promptfoo (ở gốc repo)
 
 ```bash
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
 ```
 
 GĐ1 thêm `eval/cases/ly-do.yaml` cho bước viết lý do (T020).

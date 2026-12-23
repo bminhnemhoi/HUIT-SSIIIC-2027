@@ -3,7 +3,7 @@
 # Chấm: văn cuối không có số ngoài bảng số; văn do mô hình viết không bỏ số bắt buộc và còn đủ mục.
 # Cùng bộ ca chạy trong CI bằng pytest với bộ viết giả (backend/tests/test_eval_sitrep.py).
 #
-#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/sitrep-rewrite.yaml
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/sitrep-rewrite.yaml
 description: "[Tên dự án] — viết lại văn báo cáo nhanh, số phải khớp bảng số"
 
 prompts:

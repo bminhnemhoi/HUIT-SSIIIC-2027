@@ -59,7 +59,7 @@ uv run cuunan-replay --json               # phát lại S1, in chỉ số (chỉ
 
 ```bash
 uv run cuunan-replay --provider ollama    # phát lại với LLM cục bộ
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml   # ở gốc repo; gồm eval/cases/image.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # ở gốc repo; gồm eval/cases/image.yaml
 ```
 
 - Ca `mo-ta-anh-mai-nha` qua.

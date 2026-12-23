@@ -142,7 +142,7 @@ Cấu hình riêng `eval/sitrep-rewrite.yaml` chạy các bảng số tổng h�
 - văn do mô hình viết còn các số bắt buộc của ca và đủ tám mục.
 
 ```bash
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/sitrep-rewrite.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/sitrep-rewrite.yaml
 cd backend && uv run pytest tests/test_eval_sitrep.py   # cùng ca, bộ viết giả, chạy trong CI
 ```
 

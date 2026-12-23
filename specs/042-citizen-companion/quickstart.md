@@ -24,7 +24,7 @@ uv run pyright src                                        # phải 0 lỗi
 cd ..   # gốc repo
 uv export --project backend --no-dev --frozen --no-hashes --no-emit-project > /tmp/req-backend.txt
 uv run --project backend python tools/check_licenses.py python --only /tmp/req-backend.txt   # GĐ2: backend/ không thêm gói
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml   # có khối companion (T123)
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # có khối companion (T123)
 
 cd web
 pnpm install && pnpm lint && pnpm typecheck && pnpm build

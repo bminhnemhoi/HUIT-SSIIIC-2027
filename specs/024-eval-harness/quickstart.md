@@ -3,9 +3,9 @@
 **Ngày**: 2026-12-10 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
 
 Lệnh lấy từ `AGENTS.md` mục 8 và `eval/README.md`. Trên Windows đặt `PYTHONIOENCODING=utf-8` cho lệnh in tiếng Việt.
-Phần GĐ0 phải chạy được khi đã rút mạng (trừ bước 2 lần đầu, cần mạng để `npx` tải promptfoo). Sau lần đầu, thay
-`promptfoo@latest` bằng phiên bản đã ghi ở biên bản T005 (`promptfoo@<phiên bản>`): `@latest` buộc `npx` tra registry
-mỗi lần chạy nên có thể hỏng khi rút mạng; T045 kiểm điều này trên máy demo.
+Phần GĐ0 phải chạy được khi đã rút mạng (trừ bước 2 lần đầu, cần mạng để `npx` tải promptfoo). Phiên bản
+ghim là `promptfoo@0.127.0`, cùng số với CI: `@latest` buộc `npx` tra registry mỗi lần chạy nên có thể hỏng khi rút
+mạng; T045 kiểm điều này trên máy demo.
 
 ## GĐ0 (trước 16:00 11/12/2026)
 
@@ -27,8 +27,8 @@ AC-F24-06); `test_rules_pipeline_offline_no_network` đạt (AC-F24-07); ca củ
 
 ```bash
 # ở gốc repo; Ollama phải đang chạy nếu giữ provider ollama
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml   # Windows
-PROMPTFOO_PYTHON=backend/.venv/bin/python npx promptfoo@latest eval -c eval/promptfooconfig.yaml           # Linux/macOS
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # Windows
+PROMPTFOO_PYTHON=backend/.venv/bin/python npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml           # Linux/macOS
 echo $?
 ```
 

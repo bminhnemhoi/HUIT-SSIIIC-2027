@@ -2,7 +2,7 @@
 # Đánh giá bước viết lý do xếp mức (F11 T020) trên 5 ca tổng hợp (tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng).
 # Chấm: trích mã bằng chứng hợp lệ của sự vụ, không có dáng số điện thoại, không đổi mức/U, độ dài ≤ 800.
 #
-#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/rationale.yaml
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/rationale.yaml
 description: "[Tên dự án] — lý do xếp mức có trích bằng chứng (tập phát triển: không phải số giữ riêng)"
 
 prompts:
