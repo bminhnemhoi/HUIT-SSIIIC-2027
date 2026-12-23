@@ -375,6 +375,16 @@ def test_commune_centroid_is_never_a_known_point(resolver, text, resolution):
     assert not is_precise(loc, 800)
 
 
+def test_register_house_is_known_but_not_flagged_as_a_point():
+    """Hợp đồng ``location`` mục 2: ``precise`` kéo theo ``toa_do``. Sự vụ mở từ sổ hộ có tọa độ thật của căn nhà (30 m)
+    nên so khoảng cách được, nhưng bàn trực vẫn ghi "số nhà" chứ không ghi "tọa độ"."""
+    house = Location(
+        lat=12.889, lon=109.257, resolution=LocationResolution.SO_NHA, confidence=0.8, uncertainty_m=30.0
+    )
+    assert is_precise(house, PRECISE_MAX_M)
+    assert not shown_as_precise(house)
+
+
 def test_unknown_location_is_never_precise():
     assert not is_precise(Location(), 1_000_000)
 
