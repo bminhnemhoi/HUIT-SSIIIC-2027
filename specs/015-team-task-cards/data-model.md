@@ -33,8 +33,9 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 | `approved_at` | `datetime` | thời điểm của bản ghi `PLAN:DA_DUYET` | |
 | `households` | `list[str]` | mã hộ F38 liên kết với sự vụ | Rỗng khi F38 chưa có |
 | `changed_fields` | `list[str]` | so với phiên bản trước | Rỗng ở `version = 1` |
-| `channel_delivered` | `bool \| None` | cổng `TeamChannel` | `None` khi chưa gửi qua kênh |
+| `channel_delivered` | `bool \| None` | cổng `TeamChannel` | `None` khi phiên bản này chưa gửi qua kênh |
 | `channel_simulated` | `bool` | cổng `TeamChannel` | `True` thì giao diện ghi "mô phỏng" |
+| `channel_version` | `int \| None` | cổng `TeamChannel` | Phiên bản mới nhất đội đã nhận; `None` khi chưa nhận bản nào |
 | `created_at`, `updated_at` | `datetime` | | |
 
 Trường thiếu dữ liệu: giao diện hiện "chưa có" (FR-003); thiếu tọa độ thì hiện "chưa có tọa độ" kèm `raw_place_text`. Hàm
@@ -106,11 +107,12 @@ Phát qua `store.emit` (`backend/src/cuunan/store/memory.py:38`), cùng luồng 
 
 ```text
 send_card(card: TaskCard) -> DeliveryResult(delivered: bool, simulated: bool, error: str | None)
-revoke_card(card_id: str, reason: str) -> DeliveryResult
-on_reply(card_id: str, action: TeamAction, sender_ref: str) -> None   # gọi cùng hàm thao tác đội
+revoke_card(card: TaskCard) -> DeliveryResult                 # thẻ đã mang lý do thu hồi
+link(sender_ref: str) -> TeamLink(user_id, team_id) | None    # tài khoản đội trưởng của người bấm nút
 ```
 
-Bản mô phỏng ghi vào hộp thư đi của đội và trả `simulated = True`. Bộ chuyển đổi kênh thật ánh xạ `sender_ref` sang tài khoản
+Nút bấm từ kênh đi qua `CommandCenter.team_channel_reply`, cùng hàm thao tác đội. Bản mô phỏng giữ 200 tin gần nhất trong
+bộ nhớ và trả `simulated = True`. Bộ chuyển đổi kênh thật ánh xạ `sender_ref` sang tài khoản
 đội trưởng qua bảng liên kết của F26; chỉ chạy ở ONLINE, OFFLINE thì trả `delivered = False` mà không gọi ra ngoài.
 
 ## 8. Dấu "đã kiểm tra" sang sổ hộ của F38 (GĐ1)

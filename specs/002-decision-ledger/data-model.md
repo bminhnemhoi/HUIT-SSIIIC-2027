@@ -97,7 +97,7 @@ hash      = sha256(canonical).hexdigest()
 | `MODE:KHOI_DONG` (có, F19) | system `khoi-dong` | `backend/src/cuunan/modes/state.py`, hàm `record_startup` | `mode`, `mode_note`; theo giờ máy, mỗi lần khởi động một dòng | — | — |
 | `MODE:DOI` (có, F19) | human, hoặc system `mode-monitor`, qua POL-013 | `modes/state.py`, hàm `change` | `from_mode`, `to_mode`, `kind` (`tay`, `tu_dong`), `reason` (đã che) | — | — |
 | `MODE:XUNG_DOT` (có, F19) | người đổi | `modes/state.py`, hàm `change` | `from_mode` (bên gọi tưởng là), `current_mode`, `to_mode` | — | — |
-| `AUTH:TU_CHOI` (có, F26) | người bị từ chối (theo tác nhân gọi) | `center.py`, hàm `_require_role` | `op` (mã quyền), `role`, `required_roles`, `reason` (`vai`) | — | — |
+| `AUTH:TU_CHOI` (có, F26) | người bị từ chối (theo tác nhân gọi) | `center.py`, hàm `_require_role`; nút bấm từ kênh nhắn tin của người chưa liên kết: `team_channel_reply` (system `kenh-doi`) | `op` (mã quyền), `role`, `required_roles`, `reason` (`vai`); với kênh nhắn tin thêm `chi_tiet` (`chua_lien_ket`) và `sender_hash` (băm có khóa, không phải mã gốc) | — | — |
 | `AUTH:DANG_NHAP_SAI` (có, F26 GĐ1 T020) | system `auth` | `backend/src/cuunan/auth/sessions.py`, hàm `_check_password` (đăng nhập và xác thực lại) | `user_id` (chỉ khi tài khoản có thật; mã không có thật ghi `user_id` rỗng và `tai_khoan_co_that` sai), `so_lan` (lần sai liên tiếp) | — | — |
 | `AUTH:KHOA_TAM` (có, F26 GĐ1 T020) | system `auth` | `auth/sessions.py`, hàm `_check_password` | `user_id` (như trên), `het_khoa_luc` | — | — |
 | `AUTH:XAC_THUC_LAI` (có, F26 GĐ1 T023) | human `chi_huy` | `auth/sessions.py`, hàm `reauth` | `plan_id` (không có mã xác thực lại) | — | — |

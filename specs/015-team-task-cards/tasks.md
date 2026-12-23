@@ -121,11 +121,11 @@ kênh nhắn tin thật.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T023 [P] [US5] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử kênh đội: bản mô phỏng nhận thẻ và câu trả lời bấm nút đi qua đúng luật của thao tác đội (AC-F15-16); kênh hỏng thì thẻ vẫn xem được ở trang hiện trường và bàn trực có cờ "đội chưa nhận qua kênh nhắn tin" (AC-F15-17) — backend/tests/test_team_channel.py — DoD: test_channel_replies_use_same_rules và test_channel_down_flags_console đỏ
+- [x] T023 [P] [US5] [GĐ1] [Vai B] [~1.5h] Viết kiểm thử kênh đội: bản mô phỏng nhận thẻ và câu trả lời bấm nút đi qua đúng luật của thao tác đội (AC-F15-16); kênh hỏng thì thẻ vẫn xem được ở trang hiện trường và bàn trực có cờ "đội chưa nhận qua kênh nhắn tin" (AC-F15-17) — backend/tests/test_team_channel.py — DoD: test_channel_replies_use_same_rules và test_channel_down_flags_console đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): 15 kiểm thử; cố ý làm hỏng từng luật thì kiểm thử tương ứng đỏ — bằng chứng: `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules`; `backend/tests/test_team_channel.py::test_channel_down_flags_console`
 
 ### Cài đặt
 
-- [ ] T024 [US5] [GĐ1] [Vai B] [~2.5h] Tạo cổng `TeamChannel` và bản mô phỏng ghi "mô phỏng" trên giao diện — backend/src/cuunan/cards/channel.py — DoD: T023 xanh với bản mô phỏng
+- [x] T024 [US5] [GĐ1] [Vai B] [~2.5h] Tạo cổng `TeamChannel` và bản mô phỏng ghi "mô phỏng" trên giao diện — backend/src/cuunan/cards/channel.py — DoD: T023 xanh với bản mô phỏng — Cập nhật 24/12 (Claude, Minh chưa rà): máy chủ trả cờ `channel_simulated`; nhãn trên màn hình là T026 (Vai D) — bằng chứng: `backend/tests/test_team_channel.py::test_card_reaches_the_team_after_approval`
 - [ ] T025 [US5] [GĐ1] [Vai B] [~2h] Bộ chuyển đổi kênh nhắn tin thật dùng bộ kết nối của F05, mặc định tắt, chỉ ONLINE — backend/src/cuunan/cards/channel_adapter.py — DoD: T023 xanh với máy chủ giả của kênh; không gọi ra ngoài ở OFFLINE
 - [ ] T026 [US5] [GĐ1] [Vai D] [~1h] Bàn trực hiện cờ "đội chưa nhận qua kênh nhắn tin" và nhãn "mô phỏng" — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh
 

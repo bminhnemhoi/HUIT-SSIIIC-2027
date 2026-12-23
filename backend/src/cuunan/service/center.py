@@ -2376,7 +2376,7 @@ class CommandCenter:
         """
         with self.store.lock:
             own = self._team_of(actor)
-            if self.scope_of is not None and actor.role == Role.DOI_TRUONG and own != team_id:
+            if own is not None and own != team_id:
                 self._deny_card("card.read", actor, None, "sai_doi")
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
