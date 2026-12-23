@@ -2,13 +2,14 @@ import re
 import time
 from datetime import timedelta
 
+import httpx
 import pytest
 
 from cuunan.domain.enums import Channel, Hazard, LocationResolution, ResultSource, Vulnerable
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import Deduplicator, household_keys, merge_into, new_incident
 from cuunan.fusion.dedup import FlagKind, MatchKind
-from cuunan.fusion.semantic import SemanticMatcher
+from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
 from tests.conftest import T0
 
 
@@ -1227,3 +1228,23 @@ def test_embedder_off_this_machine_is_refused():
     matcher = SemanticMatcher(remote)
     assert matcher.prepare(ROOF_A) is False
     assert remote.seen == []
+
+
+def test_ollama_embedder_speaks_the_embed_api_and_knows_when_it_leaves_the_machine(monkeypatch):
+    posts: list[tuple[str, dict]] = []
+
+    def post(url, *, json, timeout):
+        posts.append((url, json))
+        body = {
+            "embeddings": [[1.0, 0.0] for _ in json.get("input", [])]
+        }  # /api/show: không phải mô hình đám mây
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", post)
+    local = OllamaEmbedder("http://127.0.0.1:11434", "bge-m3", 3.0)
+    assert local.cloud is False
+    assert SemanticMatcher(local).prepare(ROOF_A) is True
+    ((url, body),) = [p for p in posts if p[0].endswith("/api/embed")]
+    assert url == "http://127.0.0.1:11434/api/embed"
+    assert body["model"] == "bge-m3"
+    assert OllamaEmbedder("http://10.0.0.5:11434", "bge-m3", 3.0).cloud is True
