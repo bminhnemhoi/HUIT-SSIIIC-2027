@@ -47,6 +47,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
+from itertools import pairwise
 
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
@@ -54,16 +55,27 @@ from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.fusion.semantic import SemanticMatcher, Signature
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.precision import is_precise
-from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, normalize_for_match, tokens
+from cuunan.nlp.hamlet import hamlet_tokens
+from cuunan.nlp.normalize import fold, is_title, jaccard, normalize_for_match, tokens
 
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
 _M_PER_DEG_LAT = 110_500  # cận dưới của độ dài một độ vĩ: lọc nhanh, không loại nhầm
 
 _WORD = re.compile(r"\w+", re.UNICODE)
-# Đơn vị dưới xã nhận TÊN (chữ hoa ở bản gốc, hoặc chữ thường nếu cả tin không dấu) hoặc SỐ.
-_HAMLET_NAMED = {"thon", "xom", "ap", "buon", "lang", "khom"}
-_HAMLET_NUMBERED = {"doi", "to", "kp", "khu"}  # "đội 3", "tổ 5", "KP 4" — chỉ nhận khi theo sau là số
-_KP_GLUED = re.compile(r"^(?:kp|k)(\d{1,2})$")  # "KP4", "kp1"
+_HAMLET_WORDS = {
+    "thon",
+    "xom",
+    "ap",
+    "buon",
+    "lang",
+    "khom",
+    "doi",
+    "to",
+    "kp",
+    "khu",
+}  # không phải tên người
+_TEAM_NUMBERED = {"doi", "to"}  # "đội 3", "tổ 5": đơn vị trong thôn, chỉ nhận khi theo sau là số
+MAX_HAMLETS = 9  # tin danh sách sơ tán nêu nhiều thôn
 _TITLES = {"ong", "ba", "anh", "chi", "co", "chu", "bac", "cu", "di", "cau", "thim", "mo", "o"}
 _LANDMARK_PREP = {"gan", "canh", "sat", "ben", "truoc", "sau"}
 _LANDMARKS = {"cho", "cau", "truong", "tram", "dam", "cong", "chua", "mieu", "dinh", "muong", "kenh", "ben"}
@@ -114,7 +126,7 @@ FOLLOW_UP_FLAGS = (
 SEMANTIC_WEIGHT = 0.4
 SEMANTIC_FLAGS = 1  # như FOLLOW_UP_FLAGS: mỗi tin chỉ gắn cờ tới sự vụ khớp nhất nhờ điểm cộng thêm
 MIN_TEXT_TOKENS = 4  # dưới mức này, độ giống văn bản không là bằng chứng cùng hộ
-_NOT_NAME = _NAME_STOP | _TITLES | _HAMLET_NAMED | _HAMLET_NUMBERED | {"thi", "tran", "pho", "thanh", "tp"}
+_NOT_NAME = _NAME_STOP | _TITLES | _HAMLET_WORDS | {"thi", "tran", "pho", "thanh", "tp"}
 # Danh xưng đứng trước TÊN ĐẦY ĐỦ (khóa ``ten:``). Từ có dấu phải đúng dạng có dấu: "ở", "đi", "có", "cũ", "cầu" không
 # phải danh xưng. Từ không dấu "o", "di", "cau" không nhận: trong tin thật gần như luôn là "ở", "đi", "cầu" ("em o Ha
 # Noi", "cau Da Rang"; S1 có 15 khóa ``ten:`` thì cả 15 là kiểu này). Tên giả làm hai tin cùng hộ thành "hai người khác
@@ -132,54 +144,21 @@ def _name_title(word: str) -> bool:
 def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[str]:
     """Khóa nhận diện HỘ trong một tin, có tiền tố loại: ``thon:``, ``nguoi:``, ``ten:``, ``moc:``, ``tuoi:``, ``than:``.
 
-    Chạy trên văn bản GỐC để còn chữ hoa ("nhà bà H.", "thôn Mỹ Xuân"); chỉ nhận tên đơn vị viết
-    thường khi cả tin không dấu — tránh khóa rác kiểu "hàng xóm ko kịp" → "xom ko kip". Tên trùng một
-    đơn vị hành chính trong ``admin_names`` (đã gấp, ví dụ "buon ma thuot") không phải tên thôn/buôn.
+    Chạy trên văn bản GỐC để còn chữ hoa ("nhà bà H.", "thôn Mỹ Xuân"). Tên thôn do bộ tách chung nhận ra
+    (``cuunan.nlp.hamlet``, cùng bộ với bước định vị). Tên trùng một đơn vị hành chính trong ``admin_names`` (đã gấp, ví dụ
+    "buon ma thuot") không phải tên thôn/buôn.
     """
     words = list(_WORD.finditer(text))
     orig = [m.group() for m in words]
     folded = [fold(w) for w in orig]
     # Từ thứ k nối liền từ trước chỉ bằng khoảng trắng, không qua dấu câu ("Phú Yên (cũ). Từ đêm qua" không là "cụ Tư")
     spaced = [False] + [text[words[k - 1].end() : words[k].start()].isspace() for k in range(1, len(words))]
-    lower_ok = not has_diacritics(text)
-    keys: set[str] = set()
-    n = len(orig)
-    for i, f in enumerate(folded):
-        glued = _KP_GLUED.match(f)
-        if glued:
-            keys.add(f"thon:khu pho {int(glued.group(1))}")
-            continue
-        kind = f
-        j = i + 1
-        if f == "khu" and i + 1 < n and folded[i + 1] == "pho":
-            kind, j = "kp", i + 2
-        elif f == "khu":
-            continue
-        if kind not in _HAMLET_NAMED and kind not in _HAMLET_NUMBERED:
-            continue
-        if kind == "xom" and i > 0 and folded[i - 1] == "hang":  # "hàng xóm"
-            continue
-        if j < n and orig[j].isdigit():
-            label = "khu pho" if kind == "kp" else kind
-            keys.add(f"thon:{label} {int(orig[j])}")
-            continue
-        if kind in _HAMLET_NUMBERED:
-            continue
-        # Tin có dấu một phần ("Cứu nha e o thon my xuan"): các từ khóa chỉ thôn rõ nghĩa ("thon", "buon", "ap",
-        # "lang", "khom") vẫn nhận tên viết thường; riêng "xom" giữ điều kiện cả tin không dấu để tránh khóa rác.
-        allow_lower_hamlet = lower_ok or kind != "xom"
-        name: list[str] = []
-        while j < n and len(name) < 3:
-            w, fw = orig[j], folded[j]
-            if (
-                w[:1].isupper() or (allow_lower_hamlet and fw not in _NAME_STOP and len(fw) > 1)
-            ) and not w.isdigit():
-                name.append(fw)
-                j += 1
-            else:
-                break
-        if name and f"{kind} {' '.join(name)}" not in admin_names:
-            keys.add(f"thon:{kind} {' '.join(name)}")
+    keys = {f"thon:{h.key}" for h in hamlet_tokens(text, MAX_HAMLETS) if h.key not in admin_names}
+    keys |= {
+        f"thon:{f} {int(nxt)}"
+        for f, nxt in pairwise(folded)
+        if f in _TEAM_NUMBERED and nxt.isdigit() and len(nxt) <= 3
+    }
     for i, f in enumerate(folded[:-1]):
         nxt = orig[i + 1]
         is_initial = len(nxt) == 1 and (

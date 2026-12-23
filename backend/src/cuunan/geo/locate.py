@@ -33,9 +33,9 @@ from cuunan.geo import pluscode
 from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.geo.area import OperatingArea
 from cuunan.geo.coords import find_coordinates, haversine_m
+from cuunan.nlp.hamlet import HamletToken, hamlet_tokens
 from cuunan.nlp.normalize import fold
 
-_HAMLET = re.compile(r"\b(thon|xom|ap|khu pho|kp|to dan pho|buon|plei|lang)\s+[\w ]{2,25}", re.I)
 _HOUSE_NO = re.compile(r"\b(so nha|sn|nha so)\s*\d+|\b\d+\s*/\s*\d+\b")
 
 GPS_UNCERTAINTY_M = 50.0  # ghim GPS hoặc link bản đồ trong tin
@@ -133,7 +133,7 @@ def locate(
     conf = min(0.35 + 0.1 * admin.score, 0.7)
     if _HOUSE_NO.search(folded):
         res = R.SO_NHA
-    elif _HAMLET.search(folded):
+    elif hamlets_in(text, resolver):
         res = R.THON_TO
     else:
         res = R.XA
@@ -150,6 +150,12 @@ def locate(
         uncertainty_m=round(area.radius_of(admin.ward_code)),
         in_area=area.contains(admin.lat, admin.lon),
     )
+
+
+def hamlets_in(text: str, resolver: AdminResolver) -> list[HamletToken]:
+    """Thôn, buôn, khu phố người gửi nêu; "Buôn Ma Thuột", xã "Buôn Triết" là đơn vị hành chính, không phải buôn."""
+    found = hamlet_tokens(text, max_tokens=4)
+    return [h for h in found if h.key not in resolver.admin_names]
 
 
 def _usable_report(rep: ReportedLocation) -> bool:
