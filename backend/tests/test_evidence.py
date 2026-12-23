@@ -11,11 +11,12 @@ Dữ liệu tổng hợp; số điện thoại dạng 0900000xxx.
 """
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from pydantic import ValidationError
 
+from cuunan.config import Settings
 from cuunan.domain.enums import CallbackResult, Channel, EvidenceType, Hazard, Priority, Vulnerable
 from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem
 from cuunan.fusion import callback_evidence, credibility, evidence_for_report, merge_into, new_incident
@@ -26,9 +27,12 @@ from cuunan.fusion.evidence import (
     count_independent_sources,
     latest_informative_callback,
     refresh_zone_evidence,
+    sync_rain_evidence,
     verification_status,
 )
+from cuunan.fusion.rain import RainCache
 from cuunan.geo import FloodLayer
+from cuunan.service import CommandCenter
 from tests.conftest import T0
 from tests.test_dedup import _req
 from tests.test_triage import _inc
@@ -448,3 +452,144 @@ def test_synthetic_flood_zone_labelled_and_not_counted(center):
     assert "dữ liệu tổng hợp" in zone.source
     assert zone.weight == 0
     assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0
+
+
+# --- F10 US6, T027 và T033 (AC-F10-15): bằng chứng mưa từ bản lưu. Số mưa trong tệp thử là số dựng.
+
+
+def _rain_data(*windows, commune="22276", **over):
+    """``windows``: (lệch giờ bắt đầu so với T0, mm); mỗi khoảng 6 giờ."""
+    rows = [
+        {
+            "start": (T0 + timedelta(hours=h)).isoformat(),
+            "end": (T0 + timedelta(hours=h + 6)).isoformat(),
+            "mm": mm,
+        }
+        for h, mm in windows
+    ]
+    return {
+        "provider": "nguồn thử",
+        "licence": "giấy phép thử",
+        "attribution": "ghi công thử",
+        "cached_at": "2026-12-24T01:00:00+07:00",
+        "synthetic": False,
+        "communes": {commune: rows},
+        **over,
+    }
+
+
+def _rain(tmp_path, data) -> RainCache:
+    path = tmp_path / "mua.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return RainCache.load(path, threshold_mm=50)
+
+
+def _synced(rain, *reports):
+    inc = new_incident(reports[0])
+    inc.requests = list(reports)
+    sync_rain_evidence(inc, rain, T0)
+    return inc
+
+
+def _mua(inc):
+    return [e for e in inc.evidence if e.type == EvidenceType.MUA]
+
+
+def test_cached_rain_evidence(tmp_path):
+    inc = _synced(_rain(tmp_path, _rain_data((-2, 120))), _req("r1"))
+    [ev] = _mua(inc)
+    assert ev.weight > 0
+    assert "bản lưu mưa" in ev.source
+    assert "24/12/2026" in ev.source
+    assert "120 mm" in ev.detail
+    assert "ghi công thử" in ev.detail
+    assert "giấy phép thử" in ev.detail
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 1.0
+
+
+@pytest.mark.parametrize(
+    "data",
+    [_rain_data((-2, 50)), _rain_data((1, 120)), _rain_data((-2, 120), commune="99999")],
+    ids=["khong_vuot_nguong", "ngoai_khung_gio", "xa_khac"],
+)
+def test_no_rain_evidence_without_a_covering_reading_over_threshold(tmp_path, data):
+    inc = _synced(_rain(tmp_path, data), _req("r1"))
+    assert _mua(inc) == []
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0
+
+
+def test_rain_evidence_follows_the_incident_commune(tmp_path):
+    rain = _rain(tmp_path, _rain_data((-2, 120)))
+    inc = _synced(rain, _req("r1"))
+    inc.location = inc.location.model_copy(update={"commune_code": "99999"})
+    sync_rain_evidence(inc, rain, T0)
+    [old] = _mua(inc)
+    assert old.active is False
+    assert old.weight == 0.0
+
+    inc.location = inc.location.model_copy(update={"commune_code": "22276"})
+    sync_rain_evidence(inc, rain, T0)
+    sync_rain_evidence(inc, rain, T0)  # gọi lại không nhân đôi
+    assert [e.active for e in _mua(inc)] == [False, True]
+
+
+def test_rain_counts_from_any_report_and_drops_when_that_report_leaves(tmp_path):
+    rain = _rain(tmp_path, _rain_data((6, 90)))  # tin đầu lúc trời chưa mưa, tin sau mới mưa
+    dry, wet = _req("r1"), _req("r2", at=T0 + timedelta(hours=8))
+    inc = _synced(rain, dry, wet)
+    assert [e.active for e in _mua(inc)] == [True]
+
+    inc.requests = [dry]  # tin trong giờ mưa được tách đi
+    sync_rain_evidence(inc, rain, T0)
+    assert [e.active for e in _mua(inc)] == [False]
+
+
+def test_synthetic_rain_is_shown_but_never_counted(tmp_path):
+    data = _rain_data((-2, 120))
+    del data["synthetic"]  # quên ghi thì coi là số dựng
+    inc = _synced(_rain(tmp_path, data), _req("r1"))
+    [ev] = _mua(inc)
+    assert ev.illustrative
+    assert ev.weight == 0.0
+    assert "minh họa" in ev.detail
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0
+
+
+def test_rain_hours_are_shown_in_vietnam_time(tmp_path):
+    data = _rain_data()
+    data["communes"]["22276"] = [
+        {"start": "2025-11-20T00:00:00+00:00", "end": "2025-11-20T06:00:00+00:00", "mm": 120}
+    ]
+    at = datetime.fromisoformat("2025-11-20T09:00:00+07:00")
+    inc = _synced(_rain(tmp_path, data), _req("r1", at=at))
+    assert "07:00 20/11 đến 13:00 20/11" in _mua(inc)[0].detail
+
+
+def test_rain_window_must_be_six_hours(tmp_path):
+    data = _rain_data()
+    data["communes"]["22276"] = [
+        {"start": "2025-11-20T00:00:00+07:00", "end": "2025-11-21T00:00:00+07:00", "mm": 60}
+    ]
+    with pytest.raises(ValueError, match="6 giờ"):
+        _rain(tmp_path, data)
+
+
+def test_blank_rainfall_setting_means_no_file(monkeypatch):
+    monkeypatch.setenv("CUUNAN_RAINFALL_FILE", "")
+    assert Settings(_env_file=None).rainfall_file is None
+
+
+def test_center_keeps_rain_evidence_right_through_intake_and_pin(settings, clock, tmp_path):
+    text = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người"
+    plain = CommandCenter(settings, use_configured_client=False, clock=clock)
+    commune = plain.incident(plain.ingest(text, Channel.ZALO).incident_id).location.commune_code
+    hours = (clock() - T0).total_seconds() // 3600
+    path = tmp_path / "mua.json"
+    path.write_text(json.dumps(_rain_data((hours - 3, 130), commune=commune)), encoding="utf-8")
+    wet = CommandCenter(
+        settings.model_copy(update={"rainfall_file": path}), use_configured_client=False, clock=clock
+    )
+    incident_id = wet.ingest(text, Channel.ZALO).incident_id
+    assert [e.active for e in _mua(wet.incident(incident_id))] == [True]
+    wet.ingest(text + " nhanh lên", Channel.ZALO)
+    assert sum(e.active for i in wet._open_incidents() for e in _mua(i)) == len(wet._open_incidents())
