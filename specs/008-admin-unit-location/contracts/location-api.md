@@ -26,9 +26,8 @@ def locate(
 
 ```python
 # backend/src/cuunan/geo/precision.py (mới, T016)
-def uncertainty_m(loc: Location, *, commune_radius_m: Callable[[str | None], int | None] | None = None,
-                  settings: Settings | None = None) -> int | None: ...
-def is_precise(loc: Location, radius_m: float, **kw) -> bool: ...
+def uncertainty_m(loc: Location) -> float | None: ...  # Location.uncertainty_m nếu có, không thì số dự phòng ở bảng
+def is_precise(loc: Location, radius_m: float) -> bool: ...
 ```
 
 | Đầu vào | `uncertainty_m` | `is_precise(…, 800)` |

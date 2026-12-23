@@ -495,9 +495,9 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-14 | Một phần | Tin mới gỡ `NEED_INFO` khi vị trí đã rõ: `backend/src/cuunan/service/center.py:308-311`; tin gộp lấy vị trí tốt hơn: `backend/src/cuunan/fusion/dedup.py:201-209`; cùng số đang luôn gộp (`backend/src/cuunan/fusion/dedup.py:153-154`, F09 đổi luật này). Chưa có kiểm thử | T010 |
 | AC-F08-15 | Đạt | `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (trạng thái `NEED_INFO`, mức P1, hộp thư đi đúng hai mẫu) | — |
 | AC-F08-16 | Đạt | `backend/tests/test_center_flow.py::test_operator_pin_unblocks_need_info`; `backend/src/cuunan/service/center.py:570-598` | — |
-| AC-F08-17 | Một phần | Độ tin cậy cấp thôn, số nhà ≤ 0,5 và tọa độ tâm xã: `backend/src/cuunan/geo/locate.py:61-72`. Không có bán kính trong dữ liệu sự vụ: `backend/src/cuunan/service/views.py:25-34`; web tự tra bảng cố định, số nhà 0,2 km: `web/src/lib/vocab.ts:97-104`; chỉ vẽ vòng cho cấp thôn và xã: `web/src/components/map/geo.ts:38` | T013, T014, T016, T017, T018 |
-| AC-F08-18 | Chưa | — | T013, T016, T017, T018 |
-| AC-F08-19 | Chưa | — | T015, T016, T019 |
+| AC-F08-17 | Một phần | Cập nhật 23/12: độ tin cậy, bán kính ≥ 3 km và cờ không chính xác: `backend/tests/test_geo_precision.py::test_non_point_resolution_sits_on_the_commune_centre`, `backend/tests/test_api.py::test_incident_view_has_precision_and_plus_code`; vế bản đồ vẽ vòng theo bán kính chưa đối chiếu lại | T017, T018 |
+| AC-F08-18 | Một phần | Cập nhật 23/12: cờ chính xác: `backend/tests/test_geo_precision.py::test_uncertainty_follows_coordinate_source`, `backend/tests/test_api.py::test_incident_view_has_precision_and_plus_code`; bán kính trong mã là 50 m (ghim, link), 15 m (Plus Code), 30 m (cán bộ trực ghim), không phải 100 m | T017, T018 |
+| AC-F08-19 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_centroid_house_numbers_not_near`, `backend/tests/test_dedup.py::test_same_contact_centroid_house_numbers_are_not_proximity_evidence`; ghim sai số lớn cũng không được so: `backend/tests/test_dedup.py::test_coarse_pins_are_not_proximity_evidence` | — |
 | AC-F08-20 | Chưa | — | T020, T021, T022 |
 | AC-F08-21 | Chưa | — | T021, T023, T024 |
 | AC-F08-22 | Chưa | — | T025, T026, T027 |

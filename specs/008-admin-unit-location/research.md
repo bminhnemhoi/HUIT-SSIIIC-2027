@@ -70,6 +70,12 @@ tệp nào trong repo.
   thật; hàm trên sẽ báo bán kính cấp xã, tức là nói quá độ bất định. Đó là phía an toàn; GĐ1 lưu bán kính tường minh.
 - **Phương án đã cân nhắc**: thêm trường `uncertainty_m` vào `Location` ngay (đổi hợp đồng qua F01 trước giờ đóng
   băng): để GĐ1; chỉ sửa bảng ở web: bị loại vì bước gộp và CAP vẫn sai.
+- **Cập nhật 23/12/2026 (T016, T019, `aae14a09`)**: `Location.uncertainty_m` đã có từ khi gộp nhánh địa chỉ, nên hai hàm
+  đọc trường đó trước; 100 m và 3000 m chỉ là số dự phòng cho vị trí không ghi bán kính. Lỗi thật được sửa: vị trí thiết
+  bị sai số tới 5 km (F08 T029) vẫn là `toa_do`, nên bước gộp từng coi là điểm chính xác, vừa cộng điểm "cách nhau 0 m"
+  vừa loại cặp cùng hộ vì xa quá 800 m. Phát lại S1 chỉ bằng quy tắc, trước và sau giống hệt nhau [Đã đo: S1, tập phát
+  triển, 77 tin]: gộp theo cặp precision 0,958, recall 0,590, F1 0,730. S1 không có ghim sai số lớn, nên số này chỉ
+  chứng minh không hồi quy; tác dụng của bản sửa nằm ở kiểm thử.
 
 ## R-05. Tọa độ ngoài địa bàn: chia việc
 
