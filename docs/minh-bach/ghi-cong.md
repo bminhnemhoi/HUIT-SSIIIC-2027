@@ -19,7 +19,7 @@ là khoảng hở đã biết, kèm tính năng phải sửa.
 | Ảnh bóng đổ địa hình: NASA GIBS, ASTER GDEM | Dữ liệu của NASA. Điều kiện dùng chưa đối chiếu với văn bản gốc | "Địa hình: NASA GIBS, ASTER GDEM" | `web/src/components/vnmap/dict.ts`, `web/src/components/vnmap/vietnam-map.tsx` | `NASA GIBS` | đang dùng |
 | Thời tiết lúc này, qua `/weather-now`, và mưa 72 giờ ngày 21/11/2025 (`web/src/components/vnmap/data/rain72-2025-11-21.json`, lịch sử ERA5): Open-Meteo | CC BY 4.0, theo trang điều khoản của Open-Meteo (đọc 23/12/2026). Dữ liệu tái phân tích của Copernicus C3S theo giấy phép Copernicus (chưa đọc) | Open-Meteo yêu cầu liên kết cạnh mọi chỗ hiển thị dữ liệu, gợi ý câu "Weather data by Open-Meteo.com". Giao diện chưa có câu này | chưa có | | thiếu ghi công; F28 T055 (trang Toàn quốc của F41, Vai D) thêm câu và liên kết cạnh lớp thời tiết và cột mưa |
 | Lớp ngập vệ tinh Copernicus EMS EMSR848 | Theo chính sách dữ liệu của Copernicus EMS (chưa đọc văn bản) | Sẽ theo yêu cầu của nguồn khi đưa vào | chưa có | | chưa dùng; F10 thay 10 đa giác ngập minh họa của `data/reference/flood_zones.geojson`. Lớp hiện tại là dữ liệu tổng hợp và ghi "Ngập: dữ liệu tổng hợp" |
-| Đa giác xã COD-AB của OCHA | CC BY-IGO 3.0 | Sẽ như dòng ranh tỉnh | chưa có | | chưa dùng; F08 cân nhắc thay ranh xã OpenStreetMap |
+| Đa giác xã COD-AB của OCHA, gốc Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam, bản ngày 18/02/2026 (`data/reference/communes.geojson`, `communes-giap-ranh.geojson`) | CC BY-IGO 3.0 | "Ranh giới: OCHA, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (CC BY-IGO 3.0)" | Máy chủ dùng từ 23/12/2026 để gán xã cho tọa độ (F08), chưa vẽ lên bản đồ. `GET /api/reference/commune-risk` (F22) trả các đa giác này, nên màn nào vẽ lớp nguy cơ theo xã phải hiện câu ghi công | `CC BY-IGO 3.0` | chưa dùng trên giao diện; F22 T005 (Vai D) vẽ lớp này |
 
 ## Rủi ro chủ quyền
 
@@ -56,6 +56,8 @@ Các nguồn dưới đây đã có dòng ở `docs/KHAI-BAO-SU-DUNG-AI.md` mụ
 
 ## Việc còn mở
 
+0. **Tên cơ quan gốc của COD-AB** (Vai D): giao diện đang ghi "Cục Thống kê" theo bản tải trước. Trang của bộ dữ liệu ở bản
+   ngày 18/02/2026 ghi nguồn là Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam. Đổi câu khi thay bản ranh tỉnh.
 1. **Ghi công Open-Meteo trên trang Toàn quốc** (F28 T055, Vai D): thêm "Weather data by Open-Meteo.com" kèm liên kết cạnh
    lớp thời tiết và cột mưa. Khi xong, đổi dòng trên thành "đang dùng" kèm tệp và chuỗi trong mã.
 2. **Ghi việc đã sửa ảnh** (F28 T055, Vai D):

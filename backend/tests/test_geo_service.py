@@ -15,12 +15,9 @@ from cuunan.geo.service import (
     MAX_LIVE_CALLS_PER_REQUEST,
     GeoService,
     GeoUnavailableError,
-    HamletToken,
-    hamlet_tokens,
-    mask_contacts,
-    strip_person_names,
 )
 from cuunan.ledger import DecisionLedger
+from cuunan.nlp.hamlet import HamletToken, hamlet_tokens, mask_contacts, strip_person_names
 from cuunan.policy import PolicyEngine
 from tests.goong_fixtures import FAKE_KEY, FakeGoong, forbid_network, json_response
 

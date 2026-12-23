@@ -1,7 +1,7 @@
 # Mô hình dữ liệu (Phase 1): F08 — Chuẩn hóa vị trí: đơn vị hành chính cũ sang mới
 
 **Đối chiếu mã**: commit `f79e2cc`, ngày 10/12/2026. GĐ0 không thêm hợp đồng và không đổi trường của hợp đồng nào;
-bán kính bất định và cờ "chính xác" là giá trị tính. GĐ1 thêm một trường vào `Location` qua F01.
+bán kính bất định và cờ "chính xác" là giá trị tính. GĐ1 thêm hai trường vào `Location` qua F01: `accuracy_m` (mục 9), `doubt_vi` (mục 10).
 
 ## 1. `Location` (có sẵn, `backend/src/cuunan/domain/models.py:80-110`)
 
@@ -10,11 +10,12 @@ bán kính bất định và cờ "chính xác" là giá trị tính. GĐ1 thêm
 | `raw_text` | `str` | ≤ 300 ký tự khi F08 dựng | gợi ý địa chỉ của bước trích xuất, không có thì toàn văn tin; ghim của cán bộ trực ghi chú thích |
 | `lat`, `lon` | `float \| None` | đi cặp; trong khung lãnh thổ (`VN_LAT`, `VN_LON`); F01 thêm: trong vùng hoạt động khi có ngữ cảnh | tọa độ trong tin, Plus Code, ghim, hoặc tâm xã |
 | `plus_code` | `str \| None` | GĐ0 thêm bất biến của F08: có tọa độ thì là mã đầy đủ 10 ký tự sinh từ `lat`, `lon` | T008 (R-01) |
-| `commune_code` | `str \| None` | mã xã, phường mới (sau 1/7/2025) | bộ giải tên; GĐ1 thêm tra theo ranh giới cho tọa độ |
+| `commune_code` | `str \| None` | mã xã, phường mới (sau 1/7/2025) | bộ giải tên; có tọa độ thì theo quy tắc ở mục 8 |
 | `commune_name`, `province_name` | `str \| None` | tên mới đầy đủ ("Xã Hòa Thịnh", "Tỉnh Đắk Lắk") | bộ giải tên |
 | `old_admin_text` | `str \| None` | chuỗi cũ đầy đủ "Xã …, Huyện …, Tỉnh …" khi giải từ tên cũ | bộ giải tên |
 | `resolution` | `LocationResolution` | `toa_do` > `so_nha` > `thon_to` > `xa` > `khong_ro`; có tọa độ thì không là `khong_ro` | xem bảng 2 |
 | `confidence` | `Score01` | 0–1 | xem bảng 2 |
+| `doubt_vi` | `str \| None` | ≤ 300 ký tự; chỉ tên xã và khoảng cách làm tròn, không có tọa độ | mục 10 |
 
 Bất biến của bước định vị (GĐ0, khóa bằng kiểm thử T013):
 
@@ -28,13 +29,14 @@ Bất biến của bước định vị (GĐ0, khóa bằng kiểm thử T013):
 
 | Thứ tự | Điều kiện | `resolution` | `confidence` | `plus_code` | Ghi chú |
 |---|---|---|---|---|---|
-| 1 | Có cặp tọa độ hoặc đường link, trong vùng hoạt động | `toa_do` | 0,9 | mã đầy đủ từ tọa độ | GĐ1: thêm `commune_code` theo ranh giới |
+| 1 | Có cặp tọa độ hoặc đường link, trong vùng hoạt động | `toa_do` | 0,9; mâu thuẫn với xã nêu trong tin: 0,5 | mã đầy đủ từ tọa độ | xã theo mục 8, câu báo theo mục 10 |
 | 1a | Có tọa độ nhưng ngoài vùng hoạt động | đi tiếp bước 2–4 | — | — | F01 T018: cờ `out_of_area` vào bản ghi `EXTRACT` |
 | 2 | Có Plus Code đầy đủ, trong vùng | `toa_do` | 0,85 | mã đầy đủ | |
 | 2a | Có mã ngắn, có xã tham chiếu, điểm khôi phục cách tâm xã không quá 3 lần bán kính cỡ xã (ít nhất 5 km, không quá 33 km) | `toa_do` | 0,85 | mã đầy đủ sau khôi phục | |
 | 2b | Mã ngắn khôi phục xa hơn ngưỡng ở 2a, hoặc không có xã tham chiếu | đi tiếp bước 3–4 | — | — | R-02 |
+| 2c | Vị trí thiết bị gửi kèm tin, không trái với xã nêu trong tin | `toa_do` | 0,9 | mã đầy đủ từ tọa độ | xã theo mục 8. Trái với xã nêu trong tin thì đi tiếp bước 4, độ tin cậy tối đa 0,3 |
 | 3 | Không giải được xã, hoặc điểm bằng chứng < 1, hoặc chỉ có tên tỉnh | `khong_ro` | 0 | — | R-03; các trường xã rỗng (T036) |
-| 4 | Có xã | `so_nha` / `thon_to` / `xa` theo từ khóa trong tin | `min(0,35 + 0,1 × điểm, 0,7)`, cấp thôn và số nhà tối đa 0,5 | — | tọa độ là tâm xã |
+| 4 | Có xã | `so_nha` / `thon_to` / `xa` theo từ khóa trong tin | `min(0,35 + 0,1 × điểm, 0,7)`, cấp thôn và số nhà tối đa 0,5; xã cũ đã bị chia tối đa 0,5 | — | tọa độ là tâm xã |
 
 ## 3. Bán kính bất định và cờ "chính xác" (hợp đồng C2; Vai A quyết 23/12/2026)
 
@@ -60,6 +62,7 @@ các nhãn khác (research.md R-04, R-07).
 | `plus_code` | mới (T017) | mã đầy đủ hoặc `null` |
 | `uncertainty_m` | mới (T017) | số nguyên mét hoặc `null` (bảng 3) |
 | `precise` | mới (T017) | `true` khi tọa độ đủ chính xác để so khoảng cách với bán kính gộp |
+| `doubt_vi` | mới (23/12/2026) | câu báo người trực, hoặc `null` (mục 10) |
 
 Web (`web/src/lib/api/types.ts`, `IncidentLocation`) thêm ba khóa (T018 của F08); `RESOLUTION_RADIUS_KM` bị bỏ khi F12 vẽ theo `uncertainty_m` (T036 của F12, GĐ1).
 
@@ -67,8 +70,8 @@ Web (`web/src/lib/api/types.ts`, `IncidentLocation`) thêm ba khóa (T018 của 
 
 | `action` | Ai ghi | Trường liên quan | Chủ thay đổi |
 |---|---|---|---|
-| `EXTRACT` | hệ thống hoặc mô hình | thêm `out_of_area: bool`, `out_of_area_km: int \| null`; không chép tọa độ | F01 (T018) |
-| `SET_LOCATION` | người | sau F02 T027: `from`, `to`, `commune_code`, `loc_hash`; GĐ1 F08 thêm `commune_from` (xã trước khi ghim) | F02 (GĐ0), F08 (T028, GĐ1) |
+| `EXTRACT` | hệ thống hoặc mô hình | thêm `out_of_area: bool`, `out_of_area_km: int \| null`; không chép tọa độ. `location_doubt: true` khi vị trí mang câu báo (mục 10), không có khóa này khi không có câu báo | F01 (T018), F08 |
+| `SET_LOCATION` | người | sau F02 T027: `from`, `to`, `commune_code`, `loc_hash`; từ 23/12/2026 thêm `commune_from` (mã xã trước khi ghim) | F02 (GĐ0), F08 (T028) |
 | `OUTBOX` | hệ thống | `template_id = HOI_VI_TRI` | không đổi |
 | chuyển trạng thái vào, ra `NEED_INFO` | hệ thống hoặc người | bản ghi chuyển của máy trạng thái | không đổi |
 
@@ -80,8 +83,13 @@ Web (`web/src/lib/api/types.ts`, `IncidentLocation`) thêm ba khóa (T018 của 
 | Bán kính GPS, cặp số, link bản đồ | 50 m | `backend/src/cuunan/geo/locate.py` |
 | Bán kính ghim của cán bộ trực | 30 m | `backend/src/cuunan/service/center.py` |
 | Ngưỡng "chính xác" | 100 m | `PRECISE_MAX_M` ở `backend/src/cuunan/domain/models.py` |
+| Tọa độ trái với xã nêu trong tin | cách xã đó trên 2 km và ngoài vòng bất định | `CONFLICT_M` ở `backend/src/cuunan/geo/locate.py` |
+| Tọa độ tự nó cho biết xã | vòng bất định tối đa 1 km | `POINT_NAMES_COMMUNE_M` ở `backend/src/cuunan/geo/locate.py` |
+| Dải sát ranh giới tỉnh còn tính là trong địa bàn | 300 m | `EDGE_SLACK_M` ở `backend/src/cuunan/geo/boundaries.py` |
+| Hai tin khác mã xã vẫn có thể là một sự vụ | điểm chính xác cách tâm xã kia không quá 3 lần bán kính xã | `COMMUNE_REACH` ở `backend/src/cuunan/fusion/dedup.py` |
 
-Các số này là số đặt tay; hiệu chuẩn ở T033.
+Bốn số đầu là số đặt tay. Bốn số sau chọn theo số đo trên địa chỉ thật và ranh giới chính thức (research.md R-06, chạy lại
+bằng `eval/geo/point_rules.py`), trừ dải 300 m là sai số đơn giản hóa ranh giới cộng sai số GPS.
 
 ## 7. Danh sách tên cũ giữ riêng (mới, GĐ1; `eval/geo/old_admin_names.csv`)
 
@@ -96,14 +104,47 @@ Các số này là số đặt tay; hiệu chuẩn ở T033.
 | `reviewer_1`, `reviewer_2` | chuỗi | vai người rà (không ghi tên trong repo công khai), hai người khác nhau |
 | `note` | chuỗi | ghi chú bất đồng và cách giải quyết |
 
-## 8. Lớp ranh giới xã (mới, GĐ1; `data/reference/communes.geojson`)
+## 8. Lớp ranh giới xã (T026, T027; nguồn và số đo ở research.md R-06)
 
-`FeatureCollection` gồm `Polygon` hoặc `MultiPolygon`; thuộc tính `commune_code`, `name`, `province_code`, `source`,
-`license`, `retrieved_at`. Ràng buộc: số đối tượng bằng số xã, phường mới của tỉnh hoạt động; mỗi `commune_code` có
-trong danh bạ địa danh; tâm xã của danh bạ nằm trong đa giác cùng mã (kiểm khi nạp, T027).
+Hai tệp `FeatureCollection` do `data/tools/build_communes.py` dựng:
+
+- `data/reference/communes.geojson`: 102 xã, phường của tỉnh hoạt động;
+- `data/reference/communes-giap-ranh.geojson`: 47 xã của tỉnh bên nằm quanh địa bàn, để biết một điểm ở tỉnh khác hay ngoài
+  biển.
+
+Mỗi đối tượng có `commune_code`, `name`, `province`, `province_code`, `area_km2`. Nguồn, giấy phép, ngày của nguồn, ngày tải,
+mã băm tệp gốc và dung sai đơn giản hóa ghi một lần ở đầu tệp. Ràng buộc: mã xã trùng khít danh bạ địa danh
+(`operating_area` từ chối bản đồ thiếu hoặc thừa xã); tâm xã của danh bạ nằm trong đa giác cùng mã.
+
+**Xã của một tọa độ** (`locate()` và ghim của cán bộ trực):
+
+| Tình huống | `commune_code` |
+|---|---|
+| Vòng bất định còn chạm xã nêu trong tin | xã nêu trong tin |
+| Không chạm, bán kính ≤ 1 km | xã có ranh giới chứa điểm; sát ranh tỉnh dưới 300 m thì xã gần nhất của tỉnh |
+| Không chạm, bán kính trên 1 km | xã nêu trong tin nếu có, không thì rỗng |
+| Ngoài khơi, ngoài địa bàn | xã nêu trong tin nếu có, không thì rỗng |
+
+**Vùng hoạt động** (F01) là hợp các đa giác xã, cộng 300 m sát ranh và mặt biển trong khung bao cũ (thuyền ngoài khơi vẫn thuộc
+địa bàn). Đất của tỉnh bên là ngoài địa bàn. Thiếu tệp ranh giới thì trở lại khung bao như trước.
 
 ## 9. Trường độ chính xác thiết bị (GĐ1, đổi hợp đồng qua F01)
 
 `Location.accuracy_m: int | None` (mới), 1–5000 m; chỉ có khi `resolution = toa_do` và nguồn là vị trí gửi từ thiết
 bị (nút gửi vị trí của F05, F16). Validator: có `accuracy_m` thì phải có tọa độ. `uncertainty_m` lấy đúng giá trị
 này thay cho 50 m mặc định.
+
+## 10. `Location.doubt_vi`: điều chưa chắc về vị trí (mới, 23/12/2026; chủ F01 chưa rà)
+
+Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Bốn tình huống:
+
+| Tình huống | Vị trí được giữ | Câu báo |
+|---|---|---|
+| Tọa độ, link, Plus Code đầy đủ hoặc ghim cách xã nêu trong tin quá 2 km (và quá vòng bất định của nó) | tọa độ, `confidence` 0,5 | "Tin nêu Xã A nhưng tọa độ gửi kèm ở Xã B, cách khoảng N km: gọi lại xác minh trước khi điều đội." |
+| Máy gửi tin ở xa xã nêu trong tin như trên | xã nêu trong tin, `confidence` ≤ 0,3 | "Máy gửi tin ở Xã B, cách Xã A (xã nêu trong tin) khoảng N km: tạm lấy xã trong tin, gọi lại để hỏi chỗ cần cứu." |
+| Plus Code ngắn chỉ ra chỗ ngoài tầm xã | xã nêu trong tin, `confidence` ≤ 0,3 | "Mã Plus Code trong tin chỉ ra chỗ ngoài tầm Xã A: không dùng mã, gọi lại hỏi vị trí." |
+| Xã cũ nêu trong tin đã bị chia cho nhiều xã mới, và không có tọa độ | xã đang chứa tâm xã cũ, `confidence` ≤ 0,5 | "Xã Hòa Trị cũ nay chia cho Xã Phú Hòa 2 và Phường Tuy Hòa: hỏi tên thôn để biết xã nào." |
+
+Vị trí mang câu báo thì: hiện cho cán bộ của mọi xã (F26 R7, vì chưa biết là xã nào); không chặn gộp trùng vì khác xã (F09);
+câu báo là một dòng của lý do xếp mức, nên đi theo thẻ nhiệm vụ của đội (`TaskCard.rationale_vi`). Người trực ghim lại thì
+câu báo mất.

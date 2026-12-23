@@ -82,7 +82,8 @@ Mỗi mục có câu hỏi, quyết định, lý do và phương án đã loại
   (`backend/src/cuunan/domain/models.py`); sự vụ có `assigned_team_id`.
 - **Quyết định**: tài khoản có `communes: list[str]` (mã xã) và `team_id` cho đội trưởng. Sự vụ có `commune_code` ngoài danh
   sách thì 403. Sự vụ chưa có `commune_code` (đang `NEED_INFO`) hiện cho mọi người dùng của địa bàn, vì chưa biết thuộc xã
-  nào và không được để rơi khỏi hàng đợi. `doi_truong` chỉ thấy sự vụ có `assigned_team_id` bằng đội của mình (GĐ0 và GĐ1
+  nào và không được để rơi khỏi hàng đợi. Sự vụ mà vị trí mang câu báo `doubt_vi` (xã nêu trong tin và tọa độ không khớp, hoặc
+  xã cũ đã chia cho nhiều xã; F08, 23/12/2026) theo cùng lẽ đó. `doi_truong` chỉ thấy sự vụ có `assigned_team_id` bằng đội của mình (GĐ0 và GĐ1
   dùng `X-Actor-Id` hoặc tài khoản để tra đội; danh sách thành viên đội do F15 dùng chung).
 - **Lý do**: không cần bản đồ hành chính mới (giả định của spec); không làm mất sự vụ chưa định vị (I6).
 - **Đã loại**: ẩn sự vụ chưa có mã xã: trái bất biến không bỏ sót ca nguy hiểm.

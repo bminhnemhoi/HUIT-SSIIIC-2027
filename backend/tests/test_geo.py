@@ -491,15 +491,10 @@ def test_gazetteer_search_accepts_no_diacritics_and_old_names():
     assert r.search("x") == []
 
 
-def test_operating_bbox_and_commune_radius():
-    r = AdminResolver(["Đắk Lắk"])
-    lat_min, lon_min, lat_max, lon_max = r.operating_bbox()
-    assert lat_min <= 12.8896 <= lat_max
-    assert lon_min <= 109.257 <= lon_max  # Hòa Thịnh (Phú Yên cũ) nằm trong khung
-    assert not (lat_min <= 21.03 <= lat_max)  # Hà Nội thì không
-    assert 5000 < r.commune_radius_m("22276") < 9000
-    assert r.commune_radius_m("khong-co") is None
-    assert AdminResolver([], gazetteer=False).operating_bbox() is None
+def test_commune_radius_is_the_size_of_the_commune():
+    area = AdminResolver(["Đắk Lắk"]).area
+    assert 5000 < area.radius_of("22276") < 9000  # Xã Hòa Thịnh, 159 km²
+    assert area.radius_of("khong-co") == area.fallback_radius_m  # không biết xã: trung vị các xã của tỉnh
 
 
 def test_locate_link_gives_plus_code(resolver):

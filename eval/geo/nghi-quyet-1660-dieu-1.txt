@@ -1,0 +1,100 @@
+# Điều 1 Nghị quyết 1660/NQ-UBTVQH15 ngày 16/6/2025 (sắp xếp đơn vị hành chính cấp xã của tỉnh Đắk Lắk), phần nhập xã.
+# Mỗi dòng: số khoản | xã, phường mới | các đơn vị cũ. "một phần", "phần còn lại": đơn vị cũ bị chia cho nhiều xã mới.
+# Chép ngày 23/12/2026 từ bản đăng lại ở hoatieu.vn/phap-luat/nghi-quyet-1660-nq-ubtvqh15-2025-233546, bỏ phần địa giới.
+# Chưa đối chiếu với bản gốc trên cổng văn bản của Chính phủ (F08 T022).
+1 | xã Hòa Phú | xã Hòa Phú (thành phố Buôn Ma Thuột); xã Hòa Xuân; xã Hòa Khánh
+2 | xã Ea Drông | xã Ea Siên; xã Ea Drông
+3 | xã Ea Súp | thị trấn Ea Súp; xã Cư M'Lan; xã Ea Lê
+4 | xã Ea Rốk | xã Ia Jlơi; xã Cư Kbang; xã Ea Rốk
+5 | xã Ea Bung | xã Ya Tờ Mốt; xã Ea Bung
+6 | xã Ea Wer | xã Ea Huar; xã Tân Hòa; xã Ea Wer
+7 | xã Ea Nuôl | xã Ea Bar (huyện Buôn Đôn); xã Cuôr Knia; xã Ea Nuôl
+8 | xã Ea Kiết | xã Ea Kuêh; xã Ea Kiết
+9 | xã Ea M'Droh | xã Quảng Hiệp; xã Ea M'nang; xã Ea M'Droh
+10 | xã Quảng Phú | thị trấn Quảng Phú; thị trấn Ea Pốk; xã Cư Suê; xã Quảng Tiến
+11 | xã Cuôr Đăng | xã Ea Drơng; xã Cuôr Đăng
+12 | xã Cư M'gar | xã Ea H'đing; xã Ea Kpam; xã Cư M'gar
+13 | xã Ea Tul | xã Ea Tar; xã Cư Dliê Mnông; xã Ea Tul
+14 | xã Pơng Drang | thị trấn Pơng Drang; xã Ea Ngai; xã Tân Lập
+15 | xã Krông Búk | xã Cư Né; xã Chứ Kbô
+16 | xã Cư Pơng | xã Ea Sin; xã Cư Pơng
+17 | xã Ea Khăl | xã Ea Nam; xã Ea Tir; xã Ea Khăl
+18 | xã Ea Drăng | thị trấn Ea Drăng; xã Ea Ral; xã Dliê Yang
+19 | xã Ea Wy | xã Cư A Mung; xã Cư Mốt; xã Ea Wy
+20 | xã Ea Hiao | xã Ea Sol; xã Ea Hiao
+21 | xã Krông Năng | thị trấn Krông Năng; xã Phú Lộc; xã Ea Hồ
+22 | xã Dliê Ya | xã Ea Tóh; xã Ea Tân; xã Dliê Ya
+23 | xã Tam Giang | xã Ea Tam; xã Cư Klông; xã Tam Giang
+24 | xã Phú Xuân | xã Ea Púk; xã Ea Dăh; xã Phú Xuân
+25 | xã Krông Pắc | thị trấn Phước An; xã Hòa An (huyện Krông Pắc); xã Ea Yông; xã Hòa Tiến
+26 | xã Ea Knuếc | xã Hòa Đông; xã Ea Kênh; xã Ea Knuếc
+27 | xã Tân Tiến | xã Ea Yiêng; xã Ea Uy; xã Tân Tiến
+28 | xã Ea Phê | xã Ea Kuăng; xã Ea Hiu; xã Ea Phê
+29 | xã Ea Kly | xã Krông Búk; xã Ea Kly
+30 | xã Ea Kar | thị trấn Ea Kar; xã Cư Huê; xã Ea Đar; xã Ea Kmút; xã Cư Ni; xã Xuân Phú
+31 | xã Ea Ô | xã Cư Elang; xã Ea Ô
+32 | xã Ea Knốp | thị trấn Ea Knốp; xã Ea Tih; xã Ea Sô; xã Ea Sar
+33 | xã Cư Yang | xã Cư Bông; xã Cư Yang
+34 | xã Ea Păl | xã Cư Prông; xã Ea Păl
+35 | xã M'Drắk | thị trấn M'Drắk; xã Krông Jing; xã Ea Lai
+36 | xã Ea Riêng | xã Ea H'Mlay; xã Ea M'Doal; xã Ea Riêng
+37 | xã Cư M'ta | xã Cư Króa; xã Cư M'ta
+38 | xã Krông Á | xã Cư San; xã Krông Á
+39 | xã Cư Prao | xã Ea Pil; xã Cư Prao
+40 | xã Hòa Sơn | xã Yang Reh; xã Ea Trul; xã Hòa Sơn
+41 | xã Dang Kang | xã Hòa Thành (huyện Krông Bông); xã Cư Kty; xã Dang Kang
+42 | xã Krông Bông | thị trấn Krông Kmar; xã Hòa Lễ; xã Khuê Ngọc Điền
+43 | xã Yang Mao | xã Cư Drăm; xã Yang Mao
+44 | xã Cư Pui | xã Hòa Phong (huyện Krông Bông); xã Cư Pui
+45 | xã Liên Sơn Lắk | thị trấn Liên Sơn; xã Yang Tao; xã Bông Krang
+46 | xã Đắk Liêng | xã Buôn Tría; xã Buôn Triết; xã Đắk Liêng
+47 | xã Nam Ka | xã Ea Rbin; xã Nam Ka
+48 | xã Đắk Phơi | xã Đắk Nuê; xã Đắk Phơi
+49 | xã Ea Ning | xã Cư Êwi; xã Ea Hu; xã Ea Ning
+50 | xã Dray Bhăng | xã Hòa Hiệp; xã Dray Bhăng; xã Ea Bhốk (một phần)
+51 | xã Ea Ktur | xã Ea Tiêu; xã Ea Ktur; xã Ea Bhốk (phần còn lại)
+52 | xã Krông Ana | thị trấn Buôn Trấp; xã Bình Hòa; xã Quảng Điền
+53 | xã Dur Kmăl | xã Băng A Drênh; xã Dur Kmăl
+54 | xã Ea Na | xã Ea Bông; xã Dray Sáp; xã Ea Na
+55 | xã Xuân Thọ | xã Xuân Lâm; xã Xuân Thọ 1; xã Xuân Thọ 2
+56 | xã Xuân Cảnh | xã Xuân Bình; xã Xuân Cảnh
+57 | xã Xuân Lộc | xã Xuân Hải; xã Xuân Lộc
+58 | xã Hòa Xuân | xã Hòa Tâm; xã Hòa Xuân Đông; xã Hòa Xuân Nam
+59 | xã Tuy An Bắc | thị trấn Chí Thạnh; xã An Dân; xã An Định
+60 | xã Tuy An Đông | xã An Ninh Đông; xã An Ninh Tây; xã An Thạch
+61 | xã Ô Loan | xã An Hiệp; xã An Hòa Hải; xã An Cư
+62 | xã Tuy An Nam | xã An Thọ; xã An Mỹ; xã An Chấn
+63 | xã Tuy An Tây | xã An Nghiệp; xã An Xuân; xã An Lĩnh
+64 | xã Phú Hòa 1 | thị trấn Phú Hòa; xã Hòa Thắng (huyện Phú Hòa); xã Hòa Định Đông; xã Hòa Định Tây; xã Hòa Hội; xã Hòa An (huyện Phú Hòa) (một phần)
+65 | xã Phú Hòa 2 | xã Hòa Quang Nam; xã Hòa Quang Bắc; xã Hòa Trị (một phần)
+66 | xã Tây Hòa | thị trấn Phú Thứ; xã Hòa Phong (huyện Tây Hòa); xã Hòa Tân Tây; xã Hòa Bình 1 (một phần)
+67 | xã Hòa Thịnh | xã Hòa Đồng; xã Hòa Thịnh
+68 | xã Hòa Mỹ | xã Hòa Mỹ Đông; xã Hòa Mỹ Tây
+69 | xã Sơn Thành | xã Hòa Phú (huyện Tây Hòa); xã Sơn Thành Đông; xã Sơn Thành Tây
+70 | xã Sơn Hòa | thị trấn Củng Sơn; xã Suối Bạc; xã Sơn Hà; xã Sơn Nguyên; xã Sơn Phước
+71 | xã Vân Hòa | xã Sơn Long; xã Sơn Xuân; xã Sơn Định
+72 | xã Tây Sơn | xã Sơn Hội; xã Cà Lúi; xã Phước Tân
+73 | xã Suối Trai | xã Ea Chà Rang; xã Krông Pa; xã Suối Trai
+74 | xã Ea Ly | xã Ea Lâm; xã Ea Ly; xã Ea Bar (huyện Sông Hinh) (một phần)
+75 | xã Ea Bá | xã Ea Bá; xã Ea Bar (huyện Sông Hinh) (phần còn lại)
+76 | xã Đức Bình | xã Sơn Giang; xã Đức Bình Đông; xã Đức Bình Tây; xã Ea Bia (một phần)
+77 | xã Sông Hinh | thị trấn Hai Riêng; xã Ea Trol; xã Sông Hinh; xã Ea Bia (phần còn lại)
+78 | xã Xuân Lãnh | xã Đa Lộc; xã Xuân Lãnh
+79 | xã Phú Mỡ | xã Xuân Quang 1; xã Phú Mỡ
+80 | xã Xuân Phước | xã Xuân Quang 3; xã Xuân Phước
+81 | xã Đồng Xuân | thị trấn La Hai; xã Xuân Sơn Nam; xã Xuân Sơn Bắc; xã Xuân Long; xã Xuân Quang 2
+82 | phường Buôn Ma Thuột | phường Thành Công; phường Tân Tiến; phường Tân Thành; phường Tự An; phường Tân Lợi; xã Cư Êbur
+83 | phường Tân An | phường Tân An; xã Ea Tu; xã Hòa Thuận
+84 | phường Tân Lập | phường Tân Hòa; phường Tân Lập; xã Hòa Thắng (thành phố Buôn Ma Thuột)
+85 | phường Thành Nhất | phường Khánh Xuân; phường Thành Nhất
+86 | phường Ea Kao | phường Ea Tam; xã Ea Kao
+87 | phường Buôn Hồ | phường Đạt Hiếu; phường An Bình; phường An Lạc; phường Thiện An; phường Thống Nhất; phường Đoàn Kết
+88 | phường Cư Bao | phường Bình Tân; xã Bình Thuận; xã Cư Bao
+89 | phường Phú Yên | phường Phú Đông; phường Phú Lâm; phường Phú Thạnh; xã Hòa Thành (thị xã Đông Hòa); phường Hòa Hiệp Bắc (một phần); xã Hòa Bình 1 (phần còn lại)
+90 | phường Tuy Hòa | Phường 1; Phường 2; Phường 4; Phường 5; Phường 7; Phường 9 (một phần); xã Hòa An (huyện Phú Hòa) (phần còn lại); xã Hòa Trị (phần còn lại)
+91 | phường Bình Kiến | xã An Phú; xã Hòa Kiến; xã Bình Kiến; Phường 9 (phần còn lại)
+92 | phường Xuân Đài | phường Xuân Thành; phường Xuân Đài
+93 | phường Sông Cầu | phường Xuân Yên; phường Xuân Phú; xã Xuân Phương; xã Xuân Thịnh
+94 | phường Đông Hòa | phường Hòa Vinh; phường Hòa Xuân Tây; xã Hòa Tân Đông
+95 | phường Hòa Hiệp | phường Hòa Hiệp Trung; phường Hòa Hiệp Nam; phường Hòa Hiệp Bắc (phần còn lại)
+96 | xã Buôn Đôn | xã Krông Na

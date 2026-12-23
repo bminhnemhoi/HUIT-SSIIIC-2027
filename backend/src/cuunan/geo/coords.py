@@ -25,6 +25,10 @@ _DMS = re.compile(_DMS_PART + r"[\s,;]*" + _DMS_PART)
 
 EARTH_R_M = 6_371_000.0
 
+Ring = tuple[tuple[float, float], ...]  # khép kín, mỗi đỉnh là (kinh độ, vĩ độ) như GeoJSON
+Polygon = tuple[Ring, ...]  # vòng ngoài rồi tới các lỗ
+Polygons = tuple[Polygon, ...]
+
 # Lớp ngập MINH HỌA: đa giác tổng hợp cho demo, không phải quan trắc hay dự báo. "synthetic" là tên cũ của cùng loại
 # dữ liệu. Bằng chứng từ các vùng này chỉ để giải thích, không bao giờ cộng vào độ tin cậy (fusion/evidence.py).
 ILLUSTRATIVE_SOURCE = "minh_hoa_tong_hop"
@@ -71,7 +75,7 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * EARTH_R_M * math.asin(math.sqrt(a))
 
 
-def _in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
+def _in_ring(lon: float, lat: float, ring: Ring) -> bool:
     inside = False
     j = len(ring) - 1
     for i, (xi, yi) in enumerate(ring):
@@ -82,7 +86,7 @@ def _in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
     return inside
 
 
-def _in_polygon(lon: float, lat: float, rings: list[list[list[float]]]) -> bool:
+def in_polygon(lon: float, lat: float, rings: Polygon) -> bool:
     return bool(rings) and _in_ring(lon, lat, rings[0]) and not any(_in_ring(lon, lat, h) for h in rings[1:])
 
 
@@ -91,7 +95,7 @@ class FloodZone:
     zone_id: str
     source: str
     depth_class: str | None
-    polygons: tuple[tuple[tuple[tuple[float, float], ...], ...], ...]
+    polygons: Polygons
     depth_label: str | None = None  # mô tả tiếng Việt của depth_class (khóa depth_classes của tệp)
     # F10 GĐ1 (data-model mục 5): loại nguồn, nguồn cấp, thời điểm ảnh, câu ghi công của sản phẩm lưu sẵn
     source_type: str | None = None
@@ -107,7 +111,7 @@ class FloodZone:
         return self.source in ILLUSTRATIVE_SOURCES
 
     def contains(self, lat: float, lon: float) -> bool:
-        return any(_in_polygon(lon, lat, [list(map(list, r)) for r in poly]) for poly in self.polygons)
+        return any(in_polygon(lon, lat, poly) for poly in self.polygons)
 
 
 class FloodLayer:
@@ -120,7 +124,7 @@ class FloodLayer:
         self,
         zones: list[FloodZone],
         version: str,
-        coverage: tuple[tuple[tuple[tuple[float, float], ...], ...], ...] = (),
+        coverage: Polygons = (),
         path: Path | None = None,
     ) -> None:
         self.zones = zones
@@ -146,7 +150,7 @@ class FloodLayer:
         zones: list[FloodZone] = []
         for i, feat in enumerate(gj.get("features", [])):
             geom, props = feat.get("geometry") or {}, feat.get("properties") or {}
-            frozen = _polygons(geom)
+            frozen = polygons_of(geom)
             if not frozen:
                 continue
             zones.append(
@@ -162,17 +166,15 @@ class FloodLayer:
                     attribution=_opt_str(props.get("attribution")),
                 )
             )
-        return cls(zones, f"{path.name}:{len(zones)}", _polygons(gj.get("coverage") or {}), path)
+        return cls(zones, f"{path.name}:{len(zones)}", polygons_of(gj.get("coverage") or {}), path)
 
     def zone_at(self, lat: float, lon: float) -> FloodZone | None:
-        if self.coverage and not any(
-            _in_polygon(lon, lat, [list(map(list, r)) for r in poly]) for poly in self.coverage
-        ):
+        if self.coverage and not any(in_polygon(lon, lat, poly) for poly in self.coverage):
             return None
         return next((z for z in self.zones if z.contains(lat, lon)), None)
 
 
-def _polygons(geom: dict) -> tuple[tuple[tuple[tuple[float, float], ...], ...], ...]:
+def polygons_of(geom: dict) -> Polygons:
     """Polygon hoặc MultiPolygon GeoJSON thành bộ bất biến; dạng khác thì rỗng."""
     if geom.get("type") == "Polygon":
         polys = [geom["coordinates"]]

@@ -79,6 +79,7 @@ def operating_area(provinces: Iterable[str]) -> OperatingArea: ...  # gọi vớ
 class Location:
     uncertainty_m: float | None
     in_area: bool | None
+    doubt_vi: str | None  # câu báo người trực khi vị trí còn điều chưa chắc (F08 FR-020)
     @property
     def usable(self) -> bool: ...  # có tọa độ, in_area không phải False, độ phân giải dưới cấp xã
 ```

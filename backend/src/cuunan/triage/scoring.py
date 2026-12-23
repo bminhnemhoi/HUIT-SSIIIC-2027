@@ -432,6 +432,8 @@ def triage(
         )
     elif i.location.resolution == LocationResolution.KHONG_RO:
         lines.append("Chưa xác định được vị trí: đã gửi mẫu hỏi vị trí.")
+    if i.location.doubt_vi:
+        lines.append(i.location.doubt_vi)
     # Sau các dòng vị trí: lý do bị cắt ở 800 ký tự, dòng này không được đẩy dòng ngoài địa bàn ra ngoài.
     if category == Priority.P1 and i.credibility < LOW_CREDIBILITY:
         lines.append("Độ tin cậy thấp: giữ P1, xác minh song song (gọi lại, hỏi tổ trưởng).")

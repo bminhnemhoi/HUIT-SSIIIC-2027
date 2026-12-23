@@ -17,6 +17,8 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
 | `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
 | `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
+| `geo/` | Đo bước định vị: danh sách tên xã cũ giữ riêng, địa chỉ thật, quy tắc cho tọa độ (F08). Số đo và nguồn ở `geo/README.md` |
+| `old_addresses.py` | So bộ giải với mọi địa chỉ cũ trong bảng của thư viện địa chỉ (F08). Cho biết khớp với thư viện tới đâu, không phải độ chính xác ngoài đời |
 | `PROTOCOL.md`, `FROZEN.md`, `freeze.py`, `stats.py`, `run_summary.py` | Giao thức, sổ đóng băng, kappa, bản tóm tắt lượt chạy |
 
 ## Chạy

@@ -23,7 +23,7 @@ from cuunan.extraction.image_models import ImageFlagKind
 from cuunan.extraction.llm import LlmFields
 from cuunan.service import CommandCenter
 from cuunan.service.images import ImageUpload
-from tests.intake_helpers import settle
+from tests.intake_helpers import settle, wait_for_images
 from tests.test_image_intake import AC_F21_04, jpeg_b64, roof
 
 LOCAL = {"127.0.0.1", "::1", "localhost"}
@@ -123,7 +123,7 @@ def test_model_timeout_does_not_block_text_or_console(settings, fake_ollama, net
         center = client.app.state.center
         settled = settle(client, r.json()["ticket_code"])
         incident_id = settled["incident_id"]
-        assert center.images.idle.wait(15)
+        wait_for_images(client)
         flags = center.images.flags(incident_id=incident_id)
         assert [f.kind for f in flags] == [ImageFlagKind.CHUA_MO_TA_DUOC]
         assert "quá thời gian" in flags[0].reason_vi

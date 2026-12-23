@@ -236,11 +236,17 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
    là mã của xã có ranh giới chứa điểm (Xã Hòa Thịnh, 22276) và độ phân giải vẫn là tọa độ.
 2. **AC-F08-23** — **Given** sự vụ đang ghi Xã Hòa Thịnh, **When** cán bộ trực ghim lại sang điểm 13.2886, 109.0691 thuộc
    Xã Xuân Phước, **Then** xã của sự vụ thành Xã Xuân Phước (22111) và bản ghi đặt vị trí trong nhật ký nêu xã cũ.
-3. **AC-F08-24** — **Given** tọa độ "ghim 12.7000, 109.2200" nằm trong khung bao của vùng hoạt động nhưng thuộc tỉnh
-   khác (Khánh Hòa), **When** định vị với vùng hoạt động theo ranh giới tỉnh, **Then** tọa độ bị coi là ngoài địa bàn
-   như AC-F08-10.
+3. **AC-F08-24** — **Given** tọa độ "ghim 13.4094, 108.4350" nằm trong khung bao của vùng hoạt động nhưng thuộc tỉnh
+   khác (Phường Ayun Pa, Gia Lai), **When** định vị với vùng hoạt động theo ranh giới tỉnh, **Then** tọa độ bị coi là ngoài
+   địa bàn như AC-F08-10. (Ví dụ cũ, 12.7000, 109.2200 ở Khánh Hòa, thật ra đã nằm ngoài khung bao; đổi ngày 23/12/2026.)
 4. **AC-F08-25** — **Given** vị trí người dân gửi từ thiết bị kèm độ chính xác 350 m, **When** định vị, **Then** độ phân
    giải là tọa độ và bán kính bất định là 350 m, không phải 50 m mặc định.
+5. **AC-F08-26** (thêm 23/12/2026) — **Given** tin nêu Xã Hòa Thịnh mà tọa độ ghi trong tin ở Xã Xuân Phước, cách hơn 2 km,
+   **When** định vị, **Then** tọa độ được giữ, độ tin cậy là 0,5 và câu báo nêu tên hai xã cùng khoảng cách làm tròn; nếu
+   tọa độ là của máy gửi tin (người báo hộ ở xa) thì lấy xã nêu trong tin, độ tin cậy ≤ 0,3, và câu báo bảo gọi lại.
+6. **AC-F08-27** (thêm 23/12/2026) — **Given** tin nêu một xã cũ đã bị chia cho nhiều xã mới ("xã Hòa Trị, huyện Phú Hòa"),
+   **When** định vị mà tin không có tọa độ, **Then** câu báo nêu đủ các xã mới đã nhận và bảo hỏi tên thôn, độ tin cậy ≤ 0,5,
+   và xã ghi vào sự vụ là xã đang chứa điểm trên bản đồ.
 
 ---
 
@@ -312,11 +318,14 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
 - **FR-014**: Độ chính xác ánh xạ tên cũ PHẢI được đo trên danh sách giữ riêng ≥ 50 dòng, có hai người rà, và ghi vào
   báo cáo kèm nguồn gốc (AC-F08-02, AC-F08-20, AC-F08-21).
 - **FR-015**: Ở GĐ1, tọa độ trong tin và ghim của cán bộ trực PHẢI được gán xã theo ranh giới xã; ghim lại PHẢI tính
-  lại xã và nêu xã cũ trong nhật ký (AC-F08-22, AC-F08-23).
+  lại xã và nêu xã cũ trong nhật ký (AC-F08-22, AC-F08-23). Khi vòng bất định của tọa độ còn chạm xã người gửi nêu thì giữ xã
+  đó; vòng rộng trên 1 km mà tin không nêu xã thì để xã rỗng, không đoán (research.md R-06).
 - **FR-016**: Ở GĐ1, vùng hoạt động PHẢI so theo ranh giới tỉnh thay cho khung bao (AC-F08-24).
 - **FR-017**: Bước định vị PHẢI tất định và chạy không cần mạng ở mọi chế độ; cùng đầu vào cho cùng `Location` (AG7).
 - **FR-018**: Bước trích xuất bằng mô hình ngôn ngữ chỉ được gợi ý đoạn địa chỉ; tọa độ, mã xã, Plus Code, độ phân
   giải, độ tin cậy và bán kính bất định PHẢI do bước định vị tất định tính (AG2).
+- **FR-020**: Vị trí còn điều chưa chắc (tọa độ cách xã nêu trong tin quá 2 km, hoặc xã cũ đã bị chia) PHẢI mang một câu báo
+  người trực nói rõ các nơi có thể và điều cần hỏi; hệ thống KHÔNG ĐƯỢC im lặng chọn một nơi (AC-F08-26, AC-F08-27).
 - **FR-019**: Một ứng viên xã không đủ bằng chứng KHÔNG ĐƯỢC ghi vào `Location`: vị trí "không rõ" không mang mã xã,
   tên xã, tên tỉnh hay tên cũ, và tọa độ trong tin không được gắn kèm một xã đoán (AC-F08-06, AC-F08-12).
 
@@ -413,13 +422,16 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 
 ### Kết quả đo được (Measurable Outcomes)
 
-- **SC-001**: ≥ 95% địa chỉ tên cũ trong danh sách giữ riêng ≥ 50 dòng ánh xạ đúng xã mới [Mục tiêu] (GĐ1).
+- **SC-001**: ≥ 95% địa chỉ tên cũ trong danh sách giữ riêng ≥ 50 dòng ánh xạ đúng xã mới [Mục tiêu] (GĐ1). Lần chạy đầu:
+  115/120 = 95,8%, khoảng tin cậy 95% từ 90,6% tới 98,2%, 1 câu sai xã, 4 câu không gắn xã [Đã đo: 23/12/2026,
+  vietnamadminunits 1.0.4, chưa có người rà thứ hai; `eval/geo/README.md`]. Số 0,955 trên S1 là số của tập phát triển.
 - **SC-002**: 0 sự vụ có tọa độ ngoài địa bàn được đưa vào đề xuất điều động trong bộ kiểm thử và khi phát lại S1
   [Mục tiêu].
 - **SC-003**: 100% tin có tọa độ trong địa bàn có Plus Code đầy đủ [Mục tiêu].
 - **SC-004**: ≥ 95% điểm hộ thật của S1 nằm trong vòng bất định của sự vụ tương ứng [Mục tiêu]; trước khi sửa, vòng
   cấp thôn chứa 12/27 và vòng cấp xã chứa 36/37 điểm [Đã đo: phiên đối chiếu độc lập ngày 10/12/2026]; nay 61/61 tin
-  giải được vị trí [Đã đo: 23/12/2026, S1 là tập phát triển].
+  giải được vị trí [Đã đo: 23/12/2026, S1 là tập phát triển]. **Con số này không nói gì về nhà thật**: điểm nhãn của S1 được
+  sinh trong vòng 1,5 km quanh tâm xã. Trên công trình thật của tỉnh, vòng của xã chứa 75,1% số nhà (research.md R-04).
 - **SC-005**: 100% tin chỉ có tên tỉnh (cũ hoặc mới, có hay không chữ "tỉnh") trong bộ kiểm thử vào `NEED_INFO` và
   nhận đúng một tin hỏi lại [Mục tiêu].
 - **SC-006**: 0 lý do gộp dựa trên khoảng cách giữa hai tọa độ không chính xác khi phát lại S1 [Mục tiêu].
@@ -482,7 +494,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F08-01 | Đạt | `backend/tests/test_geo.py::test_locate_old_admin_hamlet_dong_xuan`; `backend/tests/test_geo.py::test_old_and_new_names_resolve` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F08-02 | Một phần | Chỉ số `location_commune_accuracy` tính trên nhãn của kịch bản: `backend/src/cuunan/replay/evaluate.py:131`; `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario` chỉ có kịch bản 3 tin. 0,955 trên S1 là tập phát triển, nhãn chưa rà. Chưa có danh sách cố định ≥ 50 tên cũ, chưa ghi vào báo cáo | T020, T021, T022, T023 |
+| AC-F08-02 | Một phần | `backend/tests/test_geo_accuracy.py::test_old_name_list_accuracy`; lần chạy đầu trên danh sách giữ riêng 120 câu: 95,8% đúng xã (`eval/geo/README.md`; 23/12, Claude, Minh chưa rà) | Người thứ hai rà mã đúng: T022 |
 | AC-F08-03 | Đạt | `backend/tests/test_geo.py::test_locate_coordinates_give_full_plus_code`; `backend/tests/test_geo.py::test_locate_prefers_coordinates` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-04 | Đạt | `backend/tests/test_center_flow.py::test_province_only_needs_info` (có và không có chữ "tỉnh", có dấu và không dấu); `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-05 | Đạt | `backend/tests/test_geo.py::test_locate_old_admin_hamlet_dong_xuan` (ca "h.Dong Xuan") (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -500,12 +512,14 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-17 | Một phần | Dữ liệu: `backend/tests/test_geo.py::test_commune_centroid_is_never_a_known_point`; `backend/tests/test_api.py::test_incident_view_has_precision_and_plus_code`; bàn trực vẽ vòng theo `uncertainty_m`: `web/src/components/map/geo.ts` (cập nhật 23/12, Claude, Minh chưa rà) | Nhìn trên màn hình: T018, T031 |
 | AC-F08-18 | Đạt | `backend/tests/test_geo.py::test_uncertainty_follows_coordinate_source`; `backend/tests/test_location_area.py::test_operator_pin_inside_the_area_has_a_pin_radius`; cờ gửi bàn trực: `backend/tests/test_api.py::test_incident_view_has_precision_and_plus_code` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-19 | Đạt | `backend/tests/test_dedup.py::test_centroid_house_numbers_not_near`; `backend/tests/test_dedup.py::test_vague_phone_fixes_neither_block_nor_support_a_merge` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F08-20 | Chưa | — | T020, T021, T022 |
-| AC-F08-21 | Chưa | — | T021, T023, T024 |
-| AC-F08-22 | Chưa | — | T025, T026, T027 |
-| AC-F08-23 | Chưa | — | T025, T028 |
-| AC-F08-24 | Chưa | — | T025, T027 |
+| AC-F08-20 | Một phần | `backend/tests/test_geo_accuracy.py::test_old_name_list_is_held_out`, `::test_expected_communes_follow_the_resolution` (23/12, Claude, Minh chưa rà) | Người thứ hai rà mã đúng: T022 |
+| AC-F08-21 | Đạt | `backend/tests/test_geo_accuracy.py::test_accuracy_report_has_provenance`; số đo ở `eval/geo/README.md` (23/12, Claude, Minh chưa rà) | — |
+| AC-F08-22 | Đạt | `backend/tests/test_geo_boundaries.py::test_gps_gets_commune_from_boundary` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F08-23 | Đạt | `backend/tests/test_geo_boundaries.py::test_pin_recomputes_commune` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F08-24 | Đạt | `backend/tests/test_geo_boundaries.py::test_bbox_point_outside_province_is_out_of_area` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-25 | Đạt | `backend/tests/test_geo_boundaries.py::test_device_accuracy_sets_uncertainty` (độ chính xác 350 m cho độ phân giải tọa độ và bán kính 350 m); hợp đồng `Location.accuracy_m` chủ F01 duyệt 19/12/2026 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F08-26 | Một phần | `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`, `::test_phone_far_away_does_not_replace_the_commune_in_the_message` (23/12, Claude, Minh chưa rà) | T038 (bàn trực hiện câu báo, Vai D); chủ F01 duyệt trường mới |
+| AC-F08-27 | Một phần | `backend/tests/test_geo_split_communes.py` (23/12, Claude, Minh chưa rà) | T038 (bàn trực hiện câu báo, Vai D) |
 
 Ghi chú đối chiếu:
 
@@ -531,6 +545,6 @@ Ghi chú đối chiếu:
   cũng có thể cho cùng kết quả (`backend/src/cuunan/geo/admin.py:313-332`).
 - AC-F08-19 (**đã sửa ở T015 và T019, 23/12/2026**): bước gộp coi cấp số nhà là tọa độ chính xác (`backend/src/cuunan/fusion/dedup.py:25`) và cộng điểm khi hai
   tọa độ trong bán kính (`backend/src/cuunan/fusion/dedup.py:160-165`), trong khi tọa độ cấp số nhà là tâm xã.
-- AC-F08-22, AC-F08-23: tin chỉ có tọa độ ra xã rỗng (`backend/src/cuunan/geo/locate.py:38-40`); ghim giữ xã cũ
+- AC-F08-22, AC-F08-23 (**đã sửa 23/12/2026 ở T027, T028**): tin chỉ có tọa độ ra xã rỗng (`backend/src/cuunan/geo/locate.py:38-40`); ghim giữ xã cũ
   (`backend/src/cuunan/service/center.py:576-585`). Bảng `admin_unit` có cột ranh giới nhưng chưa dùng
   (`infra/db/schema.sql:51-60`). Trên nhánh feat/goong-geo, thao tác ghim vẫn giữ xã cũ.

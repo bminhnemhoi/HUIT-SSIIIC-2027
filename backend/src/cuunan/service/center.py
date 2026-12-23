@@ -34,7 +34,13 @@ from cuunan.auth.permissions import (
     denial_message,
     is_allowed,
 )
-from cuunan.auth.scope import OUT_OF_SCOPE_HOUSEHOLD_VI, OUT_OF_SCOPE_VI, ScopeReason, UserScope
+from cuunan.auth.scope import (
+    OUT_OF_SCOPE_CELL_VI,
+    OUT_OF_SCOPE_HOUSEHOLD_VI,
+    OUT_OF_SCOPE_VI,
+    ScopeReason,
+    UserScope,
+)
 from cuunan.cards.builder import TaskCard, revoke_card, revoked_notice, update_card
 from cuunan.cards.builder import build_card as build_task_card
 from cuunan.cards.channel import CardJob, DeliveryResult, SimulatedTeamChannel, TeamChannel, deliver
@@ -173,7 +179,7 @@ from cuunan.geo.closures import snapshot as closures_snapshot
 from cuunan.geo.grid import cell_center, parse_cell_id
 from cuunan.geo.locate import GPS_UNCERTAINTY_M
 from cuunan.geo.matrix import CLOSURES_REASON, GoongMatrix, PrefetchedMatrix, closures_block_online
-from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, HAMLET_M, STREET_M
+from cuunan.geo.online.goong import HAMLET_M, STREET_M
 from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundaries, load_risk_layer
 from cuunan.geo.routing import Router
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
@@ -596,16 +602,13 @@ class CommandCenter:
         if pair_writer is None and use_configured_client and s.dedup_adjudication != "tat":
             self._pair_writer = make_pair_writer(s)
         self._pair_cache: dict[str, PairVerdict] = {}
-        self.resolver = AdminResolver(
-            s.operating_provinces,
-            s.reference_file("admin_aliases.csv"),
-            area_hint=s.area_hint_old_provinces,
-        )
+        self.resolver = AdminResolver.for_area(s)
         if s.flood_layer_file is not None and not s.flood_layer_file.is_file():
             # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
             log.warning("không thấy tệp lớp ngập đã cấu hình: %s", s.flood_layer_file)
         self.flood = FloodLayer.load(s.flood_layer_file or s.reference_file("flood_zones.geojson"))
         self.risk_layer = self._load_risk_layer(ref)  # F22: lớp nguy cơ theo xã, nạp một lần
+        self._risk_boundaries = load_boundaries(s.reference_file("communes.geojson"))
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
@@ -2267,6 +2270,8 @@ class CommandCenter:
                 "escalated": outcome.escalated,
                 "attempts": outcome.attempts,  # F07 T041: số lần gọi mô hình, gồm cả các lượt thử lại
                 "needs_review": outcome.needs_review,
+                # F08: tin nêu một xã mà tọa độ ở xa xã đó; câu đầy đủ nằm ở sự vụ, nhật ký chỉ ghi cờ
+                **({"location_doubt": True} if req.location.doubt_vi else {}),
                 # F07 T018: tên trường mà mô hình và quy tắc bất đồng (chỉ tên trường, không có văn bản tin)
                 "disagreements": list(outcome.disagreements),
                 "mode": outcome.mode,  # chế độ đã dùng cho tin này (F19 T016)
@@ -2555,16 +2560,27 @@ class CommandCenter:
             cell = parse_cell_id(value)
             if cell is None or not self.silence.has_cell(value):
                 raise NotFoundError(f"không có ô {value} trong lớp số nhà")
+            lat, lon = cell_center(cell)
+            commune = self.resolver.area.commune_at(lat, lon)
+            self.check_commune_scope(
+                "household.check",
+                actor,
+                commune.code if commune else None,
+                {"cell": value},
+                OUT_OF_SCOPE_CELL_VI,
+            )
             open_id = self.silence.open_check(value)
             if open_id is not None:
                 return open_id, False
             now = self.now()
-            lat, lon = cell_center(cell)
             loc = Location(
                 raw_text=f"Ô lưới {value} (khảo sát vùng im lặng)",
                 lat=lat,
                 lon=lon,
                 plus_code=pluscode.encode(lat, lon),
+                commune_code=commune.code if commune else None,
+                commune_name=commune.name if commune else None,
+                province_name=commune.province if commune else None,
                 # F38 Q7, Vai A duyệt 22/12/2026: cấp thôn/tổ, không thêm mức "vùng" vào lõi miền
                 resolution=LocationResolution.THON_TO,
                 confidence=0.5,
@@ -2799,13 +2815,12 @@ class CommandCenter:
         with self.store.lock:
             incidents = list(self.store.incidents.values())
             now = self.now()
-        boundaries = load_boundaries(self.settings.data_dir / "reference" / "communes.geojson")
         return layer_geojson(
             self.risk_layer,
             now,
             open_count=lambda code: count_open(incidents, code),
             score=score_for,
-            boundaries=boundaries,
+            boundaries=self._risk_boundaries,
         )
 
     def _triage_payload(
@@ -4039,18 +4054,22 @@ class CommandCenter:
     ) -> dict[str, Any]:
         """Người trực đặt vị trí: ``ghim`` (kéo ghim, coi như tọa độ) hoặc ``goi_y_dia_chi`` (chọn gợi ý).
 
-        Chọn gợi ý thì độ phân giải/độ tin cậy theo đúng gợi ý (thôn ≠ tọa độ), xã được giải lại từ
-        nhãn bằng danh bạ cục bộ. Nguồn gốc (nhà cung cấp, nhãn, mã) được ghi vào nhật ký.
+        Xã của điểm mới tính lại theo ranh giới (F08 FR-015). Gợi ý chỉ ở cấp xã thì điểm là tâm một xã, có thể là xã cũ,
+        nên xã lấy từ nhãn bằng danh bạ cục bộ. Độ phân giải và độ tin cậy theo đúng gợi ý (thôn ≠ tọa độ). Nhật ký ghi xã
+        trước và sau, nguồn và nhà cung cấp.
         """
         with self.store.lock:
             inc = self.incident(incident_id)
             self.check_role("incident.review", actor, incident_id, "ghim vị trí")
-            in_area = self.resolver.area.contains(lat, lon)
+            area = self.resolver.area
+            in_area = area.contains(lat, lon)
             if in_area is False:  # hợp đồng C2: không đưa sự vụ ngoài địa bàn vào hàng điều đội
-                area = ", ".join(self.settings.operating_provinces)
+                other = area.neighbour_at(lat, lon)
+                where = f"thuộc {other.name}, {other.province}," if other else "nằm"
                 raise ValueError(
-                    f"{OUT_OF_AREA_VI}: điểm ghim nằm ngoài địa bàn hoạt động ({area}). Kiểm tra lại vị"
-                    " trí; sự vụ ở tỉnh khác cần chuyển cho địa phương đó."
+                    f"{OUT_OF_AREA_VI}: điểm ghim {where} ngoài địa bàn hoạt động"
+                    f" ({', '.join(self.settings.operating_provinces)}). Kiểm tra lại vị trí; sự vụ ở tỉnh khác cần"
+                    " chuyển cho địa phương đó."
                 )
             old = inc.location
             commune = (old.commune_code, old.commune_name, old.province_name, old.old_admin_text)
@@ -4071,13 +4090,14 @@ class CommandCenter:
                     )
                 raw = label or note or "chọn từ gợi ý địa chỉ"
                 radius = (
-                    self.resolver.area.radius_of(commune[0]) or float(COMMUNE_DEFAULT_M)
-                    if res == LocationResolution.XA
-                    else _PICK_UNCERTAINTY_M[res]
+                    area.radius_of(commune[0]) if res == LocationResolution.XA else _PICK_UNCERTAINTY_M[res]
                 )
             else:
                 res, conf, raw = LocationResolution.TOA_DO, 0.95, note or "ghim vị trí bởi người trực"
                 radius = PIN_UNCERTAINTY_M
+            inside = area.commune_at(lat, lon) if res != LocationResolution.XA else None
+            if inside is not None and inside.code != commune[0]:
+                commune = (inside.code, inside.name, inside.province, None)  # tên cũ là của xã kia
             inc.location = Location(
                 raw_text=raw[:300],
                 lat=lat,
@@ -4102,6 +4122,7 @@ class CommandCenter:
                 payload={
                     "from": old.resolution.value,
                     "to": inc.location.resolution.value,
+                    "commune_from": old.commune_code,
                     "commune_code": inc.location.commune_code,
                     "loc_hash": self.vault.location_hash(lat, lon),
                     "source": source,

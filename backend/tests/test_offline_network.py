@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.config import LlmProvider, OperatingMode, get_settings
 from cuunan.domain.enums import Channel
-from cuunan.geo import get_resolver, locate
+from cuunan.geo import AdminResolver, locate
 from cuunan.geo.admin import convert_address
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
@@ -191,7 +191,7 @@ def test_library_geocoder_hooks_answer_none_without_network(network_guard: Netwo
 def test_split_old_ward_with_a_street_part_resolves_offline(network_guard: NetworkGuard):
     unit = convert_address(SPLIT_WARD_WITH_STREET)
     assert (unit.ward, unit.ward_code) == ("Phường Tuy Hòa", "22015")  # đơn vị mới mặc định của thư viện
-    resolver = get_resolver(("Đắk Lắk",), None, ("Phú Yên",))
+    resolver = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"])
     match = resolver.resolve(S1_0063)
     assert match is not None
     assert match.ward_code == "22015"
@@ -211,7 +211,7 @@ def test_split_old_ward_never_reaches_the_arcgis_geocoder(network_guard: Network
         raise AssertionError("gọi dịch vụ định vị trực tuyến")
 
     monkeypatch.setattr(geopy.geocoders.ArcGIS, "geocode", spy)
-    resolver = get_resolver(("Đắk Lắk",), None, ("Phú Yên",))
+    resolver = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"])
     assert locate(S1_0063, resolver).commune_code == "22015"
     assert convert_address(SPLIT_WARD_WITH_STREET).ward_code == "22015"
     assert calls == []

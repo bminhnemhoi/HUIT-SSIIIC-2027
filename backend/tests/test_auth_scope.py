@@ -15,9 +15,12 @@ from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from cuunan.auth.scope import UserScope
 from cuunan.config import Settings
-from cuunan.domain.enums import Channel, Role
+from cuunan.domain.enums import Channel, LocationResolution, Role
+from cuunan.domain.models import Incident, Location
 from tests.asgi_stream import read_stream
+from tests.conftest import T0
 from tests.test_auth_login import (
     PASSWORD,
     ledger_actions,
@@ -107,6 +110,18 @@ def test_lists_show_own_communes_and_incidents_without_a_commune(scoped):
     assert waiting in center.pending_reviews()  # có thật trong hàng chờ duyệt, nên vế dưới không rỗng
     reviews = set(client.get("/api/reviews").json())
     assert waiting not in reviews
+
+
+def test_incident_with_conflicting_clues_is_shown_to_every_commune():
+    """Lời nhắn nêu một xã, tọa độ ở xã khác: chưa biết xã nào đúng nên không xã nào bị giấu tin (R7, I6)."""
+    clear = Location(commune_code=SON_THANH, resolution=LocationResolution.XA, confidence=0.6)
+    doubt = clear.model_copy(update={"doubt_vi": "Tin nêu Xã Hòa Thịnh nhưng tọa độ ở Xã Sơn Thành"})
+    scope = UserScope(frozenset({HOA_THINH}))
+    incident = Incident(
+        report_ids=["r1"], requests=[], location=clear, first_reported_at=T0, last_update_at=T0
+    )
+    assert scope.refuses(incident) == "pham_vi_xa"
+    assert scope.refuses(incident.model_copy(update={"location": doubt})) is None
 
 
 def test_an_account_with_two_communes_sees_both(scoped):

@@ -46,7 +46,7 @@ Người gọi: `fusion/dedup.py` (T019), `fusion/evidence.py` (F10). `service/v
 ## 2. Khối `location` của dữ liệu sự vụ
 
 Áp cho `GET /api/incidents`, `GET /api/incidents/{incident_id}` và sự kiện SSE `incident.upserted` (cùng
-`incident_view()`). Bốn khóa mới; các khóa cũ giữ nguyên tên và nghĩa.
+`incident_view()`). Năm khóa mới; các khóa cũ giữ nguyên tên và nghĩa.
 
 ```json
 {
@@ -62,7 +62,8 @@ Người gọi: `fusion/dedup.py` (T019), `fusion/evidence.py` (F10). `service/v
     "plus_code": null,
     "uncertainty_m": 7119.0,
     "in_area": true,
-    "precise": false
+    "precise": false,
+    "doubt_vi": null
   }
 }
 ```
@@ -75,6 +76,7 @@ Người gọi: `fusion/dedup.py` (T019), `fusion/evidence.py` (F10). `service/v
 | `uncertainty_m` | `number \| null` | mét, `null` khi không có tọa độ |
 | `in_area` | `boolean \| null` | `false`: tọa độ ngoài địa bàn, chờ người trực xác minh; `null` khi không có tọa độ |
 | `precise` | `boolean` | `true` ⇒ `resolution = toa_do` và `uncertainty_m` ≤ 100 |
+| `doubt_vi` | `string \| null` | câu báo người trực khi vị trí còn điều chưa chắc (`data-model.md` mục 10); hiện nguyên văn cạnh vị trí, không cắt |
 
 Bàn trực: hiện `plus_code` ở chi tiết sự vụ (T018) và vẽ vòng theo `uncertainty_m` (F12, `web/src/components/map/geo.ts`).
 Gom cụm chấm chồng, nền bản đồ, khóa khung nhìn cũng thuộc F12.
@@ -90,11 +92,12 @@ Thân `LocationIn` (`backend/src/cuunan/api/schemas.py:40-43`):
 | Trường hợp | Hiện nay | Sau GĐ0 | Sau GĐ1 |
 |---|---|---|---|
 | Ghim trong địa bàn, sự vụ ở `NEED_INFO` | 200; `toa_do`, độ tin cậy 0,95; sự vụ rời `NEED_INFO` | như cũ, thêm `plus_code`, `uncertainty_m = 30`, `precise = true` | thêm: xã tính lại theo ranh giới (T028) |
-| Ghim ngoài vùng hoạt động | 200, nhận tọa độ | 409, thông điệp có "hỏi lại người dân" (F01 T017) | như GĐ0 |
+| Ghim ngoài vùng hoạt động | 200, nhận tọa độ | 409, thông điệp có "hỏi lại người dân" (F01 T017) | như GĐ0; thông điệp nêu tên xã của tỉnh bên |
 | Thiếu danh tính | 401 | như cũ | như cũ |
 
-Bản ghi nhật ký `SET_LOCATION`: không chép tọa độ thô sau F02 T027; GĐ1 thêm xã trước khi ghim (`data-model.md`
-mục 5).
+Bản ghi nhật ký `SET_LOCATION`: không chép tọa độ thô sau F02 T027; từ T028 có mã xã trước khi ghim ở `commune_from`
+(`data-model.md` mục 5). Ghim sang xã khác thì sự vụ chuyển sang hàng đợi của xã đó; cán bộ chỉ phụ trách xã cũ không còn
+thấy nó (F26).
 
 ## 4. Phần đang làm — nhánh feat/goong-geo (chỉ liệt kê, không đặc tả lại)
 

@@ -142,6 +142,8 @@ Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là ti
   - `CommandCenter.check_role` với mọi thao tác dịch vụ nhận mã sự vụ, kể cả mã nằm trong thân yêu cầu (cập nhật đội,
     hành động chờ người có thẩm quyền).
   Phạm vi xét với mọi thao tác chạm vào sự vụ, không theo cột `scope` ở mục 1, vì FR-012 nói mọi điểm vào dữ liệu sự vụ.
+  Sự vụ chưa có mã xã, hoặc vị trí mang câu báo `doubt_vi` (F08 mục 10), hiện cho cán bộ mọi xã: chưa biết là xã nào thì không
+  được để rơi (I6).
   Sự vụ không tồn tại vẫn trả 404.
 - **Danh sách** chỉ gồm sự vụ trong phạm vi:
   - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`;
@@ -170,4 +172,6 @@ Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là ti
     mang `household_id`;
   - mọi thao tác trên một vòng đòi vòng thuộc xã mình (403 "Vòng điểm danh này không thuộc xã bạn phụ trách",
     `AUTH:TU_CHOI` mang `round_id`). Soạn vòng chỉ xét hộ của xã người soạn.
-- **Ô im lặng không lọc, có chủ ý**: ô lưới chỉ có số nhà và số tin, không gắn xã và không có dữ liệu cá nhân.
+- **Xem ô im lặng thì không lọc, có chủ ý**: ô lưới chỉ có số nhà và số tin, không có dữ liệu cá nhân. **Đề nghị khảo sát** một
+  ô thì tạo ra sự vụ mang xã của tâm ô (từ 23/12/2026, F08 T027), nên đòi ô thuộc xã mình: 403 "Ô này không thuộc xã bạn phụ
+  trách" và `AUTH:TU_CHOI` mang `cell`.

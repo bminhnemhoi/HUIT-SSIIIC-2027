@@ -70,7 +70,7 @@ hash      = sha256(canonical).hexdigest()
 | `action` | Tác nhân | Nơi ghi | `payload` (sau thay đổi) | `approver_id` | `inputs_hash` |
 |---|---|---|---|---|---|
 | `MSG:RECEIVED` | system `cong-tiep-nhan` | `backend/src/cuunan/service/center.py:226-237` | `msg_id`, `channel`, `source_ref`, `pii_masked` (số lượng) | — | — |
-| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version` | — | — |
+| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version`, `location_doubt` (chỉ có khi vị trí mang câu báo, F08 mục 10; không chép câu) | — | — |
 | `EXTRACT:LOAI` | system `validator` | `backend/src/cuunan/service/center.py` (`_record_extraction`) | `msg_id`, `reason` (`sai_cau_truc` hoặc `sai_nghia`), `attempt` (số thứ tự lượt gọi); không có đầu ra của mô hình | — | — |
 | `NEEDS_REVIEW:THEM` | system `supervisor` | `backend/src/cuunan/service/needs_review.py` (`flag`) | `item_id`, `msg_id`, `reason`, `attempts` (số lần thử lại) | — | — |
 | `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
@@ -80,7 +80,7 @@ hash      = sha256(canonical).hexdigest()
 | `OUTBOX` | system `truyen-thong` | `center.py:399-406` | `template_id`, `has_contact` (có/không, không ghi số) | — | — |
 | `PRIORITY_OVERRIDE` | human | `center.py:504-516` | `from`, `to`, `reason` (đã che), `role` | bắt buộc | băm của `TriageDecision` bị ghi đè |
 | `CALLBACK` | human | `center.py:536-543` | `result`, `note` (đã che) | — | — |
-| `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_code`, `loc_hash` (D7), `source` (`ghim` hoặc `goi_y_dia_chi`), `provider` (chỉ khi chọn gợi ý địa chỉ: `local` hoặc `goong`; gộp #16 ngày 18/12/2026, không ghi nhãn hay mã địa điểm vì tra ngược ra tọa độ). Trước thay đổi là `lat`, `lon`, `from` | — | — |
+| `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_from` (mã xã trước khi ghim, từ 23/12/2026, F08 T028), `commune_code`, `loc_hash` (D7), `source` (`ghim` hoặc `goi_y_dia_chi`), `provider` (chỉ khi chọn gợi ý địa chỉ: `local` hoặc `goong`; gộp #16 ngày 18/12/2026, không ghi nhãn hay mã địa điểm vì tra ngược ra tọa độ). Trước thay đổi là `lat`, `lon`, `from` | — | — |
 | `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix` | — | băm kế hoạch (D4) |
 | `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |

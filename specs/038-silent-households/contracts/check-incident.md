@@ -13,7 +13,8 @@ def create_check_incident(target: HouseholdTarget | CellTarget, actor: Actor) ->
 3. Dựng `ExtractedRequest`:
    - `channel = ra_soat` (chủ F01 đồng ý ngày 22/12/2026, có từ `f8d598b`; trước đó là `hotline` kèm cờ trong bảng liên kết);
    - `location`: nhà (độ phân giải `nha`) hoặc tâm thôn, hoặc tâm ô với độ phân giải `thon_to` và bán kính 142 m (Q7, Vai A
-     duyệt 22/12/2026; không có mức "vùng");
+     duyệt 22/12/2026; không có mức "vùng"). Ô có tâm nằm trong ranh giới xã nào thì mang xã đó (23/12/2026, F08 T027), để
+     sự vụ vào đúng hàng đợi; cán bộ xã khác đề nghị thì bị từ chối 403;
    - `vulnerable`: của hộ; `people_count`: `members`;
    - `hazards = [nuoc_dang]` khi trong vùng ngập; `water_trend = khong_ro`;
    - `contact_lost = True` khi hộ `mat_lien_lac`;
