@@ -5,15 +5,16 @@
  * biến mất. Bùn ướt nằm theo bản đồ độ sâu: dọc mép nước đang có, và chỗ đã ngập ở mốc trước mà nay khô. Vị trí là dữ liệu, còn
  * hình dáng cỏ, sỏi, bùn là minh họa. Vật liệu Poly Haven (CC0), dựng bằng data/tools/build_mat_dat_3d.py.
  */
-import { DataArrayTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, Texture, Vector4, type IUniform } from "three";
+import { DataArrayTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, RGBAFormat, Texture, Vector4, type IUniform } from "three";
 import { toLocal } from "./data";
 import { NEAR } from "./detail-shaders";
+import { paddyGlsl } from "./ground-paddy";
 import { SHADE } from "./shade";
 import { COMMON } from "./shaders";
 
 /** Thứ tự hàng trong mat-dat.webp, khớp LAYERS của build_mat_dat_3d.py. */
-export const LAND = { grass: 0, packed: 1, soil: 2, silt: 3 } as const;
-const LAYERS = 4;
+export const LAND = { grass: 0, packed: 1, soil: 2, silt: 3, rice: 4 } as const;
+const LAYERS = 5;
 const SIDE = 1024;
 /** Ảnh nền thu còn một nửa: vẫn hơn độ nét 10 m của nguồn, mà chỉ tốn 16 MB bộ nhớ đồ họa. */
 const BASE_SCALE = 0.5;
@@ -67,6 +68,7 @@ vec4 land(vec2 q, vec2 dx, vec2 dy, float size, float l, float pick) {
   }
   return mix(a, b, pick);
 }
+${paddyGlsl(layer(LAND.rice))}
 float dayAt(vec3 d) { return uTime < 1.0 ? mix(d.x, d.y, uTime) : mix(d.y, d.z, uTime - 1.0); }
 void main() {
   vec2 q = vWorld.xy;
@@ -121,11 +123,16 @@ void main() {
 
   vec4 g = vec4(0.0, 0.0, 0.5, 0.0);
   if (veg > 0.02) g = land(q, dx, dy, 15.0, ${layer(LAND.grass)}, pick);
+  // Ruộng chỉ nằm nơi ảnh vệ tinh cũng thấy xanh, để bãi cát, sân, đường trong ô 10 m không thành lúa.
+  vec2 fieldUv = vec2(q.x + stray.x * 0.35 - uBaseBox.x, uBaseBox.y - q.y - stray.y * 0.35) * uBaseBox.zw;
+  float field = texture2D(uField, fieldUv).r * smoothstep(0.10, 0.60, veg);
+  Paddy rice = Paddy(vec3(0.0), vec2(0.0), 0.0, 0.0);
+  if (field > 0.28) rice = paddyAt(q, dx, dy, px, normalize(uEye - vWorld), big, mid, field);
   // Cỏ mọc dày hay thưa theo từng khoảnh; chỗ thưa lộ đất, ranh theo đúng từng bụi trong ảnh chụp.
   float thick = clamp((g.a - 0.52 + big * 0.50 + lush * 0.42) * 2.2, 0.0, 1.0);
   thick *= 1.0 - muddy * smoothstep(0.75, 0.25, g.a) * 0.75;
-  float grassy = veg * thick;
-  float bare = 1.0 - grassy;
+  float grassy = mix(veg * thick, 1.0, rice.verge * 0.85) * (1.0 - rice.cover);
+  float bare = 1.0 - grassy - rice.cover;
   if (bare > 0.02) {
     vec4 s = open > 0.55 ? land(q, dx, dy, 20.0, ${layer(LAND.soil)}, pick) : land(q, dx, dy, 15.0, ${layer(LAND.packed)}, pick);
     vec3 earth = mix(vec3(0.40, 0.315, 0.215), vec3(0.62, 0.53, 0.40), clamp(L * 0.9 + (s.a - 0.5) * 0.24, 0.0, 1.0));
@@ -145,16 +152,23 @@ void main() {
     col += leaf * grassy;
     slope += g.xy * grassy * 2.1;
   }
+  if (field > 0.28) {
+    // Bờ cỏ xanh tươi hơn bãi cỏ thường, phía lúa che thì tối.
+    float bund = smoothstep(0.30, 0.50, field) * (1.0 - rice.cover);
+    col *= mix(vec3(1.0), vec3(0.98, 1.30, 0.82) * (rice.verge / max(bund, 0.001)), bund);
+    col += rice.col * rice.cover;
+    slope += rice.slope;
+  }
   col = mix(col, ph * (0.90 + 0.2 * mid), blue * 0.8);
   // Giữ một phần màu ảnh để từng thửa vẫn khác nhau.
-  col = mix(col, max(ph * 1.10 + 0.04, vec3(0.10, 0.12, 0.07)), 0.16);
+  col = mix(col, max(ph * 1.10 + 0.04, vec3(0.10, 0.12, 0.07)), 0.16 * (1.0 - rice.cover));
 
   if (muddy > 0.02) {
     vec4 m = land(TURN * q, TURN * dx, TURN * dy, 27.0, ${layer(LAND.silt)}, pick);
-    float film = muddy * mix(1.0, smoothstep(0.95, 0.35, g.a), grassy * 0.75);
+    float film = muddy * mix(1.0, smoothstep(0.95, 0.35, g.a), grassy * 0.75) * (1.0 - 0.72 * rice.cover);
     vec3 mud = mix(vec3(0.225, 0.172, 0.112), vec3(0.385, 0.305, 0.205), m.a) * mix(1.0, m.b * 2.0, 1.4);
     // Đất ngấm nước sẫm lại trước, phù sa phủ lên sau.
-    col *= 1.0 - 0.38 * muddy;
+    col *= 1.0 - 0.38 * muddy * (1.0 - 0.6 * rice.cover);
     col = mix(col, mud, film * 0.86);
     slope = mix(slope, (m.xy * TURN) * 1.7, film * 0.6);
     float pool = film * smoothstep(0.34, 0.14, m.a + (mid - 0.5) * 0.25);
@@ -192,9 +206,10 @@ export function createGround(origin: [number, number], [west, south, east, north
   none.needsUpdate = true;
   const [x0, y0] = toLocal(origin, [west, south]);
   const [x1, y1] = toLocal(origin, [east, north]);
-  const uniforms: Record<"uLand" | "uBase" | "uBaseBox" | "uBaseOn", IUniform> = {
+  const uniforms: Record<"uLand" | "uBase" | "uField" | "uBaseBox" | "uBaseOn", IUniform> = {
     uLand: { value: blank },
     uBase: { value: none },
+    uField: { value: none },
     uBaseBox: { value: new Vector4(x0, y1, 1 / (x1 - x0), 1 / (y1 - y0)) },
     uBaseOn: { value: 0 },
   };
@@ -212,8 +227,8 @@ export function createGround(origin: [number, number], [west, south, east, north
     t.needsUpdate = true;
     return t;
   };
-  const swap = (key: "uLand" | "uBase", t: Texture) => {
-    (uniforms[key].value as Texture).dispose();
+  const swap = (key: "uLand" | "uBase" | "uField", t: Texture) => {
+    if (uniforms[key].value !== none) (uniforms[key].value as Texture).dispose();
     uniforms[key].value = t;
     onReady();
   };
@@ -246,13 +261,19 @@ export function createGround(origin: [number, number], [west, south, east, north
     uniforms.uBaseOn.value = 1;
     swap("uBase", smooth(t, 4));
   };
-  for (const job of [loadLand(), loadBase()]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
+  const loadField = async () => {
+    const t = new Texture(await createImageBitmap(await blob(`${dataUrl}/dat-trong.png`), { colorSpaceConversion: "none" }));
+    if (abort.signal.aborted) return (t.image as ImageBitmap).close();
+    t.format = RedFormat;
+    t.flipY = false;
+    swap("uField", smooth(t, 1));
+  };
+  for (const job of [loadLand(), loadBase(), loadField()]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
   return {
     uniforms,
     dispose() {
       abort.abort();
-      (uniforms.uLand.value as Texture).dispose();
-      (uniforms.uBase.value as Texture).dispose();
+      for (const t of [none, uniforms.uLand.value, uniforms.uBase.value, uniforms.uField.value]) (t as Texture).dispose();
     },
   };
 }
