@@ -398,14 +398,58 @@ function asText(v: unknown): string {
   return typeof v === "string" ? v : JSON.stringify(v);
 }
 
+/** Loại lý do gộp và gắn cờ trong nhật ký, khớp ReasonCode ở backend (fusion/reasons.py). */
+export const MERGE_REASON_VI: Record<string, string> = {
+  cung_so_lien_lac: "cùng số liên lạc",
+  gan_nhau: "hai vị trí gần nhau",
+  cung_xa: "cùng xã",
+  cung_thon: "cùng thôn",
+  cung_moc: "cùng mốc gần nhà",
+  cung_nguoi_duoc_neu: "cùng người được nêu",
+  cung_tuoi: "cùng tuổi được nêu",
+  cung_quan_he: "cùng quan hệ gia đình được nêu",
+  cung_so_nguoi: "cùng số người",
+  cung_nhom_de_ton_thuong: "cùng nhóm dễ tổn thương",
+  cung_ho_trong_so: "cùng một hộ trong sổ hộ",
+  van_ban_giong: "lời báo giống nhau",
+  giong_nghia: "lời báo giống nghĩa",
+  tin_cap_nhat: "tin cập nhật, số này chỉ có một sự vụ đang mở",
+  bo_sung_vi_tri: "tin bổ sung vị trí còn thiếu",
+  sua_vi_tri: "tin sửa lại vị trí",
+  bao_tiep: "tin nói là báo tiếp",
+  bao_an_toan: "tin báo đã an toàn",
+  nhieu_su_vu_cung_so: "số này có nhiều sự vụ đang mở",
+  thieu_bang_chung: "chưa có bằng chứng cùng hộ",
+  xa_nhau: "hai vị trí xa nhau",
+  khac_xa: "khác xã",
+  khac_thon: "khác thôn",
+  khac_nguoi_duoc_neu: "khác người được nêu",
+  khac_tuoi: "khác tuổi được nêu",
+  khac_so_nguoi: "số người lệch nhau",
+  khac_pham_vi: "một bên là tin cả nhóm hộ, một bên là tin một hộ",
+  neu_ho_khac: "tin nêu một hộ khác",
+  tin_truoc_da_lau: "tin trước cách đã lâu",
+  mo_hinh_cung_ho: "mô hình gợi ý cùng hộ, chờ người trực quyết",
+  mo_hinh_khac_ho: "mô hình cho là không cùng hộ",
+  mo_hinh_khong_chac: "mô hình không chắc có cùng hộ",
+  mo_hinh_loi: "mô hình không phân xử được",
+  khac: "lý do khác",
+};
+
 /**
- * Lý do gộp tin do backend ghi (fusion/dedup.py). "cùng nhóm nguoi_gia, benh_nen" mang mã nhóm dễ tổn thương: đổi
- * sang nhãn của VULNERABLE_VI; mã lạ và lý do khác giữ nguyên.
+ * Lý do gộp tin trong nhật ký. Nhật ký chỉ ghi loại lý do (F02 T049); câu đầy đủ ở `requests[].merge_reasons` và
+ * `possible_duplicates[].reasons`. Nhật ký cũ còn ghi cả câu, trong đó "cùng nhóm nguoi_gia, benh_nen" mang mã nhóm
+ * dễ tổn thương: đổi sang nhãn của VULNERABLE_VI, còn lại giữ nguyên.
  */
 function mergeReasonVi(reason: string): string {
+  if (known(MERGE_REASON_VI, reason)) return MERGE_REASON_VI[reason];
   const m = /^cùng nhóm (.+)$/.exec(reason);
   if (!m) return reason;
   return "cùng nhóm " + m[1].split(", ").map((c) => (known(VULNERABLE_VI, c) ? VULNERABLE_VI[c] : c)).join(", ");
+}
+
+function mergeReasonsVi(reasons: unknown): string {
+  return Array.isArray(reasons) ? reasons.map((r) => mergeReasonVi(asText(r))).join("; ") : "";
 }
 
 /** Tên tiếng Việt của các bản ghi chỉ cần một câu; mã chưa có ở đây hiện "Bản ghi hệ thống" kèm mã. */
@@ -438,8 +482,16 @@ const LEDGER_TITLE_VI: Record<string, string> = {
   "TEAM:DA_TOI": "Đội báo đã tới nơi",
 };
 
-/** Một dòng nhật ký quyết định → câu tiếng Việt ngắn. Giữ mã gốc ở `code` để đối chiếu. */
-export function describeLedger(e: LedgerEntry): { title: string; detail: string } {
+/**
+ * Một dòng nhật ký quyết định → câu tiếng Việt ngắn. Giữ mã gốc ở `code` để đối chiếu.
+ *
+ * `mergeReasons` (mã tin → câu lý do gộp trong chi tiết sự vụ): có thì dòng gộp tin hiện câu đầy đủ cho người trực,
+ * không có thì hiện loại lý do của nhật ký. Báo cáo xuất ra ngoài không truyền, vì câu đầy đủ nêu thôn, mốc, tuổi.
+ */
+export function describeLedger(
+  e: LedgerEntry,
+  mergeReasons: Readonly<Record<string, string[]>> = {},
+): { title: string; detail: string } {
   const p = e.payload ?? {};
   const a = e.action;
   if (a.startsWith("STATE:")) {
@@ -467,7 +519,7 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
       return { title: "Trích xuất", detail: `nguồn ${asText(p.source)}, độ tin cậy ${asText(p.confidence)}` };
     case "MERGE":
       // Lý do ngăn bằng "; " vì lý do "cùng nhóm …" tự chứa dấu phẩy
-      return { title: "Gộp tin vào sự vụ", detail: Array.isArray(p.reasons) ? p.reasons.map((r) => mergeReasonVi(asText(r))).join("; ") : "" };
+      return { title: "Gộp tin vào sự vụ", detail: mergeReasonsVi(mergeReasons[asText(p.msg_id)] ?? p.reasons) };
     case "TRIAGE":
       return {
         title: `Xếp mức ${label(PRIORITY_VI, p.category as Priority)}`,
@@ -529,7 +581,7 @@ export function describeLedger(e: LedgerEntry): { title: string; detail: string 
     case "DEDUP_FLAG":
       return {
         title: "Nghi trùng, chưa gộp",
-        detail: Array.isArray(p.reasons) ? p.reasons.map((r) => mergeReasonVi(asText(r))).join("; ") : "",
+        detail: mergeReasonsVi(p.reasons),
       };
     default: {
       // Không in JSON ra màn (DESIGN.md, luật 7). Bản ghi đầy đủ vẫn nằm trong tệp nhật ký xuất ra.

@@ -87,8 +87,8 @@ dòng ghi GĐ2+.
   tọa độ thô (cặp thập phân, trong đường dẫn bản đồ, độ-phút-giây → `[TỌA ĐỘ]`) và tên người sau danh xưng TRƯỚC khi
   băm (`ledger/redact.py`), nên chuỗi vẫn hợp lệ. Lỗi LLM chỉ ghi loại lỗi. `SET_LOCATION` không ghi tọa độ ghim:
   chỉ mức phân giải cũ và mới, mã xã và `loc_hash` (băm có muối `CUUNAN_LEDGER_SALT`, trống thì muối ngẫu nhiên của
-  phiên). Lý do gộp (`MERGE`) không ghi tên người; rút gọn lý do gộp chỉ còn loại khóa trùng là F02 T049, chờ Vai A
-  quyết (issue #203).
+  phiên). Lý do gộp (`MERGE`) và gắn cờ (`DEDUP_FLAG`) chỉ ghi loại lý do (`cung_thon`, `gan_nhau`), không ghi
+  thôn, mốc, tuổi hay số người; câu đầy đủ ở kho sự vụ, nơi xóa được (F02 T049, issue #203 phương án A).
 - **Xuất và kiểm chứng độc lập (D9, D10).** `GET /api/ledger/export` trả toàn chuỗi từ số thứ tự 0 theo luồng, dòng
   đầu là tóm tắt (số bản ghi, đầu chuỗi, thời điểm xuất, phiên bản dạng chuẩn hóa). Lần xuất đi qua cổng chính sách
   (POL-006): ra ngoài hệ thống cần `chi_huy`, bản nội bộ cần `chi_huy` hoặc `quan_tri`; lần chặn có bản ghi chặn, lần
