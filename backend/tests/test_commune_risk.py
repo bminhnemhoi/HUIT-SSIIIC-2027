@@ -405,6 +405,27 @@ def test_static_layer_served_as_cached_illustration(client_for, settings, data_d
         assert len(client.app.state.center.ledger) == n  # type: ignore[attr-defined]  # đọc không ghi nhật ký
 
 
+@pytest.mark.parametrize("in_triage", [False, True], ids=["tat-diem-xa", "bat-diem-xa"])
+def test_static_layer_never_touches_triage(settings, data_dir, in_triage):
+    """AC-F22-05: lớp minh họa chỉ để nhìn. Có hay không có tệp, mức và nhật ký phải giống hệt, kể cả khi điểm xã bật."""
+
+    def run() -> tuple[list[dict], list[str]]:
+        c = _center(settings, commune_risk_in_triage=in_triage)
+        texts = (RECEDING, LIFE, "xã Hòa Mỹ ngập 1 mét, cần áo phao cho 2 trẻ em")
+        ids = [c.ingest(t, Channel.ZALO, phone=f"090000037{n}").incident_id for n, t in enumerate(texts)]
+        decisions = [c.incident(i).triage for i in ids]
+        assert all(d is not None and len(d.criteria) == 6 for d in decisions)
+        return [d.model_dump(exclude={"incident_id", "evidence_ids"}) for d in decisions if d], [
+            r.action for r in c.ledger
+        ]
+
+    static = data_dir / "reference" / "commune_risk_static.json"
+    static.unlink(missing_ok=True)
+    without = run()
+    static.write_text(STATIC.read_text(encoding="utf-8"), encoding="utf-8")
+    assert run() == without
+
+
 def test_invalid_snapshot_is_rejected_not_crashing(client_for, data_dir):
     layer = _computed(kind="minh_hoa")
     layer["entries"] = [{"commune_code": "22276", "commune_name": "Xã Hòa Thịnh", "lat": 12.8896, "lon": 109.257,
@@ -412,8 +433,11 @@ def test_invalid_snapshot_is_rejected_not_crashing(client_for, data_dir):
     _write(data_dir / "reference" / "commune_risk_static.json", layer)
     with client_for() as client:
         body = client.get("/api/reference/commune-risk").json()
+        for path in ("/health", "/api/meta", "/api/incidents", "/api/teams"):
+            assert client.get(path).status_code == 200, path  # lớp hỏng không kéo theo màn khác
     assert body["layer"]["status"] == "tu_choi"
     assert "1,4" in body["layer"]["reason_vi"]
+    assert "22276" in body["layer"]["reason_vi"]
     assert body["features"] == []
 
 
