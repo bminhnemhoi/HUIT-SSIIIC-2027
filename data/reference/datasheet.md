@@ -158,7 +158,7 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
-## `nha-theo-o.csv`
+## `nha-theo-o.csv` và `nha-theo-o.LICENSE.txt`
 
 - **Mục đích**: Số công trình ở mỗi ô 200 m: tin chỉ nêu xã thì chỉ ra nơi có nhà nên tìm trước (F08 T044, T045).
 - **Nguồn và mẫu hình**: Microsoft Building Footprints, bản ngày 23/02/2026, rút từ ảnh vệ tinh; ranh giới xã COD-AB. Nguồn và ngày ghi ở dòng đầu tệp.
@@ -167,7 +167,7 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; chỉ có số đếm theo ô, không có hình hay vị trí từng nhà.
 - **Trạng thái rà nhãn**: Chưa có người địa phương rà. `backend/tests/test_search_area.py` kiểm đủ xã và ô nằm trong xã của nó.
 - **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định; số đo trên địa chỉ thật ở `eval/geo/README.md`.
-- **Giấy phép**: CDLA-Permissive-2.0. ADR-0007 chưa liệt kê giấy phép này: trưởng nhóm duyệt trong pull request.
+- **Giấy phép**: CDLA-Permissive-2.0, nguyên văn ở `nha-theo-o.LICENSE.txt` cạnh tệp này; phân phối tệp số nhà thì phải kèm bản đó. Trưởng nhóm duyệt ngày 24/12/2026 và ghi vào ADR-0007.
 - **Giới hạn**: Có cả nhà kho, trường học, chuồng trại; thiếu nhà bị cây che. Trên địa chỉ thật ở xã rộng, 7% tới 10% (tỉnh phát triển) và 22% tới 23% (tỉnh giữ riêng) nằm ở ô không có công trình nào trên ảnh.
 
 ## `teams.json`

@@ -157,7 +157,7 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 
 ### Cài đặt
 
-- [ ] T044 [P] [US8] [GĐ1] [Vai B] [~2h] Đếm công trình trên ảnh vệ tinh theo ô 200 m và xã — data/tools/build_house_counts.py, data/reference/nha-theo-o.csv — DoD: đủ 102 xã; mọi ô nằm trong xã của nó; trưởng nhóm duyệt giấy phép CDLA-Permissive-2.0 — Cập nhật 24/12 (Claude): tệp và công cụ đã xong, còn chờ trưởng nhóm duyệt giấy phép
+- [x] T044 [P] [US8] [GĐ1] [Vai B] [~2h] Đếm công trình trên ảnh vệ tinh theo ô 200 m và xã — data/tools/build_house_counts.py, data/reference/nha-theo-o.csv — DoD: đủ 102 xã; mọi ô nằm trong xã của nó; trưởng nhóm duyệt giấy phép CDLA-Permissive-2.0 — Cập nhật 24/12 (Claude): tệp và công cụ đã xong; trưởng nhóm duyệt giấy phép ngày 24/12/2026, ghi ở ADR-0007 — bằng chứng: backend/tests/test_search_area.py
 - [x] T045 [US8] [GĐ1] [Vai B] [~3h] Tính trọng số từng ô, chia phần tìm trước và phần tìm tiếp, gom cụm và đặt tên nơi — backend/src/cuunan/geo/search_area.py — DoD: AC-F08-31, AC-F08-32 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_search_area.py
 - [x] T046 [US8] [GĐ1] [Vai B] [~1h] Đầu nối chỉ đọc cho bàn trực và đội — backend/src/cuunan/api/routes_search_area.py — DoD: AC-F08-33 xanh; quyền `incident.read` — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_search_area.py
 - [x] T047 [US8] [GĐ1] [Vai C] [~3h] Đo số km² phải tìm tới khi gặp nhà thật, chọn thang trên tỉnh phát triển rồi mở tỉnh giữ riêng một lần — eval/geo/search_order.py, eval/geo/README.md — DoD: bảng có cỡ mẫu, ngày mở, cả chỗ không hơn vòng tròn — Cập nhật 24/12 (Claude, Minh chưa rà): xong; mở tỉnh giữ riêng rồi mới bỏ phần tên thôn — bằng chứng: eval/geo/README.md
