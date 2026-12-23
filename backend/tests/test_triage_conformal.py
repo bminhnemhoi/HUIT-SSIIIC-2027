@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
+
+import pytest
 
 from cuunan.domain.enums import (
     Channel,
@@ -15,6 +18,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import new_incident
+from cuunan.service import CommandCenter
 from cuunan.triage.conformal import (
     CONFORMAL_RULE,
     ConformalThresholds,
@@ -23,7 +27,7 @@ from cuunan.triage.conformal import (
     load_conformal_thresholds,
     split_by_incident,
 )
-from cuunan.triage.scoring import triage
+from cuunan.triage.scoring import TRIAGE_THETA1_DEFAULT, TRIAGE_THETA2_DEFAULT, triage
 
 VN_TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 22, 0, tzinfo=VN_TZ)
@@ -145,3 +149,65 @@ def test_calibration_split_is_disjoint_and_reports_handoff_rate():
     assert 0.0 <= report["accepted_error_rate"] <= 1.0
     assert len(report["handoff_ci_95"]) == 2
     assert report["handoff_ci_95"][0] <= report["handoff_rate"] <= report["handoff_ci_95"][1]
+
+
+# --- T028: ngưỡng hiệu chuẩn nối vào bộ điều phối ------------------------------------------------------------------
+BORDER_TEXT = "Nhà em 3 người ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, nước vào nhà 4 tấc"
+
+
+def _center(settings, tmp_path, content: str | None):
+    if content is not None:
+        (tmp_path / "conformal_thresholds.json").write_text(content, encoding="utf-8")
+    s = settings.model_copy(update={"area_reference_dir": tmp_path})
+    return CommandCenter(s, use_configured_client=False, clock=lambda: T0)
+
+
+def _thresholds(**update) -> str:
+    """Dải rất rộng: mọi điểm U dưới θ1 đều ra hai mức. Giá trị giả định, chỉ để thử đường nối."""
+    base = {
+        "version": "conformal-thu",
+        "alpha": 0.1,
+        "theta1": TRIAGE_THETA1_DEFAULT,
+        "theta2": TRIAGE_THETA2_DEFAULT,
+        "std_u": 10.0,
+        "q_hat": 10.0,
+        "calibration_set": "giả định",
+        "calibrated_at": "2026-12-23",
+    }
+    return json.dumps({**base, **update})
+
+
+def _last_triage(center):
+    return [e for e in center.ledger if e.action == "TRIAGE"][-1].payload
+
+
+def test_center_uses_calibrated_thresholds_when_the_file_exists(settings, tmp_path):
+    center = _center(settings, tmp_path, _thresholds())
+    result = center.ingest(BORDER_TEXT, Channel.ZALO, T0, phone="0900000411")
+    decision = center.incident(result.incident_id).triage
+    assert decision.category == Priority.CHO_NGUOI_DUYET
+    assert CONFORMAL_RULE in decision.rule_hits
+    assert center.conformal_version == "conformal-thu"
+    assert _last_triage(center)["conformal_version"] == "conformal-thu"
+
+
+def test_life_rule_still_wins_in_the_center(settings, tmp_path):
+    center = _center(settings, tmp_path, _thresholds())
+    text = "Cứu với, bà 85 tuổi nằm liệt, nước ngập tới mái, thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa"
+    result = center.ingest(text, Channel.ZALO, T0, phone="0900000412")
+    assert center.incident(result.incident_id).triage.category == Priority.P1
+
+
+@pytest.mark.parametrize(
+    "content",
+    [None, "{hỏng", json.dumps({"version": "thieu-truong"}), _thresholds(theta2=30.0)],
+    ids=["thieu-tep", "tep-hong", "thieu-truong", "lech-nguong-dang-chay"],
+)
+def test_unusable_thresholds_keep_theta(settings, tmp_path, content):
+    """Không có ngưỡng dùng được thì chấm y như khi chưa có tính năng, không chặn tin."""
+    center = _center(settings, tmp_path, content)
+    result = center.ingest(BORDER_TEXT, Channel.ZALO, T0, phone="0900000413")
+    decision = center.incident(result.incident_id).triage
+    assert decision.category in {Priority.P2, Priority.P3}
+    assert center.conformal_version is None
+    assert "conformal_version" not in _last_triage(center)

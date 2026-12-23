@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -17,9 +17,11 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import new_incident
-from cuunan.triage.scoring import WEIGHTS
+from cuunan.service import CommandCenter
+from cuunan.triage.scoring import WEIGHTS, triage
 from cuunan.triage.sensitivity import (
     PERTURBATION_DELTAS,
+    _is_night,
     format_sensitivity_table,
     perturb_weight,
     run_sensitivity,
@@ -111,3 +113,35 @@ def test_weight_perturbation_never_loses_p1():
     assert "Ban đêm" in table
     assert report.baseline_p1_ids == ("inc-p1-newborn", "inc-p1-elderly")
     assert all(p == Priority.P1 for p in report.baseline_priorities[:2])
+
+
+# Tin tổng hợp đi qua các nhánh KHÔNG do trọng số quyết: thiếu vị trí, đã an toàn, kêu cứu chưa rõ, chỉ xin nhu yếu phẩm
+RULE_DECIDED = (
+    "Cứu với, nước vào nhà rồi",
+    "Nhà mình ở xã Hòa Thịnh an toàn rồi, nước rút, cảm ơn mọi người",
+    "Cứu với, nhà em ở xã Hòa Thịnh huyện Tây Hòa",
+    "Xã Hòa Thịnh huyện Tây Hòa cần mì gói và nước uống",
+    "Chia sẻ giúp: có người ở xã Hòa Thịnh huyện Tây Hòa kẹt trên mái nhà, nước dâng",
+)
+
+
+def test_baseline_is_exactly_what_the_scorer_decides(settings):
+    """Mốc chuẩn lệch bộ chấm thì mọi dòng "đổi mức" của bảng đều vô nghĩa."""
+    center = CommandCenter(settings, use_configured_client=False, clock=lambda: T0)
+    for k, text in enumerate(RULE_DECIDED):
+        center.ingest(text, Channel.ZALO, T0, phone=f"090000040{k}")
+    incidents = [
+        *center.store.incidents.values(),
+        _incident("inc-p2", hazards=[Hazard.NUOC_DANG], vulnerable=[Vulnerable.TRE_EM]),
+    ]
+    gate = settings.abstain_below_extraction_confidence
+    report = run_sensitivity(incidents, now=T0, abstain_below_confidence=gate)
+    real = [triage(i, T0, abstain_below_confidence=gate) for i in incidents]
+    assert list(report.baseline_priorities) == [d.category for d in real]
+    assert len({d.category for d in real}) >= 3  # ca thử có đi qua nhiều nhánh
+
+
+def test_night_variant_uses_local_time():
+    """17:00 UTC là nửa đêm ở Việt Nam, 03:00 UTC là 10 giờ sáng."""
+    assert _is_night(datetime(2025, 11, 19, 17, 0, tzinfo=UTC))
+    assert not _is_night(datetime(2025, 11, 19, 3, 0, tzinfo=UTC))
