@@ -7,6 +7,8 @@ mã): bản SMS chỉ có ký tự ASCII in được, dài tối đa 160 ký t�
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 
 from cuunan.comms.feedback_templates import MAX_CHOICE_CODES, render_feedback
@@ -91,16 +93,19 @@ LIVE = {
 }
 
 
-PENDING = {"PHAN_ANH_DA_NHAN"}  # F28 T073: Claude đề xuất 23/12/2026, chờ Vai A duyệt câu chữ
+PENDING: set[str] = set()  # mẫu có trong tệp mà chưa có người duyệt (hiện không có)
+# F28 T073: Vai A duyệt câu chữ ngày 23/12/2026 (bản 2, không hứa gọi lại qua số vì form web không bắt buộc số)
+COMPLAINT_ACK = {"PHAN_ANH_DA_NHAN"}
 
 
 def test_catalogue_file_holds_every_template_with_an_approver():
     """Câu chữ là dữ liệu: mười mẫu đang chạy và hai mẫu US6, mỗi mẫu có phiên bản, người duyệt và ngày duyệt.
 
-    Mẫu chờ duyệt (F28 T073: ``PHAN_ANH_DA_NHAN``) nằm trong tệp nhưng chưa có người duyệt, nên cổng POL-002 không cho đi.
+    Mẫu chờ duyệt nằm trong tệp nhưng chưa có người duyệt, nên cổng POL-002 không cho đi; mẫu xác nhận phản ánh của F28
+    T073 được Vai A duyệt ngày 23/12/2026.
     """
     catalogue = load_catalogue(CATALOGUE_PATH)
-    assert set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"} | PENDING
+    assert set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"} | COMPLAINT_ACK | PENDING
     for tpl in catalogue.values():
         assert tpl.version >= 1
         if tpl.id in PENDING:
@@ -109,6 +114,21 @@ def test_catalogue_file_holds_every_template_with_an_approver():
         assert tpl.approved_by == "vai_a"
         assert tpl.approved_on is not None
     assert catalogue["DOI_DANG_DEN_ETA"].allowed_states == (IncidentState.EN_ROUTE,)
+
+
+def test_complaint_ack_carries_the_wording_vai_a_approved():
+    """F28 T073: câu Vai A duyệt ngày 23/12/2026. Đổi câu thì tăng ``version`` và để trống người duyệt (đầu tệp mẫu)."""
+    tpl = load_catalogue(CATALOGUE_PATH)["PHAN_ANH_DA_NHAN"]
+    assert (tpl.version, tpl.approved_by, tpl.approved_on) == (2, "vai_a", date(2026, 12, 23))
+    assert tpl.body_vi == (
+        "Đã nhận phản ánh về dữ liệu cá nhân, mã {ticket}. Ban Chỉ huy xã sẽ trả lời trong 2 ngày làm việc. "
+        "Giữ mã này khi liên hệ lại."
+    )
+    assert tpl.sms.startswith(
+        "Da nhan phan anh ve du lieu ca nhan, ma {ticket}. Ban Chi huy xa se tra loi trong 2 ngay lam viec. "
+        "Giu ma nay khi lien he lai."
+    )
+    assert "qua so" not in tpl.sms
 
 
 GOOD = """

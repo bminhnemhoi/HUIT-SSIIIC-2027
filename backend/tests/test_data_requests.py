@@ -161,21 +161,28 @@ def test_request_carries_its_reply_deadline(center, clock):
     assert req.reply_due_at == add_working_days(clock(), 2)
 
 
-def test_ack_uses_the_approved_receipt_template_until_its_own_is_approved(center, monkeypatch):
+def test_ack_uses_the_complaint_wording_vai_a_approved(center):
+    receipt = _complain(center)
+    assert receipt.ack_template == "PHAN_ANH_DA_NHAN"
+    assert receipt.ack_vi.startswith(f"Đã nhận phản ánh về dữ liệu cá nhân, mã {receipt.ticket_code}.")
+    assert "Giữ mã này khi liên hệ lại." in receipt.ack_vi
+    assert "qua số" not in receipt.ack_vi  # form web không bắt buộc số: không hứa gọi lại
+    assert templates.FOOTER in receipt.ack_vi
+    assert receipt.ticket_code in receipt.ack_sms
+    assert len(receipt.ack_sms) <= 160
+    assert center.store.data_requests[receipt.request_id].ack_template == "PHAN_ANH_DA_NHAN"
+
+
+def test_ack_falls_back_to_the_receipt_template_while_its_own_is_unapproved(center, monkeypatch):
     own = templates.CATALOGUE["PHAN_ANH_DA_NHAN"]
-    assert own.approved_by is None  # câu chữ chờ Vai A duyệt
+    unapproved = own.model_copy(update={"approved_by": None, "approved_on": None})
+    monkeypatch.setitem(templates.CATALOGUE, "PHAN_ANH_DA_NHAN", unapproved)
     receipt = _complain(center)
     assert receipt.ack_template == "TIEP_NHAN"
     assert receipt.ticket_code in receipt.ack_vi
     assert templates.FOOTER in receipt.ack_vi
     assert receipt.ticket_code in receipt.ack_sms
-
-    approved = own.model_copy(update={"approved_by": "vai_a", "approved_on": datetime(2026, 12, 24).date()})
-    monkeypatch.setitem(templates.CATALOGUE, "PHAN_ANH_DA_NHAN", approved)
-    receipt = _complain(center, "phan anh lan hai: xin xem du lieu cua toi")
-    assert receipt.ack_template == "PHAN_ANH_DA_NHAN"
-    assert receipt.ticket_code in receipt.ack_vi
-    assert center.store.data_requests[receipt.request_id].ack_template == "PHAN_ANH_DA_NHAN"
+    assert center.store.data_requests[receipt.request_id].ack_template == "TIEP_NHAN"
 
 
 def test_received_entry_names_no_text_number_or_contact(center):
@@ -188,7 +195,7 @@ def test_received_entry_names_no_text_number_or_contact(center):
         "channel": "zalo",
         "pii_masked": 1,
         "has_related_ticket": False,
-        "ack_template": "TIEP_NHAN",
+        "ack_template": "PHAN_ANH_DA_NHAN",
     }
     flat = str(entry.payload)
     assert PHONE not in flat
@@ -375,13 +382,12 @@ def test_web_form_complaint_gets_a_ticket_and_an_ack(client):
     assert [q["ticket_code"] for q in queue] == [body["ticket_code"]]
 
 
-def test_web_form_sends_the_complaint_ack_once_approved(client, monkeypatch):
-    own = templates.CATALOGUE["PHAN_ANH_DA_NHAN"]
-    approved = own.model_copy(update={"approved_by": "vai_a", "approved_on": datetime(2026, 12, 24).date()})
-    monkeypatch.setitem(templates.CATALOGUE, "PHAN_ANH_DA_NHAN", approved)
+def test_web_form_sends_the_approved_complaint_ack(client):
     body = client.post("/api/messages", json={"text": "phan anh: xin xem du lieu cua toi"}).json()
     assert body["ack_vi"].startswith("Đã nhận phản ánh về dữ liệu cá nhân")
     assert body["ticket_code"] in body["ack_vi"]
+    assert "Giữ mã này khi liên hệ lại." in body["ack_vi"]
+    assert "qua số" not in body["ack_vi"]
 
 
 def test_api_handles_the_queue_by_role(client):
