@@ -385,6 +385,8 @@ attribute vec4 aTone; // màu, mạnh yếu
 uniform vec3 uEye;
 uniform float uBeam;
 varying vec2 vQ;
+varying vec2 vM; // mét trên tấm, tính từ chân cột
+varying vec2 vRing; // bán kính vòng sóng, độ dẹt theo góc nhìn
 varying vec4 vTone;
 void main() {
   vec3 dir = uEye - aPos;
@@ -392,21 +394,43 @@ void main() {
   vec2 side = normalize(vec2(-dir.y, dir.x));
   float w = clamp(d * 0.020, 5.0, 190.0);
   float h = clamp(d * 0.34, 90.0, 2200.0) * uBeam;
-  vec3 p = aPos + vec3(side * position.x * w, position.y * h);
-  vQ = vec2(position.x * 2.0, position.y);
+  // Vòng sóng nằm ngang quanh chân cột, vẽ ngay trên tấm đứng: nới tấm xuống dưới và ra hai bên cho đủ chỗ.
+  float ring = clamp(d * 0.035, 7.0, 140.0);
+  float tilt = clamp(dir.z / max(length(dir.xy), 1.0), 0.2, 2.5);
+  float half_ = max(w * 0.5, ring * 1.05);
+  vM = vec2(position.x * 2.0 * half_, mix(-ring * tilt * 1.05, h, position.y));
+  vec3 p = aPos + vec3(side * vM.x, vM.y);
+  vQ = vec2(vM.x / (w * 0.5), vM.y / h);
+  vRing = vec2(ring, tilt);
   vTone = aTone;
   gl_Position = projectionMatrix * vec4(p, 1.0);
+  // Nửa dưới nằm chìm trong đất và nước: kéo độ sâu về phía mắt để vòng sóng không bị che.
+  if (position.y < 0.5) {
+    vec4 near_ = projectionMatrix * vec4(p + normalize(uEye - p) * (ring * 2.0 + 6.0), 1.0);
+    gl_Position.z = near_.z / near_.w * gl_Position.w;
+  }
 }`;
 export const BEAM_FRAG = /* glsl */ `
 precision highp float;
+uniform float uClock;
 varying vec2 vQ;
+varying vec2 vM;
+varying vec2 vRing;
 varying vec4 vTone;
 void main() {
-  float core = exp(-vQ.x * vQ.x * 90.0);
-  float halo = exp(-vQ.x * vQ.x * 7.0) * smoothstep(1.0, 0.6, abs(vQ.x));
-  float fade = pow(1.0 - vQ.y, 1.5);
+  float up = step(0.0, vQ.y) * step(abs(vQ.x), 1.0);
+  float core = exp(-vQ.x * vQ.x * 90.0) * up;
+  float halo = exp(-vQ.x * vQ.x * 7.0) * smoothstep(1.0, 0.6, abs(vQ.x)) * up;
+  float fade = pow(1.0 - clamp(vQ.y, 0.0, 1.0), 1.5);
   vec3 c = mix(vTone.rgb, vec3(1.0, 0.93, 0.88), core * 0.55);
-  gl_FragColor = vec4(c, (core * 0.95 + halo * 0.62) * fade * vTone.a);
+  // Hai vòng sóng lan ra lệch nhau nửa nhịp, tắt dần khi ra xa.
+  float e = length(vec2(vM.x, vM.y / vRing.y)) / vRing.x;
+  float wave = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float ph = fract(uClock * 0.45 + float(k) * 0.5);
+    wave = max(wave, smoothstep(0.10, 0.0, abs(e - ph)) * (1.0 - ph));
+  }
+  gl_FragColor = vec4(c, max((core * 0.95 + halo * 0.62) * fade, wave * 0.9) * vTone.a);
 }`;
 
 /** Tuyến cứu: dải nổi trên mặt nước, bề rộng theo khoảng cách để nhìn xa vẫn thấy, vẽ dần theo `uDraw`. */
