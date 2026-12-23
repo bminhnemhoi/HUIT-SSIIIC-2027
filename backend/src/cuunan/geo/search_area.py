@@ -1,14 +1,14 @@
-"""Tin chưa có tọa độ thì nên tìm ở đâu trước (F08 US8).
+"""Tin chỉ nêu xã thì nên tìm ở đâu trước (F08 US8).
 
 Vòng tròn quanh tâm xã coi rừng, ruộng và khu dân cư như nhau. Ở đây mỗi ô 200 m có công trình được một trọng số:
 
-    số công trình ^ 0,75  ×  exp(-khoảng cách tới điểm mốc / thang)
+    số công trình ^ 0,75  ×  exp(-khoảng cách tới tâm xã / thang)
 
-Điểm mốc là điểm thôn, tâm xã cũ hay tâm xã mới, tùy tin nêu gì; mốc càng rõ thì thang càng ngắn. Cộng các ô từ nặng xuống nhẹ:
-đủ một nửa tổng trọng số là phần tìm trước, đủ chín phần mười là phần tìm tiếp.
+Tin nêu tên xã cũ thì tính từ tâm xã cũ và thang ngắn; chỉ nêu xã mới thì tính từ tâm xã mới và thang dài. Cộng các ô từ nặng xuống
+nhẹ: đủ một nửa tổng trọng số là phần tìm trước, đủ chín phần mười là phần tìm tiếp. Đó là phần của trọng số, không phải xác suất
+đã kiểm: trên địa chỉ thật ở các tỉnh giữ riêng, hai phần cộng lại chứa khoảng bảy trong mười nhà (``eval/geo/README.md``).
 
-Công thức và ba thang chọn trên địa chỉ thật của các tỉnh phát triển, rồi kiểm một lần trên các tỉnh giữ riêng
-(``eval/geo/README.md``). Ở xã nhỏ, phần tìm trước không chứa đủ một nửa số nhà thật như nó hứa, nên không được dùng.
+Không dùng ở hai chỗ, vì phép đo cho thấy không hơn vòng tròn: tin đã có điểm của thôn, và xã nhỏ.
 
 Kết quả chỉ để người trực và đội xem. Nó không đổi vị trí, mức ưu tiên hay đề xuất điều đội.
 """
@@ -34,11 +34,10 @@ from cuunan.geo.hamlets import HAMLET_RADIUS_M, HamletMap
 log = logging.getLogger(__name__)
 
 HOUSE_POWER = 0.75
-HAMLET_SCALE_M = 500.0
 OLD_COMMUNE_SCALE_M = 1_500.0
 NEW_COMMUNE_SCALE = 0.9  # nhân với bán kính cỡ xã
 FIRST_SHARE, NEXT_SHARE = 0.5, 0.9
-# Xã nhỏ hơn mức này: phần tìm trước chỉ chứa khoảng một phần ba số nhà thật, trong khi vòng tròn vốn đã nhỏ
+# Ở xã nhỏ hơn mức này, tìm theo thứ tự nhà không ít hơn tìm từ tâm ra ngoài
 MIN_COMMUNE_RADIUS_M = 3_000.0
 MAX_PLACES = 5
 _SIDES = ("bắc", "đông bắc", "đông", "đông nam", "nam", "tây nam", "tây", "tây bắc")
@@ -46,9 +45,8 @@ NEAR_HAMLET_M = 1_000.0
 
 
 class Clue(StrEnum):
-    """Tin nêu rõ tới đâu."""
+    """Tin gọi xã bằng tên nào."""
 
-    THON = "thon"
     XA_CU = "xa_cu"
     XA_MOI = "xa_moi"
 
@@ -82,7 +80,7 @@ class _Anchor:
     name_vi: str
 
 
-_ANCHOR_VI = {Clue.THON: "điểm thôn", Clue.XA_CU: "tâm xã cũ", Clue.XA_MOI: "tâm xã"}
+_ANCHOR_VI = {Clue.XA_CU: "tâm xã cũ", Clue.XA_MOI: "tâm xã"}
 
 
 class HouseMap:
@@ -118,17 +116,22 @@ class HouseMap:
         return dict(found)
 
 
+def at_hamlet(loc: Location) -> bool:
+    """Tọa độ là điểm của một thôn trong danh bạ, không phải tâm xã."""
+    return loc.resolution is LocationResolution.THON_TO and loc.uncertainty_m == HAMLET_RADIUS_M
+
+
 def clue_of(loc: Location) -> Clue | None:
-    """``None`` khi đã có tọa độ, hoặc chưa biết cả xã."""
+    """``None`` khi đã có tọa độ hay điểm của thôn, hoặc chưa biết cả xã."""
     if loc.lat is None or loc.commune_code is None or loc.resolution is LocationResolution.TOA_DO:
         return None
-    if loc.resolution is LocationResolution.THON_TO and loc.uncertainty_m == HAMLET_RADIUS_M:
-        return Clue.THON
+    if at_hamlet(loc):
+        return None
     return Clue.XA_CU if loc.old_admin_text else Clue.XA_MOI
 
 
 def search_area(loc: Location, resolver: AdminResolver, houses: HouseMap) -> SearchArea | None:
-    """``None`` khi không giúp được: đã có tọa độ, chưa biết xã, xã nhỏ, hoặc không có số nhà của xã đó."""
+    """``None`` khi không giúp được: ``clue_of`` không ra gì, xã nhỏ, hoặc không có số nhà của xã đó."""
     clue = clue_of(loc)
     if clue is None or loc.lat is None or loc.lon is None or loc.commune_code is None:
         return None
@@ -136,7 +139,7 @@ def search_area(loc: Location, resolver: AdminResolver, houses: HouseMap) -> Sea
     if radius <= MIN_COMMUNE_RADIUS_M:
         return None
     scale = scale_of(clue, radius)
-    known = houses.of(_communes(loc, clue, resolver))
+    known = houses.of(communes_of(loc, clue, resolver))
     weights = cell_weights(known, loc.lat, loc.lon, scale)
     if not weights:
         return None
@@ -147,8 +150,6 @@ def search_area(loc: Location, resolver: AdminResolver, houses: HouseMap) -> Sea
 
 def scale_of(clue: Clue, commune_radius_m: float) -> float:
     """Trọng số giảm nhanh tới đâu khi xa điểm mốc (m)."""
-    if clue is Clue.THON:
-        return HAMLET_SCALE_M
     return OLD_COMMUNE_SCALE_M if clue is Clue.XA_CU else NEW_COMMUNE_SCALE * commune_radius_m
 
 
@@ -179,8 +180,8 @@ def area_km2(cells: Sequence[Cell]) -> float:
     return sum(metres_lat * DLON * 111_320.0 * math.cos(math.radians(cell_center(c)[0])) for c in cells) / 1e6
 
 
-def _communes(loc: Location, clue: Clue, resolver: AdminResolver) -> tuple[str, ...]:
-    """Xã cũ đã chia thì nhà có thể ở mọi phần, trừ khi tên thôn đã chỉ ra phần nào."""
+def communes_of(loc: Location, clue: Clue, resolver: AdminResolver) -> tuple[str, ...]:
+    """Xã cũ đã chia cho nhiều xã mới thì nhà có thể ở mọi phần."""
     assert loc.commune_code is not None
     if clue is Clue.XA_CU and loc.old_admin_text:
         old = resolver.resolve(loc.old_admin_text)

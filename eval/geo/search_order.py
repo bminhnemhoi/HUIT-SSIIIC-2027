@@ -1,14 +1,14 @@
-"""Tin chưa có tọa độ: phải tìm bao nhiêu km² mới tới đúng ô có nhà (F08 US8)?
+"""Tin chỉ nêu xã: phải tìm bao nhiêu km² mới tới đúng ô có nhà (F08 US8)?
 
-So hai cách đi trên địa chỉ thật: tìm từ điểm mốc ra ngoài như vòng tròn trên bản đồ, và tìm theo thứ tự của
-``cuunan.geo.search_area``. Ba loại câu: chỉ tên xã mới, tên xã cũ, và tên thôn (cần ``--osm``). Mỗi tên xã hay thôn tính một
-lần, là trung vị của các địa chỉ mang tên đó. Chỉ tính câu đã ra đúng xã.
+So hai cách đi trên địa chỉ thật: tìm từ tâm xã ra ngoài như vòng tròn trên bản đồ, và tìm theo thứ tự của
+``cuunan.geo.search_area``. Mỗi tên xã, cũ hay mới, tính một lần, là trung vị của các địa chỉ mang tên đó. Chỉ tính câu đã ra
+đúng xã.
 
 ``cells``: thư mục số công trình theo ô 200 m, mỗi mảnh bậc 9 của Bing Maps một tệp ``<quadkey>.csv`` gồm các dòng ``i,j,số nhà``
 (đếm bằng ``count()`` của ``data/tools/build_house_counts.py``). Xã nằm ngoài các mảnh có trong thư mục thì bỏ qua.
 
-    cd backend && uv run --with osmium --with shapely --with numpy python ../eval/geo/search_order.py \\
-        <ra.jsonl> <vnm_admin2.geojson> <thư mục ô> --osm <pbf> --group phat-trien
+    cd backend && uv run --with shapely --with numpy python ../eval/geo/search_order.py \\
+        <ra.jsonl> <vnm_admin2.geojson> <thư mục ô> --group phat-trien
 
 Nhóm ``giu-rieng`` mỗi lần mở phải ghi một dòng ở ``eval/geo/README.md``.
 """
@@ -35,14 +35,13 @@ from cuunan.geo.search_area import (
     MIN_COMMUNE_RADIUS_M,
     Clue,
     HouseMap,
-    _communes,
     area_km2,
     cell_weights,
     clue_of,
+    communes_of,
     scale_of,
     split_by_share,
 )
-from hamlet_points import placed_at_hamlet
 from real_addresses import GROUPS, by_unit, read_rows
 
 
@@ -91,12 +90,13 @@ def _quadkey(lat: float, lon: float, level: int = 9) -> str:
 class Outcome:
     commune: str
     addresses: int
-    circle_km2: float  # tìm từ điểm mốc ra ngoài
+    circle_km2: float  # tìm từ tâm xã ra ngoài
     ordered_km2: float  # tìm theo thứ tự của hệ thống
     first_km2: float
     all_km2: float  # tìm trước và tìm tiếp
     in_first: float  # tỉ lệ địa chỉ nằm trong phần tìm trước
     in_all: float
+    no_house: float  # tỉ lệ địa chỉ nằm ở ô không có công trình nào trên ảnh
 
 
 def search(
@@ -105,7 +105,7 @@ def search(
     clue = clue_of(loc)
     if clue is None or loc.lat is None or loc.lon is None or loc.commune_code is None:
         return None
-    codes = _communes(loc, clue, resolver)
+    codes = communes_of(loc, clue, resolver)
     known = {code: got for code in codes if (got := country.commune(code)) is not None}
     if len(known) < len(codes):
         return None
@@ -137,6 +137,7 @@ def search(
         area_km2([*first, *then]),
         sum(c in first_set for c in where) / len(where),
         sum(c in all_set for c in where) / len(where),
+        sum(c not in weights for c in where) / len(where),
     )
 
 
@@ -149,13 +150,14 @@ def report(title: str, rows: list[Outcome]) -> None:
     less = sum(r.ordered_km2 < r.circle_km2 for r in rows)
     print(
         f"{title}: {n} tên, {len({r.commune for r in rows})} xã, {sum(r.addresses for r in rows)} địa chỉ\n"
-        f"  từ mốc ra ngoài:  trung vị {_q(circle, 0.5):.1f} km², p90 {_q(circle, 0.9):.1f} km²\n"
+        f"  từ tâm ra ngoài:  trung vị {_q(circle, 0.5):.1f} km², p90 {_q(circle, 0.9):.1f} km²\n"
         f"  theo thứ tự nhà:  trung vị {_q(ordered, 0.5):.1f} km², p90 {_q(ordered, 0.9):.1f} km²;"
         f" tìm ít hơn ở {less / n:.0%} số tên\n"
         f"  phần tìm trước:   {statistics.median(r.first_km2 for r in rows):.1f} km²,"
         f" chứa {statistics.fmean(r.in_first for r in rows):.0%} nhà thật\n"
         f"  cả phần tìm tiếp: {statistics.median(r.all_km2 for r in rows):.1f} km²,"
-        f" chứa {statistics.fmean(r.in_all for r in rows):.0%} nhà thật"
+        f" chứa {statistics.fmean(r.in_all for r in rows):.0%} nhà thật\n"
+        f"  nhà thật ở ô không có công trình nào trên ảnh: {statistics.fmean(r.no_house for r in rows):.0%}"
     )
 
 
@@ -168,7 +170,6 @@ def main() -> None:
     parser.add_argument("addresses", type=Path, help="tệp của build_real_addresses.py")
     parser.add_argument("communes", type=Path)
     parser.add_argument("cells", type=Path)
-    parser.add_argument("--osm", type=Path, help="đo cả câu có tên thôn")
     parser.add_argument("--group", choices=GROUPS, default="phat-trien")
     args = parser.parse_args()
 
@@ -193,18 +194,11 @@ def main() -> None:
         for p in resolver._places:
             if not p.old_district and (truth := homes.pop(p.match.ward_code, None)):
                 add(Clue.XA_MOI, locate(f"{p.match.ward}, {province}", resolver), resolver, sorted(truth))
-    if args.osm is not None:
-        hamlets = defaultdict(list)
-        for f in placed_at_hamlet(args.osm, args.communes, args.group):
-            hamlets[f.address.code, f.hamlet].append(f)
-        for found in hamlets.values():
-            truth = [(f.address.lat, f.address.lon) for f in found]
-            add(Clue.THON, found[0].after, found[0].resolver, truth)
 
     for large in (True, False):
         size = "bán kính trên 3 km" if large else "bán kính tới 3 km (hệ thống không dùng ở đây)"
         print(f"\nXã {size}, nhóm {args.group}")
-        for clue, title in ((Clue.XA_MOI, "Tên xã mới"), (Clue.XA_CU, "Tên xã cũ"), (Clue.THON, "Tên thôn")):
+        for clue, title in ((Clue.XA_MOI, "Tên xã mới"), (Clue.XA_CU, "Tên xã cũ")):
             report(title, results[clue, large])
 
 

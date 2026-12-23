@@ -343,11 +343,11 @@ class SearchPlaceOut(Strict):
 
 
 class SearchAreaOut(Strict):
-    """Vùng nên tìm trước của một sự vụ chưa có tọa độ (F08 US8). ``geojson``: hai hình ``tim_truoc`` và ``tim_tiep``."""
+    """Vùng nên tìm trước của một sự vụ mới chỉ biết xã (F08 US8). ``geojson``: hai hình ``tim_truoc`` và ``tim_tiep``."""
 
     available: bool
     why_not_vi: str | None = None
-    clue: Literal["thon", "xa_cu", "xa_moi"] | None = None
+    clue: Literal["xa_cu", "xa_moi"] | None = None
     clue_vi: str | None = None
     ask_vi: str | None = None
     note_vi: str | None = None

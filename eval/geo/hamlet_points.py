@@ -19,13 +19,11 @@ import re
 import statistics
 import sys
 from collections import defaultdict
-from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 import shapely
 from build_real_addresses import communes
-from cuunan.domain.models import Location
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.hamlets import HAMLET_RADIUS_M, Hamlet, HamletMap
@@ -114,36 +112,32 @@ def _p90(values: list[float]) -> float:
     return sorted(values)[math.ceil(0.9 * len(values)) - 1]
 
 
-@dataclass(frozen=True)
-class Found:
-    text: str
-    address: Address
-    hamlet: str  # tên trong danh bạ
-    numbered: bool
-    before: Location  # không có danh bạ thôn
-    after: Location  # có danh bạ thôn
-    resolver: AdminResolver
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("osm", type=Path)
+    parser.add_argument("communes", type=Path)
+    parser.add_argument("--group", choices=GROUPS, default="phat-trien")
+    parser.add_argument("--numbered", action="store_true", help="giữ cả thôn chỉ có số")
+    args = parser.parse_args()
 
-
-def placed_at_hamlet(pbf: Path, admin: Path, group: str, numbered: bool = False) -> Iterator[Found]:
-    """Các câu ra đúng xã và được đặt ở điểm của một thôn."""
-    shapes, units = communes(admin)
+    shapes, units = communes(args.communes)
     tree = shapely.STRtree(shapes)
-    dev = group == "phat-trien"
+    dev = args.group == "phat-trien"
 
     hamlets: dict[str, list[tuple[str, str, float, float]]] = defaultdict(list)
-    nodes = list(settlements(pbf))
+    nodes = list(settlements(args.osm))
     for i, j in under(tree, [n[2] for n in nodes], [n[3] for n in nodes]).items():
         if (unit := units[j]) is not None and (unit[1] in DEV_PROVINCES) == dev:
             hamlets[unit[1]].append((unit[0], nodes[i][1], nodes[i][2], nodes[i][3]))
 
     todo: dict[str, set[Address]] = defaultdict(set)
-    found = addresses(pbf)
+    found = addresses(args.osm)
     for i, j in under(tree, [a[0] for a in found], [a[1] for a in found]).items():
         if (unit := units[j]) is not None and (unit[1] in DEV_PROVINCES) == dev:
             lat, lon, name, text = found[i]
             todo[unit[1]].add(Address(round(lat, 4), round(lon, 4), name, text, *unit))
 
+    results: dict[bool, list[Row]] = {False: [], True: []}
     asked = right = 0
     for province, items in todo.items():
         plain = AdminResolver([province])
@@ -151,7 +145,8 @@ def placed_at_hamlet(pbf: Path, admin: Path, group: str, numbered: bool = False)
         kept = [
             Hamlet(code, name, lat, lon)
             for code, name, lat, lon in hamlets[province]
-            if (why := why_dropped(name, code, names, plain)) is None or (numbered and why == "chỉ có số")
+            if (why := why_dropped(name, code, names, plain)) is None
+            or (args.numbered and why == "chỉ có số")
         ]
         known = HamletMap(kept)
         better = AdminResolver([province], hamlets=known)
@@ -162,30 +157,18 @@ def placed_at_hamlet(pbf: Path, admin: Path, group: str, numbered: bool = False)
             asked += 1
             text = f"{a.hamlet}, {a.unit or new_names.get(a.code, province)}"
             before, after = locate(text, plain), locate(text, better)
-            if before.lat is None or after.lat is None or after.commune_code != a.code:
+            if before.lat is None or after.lat is None or before.lon is None or after.lon is None:
+                continue
+            if after.commune_code != a.code:
                 continue
             right += 1
             if (after.lat, after.lon) == (before.lat, before.lon):
                 continue  # danh bạ không có thôn này: vị trí như cũ
             hamlet = known.find(text, [a.code])[0].name
-            only_number = why_dropped(hamlet, a.code, names, plain) is not None
-            yield Found(text, a, hamlet, only_number, before, after, better)
-    print(f"nhóm {group}: {asked} địa chỉ có tên thôn, {right} ra đúng xã")
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("osm", type=Path)
-    parser.add_argument("communes", type=Path)
-    parser.add_argument("--group", choices=GROUPS, default="phat-trien")
-    parser.add_argument("--numbered", action="store_true", help="giữ cả thôn chỉ có số")
-    args = parser.parse_args()
-
-    results: dict[bool, list[Row]] = {False: [], True: []}
-    for f in placed_at_hamlet(args.osm, args.communes, args.group, args.numbered):
-        a = f.address
-        node, centre = (haversine_m(a.lat, a.lon, p.lat, p.lon) for p in (f.after, f.before))
-        results[f.numbered].append(Row(a.code, f.hamlet, node, centre))
+            node, centre = (haversine_m(a.lat, a.lon, p.lat, p.lon) for p in (after, before))
+            numbered = why_dropped(hamlet, a.code, names, plain) is not None
+            results[numbered].append(Row(a.code, hamlet, node, centre))
+    print(f"nhóm {args.group}: {asked} địa chỉ có tên thôn, {right} ra đúng xã")
     report("Thôn có tên", results[False])
     if args.numbered:
         report("Thôn đánh số", results[True])

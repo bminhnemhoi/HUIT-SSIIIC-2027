@@ -1,4 +1,4 @@
-"""F08 US8: tin chưa có tọa độ thì chỉ ra nơi có nhà nên tìm trước, và nói rõ khi không giúp được."""
+"""F08 US8: tin chỉ nêu xã thì chỉ ra nơi có nhà nên tìm trước, và nói rõ khi không giúp được."""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ import csv
 import math
 
 import pytest
+from fastapi.testclient import TestClient
 
+import cuunan.api.main as api
 from cuunan.config import Settings
 from cuunan.domain.enums import Channel
 from cuunan.geo.admin import AdminResolver
-from cuunan.geo.coords import haversine_m
 from cuunan.geo.grid import cell_center, cell_of
 from cuunan.geo.locate import locate
 from cuunan.geo.search_area import (
@@ -22,7 +23,7 @@ from cuunan.geo.search_area import (
     search_area,
     split_by_share,
 )
-from tests.test_api import CHI_HUY, DOI, client  # noqa: F401
+from tests.test_api import CHI_HUY, DOI
 
 THINH = "22276"  # Xã Hòa Thịnh
 HOUSES = Settings(_env_file=None).reference_file("nha-theo-o.csv")
@@ -71,7 +72,7 @@ def test_first_part_holds_half_of_the_weight():
     [
         (NEW, Clue.XA_MOI),
         (OLD, Clue.XA_CU),
-        (HAMLET, Clue.THON),
+        (HAMLET, None),
         ("nước dâng nhanh quá cứu với", None),
         ("ghim 12.8896, 109.2570 xã Hòa Thịnh", None),
     ],
@@ -80,7 +81,7 @@ def test_clue_follows_what_the_message_names(resolver, text, clue):
     assert clue_of(locate(text, resolver)) is clue
 
 
-@pytest.mark.parametrize(("text", "most"), [(NEW, 0.12), (OLD, 0.06), (HAMLET, 0.03)])
+@pytest.mark.parametrize(("text", "most"), [(NEW, 0.12), (OLD, 0.06)])
 def test_first_part_is_a_small_piece_of_the_commune(resolver, houses, text, most):
     loc = locate(text, resolver)
     area = search_area(loc, resolver, houses)
@@ -92,10 +93,8 @@ def test_first_part_is_a_small_piece_of_the_commune(resolver, houses, text, most
     assert [p.share for p in area.places] == sorted((p.share for p in area.places), reverse=True)
 
 
-def test_hamlet_search_starts_at_the_hamlet(resolver, houses):
-    loc = locate(HAMLET, resolver)
-    start = search_area(loc, resolver, houses).places[0]
-    assert haversine_m(loc.lat, loc.lon, start.lat, start.lon) < 1_000
+def test_a_known_hamlet_keeps_its_own_circle(resolver, houses):
+    assert search_area(locate(HAMLET, resolver), resolver, houses) is None
 
 
 def test_split_commune_searches_both_halves(resolver, houses):
@@ -144,13 +143,23 @@ def test_cells_lie_in_their_commune(resolver, houses):
 # --- API
 
 
-def _incident(client, text):  # noqa: F811
+@pytest.fixture
+def client(settings, monkeypatch):
+    real = settings.model_copy(
+        update={"data_dir": Settings(_env_file=None).data_dir}
+    )  # cần ranh xã và số nhà thật
+    monkeypatch.setattr(api, "get_settings", lambda: real)
+    with TestClient(api.app) as c:
+        yield c
+
+
+def _incident(client, text):
     center = client.app.state.center
     msg = center.ingest(text, Channel.WEB)
     return center.store.msg_to_incident[msg.msg_id]
 
 
-def test_api_returns_places_and_shapes(client):  # noqa: F811
+def test_api_returns_places_and_shapes(client):
     incident = _incident(client, "Cứu! 3 người kẹt trên mái, " + NEW)
     before = client.app.state.center.ledger.head
     body = client.get(f"/api/incidents/{incident}/search-area", headers=CHI_HUY).json()
@@ -158,6 +167,7 @@ def test_api_returns_places_and_shapes(client):  # noqa: F811
     assert body["clue"] == "xa_moi"
     assert body["places"][0]["name_vi"]
     assert "không phải vị trí đã xác minh" in body["note_vi"]
+    assert "3 trong 10 nhà nằm ngoài" in body["note_vi"]  # con số đo được, không hứa hơn
     parts = {f["properties"]["part"]: f["geometry"] for f in body["geojson"]["features"]}
     assert set(parts) == {"tim_truoc", "tim_tiep"}
     for (ring,) in parts["tim_truoc"]["coordinates"]:
@@ -176,14 +186,15 @@ def test_api_returns_places_and_shapes(client):  # noqa: F811
     [
         ("3 người kẹt trên mái, ghim 12.8896, 109.2570", "Đã có tọa độ"),
         ("3 người kẹt trên mái cứu", "Chưa biết xã"),
+        ("3 người kẹt trên mái, " + HAMLET, "điểm của thôn"),
     ],
 )
-def test_api_says_why_there_is_no_area(client, text, why):  # noqa: F811
+def test_api_says_why_there_is_no_area(client, text, why):
     body = client.get(f"/api/incidents/{_incident(client, text)}/search-area", headers=CHI_HUY).json()
     assert body["available"] is False
     assert why in body["why_not_vi"]
     assert body["geojson"] is None
 
 
-def test_api_unknown_incident_is_404(client):  # noqa: F811
+def test_api_unknown_incident_is_404(client):
     assert client.get("/api/incidents/inc-khong-co/search-area", headers=DOI).status_code == 404

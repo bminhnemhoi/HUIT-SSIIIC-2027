@@ -10,25 +10,24 @@ from fastapi import APIRouter, Depends
 
 from cuunan.api.deps import CenterDep, require
 from cuunan.api.schemas import SearchAreaOut, SearchPlaceOut
+from cuunan.domain.models import Location
 from cuunan.geo import pluscode
 from cuunan.geo.grid import DLAT, DLON, Cell
-from cuunan.geo.search_area import Clue, area_km2, clue_of, search_area
+from cuunan.geo.search_area import Clue, area_km2, at_hamlet, clue_of, search_area
 
 router = APIRouter(tags=["sự vụ"])
 
 _CLUE_VI = {
-    Clue.THON: "Tin nêu tên thôn: tính từ điểm của thôn trên bản đồ.",
     Clue.XA_CU: "Tin nêu tên xã cũ: tính từ tâm xã cũ.",
     Clue.XA_MOI: "Tin chỉ nêu tên xã mới: tính từ tâm xã.",
 }
 _ASK_VI = {
-    Clue.THON: "Hỏi thêm mốc gần nhà, hoặc nhờ gửi vị trí trên điện thoại.",
     Clue.XA_CU: "Hỏi tên thôn, hoặc nhờ gửi vị trí trên điện thoại.",
     Clue.XA_MOI: "Hỏi tên thôn và tên xã cũ, hoặc nhờ gửi vị trí trên điện thoại.",
 }
 NOTE_VI = (
-    "Gợi ý theo số nhà nhìn từ vệ tinh, không phải vị trí đã xác minh."
-    " Không tính người đang ở rẫy, trên thuyền hay trên đường."
+    "Gợi ý theo số nhà nhìn từ vệ tinh, không phải vị trí đã xác minh. Khi đo trên địa chỉ thật, khoảng 3 trong 10 nhà"
+    " nằm ngoài vùng này: chưa thấy thì tìm tiếp ra cả vòng tròn. Không tính người ở rẫy, trên thuyền hay trên đường."
 )
 
 
@@ -40,12 +39,7 @@ def incident_search_area(incident_id: str, center: CenterDep) -> SearchAreaOut:
     loc = center.incident(incident_id).location
     clue = clue_of(loc)
     if clue is None:
-        why = (
-            "Chưa biết xã: gọi lại hỏi vị trí trước."
-            if loc.lat is None
-            else "Đã có tọa độ, đi thẳng tới điểm đó."
-        )
-        return SearchAreaOut(available=False, why_not_vi=why)
+        return SearchAreaOut(available=False, why_not_vi=_why_not(loc))
     area = search_area(loc, center.resolver, center.houses) if center.houses is not None else None
     if area is None:
         return SearchAreaOut(available=False, why_not_vi="Tìm theo vòng tròn trên bản đồ, từ tâm ra ngoài.")
@@ -64,7 +58,7 @@ def incident_search_area(incident_id: str, center: CenterDep) -> SearchAreaOut:
                 lon=round(p.lon, 5),
                 plus_code=pluscode.encode(p.lat, p.lon),
                 houses=p.houses,
-                area_km2=round(area_km2(p.cells), 1),
+                area_km2=round(area_km2(p.cells), 2),
                 share=round(p.share, 2),
             )
             for p in area.places
@@ -74,6 +68,14 @@ def incident_search_area(incident_id: str, center: CenterDep) -> SearchAreaOut:
             "features": [_feature("tim_truoc", area.first), _feature("tim_tiep", area.then)],
         },
     )
+
+
+def _why_not(loc: Location) -> str:
+    if loc.lat is None:
+        return "Chưa biết xã: gọi lại hỏi vị trí trước."
+    if at_hamlet(loc):
+        return "Đã có điểm của thôn: tìm từ đó ra ngoài."
+    return "Đã có tọa độ, đi thẳng tới điểm đó."
 
 
 def _feature(part: str, cells: Iterable[Cell]) -> dict[str, Any]:
