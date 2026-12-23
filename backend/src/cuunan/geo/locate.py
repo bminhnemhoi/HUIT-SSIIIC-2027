@@ -1,15 +1,15 @@
 """Bước "Vị trí": từ văn bản ra ``Location`` có độ phân giải và độ tin cậy trung thực.
 
 Thứ tự ưu tiên: tọa độ hay ghim GPS trong tin → Plus Code trong tin (mã ngắn khôi phục quanh tâm xã) → vị trí
-gửi kèm tin → đơn vị hành chính (tâm xã). Tất định; LLM chỉ được gợi ý chuỗi địa chỉ, không tự bịa tọa độ.
+gửi kèm tin → thôn có tên trong danh bạ → đơn vị hành chính (tâm xã). Tất định; LLM chỉ được gợi ý chuỗi địa chỉ, không tự bịa tọa độ.
 
 Mỗi vị trí có tọa độ đều mang hai thông tin trung thực (hợp đồng C2 với web):
 
 * ``uncertainty_m``: bán kính nơi người cần cứu có thể đang ở. Ghim GPS hay link bản đồ: 50 m (GPS điện
   thoại ngoài trời sai 5–20 m; link có thể chỉ là tâm khung bản đồ người gửi đang xem). Plus Code: nửa
   đường chéo ô của mã, tối thiểu 15 m (mã 10 ký tự có ô rộng khoảng 14 m). Tâm xã: cỡ cả xã
-  (``OperatingArea.radius_of``), kể cả khi tin có số nhà hay tên thôn, vì tọa độ vẫn là tâm xã. Chưa có
-  danh bạ cấp thôn nên chưa có bán kính cỡ thôn.
+  (``OperatingArea.radius_of``), kể cả khi tin có số nhà hay tên thôn mà danh bạ không có, vì tọa độ vẫn là
+  tâm xã. Thôn có tên trong danh bạ: ``HAMLET_RADIUS_M`` quanh điểm thôn (``geo/hamlets.py``).
 * ``in_area``: tọa độ có nằm trong địa bàn hoạt động không (``geo/area.py``).
 
 ``doubt_vi`` là câu báo người trực khi vị trí còn điều chưa chắc: tin nêu một xã mà tọa độ ở xa xã đó, hoặc xã cũ người
@@ -38,6 +38,7 @@ from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.geo.area import OperatingArea
 from cuunan.geo.boundaries import Commune
 from cuunan.geo.coords import find_coordinates, haversine_m
+from cuunan.geo.hamlets import HAMLET_RADIUS_M, Hamlet
 from cuunan.nlp.hamlet import HamletToken, hamlet_tokens
 from cuunan.nlp.normalize import fold
 
@@ -217,8 +218,12 @@ def _at_point(point: _Point, raw: str, stated: AdminMatch | None, area: Operatin
 def _at_commune(
     text: str, raw: str, stated: AdminMatch, resolver: AdminResolver, conflict: str | None
 ) -> Location:
-    """Chỉ biết xã. Có số nhà hay thôn thì độ phân giải tốt hơn, NHƯNG tọa độ vẫn là tâm xã cho tới khi có danh bạ cấp
-    thôn hoặc người trực kéo ghim — độ tin cậy và bán kính phản ánh đúng điều đó."""
+    """Biết xã, chưa có tọa độ. Danh bạ có đúng một thôn mang tên trong tin thì lấy điểm thôn đó; không thì tọa độ là tâm
+    xã dù tin có số nhà hay tên thôn, và độ tin cậy cùng bán kính phản ánh đúng điều đó."""
+    codes = (stated.ward_code, *(code for code, _ in stated.also))
+    hamlets = resolver.area.hamlets.find(text, codes) if resolver.area.hamlets is not None else []
+    if len(hamlets) == 1:
+        return _at_hamlet(hamlets[0], raw, stated, resolver.area, conflict)
     if _HOUSE_NO.search(fold(text)):
         resolution = R.SO_NHA
     elif hamlets_in(text, resolver):
@@ -247,11 +252,40 @@ def _at_commune(
     )
 
 
-def _split_note(stated: AdminMatch) -> str | None:
+def _at_hamlet(
+    hamlet: Hamlet, raw: str, stated: AdminMatch, area: OperatingArea, conflict: str | None
+) -> Location:
+    """Điểm của thôn có tên. Xã cũ bị chia thì xã là phần chứa thôn, và câu báo vẫn nêu cả hai phần."""
+    names = {stated.ward_code: stated.ward, **dict(stated.also)}
+    confidence = min(0.35 + 0.1 * stated.score, 0.7)
+    split = _split_note(stated, names[hamlet.commune_code]) if stated.also else None
+    if split is not None:
+        confidence = min(confidence, SPLIT_CONFIDENCE)
+    if conflict is not None:
+        confidence = min(confidence, UNPLACED_CONFIDENCE)
+    return Location(
+        raw_text=raw,
+        lat=hamlet.lat,
+        lon=hamlet.lon,
+        commune_code=hamlet.commune_code,
+        commune_name=names[hamlet.commune_code],
+        province_name=stated.province,
+        old_admin_text=stated.old_text,
+        resolution=R.THON_TO,
+        confidence=round(confidence, 2),
+        uncertainty_m=HAMLET_RADIUS_M,
+        in_area=area.contains(hamlet.lat, hamlet.lon),
+        doubt_vi=" ".join(d for d in (conflict, split) if d is not None)[:DOUBT_MAX_CHARS] or None,
+    )
+
+
+def _split_note(stated: AdminMatch, by_hamlet: str | None = None) -> str | None:
     if not stated.also or stated.old_text is None:
         return None
     old_ward = stated.old_text.split(",")[0]
     names = " và ".join((stated.ward, *(name for _, name in stated.also)))
+    if by_hamlet is not None:
+        return f"{old_ward} cũ nay chia cho {names}: theo tên thôn thì là {by_hamlet}."
     return f"{old_ward} cũ nay chia cho {names}: hỏi tên thôn để biết xã nào."
 
 

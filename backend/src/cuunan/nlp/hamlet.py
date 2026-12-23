@@ -6,6 +6,7 @@ Dùng ở bước định vị (``geo/locate.py``: tin có nêu thôn không, th
 
 from __future__ import annotations
 
+import itertools
 import re
 import unicodedata
 from collections.abc import Sequence
@@ -98,6 +99,10 @@ _NAME_START_ASCII = _SOFT_ASCII | frozenset(
     }
 )
 _TOKEN = re.compile(r"\w+|[^\w\s]")
+# "K'mar", "M'Đrắk" là một tiếng
+_WHOLE_WORD = re.compile(r"[^\W_]+(?:['’‘`´][^\W_]+)*")
+_WORD_OR_PUNCT = re.compile(rf"{_WHOLE_WORD.pattern}|[^\w\s]")
+_APOSTROPHES = re.compile(r"['’‘`´]")
 
 
 def mask_contacts(text: str) -> str:
@@ -195,6 +200,38 @@ def is_marker_word(word: str) -> bool:
     low = unicodedata.normalize("NFC", word).lower()
     plain = fold(low)
     return low == plain or low == _MARKER_VI.get(plain, plain)
+
+
+def hamlet_name_key(label: str) -> str:
+    """Tên thôn ở dạng tra danh bạ: bỏ từ chỉ loại, dấu, dấu nháy và khoảng trắng. "Buôn Ea K'mar" → "eakmar"."""
+    words = [_plain_word(w) for w in _WHOLE_WORD.findall(label)]
+    _, rest = _split_marker(words)
+    return "".join(rest or words)
+
+
+def words_after_markers(text: str, size: int = 5) -> list[tuple[str, ...]]:
+    """Các tiếng đã gấp đứng ngay sau mỗi chữ "thôn", "buôn", "khu phố"..., dừng ở dấu câu.
+
+    Không che tên người như ``hamlet_tokens``: chỉ dùng để tra danh bạ trong máy, không đưa vào truy vấn trực tuyến.
+    """
+    toks = _WORD_OR_PUNCT.findall(_GLUED.sub(r"\1 \2", unicodedata.normalize("NFC", text)))
+    folded = [_plain_word(t) for t in toks]
+    out = []
+    for i in range(len(toks)):
+        for marker, _ in _HAMLET_MARKERS:
+            j = i + len(marker)
+            if tuple(folded[i:j]) == marker and all(is_marker_word(t) for t in toks[i:j]):
+                name = list(itertools.takewhile(lambda w: w[:1].isalnum(), folded[j : j + size]))
+                if name:
+                    out.append(tuple(name))
+                break
+    return out
+
+
+def _plain_word(word: str) -> str:
+    """Bỏ dấu và dấu nháy; số viết gọn ("04" → "4")."""
+    plain = _APOSTROPHES.sub("", fold(word))
+    return str(int(plain)) if plain.isdigit() else plain
 
 
 def _letters(text: str) -> int:
