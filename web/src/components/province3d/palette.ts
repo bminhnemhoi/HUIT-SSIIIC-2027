@@ -9,3 +9,6 @@ export const ROUTE_TONE = { safe: "#a9f0cd", short: "#f0a58a", house: "#a9f0cd",
 export const SKY = { top: "#5f8abb", horizon: "#dfe3e2", fog: "#a9bac9" } as const;
 /** Hướng nắng (đông, bắc, lên): mặt trời ở tây nam, cao khoảng 36 độ. */
 export const SUN: [number, number, number] = [-0.66, -0.47, 0.59];
+
+/** Màu lót dưới ảnh vệ tinh trong lúc ảnh chưa tải tới. */
+export const GROUND_TONE = { land: "#56603f", water: "#3b4a45" } as const;

@@ -5,6 +5,7 @@ import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/co
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, shapeAt, shapesOf } from "../src/components/nation3d/scope.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
+import { imageryTileSize } from "../src/components/province3d/map-style.ts";
 
 /** Ghi một ô nhà đúng định dạng ở đầu data/tools/vn3d/houses.py. */
 function tile(list) {
@@ -187,4 +188,8 @@ test("ảnh danh thắng: tệp có thật, đủ tác giả, giấy phép mở 
     assert.match(p.giay_phep, /^(CC0|CC BY(-SA)? \d\.\d|Public domain)$/, id);
     assert.match(p.trang_goc, /^https:\/\/commons\.wikimedia\.org\/wiki\//, id);
   }
+});
+
+test("ảnh vệ tinh: màn hình càng dày điểm ảnh thì ô càng nhỏ, có chặn hai đầu", () => {
+  assert.deepEqual([0.5, 1, 1.5, 2, 3].map(imageryTileSize), [256, 256, 171, 128, 128]);
 });

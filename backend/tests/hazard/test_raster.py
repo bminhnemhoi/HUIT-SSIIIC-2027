@@ -102,6 +102,18 @@ def test_polygon_lands_on_the_right_place_and_keeps_holes():
     assert (east - west) * 111_320 * np.cos(np.radians(12.985)) == pytest.approx(800, abs=150)
 
 
+@pytest.mark.parametrize("cells", [(1, 1), (1, 2), (2, 2)])
+def test_small_flood_keeps_its_whole_area(cells):
+    row, col = pixel_of(*WET)
+    win = Window(ORIGIN, 20, row - 50, row + 50, col - 50, col + 50)
+    small, big = np.zeros(win.shape, np.bool_), np.zeros(win.shape, np.bool_)
+    small[40 : 40 + cells[0], 40 : 40 + cells[1]] = True
+    big[30:70, 30:70] = True
+    each = polygonize(big, win).area / 1600
+    # một ô nhỏ phải rộng bằng một ô trong vùng lớn, không mất góc thành tam giác
+    assert polygonize(small, win).area == pytest.approx(cells[0] * cells[1] * each, rel=0.03)
+
+
 def test_coarse_cell_needs_enough_share():
     mask = np.zeros((20, 25), np.bool_)
     mask[:10, :8] = True  # 80% của ô đầu

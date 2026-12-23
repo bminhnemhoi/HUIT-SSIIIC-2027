@@ -1,6 +1,6 @@
 # Bản chụp thiên tai cho chế độ OFFLINE
 
-Số liệu THẬT tải ngày 22/12/2026 (giờ tải nằm ở `fetched_at` trong từng tệp), không phải dữ liệu tổng hợp, không có dữ liệu
+Số liệu THẬT tải ngày 22/12/2026, riêng lớp ngập chụp lại ngày 23/12/2026 (giờ tải nằm ở `fetched_at` trong từng tệp), không phải dữ liệu tổng hợp, không có dữ liệu
 cá nhân. API `GET /api/hazards` dùng các tệp này khi không gọi được mạng và luôn dán nhãn `cached`. Chụp lại:
 `cd backend && uv run python -m cuunan.hazard.snapshot`.
 

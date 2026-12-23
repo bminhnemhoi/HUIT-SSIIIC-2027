@@ -66,7 +66,7 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
     s.key = key;
     s.state = "loading";
     loading++;
-    fetch(url(l.z, x, y), { signal: abort.signal })
+    fetch(url(l.z, x, y), { signal: abort.signal, priority: "low" })
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
       .then((bmp) => {
@@ -90,7 +90,7 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
     while (probe && surveying < SURVEY_LOADING && queue.length) {
       const t = queue.shift()!;
       surveying++;
-      fetch(url(SURVEY_Z, t.x, t.y), { signal: abort.signal })
+      fetch(url(SURVEY_Z, t.x, t.y), { signal: abort.signal, priority: "low" })
         .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
         .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
         .then((bmp) => {

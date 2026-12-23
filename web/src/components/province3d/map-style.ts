@@ -10,6 +10,21 @@ const sharpUrl = (z: number | string, x: number | string, y: number | string) =>
 /** Ô ảnh vệ tinh nét để phủ mái nhà; không có khóa thì không có. */
 export const imageryUrl = ARCGIS_KEY ? sharpUrl : undefined;
 
+export const ROUGH_SOURCE = "anh-tho";
+export const CREDIT = "Powered by Esri | Esri, Vantor, Earthstar Geographics";
+/** Cỡ ô ảnh theo độ phóng màn hình: màn 150% cần ảnh dày hơn 1,5 lần, nếu không thì ảnh bị kéo giãn thành mờ. */
+export const imageryTileSize = (dpr: number) => Math.round(256 / Math.min(Math.max(dpr, 1), 2));
+/** Hai nguồn ảnh vệ tinh: bản thô rất ít ô nên hiện trước, bản nét tải xong thì phủ lên. Esri chỉ có mức 19 ở vài thành phố nên dừng ở 18. */
+export function imagerySources(sharpId: string, minzoom = 0): StyleSpecification["sources"] {
+  if (!imageryUrl) return {};
+  const tiles = [sharpUrl("{z}", "{x}", "{y}")];
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio;
+  return {
+    [ROUGH_SOURCE]: { type: "raster", tiles, tileSize: 512, minzoom, maxzoom: 13 },
+    [sharpId]: { type: "raster", tiles, tileSize: imageryTileSize(dpr), minzoom, maxzoom: 18, attribution: CREDIT },
+  };
+}
+
 /** Địa hình, ảnh nền và ranh phường. Ảnh lưu sẵn luôn nằm dưới ảnh nét, nên mất mạng vẫn còn nền. */
 export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: string): StyleSpecification {
   const [w, s, e, n] = meta.baseBounds;
@@ -39,16 +54,7 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
     version: 8,
     sources: {
       nen: { type: "image", url: `${base}${DATA_URL}/base.webp`, coordinates: [[w, n], [e, n], [e, s], [w, s]] },
-      ...(ARCGIS_KEY && {
-        [SHARP_SOURCE]: {
-          type: "raster" as const,
-          tiles: [sharpUrl("{z}", "{x}", "{y}")],
-          tileSize: 256,
-          // Esri không có mức 19 ở vùng này (trả 404): dừng ở 18, khoảng 0,6 m mỗi điểm ảnh.
-          maxzoom: 18,
-          attribution: "Powered by Esri | Esri, Vantor, Earthstar Geographics",
-        },
-      }),
+      ...imagerySources(SHARP_SOURCE),
       dem,
       "dem-bong": dem,
       duong: { type: "geojson", data: `${base}${DATA_URL}/roads.geojson` },
@@ -69,7 +75,7 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
     layers: [
       { id: "dat", type: "background", paint: { "background-color": t["map-paper"] } },
       { id: "nen", type: "raster", source: "nen", paint: tone },
-      ...(ARCGIS_KEY ? [{ id: SHARP_SOURCE, type: "raster" as const, source: SHARP_SOURCE, paint: tone }] : []),
+      ...(ARCGIS_KEY ? [ROUGH_SOURCE, SHARP_SOURCE].map((id) => ({ id, type: "raster" as const, source: id, paint: tone })) : []),
       {
         id: "bong-nui",
         type: "hillshade",
