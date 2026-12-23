@@ -3,7 +3,7 @@
 **Ngày**: 2026-12-10 | **Plan**: [../plan.md](../plan.md) | **Đối chiếu mã**: commit `f79e2cc`; mục 1–3 viết lại theo C2 ngày
 23/12/2026 (Vai A quyết; Claude, Minh chưa rà câu chữ)
 
-F08 không thêm đầu nối HTTP mới. Hợp đồng gồm (1) hàm định vị mà bước trích xuất và lõi điều phối gọi, (2) khối
+F08 thêm một đầu nối HTTP, chỉ đọc (mục 5). Hợp đồng còn gồm (1) hàm định vị mà bước trích xuất và lõi điều phối gọi, (2) khối
 `location` trong dữ liệu sự vụ mà bàn trực đọc, (3) lệnh ghim vị trí sẵn có. Mọi ví dụ là dữ liệu tổng hợp.
 
 ## 1. Hàm trong `backend/src/cuunan/geo/`
@@ -105,3 +105,28 @@ thấy nó (F26).
 (cán bộ chọn ứng viên, hệ thống không tự áp), `set_location(..., source="goi_y_dia_chi")`, luật POL-007, lệnh
 `cuunan-geo-check`. Nhánh đã gộp ngày 18/12/2026 (PR #162); ứng viên được chọn đi qua cùng `Location` và mang `uncertainty_m` theo cấp của
 ứng viên.
+
+## 5. `GET /api/incidents/{incident_id}/search-area` (T046)
+
+Chỉ đọc, quyền `incident.read`, không ghi nhật ký. Không giúp được thì `available = false` kèm `why_not_vi`, các khóa khác là `null`
+hoặc rỗng. Ví dụ với tin tổng hợp "xã Hòa Thịnh, tỉnh Đắk Lắk" (lược bớt):
+
+```json
+{
+  "available": true,
+  "clue": "xa_moi",
+  "clue_vi": "Tin chỉ nêu tên xã mới: tính từ tâm xã.",
+  "ask_vi": "Hỏi tên thôn và tên xã cũ, hoặc nhờ gửi vị trí trên điện thoại.",
+  "note_vi": "Gợi ý theo số nhà nhìn từ vệ tinh, không phải vị trí đã xác minh. …",
+  "first_km2": 4.7,
+  "next_km2": 8.6,
+  "places": [
+    { "name_vi": "Quanh khu Mỹ Điền", "lat": 12.9, "lon": 109.2, "plus_code": "…", "houses": 174, "area_km2": 0.3, "share": 0.03 }
+  ],
+  "geojson": { "type": "FeatureCollection", "features": ["…"] }
+}
+```
+
+- `geojson` có hai đối tượng, `properties.part` là `tim_truoc` và `tim_tiep`; các ô liền nhau trên một hàng đã gộp thành hình chữ nhật.
+- `share` là phần trọng số của nơi đó trên cả vùng, không phải xác suất. Không hiện nó như xác suất.
+- Nơi hiện vùng này phải hiện nguyên văn `note_vi` và nguồn "Số nhà: Microsoft Building Footprints (CDLA-Permissive-2.0)".

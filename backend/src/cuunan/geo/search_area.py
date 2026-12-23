@@ -8,7 +8,7 @@ Tin nêu tên xã cũ thì tính từ tâm xã cũ và thang ngắn; chỉ nêu 
 nhẹ: đủ một nửa tổng trọng số là phần tìm trước, đủ chín phần mười là phần tìm tiếp. Đó là phần của trọng số, không phải xác suất
 đã kiểm: trên địa chỉ thật ở các tỉnh giữ riêng, hai phần cộng lại chứa khoảng bảy trong mười nhà (``eval/geo/README.md``).
 
-Không dùng ở hai chỗ, vì phép đo cho thấy không hơn vòng tròn: tin đã có điểm của thôn, và xã nhỏ.
+Không dùng khi tin đã có điểm của thôn hay khi xã nhỏ: ở đó phép đo không cho thấy nó hơn vòng tròn (F08 research R-12).
 
 Kết quả chỉ để người trực và đội xem. Nó không đổi vị trí, mức ưu tiên hay đề xuất điều đội.
 """

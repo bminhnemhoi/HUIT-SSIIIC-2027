@@ -161,7 +161,6 @@ def _incident(client, text):
 
 def test_api_returns_places_and_shapes(client):
     incident = _incident(client, "Cứu! 3 người kẹt trên mái, " + NEW)
-    before = client.app.state.center.ledger.head
     body = client.get(f"/api/incidents/{incident}/search-area", headers=CHI_HUY).json()
     assert body["available"] is True
     assert body["clue"] == "xa_moi"
@@ -178,7 +177,14 @@ def test_api_returns_places_and_shapes(client):
         for (r,) in parts["tim_truoc"]["coordinates"]
     )
     assert drawn == pytest.approx(body["first_km2"], abs=0.1)
-    assert client.app.state.center.ledger.head == before  # chỉ đọc, không ghi gì
+
+
+def test_asking_changes_nothing(client):
+    center = client.app.state.center
+    incident = _incident(client, "Cứu! 3 người kẹt trên mái, " + NEW)
+    before = center.incident(incident).model_dump(), center.ledger.head
+    assert client.get(f"/api/incidents/{incident}/search-area", headers=DOI).json()["available"] is True
+    assert (center.incident(incident).model_dump(), center.ledger.head) == before
 
 
 @pytest.mark.parametrize(
