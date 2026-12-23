@@ -28,7 +28,9 @@ from cuunan.fusion.evidence import (
     refresh_zone_evidence,
     verification_status,
 )
+from cuunan.fusion.rain import RainCache
 from cuunan.geo import FloodLayer
+from cuunan.service import CommandCenter
 from tests.conftest import T0
 from tests.test_dedup import _req
 from tests.test_triage import _inc
@@ -448,3 +450,102 @@ def test_synthetic_flood_zone_labelled_and_not_counted(center):
     assert "dữ liệu tổng hợp" in zone.source
     assert zone.weight == 0
     assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0
+
+
+# --- F10 US6, T027 và T033 (AC-F10-15): bằng chứng mưa từ bản lưu. Số mưa trong tệp thử là số dựng.
+
+
+def _rain_file(tmp_path, mm: float, *, commune: str = "22276"):
+    path = tmp_path / "mua.json"
+    path.write_text(
+        json.dumps(
+            {
+                "provider": "nguồn thử",
+                "licence": "dữ liệu dựng",
+                "cached_at": "2026-12-24T01:00:00+07:00",
+                "communes": {
+                    commune: [
+                        {
+                            "start": (T0 - timedelta(hours=2)).isoformat(),
+                            "end": (T0 + timedelta(hours=4)).isoformat(),
+                            "mm": mm,
+                        }
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _rain_evidence(tmp_path, mm: float, *, at=T0, commune: str = "22276"):
+    rain = RainCache.load(_rain_file(tmp_path, mm, commune=commune), threshold_mm=50)
+    req = _req("r1", at=at)
+    inc = new_incident(req)
+    inc.evidence = evidence_for_report(inc, req, FloodLayer([], "rong"), at, rain=rain)
+    return inc, [e for e in inc.evidence if e.type == EvidenceType.MUA]
+
+
+def test_cached_rain_evidence(tmp_path):
+    inc, [ev] = _rain_evidence(tmp_path, 120)
+    assert ev.weight > 0
+    assert "bản lưu mưa" in ev.source
+    assert "24/12/2026" in ev.source  # thời điểm lưu
+    assert "120" in ev.detail
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 1.0
+
+
+@pytest.mark.parametrize(
+    "case",
+    [{"mm": 50}, {"mm": 120, "at": T0 + timedelta(hours=5)}, {"mm": 120, "commune": "99999"}],
+    ids=["khong_vuot_nguong", "ngoai_khung_gio", "xa_khac"],
+)
+def test_no_rain_evidence_without_a_covering_reading_over_threshold(tmp_path, case):
+    inc, found = _rain_evidence(tmp_path, case.pop("mm"), **case)
+    assert found == []
+    assert credibility(inc)[1]["khop_hiem_hoa"] == 0.0
+
+
+def test_moving_to_another_commune_replaces_rain_evidence(tmp_path):
+    rain = RainCache.load(_rain_file(tmp_path, 120), threshold_mm=50)
+    inc, req = new_incident(_req("r1")), _req("r1")
+    inc.evidence = evidence_for_report(inc, req, FloodLayer([], "rong"), T0, rain=rain)
+    inc.location = inc.location.model_copy(update={"commune_code": "99999"})
+
+    assert refresh_zone_evidence(inc, FloodLayer([], "rong"), T0, "vị trí ghim", rain=rain) is True
+    [old] = [e for e in inc.evidence if e.type == EvidenceType.MUA]
+    assert old.active is False
+    assert old.weight == 0.0
+
+
+def test_intake_adds_rain_evidence_from_the_configured_cache(settings, clock, tmp_path):
+    text = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người"
+    plain = CommandCenter(settings, use_configured_client=False, clock=clock)
+    commune = plain.incident(plain.ingest(text, Channel.ZALO).incident_id).location.commune_code
+    now = clock()
+    path = tmp_path / "mua.json"
+    path.write_text(
+        json.dumps(
+            {
+                "provider": "nguồn thử",
+                "licence": "dữ liệu dựng",
+                "cached_at": now.isoformat(),
+                "communes": {
+                    commune: [
+                        {
+                            "start": (now - timedelta(hours=3)).isoformat(),
+                            "end": (now + timedelta(hours=3)).isoformat(),
+                            "mm": 130,
+                        }
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    wet = CommandCenter(
+        settings.model_copy(update={"rainfall_file": path}), use_configured_client=False, clock=clock
+    )
+    inc = wet.incident(wet.ingest(text, Channel.ZALO).incident_id)
+    assert [e.type for e in inc.evidence].count(EvidenceType.MUA) == 1

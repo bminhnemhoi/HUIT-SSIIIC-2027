@@ -537,7 +537,7 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-12 | Đạt | `backend/tests/test_sources.py::test_relatives_only_capped_at_two_sources` | — |
 | AC-F10-13 | Đạt | `backend/tests/test_sources.py::test_identical_text_counts_once`; `backend/tests/test_sources.py::test_detail_says_why_a_message_did_not_add_a_source` (lý do nằm ở `source_tally.excluded` của chi tiết sự vụ; tin dưới 6 từ, không tính nhãn hệ thống và số điện thoại, không so trùng chữ) | — |
 | AC-F10-14 | Đạt | `backend/tests/test_sources.py::test_burst_from_new_numbers_labelled_dong_loat` (cập nhật 24/12, Claude, Minh chưa rà) | Nhãn trên bàn trực (Vai D) |
-| AC-F10-15 | Chưa | — | T027, T032, T033 |
+| AC-F10-15 | Một phần | `backend/tests/test_evidence.py::test_cached_rain_evidence`; `backend/tests/test_evidence.py::test_intake_adds_rain_evidence_from_the_configured_cache` (dữ liệu dựng) | T029, T032: kiểm điều khoản và lưu sẵn mưa thật |
 | AC-F10-16 | Một phần | `backend/src/cuunan/fusion/evidence.py:39-48` không sinh bằng chứng khi điểm nằm ngoài mọi đa giác và không có bằng chứng phủ định; lớp chưa có khái niệm vùng phủ (`backend/src/cuunan/geo/coords.py:58-93`); chưa có kiểm thử | T026, T031 |
 | AC-F10-17 | Một phần | `backend/tests/test_api.py::test_callback_with_four_questions` (cập nhật 23/12, Claude, Minh chưa rà) | T041: ô ghi có bốn câu cố định |
 | AC-F10-18 | Chưa | — | T037, T042 |
