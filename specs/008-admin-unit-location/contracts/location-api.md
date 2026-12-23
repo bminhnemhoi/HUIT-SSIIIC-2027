@@ -26,18 +26,19 @@ def locate(
   `resolution = khong_ro` thì không có `commune_code`, `commune_name`, `province_name`, `old_admin_text` (T036).
 
 ```python
-# backend/src/cuunan/domain/models.py
+# backend/src/cuunan/geo/precision.py (T016)
 PRECISE_MAX_M = 100.0
-class Location:
-    def known_within(self, radius_m: float) -> bool: ...
+def uncertainty_m(loc: Location) -> float | None: ...  # Location.uncertainty_m nếu có, không thì số dự phòng ở bảng
+def is_precise(loc: Location, radius_m: float) -> bool: ...
 ```
 
-| Đầu vào | `uncertainty_m` | `known_within(800)` |
+| Đầu vào | `uncertainty_m` | `is_precise(…, 800)` |
 |---|---|---|
 | Không có tọa độ | `None` | `False` |
 | "nha o 13.0712, 109.2156" | `50.0` | `True` |
 | Thiết bị báo sai số 3.000 m | `3000.0` | `False` |
 | "so nha 12 xa Hoa Thinh" (tọa độ là tâm xã) | `7119.0` | `False` |
+| Sự vụ mở từ sổ hộ, tọa độ thật của căn nhà | `30.0` | `True` |
 
 Người gọi: `fusion/dedup.py` (T019), `fusion/evidence.py` (F10). `service/views.py` tính cờ `precise`;
 `reports/cap.py` dùng `uncertainty_m` làm bán kính vùng tròn.

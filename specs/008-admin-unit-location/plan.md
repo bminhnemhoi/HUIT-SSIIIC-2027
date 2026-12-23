@@ -157,7 +157,7 @@ specs/008-admin-unit-location/
 backend/src/cuunan/geo/locate.py            # T036: không rõ thì không mang mã xã; T008: Plus Code đầy đủ, chặn mã ngắn xa; GĐ1 T027: xã theo ranh giới
 backend/src/cuunan/geo/admin.py             # T012: tên tỉnh trơn không khớp phường trùng tên
 backend/src/cuunan/geo/pluscode.py          # T008: sửa ví dụ sai trong chú thích
-backend/src/cuunan/domain/models.py         # T016: Location.uncertainty_m, known_within() (thay geo/precision.py, C2)
+backend/src/cuunan/geo/precision.py         # T016: uncertainty_m(), is_precise(), đọc bán kính ghi sẵn trên Location (C2)
 backend/src/cuunan/geo/boundaries.py        # (mới) GĐ1 T027: nạp ranh giới xã, tra xã theo điểm
 backend/src/cuunan/geo/evaluate.py          # (mới) GĐ1 T023: lệnh đo trên danh sách giữ riêng
 backend/src/cuunan/config.py                # T008, T016: ba tham số mới ở bảng Tham số
@@ -180,7 +180,7 @@ data/reference/communes.geojson             # (mới) GĐ1 T026
 
 **Quyết định cấu trúc**: mọi logic vị trí ở `geo/` đúng `docs/kien-truc/README.md` mục 2 (dòng `geo/`: "đơn vị hành
 chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập"). Bán kính bất định nằm ngay trên `Location`
-(`uncertainty_m`, hỏi qua `known_within()`; đổi 23/12/2026 theo hợp đồng C2, thay `geo/precision.py`) để `views.py`,
+(`uncertainty_m`, hợp đồng C2) và hỏi qua `is_precise()` ở `geo/precision.py`, để `views.py`,
 `dedup.py`, `evidence.py` và (F17) `reports/cap.py` cùng dùng một số, thay cho ba bảng bán kính đang lệch nhau. Không
 tạo mô-đun mới ngoài `geo/`.
 

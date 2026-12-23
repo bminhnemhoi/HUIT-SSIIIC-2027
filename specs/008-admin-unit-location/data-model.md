@@ -48,8 +48,9 @@ Bất biến của bước định vị (GĐ0, khóa bằng kiểm thử T013):
 | Tâm xã, kể cả khi tin nêu số nhà hay thôn | bán kính tương đương của xã, √(diện tích / π) (`OperatingArea.radius_of`) | `false` |
 
 `uncertainty_m` ghi vào `Location` lúc định vị, không suy lại từ `resolution`. Nơi cần biết điểm có đủ chính xác cho việc
-của mình không thì hỏi `Location.known_within(radius_m)`: bước gộp hỏi theo 800 m (cùng số liên lạc: 100 m), bằng chứng
-vùng ngập hỏi theo 100 m. Bản ghi cũ chưa có bán kính thì chỉ `toa_do` được coi là đã biết (research.md R-04, R-07).
+của mình không thì hỏi `is_precise(loc, radius_m)` ở `geo/precision.py`: bước gộp hỏi theo 800 m (cùng số liên lạc: 100 m),
+bằng chứng vùng ngập hỏi theo 100 m. Bản ghi cũ chưa có bán kính thì `uncertainty_m()` cho 100 m với `toa_do` và 3.000 m với
+các nhãn khác (research.md R-04, R-07).
 
 ## 4. Khối `location` của dữ liệu sự vụ (`backend/src/cuunan/service/views.py:25-34`)
 

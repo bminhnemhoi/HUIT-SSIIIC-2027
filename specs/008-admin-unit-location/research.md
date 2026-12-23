@@ -87,14 +87,14 @@ từng tin.]
 > **Đã thay bằng hợp đồng C2 (Vai A quyết ngày 23/12/2026).** `Location` mang sẵn `uncertainty_m` và `in_area`: bán kính
 > ghi lúc định vị theo nguồn tọa độ, không tính lại theo độ phân giải. GPS, cặp số, link bản đồ 50 m; Plus Code nửa
 > đường chéo ô, ít nhất 15 m; cán bộ trực ghim 30 m; vị trí thiết bị báo đúng độ chính xác của nó; tâm xã bằng bán kính
-> tương đương của xã (`OperatingArea.radius_of`, Xã Hòa Thịnh 7.119 m). Không có `geo/precision.py`: câu hỏi "điểm này
-> có đủ chính xác không" là `Location.known_within(radius_m)` ở `domain/models.py`, và cờ `precise` gửi web dùng ngưỡng
-> `PRECISE_MAX_M` = 100 m (`service/views.py`). Vòng 3 km cố định bỏ, vì F12 đã vẽ theo `uncertainty_m`. Các gạch đầu
+> tương đương của xã (`OperatingArea.radius_of`, Xã Hòa Thịnh 7.119 m). Câu hỏi "điểm này có đủ chính xác không" nằm ở một
+> chỗ, `is_precise(loc, radius_m)` của `geo/precision.py` (PR #226): so bán kính, không xét nhãn, vì sự vụ mở từ sổ hộ mang
+> nhãn số nhà với tọa độ thật của căn nhà (30 m). Cờ `precise` gửi web dùng ngưỡng `PRECISE_MAX_M` = 100 m. Vòng 3 km cố định bỏ, vì F12 đã vẽ theo `uncertainty_m`. Các gạch đầu
 > dòng dưới đây giữ lại làm lịch sử.
 >
 > Bước gộp (T019) và bằng chứng vùng ngập (F10) trước đó vẫn hỏi nhãn độ phân giải, nên sai theo hai hướng: hai vị trí
 > điện thoại sai 3 km vẫn bị coi là "cách nhau 1.500 m", và "số nhà 12 xã Hòa Thịnh" (tọa độ là tâm xã) vẫn được tính là
-> khớp vùng ngập. Nay cả hai hỏi `known_within`. Phát lại S1–S4 không đổi số gộp nào vì trong bốn kịch bản không
+> khớp vùng ngập. Nay cả hai hỏi `is_precise`. Phát lại S1–S4 không đổi số gộp nào vì trong bốn kịch bản không
 > tin nào kèm vị trí thiết bị có sai số lớn.
 >
 > Vòng chứa điểm hộ thật của S1 (SC-004), tính trên từng tin giải được vị trí, bỏ các tin có nhãn chỉ là tâm xã: bán kính
@@ -122,6 +122,12 @@ từng tin.]
   thật; hàm trên sẽ báo bán kính cấp xã, tức là nói quá độ bất định. Đó là phía an toàn; GĐ1 lưu bán kính tường minh.
 - **Phương án đã cân nhắc**: thêm trường `uncertainty_m` vào `Location` ngay (đổi hợp đồng qua F01 trước giờ đóng
   băng): để GĐ1; chỉ sửa bảng ở web: bị loại vì bước gộp và CAP vẫn sai.
+- **Cập nhật 23/12/2026 (T016, T019, `aae14a09`)**: `Location.uncertainty_m` đã có từ khi gộp nhánh địa chỉ, nên hai hàm
+  đọc trường đó trước; 100 m và 3000 m chỉ là số dự phòng cho vị trí không ghi bán kính. Lỗi thật được sửa: vị trí thiết
+  bị sai số tới 5 km (F08 T029) vẫn là `toa_do`, nên bước gộp từng coi là điểm chính xác, vừa cộng điểm "cách nhau 0 m"
+  vừa loại cặp cùng hộ vì xa quá 800 m. Phát lại S1 chỉ bằng quy tắc, trước và sau giống hệt nhau [Đã đo: S1, tập phát
+  triển, 77 tin]: gộp theo cặp precision 0,958, recall 0,590, F1 0,730. S1 không có ghim sai số lớn, nên số này chỉ
+  chứng minh không hồi quy; tác dụng của bản sửa nằm ở kiểm thử.
 
 ## R-05. Tọa độ ngoài địa bàn: chia việc
 

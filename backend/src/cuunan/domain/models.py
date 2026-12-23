@@ -120,9 +120,6 @@ class RawMessage(Strict):
         return v
 
 
-# F08 (AC-F08-18): bán kính bất định tối đa để coi tọa độ là một điểm đã biết. Tâm xã (kể cả nhãn thôn, số nhà) không
-# bao giờ đạt mức này (AC-F08-17).
-PRECISE_MAX_M = 100.0
 _SUB_COMMUNE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA, LocationResolution.THON_TO})
 
 
@@ -164,18 +161,6 @@ class Location(Strict):
     def usable(self) -> bool:
         """Vị trí đủ để điều đội tới (có tọa độ trong địa bàn, tối thiểu cấp thôn/tổ)."""
         return self.lat is not None and self.in_area is not False and self.resolution in _SUB_COMMUNE
-
-    def known_within(self, radius_m: float) -> bool:
-        """Tọa độ có cho biết chỗ cần cứu tới mức ``radius_m`` mét không (hợp đồng C2).
-
-        Hỏi bán kính, không hỏi nhãn: "số nhà 12 xã Hòa Thịnh" mang tọa độ tâm xã, còn vị trí điện thoại báo có thể sai
-        vài km mà vẫn là ``toa_do``. Bản ghi cũ chưa có bán kính thì theo nhãn, như ``reports/cap.py``.
-        """
-        if self.lat is None:
-            return False
-        if self.uncertainty_m is None:
-            return self.resolution == LocationResolution.TOA_DO
-        return self.uncertainty_m <= radius_m
 
 
 class ExtractedRequest(Strict):

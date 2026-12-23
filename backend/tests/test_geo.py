@@ -4,10 +4,11 @@ from dataclasses import replace
 import pytest
 
 from cuunan.domain.enums import LocationResolution
-from cuunan.domain.models import PRECISE_MAX_M, Location, ReportedLocation
+from cuunan.domain.models import Location, ReportedLocation
 from cuunan.geo import AdminResolver, FloodLayer, find_coordinates, haversine_m, locate, pluscode
 from cuunan.geo.admin import _COMMON_WORD_NAMES, _clean, _vau_rows, convert_address
-from cuunan.service.views import is_precise
+from cuunan.geo.precision import PRECISE_MAX_M, is_precise
+from cuunan.service.views import shown_as_precise
 
 
 @pytest.fixture(scope="module")
@@ -351,8 +352,8 @@ def test_uncertainty_follows_coordinate_source(resolver, text, reported, radius,
     loc = locate(text, resolver, reported=reported)
     assert loc.resolution == LocationResolution.TOA_DO
     assert loc.uncertainty_m == radius
-    assert is_precise(loc) is precise
-    assert loc.known_within(PRECISE_MAX_M) is precise
+    assert shown_as_precise(loc) is precise
+    assert is_precise(loc, PRECISE_MAX_M) is precise
 
 
 @pytest.mark.parametrize(
@@ -370,12 +371,12 @@ def test_commune_centroid_is_never_a_known_point(resolver, text, resolution):
     assert loc.resolution == resolution
     assert (loc.lat, loc.lon) == (centre.lat, centre.lon)
     assert loc.uncertainty_m == round(resolver.area.radius_of("22276")) >= 3000
-    assert not is_precise(loc)
-    assert not loc.known_within(800)
+    assert not shown_as_precise(loc)
+    assert not is_precise(loc, 800)
 
 
-def test_unknown_location_is_never_known_within():
-    assert not Location().known_within(1_000_000)
+def test_unknown_location_is_never_precise():
+    assert not is_precise(Location(), 1_000_000)
 
 
 # ---- F08: Plus Code đầy đủ cho mọi nguồn tọa độ

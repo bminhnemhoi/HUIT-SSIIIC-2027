@@ -53,6 +53,7 @@ from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.fusion.semantic import SemanticMatcher, Signature
 from cuunan.geo.coords import haversine_m
+from cuunan.geo.precision import is_precise
 from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, normalize_for_match, tokens
 
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
@@ -760,13 +761,13 @@ def _same_commune(a: Location, b: Location) -> bool:
 def _distance_m(a: Location, b: Location, radius_m: float) -> float | None:
     """Khoảng cách, hoặc ``None`` khi nó không nói lên điều gì ở cỡ ``radius_m`` (F08 T019).
 
-    Cả hai điểm phải được biết tới cỡ đó (``Location.known_within``): hai số nhà cùng mang tọa độ tâm xã không "cách
+    Cả hai điểm phải được biết tới cỡ đó (``is_precise``): hai số nhà cùng mang tọa độ tâm xã không "cách
     nhau 0 m" (AC-F08-19), hai vị trí điện thoại sai 3 km không "cách nhau 1.500 m". Tọa độ ngoài địa bàn là vị trí gửi
     nhầm: không là bằng chứng gần hay xa, nên tin của hàng xóm có ghim đúng vẫn so được với sự vụ mang ghim sai.
     """
     if a.lat is None or b.lat is None or a.in_area is False or b.in_area is False:
         return None
-    if not (a.known_within(radius_m) and b.known_within(radius_m)):
+    if not (is_precise(a, radius_m) and is_precise(b, radius_m)):
         return None
     return haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0)
 
