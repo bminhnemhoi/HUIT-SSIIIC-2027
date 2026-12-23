@@ -123,6 +123,18 @@ class AudioVault:
                 raise AudioNotFoundError(ref)
             return rec.sha256
 
+    def mime(self, ref: str) -> str:
+        with self._lock:
+            rec = self._records.get(ref)
+            if rec is None:
+                raise AudioNotFoundError(ref)
+            return rec.mime
+
+    def is_purged(self, ref: str) -> bool:
+        with self._lock:
+            rec = self._records.get(ref)
+            return rec is None or rec.data is None
+
     def purge(self, ref: str) -> bool:
         """Xóa byte; True nếu vừa xóa, False nếu khóa lạ hoặc đã xóa từ trước."""
         with self._lock:

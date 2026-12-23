@@ -99,6 +99,7 @@ CATALOGUE = frozenset(
         "DSR:RESPONDED",
         "DSR:CONTACT_REVEALED",
         "DSR:CLOSED",
+        "AUDIO_PURGED",  # F20 T046 (AC-F20-21): quản trị xóa âm thanh gốc của một tin
         "EDIT_FIELDS",
         "AUTOMATION_STOP",
         "AUTOMATION_RESUME",
