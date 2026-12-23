@@ -49,6 +49,7 @@ _M_PER_DEG = 111_320.0
 # Vị trí người dân gửi kèm tin có độ chính xác kém hơn mức này thì không dùng: vòng như vậy rộng hơn cả một xã, tâm xã
 # theo lời người dân đáng tin hơn (bằng trần của ``Location.accuracy_m``).
 MAX_DEVICE_ACCURACY_M = 5000
+MIN_COMMUNE_SCORE = 1.0  # điểm bằng chứng tối thiểu của bộ giải để coi là người dân đã nêu xã
 
 
 def locate(
@@ -67,6 +68,8 @@ def locate(
         alt = resolver.resolve(text)
         if alt is not None and (admin is None or alt.score > admin.score):
             admin = alt
+    if admin is not None and admin.score < MIN_COMMUNE_SCORE:
+        admin = None  # chỉ trùng tên với huyện hay tỉnh: người dân chưa nêu xã, không được gắn xã ở nhánh nào (T036)
     base = {
         "raw_text": (hint or text)[:300],
         "commune_code": admin.ward_code if admin else None,
@@ -122,7 +125,7 @@ def locate(
             accuracy_m=accuracy,
         )
 
-    if admin is None or admin.score < 1:
+    if admin is None:
         return Location(**base, resolution=R.KHONG_RO, confidence=0.0)
 
     # Có xã. Có số nhà/thôn thì độ phân giải tốt hơn, NHƯNG tọa độ vẫn là tâm xã cho tới khi
