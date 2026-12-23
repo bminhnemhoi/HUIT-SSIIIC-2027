@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeout
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -52,6 +54,22 @@ class TextWriter(Protocol):
     def cloud(self) -> bool: ...
 
     def write(self, system: str, user: str) -> str: ...
+
+
+def call_with_timeout(
+    writer: TextWriter, system: str, user: str, timeout_s: float
+) -> tuple[str | None, str | None]:
+    """Gọi mô hình với thời hạn: (văn, ``None``) hoặc (``None``, mã lỗi). Dùng cho lý do xếp mức (F11), phân xử cặp (F09)."""
+    pool = ThreadPoolExecutor(max_workers=1)
+    fut = pool.submit(writer.write, system, user)
+    try:
+        return fut.result(timeout=timeout_s), None
+    except FuturesTimeout:
+        return None, "timeout"
+    except Exception:
+        return None, "model_error"
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 @dataclass(frozen=True)
