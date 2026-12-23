@@ -74,6 +74,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `danh-thang.json`
+
+- **Mục đích**: Vị trí, hướng, kích thước và nguồn của 39 danh thắng, công trình có mẫu 3D trên màn bản đồ 3D cả nước.
+- **Nguồn và mẫu hình**: Vị trí và nền công trình từ OpenStreetMap; chiều cao theo nguồn ghi trong trường `nguon` của từng nơi.
+- **Cách sinh**: Tổng hợp bằng `data/tools/blender_danh_thang/vi_tri.py`, kiểm bằng `data/tools/check_mau_3d.py`.
+- **Tổng hợp hay thật**: Vị trí thật. Chi tiết mặt đứng của mẫu 3D là minh họa dựng theo ảnh; nơi nào có số ước tính thì ghi ở `uoc_tinh`, `muc_uoc_tinh`.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Đã kiểm nền mẫu 3D so với nền công trình trên bản đồ; chưa có người thứ hai rà.
+- **Vai trò trong đánh giá**: Không dùng trong đánh giá, chỉ để hiển thị.
+- **Giấy phép**: ODbL 1.0 (© OpenStreetMap contributors) cho phần lấy từ OpenStreetMap.
+- **Giới hạn**: Chiều cao Tòa Thánh Tây Ninh, tháp Bái Đính và cột cờ Cà Mau còn khác nhau giữa các nguồn, chờ người chốt.
+
+---
+
 ## `dispatch_skills.json`
 
 - **Mục đích**: Bảng ánh xạ loại hiểm họa / nhóm dễ tổn thương sang kỹ năng đội cứu hộ yêu cầu của bước điều phối (F14 `T025`).

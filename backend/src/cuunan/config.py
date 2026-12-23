@@ -280,6 +280,13 @@ class Settings(BaseSettings):
     geo_breaker_cooldown_s: int = Field(default=300, ge=1)
     routing_provider: Literal["haversine", "goong"] = "haversine"
 
+    # --- Lớp thiên tai của bản đồ (GET /api/hazards): ngập, mưa, bão, sông. Chỉ gọi nguồn ngoài khi mode=ONLINE và cờ này
+    # bật; DEGRADED, OFFLINE dùng bộ đệm (<state_dir>/hazard_cache) và bản chụp data/reference/hazard_snapshot.
+    hazard_live: bool = True
+    hazard_timeout_s: float = Field(default=20.0, gt=0, le=120)
+    # Trần số ĐIỂM hỏi Open-Meteo mỗi ngày (UTC), dưới mức 10.000 của gói miễn phí (chỉ cho dùng phi thương mại)
+    hazard_open_meteo_daily_limit: int = Field(default=8000, ge=0)
+
     @property
     def geo_cache_file(self) -> Path:
         """Tính lúc dùng (không điền sẵn) để ``model_copy(update={"state_dir": ...})`` vẫn đúng."""
