@@ -49,6 +49,7 @@ from cuunan.geo import former_units  # noqa: E402
 from cuunan.geo.boundaries import CommuneMap  # noqa: E402
 from cuunan.geo.reading import WARD_TYPES, Reading, accent_key, read  # noqa: E402
 from cuunan.geo.reading import clean as _clean  # noqa: E402
+from cuunan.geo.spelling import Respeller  # noqa: E402
 from cuunan.nlp.normalize import has_diacritics  # noqa: E402
 
 
@@ -226,7 +227,8 @@ class AdminResolver:
         if aliases_csv is not None and aliases_csv.exists():
             self._load_aliases(aliases_csv)
         self._province_names = _province_names()
-        self._places: list[_Place] = self._build_gazetteer() if gazetteer and self._provinces else []
+        self._places, names = self._build_gazetteer() if gazetteer and self._provinces else ([], set())
+        self._respell = Respeller(names, _syllables() if names else ()).fix
         self._districts = frozenset(d for pl in self._places for d in pl.districts)
         old_provinces = frozenset(pl.old_province for pl in self._places if pl.old_province)
         self._gone_provinces = old_provinces - self._provinces
@@ -258,14 +260,16 @@ class AdminResolver:
         return frozenset(names)
 
     # ------------------------------------------------------------ danh bạ địa danh trong địa bàn
-    def _build_gazetteer(self) -> list[_Place]:
+    def _build_gazetteer(self) -> tuple[list[_Place], set[str]]:
+        """Danh bạ của địa bàn, và cách ghi còn dấu của mọi tên xã, huyện trong đó."""
         try:
             old_by_new = _converter_tables()["DICT_PROVINCE"]
             provinces = _vau_rows("SELECT DISTINCT provinceKey, provinceShort FROM admin_units")
         except Exception:  # dữ liệu gói thay đổi cấu trúc → chỉ mất tính năng tên trơn, không sập
-            return []
+            return [], set()
         syllables = _syllables()
         places: list[_Place] = []
+        names_seen: set[str] = set()
         for prov in provinces:
             if _clean(prov["provinceShort"]) not in self._provinces:
                 continue
@@ -285,6 +289,7 @@ class AdminResolver:
                     conv = _safe(convert_address, old_full)
                     if not _complete(conv) or not self._in_scope(conv.province):
                         continue
+                    names_seen.update((r["wardShort"], r["districtShort"]))
                     district, province = _clean(r["districtShort"]), _clean(r["provinceShort"])
                     districts = {district, *former_units.district_names(r["districtAlias"], syllables)}
                     match = self._with_heirs(
@@ -327,6 +332,7 @@ class AdminResolver:
                 (new_key,),
             ):
                 code = str(r["wardCode"])
+                names_seen.add(r["wardShort"])
                 place = _place(
                     r["wardShort"],
                     _clean(r["wardType"] or ""),
@@ -347,7 +353,7 @@ class AdminResolver:
                     provinces=frozenset({_clean(prov["provinceShort"])}),
                 )
                 places += [place] if place else []
-        return places
+        return places, names_seen
 
     def _with_heirs(self, match: AdminMatch) -> AdminMatch:
         """Ghi đủ các xã mới đã nhận một xã cũ bị chia, và chọn xã đang chứa tâm xã cũ.
@@ -480,6 +486,7 @@ class AdminResolver:
         Xếp hạng: trùng hẳn tên > tên bắt đầu bằng truy vấn > tên nằm trọn trong truy vấn (cộng điểm
         khi truy vấn có cả tên huyện/tỉnh cũ: "hoa thinh tay hoa") > truy vấn nằm trong tên.
         """
+        query = self._respell(query)
         q = _QUERY_TYPE_PREFIX.sub("", _clean(query)).strip()
         if len(q) < 2 or not self._places:
             return []
@@ -525,6 +532,7 @@ class AdminResolver:
 
     # ------------------------------------------------------------ giải
     def resolve(self, text: str) -> AdminMatch | None:
+        text = self._respell(text)  # "Cư Mgar", "BMT" về cách ghi của danh bạ
         hay = _clean(text)
         if not hay:
             return None
