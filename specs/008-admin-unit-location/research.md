@@ -18,6 +18,11 @@ tệp nào trong repo.
 
 ## R-02. Ngưỡng khôi phục Plus Code ngắn
 
+> **Vai A quyết ngày 23/12/2026**: giữ ngưỡng đang chạy, tối đa 3 lần bán kính cỡ xã của xã nêu trong tin, ít nhất
+> 5 km, không quá 33 km (đầu tệp `backend/src/cuunan/geo/locate.py`), thay cho 15 km cố định ở dưới. Lý do: xã có cỡ
+> rất khác nhau, một số cố định vừa quá rộng cho phường nhỏ vừa quá hẹp cho xã miền núi. Không thêm tham số
+> `plus_code_max_recover_km`. Mã lưu là mã đầy đủ (`pluscode.expand`), giữ đúng số ký tự người gửi đã cho.
+
 - **Quyết định**: sau `pluscode.recover(code, ref_lat, ref_lon)`, nếu khoảng cách từ điểm khôi phục tới điểm tham
   chiếu (tâm xã giải từ cùng tin) lớn hơn `plus_code_max_recover_km = 15` [Mục tiêu] thì bỏ mã: không dùng làm tọa
   độ, `Location` đi tiếp nhánh địa chỉ hành chính (cấp xã, độ tin cậy theo điểm bằng chứng, ≤ 0,7). Sửa ví dụ trong
@@ -46,8 +51,55 @@ tệp nào trong repo.
 - **Phương án đã cân nhắc**: xử lý riêng chuỗi "phu yen": bị loại vì còn tên tỉnh khác trùng tên xã, phường trong các
   tỉnh hoạt động khác; bỏ hẳn khớp tên trơn: bị loại vì "ở Hòa Thịnh", "La Hai" là dạng thường gặp nhất
   (`test_bare_old_commune_names`).
+- **Cập nhật 23/12/2026 (T012, `46629c6d`)**: làm đúng quyết định trên. Danh bạ của tỉnh hoạt động có hai tên trùng tên
+  tỉnh: phường Phú Yên (mới) và xã Bình Thuận (thị xã Buôn Hồ cũ). Lỗi thật rộng hơn R-03 mô tả: danh bạ ưu tiên tên
+  dài, nên tên xã cũ ngắn hơn "phu yen" cũng thua ("thị trấn La Hai, Phú Yên", "An Mỹ, Phú Yên" ra phường Phú Yên).
+  Phát lại S1 chỉ bằng quy tắc, trước và sau [Đã đo: S1, tập phát triển, 77 tin]: `location_commune_accuracy` 0,955 và
+  0,955; F1 `ward_code` 0,955 và 0,962; tỉ lệ tin có vị trí 0,870 và 0,857. Đúng một tin đổi, "nha toi ngap het roi o
+  phu yen ai cuu voi": từ phường Phú Yên thành "không rõ", khớp nhãn vàng (không có mã xã).
+
+**Đã làm ngày 23/12/2026 (T012; Claude, Minh chưa rà).** Quy tắc rộng hơn dự kiến, vì phép thử cho thấy lỗi không chỉ
+ở tên tỉnh đứng một mình:
+
+- Tin được đọc thành từng tên nguyên vẹn (`_Reading` trong `backend/src/cuunan/geo/admin.py`). Hai tên đứng cạnh nhau
+  không được ghép thành tên thứ ba: "TP Tuy Hòa, Phú Yên" từng ra Xã Sơn Thành vì đoạn "Hòa, Phú" khớp xã cũ Hòa Phú.
+- Tên tỉnh đứng một mình là tỉnh, trừ khi huyện của chính xã trùng tên đứng ngay sau nó ("Yên Bái" khác "Yên Bài, Ba
+  Vì"). Có chữ chỉ loại đơn vị ("phường Phú Yên") thì vẫn là phường.
+- Tên huyện, tỉnh cũ đi kèm nhau không chỉ ra xã nào.
+- Chữ kết thúc bằng "h" hay "t" ("ngập hết Hòa Hiệp Trung") không phải chữ viết tắt của "huyện", "thị".
+
+| Phép đo (OFFLINE, `eval/old_addresses.py`, 23/12/2026) | Trước | Sau |
+|---|---|---|
+| Địa chỉ cũ ghi đủ xã, huyện, tỉnh ra sai xã, 34 tỉnh | 872/19.843 | 17/19.843 |
+| Tin chỉ nêu huyện và tỉnh cũ bị gắn vào một xã | 289/691 | 0/691 |
+
+[Đã đo: đáp án là bảng đổi chính thức của `vietnamadminunits`, cũng là dữ liệu bộ giải dùng. Đây là phép kiểm luật đọc
+tên, không phải độ đúng trên tin thật.] 17 câu còn lại là tên một âm tiết và các cặp trùng tên trong cùng tỉnh. Không
+địa chỉ nào đang đúng thành sai.
+
+Phát lại, trước → sau: S1 `location_commune_accuracy` 0,955 → 0,955, `location_resolved_rate` 0,870 → 0,857 (một tin
+chỉ nêu cấp trên xã, nhãn vàng cũng không có xã, nay được hỏi lại); S2 và S3 không đổi; S4 `location_commune_accuracy`
+0,570 → 0,581. `p1_recall` không đổi ở cả bốn. [Đã đo: S1 là tập phát triển; S2, S4 chỉ so số tổng, không chỉnh theo
+từng tin.]
 
 ## R-04. Bán kính bất định theo nguồn tọa độ, không đổi hợp đồng ở GĐ0
+
+> **Đã thay bằng hợp đồng C2 (Vai A quyết ngày 23/12/2026).** `Location` mang sẵn `uncertainty_m` và `in_area`: bán kính
+> ghi lúc định vị theo nguồn tọa độ, không tính lại theo độ phân giải. GPS, cặp số, link bản đồ 50 m; Plus Code nửa
+> đường chéo ô, ít nhất 15 m; cán bộ trực ghim 30 m; vị trí thiết bị báo đúng độ chính xác của nó; tâm xã bằng bán kính
+> tương đương của xã (`OperatingArea.radius_of`, Xã Hòa Thịnh 7.119 m). Câu hỏi "điểm này có đủ chính xác không" nằm ở một
+> chỗ, `is_precise(loc, radius_m)` của `geo/precision.py` (PR #226): so bán kính, không xét nhãn, vì sự vụ mở từ sổ hộ mang
+> nhãn số nhà với tọa độ thật của căn nhà (30 m). Cờ `precise` gửi web dùng ngưỡng `PRECISE_MAX_M` = 100 m. Vòng 3 km cố định bỏ, vì F12 đã vẽ theo `uncertainty_m`. Các gạch đầu
+> dòng dưới đây giữ lại làm lịch sử.
+>
+> Bước gộp (T019) và bằng chứng vùng ngập (F10) trước đó vẫn hỏi nhãn độ phân giải, nên sai theo hai hướng: hai vị trí
+> điện thoại sai 3 km vẫn bị coi là "cách nhau 1.500 m", và "số nhà 12 xã Hòa Thịnh" (tọa độ là tâm xã) vẫn được tính là
+> khớp vùng ngập. Nay cả hai hỏi `is_precise`. Phát lại S1–S4 không đổi số gộp nào vì trong bốn kịch bản không
+> tin nào kèm vị trí thiết bị có sai số lớn.
+>
+> Vòng chứa điểm hộ thật của S1 (SC-004), tính trên từng tin giải được vị trí, bỏ các tin có nhãn chỉ là tâm xã: bán kính
+> theo xã chứa 61/61 điểm, vòng 3 km cố định chứa 59/61 [Đã đo: OFFLINE, 23/12/2026; S1 là tập phát triển; khóa bằng
+> `test_location_area.py::test_s1_households_lie_inside_their_circle`].
 
 - **Quyết định**: thêm `backend/src/cuunan/geo/precision.py` (mới) với hai hàm thuần:
   - `uncertainty_m(loc, commune_radius_m=None) -> int | None`: `None` khi không có tọa độ; `point_uncertainty_m = 100`
@@ -70,6 +122,12 @@ tệp nào trong repo.
   thật; hàm trên sẽ báo bán kính cấp xã, tức là nói quá độ bất định. Đó là phía an toàn; GĐ1 lưu bán kính tường minh.
 - **Phương án đã cân nhắc**: thêm trường `uncertainty_m` vào `Location` ngay (đổi hợp đồng qua F01 trước giờ đóng
   băng): để GĐ1; chỉ sửa bảng ở web: bị loại vì bước gộp và CAP vẫn sai.
+- **Cập nhật 23/12/2026 (T016, T019, `aae14a09`)**: `Location.uncertainty_m` đã có từ khi gộp nhánh địa chỉ, nên hai hàm
+  đọc trường đó trước; 100 m và 3000 m chỉ là số dự phòng cho vị trí không ghi bán kính. Lỗi thật được sửa: vị trí thiết
+  bị sai số tới 5 km (F08 T029) vẫn là `toa_do`, nên bước gộp từng coi là điểm chính xác, vừa cộng điểm "cách nhau 0 m"
+  vừa loại cặp cùng hộ vì xa quá 800 m. Phát lại S1 chỉ bằng quy tắc, trước và sau giống hệt nhau [Đã đo: S1, tập phát
+  triển, 77 tin]: gộp theo cặp precision 0,958, recall 0,590, F1 0,730. S1 không có ghim sai số lớn, nên số này chỉ
+  chứng minh không hồi quy; tác dụng của bản sửa nằm ở kiểm thử.
 
 ## R-05. Tọa độ ngoài địa bàn: chia việc
 
@@ -105,6 +163,10 @@ tệp nào trong repo.
   Plus Code.
 
 ## R-07. Phối hợp với nhánh feat/goong-geo
+
+> **Đã xác nhận ngày 23/12/2026 (T001).** Nhánh đã gộp vào `feat/khung-du-an` ngày 18/12/2026 qua PR #162 (thay PR #16),
+> trước phần còn lại của F08. Khung và bán kính xã nằm ở `geo/area.py` (`OperatingArea.radius_of`), không có khung
+> riêng ở `geo/admin.py`, đúng D7. T008, T012, T013 và T019 viết trên nền đã gộp.
 
 - **Quyết định**: (1) Dùng lại, không viết lại: `AdminResolver.operating_bbox()` (khi gộp, hàm này lấy khung từ
   `OperatingArea` của `geo/area.py`, không giữ khung riêng, theo D7 ở specs/README.md mục 8.1), `commune_radius_m()`
@@ -148,6 +210,7 @@ tệp nào trong repo.
    Mặc định: F08 tính bán kính, cờ chính xác và Plus Code ở máy chủ; F12 vẽ. Đã xử lý khi tích hợp ngày 10/12: F12 bỏ
    T035 và đổi T029 thành kiểm thử đọc kết quả hàm của F08.
 3. Hỏi lại thừa khi người ở phường Phú Yên chỉ viết "Phú Yên" (R-03). Mặc định: chấp nhận hỏi lại.
-4. Ngưỡng 15 km, sàn 3 km, 100 m. Mặc định: dùng như trên ở GĐ0, hiệu chuẩn ở GĐ1 trên danh sách giữ riêng.
+4. Ngưỡng 15 km, sàn 3 km, 100 m. **Đã trả lời 23/12/2026**: dùng ngưỡng theo cỡ xã và bán kính C2 (R-02, R-04). T033
+   còn việc hiệu chuẩn trên danh sách giữ riêng.
 5. Bản vá ở bước định vị cho tọa độ ngoài địa bàn là T018 của F01 (Vai D); F08 chỉ viết kiểm thử (T006). Mặc định:
    giữ cách chia này.

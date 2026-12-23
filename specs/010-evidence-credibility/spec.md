@@ -257,7 +257,8 @@ báo tin mới, sau đó đọc sổ, cờ, nhãn xác minh và danh sách cần
 - Thiếu tệp lớp ngập hoặc tệp rỗng: không sinh bằng chứng vùng ngập, C không có phần khớp hiểm họa, hệ thống không lỗi.
   Trang sức khỏe hệ thống cho biết chưa có lớp ngập.
 - Vị trí mới chỉ ở cấp xã hoặc thôn, tức là tâm đơn vị: ở GĐ1, bằng chứng vùng ngập theo vị trí gần đúng chỉ ghi "theo
-  vị trí gần đúng" và không cộng vào C. Chỉ vị trí cấp tọa độ hoặc số nhà mới được tính đủ. Quy tắc này chặn việc tự
+  vị trí gần đúng" và không cộng vào C. Chỉ vị trí biết được tới 100 m mới được tính đủ (đổi 23/12/2026:
+  trước đó là "cấp tọa độ hoặc số nhà", nhưng số nhà trong tin mang tọa độ tâm xã). Quy tắc này chặn việc tự
   xác nhận, kể cả khi đã có lớp thật.
 - Gọi lại nhiều lần đều "chưa liên lạc được": C không giảm, nhãn vẫn "chưa xác minh". Từ GĐ1, bàn trực hiện số lần gọi
   không được. Hệ thống không bao giờ đóng sự vụ vì gọi không được.
@@ -306,7 +307,7 @@ báo tin mới, sau đó đọc sổ, cờ, nhãn xác minh và danh sách cần
   "đồng loạt" và không cộng vào số nguồn. Ngưỡng nằm trong cấu hình và được công khai. Nhãn KHÔNG ĐƯỢC chặn số, bỏ tin
   hay hạ mức (AC-F10-14).
 - **FR-013**: Từ GĐ1, bằng chứng vùng ngập PHẢI đến từ lớp quan trắc lưu sẵn và ghi nguồn cấp, thời điểm ảnh, câu ghi
-  công. Bằng chứng chỉ được tính đủ khi vị trí ở cấp tọa độ hoặc số nhà. Ngoài vùng phủ của lớp, hệ thống không sinh
+  công. Bằng chứng chỉ được tính đủ khi bán kính bất định của vị trí không quá 100 m. Ngoài vùng phủ của lớp, hệ thống không sinh
   bằng chứng nào, kể cả bằng chứng phủ định (AC-F10-01, AC-F10-16).
 - **FR-014**: Từ GĐ1, hệ thống PHẢI sinh bằng chứng mưa từ bản lưu lượng mưa 6 giờ theo xã khi lượng mưa vượt ngưỡng
   cấu hình. Bằng chứng ghi nguồn là bản lưu và thời điểm lưu (AC-F10-15).
