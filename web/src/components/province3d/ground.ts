@@ -103,6 +103,7 @@ void main() {
   // Ảnh lưu sẵn một điểm rộng cả chục mét: xê dịch theo nhiễu để ranh thửa không thành bậc thang nhòe.
   vec2 stray = (vec2(big, mid) - 0.5) * 11.0 + (some.xy - 0.5) * 7.0;
   vec3 ph = texture2D(uBase, vec2(q.x + stray.x - uBaseBox.x, uBaseBox.y - q.y - stray.y) * uBaseBox.zw).rgb;
+  vec3 low = ph;
   ph = mix(ph, mix(w.rgb, k.rgb, k.a), have);
   float L = dot(ph, vec3(0.30, 0.59, 0.11));
 
@@ -141,8 +142,10 @@ void main() {
   vec4 g = vec4(0.0, 0.0, 0.5, 0.0);
   if (max(veg, max(crest, tuft)) > 0.02) g = land(q, dx, dy, 15.0, ${layer(LAND.grass)}, pick);
   // Ruộng chỉ nằm nơi ảnh vệ tinh cũng thấy xanh, để bãi cát, sân, đường trong ô 10 m không thành lúa.
+  // Xét theo ảnh nền chứ không theo ảnh nét: khóm lúa 3D đặt theo ảnh nền (cover() bên dưới), hai bên phải khớp nhau.
   vec2 fieldUv = vec2(q.x + stray.x * 0.35 - uBaseBox.x, uBaseBox.y - q.y - stray.y * 0.35) * uBaseBox.zw;
-  float field = texture2D(uField, fieldUv).r * smoothstep(0.10, 0.60, veg);
+  float sown = smoothstep(0.004, 0.022, low.g - max(low.r * 0.97, low.b) + (mid - 0.5) * 0.030);
+  float field = texture2D(uField, fieldUv).r * smoothstep(0.10, 0.60, sown);
   Paddy rice = Paddy(vec3(0.0), vec2(0.0), 0.0, 0.0);
   if (field > 0.28) rice = paddyAt(q, dx, dy, px, normalize(uEye - vWorld), big, mid, field);
   rice.cover *= 1.0 - trail;
