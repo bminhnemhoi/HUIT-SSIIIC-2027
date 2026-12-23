@@ -173,8 +173,10 @@ from cuunan.fusion.evidence import (
     latest_informative_callback,
     on_site_evidence,
     refresh_zone_evidence,
+    sync_rain_evidence,
     verification_status,
 )
+from cuunan.fusion.rain import RainCache
 from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
 from cuunan.fusion.sources import burst_report_ids, tally_sources, text_fingerprint
@@ -623,6 +625,9 @@ class CommandCenter:
             # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
             log.warning("không thấy tệp lớp ngập đã cấu hình: %s", s.flood_layer_file)
         self.flood = FloodLayer.load(s.flood_layer_file or s.reference_file("flood_zones.geojson"))
+        self.rain = (
+            RainCache.load(s.rainfall_file, threshold_mm=s.rain_threshold_mm) if s.rainfall_file else None
+        )
         self.risk_layer = self._load_risk_layer(ref)  # F22: lớp nguy cơ theo xã, nạp một lần
         self._risk_boundaries = load_boundaries(s.reference_file("communes.geojson"))
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
@@ -3004,6 +3009,8 @@ class CommandCenter:
 
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
+        if self.rain is not None:  # mọi đường đổi tin hay đổi vị trí đều đi qua đây (F10 US6)
+            sync_rain_evidence(inc, self.rain, now)
         if self.automation.stopped and inc.triage is not None and not is_stop_decision(inc.triage):
             self._emit(
                 inc

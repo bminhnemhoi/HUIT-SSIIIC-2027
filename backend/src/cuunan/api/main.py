@@ -511,6 +511,7 @@ def meta(center: CenterDep) -> dict[str, Any]:
             "min_numbers": s.credibility_burst_min_numbers,
             "window_minutes": s.credibility_burst_window_minutes,
         },
+        "rain_threshold_mm": s.rain_threshold_mm,  # F10 AC-F10-15: ngưỡng mưa 6 giờ công khai [Mục tiêu]
         "criteria_vi": CRITERIA_VI,
         "triage_thresholds": {
             "theta1": s.triage_theta1,

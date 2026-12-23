@@ -87,6 +87,9 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
   cấp, thời điểm lưu, giấy phép.
 - **Ngưỡng**: tham số cấu hình, mặc định 50 mm trong 6 giờ [Mục tiêu]. Đây là ngưỡng đặt tay, công khai, chưa hiệu chỉnh.
 - **Đóng góp vào C**: góp vào thành phần khớp hiểm họa, không cộng dồn với vùng ngập. Công thức giữ năm thành phần.
+- **Khóa của tệp** (bộ nạp `backend/src/cuunan/fusion/rain.py`): `provider`, `licence`, `attribution`, `cached_at`,
+  `synthetic`, `communes.<mã xã>[].{start, end, mm}`. Mỗi khoảng dài đúng 6 giờ, thời điểm kèm múi giờ. Chỉ khi tệp ghi
+  `"synthetic": false` thì bằng chứng mới được tính; thiếu khóa này là số minh họa, trọng số 0.
 
 ## R-07. Giao thức đo trước và sau trên S1
 
