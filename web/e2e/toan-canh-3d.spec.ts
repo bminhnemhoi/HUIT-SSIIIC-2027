@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /** Màn Toàn cảnh 3D: cảnh có kích thước thật, demo chỉ chạy khi bấm, có nhãn Diễn tập và bỏ qua được. */
 test("toan canh 3d: canh hien, demo bam moi chay va bo qua duoc", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // thường 60 tới 80 giây; máy CI chậm từng vượt 120
   // Máy kiểm thử vẽ WebGL bằng CPU (vài khung một giây): giảm chuyển động để ca này kiểm chức năng, không đo tốc độ.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/toan-canh");
@@ -45,7 +45,7 @@ test("toan canh 3d: canh hien, demo bam moi chay va bo qua duoc", async ({ page 
 
 /** Ba công cụ của chỉ huy: khoanh vùng đếm nhà, nơi bị cô lập, so hai ngày; mỗi lúc một công cụ và Esc đóng được. */
 test("toan canh 3d: khoanh vung, noi bi co lap va so hai ngay", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // thường 60 tới 80 giây; máy CI chậm từng vượt 120
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/toan-canh");
   await expect(page.getByText("nhà trong vùng ngập")).toBeVisible({ timeout: 60_000 });
@@ -75,7 +75,7 @@ test("toan canh 3d: khoanh vung, noi bi co lap va so hai ngay", async ({ page })
 
 /** Thiên tai hôm nay: thay hẳn bảng lũ 11/2025, ghi rõ nguồn và bản lưu, lớp nào không có dữ liệu thì nói thẳng. */
 test("toan canh 3d: thien tai hom nay thay bang lu cu va noi ro cho chua co du lieu", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // thường 60 tới 80 giây; máy CI chậm từng vượt 120
   await page.emulateMedia({ reducedMotion: "reduce" });
   const got = new Date().toISOString();
   const base = { source: "x", licence: "x", observed_at: null, fetched_at: got, note_vi: "x", coverage: null };
@@ -122,7 +122,7 @@ test("ca nuoc 3d: may chu chua co du lieu thi noi ro va co loi ve", async ({ pag
 
 /** Thông báo rơi xuống ở màn hẹp không được che thanh nút, dòng ghi công hay dải trạng thái. */
 test("toan canh 3d: thong bao o man hep khong de len nut va dong ghi cong", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000); // thường 60 tới 80 giây; máy CI chậm từng vượt 120
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route(/\/api\/events/, (r) =>
     r.fulfill({
