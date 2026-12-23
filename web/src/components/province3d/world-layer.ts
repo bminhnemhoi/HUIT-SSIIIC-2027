@@ -375,11 +375,11 @@ export function createWorldLayer(
     const l = new mercator(origin.x + x * unit, origin.y - y * unit, 0).toLngLat();
     return [l.lng, l.lat];
   };
-  const waterAt = (x: number, y: number) => {
+  const waterAt = (x: number, y: number, day = 0) => {
     const c = Math.round((x - x0) / px - 0.5);
     const r = Math.round((y1 - y) / px - 0.5);
     if (c < 0 || r < 0 || c >= water.width || r >= water.height) return 0;
-    return water.data[(r * water.width + c) * 4] * 0.02;
+    return water.data[(r * water.width + c) * 4 + day] * 0.02;
   };
   /** Chia đoạn 30 m để dải bám địa hình và mặt nước. */
   const densify = (raw: [number, number][]) => {
@@ -457,6 +457,21 @@ export function createWorldLayer(
     };
     return { mesh, g, m, draw: own.uDraw, at, pose };
   };
+  let riding: { key: RouteKey; v: number } | null = null;
+  /** Đặt xe hoặc xuồng theo độ sâu đang vẽ: đúng ngày đang xem, cộng mức nước lên thêm ở chỗ vốn đã ngập, bằng 0 khi không vẽ trận lũ. */
+  const placeMover = () => {
+    if (!riding) return;
+    const r = routes[riding.key];
+    if (!r) return mover.hide();
+    const p = r.pose(riding.v);
+    const t = u.uTime.value;
+    const day = Math.min(Math.floor(t), 1);
+    let d = waterAt(p.x, p.y, day) * (1 - (t - day)) + waterAt(p.x, p.y, day + 1) * (t - day);
+    if (d > 0.04) d += u.uRise.value;
+    d *= u.uFlood.value;
+    mover.place(p.x, p.y, groundAt(p.x, p.y) + d, p.angle, d > 0.5);
+  };
+
   const set = <T,>(slot: { value: T }, v: T) => {
     if (slot.value === v) return;
     slot.value = v;
@@ -599,8 +614,14 @@ export function createWorldLayer(
       renderer = null;
       map = null;
     },
-    setTime: (t) => set(u.uTime, Math.min(Math.max(t, 0), 2)),
-    setRise: (m) => set(u.uRise, m),
+    setTime(t) {
+      set(u.uTime, Math.min(Math.max(t, 0), 2));
+      placeMover();
+    },
+    setRise(m) {
+      set(u.uRise, m);
+      placeMover();
+    },
     setHouseRoute(pts) {
       dropRoute(routes.house);
       routes.house = pts && pts.length > 1 ? makeRoute("house", pts) : null;
@@ -637,13 +658,9 @@ export function createWorldLayer(
       map?.triggerRepaint();
     },
     setMover(key, v) {
-      const r = routes[key];
-      if (v == null || !r) mover.hide();
-      else {
-        const p = r.pose(v);
-        const d = waterAt(p.x, p.y);
-        mover.place(p.x, p.y, groundAt(p.x, p.y) + d, p.angle, d > 0.5);
-      }
+      riding = v == null || !routes[key] ? null : { key, v };
+      if (riding) placeMover();
+      else mover.hide();
       map?.triggerRepaint();
     },
     setGrow: (v) => set(u.uGrow, v),
@@ -651,6 +668,7 @@ export function createWorldLayer(
     setFlood(on) {
       set(u.uFlood, on ? 1 : 0);
       set(u.uWaterAlpha, on ? 1 : 0);
+      placeMover();
     },
     setSelected: (i) => set(u.uSelected, i),
     setGauge(lo, hi, strength) {
