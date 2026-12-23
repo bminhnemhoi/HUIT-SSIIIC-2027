@@ -472,14 +472,14 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F21-01 | Một phần | Loại bằng chứng ảnh đã có: `backend/src/cuunan/domain/enums.py:94`; hợp đồng `EvidenceItem` có trọng số: `backend/src/cuunan/domain/models.py:148-161`; I2 chỉ đọc bằng chứng gọi lại: `backend/src/cuunan/domain/state_machine.py:66-68`, `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback`; chưa bước nào sinh bằng chứng ảnh, chưa có bản quan sát | T013, T018 |
-| AC-F21-02 | Chưa | — | T011, T012, T020, T022 |
+| AC-F21-02 | Đạt | `backend/tests/test_image_checks.py::test_repost_older_than_24h_flagged_and_kept_in_queue` | — |
 | AC-F21-03 | Chưa | — | T025, T028, T029 |
 | AC-F21-04 | Chưa | — | T013, T016, T019 |
 | AC-F21-05 | Chưa | — | T014, T018 |
 | AC-F21-06 | Chưa | — | T015, T017 |
 | AC-F21-07 | Chưa | — | T014, T018 |
-| AC-F21-08 | Một phần | Phần văn bản đã đúng: tin chia sẻ lại có dấu hiệu tính mạng vào hàng duyệt của người, chỉ người bác bỏ (`backend/tests/test_center_flow.py::test_review_flow_human_decides`, `backend/tests/test_center_flow.py::test_review_reject_requires_human`, `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`). Tệp ảnh giữ chỗ của tin S1-0062 (`data/scenarios/S1-dong-dak-lak-2025-11/messages.jsonl:62`) bị bộ đọc kịch bản bỏ qua (`backend/src/cuunan/replay/scenario.py:29-35`); chưa có cờ ảnh | T002, T020, T022 |
-| AC-F21-09 | Chưa | — | T021, T022, T024 |
+| AC-F21-08 | Một phần | Phần văn bản đã đúng: tin chia sẻ lại có dấu hiệu tính mạng vào hàng duyệt của người, chỉ người bác bỏ (`backend/tests/test_center_flow.py::test_review_flow_human_decides`, `backend/tests/test_center_flow.py::test_review_reject_requires_human`, `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`). Tệp ảnh giữ chỗ của tin S1-0062 (`data/scenarios/S1-dong-dak-lak-2025-11/messages.jsonl:62`) bị bộ đọc kịch bản bỏ qua (`backend/src/cuunan/replay/scenario.py:29-35`); chưa có cờ ảnh; `backend/tests/test_image_checks.py::test_s1_0062_style_reshare_image_not_rejected` | T002, T020, T022 |
+| AC-F21-09 | Một phần | `backend/tests/test_image_checks.py::test_same_image_two_hamlets_not_merged_not_extra_source`; `backend/tests/test_image_checks.py::test_forwarded_image_in_one_incident_is_not_a_second_source` | T033: hiện liên kết và lý do trên bàn trực (Vai D) |
 | AC-F21-10 | Chưa | — | T021, T023 |
 | AC-F21-11 | Chưa | — | T021, T023 |
 | AC-F21-12 | Đạt | `backend/tests/test_image_offline.py::test_image_never_sent_to_cloud_online` (ONLINE có mô hình đám mây cho văn bản: ảnh chỉ tới mô hình cục bộ, không byte ảnh nào trong lời gọi đám mây), `backend/tests/policy/test_pol_003_cloud_pii.py::test_cloud_call_with_image_blocked` (đề nghị mang ảnh bị chặn), `backend/tests/policy/test_engine.py::test_non_allow_verdicts_are_logged_and_enforce_raises` (lần chặn vào nhật ký), `backend/tests/test_image_offline.py::test_cloud_suffixed_vision_model_rejected` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |

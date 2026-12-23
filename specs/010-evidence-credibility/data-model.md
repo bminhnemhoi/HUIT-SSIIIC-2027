@@ -97,7 +97,7 @@ Cả hai trường là tùy chọn; S1 không có hai trường này và vẫn h
 ## 7. Hợp đồng mới ở GĐ1
 
 - **`SourceTally` (mới)**: `direct` (số nguồn trực tiếp), `indirect` (số nguồn gián tiếp), `excluded` (danh sách
-  `report_id` kèm lý do `chia_se_lai`, `trung_chu`, `dong_loat`, `bao_sai`). Validator: `direct + indirect` bằng số
+  `report_id` kèm lý do `chia_se_lai`, `trung_chu`, `trung_anh` (F21 AC-F21-09), `dong_loat`, `bao_sai`). Validator: `direct + indirect` bằng số
   khóa người quan sát khác nhau; không tin chia sẻ lại nào nằm ngoài `excluded`.
 - **`SourceFlag` (mới)**: `kind` (`dong_loat` hoặc `so_tung_bao_sai`), `report_ids`, `at`. Validator: không có trường mức
   hay trạng thái.

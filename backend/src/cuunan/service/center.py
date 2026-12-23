@@ -2390,6 +2390,8 @@ class CommandCenter:
         msg, now = self.store.messages[msg_id], self.now()
         # F10 GĐ1: dấu vân tay để tin trùng chữ tính một người quan sát
         req = req.model_copy(update={"text_fingerprint": text_fingerprint(msg.text)})
+        # F21 T024: ảnh được chuyển tiếp qua nhiều số không phải nhiều người tận mắt thấy
+        req = req.model_copy(update={"image_origins": self.images.origin_keys(msg_id)})
         # F10: người gửi tự khai là người thân trên form thì tính gián tiếp, trừ khi lời nhắn nói chính họ gặp nạn
         if msg.sender_kind == SenderKind.NGUOI_THAN and req.reporter_is_victim is not True:
             req = req.model_copy(update={"sender_kind": SenderKind.NGUOI_THAN})
