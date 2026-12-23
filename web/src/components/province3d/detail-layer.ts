@@ -34,6 +34,7 @@ import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, R
 import { POLE, poleTemplate } from "./flora";
 import { drawsOnCpu } from "./gpu";
 import { createGround, WARD_GROUND_FRAG } from "./ground";
+import { createGroundProps } from "./ground-props";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
 import { parseSolids } from "./mover";
 import { HALF_WIDTH, buildRoads, resample, roomBeside } from "./roads";
@@ -350,6 +351,7 @@ export function createDetailLayer(
   let modelsReady = false;
   const abort = new AbortController();
   const load = (name: string) => fetch(`/geo3d/vat-lieu/${name}.bin`, { signal: abort.signal }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
+  if (land) createGroundProps(world, shared, scene, zAt, land, abort.signal, onReady);
   Promise.all([load("nha"), load("nha-xa")])
     .then((files) => {
       if (abort.signal.aborted) return;
