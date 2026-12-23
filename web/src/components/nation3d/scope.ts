@@ -1,0 +1,125 @@
+/**
+ * Cắt số liệu thiên tai theo ranh giới thật. Máy chủ trả theo khung chữ nhật, khung cả nước gồm cả Lào, Campuchia, Thái Lan:
+ * không cắt thì con số ghi dưới tên "Cả nước" hay tên một tỉnh là sai. Hàm thuần, trừ phần vẽ ở cuối.
+ */
+import { layerOf, within, type Hazards } from "../province3d/hazard-data";
+import type { BBox4 } from "./communes";
+
+type Pos = number[];
+type Ring = Pos[];
+type Poly = Ring[];
+export type Shape = { code: string; name: string; polys: { rings: Poly; box: BBox4 }[] };
+
+const boxOf = (r: Ring): BBox4 => {
+  const b: BBox4 = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of r) {
+    if (x < b[0]) b[0] = x;
+    if (y < b[1]) b[1] = y;
+    if (x > b[2]) b[2] = x;
+    if (y > b[3]) b[3] = y;
+  }
+  return b;
+};
+const inBox = (p: Pos, b: BBox4) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3];
+
+export function shapesOf(fc: GeoJSON.FeatureCollection): Shape[] {
+  return fc.features.flatMap(({ geometry: g, properties: p }) => {
+    const list = g.type === "MultiPolygon" ? g.coordinates : g.type === "Polygon" ? [g.coordinates] : [];
+    return list.length ? [{ code: String(p?.code), name: String(p?.name), polys: list.map((rings) => ({ rings, box: boxOf(rings[0]) })) }] : [];
+  });
+}
+
+export const shapeAt = (p: Pos, shapes: Shape[]) =>
+  shapes.find((s) => s.polys.some(({ rings, box }) => inBox(p, box) && within(p, rings[0]) && !rings.slice(1).some((h) => within(p, h))));
+
+const midOf = (r: Ring): Pos => {
+  const n = r.length - 1;
+  let [x, y] = [0, 0];
+  for (let i = 0; i < n; i++) {
+    x += r[i][0];
+    y += r[i][1];
+  }
+  return [x / n, y / n];
+};
+const ringArea = (r: Ring) => {
+  let a = 0;
+  for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1];
+  return Math.abs(a) / 2;
+};
+/** Diện tích gần đúng (sai dưới 1%), cùng công thức với máy chủ. */
+const hectares = (p: Poly) => (ringArea(p[0]) - p.slice(1).reduce((s, h) => s + ringArea(h), 0)) * Math.cos((midOf(p[0])[1] * Math.PI) / 180) * 111.32 * 110.6 * 100;
+
+type FloodFeature = NonNullable<NonNullable<ReturnType<typeof layerOf<"flood">>>["data"]>["features"][number];
+/** Giữ những mảng ngập thỏa điều kiện và tính lại diện tích. Mỗi mảng nhỏ hơn nhiều so với một tỉnh nên xét bằng tâm. */
+const keepFlood = (fs: FloodFeature[], ok: (mid: Pos) => boolean): FloodFeature[] =>
+  fs.flatMap((f) => {
+    const kept = (f.geometry.coordinates as Poly[]).filter((p) => ok(midOf(p[0])));
+    return kept.length ? [{ ...f, geometry: { ...f.geometry, coordinates: kept as typeof f.geometry.coordinates }, properties: { ...f.properties, area_ha: kept.reduce((s, p) => s + hectares(p), 0) } }] : [];
+  });
+
+/** Chỉ giữ ngập, mưa, sông nằm trong ranh giới. Bão giữ nguyên vì bão ngoài khơi vẫn là tin cần biết. */
+export function clipTo(h: Hazards, shapes: Shape[]): Hazards {
+  const ok = (p: Pos) => shapeAt(p, shapes) != null;
+  return {
+    ...h,
+    layers: h.layers.map((l) => {
+      if (!l.data) return l;
+      if (l.kind === "flood") return { ...l, data: { ...l.data, features: keepFlood(l.data.features, ok) } };
+      if (l.kind === "rain") return { ...l, data: { ...l.data, features: l.data.features.filter((f) => ok(f.geometry.coordinates)) } };
+      if (l.kind === "river") return { ...l, data: { ...l.data, features: l.data.features.filter((f) => ok(f.geometry.coordinates)) } };
+      return l;
+    }),
+  };
+}
+
+/** Bản để vẽ khi đang xem một nơi: trong khung gần dùng bản chi tiết, ngoài khung giữ bản cả nước để không trông như khô. */
+export function blend(nation: Hazards, near: Hazards, box: BBox4): Hazards {
+  const [far, close] = [layerOf(nation, "flood"), layerOf(near, "flood")];
+  return {
+    ...nation,
+    layers: nation.layers.map((l) => {
+      if (l.kind === "rain") return layerOf(near, "rain") ?? l;
+      if (l.kind !== "flood" || !far?.data || !close?.data) return l;
+      return { ...far, data: { ...far.data, features: [...keepFlood(far.data.features, (p) => !inBox(p, box)), ...close.data.features] } };
+    }),
+  };
+}
+
+const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+
+/** Vẽ phần đất vệ tinh CHƯA nhìn rõ lên một tấm ảnh, và tính phần đã nhìn rõ (0 đến 1). */
+export function paintUnseen(h: Hazards, shapes: Shape[], box: BBox4, width: number, colour: string): { canvas: HTMLCanvasElement; seen: number } {
+  const [w, s, e, n] = box;
+  const [top, bottom] = [mercY(n), mercY(s)];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = Math.round((width * (top - bottom)) / (((e - w) * Math.PI) / 180));
+  const c = canvas.getContext("2d", { willReadFrequently: true })!;
+  const fill = (polys: Poly[]) => {
+    c.beginPath();
+    for (const p of polys)
+      for (const r of p) {
+        r.forEach(([x, y], i) => c[i ? "lineTo" : "moveTo"](((x - w) / (e - w)) * canvas.width, ((top - mercY(y)) / (top - bottom)) * canvas.height));
+        c.closePath();
+      }
+    c.fill("evenodd");
+  };
+  // Đếm theo diện tích thật: một hàng ảnh ở miền Bắc phủ ít đất hơn một hàng ở miền Nam.
+  const ink = () => {
+    const d = c.getImageData(0, 0, canvas.width, canvas.height).data;
+    let sum = 0;
+    for (let y = 0; y < canvas.height; y++) {
+      const lat = Math.atan(Math.sinh(top - ((y + 0.5) / canvas.height) * (top - bottom)));
+      let row = 0;
+      for (let x = 0; x < canvas.width; x++) row += d[(y * canvas.width + x) * 4 + 3];
+      sum += row * Math.cos(lat) ** 2;
+    }
+    return sum;
+  };
+  c.fillStyle = colour;
+  for (const s of shapes) fill(s.polys.map((p) => p.rings));
+  const land = ink();
+  c.globalCompositeOperation = "destination-out";
+  for (const f of layerOf(h, "flood")?.coverage?.features ?? []) for (const p of f.geometry.coordinates as Poly[]) fill([p]);
+  return { canvas, seen: land ? 1 - ink() / land : 0 };
+}
