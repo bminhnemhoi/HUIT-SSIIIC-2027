@@ -212,6 +212,26 @@ class OllamaLocality:
     def cloud(self, value: bool) -> None:
         self._cloud = value
 
+    def _confirm_here_before_sending(self) -> None:
+        """Chốt ngay trước một lời gọi mang văn bản (quyết định ngày 23/12/2026 của Vai A cho PR #208, POL-003).
+
+        Trong khoảng nhớ "không kết nối được", ``cloud`` trả ``False`` mà Ollama chưa xác nhận gì: nếu Ollama vừa bật với
+        một bí danh của mô hình đám mây, tin đã qua cổng như tin cục bộ. Vì vậy khi vị trí chạy chưa được xác nhận, hỏi
+        lại ngay tại đây. Vẫn không kết nối được thì không gửi. Mô hình chạy ở máy khác thì không gửi tin này; từ tin sau
+        ``cloud`` là ``True`` nên tin đi qua cổng đám mây như mọi mô hình ngoài máy. Cả hai là lỗi hạ tầng
+        (``fault=None``): không thử lại, không đưa tin vào hàng "Cần người xem". Mô hình đã biết là đám mây (tên, địa chỉ,
+        hay câu trả lời trước của Ollama) thì để cổng POL-003 và chế độ vận hành ở tầng trên quyết.
+        """
+        if self._cloud is not None:
+            return
+        remote = _served_remotely(self._url, self._locality_model, self._timeout)
+        if remote is None:
+            self._unreachable_until = time.monotonic() + UNREACHABLE_RECHECK_S
+            raise LlmError("ollama: không kết nối được, chưa gửi tin")
+        self._cloud = remote
+        if remote:
+            raise LlmError("ollama: mô hình chạy ở máy khác, tin này không gửi (POL-003)")
+
 
 class OllamaClient(OllamaLocality):
     """Gọi ``/api/chat`` với ``format`` = JSON Schema (structured outputs của Ollama)."""
@@ -230,6 +250,7 @@ class OllamaClient(OllamaLocality):
     def extract(self, text: str, *, large: bool = False, attempt: int = 0) -> LlmFields:
         # Nhiệt độ 0 trả lại y hệt đầu ra hỏng: lượt thử lại dùng nhiệt độ thấp và hạt giống riêng, vẫn lặp lại được.
         options = {"temperature": 0.3, "seed": attempt} if attempt else {"temperature": 0}
+        self._confirm_here_before_sending()
         body = {
             "model": self._model,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": text}],

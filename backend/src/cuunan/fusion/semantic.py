@@ -61,6 +61,7 @@ class OllamaEmbedder(OllamaLocality):
         self._init_locality(self._url, model, timeout_s)
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self._confirm_here_before_sending()  # PR #208: chỉ gửi khi Ollama đã xác nhận mô hình chạy ở máy này
         body = {"model": self.model, "input": list(texts)}
         try:
             resp = httpx.post(f"{self._url}/api/embed", json=body, timeout=self._timeout)
