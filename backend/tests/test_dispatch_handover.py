@@ -94,7 +94,8 @@ def test_handover_card_never_auto_calls(center, settings, operator):
     for part in ("Hòa Thịnh", "P1", "cấp cứu y tế", "Độ tin cậy", "Bằng chứng"):
         assert part in summary, part
     assert PHONE not in json.dumps(card, ensure_ascii=False)  # không lộ số người báo
-    assert not re.search(r"0\d{9}", summary)
+    # Mã bằng chứng sinh ngẫu nhiên, có lúc toàn chữ số nên trông như số điện thoại
+    assert not re.search(r"0\d{9}", re.sub(r"ev-\w+", "", summary))
     # không tự gọi, không tự gửi, không ghi gì: chỉ là gợi ý cho người
     assert len(center.store.outbox) == outbox
     assert len(center.ledger) == ledger
