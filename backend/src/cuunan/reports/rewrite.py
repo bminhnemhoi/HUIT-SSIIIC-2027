@@ -153,6 +153,7 @@ class OllamaWriter(OllamaLocality):
         self._init_locality(self._url, model, timeout_s)
 
     def write(self, system: str, user: str) -> str:
+        self._confirm_here_before_sending()  # PR #208: chỉ gửi khi Ollama đã xác nhận mô hình chạy ở máy này
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
