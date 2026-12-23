@@ -264,6 +264,9 @@ class Settings(BaseSettings):
     # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
     # Đường dẫn tương đối tính từ gốc repo khi không có ở thư mục đang chạy.
     flood_layer_file: Path | None = None
+    # F10 T033: bản lưu lượng mưa theo xã (research.md R-06). Trống: không sinh bằng chứng mưa. Chỉ đọc tệp.
+    rainfall_file: Path | None = None
+    rain_threshold_mm: float = Field(default=50.0, gt=0)  # [Mục tiêu], đặt tay, chưa hiệu chỉnh
     # Dữ liệu địa bàn của kịch bản đang phát (đội, tên cũ, vùng ngập), ví dụ data/scenarios/S2-…/reference. Tệp nào
     # không có ở đây thì lấy ở data/reference. ``cuunan-replay`` tự đặt theo kịch bản (``replay.scenario.settings_for``).
     area_reference_dir: Path | None = None
@@ -353,7 +356,13 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("flood_layer_file", "area_reference_dir")
+    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, v: object) -> object:
+        """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir")
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:
         """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""
