@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from cuunan.domain.enums import Priority
 from cuunan.domain.models import Incident
@@ -18,12 +18,12 @@ from cuunan.triage.scoring import (
     TRIAGE_THETA1_DEFAULT,
     TRIAGE_THETA2_DEFAULT,
     WEIGHTS,
-    criteria,
     triage,
 )
 
 PERTURBATION_DELTAS: tuple[float, ...] = (-0.20, -0.10, 0.10, 0.20)
 NIGHT_LIFE_BOOST = 0.10
+VN_TZ = timezone(timedelta(hours=7))  # không có giờ mùa hè
 
 
 @dataclass(frozen=True)
@@ -58,7 +58,8 @@ def perturb_weight(base: Mapping[str, float], key: str, delta: float) -> dict[st
 
 
 def _is_night(at: datetime) -> bool:
-    return at.hour >= 18 or at.hour < 6
+    hour = at.astimezone(VN_TZ).hour
+    return hour >= 18 or hour < 6
 
 
 def _classify_with_weights(
@@ -71,31 +72,17 @@ def _classify_with_weights(
     theta2: float,
     night_boost: bool = False,
 ) -> Priority:
-    base_decision = triage(
+    """Mức do chính bộ chấm quyết với bộ trọng số khác: luật tính mạng và mọi nhánh chờ người chạy như thật, nên mốc
+    chuẩn luôn trùng với mức hệ thống đưa ra."""
+    return triage(
         inc,
         now,
         abstain_below_confidence=abstain_below_confidence,
         theta1=theta1,
         theta2=theta2,
-    )
-    # Luật tính mạng (sàn P1) và luật dừng/từ chối chạy TRƯỚC trọng số MCDA (ADR-0003, AG4).
-    if base_decision.category == Priority.P1:
-        return Priority.P1
-    if any(
-        r.startswith(("R_DO_TIN_CAY_", "R_CHI_DO_MO_HINH", "R_DA_AN_TOAN", "R_AN_TOAN_"))
-        for r in base_decision.rule_hits
-    ):
-        return base_decision.category
-
-    c = criteria(inc, now)
-    if night_boost and _is_night(now):
-        c = {**c, "L": min(1.0, c["L"] + NIGHT_LIFE_BOOST)}
-    u = round(100.0 * sum(weights[k] * c[k] for k in weights), 1)
-    if u >= theta1:
-        return Priority.CHO_NGUOI_DUYET
-    if u >= theta2:
-        return Priority.P2
-    return Priority.P3
+        weights=weights,
+        life_boost=NIGHT_LIFE_BOOST if night_boost and _is_night(now) else 0.0,
+    ).category
 
 
 def _incident_label(inc: Incident) -> str:

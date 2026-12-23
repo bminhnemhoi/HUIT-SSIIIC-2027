@@ -289,19 +289,26 @@ def triage(
     theta2: float = TRIAGE_THETA2_DEFAULT,
     unsupported: Mapping[str, Collection[str]] | None = None,
     conformal: ConformalThresholds | None = None,
+    weights: Mapping[str, float] = WEIGHTS,
+    life_boost: float = 0.0,
 ) -> TriageDecision:
     """``commune_risk`` (F22, tùy chọn): điểm nguy cơ của xã. Trong hạn thì R = max(R theo xu hướng nước, điểm xã);
     ngoài hạn thì R như cũ và lý do ghi "lớp nguy cơ ngoài thời hạn, không dùng". Không đổi tiêu chí khác, luật tính
     mạng, độ tin cậy hay bằng chứng (contracts/commune-risk-function.md mục 4).
 
     ``unsupported`` (F07 T044, tùy chọn): mã tin → các giá trị ``trường:giá trị`` chỉ do mô hình, không có căn cứ trong
-    tin."""
+    tin.
+
+    ``weights``, ``life_boost`` chỉ dành cho phân tích độ nhạy (``sensitivity.py``): đổi trọng số, cộng thêm vào tiêu chí
+    L. Lõi điều phối không truyền hai tham số này."""
     claimed_view = _active_view(i)
     claimed = [why for _, cond, why in LIFE_RULES if claimed_view is not None and cond(claimed_view)]
     i = _without_unsupported(i, unsupported or {})
     crit = criteria(i, now)
     crit["R"], r_source = worsening_with_risk(crit["R"], commune_risk)
-    u = round(100 * sum(WEIGHTS[k] * v for k, v in crit.items()), 1)
+    if life_boost:
+        crit["L"] = min(1.0, crit["L"] + life_boost)
+    u = round(100 * sum(weights[k] * v for k, v in crit.items()), 1)
     view = _active_view(i)
     hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
     reasons = [why for code, _, why in LIFE_RULES if code in hits]
