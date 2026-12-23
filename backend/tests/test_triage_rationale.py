@@ -428,7 +428,7 @@ def test_rationale_eval_runs_the_model_path(monkeypatch):
     class _Citing(_FakeWriter):
         def write(self, system: str, user: str) -> str:
             self.calls.append((system, user))
-            ids = json.loads(user)["valid_evidence_ids"]
+            ids = [e["id"] for e in json.loads(user)["evidence"]]
             return json.dumps({"text_vi": "Cần người xem lại.", "cited_evidence_ids": ids[:1]})
 
     writer = _Citing(cloud=False)
