@@ -30,8 +30,9 @@ import {
   type WebGLRenderer,
 } from "three";
 import { CLASS_DEPTH_M, onWater, type World3D } from "./data";
-import { FLORA_FRAG, FLORA_VERT, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
+import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
+import { drawsOnCpu } from "./gpu";
 import { createGround, WARD_GROUND_FRAG } from "./ground";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
 import { parseSolids } from "./mover";
@@ -283,9 +284,10 @@ export function createDetailLayer(
   treeMat.blendDst = ZeroFactor;
   treeMat.blendSrcAlpha = ZeroFactor;
   treeMat.blendDstAlpha = OneFactor;
-  // Đất có chương trình riêng ở ground.ts; GROUND_FRAG còn lại chỉ bản đồ cả nước dùng.
-  const land = createGround(world, onReady);
-  const groundMat = mat(GROUND_VERT, WARD_GROUND_FRAG, { ...roofUniforms, ...land.uniforms });
+  // Đất có chương trình riêng ở ground.ts. Máy không có card đồ họa thì nó quá nặng: giữ mặt đất gọn của GROUND_FRAG, không
+  // tải ảnh chất liệu, không tính lối mòn.
+  const land = drawsOnCpu() ? null : createGround(world, onReady);
+  const groundMat = mat(GROUND_VERT, land ? WARD_GROUND_FRAG : GROUND_FRAG, { ...roofUniforms, ...land?.uniforms });
   // Trộn mép vào ảnh nền, nhưng vẫn vẽ trước nhà như vật đặc.
   groundMat.blending = CustomBlending;
   groundMat.blendSrc = SrcAlphaFactor;
@@ -685,7 +687,7 @@ export function createDetailLayer(
       roads.flat.dispose();
       roads.deck.dispose();
       groundGeo.dispose();
-      land.dispose();
+      land?.dispose();
       for (const p of passes) p.target.dispose();
     },
   };
