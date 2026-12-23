@@ -148,6 +148,16 @@ def test_zalo_token_stays_out_of_logs_and_errors(caplog):
     assert all(p.startswith("/bot") for p in server.paths)
 
 
+def test_bot_calls_do_not_silence_other_http_logs(caplog):
+    """Che khóa bot bằng cách tắt logger httpx của cả tiến trình thì nhật ký của phần khác (Goong) mất theo."""
+    caplog.set_level(logging.DEBUG)
+    TelegramHttpClient(SecretStr(TOKEN), transport=httpx.MockTransport(_telegram_api)).get_updates(None, 0)
+    assert "HTTP Request" not in caplog.text
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200))) as client:
+        client.get("https://goong.test/geocode")
+    assert "HTTP Request: GET https://goong.test/geocode" in caplog.text
+
+
 def test_zalo_wrong_token_and_compressed_file(caplog):
     server = FakeZaloServer(token=TOKEN)
     with pytest.raises(ConnectionError, match="401"):

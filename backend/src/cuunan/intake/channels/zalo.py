@@ -27,13 +27,12 @@ from cuunan.domain.enums import Channel
 from cuunan.intake.channels.attachments import AttachmentKind
 from cuunan.intake.channels.base import AttachmentIn, ChannelUpdate, label
 from cuunan.intake.channels.download import DOWNLOAD_DEADLINE_S, stream_capped
+from cuunan.intake.channels.quiet import quiet_http
 
 if TYPE_CHECKING:
     from cuunan.comms.outbound import OutboundItem, SendOutcome
 
 log = logging.getLogger(__name__)
-logging.getLogger("httpx").setLevel(logging.WARNING)  # đường dẫn chứa token
-logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 ZALO_API_BASE = "https://bot-api.zaloplatforms.com"
 ZALO_TEXT_MAX = 2000
@@ -85,7 +84,7 @@ class ZaloHttpClient:
 
         url = f"{self._base}/bot{self._token.get_secret_value()}/{method}"
         try:
-            with self._client(timeout_s) as client:
+            with quiet_http(), self._client(timeout_s) as client:
                 response = client.post(url, json=params)
             body = response.json()
         except (httpx.TransportError, ValueError) as exc:
@@ -110,7 +109,7 @@ class ZaloHttpClient:
         """Tải tệp có giới hạn (``download.stream_capped``); chỉ nhận đường dẫn https."""
         if urlsplit(url).scheme != "https":
             raise ConnectionError("tải tệp: chỉ nhận đường dẫn https")
-        with self._client(DOWNLOAD_DEADLINE_S) as client:
+        with quiet_http(), self._client(DOWNLOAD_DEADLINE_S) as client:
             return stream_capped(client, url)
 
     def send_message(self, chat_id: str, text: str) -> None:

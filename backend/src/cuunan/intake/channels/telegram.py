@@ -17,14 +17,12 @@ from cuunan.domain.models import ReportedLocation
 from cuunan.intake.channels.attachments import MAX_ATTACHMENT_BYTES, AttachmentKind
 from cuunan.intake.channels.base import AttachmentIn, ChannelUpdate, label
 from cuunan.intake.channels.download import DOWNLOAD_DEADLINE_S, stream_capped
+from cuunan.intake.channels.quiet import quiet_http
 
 if TYPE_CHECKING:
     from cuunan.comms.outbound import OutboundItem, SendOutcome
 
 log = logging.getLogger(__name__)
-# Đường dẫn Bot API chứa khóa (/bot<token>/…); httpx và httpcore ghi đường dẫn đầy đủ ở mức INFO, DEBUG.
-logging.getLogger("httpx").setLevel(logging.WARNING)
-logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # Gửi lại cũng không tới: tin sai dạng, người dùng chặn bot, cuộc trò chuyện không còn.
 _PERMANENT = frozenset({400, 403, 404})
@@ -67,7 +65,7 @@ class TelegramHttpClient:
 
         url = f"{self._base}/bot{self._token.get_secret_value()}/{method}"
         try:
-            with httpx.Client(transport=self._transport, timeout=timeout_s) as client:
+            with quiet_http(), httpx.Client(transport=self._transport, timeout=timeout_s) as client:
                 body = client.post(url, json=params).json()
         except (httpx.TransportError, ValueError) as exc:
             raise ConnectionError(f"Bot API {method}: {type(exc).__name__}") from None
@@ -89,7 +87,7 @@ class TelegramHttpClient:
         if not isinstance(info, dict) or not info.get("file_path"):
             raise ConnectionError("tải tệp: Bot API không trả file_path")
         url = f"{self._base}/file/bot{self._token.get_secret_value()}/{info['file_path']}"
-        with httpx.Client(transport=self._transport, timeout=DOWNLOAD_DEADLINE_S) as client:
+        with quiet_http(), httpx.Client(transport=self._transport, timeout=DOWNLOAD_DEADLINE_S) as client:
             return stream_capped(client, url)
 
     def send_message(self, chat_id: str, text: str) -> None:
