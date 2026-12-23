@@ -835,9 +835,19 @@ def rebuild_from_requests(
 ) -> None:
     """Dựng lại trường của sự vụ từ các tin còn lại sau khi tách (F09 R5): vị trí tốt nhất, số người lớn nhất, hợp nhóm
     dễ tổn thương và nguy hiểm. ``keep_location``: sự vụ đang điều động giữ nguyên vị trí đội đang đi tới."""
+    kept = {r.report_id for r in reqs}
     fresh = new_incident(reqs[0])
+    # F10 GĐ1: nhãn loại nguồn đi theo tin còn lại
+    fresh.excluded_reports = {k: v for k, v in inc.excluded_reports.items() if k in kept}
     for r in reqs[1:]:
         merge_into(fresh, r, r.received_at)
+    inc.excluded_reports = fresh.excluded_reports
+    inc.source_flags = [
+        f.model_copy(update={"report_ids": ids})
+        for f in inc.source_flags
+        if (ids := [i for i in f.report_ids if i in kept])
+    ]
+    fresh.independent_sources = count_sources(fresh)  # một tin duy nhất còn lại cũng phải áp nhãn
     inc.last_update_at = max(inc.last_update_at, now)
     inc.first_reported_at = fresh.first_reported_at
     inc.requests = fresh.requests
@@ -848,7 +858,7 @@ def rebuild_from_requests(
     inc.vulnerable = fresh.vulnerable
     inc.hazards = fresh.hazards
     inc.water_trend = fresh.water_trend
-    inc.independent_sources = fresh.independent_sources
+    inc.independent_sources = count_sources(inc)  # tính cả người xác nhận tại hiện trường còn trên sự vụ
     inc.last_confirmed_at = fresh.last_confirmed_at
 
 

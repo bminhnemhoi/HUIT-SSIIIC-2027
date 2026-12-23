@@ -93,6 +93,9 @@ LABEL_KEYS = [
     "tags",
     "notes",
 ]
+# Nhãn đếm nguồn (F10 T025, specs/010-evidence-credibility/data-model.md mục 6): tùy chọn, dùng từ S2
+OPTIONAL_LABEL_KEYS = ["observer_id", "source_kind"]
+SOURCE_KINDS = {"truc_tiep", "gian_tiep", "chia_se_lai", "dong_loat", "bao_sai"}
 ALIAS_COLUMNS = [
     "alias_text",
     "old_ward",
@@ -265,9 +268,19 @@ def validate_messages(msgs: list[dict], errors: list[str], duration_s: int | Non
                 errors.append(f"{mid}: tệp đính kèm phải là synthetic://")
 
 
+def _check_source_labels(lbl: dict, errors: list[str]) -> None:
+    """``observer_id`` là bí danh (``OBS-012``), không phải số điện thoại hay tên; ``source_kind`` thuộc tập cố định."""
+    mid = lbl["msg_id"]
+    if "observer_id" in lbl and not re.fullmatch(r"OBS-\d{3,}", str(lbl["observer_id"])):
+        errors.append(f"{mid}: observer_id phải là bí danh dạng OBS-012")
+    if "source_kind" in lbl and lbl["source_kind"] not in SOURCE_KINDS:
+        errors.append(f"{mid}: source_kind '{lbl['source_kind']}' không hợp lệ")
+
+
 def _check_label_fields(lbl: dict, errors: list[str], warnings: list[str]) -> None:
     mid = lbl["msg_id"]
-    extra = [k for k in lbl if k not in LABEL_KEYS]
+    _check_source_labels(lbl, errors)
+    extra = [k for k in lbl if k not in LABEL_KEYS and k not in OPTIONAL_LABEL_KEYS]
     if extra:
         warnings.append(f"{mid}: nhãn có khóa lạ {extra}")
     if lbl["urgency"] not in URGENCY:

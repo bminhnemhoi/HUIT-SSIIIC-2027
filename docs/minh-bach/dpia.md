@@ -242,6 +242,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ExtractedRequest.says_already_safe` | cá nhân | đánh giá tình huống của người báo tin để xếp ưu tiên | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `ExtractedRequest.sender_kind` | không phải cá nhân |  |  |  |  |  |  |
 | `ExtractedRequest.source` | không phải cá nhân |  |  |  |  |  |  |
+| `ExtractedRequest.text_fingerprint` | cá nhân | dấu vân tay chữ của tin (mã băm) để tin chia sẻ lại không được đếm thành nguồn thứ hai | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `ExtractedRequest.vulnerable` | cá nhân nhạy cảm | xếp ưu tiên (sàn P1 cho người dễ tổn thương, thương tích) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ExtractedRequest.water_trend` | không phải cá nhân |  |  |  |  |  |  |
 | `FailedIntakeOut.attempts` | không phải cá nhân |  |  |  |  |  |  |
@@ -291,6 +292,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `Incident.assigned_team_id` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.credibility` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.evidence` | cá nhân | bằng chứng kiểm chứng, gồm kết quả gọi lại | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `Incident.excluded_reports` | cá nhân | lý do một tin không cộng nguồn (chia sẻ lại, đồng loạt, số từng bị kết luận báo sai) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a); phần lịch sử báo sai tắt mặc định, chờ Vai A duyệt căn cứ (F10 research.md R-09) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `Incident.first_reported_at` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.hazards` | cá nhân nhạy cảm | xếp ưu tiên (sàn P1 cho người dễ tổn thương, thương tích) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `Incident.incident_id` | không phải cá nhân |  |  |  |  |  |  |
@@ -303,6 +305,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `Incident.possible_duplicates` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.report_ids` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.requests` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `Incident.source_flags` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a); phần lịch sử báo sai tắt mặc định, chờ Vai A duyệt căn cứ (F10 research.md R-09) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `Incident.split_from` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.state` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.support_team_ids` | không phải cá nhân |  |  |  |  |  |  |
@@ -466,6 +469,12 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `SitRepNumbers.teams_busy` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRepNumbers.teams_total` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRepNumbers.vulnerable` | không phải cá nhân |  |  |  |  |  |  |
+| `SourceFlag.at` | không phải cá nhân |  |  |  |  |  |  |
+| `SourceFlag.kind` | cá nhân | cờ nguồn cho người duyệt (đồng loạt, số từng bị kết luận báo sai) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a); phần lịch sử báo sai tắt mặc định, chờ Vai A duyệt căn cứ (F10 research.md R-09) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `SourceFlag.report_ids` | không phải cá nhân |  |  |  |  |  |  |
+| `SourceTally.direct` | không phải cá nhân |  |  |  |  |  |  |
+| `SourceTally.excluded` | không phải cá nhân |  |  |  |  |  |  |
+| `SourceTally.indirect` | không phải cá nhân |  |  |  |  |  |  |
 | `SplitIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `SplitIn.report_id` | không phải cá nhân |  |  |  |  |  |  |
 | `SuggestionOut.commune_new` | cá nhân | địa danh của ứng viên vị trí (xếp thận trọng như trên) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu: phản hồi API; bộ đệm bản đồ `backend/.state/geo_cache.json` giữ kết quả Goong theo truy vấn đã băm | bộ đệm hết hạn sau `CUUNAN_GEO_CACHE_TTL_H` giờ (mặc định 24) | bàn trực xã, chỉ huy | thẻ địa danh (tên thôn, xã, tỉnh) tới Goong khi bật, sau POL-007 |

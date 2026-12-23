@@ -91,6 +91,8 @@ from cuunan.domain.enums import (
     ResultSource,
     Role,
     SenderKind,
+    SourceExclusion,
+    SourceFlagKind,
     TeamActionStatus,
     TeamMode,
     TeamStatus,
@@ -120,6 +122,7 @@ from cuunan.domain.models import (
     ReportApproval,
     ReportedLocation,
     SitRep,
+    SourceFlag,
     Team,
     TriageDecision,
     new_id,
@@ -167,11 +170,13 @@ from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, rebuild
 from cuunan.fusion.evidence import (
     VerificationStatus,
     count_sources,
+    latest_informative_callback,
     on_site_evidence,
     refresh_zone_evidence,
     verification_status,
 )
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
+from cuunan.fusion.sources import burst_report_ids, tally_sources, text_fingerprint
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -1082,7 +1087,22 @@ class CommandCenter:
                 self._view(inc, detail=True, viewer=viewer), inc, self.store.messages, show_text=show_text
             )
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
-            view["ledger"] = [e.model_dump(mode="json") for e in entries]
+            view["ledger"] = [e.model_dump(mode="json") for e in entries if show_text or not desk_only(e)]
+            view["source_flags"] = [  # F10 AC-F10-14, AC-F10-19
+                {"kind": f.kind.value, "reports": len(f.report_ids), "report_ids": f.report_ids}
+                for f in inc.source_flags
+                if show_text or f.kind != SourceFlagKind.SO_TUNG_BAO_SAI
+            ]
+            tally = tally_sources(inc)  # F10 AC-F10-13: vì sao một tin không cộng nguồn
+            view["source_tally"] = {
+                "direct": tally.direct,
+                "indirect": tally.indirect,
+                "excluded": {
+                    report_id: why.value
+                    for report_id, why in tally.excluded.items()
+                    if show_text or why != SourceExclusion.BAO_SAI
+                },
+            }
             view["pending_review"] = incident_id in self.pending_reviews()
             view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
                 {"household_id": lk.household_id, "method": lk.method, "distance_m": lk.distance_m}
@@ -2363,6 +2383,11 @@ class CommandCenter:
         req = self._record_extraction(msg_id)
         judged = self._judged.pop(msg_id, None)
         msg, now = self.store.messages[msg_id], self.now()
+        # F10 GĐ1: dấu vân tay để tin trùng chữ tính một người quan sát
+        req = req.model_copy(update={"text_fingerprint": text_fingerprint(msg.text)})
+        # F10: người gửi tự khai là người thân trên form thì tính gián tiếp, trừ khi lời nhắn nói chính họ gặp nạn
+        if msg.sender_kind == SenderKind.NGUOI_THAN and req.reporter_is_victim is not True:
+            req = req.model_copy(update={"sender_kind": SenderKind.NGUOI_THAN})
         if (
             known := self.store.msg_to_incident.get(msg_id)
         ) is not None:  # F03 T022: chạy lại một tin đã có sự vụ
@@ -2388,6 +2413,7 @@ class CommandCenter:
                 payload={"msg_id": msg_id, "score": match.score, "reasons": list(match.reasons)},
                 at=now,
             )
+            self._flag_sources(inc, req, now)  # trước khi xếp lại, để C tính theo nhãn mới
             self._after_new_info(inc, req)
             is_new = False
         else:
@@ -2399,6 +2425,7 @@ class CommandCenter:
                 self._walk(inc, [S.NEED_INFO], SYSTEM, why)
             else:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
+            self._flag_sources(inc, req, now)
             is_new = True
         self.dedup.remember(inc.incident_id, msg.text, msg.address_hint)
         # F32 AC-F32-13: câu "Cần giúp" của một hộ đã có sự vụ mở khác thì gắn thêm cờ "cùng hộ"
@@ -2947,7 +2974,7 @@ class CommandCenter:
                 )
         held_p1 = decision.category == Priority.P1 and computed.category != Priority.P1
         inc.triage = decision
-        payload = self._triage_payload(decision, parts, risk)
+        payload = {**self._triage_payload(decision, parts, risk), "sources": _source_counts(inc)}
         if held_p1:
             payload["p1_held"] = {"recomputed": computed.category.value}
         self.ledger.append(
@@ -3083,6 +3110,7 @@ class CommandCenter:
             incident_id=inc.incident_id,
             payload={
                 **self._triage_payload(computed, parts, risk),
+                "sources": _source_counts(inc),
                 "from": old.category.value,
                 "trigger": "cham_lai_dinh_ky",
             },
@@ -3786,6 +3814,76 @@ class CommandCenter:
             self._emit(inc)
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
+    # ------------------------------------------------------------------ nhãn nguồn (F10 US5)
+    def _false_history_contacts(self) -> set[str]:
+        """Số liên lạc của các tin đã có khi lần gọi lại có thông tin gần nhất của sự vụ báo "sai thông tin"."""
+        out: set[str] = set()
+        for inc in self.store.incidents.values():
+            call = latest_informative_callback(inc)
+            if call is not None and call.callback_result == CallbackResult.SAI_THONG_TIN:
+                out |= {r.contact_ref for r in inc.requests if r.contact_ref and r.received_at <= call.at}
+        return out
+
+    def _live_incidents(self) -> list[Incident]:
+        """Sự vụ chưa bị gộp vào sự vụ khác: tin của sự vụ bị gộp đã nằm ở sự vụ giữ lại."""
+        return [i for i in self.store.incidents.values() if i.merged_into is None]
+
+    def _flag_sources(self, inc: Incident, req: ExtractedRequest, now: datetime) -> None:
+        """Tin vừa gắn vào sự vụ có làm lộ đợt "đồng loạt" hay đến từ số từng báo sai không (AC-F10-14, AC-F10-19).
+
+        Chỉ đổi số nguồn (và qua đó C). Không chặn số, không bỏ tin; mức không bao giờ hạ vì nhãn: ``_retriage`` giữ sàn
+        P1, còn C thấp chỉ đẩy sự vụ về người duyệt.
+        """
+        labels: dict[str, SourceExclusion] = {}
+        if req.text_fingerprint:
+            history = [r for other in self._live_incidents() for r in other.requests]
+            for report_id in burst_report_ids(
+                history,
+                req.text_fingerprint,
+                min_numbers=self.settings.credibility_burst_min_numbers,
+                window=timedelta(minutes=self.settings.credibility_burst_window_minutes),
+            ):
+                labels[report_id] = SourceExclusion.DONG_LOAT
+        if (
+            self.settings.credibility_false_report_flag
+            and req.contact_ref
+            and req.contact_ref in self._false_history_contacts()
+        ):
+            labels[req.report_id] = SourceExclusion.BAO_SAI
+        if not labels:
+            return
+        kinds = {
+            SourceExclusion.DONG_LOAT: SourceFlagKind.DONG_LOAT,
+            SourceExclusion.BAO_SAI: SourceFlagKind.SO_TUNG_BAO_SAI,
+        }
+        for other in self._live_incidents():
+            changed = False
+            for why, kind in kinds.items():
+                fresh = [
+                    r for r in other.report_ids if labels.get(r) == why and r not in other.excluded_reports
+                ]
+                if not fresh:
+                    continue
+                changed = True
+                other.excluded_reports = {**other.excluded_reports, **dict.fromkeys(fresh, why)}
+                other.source_flags = _merge_source_flags(
+                    other.source_flags, [SourceFlag(kind=kind, report_ids=fresh, at=now)]
+                )
+                self.ledger.append(
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="dem-nguon",
+                    action="SOURCE_FLAG",
+                    incident_id=other.incident_id,
+                    payload={"kind": kind.value, "report_ids": fresh},
+                    at=now,
+                )
+            if not changed:
+                continue
+            other.independent_sources = count_sources(other)
+            # sự vụ đang nhận tin được xếp mức ở bước sau; sự vụ khác đã có mức thì xếp lại ngay
+            if other is not inc and other.triage is not None and other.state not in (S.RESOLVED, S.REJECTED):
+                self._retriage(other)
+
     # ------------------------------------------------------------------ gọi lại & ghim vị trí
     def record_callback(
         self,
@@ -3887,7 +3985,7 @@ class CommandCenter:
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
         """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
 
-        Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags`` (cờ số từng báo sai, F10 T043) chưa có: luôn rỗng.
+        Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags``: cờ nguồn của sự vụ (đồng loạt, số từng báo sai).
         """
         with self.store.lock:
             self.check_role("callback_queue.view", actor, None)
@@ -3915,7 +4013,7 @@ class CommandCenter:
                             "credibility": inc.credibility,
                             "waiting_minutes": waiting,
                             "verification": status.value,
-                            "flags": [],
+                            "flags": sorted({f.kind.value for f in inc.source_flags}),
                             # F16: người giữ mã phiếu báo "đã an toàn"; gọi lại xác nhận rồi mới đóng
                             "citizen_reported_safe_at": safe_at.isoformat() if safe_at else None,
                         },
@@ -3944,8 +4042,16 @@ class CommandCenter:
             moved = next(r for r in origin.requests if r.report_id == report_id)
             rest = [r for r in origin.requests if r.report_id != report_id]
             keep_location = origin.state in _DISPATCHING
+            moved_label = origin.excluded_reports.get(report_id)  # F10 GĐ1: đọc trước khi dựng lại sự vụ gốc
+            moved_flags = [
+                f.model_copy(update={"report_ids": [report_id]})
+                for f in origin.source_flags
+                if report_id in f.report_ids
+            ]
             rebuild_from_requests(origin, rest, now, keep_location=keep_location)
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
+            # đếm lại sau khi bỏ bằng chứng của tin vừa tách
+            origin.independent_sources = count_sources(origin)
             # Sự vụ kiểm tra hộ (F38) có yêu cầu không xuất phát từ tin nhắn: không có văn bản để gộp trùng
             self.dedup.rebuild(
                 origin.incident_id,
@@ -3957,6 +4063,10 @@ class CommandCenter:
             )
 
             new = new_incident(moved)
+            if moved_label is not None:
+                new.excluded_reports = {report_id: moved_label}
+                new.source_flags = moved_flags
+                new.independent_sources = count_sources(new)
             new.split_from = origin.incident_id
             new.ticket_code = self._new_ticket()
             self.store.incidents[new.incident_id] = new
@@ -4059,6 +4169,8 @@ class CommandCenter:
             )
             now = self.now()
             moved = list(absorbed.report_ids)
+            kept.excluded_reports = {**kept.excluded_reports, **absorbed.excluded_reports}
+            kept.source_flags = _merge_source_flags(kept.source_flags, absorbed.source_flags)
             for req in absorbed.requests:
                 merge_into(kept, req, now)
                 self.store.msg_to_incident[req.report_id] = kept_id
@@ -6150,6 +6262,32 @@ def _answers_vi(answers: Mapping[str, Any] | None) -> str:
 
 # Sự vụ đang trong quá trình điều động: tách tin không đổi vị trí và đội của sự vụ gốc (F09 R5)
 _DISPATCHING = CommandCenter.DISPATCHING
+
+
+def _merge_source_flags(old: list[SourceFlag], new: list[SourceFlag]) -> list[SourceFlag]:
+    """Mỗi loại cờ một dòng trên sự vụ: gộp danh sách tin, giữ thời điểm gắn đầu tiên."""
+    out = {f.kind: f for f in old}
+    for f in new:
+        known = out.get(f.kind)
+        out[f.kind] = (
+            f
+            if known is None
+            else known.model_copy(
+                update={"report_ids": list(dict.fromkeys([*known.report_ids, *f.report_ids]))}
+            )
+        )
+    return list(out.values())
+
+
+def _source_counts(inc: Incident) -> dict[str, int]:
+    """Số nguồn ghi vào dòng ``TRIAGE`` (F10 T023): đọc lại được vì sao C ra như vậy."""
+    tally = tally_sources(inc)
+    return {"direct": tally.direct, "indirect": tally.indirect, "excluded": len(tally.excluded)}
+
+
+def desk_only(entry: DecisionLogEntry) -> bool:
+    """Dòng nhật ký chỉ bàn trực được thấy trong chi tiết sự vụ: cờ số từng báo sai (F10 research.md R-09)."""
+    return entry.action == "SOURCE_FLAG" and entry.payload.get("kind") == SourceFlagKind.SO_TUNG_BAO_SAI.value
 
 
 def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:

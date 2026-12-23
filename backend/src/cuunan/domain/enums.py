@@ -110,6 +110,20 @@ class CallbackResult(StrEnum):
     SAI_THONG_TIN = "sai_thong_tin"
 
 
+class SourceExclusion(StrEnum):
+    """Vì sao một tin không cộng nguồn (F10 data-model mục 7)."""
+
+    CHIA_SE_LAI = "chia_se_lai"
+    TRUNG_CHU = "trung_chu"
+    DONG_LOAT = "dong_loat"
+    BAO_SAI = "bao_sai"
+
+
+class SourceFlagKind(StrEnum):
+    DONG_LOAT = "dong_loat"
+    SO_TUNG_BAO_SAI = "so_tung_bao_sai"
+
+
 class TeamMode(StrEnum):
     DUONG_BO = "duong_bo"
     CA_NO = "ca_no"
