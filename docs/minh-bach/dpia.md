@@ -212,7 +212,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `DuplicateCandidate.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `DuplicateCandidate.kind` | không phải cá nhân |  |  |  |  |  |  |
 | `DuplicateCandidate.msg_id` | không phải cá nhân |  |  |  |  |  |  |
-| `DuplicateCandidate.reasons` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.reasons` | cá nhân | vì sao hai sự vụ có thể là một hộ: nêu thôn, mốc gần nhà, tuổi, số người, ghép lại có thể nhận ra một hộ; không ghi tên người. Nhật ký chỉ ghi loại lý do (F02 T049) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `DuplicateCandidate.score` | không phải cá nhân |  |  |  |  |  |  |
 | `DuplicateCandidate.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `EvidenceItem.at` | không phải cá nhân |  |  |  |  |  |  |

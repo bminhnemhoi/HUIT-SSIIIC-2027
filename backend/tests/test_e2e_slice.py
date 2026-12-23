@@ -15,6 +15,7 @@ from cuunan.config import get_settings
 from cuunan.dispatch.skills import load_skill_table
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
 from cuunan.domain.state_machine import Actor
+from cuunan.fusion.reasons import ReasonCode
 from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.reports import CAP_NS, build_cap, sitrep_numbers
 from cuunan.service import CommandCenter, PlanDecision
@@ -77,6 +78,20 @@ def test_gd0_slice_three_consecutive_runs(three_runs):
     assert counts[0]["p1"] > 0
     assert counts[1] == counts[0]
     assert counts[2] == counts[0]
+
+
+def test_gd0_slice_log_keeps_reason_types_only(three_runs):
+    """F02 T049: trên cả kịch bản, mọi lý do gộp và gắn cờ trong nhật ký là loại đã khai; tin nào được gộp cũng còn câu
+    lý do đầy đủ ở chi tiết sự vụ."""
+    _, center, _ = three_runs[0]
+    entries = [e for e in center.ledger if e.action in {"MERGE", "DEDUP_FLAG"}]
+    merged = {e.payload["msg_id"] for e in entries if e.action == "MERGE"}
+    assert merged
+    assert merged != {e.payload["msg_id"] for e in entries}
+    declared = {c.value for c in ReasonCode} - {ReasonCode.KHAC.value}
+    assert {r for e in entries for r in e.payload["reasons"]} <= declared
+    rows = [r for i in center.store.incidents for r in center.incident_detail(i)["requests"]]
+    assert merged <= {r["report_id"] for r in rows if r["merge_reasons"]}
 
 
 def test_gd0_slice_no_p1_stuck(three_runs):

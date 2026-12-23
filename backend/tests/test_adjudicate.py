@@ -73,6 +73,12 @@ def _entries(center, action):
     return [e for e in center.ledger if e.action == action]
 
 
+def _said(center, incident_id):
+    """Câu lý do người trực đọc trên cờ của sự vụ. Nhật ký chỉ có loại lý do (F02 T049)."""
+    [flag] = center.incident(incident_id).possible_duplicates
+    return " | ".join(flag.reasons)
+
+
 @pytest.mark.parametrize("setting", ["goi_y", "gop"], ids=["goi-y", "gop-cu-ep-vao"])
 def test_a_valid_same_household_verdict_only_suggests(settings, clock, setting):
     """F09 Q2, Vai A quyết ngày 23/12/2026: mô hình chỉ gợi ý, không bao giờ gộp. Kết luận "cùng hộ" hợp lệ chỉ ghi ý
@@ -84,7 +90,8 @@ def test_a_valid_same_household_verdict_only_suggests(settings, clock, setting):
     assert second.incident_id != first.incident_id
     assert not _entries(center, "MERGE")
     (flag,) = _entries(center, "DEDUP_FLAG")
-    assert any("mô hình gợi ý cùng hộ" in r for r in flag.payload["reasons"])
+    assert "mo_hinh_cung_ho" in flag.payload["reasons"]
+    assert "mô hình gợi ý cùng hộ" in _said(center, second.incident_id)
     assert len(writer.calls) == 1
     assert not [e for e in center.ledger if e.actor_kind == ActorKind.MODEL and e.actor_id == "hop-nhat"]
     assert center.ledger.check()["valid"]
@@ -117,7 +124,8 @@ def test_invalid_verdict_keeps_flag(settings, clock, reply, why):
     assert second.incident_id != first.incident_id
     assert not _entries(center, "MERGE")
     (flag,) = _entries(center, "DEDUP_FLAG")
-    assert any(why in r for r in flag.payload["reasons"])
+    assert why in _said(center, second.incident_id)
+    assert {"mo_hinh_loi", "mo_hinh_khac_ho", "mo_hinh_khong_chac"} & set(flag.payload["reasons"])
     assert "0900000123" not in json.dumps(flag.payload, ensure_ascii=False)
     assert "cây xoài" not in json.dumps(flag.payload, ensure_ascii=False)
 
@@ -128,7 +136,8 @@ def test_slow_model_times_out_and_keeps_flag(settings, clock, monkeypatch):
     _, second = _send_pair(center, clock)
     assert not second.merged
     (flag,) = _entries(center, "DEDUP_FLAG")
-    assert any("quá thời hạn" in r for r in flag.payload["reasons"])
+    assert "mo_hinh_loi" in flag.payload["reasons"]
+    assert "quá thời hạn" in _said(center, second.incident_id)
 
 
 def test_offline_never_calls_model(settings, clock):
@@ -147,7 +156,8 @@ def test_degraded_may_call_a_model_on_this_machine(settings, clock):
     assert len(writer.calls) == 1
     assert not second.merged
     (flag,) = _entries(center, "DEDUP_FLAG")
-    assert any("mô hình gợi ý cùng hộ" in r for r in flag.payload["reasons"])
+    assert "mo_hinh_cung_ho" in flag.payload["reasons"]
+    assert "mô hình gợi ý cùng hộ" in _said(center, second.incident_id)
 
 
 def test_hard_veto_never_sent(settings, clock):
@@ -250,7 +260,8 @@ def test_policy_block_keeps_the_flag_and_sends_nothing(settings, clock):
     assert not second.merged
     assert any(e.payload["requested"] == "GOI_LLM_DAM_MAY" for e in _entries(center, "POLICY:CHAN"))
     (flag,) = _entries(center, "DEDUP_FLAG")
-    assert any("chính sách không cho gửi" in r for r in flag.payload["reasons"])
+    assert "mo_hinh_loi" in flag.payload["reasons"]
+    assert "chính sách không cho gửi" in _said(center, second.incident_id)
 
 
 def test_second_question_about_the_same_pair_is_answered_from_cache():

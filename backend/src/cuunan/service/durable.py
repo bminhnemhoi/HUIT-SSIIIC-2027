@@ -97,6 +97,7 @@ class SessionKeeper:
         # Theo tin: nguồn từng trường, giá trị chỉ do mô hình, giá trị người trực đã đặt
         keep("provenance", dict[str, Origin], lambda: c._provenance, c._provenance.update)
         keep("model_only", tuple[str, ...], lambda: c._model_only, c._model_only.update)
+        keep("merge_reasons", tuple[str, ...], lambda: c._merge_reasons, c._merge_reasons.update)
         keep("human_set", set[str], lambda: c._human_set, c._human_set.update)
         keep("citizen_safe_at", datetime, lambda: c._citizen_safe_at, c._citizen_safe_at.update)
         # Phương án đang chờ: mã luồng của đồ thị và đội giữ cho P1 chờ xem lại

@@ -177,6 +177,7 @@ from cuunan.fusion.evidence import (
     verification_status,
 )
 from cuunan.fusion.rain import RainCache
+from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
 from cuunan.fusion.sources import burst_report_ids, tally_sources, text_fingerprint
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
@@ -871,6 +872,8 @@ class CommandCenter:
         # F07 T044: mã tin → giá trị chỉ do mô hình, không có căn cứ trong tin (``vulnerable:tre_so_sinh``)
         self._model_only: dict[str, tuple[str, ...]] = {}
         self._provenance: dict[str, dict[str, Origin]] = {}  # mã tin → nguồn từng trường (chi tiết sự vụ)
+        # Mã tin → câu lý do gộp cho người trực. Nhật ký chỉ có loại lý do vì không xóa được (F02 T049)
+        self._merge_reasons: dict[str, tuple[str, ...]] = {}
         # Giá trị người trực đã tự đặt, giữ theo mã tin để đi cùng tin khi sự vụ được gộp hay tách
         self._human_set: dict[str, set[str]] = {}
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
@@ -1107,6 +1110,7 @@ class CommandCenter:
                 {"field": name, "origin": origin, "model_only": name in claims}
                 for name, origin in self._provenance.get(row["report_id"], {}).items()
             ]
+            row["merge_reasons"] = list(self._merge_reasons.get(row["report_id"], ()))
             msg = self.store.messages.get(row["report_id"])
             row["simulated"] = msg is not None and msg.simulated
             row["voice_count"] = len(voice_refs(msg))
@@ -2358,12 +2362,17 @@ class CommandCenter:
         rest = tuple(c for c in decision.candidates if c is not pair)
         if verdict is not None:
             opinion = {
-                SameHousehold.CO: "mô hình gợi ý cùng hộ, chờ người trực quyết",
-                SameHousehold.KHONG: "mô hình cho là không cùng hộ",
-                SameHousehold.KHONG_CHAC: "mô hình không chắc có cùng hộ",
+                SameHousehold.CO: Reason(
+                    "mô hình gợi ý cùng hộ, chờ người trực quyết", ReasonCode.MO_HINH_CUNG_HO
+                ),
+                SameHousehold.KHONG: Reason("mô hình cho là không cùng hộ", ReasonCode.MO_HINH_KHAC_HO),
+                SameHousehold.KHONG_CHAC: Reason(
+                    "mô hình không chắc có cùng hộ", ReasonCode.MO_HINH_KHONG_CHAC
+                ),
             }[verdict.same_household]
         elif judged.result.fault is not None:
-            opinion = f"mô hình không phân xử được: {FAULT_VI.get(judged.result.fault, judged.result.fault)}"
+            fault = FAULT_VI.get(judged.result.fault, judged.result.fault)
+            opinion = Reason(f"mô hình không phân xử được: {fault}", ReasonCode.MO_HINH_LOI)
         else:
             return decision
         noted = replace(pair, reasons=(*pair.reasons, opinion))
@@ -2455,12 +2464,13 @@ class CommandCenter:
             merge_into(inc, req, now)
             if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
                 refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
+            self._merge_reasons[msg_id] = tuple(str(r) for r in match.reasons)
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,  # gộp tự động chỉ do quy tắc; mô hình chỉ gợi ý (F09 Q2)
                 actor_id="hop-nhat",
                 action="MERGE",
                 incident_id=inc.incident_id,
-                payload={"msg_id": msg_id, "score": match.score, "reasons": list(match.reasons)},
+                payload={"msg_id": msg_id, "score": match.score, "reasons": ledger_codes(match.reasons)},
                 at=now,
             )
             self._flag_sources(inc, req, now)  # trước khi xếp lại, để C tính theo nhãn mới
@@ -2804,7 +2814,8 @@ class CommandCenter:
                 continue  # cặp đã có cờ: không gắn lại, không ghi lại
             if not self.dedup.pair_allowed(inc.incident_id, other.incident_id):
                 continue  # cặp đã được người tách (AC-F09-16)
-            common = {"score": round(cand.score, 4), "reasons": list(cand.reasons), "kind": cand.kind.value}
+            common = {"score": round(cand.score, 4), "kind": cand.kind.value}
+            shown = [str(r) for r in cand.reasons]
             inc.possible_duplicates = [
                 *inc.possible_duplicates,
                 DuplicateCandidate(
@@ -2812,6 +2823,7 @@ class CommandCenter:
                     ticket_code=other.ticket_code,
                     msg_id=msg_id,
                     flagged_at=now,
+                    reasons=shown,
                     **common,
                 ),
             ]
@@ -2822,6 +2834,7 @@ class CommandCenter:
                     ticket_code=inc.ticket_code,
                     msg_id=msg_id,
                     flagged_at=now,
+                    reasons=shown,
                     **common,
                 ),
             ]
@@ -2830,7 +2843,12 @@ class CommandCenter:
                 actor_id="hop-nhat",
                 action="DEDUP_FLAG",
                 incident_id=inc.incident_id,
-                payload={"msg_id": msg_id, "other_incident_id": other.incident_id, **common},
+                payload={
+                    "msg_id": msg_id,
+                    "other_incident_id": other.incident_id,
+                    "reasons": ledger_codes(cand.reasons),
+                    **common,
+                },
                 at=now,
             )
             self._emit(other)
@@ -4129,6 +4147,7 @@ class CommandCenter:
             self.store.incidents[new.incident_id] = new
             self.store.tickets[new.ticket_code] = new.incident_id
             self.store.msg_to_incident[report_id] = new.incident_id
+            self._merge_reasons.pop(report_id, None)  # tin không còn nằm trong sự vụ mà nó từng được gộp vào
             # Mã phiếu riêng của tin (F05) đi theo tin sang sự vụ mới. Biên nhận chỉ sống trong phiên: sau khi khởi động
             # lại, ``_receipt_for`` dựng lại nó từ bản ghi ``MSG:RECEIVED`` (tin cũ không có mã riêng thì bỏ qua).
             if report_id in self.intake_queue.receipts or report_id in self._logged_ticket_codes():
