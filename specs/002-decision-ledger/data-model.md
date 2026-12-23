@@ -76,7 +76,7 @@ hash      = sha256(canonical).hexdigest()
 | `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
 | `MERGE` | system `hop-nhat` | `center.py:281-288` | `msg_id`, `score`, `reasons` (GĐ1, T049: chỉ còn loại khóa, không còn giá trị khóa hộ) | — | — |
 | `STATE:A->B` | theo tác nhân của chuyển | `backend/src/cuunan/domain/state_machine.py:74-97` | `reason` (đã che), `role` | bắt buộc khi B là `ASSIGNED` hoặc `REJECTED` | — |
-| `TRIAGE` | system `triage` | `center.py:343-359` | `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`, `decided_by` | — | — |
+| `TRIAGE` | system `triage` | `center.py:343-359` | `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`, `decided_by`; `conformal_version` khi có ngưỡng hiệu chuẩn (F11 T028) | — | — |
 | `OUTBOX` | system `truyen-thong` | `center.py:399-406` | `template_id`, `has_contact` (có/không, không ghi số) | — | — |
 | `PRIORITY_OVERRIDE` | human | `center.py:504-516` | `from`, `to`, `reason` (đã che), `role` | bắt buộc | băm của `TriageDecision` bị ghi đè |
 | `CALLBACK` | human | `center.py:536-543` | `result`, `note` (đã che) | — | — |

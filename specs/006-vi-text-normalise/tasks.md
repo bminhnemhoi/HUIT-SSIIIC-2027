@@ -127,7 +127,7 @@ T016 lên GĐ0 (đổi nhãn) chỉ khi T026 của specs/002-decision-ledger/tas
 
 ### Cài đặt
 
-- [ ] T019 [US4] [GĐ1] [Vai C] [~2h] Hàm mask_for_external dùng lại bộ nhận diện tên của nhánh tích hợp địa chỉ sau khi gộp (danh xưng, từ không phải tên, họ phổ biến), không viết bộ thứ hai — backend/src/cuunan/nlp/normalize.py — DoD: T017 xanh; kiểm thử của luật POL-007 ở nhánh đó vẫn xanh
+- [x] T019 [US4] [GĐ1] [Vai C] [~2h] Hàm mask_for_external dùng lại bộ nhận diện tên của nhánh tích hợp địa chỉ sau khi gộp (danh xưng, từ không phải tên, họ phổ biến), không viết bộ thứ hai — backend/src/cuunan/nlp/normalize.py — DoD: T017 xanh; kiểm thử của luật POL-007 ở nhánh đó vẫn xanh — bằng chứng: 6aefae2c, #178; backend/tests/test_normalize.py::test_names_masked_only_in_external_payload
 - [x] T020 [US4] [GĐ1] [Vai C] [~1h] Gọi mask_for_external cho văn bản gửi tới nhà cung cấp không phải mô hình cục bộ, kể cả mô hình cục bộ mang hậu tố đám mây theo T039 của specs/018-policy-guardian/tasks.md, trước POL-003; khóa bộ đệm tính trên văn bản đã che (phối hợp chủ F07) — backend/src/cuunan/extraction/service.py — DoD: T018 xanh; test_cloud_llm_used_online_after_policy, test_live_then_cached xanh — bằng chứng: backend/tests/test_extraction_service.py::test_cloud_llm_used_online_after_policy (9cf4e27), backend/tests/test_extraction_service.py::test_live_then_cached (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b; backend/src/cuunan/extraction/service.py:366
 
 **Điểm dừng**: lời gọi ra ngoài chỉ mang văn bản đã che số và tên.

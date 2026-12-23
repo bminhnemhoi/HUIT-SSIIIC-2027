@@ -163,6 +163,45 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
 - **Phương án đã cân nhắc**: lấy mẫu Monte Carlo trên đơn hình trọng số (khó trình bày trước hội đồng trong thời gian
   ngắn; để GĐ2+ cùng AHP).
 
+**Đo ngày 23/12/2026 trên S1** (tập phát triển, không phải số giữ riêng): 59 sự vụ sau khi phát hết 77 tin, chỉ quy tắc, chấm
+tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đêm có hiệu lực), θ1 = 65, θ2 = 40. Mức của mốc chuẩn: 24 P1,
+14 chờ người, 11 P2, 10 P3.
+
+| Cấu hình | P1 giữ | P1 mất | Tổng ca đổi mức | P2→P3 | P3→P2 | Chờ người |
+|---|---|---|---|---|---|---|
+| Mốc chuẩn | 24 | 0 | 0 | 0 | 0 | 14 |
+| L -20% | 24 | 0 | 2 | 0 | 1 | 13 |
+| L -10% | 24 | 0 | 1 | 0 | 1 | 14 |
+| L +10% | 24 | 0 | 0 | 0 | 0 | 14 |
+| L +20% | 24 | 0 | 0 | 0 | 0 | 14 |
+| V -20% | 24 | 0 | 0 | 0 | 0 | 14 |
+| V -10% | 24 | 0 | 0 | 0 | 0 | 14 |
+| V +10% | 24 | 0 | 1 | 0 | 1 | 14 |
+| V +20% | 24 | 0 | 2 | 0 | 1 | 13 |
+| W -20% | 24 | 0 | 1 | 0 | 1 | 14 |
+| W -10% | 24 | 0 | 1 | 0 | 1 | 14 |
+| W +10% | 24 | 0 | 0 | 0 | 0 | 14 |
+| W +20% | 24 | 0 | 0 | 0 | 0 | 14 |
+| R -20% | 24 | 0 | 0 | 0 | 0 | 14 |
+| R -10% | 24 | 0 | 0 | 0 | 0 | 14 |
+| R +10% | 24 | 0 | 1 | 0 | 1 | 14 |
+| R +20% | 24 | 0 | 2 | 0 | 1 | 13 |
+| N -20% | 24 | 0 | 0 | 0 | 0 | 14 |
+| N -10% | 24 | 0 | 0 | 0 | 0 | 14 |
+| N +10% | 24 | 0 | 1 | 0 | 1 | 14 |
+| N +20% | 24 | 0 | 1 | 0 | 1 | 14 |
+| I -20% | 24 | 0 | 1 | 0 | 1 | 14 |
+| I -10% | 24 | 0 | 1 | 0 | 1 | 14 |
+| I +10% | 24 | 0 | 0 | 0 | 0 | 14 |
+| I +20% | 24 | 0 | 0 | 0 | 0 | 14 |
+| Ban đêm (+0.1 L) | 24 | 0 | 2 | 0 | 1 | 15 |
+
+- Không cấu hình nào làm mất P1. Mỗi hướng đổi làm đổi mức nhiều nhất 2 trong 59 sự vụ.
+- Phương án ban đêm đổi 2 sự vụ, trong đó 1 sự vụ sang chờ người. Chưa đủ căn cứ để đưa vào công thức; đội quyết ở T033.
+- Chưa chạy trên S2: đó là tập giữ riêng chưa đóng băng (F24 T021), và số này có thể ảnh hưởng tới việc chốt θ1, θ2.
+- Công cụ gộp ở #182 tự chép lại một phần luật nên mốc chuẩn lệch bộ chấm thật ở 13/59 sự vụ (thiếu vị trí, đã an toàn, kêu
+  cứu chưa rõ). Từ 23/12 nó gọi thẳng `triage()`; bảng trên là số sau khi sửa.
+
 ## R-11. Chấm lại theo thời gian chờ (GĐ1)
 
 - **Quyết định**: vòng kiểm tra định kỳ (`tick()`) chấm lại sự vụ `TRIAGED` có quyết định của hệ thống; chỉ nhận mức mới

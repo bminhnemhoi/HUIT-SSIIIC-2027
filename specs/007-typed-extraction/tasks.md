@@ -140,13 +140,13 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T032 [US5] [GĐ1] [Vai C] [~1h] Viết kiểm thử bộ tính F1 từng trường và bộ sinh biến đổi trên ca tự dựng có đáp án biết trước — backend/tests/test_field_f1.py (mới) — DoD: test_field_f1_known_answers, test_variant_gap_reported, test_variants_are_deterministic đỏ
+- [x] T032 [US5] [GĐ1] [Vai C] [~1h] Viết kiểm thử bộ tính F1 từng trường và bộ sinh biến đổi trên ca tự dựng có đáp án biết trước — backend/tests/test_field_f1.py (mới) — DoD: test_field_f1_known_answers, test_variant_gap_reported, test_variants_are_deterministic đỏ — bằng chứng: đỏ trước ở 6fb78b22, #180; backend/tests/test_field_f1.py
 
 ### Cài đặt
 
-- [ ] T033 [US5] [GĐ1] [Vai C] [~2h] Viết bộ tính F1 từng trường và độ chênh, có cột mô hình và cột chỉ quy tắc — backend/src/cuunan/replay/field_f1.py (mới) — DoD: test_field_f1_known_answers và test_variant_gap_reported xanh
+- [x] T033 [US5] [GĐ1] [Vai C] [~2h] Viết bộ tính F1 từng trường và độ chênh, có cột mô hình và cột chỉ quy tắc — backend/src/cuunan/replay/field_f1.py (mới) — DoD: test_field_f1_known_answers và test_variant_gap_reported xanh — bằng chứng: 6ea4b0cf, #180; test_field_f1_known_answers, test_variant_gap_reported
 - [ ] T034 [US5] [GĐ1] [Vai E] [~3h] Gán đáp án từng trường cho 21 ca phát triển và gửi định dạng nhãn cho tập giữ riêng của F24 — eval/cases/tiep-nhan.yaml — DoD: mỗi ca có đáp án cho 7 trường; người gán thứ hai rà ít nhất 5 ca
-- [ ] T035 [US5] [GĐ1] [Vai E] [~2h] Viết bộ sinh bản biến đổi tất định (bỏ dấu, teencode, tên xã cũ) cho tập giữ riêng — backend/src/cuunan/replay/variants.py (mới) — DoD: test_variants_are_deterministic xanh
+- [x] T035 [US5] [GĐ1] [Vai E] [~2h] Viết bộ sinh bản biến đổi tất định (bỏ dấu, teencode, tên xã cũ) cho tập giữ riêng — backend/src/cuunan/replay/variants.py (mới) — DoD: test_variants_are_deterministic xanh — bằng chứng: 6ea4b0cf, #180; test_variants_are_deterministic
 - [ ] T036 [US5] [GĐ1] [Vai C] [~2h] Chạy một lần đo F1 từng trường và độ chênh trên tập giữ riêng, ghi bảng kết quả có cột chỉ quy tắc — eval/results/f07-f1-tap-giu-rieng.md (mới) — DoD: bảng có F1 từng trường, độ chênh, danh sách ca đổi kết quả, tên mô hình, ngày, nhãn Đã đo
 
 ---
