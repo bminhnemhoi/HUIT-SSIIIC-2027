@@ -22,8 +22,11 @@ def test_card_created_once_after_approval(center, commander):
     assert "0900000123" not in card.model_dump_json()
     entries = center.ledger.for_incident(incident_id)
     assert [e.payload["card_id"] for e in entries if e.action == "CARD:TAO"] == [card.card_id]
-    assert [e.data["card_id"] for e in center.store.events_since(0) if e.kind == "card.upserted"] == [
-        card.card_id
+    # Một thẻ, một phiên bản: lúc sinh, rồi lúc kênh của đội báo đã nhận (F15 T024)
+    events = [e.data for e in center.store.events_since(0) if e.kind == "card.upserted"]
+    assert [(e["card_id"], e["version"], e["channel_delivered"]) for e in events] == [
+        (card.card_id, 1, None),
+        (card.card_id, 1, True),
     ]
 
 

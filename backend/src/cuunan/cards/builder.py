@@ -50,6 +50,7 @@ class TaskCard(BaseModel):
     changed_fields: list[str] = Field(default_factory=list)
     channel_delivered: bool | None = None
     channel_simulated: bool = False
+    channel_version: int | None = None  # phiên bản mới nhất đội đã nhận qua kênh; ``None``: chưa nhận bản nào
     created_at: AwareDatetime
     updated_at: AwareDatetime
 
@@ -145,6 +146,7 @@ def update_card(card: TaskCard, inc: Incident, now: datetime) -> TaskCard:
             **fields,
             "version": card.version + bool(changed),
             "changed_fields": changed if changed else card.changed_fields,
+            "channel_delivered": None if changed else card.channel_delivered,  # đội chưa nhận phiên bản mới
             "updated_at": now,
         }
     )

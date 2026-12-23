@@ -75,6 +75,13 @@ Chữ ký ở data-model.md mục 7. Yêu cầu:
    `channel_delivered = False`, không thử lại vô hạn (tối đa 3 lần cách nhau 30 giây [Mục tiêu]).
 2. Nội dung gửi qua kênh: mã phiếu, mức ưu tiên, tọa độ, Plus Code, địa chỉ, số người, nhóm dễ tổn thương, nguy hiểm,
    phương tiện, đường dẫn tới thẻ. Không có số điện thoại, không có địa chỉ thô ngoài trường địa chỉ của thẻ.
-3. `on_reply` gọi đúng hàm thao tác đội ở mục 1 với danh tính ánh xạ từ `sender_ref`; không ánh xạ được thì bỏ qua và ghi
-   `AUTH:TU_CHOI`.
-4. Bản mô phỏng là mặc định; giao diện hiện nhãn "mô phỏng" khi `channel_simulated = True`.
+3. Nút bấm trên kênh đi qua `CommandCenter.team_channel_reply(card_id, status, sender_ref, note)`: gọi đúng hàm thao tác
+   đội ở mục 1 với danh tính ánh xạ từ `sender_ref`. Không ánh xạ được thì bỏ qua và ghi `AUTH:TU_CHOI`
+   (`chi_tiet = chua_lien_ket`, mã người gửi đã băm có khóa). Nút trên tin của thẻ đã thu hồi bị từ chối, kể cả khi sự vụ
+   vừa được giao lại cho đúng đội đó.
+4. Bản mô phỏng là mặc định; giao diện hiện nhãn "mô phỏng" khi `channel_simulated = True`. Bản mô phỏng chỉ bật khi dữ
+   liệu là tổng hợp (`CUUNAN_DATA_SYNTHETIC=true`): với tin thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực.
+5. Thẻ đổi nội dung thì gửi lại phiên bản mới. Thẻ thu hồi thì gửi tin thu hồi nếu đội đã nhận ít nhất một phiên bản
+   (`channel_version`), kể cả khi phiên bản mới nhất chưa tới.
+6. Kênh được gọi ngoài khóa kho; kênh chậm hay hỏng không giữ bàn trực và không làm hỏng việc duyệt điều động. Sự kiện
+   `card.upserted` mang `channel_delivered` và `channel_simulated`.

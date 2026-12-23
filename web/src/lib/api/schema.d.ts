@@ -3686,6 +3686,8 @@ export interface components {
              * @default false
              */
             channel_simulated: boolean;
+            /** Channel Version */
+            channel_version?: number | null;
             /**
              * Created At
              * Format: date-time
