@@ -870,6 +870,8 @@ export function Province3DView() {
             <dd className="text-ink-soft">Giả định: so mực nước gần nhất với nền cao độ 30 m, không phải dự báo.</dd>
             <dt className="font-semibold">Cây</dt>
             <dd className="text-ink-soft">Vị trí theo chiều cao tán lá (Meta, WRI) và màu ảnh; dáng cây là minh họa.</dd>
+            <dt className="font-semibold">Mặt đất</dt>
+            <dd className="text-ink-soft">Lối mòn, bờ ruộng, cỏ, đá, rào, đồ đạc và rác lũ là minh họa, không phải dữ liệu đo.</dd>
             <dt className="font-semibold">Ảnh nền</dt>
             <dd className="text-ink-soft">{sharp ? "Ảnh vệ tinh nét, tải trực tuyến." : "Ảnh lưu sẵn, nét 10 m."}</dd>
           </dl>
