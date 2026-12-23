@@ -484,7 +484,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-03 | Một phần | Nhận đường link và cặp số: `backend/src/cuunan/geo/coords.py:11-22`, `backend/tests/test_geo.py::test_find_coordinates_ignores_out_of_vn`, `backend/tests/test_geo.py::test_locate_prefers_coordinates`; nhánh tọa độ dựng `Location` không có Plus Code: `backend/src/cuunan/geo/locate.py:38-40` (thử: Plus Code rỗng) | T004, T008 |
 | AC-F08-04 | Một phần | Không có xã thì "không rõ": `backend/src/cuunan/geo/locate.py:58-59`; vào `NEED_INFO`: `backend/src/cuunan/service/center.py:298-299`; gửi `HOI_VI_TRI`: `backend/src/cuunan/service/center.py:368-374`, mẫu cố định `backend/src/cuunan/comms/templates.py:18`; `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` chỉ kiểm tin không có địa chỉ. Chưa kiểm tin chỉ có tên tỉnh; thử "nhà tôi ở tỉnh Phú Yên" cho "không rõ", nhưng "o Phu Yen" thì không (AC-F08-12) | T009, T012 |
 | AC-F08-05 | Một phần | Nhận tên huyện viết tắt và không dấu qua danh bạ địa danh: `backend/src/cuunan/geo/admin.py:192-220`; cấp thôn giữ tọa độ tâm xã, độ tin cậy ≤ 0,5: `backend/src/cuunan/geo/locate.py:61-72`. Thử trong phiên soạn spec cho 22111, cấp thôn, 0,5; chưa có kiểm thử | T002 |
-| AC-F08-06 | Đạt | Vế đầu: `backend/tests/test_geo.py::test_district_name_trap_is_avoided`. Vế sau, cập nhật 23/12: `backend/tests/test_geo.py::test_locate_district_only_has_no_commune` (có và không có gợi ý vùng, có và không có tọa độ) | — |
+| AC-F08-06 | Đạt | Vế đầu: `backend/tests/test_geo.py::test_district_name_trap_is_avoided`; vế sau, cập nhật 23/12: `backend/tests/test_geo.py::test_locate_district_only_has_no_commune` (có và không có gợi ý vùng, có và không có tọa độ) | — |
 | AC-F08-07 | Đạt | `backend/tests/test_geo.py::test_old_and_new_names_resolve` (ca "xa An Ninh Dong, Tuy An"); `backend/tests/test_geo.py::test_bare_old_commune_names` (ca "La Hai nuoc song Ky Lo len" ra 22081) | — |
 | AC-F08-08 | Chưa | — | T004, T008, T014, T017 |
 | AC-F08-09 | Chưa | — | T005, T008 |
@@ -507,7 +507,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 
 Ghi chú đối chiếu:
 
-- AC-F08-06 (phiên rà độc lập ngày 10/12/2026 hạ từ "Đạt" xuống "Một phần"): `locate()` dựng các trường xã từ ứng
+- AC-F08-06 (**đã sửa 23/12/2026 ở T036**; phiên rà độc lập ngày 10/12/2026 hạ từ "Đạt" xuống "Một phần"): `locate()` dựng các trường xã từ ứng
   viên của bộ giải trước khi xét điểm (`backend/src/cuunan/geo/locate.py:30-36`), rồi trả "không rõ" khi điểm < 1
   (`backend/src/cuunan/geo/locate.py:58-59`) mà không xóa các trường đó. Bộ giải trả ứng viên Xã Tây Hòa điểm âm từ nhánh
   phân tích (`backend/src/cuunan/geo/admin.py:313-332`), nên `Location` mang mã 22255. Bàn trực hiện tên xã
