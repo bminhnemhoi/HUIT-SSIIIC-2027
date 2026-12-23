@@ -2,11 +2,14 @@
 
 Mỗi luật chỉ sinh CỜ "cần người xem". Không luật nào đổi mức, trạng thái, C hay số nguồn độc lập của sự vụ: ảnh không
 khớp chỉ là cờ, nên báo nhầm rẻ hơn bỏ sót. Ngưỡng là ``[Mục tiêu]``, chỉnh trên bộ phát triển.
+
+Riêng ``image_origin_key`` không phải luật cờ: nó cho bộ đếm nguồn của F10 biết hai tin gửi cùng một bức (AC-F21-09),
+và so chặt hơn ngưỡng gắn cờ vì gộp nhầm thì hai người quan sát thật thành một.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -17,7 +20,7 @@ from cuunan.extraction.image_models import (
     VisionFields,
     WaterLevel,
 )
-from cuunan.fusion.image_hash import match_distance, nearest
+from cuunan.fusion.image_hash import match_distance, nearest, same_content
 from cuunan.nlp.normalize import fold
 
 # [Mục tiêu] khoảng cách Hamming tối đa để coi hai ảnh là một (research.md R-05)
@@ -187,27 +190,22 @@ def duplicate_flag(
 class SeenImage:
     """Một ảnh đã nhận, đủ để so xem hai tin có gửi cùng một bức không."""
 
-    msg_id: str
-    received_at: datetime
+    image_id: str
     sha256: str
     prints: tuple[int, ...]
-    detailed: bool
+    signature: Callable[[], bytes | None]  # chỉ đọc lại tệp khi dấu vân tay đã gần nhau
 
 
 def _same_picture(a: SeenImage, b: SeenImage) -> bool:
     if a.sha256 == b.sha256:
         return True
-    if not (a.detailed and b.detailed and a.prints and b.prints):
+    if not (a.prints and b.prints) or match_distance(a.prints, b.prints) > ORIGIN_MAX_DISTANCE:
         return False
-    return match_distance(a.prints, b.prints) <= ORIGIN_MAX_DISTANCE
+    mine, theirs = a.signature(), b.signature()
+    return mine is not None and theirs is not None and same_content(mine, theirs)
 
 
-def image_origin_key(own: Sequence[SeenImage], earlier: Iterable[SeenImage]) -> str | None:
-    """Khóa người quan sát theo ảnh cho bộ đếm nguồn của F10 (F21 T024, AC-F21-09): mã tin sớm nhất đã gửi một trong
-    các bức này; không có thì mã của chính tin; tin không có ảnh thì ``None``."""
-    if not own:
-        return None
-    for other in sorted(earlier, key=lambda x: (x.received_at, x.msg_id)):
-        if other.msg_id != own[0].msg_id and any(_same_picture(mine, other) for mine in own):
-            return other.msg_id
-    return own[0].msg_id
+def image_origin_key(own: SeenImage, recorded: Iterable[SeenImage]) -> str | None:
+    """Ảnh đã ghi nhận đầu tiên là cùng một bức với ``own`` (F21 T024, AC-F21-09), để hai tin gửi nó dùng chung một
+    khóa người quan sát của F10; ``None`` khi chưa ai gửi bức này."""
+    return next((other.image_id for other in recorded if _same_picture(own, other)), None)

@@ -21,13 +21,20 @@ from __future__ import annotations
 import io
 import math
 from collections.abc import Mapping, Sequence
+from statistics import pstdev
 
-from PIL import Image, ImageOps, ImageStat
+from PIL import Image, ImageOps
 
 SIZE = 32
 LOW = 8
 CENTER_SCALES = (0.9, 0.8)
-# [Mục tiêu] Độ lệch chuẩn mức xám dưới ngưỡng này (đêm tối, mặt nước đục) thì dấu vân tay không phân biệt được ảnh
+# So lại từng ô khi cần biết hai tệp có phải cùng một bức (đếm nguồn): dấu vân tay chỉ giữ bố cục thô, nên hai cảnh khác
+# nhau cùng "trời trên, nước dưới" cũng gần nhau. [Mục tiêu] đo trên ảnh dựng: bản sao qua ứng dụng nhắn tin lệch không
+# quá 2,3 mức xám ở ô lệch nhất, hai cảnh khác nhau lệch từ 32.
+SIGNATURE_SIZE = 64
+BLOCK = 4
+MAX_BLOCK_DIFF = 12.0
+# Ảnh quá trơn (đêm tối, mặt nước đục) thì phép so nào cũng không nói được gì
 MIN_DETAIL_STDDEV = 16.0
 _COS = [[math.cos((2 * x + 1) * u * math.pi / (2 * SIZE)) for x in range(SIZE)] for u in range(LOW)]
 
@@ -48,10 +55,24 @@ def fingerprints(data: bytes | Image.Image) -> tuple[int, ...]:
     return tuple(out)
 
 
-def has_detail(data: bytes | Image.Image) -> bool:
-    """Ảnh có đủ tương phản để dấu vân tay nói lên điều gì: hai ảnh trơn khác nhau cũng cho dấu gần nhau."""
-    gray = _open(data).resize((SIZE, SIZE), Image.Resampling.LANCZOS)
-    return ImageStat.Stat(gray).stddev[0] >= MIN_DETAIL_STDDEV
+def signature(data: bytes | Image.Image) -> bytes:
+    """Ảnh xám thu nhỏ ``SIGNATURE_SIZE`` mỗi chiều, để so từng ô."""
+    gray = _open(data).resize((SIGNATURE_SIZE, SIGNATURE_SIZE), Image.Resampling.LANCZOS)
+    return gray.tobytes()
+
+
+def same_content(a: bytes, b: bytes) -> bool:
+    """Hai ảnh thu nhỏ có cùng nội dung không: cả hai đủ chi tiết và không ô nào lệch quá ``MAX_BLOCK_DIFF``."""
+    if min(pstdev(a), pstdev(b)) < MIN_DETAIL_STDDEV:
+        return False
+    for top in range(0, SIGNATURE_SIZE, BLOCK):
+        for left in range(0, SIGNATURE_SIZE, BLOCK):
+            cells = [
+                r * SIGNATURE_SIZE + c for r in range(top, top + BLOCK) for c in range(left, left + BLOCK)
+            ]
+            if sum(abs(a[i] - b[i]) for i in cells) > MAX_BLOCK_DIFF * len(cells):
+                return False
+    return True
 
 
 def match_distance(a: Sequence[int], b: Sequence[int]) -> int:

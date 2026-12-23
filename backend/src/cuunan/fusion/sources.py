@@ -58,8 +58,7 @@ def _observers(requests: Iterable[ExtractedRequest]) -> list[list[ExtractedReque
         keys = {f"so:{r.contact_ref}" if r.contact_ref else f"tin:{r.report_id}"}
         if r.text_fingerprint:
             keys.add(f"chu:{r.text_fingerprint}")
-        if r.image_origin:
-            keys.add(f"anh:{r.image_origin}")
+        keys.update(f"anh:{k}" for k in r.image_origins)
         members = [r]
         rest = []
         for group_keys, group in groups:
@@ -96,12 +95,9 @@ def tally_sources(inc: Incident) -> SourceTally:
         # cùng chữ hoặc cùng ảnh từ số khác: ghi lý do để người trực thấy vì sao không cộng
         first_said: dict[str, str | None] = {}  # dấu vân tay hay khóa ảnh → số gửi đầu tiên trong nhóm
         for r in group:
-            for key, why in (
-                (r.text_fingerprint and f"chu:{r.text_fingerprint}", SourceExclusion.TRUNG_CHU),
-                (r.image_origin and f"anh:{r.image_origin}", SourceExclusion.TRUNG_ANH),
-            ):
-                if not key:
-                    continue
+            said = [(f"chu:{r.text_fingerprint}", SourceExclusion.TRUNG_CHU)] if r.text_fingerprint else []
+            said += [(f"anh:{k}", SourceExclusion.TRUNG_ANH) for k in r.image_origins]
+            for key, why in said:
                 if key not in first_said:
                     first_said[key] = r.contact_ref
                 elif r.contact_ref is None or r.contact_ref != first_said[key]:

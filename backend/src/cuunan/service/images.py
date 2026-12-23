@@ -7,9 +7,10 @@ Ba chặng, cùng nguyên tắc khóa như phần văn bản của ``CommandCent
 3. ``process`` sau khi sự vụ đã được xếp mức từ văn bản: gọi mô hình đọc ảnh NGOÀI khóa, rồi lấy khóa chỉ để ghi
    bằng chứng loại ``anh`` (trọng số 0), cờ và nhật ký.
 
-Ảnh không bao giờ gọi ``transition``, ``_walk``, ``_retriage`` hay ``_open_review`` (data-model mục 10): mức, trạng
-thái, C và số nguồn độc lập của sự vụ giống hệt khi gửi cùng tin không có ảnh (AC-F21-04). Quan sát ảnh không điền vào
-tin đã trích (AC-F21-05).
+Ảnh không bao giờ gọi ``transition``, ``_walk``, ``_retriage`` hay ``_open_review`` (data-model mục 10): ảnh không đổi
+mức hay trạng thái, không thêm nguồn và không cộng vào C (AC-F21-04). Việc duy nhất ảnh làm với số nguồn là chiều giảm:
+hai số gửi cùng một bức tính một người quan sát (``origin_keys``, AC-F21-09), nên C có thể thấp đi. Quan sát ảnh không
+điền vào tin đã trích (AC-F21-05).
 
 Chế độ ``thread`` (API) xếp chặng 3 vào một luồng nền để mã phiếu trả về ngay; chế độ ``sync`` (kiểm thử, phát lại)
 chạy chặng 3 trước khi ``ingest`` trả về, để kết quả tất định.
@@ -53,7 +54,7 @@ from cuunan.fusion.image_checks import (
     repost_signs_flag,
     same_message_conflict,
 )
-from cuunan.fusion.image_hash import fingerprints, has_detail
+from cuunan.fusion.image_hash import fingerprints, signature
 from cuunan.store.media import MediaStore, StoredImage
 
 if TYPE_CHECKING:
@@ -102,8 +103,8 @@ class ImageService:
         self._by_msg: dict[str, list[str]] = {}
         self._prints: dict[str, tuple[int, ...]] = {}
         self._describable: dict[str, bool] = {}
-        self._detailed: dict[str, bool] = {}
-        self._origins: dict[str, str] = {}  # tin → tin sớm nhất đã gửi cùng bức ảnh (F21 T024)
+        self._pictures: dict[str, str] = {}  # ảnh → ảnh đầu tiên cùng bức: khóa người quan sát (F21 T024)
+        self._signatures: dict[str, bytes | None] = {}  # tính lại được từ tệp, không lưu
         self.status: dict[str, ImageStatus] = {}
         self.observations: dict[str, ImageObservation] = {}
         self._flags: dict[str, ImageFlag] = {}
@@ -146,7 +147,6 @@ class ImageService:
             )
             self._prints[att.image_id] = prints
             self._describable[att.image_id] = stored.describable
-            self._detailed[att.image_id] = bool(prints) and self._has_detail(stored)
             out.append(att)
         return out
 
@@ -159,35 +159,32 @@ class ImageService:
             log.warning("không đọc lại được ảnh %s để tính dấu vân tay", stored.image_id)
             return ()
 
-    def _has_detail(self, stored: StoredImage) -> bool:
-        try:
-            return has_detail(self.media.path_of(stored).read_bytes())
-        except OSError:
-            return False
+    def origin_keys(self, msg_id: str) -> list[str]:
+        """Khóa người quan sát theo từng bức ảnh của một tin đã ghi nhận; tin không có ảnh thì rỗng."""
+        return sorted({self._pictures[i] for i in self._by_msg.get(msg_id, []) if i in self._pictures})
 
-    def origin_of(self, msg_id: str) -> str | None:
-        """Khóa người quan sát theo ảnh của một tin đã nhận, gọi dưới khóa kho; ``None`` khi tin không có ảnh."""
-        own = [self._seen(a) for a in self._by_msg.get(msg_id, [])]
-        if not own:
-            return None
-        received = min(x.received_at for x in own)
-        earlier = [
-            self._seen(image_id)
-            for image_id, att in self.attachments.items()
-            if att.msg_id != msg_id and att.received_at <= received
-        ]
-        match = image_origin_key(own, earlier)
-        self._origins[msg_id] = self._origins.get(match or msg_id, match or msg_id)
-        return self._origins[msg_id]
+    def _picture_key(self, att: ImageAttachment) -> str:
+        """Gán lúc ghi nhận, dưới khóa kho: so với mọi ảnh đã ghi, nên thứ tự xử lý tin về sau không đổi kết quả."""
+        match = image_origin_key(self._seen(att), (self._seen(a) for a in self.attachments.values()))
+        return att.image_id if match is None else self._pictures.get(match, match)
 
-    def _seen(self, image_id: str) -> SeenImage:
-        att = self.attachments[image_id]
-        prints, detailed = self._prints.get(image_id, ()), self._detailed.get(image_id, False)
-        return SeenImage(att.msg_id, att.received_at, att.sha256, prints, detailed)
+    def _seen(self, att: ImageAttachment) -> SeenImage:
+        prints = self._prints.get(att.image_id, ())
+        return SeenImage(att.image_id, att.sha256, prints, lambda: self._signature(att))
+
+    def _signature(self, att: ImageAttachment) -> bytes | None:
+        if att.image_id not in self._signatures:
+            try:
+                data = self.media.path_of(att.stored_ref).read_bytes()
+                self._signatures[att.image_id] = signature(data)
+            except (OSError, ValueError):
+                self._signatures[att.image_id] = None
+        return self._signatures[att.image_id]
 
     # ------------------------------------------------------------------ chặng 2, dưới khóa kho
     def record_received(self, atts: Sequence[ImageAttachment], now: datetime) -> None:
         for att in atts:
+            self._pictures[att.image_id] = self._picture_key(att)
             self.attachments[att.image_id] = att
             self._by_msg.setdefault(att.msg_id, []).append(att.image_id)
             self.status[att.image_id] = "cho_mo_ta" if self._describable[att.image_id] else "khong_mo_ta"

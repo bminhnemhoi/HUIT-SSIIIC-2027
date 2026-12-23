@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import base64
 import io
+import random
 from datetime import datetime, timedelta
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel
 from cuunan.extraction.image_models import ImageFlagKind, RepostSign, TriState, WaterLevel
 from cuunan.extraction.vision import FakeVisionClient
 from cuunan.fusion.image_checks import IMAGE_RULES, capture_flag
+from cuunan.fusion.image_hash import fingerprints, match_distance
 from cuunan.service import CommandCenter
 from cuunan.service.images import ImageUpload
+from tests.durable_tools import durable, kill
 from tests.test_image_intake import AC_F21_04, jpeg_b64, roof
 
 HAMLET_2 = "Cứu với, nhà em ở thôn 2 xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước tới mái, 2 mẹ con trên mái. SĐT 0900000101"
@@ -196,3 +199,77 @@ def test_s1_0062_style_reshare_image_not_rejected(img_settings, clock):
     assert ImageFlagKind.CO_THE_DANG_LAI in kinds(center, sent.incident_id)
     assert inc.state.value != "REJECTED"
     assert sent.priority == plain.priority  # ảnh không hạ mức
+
+
+HOUSE_C = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, mái sắp ngập hết, 3 người"
+
+
+def _scene(seed: int) -> Image.Image:
+    """Cùng bố cục "trời trên, nước dưới", khác chỗ mái nhà và người: kiểu ảnh lũ hay gặp."""
+    r = random.Random(seed)
+    img = Image.new("RGB", (640, 480), (190, 210, 235))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 240, 640, 480), fill=(120, 95, 60))
+    x, w, h = r.randrange(40, 460), r.randrange(80, 160), r.randrange(30, 70)
+    d.polygon([(x, 270), (x + w // 2, 270 - h), (x + w, 270)], fill=(150, 60, 50))
+    px = x + r.randrange(0, w)
+    d.rectangle((px, 270 - h - 20, px + 10, 270 - h + 10), fill=(30, 30, 40))
+    return img
+
+
+def _b64(img: Image.Image) -> str:
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=90)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def test_similar_looking_scenes_stay_two_sources(img_settings, clock):
+    first, second = _scene(3), _scene(8)
+    assert match_distance(fingerprints(first), fingerprints(second)) <= 6  # dấu vân tay không tách được
+    inc = _two_reports(make(img_settings, clock), clock, _b64(first), _b64(second))
+    assert inc.independent_sources == 2
+
+
+def test_every_picture_of_a_message_is_checked(img_settings, clock):
+    center = make(img_settings, clock)
+    elsewhere, shared = jpeg_b64(13), jpeg_b64(14)
+    center.ingest(PHU_THU, Channel.ZALO, phone="0900000110", images=[ImageUpload("image/jpeg", elsewhere)])
+    clock.advance(minutes=1)
+    b = center.ingest(HOUSE_A, Channel.ZALO, phone="0900000111", images=[ImageUpload("image/jpeg", shared)])
+    both = [ImageUpload("image/jpeg", elsewhere), ImageUpload("image/jpeg", shared)]
+    c = center.ingest(HOUSE_B, Channel.ZALO, phone="0900000112", images=both)
+    assert b.incident_id == c.incident_id
+    assert center.incident(b.incident_id).independent_sources == 1
+
+
+def test_same_picture_shares_a_key_whatever_the_recording_order(img_settings, clock):
+    center = make(img_settings, clock)
+    up = [ImageUpload("image/jpeg", jpeg_b64(15))]
+    early = center.images.store_uploads(up, msg_id="tin-som", received_at=clock())
+    clock.advance(seconds=1)
+    late = center.images.store_uploads(up, msg_id="tin-muon", received_at=clock())
+    center.images.record_received(late, clock())  # tin đến sau giải mã ảnh xong trước
+    center.images.record_received(early, clock())
+    assert center.images.origin_keys("tin-som") == center.images.origin_keys("tin-muon") != []
+
+
+def test_forwarded_picture_after_restart_is_not_a_new_source(img_settings, clock):
+    config = durable(img_settings)
+    data = jpeg_b64(16)
+    first = make(config, clock)
+    inc = _two_reports(first, clock, data, _recompressed(data))
+    incident_id = inc.incident_id
+    kill(first)
+
+    second = make(config, clock)
+    try:
+        sent = second.ingest(
+            HOUSE_C,
+            Channel.ZALO,
+            phone="0900000113",
+            images=[ImageUpload("image/jpeg", _recompressed(_recompressed(data)))],
+        )
+        assert sent.incident_id == incident_id
+        assert second.incident(incident_id).independent_sources == 1
+    finally:
+        kill(second)

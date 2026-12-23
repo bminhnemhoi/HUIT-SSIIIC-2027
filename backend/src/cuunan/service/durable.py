@@ -116,6 +116,7 @@ class SessionKeeper:
         keep("image_attachments", ImageAttachment, lambda: im.attachments, im.attachments.update)
         keep("image_by_msg", list[str], lambda: im._by_msg, im._by_msg.update, mutable=True)
         keep("image_prints", tuple[int, ...], lambda: im._prints, im._prints.update)
+        keep("image_pictures", str, lambda: im._pictures, im._pictures.update)
         keep("image_describable", bool, lambda: im._describable, im._describable.update)
         keep("image_status", ImageStatus, lambda: im.status, im.status.update)
         keep("image_observations", ImageObservation, lambda: im.observations, im.observations.update)
