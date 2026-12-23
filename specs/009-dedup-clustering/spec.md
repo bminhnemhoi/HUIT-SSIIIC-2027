@@ -112,7 +112,11 @@ hộ biến mất khỏi hàng đợi", nên precision gộp được ưu tiên 
    Mỹ), cùng số người và câu chữ gần giống nhau, **When** gộp, **Then** hai tin thành hai sự vụ riêng và không gắn
    cờ "có thể trùng" (hai thôn khác tên là hai nơi); còn tin viết "thon My Xuan, Hoa Thinh" và tin viết "thôn Mỹ
    Xuân xã Hòa Thịnh" vẫn được coi là cùng thôn.
-4. **AC-F09-10** — **Given** phát lại toàn bộ kịch bản S1 (tập phát triển, nhãn chưa rà) bằng bộ quy tắc, **When**
+4. **AC-F09-24** — **Given** hai số khác nhau gửi hai tin giống hệt chữ mà chữ đó do máy hay nút bấm viết ("Mắc kẹt,
+   không ra được" từ nút của biểu mẫu, "[Tin thoại không tải được]" từ kênh nhắn tin), hoặc cùng một câu tự viết với
+   hai thôn khác nhau ở ô địa chỉ, **When** gộp, **Then** hai tin thành hai sự vụ riêng; một số báo hai nhà ở hai
+   thôn qua ô địa chỉ thì có thêm cờ "có thể trùng".
+5. **AC-F09-10** — **Given** phát lại toàn bộ kịch bản S1 (tập phát triển, nhãn chưa rà) bằng bộ quy tắc, **When**
    đo gộp theo cặp, **Then** precision gộp không thấp hơn 0,958 (mức đo trước khi sửa), bốn tin "giống nhưng
    không được gộp" S1-0053, S1-0064, S1-0072, S1-0074 không bị gộp vào sự vụ của hộ khác, và số sự vụ mang cờ "có
    thể trùng" không quá 15% số sự vụ [Mục tiêu].
@@ -290,7 +294,8 @@ sai cấu trúc, hoặc không trả lời.
   Yen"): so khớp dùng chữ đã bỏ dấu và khóa hộ không phụ thuộc chữ hoa, không phạt người viết không dấu
   (AC-F09-05, AC-F09-20).
 - Tin chỉ có "thôn 3" mà không có xã (S1-0064, S1-0074): nhiều xã có thôn 3, nên tin không được tự gộp vào sự vụ
-  "thôn 3" của một xã cụ thể; nếu điểm vào vùng biên thì được gắn cờ.
+  "thôn 3" của một xã cụ thể; nếu điểm vào vùng biên thì được gắn cờ. Từ 24/12 đây là một luật trong mã, không còn
+  nhờ điểm tình cờ thấp hơn ngưỡng.
 - Một tin nói về hai hộ (S1-0020: nhà người báo và nhà bác bên cạnh): GĐ0 giữ một sự vụ. Cán bộ trực nhập tin thứ
   hai cho hộ bên cạnh qua biểu mẫu; tin đó không bị gộp ngược vì nêu người khác. Tách một tin thành nhiều sự vụ
   nằm ngoài phạm vi.
@@ -319,10 +324,13 @@ sai cấu trúc, hoặc không trả lời.
 - **FR-002**: Điểm gộp PHẢI tính từ tín hiệu không phụ thuộc văn phong hay dấu: vị trí (cùng xã; khoảng cách khi
   cả hai có tọa độ chính xác), khóa hộ có loại (thôn, người được nêu, mốc gần nhà, tuổi, quan hệ), độ giống văn
   bản đã bỏ dấu, số người, nhóm dễ tổn thương. Trọng số và ngưỡng PHẢI công khai, đặt tay ở GĐ0 (AC-F09-05,
-  AC-F09-20).
+  AC-F09-20). Độ giống văn bản chỉ tính lời của người gửi, không tính nhãn máy ghi và câu do nút bấm viết; khóa hộ
+  đọc cả ô địa chỉ của biểu mẫu. Đủ điểm mà không có khóa nào hẹp hơn thôn và quá ít lời để so thì gắn cờ, không gộp
+  (AC-F09-24).
 - **FR-003**: Hệ thống KHÔNG ĐƯỢC gộp hai tin thuộc hai xã khác nhau đã giải được, hai tin có tọa độ chính xác xa
   hơn bán kính gộp, hoặc hai tin nêu hai thôn khác nhau. Tên thôn viết dài ngắn khác nhau nhưng trùng phần đầu
-  được coi là cùng thôn (AC-F09-09).
+  được coi là cùng thôn (AC-F09-09). Câu trả lời điểm danh mang sẵn mã hộ: KHÔNG ĐƯỢC gộp vào sự vụ chỉ có câu trả lời
+  của hộ khác, dù hai câu giống hệt nhau (`backend/tests/test_checkin_replies.py`).
 - **FR-004**: Khi hai tin nêu hai người khác nhau trong cùng thôn (ví dụ "ông T." và "anh K."), hệ thống KHÔNG ĐƯỢC
   tự gộp; cặp được đưa về vùng biên (AC-F09-02, AC-F09-08).
 - **FR-005**: Số liên lạc chung KHÔNG ĐƯỢC tự nó là lý do gộp. Tin cùng số chỉ được tự gộp khi chung khóa hộ mà
@@ -573,6 +581,7 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 | AC-F09-20 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_diacritics_invariance` (20 cặp tổng hợp, có dấu và không dấu kèm teencode) | — |
 | AC-F09-21 | Một phần | Cập nhật 23/12, với bộ nhúng giả lập: `backend/tests/test_dedup.py::test_semantic_pair_reaches_border`, `test_semantic_never_passes_a_hard_veto`. Tính năng tắt mặc định | T038 (chạy với bge-m3 thật và hiệu chuẩn mức nền trước khi bật) |
 | AC-F09-22 | Đạt | Cập nhật 23/12 lần hai, với mô hình giả lập: `backend/tests/test_adjudicate.py::test_a_valid_same_household_verdict_only_suggests` (cả khi ép `gop` vào cấu hình), `backend/tests/test_adjudicate.py::test_the_merge_setting_no_longer_exists`, `backend/tests/test_adjudicate.py::test_invalid_verdict_keeps_flag`, `backend/tests/test_adjudicate.py::test_offline_never_calls_model`, `backend/tests/test_adjudicate.py::test_hard_veto_never_sent`; bộ ca `eval/cases/gop-trung.yaml`. Tính năng tắt mặc định; chưa chạy với mô hình của laptop demo | Đo trên S2 (T038) trước khi bật `goi_y` ở buổi demo |
+| AC-F09-24 | Đạt | Cập nhật 24/12 (Claude, Minh chưa rà): `backend/tests/test_own_words.py` | — |
 | AC-F09-23 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_blocking_2000_open_under_50ms`, `test_blocking_keeps_every_incident_of_the_same_contact`, `test_blocking_cannot_drop_what_has_no_place` | — |
 
 Ghi chú đối chiếu:

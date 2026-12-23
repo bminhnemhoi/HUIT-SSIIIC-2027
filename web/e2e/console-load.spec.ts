@@ -253,6 +253,22 @@ test("chiu tai", async ({ page, request }, testInfo) => {
   }
 });
 
+/** #206: hàng đợi ảo luôn vẽ dòng đầu và dòng đang chọn; khi hai dòng là một thì cũng chỉ được hiện một lần. */
+test("chon dong dau roi cuon xuong", async ({ page, request }) => {
+  await mockLoad(request, { count: 200, seed: 1 });
+  await blockExternal(page);
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  const first = queue.locator('[data-index="0"]');
+  await first.getByRole("button").click();
+  await expect(first).toHaveAttribute("aria-selected", "true");
+
+  await queue.evaluate((el) => el.scrollTo({ top: 6_000 }));
+  await expect(queue.locator('[data-index="100"]')).toHaveCount(1);
+  await expect(first, "Một sự vụ chỉ được là một dòng").toHaveCount(1);
+});
+
 /** Hộp của dòng đang chọn so với hộp của hàng đợi; `inside` đúng khi dòng nằm trọn trong hàng đợi, sai số 1 px. */
 interface SelectedRowFit {
   inside: boolean;

@@ -16,6 +16,7 @@ Không cần danh tính (mọi màn hình đều hiện nhãn chế độ).
   "kind": "khoi_dong",
   "reason": "chế độ cấu hình khi khởi động",
   "upgrade_suggested": false,
+  "simulated_outage": false,
   "allowed": {"ha": ["truc_xa", "chi_huy", "quan_tri"], "nang": ["chi_huy", "quan_tri"]}
 }
 ```
@@ -38,6 +39,29 @@ Cần `X-Actor-Id`, `X-Actor-Role`. Thân là `ModeChangeRequest` (data-model.md
 | 403 | POL-013 không cho phép | `{"detail": "<lời từ chối của luật>"}` | `POLICY:CHAN` (do cổng chính sách ghi) |
 | 409 | `from_mode` khác chế độ hiện tại | `{"detail": "Chế độ đã được đổi sang <mode> trước lệnh này", "mode": "<mode>"}` | `MODE:XUNG_DOT` |
 | 422 | thân sai hợp đồng (lý do quá ngắn, chế độ lạ) | lỗi kiểm tra của FastAPI | không có |
+
+## `POST /api/mode/simulate-outage` (User Story 4, T022)
+
+Công tắc diễn tập mất mạng. Cần danh tính có quyền `mode.raise` (chỉ huy, quản trị): người bật giữ được hệ thống ở
+OFFLINE nên phải là người nâng lại được. Thân: `{"on": true}` hoặc `{"on": false}`.
+
+Khi bật, nhịp dò của bộ theo dõi kết nối coi như lỗi và không gọi ra ngoài, nên sau `mode_probe_failures` nhịp (mặc
+định 3 nhịp, 15 giây một nhịp) hệ thống tự hạ OFFLINE đúng đường của AC-F19-03; lý do của `MODE:DOI` ghi "(mô phỏng
+diễn tập)" và `mode_note` ghi "đang mô phỏng mất mạng (diễn tập)". Không đặt `CUUNAN_MODE_PROBE_URL` vẫn dùng được.
+Tắt công tắc không nâng chế độ: người chỉ huy hoặc quản trị vẫn nâng bằng `POST /api/mode`. Làm mới dữ liệu demo tắt
+công tắc; khởi động lại máy chủ cũng vậy.
+
+| Mã | Khi nào | Bản ghi nhật ký |
+|---|---|---|
+| 200 | bật hoặc tắt; thân trả về như `GET /api/mode` | `MODE:MO_PHONG` (`on`), chỉ khi trạng thái đổi |
+| 403 | vai không có quyền `mode.raise` | `AUTH:TU_CHOI` |
+| 409 | không ở chế độ diễn tập (`CUUNAN_DATA_SYNTHETIC=false` hoặc `CUUNAN_CAP_STATUS=Actual`) | không có |
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/mode/simulate-outage \
+  -H "Content-Type: application/json" -H "X-Actor-Id: chi-huy-demo" -H "X-Actor-Role: chi_huy" \
+  -d '{"on": true}'
+```
 
 ## Sự kiện `mode.changed` trên `GET /api/events`
 
@@ -66,5 +90,5 @@ chế độ bất kỳ tự tắt cờ, và sự kiện `mode.changed` của l�
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
 | `mode` | str | đã có; từ GĐ1 đọc `ModeState` thay `Settings.mode` |
-| `mode_note` | str | mới; rỗng, hoặc "không có mô hình đám mây" khi ONLINE hay DEGRADED mà không có máy khách đám mây |
+| `mode_note` | str | mới; rỗng, "không có mô hình đám mây" khi ONLINE hay DEGRADED mà không có máy khách đám mây, "đang mô phỏng mất mạng (diễn tập)" khi công tắc diễn tập bật; hai ghi chú nối bằng "; " |
 | `mode_changed_at` | str | mới; giờ đổi gần nhất |

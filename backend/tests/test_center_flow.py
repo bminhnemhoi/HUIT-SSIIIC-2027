@@ -1079,17 +1079,20 @@ def test_console_not_blocked_by_slow_llm(settings, clock, operator):
 
 
 # --- F10 GĐ1 (T038, T049): số từng báo sai và ghi chú gọi lại trong nhật ký.
-@pytest.mark.xfail(strict=True, reason="chờ cờ số từng báo sai (F10 T043, Vai C)")
-def test_number_with_false_history_flagged_not_blocked(center, operator):
+def test_number_with_false_history_flagged_not_blocked(settings, clock, operator):
+    # F10 research.md R-09: cờ tắt mặc định tới khi Vai A rà căn cứ xử lý; ca này kiểm hành vi khi đã bật
+    on = settings.model_copy(update={"credibility_false_report_flag": True})
+    center = CommandCenter(on, use_configured_client=False, clock=clock)
     first = center.ingest("Cứu nước lên tới mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000201", Channel.SMS)
     center.record_callback(first.incident_id, CallbackResult.SAI_THONG_TIN, "không có ai kẹt", operator)
+    clock.advance(minutes=30)
     again = center.ingest("Cứu, nước lên tới mái ở thôn Phú Thứ xã Hòa Đồng, gọi 0900000201", Channel.SMS)
     inc = center.incident(again.incident_id)
-    view = center.incident_view(again.incident_id) if hasattr(center, "incident_view") else {}
+    view = center.incident_detail(again.incident_id)
     assert inc.state != S.REJECTED
     assert inc.triage is not None
     assert inc.triage.category == Priority.P1  # mức không đổi
-    assert "so_tung_bao_sai" in view.get("flags", [])
+    assert [f["kind"] for f in view["source_flags"]] == ["so_tung_bao_sai"]
 
 
 def test_callback_note_masked_in_ledger(center, operator):

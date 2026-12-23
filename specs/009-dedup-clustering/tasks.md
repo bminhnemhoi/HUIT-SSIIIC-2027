@@ -178,6 +178,7 @@ lại bằng danh tính đội trưởng.
 - [x] T048 [GĐ1] [Vai C] [~2h] Bản ghi MERGE và DEDUP_FLAG chỉ giữ loại khóa và mã băm của giá trị khóa; lý do đọc được chuyển sang chi tiết sự vụ theo từng tin; web đọc lý do từ chi tiết sự vụ (FR-023, CC-08) — backend/src/cuunan/service/center.py, web/src/lib/vocab.ts — DoD: kiểm thử khẳng định payload nhật ký không chứa tên thôn, chữ cái tên, tuổi; bàn trực vẫn hiện lý do — Cập nhật 24/12 (Claude, Minh chưa rà): không ghi mã băm, vì tên thôn trong một xã chỉ vài chục, thử hết là đoán ra; dòng thời gian hiện câu đầy đủ lấy từ chi tiết sự vụ — bằng chứng: `backend/tests/test_dedup.py::test_merge_entry_has_no_household_key_values`, `backend/tests/test_dedup.py::test_flag_entry_has_no_household_key_values`, `web/test/ledger-vocab.test.mjs`
 - [x] T049 [GĐ1] [Vai B] [~1h] Tạo sự vụ mới ở trạng thái RECEIVED ngay khi khởi tạo thay vì gán thẳng sau đó (CC-03) — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/service/center.py — DoD: không còn dòng gán thẳng state trong step_fuse; test_ledger_has_one_entry_per_transition xanh — bằng chứng: đã đúng trên mã hiện tại (new_incident sinh ở RECEIVED, step_fuse không gán thẳng state; test_ledger_has_one_entry_per_transition xanh). Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [ ] T050 [GĐ1] [Vai B] [~2h] Lưu bền cờ, split_from và hồ sơ so khớp theo từng tin; dựng lại hồ sơ khi khởi động lại — backend/src/cuunan/store/ — DoD: kiểm thử khởi động lại giữ nguyên cờ và quyết định gộp Cập nhật 16/12 (Minh): chưa làm; kho sự vụ chưa có lớp lưu bền (chỉ nhật ký có ledger_pg), cần quyết định kiến trúc trước.
+- [x] T052 [US2] [GĐ1] [Vai C] [~3h] Chỉ so lời của người gửi khi gộp: bỏ nhãn máy ghi và câu bấm sẵn, đọc thêm ô địa chỉ, chưa rõ xã thì trùng tên thôn chỉ gắn cờ (AC-F09-24) — backend/src/cuunan/nlp/own_words.py, backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/service/center.py — DoD: backend/tests/test_own_words.py xanh; số đo S1 không kém đi — Cập nhật 24/12 (Claude, Minh chưa rà): 20 ca đỏ trước khi sửa — bằng chứng: backend/tests/test_own_words.py
 - [ ] T051 [GĐ1] [Vai A] [~0.5h] Khai báo mô hình nhúng và mô hình phân xử, giấy phép, nơi chạy, dữ liệu gửi đi — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mục "Phụ thuộc và giấy phép" có bge-m3 (MIT) và mô hình phân xử kèm phiên bản
 
 ## Phụ thuộc và thứ tự thực hiện
@@ -305,6 +306,7 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F09-20 | `backend/tests/test_dedup.py::test_diacritics_invariance` | T035, T037 |
 | AC-F09-21 | `backend/tests/test_dedup.py::test_semantic_pair_reaches_border` | T039, T043 |
 | AC-F09-22 | `backend/tests/test_adjudicate.py::test_invalid_verdict_keeps_flag`; `eval/cases/gop-trung.yaml` | T040, T041, T044 |
+| AC-F09-24 | `backend/tests/test_own_words.py::test_same_words_from_two_hamlets_stay_two_incidents`; `backend/tests/test_own_words.py::test_unreadable_messages_from_two_senders_stay_apart`; `backend/tests/test_own_words.py::test_one_number_reporting_two_homes_is_flagged_not_merged` | T052 |
 | AC-F09-23 | `backend/tests/test_dedup.py::test_blocking_2000_open_under_50ms` | T042, T045 |
 
 ## Ghi chú (Notes)

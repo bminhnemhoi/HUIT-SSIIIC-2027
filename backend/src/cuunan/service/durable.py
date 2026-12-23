@@ -117,6 +117,7 @@ class SessionKeeper:
         keep("image_attachments", ImageAttachment, lambda: im.attachments, im.attachments.update)
         keep("image_by_msg", list[str], lambda: im._by_msg, im._by_msg.update, mutable=True)
         keep("image_prints", tuple[int, ...], lambda: im._prints, im._prints.update)
+        keep("image_pictures", str, lambda: im._pictures, im._pictures.update)
         keep("image_describable", bool, lambda: im._describable, im._describable.update)
         keep("image_status", ImageStatus, lambda: im.status, im.status.update)
         keep("image_observations", ImageObservation, lambda: im.observations, im.observations.update)
@@ -290,7 +291,8 @@ class SessionKeeper:
         for msg_id, incident_id in c.store.msg_to_incident.items():
             inc = c.store.incidents[incident_id]
             c._requests.update({r.report_id: r for r in inc.requests if r.report_id == msg_id})
-            c.dedup.remember(incident_id, c.store.messages[msg_id].text)
+            msg = c.store.messages[msg_id]
+            c.dedup.remember(incident_id, msg.text, msg.address_hint)
         for inc in c.store.incidents.values():
             if inc.merged_into is not None:
                 c.dedup.retire(inc.incident_id)

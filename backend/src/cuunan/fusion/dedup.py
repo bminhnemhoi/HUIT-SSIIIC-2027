@@ -23,7 +23,12 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     độ giống văn bản, số người, nhóm dễ tổn thương. Mỗi loại khóa có trọng số công khai (KEY_WEIGHTS).
     Tên thôn trùng tên đơn vị hành chính ("Buôn Ma Thuột") không là khóa hộ;
   * độ giống văn bản chỉ tính khi cả hai bên có đủ từ phân biệt hộ (MIN_TEXT_TOKENS): hai tin "cứu với"
-    giống hệt nhau nhưng không nói gì về hộ;
+    giống hệt nhau nhưng không nói gì về hộ. Chỉ tính lời của người gửi: nhãn máy ghi ("[Tin thoại không tải được]") và
+    câu do nút bấm của biểu mẫu viết ra ("Mắc kẹt, không ra được") giống nhau ở mọi hộ (``cuunan.nlp.own_words``);
+  * khóa hộ lấy từ cả nội dung lẫn ô địa chỉ của biểu mẫu;
+  * đủ điểm gộp mà chỉ nhờ cùng xã, cùng thôn, cùng nhóm người, còn lời người gửi quá ít để so → gắn cờ, không gộp: hai
+    nhà trong một thôn cùng bấm một nút là chuyện thường. Chưa rõ xã mà chỉ trùng tên thôn cũng vậy: xã nào cũng có
+    "thôn 3";
   * hai bên cùng nêu tên người mà không tên nào khớp ("ông Tư" và "bà Năm"; so tên gọi, bỏ danh xưng), hoặc cùng nêu
     tuổi người cùng lứa mà không tuổi nào gần nhau ("bà cụ 80 tuổi" và "ông cụ 92 tuổi") → không tự gộp; đủ ngưỡng cờ
     thì gắn cờ ``KHAC_NGUOI`` (mâu thuẫn mềm, R2: có thể vẫn cùng hộ);
@@ -59,6 +64,7 @@ from cuunan.geo.coords import haversine_m
 from cuunan.geo.precision import is_precise
 from cuunan.nlp.hamlet import hamlet_tokens
 from cuunan.nlp.normalize import fold, is_title, jaccard, normalize_for_match, tokens
+from cuunan.nlp.own_words import own_words
 
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
 _M_PER_DEG_LAT = 110_500  # cận dưới của độ dài một độ vĩ: lọc nhanh, không loại nhầm
@@ -275,6 +281,7 @@ class MatchDecision:
 
 
 CONTACT_REASON = Reason("cùng số liên lạc (đã băm)", R.CUNG_SO_LIEN_LAC)
+NOT_SPECIFIC = Reason("chưa có chi tiết riêng nào cho thấy là cùng một nhà", R.THIEU_BANG_CHUNG)
 
 
 def _hamlets(keys: set[str]) -> set[str]:
@@ -470,11 +477,11 @@ class Deduplicator:
         self._retired.add(incident_id)
         self._profiles.pop(incident_id, None)
 
-    def rebuild(self, incident_id: str, texts: Iterable[str]) -> None:
-        """Dựng lại hồ sơ so khớp của sự vụ từ các tin còn lại (sau khi tách một tin, F09 R5)."""
+    def rebuild(self, incident_id: str, said: Iterable[tuple[str, str | None]]) -> None:
+        """Dựng lại hồ sơ so khớp của sự vụ từ (nội dung, ô địa chỉ) của các tin còn lại (sau khi tách, F09 R5)."""
         self._profiles.pop(incident_id, None)
-        for text in texts:
-            self.remember(incident_id, text)
+        for text, address in said:
+            self.remember(incident_id, text, address)
 
     def forbid_pair(self, a: str, b: str) -> None:
         self._no_reflag.add(frozenset((a, b)))
@@ -482,29 +489,34 @@ class Deduplicator:
     def pair_allowed(self, a: str, b: str) -> bool:
         return frozenset((a, b)) not in self._no_reflag
 
-    def remember(self, incident_id: str, text: str) -> None:
-        p, new = self._profiles.setdefault(incident_id, _Profile(set(), set())), self._profile(text)
+    def remember(self, incident_id: str, text: str, address: str | None = None) -> None:
+        p, new = self._profiles.setdefault(incident_id, _Profile(set(), set())), self._profile(text, address)
         p.text_tokens |= new.text_tokens
         p.keys |= new.keys
         p.group = p.group or new.group
         p.signatures += new.signatures
 
-    def _profile(self, text: str) -> _Profile:
-        """Hồ sơ của một tin, tính một lần rồi so với mọi sự vụ trong khối."""
-        signatures = [self.semantic.signature(text)] if self.semantic is not None else []
-        return _Profile(
-            tokens(text), household_keys(text, self.admin_names), is_group_report(text), signatures
-        )
+    def _profile(self, text: str, address: str | None = None) -> _Profile:
+        """Hồ sơ của một tin, tính một lần rồi so với mọi sự vụ trong khối. ``address``: ô địa chỉ của biểu mẫu, chỉ cho
+        khóa hộ; hai nhà cùng xã có địa chỉ gần giống nhau nên ô này không tính vào độ giống văn bản."""
+        said = own_words(text)
+        signatures = [self.semantic.signature(said)] if self.semantic is not None else []
+        keys = household_keys(text, self.admin_names)
+        if address:
+            keys |= household_keys(address, self.admin_names)
+        return _Profile(tokens(said), keys, is_group_report(text), signatures)
 
     def best_match(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchResult | None:
         """Sự vụ được GỘP, hoặc ``None`` (sự vụ mới). Cờ "có thể trùng" xem ``decide``."""
         decision = self.decide(req, text, incidents)
         return decision.target if decision.kind == MatchKind.GOP else None
 
-    def decide(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchDecision:
+    def decide(
+        self, req: ExtractedRequest, text: str, incidents: list[Incident], address: str | None = None
+    ) -> MatchDecision:
         open_ = [i for i in incidents if i.state in _OPEN and i.incident_id not in self._retired]
         same = [i for i in open_ if req.contact_ref and req.contact_ref in _contacts(i)]
-        new = self._profile(text)
+        new = self._profile(text, address)
         merges: list[MatchResult] = []
         flags: list[FlagCandidate] = []
         follow_ups: list[FlagCandidate] = []
@@ -522,15 +534,22 @@ class Deduplicator:
                 continue  # đã đóng, ngoài cửa sổ, hoặc chặn cứng: không gộp, không cờ
             m, soft = assessed
             late = req.received_at - inc.last_update_at
+            vague = False
             if late > self.window:
                 ago = Reason(f"tin trước cách {late.total_seconds() / 3600:.0f} giờ", R.TIN_TRUOC_DA_LAU)
                 m = replace(m, reasons=(*m.reasons, ago))
             elif m.score >= self.threshold and soft is None:
-                merges.append(m)
-                continue
+                if self._tells_household(req, new, inc):
+                    merges.append(m)
+                    continue
+                vague = True
+                m = replace(m, score=self.threshold, reasons=(*m.reasons, NOT_SPECIFIC))
             kind = FlagKind.KHAC_NGUOI if soft else FlagKind.VUNG_BIEN
             reasons = (*m.reasons, soft) if soft else m.reasons
-            near = soft is None and late <= self.window and self._near(req.location, inc.location)
+            # Hai câu bấm sẵn giống hệt nhau thì mô hình cũng không có gì để phân xử
+            near = (
+                soft is None and not vague and late <= self.window and self._near(req.location, inc.location)
+            )
             if m.score >= self.flag_threshold:
                 flags.append(FlagCandidate(m.incident_id, m.score, reasons, kind, adjudicable=near))
             elif near and (raised := self._semantic_flag(m, new, inc)) is not None:
@@ -552,6 +571,19 @@ class Deduplicator:
         if flags:
             return MatchDecision(MatchKind.CO, None, tuple(flags), compared)
         return MatchDecision(MatchKind.MOI, compared=compared)
+
+    def _tells_household(self, req: ExtractedRequest, new: _Profile, inc: Incident) -> bool:
+        """Đủ điểm rồi, nhưng có gì riêng về hộ không: chung một khóa hẹp hơn thôn, hoặc đủ lời của người gửi để so."""
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        if _shared_people(new.keys, prof.keys) or any(
+            not k.startswith("thon:") for k in new.keys & prof.keys
+        ):
+            return True
+        # Xã nào cũng có "thôn 3": chưa rõ xã thì trùng tên thôn chưa phải cùng chỗ
+        same_hamlet = any(_hamlet_match(x, y) for x in _hamlets(new.keys) for y in _hamlets(prof.keys))
+        if same_hamlet and not self._near(req.location, inc.location):
+            return False
+        return _enough_words(new.text_tokens, prof.text_tokens)
 
     def _same_block(self, req: ExtractedRequest, inc: Incident) -> bool:
         """Bước lọc rẻ trước khi chấm điểm (T045). Chỉ bỏ cặp chắc chắn không cùng chỗ hoặc ngoài cửa sổ cờ."""
@@ -832,9 +864,19 @@ def rebuild_from_requests(
 ) -> None:
     """Dựng lại trường của sự vụ từ các tin còn lại sau khi tách (F09 R5): vị trí tốt nhất, số người lớn nhất, hợp nhóm
     dễ tổn thương và nguy hiểm. ``keep_location``: sự vụ đang điều động giữ nguyên vị trí đội đang đi tới."""
+    kept = {r.report_id for r in reqs}
     fresh = new_incident(reqs[0])
+    # F10 GĐ1: nhãn loại nguồn đi theo tin còn lại
+    fresh.excluded_reports = {k: v for k, v in inc.excluded_reports.items() if k in kept}
     for r in reqs[1:]:
         merge_into(fresh, r, r.received_at)
+    inc.excluded_reports = fresh.excluded_reports
+    inc.source_flags = [
+        f.model_copy(update={"report_ids": ids})
+        for f in inc.source_flags
+        if (ids := [i for i in f.report_ids if i in kept])
+    ]
+    fresh.independent_sources = count_sources(fresh)  # một tin duy nhất còn lại cũng phải áp nhãn
     inc.last_update_at = max(inc.last_update_at, now)
     inc.first_reported_at = fresh.first_reported_at
     inc.requests = fresh.requests
@@ -845,7 +887,7 @@ def rebuild_from_requests(
     inc.vulnerable = fresh.vulnerable
     inc.hazards = fresh.hazards
     inc.water_trend = fresh.water_trend
-    inc.independent_sources = fresh.independent_sources
+    inc.independent_sources = count_sources(inc)  # tính cả người xác nhận tại hiện trường còn trên sự vụ
     inc.last_confirmed_at = fresh.last_confirmed_at
 
 
