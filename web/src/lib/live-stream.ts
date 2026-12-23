@@ -30,7 +30,8 @@ export interface StreamDeps {
   findIncident(id: string): IncidentView | undefined;
   setStatus(status: StreamStatus): void;
   updateOverdue(update: (prev: OverdueAlert[]) => OverdueAlert[]): void;
-  warn(title: string, description: string): void;
+  /** `overdueId`: cảnh báo P1 quá hạn của sự vụ này, để nơi hiển thị gộp nhiều cái làm một. */
+  warn(title: string, description: string, overdueId?: string): void;
 }
 
 /** Tiêu đề thông báo cho các cảnh báo backend gửi kèm `message_vi`; loại chưa biết dùng tiêu đề chung. */
@@ -251,6 +252,7 @@ export function startEventStream(deps: StreamDeps): () => void {
           deps.warn(
             "P1 quá hạn chưa có đội",
             `Sự vụ ${inc?.ticket_code ?? id}: cần điều động hoặc đề nghị cấp trên hỗ trợ.`,
+            id,
           );
         }
       } else if (data?.kind && typeof data.message_vi === "string" && data.message_vi && !isHistory(seq)) {

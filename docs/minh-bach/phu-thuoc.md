@@ -3,7 +3,7 @@
 > Sinh bằng `uv run --project backend python tools/transparency_pack.py deps`; không sửa tay. Kiểm lệch bằng lệnh `check` (F28).
 
 - Tệp khóa Python: `backend/uv.lock`, SHA-256 `d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7`
-- Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `5f022fb5d06b74764fbeb254e2af0444e9f6bf75d1f2ba1b3a67d6455d0915d7`
+- Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `ba33e66f60ab1b821f105ff4a6930488e645155b0fbe1232744ae400c51f0df7`
 - Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 31, chưa xác định 0.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
 - "chưa xác định": gói không khai mã SPDX, chỉ có nhãn mơ hồ hoặc văn bản tự do; công cụ không đoán, Vai A ánh xạ trong `docs/minh-bach/giay-phep-anh-xa.json` sau khi đọc tệp giấy phép của gói.
@@ -202,7 +202,7 @@
 | @mapbox/point-geometry | 1.1.0 | san-pham | không | ISC | siêu dữ liệu | cho-phep |  |  |  |
 | @mapbox/tiny-sdf | 2.3.0 | san-pham | không | BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | @mapbox/unitbezier | 1.0.0 | san-pham | không | BSD-2-Clause | siêu dữ liệu | cho-phep |  |  |  |
-| @mapbox/vector-tile | 3.0.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
+| @mapbox/vector-tile | 3.0.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | @maplibre/geojson-vt | 7.0.1 | san-pham | không | ISC | siêu dữ liệu | cho-phep |  |  |  |
 | @maplibre/maplibre-gl-style-spec | 27.1.0 | san-pham | không | ISC | siêu dữ liệu | cho-phep |  |  |  |
 | @maplibre/mlt | 1.4.0 | san-pham | không | (MIT OR Apache-2.0) | siêu dữ liệu | cho-phep |  |  |  |
@@ -688,7 +688,7 @@
 | path-key | 3.1.1 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | path-key | 4.0.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | path-parse | 1.0.7 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
-| pbf | 5.2.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
+| pbf | 5.2.1 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | picocolors | 1.1.1 | san-pham | không | ISC | siêu dữ liệu | cho-phep |  |  |  |
 | picomatch | 2.3.2 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | picomatch | 4.0.7 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |

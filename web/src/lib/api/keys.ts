@@ -6,6 +6,7 @@ export const qk = {
   incident: (id: string) => ["incident", id] as const,
   reviews: ["reviews"] as const,
   teams: ["teams"] as const,
+  hazards: (bbox: string) => ["hazards", bbox] as const,
   plans: ["plans"] as const,
   outbox: ["outbox"] as const,
   ledger: ["ledger"] as const,

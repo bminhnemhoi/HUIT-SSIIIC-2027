@@ -872,6 +872,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hazards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hazards
+         * @description Bốn lớp thiên tai trong khung. Trả ngay bản đang có; nguồn ngoài được làm mới ở nền.
+         */
+        get: operations["hazards_api_hazards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2484,6 +2504,41 @@ export interface components {
              */
             valid_until: string;
         };
+        /** CoverageCollection */
+        CoverageCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["CoverageFeature"][];
+        };
+        /** CoverageFeature */
+        CoverageFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            geometry: components["schemas"]["MultiPolygonGeometry"];
+            properties: components["schemas"]["CoverageProperties"];
+        };
+        /**
+         * CoverageProperties
+         * @description Vùng vệ tinh thật sự nhìn được lúc ``observed_at``; ngoài vùng này là KHÔNG BIẾT, không phải khô.
+         */
+        CoverageProperties: {
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Resolution M */
+            resolution_m: number;
+        };
         /**
          * DataRequestCloseIn
          * @description Đóng phản ánh. Không làm theo yêu cầu thì ``note`` ghi đã báo người yêu cầu thế nào (ít nhất 10 ký tự).
@@ -2660,6 +2715,68 @@ export interface components {
          * @enum {string}
          */
         FlagStatus: "mo" | "da_ket_luan";
+        /** FloodCollection */
+        FloodCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["FloodFeature"][];
+        };
+        /** FloodFeature */
+        FloodFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            geometry: components["schemas"]["MultiPolygonGeometry"];
+            properties: components["schemas"]["FloodProperties"];
+        };
+        /** FloodLayer */
+        FloodLayer: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "cached" | "unavailable";
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Observed At */
+            observed_at: string | null;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Note Vi */
+            note_vi: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "flood";
+            coverage: components["schemas"]["CoverageCollection"] | null;
+            data: components["schemas"]["FloodCollection"] | null;
+        };
+        /**
+         * FloodProperties
+         * @description Vùng có nước ngập nhìn từ vệ tinh lúc ``observed_at``. Nguồn KHÔNG có độ sâu.
+         */
+        FloodProperties: {
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Resolution M */
+            resolution_m: number;
+            /** Area Ha */
+            area_ha: number;
+        };
         /** GeoCandidateOut */
         GeoCandidateOut: {
             /** Lat */
@@ -2762,6 +2879,11 @@ export interface components {
          * @enum {string}
          */
         Hazard: "nuoc_dang" | "mac_ket" | "sat_lo" | "cap_cuu_y_te" | "thieu_nhu_yeu_pham" | "khac";
+        /** HazardsOut */
+        HazardsOut: {
+            /** Layers */
+            layers: (components["schemas"]["FloodLayer"] | components["schemas"]["RainLayer"] | components["schemas"]["StormLayer"] | components["schemas"]["RiverLayer"])[];
+        };
         /**
          * HouseholdState
          * @enum {string}
@@ -2786,6 +2908,19 @@ export interface components {
             seq: number;
             /** Hash */
             hash: string;
+        };
+        /** LineGeometry */
+        LineGeometry: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "LineString";
+            /** Coordinates */
+            coordinates: [
+                number,
+                number
+            ][];
         };
         /** LinkIn */
         LinkIn: {
@@ -2911,6 +3046,19 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** MultiPolygonGeometry */
+        MultiPolygonGeometry: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "MultiPolygon";
+            /** Coordinates */
+            coordinates: [
+                number,
+                number
+            ][][][];
+        };
         /**
          * OnSiteIn
          * @description Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái.
@@ -2960,6 +3108,19 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** PointGeometry */
+        PointGeometry: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "Point";
+            /** Coordinates */
+            coordinates: [
+                number,
+                number
+            ];
+        };
         /**
          * Priority
          * @enum {string}
@@ -2970,6 +3131,71 @@ export interface components {
             priority: components["schemas"]["Priority"];
             /** Reason */
             reason: string;
+        };
+        /** RainCollection */
+        RainCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["RainFeature"][];
+        };
+        /** RainFeature */
+        RainFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            geometry: components["schemas"]["PointGeometry"];
+            properties: components["schemas"]["RainProperties"];
+        };
+        /** RainLayer */
+        RainLayer: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "cached" | "unavailable";
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Observed At */
+            observed_at: string | null;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Note Vi */
+            note_vi: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rain";
+            /** Coverage */
+            coverage?: null;
+            data: components["schemas"]["RainCollection"] | null;
+        };
+        /**
+         * RainProperties
+         * @description Lượng mưa của mô hình dự báo tại một ô lưới (không phải trạm đo).
+         */
+        RainProperties: {
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            valid_from: string;
+            /** Past 24H Mm */
+            past_24h_mm: number | null;
+            /** Next 24H Mm */
+            next_24h_mm: number | null;
+            /** Next 24H Max Hour Mm */
+            next_24h_max_hour_mm: number | null;
         };
         /**
          * ReauthOut
@@ -3057,6 +3283,73 @@ export interface components {
             priority?: components["schemas"]["Priority"] | null;
             /** Reason */
             reason: string;
+        };
+        /** RiverCollection */
+        RiverCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["RiverFeature"][];
+        };
+        /** RiverDay */
+        RiverDay: {
+            /** Date */
+            date: string;
+            /** Discharge M3S */
+            discharge_m3s: number | null;
+        };
+        /** RiverFeature */
+        RiverFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            geometry: components["schemas"]["PointGeometry"];
+            properties: components["schemas"]["RiverProperties"];
+        };
+        /** RiverLayer */
+        RiverLayer: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "cached" | "unavailable";
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Observed At */
+            observed_at: string | null;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Note Vi */
+            note_vi: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "river";
+            /** Coverage */
+            coverage?: null;
+            data: components["schemas"]["RiverCollection"] | null;
+        };
+        /**
+         * RiverProperties
+         * @description Lưu lượng của mô hình GloFAS trong ô khoảng 5 km (không phải mực nước đo).
+         */
+        RiverProperties: {
+            /** Name */
+            name: string | null;
+            /** Days */
+            days: components["schemas"]["RiverDay"][];
+            /** Peak M3S */
+            peak_m3s: number;
         };
         /**
          * Role
@@ -3216,6 +3509,75 @@ export interface components {
          * @enum {string}
          */
         StatusSource: "mac_dinh" | "dan_tra_loi" | "to_truong" | "diem_so_tan" | "doi_danh_dau" | "su_vu_dong" | "het_han" | "can_bo" | "su_vu_mo";
+        /** StormCollection */
+        StormCollection: {
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["StormFeature"][];
+        };
+        /** StormFeature */
+        StormFeature: {
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+            /** Geometry */
+            geometry: components["schemas"]["PointGeometry"] | components["schemas"]["LineGeometry"] | components["schemas"]["MultiPolygonGeometry"];
+            properties: components["schemas"]["StormProperties"];
+        };
+        /** StormLayer */
+        StormLayer: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "cached" | "unavailable";
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Observed At */
+            observed_at: string | null;
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Note Vi */
+            note_vi: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "storm";
+            /** Coverage */
+            coverage?: null;
+            data: components["schemas"]["StormCollection"] | null;
+        };
+        /** StormProperties */
+        StormProperties: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "position" | "track" | "cone";
+            /** Storm Id */
+            storm_id: string;
+            /** Name */
+            name: string;
+            /** At */
+            at: string | null;
+            /** Forecast */
+            forecast: boolean;
+            /** Strength */
+            strength: string | null;
+            /** Max Wind Kmh */
+            max_wind_kmh: number | null;
+        };
         /** SuggestionOut */
         SuggestionOut: {
             /** Label */
@@ -5059,6 +5421,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: number;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hazards_api_hazards_get: {
+        parameters: {
+            query: {
+                /** @description tây,nam,đông,bắc (độ, WGS84) */
+                bbox: string;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HazardsOut"];
                 };
             };
             /** @description Validation Error */

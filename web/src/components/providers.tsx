@@ -27,7 +27,7 @@ export function ConsoleProviders({ children }: { children: ReactNode }) {
       <EventStreamProvider>
         <TooltipProvider delayDuration={200}>
           {children}
-          <Toaster position="bottom-center" closeButton />
+          <Toaster />
         </TooltipProvider>
       </EventStreamProvider>
     </QueryClientProvider>
