@@ -15,7 +15,14 @@ from cuunan.geo import pluscode
 from cuunan.ledger import verify_lines
 from cuunan.nlp.normalize import NORMALISER_VERSION
 from cuunan.reports import CAP_NS
-from tests.intake_helpers import deliver, post_incident, settle, submit, wait_for_incident
+from tests.intake_helpers import (
+    deliver,
+    post_incident,
+    settle,
+    submit,
+    wait_for_images,
+    wait_for_incident,
+)
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1
 
 CHI_HUY = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
@@ -778,10 +785,6 @@ def image_client(settings, monkeypatch):
         yield c
 
 
-def _wait_images(client):
-    assert client.app.state.center.images.idle.wait(10)
-
-
 def test_image_upload_and_detail_view(image_client):
     from tests.test_image_intake import AC_F21_04, jpeg_b64
 
@@ -789,7 +792,7 @@ def test_image_upload_and_detail_view(image_client):
     body = submit(c, {"text": AC_F21_04, "images": [{"mime": "image/jpeg", "data_b64": jpeg_b64(3)}]})
     assert body["priority"] == "P1"
     assert len(body["image_ids"]) == 1
-    _wait_images(c)
+    wait_for_images(c)
     detail = c.get(f"/api/incidents/{body['incident_id']}").json()
     (img,) = detail["images"]
     assert img["status"] == "da_mo_ta"
@@ -838,7 +841,7 @@ def test_flag_review_requires_role_and_logs_once(image_client):
 
     c = image_client
     body = submit(c, {"text": NO_TRAPPED, "images": [{"mime": "image/jpeg", "data_b64": jpeg_b64(5)}]})
-    _wait_images(c)
+    wait_for_images(c)
     flags = c.get("/api/image-flags", params={"incident_id": body["incident_id"]}, headers=TRUC).json()
     assert flags[0]["kind"] == "dau_hieu_tinh_mang_trong_anh"
     flag_id = flags[0]["flag_id"]

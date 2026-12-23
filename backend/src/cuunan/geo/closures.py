@@ -110,7 +110,7 @@ def add_closure(
     """Lớp mới có thêm ``polygon``. Đa giác ngoài địa bàn hay trùng mã thì ``ValueError`` và lớp cũ giữ nguyên."""
     if any(p.closure_id == polygon.closure_id for p in layer.polygons):
         raise ValueError(f"vùng chặn {polygon.closure_id} đã có trong lớp {layer.layer_id}")
-    outside = [(lon, lat) for ring in polygon.rings for lon, lat in ring if area.contains(lat, lon) is False]
+    outside = [(lon, lat) for ring in polygon.rings for lon, lat in ring if area.in_boxes(lat, lon) is False]
     if outside:
         lon, lat = outside[0]
         raise ClosureRejectedError(

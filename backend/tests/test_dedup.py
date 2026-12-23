@@ -231,6 +231,57 @@ def test_city_name_is_not_a_hamlet_key():
     assert "thon:buon dong" in household_keys("ở Buôn Đông, xã Ea Tul", frozenset({"buon ma thuot"}))
 
 
+def _at(rid, commune, lat, lon, *, precise, uncertainty_m, conflict=None, contact=None):
+    req = _req(rid, commune=commune, lat=lat, lon=lon, people=4, contact=contact)
+    res = LocationResolution.TOA_DO if precise else LocationResolution.XA
+    update = {"resolution": res, "uncertainty_m": uncertainty_m, "doubt_vi": conflict}
+    return req.model_copy(update={"location": req.location.model_copy(update=update)})
+
+
+SAME_HOUSE = "Nhà bà Tư ở thôn Mỹ Xuân bị ngập, 4 người kẹt trên gác, nước đang lên nhanh"
+
+
+def _against(first, second):
+    """Quyết định cho tin ``second`` khi sự vụ mở từ tin ``first`` đang mở."""
+    d = _dedup()
+    inc = new_incident(first)
+    d.remember(inc.incident_id, SAME_HOUSE)
+    return d.decide(second, SAME_HOUSE, [inc])
+
+
+def test_two_pins_across_a_commune_line_are_compared_by_distance():
+    """Hai lần đo của một nhà sát ranh rơi vào hai xã: khoảng cách quyết định, không phải mã xã."""
+    first = _at("a", "22276", 12.8900, 109.2500, precise=True, uncertainty_m=30)
+    near = _at("b", "22250", 12.8904, 109.2500, precise=True, uncertainty_m=30)
+    far = _at("c", "22250", 12.9400, 109.2500, precise=True, uncertainty_m=30)
+    assert _against(first, near).kind == MatchKind.GOP
+    assert _against(first, far).kind == MatchKind.MOI
+
+
+def test_pin_just_outside_the_commune_named_is_still_compared():
+    """Người ở sát ranh hay nêu xã bên cạnh: tin chỉ có tên xã và tin có ghim ở xã kế bên vẫn được so."""
+    by_name = _at("a", "22276", 12.8900, 109.2500, precise=False, uncertainty_m=7_000)
+    beside = _at("b", "22250", 12.9700, 109.2500, precise=True, uncertainty_m=30)  # cách tâm xã 9 km
+    elsewhere = _at("c", "22250", 13.2000, 109.2500, precise=True, uncertainty_m=30)  # cách 34 km
+    assert _against(by_name, beside).kind != MatchKind.MOI
+    assert _against(by_name, elsewhere).kind == MatchKind.MOI
+
+
+def test_same_contact_across_a_commune_line_is_not_called_another_commune():
+    by_name = _at(
+        "a", "22276", 12.8900, 109.2500, precise=False, uncertainty_m=7_000, contact="pii://contact/1"
+    )
+    beside = _at("b", "22250", 12.9700, 109.2500, precise=True, uncertainty_m=30, contact="pii://contact/1")
+    assert _against(by_name, beside).kind == MatchKind.GOP
+
+
+def test_location_in_doubt_does_not_rule_out_a_duplicate():
+    """Tin nêu xã này mà ghim ở xã khác xa: chưa biết bên nào đúng nên không lấy ghim để bác cặp trùng."""
+    by_name = _at("a", "22276", 12.8900, 109.2500, precise=False, uncertainty_m=7_000)
+    doubt = _at("b", "22111", 13.2886, 109.0691, precise=True, uncertainty_m=50, conflict="Tin nêu xã khác")
+    assert _against(by_name, doubt).kind != MatchKind.MOI
+
+
 def test_different_commune_never_merges():
     d = _dedup()
     inc = new_incident(_req("a"))

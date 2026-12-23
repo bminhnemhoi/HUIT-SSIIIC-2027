@@ -5,6 +5,7 @@ lại vẫn gọi thẳng cổng trong máy chủ). Cả hai trả về dạng `
 ``priority``... như trước.
 """
 
+import time
 from dataclasses import asdict
 from datetime import datetime
 from typing import Any
@@ -63,6 +64,22 @@ def submit(
     response = client.post("/api/messages", json=body, headers=headers)
     assert response.status_code == 201, response.text
     return settle(client, response.json()["ticket_code"])
+
+
+def wait_for_images(client: TestClient) -> None:
+    """Chờ mọi ảnh đã gửi được mô tả xong.
+
+    Đọc trạng thái của từng ảnh, không đọc cờ ``idle``: sự vụ hiện ra trước khi việc mô tả ảnh được xếp hàng, nên lúc đó
+    luồng ảnh vẫn đang rảnh.
+    """
+    center = _center(client)
+    deadline = time.monotonic() + WAIT_S
+    while time.monotonic() < deadline:
+        with center.store.lock:  # trạng thái và cờ của ảnh đổi cùng lúc dưới khóa này
+            if "cho_mo_ta" not in center.images.status.values():
+                return
+        time.sleep(0.01)
+    raise AssertionError(f"ảnh chưa được mô tả sau {WAIT_S} giây")
 
 
 def post_incident(client: TestClient, text: str) -> dict[str, Any]:

@@ -70,7 +70,9 @@ Thứ tự xét cho một tin mới với từng sự vụ đang mở:
 3. Cùng số liên lạc: áp luật R3 và dừng ở đây cho cặp này. Bước này đứng trước chặn cứng, nên cặp cùng số mà khác
    xã, khác thôn hay xa hơn bán kính thành ứng viên cờ `CUNG_SO_KHAC_HO` thay vì bị bỏ qua (AC-F09-11).
 4. Chặn cứng (chỉ cho cặp khác số): khác xã đã giải được; hai tọa độ chính xác xa hơn bán kính; thôn khác nhau
-   theo R2. Chặn cứng thì không gộp và không gắn cờ.
+   theo R2. Chặn cứng thì không gộp và không gắn cờ. Khác xã không chặn trong hai trường hợp (23/12/2026, F08 R-06): một bên
+   có tọa độ và bên kia chỉ biết xã, mà khoảng cách còn trong 3 lần bán kính xã (người ở sát ranh hay nêu tên xã bên cạnh);
+   hoặc một bên mang câu báo vị trí chưa chắc (`doubt_vi`).
 5. Tính điểm như hiện có (mục 3); hai khóa thôn trùng tiền tố theo từ được tính là một khóa chung.
 6. Điểm ≥ ngưỡng gộp và không có mâu thuẫn mềm thì là ứng viên gộp; điểm ≥ ngưỡng gộp mà có mâu thuẫn mềm, hoặc
    ngưỡng cờ ≤ điểm < ngưỡng gộp, thì là ứng viên cờ. Tin tự nói là báo tiếp ("hồi sáng có nhắn", "báo lại") hoặc báo đã

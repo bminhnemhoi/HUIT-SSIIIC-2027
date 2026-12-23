@@ -123,6 +123,9 @@ class RawMessage(Strict):
 _SUB_COMMUNE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA, LocationResolution.THON_TO})
 
 
+DOUBT_MAX_CHARS = 300
+
+
 class Location(Strict):
     raw_text: str = ""
     lat: float | None = None
@@ -142,6 +145,9 @@ class Location(Strict):
     in_area: bool | None = None
     # F08 data-model mục 9: độ chính xác (m) do thiết bị báo kèm vị trí người dân gửi; khi có, đó là bán kính bất định.
     accuracy_m: int | None = Field(default=None, ge=1, le=5000)
+    # F08 data-model mục 10: điều chưa chắc về vị trí, viết cho người trực: tin nêu một xã mà tọa độ ở xa xã đó, hoặc xã cũ
+    # nay đã chia cho nhiều xã. Chỉ có tên xã và khoảng cách làm tròn, không có tọa độ.
+    doubt_vi: str | None = Field(default=None, max_length=DOUBT_MAX_CHARS)
 
     @model_validator(mode="after")
     def _semantic(self) -> Location:
