@@ -209,7 +209,8 @@ TECH_RE = re.compile(
 )
 PHONE_RE = re.compile(r"(?<![\w.,/])(\+84|0)(?:[ .\-]?\d){8,10}(?!\w)")
 SYNTHETIC_PHONE_RE = re.compile(r"^0900000\d{3}$")
-EMAIL_RE = re.compile(r"[\w.+\-]+@([\w\-]+(?:\.[\w\-]+)+)")
+# Nhãn cuối bắt đầu bằng chữ, để `promptfoo@0.127.0` không bị coi là email.
+EMAIL_RE = re.compile(r"[\w.+\-]+@((?:[\w\-]+\.)+[^\W\d_][\w\-]*)")
 PATHLIKE_RE = re.compile(
     r"[\w.\-]+/[\w.\-/*]*|[\w\-*]+\.(?:py|ts|tsx|js|mjs|md|json|jsonl|yaml|yml|sql|toml|sh|geojson|csv|txt)\b"
 )
