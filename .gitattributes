@@ -3,3 +3,5 @@
 .claude/hooks/* text eol=lf
 # Lược đồ CAP 1.2 của OASIS chép nguyên từng byte (F17 T011): không đổi xuống dòng, để băm trong NOTICE.txt luôn khớp
 backend/tests/data/cap/CAP-v1.2.xsd -text
+# Bảng chỉ thêm dòng: hai nhánh cùng thêm thì giữ cả hai, không báo xung đột
+docs/KHAI-BAO-SU-DUNG-AI.md merge=union
