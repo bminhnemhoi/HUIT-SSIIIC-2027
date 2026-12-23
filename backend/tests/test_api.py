@@ -716,6 +716,8 @@ def test_meta_exposes_credibility_weights(client):
         "goi_lai": 0.3,
         "mau_thuan": 0.3,
     }
+    assert meta["burst_threshold"] == {"min_numbers": 3, "window_minutes": 10}
+    assert meta["rain_threshold_mm"] == 50.0
 
 
 # --- F09 T020 (AC-F09-17): chỉ bàn trực và người chỉ huy được tách tin.
@@ -1003,3 +1005,24 @@ def test_reply_endpoint_contract(client):
     assert miss.json() == {"detail": "Không tìm thấy mã này"}
     assert client.post(f"/api/tickets/{code}/reply", json={"kind": "xoa_het"}).status_code == 422
     assert client.post(f"/api/tickets/{code}/reply", json={"kind": "an_toan", "extra": 1}).status_code == 422
+
+
+def test_false_history_flag_in_ledger_is_for_the_desk_only(client):
+    """F10 research.md R-09: cờ số từng báo sai chỉ trực xã và chỉ huy thấy, kể cả khi đọc thẳng nhật ký."""
+    center = client.app.state.center
+    center.ledger.append(
+        actor_kind=ActorKind.SYSTEM,
+        actor_id="dem-nguon",
+        action="SOURCE_FLAG",
+        incident_id="inc-r09",
+        payload={"kind": "so_tung_bao_sai", "report_ids": ["m1"]},
+        at=center.now(),
+    )
+
+    def seen(headers):
+        rows = client.get("/api/ledger", params={"incident_id": "inc-r09"}, headers=headers).json()
+        return [r["action"] for r in rows]
+
+    assert seen(TRUC) == ["SOURCE_FLAG"]
+    assert seen(CHI_HUY) == ["SOURCE_FLAG"]
+    assert seen({"X-Actor-Id": "qt-1", "X-Actor-Role": "quan_tri"}) == []

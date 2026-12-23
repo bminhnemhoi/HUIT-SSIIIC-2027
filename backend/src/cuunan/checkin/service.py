@@ -878,6 +878,18 @@ class CheckInService:
             in_area=self._c.resolver.area.contains(lat, lon) if lat is not None and lon is not None else None,
         )
 
+    def incidents_of_other_homes(self, msg_id: str) -> set[str]:
+        """Sự vụ chỉ có câu trả lời điểm danh của hộ khác. Câu trả lời mang sẵn mã hộ, nên hai hộ trả lời cùng một câu
+        không bao giờ là một sự vụ (F09). Rỗng khi tin không phải câu trả lời điểm danh."""
+        link = self._links.get(msg_id)
+        if link is None:
+            return set()
+        homes: dict[str, set[str]] = {}
+        for lk in self._links.values():
+            if lk.incident_id is not None:
+                homes.setdefault(lk.incident_id, set()).add(lk.household_id)
+        return {incident_id for incident_id, ids in homes.items() if link.household_id not in ids}
+
     def household_flags(self, msg_id: str, incident_id: str) -> tuple[FlagCandidate, ...]:
         """AC-F32-13: hộ trả lời "Cần giúp" mà đã gắn với sự vụ mở khác: cờ "có thể trùng" để người chọn gộp hay
         tách. Không tự gộp: liên kết cũ có thể chỉ là gắn theo khoảng cách. Gọi TRƯỚC ``link_incident``."""

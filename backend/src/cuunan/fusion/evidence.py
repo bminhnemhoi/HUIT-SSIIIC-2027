@@ -14,7 +14,7 @@ ngập demo được đặt quanh chính các tâm xã mà sự vụ bám vào; 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
 from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
@@ -23,6 +23,12 @@ from cuunan.domain.models import (
     EvidenceItem,
     ExtractedRequest,
     Incident,
+)
+from cuunan.fusion.rain import RainCache, RainReading
+from cuunan.fusion.sources import (
+    RELATIVE_ONLY_CAP,
+    count_observers,
+    tally_sources,
 )
 from cuunan.geo.coords import FloodLayer, FloodZone
 from cuunan.geo.precision import PRECISE_MAX_M, is_precise
@@ -39,10 +45,11 @@ CREDIBILITY_WEIGHTS: dict[str, float] = {
     "goi_lai": W_CALLBACK,
     "mau_thuan": W_CONTRA,
 }
-# Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
-DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
 ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
+ILLUSTRATIVE_RAIN_VI = "Mưa minh họa (dữ liệu tổng hợp)"
+RAIN_CHANGED_BY_VI = "vị trí hoặc tin của sự vụ đã đổi"
+VN_TZ = timezone(timedelta(hours=7))  # không có giờ mùa hè
 
 
 class VerificationStatus(StrEnum):
@@ -104,24 +111,22 @@ def verification_status(inc: Incident) -> VerificationStatus:
 
 
 def count_independent_sources(requests: Iterable[ExtractedRequest]) -> int:
-    """Số nguồn độc lập: khóa theo số liên lạc (đã băm), không có số thì theo mã tin; tin chia sẻ lại không tính
-    (AC-F10-11). Sự vụ chỉ có tin chia sẻ lại có 0 nguồn."""
-    return len({r.contact_ref or r.report_id for r in requests if not r.is_reshare})
-
-
-def count_direct_observers(evidence: Iterable[EvidenceItem]) -> int:
-    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source``: một người xác nhận
-    nhiều lần vẫn là một nguồn."""
-    return len({e.source for e in evidence if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative})
+    """Số người quan sát khác nhau trong các tin: cùng số liên lạc (đã băm) hoặc trùng chữ là một người (AC-F10-13); tin
+    chia sẻ lại không tính (AC-F10-11). Sự vụ chỉ có tin chia sẻ lại có 0 nguồn."""
+    return count_observers(requests)
 
 
 def count_sources(inc: Incident) -> int:
-    """Nguồn độc lập của sự vụ: người báo tin (bỏ tin chia sẻ lại) cộng người xác nhận tại hiện trường."""
-    return count_independent_sources(inc.requests) + count_direct_observers(inc.evidence)
+    """Nguồn độc lập của sự vụ: người báo tin được tính cộng người xác nhận tại hiện trường (``fusion.sources``)."""
+    tally = tally_sources(inc)
+    return tally.direct + tally.indirect
 
 
 def evidence_for_report(
-    inc: Incident, req: ExtractedRequest, flood: FloodLayer, now: datetime
+    inc: Incident,
+    req: ExtractedRequest,
+    flood: FloodLayer,
+    now: datetime,
 ) -> list[EvidenceItem]:
     """Bằng chứng sinh ra khi một tin mới gắn vào sự vụ (tất định, có nguồn)."""
     out = [
@@ -183,13 +188,7 @@ def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi
             if fresh is not None and _same_zone(e, fresh):
                 fresh = None  # vị trí mới vẫn ở đúng vùng đó: giữ nguyên bằng chứng cũ
             else:
-                e = e.model_copy(
-                    update={
-                        "superseded_by": by_vi,
-                        "weight": 0.0,
-                        "detail": f"{e.detail} [đã thay bởi {by_vi}]",
-                    }
-                )
+                e = _superseded(e, by_vi)
                 changed = True
         kept.append(e)
     if fresh is not None:
@@ -198,6 +197,55 @@ def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi
     if changed:
         inc.evidence = kept
     return changed
+
+
+def sync_rain_evidence(inc: Incident, rain: RainCache, now: datetime) -> None:
+    """Đưa bằng chứng mưa về đúng với sự vụ lúc này (F10 US6, AC-F10-15).
+
+    Mưa là của xã nơi sự vụ đang ở, vào giờ của các tin thuộc sự vụ, nên tính từ sự vụ chứ không gắn theo từng tin: tách,
+    gộp, ghim hay chạy lại tin đều chỉ cần gọi hàm này. Bằng chứng còn đúng thì giữ; hết đúng thì đánh dấu đã thay.
+    """
+    commune = inc.location.commune_code
+    readings = [r for req in inc.requests if (r := rain.over_threshold(commune, req.received_at))]
+    wanted = [_rain_item(rain, commune, r, now) for r in sorted(set(readings), key=lambda r: r.start)]
+    valid = {w.detail for w in wanted}
+    held = False
+    kept: list[EvidenceItem] = []
+    for e in inc.evidence:
+        if e.type == EvidenceType.MUA and e.active:
+            if e.detail in valid and not held:
+                held = True
+            else:
+                e = _superseded(e, RAIN_CHANGED_BY_VI)
+        kept.append(e)
+    if wanted and not held:
+        kept.append(wanted[0])
+    inc.evidence = kept
+
+
+def _rain_item(rain: RainCache, commune: str | None, reading: RainReading, now: datetime) -> EvidenceItem:
+    """Lượng mưa là số của cả xã, nên vị trí chỉ chính xác tới xã vẫn tính. Số dựng thì chỉ ghi, không tính (AG8)."""
+    start, end, cached = (t.astimezone(VN_TZ) for t in (reading.start, reading.end, rain.cached_at))
+    detail = (
+        f"Mưa {reading.mm:g} mm ở xã {commune} từ {start:%H:%M %d/%m} đến {end:%H:%M %d/%m} (giờ Việt Nam),"
+        f" vượt ngưỡng {rain.threshold_mm:g} mm. {rain.attribution} ({rain.licence})"
+    )
+    if rain.synthetic:
+        detail = f"{ILLUSTRATIVE_RAIN_VI}: {detail}. Không tính vào độ tin cậy."
+    return EvidenceItem(
+        type=EvidenceType.MUA,
+        detail=detail,
+        source=f"bản lưu mưa, {rain.provider}, lưu {cached:%d/%m/%Y %H:%M} [xã {commune}]",
+        at=now,
+        weight=0.0 if rain.synthetic else W_HAZARD,
+        illustrative=rain.synthetic,
+    )
+
+
+def _superseded(e: EvidenceItem, by_vi: str) -> EvidenceItem:
+    """Bằng chứng không còn khớp vị trí mới: giữ lại để giải trình, trọng số 0."""
+    detail = f"{e.detail} [đã thay bởi {by_vi}]"
+    return e.model_copy(update={"superseded_by": by_vi, "weight": 0.0, "detail": detail})
 
 
 def _same_zone(old: EvidenceItem, fresh: EvidenceItem) -> bool:
@@ -283,8 +331,12 @@ def credibility(inc: Incident) -> tuple[float, dict[str, float]]:
     ev = [e for e in inc.evidence if not e.illustrative and e.active]
     n_sources = inc.independent_sources
     indep = 0.0 if n_sources <= 1 else (0.6 if n_sources == 2 else 1.0)
-    # khớp hiểm họa chỉ khi bằng chứng vùng ngập có trọng số dương: quan trắc và vị trí cấp tọa độ hoặc số nhà
-    hazard = 1.0 if any(e.type == EvidenceType.VUNG_NGAP and e.weight > 0 for e in ev) else 0.0
+    if inc.requests and tally_sources(inc).direct == 0:
+        indep = min(indep, RELATIVE_ONLY_CAP)  # chỉ có người thân ở xa (AC-F10-12)
+    # khớp hiểm họa khi vùng ngập quan trắc (vị trí cấp tọa độ hoặc số nhà) hoặc mưa của xã có trọng số dương;
+    # có cả hai cũng chỉ tính một lần (F10 research.md R-06)
+    hazards = {EvidenceType.VUNG_NGAP, EvidenceType.MUA}
+    hazard = 1.0 if any(e.type in hazards and e.weight > 0 for e in ev) else 0.0
     consist = 1.0 if any(e.type == EvidenceType.NHAT_QUAN_NOI_TAI for e in ev) else 0.0
     last = latest_informative_callback(inc)  # F10 T017: "chưa liên lạc được" không xóa lần xác nhận trước
     callback = 0.0

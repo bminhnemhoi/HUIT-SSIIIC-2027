@@ -7,9 +7,10 @@ Ba chặng, cùng nguyên tắc khóa như phần văn bản của ``CommandCent
 3. ``process`` sau khi sự vụ đã được xếp mức từ văn bản: gọi mô hình đọc ảnh NGOÀI khóa, rồi lấy khóa chỉ để ghi
    bằng chứng loại ``anh`` (trọng số 0), cờ và nhật ký.
 
-Ảnh không bao giờ gọi ``transition``, ``_walk``, ``_retriage`` hay ``_open_review`` (data-model mục 10): mức, trạng
-thái, C và số nguồn độc lập của sự vụ giống hệt khi gửi cùng tin không có ảnh (AC-F21-04). Quan sát ảnh không điền vào
-tin đã trích (AC-F21-05).
+Ảnh không bao giờ gọi ``transition``, ``_walk``, ``_retriage`` hay ``_open_review`` (data-model mục 10): ảnh không đổi
+mức hay trạng thái, không thêm nguồn và không cộng vào C (AC-F21-04). Việc duy nhất ảnh làm với số nguồn là chiều giảm:
+hai số gửi cùng một bức tính một người quan sát (``origin_keys``, AC-F21-09), nên C có thể thấp đi. Quan sát ảnh không
+điền vào tin đã trích (AC-F21-05).
 
 Chế độ ``thread`` (API) xếp chặng 3 vào một luồng nền để mã phiếu trả về ngay; chế độ ``sync`` (kiểm thử, phát lại)
 chạy chặng 3 trước khi ``ingest`` trả về, để kết quả tất định.
@@ -44,14 +45,16 @@ from cuunan.extraction.vision import VisionCache, VisionClient, describe_image
 from cuunan.fusion.image_checks import (
     FlagDraft,
     KnownImage,
+    SeenImage,
     capture_flag,
     duplicate_flag,
+    image_origin_key,
     life_signal,
     narrative_flags,
     repost_signs_flag,
     same_message_conflict,
 )
-from cuunan.fusion.image_hash import fingerprints
+from cuunan.fusion.image_hash import fingerprints, signature
 from cuunan.store.media import MediaStore, StoredImage
 
 if TYPE_CHECKING:
@@ -100,6 +103,8 @@ class ImageService:
         self._by_msg: dict[str, list[str]] = {}
         self._prints: dict[str, tuple[int, ...]] = {}
         self._describable: dict[str, bool] = {}
+        self._pictures: dict[str, str] = {}  # ảnh → ảnh đầu tiên cùng bức: khóa người quan sát (F21 T024)
+        self._signatures: dict[str, bytes | None] = {}  # tính lại được từ tệp, không lưu
         self.status: dict[str, ImageStatus] = {}
         self.observations: dict[str, ImageObservation] = {}
         self._flags: dict[str, ImageFlag] = {}
@@ -154,9 +159,32 @@ class ImageService:
             log.warning("không đọc lại được ảnh %s để tính dấu vân tay", stored.image_id)
             return ()
 
+    def origin_keys(self, msg_id: str) -> list[str]:
+        """Khóa người quan sát theo từng bức ảnh của một tin đã ghi nhận; tin không có ảnh thì rỗng."""
+        return sorted({self._pictures[i] for i in self._by_msg.get(msg_id, []) if i in self._pictures})
+
+    def _picture_key(self, att: ImageAttachment) -> str:
+        """Gán lúc ghi nhận, dưới khóa kho: so với mọi ảnh đã ghi, nên thứ tự xử lý tin về sau không đổi kết quả."""
+        match = image_origin_key(self._seen(att), (self._seen(a) for a in self.attachments.values()))
+        return att.image_id if match is None else self._pictures.get(match, match)
+
+    def _seen(self, att: ImageAttachment) -> SeenImage:
+        prints = self._prints.get(att.image_id, ())
+        return SeenImage(att.image_id, att.sha256, prints, lambda: self._signature(att))
+
+    def _signature(self, att: ImageAttachment) -> bytes | None:
+        if att.image_id not in self._signatures:
+            try:
+                data = self.media.path_of(att.stored_ref).read_bytes()
+                self._signatures[att.image_id] = signature(data)
+            except (OSError, ValueError):
+                self._signatures[att.image_id] = None
+        return self._signatures[att.image_id]
+
     # ------------------------------------------------------------------ chặng 2, dưới khóa kho
     def record_received(self, atts: Sequence[ImageAttachment], now: datetime) -> None:
         for att in atts:
+            self._pictures[att.image_id] = self._picture_key(att)
             self.attachments[att.image_id] = att
             self._by_msg.setdefault(att.msg_id, []).append(att.image_id)
             self.status[att.image_id] = "cho_mo_ta" if self._describable[att.image_id] else "khong_mo_ta"

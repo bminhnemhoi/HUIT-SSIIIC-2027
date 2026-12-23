@@ -87,6 +87,9 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
   cấp, thời điểm lưu, giấy phép.
 - **Ngưỡng**: tham số cấu hình, mặc định 50 mm trong 6 giờ [Mục tiêu]. Đây là ngưỡng đặt tay, công khai, chưa hiệu chỉnh.
 - **Đóng góp vào C**: góp vào thành phần khớp hiểm họa, không cộng dồn với vùng ngập. Công thức giữ năm thành phần.
+- **Khóa của tệp** (bộ nạp `backend/src/cuunan/fusion/rain.py`): `provider`, `licence`, `attribution`, `cached_at`,
+  `synthetic`, `communes.<mã xã>[].{start, end, mm}`. Mỗi khoảng dài đúng 6 giờ, thời điểm kèm múi giờ. Chỉ khi tệp ghi
+  `"synthetic": false` thì bằng chứng mới được tính; thiếu khóa này là số minh họa, trọng số 0.
 
 ## R-07. Giao thức đo trước và sau trên S1
 
@@ -126,6 +129,8 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
   - Khi chỉ có nguồn gián tiếp, thành phần nguồn tối đa 0,6, tức mức của hai nguồn.
 - **Đồng loạt** (T024): từ 3 số chưa từng gửi tin trong đợt, cùng dấu vân tay, trong 10 phút [Mục tiêu]. Đây là ngưỡng
   đặt tay. Tin mang nhãn không cộng nguồn, nhưng vẫn ở hàng đợi.
+  - Dấu vân tay chỉ lấy từ lời của người gửi (F09 research.md R2b): ba hộ cùng bấm các nút của biểu mẫu là ba nguồn thật.
+  - Câu trả lời điểm danh (F32) không tính vào đợt: chính hệ thống đã hỏi các số đó.
 
 ## R-09. Cờ "số từng báo sai" và dữ liệu cá nhân (GĐ1)
 

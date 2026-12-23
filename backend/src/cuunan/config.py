@@ -137,6 +137,12 @@ class Settings(BaseSettings):
     # F10 GĐ1: gọi lại xác nhận hoặc báo sai phải kèm bốn câu (ai, ở đâu, bao nhiêu người, nguy hiểm gì). Tắt tới khi
     # ô bốn câu của bàn trực (F10 T041, Vai D) có, để bàn trực hiện tại không bị trả 422.
     callback_answers_required: bool = False
+    # F10 GĐ1 (research.md R-08): "đồng loạt" khi từ chừng này số mới gửi cùng một nội dung trong khoảng này. Công khai ở
+    # /api/meta. Chỉ đổi số nguồn, không hạ mức.
+    credibility_burst_min_numbers: int = Field(default=3, ge=2)
+    credibility_burst_window_minutes: int = Field(default=10, ge=1)
+    # F10 research.md R-09: cờ "số từng báo sai" là hồ sơ hành vi của một số liên lạc, tắt tới khi Vai A rà căn cứ
+    credibility_false_report_flag: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"
@@ -258,6 +264,9 @@ class Settings(BaseSettings):
     # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
     # Đường dẫn tương đối tính từ gốc repo khi không có ở thư mục đang chạy.
     flood_layer_file: Path | None = None
+    # F10 T033: bản lưu lượng mưa theo xã (research.md R-06). Trống: không sinh bằng chứng mưa. Chỉ đọc tệp.
+    rainfall_file: Path | None = None
+    rain_threshold_mm: float = Field(default=50.0, gt=0)  # [Mục tiêu], đặt tay, chưa hiệu chỉnh
     # Dữ liệu địa bàn của kịch bản đang phát (đội, tên cũ, vùng ngập), ví dụ data/scenarios/S2-…/reference. Tệp nào
     # không có ở đây thì lấy ở data/reference. ``cuunan-replay`` tự đặt theo kịch bản (``replay.scenario.settings_for``).
     area_reference_dir: Path | None = None
@@ -347,7 +356,13 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("flood_layer_file", "area_reference_dir")
+    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, v: object) -> object:
+        """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
+        return None if isinstance(v, str) and not v.strip() else v
+
+    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir")
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:
         """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""

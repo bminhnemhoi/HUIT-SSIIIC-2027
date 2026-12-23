@@ -85,6 +85,8 @@ Các thành phần được ghi vào bản ghi `TRIAGE` (khóa `credibility_part
 
 ## 6. Trường nhãn kịch bản (mới, GĐ1; dùng ở S2–S4, F04 và F24)
 
+Hai trường nằm trong dòng nhãn của tin (`labels.jsonl`), bộ kiểm `data/tools/check_scenario.py` chấp nhận và kiểm dạng.
+
 | Trường trên mỗi tin | Giá trị | Ý nghĩa |
 |---|---|---|
 | `observer_id` | chuỗi bí danh, ví dụ `OBS-012` | người thực sự thấy sự việc; các tin cùng `observer_id` là một nguồn |
@@ -95,7 +97,7 @@ Cả hai trường là tùy chọn; S1 không có hai trường này và vẫn h
 ## 7. Hợp đồng mới ở GĐ1
 
 - **`SourceTally` (mới)**: `direct` (số nguồn trực tiếp), `indirect` (số nguồn gián tiếp), `excluded` (danh sách
-  `report_id` kèm lý do `chia_se_lai`, `trung_chu`, `dong_loat`, `bao_sai`). Validator: `direct + indirect` bằng số
+  `report_id` kèm lý do `chia_se_lai`, `trung_chu`, `trung_anh` (F21 AC-F21-09), `dong_loat`, `bao_sai`). Validator: `direct + indirect` bằng số
   khóa người quan sát khác nhau; không tin chia sẻ lại nào nằm ngoài `excluded`.
 - **`SourceFlag` (mới)**: `kind` (`dong_loat` hoặc `so_tung_bao_sai`), `report_ids`, `at`. Validator: không có trường mức
   hay trạng thái.
