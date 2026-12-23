@@ -18,12 +18,17 @@ from datetime import datetime
 from enum import StrEnum
 
 from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
-from cuunan.domain.models import ILLUSTRATIVE_FLOOD_VI, EvidenceItem, ExtractedRequest, Incident
+from cuunan.domain.models import (
+    ILLUSTRATIVE_FLOOD_VI,
+    PRECISE_MAX_M,
+    EvidenceItem,
+    ExtractedRequest,
+    Incident,
+)
 from cuunan.geo.coords import FloodLayer, FloodZone
 
 W_BASE, W_INDEP, W_HAZARD, W_CONSIST, W_CALLBACK, W_CONTRA = 0.20, 0.30, 0.20, 0.15, 0.30, 0.30
-# Vị trí đủ chính xác để bằng chứng vùng ngập được tính (F10 GĐ1); cấp thôn, xã là tâm đơn vị: chỉ ghi
-PRECISE_RESOLUTIONS = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA})
+# Bằng chứng vùng ngập chỉ được tính khi vị trí là một điểm đã biết (F10 GĐ1); tâm xã, kể cả nhãn số nhà: chỉ ghi
 APPROXIMATE_VI = "theo vị trí gần đúng"
 # Công khai ở /api/meta (F10 T048): đúng các hằng số công thức dùng, không chép tay
 CREDIBILITY_WEIGHTS: dict[str, float] = {
@@ -136,9 +141,7 @@ def evidence_for_report(
     ):
         zone = flood.zone_at(loc.lat, loc.lon)
         if zone is not None:
-            out.append(
-                _zone_evidence(zone, flood.version, now, precise=loc.resolution in PRECISE_RESOLUTIONS)
-            )
+            out.append(_zone_evidence(zone, flood.version, now, precise=loc.known_within(PRECISE_MAX_M)))
     if loc.resolution != LocationResolution.KHONG_RO:
         out.append(
             EvidenceItem(
@@ -171,7 +174,7 @@ def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi
     """
     loc = inc.location
     zone = flood.zone_at(loc.lat, loc.lon) if loc.lat is not None and loc.lon is not None else None
-    precise = loc.resolution in PRECISE_RESOLUTIONS
+    precise = loc.known_within(PRECISE_MAX_M)
     fresh = _zone_evidence(zone, flood.version, now, by_vi, precise=precise) if zone is not None else None
     changed = False
     kept: list[EvidenceItem] = []

@@ -5,13 +5,9 @@ from __future__ import annotations
 from typing import Any
 
 from cuunan.domain.enums import LocationResolution
-from cuunan.domain.models import DispatchPlan, Incident, Location
+from cuunan.domain.models import PRECISE_MAX_M, DispatchPlan, Incident, Location
 from cuunan.fusion.evidence import VERIFICATION_LABEL_VI, verification_status
 from cuunan.service.blind import mask_proposal
-
-# F08 (AC-F08-18): tọa độ "chính xác" khi là một điểm thật (GPS, link bản đồ, Plus Code đầy đủ, người trực ghim) có
-# bán kính bất định không quá ngưỡng này. Tâm xã (kể cả nhãn thôn, số nhà) không bao giờ chính xác (AC-F08-17).
-PRECISE_MAX_M = 100.0
 
 
 def is_precise(loc: Location) -> bool:
