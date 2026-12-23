@@ -8,6 +8,7 @@ from cuunan.domain.enums import (
     Channel,
     Hazard,
     IncidentState,
+    LocationResolution,
     Priority,
     ResultSource,
     SenderKind,
@@ -156,6 +157,35 @@ def test_operator_pin_unblocks_need_info(center, operator):
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
     center.set_location(r.incident_id, 12.889, 109.257, operator)
     assert center.incident(r.incident_id).state == S.TRIAGED
+
+
+@pytest.mark.parametrize("text", ["nha toi o Phu Yen nuoc ngap toi co", "nhà tôi ở tỉnh Phú Yên nước ngập"])
+def test_province_only_needs_info(center, text):
+    """AC-F08-04, AC-F08-12: chỉ nêu tỉnh thì hỏi lại đúng một lần, không gán phường Phú Yên (22240)."""
+    inc = center.incident(center.ingest(text, Channel.ZALO, phone="0900000102").incident_id)
+    assert inc.state == S.NEED_INFO
+    assert (inc.location.resolution, inc.location.commune_code) == (LocationResolution.KHONG_RO, None)
+    assert [m.template_id for m in center.store.outbox].count("HOI_VI_TRI") == 1
+
+
+def test_citizen_reply_unblocks_need_info(center):
+    """AC-F08-14: người dân nhắn lại địa chỉ thì cùng sự vụ rời NEED_INFO, đi đủ trạng thái tới TRIAGED."""
+    first = center.ingest("cuu voi nuoc len nhanh qua co em be 2 thang", Channel.ZALO, phone="0900000101")
+    assert first.state == "NEED_INFO"
+    reply = center.ingest("thon 3 xa Xuan Phuoc huyen Dong Xuan", Channel.ZALO, phone="0900000101")
+    assert reply.incident_id == first.incident_id
+    assert len(center.store.incidents) == 1
+    inc = center.incident(first.incident_id)
+    assert (inc.location.resolution, inc.location.commune_code) == (LocationResolution.THON_TO, "22111")
+    moves = [e.action for e in center.ledger if e.action.startswith("STATE:")]
+    tail = moves[moves.index("STATE:NORMALISED->NEED_INFO") + 1 :]
+    assert tail == [
+        "STATE:NEED_INFO->NORMALISED",
+        "STATE:NORMALISED->CLUSTERED",
+        "STATE:CLUSTERED->UNCONFIRMED",
+        "STATE:UNCONFIRMED->TRIAGED",
+    ]
+    assert [m.template_id for m in center.store.outbox].count("HOI_VI_TRI") == 1
 
 
 def test_review_flow_human_decides(center, operator):
