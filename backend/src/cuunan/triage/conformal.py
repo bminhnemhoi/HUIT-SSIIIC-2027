@@ -6,6 +6,7 @@ Chỉ áp dụng cho sự vụ không trúng luật tính mạng (ranh giới P2
 from __future__ import annotations
 
 import json
+import logging
 import math
 import random
 from collections.abc import Mapping, Sequence
@@ -17,6 +18,8 @@ from pydantic import Field
 
 from cuunan.domain.enums import Priority
 from cuunan.domain.models import Strict
+
+log = logging.getLogger(__name__)
 
 CONFORMAL_RULE = "R_CONFORMAL_NHIEU_MUC"
 CONFORMAL_LABELS: tuple[Priority, ...] = (Priority.P2, Priority.P3)
@@ -188,3 +191,27 @@ def load_conformal_thresholds(path: Path) -> ConformalThresholds | None:
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
     return ConformalThresholds.model_validate(data)
+
+
+def usable_conformal_thresholds(path: Path, *, theta1: float, theta2: float) -> ConformalThresholds | None:
+    """Ngưỡng cho lõi điều phối (T028): ``None`` khi thiếu tệp, tệp hỏng, hoặc tệp hiệu chuẩn cho θ khác θ đang chạy.
+
+    ``q_hat`` chỉ có nghĩa với đúng cặp θ lúc hiệu chuẩn. Không dùng được thì chấm bằng θ1, θ2 như khi chưa có tính năng,
+    không chặn tin nào; lý do ghi vào log để người vận hành biết.
+    """
+    try:
+        loaded = load_conformal_thresholds(path)
+    except (OSError, ValueError) as exc:  # JSON hỏng và ValidationError đều là ValueError
+        log.warning("bỏ qua ngưỡng hiệu chuẩn %s: %s", path.name, type(exc).__name__)
+        return None
+    if loaded is not None and (loaded.theta1, loaded.theta2) != (theta1, theta2):
+        log.warning(
+            "bỏ qua ngưỡng hiệu chuẩn %s: tính cho θ1=%g, θ2=%g, đang chạy θ1=%g, θ2=%g",
+            loaded.version,
+            loaded.theta1,
+            loaded.theta2,
+            theta1,
+            theta2,
+        )
+        return None
+    return loaded

@@ -484,6 +484,7 @@ def meta(center: CenterDep) -> dict[str, Any]:
             "abstain_below_extraction_confidence": s.abstain_below_extraction_confidence,
         },
         "triage_model_version": TRIAGE_MODEL_VERSION,
+        "conformal_version": center.conformal_version,  # F11 T028; null khi chưa có tệp ngưỡng
         "templates": APPROVED_TEMPLATES,
         # F21: bảng luật đối chiếu ảnh công khai (research.md R-07), mức nước và loại cờ ảnh
         "image_rules": list(IMAGE_RULES),
