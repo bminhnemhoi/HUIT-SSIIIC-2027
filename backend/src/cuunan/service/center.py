@@ -545,11 +545,11 @@ class CommandCenter:
         if text_writer is None and use_configured_client and s.sitrep_rewrite_enabled:
             self.text_writer = make_text_writer(s)
         # F11 US3 (T022): bộ viết lý do xếp mức, chỉ chạy khi ONLINE và ngoài khóa kho
-        self._rationale_writer = rationale_writer
-        self._rationale_cache: dict[str, TriageRationale] = {}
         self._conformal = usable_conformal_thresholds(
             s.reference_file("conformal_thresholds.json"), theta1=s.triage_theta1, theta2=s.triage_theta2
         )
+        self._rationale_writer = rationale_writer
+        self._rationale_cache: dict[str, TriageRationale] = {}
         self.resolver = AdminResolver(
             s.operating_provinces,
             s.reference_file("admin_aliases.csv"),
