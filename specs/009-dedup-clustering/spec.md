@@ -274,9 +274,10 @@ sai cấu trúc, hoặc không trả lời.
    từ ngữ [Mục tiêu].
 2. **AC-F09-22** — **Given** một cặp ở vùng biên không có mâu thuẫn chặn cứng, ở chế độ ONLINE, **When** mô hình
    ngôn ngữ phân xử, **Then** đầu ra phải đúng cấu trúc và trích nguyên văn đoạn chứng cứ từ cả hai tin; kết luận
-   "cùng hộ" hợp lệ thì gộp và nhật ký ghi tác nhân là mô hình kèm phiên bản và nguồn; đầu ra sai cấu trúc, trích
-   dẫn không có trong tin, kết luận "không chắc" hoặc quá thời hạn thì giữ cờ "có thể trùng"; ở OFFLINE không gọi
-   mô hình.
+   "cùng hộ" hợp lệ chỉ được ghi vào lý do của cờ "có thể trùng" như một gợi ý, người trực quyết gộp hay không, và
+   nhật ký không có bản ghi gộp nào mang tác nhân mô hình (Vai A quyết ngày 23/12/2026, F09 research Q2); đầu ra sai
+   cấu trúc, trích dẫn không có trong tin, kết luận "không chắc" hoặc quá thời hạn thì giữ cờ "có thể trùng" kèm lý
+   do; ở OFFLINE không gọi mô hình.
 3. **AC-F09-23** — **Given** 2.000 sự vụ đang mở ở nhiều xã, **When** một tin mới đến, **Then** bộ gộp chỉ so với
    sự vụ cùng khối (cùng xã hoặc trong bán kính, trong cửa sổ thời gian; riêng cùng số liên lạc thì so mọi sự vụ
    đang mở của số đó) và trả kết quả trong ≤ 50 ms [Mục tiêu].
@@ -334,8 +335,8 @@ sai cấu trúc, hoặc không trả lời.
 - **FR-007**: Cờ "có thể trùng" KHÔNG ĐƯỢC đổi mức ưu tiên, trạng thái hay đội được giao của sự vụ nào; mỗi cờ sinh
   đúng một bản ghi nhật ký (AC-F09-14).
 - **FR-008**: Mỗi lần tự gộp PHẢI sinh đúng một bản ghi gộp nêu tin, sự vụ, điểm và lý do (AC-F09-06). Từ GĐ1, bản
-  ghi PHẢI nêu thêm nguồn quyết định (quy tắc, mô hình trực tiếp, kết quả lưu sẵn) và các trường bị tin mới làm đổi
-  (AC-F09-06, AC-F09-22).
+  ghi PHẢI nêu thêm các trường bị tin mới làm đổi (AC-F09-06). Gộp tự động chỉ do quy tắc; mô hình ngôn ngữ không
+  bao giờ gộp (AC-F09-22).
 - **FR-009**: Gộp KHÔNG ĐƯỢC làm mất tín hiệu an toàn: nhóm dễ tổn thương và loại nguy hiểm chỉ được thêm; số người
   lấy giá trị lớn hơn; vị trí lấy bản chính xác hơn; mức P1 không bị hạ vì gộp (AC-F09-07).
 - **FR-010**: Gộp một tin không nói "đã an toàn" vào sự vụ `REJECTED` hoặc `STALE` PHẢI mở lại sự vụ sang `TRIAGED`
@@ -359,7 +360,8 @@ sai cấu trúc, hoặc không trả lời.
 - **FR-019**: (GĐ1) So khớp theo nghĩa PHẢI chạy cục bộ, có bộ đệm và tắt được; khi vắng thì quay về so từ ngữ mà
   không chặn tin (AC-F09-21).
 - **FR-020**: (GĐ1) Phân xử cặp vùng biên bằng mô hình ngôn ngữ chỉ chạy ở ONLINE và DEGRADED. Đầu ra phải qua kiểm
-  cấu trúc và kiểm trích dẫn; không bao giờ gộp cặp bị chặn cứng; lỗi thì giữ cờ (AC-F09-22).
+  cấu trúc và kiểm trích dẫn; kết luận chỉ là gợi ý ghi vào lý do cờ, mô hình không bao giờ gộp; cặp bị chặn cứng
+  không được gửi tới mô hình; lỗi thì giữ cờ (AC-F09-22).
 - **FR-021**: (GĐ1) Bộ gộp chỉ so tin mới với sự vụ cùng khối không gian và thời gian, trừ sự vụ cùng số liên lạc
   (AC-F09-23).
 - **FR-022**: Gộp, gắn cờ và tách KHÔNG ĐƯỢC loại, bác bỏ hay đóng sự vụ có dấu hiệu nguy hiểm tính mạng; chỉ người
@@ -415,7 +417,7 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 
 | Mã | Tính năng giữ bất biến thế nào | Kịch bản chứng minh |
 |---|---|---|
-| AG2 | Quyết định gộp, cờ và tách do quy tắc hoặc do người; mô hình ngôn ngữ chỉ phân xử cặp vùng biên (GĐ1), không đụng tới mức ưu tiên hay phân công | AC-F09-04, AC-F09-22 |
+| AG2 | Quyết định gộp, cờ và tách do quy tắc hoặc do người; mô hình ngôn ngữ chỉ gợi ý cho cặp vùng biên (GĐ1), không gộp, không đụng tới mức ưu tiên hay phân công | AC-F09-04, AC-F09-22 |
 | I6 | Tin mới mâu thuẫn gộp vào sự vụ `REJECTED` mở lại sự vụ; chỉ người đóng được sự vụ bị gộp tay | AC-F09-06, AC-F09-18 |
 | I7 | Mỗi chuyển trạng thái do gộp, tách, gộp tay sinh đúng một bản ghi; mỗi quyết định gộp, cờ, tách, gộp tay sinh đúng một bản ghi quyết định; chuỗi băm không đứt | AC-F09-03, AC-F09-06, AC-F09-14 |
 | I3 | Gộp và tách không hạ P1 và không loại sự vụ có dấu hiệu tính mạng | AC-F09-07, AC-F09-15 |
@@ -569,7 +571,7 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 | AC-F09-19 | Một phần | Precision, recall, F1 gộp theo cặp, tỉ lệ giảm hàng đợi, số cờ và hai cách làm cơ sở có trong báo cáo (cập nhật 23/12): `backend/tests/test_replay.py::test_dedup_baselines_reported`; chưa có kịch bản giữ riêng hay hệ số đồng thuận | T032, T038 |
 | AC-F09-20 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_diacritics_invariance` (20 cặp tổng hợp, có dấu và không dấu kèm teencode) | — |
 | AC-F09-21 | Một phần | Cập nhật 23/12, với bộ nhúng giả lập: `backend/tests/test_dedup.py::test_semantic_pair_reaches_border`, `test_semantic_never_passes_a_hard_veto`. Tính năng tắt mặc định | T038 (chạy với bge-m3 thật và hiệu chuẩn mức nền trước khi bật) |
-| AC-F09-22 | Một phần | Cập nhật 23/12, với mô hình giả lập: `backend/tests/test_adjudicate.py::test_valid_verdict_merges_with_model_actor`, `test_invalid_verdict_keeps_flag`, `test_hard_veto_never_sent`; bộ ca `eval/cases/gop-trung.yaml`. Tính năng tắt mặc định | Vai A trả lời Q2; đo precision trên S2 (T038) trước khi bật `gop` |
+| AC-F09-22 | Đạt | Cập nhật 23/12 lần hai, với mô hình giả lập: `backend/tests/test_adjudicate.py::test_a_valid_same_household_verdict_only_suggests` (cả khi ép `gop` vào cấu hình), `backend/tests/test_adjudicate.py::test_the_merge_setting_no_longer_exists`, `backend/tests/test_adjudicate.py::test_invalid_verdict_keeps_flag`, `backend/tests/test_adjudicate.py::test_offline_never_calls_model`, `backend/tests/test_adjudicate.py::test_hard_veto_never_sent`; bộ ca `eval/cases/gop-trung.yaml`. Tính năng tắt mặc định; chưa chạy với mô hình của laptop demo | Đo trên S2 (T038) trước khi bật `goi_y` ở buổi demo |
 | AC-F09-23 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_blocking_2000_open_under_50ms`, `test_blocking_keeps_every_incident_of_the_same_contact`, `test_blocking_cannot_drop_what_has_no_place` | — |
 
 Ghi chú đối chiếu:

@@ -122,8 +122,8 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   nhưng **2/5 cặp khác hộ bị gộp nhầm** (ca 04, 07: mô hình trích đúng nguyên văn một chi tiết chung chung như "hai người
   già"). Mỗi cặp mất 10–54 giây, quá thời hạn 5 giây, nên trên máy đó lúc chạy thật cờ sẽ luôn được giữ. Cổng trích dẫn
   chặn được trích dẫn bịa, không chặn được suy luận sai. Đề nghị cho Q2: không bật `gop`; nếu cần thì chỉ `goi_y`.
-- **Chờ xác nhận**: mô hình được tự gộp hay chỉ gợi ý cho người (Q2). Trong lúc chờ, công tắc
-  `CUUNAN_DEDUP_ADJUDICATION` để `tat`; `goi_y` và `gop` đã cài và có kiểm thử.
+- **Đã quyết ngày 23/12/2026 (Vai A, qua câu hỏi): chỉ gợi ý** (Q2). Chế độ `gop` bị bỏ: công tắc
+  `CUUNAN_DEDUP_ADJUDICATION` chỉ còn `tat` (mặc định) và `goi_y`; cấu hình cũ đặt `gop` thì hệ thống không khởi động.
 
 ## R9 — Đo trên kịch bản giữ riêng (GĐ1)
 
@@ -137,9 +137,9 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
 - **Q1** Cách hiểu luật "chỉ tự gộp khi trùng số và cùng hộ hoặc vị trí gần" ở R3. Mặc định: làm theo R3 (cần
   bằng chứng dương; ngoại lệ duy nhất là tin cập nhật khi số đó có đúng một sự vụ còn mở). Kiểm thử
   `test_same_contact_always_merges` khẳng định điều ngược lại nên được thay (T012).
-- **Q2** Ở GĐ1, mô hình ngôn ngữ được tự gộp cặp biên không bị chặn cứng (như AC-F09-22), hay chỉ gợi ý để người
-  bấm gộp tay. Mặc định: làm theo AC-F09-22, chỉ ở ONLINE và DEGRADED, có công tắc cấu hình chuyển sang "chỉ
-  gợi ý" nếu số đo trên S2 cho thấy precision giảm.
+- **Q2** Ở GĐ1, mô hình ngôn ngữ được tự gộp cặp biên không bị chặn cứng, hay chỉ gợi ý để người bấm gộp tay.
+  **Đã quyết ngày 23/12/2026 (Vai A): chỉ gợi ý.** Lần thử 23/12 gộp nhầm 2/5 cặp khác hộ; gộp nhầm là một hộ cần cứu
+  bị nuốt vào sự vụ khác. AC-F09-22 sửa theo.
 - **Q3** Cách đóng sự vụ bị gộp tay (R6), và spec nào cài lệnh tách, gộp tay: bản nháp F13 (User Story 8,
   AC-F13-26, AC-F13-27) cũng mô tả hai lệnh này, với trường "đã gộp vào" và không chuyển trạng thái. Mặc định:
   `REVIEW → REJECTED` do người; **đã xác nhận 19/12/2026** (R6, T028). Phần "spec nào cài lệnh" đã chốt khi tích hợp ngày

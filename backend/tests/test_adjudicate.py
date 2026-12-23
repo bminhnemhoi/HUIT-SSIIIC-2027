@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Channel, ResultSource
@@ -55,7 +55,7 @@ class _Writer:
         return self.reply
 
 
-def _center(settings, clock, writer, *, mode=OperatingMode.ONLINE, setting="gop") -> CommandCenter:
+def _center(settings, clock, writer, *, mode=OperatingMode.ONLINE, setting="goi_y") -> CommandCenter:
     s = settings.model_copy(
         update={"mode": mode, "dedup_adjudication": setting, "contact_key": SecretStr("kiem-thu-f09")}
     )
@@ -73,21 +73,27 @@ def _entries(center, action):
     return [e for e in center.ledger if e.action == action]
 
 
-def test_valid_verdict_merges_with_model_actor(settings, clock):
+@pytest.mark.parametrize("setting", ["goi_y", "gop"], ids=["goi-y", "gop-cu-ep-vao"])
+def test_a_valid_same_household_verdict_only_suggests(settings, clock, setting):
+    """F09 Q2, Vai A quyết ngày 23/12/2026: mô hình chỉ gợi ý, không bao giờ gộp. Kết luận "cùng hộ" hợp lệ chỉ ghi ý
+    kiến vào lý do cờ để người trực quyết. Ca ``gop`` ép thẳng vào cấu hình (bỏ qua kiểm cấu hình) cũng không gộp."""
     writer = _Writer(_reply())
-    center = _center(settings, clock, writer)
+    center = _center(settings, clock, writer, setting=setting)
     first, second = _send_pair(center, clock)
-    assert second.merged
-    assert second.incident_id == first.incident_id
-    (entry,) = _entries(center, "MERGE")
-    assert entry.actor_kind == ActorKind.MODEL
-    assert entry.model_version == "fake-judge-v1"
-    assert entry.payload["source"] == "live"
-    assert not _entries(center, "DEDUP_FLAG")
+    assert not second.merged
+    assert second.incident_id != first.incident_id
+    assert not _entries(center, "MERGE")
+    (flag,) = _entries(center, "DEDUP_FLAG")
+    assert any("mô hình gợi ý cùng hộ" in r for r in flag.payload["reasons"])
     assert len(writer.calls) == 1
-    # Mô hình không đụng tới mức: bản ghi xếp mức vẫn do hệ thống
-    assert all(e.actor_kind == ActorKind.SYSTEM for e in _entries(center, "TRIAGE"))
+    assert not [e for e in center.ledger if e.actor_kind == ActorKind.MODEL and e.actor_id == "hop-nhat"]
     assert center.ledger.check()["valid"]
+
+
+def test_the_merge_setting_no_longer_exists(settings):
+    """Cấu hình còn đặt ``CUUNAN_DEDUP_ADJUDICATION=gop`` thì hệ thống không khởi động, thay vì lặng lẽ cho mô hình gộp."""
+    with pytest.raises(ValidationError):
+        type(settings)(_env_file=None, dedup_adjudication="gop")
 
 
 @pytest.mark.parametrize(
@@ -136,8 +142,12 @@ def test_offline_never_calls_model(settings, clock):
 
 def test_degraded_may_call_a_model_on_this_machine(settings, clock):
     writer = _Writer(_reply())
-    _, second = _send_pair(_center(settings, clock, writer, mode=OperatingMode.DEGRADED), clock)
-    assert second.merged
+    center = _center(settings, clock, writer, mode=OperatingMode.DEGRADED)
+    _, second = _send_pair(center, clock)
+    assert len(writer.calls) == 1
+    assert not second.merged
+    (flag,) = _entries(center, "DEDUP_FLAG")
+    assert any("mô hình gợi ý cùng hộ" in r for r in flag.payload["reasons"])
 
 
 def test_hard_veto_never_sent(settings, clock):
@@ -171,15 +181,6 @@ def test_named_people_conflict_is_left_to_the_operator(settings, clock):
     center.ingest(f"Cứu bà Năm ở {place}", Channel.ZALO, phone="0900000322")
     assert [e.payload["kind"] for e in _entries(center, "DEDUP_FLAG")] == ["KHAC_NGUOI"]
     assert writer.calls == []
-
-
-def test_suggest_only_switch_keeps_the_human_in_charge(settings, clock):
-    """Câu hỏi Q2: công tắc "chỉ gợi ý" không gộp, chỉ ghi ý kiến của mô hình vào lý do cờ."""
-    center = _center(settings, clock, _Writer(_reply()), setting="goi_y")
-    _, second = _send_pair(center, clock)
-    assert not second.merged
-    (flag,) = _entries(center, "DEDUP_FLAG")
-    assert any("mô hình gợi ý cùng hộ" in r for r in flag.payload["reasons"])
 
 
 def test_off_by_default_and_when_automation_is_stopped(settings, clock, commander):
