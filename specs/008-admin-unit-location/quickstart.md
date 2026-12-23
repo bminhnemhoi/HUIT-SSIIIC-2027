@@ -62,9 +62,9 @@ curl -s http://127.0.0.1:8000/api/outbox
 |---|---|
 | `nha o huyen Tay Hoa nuoc ngap toi co` | `state = NEED_INFO`, `location.resolution = khong_ro`, `location.commune_code = null` (AC-F08-06) |
 | `nha toi o Phu Yen nuoc ngap toi co` | `state = NEED_INFO`, `location.resolution = khong_ro`, `location.commune_code = null`; hộp thư đi có `TIEP_NHAN` rồi `HOI_VI_TRI`, mỗi mẫu một lần (AC-F08-12) |
-| `https://maps.google.com/?q=12.889,109.257 cuu voi nha em ngap` | `resolution = toa_do`, `plus_code = 7P4FV7Q4+HR`, `uncertainty_m = 100`, `precise = true` (AC-F08-03, AC-F08-18) |
-| `cuu voi nuoc len toi noc, ghim 21.0285, 105.8542` | `state = NEED_INFO`, `lat = null`; gọi `POST /api/dispatch/propose` với tiêu đề `X-Actor-Id: truc-b`, `X-Actor-Role: truc_xa`: sự vụ không có trong kế hoạch (AC-F08-10; cần F01 T016, T018) |
-| `nha o thon My Xuan xa Hoa Thinh so nha 12 nuoc len toi mai` | `resolution = so_nha`, `confidence ≤ 0.5`, `uncertainty_m ≥ 3000`, `precise = false` (AC-F08-17) |
+| `https://maps.google.com/?q=12.889,109.257 cuu voi nha em ngap` | `resolution = toa_do`, `plus_code = 7P4FV7Q4+HR`, `uncertainty_m = 50`, `precise = true` (AC-F08-03, AC-F08-18) |
+| `cuu voi nuoc len toi noc, ghim 21.0285, 105.8542` | `state = NEED_INFO`, tọa độ giữ nguyên với `in_area = false`; gọi `POST /api/dispatch/propose` với tiêu đề `X-Actor-Id: truc-b`, `X-Actor-Role: truc_xa`: sự vụ không có trong kế hoạch (AC-F08-10; cần F01 T016, T018) |
+| `nha o thon My Xuan xa Hoa Thinh so nha 12 nuoc len toi mai` | `resolution = so_nha`, `confidence ≤ 0.5`, `uncertainty_m = 7119` (cỡ Xã Hòa Thịnh), `plus_code = null`, `precise = false` (AC-F08-17) |
 | `nha em 8X2V+QH Hoa Thinh nuoc ngap` | `resolution = xa`, không phải `toa_do` (AC-F08-09) |
 
 ## 5. Bàn trực
@@ -73,8 +73,8 @@ curl -s http://127.0.0.1:8000/api/outbox
 cd web && pnpm dev            # http://localhost:3000, API ở bước 4 vẫn chạy
 ```
 
-Mong đợi: sự vụ "số nhà 12" có vòng cỡ khoảng 3 km quanh chấm (vòng do F12 vẽ, T034 trong
-`specs/012-operator-console/tasks.md`; thiếu việc đó thì ghi lệch, không sửa ở F08); sự vụ từ đường link không có vòng
+Mong đợi: sự vụ "số nhà 12" có vòng cỡ cả xã, khoảng 7 km, quanh chấm (vòng do F12 vẽ theo
+`uncertainty_m`; thiếu thì ghi lệch, không sửa ở F08); sự vụ từ đường link không có vòng
 lớn; chi tiết sự vụ hiện Plus Code cạnh tên xã và dòng "Tên cũ người dân dùng" khi có. Trình duyệt không gửi yêu cầu nào ra ngoài
 máy (tab Network).
 

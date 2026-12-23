@@ -88,6 +88,16 @@ def recover(short_code: str, ref_lat: float, ref_lon: float) -> tuple[float, flo
     return lat, lon
 
 
+def expand(short_code: str, lat: float, lon: float) -> str:
+    """Mã đầy đủ của một mã ngắn đã khôi phục ra (lat, lon); giữ nguyên mọi ký tự người gửi đã ghi.
+
+    Không mã hóa lại từ tọa độ: tọa độ là tâm ô nên mã 11 ký tự sẽ bị cắt còn 10.
+    """
+    short_code = short_code.upper()
+    padding = SEP_POS - short_code.index(SEP)
+    return encode(lat, lon)[:padding] + short_code
+
+
 def recovery_half_window_deg(short_code: str) -> float:
     """Nửa cửa sổ khôi phục (độ): mã ngắn chỉ giải đúng khi điểm thật cách tham chiếu ít hơn số này."""
     if is_full(short_code):

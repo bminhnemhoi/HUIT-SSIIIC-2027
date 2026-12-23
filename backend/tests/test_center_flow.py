@@ -152,6 +152,49 @@ def test_unlocated_life_case_is_need_info_but_still_p1(center):
     assert [m.template_id for m in center.store.outbox] == ["TIEP_NHAN", "HOI_VI_TRI", "HUONG_DAN_CHO"]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nha toi o Phu Yen nuoc ngap toi co",
+        "nhà tôi ở tỉnh Phú Yên nước ngập",
+        "nhà em ở Tuy Hòa, Phú Yên nước ngập tới cổ",
+    ],
+    ids=["ten-tinh-tron", "co-chu-tinh", "ten-thanh-pho-cu"],
+)
+def test_province_only_needs_info(center, text):
+    """AC-F08-04, AC-F08-12: chỉ có tên tỉnh (hay huyện cũ kèm tỉnh cũ) thì hỏi lại, không đặt vào một xã đoán."""
+    r = center.ingest(text, Channel.ZALO, phone="0900000204")
+    inc = center.incident(r.incident_id)
+    assert inc.state == S.NEED_INFO
+    assert inc.location.resolution.value == "khong_ro"
+    assert (inc.location.commune_code, inc.location.lat) == (None, None)  # từng ra 22240 (Phường Phú Yên)
+    assert [m.template_id for m in center.store.outbox].count("HOI_VI_TRI") == 1
+
+
+def test_citizen_reply_unblocks_need_info(center):
+    """AC-F08-14: cùng số nhắn thêm địa chỉ thì sự vụ cũ đi tiếp qua máy trạng thái, không sinh sự vụ mới."""
+    first = center.ingest("cuu voi nuoc len nhanh qua co em be 2 thang", Channel.ZALO, phone="0900000101")
+    assert center.incident(first.incident_id).state == S.NEED_INFO
+    reply = center.ingest("thon 3 xa Xuan Phuoc huyen Dong Xuan", Channel.ZALO, phone="0900000101")
+    assert reply.incident_id == first.incident_id
+    inc = center.incident(first.incident_id)
+    assert inc.state == S.TRIAGED
+    assert (inc.location.resolution.value, inc.location.commune_code) == ("thon_to", "22111")
+    moves = [
+        e.action.removeprefix("STATE:")
+        for e in center.ledger
+        if e.incident_id == first.incident_id and e.action.startswith("STATE:")
+    ]
+    left = moves.index("NEED_INFO->NORMALISED")
+    assert moves[left:] == [
+        "NEED_INFO->NORMALISED",
+        "NORMALISED->CLUSTERED",
+        "CLUSTERED->UNCONFIRMED",
+        "UNCONFIRMED->TRIAGED",
+    ]
+    assert [m.template_id for m in center.store.outbox].count("HOI_VI_TRI") == 1
+
+
 def test_operator_pin_unblocks_need_info(center, operator):
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO)
     center.set_location(r.incident_id, 12.889, 109.257, operator)

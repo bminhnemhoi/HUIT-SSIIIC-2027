@@ -25,6 +25,7 @@ from cuunan.fusion.evidence import (
     VerificationStatus,
     count_independent_sources,
     latest_informative_callback,
+    refresh_zone_evidence,
     verification_status,
 )
 from cuunan.geo import FloodLayer
@@ -366,6 +367,32 @@ def test_approximate_location_zone_evidence_recorded_not_counted(tmp_path, resol
     assert zone.weight == 0.0
     _, parts = credibility(inc.model_copy(update={"evidence": ev}))
     assert parts["khop_hiem_hoa"] == 0.0  # chặn tự xác nhận bằng tâm xã
+
+
+@pytest.mark.parametrize(
+    ("resolution", "radius", "counted"),
+    [
+        ("so_nha", 7119.0, False),  # "số nhà 12 xã Hòa Thịnh": tọa độ là tâm xã
+        ("so_nha", 30.0, True),  # số nhà lấy từ sổ hộ hay dịch vụ địa chỉ: tọa độ thật của căn nhà
+        ("toa_do", 3000.0, False),  # vị trí điện thoại báo sai tới 3 km
+        ("toa_do", 50.0, True),
+    ],
+)
+def test_flood_evidence_counts_only_a_known_point(tmp_path, resolution, radius, counted):
+    """AC-F08-17, AC-F08-18: điểm có được tính hay không theo bán kính, không theo nhãn độ phân giải."""
+    from cuunan.domain.enums import LocationResolution
+
+    layer = FloodLayer.load(_observed_file(tmp_path))
+    inc, req = _precise_inc(LocationResolution(resolution))
+    loc = req.location.model_copy(update={"uncertainty_m": radius})
+    req = req.model_copy(update={"location": loc})
+    inc = inc.model_copy(update={"requests": [req], "location": loc})
+    [zone] = [e for e in evidence_for_report(inc, req, layer, T0) if e.type == EvidenceType.VUNG_NGAP]
+    assert zone.weight == pytest.approx(W_HAZARD if counted else 0.0)
+    assert ("theo vị trí gần đúng" in zone.detail) is not counted
+    assert refresh_zone_evidence(inc, layer, T0, "vị trí ghim")
+    [again] = [e for e in inc.evidence if e.type == EvidenceType.VUNG_NGAP]
+    assert again.weight == zone.weight
 
 
 def test_flood_layer_reads_provider_time_coverage_and_kind(tmp_path):

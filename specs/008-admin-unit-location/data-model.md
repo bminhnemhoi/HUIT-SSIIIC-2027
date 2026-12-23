@@ -31,23 +31,26 @@ Bất biến của bước định vị (GĐ0, khóa bằng kiểm thử T013):
 | 1 | Có cặp tọa độ hoặc đường link, trong vùng hoạt động | `toa_do` | 0,9 | mã đầy đủ từ tọa độ | GĐ1: thêm `commune_code` theo ranh giới |
 | 1a | Có tọa độ nhưng ngoài vùng hoạt động | đi tiếp bước 2–4 | — | — | F01 T018: cờ `out_of_area` vào bản ghi `EXTRACT` |
 | 2 | Có Plus Code đầy đủ, trong vùng | `toa_do` | 0,85 | mã đầy đủ | |
-| 2a | Có mã ngắn, có xã tham chiếu, điểm khôi phục cách tâm xã ≤ 15 km [Mục tiêu] | `toa_do` | 0,85 | mã đầy đủ sau khôi phục | |
-| 2b | Mã ngắn khôi phục xa hơn 15 km, hoặc không có xã tham chiếu | đi tiếp bước 3–4 | — | — | R-02 |
+| 2a | Có mã ngắn, có xã tham chiếu, điểm khôi phục cách tâm xã không quá 3 lần bán kính cỡ xã (ít nhất 5 km, không quá 33 km) | `toa_do` | 0,85 | mã đầy đủ sau khôi phục | |
+| 2b | Mã ngắn khôi phục xa hơn ngưỡng ở 2a, hoặc không có xã tham chiếu | đi tiếp bước 3–4 | — | — | R-02 |
 | 3 | Không giải được xã, hoặc điểm bằng chứng < 1, hoặc chỉ có tên tỉnh | `khong_ro` | 0 | — | R-03; các trường xã rỗng (T036) |
 | 4 | Có xã | `so_nha` / `thon_to` / `xa` theo từ khóa trong tin | `min(0,35 + 0,1 × điểm, 0,7)`, cấp thôn và số nhà tối đa 0,5 | — | tọa độ là tâm xã |
 
-## 3. Bán kính bất định và cờ "chính xác" (mới, giá trị tính; `backend/src/cuunan/geo/precision.py`)
+## 3. Bán kính bất định và cờ "chính xác" (hợp đồng C2; Vai A quyết 23/12/2026)
 
-| Điều kiện trên `Location` | `uncertainty_m` | `precise` (so với bán kính gộp 800 m) |
+| Nguồn tọa độ | `uncertainty_m` | `precise` (điểm `toa_do`, bán kính ≤ 100 m) |
 |---|---|---|
 | Không có tọa độ | `null` | `false` |
-| `resolution = toa_do`, không có độ chính xác thiết bị | 100 [Mục tiêu] | `true` |
-| `resolution = toa_do`, có độ chính xác thiết bị (GĐ1) | đúng giá trị thiết bị báo | `true` nếu ≤ 800 |
-| `resolution ∈ {so_nha, thon_to, xa}` | GĐ0: 3000 [Mục tiêu], khớp vòng 3 km F12 vẽ (T034 của F12). GĐ1, nếu T033 bật: `max(3000, bán kính tương đương của xã)` | `false` |
+| Cặp số, ghim GPS, link bản đồ trong tin | 50 | `true` |
+| Plus Code | nửa đường chéo ô của mã, ít nhất 15 | `true` khi mã có từ 10 ký tự |
+| Cán bộ trực ghim trên bản đồ | 30 | `true` |
+| Vị trí thiết bị gửi | đúng giá trị thiết bị báo | `true` nếu ≤ 100 |
+| Tâm xã, kể cả khi tin nêu số nhà hay thôn | bán kính tương đương của xã, √(diện tích / π) (`OperatingArea.radius_of`) | `false` |
 
-Bán kính tương đương của xã = √(diện tích / π), lấy từ `commune_radius_m()` của nhánh feat/goong-geo khi đã gộp; chỉ
-bật ở GĐ1 sau khi bàn trực vẽ vòng theo `uncertainty_m` (T036 của F12)
-(research.md R-04, R-07).
+`uncertainty_m` ghi vào `Location` lúc định vị, không suy lại từ `resolution`. Nơi cần biết điểm có đủ chính xác cho việc
+của mình không thì hỏi `is_precise(loc, radius_m)` ở `geo/precision.py`: bước gộp hỏi theo 800 m (cùng số liên lạc: 100 m),
+bằng chứng vùng ngập hỏi theo 100 m. Bản ghi cũ chưa có bán kính thì `uncertainty_m()` cho 100 m với `toa_do` và 3.000 m với
+các nhãn khác (research.md R-04, R-07).
 
 ## 4. Khối `location` của dữ liệu sự vụ (`backend/src/cuunan/service/views.py:25-34`)
 
@@ -69,13 +72,16 @@ Web (`web/src/lib/api/types.ts`, `IncidentLocation`) thêm ba khóa (T018 của 
 | `OUTBOX` | hệ thống | `template_id = HOI_VI_TRI` | không đổi |
 | chuyển trạng thái vào, ra `NEED_INFO` | hệ thống hoặc người | bản ghi chuyển của máy trạng thái | không đổi |
 
-## 6. Tham số cấu hình mới (`backend/src/cuunan/config.py`)
+## 6. Tham số (hằng số trong mã, không có biến môi trường)
 
-| Tham số | Mặc định | Biến môi trường | Dùng ở |
-|---|---|---|---|
-| `plus_code_max_recover_km` | 15.0 [Mục tiêu] | `CUUNAN_PLUS_CODE_MAX_RECOVER_KM` | `locate()` (T008) |
-| `centroid_uncertainty_floor_m` | 3000 [Mục tiêu] | `CUUNAN_CENTROID_UNCERTAINTY_FLOOR_M` | `uncertainty_m()` (T016) |
-| `point_uncertainty_m` | 100 [Mục tiêu] | `CUUNAN_POINT_UNCERTAINTY_M` | `uncertainty_m()` (T016) |
+| Tham số | Giá trị | Nơi đặt |
+|---|---|---|
+| Tầm khôi phục Plus Code ngắn | 3 lần bán kính cỡ xã, trong khoảng 5–33 km | `backend/src/cuunan/geo/locate.py` |
+| Bán kính GPS, cặp số, link bản đồ | 50 m | `backend/src/cuunan/geo/locate.py` |
+| Bán kính ghim của cán bộ trực | 30 m | `backend/src/cuunan/service/center.py` |
+| Ngưỡng "chính xác" | 100 m | `PRECISE_MAX_M` ở `backend/src/cuunan/domain/models.py` |
+
+Các số này là số đặt tay; hiệu chuẩn ở T033.
 
 ## 7. Danh sách tên cũ giữ riêng (mới, GĐ1; `eval/geo/old_admin_names.csv`)
 
@@ -99,5 +105,5 @@ trong danh bạ địa danh; tâm xã của danh bạ nằm trong đa giác cùn
 ## 9. Trường độ chính xác thiết bị (GĐ1, đổi hợp đồng qua F01)
 
 `Location.accuracy_m: int | None` (mới), 1–5000 m; chỉ có khi `resolution = toa_do` và nguồn là vị trí gửi từ thiết
-bị (nút gửi vị trí của F05, F16). Validator: có `accuracy_m` thì phải có tọa độ. `uncertainty_m()` dùng trường này
-trước giá trị mặc định 100 m.
+bị (nút gửi vị trí của F05, F16). Validator: có `accuracy_m` thì phải có tọa độ. `uncertainty_m` lấy đúng giá trị
+này thay cho 50 m mặc định.

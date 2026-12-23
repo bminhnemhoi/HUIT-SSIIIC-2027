@@ -438,6 +438,100 @@ def test_same_contact_centroid_house_numbers_are_not_proximity_evidence():
     assert decision.candidates[0].kind == FlagKind.CUNG_SO_KHAC_HO
 
 
+# --- F08 T019: "tọa độ" do điện thoại gửi có thể sai vài km. Khoảng cách chỉ là bằng chứng khi cả hai điểm được biết tới
+# cỡ bán kính đang so (800 m cho tin khác số, cỡ một hộ cho tin cùng số).
+_M = 1 / 111_320.0  # một mét, tính bằng độ vĩ
+
+
+def _phone_fix(rid, metres_north, accuracy, contact=None):
+    req = _req(rid, contact=contact, lat=12.89 + metres_north * _M, lon=109.25)
+    location = req.location.model_copy(update={"accuracy_m": accuracy, "uncertainty_m": float(accuracy)})
+    return req.model_copy(update={"location": location})
+
+
+def test_vague_phone_fixes_neither_block_nor_support_a_merge():
+    """Hai người thân ở xa, điện thoại sai 3 km, báo cùng nhà bà H.: "cách 1.500 m" không được chặn việc gộp."""
+    d = _dedup()
+    text = "Nhà bà H. 85 tuổi ở thôn Mỹ Xuân, gần chợ, nước lên tới mái"
+    first = new_incident(_phone_fix("a", 0, 3000, "pii://contact/1"))
+    d.remember(first.incident_id, text)
+    far = d._score(_phone_fix("b", 1500, 3000, "pii://contact/2"), text, first)
+    assert far is not None
+    assert not any("cách nhau" in r for r in far.reasons)
+    near = d._score(_phone_fix("c", 200, 3000, "pii://contact/3"), text, first)
+    assert near.score == far.score  # gần nhau trên giấy cũng không được cộng điểm
+    good = new_incident(_phone_fix("d", 0, 30, "pii://contact/4"))
+    d.remember(good.incident_id, text)
+    assert (
+        d._score(_phone_fix("e", 1500, 30, "pii://contact/5"), text, good) is None
+    )  # hai ghim tốt: chặn như cũ
+    assert any(
+        "cách nhau 200 m" in r
+        for r in d._score(_phone_fix("f", 200, 30, "pii://contact/6"), text, good).reasons
+    )
+
+
+def test_same_phone_with_a_vague_fix_is_not_another_household():
+    """Cùng số, thiết bị sai 400 m, hai lần gửi lệch 300 m: chưa phải hai nơi."""
+    d = _dedup()
+    text = "Nhà bà H. ở thôn Mỹ Xuân nước lên"
+    first = new_incident(_phone_fix("a", 0, 400, SAME))
+    d.remember(first.incident_id, text)
+    decision = d.decide(_phone_fix("b", 300, 400, SAME), text, [first])
+    assert (decision.kind, decision.target.incident_id) == (MatchKind.GOP, first.incident_id)
+    sure = new_incident(_phone_fix("c", 0, 20, SAME))
+    d.remember(sure.incident_id, text)
+    split = d.decide(_phone_fix("d", 300, 20, SAME), text, [sure])
+    assert (split.kind, split.candidates[0].kind) == (MatchKind.CO, FlagKind.CUNG_SO_KHAC_HO)
+
+
+# ------------------------------------------------------------------ F08 T019: ghim có sai số lớn không phải điểm thật
+def _pinned(rid, contact, *, lat, uncertainty):
+    """Vị trí thiết bị gửi kèm tin: nhãn vẫn là ``toa_do`` nhưng sai số có khi tới 5 km (F08 AC-F08-25)."""
+    req = _req(rid, contact=contact, lat=lat, lon=109.257)
+    return req.model_copy(update={"location": req.location.model_copy(update={"uncertainty_m": uncertainty})})
+
+
+@pytest.mark.parametrize(
+    ("uncertainty", "near"), [(None, True), (35.0, True), (800.0, True), (801.0, False), (3000.0, False)]
+)
+def test_coarse_pins_are_not_proximity_evidence(uncertainty, near):
+    """Hai ghim sai số 3 km trùng nhau 0 m không nói hai người ở cùng nhà; chỉ so khi sai số trong bán kính gộp."""
+    d = _dedup()
+    first = new_incident(_pinned("a", "pii://contact/1", lat=12.889, uncertainty=uncertainty))
+    d.remember(first.incident_id, "nuoc ngap nha")
+    m = d._score(
+        _pinned("b", "pii://contact/2", lat=12.889, uncertainty=uncertainty), "ngap roi cuu voi", first
+    )
+    assert m is not None
+    assert any("cách nhau" in r for r in m.reasons) is near
+
+
+def test_coarse_pin_does_not_rule_out_the_same_household():
+    """Ghim sai số 3 km cách sự vụ 1,5 km vẫn có thể là cùng nhà: xét tiếp theo khóa hộ, không loại vì xa."""
+    text = "Nhà bà H. 85 tuổi ở thôn Mỹ Xuân bị ngập"
+    d = _dedup()
+    first = new_incident(_pinned("a", "pii://contact/1", lat=12.889, uncertainty=35.0))
+    d.remember(first.incident_id, text)
+    far = 12.889 + 1_500 / 111_320
+    assert d.best_match(_pinned("b", "pii://contact/2", lat=far, uncertainty=35.0), text, [first]) is None
+    m = d.best_match(_pinned("c", "pii://contact/3", lat=far, uncertainty=3000.0), text, [first])
+    assert m is not None
+    assert m.incident_id == first.incident_id
+
+
+def test_same_contact_coarse_pins_are_not_called_exact():
+    """Cùng số, hai lần gửi vị trí sai số 3 km: không được ghi "hai vị trí chính xác cách nhau"."""
+    d = _dedup()
+    first = new_incident(_pinned("a", SAME, lat=12.889, uncertainty=3000.0))
+    d.remember(first.incident_id, "nuoc ngap nha")
+    far = 12.889 + 1_500 / 111_320
+    decision = d.decide(_pinned("b", SAME, lat=far, uncertainty=3000.0), "ngap roi cuu voi", [first])
+    reasons = " ".join(r for c in decision.candidates for r in c.reasons)
+    assert "chính xác" not in reasons
+    assert "cách nhau" not in reasons
+
+
 # ------------------------------------------------------------------ qua cả đường tiếp nhận (dò thử 10/12/2026)
 
 ROOF_HOA_THINH = "Nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, 3 người kẹt trên mái, nước lên"

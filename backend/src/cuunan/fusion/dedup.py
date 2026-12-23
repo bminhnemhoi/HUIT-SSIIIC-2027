@@ -53,12 +53,9 @@ from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.fusion.semantic import SemanticMatcher, Signature
 from cuunan.geo.coords import haversine_m
+from cuunan.geo.precision import is_precise
 from cuunan.nlp.normalize import fold, has_diacritics, is_title, jaccard, normalize_for_match, tokens
 
-# Chỉ so khoảng cách khi CẢ HAI tọa độ là điểm thật. Ở GĐ0 độ phân giải so_nha vẫn mang tọa độ tâm xã (F08 data-model
-# mục 3), nên hai số nhà cùng xã từng được tính "cách nhau 0 m" (AC-F08-19). Tương đương is_precise(loc, 800 m) của F08
-# research R-04; đổi sang is_precise khi F08 T016 (Vai D) có hàm đó (F08 T019).
-_PRECISE = {LocationResolution.TOA_DO}
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
 _M_PER_DEG_LAT = 110_500  # cận dưới của độ dài một độ vĩ: lọc nhanh, không loại nhầm
 
@@ -574,7 +571,7 @@ class Deduplicator:
     def _near(self, a: Location, b: Location) -> bool:
         """Có bằng chứng hai tin ở cùng một vùng nhỏ: cùng xã, hoặc hai ghim chính xác trong bán kính gộp (cặp ghim xa
         hơn đã bị chặn cứng ở ``_assess``)."""
-        return _same_commune(a, b) or _both_precise(a, b)
+        return _same_commune(a, b) or _distance_m(a, b, self.radius_m) is not None
 
     def _semantic_flag(self, m: MatchResult, new: _Profile, inc: Incident) -> FlagCandidate | None:
         """Cặp mà từ ngữ bỏ sót nhưng nghĩa giống: đưa lên vùng biên, không bao giờ thành ứng viên gộp (T043)."""
@@ -669,18 +666,10 @@ class Deduplicator:
             return [], "một bên là tin cả nhóm hộ, một bên là tin một hộ"
         new_keys = signals.keys
         evidence: list[str] = []
-        if (
-            a.resolution in _PRECISE
-            and b.resolution in _PRECISE
-            and a.lat is not None
-            and b.lat is not None
-            # Tọa độ ngoài địa bàn là vị trí gửi nhầm, không phải nhà khác: không là bằng chứng gần hay xa.
-            # ``merge_into`` giữ vị trí trong địa bàn (_better_location).
-            and a.in_area is not False
-            and b.in_area is not False
-        ):
-            d = haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0)
-            if d > min(HOUSEHOLD_RADIUS_M, self.radius_m):
+        household_m = min(HOUSEHOLD_RADIUS_M, self.radius_m)
+        d = _distance_m(a, b, household_m)  # ``merge_into`` giữ vị trí trong địa bàn (_better_location)
+        if d is not None:
+            if d > household_m:
                 return [], f"hai vị trí chính xác cách nhau {d:.0f} m"
             evidence.append(f"cách nhau {d:.0f} m")
         old_keys = prof.keys
@@ -718,17 +707,8 @@ class Deduplicator:
             return None
         reasons: list[str] = []
         score = 0.0
-        if (
-            a.resolution in _PRECISE
-            and b.resolution in _PRECISE
-            and a.lat is not None
-            and b.lat is not None
-            # Tọa độ ngoài địa bàn là vị trí gửi nhầm (như luật R3): không chặn "xa hơn bán kính" và không cộng điểm
-            # gần; tin của hàng xóm có ghim đúng vẫn so được với sự vụ P1 mang ghim sai, theo xã và khóa hộ.
-            and a.in_area is not False
-            and b.in_area is not False
-        ):
-            d = haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0)
+        d = _distance_m(a, b, self.radius_m)
+        if d is not None:
             if d > self.radius_m:
                 return None
             score += 0.25
@@ -778,13 +758,18 @@ def _same_commune(a: Location, b: Location) -> bool:
     return a.commune_code is not None and a.commune_code == b.commune_code
 
 
-def _both_precise(a: Location, b: Location) -> bool:
-    return (
-        a.resolution in _PRECISE
-        and b.resolution in _PRECISE
-        and a.in_area is not False
-        and b.in_area is not False
-    )
+def _distance_m(a: Location, b: Location, radius_m: float) -> float | None:
+    """Khoảng cách, hoặc ``None`` khi nó không nói lên điều gì ở cỡ ``radius_m`` (F08 T019).
+
+    Cả hai điểm phải được biết tới cỡ đó (``is_precise``): hai số nhà cùng mang tọa độ tâm xã không "cách
+    nhau 0 m" (AC-F08-19), hai vị trí điện thoại sai 3 km không "cách nhau 1.500 m". Tọa độ ngoài địa bàn là vị trí gửi
+    nhầm: không là bằng chứng gần hay xa, nên tin của hàng xóm có ghim đúng vẫn so được với sự vụ mang ghim sai.
+    """
+    if a.lat is None or b.lat is None or a.in_area is False or b.in_area is False:
+        return None
+    if not (is_precise(a, radius_m) and is_precise(b, radius_m)):
+        return None
+    return haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0)
 
 
 def _enough_words(a: set[str], b: set[str]) -> bool:
