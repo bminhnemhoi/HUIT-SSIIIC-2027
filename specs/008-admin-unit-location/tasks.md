@@ -153,14 +153,14 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 
 ### Kiểm thử (viết trước)
 
-- [ ] T043 [P] [US8] [GĐ1] [Vai E] [~2h] Viết kiểm thử công thức, xã cũ bị chia, xã nhỏ, tệp hỏng và đầu nối — backend/tests/test_search_area.py — DoD: mỗi quy tắc bị làm hỏng thì có kiểm thử đỏ
+- [x] T043 [P] [US8] [GĐ1] [Vai E] [~2h] Viết kiểm thử công thức, xã cũ bị chia, xã nhỏ, tệp hỏng và đầu nối — backend/tests/test_search_area.py — DoD: mỗi quy tắc bị làm hỏng thì có kiểm thử đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): viết sau mã, nên kiểm bằng cách cố ý làm hỏng tám chỗ (khoảng cách, phần chia, xã nhỏ, điểm thôn, xã bị chia, tọa độ, câu báo, ghi dữ liệu) thì kiểm thử đều đỏ — bằng chứng: backend/tests/test_search_area.py
 
 ### Cài đặt
 
-- [ ] T044 [P] [US8] [GĐ1] [Vai B] [~2h] Đếm công trình trên ảnh vệ tinh theo ô 200 m và xã — data/tools/build_house_counts.py, data/reference/nha-theo-o.csv — DoD: đủ 102 xã; mọi ô nằm trong xã của nó; trưởng nhóm duyệt giấy phép CDLA-Permissive-2.0
-- [ ] T045 [US8] [GĐ1] [Vai B] [~3h] Tính trọng số từng ô, chia phần tìm trước và phần tìm tiếp, gom cụm và đặt tên nơi — backend/src/cuunan/geo/search_area.py — DoD: AC-F08-31, AC-F08-32 xanh
-- [ ] T046 [US8] [GĐ1] [Vai B] [~1h] Đầu nối chỉ đọc cho bàn trực và đội — backend/src/cuunan/api/routes_search_area.py — DoD: AC-F08-33 xanh; quyền `incident.read`
-- [ ] T047 [US8] [GĐ1] [Vai C] [~3h] Đo số km² phải tìm tới khi gặp nhà thật, chọn thang trên tỉnh phát triển rồi mở tỉnh giữ riêng một lần — eval/geo/search_order.py, eval/geo/README.md — DoD: bảng có cỡ mẫu, ngày mở, cả chỗ không hơn vòng tròn
+- [ ] T044 [P] [US8] [GĐ1] [Vai B] [~2h] Đếm công trình trên ảnh vệ tinh theo ô 200 m và xã — data/tools/build_house_counts.py, data/reference/nha-theo-o.csv — DoD: đủ 102 xã; mọi ô nằm trong xã của nó; trưởng nhóm duyệt giấy phép CDLA-Permissive-2.0 — Cập nhật 24/12 (Claude): tệp và công cụ đã xong, còn chờ trưởng nhóm duyệt giấy phép
+- [x] T045 [US8] [GĐ1] [Vai B] [~3h] Tính trọng số từng ô, chia phần tìm trước và phần tìm tiếp, gom cụm và đặt tên nơi — backend/src/cuunan/geo/search_area.py — DoD: AC-F08-31, AC-F08-32 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_search_area.py
+- [x] T046 [US8] [GĐ1] [Vai B] [~1h] Đầu nối chỉ đọc cho bàn trực và đội — backend/src/cuunan/api/routes_search_area.py — DoD: AC-F08-33 xanh; quyền `incident.read` — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_search_area.py
+- [x] T047 [US8] [GĐ1] [Vai C] [~3h] Đo số km² phải tìm tới khi gặp nhà thật, chọn thang trên tỉnh phát triển rồi mở tỉnh giữ riêng một lần — eval/geo/search_order.py, eval/geo/README.md — DoD: bảng có cỡ mẫu, ngày mở, cả chỗ không hơn vòng tròn — Cập nhật 24/12 (Claude, Minh chưa rà): xong; mở tỉnh giữ riêng rồi mới bỏ phần tên thôn — bằng chứng: eval/geo/README.md
 - [ ] T048 [US8] [GĐ1] [Vai D] [~2h] Bản đồ sự vụ vẽ `tim_truoc` và `tim_tiep`, danh sách nơi nên tìm, nguyên văn `note_vi` và nguồn số nhà — web/src/components/map/, web/src/components/console/ — DoD: AC-F08-34; tắt được lớp này; `pnpm lint && pnpm typecheck` sạch
 
 ## Phase 11: Hoàn thiện và việc xuyên suốt (Polish)
