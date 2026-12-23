@@ -126,6 +126,10 @@ Mỗi mục gồm: câu hỏi, quyết định, lý do, phương án đã loại
   băm. Ảnh chuyển cho F21, tin thoại cho F20. Không gửi tệp ra ngoài. Siêu dữ liệu vị trí trong ảnh (nếu có) được giữ trong
   tệp, không tự đọc ở F05; F21 quyết có dùng hay không.
 
+- **Cập nhật 24/12/2026 (Claude, Minh chưa rà)**: không làm kho tệp riêng. F21 và F20 đã có kho ảnh và kho âm thanh, có
+  xóa EXIF, hạn lưu và quyền xem; thêm một kho thứ ba thì cùng một dữ liệu nằm hai nơi, một nơi không có hạn xóa. Tệp loại
+  khác không lưu.
+
 ## Câu hỏi chờ người khác trả lời
 
 | # | Câu hỏi | Ai trả lời | Giả định mặc định |
