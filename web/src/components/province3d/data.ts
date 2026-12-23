@@ -223,10 +223,19 @@ export async function loadWorld(signal: AbortSignal): Promise<World3D> {
     z[i] = real[i] * meta.exaggeration;
   }
   const step = water.width / g.width;
+  const at = (meta.extent[2] - meta.extent[0]) / g.width;
+  const [seaLeft, seaTop, seaSide] = meta.sea.box;
+  const isSea = new Uint8Array(size);
+  for (let r = 0; r < g.height; r++)
+    for (let c = 0; c < g.width; c++) {
+      const col = Math.floor(((meta.extent[0] + (c + 0.5) * at - seaLeft) / seaSide) * sea.size);
+      const row = Math.floor(((seaTop - meta.extent[3] + (r + 0.5) * at) / seaSide) * sea.size);
+      isSea[r * g.width + c] = sea.rg[(row * sea.size + col) * 2] > 127 ? 1 : 0;
+    }
   const free = [0, 1, 2].map((d) => {
     const depth = new Float32Array(size);
     for (let r = 0; r < g.height; r++) for (let c = 0; c < g.width; c++) depth[r * g.width + c] = water.data[(r * step * water.width + c * step) * 4 + d] * 0.02;
-    return headroom({ w: g.width, h: g.height }, real, depth);
+    return headroom({ w: g.width, h: g.height }, real, depth, isSea);
   });
   const houses = parseHouses(buf, meta);
   const [x0, , , y1] = meta.extent;

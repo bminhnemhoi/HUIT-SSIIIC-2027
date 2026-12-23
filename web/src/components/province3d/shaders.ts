@@ -299,6 +299,8 @@ uniform sampler2D uDepth;
 uniform float uTime;
 uniform float uClock;
 uniform float uWaterAlpha;
+uniform sampler2D uSea;
+uniform vec3 uSeaBox;
 varying vec2 vUv2;
 varying vec3 vWorld;
 ${WAVES}
@@ -316,6 +318,8 @@ void main() {
   float edge = w + ((vnoise(vWorld.xy * 0.09) - 0.5) * 0.10 + (vnoise(vWorld.xy * 0.4) - 0.5) * 0.05) * (1.0 - wide);
   float soft = clamp(fwidth(w) * 1.2, 0.012, 0.12);
   float body = smoothstep(0.16 - soft, 0.16 + soft, edge) * frame;
+  // Biển có mặt nước riêng: nước lũ dừng đúng ở đường bờ.
+  body *= 1.0 - smoothstep(0.35, 0.6, texture2D(uSea, vec2(vWorld.x - uSeaBox.x, uSeaBox.y - vWorld.y) * uSeaBox.z).r);
   if (body < 0.01) discard;
   vec2 q = vWorld.xy;
   float grain = max(length(dFdx(q)), length(dFdy(q)));

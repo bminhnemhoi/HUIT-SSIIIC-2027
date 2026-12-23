@@ -356,8 +356,9 @@ export function clusterIcon(count: number, rank: number): IconData {
 }
 
 /** Nhãn độ sâu đặt trên mép vùng ngập (như số ghi trên đường đồng mức). Vẽ canvas nên không cần phông glyph. */
+export const depthLabelWidth = (text: string) => Math.ceil(text.length * 6.4) + 14;
 export function depthLabelIcon(text: string): IconData {
-  const w = Math.ceil(text.length * 6.4) + 14;
+  const w = depthLabelWidth(text);
   const h = 18;
   return drawIcon(w, h, (ctx) => {
     ctx.beginPath();

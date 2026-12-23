@@ -7,8 +7,11 @@ export type Grid = { w: number; h: number };
 export const FAR = -50;
 const REACH = 60;
 
-/** `ground`: cao độ thật (m). `depth`: độ sâu (m) cùng lưới. */
-export function headroom(grid: Grid, ground: Float32Array, depth: Float32Array): Float32Array {
+/**
+ * `ground`: cao độ thật (m). `depth`: độ sâu (m) cùng lưới. `sea`: ô nào là biển. Nước lũ ra tới biển thì thoát đi,
+ * nên biển không làm nguồn và không cho nước loang qua để vòng vào chỗ khác.
+ */
+export function headroom(grid: Grid, ground: Float32Array, depth: Float32Array, sea?: Uint8Array): Float32Array {
   const { w, h } = grid;
   const surface = new Float32Array(w * h).fill(NaN);
   const out = new Float32Array(w * h).fill(FAR);
@@ -17,7 +20,7 @@ export function headroom(grid: Grid, ground: Float32Array, depth: Float32Array):
     if (depth[i] > 0.05) {
       surface[i] = ground[i] + depth[i];
       out[i] = depth[i];
-      ring.push(i);
+      if (!sea?.[i]) ring.push(i);
     }
   for (let step = 0; step < REACH && ring.length; step++) {
     const next: number[] = [];
@@ -30,7 +33,7 @@ export function headroom(grid: Grid, ground: Float32Array, depth: Float32Array):
         if (ground[j] - s > 3) continue;
         surface[j] = s;
         out[j] = Math.min(s - ground[j], -0.05);
-        next.push(j);
+        if (!sea?.[j]) next.push(j);
       }
     }
     ring = next;

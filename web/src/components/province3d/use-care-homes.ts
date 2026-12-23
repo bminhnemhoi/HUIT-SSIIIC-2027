@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useHouseholdReview } from "@/lib/api/gd1-queries";
 import { useHouseholdMap } from "@/lib/api/queries-households";
 import { householdStateVi } from "@/lib/household-state";
-import { pickHouse, toLocal, type World3D } from "./data";
+import { onWater, pickHouse, toLocal, type World3D } from "./data";
 import type { CareHome } from "./house-card";
 
 /** Hộ đã rõ là an toàn thì thôi không nhắc. */
@@ -31,6 +31,8 @@ export function useCareHomes(world: World3D | null): CareHome[] {
       if (x < x0 || x > x1 || y < y0 || y > y1) continue;
       if (!world.houses.x.some((hx, k) => Math.abs(hx - x) < LOST_M && Math.hypot(hx - x, world.houses.y[k] - y) < LOST_M)) continue;
       const i = pickHouse(world.houses, x, y, MATCH_M);
+      // Sát bờ thì trong 300 m vẫn có nhà: điểm rơi xuống mặt nước mà không trúng căn nào cũng là tọa độ sai.
+      if (i < 0 && onWater(world.sea, world.meta.sea.box, x, y)) continue;
       out.push({ id: p.household_id, at, members: p.members, notes, state: householdStateVi(p.state), off: i < 0 ? null : Math.round(Math.hypot(world.houses.x[i] - x, world.houses.y[i] - y)) });
     }
     return out;

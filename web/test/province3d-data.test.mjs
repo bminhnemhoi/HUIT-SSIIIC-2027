@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { countArea, cutOff, houseNodes, inside } from "../src/components/province3d/analysis.ts";
 import { countsAt, depthClassAt, onWater, parseHouses, parseSea, pickHouse, toLocal } from "../src/components/province3d/data.ts";
-import { raisedDepth } from "../src/components/province3d/flood.ts";
+import { FAR, headroom, raisedDepth } from "../src/components/province3d/flood.ts";
 import { accessTo, bodyLine, depthRange } from "../src/components/province3d/gauge.ts";
 import { KIT, MODEL, modelFor, parseModels } from "../src/components/province3d/kit.ts";
 import { parseSolids } from "../src/components/province3d/mover.ts";
 import { edgeDepth, fillSpare, parseNet, routeTo, routeToDry } from "../src/components/province3d/network.ts";
-import { buildRoads } from "../src/components/province3d/roads.ts";
+import { HALF_WIDTH, buildRoads, edgesOf, roomBeside } from "../src/components/province3d/roads.ts";
 
 const dir = new URL("../public/geo3d/dong-hoa/", import.meta.url);
 const meta = JSON.parse(readFileSync(new URL("meta.json", dir), "utf8"));
@@ -220,4 +220,33 @@ test("khung biển phủ trọn vùng dữ liệu của phường", () => {
   const [left, top, side] = meta.sea.box;
   const [x0, y0, x1, y1] = meta.extent;
   assert.ok(left <= x0 + 0.01 && top >= y1 && left + side >= x1 && top - side <= y0);
+});
+
+test("nước lên thêm không loang qua biển để vòng vào đất bên kia", () => {
+  // Một hàng: ngập, đất, biển, biển, đất.
+  const [ground, depth] = [new Float32Array([1, 1, 0, 0, 1]), new Float32Array([1, 0, 0, 0, 0])];
+  const open = headroom({ w: 5, h: 1 }, ground, depth);
+  const shut = headroom({ w: 5, h: 1 }, ground, depth, new Uint8Array([0, 0, 1, 1, 0]));
+  assert.ok(open[4] > FAR);
+  assert.equal(shut[1], open[1]);
+  assert.equal(shut[3], FAR);
+  assert.equal(shut[4], FAR);
+});
+
+test("mép đường dừng trước tường nhà, hẹp một bên thì nhích sang bên trống", () => {
+  // Đường chạy theo trục x; nhà 10 × 6 m bên trái, tường gần nhất cách tim 3 m.
+  const room = roomBeside([0, 6, 1, 0, 5, 3]);
+  const [right, left] = room(0, 0, 1, 0);
+  assert.equal(right, Infinity);
+  assert.ok(Math.abs(left - 3) < 1e-6);
+  const [r, l] = edgesOf(4.6, [right, left]);
+  assert.ok(l <= 2.5 && r > 4.6 && r <= 6.6);
+  // Đi ngược chiều thì hai bên đổi chỗ; ra xa căn nhà thì đường rộng lại như cũ.
+  assert.ok(Math.abs(room(0, 0, -1, 0)[0] - 3) < 1e-6);
+  assert.deepEqual(edgesOf(4.6, room(60, 0, 1, 0)), [4.6, 4.6]);
+  const edge = { a: 0, b: 1, m: 40, rank: 1, bridge: false, pts: [[-20, 0], [20, 0]] };
+  const net = { edges: [edge], at: [[0], [0]] };
+  const ys = (g) => [...g.getAttribute("position").array].filter((_, i) => i % 3 === 1);
+  assert.ok(Math.max(...ys(buildRoads(net, () => 0).flat)) > 3);
+  assert.ok(Math.max(...ys(buildRoads(net, () => 0, room).flat)) <= HALF_WIDTH[1]);
 });

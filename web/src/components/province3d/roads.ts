@@ -7,6 +7,9 @@ export const HALF_WIDTH = [6.2, 4.6, 3.4, 2.3, 1.7, 1.3] as const;
 const DECK_M = 4.2;
 const RAMP_M = 70;
 const STEP_M = 14;
+/** Đường trên đất chia dày hơn cầu để mép đường bám được chỗ đất dốc ngang. */
+const FLAT_STEP_M = 6;
+const FLAT_LIFT_M = 0.12;
 /** Bề dày bản mặt cầu và chiều cao trụ mẫu (m). */
 const SLAB_M = 1.1;
 const PIER_M = 7;
@@ -57,12 +60,63 @@ export function bridgeRamp(net: Net): Map<number, number> {
   return d;
 }
 
+/** Khoảng trống (m) từ một điểm trên tim đường ra hai bên, theo hướng đường (tx, ty): bên phải rồi bên trái. */
+export type Room = (x: number, y: number, tx: number, ty: number) => [number, number];
+const REACH_M = 18;
+/** Đi dọc đường mỗi mét ra xa căn nhà thì lòng đường được rộng lại chừng này mét: chỗ hẹp mở ra từ từ. */
+const TAPER = 0.3;
+const BUCKET_M = 40;
+
+/** `boxes`: 6 số mỗi nhà: x, y, cos, sin, nửa dài, nửa rộng. */
+export function roomBeside(boxes: ArrayLike<number>): Room {
+  const grid = new Map<string, number[]>();
+  for (let i = 0; i < boxes.length; i += 6) {
+    const r = Math.hypot(boxes[i + 4], boxes[i + 5]) + REACH_M;
+    for (let a = Math.floor((boxes[i] - r) / BUCKET_M); a <= Math.floor((boxes[i] + r) / BUCKET_M); a++)
+      for (let b = Math.floor((boxes[i + 1] - r) / BUCKET_M); b <= Math.floor((boxes[i + 1] + r) / BUCKET_M); b++) {
+        const k = `${a}:${b}`;
+        const l = grid.get(k);
+        if (l) l.push(i);
+        else grid.set(k, [i]);
+      }
+  }
+  return (x, y, tx, ty) => {
+    const out: [number, number] = [Infinity, Infinity];
+    for (const i of grid.get(`${Math.floor(x / BUCKET_M)}:${Math.floor(y / BUCKET_M)}`) ?? []) {
+      const [dx, dy, c, s, l, w] = [boxes[i] - x, boxes[i + 1] - y, boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5]];
+      const side = dy * tx - dx * ty > 0 ? 1 : 0;
+      const sign = side ? 1 : -1;
+      // Bốn góc nhà theo trục dọc đường (t) và ngang đường (o).
+      const corner = [[l, w], [-l, w], [-l, -w], [l, -w]].map(([p, q]) => {
+        const [cx, cy] = [dx + p * c - q * s, dy + p * s + q * c];
+        return [cx * tx + cy * ty, (cy * tx - cx * ty) * sign];
+      });
+      let gap = Infinity;
+      corner.forEach(([t, o], j) => {
+        gap = Math.min(gap, o + TAPER * Math.abs(t));
+        // Cạnh nhà chạy ngang qua điểm đang xét: chỗ gần nhất nằm giữa hai góc.
+        const [t1, o1] = corner[(j + 1) % 4];
+        if (t * t1 < 0) gap = Math.min(gap, o + ((o1 - o) * t) / (t - t1));
+      });
+      out[side] = Math.min(out[side], Math.max(gap, 0));
+    }
+    return out;
+  };
+}
+
+/** Hai mép đường (m, tính từ tim) sao cho không ăn vào nhà. Hẹp một bên thì nhích sang bên trống, tối đa 2 m. */
+export function edgesOf(half: number, [right, left]: [number, number]): [number, number] {
+  const [r, l] = [right - 0.5, left - 0.5];
+  const side = (mine: number, other: number) => Math.max(Math.min(mine, half + Math.min(Math.max(half - other, 0), 2)), half * 0.3);
+  return [side(r, l), side(l, r)];
+}
+
 const ease = (x: number) => {
   const t = Math.min(Math.max(x, 0), 1);
   return t * t * (3 - 2 * t);
 };
 
-export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { flat: BufferGeometry; deck: BufferGeometry; /** Lan can và trụ, 8 số mỗi cái: x, y, z, góc, co giãn dài, ngang, cao, độ dốc. */ rails: number[]; piers: number[] } {
+export function buildRoads(net: Net, zAt: (x: number, y: number) => number, room?: Room): { flat: BufferGeometry; deck: BufferGeometry; /** Lan can và trụ, 8 số mỗi cái: x, y, z, góc, co giãn dài, ngang, cao, độ dốc. */ rails: number[]; piers: number[] } {
   const ramp = bridgeRamp(net);
   const rails: number[] = [];
   const piers: number[] = [];
@@ -77,7 +131,7 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { f
     };
     for (const e of edges) {
       const half = HALF_WIDTH[e.rank] + (bridge ? 0.5 : 0);
-      const p = resample(e.pts, STEP_M);
+      const p = resample(e.pts, bridge ? STEP_M : FLAT_STEP_M);
       const total = p[p.length - 1][2];
       const za = zAt(p[0][0], p[0][1]);
       const zb = zAt(p[p.length - 1][0], p[p.length - 1][1]);
@@ -94,8 +148,11 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number): { f
           const ext = i === 0 ? -half * 0.6 : i === p.length - 1 ? half * 0.6 : 0;
           const cx = x + ny * ext;
           const cy = y - nx * ext;
-          const z = zAt(x, y) + 0.06;
-          const cur = [v(cx - nx * half, cy - ny * half, z, -half, s, half, e.rank), v(cx + nx * half, cy + ny * half, z, half, s, half, e.rank)];
+          const [right, left] = room ? edgesOf(half, room(x, y, ny, -nx)) : [half, half];
+          const w = (right + left) / 2;
+          // Mỗi mép lấy cao độ đất ngay dưới nó: đất dốc ngang không trồi lên cắt mất mép đường.
+          const edge = (o: number, a: number) => v(cx + nx * o, cy + ny * o, zAt(cx + nx * o, cy + ny * o) + FLAT_LIFT_M, a, s, w, e.rank);
+          const cur = [edge(-right, -w), edge(left, w)];
           if (prev) idx.push(prev[0], cur[0], prev[1], prev[1], cur[0], cur[1]);
           prev = cur;
           return;

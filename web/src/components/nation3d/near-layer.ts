@@ -44,7 +44,7 @@ import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, kitTemplates, modelFor, parseMod
 import { createMaterials } from "@/components/province3d/materials";
 import { parseSolids } from "@/components/province3d/mover";
 import { DEPTH_TONE, SKY, SUN } from "@/components/province3d/palette";
-import { HALF_WIDTH, buildRoads, resample } from "@/components/province3d/roads";
+import { HALF_WIDTH, buildRoads, resample, roomBeside } from "@/components/province3d/roads";
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
@@ -247,6 +247,20 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const gx = (x: number) => origin.x * N + x / side;
   const gy = (y: number) => origin.y * N - y / side;
   const zAt = (x: number, y: number) => heightAt(gx(x), gy(y));
+  /** Cao độ đúng trên mặt tam giác của lưới đất đang vẽ, để đường không chìm dưới nếp gấp của lưới. */
+  const meshAt = (x: number, y: number) => {
+    const k = SUB * GRID;
+    const [px, py] = [gx(x) * k, gy(y) * k];
+    const [i, j] = [Math.floor(px), Math.floor(py)];
+    const [fx, fy] = [px - i, py - j];
+    const [b, d] = [heightAt((i + 1) / k, j / k), heightAt(i / k, (j + 1) / k)];
+    if (fx + fy <= 1) {
+      const a = heightAt(i / k, j / k);
+      return a + (b - a) * fx + (d - a) * fy;
+    }
+    const e = heightAt((i + 1) / k, (j + 1) / k);
+    return e + (d - e) * (1 - fx) + (b - e) * (1 - fy);
+  };
   const slotOf = (x: number, y: number) => {
     const [cx, cy] = [Math.floor(gx(x) * SUB), Math.floor(gy(y) * SUB)];
     return { cx, cy };
@@ -332,7 +346,9 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         }
       });
     }
-    const r = buildRoads(net, zAt);
+    const boxes: number[] = [];
+    for (let i = 0; i < (h?.n ?? 0); i++) boxes.push(houseX(t, i), houseY(t, i), Math.cos(h!.angle[i]), Math.sin(h!.angle[i]), h!.length[i] / 2, h!.width[i] / 2);
+    const r = buildRoads(net, meshAt, roomBeside(boxes));
     t.rails = new Float32Array(r.rails);
     t.piers = new Float32Array(r.piers);
     for (const [g, mat, cast, order] of [[r.flat, roadMat, null, 0.5], [r.deck, deckMat, deckCast, 0]] as const) {
@@ -364,6 +380,13 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     for (let j = 0; j < SUB; j++) for (let i = 0; i < SUB; i++) built.delete(cellKey(t.x * SUB + i, t.y * SUB + j));
   };
 
+  /** Ô 10 m bị xếp là nước mà quanh nó phần lớn là đất: nhiễu của ảnh vệ tinh, bỏ để mặt đất không thủng từng miếng mờ. */
+  const pond = (s: Uint8ClampedArray, c: number, r: number) => {
+    if (s[(r * 256 + c) * 4] !== LAND.water) return false;
+    let n = 0;
+    for (let j = Math.max(r - 3, 0); j <= Math.min(r + 3, 255); j++) for (let i = Math.max(c - 3, 0); i <= Math.min(c + 3, 255); i++) n += s[(j * 256 + i) * 4] === LAND.water ? 1 : 0;
+    return n >= 26;
+  };
   /** Chép vào tấm cuộn: R nước theo đa giác, G ruộng, B nước theo lưới 10 m. */
   const paintSurface = (key: string, t: Tile) => {
     const [i, j] = [t.x % SURF, t.y % SURF];
@@ -375,7 +398,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         const k = t.surf ? t.surf[((r >> 1) * 256 + (c >> 1)) * 4] : 0;
         surfData[o] = t.wet ? t.wet[r * MASK + c] : 0;
         surfData[o + 1] = k === LAND.field ? 255 : 0;
-        surfData[o + 2] = k === LAND.water ? 255 : 0;
+        surfData[o + 2] = k === LAND.water && pond(t.surf!, c >> 1, r >> 1) ? 255 : 0;
         surfData[o + 3] = 255;
       }
     }

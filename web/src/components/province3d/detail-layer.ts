@@ -34,7 +34,7 @@ import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, R
 import { POLE, poleTemplate } from "./flora";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
 import { parseSolids } from "./mover";
-import { HALF_WIDTH, buildRoads, resample } from "./roads";
+import { HALF_WIDTH, buildRoads, resample, roomBeside } from "./roads";
 import type { createRoofImagery } from "./roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "./trees-shader";
 
@@ -374,7 +374,9 @@ void main() {
   const card = new InstancedBufferGeometry();
   card.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   const plants = { trees: rows(card, MAX_TREES, treeMat, treeCast), poles: rows(poleGeo, MAX_POLES, floraMat, floraCast) };
-  const roads = buildRoads(net, zAt);
+  const boxes = new Float32Array(H.n * 6);
+  for (let i = 0; i < H.n; i++) boxes.set([H.x[i], H.y[i], Math.cos(H.angle[i]), Math.sin(H.angle[i]), H.length[i] / 2, H.width[i] / 2], i * 6);
+  const roads = buildRoads(net, zAt, roomBeside(boxes));
   const spans = { rails: new Float32Array(roads.rails), piers: new Float32Array(roads.piers) };
   const solids = {
     rails: rows(new InstancedBufferGeometry(), spans.rails.length / 8, solidMat, solidCast),
