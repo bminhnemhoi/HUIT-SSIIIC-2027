@@ -1,3 +1,6 @@
+import "maplibre-gl/dist/maplibre-gl.css";
+import "../(console)/map.css";
+import "@/components/app-fonts";
 import { notFound } from "next/navigation";
 import { SaBanPreview } from "@/components/map3d/sa-ban-preview";
 
