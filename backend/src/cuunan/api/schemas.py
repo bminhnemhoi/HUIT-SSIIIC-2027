@@ -397,6 +397,28 @@ class DataRequestOut(Strict):
     done_overdue: bool
 
 
+class VoicePurgeIn(BaseModel):
+    """Lệnh xóa âm thanh gốc của một tin (F20 AC-F20-21); ``note`` bắt buộc khi lý do là ``khac``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Literal["het_han_luu", "rut_dong_y", "khac"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class VoicePurgeOut(Strict):
+    msg_id: str
+    purged: bool
+
+
+class VoiceOverdueOut(Strict):
+    """Tin còn giữ âm thanh quá hạn lưu; chỉ mã và giờ, không có chữ của người dân."""
+
+    msg_id: str
+    incident_id: str | None
+    due_at: datetime
+
+
 class ContactReveal(Strict):
     """Số của người báo trên thẻ nhiệm vụ (F15 data-model mục 5); mỗi lần xem có một bản ghi ``CONTACT:XEM``.
 

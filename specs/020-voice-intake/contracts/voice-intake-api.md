@@ -20,9 +20,11 @@ thay bằng đăng nhập theo kế hoạch chung. Thông báo lỗi viết ti�
 
 ## 2. `GET /api/messages/{msg_id}/audio`
 
-- **Vai**: `truc_xa`, `chi_huy`. Vai khác: `403` với lý do "Vai này không được nghe âm thanh gốc".
+- **Vai**: `truc_xa`, `chi_huy`, trong xã của tài khoản. Vai khác: `403` với "Cần vai Cán bộ trực xã hoặc Người chỉ huy để
+  nghe âm thanh gốc" và một `AUTH:TU_CHOI`. Thiếu danh tính: `401`, kể cả ở chế độ demo.
+- **Vào**: `index` (tùy chọn, từ 0): một tin có thể mang nhiều tin thoại; số lượng ở `requests[].voice_count`.
 - **Ra** `200`: byte âm thanh, đúng `Content-Type` lúc nhận, `Cache-Control: no-store`. Âm thanh đã xóa: `410` với
-  "Âm thanh đã xóa theo hạn lưu".
+  "Âm thanh đã xóa theo hạn lưu". Tin không có tin thoại: `404`.
 - Không ghi nhật ký cho mỗi lần nghe ở GĐ1 (ghi vào câu hỏi mở của F02 nếu cần nhật ký truy cập).
 
 ## 3. `POST /api/messages/{msg_id}/audio/purge`
@@ -30,7 +32,15 @@ thay bằng đăng nhập theo kế hoạch chung. Thông báo lỗi viết ti�
 - **Vai**: chỉ `quan_tri`; vai khác `403`.
 - **Vào**: `{"reason": "het_han_luu" | "rut_dong_y" | "khac", "note": "..."}`; `note` bắt buộc khi `reason` là `khac`.
 - **Ra** `200`: `{"msg_id": "...", "purged": true}`; gọi lần hai trả `200` với `purged: false` (không ghi bản ghi thứ hai).
-- **Nhật ký**: một `AUDIO_PURGED`.
+- **Lỗi**: `409` khi lý do là `het_han_luu` mà âm thanh chưa quá hạn. Hạn là 30 ngày sau khi đóng sự vụ (Vai A duyệt
+  23/12/2026); sự vụ còn mở thì chưa có hạn. Một bản ghi âm gửi ở nhiều tin chỉ có một bản trong kho, nên lấy hạn muộn nhất.
+- **Nhật ký**: một `AUDIO_PURGED`; `note` đã che số điện thoại.
+
+### 3.1 `GET /api/audio/overdue`
+
+- **Vai**: chỉ `quan_tri`; vai khác `403`.
+- **Ra** `200`: danh sách `{"msg_id", "incident_id", "due_at"}` của các tin còn giữ âm thanh quá hạn, quá lâu nhất đứng
+  trước. Không có chữ của người dân.
 
 ## 4. Phần thêm của `GET /api/incidents/{incident_id}`
 
@@ -53,5 +63,6 @@ Mỗi phần tử `requests[]` (`backend/src/cuunan/service/views.py:50-67`) th�
 | `POST /api/messages/audio` | AC-F20-01, AC-F20-08, AC-F20-10 |
 | `GET /api/messages/{msg_id}/audio` | AC-F20-09, AC-F20-21 |
 | `POST /api/messages/{msg_id}/audio/purge` | AC-F20-21 |
+| `GET /api/audio/overdue` | AC-F20-21 |
 | `GET /api/incidents/{incident_id}` | AC-F20-03, AC-F20-09, AC-F20-14, AC-F20-15 |
 | `GET /health` | AC-F20-08 |

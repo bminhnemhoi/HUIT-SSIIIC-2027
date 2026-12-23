@@ -195,6 +195,8 @@ export interface IncidentRequest {
   simulated?: boolean;
   /** F05: tin có tệp thoại đính kèm. */
   has_voice?: boolean;
+  /** F20: số tin thoại của tin, nghe lại qua `GET /api/messages/{msg_id}/audio?index=0…`. */
+  voice_count?: number;
   /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
   text?: string | null;
 }

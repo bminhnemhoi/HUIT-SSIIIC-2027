@@ -518,7 +518,7 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-F20-06 | Một phần | Ca 16 của bộ ca tiếp nhận là bản ghi tổng đài người già nước tới giường, mong P1 (`eval/cases/tiep-nhan.yaml:92-97`), chạy trong `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case`; luật người già khi nước lên (`backend/src/cuunan/triage/scoring.py:99-105`); chưa có kiểm thử cho S1-0043, S1-0019, S1-0061 và cho 75 tin còn lại | T006, T008 |
 | AC-F20-07 | Chưa | — | T007 |
 | AC-F20-08 | Chưa | — | T012, T019, T026 |
-| AC-F20-09 | Chưa | — | T013, T022, T024 |
+| AC-F20-09 | Một phần | Nghe lại đúng vai: `backend/tests/test_api_audio.py::test_audio_playback_roles`, `backend/tests/test_api_audio.py::test_each_voice_note_of_a_message_can_be_played` (24/12/2026, Claude, Minh chưa rà) | T013, T022: tải lên, bản phiên âm; T024: màn hình |
 | AC-F20-10 | Chưa | — | T014, T021 |
 | AC-F20-11 | Chưa | — | T015, T021 |
 | AC-F20-12 | Chưa | — | T016, T025 |
@@ -528,6 +528,6 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-F20-16 | Chưa | — | T029, T032 |
 | AC-F20-17 | Chưa | — | T034, T035, T040 |
 | AC-F20-18 | Chưa | — | T034, T039 |
-| AC-F20-19 | Chưa | — | T041, T044 |
+| AC-F20-19 | Một phần | Âm thanh và khóa không vào nhật ký hay chi tiết sự vụ: `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound` (24/12/2026, Claude, Minh chưa rà) | T041, T044: phần gửi ra mô hình đám mây, sau T021 |
 | AC-F20-20 | Chưa | — | T042, T045 |
-| AC-F20-21 | Chưa | — | T043, T046 |
+| AC-F20-21 | Đạt | `backend/tests/test_voice_privacy.py::test_purge_requires_quan_tri_and_reason`, `backend/tests/test_voice_privacy.py::test_overdue_counts_from_closing_not_from_receiving` (24/12/2026, Claude, Minh chưa rà) | Màn hình: T024 |

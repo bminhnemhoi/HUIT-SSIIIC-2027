@@ -87,6 +87,9 @@ PERMISSIONS: dict[str, Permission] = {
         # gọi lại chỉ người chỉ huy, vì đó là số thật trong kho dữ liệu cá nhân (contracts/kenh-phan-anh.md mục 3).
         Permission("data_request.handle", _COMMANDER_ADMIN, "xử lý phản ánh về dữ liệu cá nhân", "F28"),
         Permission("data_request.contact", (Role.CHI_HUY,), "xem số để gọi lại người phản ánh", "F28"),
+        # F20: giọng nói nhận ra được người nói. Quản trị xóa theo hạn lưu nhưng không nghe (contracts/voice-intake-api.md).
+        Permission("voice.listen", _DESK, "nghe âm thanh gốc", "F20", "xa_minh"),
+        Permission("voice.purge", (Role.QUAN_TRI,), "xóa âm thanh gốc", "F20", "xa_minh"),
         # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
         # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
         Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
