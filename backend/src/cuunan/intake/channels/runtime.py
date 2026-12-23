@@ -1,0 +1,92 @@
+"""Chạy các bộ nối kênh cùng API (F05 T030).
+
+Bot nào có khóa thì chạy bot đó (``CUUNAN_ZALO_BOT_TOKEN``, ``CUUNAN_TELEGRAM_BOT_TOKEN``); không có khóa nào thì không có
+luồng nào và không có kết nối nào. Mỗi bộ nối một luồng nhận tin; một luồng chung gửi hàng đợi tin ra của F16.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+from cuunan.config import OperatingMode
+from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway, ChannelSender
+from cuunan.intake.channels.poller import ChannelPoller, CursorStore, JsonCursorStore, MemoryCursorStore
+from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
+from cuunan.intake.channels.zalo import ZaloAdapter, ZaloHttpClient
+
+if TYPE_CHECKING:
+    from cuunan.service.center import CommandCenter
+
+log = logging.getLogger(__name__)
+
+SEND_EVERY_S = 1.0
+
+
+class ChannelRuntime:
+    def __init__(
+        self, center: CommandCenter, adapters: Sequence[ChannelAdapter], cursors: CursorStore
+    ) -> None:
+        self._center = center
+        self.adapters = list(adapters)
+        self._stop = threading.Event()
+        gateway = ChannelGateway(center)
+        self._threads = [
+            threading.Thread(
+                target=ChannelPoller(a, gateway, cursors, sleep=self._wait).run,
+                args=(self._stop,),
+                name=f"cuunan-kenh-{a.channel.value}",
+                daemon=True,
+            )
+            for a in self.adapters
+        ]
+        self._threads.append(threading.Thread(target=self._send_loop, name="cuunan-tin-ra", daemon=True))
+
+    def _wait(self, seconds: float) -> None:
+        self._stop.wait(seconds)
+
+    def send_due(self) -> int:
+        """Gửi các tin đến hạn; ở OFFLINE chỉ kênh không cần Internet, tin của kênh khác nằm chờ trong hàng đợi."""
+        offline = self._center.mode == OperatingMode.OFFLINE
+        senders = {
+            a.channel: ChannelSender(a, self._center.vault)
+            for a in self.adapters
+            if not (offline and a.needs_internet)
+        }
+        return self._center.outbound_worker(senders).run_once() if senders else 0
+
+    def _send_loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self.send_due()
+            except Exception as exc:  # thông điệp lỗi có thể mang nội dung tin
+                log.error("gửi tin ra lỗi (%s)", type(exc).__name__)
+            self._wait(SEND_EVERY_S)
+
+    def start(self) -> ChannelRuntime:
+        for thread in self._threads:
+            thread.start()
+        return self
+
+    def stop(self, timeout_s: float = 2.0) -> None:
+        """Lượt long polling đang chờ có thể lâu hơn ``timeout_s``; luồng là daemon nên không giữ tiến trình."""
+        self._stop.set()
+        for thread in self._threads:
+            thread.join(timeout_s)
+
+
+def build_channels(center: CommandCenter) -> ChannelRuntime | None:
+    s = center.settings
+    adapters: list[ChannelAdapter] = []
+    if s.zalo_bot_token is not None and s.zalo_bot_token.get_secret_value().strip():
+        adapters.append(ZaloAdapter(ZaloHttpClient(s.zalo_bot_token)))
+    if s.telegram_bot_token is not None and s.telegram_bot_token.get_secret_value().strip():
+        adapters.append(TelegramAdapter(TelegramHttpClient(s.telegram_bot_token)))
+    if not adapters:
+        return None
+    # Kho trong bộ nhớ mất tin khi tắt: con trỏ cũng phải mất theo, để tin chưa xác nhận được giao lại.
+    durable = s.store_backend == "sqlite"
+    cursors = JsonCursorStore(s.state_dir / "channel_cursor.json") if durable else MemoryCursorStore()
+    return ChannelRuntime(center, adapters, cursors)

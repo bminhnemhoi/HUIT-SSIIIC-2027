@@ -93,7 +93,7 @@ LIVE = {
 }
 
 
-PENDING: set[str] = set()  # mẫu có trong tệp mà chưa có người duyệt (hiện không có)
+PENDING = {"XIN_NHAN_CHU", "KHONG_DOC_DUOC"}  # F05 T032: có trong tệp, chờ Vai A duyệt câu chữ
 # F28 T073: Vai A duyệt câu chữ ngày 23/12/2026 (bản 2, không hứa gọi lại qua số vì form web không bắt buộc số)
 COMPLAINT_ACK = {"PHAN_ANH_DA_NHAN"}
 

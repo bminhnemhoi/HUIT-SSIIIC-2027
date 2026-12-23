@@ -2,18 +2,34 @@
 
 Âm thanh chỉ được tham chiếu bằng khóa ``pii://audio/<16 hex>`` (băm nội dung), giống ``pii://contact`` của số liên
 lạc: nhật ký, bảng tin và giao diện chỉ thấy khóa, không thấy byte. ``purge`` xóa byte nhưng giữ bản ghi (mã băm, kiểu
-tệp) để nhật ký còn đối chiếu được. Bản demo giữ trong bộ nhớ; bản Postgres dùng bảng ``pii.audio`` (infra/db/schema.sql).
+tệp) để nhật ký còn đối chiếu được. Bản demo giữ trong bộ nhớ; đi cùng kho bền thì ghi thêm ra thư mục ``root``, mỗi âm
+thanh một tệp byte và một tệp mô tả; bản Postgres dùng bảng ``pii.audio`` (infra/db/schema.sql).
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import threading
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from pathlib import Path
 
+AUDIO_REF = "pii://audio/"
+AUDIO_KEEP = timedelta(days=30)  # Vai A duyệt 23/12/2026, docs/minh-bach/chinh-sach-luu-giu.md
 AUDIO_MIMES = frozenset(
-    {"audio/wav", "audio/x-wav", "audio/mpeg", "audio/ogg", "audio/webm", "audio/mp4", "audio/flac"}
+    {
+        "audio/wav",
+        "audio/x-wav",
+        "audio/mpeg",
+        "audio/ogg",
+        "audio/webm",
+        "audio/mp4",
+        "audio/flac",
+        "audio/aac",  # tin thoại Zalo
+        "audio/amr",  # tin thoại qua MMS
+    }
 )
 
 
@@ -34,9 +50,39 @@ class _Record:
 
 
 class AudioVault:
-    def __init__(self) -> None:
+    def __init__(self, root: Path | None = None, *, wipe: bool = False) -> None:
         self._records: dict[str, _Record] = {}
         self._lock = threading.Lock()
+        self._root = root
+        if root is None:
+            return
+        root.mkdir(parents=True, exist_ok=True)
+        for meta in sorted(root.glob("*.json")):
+            audio = meta.with_suffix(".audio")
+            if wipe:
+                audio.unlink(missing_ok=True)
+                meta.unlink()
+                continue
+            row = json.loads(meta.read_text(encoding="utf-8"))
+            self._records[f"{AUDIO_REF}{meta.stem}"] = _Record(
+                row["sha256"],
+                row["mime"],
+                datetime.fromisoformat(row["purge_after"]),
+                audio.read_bytes() if audio.exists() else None,
+            )
+
+    def _path(self, ref: str, suffix: str) -> Path:
+        assert self._root is not None
+        return self._root / f"{ref.removeprefix(AUDIO_REF)}{suffix}"
+
+    def _write(self, ref: str, rec: _Record) -> None:
+        """Byte trước, tệp mô tả sau: tệp mô tả có mặt nghĩa là âm thanh đã nằm đủ trên đĩa."""
+        assert rec.data is not None
+        row = {"sha256": rec.sha256, "mime": rec.mime, "purge_after": rec.purge_after.isoformat()}
+        for suffix, data in ((".audio", rec.data), (".json", json.dumps(row).encode())):
+            part = self._path(ref, suffix + ".part")
+            part.write_bytes(data)
+            os.replace(part, self._path(ref, suffix))
 
     def __len__(self) -> int:
         return len(self._records)
@@ -52,11 +98,13 @@ class AudioVault:
         if purge_after.tzinfo is None:
             raise ValueError("purge_after phải có múi giờ")
         digest = hashlib.sha256(audio).hexdigest()
-        ref = f"pii://audio/{digest[:16]}"
+        ref = f"{AUDIO_REF}{digest[:16]}"
         with self._lock:
             rec = self._records.get(ref)
             if rec is None or rec.data is None:
-                self._records[ref] = _Record(digest, mime, purge_after, audio)
+                self._records[ref] = rec = _Record(digest, mime, purge_after, audio)
+                if self._root is not None:
+                    self._write(ref, rec)
         return ref
 
     def get(self, ref: str) -> bytes:
@@ -81,6 +129,8 @@ class AudioVault:
             rec = self._records.get(ref)
             if rec is None or rec.data is None:
                 return False
+            if self._root is not None:
+                self._path(ref, ".audio").unlink(missing_ok=True)
             rec.data = None
             return True
 

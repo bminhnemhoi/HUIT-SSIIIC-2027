@@ -254,6 +254,9 @@ def phone_hash(phone: str, key: bytes) -> str:
     return hmac.digest(key, canonical_phone(phone).encode(), "sha256").hex()[:32]
 
 
+_ACCOUNT = "pii://account/"
+
+
 class PiiVault:
     """Kho PII tách riêng (bất biến 6). Bản này giữ trong bộ nhớ; bản bền ở tệp riêng là ``store/vault.py`` (F03 T017).
 
@@ -296,7 +299,27 @@ class PiiVault:
         """Nhả tệp của kho (bản bền). Bản bộ nhớ không có gì để nhả."""
 
     def reveal(self, ref: str) -> str | None:
-        return self._data.get(ref)
+        """Số điện thoại của khóa. Tài khoản nhắn tin không gọi được: chỉ trả số mà người đó tự ghi trong tin."""
+        return self._data.get(f"{ref}/phone" if ref.startswith(_ACCOUNT) else ref)
+
+    def has_phone(self, ref: str | None) -> bool:
+        value = self.reveal(ref) if ref is not None else None
+        return value is not None and looks_like_phone(value)
+
+    def store_account(self, channel: str, user_id: str) -> str:
+        """Mã cuộc trò chuyện do Zalo hay Telegram cấp, để trả lời đúng người: ``pii://account/<băm có khóa>``."""
+        digest = hmac.digest(self._contact_key, f"{channel}:{user_id}".encode(), "sha256").hex()[:32]
+        self._put(ref := f"{_ACCOUNT}{digest}", user_id)
+        return ref
+
+    def reveal_account(self, ref: str) -> str | None:
+        return self._data.get(ref) if ref.startswith(_ACCOUNT) else None
+
+    def link_phone(self, account_ref: str, phone_ref: str) -> None:
+        """Người nhắn qua tài khoản có ghi số trong tin: bàn trực và đội gọi được số đó. Số ghi sau thay số ghi trước."""
+        phone = self.reveal(phone_ref)
+        if phone is not None and account_ref.startswith(_ACCOUNT):
+            self._put(f"{account_ref}/phone", phone)
 
     def store_geo(self, lat: float, lon: float) -> str:
         """Tọa độ ghi trong ảnh (GPS của EXIF, F21 R-06): chỉ là gợi ý, cất ở đây dạng ``pii://geo/<băm có muối>``.

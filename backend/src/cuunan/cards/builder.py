@@ -85,7 +85,7 @@ _VERSIONED = (
 )
 
 
-def _incident_fields(inc: Incident) -> dict:
+def _incident_fields(inc: Incident, has_contact: bool | None) -> dict:
     loc = inc.location
     address = ", ".join(part for part in (loc.commune_name, loc.province_name) if part)
     return {
@@ -103,7 +103,8 @@ def _incident_fields(inc: Incident) -> dict:
         "people_count": inc.people_count,
         "vulnerable": list(inc.vulnerable),
         "hazards": list(inc.hazards),
-        "has_contact": any(request.contact_ref for request in inc.requests),
+        # Bên gọi biết khóa nào có số gọi được; tài khoản nhắn tin không có số thì không phải số liên lạc
+        "has_contact": any(r.contact_ref for r in inc.requests) if has_contact is None else has_contact,
     }
 
 
@@ -114,6 +115,8 @@ def build_card(
     approver_id: str,
     now: datetime,
     support: list[Assignment] | None = None,
+    *,
+    has_contact: bool | None = None,
 ) -> TaskCard:
     key = hashlib.sha256(json.dumps([plan_id, inc.incident_id, assignment.team_id]).encode()).hexdigest()
     return TaskCard(
@@ -131,12 +134,12 @@ def build_card(
         updated_at=now,
         people_carried=assignment.people_carried,
         support_teams=[(s.team_id, s.people_carried) for s in support or []],
-        **_incident_fields(inc),
+        **_incident_fields(inc, has_contact),
     )
 
 
-def update_card(card: TaskCard, inc: Incident, now: datetime) -> TaskCard:
-    fields = _incident_fields(inc)
+def update_card(card: TaskCard, inc: Incident, now: datetime, *, has_contact: bool | None = None) -> TaskCard:
+    fields = _incident_fields(inc, has_contact)
     changed = [name for name in _VERSIONED if fields[name] != getattr(card, name)]
     if not any(value != getattr(card, name) for name, value in fields.items()):
         return card

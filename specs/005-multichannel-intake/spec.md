@@ -397,10 +397,10 @@ F05 không đổi trạng thái sự vụ nào. Tin cổng giao cho bộ điều
 | AC-F05-09 | Đạt | `backend/tests/test_intake_limits.py::test_long_message_kept_and_truncated`; `backend/tests/test_intake_limits.py::test_short_message_is_not_truncated` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-10 | Đạt | `backend/tests/test_intake_limits.py::test_flood_flagged_but_life_threat_first`; `backend/tests/test_intake_limits.py::test_flood_deferred_after_normal_but_life_threat_goes_now`; `backend/tests/test_intake_limits.py::test_deferred_not_starved_by_steady_normal_stream` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-11 | Đạt | `backend/tests/test_intake_http.py::test_public_form_cannot_set_channel_or_time`; `backend/tests/test_intake_http.py::test_public_reply_hides_internal_fields` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
-| AC-F05-12 | Chưa | bộ nối kênh làm ở #106, ngoài phạm vi chuyển nền Vai A đã duyệt ngày 19/12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T025, T029, T030, T032 |
-| AC-F05-13 | Chưa | như AC-F05-12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T026, T030 |
-| AC-F05-14 | Chưa | như AC-F05-12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T027, T031 |
-| AC-F05-15 | Chưa | như AC-F05-12 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T028, T032 |
+| AC-F05-12 | Đạt | `backend/tests/test_channel_adapters.py::test_telegram_text_photo_and_pin_become_messages`; `backend/tests/test_channel_adapters.py::test_zalo_text_image_voice_and_link_become_messages` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-13 | Đạt | `backend/tests/test_channel_adapters.py::test_three_ten_minute_outages_lose_and_duplicate_nothing`; `backend/tests/test_channel_adapters.py::test_killed_before_cursor_saved_keeps_the_ticket`; máy chủ giả lập, chưa đo với bot thật (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-14 | Đạt | `backend/tests/test_channel_adapters.py::test_sms_in_and_out_while_offline` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F05-15 | Một phần | `backend/tests/test_channel_adapters.py::test_unreadable_message_gets_ticket_and_guidance`; `backend/tests/test_channel_adapters.py::test_desk_sees_simulated_voice_and_no_phone` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | T032: chờ Vai A duyệt câu XIN_NHAN_CHU và KHONG_DOC_DUOC |
 | AC-F05-16 | Đạt | `web/e2e/citizen-form.spec.ts` ("cấp quyền vị trí", "từ chối quyền vị trí"); phía máy chủ `backend/tests/test_intake_location.py::test_device_location_reaches_message` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-17 | Đạt | `backend/tests/test_intake_location.py::test_map_link_survives_gateway`; `backend/tests/test_intake_location.py::test_short_link_is_not_fetched` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-18 | Đạt | `backend/tests/test_intake_location.py::test_form_sender_kind_reaches_message` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |

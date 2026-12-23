@@ -6,6 +6,8 @@ from pydantic import AwareDatetime, ConfigDict, Field, model_validator
 
 from cuunan.domain.models import Strict
 
+# Kênh báo có tin nhưng không giao nội dung (Zalo với tài khoản được bảo vệ): bàn trực vẫn thấy có người nhắn.
+UNREADABLE_TEXT = "[Tin không đọc được nội dung]"
 TICKET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 

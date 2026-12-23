@@ -77,6 +77,7 @@ from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
 from cuunan.geo.online import GoongError
 from cuunan.geo.service import OPERATOR_ONLY_VI, GeoUnavailableError
+from cuunan.intake.channels.runtime import build_channels
 from cuunan.intake.worker import IntakeWorker
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
@@ -183,6 +184,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # F05 GĐ1: form người dân nhận biên nhận ngay; tiến trình này xử lý hàng chờ theo thứ tự nhận
     intake = IntakeWorker(center)
     intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
+    channels = build_channels(center)  # F05 T030: bot Zalo, Telegram; None khi chưa đặt khóa bot nào
+    if channels is not None:
+        channels.start()
     try:
         yield
     finally:
@@ -192,6 +196,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 with suppress(asyncio.CancelledError):
                     await task
         intake.stop()
+        if channels is not None:
+            await asyncio.to_thread(channels.stop)
         center.stop_background()
         try:
             await resuming
