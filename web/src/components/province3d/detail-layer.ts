@@ -29,9 +29,10 @@ import {
   type IUniform,
   type WebGLRenderer,
 } from "three";
-import { CLASS_DEPTH_M, onWater, type World3D } from "./data";
-import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
+import { CLASS_DEPTH_M, DATA_URL, onWater, type World3D } from "./data";
+import { FLORA_FRAG, FLORA_VERT, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
+import { createGround, WARD_GROUND_FRAG } from "./ground";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
 import { parseSolids } from "./mover";
 import { HALF_WIDTH, buildRoads, resample, roomBeside } from "./roads";
@@ -282,16 +283,9 @@ export function createDetailLayer(
   treeMat.blendDst = ZeroFactor;
   treeMat.blendSrcAlpha = ZeroFactor;
   treeMat.blendDstAlpha = OneFactor;
-  // Cắt cỏ theo đúng mép nước của bản đồ. Chèn từ ngoài để phần vẽ mặt đất không phải biết tới biển và sông.
-  const dryOnly = GROUND_FRAG.replace(
-    "void main() {",
-    `uniform sampler2D uSea;
-uniform vec3 uSeaBox;
-void main() {
-  vec2 seaUv = vec2(vWorld.x - uSeaBox.x, uSeaBox.y - vWorld.y) * uSeaBox.z;
-  if (textureLod(uSea, seaUv, 1.6).r > 0.10 || texture2D(uSea, seaUv).g > 0.4) discard;`,
-  );
-  const groundMat = mat(GROUND_VERT, dryOnly, roofUniforms);
+  // Đất có chương trình riêng ở ground.ts; GROUND_FRAG còn lại chỉ bản đồ cả nước dùng.
+  const land = createGround(meta.origin, meta.baseBounds, DATA_URL, onReady);
+  const groundMat = mat(GROUND_VERT, WARD_GROUND_FRAG, { ...roofUniforms, ...land.uniforms });
   // Trộn mép vào ảnh nền, nhưng vẫn vẽ trước nhà như vật đặc.
   groundMat.blending = CustomBlending;
   groundMat.blendSrc = SrcAlphaFactor;
@@ -679,6 +673,7 @@ void main() {
       roads.flat.dispose();
       roads.deck.dispose();
       groundGeo.dispose();
+      land.dispose();
       for (const p of passes) p.target.dispose();
     },
   };
