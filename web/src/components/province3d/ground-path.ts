@@ -10,16 +10,16 @@ import type { Houses } from "./data";
 import type { Net } from "./network";
 import { HALF_WIDTH, resample } from "./roads";
 
-const CELL_M = 14;
+export const CELL_M = 14;
 const LOOK_M = 40;
 const MIN_M = 3;
 const MAX_M = 42;
 /** Nửa bề rộng lối cộng độ cong lớn nhất: khoảng cách xa nhất mà một lối còn chạm tới. */
 const PAD_M = 2.4;
 const SEG_W = 256;
-const PER_CELL = 4;
+export const PER_CELL = 4;
 
-export type Paths = { /** x, y đầu nhà; x, y đầu đường, 4 số mỗi lối. */ seg: Float32Array; n: number; grid: Uint16Array; cols: number; rows: number };
+export type Paths = { /** x, y đầu nhà; x, y đầu đường, 4 số mỗi lối. */ seg: Float32Array; /** Căn nhà của từng lối. */ home: Int32Array; n: number; grid: Uint16Array; cols: number; rows: number };
 
 type Boxes = Pick<Houses, "n" | "x" | "y" | "length" | "width" | "angle">;
 
@@ -71,6 +71,7 @@ export function* pathWork(H: Boxes, net: Pick<Net, "edges">, [x0, y0, x1, y1]: r
   };
 
   const seg: number[] = [];
+  const home: number[] = [];
   for (let i = 0; i < H.n && seg.length < 65535 * 4; i++) {
     if (i % 300 === 0) yield;
     let best = Infinity;
@@ -94,7 +95,9 @@ export function* pathWork(H: Boxes, net: Pick<Net, "edges">, [x0, y0, x1, y1]: r
     const from = Math.max(wall - 0.3, 0);
     const end = d - to[2] * 0.6;
     if (end - from < MIN_M || end - from > MAX_M) continue;
-    if (!blocked(i, H.x[i], H.y[i], ux, uy, from, end)) seg.push(H.x[i] + ux * from, H.y[i] + uy * from, H.x[i] + ux * end, H.y[i] + uy * end);
+    if (blocked(i, H.x[i], H.y[i], ux, uy, from, end)) continue;
+    seg.push(H.x[i] + ux * from, H.y[i] + uy * from, H.x[i] + ux * end, H.y[i] + uy * end);
+    home.push(i);
   }
 
   const n = seg.length / 4;
@@ -123,7 +126,7 @@ export function* pathWork(H: Boxes, net: Pick<Net, "edges">, [x0, y0, x1, y1]: r
   const rowsOf = Math.max(Math.ceil(n / SEG_W), 1);
   const packed = new Float32Array(SEG_W * rowsOf * 4);
   packed.set(seg);
-  return { seg: packed, n, grid, cols, rows };
+  return { seg: packed, home: Int32Array.from(home), n, grid, cols, rows };
 }
 
 export function buildPaths(...args: Parameters<typeof pathWork>): Paths {
@@ -148,7 +151,7 @@ export async function buildPathsInSlices(signal: AbortSignal, ...args: Parameter
   }
 }
 
-export function pathTextures(p: Paths, [x0, y0]: readonly number[]) {
+export function pathTextures(p: Omit<Paths, "home">, [x0, y0]: readonly number[]) {
   const grid = new DataTexture(p.grid, p.cols, p.rows, RGBAIntegerFormat, UnsignedShortType);
   grid.internalFormat = "RGBA16UI";
   const seg = new DataTexture(p.seg as Float32Array<ArrayBuffer>, SEG_W, p.seg.length / 4 / SEG_W, RGBAFormat, FloatType);

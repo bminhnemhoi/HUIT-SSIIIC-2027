@@ -306,7 +306,7 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
   };
   const loadPaths = async () => {
     const paths = await buildPathsInSlices(abort.signal, houses, net, meta.extent);
-    if (!paths) return;
+    if (!paths) return null;
     const t = pathTextures(paths, meta.extent);
     noPath.grid.dispose();
     noPath.seg.dispose();
@@ -314,10 +314,14 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
     uniforms.uPathSeg.value = t.seg;
     uniforms.uPathBox.value = t.box;
     onReady();
+    return paths;
   };
-  for (const job of [loadLand(), loadBase(), loadField(), loadPaths()]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
+  const paths = loadPaths();
+  for (const job of [loadLand(), loadBase(), loadField(), paths]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
   return {
     uniforms,
+    /** Các lối mòn, có sau khi tính xong; null nếu cảnh đã đóng. */
+    paths,
     dispose() {
       abort.abort();
       for (const t of [none, ...(["uLand", "uBase", "uField", "uPathGrid", "uPathSeg"] as const).map((k) => uniforms[k].value)]) (t as Texture).dispose();
