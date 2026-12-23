@@ -120,6 +120,8 @@ hash      = sha256(canonical).hexdigest()
 | `MSG:TRUNCATED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_note_truncation` | `msg_id`, `chars` (độ dài bản lưu), `kept` (số ký tự vào trích xuất); không ghi văn bản | — | — |
 | `MSG:FLAGGED_FLOOD` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_flag_flood` | `msg_id`, `count` (số tin trong cửa sổ), `window_s`, `deferred` (tin được xếp sau tin thường); không ghi mã liên lạc | — | — |
 | `MSG:PROCESS_FAILED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_intake_failed` | `msg_id`, `error_type` (tên lớp lỗi, không ghi chuỗi lỗi vì có thể chứa chữ trong tin), `attempts`; tin vào hàng "Cần xử lý tay" | — | — |
+| `MSG:ATTACHMENT_REJECTED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `intake/channels/base.py`, hàm `ChannelGateway.accept` | `msg_id`, `channel`, `files` (nhãn từng tệp không nhận, ví dụ `[Ảnh quá lớn, không nhận được]`); không ghi tên tệp hay nội dung | — | — |
+| `MSG:CHANNEL_ERROR` (có, F05 GĐ1) | system `cong-tiep-nhan` | `intake/channels/poller.py`, hàm `_record_error` | `channel`, `error_type` (tên lớp lỗi), `consecutive_failures`, `simulated`; ghi một lần ở lỗi liên tiếp thứ ba, không ghi chuỗi lỗi | — | — |
 | `CALL:ENTERED` (có, F05 GĐ1) | human `truc_xa` | `center.py`, hàm `accept_call` | `msg_id`, `ticket_code`; số người gọi chỉ vào kho dữ liệu cá nhân | — | — |
 | `DSR:RECEIVED` (có, F28 T073) | system `cong-tiep-nhan` | `center.py`, hàm `_route_data_request` | `request_id`, `ticket_code`, `channel`, `pii_masked`, `has_related_ticket`, `ack_template`; không ghi chữ tin, số hay khóa liên lạc | — | — |
 | `DSR:RESPONDED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `respond_data_request` | `request_id`, `kind`, `done_due_at`, `late` | — | — |
@@ -475,7 +477,7 @@ như mục 3.2; tính năng đề nghị tự ghi và tự kiểm thử bản gh
 
 | Tính năng | PR | Giai đoạn | Loại bản ghi đề nghị | Điều chủ F02 cần xem khi rà |
 |---|---|---|---|---|
-| F05 Tiếp nhận đa kênh | #23 | GĐ0 (`MSG:DUPLICATE`, F05-T012), GĐ1 | `MSG:DUPLICATE`, `MSG:TRUNCATED`, `MSG:FLAGGED_FLOOD`, `MSG:PROCESS_FAILED` | Khóa chống trùng và khóa liên lạc ghi băm có khóa (quy tắc 3); không ghi văn bản bị cắt |
+| F05 Tiếp nhận đa kênh | #23 | GĐ0 (`MSG:DUPLICATE`, F05-T012), GĐ1 | `MSG:DUPLICATE`, `MSG:TRUNCATED`, `MSG:FLAGGED_FLOOD`, `MSG:PROCESS_FAILED`, `MSG:ATTACHMENT_REJECTED`, `MSG:CHANNEL_ERROR` | Khóa chống trùng và khóa liên lạc ghi băm có khóa (quy tắc 3); không ghi văn bản bị cắt |
 | F17 Báo cáo tình hình, CAP | #9 | GĐ0, GĐ1 | `REPORT:SITREP`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:DA_DUYET`, `REPORT:DAU_VET_LECH`, `REPORT:CAP` | Mã đã gộp ghi `REPORT:XUAT_CAP` (mục 3), nên `REPORT:CAP` đổi theo; `audience` theo cách của F18 (`noi_bo` là nội bộ, giá trị khác là ra ngoài) |
 | F16 Phản hồi người dân | #24 | GĐ1 | `CITIZEN:REPLY`, `OUTBOX:FAILED` | Không ghi nội dung tin hay số nhận (quy tắc 2, 3); lỗi gửi là mã lỗi (quy tắc 8) |
 | F38 Hộ chưa lên tiếng | #25 | GĐ1 | `HOUSEHOLD:LINK`, `HOUSEHOLD:UNLINK`, `HOUSEHOLD:STATUS`, `HOUSEHOLD:CHECK_REQUESTED`, `HOUSEHOLD:EPISODE_CLOSED` | Hộ chỉ nhắc bằng mã nội bộ; không địa chỉ, không họ tên chủ hộ |
