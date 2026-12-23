@@ -53,6 +53,19 @@ def test_locate_unknown_when_no_address(resolver):
     assert loc.lat is None
 
 
+@pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
+@pytest.mark.parametrize(
+    ("tail", "resolution"),
+    [("", LocationResolution.KHONG_RO), (", tọa độ 12.9300, 109.2100", LocationResolution.TOA_DO)],
+    ids=["khong-toa-do", "co-toa-do"],
+)
+def test_locate_district_only_has_no_commune(area_hint, tail, resolution):
+    """F08 T035 (AC-F08-06): chỉ nêu huyện thì không được gắn xã trùng tên huyện, kể cả khi tin có tọa độ."""
+    loc = locate(f"nhà ở huyện Tây Hòa{tail}", AdminResolver(["Đắk Lắk"], area_hint=area_hint))
+    assert loc.resolution == resolution
+    assert (loc.commune_code, loc.commune_name, loc.province_name, loc.old_admin_text) == (None,) * 4
+
+
 def test_locate_commune_level_is_honest(resolver):
     loc = locate("Hòa Thịnh, Tây Hòa, Phú Yên", resolver)
     assert loc.resolution == LocationResolution.XA
