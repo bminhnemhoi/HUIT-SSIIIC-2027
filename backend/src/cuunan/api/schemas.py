@@ -397,6 +397,17 @@ class DataRequestOut(Strict):
     done_overdue: bool
 
 
+class ContactReveal(Strict):
+    """Số của người báo trên thẻ nhiệm vụ (F15 data-model mục 5); mỗi lần xem có một bản ghi ``CONTACT:XEM``.
+
+    ``sender_kind``: số này của người gặp nạn hay của người thân báo hộ, để đội biết mình đang gọi cho ai."""
+
+    card_id: str
+    phone: str
+    sender_kind: SenderKind
+    valid_until: datetime
+
+
 class DataRequestContactOut(Strict):
     """Số thật để người chỉ huy gọi lại người phản ánh; mỗi lần xem có một bản ghi ``DSR:CONTACT_REVEALED``."""
 

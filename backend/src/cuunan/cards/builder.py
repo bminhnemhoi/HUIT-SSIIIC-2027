@@ -150,6 +150,29 @@ def update_card(card: TaskCard, inc: Incident, now: datetime) -> TaskCard:
     )
 
 
+def revoked_notice(card: TaskCard) -> TaskCard:
+    """Thẻ đã thu hồi như đội cũ còn được thấy: mã phiếu, lý do, giờ. Nhà ở đâu, có ai, cần gì thì không (FR-007)."""
+    return card.model_copy(
+        update={
+            "lat": None,
+            "lon": None,
+            "plus_code": None,
+            "address_new": None,
+            "address_old": None,
+            "raw_place_text": None,
+            "rationale_vi": None,
+            "people_count": None,
+            "people_carried": None,
+            "vulnerable": [],
+            "hazards": [],
+            "households": [],
+            "support_teams": [],
+            "changed_fields": [],
+            "route_ref": None,
+        }
+    )
+
+
 def revoke_card(card: TaskCard, reason: str, now: datetime) -> TaskCard:
     return TaskCard.model_validate(
         {

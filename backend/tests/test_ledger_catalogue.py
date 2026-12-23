@@ -84,6 +84,7 @@ CATALOGUE = frozenset(
         "CARD:TAO",  # F15 GĐ1 (#87): thẻ nhiệm vụ tạo khi chỉ huy duyệt
         "CARD:CAP_NHAT",  # F15 GĐ1: thẻ đổi nội dung, tăng phiên bản
         "CARD:THU_HOI",  # F15 GĐ1: thẻ thu hồi khi đổi đội hay sự vụ xong
+        "CONTACT:XEM",  # F15 T018 (AC-F15-03): mỗi lần xem số liên lạc trên thẻ
         # bổ sung 17/12/2026 theo lượt quét tĩnh toàn bộ mã (test_every_action_in_the_code_is_catalogued)
         "MSG:DUPLICATE",
         "MSG:IDEMPOTENCY_MISMATCH",

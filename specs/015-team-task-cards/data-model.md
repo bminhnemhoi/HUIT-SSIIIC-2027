@@ -79,15 +79,17 @@ Trường quan trọng để tăng `version` của thẻ: `lat`, `lon`, `plus_co
 | `CARD:CAP_NHAT` | hệ thống | `card_id`, `version`, `changed_fields` | trường quan trọng đổi |
 | `CARD:THU_HOI` | người hoặc hệ thống gây ra | `card_id`, `reason` | sự vụ rời đội, xong, hoặc chỉ huy hủy |
 | `TEAM:DA_TOI` | đội trưởng (`human`, mã người, `doi_truong`) | `incident_id`, `team_id`, `arrived_at` | thao tác `da_toi` |
-| `CONTACT:XEM` | người xem | `card_id`, `contact_ref` | mỗi lần xem số |
+| `CONTACT:XEM` | người xem | `card_id`, `report_id` | mỗi lần xem số, ghi trước khi trả số |
 | `AUTH:TU_CHOI` | người gọi | theo F26, `reason = "phạm vi đội"` | đội khác thao tác hoặc xem số |
 
 Ba nút có sẵn vẫn ghi bản ghi chuyển trạng thái như hiện nay (`center.py:198`, `_walk`). Không bản ghi nào chứa số điện
-thoại hay địa chỉ thô; chỉ `contact_ref` và mã (AC-F15-13).
+thoại hay địa chỉ thô, chỉ có mã (AC-F15-13). `CONTACT:XEM` không ghi `contact_ref` như bản 10/12: F02 không cho khóa liên
+lạc vào nhật ký, vì nhật ký không xóa được mà khóa nối được các tin của cùng một người.
 
 ## 5. Xem số liên lạc (GĐ1)
 
-`ContactReveal`: `card_id`, `phone` (dạng chuẩn từ `PiiVault.reveal`), `valid_until` (5 phút [Mục tiêu]). Chỉ trả cho đội
+`ContactReveal`: `card_id`, `phone` (dạng chuẩn từ `PiiVault.reveal`), `sender_kind` (số của người gặp nạn hay người thân,
+bổ sung 23/12/2026), `valid_until` (5 phút [Mục tiêu]). Chỉ trả cho đội
 trưởng có `team_id` trùng `assigned_team_id`, sự vụ ở `ASSIGNED` hoặc `EN_ROUTE`, thẻ `hieu_luc`; hoặc cho `truc_xa`,
 `chi_huy`. Không đi qua luồng sự kiện, không lưu ở trình duyệt.
 

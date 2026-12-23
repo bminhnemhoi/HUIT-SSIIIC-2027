@@ -27,6 +27,8 @@ Các dòng của F26 (theo ma trận ở spec):
 | `plan.propose` | `truc_xa`, `chi_huy` | `xa_minh` |
 | `plan.decide` | `chi_huy` | `xa_minh` |
 | `team.update` | `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong` |
+| `card.read` (F15 T007, bổ sung 23/12/2026): thẻ nhiệm vụ của một đội | `truc_xa`, `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong`; còn lại `xa_minh` |
+| `card.contact` (F15 T018, bổ sung 23/12/2026): xem số liên lạc trên thẻ; `doi_truong` phải đăng nhập | `truc_xa`, `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong`; còn lại `xa_minh` |
 | `ledger.read`, `outbox.read` | `truc_xa`, `chi_huy`, `quan_tri` | `tat_ca` |
 | `ledger.verify_export` (F02, nội bộ) | `chi_huy`, `quan_tri` | `tat_ca` |
 | `report.draft` | `truc_xa`, `chi_huy`, `quan_tri` | `xa_minh` |

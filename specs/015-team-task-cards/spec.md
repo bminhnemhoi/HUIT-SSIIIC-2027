@@ -319,7 +319,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 |---|---|---|---|
 | AC-F15-01 | Một phần | `backend/tests/test_task_cards.py::test_card_created_once_after_approval` (cập nhật 23/12, Claude, Minh chưa rà) | T023, T024: gửi thẻ qua kênh đội |
 | AC-F15-02 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F15-03 | Một phần | `backend/tests/test_contact_visibility.py::test_other_team_never_sees_contact`; `backend/tests/test_api.py::test_post_message_and_ticket` (cập nhật 23/12, Claude, Minh chưa rà) | T016, T018: đội được giao xem số |
+| AC-F15-03 | Đạt | `backend/tests/test_contact_assigned_team.py::test_other_team_cannot_see_contact`; `backend/tests/test_team_cards_api.py::test_other_team_is_refused_and_recorded`; `backend/tests/test_contact_visibility.py::test_other_team_never_sees_contact` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-04 | Đạt | `backend/tests/test_task_cards.py::test_no_card_when_blocked`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-05 | Đạt | `backend/tests/test_task_card_idempotency.py::test_rerun_keeps_one_card` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-06 | Đạt | `backend/tests/test_task_card_updates.py::test_card_shows_changed_fields` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -327,8 +327,8 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F15-08 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội về "sẵn sàng"); `backend/src/cuunan/service/center.py:751-752` | — |
 | AC-F15-09 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-10 | Đạt | `backend/tests/test_team_arrived.py::test_double_tap_once`; `backend/tests/test_team_arrived.py::test_wrong_state_message_vi` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F15-11 | Chưa | `backend/src/cuunan/service/center.py:734-739` (chỉ kiểm vai trò và đội của sự vụ, chưa kiểm người bấm thuộc đội) | T017, T019 (GĐ1, cần F26) |
-| AC-F15-12 | Chưa | — | T016, T018 (GĐ1) |
+| AC-F15-11 | Đạt | `backend/tests/test_team_scope_buttons.py::test_other_team_leader_cannot_accept` (chế độ đăng nhập; ở chế độ demo đội là do người gọi tự khai) (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-12 | Đạt | `backend/tests/test_contact_assigned_team.py::test_old_team_loses_contact`; `backend/tests/test_team_cards_api.py::test_revoked_card_is_only_a_notice` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-13 | Đạt | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (nhật ký không chứa số điện thoại) | — |
 | AC-F15-14 | Đạt | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route`; `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-15 | Đạt | `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -343,9 +343,9 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 |---|---|
 | Sau khi chỉ huy duyệt, sự vụ sang `ASSIGNED`, đội chuyển sang "đang làm nhiệm vụ", người dân nhận tin báo đội đã được phân công | **Chưa có "thẻ nhiệm vụ" như một đối tượng riêng gửi cho đội.** Đội chưa nhận được tọa độ, Plus Code, địa chỉ cũ và mới, nhóm dễ tổn thương, tuyến hay liên lạc |
 | Ba nút cập nhật của đội: Nhận → `EN_ROUTE`; Đã đưa ra an toàn → `RESOLVED`; Không tiếp cận được → `BLOCKED` rồi về `TRIAGED` để phân công lại. Mỗi thao tác có bản ghi nhật ký; chỉ đội trưởng hoặc chỉ huy được bấm | **Chưa có nút và sự kiện "Đã tới"** |
-| Kiểm tra sự vụ có đúng đang giao cho đội được nêu | **Chưa kiểm người bấm có thuộc đúng đội đó.** Mọi tài khoản đội trưởng đều cập nhật được nhiệm vụ của mọi đội |
+| Kiểm tra sự vụ có đúng đang giao cho đội được nêu | Đã có từ F26 T010 ở chế độ đăng nhập: đội lấy từ tài khoản. Ở chế độ demo đội là do người gọi tự khai |
 | Plus Code đọc được khi người dân gửi mã vào; có sẵn hàm mã hóa tọa độ thành Plus Code (`backend/src/cuunan/geo/pluscode.py`); trường `plus_code` có trong `Location` | Hàm mã hóa chưa được dùng để đưa Plus Code lên thẻ; dữ liệu sự vụ trả về cho giao diện chưa có Plus Code |
-| Số điện thoại nằm ở kho riêng, mọi nơi chỉ thấy `contact_ref`; giao diện chỉ biết "có liên lạc hay không" | Chưa có đường cho **đội được giao** xem số liên lạc; chưa có kiểm thử khẳng định đội khác không thấy |
+| Số điện thoại nằm ở kho riêng, mọi nơi chỉ thấy `contact_ref`; giao diện chỉ biết "có liên lạc hay không" | Máy chủ đã có `GET /api/cards/{card_id}/contact` (T018, 23/12/2026); còn nút "Xem số" trên trang hiện trường (T020) |
 | Trang "Hiện trường" trên giao diện web có nút Nhận, báo an toàn, không tiếp cận được | Chưa có khóa idempotency khi gửi thẻ; chưa gửi qua kênh nhắn tin (phụ thuộc F05) |
 
 **Phát hiện chéo cho F16 (Tiến).** Mẫu tin gửi người dân lúc giao đội đang hứa "dự kiến tới trong khoảng N phút" ngay khi đội được phân công, trước khi đội bấm Nhận. Hiến pháp nguyên tắc XII quy định tin gửi người dân "không hứa giờ đến khi đội chưa lên đường". F15 quy định thời điểm (FR-010); nội dung mẫu thuộc F16.

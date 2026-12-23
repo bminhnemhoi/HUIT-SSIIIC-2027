@@ -29,7 +29,12 @@ Thân yêu cầu `TeamAction` (data-model.md mục 2).
 Trả danh sách `TaskCard` có `status = hieu_luc` của đội, mới nhất trước; tham số `include_revoked=true` thêm thẻ đã thu
 hồi trong 24 giờ [Mục tiêu] để đội cũ thấy thông báo thu hồi. Không thẻ nào chứa số điện thoại.
 
-Quyền: đội trưởng của đúng đội; `truc_xa`, `chi_huy` xem mọi đội. Đội khác: 403 `TEAM:KHONG_DUNG_DOI`.
+Quyền: đội trưởng của đúng đội; `truc_xa`, `chi_huy` xem mọi đội, trong xã của tài khoản. Đội khác: 403
+`TEAM:KHONG_DUNG_DOI`, ghi `AUTH:TU_CHOI`. Đội không có trong danh sách: 404. Ở chế độ demo điểm đọc này không xét vai, như
+`GET /api/incidents`.
+
+Thẻ đã thu hồi trả cho đội trưởng chỉ còn mã phiếu, mức, lý do và giờ; vị trí, địa chỉ, số người, nhóm dễ tổn thương, loại
+nguy hiểm và danh sách hộ để trống, vì đội không còn việc ở đó (FR-007). Bàn trực thấy thẻ đầy đủ.
 
 ## 3. `GET /api/cards/{card_id}/contact` (mới, GĐ1)
 
@@ -37,11 +42,18 @@ Trả `ContactReveal` (data-model.md mục 5) và ghi một bản ghi `CONTACT:X
 
 | Mã | Khi nào |
 |---|---|
-| 200 | được phép và sự vụ có liên lạc |
-| 403 | đội khác, đội cũ sau phân công lại, hoặc sự vụ không ở `ASSIGNED`, `EN_ROUTE`; ghi `AUTH:TU_CHOI` |
-| 404 | sự vụ không có liên lạc: `message_vi` "Người báo không để lại số. Gọi bàn trực để được hỗ trợ." |
+| 200 | được phép và sự vụ có số gọi được; kèm `Cache-Control: no-store` |
+| 401 | chưa có danh tính |
+| 403 `CONTACT:CAN_DANG_NHAP` | đội trưởng ở chế độ demo: đội là do người gọi tự khai nên không trả số; ghi `AUTH:TU_CHOI` |
+| 403 `CONTACT:SAI_DOI` | đội trưởng của đội khác, kể cả đội hỗ trợ; ghi `AUTH:TU_CHOI` |
+| 403 `CONTACT:THE_THU_HOI` | đội cũ sau phân công lại, hoặc sự vụ không còn ở `ASSIGNED`, `EN_ROUTE`; ghi `AUTH:TU_CHOI` |
+| 404 `CONTACT:KHONG_CO_SO` | sự vụ không có số: `message_vi` "Người báo không để lại số. Gọi bàn trực để được hỗ trợ." |
+| 404 | không có thẻ này |
 
-Ở GĐ0 điểm vào này không tồn tại; trang hiện trường ghi "Gọi qua bàn trực".
+Hai giới hạn "đúng đội" và "đang làm" áp cho đội trưởng; `truc_xa`, `chi_huy` xem được trong phạm vi xã. `quan_tri` không xem
+được. Sự vụ có nhiều người báo thì trả số của chính người gặp nạn trước, rồi tới tin mới nhất; `sender_kind` nói số đó của ai.
+
+Trang hiện trường hiện nút "Xem số" khi đội trưởng đã đăng nhập; ở chế độ demo hiện "Gọi qua bàn trực" (T020).
 
 ## 4. `POST /api/cards/{card_id}/households/{household_id}/checked` (mới, GĐ1)
 
