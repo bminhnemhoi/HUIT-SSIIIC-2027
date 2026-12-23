@@ -46,6 +46,25 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
 - **Bị loại**: so tập khóa thôn rời nhau (chặn nhầm hai cách viết của cùng thôn); chặn cứng khi khác người
   (mất cặp vợ chồng cùng báo).
 
+## R2b — Chỉ so lời của người gửi (24/12/2026)
+
+- **Lỗi đã gặp**: bộ gộp chỉ đọc ô nội dung. Ba trường hợp làm mất một hộ, tái hiện được trên khung trước khi sửa:
+  - hai nhà khác thôn cùng bấm nút "Mắc kẹt, không ra được": điểm 0,75 (cùng xã, văn bản giống 1,00), tự gộp;
+  - hai người lạ gửi tin thoại hệ thống không tải được: nhãn "[Tin thoại không tải được]" giống nhau 1,00, điểm 0,60, tự
+    gộp dù không biết ai ở đâu;
+  - một số báo hai nhà ở hai thôn, tên thôn nằm ở ô địa chỉ: coi là "tin cập nhật", nhà thứ hai biến mất.
+- **Quyết định**:
+  - độ giống văn bản và dấu nghĩa chỉ tính trên lời của người gửi (`cuunan.nlp.own_words`): bỏ nhãn trong ngoặc vuông và
+    câu bấm sẵn của biểu mẫu. Một kiểm thử so danh sách câu bấm sẵn với tệp giao diện;
+  - khóa hộ đọc cả ô địa chỉ; ô này không tính vào độ giống văn bản, vì hai nhà cùng xã có địa chỉ gần giống nhau;
+  - đủ ngưỡng gộp mà không có khóa nào hẹp hơn thôn và quá ít lời để so thì gắn cờ;
+  - chưa rõ xã mà chỉ trùng tên thôn thì gắn cờ, vì xã nào cũng có "thôn 3".
+- **Đo**: S1 (tập phát triển) không đổi số nào; S3 (hiệu chuẩn) thấy thêm một tin trùng qua cờ (8 tin sót thay vì 9),
+  precision và recall gộp giữ nguyên. Hai kịch bản không có tin nào dùng ô địa chỉ hay nút bấm, nên chúng không đo được
+  phần lỗi vừa sửa; bằng chứng là kiểm thử.
+- **Bị loại**: ghép ô địa chỉ vào nội dung rồi so chung (hai nhà "xã Hòa Thịnh" thành giống nhau); bỏ hẳn độ giống văn
+  bản (mất tin chia sẻ lại nguyên văn).
+
 ## R3 — Luật cùng số liên lạc (issue #13 mục 6.2)
 
 - **Quyết định**: cùng số liên lạc không còn là điểm 1,0 vô điều kiện, và tự nó không phải lý do gộp.
