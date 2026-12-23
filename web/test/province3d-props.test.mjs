@@ -4,7 +4,7 @@ import test from "node:test";
 import { parseHouses } from "../src/components/province3d/data.ts";
 import { STRIP_M, bundStrips, lot, paddyGlsl } from "../src/components/province3d/ground-paddy.ts";
 import { buildPaths } from "../src/components/province3d/ground-path.ts";
-import { PROPS, depthsAt, housesAround, parseProps, placeDebris, yardMaker } from "../src/components/province3d/ground-props.ts";
+import { PROPS, depthsAt, housesAround, parseProps, placeDebris, roadsAround, tuftMaker, yardMaker } from "../src/components/province3d/ground-props.ts";
 import { parseNet } from "../src/components/province3d/network.ts";
 import { HALF_WIDTH, resample } from "../src/components/province3d/roads.ts";
 
@@ -35,7 +35,8 @@ test("rác nằm dọc mép nước của đúng ngày đang xem và không nằ
     const atEdge = rows.filter((r) => Math.abs(r.x - (edge - 14)) < 26);
     assert.ok(rows.length > 60, `ngày ${time}: chỉ có ${rows.length} món`);
     assert.ok(atEdge.length / rows.length > (time ? 0.6 : 0.8), `ngày ${time}: ${atEdge.length}/${rows.length} món ở mép nước`);
-    for (const r of rows) assert.ok(!near.inside(r.x, r.y, 0.4) && r.kind >= 0 && r.kind < 13);
+    for (const r of rows) assert.ok(!near.inside(r.x, r.y, 0.4) && (r.kind < 13 || PROPS[r.kind].name === "litter"));
+    assert.ok(rows.some((r) => PROPS[r.kind].name === "litter"), "không có thảm rác");
   }
 });
 
@@ -44,6 +45,15 @@ test("đất chưa từng ngập thì không có rác; độ sâu đọc đúng 
   const near = housesAround(house);
   assert.equal(placeDebris(site, near, 400, 0, 150, 0, 0).length, 0);
   assert.deepEqual(depthsAt(site, -100, 0).map((d) => Math.round(d * 10) / 10), [1, 0, 0]);
+});
+
+test("nhớ lại cụm rác thì kết quả không đổi khi mắt đã đi nơi khác", () => {
+  const site = slope();
+  const near = housesAround(house);
+  const known = new Map();
+  placeDebris(site, near, 0, 0, 300, 0, 0, new Map(), known);
+  assert.ok(known.size > 100);
+  assert.deepEqual(placeDebris(site, near, 30, 40, 300, 0, 0, new Map(), known), placeDebris(site, near, 30, 40, 300, 0, 0));
 });
 
 test("tệp mẫu có đủ đồ vật, đúng cỡ và nhẹ", () => {
@@ -69,11 +79,13 @@ test("chuối và hàng rào không đè lên nhà, không chắn đường", ()
   const key = (x, y) => `${Math.floor(x / 10)}:${Math.floor(y / 10)}`;
   for (const e of net.edges) if (!e.bridge) for (const [x, y] of resample(e.pts, 2)) road.set(key(x, y), [...(road.get(key(x, y)) ?? []), [x, y, HALF_WIDTH[e.rank]]]);
   let [rows, onRoad] = [0, 0];
+  const kinds = new Set();
   for (let i = 0; i < paths.n; i += 7)
     for (const r of make(i)) {
       rows++;
+      kinds.add(PROPS[r.kind].name);
       // Hàng rào dài 3 m từ gốc: xét cả hai đầu và giữa.
-      for (const t of PROPS[r.kind].name === "fence" ? [0, 1.5, 3] : [0]) {
+      for (const t of ["fence", "wall", "rail"].includes(PROPS[r.kind].name) ? [0, 1.5, 3] : [0]) {
         const [x, y] = [r.x + Math.cos(r.angle) * t, r.y + Math.sin(r.angle) * t];
         assert.ok(!near.inside(x, y, 0.2));
         let hit = false;
@@ -83,6 +95,7 @@ test("chuối và hàng rào không đè lên nhà, không chắn đường", ()
     }
   assert.ok(rows > 1500, `${rows}`);
   assert.equal(onRoad, 0);
+  assert.deepEqual([...kinds].sort(), ["banana", "fence", "hay", "jar", "rail", "wall"]);
 });
 
 test("khóm lúa dọc bờ: CPU và shader dùng chung một phép băm và một cách chia thửa", () => {
@@ -113,4 +126,27 @@ test("khóm lúa dọc bờ: CPU và shader dùng chung một phép băm và m�
     assert.ok(Math.abs(edge - 1.02) < 0.08, `cách bờ ${edge}`);
   }
   assert.equal(STRIP_M, 1.5);
+});
+
+test("bụi cỏ chỉ mọc ở bãi cỏ và chân tường, không lên đường, không vào nhà, không vào ruộng", () => {
+  const meta = JSON.parse(read("dong-hoa/meta.json"));
+  const houses = parseHouses(buffer(read("dong-hoa/houses.bin")), meta);
+  const net = parseNet(JSON.parse(read("dong-hoa/net.json")), meta);
+  const near = housesAround(houses);
+  const road = roadsAround(net);
+  const paths = buildPaths(houses, net, meta.extent);
+  // Ruộng ở nửa đông, cỏ ở nửa tây quanh căn nhà đầu tiên.
+  const [hx, hy] = [houses.x[0], houses.y[0]];
+  const make = tuftMaker(houses, paths, near, road, (x) => (x < hx ? 1 : 2), meta.extent);
+  const [tx, ty] = [Math.floor(hx / 24), Math.floor(hy / 24)];
+  const rows = [];
+  for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) rows.push(...make(tx + a, ty + b));
+  assert.ok(rows.length > 200, `${rows.length}`);
+  assert.ok(rows.some((r) => PROPS[r.kind].name === "rocks"), "không có đá");
+  for (const r of rows) {
+    assert.ok(["tuft", "rocks"].includes(PROPS[r.kind].name), PROPS[r.kind].name);
+    assert.ok(!near.inside(r.x, r.y, 0.1) && !road(r.x, r.y, 0.3));
+  }
+  // Ở phía ruộng chỉ còn cỏ chân tường.
+  for (const r of rows.filter((r) => r.x > hx + 30)) assert.ok(near.inside(r.x, r.y, 0.6), `cỏ mọc giữa ruộng tại ${r.x}, ${r.y}`);
 });

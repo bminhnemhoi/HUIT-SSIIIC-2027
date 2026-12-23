@@ -123,6 +123,8 @@ export function bundStrips(cx: number, cy: number, r: number): Strip[] {
   const [px, py] = [C * cx - S * cy + bx, S * cx + C * cy + by];
   const line = (row: number) => row * ROW_M + (lot(row, 3) - 0.5) * 7;
   const put = (x: number, y: number, dx: number, dy: number, row: number) => {
+    // Phép đổi gần như giữ nguyên khoảng cách (bờ cong lệch chừng 2 m): dải ở xa thì bỏ ngay, khỏi giải độ cong.
+    if (Math.abs(x - px) > r * 1.1 + 4 || Math.abs(y - py) > r * 1.1 + 4) return;
     const col = Math.floor(x / LOT_M + lot(row, 7));
     const [ax, ay] = unplot(x, y);
     if ((ax - cx) ** 2 + (ay - cy) ** 2 > r * r) return;

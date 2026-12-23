@@ -10,7 +10,7 @@ Lớp thứ năm là tán lúa chín nhìn từ trên xuống, tự dựng bằn
 
   python data/tools/build_mat_dat_3d.py <thư mục ảnh>
 Ra web/public/geo3d/vat-lieu/mat-dat.webp: mỗi hàng một vật liệu (thứ tự LAYERS, khớp LAND trong ground.ts), bốn cột ảnh xám
-1024 px: pháp tuyến x, pháp tuyến y, độ sáng chia trung bình, độ phủ (cỏ dày, đất sáng...). Web gộp bốn cột thành một ảnh RGBA nên
+512 px: pháp tuyến x, pháp tuyến y, độ sáng chia trung bình, độ phủ (cỏ dày, đất sáng...). Web gộp bốn cột thành một ảnh RGBA nên
 mỗi vật liệu chỉ phải đọc một lần.
 """
 
@@ -103,5 +103,9 @@ def rice() -> np.ndarray:
 
 if __name__ == "__main__":
     grey = np.concatenate([*(pack(Path(sys.argv[1]), name) for name in LAYERS), rice()])
-    Image.fromarray((grey * 255 + 0.5).astype(np.uint8)).convert("RGB").save(OUT, quality=80, method=6)
+    # Ở mức phóng gần nhất một điểm ảnh màn hình còn rộng hơn 3 cm, nên ô 512 là đủ nét mà nhẹ bằng một phần tư. Gộp 2x2 sau khi
+    # dựng: ô nào cũng bắt đầu ở bội của SIDE nên không lẫn sang ô bên cạnh.
+    h, w = grey.shape
+    grey = grey.reshape(h // 2, 2, w // 2, 2).mean((1, 3))
+    Image.fromarray((grey * 255 + 0.5).astype(np.uint8)).convert("RGB").save(OUT, quality=82, method=6)
     print(OUT.name, grey.shape[::-1], OUT.stat().st_size // 1024, "KB")

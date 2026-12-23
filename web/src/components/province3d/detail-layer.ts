@@ -425,6 +425,17 @@ export function createDetailLayer(
   groundGeo.setIndex(groundIndex);
   groundGeo.setDrawRange(0, 0);
   const groundMesh = add(groundGeo, groundMat, null, -1);
+  // Chương trình mặt đất dài, card mất gần một giây mới liên kết xong. Để nó biên dịch ở nền, đất hiện sau, trang không đứng hình.
+  let groundBuilt: "not" | "building" | "done" = "not";
+  const buildGround = (renderer: WebGLRenderer) => {
+    groundBuilt = "building";
+    groundMesh.visible = true;
+    const done = () => {
+      groundBuilt = "done";
+      onReady();
+    };
+    renderer.compileAsync(groundMesh, new Camera(), scene).then(done, done);
+  };
 
   const sunCam = new OrthographicCamera();
   const castCam = new Camera();
@@ -596,7 +607,8 @@ export function createDetailLayer(
       }
       flat.visible = deck.visible = eye.z < 2600;
       const on = far < FAR_M;
-      groundMesh.visible = on;
+      if (on && groundBuilt === "not") buildGround(renderer);
+      groundMesh.visible = on && groundBuilt === "done";
       const started = performance.now();
       const idle = () => {
         while (waiting.length && performance.now() - started < IDLE_MS) {

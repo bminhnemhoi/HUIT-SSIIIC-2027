@@ -16,7 +16,7 @@ import { COMMON } from "./shaders";
 /** Thứ tự hàng trong mat-dat.webp, khớp LAYERS của build_mat_dat_3d.py. */
 export const LAND = { grass: 0, packed: 1, soil: 2, silt: 3, rice: 4 } as const;
 const LAYERS = 5;
-const SIDE = 1024;
+const SIDE = 512;
 /** Ảnh nền thu còn một nửa: vẫn hơn độ nét 10 m của nguồn, mà chỉ tốn 16 MB bộ nhớ đồ họa. */
 const BASE_SCALE = 0.5;
 
@@ -156,7 +156,10 @@ void main() {
   float bare = 1.0 - grassy - rice.cover;
   if (bare > 0.02) {
     vec4 s = open > 0.55 ? land(q, dx, dy, 20.0, ${layer(LAND.soil)}, pick) : land(q, dx, dy, 15.0, ${layer(LAND.packed)}, pick);
-    vec3 earth = mix(vec3(0.40, 0.315, 0.215), vec3(0.62, 0.53, 0.40), clamp(L * 0.9 + (s.a - 0.5) * 0.24, 0.0, 1.0));
+    vec3 earth = mix(vec3(0.30, 0.232, 0.155), vec3(0.50, 0.415, 0.30), clamp(L * 0.9 + (s.a - 0.5) * 0.34, 0.0, 1.0));
+    // Sân đất thật loang lổ: mảng còn ẩm sẫm màu, mảng cỏ bò và rêu.
+    earth *= 1.0 - 0.30 * smoothstep(0.50, 0.74, mid * 0.65 + big * 0.35);
+    earth = mix(earth, vec3(0.175, 0.195, 0.085) * (0.6 + 0.8 * s.a), smoothstep(0.54, 0.72, some.b * 0.6 + big * 0.4) * 0.7 * (1.0 - open));
     // Quanh nhà: đất nện xen sân xi măng, khe ô 3 m chỉ có trên xi măng.
     float paved = smoothstep(0.50, 0.58, big * 0.55 + mid * 0.25 + L * 0.35) * (1.0 - veg) * (1.0 - open);
     vec2 cut = abs(fract(q / 3.0) - 0.5);
@@ -164,7 +167,7 @@ void main() {
     vec3 slab = vec3(mix(0.44, 0.60, smoothstep(0.2, 0.85, L))) * vec3(1.03, 1.0, 0.94) * (1.0 - 0.22 * seam) * (0.86 + 0.28 * mid);
     if (trail > 0.01) {
       // Đất nện sáng màu, vệt bánh sẫm và lõm, sỏi lộ rõ hơn chỗ khác.
-      vec3 trod = mix(vec3(0.62, 0.50, 0.345), vec3(0.86, 0.72, 0.525), clamp(0.25 + mid * 0.5 + (s.a - 0.5) * 0.4, 0.0, 1.0));
+      vec3 trod = mix(vec3(0.50, 0.40, 0.272), vec3(0.72, 0.60, 0.43), clamp(0.25 + mid * 0.5 + (s.a - 0.5) * 0.4, 0.0, 1.0));
       earth = mix(earth, trod * (1.0 - 0.46 * rut), trail);
       paved *= 1.0 - trail;
       slope += side * sign(off) * ((abs(off) - 0.52) / 0.17) * rut * 1.0 * clamp(1.5 - px / 0.12, 0.25, 1.0);
@@ -325,8 +328,9 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
   };
   const paths = loadPaths();
   const [base, field] = [loadBase(), loadField()];
-  /** Điểm này shader có vẽ lúa không: đất trồng trọt và ảnh vệ tinh thấy xanh. Chỉ đọc ảnh khi có nơi cần, vì tốn chừng 12 MB. */
-  const paddies = () => Promise.all([base, field]).then(() => {
+  /** Shader đang vẽ gì tại một điểm: 0 đất trống, 1 cỏ (ảnh vệ tinh thấy xanh), 2 lúa (xanh và là đất trồng trọt). Chỉ đọc ảnh khi có
+   * nơi cần, vì tốn chừng 12 MB. */
+  const cover = () => Promise.all([base, field]).then(() => {
     if (abort.signal.aborted) return null;
     const [crop, photo] = [readable(uniforms.uField.value.image as ImageBitmap), readable(uniforms.uBase.value.image as ImageBitmap)];
     const box = uniforms.uBaseBox.value;
@@ -337,9 +341,9 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
     };
     return (x: number, y: number) => {
       const [i, j] = [at(crop, x, y), at(photo, x, y)];
-      if (i < 0 || j < 0 || crop.data[i] < 160) return false;
+      if (j < 0) return 0;
       const [r, g, b] = photo.data.subarray(j, j + 3);
-      return g - Math.max(r * 0.97, b) > 4;
+      return g - Math.max(r * 0.97, b) <= 4 ? 0 : i >= 0 && crop.data[i] >= 160 ? 2 : 1;
     };
   });
   for (const job of [loadLand(), base, field, paths]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
@@ -347,7 +351,7 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
     uniforms,
     /** Các lối mòn, có sau khi tính xong; null nếu cảnh đã đóng. */
     paths,
-    paddies,
+    cover,
     dispose() {
       abort.abort();
       for (const t of [none, ...(["uLand", "uBase", "uField", "uPathGrid", "uPathSeg"] as const).map((k) => uniforms[k].value)]) (t as Texture).dispose();
