@@ -115,7 +115,7 @@ giữ tập cặp sự vụ không gắn cờ lại (cặp đã tách, cặp đ�
 
 | `action` | `actor_kind` | `actor_id` | `incident_id` | `payload` |
 |---|---|---|---|---|
-| `MERGE` (đã có) | `SYSTEM` (GĐ1: `MODEL` khi do phân xử) | `hop-nhat` | sự vụ được gộp vào | `msg_id`, `score`, `reasons`; GĐ1 thêm `source`, `changed` (trường bị đổi), `model_version` khi có |
+| `MERGE` (đã có) | `SYSTEM` (mô hình không bao giờ gộp: Vai A quyết ngày 23/12/2026, F09 research Q2) | `hop-nhat` | sự vụ được gộp vào | `msg_id`, `score`, `reasons`; GĐ1 thêm `changed` (trường bị đổi) |
 | `DEDUP_FLAG` (mới) | `SYSTEM` | `hop-nhat` | sự vụ mới | `msg_id`, `other_incident_id`, `score`, `kind`, `reasons` |
 | `SPLIT` (mới) | `HUMAN` | danh tính người | sự vụ gốc | `report_id`, `new_incident_id`, `new_ticket_code`, `reason`, `role`, `origin_kept_location` |
 | `MANUAL_MERGE` (mới, GĐ1) | `HUMAN` | danh tính người | sự vụ giữ lại | `absorbed_incident_id`, `absorbed_ticket_code`, `moved_report_ids`, `reason`, `role` |
