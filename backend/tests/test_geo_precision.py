@@ -1,11 +1,11 @@
 """F08 T013, T016: bán kính bất định theo nguồn tọa độ (specs/008-admin-unit-location/data-model.md mục 3)."""
 
 import pytest
-from cuunan.geo.precision import CENTROID_UNCERTAINTY_FLOOR_M, POINT_UNCERTAINTY_M, is_precise, uncertainty_m
 
 from cuunan.domain.enums import LocationResolution as R
 from cuunan.domain.models import Location
 from cuunan.geo import AdminResolver, locate
+from cuunan.geo.precision import CENTROID_UNCERTAINTY_FLOOR_M, POINT_UNCERTAINTY_M, is_precise, uncertainty_m
 
 RADIUS_M = 800  # dedup_radius_m mặc định
 
