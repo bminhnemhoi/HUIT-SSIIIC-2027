@@ -191,6 +191,10 @@ export interface IncidentRequest {
   source: ResultSource;
   model_version: string;
   has_contact: boolean;
+  /** F05: tin từ máy chủ bot hay cổng SMS giả lập, hiện nhãn "mô phỏng". Danh sách và backend cũ không gửi. */
+  simulated?: boolean;
+  /** F05: tin có tệp thoại đính kèm. */
+  has_voice?: boolean;
   /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
   text?: string | null;
 }

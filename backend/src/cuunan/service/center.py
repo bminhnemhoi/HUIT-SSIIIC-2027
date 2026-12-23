@@ -189,7 +189,7 @@ from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundarie
 from cuunan.geo.routing import Router
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
 from cuunan.geo.service import build_geo_service
-from cuunan.intake.models import TICKET_ALPHABET, IntakeReceipt
+from cuunan.intake.models import TICKET_ALPHABET, UNREADABLE_TEXT, IntakeReceipt
 from cuunan.intake.queue import IntakeFailure, IntakeItem, IntakeQueue
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
@@ -231,6 +231,7 @@ from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
+from cuunan.store.audio import AUDIO_REF, AudioVault
 from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open_checkpointer
 from cuunan.store.media import VN_TZ
 from cuunan.triage import sort_key, triage
@@ -508,10 +509,10 @@ def _template_version(template_id: str) -> dict[str, int]:
     return {"template_version": tpl.version} if tpl is not None else {}
 
 
-def _data_request_view(request: DataSubjectRequest, now: datetime) -> dict[str, Any]:
+def _data_request_view(request: DataSubjectRequest, now: datetime, has_phone: bool) -> dict[str, Any]:
     """Một dòng của hàng phản ánh: không có khóa liên lạc, chỉ cờ có số hay không (contracts/kenh-phan-anh.md mục 3)."""
     view = request.model_dump(mode="json", exclude={"contact_ref"})
-    view["has_contact"] = request.contact_ref is not None
+    view["has_contact"] = has_phone
     view["reply_overdue"] = request.state == DataRequestState.MOI and now > request.reply_due_at
     view["done_overdue"] = (
         request.state != DataRequestState.DA_DONG
@@ -519,6 +520,10 @@ def _data_request_view(request: DataSubjectRequest, now: datetime) -> dict[str, 
         and now > request.done_due_at
     )
     return view
+
+
+def _image_ids(msg: RawMessage) -> tuple[str, ...]:
+    return tuple(a for a in msg.attachments if not a.startswith(AUDIO_REF))
 
 
 def _latest_contact(inc: Incident) -> str | None:
@@ -746,6 +751,10 @@ class CommandCenter:
         self.vault = open_vault(  # phiên mới không giữ dữ liệu cá nhân cũ
             s, wipe=not self.store.restored, contact_key=self._contact_key
         )
+        # Kho bền thì tin thoại cũng phải còn sau khi khởi động lại: có khi nó là toàn bộ lời kêu cứu
+        self.audio = AudioVault(
+            s.state_dir / "audio" if s.store_backend == "sqlite" else None, wipe=not self.store.restored
+        )
         from cuunan.store.media import MediaStore
 
         old_images = getattr(self, "images", None)
@@ -949,7 +958,7 @@ class CommandCenter:
                 "card.revoked", now, {"card_id": card_id, "team_id": card.team_id, "reason": reason}
             )
             return
-        updated = update_card(card, inc, now)
+        updated = update_card(card, inc, now, has_contact=self._has_phone(inc))
         if updated is not card:
             self.store.cards[card_id] = updated
             if updated.version > card.version:
@@ -966,6 +975,9 @@ class CommandCenter:
                     at=now,
                 )
             self._emit_card(updated, now)
+
+    def _has_phone(self, inc: Incident) -> bool:
+        return any(self.vault.has_phone(r.contact_ref) for r in inc.requests)
 
     def _emit_card(self, card: TaskCard, now: datetime) -> None:
         # Luồng SSE GĐ0 chưa giới hạn theo đội. Chỉ thông báo mã và phiên bản.
@@ -1050,6 +1062,10 @@ class CommandCenter:
                 {"field": name, "origin": origin, "model_only": name in claims}
                 for name, origin in self._provenance.get(row["report_id"], {}).items()
             ]
+            msg = self.store.messages.get(row["report_id"])
+            row["simulated"] = msg is not None and msg.simulated
+            row["has_voice"] = msg is not None and any(a.startswith(AUDIO_REF) for a in msg.attachments)
+            row["has_contact"] = msg is not None and self.vault.has_phone(msg.contact_ref)
         # F38 AC-F38-11: sự vụ kiểm tra mang nhãn "Kiểm tra hộ" trên hàng đợi và trỏ về hộ (chỉ mã hộ, không danh tính)
         view["household_check"] = self.households.check_label(inc.incident_id)
         view["area_check"] = self.silence.area_label(inc.incident_id)  # F38 AC-F38-19: "Khảo sát vùng"
@@ -1353,6 +1369,10 @@ class CommandCenter:
         images: Sequence[ImageUpload] = (),
         idempotency_key: str | None = None,
         address: str | None = None,
+        contact_ref: str | None = None,
+        source_ref: str | None = None,
+        audio_refs: Sequence[str] = (),
+        simulated: bool = False,
     ) -> IntakeReceipt | RouteResult | DataRequestReceipt:
         """Lưu tin và cấp mã phiếu trước khi trích xuất (F05 GĐ1, contracts/intake-http.md mục 1); tiến trình nền
         (``IntakeWorker`` gọi ``run_once``) xử lý theo thứ tự nhận. Gửi lặp cùng khóa trả lại biên nhận của lần đầu.
@@ -1361,12 +1381,15 @@ class CommandCenter:
         "15%", mã phiếu) đi qua ``ReplyRouter`` trước hàng đợi và trả ``RouteResult``: không thành tin mới, không gộp.
 
         F28 T073: tin bắt đầu bằng "phan anh" mà bộ quy tắc không thấy mối nguy nào thành phản ánh về dữ liệu cá nhân và
-        trả ``DataRequestReceipt`` (``contracts/kenh-phan-anh.md``)."""
+        trả ``DataRequestReceipt`` (``contracts/kenh-phan-anh.md``).
+
+        ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
+        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
         with self.store.lock:  # RLock: định tuyến và lưu tin là một bước, như ở nhánh gốc
-            routed = self._route_reply(text, channel, phone, idempotency_key)
+            routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
             if routed is not None:
                 return routed
-            request = self._route_data_request(text, channel, phone, idempotency_key)
+            request = self._route_data_request(text, channel, phone, idempotency_key, contact_ref)
             if request is not None:
                 return request
             return self._enqueue(
@@ -1378,7 +1401,15 @@ class CommandCenter:
                 images=images,
                 idempotency_key=idempotency_key,
                 address=address,
+                contact_ref=contact_ref,
+                source_ref=source_ref,
+                audio_refs=audio_refs,
+                simulated=simulated,
             )
+
+    def already_received(self, channel: Channel, idempotency_key: str) -> bool:
+        with self.store.lock:
+            return (channel.value, idempotency_key) in self.store.idempotency
 
     def _enqueue(
         self,
@@ -1391,6 +1422,10 @@ class CommandCenter:
         images: Sequence[ImageUpload] = (),
         idempotency_key: str | None = None,
         address: str | None = None,
+        contact_ref: str | None = None,
+        source_ref: str | None = None,
+        audio_refs: Sequence[str] = (),
+        simulated: bool = False,
     ) -> IntakeReceipt:
         """(Dưới khóa kho) Lưu tin, cấp biên nhận và xếp tin vào hàng của tiến trình nền."""
         accepted = self._accept(
@@ -1402,6 +1437,10 @@ class CommandCenter:
             images=images,
             idempotency_key=idempotency_key,
             address=address,
+            contact_ref=contact_ref,
+            source_ref=source_ref,
+            audio_refs=audio_refs,
+            simulated=simulated,
             wait_for_first=False,
         )
         if isinstance(accepted, IntakeReceipt):
@@ -1411,14 +1450,32 @@ class CommandCenter:
         self.intake_queue.push(item)
         return receipt
 
+    def _contact_of(self, phone: str | None, contact_ref: str | None, in_text: Sequence[str]) -> str | None:
+        """Khóa liên lạc của một tin: số ở ô SĐT, rồi khóa của kênh, rồi số người gửi ghi trong tin.
+
+        Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một contact_ref, làm tin
+        của những người khác nhau bị gộp chắc chắn."""
+        if phone and looks_like_phone(phone):
+            return self.vault.store(phone)
+        if contact_ref is not None:
+            if in_text:
+                self.vault.link_phone(contact_ref, in_text[0])
+            return contact_ref
+        return in_text[0] if in_text else None
+
     def _route_reply(
-        self, text: str, channel: Channel, phone: str | None, idempotency_key: str | None
+        self,
+        text: str,
+        channel: Channel,
+        phone: str | None,
+        idempotency_key: str | None,
+        contact_ref: str | None = None,
     ) -> RouteResult | None:
         """(Dưới khóa kho) Kết quả định tuyến nếu tin là câu trả lời ngắn cho sự vụ mở của chính số này; ``None`` thì
         tin vào cổng tiếp nhận như thường. Bộ nối gửi lại cùng khóa thì nhận lại đúng kết quả lần đầu."""
-        if channel not in _REPLY_CHANNELS or not phone or not looks_like_phone(phone):
+        contact = self._contact_of(phone, contact_ref, ())
+        if channel not in _REPLY_CHANNELS or contact is None:
             return None
-        contact = self.vault.store(phone)
         key = (
             (channel, idempotency_key, contact, hashlib.sha256(text.encode()).hexdigest())
             if idempotency_key
@@ -1438,7 +1495,12 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ F28 T073: kênh phản ánh
     def _route_data_request(
-        self, text: str, channel: Channel, phone: str | None, idempotency_key: str | None
+        self,
+        text: str,
+        channel: Channel,
+        phone: str | None,
+        idempotency_key: str | None,
+        contact_ref: str | None = None,
     ) -> DataRequestReceipt | None:
         """(Dưới khóa kho) Biên nhận nếu tin là phản ánh về dữ liệu cá nhân (contracts/kenh-phan-anh.md mục 1, 2);
         ``None`` thì tin vào cổng tiếp nhận như thường. Tin có bất kỳ mối nguy nào theo bộ quy tắc luôn đi luồng cứu nạn,
@@ -1460,13 +1522,12 @@ class CommandCenter:
         if key is not None and key in self._data_request_receipts:
             return self._data_request_receipts[key]
         redacted, refs = redact_phones(clean, self.vault)
-        contact = (
-            self.vault.store(phone) if phone and looks_like_phone(phone) else (refs[0] if refs else None)
-        )
+        contact = self._contact_of(phone, contact_ref, refs)
         at = self.now()
         related = next((code for code in mentioned_tickets(clean) if self._ticket_issued(code)), None)
         ticket = self._new_ticket()
-        ack_template, ack_vi, ack_sms = self._data_request_ack(ticket, channel, contact)
+        ack = self._data_request_ack(ticket, channel, contact)
+        ack_template = ack.template_id if ack is not None else None
         request = DataSubjectRequest(
             request_id=new_id("dsr"),
             ticket_code=ticket,
@@ -1493,7 +1554,15 @@ class CommandCenter:
             },
             at=at,
         )
-        receipt = DataRequestReceipt(request.request_id, ticket, ack_template, ack_vi, ack_sms)
+        receipt = DataRequestReceipt(
+            request.request_id,
+            ticket,
+            ack_template,
+            ack.body_vi if ack is not None else None,
+            sms_text(ack) if ack is not None else None,
+        )
+        if ack is not None:  # kênh nhắn tin nhận câu này qua hàng đợi tin ra; form web hiện nó ngay
+            self._queue_outbound(ack, None, f"phan-anh:{request.request_id}")
         if key is not None:
             self._data_request_receipts[key] = receipt
         return receipt
@@ -1507,9 +1576,7 @@ class CommandCenter:
             or any(r.ticket_code == code for r in self.store.data_requests.values())
         )
 
-    def _data_request_ack(
-        self, ticket: str, channel: Channel, contact: str | None
-    ) -> tuple[str | None, str | None, str | None]:
+    def _data_request_ack(self, ticket: str, channel: Channel, contact: str | None) -> CitizenMessage | None:
         """Tin xác nhận qua cổng POL-002: mẫu riêng khi đã duyệt, chưa duyệt thì mẫu ``TIEP_NHAN`` đã duyệt."""
         own = TEMPLATE_CATALOGUE.get(DATA_REQUEST_ACK)
         template_id = DATA_REQUEST_ACK if own is not None and own.approved else DATA_REQUEST_FALLBACK_ACK
@@ -1525,9 +1592,7 @@ class CommandCenter:
                 "slots": ["ticket"],
             },
         )
-        if not self.policy.check(action).allowed:
-            return None, None, None
-        return template_id, msg.body_vi, sms_text(msg)
+        return msg if self.policy.check(action).allowed else None
 
     def _data_request(self, request_id: str) -> DataSubjectRequest:
         request = self.store.data_requests.get(request_id)
@@ -1540,7 +1605,10 @@ class CommandCenter:
         with self.store.lock:
             self.check_role("data_request.handle", actor, None, "xem hàng phản ánh")
             now = self.now()
-            return [_data_request_view(r, now) for r in reversed(self.store.data_requests.values())]
+            return [
+                _data_request_view(r, now, self.vault.has_phone(r.contact_ref))
+                for r in reversed(self.store.data_requests.values())
+            ]
 
     def respond_data_request(self, request_id: str, kind: DataRequestKind, actor: Actor) -> dict[str, Any]:
         """Người xử lý đã liên hệ người phản ánh và xếp loại yêu cầu; hạn làm xong tính theo loại (mục 4)."""
@@ -1574,7 +1642,7 @@ class CommandCenter:
                 },
                 at=now,
             )
-            return _data_request_view(request, now)
+            return _data_request_view(request, now, self.vault.has_phone(request.contact_ref))
 
     def close_data_request(
         self, request_id: str, outcome: DataRequestOutcome, note: str | None, actor: Actor
@@ -1617,7 +1685,7 @@ class CommandCenter:
                 },
                 at=now,
             )
-            return _data_request_view(request, now)
+            return _data_request_view(request, now, self.vault.has_phone(request.contact_ref))
 
     def data_request_contact(self, request_id: str, actor: Actor) -> str:
         """Số thật để gọi lại người phản ánh: chỉ người chỉ huy, mỗi lần xem có một ``DSR:CONTACT_REVEALED``."""
@@ -1678,6 +1746,8 @@ class CommandCenter:
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
+        audio_refs: Sequence[str] = (),
+        simulated: bool = False,
         on_stored: Callable[[RawMessage], None] | None = None,
         wait_for_first: bool,
     ) -> IngestResult | IntakeReceipt | tuple[IntakeReceipt, IntakeItem]:
@@ -1692,7 +1762,9 @@ class CommandCenter:
         idem = (channel.value, idempotency_key) if idempotency_key else None
         # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung (cả ảnh). Trùng khóa mà khác nội dung thì vẫn
         # nhận như tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
-        image_sha = ",".join(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images)
+        image_sha = ",".join(
+            [*(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images), *audio_refs]
+        )
         body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}"
         if reported_location is not None:  # gửi lại với vị trí đã sửa là tin mới, không phải lần gửi lặp
             body = f"{body}\x1f{reported_location.model_dump_json()}"
@@ -1717,7 +1789,7 @@ class CommandCenter:
                     first = (
                         self._await_first_result(idem)
                         if wait_for_first
-                        else self.intake_queue.receipts.get(seen[0])
+                        else (self._receipt_for(seen[0]) if seen[0] in self.store.messages else None)
                     )
                 if first is not None:
                     self.ledger.append(
@@ -1750,16 +1822,10 @@ class CommandCenter:
                 else ("", [])
             )
             refs = [*refs, *addr_refs]
-            # Ô SĐT ghi "không có", "0", "-" thì không phải số liên lạc: mọi ô như vậy từng băm ra CÙNG một
-            # contact_ref, làm tin của những người khác nhau bị gộp chắc chắn.
-            contact = (
-                self.vault.store(phone)
-                if phone and looks_like_phone(phone)
-                else (contact_ref or (refs[0] if refs else None))
-            )
+            contact = self._contact_of(phone, contact_ref, refs)
             msg = RawMessage(
                 msg_id=msg_id,
-                attachments=[a.image_id for a in stored],
+                attachments=[*(a.image_id for a in stored), *audio_refs],
                 channel=channel,
                 received_at=at,
                 text=redacted,
@@ -1768,6 +1834,7 @@ class CommandCenter:
                 source_ref=source_ref,
                 reported_location=reported_location,  # F08 AC-F08-25: ghim hay vị trí thiết bị kèm tin
                 address_hint=addr[:200] or None,
+                simulated=simulated,
             )
             self.store.messages[msg.msg_id] = msg
             if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
@@ -1785,6 +1852,7 @@ class CommandCenter:
                     "pii_masked": len(refs),
                     "ticket_code": receipt.ticket_code,
                     **({"has_address": True} if msg.address_hint else {}),
+                    **({"has_audio": True} if audio_refs else {}),
                 },
                 at=self.now(),
             )
@@ -1982,7 +2050,7 @@ class CommandCenter:
                     state=inc.state.value,
                     priority=inc.triage.category.value if inc.triage else None,
                     merged=not out.get("is_new", True),
-                    image_ids=tuple(msg.attachments),
+                    image_ids=_image_ids(msg),
                 )
                 if idem is not None:
                     self.store.ingest_results[msg.msg_id] = result
@@ -2010,7 +2078,7 @@ class CommandCenter:
                     self._judged.pop(msg.msg_id, None)
                 self._intake_turn.notify_all()
         # Ngoài khóa kho: mô tả ảnh không chặn bàn trực, không đổi mức hay trạng thái đã trả về ở trên.
-        if msg.attachments and image_service is self.images:
+        if _image_ids(msg) and image_service is self.images:
             image_service.submit(result.msg_id, result.incident_id)
         # F11 US3 (T022): viết lý do xếp mức bằng mô hình chỉ ở ONLINE, ngoài khóa kho sau khi TRIAGE đã ghi.
         if self._rationale_writer is not None:
@@ -3069,11 +3137,20 @@ class CommandCenter:
         acked = is_new or self.store.messages[msg_id].contact_ref is not None
         if acked:
             self._send("TIEP_NHAN", inc, receipt=receipt)
-        if is_new and inc.state == S.NEED_INFO:
+        ask = self._unread_template(self.store.messages[msg_id])
+        asked = ask is not None and self._send(ask, inc, receipt=receipt, ask_human=False)
+        if is_new and inc.state == S.NEED_INFO and not asked:  # câu xin nhắn chữ đã hỏi thôn, xã
             self._send("HOI_VI_TRI", inc, receipt=receipt)
         if acked:
             self._wait_guidance(inc, receipt)
         return {}
+
+    @staticmethod
+    def _unread_template(msg: RawMessage) -> str | None:
+        """F05 T032: mẫu xin nhắn chữ khi hệ thống chưa nghe hay chưa đọc được tin."""
+        if any(a.startswith(AUDIO_REF) for a in msg.attachments):
+            return "XIN_NHAN_CHU"
+        return "KHONG_DOC_DUOC" if msg.text == UNREADABLE_TEXT else None
 
     def _wait_guidance(self, inc: Incident, receipt: IntakeReceipt | None) -> None:
         """F16 US6 (AC-F16-20, AC-F16-22): sau tin xác nhận của sự vụ có luật nguy hiểm tính mạng kích hoạt, gửi câu
@@ -3108,6 +3185,7 @@ class CommandCenter:
         *,
         once: str | None = None,
         receipt: IntakeReceipt | None = None,
+        ask_human: bool = True,
         **slots: object,
     ) -> bool:
         """``once``: khóa chống lặp của tin (F03 T018); khóa đã có trong nhật ký thì tin đã gửi, không gửi nữa.
@@ -3132,7 +3210,7 @@ class CommandCenter:
         except TemplateError:
             log.exception("mẫu tin lỗi")
             return False
-        decision = self._gate_feedback(msg, inc, slots)
+        decision = self._gate_feedback(msg, inc, slots, ask_human=ask_human)
         if decision is None:
             return False
         self._deliver(msg, inc.incident_id, decision, once=once)
@@ -3292,7 +3370,7 @@ class CommandCenter:
                 ReplyPrompt(incident_id, msg.contact_ref, msg.ticket_code, msg.template_id, self.now())
             )
 
-    def _queue_outbound(self, msg: CitizenMessage, incident_id: str, key: str) -> None:
+    def _queue_outbound(self, msg: CitizenMessage, incident_id: str | None, key: str) -> None:
         """(Dưới khóa kho) Tin phát lại vào hàng ở ``da_gui``, không bao giờ tới bộ nối (AC-F16-06); tin của kênh đẩy có
         khóa liên lạc thì ``cho_gui``. Tin trang web và tin không có khóa liên lạc không có kênh đẩy: chỉ ở hộp thư đi."""
         if msg.channel == Channel.REPLAY:
@@ -3331,9 +3409,8 @@ class CommandCenter:
         )
 
     def _can_sms(self, contact_ref: str | None) -> bool:
-        """Khóa liên lạc trỏ tới một số điện thoại trong kho PII (khóa của bộ nối Zalo thì không)."""
-        value = self.vault.reveal(contact_ref) if contact_ref is not None else None
-        return value is not None and looks_like_phone(value)
+        """Khóa liên lạc có số điện thoại trong kho PII (tài khoản nhắn tin chưa ghi số thì không)."""
+        return self.vault.has_phone(contact_ref)
 
     def _outbound_failed(self, item: OutboundItem) -> None:
         """(Dưới khóa kho) Hết đường gửi: một ``OUTBOX:FAILED``, không ghi số, khóa liên lạc hay nội dung tin."""
@@ -5238,6 +5315,7 @@ class CommandCenter:
                 actor.actor_id,
                 approved_at,
                 support=[s for s in plan.support_assignments if s.incident_id == assignment.incident_id],
+                has_contact=self._has_phone(self.incident(assignment.incident_id)),
             )
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,

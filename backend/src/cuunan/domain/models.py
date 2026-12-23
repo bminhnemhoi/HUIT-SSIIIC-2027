@@ -108,11 +108,14 @@ class RawMessage(Strict):
     text: str = Field(min_length=1, max_length=10_000)
     sender_kind: SenderKind = SenderKind.KHONG_RO
     contact_ref: str | None = None  # khóa tới kho PII, KHÔNG phải số thô
-    attachments: list[str] = Field(default_factory=list)
+    attachments: list[str] = Field(default_factory=list)  # mã ảnh (F21) hoặc khóa pii://audio/… (F20)
     source_ref: str | None = None  # ví dụ mã tin trong kịch bản phát lại
     reported_location: ReportedLocation | None = None  # tin cũ và kịch bản S1 không có: vẫn nạp được
     # Ô "địa chỉ" người dân tự gõ trên biểu mẫu (đã che SĐT): gợi ý ưu tiên cho bước giải vị trí
     address_hint: str | None = Field(default=None, max_length=200)
+    simulated: bool = (
+        False  # F05 T030: tin từ máy chủ bot hay cổng SMS giả lập; bàn trực hiện nhãn "mô phỏng"
+    )
 
     @field_validator("received_at")
     @classmethod

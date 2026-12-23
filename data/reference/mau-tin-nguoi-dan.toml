@@ -142,6 +142,26 @@ approved_by = "vai_a"
 approved_on = 2026-12-19
 
 [[mau]]
+# F05 T032 (AC-F05-15): tin thoại khi hệ thống chưa nghe được. CHỜ Vai A duyệt câu chữ: thiếu người duyệt thì không gửi,
+# người gửi nhận câu HOI_VI_TRI đã duyệt.
+id = "XIN_NHAN_CHU"
+version = 1
+body_vi = "Mã {ticket}: hệ thống chưa nghe được tin thoại. Vui lòng nhắn chữ: thôn/xóm, tên xã và số người cần giúp."
+sms = "Ma {ticket}: he thong chua nghe duoc tin thoai. Vui long nhan chu: thon/xom, ten xa va so nguoi can giup. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+
+[[mau]]
+# F05: Zalo không giao nội dung tin của tài khoản được bảo vệ (trẻ em, người khuyết tật, người không biết chữ), nên câu
+# này không bảo người đó nhắn lại bằng chính tài khoản ấy. CHỜ Vai A duyệt câu chữ.
+id = "KHONG_DOC_DUOC"
+version = 1
+body_vi = "Mã {ticket}: hệ thống không đọc được tin của bạn. Nhờ người bên cạnh nhắn giúp: thôn/xóm, tên xã và số người cần giúp."
+sms = "Ma {ticket}: he thong khong doc duoc tin cua ban. Nho nguoi ben canh nhan giup: thon/xom, ten xa va so nguoi can giup. Tin tu dong. Khan cap goi 112."
+slots = ["ticket"]
+allowed_states = []
+
+[[mau]]
 # F28 T073: xác nhận đã nhận tin phản ánh về dữ liệu cá nhân (contracts/kenh-phan-anh.md mục 2). Bản 2 bỏ lời hứa trả
 # lời "qua số bạn để lại" vì form web không bắt buộc số; Vai A duyệt ngày 23/12/2026, qua câu hỏi. Mẫu mất người duyệt
 # thì tin phản ánh nhận câu của TIEP_NHAN.

@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { memo, useId } from "react";
-import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
+import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { estimatedFromCommune, isOutOfArea } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
@@ -507,6 +507,11 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                 <span className="font-semibold">{CHANNEL_VI[r.channel] ?? r.channel}</span>
                 <span className="text-ink-soft">{SENDER_VI[r.sender_kind] ?? r.sender_kind}</span>
                 <SourceLabel source={r.source} />
+                {r.simulated && (
+                  <Chip tone="warn" title="Tin từ máy chủ bot hoặc cổng SMS giả lập, không phải người dân thật">
+                    mô phỏng
+                  </Chip>
+                )}
                 <time className="ml-auto text-xs text-ink-soft">{fmtTime(r.received_at)}</time>
               </div>
               {requestTextVi(r) && (
@@ -519,6 +524,11 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                 {r.says_already_safe && (
                   <Chip tone="danger">
                     <TriangleAlertIcon className="size-3" aria-hidden /> báo đã an toàn
+                  </Chip>
+                )}
+                {r.has_voice && (
+                  <Chip tone="info">
+                    <MicIcon className="size-3" aria-hidden /> có đính kèm thoại
                   </Chip>
                 )}
                 <Chip tone="quiet">
