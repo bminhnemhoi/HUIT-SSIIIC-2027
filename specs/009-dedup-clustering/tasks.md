@@ -143,13 +143,13 @@ lại bằng danh tính đội trưởng.
 ### Kiểm thử (viết trước)
 
 - [ ] T032 [US7] [GĐ1] [Vai C] [~0.5h] Gửi định dạng nhãn cụm (khóa hộ, mã cụm) và hướng dẫn gán nhãn cụm cho người gán S2 của F04 (F04 T031, T032); F09 không gán nhãn S2 riêng — data/scenarios/S2-thai-nguyen-2025-10/datasheet.md — DoD: datasheet S2 có mục hướng dẫn nhãn cụm; hệ số đồng thuận của F04 T032 có phần cụm trùng; datasheet ghi "không dùng để chỉnh luật"
-- [ ] T034 [P] [US7] [GĐ1] [Vai E] [~1h] Viết test_dedup_baselines_reported: báo cáo có chỉ số gộp theo cặp, tỉ lệ giảm hàng đợi, số cờ và hai cách làm cơ sở "không gộp", "chỉ gộp khi trùng số" — backend/tests/test_replay.py — DoD: kiểm thử đỏ trước T036
-- [ ] T035 [P] [US7] [GĐ1] [Vai C] [~1h] Viết test_diacritics_invariance với 20 cặp tổng hợp, mỗi tin có bản có dấu và bản không dấu kèm teencode (AC-F09-20) — backend/tests/test_dedup.py — DoD: kiểm thử chạy; danh sách cặp lệch được ghi lại để T037 sửa
+- [x] T034 [P] [US7] [GĐ1] [Vai E] [~1h] Viết test_dedup_baselines_reported: báo cáo có chỉ số gộp theo cặp, tỉ lệ giảm hàng đợi, số cờ và hai cách làm cơ sở "không gộp", "chỉ gộp khi trùng số" — backend/tests/test_replay.py — DoD: kiểm thử đỏ trước T036 — bằng chứng: đỏ trước ở 984bc5b0, #184; backend/tests/test_replay.py::test_dedup_baselines_reported
+- [x] T035 [P] [US7] [GĐ1] [Vai C] [~1h] Viết test_diacritics_invariance với 20 cặp tổng hợp, mỗi tin có bản có dấu và bản không dấu kèm teencode (AC-F09-20) — backend/tests/test_dedup.py — DoD: kiểm thử chạy; danh sách cặp lệch được ghi lại để T037 sửa — bằng chứng: đỏ trước ở b6e87cab, #181; backend/tests/test_dedup.py::test_diacritics_invariance
 
 ### Cài đặt
 
-- [ ] T036 [US7] [GĐ1] [Vai E] [~2h] Thêm hai cách làm cơ sở, tỉ lệ giảm hàng đợi và số cờ vào đánh giá; in nhãn đã đo kèm commit — backend/src/cuunan/replay/evaluate.py — DoD: T034 xanh; `uv run cuunan-replay --json` có khóa mới
-- [ ] T037 [US7] [GĐ1] [Vai C] [~2h] Sửa các lệch do dấu và teencode mà T035 tìm thấy (khóa hộ với tin dấu một phần, từ teencode) — backend/src/cuunan/fusion/dedup.py — DoD: T035 xanh; T009, T010 vẫn xanh
+- [x] T036 [US7] [GĐ1] [Vai E] [~2h] Thêm hai cách làm cơ sở, tỉ lệ giảm hàng đợi và số cờ vào đánh giá; in nhãn đã đo kèm commit — backend/src/cuunan/replay/evaluate.py — DoD: T034 xanh; `uv run cuunan-replay --json` có khóa mới — bằng chứng: fd911ed8, #184; khóa `dedup_baselines`, `dedup_flag_count`, `queue_reduction_ratio` có trong `cuunan-replay --json`
+- [x] T037 [US7] [GĐ1] [Vai C] [~2h] Sửa các lệch do dấu và teencode mà T035 tìm thấy (khóa hộ với tin dấu một phần, từ teencode) — backend/src/cuunan/fusion/dedup.py — DoD: T035 xanh; T009, T010 vẫn xanh — bằng chứng: 966dd65b, #181; T035 xanh
 - [ ] T038 [US7] [GĐ1] [Vai C] [~1h] Chạy đánh giá trên S2, ghi số đo vào research.md và SC-001, SC-002 của spec với nhãn đã đo kèm nguồn; giữ nhãn mục tiêu nếu chưa đạt — specs/009-dedup-clustering/research.md — DoD: số đo có nguồn và commit; không số nào thiếu nhãn
 
 ## Phase 10: User Story 8 — So khớp theo nghĩa và phân xử cặp vùng biên [GĐ1] (Ưu tiên story: Trung bình)
@@ -160,16 +160,16 @@ lại bằng danh tính đội trưởng.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T039 [P] [US8] [GĐ1] [Vai C] [~1h] Viết test_semantic_pair_reaches_border với bộ nhúng giả lập cho "nước ngập tới nóc rồi" và "ngập hết mái, cả nhà leo lên nóc"; kiểm đường lui khi tắt bộ nhúng — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trước T043
-- [ ] T040 [P] [US8] [GĐ1] [Vai C] [~1h] Viết test_valid_verdict_merges_with_model_actor, test_invalid_verdict_keeps_flag (sai cấu trúc, trích dẫn bịa, KHONG_CHAC, quá hạn), test_offline_never_calls_model, test_hard_veto_never_sent — backend/tests/test_adjudicate.py — DoD: tệp mới đỏ trước T044
-- [ ] T041 [P] [US8] [GĐ1] [Vai C] [~1h] Viết ít nhất 6 ca promptfoo cho phân xử cặp biên (cùng hộ viết khác chữ, hai hộ cạnh nhau, trích dẫn bịa, tin không dấu) — eval/cases/gop-trung.yaml — DoD: lệnh promptfoo ở quickstart.md bước 7 chạy được bộ ca; ca dùng dữ liệu tổng hợp
-- [ ] T042 [P] [US8] [GĐ1] [Vai E] [~1h] Viết test_blocking_2000_open_under_50ms: 2.000 sự vụ mở ở nhiều xã, một tin mới, đo thời gian và số sự vụ được so — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trước T045; ngưỡng ghi là mục tiêu
+- [x] T039 [P] [US8] [GĐ1] [Vai C] [~1h] Viết test_semantic_pair_reaches_border với bộ nhúng giả lập cho "nước ngập tới nóc rồi" và "ngập hết mái, cả nhà leo lên nóc"; kiểm đường lui khi tắt bộ nhúng — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trước T043 — bằng chứng: đỏ trước ở 38593062; backend/tests/test_dedup.py::test_semantic_pair_reaches_border, test_semantic_falls_back_to_characters_when_the_model_is_down
+- [x] T040 [P] [US8] [GĐ1] [Vai C] [~1h] Viết test_valid_verdict_merges_with_model_actor, test_invalid_verdict_keeps_flag (sai cấu trúc, trích dẫn bịa, KHONG_CHAC, quá hạn), test_offline_never_calls_model, test_hard_veto_never_sent — backend/tests/test_adjudicate.py — DoD: tệp mới đỏ trước T044 — bằng chứng: đỏ trước ở 38593062; backend/tests/test_adjudicate.py
+- [x] T041 [P] [US8] [GĐ1] [Vai C] [~1h] Viết ít nhất 6 ca promptfoo cho phân xử cặp biên (cùng hộ viết khác chữ, hai hộ cạnh nhau, trích dẫn bịa, tin không dấu) — eval/cases/gop-trung.yaml — DoD: lệnh promptfoo ở quickstart.md bước 7 chạy được bộ ca; ca dùng dữ liệu tổng hợp — bằng chứng: 8 cặp ở eval/cases/gop-trung.yaml, cấu hình riêng eval/dedup-pairs.yaml; chạy trong pytest bằng test_pair_eval_cases_pass_the_gate_without_a_model
+- [x] T042 [P] [US8] [GĐ1] [Vai E] [~1h] Viết test_blocking_2000_open_under_50ms: 2.000 sự vụ mở ở nhiều xã, một tin mới, đo thời gian và số sự vụ được so — backend/tests/test_dedup.py — DoD: kiểm thử đỏ trước T045; ngưỡng ghi là mục tiêu — bằng chứng: đỏ trước ở 38593062; 50 ms là [Mục tiêu]. Vai C viết thay, mời Vai E rà
 
 ### Cài đặt
 
-- [ ] T043 [US8] [GĐ1] [Vai C] [~3h] Viết bộ so khớp theo nghĩa: vector nhúng cục bộ có bộ đệm theo mã băm văn bản đã che, độ giống chuỗi ký tự làm đường lui, công tắc tắt — backend/src/cuunan/fusion/semantic.py — DoD: T039 xanh; chạy OFFLINE; không thêm gói Python
-- [ ] T044 [US8] [GĐ1] [Vai C] [~3h] Viết bộ phân xử: PairVerdict, kiểm trích dẫn, cổng theo chế độ, che dữ liệu cá nhân và POL-003 trước khi gọi mô hình đám mây, thời hạn, bản ghi MERGE với tác nhân MODEL — backend/src/cuunan/fusion/adjudicate.py — DoD: T040, T041 xanh; có công tắc cấu hình chuyển sang chỉ gợi ý (câu hỏi Q2 ở research.md); lời gọi mô hình không chạy khi đang giữ khóa kho (cùng cách F03, F07 tách lời gọi mô hình khỏi khóa), có kiểm thử với bộ phân xử giả lập chậm; mô hình đám mây chỉ bật khi bộ che dữ liệu cá nhân của F06 đã che được tên người và số máy bàn
-- [ ] T045 [US8] [GĐ1] [Vai C] [~2h] Chia khối ứng viên theo xã, ô lưới quanh tọa độ và số liên lạc — backend/src/cuunan/fusion/dedup.py — DoD: T042 xanh; T010 vẫn xanh
+- [x] T043 [US8] [GĐ1] [Vai C] [~3h] Viết bộ so khớp theo nghĩa: vector nhúng cục bộ có bộ đệm theo mã băm văn bản đã che, độ giống chuỗi ký tự làm đường lui, công tắc tắt — backend/src/cuunan/fusion/semantic.py — DoD: T039 xanh; chạy OFFLINE; không thêm gói Python — bằng chứng: f0d639d4; tắt mặc định, mức nền chưa hiệu chuẩn (research R7). Chưa chạy với bge-m3 thật, mới có bộ nhúng giả lập
+- [x] T044 [US8] [GĐ1] [Vai C] [~3h] Viết bộ phân xử: PairVerdict, kiểm trích dẫn, cổng theo chế độ, che dữ liệu cá nhân và POL-003 trước khi gọi mô hình đám mây, thời hạn, bản ghi MERGE với tác nhân MODEL — backend/src/cuunan/fusion/adjudicate.py — DoD: T040, T041 xanh; có công tắc cấu hình chuyển sang chỉ gợi ý (câu hỏi Q2 ở research.md); lời gọi mô hình không chạy khi đang giữ khóa kho (cùng cách F03, F07 tách lời gọi mô hình khỏi khóa), có kiểm thử với bộ phân xử giả lập chậm; mô hình đám mây chỉ bật khi bộ che dữ liệu cá nhân của F06 đã che được tên người và số máy bàn — bằng chứng: b7a32fec; công tắc `CUUNAN_DEDUP_ADJUDICATION` = tat | goi_y | gop, mặc định `tat` cho tới khi có số đo S2 và Vai A trả lời Q2
+- [x] T045 [US8] [GĐ1] [Vai C] [~2h] Chia khối ứng viên theo xã, ô lưới quanh tọa độ và số liên lạc — backend/src/cuunan/fusion/dedup.py — DoD: T042 xanh; T010 vẫn xanh — bằng chứng: f0d639d4; T042 và test_s1_dedup_precision_guard xanh
 
 ## Phase 11: Hoàn thiện và việc xuyên suốt (Polish)
 

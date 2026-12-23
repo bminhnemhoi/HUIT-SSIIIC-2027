@@ -98,6 +98,13 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   theo nghĩa chỉ cộng điểm trong khối (cùng xã hoặc trong bán kính), không vượt qua chặn cứng.
 - **Bị loại**: thêm thư viện băm tập con (thêm phụ thuộc cho vài chục dòng mã); gọi dịch vụ nhúng đám mây (trái
   AG6, AG7).
+- **Cài đặt 23/12/2026** (`fusion/semantic.py`, T043): độ giống theo nghĩa chỉ đưa cặp lên vùng biên thành cờ "có thể
+  trùng", nhiều nhất một cờ mỗi tin, và **không bao giờ** đủ để tự gộp. Từ chối mô hình nhúng chạy ngoài máy. Vector tính
+  ngoài khóa kho; lúc quyết định chỉ đọc bộ đệm.
+- **Tắt mặc định** (`CUUNAN_DEDUP_EMBED_PROVIDER=none`). Mức nền `VECTOR_FLOOR` 0,6 và `GRAM_FLOOR` 0,4 đặt tay, chưa hiệu
+  chuẩn; bge-m3 thật chưa được chạy. Thử đường lui so chuỗi ký tự trên S1 (tập phát triển, 77 tin, không phải số giữ
+  riêng): mức nền 0,3 thêm 10 cờ mà chỉ 2 cờ nối đúng hai tin cùng sự vụ; mức 0,4 không thêm cờ nào. Vậy đường lui này
+  chưa nâng được recall trên S1, và hạ mức nền thì chủ yếu thêm việc cho người trực.
 
 ## R8 — Phân xử cặp biên bằng mô hình ngôn ngữ (GĐ1)
 
@@ -106,7 +113,17 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   chỉ khi văn bản đã che và POL-003 cho phép. Kết luận "có" hợp lệ thì gộp với tác nhân `MODEL`; mọi trường hợp
   khác giữ cờ. Có bộ ca promptfoo riêng.
 - **Bị loại**: để mô hình chấm điểm số (khó kiểm, dễ trôi); để mô hình gộp cả cặp bị chặn cứng.
-- **Chờ xác nhận**: mô hình được tự gộp hay chỉ gợi ý cho người (Q2).
+- **Cài đặt 23/12/2026** (`fusion/adjudicate.py`, T044): phân xử chạy **trước** khi gộp và ngoài khóa kho, rồi bộ gộp
+  quyết lại từ đầu dưới khóa; nhờ vậy mô hình không bao giờ phải đóng một sự vụ. Chỉ cặp `VUNG_BIEN` được gửi; cặp nêu hai
+  người khác nhau và cặp cùng số khác hộ để người trực quyết. Trích dẫn phải dài từ hai từ. Nhật ký chỉ ghi mã lý do, không
+  ghi trích dẫn hay văn bản của mô hình.
+- **Thử với mô hình thật 23/12/2026** (8 cặp tổng hợp ở `eval/cases/gop-trung.yaml`, tập phát triển, một lượt,
+  `qwen3-vl:4b-instruct` trên máy phát triển của Vai C; không phải mô hình của laptop demo): 3/3 cặp cùng hộ được gộp,
+  nhưng **2/5 cặp khác hộ bị gộp nhầm** (ca 04, 07: mô hình trích đúng nguyên văn một chi tiết chung chung như "hai người
+  già"). Mỗi cặp mất 10–54 giây, quá thời hạn 5 giây, nên trên máy đó lúc chạy thật cờ sẽ luôn được giữ. Cổng trích dẫn
+  chặn được trích dẫn bịa, không chặn được suy luận sai. Đề nghị cho Q2: không bật `gop`; nếu cần thì chỉ `goi_y`.
+- **Chờ xác nhận**: mô hình được tự gộp hay chỉ gợi ý cho người (Q2). Trong lúc chờ, công tắc
+  `CUUNAN_DEDUP_ADJUDICATION` để `tat`; `goi_y` và `gop` đã cài và có kiểm thử.
 
 ## R9 — Đo trên kịch bản giữ riêng (GĐ1)
 

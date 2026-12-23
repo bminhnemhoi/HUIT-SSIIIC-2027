@@ -74,7 +74,7 @@ hash      = sha256(canonical).hexdigest()
 | `EXTRACT:LOAI` | system `validator` | `backend/src/cuunan/service/center.py` (`_record_extraction`) | `msg_id`, `reason` (`sai_cau_truc` hoặc `sai_nghia`), `attempt` (số thứ tự lượt gọi); không có đầu ra của mô hình | — | — |
 | `NEEDS_REVIEW:THEM` | system `supervisor` | `backend/src/cuunan/service/needs_review.py` (`flag`) | `item_id`, `msg_id`, `reason`, `attempts` (số lần thử lại) | — | — |
 | `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
-| `MERGE` | system `hop-nhat` | `center.py:281-288` | `msg_id`, `score`, `reasons` (GĐ1, T049: chỉ còn loại khóa, không còn giá trị khóa hộ) | — | — |
+| `MERGE` | system `hop-nhat`; model `hop-nhat` khi mô hình phân xử cặp vùng biên (F09 T044, kèm `source` và `model_version`) | `center.py:281-288` | `msg_id`, `score`, `reasons` (GĐ1, T049: chỉ còn loại khóa, không còn giá trị khóa hộ) | — | — |
 | `STATE:A->B` | theo tác nhân của chuyển | `backend/src/cuunan/domain/state_machine.py:74-97` | `reason` (đã che), `role` | bắt buộc khi B là `ASSIGNED` hoặc `REJECTED` | — |
 | `TRIAGE` | system `triage` | `center.py:343-359` | `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`, `decided_by` | — | — |
 | `OUTBOX` | system `truyen-thong` | `center.py:399-406` | `template_id`, `has_contact` (có/không, không ghi số) | — | — |
