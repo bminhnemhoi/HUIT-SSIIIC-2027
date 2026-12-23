@@ -47,6 +47,7 @@ from vietnamadminunits.parser import utils as _vau_utils  # noqa: E402
 from cuunan.config import Settings  # noqa: E402
 from cuunan.geo import former_units  # noqa: E402
 from cuunan.geo.boundaries import CommuneMap  # noqa: E402
+from cuunan.geo.hamlets import HamletMap  # noqa: E402
 from cuunan.geo.reading import WARD_TYPES, Reading, accent_key, read  # noqa: E402
 from cuunan.geo.reading import clean as _clean  # noqa: E402
 from cuunan.geo.spelling import Respeller  # noqa: E402
@@ -217,6 +218,7 @@ class AdminResolver:
         area_hint: Iterable[str] = (),
         gazetteer: bool = True,
         boundaries: CommuneMap | None = None,
+        hamlets: HamletMap | None = None,
     ) -> None:
         self._provinces = {
             _clean(p).removeprefix("tinh ").removeprefix("thanh pho ") for p in operating_provinces
@@ -234,7 +236,7 @@ class AdminResolver:
         self._gone_provinces = old_provinces - self._provinces
         from cuunan.geo.area import operating_area  # area.py đọc dữ liệu gói qua các hàm của module này
 
-        self.area = operating_area(self._provinces, boundaries)  # ranh giới, khung bao và cỡ xã
+        self.area = operating_area(self._provinces, boundaries, hamlets)  # ranh giới, khung bao, cỡ xã, thôn
 
     @classmethod
     def for_area(cls, s: Settings) -> AdminResolver:
@@ -246,6 +248,7 @@ class AdminResolver:
             boundaries=CommuneMap.load(
                 s.reference_file("communes.geojson"), s.reference_file("communes-giap-ranh.geojson")
             ),
+            hamlets=HamletMap.load(s.reference_file("thon.csv")),
         )
 
     @cached_property

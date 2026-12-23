@@ -317,6 +317,31 @@ thôn. Danh sách tên cũ (T020–T024) ghi ở `eval/geo/README.md`.
 **Phương án đã loại.** Mô hình ngôn ngữ chọn xã: trái AG2, và không giải thích được cho người trực. Học trọng số từ địa chỉ
 OSM: địa chỉ bản đồ không giống tin nhắn lúc nguy cấp, và luật viết tay đọc được bằng mắt.
 
+## R-11. Tên thôn: khi nào giúp, khi nào không
+
+**Câu hỏi.** Tin nêu "thôn X, xã Y" thì lấy điểm thôn X trên bản đồ có gần nhà hơn tâm xã không?
+
+**Đo** [Đã đo: 24/12/2026, OpenStreetMap 22/12/2026, `eval/geo/hamlet_points.py`; mỗi thôn tính một lần, số là trung vị]:
+
+| | Số thôn | Điểm thôn cách nhà | Tâm xã cách nhà | Điểm thôn gần hơn |
+|---|---|---|---|---|
+| Thôn có tên, 10 tỉnh phát triển | 83 | 474 m | 2.338 m | 81% (71–88%) |
+| Thôn có tên, các tỉnh giữ riêng | 72 | **424 m** | **1.625 m** | **88% (78–93%)** |
+| Thôn chỉ có số, 10 tỉnh phát triển | 123 | 1.470 m | 2.053 m | 46% (38–55%) |
+
+**Quyết định.**
+
+1. Chỉ dùng thôn có tên. Điểm "Thôn 2" không hơn gì tâm xã: mỗi xã mới gộp vài xã cũ, xã nào cũng có "Thôn 2", và năm 2026 các tỉnh
+   còn sắp xếp lại thôn nên số cũ và số mới chỉ hai nơi khác nhau. Dùng nó chỉ làm vòng nhỏ lại một cách giả tạo.
+2. Bán kính 2.000 m: chứa 94% nhà ở tỉnh phát triển, 96% ở tỉnh giữ riêng.
+3. Tên lặp lại trong xã ở hai nơi cách nhau trên 1 km thì giữ tâm xã. Tên dài hơn tên trong danh bạ ("Mỹ Xuân Đông") cũng vậy.
+4. Danh bạ chỉ phủ khoảng một nửa số thôn. Không thấy tên thì không kết luận gì, không bảo người dân ghi sai.
+
+**Phương án đã loại.** Dùng mọi thôn rồi lấy bán kính lớn hơn cho thôn đánh số: vòng phải rộng bằng cả xã, tức là không thêm thông tin.
+
+**Giới hạn.** Địa chỉ và điểm thôn đều do người vẽ OpenStreetMap ghi, nên có thể khớp nhau hơn thực tế. Phát lại S1 và S3 không đổi
+chỉ số nào, nên hai kịch bản này chưa cho thấy lợi ích của danh bạ.
+
 ## Câu hỏi cho trưởng nhóm (giả định mặc định đang dùng)
 
 1. Nguồn ranh giới xã cho GĐ1 (R-06). **Đã chốt 23/12/2026**: COD-AB của OCHA, CC BY-IGO 3.0, cùng nguồn với ranh tỉnh trên

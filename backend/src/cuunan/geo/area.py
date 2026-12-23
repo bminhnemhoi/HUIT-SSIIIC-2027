@@ -35,6 +35,7 @@ from functools import lru_cache
 
 from cuunan.geo.admin import _VAU_DATA, _clean, _vau_rows
 from cuunan.geo.boundaries import Commune, CommuneMap
+from cuunan.geo.hamlets import HamletMap
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +53,7 @@ class OperatingArea:
     commune_radius_m: Mapping[str, float] = field(default_factory=dict)
     fallback_radius_m: float = COMMUNE_RADIUS_FALLBACK_M
     communes: CommuneMap | None = None
+    hamlets: HamletMap | None = None
 
     def contains(self, lat: float, lon: float) -> bool | None:
         """``None`` khi không có dữ liệu địa bàn: không kiểm được thì không kết luận "ngoài địa bàn"."""
@@ -80,14 +82,16 @@ class OperatingArea:
         return self.commune_radius_m.get(ward_code or "", self.fallback_radius_m)
 
 
-def operating_area(provinces: Iterable[str], communes: CommuneMap | None = None) -> OperatingArea:
+def operating_area(
+    provinces: Iterable[str], communes: CommuneMap | None = None, hamlets: HamletMap | None = None
+) -> OperatingArea:
     """Địa bàn của các tỉnh MỚI ``provinces`` (tên đã hoặc chưa gấp dấu đều được).
 
     ``communes`` chỉ được dùng khi có đúng các xã của địa bàn. Lớp của tỉnh khác (phát lại S2 tới S4 dùng chung thư mục
     tham chiếu) thì bỏ qua; lớp thiếu hay thừa xã thì báo lỗi rồi bỏ qua, vì nó sẽ đẩy người trong tỉnh ra ngoài.
     """
     names = frozenset(_province(p) for p in provinces)
-    area = _load(names)
+    area = replace(_load(names), hamlets=hamlets)  # tra theo mã xã nên danh bạ của tỉnh khác vô hại
     if communes is None or names.isdisjoint(_province(c.province) for c in communes.own):
         return area
     if {c.code for c in communes.own} != set(area.commune_radius_m):
