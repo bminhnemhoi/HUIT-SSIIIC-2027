@@ -15,6 +15,7 @@ from cuunan.config import EPHEMERAL_STATE, LlmProvider, OperatingMode, get_setti
 from cuunan.domain.enums import Channel  # noqa: E402
 from cuunan.reports.rewrite import make_text_writer  # noqa: E402
 from cuunan.service import CommandCenter  # noqa: E402
+from pydantic import SecretStr  # noqa: E402
 
 
 def run_rationale_case(case_vars: dict[str, Any], provider: str = "none") -> dict[str, Any]:
@@ -27,7 +28,8 @@ def run_rationale_case(case_vars: dict[str, Any], provider: str = "none") -> dic
             "mode": OperatingMode.ONLINE if use_model else OperatingMode.OFFLINE,
             "llm_provider": LlmProvider(provider),
             "cloud_llm_synthetic_only": True,
-            **({"contact_key": base.contact_key or "eval-synthetic-contact-key-f11"} if use_model else {}),
+            # ONLINE đòi khóa băm; bộ ca chỉ có dữ liệu tổng hợp nên dùng một khóa cố định, không đọc khóa của máy
+            **({"contact_key": SecretStr("eval-synthetic-contact-key-f11")} if use_model else {}),
         }
     )
     writer = make_text_writer(settings) if use_model else None

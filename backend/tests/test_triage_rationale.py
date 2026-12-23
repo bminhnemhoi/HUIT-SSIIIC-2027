@@ -411,3 +411,30 @@ def test_rationale_eval_cases_cover_five_scenarios_and_grade_pass():
         priorities.add(res["priority"])
         assert res["rationale_source"] in {"rules", "live", "cached"}
     assert {"P1", "CHO_NGUOI_DUYET", "P2", "P3"} <= priorities
+
+
+def test_rationale_eval_runs_the_model_path(monkeypatch):
+    """T020: cột mô hình của ``eval/rationale.yaml`` phải gọi được mô hình và ghi nhãn ``live``."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "eval_provider_rationale", ROOT / "eval" / "provider_rationale.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    prov = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prov)
+
+    class _Citing(_FakeWriter):
+        def write(self, system: str, user: str) -> str:
+            self.calls.append((system, user))
+            ids = [e["id"] for e in json.loads(user)["evidence"]]
+            return json.dumps({"text_vi": "Cần người xem lại.", "cited_evidence_ids": ids[:1]})
+
+    writer = _Citing(cloud=False)
+    monkeypatch.setattr(prov, "make_text_writer", lambda _settings: writer)
+    case = yaml.safe_load((ROOT / "eval" / "cases" / "ly-do.yaml").read_text(encoding="utf-8"))[0]
+    res = prov.run_rationale_case(case["vars"], provider="ollama")
+    assert len(writer.calls) == 1
+    assert res["rationale_source"] == "live"
+    assert res["priority"] == res["before_priority"]

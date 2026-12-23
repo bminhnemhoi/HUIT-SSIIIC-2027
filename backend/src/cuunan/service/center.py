@@ -212,6 +212,7 @@ from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open
 from cuunan.store.media import VN_TZ
 from cuunan.triage import sort_key, triage
 from cuunan.triage.commune_risk import count_open, score_for
+from cuunan.triage.conformal import usable_conformal_thresholds
 from cuunan.triage.rationale import TriageRationale, gate_rationale, generate_rationale, template_rationale
 
 if TYPE_CHECKING:
@@ -544,6 +545,9 @@ class CommandCenter:
         if text_writer is None and use_configured_client and s.sitrep_rewrite_enabled:
             self.text_writer = make_text_writer(s)
         # F11 US3 (T022): bộ viết lý do xếp mức, chỉ chạy khi ONLINE và ngoài khóa kho
+        self._conformal = usable_conformal_thresholds(
+            s.reference_file("conformal_thresholds.json"), theta1=s.triage_theta1, theta2=s.triage_theta2
+        )
         self._rationale_writer = rationale_writer
         self._rationale_cache: dict[str, TriageRationale] = {}
         self.resolver = AdminResolver(
@@ -2351,6 +2355,11 @@ class CommandCenter:
             self.needs_review.flag(inc, msg_id)
         return {"state": inc.state.value}
 
+    @property
+    def conformal_version(self) -> str | None:
+        """Phiên bản ngưỡng hiệu chuẩn đang dùng (F11 T028); ``None``: chỉ θ1, θ2."""
+        return self._conformal.version if self._conformal is not None else None
+
     def _score(self, inc: Incident, now: datetime) -> tuple[TriageDecision, dict[str, float], dict[str, Any]]:
         """Chỗ duy nhất gọi bộ chấm: lần xếp mức lúc nhận tin và vòng chấm lại định kỳ dùng cùng cấu hình (θ, ngưỡng
         bất định), để hai đường không lệch nhau khi cấu hình đổi (Luân rà #103).
@@ -2368,6 +2377,7 @@ class CommandCenter:
             theta1=self.settings.triage_theta1,
             theta2=self.settings.triage_theta2,
             unsupported=self._unsupported(inc),
+            conformal=self._conformal,
         )
         if risk is not None:
             if computed.model_version.endswith("+cr"):
@@ -2482,6 +2492,7 @@ class CommandCenter:
             # ngưỡng đang chạy, cùng ruleset/model_version, để đọc lại được vì sao ra mức này (F11 FR-006)
             "theta1": self.settings.triage_theta1,
             "theta2": self.settings.triage_theta2,
+            **({"conformal_version": self.conformal_version} if self.conformal_version else {}),
             **risk,  # F22: risk_snapshot, commune_score, r_source
         }
 

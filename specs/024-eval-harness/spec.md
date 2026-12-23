@@ -602,8 +602,8 @@ phê duyệt vì chúng quyết định con số nào được đưa ra hội đ
 | AC-F24-16 | Một phần | `backend/src/cuunan/replay/evaluate.py:114-137` có `p1_recall`, `incident_p1_recall`, `dedup_pairwise`, `abstained_rate`, `urgency_accuracy`, chấm theo trạng thái cuối; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` chỉ chặn recall P1 ≥ 0,9 trên S1; chưa có macro-F1, thời gian đến quyết định, số ca thật bị hạ mức vì nghi giả, khoảng tin cậy | T024, T026, T027, T028 |
 | AC-F24-17 | Chưa | — | T025, T029 |
 | AC-F24-18 | Đạt | `backend/tests/test_eval_metrics.py::test_run_summary_fields`; `backend/tests/test_eval_cases.py::test_run_cases_counts_known_defects_apart`; `backend/tests/test_eval_e2e.py::test_command_writes_a_summary_without_message_text` | — |
-| AC-F24-19 | Chưa | — | T031, T032, T033, T034 |
-| AC-F24-20 | Chưa | — | T031, T035 |
+| AC-F24-19 | Một phần | Cập nhật 23/12: công cụ lấy mẫu và tổng hợp phiếu có kiểm thử: `backend/tests/test_eval_human_baseline.py::test_shuffle_seed_reproducible`, `backend/tests/test_eval_human_baseline.py::test_partial_sheet_counts_real_n`; chưa có buổi đo nào | T032, T034 |
+| AC-F24-20 | Một phần | Cập nhật 23/12: TTO tính từ nhật ký mẫu: `backend/tests/test_eval_human_baseline.py::test_tto_from_ledger`; chưa có số của buổi diễn tập hay của nhóm thủ công | T034 |
 | AC-F24-21 | Một phần | `backend/tests/test_eval_e2e.py::test_pass_k_requires_all_runs`; `backend/tests/test_eval_e2e.py::test_cached_or_rules_runs_excluded`; `backend/tests/test_eval_e2e.py::test_first_failure_point`; `backend/tests/test_eval_e2e.py::test_runner_uses_public_api_only`; `backend/tests/test_eval_e2e.py::test_runs_do_not_share_a_cache` (mô hình giả lập) | T039: chưa chạy với mô hình cục bộ thật; T036 |
 | AC-F24-22 | Chưa | — | T040, T041, T042, T043 |
 | AC-F24-23 | Chưa | — | T040, T044 |

@@ -148,14 +148,14 @@ bản sửa của F01, F08, F11 vào nhánh chung.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T031 [US6] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử bộ tổng hợp: thứ tự trộn theo hạt giống tái lập được; trung vị và p90 trên phiếu mẫu; độ đồng thuận với nhãn vàng; phiếu dở cho n đúng số yêu cầu đã xử lý; TTO từ nhật ký mẫu với sự vụ chưa ai nhận đếm riêng — backend/tests/test_eval_human_baseline.py — DoD: `test_shuffle_seed_reproducible`, `test_aggregate_median_p90`, `test_partial_sheet_counts_real_n`, `test_tto_from_ledger` đỏ trước T033, T035
+- [x] T031 [US6] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử bộ tổng hợp: thứ tự trộn theo hạt giống tái lập được; trung vị và p90 trên phiếu mẫu; độ đồng thuận với nhãn vàng; phiếu dở cho n đúng số yêu cầu đã xử lý; TTO từ nhật ký mẫu với sự vụ chưa ai nhận đếm riêng — backend/tests/test_eval_human_baseline.py — DoD: `test_shuffle_seed_reproducible`, `test_aggregate_median_p90`, `test_partial_sheet_counts_real_n`, `test_tto_from_ledger` đỏ trước T033, T035 — bằng chứng: đỏ trước ở 75db35b2, #179; backend/tests/test_eval_human_baseline.py
 
 ### Cài đặt
 
 - [ ] T032 [US6] [GĐ1] [Vai E] [~3h] Bộ dụng cụ buổi đo: hướng dẫn, mẫu văn bản đồng ý (bản đã ký giữ ngoài repo), mẫu phiếu ghi chỉ có mã bí danh, quy trình bấm giờ, cách giao 100 yêu cầu cho nhóm — eval/human-baseline/HUONG-DAN.md — DoD: Vai A duyệt; chạy thử với một người và 10 yêu cầu
-- [ ] T033 [US6] [GĐ1] [Vai C] [~2h] Lấy 100 yêu cầu từ tập giữ riêng theo hạt giống, xuất bảng tính cho người tham gia (không nhãn vàng, không đề xuất của hệ thống), tổng hợp phiếu, đặt cạnh lượt máy trên cùng 100 yêu cầu — eval/human_baseline.py — DoD: phần baseline của T031 xanh
+- [x] T033 [US6] [GĐ1] [Vai C] [~2h] Lấy 100 yêu cầu từ tập giữ riêng theo hạt giống, xuất bảng tính cho người tham gia (không nhãn vàng, không đề xuất của hệ thống), tổng hợp phiếu, đặt cạnh lượt máy trên cùng 100 yêu cầu — eval/human_baseline.py — DoD: phần baseline của T031 xanh — bằng chứng: 4a22d7e5, #179; test_shuffle_seed_reproducible, test_aggregate_median_p90
 - [ ] T034 [US6] [GĐ1] [Vai E] [~4h] Tổ chức buổi đo 3–5 người × 100 yêu cầu trong tuần 27/12–02/01; Vai A tuyển người và giữ văn bản đồng ý; nhập phiếu — eval/human-baseline/phieu/ — DoD: phiếu của ≥ 3 người, chỉ mang mã bí danh; bảng so sánh có "n = …" và trung vị, p90
-- [ ] T035 [US6] [GĐ1] [Vai C] [~2h] Tính TTO từ nhật ký quyết định: từ tin đầu của sự vụ tới bản ghi đầu tiên có tác nhân người nhận trách nhiệm (duyệt ở bàn trực của F13, đội nhận nhiệm vụ của F15), theo P1, P2, P3, trung vị và p90, dòng "chưa có người nhận" — eval/tto.py — DoD: phần TTO của T031 xanh; chạy được trên nhật ký một buổi diễn tập
+- [x] T035 [US6] [GĐ1] [Vai C] [~2h] Tính TTO từ nhật ký quyết định: từ tin đầu của sự vụ tới bản ghi đầu tiên có tác nhân người nhận trách nhiệm (duyệt ở bàn trực của F13, đội nhận nhiệm vụ của F15), theo P1, P2, P3, trung vị và p90, dòng "chưa có người nhận" — eval/tto.py — DoD: phần TTO của T031 xanh; chạy được trên nhật ký một buổi diễn tập — bằng chứng: 4a22d7e5, #179; test_tto_from_ledger
 
 **Checkpoint**: AC-F24-03, AC-F24-19, AC-F24-20 có số đo kèm "n = …".
 

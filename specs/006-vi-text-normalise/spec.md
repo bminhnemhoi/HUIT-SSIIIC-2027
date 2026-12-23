@@ -455,7 +455,7 @@ ca tiếp nhận qua đường quy tắc (ra P1, trẻ sơ sinh, đúng mã xã)
 | AC-F06-10 | Đạt | `backend/tests/test_normalize.py::test_phone_redaction_formats`; `backend/tests/test_normalize.py::test_same_phone_same_ref_for_dedup`; `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`; `backend/src/cuunan/nlp/normalize.py:131-139`; `backend/src/cuunan/service/center.py:215-224` | — |
 | AC-F06-11 | Chưa | — | T013, T016 |
 | AC-F06-12 | Một phần | `backend/tests/test_normalize.py::test_numbers_that_are_not_phones_are_kept` (tuổi, số người, mực nước 1.5m); `backend/src/cuunan/nlp/normalize.py:14`. Tọa độ và Plus Code chưa có kiểm thử ở bước che | T014, T016 |
-| AC-F06-13 | Chưa | — | T017, T018, T019, T020 |
+| AC-F06-13 | Đạt | Cập nhật 23/12: `backend/tests/test_normalize.py::test_names_masked_only_in_external_payload`, `backend/tests/test_extraction_service.py::test_cloud_payload_has_no_names` | — |
 | AC-F06-14 | Chưa | — | T021, T023, T024 |
 | AC-F06-15 | Chưa | — | T027, T032 |
 | AC-F06-16 | Một phần | `backend/src/cuunan/geo/locate.py:18-19`, `backend/src/cuunan/geo/locate.py:64-69`: nhận thôn và số nhà trên chữ đã gấp để đặt độ phân giải, không trả đoạn địa chỉ riêng | T028, T033 |

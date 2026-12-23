@@ -81,4 +81,5 @@ bản ghi đổi trạng thái `TRIAGED` sang `REVIEW`. Kiểm bằng `backend/t
   cạnh lý do (T022, T023).
 - Bản ghi nhật ký `RATIONALE_FALLBACK` (mới): `payload = {"reason": "evidence_ids_invalid" | "schema" | "timeout" |
   "mode_offline", "model_version": "..."}`; không chứa văn bản do mô hình viết.
-- `GET /api/meta` thêm `conformal_version` khi có tệp ngưỡng hiệu chuẩn (T028).
+- `GET /api/meta` thêm `conformal_version` (T028): phiên bản ngưỡng hiệu chuẩn đang dùng, `null` khi thiếu tệp, tệp hỏng hoặc
+  tệp tính cho θ1, θ2 khác cấu hình đang chạy. Khi có, bản ghi `TRIAGE` mang thêm `payload.conformal_version`.

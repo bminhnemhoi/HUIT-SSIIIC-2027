@@ -484,7 +484,7 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-14 | Một phần | `backend/src/cuunan/extraction/service.py:173-182` (hỏi POL-003 trước lời gọi); `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_masked_text_allowed`; chưa có kiểm thử bắt nội dung gửi đi | T023 |
 | AC-F07-15 | Chưa | — | T025, T028, T030 |
 | AC-F07-16 | Chưa | — | T026, T029 |
-| AC-F07-17 | Chưa | — | T032, T035, T036 |
+| AC-F07-17 | Một phần | Cập nhật 23/12: bộ tính và bộ sinh biến đổi có kiểm thử với đáp án biết trước: `backend/tests/test_field_f1.py::test_variant_gap_reported`, `backend/tests/test_field_f1.py::test_variants_are_deterministic`; chưa đo trên tập giữ riêng | T036 |
 | AC-F07-18 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review` | — |
 | AC-F07-19 | Đạt | `backend/tests/test_llm_cache_s1.py::test_escalates_to_large_only_online` (báo cáo phát lại có tỷ lệ; mức 15% là `[Mục tiêu]`, chưa đo với mô hình thật) | — |
 | AC-F07-20 | Chưa | — | T020, T039, T043 |
