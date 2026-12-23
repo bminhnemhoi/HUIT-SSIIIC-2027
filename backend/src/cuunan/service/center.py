@@ -173,6 +173,7 @@ from cuunan.fusion.evidence import (
     latest_informative_callback,
     on_site_evidence,
     refresh_zone_evidence,
+    sync_rain_evidence,
     verification_status,
 )
 from cuunan.fusion.rain import RainCache
@@ -2404,9 +2405,7 @@ class CommandCenter:
             located_before = inc.location
             merge_into(inc, req, now)
             if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
-                refresh_zone_evidence(
-                    inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}", rain=self.rain
-                )
+                refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,  # gộp tự động chỉ do quy tắc; mô hình chỉ gợi ý (F09 Q2)
                 actor_id="hop-nhat",
@@ -2438,7 +2437,7 @@ class CommandCenter:
         self._receipt_for(msg_id)
         receipt = self.intake_queue.link(msg_id, inc.incident_id, primary=is_new)
         self.store.tickets[receipt.ticket_code] = inc.incident_id
-        inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now, rain=self.rain)]
+        inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
         self.checkin.link_incident(
             msg_id, inc.incident_id
         )  # F32 R-05: tin từ câu trả lời điểm danh gắn theo mã hộ
@@ -2726,7 +2725,7 @@ class CommandCenter:
             self._walk(inc, [S.NEED_INFO], SYSTEM, why)
         else:
             self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, f"{what}, chưa xác minh")
-        inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now, rain=self.rain)]
+        inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
         self.ledger.append(
             actor_kind=actor.kind,
             actor_id=actor.actor_id,
@@ -2945,6 +2944,8 @@ class CommandCenter:
 
     def _retriage(self, inc: Incident) -> None:
         now = self.now()
+        if self.rain is not None:  # mọi đường đổi tin hay đổi vị trí đều đi qua đây (F10 US6)
+            sync_rain_evidence(inc, self.rain, now)
         if self.automation.stopped and inc.triage is not None and not is_stop_decision(inc.triage):
             self._emit(
                 inc
@@ -4086,7 +4087,7 @@ class CommandCenter:
             if (split_msg := self.store.messages.get(report_id)) is not None:
                 self.dedup.remember(new.incident_id, split_msg.text)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
-            new.evidence = evidence_for_report(new, moved, self.flood, now, rain=self.rain)
+            new.evidence = evidence_for_report(new, moved, self.flood, now)
 
             warnings = (
                 ["Vị trí sự vụ gốc giữ nguyên vì đang điều động; đội và phương án không đổi"]
@@ -4326,7 +4327,7 @@ class CommandCenter:
                 at=self.now(),
             )
             # F10 T034: bằng chứng vùng ngập theo điểm ghim; bằng chứng cũ được giữ với nhãn đã thay (AC-F10-21)
-            refresh_zone_evidence(inc, self.flood, self.now(), PINNED_BY_VI, rain=self.rain)
+            refresh_zone_evidence(inc, self.flood, self.now(), PINNED_BY_VI)
             self.households.auto_link(incident_id)  # F38 R-04: vị trí mới có thể khớp đúng một hộ
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")

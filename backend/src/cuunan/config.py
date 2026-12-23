@@ -356,6 +356,12 @@ class Settings(BaseSettings):
             )
         return self
 
+    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, v: object) -> object:
+        """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
+        return None if isinstance(v, str) and not v.strip() else v
+
     @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir")
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:

@@ -14,7 +14,7 @@ ngập demo được đặt quanh chính các tâm xã mà sự vụ bám vào; 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
 from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
@@ -24,7 +24,7 @@ from cuunan.domain.models import (
     ExtractedRequest,
     Incident,
 )
-from cuunan.fusion.rain import RainCache
+from cuunan.fusion.rain import RainCache, RainReading
 from cuunan.fusion.sources import (
     RELATIVE_ONLY_CAP,
     count_observers,
@@ -47,6 +47,9 @@ CREDIBILITY_WEIGHTS: dict[str, float] = {
 }
 ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
+ILLUSTRATIVE_RAIN_VI = "Mưa minh họa (dữ liệu tổng hợp)"
+RAIN_CHANGED_BY_VI = "vị trí hoặc tin của sự vụ đã đổi"
+VN_TZ = timezone(timedelta(hours=7))  # không có giờ mùa hè
 
 
 class VerificationStatus(StrEnum):
@@ -124,8 +127,6 @@ def evidence_for_report(
     req: ExtractedRequest,
     flood: FloodLayer,
     now: datetime,
-    *,
-    rain: RainCache | None = None,
 ) -> list[EvidenceItem]:
     """Bằng chứng sinh ra khi một tin mới gắn vào sự vụ (tất định, có nguồn)."""
     out = [
@@ -146,8 +147,6 @@ def evidence_for_report(
         zone = flood.zone_at(loc.lat, loc.lon)
         if zone is not None:
             out.append(_zone_evidence(zone, flood.version, now, precise=is_precise(loc, PRECISE_MAX_M)))
-    if rain is not None and not any(e.type == EvidenceType.MUA and e.active for e in inc.evidence):
-        out.extend(_rain_evidence(rain, loc.commune_code, req.received_at, now))
     if loc.resolution != LocationResolution.KHONG_RO:
         out.append(
             EvidenceItem(
@@ -170,29 +169,7 @@ def evidence_for_report(
     return out
 
 
-def _rain_evidence(rain: RainCache, commune: str | None, at: datetime, now: datetime) -> list[EvidenceItem]:
-    """Bằng chứng mưa của xã tại thời điểm nhận tin. Lượng mưa là số của cả xã, nên vị trí gần đúng tới xã vẫn tính."""
-    reading = rain.over_threshold(commune, at)
-    if reading is None:
-        return []
-    detail = (
-        f"Mưa {reading.mm:.0f} mm ở xã {commune} từ {reading.start:%H:%M %d/%m} đến {reading.end:%H:%M %d/%m},"
-        f" vượt ngưỡng {rain.threshold_mm:.0f} mm"
-    )
-    if rain.attribution:
-        detail += f". {rain.attribution}"
-    source = f"bản lưu mưa, {rain.provider}, lưu {rain.cached_at:%d/%m/%Y %H:%M} [xã {commune}]"
-    return [EvidenceItem(type=EvidenceType.MUA, detail=detail, source=source, at=now, weight=W_HAZARD)]
-
-
-def refresh_zone_evidence(
-    inc: Incident,
-    flood: FloodLayer,
-    now: datetime,
-    by_vi: str,
-    *,
-    rain: RainCache | None = None,
-) -> bool:
+def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi: str) -> bool:
     """Vị trí sự vụ vừa đổi (ghim tay, tin gộp có vị trí tốt hơn): dựng lại bằng chứng vùng ngập (F10 GĐ1, AC-F10-21).
 
     Bằng chứng vùng ngập còn hiệu lực mà không còn khớp vị trí mới được giữ lại với nhãn "đã thay bởi ``by_vi``" và
@@ -206,14 +183,7 @@ def refresh_zone_evidence(
     fresh = _zone_evidence(zone, flood.version, now, by_vi, precise=precise) if zone is not None else None
     changed = False
     kept: list[EvidenceItem] = []
-    wet = [] if rain is None else _rain_evidence(rain, loc.commune_code, inc.first_reported_at, now)
     for e in inc.evidence:
-        if e.type == EvidenceType.MUA and e.active and rain is not None:
-            if wet and wet[0].source == e.source:
-                wet = []  # vẫn là xã đó và khoảng giờ đó: giữ nguyên
-            else:
-                e = _superseded(e, by_vi)
-                changed = True
         if e.type == EvidenceType.VUNG_NGAP and e.active:
             if fresh is not None and _same_zone(e, fresh):
                 fresh = None  # vị trí mới vẫn ở đúng vùng đó: giữ nguyên bằng chứng cũ
@@ -224,12 +194,52 @@ def refresh_zone_evidence(
     if fresh is not None:
         kept.append(fresh)
         changed = True
-    if wet:
-        kept.extend(wet)
-        changed = True
     if changed:
         inc.evidence = kept
     return changed
+
+
+def sync_rain_evidence(inc: Incident, rain: RainCache, now: datetime) -> None:
+    """Đưa bằng chứng mưa về đúng với sự vụ lúc này (F10 US6, AC-F10-15).
+
+    Mưa là của xã nơi sự vụ đang ở, vào giờ của các tin thuộc sự vụ, nên tính từ sự vụ chứ không gắn theo từng tin: tách,
+    gộp, ghim hay chạy lại tin đều chỉ cần gọi hàm này. Bằng chứng còn đúng thì giữ; hết đúng thì đánh dấu đã thay.
+    """
+    commune = inc.location.commune_code
+    readings = [r for req in inc.requests if (r := rain.over_threshold(commune, req.received_at))]
+    wanted = [_rain_item(rain, commune, r, now) for r in sorted(set(readings), key=lambda r: r.start)]
+    valid = {w.detail for w in wanted}
+    held = False
+    kept: list[EvidenceItem] = []
+    for e in inc.evidence:
+        if e.type == EvidenceType.MUA and e.active:
+            if e.detail in valid and not held:
+                held = True
+            else:
+                e = _superseded(e, RAIN_CHANGED_BY_VI)
+        kept.append(e)
+    if wanted and not held:
+        kept.append(wanted[0])
+    inc.evidence = kept
+
+
+def _rain_item(rain: RainCache, commune: str | None, reading: RainReading, now: datetime) -> EvidenceItem:
+    """Lượng mưa là số của cả xã, nên vị trí chỉ chính xác tới xã vẫn tính. Số dựng thì chỉ ghi, không tính (AG8)."""
+    start, end, cached = (t.astimezone(VN_TZ) for t in (reading.start, reading.end, rain.cached_at))
+    detail = (
+        f"Mưa {reading.mm:g} mm ở xã {commune} từ {start:%H:%M %d/%m} đến {end:%H:%M %d/%m} (giờ Việt Nam),"
+        f" vượt ngưỡng {rain.threshold_mm:g} mm. {rain.attribution} ({rain.licence})"
+    )
+    if rain.synthetic:
+        detail = f"{ILLUSTRATIVE_RAIN_VI}: {detail}. Không tính vào độ tin cậy."
+    return EvidenceItem(
+        type=EvidenceType.MUA,
+        detail=detail,
+        source=f"bản lưu mưa, {rain.provider}, lưu {cached:%d/%m/%Y %H:%M} [xã {commune}]",
+        at=now,
+        weight=0.0 if rain.synthetic else W_HAZARD,
+        illustrative=rain.synthetic,
+    )
 
 
 def _superseded(e: EvidenceItem, by_vi: str) -> EvidenceItem:
