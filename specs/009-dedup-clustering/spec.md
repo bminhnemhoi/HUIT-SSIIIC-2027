@@ -329,7 +329,8 @@ sai cấu trúc, hoặc không trả lời.
   (AC-F09-24).
 - **FR-003**: Hệ thống KHÔNG ĐƯỢC gộp hai tin thuộc hai xã khác nhau đã giải được, hai tin có tọa độ chính xác xa
   hơn bán kính gộp, hoặc hai tin nêu hai thôn khác nhau. Tên thôn viết dài ngắn khác nhau nhưng trùng phần đầu
-  được coi là cùng thôn (AC-F09-09).
+  được coi là cùng thôn (AC-F09-09). Câu trả lời điểm danh mang sẵn mã hộ: KHÔNG ĐƯỢC gộp vào sự vụ chỉ có câu trả lời
+  của hộ khác, dù hai câu giống hệt nhau (`backend/tests/test_checkin_replies.py`).
 - **FR-004**: Khi hai tin nêu hai người khác nhau trong cùng thôn (ví dụ "ông T." và "anh K."), hệ thống KHÔNG ĐƯỢC
   tự gộp; cặp được đưa về vùng biên (AC-F09-02, AC-F09-08).
 - **FR-005**: Số liên lạc chung KHÔNG ĐƯỢC tự nó là lý do gộp. Tin cùng số chỉ được tự gộp khi chung khóa hộ mà

@@ -2258,7 +2258,7 @@ class CommandCenter:
             if msg is None or msg_id in self.store.msg_to_incident:
                 return  # dữ liệu demo vừa làm mới, hoặc chạy lại một tin đã có sự vụ (F03 T022)
             text = msg.text
-            decision = self.dedup.decide(req, text, self._open_incidents(), msg.address_hint)
+            decision = self.dedup.decide(req, text, self._merge_candidates(msg_id), msg.address_hint)
             pairs = [c for c in decision.candidates if c.adjudicable] if decision.kind == MatchKind.CO else []
             if not pairs:
                 return
@@ -2329,6 +2329,11 @@ class CommandCenter:
     def _open_incidents(self) -> list[Incident]:
         return [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
 
+    def _merge_candidates(self, msg_id: str) -> list[Incident]:
+        """Sự vụ đang mở mà tin này có thể thuộc về: trừ sự vụ của hộ khác khi tin là câu trả lời điểm danh."""
+        others = self.checkin.incidents_of_other_homes(msg_id)
+        return [i for i in self._open_incidents() if i.incident_id not in others]
+
     def _record_extraction(self, msg_id: str) -> ExtractedRequest:
         """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
         outcome = self._extracted.pop(msg_id)
@@ -2396,7 +2401,7 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        decision = self.dedup.decide(req, msg.text, self._open_incidents(), msg.address_hint)
+        decision = self.dedup.decide(req, msg.text, self._merge_candidates(msg_id), msg.address_hint)
         decision = self._apply_judgement(decision, judged)
         match = decision.target if decision.kind == MatchKind.GOP else None
         if match is not None:
@@ -3835,8 +3840,13 @@ class CommandCenter:
         P1, còn C thấp chỉ đẩy sự vụ về người duyệt.
         """
         labels: dict[str, SourceExclusion] = {}
+        asked = (
+            self.checkin.link_of
+        )  # chính hệ thống đã hỏi các số này: trả lời giống nhau không phải tin dựng sẵn
         if req.text_fingerprint:
-            history = [r for other in self._live_incidents() for r in other.requests]
+            history = [
+                r for other in self._live_incidents() for r in other.requests if asked(r.report_id) is None
+            ]
             for report_id in burst_report_ids(
                 history,
                 req.text_fingerprint,

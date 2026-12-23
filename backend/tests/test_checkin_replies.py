@@ -232,3 +232,35 @@ def test_reply_without_round_is_plain_message(center):
     res = center.receive("1", Channel.SMS, contact_ref="ref-h0000")
     assert res["kind"] == "intake"
     assert center.households.current_state("H-0000") == S.CHUA_RO
+
+
+def _answer(center, household_id: str, text: str):
+    target = next(t for t in center.checkin._targets.values() if t.household_id == household_id)
+    res = center.checkin.receive(text, Channel.SMS, center.now(), contact_ref=target.contact_ref)
+    return center.incident(res["incident_id"])
+
+
+def test_same_answer_from_four_registered_homes_stays_four_incidents(center, clock, checkin_template):
+    """Bốn hộ có mã trong sổ trả lời cùng một câu: hệ thống biết là bốn hộ, không đoán bằng chữ rồi gộp làm một."""
+    registry = homes(4)
+    sent(center, registry)
+    seen = []
+    for h in registry:
+        clock.advance(minutes=1)
+        seen.append(_answer(center, h.household_id, "Nha toi nuoc moi toi san, chua sao"))
+    assert len({inc.incident_id for inc in seen}) == 4
+    # chính hệ thống đã hỏi các số này, nên câu giống nhau không phải một đợt tin dựng sẵn (F10 AC-F10-14)
+    assert all(inc.independent_sources == 1 for inc in seen)
+    assert not entries(center, "SOURCE_FLAG")
+    # một người lạ nhắn trùng câu với hai hộ trả lời cũng chưa đủ thành một đợt
+    center.ingest("Nha toi nuoc moi toi san, chua sao", Channel.SMS, phone="0900000999")
+    assert not entries(center, "SOURCE_FLAG")
+
+
+def test_second_answer_from_the_same_home_joins_its_incident(center, clock, checkin_template):
+    registry = homes(2)
+    sent(center, registry)
+    first = _answer(center, "H-0000", "Nha toi nuoc moi toi san, chua sao")
+    _answer(center, "H-0001", "Nha toi nuoc moi toi san, chua sao")
+    clock.advance(minutes=5)
+    assert _answer(center, "H-0000", "Nuoc vao nha roi, xin cho nguoi toi").incident_id == first.incident_id

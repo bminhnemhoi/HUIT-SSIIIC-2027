@@ -10,7 +10,6 @@ Không kết quả nào ở đây chặn số, bỏ tin, hạ mức hay đổi t
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Mapping
 from datetime import timedelta
 
@@ -23,6 +22,7 @@ from cuunan.domain.models import (
     SourceTally,
 )
 from cuunan.nlp.normalize import LANDLINE, PHONE, fingerprint, normalize_for_match, to_nfc_clean
+from cuunan.nlp.own_words import own_words
 
 # Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
 DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
@@ -30,15 +30,14 @@ DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_
 RELATIVE_ONLY_CAP = 0.6
 # Tin ngắn hơn chừng này từ không lấy dấu vân tay: "cứu với" của ba hộ khác nhau không phải một người hay một đợt dựng
 MIN_FINGERPRINT_WORDS = 6
-# Nhãn do máy ghi trong ngoặc vuông ("[SĐT]", "[Vị trí ghim]", "[Tin thoại không tải được]") không phải lời người nói
-_LABEL = re.compile(r"\[[^\[\]]*\]")
 
 
 def text_fingerprint(text: str) -> str | None:
     """Dấu vân tay văn bản dùng để đếm người quan sát, ``None`` khi tin quá ngắn để nói lên điều gì.
 
-    Đếm từ trên đúng phần chữ đem băm: bỏ nhãn của hệ thống và số điện thoại trước."""
-    words = LANDLINE.sub(" ", PHONE.sub(" ", _LABEL.sub(" ", to_nfc_clean(text))))
+    Chỉ lấy lời của người gửi (``own_words``), bỏ số điện thoại: ba hộ cùng bấm các nút của biểu mẫu không phải một đợt
+    tin dựng sẵn."""
+    words = LANDLINE.sub(" ", PHONE.sub(" ", own_words(to_nfc_clean(text))))
     if len(normalize_for_match(words).split()) < MIN_FINGERPRINT_WORDS:
         return None
     return fingerprint(words)

@@ -227,3 +227,13 @@ def test_merged_away_incident_is_not_flagged_again(center, clock, operator):
     flagged = {e.incident_id for e in _flags(center)}
     assert flagged
     assert absorbed not in flagged
+
+
+def test_quick_buttons_from_three_homes_are_not_a_burst(center, clock):
+    """Ba hộ ở ba xã cùng bấm hai nút của biểu mẫu trong mười phút: ba nguồn thật, không phải một đợt "đồng loạt"."""
+    text = "Nước lên tới mái. Có người già, trẻ nhỏ"
+    for i, home in enumerate(("thôn Mỹ Xuân, xã Hòa Thịnh", "thôn Phú Thứ, xã Tây Hòa", "xã Hòa Xuân")):
+        clock.advance(minutes=2)
+        sent = center.ingest(text, Channel.WEB, phone=f"090000035{i}", address=home)
+        assert center.incident(sent.incident_id).independent_sources == 1
+    assert not _flags(center)
