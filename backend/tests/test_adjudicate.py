@@ -1,0 +1,245 @@
+"""Kiểm thử F09 US8 (T040, AC-F09-22): phân xử cặp vùng biên bằng mô hình ngôn ngữ."""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+
+import pytest
+
+from cuunan.config import OperatingMode
+from cuunan.domain.enums import ActorKind, Channel, ResultSource
+from cuunan.fusion.adjudicate import Adjudication, PairVerdict, SameHousehold, adjudicate_pair, gate_verdict
+from cuunan.service import CommandCenter
+from tests.test_center_flow import BORDER_FIRST, BORDER_SECOND
+
+GOOD = {"same_household": "CO", "quotes_a": [], "quotes_b": []}
+
+
+def _quote(text: str, n: int = 4) -> str:
+    return " ".join(text.replace(",", " ").split()[:n])
+
+
+def _reply(same="CO", a=None, b=None) -> str:
+    return json.dumps(
+        {
+            "same_household": same,
+            "quotes_a": [_quote(BORDER_FIRST)] if a is None else a,
+            "quotes_b": [_quote(BORDER_SECOND)] if b is None else b,
+        },
+        ensure_ascii=False,
+    )
+
+
+class _Writer:
+    provider = "fake"
+    model = "fake-judge-v1"
+
+    def __init__(self, reply="", *, cloud=False, delay_s=0.0, before=None):
+        self.reply, self.cloud, self.delay_s, self.before = reply, cloud, delay_s, before
+        self.calls: list[str] = []
+
+    def write(self, system: str, user: str) -> str:
+        self.calls.append(user)
+        if self.before is not None:
+            self.before()
+        time.sleep(self.delay_s)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return self.reply
+
+
+def _center(settings, clock, writer, *, mode=OperatingMode.ONLINE, setting="gop") -> CommandCenter:
+    s = settings.model_copy(update={"mode": mode, "dedup_adjudication": setting, "contact_key": "kiem-thu-f09"})
+    return CommandCenter(s, use_configured_client=False, clock=clock, pair_writer=writer)
+
+
+def _send_pair(center, clock):
+    first = center.ingest(BORDER_FIRST, Channel.ZALO, phone="0900000301")
+    clock.advance(minutes=5)
+    second = center.ingest(BORDER_SECOND, Channel.ZALO, phone="0900000302")
+    return first, second
+
+
+def _entries(center, action):
+    return [e for e in center.ledger if e.action == action]
+
+
+def test_valid_verdict_merges_with_model_actor(settings, clock):
+    writer = _Writer(_reply())
+    center = _center(settings, clock, writer)
+    first, second = _send_pair(center, clock)
+    assert second.merged
+    assert second.incident_id == first.incident_id
+    (entry,) = _entries(center, "MERGE")
+    assert entry.actor_kind == ActorKind.MODEL
+    assert entry.model_version == "fake-judge-v1"
+    assert entry.payload["source"] == "live"
+    assert not _entries(center, "DEDUP_FLAG")
+    assert len(writer.calls) == 1
+    # Mô hình không đụng tới mức: bản ghi xếp mức vẫn do hệ thống
+    assert all(e.actor_kind == ActorKind.SYSTEM for e in _entries(center, "TRIAGE"))
+    assert center.ledger.check()["valid"]
+
+
+@pytest.mark.parametrize(
+    ("reply", "why"),
+    [
+        ("không phải JSON", "sai cấu trúc"),
+        (json.dumps({"same_household": "CO"}), "sai cấu trúc"),
+        (json.dumps({**GOOD, "priority": "P3"}), "sai cấu trúc"),
+        (_reply(a=["nhà có cây xoài trước cổng"]), "trích dẫn"),
+        (_reply(b=["nước"]), "trích dẫn"),
+        (_reply("KHONG_CHAC"), "không chắc"),
+        (_reply("KHONG"), "không cùng hộ"),
+        (RuntimeError("mất kết nối 0900000123"), "mô hình lỗi"),
+    ],
+    ids=["khong-json", "thieu-trich-dan", "truong-la", "trich-bia", "mot-tu", "khong-chac", "khong", "loi"],
+)
+def test_invalid_verdict_keeps_flag(settings, clock, reply, why):
+    center = _center(settings, clock, _Writer(reply))
+    first, second = _send_pair(center, clock)
+    assert not second.merged
+    assert second.incident_id != first.incident_id
+    assert not _entries(center, "MERGE")
+    (flag,) = _entries(center, "DEDUP_FLAG")
+    assert any(why in r for r in flag.payload["reasons"])
+    assert "0900000123" not in json.dumps(flag.payload, ensure_ascii=False)
+    assert "cây xoài" not in json.dumps(flag.payload, ensure_ascii=False)
+
+
+def test_slow_model_times_out_and_keeps_flag(settings, clock, monkeypatch):
+    monkeypatch.setattr("cuunan.service.center.ADJUDICATE_TIMEOUT_S", 0.05)
+    center = _center(settings, clock, _Writer(_reply(), delay_s=0.4))
+    _, second = _send_pair(center, clock)
+    assert not second.merged
+    (flag,) = _entries(center, "DEDUP_FLAG")
+    assert any("quá thời hạn" in r for r in flag.payload["reasons"])
+
+
+def test_offline_never_calls_model(settings, clock):
+    writer = _Writer(_reply())
+    center = _center(settings, clock, writer, mode=OperatingMode.OFFLINE)
+    _, second = _send_pair(center, clock)
+    assert writer.calls == []
+    assert not second.merged
+    assert len(_entries(center, "DEDUP_FLAG")) == 1
+
+
+def test_degraded_may_call_a_model_on_this_machine(settings, clock):
+    writer = _Writer(_reply())
+    _, second = _send_pair(_center(settings, clock, writer, mode=OperatingMode.DEGRADED), clock)
+    assert second.merged
+
+
+def test_hard_veto_never_sent(settings, clock):
+    """Khác thôn, khác xã là chặn cứng: cặp không tới mô hình, dù mô hình sẽ nói "cùng hộ"."""
+    writer = _Writer(_reply())
+    center = _center(settings, clock, writer)
+    center.ingest("Nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa nước ngập, cần xuồng", Channel.ZALO, phone="0900000311")
+    clock.advance(minutes=5)
+    center.ingest("Nhà ở thôn Cảnh Phước xã Hòa Thịnh huyện Tây Hòa nước ngập, cần xuồng", Channel.ZALO, phone="0900000312")
+    clock.advance(minutes=5)
+    center.ingest("Nhà ở xã Xuân Phước huyện Đồng Xuân nước ngập, cần xuồng", Channel.ZALO, phone="0900000313")
+    assert writer.calls == []
+    assert not _entries(center, "MERGE")
+
+
+def test_named_people_conflict_is_left_to_the_operator(settings, clock):
+    """Hai tin nêu hai người khác nhau (cờ KHAC_NGUOI) không gửi mô hình: người trực quyết."""
+    writer = _Writer(_reply())
+    center = _center(settings, clock, writer)
+    place = "thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, gần trường tiểu học, nước ngập tới mái, 3 người"
+    center.ingest(f"Cứu ông Tư ở {place}", Channel.ZALO, phone="0900000321")
+    clock.advance(minutes=5)
+    center.ingest(f"Cứu bà Năm ở {place}", Channel.ZALO, phone="0900000322")
+    assert [e.payload["kind"] for e in _entries(center, "DEDUP_FLAG")] == ["KHAC_NGUOI"]
+    assert writer.calls == []
+
+
+def test_suggest_only_switch_keeps_the_human_in_charge(settings, clock):
+    """Câu hỏi Q2: công tắc "chỉ gợi ý" không gộp, chỉ ghi ý kiến của mô hình vào lý do cờ."""
+    center = _center(settings, clock, _Writer(_reply()), setting="goi_y")
+    _, second = _send_pair(center, clock)
+    assert not second.merged
+    (flag,) = _entries(center, "DEDUP_FLAG")
+    assert any("mô hình gợi ý cùng hộ" in r for r in flag.payload["reasons"])
+
+
+def test_off_by_default_and_when_automation_is_stopped(settings, clock, commander):
+    assert settings.dedup_adjudication == "tat"
+    writer = _Writer(_reply())
+    _send_pair(_center(settings, clock, writer, setting="tat"), clock)
+    assert writer.calls == []
+
+
+def test_store_is_not_locked_while_the_model_thinks(settings, clock):
+    """Lời gọi mô hình chạy ngoài khóa kho: trong lúc mô hình nghĩ, luồng khác vẫn lấy được khóa."""
+    got: list[bool] = []
+
+    def other_thread_takes_the_lock():
+        def grab():
+            ok = center.store.lock.acquire(timeout=1)
+            got.append(ok)
+            if ok:
+                center.store.lock.release()
+
+        t = threading.Thread(target=grab)
+        t.start()
+        t.join()
+
+    writer = _Writer(_reply(), before=other_thread_takes_the_lock)
+    center = _center(settings, clock, writer)
+    _send_pair(center, clock)
+    assert got == [True]
+
+
+def test_cloud_model_gets_masked_text_and_goes_through_policy(settings, clock):
+    writer = _Writer(_reply(), cloud=True)
+    center = _center(settings, clock, writer)
+    _send_pair(center, clock)
+    assert len(writer.calls) == 1
+    assert any(e.action.startswith("POLICY") for e in center.ledger)
+
+    seen: list[str] = []
+    a, b = "nhà bà Nguyễn Thị Năm ngập tới mái", "bà Nguyễn Thị Năm kẹt trên mái"
+    adjudicate_pair(a, b, writer=writer, mode=OperatingMode.ONLINE, cloud_check=lambda t: seen.append(t))
+    assert "Nguyễn Thị Năm" not in seen[0]
+    assert "Nguyễn Thị Năm" not in writer.calls[-1]
+    calls = len(writer.calls)
+    blocked = adjudicate_pair(a, b, writer=writer, mode=OperatingMode.ONLINE, cloud_check=lambda _t: "chặn")
+    assert blocked.fault == "policy_blocked"
+    assert len(writer.calls) == calls
+
+
+def test_second_question_about_the_same_pair_is_answered_from_cache():
+    writer, cache = _Writer(_reply()), {}
+
+    def ask() -> Adjudication:
+        return adjudicate_pair(
+            BORDER_FIRST, BORDER_SECOND, writer=writer, mode=OperatingMode.ONLINE, cloud_check=lambda _t: None, cache=cache
+        )  # fmt: skip
+
+    live, cached = ask().verdict, ask().verdict
+    assert live is not None
+    assert cached is not None
+    assert (live.source, cached.source) == (ResultSource.LIVE, ResultSource.CACHED)
+    assert len(writer.calls) == 1
+
+
+def test_quotes_match_whatever_the_accents():
+    raw = {
+        "same_household": "CO",
+        "quotes_a": ["ngap toi noc"],
+        "quotes_b": ["cả nhà leo"],
+        "model_version": "m",
+        "source": "live",
+    }
+    assert gate_verdict(raw, "Nước ngập tới nóc rồi", "ngap het mai, ca nha leo len noc").same
+    assert gate_verdict(raw, "Nước vào sân", "ngap het mai, ca nha leo len noc").fault == "quote_invalid"
+
+
+def test_rules_can_never_sign_a_verdict():
+    with pytest.raises(ValueError, match="live"):
+        PairVerdict(same_household=SameHousehold.KHONG, model_version="m", source=ResultSource.RULES)

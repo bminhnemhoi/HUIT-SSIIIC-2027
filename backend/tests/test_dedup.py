@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import timedelta
 
 import pytest
@@ -7,6 +8,7 @@ from cuunan.domain.enums import Channel, Hazard, LocationResolution, ResultSourc
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import Deduplicator, household_keys, merge_into, new_incident
 from cuunan.fusion.dedup import FlagKind, MatchKind
+from cuunan.fusion.semantic import SemanticMatcher
 from tests.conftest import T0
 
 
@@ -1033,3 +1035,195 @@ def test_diacritics_invariance():
         if k1 != k2:
             mismatches.append((idx, k1, k2))
     assert mismatches == [], f"cặp lệch giữa có dấu và không dấu/teencode: {mismatches}"
+
+
+# --- F09 US8: chia khối ứng viên (T042, T045, AC-F09-23) --------------------------------------------------------------
+
+_PER_COMMUNE = 20
+
+
+def _at_commune(rid, c, text_at=T0, *, contact=None, pin=None, commune=True):
+    """Tin ở xã giả lập thứ ``c``; tâm các xã cách nhau khoảng 11 km. ``pin``: ghim chính xác (lat, lon)."""
+    lat, lon = pin or (12.0 + 0.1 * (c // 10), 108.0 + 0.1 * (c % 10))
+    loc = Location(
+        lat=lat,
+        lon=lon,
+        commune_code=str(30000 + c) if commune else None,
+        commune_name=f"Xã {c}" if commune else None,
+        resolution=LocationResolution.TOA_DO if pin else LocationResolution.XA,
+        confidence=0.9 if pin else 0.6,
+        uncertainty_m=50.0 if pin else 3000.0,
+    )
+    return ExtractedRequest(
+        report_id=rid,
+        channel=Channel.ZALO,
+        received_at=text_at,
+        hazards=[Hazard.NUOC_DANG],
+        location=loc,
+        contact_ref=contact,
+        extraction_confidence=0.6,
+        source=ResultSource.RULES,
+        model_version="t",
+    )
+
+
+@pytest.fixture(scope="module")
+def two_thousand_open():
+    d = Deduplicator(radius_m=800, window_min=180, threshold=0.55)
+    incidents = []
+    for i in range(2000):
+        inc = new_incident(_at_commune(f"m{i}", i % 100, contact=f"pii://contact/{i}"))
+        d.remember(inc.incident_id, f"nhà {i} nước ngập sâu, cần xuồng ở đội {i % 7}, còn {i % 5} người")
+        incidents.append(inc)
+    return d, incidents
+
+
+def _best_ms(call, runs=5):
+    best = float("inf")
+    for _ in range(runs):
+        start = time.perf_counter()
+        call()
+        best = min(best, (time.perf_counter() - start) * 1000)
+    return best
+
+
+def test_blocking_2000_open_under_50ms(two_thousand_open):
+    """AC-F09-23: chỉ so với sự vụ cùng khối; ≤ 50 ms [Mục tiêu]."""
+    d, incidents = two_thousand_open
+    text = "nước ngập sâu trong nhà, cần xuồng gấp ở đội 3"
+    in_commune = _at_commune("new", 42, contact="pii://contact/new")
+    assert d.decide(in_commune, text, incidents).compared == _PER_COMMUNE
+    # Chỉ có ghim, không rõ xã: khối là các sự vụ mà vùng bất định chạm tới ghim, không phải cả 2.000
+    pin_only = _at_commune("pin", 0, contact="pii://contact/pin", pin=(12.401, 108.201), commune=False)
+    assert d.decide(pin_only, text, incidents).compared == _PER_COMMUNE
+    for req in (in_commune, pin_only):
+        assert _best_ms(lambda r=req: d.decide(r, text, incidents)) <= 50
+
+
+def test_blocking_keeps_every_incident_of_the_same_contact(two_thousand_open):
+    """Cùng số liên lạc thì so mọi sự vụ đang mở của số đó, dù khác xã: gắn cờ, không bỏ qua."""
+    d, incidents = two_thousand_open
+    other_commune = _at_commune("again", 42, contact="pii://contact/7")  # sự vụ m7 ở xã thứ 7
+    decision = d.decide(other_commune, "nhà bà Tư ở thôn Mỹ Xuân nước lên nhanh", incidents)
+    assert decision.compared == _PER_COMMUNE + 1
+    assert incidents[7].incident_id in {f.incident_id for f in decision.candidates}
+
+
+def test_blocking_cannot_drop_what_has_no_place(two_thousand_open):
+    """Tin chưa rõ vị trí thì không chia khối được: vẫn so với mọi sự vụ trong cửa sổ, không âm thầm bỏ qua."""
+    d, incidents = two_thousand_open
+    nowhere = _at_commune("nowhere", 0, contact="pii://contact/x").model_copy(
+        update={"location": Location(resolution=LocationResolution.KHONG_RO, confidence=0.0)}
+    )
+    assert d.decide(nowhere, "nước ngập sâu, cần xuồng gấp", incidents).compared == len(incidents)
+    late = nowhere.model_copy(update={"received_at": T0 + timedelta(days=30)})
+    assert d.decide(late, "nước ngập sâu, cần xuồng gấp", incidents).compared == 0
+
+
+# --- F09 US8: so khớp theo nghĩa (T039, T043, AC-F09-21) --------------------------------------------------------------
+
+ROOF_A = "nước ngập tới nóc rồi"
+ROOF_B = "ngập hết mái, cả nhà leo lên nóc"
+
+
+class _FakeEmbedder:
+    """Bộ nhúng giả lập: văn có chữ trong ``same`` về cùng một hướng, văn khác về hướng riêng."""
+
+    model = "fake-embed"
+    cloud = False
+
+    def __init__(self, *same, error=None):
+        self.same = same
+        self.error = error
+        self.seen = []
+
+    def embed(self, texts):
+        self.seen.extend(texts)
+        if self.error:
+            raise self.error
+        out = []
+        for t in texts:
+            hit = any(s in t for s in self.same)
+            out.append([1.0, 0.0, 0.0] if hit else [0.0, 1.0, 0.0])
+        return out
+
+
+def _semantic_pair(embedder, first=ROOF_A, second=ROOF_B, *, threshold=0.55):
+    matcher = SemanticMatcher(embedder) if embedder is not None else None
+    d = Deduplicator(radius_m=800, window_min=180, threshold=threshold, semantic=matcher)
+    if matcher is not None:
+        matcher.prepare(first)
+        matcher.prepare(second)
+    inc = new_incident(_req("a", contact="pii://contact/1"))
+    d.remember(inc.incident_id, first)
+    return d, inc, d.decide(_req("b", contact="pii://contact/2"), second, [inc])
+
+
+def test_semantic_pair_reaches_border():
+    """AC-F09-21: cùng hộ viết khác chữ, chỉ chung xã: phải tới vùng biên, không bị bỏ qua."""
+    assert _semantic_pair(None)[2].kind == MatchKind.MOI, "ca này phải là ca mà so từ ngữ bỏ sót"
+    _, inc, decision = _semantic_pair(_FakeEmbedder("nóc"))
+    assert decision.kind == MatchKind.CO
+    (flag,) = decision.candidates
+    assert (flag.incident_id, flag.kind) == (inc.incident_id, FlagKind.VUNG_BIEN)
+    assert any("giống nghĩa" in r for r in flag.reasons)
+
+
+def test_semantic_alone_never_merges():
+    """Giống nghĩa hoàn toàn cũng chỉ gắn cờ: hai nhà cạnh nhau tả cùng cảnh ngập là chuyện thường."""
+    _, _, decision = _semantic_pair(_FakeEmbedder("nóc"), threshold=0.36)
+    assert decision.kind == MatchKind.CO
+    assert decision.target is None
+
+
+def test_semantic_never_passes_a_hard_veto():
+    first, second = ROOF_A + " ở thôn Mỹ Xuân", ROOF_B + " ở thôn Cảnh Phước"
+    assert _semantic_pair(_FakeEmbedder("nóc"), first, second)[2].kind == MatchKind.MOI
+
+
+def test_semantic_flags_only_the_closest_incident():
+    """Nhiều nhà trong xã cùng tả "ngập tới nóc": chỉ gắn cờ tới sự vụ khớp nhất, hàng cờ không ngập."""
+    matcher = SemanticMatcher(_FakeEmbedder("nóc"))
+    d = Deduplicator(radius_m=800, window_min=180, threshold=0.55, semantic=matcher)
+    incidents = []
+    for i in range(6):
+        text = f"nước ngập tới nóc rồi, nhà số {i} đang chờ"
+        matcher.prepare(text)
+        incidents.append(new_incident(_req(f"a{i}", contact=f"pii://contact/{i}")))
+        d.remember(incidents[-1].incident_id, text)
+    matcher.prepare(ROOF_B)
+    decision = d.decide(_req("b", contact="pii://contact/9"), ROOF_B, incidents)
+    assert len(decision.candidates) == 1
+
+
+def test_semantic_falls_back_to_characters_when_the_model_is_down():
+    """FR-019: mô hình nhúng vắng thì so chuỗi ký tự, không chặn tin, không ném lỗi."""
+    broken = _FakeEmbedder(error=RuntimeError("ollama tắt"))
+    matcher = SemanticMatcher(broken)
+    assert matcher.prepare(ROOF_A) is False
+    same = matcher.similarity(matcher.signature("nuoc ngap toi noc roi"), matcher.signature(ROOF_A))
+    assert same.source == "chuoi"
+    assert same.score == 1.0  # không phạt tin không dấu
+    unrelated = matcher.similarity(matcher.signature("xin ít gạo và thuốc men"), matcher.signature(ROOF_A))
+    assert unrelated.score == 0.0
+    assert _semantic_pair(broken)[2].kind in {MatchKind.MOI, MatchKind.CO}
+
+
+def test_semantic_vectors_are_cached_masked_and_never_computed_while_deciding():
+    """Bộ đệm theo mã băm văn bản đã che; ``decide`` chạy dưới khóa kho nên không được gọi mô hình."""
+    embedder = _FakeEmbedder("nóc")
+    d, inc, _ = _semantic_pair(embedder, ROOF_A + ", nhà bà Nguyễn Thị Năm")
+    assert not any("Nguyễn Thị Năm" in t for t in embedder.seen)
+    calls = len(embedder.seen)
+    d.semantic.prepare(ROOF_B)
+    d.decide(_req("c", contact="pii://contact/3"), "tin chưa được nhúng trước, nước ngập lên nóc", [inc])
+    assert len(embedder.seen) == calls
+
+
+def test_embedder_off_this_machine_is_refused():
+    """AG6, AG7: văn bản không rời máy để lấy vector."""
+    remote = _FakeEmbedder("nóc")
+    remote.cloud = True
+    matcher = SemanticMatcher(remote)
+    assert matcher.prepare(ROOF_A) is False
+    assert remote.seen == []
