@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { classList } from "@/lib/class-list";
 import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddressCombobox } from "@/components/address-combobox";
@@ -37,7 +37,7 @@ export function CitizenPortal() {
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn(
+            className={classList(
               "h-11 rounded-full text-ui-md font-semibold transition-colors duration-(--duration-base)",
               tab === k ? "bg-ink text-background" : "text-ink-soft hover:text-ink",
             )}
@@ -108,6 +108,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
   // F05 T039: bản nháp giữ trong bộ nhớ phiên của trình duyệt; mỗi bản nháp một khóa, đổi khi gửi xong.
   const draftKey = useRef<string>("");
   const [loaded, setLoaded] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   // Đọc sessionStorage chỉ làm được sau khi gắn vào trình duyệt (tránh lệch khi dựng trước ở máy chủ).
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -129,6 +130,14 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     } catch {
       /* chế độ riêng tư: bỏ qua bản nháp */
     }
+    // Mạng yếu: form hiện ra trước khi mã chạy, người dân đã gõ rồi. Lấy lại chữ đang có trong ô, nếu không lần vẽ sau
+    // xóa trắng. Chữ vừa gõ thắng bản nháp cũ.
+    const typed = (name: string) => (form.current?.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "";
+    if (typed("msg")) setText(typed("msg").slice(0, 2000));
+    if (typed("addr")) setAddress(typed("addr").slice(0, 200));
+    if (typed("phone")) setPhone(typed("phone").slice(0, 20));
+    const picked = typed("who");
+    if (WHO.some((w) => w.value === picked)) setWho(picked as SenderKind);
     if (!draftKey.current) draftKey.current = crypto.randomUUID();
     setLoaded(true);
   }, []);
@@ -227,7 +236,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             <ol className="grid grid-cols-4 gap-1.5" aria-label="Trạng thái">
               {STEPS.map((s, i) => (
                 <li key={s} className="text-ui-xs leading-tight" aria-current={i === 0 ? "step" : undefined}>
-                  <span className={cn("mb-1.5 block h-1 rounded-full", i === 0 ? "bg-primary" : "bg-rule")} aria-hidden />
+                  <span className={classList("mb-1.5 block h-1 rounded-full", i === 0 ? "bg-primary" : "bg-rule")} aria-hidden />
                   <span className={i === 0 ? "font-semibold" : "text-ink-soft"}>{s}</span>
                 </li>
               ))}
@@ -284,7 +293,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         <br />
         <em className="text-primary">Viết vài dòng là đủ</em>
       </h1>
-      <form onSubmit={submit} className="space-y-5">
+      <form ref={form} onSubmit={submit} className="space-y-5">
         <div className="space-y-2">
           <label htmlFor="msg" className="block text-ui-md font-semibold">
             Bạn ở đâu, chuyện gì đang xảy ra?
@@ -296,7 +305,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
                 type="button"
                 onClick={() => addQuick(q)}
                 aria-pressed={text.includes(q)}
-                className={cn(
+                className={classList(
                   "h-10 rounded-full border px-3.5 text-ui-base transition-colors duration-(--duration-base)",
                   text.includes(q) ? "border-primary bg-select text-ink" : "border-rule-strong text-ink hover:bg-secondary",
                 )}
@@ -368,7 +377,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             {WHO.map((w) => (
               <label
                 key={w.value}
-                className={cn(
+                className={classList(
                   "flex h-12 cursor-pointer items-center gap-3 rounded-control border px-4 text-ui-md transition-colors duration-(--duration-base)",
                   who === w.value ? "border-primary bg-select font-semibold" : "border-rule-strong hover:bg-secondary",
                 )}

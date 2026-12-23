@@ -1,0 +1,148 @@
+/* Kiểu của các bản đồ. Nạp ngay sau maplibre-gl.css để ghi đè đúng thứ tự; trang người dân không nạp tệp này (F05 T039). */
+
+/* MapLibre theo hệ màu */
+.maplibregl-ctrl-group {
+  background: var(--panel) !important;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-control) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button {
+  width: 34px !important;
+  height: 34px !important;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--rule) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(var(--map-icon-invert, 0.92));
+}
+:root[data-theme="light"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: none;
+}
+/* Dòng nguồn bản đồ: luôn hiện (giấy phép OSM) nhưng nhỏ, mờ, không có dải nền. */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  line-height: 1.4;
+  background: transparent !important;
+  color: var(--ink-faint);
+  text-shadow: 0 0 6px var(--background), 0 0 2px var(--background);
+}
+.maplibregl-ctrl-attrib-inner {
+  opacity: 0.8;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--ink-soft) !important;
+}
+.maplibregl-ctrl-scale {
+  border-color: var(--ink-soft) !important;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 80%, transparent) !important;
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--popover);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--popover);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popover);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popover);
+}
+.maplibregl-popup-content {
+  background: var(--popover);
+  color: var(--ink);
+  border-radius: var(--radius-control);
+}
+.map-pin-mode .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+
+/* Điều khiển MapLibre tránh các thẻ nổi (biến --mi-* do IncidentMap đặt). */
+.map-inset .maplibregl-ctrl-top-right {
+  top: calc(var(--mi-t) + 0px);
+  right: var(--mi-r);
+}
+.map-inset .maplibregl-ctrl-bottom-right {
+  bottom: var(--mi-b);
+  right: var(--mi-r);
+}
+.map-inset .maplibregl-ctrl-bottom-left {
+  bottom: var(--mi-b);
+  left: var(--mi-l);
+}
+
+/* Bàn trực (H-05): thước tỉ lệ và dòng nguồn nằm một hàng ở góc dưới trái, không khối nào che; chữ đủ đậm để đọc trọn.
+ * Từ 860 px trở xuống chúng lên góc trên trái (nửa dưới màn là tấm hàng đợi). */
+.map-inset.desk-map .maplibregl-ctrl-bottom-left {
+  bottom: 0;
+  left: 0;
+  right: 420px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 0 8px 12px;
+}
+.desk-map .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
+  margin: 0;
+  float: none;
+}
+.desk-map .maplibregl-ctrl-attrib {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.desk-map .maplibregl-ctrl-attrib-inner {
+  opacity: 1;
+}
+.desk-map .maplibregl-ctrl-scale {
+  background: transparent !important;
+}
+@media (max-width: 860px) {
+  .map-inset.desk-map .maplibregl-ctrl-bottom-left {
+    top: 0;
+    bottom: auto;
+    right: auto;
+    max-width: min(280px, calc(100% - 24px));
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    /* Nằm ngay dưới thanh nút bản đồ (cao 40 px ở góc trên phải) để không chui xuống dưới nó. */
+    padding: 52px 0 0 12px;
+  }
+  .desk-map .maplibregl-ctrl-attrib {
+    font-size: 10.5px;
+  }
+}
+
+/* Toàn cảnh 3D: dòng ghi công ở góc dưới trái, chữ sáng trên cảnh, không có ô nền. */
+.toan-canh .maplibregl-ctrl-attrib {
+  background: transparent !important;
+  color: var(--ghi-cong);
+  font-size: var(--text-ui-xs);
+  text-shadow: 0 0 2px black, 0 0 4px black, 0 1px 6px black;
+}
+.toan-canh .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+@media (max-width: 860px) {
+  .toan-canh .maplibregl-ctrl-bottom-left {
+    top: 92px;
+    bottom: auto;
+  }
+}
+/* Thanh nút của màn Đông Hòa dài: dòng ghi công nằm ngay trên thanh để luôn đọc trọn. */
+@media (min-width: 861px) and (max-width: 1800px) {
+  .toan-canh-phuong .maplibregl-ctrl-bottom-left {
+    bottom: 40px;
+  }
+}
