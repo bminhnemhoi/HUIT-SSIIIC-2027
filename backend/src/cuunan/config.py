@@ -190,6 +190,11 @@ class Settings(BaseSettings):
     dedup_text_threshold: float = 0.55
     # F09: ngưỡng cờ "có thể trùng" ≤ điểm < ngưỡng gộp thì để riêng và gắn cờ cho người trực, không tự gộp.
     dedup_flag_threshold: float = Field(default=0.35, ge=0, le=1)
+    # F09 US8: so khớp theo nghĩa bằng mô hình nhúng trên máy này (Ollama ở ``ollama_url``), chỉ để gắn cờ, không tự gộp.
+    # Tắt cho tới khi đo được trên tập giữ riêng: tỉ lệ cờ trên S1 đang 20%, quá mục tiêu 15% (F09 T017).
+    dedup_embed_provider: Literal["none", "ollama"] = "none"
+    dedup_embed_model: str = "bge-m3"
+    dedup_embed_timeout_s: float = Field(default=3.0, gt=0, le=30)
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
