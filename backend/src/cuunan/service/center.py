@@ -148,7 +148,15 @@ from cuunan.fusion import (
     merge_into,
     new_incident,
 )
-from cuunan.fusion.dedup import FlagCandidate, MatchKind, rebuild_from_requests
+from cuunan.fusion.adjudicate import (
+    ADJUDICATE_TIMEOUT_S,
+    FAULT_VI,
+    Adjudication,
+    PairVerdict,
+    SameHousehold,
+    adjudicate_pair,
+)
+from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, MatchResult, rebuild_from_requests
 from cuunan.fusion.evidence import (
     VerificationStatus,
     count_sources,
@@ -156,6 +164,7 @@ from cuunan.fusion.evidence import (
     refresh_zone_evidence,
     verification_status,
 )
+from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -175,10 +184,12 @@ from cuunan.ledger.redact import redact_free_text
 from cuunan.modes import ConnectivityMonitor, ModeService, ModeState, http_probe
 from cuunan.nlp.normalize import (
     NORMALISER_VERSION,
+    jaccard,
     looks_like_phone,
     redact_phones,
     strip_invisible,
     to_nfc_clean,
+    tokens,
 )
 from cuunan.obs import Tracing, set_attrs
 from cuunan.obs.usage import collecting, root_cost_attrs
@@ -408,6 +419,32 @@ def make_llm_client(s: Settings) -> LlmClient | None:
     return None
 
 
+def make_semantic_matcher(s: Settings) -> SemanticMatcher | None:
+    """Bộ so khớp theo nghĩa (F09 T043). Tắt thì bộ gộp chỉ so từ ngữ và khóa hộ, như trước."""
+    if s.dedup_embed_provider == "none":
+        return None
+    return SemanticMatcher(OllamaEmbedder(s.ollama_url, s.dedup_embed_model, s.dedup_embed_timeout_s))
+
+
+def make_pair_writer(s: Settings) -> TextWriter | None:
+    """Mô hình phân xử cặp vùng biên (F09 T044), theo nhà cung cấp của F07 và cùng điều kiện gửi ra nước ngoài."""
+    if s.llm_provider in (LlmProvider.ANTHROPIC, LlmProvider.OPENAI) and not s.cloud_llm_synthetic_only:
+        log.warning(
+            "không phân xử cặp trùng bằng %s: chưa khai báo chỉ dùng dữ liệu tổng hợp", s.llm_provider.value
+        )
+        return None
+    return make_text_writer(s)
+
+
+@dataclass(frozen=True, slots=True)
+class _Judged:
+    """Kết luận của mô hình về tin mới và một tin (``report_id``) của sự vụ ``incident_id``."""
+
+    incident_id: str
+    report_id: str
+    result: Adjudication
+
+
 def make_degraded_local_client(s: Settings) -> LlmClient | None:
     """F19 T024: mô hình Ollama ``degraded_local_model`` ở ``ollama_url`` cho tin dài ở DEGRADED. Chỉ tạo khi máy khách
     chính là đám mây (Ollama chính đã cục bộ thì không cần thêm). Có cục bộ thật hay không, dịch vụ trích xuất xét lúc
@@ -517,6 +554,7 @@ class CommandCenter:
         clock: Callable[[], datetime] | None = None,
         text_writer: TextWriter | None = None,
         rationale_writer: TextWriter | None = None,
+        pair_writer: TextWriter | None = None,
         vision_client: VisionClient | None = None,
         image_mode: Literal["sync", "thread"] = "sync",
         geo_transport: httpx.BaseTransport | None = None,
@@ -550,6 +588,11 @@ class CommandCenter:
         )
         self._rationale_writer = rationale_writer
         self._rationale_cache: dict[str, TriageRationale] = {}
+        # F09 US8 (T044): mô hình phân xử cặp vùng biên, chỉ tạo khi được bật
+        self._pair_writer = pair_writer
+        if pair_writer is None and use_configured_client and s.dedup_adjudication != "tat":
+            self._pair_writer = make_pair_writer(s)
+        self._pair_cache: dict[str, PairVerdict] = {}
         self.resolver = AdminResolver(
             s.operating_provinces,
             s.reference_file("admin_aliases.csv"),
@@ -711,7 +754,9 @@ class CommandCenter:
             flag_threshold=s.dedup_flag_threshold,
             flag_window_min=s.dedup_flag_window_min,
             admin_names=self.resolver.admin_names,
+            semantic=make_semantic_matcher(s),
         )
+        self._judged: dict[str, _Judged] = {}  # kết luận phân xử, chờ ``step_fuse`` dùng dưới khóa
         # F17 R5: đợt CAP của phiên (bản đầu Alert, bản sau Update trỏ bản trước) và nguồn dữ liệu đang nạp
         self._last_cap: CAPAlert | None = None
         self._cap_ids: set[str] = set()
@@ -1872,6 +1917,7 @@ class CommandCenter:
                 # Tin bị bỏ hoặc lỗi giữa chừng: không để kết quả trích xuất mồ côi (lượt thử lại còn cần nó).
                 if not retry_scheduled:
                     self._extracted.pop(msg.msg_id, None)
+                    self._judged.pop(msg.msg_id, None)
                 self._intake_turn.notify_all()
         # Ngoài khóa kho: mô tả ảnh không chặn bàn trực, không đổi mức hay trạng thái đã trả về ở trên.
         if msg.attachments and image_service is self.images:
@@ -2015,12 +2061,108 @@ class CommandCenter:
             return {}
         # Chỉ truyền rules_only khi dừng, để lời gọi lúc chạy bình thường không đổi (kiểm thử vẫn thay được ``extract``)
         stopped = self.automation.stopped
+        full_text = msg.text
         cap = self.settings.intake_extract_max_chars  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
         if len(msg.text) > cap:
             msg = msg.model_copy(update={"text": msg.text[:cap]})
         outcome = self.extraction.extract(msg, rules_only=True) if stopped else self.extraction.extract(msg)
         self._extracted[msg_id] = outcome
+        if self.dedup.semantic is not None:
+            self.dedup.semantic.prepare(full_text)  # vector tính ở đây, ngoài khóa; ``decide`` chỉ đọc bộ đệm
+        if not stopped:
+            self._judge_border_pair(msg_id, outcome.request)
         return {"source": outcome.request.source.value}
+
+    def _judge_border_pair(self, msg_id: str, req: ExtractedRequest) -> None:
+        """Hỏi mô hình về cặp vùng biên khớp nhất của tin mới, trước khi gộp và NGOÀI khóa kho (F09 T044).
+
+        Chạy trước khi có sự vụ mới nên mô hình không bao giờ phải đóng một sự vụ: "cùng hộ" thì tin đi thẳng vào sự vụ
+        cũ. ``step_fuse`` quyết lại từ đầu dưới khóa; kết luận chỉ được dùng nếu cặp vẫn còn ở vùng biên lúc đó.
+        """
+        writer = self._pair_writer
+        if self.settings.dedup_adjudication == "tat" or writer is None or self.mode == OperatingMode.OFFLINE:
+            return
+        with self.store.lock:
+            msg = self.store.messages.get(msg_id)
+            if msg is None or msg_id in self.store.msg_to_incident:
+                return  # dữ liệu demo vừa làm mới, hoặc chạy lại một tin đã có sự vụ (F03 T022)
+            text = msg.text
+            decision = self.dedup.decide(req, text, self._open_incidents())
+            pairs = [c for c in decision.candidates if c.adjudicable] if decision.kind == MatchKind.CO else []
+            if not pairs:
+                return
+            best = max(pairs, key=lambda c: c.score)
+            known = [
+                m for r in self.incident(best.incident_id).report_ids if (m := self.store.messages.get(r))
+            ]
+        if not known:
+            return
+        words = tokens(text)
+        other = max(known, key=lambda m: jaccard(words, tokens(m.text)))
+        result = adjudicate_pair(
+            other.text,
+            text,
+            writer=writer,
+            mode=self.mode,
+            cloud_check=self._cloud_pair_check,
+            cache=self._pair_cache,
+            timeout_s=ADJUDICATE_TIMEOUT_S,
+        )
+        self._judged[msg_id] = _Judged(best.incident_id, other.msg_id, result)
+
+    def _cloud_pair_check(self, text: str) -> str | None:
+        """POL-003 trước khi gửi một cặp tin tới mô hình ngoài máy (F09 T044)."""
+        decision = self.policy.check(
+            ProposedAction(
+                action="GOI_LLM_DAM_MAY",
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="hop-nhat",
+                payload={"text": text},
+            )
+        )
+        return None if decision.allowed else ("; ".join(decision.reasons_vi) or decision.verdict.value)
+
+    def _apply_judgement(
+        self, decision: MatchDecision, judged: _Judged | None
+    ) -> tuple[MatchDecision, PairVerdict | None]:
+        """Ghép kết luận của mô hình vào quyết định vừa tính lại dưới khóa: (quyết định, kết luận nếu mô hình gộp).
+
+        Chỉ "cùng hộ" hợp lệ và công tắc ``gop`` mới đổi cờ thành gộp. Mọi trường hợp khác giữ cờ, ý kiến của mô hình
+        (chỉ mã lý do, không trích văn bản) vào lý do để người trực biết.
+        """
+        pair = next(
+            (
+                c
+                for c in decision.candidates
+                if judged is not None and c.adjudicable and c.incident_id == judged.incident_id
+            ),
+            None,
+        )
+        if judged is None or pair is None or decision.kind != MatchKind.CO:
+            return decision, None
+        if judged.report_id not in self.incident(judged.incident_id).report_ids:
+            return decision, None  # tin được trích dẫn vừa bị tách sang sự vụ khác
+        verdict = judged.result.verdict
+        rest = tuple(c for c in decision.candidates if c is not pair)
+        if verdict is not None and judged.result.same and self.settings.dedup_adjudication == "gop":
+            why = "mô hình phân xử: cùng hộ, có trích dẫn từ cả hai tin"
+            target = MatchResult(pair.incident_id, pair.score, (*pair.reasons, why))
+            return replace(decision, kind=MatchKind.GOP, target=target, candidates=rest), verdict
+        if verdict is not None:
+            opinion = {
+                SameHousehold.CO: "mô hình gợi ý cùng hộ, chờ người trực quyết",
+                SameHousehold.KHONG: "mô hình cho là không cùng hộ",
+                SameHousehold.KHONG_CHAC: "mô hình không chắc có cùng hộ",
+            }[verdict.same_household]
+        elif judged.result.fault is not None:
+            opinion = f"mô hình không phân xử được: {FAULT_VI.get(judged.result.fault, judged.result.fault)}"
+        else:
+            return decision, None
+        noted = replace(pair, reasons=(*pair.reasons, opinion))
+        return replace(decision, candidates=(noted, *rest)), None
+
+    def _open_incidents(self) -> list[Incident]:
+        return [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
 
     def _record_extraction(self, msg_id: str) -> ExtractedRequest:
         """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
@@ -2072,6 +2214,7 @@ class CommandCenter:
 
     def step_fuse(self, msg_id: str) -> dict[str, Any]:
         req = self._record_extraction(msg_id)
+        judged = self._judged.pop(msg_id, None)
         msg, now = self.store.messages[msg_id], self.now()
         if (
             known := self.store.msg_to_incident.get(msg_id)
@@ -2081,8 +2224,9 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        candidates = [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
-        decision = self.dedup.decide(req, msg.text, candidates)
+        decision, verdict = self._apply_judgement(
+            self.dedup.decide(req, msg.text, self._open_incidents()), judged
+        )
         match = decision.target if decision.kind == MatchKind.GOP else None
         if match is not None:
             inc = self.incident(match.incident_id)
@@ -2091,11 +2235,17 @@ class CommandCenter:
             if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
                 refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
             self.ledger.append(
-                actor_kind=ActorKind.SYSTEM,
+                actor_kind=ActorKind.SYSTEM if verdict is None else ActorKind.MODEL,
                 actor_id="hop-nhat",
                 action="MERGE",
                 incident_id=inc.incident_id,
-                payload={"msg_id": msg_id, "score": match.score, "reasons": list(match.reasons)},
+                payload={
+                    "msg_id": msg_id,
+                    "score": match.score,
+                    "reasons": list(match.reasons),
+                    **({"source": verdict.source.value} if verdict is not None else {}),
+                },
+                model_version=verdict.model_version if verdict is not None else None,
                 at=now,
             )
             self._after_new_info(inc, req)

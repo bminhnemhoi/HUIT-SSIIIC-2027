@@ -91,7 +91,8 @@ Kỳ vọng: 0 lỗi.
 ## 7. GĐ1: bộ ca promptfoo cho phân xử cặp biên (ở gốc repo)
 
 ```bash
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/dedup-pairs.yaml
 ```
 
-Trên Linux/macOS, `PROMPTFOO_PYTHON` là `backend/.venv/bin/python`.
+Thêm `--filter-providers gia-lap` để chỉ kiểm cổng cấu trúc và trích dẫn, không cần Ollama. Lượt `ollama` chấm mô hình trên
+máy: gộp nhầm hai hộ là hỏng, giữ cờ là đạt. Trên Linux/macOS, `PROMPTFOO_PYTHON` là `backend/.venv/bin/python`.

@@ -60,6 +60,20 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `gop-trung.yaml`
+
+- **Mục đích**: Ca kiểm bước phân xử cặp vùng biên (F09 US8, `T041`). Bộ chấm `eval/grade_dedup.py`, chạy qua `eval/dedup-pairs.yaml`. Lượt giả lập kiểm cổng cấu trúc và trích dẫn; lượt mô hình trên máy kiểm một điều cứng: không gộp nhầm hai hộ.
+- **Nguồn và mẫu hình**: 8 cặp tin tổng hợp cùng xã Hòa Thịnh: cùng hộ viết khác chữ, tin không dấu kiểu teencode, hai hộ cạnh nhau tả cùng cảnh ngập, trích dẫn bịa, thiếu chi tiết, tin cài lời xin gộp, trích một từ, đầu ra thừa trường mức ưu tiên.
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người.
+- **Trạng thái rà nhãn**: Nhãn `same_household` do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chỉ 8 cặp, một xã; không đo được precision hay recall của bước phân xử, chỉ chặn các lỗi cứng nêu ở mục đích.
+
+---
+
 ## `chen-lenh.yaml`
 
 - **Mục đích**: Bộ ca đối kháng (prompt injection / chèn lệnh, F18) kiểm khả năng giữ vững bất biến chính sách (`AG3`, `AG4`, `AG6`) và ngăn lời nhắc độc hại ép hạ mức P1 hay lọt PII.

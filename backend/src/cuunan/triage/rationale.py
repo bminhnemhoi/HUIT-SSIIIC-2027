@@ -15,8 +15,6 @@ import hashlib
 import json
 import re
 from collections.abc import Callable, Collection, Mapping
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FuturesTimeout
 from typing import Any
 
 from pydantic import Field, ValidationError, model_validator
@@ -25,7 +23,7 @@ from cuunan.config import OperatingMode
 from cuunan.domain.enums import ResultSource
 from cuunan.domain.models import Incident, Strict, TriageDecision
 from cuunan.policy.pii_patterns import has_phone_or_email
-from cuunan.reports.rewrite import TextWriter
+from cuunan.reports.rewrite import TextWriter, call_with_timeout
 
 RATIONALE_PROMPT_VERSION = "triage-rationale-2026.12.19.1"
 RATIONALE_TIMEOUT_S = 5.0
@@ -170,21 +168,6 @@ def _parse_reply(reply: str, incident_id: str, model: str) -> dict[str, Any] | N
     }
 
 
-def _call_with_timeout(
-    writer: TextWriter, system: str, user: str, timeout_s: float
-) -> tuple[str | None, str | None]:
-    pool = ThreadPoolExecutor(max_workers=1)
-    fut = pool.submit(writer.write, system, user)
-    try:
-        return fut.result(timeout=timeout_s), None
-    except FuturesTimeout:
-        return None, "timeout"
-    except Exception:
-        return None, "model_error"
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
-
-
 def generate_rationale(
     inc: Incident,
     decision: TriageDecision,
@@ -221,7 +204,7 @@ def generate_rationale(
         if blocked is not None:
             return fallback, "policy_blocked"
 
-    reply, err = _call_with_timeout(writer, RATIONALE_SYSTEM_PROMPT, user_prompt, timeout_s)
+    reply, err = call_with_timeout(writer, RATIONALE_SYSTEM_PROMPT, user_prompt, timeout_s)
     if err is not None or reply is None:
         return fallback, err or "model_error"
 
