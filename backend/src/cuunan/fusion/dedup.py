@@ -826,7 +826,7 @@ def rebuild_from_requests(
     inc.vulnerable = fresh.vulnerable
     inc.hazards = fresh.hazards
     inc.water_trend = fresh.water_trend
-    inc.independent_sources = fresh.independent_sources
+    inc.independent_sources = count_sources(inc)  # tính cả người xác nhận tại hiện trường còn trên sự vụ
     inc.last_confirmed_at = fresh.last_confirmed_at
 
 

@@ -10,6 +10,7 @@ Không kết quả nào ở đây chặn số, bỏ tin, hạ mức hay đổi t
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from datetime import timedelta
 
@@ -21,7 +22,7 @@ from cuunan.domain.models import (
     SourceExclusion,
     SourceTally,
 )
-from cuunan.nlp.normalize import fingerprint, normalize_for_match
+from cuunan.nlp.normalize import LANDLINE, PHONE, fingerprint, normalize_for_match, to_nfc_clean
 
 # Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
 DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
@@ -29,13 +30,18 @@ DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_
 RELATIVE_ONLY_CAP = 0.6
 # Tin ngắn hơn chừng này từ không lấy dấu vân tay: "cứu với" của ba hộ khác nhau không phải một người hay một đợt dựng
 MIN_FINGERPRINT_WORDS = 6
+# Nhãn do máy ghi trong ngoặc vuông ("[SĐT]", "[Vị trí ghim]", "[Tin thoại không tải được]") không phải lời người nói
+_LABEL = re.compile(r"\[[^\[\]]*\]")
 
 
 def text_fingerprint(text: str) -> str | None:
-    """Dấu vân tay văn bản dùng để đếm người quan sát, ``None`` khi tin quá ngắn để nói lên điều gì."""
-    if len(normalize_for_match(text).split()) < MIN_FINGERPRINT_WORDS:
+    """Dấu vân tay văn bản dùng để đếm người quan sát, ``None`` khi tin quá ngắn để nói lên điều gì.
+
+    Đếm từ trên đúng phần chữ đem băm: bỏ nhãn của hệ thống và số điện thoại trước."""
+    words = LANDLINE.sub(" ", PHONE.sub(" ", _LABEL.sub(" ", to_nfc_clean(text))))
+    if len(normalize_for_match(words).split()) < MIN_FINGERPRINT_WORDS:
         return None
-    return fingerprint(text)
+    return fingerprint(words)
 
 
 def _is_relative(req: ExtractedRequest) -> bool:
@@ -85,9 +91,13 @@ def tally_sources(inc: Incident) -> SourceTally:
             counted.append(r)
     direct = indirect = 0
     for group in _observers(counted):
-        first = group[0]
-        for r in group[1:]:  # cùng chữ từ số khác: ghi lý do để người trực thấy vì sao không cộng
-            if r.contact_ref != first.contact_ref and r.text_fingerprint == first.text_fingerprint:
+        first_said: dict[str, str | None] = {}  # dấu vân tay → số gửi đầu tiên trong nhóm
+        for r in group:  # cùng chữ từ số khác: ghi lý do để người trực thấy vì sao không cộng
+            if (fp := r.text_fingerprint) is None:
+                continue
+            if fp not in first_said:
+                first_said[fp] = r.contact_ref
+            elif r.contact_ref is None or r.contact_ref != first_said[fp]:
                 excluded[r.report_id] = SourceExclusion.TRUNG_CHU
         if all(_is_relative(r) for r in group):
             indirect += 1

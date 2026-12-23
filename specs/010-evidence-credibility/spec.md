@@ -535,7 +535,7 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-10 | Đạt | `backend/tests/test_evidence.py::test_unreachable_after_confirmed_keeps_credibility` | T015, T017 (22/12/2026) |
 | AC-F10-11 | Đạt | `backend/tests/test_evidence.py::test_reshare_not_counted_as_independent_source` | T019, T020 (22/12/2026) |
 | AC-F10-12 | Đạt | `backend/tests/test_sources.py::test_relatives_only_capped_at_two_sources` | — |
-| AC-F10-13 | Đạt | `backend/tests/test_sources.py::test_identical_text_counts_once` (tin ngắn dưới 6 từ không so trùng chữ) | — |
+| AC-F10-13 | Đạt | `backend/tests/test_sources.py::test_identical_text_counts_once`; `backend/tests/test_sources.py::test_detail_says_why_a_message_did_not_add_a_source` (lý do nằm ở `source_tally.excluded` của chi tiết sự vụ; tin dưới 6 từ, không tính nhãn hệ thống và số điện thoại, không so trùng chữ) | — |
 | AC-F10-14 | Đạt | `backend/tests/test_sources.py::test_burst_from_new_numbers_labelled_dong_loat` (cập nhật 24/12, Claude, Minh chưa rà) | Nhãn trên bàn trực (Vai D) |
 | AC-F10-15 | Chưa | — | T027, T032, T033 |
 | AC-F10-16 | Một phần | `backend/src/cuunan/fusion/evidence.py:39-48` không sinh bằng chứng khi điểm nằm ngoài mọi đa giác và không có bằng chứng phủ định; lớp chưa có khái niệm vùng phủ (`backend/src/cuunan/geo/coords.py:58-93`); chưa có kiểm thử | T026, T031 |

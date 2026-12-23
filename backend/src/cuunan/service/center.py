@@ -1084,12 +1084,22 @@ class CommandCenter:
                 self._view(inc, detail=True, viewer=viewer), inc, self.store.messages, show_text=show_text
             )
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
-            view["ledger"] = [e.model_dump(mode="json") for e in entries if show_text or not _desk_only(e)]
+            view["ledger"] = [e.model_dump(mode="json") for e in entries if show_text or not desk_only(e)]
             view["source_flags"] = [  # F10 AC-F10-14, AC-F10-19
                 {"kind": f.kind.value, "reports": len(f.report_ids), "report_ids": f.report_ids}
                 for f in inc.source_flags
                 if show_text or f.kind != SourceFlagKind.SO_TUNG_BAO_SAI
             ]
+            tally = tally_sources(inc)  # F10 AC-F10-13: vì sao một tin không cộng nguồn
+            view["source_tally"] = {
+                "direct": tally.direct,
+                "indirect": tally.indirect,
+                "excluded": {
+                    report_id: why.value
+                    for report_id, why in tally.excluded.items()
+                    if show_text or why != SourceExclusion.BAO_SAI
+                },
+            }
             view["pending_review"] = incident_id in self.pending_reviews()
             view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
                 {"household_id": lk.household_id, "method": lk.method, "distance_m": lk.distance_m}
@@ -2370,9 +2380,11 @@ class CommandCenter:
         req = self._record_extraction(msg_id)
         judged = self._judged.pop(msg_id, None)
         msg, now = self.store.messages[msg_id], self.now()
-        req = req.model_copy(
-            update={"text_fingerprint": text_fingerprint(msg.text)}
-        )  # F10 GĐ1: tin trùng chữ
+        # F10 GĐ1: dấu vân tay để tin trùng chữ tính một người quan sát
+        req = req.model_copy(update={"text_fingerprint": text_fingerprint(msg.text)})
+        # F10: người gửi tự khai là người thân trên form thì tính gián tiếp, trừ khi lời nhắn nói chính họ gặp nạn
+        if msg.sender_kind == SenderKind.NGUOI_THAN and req.reporter_is_victim is not True:
+            req = req.model_copy(update={"sender_kind": SenderKind.NGUOI_THAN})
         if (
             known := self.store.msg_to_incident.get(msg_id)
         ) is not None:  # F03 T022: chạy lại một tin đã có sự vụ
@@ -3808,6 +3820,10 @@ class CommandCenter:
                 out |= {r.contact_ref for r in inc.requests if r.contact_ref and r.received_at <= call.at}
         return out
 
+    def _live_incidents(self) -> list[Incident]:
+        """Sự vụ chưa bị gộp vào sự vụ khác: tin của sự vụ bị gộp đã nằm ở sự vụ giữ lại."""
+        return [i for i in self.store.incidents.values() if i.merged_into is None]
+
     def _flag_sources(self, inc: Incident, req: ExtractedRequest, now: datetime) -> None:
         """Tin vừa gắn vào sự vụ có làm lộ đợt "đồng loạt" hay đến từ số từng báo sai không (AC-F10-14, AC-F10-19).
 
@@ -3816,7 +3832,7 @@ class CommandCenter:
         """
         labels: dict[str, SourceExclusion] = {}
         if req.text_fingerprint:
-            history = [r for other in self.store.incidents.values() for r in other.requests]
+            history = [r for other in self._live_incidents() for r in other.requests]
             for report_id in burst_report_ids(
                 history,
                 req.text_fingerprint,
@@ -3836,7 +3852,7 @@ class CommandCenter:
             SourceExclusion.DONG_LOAT: SourceFlagKind.DONG_LOAT,
             SourceExclusion.BAO_SAI: SourceFlagKind.SO_TUNG_BAO_SAI,
         }
-        for other in list(self.store.incidents.values()):
+        for other in self._live_incidents():
             changed = False
             for why, kind in kinds.items():
                 fresh = [
@@ -4030,6 +4046,8 @@ class CommandCenter:
             ]
             rebuild_from_requests(origin, rest, now, keep_location=keep_location)
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
+            # đếm lại sau khi bỏ bằng chứng của tin vừa tách
+            origin.independent_sources = count_sources(origin)
             # Sự vụ kiểm tra hộ (F38) có yêu cầu không xuất phát từ tin nhắn: không có văn bản để gộp trùng
             self.dedup.rebuild(
                 origin.incident_id,
@@ -6259,7 +6277,7 @@ def _source_counts(inc: Incident) -> dict[str, int]:
     return {"direct": tally.direct, "indirect": tally.indirect, "excluded": len(tally.excluded)}
 
 
-def _desk_only(entry: DecisionLogEntry) -> bool:
+def desk_only(entry: DecisionLogEntry) -> bool:
     """Dòng nhật ký chỉ bàn trực được thấy trong chi tiết sự vụ: cờ số từng báo sai (F10 research.md R-09)."""
     return entry.action == "SOURCE_FLAG" and entry.payload.get("kind") == SourceFlagKind.SO_TUNG_BAO_SAI.value
 

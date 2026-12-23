@@ -94,6 +94,7 @@ from cuunan.service.center import (
     PlanDecision,
     ReviewDecision,
     TeamActionError,
+    desk_only,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import plan_view
@@ -665,9 +666,12 @@ def incidents(
 @app.get("/api/incidents/{incident_id}", dependencies=[Depends(require("incident.read", read=True))])
 def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
     # Nguyên văn tin (đã che số) chỉ cho bàn trực; vai đội hay quản trị không thấy địa chỉ thô (F15 FR-006, AC-F15-03).
-    # Thiếu header danh tính là bàn trực GĐ0 trên web (chưa đăng nhập tới F26), giữ như cũ.
-    desk = viewer.role is None or viewer.role in (enums.Role.TRUC_XA, enums.Role.CHI_HUY)
-    return center.incident_detail(incident_id, viewer.actor_id, show_text=desk)
+    return center.incident_detail(incident_id, viewer.actor_id, show_text=_is_desk(viewer))
+
+
+def _is_desk(viewer: Actor) -> bool:
+    """Bàn trực và chỉ huy. Thiếu header danh tính là bàn trực GĐ0 trên web (chưa đăng nhập tới F26), giữ như cũ."""
+    return viewer.role is None or viewer.role in (enums.Role.TRUC_XA, enums.Role.CHI_HUY)
 
 
 # ------------------------------------------------------------------ F21: ảnh kèm tin (contracts/image-api.md)
@@ -1122,6 +1126,8 @@ def ledger(
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
+    if not _is_desk(viewer):  # F10 research.md R-09
+        entries = [e for e in entries if not desk_only(e)]
     return [e.model_dump(mode="json") for e in entries[-limit:]]
 
 
