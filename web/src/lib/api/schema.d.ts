@@ -385,6 +385,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/messages/{msg_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listen */
+        get: operations["listen_api_messages__msg_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/messages/{msg_id}/audio/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purge */
+        post: operations["purge_api_messages__msg_id__audio_purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audio/overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overdue */
+        get: operations["overdue_api_audio_overdue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reference/communes": {
         parameters: {
             query?: never;
@@ -3751,6 +3802,41 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * VoiceOverdueOut
+         * @description Tin còn giữ âm thanh quá hạn lưu; chỉ mã và giờ, không có chữ của người dân.
+         */
+        VoiceOverdueOut: {
+            /** Msg Id */
+            msg_id: string;
+            /** Incident Id */
+            incident_id: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+        };
+        /**
+         * VoicePurgeIn
+         * @description Lệnh xóa âm thanh gốc của một tin (F20 AC-F20-21); ``note`` bắt buộc khi lý do là ``khac``.
+         */
+        VoicePurgeIn: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "het_han_luu" | "rut_dong_y" | "khac";
+            /** Note */
+            note?: string | null;
+        };
+        /** VoicePurgeOut */
+        VoicePurgeOut: {
+            /** Msg Id */
+            msg_id: string;
+            /** Purged */
+            purged: boolean;
+        };
+        /**
          * Vulnerable
          * @enum {string}
          */
@@ -4492,6 +4578,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataRequestContactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listen_api_messages__msg_id__audio_get: {
+        parameters: {
+            query?: {
+                index?: number;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                msg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purge_api_messages__msg_id__audio_purge_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                msg_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoicePurgeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoicePurgeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overdue_api_audio_overdue_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceOverdueOut"][];
                 };
             };
             /** @description Validation Error */
