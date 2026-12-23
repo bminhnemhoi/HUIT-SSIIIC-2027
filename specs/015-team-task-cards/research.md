@@ -67,7 +67,7 @@ hủy), ghi `CARD:THU_HOI` kèm lý do.
 **Quyết định**: GĐ1 dùng phạm vi đội của bảng quyền F26 (F26-T003, F26-T010): danh tính đội trưởng mang `team_id` từ tài
 khoản. Thao tác đội và xem số chỉ cho đội trưởng có `team_id` trùng `assigned_team_id` của sự vụ, hoặc `chi_huy`. Lần từ
 chối ghi `AUTH:TU_CHOI` theo F26. Điểm vào xem số tra `PiiVault.reveal(contact_ref)`, trả số kèm thời điểm hết hiệu lực,
-ghi `CONTACT:XEM` chỉ mang `contact_ref`, `card_id`, mã người.
+ghi `CONTACT:XEM` chỉ mang `card_id`, `report_id`, mã người (bản 10/12 ghi `contact_ref`; đổi 23/12/2026 theo F02).
 
 **Lý do**: kiểm đội ở `center.py:734-739` chỉ so `team_id` trên đường dẫn với `assigned_team_id`, mà `team_id` do người gọi
 tự gửi. Phải lấy đội từ danh tính mới chặn được đội B. Phạm vi đội đã là việc của F26, F15 không làm lại.

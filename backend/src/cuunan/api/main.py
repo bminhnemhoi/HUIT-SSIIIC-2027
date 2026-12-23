@@ -24,6 +24,7 @@ from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep,
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
+from cuunan.api.routes_cards import router as cards_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_data_requests import router as data_requests_router
 from cuunan.api.routes_fields import router as fields_router
@@ -250,6 +251,7 @@ class _ConfiguredCORS(CORSMiddleware):
 
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
+app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
 app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(communes_router)  # F12 T041
 app.include_router(households_router)  # F12 T047

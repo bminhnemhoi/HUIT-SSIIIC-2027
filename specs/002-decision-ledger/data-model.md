@@ -114,6 +114,7 @@ hash      = sha256(canonical).hexdigest()
 | `CARD:TAO` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `apply_plan_decision` | `card_id`, `idempotency_key`, `plan_id`, `team_id`, `approver_id` | — | — |
 | `CARD:CAP_NHAT` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `version`, `changed_fields` | — | — |
 | `CARD:THU_HOI` (có, F15) | người đổi phân công, hoặc system `the-nhiem-vu` | `center.py`, hàm `_emit` | `card_id`, `reason` | — | — |
+| `CONTACT:XEM` (có, F15 T018) | human `doi_truong` (đội đang được giao), `truc_xa` hoặc `chi_huy` | `center.py`, hàm `card_contact` | `card_id`, `report_id` (tin mang số đã xem); không ghi số hay khóa liên lạc | — | — |
 | `MSG:DUPLICATE` (có, F05) | system `cong-tiep-nhan` | `center.py`, hàm `ingest` | `msg_id` của tin đầu, `channel`, `key_hash` (HMAC có khóa, quy tắc 3) | — | — |
 | `MSG:IDEMPOTENCY_MISMATCH` (có, F05) | system `cong-tiep-nhan` | `center.py`, hàm `ingest` | `first_msg_id`, `channel`, `key_hash` (HMAC có khóa) | — | — |
 | `MSG:TRUNCATED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_note_truncation` | `msg_id`, `chars` (độ dài bản lưu), `kept` (số ký tự vào trích xuất); không ghi văn bản | — | — |

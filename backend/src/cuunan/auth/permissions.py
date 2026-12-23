@@ -100,6 +100,22 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("household.status", _DESK, "ghi tình trạng hộ", "F38"),
         # F38 T055: nút "Đã kiểm tra" từng nhà trên thẻ của F15; đội đúng nhiệm vụ do dịch vụ sổ hộ tự kiểm
         Permission("household.mark_checked", (Role.DOI_TRUONG,), "đánh dấu đã kiểm tra hộ", "F38"),
+        # F15 T007, T018: thẻ nhiệm vụ và số liên lạc. Đội trưởng chỉ với đội của mình; xem số còn đòi phiên đăng nhập,
+        # vì ở chế độ demo đội là do người gọi tự khai (F15 research R1). Quản trị không cần số của người dân.
+        Permission(
+            "card.read",
+            (Role.TRUC_XA, Role.CHI_HUY, Role.DOI_TRUONG),
+            "xem thẻ nhiệm vụ của đội",
+            "F15",
+            "doi_minh",
+        ),
+        Permission(
+            "card.contact",
+            (Role.TRUC_XA, Role.CHI_HUY, Role.DOI_TRUONG),
+            "xem số liên lạc trên thẻ nhiệm vụ",
+            "F15",
+            "doi_minh",
+        ),
         # F32: cán bộ trực soạn và theo dõi đợt điểm danh; chỉ người chỉ huy duyệt, hủy, đóng (R-01 lớp 2, AC-F32-05)
         Permission("checkin.draft", _DESK, "soạn đợt điểm danh", "F32"),
         Permission("checkin.view", _DESK, "xem đợt điểm danh", "F32"),

@@ -35,7 +35,7 @@ from cuunan.auth.permissions import (
     is_allowed,
 )
 from cuunan.auth.scope import OUT_OF_SCOPE_HOUSEHOLD_VI, OUT_OF_SCOPE_VI, ScopeReason, UserScope
-from cuunan.cards.builder import TaskCard, revoke_card, update_card
+from cuunan.cards.builder import TaskCard, revoke_card, revoked_notice, update_card
 from cuunan.cards.builder import build_card as build_task_card
 from cuunan.comms.data_requests import (
     ACK_TEMPLATE as DATA_REQUEST_ACK,
@@ -462,6 +462,8 @@ def make_degraded_local_client(s: Settings) -> LlmClient | None:
 
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
+_REVOKED_CARD_SHOWN = timedelta(hours=24)  # [Mục tiêu] F15 contracts/task-card-api.md mục 2
+_CONTACT_VALID = timedelta(minutes=5)  # [Mục tiêu] F15 data-model mục 5: giao diện bỏ số khỏi màn sau hạn này
 _TEAM_ACTION_RETRY_SECONDS = 3
 _TEAM_ACTION_CACHE_SIZE = 1024
 _TEAM_ACTION_WRONG_STEP = "TEAM:SAI_BUOC"
@@ -2268,11 +2270,129 @@ class CommandCenter:
             raise NotFoundError(f"không có thẻ nhiệm vụ {card_id}")
         return card
 
+    def _team_of(self, actor: Actor) -> str | None:
+        """Đội của đội trưởng theo tài khoản đăng nhập; ``None`` ở chế độ demo, nơi đội là do người gọi tự khai."""
+        scope = self.scope_of(actor) if self.scope_of is not None else None
+        return scope.team_id if scope is not None else None
+
+    def _deny_card(self, op: str, actor: Actor, card: TaskCard | None, why: str) -> None:
+        """Đúng vai mà sai đội, hoặc thẻ không còn hiệu lực: một ``AUTH:TU_CHOI`` cùng dạng với nút "Đã kiểm tra"."""
+        self.ledger.append(
+            actor_kind=actor.kind,
+            actor_id=actor.actor_id,
+            action=DENIAL_ACTION,
+            incident_id=card.incident_id if card is not None else None,
+            payload={
+                "op": op,
+                "role": actor.role.value if actor.role else None,
+                "required_roles": [r.value for r in PERMISSIONS[op].roles],
+                "reason": "pham_vi_doi",
+                "chi_tiet": why,
+                **({"card_id": card.card_id} if card is not None else {}),
+            },
+            at=self.now(),
+        )
+
+    def team_cards(self, team_id: str, actor: Actor, *, include_revoked: bool = False) -> list[TaskCard]:
+        """F15 T007: thẻ hiệu lực của một đội, mới nhất trước; vai đã xét ở điểm vào.
+
+        Đội trưởng chỉ xem được đội của mình. Bàn trực xem mọi đội, trong xã của tài khoản. Thẻ thu hồi trong 24 giờ
+        [Mục tiêu] trả kèm khi được hỏi, để đội cũ biết nhiệm vụ đã chuyển; với đội trưởng thì đã lược dữ liệu của hộ.
+        """
+        with self.store.lock:
+            own = self._team_of(actor)
+            if own is not None and own != team_id:
+                self._deny_card("card.read", actor, None, "sai_doi")
+                raise TeamActionError(
+                    "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
+                )
+            if team_id not in self.store.teams:
+                raise NotFoundError(f"không có đội {team_id}")
+            since = self.now() - _REVOKED_CARD_SHOWN
+            leader = actor.role == Role.DOI_TRUONG
+            rows: list[TaskCard] = []
+            for card in self.store.cards.values():
+                if card.team_id != team_id:
+                    continue
+                if card.status == "hieu_luc":
+                    if self.sees(actor, card.incident_id):
+                        rows.append(card)
+                elif include_revoked and card.updated_at >= since:
+                    if leader:
+                        rows.append(revoked_notice(card))
+                    elif self.sees(actor, card.incident_id):
+                        rows.append(card)
+            return sorted(rows, key=lambda c: c.created_at, reverse=True)
+
+    def card_contact(self, card_id: str, actor: Actor) -> dict[str, Any]:
+        """F15 T018 (AC-F15-03, AC-F15-12): số của người báo cho bàn trực và đội trưởng của đội đang được giao.
+
+        Đội trưởng phải đăng nhập, đúng đội cầm thẻ, và sự vụ còn ở ``ASSIGNED`` hoặc ``EN_ROUTE``. Mỗi lần xem ghi một
+        ``CONTACT:XEM`` trước khi trả số; bản ghi chỉ mang mã thẻ và mã tin, vì nhật ký không xóa được (F02 quy tắc 2).
+        """
+        op = "card.contact"
+        with self.store.lock:
+            self.check_role(op, actor, None)
+            card = self._card(card_id)
+            inc = self.incident(card.incident_id)
+            if actor.role == Role.DOI_TRUONG:
+                own = self._team_of(actor)
+                on_task = card.status == "hieu_luc" and inc.assigned_team_id == card.team_id
+                refusal: tuple[str, str] | None = None
+                if own is None:
+                    refusal = (
+                        "can_dang_nhap",
+                        "Cần đăng nhập bằng tài khoản của đội để xem số. Gọi qua bàn trực.",
+                    )
+                elif own != card.team_id:
+                    refusal = "sai_doi", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần."
+                elif not on_task or inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
+                    refusal = "the_thu_hoi", _TEAM_ACTION_ENDED
+                if refusal is not None:
+                    self._deny_card(op, actor, card, refusal[0])
+                    raise TeamActionError("CONTACT:" + refusal[0].upper(), refusal[1], 403)
+            else:
+                self.check_scope(op, actor, inc.incident_id)
+            found = self._callable_report(inc)
+            if found is None:
+                raise TeamActionError(
+                    "CONTACT:KHONG_CO_SO", "Người báo không để lại số. Gọi bàn trực để được hỗ trợ.", 404
+                )
+            report, phone = found
+            now = self.now()
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="CONTACT:XEM",
+                incident_id=inc.incident_id,
+                payload={"card_id": card_id, "report_id": report.report_id},
+                at=now,
+            )
+            return {
+                "card_id": card_id,
+                "phone": phone,
+                "sender_kind": report.sender_kind,
+                "valid_until": now + _CONTACT_VALID,
+            }
+
+    def _callable_report(self, inc: Incident) -> tuple[ExtractedRequest, str] | None:
+        """Tin có số gọi được: của chính người gặp nạn trước, rồi tới tin mới nhất. Khóa của bộ nối Zalo không phải số."""
+        found: list[tuple[ExtractedRequest, str]] = []
+        for r in inc.requests:
+            phone = self.vault.reveal(r.contact_ref) if r.contact_ref is not None else None
+            if phone is not None and looks_like_phone(phone):
+                found.append((r, phone))
+        return max(
+            found, key=lambda x: (x[0].sender_kind == SenderKind.NAN_NHAN, x[0].received_at), default=None
+        )
+
     def card_households(self, card_id: str, team_id: str, actor: Actor) -> list[dict[str, Any]]:
         """F15 T028: hộ trong phạm vi thẻ (theo liên kết hộ của F38), chỉ cho đội trưởng của đội cầm thẻ."""
         with self.store.lock:
             self.check_role("household.mark_checked", actor, None, "xem hộ trên thẻ nhiệm vụ")
             card = self._card(card_id)
+            # Đội xét theo tài khoản: ``team_id`` là người gọi tự gửi
+            self.check_scope("household.mark_checked", actor, card.incident_id)
             if card.team_id != team_id:
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403

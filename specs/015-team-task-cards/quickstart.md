@@ -49,10 +49,10 @@ Trên giao diện: bấm "Đã tới" trước "Nhận" thì thấy "Bấm Nhậ
 ### Bước 5 — Phạm vi đội và xem số (AC-F15-03, AC-F15-11, AC-F15-12)
 
 ```bash
-uv run pytest -q tests/test_contact_assigned_team.py tests/test_team_scope_buttons.py
+uv run pytest -q tests/test_contact_assigned_team.py tests/test_team_scope_buttons.py tests/test_team_cards_api.py
 ```
 
-Đăng nhập đội trưởng đội A: "Xem số" hiện số, nhật ký có `CONTACT:XEM` chỉ mang `contact_ref`. Đăng nhập đội trưởng đội B:
+Đăng nhập đội trưởng đội A: "Xem số" hiện số, nhật ký có `CONTACT:XEM` chỉ mang mã thẻ và mã tin. Đăng nhập đội trưởng đội B:
 không thấy thẻ của đội A, bấm Nhận bị từ chối, nhật ký có `AUTH:TU_CHOI`.
 
 ### Bước 6 — Kênh đội và dấu "đã kiểm tra" (AC-F15-16 đến AC-F15-19)
