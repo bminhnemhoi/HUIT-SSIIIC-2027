@@ -36,6 +36,7 @@ Bất biến của bước định vị (GĐ0, khóa bằng kiểm thử T013):
 | 2b | Mã ngắn khôi phục xa hơn ngưỡng ở 2a, hoặc không có xã tham chiếu | đi tiếp bước 3–4 | — | — | R-02 |
 | 2c | Vị trí thiết bị gửi kèm tin, không trái với xã nêu trong tin | `toa_do` | 0,9 | mã đầy đủ từ tọa độ | xã theo mục 8. Trái với xã nêu trong tin thì đi tiếp bước 4, độ tin cậy tối đa 0,3 |
 | 3 | Không giải được xã, hoặc điểm bằng chứng < 1, hoặc chỉ có tên tỉnh | `khong_ro` | 0 | — | R-03; các trường xã rỗng (T036) |
+| 3b | Có xã, và danh bạ có đúng một thôn có tên trùng tên trong tin | `thon_to` | `min(0,35 + 0,1 × điểm, 0,7)`; xã cũ đã bị chia tối đa 0,5 | — | tọa độ là điểm thôn; xã là phần chứa thôn (mục 11) |
 | 4 | Có xã | `so_nha` / `thon_to` / `xa` theo từ khóa trong tin | `min(0,35 + 0,1 × điểm, 0,7)`, cấp thôn và số nhà tối đa 0,5; xã cũ đã bị chia tối đa 0,5 | — | tọa độ là tâm xã |
 
 ## 3. Bán kính bất định và cờ "chính xác" (hợp đồng C2; Vai A quyết 23/12/2026)
@@ -47,7 +48,8 @@ Bất biến của bước định vị (GĐ0, khóa bằng kiểm thử T013):
 | Plus Code | nửa đường chéo ô của mã, ít nhất 15 | `true` khi mã có từ 10 ký tự |
 | Cán bộ trực ghim trên bản đồ | 30 | `true` |
 | Vị trí thiết bị gửi | đúng giá trị thiết bị báo | `true` nếu ≤ 100 |
-| Tâm xã, kể cả khi tin nêu số nhà hay thôn | bán kính tương đương của xã, √(diện tích / π) (`OperatingArea.radius_of`) | `false` |
+| Điểm của thôn có tên trong danh bạ | 2.000 | `false` |
+| Tâm xã, kể cả khi tin nêu số nhà hay thôn mà danh bạ không có | bán kính tương đương của xã, √(diện tích / π) (`OperatingArea.radius_of`) | `false` |
 
 `uncertainty_m` ghi vào `Location` lúc định vị, không suy lại từ `resolution`. Nơi cần biết điểm có đủ chính xác cho việc
 của mình không thì hỏi `is_precise(loc, radius_m)` ở `geo/precision.py`: bước gộp hỏi theo 800 m (cùng số liên lạc: 100 m),
@@ -148,3 +150,17 @@ Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Bốn tìn
 Vị trí mang câu báo thì: hiện cho cán bộ của mọi xã (F26 R7, vì chưa biết là xã nào); không chặn gộp trùng vì khác xã (F09);
 câu báo là một dòng của lý do xếp mức, nên đi theo thẻ nhiệm vụ của đội (`TaskCard.rationale_vi`). Người trực ghim lại thì
 câu báo mất.
+
+## 11. Danh bạ thôn (T039, T040; số đo ở research.md R-11)
+
+`data/reference/thon.csv`, do `data/tools/build_hamlets.py` dựng. Dòng đầu ghi nguồn, giấy phép, ngày và mã băm của bản trích
+OpenStreetMap.
+
+| Cột | Ý nghĩa |
+|---|---|
+| `commune_code` | mã xã mới có ranh giới chứa điểm |
+| `name` | tên thôn như trên bản đồ; tên khác của cùng một nơi là một dòng riêng |
+| `lat`, `lon` | điểm của thôn |
+| `osm_id` | mã đối tượng để tra ngược |
+
+Không có thôn chỉ có số, không có điểm mang đúng tên xã cũ hay mới. Thiếu tệp hay tệp hỏng thì định vị như khi chưa có danh bạ.

@@ -250,6 +250,30 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
 
 ---
 
+### User Story 7 — Tên thôn đưa điểm lại gần nhà hơn [GĐ1] (Ưu tiên story: Cao)
+
+**Vai trò người dùng**: cán bộ trực ban xã; đội cứu hộ.
+
+Người gặp nạn thường ghi tên thôn chứ không gửi tọa độ. Khi danh bạ có đúng một thôn mang tên đó trong xã đã nêu, bàn trực
+thấy điểm của thôn với vòng 2 km thay cho tâm xã với vòng cỡ cả xã.
+
+**Vì sao ưu tiên này**: trên địa chỉ thật ở các tỉnh giữ riêng, điểm thôn cách nhà 424 m, tâm xã cách 1.625 m (trung vị, 72
+thôn; `eval/geo/README.md`). Đội tìm một vòng 2 km thay vì cả xã.
+
+**Kiểm thử độc lập**: gọi bước định vị với danh bạ thôn đã nạp, không cần mạng.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F08-28** (thêm 24/12/2026) — **Given** tin nêu một thôn có tên và xã của nó, danh bạ có đúng một thôn tên đó trong xã,
+   **When** định vị, **Then** tọa độ là điểm của thôn, độ phân giải là cấp thôn, bán kính bất định là 2.000 m. Gõ không dấu cho
+   cùng kết quả; tọa độ hay Plus Code trong tin vẫn đứng trước.
+2. **AC-F08-29** (thêm 24/12/2026) — **Given** tin nêu thôn chỉ có số ("thôn 2"), thôn không có trong danh bạ, hoặc xã có hai nơi
+   cùng tên cách nhau trên 1 km, **When** định vị, **Then** vị trí giống hệt khi chưa có danh bạ: tâm xã và bán kính cỡ xã.
+3. **AC-F08-30** (thêm 24/12/2026) — **Given** tin nêu một xã cũ đã chia cho hai xã mới và tên một thôn chỉ có ở một phần, **When**
+   định vị, **Then** xã của sự vụ là phần chứa thôn, độ tin cậy ≤ 0,5, và câu báo vẫn nêu cả hai xã.
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - **Tin không dấu, teencode, tên huyện hay tỉnh trước 1/7/2025**: là trường hợp chính, không phải ngoại lệ
@@ -326,6 +350,8 @@ giới tỉnh thay cho khung bao; vị trí gửi từ thiết bị mang theo đ
   giải, độ tin cậy và bán kính bất định PHẢI do bước định vị tất định tính (AG2).
 - **FR-020**: Vị trí còn điều chưa chắc (tọa độ cách xã nêu trong tin quá 2 km, hoặc xã cũ đã bị chia) PHẢI mang một câu báo
   người trực nói rõ các nơi có thể và điều cần hỏi; hệ thống KHÔNG ĐƯỢC im lặng chọn một nơi (AC-F08-26, AC-F08-27).
+- **FR-021**: Ở GĐ1, khi tin không có tọa độ và danh bạ có đúng một thôn CÓ TÊN trùng tên trong tin, trong các xã đã nêu,
+  tọa độ PHẢI là điểm của thôn với bán kính 2.000 m; tên thôn chỉ có số KHÔNG ĐƯỢC dùng để đặt điểm (AC-F08-28 tới AC-F08-30).
 - **FR-019**: Một ứng viên xã không đủ bằng chứng KHÔNG ĐƯỢC ghi vào `Location`: vị trí "không rõ" không mang mã xã,
   tên xã, tên tỉnh hay tên cũ, và tọa độ trong tin không được gắn kèm một xã đoán (AC-F08-06, AC-F08-12).
 
@@ -462,7 +488,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 
 - Gợi ý địa chỉ khi gõ, vị trí ứng viên từ tra cứu trực tuyến cho cán bộ chọn, ma trận thời gian di chuyển đường bộ:
   đang làm ở một nhánh riêng (xem plan.md); F08 không đặc tả lại.
-- Tra địa chỉ cấp thôn, số nhà khi không có mạng (cần danh bạ cấp thôn): GĐ2+.
+- Tra số nhà, tên đường khi không có mạng: GĐ2+. Thôn có tên đã tra được từ 24/12/2026 (User Story 7).
 - Toàn quốc và bộ tra địa chỉ tự dựng: GĐ2+ (`docs/FEATURES.md` mục 2).
 - Nền bản đồ, khóa khung nhìn, gom cụm chấm, cách vẽ vòng bất định: F12. Tuyến tránh ngập: F23. Chặn đề xuất ngoài
   địa bàn: F14.
@@ -520,6 +546,9 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-25 | Đạt | `backend/tests/test_geo_boundaries.py::test_device_accuracy_sets_uncertainty` (độ chính xác 350 m cho độ phân giải tọa độ và bán kính 350 m); hợp đồng `Location.accuracy_m` chủ F01 duyệt 19/12/2026 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F08-26 | Một phần | `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`, `::test_phone_far_away_does_not_replace_the_commune_in_the_message` (23/12, Claude, Minh chưa rà) | T038 (bàn trực hiện câu báo, Vai D); chủ F01 duyệt trường mới |
 | AC-F08-27 | Một phần | `backend/tests/test_geo_split_communes.py` (23/12, Claude, Minh chưa rà) | T038 (bàn trực hiện câu báo, Vai D) |
+| AC-F08-28 | Đạt | `backend/tests/test_geo_hamlets.py::test_named_hamlet_moves_the_point_and_narrows_the_circle`, `::test_a_pin_still_beats_the_hamlet` (24/12, Claude, Minh chưa rà) | — |
+| AC-F08-29 | Đạt | `backend/tests/test_geo_hamlets.py::test_numbered_hamlet_keeps_the_commune_centre`, `::test_two_places_with_the_name_keep_the_commune_centre`, `::test_a_name_the_map_does_not_have_says_nothing` (24/12, Claude, Minh chưa rà) | — |
+| AC-F08-30 | Đạt | `backend/tests/test_geo_hamlets.py::test_hamlet_tells_which_half_of_a_split_commune` (24/12, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 

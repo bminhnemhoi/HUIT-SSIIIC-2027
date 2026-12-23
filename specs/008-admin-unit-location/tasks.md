@@ -129,7 +129,23 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - [x] T037 [US6] [GĐ1] [Vai B] [~3h] Câu báo `Location.doubt_vi` khi tọa độ gửi kèm cách xa xã nêu trong tin (AC-F08-26) và khi xã cũ đã bị chia cho nhiều xã mới (AC-F08-27): vào khối location, lý do xếp mức và nhật ký (chỉ cờ); sự vụ mang câu báo hiện cho cán bộ mọi xã và không chặn gộp vì khác xã — backend/src/cuunan/geo/locate.py, backend/src/cuunan/geo/admin.py — DoD: kiểm thử viết trước và đỏ; tám xã bị chia lấy từ Nghị quyết 1660/NQ-UBTVQH15, không lấy từ thư viện — Cập nhật 23/12 (Claude, Minh chưa rà): việc thêm ngoài kế hoạch, đỏ trước (13 đỏ, 7 xanh); chủ F01 chưa duyệt trường mới — bằng chứng: `backend/tests/test_geo_split_communes.py`; `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`
 - [ ] T038 [US6] [GĐ1] [Vai D] [~0.5h] Bàn trực hiện nguyên văn `location.doubt_vi` cạnh vị trí sự vụ, kèm lối bấm sang ghim lại vị trí — web/src/lib/api/types.ts, web/src/components/console/ — DoD: `pnpm lint && pnpm typecheck` sạch; sự vụ "xã Hòa Trị, huyện Phú Hòa" thấy câu nêu hai xã mới
 
-## Phase 9: Hoàn thiện và việc xuyên suốt (Polish)
+## Phase 9: User Story 7 — Tên thôn đưa điểm lại gần nhà hơn [GĐ1] (Ưu tiên story: Cao)
+
+**Mục tiêu**: tin nêu thôn có tên thì ra điểm của thôn; thôn đánh số thì giữ tâm xã.
+
+**Kiểm thử độc lập**: gọi `locate()` với danh bạ thôn đã nạp, không cần mạng.
+
+### Kiểm thử (viết trước)
+
+- [x] T042 [P] [US7] [GĐ1] [Vai E] [~2h] Viết kiểm thử tra tên thôn, thôn đánh số, hai nơi cùng tên, xã cũ bị chia và tệp danh bạ — backend/tests/test_geo_hamlets.py — DoD: mỗi quy tắc bị làm hỏng thì có kiểm thử đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): viết sau mã, nên kiểm bằng cách cố ý làm hỏng bảy chỗ (bán kính, tên trùng, tên nối dài, tên ngắn, hai nơi, phần xã, câu báo) thì kiểm thử đều đỏ — bằng chứng: backend/tests/test_geo_hamlets.py
+
+### Cài đặt
+
+- [x] T039 [P] [US7] [GĐ1] [Vai B] [~3h] Dựng danh bạ thôn có tên của tỉnh hoạt động từ OpenStreetMap, bỏ thôn chỉ có số và điểm mang tên xã — data/tools/build_hamlets.py, data/reference/thon.csv — DoD: chạy lại cùng đầu vào ra đúng từng byte; mọi điểm nằm trong xã của nó — Cập nhật 24/12 (Claude, Minh chưa rà): 1.200 tên ở 94/102 xã — bằng chứng: backend/tests/test_geo_hamlets.py
+- [x] T040 [US7] [GĐ1] [Vai B] [~3h] Tra thôn trong các xã đã nêu và đặt điểm, bán kính, xã của phần chứa thôn — backend/src/cuunan/geo/hamlets.py, backend/src/cuunan/geo/locate.py — DoD: AC-F08-28 tới AC-F08-30 xanh; S1, S3 không đổi chỉ số nào — Cập nhật 24/12 (Claude, Minh chưa rà): S1, S3 phát lại không đổi chỉ số — bằng chứng: backend/tests/test_geo_hamlets.py
+- [x] T041 [US7] [GĐ1] [Vai C] [~2h] Đo khoảng cách từ nhà thật tới điểm thôn và tới tâm xã, chọn quy tắc trên tỉnh phát triển rồi mở tỉnh giữ riêng một lần — eval/geo/hamlet_points.py, eval/geo/README.md — DoD: bảng có cỡ mẫu, khoảng tin cậy, ngày mở — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: eval/geo/README.md
+
+## Phase 10: Hoàn thiện và việc xuyên suốt (Polish)
 
 - [x] T030 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã GĐ0 của F08; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F08 ghi phạm vi trợ lý AI tham gia và người rà — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F08 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1 tới 5 ở chế độ OFFLINE trên laptop demo trước khi đóng băng mã — specs/008-admin-unit-location/quickstart.md — DoD: mọi lệnh cho kết quả đúng kỳ vọng ghi trong quickstart.md; lệch thì mở việc sửa hoặc sửa kỳ vọng kèm lý do
@@ -214,6 +230,10 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - T032 · Vai A · ~0.5h · khai báo nguồn ranh giới và văn bản gán nhãn
 - T037 · Vai B · ~3h · câu báo khi vị trí còn điều chưa chắc
 - T038 · Vai D · ~0.5h · bàn trực hiện câu báo vị trí
+- T039 · Vai B · ~3h · dựng danh bạ thôn có tên
+- T040 · Vai B · ~3h · đặt điểm theo tên thôn
+- T041 · Vai C · ~2h · đo điểm thôn so với tâm xã
+- T042 · Vai E · ~2h · kiểm thử tra tên thôn
 
 **01/01 tới 07/01: số đo cho Chung kết**
 
@@ -264,6 +284,9 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F08-25 | `backend/tests/test_geo_boundaries.py::test_device_accuracy_sets_uncertainty` | T025, T029 |
 | AC-F08-26 | `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`; `backend/tests/test_geo_boundaries.py::test_phone_far_away_does_not_replace_the_commune_in_the_message` | T037, T038 |
 | AC-F08-27 | `backend/tests/test_geo_split_communes.py::test_split_commune_says_so_and_asks_for_the_hamlet`; `backend/tests/test_geo_split_communes.py::test_the_commune_shown_is_the_one_under_the_pin` | T037, T038 |
+| AC-F08-28 | `backend/tests/test_geo_hamlets.py::test_named_hamlet_moves_the_point_and_narrows_the_circle`; `backend/tests/test_geo_hamlets.py::test_a_pin_still_beats_the_hamlet` | T039, T040 |
+| AC-F08-29 | `backend/tests/test_geo_hamlets.py::test_numbered_hamlet_keeps_the_commune_centre`; `backend/tests/test_geo_hamlets.py::test_two_places_with_the_name_keep_the_commune_centre` | T040, T041 |
+| AC-F08-30 | `backend/tests/test_geo_hamlets.py::test_hamlet_tells_which_half_of_a_split_commune` | T040 |
 
 ## Ghi chú (Notes)
 

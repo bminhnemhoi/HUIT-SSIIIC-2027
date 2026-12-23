@@ -10,7 +10,7 @@ from cuunan.config import Settings
 from cuunan.domain.enums import LocationResolution
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.coords import haversine_m
-from cuunan.geo.hamlets import HAMLET_RADIUS_M, Hamlet, HamletMap
+from cuunan.geo.hamlets import Hamlet, HamletMap
 from cuunan.geo.locate import locate
 from cuunan.nlp.hamlet import hamlet_name_key, words_after_markers
 
@@ -119,7 +119,9 @@ def test_named_hamlet_moves_the_point_and_narrows_the_circle(resolver, without):
     before, after = locate(text, without), locate(text, resolver)
     assert after.commune_code == before.commune_code == THINH
     assert after.resolution == LocationResolution.THON_TO
-    assert after.uncertainty_m == HAMLET_RADIUS_M < before.uncertainty_m
+    assert (
+        after.uncertainty_m == 2_000 < before.uncertainty_m
+    )  # chứa 94% nhà ở tỉnh phát triển, 96% ở tỉnh giữ riêng
     assert haversine_m(after.lat, after.lon, before.lat, before.lon) > 500
     assert resolver.area.commune_at(after.lat, after.lon).code == THINH
     assert after.doubt_vi is None

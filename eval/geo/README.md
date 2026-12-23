@@ -12,6 +12,7 @@ Mọi đáp án ở đây lấy từ văn bản hay ranh giới chính thức, k
 | `build_real_addresses.py` | Dựng tập địa chỉ thật từ OpenStreetMap; đáp án là xã có ranh giới chứa điểm đó |
 | `real_addresses.py` | Đo tên xã trên tập địa chỉ thật |
 | `point_rules.py` | Đo các quy tắc dùng cho tọa độ (F08 research R-06) |
+| `hamlet_points.py` | Đo điểm thôn có gần nhà hơn tâm xã không (F08 research R-11) |
 
 ## Chạy
 
@@ -25,6 +26,9 @@ uv run python -m cuunan.geo.evaluate            # thêm --json để lấy đủ
 uv run --with osmium --with shapely python ../eval/geo/build_real_addresses.py <pbf> <vnm_admin2.geojson> <ra.jsonl>
 uv run python ../eval/geo/real_addresses.py <ra.jsonl> --group phat-trien --errors
 uv run --with shapely python ../eval/geo/point_rules.py <ra.jsonl> <vnm_admin2.geojson>
+
+# Tên thôn: đọc thẳng tệp bản đồ, khoảng hai phút
+uv run --with osmium --with shapely python ../eval/geo/hamlet_points.py <pbf> <vnm_admin2.geojson> --numbered
 ```
 
 ## Nguồn
@@ -59,6 +63,10 @@ Cần Thơ, Tây Ninh. Các tỉnh khác là nhóm giữ riêng; công cụ ch�
 | 23/12/2026 | Địa chỉ thật, cách chia hiện nay | bản sửa đầu tiên | đúng 88,0%, sai 7,7%, không gắn xã 4,3% |
 | 23/12/2026 | Danh sách tên cũ (120 câu) | lần chạy đầu, trước `67a098ba` | **đúng 115 (95,8%)**, sai 1, không gắn xã 4 |
 | 24/12/2026 | Địa chỉ thật, cách chia hiện nay | `67a098ba`, lần cuối | **đúng 88,4%, có báo 4,5%, sai mà không báo 2,4%, không gắn xã 4,8%** |
+| 24/12/2026 | Địa chỉ có tên thôn, tỉnh giữ riêng, mở một lần sau khi chốt quy tắc và bán kính | `a4aba093` | **điểm thôn cách nhà 424 m, tâm xã 1.625 m; gần hơn ở 88% số thôn** |
+
+Trước khi chọn quy tắc cho thôn, số gộp của cả nước (2.080 lượt nêu thôn, chưa tách tên và số) đã được xem một lần, nên nhóm giữ
+riêng của phép đo này cũng không hoàn toàn "chưa thấy".
 
 Sau khi xem năm câu hỏng của lần chạy đầu để sửa, danh sách tên cũ **không còn là dữ liệu giữ riêng** cho các bản sau. Con số báo
 cáo là 95,8%, đo trước khi sửa; các số sau đó chỉ dùng để chống hồi quy.
@@ -94,9 +102,21 @@ hỏi. Trước lần đo cuối này nhóm giữ riêng đã bị mở ba lần
 
 **Địa chỉ thật, tỉnh phát triển**: bảng ở F08 `research.md` R-10. Đây là số thăm dò, không phải kết quả giữ riêng.
 
+**Tên thôn, các tỉnh giữ riêng** [Đã đo: 24/12/2026, `a4aba093`, 400 địa chỉ, 72 thôn có tên, mỗi thôn tính một lần]
+
+| | Điểm thôn | Tâm xã |
+|---|---|---|
+| Cách nhà, trung vị | **424 m** | 1.625 m |
+| Cách nhà, p90 | 1.014 m | 5.450 m |
+| Nhà nằm trong vòng 2.000 m | 96% số thôn | không đo |
+
+Điểm thôn gần nhà hơn ở 88% số thôn (Wilson 95%: 78% tới 93%). Thôn chỉ có số không được dùng: ở tỉnh phát triển, điểm của chúng chỉ
+gần hơn ở 46% số thôn (123 thôn). Nhóm giữ riêng chỉ có 5 thôn đánh số, cả 5 đều gần hơn, nhưng quá ít để kết luận.
+
 ## Giới hạn
 
 - Danh sách tên cũ là câu tổng hợp. Cách viết là mới, nhưng tên xã thì không: danh bạ của bộ giải có đủ các tên này. Không câu nào
   chứa nguyên một biến thể của `data/reference/admin_aliases.csv`.
 - Địa chỉ trên bản đồ do người vẽ ghi lúc bình thường, không phải tin nhắn lúc nguy cấp.
-- Hai tập này chỉ đo tên xã. Chúng không nói gì về việc tìm ra căn nhà.
+- Các tập này đo tên xã và tên thôn. Chúng không nói gì về việc tìm ra căn nhà.
+- Địa chỉ và điểm thôn cùng do người vẽ OpenStreetMap ghi, nên có thể khớp nhau hơn ngoài đời.

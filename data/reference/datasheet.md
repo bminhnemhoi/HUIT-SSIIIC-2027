@@ -169,3 +169,17 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — danh sách lực lượng cố định cho demo S1 và kiểm thử điều phối.
 - **Giấy phép**: CC BY 4.0.
 - **Giới hạn**: Tọa độ căn cứ là tâm đơn vị hành chính nên khoảng cách di chuyển chỉ mang tính ước lượng minh họa.
+
+---
+
+## `thon.csv`
+
+- **Mục đích**: Điểm của thôn, buôn, khu phố có tên trong tỉnh: tin nêu "thôn X, xã Y" thì đặt điểm ở thôn thay cho tâm xã (F08 T039, T040).
+- **Nguồn và mẫu hình**: OpenStreetMap, bản trích Việt Nam của Geofabrik ngày 22/12/2026; mã băm ghi ở dòng đầu tệp.
+- **Cách sinh**: `data/tools/build_hamlets.py` (tất định): lấy điểm dân cư trong tỉnh, gán xã theo `communes.geojson`, bỏ 965 điểm chỉ có số, 31 điểm mang đúng tên xã cũ hay mới và 17 tên đơn vị hành chính bắt đầu bằng "Buôn".
+- **Tổng hợp hay thật**: Dữ liệu địa lý công khai có thật: 1.200 tên ở 94 trên 102 xã.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; chỉ có tên nơi và tọa độ của nơi đó.
+- **Trạng thái rà nhãn**: Chưa có người địa phương rà. `backend/tests/test_geo_hamlets.py` kiểm mọi điểm nằm trong xã của nó.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định của bước định vị; số đo trên địa chỉ thật ở `eval/geo/README.md`.
+- **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors. Tệp này là cơ sở dữ liệu dẫn xuất nên giữ nguyên ODbL.
+- **Giới hạn**: Thiếu khoảng một nửa số thôn; 8 xã không có thôn nào. Năm 2026 tỉnh sắp xếp lại thôn, tên mới có thể chưa có trên bản đồ.
