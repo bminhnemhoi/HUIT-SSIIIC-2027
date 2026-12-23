@@ -196,8 +196,9 @@ class Settings(BaseSettings):
     dedup_embed_model: str = "bge-m3"
     dedup_embed_timeout_s: float = Field(default=3.0, gt=0, le=30)
     # F09 US8: mô hình phân xử cặp vùng biên, chỉ ở ONLINE và DEGRADED. ``tat``; ``goi_y``: ghi ý kiến vào lý do cờ, người
-    # trực quyết; ``gop``: "cùng hộ" có trích dẫn hợp lệ thì gộp, tác nhân MODEL (F09 research Q2).
-    dedup_adjudication: Literal["tat", "goi_y", "gop"] = "tat"
+    # trực quyết. Không có chế độ để mô hình tự gộp: Vai A quyết ngày 23/12/2026 (F09 research Q2) vì lần thử gộp nhầm 2/5
+    # cặp khác hộ; cấu hình cũ còn đặt ``gop`` thì hệ thống không khởi động.
+    dedup_adjudication: Literal["tat", "goi_y"] = "tat"
 
     # --- Triage
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)

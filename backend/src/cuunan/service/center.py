@@ -156,7 +156,7 @@ from cuunan.fusion.adjudicate import (
     SameHousehold,
     adjudicate_pair,
 )
-from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, MatchResult, rebuild_from_requests
+from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, rebuild_from_requests
 from cuunan.fusion.evidence import (
     VerificationStatus,
     count_sources,
@@ -2122,13 +2122,11 @@ class CommandCenter:
         )
         return None if decision.allowed else ("; ".join(decision.reasons_vi) or decision.verdict.value)
 
-    def _apply_judgement(
-        self, decision: MatchDecision, judged: _Judged | None
-    ) -> tuple[MatchDecision, PairVerdict | None]:
-        """Ghép kết luận của mô hình vào quyết định vừa tính lại dưới khóa: (quyết định, kết luận nếu mô hình gộp).
+    def _apply_judgement(self, decision: MatchDecision, judged: _Judged | None) -> MatchDecision:
+        """Ghép kết luận của mô hình vào quyết định vừa tính lại dưới khóa, chỉ dưới dạng gợi ý.
 
-        Chỉ "cùng hộ" hợp lệ và công tắc ``gop`` mới đổi cờ thành gộp. Mọi trường hợp khác giữ cờ, ý kiến của mô hình
-        (chỉ mã lý do, không trích văn bản) vào lý do để người trực biết.
+        Mô hình không bao giờ đổi cờ thành gộp (Vai A quyết ngày 23/12/2026, F09 research Q2): ý kiến của mô hình (chỉ mã
+        lý do, không trích văn bản) vào lý do cờ để người trực quyết.
         """
         pair = next(
             (
@@ -2139,15 +2137,11 @@ class CommandCenter:
             None,
         )
         if judged is None or pair is None or decision.kind != MatchKind.CO:
-            return decision, None
+            return decision
         if judged.report_id not in self.incident(judged.incident_id).report_ids:
-            return decision, None  # tin được trích dẫn vừa bị tách sang sự vụ khác
+            return decision  # tin được trích dẫn vừa bị tách sang sự vụ khác
         verdict = judged.result.verdict
         rest = tuple(c for c in decision.candidates if c is not pair)
-        if verdict is not None and judged.result.same and self.settings.dedup_adjudication == "gop":
-            why = "mô hình phân xử: cùng hộ, có trích dẫn từ cả hai tin"
-            target = MatchResult(pair.incident_id, pair.score, (*pair.reasons, why))
-            return replace(decision, kind=MatchKind.GOP, target=target, candidates=rest), verdict
         if verdict is not None:
             opinion = {
                 SameHousehold.CO: "mô hình gợi ý cùng hộ, chờ người trực quyết",
@@ -2157,9 +2151,9 @@ class CommandCenter:
         elif judged.result.fault is not None:
             opinion = f"mô hình không phân xử được: {FAULT_VI.get(judged.result.fault, judged.result.fault)}"
         else:
-            return decision, None
+            return decision
         noted = replace(pair, reasons=(*pair.reasons, opinion))
-        return replace(decision, candidates=(noted, *rest)), None
+        return replace(decision, candidates=(noted, *rest))
 
     def _open_incidents(self) -> list[Incident]:
         return [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
@@ -2224,9 +2218,7 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        decision, verdict = self._apply_judgement(
-            self.dedup.decide(req, msg.text, self._open_incidents()), judged
-        )
+        decision = self._apply_judgement(self.dedup.decide(req, msg.text, self._open_incidents()), judged)
         match = decision.target if decision.kind == MatchKind.GOP else None
         if match is not None:
             inc = self.incident(match.incident_id)
@@ -2235,17 +2227,11 @@ class CommandCenter:
             if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
                 refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
             self.ledger.append(
-                actor_kind=ActorKind.SYSTEM if verdict is None else ActorKind.MODEL,
+                actor_kind=ActorKind.SYSTEM,  # gộp tự động chỉ do quy tắc; mô hình chỉ gợi ý (F09 Q2)
                 actor_id="hop-nhat",
                 action="MERGE",
                 incident_id=inc.incident_id,
-                payload={
-                    "msg_id": msg_id,
-                    "score": match.score,
-                    "reasons": list(match.reasons),
-                    **({"source": verdict.source.value} if verdict is not None else {}),
-                },
-                model_version=verdict.model_version if verdict is not None else None,
+                payload={"msg_id": msg_id, "score": match.score, "reasons": list(match.reasons)},
                 at=now,
             )
             self._after_new_info(inc, req)
