@@ -226,6 +226,7 @@ from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.views import incident_view, plan_view
+from cuunan.service.voice import VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
 from cuunan.store.audio import AUDIO_REF, AudioVault
 from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open_checkpointer
@@ -837,6 +838,7 @@ class CommandCenter:
         self._citizen_safe_at: dict[str, datetime] = {}
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
+        self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -1063,7 +1065,8 @@ class CommandCenter:
             row["merge_reasons"] = list(self._merge_reasons.get(row["report_id"], ()))
             msg = self.store.messages.get(row["report_id"])
             row["simulated"] = msg is not None and msg.simulated
-            row["has_voice"] = msg is not None and any(a.startswith(AUDIO_REF) for a in msg.attachments)
+            row["voice_count"] = len(voice_refs(msg))
+            row["has_voice"] = row["voice_count"] > 0
             row["has_contact"] = msg is not None and self.vault.has_phone(msg.contact_ref)
         # F38 AC-F38-11: sự vụ kiểm tra mang nhãn "Kiểm tra hộ" trên hàng đợi và trỏ về hộ (chỉ mã hộ, không danh tính)
         view["household_check"] = self.households.check_label(inc.incident_id)
@@ -3150,7 +3153,7 @@ class CommandCenter:
     @staticmethod
     def _unread_template(msg: RawMessage) -> str | None:
         """F05 T032: mẫu xin nhắn chữ khi hệ thống chưa nghe hay chưa đọc được tin."""
-        if any(a.startswith(AUDIO_REF) for a in msg.attachments):
+        if voice_refs(msg):
             return "XIN_NHAN_CHU"
         return "KHONG_DOC_DUOC" if msg.text == UNREADABLE_TEXT else None
 

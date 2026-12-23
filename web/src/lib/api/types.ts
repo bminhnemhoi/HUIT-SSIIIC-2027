@@ -197,6 +197,8 @@ export interface IncidentRequest {
   has_voice?: boolean;
   /** F09: vì sao tin này được gộp vào sự vụ, câu đầy đủ. Rỗng với tin đầu tiên; nhật ký chỉ ghi loại lý do. */
   merge_reasons?: string[];
+  /** F20: số tin thoại của tin, nghe lại qua `GET /api/messages/{msg_id}/audio?index=0…`. */
+  voice_count?: number;
   /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
   text?: string | null;
 }

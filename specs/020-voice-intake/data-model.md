@@ -88,7 +88,7 @@ hoặc sau giá trị trong 3 từ; (4) hai giá trị khác nhau cho cùng trư
 | `MSG:RECEIVED` | như hiện nay | thêm `has_audio: bool` |
 | `TRANSCRIBE` (mới) | mỗi lần phiên âm, đúng một bản | `msg_id`, `audio_sha256_16`, `duration_s`, `segments`, `unclear_segments`, `min_confidence`, `mean_confidence`, `engine`, `model_version`, `params_version`, `source`, `placeholder`, `reread_fields` (tên trường) |
 | `EXTRACT` | như hiện nay | thêm `capped_by_transcript: bool` |
-| `AUDIO_PURGED` (mới) | mỗi lần `quan_tri` xóa | `msg_id`, `audio_sha256_16`, `reason`, người và vai (qua `actor_ref` như các bản ghi khác) |
+| `AUDIO_PURGED` (mới) | mỗi lần `quan_tri` xóa | `msg_id`, `audio_sha256_16` (danh sách, một mã mỗi tin thoại), `reason`, `note` (đã che số), `role`; người ở `actor_id` |
 | `EDIT_FIELDS` | do F13 ghi khi gỡ cờ | F13 sở hữu; F20 chỉ đọc để đổi `RereadFlag.status` |
 
 ## 5. Bảng khai tập ghi âm (GĐ1)
