@@ -404,7 +404,7 @@ F05 không đổi trạng thái sự vụ nào. Tin cổng giao cho bộ điều
 | AC-F05-16 | Đạt | `web/e2e/citizen-form.spec.ts` ("cấp quyền vị trí", "từ chối quyền vị trí"); phía máy chủ `backend/tests/test_intake_location.py::test_device_location_reaches_message` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-17 | Đạt | `backend/tests/test_intake_location.py::test_map_link_survives_gateway`; `backend/tests/test_intake_location.py::test_short_link_is_not_fetched` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-18 | Đạt | `backend/tests/test_intake_location.py::test_form_sender_kind_reaches_message` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
-| AC-F05-19 | Một phần | `web/e2e/citizen-form.spec.ts` ("mạng yếu": nội dung còn, "Gửi lại" mang cùng `Idempotency-Key`, chỉ một tin; tải lại vẫn còn bản nháp) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T036, T039: khung 360 px, 3G giả lập, tải ≤ 3 giây (#107, ngoài phạm vi đã duyệt) |
+| AC-F05-19 | Đạt | `web/e2e/citizen-form.spec.ts` ("mạng yếu": khung 360 px, 3G giả lập, form dùng được trong 3 giây; nội dung còn, "Gửi lại" mang cùng `Idempotency-Key`, chỉ một tin; tải lại vẫn còn bản nháp) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-20 | Đạt | `backend/tests/test_intake_calls.py::test_manual_call_requires_truc_xa`; `web/e2e/manual-call.spec.ts` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F05-21 | Đạt | `backend/tests/test_intake_contact.py::test_contact_ref_is_keyed`; `backend/tests/test_intake_contact.py::test_online_requires_contact_key` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
