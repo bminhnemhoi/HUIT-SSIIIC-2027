@@ -248,7 +248,11 @@ def polygonize(mask: Mask, win: Window, *, k: int = 1) -> BaseGeometry:
     if not bands:
         return shapely.MultiPolygon()
     # các ô vuông khít nhau nên dùng phép gộp coverage: nhanh, luôn cho hình hợp lệ
-    merged = shapely.simplify(shapely.coverage_union_all(bands), 1.0, preserve_topology=True)
+    parts = shapely.get_parts(shapely.coverage_union_all(bands))
+    slim = shapely.simplify(parts, 1.0, preserve_topology=True)
+    # Vùng chỉ vài ô mà giản lược thì ô vuông mất một góc, thành tam giác nửa diện tích: giữ nguyên những vùng đó.
+    size = shapely.area(parts)
+    merged = shapely.union_all(np.where(np.abs(shapely.area(slim) - size) > 0.03 * size, parts, slim))
     west, north, m = win.origin[0], win.origin[1] + TILE_M, win.pixel_m
 
     def place(c: np.ndarray[Any, Any]) -> np.ndarray[Any, Any]:
