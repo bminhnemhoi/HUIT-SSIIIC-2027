@@ -2238,7 +2238,7 @@ class CommandCenter:
             if msg is None or msg_id in self.store.msg_to_incident:
                 return  # dữ liệu demo vừa làm mới, hoặc chạy lại một tin đã có sự vụ (F03 T022)
             text = msg.text
-            decision = self.dedup.decide(req, text, self._open_incidents())
+            decision = self.dedup.decide(req, text, self._open_incidents(), msg.address_hint)
             pairs = [c for c in decision.candidates if c.adjudicable] if decision.kind == MatchKind.CO else []
             if not pairs:
                 return
@@ -2371,7 +2371,8 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        decision = self._apply_judgement(self.dedup.decide(req, msg.text, self._open_incidents()), judged)
+        decision = self.dedup.decide(req, msg.text, self._open_incidents(), msg.address_hint)
+        decision = self._apply_judgement(decision, judged)
         match = decision.target if decision.kind == MatchKind.GOP else None
         if match is not None:
             inc = self.incident(match.incident_id)
@@ -2399,7 +2400,7 @@ class CommandCenter:
             else:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
             is_new = True
-        self.dedup.remember(inc.incident_id, msg.text)
+        self.dedup.remember(inc.incident_id, msg.text, msg.address_hint)
         # F32 AC-F32-13: câu "Cần giúp" của một hộ đã có sự vụ mở khác thì gắn thêm cờ "cùng hộ"
         flags = (*decision.candidates, *self.checkin.household_flags(msg_id, inc.incident_id))
         self._flag_duplicates(inc, flags, msg_id, now)
@@ -3948,7 +3949,11 @@ class CommandCenter:
             # Sự vụ kiểm tra hộ (F38) có yêu cầu không xuất phát từ tin nhắn: không có văn bản để gộp trùng
             self.dedup.rebuild(
                 origin.incident_id,
-                (m.text for r in rest if (m := self.store.messages.get(r.report_id)) is not None),
+                (
+                    (m.text, m.address_hint)
+                    for r in rest
+                    if (m := self.store.messages.get(r.report_id)) is not None
+                ),
             )
 
             new = new_incident(moved)
@@ -3971,7 +3976,7 @@ class CommandCenter:
             else:
                 self._walk(new, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, why)
             if (split_msg := self.store.messages.get(report_id)) is not None:
-                self.dedup.remember(new.incident_id, split_msg.text)
+                self.dedup.remember(new.incident_id, split_msg.text, split_msg.address_hint)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
 
@@ -4060,7 +4065,7 @@ class CommandCenter:
                 if (
                     absorbed_msg := self.store.messages.get(req.report_id)
                 ) is not None:  # F38: sự vụ kiểm tra
-                    self.dedup.remember(kept_id, absorbed_msg.text)
+                    self.dedup.remember(kept_id, absorbed_msg.text, absorbed_msg.address_hint)
             kept.evidence = [
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
