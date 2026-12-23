@@ -218,6 +218,11 @@ class Settings(BaseSettings):
     # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. Bộ nối kênh thật là F15 T025.
     team_channel: Literal["none", "simulated"] = "simulated"
 
+    # F05 US4: khóa bot nhận tin của người dân, chỉ đặt trong backend/.env. Có khóa nào thì chạy bot đó khi có mạng;
+    # không có khóa thì không có kết nối nào. Bot thật nhận dữ liệu của người thật: chỉ bật khi đã được duyệt (F28).
+    zalo_bot_token: SecretStr | None = None
+    telegram_bot_token: SecretStr | None = None
+
     # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
     # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
     # căn cứ đội (60,8 km, dữ liệu tổng hợp), nhỏ hơn nhiều lỗi "giao đội cách 941 km".

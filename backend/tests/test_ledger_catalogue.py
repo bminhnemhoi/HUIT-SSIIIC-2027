@@ -91,6 +91,8 @@ CATALOGUE = frozenset(
         "MSG:TRUNCATED",  # F05 GĐ1 T016 (AC-F05-09): tin dài, chỉ phần đầu vào trích xuất
         "MSG:FLAGGED_FLOOD",  # F05 GĐ1 T022 (AC-F05-10): cùng một mã liên lạc gửi dồn
         "MSG:PROCESS_FAILED",  # F05 GĐ1 T022: tiến trình nền hết lượt thử, tin vào hàng "Cần xử lý tay"
+        "MSG:ATTACHMENT_REJECTED",  # F05 GĐ1 T029: tệp của kênh quá lớn, hỏng hoặc không đọc được, tin vẫn nhận
+        "MSG:CHANNEL_ERROR",  # F05 GĐ1 T030: bộ nối kênh lỗi ba lần liên tiếp
         "CALL:ENTERED",  # F05 GĐ1 T041 (AC-F05-20): cán bộ trực nhập tay một cuộc gọi
         # F28 T073: kênh phản ánh của người có dữ liệu bị xử lý (contracts/kenh-phan-anh.md mục 5)
         "DSR:RECEIVED",

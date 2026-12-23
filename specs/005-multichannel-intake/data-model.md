@@ -9,7 +9,7 @@ là dữ liệu tổng hợp; số liên lạc dạng 0900000xxx.
 
 | Hợp đồng | Trường F05 ghi | Thay đổi đề xuất | Cần ai đồng ý |
 |---|---|---|---|
-| `RawMessage` | `channel`, `received_at` (giờ máy chủ), `text` (đã che), `sender_kind`, `contact_ref`, `attachments`, `source_ref` | GĐ1: thêm `reported_location: ReportedLocation \| None` (mới); nâng giới hạn `text` từ 4.000 lên 10.000 ký tự (research.md Q3, Q4) | Chủ F01 |
+| `RawMessage` | `channel`, `received_at` (giờ máy chủ), `text` (đã che), `sender_kind`, `contact_ref`, `attachments`, `source_ref` | GĐ1: thêm `reported_location: ReportedLocation \| None` (mới); nâng giới hạn `text` từ 4.000 lên 10.000 ký tự (research.md Q3, Q4); thêm `simulated: bool = False` (24/12/2026, tin từ bộ nối giả lập, chờ chủ F01 duyệt) | Chủ F01 |
 | `CitizenMessage` | `template_id="TIEP_NHAN"`, `ticket_code`, `channel`, `contact_ref`, `body_vi` | Không | — |
 | `DecisionLogEntry` | bản ghi `MSG:RECEIVED` (đã có) | Thêm loại `MSG:DUPLICATE` (GĐ0), `MSG:TRUNCATED`, `MSG:FLAGGED_FLOOD` (GĐ1) vào danh mục bản ghi của F02 | Chủ F02 |
 
@@ -58,8 +58,10 @@ ký hay hàng đợi.
 | `attachments` | danh sách `AttachmentIn` | Tối đa 10 tệp mỗi tin (giới hạn ảnh của F21); mỗi tệp ≤ 10 MB; loại tệp nhận diện theo nội dung; tệp hỏng không làm mất tin |
 | `sender_contact` | chuỗi hoặc rỗng | Số hoặc mã người dùng của kênh; đi thẳng vào kho dữ liệu cá nhân |
 | `provider_time` | thời điểm hoặc rỗng | Giờ nhà cung cấp báo; chỉ lưu tham khảo, không thay giờ máy chủ |
+| `unsupported` | bool | Kênh báo có tin nhưng không giao nội dung |
+| `missing` | danh sách chuỗi | Nhãn của tệp kênh đã báo mà bộ nối không lấy được |
 
-Validator: ít nhất một trong `text`, `pinned_location`, `attachments` không rỗng.
+Validator: ít nhất một trong `text`, `pinned_location`, `attachments`, `unsupported`, `missing` có giá trị.
 
 ### 2.3 `ReportedLocation` (mới), GĐ1
 
@@ -111,4 +113,6 @@ RawMessage ──1:1──► intake_inbox (đến khi processed_at có giá tr�
 | `MSG:RECEIVED` | Lưu một tin mới | `msg_id`, `channel`, `source_ref`, `pii_masked` (số lượng), `ticket_code` (GĐ1) |
 | `MSG:DUPLICATE` | Bỏ qua bản gửi lặp | `channel`, `idem_key_hash`, `first_msg_id` |
 | `MSG:TRUNCATED` | Tin dài hơn giới hạn xử lý | `msg_id`, `stored_chars`, `processed_chars` |
+| `MSG:ATTACHMENT_REJECTED` | Tệp của kênh không nhận được, tin vẫn lưu | `msg_id`, `channel`, `files` (nhãn) |
+| `MSG:CHANNEL_ERROR` | Bộ nối lỗi ba lần liên tiếp | `channel`, `error_type`, `consecutive_failures`, `simulated` |
 | `MSG:FLAGGED_FLOOD` | Tin vượt ngưỡng gửi lặp | `msg_id`, `window_s`, `count`, `life_signal` (bool) |
