@@ -44,6 +44,12 @@ def encode(lat: float, lon: float, length: int = 10) -> str:
     return code[:SEP_POS] + SEP + code[SEP_POS:]
 
 
+def complete(code: str, lat: float, lon: float) -> str:
+    """Mã đầy đủ của một mã ngắn đã khôi phục ra điểm (lat, lon); giữ nguyên các ký tự người gửi ghi."""
+    code = code.upper()
+    return encode(lat, lon)[: SEP_POS - code.index(SEP)] + code
+
+
 def decode(code: str) -> tuple[float, float]:
     """Trả về TÂM ô của một mã đầy đủ."""
     code = code.upper()

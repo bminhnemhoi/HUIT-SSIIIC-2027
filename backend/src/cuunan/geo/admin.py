@@ -16,6 +16,10 @@ Người dân thường chỉ ghi TÊN XÃ TRƠN ("ở Hòa Thịnh", "KP3 Phú 
 tỉnh đang hoạt động, rồi so khớp tên trơn. Tên trùng giữa hai vùng (ví dụ "Hòa Thắng" có ở Phú Hòa
 cũ và ở Buôn Ma Thuột) được phân xử bằng tên huyện/tỉnh có trong câu, rồi bằng gợi ý địa bàn
 (``area_hint``); vẫn hòa thì KHÔNG đoán.
+
+Tên xã, phường trùng tên một tỉnh (phường Phú Yên mới, xã Bình Thuận cũ) chỉ được nhận khi có chữ chỉ loại
+đơn vị đứng trước (F08 R-03). Nếu không, "La Hai, Phú Yên" bị gán vào phường Phú Yên vì tên dài hơn thắng,
+còn tin chỉ nêu "ở Phú Yên" thành cấp xã và không ai hỏi lại.
 """
 
 from __future__ import annotations
@@ -123,6 +127,7 @@ _TYPE_PREFIXES = {
     "thi tran": ("thi tran", "tt"),
     "dac khu": ("dac khu",),
 }
+_ANY_TYPE_PREFIX = "|".join(p for prefixes in _TYPE_PREFIXES.values() for p in prefixes)
 # Tên đứng sau dấu hiệu cấp huyện/tỉnh thì là tên huyện/tỉnh, không phải tên xã ("huyện Tây Hòa").
 _HIGHER_LEVEL_BEFORE = re.compile(r"(?:huyen|h|quan|q|thi xa|tx|thanh pho|tp|tinh|t) $")
 
@@ -479,9 +484,14 @@ class AdminResolver:
         if _complete(parsed) and self._in_scope(parsed.province):
             needle = _short_ward_needle(parsed.short_ward, parsed.ward_type)
             score = 2.0 * _contains(hay, needle) + 1.0 * _contains(hay, parsed.short_province)
-            # Tên xã mới trùng tên huyện cũ có trong câu ("huyện Tây Hòa") → gần như chắc là khớp nhầm
+            # Tên xã mới trùng tên huyện cũ có trong câu ("huyện Tây Hòa"), hoặc trùng tên tỉnh mà không có chữ
+            # "phường", "xã" đứng trước ("ở Phú Yên") → gần như chắc là khớp nhầm
             n = _clean(needle or "")
-            if n and re.search(rf"\b(huyen|h|quan|thi xa|tx) {re.escape(n)}\b", hay):
+            as_district = bool(n) and re.search(rf"\b(huyen|h|quan|thi xa|tx) {re.escape(n)}\b", hay)
+            as_province = n in _province_names() and not re.search(
+                rf"\b(?:{_ANY_TYPE_PREFIX}) {re.escape(n)}\b", hay
+            )
+            if as_district or as_province:
                 score -= 2.5
             out.append(
                 AdminMatch(
@@ -576,7 +586,12 @@ def _place(
     if not base:
         return []
     needles: list[str] = [f"{p} {base}" for p in _TYPE_PREFIXES.get(_clean(ward_type or ""), ())]
-    bare_ok = not base.isdigit() and len(base.split()) >= 2 and base not in _COMMON_WORD_NAMES
+    bare_ok = (
+        not base.isdigit()
+        and len(base.split()) >= 2
+        and base not in _COMMON_WORD_NAMES
+        and base not in _province_names()
+    )
     if bare_ok:
         needles.append(base)
     if not needles:
@@ -593,6 +608,21 @@ def _vau_rows(sql: str, params: tuple[str, ...] = ()) -> list[dict]:
     with sqlite3.connect(uri, uri=True) as conn:
         conn.row_factory = sqlite3.Row
         return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+@lru_cache(maxsize=1)
+def _province_names() -> frozenset[str]:
+    """Tên (gấp) của 63 tỉnh cũ và 34 tỉnh mới, đọc từ dữ liệu đi kèm thư viện."""
+    names: set[str] = set()
+    for sql in (
+        "SELECT DISTINCT provinceShort FROM admin_units",
+        "SELECT DISTINCT provinceShort FROM admin_units_legacy",
+    ):
+        try:
+            names.update(_clean(r["provinceShort"]) for r in _vau_rows(sql) if r["provinceShort"])
+        except sqlite3.Error:  # dữ liệu gói đổi cấu trúc → chỉ mất phép kiểm này, không sập
+            continue
+    return frozenset(names)
 
 
 def _complete(unit: Any) -> TypeGuard[_Unit]:

@@ -104,7 +104,7 @@ def locate(
                 **base,
                 lat=lat,
                 lon=lon,
-                plus_code=code,
+                plus_code=pluscode.complete(code, lat, lon),  # mã ngắn đọc một mình thì vô nghĩa
                 resolution=R.TOA_DO,
                 confidence=0.85,
                 uncertainty_m=_cell_radius_m(code, lat),
