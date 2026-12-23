@@ -1,6 +1,7 @@
 # Hợp đồng: F08 — Chuẩn hóa vị trí: đơn vị hành chính cũ sang mới
 
-**Ngày**: 2026-12-10 | **Plan**: [../plan.md](../plan.md) | **Đối chiếu mã**: commit `f79e2cc`
+**Ngày**: 2026-12-10 | **Plan**: [../plan.md](../plan.md) | **Đối chiếu mã**: commit `f79e2cc`; mục 1–3 viết lại theo C2 ngày
+23/12/2026 (Vai A quyết; Claude, Minh chưa rà câu chữ)
 
 F08 không thêm đầu nối HTTP mới. Hợp đồng gồm (1) hàm định vị mà bước trích xuất và lõi điều phối gọi, (2) khối
 `location` trong dữ liệu sự vụ mà bàn trực đọc, (3) lệnh ghim vị trí sẵn có. Mọi ví dụ là dữ liệu tổng hợp.
@@ -13,36 +14,38 @@ def locate(
     resolver: AdminResolver,
     hint: str | None = None,
     *,
-    area: OperatingArea | None = None,   # F01 T018 thêm; None = chỉ kiểm khung lãnh thổ
-    settings: Settings | None = None,    # T008: ngưỡng khôi phục Plus Code
+    reported: ReportedLocation | None = None,   # vị trí gửi kèm tin (thiết bị, ghim)
 ) -> Location: ...
 ```
 
-- Tất định, không gọi mạng, không ném lỗi kiểm tra ra ngoài: tọa độ ngoài vùng bị gạt trước khi dựng `Location`.
+- Tất định, không gọi mạng, không ném lỗi kiểm tra ra ngoài. Tọa độ ngoài địa bàn được giữ kèm `in_area = false` (D7 của
+  F01) và không dùng được cho việc gì.
 - Bảng quyết định: `data-model.md` mục 2.
-- Hậu điều kiện (kiểm bằng T004, T005, T006, T013, T035): có tọa độ thì có `plus_code` đầy đủ; `resolution = toa_do`
-  khi và chỉ khi tọa độ là điểm thật; `resolution = khong_ro` thì không có `commune_code`, `commune_name`,
-  `province_name`, `old_admin_text` (T036).
+- Hậu điều kiện (kiểm bằng T004, T005, T006, T013, T035): tọa độ là điểm thật thì có `plus_code` đầy đủ; tọa độ là tâm xã
+  thì `plus_code = null`, vì đọc mã đó cho đội là chỉ đường tới tâm xã; có tọa độ thì có `uncertainty_m`;
+  `resolution = khong_ro` thì không có `commune_code`, `commune_name`, `province_name`, `old_admin_text` (T036).
 
 ```python
-# backend/src/cuunan/geo/precision.py (mới, T016)
-def uncertainty_m(loc: Location, *, commune_radius_m: Callable[[str | None], int | None] | None = None,
-                  settings: Settings | None = None) -> int | None: ...
-def is_precise(loc: Location, radius_m: float, **kw) -> bool: ...
+# backend/src/cuunan/domain/models.py
+PRECISE_MAX_M = 100.0
+class Location:
+    def known_within(self, radius_m: float) -> bool: ...
 ```
 
-| Đầu vào | `uncertainty_m` | `is_precise(…, 800)` |
+| Đầu vào | `uncertainty_m` | `known_within(800)` |
 |---|---|---|
-| `Location(resolution=khong_ro)` | `None` | `False` |
-| `Location(lat=13.0712, lon=109.2156, resolution=toa_do, …)` | `100` | `True` |
-| `Location(lat=12.877373, lon=109.259364, resolution=so_nha, commune_code="22276", …)` | `≥ 3000` | `False` |
+| Không có tọa độ | `None` | `False` |
+| "nha o 13.0712, 109.2156" | `50.0` | `True` |
+| Thiết bị báo sai số 3.000 m | `3000.0` | `False` |
+| "so nha 12 xa Hoa Thinh" (tọa độ là tâm xã) | `7119.0` | `False` |
 
-Người gọi: `service/views.py` (T017), `fusion/dedup.py` (T019), `reports/cap.py` (F17, PR #9, chỉ tham chiếu).
+Người gọi: `fusion/dedup.py` (T019), `fusion/evidence.py` (F10). `service/views.py` tính cờ `precise`;
+`reports/cap.py` dùng `uncertainty_m` làm bán kính vùng tròn.
 
 ## 2. Khối `location` của dữ liệu sự vụ
 
 Áp cho `GET /api/incidents`, `GET /api/incidents/{incident_id}` và sự kiện SSE `incident.upserted` (cùng
-`incident_view()`). Ba khóa mới; các khóa cũ giữ nguyên tên và nghĩa.
+`incident_view()`). Bốn khóa mới; các khóa cũ giữ nguyên tên và nghĩa.
 
 ```json
 {
@@ -55,24 +58,25 @@ Người gọi: `service/views.py` (T017), `fusion/dedup.py` (T019), `reports/ca
     "commune_code": "22276",
     "province": "Tỉnh Đắk Lắk",
     "old_admin": "Xã Hòa Thịnh, Huyện Tây Hòa, Tỉnh Phú Yên",
-    "plus_code": "7P4FV7G5+WP",
-    "uncertainty_m": 3000,
+    "plus_code": null,
+    "uncertainty_m": 7119.0,
+    "in_area": true,
     "precise": false
   }
 }
 ```
 
-(`plus_code` trong ví dụ là `pluscode.encode(12.877373, 109.259364)` tính bằng mã hiện có; vòng bất định 3000 m vì tọa độ là tâm xã cũ.)
+(Tọa độ là tâm xã nên không có `plus_code`, và bán kính là cỡ của cả xã.)
 
 | Khóa | Kiểu | Bất biến |
 |---|---|---|
-| `plus_code` | `string \| null` | có `lat` thì có mã 10 ký tự dạng `XXXXXXXX+XX` |
-| `uncertainty_m` | `integer \| null` | `null` ⇔ `lat` là `null`; `> 0` khi có tọa độ |
-| `precise` | `boolean` | `true` ⇒ `resolution = toa_do` |
+| `plus_code` | `string \| null` | mã đầy đủ khi tọa độ là một điểm được chỉ ra (trong tin, từ thiết bị, người trực ghim hay chọn gợi ý): 10 ký tự khi sinh từ tọa độ, hoặc đúng độ dài người gửi đã cho; `null` khi `locate()` lấy tâm xã |
+| `uncertainty_m` | `number \| null` | mét, `null` khi không có tọa độ |
+| `in_area` | `boolean \| null` | `false`: tọa độ ngoài địa bàn, chờ người trực xác minh; `null` khi không có tọa độ |
+| `precise` | `boolean` | `true` ⇒ `resolution = toa_do` và `uncertainty_m` ≤ 100 |
 
-Bàn trực: hiện `plus_code` ở chi tiết sự vụ (T018). Vòng bất định thuộc F12: GĐ0 vòng 3 km cho mọi tọa độ tâm xã
-(T034 của F12), GĐ1 vẽ theo `uncertainty_m` khi `precise = false` (T036 của F12). Gom cụm chấm chồng, nền bản đồ,
-khóa khung nhìn cũng thuộc F12.
+Bàn trực: hiện `plus_code` ở chi tiết sự vụ (T018) và vẽ vòng theo `uncertainty_m` (F12, `web/src/components/map/geo.ts`).
+Gom cụm chấm chồng, nền bản đồ, khóa khung nhìn cũng thuộc F12.
 
 ## 3. `POST /api/incidents/{incident_id}/location` (có sẵn, `backend/src/cuunan/api/main.py:189-191`)
 
@@ -84,7 +88,7 @@ Thân `LocationIn` (`backend/src/cuunan/api/schemas.py:40-43`):
 
 | Trường hợp | Hiện nay | Sau GĐ0 | Sau GĐ1 |
 |---|---|---|---|
-| Ghim trong địa bàn, sự vụ ở `NEED_INFO` | 200; `toa_do`, độ tin cậy 0,95; sự vụ rời `NEED_INFO` | như cũ, thêm `plus_code`, `uncertainty_m = 100`, `precise = true` | thêm: xã tính lại theo ranh giới (T028) |
+| Ghim trong địa bàn, sự vụ ở `NEED_INFO` | 200; `toa_do`, độ tin cậy 0,95; sự vụ rời `NEED_INFO` | như cũ, thêm `plus_code`, `uncertainty_m = 30`, `precise = true` | thêm: xã tính lại theo ranh giới (T028) |
 | Ghim ngoài vùng hoạt động | 200, nhận tọa độ | 409, thông điệp có "hỏi lại người dân" (F01 T017) | như GĐ0 |
 | Thiếu danh tính | 401 | như cũ | như cũ |
 
@@ -95,4 +99,5 @@ mục 5).
 
 `GET /api/geo/status`, `GET /api/geo/suggest`, `GET /api/geo/place`, `POST /api/incidents/{id}/location-candidates`
 (cán bộ chọn ứng viên, hệ thống không tự áp), `set_location(..., source="goi_y_dia_chi")`, luật POL-007, lệnh
-`cuunan-geo-check`. Khi nhánh gộp, các ứng viên được chọn đi qua cùng `Location` và cùng `uncertainty_m()` ở mục 1.
+`cuunan-geo-check`. Nhánh đã gộp ngày 18/12/2026 (PR #162); ứng viên được chọn đi qua cùng `Location` và mang `uncertainty_m` theo cấp của
+ứng viên.

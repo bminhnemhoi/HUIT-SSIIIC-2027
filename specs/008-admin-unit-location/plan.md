@@ -94,9 +94,9 @@ bao địa bàn; khi gộp, hàm này lấy khung từ `OperatingArea`, không g
 
 | Tham số | Giá trị | Nơi đặt | Ghi chú |
 |---|---|---|---|
-| Khoảng cách tối đa khi khôi phục Plus Code ngắn | 15 km [Mục tiêu] | `backend/src/cuunan/config.py` (mới: `plus_code_max_recover_km`) | research.md R-02 |
-| Sàn bán kính bất định khi tọa độ là tâm xã | 3000 m [Mục tiêu] | `config.py` (mới: `centroid_uncertainty_floor_m`) | research.md R-04 |
-| Bán kính bất định của tọa độ thật | 100 m [Mục tiêu] | `config.py` (mới: `point_uncertainty_m`) | research.md R-04 |
+| Khoảng cách tối đa khi khôi phục Plus Code ngắn | 3 lần bán kính cỡ xã, trong khoảng 5–33 km (Vai A quyết 23/12/2026, thay 15 km) | `backend/src/cuunan/geo/locate.py` | research.md R-02 |
+| Bán kính bất định khi tọa độ là tâm xã | bán kính tương đương của xã (hợp đồng C2, thay sàn 3000 m) | `backend/src/cuunan/geo/area.py` (`radius_of`) | research.md R-04 |
+| Bán kính bất định của tọa độ thật | GPS, link 50 m; ghim của cán bộ trực 30 m; thiết bị: đúng số nó báo | `geo/locate.py`, `service/center.py` | research.md R-04 |
 | Bán kính gộp (ngưỡng "chính xác") | 800 m | `config.py:62` (`dedup_radius_m`, có sẵn) | của F09 |
 | Vùng hoạt động | hợp khung bao các huyện cũ của tỉnh trong `operating_provinces` (mặc định Đắk Lắk), không biên đệm | `geo/area.py` (`OperatingArea`, có từ PR #46), đọc qua `AdminResolver.area` | của F01, không định nghĩa lại; D7 ở specs/README.md mục 8.1 |
 
@@ -157,7 +157,7 @@ specs/008-admin-unit-location/
 backend/src/cuunan/geo/locate.py            # T036: không rõ thì không mang mã xã; T008: Plus Code đầy đủ, chặn mã ngắn xa; GĐ1 T027: xã theo ranh giới
 backend/src/cuunan/geo/admin.py             # T012: tên tỉnh trơn không khớp phường trùng tên
 backend/src/cuunan/geo/pluscode.py          # T008: sửa ví dụ sai trong chú thích
-backend/src/cuunan/geo/precision.py         # (mới) T016: uncertainty_m(), is_precise()
+backend/src/cuunan/domain/models.py         # T016: Location.uncertainty_m, known_within() (thay geo/precision.py, C2)
 backend/src/cuunan/geo/boundaries.py        # (mới) GĐ1 T027: nạp ranh giới xã, tra xã theo điểm
 backend/src/cuunan/geo/evaluate.py          # (mới) GĐ1 T023: lệnh đo trên danh sách giữ riêng
 backend/src/cuunan/config.py                # T008, T016: ba tham số mới ở bảng Tham số
@@ -179,8 +179,9 @@ data/reference/communes.geojson             # (mới) GĐ1 T026
 ```
 
 **Quyết định cấu trúc**: mọi logic vị trí ở `geo/` đúng `docs/kien-truc/README.md` mục 2 (dòng `geo/`: "đơn vị hành
-chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập"). Hàm bán kính bất định đặt ở `geo/precision.py` để
-`views.py`, `dedup.py` và (F17) `reports/cap.py` cùng gọi một chỗ, thay cho ba bảng bán kính đang lệch nhau. Không
+chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập"). Bán kính bất định nằm ngay trên `Location`
+(`uncertainty_m`, hỏi qua `known_within()`; đổi 23/12/2026 theo hợp đồng C2, thay `geo/precision.py`) để `views.py`,
+`dedup.py`, `evidence.py` và (F17) `reports/cap.py` cùng dùng một số, thay cho ba bảng bán kính đang lệch nhau. Không
 tạo mô-đun mới ngoài `geo/`.
 
 ## Theo dõi độ phức tạp (Complexity Tracking)

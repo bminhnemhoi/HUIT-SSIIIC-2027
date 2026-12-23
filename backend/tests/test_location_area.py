@@ -354,6 +354,28 @@ def test_operator_pin_inside_the_area_has_a_pin_radius(center, operator):
     assert view["location"]["in_area"] is True
 
 
+def test_s1_households_lie_inside_their_circle():
+    """SC-004: vòng người trực nhìn thấy phải chứa ngôi nhà, kể cả khi tọa độ chỉ là tâm xã."""
+    folder = DATA / "scenarios" / "S1-dong-dak-lak-2025-11"
+
+    def rows(name: str) -> list[dict]:
+        return [json.loads(line) for line in (folder / name).read_text(encoding="utf-8").splitlines() if line]
+
+    labels = {row["msg_id"]: row for row in rows("labels.jsonl")}
+    resolver = AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"])
+    inside = []
+    for message in rows("messages.jsonl"):
+        label = labels[message["msg_id"]]
+        if label["lat"] is None or "cấp xã" in label["notes"]:  # nhãn là tâm xã, không phải một ngôi nhà
+            continue
+        loc = locate(message["text"], resolver)
+        if loc.lat is None:
+            continue
+        inside.append(haversine_m(loc.lat, loc.lon, label["lat"], label["lon"]) <= loc.uncertainty_m)
+    assert len(inside) >= 60
+    assert sum(inside) / len(inside) >= 0.95
+
+
 # ------------------------------------------------------------------ API và CAP
 
 
