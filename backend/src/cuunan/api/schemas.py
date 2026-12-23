@@ -412,3 +412,11 @@ class DataRequestContactOut(Strict):
     """Số thật để người chỉ huy gọi lại người phản ánh; mỗi lần xem có một bản ghi ``DSR:CONTACT_REVEALED``."""
 
     phone: str
+
+
+class SimulateOutageRequest(BaseModel):
+    """Thân của ``POST /api/mode/simulate-outage`` (F19 T022)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    on: bool

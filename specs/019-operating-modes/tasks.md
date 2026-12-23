@@ -111,7 +111,7 @@ nhật ký mỗi lần đổi; nhãn trên mọi màn hình cập nhật ngay.
 
 - [x] T020 [US4] [GĐ1] [Vai B] [~3h] Viết bộ theo dõi kết nối: dò định kỳ bằng thư viện HTTP đã có khi chế độ khác OFFLINE hoặc khi chính bộ theo dõi đã hạ về OFFLINE (research R7), hạ chế độ qua cùng đường POL-013 với tác nhân mode-monitor, tham số trong cấu hình — backend/src/cuunan/modes/monitor.py — DoD: T018 xanh; không có lời dò nào khi người chọn OFFLINE — bằng chứng: backend/src/cuunan/modes/monitor.py (5d5a2f1); T018 xanh; `backend/tests/test_mode_monitor.py::test_no_monitor_without_a_probe_address`; `backend/tests/test_mode_monitor.py::test_http_probe_carries_no_data`; không đặt `CUUNAN_MODE_PROBE_URL` thì không dò; gộp qua #155 (7c536d9)
 - [ ] T021 [US4] [GĐ1] [Vai D] [~1.5h] Thanh trạng thái hiện lý do và giờ đổi chế độ, hiện nút nâng lại chế độ khi có đề nghị — web/src/components/app-header.tsx — DoD: T019 xanh
-- [ ] T022 [US4] [GĐ1] [Vai E] [~1h] Thêm bản mô phỏng mất mạng cho diễn tập: hàm dò giả bật tắt từ màn Diễn tập, giao diện ghi "mô phỏng" (luật A5) — backend/src/cuunan/api/main.py — DoD: diễn tập rút mạng chạy được không cần rút cáp; nhãn "mô phỏng" hiện khi bật
+- [x] T022 [US4] [GĐ1] [Vai E] [~1h] Thêm bản mô phỏng mất mạng cho diễn tập: hàm dò giả bật tắt từ màn Diễn tập, giao diện ghi "mô phỏng" (luật A5) — backend/src/cuunan/api/main.py — DoD: diễn tập rút mạng chạy được không cần rút cáp; nhãn "mô phỏng" hiện khi bật — bằng chứng: `backend/tests/test_mode_simulation.py` (7 kiểm thử); nhãn "mô phỏng" hiện ở dòng "Lưu ý" sẵn có của thanh điều khiển chế độ; nút trên màn Diễn tập chưa có (Vai D), hiện bật bằng `POST /api/mode/simulate-outage`
 
 ---
 

@@ -105,6 +105,7 @@ CATALOGUE = frozenset(
         "BLIND_ASSESSMENT",
         "BLIND_REVEAL",
         "ON_SITE",
+        "MODE:MO_PHONG",  # F19 T022: bật, tắt mô phỏng mất mạng khi diễn tập
         "HANDOVER",
         "TEAM:DA_TOI",
         "CITIZEN:REPLY",

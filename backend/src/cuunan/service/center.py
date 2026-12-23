@@ -552,6 +552,10 @@ P1_WAITING_REVIEW_VI = (
 )
 
 
+class SimulationRefusedError(ValueError):
+    """Công tắc diễn tập bị từ chối vì hệ thống đang chạy với dữ liệu thật."""
+
+
 class CommandCenter:
     def __init__(
         self,
@@ -658,6 +662,7 @@ class CommandCenter:
         )
         # F19 US4: bộ theo dõi kết nối, chỉ khi có địa chỉ dò. Vòng dò định kỳ do API chạy (``api/main.py``).
         self.monitor: ConnectivityMonitor | None = None
+        self.simulated_outage = False  # F19 T022: công tắc diễn tập, chỉ trong bộ nhớ; khởi động lại là tắt
         if s.mode_probe_url:
             self.connect_monitor(http_probe(s.mode_probe_url, s.mode_probe_timeout_s))
         self.durable = SessionKeeper(self)
@@ -695,18 +700,44 @@ class CommandCenter:
         failures: int | None = None,
         stable_s: float | None = None,
     ) -> ConnectivityMonitor:
-        """Gắn bộ theo dõi kết nối với một hàm dò (luật A5: kiểm thử và bản mô phỏng mất mạng truyền hàm dò giả)."""
+        """Gắn bộ theo dõi kết nối với một hàm dò (luật A5: kiểm thử truyền hàm dò giả). Khi công tắc diễn tập bật
+        (``set_simulated_outage``) thì nhịp dò coi như mất mạng và không gọi hàm dò thật."""
         s = self.settings
         self.monitor = ConnectivityMonitor(
             self.modes,
             self.mode_state,
-            probe,
+            lambda: not self.simulated_outage and probe(),
+            simulated=lambda: self.simulated_outage,
             clock=clock,
             failures=s.mode_probe_failures if failures is None else failures,
             stable_s=s.mode_upgrade_stable_min * 60 if stable_s is None else stable_s,
             on_suggestion=self._mode_suggestion,
         )
         return self.monitor
+
+    def set_simulated_outage(self, on: bool, actor: Actor) -> None:
+        """Mô phỏng mất mạng cho diễn tập (F19 T022): bộ theo dõi tự hạ OFFLINE sau đủ số nhịp lỗi, như khi rút cáp.
+
+        Không đổi chế độ trực tiếp và không bao giờ tự nâng: tắt mô phỏng thì người vẫn phải bấm nâng. Từ chối khi đang
+        chạy với dữ liệu thật, để công tắc diễn tập không hạ hệ thống đang trực.
+        """
+        with self.store.lock:
+            self.check_role("mode.lower", actor, None, "mô phỏng mất mạng")
+            if not self.settings.data_synthetic:
+                raise SimulationRefusedError("Đang chạy với dữ liệu thật: không mô phỏng mất mạng")
+            if on == self.simulated_outage:
+                return
+            if on and self.monitor is None:  # laptop demo không đặt địa chỉ dò: không lời nào đi ra ngoài
+                self.connect_monitor(lambda: True)
+            self.simulated_outage = on
+            self.ledger.append(
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="MODE:MO_PHONG",
+                incident_id=None,
+                payload={"on": on},
+                at=self.now(),
+            )
 
     def _mode_suggestion(self, value: bool) -> None:
         with self.store.lock:
@@ -719,9 +750,12 @@ class CommandCenter:
 
         ``mode`` là chế độ của bản chụp người gọi đã đọc, để nhãn và ghi chú cùng một lần đọc; bỏ trống thì đọc chế độ lúc chạy."""
         current = self.mode if mode is None else mode
+        notes = []
+        if self.simulated_outage:  # F19 T022: mọi chỗ hiện ghi chú đều thấy đây là mạng giả
+            notes.append("đang mô phỏng mất mạng (diễn tập)")
         if current != OperatingMode.OFFLINE and not self.extraction.has_cloud_client:
-            return "không có mô hình đám mây"
-        return ""
+            notes.append("không có mô hình đám mây")
+        return "; ".join(notes)
 
     def _start_session(self) -> None:
         """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
@@ -5794,6 +5828,7 @@ class CommandCenter:
                 )
                 raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
             self._clock = self._base_clock
+            self.simulated_outage = False  # diễn tập lại từ đầu thì không còn mạng giả
             self.store.reset(boot_id)
             self.checkpointer = clear_checkpoints(self.checkpointer)
             self.tracing.clear_flows()

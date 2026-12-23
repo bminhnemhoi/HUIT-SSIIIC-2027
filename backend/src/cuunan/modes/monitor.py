@@ -10,6 +10,7 @@ khởi động ở OFFLINE theo cấu hình, thì không dò gì. Lời dò là 
 ra ngoài duy nhất ở OFFLINE và không mang dữ liệu (FR-005).
 
 Hàm dò và đồng hồ nhận từ ngoài vào (luật A5): kiểm thử và bản mô phỏng mất mạng của buổi diễn tập dùng hàm dò giả.
+Khi ``simulated`` trả ``True``, lý do hạ chế độ ghi rõ là mô phỏng.
 """
 
 from __future__ import annotations
@@ -62,11 +63,13 @@ class ConnectivityMonitor:
         failures: int = 3,
         stable_s: float = 600.0,
         on_suggestion: Callable[[bool], None] = lambda _: None,
+        simulated: Callable[[], bool] = lambda: False,
     ) -> None:
         if failures < 1:
             raise ValueError("failures phải ≥ 1")
         self._service, self._state, self._probe, self._clock = service, state, probe, clock
         self._threshold, self._stable_s, self._on_suggestion = failures, stable_s, on_suggestion
+        self._simulated = simulated
         self._lock = threading.Lock()  # một nhịp dò tại một thời điểm
         self._failures = 0
         self._last_failure: float | None = None
@@ -116,6 +119,8 @@ class ConnectivityMonitor:
 
     def _lower(self, snap: ModeSnapshot) -> None:
         reason = f"{self._failures} lần dò kết nối lỗi liên tiếp"
+        if self._simulated():
+            reason += " (mô phỏng diễn tập)"
         req = ModeChangeRequest(from_mode=snap.mode, to_mode=OperatingMode.OFFLINE, reason=reason)
         try:
             self._service.change(req, MONITOR, kind="tu_dong")

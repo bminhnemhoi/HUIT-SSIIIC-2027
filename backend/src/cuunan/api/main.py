@@ -53,6 +53,7 @@ from cuunan.api.schemas import (
     ReplayIn,
     ReplaySeekIn,
     ReportApproveIn,
+    SimulateOutageRequest,
     SplitIn,
     TeamUpdateIn,
     TicketReceiptOut,
@@ -92,6 +93,7 @@ from cuunan.service.center import (
     PlanDecidedError,
     PlanDecision,
     ReviewDecision,
+    SimulationRefusedError,
     TeamActionError,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
@@ -173,10 +175,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.tick_interval_s > 0
         else None
     )
-    app.state.prober = prober = (
-        asyncio.create_task(_probe_forever(center, settings.mode_probe_interval_s), name="cuunan-mode-probe")
-        if center.monitor is not None
-        else None
+    # luôn chạy: công tắc diễn tập (F19 T022) có thể gắn bộ theo dõi sau khi khởi động; chưa có thì mỗi nhịp bỏ qua
+    app.state.prober = prober = asyncio.create_task(
+        _probe_forever(center, settings.mode_probe_interval_s), name="cuunan-mode-probe"
     )
     # F03 FR-009: tin mà lần chạy trước nhận rồi chưa kịp dựng sự vụ. Ở luồng riêng vì có thể phải gọi mô hình.
     resuming = asyncio.create_task(asyncio.to_thread(center.resume_interrupted), name="cuunan-resume")
@@ -283,6 +284,11 @@ async def _role_denied(_: Request, exc: RoleDeniedError) -> Response:
     """Sai vai theo ma trận quyền (F26 ``contracts/auth-api.md``): thông báo nêu vai cần có, kèm mã thao tác."""
     body = {"detail": str(exc), "op": exc.op}
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
+
+
+@app.exception_handler(SimulationRefusedError)
+async def _simulation_refused(_: Request, exc: SimulationRefusedError) -> Response:
+    return JSONResponse({"detail": str(exc), "message_vi": str(exc)}, status_code=409)
 
 
 @app.exception_handler(ModeConflictError)
@@ -445,6 +451,7 @@ def _mode_view(center: CommandCenter) -> dict[str, Any]:
         "kind": snap.kind,
         "reason": snap.reason,
         "upgrade_suggested": snap.upgrade_suggested,
+        "simulated_outage": center.simulated_outage,  # F19 T022: giao diện ghi "mô phỏng" khi True
         # Cho giao diện biết hiện công tắc với vai nào; quyền thật vẫn do POL-013 quyết ở POST.
         "allowed": {
             "ha": [r.value for r in enums.Role if r in pol_013_mode_change.LOWER_ROLES],
@@ -463,6 +470,13 @@ def get_mode(center: CenterDep) -> dict[str, Any]:
 def change_mode(body: ModeChangeRequest, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Đổi chế độ theo kiểu so rồi đặt: POL-013 trước (403), lệch ``from_mode`` thì 409 và ghi ``MODE:XUNG_DOT``."""
     center.modes.change(body, actor)
+    return _mode_view(center)
+
+
+@app.post("/api/mode/simulate-outage", dependencies=[Depends(require("mode.lower"))])
+def simulate_outage(body: SimulateOutageRequest, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Công tắc diễn tập mất mạng (F19 T022): chỉ với dữ liệu tổng hợp; hạ chế độ vẫn qua bộ theo dõi và POL-013."""
+    center.set_simulated_outage(body.on, actor)
     return _mode_view(center)
 
 
