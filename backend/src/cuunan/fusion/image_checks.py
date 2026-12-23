@@ -6,7 +6,7 @@ khớp chỉ là cờ, nên báo nhầm rẻ hơn bỏ sót. Ngưỡng là ``[M�
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -17,13 +17,15 @@ from cuunan.extraction.image_models import (
     VisionFields,
     WaterLevel,
 )
-from cuunan.fusion.image_hash import nearest
+from cuunan.fusion.image_hash import match_distance, nearest
 from cuunan.nlp.normalize import fold
 
 # [Mục tiêu] khoảng cách Hamming tối đa để coi hai ảnh là một (research.md R-05)
 DUPLICATE_MAX_DISTANCE = 10
 # Ảnh trùng ảnh của sự vụ có tin đầu tiên sớm hơn quá mức này: có thể là ảnh đăng lại
 REPOST_AGE = timedelta(hours=24)
+# Đếm nguồn chặt hơn gắn cờ: gộp nhầm thì hai hộ thật thành một người, còn cờ chỉ nhờ người xem
+ORIGIN_MAX_DISTANCE = 6
 # Ảnh chụp trước tin đầu tiên của sự vụ quá mức này: ảnh cũ
 CAPTURED_BEFORE = timedelta(hours=24)
 # [Mục tiêu] IMG-R2 chỉ tin "không thấy người" khi mô hình chắc từ mức này
@@ -179,3 +181,33 @@ def duplicate_flag(
         incident_ref=ref,
         matched_image_id=hit[0],
     )
+
+
+@dataclass(frozen=True)
+class SeenImage:
+    """Một ảnh đã nhận, đủ để so xem hai tin có gửi cùng một bức không."""
+
+    msg_id: str
+    received_at: datetime
+    sha256: str
+    prints: tuple[int, ...]
+    detailed: bool
+
+
+def _same_picture(a: SeenImage, b: SeenImage) -> bool:
+    if a.sha256 == b.sha256:
+        return True
+    if not (a.detailed and b.detailed and a.prints and b.prints):
+        return False
+    return match_distance(a.prints, b.prints) <= ORIGIN_MAX_DISTANCE
+
+
+def image_origin_key(own: Sequence[SeenImage], earlier: Iterable[SeenImage]) -> str | None:
+    """Khóa người quan sát theo ảnh cho bộ đếm nguồn của F10 (F21 T024, AC-F21-09): mã tin sớm nhất đã gửi một trong
+    các bức này; không có thì mã của chính tin; tin không có ảnh thì ``None``."""
+    if not own:
+        return None
+    for other in sorted(earlier, key=lambda x: (x.received_at, x.msg_id)):
+        if other.msg_id != own[0].msg_id and any(_same_picture(mine, other) for mine in own):
+            return other.msg_id
+    return own[0].msg_id

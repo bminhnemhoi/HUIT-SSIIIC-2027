@@ -1,6 +1,6 @@
 """Đếm nguồn theo người quan sát gốc (F10 US5, research.md R-08, contracts/credibility-function.md).
 
-Một người quan sát là các tin cùng số liên lạc hoặc cùng dấu vân tay văn bản (tin trùng chữ). Nguồn trực tiếp là người
+Một người quan sát là các tin cùng số liên lạc, cùng dấu vân tay văn bản (tin trùng chữ) hoặc cùng bức ảnh. Nguồn trực tiếp là người
 tự báo, người tại chỗ, đội cứu hộ; người thân là nguồn gián tiếp. Tin chia sẻ lại, tin "đồng loạt" và tin của số từng
 báo sai không cộng nguồn. Đồng loạt và số từng báo sai cần lịch sử của cả đợt, nên trung tâm phát hiện rồi ghi lên sự vụ
 (``Incident.excluded_reports``); các hàm ở đây chỉ đọc sự vụ, tất định, không gọi mạng.
@@ -52,12 +52,14 @@ def _is_relative(req: ExtractedRequest) -> bool:
 
 
 def _observers(requests: Iterable[ExtractedRequest]) -> list[list[ExtractedRequest]]:
-    """Nhóm các tin theo người quan sát: nối qua số liên lạc hoặc dấu vân tay văn bản (hợp nhất bắc cầu)."""
+    """Nhóm các tin theo người quan sát: nối qua số liên lạc, dấu vân tay văn bản hoặc ảnh (hợp nhất bắc cầu)."""
     groups: list[tuple[set[str], list[ExtractedRequest]]] = []
     for r in requests:
         keys = {f"so:{r.contact_ref}" if r.contact_ref else f"tin:{r.report_id}"}
         if r.text_fingerprint:
             keys.add(f"chu:{r.text_fingerprint}")
+        if r.image_origin:
+            keys.add(f"anh:{r.image_origin}")
         members = [r]
         rest = []
         for group_keys, group in groups:
@@ -91,14 +93,19 @@ def tally_sources(inc: Incident) -> SourceTally:
             counted.append(r)
     direct = indirect = 0
     for group in _observers(counted):
-        first_said: dict[str, str | None] = {}  # dấu vân tay → số gửi đầu tiên trong nhóm
-        for r in group:  # cùng chữ từ số khác: ghi lý do để người trực thấy vì sao không cộng
-            if (fp := r.text_fingerprint) is None:
-                continue
-            if fp not in first_said:
-                first_said[fp] = r.contact_ref
-            elif r.contact_ref is None or r.contact_ref != first_said[fp]:
-                excluded[r.report_id] = SourceExclusion.TRUNG_CHU
+        # cùng chữ hoặc cùng ảnh từ số khác: ghi lý do để người trực thấy vì sao không cộng
+        first_said: dict[str, str | None] = {}  # dấu vân tay hay khóa ảnh → số gửi đầu tiên trong nhóm
+        for r in group:
+            for key, why in (
+                (r.text_fingerprint and f"chu:{r.text_fingerprint}", SourceExclusion.TRUNG_CHU),
+                (r.image_origin and f"anh:{r.image_origin}", SourceExclusion.TRUNG_ANH),
+            ):
+                if not key:
+                    continue
+                if key not in first_said:
+                    first_said[key] = r.contact_ref
+                elif r.contact_ref is None or r.contact_ref != first_said[key]:
+                    excluded.setdefault(r.report_id, why)
         if all(_is_relative(r) for r in group):
             indirect += 1
         else:

@@ -196,6 +196,8 @@ class ExtractedRequest(Strict):
     contact_ref: str | None = None
     # F10 GĐ1: dấu vân tay văn bản (nlp.fingerprint) để tin trùng chữ tính một người quan sát; không chứa nội dung tin
     text_fingerprint: str | None = None
+    # F21 T024: mã tin sớm nhất đã gửi cùng bức ảnh; các tin cùng khóa này tính một người quan sát
+    image_origin: str | None = None
     location: Location
     missing_fields: list[str] = Field(default_factory=list)
     extraction_confidence: Score01

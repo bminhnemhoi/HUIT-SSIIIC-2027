@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import base64
+import io
 from datetime import datetime, timedelta
 
 import pytest
+from PIL import Image
 
 from cuunan.domain.enums import Channel
-from cuunan.extraction.image_models import ImageFlagKind, TriState, WaterLevel
+from cuunan.extraction.image_models import ImageFlagKind, RepostSign, TriState, WaterLevel
 from cuunan.extraction.vision import FakeVisionClient
 from cuunan.fusion.image_checks import IMAGE_RULES, capture_flag
 from cuunan.service import CommandCenter
@@ -36,7 +39,7 @@ def kinds(center, incident_id):
     return [f.kind for f in center.images.flags(incident_id=incident_id)]
 
 
-def test_old_duplicate_image_flagged_as_possible_repost(img_settings, clock):
+def test_repost_older_than_24h_flagged_and_kept_in_queue(img_settings, clock):
     center = make(img_settings, clock)
     data = jpeg_b64(7)
     a = center.ingest(HAMLET_2, Channel.ZALO, images=[ImageUpload("image/jpeg", data)])
@@ -51,9 +54,10 @@ def test_old_duplicate_image_flagged_as_possible_repost(img_settings, clock):
     assert "trùng ảnh của sự vụ" in repost[0].reason_vi
     assert center.incident(b.incident_id).state.value != "REJECTED"
     assert b.priority == "P1"
+    assert b.incident_id in [row["incident_id"] for row in center.queue()]
 
 
-def test_same_image_two_hamlets_not_merged_linked_both_ways(img_settings, clock):
+def test_same_image_two_hamlets_not_merged_not_extra_source(img_settings, clock):
     center = make(img_settings, clock)
     data = jpeg_b64(8)
     a = center.ingest(HAMLET_2, Channel.ZALO, phone="0900000101", images=[ImageUpload("image/jpeg", data)])
@@ -122,3 +126,73 @@ def test_rule_table_is_public_and_vietnamese():
     ids = {r["rule_id"] for r in IMAGE_RULES}
     assert {"IMG-R1", "IMG-R2", "IMG-R3", "IMG-L1", "IMG-D1", "IMG-D2", "IMG-T1"} <= ids
     assert all(r["when_vi"] for r in IMAGE_RULES)
+
+
+# --- T024, AC-F21-09: ảnh được nhiều số chuyển tiếp không phải nhiều người tận mắt thấy.
+
+# Hai tin cùng một nhà, hai số, chữ khác nhau: bộ gộp đưa vào một sự vụ
+HOUSE_A = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người"
+HOUSE_B = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước ngập mái rồi, 3 người"
+
+
+def _two_reports(center, clock, first_image: str, second_image: str):
+    a = center.ingest(
+        HOUSE_A, Channel.ZALO, phone="0900000111", images=[ImageUpload("image/jpeg", first_image)]
+    )
+    clock.advance(minutes=5)
+    b = center.ingest(
+        HOUSE_B, Channel.ZALO, phone="0900000112", images=[ImageUpload("image/jpeg", second_image)]
+    )
+    assert a.incident_id == b.incident_id
+    return center.incident(a.incident_id)
+
+
+def _recompressed(data: str) -> str:
+    """Như ảnh đi qua ứng dụng nhắn tin: thu nhỏ và nén lại, nên tệp khác nhau."""
+    img = Image.open(io.BytesIO(base64.b64decode(data))).resize((480, 360))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=60)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def _flat(colour: tuple[int, int, int]) -> str:
+    """Ảnh gần như không có chi tiết: đêm tối, mặt nước đục."""
+    out = io.BytesIO()
+    Image.new("RGB", (640, 480), colour).save(out, "JPEG", quality=90)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+@pytest.mark.parametrize("forward", [str, _recompressed])
+def test_forwarded_image_in_one_incident_is_not_a_second_source(img_settings, clock, forward):
+    center = make(img_settings, clock)
+    data = jpeg_b64(9)
+    inc = _two_reports(center, clock, data, forward(data))
+    assert inc.independent_sources == 1
+    view = center.incident_detail(inc.incident_id)["source_tally"]
+    assert list(view["excluded"].values()) == ["trung_anh"]
+
+
+def test_two_different_images_stay_two_sources(img_settings, clock):
+    inc = _two_reports(make(img_settings, clock), clock, jpeg_b64(10), jpeg_b64(11))
+    assert inc.independent_sources == 2
+
+
+def test_featureless_images_do_not_merge_two_observers(img_settings, clock):
+    """Hai ảnh trơn khác nhau có dấu vân tay gần nhau: không được tính hai hộ thành một người."""
+    inc = _two_reports(make(img_settings, clock), clock, _flat((110, 90, 60)), _flat((40, 40, 40)))
+    assert inc.independent_sources == 2
+
+
+def test_s1_0062_style_reshare_image_not_rejected(img_settings, clock):
+    text = (
+        "Ảnh này cả nhà ông bà cụ ngồi trên mái nhà kêu cứu, nước mênh mông, ai biết ở đâu không, "
+        "share giúp cho đội cứu hộ!!!"
+    )
+    client = FakeVisionClient([roof(repost_signs=[RepostSign.KHUNG_CHUP_MAN_HINH])])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    plain = CommandCenter(img_settings, use_configured_client=False, clock=clock).ingest(text, Channel.ZALO)
+    sent = center.ingest(text, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64(12))])
+    inc = center.incident(sent.incident_id)
+    assert ImageFlagKind.CO_THE_DANG_LAI in kinds(center, sent.incident_id)
+    assert inc.state.value != "REJECTED"
+    assert sent.priority == plain.priority  # ảnh không hạ mức

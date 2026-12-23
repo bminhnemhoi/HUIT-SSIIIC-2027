@@ -44,14 +44,16 @@ from cuunan.extraction.vision import VisionCache, VisionClient, describe_image
 from cuunan.fusion.image_checks import (
     FlagDraft,
     KnownImage,
+    SeenImage,
     capture_flag,
     duplicate_flag,
+    image_origin_key,
     life_signal,
     narrative_flags,
     repost_signs_flag,
     same_message_conflict,
 )
-from cuunan.fusion.image_hash import fingerprints
+from cuunan.fusion.image_hash import fingerprints, has_detail
 from cuunan.store.media import MediaStore, StoredImage
 
 if TYPE_CHECKING:
@@ -100,6 +102,8 @@ class ImageService:
         self._by_msg: dict[str, list[str]] = {}
         self._prints: dict[str, tuple[int, ...]] = {}
         self._describable: dict[str, bool] = {}
+        self._detailed: dict[str, bool] = {}
+        self._origins: dict[str, str] = {}  # tin → tin sớm nhất đã gửi cùng bức ảnh (F21 T024)
         self.status: dict[str, ImageStatus] = {}
         self.observations: dict[str, ImageObservation] = {}
         self._flags: dict[str, ImageFlag] = {}
@@ -142,6 +146,7 @@ class ImageService:
             )
             self._prints[att.image_id] = prints
             self._describable[att.image_id] = stored.describable
+            self._detailed[att.image_id] = bool(prints) and self._has_detail(stored)
             out.append(att)
         return out
 
@@ -153,6 +158,32 @@ class ImageService:
         except OSError:
             log.warning("không đọc lại được ảnh %s để tính dấu vân tay", stored.image_id)
             return ()
+
+    def _has_detail(self, stored: StoredImage) -> bool:
+        try:
+            return has_detail(self.media.path_of(stored).read_bytes())
+        except OSError:
+            return False
+
+    def origin_of(self, msg_id: str) -> str | None:
+        """Khóa người quan sát theo ảnh của một tin đã nhận, gọi dưới khóa kho; ``None`` khi tin không có ảnh."""
+        own = [self._seen(a) for a in self._by_msg.get(msg_id, [])]
+        if not own:
+            return None
+        received = min(x.received_at for x in own)
+        earlier = [
+            self._seen(image_id)
+            for image_id, att in self.attachments.items()
+            if att.msg_id != msg_id and att.received_at <= received
+        ]
+        match = image_origin_key(own, earlier)
+        self._origins[msg_id] = self._origins.get(match or msg_id, match or msg_id)
+        return self._origins[msg_id]
+
+    def _seen(self, image_id: str) -> SeenImage:
+        att = self.attachments[image_id]
+        prints, detailed = self._prints.get(image_id, ()), self._detailed.get(image_id, False)
+        return SeenImage(att.msg_id, att.received_at, att.sha256, prints, detailed)
 
     # ------------------------------------------------------------------ chặng 2, dưới khóa kho
     def record_received(self, atts: Sequence[ImageAttachment], now: datetime) -> None:

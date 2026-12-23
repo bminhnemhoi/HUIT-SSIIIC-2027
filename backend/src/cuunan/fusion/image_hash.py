@@ -22,11 +22,13 @@ import io
 import math
 from collections.abc import Mapping, Sequence
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 SIZE = 32
 LOW = 8
 CENTER_SCALES = (0.9, 0.8)
+# [Mục tiêu] Độ lệch chuẩn mức xám dưới ngưỡng này (đêm tối, mặt nước đục) thì dấu vân tay không phân biệt được ảnh
+MIN_DETAIL_STDDEV = 16.0
 _COS = [[math.cos((2 * x + 1) * u * math.pi / (2 * SIZE)) for x in range(SIZE)] for u in range(LOW)]
 
 
@@ -44,6 +46,12 @@ def fingerprints(data: bytes | Image.Image) -> tuple[int, ...]:
         dx, dy = round(w * (1 - scale) / 2), round(h * (1 - scale) / 2)
         out.append(_phash(img.crop((dx, dy, w - dx, h - dy))))
     return tuple(out)
+
+
+def has_detail(data: bytes | Image.Image) -> bool:
+    """Ảnh có đủ tương phản để dấu vân tay nói lên điều gì: hai ảnh trơn khác nhau cũng cho dấu gần nhau."""
+    gray = _open(data).resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    return ImageStat.Stat(gray).stddev[0] >= MIN_DETAIL_STDDEV
 
 
 def match_distance(a: Sequence[int], b: Sequence[int]) -> int:

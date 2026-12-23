@@ -115,6 +115,7 @@ class SourceExclusion(StrEnum):
 
     CHIA_SE_LAI = "chia_se_lai"
     TRUNG_CHU = "trung_chu"
+    TRUNG_ANH = "trung_anh"  # F21 AC-F21-09: cùng bức ảnh với một tin sớm hơn
     DONG_LOAT = "dong_loat"
     BAO_SAI = "bao_sai"
 
