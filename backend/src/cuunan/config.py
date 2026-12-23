@@ -214,6 +214,10 @@ class Settings(BaseSettings):
     # Chu kỳ API kiểm I4, I5 (cả khi không phát lại); 0 là tắt (F03 T019)
     tick_interval_s: float = Field(default=30.0, ge=0)
 
+    # F15 US5: kênh nhắn tin gửi thẻ cho đội. Bản mô phỏng không gửi đi đâu và chỉ bật khi dữ liệu là tổng hợp: với dữ
+    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. Bộ nối kênh thật là F15 T025.
+    team_channel: Literal["none", "simulated"] = "simulated"
+
     # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
     # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
     # căn cứ đội (60,8 km, dữ liệu tổng hợp), nhỏ hơn nhiều lỗi "giao đội cách 941 km".

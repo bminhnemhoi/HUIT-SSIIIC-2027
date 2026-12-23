@@ -37,6 +37,7 @@ from cuunan.auth.permissions import (
 from cuunan.auth.scope import OUT_OF_SCOPE_HOUSEHOLD_VI, OUT_OF_SCOPE_VI, ScopeReason, UserScope
 from cuunan.cards.builder import TaskCard, revoke_card, revoked_notice, update_card
 from cuunan.cards.builder import build_card as build_task_card
+from cuunan.cards.channel import CardJob, DeliveryResult, SimulatedTeamChannel, TeamChannel, deliver
 from cuunan.comms.data_requests import (
     ACK_TEMPLATE as DATA_REQUEST_ACK,
 )
@@ -771,6 +772,13 @@ class CommandCenter:
             None  # kịch bản đã nạp dữ liệu vào kho (dữ liệu tổng hợp tới khi làm mới)
         )
         self.replay_running = False
+        # F15 US5: kênh nhắn tin của đội và các tin chờ gửi theo mã thẻ (chỉ bản mới nhất của mỗi thẻ)
+        self.team_channel: TeamChannel | None = (
+            SimulatedTeamChannel()
+            if self.settings.team_channel == "simulated" and self.settings.data_synthetic
+            else None
+        )
+        self._card_jobs: dict[str, CardJob] = {}
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
         # F05 GĐ1: biên nhận cấp trước trích xuất, hàng chờ của tiến trình nền (``accept``, ``run_once``)
@@ -916,6 +924,11 @@ class CommandCenter:
             )
             self.store.cards[card_id] = revoke_card(card, reason, now)
             del self.store.active_card_ids[inc.incident_id]
+            self._card_jobs.pop(card_id, None)
+            if (
+                card.channel_version is not None
+            ):  # đội đang giữ một bản của thẻ này trong ứng dụng: phải báo thu hồi
+                self._card_jobs[card_id] = CardJob(card_id, card.version, now)
             self.ledger.append(
                 actor_kind=actor.kind if actor else ActorKind.SYSTEM,
                 actor_id=actor.actor_id if actor else "the-nhiem-vu",
@@ -949,8 +962,70 @@ class CommandCenter:
     def _emit_card(self, card: TaskCard, now: datetime) -> None:
         # Luồng SSE GĐ0 chưa giới hạn theo đội. Chỉ thông báo mã và phiên bản.
         self.store.emit(
-            "card.upserted", now, {"card_id": card.card_id, "team_id": card.team_id, "version": card.version}
+            "card.upserted",
+            now,
+            {
+                "card_id": card.card_id,
+                "team_id": card.team_id,
+                "version": card.version,
+                "channel_delivered": card.channel_delivered,  # F15 AC-F15-17: cờ "đội chưa nhận qua kênh nhắn tin"
+                "channel_simulated": card.channel_simulated,
+            },
         )
+
+    def deliver_cards(self) -> int:
+        """F15 T024: gửi các tin đến hạn qua kênh của đội, trả số tin kênh đã nhận. Kênh được gọi ngoài khóa kho.
+
+        Lượt đầu chạy ngay sau khi duyệt, các lượt sau theo tác vụ định kỳ: tối đa 3 lượt, cách nhau 30 giây. Việc cần
+        gửi suy từ thẻ (``channel_delivered`` rỗng), nên khởi động lại giữa chừng không mất tin.
+        """
+        channel = self.team_channel
+        if channel is None:
+            return 0
+        with self.store.lock:
+            now = self.now()
+            cards = self.store.cards
+            self._card_jobs = {k: j for k, j in self._card_jobs.items() if k in cards}
+            for card_id in self.store.active_card_ids.values():
+                job = self._card_jobs.get(card_id)
+                if cards[card_id].channel_delivered is None and (
+                    job is None or job.version != cards[card_id].version
+                ):
+                    self._card_jobs[card_id] = CardJob(card_id, cards[card_id].version, now)
+            due: list[tuple[CardJob, TaskCard]] = []
+            for job in [j for j in self._card_jobs.values() if j.next_at <= now]:
+                self._card_jobs[job.card_id] = started = job.started(now)  # luồng khác không lấy trùng
+                due.append((started, cards[job.card_id]))
+        received = 0
+        for job, card in due:
+            result = deliver(channel, card)
+            received += result.delivered
+            with self.store.lock:
+                self._card_sent(job, card, result)
+        return received
+
+    def _card_sent(self, job: CardJob, sent: TaskCard, result: DeliveryResult) -> None:
+        """(Dưới khóa) Ghi kết quả một lượt gửi vào thẻ. Thẻ có thể đã đổi hay thu hồi trong lúc gửi."""
+        now = self.now()
+        card = self.store.cards.get(sent.card_id)
+        if card is None:
+            return  # dữ liệu demo vừa làm mới
+        if self._card_jobs.get(sent.card_id) is job and (result.delivered or job.last):
+            del self._card_jobs[sent.card_id]
+        update: dict[str, Any] = {}
+        if result.delivered and sent.status == "hieu_luc":
+            update["channel_version"] = sent.version
+        if (card.status, card.version) == (sent.status, sent.version):
+            update |= {"channel_delivered": result.delivered, "channel_simulated": result.simulated}
+        updated = card.model_copy(update=update)
+        if updated != card:
+            self.store.cards[sent.card_id] = updated
+            if updated.status == "hieu_luc":
+                self._emit_card(updated, now)
+        if "channel_version" in update and card.status == "thu_hoi" and sent.card_id not in self._card_jobs:
+            self._card_jobs[sent.card_id] = CardJob(
+                sent.card_id, card.version, now
+            )  # vừa nhận một thẻ đã thu hồi
 
     def _view(self, inc: Incident, *, detail: bool = False, viewer: str | None = None) -> dict[str, Any]:
         """Biểu diễn gửi tới bàn trực; che đề xuất của máy khi chế độ đánh giá độc lập bật và ``viewer`` chưa chọn mức."""
@@ -2301,7 +2376,7 @@ class CommandCenter:
         """
         with self.store.lock:
             own = self._team_of(actor)
-            if own is not None and own != team_id:
+            if self.scope_of is not None and actor.role == Role.DOI_TRUONG and own != team_id:
                 self._deny_card("card.read", actor, None, "sai_doi")
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
@@ -4899,6 +4974,8 @@ class CommandCenter:
                     self.durable.reopen_plan(plan_id)
                 raise
             self._broken_plans.discard(plan_id)
+        self.deliver_cards()  # ngoài khóa: kênh thật có thể chờ mạng
+        with self.store.lock:
             return plan_view(self.store.plans[plan_id])
 
     def _decided_at(self, plan_id: str) -> datetime | None:
@@ -5156,6 +5233,46 @@ class CommandCenter:
                     recent.popitem(last=False)
                 recent[key] = (time.monotonic(), result)
             return result
+
+    def team_channel_reply(
+        self,
+        card_id: str,
+        status: TeamActionStatus,
+        sender_ref: str,
+        note: str = "",
+        *,
+        client_action_id: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Nút bấm trong ứng dụng nhắn tin (F15 AC-F15-16): đi qua ``team_update`` như trang hiện trường, cùng luật.
+
+        Người gửi chưa liên kết thì bỏ qua và ghi ``AUTH:TU_CHOI`` với mã người gửi đã băm có khóa (F02 quy tắc 3). Nút
+        trên tin của một thẻ đã thu hồi bị từ chối, kể cả khi sự vụ vừa được giao lại cho đúng đội đó.
+        """
+        with self.store.lock:
+            link = self.team_channel.link(sender_ref) if self.team_channel is not None else None
+            if link is None:
+                self.ledger.append(
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="kenh-doi",
+                    action=DENIAL_ACTION,
+                    payload={
+                        "op": "team.update",
+                        "role": None,
+                        "required_roles": [r.value for r in PERMISSIONS["team.update"].roles],
+                        "reason": "pham_vi_doi",
+                        "chi_tiet": "chua_lien_ket",
+                        "sender_hash": self.vault.identifier_hash(sender_ref),
+                    },
+                    at=self.now(),
+                )
+                return None
+            card = self._card(card_id)
+            if card.status == "thu_hoi":
+                raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
+            actor = Actor(ActorKind.HUMAN, link.user_id, Role.DOI_TRUONG)
+            return self.team_update(
+                link.team_id, card.incident_id, status, actor, note, client_action_id=client_action_id
+            )
 
     def _team_tasks(self, team_id: str) -> list[str]:
         """Sự vụ đội còn phải làm, cả khi là đội hỗ trợ (F14 T027). Solver giao mỗi đội tới 3 việc, nên xong một việc chưa
@@ -5725,6 +5842,7 @@ class CommandCenter:
         # F32: gửi tin điểm danh đang chờ, chạy câu trả lời giả tới giờ, đóng đợt quá hạn. Ngoài khóa: câu trả lời giả đi
         # qua cổng tiếp nhận như tin thật, và cổng không được chạy khi bên gọi còn giữ khóa kho.
         self.checkin.tick(self.now())
+        self.deliver_cards()  # F15 T024: thử lại các thẻ kênh của đội chưa nhận
         return alerts
 
     # ------------------------------------------------------------------ truy vấn
