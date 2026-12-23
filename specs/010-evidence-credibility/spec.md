@@ -514,7 +514,7 @@ F10 không gửi tin ra ngoài, không chặn số, không giao đội. Các hà
   7. Dữ liệu khách quan có được cộng vào số nguồn độc lập ngoài thành phần khớp hiểm họa không? Mặc định: không cộng
      hai lần; tính qua thành phần khớp hiểm họa (Clarifications).
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 

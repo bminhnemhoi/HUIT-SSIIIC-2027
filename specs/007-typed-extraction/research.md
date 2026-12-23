@@ -109,13 +109,27 @@ trình bày như kết quả.
 
 | Chỉ số | Chỉ quy tắc (T001) | Bộ đệm S1 (sau T010) |
 |---|---|---|
-| `p1_recall` | 1,0 | chưa đo |
-| `incident_p1_recall` | 1,0 | chưa đo |
-| Tin `rules` / `cached` / `live` | 77 / 0 / 0 | chưa đo |
+| `p1_recall` | 1,0 | 1,0 |
+| `incident_p1_recall` | 1,0 | 1,0 |
+| Tin `rules` / `cached` / `live` | 77 / 0 / 0 | 0 / 77 / 0 |
 
 [Đã đo: 23/12/2026, commit `f79e2cc` dựng lại ở một bản sao riêng, OFFLINE, `cuunan-replay --provider none --json`; S1 là
-tập phát triển. Cột bộ đệm được khóa bằng `test_s1_replay_all_cached_offline`: 77/77 `cached`, recall P1 không thấp hơn cột
-chỉ quy tắc.]
+tập phát triển. Cột bộ đệm đo cùng ngày ở commit `6815f6e` với `data/cache/llm_cache.json` (`qwen3:1.7b`), khóa bằng
+`test_s1_replay_all_cached_offline`.]
+
+**Mô hình nhỏ làm kết quả S1 kém đi so với chỉ dùng quy tắc.** Cùng commit `6815f6e`, OFFLINE, cùng 77 tin:
+
+| Chỉ số | Chỉ quy tắc | Bộ đệm `qwen3:1.7b` |
+|---|---|---|
+| `urgency_accuracy` | 0,545 | 0,312 |
+| `abstained_rate` | 0,169 | 0,390 |
+| `p1_precision` | 0,629 | 0,500 |
+| `vulnerable_micro` F1 | 0,885 | 0,510 |
+
+[Đã đo: 23/12/2026; S1 là tập phát triển và bộ quy tắc đã được chỉnh trên S1, nên phép so này có lợi cho quy tắc. Cần đo
+trên tập giữ riêng trước khi kết luận chung.] Recall P1 bằng nhau. Kịch bản demo (`08-runbook-demo.md`) chạy
+`CUUNAN_LLM_PROVIDER=none`, còn gói ngoại tuyến `infra/offline/demo.env` đặt `ollama`; Vai A cần chọn một cấu hình cho
+Chung kết.
 
 ## R-08. Gọi mô hình ngoài khóa kho sự vụ
 

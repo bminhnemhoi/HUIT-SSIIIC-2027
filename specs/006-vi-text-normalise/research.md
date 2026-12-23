@@ -119,7 +119,7 @@ số giữ riêng.
 | Lần đo | Commit | p1_recall | incident_p1_recall | vulnerable_micro F1 | dedup_pairwise F1 | Ghi chú |
 |---|---|---|---|---|---|---|
 | Trước sửa GĐ0 (T001) | f79e2cc | 1,0 | 1,0 | 0,868 | 0,73 | [Đã đo: 23/12/2026, dựng lại commit này ở một bản sao riêng, OFFLINE, chỉ quy tắc] |
-| Sau sửa GĐ0 (T037) | chờ | chờ T037 | chờ T037 | chờ T037 | chờ T037 | Kỳ vọng không đổi: S1 không có tin chứa "80t", chữ đơn tách sau số hay số ghép bằng chữ; chỉ có "1m6" ở S1-0009 và số điện thoại có dấu chấm ở S1-0047, đã bị che trước khi chuẩn hóa (bản quét lại 10/12/2026) |
+| Sau sửa GĐ0 (T037) | 6815f6e | 1,0 | 1,0 | 0,885 | 0,73 | [Đã đo: 23/12/2026, OFFLINE, chỉ quy tắc] Không số nào giảm. Đo ở mã hiện tại nên gồm cả các thay đổi sau T008, T009 của tính năng khác |
 
 Đo thử ngoài repo ngày 10/12/2026 trên máy dev (script đọc mã ở commit f79e2cc, không phải kiểm thử của repo): dạng so khớp
 khoảng 0,02 ms mỗi tin, phân tích quy tắc khoảng 0,15 ms mỗi tin cho câu ví dụ của tiêu chí 1; "nha co muoi hai nguoi" ra

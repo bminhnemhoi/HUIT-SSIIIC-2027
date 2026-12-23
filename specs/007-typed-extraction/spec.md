@@ -459,7 +459,7 @@ có hậu quả về dữ liệu cá nhân và về tính trung thực của dem
   làm lại phần đó.
 - Mỗi việc trong tasks.md ghi vai, không ghi người; Vai A phân người.
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 

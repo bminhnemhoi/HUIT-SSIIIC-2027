@@ -576,7 +576,7 @@ phê duyệt vì chúng quyết định con số nào được đưa ra hội đ
 - Mô hình cục bộ trên máy demo là mô hình mặc định của cấu hình tại thời điểm chạy; tên và phiên bản mô hình được ghi trong
   bản tóm tắt lượt chạy, không ghi trong spec.
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 

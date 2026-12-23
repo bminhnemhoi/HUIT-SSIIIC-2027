@@ -69,3 +69,13 @@ python tools/check_specs.py --strict specs/006-vi-text-normalise
 ```
 
 Mong đợi: "check_specs: đã kiểm 1 thư mục spec, không có lỗi." và mã thoát 0.
+
+## Lần chạy kiểm chứng ngày 23/12/2026 (T037)
+
+Mã ở commit `6815f6e`, `CUUNAN_MODE=OFFLINE`, chỉ quy tắc, trên máy phát triển (không rút cáp mạng).
+
+| Bước | Kết quả |
+|---|---|
+| 1 | Bộ lệnh đầu của F06 và F11 chạy chung: 921 đạt, 4 xfail, 0 hỏng |
+| 2 | Phát lại S1: bốn số ở bảng R-08 của research.md, không số nào giảm so với `f79e2cc` |
+| 3 | Tin "nha co ong 80t, …" ra P1 với luật `R_TINH_MANG_NGUOI_GIA_NUOC_LEN` |

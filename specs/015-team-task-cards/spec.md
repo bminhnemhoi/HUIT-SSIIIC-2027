@@ -309,7 +309,7 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - Mẫu tin gửi người dân thuộc F16; F15 chỉ quy định thời điểm gửi (FR-010).
 - Tiêu chí chấp nhận gốc của F15 trong `docs/FEATURES.md` được dùng nguyên (AC-F15-01 đến AC-F15-03); chỉ được bổ sung (AC-F15-04 trở đi, trong đó AC-F15-18 và AC-F15-19 theo kế hoạch chung #13).
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 18/12/2026, `9116a33`.
 

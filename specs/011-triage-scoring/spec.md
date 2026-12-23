@@ -386,7 +386,7 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
 - Vùng ngập hiện là dữ liệu tổng hợp (F10); thanh an toàn S1 hiện dựa một phần vào bằng chứng vùng ngập đó.
 - Không thêm phụ thuộc mới ở GĐ0.
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 

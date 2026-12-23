@@ -516,7 +516,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **Nguồn thời gian di chuyển trực tuyến** cho đội đường bộ đang làm ở một nhánh khác. F14 không làm lại phần
   đó; nó chỉ là một nguồn thay thế được ghi tên trong phương án.
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
