@@ -1,8 +1,9 @@
 // Dòng nhật ký → câu tiếng Việt trên dòng thời gian sự vụ và trong báo cáo. Ba cảnh báo P1 backend ghi theo từng sự vụ
 // đều phải có nhãn riêng, không hiện mã gốc kèm JSON cho người trực. Chạy: pnpm test.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { CHANNEL_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
+import { CHANNEL_VI, MERGE_REASON_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
 
 function entry(action, payload) {
   return { seq: 1, at: "2026-12-10T08:00:00Z", actor_kind: "system", actor_id: "dieu-dong", action, incident_id: "inc-1", payload };
@@ -42,7 +43,28 @@ describe("nhận tin và gộp tin trong nhật ký không lộ mã", () => {
     assert.equal(describeLedger(entry("MSG:RECEIVED", { msg_id: "msg-1", channel: "fax" })).detail, "kênh fax · msg-1");
   });
 
-  test("gộp tin: nhóm dễ tổn thương ghi bằng nhãn, các lý do ngăn bằng dấu chấm phẩy", () => {
+  test("gộp tin và cờ có thể trùng: loại lý do ra câu tiếng Việt, không lộ mã", () => {
+    for (const action of ["MERGE", "DEDUP_FLAG"]) {
+      const d = describeLedger(entry(action, { reasons: ["gan_nhau", "cung_thon", "cung_moc", "van_ban_giong"] }));
+      assert.equal(d.detail, "hai vị trí gần nhau; cùng thôn; cùng mốc gần nhà; lời báo giống nhau");
+    }
+  });
+
+  test("chi tiết sự vụ có câu lý do đầy đủ thì dòng gộp tin hiện câu đó, đúng tin đó", () => {
+    const full = { "msg-2": ["cách nhau 120 m", "cùng thon my xuan"] };
+    const merged = (msg_id) => describeLedger(entry("MERGE", { msg_id, reasons: ["gan_nhau", "cung_thon"] }), full).detail;
+    assert.equal(merged("msg-2"), "cách nhau 120 m; cùng thon my xuan");
+    assert.equal(merged("msg-3"), "hai vị trí gần nhau; cùng thôn");
+  });
+
+  test("mỗi loại lý do của backend đều có nhãn", () => {
+    const source = readFileSync(new URL("../../backend/src/cuunan/fusion/reasons.py", import.meta.url), "utf8");
+    const codes = [...source.matchAll(/^    [A-Z_]+ = "([a-z_]+)"/gm)].map((m) => m[1]);
+    assert.ok(codes.length > 30, `chỉ đọc được ${codes.length} loại`);
+    assert.deepEqual([...codes].sort(), Object.keys(MERGE_REASON_VI).sort());
+  });
+
+  test("gộp tin trong nhật ký cũ: nhóm dễ tổn thương ghi bằng nhãn, các lý do ngăn bằng dấu chấm phẩy", () => {
     const d = describeLedger(
       entry("MERGE", { msg_id: "msg-2", score: 0.71, reasons: ["cùng Xã Hòa Thịnh", "văn bản giống 0.42", "cùng nhóm benh_nen, nguoi_gia"] }),
     );

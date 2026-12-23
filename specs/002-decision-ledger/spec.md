@@ -337,7 +337,7 @@ Bản thân việc ghi nhật ký không cần phê duyệt: nó là bằng ch�
 | Lý do, ghi chú gõ tự do | Có thể chứa | nhật ký, sau khi đã che "[SĐT]", "[TÊN]" | bàn trực, `quan_tri` | Chỉ bản đã che, qua bản xuất có duyệt |
 | Số liên lạc của người dân | Có | chỉ kho dữ liệu cá nhân; nhật ký không ghi số, chỉ ghi có hay không có số liên lạc | bàn trực, đội được giao | Không |
 | Tọa độ ghim vị trí | Có (vị trí cá nhân, nhạy cảm) | kho sự vụ; nhật ký chỉ ghi mức phân giải, mã xã, băm có muối | bàn trực, đội được giao | Không |
-| Khóa nhận diện hộ trong lý do gộp tin | Có (định danh gián tiếp) | nhật ký | bàn trực, `quan_tri` | Không ở GĐ0 và GĐ1; rút gọn trước thí điểm |
+| Khóa nhận diện hộ trong lý do gộp tin | Có (định danh gián tiếp) | kho sự vụ; nhật ký chỉ có loại lý do (T049) | bàn trực | Không ghi vào nhật ký |
 
 ## Tiêu chí thành công (Success Criteria) *(bắt buộc)*
 
@@ -445,8 +445,8 @@ Ghi chú đối chiếu (mục này được dùng tên công nghệ và đườ
   (`test_set_location_entry_has_no_raw_coordinates`) xanh từ PR #61 (`f77f49d`, 11/12), không còn xfail; T027, T028 đã
   đánh `[x]`. T021 bỏ `[x]` chờ Vai A, vì kiểm thử che chữ vào cùng commit với mã.
 - Lý do gộp tin: commit `e958275` (gộp cùng #27) bỏ tên người khỏi lý do của bản ghi `MERGE` và cờ khác người
-  (`test_dedup.py::test_merge_reasons_in_the_ledger_carry_no_person_names`). Thôn, mốc, tuổi vẫn ghi giá trị, nên
-  T049 (chỉ ghi loại khóa) còn mở.
+  (`test_dedup.py::test_merge_reasons_in_the_ledger_carry_no_person_names`). Từ 24/12/2026 (T049)
+  nhật ký chỉ ghi loại lý do, không còn thôn, mốc, tuổi hay số người.
 - Sau PR #46 (merge commit `756a361` vào `feat/khung-du-an`, 10/12/2026). Bảng trên vẫn đối chiếu ở `f79e2cc` và
   chỉ đổi khi nhánh spec nhận mã của `feat/khung-du-an`:
   - Đồng hồ (AC-F02-11, T022, T029): commit `eaf2d2c` cho `PolicyEngine` đồng hồ riêng (`clock=self.now` của

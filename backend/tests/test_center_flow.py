@@ -384,7 +384,9 @@ def test_unaccented_old_district_merge_names_hamlet(center, clock):
     b = center.ingest(MSG_B, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
     assert b.incident_id == a.incident_id
     [merge] = [e for e in center.ledger.for_incident(a.incident_id) if e.action == "MERGE"]
-    assert any("thon my xuan" in r for r in merge.payload["reasons"])
+    assert "cung_thon" in merge.payload["reasons"]
+    [row] = [r for r in center.incident_detail(a.incident_id)["requests"] if r["merge_reasons"]]
+    assert any("thon my xuan" in r for r in row["merge_reasons"])
 
 
 # --- F07 T015 (AC-F07-10, AC-F07-02): đầu ra mô hình thừa trường hay sai kiểu, và tin có câu lệnh chèn, đi hết luồng

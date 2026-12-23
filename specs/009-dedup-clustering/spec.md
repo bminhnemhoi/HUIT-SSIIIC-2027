@@ -366,8 +366,9 @@ sai cấu trúc, hoặc không trả lời.
   (AC-F09-23).
 - **FR-022**: Gộp, gắn cờ và tách KHÔNG ĐƯỢC loại, bác bỏ hay đóng sự vụ có dấu hiệu nguy hiểm tính mạng; chỉ người
   mới đóng được sự vụ bị gộp tay (AC-F09-15, AC-F09-18).
-- **FR-023**: (GĐ1) Bản ghi gộp và bản ghi cờ trong nhật ký chỉ giữ loại khóa hộ và mã băm của giá trị khóa, không
-  giữ chữ cái tên, tuổi hay tên thôn ở dạng đọc được; lý do đọc được chỉ hiện trên bàn trực (AC-F09-06, AC-F09-14).
+- **FR-023**: (GĐ1) Bản ghi gộp và bản ghi cờ trong nhật ký chỉ giữ loại lý do (`cung_thon`, `gan_nhau`), không
+  giữ tên thôn, mốc, tuổi hay số người, cũng không giữ mã băm của chúng (sửa 24/12/2026: tên thôn trong một xã chỉ vài
+  chục nên mã băm dò lại được); lý do đọc được chỉ hiện trên bàn trực (AC-F09-06, AC-F09-14).
 
 ### Thực thể chính (Key Entities)
 
@@ -463,7 +464,7 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 |---|---|---|---|---|
 | Số liên lạc | Có | Kho dữ liệu cá nhân; bộ gộp chỉ thấy khóa băm `contact_ref` | Bàn trực và đội được giao (số gốc) | Không |
 | Văn bản tin (đã che số điện thoại) | Có (có thể chứa tên, địa chỉ, sức khỏe) | Kho tin gốc | Bàn trực xã | GĐ1: chỉ khi phân xử bằng mô hình đám mây ở ONLINE, sau khi che thêm và POL-003 cho phép; mặc định dùng mô hình cục bộ |
-| Khóa hộ (tên thôn, chữ cái đầu tên "bà H.", tuổi, mốc gần nhà) | Có (định danh gián tiếp) | Bộ nhớ của bộ gộp; lý do gộp, lý do cờ | Bàn trực xã | Không. GĐ0 nhật ký còn giữ ở dạng đọc được (dữ liệu tổng hợp); GĐ1 chỉ giữ loại khóa và mã băm (FR-023) |
+| Khóa hộ (tên thôn, chữ cái đầu tên "bà H.", tuổi, mốc gần nhà) | Có (định danh gián tiếp) | Bộ nhớ của bộ gộp; lý do gộp, lý do cờ | Bàn trực xã | Không. Từ 24/12/2026 nhật ký chỉ giữ loại lý do (FR-023) |
 | Lý do tách hoặc gộp tay do người gõ | Có thể | Nhật ký quyết định | Bàn trực, người chỉ huy, kiểm toán | Không |
 | Vector so khớp theo nghĩa (GĐ1) | Có (dẫn xuất từ văn bản) | Kho tin gốc | Không hiển thị | Không: tính cục bộ |
 
@@ -589,7 +590,6 @@ Ghi chú đối chiếu:
   trùng tiền tố.
 - Số nguồn độc lập đang đếm theo số liên lạc ở `backend/src/cuunan/fusion/dedup.py:217` (issue #13 mục 6.2 yêu cầu
   đếm theo người quan sát gốc). Việc sửa thuộc F10; F09 không đổi dòng này để tránh xung đột.
-- Lý do gộp trong nhật ký đang chứa khóa hộ ở dạng đọc được (`backend/src/cuunan/service/center.py:286`); GĐ1 đổi sang
-  loại khóa và mã băm (T048).
+- Lý do gộp trong nhật ký từng chứa khóa hộ ở dạng đọc được; từ 24/12/2026 chỉ còn loại lý do (T048).
 - Chuẩn hóa vị trí của F08 (gợi ý địa chỉ, vị trí ứng viên cho cán bộ chọn) đang làm — nhánh feat/goong-geo, chưa vào
   nhánh chung; F09 không làm trùng việc với nhánh này.

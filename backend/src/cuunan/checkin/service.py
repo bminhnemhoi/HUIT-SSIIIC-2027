@@ -52,6 +52,7 @@ from cuunan.domain.households import Household, HouseholdState, StatusSource
 from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, RawMessage, new_id
 from cuunan.domain.state_machine import Actor
 from cuunan.fusion.dedup import FlagCandidate, FlagKind
+from cuunan.fusion.reasons import Reason, ReasonCode
 from cuunan.geo import pluscode
 from cuunan.geo.communes import commune_catalog
 from cuunan.service.center import NotFoundError, TeamActionError
@@ -889,7 +890,10 @@ class CheckInService:
                 incident_id=other,
                 score=1.0,
                 reasons=(
-                    f"cùng hộ {link.household_id} trong sổ hộ (câu trả lời điểm danh đợt {link.round_id})",
+                    Reason(
+                        f"cùng hộ {link.household_id} trong sổ hộ (câu trả lời điểm danh đợt {link.round_id})",
+                        ReasonCode.CUNG_HO_TRONG_SO,
+                    ),
                 ),
                 kind=FlagKind.CUNG_HO,
             )
