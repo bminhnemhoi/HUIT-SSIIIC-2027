@@ -37,7 +37,7 @@ người.
 `center`, `clock`, `operator` ở `backend/tests/conftest.py` và hàm `_inc` ở `backend/tests/test_triage.py`. Mọi tin
 trong kiểm thử là tin tổng hợp; số liên lạc chỉ ở dạng 0900000xxx.
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Đo S1 trên commit hiện hành trước khi sửa: số sự vụ có bằng chứng vùng ngập từ lớp tổng hợp, C và mức của từng sự vụ, p1_recall; lưu bản chụp mức theo mã sự vụ làm mốc cho T005 — specs/010-evidence-credibility/research.md — DoD: bảng R-07 dòng "Trước" có commit, số sự vụ có bằng chứng vùng ngập trên tổng số, p1_recall; chỉ chạy lệnh ở quickstart.md bước 2
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Đo S1 trên commit hiện hành trước khi sửa: số sự vụ có bằng chứng vùng ngập từ lớp tổng hợp, C và mức của từng sự vụ, p1_recall; lưu bản chụp mức theo mã sự vụ làm mốc cho T005 — specs/010-evidence-credibility/research.md — DoD: bảng R-07 dòng "Trước" có commit, số sự vụ có bằng chứng vùng ngập trên tổng số, p1_recall; chỉ chạy lệnh ở quickstart.md bước 2 — bằng chứng: bảng R-07 dòng "Trước" (commit 7c22ea06, cha của 406298f8): 44/59 sự vụ có bằng chứng vùng ngập, 44/59 có khớp hiểm họa lớn hơn 0, p1_recall 1,0; 24 sự vụ P1; đo bằng `cuunan-replay --json` ở worktree riêng, chỉ bộ quy tắc
 
 ---
 
@@ -47,7 +47,7 @@ trong kiểm thử là tin tổng hợp; số liên lạc chỉ ở dạng 09000
 và cho thành phần gọi lại của C (US3). Hàm nằm trong mô-đun của F10, không sửa hợp đồng chung của F01 trước giờ đóng
 băng.
 
-- [ ] T002 [GĐ0] [Vai E] [~0.5h] Kiểm hàm nhãn xác minh: chưa gọi lại cho chua_xac_minh; xác nhận cho da_xac_minh; xác nhận rồi chưa liên lạc được vẫn da_xac_minh; xác nhận rồi sai thông tin cho goi_lai_bao_sai; đã an toàn cho da_an_toan (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback đỏ trước T003
+- [x] T002 [GĐ0] [Vai E] [~0.5h] Kiểm hàm nhãn xác minh: chưa gọi lại cho chua_xac_minh; xác nhận cho da_xac_minh; xác nhận rồi chưa liên lạc được vẫn da_xac_minh; xác nhận rồi sai thông tin cho goi_lai_bao_sai; đã an toàn cho da_an_toan (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback đỏ trước T003 — bằng chứng: `backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback` (7 ca) xanh; kiểm bằng cách cố ý làm hỏng mã (22/12/2026): nhãn luôn là chưa xác minh thì 5 ca đỏ; để "chưa liên lạc được" thay lần xác nhận thì ca calls3 đỏ
 - [x] T003 [GĐ0] [Vai C] [~1h] Thêm kiểu VerificationStatus, hàm latest_informative_callback và verification_status (bỏ qua kết quả chưa liên lạc được, xét theo thời điểm ghi), kèm nhãn tiếng Việt — backend/src/cuunan/fusion/evidence.py — DoD: T002 xanh; uv run pyright src 0 lỗi; không sửa backend/src/cuunan/domain/ — bằng chứng: backend/src/cuunan/fusion/evidence.py có `VerificationStatus`, `latest_informative_callback`, `verification_status`; T002 (backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback) xanh trên `1914888`, tệp kiểm thử không nạp được trên mã f7a1ae6^; pyright 0 lỗi ở CI của `1914888`; không sửa domain/; commit f7a1ae6; PR #27, đã gộp `ece166c`
 
 **Điểm dừng**: US2 và US3 dùng được hàm nhãn xác minh.
@@ -62,8 +62,8 @@ băng.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T004 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm bằng chứng vùng ngập từ lớp tổng hợp với tin không dấu của AC-F10-05 và vùng Z-TEST-1 của conftest: nguồn tiếng Việt có cụm lớp ngập tổng hợp, minh họa; trọng số 0; thành phần khớp hiểm họa bằng 0 (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_synthetic_flood_zone_labelled_and_not_counted đỏ trước T006
-- [ ] T005 [P] [US1] [GĐ0] [Vai E] [~1h] Kiểm phát lại S1: không sự vụ nào có khớp hiểm họa lớn hơn 0 nhờ lớp tổng hợp; không sự vụ P1 nào đổi mức so với bản chụp T001; mọi sự vụ đổi mức khác chỉ sang chờ người duyệt; p1_recall không giảm (đỏ) — backend/tests/test_replay.py — DoD: backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer đỏ trước T006, danh sách sự vụ đổi mức (nếu có) ghi vào research.md R-07
+- [x] T004 [P] [US1] [GĐ0] [Vai E] [~0.5h] Kiểm bằng chứng vùng ngập từ lớp tổng hợp với tin không dấu của AC-F10-05 và vùng Z-TEST-1 của conftest: nguồn tiếng Việt có cụm lớp ngập tổng hợp, minh họa; trọng số 0; thành phần khớp hiểm họa bằng 0 (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_synthetic_flood_zone_labelled_and_not_counted đỏ trước T006 — bằng chứng: `backend/tests/test_evidence.py::test_synthetic_flood_zone_labelled_and_not_counted` xanh; kiểm bằng cách cố ý làm hỏng mã (22/12/2026): bỏ cả hai lớp chặn (lọc `illustrative` và điều kiện trọng số dương ở `credibility`) thì đỏ; bỏ một lớp thì vẫn xanh
+- [x] T005 [P] [US1] [GĐ0] [Vai E] [~1h] Kiểm phát lại S1: không sự vụ nào có khớp hiểm họa lớn hơn 0 nhờ lớp tổng hợp; không sự vụ P1 nào đổi mức so với bản chụp T001; mọi sự vụ đổi mức khác chỉ sang chờ người duyệt; p1_recall không giảm (đỏ) — backend/tests/test_replay.py — DoD: backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer đỏ trước T006, danh sách sự vụ đổi mức (nếu có) ghi vào research.md R-07 — bằng chứng: `backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer` và `::test_s1_synthetic_flood_layer_never_lowers_a_level_and_only_raises_to_p1` xanh; cùng phép bỏ hai lớp chặn làm ca đầu đỏ; đảo `_in_flood_zone` làm ca sau đỏ. Số đo: tại 406298f8 so với cha của nó không sự vụ nào đổi mức, p1_recall 1,0 không đổi (R-07)
 
 ### Cài đặt
 
@@ -106,7 +106,7 @@ băng.
 - [x] T012 [US3] [GĐ0] [Vai B] [~1h] Kiểm I2 ở hàm chuyển trung tâm: chưa có gọi lại thành công thì không vào CONFIRMED, có thì vào được — backend/tests/test_state_machine.py — bằng chứng: backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback
 - [x] T013 [P] [US3] [GĐ0] [Vai B] [~1h] Kiểm gọi lại đến trước bước xếp mức: lưu tin, chạy step_extract và step_fuse (không xếp mức), ghi xác nhận; nhật ký có bản ghi CALLBACK và bản ghi chuyển UNCONFIRMED sang CONFIRMED có mã người gọi (khóa hành vi) — backend/tests/test_center_flow.py — DoD: backend/tests/test_center_flow.py::test_callback_before_triage_confirms xanh — bằng chứng: backend/tests/test_center_flow.py::test_callback_before_triage_confirms (ba5512e); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T014 [P] [US3] [GĐ0] [Vai B] [~0.5h] Kiểm gọi lại trên sự vụ đã xếp mức với tin người thân của AC-F10-09: C tăng 0,30 hoặc chạm 1; mức không hạ; đúng một bản ghi CALLBACK mang mã người gọi; không có TransitionError; verification bằng da_xac_minh (đỏ ở phần nhãn) — backend/tests/test_center_flow.py — DoD: backend/tests/test_center_flow.py::test_callback_on_triaged_marks_verified_without_transition đỏ trước T010 — Cập nhật 19/12 (Claude, Minh chưa rà): Kiểm bằng cách cố ý làm hỏng mã: cho kết quả "xác nhận" ra nhãn chưa xác minh thì ca này và ca của T009 cùng đỏ; xanh trên CI của PR #176 (1cb4e04) — bằng chứng: backend/tests/test_center_flow.py::test_callback_on_triaged_marks_verified_without_transition
-- [ ] T015 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm xác nhận rồi chưa liên lạc được: C không giảm, nhãn giữ; sau đó sai thông tin: nhãn đổi, C giảm 0,60 so với lúc xác nhận (từ cộng 0,30 sang trừ 0,30) trước khi giới hạn, category vẫn P1 (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_unreachable_after_confirmed_keeps_credibility đỏ trước T017
+- [x] T015 [P] [US3] [GĐ0] [Vai E] [~0.5h] Kiểm xác nhận rồi chưa liên lạc được: C không giảm, nhãn giữ; sau đó sai thông tin: nhãn đổi, C giảm 0,60 so với lúc xác nhận (từ cộng 0,30 sang trừ 0,30) trước khi giới hạn, category vẫn P1 (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_unreachable_after_confirmed_keeps_credibility đỏ trước T017 — bằng chứng: `backend/tests/test_evidence.py::test_unreachable_after_confirmed_keeps_credibility` xanh; kiểm bằng cách cố ý làm hỏng mã (22/12/2026): cho "chưa liên lạc được" thay lần xác nhận thì đỏ
 
 ### Cài đặt
 
@@ -127,7 +127,7 @@ GĐ1.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T019 [US4] [GĐ0] [Vai E] [~0.5h] Kiểm hai tin của AC-F10-11 từ hai số 0900000101 và 0900000102, tin sau có cờ chia sẻ lại: independent_sources bằng 1, bằng chứng tin báo của tin sau có cụm chia sẻ lại, C bằng C trước khi gộp; sự vụ mới tạo chỉ từ một tin chia sẻ lại có independent_sources bằng 0 (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_reshare_not_counted_as_independent_source đỏ trước T020
+- [x] T019 [US4] [GĐ0] [Vai E] [~0.5h] Kiểm hai tin của AC-F10-11 từ hai số 0900000101 và 0900000102, tin sau có cờ chia sẻ lại: independent_sources bằng 1, bằng chứng tin báo của tin sau có cụm chia sẻ lại, C bằng C trước khi gộp; sự vụ mới tạo chỉ từ một tin chia sẻ lại có independent_sources bằng 0 (đỏ) — backend/tests/test_evidence.py — DoD: backend/tests/test_evidence.py::test_reshare_not_counted_as_independent_source đỏ trước T020 — bằng chứng: `backend/tests/test_evidence.py::test_reshare_not_counted_as_independent_source` xanh; kiểm bằng cách cố ý làm hỏng mã (22/12/2026): tính cả tin chia sẻ lại vào nguồn độc lập thì đỏ
 
 ### Cài đặt
 
