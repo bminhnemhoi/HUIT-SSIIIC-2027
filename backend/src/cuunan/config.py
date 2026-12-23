@@ -137,6 +137,12 @@ class Settings(BaseSettings):
     # F10 GĐ1: gọi lại xác nhận hoặc báo sai phải kèm bốn câu (ai, ở đâu, bao nhiêu người, nguy hiểm gì). Tắt tới khi
     # ô bốn câu của bàn trực (F10 T041, Vai D) có, để bàn trực hiện tại không bị trả 422.
     callback_answers_required: bool = False
+    # F10 GĐ1 (research.md R-08): "đồng loạt" khi từ chừng này số mới gửi cùng một nội dung trong khoảng này. Công khai ở
+    # /api/meta. Chỉ đổi số nguồn, không hạ mức.
+    credibility_burst_min_numbers: int = Field(default=3, ge=2)
+    credibility_burst_window_minutes: int = Field(default=10, ge=1)
+    # F10 research.md R-09: cờ "số từng báo sai" là hồ sơ hành vi của một số liên lạc, tắt tới khi Vai A rà căn cứ
+    credibility_false_report_flag: bool = False
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"  # đổi sang gemma4:e4b khi đã kéo về máy
     anthropic_model_small: str = "claude-haiku-5-5"

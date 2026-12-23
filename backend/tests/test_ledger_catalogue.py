@@ -105,6 +105,7 @@ CATALOGUE = frozenset(
         "BLIND_ASSESSMENT",
         "BLIND_REVEAL",
         "ON_SITE",
+        "SOURCE_FLAG",  # F10 T024, T043: nhãn đồng loạt, số từng báo sai
         "HANDOVER",
         "TEAM:DA_TOI",
         "CITIZEN:REPLY",

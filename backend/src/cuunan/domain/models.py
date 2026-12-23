@@ -42,6 +42,8 @@ from cuunan.domain.enums import (
     ResultSource,
     Role,
     SenderKind,
+    SourceExclusion,
+    SourceFlagKind,
     TeamMode,
     TeamStatus,
     UnassignedReason,
@@ -189,6 +191,8 @@ class ExtractedRequest(Strict):
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết
     contact_ref: str | None = None
+    # F10 GĐ1: dấu vân tay văn bản (nlp.fingerprint) để tin trùng chữ tính một người quan sát; không chứa nội dung tin
+    text_fingerprint: str | None = None
     location: Location
     missing_fields: list[str] = Field(default_factory=list)
     extraction_confidence: Score01
@@ -309,6 +313,22 @@ class DuplicateCandidate(Strict):
         return self
 
 
+class SourceTally(Strict):
+    """Sổ đếm nguồn (F10 GĐ1): người quan sát trực tiếp, gián tiếp, và tin không cộng nguồn kèm lý do."""
+
+    direct: int = Field(ge=0)
+    indirect: int = Field(ge=0)
+    excluded: dict[str, SourceExclusion] = Field(default_factory=dict)
+
+
+class SourceFlag(Strict):
+    """Cờ nguồn (F10 GĐ1) cho người duyệt. Cố ý không có trường mức hay trạng thái: cờ không quyết gì."""
+
+    kind: SourceFlagKind
+    report_ids: list[str] = Field(min_length=1)
+    at: AwareDatetime
+
+
 class Incident(BaseModel):
     """Sự vụ đã gộp (VerifiedIncident). Một sự vụ = một hộ hoặc một điểm nguy hiểm."""
 
@@ -332,6 +352,9 @@ class Incident(BaseModel):
     hazards: list[Hazard] = Field(default_factory=list)
     water_trend: WaterTrend = WaterTrend.KHONG_RO
     independent_sources: int = 1
+    # F10 GĐ1: tin không cộng nguồn do lịch sử cả đợt (đồng loạt, số từng báo sai) và cờ tương ứng cho người duyệt
+    excluded_reports: dict[str, SourceExclusion] = Field(default_factory=dict)
+    source_flags: list[SourceFlag] = Field(default_factory=list)
     evidence: list[EvidenceItem] = Field(default_factory=list)
     credibility: Score01 = 0.0
     first_reported_at: datetime

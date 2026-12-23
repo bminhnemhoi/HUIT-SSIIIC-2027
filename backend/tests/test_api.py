@@ -716,6 +716,7 @@ def test_meta_exposes_credibility_weights(client):
         "goi_lai": 0.3,
         "mau_thuan": 0.3,
     }
+    assert meta["burst_threshold"] == {"min_numbers": 3, "window_minutes": 10}
 
 
 # --- F09 T020 (AC-F09-17): chỉ bàn trực và người chỉ huy được tách tin.

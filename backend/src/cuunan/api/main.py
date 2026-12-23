@@ -481,6 +481,10 @@ def meta(center: CenterDep) -> dict[str, Any]:
         "callback_results": [c.value for c in enums.CallbackResult],
         "urgency_weights": WEIGHTS,
         "credibility_weights": CREDIBILITY_WEIGHTS,  # F10 T048: công thức C công khai
+        "burst_threshold": {  # F10 T048: ngưỡng "đồng loạt" công khai
+            "min_numbers": s.credibility_burst_min_numbers,
+            "window_minutes": s.credibility_burst_window_minutes,
+        },
         "criteria_vi": CRITERIA_VI,
         "triage_thresholds": {
             "theta1": s.triage_theta1,

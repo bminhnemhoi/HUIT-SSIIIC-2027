@@ -85,6 +85,8 @@ Các thành phần được ghi vào bản ghi `TRIAGE` (khóa `credibility_part
 
 ## 6. Trường nhãn kịch bản (mới, GĐ1; dùng ở S2–S4, F04 và F24)
 
+Hai trường nằm trong dòng nhãn của tin (`labels.jsonl`), bộ kiểm `data/tools/check_scenario.py` chấp nhận và kiểm dạng.
+
 | Trường trên mỗi tin | Giá trị | Ý nghĩa |
 |---|---|---|
 | `observer_id` | chuỗi bí danh, ví dụ `OBS-012` | người thực sự thấy sự việc; các tin cùng `observer_id` là một nguồn |

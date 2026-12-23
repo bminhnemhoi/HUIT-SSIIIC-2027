@@ -131,6 +131,7 @@ hash      = sha256(canonical).hexdigest()
 | `BLIND_ASSESSMENT` (có, F13 GĐ1) | human | `service/blind.py`, ghi trước khi đề xuất rời máy chủ | `independent` (mức người tự chấm), `role` | — | — |
 | `BLIND_REVEAL` (có, F13 GĐ1) | human | `service/blind.py`, hàm `finalize` | `system_proposal`, `final`, `agree` | — | — |
 | `ON_SITE` (có, F13 GĐ1) | human hoặc đội | `center.py`, hàm ghi xác nhận tại chỗ | `who_role`, `note` (đã che) | — | — |
+| `SOURCE_FLAG` (có, F10 GĐ1) | system `dem-nguon` | `center.py`, `_flag_sources` | `kind` (`dong_loat`, `so_tung_bao_sai`), `report_ids` (không có số hay nội dung tin) | — | — |
 | `HANDOVER` (có, F12) | human | `center.py`, hàm bàn giao sự vụ | `target`, `handed_over_by`, `role`, `table_version`, `suggested`, `note` (đã che) | — | — |
 | `TEAM:DA_TOI` (có, F15 GĐ1) | đội cứu hộ | `center.py`, hàm nhận nút bấm của đội | `team_id`, `arrived_at` | — | — |
 | `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; không có nội dung tin | — | — |
