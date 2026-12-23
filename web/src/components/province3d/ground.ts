@@ -6,9 +6,10 @@
  * hình dáng cỏ, sỏi, bùn là minh họa. Vật liệu Poly Haven (CC0), dựng bằng data/tools/build_mat_dat_3d.py.
  */
 import { DataArrayTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, RepeatWrapping, RGBAFormat, Texture, Vector4, type IUniform } from "three";
-import { toLocal } from "./data";
+import { DATA_URL, toLocal, type World3D } from "./data";
 import { NEAR } from "./detail-shaders";
 import { paddyGlsl } from "./ground-paddy";
+import { PATH_GLSL, buildPathsInSlices, pathTextures } from "./ground-path";
 import { SHADE } from "./shade";
 import { COMMON } from "./shaders";
 
@@ -69,6 +70,7 @@ vec4 land(vec2 q, vec2 dx, vec2 dy, float size, float l, float pick) {
   return mix(a, b, pick);
 }
 ${paddyGlsl(layer(LAND.rice))}
+${PATH_GLSL}
 float dayAt(vec3 d) { return uTime < 1.0 ? mix(d.x, d.y, uTime) : mix(d.y, d.z, uTime - 1.0); }
 void main() {
   vec2 q = vWorld.xy;
@@ -121,17 +123,36 @@ void main() {
   vec3 col = vec3(0.0);
   float shine = 0.0;
 
+  // Lối mòn: mép lô nhô theo nhiễu, nền đất nện, hai vệt bánh xe lõm, giữa có lối còn sót dải cỏ.
+  vec2 side = vec2(0.0);
+  vec4 lane = px < 0.8 ? pathAt(q, side) : vec4(9.0, 0.0, 0.0, 0.0);
+  float trail = 0.0, off = 0.0, rut = 0.0, crest = 0.0, tuft = 0.0;
+  if (lane.z > 0.0) {
+    off = lane.x / lane.z;
+    float ragged = abs(off) + (some.a - 0.5) * 0.45 + (some.b - 0.5) * 1.1;
+    float blur_ = max(px / lane.z * 0.7, 0.07);
+    trail = smoothstep(1.06 + blur_, 0.92 - blur_, ragged) * step(lane.w, 1.5) * clamp(1.7 - px / 0.45, 0.0, 1.0);
+    float r = (abs(off) - 0.52) / 0.17;
+    rut = exp(-r * r) * trail;
+    crest = smoothstep(0.30, 0.10, abs(off) + (mid - 0.5) * 0.35) * step(0.42, fract(lane.w)) * trail;
+    // Cỏ dại mọc thành bụi dọc hai mép, nơi không ai giẫm.
+    tuft = smoothstep(0.85, 1.10, ragged) * smoothstep(1.85, 1.35, ragged) * smoothstep(0.42, 0.58, some.b + (mid - 0.5) * 0.25) * step(lane.w, 1.5) * clamp(1.7 - px / 0.45, 0.0, 1.0);
+  }
   vec4 g = vec4(0.0, 0.0, 0.5, 0.0);
-  if (veg > 0.02) g = land(q, dx, dy, 15.0, ${layer(LAND.grass)}, pick);
+  if (max(veg, max(crest, tuft)) > 0.02) g = land(q, dx, dy, 15.0, ${layer(LAND.grass)}, pick);
   // Ruộng chỉ nằm nơi ảnh vệ tinh cũng thấy xanh, để bãi cát, sân, đường trong ô 10 m không thành lúa.
   vec2 fieldUv = vec2(q.x + stray.x * 0.35 - uBaseBox.x, uBaseBox.y - q.y - stray.y * 0.35) * uBaseBox.zw;
   float field = texture2D(uField, fieldUv).r * smoothstep(0.10, 0.60, veg);
   Paddy rice = Paddy(vec3(0.0), vec2(0.0), 0.0, 0.0);
   if (field > 0.28) rice = paddyAt(q, dx, dy, px, normalize(uEye - vWorld), big, mid, field);
+  rice.cover *= 1.0 - trail;
+  rice.verge *= 1.0 - trail;
   // Cỏ mọc dày hay thưa theo từng khoảnh; chỗ thưa lộ đất, ranh theo đúng từng bụi trong ảnh chụp.
   float thick = clamp((g.a - 0.52 + big * 0.50 + lush * 0.42) * 2.2, 0.0, 1.0);
   thick *= 1.0 - muddy * smoothstep(0.75, 0.25, g.a) * 0.75;
   float grassy = mix(veg * thick, 1.0, rice.verge * 0.85) * (1.0 - rice.cover);
+  grassy = mix(grassy, crest * smoothstep(0.34, 0.60, g.a + (mid - 0.5) * 0.5), trail);
+  grassy = max(grassy, tuft * smoothstep(0.30, 0.55, g.a) * (1.0 - rice.cover));
   float bare = 1.0 - grassy - rice.cover;
   if (bare > 0.02) {
     vec4 s = open > 0.55 ? land(q, dx, dy, 20.0, ${layer(LAND.soil)}, pick) : land(q, dx, dy, 15.0, ${layer(LAND.packed)}, pick);
@@ -141,6 +162,15 @@ void main() {
     vec2 cut = abs(fract(q / 3.0) - 0.5);
     float seam = smoothstep(0.485 - px / 3.0, 0.5, max(cut.x, cut.y)) * clamp(1.4 - px / 0.3, 0.0, 1.0);
     vec3 slab = vec3(mix(0.44, 0.60, smoothstep(0.2, 0.85, L))) * vec3(1.03, 1.0, 0.94) * (1.0 - 0.22 * seam) * (0.86 + 0.28 * mid);
+    if (trail > 0.01) {
+      // Đất nện sáng màu, vệt bánh sẫm và lõm, sỏi lộ rõ hơn chỗ khác.
+      vec3 trod = mix(vec3(0.62, 0.50, 0.345), vec3(0.86, 0.72, 0.525), clamp(0.25 + mid * 0.5 + (s.a - 0.5) * 0.4, 0.0, 1.0));
+      earth = mix(earth, trod * (1.0 - 0.46 * rut), trail);
+      paved *= 1.0 - trail;
+      slope += side * sign(off) * ((abs(off) - 0.52) / 0.17) * rut * 1.0 * clamp(1.5 - px / 0.12, 0.25, 1.0);
+      s.xy *= 1.0 + 0.9 * trail;
+      s.b = mix(s.b, clamp(0.5 + (s.b - 0.5) * 1.5, 0.0, 1.0), trail);
+    }
     float grit = s.b * 2.0;
     col += mix(earth * mix(1.0, grit, open > 0.55 ? 0.8 : 1.25), slab * mix(1.0, grit, 0.45), paved) * bare;
     slope += s.xy * bare * mix(1.5, 0.35, paved);
@@ -165,13 +195,14 @@ void main() {
 
   if (muddy > 0.02) {
     vec4 m = land(TURN * q, TURN * dx, TURN * dy, 27.0, ${layer(LAND.silt)}, pick);
-    float film = muddy * mix(1.0, smoothstep(0.95, 0.35, g.a), grassy * 0.75) * (1.0 - 0.72 * rice.cover);
+    float film = muddy * mix(1.0, smoothstep(0.95, 0.35, g.a), grassy * 0.75) * (1.0 - 0.72 * rice.cover) * (1.0 - 0.62 * trail * (1.0 - rut));
     vec3 mud = mix(vec3(0.225, 0.172, 0.112), vec3(0.385, 0.305, 0.205), m.a) * mix(1.0, m.b * 2.0, 1.4);
     // Đất ngấm nước sẫm lại trước, phù sa phủ lên sau.
-    col *= 1.0 - 0.38 * muddy * (1.0 - 0.6 * rice.cover);
+    col *= 1.0 - 0.38 * muddy * (1.0 - 0.6 * max(rice.cover, trail));
     col = mix(col, mud, film * 0.86);
     slope = mix(slope, (m.xy * TURN) * 1.7, film * 0.6);
-    float pool = film * smoothstep(0.34, 0.14, m.a + (mid - 0.5) * 0.25);
+    // Nước đọng ở chỗ trũng và trong vệt bánh xe.
+    float pool = film * max(smoothstep(0.34, 0.14, m.a + (mid - 0.5) * 0.25), rut * smoothstep(0.62, 0.40, some.b));
     col = mix(col, vec3(0.21, 0.165, 0.11), pool * 0.8);
     slope *= 1.0 - 0.9 * pool;
     shine = film * 0.30 + pool * 0.70;
@@ -199,15 +230,20 @@ const interleave = (row: Uint8ClampedArray, out: Uint8Array, at: number) => {
 };
 
 /** Vật liệu và ảnh nền cho mặt đất. Tệp chưa về thì đất giữ sắc trung tính, về rồi thì hiện lên, không chặn cảnh. */
-export function createGround(origin: [number, number], [west, south, east, north]: number[], dataUrl: string, onReady: () => void) {
+export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "houses" | "net">, onReady: () => void) {
+  const [west, south, east, north] = meta.baseBounds;
   const blank = new DataArrayTexture(new Uint8Array(LAYERS * 4).fill(128), 1, 1, LAYERS);
   blank.needsUpdate = true;
   const none = new DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
   none.needsUpdate = true;
-  const [x0, y0] = toLocal(origin, [west, south]);
-  const [x1, y1] = toLocal(origin, [east, north]);
-  const uniforms: Record<"uLand" | "uBase" | "uField" | "uBaseBox" | "uBaseOn", IUniform> = {
+  const [x0, y0] = toLocal(meta.origin, [west, south]);
+  const [x1, y1] = toLocal(meta.origin, [east, north]);
+  const noPath = pathTextures({ seg: new Float32Array(1024), n: 0, grid: new Uint16Array(4), cols: 1, rows: 1 }, meta.extent);
+  const uniforms: Record<"uPathGrid" | "uPathSeg" | "uPathBox" | "uLand" | "uBase" | "uField" | "uBaseBox" | "uBaseOn", IUniform> = {
     uLand: { value: blank },
+    uPathGrid: { value: noPath.grid },
+    uPathSeg: { value: noPath.seg },
+    uPathBox: { value: noPath.box },
     uBase: { value: none },
     uField: { value: none },
     uBaseBox: { value: new Vector4(x0, y1, 1 / (x1 - x0), 1 / (y1 - y0)) },
@@ -251,7 +287,7 @@ export function createGround(origin: [number, number], [west, south, east, north
     swap("uLand", smooth(t, 8));
   };
   const loadBase = async () => {
-    const file = await blob(`${dataUrl}/base.webp`);
+    const file = await blob(`${DATA_URL}/base.webp`);
     const full = await createImageBitmap(file, { colorSpaceConversion: "none" });
     const small = await createImageBitmap(full, { resizeWidth: Math.round(full.width * BASE_SCALE), resizeQuality: "high" });
     full.close();
@@ -262,18 +298,29 @@ export function createGround(origin: [number, number], [west, south, east, north
     swap("uBase", smooth(t, 4));
   };
   const loadField = async () => {
-    const t = new Texture(await createImageBitmap(await blob(`${dataUrl}/dat-trong.png`), { colorSpaceConversion: "none" }));
+    const t = new Texture(await createImageBitmap(await blob(`${DATA_URL}/dat-trong.png`), { colorSpaceConversion: "none" }));
     if (abort.signal.aborted) return (t.image as ImageBitmap).close();
     t.format = RedFormat;
     t.flipY = false;
     swap("uField", smooth(t, 1));
   };
-  for (const job of [loadLand(), loadBase(), loadField()]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
+  const loadPaths = async () => {
+    const paths = await buildPathsInSlices(abort.signal, houses, net, meta.extent);
+    if (!paths) return;
+    const t = pathTextures(paths, meta.extent);
+    noPath.grid.dispose();
+    noPath.seg.dispose();
+    uniforms.uPathGrid.value = t.grid;
+    uniforms.uPathSeg.value = t.seg;
+    uniforms.uPathBox.value = t.box;
+    onReady();
+  };
+  for (const job of [loadLand(), loadBase(), loadField(), loadPaths()]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
   return {
     uniforms,
     dispose() {
       abort.abort();
-      for (const t of [none, uniforms.uLand.value, uniforms.uBase.value, uniforms.uField.value]) (t as Texture).dispose();
+      for (const t of [none, ...(["uLand", "uBase", "uField", "uPathGrid", "uPathSeg"] as const).map((k) => uniforms[k].value)]) (t as Texture).dispose();
     },
   };
 }

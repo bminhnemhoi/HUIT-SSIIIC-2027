@@ -29,7 +29,7 @@ import {
   type IUniform,
   type WebGLRenderer,
 } from "three";
-import { CLASS_DEPTH_M, DATA_URL, onWater, type World3D } from "./data";
+import { CLASS_DEPTH_M, onWater, type World3D } from "./data";
 import { FLORA_FRAG, FLORA_VERT, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
 import { createGround, WARD_GROUND_FRAG } from "./ground";
@@ -284,7 +284,7 @@ export function createDetailLayer(
   treeMat.blendSrcAlpha = ZeroFactor;
   treeMat.blendDstAlpha = OneFactor;
   // Đất có chương trình riêng ở ground.ts; GROUND_FRAG còn lại chỉ bản đồ cả nước dùng.
-  const land = createGround(meta.origin, meta.baseBounds, DATA_URL, onReady);
+  const land = createGround(world, onReady);
   const groundMat = mat(GROUND_VERT, WARD_GROUND_FRAG, { ...roofUniforms, ...land.uniforms });
   // Trộn mép vào ảnh nền, nhưng vẫn vẽ trước nhà như vật đặc.
   groundMat.blending = CustomBlending;
