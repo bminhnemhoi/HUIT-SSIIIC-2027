@@ -984,6 +984,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mode/simulate-outage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Outage
+         * @description Công tắc diễn tập mất mạng (F19 T022): chỉ với dữ liệu tổng hợp; hạ chế độ vẫn qua bộ theo dõi và POL-013.
+         */
+        post: operations["simulate_outage_api_mode_simulate_outage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/meta": {
         parameters: {
             query?: never;
@@ -3432,6 +3452,14 @@ export interface components {
              */
             expires_at: string;
         };
+        /**
+         * SimulateOutageRequest
+         * @description Thân của ``POST /api/mode/simulate-outage`` (F19 T022).
+         */
+        SimulateOutageRequest: {
+            /** On */
+            on: boolean;
+        };
         /** SimulatorIn */
         SimulatorIn: {
             /** Seed */
@@ -5730,6 +5758,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ModeChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_outage_api_mode_simulate_outage_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateOutageRequest"];
             };
         };
         responses: {
