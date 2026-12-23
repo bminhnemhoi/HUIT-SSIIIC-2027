@@ -24,6 +24,11 @@ from cuunan.domain.models import (
     ExtractedRequest,
     Incident,
 )
+from cuunan.fusion.sources import (
+    RELATIVE_ONLY_CAP,
+    count_observers,
+    tally_sources,
+)
 from cuunan.geo.coords import FloodLayer, FloodZone
 from cuunan.geo.precision import PRECISE_MAX_M, is_precise
 
@@ -39,8 +44,6 @@ CREDIBILITY_WEIGHTS: dict[str, float] = {
     "goi_lai": W_CALLBACK,
     "mau_thuan": W_CONTRA,
 }
-# Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
-DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
 ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
 
@@ -104,20 +107,15 @@ def verification_status(inc: Incident) -> VerificationStatus:
 
 
 def count_independent_sources(requests: Iterable[ExtractedRequest]) -> int:
-    """Số nguồn độc lập: khóa theo số liên lạc (đã băm), không có số thì theo mã tin; tin chia sẻ lại không tính
-    (AC-F10-11). Sự vụ chỉ có tin chia sẻ lại có 0 nguồn."""
-    return len({r.contact_ref or r.report_id for r in requests if not r.is_reshare})
-
-
-def count_direct_observers(evidence: Iterable[EvidenceItem]) -> int:
-    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source``: một người xác nhận
-    nhiều lần vẫn là một nguồn."""
-    return len({e.source for e in evidence if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative})
+    """Số người quan sát khác nhau trong các tin: cùng số liên lạc (đã băm) hoặc trùng chữ là một người (AC-F10-13); tin
+    chia sẻ lại không tính (AC-F10-11). Sự vụ chỉ có tin chia sẻ lại có 0 nguồn."""
+    return count_observers(requests)
 
 
 def count_sources(inc: Incident) -> int:
-    """Nguồn độc lập của sự vụ: người báo tin (bỏ tin chia sẻ lại) cộng người xác nhận tại hiện trường."""
-    return count_independent_sources(inc.requests) + count_direct_observers(inc.evidence)
+    """Nguồn độc lập của sự vụ: người báo tin được tính cộng người xác nhận tại hiện trường (``fusion.sources``)."""
+    tally = tally_sources(inc)
+    return tally.direct + tally.indirect
 
 
 def evidence_for_report(
@@ -283,6 +281,8 @@ def credibility(inc: Incident) -> tuple[float, dict[str, float]]:
     ev = [e for e in inc.evidence if not e.illustrative and e.active]
     n_sources = inc.independent_sources
     indep = 0.0 if n_sources <= 1 else (0.6 if n_sources == 2 else 1.0)
+    if inc.requests and tally_sources(inc).direct == 0:
+        indep = min(indep, RELATIVE_ONLY_CAP)  # chỉ có người thân ở xa (AC-F10-12)
     # khớp hiểm họa chỉ khi bằng chứng vùng ngập có trọng số dương: quan trắc và vị trí cấp tọa độ hoặc số nhà
     hazard = 1.0 if any(e.type == EvidenceType.VUNG_NGAP and e.weight > 0 for e in ev) else 0.0
     consist = 1.0 if any(e.type == EvidenceType.NHAT_QUAN_NOI_TAI for e in ev) else 0.0

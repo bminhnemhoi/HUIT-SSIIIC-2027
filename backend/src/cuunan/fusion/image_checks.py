@@ -2,11 +2,14 @@
 
 Mỗi luật chỉ sinh CỜ "cần người xem". Không luật nào đổi mức, trạng thái, C hay số nguồn độc lập của sự vụ: ảnh không
 khớp chỉ là cờ, nên báo nhầm rẻ hơn bỏ sót. Ngưỡng là ``[Mục tiêu]``, chỉnh trên bộ phát triển.
+
+Riêng ``image_origin_key`` không phải luật cờ: nó cho bộ đếm nguồn của F10 biết hai tin gửi cùng một bức (AC-F21-09),
+và so chặt hơn ngưỡng gắn cờ vì gộp nhầm thì hai người quan sát thật thành một.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -17,13 +20,15 @@ from cuunan.extraction.image_models import (
     VisionFields,
     WaterLevel,
 )
-from cuunan.fusion.image_hash import nearest
+from cuunan.fusion.image_hash import match_distance, nearest, same_content
 from cuunan.nlp.normalize import fold
 
 # [Mục tiêu] khoảng cách Hamming tối đa để coi hai ảnh là một (research.md R-05)
 DUPLICATE_MAX_DISTANCE = 10
 # Ảnh trùng ảnh của sự vụ có tin đầu tiên sớm hơn quá mức này: có thể là ảnh đăng lại
 REPOST_AGE = timedelta(hours=24)
+# Đếm nguồn chặt hơn gắn cờ: gộp nhầm thì hai hộ thật thành một người, còn cờ chỉ nhờ người xem
+ORIGIN_MAX_DISTANCE = 6
 # Ảnh chụp trước tin đầu tiên của sự vụ quá mức này: ảnh cũ
 CAPTURED_BEFORE = timedelta(hours=24)
 # [Mục tiêu] IMG-R2 chỉ tin "không thấy người" khi mô hình chắc từ mức này
@@ -179,3 +184,28 @@ def duplicate_flag(
         incident_ref=ref,
         matched_image_id=hit[0],
     )
+
+
+@dataclass(frozen=True)
+class SeenImage:
+    """Một ảnh đã nhận, đủ để so xem hai tin có gửi cùng một bức không."""
+
+    image_id: str
+    sha256: str
+    prints: tuple[int, ...]
+    signature: Callable[[], bytes | None]  # chỉ đọc lại tệp khi dấu vân tay đã gần nhau
+
+
+def _same_picture(a: SeenImage, b: SeenImage) -> bool:
+    if a.sha256 == b.sha256:
+        return True
+    if not (a.prints and b.prints) or match_distance(a.prints, b.prints) > ORIGIN_MAX_DISTANCE:
+        return False
+    mine, theirs = a.signature(), b.signature()
+    return mine is not None and theirs is not None and same_content(mine, theirs)
+
+
+def image_origin_key(own: SeenImage, recorded: Iterable[SeenImage]) -> str | None:
+    """Ảnh đã ghi nhận đầu tiên là cùng một bức với ``own`` (F21 T024, AC-F21-09), để hai tin gửi nó dùng chung một
+    khóa người quan sát của F10; ``None`` khi chưa ai gửi bức này."""
+    return next((other.image_id for other in recorded if _same_picture(own, other)), None)

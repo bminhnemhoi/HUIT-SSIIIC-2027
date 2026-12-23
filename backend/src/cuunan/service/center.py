@@ -91,6 +91,8 @@ from cuunan.domain.enums import (
     ResultSource,
     Role,
     SenderKind,
+    SourceExclusion,
+    SourceFlagKind,
     TeamActionStatus,
     TeamMode,
     TeamStatus,
@@ -120,6 +122,7 @@ from cuunan.domain.models import (
     ReportApproval,
     ReportedLocation,
     SitRep,
+    SourceFlag,
     Team,
     TriageDecision,
     new_id,
@@ -167,11 +170,13 @@ from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, rebuild
 from cuunan.fusion.evidence import (
     VerificationStatus,
     count_sources,
+    latest_informative_callback,
     on_site_evidence,
     refresh_zone_evidence,
     verification_status,
 )
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
+from cuunan.fusion.sources import burst_report_ids, tally_sources, text_fingerprint
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -558,6 +563,10 @@ P1_WAITING_REVIEW_VI = (
 )
 
 
+class SimulationRefusedError(ValueError):
+    """Công tắc diễn tập bị từ chối vì hệ thống đang chạy với dữ liệu thật."""
+
+
 class CommandCenter:
     def __init__(
         self,
@@ -664,6 +673,7 @@ class CommandCenter:
         )
         # F19 US4: bộ theo dõi kết nối, chỉ khi có địa chỉ dò. Vòng dò định kỳ do API chạy (``api/main.py``).
         self.monitor: ConnectivityMonitor | None = None
+        self.simulated_outage = False  # F19 T022: công tắc diễn tập, chỉ trong bộ nhớ; khởi động lại là tắt
         if s.mode_probe_url:
             self.connect_monitor(http_probe(s.mode_probe_url, s.mode_probe_timeout_s))
         self.durable = SessionKeeper(self)
@@ -701,18 +711,46 @@ class CommandCenter:
         failures: int | None = None,
         stable_s: float | None = None,
     ) -> ConnectivityMonitor:
-        """Gắn bộ theo dõi kết nối với một hàm dò (luật A5: kiểm thử và bản mô phỏng mất mạng truyền hàm dò giả)."""
+        """Gắn bộ theo dõi kết nối với một hàm dò (luật A5: kiểm thử truyền hàm dò giả). Khi công tắc diễn tập bật
+        (``set_simulated_outage``) thì nhịp dò coi như mất mạng và không gọi hàm dò thật."""
         s = self.settings
         self.monitor = ConnectivityMonitor(
             self.modes,
             self.mode_state,
-            probe,
+            lambda: not self.simulated_outage and probe(),
+            simulated=lambda: self.simulated_outage,
             clock=clock,
             failures=s.mode_probe_failures if failures is None else failures,
             stable_s=s.mode_upgrade_stable_min * 60 if stable_s is None else stable_s,
             on_suggestion=self._mode_suggestion,
         )
         return self.monitor
+
+    def set_simulated_outage(self, on: bool, actor: Actor) -> None:
+        """Mô phỏng mất mạng cho diễn tập (F19 T022): bộ theo dõi tự hạ OFFLINE sau đủ số nhịp lỗi, như khi rút cáp.
+
+        Không đổi chế độ trực tiếp và không bao giờ tự nâng. Đòi quyền nâng chế độ, vì người bật giữ được hệ thống ở
+        OFFLINE. Chỉ ở chế độ diễn tập (``rehearsal_mode``), để công tắc không hạ hệ thống đang trực.
+        """
+        with self.store.lock:
+            self.check_role("mode.raise", actor, None, "mô phỏng mất mạng")
+            if not self.rehearsal_mode:
+                raise SimulationRefusedError("Đang vận hành với dữ liệu thật: không mô phỏng mất mạng")
+            if on == self.simulated_outage:
+                return
+            self.ledger.append(  # ghi trước: ghi hỏng thì công tắc không đổi
+                actor_kind=actor.kind,
+                actor_id=actor.actor_id,
+                action="MODE:MO_PHONG",
+                incident_id=None,
+                payload={"on": on},
+                at=self.now(),
+            )
+            if on and self.monitor is None:  # laptop demo không đặt địa chỉ dò: không lời nào đi ra ngoài
+                self.connect_monitor(lambda: True)
+            self.simulated_outage = on
+        if self.monitor is not None:  # ngoài khóa kho: nhịp dò giữ khóa của bộ theo dõi rồi mới lấy khóa kho
+            self.monitor.reset_failures()
 
     def _mode_suggestion(self, value: bool) -> None:
         with self.store.lock:
@@ -725,9 +763,12 @@ class CommandCenter:
 
         ``mode`` là chế độ của bản chụp người gọi đã đọc, để nhãn và ghi chú cùng một lần đọc; bỏ trống thì đọc chế độ lúc chạy."""
         current = self.mode if mode is None else mode
+        notes = []
+        if self.simulated_outage:  # F19 T022: mọi chỗ hiện ghi chú đều thấy đây là mạng giả
+            notes.append("đang mô phỏng mất mạng (diễn tập)")
         if current != OperatingMode.OFFLINE and not self.extraction.has_cloud_client:
-            return "không có mô hình đám mây"
-        return ""
+            notes.append("không có mô hình đám mây")
+        return "; ".join(notes)
 
     def _start_session(self) -> None:
         """Trạng thái của một phiên vận hành: lập khi khởi động, lập lại khi làm mới dữ liệu demo.
@@ -1082,7 +1123,22 @@ class CommandCenter:
                 self._view(inc, detail=True, viewer=viewer), inc, self.store.messages, show_text=show_text
             )
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
-            view["ledger"] = [e.model_dump(mode="json") for e in entries]
+            view["ledger"] = [e.model_dump(mode="json") for e in entries if show_text or not desk_only(e)]
+            view["source_flags"] = [  # F10 AC-F10-14, AC-F10-19
+                {"kind": f.kind.value, "reports": len(f.report_ids), "report_ids": f.report_ids}
+                for f in inc.source_flags
+                if show_text or f.kind != SourceFlagKind.SO_TUNG_BAO_SAI
+            ]
+            tally = tally_sources(inc)  # F10 AC-F10-13: vì sao một tin không cộng nguồn
+            view["source_tally"] = {
+                "direct": tally.direct,
+                "indirect": tally.indirect,
+                "excluded": {
+                    report_id: why.value
+                    for report_id, why in tally.excluded.items()
+                    if show_text or why != SourceExclusion.BAO_SAI
+                },
+            }
             view["pending_review"] = incident_id in self.pending_reviews()
             view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
                 {"household_id": lk.household_id, "method": lk.method, "distance_m": lk.distance_m}
@@ -2238,7 +2294,7 @@ class CommandCenter:
             if msg is None or msg_id in self.store.msg_to_incident:
                 return  # dữ liệu demo vừa làm mới, hoặc chạy lại một tin đã có sự vụ (F03 T022)
             text = msg.text
-            decision = self.dedup.decide(req, text, self._open_incidents())
+            decision = self.dedup.decide(req, text, self._merge_candidates(msg_id), msg.address_hint)
             pairs = [c for c in decision.candidates if c.adjudicable] if decision.kind == MatchKind.CO else []
             if not pairs:
                 return
@@ -2309,6 +2365,11 @@ class CommandCenter:
     def _open_incidents(self) -> list[Incident]:
         return [i for i in self.store.incidents.values() if i.state != S.RESOLVED]
 
+    def _merge_candidates(self, msg_id: str) -> list[Incident]:
+        """Sự vụ đang mở mà tin này có thể thuộc về: trừ sự vụ của hộ khác khi tin là câu trả lời điểm danh."""
+        others = self.checkin.incidents_of_other_homes(msg_id)
+        return [i for i in self._open_incidents() if i.incident_id not in others]
+
     def _record_extraction(self, msg_id: str) -> ExtractedRequest:
         """Đầu chặng ghi (dưới khóa): nhận kết quả của ``step_extract`` và ghi ``EXTRACT`` vào nhật ký."""
         outcome = self._extracted.pop(msg_id)
@@ -2363,6 +2424,13 @@ class CommandCenter:
         req = self._record_extraction(msg_id)
         judged = self._judged.pop(msg_id, None)
         msg, now = self.store.messages[msg_id], self.now()
+        # F10 GĐ1: dấu vân tay để tin trùng chữ tính một người quan sát
+        req = req.model_copy(update={"text_fingerprint": text_fingerprint(msg.text)})
+        # F21 T024: ảnh được chuyển tiếp qua nhiều số không phải nhiều người tận mắt thấy
+        req = req.model_copy(update={"image_origins": self.images.origin_keys(msg_id)})
+        # F10: người gửi tự khai là người thân trên form thì tính gián tiếp, trừ khi lời nhắn nói chính họ gặp nạn
+        if msg.sender_kind == SenderKind.NGUOI_THAN and req.reporter_is_victim is not True:
+            req = req.model_copy(update={"sender_kind": SenderKind.NGUOI_THAN})
         if (
             known := self.store.msg_to_incident.get(msg_id)
         ) is not None:  # F03 T022: chạy lại một tin đã có sự vụ
@@ -2371,7 +2439,8 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        decision = self._apply_judgement(self.dedup.decide(req, msg.text, self._open_incidents()), judged)
+        decision = self.dedup.decide(req, msg.text, self._merge_candidates(msg_id), msg.address_hint)
+        decision = self._apply_judgement(decision, judged)
         match = decision.target if decision.kind == MatchKind.GOP else None
         if match is not None:
             inc = self.incident(match.incident_id)
@@ -2387,6 +2456,7 @@ class CommandCenter:
                 payload={"msg_id": msg_id, "score": match.score, "reasons": list(match.reasons)},
                 at=now,
             )
+            self._flag_sources(inc, req, now)  # trước khi xếp lại, để C tính theo nhãn mới
             self._after_new_info(inc, req)
             is_new = False
         else:
@@ -2398,8 +2468,9 @@ class CommandCenter:
                 self._walk(inc, [S.NEED_INFO], SYSTEM, why)
             else:
                 self._walk(inc, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, "sự vụ mới, chưa xác minh")
+            self._flag_sources(inc, req, now)
             is_new = True
-        self.dedup.remember(inc.incident_id, msg.text)
+        self.dedup.remember(inc.incident_id, msg.text, msg.address_hint)
         # F32 AC-F32-13: câu "Cần giúp" của một hộ đã có sự vụ mở khác thì gắn thêm cờ "cùng hộ"
         flags = (*decision.candidates, *self.checkin.household_flags(msg_id, inc.incident_id))
         self._flag_duplicates(inc, flags, msg_id, now)
@@ -2946,7 +3017,7 @@ class CommandCenter:
                 )
         held_p1 = decision.category == Priority.P1 and computed.category != Priority.P1
         inc.triage = decision
-        payload = self._triage_payload(decision, parts, risk)
+        payload = {**self._triage_payload(decision, parts, risk), "sources": _source_counts(inc)}
         if held_p1:
             payload["p1_held"] = {"recomputed": computed.category.value}
         self.ledger.append(
@@ -3082,6 +3153,7 @@ class CommandCenter:
             incident_id=inc.incident_id,
             payload={
                 **self._triage_payload(computed, parts, risk),
+                "sources": _source_counts(inc),
                 "from": old.category.value,
                 "trigger": "cham_lai_dinh_ky",
             },
@@ -3785,6 +3857,81 @@ class CommandCenter:
             self._emit(inc)
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
+    # ------------------------------------------------------------------ nhãn nguồn (F10 US5)
+    def _false_history_contacts(self) -> set[str]:
+        """Số liên lạc của các tin đã có khi lần gọi lại có thông tin gần nhất của sự vụ báo "sai thông tin"."""
+        out: set[str] = set()
+        for inc in self.store.incidents.values():
+            call = latest_informative_callback(inc)
+            if call is not None and call.callback_result == CallbackResult.SAI_THONG_TIN:
+                out |= {r.contact_ref for r in inc.requests if r.contact_ref and r.received_at <= call.at}
+        return out
+
+    def _live_incidents(self) -> list[Incident]:
+        """Sự vụ chưa bị gộp vào sự vụ khác: tin của sự vụ bị gộp đã nằm ở sự vụ giữ lại."""
+        return [i for i in self.store.incidents.values() if i.merged_into is None]
+
+    def _flag_sources(self, inc: Incident, req: ExtractedRequest, now: datetime) -> None:
+        """Tin vừa gắn vào sự vụ có làm lộ đợt "đồng loạt" hay đến từ số từng báo sai không (AC-F10-14, AC-F10-19).
+
+        Chỉ đổi số nguồn (và qua đó C). Không chặn số, không bỏ tin; mức không bao giờ hạ vì nhãn: ``_retriage`` giữ sàn
+        P1, còn C thấp chỉ đẩy sự vụ về người duyệt.
+        """
+        labels: dict[str, SourceExclusion] = {}
+        asked = (
+            self.checkin.link_of
+        )  # chính hệ thống đã hỏi các số này: trả lời giống nhau không phải tin dựng sẵn
+        if req.text_fingerprint:
+            history = [
+                r for other in self._live_incidents() for r in other.requests if asked(r.report_id) is None
+            ]
+            for report_id in burst_report_ids(
+                history,
+                req.text_fingerprint,
+                min_numbers=self.settings.credibility_burst_min_numbers,
+                window=timedelta(minutes=self.settings.credibility_burst_window_minutes),
+            ):
+                labels[report_id] = SourceExclusion.DONG_LOAT
+        if (
+            self.settings.credibility_false_report_flag
+            and req.contact_ref
+            and req.contact_ref in self._false_history_contacts()
+        ):
+            labels[req.report_id] = SourceExclusion.BAO_SAI
+        if not labels:
+            return
+        kinds = {
+            SourceExclusion.DONG_LOAT: SourceFlagKind.DONG_LOAT,
+            SourceExclusion.BAO_SAI: SourceFlagKind.SO_TUNG_BAO_SAI,
+        }
+        for other in self._live_incidents():
+            changed = False
+            for why, kind in kinds.items():
+                fresh = [
+                    r for r in other.report_ids if labels.get(r) == why and r not in other.excluded_reports
+                ]
+                if not fresh:
+                    continue
+                changed = True
+                other.excluded_reports = {**other.excluded_reports, **dict.fromkeys(fresh, why)}
+                other.source_flags = _merge_source_flags(
+                    other.source_flags, [SourceFlag(kind=kind, report_ids=fresh, at=now)]
+                )
+                self.ledger.append(
+                    actor_kind=ActorKind.SYSTEM,
+                    actor_id="dem-nguon",
+                    action="SOURCE_FLAG",
+                    incident_id=other.incident_id,
+                    payload={"kind": kind.value, "report_ids": fresh},
+                    at=now,
+                )
+            if not changed:
+                continue
+            other.independent_sources = count_sources(other)
+            # sự vụ đang nhận tin được xếp mức ở bước sau; sự vụ khác đã có mức thì xếp lại ngay
+            if other is not inc and other.triage is not None and other.state not in (S.RESOLVED, S.REJECTED):
+                self._retriage(other)
+
     # ------------------------------------------------------------------ gọi lại & ghim vị trí
     def record_callback(
         self,
@@ -3886,7 +4033,7 @@ class CommandCenter:
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
         """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
 
-        Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags`` (cờ số từng báo sai, F10 T043) chưa có: luôn rỗng.
+        Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags``: cờ nguồn của sự vụ (đồng loạt, số từng báo sai).
         """
         with self.store.lock:
             self.check_role("callback_queue.view", actor, None)
@@ -3914,7 +4061,7 @@ class CommandCenter:
                             "credibility": inc.credibility,
                             "waiting_minutes": waiting,
                             "verification": status.value,
-                            "flags": [],
+                            "flags": sorted({f.kind.value for f in inc.source_flags}),
                             # F16: người giữ mã phiếu báo "đã an toàn"; gọi lại xác nhận rồi mới đóng
                             "citizen_reported_safe_at": safe_at.isoformat() if safe_at else None,
                         },
@@ -3943,15 +4090,31 @@ class CommandCenter:
             moved = next(r for r in origin.requests if r.report_id == report_id)
             rest = [r for r in origin.requests if r.report_id != report_id]
             keep_location = origin.state in _DISPATCHING
+            moved_label = origin.excluded_reports.get(report_id)  # F10 GĐ1: đọc trước khi dựng lại sự vụ gốc
+            moved_flags = [
+                f.model_copy(update={"report_ids": [report_id]})
+                for f in origin.source_flags
+                if report_id in f.report_ids
+            ]
             rebuild_from_requests(origin, rest, now, keep_location=keep_location)
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
+            # đếm lại sau khi bỏ bằng chứng của tin vừa tách
+            origin.independent_sources = count_sources(origin)
             # Sự vụ kiểm tra hộ (F38) có yêu cầu không xuất phát từ tin nhắn: không có văn bản để gộp trùng
             self.dedup.rebuild(
                 origin.incident_id,
-                (m.text for r in rest if (m := self.store.messages.get(r.report_id)) is not None),
+                (
+                    (m.text, m.address_hint)
+                    for r in rest
+                    if (m := self.store.messages.get(r.report_id)) is not None
+                ),
             )
 
             new = new_incident(moved)
+            if moved_label is not None:
+                new.excluded_reports = {report_id: moved_label}
+                new.source_flags = moved_flags
+                new.independent_sources = count_sources(new)
             new.split_from = origin.incident_id
             new.ticket_code = self._new_ticket()
             self.store.incidents[new.incident_id] = new
@@ -3971,7 +4134,7 @@ class CommandCenter:
             else:
                 self._walk(new, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, why)
             if (split_msg := self.store.messages.get(report_id)) is not None:
-                self.dedup.remember(new.incident_id, split_msg.text)
+                self.dedup.remember(new.incident_id, split_msg.text, split_msg.address_hint)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
 
@@ -4054,13 +4217,15 @@ class CommandCenter:
             )
             now = self.now()
             moved = list(absorbed.report_ids)
+            kept.excluded_reports = {**kept.excluded_reports, **absorbed.excluded_reports}
+            kept.source_flags = _merge_source_flags(kept.source_flags, absorbed.source_flags)
             for req in absorbed.requests:
                 merge_into(kept, req, now)
                 self.store.msg_to_incident[req.report_id] = kept_id
                 if (
                     absorbed_msg := self.store.messages.get(req.report_id)
                 ) is not None:  # F38: sự vụ kiểm tra
-                    self.dedup.remember(kept_id, absorbed_msg.text)
+                    self.dedup.remember(kept_id, absorbed_msg.text, absorbed_msg.address_hint)
             kept.evidence = [
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
@@ -5875,6 +6040,7 @@ class CommandCenter:
                 )
                 raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
             self._clock = self._base_clock
+            self.simulated_outage = False  # diễn tập lại từ đầu thì không còn mạng giả
             self.store.reset(boot_id)
             self.checkpointer = clear_checkpoints(self.checkpointer)
             self.tracing.clear_flows()
@@ -6145,6 +6311,32 @@ def _answers_vi(answers: Mapping[str, Any] | None) -> str:
 
 # Sự vụ đang trong quá trình điều động: tách tin không đổi vị trí và đội của sự vụ gốc (F09 R5)
 _DISPATCHING = CommandCenter.DISPATCHING
+
+
+def _merge_source_flags(old: list[SourceFlag], new: list[SourceFlag]) -> list[SourceFlag]:
+    """Mỗi loại cờ một dòng trên sự vụ: gộp danh sách tin, giữ thời điểm gắn đầu tiên."""
+    out = {f.kind: f for f in old}
+    for f in new:
+        known = out.get(f.kind)
+        out[f.kind] = (
+            f
+            if known is None
+            else known.model_copy(
+                update={"report_ids": list(dict.fromkeys([*known.report_ids, *f.report_ids]))}
+            )
+        )
+    return list(out.values())
+
+
+def _source_counts(inc: Incident) -> dict[str, int]:
+    """Số nguồn ghi vào dòng ``TRIAGE`` (F10 T023): đọc lại được vì sao C ra như vậy."""
+    tally = tally_sources(inc)
+    return {"direct": tally.direct, "indirect": tally.indirect, "excluded": len(tally.excluded)}
+
+
+def desk_only(entry: DecisionLogEntry) -> bool:
+    """Dòng nhật ký chỉ bàn trực được thấy trong chi tiết sự vụ: cờ số từng báo sai (F10 research.md R-09)."""
+    return entry.action == "SOURCE_FLAG" and entry.payload.get("kind") == SourceFlagKind.SO_TUNG_BAO_SAI.value
 
 
 def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:

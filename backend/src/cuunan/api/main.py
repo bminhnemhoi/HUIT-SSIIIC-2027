@@ -54,6 +54,7 @@ from cuunan.api.schemas import (
     ReplayIn,
     ReplaySeekIn,
     ReportApproveIn,
+    SimulateOutageRequest,
     SplitIn,
     TeamUpdateIn,
     TicketReceiptOut,
@@ -94,7 +95,9 @@ from cuunan.service.center import (
     PlanDecidedError,
     PlanDecision,
     ReviewDecision,
+    SimulationRefusedError,
     TeamActionError,
+    desk_only,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import plan_view
@@ -175,10 +178,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.tick_interval_s > 0
         else None
     )
-    app.state.prober = prober = (
-        asyncio.create_task(_probe_forever(center, settings.mode_probe_interval_s), name="cuunan-mode-probe")
-        if center.monitor is not None
-        else None
+    # luôn chạy: công tắc diễn tập (F19 T022) có thể gắn bộ theo dõi sau khi khởi động; chưa có thì mỗi nhịp bỏ qua
+    app.state.prober = prober = asyncio.create_task(
+        _probe_forever(center, settings.mode_probe_interval_s), name="cuunan-mode-probe"
     )
     # F03 FR-009: tin mà lần chạy trước nhận rồi chưa kịp dựng sự vụ. Ở luồng riêng vì có thể phải gọi mô hình.
     resuming = asyncio.create_task(asyncio.to_thread(center.resume_interrupted), name="cuunan-resume")
@@ -291,6 +293,11 @@ async def _role_denied(_: Request, exc: RoleDeniedError) -> Response:
     """Sai vai theo ma trận quyền (F26 ``contracts/auth-api.md``): thông báo nêu vai cần có, kèm mã thao tác."""
     body = {"detail": str(exc), "op": exc.op}
     return Response(json.dumps(body, ensure_ascii=False), status_code=403, media_type="application/json")
+
+
+@app.exception_handler(SimulationRefusedError)
+async def _simulation_refused(_: Request, exc: SimulationRefusedError) -> Response:
+    return JSONResponse({"detail": str(exc), "message_vi": str(exc)}, status_code=409)
 
 
 @app.exception_handler(ModeConflictError)
@@ -453,6 +460,7 @@ def _mode_view(center: CommandCenter) -> dict[str, Any]:
         "kind": snap.kind,
         "reason": snap.reason,
         "upgrade_suggested": snap.upgrade_suggested,
+        "simulated_outage": center.simulated_outage,  # F19 T022: giao diện ghi "mô phỏng" khi True
         # Cho giao diện biết hiện công tắc với vai nào; quyền thật vẫn do POL-013 quyết ở POST.
         "allowed": {
             "ha": [r.value for r in enums.Role if r in pol_013_mode_change.LOWER_ROLES],
@@ -474,6 +482,16 @@ def change_mode(body: ModeChangeRequest, center: CenterDep, actor: ActorDep) -> 
     return _mode_view(center)
 
 
+@app.post(
+    "/api/mode/simulate-outage",
+    dependencies=[Depends(require("mode.raise", action_vi="mô phỏng mất mạng"))],
+)
+def simulate_outage(body: SimulateOutageRequest, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
+    """Công tắc diễn tập mất mạng (F19 T022): chỉ với dữ liệu tổng hợp; hạ chế độ vẫn qua bộ theo dõi và POL-013."""
+    center.set_simulated_outage(body.on, actor)
+    return _mode_view(center)
+
+
 @app.get("/api/meta")
 def meta(center: CenterDep) -> dict[str, Any]:
     """Từ vựng cho giao diện: mã trạng thái, nhóm, trọng số công thức và ngưỡng xếp mức đang chạy (minh bạch)."""
@@ -489,6 +507,10 @@ def meta(center: CenterDep) -> dict[str, Any]:
         "callback_results": [c.value for c in enums.CallbackResult],
         "urgency_weights": WEIGHTS,
         "credibility_weights": CREDIBILITY_WEIGHTS,  # F10 T048: công thức C công khai
+        "burst_threshold": {  # F10 T048: ngưỡng "đồng loạt" công khai
+            "min_numbers": s.credibility_burst_min_numbers,
+            "window_minutes": s.credibility_burst_window_minutes,
+        },
         "criteria_vi": CRITERIA_VI,
         "triage_thresholds": {
             "theta1": s.triage_theta1,
@@ -663,9 +685,12 @@ def incidents(
 @app.get("/api/incidents/{incident_id}", dependencies=[Depends(require("incident.read", read=True))])
 def incident(incident_id: str, center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
     # Nguyên văn tin (đã che số) chỉ cho bàn trực; vai đội hay quản trị không thấy địa chỉ thô (F15 FR-006, AC-F15-03).
-    # Thiếu header danh tính là bàn trực GĐ0 trên web (chưa đăng nhập tới F26), giữ như cũ.
-    desk = viewer.role is None or viewer.role in (enums.Role.TRUC_XA, enums.Role.CHI_HUY)
-    return center.incident_detail(incident_id, viewer.actor_id, show_text=desk)
+    return center.incident_detail(incident_id, viewer.actor_id, show_text=_is_desk(viewer))
+
+
+def _is_desk(viewer: Actor) -> bool:
+    """Bàn trực và chỉ huy. Thiếu header danh tính là bàn trực GĐ0 trên web (chưa đăng nhập tới F26), giữ như cũ."""
+    return viewer.role is None or viewer.role in (enums.Role.TRUC_XA, enums.Role.CHI_HUY)
 
 
 # ------------------------------------------------------------------ F21: ảnh kèm tin (contracts/image-api.md)
@@ -1120,6 +1145,8 @@ def ledger(
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
+    if not _is_desk(viewer):  # F10 research.md R-09
+        entries = [e for e in entries if not desk_only(e)]
     return [e.model_dump(mode="json") for e in entries[-limit:]]
 
 

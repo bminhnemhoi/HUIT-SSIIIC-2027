@@ -126,6 +126,8 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
   - Khi chỉ có nguồn gián tiếp, thành phần nguồn tối đa 0,6, tức mức của hai nguồn.
 - **Đồng loạt** (T024): từ 3 số chưa từng gửi tin trong đợt, cùng dấu vân tay, trong 10 phút [Mục tiêu]. Đây là ngưỡng
   đặt tay. Tin mang nhãn không cộng nguồn, nhưng vẫn ở hàng đợi.
+  - Dấu vân tay chỉ lấy từ lời của người gửi (F09 research.md R2b): ba hộ cùng bấm các nút của biểu mẫu là ba nguồn thật.
+  - Câu trả lời điểm danh (F32) không tính vào đợt: chính hệ thống đã hỏi các số đó.
 
 ## R-09. Cờ "số từng báo sai" và dữ liệu cá nhân (GĐ1)
 

@@ -8,6 +8,7 @@ import { isOutOfArea } from "@/components/map/geo";
 import { communeKey } from "@/lib/address";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
+import { withPinned } from "@/lib/queue-range";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { CommuneFilter } from "./commune-filter";
 import { PriorityGlyph, SourceLabels } from "./marks";
@@ -367,12 +368,7 @@ export const Queue = memo(function Queue({
     // `<ul>` có p-2 (8px trên + 8px dưới) nằm trong chiều cao cuộn mà `getSize()` đo được. Trừ 16px ở mép cuối để
     // `scrollToIndex` đặt dòng sát mép vào trong vùng nội dung thật, không bị phần đệm dưới che mất mấy pixel.
     scrollPaddingEnd: 16,
-    rangeExtractor: (range) => {
-      const indexes = defaultRangeExtractor(range);
-      const extra = [0, selectedIndex].filter((i) => i >= 0 && i < rows.length && !indexes.includes(i));
-      if (!extra.length) return indexes;
-      return [...indexes, ...extra].sort((a, b) => a - b);
-    },
+    rangeExtractor: (range) => withPinned(defaultRangeExtractor(range), [0, selectedIndex], rows.length),
   });
   const selectedIndexRef = useRef(selectedIndex);
   selectedIndexRef.current = selectedIndex;
