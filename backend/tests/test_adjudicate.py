@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import sys
 import threading
 import time
+from pathlib import Path
 
 import pytest
+import yaml
 from pydantic import SecretStr
 
 from cuunan.config import OperatingMode
@@ -15,6 +19,7 @@ from cuunan.fusion.adjudicate import Adjudication, PairVerdict, SameHousehold, a
 from cuunan.service import CommandCenter
 from tests.test_center_flow import BORDER_FIRST, BORDER_SECOND
 
+ROOT = Path(__file__).resolve().parents[2]
 GOOD = {"same_household": "CO", "quotes_a": [], "quotes_b": []}
 
 
@@ -278,3 +283,38 @@ def test_quotes_match_whatever_the_accents():
 def test_rules_can_never_sign_a_verdict():
     with pytest.raises(ValueError, match="live"):
         PairVerdict(same_household=SameHousehold.KHONG, model_version="m", source=ResultSource.RULES)
+
+
+# --- T041: bộ ca eval/cases/gop-trung.yaml --------------------------------------------------------------------------
+
+
+def _eval_module(name: str):
+    spec = importlib.util.spec_from_file_location(f"eval_{name}", ROOT / "eval" / f"{name}.py")
+    assert spec is not None
+    assert spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod  # dataclass cần tìm được mô-đun của nó
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_pair_eval_cases_pass_the_gate_without_a_model():
+    cases = yaml.safe_load((ROOT / "eval" / "cases" / "gop-trung.yaml").read_text(encoding="utf-8"))
+    assert len(cases) >= 6
+    provider, grader = _eval_module("provider_dedup"), _eval_module("grade_dedup")
+    outcomes = set()
+    for case in cases:
+        result = provider.run_pair_case(case["vars"])
+        ok, _, reason = grader.grade_pair_result(result, case["vars"])
+        assert ok, f"{case['description']}: {reason}"
+        outcomes.add(result["outcome"])
+    assert outcomes == {"gop", "giu_co"}
+
+
+def test_pair_grader_fails_only_a_wrong_merge():
+    grade = _eval_module("grade_dedup").grade_pair_result
+    model = {"simulated": False, "verdict": "CO", "fault": None}
+    assert grade({**model, "outcome": "gop"}, {"same_household": "KHONG"})[0] is False
+    assert grade({**model, "outcome": "giu_co"}, {"same_household": "KHONG"})[0] is True
+    assert grade({**model, "outcome": "giu_co"}, {"same_household": "CO"})[:2] == (True, 0.5)
+    assert grade({**model, "outcome": "gop"}, {"same_household": "CO"})[:2] == (True, 1.0)

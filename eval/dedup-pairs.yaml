@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Đánh giá bước phân xử cặp vùng biên (F09 T041) trên 8 cặp tổng hợp (tập phát triển, không phải số giữ riêng).
+# Lượt "gia-lap" kiểm cổng cấu trúc và trích dẫn, không cần mô hình. Lượt "ollama" chấm mô hình trên máy: gộp nhầm là hỏng.
+#
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/dedup-pairs.yaml
+description: "[Tên dự án] — phân xử cặp vùng biên (tập phát triển: không phải số giữ riêng)"
+
+prompts:
+  - "{{ text_a }}\n---\n{{ text_b }}"
+
+providers:
+  - id: file://provider_dedup.py
+    label: gia-lap (khong LLM)
+    config:
+      llm_provider: none
+  - id: file://provider_dedup.py
+    label: ollama (cuc bo)
+    config:
+      llm_provider: ollama
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://grade_dedup.py
+
+tests:
+  - file://cases/gop-trung.yaml
