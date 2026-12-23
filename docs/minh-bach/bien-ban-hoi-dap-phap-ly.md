@@ -38,7 +38,7 @@ Câu 5 đến 14 của mục 12 không hỏi về pháp lý: kỹ thuật, chi p
 
 ## Việc mới
 
-- **T072** (Vai A): quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân. Claude đã soạn bản nháp `quy-trinh-su-co.md` ngày 23/12/2026; chờ Vai A duyệt.
+- **T072** (Vai A): quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân. Claude soạn `quy-trinh-su-co.md` ngày 23/12/2026; Vai A duyệt như bản nháp cùng ngày, qua câu hỏi.
   - Ai phát hiện, ai tạm dừng tự động hóa (POL-024), ai báo ai.
   - Thông báo cơ quan có thẩm quyền theo Luật 134/2025/QH15 Điều 12 khoản 2.
   - Thông báo vi phạm dữ liệu cá nhân trong 72 giờ theo Luật 91/2025/QH15 Điều 23 khoản 1.

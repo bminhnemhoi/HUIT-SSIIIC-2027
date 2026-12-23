@@ -2,8 +2,8 @@
 
 Claude soạn ngày 23/12/2026.
 
-**Đã duyệt:** Vai A chọn "làm kênh trong hệ thống" ngày 23/12/2026, qua câu hỏi. Câu chữ tin xác nhận `PHAN_ANH_DA_NHAN`
-chưa duyệt.
+**Đã duyệt:** Vai A chọn "làm kênh trong hệ thống" ngày 23/12/2026, qua câu hỏi. Cùng ngày, cũng qua câu hỏi, Vai A
+duyệt câu chữ tin xác nhận `PHAN_ANH_DA_NHAN` (bản 2), hạn 10 ngày cho `phan_anh` và thời hạn giữ phản ánh 12 tháng.
 
 **Căn cứ:**
 - Luật 91/2025/QH15:
@@ -108,7 +108,7 @@ sớm hơn.
 | `han_che` | yêu cầu hạn chế xử lý | 15 ngày | NĐ 356 Điều 5 khoản 2 (thứ cấp); thường đóng `khong_ap_dung_dieu_19` |
 | `phan_doi` | phản đối xử lý | 15 ngày | như trên |
 | `xoa` | yêu cầu xóa | 20 ngày | NĐ 356 Điều 5 khoản 4 (thứ cấp); thường đóng `khong_ap_dung_dieu_19` |
-| `phan_anh` | phản ánh, kiến nghị khác | 10 ngày | đề xuất của Claude, NĐ 356 phần đã đọc không nêu; Vai A chưa duyệt |
+| `phan_anh` | phản ánh, kiến nghị khác | 10 ngày | đề xuất của Claude, NĐ 356 phần đã đọc không nêu; Vai A duyệt 23/12/2026 |
 
 ## 5. Nhật ký quyết định
 

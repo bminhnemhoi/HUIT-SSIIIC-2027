@@ -1,7 +1,8 @@
-# Quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân: bản nháp
+# Quy trình xử lý sự cố AI và sự cố dữ liệu cá nhân
 
-> Claude soạn ngày 23/12/2026 cho F28 T072. **Vai A chưa duyệt.** Mốc thời gian nội bộ trong bảng là đề xuất. Mốc 72 giờ
-> là của luật. Quy trình áp dụng khi Kairos chạy thí điểm với một Ban Chỉ huy thật. Demo dùng dữ liệu tổng hợp nên không
+> Claude soạn ngày 23/12/2026 cho F28 T072. **Vai A duyệt như bản nháp ngày 23/12/2026, qua câu hỏi**, gồm các mốc nội bộ
+> trong bảng và mốc 72 giờ báo sự cố AI nghiêm trọng. Mốc 72 giờ thông báo vi phạm dữ liệu cá nhân là của luật. Cách hiểu
+> "sự cố nghiêm trọng" dưới đây vẫn chờ Chính phủ quy định ngưỡng. Quy trình áp dụng khi Kairos chạy thí điểm với một Ban Chỉ huy thật. Demo dùng dữ liệu tổng hợp nên không
 > phát sinh nghĩa vụ báo cáo.
 
 ## Căn cứ
@@ -21,7 +22,7 @@ Claude đã đọc toàn văn hai điều luật dưới đây; Vai A chưa tự
     thì báo ngay cho bên kiểm soát;
   - khoản 2: bên kiểm soát lập biên bản xác nhận vi phạm và phối hợp xử lý.
 
-Vai trò theo `tu-phan-loai-ai.md`, mục "Phạm vi và vai trò" (giả định khi thí điểm, chờ Vai A):
+Vai trò theo `tu-phan-loai-ai.md`, mục "Phạm vi và vai trò" (giả định khi thí điểm; Vai A duyệt quy trình với giả định này):
 - đội phát triển Kairos là nhà phát triển, nhà cung cấp, và bên xử lý dữ liệu cá nhân theo hợp đồng;
 - Ban Chỉ huy dùng Kairos là bên triển khai, và là bên kiểm soát dữ liệu cá nhân.
 
@@ -35,7 +36,7 @@ Vai trò theo `tu-phan-loai-ai.md`, mục "Phạm vi và vai trò" (giả địn
   Một đề xuất sai đơn lẻ mà người duyệt đã sửa thì chưa phải sự cố: đó là việc hằng ngày của bàn trực, và lần sửa nằm
   trong nhật ký.
 - **Sự cố nghiêm trọng** (Luật 134 Điều 12 khoản 2): sự cố đã hoặc có thể làm chậm cứu một người đang nguy hiểm tính
-  mạng. Luật chưa định nghĩa ngưỡng này; Chính phủ sẽ quy định (Điều 12 khoản 5). Đây là cách hiểu của bản nháp.
+  mạng. Luật chưa định nghĩa ngưỡng này; Chính phủ sẽ quy định (Điều 12 khoản 5). Đây là cách hiểu của quy trình, chờ văn bản đó.
 - **Vi phạm dữ liệu cá nhân:** số điện thoại, tên, vị trí của người dân bị lộ, bị gửi ra ngoài trái `dpia.md`, mục
   "Luồng dữ liệu ra ngoài", hoặc bị dùng sai mục đích (Luật 91 Điều 23 khoản 3).
 
@@ -51,7 +52,7 @@ Vai trò theo `tu-phan-loai-ai.md`, mục "Phạm vi và vai trò" (giả địn
 | Báo đội phát triển (bên triển khai báo nhà cung cấp) | người chỉ huy | điện thoại và văn bản tới đầu mối kỹ thuật của đội phát triển ghi trong biên bản bàn giao thí điểm | trong 24 giờ kể từ khi phát hiện | không dựa vào chức năng |
 | Đội phát triển báo Ban Chỉ huy khi chính đội phát hiện vi phạm dữ liệu cá nhân (bên xử lý báo bên kiểm soát, Luật 91 Điều 23 khoản 1) | đội phát triển | điện thoại tới người chỉ huy, sau đó văn bản | ngay khi phát hiện, để Ban Chỉ huy còn trọn 72 giờ | không dựa vào chức năng |
 | Khắc phục kỹ thuật: sửa, tạm dừng hẳn hoặc thu hồi phiên bản | đội phát triển | bản sửa đi kèm kiểm thử hồi quy tái hiện lỗi; phiên bản mới ghi vào nhật ký như mọi lần đổi luật | bắt đầu ngay khi nhận báo; sự cố nghiêm trọng thì giữ tự động hóa dừng cho tới khi có bản sửa | không dựa vào chức năng |
-| Báo cơ quan có thẩm quyền về sự cố AI nghiêm trọng (Luật 134 Điều 12 khoản 2 điểm a) | đội phát triển (nhà cung cấp), với xác nhận của Ban Chỉ huy (bên triển khai) | cổng thông tin điện tử một cửa về trí tuệ nhân tạo (Điều 12 khoản 4) | luật ghi "khẩn trương", chưa có số giờ; bản nháp đề xuất trong 72 giờ cho trùng mốc dữ liệu cá nhân | không dựa vào chức năng |
+| Báo cơ quan có thẩm quyền về sự cố AI nghiêm trọng (Luật 134 Điều 12 khoản 2 điểm a) | đội phát triển (nhà cung cấp), với xác nhận của Ban Chỉ huy (bên triển khai) | cổng thông tin điện tử một cửa về trí tuệ nhân tạo (Điều 12 khoản 4) | trong 72 giờ kể từ khi phát hiện (luật ghi "khẩn trương", chưa có số giờ; Vai A chọn 72 giờ cho trùng mốc dữ liệu cá nhân) | không dựa vào chức năng |
 | Lập biên bản xác nhận vi phạm dữ liệu cá nhân (Luật 91 Điều 23 khoản 2) | người chỉ huy (bên kiểm soát), đội phát triển phối hợp | văn bản; ghi thời điểm phát hiện, dữ liệu bị ảnh hưởng, số người, biện pháp đã làm | trước khi gửi thông báo vi phạm | không dựa vào chức năng |
 | Thông báo vi phạm dữ liệu cá nhân cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân (Luật 91 Điều 23 khoản 1) | người chỉ huy (bên kiểm soát) | theo mẫu và kênh của nghị định hướng dẫn (Điều 23 khoản 5; NĐ 356/2025/NĐ-CP, Claude chưa đọc) | chậm nhất 72 giờ kể từ khi phát hiện | không dựa vào chức năng |
 | Bật lại tự động hóa | chỉ người chỉ huy (POL-024); hệ thống, mô hình, cán bộ trực, quản trị đều không bật được | nút bật lại, ghi lý do; tin tồn đọng giữ nguyên quyết định người đã ra | sau khi nguyên nhân rõ và đã có bản sửa hoặc biện pháp tạm | `backend/tests/test_human_review.py::test_only_commander_resumes_automation` |

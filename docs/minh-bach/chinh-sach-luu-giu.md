@@ -1,9 +1,9 @@
 # Chính sách lưu giữ dữ liệu: bản nháp
 
 Bản nháp cho F28 T043 (AC-F28-16, FR-014). Claude soạn ngày 23/12/2026 theo F28 research.md R8, và đối chiếu với mã
-trên `feat/khung-du-an` cùng ngày. **Vai A (Minh) duyệt ngày 23/12/2026 bốn thời hạn:** 30 ngày sau khi đóng sự vụ cho
-tin gốc, kho dữ liệu cá nhân và âm thanh tin thoại; 12 tháng cho nhật ký quyết định (F28 research.md, câu hỏi 1). Các
-thời hạn còn lại chưa duyệt. Mọi thời hạn vẫn mang nhãn `[Mục tiêu]` tới khi mã tự xóa hay ẩn danh đúng hạn.
+trên `feat/khung-du-an` cùng ngày. **Vai A duyệt ngày 23/12/2026 năm thời hạn:** 30 ngày sau khi đóng sự vụ cho
+tin gốc, kho dữ liệu cá nhân và âm thanh tin thoại; 12 tháng cho nhật ký quyết định (F28 research.md, câu hỏi 1) và
+12 tháng cho phản ánh về dữ liệu cá nhân (F28 T073). Các thời hạn còn lại chưa duyệt. Mọi thời hạn vẫn mang nhãn `[Mục tiêu]` tới khi mã tự xóa hay ẩn danh đúng hạn.
 
 ## Nguyên tắc
 
@@ -30,7 +30,7 @@ thời hạn còn lại chưa duyệt. Mọi thời hạn vẫn mang nhãn `[M�
 | Tài khoản người dùng | `<state_dir>/accounts.json` (F26), ngoài kho mã | tới khi người dùng thôi nhiệm vụ, cộng 30 ngày [Mục tiêu] | khóa tài khoản (cờ `disabled`), rồi xóa dòng tài khoản khi hết hạn; nhật ký giữ mã người dùng theo hạn của nhật ký | máy chủ từ chối tài khoản có `disabled`; lệnh `cuunan-account` chưa có thao tác khóa hay xóa, phải sửa tệp bằng tay | chưa thực thi (F26) |
 | Âm thanh tin thoại | bộ nhớ (`backend/src/cuunan/store/audio.py`); bảng `pii.audio` của lược đồ thí điểm | 30 ngày sau khi đóng sự vụ [Mục tiêu]; Vai A duyệt 23/12/2026 | xóa byte âm thanh, giữ mã băm để đối chiếu | `AudioStore.purge` và `due_for_purge` đã có; chưa có tác vụ gọi định kỳ | thực thi một phần (F20) |
 | Phiên đăng nhập | cookie ký ở trình duyệt (F26) | 8 giờ (`session_ttl_h`) [Mục tiêu] | phiên hết hạn thì máy chủ từ chối | `backend/src/cuunan/auth/sessions.py` | đã thực thi |
-| Phản ánh về dữ liệu cá nhân (F28 T073: chữ phản ánh đã che số, loại yêu cầu, kết quả, ghi chú) | bộ nhớ; `<state_dir>/store.sqlite`, phần `data_requests` | 12 tháng sau khi đóng phản ánh [Mục tiêu]; Claude đề xuất 23/12/2026, Vai A chưa duyệt | xóa dòng; nhật ký chỉ giữ mã phản ánh, loại, kết quả, không có chữ hay số | chưa có: cần việc định kỳ như các dòng trên | chưa thực thi |
+| Phản ánh về dữ liệu cá nhân (F28 T073: chữ phản ánh đã che số, loại yêu cầu, kết quả, ghi chú) | bộ nhớ; `<state_dir>/store.sqlite`, phần `data_requests` | 12 tháng sau khi đóng phản ánh [Mục tiêu]; Claude đề xuất, Vai A duyệt 23/12/2026 | xóa dòng; nhật ký chỉ giữ mã phản ánh, loại, kết quả, không có chữ hay số | chưa có: cần việc định kỳ như các dòng trên | chưa thực thi |
 
 Ba dòng cuối không thuộc tám loại bắt buộc. Hai dòng đầu trong số đó được ghi vì có thời hạn hoặc cơ chế xóa đã có trong mã; dòng phản ánh được ghi vì kênh phản ánh giữ dữ liệu cá nhân (F28 T073).
 
