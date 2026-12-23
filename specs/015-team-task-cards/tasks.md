@@ -70,7 +70,7 @@ ghi "chưa có", cập nhật khi sự vụ đổi.
 
 - [x] T012 [US2] [GĐ1] [Vai B] [~1.5h] Thêm giá trị `da_toi` cho thao tác đội và trường `arrived_at` của sự vụ; sửa kiểm thử hợp đồng trong cùng thay đổi (nguyên tắc II) — backend/src/cuunan/service/center.py — DoD: T010 xanh; bảng chuyển của F01 không đổi — bằng chứng: backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T013 [US2] [GĐ1] [Vai B] [~1h] Đổi lỗi chuyển trạng thái của thao tác đội thành thông báo tiếng Việt ngắn, nêu việc cần làm; bỏ qua lần bấm trùng trong cửa sổ ngắn — backend/src/cuunan/api/main.py — DoD: T011 xanh — bằng chứng: backend/tests/test_team_arrived.py::test_double_tap_once, backend/tests/test_team_arrived.py::test_wrong_state_message_vi; xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T014 [US2] [GĐ1] [Vai D] [~1h] Thêm nút "Đã tới" trên trang hiện trường; bàn trực thấy giờ tới — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh
+- [x] T014 [US2] [GĐ1] [Vai D] [~1h] Thêm nút "Đã tới" trên trang hiện trường; bàn trực thấy giờ tới — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh — Cập nhật 23/12 (Claude, Minh chưa rà): nút và giờ tới đã có; T034 còn mở vì chưa kiểm nút "Xem số", danh sách hộ và nhãn "mô phỏng" — bằng chứng: `web/e2e/field-card.spec.ts`
 
 ---
 

@@ -524,7 +524,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 |---|---|---|---|
 | AC-F14-01 | Đạt | `backend/tests/test_dispatch.py::test_ten_incidents_four_teams_p1_first_within_budget`; `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F14-02 | Đạt | `backend/tests/test_dispatch_approval.py::test_blocked_approval_has_no_side_effect`; `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F14-03 | Một phần | `backend/tests/test_dispatch_edit.py::test_commander_swaps_team_then_approves` (cập nhật 23/12, Claude, Minh chưa rà) | T022: nút đổi đội trên màn điều động |
+| AC-F14-03 | Một phần | `backend/tests/test_dispatch_edit.py::test_commander_swaps_team_then_approves` (cập nhật 23/12, Claude, Minh chưa rà) | T019: chưa có kiểm thử trình duyệt; màn đổi đội đã có mã (`web/src/components/console/team-swap.tsx`) |
 | AC-F14-04 | Một phần | `backend/tests/test_dispatch_area.py::test_p1_without_team_listed_with_reason`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nhìn trên bàn trực |
 | AC-F14-05 | Đạt | `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F14-06 | Một phần | `backend/tests/test_dispatch_area.py::test_out_of_area_incident_never_assigned`; `backend/tests/test_dispatch_area.py::test_beyond_reach_incident_never_assigned` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nhìn trên bàn trực |
@@ -540,8 +540,8 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F14-16 | Một phần | `backend/tests/test_dispatch_matrix.py::test_road_table_used_and_versioned`; `backend/tests/test_dispatch_matrix.py::test_missing_point_falls_back_to_estimate` (cập nhật 23/12, Claude, Minh chưa rà) | T028: chưa có bảng thời gian theo đường của S1 |
 | AC-F14-17 | Chưa | — | T030, T031, T032, T034 |
 | AC-F14-18 | Chưa | — | T030, T033 |
-| AC-F14-19 | Một phần | `backend/tests/test_escalation.py::test_commander_escalates_and_returns_the_incident_to_the_commune_queue`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` (cập nhật 23/12, Claude, Minh chưa rà) | T040: nút trên màn điều động |
-| AC-F14-20 | Một phần | `backend/tests/test_dispatch_handover.py::test_handover_card_never_auto_calls` (cập nhật 23/12, Claude, Minh chưa rà) | T038: duyệt bảng nơi chuyển; T040: thẻ trên màn điều động |
+| AC-F14-19 | Một phần | `backend/tests/test_escalation.py::test_commander_escalates_and_returns_the_incident_to_the_commune_queue`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` (cập nhật 23/12, Claude, Minh chưa rà) | T040: màn điều động đã có mã (`e711de4`), chưa có kiểm thử trình duyệt |
+| AC-F14-20 | Một phần | `backend/tests/test_dispatch_handover.py::test_handover_card_never_auto_calls` (cập nhật 23/12, Claude, Minh chưa rà) | T038: duyệt bảng nơi chuyển; T040: thẻ đã có mã (`e711de4`), chưa có kiểm thử trình duyệt |
 
 Ghi chú đối chiếu (đọc mã và kiểm thử ở commit f79e2cc; không chạy bộ kiểm thử trên máy này):
 

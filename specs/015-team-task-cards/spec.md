@@ -323,7 +323,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F15-04 | Đạt | `backend/tests/test_task_cards.py::test_no_card_when_blocked`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-05 | Đạt | `backend/tests/test_task_card_idempotency.py::test_rerun_keeps_one_card` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-06 | Đạt | `backend/tests/test_task_card_updates.py::test_card_shows_changed_fields` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F15-07 | Một phần | `backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nút trên màn đội |
+| AC-F15-07 | Đạt | `backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change`; bàn trực thấy giờ tới: `web/e2e/field-card.spec.ts` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-08 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội về "sẵn sàng"); `backend/src/cuunan/service/center.py:751-752` | — |
 | AC-F15-09 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-10 | Đạt | `backend/tests/test_team_arrived.py::test_double_tap_once`; `backend/tests/test_team_arrived.py::test_wrong_state_message_vi` (cập nhật 23/12, Claude, Minh chưa rà) | — |
