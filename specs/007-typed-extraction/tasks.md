@@ -28,7 +28,7 @@ Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backe
 
 **Mục đích**: lấy mốc phát lại S1 chỉ bằng quy tắc để so với bộ đệm sau này.
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Ghi số đo phát lại S1 chỉ bằng quy tắc làm mốc so sánh — specs/007-typed-extraction/research.md — DoD: bảng R-07 có p1_recall, incident_p1_recall, extraction_sources, ngày và commit; ghi rõ "tập phát triển"
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Ghi số đo phát lại S1 chỉ bằng quy tắc làm mốc so sánh — specs/007-typed-extraction/research.md — DoD: bảng R-07 có p1_recall, incident_p1_recall, extraction_sources, ngày và commit; ghi rõ "tập phát triển" — Cập nhật 23/12 (Claude, Minh chưa rà): đo bù trên commit `f79e2cc` — bằng chứng: research.md R-07
 
 ---
 
@@ -179,9 +179,9 @@ từng trường; gợi ý địa chỉ phải có căn cứ.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T048 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo AI cho F07 GĐ0, mô hình dùng làm nóng bộ đệm và giấy phép trọng số mô hình — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 ghi mô hình và digest, giấy phép đối chiếu thẻ mô hình, không thêm gói mới
+- [x] T048 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo AI cho F07 GĐ0, mô hình dùng làm nóng bộ đệm và giấy phép trọng số mô hình — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 ghi mô hình và digest, giấy phép đối chiếu thẻ mô hình, không thêm gói mới — Cập nhật 23/12 (Claude, Minh chưa rà): mục 4.1 ghi `qwen3:1.7b`, digest và Apache-2.0; thẻ mô hình Qwen/Qwen3-1.7B trên Hugging Face ghi cùng giấy phép (đối chiếu 23/12, bản `70d244cc`) — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T049 [GĐ0] [Vai E] [~1h] Chạy kiểm chứng quickstart ở chế độ OFFLINE trên laptop demo, rút mạng — specs/007-typed-extraction/quickstart.md — DoD: bước 1 và 4 đạt; tình trạng hệ thống hiện đúng mô hình đã làm nóng và số mục khớp R-04
-- [ ] T050 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau khối GĐ0 — specs/007-typed-extraction/spec.md — DoD: mỗi AC đổi trạng thái có bằng chứng kiểm thử; python tools/check_specs.py --strict specs/007-typed-extraction không lỗi
+- [x] T050 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau khối GĐ0 — specs/007-typed-extraction/spec.md — DoD: mỗi AC đổi trạng thái có bằng chứng kiểm thử; python tools/check_specs.py --strict specs/007-typed-extraction không lỗi — Cập nhật 23/12 (Claude, Minh chưa rà): 14 dòng đối chiếu lại, mọi kiểm thử được trích chạy lại đều xanh — bằng chứng: spec.md mục Hiện trạng
 
 ---
 

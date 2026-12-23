@@ -32,7 +32,7 @@ Kiểm thử ghi "khóa hành vi" là kiểm thử cho hành vi đã đúng tron
 thời gian trực tuyến cho đội đường bộ là phần đang làm — nhánh feat/goong-geo. F23 không làm lại; mọi việc GĐ1 chạm
 `backend/src/cuunan/geo/matrix.py` chờ nhánh đó gộp. Nhãn "ma trận tính sẵn" ở màn điều động do F14 sửa ở GĐ0.
 
-- [ ] T001 [GĐ0] [Vai A] [~0.5h] Khai báo dùng AI cho bản nháp spec, plan và tasks của F23 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F23 ghi công cụ AI, phạm vi và người rà; không thêm phụ thuộc mới
+- [x] T001 [GĐ0] [Vai A] [~0.5h] Khai báo dùng AI cho bản nháp spec, plan và tasks của F23 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F23 ghi công cụ AI, phạm vi và người rà; không thêm phụ thuộc mới — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F23 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 
 ---
 

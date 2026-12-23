@@ -513,7 +513,9 @@ F10 không gửi tin ra ngoài, không chặn số, không giao đội. Các hà
   7. Dữ liệu khách quan có được cộng vào số nguồn độc lập ngoài thành phần khớp hiểm họa không? Mặc định: không cộng
      hai lần; tính qua thành phần khớp hiểm họa (Clarifications).
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+
+Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 Đối chiếu bằng cách đọc mã và kiểm thử ở commit trên. Máy thiếu bộ nhớ nên chưa chạy lại bộ kiểm thử. Các số "đã đo"
 lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
@@ -522,13 +524,13 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 |---|---|---|---|
 | AC-F10-01 | Một phần | `backend/src/cuunan/fusion/evidence.py:33-48` sinh bằng chứng vùng ngập khi tọa độ nằm trong đa giác, nguồn ghi tên lớp và phiên bản; `backend/tests/test_center_flow.py::test_full_rescue_flow` khẳng định có bằng chứng này; nhưng `data/reference/flood_zones.geojson` chỉ có 10 đa giác tổng hợp, chưa có bản lưu EMSR848 | T026, T030, T031 |
 | AC-F10-02 | Đạt | `backend/src/cuunan/domain/state_machine.py:66-68` chỉ đọc bằng chứng gọi lại thành công (`backend/src/cuunan/domain/models.py:218-223`), không đọc C; `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | — |
-| AC-F10-03 | Một phần | `backend/src/cuunan/service/center.py:544-547` chuyển sang `CONFIRMED` khi sự vụ còn ở `UNCONFIRMED`; `backend/src/cuunan/service/center.py:535-543` ghi bản ghi `CALLBACK`; `backend/tests/test_center_flow.py::test_callback_confirms_then_safe_resolves` có gọi `record_callback` nhưng sự vụ đã ở `TRIAGED` và kiểm thử không khẳng định trạng thái `CONFIRMED`, nên chưa có kiểm thử nào chứng minh lần chuyển `UNCONFIRMED → CONFIRMED` qua lệnh ghi gọi lại; trong luồng thật sự vụ đã sang `TRIAGED` ngay sau khi gộp (`backend/src/cuunan/service/center.py:360-361`) | T013 |
-| AC-F10-04 | Một phần | Giữ P1 khi C thấp: `backend/src/cuunan/triage/scoring.py:226-227`, `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility`; hàng đợi trả mọi sự vụ: `backend/src/cuunan/service/center.py:783-784`; nhãn "Chưa xác minh" chỉ gắn với trạng thái `UNCONFIRMED` (`web/src/lib/vocab.ts:39`), nên ca đã xếp mức chỉ hiện "Đã xếp mức" (`web/src/components/console/queue.tsx:244`) | T007, T010, T011 |
+| AC-F10-03 | Đạt | `backend/tests/test_center_flow.py::test_callback_before_triage_confirms` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F10-04 | Một phần | `backend/tests/test_api.py::test_queue_marks_unverified_life_case` (cập nhật 23/12, Claude, Minh chưa rà) | T011: chip nhãn xác minh trên bàn trực |
 | AC-F10-05 | Đạt | `backend/tests/test_evidence.py::test_synthetic_flood_zone_labelled_and_not_counted`; `backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer` | T004, T005, T006 (22/12/2026) |
 | AC-F10-06 | Đạt | `backend/tests/test_replay.py::test_s1_no_credit_from_synthetic_flood_layer`, `::test_s1_synthetic_flood_layer_never_lowers_a_level_and_only_raises_to_p1`; số đo trước và sau ở `research.md` R-07 [Đã đo: 22/12/2026] | T001, T005 |
-| AC-F10-07 | Một phần | `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility` chỉ thử C = 0,05; `backend/src/cuunan/triage/scoring.py:222-230` xét luật tính mạng trước điều kiện C < 0,25 | T008 |
-| AC-F10-08 | Chưa | — | T002, T003, T009, T010, T011 |
-| AC-F10-09 | Một phần | `backend/tests/test_center_flow.py::test_callback_confirms_then_safe_resolves` chỉ khẳng định C > 0,5 sau xác nhận; `backend/src/cuunan/service/center.py:535-543` ghi bản ghi gọi lại có mã người; chưa có nhãn xác minh; lời nhắc `web/src/components/console/incident-actions.tsx:164` hứa chuyển sang "Đã xác minh" mà mã không làm | T014, T010, T018 |
+| AC-F10-07 | Đạt | `backend/tests/test_triage.py::test_life_case_stays_p1_for_any_credibility` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F10-08 | Một phần | `backend/tests/test_evidence.py::test_verification_status_uses_latest_informative_callback`; `backend/tests/test_api.py::test_verification_mark_after_confirmed_callback` (cập nhật 23/12, Claude, Minh chưa rà) | T011: chip nhãn xác minh trên bàn trực |
+| AC-F10-09 | Một phần | `backend/tests/test_center_flow.py::test_callback_on_triaged_marks_verified_without_transition` (cập nhật 23/12, Claude, Minh chưa rà) | T018: câu nhắc cạnh ô ghi gọi lại |
 | AC-F10-10 | Đạt | `backend/tests/test_evidence.py::test_unreachable_after_confirmed_keeps_credibility` | T015, T017 (22/12/2026) |
 | AC-F10-11 | Đạt | `backend/tests/test_evidence.py::test_reshare_not_counted_as_independent_source` | T019, T020 (22/12/2026) |
 | AC-F10-12 | Chưa | — | T021, T023, T025 |
@@ -536,10 +538,10 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-14 | Chưa | — | T022, T024 |
 | AC-F10-15 | Chưa | — | T027, T032, T033 |
 | AC-F10-16 | Một phần | `backend/src/cuunan/fusion/evidence.py:39-48` không sinh bằng chứng khi điểm nằm ngoài mọi đa giác và không có bằng chứng phủ định; lớp chưa có khái niệm vùng phủ (`backend/src/cuunan/geo/coords.py:58-93`); chưa có kiểm thử | T026, T031 |
-| AC-F10-17 | Một phần | Lệnh ghi gọi lại chỉ có kết quả và ghi chú: `backend/src/cuunan/api/schemas.py:35-37`, `backend/src/cuunan/api/main.py:184-186` | T036, T040, T041 |
+| AC-F10-17 | Một phần | `backend/tests/test_api.py::test_callback_with_four_questions` (cập nhật 23/12, Claude, Minh chưa rà) | T041: ô ghi có bốn câu cố định |
 | AC-F10-18 | Chưa | — | T037, T042 |
 | AC-F10-19 | Chưa | — | T038, T043 |
-| AC-F10-20 | Chưa | — | T039, T044, T045 |
+| AC-F10-20 | Một phần | `backend/tests/test_api.py::test_callback_queue_order` (cập nhật 23/12, Claude, Minh chưa rà) | T045: danh sách trên bàn trực |
 | AC-F10-21 | Đạt | `backend/tests/test_center_flow.py::test_pin_location_refreshes_flood_evidence` (ghim ra ngoài vùng ngập: bằng chứng cũ "đã thay bởi vị trí ghim", trọng số 0, C giảm, P1 giữ), `backend/tests/test_center_flow.py::test_pin_into_flood_zone_adds_evidence` (thiếu vị trí, ghim vào vùng ngập: có bằng chứng mới) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu (có trích đường dẫn và tên mã):

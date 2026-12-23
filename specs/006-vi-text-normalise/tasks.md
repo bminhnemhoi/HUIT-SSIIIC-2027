@@ -34,7 +34,7 @@ khỏi bị phá khi sửa bộ chuẩn hóa.
 
 **Mục đích**: chụp số đo phát lại S1 trước khi đổi bộ chuẩn hóa, để chứng minh sửa GĐ0 không làm giảm recall P1.
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Chạy phát lại S1 trên commit hiện hành trước khi sửa, ghi p1_recall, incident_p1_recall, vulnerable_micro F1, dedup_pairwise F1 — specs/006-vi-text-normalise/research.md — DoD: dòng "Trước sửa GĐ0" của bảng R-08 có commit và đủ bốn số; chỉ dùng lệnh ở quickstart.md bước 2
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Chạy phát lại S1 trên commit hiện hành trước khi sửa, ghi p1_recall, incident_p1_recall, vulnerable_micro F1, dedup_pairwise F1 — specs/006-vi-text-normalise/research.md — DoD: dòng "Trước sửa GĐ0" của bảng R-08 có commit và đủ bốn số; chỉ dùng lệnh ở quickstart.md bước 2 — Cập nhật 23/12 (Claude, Minh chưa rà): đo bù trên đúng commit trước khi sửa (`f79e2cc`), dựng ở một bản sao riêng — bằng chứng: research.md R-08
 
 ---
 
@@ -184,7 +184,7 @@ hóa; nhật ký có phiên bản bộ chuẩn hóa.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T036 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI: dòng F06 (spec nháp soạn cùng AI, sửa bước số và đơn vị, số ghép bằng chữ ở GĐ0), ghi rõ không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F06 với ngày, phạm vi, người rà (theo vai)
+- [x] T036 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI: dòng F06 (spec nháp soạn cùng AI, sửa bước số và đơn vị, số ghép bằng chữ ở GĐ0), ghi rõ không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F06 với ngày, phạm vi, người rà (theo vai) — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F06 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T037 [GĐ0] [Vai E] [~0.5h] Chạy quickstart OFFLINE sau T008, T009: kiểm thử F06, phát lại S1, so với số của T001 — specs/006-vi-text-normalise/quickstart.md — DoD: dòng "Sau sửa GĐ0" của bảng R-08 trong research.md có đủ bốn số và không số nào giảm; quickstart.md bước 3 cho mức P1
 - [ ] T038 [GĐ1] [Vai C] [~0.5h] Cập nhật khai báo dùng AI cho phần GĐ1 (bộ chấm, từ điển cụm từ khóa, che tên, tập 50 cặp tổng hợp) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F06 GĐ1; không phụ thuộc mới
 

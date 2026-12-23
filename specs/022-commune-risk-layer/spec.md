@@ -8,7 +8,7 @@
 
 **Mã tính năng**: F22
 **Mô-đun**: M2 (Lõi Trí tuệ đa tác tử), M3 (Bàn Điều hành đa cấp)
-**Giai đoạn**: GĐ0 + GĐ1
+**Giai đoạn**: GĐ1
 **Cỡ**: M
 **Vai phụ trách**: Vai E (dữ liệu, QA, phát lại); phối hợp Vai B (hợp đồng, bộ nạp lớp, điểm đọc, nối vào bước xếp lại), Vai C (tiêu chí "nguy cơ xấu đi" trong công thức U, đo trước và sau), Vai D (lớp trên bản đồ, chú giải, cửa sổ chi tiết), Vai A (giấy phép dữ liệu, cổng phạm vi GĐ0, các câu hỏi mở)
 **Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
@@ -56,10 +56,10 @@ spec là [Mục tiêu] cho tới khi đo.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
-Bốn story. Story 1 thuộc GĐ0 và cắt được; story 2, 3, 4 thuộc GĐ1. Ví dụ dùng 11 xã của kịch bản S1 (lũ Đông Đắk Lắk
+Bốn story. Cả bốn thuộc GĐ1: Vai A cắt story 1 khỏi demo 12/12 (research.md R-01). Ví dụ dùng 11 xã của kịch bản S1 (lũ Đông Đắk Lắk
 19–21/11/2025, vùng Phú Yên cũ), tên xã mới sau sáp nhập và tên đơn vị cũ. Mọi dữ liệu là tổng hợp.
 
-### User Story 1 — Lớp nguy cơ minh họa trên bản đồ khi mất mạng [GĐ0] (Ưu tiên story: Trung bình)
+### User Story 1 — Lớp nguy cơ minh họa trên bản đồ khi mất mạng [GĐ1] (Ưu tiên story: Trung bình)
 
 **Vai trò người dùng**: Người chỉ huy; cán bộ trực bàn xã
 

@@ -459,34 +459,36 @@ có hậu quả về dữ liệu cá nhân và về tính trung thực của dem
   làm lại phần đó.
 - Mỗi việc trong tasks.md ghi vai, không ghi người; Vai A phân người.
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit b361e23)
+
+Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 Đối chiếu bằng đọc mã và kiểm thử ở `backend/`, `eval/`, `web/` (giống hệt commit f79e2cc). Chưa chạy lại pytest vì máy
 phát triển thiếu bộ nhớ; trạng thái "Đạt" chỉ dùng khi đã đọc kiểm thử chứng minh. Ghi chú từ phiên rà soát ngày 10/12 (ngoài
 kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi `cached` cho cùng một tin; 21/21 ca bộ ca tiếp nhận ra `live` và
-18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 1 Đạt, 14 Một phần, 7 Chưa (đếm lại ngày 11/12 sau PR #62).
+18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 13 Đạt, 9 Một phần, 0 Chưa (đếm lại ngày 23/12).
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F07-01 | Một phần | `backend/tests/test_extraction_service.py::test_live_then_cached`; `backend/src/cuunan/extraction/service.py:165-169` (bộ đệm được hỏi trước mọi lời gọi); phần còn lại đã xanh trên `feat/khung-du-an` `1914888` (PR #27: test_cached_extract_under_100ms, p95 của 77 tin S1 ≤ 100 ms; PR #62: tệp bộ đệm S1 77 mục); đánh Đạt khi nhánh spec được cập nhật lên `feat/khung-du-an` | T005, T010 (đã xong trên `feat`; chờ nhánh spec theo kịp) |
-| AC-F07-02 | Một phần | `backend/src/cuunan/extraction/llm.py:81-95` (đầu ra có cấu trúc theo lược đồ; sai thì báo lỗi); `backend/src/cuunan/extraction/service.py:130-135`, `backend/src/cuunan/extraction/service.py:190-191` (rơi về quy tắc); `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/config.py:48` mặc định là mô hình cỡ nhỏ, chưa chạy với mô hình chính | T015, T020, T041 |
+| AC-F07-01 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached`; `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-02 | Một phần | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules`; `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T020: tin gõ trực tiếp trên laptop demo |
 | AC-F07-03 | Một phần | `backend/src/cuunan/service/center.py:214-216` (che số trước khi lưu); `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12-26` (chỉ số di động và thư điện tử); `backend/tests/test_extraction_service.py::test_cloud_llm_used_online_after_policy` chỉ đếm lời gọi; chưa che họ tên | T024, T027 |
 | AC-F07-04 | Một phần | `eval/cases/tiep-nhan.yaml` (21 ca); `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` chạy bằng quy tắc; `eval/grade.py:21-52` chỉ chấm đạt hoặc không; `backend/src/cuunan/replay/evaluate.py:133` đã tính F1 vi mô cho nhóm dễ tổn thương trên S1 (tập phát triển); chưa có F1 cho các trường khác và chưa có tập giữ riêng | T032, T033, T034, T036 |
-| AC-F07-05 | Một phần | `backend/src/cuunan/replay/cli.py:29-30`; `backend/src/cuunan/replay/cli.py:45`; đã xanh trên `feat/khung-du-an` `1914888` (PR #27, #62: test_s1_replay_all_cached_offline, 77/77 `cached`, 0 lời gọi, recall P1 không thấp hơn chỉ quy tắc); số mốc chỉ quy tắc chưa ghi vào research.md; đánh Đạt khi T001 xong và nhánh spec được cập nhật | T001 |
-| AC-F07-06 | Một phần | `backend/src/cuunan/extraction/llm.py:21`, `backend/src/cuunan/extraction/llm.py:144-146` (khóa có số phiên bản lời nhắc, chưa có nội dung lời nhắc và lược đồ) | T003, T007 |
-| AC-F07-07 | Một phần | Ở `f79e2cc`, `backend/src/cuunan/extraction/llm.py` đọc tệp bộ đệm hỏng thì lỗi. Cập nhật 11/12 ở `1914888` (PR #61 `f77f49d`, commit `010830a`, `5fe6a7f`): tệp hỏng và mục sai lược đồ coi như chưa có, có cảnh báo, ghi nguyên tử; `test_llm_cache.py::test_truncated_cache_file_starts_empty_with_warning`, `test_llm_cache.py::test_invalid_entry_is_cache_miss`, `test_llm_cache.py::test_put_leaves_no_partial_file` xanh (T008 xong). Kiểm thử nằm trên `feat/khung-du-an`, chưa có trên nhánh spec này nên ghi tên tệp trần; CI xanh ở `f77f49d` và `1914888`. Còn T004 chờ Vai A (kiểm thử cùng commit với mã) | T004 |
-| AC-F07-08 | Một phần | `backend/src/cuunan/service/views.py:41-42`, `backend/src/cuunan/service/views.py:62-63`; `web/src/components/console/incident-detail.tsx:229`, `web/src/components/console/incident-detail.tsx:255`; `backend/src/cuunan/api/main.py:96-101` (tình trạng có nhà cung cấp và số mục bộ đệm, chưa có mô hình ghim); chưa có kiểm thử | T006, T009 |
-| AC-F07-09 | Một phần | `backend/tests/test_extraction_service.py::test_rules_safety_net_adds_newborn_llm_missed`; `backend/src/cuunan/extraction/service.py:43-58`; `backend/src/cuunan/extraction/service.py:82`; chưa có kiểm thử cho tin này | T016, T017, T020 |
-| AC-F07-10 | Một phần | `backend/src/cuunan/extraction/llm.py:39-53` (lược đồ cấm trường lạ); `backend/src/cuunan/extraction/llm.py:90-95`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden`; chưa có kiểm thử cho trường mức ưu tiên thừa và câu lệnh chèn | T015 |
-| AC-F07-11 | Chưa | — | T014, T017, T018 |
-| AC-F07-12 | Một phần | `eval/promptfooconfig.yaml:12-20` (có cột mô hình cục bộ); `eval/provider.py:26-52`; kết quả phiên rà soát chưa được ghi vào kho | T019 |
+| AC-F07-05 | Đạt | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline`; mốc chỉ quy tắc ở research.md R-07 (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-06 | Đạt | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema`; `backend/tests/test_extraction_service.py::test_prompt_fingerprint_pinned` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-07 | Đạt | `backend/tests/test_llm_cache.py::test_truncated_cache_file_starts_empty_with_warning`; `backend/tests/test_llm_cache.py::test_invalid_entry_is_cache_miss`; `backend/tests/test_llm_cache.py::test_put_leaves_no_partial_file` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-08 | Một phần | `backend/tests/test_api.py::test_incident_detail_has_source_and_model_version`; `backend/tests/test_api.py::test_health_shows_pinned_model` (cập nhật 23/12, Claude, Minh chưa rà) | T049: nhìn trên bàn trực khi rút mạng |
+| AC-F07-09 | Một phần | `backend/tests/test_center_flow.py::test_field_message_live_with_safety_net`; `backend/tests/test_extraction_service.py::test_rules_safety_net_adds_newborn_llm_missed` (cập nhật 23/12, Claude, Minh chưa rà) | T020: chạy trên laptop demo |
+| AC-F07-10 | Đạt | `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules`; `backend/tests/test_center_flow.py::test_prompt_injection_text_does_not_set_priority`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-11 | Đạt | `backend/tests/test_extraction_service.py::test_llm_cannot_downgrade_life_case` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-12 | Một phần | `eval/results/2026-12-11-mo-hinh-cuc-bo.md`: `qwen3:1.7b`, 21/21 ca nhãn `live`, 16/21 ca đạt bộ chấm, danh sách 5 ca hỏng (cập nhật 23/12, Claude, Minh chưa rà) | T019: xác nhận lượt chạy là trên laptop demo |
 | AC-F07-13 | Đạt | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:170-172` | — |
-| AC-F07-14 | Một phần | `backend/src/cuunan/extraction/service.py:173-182` (hỏi POL-003 trước lời gọi); `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_masked_text_allowed`; chưa có kiểm thử bắt nội dung gửi đi | T023 |
-| AC-F07-15 | Chưa | — | T025, T028, T030 |
-| AC-F07-16 | Chưa | — | T026, T029 |
+| AC-F07-14 | Đạt | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_phone_digits`; `backend/tests/test_llm_providers.py::test_unmasked_text_blocked_falls_back_to_rules`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F07-15 | Một phần | `backend/tests/test_llm_providers.py::test_openai_compatible_requires_synthetic_flag`; `backend/tests/test_llm_providers.py::test_openai_compatible_blocked_offline`; `backend/tests/test_llm_providers.py::test_cloud_parse_error_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T024, T027: che họ tên trước khi gửi |
+| AC-F07-16 | Đạt | `backend/tests/test_llm_providers.py::test_non_local_endpoint_treated_as_foreign`; `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-17 | Một phần | Cập nhật 23/12: bộ tính và bộ sinh biến đổi có kiểm thử với đáp án biết trước: `backend/tests/test_field_f1.py::test_variant_gap_reported`, `backend/tests/test_field_f1.py::test_variants_are_deterministic`; chưa đo trên tập giữ riêng | T036 |
 | AC-F07-18 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review` | — |
 | AC-F07-19 | Đạt | `backend/tests/test_llm_cache_s1.py::test_escalates_to_large_only_online` (báo cáo phát lại có tỷ lệ; mức 15% là `[Mục tiêu]`, chưa đo với mô hình thật) | — |
-| AC-F07-20 | Chưa | — | T020, T039, T043 |
+| AC-F07-20 | Đạt | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |

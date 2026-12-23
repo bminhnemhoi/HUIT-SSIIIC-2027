@@ -109,9 +109,13 @@ trình bày như kết quả.
 
 | Chỉ số | Chỉ quy tắc (T001) | Bộ đệm S1 (sau T010) |
 |---|---|---|
-| `p1_recall` | (điền) | (điền) |
-| `incident_p1_recall` | (điền) | (điền) |
-| Tin `rules` / `cached` / `live` | (điền) | (điền) |
+| `p1_recall` | 1,0 | chưa đo |
+| `incident_p1_recall` | 1,0 | chưa đo |
+| Tin `rules` / `cached` / `live` | 77 / 0 / 0 | chưa đo |
+
+[Đã đo: 23/12/2026, commit `f79e2cc` dựng lại ở một bản sao riêng, OFFLINE, `cuunan-replay --provider none --json`; S1 là
+tập phát triển. Cột bộ đệm được khóa bằng `test_s1_replay_all_cached_offline`: 77/77 `cached`, recall P1 không thấp hơn cột
+chỉ quy tắc.]
 
 ## R-08. Gọi mô hình ngoài khóa kho sự vụ
 

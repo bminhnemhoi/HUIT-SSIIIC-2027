@@ -12,7 +12,11 @@ Mỗi mục ghi quyết định, lý do và phương án bị loại. Số liệ
 | Precision gộp theo cặp | 0,958 | Phiên đối chiếu độc lập 10/12/2026, `cuunan-replay --json`, khóa `dedup_pairwise` |
 | Recall gộp theo cặp | 0,59 | Như trên |
 | F1 gộp theo cặp | 0,73 | Như trên |
+| Số sự vụ hệ thống | 59 | Đo lại 23/12/2026 |
 | Số tin, số sự vụ vàng, số cụm nhiều tin | 77, 52, 15 | `data/scenarios/S1-dong-dak-lak-2025-11/` |
+
+Đo lại ngày 23/12/2026 trên commit `f79e2cc` dựng ở một bản sao riêng (OFFLINE, chỉ quy tắc): precision 0,958, recall
+0,59, F1 0,73, 59 sự vụ hệ thống so với 52 sự vụ vàng. Trùng số của phiên 10/12.
 
 Lỗi gộp nhầm đã tái hiện: "Nhà ông T." với "Nhà anh K." cùng thôn Mỹ Xuân; hai tin ở thôn Phú Thứ và thôn
 Phước Mỹ, xã Hòa Thịnh. Precision cao trên S1 không loại trừ hai lỗi này, vì S1 có ít cặp "cùng thôn khác hộ".

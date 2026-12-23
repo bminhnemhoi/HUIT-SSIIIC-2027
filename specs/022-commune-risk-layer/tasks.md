@@ -33,7 +33,7 @@ giữ hành vi đó khỏi bị phá.
 
 **Mục đích**: chốt có làm lớp minh họa cho buổi demo hay không, trước khi ai bỏ giờ vào bản đồ.
 
-- [ ] T001 [GĐ0] [Vai A] [~0.5h] Chốt cổng phạm vi GĐ0 lúc 12:00 ngày 11/12: xem khối bản đồ GĐ0 của F12 (nền ngoại tuyến, móc kiểm thử, khóa khung nhìn, gom cụm, vòng bất định) đã xong chưa; xong thì giao T004 tới T009, chưa xong thì đổi nhãn User Story 1, T004 tới T009 và T027 sang GĐ1; khi cắt, T002 và T003 cũng chuyển sang tuần 1 của GĐ1 trừ khi Vai B đã xong phần sửa ba lỗi an toàn và còn giờ, vì không gì ở GĐ0 dùng tới hợp đồng này — specs/022-commune-risk-layer/research.md — DoD: dòng "Quyết định của Vai A" ở R-01 có giờ, kết luận và vai quyết; nếu cắt thì spec.md và tasks.md đã đổi nhãn và bộ kiểm --strict vẫn 0 lỗi
+- [x] T001 [GĐ0] [Vai A] [~0.5h] Chốt cổng phạm vi GĐ0 lúc 12:00 ngày 11/12: xem khối bản đồ GĐ0 của F12 (nền ngoại tuyến, móc kiểm thử, khóa khung nhìn, gom cụm, vòng bất định) đã xong chưa; xong thì giao T004 tới T009, chưa xong thì đổi nhãn User Story 1, T004 tới T009 và T027 sang GĐ1; khi cắt, T002 và T003 cũng chuyển sang tuần 1 của GĐ1 trừ khi Vai B đã xong phần sửa ba lỗi an toàn và còn giờ, vì không gì ở GĐ0 dùng tới hợp đồng này — specs/022-commune-risk-layer/research.md — DoD: dòng "Quyết định của Vai A" ở R-01 có giờ, kết luận và vai quyết; nếu cắt thì spec.md và tasks.md đã đổi nhãn và bộ kiểm --strict vẫn 0 lỗi — Cập nhật 23/12 (Claude, Minh chưa rà): Vai A cắt User Story 1 khỏi demo 12/12, ghi bù ngày 23/12; nhãn đã đổi ở spec.md và tasks.md — bằng chứng: research.md R-01
 
 ---
 
@@ -47,7 +47,7 @@ chạm bản đồ. Phối hợp với chủ F01 (người giữ `models.py`) tr
 
 ---
 
-## Phase 3: User Story 1 — Lớp nguy cơ minh họa trên bản đồ khi mất mạng [GĐ0] (Ưu tiên story: Trung bình)
+## Phase 3: User Story 1 — Lớp nguy cơ minh họa trên bản đồ khi mất mạng [GĐ1] (Ưu tiên story: Trung bình)
 
 **Mục tiêu**: lớp tĩnh minh họa cho 11 xã của S1 hiện ở OFFLINE, nhãn `cached`, chú giải "minh họa", không ảnh hưởng xếp
 mức. Cắt được theo T001.
@@ -56,15 +56,15 @@ mức. Cắt được theo T001.
 
 ### Kiểm thử (viết trước)
 
-- [ ] T004 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử backend (đỏ): test_static_layer_served_as_cached_illustration (điểm đọc trả 11 xã, kind minh_hoa, source_label cached, version, data_time), test_invalid_snapshot_is_rejected_not_crashing (tệp có điểm 1,4 thì status tu_choi, features rỗng, reason_vi có mã xã, các điểm đọc khác vẫn 200), test_static_layer_never_touches_triage (cùng bộ tin tổng hợp chạy hai lần có và không có tệp lớp: U, category, sáu tiêu chí, số bản ghi nhật ký giống hệt) — backend/tests/test_commune_risk.py — DoD: ba kiểm thử đỏ trên f79e2cc; dùng fixture client, center, data_dir của conftest.py, ghi tệp lớp vào data_dir/reference Cập nhật 16/12 (Minh): Vai B viết thay ở PR #127; mời Vai E rà.
-- [ ] T005 [P] [US1] [GĐ0] [Vai E] [~1h] Viết kiểm thử trình duyệt (đỏ): ở OFFLINE mở bàn trực, đọc bản đồ qua móc kiểm thử của F12, thấy nguồn và lớp nguy cơ nằm trước lớp sự vụ đầu tiên (hiện là inc-points; sau T033, T034 của F12 là lớp cụm và vòng bất định), chú giải có chữ "minh họa" và "không phải dự báo", bấm Xã Hòa Thịnh thấy tên mới, tên cũ, phiên bản, thời điểm và cached, không có chữ "an toàn", bật tắt lớp không gửi yêu cầu ghi nào, 0 yêu cầu ra ngoài máy — web/e2e/commune-risk.spec.ts (mới) — DoD: dùng lại cách chặn mạng của web/e2e/smoke.spec.ts; bỏ qua có lý do khi API không chạy; đỏ trên f79e2cc
+- [x] T004 [P] [US1] [GĐ1] [Vai E] [~1h] Viết kiểm thử backend (đỏ): test_static_layer_served_as_cached_illustration (điểm đọc trả 11 xã, kind minh_hoa, source_label cached, version, data_time), test_invalid_snapshot_is_rejected_not_crashing (tệp có điểm 1,4 thì status tu_choi, features rỗng, reason_vi có mã xã, các điểm đọc khác vẫn 200), test_static_layer_never_touches_triage (cùng bộ tin tổng hợp chạy hai lần có và không có tệp lớp: U, category, sáu tiêu chí, số bản ghi nhật ký giống hệt) — backend/tests/test_commune_risk.py — DoD: ba kiểm thử đỏ trên f79e2cc; dùng fixture client, center, data_dir của conftest.py, ghi tệp lớp vào data_dir/reference Cập nhật 16/12 (Minh): Vai B viết thay ở PR #127; mời Vai E rà. — Cập nhật 23/12 (Claude, Minh chưa rà): hai kiểm thử đầu đỏ trước ở `6adf72e`. Kiểm thử thứ ba viết sau mã nên không đỏ trước; cho lớp minh họa được chấm, hoặc được ghi nhật ký, thì đỏ — bằng chứng: `backend/tests/test_commune_risk.py::test_static_layer_served_as_cached_illustration`; `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing`; `backend/tests/test_commune_risk.py::test_static_layer_never_touches_triage`
+- [ ] T005 [P] [US1] [GĐ1] [Vai E] [~1h] Viết kiểm thử trình duyệt (đỏ): ở OFFLINE mở bàn trực, đọc bản đồ qua móc kiểm thử của F12, thấy nguồn và lớp nguy cơ nằm trước lớp sự vụ đầu tiên (hiện là inc-points; sau T033, T034 của F12 là lớp cụm và vòng bất định), chú giải có chữ "minh họa" và "không phải dự báo", bấm Xã Hòa Thịnh thấy tên mới, tên cũ, phiên bản, thời điểm và cached, không có chữ "an toàn", bật tắt lớp không gửi yêu cầu ghi nào, 0 yêu cầu ra ngoài máy — web/e2e/commune-risk.spec.ts (mới) — DoD: dùng lại cách chặn mạng của web/e2e/smoke.spec.ts; bỏ qua có lý do khi API không chạy; đỏ trên f79e2cc
 
 ### Cài đặt
 
-- [ ] T006 [P] [US1] [GĐ0] [Vai E] [~1h] Tạo tệp lớp minh họa cho 11 xã của S1 từ tâm xã mới và tên cũ trong admin_aliases.csv, kind minh_hoa, nguồn "tổng hợp của đội", giấy phép CC-BY-4.0, câu ghi công "Dữ liệu tổng hợp cho demo, không phải dự báo", thời điểm và khoảng hiệu lực theo cửa sổ S1 — data/reference/commune_risk_static.json (mới) — DoD: tệp qua hợp đồng của T003; mức minh họa có ghi chú cách đặt trong research.md; không có số liên lạc hay tên người Cập nhật 16/12 (Minh): PR #127 thêm data/reference/commune_risk_static.json và data/tools/build_commune_risk_static.py (mức tổng hợp đặt tay); mời Vai E rà.
-- [x] T007 [US1] [GĐ0] [Vai B] [~1h] Bộ nạp có kiểm (kiểm mã xã thuộc tỉnh hoạt động theo bảng đơn vị hành chính, tính content_hash, trả ok, tu_choi hoặc khong_co) và điểm đọc GET /api/reference/commune-risk theo contracts/commune-risk-api.md; không import gì từ triage — backend/src/cuunan/geo/risk_layer.py (mới), backend/src/cuunan/api/main.py — DoD: T002 và T004 xanh; backend/tests/test_api.py::test_flood_zones_and_clock vẫn xanh; uv run pyright src 0 lỗi; kiểm mã xã theo danh bạ địa danh của tỉnh hoạt động trong bộ giải tên (không chỉ 11 xã của admin_aliases.csv) — bằng chứng: làm ở PR #127. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
-- [ ] T008 [US1] [GĐ0] [Vai D] [~2h] Lớp trên bản đồ: hook useCommuneRisk theo khuôn useFloodZones, nguồn và lớp vòng tròn tại tâm xã chèn trước lớp incidents, thang một sắc độ cam không có xanh lá, cửa sổ chi tiết dựng bằng textContent có tên mới, tên cũ, mức, phiên bản, thời điểm và nhãn cached — web/src/components/map/risk-layer.ts (mới), web/src/components/map/incident-map.tsx, web/src/lib/api/queries.ts, web/src/lib/api/types.ts — DoD: kiểu của điểm đọc viết tay ở types.ts theo khuôn FloodZoneProps vì điểm đọc trả GeoJSON thô, không có trong OpenAPI; phần hiển thị của T005 xanh; pnpm lint && pnpm typecheck && pnpm build qua; không có nhãn chữ trên bản đồ
-- [ ] T009 [US1] [GĐ0] [Vai D] [~1h] Chú giải "Lớp nguy cơ minh họa · dữ liệu tổng hợp, không phải dự báo", nút bật tắt mặc định bật, dòng báo "Lớp nguy cơ không dùng được: lý do" khi status tu_choi; chuỗi tiếng Việt đặt ở vocab — web/src/components/map/incident-map.tsx, web/src/components/console/desk-view.tsx, web/src/lib/vocab.ts — DoD: T005 xanh toàn bộ; bật tắt lớp không gọi điểm đọc ghi nào
+- [x] T006 [P] [US1] [GĐ1] [Vai E] [~1h] Tạo tệp lớp minh họa cho 11 xã của S1 từ tâm xã mới và tên cũ trong admin_aliases.csv, kind minh_hoa, nguồn "tổng hợp của đội", giấy phép CC-BY-4.0, câu ghi công "Dữ liệu tổng hợp cho demo, không phải dự báo", thời điểm và khoảng hiệu lực theo cửa sổ S1 — data/reference/commune_risk_static.json (mới) — DoD: tệp qua hợp đồng của T003; mức minh họa có ghi chú cách đặt trong research.md; không có số liên lạc hay tên người Cập nhật 16/12 (Minh): PR #127 thêm data/reference/commune_risk_static.json và data/tools/build_commune_risk_static.py (mức tổng hợp đặt tay); mời Vai E rà. — Cập nhật 23/12 (Claude, Minh chưa rà): ghi chú cách đặt mức ở research.md R-01 — bằng chứng: `backend/tests/test_commune_risk.py::test_static_file_is_a_valid_illustration`
+- [x] T007 [US1] [GĐ1] [Vai B] [~1h] Bộ nạp có kiểm (kiểm mã xã thuộc tỉnh hoạt động theo bảng đơn vị hành chính, tính content_hash, trả ok, tu_choi hoặc khong_co) và điểm đọc GET /api/reference/commune-risk theo contracts/commune-risk-api.md; không import gì từ triage — backend/src/cuunan/geo/risk_layer.py (mới), backend/src/cuunan/api/main.py — DoD: T002 và T004 xanh; backend/tests/test_api.py::test_flood_zones_and_clock vẫn xanh; uv run pyright src 0 lỗi; kiểm mã xã theo danh bạ địa danh của tỉnh hoạt động trong bộ giải tên (không chỉ 11 xã của admin_aliases.csv) — bằng chứng: làm ở PR #127. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
+- [ ] T008 [US1] [GĐ1] [Vai D] [~2h] Lớp trên bản đồ: hook useCommuneRisk theo khuôn useFloodZones, nguồn và lớp vòng tròn tại tâm xã chèn trước lớp incidents, thang một sắc độ cam không có xanh lá, cửa sổ chi tiết dựng bằng textContent có tên mới, tên cũ, mức, phiên bản, thời điểm và nhãn cached — web/src/components/map/risk-layer.ts (mới), web/src/components/map/incident-map.tsx, web/src/lib/api/queries.ts, web/src/lib/api/types.ts — DoD: kiểu của điểm đọc viết tay ở types.ts theo khuôn FloodZoneProps vì điểm đọc trả GeoJSON thô, không có trong OpenAPI; phần hiển thị của T005 xanh; pnpm lint && pnpm typecheck && pnpm build qua; không có nhãn chữ trên bản đồ
+- [ ] T009 [US1] [GĐ1] [Vai D] [~1h] Chú giải "Lớp nguy cơ minh họa · dữ liệu tổng hợp, không phải dự báo", nút bật tắt mặc định bật, dòng báo "Lớp nguy cơ không dùng được: lý do" khi status tu_choi; chuỗi tiếng Việt đặt ở vocab — web/src/components/map/incident-map.tsx, web/src/components/console/desk-view.tsx, web/src/lib/vocab.ts — DoD: T005 xanh toàn bộ; bật tắt lớp không gọi điểm đọc ghi nào
 
 **Điểm kiểm**: User Story 1 chạy được một mình ở OFFLINE; xếp mức không đổi.
 
@@ -137,7 +137,7 @@ mức. Cắt được theo T001.
 ## Phase 7: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T026 [GĐ0] [Vai A] [~0.5h] Ghi dòng khai báo dùng AI cho bản nháp spec F22 và cho mã GĐ0 của lớp minh họa (công cụ, phần việc, người rà) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng ở mục 1 cho spec và mục 2 cho mã; người rà soát đã điền tên
-- [ ] T027 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 3 và bước 5 trên máy demo sau khi rút mạng, ghi kết quả — specs/022-commune-risk-layer/quickstart.md — DoD: ghi chú cuối quickstart có ngày, commit, kết quả năm bước kiểm tay; U và số bản ghi giống hệt khi có và không có tệp lớp
+- [ ] T027 [GĐ1] [Vai E] [~0.5h] Chạy quickstart.md bước 3 và bước 5 trên máy demo sau khi rút mạng, ghi kết quả — specs/022-commune-risk-layer/quickstart.md — DoD: ghi chú cuối quickstart có ngày, commit, kết quả năm bước kiểm tay; U và số bản ghi giống hệt khi có và không có tệp lớp
 - [ ] T028 [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho công cụ tính sẵn, phần chấm và lớp đã tính; ghi dữ liệu mới và giấy phép ở phần phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho data/tools/build_commune_risk.py, triage/commune_risk.py, risk-layer.ts và hai tệp dữ liệu mới
 - [ ] T029 [GĐ1] [Vai E] [~1h] Tập rút mạng với lớp đã tính trước buổi đóng băng mã Chung kết: phát lại S1 ở OFFLINE, mở bàn trực, kiểm nhãn, thời hạn, ghi công, kiểm cờ commune_risk_in_triage đúng như Vai A quyết — specs/022-commune-risk-layer/quickstart.md — DoD: ghi chú có ngày, commit, kết quả; 0 yêu cầu ra ngoài máy
 
@@ -147,29 +147,28 @@ mức. Cắt được theo T001.
 
 ### Trước 16:00 11/12 (GĐ0, đóng băng mã)
 
-Tổng 10,5h: Vai A 1h, Vai B 2h, Vai D 3h, Vai E 4,5h. Thứ tự: hợp đồng và kiểm thử trước, bản đồ sau. Vai D chỉ nhận T008,
-T009 khi T001 kết luận "làm". Nếu thiếu giờ, cắt theo thứ tự T009 (mất nút bật tắt và dòng báo lỗi, giữ chú giải trong
-T008), rồi T008 và T005 (lớp không lên bản đồ, chuyển GĐ1). T002, T003 chỉ giữ ở GĐ0 khi User Story 1 được làm hoặc Vai B
-còn giờ sau ba lỗi an toàn (xem T001); ba lỗi an toàn và khối bản đồ của F12 luôn đi trước mọi việc của F22.
+Tổng 3h: Vai A 1h, Vai B 1h, Vai E 1h. Vai A cắt User Story 1 khỏi demo 12/12 (ghi bù 23/12/2026, research.md R-01), nên
+mọi việc của story này và lượt chạy quickstart nằm ở khối GĐ1.
 
 - T001 · Vai A · ~0,5h · cổng phạm vi lúc 12:00 ngày 11/12
 - T002 · Vai E · ~1h · kiểm thử hợp đồng (đỏ)
 - T003 · Vai B · ~1h · hợp đồng lớp nguy cơ
+- T026 · Vai A · ~0,5h · khai báo dùng AI
+
+### GĐ1 (13/12 → 07/01)
+
+Tổng 36h. Tuần 1 (13–19/12): T004, T006, T007 (đã xong ở PR #127), T010, T011, T012. Trước 05/01: T005, T008, T009
+(Vai D nhận cả ba, Vai A quyết 23/12/2026), rồi T027. Tuần 2 (20–26/12, sau khi F10 có bảng mưa): T013, T014, T015. Tuần 3
+(27/12–02/01): T016, T017, T018, T019, T020. Tuần 4 (03–07/01, trước đóng băng mã Chung kết ngày 05/01): T021 tới T025,
+T028, T029. Cắt khi thiếu người: T024, T025 trước (giữ tâm xã), rồi T020.
+
 - T004 · Vai E · ~1h · kiểm thử điểm đọc và "không chạm xếp mức" (đỏ)
 - T005 · Vai E · ~1h · kiểm thử trình duyệt OFFLINE (đỏ)
 - T006 · Vai E · ~1h · tệp lớp minh họa 11 xã
 - T007 · Vai B · ~1h · bộ nạp có kiểm và điểm đọc
 - T008 · Vai D · ~2h · lớp tâm xã và cửa sổ chi tiết
 - T009 · Vai D · ~1h · chú giải, nút bật tắt, dòng báo lỗi
-- T026 · Vai A · ~0,5h · khai báo dùng AI
 - T027 · Vai E · ~0,5h · chạy quickstart sau khi rút mạng
-
-### GĐ1 (13/12 → 07/01)
-
-Tổng 28,5h. Tuần 1 (13–19/12): T010, T011, T012. Tuần 2 (20–26/12, sau khi F10 có bảng mưa): T013, T014, T015. Tuần 3
-(27/12–02/01): T016, T017, T018, T019, T020. Tuần 4 (03–07/01, trước đóng băng mã Chung kết ngày 05/01): T021 tới T025,
-T028, T029. Cắt khi thiếu người: T024, T025 trước (giữ tâm xã), rồi T020.
-
 - T010 · Vai E · ~2h · kiểm thử tính điểm (đỏ)
 - T011 · Vai A · ~1h · giấy phép và ghi công
 - T012 · Vai E · ~1,5h · bảng phơi nhiễm tổng hợp
@@ -194,27 +193,27 @@ T028, T029. Cắt khi thiếu người: T024, T025 trước (giữ tâm xã), r�
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
 | AC-F22-01 | `backend/tests/test_commune_risk.py::test_every_s1_commune_scored_with_version_and_time` (sẽ viết) | T010, T012, T013, T014 |
-| AC-F22-02 | `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` (sẽ viết) | T016, T017, T018, T019 |
-| AC-F22-03 | `web/e2e/commune-risk.spec.ts` (ca OFFLINE, nhãn cached), `backend/tests/test_commune_risk.py::test_static_layer_served_as_cached_illustration` (sẽ viết) | T004, T005, T006, T007, T008 |
+| AC-F22-02 | `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` (đã có) | T016, T017, T018, T019 |
+| AC-F22-03 | `web/e2e/commune-risk.spec.ts` (ca OFFLINE, nhãn cached), `backend/tests/test_commune_risk.py::test_static_layer_served_as_cached_illustration` (đã có) | T004, T005, T006, T007, T008 |
 | AC-F22-04 | `web/e2e/commune-risk.spec.ts` (ca chú giải, cửa sổ chi tiết, không xanh lá) (sẽ viết) | T005, T008, T009 |
-| AC-F22-05 | `backend/tests/test_commune_risk.py::test_static_layer_never_touches_triage` (sẽ viết) | T004, T007 |
-| AC-F22-06 | `backend/tests/test_commune_risk.py::test_snapshot_rejects_score_outside_unit_interval`, `backend/tests/test_commune_risk.py::test_snapshot_rejects_commune_outside_province`, `backend/tests/test_commune_risk.py::test_snapshot_requires_version_and_data_time`, `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing` (sẽ viết) | T002, T003, T004, T007, T009 |
-| AC-F22-07 | `backend/tests/test_commune_risk.py::test_formula_clips_and_keeps_components` (sẽ viết) | T010, T014 |
-| AC-F22-08 | `backend/tests/test_commune_risk.py::test_uncovered_commune_is_no_data_not_zero` (sẽ viết) | T010, T013, T014 |
-| AC-F22-09 | `backend/tests/test_commune_risk.py::test_open_count_excludes_closed_and_reshare` (sẽ viết) | T010, T014 |
-| AC-F22-10 | `backend/tests/test_commune_risk.py::test_snapshot_load_writes_one_ledger_entry` (sẽ viết) | T010, T014 |
+| AC-F22-05 | `backend/tests/test_commune_risk.py::test_static_layer_never_touches_triage` (đã có) | T004, T007 |
+| AC-F22-06 | `backend/tests/test_commune_risk.py::test_snapshot_rejects_score_outside_unit_interval`, `backend/tests/test_commune_risk.py::test_snapshot_rejects_commune_outside_province`, `backend/tests/test_commune_risk.py::test_snapshot_requires_version_and_data_time`, `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing` (đã có) | T002, T003, T004, T007, T009 |
+| AC-F22-07 | `backend/tests/test_commune_risk.py::test_formula_clips_and_keeps_components` (đã có) | T010, T014 |
+| AC-F22-08 | `backend/tests/test_commune_risk.py::test_uncovered_commune_is_no_data_not_zero` (đã có) | T010, T013, T014 |
+| AC-F22-09 | `backend/tests/test_commune_risk.py::test_open_count_excludes_closed_and_reshare` (đã có) | T010, T014 |
+| AC-F22-10 | `backend/tests/test_commune_risk.py::test_snapshot_load_writes_one_ledger_entry` (đã có) | T010, T014 |
 | AC-F22-11 | `backend/tests/test_commune_risk.py::test_p_kind_marked_approx_without_ensemble` (sẽ viết) | T010, T013 |
-| AC-F22-12 | `backend/tests/test_commune_risk.py::test_risk_drop_never_lowers_p1` (sẽ viết); `backend/tests/test_triage.py::test_life_rules_set_p1_floor` (đã có) | T016, T018 |
-| AC-F22-13 | `backend/tests/test_commune_risk.py::test_worsening_is_max_of_trend_and_commune_score` (sẽ viết) | T016, T018 |
+| AC-F22-12 | `backend/tests/test_commune_risk.py::test_risk_drop_never_lowers_p1` (đã có); `backend/tests/test_triage.py::test_life_rules_set_p1_floor` (đã có) | T016, T018 |
+| AC-F22-13 | `backend/tests/test_commune_risk.py::test_worsening_is_max_of_trend_and_commune_score` (đã có) | T016, T018 |
 | AC-F22-14 | `backend/tests/test_commune_risk.py::test_risk_never_touches_credibility_or_evidence` (sẽ viết) | T016, T018 |
 | AC-F22-15 | `backend/tests/test_commune_risk.py::test_field_text_without_diacritics_gets_same_boost` (sẽ viết); `backend/tests/test_geo.py::test_bare_old_commune_names` (đã có) | T017, T019 |
-| AC-F22-16 | `backend/tests/test_commune_risk.py::test_expired_snapshot_falls_back_to_water_trend` (sẽ viết) | T016, T018 |
+| AC-F22-16 | `backend/tests/test_commune_risk.py::test_expired_snapshot_falls_back_to_water_trend` (đã có) | T016, T018 |
 | AC-F22-17 | `backend/tests/test_commune_risk.py::test_risk_boost_never_lets_p2_outrank_p1` (sẽ viết); `backend/tests/test_dispatch.py::test_scarce_team_goes_to_p1_first` (đã có) | T017, T019 |
-| AC-F22-18 | `backend/tests/test_commune_risk.py::test_triage_ledger_records_risk_source` (sẽ viết) | T017, T019 |
+| AC-F22-18 | `backend/tests/test_commune_risk.py::test_triage_ledger_records_risk_source` (đã có) | T017, T019 |
 | AC-F22-19 | `web/e2e/commune-risk.spec.ts` (ca cửa sổ chi tiết đủ thành phần) (sẽ viết) | T021, T023 |
 | AC-F22-20 | `web/e2e/commune-risk.spec.ts` (ca xã chưa có tin) (sẽ viết) | T021, T023 |
 | AC-F22-21 | `web/e2e/commune-risk.spec.ts` (ca ngoài thời hạn) (sẽ viết) | T021, T023 |
-| AC-F22-22 | `backend/tests/test_commune_risk.py::test_layer_uses_polygons_when_boundaries_present` (sẽ viết) | T022, T024, T025 |
+| AC-F22-22 | `backend/tests/test_commune_risk.py::test_layer_uses_polygons_when_boundaries_present` (đã có) | T022, T024, T025 |
 | AC-F22-23 | `backend/tests/test_commune_risk.py::test_online_mode_reads_cached_file_only`, `web/e2e/commune-risk.spec.ts` (ca ONLINE) (sẽ viết) | T015, T021, T022 |
 | AC-F22-24 | `backend/tests/test_commune_risk.py::test_risk_can_lift_p3_to_p2_with_reason` (sẽ viết) | T016, T018 |
 
@@ -231,7 +230,7 @@ T028, T029. Cắt khi thiếu người: T024, T025 trước (giữ tâm xã), r�
 ## Ví dụ chạy song song (Parallel Example)
 
 ```text
-GĐ0, sau T003:  T004 (Vai E, backend) ‖ T005 (Vai E, trình duyệt) ‖ T006 (Vai E, dữ liệu) — cùng người thì làm lần lượt
+GĐ1, sau T003:  T004 (Vai E, backend) ‖ T005 (trình duyệt) ‖ T006 (Vai E, dữ liệu)
 GĐ1, tuần 1:     T010 (Vai E) ‖ T011 (Vai A) ‖ T012 (Vai E)
 GĐ1, tuần 3:     T016 (Vai C) ‖ T017 (Vai E), rồi T018 (Vai C) ‖ T019 (Vai B)
 ```

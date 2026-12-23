@@ -184,7 +184,7 @@ phát S1 là thanh kiểm "hệ thống không tự hạ P1".
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T050 [GĐ0] [Vai A] [~0.5h] Ghi phần dùng AI cho F04 (bản nháp spec, kiểm thử viết có AI hỗ trợ); ghi rõ không thêm phụ thuộc mới — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F04 kèm ngày
+- [x] T050 [GĐ0] [Vai A] [~0.5h] Ghi phần dùng AI cho F04 (bản nháp spec, kiểm thử viết có AI hỗ trợ); ghi rõ không thêm phụ thuộc mới — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F04 kèm ngày — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F04 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T051 [GĐ0] [Vai E] [~1h] Chạy quickstart ba lần liên tiếp khi rút mạng trên laptop demo (mỗi lần khởi động lại máy chủ), ghi độ trễ lớn nhất ở 60x và ở tốc độ trình diễn đã chốt — specs/004-replay-simulator/quickstart.md — DoD: ba lần không lỗi; số đo của cả hai tốc độ ghi vào quickstart với nhãn `[Đã đo: ngày, máy]`
 - [ ] T052 [GĐ1] [Vai A] [~0.5h] Ghi phần dùng AI khi sinh và gán nhãn S2–S4 và người gán nhãn thứ hai (theo vai) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mỗi kịch bản mới có một dòng
 
