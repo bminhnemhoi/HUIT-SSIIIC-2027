@@ -240,6 +240,20 @@ def test_province_name_alone_names_no_commune(area_hint, text):
     assert (loc.commune_code, loc.lat) == (None, None)
 
 
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("nước ngập hết Hòa Hiệp Trung rồi", "22261"),
+        ("mat lien lac het Hoa Tam", "22291"),
+        ("nước lên nhanh La Hai", "22081"),
+        ("cách Hòa Thịnh 2 cây số", "22276"),
+    ],
+)
+def test_words_ending_in_h_or_t_are_not_unit_words(text, code):
+    """Chữ tắt "h" (huyện), "t" (tỉnh) phải là một chữ riêng: "hết", "nhanh", "cách" không phải."""
+    assert locate(text, AdminResolver(["Đắk Lắk"], area_hint=["Phú Yên"])).commune_code == code
+
+
 @pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
 def test_old_district_and_province_never_name_a_commune(area_hint):
     """AC-F08-06 cho mọi huyện cũ của địa bàn: "Tuy Hòa, Phú Yên" từng ra Xã Sơn Thành.
