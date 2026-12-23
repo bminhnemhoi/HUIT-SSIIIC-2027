@@ -437,6 +437,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `SessionOut.role` | không phải cá nhân |  |  |  |  |  |  |
 | `SessionOut.team_id` | không phải cá nhân |  |  |  |  |  |  |
 | `SessionOut.user_id` | cá nhân | định danh phiên đăng nhập (F26 GĐ1); cookie phiên đã ký mang mã này | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); kiểm soát ai được thao tác là yêu cầu phân quyền truy cập (Luật 91/2025/QH15 Điều 30 khoản 3), không phải cơ sở xử lý | cookie `cuunan_phien` trên trình duyệt (HttpOnly) và tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); nhật ký quyết định ghi mã người làm từng thao tác | phiên 8 giờ [Mục tiêu]; tài khoản tới khi quản trị xóa tài khoản [Mục tiêu] | chính cán bộ đó; chỉ huy, quản trị qua nhật ký | không |
+| `SimulateOutageRequest.on` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRep.anchor_taken_at` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRep.approval` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `SitRep.cap` | không phải cá nhân |  |  |  |  |  |  |

@@ -109,6 +109,7 @@ CATALOGUE = frozenset(
         "BLIND_REVEAL",
         "ON_SITE",
         "SOURCE_FLAG",  # F10 T024, T043: nhãn đồng loạt, số từng báo sai
+        "MODE:MO_PHONG",  # F19 T022: bật, tắt mô phỏng mất mạng khi diễn tập
         "HANDOVER",
         "TEAM:DA_TOI",
         "CITIZEN:REPLY",
