@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -19,14 +18,15 @@ from cuunan.reports.rewrite import TextWriter, make_text_writer  # noqa: E402
 MODEL_TIMEOUT_S = 60.0  # đo chất lượng kết luận, không đo thời hạn 5 giây của lúc chạy thật
 
 
-@dataclass
 class SimulatedWriter:
     """Trả đúng đầu ra ghi trong ca: lượt chạy không LLM kiểm cổng, không kiểm mô hình."""
 
-    reply: str
-    provider: str = "gia-lap"
-    model: str = "gia-lap"
-    cloud: bool = False
+    provider = "gia-lap"
+    model = "gia-lap"
+    cloud = False
+
+    def __init__(self, reply: str) -> None:
+        self.reply = reply
 
     def write(self, system: str, user: str) -> str:
         return self.reply

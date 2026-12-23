@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import sys
 import threading
 import time
 from pathlib import Path
@@ -289,11 +288,11 @@ def test_rules_can_never_sign_a_verdict():
 
 
 def _eval_module(name: str):
+    """Nạp như promptfoo nạp: không đăng ký vào ``sys.modules``."""
     spec = importlib.util.spec_from_file_location(f"eval_{name}", ROOT / "eval" / f"{name}.py")
     assert spec is not None
     assert spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod  # dataclass cần tìm được mô-đun của nó
     spec.loader.exec_module(mod)
     return mod
 
