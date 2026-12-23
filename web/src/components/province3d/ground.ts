@@ -325,8 +325,8 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
   };
   const paths = loadPaths();
   const [base, field] = [loadBase(), loadField()];
-  /** Điểm này shader có vẽ lúa không: đất trồng trọt và ảnh vệ tinh thấy xanh. */
-  const paddies = Promise.all([base, field]).then(() => {
+  /** Điểm này shader có vẽ lúa không: đất trồng trọt và ảnh vệ tinh thấy xanh. Chỉ đọc ảnh khi có nơi cần, vì tốn chừng 12 MB. */
+  const paddies = () => Promise.all([base, field]).then(() => {
     if (abort.signal.aborted) return null;
     const [crop, photo] = [readable(uniforms.uField.value.image as ImageBitmap), readable(uniforms.uBase.value.image as ImageBitmap)];
     const box = uniforms.uBaseBox.value;
@@ -342,7 +342,7 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
       return g - Math.max(r * 0.97, b) > 4;
     };
   });
-  for (const job of [loadLand(), base, field, paths, paddies]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
+  for (const job of [loadLand(), base, field, paths]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
   return {
     uniforms,
     /** Các lối mòn, có sau khi tính xong; null nếu cảnh đã đóng. */

@@ -449,7 +449,10 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
   const tiles = new Map<number, boolean>();
   let yards: { paths: Paths; make: (i: number) => PropRow[]; known: Map<number, (PropRow & { z: number })[]> } | null = null;
   let field: ((x: number, y: number) => boolean) | null = null;
-  land.paddies.then((f) => (field = f)).catch(() => undefined); // ground.ts đã báo lỗi nạp ảnh
+  land
+    .paddies()
+    .then((f) => (field = f))
+    .catch((e: unknown) => !signal.aborted && console.warn("Không đọc được bản đồ ruộng:", e));
   let ready = false;
   const done = { fx: Infinity, fy: Infinity, field: false, x: Infinity, y: Infinity, time: -1, rise: -1, flood: -1, yards: false, on: false };
 
