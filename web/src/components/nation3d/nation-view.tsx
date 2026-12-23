@@ -211,7 +211,8 @@ export function NationView() {
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer }, E2E_HOOKS);
-        m.on("load", () => {
+        // Không chờ "load": sự kiện đó đợi đủ ảnh vệ tinh, mạng chậm thì cảnh 3D có sẵn cũng phải đứng chờ.
+        m.once("style.load", () => {
           m.addLayer(layer, "ten-tinh");
           setCommunes(list.communes);
           setLandmarks(sightList);

@@ -308,6 +308,9 @@ void main() {
   vec3 d = texture2D(uDepth, vUv2).rgb * 5.1;
   float w = uTime < 1.0 ? mix(d.r, d.g, uTime) : mix(d.g, d.b, uTime - 1.0);
   w = raised(w, vUv2, uTime);
+  vec2 mapped = texture2D(uSea, vec2(vWorld.x - uSeaBox.x, uSeaBox.y - vWorld.y) * uSeaBox.z).rg;
+  // Bản đồ lũ bỏ trống lòng sông vì đó là nước thường ngày: vẽ mặt nước ở đó, nếu không sẽ lộ ảnh vệ tinh phóng to.
+  w = max(w, 1.4 * smoothstep(0.3, 0.7, mapped.g));
   // Viền khung dữ liệu mờ dần, không cắt ngang thành đường thẳng.
   vec2 e = min(vUv2, 1.0 - vUv2);
   float frame = smoothstep(0.0, 0.03, min(e.x, e.y));
@@ -319,7 +322,7 @@ void main() {
   float soft = clamp(fwidth(w) * 1.2, 0.012, 0.12);
   float body = smoothstep(0.16 - soft, 0.16 + soft, edge) * frame;
   // Biển có mặt nước riêng: nước lũ dừng đúng ở đường bờ.
-  body *= 1.0 - smoothstep(0.35, 0.6, texture2D(uSea, vec2(vWorld.x - uSeaBox.x, uSeaBox.y - vWorld.y) * uSeaBox.z).r);
+  body *= 1.0 - smoothstep(0.35, 0.6, mapped.r);
   if (body < 0.01) discard;
   vec2 q = vWorld.xy;
   float grain = max(length(dFdx(q)), length(dFdy(q)));
@@ -329,15 +332,18 @@ void main() {
   // Sóng gió: ngọn sóng dài gấp ba bề ngang, nhiều lớp nhỏ. Lớp to mà mạnh thì mặt nước bệt thành mảng như bãi cát.
   vec2 g = turn * q * vec2(1.0, 0.34);
   vec2 g2 = turn * turn * q * vec2(1.0, 0.42);
-  vec2 slope = ripple(turn * q, 46.0, vec2(0.03, 0.02), grain) * 0.006
-             + ripple(g2, 11.0, vec2(0.10, 0.05), grain) * 0.014
-             + ripple(g, 4.3, vec2(-0.16, 0.10), grain) * 0.026
-             + ripple(g2, 1.9, vec2(0.34, -0.12), grain) * 0.034
-             + ripple(g, 0.85, vec2(-0.5, -0.22), grain) * 0.036;
+  // Dồn sức vào sóng nhỏ: sóng dài hơn 4 m mà mạnh thì mặt nước loang thành đốm mờ.
+  vec2 slope = ripple(turn * q, 46.0, vec2(0.03, 0.02), grain) * 0.004
+             + ripple(g2, 11.0, vec2(0.10, 0.05), grain) * 0.009
+             + ripple(g, 4.3, vec2(-0.16, 0.10), grain) * 0.017
+             + ripple(g2, 1.9, vec2(0.34, -0.12), grain) * 0.036
+             + ripple(g, 0.85, vec2(-0.5, -0.22), grain) * 0.046
+             + ripple(g2, 0.36, vec2(0.8, 0.3), grain) * 0.040;
   slope *= mix(0.7 + 2.0 * gust, 0.55 + 0.85 * gust, wide);
   vec3 n = normalize(vec3(slope, 1.0));
   // Phù sa: chỗ nông ánh nâu, chỗ sâu sẫm hẳn. Nước luôn tối hơn đất khô để không lẫn với đất trống.
-  float deep = smoothstep(0.1, 2.4, w);
+  // Dải nông chỉ hẹp sát bờ; trải rộng thì bờ nào cũng có quầng nhòe.
+  float deep = 0.45 + 0.55 * smoothstep(0.3, 2.4, w) - 0.45 * (1.0 - smoothstep(0.16, 0.42, w));
   vec3 col = mix(mix(vec3(0.400, 0.310, 0.195), vec3(0.250, 0.195, 0.122), deep),
                  mix(vec3(0.520, 0.405, 0.255), vec3(0.385, 0.290, 0.172), deep), wide);
   col *= 0.90 + 0.20 * vnoise(q / 160.0);
@@ -356,10 +362,11 @@ void main() {
   // Nén vệt nắng: vẫn lấp lánh nhưng không cháy trắng thành mảng.
   col += vec3(1.0, 0.95, 0.84) * (1.0 - exp(-spec * 1.4)) * 0.34 * sh;
   // Mép nước sáng nhẹ để đọc được ranh ngập khi nhìn xa.
-  float rim = body * smoothstep(0.16 + soft * 3.0 + 0.05, 0.16, edge);
-  col = mix(col, vec3(0.80, 0.80, 0.74), rim * 0.34);
+  float px = max(fwidth(edge), 1e-4);
+  float rim = body * (1.0 - smoothstep(1.2, 2.4, (edge - 0.16) / px));
+  col = mix(col, vec3(0.86, 0.85, 0.78), rim * 0.55);
   // Nước nông trong để còn thấy sân, đường, bờ ruộng bên dưới; càng sâu càng đặc.
-  float a = body * max(mix(0.86, 0.985, smoothstep(0.15, 0.8, w)), max(rim * 0.6, clamp(fres, 0.0, 0.8)));
+  float a = body * max(mix(0.70, 0.97, smoothstep(0.2, 1.5, w)), max(rim * 0.6, clamp(fres, 0.0, 0.8)));
   gl_FragColor = vec4(haze(col, vWorld), a * uWaterAlpha);
 }`;
 

@@ -1,13 +1,15 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { ARCGIS_KEY } from "@/lib/config";
 import { TOKENS } from "@/design/tokens";
-import { imageryUrl } from "@/components/province3d/map-style";
-import { DEPTH_TONE, SKY } from "@/components/province3d/palette";
+import { CREDIT, imagerySources, imageryUrl, ROUGH_SOURCE } from "@/components/province3d/map-style";
+import { DEPTH_TONE, GROUND_TONE, SKY } from "@/components/province3d/palette";
 import { centre, shortName, type Commune, type Province } from "./communes";
 import type { Landmark } from "./landmarks";
 
 export const VN_DATA = "/vn3d";
 const FONT = ["Be Vietnam Pro"];
+/** Từ mức này dùng nguồn ảnh gần. Một nguồn cho mọi mức thì lúc chờ ảnh, ô ảnh nhìn cả nước bị kéo giãn thành mảng màu phẳng. */
+const CLOSE_ZOOM = 10;
 
 const points = (list: { name: string; at: [number, number]; rank: number }[]): GeoJSON.FeatureCollection => ({
   type: "FeatureCollection",
@@ -23,12 +25,13 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
   return {
     version: 8,
     sources: {
-      ...(imageryUrl && { anh: { type: "raster" as const, tiles: [imageryUrl("{z}", "{x}", "{y}")], tileSize: 256, maxzoom: 18, attribution: "Powered by Esri | Esri, Vantor, Earthstar Geographics" } }),
+      ...(imageryUrl && { "anh-xa": { type: "raster" as const, tiles: [imageryUrl("{z}", "{x}", "{y}")], tileSize: 256, maxzoom: CLOSE_ZOOM, attribution: CREDIT } }),
+      ...imagerySources("anh", CLOSE_ZOOM),
       dem,
       "dem-bong": dem,
       xa: { type: "vector", url: pm("communes") },
       duong: { type: "vector", url: pm("roads") },
-      ...(!ARCGIS_KEY && { nuoc: { type: "vector" as const, url: pm("water") } }),
+      nuoc: { type: "vector", url: pm("water") },
       "ten-tinh": { type: "geojson", data: points(provinces.map((p) => ({ name: shortName(p.name), at: p.at, rank: -p.houses }))) },
       "ten-danh-thang": { type: "geojson", data: points(landmarks.map((l) => ({ name: l.ten, at: [l.lon, l.lat], rank: 0 }))) },
       "ten-xa": { type: "geojson", data: points(communes.map((c) => ({ name: shortName(c.name), at: centre(c.bbox), rank: -c.houses }))) },
@@ -36,14 +39,11 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
     terrain: { source: "dem", exaggeration: 1 },
     sky: { "sky-color": SKY.top, "horizon-color": SKY.horizon, "fog-color": SKY.fog, "sky-horizon-blend": 0.75, "horizon-fog-blend": 0.7, "fog-ground-blend": 0.78, "atmosphere-blend": 0 },
     layers: [
-      { id: "dat", type: "background", paint: { "background-color": t["map-paper"] } },
-      ...(imageryUrl ? [{ id: "anh", type: "raster" as const, source: "anh", paint: { "raster-saturation": 0.02, "raster-contrast": 0.04, "raster-brightness-min": 0.05 } }] : []),
-      ...(ARCGIS_KEY
-        ? []
-        : [
-            { id: "nuoc", type: "fill" as const, source: "nuoc", "source-layer": "water", paint: { "fill-color": DEPTH_TONE.deep, "fill-opacity": 0.35 } },
-            { id: "song", type: "line" as const, source: "nuoc", "source-layer": "waterway", paint: { "line-color": DEPTH_TONE.deep, "line-opacity": 0.5, "line-width": 1 } },
-          ]),
+      // Lót bằng dữ liệu có sẵn: mạng chậm thì thấy đất và sông hồ, không thấy mảng đen.
+      { id: "dat", type: "background", paint: { "background-color": ARCGIS_KEY ? ["interpolate", ["linear"], ["zoom"], 9, t["map-paper"], 11, GROUND_TONE.land] : t["map-paper"] } },
+      { id: "nuoc", type: "fill", source: "nuoc", "source-layer": "water", paint: ARCGIS_KEY ? { "fill-color": GROUND_TONE.water, "fill-opacity": 1 } : { "fill-color": DEPTH_TONE.deep, "fill-opacity": 0.35 } },
+      { id: "song", type: "line", source: "nuoc", "source-layer": "waterway", paint: ARCGIS_KEY ? { "line-color": GROUND_TONE.water, "line-width": 1.5 } : { "line-color": DEPTH_TONE.deep, "line-opacity": 0.5, "line-width": 1 } },
+      ...(ARCGIS_KEY ? ["anh-xa", ROUGH_SOURCE, "anh"].map((id) => ({ id, type: "raster" as const, source: id, ...(id === "anh-xa" ? { maxzoom: CLOSE_ZOOM + 0.6 } : { minzoom: CLOSE_ZOOM }), paint: { "raster-saturation": 0.02, "raster-contrast": 0.04, "raster-brightness-min": 0.05 } })) : []),
       { id: "bong-nui", type: "hillshade", source: "dem-bong", paint: { "hillshade-illumination-direction": 235, "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 6.5, 0, 8, 0.4, 12, 0.24], "hillshade-shadow-color": t["map-ink"], "hillshade-highlight-color": SKY.horizon } },
       {
         id: "duong",
