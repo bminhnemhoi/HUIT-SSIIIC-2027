@@ -1,4 +1,4 @@
-"""Dựng đồ vật nhỏ trên mặt đất (do-vat.bin) cho màn Toàn cảnh 3D: rác lũ, bụi chuối, hàng rào tre.
+"""Dựng đồ vật nhỏ trên mặt đất (do-vat.bin) cho màn Toàn cảnh 3D: rác lũ, bụi chuối, hàng rào tre, khóm lúa.
 
 blender -b --factory-startup --python data/tools/blender_do_vat_3d.py -- <thư mục ra>
 
@@ -28,6 +28,7 @@ PART = {
     "sole": ((0.50, 0.13, 0.05), 0.2, False), "strap": ((0.05, 0.05, 0.05), 0.2, False),
     "wood": ((0.20, 0.13, 0.075), 0.05, True), "plank": ((0.30, 0.215, 0.13), 0.05, False), "hyacinth": ((0.085, 0.235, 0.035), 0.55, True),
     "leaf": ((0.12, 0.27, 0.040), 0.5, True), "leaf_old": ((0.34, 0.27, 0.09), 0.1, True), "stem": ((0.25, 0.28, 0.11), 0.2, True),
+    "rice": ((0.50, 0.46, 0.18), 0.0, True), "ear": ((0.88, 0.68, 0.30), 0.0, True),
     "bamboo": ((0.52, 0.41, 0.22), 0.25, True), "bamboo_grey": ((0.42, 0.37, 0.28), 0.1, True),
 }
 UP = Vector((0, 0, 1))
@@ -248,8 +249,23 @@ def fence(o, rng):
         x += rng.uniform(0.13, 0.18)
 
 
+def rice(o, rng):
+    """Dải khóm lúa chín dài 1,5 m theo trục x: lá thẳng ở dưới, bông vàng trĩu xuống ở ngọn. Mỗi lá là một dải mảnh gập đôi."""
+    for i in range(8):
+        x, y, turn = -0.70 + i * 0.20 + rng.uniform(-0.03, 0.03), rng.uniform(-0.17, 0.17), rng.uniform(0, 6.28)
+        for k in range(5):
+            a = turn + k * 1.257 + rng.uniform(-0.25, 0.25)
+            out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+            h, lean, w = rng.uniform(0.46, 0.68), rng.uniform(0.10, 0.20), rng.uniform(0.022, 0.034)
+            root = Vector((x, y, -0.03))
+            top = root + out * lean + UP * h
+            tip = top + out * rng.uniform(0.09, 0.15) - UP * rng.uniform(0.08, 0.17)
+            o.add([root - side * w * 0.8, root + side * w * 0.8, top + side * w, top - side * w], [[0, 1, 2, 3]], "rice")
+            o.add([top - side * w * 1.25, top + side * w * 1.25, tip], [[0, 1, 2]], "ear")
+
+
 # Thứ tự này phải khớp KINDS trong web/src/components/province3d/ground-props.ts.
-KINDS = [bag_big, bag_pair, foam_box, foam_lid, carton, bottles, jerrycan, crate, basin, tyre, sandals, driftwood, hyacinth, banana, fence]
+KINDS = [bag_big, bag_pair, foam_box, foam_lid, carton, bottles, jerrycan, crate, basin, tyre, sandals, driftwood, hyacinth, banana, fence, rice]
 
 
 def open_sky(bvh, p, n, reach):
@@ -276,7 +292,7 @@ def pack(o, kind):
     for pts, _, key in o.faces:
         for p in pts:
             smooth[at(key, p)] = smooth.get(at(key, p), Vector()) + normal(pts)
-    thin = kind in (banana, hyacinth)
+    thin = kind in (banana, hyacinth, rice)
     reach = max(max(p.x for p in verts) - min(p.x for p in verts), 0.3) * 0.6
     seen, tri, sky = {}, [], {}
     for pts, part, key in o.faces:
@@ -290,6 +306,8 @@ def pack(o, kind):
                 # Lá mỏng nhận sáng cả hai mặt: lấy mặt thoáng hơn.
                 sky[k] = max(open_sky(bvh, p, n, reach), open_sky(bvh, p, -n, reach)) if thin else open_sky(bvh, p, n, reach)
             f = 0.30 + 0.70 * sky[k]
+            if kind is rice:  # gốc chìm trong thảm lúa, ngọn sáng như mặt ruộng
+                f = 0.45 + 0.62 * min(1, max(0, p.z) / 0.5)
             f *= 1 + 0.16 * noise.noise(p * 9.0)
             row = (*(round(q * 1000) for q in p), 0, *(round(q * 127) for q in n), round(gloss * 255), *(min(255, max(0, round(math.sqrt(q * f) * 255))) for q in (r, g, b)), 0)
             ids.append(seen.setdefault(row, len(seen)))

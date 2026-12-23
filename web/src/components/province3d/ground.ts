@@ -297,6 +297,13 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
     uniforms.uBaseOn.value = 1;
     swap("uBase", smooth(t, 4));
   };
+  /** Ảnh thu nhỏ đọc được trên CPU, để đặt khóm lúa đúng chỗ shader vẽ ruộng. */
+  const readable = (image: ImageBitmap) => {
+    const c = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true });
+    if (!c) throw new Error("trình duyệt không đọc được ảnh");
+    c.drawImage(image, 0, 0);
+    return c.getImageData(0, 0, image.width, image.height);
+  };
   const loadField = async () => {
     const t = new Texture(await createImageBitmap(await blob(`${DATA_URL}/dat-trong.png`), { colorSpaceConversion: "none" }));
     if (abort.signal.aborted) return (t.image as ImageBitmap).close();
@@ -317,11 +324,30 @@ export function createGround({ meta, houses, net }: Pick<World3D, "meta" | "hous
     return paths;
   };
   const paths = loadPaths();
-  for (const job of [loadLand(), loadBase(), loadField(), paths]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
+  const [base, field] = [loadBase(), loadField()];
+  /** Điểm này shader có vẽ lúa không: đất trồng trọt và ảnh vệ tinh thấy xanh. */
+  const paddies = Promise.all([base, field]).then(() => {
+    if (abort.signal.aborted) return null;
+    const [crop, photo] = [readable(uniforms.uField.value.image as ImageBitmap), readable(uniforms.uBase.value.image as ImageBitmap)];
+    const box = uniforms.uBaseBox.value;
+    const at = (d: ImageData, x: number, y: number) => {
+      const c = Math.floor((x - box.x) * box.z * d.width);
+      const r = Math.floor((box.y - y) * box.w * d.height);
+      return c < 0 || r < 0 || c >= d.width || r >= d.height ? -1 : (r * d.width + c) * 4;
+    };
+    return (x: number, y: number) => {
+      const [i, j] = [at(crop, x, y), at(photo, x, y)];
+      if (i < 0 || j < 0 || crop.data[i] < 160) return false;
+      const [r, g, b] = photo.data.subarray(j, j + 3);
+      return g - Math.max(r * 0.97, b) > 4;
+    };
+  });
+  for (const job of [loadLand(), base, field, paths, paddies]) job.catch((e: unknown) => !abort.signal.aborted && console.warn("Không nạp được vật liệu mặt đất:", e));
   return {
     uniforms,
     /** Các lối mòn, có sau khi tính xong; null nếu cảnh đã đóng. */
     paths,
+    paddies,
     dispose() {
       abort.abort();
       for (const t of [none, ...(["uLand", "uBase", "uField", "uPathGrid", "uPathSeg"] as const).map((k) => uniforms[k].value)]) (t as Texture).dispose();

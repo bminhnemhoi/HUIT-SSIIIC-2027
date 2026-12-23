@@ -1,5 +1,5 @@
 /**
- * Đồ vật nhỏ trên mặt đất, chỉ có quanh mắt: rác dạt theo mép nước lũ, bụi chuối và hàng rào tre trước nhà.
+ * Đồ vật nhỏ trên mặt đất, chỉ có quanh mắt: rác dạt theo mép nước lũ, bụi chuối và hàng rào tre trước nhà, khóm lúa dọc bờ.
  *
  * Mép nước lấy từ bản đồ độ sâu của ngày đang xem nên dải rác chạy theo thanh ngày và mức nước giả định; nơi nước vừa rút thì
  * còn ít rác nằm lại. Món rác nào nằm ở đâu, nhà nào có chuối hay hàng rào là minh họa, không phải số liệu.
@@ -8,6 +8,8 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, type IUniform, type Scene, type Vector3 } from "three";
 import { onWater, spareAt, type Houses, type World3D } from "./data";
 import { PROJECT } from "./detail-shaders";
+import type { createGround } from "./ground";
+import { bundStrips } from "./ground-paddy";
 import { CELL_M, PER_CELL, type Paths } from "./ground-path";
 import { SHADE } from "./shade";
 import { COMMON, DEPTH_VERT } from "./shaders";
@@ -29,13 +31,18 @@ export const PROPS = [
   { name: "hyacinth", max: 420, draft: 0.02, foot: [0.75, 0.5] },
   { name: "banana", max: 260, draft: 0, foot: [1.9, 1.7] },
   { name: "fence", max: 1100, draft: 0, foot: [1.5, 0.1] },
+  { name: "rice", max: 5200, draft: 0, foot: [0, 0] },
 ] as const;
 const BANANA = 13;
 const FENCE = 14;
+const RICE = 15;
 
 /** Quanh mắt bao xa thì còn rải (m). Xa hơn, cái túi rác chỉ còn vài điểm ảnh. */
 const REACH_M = 620;
 const PLANT_M = 760;
+/** Khóm lúa chỉ dựng quanh giữa màn, và chỉ khi mắt đủ gần để thấy từng khóm (m). */
+const RICE_M = 135;
+const RICE_EYE_M = 300;
 /** Mắt cao hơn mức này thì thôi vẽ. */
 const HIGH_M = 640;
 const GRID_M = 9;
@@ -49,7 +56,7 @@ const rand = (a: number, b: number) => {
   return v - Math.floor(v);
 };
 
-export type PropRow = { kind: number; x: number; y: number; angle: number; days: [number, number, number]; spare: [number, number, number]; scale: number };
+export type PropRow = { kind: number; x: number; y: number; angle: number; days: [number, number, number]; spare: [number, number, number]; scale: number; /** Độ chín của lúa 0–1. */ ripe?: number };
 type Site = Pick<World3D, "meta" | "water" | "ground" | "free" | "sea">;
 
 /** Độ sâu (m) ba ngày tại một điểm, nội suy như bộ lọc của card đồ họa. */
@@ -159,7 +166,7 @@ export function placeDebris(site: Site, near: Near, cx: number, cy: number, reac
       // Đã ngập ở mốc trước, nay khô: rác nằm lại, thưa hơn nhiều.
       const days = depthsAt(site, x, y);
       const past = Math.max(time > 0.3 ? days[0] : 0, time > 1.3 ? days[1] : 0);
-      if (here > 0.03 || past < 0.3 || seed > 0.045) continue;
+      if (here > 0.03 || past < 0.3 || seed > (homes ? 0.045 : 0.008)) continue;
       const a = seed * 80;
       x += Math.cos(a);
       y += Math.sin(a);
@@ -321,11 +328,17 @@ void main() {
   // Đồ nổi chao theo sóng.
   l.z += dot(l.xy, vec2(sin(uClock * 1.3 + seed * 30.0), cos(uClock * 1.1 + seed * 50.0))) * 0.09 * afloat;
 #ifdef SWAY
-  l.xy += vec2(sin(uClock * 1.4 + seed * 20.0 + l.z), cos(uClock * 1.1 + seed * 9.0 + l.x)) * l.z * l.z * 0.008;
+  l.xy += vec2(sin(uClock * 1.4 + aAt.x * 0.12 + l.z), cos(uClock * 1.1 + aAt.y * 0.12 + l.x)) * l.z * l.z * SWAY;
 #endif
   vWorld = base + vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z);
   vN = vec3(normal.x * c - normal.y * s, normal.x * s + normal.y * c, normal.z);
   vCol = vec4(aColor.rgb * mix(0.78, 1.18, seed), aColor.a);
+#ifdef RICE
+  // Thửa xanh hay vàng theo đúng độ chín mà mặt ruộng đang vẽ.
+  vCol.rgb = aColor.rgb * mix(vec3(0.72, 0.92, 0.80), vec3(1.10, 1.02, 0.95), aDays.w) * mix(0.90, 1.10, seed);
+  // Pháp tuyến ngả lên trời: khóm bắt nắng như thảm lúa, không thành vách tối.
+  vN = vec3(vN.xy * 0.35, 1.0);
+#endif
   gl_Position = grow < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : PROJECT(vWorld);
 }`;
 
@@ -390,12 +403,14 @@ void main() {
 const TALL = [0.6, 0.5, 0.36, 0.06, 0.3, 0.08, 0.3, 0.26, 0.15, 0.15, 0.05, 0.12, 0.12, 2.4, 1.1];
 
 /**
- * Tự cập nhật theo mắt trong lượt vẽ, tự dọn khi `signal` ngắt. `paths` là lối mòn của ground.ts: có rồi mới dựng chuối và rào.
+ * Tự cập nhật theo mắt trong lượt vẽ, tự dọn khi `signal` ngắt. `land` là mặt đất của ground.ts: chuối và rào đợi lối mòn, lúa đợi
+ * bản đồ đất trồng.
  */
-export function createGroundProps(world: World3D, shared: Record<string, IUniform>, scene: Scene, zAt: (x: number, y: number) => number, paths: Promise<Paths | null>, signal: AbortSignal, onReady: () => void) {
+export function createGroundProps(world: World3D, shared: Record<string, IUniform>, scene: Scene, zAt: (x: number, y: number) => number, land: Pick<ReturnType<typeof createGround>, "paths" | "paddies">, signal: AbortSignal, onReady: () => void) {
   const material = (vertexShader: string, fragmentShader: string, defines = {}) => new ShaderMaterial({ vertexShader, fragmentShader, uniforms: shared, side: DoubleSide, defines });
   const solid = material(PROP_VERT, PROP_FRAG);
-  const plant = material(PROP_VERT, PROP_FRAG, { SWAY: 1 });
+  const plant = material(PROP_VERT, PROP_FRAG, { SWAY: "0.008" });
+  const crop = material(PROP_VERT, PROP_FRAG, { SWAY: "0.07", RICE: 1 });
   const dark = material(BLOB_VERT, BLOB_FRAG);
   dark.transparent = true;
   dark.depthWrite = false;
@@ -423,9 +438,9 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
   };
   const sets = PROPS.map((p, k) => {
     const s = rows(p.max, lie);
-    return { ...s, mesh: add(s.g, k === BANANA ? plant : solid, 0) };
+    return { ...s, mesh: add(s.g, k === BANANA ? plant : k === RICE ? crop : solid, 0) };
   });
-  const blobs = rows(PROPS.reduce((n, p) => n + p.max, 0), { ...lie, aFoot: 4 });
+  const blobs = rows(PROPS.reduce((n, p) => n + (p.name === "rice" ? 0 : p.max), 0), { ...lie, aFoot: 4 });
   blobs.g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   blobs.g.setIndex([0, 1, 2, 0, 2, 3]);
   const shadow = add(blobs.g, dark, 0.6);
@@ -433,8 +448,10 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
   const near = housesAround(world.houses);
   const tiles = new Map<number, boolean>();
   let yards: { paths: Paths; make: (i: number) => PropRow[]; known: Map<number, (PropRow & { z: number })[]> } | null = null;
+  let field: ((x: number, y: number) => boolean) | null = null;
+  land.paddies.then((f) => (field = f)).catch(() => undefined); // ground.ts đã báo lỗi nạp ảnh
   let ready = false;
-  const done = { x: Infinity, y: Infinity, time: -1, rise: -1, flood: -1, yards: false, on: false };
+  const done = { fx: Infinity, fy: Infinity, field: false, x: Infinity, y: Infinity, time: -1, rise: -1, flood: -1, yards: false, on: false };
 
   const fill = (eye: Vector3) => {
     const flood = shared.uFlood.value as number;
@@ -453,6 +470,12 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
       close.sort((a, b) => a.d - b.d);
       for (const e of close) list.push(e.r);
     }
+    const focus = shared.uNear.value as Vector3;
+    if (done.on && field && focus.z > 1 && Math.hypot(eye.x - focus.x, eye.y - focus.y, eye.z - zAt(focus.x, focus.y)) < RICE_EYE_M)
+      for (const s of bundStrips(focus.x, focus.y, RICE_M))
+        // Cả hai đầu dải đều phải nằm trong ruộng, và không mọc giữa đường hay trong nhà.
+        if (field(s.x, s.y) && field(s.x + Math.cos(s.angle) * 4, s.y + Math.sin(s.angle) * 4) && field(s.x - Math.cos(s.angle) * 4, s.y - Math.sin(s.angle) * 4) && !near.inside(s.x, s.y, 1))
+          list.push({ kind: RICE, x: s.x, y: s.y, angle: s.angle + (rand(s.x, s.y) < 0.5 ? Math.PI : 0), days: [0, 0, 0], spare: [-99, -99, -99], scale: 0.92 + 0.16 * rand(s.y, s.x), ripe: s.ripe });
     const count = new Array<number>(PROPS.length).fill(0);
     let all = 0;
     for (const r of list) {
@@ -461,11 +484,12 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
       const z = r.z ?? zAt(r.x, r.y);
       const j = count[r.kind]++;
       const { draft, foot } = PROPS[r.kind];
-      for (const [a, at] of [[s.a, j], [blobs.a, all]] as const) {
+      for (const [a, at] of r.kind === RICE ? ([[s.a, j]] as const) : ([[s.a, j], [blobs.a, all]] as const)) {
         a.aAt.setXYZW(at, r.x, r.y, z, r.angle);
-        a.aDays.setXYZW(at, r.days[0], r.days[1], r.days[2], draft);
+        a.aDays.setXYZW(at, r.days[0], r.days[1], r.days[2], r.ripe ?? draft);
         a.aSpare.setXYZW(at, r.spare[0], r.spare[1], r.spare[2], r.scale);
       }
+      if (r.kind === RICE) continue;
       // Hàng rào là khoang dài 3 m bắt đầu từ gốc: bóng nằm giữa khoang.
       if (r.kind === FENCE) blobs.a.aAt.setXY(all, r.x + Math.cos(r.angle) * 1.5, r.y + Math.sin(r.angle) * 1.5);
       blobs.a.aFoot.setXYZW(all++, foot[0], foot[1], TALL[r.kind], r.kind === FENCE ? 0.3 : r.kind === BANANA ? 0.42 : 0.6);
@@ -488,9 +512,10 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
     const time = shared.uTime.value as number;
     const rise = shared.uRise.value as number;
     const flood = shared.uFlood.value as number;
+    const focus = shared.uNear.value as Vector3;
     const on = eye.z - zAt(eye.x, eye.y) < HIGH_M;
-    if (on === done.on && (!on || (Math.hypot(eye.x - done.x, eye.y - done.y) < 40 && Math.abs(time - done.time) < 0.04 && Math.abs(rise - done.rise) < 0.04 && flood === done.flood && (yards != null) === done.yards))) return;
-    Object.assign(done, { x: eye.x, y: eye.y, time, rise, flood, yards: yards != null, on });
+    if (on === done.on && (!on || (Math.hypot(eye.x - done.x, eye.y - done.y) < 40 && Math.abs(time - done.time) < 0.04 && Math.abs(rise - done.rise) < 0.04 && Math.hypot(focus.x - done.fx, focus.y - done.fy) < 15 && (field != null) === done.field && flood === done.flood && (yards != null) === done.yards))) return;
+    Object.assign(done, { fx: focus.x, fy: focus.y, field: field != null, x: eye.x, y: eye.y, time, rise, flood, yards: yards != null, on });
     fill(eye);
   };
 
@@ -504,7 +529,7 @@ export function createGroundProps(world: World3D, shared: Record<string, IUnifor
       });
       ready = true;
       onReady();
-      return paths;
+      return land.paths;
     })
     .then((p) => {
       if (!p || signal.aborted) return;
@@ -516,6 +541,6 @@ yards = { paths: p, make: yardMaker(world.houses, p, near, world.meta.extent), k
     });
   signal.addEventListener("abort", () => {
     for (const s of [...sets, blobs]) s.g.dispose();
-    for (const m of [solid, plant, dark]) m.dispose();
+    for (const m of [solid, plant, crop, dark]) m.dispose();
   });
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { parseHouses } from "../src/components/province3d/data.ts";
+import { STRIP_M, bundStrips, lot, paddyGlsl } from "../src/components/province3d/ground-paddy.ts";
 import { buildPaths } from "../src/components/province3d/ground-path.ts";
 import { PROPS, depthsAt, housesAround, parseProps, placeDebris, yardMaker } from "../src/components/province3d/ground-props.ts";
 import { parseNet } from "../src/components/province3d/network.ts";
@@ -82,4 +83,34 @@ test("chuối và hàng rào không đè lên nhà, không chắn đường", ()
     }
   assert.ok(rows > 1500, `${rows}`);
   assert.equal(onRoad, 0);
+});
+
+test("khóm lúa dọc bờ: CPU và shader dùng chung một phép băm và một cách chia thửa", () => {
+  const glsl = paddyGlsl("4.0");
+  for (const part of ["73856093u", "19349663u", "1274126177u", "65536", "h >> 13", "h >> 16", "0xffffffu", "* 24.0", "/ 58.0"]) assert.ok(glsl.includes(part), part);
+  const seen = new Set();
+  for (let a = -300; a < 300; a++) {
+    const v = lot(a, 3);
+    assert.ok(v >= 0 && v < 1);
+    seen.add(v);
+  }
+  assert.ok(seen.size > 595);
+
+  const strips = bundStrips(900, -700, 135);
+  assert.ok(strips.length > 2500 && strips.length < 5200, `${strips.length}`);
+  // Tính lại như shader: mỗi dải phải cách tim bờ gần nhất đúng 1,02 m (bờ cong nên cho lệch vài phân).
+  const line = (row) => row * 24 + (lot(row, 3) - 0.5) * 7;
+  for (const s of strips) {
+    assert.ok(Math.hypot(s.x - 900, s.y + 700) <= 135 && s.ripe >= 0.3 && s.ripe <= 1);
+    const px = 0.906 * s.x - 0.423 * s.y + Math.sin(s.y / 31 + Math.sin(s.x / 53) * 1.4) * 1.3;
+    const py = 0.423 * s.x + 0.906 * s.y + Math.sin(s.x / 37 + Math.sin(s.y / 47) * 1.7) * 1.3;
+    let row = Math.floor(py / 24);
+    if (py < line(row)) row--;
+    else if (py > line(row + 1)) row++;
+    const x = px / 58 + lot(row, 7);
+    const side = Math.min(x - Math.floor(x), 1 - (x - Math.floor(x))) * 58;
+    const edge = Math.min(side, py - line(row), line(row + 1) - py);
+    assert.ok(Math.abs(edge - 1.02) < 0.08, `cách bờ ${edge}`);
+  }
+  assert.equal(STRIP_M, 1.5);
 });
