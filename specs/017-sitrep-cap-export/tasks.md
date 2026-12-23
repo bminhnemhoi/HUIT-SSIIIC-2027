@@ -151,7 +151,7 @@ Hàm neo và hàm đối chiếu neo do F02 làm (F02-T032, F02-T039); F17 đưa
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T029 [GĐ1] [Vai D] [~2h] Viết kiểm thử trình duyệt màn báo cáo: nhãn nháp hoặc đã duyệt, cán bộ trực không thấy nút duyệt, chỉ huy duyệt rồi tải được bản đã duyệt, nhãn chế độ — web/e2e/reports.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
-- [ ] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F17 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F17 ghi phần trợ lý AI soạn và vai đã rà soát
+- [x] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F17 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F17 ghi phần trợ lý AI soạn và vai đã rà soát — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F17; plan và tasks nêu ở dòng spec nháp — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 1 và 2 đạt
 - [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 2 và 6 — specs/017-sitrep-cap-export/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F17 vào bảng quyền của F26 (tạo nháp: `truc_xa`, `chi_huy`, `quan_tri`; duyệt và xuất ra ngoài: `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh

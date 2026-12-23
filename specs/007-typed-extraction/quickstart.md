@@ -63,7 +63,7 @@ hình nhỏ hơn. Nếu `/health` báo `llm_provider` là `none` thì bộ đệ
 ## 5. Bộ 21 ca bằng mô hình cục bộ (ở gốc repo, T019)
 
 ```bash
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
 ```
 
 Lệnh tải promptfoo qua mạng ở lần đầu: chạy khi còn mạng, trước buổi demo. Cột `ollama (cuc bo)` phải có 21/21 ca nhãn

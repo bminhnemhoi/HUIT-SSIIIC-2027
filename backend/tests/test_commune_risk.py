@@ -16,14 +16,17 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from cuunan.api import main as api
-from cuunan.domain.enums import Channel, IncidentState, Priority, WaterTrend
-from cuunan.domain.models import CommuneRiskEntry, CommuneRiskScore, CommuneRiskSnapshot
+from cuunan.dispatch import plan_dispatch
+from cuunan.domain.enums import Channel, Hazard, IncidentState, Priority, TeamMode, Vulnerable, WaterTrend
+from cuunan.domain.models import CommuneRiskEntry, CommuneRiskScore, CommuneRiskSnapshot, Team
 from cuunan.geo.risk_layer import band_of, load_risk_layer
 from cuunan.service import CommandCenter
 from cuunan.triage.commune_risk import count_open, score_for
-from cuunan.triage.scoring import triage
+from cuunan.triage.scoring import WEIGHTS, triage
 from tests.conftest import TZ, Clock
 from tests.intake_helpers import deliver
+from tests.test_dispatch import _inc as _ranked
+from tests.test_triage import _inc as _bare_incident
 
 REPO = Path(__file__).resolve().parents[2]
 STATIC = REPO / "data" / "reference" / "commune_risk_static.json"
@@ -299,6 +302,48 @@ def test_risk_drop_never_lowers_p1(center):
     assert triage(inc, now, abstain_below_confidence=0.0, commune_risk=zero).category == Priority.P1
 
 
+def _risk(p: float, now: datetime) -> CommuneRiskScore:
+    risk = score_for(_snapshot(entries=[_computed()["entries"][0] | {"p": p}]), "22276", 0, now)
+    assert risk is not None
+    return risk
+
+
+def test_risk_rise_changes_only_worsening_criterion(center):
+    """AC-F22-02: điểm xã tăng thì chỉ tiêu chí R đổi, U tăng đúng theo trọng số của R."""
+    inc, now = _receding(center), center.now()
+    low, high = (
+        triage(inc, now, abstain_below_confidence=0.0, commune_risk=_risk(p, now)) for p in (0.2, 0.9)
+    )
+    assert {k for k in high.criteria if high.criteria[k] != low.criteria[k]} == {"R"}
+    assert high.criteria["R"] - low.criteria["R"] == pytest.approx(0.7)
+    assert high.urgency - low.urgency == pytest.approx(100 * WEIGHTS["R"] * 0.7, abs=0.1)
+
+
+@pytest.mark.parametrize("p", [0.0, 0.5, 1.0])
+def test_risk_never_touches_credibility_or_evidence(center, p):
+    """AC-F22-14: lớp nguy cơ không phải bằng chứng cho lời báo; chấm lại không sửa sự vụ."""
+    inc, now = _receding(center), center.now()
+    before = inc.model_dump()
+    plain = triage(inc, now, abstain_below_confidence=0.0)
+    scored = triage(inc, now, abstain_below_confidence=0.0, commune_risk=_risk(p, now))
+    assert inc.model_dump() == before
+    assert (scored.credibility, scored.evidence_ids) == (plain.credibility, plain.evidence_ids)
+
+
+def test_risk_can_lift_p3_to_p2_with_reason():
+    """AC-F22-24: U khoảng 35 (P3) ở xã có điểm 0,9 lên khoảng 47 (P2), lý do nêu điểm xã."""
+    inc = _bare_incident([Hazard.NUOC_DANG], [Vulnerable.TRE_EM], trend=WaterTrend.DANG_RUT, people=2)
+    now = VALID_FROM + timedelta(hours=3)
+    plain = triage(inc, now, abstain_below_confidence=0.0)
+    lifted = triage(inc, now, abstain_below_confidence=0.0, commune_risk=_risk(0.9, now))
+    assert (plain.category, lifted.category) == (Priority.P3, Priority.P2)
+    assert plain.urgency == pytest.approx(35, abs=1)
+    assert lifted.urgency == pytest.approx(plain.urgency + 12, abs=0.1)
+    assert "Nguy cơ xấu đi 0,9 theo lớp nguy cơ xã" in lifted.rationale_vi
+    assert "dữ liệu 19/11/2025 18:00" in lifted.rationale_vi
+    assert len(lifted.rationale_vi) <= 800
+
+
 # ------------------------------------------------------------------ T014, T019: nối vào bộ điều phối
 @pytest.fixture
 def computed_layer(data_dir: Path) -> Path:
@@ -366,6 +411,50 @@ def test_risk_change_triggers_no_action(settings, computed_layer):
     assert on.store.plans == off.store.plans == {}
 
 
+@pytest.mark.parametrize(
+    ("bare", "marked", "r_source"),
+    [
+        # Câu của AC-F22-15. "Ngập tới ngực" nay được hiểu là nước đang lên, R đã là 1,0 nên điểm xã không cần nâng
+        (
+            "nha bi ngap toi nguc, o xa Hoa Thinh, huyen Tay Hoa, Phu Yen, co 4 nguoi, chua ai toi",
+            "nhà bị ngập tới ngực, ở xã Hòa Thịnh, huyện Tây Hòa, Phú Yên, có 4 người, chưa ai tới",
+            "xu_huong_nuoc",
+        ),
+        (
+            RECEDING,
+            "nhà ở xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước đang rút rồi, cần mang gạo và nước uống cho 3 người",
+            "diem_xa",
+        ),
+    ],
+    ids=["nuoc-dang-len", "nuoc-dang-rut"],
+)
+def test_field_text_without_diacritics_gets_same_boost(settings, computed_layer, bare, marked, r_source):
+    """AC-F22-15: tin không dấu viết tên cũ ra cùng xã, cùng R và cùng U với tin có dấu."""
+    seen = []
+    for text in (bare, marked):
+        c = _center(settings, commune_risk_in_triage=True)
+        inc = c.incident(c.ingest(text, Channel.ZALO, phone="0900000366").incident_id)
+        [row] = [e for e in c.ledger if e.action == "TRIAGE"]
+        assert row.payload["r_source"] == r_source
+        seen.append((inc.location.commune_code, inc.triage.criteria["R"], inc.triage.urgency))
+    assert seen[0] == seen[1]
+    assert seen[0][:2] == ("22276", 1.0)
+
+
+def test_risk_boost_never_lets_p2_outrank_p1():
+    """AC-F22-17: hai P2 được lớp nâng U lên 60, ở gần đội hơn, vẫn đứng sau một P1 đủ chỗ cho cả chuyến.
+
+    Xanh nhờ phần chia tầng P1 của F14; đúng cả với VROOM lẫn phương án dự phòng.
+    """
+    now = VALID_FROM + timedelta(hours=3)
+    p1 = _ranked("P1", 12.80, 109.20, people=6, urgency=61)
+    p2s = [_ranked("P2", lat, 109.27, people=3, urgency=60) for lat in (12.949, 12.951)]
+    team = Team(team_id="t1", name="Ca nô", mode=TeamMode.CA_NO, capacity=6, lat=12.95, lon=109.27)
+    plan = plan_dispatch([*p2s, p1], [team], now)
+    assert [a.incident_id for a in plan.assignments] == [p1.incident_id]
+    assert set(plan.unassigned) == {i.incident_id for i in p2s}
+
+
 # ------------------------------------------------------------------ T004, T015, T022, T024: điểm đọc
 @pytest.fixture
 def client_for(settings, monkeypatch):
@@ -405,6 +494,27 @@ def test_static_layer_served_as_cached_illustration(client_for, settings, data_d
         assert len(client.app.state.center.ledger) == n  # type: ignore[attr-defined]  # đọc không ghi nhật ký
 
 
+@pytest.mark.parametrize("in_triage", [False, True], ids=["tat-diem-xa", "bat-diem-xa"])
+def test_static_layer_never_touches_triage(settings, data_dir, in_triage):
+    """AC-F22-05: lớp minh họa chỉ để nhìn. Có hay không có tệp, mức và nhật ký phải giống hệt, kể cả khi điểm xã bật."""
+
+    def run() -> tuple[list[dict], list[str]]:
+        c = _center(settings, commune_risk_in_triage=in_triage)
+        texts = (RECEDING, LIFE, "xã Hòa Mỹ ngập 1 mét, cần áo phao cho 2 trẻ em")
+        ids = [c.ingest(t, Channel.ZALO, phone=f"090000037{n}").incident_id for n, t in enumerate(texts)]
+        decisions = [c.incident(i).triage for i in ids]
+        assert all(d is not None and len(d.criteria) == 6 for d in decisions)
+        return [d.model_dump(exclude={"incident_id", "evidence_ids"}) for d in decisions if d], [
+            r.action for r in c.ledger
+        ]
+
+    static = data_dir / "reference" / "commune_risk_static.json"
+    static.unlink(missing_ok=True)
+    without = run()
+    static.write_text(STATIC.read_text(encoding="utf-8"), encoding="utf-8")
+    assert run() == without
+
+
 def test_invalid_snapshot_is_rejected_not_crashing(client_for, data_dir):
     layer = _computed(kind="minh_hoa")
     layer["entries"] = [{"commune_code": "22276", "commune_name": "Xã Hòa Thịnh", "lat": 12.8896, "lon": 109.257,
@@ -412,8 +522,11 @@ def test_invalid_snapshot_is_rejected_not_crashing(client_for, data_dir):
     _write(data_dir / "reference" / "commune_risk_static.json", layer)
     with client_for() as client:
         body = client.get("/api/reference/commune-risk").json()
+        for path in ("/health", "/api/meta", "/api/incidents", "/api/teams"):
+            assert client.get(path).status_code == 200, path  # lớp hỏng không kéo theo màn khác
     assert body["layer"]["status"] == "tu_choi"
     assert "1,4" in body["layer"]["reason_vi"]
+    assert "22276" in body["layer"]["reason_vi"]
     assert body["features"] == []
 
 

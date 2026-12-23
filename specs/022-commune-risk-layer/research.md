@@ -20,7 +20,14 @@ Vai D đang gánh khối bản đồ GĐ0 của F12; thêm lớp trước khi kh
 (b) tính điểm thật ở GĐ0: chưa có dữ liệu mưa lưu sẵn (F10 làm ở GĐ1), điểm sẽ là số bịa trình bày như dự báo, trái
 nguyên tắc "không trình bày mục tiêu như kết quả".
 
-**Quyết định của Vai A** (điền lúc 12:00 ngày 11/12): ……
+**Quyết định của Vai A** (ghi bù ngày 23/12/2026, vì dòng này bị bỏ trống lúc 12:00 ngày 11/12): cắt khỏi buổi demo 12/12.
+Phần máy chủ đã gộp sau đó ở PR #127 (16/12). Phần web (T005, T008, T009) chuyển sang GĐ1, giao Vai D (`Towfienes`) làm
+trước giờ đóng băng mã 05/01/2027; T027 chạy sau đó.
+
+**Mức minh họa đặt thế nào** (T006): số đặt tay cho demo, không phải số đo hay dự báo, ghi trong
+`data/tools/build_commune_risk_static.py`. Vùng trũng Tây Hòa, Đông Hòa mà S1 có nhiều tin ngập đặt cao (Xã Hòa Thịnh 0,8;
+Xã Hòa Mỹ và Phường Hòa Hiệp 0,7); vùng giáp ranh ở giữa (Xã Sơn Thành, Xã Phú Hòa 1 0,5; Phường Tuy Hòa, Phường Phú Yên
+0,4; Xã Ô Loan 0,3); trung du thấp (Xã Xuân Phước, Xã Đồng Xuân 0,2; Xã Sơn Hòa 0,1). Lớp này không bao giờ được chấm.
 
 ## R-02 Cách điểm xã vào tiêu chí R
 

@@ -129,7 +129,7 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 
 ## Phase 9: Hoàn thiện và việc xuyên suốt (Polish)
 
-- [ ] T030 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã GĐ0 của F08; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F08 ghi phạm vi trợ lý AI tham gia và người rà
+- [x] T030 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã GĐ0 của F08; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F08 ghi phạm vi trợ lý AI tham gia và người rà — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F08 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1 tới 5 ở chế độ OFFLINE trên laptop demo trước khi đóng băng mã — specs/008-admin-unit-location/quickstart.md — DoD: mọi lệnh cho kết quả đúng kỳ vọng ghi trong quickstart.md; lệch thì mở việc sửa hoặc sửa kỳ vọng kèm lý do
 - [ ] T032 [GĐ1] [Vai A] [~0.5h] Khai báo nguồn và giấy phép của lớp ranh giới xã, nguồn văn bản dùng gán nhãn danh sách giữ riêng — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mục "Phụ thuộc và giấy phép" có nguồn ranh giới kèm giấy phép SPDX và ngày tải; CC-09 của plan.md trỏ tới dòng này
 

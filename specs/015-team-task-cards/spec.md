@@ -309,27 +309,29 @@ Thẻ được lắp từ các trường đã có theo mẫu cố định; khôn
 - Mẫu tin gửi người dân thuộc F16; F15 chỉ quy định thời điểm gửi (FR-010).
 - Tiêu chí chấp nhận gốc của F15 trong `docs/FEATURES.md` được dùng nguyên (AC-F15-01 đến AC-F15-03); chỉ được bổ sung (AC-F15-04 trở đi, trong đó AC-F15-18 và AC-F15-19 theo kế hoạch chung #13).
 
-## Hiện trạng (đối chiếu mã ngày 18/12/2026, commit 9116a33)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
+
+Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 18/12/2026, `9116a33`.
 
 Đối chiếu bằng cách đọc mã và chạy luồng giao đội qua giao diện lập trình trên `feat/khung-du-an`: đề xuất phương án, từ chối khi cán bộ trực tự duyệt, chỉ huy duyệt. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F15-01 | Chưa | `backend/src/cuunan/service/center.py:675` (duyệt chỉ tạo phân công, chưa có thẻ) | T001, T004, T005 (GĐ1) |
-| AC-F15-02 | Một phần | `backend/src/cuunan/service/center.py:741-750`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (Nhận, Đã đưa ra an toàn) | T009: khóa cả ba nút, gồm nhánh "Không tiếp cận được" |
-| AC-F15-03 | Một phần | `backend/tests/test_api.py::test_post_message_and_ticket` (chi tiết sự vụ không có số điện thoại) | T015 khóa ở GĐ0; T016 khi đội được giao thấy số (GĐ1) |
-| AC-F15-04 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, không giao đội) | T001 (GĐ1) |
-| AC-F15-05 | Chưa | — | T002, T005 (GĐ1) |
-| AC-F15-06 | Chưa | — | T003, T006 (GĐ1) |
-| AC-F15-07 | Chưa | `backend/src/cuunan/api/schemas.py` (chỉ có ba trạng thái nhan, da_an_toan, khong_tiep_can) | T010, T012 (GĐ1) |
+| AC-F15-01 | Một phần | `backend/tests/test_task_cards.py::test_card_created_once_after_approval` (cập nhật 23/12, Claude, Minh chưa rà) | T023, T024: gửi thẻ qua kênh đội |
+| AC-F15-02 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-03 | Một phần | `backend/tests/test_contact_visibility.py::test_other_team_never_sees_contact`; `backend/tests/test_api.py::test_post_message_and_ticket` (cập nhật 23/12, Claude, Minh chưa rà) | T016, T018: đội được giao xem số |
+| AC-F15-04 | Đạt | `backend/tests/test_task_cards.py::test_no_card_when_blocked`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-05 | Đạt | `backend/tests/test_task_card_idempotency.py::test_rerun_keeps_one_card` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-06 | Đạt | `backend/tests/test_task_card_updates.py::test_card_shows_changed_fields` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-07 | Đạt | `backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change`; bàn trực thấy giờ tới: `web/e2e/field-card.spec.ts` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-08 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội về "sẵn sàng"); `backend/src/cuunan/service/center.py:751-752` | — |
-| AC-F15-09 | Một phần | `backend/src/cuunan/service/center.py:746-750` | T009 khóa luồng và lý do |
-| AC-F15-10 | Một phần | `backend/src/cuunan/domain/state_machine.py:61` (chuyển sai bị từ chối) | T011, T013 (GĐ1) |
+| AC-F15-09 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-10 | Đạt | `backend/tests/test_team_arrived.py::test_double_tap_once`; `backend/tests/test_team_arrived.py::test_wrong_state_message_vi` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-11 | Chưa | `backend/src/cuunan/service/center.py:734-739` (chỉ kiểm vai trò và đội của sự vụ, chưa kiểm người bấm thuộc đội) | T017, T019 (GĐ1, cần F26) |
 | AC-F15-12 | Chưa | — | T016, T018 (GĐ1) |
 | AC-F15-13 | Đạt | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (nhật ký không chứa số điện thoại) | — |
-| AC-F15-14 | Chưa | `backend/src/cuunan/service/center.py:707`; `backend/src/cuunan/comms/templates.py:19` (mẫu `DA_GIAO_DOI` nêu giờ đến) | F18-T021, F18-T023 (GĐ0); T022 ghi bằng chứng |
-| AC-F15-15 | Một phần | `backend/src/cuunan/service/center.py:741-743` (gửi `DOI_DANG_DEN` khi Nhận) | T021 |
+| AC-F15-14 | Đạt | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route`; `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-15 | Đạt | `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-16 | Chưa | — | T023, T024, T025 (GĐ1) |
 | AC-F15-17 | Chưa | — | T023, T024, T026 (GĐ1) |
 | AC-F15-18 | Một phần | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38 | T029 (nút "Đã kiểm tra" trên thẻ, Vai D) |

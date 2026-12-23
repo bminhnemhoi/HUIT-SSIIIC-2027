@@ -91,7 +91,7 @@ Kỳ vọng: 0 lỗi.
 ## 7. GĐ1: bộ ca promptfoo cho phân xử cặp biên (ở gốc repo)
 
 ```bash
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/dedup-pairs.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/dedup-pairs.yaml
 ```
 
 Thêm `--filter-providers gia-lap` để chỉ kiểm cổng cấu trúc và trích dẫn, không cần Ollama. Lượt `ollama` chấm mô hình trên

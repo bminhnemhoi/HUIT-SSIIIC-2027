@@ -185,8 +185,8 @@ bao giờ đổi mức; OFFLINE và DEGRADED không gọi mô hình.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T036 [GĐ0] [Vai C] [~0.5h] Khai báo AI cho F11 GĐ0: bản nháp spec, plan, tasks và mã θ1 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F11 ghi công cụ, phần việc, người rà
-- [ ] T037 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1, 2, 5 trên máy đủ bộ nhớ ở OFFLINE, sửa cột Hiện trạng của spec theo kết quả thật — specs/011-triage-scoring/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/011-triage-scoring báo 0 lỗi
+- [x] T036 [GĐ0] [Vai C] [~0.5h] Khai báo AI cho F11 GĐ0: bản nháp spec, plan, tasks và mã θ1 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F11 ghi công cụ, phần việc, người rà — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F11 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
+- [x] T037 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1, 2, 5 trên máy đủ bộ nhớ ở OFFLINE, sửa cột Hiện trạng của spec theo kết quả thật — specs/011-triage-scoring/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/011-triage-scoring báo 0 lỗi — Cập nhật 23/12 (Claude, Minh chưa rà): chạy lại sau khi khối θ1, θ2 đã gộp; bảng Hiện trạng đối chiếu lại; chạy trên máy phát triển — bằng chứng: quickstart.md mục Lần chạy kiểm chứng ngày 23/12/2026
 - [ ] T038 [GĐ1] [Vai C] [~0.5h] Khai báo AI cho phần GĐ1 của F11 (bước viết lý do, hiệu chuẩn, độ nhạy); nếu có thư viện ngoài thì ghi tên, giấy phép, lý do — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho phần GĐ1; tools/check_licenses.py sạch
 
 ---

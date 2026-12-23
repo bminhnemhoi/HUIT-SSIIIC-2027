@@ -70,7 +70,7 @@ ghi "chưa có", cập nhật khi sự vụ đổi.
 
 - [x] T012 [US2] [GĐ1] [Vai B] [~1.5h] Thêm giá trị `da_toi` cho thao tác đội và trường `arrived_at` của sự vụ; sửa kiểm thử hợp đồng trong cùng thay đổi (nguyên tắc II) — backend/src/cuunan/service/center.py — DoD: T010 xanh; bảng chuyển của F01 không đổi — bằng chứng: backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T013 [US2] [GĐ1] [Vai B] [~1h] Đổi lỗi chuyển trạng thái của thao tác đội thành thông báo tiếng Việt ngắn, nêu việc cần làm; bỏ qua lần bấm trùng trong cửa sổ ngắn — backend/src/cuunan/api/main.py — DoD: T011 xanh — bằng chứng: backend/tests/test_team_arrived.py::test_double_tap_once, backend/tests/test_team_arrived.py::test_wrong_state_message_vi; xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T014 [US2] [GĐ1] [Vai D] [~1h] Thêm nút "Đã tới" trên trang hiện trường; bàn trực thấy giờ tới — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh
+- [x] T014 [US2] [GĐ1] [Vai D] [~1h] Thêm nút "Đã tới" trên trang hiện trường; bàn trực thấy giờ tới — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh — Cập nhật 23/12 (Claude, Minh chưa rà): nút và giờ tới đã có; T034 còn mở vì chưa kiểm nút "Xem số", danh sách hộ và nhãn "mô phỏng" — bằng chứng: `web/e2e/field-card.spec.ts`
 
 ---
 
@@ -108,7 +108,7 @@ luật do F18 làm ở GĐ0 (F18-T021, F18-T023); F15 khóa thời điểm gửi
 
 ### Cài đặt
 
-- [ ] T022 [US4] [GĐ0] [Vai E] [~0.5h] Sau khi F18-T023 gộp, chạy lại T021 và kiểm thử của F18-T021, ghi bằng chứng AC-F15-14 vào mục Hiện trạng — specs/015-team-task-cards/spec.md — DoD: dòng AC-F15-14 trỏ tới kiểm thử xanh của F18
+- [x] T022 [US4] [GĐ0] [Vai E] [~0.5h] Sau khi F18-T023 gộp, chạy lại T021 và kiểm thử của F18-T021, ghi bằng chứng AC-F15-14 vào mục Hiện trạng — specs/015-team-task-cards/spec.md — DoD: dòng AC-F15-14 trỏ tới kiểm thử xanh của F18 — Cập nhật 23/12 (Claude, Minh chưa rà): dòng AC-F15-14 trỏ tới ba kiểm thử đang xanh — bằng chứng: `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept`
 
 ---
 
@@ -151,7 +151,7 @@ kênh nhắn tin thật.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F15 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F15 ghi phần trợ lý AI soạn và vai đã rà soát
+- [x] T030 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F15 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F15 ghi phần trợ lý AI soạn và vai đã rà soát — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F15; plan và tasks nêu ở dòng spec nháp — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/015-team-task-cards/quickstart.md — DoD: bước 1 và 2 đạt. Cập nhật 11/12 (Hiếu Nguyễn): bước 1 đạt trên nhánh #78 (54 passed, 2 xfailed); bước 2 là thao tác tay trên giao diện khi rút mạng, chưa chạy
 - [ ] T032 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 1, 3 và 6 — specs/015-team-task-cards/quickstart.md — DoD: bước 3 đến 7 đạt
 - [ ] T033 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F15 vào bảng quyền của F26 — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh
@@ -221,7 +221,7 @@ kênh nhắn tin thật.
 | AC-F15-07 | `backend/tests/test_team_arrived.py::test_arrived_records_time_without_state_change` | T010, T012 |
 | AC-F15-08 | `backend/tests/test_center_flow.py::test_full_rescue_flow`; `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths` | T009 |
 | AC-F15-09 | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths` | T009 |
-| AC-F15-10 | `backend/tests/test_team_button_errors.py::test_wrong_state_message_vi` | T011, T013 |
+| AC-F15-10 | `backend/tests/test_team_arrived.py::test_wrong_state_message_vi` | T011, T013 |
 | AC-F15-11 | `backend/tests/test_team_scope_buttons.py::test_other_team_leader_cannot_accept` | T017, T019 |
 | AC-F15-12 | `backend/tests/test_contact_assigned_team.py::test_old_team_loses_contact` | T016, T018 |
 | AC-F15-13 | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` | T015 |

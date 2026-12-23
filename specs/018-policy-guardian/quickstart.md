@@ -117,7 +117,7 @@ với tên kiểm thử đã xanh và commit đối chiếu mới.
 cd backend
 uv run pytest tests/policy tests/test_models.py tests/test_extraction_service.py tests/test_policy_queue.py tests/test_red_team.py -q
 cd ..
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
 ```
 
 Mong đợi: bộ ca `eval/cases/chen-lenh.yaml` có ≥ 20 ca `[Mục tiêu]`; báo cáo ghi số ca đạt và danh sách ca hỏng

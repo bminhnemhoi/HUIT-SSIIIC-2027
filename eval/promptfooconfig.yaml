@@ -4,7 +4,7 @@
 # Lỗi đã biết ở eval/cases/loi-da-biet.yaml (F24 US2): ca có dấu phải đang hỏng, hết hỏng thì lệnh đỏ cho tới khi gỡ dấu.
 # Cùng bộ ca chạy trong CI bằng pytest với bộ quy tắc (backend/tests/test_eval_cases.py, backend/tests/test_red_team.py).
 #
-#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
 #   (Linux/macOS: backend/.venv/bin/python). Xem eval/README.md.
 description: "[Tên dự án] — trích xuất, vị trí và xếp mức trên tin kêu cứu tổng hợp (tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng)"
 

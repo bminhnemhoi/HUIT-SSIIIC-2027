@@ -386,7 +386,9 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
 - Vùng ngập hiện là dữ liệu tổng hợp (F10); thanh an toàn S1 hiện dựa một phần vào bằng chứng vùng ngập đó.
 - Không thêm phụ thuộc mới ở GĐ0.
 
-## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
+## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
+
+Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 Mã nguồn `backend/` không đổi giữa f79e2cc và đầu nhánh `docs/speckit-specs` (chỉ thêm kiểm thử của bộ kiểm spec).
 Đối chiếu bằng cách đọc mã và kiểm thử. Kết quả chạy tay của lần đối chiếu độc lập ngày 10/12 chỉ dùng làm gợi ý,
@@ -394,18 +396,18 @@ không tính là bằng chứng "Đạt".
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F11-01 | Một phần | Bảy luật tính mạng `backend/src/cuunan/triage/scoring.py:75-111`; sáu tiêu chí `backend/src/cuunan/triage/scoring.py:167-176`; `backend/tests/test_triage.py::test_life_rules_set_p1_floor` (trường dựng sẵn); toàn luồng ca 01 "mái nhà + trẻ sơ sinh" của `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` cho P1; chưa kiểm thử nào khẳng định `criteria` đủ sáu khóa | T004 |
-| AC-F11-02 | Một phần | `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings` chỉ so nguy hiểm, nhóm dễ tổn thương, xu hướng nước (`backend/tests/test_rules_extractor.py:81-84`), không so U hay mức; công thức chỉ đọc trường `backend/src/cuunan/triage/scoring.py:192-199` | T005 |
-| AC-F11-03 | Chưa | — | T011, T015 |
+| AC-F11-01 | Đạt | `backend/tests/test_triage.py::test_newborn_roof_night_is_p1_with_six_criteria`; `backend/tests/test_triage.py::test_life_rules_set_p1_floor` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F11-02 | Đạt | `backend/tests/test_triage.py::test_diacritics_do_not_change_urgency_or_category`; `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F11-03 | Đạt | `backend/tests/test_triage.py::test_high_urgency_without_life_rule_abstains`; `backend/tests/test_center_flow.py::test_high_urgency_message_goes_to_review` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F11-04 | Đạt | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_invalid_evidence_ids_fall_back_to_template` | — |
-| AC-F11-05 | Một phần | P1 giữ khi C = 0,05 và độ tin cậy trích xuất 0,2: `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility`, nhánh `backend/src/cuunan/triage/scoring.py:226-227`; lý do chưa nhắc xác minh song song `backend/src/cuunan/triage/scoring.py:242-256` | T006, T008 |
-| AC-F11-06 | Chưa | Đã xanh trên `feat/khung-du-an` (PR #31: test_system_retriage_cannot_downgrade_p1, test_retriage_never_lowers_system_p1); đánh Đạt khi nhánh spec được cập nhật lên `feat/khung-du-an` | T009 |
+| AC-F11-05 | Đạt | `backend/tests/test_triage.py::test_low_credibility_life_case_keeps_p1_and_asks_parallel_verification`; `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F11-06 | Đạt | `backend/tests/test_center_flow.py::test_retriage_never_lowers_system_p1`; `backend/tests/test_center_flow.py::test_system_retriage_cannot_downgrade_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F11-07 | Đạt | `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (P1, `NEED_INFO`, mẫu TIEP_NHAN rồi HOI_VI_TRI); A tách khỏi U `backend/src/cuunan/triage/scoring.py:179-189`, U không dùng A `backend/src/cuunan/triage/scoring.py:198-199`; thứ tự hàng đợi không dùng A `backend/src/cuunan/triage/scoring.py:274-279`; chuyển `NEED_INFO` `backend/src/cuunan/service/center.py:297-299` | — |
 | AC-F11-08 | Đạt | Cập nhật 23/12: `backend/tests/test_triage.py::test_theta2_boundary_and_thresholds_logged`, `backend/tests/test_api.py::test_meta_exposes_triage_thresholds` | — |
 | AC-F11-09 | Đạt | `backend/tests/test_triage.py::test_reshare_with_life_signal_goes_to_human_not_p1`; `backend/tests/test_center_flow.py::test_review_flow_human_decides`; `backend/tests/test_center_flow.py::test_review_reject_requires_human`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; nhánh `backend/src/cuunan/triage/scoring.py:222-225`; chuyển `REVIEW` `backend/src/cuunan/service/center.py:362-365` | — |
 | AC-F11-10 | Đạt | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_rationale_text_never_changes_category` | — |
 | AC-F11-11 | Một phần | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_offline_uses_template_rationale_with_rules_label`; API trả nhãn nguồn của lý do, giao diện chưa hiện | T023 |
-| AC-F11-12 | Chưa | — | T025, T026, T027, T029 |
+| AC-F11-12 | Một phần | `backend/tests/test_triage_conformal.py::test_calibration_split_is_disjoint_and_reports_handoff_rate` (cập nhật 23/12, Claude, Minh chưa rà) | T026, T027, T029: chưa chạy trên S2 đóng băng |
 | AC-F11-13 | Đạt | Cập nhật 23/12, với ngưỡng giả định: `backend/tests/test_triage_conformal.py::test_multi_label_prediction_set_abstains`, `backend/tests/test_triage_conformal.py::test_center_uses_calibrated_thresholds_when_the_file_exists`, `backend/tests/test_triage_conformal.py::test_life_rule_still_wins_in_the_center` (chưa có ngưỡng thật nên hệ thống đang chạy bằng θ1, θ2) | — |
 | AC-F11-14 | Một phần | Cập nhật 23/12: `backend/tests/test_triage_sensitivity.py::test_weight_perturbation_never_loses_p1`, `backend/tests/test_triage_sensitivity.py::test_baseline_is_exactly_what_the_scorer_decides`; bảng S1 ở research R-10 | T031 |
-| AC-F11-15 | Một phần | U tăng theo thời gian chờ khi chấm: `backend/tests/test_triage.py::test_waiting_time_raises_urgency`; vòng kiểm tra định kỳ chấm lại theo thời gian chờ và chỉ nâng, không tự hạ mức: `backend/tests/test_center_flow.py::test_tick_rescores_waiting_time_only_upward`, `backend/tests/test_center_flow.py::test_tick_rescoring_never_lowers_the_level` | T034, T035 |
+| AC-F11-15 | Đạt | `backend/tests/test_center_flow.py::test_tick_rescores_waiting_time_only_upward`; `backend/tests/test_center_flow.py::test_tick_rescoring_never_lowers_the_level`; `backend/tests/test_center_flow.py::test_tick_rescoring_scores_and_logs_like_ingest` (cập nhật 23/12, Claude, Minh chưa rà) | — |

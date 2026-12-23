@@ -196,7 +196,7 @@ không tự gọi.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T041 [GĐ0] [Vai A] [~0.5h] Khai báo dùng AI cho phần sửa bộ giải, màn điều động và spec F14 của GĐ0 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F14, không thêm phụ thuộc mới
+- [x] T041 [GĐ0] [Vai A] [~0.5h] Khai báo dùng AI cho phần sửa bộ giải, màn điều động và spec F14 của GĐ0 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F14, không thêm phụ thuộc mới — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F14 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T042 [GĐ0] [Vai E] [~0.5h] Chạy kiểm chứng quickstart ở chế độ OFFLINE và cập nhật mục Hiện trạng của spec — specs/014-dispatch-proposal/quickstart.md — DoD: các bước GĐ0 cho kết quả mong đợi; Hiện trạng ghi kiểm thử đã xanh
 - [ ] T043 [GĐ1] [Vai E] [~2h] Đo thời gian giải với 200 sự vụ và 50 đội tổng hợp, ghi số đo — backend/tests/test_dispatch_perf.py (mới) — DoD: số đo ghi vào plan.md; chỉ bỏ nhãn [Mục tiêu] khi đã đo
 - [x] T044 [GĐ1] [Vai B] [~0.5h] Ghi chú vào ADR-0004 việc đổi sang ưu tiên theo bậc và nguồn thời gian di chuyển thực tế của GĐ0 — docs/adr/0004-vroom-cho-mvp-valhalla-ortools-sau.md — DoD: Vai A duyệt — Cập nhật 19/12 (Minh duyệt; Claude ghi) — bằng chứng: docs/adr/0004-vroom-cho-mvp-valhalla-ortools-sau.md mục "Ghi chú triển khai", Vai A duyệt 19/12/2026

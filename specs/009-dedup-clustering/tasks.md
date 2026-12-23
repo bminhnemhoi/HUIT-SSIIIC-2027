@@ -13,7 +13,7 @@ tách cụm (US5). Số thứ tự phase theo số story, không phải thứ t�
 
 ## Phase 1: Chuẩn bị (Setup)
 
-- [ ] T001 [GĐ0] [Vai E] [~0.5h] Đo lại mức nền gộp trên S1 bằng bộ quy tắc ở nhánh chung trước khi sửa, ghi precision, recall, F1 gộp, số sự vụ hệ thống và số sự vụ vàng — specs/009-dedup-clustering/research.md — DoD: bảng "Mức nền đã đo" có số đo lại kèm commit; chênh với 0,958, 0,59, 0,73 thì ghi lý do
+- [x] T001 [GĐ0] [Vai E] [~0.5h] Đo lại mức nền gộp trên S1 bằng bộ quy tắc ở nhánh chung trước khi sửa, ghi precision, recall, F1 gộp, số sự vụ hệ thống và số sự vụ vàng — specs/009-dedup-clustering/research.md — DoD: bảng "Mức nền đã đo" có số đo lại kèm commit; chênh với 0,958, 0,59, 0,73 thì ghi lý do — Cập nhật 23/12 (Claude, Minh chưa rà): đo bù trên commit `f79e2cc`, trùng 0,958, 0,59 và 0,73 của phiên 10/12 — bằng chứng: research.md mục Mức nền đã đo
 
 ## Phase 2: Nền tảng (Foundational)
 
@@ -173,7 +173,7 @@ lại bằng danh tính đội trưởng.
 
 ## Phase 11: Hoàn thiện và việc xuyên suốt (Polish)
 
-- [ ] T046 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã của F09 ở GĐ0; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F09 ghi phạm vi trợ lý AI tham gia và người rà
+- [x] T046 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã của F09 ở GĐ0; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F09 ghi phạm vi trợ lý AI tham gia và người rà — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F09 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T047 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1 tới 5 ở chế độ OFFLINE trên laptop demo trước khi đóng băng mã — specs/009-dedup-clustering/quickstart.md — DoD: mọi lệnh cho kết quả đúng kỳ vọng ghi trong quickstart.md; lệch thì mở việc sửa
 - [ ] T048 [GĐ1] [Vai C] [~2h] Bản ghi MERGE và DEDUP_FLAG chỉ giữ loại khóa và mã băm của giá trị khóa; lý do đọc được chuyển sang chi tiết sự vụ theo từng tin; web đọc lý do từ chi tiết sự vụ (FR-023, CC-08) — backend/src/cuunan/service/center.py, web/src/lib/vocab.ts — DoD: kiểm thử khẳng định payload nhật ký không chứa tên thôn, chữ cái tên, tuổi; bàn trực vẫn hiện lý do
 - [x] T049 [GĐ1] [Vai B] [~1h] Tạo sự vụ mới ở trạng thái RECEIVED ngay khi khởi tạo thay vì gán thẳng sau đó (CC-03) — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/service/center.py — DoD: không còn dòng gán thẳng state trong step_fuse; test_ledger_has_one_entry_per_transition xanh — bằng chứng: đã đúng trên mã hiện tại (new_incident sinh ở RECEIVED, step_fuse không gán thẳng state; test_ledger_has_one_entry_per_transition xanh). Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).

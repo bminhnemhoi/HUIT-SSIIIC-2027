@@ -629,6 +629,23 @@ def test_synthetic_contacts_are_allowed_in_drafts(tmp_path):
     assert report.errors == [], explain(report)
 
 
+@pytest.mark.parametrize(
+    ("text", "flagged"),
+    [
+        ("chạy npx promptfoo@0.127.0 eval", False),
+        ("ghim pnpm@10.4.1-rc.2", False),
+        ("góp ý gửi an.nguyen@gmail.com", True),
+        ("góp ý gửi an@mail2.huit.edu.vn", True),
+        ("góp ý gửi an@163.com", True),
+    ],
+)
+def test_pinned_package_version_is_not_an_email(tmp_path, text, flagged):
+    """`tên@phiên bản` không phải email: nhãn cuối của tên miền thật luôn bắt đầu bằng chữ."""
+    spec = UPSTREAM_DRAFT.replace("**Status**: Draft", f"**Status**: Draft, {text}")
+    report = check_specs.run(build(tmp_path, upstream_draft_files(spec)))
+    assert {f.code for f in report.errors} == ({"X-PII"} if flagged else set()), explain(report)
+
+
 def test_strict_flag_checks_drafts_as_full_packages(tmp_path, capsys):
     root = build(tmp_path, upstream_draft_files())
     report = check_specs.run(root, strict=True)

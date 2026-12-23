@@ -8,7 +8,7 @@
 
 **Mã tính năng**: F22
 **Mô-đun**: M2 (Lõi Trí tuệ đa tác tử), M3 (Bàn Điều hành đa cấp)
-**Giai đoạn**: GĐ0 + GĐ1
+**Giai đoạn**: GĐ1
 **Cỡ**: M
 **Vai phụ trách**: Vai E (dữ liệu, QA, phát lại); phối hợp Vai B (hợp đồng, bộ nạp lớp, điểm đọc, nối vào bước xếp lại), Vai C (tiêu chí "nguy cơ xấu đi" trong công thức U, đo trước và sau), Vai D (lớp trên bản đồ, chú giải, cửa sổ chi tiết), Vai A (giấy phép dữ liệu, cổng phạm vi GĐ0, các câu hỏi mở)
 **Chủ spec**: Tiến (theo #2) — bản nháp do Minh chuẩn bị để Tiến dùng hoặc sửa
@@ -56,10 +56,10 @@ spec là [Mục tiêu] cho tới khi đo.
 
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
-Bốn story. Story 1 thuộc GĐ0 và cắt được; story 2, 3, 4 thuộc GĐ1. Ví dụ dùng 11 xã của kịch bản S1 (lũ Đông Đắk Lắk
+Bốn story. Cả bốn thuộc GĐ1: Vai A cắt story 1 khỏi demo 12/12 (research.md R-01). Ví dụ dùng 11 xã của kịch bản S1 (lũ Đông Đắk Lắk
 19–21/11/2025, vùng Phú Yên cũ), tên xã mới sau sáp nhập và tên đơn vị cũ. Mọi dữ liệu là tổng hợp.
 
-### User Story 1 — Lớp nguy cơ minh họa trên bản đồ khi mất mạng [GĐ0] (Ưu tiên story: Trung bình)
+### User Story 1 — Lớp nguy cơ minh họa trên bản đồ khi mất mạng [GĐ1] (Ưu tiên story: Trung bình)
 
 **Vai trò người dùng**: Người chỉ huy; cán bộ trực bàn xã
 
@@ -424,7 +424,7 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F22-01 | Chưa | — | T010, T012, T013, T014 |
-| AC-F22-02 | Một phần | Tiêu chí R đã có trong công thức nhưng lấy từ xu hướng nước trong tin: `backend/src/cuunan/triage/scoring.py:150-152` (chú thích "GĐ1: thay bằng CommuneRiskScore"); sáu tiêu chí `backend/src/cuunan/triage/scoring.py:167-176`; trọng số R 0,15 `backend/src/cuunan/triage/scoring.py:39`; chưa có đường đọc điểm theo xã, chưa có kiểm thử "không hành động nào" | T016, T017, T018, T019 |
+| AC-F22-02 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` | — |
 | AC-F22-03 | Chưa | — | T004, T005, T006, T007, T008 |
 | AC-F22-04 | Chưa | — | T005, T008, T009 |
 | AC-F22-05 | Chưa | — | T004, T007 |
@@ -434,16 +434,16 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 | AC-F22-09 | Một phần | Định nghĩa "đang mở" và đếm sự vụ mở theo tên xã đã có ở báo cáo tình hình `backend/src/cuunan/reports/sitrep.py:16-22`; chưa đếm theo mã xã, chưa loại sự vụ chỉ gồm tin chia sẻ lại | T010, T014 |
 | AC-F22-10 | Chưa | — | T010, T014 |
 | AC-F22-11 | Chưa | — | T010, T013 |
-| AC-F22-12 | Một phần | Mức P1 chỉ đến từ luật tính mạng, không phụ thuộc R: `backend/src/cuunan/triage/scoring.py:75-111`, `backend/tests/test_triage.py::test_life_rules_set_p1_floor`; bước xếp lại thay hẳn quyết định cũ của hệ thống `backend/src/cuunan/service/center.py:322-345` (lỗi tự hạ P1: F01 sửa, F11 kiểm lại); chưa có kiểm thử khi điểm xã giảm | T016, T018 |
-| AC-F22-13 | Chưa | — | T016, T018 |
-| AC-F22-14 | Chưa | — | T016, T018 |
-| AC-F22-15 | Một phần | Chuẩn hóa tên cũ, không dấu sang xã mới đã có: `backend/tests/test_geo.py::test_old_and_new_names_resolve`, `backend/tests/test_geo.py::test_bare_old_commune_names`; chưa có tra điểm xã | T017, T019 |
-| AC-F22-16 | Chưa | — | T016, T018 |
-| AC-F22-17 | Một phần | Một đội khan hiếm đi tới ca P1 khi có một P1 và một P2: `backend/tests/test_dispatch.py::test_scarce_team_goes_to_p1_first`; ưu tiên P2 theo U tới 99 nên hai P2 cộng lại vượt một P1 `backend/src/cuunan/dispatch/solver.py:46-48` (F14 sửa) | T017, T019 |
-| AC-F22-18 | Chưa | — | T017, T019 |
+| AC-F22-12 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_drop_never_lowers_p1` | — |
+| AC-F22-13 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_worsening_is_max_of_trend_and_commune_score`, `backend/tests/test_commune_risk.py::test_rising_water_keeps_its_own_r`; chênh U không quá 15 vì trọng số R là 0,15: `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion` | — |
+| AC-F22-14 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_never_touches_credibility_or_evidence` | — |
+| AC-F22-15 | Một phần | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): cùng xã, cùng R, cùng U: `backend/tests/test_commune_risk.py::test_field_text_without_diacritics_gets_same_boost`; riêng R là 1,0 chứ không phải 0,8, vì "ngập tới ngực" nay được hiểu là nước đang lên | T017 |
+| AC-F22-16 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_expired_snapshot_falls_back_to_water_trend` | — |
+| AC-F22-17 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_boost_never_lets_p2_outrank_p1`, nhờ phần chia tầng P1 của F14 | — |
+| AC-F22-18 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_triage_ledger_records_risk_source`, `backend/tests/test_commune_risk.py::test_risk_can_lift_p3_to_p2_with_reason` | — |
 | AC-F22-19 | Chưa | — | T021, T023 |
 | AC-F22-20 | Chưa | — | T021, T023 |
 | AC-F22-21 | Chưa | — | T021, T023 |
 | AC-F22-22 | Chưa | — | T022, T024, T025 |
 | AC-F22-23 | Chưa | — | T015, T021, T022 |
-| AC-F22-24 | Một phần | Ngưỡng P2 theo U đã có: `backend/src/cuunan/triage/scoring.py:48`, `backend/src/cuunan/triage/scoring.py:239-240`; lập đề xuất điều động chỉ khi có người gọi: `backend/src/cuunan/service/center.py:601-607`; chưa có đường đọc điểm xã, chưa có câu lý do | T016, T018 |
+| AC-F22-24 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_can_lift_p3_to_p2_with_reason`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` | — |

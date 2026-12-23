@@ -84,7 +84,7 @@ bản sửa của F01, F08, F11 vào nhánh chung.
 ### Cài đặt
 
 - [x] T011 [US3] [GĐ0] [Vai A] [~0.5h] Sửa chữ ở eval/README.md dòng 3, dòng đầu eval/cases/tiep-nhan.yaml và `description` của eval/promptfooconfig.yaml thành "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"; tạo bảng khai eval/cases/manifest.yaml cho tiep-nhan.yaml và loi-da-biet.yaml — eval/cases/manifest.yaml — DoD: T010 xanh; cả ba chỗ mang cùng câu vai trò — bằng chứng: cả ba chỗ mang câu vai trò (eval/README.md dòng 3, dòng đầu eval/cases/tiep-nhan.yaml, `description` của eval/promptfooconfig.yaml); eval/cases/manifest.yaml; `backend/tests/test_eval_cases.py::test_case_files_declare_role`; `backend/tests/test_eval_cases.py::test_dev_set_not_called_held_out` xanh; xanh trên CI của PR #152 (a24aca6)
-- [ ] T012 [US3] [GĐ0] [Vai A] [~0.5h] Sửa dòng bộ 21 ca ở mục 3 của khai báo dùng AI (bỏ "viết riêng, không lấy từ S1", ghi vai trò tập phát triển và commit e4bde1f) và thêm dòng dùng AI khi soạn gói spec F24 cùng bộ chấm GĐ0 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: dòng mới có ngày, công cụ, việc, người rà (vai); Vai A duyệt trong PR
+- [x] T012 [US3] [GĐ0] [Vai A] [~0.5h] Sửa dòng bộ 21 ca ở mục 3 của khai báo dùng AI (bỏ "viết riêng, không lấy từ S1", ghi vai trò tập phát triển và commit e4bde1f) và thêm dòng dùng AI khi soạn gói spec F24 cùng bộ chấm GĐ0 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: dòng mới có ngày, công cụ, việc, người rà (vai); Vai A duyệt trong PR — Cập nhật 23/12 (Claude, Minh chưa rà): dòng bộ 21 ca và dòng soạn F24 đã có, gộp ở `4bea568` — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 
 **Checkpoint**: AC-F24-11 đạt; trước Vòng Loại không có số nào trên tập phát triển được trình bày như kết quả.
 
@@ -205,7 +205,7 @@ bản sửa của F01, F08, F11 vào nhánh chung.
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
 - [ ] T045 [GĐ0] [Vai E] [~0.5h] Chạy mục GĐ0 của quickstart trên máy demo đã rút mạng, ghi kết quả — specs/024-eval-harness/quickstart.md — DoD: mọi lệnh GĐ0 chạy được không mạng, kể cả lệnh đánh giá với phiên bản công cụ đã ghi ở T005; biên bản ghi ngày, máy, số ca
-- [ ] T046 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau GĐ0 bằng bằng chứng thật (tệp:dòng, tên kiểm thử) — specs/024-eval-harness/spec.md — DoD: `python tools/check_specs.py --strict specs/024-eval-harness` 0 LỖI
+- [x] T046 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau GĐ0 bằng bằng chứng thật (tệp:dòng, tên kiểm thử) — specs/024-eval-harness/spec.md — DoD: `python tools/check_specs.py --strict specs/024-eval-harness` 0 LỖI — Cập nhật 23/12 (Claude, Minh chưa rà): 12 dòng đối chiếu lại, mọi kiểm thử được trích chạy lại đều xanh — bằng chứng: spec.md mục Hiện trạng
 - [ ] T047 [GĐ1] [Vai C] [~0.5h] Ghi phụ thuộc chỉ dùng cho đánh giá (transformers Apache-2.0, torch BSD-3-Clause, phobert-base MIT) và việc dùng AI ở GĐ1 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: Vai A duyệt; `tools/check_licenses.py` không đổi kết quả cho backend
 - [ ] T048 [GĐ1] [Vai C] [~1h] Cập nhật mục Hiện trạng của spec sau GĐ1 — specs/024-eval-harness/spec.md — DoD: linter 0 LỖI; AC chỉ ghi Đạt khi có kiểm thử đã đọc
 

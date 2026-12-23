@@ -55,7 +55,7 @@ uv run cuunan-api                         # API ở http://127.0.0.1:8000 (/docs
 ## 4. Bộ ca promptfoo (ở gốc repo)
 
 ```bash
-PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@latest eval -c eval/promptfooconfig.yaml
+PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
 ```
 
 GĐ1 thêm `eval/cases/ly-do.yaml` cho bước viết lý do (T020).
@@ -79,3 +79,14 @@ Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b3096ef` (PR #91, c
 | 5 | `check_specs --strict` không lỗi |
 
 Còn mở: khối θ1, θ2 (T011–T017) chờ PR #56; khai báo AI (T036).
+
+## Lần chạy kiểm chứng ngày 23/12/2026 (T037)
+
+Mã ở commit `6815f6e` (đã có khối θ1, θ2), `CUUNAN_MODE=OFFLINE`, chỉ quy tắc, trên máy phát triển (không rút cáp mạng).
+
+| Bước | Kết quả |
+|---|---|
+| 1 | Bộ lệnh đầu của F06 và F11 chạy chung: 921 đạt, 4 xfail, 0 hỏng |
+| 2 | Phát lại S1: `p1_recall` 1,0; `incident_p1_recall` 1,0; `urgency_accuracy` 0,545; `abstained_rate` 0,169 |
+| 3 | `/api/meta` có `triage_thresholds` (65, 40) và `triage_model_version` `mcda-v5`; tin 12 người ra `CHO_NGUOI_DUYET`, `REVIEW`, lý do có "xem xét P1" |
+| 5 | `check_specs --strict` không lỗi |
