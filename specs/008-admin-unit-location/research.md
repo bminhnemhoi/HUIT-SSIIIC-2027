@@ -22,6 +22,17 @@ tệp nào trong repo.
 > 5 km, không quá 33 km (đầu tệp `backend/src/cuunan/geo/locate.py`), thay cho 15 km cố định ở dưới. Lý do: xã có cỡ
 > rất khác nhau, một số cố định vừa quá rộng cho phường nhỏ vừa quá hẹp cho xã miền núi. Không thêm tham số
 > `plus_code_max_recover_km`. Mã lưu là mã đầy đủ (`pluscode.expand`), giữ đúng số ký tự người gửi đã cho.
+>
+> **Đo lại trên nhà thật (T033, 23/12/2026).** Người ở trong xã thì mã đúng phải lọt ngưỡng. Tỉ lệ trong 1.081.648 công
+> trình thật của Đắk Lắk nằm trong tầm, tính từ tâm xã:
+>
+> | Hệ số | Từ tâm xã mới | Từ tâm các xã cũ đã nhập vào xã đó |
+> |---|---|---|
+> | 1 lần | 80,5% | 68,9% |
+> | 2 lần | 99,7% | 97,8% |
+> | **3 lần** | **99,9%** | **99,9%** |
+>
+> [Đã đo: Microsoft Building Footprints, tỉnh phát triển.] Giữ hệ số 3: với tên xã cũ, 2 lần bỏ nhầm khoảng 1 trên 45 nhà.
 
 - **Quyết định**: sau `pluscode.recover(code, ref_lat, ref_lon)`, nếu khoảng cách từ điểm khôi phục tới điểm tham
   chiếu (tâm xã giải từ cùng tin) lớn hơn `plus_code_max_recover_km = 15` [Mục tiêu] thì bỏ mã: không dùng làm tọa
@@ -34,7 +45,8 @@ tệp nào trong repo.
   5–9 km theo kiểm thử `test_operating_bbox_and_commune_radius` của nhánh feat/goong-geo, nên 15 km bao được mọi điểm
   trong một xã cộng biên.
 - **Phương án đã cân nhắc**: không kiểm (như hiện nay): bị loại; kiểm điểm nằm trong ranh giới xã: đúng hơn nhưng cần
-  lớp ranh giới (GĐ1), sẽ thay ngưỡng khoảng cách khi T027 xong; hỏi lại người dân mỗi khi mã ngắn: bị loại vì mã
+  lớp ranh giới (GĐ1); khi T027 xong (23/12/2026) thì ngưỡng 3 lần bán kính vẫn giữ theo quyết định của Vai A, còn điểm
+  lọt ngưỡng mà cách xã trên 2 km thì mang câu báo mâu thuẫn; hỏi lại người dân mỗi khi mã ngắn: bị loại vì mã
   ngắn đúng là trường hợp thường gặp.
 
 ## R-03. Tên tỉnh trùng tên phường mới
@@ -61,7 +73,7 @@ tệp nào trong repo.
 **Đã làm ngày 23/12/2026 (T012; Claude, Minh chưa rà).** Quy tắc rộng hơn dự kiến, vì phép thử cho thấy lỗi không chỉ
 ở tên tỉnh đứng một mình:
 
-- Tin được đọc thành từng tên nguyên vẹn (`_Reading` trong `backend/src/cuunan/geo/admin.py`). Hai tên đứng cạnh nhau
+- Tin được đọc thành từng tên nguyên vẹn (`Reading` trong `backend/src/cuunan/geo/reading.py`). Hai tên đứng cạnh nhau
   không được ghép thành tên thứ ba: "TP Tuy Hòa, Phú Yên" từng ra Xã Sơn Thành vì đoạn "Hòa, Phú" khớp xã cũ Hòa Phú.
 - Tên tỉnh đứng một mình là tỉnh, trừ khi huyện của chính xã trùng tên đứng ngay sau nó ("Yên Bái" khác "Yên Bài, Ba
   Vì"). Có chữ chỉ loại đơn vị ("phường Phú Yên") thì vẫn là phường.
@@ -97,9 +109,15 @@ từng tin.]
 > khớp vùng ngập. Nay cả hai hỏi `is_precise`. Phát lại S1–S4 không đổi số gộp nào vì trong bốn kịch bản không
 > tin nào kèm vị trí thiết bị có sai số lớn.
 >
-> Vòng chứa điểm hộ thật của S1 (SC-004), tính trên từng tin giải được vị trí, bỏ các tin có nhãn chỉ là tâm xã: bán kính
+> Vòng chứa điểm nhãn của S1 (SC-004), tính trên từng tin giải được vị trí, bỏ các tin có nhãn chỉ là tâm xã: bán kính
 > theo xã chứa 61/61 điểm, vòng 3 km cố định chứa 59/61 [Đã đo: OFFLINE, 23/12/2026; S1 là tập phát triển; khóa bằng
 > `test_location_area.py::test_s1_households_lie_inside_their_circle`].
+>
+> **Đính chính cùng ngày: con số 61/61 không cho biết gì về nhà thật.** Điểm nhãn của S1 là tâm xã cũ cộng nhiễu trong
+> vòng 1,5 km (`data/tools/build_s1.py`), nên đương nhiên nằm trong vòng cỡ xã. Đo trên 1.081.648 công trình thật của
+> tỉnh (Microsoft Building Footprints), vòng của xã chỉ chứa 75,1% số nhà; muốn chứa 90% phải nhân bán kính với 1,29, muốn
+> chứa 95% phải nhân với 1,51 [Đã đo: 23/12/2026]. Vòng này là thang đo cỡ xã, không phải cam kết "người cần cứu ở trong
+> vòng".
 
 - **Quyết định**: thêm `backend/src/cuunan/geo/precision.py` (mới) với hai hàm thuần:
   - `uncertainty_m(loc, commune_radius_m=None) -> int | None`: `None` khi không có tọa độ; `point_uncertainty_m = 100`
@@ -145,22 +163,74 @@ từng tin.]
   `NORMALISED → NEED_INFO`. Vai A quyết ngày 22/12 không giải tiếp bằng tên xã (F01 T018 đóng): tin còn tên xã cũng vào
   `NEED_INFO`, vị trí mang sẵn xã để người trực ghim tay. AC-F08-10, AC-F08-11 và FR-007 đã sửa theo.
 
-## R-06. Nguồn ranh giới xã cho GĐ1
+## R-06. Ranh giới xã: nguồn, và cách dùng khi tọa độ có sai số
 
-- **Quyết định**: trước 20/12/2026 [Mục tiêu], Vai D kiểm hai nguồn theo thứ tự: (a) `thanglequoc/vietnamese-provinces-database`
-  (AGENTS.md mục 6 ghi MIT; cần xác nhận có ranh giới xã sau 1/7/2025 và giấy phép của phần dữ liệu ranh giới); (b)
-  HDX COD-AB của Việt Nam (issue #13 mục 9 ghi CC BY-IGO; cần xác nhận đã cập nhật theo sắp xếp năm 2025). Chọn nguồn
-  đầu tiên có ranh giới xã mới của tỉnh hoạt động và giấy phép không NC; cắt theo tỉnh, lưu
-  `data/reference/communes.geojson` với `commune_code`, `name`, `source`, `license`, `retrieved_at`; khai báo nguồn
-  (T032). Tra xã theo điểm bằng `_in_polygon()` sẵn có (`coords.py:43-44`), không thêm thư viện. Không nguồn nào đạt
-  thì giữ xã rỗng cho tin chỉ có tọa độ và ghi lại quyết định; không dùng "tâm xã gần nhất" làm mã xã vì sai ở vùng
-  giáp ranh mà nhìn như chắc chắn.
-- **Lý do**: hai tài liệu của đội nêu hai nguồn khác nhau (FEATURES.md F08 và AGENTS.md nêu (a); issue #13 nêu (b));
-  chưa ai kiểm nguồn nào có ranh giới sau sắp xếp. Ranh giới OSM bị loại vì giấy phép chia sẻ tương tự cho cơ sở dữ
-  liệu dẫn xuất và rủi ro hiển thị sai chủ quyền.
-- **Phương án đã cân nhắc**: tâm xã gần nhất ở GĐ0 (phiên đối chiếu độc lập gợi ý, khoảng 1 giờ): để lại vì cần thêm
-  trường đánh dấu cách gán vào `Location` (đổi hợp đồng), không kịp trước giờ đóng băng; GĐ0 bàn trực đã có tọa độ và
-  Plus Code.
+**Quyết định (23/12/2026, T026).** Dùng ranh giới COD-AB Việt Nam: gói `cod-ab-vnm` của OCHA trên Humanitarian Data Exchange,
+gốc của Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (Bộ Nông nghiệp và Môi trường), đơn vị sau sắp xếp 01/7/2025, bản
+ngày 18/02/2026, CC BY-IGO 3.0. `data/tools/build_communes.py` dựng hai tệp trong `data/reference/`:
+
+- `communes.geojson`: 102 xã, phường của Đắk Lắk, đơn giản hóa 60 m, 747 KB;
+- `communes-giap-ranh.geojson`: 47 xã của Gia Lai, Lâm Đồng, Khánh Hòa nằm quanh địa bàn, đơn giản hóa 200 m, 128 KB.
+
+Công cụ khớp từng xã với danh bạ theo tên và dừng nếu lệch một xã. Đã kiểm: 102/102 xã khớp mã, và tâm xã của danh bạ nằm
+trong đa giác cùng mã ở cả 102 xã (`test_boundary_file_matches_the_address_library`).
+
+**Vì sao nguồn này.** `thanglequoc/vietnamese-provinces-database` ghi MIT, nhưng đa giác của gói lấy từ
+`sapnhap.bando.com.vn`, trang không ghi điều khoản dùng lại; giấy phép MIT của gói không phủ được dữ liệu của bên khác. COD-AB
+có giấy phép rõ ràng và đã dùng cho ranh tỉnh trên web. Ranh OSM vẫn loại cho phía máy chủ vì điều kiện chia sẻ tương tự.
+
+**Vì sao cần xã của tỉnh bên.** Khung bao (hợp khung các huyện cũ) phủ 22.552 km² cho một tỉnh 18.188 km², trong đó
+3.299 km² là đất tỉnh khác. Tâm Phường Ayun Pa (Gia Lai), cách ranh 12 km, từng được coi là trong địa bàn. Chỉ có đa giác
+của Đắk Lắk thì không phân biệt được "ở Gia Lai" với "trên thuyền ngoài khơi Tuy Hòa".
+
+**Vì sao đơn giản hóa 60 m** [Đã đo: 23/12/2026, 1.081.648 công trình thật]:
+
+| Dung sai | Công trình đổi xã | Cỡ tệp |
+|---|---|---|
+| 40 m | 0,08% | 1.025 KB |
+| **60 m** | **0,13%** | **747 KB** |
+| 100 m | 0,22% | 461 KB |
+
+Tra một điểm mất 0,04 ms ở trung vị, tối đa 2 ms; nạp cả hai tệp mất 89 ms [Đã đo: máy phát triển, 23/12/2026; đích của
+T027 là ≤ 20 ms một điểm].
+
+**Tọa độ có sai số thì không được tin tuyệt đối vào ranh giới.** Đo trên 7.720 địa chỉ thật của OpenStreetMap ở 10 tỉnh phát
+triển (2.223 tên đơn vị, mỗi tên một giá trị), cộng sai số GPS giả lập; "đúng" là ra đúng xã có đa giác chứa điểm gốc:
+
+| Sai số máy báo | Lấy xã chứa điểm đo | Giữ xã người gửi nêu khi vòng sai số còn chạm xã đó |
+|---|---|---|
+| 50 m | 97,6% | **98,7%** |
+| 150 m | 94,1% | **97,7%** |
+| 350 m | 86,9% | **96,2%** |
+| 1 km | 65,8% | **92,9%** |
+| 3 km | 34,0% | **87,4%** |
+
+Vì vậy `locate()` giữ xã nêu trong tin khi vòng bất định của điểm còn chạm xã đó, ngoài ra mới lấy xã theo ranh giới. Tin
+không nêu xã thì điểm sai trên 1 km không được gán xã (FR-019): trên nhà thật ở Đắk Lắk, xã của tâm vòng đúng 96,8% khi máy
+sai 350 m, 90,0% ở 1 km, 70,1% ở 3 km.
+
+**Tin nêu một xã, tọa độ ở xa xã đó** (`Location.doubt_vi`, data-model mục 10). Địa chỉ thật và điểm của chính nó vốn
+cùng một chỗ, nên tỉ lệ vượt ngưỡng dưới đây là tỉ lệ báo nhầm:
+
+| Ngưỡng | Theo tên đơn vị (10 tỉnh) | Đắk Lắk (59 tên) |
+|---|---|---|
+| 500 m | 3,1% | 0% |
+| 1 km | 1,9% | 0% |
+| **2 km** | **1,0%** | **0%** |
+| 5 km | 0,4% | 0% |
+
+Báo nhầm không về 0 vì một xã cũ có thể bị chia cho nhiều xã mới, và người ở sát ranh hay nêu xã bên cạnh. Chọn 2 km.
+
+**So trùng ở sát ranh.** Khác mã xã từng là chốt chặn cứng của bước gộp. Khi tọa độ mang xã theo ranh giới, hai lần đo của
+một nhà sát ranh có thể rơi vào hai xã. Vì vậy khi có tọa độ, bước gộp so khoảng cách cùng độ bất định của hai bên
+(`_apart` trong `fusion/dedup.py`). Vị trí chỉ biết tới xã được tính tầm 3 lần bán kính xã: trong các địa chỉ thật nêu nhầm
+xã bên cạnh, 59% cách tâm xã đó dưới 1 lần bán kính, 85% dưới 2 lần, 92% dưới 3 lần.
+
+[Các bảng trên: đã đo, 23/12/2026, thăm dò trên tỉnh phát triển; lệnh `eval/geo/point_rules.py`, nguồn ở
+`eval/geo/README.md`. Tin của S1 và S3 không kèm tọa độ nào, nên phát lại kịch bản không nói gì về phần này.]
+
+**Phương án đã loại.** Tâm xã gần nhất: sai ở vùng giáp ranh mà nhìn như chắc chắn. Khoảng đệm cố định quanh ranh thay cho
+vòng bất định: không phân biệt máy sai 20 m với máy sai 2 km.
 
 ## R-07. Phối hợp với nhánh feat/goong-geo
 
@@ -200,10 +270,51 @@ từng tin.]
 - **Lý do**: "theo kịch bản cố định" ở AC-F08-04 là mẫu đã duyệt (POL-002), không phải hội thoại tự do.
 - **Phương án đã cân nhắc**: để mô hình ngôn ngữ soạn câu hỏi theo ngữ cảnh: bị loại vì AG3 và POL-002.
 
+## R-10. Đọc tên xã trong câu, và khi nào không được đoán
+
+**Bối cảnh (23/12/2026).** `eval/old_addresses.py` lấy đáp án từ chính thư viện địa chỉ, nên không cho biết bộ giải đúng tới
+đâu ngoài đời. Lần này đo trên địa chỉ thật của OpenStreetMap: phần chữ là tên người vẽ bản đồ ghi, đáp án là xã có đa giác
+chính thức chứa điểm đó. Quy tắc chỉ được chỉnh trên 10 tỉnh phát triển; các tỉnh khác giữ riêng (`eval/geo/README.md`).
+
+**Quy tắc.**
+
+1. **Đọc câu trước, tra danh bạ sau.** `geo/reading.py` tách câu thành từng tên nguyên vẹn: dấu phẩy, chữ "xã", "huyện",
+   dấu thanh, tên đường, danh sách ("Hòa Thịnh, Hòa Mỹ và Sơn Thành"). `geo/admin.py` chỉ cho điểm những tên đọc được.
+2. **Câu tự nói ngược thì trừ điểm, không loại thẳng.** Câu nêu một huyện khác, hay gọi "phường" một nơi mà danh bạ chỉ có
+   "xã": người dân hay gọi lẫn, nên các xã khác vẫn còn cơ hội.
+3. **Hai xã ngang điểm thì hỏi.** Trên tỉnh phát triển, chọn xã mới còn giữ tên đúng 8 lần, sai 13 lần.
+4. **Tên huyện cũ đứng sau tên nhỏ hơn là huyện.** "Bàu Cá, Long Thành, Đồng Nai" không phải xã Long Thành mới: đọc như vậy
+   từng đúng 42, sai 80.
+5. **Nhận cả tên đã mất trước 1/7/2025** ("phường Thắng Lợi", "xã An Hải"), lấy từ cột tên gọi khác của thư viện
+   (`geo/former_units.py`). Tên trơn loại này chỉ được nhận khi câu nêu cả huyện của nó.
+6. **Xã cũ bị chia thì nói rõ là chưa biết phần nào.** Cả nước có 471 trên 10.035 xã cũ bị chia cho nhiều xã mới; tỉnh hoạt
+   động có 8, đúng tám xã ghi "một phần" trong Điều 1 Nghị quyết 1660/NQ-UBTVQH15 (`test_geo_split_communes.py`). Thư viện
+   luôn trả một xã. Trên 57 xã cũ bị chia có địa chỉ thật, xã đó chỉ đúng 66%, còn nơi ở thật nằm trong các xã đã nhận tới
+   97%. Nay `Location.doubt_vi` nêu đủ các xã và bảo hỏi tên thôn; xã ghi vào sự vụ là xã đang chứa tâm xã cũ (đúng 69%), để
+   tên xã và điểm trên bản đồ không nói hai nơi. Trước đó "Hòa Trị, Phú Hòa" ra Phường Tuy Hòa với điểm nằm ở Xã Phú Hòa 2.
+
+**Kết quả trên tỉnh phát triển** [Đã đo: 23/12/2026, 2.538 tên đơn vị từ 8.273 địa chỉ thật, thăm dò]:
+
+| | Trước (`144e7d9c`) | Nay |
+|---|---|---|
+| Đúng xã | 83,3% | 83,2% |
+| Trả một phần của xã bị chia, câu báo có xã đúng | 0 | 2,5% |
+| **Sai xã mà không báo** | **8,4%** | **1,9%** |
+| Không gắn xã, hỏi lại | 8,3% | 12,4% |
+
+Đổi lấy 4,1 điểm phần trăm hỏi lại, số lần trả sai mà im lặng giảm hơn bốn lần. Với cứu nạn, hỏi thêm một câu rẻ hơn cho đội
+chạy nhầm xã. Gõ không dấu cho kết quả gần như nhau (sai 2,4%).
+
+**Còn lại.** Phần lớn ca hỏi lại ở Đắk Lắk là tin chỉ nêu thôn và huyện cũ ("Ngân Điền, Sơn Hòa, Phú Yên"): cần danh bạ cấp
+thôn. Số trên tỉnh giữ riêng và danh sách tên cũ (T020–T024) ghi ở `eval/geo/README.md`.
+
+**Phương án đã loại.** Mô hình ngôn ngữ chọn xã: trái AG2, và không giải thích được cho người trực. Học trọng số từ địa chỉ
+OSM: địa chỉ bản đồ không giống tin nhắn lúc nguy cấp, và luật viết tay đọc được bằng mắt.
+
 ## Câu hỏi cho trưởng nhóm (giả định mặc định đang dùng)
 
-1. Nguồn ranh giới xã cho GĐ1 (R-06). Mặc định: kiểm (a) rồi (b) trước 20/12, chọn nguồn có ranh giới sau sắp xếp và
-   giấy phép không NC; không có thì giữ xã rỗng cho tin chỉ có tọa độ.
+1. Nguồn ranh giới xã cho GĐ1 (R-06). **Đã chốt 23/12/2026**: COD-AB của OCHA, CC BY-IGO 3.0, cùng nguồn với ranh tỉnh trên
+   web.
 2. Vòng bất định trên web: spec F12 (`specs/012-operator-console/tasks.md`) đã có T034 (GĐ0, vòng 3 km cho tọa độ tâm
    xã) và T036 (GĐ1, vẽ theo `uncertainty_m`). Phiên rà ngày 10/12/2026 đã bỏ phần vẽ vòng khỏi T018 của F08 để không
    làm hai lần. F12 còn T029 và T035 (GĐ1) tính `uncertainty_m` ở máy chủ, trùng T013, T014, T016, T017 của F08 (GĐ0).
@@ -211,6 +322,7 @@ từng tin.]
    T035 và đổi T029 thành kiểm thử đọc kết quả hàm của F08.
 3. Hỏi lại thừa khi người ở phường Phú Yên chỉ viết "Phú Yên" (R-03). Mặc định: chấp nhận hỏi lại.
 4. Ngưỡng 15 km, sàn 3 km, 100 m. **Đã trả lời 23/12/2026**: dùng ngưỡng theo cỡ xã và bán kính C2 (R-02, R-04). T033
-   còn việc hiệu chuẩn trên danh sách giữ riêng.
+   đã đo hai ngưỡng này trên nhà thật (R-02, R-04) và giữ nguyên; danh sách tên cũ không có tọa độ nên không dùng được
+   cho việc này. 100 m chỉ quyết định cờ `precise` gửi bàn trực, không gán xã hay gộp sự vụ, nên giữ.
 5. Bản vá ở bước định vị cho tọa độ ngoài địa bàn là T018 của F01 (Vai D); F08 chỉ viết kiểm thử (T006). Mặc định:
    giữ cách chia này.

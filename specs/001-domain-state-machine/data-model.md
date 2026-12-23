@@ -25,6 +25,10 @@ Phương thức: `contains(lat, lon) -> bool | None` (`None` khi không có dữ
 mang giá trị cho bước định vị và bộ điều phối. Không có biên đệm: hợp các khung bao huyện đã rộng hơn ranh giới thật, nên
 phép thử chỉ sai về phía "trong địa bàn" (có đoạn biên tới khoảng 20 km).
 
+Từ 23/12/2026 (F08 T027), khi có lớp ranh giới xã thì `contains` theo ranh giới: điểm trong xã của tỉnh là trong địa bàn, điểm
+trong xã của tỉnh bên là ngoài; khung bao chỉ còn dùng cho mặt biển và khi thiếu tệp ranh giới. Trường mới `communes`; bán
+kính xã tính từ diện tích của ranh giới (`specs/008-admin-unit-location/data-model.md` mục 8).
+
 ### 1.2 `Settings` (thay đổi, GĐ0)
 
 | Trường | Mặc định | Ghi chú |
@@ -41,6 +45,8 @@ Không thêm `operating_bbox`, `operating_buffer_km` (bỏ theo D7).
   Validator: chưa có tọa độ thì cả hai phải trống. `in_area = False` vẫn là hợp đồng hợp lệ: tọa độ được giữ để người
   trực xác minh (hợp đồng C2 với bàn trực), nhưng `usable` sai nên vị trí không dùng được để điều đội.
 - Tọa độ ngoài lãnh thổ Việt Nam vẫn bị từ chối như trước, thông điệp "hỏi lại người dân, không tự đoán".
+- `Location` thêm `doubt_vi: str | None` (≤ 300 ký tự, 23/12/2026, F08 FR-020): câu báo người trực khi vị trí còn điều chưa
+  chắc. Không có thì mọi việc như trước. **Chờ chủ F01 (Vai A) duyệt.**
 - `ExtractedRequest`: vị trí `khong_ro` hoặc `in_area = False` thì thêm `location` vào `missing_fields`, nên sự vụ vào
   `NEED_INFO` và người dân nhận mẫu `HOI_VI_TRI`.
 - Nơi đặt `in_area`: bước định vị (`geo/locate.py`, từ `AdminResolver.area`) và thao tác ghim của người trực
@@ -83,6 +89,7 @@ Một bảng cho mọi giá trị enum, loại hành động, trường và quy 
 | `DOI_CHE_DO` | `ProposedAction.action` | GĐ1 | F19 (PR #10), luật POL-013 | F19-T012 | T052, T054; `test_proposed_action_accepts_mode_change` |
 | `Channel.RA_SOAT = "ra_soat"` | `enums.py`, enum `channel` của `schema.sql`, `web/src/lib/vocab.ts` | GĐ1 | F38 (PR #25, câu hỏi Q3) | F38-T022 | T052, T054; `test_channel_has_household_review` |
 | `EvidenceType`: loại "hồ sơ hộ" | `enums.py`, enum `evidence_type` | GĐ1 | F38 (PR #25) | Tên giá trị và trọng số do F10 quyết; giá trị vào từ vựng của lõi miền theo quy tắc dưới | T054; `test_schema_sql.py::test_sql_enum_matches_domain` |
+| `Location.doubt_vi: str \| None = None`, tối đa 300 ký tự | `domain/models.py`, `Location` | GĐ1 | F08 (FR-020, 23/12/2026) | F08: `geo/locate.py`. Chờ Vai A duyệt | `test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged` |
 | `GOI_DICH_VU_BAN_DO` | `ProposedAction.action` | GĐ1 | F08, nhánh tích hợp bản đồ (PR #16), luật POL-007 | Vào mã cùng thay đổi với POL-007 khi nhánh đó gộp | T054 |
 | `Hazard.NGUY_HIEM_TINH_MANG = "nguy_hiem_tinh_mang"`. **Chặn** F31: chưa có thì không bật tổng đài tự động trên đường dây thật (#40 mục 4) | `enums.py`, enum `hazard` | GĐ2+ | F31 (PR #36, câu hỏi Q6) | F31-T033. Luật sàn P1 dùng giá trị này thuộc F31, F11 | T060, T065; `test_unspecified_life_threat_hazard_is_accepted` |
 | `PHAT_CAU_THOAI` | `ProposedAction.action` | GĐ2+ | F31 (PR #36) | F31-T053, cùng PR với luật POL-016 | T060, T061; `test_gd2_vocabulary` |

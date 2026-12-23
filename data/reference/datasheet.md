@@ -1,6 +1,6 @@
 # Datasheet: Dữ liệu tham chiếu (`data/reference/`) — [Tên dự án]
 
-Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/reference/` theo yêu cầu gói minh bạch F28 (`T051`, `AC-F28-17`). Mọi dữ liệu người/đội/địa chỉ ở đây đều là **dữ liệu tổng hợp** phục vụ phát triển và demo OFFLINE.
+Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/reference/` theo yêu cầu gói minh bạch F28 (`T051`, `AC-F28-17`). Mọi dữ liệu người/đội/địa chỉ ở đây đều là **dữ liệu tổng hợp** phục vụ phát triển và demo OFFLINE. Hai tệp ranh giới xã (`communes*.geojson`) là dữ liệu địa lý công khai có thật.
 
 ---
 
@@ -43,6 +43,34 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — lớp minh họa cho demo OFFLINE và kiểm thử tích hợp F22.
 - **Giấy phép**: CC BY 4.0.
 - **Giới hạn**: Chỉ mang tính minh họa cho 11 xã S1, không dùng cho quyết định ứng phó thiên tai thật.
+
+---
+
+## `communes-giap-ranh.geojson`
+
+- **Mục đích**: Ranh giới 47 xã của tỉnh khác nằm quanh địa bàn, để biết một tọa độ thuộc tỉnh bên hay ở ngoài biển (F08 FR-016): 3.299 km² đất tỉnh bên nằm lọt trong khung bao cũ của địa bàn.
+- **Nguồn và mẫu hình**: Cùng nguồn, cùng ngày với `communes.geojson`: Gia Lai 20 xã, Lâm Đồng 14, Khánh Hòa 13.
+- **Cách sinh**: `data/tools/build_communes.py`, đơn giản hóa 200 m; chỉ lấy xã đất liền chạm khung bao của địa bàn. Bộ gốc xếp hai quần đảo Hoàng Sa, Trường Sa ngoài các tỉnh của Việt Nam, nên công cụ không chép phần đó.
+- **Tổng hợp hay thật**: Dữ liệu địa lý công khai có thật, đã đơn giản hóa.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn; `backend/tests/test_geo_boundaries.py` kiểm nguồn ghi ở đầu tệp và 13 xã từng bị nhận nhầm.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định của bước định vị.
+- **Giấy phép**: CC BY-IGO 3.0 (`CC-BY-3.0-IGO`), ghi công OCHA và Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam.
+- **Giới hạn**: Dung sai 200 m, chỉ để phân biệt trong và ngoài địa bàn; không dùng làm ranh giới pháp lý hay để vẽ bản đồ.
+
+---
+
+## `communes.geojson`
+
+- **Mục đích**: Ranh giới 102 xã, phường của Đắk Lắk sau sắp xếp: gán xã cho tọa độ, xét địa bàn, tính cỡ xã (F08 T026–T028); đa giác của lớp nguy cơ theo xã (F22).
+- **Nguồn và mẫu hình**: Bộ `cod-ab-vnm` của OCHA trên Humanitarian Data Exchange, gốc của Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (Bộ Nông nghiệp và Môi trường), bản ngày 18/02/2026, tải ngày 23/12/2026; mã băm tệp gốc ghi ở đầu tệp.
+- **Cách sinh**: `data/tools/build_communes.py` (tất định): khớp từng xã với danh bạ `vietnamadminunits`, đơn giản hóa 60 m sao cho hai xã cạnh nhau vẫn chung một đường ranh, dừng nếu thiếu, thừa hay lệch mã.
+- **Tổng hợp hay thật**: Dữ liệu địa lý công khai có thật, đã đơn giản hóa: 0,13% trong 1.081.648 công trình của tỉnh đổi xã so với bản gốc.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn; `backend/tests/test_geo_boundaries.py` kiểm 102 mã trùng danh bạ và tâm xã nằm trong đa giác cùng mã.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định của bước định vị.
+- **Giấy phép**: CC BY-IGO 3.0 (`CC-BY-3.0-IGO`), ghi công OCHA và Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam.
+- **Giới hạn**: Sát ranh dưới 60 m có thể sai xã; không dùng làm ranh giới pháp lý. Xã đổi ranh sau 18/02/2026 thì phải dựng lại.
 
 ---
 

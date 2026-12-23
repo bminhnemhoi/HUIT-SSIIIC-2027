@@ -12,6 +12,9 @@ Mỗi vị trí có tọa độ đều mang hai thông tin trung thực (hợp �
   danh bạ cấp thôn nên chưa có bán kính cỡ thôn.
 * ``in_area``: tọa độ có nằm trong địa bàn hoạt động không (``geo/area.py``).
 
+``doubt_vi`` là câu báo người trực khi vị trí còn điều chưa chắc: tin nêu một xã mà tọa độ ở xa xã đó, hoặc xã cũ người
+gửi nêu nay đã chia cho nhiều xã mới. Câu báo nói rõ các nơi có thể và điều cần hỏi.
+
 Mã Plus Code ngắn chỉ có nghĩa quanh một điểm tham chiếu, ở đây là tâm xã nêu trong cùng tin. Google Maps
 chỉ bỏ 4 ký tự đầu khi địa danh tham chiếu cách tâm ô dưới 0,3° (đặc tả OLC, hàm ``shorten``), tức
 khoảng 33 km. Vì vậy điểm khôi phục được phải nằm trong tầm của xã đó: tối đa 3 lần bán kính cỡ xã, ít
@@ -26,12 +29,14 @@ from __future__ import annotations
 
 import math
 import re
+from dataclasses import dataclass
 
 from cuunan.domain.enums import LocationResolution as R
-from cuunan.domain.models import Location, ReportedLocation, in_vietnam
+from cuunan.domain.models import DOUBT_MAX_CHARS, Location, ReportedLocation, in_vietnam
 from cuunan.geo import pluscode
 from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.geo.area import OperatingArea
+from cuunan.geo.boundaries import Commune
 from cuunan.geo.coords import find_coordinates, haversine_m
 from cuunan.nlp.hamlet import HamletToken, hamlet_tokens
 from cuunan.nlp.normalize import fold
@@ -44,12 +49,33 @@ PLUS_CODE_MIN_UNCERTAINTY_M = 15.0  # Plus Code 10 ký tự trở lên
 SHORT_CODE_RADIUS_FACTOR = 3.0
 SHORT_CODE_MIN_M = 5_000.0
 SHORT_CODE_MAX_M = 33_000.0
-PLUS_CODE_CONFLICT_CONFIDENCE = 0.3  # mã chỉ ra chỗ ngoài xã người dân nêu
+# Tọa độ cách xã người gửi nêu hơn mức này là mâu thuẫn. Trên 7.720 địa chỉ thật ở 10 tỉnh phát triển, địa chỉ đúng vẫn bị
+# báo nhầm 1,0% ở 2 km và 1,9% ở 1 km, vì xã cũ bị chia cho nhiều xã mới và vì người ở sát ranh nêu xã bên cạnh
+# (``eval/geo/README.md``).
+CONFLICT_M = 2_000.0
+# Vòng bất định rộng hơn mức này thì điểm không cho biết xã: trên nhà thật ở Đắk Lắk, xã của tâm vòng đúng 90% khi máy
+# sai 1 km và 70% khi sai 3 km.
+POINT_NAMES_COMMUNE_M = 1_000.0
+CONFLICT_CONFIDENCE = 0.5  # tọa độ người gửi tự ghi, trái với xã trong cùng tin
+SPLIT_CONFIDENCE = 0.5  # xã cũ đã bị chia, chưa biết phần nào
+UNPLACED_CONFIDENCE = 0.3  # phải bỏ tọa độ hoặc mã, chỉ còn biết xã
 _M_PER_DEG = 111_320.0
 # Vị trí người dân gửi kèm tin có độ chính xác kém hơn mức này thì không dùng: vòng như vậy rộng hơn cả một xã, tâm xã
 # theo lời người dân đáng tin hơn (bằng trần của ``Location.accuracy_m``).
 MAX_DEVICE_ACCURACY_M = 5000
 MIN_COMMUNE_SCORE = 1.0  # điểm bằng chứng tối thiểu của bộ giải để coi là người dân đã nêu xã
+
+
+@dataclass(frozen=True, slots=True)
+class _Point:
+    """Một tọa độ thật (không phải tâm xã) cùng độ bất định của nguồn đã cho ra nó."""
+
+    lat: float
+    lon: float
+    uncertainty_m: float
+    confidence: float = 0.9
+    plus_code: str | None = None  # mã người gửi ghi; không có thì sinh từ tọa độ
+    accuracy_m: int | None = None  # chỉ có khi thiết bị báo
 
 
 def locate(
@@ -59,97 +85,186 @@ def locate(
 
     ``reported``: vị trí người dân gửi kèm tin (ghim hay vị trí thiết bị, F05). Đứng sau tọa độ và Plus Code người
     gửi ghi trong tin, vì đó là chỗ người gửi chỉ rõ cần cứu; đứng trước tâm xã. Bán kính bất định là độ chính xác
-    thiết bị báo (F08 AC-F08-25), không có thì như ghim GPS. Xã vẫn theo lời người dân cho tới khi có lớp ranh giới
-    (F08 T027).
+    thiết bị báo (F08 AC-F08-25), không có thì như ghim GPS.
+
+    Xã của một tọa độ là xã người gửi nêu khi vòng bất định còn chạm xã đó, ngoài ra là xã chứa điểm theo ranh giới chính
+    thức (FR-015). Tin nêu một xã ở xa thì ``doubt_vi`` nói rõ để người trực gọi lại: tọa độ hay ghim người gửi tự chọn
+    vẫn được giữ; vị trí của chiếc điện thoại thì không, vì người báo hộ thường ở xa nơi cần cứu.
     """
-    folded = fold(text)
+    raw = (hint or text)[:300]
+    area = resolver.area
+    stated = _stated_commune(text, hint, resolver)
+
+    point, conflict = _written_point(text, stated, area)
+    if point is None and reported is not None and _usable_report(reported):
+        sent = _reported_point(reported)
+        named = _named_commune(sent, stated, area)
+        if named is not None and _conflicts(named.off_m, sent) and reported.source == "device":
+            conflict = (
+                f"Máy gửi tin ở {_place_name(sent, area)}, cách {named.commune.name} (xã nêu trong tin)"
+                f" {_about_km(named.off_m)}: tạm lấy xã trong tin, gọi lại để hỏi chỗ cần cứu."
+            )
+        else:
+            point = sent
+    if point is not None:
+        return _at_point(point, raw, stated, area)
+    if stated is None:
+        return Location(raw_text=raw, resolution=R.KHONG_RO, confidence=0.0)
+    return _at_commune(text, raw, stated, resolver, conflict)
+
+
+def _stated_commune(text: str, hint: str | None, resolver: AdminResolver) -> AdminMatch | None:
+    """Xã người gửi nêu, từ chuỗi địa chỉ gợi ý rồi tới cả tin."""
     admin = resolver.resolve(hint) if hint else None
     if admin is None or admin.score < 2:
         alt = resolver.resolve(text)
         if alt is not None and (admin is None or alt.score > admin.score):
             admin = alt
-    if admin is not None and admin.score < MIN_COMMUNE_SCORE:
-        admin = None  # chỉ trùng tên với huyện hay tỉnh: người dân chưa nêu xã, không được gắn xã ở nhánh nào (T036)
-    base = {
-        "raw_text": (hint or text)[:300],
-        "commune_code": admin.ward_code if admin else None,
-        "commune_name": admin.ward if admin else None,
-        "province_name": admin.province if admin else None,
-        "old_admin_text": admin.old_text if admin else None,
-    }
+    # Chỉ trùng tên với huyện hay tỉnh: người dân chưa nêu xã, không được gắn xã ở nhánh nào (T036)
+    return admin if admin is not None and admin.score >= MIN_COMMUNE_SCORE else None
 
-    area = resolver.area
 
+def _written_point(
+    text: str, stated: AdminMatch | None, area: OperatingArea
+) -> tuple[_Point | None, str | None]:
+    """Tọa độ hoặc Plus Code ghi trong tin. Vế thứ hai là câu báo khi phải bỏ mã vì nó chỉ ra chỗ ngoài xã."""
     coords = find_coordinates(text)
     if coords is not None:
-        lat, lon = coords
-        return Location(
-            **base,
-            lat=lat,
-            lon=lon,
-            plus_code=pluscode.encode(lat, lon),  # F08: đội đọc được qua điện thoại, không cần tọa độ dài
-            resolution=R.TOA_DO,
-            confidence=0.9,
-            uncertainty_m=GPS_UNCERTAINTY_M,
-            in_area=area.contains(lat, lon),
-        )
-
+        return _Point(*coords, GPS_UNCERTAINTY_M), None
     code = pluscode.find_plus_code(text)
-    conflict = False
-    if code is not None:
-        point, conflict = _plus_code_point(code, admin, area)
-        if point is not None:
-            lat, lon = point
-            return Location(
-                **base,
-                lat=lat,
-                lon=lon,
-                plus_code=pluscode.expand(code, lat, lon),  # mã ngắn chỉ có nghĩa khi đi kèm tên xã
-                resolution=R.TOA_DO,
-                confidence=0.85,
-                uncertainty_m=_cell_radius_m(code, lat),
-                in_area=area.contains(lat, lon),
-            )
-
-    if reported is not None and _usable_report(reported):
-        accuracy = max(1, round(reported.accuracy_m)) if reported.accuracy_m is not None else None
-        return Location(
-            **base,
-            lat=reported.lat,
-            lon=reported.lon,
-            plus_code=pluscode.encode(reported.lat, reported.lon),
-            resolution=R.TOA_DO,
-            confidence=0.9,
-            uncertainty_m=float(accuracy) if accuracy is not None else GPS_UNCERTAINTY_M,
-            in_area=area.contains(reported.lat, reported.lon),
-            accuracy_m=accuracy,
+    if code is None:
+        return None, None
+    found, outside = _plus_code_point(code, stated, area)
+    if found is not None:
+        # mã ngắn chỉ có nghĩa khi đi kèm tên xã, nên lưu mã đầy đủ
+        full = pluscode.expand(code, *found)
+        return _Point(*found, _cell_radius_m(code, found[0]), 0.85, full), None
+    if outside and stated is not None:
+        return (
+            None,
+            f"Mã Plus Code trong tin chỉ ra chỗ ngoài tầm {stated.ward}: không dùng mã, gọi lại hỏi vị trí.",
         )
+    return None, None
 
-    if admin is None:
-        return Location(**base, resolution=R.KHONG_RO, confidence=0.0)
 
-    # Có xã. Có số nhà/thôn thì độ phân giải tốt hơn, NHƯNG tọa độ vẫn là tâm xã cho tới khi
-    # có gazetteer cấp thôn hoặc người trực kéo ghim — độ tin cậy phản ánh đúng điều đó.
-    conf = min(0.35 + 0.1 * admin.score, 0.7)
-    if _HOUSE_NO.search(folded):
-        res = R.SO_NHA
-    elif hamlets_in(text, resolver):
-        res = R.THON_TO
+def _reported_point(reported: ReportedLocation) -> _Point:
+    accuracy = max(1, round(reported.accuracy_m)) if reported.accuracy_m is not None else None
+    radius = float(accuracy) if accuracy is not None else GPS_UNCERTAINTY_M
+    return _Point(reported.lat, reported.lon, radius, accuracy_m=accuracy)
+
+
+@dataclass(frozen=True, slots=True)
+class _Named:
+    """Xã người gửi nêu, và khoảng cách (m) từ tọa độ tới xã đó."""
+
+    commune: Commune
+    off_m: float
+
+
+def _named_commune(point: _Point, stated: AdminMatch | None, area: OperatingArea) -> _Named | None:
+    """Xã cũ bị chia thì lấy phần gần tọa độ nhất. ``None`` khi tin không nêu xã hoặc chưa có ranh giới xã đó."""
+    if stated is None or area.communes is None:
+        return None
+    codes = (stated.ward_code, *(code for code, _ in stated.also))
+    known = [c for code in codes if (c := area.communes.get(code)) is not None]
+    distances = [_Named(c, c.distance_m(point.lat, point.lon)) for c in known]
+    return min(distances, key=lambda n: n.off_m, default=None)
+
+
+def _conflicts(off_m: float, point: _Point) -> bool:
+    return off_m > max(CONFLICT_M, point.uncertainty_m)
+
+
+def _at_point(point: _Point, raw: str, stated: AdminMatch | None, area: OperatingArea) -> Location:
+    named = _named_commune(point, stated, area)
+    # Vòng sai số còn chạm xã người gửi nêu thì giữ xã đó: tâm vòng rơi sang xã bên chưa phải bằng chứng.
+    if named is not None and named.off_m <= point.uncertainty_m:
+        found = named.commune
+    elif point.uncertainty_m <= POINT_NAMES_COMMUNE_M:
+        found = area.commune_at(point.lat, point.lon)
     else:
-        res = R.XA
-    if res != R.XA:
-        conf = min(conf, 0.5)
-    if conflict:
-        conf = min(conf, PLUS_CODE_CONFLICT_CONFIDENCE)
+        found = None
+    if found is not None:
+        commune = (found.code, found.name, found.province)
+    elif stated is not None:  # cũng là ca ngoài khơi, ngoài địa bàn, hoặc chưa có lớp ranh giới
+        commune = (stated.ward_code, stated.ward, stated.province)
+    else:
+        commune = (None, None, None)
+    conflict = None
+    if named is not None and _conflicts(named.off_m, point):
+        conflict = (
+            f"Tin nêu {named.commune.name} nhưng tọa độ gửi kèm ở {_place_name(point, area)}, cách"
+            f" {_about_km(named.off_m)}: gọi lại xác minh trước khi điều đội."
+        )
     return Location(
-        **base,
-        lat=admin.lat,
-        lon=admin.lon,
-        resolution=res,
-        confidence=round(conf, 2),
-        uncertainty_m=round(area.radius_of(admin.ward_code)),
-        in_area=area.contains(admin.lat, admin.lon),
+        raw_text=raw,
+        lat=point.lat,
+        lon=point.lon,
+        plus_code=point.plus_code or pluscode.encode(point.lat, point.lon),  # đội đọc được qua điện thoại
+        commune_code=commune[0],
+        commune_name=commune[1],
+        province_name=commune[2],
+        old_admin_text=stated.old_text if stated is not None and stated.ward_code == commune[0] else None,
+        resolution=R.TOA_DO,
+        confidence=point.confidence if conflict is None else CONFLICT_CONFIDENCE,
+        uncertainty_m=point.uncertainty_m,
+        in_area=area.contains(point.lat, point.lon),
+        accuracy_m=point.accuracy_m,
+        doubt_vi=conflict,
     )
+
+
+def _at_commune(
+    text: str, raw: str, stated: AdminMatch, resolver: AdminResolver, conflict: str | None
+) -> Location:
+    """Chỉ biết xã. Có số nhà hay thôn thì độ phân giải tốt hơn, NHƯNG tọa độ vẫn là tâm xã cho tới khi có danh bạ cấp
+    thôn hoặc người trực kéo ghim — độ tin cậy và bán kính phản ánh đúng điều đó."""
+    if _HOUSE_NO.search(fold(text)):
+        resolution = R.SO_NHA
+    elif hamlets_in(text, resolver):
+        resolution = R.THON_TO
+    else:
+        resolution = R.XA
+    confidence = min(0.35 + 0.1 * stated.score, 0.7 if resolution == R.XA else 0.5)
+    if stated.also:
+        confidence = min(confidence, SPLIT_CONFIDENCE)
+    if conflict is not None:
+        confidence = min(confidence, UNPLACED_CONFIDENCE)
+    doubts = [d for d in (conflict, _split_note(stated)) if d is not None]
+    return Location(
+        raw_text=raw,
+        lat=stated.lat,
+        lon=stated.lon,
+        commune_code=stated.ward_code,
+        commune_name=stated.ward,
+        province_name=stated.province,
+        old_admin_text=stated.old_text,
+        resolution=resolution,
+        confidence=round(confidence, 2),
+        uncertainty_m=round(resolver.area.radius_of(stated.ward_code)),
+        in_area=resolver.area.contains(stated.lat, stated.lon),
+        doubt_vi=" ".join(doubts)[:DOUBT_MAX_CHARS] or None,
+    )
+
+
+def _split_note(stated: AdminMatch) -> str | None:
+    if not stated.also or stated.old_text is None:
+        return None
+    old_ward = stated.old_text.split(",")[0]
+    names = " và ".join((stated.ward, *(name for _, name in stated.also)))
+    return f"{old_ward} cũ nay chia cho {names}: hỏi tên thôn để biết xã nào."
+
+
+def _place_name(point: _Point, area: OperatingArea) -> str:
+    if (own := area.commune_at(point.lat, point.lon)) is not None:
+        return own.name
+    if (other := area.neighbour_at(point.lat, point.lon)) is not None:
+        return f"{other.name}, {other.province}"
+    return "ngoài ranh giới tỉnh"
+
+
+def _about_km(distance_m: float) -> str:
+    return f"khoảng {distance_m / 1000:.0f} km" if distance_m < 100_000 else "hơn 100 km"
 
 
 def hamlets_in(text: str, resolver: AdminResolver) -> list[HamletToken]:

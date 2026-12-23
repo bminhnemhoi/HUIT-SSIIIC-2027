@@ -105,7 +105,7 @@ bao địa bàn; khi gộp, hàm này lấy khung từ `OperatingArea`, không g
 | Gói | Phiên bản | Giấy phép (SPDX) | Lý do | Đã ghi vào `docs/KHAI-BAO-SU-DUNG-AI.md` |
 |---|---|---|---|---|
 | — | — | — | Không thêm phụ thuộc mã ở GĐ0 và GĐ1; điểm trong đa giác dùng lại `coords.py` | — |
-| Dữ liệu ranh giới xã (GĐ1) | chọn ở research.md R-06 | giấy phép dữ liệu cho phép dùng thương mại có ghi nguồn; không NC | gán xã cho tọa độ, vùng hoạt động theo ranh giới tỉnh | Chưa: T032 |
+| Dữ liệu ranh giới xã (GĐ1): COD-AB Việt Nam của OCHA | bản 18/02/2026, tải 23/12/2026 | CC-BY-3.0-IGO | gán xã cho tọa độ, vùng hoạt động theo ranh giới tỉnh | Có: mục 4, dòng "Ranh giới xã COD-AB" |
 
 ## Kiểm tra hiến pháp (Constitution Check)
 
@@ -121,7 +121,7 @@ bao địa bàn; khi gộp, hàm này lấy khung từ `OperatingArea`, không g
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | Mỗi chuyển một bản ghi (`backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`); ghim vị trí một bản ghi `SET_LOCATION` (`backend/src/cuunan/service/center.py:587-594`); cờ ngoài địa bàn nằm trong bản ghi `EXTRACT` sẵn có (F01), không thêm bản ghi |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Bộ giải đọc dữ liệu đi kèm gói, chỉ đọc (`backend/src/cuunan/geo/admin.py:357-365`); mọi ca `backend/tests/test_geo.py` chạy không mạng; ngưỡng 15 km, 3 km, 100 m và độ chính xác đều gắn [Mục tiêu]; số trên S1 ghi là tập phát triển (T024) |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Bước định vị nhận văn bản đã che số điện thoại (`backend/src/cuunan/extraction/service.py:76-77`), không gọi API ngoài. Mã hiện tại ghi tọa độ ghim thô vào nhật ký (`backend/src/cuunan/service/center.py:587-594`); F02 sửa ở GĐ0 bằng T027 với kiểm thử `backend/tests/test_ledger_redaction.py::test_set_location_entry_has_no_raw_coordinates` (dự kiến). Cờ ngoài địa bàn không chép tọa độ (F01 T018) |
-| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm gói nào (bảng trên); dữ liệu ranh giới xã GĐ1 chọn theo giấy phép ở research.md R-06 và khai báo bằng T032 (`docs/KHAI-BAO-SU-DUNG-AI.md`) |
+| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm gói nào (bảng trên); dữ liệu ranh giới xã GĐ1 chọn theo giấy phép ở research.md R-06 và khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` mục 4, dòng "Ranh giới xã COD-AB" (T032) |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Plus Code tự cài theo đặc tả công khai (`backend/src/cuunan/geo/pluscode.py:1-6`); không có thuật ngữ cấm trong spec; khai báo AI cho thay đổi GĐ0 bằng T030 (`docs/KHAI-BAO-SU-DUNG-AI.md`) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Mỗi AC có kiểm thử trong ma trận của `specs/008-admin-unit-location/tasks.md`; mỗi phase viết kiểm thử đỏ trước cài đặt (T035 trước T036; T004, T005 trước T008; T009 trước T012; T013–T015 trước T016–T019) |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Kịch bản không dấu và tên cũ: AC-F08-05, AC-F08-07, AC-F08-11, AC-F08-12, AC-F08-14; lý do hiển thị "tọa độ ngoài địa bàn đã bị bỏ" có dấu; kiểm bằng `backend/tests/test_geo.py::test_locate_old_admin_hamlet_dong_xuan` (T002) |

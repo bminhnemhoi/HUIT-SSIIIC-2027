@@ -56,6 +56,7 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
             "uncertainty_m": loc.uncertainty_m,
             "in_area": loc.in_area,
             "precise": shown_as_precise(loc),  # F08 T017, khóa cộng thêm: điểm thật, bán kính ≤ 100 m
+            "doubt_vi": loc.doubt_vi,  # tin nêu xã này mà tọa độ ở xã khác: câu báo người trực
         },
         "people_count": i.people_count,
         "vulnerable": [v.value for v in i.vulnerable],

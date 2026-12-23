@@ -33,7 +33,7 @@ from cuunan.domain.models import Location, ProposedAction, in_vietnam
 from cuunan.geo.admin import AdminResolver, GazetteerHit
 from cuunan.geo.cache import GeoCache
 from cuunan.geo.coords import haversine_m
-from cuunan.geo.online.goong import COMMUNE_DEFAULT_M, GoongClient, GoongError, valid_place_id
+from cuunan.geo.online.goong import GoongClient, GoongError, valid_place_id
 from cuunan.geo.ports import GeoCandidate, GeoStatus, Suggestion
 from cuunan.nlp.hamlet import HamletToken, hamlet_tokens
 from cuunan.nlp.normalize import fold
@@ -462,17 +462,17 @@ class GeoService:
 
     # ------------------------------------------------------------ hậu xử lý kết quả
     def _in_area(self, lat: float, lon: float) -> bool:
-        box = self._resolver.operating_bbox()
-        if box is None:
-            return in_vietnam(lat, lon)
-        return box[0] <= lat <= box[2] and box[1] <= lon <= box[3]
+        inside = self._resolver.area.contains(lat, lon)
+        return in_vietnam(lat, lon) if inside is None else inside
 
     def _commune_radius(self, commune: str | None) -> int:
+        code = None
         if commune:
-            for hit in self._resolver.search(commune, limit=5):
-                if hit.old_ward is None and _plain(hit.ward) == _plain(commune):
-                    return self._resolver.commune_radius_m(hit.ward_code) or COMMUNE_DEFAULT_M
-        return COMMUNE_DEFAULT_M
+            hits = self._resolver.search(commune, limit=5)
+            code = next(
+                (h.ward_code for h in hits if h.old_ward is None and _plain(h.ward) == _plain(commune)), None
+            )
+        return round(self._resolver.area.radius_of(code))
 
     def _finish(
         self, cand: GeoCandidate, tokens: IncidentTokens | None, origin: tuple[float, float] | None
@@ -508,7 +508,7 @@ class GeoService:
             commune_old=_short(hit.old_ward, _OLD_TYPE),
             district_old=_short(hit.old_district, _OLD_TYPE),
             resolution=LocationResolution.XA,
-            uncertainty_m=self._resolver.commune_radius_m(hit.ward_code) or COMMUNE_DEFAULT_M,
+            uncertainty_m=round(self._resolver.area.radius_of(hit.ward_code)),
             source="local",
             provider="local",
             place_ref=hit.ref,

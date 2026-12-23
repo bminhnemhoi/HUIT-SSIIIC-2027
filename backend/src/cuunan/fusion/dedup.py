@@ -60,6 +60,8 @@ from cuunan.nlp.normalize import fold, is_title, jaccard, normalize_for_match, t
 
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
 _M_PER_DEG_LAT = 110_500  # cận dưới của độ dài một độ vĩ: lọc nhanh, không loại nhầm
+# Địa chỉ thật nêu xã bên cạnh: 92% vẫn cách tâm xã đó dưới 3 lần bán kính tương đương, 59% dưới 1 lần (F08 R-06)
+COMMUNE_REACH = 3.0
 
 _WORD = re.compile(r"\w+", re.UNICODE)
 _HAMLET_WORDS = {
@@ -535,17 +537,7 @@ class Deduplicator:
         """Bước lọc rẻ trước khi chấm điểm (T045). Chỉ bỏ cặp chắc chắn không cùng chỗ hoặc ngoài cửa sổ cờ."""
         if req.received_at - inc.last_update_at > self.flag_window:
             return False
-        a, b = req.location, inc.location
-        if a.commune_code and b.commune_code:
-            return a.commune_code == b.commune_code
-        if a.lat is None or b.lat is None or a.in_area is False or b.in_area is False:
-            return True  # vị trí chưa rõ hay ghim gửi nhầm: không có căn cứ để bỏ
-        if a.uncertainty_m is None or b.uncertainty_m is None:
-            return True
-        reach = self.radius_m + a.uncertainty_m + b.uncertainty_m
-        if abs(a.lat - b.lat) * _M_PER_DEG_LAT > reach:
-            return False
-        return haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0) <= reach
+        return not _apart(req.location, inc.location, self.radius_m)
 
     def _near(self, a: Location, b: Location) -> bool:
         """Có bằng chứng hai tin ở cùng một vùng nhỏ: cùng xã, hoặc hai ghim chính xác trong bán kính gộp (cặp ghim xa
@@ -636,7 +628,7 @@ class Deduplicator:
     ) -> tuple[list[str], str | None]:
         """(bằng chứng dương là cùng hộ hoặc gần nhau, mâu thuẫn) giữa tin mới và một sự vụ cùng số."""
         a, b = req.location, inc.location
-        if a.commune_code and b.commune_code and a.commune_code != b.commune_code:
+        if a.commune_code and b.commune_code and _apart(a, b, self.radius_m):
             return [], f"khác xã ({a.commune_name or a.commune_code} và {b.commune_name or b.commune_code})"
         if signals.other_household:
             return [], f"tin nêu một hộ khác ({signals.other_household})"
@@ -678,7 +670,7 @@ class Deduplicator:
         if req.received_at - inc.last_update_at > self.flag_window and req.contact_ref not in _contacts(inc):
             return None
         a, b = req.location, inc.location
-        if a.commune_code and b.commune_code and a.commune_code != b.commune_code:
+        if _apart(a, b, self.radius_m):
             return None
         # Cùng số liên lạc không gộp ở đây: luật R3 (``_same_contact``) xét cặp đó; hàm này chỉ cho điểm cờ.
         prof, new_keys = self._profiles.get(inc.incident_id, _Profile(set(), set())), new.keys
@@ -735,6 +727,33 @@ class Deduplicator:
 
 def _same_commune(a: Location, b: Location) -> bool:
     return a.commune_code is not None and a.commune_code == b.commune_code
+
+
+def _apart(a: Location, b: Location, radius_m: float) -> bool:
+    """Hai vị trí chắc chắn là hai chỗ khác nhau, tính cả độ bất định của từng bên.
+
+    Khác mã xã chỉ đủ khi cả hai bên cùng chỉ biết tới xã. Có bên nào là tọa độ thì so khoảng cách: hai lần đo của một nhà
+    sát ranh có thể rơi vào hai xã, và người ở sát ranh hay nêu xã bên cạnh.
+    """
+    if _same_commune(a, b) or a.doubt_vi or b.doubt_vi:
+        return False  # vị trí đang mâu thuẫn: chưa biết bên nào đúng nên không bác được gì
+    if a.commune_code and b.commune_code and LocationResolution.TOA_DO not in (a.resolution, b.resolution):
+        return True
+    if a.lat is None or b.lat is None or a.in_area is False or b.in_area is False:
+        return False  # vị trí chưa rõ hay ghim gửi nhầm: không có căn cứ để bỏ
+    if a.uncertainty_m is None or b.uncertainty_m is None:
+        return False
+    reach = radius_m + _reach_m(a) + _reach_m(b)
+    if abs(a.lat - b.lat) * _M_PER_DEG_LAT > reach:
+        return True
+    return haversine_m(a.lat, a.lon or 0, b.lat, b.lon or 0) > reach
+
+
+def _reach_m(loc: Location) -> float:
+    """Chỗ thật có thể cách tọa độ đang giữ bao xa. Biết tới xã thì tọa độ là tâm xã, và bán kính tương đương không chứa hết
+    xã: nhà ở sát ranh, kể cả bên kia ranh, vẫn phải lọt vào tầm này."""
+    radius = loc.uncertainty_m or 0.0
+    return radius if loc.resolution == LocationResolution.TOA_DO else COMMUNE_REACH * radius
 
 
 def _distance_m(a: Location, b: Location, radius_m: float) -> float | None:
