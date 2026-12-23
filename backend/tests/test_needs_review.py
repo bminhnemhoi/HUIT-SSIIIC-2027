@@ -271,6 +271,7 @@ def test_ollama_retry_changes_the_draw(monkeypatch):
 
     monkeypatch.setattr(httpx, "post", fake_post)
     client = OllamaClient("http://127.0.0.1:11434", "m")
+    client.cloud = False  # Ollama đã xác nhận chạy ở máy này (PR #208): kiểm thử chỉ xét lời gọi /api/chat
     for attempt in range(2):
         with pytest.raises(LlmError) as err:
             client.extract("nuoc len", attempt=attempt)
@@ -291,6 +292,8 @@ def test_ollama_tells_a_slow_answer_from_a_dead_server(monkeypatch, error, fault
         raise error
 
     monkeypatch.setattr(httpx, "post", fake_post)
+    client = OllamaClient("http://127.0.0.1:11434", "m")
+    client.cloud = False  # Ollama đã xác nhận chạy ở máy này (PR #208): kiểm thử chỉ xét lời gọi /api/chat
     with pytest.raises(LlmError) as err:
-        OllamaClient("http://127.0.0.1:11434", "m").extract("nuoc len")
+        client.extract("nuoc len")
     assert err.value.fault == fault
