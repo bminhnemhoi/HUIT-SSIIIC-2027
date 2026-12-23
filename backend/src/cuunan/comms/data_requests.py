@@ -30,7 +30,7 @@ FALLBACK_ACK_TEMPLATE = (
     "TIEP_NHAN"  # mẫu đã duyệt, đúng cho mọi tin: "Đã ghi nhận, chưa phải xác nhận cứu hộ"
 )
 REPLY_WORKING_DAYS = 2  # NĐ 356 Điều 5: "phản hồi trong thời hạn 02 ngày làm việc"
-# Hạn làm xong theo ngày lịch, tính từ giờ nhận (mục 4 của hợp đồng). ``phan_anh`` là đề xuất của Claude, Vai A chưa duyệt.
+# Hạn làm xong theo ngày lịch, tính từ giờ nhận (mục 4 của hợp đồng). ``phan_anh``: Claude đề xuất, Vai A duyệt 23/12/2026.
 DONE_DAYS: dict[DataRequestKind, int] = {
     DataRequestKind.XEM: 10,
     DataRequestKind.SUA: 10,
