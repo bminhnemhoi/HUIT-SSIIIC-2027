@@ -300,6 +300,25 @@ def test_every_old_address_resolves_to_its_own_commune(area_hint):
     assert wrong == {}
 
 
+@pytest.mark.parametrize(
+    ("province", "text", "code"),
+    [
+        # xã trùng tên một tỉnh (Yên Bái, Vĩnh Long): tên huyện của chính xã đó là đủ, không cần chữ "xã"
+        ("Hà Nội", "nhà ở Yên Bài, Ba Vì, Hà Nội", "09706"),
+        ("Thanh Hóa", "Vĩnh Long, Vĩnh Lộc nước lên", "15361"),
+        ("Hà Nội", "nhà ở Yên Bái nước lên", None),
+        ("Gia Lai", "nhà ở An Nhơn, Bình Định", None),  # thị xã An Nhơn cũ có phường Bình Định
+        ("Gia Lai", "Bình Định, An Nhơn, Bình Định", "21907"),
+        # "thị xã Nghi Sơn" không phải "xã Nghi Sơn"
+        ("Thanh Hóa", "nhà ở thị xã Nghi Sơn, Thanh Hóa", None),
+        ("Thanh Hóa", "xã Nghi Sơn, thị xã Nghi Sơn", "16654"),
+    ],
+)
+def test_name_rules_hold_outside_the_demo_province(province, text, code):
+    m = AdminResolver([province]).resolve(text)
+    assert (m.ward_code if m is not None and m.score >= 1 else None) == code
+
+
 # ---- F08: Plus Code đầy đủ cho mọi nguồn tọa độ
 
 
