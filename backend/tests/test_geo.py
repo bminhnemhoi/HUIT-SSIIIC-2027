@@ -4,8 +4,10 @@ from dataclasses import replace
 import pytest
 
 from cuunan.domain.enums import LocationResolution
+from cuunan.domain.models import PRECISE_MAX_M, Location, ReportedLocation
 from cuunan.geo import AdminResolver, FloodLayer, find_coordinates, haversine_m, locate, pluscode
 from cuunan.geo.admin import _COMMON_WORD_NAMES, _clean, _vau_rows, convert_address
+from cuunan.service.views import is_precise
 
 
 @pytest.fixture(scope="module")
@@ -317,6 +319,63 @@ def test_every_old_address_resolves_to_its_own_commune(area_hint):
 def test_name_rules_hold_outside_the_demo_province(province, text, code):
     m = AdminResolver([province]).resolve(text)
     assert (m.ward_code if m is not None and m.score >= 1 else None) == code
+
+
+# ---- F08 T013: bán kính theo nguồn tọa độ (hợp đồng C2)
+
+
+@pytest.mark.parametrize(
+    ("text", "reported", "radius", "precise"),
+    [
+        ("nha o 13.0712, 109.2156 co 4 nguoi", None, 50, True),
+        ("cứu với https://maps.google.com/?q=12.889,109.257", None, 50, True),
+        (f"nha em o {pluscode.encode(12.8901, 109.2602)}", None, 15, True),
+        ("nước lên tới mái", ReportedLocation(lat=12.889, lon=109.257, source="pin"), 50, True),
+        (
+            "nước lên tới mái",
+            ReportedLocation(lat=12.889, lon=109.257, accuracy_m=35, source="device"),
+            35,
+            True,
+        ),
+        (
+            "nước lên tới mái",
+            ReportedLocation(lat=12.889, lon=109.257, accuracy_m=3000, source="device"),
+            3000,
+            False,
+        ),
+    ],
+    ids=["cap-so", "duong-link", "plus-code", "ghim", "thiet-bi-35m", "thiet-bi-3km"],
+)
+def test_uncertainty_follows_coordinate_source(resolver, text, reported, radius, precise):
+    """AC-F08-18: nhãn cùng là ``toa_do`` nhưng độ chính xác khác nhau tới trăm lần."""
+    loc = locate(text, resolver, reported=reported)
+    assert loc.resolution == LocationResolution.TOA_DO
+    assert loc.uncertainty_m == radius
+    assert is_precise(loc) is precise
+    assert loc.known_within(PRECISE_MAX_M) is precise
+
+
+@pytest.mark.parametrize(
+    ("text", "resolution"),
+    [
+        ("số nhà 12 thôn Mỹ Xuân xã Hòa Thịnh", LocationResolution.SO_NHA),
+        ("thôn Mỹ Xuân xã Hòa Thịnh", LocationResolution.THON_TO),
+        ("xã Hòa Thịnh", LocationResolution.XA),
+    ],
+)
+def test_commune_centroid_is_never_a_known_point(resolver, text, resolution):
+    """AC-F08-17: độ phân giải khác ``toa_do`` thì tọa độ là tâm xã, bán kính là cỡ cả xã."""
+    loc = locate(text, resolver)
+    centre = resolver.resolve(text)
+    assert loc.resolution == resolution
+    assert (loc.lat, loc.lon) == (centre.lat, centre.lon)
+    assert loc.uncertainty_m == round(resolver.area.radius_of("22276")) >= 3000
+    assert not is_precise(loc)
+    assert not loc.known_within(800)
+
+
+def test_unknown_location_is_never_known_within():
+    assert not Location().known_within(1_000_000)
 
 
 # ---- F08: Plus Code đầy đủ cho mọi nguồn tọa độ
