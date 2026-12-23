@@ -79,6 +79,11 @@ class ConnectivityMonitor:
         """Số lần dò lỗi liên tiếp hiện tại."""
         return self._failures
 
+    def reset_failures(self) -> None:
+        """Đếm lại từ đầu khi nguồn kết quả dò đổi (bật, tắt mô phỏng): lỗi giả và lỗi thật không cộng dồn."""
+        with self._lock:
+            self._failures = 0
+
     def watching(self) -> bool:
         snap = self._state.get()
         return snap.mode != OperatingMode.OFFLINE or self._lowered_by_me(snap)

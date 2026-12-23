@@ -16,7 +16,6 @@ from cuunan.domain.state_machine import Actor
 from cuunan.service.center import CommandCenter, SimulationRefusedError
 
 CHI_HUY = Actor(ActorKind.HUMAN, "cb-chihuy-01", Role.CHI_HUY)
-DOI = Actor(ActorKind.HUMAN, "doi-c", Role.DOI_TRUONG)
 
 
 class Clock:
@@ -90,15 +89,44 @@ def test_repeating_the_same_switch_writes_one_entry(settings):
     assert _entries(center, "MODE:MO_PHONG") == [{"on": True}]
 
 
-def test_refused_with_real_data_and_for_team_leads(settings):
-    real = _center(settings.model_copy(update={"data_synthetic": False}))
+@pytest.mark.parametrize("real_operation", [{"data_synthetic": False}, {"cap_status": "Actual"}])
+def test_refused_outside_rehearsal(settings, real_operation):
+    center = _center(settings.model_copy(update=real_operation))
     with pytest.raises(SimulationRefusedError):
-        real.set_simulated_outage(True, CHI_HUY)
-    assert real.simulated_outage is False
+        center.set_simulated_outage(True, CHI_HUY)
+    assert center.simulated_outage is False
 
+
+@pytest.mark.parametrize("role", [Role.DOI_TRUONG, Role.TRUC_XA])
+def test_only_those_who_can_raise_the_mode_may_switch_it(settings, role):
+    """Trực xã bật được thì chỉ huy nâng lên lại bị hạ tiếp: công tắc thuộc người có quyền nâng chế độ."""
     center = _center(settings)
     with pytest.raises(PermissionError):
-        center.set_simulated_outage(True, DOI)
+        center.set_simulated_outage(True, Actor(ActorKind.HUMAN, "cb-01", role))
+    assert center.simulated_outage is False
+
+
+def test_switching_resets_the_failure_count(settings):
+    """Lỗi giả và lỗi thật không cộng dồn: tắt mô phỏng rồi một nhịp chập chờn không được hạ chế độ."""
+    center, clock, up = _center(settings), Clock(), [True]
+    center.connect_monitor(lambda: up[0], clock=clock, failures=3, stable_s=30.0)
+    center.set_simulated_outage(True, CHI_HUY)
+    _steps(center, clock, 2)
+    center.set_simulated_outage(False, CHI_HUY)
+    up[0] = False
+    _steps(center, clock, 1)
+    assert center.mode == M.ONLINE
+
+
+def test_switch_is_unchanged_when_the_ledger_write_fails(settings, monkeypatch):
+    center = _center(settings)
+
+    def broken(**_):
+        raise OSError("đĩa đầy")
+
+    monkeypatch.setattr(center.ledger, "append", broken)
+    with pytest.raises(OSError, match="đĩa đầy"):
+        center.set_simulated_outage(True, CHI_HUY)
     assert center.simulated_outage is False
 
 
@@ -111,16 +139,16 @@ def test_demo_reset_ends_the_simulation(settings):
 
 def test_api_switch_and_mode_view(settings, monkeypatch):
     monkeypatch.setattr(api, "get_settings", lambda: settings)
-    truc = {"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"}
+    chi_huy = {"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
     with TestClient(api.app) as client:
         assert client.get("/api/mode").json()["simulated_outage"] is False
         denied = client.post(
             "/api/mode/simulate-outage",
             json={"on": True},
-            headers={"X-Actor-Id": "doi-c", "X-Actor-Role": "doi_truong"},
+            headers={"X-Actor-Id": "truc-b", "X-Actor-Role": "truc_xa"},
         )
         assert denied.status_code == 403
-        out = client.post("/api/mode/simulate-outage", json={"on": True}, headers=truc)
+        out = client.post("/api/mode/simulate-outage", json={"on": True}, headers=chi_huy)
         assert out.status_code == 200
         assert out.json()["simulated_outage"] is True
         assert client.get("/api/mode").json()["simulated_outage"] is True

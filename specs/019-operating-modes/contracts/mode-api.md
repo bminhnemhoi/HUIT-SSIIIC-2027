@@ -42,7 +42,8 @@ Cần `X-Actor-Id`, `X-Actor-Role`. Thân là `ModeChangeRequest` (data-model.md
 
 ## `POST /api/mode/simulate-outage` (User Story 4, T022)
 
-Công tắc diễn tập mất mạng. Cần danh tính có quyền `mode.lower`. Thân: `{"on": true}` hoặc `{"on": false}`.
+Công tắc diễn tập mất mạng. Cần danh tính có quyền `mode.raise` (chỉ huy, quản trị): người bật giữ được hệ thống ở
+OFFLINE nên phải là người nâng lại được. Thân: `{"on": true}` hoặc `{"on": false}`.
 
 Khi bật, nhịp dò của bộ theo dõi kết nối coi như lỗi và không gọi ra ngoài, nên sau `mode_probe_failures` nhịp (mặc
 định 3 nhịp, 15 giây một nhịp) hệ thống tự hạ OFFLINE đúng đường của AC-F19-03; lý do của `MODE:DOI` ghi "(mô phỏng
@@ -53,8 +54,8 @@ công tắc; khởi động lại máy chủ cũng vậy.
 | Mã | Khi nào | Bản ghi nhật ký |
 |---|---|---|
 | 200 | bật hoặc tắt; thân trả về như `GET /api/mode` | `MODE:MO_PHONG` (`on`), chỉ khi trạng thái đổi |
-| 403 | vai không có quyền `mode.lower` | `AUTH:TU_CHOI` |
-| 409 | `CUUNAN_DATA_SYNTHETIC=false` (dữ liệu thật) | không có |
+| 403 | vai không có quyền `mode.raise` | `AUTH:TU_CHOI` |
+| 409 | không ở chế độ diễn tập (`CUUNAN_DATA_SYNTHETIC=false` hoặc `CUUNAN_CAP_STATUS=Actual`) | không có |
 
 ```sh
 curl -X POST http://127.0.0.1:8000/api/mode/simulate-outage \

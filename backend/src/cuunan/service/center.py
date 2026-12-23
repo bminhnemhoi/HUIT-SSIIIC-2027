@@ -718,19 +718,16 @@ class CommandCenter:
     def set_simulated_outage(self, on: bool, actor: Actor) -> None:
         """Mô phỏng mất mạng cho diễn tập (F19 T022): bộ theo dõi tự hạ OFFLINE sau đủ số nhịp lỗi, như khi rút cáp.
 
-        Không đổi chế độ trực tiếp và không bao giờ tự nâng: tắt mô phỏng thì người vẫn phải bấm nâng. Từ chối khi đang
-        chạy với dữ liệu thật, để công tắc diễn tập không hạ hệ thống đang trực.
+        Không đổi chế độ trực tiếp và không bao giờ tự nâng. Đòi quyền nâng chế độ, vì người bật giữ được hệ thống ở
+        OFFLINE. Chỉ ở chế độ diễn tập (``rehearsal_mode``), để công tắc không hạ hệ thống đang trực.
         """
         with self.store.lock:
-            self.check_role("mode.lower", actor, None, "mô phỏng mất mạng")
-            if not self.settings.data_synthetic:
-                raise SimulationRefusedError("Đang chạy với dữ liệu thật: không mô phỏng mất mạng")
+            self.check_role("mode.raise", actor, None, "mô phỏng mất mạng")
+            if not self.rehearsal_mode:
+                raise SimulationRefusedError("Đang vận hành với dữ liệu thật: không mô phỏng mất mạng")
             if on == self.simulated_outage:
                 return
-            if on and self.monitor is None:  # laptop demo không đặt địa chỉ dò: không lời nào đi ra ngoài
-                self.connect_monitor(lambda: True)
-            self.simulated_outage = on
-            self.ledger.append(
+            self.ledger.append(  # ghi trước: ghi hỏng thì công tắc không đổi
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
                 action="MODE:MO_PHONG",
@@ -738,6 +735,11 @@ class CommandCenter:
                 payload={"on": on},
                 at=self.now(),
             )
+            if on and self.monitor is None:  # laptop demo không đặt địa chỉ dò: không lời nào đi ra ngoài
+                self.connect_monitor(lambda: True)
+            self.simulated_outage = on
+        if self.monitor is not None:  # ngoài khóa kho: nhịp dò giữ khóa của bộ theo dõi rồi mới lấy khóa kho
+            self.monitor.reset_failures()
 
     def _mode_suggestion(self, value: bool) -> None:
         with self.store.lock:

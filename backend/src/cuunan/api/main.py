@@ -473,7 +473,10 @@ def change_mode(body: ModeChangeRequest, center: CenterDep, actor: ActorDep) -> 
     return _mode_view(center)
 
 
-@app.post("/api/mode/simulate-outage", dependencies=[Depends(require("mode.lower"))])
+@app.post(
+    "/api/mode/simulate-outage",
+    dependencies=[Depends(require("mode.raise", action_vi="mô phỏng mất mạng"))],
+)
 def simulate_outage(body: SimulateOutageRequest, center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Công tắc diễn tập mất mạng (F19 T022): chỉ với dữ liệu tổng hợp; hạ chế độ vẫn qua bộ theo dõi và POL-013."""
     center.set_simulated_outage(body.on, actor)
