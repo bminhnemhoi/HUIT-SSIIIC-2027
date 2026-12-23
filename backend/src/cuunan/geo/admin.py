@@ -16,6 +16,10 @@ Người dân thường chỉ ghi TÊN XÃ TRƠN ("ở Hòa Thịnh", "KP3 Phú 
 tỉnh đang hoạt động, rồi so khớp tên trơn. Tên trùng giữa hai vùng (ví dụ "Hòa Thắng" có ở Phú Hòa
 cũ và ở Buôn Ma Thuột) được phân xử bằng tên huyện/tỉnh có trong câu, rồi bằng gợi ý địa bàn
 (``area_hint``); vẫn hòa thì KHÔNG đoán.
+
+Tên xã, phường trùng tên một tỉnh (phường Phú Yên mới, xã Bình Thuận cũ) chỉ được nhận khi có chữ chỉ loại
+đơn vị đứng trước, hoặc có huyện của chính xã đó đứng sau (F08 R-03, ``_means_province``). Nếu không, "La Hai,
+Phú Yên" bị gán vào phường Phú Yên vì tên dài hơn thắng, còn tin chỉ nêu "ở Phú Yên" thành cấp xã và không ai hỏi lại.
 """
 
 from __future__ import annotations

@@ -489,3 +489,64 @@ def test_operating_bbox_and_commune_radius():
     assert 5000 < r.commune_radius_m("22276") < 9000
     assert r.commune_radius_m("khong-co") is None
     assert AdminResolver([], gazetteer=False).operating_bbox() is None
+
+
+def test_locate_link_gives_plus_code(resolver):
+    """AC-F08-03, AC-F08-08: link bản đồ ra tọa độ kèm Plus Code 10 ký tự để đọc qua điện thoại."""
+    loc = locate("cuu voi https://maps.google.com/?q=12.889,109.257", resolver)
+    assert loc.resolution == LocationResolution.TOA_DO
+    assert loc.plus_code == pluscode.encode(12.889, 109.257)
+    assert len(loc.plus_code.replace("+", "")) == 10
+
+
+def test_locate_gps_gives_full_plus_code(resolver):
+    loc = locate("nha o 13.0712, 109.2156 co 4 nguoi", resolver)
+    assert loc.plus_code == pluscode.encode(13.0712, 109.2156)
+    assert haversine_m(*pluscode.decode(loc.plus_code), 13.0712, 109.2156) < 15
+
+
+@pytest.mark.parametrize("extra", ["", "R"], ids=["10-ky-tu", "11-ky-tu"])
+def test_recovered_short_plus_code_is_stored_in_full(resolver, extra):
+    """AC-F08-09: mã ngắn đọc một mình thì vô nghĩa, nên lưu mã đầy đủ, giữ đủ số ký tự người dân gửi."""
+    full = pluscode.encode(12.8901, 109.2602) + extra
+    loc = locate(f"nha em {full[4:].lower()} xa Hoa Thinh", resolver)
+    assert loc.resolution == LocationResolution.TOA_DO
+    assert loc.plus_code == full
+    assert haversine_m(*pluscode.decode(loc.plus_code), loc.lat, loc.lon) < 1
+
+
+# ------------------------------------------------------------------ F08 T009, T012: tên tỉnh trùng tên phường mới
+HINTS = pytest.mark.parametrize("area_hint", [[], ["Phú Yên"]], ids=["khong-goi-y", "goi-y-phu-yen"])
+
+
+@HINTS
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nha toi o Phu Yen nuoc ngap toi co",
+        "nhà tôi ở tỉnh Phú Yên nước ngập",
+        "nuoc ngap o Phu Yen, Dak Lak",
+    ],
+)
+def test_province_name_alone_is_not_a_ward(text, area_hint):
+    """AC-F08-04: chỉ nêu tên tỉnh cũ thì chưa biết xã, phải hỏi lại, không đoán phường trùng tên."""
+    loc = locate(text, AdminResolver(["Đắk Lắk"], area_hint=area_hint))
+    assert (loc.resolution, loc.commune_code, loc.lat) == (LocationResolution.KHONG_RO, None, None)
+
+
+@HINTS
+@pytest.mark.parametrize(
+    ("text", "old_ward"),
+    [
+        ("thị trấn La Hai, Phú Yên", "Thị trấn La Hai"),
+        ("nha o La Hai Phu Yen nuoc len toi mai", "Thị trấn La Hai"),
+        ("nha o An My Phu Yen nuoc ngap", "Xã An Mỹ"),
+        ("xã An Cư, Phú Yên", "Xã An Cư"),
+    ],
+)
+def test_short_commune_name_wins_over_province_name(text, old_ward, area_hint):
+    """Danh bạ ưu tiên tên dài, nên "La Hai, Phú Yên" từng bị gán vào phường Phú Yên, sai hẳn xã."""
+    loc = locate(text, AdminResolver(["Đắk Lắk"], area_hint=area_hint))
+    assert loc.commune_code != "22240"
+    assert loc.old_admin_text is not None
+    assert loc.old_admin_text.casefold().startswith(old_ward.casefold())
