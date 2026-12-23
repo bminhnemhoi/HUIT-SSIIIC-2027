@@ -645,3 +645,59 @@
     box-shadow: none !important;
   }
 }
+
+/* Toàn cảnh 3D: dòng ghi công ở góc dưới trái, chữ sáng trên cảnh, không có ô nền. */
+/* Trình chiếu: chỉ còn cảnh, dòng ghi công và nhãn dữ liệu diễn tập. */
+html[data-trinh-chieu] .fixed:not(.canh-chieu),
+html[data-trinh-chieu] .toaster { display: none; }
+html[data-trinh-chieu] .canh-chieu { left: 0; }
+.toan-canh .maplibregl-ctrl-attrib {
+  background: transparent !important;
+  color: var(--ghi-cong);
+  font-size: var(--text-ui-xs);
+  text-shadow: 0 0 2px black, 0 0 4px black, 0 1px 6px black;
+}
+.toan-canh .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+@media (max-width: 860px) {
+  .toan-canh .maplibregl-ctrl-bottom-left {
+    top: 92px;
+    bottom: auto;
+  }
+}
+/* Thanh nút của màn Đông Hòa dài: dòng ghi công nằm ngay trên thanh để luôn đọc trọn. */
+@media (min-width: 861px) and (max-width: 1800px) {
+  .toan-canh-phuong .maplibregl-ctrl-bottom-left {
+    bottom: 40px;
+  }
+}
+
+/* Thông báo ngắn: rơi xuống nhanh rồi hãm êm; biểu tượng bật ra sau nửa nhịp. */
+[data-sonner-toaster].toaster { font-family: inherit; }
+/* Màn hẹp: nằm dưới dải trạng thái; màn có bản đồ thì dưới cả thanh nút và dòng nguồn. */
+@media (max-width: 1180px) {
+  html [data-sonner-toaster].toaster[data-y-position="top"] { top: 56px; }
+}
+@media (max-width: 860px) {
+  html:has(.toan-canh, .desk-map) [data-sonner-toaster].toaster[data-y-position="top"] { top: 144px; }
+}
+[data-sonner-toaster] [data-sonner-toast] {
+  transition: transform 420ms var(--ease-out), opacity var(--duration-slow) var(--ease-out);
+}
+[data-sonner-toast][data-mounted="true"] .toast-disc {
+  animation: toast-pop 360ms var(--ease-out) 90ms backwards;
+}
+[data-sonner-toast][data-mounted="true"] .toast-disc-alert {
+  animation: toast-pop 360ms var(--ease-out) 90ms backwards, toast-ring 900ms var(--ease-out) 380ms 2;
+}
+@keyframes toast-pop {
+  from { transform: scale(0.4) rotate(-30deg); opacity: 0; }
+}
+@keyframes toast-ring {
+  from { box-shadow: 0 0 0 0 var(--destructive); }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast], [data-sonner-toast] .toast-disc { animation: none !important; transition: none; }
+}

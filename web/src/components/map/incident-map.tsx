@@ -33,6 +33,7 @@ import {
   circlePolygon,
   clusterIcon,
   depthLabelIcon,
+  depthLabelWidth,
   graticule,
   inMapArea,
   incidentFeatures,
@@ -43,6 +44,7 @@ import {
   teamFeatures,
   teamIcon,
 } from "./geo";
+import { placeFloodLabels, type Zone } from "./flood-labels";
 import {
   CLICKABLE_LAYERS,
   CLICKABLE_LAYERS_DETACHED,
@@ -246,6 +248,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   // Bản mới nhất của các hàm cho trình xử lý sự kiện bản đồ (đăng ký một lần, nên không thấy được state mới).
   const mode3dRef = useRef(false);
   const sandboxOpenRef = useRef(false);
+  const floodRef = useRef<GeoJSON.Feature[]>([]);
   const closeSandboxRef = useRef(sandbox.close);
   const flySandboxRef = useRef(sandbox.open);
   const popupRef = useRef<Popup | null>(null);
@@ -534,19 +537,44 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           source: "flood",
           paint: { "line-color": MAP_COLORS.floodLine, "line-width": 1, "line-opacity": 0.25 },
         });
-        // Độ sâu ghi thẳng trên mép vùng ngập; mã lạ thì không có nhãn (chú thích khi rê chuột nói "chưa rõ độ sâu").
+        // Độ sâu ghi cạnh vùng ngập; mã lạ thì không có nhãn (chú thích khi rê chuột nói "chưa rõ độ sâu").
+        m.addSource("flood-labels", { type: "geojson", data: empty });
         m.addLayer({
           id: "flood-depth",
           type: "symbol",
-          source: "flood",
+          source: "flood-labels",
           minzoom: 9,
-          filter: ["in", ["get", "depth_class"], ["literal", Object.keys(DEPTH_VI)]],
-          layout: {
-            "symbol-placement": "line",
-            "symbol-spacing": 700,
-            "icon-image": ["concat", "depth:", ["get", "depth_class"]],
-            "icon-rotation-alignment": "viewport",
-          },
+          layout: { "icon-image": ["concat", "depth:", ["get", "code"]], "icon-allow-overlap": true, "icon-ignore-placement": true },
+        });
+        let placed = "";
+        m.on("idle", () => {
+          const zones: Zone[] = floodRef.current.flatMap((f, id) => {
+            const code = String(f.properties?.depth_class ?? "");
+            if (!(code in DEPTH_VI) || (f.geometry.type !== "Polygon" && f.geometry.type !== "MultiPolygon")) return [];
+            const rings = f.geometry.type === "Polygon" ? [f.geometry.coordinates[0]] : f.geometry.coordinates.map((p) => p[0]);
+            const pts = rings.flat().map(([lon, lat]) => m.project([lon, lat]));
+            const [xs, ys] = [pts.map((p) => p.x), pts.map((p) => p.y)];
+            const box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+            return [{ id, code, box, w: depthLabelWidth(`Ngập ${DEPTH_VI[code as keyof typeof DEPTH_VI]}`) }];
+          });
+          const taken = m.queryRenderedFeatures({ layers: [...clickable, "teams"] }).flatMap((f) => {
+            if (f.geometry.type !== "Point") return [];
+            const p = m.project(f.geometry.coordinates as [number, number]);
+            // Nhãn P1 nhô lên góc phải trên của dấu nên chừa rộng hơn về phía đó.
+            return [{ x0: p.x - 18, y0: p.y - 24, x1: p.x + 30, y1: p.y + 18 }];
+          });
+          const pad = m.getPadding();
+          const { clientWidth: w, clientHeight: h } = m.getContainer();
+          const view = { x0: pad.left ?? 0, y0: pad.top ?? 0, x1: w - (pad.right ?? 0), y1: h - (pad.bottom ?? 0) };
+          const features = placeFloodLabels(zones, taken, view).map(({ code, x, y }) => {
+            const at = m.unproject([x, y]);
+            return { type: "Feature" as const, properties: { code }, geometry: { type: "Point" as const, coordinates: [+at.lng.toFixed(5), +at.lat.toFixed(5)] } };
+          });
+          // Đặt dữ liệu lại gây thêm một lượt "idle": không đổi gì thì dừng.
+          const next = JSON.stringify(features);
+          if (next === placed) return;
+          placed = next;
+          (m.getSource("flood-labels") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
         });
         m.addSource("areas", { type: "geojson", data: empty });
         m.addLayer({
@@ -970,6 +998,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m || !flood) return;
+    floodRef.current = (flood as GeoJSON.FeatureCollection).features;
     (m.getSource("flood") as GeoJSONSource | undefined)?.setData(flood as GeoJSON.FeatureCollection);
   }, [ready, flood]);
 
@@ -1120,7 +1149,13 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
       {/* Không dùng absolute: CSS của MapLibre (ngoài @layer) đặt .maplibregl-map { position: relative }. */}
       <div ref={container} className="h-full w-full" aria-label="Bản đồ sự vụ" role="region" />
 
-      <div className="pointer-events-none absolute top-[calc(var(--mi-t)+12px)] left-[calc(var(--mi-l)+12px)] z-10 flex max-w-[min(26rem,calc(100%-var(--mi-l)-var(--mi-r)-4rem))] flex-col gap-1.5">
+      <div
+        className={cn(
+          "pointer-events-none absolute top-[calc(var(--mi-t)+12px)] left-[calc(var(--mi-l)+12px)] z-10 flex max-w-[min(26rem,calc(100%-var(--mi-l)-var(--mi-r)-4rem))] flex-col gap-1.5",
+          // Màn hẹp: góc trên là dòng nguồn bản đồ, nên chỉ dẫn nằm ngay trên tấm hàng đợi.
+          deskControls && "max-[860px]:top-auto max-[860px]:bottom-[calc(var(--mi-b)+12px)]",
+        )}
+      >
         {pinMode && (
           <p
             role="status"

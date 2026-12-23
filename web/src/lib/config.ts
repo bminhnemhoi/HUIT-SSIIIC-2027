@@ -13,6 +13,9 @@ export const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8
  */
 export const E2E_HOOKS = process.env.NEXT_PUBLIC_E2E === "1";
 
+/** Chế độ trình chiếu của bản đồ cả nước (Shift+P ẩn bảng, phím 1 đến 5 bay tới điểm sẵn). Bản đưa lên mạng không đặt biến này. */
+export const PRESENT_MODE = process.env.NEXT_PUBLIC_TRINH_CHIEU === "1";
+
 /** Nền bản đồ ngoại tuyến (Protomaps PMTiles), phục vụ từ web/public. */
 export const TILES_URL = "/tiles/vn-dak-lak.pmtiles";
 /** Phông glyph và sprite cho nhãn bản đồ (tùy chọn, xem scripts/fetch-tiles.mjs --assets). */
@@ -53,3 +56,9 @@ export const MAP_MAX_ZOOM = 17;
  * cần sửa số này.
  */
 export const SA_BAN_MAX_ZOOM = MAP_MAX_ZOOM;
+
+/**
+ * Khóa ArcGIS Location Platform cho ảnh vệ tinh nét của màn Toàn cảnh 3D (tùy chọn, chỉ quyền xem bản đồ nền). Không có
+ * khóa hoặc mất mạng thì màn này dùng ảnh Sentinel-2 lưu sẵn trong `public/geo3d`.
+ */
+export const ARCGIS_KEY = process.env.NEXT_PUBLIC_ARCGIS_KEY ?? "";

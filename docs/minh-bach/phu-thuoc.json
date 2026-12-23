@@ -1219,7 +1219,7 @@
       "phien_ban": "3.0.0",
       "spdx": "BSD-3-Clause",
       "ten": "@mapbox/vector-tile",
-      "truc_tiep": false,
+      "truc_tiep": true,
       "vai_duyet": null
     },
     {
@@ -7537,7 +7537,7 @@
       "phien_ban": "5.2.1",
       "spdx": "BSD-3-Clause",
       "ten": "pbf",
-      "truc_tiep": false,
+      "truc_tiep": true,
       "vai_duyet": null
     },
     {
@@ -10493,7 +10493,7 @@
     }
   ],
   "nguon": {
-    "pnpm_lock_sha256": "5f022fb5d06b74764fbeb254e2af0444e9f6bf75d1f2ba1b3a67d6455d0915d7",
+    "pnpm_lock_sha256": "ba33e66f60ab1b821f105ff4a6930488e645155b0fbe1232744ae400c51f0df7",
     "uv_lock_sha256": "d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7"
   },
   "tong": {
