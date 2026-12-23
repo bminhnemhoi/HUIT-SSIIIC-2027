@@ -46,6 +46,12 @@ tệp nào trong repo.
 - **Phương án đã cân nhắc**: xử lý riêng chuỗi "phu yen": bị loại vì còn tên tỉnh khác trùng tên xã, phường trong các
   tỉnh hoạt động khác; bỏ hẳn khớp tên trơn: bị loại vì "ở Hòa Thịnh", "La Hai" là dạng thường gặp nhất
   (`test_bare_old_commune_names`).
+- **Cập nhật 23/12/2026 (T012, `46629c6d`)**: làm đúng quyết định trên. Danh bạ của tỉnh hoạt động có hai tên trùng tên
+  tỉnh: phường Phú Yên (mới) và xã Bình Thuận (thị xã Buôn Hồ cũ). Lỗi thật rộng hơn R-03 mô tả: danh bạ ưu tiên tên
+  dài, nên tên xã cũ ngắn hơn "phu yen" cũng thua ("thị trấn La Hai, Phú Yên", "An Mỹ, Phú Yên" ra phường Phú Yên).
+  Phát lại S1 chỉ bằng quy tắc, trước và sau [Đã đo: S1, tập phát triển, 77 tin]: `location_commune_accuracy` 0,955 và
+  0,955; F1 `ward_code` 0,955 và 0,962; tỉ lệ tin có vị trí 0,870 và 0,857. Đúng một tin đổi, "nha toi ngap het roi o
+  phu yen ai cuu voi": từ phường Phú Yên thành "không rõ", khớp nhãn vàng (không có mã xã).
 
 ## R-04. Bán kính bất định theo nguồn tọa độ, không đổi hợp đồng ở GĐ0
 
