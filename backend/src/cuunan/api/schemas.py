@@ -330,6 +330,33 @@ class LoginRequest(Strict):
     role: Role | None = None
 
 
+class SearchPlaceOut(Strict):
+    """Một cụm nhà nên tìm trước. ``share``: phần trọng số của cụm, để so các cụm với nhau, không phải xác suất đã kiểm."""
+
+    name_vi: str
+    lat: float
+    lon: float
+    plus_code: str  # đọc được qua điện thoại cho đội
+    houses: int
+    area_km2: float
+    share: float
+
+
+class SearchAreaOut(Strict):
+    """Vùng nên tìm trước của một sự vụ chưa có tọa độ (F08 US8). ``geojson``: hai hình ``tim_truoc`` và ``tim_tiep``."""
+
+    available: bool
+    why_not_vi: str | None = None
+    clue: Literal["thon", "xa_cu", "xa_moi"] | None = None
+    clue_vi: str | None = None
+    ask_vi: str | None = None
+    note_vi: str | None = None
+    first_km2: float | None = None
+    next_km2: float | None = None
+    places: list[SearchPlaceOut] = Field(default_factory=list)
+    geojson: dict[str, Any] | None = None
+
+
 class SessionOut(BaseModel):
     """Phiên vừa mở hay đang mở. ``display_name`` chỉ có ở ``GET /api/auth/me`` (giao diện), không vào nhật ký."""
 

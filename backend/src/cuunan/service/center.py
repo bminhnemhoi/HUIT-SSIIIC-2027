@@ -189,6 +189,7 @@ from cuunan.geo.matrix import CLOSURES_REASON, GoongMatrix, PrefetchedMatrix, cl
 from cuunan.geo.online.goong import HAMLET_M, STREET_M
 from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundaries, load_risk_layer
 from cuunan.geo.routing import Router
+from cuunan.geo.search_area import HouseMap
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
 from cuunan.geo.service import build_geo_service
 from cuunan.intake.models import TICKET_ALPHABET, UNREADABLE_TEXT, IntakeReceipt
@@ -629,6 +630,7 @@ class CommandCenter:
         )
         self.risk_layer = self._load_risk_layer(ref)  # F22: lớp nguy cơ theo xã, nạp một lần
         self._risk_boundaries = load_boundaries(s.reference_file("communes.geojson"))
+        self.houses = HouseMap.load(s.reference_file("nha-theo-o.csv"))  # F08 US8: nên tìm ở đâu trước
         self.cache = JsonCache(s.llm_cache_path, seed=s.llm_cache_seed_path)
         llm = client if client is not None else (make_llm_client(s) if use_configured_client else None)
         self.llm_provider = llm.provider if llm is not None else "none"
