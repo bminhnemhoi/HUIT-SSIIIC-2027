@@ -466,27 +466,30 @@ báo cáo. Bảng dưới nêu các hành động gần với ảnh và ai làm.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
+Các dòng ghi "cập nhật 24/12" được đối chiếu lại ngày 24/12/2026 trên nhánh `feat/f21-danh-gia-anh`, bằng cách chạy đúng
+kiểm thử được trích (Claude, Minh chưa rà). Đoạn dưới đây và mục "Ghi chú đối chiếu" là kết quả của lần đầu, 10/12/2026.
+
 Đối chiếu bằng cách đọc mã và kiểm thử ở commit trên; máy thiếu bộ nhớ nên chưa chạy lại bộ kiểm thử. Chưa có bước nào
 xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ảnh trong `backend/src` và `backend/tests` không ra kết quả.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F21-01 | Một phần | Loại bằng chứng ảnh đã có: `backend/src/cuunan/domain/enums.py:94`; hợp đồng `EvidenceItem` có trọng số: `backend/src/cuunan/domain/models.py:148-161`; I2 chỉ đọc bằng chứng gọi lại: `backend/src/cuunan/domain/state_machine.py:66-68`, `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback`; chưa bước nào sinh bằng chứng ảnh, chưa có bản quan sát | T013, T018 |
+| AC-F21-01 | Đạt | `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | — |
 | AC-F21-02 | Đạt | `backend/tests/test_image_checks.py::test_repost_older_than_24h_flagged_and_kept_in_queue` | — |
-| AC-F21-03 | Chưa | — | T025, T028, T029 |
-| AC-F21-04 | Chưa | — | T013, T016, T019 |
-| AC-F21-05 | Chưa | — | T014, T018 |
-| AC-F21-06 | Chưa | — | T015, T017 |
-| AC-F21-07 | Chưa | — | T014, T018 |
-| AC-F21-08 | Một phần | Phần văn bản đã đúng: tin chia sẻ lại có dấu hiệu tính mạng vào hàng duyệt của người, chỉ người bác bỏ (`backend/tests/test_center_flow.py::test_review_flow_human_decides`, `backend/tests/test_center_flow.py::test_review_reject_requires_human`, `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`). Tệp ảnh giữ chỗ của tin S1-0062 (`data/scenarios/S1-dong-dak-lak-2025-11/messages.jsonl:62`) bị bộ đọc kịch bản bỏ qua (`backend/src/cuunan/replay/scenario.py:29-35`); chưa có cờ ảnh; `backend/tests/test_image_checks.py::test_s1_0062_style_reshare_image_not_rejected` | T002, T020, T022 |
+| AC-F21-03 | Một phần | `backend/tests/test_image_offline.py::test_image_described_by_local_model_with_network_blocked`: chặn mọi mạng ngoài máy, ảnh vẫn được mô tả; mô hình trong kiểm thử là máy chủ giả ở 127.0.0.1 (cập nhật 24/12) | T003: chạy và đo với mô hình đọc ảnh thật |
+| AC-F21-04 | Một phần | `backend/tests/test_image_intake.py::test_unaccented_text_with_image_same_triage_as_text_only`, `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | T016 |
+| AC-F21-05 | Đạt | `backend/tests/test_image_intake.py::test_image_never_changes_priority_or_state` (cập nhật 24/12) | — |
+| AC-F21-06 | Đạt | `backend/tests/test_image_intake.py::test_invalid_observation_retried_twice_then_needs_review`, `backend/tests/test_image_intake.py::test_raw_broken_json_three_times_records_no_observation` (cập nhật 24/12) | — |
+| AC-F21-07 | Một phần | Máy chủ đã đủ: `backend/tests/test_image_intake.py::test_life_signal_only_in_image_flags_top_of_review`. Bàn trực chưa hiện cờ ảnh (cập nhật 24/12) | T033 |
+| AC-F21-08 | Đạt | `backend/tests/test_image_checks.py::test_s1_0062_style_reshare_image_not_rejected`, `backend/tests/test_image_placeholders.py::test_s1_media_placeholders_ignored_and_reshares_stay_in_queue`, `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case` (cập nhật 24/12) | — |
 | AC-F21-09 | Một phần | `backend/tests/test_image_checks.py::test_same_image_two_hamlets_not_merged_not_extra_source`; `backend/tests/test_image_checks.py::test_forwarded_image_in_one_incident_is_not_a_second_source` | T033: hiện liên kết và lý do trên bàn trực (Vai D) |
-| AC-F21-10 | Chưa | — | T021, T023 |
-| AC-F21-11 | Chưa | — | T021, T023 |
+| AC-F21-10 | Đạt | `backend/tests/test_image_checks.py::test_capture_time_before_event_flagged` (cập nhật 24/12) | — |
+| AC-F21-11 | Đạt | `backend/tests/test_image_checks.py::test_image_contradicting_text_flagged` (cập nhật 24/12) | — |
 | AC-F21-12 | Đạt | `backend/tests/test_image_offline.py::test_image_never_sent_to_cloud_online` (ONLINE có mô hình đám mây cho văn bản: ảnh chỉ tới mô hình cục bộ, không byte ảnh nào trong lời gọi đám mây), `backend/tests/policy/test_pol_003_cloud_pii.py::test_cloud_call_with_image_blocked` (đề nghị mang ảnh bị chặn), `backend/tests/policy/test_engine.py::test_non_allow_verdicts_are_logged_and_enforce_raises` (lần chặn vào nhật ký), `backend/tests/test_image_offline.py::test_cloud_suffixed_vision_model_rejected` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
-| AC-F21-13 | Chưa | — | T025, T028 |
-| AC-F21-14 | Một phần | Bàn trực đã hiện sổ bằng chứng, có nhãn loại "Ảnh": `web/src/lib/vocab.ts:128`, `web/src/components/console/incident-detail.tsx:198-217`. Chưa có ảnh, bản quan sát hay cờ | T030, T031, T032, T033 |
-| AC-F21-15 | Chưa | — | T030, T032 |
-| AC-F21-16 | Một phần | Lược đồ GĐ1 đã có bảng tệp đính kèm với cờ xóa siêu dữ liệu: `infra/db/schema.sql:188-196`. Chưa có mã nào xóa siêu dữ liệu hay tách vị trí | T009, T010, T035 |
+| AC-F21-13 | Đạt | `backend/tests/test_image_offline.py::test_model_timeout_does_not_block_text_or_console`, `backend/tests/test_vision.py::test_no_client_means_no_observation` (cập nhật 24/12; giới hạn 60 giây và 1 giây là [Mục tiêu], chưa đo trên laptop demo) | — |
+| AC-F21-14 | Một phần | Máy chủ đã trả ảnh, bản quan sát, câu cảnh báo và cờ, trang tra cứu mã phiếu không có ảnh: `backend/tests/test_api.py::test_image_upload_and_detail_view`. Bàn trực chưa có khối Ảnh (cập nhật 24/12) | T031, T033 |
+| AC-F21-15 | Đạt | `backend/tests/test_api.py::test_flag_review_requires_role_and_logs_once` (cập nhật 24/12) | — |
+| AC-F21-16 | Một phần | Máy chủ đã đủ: `backend/tests/test_image_media.py::test_gps_metadata_moved_to_vault_as_suggestion`, `backend/tests/test_image_intake.py::test_place_written_in_the_image_is_only_a_hint`. Bàn trực chưa hiện dòng này (cập nhật 24/12) | T033 |
 | AC-F21-17 | Chưa | — | T036, T038, T039 |
 | AC-F21-18 | Chưa | — | T037, T040 |
 
