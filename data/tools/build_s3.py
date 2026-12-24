@@ -128,6 +128,30 @@ CHECK: dict[str, Any] = {
 
 
 # ------------------------------------------------------------------ messages
+# Sự vụ không gắn với một hộ nào: household_id rỗng và lý do ghi vào notes (F04 T030), cùng quy ước với build_s1.py.
+NOT_ONE_HOUSEHOLD = {
+    "coi_bao": "thông báo chung cho cả khu vực",
+    "bth_ngam": "tin đường sá",
+    "dla_nhavh": "tin về điểm tránh lũ",
+    "ghe_info": "tin hậu cần của đội tình nguyện",
+    "anh_dapda": "không có sự vụ thật",
+    "dvi_ghelat": "người gặp nạn trên sông, không rõ hộ",
+    "ghiam_xalu": "tin đồn, không nêu hộ nào",
+    "loa_ql1": "tin đường sá",
+    "avu_duong": "tin đường sá",
+    "loa_xekhach": "hành khách trên một xe",
+    "chuyen_khoan": "không có sự vụ thật",
+    "thi_xetai": "người trên một xe tải, không rõ hộ",
+    "video_thungxop": "không có sự vụ thật",
+    "tph_truong": "học sinh và thầy cô ở một điểm trường",
+    "cki_truong": "tin về điểm tránh lũ",
+    "hph_25ho": "tin về 25 hộ",
+    "dta_diem": "tin về điểm sơ tán",
+    "video_cau": "không có sự vụ thật",
+    "ong_nuoc": "tin đồn, không nêu hộ nào",
+    "tta_duong": "tin đường sá",
+}
+
 INCIDENTS: dict[str, str | None] = {}
 MESSAGES: list[dict[str, Any]] = []
 
@@ -1250,6 +1274,9 @@ def build_messages(communes: dict[str, dict[str, Any]]):
         notes = refs(m["notes"])
         if dup_of:
             notes = f"Trùng {inc_id[m['inc']]} (tin gốc {dup_of}). {notes}".strip()
+        shared = NOT_ONE_HOUSEHOLD.get(m["inc"])
+        if shared:
+            notes = f"{notes} Không gắn với một hộ: {shared}.".strip()
         c = loc["commune"] if loc else None
         messages.append(
             {
@@ -1265,6 +1292,7 @@ def build_messages(communes: dict[str, dict[str, Any]]):
             {
                 "msg_id": mid,
                 "incident_id": inc_id[m["inc"]],
+                "household_id": None if shared else inc_id[m["inc"]].replace("-I-", "-H-"),
                 "is_duplicate_of": dup_of,
                 "urgency": m["urg"],
                 "people_count": m["people"],
@@ -1596,6 +1624,8 @@ Giống S1 (mục 6 trong datasheet của S1) và S2: cùng enum, cùng tiêu ch
 
 - `people_count`, `vulnerable`, `hazards`, `water_trend` theo **nội dung của chính tin đó**; vị trí theo **vị trí thật của sự vụ**.
 - `urgency` là mức của sự vụ lúc tin đến; tin sai hoặc lỗi thời quy ước là `P3`.
+- `household_id` (thêm 24/12/2026, F04 T030): mã hộ trong nhãn, `null` kèm lý do ở `notes` khi tin không gắn với đúng một hộ. Do AI
+  suy từ sự vụ và `notes`, **chưa có người rà**; không trỏ tới sổ hộ `households.json`. S2 và S4 đã đóng băng nên không có trường này.
 - `water_trend`: tin nói nước vừa vào hoặc vừa chạm tới đâu ("vô tới giường rồi", "mấp mé tra rồi") là `dang_len`; tin chỉ nêu
   mức nước ("ngang ngực") là `khong_ro`. S1 và S2 gán theo hướng này nhưng chưa thật nhất quán.
 - Thẻ `ten_cu` chỉ tính tên **huyện, quận, thành phố, tỉnh cũ**, không tính tên xã cũ. Nhiều xã, phường mới lấy lại tên huyện cũ

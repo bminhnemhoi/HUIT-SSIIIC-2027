@@ -11,7 +11,7 @@ data/
 │   ├── S1-dong-dak-lak-2025-11/   Đông Đắk Lắk (vùng Phú Yên cũ), lũ 19–21/11/2025
 │   │   ├── messages.jsonl         77 tin kêu cứu, sắp theo t_offset_s (giây từ mốc gốc)
 │   │   ├── labels.jsonl           nhãn vàng, khóa theo msg_id (định dạng skill + hazards, water_trend,
-│   │   │                          reporter_is_victim, ward_code, tags)
+│   │   │                          reporter_is_victim, ward_code, tags, household_id)
 │   │   ├── scenario.json          mốc thời gian gốc, seed, địa bàn, phiên bản gói, trạng thái rà soát
 │   │   └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
 │   ├── S2-yagi-bac-bo-2024-09/    lũ sau bão Yagi 9–11/9/2024 (Yên Bái, Bảo Yên, Hà Nội), 109 tin; tập GIỮ RIÊNG,

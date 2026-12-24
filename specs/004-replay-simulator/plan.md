@@ -18,7 +18,7 @@ tiêm với `Channel.REPLAY` thay vì kênh gốc mô phỏng; (2) sửa lỗi h
 (cờ dừng dùng chung, `join(timeout=5)`); (3) từ chối phát trên kho đã dùng hoặc khi đồng hồ sẽ lùi; (4) đưa
 `dataset_role` và `label_review_status` vào bảng chỉ số; (5) kiểm thử cho ba tiêu chí GĐ0 cộng thanh kiểm "không tự
 hạ P1" trên S1 và bước bộ kiểm kịch bản trong CI. GĐ1 mở rộng `evaluate.py` thành bộ chấm đủ trường (chấm theo ảnh
-chụp mức lúc tin đến), thêm mã hộ, S2 giữ riêng có sổ đóng băng, S3, S4, và điều khiển diễn tập (tạm dừng, tua,
+chụp mức lúc tin đến), thêm mã hộ, S2 và S4 giữ riêng có sổ đóng băng, S3 hiệu chuẩn, và điều khiển diễn tập (tạm dừng, tua,
 đồng hồ chạy tiếp, phiên mới, kiểm vai `quan_tri`). Không thêm phụ thuộc mới.
 
 ## Bối cảnh kỹ thuật (Technical Context)
@@ -27,7 +27,7 @@ chụp mức lúc tin đến), thêm mã hộ, S2 giữ riêng có sổ đóng b
 
 **Phụ thuộc chính (Primary Dependencies)**: thư viện chuẩn (`threading`, `time`, `json`, `hashlib`, `socket` cho kiểm thử chặn mạng); Pydantic v2 (`RawMessage`, `ReplayIn`); FastAPI cho lệnh điều khiển; Next.js + TanStack Query cho màn Diễn tập (đã có)
 
-**Lưu trữ (Storage)**: kịch bản là tệp JSONL và JSON trong `data/scenarios/<mã>/`; kho bộ nhớ `backend/src/cuunan/store/memory.py` (GĐ0); sổ đóng băng `data/scenarios/frozen.json` (mới, GĐ1); bộ đệm LLM `data/cache/llm_cache.json` (đã có)
+**Lưu trữ (Storage)**: kịch bản là tệp JSONL và JSON trong `data/scenarios/<mã>/`; kho bộ nhớ `backend/src/cuunan/store/memory.py` (GĐ0); sổ đóng băng `eval/FROZEN.md` do F24 giữ, F04 chỉ đọc (bản 10/12 dự kiến `data/scenarios/frozen.json`, tệp đó không được tạo); bộ đệm LLM `data/cache/llm_cache.json` (đã có)
 
 **Kiểm thử (Testing)**: pytest `backend/tests/` (tệp mới `test_replay_runner.py`, `test_scenario_files.py`, `test_replay_eval.py`); Playwright `web/e2e/dien-tap.spec.ts` (GĐ1); không có ca promptfoo vì F04 không dùng LLM
 
@@ -39,7 +39,7 @@ chụp mức lúc tin đến), thêm mã hộ, S2 giữ riêng có sổ đóng b
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7, ADR-0006); chỉ dữ liệu tổng hợp, số 0900000xxx (AG6); tiêm qua cổng, không gọi thẳng bước xử lý (AG5); thời điểm nhật ký không lùi trong một phiên (F02); không phụ thuộc mới
 
-**Quy mô/Phạm vi (Scale/Scope)**: S1 77 tin, 52 sự vụ vàng, 4 kênh mô phỏng (zalo 37, sms 17, web 15, tổng đài 8), độ lệch 1.555–127.251 giây, khoảng cách nhỏ nhất 272 giây; GĐ1 tổng S1–S4 300–1.000 tin [Mục tiêu]
+**Quy mô/Phạm vi (Scale/Scope)**: S1 77 tin, 52 sự vụ vàng, 4 kênh mô phỏng (zalo 37, sms 17, web 15, tổng đài 8), độ lệch 1.555–127.251 giây, khoảng cách nhỏ nhất 272 giây; GĐ1 tổng S1–S4 300–1.000 tin [Mục tiêu], đếm ngày 24/12/2026 được 414
 
 ### Mã hiện có liên quan
 
@@ -52,7 +52,7 @@ chụp mức lúc tin đến), thêm mã hộ, S2 giữ riêng có sổ đóng b
 | `backend/src/cuunan/api/main.py` | `GET /api/replay`, `POST /api/replay/start` (409), `POST /api/replay/stop` | Chưa kiểm vai; `stop` trả trạng thái ngay cả khi luồng cũ chưa ngừng |
 | `backend/src/cuunan/service/center.py` | `ingest()` (che số, `MSG:RECEIVED`), `tick()` (I4, I5), `set_clock()`, `_send()` | Tin phản hồi đi theo kênh của tin đầu (dòng 381) nên cần kênh `replay` để không ra kênh thật |
 | `backend/src/cuunan/store/memory.py` | Kho bộ nhớ, `emit()` có `_seq` | GĐ1 phiên mới phải giữ `_seq` |
-| `data/tools/check_scenario.py` | Bộ kiểm kịch bản (thư viện chuẩn) | S1 ĐẠT; chưa chạy trong CI; chưa kiểm `household_id` |
+| `data/tools/check_scenario.py` | Bộ kiểm kịch bản (thư viện chuẩn) | Ngày 24/12/2026: S1–S4 ĐẠT, chạy trong CI; kiểm `household_id` từ T030, S2 và S4 chỉ bị cảnh báo vì đã đóng băng trước khi có trường này |
 | `web/src/components/console/replay-view.tsx` | Màn Diễn tập: 60x, 600x, 2000x; bắt đầu, dừng | Dặn "khởi động lại backend"; chưa hiện lời 409 |
 
 ### Phụ thuộc mới và giấy phép (CC-09)
@@ -67,7 +67,7 @@ chụp mức lúc tin đến), thêm mã hộ, S2 giữ riêng có sổ đóng b
 
 | Cổng | Nguyên tắc | Câu hỏi | Kết luận | Bằng chứng (tệp, kiểm thử) hoặc lý do |
 |---|---|---|---|---|
-| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Trình phát không gửi, không giao, không xuất ra ngoài; tin phản hồi của sự vụ phát lại mang kênh `replay` và dừng ở hộp thư đi nội bộ (T010, `backend/tests/test_replay_runner.py::test_injected_messages_use_replay_channel_and_gate`); GĐ1 lệnh điều khiển đòi `quan_tri` (T046, `backend/tests/test_api.py::test_replay_control_requires_admin_role`) |
+| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | Trình phát không gửi, không giao, không xuất ra ngoài; tin phản hồi của sự vụ phát lại mang kênh `replay` và dừng ở hộp thư đi nội bộ (T010, `backend/tests/test_replay_runner.py::test_injected_messages_use_replay_channel_and_gate`); GĐ1 lệnh điều khiển đòi `chi_huy` hoặc `quan_tri` (T046, `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged`) |
 | CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | Tin tiêm thành `RawMessage` (`backend/src/cuunan/domain/models.py`, giờ có múi giờ, 1–4000 ký tự); đầu vào kịch bản qua `data/tools/check_scenario.py` (T018, `backend/tests/test_scenario_files.py::test_s1_passes_scenario_checker`); bảng chỉ số theo `contracts/replay-cli.md` |
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | ĐẠT | Trình phát chỉ gọi `CommandCenter.ingest` và `tick()`, không gọi `transition()` hay gán `state`; `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | KHÔNG ÁP DỤNG | F04 không dùng LLM, không quyết ưu tiên hay phân công; AC-F04-14 chỉ là thanh kiểm hồi quy cho F11 |
@@ -77,7 +77,7 @@ chụp mức lúc tin đến), thêm mã hộ, S2 giữ riêng có sổ đóng b
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Chỉ dữ liệu tổng hợp; cổng che số trước khi lưu (`backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`); T007 kiểm số 0900000123 chỉ còn khóa liên lạc; bảng chỉ số chỉ chứa mã tin kịch bản |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc (bảng trên); `tools/check_licenses.py` trong CI |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Kịch bản do đội sinh bằng `data/tools/build_s1.py` và quy trình tạo kịch bản của dự án; T050, T052 ghi `docs/KHAI-BAO-SU-DUNG-AI.md` |
-| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận 25 AC ở `specs/004-replay-simulator/tasks.md`; mỗi story có "Kiểm thử (viết trước)"; S2 đóng băng trước khi chỉnh (T033, `backend/tests/test_scenario_files.py::test_s2_is_frozen_and_reviewed`) |
+| CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận 25 AC ở `specs/004-replay-simulator/tasks.md`; mỗi story có "Kiểm thử (viết trước)"; S2, S4 đã đóng băng ngày 24/12/2026 và bộ chấm từ chối khi lệch sổ (T033, `backend/tests/test_scenario_files.py::test_held_out_scenarios_match_the_register`, `backend/tests/test_replay_frozen.py::test_scorer_refuses_when_a_held_out_file_differs_from_the_register`); việc đóng băng diễn ra sau hai lần đo thăm dò ngày 17/12, xem research.md R9 |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | AC-F04-06 kiểm tin không dấu, teencode, tên huyện cũ được chuyển nguyên văn (`backend/tests/test_replay_runner.py::test_field_text_is_injected_verbatim`); lời từ chối tiếng Việt có dấu (T014, T015); S1 có tin không dấu và tên đơn vị cũ (`data/scenarios/S1-dong-dak-lak-2025-11/messages.jsonl`) |
 
 **Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận. Thiết kế ở `data-model.md` và `contracts/` không thêm
@@ -109,20 +109,23 @@ backend/src/cuunan/replay/scenario.py        # T010 kênh replay, giữ origin_c
 backend/src/cuunan/replay/runner.py          # T011 hàm chờ tiêm được, độ trễ; T014 một lượt duy nhất, từ chối kho đã dùng
                                              # GĐ1: T043 tạm dừng, T044 tua, T045 đồng hồ chạy tiếp, T048 tin trễ
 backend/src/cuunan/replay/evaluate.py        # T019 vai trò tập; GĐ1: T024 F1 từng trường, T025 ảnh chụp, T026, T033
+backend/src/cuunan/replay/frozen.py          # (mới, GĐ1) T033 so tệp với sổ đóng băng
 backend/src/cuunan/replay/cli.py             # in bảng chỉ số (khóa mới theo contracts/replay-cli.md)
 backend/src/cuunan/api/main.py               # T014 lời 409 và trạng thái stopping; GĐ1 T046 vai quan_tri, lệnh mới
 backend/src/cuunan/api/schemas.py            # GĐ1: SeekIn (mới)
 backend/src/cuunan/service/center.py         # GĐ1 T047 phiên diễn tập mới
 backend/tests/test_replay_runner.py          # (mới) T006–T009, T012, T013, T036–T038, T040, T041
 backend/tests/test_scenario_files.py         # (mới) T018, T027–T029
+backend/tests/test_replay_frozen.py          # (mới, GĐ1) T033
+backend/tests/test_replay_rehearsal.py       # (mới, GĐ1) T036–T038, T040, T041
 backend/tests/test_replay_eval.py            # (mới, GĐ1) T021–T023
 backend/tests/test_replay.py                 # T016, T017
 backend/tests/test_api.py                    # GĐ1 T039
 data/scenarios/S1-dong-dak-lak-2025-11/scenario.json   # thêm dataset_role
-data/scenarios/S2-thai-nguyen-2025-10/       # (mới, GĐ1) tập giữ riêng
-data/scenarios/S3-yagi-2024-09/              # (mới, GĐ1)
-data/scenarios/S4-tp-hcm-2026-09/            # (mới, GĐ1)
-data/scenarios/frozen.json                   # (mới, GĐ1) sổ đóng băng
+data/scenarios/S2-yagi-bac-bo-2024-09/       # (mới, GĐ1) tập giữ riêng, đã đóng băng
+data/scenarios/S3-lu-mien-trung-2025-10/     # (mới, GĐ1) tập hiệu chuẩn
+data/scenarios/S4-ngap-ha-noi-2025-09/       # (mới, GĐ1) tập giữ riêng, đã đóng băng
+eval/FROZEN.md                               # sổ đóng băng, do F24 giữ
 data/tools/check_scenario.py                 # GĐ1 T030 kiểm household_id, dataset_role
 .github/workflows/ci.yml                     # T020 bước bộ kiểm kịch bản
 web/src/components/console/replay-view.tsx   # T015 lời từ chối; GĐ1 T049 nút điều khiển
@@ -166,6 +169,7 @@ và (GĐ1) một lệnh mở phiên mới, nên không đụng tới đồ thị
 - R6 Kiểm thử OFFLINE: chặn `socket.socket.connect` và `socket.create_connection` trong tiến trình kiểm thử.
 - R7 Bộ chấm GĐ1: chấm theo ảnh chụp mức lúc tin đến; giữ khóa cũ.
 - R8 Những gì dời sang GĐ1 (tạm dừng, tua, đồng hồ chạy tiếp, cờ `--warm-cache`) và lý do.
+- R9 (thêm 24/12/2026) Bộ kịch bản và sổ đóng băng có thật khác bản 10/12: đổi những gì, còn thiếu gì.
 - Sau phase này không còn điểm cần làm rõ trong spec và plan; các câu hỏi cho trưởng nhóm có giả định mặc định.
 
 ## Phase 1: Thiết kế (data-model.md, contracts/, quickstart.md)

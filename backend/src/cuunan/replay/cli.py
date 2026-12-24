@@ -26,6 +26,7 @@ from cuunan.obs import pricing
 from cuunan.obs.usage import counting
 from cuunan.policy.engine import POLICY_VERSION
 from cuunan.replay.evaluate import evaluate, message_rows
+from cuunan.replay.frozen import FrozenMismatchError, require_frozen
 from cuunan.replay.runner import LATE_S, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_for
 from cuunan.service.center import CommandCenter
@@ -113,6 +114,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     # Kịch bản phát lại là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     scenario = load_scenario(s.data_dir, args.scenario)
+    try:
+        require_frozen(s.data_dir, scenario)  # F04 T033: dừng trước khi phát, không để lộ con số nào
+    except FrozenMismatchError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     settings = settings_for(s, scenario).model_copy(
         update={
             "llm_provider": LlmProvider(args.provider),
