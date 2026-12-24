@@ -72,6 +72,15 @@ def encode(v):
 
 
 ZERO = encode(np.zeros((256, 256), "f4"))
+
+
+def tile_lonlat(z, x, y):
+    """Kinh độ các cột, vĩ độ các hàng: tâm điểm ảnh của ô."""
+    size = 2 * HALF / 2**z
+    u = (np.arange(256) + 0.5) / 256 * size
+    return lonlat(-HALF + x * size + u, HALF - y * size - u)
+
+
 def half(a):
     return a.reshape(256, 2, 256, 2).mean((1, 3))
 
@@ -81,10 +90,7 @@ def sub(z, x, y, want, out):
     if (z, x, y) not in want:
         return None
     if z == ZMAX:
-        size = 2 * HALF / 2**z
-        u = (np.arange(256) + 0.5) / 256 * size
-        lon, lat = lonlat(-HALF + x * size + u, HALF - y * size - u)
-        v = sample(lon, lat)
+        v = sample(*tile_lonlat(z, x, y))
         v = v if v.any() else None
     else:
         v = join([sub(z + 1, 2 * x + i, 2 * y + j, want, out) for j in (0, 1) for i in (0, 1)])
