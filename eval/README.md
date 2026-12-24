@@ -70,6 +70,19 @@ Chế độ `ket-qua` chỉ chạy khi đủ bốn điều: tập giữ riêng, 
 
 `metrics.py` trả mã thoát 1 khi có ca thật bị xếp thấp hơn nhãn trong lúc hệ thống đang nghi ngờ tin đó.
 
+## Đo một lần trên tập giữ riêng (`PROTOCOL.md` mục 2.1)
+
+```bash
+# Chạy thử trên tập phát triển: kiểm lệnh, không mở tập giữ riêng nào (khoảng một phút)
+$PY eval/measure_once.py --rehearse --out <thư mục tạm>
+# Đo thật, sau khi mọi thay đổi luật đã vào khung. Chỉ chạy được một lần
+$PY eval/measure_once.py --out eval/results/<ngày>-do-mot-lan
+# Khi nhãn đã có người rà: chạy lại đúng commit đã đo, đầu ra từng tin phải trùng
+$PY eval/measure_once.py --verify eval/results/<ngày>-do-mot-lan
+```
+
+Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, có tệp `.env` ở gốc repo, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
+
 ## Rà nhãn bằng hai người (F24 US4)
 
 ```bash

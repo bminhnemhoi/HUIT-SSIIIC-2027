@@ -158,3 +158,10 @@ def test_the_settings_file_of_the_machine_stops_the_run(monkeypatch, tmp_path):
     (tmp_path / ".env").touch()
     with pytest.raises(mo.RefusedError, match=r"\.env"):
         mo.check_register()
+
+
+def test_a_tool_that_crashes_is_not_taken_for_a_measured_failure(monkeypatch, tmp_path):
+    """Ngoại lệ của Python cũng thoát với mã 1, như "có ca hỏng": phải nhìn vào tệp kết quả."""
+    monkeypatch.setattr(mo, "run_step", lambda args: 1)
+    with pytest.raises(mo.StepError, match=r"report\.json"):
+        mo.measure_scenario("S1-dong-dak-lak-2025-11", tmp_path)

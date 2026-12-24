@@ -131,7 +131,8 @@ def _dispatch(center: CommandCenter, rows: list[dict[str, Any]]) -> dict[str, di
     plan = center.store.plans[center.propose_dispatch()["plan_id"]]
     eta = {a.incident_id: a.eta_minutes for a in plan.assignments}
     out: dict[str, dict[str, Any]] = {}
-    for iid in [*eta, *plan.unassigned]:
+    # Sự vụ chờ người xem lại mà phương án giữ sẵn đội cũng đang chưa có đội: bỏ sót nó thì hai phương án lệch tập sự vụ.
+    for iid in [*eta, *plan.unassigned, *plan.held_for_review]:
         triage = center.store.incidents[iid].triage
         if iid in name and triage is not None:
             out[str(name[iid])] = {"level": triage.category.value, "eta_minutes": eta.get(iid)}

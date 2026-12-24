@@ -156,8 +156,10 @@ def measure_scenario(scenario: str, out: Path) -> None:
     folder.mkdir(parents=True)
     rows = str(folder / "tung-tin.json")
     run_step(["-m", "cuunan.replay.cli", "--scenario", scenario, "--provider", "none", "--rows", rows])
-    for tool in ("eval/metrics.py", "eval/compare.py"):
+    for tool, result in (("eval/metrics.py", "report.json"), ("eval/compare.py", "so-sanh.json")):
         run_step([tool, "--mode", "kham-pha", "--replay", rows, "--out", str(folder)])
+        if not (folder / result).is_file():  # ngoại lệ của Python cũng là mã thoát 1
+            raise StepError(f"{tool} không ghi {result} cho {scenario}")
 
 
 def without_text(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
