@@ -274,6 +274,8 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
+**Chạy quickstart ngày 24/12/2026 ở commit `9937839b`** (Claude, Minh chưa rà): bước 1 đạt (318 kiểm thử) [Đã đo: 24/12/2026]; bước 3 đạt, gồm thử tay với kho SQLite: tắt máy chủ khi phương án 20 lệnh đang chờ duyệt, mở lại vẫn chờ duyệt, duyệt xong mỗi sự vụ có đúng một bản ghi `PROPOSED → ASSIGNED`, 33 tin giao đội cho 20 sự vụ (mỗi người báo một tin, không lặp), chuỗi nhật ký hợp lệ; bước 4 đạt ở kiểm thử (76 kiểm thử của bước 3 và 4). Bước 2 cần buổi diễn tập rút mạng, chưa làm. Bước 5 không chạy được vì chưa có tệp `web/e2e/needs-review.spec.ts`.
+
 Đối chiếu bằng cách đọc mã, chạy lại bộ kiểm thử backend (229 bài qua) và phát lại kịch bản S1 trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |

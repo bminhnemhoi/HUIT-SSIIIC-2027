@@ -38,7 +38,7 @@ Thử tay với `CUUNAN_STORE_BACKEND=sqlite` và `CUUNAN_CHECKPOINT_BACKEND=sql
 
 1. `uv run cuunan-api`; phát S1; ở danh tính "Người chỉ huy" bấm đề xuất điều động, chưa duyệt.
 2. Tắt máy chủ (Ctrl+C), mở lại `uv run cuunan-api`. Phương án vẫn ở "chờ duyệt", sự vụ vẫn ở `PROPOSED`.
-3. Duyệt. Mỗi sự vụ có đúng một bản ghi chuyển `PROPOSED → ASSIGNED`; hộp thư đi có đúng một tin giao đội mỗi sự vụ.
+3. Duyệt. Mỗi sự vụ có đúng một bản ghi chuyển `PROPOSED → ASSIGNED`; hộp thư đi có một tin giao đội cho mỗi người đã báo của sự vụ, không tin nào lặp.
 4. `curl -s http://127.0.0.1:8000/api/ledger/verify` trả chuỗi hợp lệ.
 
 ### Bước 4 — Hàng "Cần người xem" (AC-F03-02, AC-F03-08, AC-F03-09, AC-F03-13, AC-F03-14)
