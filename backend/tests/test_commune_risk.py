@@ -25,6 +25,7 @@ from cuunan.domain.enums import Channel, Hazard, IncidentState, Priority, TeamMo
 from cuunan.domain.models import CommuneRiskEntry, CommuneRiskScore, CommuneRiskSnapshot, Team
 from cuunan.fusion.rain import RainCache
 from cuunan.geo.risk_layer import band_of, load_risk_layer
+from cuunan.replay import ReplayRunner, load_scenario
 from cuunan.service import CommandCenter
 from cuunan.triage.commune_risk import count_open, score_for
 from cuunan.triage.scoring import WEIGHTS, triage
@@ -621,6 +622,21 @@ def test_configured_layer_file_missing_is_reported(settings, tmp_path, caplog):
     c = _center(settings, commune_risk_file=tmp_path / "khong-co.json")
     assert c.risk_layer.snapshot is None
     assert "khong-co.json" in caplog.text
+
+
+@pytest.mark.parametrize("p", [0.8, 1.4], ids=["nap-duoc", "bi-tu-choi"])
+def test_loading_a_layer_does_not_block_the_replay(settings, computed_layer, p):
+    """Máy chủ khởi động theo giờ máy (12/2026) rồi mới phát S1 (11/2025): dòng nạp lớp không phải dữ liệu của sự vụ nên
+    không được làm trình phát từ chối vì "đồng hồ lùi"."""
+    layer = _computed()
+    layer["entries"][0]["p"] = p
+    _write(computed_layer, layer)
+    c = CommandCenter(
+        settings, use_configured_client=False, clock=Clock(datetime(2026, 12, 24, 9, 0, tzinfo=TZ))
+    )
+    assert len(_loads(c)) == 1
+    status = ReplayRunner(c).run_sync(load_scenario(REPO / "data", "S1-dong-dak-lak-2025-11"), limit=1)
+    assert (status.sent, status.errors) == (1, [])
 
 
 def test_illustration_never_written_to_ledger(settings):
