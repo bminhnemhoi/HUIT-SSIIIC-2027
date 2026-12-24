@@ -73,6 +73,7 @@ from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.explain import (
     EXPLAIN_TIMEOUT_S,
     PlanFacts,
+    after_changes,
     explain_plan,
     plan_facts,
     template_explanation,
@@ -4851,12 +4852,21 @@ class CommandCenter:
         reserved: Mapping[str, str],
         free: Sequence[Team],
         road: RoadTable | None,
+        requester: Actor | None,
     ) -> PlanExplanation | None:
         """Lời theo mẫu cho phương án vừa lập (F14 T032), trong khóa kho. Lỗi ở đây không bao giờ chặn phương án."""
         try:
-            hidden = [
-                iid for iid in self._plan_incidents(plan) if self.blind.masks_interrupt(self.incident(iid))
-            ]
+            inside = set(self._plan_incidents(plan))
+            hidden = [iid for iid in inside if self.blind.masks_interrupt(self.incident(iid))]
+            left_out = any(
+                i.incident_id not in inside
+                and i.assigned_team_id is None
+                and i.state not in {S.RESOLVED, S.REJECTED}
+                and i.triage is not None
+                and (i.triage.category != Priority.P3 or self.blind.masks_interrupt(i))
+                and self.sees(requester, i.incident_id)
+                for i in self.store.incidents.values()
+            )
             facts = plan_facts(
                 plan,
                 self.store.incidents,
@@ -4865,6 +4875,7 @@ class CommandCenter:
                 hidden=hidden,
                 free=free,
                 road=road,
+                left_out=left_out,
             )
             explanation = template_explanation(facts)
         except Exception:
@@ -5085,8 +5096,10 @@ class CommandCenter:
             }
         )
         # F14 T032: lời theo mẫu có ngay cùng phương án. Chỉ so "đội tới sớm nhất" khi thời gian tính lại được ở đây.
-        free = [] if flood is not None or matrix is not None else [t for t in teams if t.team_id not in taken]
-        plan = plan.model_copy(update={"explanation": self._explain_template(plan, reserved, free, road)})
+        # So với mọi đội còn hiện "sẵn sàng", kể cả đội đang giữ cho phương án khác hay cho P1 chờ người xem lại.
+        free = [] if flood is not None or matrix is not None else list(self.store.teams.values())
+        explanation = self._explain_template(plan, reserved, free, road, requester)
+        plan = plan.model_copy(update={"explanation": explanation})
         routes = build_routes(plan, flood) if flood is not None else []
         self.store.routes[plan.plan_id] = routes
         for a in plan.assignments:
@@ -5469,12 +5482,16 @@ class CommandCenter:
         source = plan.travel_time_source
         if estimated and (source.startswith(("bang-theo-duong:", "goong-ma-tran:")) or routed_plan):
             source = f"{source}+doi-doi-uoc-luong({estimated} lenh)"
+        explanation = plan.explanation
+        if explanation is not None and (swapped or len(approved) < len(plan.assignments)):
+            explanation = after_changes(explanation)
         self.store.plans[plan_id] = plan.model_copy(
             update={
                 "status": status,
                 "approver_id": actor.actor_id,
                 "assignments": final,
                 "travel_time_source": source,
+                "explanation": explanation,
             }
         )
         approved_at = self.now()

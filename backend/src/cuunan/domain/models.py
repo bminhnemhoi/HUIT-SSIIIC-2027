@@ -477,7 +477,7 @@ class PlanExplanation(Strict):
     """F14 T032 (AC-F14-17): lời diễn giải cho người chỉ huy đọc. Không tham gia quyết định, không vào băm hay nhật ký.
 
     Mã trong ``cited_ids`` được đối chiếu với phương án lúc sinh lời (``dispatch/explain.py``), không phải ở đây: người
-    chỉ huy đổi đội lúc duyệt thì lời của bản đề xuất vẫn giữ nguyên."""
+    chỉ huy đổi đội hay chỉ duyệt một phần thì lời của bản đề xuất được giữ, kèm câu nói rõ là lời trước khi sửa."""
 
     text_vi: str = Field(min_length=1, max_length=800)
     source: ResultSource  # live | cached: do mô hình viết và đã qua kiểm; rules: câu theo mẫu

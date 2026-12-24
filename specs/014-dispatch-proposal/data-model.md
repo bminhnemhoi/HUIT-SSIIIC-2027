@@ -74,8 +74,9 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `model_version` | str | `template` cho câu theo mẫu, tên mô hình cho lời do mô hình viết |
 | `cited_ids` | list[str] | mỗi mã phải có trong `assignments`, `support_assignments`, `unassigned` hoặc `held_for_review` (và đội đang giữ) của phương án; sai thì thay bằng mẫu |
 
-Mã được đối chiếu lúc sinh lời, không phải bằng validator của `DispatchPlan`: người chỉ huy đổi đội lúc duyệt thì lời của bản
-đề xuất vẫn giữ nguyên. Khi đang đánh giá độc lập (F13), lời không nêu mức ưu tiên và không hỏi mô hình.
+Mã được đối chiếu lúc sinh lời, không phải bằng validator của `DispatchPlan`: người chỉ huy đổi đội hoặc chỉ duyệt một phần
+thì lời của bản đề xuất được giữ, mở đầu bằng "Lời của bản máy đề xuất, trước khi người chỉ huy sửa:". Còn sự vụ P1, P2
+chưa có đội mà phương án không xét (chưa rõ vị trí, chờ xem lại, ở phương án khác) thì lời theo mẫu nói rõ là chưa kể. Khi đang đánh giá độc lập (F13), lời không nêu mức ưu tiên và không hỏi mô hình.
 
 ## HandoverCard (mới, GĐ1)
 

@@ -21,13 +21,17 @@ import yaml
 
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.dispatch.explain import (
+    CHANGED_NOTE,
+    LEFT_OUT,
+    MAX_TEXT_CHARS,
+    READABLE_CHARS,
     PlanFacts,
     explain_plan,
     gate_explanation,
     plan_facts,
     template_explanation,
 )
-from cuunan.dispatch.solver import plan_dispatch
+from cuunan.dispatch.solver import order_for, plan_dispatch
 from cuunan.domain.enums import Channel, ResultSource, TeamMode, UnassignedReason
 from cuunan.domain.models import Assignment, DispatchPlan, Incident, Location, Team
 from cuunan.policy.pii_patterns import has_person_name, has_phone_or_email
@@ -521,11 +525,11 @@ def test_template_tells_second_stop_support_team_and_overload():
 
     third = _team("doi-3", "Đội xuồng Sơn Hòa (TỔNG HỢP)")
     split = _plan(
-        [_order("inc-c", BOAT, 12.0, 6)],
+        [_order("inc-c", BOAT, 12.0, 6, people_carried=4)],
         support_assignments=[_order("inc-c", third, 20.0, 6, people_carried=2)],
     )
     got = template_explanation(_facts(split, CASES, (BOAT, third)))
-    assert "Đội xuồng Sơn Hòa đi cùng để chở đủ người." in got.text_vi
+    assert "Đội xuồng Sơn Hòa đi cùng, tới nơi sau khoảng 20 phút, để chở đủ người." in got.text_vi
     assert "cho 2 đội" in got.text_vi
     assert "doi-3" in got.cited_ids
 
@@ -556,6 +560,104 @@ def test_nearest_team_is_claimed_only_when_every_free_team_is_slower():
         phrase not in template_explanation(_facts(plan, [inc], (near,), free=[near])).text_vi
     )  # chỉ một đội rảnh
     assert phrase not in template_explanation(_facts(plan, [inc], (near, far))).text_vi  # không có gì để so
+
+
+def test_template_says_how_many_people_still_have_no_seat():
+    """Có đội đi cùng mà vẫn không đủ chỗ thì phải nói còn thiếu bao nhiêu người, không viết "chở đủ người"."""
+    inc = _case("inc-a", "P1", 30)
+    helper = _team("doi-3", "Đội xuồng Sơn Hòa", capacity=4, lat=13.1)
+    plan = plan_dispatch([inc], [BOAT, helper], T0)
+    [support] = plan.support_assignments
+    text = template_explanation(_facts(plan, [inc], (BOAT, helper))).text_vi
+    assert "đủ người" not in text
+    assert (
+        f"Đội xuồng Sơn Hòa đi cùng, tới nơi sau khoảng {round(support.eta_minutes)} phút. "
+        "Vẫn còn 18 người chưa có chỗ: cần thêm chuyến hoặc thêm đội." in text
+    )
+
+
+def test_template_counts_incidents_not_teams_when_one_team_is_held_for_many():
+    """Bộ giải xếp được nhiều điểm cho một đội, nên năm sự vụ được giữ chỗ không có nghĩa là năm đội."""
+    rows = [_case(f"inc-{n}", "P1") for n in range(5)]
+    plan = _plan([], held_for_review=[i.incident_id for i in rows])
+    text = template_explanation(
+        _facts(plan, rows, reserved=dict.fromkeys(plan.held_for_review, "doi-1"))
+    ).text_vi
+    assert "Còn 2 sự vụ khác đang chờ người xem lại đã có đội giữ sẵn." in text
+    assert not re.search(r"\d+ đội", text)
+
+
+NO_PLACE = (
+    "Cứu với, nước ngập tới mái nhà, có bà 85 tuổi nằm liệt, đang mắc kẹt trên mái, 4 người. SĐT 0900000124"
+)
+
+
+def test_an_empty_plan_never_hides_a_p1_that_still_has_no_team(center, commander):
+    """P1 chưa rõ vị trí, hay P1 của một phương án còn chờ duyệt, không vào bộ giải nhưng vẫn chưa có đội."""
+
+    def text() -> str:
+        return center.propose_dispatch(commander)["explanation"]["text_vi"]
+
+    nothing = "Không có sự vụ P1 hoặc P2 nào đang chờ đội"
+    assert nothing in text()  # kho trống: câu này đúng
+    center.ingest(NO_PLACE, Channel.ZALO)
+    [inc] = center.store.incidents.values()
+    assert inc.triage.category.value == "P1"
+    assert inc.assigned_team_id is None
+    got = text()
+    assert nothing not in got
+    assert got.endswith(LEFT_OUT)
+
+
+def test_a_plan_says_when_other_incidents_were_left_out(center, commander):
+    center.ingest(MSG_A, Channel.ZALO)
+    assert LEFT_OUT not in center.propose_dispatch(commander)["explanation"]["text_vi"]
+    again = center.propose_dispatch(commander)["explanation"]["text_vi"]  # sự vụ đang ở phương án trước
+    assert "Không có sự vụ" not in again
+    assert LEFT_OUT in again
+    center.ingest(MSG_OTHER_P1, Channel.ZALO)
+    third = center.propose_dispatch(commander)
+    assert third["assignments"]
+    assert LEFT_OUT in third["explanation"]["text_vi"]
+
+
+def test_nearest_claim_counts_teams_kept_by_another_plan(center, commander):
+    """Đội đang giữ cho phương án chờ duyệt vẫn hiện "sẵn sàng" ở bàn trực: nó tới sớm hơn thì không viết "sớm nhất"."""
+    far = center.store.teams["doi-dan-quan-2"].model_copy(update={"team_id": "doi-xa-3", "lat": 13.3})
+    center.store.teams["doi-xa-3"] = far
+    center.ingest(MSG_A, Channel.ZALO)
+    center.propose_dispatch(commander)
+    center.ingest(MSG_OTHER_P1, Channel.ZALO)
+    view = center.propose_dispatch(commander)
+    [order] = view["assignments"]
+    inc = center.incident(order["incident_id"])
+    ready = [t for t in center.store.teams.values() if t.status.value == "san_sang"]
+    assert min(order_for(inc, t).eta_minutes for t in ready) < order["eta_minutes"]
+    assert "sớm nhất" not in view["explanation"]["text_vi"]
+
+
+@pytest.mark.parametrize("approve", [1, 0], ids=["duyet-mot-phan", "khong-duyet"])
+def test_explanation_says_it_is_out_of_date_when_orders_are_refused(center, commander, approve):
+    center.ingest(MSG_A, Channel.ZALO)
+    center.ingest(MSG_OTHER_P1, Channel.ZALO)
+    view = center.propose_dispatch(commander)
+    ids = [a["incident_id"] for a in view["assignments"]]
+    assert len(ids) == 2
+    done = center.decide_plan(view["plan_id"], PlanDecision(approve=ids[:approve]), commander)
+    assert done["explanation"]["text_vi"] == CHANGED_NOTE + view["explanation"]["text_vi"]
+
+
+def test_explanation_says_it_is_out_of_date_after_a_swap(center, commander):
+    """Người chỉ huy đổi đội: lời của bản đề xuất nêu đội cũ và số phút cũ, nên phải nói rõ là lời trước khi đổi."""
+    center.ingest(MSG_A, Channel.ZALO)
+    view = center.propose_dispatch(commander)
+    [order] = view["assignments"]
+    other = next(t for t in center.store.teams if t != order["team_id"])
+    ids = [order["incident_id"]]
+    done = center.decide_plan(view["plan_id"], PlanDecision(approve=ids, swaps={ids[0]: other}), commander)
+    assert done["assignments"][0]["team_id"] == other
+    assert done["explanation"]["text_vi"] == CHANGED_NOTE + view["explanation"]["text_vi"]
+    assert len(CHANGED_NOTE) + READABLE_CHARS <= MAX_TEXT_CHARS
 
 
 def test_flood_routes_are_described_without_a_nearest_claim(settings, clock, commander):

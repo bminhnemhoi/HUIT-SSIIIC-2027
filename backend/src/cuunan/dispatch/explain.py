@@ -37,6 +37,8 @@ MAX_TEXT_CHARS = 800
 READABLE_CHARS = 600  # câu theo mẫu dài hơn thì kể bớt lệnh: bảng lệnh đã nằm ngay bên cạnh
 SHOWN = 3  # số lệnh, số P1 chưa có đội được kể từng cái; phần còn lại chỉ đếm
 CLOSING = "Thời gian là ước tính. Người chỉ huy quyết định."
+LEFT_OUT = "Chưa kể sự vụ khác chưa có đội, như sự vụ chưa rõ vị trí, chờ xem lại hoặc ở phương án khác."
+CHANGED_NOTE = "Lời của bản máy đề xuất, trước khi người chỉ huy sửa: "
 
 SYSTEM_PROMPT = (
     "Bạn viết lời diễn giải ngắn bằng tiếng Việt có dấu cho phương án điều động cứu hộ đã được bộ giải tính sẵn.\n"
@@ -63,7 +65,8 @@ class OrderFact:
     stop: int  # điểm dừng thứ mấy của đội trong phương án
     capacity: int
     over_capacity: bool
-    support: tuple[tuple[str, str], ...]  # (mã, tên) đội đi cùng
+    support: tuple[tuple[str, str, int], ...]  # (mã, tên, số phút tới nơi) của đội đi cùng
+    no_seat: int  # số người vẫn chưa có chỗ dù đã có đội đi cùng
     earliest: bool
     access_point_only: bool
     crosses_closure: bool
@@ -95,6 +98,7 @@ class PlanFacts:
     waiting: tuple[WaitFact, ...]
     held: tuple[HeldFact, ...]
     levels_hidden: bool = False
+    left_out: bool = False  # còn sự vụ chưa có đội không nằm trong phương án (chưa rõ vị trí, chờ xem lại...)
 
 
 def _place(inc: Incident) -> str | None:
@@ -132,18 +136,23 @@ def plan_facts(
     hidden: Collection[str] = (),
     free: Sequence[Team] = (),
     road: RoadTable | None = None,
+    left_out: bool = False,
 ) -> PlanFacts:
-    """``reserved``: đội giữ cho từng P1 chờ người xem lại. ``hidden``: sự vụ còn che mức (F13). ``free``: đội bộ giải
-    được chọn, để trống khi thời gian lấy từ nguồn mà ``order_for`` không tính lại được (tuyến tránh ngập, Goong)."""
+    """``reserved``: đội giữ cho từng P1 chờ người xem lại. ``hidden``: sự vụ còn che mức (F13). ``free``: mọi đội
+    đang rảnh, kể cả đội đang giữ cho việc khác; để trống khi thời gian lấy từ nguồn mà ``order_for`` không tính lại được
+    (tuyến tránh ngập, Goong). ``left_out``: còn sự vụ P1, P2 chưa có đội mà phương án này không xét."""
 
     def level(iid: str) -> Priority:
         triage = incidents[iid].triage
         return triage.category if triage is not None else Priority.P2
 
     available = [t for t in free if t.status == TeamStatus.SAN_SANG]
-    support: dict[str, list[tuple[str, str]]] = {}
+    support: dict[str, list[tuple[str, str, int]]] = {}
+    carried: Counter[str] = Counter()
     for a in plan.support_assignments:
-        support.setdefault(a.incident_id, []).append((a.team_id, _team_name(teams.get(a.team_id), a.team_id)))
+        name = _team_name(teams.get(a.team_id), a.team_id)
+        support.setdefault(a.incident_id, []).append((a.team_id, name, _minutes(a.eta_minutes)))
+        carried[a.incident_id] += a.people_carried or 0
     stops: Counter[str] = Counter()
     rows: list[tuple[Assignment, int]] = []
     for a in sorted(plan.assignments, key=lambda a: a.eta_minutes):
@@ -166,6 +175,9 @@ def plan_facts(
             capacity=teams[a.team_id].capacity if a.team_id in teams else 0,
             over_capacity=a.capacity_warning is not None,
             support=tuple(support.get(a.incident_id, ())),
+            no_seat=max(0, (a.people_total or 0) - (a.people_carried or 0) - carried[a.incident_id])
+            if a.incident_id in support
+            else 0,
             earliest=n < SHOWN and stop == 1 and _is_earliest(a, incidents[a.incident_id], available, road),
             access_point_only=a.access_point_only,
             crosses_closure=a.crosses_closure,
@@ -192,7 +204,7 @@ def plan_facts(
         )
         for iid, team_id in (reserved or {}).items()
     ]
-    return PlanFacts(tuple(orders), tuple(waiting), tuple(held), any_hidden)
+    return PlanFacts(tuple(orders), tuple(waiting), tuple(held), any_hidden, left_out)
 
 
 # ------------------------------------------------------------------ câu theo mẫu
@@ -234,7 +246,10 @@ def _order_vi(o: OrderFact, hide: bool) -> str:
     text = f"{first}, tới nơi sau khoảng {o.eta_minutes} phút"
     text += ", sớm nhất trong các đội đang rảnh." if o.earliest else "."
     if o.support:
-        text += f" {', '.join(name for _, name in o.support)} đi cùng để chở đủ người."
+        helpers = "; ".join(f"{name} đi cùng, tới nơi sau khoảng {eta} phút" for _, name, eta in o.support)
+        text += f" {helpers}{'.' if o.no_seat else ', để chở đủ người.'}"
+        if o.no_seat:
+            text += f" Vẫn còn {o.no_seat} người chưa có chỗ: cần thêm chuyến hoặc thêm đội."
     elif o.over_capacity:
         text += f" Sự vụ này đông hơn sức chở của đội ({o.capacity} người): cần thêm chuyến hoặc thêm đội."
     if o.access_point_only:
@@ -247,11 +262,13 @@ def _order_vi(o: OrderFact, hide: bool) -> str:
 def _render(facts: PlanFacts, shown: int, shown_orders: int) -> tuple[str, list[str]]:
     hide = facts.levels_hidden
     if not (facts.orders or facts.waiting or facts.held):
+        if facts.left_out:
+            return f"Máy không đề xuất lệnh nào: chưa có sự vụ nào đủ điều kiện giao đội. {LEFT_OUT}", []
         return "Không có sự vụ P1 hoặc P2 nào đang chờ đội, nên máy không đề xuất lệnh nào.", []
     out: list[str] = []
     cited: list[str] = []
     if facts.orders:
-        teams = {o.team_id for o in facts.orders} | {tid for o in facts.orders for tid, _ in o.support}
+        teams = {o.team_id for o in facts.orders} | {tid for o in facts.orders for tid, *_ in o.support}
         levels = Counter(o.priority.value for o in facts.orders)
         split = ", ".join(f"{levels[p]} sự vụ {p}" for p in sorted(levels))
         head = f"Máy đề xuất {len(facts.orders)} lệnh cho {len(teams)} đội"
@@ -272,14 +289,16 @@ def _render(facts: PlanFacts, shown: int, shown_orders: int) -> tuple[str, list[
         cited += [h.incident_id, h.team_id]
     if len(facts.held) > shown:
         more = len(facts.held) - shown
-        out.append(f"Còn {more} đội {'khác ' if shown else ''}được giữ cho sự vụ đang chờ người xem lại.")
+        out.append(f"Còn {more} sự vụ {'khác ' if shown else ''}đang chờ người xem lại đã có đội giữ sẵn.")
     for o in facts.orders[:shown_orders]:
         out.append(_order_vi(o, hide))
-        cited += [o.incident_id, o.team_id, *(tid for tid, _ in o.support)]
+        cited += [o.incident_id, o.team_id, *(tid for tid, *_ in o.support)]
     if 0 < shown_orders < len(facts.orders):
         out.append(f"Còn {len(facts.orders) - shown_orders} lệnh khác trong danh sách.")
     if later:
         out.append(_waiting_vi(later, 0, " P2")[0])
+    if facts.left_out:
+        out.append(LEFT_OUT)
     if facts.orders:
         out.append(CLOSING)
     return " ".join(out), list(dict.fromkeys(cited))
@@ -296,6 +315,11 @@ def template_explanation(facts: PlanFacts) -> PlanExplanation:
     return PlanExplanation(text_vi=text, source=ResultSource.RULES, cited_ids=cited)
 
 
+def after_changes(explanation: PlanExplanation) -> PlanExplanation:
+    """Người chỉ huy đổi đội hoặc chỉ duyệt một phần: lời cũ nêu đội và số phút cũ, nên phải nói rõ là lời lúc đề xuất."""
+    return explanation.model_copy(update={"text_vi": CHANGED_NOTE + explanation.text_vi})
+
+
 # ------------------------------------------------------------------ mô hình
 def model_input(facts: PlanFacts) -> str:
     """Đầu vào gửi mô hình: chỉ mã và số, không tên đội, xã, tọa độ, mã phiếu (T033)."""
@@ -309,7 +333,7 @@ def model_input(facts: PlanFacts) -> str:
                 "mode": o.mode,
                 "eta_minutes": o.eta_minutes,
                 "stop": o.stop,
-                "support_team_ids": [tid for tid, _ in o.support],
+                "support_team_ids": [tid for tid, *_ in o.support],
                 "over_capacity": o.over_capacity,
             }
             for o in facts.orders
@@ -369,7 +393,7 @@ def _wrong_sentence(sentence: str, codes: re.Pattern[str], facts: PlanFacts) -> 
     held = {h.incident_id: h for h in facts.held}
     incidents = found & (orders.keys() | waiting.keys() | held.keys())
     teams = found - incidents
-    pairs = {(t, o.incident_id) for o in facts.orders for t in (o.team_id, *(tid for tid, _ in o.support))}
+    pairs = {(t, o.incident_id) for o in facts.orders for t in (o.team_id, *(tid for tid, *_ in o.support))}
     pairs |= {(h.team_id, h.incident_id) for h in facts.held}
     if any((t, i) not in pairs for t in teams for i in incidents):
         return "wrong_pair"
@@ -420,7 +444,7 @@ def gate_explanation(
         return fallback, "schema"
 
     names = {o.team_id: o.team for o in facts.orders}
-    names |= {tid: name for o in facts.orders for tid, name in o.support}
+    names |= {tid: name for o in facts.orders for tid, name, _ in o.support}
     names |= {h.team_id: h.team for h in facts.held}
     for row in (*facts.orders, *facts.waiting):
         names[row.incident_id] = _incident_vi(row.priority, row.place, row.people, hide=False)
@@ -453,7 +477,7 @@ def gate_explanation(
 
     shown = codes.sub(lambda m: names[m.group(0)], text.strip())
     shown = re.sub(r"(\A|[.!?]\s+)(\w)", lambda m: m.group(1) + m.group(2).upper(), shown)
-    if len(shown) > MAX_TEXT_CHARS:
+    if len(shown) > MAX_TEXT_CHARS - len(CHANGED_NOTE):  # chừa chỗ cho ``after_changes``
         return fallback, "too_long"
     return (
         PlanExplanation(
