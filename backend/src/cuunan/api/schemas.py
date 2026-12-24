@@ -464,6 +464,7 @@ class RetentionNotes(Strict):
     messages_without_incident: int
     live_ledger_entries: int
     unlinked_contacts: int
+    unlinked_images: int
     archived_sessions: int
     unreadable_archives: int
 

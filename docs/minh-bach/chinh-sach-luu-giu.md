@@ -26,7 +26,7 @@ Ngày 24/12/2026 Claude viết lệnh xóa theo hạn cho năm thời hạn đã
 | Kho dữ liệu cá nhân (số điện thoại thật sau khóa `contact_ref`) | bộ nhớ (`backend/src/cuunan/nlp/normalize.py`); `<state_dir>/vault.sqlite` (F03 T017); bảng `pii.contact` của lược đồ thí điểm | 30 ngày sau khi đóng sự vụ [Mục tiêu]; Vai A duyệt 23/12/2026 | xóa cả số đã mã hóa và mã băm của số | lệnh xóa theo hạn xóa dòng của số trong `vault.sqlite` và ghi đè trên đĩa; số của người phản ánh theo hạn của phản ánh; số còn dùng cho một sự vụ mở, sổ hộ hay đợt điểm danh thì giữ. Khóa băm của số còn ở tin và sự vụ, theo hạn của dòng Sự vụ. Chưa có lịch tự chạy; lược đồ thí điểm có cột `pii.contact.purge_after` nhưng chưa có tác vụ xóa (DPIA rủi ro R3) | thực thi một phần (F05) |
 | Sự vụ (mức, trạng thái, vị trí, nhóm dễ tổn thương, số người) | bộ nhớ; `<state_dir>/store.sqlite`; bảng sự vụ của lược đồ thí điểm | 12 tháng sau khi đóng sự vụ [Mục tiêu] | ẩn danh: bỏ `contact_ref`, làm thô vị trí về cấp xã; giữ mức, trạng thái và mốc thời gian cho báo cáo tổng hợp | chưa có | chưa thực thi (F03) |
 | Nhật ký quyết định | bộ nhớ, hoặc `<state_dir>/ledger.sqlite3` khi `persist_ledger` bật (F02 T016); chuỗi cũ cất ở `<state_dir>/ledger-archive/` khi làm mới demo | 12 tháng [Mục tiêu], Vai A duyệt 23/12/2026; Nghị định 53/2022/NĐ-CP được nguồn thứ cấp nêu là tối thiểu 12 tháng, chưa xác minh điều khoản | chỉ ghi thêm, không xóa từng dòng; hết hạn thì xóa nguyên tệp chuỗi đã cất. Nhật ký chỉ giữ khóa tham chiếu, băm có muối và chữ tự do đã che (DPIA rủi ro R2, R4 còn mở) | `DecisionLedger.rotate` (`backend/src/cuunan/ledger/ledger.py`) cắt chuỗi sang tệp cất; lệnh xóa theo hạn xóa nguyên tệp chuỗi mà cả bản ghi cuối lẫn lần cất đều quá 12 tháng. Chuỗi đang dùng không bao giờ bị cắt: lệnh chỉ báo số bản ghi quá hạn | thực thi một phần (F02) |
-| Bộ đệm kết quả mô hình | `data/cache/llm_cache.json` (`CUUNAN_LLM_CACHE_PATH`); bộ đệm hạt chỉ đọc trong ảnh API (F27) | tới khi đổi mô hình hoặc lời nhắc [Mục tiêu]; trong cuộc thi chỉ chứa kết quả trên dữ liệu tổng hợp | xóa tệp. Khi có dữ liệu thật: bộ đệm riêng ngoài kho mã, xóa cùng hạn với tin gốc [Mục tiêu] | chưa có lệnh xóa theo hạn | chưa thực thi (F07) |
+| Bộ đệm kết quả mô hình | `data/cache/llm_cache.json` (`CUUNAN_LLM_CACHE_PATH`), `data/cache/vision_cache.json` (`CUUNAN_VISION_CACHE`); bộ đệm hạt chỉ đọc trong ảnh API (F27) | tới khi đổi mô hình hoặc lời nhắc [Mục tiêu]; trong cuộc thi chỉ chứa kết quả trên dữ liệu tổng hợp | xóa tệp. Khi có dữ liệu thật: bộ đệm riêng ngoài kho mã, xóa cùng hạn với tin gốc [Mục tiêu] | chưa có lệnh xóa theo hạn | chưa thực thi (F07) |
 | Bản ghi phát lại | tệp do `cuunan-replay --json` hoặc `--rows` ghi ra nơi người chạy chọn | giữ khi còn dùng để so số đo [Mục tiêu] | chỉ chạy trên kịch bản tổng hợp đã qua `data/tools/check_scenario.py`; xóa tệp khi không dùng | không có lệnh xóa; nơi ghi do người chạy chọn | chưa thực thi (F24) |
 | Dữ liệu đánh giá | `eval/cases/`, `eval/FROZEN.md`, `data/scenarios/` | giữ cùng kho mã để tái lập số đo [Mục tiêu] | không chứa dữ liệu cá nhân thật: chỉ dữ liệu tổng hợp, có datasheet ghi nguồn và giấy phép | datasheet có bước kiểm: `backend/tests/test_transparency_pack.py::test_datasheet_for_every_dataset` | đã thực thi |
 | Tài khoản người dùng | `<state_dir>/accounts.json` (F26), ngoài kho mã | tới khi người dùng thôi nhiệm vụ, cộng 30 ngày [Mục tiêu] | khóa tài khoản (cờ `disabled`), rồi xóa dòng tài khoản khi hết hạn; nhật ký giữ mã người dùng theo hạn của nhật ký | máy chủ từ chối tài khoản có `disabled`; lệnh `cuunan-account` chưa có thao tác khóa hay xóa, phải sửa tệp bằng tay | chưa thực thi (F26) |
@@ -41,19 +41,24 @@ Ba dòng cuối không thuộc tám loại bắt buộc. Hai dòng đầu trong 
 Hai đường gọi, cùng một mã (`backend/src/cuunan/service/retention.py`), chỉ dành cho quản trị (`retention.run`):
 
 - Máy chủ đã tắt: `uv run cuunan-retention` chỉ chạy thử và in số mục tới hạn; thêm `--apply --by <mã người quản trị>` thì
-  xóa.
+  xóa. Ở chế độ đăng nhập, mã đó phải là tài khoản quản trị đang dùng được. Lệnh chỉ làm việc với kho bền
+  (`CUUNAN_STORE_BACKEND=sqlite`); kho bộ nhớ thì lệnh từ chối.
 - Máy chủ đang chạy: `GET /api/retention` để xem trước, `POST /api/retention/apply` để xóa.
 
 Lệnh làm và không làm những việc sau:
 
-- Hạn tính từ lúc đóng sự vụ (đã xong hoặc đã bác bỏ). Sự vụ bị bác bỏ rồi mở lại thì tính lại từ lần đóng sau. Thứ gì còn
-  một sự vụ mở, một tin chưa thành sự vụ hay một phản ánh chưa tới hạn dùng tới thì được giữ.
+- Hạn tính từ lúc đóng sự vụ (đã xong hoặc đã bác bỏ). Sự vụ bị bác bỏ rồi mở lại thì tính lại từ lần đóng sau. Tách một
+  tin khỏi sự vụ đã đóng thì hạn của các tin còn lại tính lại từ lúc tách. Thứ gì còn một sự vụ mở, một tin chưa thành
+  sự vụ hay một phản ánh chưa tới hạn dùng tới thì được giữ.
 - Mỗi lần xóa ghi đúng một bản ghi `RETENTION:PURGED`, chỉ có số đếm. Chạy thử không ghi gì.
 - Dừng giữa chừng thì phần chưa xóa vẫn tới hạn, chạy lại là xóa nốt.
 - Nội dung tin được thay bằng câu "[Nội dung tin đã xóa theo hạn lưu]". Mã tin, mức, trạng thái và các trường đã trích xuất
   thuộc dòng Sự vụ nên còn nguyên, kể cả ghi chú do cán bộ gõ khi gọi lại.
 - Không đụng tới bộ đệm kết quả mô hình, bản ghi phát lại, tài khoản và các phiên cũ trong `archive/`. Phiên cũ quá 30 ngày
-  chỉ được đếm.
+  chỉ được đếm. Bộ đệm mô hình giữ cụm địa chỉ chép nguyên văn từ tin và câu tả ảnh.
+- Tệp ảnh không thuộc tin nào của phiên đang dùng (làm mới dữ liệu demo và đặt lại phiên để lại) chỉ được đếm.
+- Số do người dân ghi trong tin hay phản ánh xóa cùng tin hay phản ánh đó. Số do cán bộ gõ vào ghi chú không gắn với tin
+  nào: giữ tới khi mọi tin và phản ánh đều tới hạn, lệnh báo còn bao nhiêu số như vậy.
 - Phiên đang theo giờ kịch bản của trình phát lại thì hạn cũng tính theo giờ đó.
 
 ## Việc còn mở

@@ -77,7 +77,8 @@ class Notes:
     live_ledger_entries: int = (
         0  # bản ghi quá 12 tháng trong chuỗi đang dùng: cất chuỗi thì mới xóa được cả tệp
     )
-    unlinked_contacts: int = 0  # số không gắn với tin nào (số thứ hai trong một tin): giữ khi còn tin sống
+    unlinked_contacts: int = 0  # số không gắn với tin nào (cán bộ gõ trong ghi chú): giữ khi còn tin sống
+    unlinked_images: int = 0  # tệp ảnh không thuộc tin nào của phiên này (làm mới dữ liệu để lại): giữ
     archived_sessions: int = 0  # phiên cũ do ``cuunan.ops.reset`` cất, quá 30 ngày: còn nguyên tin gốc
     unreadable_archives: int = 0  # tệp chuỗi đã cất mà không đọc được giờ của bản ghi cuối: giữ
 
@@ -107,6 +108,7 @@ class Holdings:
     now: datetime
     store: MemoryStore
     images: Mapping[str, ImageAttachment]
+    text_contacts: Mapping[str, Iterable[str]]  # mã tin hay mã phản ánh → khóa của các số ghi trong chữ
     other_contacts: frozenset[str]  # khóa liên lạc mà sổ hộ và đợt điểm danh đang dùng
     vault_refs: frozenset[str]
     audio: AudioVault
@@ -162,6 +164,7 @@ def plan_of(h: Holdings) -> Plan:
             messages_without_incident=sum(m.msg_id not in store.msg_to_incident for m in live),
             live_ledger_entries=sum(e.at <= year_ago for e in h.ledger),
             unlinked_contacts=unlinked,
+            unlinked_images=_unlinked_images(h),
             archived_sessions=_old_sessions(h.state_dir / "archive", h.now),
             unreadable_archives=unreadable,
         ),
@@ -196,6 +199,11 @@ def _due_images(h: Holdings, due: frozenset[str]) -> tuple[str, ...]:
     return tuple(sorted(f for f in files if (h.media_dir / f).exists()))
 
 
+def _unlinked_images(h: Holdings) -> int:
+    known = {a.stored_ref for a in h.images.values()}
+    return sum(f.name not in known for f in h.media_dir.iterdir()) if h.media_dir.is_dir() else 0
+
+
 def _due_audio(h: Holdings, due: frozenset[str], live: list[RawMessage]) -> tuple[str, ...]:
     """Âm thanh của tin tới hạn, và âm thanh không thuộc tin nào đã quá hạn riêng của nó."""
     held = {ref for m in live for ref in voice_refs(m)}
@@ -217,6 +225,8 @@ def _due_contacts(
     # Số của người phản ánh theo hạn của phản ánh (docs/minh-bach/dpia.md)
     for dsr in store.data_requests.values():
         (wanted if dsr.request_id in due_requests else held).add(dsr.contact_ref)
+    for owner_id, refs in h.text_contacts.items():
+        (wanted if owner_id in due or owner_id in due_requests else held).update(refs)
     # Tin ra còn chờ gửi không giữ thêm khóa nào: người nhận của nó luôn là người gửi của một tin hay phản ánh ở trên, và
     # tin chờ của một sự vụ đã đóng 30 ngày thì không còn đúng để gửi.
     # Số ghi kèm một tài khoản nhắn tin (``<khóa>/phone``) đi theo tài khoản đó.
@@ -311,6 +321,7 @@ class RetentionService:
             now=c.now(),
             store=c.store,
             images=c.images.attachments,
+            text_contacts=c._text_contacts,
             other_contacts=frozenset(r for r in contacts if r),
             vault_refs=frozenset(c.vault.refs()),
             audio=c.audio,
@@ -356,6 +367,7 @@ class RetentionService:
             self._purge_incident(store.incidents[incident_id])
         for request_id in plan.data_requests:
             del store.data_requests[request_id]
+            c._text_contacts.pop(request_id, None)
         for incident_id in plan.incidents:
             c._emit(store.incidents[incident_id])
 

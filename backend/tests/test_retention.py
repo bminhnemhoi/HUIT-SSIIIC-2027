@@ -221,6 +221,19 @@ def test_a_message_without_an_incident_is_kept_and_reported(desk, clock, admin):
     assert plan.notes.messages_without_incident == 1
 
 
+def test_photos_left_by_an_earlier_session_are_reported(desk, clock, admin, commander):
+    """Làm mới dữ liệu xóa tin nhưng để lại tệp ảnh. Kho ảnh có thể dùng chung nên không tự xóa, nhưng phải nói ra."""
+    center = desk()
+    report(center, images=[picture()])
+    assert center.retention.plan(admin).notes.unlinked_images == 0
+    center.reset_demo(commander)
+    report(center, images=[picture(2)])
+    clock.advance(days=400)
+    done, _ = center.retention.apply(admin)
+    assert (done.counts.images, done.notes.unlinked_images) == (0, 1)
+    assert len(list(center.images.media.root.iterdir())) == 2
+
+
 def test_a_new_call_not_yet_processed_keeps_the_number_of_the_same_caller(desk, clock, admin):
     """Người cũ gọi lại, tin mới chưa thành sự vụ: số để gọi lại phải còn dù sự vụ cũ đã tới hạn."""
     center = desk()
@@ -257,21 +270,58 @@ def test_a_number_in_the_household_book_is_kept(desk, clock, admin):
     assert center.vault.reveal(contact) == PHONE
 
 
-def test_a_second_number_in_the_text_goes_when_no_message_is_alive(desk, clock, admin):
-    """Số thứ hai trong một tin không gắn với tin nào trong kho: giữ khi còn tin sống, rồi xóa."""
+def test_a_second_number_in_the_text_goes_with_its_message(desk, clock, admin):
+    """Số ghi thêm trong chữ của tin theo hạn của chính tin đó, dù tin khác còn sống; số mà tin sống cũng ghi thì giữ."""
     center = desk()
-    old = report(center, f"{REPORT}, gọi thêm số 0900000613 của hàng xóm")
+    old = report(center, f"{REPORT}, gọi thêm số 0900000613 hoặc 0900000614 của hàng xóm")
     clock.advance(days=1)
-    alive = report(center, MSG_OTHER_P1, OTHER_PHONE)
+    alive = report(center, f"{MSG_OTHER_P1}, gọi thêm 0900000614", OTHER_PHONE)
     close(center, old)
     clock.advance(days=30)
+    if desk.durable:
+        center = desk()
     done, _ = center.retention.apply(admin)
-    assert (done.counts.contacts, done.notes.unlinked_contacts) == (1, 1)
+    assert (done.counts.contacts, done.notes.unlinked_contacts) == (2, 0)
+    assert sorted(center.vault._data.values()) == [OTHER_PHONE, "0900000614"]
+    close(center, alive)
+    clock.advance(days=30)
+    assert center.retention.apply(admin)[0].counts.contacts == 2
+    assert len(center.vault) == 0
+
+
+def test_a_number_typed_in_a_staff_note_goes_when_no_message_is_alive(desk, clock, admin, commander):
+    """Số do cán bộ gõ vào ghi chú không gắn với tin nào: giữ khi còn tin sống và báo số lượng, rồi xóa."""
+    center = desk()
+    center.accept(COMPLAINT, Channel.ZALO, phone=PHONE)
+    (request,) = center.store.data_requests.values()
+    center.respond_data_request(request.request_id, DataRequestKind.CUNG_CAP, commander)
+    note = "đã gọi lại qua số 0900000613"
+    center.close_data_request(request.request_id, DataRequestOutcome.DA_THUC_HIEN, note, commander)
+    alive = report(center, MSG_OTHER_P1, OTHER_PHONE)
+    clock.advance(days=365)
+    done, _ = center.retention.apply(admin)
+    assert (done.counts.contacts, done.notes.unlinked_contacts) == (2, 1)
     close(center, alive)
     clock.advance(days=30)
     done, _ = center.retention.apply(admin)
     assert (done.counts.contacts, done.notes.unlinked_contacts) == (2, 0)
     assert len(center.vault) == 0
+
+
+def test_the_number_a_chat_account_typed_goes_while_others_are_alive(desk, clock, admin):
+    """Người nhắn qua Zalo hay Telegram ghi số gọi lại trong tin: số đó là số của họ, không phải số không rõ của ai."""
+    center = desk()
+    ref = center.vault.store_account("telegram", "123456")
+    receipt = center.accept(f"{REPORT}. SĐT {PHONE}", Channel.TELEGRAM, contact_ref=ref)
+    assert isinstance(receipt, IntakeReceipt)
+    while center.run_once() is not None:
+        pass
+    clock.advance(days=1)
+    report(center, MSG_OTHER_P1, OTHER_PHONE)
+    close(center, receipt.msg_id)
+    clock.advance(days=30)
+    center.retention.apply(admin)
+    assert list(center.vault._data.values()) == [OTHER_PHONE]
 
 
 def test_a_chat_account_goes_with_the_number_it_typed(desk, clock, admin):

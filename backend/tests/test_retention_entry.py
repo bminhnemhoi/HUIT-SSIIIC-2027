@@ -200,6 +200,7 @@ def test_the_api_previews_then_purges_for_the_administrator_only(client, monkeyp
         "messages_without_incident",
         "live_ledger_entries",
         "unlinked_contacts",
+        "unlinked_images",
         "archived_sessions",
         "unreadable_archives",
     }

@@ -878,6 +878,8 @@ class CommandCenter:
         self._merge_reasons: dict[str, tuple[str, ...]] = {}
         # Giá trị người trực đã tự đặt, giữ theo mã tin để đi cùng tin khi sự vụ được gộp hay tách
         self._human_set: dict[str, set[str]] = {}
+        # Mã tin hay mã phản ánh → khóa của mọi số ghi trong chữ, để số đó có cùng hạn lưu (service/retention.py)
+        self._text_contacts: dict[str, tuple[str, ...]] = {}
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         # Tin xếp sau (F05 T022) và lượt thử lại chưa ghi xong: không chặn thứ tự ghi của tin thường, nhưng tick() vẫn
         # coi là chưa xong.
@@ -1603,6 +1605,8 @@ class CommandCenter:
             ack_template=ack_template,
         )
         self.store.data_requests[request.request_id] = request
+        if refs:
+            self._text_contacts[request.request_id] = tuple(refs)
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="cong-tiep-nhan",
@@ -1900,6 +1904,8 @@ class CommandCenter:
                 simulated=simulated,
             )
             self.store.messages[msg.msg_id] = msg
+            if refs:
+                self._text_contacts[msg.msg_id] = tuple(refs)
             if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
                 self.store.idempotency[idem] = (msg.msg_id, body_sha)
             # F05 GĐ1: mã phiếu cấp ngay lúc lưu tin, trước trích xuất; sự vụ nhận mã này khi được lập (``step_fuse``)

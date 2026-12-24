@@ -40,6 +40,7 @@ NOTES_VI = {
     "messages_without_incident": "tin chưa thành sự vụ, được giữ",
     "live_ledger_entries": "bản ghi quá 12 tháng trong chuỗi nhật ký đang dùng, không bao giờ bị cắt",
     "unlinked_contacts": "khóa không gắn với tin nào, giữ tới khi không còn tin hay phản ánh nào chưa tới hạn",
+    "unlinked_images": "tệp ảnh trong kho ảnh không thuộc tin nào của phiên này, phải tự quyết định xóa",
     "archived_sessions": "phiên cũ trong archive/ quá 30 ngày, còn nguyên tin gốc, phải tự quyết định xóa",
     "unreadable_archives": "tệp nhật ký đã cất không đọc được giờ, được giữ",
 }
@@ -69,6 +70,7 @@ def holdings_on_disk(s: Settings, clock: Callable[[], datetime]) -> Iterator[Hol
                 images={
                     k: ImageAttachment.model_validate(v) for k, v in store.peek("image_attachments").items()
                 },
+                text_contacts=store.peek("text_contacts"),
                 other_contacts=frozenset(c for c in contacts if c),
                 vault_refs=frozenset(vault_refs),
                 audio=AudioVault(audio_dir if durable and audio_dir.is_dir() else None),
