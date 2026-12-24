@@ -20,7 +20,15 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.checkins import router as checkins_router
-from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
+from cuunan.api.deps import (
+    ActorDep,
+    CenterDep,
+    OptionalActorDep,
+    RehearsalDep,
+    RunnerDep,
+    require,
+    session_ended,
+)
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
@@ -65,6 +73,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
 from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.cards.channel_adapter import build_team_bot
 from cuunan.comms.data_requests import DataRequestReceipt
 from cuunan.comms.outbound import OutboundStatus
 from cuunan.comms.outbound import statuses as outbound_statuses
@@ -191,8 +200,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     intake = IntakeWorker(center)
     intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     channels = build_channels(center)  # F05 T030: bot Zalo, Telegram; None khi chưa đặt khóa bot nào
-    if channels is not None:
-        channels.start()
+    team_bot = build_team_bot(center)  # F15 T025: gửi thẻ cho đội; None khi chưa bật kênh thật
+    runtimes = [r for r in (channels, team_bot) if r is not None]
+    for runtime in runtimes:
+        runtime.start()
     try:
         yield
     finally:
@@ -202,8 +213,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 with suppress(asyncio.CancelledError):
                     await task
         intake.stop()
-        if channels is not None:
-            await asyncio.to_thread(channels.stop)
+        for runtime in runtimes:
+            await asyncio.to_thread(runtime.stop)
         center.stop_background()
         try:
             await resuming
@@ -1424,6 +1435,9 @@ async def events(
 
     Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
     các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
+
+    Ở chế độ đăng nhập, luồng cần cookie phiên như mọi điểm đọc và tự đóng khi phiên hết dùng được (đăng xuất, hết hạn):
+    lần nối lại của trình duyệt sẽ nhận 401 (F12 T059).
     """
     store = center.store
     if since is None:
@@ -1443,7 +1457,7 @@ async def events(
                 if center.sees_event(viewer, ev.kind, ev.data):
                     yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
-            if await request.is_disconnected():
+            if await request.is_disconnected() or session_ended(request):
                 return
             batch = store.stream(seq, batch.boot_id)
 

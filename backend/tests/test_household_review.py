@@ -315,6 +315,56 @@ def test_check_request_for_an_unknown_household_is_not_found(center):
         center.households.request_check("KHONG-CO", NHAN_VIEN, "")
 
 
+def test_check_request_closes_once_the_household_is_known_and_can_be_asked_again(center, clock):
+    """Đề nghị chỉ chờ khi hộ còn chưa rõ. Hộ báo an toàn thì đề nghị hết việc; sáu giờ sau mất liên lạc lại thì phải đề
+    nghị được lần nữa, không nhận lại đề nghị cũ và im lặng."""
+    svc = load(center, hh("A", cannot_self_move=True), hh("B"))
+    first, _ = svc.request_check("A", NHAN_VIEN, "gọi không được")
+    other, _ = svc.request_check("B", NHAN_VIEN, "")
+    svc.record_status("A", S.MAT_LIEN_LAC, StatusSource.TO_TRUONG, "to-truong", clock.t)
+    assert [r.request_id for r in svc.pending_requests()] == [
+        first.request_id,
+        other.request_id,
+    ]  # vẫn chưa rõ
+    svc.record_status("A", S.O_LAI_AN_TOAN, StatusSource.DAN_TRA_LOI, "nguoi-dan", clock.t)
+    assert [r.request_id for r in svc.pending_requests()] == [other.request_id]
+    clock.advance(hours=7)
+    row = next(r for r in svc.review_queue() if r.household_id == "A")
+    assert (row.state, row.open_check_request_id) == ("mat_lien_lac", None)
+    second, created = svc.request_check("A", NHAN_VIEN, "lại không gọi được")
+    assert created
+    assert second.request_id != first.request_id
+
+
+def test_closing_the_episode_closes_the_waiting_requests(center, commander):
+    svc = load(center, hh("A"))
+    svc.request_check("A", NHAN_VIEN, "")
+    svc.close_episode(commander)
+    assert svc.pending_requests() == []
+    assert svc.request_check("A", NHAN_VIEN, "")[1] is True  # đợt mới: đề nghị mới
+
+
+def test_check_request_is_refused_while_the_household_has_an_open_incident(center):
+    """Đã có sự vụ mở cho hộ thì theo dõi ở sự vụ đó: đề nghị thêm chỉ nằm chờ mà không ai cần quyết."""
+    svc = load(center, hh("A", cannot_self_move=True))
+    iid, _ = center.create_check_incident("A", NHAN_VIEN)
+    svc.write_status("A", S.MAT_LIEN_LAC, StatusSource.TO_TRUONG, NHAN_VIEN)
+    before = len(center.ledger)
+    with pytest.raises(ValueError, match=iid):
+        svc.request_check("A", NHAN_VIEN, "")
+    assert svc.pending_requests() == []
+    assert len(center.ledger) == before
+
+
+def test_check_request_is_refused_once_the_household_is_known(center):
+    """Hộ vừa báo đã sơ tán trong lúc bàn trực bấm: không để lại đề nghị chờ mãi mà không ai cần quyết."""
+    svc = load(center, hh("A"))
+    svc.write_status("A", S.DA_SO_TAN, StatusSource.DIEM_SO_TAN, NHAN_VIEN)
+    with pytest.raises(ValueError, match="đã rõ tình trạng"):
+        svc.request_check("A", NHAN_VIEN, "")
+    assert svc.pending_requests() == []
+
+
 # ------------------------------------------------------------------ qua HTTP
 @pytest.fixture
 def client(settings, monkeypatch) -> Iterator[TestClient]:
@@ -391,6 +441,51 @@ def test_check_request_endpoint(client):
     assert client.get("/api/outbox").json() == []
     rows = client.get("/api/households/review", headers=TRUC).json()["rows"]
     assert rows[0]["open_check_request_id"] == body["request_id"]
+
+
+def test_commander_sees_waiting_requests_and_only_he_can_send_a_team(client):
+    """T047, AC-F12-18: đề nghị chờ ``chi_huy``. Người chỉ huy thấy ai đề nghị và vì sao, mở sự vụ kiểm tra, rồi việc cử đội
+    đi đúng luồng F14: vai trực xã duyệt thì POL-004 chặn, chỉ ``chi_huy`` duyệt được."""
+    center = api.app.state.center
+    svc = load(center, hh("B", lives_alone=True), hh("A", cannot_self_move=True, vulnerable=["nam_liet"]))
+    svc.record_status("A", S.MAT_LIEN_LAC, StatusSource.TO_TRUONG, "to-truong", center.now())
+    client.post("/api/households/B/check-request", json={}, headers=TRUC)
+    note = "gọi 0900000321 không bắt máy"
+    asked = client.post("/api/households/A/check-request", json={"note": note}, headers=TRUC).json()
+
+    url = "/api/households/check-requests"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers=DOI).status_code == 403
+    rows = client.get(url, headers=CHI_HUY).json()
+    assert [r["household_id"] for r in rows] == ["A", "B"]  # thứ tự của hàng rà soát, không phải thứ tự bấm
+    waiting = rows[0]
+    assert waiting["request_id"] == asked["request_id"]
+    assert (waiting["requested_by"], waiting["thon"], waiting["state"]) == (
+        "truc-b",
+        "Thôn 1",
+        "mat_lien_lac",
+    )
+    assert waiting["reason_vi"].startswith("Người không tự di chuyển được")
+    assert not PHONE.search(json.dumps(rows, ensure_ascii=False))  # số trong ghi chú đã che
+    assert "không bắt máy" in waiting["note"]
+
+    # Đề nghị chưa là gì với bộ điều động: không sự vụ, không lệnh nào
+    assert center.store.incidents == {}
+    assert client.post("/api/dispatch/propose", headers=TRUC).json()["assignments"] == []
+    # Người chỉ huy mở sự vụ kiểm tra: đề nghị hết việc, sự vụ vào phương án nhưng chưa đội nào được giao
+    iid = client.post("/api/households/A/check", json={}, headers=CHI_HUY).json()["incident_id"]
+    assert [r["household_id"] for r in client.get(url, headers=CHI_HUY).json()] == ["B"]
+    assert svc.current_state("A") == S.CAN_HO_TRO
+    plan = client.post("/api/dispatch/propose", headers=TRUC).json()
+    assert [a["incident_id"] for a in plan["assignments"]] == [iid]
+    decide = f"/api/dispatch/{plan['plan_id']}/decision"
+    blocked = client.post(decide, json={"approve": [iid]}, headers=TRUC)
+    assert blocked.status_code == 403
+    assert blocked.json()["reason_codes"] == ["DISPATCH_NOT_COMMANDER"]  # POL-004
+    assert center.incident(iid).assigned_team_id is None
+    assert client.post(decide, json={"approve": [iid]}, headers=CHI_HUY).status_code == 200
+    assert center.incident(iid).state.value == "ASSIGNED"
+    assert center.incident(iid).assigned_team_id
 
 
 def test_check_request_note_is_bounded(client):

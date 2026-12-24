@@ -880,6 +880,7 @@ class CommandCenter:
             if self.settings.team_channel == "simulated" and self.settings.data_synthetic
             else None
         )
+        self._cards_have_a_sender = False  # kênh thật gửi ở luồng riêng (``use_team_channel``)
         self._card_jobs: dict[str, CardJob] = {}
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
@@ -1084,6 +1085,11 @@ class CommandCenter:
                 "channel_simulated": card.channel_simulated,
             },
         )
+
+    def use_team_channel(self, channel: TeamChannel) -> None:
+        """F15 T025: gắn kênh thật. Luồng của kênh gọi ``deliver_cards``, nên người duyệt điều động không chờ mạng."""
+        self.team_channel = channel
+        self._cards_have_a_sender = True
 
     def deliver_cards(self) -> int:
         """F15 T024: gửi các tin đến hạn qua kênh của đội, trả số tin kênh đã nhận. Kênh được gọi ngoài khóa kho.
@@ -4090,6 +4096,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             self.check_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
+            note = redact_free_text(note)  # sổ bằng chứng hiện cho mọi người xem sự vụ, như bốn câu trả lời
             masked = _mask_answers(answers)
             inc.evidence = [
                 *inc.evidence,
@@ -4156,6 +4163,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             self.check_role("incident.review", actor, incident_id, "ghi xác nhận tại chỗ")
             now = self.now()
+            note = redact_free_text(note)
             inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
             inc.independent_sources = count_sources(inc)
             self.ledger.append(
@@ -4163,7 +4171,7 @@ class CommandCenter:
                 actor_id=actor.actor_id,
                 action="ON_SITE",
                 incident_id=incident_id,
-                payload={"who_role": who_role, "note": note},  # F02 che ghi chú
+                payload={"who_role": who_role, "note": note},
                 at=now,
             )
             if inc.state == S.RESOLVED:
@@ -4171,7 +4179,7 @@ class CommandCenter:
                 self._emit(inc)
             else:
                 self._retriage(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
         """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
@@ -4626,6 +4634,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             table = load_table(self._handover_table_path())
             chosen = table.get(target)
+            hide = bool(self.blind.hides(inc, actor.actor_id))
             # Bấm "Đã chuyển" lại cho cùng nơi nhận (bấm đúp, mạng chậm): đúng một bản ghi (AC-F12-20); trả lại thẻ đã
             # ghi. Chuyển thêm sang nơi khác là việc khác, có bản ghi riêng.
             done = next(
@@ -4638,7 +4647,7 @@ class CommandCenter:
             )
             if done is not None:
                 return (
-                    build_card(inc, table)
+                    build_card(inc, table, hide_proposal=hide)
                     .model_copy(
                         update={
                             "target": chosen.target,
@@ -4667,7 +4676,6 @@ class CommandCenter:
                 },
                 at=now,
             )
-            hide = bool(self.blind.hides(inc, actor.actor_id))
             card = build_card(inc, table, hide_proposal=hide).model_copy(
                 update={
                     "target": chosen.target,
@@ -5519,7 +5527,8 @@ class CommandCenter:
                     self.durable.reopen_plan(plan_id)
                 raise
             self._broken_plans.discard(plan_id)
-        self.deliver_cards()  # ngoài khóa: kênh thật có thể chờ mạng
+        if not self._cards_have_a_sender:
+            self.deliver_cards()
         with self.store.lock:
             return plan_view(self.store.plans[plan_id])
 
@@ -5758,7 +5767,15 @@ class CommandCenter:
                 )
                 inc.arrived_at = arrived_at
             elif status == "da_an_toan":
+                # F10 T042: đội đã thấy tận nơi, nên là một nguồn trực tiếp; không phải lần xác minh (I2)
+                said = "; ".join(p for p in ("đã đưa người tới nơi an toàn", redact_free_text(note)) if p)
+                inc.evidence = [
+                    *inc.evidence,
+                    on_site_evidence("doi_cuu_ho", actor.actor_id, said, self.now()),
+                ]
+                inc.independent_sources = count_sources(inc)
                 self._walk(inc, [S.RESOLVED], actor, note or "đội báo đã đưa người tới nơi an toàn")
+                inc.credibility, _ = credibility(inc)
             else:
                 if not note.strip():
                     raise TeamActionError(

@@ -27,7 +27,7 @@ Trường nào đã có trong mã thì ghi đúng tên trong mã. Trường hay 
 | `goi_lai` | cán bộ ghi kết quả gọi lại | +0,30 xác nhận; −0,30 sai thông tin; 0 với đã an toàn, chưa liên lạc được | gọi lại (lần có thông tin gần nhất) |
 | `mau_thuan` | tin nói đã an toàn | −0,30 | mâu thuẫn |
 | `anh` | ảnh (F21) | 0; không có máy dò nội dung do AI tạo | — |
-| `doi_hien_truong` (GĐ1 mới sinh) | đội báo về từ hiện trường (F15) | 0; tính là một nguồn trực tiếp | nguồn độc lập |
+| `doi_hien_truong` (GĐ1) | cán bộ ghi lời đội báo về, hoặc đội bấm "Đã đưa ra an toàn" trên thẻ (F15) | 0; tính là một nguồn trực tiếp, hai người ghi lời cùng một đội vẫn là một nguồn | nguồn độc lập |
 | `ho_so_ho` (GĐ1) | sự vụ kiểm tra mở từ sổ hộ hay ô im lặng (F38, kênh `ra_soat`) | 0; không phải nguồn | không |
 | `nguoi_tai_cho` (mới, GĐ1) | tổ trưởng, trưởng thôn xác nhận | 0; tính là một nguồn trực tiếp | nguồn độc lập |
 | `ban_do_tinh_nguyen` (mới, GĐ2+) | một dòng bản đồ tình nguyện (F36) khớp sự vụ | 0; tính là một nguồn GIÁN TIẾP (`SourceTally.indirect`) | nguồn độc lập (trần 0,6 khi chỉ có nguồn gián tiếp) |

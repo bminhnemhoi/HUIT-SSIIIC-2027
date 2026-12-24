@@ -41,6 +41,16 @@ def _session_actor(request: Request) -> Actor | None:
     return actor
 
 
+def session_ended(request: Request) -> bool:
+    """Phiên của một luồng đang mở đã hết dùng được chưa: đăng xuất, hết hạn, tài khoản bị khóa. Chế độ demo: không có phiên
+    nên không bao giờ hết. Lúc mở luồng thì ``require`` đã đòi phiên; câu này hỏi lại trong lúc luồng chạy (F12 T059)."""
+    try:
+        _session_actor(request)
+    except HTTPException:
+        return True
+    return False
+
+
 def get_actor(
     request: Request,
     x_actor_id: Annotated[str | None, Header()] = None,

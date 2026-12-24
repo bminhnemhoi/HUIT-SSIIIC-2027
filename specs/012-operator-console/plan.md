@@ -48,7 +48,7 @@ tính, lọc nhiều xã, hàng rà soát hộ và ô độ phủ (chờ quyết
 
 **Lưu trữ (Storage)**: kho bộ nhớ `backend/src/cuunan/store/memory.py` (sự kiện trong `deque(maxlen=5000)`, số thứ tự `_seq` bắt đầu lại từ 0 mỗi lần khởi động); tệp nền `web/public/tiles/vn-dak-lak.pmtiles` cùng phông chữ và biểu tượng phục vụ tĩnh, không commit; sổ hộ tổng hợp GĐ1 trong `data/scenarios/S1-dong-dak-lak-2025-11/`
 
-**Kiểm thử (Testing)**: pytest `backend/tests/test_operator_console.py` (mới, GĐ0), `backend/tests/test_household_review.py` và `backend/tests/test_handoff.py` (mới, GĐ1); Playwright `web/e2e/operator-console.spec.ts` và `web/e2e/offline-map.spec.ts` (mới, GĐ0, cần máy chủ thật), `web/e2e/operator-console-mock.spec.ts`, `web/e2e/household-review.spec.ts` và `web/e2e/fixtures/console.ts` (mới, GĐ1, máy chủ giả lập)
+**Kiểm thử (Testing)**: pytest `backend/tests/test_operator_console.py` (mới, GĐ0), `backend/tests/test_household_review.py` (mới, GĐ1) và `backend/tests/test_dispatch_handover.py` (của F14); Playwright `web/e2e/operator-console.spec.ts` và `web/e2e/offline-map.spec.ts` (mới, GĐ0, cần máy chủ thật), `web/e2e/operator-console-mock.spec.ts`, `web/e2e/household-review.spec.ts` và `web/e2e/fixtures/console.ts` (mới, GĐ1, máy chủ giả lập)
 
 **Nền tảng đích (Target Platform)**: laptop demo chạy OFFLINE (Windows, Chrome hoặc Edge, màn hình từ 1366 px); CI ubuntu-latest
 
@@ -94,12 +94,12 @@ tính, lọc nhiều xã, hàng rà soát hộ và ô độ phủ (chờ quyết
 
 | Cổng | Nguyên tắc | Câu hỏi | Kết luận | Bằng chứng (tệp, kiểm thử) hoặc lý do |
 |---|---|---|---|---|
-| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | F12 ở GĐ0 chỉ đọc. Các nút ghi trên bàn trực là lệnh của F13, F14 (`web/src/components/console/incident-actions.tsx`, `backend/tests/test_api.py::test_actions_need_identity_and_role`). GĐ1: ghi nhận chuyển giao chỉ nhận tác nhân là người và không gửi gì ra ngoài (`backend/tests/test_handoff.py::test_handoff_record_is_human_only_and_logged_once`, T049); "Đề nghị cử người kiểm tra" chỉ tạo đề nghị chờ `chi_huy` qua POL-004 (T047) |
-| CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | F12 đọc hợp đồng đã có (`backend/src/cuunan/domain/models.py`: `Incident`, `TriageDecision` có `evidence_ids` khác rỗng). Trường mới ở điểm đọc (`text`, `evidence_ids`, `uncertainty_m`, `messages`) có kiểu trong lược đồ OpenAPI và sinh lại kiểu ở web bằng `pnpm gen:api`. Hợp đồng GĐ1 `HouseholdStatus`, `HandoffCard` kế thừa `Strict` (data-model.md), kiểm ở `backend/tests/test_household_review.py`, `backend/tests/test_handoff.py` |
+| CC-01 | I | Hành động có hậu quả đều có người phê duyệt hoặc mẫu đã duyệt? | ĐẠT | F12 ở GĐ0 chỉ đọc. Các nút ghi trên bàn trực là lệnh của F13, F14 (`web/src/components/console/incident-actions.tsx`, `backend/tests/test_api.py::test_actions_need_identity_and_role`). GĐ1: ghi nhận chuyển giao chỉ nhận tác nhân là người và không gửi gì ra ngoài (`backend/tests/test_dispatch_handover.py::test_a_machine_cannot_record_a_handover`, `::test_pressing_handed_over_twice_for_the_same_target_logs_once`, T049); "Đề nghị cử người kiểm tra" chỉ tạo đề nghị chờ `chi_huy` qua POL-004 (T047) |
+| CC-02 | II | Mọi bàn giao là hợp đồng có validator ngữ nghĩa? | ĐẠT | F12 đọc hợp đồng đã có (`backend/src/cuunan/domain/models.py`: `Incident`, `TriageDecision` có `evidence_ids` khác rỗng). Trường mới ở điểm đọc (`text`, `evidence_ids`, `uncertainty_m`, `messages`) có kiểu trong lược đồ OpenAPI và sinh lại kiểu ở web bằng `pnpm gen:api`. Hợp đồng GĐ1 `HouseholdStatus` và thẻ `HandoverCard` của F14 kế thừa `Strict` (data-model.md), kiểm ở `backend/tests/test_household_review.py`, `backend/tests/test_dispatch_handover.py` |
 | CC-03 | III | Mọi chuyển trạng thái đi qua `transition()`? | KHÔNG ÁP DỤNG | F12 không đổi trạng thái sự vụ nào, kể cả ở GĐ1: ghi nhận chuyển giao và hàng rà soát hộ chỉ ghi nhật ký hoặc tạo đề nghị; mọi đổi trạng thái bấm từ bàn trực là lệnh của F13, F14, F15 |
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | Thứ tự hàng đợi chỉ do `sort_key` (`backend/src/cuunan/triage/scoring.py:274-279`), không dùng độ tin cậy; F12 không gọi LLM; khóa bằng `backend/tests/test_operator_console.py::test_queue_order_priority_then_urgency` và `test_low_credibility_p1_stays_above_p2` (T011) |
-| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | GĐ0 không có tác dụng phụ. GĐ1: ghi nhận chuyển giao có khóa idempotency (sự vụ, nơi nhận, mã người), bấm hai lần vẫn một bản ghi (`backend/tests/test_handoff.py::test_handoff_record_is_human_only_and_logged_once`, T049); cử người kiểm tra hộ đi qua POL-004 của F14 (T047) |
-| CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | F12 đọc nhật ký; bản ghi `HANDOFF:GHI_NHAN` (mới, GĐ1) là một bản ghi cho mỗi lần ghi nhận (T049); luật một bản ghi mỗi chuyển trạng thái giữ ở `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` |
+| CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | GĐ0 không có tác dụng phụ. GĐ1: ghi nhận chuyển giao có khóa idempotency (sự vụ, nơi nhận), bấm hai lần vẫn một bản ghi (`backend/tests/test_dispatch_handover.py::test_a_machine_cannot_record_a_handover`, `::test_pressing_handed_over_twice_for_the_same_target_logs_once`, T049); cử người kiểm tra hộ đi qua POL-004 của F14 (T047) |
+| CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | F12 đọc nhật ký; bản ghi `HANDOVER` (của F14, GĐ1) là một bản ghi cho mỗi lần ghi nhận (T049); luật một bản ghi mỗi chuyển trạng thái giữ ở `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition` |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Mã hiện tại chưa có tệp nền nên bản đồ chỉ là lưới (`web/src/components/map/incident-map.tsx:144-155`). T001 tải nền; T028 kiểm đủ bốn lớp khi chặn mạng ngoài (`web/e2e/offline-map.spec.ts`); T054 diễn tập rút mạng. Nhãn nguồn và nhãn chế độ đã có (`web/e2e/smoke.spec.ts`). Mọi ngưỡng ở spec và plan gắn [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Bàn trực không gọi ra ngoài (chặn ở `web/e2e/smoke.spec.ts`). Văn bản tin trả ở chi tiết là bản đã che số (`backend/src/cuunan/nlp/normalize.py:131-139`); `backend/tests/test_api.py::test_post_message_and_ticket` và `backend/tests/test_operator_console.py::test_detail_has_masked_original_text` (T024) khóa lại. Giới hạn đã biết: họ tên và số máy bàn trong văn bản chưa được che (F06 GĐ1, F18); S1 không có số máy bàn |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm gói (bảng trên); dữ liệu nền ODbL có dòng ghi nguồn; `tools/check_licenses.py`, `backend/tests/test_check_licenses.py` |
@@ -138,11 +138,11 @@ backend/src/cuunan/api/main.py                     # /health thêm messages (GĐ
 backend/src/cuunan/service/views.py                # chi tiết trả text, evidence_ids, ruleset_version, model_version (GĐ0); uncertainty_m (GĐ1)
 backend/src/cuunan/fusion/evidence.py              # nguồn bằng chứng lớp tổng hợp ghi tiếng Việt (GĐ1, báo F10)
 backend/src/cuunan/service/households.py           # hàng rà soát hộ, độ phủ (mới, GĐ1, chờ quyết)
-backend/src/cuunan/service/handoff.py              # bảng luật nơi nhận, ghi nhận chuyển giao (mới, GĐ1)
-backend/src/cuunan/domain/models.py                # HouseholdStatus, HandoffCard (GĐ1)
+backend/src/cuunan/dispatch/handover.py            # bảng luật nơi nhận, thẻ chuyển giao (của F14, F12 dùng lại)
+backend/src/cuunan/domain/models.py                # HouseholdStatus (GĐ1)
 backend/tests/test_operator_console.py             # kiểm thử F12 (mới, GĐ0)
 backend/tests/test_household_review.py             # (mới, GĐ1)
-backend/tests/test_handoff.py                      # (mới, GĐ1)
+backend/tests/test_dispatch_handover.py            # (của F14, có ca của AC-F12-20)
 web/src/lib/events.tsx                             # nối lại làm mới truy vấn; gỡ nhãn quá hạn (GĐ0); mã phiên, sắp lại ngay (GĐ1)
 web/src/lib/config.ts                              # khung địa bàn và lề khóa (GĐ0)
 web/src/lib/vocab.ts                               # vòng cỡ cấp xã cho tọa độ tâm xã (GĐ0)
@@ -214,7 +214,7 @@ demo (nhanh viết, đúng điều kiện demo); GĐ1 thêm máy chủ giả l�
 
 - **data-model.md**: dòng hàng đợi, chi tiết sự vụ (trường mới `text`, `evidence_ids`, `ruleset_version`,
   `model_version`), vị trí (`uncertainty_m` ở GĐ1), sự kiện SSE và sự kiện chào phiên, tình trạng hệ thống (`messages`),
-  khóa xếp hàng đợi, quy tắc gom cụm và khung cả nước, nền chi tiết chỉ trong vùng chi tiết; hợp đồng GĐ1 `HouseholdStatus`, `HandoffCard`.
+  khóa xếp hàng đợi, quy tắc gom cụm và khung cả nước, nền chi tiết chỉ trong vùng chi tiết; hợp đồng GĐ1 `HouseholdStatus`; thẻ chuyển giao dùng `HandoverCard` của F14.
 - **contracts/**: `operator-console-api.md` gồm các điểm đọc GĐ0 đã có và trường mới, luồng `/api/events` (loại sự kiện,
   hành vi khi `since` vượt số cuối), điểm đọc GĐ1 cho danh mục xã, hàng rà soát hộ, độ phủ, chuyển giao.
 - **quickstart.md**: lệnh pytest, tải nền, chạy máy chủ và bàn trực OFFLINE, Playwright, kiểm tay khung cả nước và nối lại,

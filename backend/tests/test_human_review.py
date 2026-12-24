@@ -1083,11 +1083,19 @@ def test_blind_handover_card_hides_system_level(blind_center, operator):
     _write_table(center.settings)
     iid = center.ingest(MSG_A, Channel.WEB).incident_id
     recorded = center.record_handover(iid, "115", operator)
-    for card in (center.handover_card(iid, operator), recorded):
+    again = center.record_handover(iid, "115", operator)  # bấm lại cũng không được lộ (F12 T049)
+    for card in (center.handover_card(iid, operator), recorded, again):
         assert "P1" not in card["summary_vi"]
         assert "Độ tin cậy" not in card["summary_vi"]
     center.blind.assess(iid, Priority.P1, operator)
     assert "Mức: P1" in center.handover_card(iid, operator)["summary_vi"]
+
+
+def test_blind_on_site_response_hides_system_level(blind_center, operator):
+    """AC-F13-18: ghi xác nhận tại chỗ trả về chi tiết sự vụ; người chưa đánh giá không được thấy mức của máy ở đó."""
+    center = blind_center
+    iid = center.ingest(MSG_A, Channel.WEB).incident_id
+    assert center.record_on_site(iid, "to_truong", "đã thấy nước", operator)["priority"] is None
 
 
 def test_blind_escalation_response_hides_system_level(blind_center, commander):

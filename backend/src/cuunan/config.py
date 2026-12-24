@@ -238,8 +238,10 @@ class Settings(BaseSettings):
     tick_interval_s: float = Field(default=30.0, ge=0)
 
     # F15 US5: kênh nhắn tin gửi thẻ cho đội. Bản mô phỏng không gửi đi đâu và chỉ bật khi dữ liệu là tổng hợp: với dữ
-    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. Bộ nối kênh thật là F15 T025.
-    team_channel: Literal["none", "simulated"] = "simulated"
+    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. ``telegram`` (T025): bot thật, chỉ chạy ở ONLINE. Thẻ mang tọa
+    # độ và nhóm dễ tổn thương của người gặp nạn ra máy chủ nước ngoài: chỉ bật khi đã được duyệt (F28).
+    team_channel: Literal["none", "simulated", "telegram"] = "simulated"
+    team_telegram_bot_token: SecretStr | None = None  # bot riêng của đội, không dùng chung với bot nhận tin
 
     # F05 US4: khóa bot nhận tin của người dân, chỉ đặt trong backend/.env. Có khóa nào thì chạy bot đó khi có mạng;
     # không có khóa thì không có kết nối nào. Bot thật nhận dữ liệu của người thật: chỉ bật khi đã được duyệt (F28).
@@ -461,6 +463,25 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CUUNAN_STORE_BACKEND=sqlite cần kèm CUUNAN_CHECKPOINT_BACKEND=sqlite và CUUNAN_PERSIST_LEDGER=true"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _team_bot_is_its_own(self) -> Settings:
+        """F15 T025: kênh thật của đội cần khóa riêng và đăng nhập, vì người duyệt ở chế độ demo là do người gọi tự khai."""
+        if self.team_channel != "telegram":
+            return self
+        token = (
+            self.team_telegram_bot_token.get_secret_value().strip() if self.team_telegram_bot_token else ""
+        )
+        if not token:
+            raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_TEAM_TELEGRAM_BOT_TOKEN")
+        if self.telegram_bot_token and token == self.telegram_bot_token.get_secret_value().strip():
+            raise ValueError(
+                "CUUNAN_TEAM_TELEGRAM_BOT_TOKEN phải khác CUUNAN_TELEGRAM_BOT_TOKEN: hai nơi cùng lấy tin của một bot thì "
+                "mất tin của người dân"
+            )
+        if self.auth_mode != "login":
+            raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_AUTH_MODE=login")
         return self
 
     @model_validator(mode="after")

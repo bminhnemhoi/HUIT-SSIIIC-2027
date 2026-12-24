@@ -12,13 +12,15 @@ import os
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Channel
-from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway
+
+if TYPE_CHECKING:
+    from cuunan.service.center import CommandCenter
 
 log = logging.getLogger(__name__)
 
@@ -75,14 +77,38 @@ class JsonCursorStore:
                 raise
 
 
+class UpdateSource(Protocol):
+    """Phần của một bộ nối mà vòng lặp cần. Mỗi cập nhật có ``update_id``."""
+
+    simulated: bool
+
+    @property
+    def channel(self) -> Channel: ...
+
+    @property
+    def needs_internet(self) -> bool: ...
+
+    def poll(self, after: str | None, timeout_s: int) -> Sequence[Any]: ...
+
+
+class UpdateSink(Protocol):
+    """Nơi nhận cập nhật: ``ChannelGateway`` (tin của người dân) hoặc cổng nút bấm của đội (F15 T025)."""
+
+    center: CommandCenter
+
+    def accept(self, update: Any, *, simulated: bool) -> object: ...
+
+
 class ChannelPoller:
     """Lỗi mạng: chờ lùi dần 1, 2, 4 … tối đa 60 giây. Chế độ OFFLINE với kênh cần Internet: thôi lấy, giữ con trỏ, và lấy
     tiếp khi có mạng lại."""
 
+    actor_id = "cong-tiep-nhan"  # tác nhân của bản ghi MSG:CHANNEL_ERROR
+
     def __init__(
         self,
-        adapter: ChannelAdapter,
-        gateway: ChannelGateway,
+        adapter: UpdateSource,
+        gateway: UpdateSink,
         cursors: CursorStore,
         *,
         sleep: Callable[[float], None] = time.sleep,
@@ -103,11 +129,14 @@ class ChannelPoller:
             self._cursors.save(channel, update.update_id)
         return len(updates)
 
+    def _paused(self) -> bool:
+        return self.adapter.needs_internet and self._gateway.center.mode == OperatingMode.OFFLINE
+
     def _record_error(self, exc: Exception, failures: int) -> None:
         center = self._gateway.center
         center.ledger.append(
             actor_kind=ActorKind.SYSTEM,
-            actor_id="cong-tiep-nhan",
+            actor_id=self.actor_id,
             action="MSG:CHANNEL_ERROR",
             payload={
                 "channel": self.adapter.channel.value,
@@ -129,7 +158,7 @@ class ChannelPoller:
         total = failures = rounds = 0
         while (stop is None or not stop.is_set()) and (max_rounds is None or rounds < max_rounds):
             rounds += 1
-            if self.adapter.needs_internet and self._gateway.center.mode == OperatingMode.OFFLINE:
+            if self._paused():
                 self._sleep(OFFLINE_CHECK_S)
                 continue
             try:

@@ -46,6 +46,7 @@ from cuunan.domain.state_machine import Actor
 from cuunan.geo import pluscode
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.grid import Cell, cell_of, cells_within
+from cuunan.ledger.redact import redact_free_text
 from cuunan.service.center import NotFoundError, TeamActionError
 
 if TYPE_CHECKING:
@@ -241,6 +242,8 @@ class HouseholdService:
                 episode_id=self.episode.episode_id,
             )
             self._store_event(st)
+            if state not in REVIEW_STATES:
+                self._close_requests(household_id)
             payload: dict[str, Any] = {
                 "household_id": household_id,
                 "state": state.value,
@@ -464,6 +467,7 @@ class HouseholdService:
                 update={"closed_at": now, "closed_by": actor.actor_id}
             )
             new = self._open_episode(old.number + 1)
+            self._requests.clear()  # đề nghị thuộc đợt vừa đóng; đợt mới có đề nghị mới
             self._c.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -520,8 +524,10 @@ class HouseholdService:
     def request_check(self, household_id: str, actor: Actor, note: str = "") -> tuple[CheckRequest, bool]:
         """Ghi một đề nghị chờ người chỉ huy. Trả (đề nghị, mới tạo?); hộ đã có đề nghị đang chờ thì trả đề nghị đó.
 
-        Không tạo sự vụ, không đổi trạng thái hộ, không gửi gì ra ngoài. Giao nhiệm vụ thật là việc của F14: chỉ
-        ``chi_huy`` giao được, qua POL-004.
+        Không tạo sự vụ, không đổi trạng thái hộ, không gửi gì ra ngoài. Người chỉ huy đồng ý bằng nút "Đi kiểm tra" (F38,
+        ``create_check_incident``); từ đó giao nhiệm vụ là việc của F14: chỉ ``chi_huy`` giao được, qua POL-004. Đề nghị hết
+        việc khi hộ có sự vụ hoặc đã rõ tình trạng (``_close_requests``), nên hộ mất liên lạc lại thì đề nghị lại được.
+        Hộ đã rõ tình trạng hoặc đang có sự vụ mở: ``ValueError``, vì đề nghị đó không ai cần quyết.
         """
         with self._c.store.lock:
             self._c.check_role("household.check_request", actor, None, "đề nghị cử người kiểm tra")
@@ -529,6 +535,18 @@ class HouseholdService:
             for existing in self._requests.values():
                 if existing.household_id == household_id:
                     return existing, False
+            if (iid := self._open_incident_of(household_id)) is not None:
+                raise ValueError(
+                    f"Hộ {household_id} đang gắn với sự vụ {iid} chưa đóng: theo dõi ở sự vụ đó, không cần đề nghị thêm."
+                )
+            if self._effective(household_id, self._c.now()) not in REVIEW_STATES:
+                raise ValueError(
+                    f"Hộ {household_id} đã rõ tình trạng, không còn trong hàng rà soát. Nếu chưa chắc, ghi lại tình trạng "
+                    "của hộ rồi đề nghị."
+                )
+            note = redact_free_text(
+                note
+            )  # người chỉ huy đọc lại ghi chú này: không giữ số điện thoại, tên người
             req = CheckRequest(
                 household_id=household_id,
                 requested_by=actor.actor_id,
@@ -554,6 +572,40 @@ class HouseholdService:
     def pending_requests(self) -> list[CheckRequest]:
         with self._c.store.lock:
             return list(self._requests.values())
+
+    def _close_requests(self, household_id: str) -> None:
+        """Đề nghị của hộ hết việc. Không ghi thêm vào nhật ký: sự kiện làm nó hết việc đã có bản ghi riêng."""
+        for rid in [r.request_id for r in self._requests.values() if r.household_id == household_id]:
+            del self._requests[rid]
+
+    def waiting_checks(self, actor: Actor) -> list[dict[str, Any]]:
+        """``GET /api/households/check-requests``: đề nghị đang chờ người chỉ huy, theo thứ tự của hàng rà soát; ai đề nghị,
+        lúc nào, vì sao, và lý do hộ nằm trong hàng. Chỉ hộ thuộc xã của người xem (F26 FR-012)."""
+        self._c.check_role("household.view", actor)
+        with self._c.store.lock:
+            now = self._c.now()
+            by_household = {r.household_id: r for r in self._requests.values()}
+            homes = [self._households[hid] for hid in by_household if hid in self._households]
+            out: list[dict[str, Any]] = []
+            for h in sorted(homes, key=self._order_key):
+                if not self._c.sees_commune(actor, h.commune_code):
+                    continue
+                req = by_household[h.household_id]
+                row = self._row(h, self._effective(h.household_id, now), now, req.request_id)
+                about = row.model_dump(
+                    mode="json",
+                    include={
+                        "commune_code",
+                        "thon",
+                        "members",
+                        "flags",
+                        "state",
+                        "silent_minutes",
+                        "reason_vi",
+                    },
+                )
+                out.append({**req.model_dump(mode="json"), **about})
+            return out
 
     # ------------------------------------------------------------------ bàn trực ghi tình trạng (F38 US8)
     def open_incidents(self, household_id: str) -> list[str]:
