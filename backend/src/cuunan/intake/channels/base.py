@@ -22,6 +22,7 @@ from cuunan.intake.channels.attachments import (
     sniff,
 )
 from cuunan.intake.models import UNREADABLE_TEXT, IntakeReceipt
+from cuunan.nlp.normalize import to_nfc_clean
 from cuunan.service.images import ImageUpload
 from cuunan.store.audio import AUDIO_KEEP
 
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 ADAPTER_CHANNELS = frozenset({Channel.ZALO, Channel.TELEGRAM, Channel.SMS})
+MAX_TEXT = 10_000  # giới hạn của RawMessage.text
 _NOUN: dict[AttachmentKind, str] = {"image": "Ảnh", "voice": "Tin thoại", "file": "Tệp đính kèm"}
 
 
@@ -166,11 +168,19 @@ class ChannelGateway:
         return images, voices, notes
 
 
+def _readable(text: str) -> str:
+    """Chữ đọc được của tin, rỗng nếu không có. Nửa emoji do cổng SMS cắt tin, tin chỉ có ký tự vô hình hay tin quá dài thì
+    kho tin không nhận: báo lỗi ở đây là con trỏ đứng yên và mọi tin sau trên kênh đó không bao giờ tới bàn trực."""
+    whole = text.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+    cleaned = to_nfc_clean(whole)[:MAX_TEXT]
+    return cleaned if cleaned.strip() else ""
+
+
 def _message_text(update: ChannelUpdate, images: bool, voices: bool, notes: list[str]) -> str:
     """Văn bản của tin. Tin không có chữ thì ghi nhãn của thứ được gửi, để bàn trực đọc được; tin chỉ có ảnh để trống,
     F21 ghi nhãn của nó."""
-    if update.text.strip():
-        return update.text
+    if said := _readable(update.text):
+        return said
     parts = [
         *(["[Vị trí ghim]"] if update.pinned_location is not None else []),
         *([label("voice")] if voices else []),
