@@ -6426,7 +6426,6 @@ class CommandCenter:
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:
-                    self.store.alerts_sent.add(inc.incident_id)
                     self.ledger.append(
                         actor_kind=ActorKind.SYSTEM,
                         actor_id="giam-sat-thoi-gian",
@@ -6435,6 +6434,7 @@ class CommandCenter:
                         payload={"minutes": self.settings.p1_escalation_minutes},
                         at=now,
                     )
+                    self.store.alerts_sent.add(inc.incident_id)  # sau khi ghi được: lần ghi hỏng thì báo lại
                     self.store.emit(
                         "alert",
                         now,

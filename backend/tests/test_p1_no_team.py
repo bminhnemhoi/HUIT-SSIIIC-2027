@@ -110,6 +110,25 @@ def test_escalated_p1_is_still_proposed_when_a_commune_team_frees_up(center, com
     assert center.ledger.verify()
 
 
+def test_overdue_alert_is_raised_again_when_the_ledger_could_not_record_it(center, clock, monkeypatch):
+    """Một lần ghi nhật ký hỏng đúng lúc báo P1 quá hạn: trước đây sự vụ bị coi là đã báo và không ai được báo nữa."""
+    r = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    commit = center.ledger._commit
+
+    def disk_full(entry) -> None:
+        if entry.action == "ALERT:P1_QUA_HAN":
+            raise OSError(28, "No space left on device")
+        commit(entry)
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    with pytest.raises(OSError, match="No space"):
+        center.tick()
+    monkeypatch.undo()
+    assert center.tick() == [r.incident_id]
+    assert len(_alerts(center, r.incident_id, "P1_QUA_HAN")) == 1
+
+
 def test_escalated_p1_still_raises_the_overdue_alert(center, clock, commander):
     r = center.ingest(MSG_A, Channel.ZALO)
     _escalate(center, r.incident_id, commander)
