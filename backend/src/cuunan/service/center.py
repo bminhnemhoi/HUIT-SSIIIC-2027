@@ -4564,6 +4564,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             table = load_table(self._handover_table_path())
             chosen = table.get(target)
+            hide = bool(self.blind.hides(inc, actor.actor_id))
             # Bấm "Đã chuyển" lại cho cùng nơi nhận (bấm đúp, mạng chậm): đúng một bản ghi (AC-F12-20); trả lại thẻ đã
             # ghi. Chuyển thêm sang nơi khác là việc khác, có bản ghi riêng.
             done = next(
@@ -4576,7 +4577,7 @@ class CommandCenter:
             )
             if done is not None:
                 return (
-                    build_card(inc, table)
+                    build_card(inc, table, hide_proposal=hide)
                     .model_copy(
                         update={
                             "target": chosen.target,
@@ -4605,7 +4606,6 @@ class CommandCenter:
                 },
                 at=now,
             )
-            hide = bool(self.blind.hides(inc, actor.actor_id))
             card = build_card(inc, table, hide_proposal=hide).model_copy(
                 update={
                     "target": chosen.target,

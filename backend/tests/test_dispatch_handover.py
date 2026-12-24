@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -245,10 +246,38 @@ def test_a_machine_cannot_record_a_handover(center, settings, kind):
 def test_shipped_table_is_approved_and_lists_the_emergency_numbers():
     """Bảng ``data/reference/handover_targets.json`` được Vai A duyệt ngày 19/12/2026 nên nạp được (không bị từ chối vì
     chưa duyệt), và có đủ ba số khẩn cấp quốc gia mà thẻ chuyển giao gợi ý."""
-    from pathlib import Path
-
     from cuunan.dispatch.handover import load_table
 
     table = load_table(Path(__file__).resolve().parents[2] / "data" / "reference" / "handover_targets.json")
     assert (table.approved_by, str(table.approved_on)) == ("vai_a", "2026-12-19")
     assert {"113", "114", "115"} <= {t.call for t in table.targets}
+
+
+def test_medical_message_of_the_acceptance_criterion_with_the_shipped_table(center, settings, operator):
+    """AC-F12-20 với đúng tin trong tiêu chí và bảng đang dùng: gợi ý 115, có lời dặn ca nhẹ báo trạm y tế xã; bấm "Đã
+    chuyển" để lại đúng một bản ghi mang mã người bấm, mức không đổi, hộp thư đi không thêm gì."""
+    shipped = Path(__file__).resolve().parents[2] / "data" / "reference" / "handover_targets.json"
+    _write_table(settings, json.loads(shipped.read_text(encoding="utf-8")))
+    iid = _ingest(center, "ba e kho tho lam, can xe cap cuu gap o thon 2 Hoa Thinh")
+    before, outbox = center.incident(iid).triage, len(center.store.outbox)
+
+    card = center.handover_card(iid, operator)
+    assert (card["target"], card["call"]) == ("115", "115")
+    [suggested] = [t for t in card["targets"] if t["target"] == card["target"]]
+    assert "trạm y tế xã" in suggested["note_vi"]
+    for part in (
+        "Vị trí: ",
+        "Hòa Thịnh",
+        "Số người: ",
+        "Mức: ",
+        "cấp cứu y tế",
+        "Bằng chứng: ",
+        "Độ tin cậy: ",
+    ):
+        assert part in card["summary_vi"], part
+
+    center.record_handover(iid, "115", operator)
+    [entry] = [e for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"]
+    assert (entry.actor_kind, entry.actor_id) == (ActorKind.HUMAN, operator.actor_id)
+    assert center.incident(iid).triage == before
+    assert len(center.store.outbox) == outbox

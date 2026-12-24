@@ -123,19 +123,22 @@ Lớp kế thừa `Strict` (cấm trường lạ). Validator: `O_LAI_AN_TOAN` ph
 `single_storey` rồi `last_contact_at` tăng dần (rỗng trước). Độ phủ là số hộ `in_flood_zone` có trạng thái khác
 `CHUA_RO`, `MAT_LIEN_LAC`, chia số hộ `in_flood_zone`. Không hàm nào tạo `Incident` từ `HouseholdStatus`.
 
-### 7.2 `HandoffCard`
+### 7.2 Thẻ chuyển giao: dùng `HandoverCard` của F14
+
+F12 không có hợp đồng riêng. Thẻ là `HandoverCard` ở `backend/src/cuunan/dispatch/handover.py` (F14 data-model.md), đọc
+bằng GET và ghi nhận bằng POST `/api/incidents/{id}/handover`.
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
 | `incident_id` | chuỗi | sự vụ có thật |
-| `suggested` | danh sách mã nơi nhận | từ bảng luật cố định theo `Hazard` (research.md R12) |
-| `chosen` | mã nơi nhận | thuộc danh mục `TRAM_Y_TE_XA`, `CAP_CUU_115`, `CUU_HOA_114`, `CONG_AN_113`, `TONG_DAI_112`, `UBND_XA` |
-| `actor_id`, `actor_role` | chuỗi | chỉ tác nhân là người (`truc_xa`, `chi_huy`) |
-| `at` | thời điểm | |
+| `target`, `target_name_vi`, `call` | mã, tên, số gọi | nơi nhận bảng luật gợi ý theo `Hazard`, hoặc nơi đã ghi nhận; rỗng khi bảng không có nơi khớp |
+| `targets` | danh sách nơi nhận | mọi nơi trong bảng đã duyệt `data/reference/handover_targets.json`: `115`, `114`, `113`, `UBND_XA` |
+| `summary_vi` | chuỗi | vị trí, số người, mức, nguy hiểm, bằng chứng, độ tin cậy; bỏ mức và độ tin cậy với người chưa đánh giá độc lập |
+| `handed_over_by`, `at` | chuỗi, thời điểm | rỗng ở thẻ gợi ý; chỉ tác nhân là người (`truc_xa`, `chi_huy`) |
 
-Mã `TONG_DAI_112` thêm theo review #44 (F36). F36 (GĐ2+) dùng `chosen` để chọn đối tác; việc ánh xạ mã nơi nhận sang
-`partner_id` do hồ sơ đối tác của F36 giữ, F12 không lưu `partner_id`. Thẻ có mã không ánh xạ được thì F36 không hiện nút
-gửi điện tử, còn nút gọi vẫn hiện.
+Khi người bấm "Đã chuyển", nhật ký có một bản ghi `HANDOVER` (F02 data-model.md mục 3.1) với `target`, `handed_over_by`,
+`role`, `table_version`, `suggested`, `note` đã che số. Khóa idempotency là (sự vụ, `target`): bấm lại cùng nơi nhận, kể cả
+người khác bấm, thì trả lại thẻ đã ghi. Không đổi trạng thái hay mức sự vụ, và không thêm gì vào hộp thư đi.
 
-Ghi một `DecisionLogEntry` với `action = "HANDOFF:GHI_NHAN"` và payload gồm `incident_id`, `chosen`. Khóa idempotency
-là (`incident_id`, `chosen`, `actor_id`). Không đổi trạng thái hay mức sự vụ, và không thêm gì vào hộp thư đi.
+F36 (GĐ2+) gọi trường này là `HandoffCard.chosen`; khi làm F36 thì đọc `target`. Bảng đã duyệt chưa có tổng đài 112 và
+trạm y tế xã (trạm y tế xã nằm ở lời dặn của dòng 115); thêm dòng là việc của người duyệt bảng.

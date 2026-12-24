@@ -388,7 +388,7 @@ nạp 2.000 sự vụ ở nhịp phát lại 60x rồi đo độ trễ tương t
 | Vào | `DecisionLogEntry` | `seq`, `at`, `actor_kind`, `actor_id`, `action`, `payload`, `hash`, `prev_hash` | Chuỗi băm kiểm ở F02 |
 | Vào | Sự kiện luồng; sự kiện chào phiên từ GĐ1 (mới) | số thứ tự, loại, dữ liệu; mã phiên, số thứ tự cuối | Số thứ tự tăng ngặt trong một phiên chạy của máy chủ |
 | Vào (GĐ1) | `HouseholdStatus` (mới) | hộ, trạng thái, nguồn, hạn hiệu lực, đặc điểm xếp hàng | Trạng thái "Ở lại, an toàn" phải có hạn; quá hạn thành "Mất liên lạc" |
-| Ra (GĐ1) | `HandoffCard` (mới) và `DecisionLogEntry` | sự vụ, nơi nhận, mã người, thời điểm | Chỉ tác nhân là người; nơi nhận thuộc danh mục cố định |
+| Ra (GĐ1) | `HandoverCard` (mới) của F14 và `DecisionLogEntry` | sự vụ, nơi nhận, mã người, thời điểm | Chỉ tác nhân là người; nơi nhận thuộc danh mục cố định |
 
 ## Trạng thái nghiệp vụ chạm tới
 
@@ -436,7 +436,7 @@ Tính năng không dùng LLM.
 |---|---|---|---|---|
 | Duyệt ca chờ, đổi mức, hạ P1, gọi lại, ghim vị trí (thuộc F13) | `truc_xa`, `chi_huy` | lệnh của người; đồ thị duyệt dừng chờ người (F13) | POL-001, POL-005 | do F13 ghi |
 | Phê duyệt phương án điều động (thuộc F14) | `chi_huy` | trước khi gửi thẻ nhiệm vụ (F14) | POL-004 | do F14 ghi |
-| Ghi nhận đã chuyển giao sự vụ cho cơ quan khác (GĐ1, AC-F12-20) | chính người trực bấm (`truc_xa`, `chi_huy`) | không có: hệ thống không gửi gì ra ngoài, người trực tự gọi | chưa có; F18 đặt mã luật kiểm vai trò ở GĐ1 | một bản ghi `HANDOFF:GHI_NHAN` (mới) mang mã người |
+| Ghi nhận đã chuyển giao sự vụ cho cơ quan khác (GĐ1, AC-F12-20) | chính người trực bấm (`truc_xa`, `chi_huy`) | không có: hệ thống không gửi gì ra ngoài, người trực tự gọi | chưa có; F18 đặt mã luật kiểm vai trò ở GĐ1 | một bản ghi `HANDOVER` (của F14) mang mã người |
 | Cử người đi kiểm tra một hộ trong hàng rà soát (GĐ1, AC-F12-18) | `chi_huy` | đề nghị chờ người chỉ huy quyết, rồi đi theo luồng giao nhiệm vụ của F14, F15 | POL-004 | do F14 ghi |
 
 ## Hành vi theo chế độ vận hành
@@ -609,7 +609,7 @@ Quy tắc chung của mục:
 | AC-F12-17 | Chưa | — | T039, T040, T041, T042 |
 | AC-F12-18 | Chưa | — | T043, T044, T045, T046, T047, T048 |
 | AC-F12-19 | Chưa | — | T043, T044, T045, T046, T047, T048 |
-| AC-F12-20 | Chưa | — | T049, T050, T051, T052 |
+| AC-F12-20 | Một phần | 24/12/2026: phần máy chủ xong, dùng lệnh chuyển giao của F14 `backend/src/cuunan/dispatch/handover.py`; gợi ý 115 với đúng tin của tiêu chí, một bản ghi `HANDOVER` kể cả khi bấm hai lần, mức không đổi, không gửi gì `backend/tests/test_dispatch_handover.py`. Trạm y tế xã nằm ở lời dặn của dòng 115, chưa là nơi nhận riêng. Thẻ trên màn hình chưa có | T050, T052 |
 | AC-F12-21 | Một phần | J/K, mũi tên trong hàng đợi, "/" và G `web/src/components/console/desk-view.tsx:74-88`; Esc hủy ghim `web/src/components/console/desk-view.tsx:66-70`; bỏ qua khi đang ở ô nhập `web/src/components/console/desk-view.tsx:71-72`; chưa có bảng phím tắt "?", chưa có kiểm thử | T061, T063 |
 | AC-F12-22 | Một phần | Hàng đợi có vai danh sách và tên đọc được `web/src/components/console/queue.tsx:183-185`; nút lọc mức có trạng thái bấm `web/src/components/console/queue.tsx:128-136`; chưa quét tự động, chưa kiểm tương phản và nhãn chữ trên bản đồ | T062, T056 |
 | AC-F12-23 | Chưa | Hàng đợi vẽ mọi dòng mỗi lần cập nhật `web/src/components/console/queue.tsx:209`; chưa đo với tải lớn | T064, T065, T066 |
