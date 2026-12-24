@@ -24,7 +24,7 @@ const CASES: { priority: string; text: string }[] = [
   },
   {
     priority: "P2",
-    text: "Cập nhật từ nhóm tình nguyện: khu vực Hòa Thắng, Phú Hòa cũ nước đang lên nhanh, nhiều nhà đã vô nước. Bà con dọn đồ lên cao, sạc đầy điện thoại, chuẩn bị đèn pin.",
+    text: "Nhà tôi ở xã Hòa Thắng, Phú Hòa cũ nước vào nhà ngang đầu gối, đang lên. Có mẹ 82 tuổi cần đưa đi chỗ khô.",
   },
   {
     priority: "P3",

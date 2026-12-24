@@ -276,10 +276,10 @@ test("khung ca nuoc: quan dao", async ({ page }) => {
       );
       return {
         zoom: m.getZoom(),
-        landShapes: m.queryRenderedFeatures({ layers: ["vn-provinces-land"] }).length,
-        lineShapes: m.queryRenderedFeatures({ layers: ["vn-provinces-line"] }).length,
-        landOpacity: evalAt(m.getPaintProperty("vn-provinces-land", "fill-opacity"), m.getZoom()),
-        lineOpacity: evalAt(m.getPaintProperty("vn-provinces-line", "line-opacity"), m.getZoom()),
+        landShapes: m.queryRenderedFeatures({ layers: ["vn-islands-land"] }).length,
+        lineShapes: m.queryRenderedFeatures({ layers: ["vn-islands-line"] }).length,
+        landOpacity: evalAt(m.getPaintProperty("vn-islands-land", "fill-opacity"), m.getZoom()),
+        lineOpacity: evalAt(m.getPaintProperty("vn-islands-line", "line-opacity"), m.getZoom()),
         labelFound: Boolean(labelEl),
         labelOpacity: labelEl ? Number.parseFloat(getComputedStyle(labelEl).opacity) : null,
         labelShow: labelEl?.dataset.show ?? null,
@@ -296,9 +296,6 @@ test("khung ca nuoc: quan dao", async ({ page }) => {
   expect(hoangSa.landShapes + hoangSa.lineShapes, "Không có hình đất/đường tỉnh quanh Hoàng Sa").toBeGreaterThan(0);
   expect(truongSa.landShapes + truongSa.lineShapes, "Không có hình đất/đường tỉnh quanh Trường Sa").toBeGreaterThan(0);
 
-  // T032 chưa làm: ở mức phóng 9 nhãn hai quần đảo vẫn hiện (đo được độ mờ 1), nhưng HÌNH đất/đường tỉnh đã mờ hẳn
-  // về 0 (fadeOut 6,8 → 8 ở incident-map.tsx:274-289), nên vế đòi hình còn hiện khi xem đảo vẫn đỏ.
-  test.fail(true, "chờ T032: hình đất/đường tỉnh quanh Hoàng Sa/Trường Sa mờ hết ở mức phóng 9");
   expect(hoangSa.landOpacity ?? 0, `Độ mờ hình Hoàng Sa: ${hoangSa.landOpacity}`).toBeGreaterThan(0);
   expect(hoangSa.lineOpacity ?? 0, `Độ mờ đường tỉnh Hoàng Sa: ${hoangSa.lineOpacity}`).toBeGreaterThan(0);
   expect(hoangSa.labelOpacity ?? 0, `Độ mờ nhãn Hoàng Sa: ${hoangSa.labelOpacity}`).toBeGreaterThan(0);
@@ -348,9 +345,6 @@ test("khung ca nuoc: lop ranh gioi", async ({ page }) => {
   console.log(`khung ca nuoc: lop ranh gioi — ${JSON.stringify(ids)}`);
   expect(ids.basemapLayers, "Không có lớp nền nào để kiểm").toBeGreaterThan(0);
 
-  // T032 chưa làm: nền vẫn vẽ ranh giới quốc gia/hành chính, tên biển và địa danh đảo
-  // (incident-map.tsx:236-238 chỉ đổi khoảng phóng, không tắt lớp).
-  test.fail(true, "chờ T032: tắt lớp ranh giới, nhãn tên biển và địa danh đảo của nền");
   expect(ids.forbidden, `Lớp nền còn lại: ${ids.forbidden.join(", ")}`).toEqual([]);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
