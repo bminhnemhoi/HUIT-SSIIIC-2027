@@ -17,6 +17,7 @@ from cuunan.domain.enums import ActorKind, IncidentState, Priority
 from cuunan.domain.models import ExtractedRequest, Incident, NeedsReviewItem, NeedsReviewReason, new_id
 from cuunan.domain.state_machine import SYSTEM, Actor
 from cuunan.extraction.asr import NOT_READY_VI
+from cuunan.extraction.rules import life_danger
 from cuunan.fusion.dedup import rebuild_from_requests
 from cuunan.fusion.evidence import evidence_for_report, refresh_zone_evidence
 from cuunan.service.console_detail import mask_phones
@@ -139,6 +140,26 @@ class NeedsReviewService:
         items = self._c.store.needs_review.values()
         return next((i for i in items if i.msg_id == msg_id and i.status == "mo"), None)
 
+    def _reopen(self, item: NeedsReviewItem) -> None:
+        c = self._c
+        item.status = "mo"
+        item.incident_id = c.store.msg_to_incident.get(item.msg_id, item.incident_id)
+        c.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="supervisor",
+            action="NEEDS_REVIEW:THEM",
+            incident_id=item.incident_id,
+            payload={
+                "item_id": item.item_id,
+                "msg_id": item.msg_id,
+                "reason": item.reason,
+                "attempts": item.attempts,
+            },
+            at=c.now(),
+        )
+        if (inc := c.store.incidents.get(item.incident_id or "")) is not None:
+            c._emit(inc)
+
     def close_for(self, inc: Incident) -> None:
         """Người trực đã duyệt sự vụ, hoặc sự vụ đã đóng: các mục của nó không còn chờ ai."""
         for msg_id in inc.report_ids:
@@ -210,6 +231,7 @@ class NeedsReviewService:
             if c.automation.stopped:
                 raise ValueError("Đang dừng tự động hóa: không gọi mô hình, chưa chạy lại được.")
             self._running.add(item_id)
+            before = msg.text if (msg := c.store.messages.get(item.msg_id)) else ""
             boot, graph = c.store.boot_id, c.intake_graph
             config: RunnableConfig = {"configurable": {"thread_id": f"msg:{item.msg_id}:{new_id('r')}"}}
         try:
@@ -218,6 +240,9 @@ class NeedsReviewService:
                 if c.store.boot_id != boot:
                     raise IntakeSupersededError(INTAKE_SUPERSEDED_VI)
                 if item.status != "mo":  # sự vụ vừa được duyệt hay đóng trong lúc mô hình chạy
+                    said = c.store.messages[item.msg_id].text
+                    if said != before and life_danger(said):  # người đó chưa biết tin thoại nói gì (F20)
+                        self._reopen(item)
                     raise ValueError("Mục này đã được chạy lại hoặc đã đóng.")
                 item.rerun_by, item.status = actor.actor_id, "da_chay_lai"
                 try:

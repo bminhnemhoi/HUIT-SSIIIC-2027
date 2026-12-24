@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-from cuunan.domain.enums import Channel, Hazard, Priority, ResultSource, Vulnerable
+from cuunan.domain.enums import Channel, Hazard, IncidentState, Priority, ResultSource, Vulnerable
 from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.extraction import rules
 from cuunan.extraction.asr import AsrTooLongError, AsrUnavailableError, RawSegment
@@ -23,6 +24,7 @@ from cuunan.extraction.transcript import read_turns
 from cuunan.nlp.normalize import normalize_for_match
 from cuunan.replay.scenario import Scenario, ScenarioMessage, load_scenario
 from cuunan.service import CommandCenter
+from cuunan.service.center import ReviewDecision
 from tests.asr_tools import HELP_VOICE, drain, entries, said, send, tone, use_fake
 from tests.durable_tools import durable, kill
 
@@ -539,6 +541,50 @@ def test_only_the_first_of_several_voice_notes_is_heard(center, operator):
     center.needs_review.rerun(item["item_id"], operator)
     (again,) = center.needs_review.rows("x")
     assert again["reason"] == "khong_nghe_ra", "chạy lại không làm mất tin thoại thứ hai mà chưa ai nghe"
+
+
+@pytest.mark.parametrize(
+    ("heard", "waiting"),
+    [(HELP_VOICE, 1), ("nhà tui ở xã Hòa Thịnh, xin ít gạo", 0)],
+    ids=["nguy-hiem", "xin-gao"],
+)
+@pytest.mark.parametrize("how", ["bac_bo", "gop"])
+def test_danger_heard_after_the_incident_was_closed_goes_back_to_a_person(
+    center, operator, heard, waiting, how
+):
+    """Người trực đóng hay gộp sự vụ trong lúc máy đang nghe lại: họ chưa biết tin thoại nói gì, nên lời báo nguy hiểm
+    nghe được sau đó phải trở lại hàng "Cần người xem", không mất cùng lần chạy lại."""
+    ref = center.audio.put(tone(15), "audio/wav", center.now() + timedelta(days=30))
+    msg_id = center.accept(
+        "nhà ở xã Hòa Thịnh, 3 người", Channel.TELEGRAM, contact_ref="pii://account/a", audio_refs=[ref]
+    ).msg_id
+    drain(center)
+    incident_id = center.store.msg_to_incident[msg_id]
+    (item,) = center.needs_review.rows("x")
+    engine = use_fake(center, {tone(15): said(heard)})
+    engine.gate = threading.Event()
+    with ThreadPoolExecutor(1) as pool:
+        rerun = pool.submit(center.needs_review.rerun, item["item_id"], operator)
+        while not engine.calls:
+            time.sleep(0.01)
+        if how == "gop":
+            other = center.ingest("nhà ở xã Sơn Thành, nước vô sân, 2 người", Channel.WEB).incident_id
+            center.merge_incidents(other, incident_id, "cùng một nhà", operator)
+        else:
+            decision = ReviewDecision(action="bac_bo", reason="không liên lạc được")
+            center.review(incident_id, decision, operator)
+            assert center.incident(incident_id).state == IncidentState.REJECTED
+        engine.gate.set()
+        with pytest.raises(ValueError):
+            rerun.result(20)
+    rows = center.needs_review.rows("x")
+    assert len(rows) == waiting
+    if waiting:
+        assert "nước lên tới cổ" in rows[0]["text_redacted"]
+        center.needs_review.rerun(rows[0]["item_id"], operator)  # bấm lại thì sự vụ đang giữ tin nhận lời này
+        triage = _incident(center, msg_id).triage
+        assert triage is not None
+        assert triage.category == Priority.P1
 
 
 def test_low_asr_confidence_keeps_life_rule_and_p1(settings, clock):
