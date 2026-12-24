@@ -1116,7 +1116,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if (_CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(unaccented)) and not laid_up(t):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    scenes = read_scenes(orig, t, _happening_now)
+    scenes = read_scenes(orig, t, _happening_now, hazards)
     if Scene.BI_DE in scenes:
         _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
     if scenes & {Scene.LAT_GHE, Scene.TROI_VE}:

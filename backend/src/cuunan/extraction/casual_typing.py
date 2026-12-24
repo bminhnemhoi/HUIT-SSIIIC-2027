@@ -34,7 +34,6 @@ _SYLLABLE = re.compile(
     r"|uoi|uou|uya|uyu|ieu|yeu|oai|oao|oay|oeo|uay|ai|ao|au|ay|eo|eu|ia|iu|oa|oe|oi|ua|ue|ui|uo|uu|uy|a|e|i|o|u|y)"
 )
 _WORD = re.compile(r"[^\W\d_]{4,}")
-_CHUNK = re.compile(r"\S+")
 # Địa chỉ mạng, thư điện tử, thẻ, tên tài khoản: không phải lời kể
 _NOT_SPEECH = re.compile(r"^[#@]|https?:|www\.|@|\.(?:com|vn|net|org|info|me|gov)\b|/\S*/", re.IGNORECASE)
 _STRETCHED = re.compile(r"(\w)\1{2,}")
@@ -110,16 +109,31 @@ def _expand(text: str) -> str:
     return _WITH_J.sub(_without_j, text) if "j" in text or "J" in text else text
 
 
+def _chunk_around(text: str, start: int, end: int) -> str:
+    """Cụm không có dấu cách chứa đoạn ``start:end``: để nhận ra địa chỉ mạng, thẻ và tên tài khoản."""
+    while start > 0 and not text[start - 1].isspace():
+        start -= 1
+    while end < len(text) and not text[end].isspace():
+        end += 1
+    return text[start:end]
+
+
 def spell_out(text: str) -> tuple[str, bool]:
     """(tin đã viết lại chữ tắt và tách chữ dính, còn chữ dính nào có cụm kêu cứu mà không tách chắc được không)"""
     text = _expand(text)
     unread = False
+    syllables: set[str] = set()  # từ đã xem là một tiếng thường: tin dài lặp từ nhiều
 
     def split_word(m: re.Match[str]) -> str:
         nonlocal unread
         word = m.group()
+        if word in syllables:
+            return word
         plain = fold(word)
         if len(plain) != len(word) or _SYLLABLE.fullmatch(plain):
+            syllables.add(word)
+            return word
+        if _NOT_SPEECH.search(_chunk_around(text, m.start(), m.end())):
             return word
         ways = _pieces(plain)
         if not ways:  # "cuuuvoiii": bỏ chữ kéo dài rồi thử lại, không giữ dấu
@@ -132,8 +146,4 @@ def spell_out(text: str) -> tuple[str, bool]:
         unread = unread or bool(_CRY.search(plain))
         return word
 
-    def split_chunk(m: re.Match[str]) -> str:
-        chunk = m.group()
-        return chunk if len(chunk) < 4 or _NOT_SPEECH.search(chunk) else _WORD.sub(split_word, chunk)
-
-    return _CHUNK.sub(split_chunk, text), unread
+    return _WORD.sub(split_word, text), unread

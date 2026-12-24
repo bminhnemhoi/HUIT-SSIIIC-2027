@@ -22,6 +22,9 @@ LAT_GHE = [
     "Thúng chai úp rồi, anh em tui đang vịn vành thúng, ra cứu với",
     "Đò ngang bị sóng đánh lật, khách đang bơi lóp ngóp giữa sông",
     "Vỏ lãi lật úp, vợ chồng Tư níu được cái phao, nước chảy xiết lắm",
+    "Thuyền của bác Sáu úp sấp ngoài cửa biển, bác với đứa cháu leo lên bụng thuyền ngồi chờ",
+    "Ghe tụi em lủng chìm rồi, 4 đứa đang ôm chung 1 cái can",
+    "Xuồng ba lá chìm, vợ tui biết bơi mà thằng nhỏ thì không, đang lội giữ nó",
     "Bè chuối của mấy đứa nhỏ tan ra, tụi nó đang ôm từng khúc cây chuối",
 ]
 BI_DE = [
@@ -31,6 +34,20 @@ BI_DE = [
     "Chân chị Lan kẹt dưới tấm bê tông, tụi em khiêng không nổi",
     "Cẩn thận nha mọi người, cột ngã trúng chân ba em, gọi xe giùm",
     "Nguy cơ cao lắm, tường đè lên người ba em, gọi y tế giùm",
+    "Kẹt cái chân trong khe tường sập, đau quá, ai tới cạy giùm",
+    "2 vợ chồng già bị bức vách ngã đè, còn nghe tiếng rên",
+    "Cái cột điện gãy ngang, thằng em em nằm phía dưới, kêu không thưa",
+    "Cột điện ngã trúng bác Tư bảo vệ, bất động rồi",
+    "Tường sập đè lên 2 người thợ hồ, mọi người đang đào",
+    "Mái tôn rớt trúng mấy đứa nhỏ",
+    "Cây đổ trúng mấy anh em đang chạy",
+    "Cột ngã trúng tụi em, chân chảy máu",
+    "Vách ngã đè tụi nó rồi",
+    "Tường đổ đè cả nhà em",
+    "Cột đổ trúng 3 người",
+    "Cây ngã trúng tôi, không đứng dậy được",
+    "Tủ đổ đè lên tui, nhấc không nổi",
+    "Tường sập trúng nhiều công nhân",
     "Cái tủ thờ đổ chụp lên thằng bé, nó khóc bên trong",
     "Cây dừa bật gốc ngã ngang người anh dân quân, máu ra nhiều",
 ]
@@ -41,6 +58,8 @@ TROI_VE = [
     "Hai mẹ con đi xe máy bị lũ đẩy xuống mương, chưa lên được",
     "Nước hút ông cụ về phía cửa xả đập, cứu với",
     "Em bé đang chơi thì nước dâng, lũ đưa nó đi về phía cầu",
+    "Có người trôi ngang nhà em, còn sống, kêu cứu",
+    "Dòng nước đang lôi ông Tám ra phía đập tràn",
     "Con tôi bị cuốn rồi, cứu với",
     "Em trai tui bơi không lại dòng, trôi tuốt ra ngoài sông lớn",
 ]
@@ -76,6 +95,19 @@ VO_HAI = [
     # nước đưa đi
     "Đôi dép của em bị nước cuốn về phía cống",
     "Em bị cuốn rồi vào phim này luôn",
+    "Em bé kẹp tay vào cửa tủ khóc chút xíu, giờ nín rồi",
+    "Kẹt tay trong túi áo mưa, buồn cười ghê",
+    "Bác Sáu úp thuyền lên bờ rồi, cả nhà lên trường ngủ",
+    "Mẹ em đứng dưới gốc cây dừa chờ xe trường học",
+    "Có người trời sáng mới về, đường chưa ngập",
+    "Củi khô trôi về phía cống nhiều lắm, bà con ra vớt",
+    "Ông Tám đi ra phía đập tràn coi nước rồi về",
+    "Cây đổ trúng mấy chiếc xe ngoài sân",
+    "Tủ đổ đè túi gạo thôi, người không sao",
+    "Tủ đổ đè túi đồ nghề",
+    "Cây ngã trúng tối qua, sáng dọn rồi",
+    "Vách ngã đè mấy bao lúa",
+    "Cột ngã đè cả nhà kho",
     "Rác trôi theo dòng về phía chân cầu, nghẹt hết cống",
     "Nước đẩy lục bình về phía cầu, ghe đi không được",
     "Anh em đẩy xe qua cầu, nước mới tới mắt cá",
@@ -122,6 +154,23 @@ def test_lookalikes_of_a_described_danger_are_not(text):
 def test_past_conditional_and_denied_scenes_are_not_now(text):
     assert not _in_danger(text), analyse(text).hits
     assert not _in_danger(_bare(text)), analyse(_bare(text)).hits
+
+
+def test_accents_tell_a_bag_from_a_person():
+    """Có dấu thì "túi" không phải "tui"; không dấu thì đọc theo nghĩa nặng hơn."""
+    assert not _in_danger("Tủ đổ đè túi, bể cái điện thoại")
+    assert _in_danger("Tủ đổ đè tui, bể cái điện thoại")
+    assert _in_danger("Tu do de tui, be cai dien thoai")
+
+
+def test_scenes_already_known_from_other_rules_are_not_read_again():
+    """``known`` chỉ để đỡ thời gian: cảnh đã cho ra đúng hai dấu hiệu đó rồi thì không dò lại, kết quả không đổi."""
+    text = _nfc_lower("Ghe lật giữa sông, ba người bám mạn ghe trôi về phía chân cầu")
+    folded = normalize_for_match(text)
+    assert scenes.read_scenes(text, folded, _happening_now) == {scenes.Scene.LAT_GHE}
+    known = {Hazard.NUOC_DANG, Hazard.MAC_KET}
+    assert scenes.read_scenes(text, folded, _happening_now, known) == set()
+    assert known <= set(analyse(text).hazards)
 
 
 def test_the_cheap_check_never_hides_a_scene():
