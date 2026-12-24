@@ -29,7 +29,7 @@ from cuunan.extraction.closed import (
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_crisis
 from cuunan.extraction.needs import read_needs
-from cuunan.extraction.scenes import FLOCK, Scene, laid_up, read_scenes, without_warnings
+from cuunan.extraction.scenes import FLOCK, Scene, half_told, laid_up, read_scenes, without_warnings
 from cuunan.extraction.scenes import NOT_SUBJECT as _NOT_SUBJECT
 from cuunan.extraction.scenes import PERSON as _PERSON
 from cuunan.extraction.scenes import PERSON_MODS as _PERSON_MODS
@@ -1292,7 +1292,9 @@ class RuleFindings:
     partly_safe: bool = False
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help"
     life_threat_stated: bool = False  # tin nói thẳng có người nguy hiểm tính mạng, sắp chết (life_threat.py)
-    life_threat_unclear: bool = False  # có nhắc nguy hiểm tính mạng, chưa rõ có thật không
+    life_threat_unclear: bool = (
+        False  # nhắc nguy hiểm tính mạng, hoặc kể cảnh nguy hiểm theo cách luật chưa biết
+    )
     contact_lost: bool = False
     is_reshare: bool = False
     sheltering_upstairs: bool = False  # còn người trú trên gác, lầu, tra trong nhà ngập
@@ -1449,6 +1451,14 @@ def analyse(text: str) -> RuleFindings:
     f.needs_care, f.needs_moving, f.cut_off = needs.care, needs.moving, needs.cut_off
     _read_situation(f, orig)
     _read_done(f, orig, t_safe)
+    if (
+        not f.life_threat_stated
+        and not f.says_already_safe
+        and not {Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE} & set(f.hazards)  # đã có dấu hiệu nặng hơn
+        and half_told(orig, t, _happening_now)
+    ):
+        f.life_threat_unclear = True
+        f.hits.append("canh:ke_do")
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f

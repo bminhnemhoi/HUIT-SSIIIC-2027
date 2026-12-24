@@ -71,7 +71,7 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 | Mã | Khi nào |
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
-| `R_NGUY_HIEM_CHUA_RO` | Tin có nhắc nguy hiểm tính mạng hay cái chết nhưng chưa rõ có thật hay đang xảy ra không (`life_threat_unclear`): `CHO_NGUOI_DUYET`, không bao giờ tự thành P3. Tên không mang tiền tố `R_TINH_MANG` vì tiền tố đó là căn cứ của P1 |
+| `R_NGUY_HIEM_CHUA_RO` | Tin có nhắc nguy hiểm tính mạng hay cái chết nhưng chưa rõ có thật hay đang xảy ra không, hoặc kể ghe chìm, vật nặng đổ, nước cuốn có người ở đó theo cách nói luật chưa biết (từ `rules-2026.12.24.3`) (`life_threat_unclear`): `CHO_NGUOI_DUYET`, không bao giờ tự thành P3. Tên không mang tiền tố `R_TINH_MANG` vì tiền tố đó là căn cứ của P1 |
 | `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
 | `R_DIEM_TRANH_TRU` | Người trong mọi tin còn hiệu lực đang ở điểm tránh trú, nước chưa vào hoặc còn tầng trên (`at_shelter`, `extraction/situation.py`): P3 để lo tiếp tế, P2 nếu có sàn P2 (cần thuốc hay y tế, nước tới gần). Không áp các luật "người yếu trong vùng nước" |
 | `R_THONG_BAO_CHUNG` | Thông báo chung, báo đường, cảnh báo, không nêu người hay nhà nào đang cần giúp (`general_notice`): P3. Không áp các luật "người yếu trong vùng nước" |

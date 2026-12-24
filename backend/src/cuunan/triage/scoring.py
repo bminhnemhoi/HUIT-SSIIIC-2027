@@ -491,7 +491,7 @@ def triage(
     elif any(r.life_threat_unclear for r in i.requests):
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(LIFE_UNCLEAR_RULE)
-        why_abstain = "tin có nhắc nguy hiểm tính mạng nhưng chưa rõ có thật hay đang xảy ra không, cần gọi lại hỏi ngay"
+        why_abstain = "tin nhắc tới hoặc kể một chuyện có thể nguy hiểm tính mạng nhưng chưa rõ có thật hay đang xảy ra không, cần gọi lại hỏi ngay"
     elif safe_only and not guessed:
         # người già, trẻ sơ sinh, người bệnh đã tới chỗ an toàn mà còn thiếu thuốc, sữa: vẫn phải có người ghé, không để
         # chìm cuối hàng P3

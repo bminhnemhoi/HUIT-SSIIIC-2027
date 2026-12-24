@@ -73,7 +73,8 @@ cờ `--warm-cache` hiện không cần (và không có tác dụng, T047).
 | Digest | `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`, Ollama 0.40.21 |
 | Ngày làm nóng, máy | 11/12/2026, laptop demo (Vai E, PR #62, gộp ở `1914888`) |
 | Số mục trong tệp | 77 (77 lời gọi `live`, 0 lỗi, tổng 2 phút 17 giây) [Đã đo: PR #62] |
-| Thời gian một tin `live` [Đã đo: …] | (điền ở T020) |
+| Thời gian một tin `live` | 4.912 ms (tin của AC-F07-09) và 1.255 ms (tin có dấu), gửi qua form ngày 11/12/2026, cùng mô hình [Đã đo: `eval/results/2026-12-11-mo-hinh-cuc-bo.md`, bản mã `1914888`]. Khi làm nóng bộ đệm: 2 phút 17 giây cho 77 tin, trung bình khoảng 1,8 giây một tin (tính từ hàng trên) |
+| Bàn trực trong lúc mô hình trả lời | Hàng đợi trả lời chậm nhất 10 ms và 3 ms trong lúc hai tin đang xử lý [Đã đo: cùng tệp]. Đây là phép đo gián tiếp qua API, không phải bấm giờ trên màn hình. Tệp không ghi máy nào đã chạy, nên T020 chờ Vai E xác nhận đó là laptop demo hoặc chạy lại |
 
 **Phương án đã cân nhắc**: làm nóng bằng mô hình đám mây: vi phạm điều kiện chỉ dùng mô hình cục bộ cho demo OFFLINE và
 không trung thực về mô hình chạy trực tiếp.
