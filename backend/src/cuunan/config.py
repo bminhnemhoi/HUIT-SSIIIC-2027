@@ -192,6 +192,8 @@ class Settings(BaseSettings):
     asr_max_bytes: int = Field(
         default=10_000_000, gt=0
     )  # [Mục tiêu]; lớn hơn thì giữ âm thanh, chờ người nghe
+    # Nghe một tin lâu hơn mức này là bộ nhận dạng treo: tin đó và các tin sau chờ người nghe. [Mục tiêu]
+    asr_timeout_s: float = Field(default=300, gt=0)
     # Đoạn có độ tin cậy dưới ngưỡng này thì trường đọc từ nó mang cờ "đọc lại". [Mục tiêu], chọn lại trên phần chọn của
     # tập ghi âm (F20 research R4). Chỉ gắn cờ, không bao giờ đổi mức.
     asr_reread_below: float = Field(default=0.6, ge=0, le=1)

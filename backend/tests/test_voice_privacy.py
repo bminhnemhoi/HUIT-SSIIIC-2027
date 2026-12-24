@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import threading
+import time
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -257,3 +259,19 @@ def test_purge_survives_restart(settings, clock, admin):
     with pytest.raises(AudioPurgedError):
         second.audio.get(ref)
     assert second.voice.purge(msg_id, "rut_dong_y", None, admin) is False
+
+
+def test_words_heard_while_the_audio_is_being_purged_are_not_cached(center, admin):
+    """Người gửi rút đồng ý lúc máy đang nghe: bản phiên âm chưa che số không được ở lại bộ đệm."""
+    engine = use_fake(center, {tone(6): CALL})
+    engine.gate = threading.Event()
+    msg_id = center.ingest_audio(tone(6), "audio/wav").receipt.msg_id
+    listening = threading.Thread(target=drain, args=(center,))
+    listening.start()
+    while not engine.calls:
+        time.sleep(0.01)
+    assert center.voice.purge(msg_id, "rut_dong_y", None, admin) is True
+    engine.gate.set()
+    listening.join(20)
+    assert center.store.transcripts[msg_id].text, "chữ của tin được giữ, đã che số"
+    assert center.asr.status()["cache_entries"] == 0

@@ -11,7 +11,8 @@ thay bằng đăng nhập theo kế hoạch chung. Thông báo lỗi viết ti�
 thân yêu cầu thay cho `multipart/form-data`, vì `python-multipart` chưa có trong bộ phụ thuộc và một tệp thì không cần nó.
 
 - **Vào**: thân yêu cầu là byte âm thanh, `Content-Type` là kiểu tệp (`audio/wav`, `audio/ogg`, `audio/mpeg`, `audio/mp4`,
-  `audio/webm`, `audio/flac`, `audio/aac`, `audio/amr`). Kiểu thật đọc từ nội dung; nội dung không nhận ra thì theo kiểu khai.
+  `audio/webm`, `audio/flac`, `audio/aac`, `audio/amr`). Kiểu thật đọc từ nội dung; nội dung không nhận ra thì theo kiểu khai
+  (webm, mp4, flac nhận ra được dù khai sai hay không khai).
   Tiêu đề tùy chọn: `X-Sender-Kind` (mặc định `khong_ro`), `X-Sender-Phone` (chỉ vào kho dữ liệu cá nhân), `Idempotency-Key`
   (8 đến 128 ký tự, như `POST /api/messages`). Không nhận số điện thoại hay loại người gửi ở địa chỉ, vì nhật ký truy cập ghi
   địa chỉ. Không có `received_at`: giờ nhận là giờ của máy chủ.
@@ -22,7 +23,8 @@ thân yêu cầu thay cho `multipart/form-data`, vì `python-multipart` chưa c�
   chờ người nghe (chưa bật nhận dạng, không giữ được âm thanh); khi đó `ask_text_vi` là mẫu `XIN_NHAN_CHU` đã duyệt, vì trang
   web không có đường gửi tin về sau. Tin được ghi nhận trước khi phiên âm; bản phiên âm gắn vào đúng tin đó, không tạo tin thứ
   hai, và bàn trực thấy nó khi sự vụ hiện ra qua sự kiện `incident.upserted`.
-- **Lỗi**: tệp quá cỡ hoặc sai kiểu vẫn được ghi nhận (AC-F20-10). Trả `422` khi không có byte âm thanh nào ("Thiếu tệp âm thanh")
+- **Lỗi**: tệp quá cỡ hoặc sai kiểu vẫn được ghi nhận (AC-F20-10). Đĩa đầy: tin vẫn được nhận, âm thanh ở trong bộ nhớ tới khi
+  ghi được; tắt máy trước lúc đó thì mất âm thanh và tin mang lý do "Không nhận được tệp tin thoại". Trả `422` khi không có byte âm thanh nào ("Thiếu tệp âm thanh")
   hoặc tiêu đề tùy chọn sai dạng.
 - **Nhật ký**: `MSG:RECEIVED` (`has_audio: true`), `TRANSCRIBE`, `EXTRACT`; không giữ được âm thanh thì thêm
   `MSG:ATTACHMENT_REJECTED` và không có `TRANSCRIBE`.
@@ -63,8 +65,8 @@ Mỗi phần tử `requests[]` (`backend/src/cuunan/service/views.py:50-67`) th�
 {"asr": {"engine": "faster_whisper", "model_version": "...", "ready": true, "cache_entries": 12, "reason": null, "note": null}}
 ```
 
-`engine: "none"` khi chưa cấu hình. `ready: false` khi chưa cấu hình, thiếu gói, thiếu mô hình hay mô hình không nạp được: `reason`
-cho người vận hành biết thiếu gì (không có đường dẫn trên máy chủ), `note` là câu bàn trực hiện: "Chưa bật nhận dạng giọng nói,
+`engine: "none"` khi chưa cấu hình. `ready: false` khi chưa cấu hình, thiếu gói, thiếu mô hình, mô hình không nạp được, hay đang
+nghe một tin quá `asr_timeout_s` (300 giây [Mục tiêu]) mà chưa trả lời: tin đó và các tin sau chờ người nghe. `reason` cho người vận hành biết thiếu gì (không có đường dẫn trên máy chủ), `note` là câu bàn trực hiện: "Chưa bật nhận dạng giọng nói,
 tin thoại chờ người nghe".
 
 ## 6. Ánh xạ kịch bản chấp nhận

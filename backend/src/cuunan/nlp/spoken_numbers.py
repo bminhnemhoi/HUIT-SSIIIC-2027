@@ -29,7 +29,7 @@ _WORDS = {
 # Cụm chữ số viết lẫn trong lời đọc ("09 không không…"). Số thập phân, giờ và ngày không phải cụm này.
 _WRITTEN = r"(?<![\w.,:/])\d{1,4}(?![\w:/]|[.,]\d)"
 _TOKEN = re.compile(rf"\b(?:{'|'.join(_WORDS)})\b|{_WRITTEN}", re.IGNORECASE)
-_PAUSE = re.compile(r"[ \t]*[,.\-–]?[ \t]*")
+_PAUSE = re.compile(r"[ \t]*[,.…\-–]{0,3}[ \t]*")
 # Di động, máy bàn (dài trước ngắn), rồi số có mã nước
 _PHONE = re.compile(r"0[35789]\d{8}|02\d{9}|02\d{8}|84[35789]\d{8}")
 _NO_ZERO = re.compile(r"[35789]\d{8}")  # chín chữ số: bộ nhận dạng hay làm mất tiếng "không" ở đầu

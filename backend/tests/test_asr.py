@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import sys
+import threading
 import unicodedata
 from importlib.machinery import ModuleSpec
 from pathlib import Path
@@ -235,6 +236,31 @@ def test_failures_are_not_cached():
     assert recogniser.recognise(b"a", SHA).unheard == "khong_nghe_ra"
     engine.script[b"a"] = said("một")
     assert recogniser.recognise(b"a", SHA).unheard is None
+
+
+def test_a_hung_engine_hands_every_note_to_a_person(center):
+    """Bộ nhận dạng treo: tin đang nghe và mọi tin sau tới tay người trực, không nằm im trong hàng; nghe lại được thì dùng lại."""
+    engine = use_fake(center, {tone(1): said(HELP_VOICE), tone(2): said(HELP_VOICE)}, timeout_s=1)
+    engine.gate = threading.Event()
+    first, second = send(center, tone(1)), send(center, tone(2))
+    assert {r["msg_id"] for r in center.needs_review.rows("x")} == {first, second}
+    status = center.asr.status()
+    assert (status["ready"], status["note"], engine.calls) == (False, NOT_READY_VI, 1)
+    assert "không trả lời" in status["reason"]
+    engine.gate.set()
+    for thread in threading.enumerate():
+        if thread.name == "cuunan-asr":
+            thread.join(5)
+    assert center.asr.ready
+    assert center.asr.recognise(tone(2), SHA).unheard is None
+
+
+def test_a_half_written_cache_file_is_removed(tmp_path):
+    """Tắt máy giữa lúc ghi bộ đệm: phần dở có chữ chưa che số, không ai đọc lại và không hạn lưu nào xóa nó."""
+    half = tmp_path / "asr_cache.part"
+    half.write_text('{"k": "0900000321', encoding="utf-8")
+    AsrCache(tmp_path / "asr_cache.json")
+    assert not half.exists()
 
 
 @pytest.fixture

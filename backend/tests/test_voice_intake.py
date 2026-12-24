@@ -451,6 +451,7 @@ NOT_READY = "Chưa bật nhận dạng giọng nói, tin thoại chờ người 
     [
         ([], "khong_nghe_ra", "Máy chưa nghe ra hết tin thoại; cần người nghe lại"),
         (said("", ""), "khong_nghe_ra", "Máy chưa nghe ra hết tin thoại; cần người nghe lại"),
+        (said("...", " . "), "khong_nghe_ra", "Máy chưa nghe ra hết tin thoại; cần người nghe lại"),
         (
             ValueError("lời người gọi 0900000321"),
             "khong_nghe_ra",
@@ -465,7 +466,7 @@ NOT_READY = "Chưa bật nhận dạng giọng nói, tin thoại chờ người 
         ("chua_bat", "chua_bat_nhan_dang", NOT_READY),
         (AsrUnavailableError("hỏng mô hình"), "chua_bat_nhan_dang", NOT_READY),
     ],
-    ids=["rong", "chi-tieng-mua", "loi", "qua-dai", "qua-co", "chua-bat", "mo-hinh-hong"],
+    ids=["rong", "chi-tieng-mua", "chi-dau-cham", "loi", "qua-dai", "qua-co", "chua-bat", "mo-hinh-hong"],
 )
 def test_unrecognised_voice_note_is_kept_for_review(center, caplog, heard, reason, reason_vi):
     """AC-F20-10: không nghe ra vẫn ghi nhận, giữ âm thanh, vào "Cần người xem" với lý do; không sinh ra câu chữ nào."""

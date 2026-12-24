@@ -71,14 +71,22 @@ def voice_refs(msg: RawMessage | None) -> list[str]:
     return [a for a in msg.attachments if a.startswith(AUDIO_REF)] if msg is not None else []
 
 
+# Hộp chứa cả phim lẫn tiếng: ``sniff`` không coi là tin thoại, nhưng tệp gửi vào đây thì người gửi bảo đó là tin thoại.
+# Điện thoại hay ghi bằng ba dạng này; khai sai kiểu mà bỏ tệp là mất lời kêu cứu.
+_CONTAINERS = ((0, b"\x1a\x45\xdf\xa3", "audio/webm"), (4, b"ftyp", "audio/mp4"), (0, b"fLaC", "audio/flac"))
+
+
 def audio_mime(data: bytes, declared: str) -> str | None:
     """Kiểu của tệp theo nội dung; không nhận ra thì theo kiểu bên gửi khai, nếu đó là một kiểu âm thanh kho nhận.
     ``None``: không phải âm thanh."""
     kind, mime = sniff(data)
-    if kind == "voice":
-        return mime
+    if kind != "file":
+        return mime if kind == "voice" else None
+    for at, sign, boxed in _CONTAINERS:
+        if data.startswith(sign, at):
+            return boxed
     base = declared.split(";", 1)[0].strip().lower()
-    return base if kind == "file" and base in AUDIO_MIMES else None
+    return base if base in AUDIO_MIMES else None
 
 
 def with_transcript(text: str, said: str) -> str:
@@ -240,6 +248,8 @@ class VoiceService:
             else Heard("none", "-", "-", unheard="khong_nghe_ra")
         )
         with c.store.lock:
+            if c.audio.is_purged(refs[0]):  # âm thanh vừa bị xóa trong lúc máy nghe
+                recogniser.forget(sha256)
             msg = c.store.messages.get(msg_id)
             if c.store.boot_id != boot or msg is None:
                 return  # dữ liệu vừa được làm mới

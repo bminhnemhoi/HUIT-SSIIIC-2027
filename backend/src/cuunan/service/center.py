@@ -673,6 +673,7 @@ class CommandCenter:
             or (s.state_dir / "asr_cache.json" if s.store_backend == "sqlite" else None),
             max_seconds=s.asr_max_seconds,
             max_bytes=s.asr_max_bytes,
+            timeout_s=s.asr_timeout_s,
         )
         self._image_mode: Literal["sync", "thread"] = image_mode
         self._closing = threading.Event()  # ứng dụng đang tắt: việc nền dừng ở điểm kế tiếp

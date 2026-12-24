@@ -17,6 +17,7 @@ import math
 import os
 import threading
 from collections.abc import Iterable, Sequence
+from concurrent.futures import Future, wait
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Protocol
@@ -36,6 +37,10 @@ MAX_SEGMENT_CHARS = 2000
 
 class AsrTooLongError(ValueError):
     """Âm thanh dài hơn ``asr_max_seconds``: không phiên âm một phần rồi coi như đã nghe hết."""
+
+
+class AsrHungError(RuntimeError):
+    """Bộ nhận dạng không trả lời trong ``asr_timeout_s``."""
 
 
 class AsrUnavailableError(RuntimeError):
@@ -78,7 +83,7 @@ def tidy(duration_s: float, segments: Iterable[RawSegment]) -> Recognition:
         start = min(max(s.start_s, last, 0.0), duration_s)
         end = max(min(s.end_s, duration_s), start + 0.01)
         text = " ".join(s.text.split())
-        unclear = s.unclear or not text or len(text) > MAX_SEGMENT_CHARS
+        unclear = s.unclear or not any(c.isalnum() for c in text) or len(text) > MAX_SEGMENT_CHARS
         out.append(
             TranscriptSegment(
                 start_s=round(start, 2),
@@ -170,7 +175,10 @@ class AsrCache:
         self._path = path
         self._lock = threading.Lock()
         self._rows: dict[str, Recognition] = {}
-        if path is None or not path.exists():
+        if path is None:
+            return
+        path.with_suffix(".part").unlink(missing_ok=True)  # lần trước tắt giữa lúc ghi
+        if not path.exists():
             return
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
@@ -242,16 +250,23 @@ class Recogniser:
         problem: str | None = None,
         max_seconds: float = 120,
         max_bytes: int = 10_000_000,
+        timeout_s: float = 300,
     ) -> None:
         self._engine = engine
         self._cache = cache if cache is not None else AsrCache()
         self._configured = engine.name if engine is not None else configured
         self._problem = problem
-        self._max_seconds, self._max_bytes = max_seconds, max_bytes
+        self._max_seconds, self._max_bytes, self._timeout_s = max_seconds, max_bytes, timeout_s
+        self._hung: Future[Recognition] | None = None  # lần nghe quá hạn mà bộ nhận dạng chưa nhả
 
     @property
     def ready(self) -> bool:
-        return self._engine is not None and self._problem is None
+        return self._engine is not None and self._why_not() is None
+
+    def _why_not(self) -> str | None:
+        if self._hung is not None and not self._hung.done():
+            return "bộ nhận dạng không trả lời"
+        return self._problem
 
     def takes(self, size: int) -> bool:
         """Sẽ thử nghe một tệp cỡ này; ``False`` thì bên nhận biết ngay là phải chờ người nghe."""
@@ -264,16 +279,33 @@ class Recogniser:
             "model_version": self._engine.model_version if self._engine is not None else None,
             "ready": self.ready,
             "cache_entries": len(self._cache),
-            "reason": self._problem,
+            "reason": self._why_not(),
             "note": None if self.ready else NOT_READY_VI,
         }
 
     def forget(self, sha256: str = "") -> None:
         self._cache.forget(sha256)
 
+    def _transcribe(self, engine: AsrEngine, audio: bytes) -> Recognition:
+        """Chạy bộ nhận dạng ở luồng riêng và chỉ chờ có hạn: thư viện treo thì tin thoại phải tới tay người."""
+        job: Future[Recognition] = Future()
+
+        def run() -> None:
+            try:
+                job.set_result(engine.transcribe(audio, self._max_seconds))
+            except BaseException as exc:
+                job.set_exception(exc)
+
+        threading.Thread(target=run, name="cuunan-asr", daemon=True).start()
+        if not wait([job], self._timeout_s).done:
+            self._hung = job
+            log.error("nhận dạng giọng nói không trả lời sau %g giây", self._timeout_s)
+            raise AsrHungError
+        return job.result()
+
     def recognise(self, audio: bytes, sha256: str) -> Heard:
         engine = self._engine
-        if engine is None or self._problem is not None:
+        if engine is None or not self.ready:
             return Heard(self._configured, "-", "-", unheard="chua_bat_nhan_dang")
         made_by = (engine.name, engine.model_version, engine.params_version)
         if len(audio) > self._max_bytes:
@@ -284,7 +316,7 @@ class Recogniser:
         if found is None:
             source = ResultSource.LIVE
             try:
-                found = engine.transcribe(audio, self._max_seconds)
+                found = self._transcribe(engine, audio)
                 if found.duration_s > self._max_seconds:
                     raise AsrTooLongError
             except AsrTooLongError:
@@ -309,6 +341,7 @@ def open_recogniser(
     cache_path: Path | None = None,
     max_seconds: float = 120,
     max_bytes: int = 10_000_000,
+    timeout_s: float = 300,
 ) -> Recogniser:
     """Bộ nhận dạng theo cấu hình. Không bao giờ ném lỗi: thiếu gói hay thiếu mô hình thì chạy ở trạng thái chưa bật."""
     made: AsrEngine | None = None
@@ -329,4 +362,5 @@ def open_recogniser(
         problem=problem,
         max_seconds=max_seconds,
         max_bytes=max_bytes,
+        timeout_s=timeout_s,
     )

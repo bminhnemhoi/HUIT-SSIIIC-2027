@@ -25,6 +25,7 @@ def test_spoken_phone_is_masked():
     [
         "không chín không, không không không, không bốn năm sáu",  # ngắt nhịp
         "Không chín không. Không không không. Không bốn năm sáu",
+        "không chín không... không không không… không bốn năm sáu",  # ngập ngừng
         "không chín không không không không không tư lăm sáu",
         "0 chín không không không không không bốn năm 6",  # bộ nhận dạng viết lẫn chữ và số
         "09 không không không không không 456",

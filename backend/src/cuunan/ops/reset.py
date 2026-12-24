@@ -35,7 +35,9 @@ from cuunan.store import VAULT_FILE
 KEEP = frozenset({"cache", "archive"})
 LEDGER = "ledger.jsonl"  # nhật ký tệp của GĐ0 (và tệp cũ được nhập vào kho lúc khởi động, F02 D3)
 # Xóa, không lưu trữ
-PERSONAL = frozenset({VAULT_FILE, f"{VAULT_FILE}-wal", f"{VAULT_FILE}-shm", "audio", "asr_cache.json"})
+PERSONAL = frozenset(
+    {VAULT_FILE, f"{VAULT_FILE}-wal", f"{VAULT_FILE}-shm", "audio", "asr_cache.json", "asr_cache.part"}
+)
 SQLITE_LEDGER = "ledger.sqlite3"  # kho nhật ký hiện hành (F02 T043): kiểm trên bản sao, không mở tệp gốc
 
 

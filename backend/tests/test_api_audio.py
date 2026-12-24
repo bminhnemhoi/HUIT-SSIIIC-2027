@@ -206,6 +206,27 @@ def test_browser_recording_is_accepted_by_its_declared_type(client, center):
     assert (r.headers["content-type"], r.content) == ("audio/webm", webm)
 
 
+@pytest.mark.parametrize("mime", ["", "application/octet-stream", "video/webm"])
+@pytest.mark.parametrize(
+    ("head", "stored"),
+    [
+        (b"\x1a\x45\xdf\xa3", "audio/webm"),
+        (b"\x00\x00\x00\x20ftypiso5", "audio/mp4"),
+        (b"\x00\x00\x00\x18ftyp3gp4", "audio/mp4"),
+        (b"fLaC\x00\x00\x00\x22", "audio/flac"),
+    ],
+)
+def test_recording_with_a_wrong_or_missing_type_is_kept(client, center, head, stored, mime):
+    """Điện thoại ghi webm, mp4 mà khai sai hay không khai kiểu: bỏ âm thanh là mất lời kêu cứu."""
+    audio = head + b"\x01" * 60
+    r = client.post("/api/messages/audio", content=audio, headers={"Content-Type": mime} if mime else {})
+    assert r.status_code == 202
+    (msg_id,) = center.store.messages
+    settle(center, msg_id)
+    heard = client.get(f"/api/messages/{msg_id}/audio", headers=TRUC)
+    assert (heard.content, heard.headers["content-type"]) == (audio, stored)
+
+
 def test_retried_upload_is_one_message(client, center):
     engine = use_fake(center, {tone(5): said(HELP_VOICE)})
     key = {"Idempotency-Key": "tin-thoai-1"}

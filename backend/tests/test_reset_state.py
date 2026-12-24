@@ -99,10 +99,13 @@ def test_reset_deletes_the_phone_vault_and_archives_the_rest(settings, capsys):
     )
     send(center, audio)
     center.close()
+    (s.state_dir / "asr_cache.part").write_text("gọi 0900000123", encoding="utf-8")  # ghi dở lúc đĩa đầy
     assert b"0900000123" in (s.state_dir / "vault.sqlite").read_bytes()
     assert "0900000123" in (s.state_dir / "asr_cache.json").read_text(encoding="utf-8")
     assert main(["--state-dir", str(s.state_dir)]) == 2
-    listed = "Sẽ xóa hẳn, không lưu trữ (dữ liệu cá nhân): asr_cache.json, audio, vault.sqlite"
+    listed = (
+        "Sẽ xóa hẳn, không lưu trữ (dữ liệu cá nhân): asr_cache.json, asr_cache.part, audio, vault.sqlite"
+    )
     assert listed in capsys.readouterr().out
 
     assert main(["--state-dir", str(s.state_dir), "--yes"]) == 0
