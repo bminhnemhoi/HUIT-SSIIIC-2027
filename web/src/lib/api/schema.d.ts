@@ -7997,7 +7997,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description lọc theo trạng thái gửi, ví dụ chua_gui_duoc */
-                status?: ("cho_gui" | "dang_gui" | "da_gui" | "chua_gui_duoc") | null;
+                status?: ("cho_gui" | "dang_gui" | "da_gui" | "chua_gui_duoc" | "da_thay") | null;
                 limit?: number;
             };
             header?: {
