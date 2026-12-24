@@ -128,8 +128,8 @@ tập phát triển. Cột bộ đệm đo cùng ngày ở commit `6815f6e` vớ
 
 [Đã đo: 23/12/2026; S1 là tập phát triển và bộ quy tắc đã được chỉnh trên S1, nên phép so này có lợi cho quy tắc. Cần đo
 trên tập giữ riêng trước khi kết luận chung.] Recall P1 bằng nhau. Kịch bản demo (`08-runbook-demo.md`) chạy
-`CUUNAN_LLM_PROVIDER=none`, còn gói ngoại tuyến `infra/offline/demo.env` đặt `ollama`; Vai A cần chọn một cấu hình cho
-Chung kết.
+`CUUNAN_LLM_PROVIDER=none`. Vai A chọn ngày 24/12/2026: Chung kết cũng chạy chỉ quy tắc, nên `infra/offline/demo.env` đã
+đổi sang `none`; mô hình được trình diễn riêng bằng `CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh`.
 
 ## R-08. Gọi mô hình ngoài khóa kho sự vụ
 

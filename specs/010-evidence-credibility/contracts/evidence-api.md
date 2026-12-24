@@ -57,7 +57,8 @@ GĐ0 giữ nguyên thân lệnh:
 { "who_role": "to_truong", "note": "đã thấy nước tới mái" }
 ```
 
-- Thêm bằng chứng `nguoi_tai_cho`, cộng một nguồn trực tiếp, ghi một bản ghi nhật ký.
+- `who_role`: `to_truong`, `truong_thon` thêm bằng chứng `nguoi_tai_cho`; `doi_cuu_ho` (cán bộ ghi báo cáo của đội ở hiện
+  trường) thêm bằng chứng `doi_hien_truong`. Cả hai cộng một nguồn trực tiếp và ghi một bản ghi nhật ký.
 - Không đổi `verification`, không chuyển trạng thái.
 
 ## `GET /api/callback-queue` (mới, GĐ1)

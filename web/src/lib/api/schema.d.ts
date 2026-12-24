@@ -3152,14 +3152,15 @@ export interface components {
         };
         /**
          * OnSiteIn
-         * @description Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái.
+         * @description Xác nhận của người tại chỗ hay báo cáo của đội ở hiện trường (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác
+         *     minh, không chuyển trạng thái.
          */
         OnSiteIn: {
             /**
              * Who Role
              * @enum {string}
              */
-            who_role: "to_truong" | "truong_thon";
+            who_role: "to_truong" | "truong_thon" | "doi_cuu_ho";
             /**
              * Note
              * @default

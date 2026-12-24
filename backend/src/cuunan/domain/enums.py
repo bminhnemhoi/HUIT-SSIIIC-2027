@@ -101,6 +101,7 @@ class EvidenceType(StrEnum):
     NGUOI_TAI_CHO = (
         "nguoi_tai_cho"  # F10 GĐ1: tổ trưởng, trưởng thôn xác nhận; nguồn trực tiếp, không phải gọi lại
     )
+    HO_SO_HO = "ho_so_ho"  # F38: theo sổ hộ của xã, không phải người báo tin (F10, issue #210)
 
 
 class CallbackResult(StrEnum):

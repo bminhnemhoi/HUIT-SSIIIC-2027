@@ -81,11 +81,11 @@ Quy tắc kiểm của `tools/check_offline_bundle.py` (AC-F27-13, AC-F27-14):
 | `CUUNAN_LLM_CACHE_SEED_PATH` (mới, `Settings.llm_cache_seed_path: Path \| None = None`) | `backend/Dockerfile` | `/data/cache/llm_cache.json` | Chỉ đọc; nạp khi bộ đệm ghi được chưa có |
 | `CUUNAN_LLM_CACHE_PATH` | `backend/Dockerfile` | `/state/cache/llm_cache.json` | Trước đây `/data/cache/llm_cache.json` (không ghi được) |
 | `CUUNAN_MODE` | `infra/offline/demo.env` | `OFFLINE` | |
-| `CUUNAN_LLM_PROVIDER` | `infra/offline/demo.env` | `ollama` hoặc `none` (khi `chi_quy_tac`) | |
+| `CUUNAN_LLM_PROVIDER` | `infra/offline/demo.env` | `none` | Chung kết chạy chỉ quy tắc (Vai A, 24/12/2026); đặt `ollama` trong cửa sổ lệnh khi trình diễn mô hình |
 | `CUUNAN_OLLAMA_URL` | `infra/offline/demo.env` | `http://ollama:11434` | Gói dùng Ollama trong vùng chứa (research R4) |
 | `CUUNAN_OLLAMA_MODEL` | `infra/offline/demo.env` | mô hình trong `BUNDLE.txt` | |
 | `CUUNAN_PERSIST_LEDGER` | `infra/docker-compose.yml` | giữ `true` (giả định, research câu hỏi 3) | Đặt lại bằng `reset.sh` |
-| `COMPOSE_PROFILES` | `infra/offline/demo.env` | `web,ollama` (hoặc `web` khi `chi_quy_tac`) | Một lệnh bật đủ dịch vụ |
+| `COMPOSE_PROFILES` | `infra/offline/demo.env` | `web` | `start.sh` tự thêm `ollama` khi bật mô hình |
 
 `demo.env` không chứa khóa, mật khẩu hay đường dẫn tới tệp bí mật; kiểm bởi `test_default_start_needs_no_secret`.
 

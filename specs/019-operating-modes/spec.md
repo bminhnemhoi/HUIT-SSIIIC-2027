@@ -300,6 +300,8 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
+**Chạy quickstart GĐ1 ngày 24/12/2026 ở commit `9937839b`** (Claude, Minh chưa rà), ở mức API trên máy chủ thật: bước 4 đạt (đổi OFFLINE sang DEGRADED, một bản ghi `MODE:DOI`); bước 5 đạt (403, chế độ giữ nguyên, `POLICY:CHAN` của POL-013); bước 6 đạt (một 200, một 409, có `MODE:XUNG_DOT`); bước 7 đạt phần máy chủ (dò lỗi ba lần thì về OFFLINE, tắt mô phỏng thì không tự nâng, sau khoảng ổn định mới đề nghị nâng; đo với nhịp dò 1 giây và khoảng ổn định 1 phút). Chuỗi nhật ký hợp lệ sau mỗi bước. Chưa kiểm trên màn hình: nhãn đổi trong 2 giây; màn Diễn tập chưa có công tắc mô phỏng.
+
 Đối chiếu bằng cách đọc mã, chạy 229 bài kiểm thử backend và phát lại S1 ở OFFLINE trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |

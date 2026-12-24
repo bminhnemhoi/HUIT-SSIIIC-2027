@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
-from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
+from cuunan.domain.enums import CallbackResult, Channel, EvidenceType, LocationResolution
 from cuunan.domain.models import (
     ILLUSTRATIVE_FLOOD_VI,
     EvidenceItem,
@@ -45,7 +45,7 @@ CREDIBILITY_WEIGHTS: dict[str, float] = {
     "goi_lai": W_CALLBACK,
     "mau_thuan": W_CONTRA,
 }
-ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
+ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn", "doi_cuu_ho": "đội cứu hộ"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
 ILLUSTRATIVE_RAIN_VI = "Mưa minh họa (dữ liệu tổng hợp)"
 RAIN_CHANGED_BY_VI = "vị trí hoặc tin của sự vụ đã đổi"
@@ -129,15 +129,17 @@ def evidence_for_report(
     now: datetime,
 ) -> list[EvidenceItem]:
     """Bằng chứng sinh ra khi một tin mới gắn vào sự vụ (tất định, có nguồn)."""
-    out = [
-        EvidenceItem(
+    if req.channel == Channel.RA_SOAT:
+        first = _register_evidence(req)
+    else:
+        first = EvidenceItem(
             type=EvidenceType.BAO_CAO_DOC_LAP,
             detail=f"Tin {req.report_id} qua {req.channel.value} ({req.sender_kind.value})"
             + (f", {RESHARE_NOTE}" if req.is_reshare else ""),
             source=f"kênh {req.channel.value}",
             at=req.received_at,
         )
-    ]
+    out = [first]
     loc = req.location
     if (
         loc.lat is not None
@@ -167,6 +169,28 @@ def evidence_for_report(
             )
         )
     return out
+
+
+def _register_evidence(req: ExtractedRequest) -> EvidenceItem:
+    """Sự vụ kiểm tra của F38 (kênh ``ra_soat``): chưa có ai báo tin, nên không ghi là "báo cáo độc lập".
+
+    Hai đường mở, hai nguồn gốc khác nhau: kiểm tra một hộ lấy từ sổ hộ của xã; khảo sát một ô im lặng lấy từ lớp số
+    nhà và tin nhắn, không dính tới sổ hộ. Chỉ chép mã hộ hay mã ô ở đầu ``raw_text``, không chép phần còn lại. Mở đầu
+    bằng mã tin để tách sự vụ biết bằng chứng này thuộc tin nào.
+    """
+    raw = req.location.raw_text
+    if raw.startswith("Ô lưới "):
+        opened = f"khảo sát vùng im lặng ({raw.split(' (')[0]})"
+        source = "lớp số nhà và tin nhắn"
+    else:
+        opened = f"sổ hộ của xã ({raw.split(', ')[0]})"
+        source = "sổ hộ của xã"
+    return EvidenceItem(
+        type=EvidenceType.HO_SO_HO,
+        detail=f"Tin {req.report_id} mở từ {opened}, không phải tin người dân",
+        source=source,
+        at=req.received_at,
+    )
 
 
 def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi: str) -> bool:
@@ -316,11 +340,12 @@ def callback_evidence(
 
 
 def on_site_evidence(who_role: str, by: str, note: str, at: datetime) -> EvidenceItem:
-    """Xác nhận của người tại chỗ: trọng số 0, góp vào C qua số nguồn độc lập, không phải gọi lại."""
+    """Xác nhận của người tại chỗ hay báo cáo của đội: trọng số 0, góp vào C qua số nguồn độc lập, không phải gọi lại."""
     role = ON_SITE_ROLE_VI.get(who_role, who_role)
     return EvidenceItem(
-        type=EvidenceType.NGUOI_TAI_CHO,
-        detail=f"Xác nhận tại chỗ của {role}" + (f": {note}" if note else ""),
+        type=EvidenceType.DOI_HIEN_TRUONG if who_role == "doi_cuu_ho" else EvidenceType.NGUOI_TAI_CHO,
+        detail=f"{'Báo cáo hiện trường' if who_role == 'doi_cuu_ho' else 'Xác nhận tại chỗ'} của {role}"
+        + (f": {note}" if note else ""),
         source=f"{role} (ghi bởi {by})",
         at=at,
     )

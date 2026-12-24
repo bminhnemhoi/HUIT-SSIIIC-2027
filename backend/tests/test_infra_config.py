@@ -92,11 +92,11 @@ def test_demo_env_is_offline_and_has_no_secret():
     assert len(env) == len(pairs), "biến lặp lại"
     assert not [k for k in env if re.search(r"KEY|TOKEN|SECRET|PASSWORD", k)]
     assert env["CUUNAN_MODE"] == "OFFLINE"
-    assert env["CUUNAN_LLM_PROVIDER"] == "ollama"
+    assert env["CUUNAN_LLM_PROVIDER"] == "none"  # Chung kết chỉ quy tắc (Vai A, 24/12/2026)
     assert _this_machine(env["CUUNAN_OLLAMA_URL"])  # OFFLINE chỉ gọi mô hình trên chính máy này
     assert env["CUUNAN_OLLAMA_URL"] == "http://ollama:11434"  # tên dịch vụ trong vùng chứa
     profiles = env["COMPOSE_PROFILES"].split(",")
-    assert set(profiles) == {"web", "ollama"}
+    assert set(profiles) == {"web"}
     assert set(profiles) <= {p for svc in _services(COMPOSE).values() for p in svc.get("profiles", [])}
 
 
@@ -139,17 +139,27 @@ def test_pilot_db_needs_password_only_when_its_file_is_used(docker_compose, tmp_
     assert plain.returncode == 0, plain.stderr
 
 
-def test_demo_env_starts_web_and_ollama_offline(docker_compose):
-    out = _compose_config(docker_compose, DEMO_ENV, "-f", str(COMPOSE), "config", "--format", "json")
+@pytest.mark.parametrize(
+    ("shell", "provider", "running"),
+    [
+        ({}, "none", {"api", "web"}),
+        (
+            {"CUUNAN_LLM_PROVIDER": "ollama", "COMPOSE_PROFILES": "web,ollama"},
+            "ollama",
+            {"api", "web", "ollama"},
+        ),
+    ],
+    ids=["chung-ket", "trinh-dien-mo-hinh"],
+)
+def test_demo_env_starts_rules_only_and_model_on_request(docker_compose, shell, provider, running):
+    env = _clean_env(**shell)
+    out = _compose_config(docker_compose, DEMO_ENV, "-f", str(COMPOSE), "config", "--format", "json", env=env)
     assert out.returncode == 0, out.stderr
     services = json.loads(out.stdout)["services"]
-    assert set(services) == {"api", "web", "ollama"}
+    assert set(services) == running
     api = services["api"]["environment"]
-    assert (api["CUUNAN_MODE"], api["CUUNAN_LLM_PROVIDER"], api["CUUNAN_OLLAMA_URL"]) == (
-        "OFFLINE",
-        "ollama",
-        "http://ollama:11434",
-    )
+    assert (api["CUUNAN_MODE"], api["CUUNAN_LLM_PROVIDER"]) == ("OFFLINE", provider)
+    assert api["CUUNAN_OLLAMA_URL"] == "http://ollama:11434"
 
 
 # ------------------------------------------------------------------ AC-F27-01: ảnh ghim thẻ

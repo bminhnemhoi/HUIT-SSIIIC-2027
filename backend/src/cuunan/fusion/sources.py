@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from datetime import timedelta
 
-from cuunan.domain.enums import EvidenceType, SenderKind
+from cuunan.domain.enums import Channel, EvidenceType, SenderKind
 from cuunan.domain.models import (
     EvidenceItem,
     ExtractedRequest,
@@ -51,9 +51,14 @@ def _is_relative(req: ExtractedRequest) -> bool:
 
 
 def _observers(requests: Iterable[ExtractedRequest]) -> list[list[ExtractedRequest]]:
-    """Nhóm các tin theo người quan sát: nối qua số liên lạc, dấu vân tay văn bản hoặc ảnh (hợp nhất bắc cầu)."""
+    """Nhóm các tin theo người quan sát: nối qua số liên lạc, dấu vân tay văn bản hoặc ảnh (hợp nhất bắc cầu).
+
+    Mục mở từ sổ hộ (kênh ``ra_soat``) không phải người quan sát nên không vào nhóm nào (issue #210).
+    """
     groups: list[tuple[set[str], list[ExtractedRequest]]] = []
     for r in requests:
+        if r.channel == Channel.RA_SOAT:
+            continue
         keys = {f"so:{r.contact_ref}" if r.contact_ref else f"tin:{r.report_id}"}
         if r.text_fingerprint:
             keys.add(f"chu:{r.text_fingerprint}")

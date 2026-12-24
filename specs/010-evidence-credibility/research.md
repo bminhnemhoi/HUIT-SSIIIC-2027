@@ -103,6 +103,7 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 | Phiên đối chiếu độc lập | f79e2cc | 44/59 [Đã đo: phiên đối chiếu độc lập ngày 10/12/2026] | 44/59 | chưa ghi | — |
 | Trước (T001) | 7c22ea06 (cha của 406298f8) | 44/59 [Đã đo: 22/12/2026] | 44/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,55) [Đã đo: 22/12/2026] | — |
 | Sau (T047) | 24a6b1a1 | 46/59 [Đã đo: 22/12/2026] | 0/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,629) [Đã đo: 22/12/2026] | 10 sự vụ, không có P1: 6 từ P3 lên P2, 3 từ P2 và 1 từ P3 sang chờ người duyệt; không do F10 (xem dưới) |
+| Chạy lại 24/12 (T047) | 9937839b | 45/59 [Đã đo: 24/12/2026] | 0/59 [Đã đo: 24/12/2026] | 1,0 (precision 0,629) [Đã đo: 24/12/2026] | chưa so từng mã |
 | Lớp thật (T035) | chờ đo | chờ đo | chờ đo | chờ đo | chờ đo |
 
 **Kết quả đo ngày 22/12/2026** (`cuunan-replay --json` và một bản chụp mức theo ngày giờ tin đầu, tọa độ, số người của sự vụ; chỉ bộ quy tắc, không LLM; ba commit):

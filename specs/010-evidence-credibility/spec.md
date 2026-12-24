@@ -516,6 +516,8 @@ F10 không gửi tin ra ngoài, không chặn số, không giao đội. Các hà
 
 ## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
+**Chạy quickstart bước 1, 2, 4 ngày 24/12/2026 ở commit `9937839b`** (Claude, Minh chưa rà), chế độ OFFLINE: bộ backend đầy đủ 4508 đạt, 29 bỏ qua, 11 xfail [Đã đo: 24/12/2026]; phát lại S1 ở `research.md` R-07; trên máy chủ thật, ca pin yếu có vùng ngập minh họa trọng số 0, gọi lại "còn nguy hiểm" tăng C từ 0,65 lên 0,95 (ca này có nhiều nguồn), "chưa liên lạc được" giữ nguyên. **Chưa đạt trên màn hình**: hàng đợi và thẻ chi tiết không có chip nhãn xác minh (T011 còn mở). Bước 4.5 (rút cáp) không làm. S1 là tập phát triển, nhãn chưa rà.
+
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 Đối chiếu bằng cách đọc mã và kiểm thử ở commit trên. Máy thiếu bộ nhớ nên chưa chạy lại bộ kiểm thử. Các số "đã đo"
@@ -540,7 +542,7 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-15 | Một phần | `backend/tests/test_evidence.py::test_cached_rain_evidence`; `backend/tests/test_evidence.py::test_center_keeps_rain_evidence_right_through_intake_and_pin` (dữ liệu dựng) | T029, T032: kiểm điều khoản và lưu sẵn mưa thật |
 | AC-F10-16 | Một phần | `backend/src/cuunan/fusion/evidence.py:39-48` không sinh bằng chứng khi điểm nằm ngoài mọi đa giác và không có bằng chứng phủ định; lớp chưa có khái niệm vùng phủ (`backend/src/cuunan/geo/coords.py:58-93`); chưa có kiểm thử | T026, T031 |
 | AC-F10-17 | Một phần | `backend/tests/test_api.py::test_callback_with_four_questions` (cập nhật 23/12, Claude, Minh chưa rà) | T041: ô ghi có bốn câu cố định |
-| AC-F10-18 | Chưa | — | T037, T042 |
+| AC-F10-18 | Đạt | `backend/tests/test_evidence.py::test_on_site_confirmation_counts_direct_not_confirmed`; `backend/tests/test_evidence.py::test_team_report_counts_as_direct_source_not_confirmation` (cập nhật 24/12, Claude, Minh chưa rà) | Màn hình: chưa có lựa chọn "đội cứu hộ" (Vai D) |
 | AC-F10-19 | Một phần | `backend/tests/test_center_flow.py::test_number_with_false_history_flagged_not_blocked` (cập nhật 24/12, Claude, Minh chưa rà) | T045: nhãn trên bàn trực (Vai D); cờ tắt mặc định tới khi Vai A rà căn cứ (research.md R-09) |
 | AC-F10-20 | Một phần | `backend/tests/test_api.py::test_callback_queue_order` (cập nhật 23/12, Claude, Minh chưa rà) | T045: danh sách trên bàn trực |
 | AC-F10-21 | Đạt | `backend/tests/test_center_flow.py::test_pin_location_refreshes_flood_evidence` (ghim ra ngoài vùng ngập: bằng chứng cũ "đã thay bởi vị trí ghim", trọng số 0, C giảm, P1 giữ), `backend/tests/test_center_flow.py::test_pin_into_flood_zone_adds_evidence` (thiếu vị trí, ghim vào vùng ngập: có bằng chứng mới) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |

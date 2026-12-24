@@ -26,13 +26,16 @@ build-bundle.sh --out <thư mục> [--model qwen3:1.7b] [--rules-only] [--skip-w
 start.sh [--bundle <thư mục gói>]        # mặc định: thư mục cha của infra/
 ```
 
+Mặc định chỉ chạy bộ quy tắc, theo `demo.env` (Vai A chọn cho Chung kết ngày 24/12/2026). `CUUNAN_LLM_PROVIDER=ollama` trước
+lệnh thì nạp và bật thêm mô hình trong gói; gói không kèm mô hình thì thoát 1.
+
 | Bước | Việc | Thông điệp khi lỗi (thoát 1) |
 |---|---|---|
 | 1 | `docker info` | "Trình chạy vùng chứa chưa bật. Mở Docker Desktop rồi chạy lại." |
 | 2 | `sha256sum -c SHA256SUMS --quiet` (GĐ1: `python tools/check_offline_bundle.py <gói>` nếu có Python, nếu không vẫn dùng `sha256sum`) | "Gói hỏng: <tệp>. Chép lại từ USB." |
 | 3 | Kiểm chỗ trống ≥ 2 × dung lượng `images/` + `models/` | "Thiếu <n> GB trên ổ đĩa." |
-| 4 | Kiểm cổng 8000, 3000, 11434 trên 127.0.0.1 còn trống | "Cổng <p> đang bận." |
-| 5 | `docker load -i` cho ảnh còn thiếu; nạp `models/ollama-models.tar` vào vùng lưu `ollama` nếu vùng lưu rỗng | |
+| 4 | Kiểm cổng 8000, 3000 trên 127.0.0.1 còn trống; thêm 11434 khi bật mô hình | "Cổng <p> đang bận." |
+| 5 | `docker load -i` cho ảnh còn thiếu; khi bật mô hình thì nạp thêm ảnh ollama và `models/ollama-models.tar` (nếu vùng lưu `ollama` rỗng) | |
 | 6 | `docker compose -f infra/docker-compose.yml --env-file infra/demo.env up -d --no-build --pull never` | |
 | 7 | Chờ tối đa 600 giây: `GET http://127.0.0.1:8000/health` có `status=ok`, `ledger_valid=true`, `mode=OFFLINE`; `GET http://127.0.0.1:3000/basemap-status` có `tiles=true`, `labels=true` | "Quá 10 phút chưa sẵn sàng: <điểm chưa đạt>." |
 | 8 | In "SẴN SÀNG sau <mm:ss>. Mở http://127.0.0.1:3000" | |
