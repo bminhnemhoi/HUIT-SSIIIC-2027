@@ -85,6 +85,7 @@ addopts = "-q --strict-markers"
 markers = [
   "llm: cần LLM thật (Ollama hoặc đám mây); bỏ qua mặc định trong CI",
   "perf: đo thời gian (in trung vị và p95); ngưỡng là [Mục tiêu], chạy trong bộ mặc định",
+  "slow: lượt đo dài, mặc định bỏ qua; mỗi ca nêu biến môi trường để bật",
 ]
 
 [tool.pyright]

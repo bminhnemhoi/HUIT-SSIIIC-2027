@@ -16,7 +16,8 @@ cd backend
 uv sync --extra edge
 uv run pytest -q tests/edge/ -m "not postgres and not real"
 uv run pytest -q -m postgres tests/edge/test_edge_schema_pg.py   # cần Postgres của infra/docker-compose.yml (T105)
-uv run pytest -q tests/edge/test_sync_load.py tests/edge/test_edge_autonomy.py   # kiểm tải và tự chủ 72 giờ tăng tốc (T110, T111)
+uv run pytest -q tests/edge/test_sync_load.py             # kiểm tải đồng bộ (T111)
+uv run pytest -q tests/test_offline_autonomy.py           # một máy, không cần nút: đủ luồng OFFLINE và 72 giờ tăng tốc (T015, T110)
 uv run pytest -q                                          # toàn bộ, gồm thanh an toàn trên S1 và bộ ca eval/
 uv run ruff check --fix . && uv run ruff format .
 uv run pyright src                                        # phải 0 lỗi
@@ -141,8 +142,52 @@ Ghi kết quả cùng mã commit (`git rev-parse --short HEAD`). Ngưỡng nào 
 | Số chu kỳ nhịp từ lúc mất đường lên tới OFFLINE; thao tác mất trong lúc chuyển (SC-004) | ≤ 3; 0 | | `tests/edge/test_edge_mode.py`, `tests/edge/test_edge_offline_flow.py` | |
 | Thời gian hợp nhất 500 sự kiện ở 1 Mb/giây (SC-005), trên máy dev và trên máy đích | ≤ 60 giây | (điền khi chạy T111, T113) | `tests/edge/test_sync_load.py`, diễn tập | |
 | Thời gian khôi phục nút mới tới lúc bàn trực có đủ sự vụ đang mở (SC-006) | ≤ 30 phút | (điền khi chạy T084) | máy đích ở xã thí điểm | |
-| Thời gian tự chủ không Internet; đĩa, bộ nhớ, hàng chờ cuối kỳ (SC-007) | ≥ 72 giờ | (điền khi chạy T110, T113) | `tests/edge/test_edge_autonomy.py`, diễn tập | |
+| Thời gian tự chủ không Internet; đĩa, bộ nhớ, hàng chờ cuối kỳ (SC-007) | ≥ 72 giờ | Một máy, đồng hồ tăng tốc: 72 giờ kịch bản, xem bảng dưới. Nút thật trên máy đích: (điền khi chạy T113) | `tests/test_offline_autonomy.py`, diễn tập | `2d74d633` |
 | Thời gian trích xuất mỗi tin của mô hình cục bộ trên phần cứng của nút, trung vị và phân vị 95 | ≤ 60 giây (F19) | (điền khi chạy T114) | máy đích | |
+
+### T110 · 72 giờ tăng tốc trên một máy
+
+```bash
+uv run python -m cuunan.replay.autonomy --json ket-qua.json      # trong backend/, lần đo dưới đây mất 15 phút
+CUUNAN_RUN_AUTONOMY=1 uv run pytest -q -s tests/test_offline_autonomy.py   # cùng tải, chạy như kiểm thử
+```
+
+[Đã đo: 2026-12-24, 21:05–21:21, Windows 11 Pro, Intel Core i5-12450HX, RAM 16 GB, commit `2d74d633`, lệnh thứ nhất. Lúc bắt đầu
+CPU 96% vì máy đang chạy việc khác, còn trống 2,7 GB bộ nhớ; lúc kết thúc CPU 46%]
+
+| Chỉ số | Kết quả |
+|---|---:|
+| Giờ kịch bản / thời gian chạy thật | 72 giờ / 910 giây |
+| Tin gửi / tin đã lưu / tin mất | 879 / 879 / 0 |
+| Kết nối ra ngoài máy | 0 |
+| Chế độ đã thấy trong suốt lần chạy | chỉ OFFLINE |
+| Hàng chờ dài nhất (lúc tắt ngang) | 3 tin, xử lý tiếp đủ 3 |
+| Phương án chờ duyệt lúc tắt ngang | còn chờ sau khi mở lại, duyệt được |
+| Thời gian mở lại ở giờ 36 | 2,41 giây |
+| P1 gửi trong giờ 72, không ai nhận | có cảnh báo |
+| Sự vụ / đang chờ cuối kỳ | 680 / 252 |
+| Bản ghi nhật ký, chuỗi băm | 19.753, hợp lệ |
+
+| Trung vị theo giờ | Giờ 1 | Giờ 72 |
+|---|---:|---:|
+| Một lần ghi kho | 1,02 ms | 88,38 ms |
+| Nhận và xử lý xong một tin | 44 ms | 985 ms |
+| Bộ nhớ của tiến trình | 200,7 MB | 377,8 MB |
+| Thư mục trạng thái trên đĩa | 4,47 MB | 63,0 MB |
+
+**Đủ 72 giờ, nhưng bàn trực chậm dần.** Số sự vụ càng nhiều thì mỗi lần ghi kho càng lâu. Đo riêng bằng cProfile lúc có
+260 sự vụ: khoảng 80% thời gian nhận và xử lý tin nằm ở `SqliteStore.commit`. Mỗi lần nhả khóa kho, `_Part.diff` trong
+`backend/src/cuunan/store/sqlite.py` chuyển lại mọi dòng thành JSON để tìm chỗ đổi, và mỗi tin có khoảng 10 lần như vậy.
+Chưa sửa; việc này của chủ kho (F03). Số "một tin" gồm một lần ghi kho thừa của chương trình đo, khoảng 8%.
+
+
+Đây là mô phỏng, không phải máy chạy liền ba ngày:
+
+- Đồng hồ là giả, mỗi bước 5 phút (bàn trực thật có nhịp giám sát 30 giây). Tin là tin tổng hợp, 12 tin mỗi giờ là giả định.
+- Người trực, người chỉ huy và đội do chương trình đóng vai, 30 phút xem hàng đợi một lần.
+- Giữa chừng bàn trực bị tắt ngang trong cùng tiến trình. Ca giết hẳn tiến trình nằm ở F05 T046.
+- Sự vụ P3 không được đề xuất đội nên dồn tới cuối kỳ. Đây là trường hợp nặng cho kho.
+- Nút biên, nối lại và hợp nhất chưa có, kiểm ở T113.
 
 ## 9. Chạy lại từ máy sạch (T112)
 
