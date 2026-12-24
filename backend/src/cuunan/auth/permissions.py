@@ -90,6 +90,8 @@ PERMISSIONS: dict[str, Permission] = {
         # F20: giọng nói nhận ra được người nói. Quản trị xóa theo hạn lưu nhưng không nghe (contracts/voice-intake-api.md).
         Permission("voice.listen", _DESK, "nghe âm thanh gốc", "F20", "xa_minh"),
         Permission("voice.purge", (Role.QUAN_TRI,), "xóa âm thanh gốc", "F20", "xa_minh"),
+        # F28: chạy thử và xóa dữ liệu quá hạn lưu trên toàn hệ thống (service/retention.py), cùng vai với xóa âm thanh.
+        Permission("retention.run", (Role.QUAN_TRI,), "xóa dữ liệu theo hạn lưu", "F28"),
         # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
         # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
         Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),

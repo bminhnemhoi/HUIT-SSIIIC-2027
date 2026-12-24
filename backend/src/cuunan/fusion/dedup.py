@@ -55,7 +55,7 @@ from enum import StrEnum
 from itertools import pairwise
 
 from cuunan.domain.enums import IncidentState, LocationResolution
-from cuunan.domain.models import ExtractedRequest, Incident, Location
+from cuunan.domain.models import PURGED_TEXT, ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
@@ -490,6 +490,8 @@ class Deduplicator:
         return frozenset((a, b)) not in self._no_reflag
 
     def remember(self, incident_id: str, text: str, address: str | None = None) -> None:
+        if text == PURGED_TEXT:  # nội dung đã xóa theo hạn lưu: câu thay thế không phải lời của người gửi
+            return
         p, new = self._profiles.setdefault(incident_id, _Profile(set(), set())), self._profile(text, address)
         p.text_tokens |= new.text_tokens
         p.keys |= new.keys

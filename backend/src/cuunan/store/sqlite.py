@@ -303,7 +303,7 @@ class SqliteStore(MemoryStore):
             changes = [c for c in changes if c[1] or c[2]]
             if changes:
                 self._write(changes)
-            if self._compact:  # vừa làm mới dữ liệu: không để bản cũ nằm lại trong tệp WAL
+            if self._compact:  # vừa làm mới hay xóa dữ liệu: không để bản cũ nằm lại trong tệp WAL
                 self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 self._compact = False
             self.write_ok = True
@@ -336,6 +336,9 @@ class SqliteStore(MemoryStore):
             raise
         for part, upserts, gone in changes:
             part.mark_saved(upserts, gone)
+
+    def compact(self) -> None:
+        self._compact = True
 
     def reset(self, boot_id: str | None = None) -> str:
         with self.lock:

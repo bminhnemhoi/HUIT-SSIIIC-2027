@@ -13,7 +13,9 @@ import re
 import secrets
 import threading
 import unicodedata
+from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
+from datetime import datetime
 
 log = logging.getLogger(__name__)
 
@@ -267,6 +269,10 @@ class PiiVault:
     def __init__(self, salt: bytes | None = None, *, contact_key: bytes | None = None) -> None:
         self._data: dict[str, str] = {}
         self._lock = threading.Lock()
+        # Lúc cất gần nhất của từng khóa trong lần chạy này: bộ nối kênh cất khóa trước khi tin vào kho, nên ``remove``
+        # không xóa khóa vừa cất. ``clock`` do bàn trực đặt (giờ kịch bản khi phát lại); ``None`` thì không ghi.
+        self.clock: Callable[[], datetime] | None = None
+        self._put_at: dict[str, datetime] = {}
         # Muối của băm vị trí (F02 D7): của nơi triển khai (CUUNAN_LEDGER_SALT) hoặc ngẫu nhiên cho phiên này.
         self._salt = salt or secrets.token_bytes(16)
         self._contact_key = contact_key or secrets.token_bytes(32)
@@ -293,7 +299,35 @@ class PiiVault:
 
     def _put(self, ref: str, value: str) -> None:
         with self._lock:
+            self._touch(ref)
             self._data[ref] = value
+
+    def _touch(self, ref: str) -> None:
+        if self.clock is not None:
+            self._put_at[ref] = self.clock()
+
+    def refs(self) -> list[str]:
+        """Mọi khóa đang có giá trị (không trả giá trị)."""
+        with self._lock:
+            return list(self._data)
+
+    def remove(self, refs: Iterable[str], *, put_before: datetime) -> list[str]:
+        """Xóa giá trị theo hạn lưu; trả các khóa vừa xóa. Khóa được cất từ ``put_before`` trở đi thì giữ: có thể nó thuộc
+        một tin đang vào."""
+        with self._lock:
+            gone = [
+                r
+                for r in refs
+                if r in self._data and ((at := self._put_at.get(r)) is None or at < put_before)
+            ]
+            self._erase(gone)
+            for ref in gone:
+                del self._data[ref]
+                self._put_at.pop(ref, None)
+            return gone
+
+    def _erase(self, refs: list[str]) -> None:
+        """Xóa ở bản bền, trước khi quên trong bộ nhớ. Bản bộ nhớ không có gì để xóa."""
 
     def close(self) -> None:
         """Nhả tệp của kho (bản bền). Bản bộ nhớ không có gì để nhả."""

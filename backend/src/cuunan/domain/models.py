@@ -98,6 +98,10 @@ class ReportedLocation(Strict):
     source: Literal["pin", "device"]
 
 
+# Văn bản thay cho nội dung tin đã xóa theo hạn lưu (service/retention.py); mã tin và các mã khác của tin được giữ.
+PURGED_TEXT = "[Nội dung tin đã xóa theo hạn lưu]"
+
+
 class RawMessage(Strict):
     """Tin thô đã qua cổng tiếp nhận: SĐT đã được tách sang kho PII (bất biến 6)."""
 
