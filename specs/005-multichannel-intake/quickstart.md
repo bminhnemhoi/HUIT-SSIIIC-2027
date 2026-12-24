@@ -100,8 +100,14 @@ trình ngay sau khi tin thứ 25 (một tin P1) có mã phiếu, mở máy chủ
 | Thời gian từ lúc bị giết tới lúc máy chủ mới sẵn sàng | 7,84 giây |
 | Từ biên nhận cuối tới khi cạn hàng đợi | 52,55 giây |
 
-Tin P1 vừa nhận trước lúc bị giết vẫn là P1 và vẫn dùng mã phiếu cũ. Nhật ký còn hợp lệ. Mốc 30 giây
-mỗi tin ghi trong SC-004 chưa đo.
+Tin P1 vừa nhận trước lúc bị giết vẫn là P1 và vẫn dùng mã phiếu cũ. Nhật ký còn hợp lệ.
+
+Đo lại đúng mốc 30 giây mỗi tin của SC-004 (cùng máy, cùng ngày, commit `8d60b970`, CPU gần 100%, chạy 19 phút, thêm
+`CUUNAN_INTAKE_MODEL_DELAY_S=30` và `-k 50`): 50/50 tin có mã, lâu nhất 3,3 ms; 24/24 tin đang chờ được xử lý tiếp; mất 0,
+trùng 0. Hàng đợi cạn sau biên nhận cuối 1.108 giây. Thời gian gửi 50 tin là 44,58 giây, tính cả lúc chờ tin đầu xử lý xong
+và lúc mở lại máy chủ. Quá 360 giây thì bàn trực thôi giữ đúng thứ tự nhận tin và ghi một cảnh báo; tin vẫn đủ.
+
+**SC-004 đạt trên máy này với mô hình giả.** Chưa đo với mô hình thật.
 
 Lần đo cũ ngày 11/12/2026 (hàng đợi trong bộ nhớ, commit `61ee902` ở PR #85, dừng tiến trình đúng cách): 50/50 tin có mã,
 nhưng 0/23 tin đang chờ được phục hồi. Kho SQLite đã sửa điểm này; T021 (hàng đợi Postgres) đóng vì được thay thế.

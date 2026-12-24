@@ -107,11 +107,12 @@ Mỗi mục gồm: câu hỏi, quyết định, lý do, phương án đã loại
 | Trước sửa GĐ0 | `1914888` (11/12/2026, laptop demo) | 0,075 s | 2 | Không |
 | Sau sửa GĐ0 | `970b484` (PR #74, chưa gộp; 11/12/2026, laptop demo) | 0,111 s | 1 | Có |
 
-Hai số đo GĐ1 của T046. Cách chạy và điều kiện đầy đủ ở quickstart.md, mục "T046".
+Các số đo GĐ1 của T046. Cách chạy và điều kiện đầy đủ ở quickstart.md, mục "T046".
 
 | Lần đo GĐ1 | Commit, ngày, máy | Kết quả |
 |---|---|---|
 | SC-004: 50 tin, giết hẳn máy chủ sau tin thứ 25, mở lại | `2d74d633` (24/12/2026, Intel Core i5-12450HX, RAM 16 GB, CPU gần 100% vì máy đang chạy việc khác); mô hình giả chậm 1,15 giây mỗi tin | 50/50 tin có mã trong tối đa 5 giây (p95 5,0 ms); 50/50 tin xử lý xong; mất 0, trùng 0 |
+| SC-004 với mô hình giả chậm 30 giây mỗi tin | `8d60b970` (24/12/2026, cùng máy, cùng tải) | 50/50 tin có mã, lâu nhất 3,3 ms; 50/50 tin xử lý xong; mất 0, trùng 0; cạn hàng đợi sau 1.108 giây |
 | SC-005: ba lần ngắt mạng 10 phút, máy chủ bot giả lập | `4d8f0c5` ở PR #106 (11/12/2026, Intel Core i5-12500H, RAM 16 GB) | 21/21 tin; thiếu 0, trùng 0 |
 
 ## R-09 Đường dẫn bản đồ trong nội dung tin
