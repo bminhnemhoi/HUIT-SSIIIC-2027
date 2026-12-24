@@ -31,8 +31,6 @@ from cuunan.api.deps import (
     require,
     session_ended,
 )
-from cuunan.api.interop import handoff_refused
-from cuunan.api.interop import router as interop_router
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
@@ -44,6 +42,8 @@ from cuunan.api.routes_fields import router as fields_router
 from cuunan.api.routes_hazards import router as hazards_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
+from cuunan.api.routes_interop import handoff_refused
+from cuunan.api.routes_interop import router as interop_router
 from cuunan.api.routes_needs_review import router as needs_review_router
 from cuunan.api.routes_retention import router as retention_router
 from cuunan.api.routes_search_area import router as search_area_router

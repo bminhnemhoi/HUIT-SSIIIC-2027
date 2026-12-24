@@ -4,8 +4,8 @@ Bàn mô phỏng chạy ngay trong tiến trình: không máy chủ, không cổ
 nối thật sẽ thay vào khi tổng đài 113 công bố chuẩn và có thỏa thuận; hôm nay chỉ có ``SimulatedDesk113``.
 
 Bàn nhận chống trùng theo khóa: cùng khóa và cùng nội dung thì trả mã cũ, nên gửi lại sau khi mất trả lời không thành hai
-thẻ. Các chế độ lỗi để diễn tập lúc bàn kia hỏng: hết giờ chờ (đã nhận nhưng trả lời không về), mất kết nối, từ chối, trả
-lời sai khuôn.
+thẻ. Các chế độ để diễn tập lúc bàn kia trục trặc: báo trùng, hết giờ chờ (đã nhận nhưng trả lời không về), mất kết nối, từ
+chối, trả lời sai khuôn.
 """
 
 from __future__ import annotations
@@ -24,9 +24,10 @@ from cuunan.interop.models import DeskReceipt, DeskStatus, DeskStatusCode, Hando
 PARTNER_NAME_VI = "Bàn 113 (mô phỏng)"
 SOURCE_VI = "theo 113 (mô phỏng)"
 
-DeskMode = Literal["binh_thuong", "het_gio", "mat_ket_noi", "tu_choi", "sai_khuon"]
+DeskMode = Literal["binh_thuong", "trung", "het_gio", "mat_ket_noi", "tu_choi", "sai_khuon"]
 MODE_VI: dict[DeskMode, str] = {
     "binh_thuong": "Hoạt động bình thường",
+    "trung": "Báo đã nhận thẻ từ trước",
     "het_gio": "Hết giờ chờ trả lời",
     "mat_ket_noi": "Mất kết nối",
     "tu_choi": "Từ chối mọi thẻ",
@@ -134,7 +135,9 @@ class SimulatedDesk113:
         if self.mode == "sai_khuon":
             raise DeskError("TRA_LOI_SAI_KHUON", retry=True)
         return DeskReceipt(
-            acceptance_code=entry.acceptance_code, received_at=entry.received_at, duplicate=old is not None
+            acceptance_code=entry.acceptance_code,
+            received_at=entry.received_at,
+            duplicate=old is not None or self.mode == "trung",
         )
 
     def statuses(self, key: str, now: datetime) -> list[DeskStatus]:

@@ -1,4 +1,4 @@
-"""F36 T008, T091–T095, bản cắt gọn (AC-F36-25, 26): bàn 113 mô phỏng, lúc nó hỏng, và trạng thái nó báo về.
+"""F36 T076, T077, T091, T092, T093, bản cắt gọn (AC-F36-24, 25, 26, 27): bàn 113 mô phỏng, lúc nó hỏng, và trạng thái nó báo về.
 
 Mất kết nối hay hết giờ thì thẻ thử lại với cùng khóa, bàn nhận không có hai thẻ, và hết lượt thử thì hệ thống nói thẳng
 "Chưa gửi được, hãy gọi 113". Trạng thái của bàn kia không bao giờ đổi trạng thái, mức hay đội của sự vụ.
@@ -116,18 +116,25 @@ def test_lost_reply_does_not_make_two_cards(center, clock, operator, approved):
     assert (view.state, view.acceptance_code, entry.deliveries) == ("da_gui", entry.acceptance_code, 3)
 
 
-def test_refusal_is_final_at_once(center, clock, operator, approved):
-    desk_of(center).mode = "tu_choi"
-    _drain(center, clock, 3)
+@pytest.mark.parametrize(
+    ("mode", "state", "attempts", "cards"),
+    [
+        ("trung", "da_gui", 1, 1),  # bàn kia nói đã có thẻ: xong, với mã nó đưa
+        ("tu_choi", "that_bai", 1, 0),  # từ chối là lỗi hẳn, không thử lại
+        ("sai_khuon", "that_bai", 2, 1),  # trả lời sai khuôn: thử lại đúng một lần
+        ("mat_ket_noi", "that_bai", MAX_ATTEMPTS, 0),
+        ("het_gio", "that_bai", MAX_ATTEMPTS, 1),  # bàn kia có một thẻ dù ta gửi tám lần
+    ],
+)
+def test_adapter_handles_each_fault(center, clock, operator, approved, mode, state, attempts, cards):
+    desk_of(center).mode = mode
+    _drain(center, clock, MAX_ATTEMPTS + 2)
     view = center.interop.card(approved, operator)
-    assert (view.state, view.attempts, view.call_hint_vi) == ("that_bai", 1, FAILED_VI)
-
-
-def test_bad_reply_is_retried_once(center, clock, operator, approved):
-    desk_of(center).mode = "sai_khuon"
-    _drain(center, clock, 5)
-    view = center.interop.card(approved, operator)
-    assert (view.state, view.attempts) == ("that_bai", 2)
+    assert (view.state, view.attempts, len(desk_of(center).book)) == (state, attempts, cards)
+    if state == "that_bai":
+        assert (view.call_hint_vi, view.acceptance_code) == (FAILED_VI, None)
+    else:
+        assert view.acceptance_code == "MP-113-000001"
 
 
 def test_unexpected_crash_of_the_desk_does_not_stop_the_tick(center, clock, operator, approved, monkeypatch):
@@ -185,7 +192,27 @@ def test_desk_statuses_are_shown_as_theirs_and_only_move_forward(center, clock, 
     assert [e.payload["status"] for e in logged] == seen[-1]
 
 
-def test_partner_status_never_changes_the_incident(center, clock, operator, commander):
+def test_statuses_out_of_order_are_ignored(center, clock, operator, approved, monkeypatch):
+    center.interop.pump()
+    said: list[str] = ["da_dieu_luc_luong", "da_nhan"]
+    monkeypatch.setattr(
+        desk_of(center),
+        "statuses",
+        lambda *_: [DeskStatus.model_validate({"status": s, "at": clock()}) for s in said],
+    )
+    center.interop.pump()
+    center.interop.pump()
+    assert [s.status for s in center.interop.card(approved, operator).statuses] == ["da_dieu_luc_luong"]
+    said.append("da_dong")
+    center.interop.pump()
+    assert [s.status for s in center.interop.card(approved, operator).statuses] == [
+        "da_dieu_luc_luong",
+        "da_dong",
+    ]
+    assert actions(center).count("INTEROP:HANDOFF_STATUS") == 2
+
+
+def test_partner_status_shown_not_applied(center, clock, operator, commander):
     """Sự vụ đang được đội cứu nạn lo: bàn kia báo "đã đóng" thì trạng thái, mức và đội vẫn y nguyên."""
     iid = center.ingest(
         MSG_A.replace("SĐT 0900000123", ""), Channel.ZALO, sender_kind=SenderKind.NAN_NHAN

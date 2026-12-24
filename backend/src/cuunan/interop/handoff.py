@@ -12,6 +12,7 @@ from cuunan.interop.models import (
     CALL_OF,
     KIND_VI,
     PARTNER_ID,
+    SCHEMA_ID,
     FieldOut,
     HandoffBody,
     HandoffKind,
@@ -37,6 +38,39 @@ RESOLUTION_VI: dict[LocationResolution, str] = {
     LocationResolution.KHONG_RO: "không rõ",
 }
 UNKNOWN_VI = "chưa rõ"
+
+
+def published_schema() -> dict[str, Any]:
+    """Lược đồ JSON công bố ở ``docs/lien-thong/handoff-v1.schema.json``, sinh từ chính hợp đồng trong mã."""
+    raw = HandoffBody.model_json_schema()
+    place = _plain(raw["$defs"]["HandoffLocation"], raw["$defs"])
+    fields = {name: _plain(field, raw["$defs"]) for name, field in raw["properties"].items()}
+    fields["location"] = {"anyOf": [place, {"type": "null"}]}
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": SCHEMA_ID,
+        "description": "Thân thẻ gửi bàn 113 mô phỏng, bản cắt gọn 24/12/2026. Hợp đồng do dự án đặt ra để diễn tập, không "
+        "phải chuẩn của tổng đài 113. Mọi khóa luôn có; null là chưa rõ.",
+        "type": "object",
+        "additionalProperties": False,
+        "required": raw["required"],
+        "properties": {name: {"description": FIELD_VI[name], **field} for name, field in fields.items()},
+    }
+
+
+def _plain(node: Any, defs: dict[str, Any]) -> Any:
+    """Thay ``$ref`` bằng chính phần nó trỏ tới, bỏ tên và chú thích nội bộ của mã."""
+    if isinstance(node, list):
+        return [_plain(n, defs) for n in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        return _plain(defs[node["$ref"].rsplit("/", 1)[-1]], defs)
+    return {
+        k: {name: _plain(v, defs) for name, v in value.items()} if k == "properties" else _plain(value, defs)
+        for k, value in node.items()
+        if k not in ("title", "description")
+    }
 
 
 def build_body(inc: Incident, kind: HandoffKind) -> HandoffBody:

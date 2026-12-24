@@ -59,7 +59,7 @@ log = logging.getLogger(__name__)
 
 PROPOSE_OP = "interop.send.propose"
 SIMULATOR_OP = "interop.simulator"
-ACTOR_ID = "ban-113-mo-phong"
+ACTOR_ID = "interop"  # tác nhân hệ thống của các bản ghi gửi (F02 data-model.md mục 3.4)
 MAX_ATTEMPTS = 8  # [Mục tiêu] contracts/partner-adapters.md mục 2; lùi dần 2, 4, 8… tới 60 giây
 SEND_WINDOW = timedelta(hours=1)  # hạn dùng của gói (contracts/handoff-v1.md mục 2): thẻ cũ hơn thì không gửi
 BAD_REPLY = "TRA_LOI_SAI_KHUON"
@@ -400,7 +400,7 @@ class InteropService:
                     "INTEROP:HANDOFF_STATUS",
                     card,
                     now,
-                    {"status": status.status, "at": status.at.isoformat()},
+                    {"status": status.status, "partner_at": status.at.isoformat()},
                 )
                 self._emit(card, now, "handoff.status")
 

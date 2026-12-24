@@ -1,4 +1,4 @@
-"""F36 T006, T082, bản cắt gọn (contracts/console-api.md mục 1): các điểm mà màn hình gọi."""
+"""F36, bản cắt gọn (contracts/console-api.md mục 1): các điểm mà màn hình gọi."""
 
 from __future__ import annotations
 

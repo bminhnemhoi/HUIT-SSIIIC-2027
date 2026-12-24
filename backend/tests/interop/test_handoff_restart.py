@@ -1,4 +1,4 @@
-"""F36 T012, T014, bản cắt gọn (AC-F36-24, 26): tắt máy giữa lúc duyệt và lúc gửi thì thẻ vẫn tới bàn kia đúng một lần."""
+"""F36 T072, bản cắt gọn (AC-F36-25): tắt máy giữa lúc duyệt và lúc gửi thì thẻ vẫn tới bàn kia đúng một lần."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def approved(boot, report, operator, commander) -> tuple[CommandCenter, str]:
     return center, card.handoff_id
 
 
-def test_restart_between_approval_and_sending_delivers_once(boot, approved, clock, operator, commander):
+def test_resume_after_interrupt_sends_once(boot, approved, clock, operator, commander):
     before, handoff_id = approved
     assert desk_of(before).book == {}
     center = boot()

@@ -1,4 +1,4 @@
-"""F36 T074, T081, bản cắt gọn (AC-F36-21, 26, 27): đúng những byte rời bàn trực, với MỌI sự vụ của kịch bản S1.
+"""F36 T074, T081, bản cắt gọn (AC-F36-04, 21, 27): đúng những byte rời bàn trực, với MỌI sự vụ của kịch bản S1.
 
 Danh sách trường và các tập giá trị ở đây chép tay từ quyết định phạm vi ngày 24/12/2026. Mọi chữ trong thẻ phải thuộc một
 tập đóng (mã sự vụ, loại việc, mức, độ phân giải vị trí, tên xã trong bảng địa danh, giờ), nên câu của người báo, tên người,
@@ -60,7 +60,7 @@ LEDGER_KEYS = {
     "last_error",
     "acceptance_code",
     "status",
-    "at",
+    "partner_at",
 }
 
 

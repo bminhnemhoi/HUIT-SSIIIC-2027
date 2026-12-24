@@ -88,5 +88,5 @@ def set_desk(
     center: CenterDep,
     actor: Annotated[Actor, Depends(require(SIMULATOR_OP, enforce="service"))],
 ) -> dict[str, Any]:
-    """Diễn tập lúc bàn kia hỏng: ``het_gio``, ``mat_ket_noi``, ``tu_choi``, ``sai_khuon``, hoặc trở lại bình thường."""
+    """Diễn tập lúc bàn kia hỏng: ``trung``, ``het_gio``, ``mat_ket_noi``, ``tu_choi``, ``sai_khuon``, hoặc trở lại bình thường."""
     return center.interop.set_desk_mode(body.mode, actor)

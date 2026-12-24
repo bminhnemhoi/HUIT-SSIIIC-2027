@@ -1,4 +1,4 @@
-"""F36 T072, T074, T081, bản cắt gọn (AC-F36-21, 22, 23, 26): chưa có người chỉ huy duyệt thì bàn 113 mô phỏng không nhận gì.
+"""F36 T072, T074, T079, T081, bản cắt gọn (AC-F36-04, 21, 25): chưa có người chỉ huy duyệt thì bàn 113 mô phỏng không nhận gì.
 
 Duyệt chỉ ở hàng "Chờ người có thẩm quyền" sẵn có. Việc không thuộc 113 thì bản xem trước từ chối và nói số phải gọi.
 """
@@ -20,7 +20,7 @@ from tests.interop.conftest import actions, desk_of
 THEFT = HandoffKind.TROM_CUOP
 
 
-def test_nothing_leaves_before_approval(center, clock, operator, incident_id):
+def test_desk_receives_nothing_before_approval(center, clock, operator, incident_id):
     svc = center.interop
     card, created = svc.propose(incident_id, THEFT, operator)
     assert created
@@ -42,7 +42,7 @@ def test_nothing_leaves_before_approval(center, clock, operator, incident_id):
     assert not {"body", "lat", "lon", "location"} & set(item.action.payload)
 
 
-def test_commander_approves_then_the_desk_receives_it_once(center, clock, operator, commander, incident_id):
+def test_handoff_sent_only_after_approval_and_policy(center, clock, operator, commander, incident_id):
     svc = center.interop
     card = svc.propose(incident_id, THEFT, operator)[0]
     center.decide_pending(card.action_id, True, "đã gọi 113", commander)
@@ -133,7 +133,7 @@ def test_rejected_request_never_sends(center, operator, commander, incident_id):
 
 
 # ------------------------------------------------------------------ xem trước
-def test_preview_equals_sent_body(center, operator, commander, incident_id):
+def test_preview_lists_exact_fields_and_needs_approver(center, operator, commander, incident_id):
     seen = center.interop.preview(incident_id, THEFT, operator)
     assert seen.can_send
     assert [f.name for f in seen.fields] == list(HandoffBody.model_fields)
@@ -218,7 +218,27 @@ def test_change_after_proposal_blocks_approval_and_a_new_card_replaces_the_old(
     assert entry.body.people_count == 7
 
 
-def test_same_proposal_twice_is_one_card(center, operator, commander, incident_id):
+def test_data_drift_flag(center, operator, commander, incident_id):
+    """Vị trí đổi sau khi gửi: thẻ báo lệch, hệ thống không tự gửi lại; gửi bản mới thì phải đề xuất và duyệt lại."""
+    svc = center.interop
+    card = svc.propose(incident_id, THEFT, operator)[0]
+    center.decide_pending(card.action_id, True, "duyệt", commander)
+    svc.pump()
+    assert svc.card(card.handoff_id, operator).data_drift == []
+    inc = center.incident(incident_id)
+    inc.location = inc.location.model_copy(update={"lat": 12.9111, "lon": 109.2222})
+    for _ in range(3):
+        svc.pump()
+    after = svc.card(card.handoff_id, operator)
+    assert (after.state, after.data_drift, after.body) == ("da_gui", ["location"], card.body)
+    assert len(desk_of(center).book) == 1
+    new, created = svc.propose(incident_id, THEFT, operator)
+    svc.pump()
+    assert (created, new.state, new.card_version) == (True, "cho_duyet", 2)
+    assert len(desk_of(center).book) == 1
+
+
+def test_double_submit_one_proposal(center, operator, commander, incident_id):
     svc = center.interop
     first, _ = svc.propose(incident_id, THEFT, operator)
     second, created = svc.propose(incident_id, THEFT, commander)
