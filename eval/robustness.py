@@ -154,12 +154,13 @@ def replay(scenario: Scenario) -> tuple[dict[str, str | None], dict[str, Extract
         return levels, {str(source[mid]): r for mid, r in read.items() if source.get(mid)}
 
 
-def reader(tmp: Path) -> Callable[[str], str]:
+def reader(tmp: Path, *, second_reader: bool = False) -> Callable[[str], str]:
     """Hàm đọc một tin một mình: trích xuất rồi xếp mức bằng ngưỡng của bàn trực, không có tin nào khác.
 
     Độ tin cậy đặt cố định ``CREDIBILITY``: nó đến từ bằng chứng quanh tin (vùng ngập, tin khác), không từ cách gõ, mà thấp thì
     mọi tin đều chờ người và che mất mức cần so."""
-    center = CommandCenter(_settings(tmp), use_configured_client=False)
+    settings = _settings(tmp).model_copy(update={"second_reader": second_reader})
+    center = CommandCenter(settings, use_configured_client=False)
 
     def level(text: str) -> str:
         raw = RawMessage(channel=Channel.WEB, received_at=center.now(), text=text, reported_location=PIN)

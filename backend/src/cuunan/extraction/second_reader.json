@@ -1,0 +1,16 @@
+{
+  "version": "second-reader-1",
+  "threshold": 0.6,
+  "trained_on": "eval/cases/doc-cap-cuu.yaml",
+  "trained_on_sha256": "6bd2327951367b338a3223b9481b46a1940d8b2d6189c372b227816fee99c528",
+  "sentences": 420,
+  "weights": 24737,
+  "cross_validation_by_batch": {
+    "auc": 0.982,
+    "urgent": 250,
+    "urgent_suspected": 239,
+    "harmless": 170,
+    "harmless_suspected": 16
+  },
+  "note_vi": "Tin do AI viết, nhãn AI đề xuất, chưa có người chuyên môn rà: số đo lạc quan so với tin thật."
+}
