@@ -4138,6 +4138,9 @@ class CommandCenter:
                 if report_id in f.report_ids
             ]
             rebuild_from_requests(origin, rest, now, keep_location=keep_location or keep_pin)
+            origin.first_reported_at = min(
+                r.received_at for r in rest
+            )  # sau gộp tay, tin đầu có thể không đứng đầu
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
             # đếm lại sau khi bỏ bằng chứng của tin vừa tách
             origin.independent_sources = count_sources(origin)
@@ -4278,6 +4281,8 @@ class CommandCenter:
                     absorbed_msg := self.store.messages.get(req.report_id)
                 ) is not None:  # F38: sự vụ kiểm tra
                     self.dedup.remember(kept_id, absorbed_msg.text, absorbed_msg.address_hint)
+            # Chờ tính từ tin đầu tiên của hai sự vụ: cảnh báo P1 quá hạn (I4) không đếm lại từ đầu
+            kept.first_reported_at = min(kept.first_reported_at, absorbed.first_reported_at)
             kept.evidence = [
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),

@@ -8,6 +8,7 @@ import pytest
 
 from cuunan.domain.enums import Channel, Priority, SenderKind
 from cuunan.domain.enums import IncidentState as S
+from cuunan.domain.state_machine import p1_overdue
 from cuunan.service import NotFoundError
 from tests.test_center_flow import FLAG_A, FLAG_B, MSG_A, RELATIVE_P2
 
@@ -239,3 +240,28 @@ def test_splitting_a_report_keeps_the_pinned_place(center, operator):
     assert _at(kept) == PINNED
     assert _at(center.incident(out["new"]["incident_id"])) != PINNED
     assert any("đã ghim" in w for w in out["warnings"])
+
+
+def test_waiting_time_counts_from_the_first_call_after_a_merge(center, clock, operator):
+    """Gộp sự vụ đã chờ lâu vào sự vụ vừa tới: người gặp nạn chờ từ tin đầu tiên, không phải từ tin mới. Đếm lại từ đầu
+    thì cảnh báo P1 quá hạn đến muộn và báo cáo ghi thiếu thời gian chờ."""
+    old = center.incident(center.ingest(MSG_A, Channel.ZALO).incident_id)
+    first_call = old.first_reported_at
+    clock.advance(minutes=100)
+    new = center.incident(
+        center.ingest(
+            SECOND_HOME, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105"
+        ).incident_id
+    )
+    center.merge_incidents(new.incident_id, old.incident_id, "cùng một nhà", operator)
+    assert new.triage.category == Priority.P1
+    assert new.first_reported_at == first_call
+    assert p1_overdue(new, clock(), 60)
+
+    third = center.ingest(
+        "Thon Phu Thu xa Hoa Dong can gao", Channel.ZALO, phone="0900000106", source_ref="tin-3"
+    )
+    if third.incident_id != new.incident_id:
+        center.merge_incidents(new.incident_id, third.incident_id, "cùng một nhà", operator)
+    center.split_report(new.incident_id, third.msg_id, "nhà khác", operator)
+    assert new.first_reported_at == first_call  # tách một tin khác không đếm lại từ đầu
