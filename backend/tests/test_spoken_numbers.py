@@ -69,6 +69,7 @@ def test_everything_else_is_unchanged(text):
     assert digits_from_speech(text) == text
 
 
-def test_number_is_not_joined_across_turns():
-    text = "TĐV: không chín không không không\nNG: không không bốn năm sáu"
+@pytest.mark.parametrize("second", ["NG: ", ""])
+def test_number_is_not_joined_across_turns(second):
+    text = f"không chín không không không\n{second}không không bốn năm sáu"
     assert digits_from_speech(text) == text

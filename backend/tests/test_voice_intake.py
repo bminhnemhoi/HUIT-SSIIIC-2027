@@ -7,17 +7,25 @@ không được sinh loại nguy hiểm. Danh sách đóng các chú thích bị
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
 
 from cuunan.domain.enums import Channel, Hazard, Priority, Vulnerable
 from cuunan.extraction import rules
+from cuunan.extraction.transcript import read_turns
 from cuunan.nlp.normalize import normalize_for_match
 from cuunan.replay.scenario import Scenario, ScenarioMessage, load_scenario
 from cuunan.service import CommandCenter
 
 REPO = Path(__file__).resolve().parents[2]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+from eval import grade, provider, run_cases  # noqa: E402
+
+CALL_CASES = run_cases.load_cases(REPO / "eval" / "cases" / "ban-ghi-cuoc-goi.yaml")
 S1_ID = "S1-dong-dak-lak-2025-11"
 HEADER = "DỮ LIỆU TỔNG HỢP"
 CALL_IDS = ("S1-0008", "S1-0019", "S1-0022", "S1-0026", "S1-0030", "S1-0043", "S1-0046", "S1-0061")
@@ -206,3 +214,81 @@ def test_later_call_transcript_never_lowers_p1(center, clock):
         if e.action == "TRIAGE" and "p1_held" in e.payload
     ]
     assert held
+
+
+# --- F20 T016 (AC-F20-12, AC-F20-13): bản ghi cuộc gọi và tin thoại đã thành chữ, chạy trọn luồng tiếp nhận bằng quy tắc.
+def _case_param(case):
+    defect = case["vars"].get("known_defect")
+    marks = (
+        [pytest.mark.xfail(strict=True, raises=AssertionError, reason=f"{defect['owner']}: {defect['note']}")]
+        if defect
+        else []
+    )
+    return pytest.param(case, id=run_cases.case_id(case), marks=marks)
+
+
+@pytest.mark.parametrize("case", [_case_param(c) for c in CALL_CASES])
+def test_call_transcript_cases(case):
+    result = provider.run_case(case["vars"], "none")
+    if result.get("schema_error"):
+        pytest.fail(result["schema_error"])
+    out = grade.plain_outcome(result, case["vars"])
+    assert out["pass"], out["reasons"]
+
+
+# --- F20 T020 (FR-010, research R10): câu hỏi có/không của tổng đài viên chỉ tính khi người gọi xác nhận.
+def _call(question: str, answer: str) -> str:
+    return f"NG: Nhà tui ở Hòa Thịnh.\nTĐV: {question}\nNG: {answer}"
+
+
+@pytest.mark.parametrize(
+    ("question", "answer", "hurt"),
+    [
+        ("Trong nhà có ai bị thương không?", "Có.", True),
+        ("Trong nhà có ai bị thương không ạ?", "Dạ có anh ơi.", True),
+        ("Có ai bị thương hay cần cấp cứu không?", "Dạ có, mà còn nói được.", True),
+        ("Có ai bị thương không?", "Hai người.", True),
+        ("Có ai bị thương không?", "Ừ, ông nội.", True),
+        ("Có ai bị thương không?", "Dạ không.", False),
+        ("Có ai bị thương không?", "À không, hai người đều khỏe.", False),
+        ("Có ai bị thương không? Nhà mấy người?", "Hai người.", False),
+        ("Có ai bị thương không?", "Có ai bị gì đâu.", False),
+        ("Có ai bị thương không?", "Dạ... (mất tín hiệu)", False),
+        ("Bà còn thở không?", "Không!", True),
+        ("Bà còn tỉnh không cô?", "Dạ không.", True),
+        ("Bà còn thở không?", "Dạ còn.", False),
+        ("Bà còn thở không?", "Không biết nữa.", False),
+    ],
+)
+def test_operator_question_counts_only_when_confirmed(question, answer, hurt):
+    assert (Hazard.CAP_CUU_Y_TE in rules.analyse(_call(question, answer)).hazards) is hurt
+
+
+@pytest.mark.parametrize(
+    ("answer", "safe"),
+    [
+        ("Rồi.", True),
+        ("Dạ rồi anh.", True),
+        ("Chưa.", False),
+        ("Rồi, mà ông nội chưa ra.", False),
+        ("Còn một người ở trỏng.", False),
+        ("Nhà tui chưa an toàn.", False),
+        ("Alo, alo?", False),
+    ],
+)
+def test_good_news_in_a_question_needs_a_full_yes(answer, safe):
+    """Tin lành làm thấp mức, nên "đã an toàn chưa?" chỉ thành "đã an toàn" khi người gọi xác nhận trọn vẹn."""
+    assert rules.analyse(_call("Mọi người đã an toàn chưa?", answer)).says_already_safe is safe
+
+
+def test_read_turns_keeps_everything_else():
+    call = (
+        "TĐV: Nhà mấy người? Có ai mắc kẹt không?\n[Tổng đài viên giữ máy]\nTĐV: Alo?\n"
+        "NG (giọng nữ): Có, hai người. Có ai tới cứu không?\nTĐV: Anh đưa mọi người qua phía xa chỗ lở."
+    )
+    assert read_turns(call) == call.replace("Có ai mắc kẹt không?", "Có ai mắc kẹt. ")
+    for plain in ("Có ai bị thương không?", "NG: có ai bị thương không", "bạn TĐV: hỏi có ai không"):
+        assert read_turns(plain) is plain  # không có lượt tổng đài viên thì không đụng tới
+    assert (
+        len(read_turns("TĐV: " + " " * 50_000 + "không" + " " * 50_000 + "x")) > 0
+    )  # không treo vì khoảng trắng dài

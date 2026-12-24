@@ -18,7 +18,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
-from cuunan.extraction.transcript import strip_call_annotations
+from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
 
 
@@ -679,7 +679,8 @@ class RuleFindings:
 
 
 def analyse(text: str) -> RuleFindings:
-    text = strip_call_annotations(text)  # F20: chú thích của tổng đài không phải lời người gọi
+    # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
+    text = read_turns(strip_call_annotations(text))
     t = normalize_for_match(text)
     orig = _nfc_lower(text)
     hazards, vulnerable = _scan(t, orig)

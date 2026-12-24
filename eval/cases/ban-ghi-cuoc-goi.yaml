@@ -1,0 +1,110 @@
+# Ca TỔNG HỢP của bản ghi cuộc gọi và tin thoại đã thành chữ (F20 T016). Vai trò: tập phát triển: đã dùng để chỉnh quy
+# tắc, không phải số giữ riêng (eval/cases/manifest.yaml).
+# "TĐV" là tổng đài viên, "NG" là người gọi. Câu hỏi của tổng đài viên chỉ được tính khi người gọi xác nhận (F20 FR-010).
+# SĐT chỉ dạng 0900000xxx. Hai ca lấy nguyên văn S1-0030, S1-0046 của kịch bản phát triển S1.
+- description: "mien-trung-ten-cu tin thoại giọng miền Trung, tên đơn vị cũ, tuổi đọc bằng chữ (AC-F20-12)"
+  vars:
+    text: "Thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, nhà có bà già tám mươi tuổi, nước lên tới giường rồi"
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+    expect_hazards: [nuoc_dang]
+    expect_commune_code: "22276"
+- description: "hoi-bi-thuong-dap-chua S1-0030, hỏi có ai bị thương, đáp Chưa (AC-F20-13)"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      TĐV: Tổng đài xin nghe.
+      NG: Tui ở Xuân Phước đây, đất sau nhà lở xuống rồi, đất đá tràn vô tới bếp!
+      TĐV: Trong nhà có ai bị thương không?
+      NG: Chưa... mà ông già tui 81 tuổi đi không nổi, phía trước nước suối chảy dữ quá không ra được.
+      TĐV: Nhà mấy người?
+      NG: Ba người.
+      TĐV: Anh đưa mọi người qua phía xa chỗ lở, giữ máy nghe...
+      [Cuộc gọi kết thúc sau 1 phút 12 giây]
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+    expect_hazards: [sat_lo, mac_ket]
+    expect_no_hazards: [cap_cuu_y_te]
+- description: "hoi-bi-thuong-dap-khong S1-0046, đã lên nhà văn hóa, hỏi cấp cứu, đáp Không (AC-F20-13)"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      TĐV: Tổng đài xin nghe.
+      NG: Tui ở xã An Hiệp, ghe tui bị nước cuốn mất rồi, nhà ngập. Bốn người nhà tui đã lên nhà văn hóa thôn ở, ổn rồi.
+      TĐV: Có ai bị thương hay cần cấp cứu không?
+      NG: Không, chỉ xin báo xã ghi tên để nhận gạo với nước.
+      TĐV: Dạ tổng đài ghi nhận.
+    expect_priority: P3
+    expect_no_hazards: [cap_cuu_y_te, mac_ket]
+- description: "hoi-bi-thuong-dap-co người gọi kể lại người bị thương (AC-F20-13)"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      TĐV: Tổng đài xin nghe.
+      NG: Tui ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, vách nhà bếp hư rồi.
+      TĐV: Trong nhà có ai bị thương không?
+      NG: Có, ông nhà tui bị thương chảy máu.
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+    expect_commune_code: "22276"
+- description: "hoi-bi-thuong-dap-da-co người gọi chỉ đáp Dạ có"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      NG: Tui ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, vách nhà bếp hư rồi.
+      TĐV: Trong nhà có ai bị thương không ạ?
+      NG: Dạ có.
+      TĐV: Anh giữ máy nghe.
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+- description: "hoi-con-tho-dap-khong người gọi đáp Không cho câu hỏi còn thở"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      NG: Tui ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, bà nhà tui nằm im rồi.
+      TĐV: Bà còn thở không anh?
+      NG: Dạ không.
+    expect_priority: P1
+    expect_hazards: [cap_cuu_y_te]
+- description: "hoi-an-toan-dap-chua câu hỏi của tổng đài viên không được đọc thành tin đã an toàn"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      NG: Nhà tui ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, nước vô nhà, có bà ngoại 82 tuổi.
+      TĐV: Mọi người đã an toàn chưa anh?
+      NG: Chưa, nước còn lên.
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+    expect_flags: {says_already_safe: false}
+- description: "hoi-toi-mai-dap-chua câu hỏi của tổng đài viên không được đọc thành người kẹt trên mái"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      NG: Nhà tui ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, nước mới vô sân.
+      TĐV: Nước lên tới mái nhà không anh?
+      NG: Không, ngang mắt cá chân thôi.
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "nguoi-gia-goi-tong-dai S1-0043 bỏ mô tả người nói"
+  vars:
+    text: |-
+      [Bản ghi cuộc gọi – chuyển giọng nói thành văn bản – DỮ LIỆU TỔNG HỢP]
+      NG: Con ơi cứu bà với, nước vô tới giường rồi con...
+      TĐV: Dạ bà ở thôn nào, xã nào ạ?
+      NG: Thôn 3... Hòa Thịnh... gần nhà ông giáo...
+      TĐV: Nhà bà có mấy người?
+      NG: Có mình bà, con cháu đi làm xa hết...
+      TĐV: Bà leo lên chỗ cao được không ạ?
+      NG: Không được con ơi, chân bà yếu...
+      [Tổng đài viên giữ máy, đã chuyển thông tin cho lực lượng tại chỗ]
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+- description: "nguoi-gia-tin-thoai cùng lời người gọi của S1-0043 trong tin thoại một người nói"
+  vars:
+    # Ca trên đạt nhờ chữ "bà có" trong câu hỏi của tổng đài viên (dạng gấp trùng "bà cố"); tin thoại không có câu đó.
+    text: "Con ơi cứu bà với, nước vô tới giường rồi con. Thôn 3 Hòa Thịnh, gần nhà ông giáo. Có mình bà, con cháu đi làm xa hết. Leo lên chỗ cao không được, chân bà yếu."
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+    known_defect:
+      owner: F07
+      note: "người gọi tự xưng \"bà\", nói \"chân bà yếu\" mà không nói tuổi thì bộ quy tắc chưa nhận ra người già"

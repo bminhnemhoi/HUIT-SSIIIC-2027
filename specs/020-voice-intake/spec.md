@@ -521,8 +521,8 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-F20-09 | Một phần | Nghe lại đúng vai: `backend/tests/test_api_audio.py::test_audio_playback_roles`, `backend/tests/test_api_audio.py::test_each_voice_note_of_a_message_can_be_played` (24/12/2026, Claude, Minh chưa rà) | T013, T022: tải lên, bản phiên âm; T024: màn hình |
 | AC-F20-10 | Chưa | — | T014, T021 |
 | AC-F20-11 | Chưa | — | T015, T021 |
-| AC-F20-12 | Chưa | — | T016, T025 |
-| AC-F20-13 | Chưa | — | T016, T020 |
+| AC-F20-12 | Đạt | `eval/cases/ban-ghi-cuoc-goi.yaml` ca mien-trung-ten-cu; `backend/tests/test_voice_intake.py::test_call_transcript_cases` (24/12/2026, Claude, Minh chưa rà) | T025: đoạn ghi âm cho buổi trình diễn |
+| AC-F20-13 | Đạt | `eval/cases/ban-ghi-cuoc-goi.yaml` ca hoi-bi-thuong-dap-khong, hoi-bi-thuong-dap-chua, hoi-bi-thuong-dap-co; `backend/tests/test_voice_intake.py::test_operator_question_counts_only_when_confirmed` (24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F20-14 | Một phần | Số người lấy giá trị lớn nhất nên "Năm... à không, sáu người" ra 6 (`backend/src/cuunan/extraction/rules.py:288-293`); `backend/tests/test_rules_extractor.py::test_people_count` chỉ có câu một số; chưa có cờ, chưa hiện hai giá trị | T027, T031, T033 |
 | AC-F20-15 | Một phần | Tin có luật tính mạng mà không có vị trí vào `NEED_INFO` và giữ P1: `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1`, `backend/src/cuunan/service/center.py:274-306`; chưa có cờ đọc lại cho vị trí, chưa có 4 câu hỏi gọi lại | T028, T031, T033 |
 | AC-F20-16 | Chưa | — | T029, T032 |

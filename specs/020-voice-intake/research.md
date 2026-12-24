@@ -140,7 +140,9 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
   lượt. Câu hỏi của tổng đài viên (kết thúc bằng "không?", "chưa?") chỉ được ghép với lượt kế tiếp của người gọi: người gọi
   đáp khẳng định ("có", "dạ có", hoặc nhắc lại từ nguy hiểm) thì giữ; đáp phủ định ("không", "chưa", "dạ không") thì bỏ từ
   nguy hiểm của câu hỏi. Mọi câu khác của tổng đài viên giữ nguyên. Tin thoại một người nói (tin nhắn thoại) không qua bước
-  này.
+  này. Hai chỗ chặt hơn vì an toàn: câu hỏi tin lành ("đã an toàn chưa?", "nước rút chưa?") chỉ được tính khi người gọi xác
+  nhận trọn vẹn, không kèm "mà", "còn", "chưa"; và đáp "không" cho "còn thở không?", "còn tỉnh không?" được đọc là báo ngừng
+  thở, bất tỉnh.
 - **Lý do**: sửa hai ca gắn thừa S1-0030 và S1-0046 (đọc thử ngoài kho mã) mà không mất thông tin khi người gọi chỉ đáp "Có".
 - **Phương án đã cân nhắc**: tách người nói tự động trên âm thanh một kênh: chưa đủ tin cậy với cuộc gọi nhiễu; GĐ2+.
 

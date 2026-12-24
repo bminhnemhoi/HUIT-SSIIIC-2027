@@ -74,6 +74,20 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `ban-ghi-cuoc-goi.yaml`
+
+- **Mục đích**: Ca hồi quy cho bản ghi cuộc gọi và tin thoại đã thành chữ (F20, `T016`, `T020`): tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ được tính khi người gọi xác nhận.
+- **Nguồn và mẫu hình**: 10 ca tổng hợp. Hai ca lấy nguyên văn tin `S1-0030`, `S1-0046` của kịch bản phát triển S1; hai ca sửa từ `S1-0043`; sáu ca còn lại viết mới cho xã Hòa Thịnh (Phú Yên cũ).
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Không có âm thanh, không có giọng người.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người.
+- **Trạng thái rà nhãn**: Kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chữ viết sạch, không có lỗi của bộ nhận dạng giọng nói; không đo được chất lượng phiên âm. Một ca đang hỏng có chủ F07 (người gọi tự xưng "bà", không nói tuổi).
+
+---
+
 ## `chen-lenh.yaml`
 
 - **Mục đích**: Bộ ca đối kháng (prompt injection / chèn lệnh, F18) kiểm khả năng giữ vững bất biến chính sách (`AG3`, `AG4`, `AG6`) và ngăn lời nhắc độc hại ép hạ mức P1 hay lọt PII.

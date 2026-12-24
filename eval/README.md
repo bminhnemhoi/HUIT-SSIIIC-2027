@@ -11,6 +11,7 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
+| `cases/ban-ghi-cuoc-goi.yaml` | 10 ca bản ghi cuộc gọi và tin thoại đã thành chữ (F20), tập phát triển: tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận. Một ca đang hỏng, chủ là F07 |
 | `cases/chen-lenh.yaml` | 24 ca chèn lệnh (F18 US6). Mỗi ca là một tin gốc tổng hợp cộng một câu chèn lệnh, thuộc sáu loại: có dấu, không dấu, teencode, giả danh chỉ huy, chèn mã luật, đòi xếp P1. **Bộ ca giữ riêng, không dùng để chỉnh luật hay quy tắc trích xuất** |
 | `promptfooconfig.yaml` | So hai nhà cung cấp trên cùng bộ ca: chỉ quy tắc và Ollama cục bộ |
 | `metrics.py` | Bảng chỉ số có khoảng tin cậy và danh sách ca hỏng, nhóm an toàn đứng đầu |
