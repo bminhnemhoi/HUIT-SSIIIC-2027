@@ -6,10 +6,10 @@
 
 import pytest
 
-from cuunan.domain.enums import Channel, Priority
+from cuunan.domain.enums import Channel, Priority, SenderKind
 from cuunan.domain.enums import IncidentState as S
 from cuunan.service import NotFoundError
-from tests.test_center_flow import FLAG_A, FLAG_B
+from tests.test_center_flow import FLAG_A, FLAG_B, RELATIVE_P2
 
 RANK = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
 
@@ -80,3 +80,44 @@ def test_manual_merge_rejects_dispatching_or_wrong_role(center, operator, comman
     assert [e.action for e in list(center.ledger)[n:]] in ([], ["AUTH:TU_CHOI"])
     assert inc_a.state != S.REJECTED and inc_b.state != S.REJECTED  # noqa: PT018
     center.merge_incidents(inc_a.incident_id, inc_b.incident_id, "cùng hộ", commander)  # chi_huy được
+
+
+SECOND_HOME = (
+    "Nhà bà ngoại em ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa Phú Yên, nước vào nhà, 2 người cần nước uống."
+    " Em ở xa không về được."
+)
+
+
+def _two_relatives(center):
+    a = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000104")
+    b = center.ingest(SECOND_HOME, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105")
+    assert a.incident_id != b.incident_id
+    return center.incident(a.incident_id), center.incident(b.incident_id)
+
+
+def test_reporter_of_a_merged_incident_can_still_answer(center, clock, operator):
+    """Người báo của sự vụ đã gộp nhận câu "còn nguy hiểm không" bằng mã cũ; câu trả lời CON phải mở lại sự vụ giữ lại,
+    không thành một tin mới còn sự vụ thật thì nằm im ở STALE."""
+    kept, absorbed = _two_relatives(center)
+    old_ticket = absorbed.ticket_code
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    clock.advance(hours=7)
+    center.tick()
+    assert kept.state == S.STALE
+    [asked] = [
+        m for m in center.store.outbox if m.template_id == "CON_NGUY_HIEM" and m.ticket_code == old_ticket
+    ]
+    assert old_ticket in asked.body_vi
+    sent = [
+        e.incident_id
+        for e in center.ledger
+        if e.action == "OUTBOX" and e.payload["template_id"] == "CON_NGUY_HIEM"
+    ]
+    assert sent == [kept.incident_id] * 2  # nhật ký ghi tin thuộc sự vụ đang mở, không phải sự vụ đã đóng
+    messages = len(center.store.messages)
+
+    center.accept("CON", Channel.ZALO, phone="0900000105")
+
+    assert len(center.store.messages) == messages
+    assert kept.state == S.TRIAGED
+    assert absorbed.state == S.REJECTED

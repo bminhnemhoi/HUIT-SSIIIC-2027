@@ -3347,8 +3347,15 @@ class CommandCenter:
             recipients.append(Recipient(raw.contact_ref, receipt.ticket_code, raw.channel))
         return recipients
 
+    def _feedback_incident(self, ticket: str) -> str | None:
+        """Sự vụ đang giữ mã phiếu của một tin gửi đi. Mã của sự vụ đã gộp tay thuộc sự vụ giữ lại: tin, bản ghi và câu
+        trả lời của người báo phải theo sự vụ đang mở, không theo sự vụ đã đóng."""
+        if ticket not in self.store.tickets:
+            return None
+        return self._ticket_incident(ticket)[1].incident_id
+
     def _authorize_feedback(self, msg: CitizenMessage) -> bool:
-        incident_id = self.store.tickets.get(msg.ticket_code)
+        incident_id = self._feedback_incident(msg.ticket_code)
         if incident_id is None:
             return False
         slots = ("eta",) if msg.template_id == "DOI_DANG_DEN_ETA" else ()
@@ -3364,7 +3371,7 @@ class CommandCenter:
         with self.store.lock:
             msg = item.message
             decision = self._feedback_decisions.pop(id(msg), None)
-            incident_id = self.store.tickets.get(msg.ticket_code)
+            incident_id = self._feedback_incident(msg.ticket_code)
             once = f"tin-dan:{item.idempotency_key[:32]}"
             if decision is None or incident_id is None or self.ledger.find(once) is not None:
                 return False
@@ -3374,7 +3381,7 @@ class CommandCenter:
     def _send_reply_choice(self, msg: CitizenMessage) -> bool:
         """Tin ``CHON_MA`` khi một số có nhiều sự vụ mở (F16 T032). Không vào hàng chờ người duyệt: câu hỏi chỉ có
         nghĩa lúc này; cổng không cho thì bộ định tuyến báo lỗi cho bộ nối."""
-        incident_id = self.store.tickets.get(msg.ticket_code)
+        incident_id = self._feedback_incident(msg.ticket_code)
         if incident_id is None:
             return False
         decision = self._gate_feedback(msg, self.incident(incident_id), (), ask_human=False)
