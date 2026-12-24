@@ -31,6 +31,23 @@ def _windows(text: str, size: int = 20) -> set[str]:
     return {words[k : k + size] for k in range(max(0, len(words) - size + 1))}
 
 
+def _without_hashes(text: str, hashes: set[str]) -> str:
+    """Bỏ đúng các mã băm có trong nhật ký. Neo nhật ký ở báo cáo là 64 ký tự thập lục phân; khoảng 0,4% mã băm có mười chữ
+    số liền nhau giống một số điện thoại, làm kiểm thử đỏ ngẫu nhiên. Chuỗi lạ khác vẫn bị xét."""
+    for h in hashes:
+        text = text.replace(h, "[mã băm]")
+    return text
+
+
+def test_only_ledger_hashes_are_left_out_of_the_phone_check():
+    ledger_hash = "c" * 20 + "0553069340" + "a" * 34
+    note = f"Neo nhật ký quyết định #318 {ledger_hash} lúc 2025-11-20T08:00:00+07:00"
+    assert PHONE.search(note)
+    assert not PHONE.search(_without_hashes(note, {ledger_hash}))
+    assert PHONE.search(_without_hashes(f"{note}, gọi 0900000456", {ledger_hash}))
+    assert PHONE.search(_without_hashes(note, {"d" * 64}))  # chuỗi không có trong nhật ký
+
+
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 def test_no_personal_data_in_sitrep_or_cap(commander):
     settings = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
@@ -43,11 +60,12 @@ def test_no_personal_data_in_sitrep_or_cap(commander):
         )
     report = sitrep_text(numbers, area="Đắk Lắk", anchor=ledger_anchor(center.ledger))
     cap = signed_cap(center, commander)
+    hashes = {e.hash for e in center.ledger}
     codes = {i.ticket_code for i in center.store.incidents.values() if i.ticket_code}
     assert len(codes) > 10
     originals = [m.text for m in center.store.messages.values()] + [TEXT]
     for name, out in (("sitrep", report), ("cap", cap)):
-        assert not PHONE.search(out), f"{name} có số điện thoại"
+        assert not PHONE.search(_without_hashes(out, hashes)), f"{name} có số điện thoại"
         assert NAME not in out, f"{name} có họ tên"
         assert not [c for c in codes if c in out], f"{name} có mã phiếu, khóa mở cổng tra cứu của dân"
         flat = " ".join(out.split())
