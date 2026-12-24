@@ -97,6 +97,24 @@ def ledger_actions(client: TestClient) -> list:
     return list(client.app.state.center.ledger)  # pyright: ignore
 
 
+def test_a_logged_out_cookie_does_not_come_back_in_another_spelling(client: TestClient):
+    """Base64 đọc được nhiều cách viết của cùng một chuỗi byte: bản sao cookie thêm dấu ``=`` hay đổi vài bit thừa ở cuối vẫn
+    đúng chữ ký, nên phải bị từ chối như chính cookie đã đăng xuất."""
+    cookie = login(client, "truc-xa-a").cookies["cuunan_phien"]
+    body, _, signature = cookie.partition(".")
+    assert client.post("/api/auth/logout").status_code == 204
+    client.cookies.clear()
+    for copy in (
+        cookie,
+        cookie + "=",
+        cookie + "====",
+        f"{body}=.{signature}",
+        cookie[:-1] + chr(ord(cookie[-1]) + 1),
+    ):
+        r = client.get("/api/auth/me", headers={"Cookie": f"cuunan_phien={copy}"})
+        assert r.status_code == 401, copy[-6:]
+
+
 # ------------------------------------------------------------------ mật khẩu lưu dạng băm có muối (FR-014)
 def test_password_is_stored_as_a_salted_hash(accounts_file: Path):
     first, second = hash_password(PASSWORD), hash_password(PASSWORD)

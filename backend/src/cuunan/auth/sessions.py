@@ -104,6 +104,10 @@ class SessionCodec:
             return None
         if not hmac.compare_digest(signature, self._sign(body)):
             return None
+        if (
+            cookie != f"{_b64url(body)}.{_b64url(signature)}"
+        ):  # một phiên chỉ có một cách viết, để thu hồi được
+            return None
         try:
             data = json.loads(body)
             session = Session(
