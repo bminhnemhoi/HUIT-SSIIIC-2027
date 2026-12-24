@@ -452,7 +452,7 @@ data-model.md.
 | AC-F30-22 | Chưa | — | T052, T054 |
 | AC-F30-23 | Chưa | — | T053, T055 |
 | AC-F30-24 | Chưa | — | T059, T063 |
-| AC-F30-25 | Một phần | Hạn mức và công thức chờ: `backend/tests/test_send_queue.py::test_quota_respected_and_eta`. Bàn trực chưa hiện | T061, T064 |
+| AC-F30-25 | Một phần | `backend/tests/test_send_queue.py::test_quota_respected_and_eta` (hạn mức và công thức chờ); bàn trực chưa hiện | T061, T064 |
 | AC-F30-26 | Chưa | — | T065, T068, T069, T072 |
 | AC-F30-27 | Chưa | — | T066, T070 |
 | AC-F30-28 | Chưa | — | T067, T071 |
