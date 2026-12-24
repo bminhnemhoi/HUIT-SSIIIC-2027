@@ -26,6 +26,7 @@ from cuunan.domain.households import CheckRequest, Episode, Household, Household
 from cuunan.domain.models import CAPAlert, DecisionLogEntry, Incident
 from cuunan.extraction.image_models import ImageAttachment, ImageFlag, ImageObservation
 from cuunan.extraction.service import Origin
+from cuunan.ledger import GENESIS
 from cuunan.service.automation import AutomationSwitch
 from cuunan.service.blind import BlindAssessment, BlindSwitch
 from cuunan.service.images import ImageStatus
@@ -162,13 +163,15 @@ class SessionKeeper:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""
         c = self._c
         first, entries = c.ledger.at(0), len(c.ledger)
+        # Luồng khác ghi nhật ký ngoài khóa kho: đọc băm của đúng bản ghi thứ ``entries``, không đọc bản ghi cuối
+        last = c.ledger.at(entries - 1)
         return {
             "boot_id": c.store.boot_id,
             # Đầu chuỗi và chỗ nhật ký đã tới lúc ghi kho: lần khởi động sau biết thao tác nào chưa kịp vào kho
             "ledger": {
                 "chain": first.hash if first is not None else None,
                 "entries": entries,
-                "head": c.ledger.head,
+                "head": last.hash if last is not None else GENESIS,
             },
             "data_scenario": c.data_scenario,
             "clock": self._clock(entries),

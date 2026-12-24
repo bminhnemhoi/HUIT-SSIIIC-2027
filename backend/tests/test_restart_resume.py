@@ -30,9 +30,11 @@ from cuunan.domain.enums import (
     SenderKind,
     TeamStatus,
 )
+from cuunan.domain.models import DecisionLogEntry
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import TriState, VisionFields, WaterLevel
 from cuunan.extraction.vision import FakeVisionClient
+from cuunan.ledger import DecisionLedger
 from cuunan.modes import ModeChangeRequest
 from cuunan.replay import ReplayRunner, load_scenario
 from cuunan.replay.scenario import settings_for
@@ -656,6 +658,30 @@ def test_a_revoked_card_is_still_announced_after_a_restart(start, commander, tea
     center = start()
     center.deliver_cards()
     assert not center.team_channel.sent  # type: ignore[union-attr]
+
+
+def test_a_ledger_entry_written_while_the_store_is_saved_does_not_lock_the_desk_out(start, monkeypatch):
+    """Luồng trích xuất ghi nhật ký ngoài khóa kho (POL-003): bản ghi chen vào đúng lúc kho chép "nhật ký đã tới đâu" thì lần
+    mở sau vẫn mở được."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO)
+    ledger, count = center.ledger, DecisionLedger.__len__
+    late: list[DecisionLogEntry] = []
+
+    def count_then_another_thread_writes(self: DecisionLedger) -> int:
+        n = count(self)
+        if self is ledger and not late:
+            late.append(ledger.append(actor_kind=ActorKind.SYSTEM, actor_id="luong-khac", action="THU"))
+        return n
+
+    monkeypatch.setattr(DecisionLedger, "__len__", count_then_another_thread_writes)
+    with center.store.lock:
+        pass  # nhả khóa là ghi kho
+    monkeypatch.undo()
+    assert late
+    center = start()
+    assert [i.state for i in center.store.incidents.values()] == [IncidentState.TRIAGED]
+    assert restore_entry(center)["undone_from_seq"] == late[0].seq
 
 
 def test_household_links_survive_restart(start):
