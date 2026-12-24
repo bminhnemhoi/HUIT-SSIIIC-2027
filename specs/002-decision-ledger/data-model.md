@@ -74,7 +74,7 @@ hash      = sha256(canonical).hexdigest()
 | `EXTRACT:LOAI` | system `validator` | `backend/src/cuunan/service/center.py` (`_record_extraction`) | `msg_id`, `reason` (`sai_cau_truc` hoặc `sai_nghia`), `attempt` (số thứ tự lượt gọi); không có đầu ra của mô hình | — | — |
 | `NEEDS_REVIEW:THEM` | system `supervisor` | `backend/src/cuunan/service/needs_review.py` (`flag`) | `item_id`, `msg_id`, `reason`, `attempts` (số lần thử lại) | — | — |
 | `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
-| `MERGE` | system `hop-nhat` (mô hình phân xử cặp vùng biên chỉ gợi ý, không gộp: F09 Q2, Vai A quyết ngày 23/12/2026) | `center.py:281-288` | `msg_id`, `score`, `reasons` (GĐ1, T049: chỉ còn loại khóa, không còn giá trị khóa hộ) | — | — |
+| `MERGE` | system `hop-nhat` (mô hình phân xử cặp vùng biên chỉ gợi ý, không gộp: F09 Q2, Vai A quyết ngày 23/12/2026) | `center.py:281-288` | `msg_id`, `score`, `reasons` (chỉ loại lý do, `fusion/reasons.py`; T049) | — | — |
 | `STATE:A->B` | theo tác nhân của chuyển | `backend/src/cuunan/domain/state_machine.py:74-97` | `reason` (đã che), `role` | bắt buộc khi B là `ASSIGNED` hoặc `REJECTED` | — |
 | `TRIAGE` | system `triage` | `center.py:343-359` | `category`, `urgency`, `credibility`, `credibility_parts`, `rule_hits`, `abstained`, `decided_by`; `conformal_version` khi có ngưỡng hiệu chuẩn (F11 T028) | — | — |
 | `OUTBOX` | system `truyen-thong` | `center.py:399-406` | `template_id`, `has_contact` (có/không, không ghi số) | — | — |
@@ -108,7 +108,7 @@ hash      = sha256(canonical).hexdigest()
 | `REPORT:NHAP` (có, F17) | người lập (`truc_xa`, `chi_huy`, `quan_tri`) | `center.py`, hàm `create_report` | `report_id`, `fingerprint`, `ledger_anchor`, `role`, `cap_identifier`, `cap_status`, `text_source`, `text_model`, `rewrite_reason` | — | — |
 | `REPORT:DUYET` (có, F17) | human `chi_huy` | `center.py`, hàm `approve_report` | `report_id`, `approval_id`, `fingerprint` (dấu vết chỉ huy đã thấy), `role` | bắt buộc | — |
 | `REPORT:SITREP` (có, F17) | human, qua POL-006 | `center.py`, hàm `_record_release` | `audience`, `format` (`sitrep`), `report_id`, `approval_id`, `fingerprint`, `role`, `policy`, `policy_version`, `sha256` của tệp | — | — |
-| `DEDUP_FLAG` (có, F09 T017) | system `hop-nhat` | `center.py`, hàm `_flag_duplicates` | `msg_id`, `other_incident_id`, `score`, `reasons`, `kind`; một bản ghi cho mỗi cặp | — | — |
+| `DEDUP_FLAG` (có, F09 T017) | system `hop-nhat` | `center.py`, hàm `_flag_duplicates` | `msg_id`, `other_incident_id`, `score`, `reasons` (chỉ loại lý do), `kind`; một bản ghi cho mỗi cặp | — | — |
 | `SPLIT` (có, F09 T023) | human | `center.py`, hàm `split_report` | `report_id`, `new_incident_id`, `new_ticket_code`, `reason` (đã che), `role`, `origin_kept_location` | — | — |
 | `MANUAL_MERGE` (có, F09 T029) | human | `center.py`, hàm `merge_incidents` | `absorbed_incident_id`, `absorbed_ticket_code`, `moved_report_ids`, `reason` (đã che), `role`, `priority_floor` | — | — |
 | `CARD:TAO` (có, F15) | system `the-nhiem-vu` | `center.py`, hàm `apply_plan_decision` | `card_id`, `idempotency_key`, `plan_id`, `team_id`, `approver_id` | — | — |

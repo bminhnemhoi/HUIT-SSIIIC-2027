@@ -122,8 +122,8 @@ giữ tập cặp sự vụ không gắn cờ lại (cặp đã tách, cặp đ�
 | `SPLIT` (mới) | `HUMAN` | danh tính người | sự vụ gốc | `report_id`, `new_incident_id`, `new_ticket_code`, `reason`, `role`, `origin_kept_location` |
 | `MANUAL_MERGE` (mới, GĐ1) | `HUMAN` | danh tính người | sự vụ giữ lại | `absorbed_incident_id`, `absorbed_ticket_code`, `moved_report_ids`, `reason`, `role` |
 
-GĐ1 (FR-023): `reasons` trong nhật ký chỉ giữ loại khóa và mã băm của giá trị khóa; lý do đọc được nằm trong chi
-tiết sự vụ (trường `merge_reasons` theo từng tin), chỉ bàn trực xem.
+FR-023: `reasons` trong nhật ký chỉ giữ loại lý do (`ReasonCode` ở `backend/src/cuunan/fusion/reasons.py`); câu đọc
+được nằm trong chi tiết sự vụ (`requests[].merge_reasons` theo từng tin, `possible_duplicates[].reasons` theo từng cờ).
 
 ## 7. Luồng trạng thái
 

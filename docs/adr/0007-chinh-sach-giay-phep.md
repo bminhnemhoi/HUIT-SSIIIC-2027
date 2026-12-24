@@ -50,6 +50,9 @@ Chọn **phương án 2**.
 - Dữ liệu CC BY-NC-SA (CrisisMMD, HumAID, CrisisBench, MEDIC, ViLexNorm) chỉ nằm trong `eval/`: đánh giá,
   ví dụ few-shot, mượn hệ nhãn; không huấn luyện mô hình sản phẩm, không phân phối lại.
 - Dữ liệu OSM theo ODbL và Open-Meteo theo CC BY 4.0: dùng được, phải ghi công trên giao diện.
+- Dữ liệu theo CDLA-Permissive-2.0 (số công trình theo ô 200 m, rút từ Microsoft Building Footprints): dùng, sửa và
+  phân phối lại được trong sản phẩm, với điều kiện luôn kèm nguyên văn giấy phép
+  (`data/reference/nha-theo-o.LICENSE.txt`). Trưởng nhóm duyệt ngày 24/12/2026 (PR #251).
 - Trọng số mô hình phải có giấy phép dễ dãi: phobert-base hoặc phobert-large (MIT), **không** phobert-base-v2
   (AGPL-3.0); Gemma 4 và Qwen3.5 (Apache-2.0); Qwen3Guard thay cho Llama Guard 4 (giấy phép riêng).
 - Mã, giao diện, dữ liệu và thuật ngữ của dự án tham khảo ban đầu (không có giấy phép) **không** được dùng
