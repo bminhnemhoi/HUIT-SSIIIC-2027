@@ -1,0 +1,483 @@
+# Ca TỔNG HỢP: 120 tin ngắn để phân biệt P2 với P3 và ca đã xong với ca còn mở (F11). Tập phát triển, nhãn do AI gán, chưa rà.
+# Viết và chạy một lần TRƯỚC khi sửa luật ngày 24/12/2026, theo eval/HUONG-DAN-GAN-NHAN.md. Ký tự sau mã ca: mức, vùng nói, loại tin.
+# Chạy bằng eval/priority_levels.py: mỗi tin kèm một ghim trong địa bàn, vì tin không có nơi dùng được luôn chờ người trực.
+- description: "XM-001 P1 trung tren_mai"
+  vars:
+    text: "Cả nhà 5 người leo lên mái tôn rồi, nước đang lên nhanh quá, thôn Phú Lộc ai có ghe vô cứu với"
+    expect_priority: P1
+- description: "XM-002 P1 bac nuoc_cuon khong_dau"
+  vars:
+    text: "nha em o xom Dong nuoc ngap den noc, hai vo chong dang om cot dien, cuu voi a"
+    expect_priority: P1
+- description: "XM-003 P1 nam chuyen_da"
+  vars:
+    text: "Vợ tui trở dạ mà nước ngập hết đường, nhà ở ấp Vĩnh Thạnh, kêu ai chở đi sanh giùm"
+    expect_priority: P1
+- description: "XM-004 P1 trung khong_cho_cao"
+  vars:
+    text: "Mệ nội 86 tuổi nằm liệt, nhà trệt không có chi cao, nước vô tới giường rồi chú ơi"
+    expect_priority: P1
+- description: "XM-005 P1 bac vui_lap"
+  vars:
+    text: "Sạt đồi sau bản, nhà ông Páo bị vùi, còn hai người ở trong chưa ra được"
+    expect_priority: P1
+- description: "XM-006 P1 nam khong_cho_cao khong_dau"
+  vars:
+    text: "be nha em 4 thang tuoi, nha cap 4 khong co gac, nuoc da ngang dau goi, xin cuu gap"
+    expect_priority: P1
+- description: "XM-007 P1 trung nuoc_cuon"
+  vars:
+    text: "Anh tôi bị nước cuốn ở cầu tràn khe Cạn, đang bám gốc cây, ai ở gần ra kéo với"
+    expect_priority: P1
+- description: "XM-008 P1 nam lat_xuong khong_dau"
+  vars:
+    text: "xuong lat giua dong, 3 nguoi dang vin xuong, kinh 7 ap Tan Loi"
+    expect_priority: P1
+- description: "XM-009 P1 bac kho_tho khong_dau"
+  vars:
+    text: "bo toi kho tho, moi tim tai, nuoc ngap khong dua ra vien duoc, so 12 ngo cho Ha"
+    expect_priority: P1
+- description: "XM-010 P1 trung chay_mau"
+  vars:
+    text: "O Lài bị tôn cắt vào chân máu chảy mãi không cầm, nhà sau trường cấp 1 xã Quảng Phú"
+    expect_priority: P1
+- description: "XM-011 P1 bac bat_tinh"
+  vars:
+    text: "Ông cụ gọi không dậy nữa, người lạnh toát, nước ngập quanh nhà, xóm 4"
+    expect_priority: P1
+- description: "XM-012 P1 trung het_cho_cao khong_dau"
+  vars:
+    text: "nuoc len toi gac lung roi, 4 nguoi ngoi tren gac khong con cho mo leo nua, kiet 5 duong Bach Dang"
+    expect_priority: P1
+- description: "XM-013 P1 nam mot_nguoi_con_nguy"
+  vars:
+    text: "Vợ con tui lên ghe đi rồi, còn ông già tui kẹt trên nóc nhà, ghe chưa quay lại rước"
+    expect_priority: P1
+- description: "XM-014 P1 trung mot_nguoi_con_nguy"
+  vars:
+    text: "Nhà bên cạnh đã được đưa đi hết, riêng nhà tôi còn bà 91 tuổi, nhà trệt, nước tới bụng"
+    expect_priority: P1
+- description: "XM-015 P1 bac mot_nguoi_con_nguy khong_dau"
+  vars:
+    text: "ca doi da cuu duoc 3 nguoi, con 1 chau be bi nuoc cuon chua tim thay, doan ngam Soi"
+    expect_priority: P1
+- description: "XM-016 P1 nam nha_sap"
+  vars:
+    text: "Nhà sập một bên rồi, chồng tui bị cột đè chân không rút ra được, ấp 3 xã Mỹ Đức"
+    expect_priority: P1
+- description: "XM-017 P1 trung chuyen_da"
+  vars:
+    text: "Em có bầu 9 tháng, đau bụng từng cơn từ khuya, ra nước ối rồi, nhà ở thôn Đông, nước bao quanh"
+    expect_priority: P1
+- description: "XM-018 P1 bac co_giat"
+  vars:
+    text: "Con em sốt cao co giật, tím người, đường ngập xe không ra được, thôn Nà Lạn"
+    expect_priority: P1
+- description: "XM-019 P1 nam dien_giat khong_dau"
+  vars:
+    text: "chu toi bi dien giat nga xuong nuoc, gio nam im khong cu dong, hem 9 duong Nguyen Trai"
+    expect_priority: P1
+- description: "XM-020 P1 trung het_cho_cao"
+  vars:
+    text: "Nước tới cằm rồi, tụi con đang đứng trên bàn, không biết bơi, cứu tụi con"
+    expect_priority: P1
+- description: "XM-021 P1 bac khong_cho_cao"
+  vars:
+    text: "Bà ngoại em 83 tuổi ở một mình, nhà cấp bốn, nước vào đến mặt giường, không có tầng trên"
+    expect_priority: P1
+- description: "XM-022 P1 nam doi_y_nguy_lai"
+  vars:
+    text: "Hồi nãy nói khỏi ghe nhưng giờ nước lên tới mái rồi, cho ghe vô gấp nhà 6 người"
+    expect_priority: P1
+- description: "XM-023 P1 trung kho_tho khong_dau"
+  vars:
+    text: "me em chay than bua ni hong, gio met la, tho khong noi, nuoc ngap duong, thon Thuong xa Phong An"
+    expect_priority: P1
+- description: "XM-024 P1 bac nuoc_cuon khong_dau"
+  vars:
+    text: "xe khach bi nuoc day troi khoi ngam tran, tren xe con nhieu nguoi, km 42 duong tinh 155"
+    expect_priority: P1
+- description: "XM-025 P1 nam ran_can"
+  vars:
+    text: "Ba tui bị rắn cắn, tay sưng đen, người lừ đừ, ngập không đi trạm y tế được, ấp Hòa Long"
+    expect_priority: P1
+- description: "XM-026 P1 trung nuoc_cuon"
+  vars:
+    text: "Trời ơi hắn trôi rồi, thằng em tui trôi theo nước xuống phía cống, răng chừ"
+    expect_priority: P1
+- description: "XM-027 P1 bac tren_mai khong_dau"
+  vars:
+    text: "nuoc ngap het tang 1 nha khong co tang 2, ca nha dang ngoi tren noc bep, co em be 2 tuoi, thon Trai"
+    expect_priority: P1
+- description: "XM-028 P1 nam nuoc_cuon khong_dau"
+  vars:
+    text: "nha long den ke chua co 2 ba chau du tren cay xoai tu sang, nuoc chay xiet lam"
+    expect_priority: P1
+- description: "XM-029 P1 trung vui_lap"
+  vars:
+    text: "Đất đá trên núi tràn xuống lấp nhà mụ Thơm, nghe tiếng kêu ở trong, thôn 5"
+    expect_priority: P1
+- description: "XM-030 P1 nam bat_tinh khong_dau"
+  vars:
+    text: "con tui uong nham dau hoi, oi ra mau, bat tinh roi, ap Binh Phu, nuoc ngap khong co xe"
+    expect_priority: P1
+- description: "XM-031 P2 trung can_thuoc"
+  vars:
+    text: "Ba em bị tiểu đường, insulin chỉ còn đủ tới tối, nhà ngập tầng dưới cả nhà ở tầng 2, kiệt 14 Lê Lợi"
+    expect_priority: P2
+- description: "XM-032 P2 nam can_thuoc khong_dau"
+  vars:
+    text: "noi tui cao huyet ap het thuoc 2 bua nay, nuoc ngap toi hang ba, ap Phuoc Hung"
+    expect_priority: P2
+- description: "XM-033 P2 bac can_thuoc"
+  vars:
+    text: "Cụ nhà em bị tim, thuốc còn một vỉ, nước vây quanh làng không ra hiệu thuốc được, thôn Đoài"
+    expect_priority: P2
+- description: "XM-034 P2 trung can_thuoc"
+  vars:
+    text: "Dì tôi bị suyễn, lọ xịt sắp hết, chừ vẫn thở được nhưng lo đêm nay, xóm Bàu"
+    expect_priority: P2
+- description: "XM-035 P2 nam can_thuoc"
+  vars:
+    text: "Con nhỏ 3 tuổi nóng sốt từ hôm qua, hổng có thuốc hạ sốt, nhà sàn nước chưa tới, ấp Kinh Mới"
+    expect_priority: P2
+- description: "XM-036 P2 bac can_thuoc khong_dau"
+  vars:
+    text: "me em moi mo ruot thua xong can thay bang va khang sinh, dang o tang 2, nuoc ngap duong, ngo 30"
+    expect_priority: P2
+- description: "XM-037 P2 trung can_thuoc"
+  vars:
+    text: "Chồng tui chạy thận, mai tới lịch mà đường ngập cả rồi, nhờ ghe chở đi viện trước khi trễ"
+    expect_priority: P2
+- description: "XM-038 P2 nam can_thuoc"
+  vars:
+    text: "Ông ngoại bị lao đang uống thuốc theo đợt, thuốc ướt hết rồi, xin trạm y tế gởi vô, ấp An Hòa"
+    expect_priority: P2
+- description: "XM-039 P2 trung an_toan_can_y_te khong_dau"
+  vars:
+    text: "da len truong hoc an toan roi nhung ong noi het thuoc huyet ap, ai co cho xin"
+    expect_priority: P2
+- description: "XM-040 P2 bac an_toan_can_y_te"
+  vars:
+    text: "Cả nhà đã ra nhà văn hóa, cháu bé bị tiêu chảy từ sáng, cần người y tế xem giúp"
+    expect_priority: P2
+- description: "XM-041 P2 nam can_thuoc"
+  vars:
+    text: "Anh tui bị tâm thần, hết thuốc thì la hét đập đồ, nước ngập không đi lãnh thuốc được, ấp 2"
+    expect_priority: P2
+- description: "XM-042 P2 bac can_thuoc khong_dau"
+  vars:
+    text: "chau bi dong kinh con 2 vien thuoc, nha bi ngap co lap, xom Chua"
+    expect_priority: P2
+- description: "XM-043 P2 trung can_dua_di"
+  vars:
+    text: "Nhà có mệ 78 tuổi đi lại khó, nước mới vô sân, xin đưa mệ đi trước khi nước lên, thôn Hạ"
+    expect_priority: P2
+- description: "XM-044 P2 nam can_dua_di"
+  vars:
+    text: "Nhà tui có người khuyết tật ngồi xe lăn, nước mấp mé thềm, nhờ anh em tới rước trước tối nay, ấp Thạnh Lợi"
+    expect_priority: P2
+- description: "XM-045 P2 bac can_dua_di"
+  vars:
+    text: "Vợ em bầu 7 tháng, xóm bị chia cắt từ hôm qua, chưa sao nhưng muốn ra ngoài sớm, xóm Trại"
+    expect_priority: P2
+- description: "XM-046 P2 trung can_dua_di khong_dau"
+  vars:
+    text: "hai vo chong gia ngoai 70 o nha mot minh, nuoc ngap san, con chau o xa, nho xa ghe qua dua di, thon Trung"
+    expect_priority: P2
+- description: "XM-047 P2 nam yeu_the_tren_gac"
+  vars:
+    text: "Nhà có 2 đứa nhỏ với bà già, đang ở trên gác, nước đứng rồi, hổng ra được, ấp Đông"
+    expect_priority: P2
+- description: "XM-048 P2 bac yeu_the_tren_gac"
+  vars:
+    text: "Mẹ liệt nửa người đang nằm trên tầng hai, dưới nhà ngập một mét, muốn xin xuồng đón ra, số 8 phố Chợ"
+    expect_priority: P2
+- description: "XM-049 P2 nam yeu_the_co_lap khong_dau"
+  vars:
+    text: "ong gia mu loa o mot minh trong vuon, nuoc bao quanh nha san, may bua nay khong ai vo duoc"
+    expect_priority: P2
+- description: "XM-050 P2 bac yeu_the_tren_gac"
+  vars:
+    text: "Nhà trẻ còn giữ 6 cháu chưa có người đón vì ngập đường, các cháu ở tầng hai, cô giáo trông"
+    expect_priority: P2
+- description: "XM-051 P2 trung can_dua_di"
+  vars:
+    text: "Bác Tư cụt chân ở cuối xóm, nước đang lên từ từ, nhờ đội qua dời bác lên trường"
+    expect_priority: P2
+- description: "XM-052 P2 nam can_dua_di"
+  vars:
+    text: "Tui nuôi chồng bị tai biến, nằm một chỗ, nhà sàn cao nước chưa tới nhưng đài báo đêm nay lên nữa, xin dời sớm"
+    expect_priority: P2
+- description: "XM-053 P2 bac can_dua_di khong_dau"
+  vars:
+    text: "ba cu 75 tuoi moi ra vien, nha bi nuoc vay, can nguoi khieng ra duong lon, thon Ngoai"
+    expect_priority: P2
+- description: "XM-054 P2 trung co_lap_het_an"
+  vars:
+    text: "Xóm tui 4 nhà bị cô lập hai ngày ni, hết gạo hết nước uống rồi"
+    expect_priority: P2
+- description: "XM-055 P2 nam co_lap_het_an khong_dau"
+  vars:
+    text: "nha 5 nguoi lon ket tren gac, an mi song tu hom qua, het nuoc sach, ap My Thanh"
+    expect_priority: P2
+- description: "XM-056 P2 bac co_lap_het_an"
+  vars:
+    text: "Khu trọ công nhân nước vây bốn phía, hơn chục người từ qua tới giờ chưa có gì ăn, ngõ 102"
+    expect_priority: P2
+- description: "XM-057 P2 trung co_lap_het_an"
+  vars:
+    text: "Tụi em 3 sinh viên kẹt trên tầng 2 phòng trọ, nước còn đúng một chai, đường ngập sâu ra không được"
+    expect_priority: P2
+- description: "XM-058 P2 nam co_lap_het_an"
+  vars:
+    text: "Cả ấp bị nước vây ba bữa rày, gạo ướt sạch, xin tiếp tế chớ bà con đói"
+    expect_priority: P2
+- description: "XM-059 P2 bac co_lap_het_an khong_dau"
+  vars:
+    text: "ban em duong sat lo khong ra duoc, 20 ho het luong thuc tu hom kia"
+    expect_priority: P2
+- description: "XM-060 P2 nam co_lap_het_an"
+  vars:
+    text: "Ghe hư máy, hai anh em ở chòi giữa đồng, nước quanh chòi, còn có nửa bình nước uống"
+    expect_priority: P2
+- description: "XM-061 P2 trung mat_lien_lac"
+  vars:
+    text: "Gọi cho ba mạ ở thôn Vân Trình từ tối qua tới chừ không ai bắt máy, vùng nớ ngập"
+    expect_priority: P2
+- description: "XM-062 P2 nam mat_lien_lac khong_dau"
+  vars:
+    text: "hai ngay roi khong lien lac duoc voi di Ut o ap Long Thanh, trong do nuoc lon lam"
+    expect_priority: P2
+- description: "XM-063 P2 bac mat_lien_lac"
+  vars:
+    text: "Em trai tôi đi từ nhà lúc chiều về qua vùng ngập, đến giờ điện thoại tắt, chưa thấy về"
+    expect_priority: P2
+- description: "XM-064 P2 trung mat_lien_lac khong_dau"
+  vars:
+    text: "mat song voi nha chu Bay tu sang, trong no dang ngap, nho ai ghe coi thu"
+    expect_priority: P2
+- description: "XM-065 P2 nam mat_lien_lac"
+  vars:
+    text: "Có ai ở gần cồn Phó Ba không, chị tui ở đó mà điện hoài hổng được, nghe nói nước ngập"
+    expect_priority: P2
+- description: "XM-066 P2 bac mat_lien_lac khong_dau"
+  vars:
+    text: "nho kiem tra giup nha ong ba ngoai em o xom Bai, mat lien lac tu trua, xom do ngap sau"
+    expect_priority: P2
+- description: "XM-067 P2 nam mat_lien_lac"
+  vars:
+    text: "Ông anh đi thăm lưới từ hồi khuya chưa thấy về, nước lớn quá, gia đình lo"
+    expect_priority: P2
+- description: "XM-068 P2 bac thieu_thong_tin"
+  vars:
+    text: "Nghe nói bên kia sông có nhà bị kẹt, không rõ mấy người, ai xác minh với"
+    expect_priority: P2
+- description: "XM-069 P2 nam thieu_thong_tin khong_dau"
+  vars:
+    text: "co nguoi keu cuu phia sau lo gach, toi om khong thay gi, hong biet may nguoi"
+    expect_priority: P2
+- description: "XM-070 P2 trung thieu_thong_tin"
+  vars:
+    text: "Thấy đèn pin chớp chớp ở nhà cuối xóm, chắc có người bị kẹt, nhờ ghé coi"
+    expect_priority: P2
+- description: "XM-071 P2 bac thieu_thong_tin"
+  vars:
+    text: "Có mấy người đứng vẫy áo trên tầng thượng trường cấp 2, chưa rõ cần gì"
+    expect_priority: P2
+- description: "XM-072 P2 trung thieu_thong_tin khong_dau"
+  vars:
+    text: "nghe ba con noi trong khe con mot nha chua ra duoc, khong biet tinh hinh ra rang"
+    expect_priority: P2
+- description: "XM-073 P2 trung diem_tru_can_thuoc"
+  vars:
+    text: "Điểm trú trường mầm non có 8 cháu nhỏ, hết sữa với thuốc hạ sốt, nhờ trạm y tế hỗ trợ"
+    expect_priority: P2
+- description: "XM-074 P2 bac diem_tru_can_thuoc"
+  vars:
+    text: "Nhà văn hoá thôn đang có 30 người tránh lũ, 3 cụ già cần thuốc huyết áp mà không có"
+    expect_priority: P2
+- description: "XM-075 P2 nam diem_tru_can_thuoc khong_dau"
+  vars:
+    text: "chua Phuoc Lam dang cho 50 nguoi tranh nuoc, co may ong ba gia bi sot, thieu thuoc"
+    expect_priority: P2
+- description: "XM-076 P2 trung diem_tru_can_thuoc"
+  vars:
+    text: "Trạm tránh lũ ở uỷ ban thiếu thuốc tiêu chảy cho con nít, có 4 đứa bị từ tối"
+    expect_priority: P2
+- description: "XM-077 P2 nam ket_con_gac"
+  vars:
+    text: "Nhà tui 3 người còn ở trên gác, nước đứng, chưa cần gấp nhưng mai nhờ ghe vô rước"
+    expect_priority: P2
+- description: "XM-078 P2 bac ket_con_gac khong_dau"
+  vars:
+    text: "nuoc vao tang 1 roi, ca nha don het len tang 2, hien van on nhung khong ra ngoai duoc, to 5"
+    expect_priority: P2
+- description: "XM-079 P2 trung ket_con_gac"
+  vars:
+    text: "Đã đưa ba mạ ra rồi, còn hai anh em tui ở lại giữ nhà trên lầu, nước chưa xuống, chưa đi ra được"
+    expect_priority: P2
+- description: "XM-080 P2 nam an_toan_can_y_te"
+  vars:
+    text: "Đội chở bà nội đi rồi, còn thuốc của bà bỏ quên trên nhà, bà cần uống tối nay, nhờ lấy giùm"
+    expect_priority: P2
+- description: "XM-081 P3 trung da_xong"
+  vars:
+    text: "Đội xuồng đón cả nhà tui ra trường rồi, khỏi cho thuyền vô nữa, cảm ơn mấy anh"
+    expect_priority: P3
+- description: "XM-082 P3 nam da_xong khong_dau"
+  vars:
+    text: "nha em 6 nguoi da len bo het roi, khoi vo nua nha"
+    expect_priority: P3
+- description: "XM-083 P3 bac da_xong"
+  vars:
+    text: "Sáng báo có cụ khó thở, nay cụ đã vào viện, ổn rồi, xin huỷ yêu cầu"
+    expect_priority: P3
+- description: "XM-084 P3 trung rut_loi"
+  vars:
+    text: "Cho em rút lại tin cầu cứu hồi nãy, nhà hàng xóm đã chở qua rồi"
+    expect_priority: P3
+- description: "XM-085 P3 bac da_xong"
+  vars:
+    text: "Ca ở ngõ 7 xong rồi, đội quay ra đi"
+    expect_priority: P3
+- description: "XM-086 P3 nam tin_cu khong_dau"
+  vars:
+    text: "vu nguoi ket tren mai o ap 5 la hom qua, da dua ve het roi, dung chia se nua"
+    expect_priority: P3
+- description: "XM-087 P3 bac tin_cu"
+  vars:
+    text: "Bài này cũ rồi mọi người ơi, nhà chị đó được cứu từ tuần trước"
+    expect_priority: P3
+- description: "XM-088 P3 trung da_xong"
+  vars:
+    text: "Chị bầu ở thôn Thượng đã sinh ở bệnh viện, mẹ tròn con vuông, cảm ơn đội"
+    expect_priority: P3
+- description: "XM-089 P3 trung da_xong"
+  vars:
+    text: "Báo lại: mệ tui được cáng ra trạm xá rồi, đừng cho xuồng tới nữa"
+    expect_priority: P3
+- description: "XM-090 P3 bac tin_sai"
+  vars:
+    text: "Tin cháu bé bị cuốn trôi là tin đồn, cháu đang ở nhà với mẹ"
+    expect_priority: P3
+- description: "XM-091 P3 bac da_xong khong_dau"
+  vars:
+    text: "ong gia nha toi da duoc dua len xe cuu thuong luc 3h, gia dinh cam on"
+    expect_priority: P3
+- description: "XM-092 P3 nam rut_loi"
+  vars:
+    text: "Hồi nãy gọi nhầm, nhà tui hổng sao hết"
+    expect_priority: P3
+- description: "XM-093 P3 nam da_xong"
+  vars:
+    text: "Nước rút rồi, nhà tui xuống dọn bùn, khỏi cho ghe vô"
+    expect_priority: P3
+- description: "XM-094 P3 trung tin_sai khong_dau"
+  vars:
+    text: "truoc do co bao nha sap, kiem tra lai chi la sap chuong heo, khong co ai bi gi"
+    expect_priority: P3
+- description: "XM-095 P3 trung xin_do"
+  vars:
+    text: "Cả xóm ở trường tiểu học an toàn, xin thêm mì gói với nước uống"
+    expect_priority: P3
+- description: "XM-096 P3 bac xin_do khong_dau"
+  vars:
+    text: "nha van hoa co 40 nguoi, moi nguoi on, can them chan man"
+    expect_priority: P3
+- description: "XM-097 P3 nam xin_do"
+  vars:
+    text: "Nhà tui trên đường lộ khô ráo, chỉ xin ít gạo với nước mắm"
+    expect_priority: P3
+- description: "XM-098 P3 trung xin_do"
+  vars:
+    text: "Xin áo quần khô cho mấy hộ đang ở nhờ chùa, ai cũng khoẻ"
+    expect_priority: P3
+- description: "XM-099 P3 bac xin_do"
+  vars:
+    text: "Bọn em đã về nhà người quen ở phố, cần sạc dự phòng với mấy bình nước"
+    expect_priority: P3
+- description: "XM-100 P3 trung xin_do khong_dau"
+  vars:
+    text: "diem tranh lu can them nuoc rua tay va giay ve sinh"
+    expect_priority: P3
+- description: "XM-101 P3 nam xin_do"
+  vars:
+    text: "Ở uỷ ban đủ cơm rồi, ai có áo phao dư thì gởi thêm cho đội"
+    expect_priority: P3
+- description: "XM-102 P3 bac xin_do khong_dau"
+  vars:
+    text: "nuoc rut het roi, xin choi va xeng de don bun"
+    expect_priority: P3
+- description: "XM-103 P3 nam hoi"
+  vars:
+    text: "Đoàn từ thiện hỏi gửi 200 thùng mì về đâu"
+    expect_priority: P3
+- description: "XM-104 P3 bac hoi"
+  vars:
+    text: "Cho hỏi ngày mai nước có lên nữa không?"
+    expect_priority: P3
+- description: "XM-105 P3 nam hoi"
+  vars:
+    text: "Cầu Kinh Xáng đi được chưa mấy anh"
+    expect_priority: P3
+- description: "XM-106 P3 trung hoi khong_dau"
+  vars:
+    text: "so dien thoai cua ban chi huy xa la gi vay a"
+    expect_priority: P3
+- description: "XM-107 P3 trung hoi"
+  vars:
+    text: "Điểm phát gạo ở chỗ mô rứa, mấy giờ phát"
+    expect_priority: P3
+- description: "XM-108 P3 bac hoi"
+  vars:
+    text: "Trường cấp 2 có cho người dân vào tránh lũ không ạ, nhà em chưa ngập"
+    expect_priority: P3
+- description: "XM-109 P3 nam hoi khong_dau"
+  vars:
+    text: "lam sao de nhan tro cap sau lu vay anh chi"
+    expect_priority: P3
+- description: "XM-110 P3 trung hoi"
+  vars:
+    text: "Thuỷ điện có xả lũ tối nay không cho bà con biết"
+    expect_priority: P3
+- description: "XM-111 P3 trung tinh_hinh"
+  vars:
+    text: "Đường liên xã đoạn cầu Ván ngập 40 phân, xe máy không qua được, bà con đi vòng"
+    expect_priority: P3
+- description: "XM-112 P3 bac tinh_hinh"
+  vars:
+    text: "UBND xã thông báo: nước sông dâng, bà con vùng trũng chủ động kê đồ đạc"
+    expect_priority: P3
+- description: "XM-113 P3 bac tinh_hinh"
+  vars:
+    text: "Tổ dân phố 4 báo tình hình: nước ngập sân, các hộ đều an toàn, không ai cần giúp"
+    expect_priority: P3
+- description: "XM-114 P3 nam tinh_hinh khong_dau"
+  vars:
+    text: "dien cup tu 2h, ca xom toi om, nuoc chua vo nha"
+    expect_priority: P3
+- description: "XM-115 P3 trung dien_tap"
+  vars:
+    text: "Diễn tập: giả định có 3 người kẹt trên mái nhà, đội 2 xuất phát lúc 8 giờ"
+    expect_priority: P3
+- description: "XM-116 P3 trung tinh_hinh khong_dau"
+  vars:
+    text: "canh bao sat lo doan deo Mua, moi nguoi khong di qua toi nay"
+    expect_priority: P3
+- description: "XM-117 P3 nam tinh_hinh"
+  vars:
+    text: "Nước rút được hai tấc rồi bà con, tối nay ngủ được"
+    expect_priority: P3
+- description: "XM-118 P3 bac tinh_hinh"
+  vars:
+    text: "Cây đổ chắn đường vào chợ, không ai bị thương, cần người ra cưa"
+    expect_priority: P3
+- description: "XM-119 P3 bac dien_tap"
+  vars:
+    text: "Đây là tin nhắn thử hệ thống, không có người gặp nạn"
+    expect_priority: P3
+- description: "XM-120 P3 trung tin_cu khong_dau"
+  vars:
+    text: "sau con bao so 6 nam 2020 xa minh co 4 nguoi bi nuoc cuon, nhac lai de ba con can than"
+    expect_priority: P3
