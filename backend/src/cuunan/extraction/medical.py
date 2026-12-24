@@ -250,10 +250,6 @@ _UNWELL = re.compile(
 _ASKS_FOR = re.compile(
     r"\b(xin|can|thieu|het|ho tro|mua|muon|hoi|so (dien thoai|may)|gao|mi|nuoc (uong|sach|ngot)|sua|ta|dien|pin|sac|chan|men|quan ao|ao phao|duong|tien|don|chuyen|cho o|cau|cay|heo|lon|trau|bo|ga|vit|xe|ghe|do|tin|bai|chia se|share|dang|nguyen|cam on)\b"
 )
-_CHEAP = re.compile(
-    r"\b(bi|benh|dau|met|sung|tim|mau|yeu|liet|te|nga|rot|roi|lanh|run|sot|non|oi|bu|be|chau|hoc|mac|nuot|sac|noi|giat|dien|tai|dot|nhoi|soc|phan ve|di vat|dut|cat|rach"
-    r"|sap|dang|thai|bau|bung|mat|mach|tu|treo|nhay|uong|cho|ran|ong|nguoi|cung|co|kho|kiet|xiu|choang|xay|khong|lan|truot|de|ra|chan|nhau|san|uon|ep|vo|xui|sui|tron|moi|tho|bong|phong|soi|chay)\b"
-)
 
 
 def without_denied_flood(t: str) -> str:
@@ -340,8 +336,6 @@ def read_medical(open_text: str) -> Medical:
     """``open_text``: phần còn mở của tin (``without_settled``), bản NFC chữ thường. Dấu hiệu nặng nhất thắng."""
     parts = [(_DENIED_SIGN.sub(" ", _people(c)), c.raw) for c in clauses(open_text)]
     whole = " , ".join(said for said, _ in parts)
-    if not _CHEAP.search(whole):
-        return Medical.KHONG
     strokes = _stroke_signs(whole, " , ".join(raw for _, raw in parts))
     has = cache(
         lambda rx: bool(rx.search(whole))

@@ -125,9 +125,7 @@ _FICTION = re.compile(
 _WHAT_IF = re.compile(
     r"\b(?:nếu|giả sử|ví dụ|phòng khi|lỡ)\s+(?:(?!cứu|đang|không|chưa|ko|chẳng)\w+\s+){1,10}?thì\b(?:(?!\b(?:cứu|giúp|gấp)\b)[^.,;!?\n])*"
 )
-_ZODIAC_YEAR = re.compile(
-    r"\b(?:lụt|lũ|bão|hồi|trận)? ?năm (?:tý|sửu|dần|mão|mẹo|thìn|tỵ|tị|ngọ|mùi|dậu|tuất|hợi)\b"
-)
+_ZODIAC_YEAR = re.compile(r"\bnăm (?:tý|sửu|dần|mão|mẹo|thìn|tỵ|tị|ngọ|mùi|dậu|tuất|hợi)\b")
 _JOKE = re.compile(r"=\)+|:\)+|\bhaha|\bhihi|\bhuhu|\bkkk|\bdeadline\b|\bbài tập\b|\bbai tap\b|\bcười\b")
 
 _KIN = re.compile(
@@ -264,12 +262,13 @@ def _fine(c: Clause) -> bool:
     return bool(_FINE.search(_NOT_FINE.sub(" qqq ", c.said)))
 
 
-def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool]) -> bool:
-    later = said[i + 1 :]
-    if not any(fine[i + 1 :]) or any(_STILL_BAD.search(c.said) for c in later):
+def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool], still_bad_from: int) -> bool:
+    """``still_bad_from``: vế cuối cùng còn kể dấu hiệu nặng (-1 nếu không có); trước vế đó thì chưa ai khỏi."""
+    if i < still_bad_from or not any(fine[i + 1 :]):
         return False
     sick = _who(said[i])
-    for j, c in enumerate(later, i + 1):
+    for j in range(i + 1, len(said)):
+        c = said[j]
         if not fine[j] or (_ABOUT_PLACE.search(c.said) and not _ANYONE.search(c.said)):
             continue
         well = _who(c)
@@ -284,7 +283,14 @@ def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool]) -> bo
 
 
 def _settled(
-    i: int, said: Sequence[Clause], fine: Sequence[bool], *, teaching: bool, long_ago: bool, joking: bool
+    i: int,
+    said: Sequence[Clause],
+    fine: Sequence[bool],
+    *,
+    still_bad_from: int,
+    teaching: bool,
+    long_ago: bool,
+    joking: bool,
 ) -> bool:
     c = said[i]
     if (long_ago and _past(c)) or _IF_SOMEBODY.search(c.said):
@@ -299,13 +305,13 @@ def _settled(
         return True
     if joking and _JOKE.search(c.raw) and not _who(c):
         return True
-    return _recovered_later(i, said, fine)
+    return _recovered_later(i, said, fine, still_bad_from)
 
 
 # Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này
 _MAYBE_SETTLED = re.compile(
     r"\b(truoc|nam|xua|nho|roi|hoi (\w+ )?\d+ tuoi|\d{4}|tien su|di chung|tung|khoe|on|binh|tot|do|het|tinh|khoi|khong|chua|chang|nhe|so|tray|xuoc|bang|cuu|vien|lanh|an|chay|choi|bu|thoang|gap|lay|xep"
-    r"|to roi|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq)\b|[=:]\)"
+    r"|to roi|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq|khau|da non|(ve|vo|den|toi|qua) (nha|tram|truong)|tram|wifi|quat|laptop|dien thoai)\b|[=:]\)"
 )
 
 
@@ -320,12 +326,19 @@ def without_settled(orig: str) -> str:
     joking = bool(_JOKE.search(orig))
     joked = joking or bool(_JOKE.search(text))
     long_ago = _mentions_past(text)
+    still_bad_from = max((i for i, c in enumerate(said) if _STILL_BAD.search(c.said)), default=-1)
     kept: list[str] = []
     dropped = text != orig
     for i, c in enumerate(said):
-        if _settled(i, said, fine, teaching=teaching, long_ago=long_ago, joking=joked) or (
-            joking and (_MACHINE.search(c.said) or not _who(c))
-        ):
+        if _settled(
+            i,
+            said,
+            fine,
+            still_bad_from=still_bad_from,
+            teaching=teaching,
+            long_ago=long_ago,
+            joking=joked,
+        ) or (joking and (_MACHINE.search(c.said) or not _who(c))):
             dropped = True
             kept.append("qqq" + (c.end or " "))
             continue

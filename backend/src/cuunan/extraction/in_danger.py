@@ -105,8 +105,8 @@ _MAYBE_SOMEONE = re.compile(
 
 # Dò rẻ trước: không có động từ nào ở đây thì mọi mẫu dưới nước, trên xe, bị vùi đều trượt
 _WORTH_READING = re.compile(
-    r"\b(chim|choi voi|lop ngop|vung vay|duoi suc|dang duoi|vay tay|keu cuu|keu la|la lon|bam|niu|vin|om|du|ghi|quo|giu|xe|o ?to|oto|taxi|container|chon|vui|lap|sap|xap|sup|up|do|tran|ap|lo|truot|vuc"
-    r"|tieng|thieu|quat|danh|xo|hat|nga|nhao|troi|(hup|noi) (xuong|len)|khong (biet|ro))\b"
+    r"\b(chim|choi voi|lop ngop|vung vay|duoi suc|dang duoi|vay tay|keu cuu|keu la|la lon|bam|niu|vin|om|du|ghi|quo|giu|xe|o ?to|oto|taxi|container|ca ?bin|ghe lai|cuon|quet|keo|chon|vui|lap|sap|xap|sup|up|do|tran|ap|lo|truot|vuc"
+    r"|tieng|thieu|quat|danh|xo|hat|nga|te|ca nguoi|nhao|troi|(hup|noi) (xuong|len)|(ngoi|nho|gio) len|khong (biet|ro))\b"
 )
 
 
