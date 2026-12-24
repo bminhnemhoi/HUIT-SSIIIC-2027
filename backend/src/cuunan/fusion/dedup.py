@@ -64,7 +64,14 @@ from itertools import pairwise
 from cuunan.domain.enums import IncidentState, LocationResolution, Vulnerable
 from cuunan.domain.models import PURGED_TEXT, ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
-from cuunan.fusion.house_number import house_conflict, house_keys, same_alley, same_house, same_street
+from cuunan.fusion.house_number import (
+    both_give_an_address,
+    house_conflict,
+    house_keys,
+    same_alley,
+    same_house,
+    same_street,
+)
 from cuunan.fusion.named_people import people, person_keys, shared_people
 from cuunan.fusion.other_house import SELF as SELF_HOUSE
 from cuunan.fusion.other_house import houses_of_the_household, names_another_house, relatives_named
@@ -353,6 +360,8 @@ def _shared_plain_keys(new: set[str], old: set[str]) -> set[str]:
 def _same_address(new: set[str], old: set[str], near: bool) -> tuple[set[str], str | None]:
     """(số nhà hay hẻm chung để hiện, loại khóa). Số giống nhau chỉ có nghĩa khi hai tin ở cùng xã, cùng thôn hay cùng
     đường: xã nào cũng có nhà số 6."""
+    if not both_give_an_address(new, old):
+        return set(), None
     if not (near or same_street(new, old) or _same_hamlet(new, old)):
         return set(), None
     if house := same_house(new, old):

@@ -221,4 +221,5 @@ def same_person(a: str, b: str) -> bool:
 
 def shared_people(new: Collection[str], old: Collection[str]) -> set[str]:
     """Người được nêu ở cả hai bên, dạng gấp kèm danh xưng (không để hiện hay ghi nhật ký)."""
-    return {min(x, y, key=len) for x in people(new) for y in people(old) if same_person(x, y)}
+    theirs = people(old)
+    return {min(x, y, key=len) for x in people(new) for y in theirs if same_person(x, y)}

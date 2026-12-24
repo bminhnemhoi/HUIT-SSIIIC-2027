@@ -279,6 +279,12 @@ def _values(keys: Collection[str], kind: str) -> set[str]:
     return {k[len(kind) + 1 :] for k in keys if k.startswith(f"{kind}:")}
 
 
+def both_give_an_address(new: Collection[str], old: Collection[str]) -> bool:
+    """Lọc rẻ: đa số tin không nêu số nhà, mà bước so chạy với mọi sự vụ đang mở, dưới khóa kho."""
+    kinds = ("nha:", "hem:", "duong:")
+    return any(k.startswith(kinds) for k in new) and any(k.startswith(kinds) for k in old)
+
+
 def _typed(value: str) -> tuple[str, str]:
     """ "lo b3" → ("lo", "b3"); "27/4" → ("", "27/4")."""
     kind, _, number = value.rpartition(" ")
@@ -349,6 +355,8 @@ def shown_house(value: str) -> str:
 
 def house_conflict(new: Collection[str], old: Collection[str]) -> Reason | None:
     """Mâu thuẫn mềm: hai tin nêu hai số nhà (hay hẻm, lô, phòng) khác nhau, hoặc cùng số mà hai tên đường khác nhau."""
+    if not both_give_an_address(new, old):
+        return None
     xs, ys = _values(new, "nha"), _values(old, "nha")
     for kind in ("", "lo", "phong"):
         a, b = ({v for v in side if _typed(v)[0] == kind} for side in (xs, ys))
