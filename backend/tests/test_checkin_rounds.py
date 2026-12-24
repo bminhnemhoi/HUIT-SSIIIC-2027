@@ -464,6 +464,59 @@ def test_close_cancels_unsent_messages(settings, clock, checkin_template):
     assert (counts["da_gui"], counts["cho_gui"], counts["da_huy"]) == (1, 0, 3)
 
 
+@pytest.mark.parametrize("stop", ["dong_dot", "mat_mang"])
+def test_messages_stop_in_the_middle_of_a_pass(settings, clock, checkin_template, stop):
+    """AC-F32-21, AC-F32-19: người chỉ huy đóng đợt, hay hệ thống về OFFLINE, khi một lượt gửi đang chạy: các tin còn
+    lại của lượt đó không ra kênh thật nữa."""
+    center, _ = real_center(settings, clock)
+    go_online(center)
+
+    class Stopping(RealConnector):
+        def send(self, msg: CheckInMessage) -> bool:
+            if len(self.sent) == 1:  # tin thứ hai đang ở bộ nối thì người chỉ huy bấm
+                if stop == "dong_dot":
+                    center.checkin.close(rid, CMD)
+                else:
+                    req = ModeChangeRequest(
+                        from_mode=center.mode, to_mode=OperatingMode.OFFLINE, reason="Mất mạng"
+                    )
+                    center.modes.change(req, CMD)
+            return super().send(msg)
+
+    real = Stopping()
+    center.checkin.register_connector(real)
+    rid = opened(center, homes(5))
+    center.checkin.approve(rid, CMD)
+    center.checkin.pump()
+    assert len(real.sent) == 2
+    left = "da_huy" if stop == "dong_dot" else "cho_gui"
+    assert sorted(i.status for i in center.checkin.outbox(rid)) == sorted([left] * 3 + ["da_gui"] * 2)
+    if stop == "mat_mang":
+        go_online(center)
+        assert center.checkin.pump() == 3
+        assert len(set(real.sent)) == len(real.sent) == 5
+
+
+def test_refused_message_of_a_closed_round_is_not_queued_again(settings, clock, checkin_template):
+    """Kênh từ chối một tin đúng lúc đợt vừa đóng: tin đó ở "đã hủy", không quay lại hàng chờ của một đợt đã đóng."""
+    center, _ = real_center(settings, clock)
+    go_online(center)
+
+    class Refusing(RealConnector):
+        def send(self, msg: CheckInMessage) -> bool:
+            if self.sent:
+                center.checkin.close(rid, CMD)
+                return False
+            return super().send(msg)
+
+    center.checkin.register_connector(Refusing())
+    rid = opened(center, homes(2))
+    center.checkin.approve(rid, CMD)
+    center.checkin.pump()
+    assert sorted(i.status for i in center.checkin.outbox(rid)) == ["da_gui", "da_huy"]
+    assert center.checkin.counts(rid)["cho_gui"] == 0
+
+
 def test_summary_after_close(center, clock, checkin_template):
     """AC-F32-22 và AC-F32-20 (phần máy chủ): số theo kết quả, hộ "Cần giúp" kèm sự vụ, hộ không trả lời, mã băm của bản
     ghi duyệt và đóng; tổng các số khớp số hộ nhận tin; không khóa liên lạc, tên hay số điện thoại; có sự kiện SSE."""

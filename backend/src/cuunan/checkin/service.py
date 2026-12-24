@@ -510,9 +510,7 @@ class CheckInService:
                     key=lambda i: (self._rounds[i.round_id].created_at, i.round_id, i.household_id),
                 )
                 for item in due:
-                    if self._rounds[item.round_id].state not in LIVE_STATES:
-                        continue
-                    conn = self._sim if item.simulated else self._real(item.message.channel)
+                    conn = self._sendable(item.key)
                     if conn is None:
                         continue
                     picked.append((item.key, conn))
@@ -521,6 +519,10 @@ class CheckInService:
                 self._sending.update(k for k, _ in picked)
             delivered = 0
             for key, conn in picked:
+                with self._c.store.lock:
+                    if self._sendable(key) is None:  # đóng đợt hay mất mạng giữa lượt: tin này không ra nữa
+                        self._sending.discard(key)
+                        continue
                 try:
                     ok = conn.send(self._outbox[key].message)
                 except Exception:  # bộ nối lỗi không được làm dừng tick; tin thử lại ở lượt sau
@@ -531,6 +533,13 @@ class CheckInService:
                     self._after_send(key, ok)
                 delivered += ok
             return delivered
+
+    def _sendable(self, key: str) -> Connector | None:
+        """Bộ nối của một tin còn được phép gửi lúc này; ``None``: đợt đã đóng hay hủy, hoặc kênh thật đang tắt."""
+        item = self._outbox.get(key)
+        if item is None or item.status != "cho_gui" or self._rounds[item.round_id].state not in LIVE_STATES:
+            return None
+        return self._sim if item.simulated else self._real(item.message.channel)
 
     def _real(self, channel: Channel) -> Connector | None:
         conn = self.connectors.get(channel)
@@ -543,6 +552,8 @@ class CheckInService:
         now = self._c.now()
         tkey = (item.round_id, item.household_id)
         if not ok:
+            if item.status == "da_huy":  # đợt đóng trong lúc kênh đang từ chối tin này: không xếp lại
+                return
             failed = item.attempts + 1 >= MAX_ATTEMPTS
             status = "chua_gui_duoc" if failed else "cho_gui"
             self._outbox[key] = item.model_copy(update={"attempts": item.attempts + 1, "status": status})
