@@ -27,6 +27,7 @@ from cuunan.api.deps import (
     OptionalActorDep,
     RehearsalDep,
     RunnerDep,
+    refuse_replay,
     require,
     session_ended,
 )
@@ -97,6 +98,7 @@ from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.policy.rules import pol_013_mode_change
+from cuunan.replay.frozen import is_held_out, playable_scenarios
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
@@ -1321,7 +1323,7 @@ def export_report(
 # ------------------------------------------------------------------ trình phát lại
 @app.get("/api/replay", dependencies=[Depends(require("replay.read", read=True))])
 def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
-    return {**runner.status.__dict__, "available": list_scenarios(center.settings.data_dir)}
+    return {**runner.status.__dict__, "available": playable_scenarios(center.settings.data_dir)}
 
 
 @app.post("/api/replay/start")
@@ -1331,6 +1333,14 @@ def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: Re
     name = body.scenario or center.settings.scenario
     if name not in list_scenarios(center.settings.data_dir):  # chỉ tên trong danh mục, không phải đường dẫn
         raise HTTPException(404, "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay")
+    if is_held_out(center.settings.data_dir, name):  # xét trước khi đọc tin
+        raise refuse_replay(
+            center,
+            actor,
+            "start",
+            "tap_giu_rieng",
+            "Kịch bản này thuộc tập giữ riêng, để dành cho một lần đo. Hãy chọn kịch bản khác",
+        )
     try:
         scenario = load_scenario(center.settings.data_dir, name)
     except (ValueError, LookupError, TypeError, AttributeError):
