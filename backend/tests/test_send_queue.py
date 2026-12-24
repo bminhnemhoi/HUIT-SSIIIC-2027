@@ -15,8 +15,10 @@ from datetime import timedelta
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from cuunan.api import main
 from cuunan.comms.outbound import (
     MAX_ATTEMPTS,
     MemoryOutbox,
@@ -450,13 +452,13 @@ def test_desk_is_told_once_when_a_channel_keeps_refusing(settings, clock):
     runtime._rules = replace(
         runtime._rules, gate=SendGate({Channel.ZALO: 100}, clock=lambda: clock().timestamp())
     )
-    for _ in range(120):
+    for _ in range(80):  # chưa tới 10 phút: tin P1 còn ở "chờ gửi"
         runtime.send_due()
         clock.advance(seconds=5)
     waiting = [i for i in center.outbound.items() if i.message.channel == Channel.ZALO]
     assert {(i.status, i.attempts) for i in waiting} == {("cho_gui", 0)}
     server.quota_exhausted = False
-    for _ in range(60):
+    for _ in range(30):
         runtime.send_due()
         clock.advance(seconds=5)
     assert {i.status for i in center.outbound.items()} == {"da_gui"}
@@ -619,3 +621,127 @@ def test_replacing_is_written_to_the_ledger_without_personal_data(settings, cloc
     assert entry.payload == {"old_item_id": "out-den", "new_item_id": "out-an-toan"}
     assert (entry.incident_id, entry.actor_kind.value) == ("inc-1", "system")
     assert center.outbound.rows["den"].status == "da_thay"
+
+
+# --- Tin P1 chờ quá lâu phải hiện "chưa gửi được" ------------------------------------------------------------------
+
+
+def _slow_runtime(center: CommandCenter, clock: Clock, *adapters) -> ChannelRuntime:
+    runtime = ChannelRuntime(center, list(adapters), MemoryCursorStore())
+    gate = SendGate({a.channel: 100 for a in adapters}, clock=lambda: clock().timestamp())
+    runtime._rules = replace(runtime._rules, gate=gate)
+    return runtime
+
+
+def _run_for(runtime: ChannelRuntime, clock: Clock, **span: float) -> None:
+    until = clock() + timedelta(**span)
+    while clock() < until:
+        runtime.send_due()
+        clock.advance(seconds=5)
+
+
+def _failed_records(center: CommandCenter) -> list[dict]:
+    return [e.payload for e in center.ledger if e.action == "OUTBOX:FAILED"]
+
+
+def test_p1_message_held_by_the_monthly_quota_surfaces_once_and_keeps_trying(settings, clock, monkeypatch):
+    """Zalo Bot hết hạn mức tháng: sau 10 phút bàn trực thấy tin của ca P1 ở "chưa gửi được", mỗi tin một bản ghi. Hệ
+    thống vẫn thử tiếp, và có hạn mức lại thì tin đi, trạng thái thành "đã gửi"."""
+    center = _online(settings, clock)
+    center.ingest(MSG_P2, Channel.ZALO, contact_ref=center.vault.store_account("zalo", "chat-thap"))
+    center.ingest(MSG_OTHER_P1, Channel.ZALO, contact_ref=center.vault.store_account("zalo", "chat-p1"))
+    p1 = {
+        i.incident_id
+        for i in center.store.incidents.values()
+        if i.triage and i.triage.category == Priority.P1
+    }
+    assert len(p1) == 1
+    server = FakeZaloServer(token="1:t")
+    server.quota_exhausted = True
+    runtime = _slow_runtime(center, clock, fake_zalo_adapter(server))
+    monkeypatch.setattr(main.app.state, "center", center, raising=False)
+    client = TestClient(main.app)
+
+    def listed() -> list[dict]:
+        found = client.get("/api/outbox/delivery", params={"status": "chua_gui_duoc"})
+        return found.json()["items"]
+
+    _run_for(runtime, clock, minutes=9, seconds=55)
+    assert listed() == []
+    _run_for(runtime, clock, minutes=30)
+    held = [r for r in center.outbound.items() if r.incident_id in p1]
+    assert {r["item_id"] for r in listed()} == {r.item_id for r in held}
+    assert {r["attempts"] for r in listed()} == {0}  # chờ hạn mức không tính là lượt gửi hỏng
+    assert len(_failed_records(center)) == len(held) >= 1  # mỗi tin một lần, không lặp lại theo từng lượt thử
+    others = [r for r in center.outbound.items() if r.incident_id not in p1]
+    assert {r.status for r in others} == {"cho_gui"}  # tin của ca khác chỉ nằm chờ
+
+    server.quota_exhausted = False
+    _run_for(runtime, clock, minutes=10)
+    assert {r.status for r in center.outbound.items()} == {"da_gui"}
+    assert listed() == []
+    assert len(_failed_records(center)) == len(held)
+    assert "chat-p1" not in str(_failed_records(center))
+
+
+def test_p1_message_waiting_for_the_network_surfaces_too(settings, clock):
+    """OFFLINE mà ca P1 nhắn qua Zalo: tin trả lời không đi được, sau 10 phút người trực phải biết để gọi điện."""
+    center = CommandCenter(settings, use_configured_client=False, clock=clock)
+    assert center.mode == OperatingMode.OFFLINE
+    center.ingest(MSG_OTHER_P1, Channel.ZALO, contact_ref=center.vault.store_account("zalo", "chat-p1"))
+    server = FakeZaloServer(token="1:t")
+    runtime = _slow_runtime(center, clock, fake_zalo_adapter(server))
+    _run_for(runtime, clock, minutes=9, seconds=55)
+    assert {r.status for r in center.outbound.items()} == {"cho_gui"}
+    _run_for(runtime, clock, minutes=1)
+    assert {r.status for r in center.outbound.items()} == {"chua_gui_duoc"}
+    assert server.sent == []
+
+
+def test_an_overdue_message_that_really_fails_is_reported_only_once():
+    clock, outbox, failed = Clock(), MemoryOutbox(), []
+    zalo = Gateway(Channel.ZALO, *["loi_tam"] * MAX_ATTEMPTS)
+    worker = worker_for(outbox, clock, zalo, failed=failed)
+    outbox.add(row("k-1"))
+    rules = SendRules(ranks=lambda: {"inc-1": 0})
+    for _ in range(200):
+        worker.drain(always, rules)
+        clock.advance(seconds=5)
+    [left] = outbox.items()
+    assert (left.status, left.attempts, left.overdue) == ("chua_gui_duoc", MAX_ATTEMPTS, False)
+    assert zalo.calls == MAX_ATTEMPTS  # hết lượt thì thôi, không thử mãi
+    assert len(failed) == 1
+
+
+def test_overdue_message_is_replaced_or_replaces_like_a_waiting_one():
+    clock, outbox = Clock(), MemoryOutbox()
+    closed = Gateway(Channel.ZALO)
+    worker = worker_for(outbox, clock, closed)
+    rules = replace(replacing(), ranks=lambda: {"inc-1": 0})
+    outbox.add(row("den"))
+    clock.advance(minutes=11)
+    worker.drain(lambda _: False, rules)
+    assert outbox.rows["den"].status == "chua_gui_duoc"
+    outbox.add(row("an-toan", template="XAC_NHAN_AN_TOAN").model_copy(update={"next_attempt_at": clock()}))
+    worker.drain(always, rules)
+    assert closed.sent == ["an-toan"]
+    assert outbox.rows["den"].status == "da_thay"
+
+
+def test_overdue_message_survives_a_restart_and_is_still_tried(tmp_path):
+    from cuunan.store.sqlite import SqliteStore
+
+    path = tmp_path / "store.sqlite"
+    store = SqliteStore(path)
+    with store.lock:
+        for key, status in (("cho", "chua_gui_duoc"), ("dang", "dang_gui")):
+            store.outbound.add(row(key, incident=key).model_copy(update={"status": status, "overdue": True}))
+    store.close(commit=False)
+    again = SqliteStore(path)
+    try:
+        assert {r.status for r in again.outbound.items()} == {"chua_gui_duoc"}
+        zalo = Gateway(Channel.ZALO)
+        worker_for(again.outbound, Clock(), zalo).drain(always, SendRules())
+        assert sorted(zalo.sent) == ["cho", "dang"]
+    finally:
+        again.close(commit=False)

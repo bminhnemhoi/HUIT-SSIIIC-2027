@@ -95,6 +95,8 @@ chỉ đọc `last_seen = {at, battery_pct, low_battery, source}`; `low_battery`
 | `fallback_used` | `bool` | Đã chuyển sang SMS |
 | `refused` | `int` | Số lần liền nhau kênh bảo gửi chậm lại (thêm 24/12, F30 T062); không phải lượt hỏng |
 | `superseded_by` | `str \| None` | `item_id` của tin đã thay tin này (thêm 24/12, F30 T063) |
+| `queued_at` | `datetime` | Lúc vào hàng (thêm 24/12) |
+| `overdue` | `bool` | `chua_gui_duoc` vì chờ quá lâu, chưa hết đường gửi: vẫn được thử tiếp (thêm 24/12) |
 | `incident_id` | `str \| None` | Sự vụ của tin (thêm 19/12, để ghi `OUTBOX:FAILED` đúng sự vụ) |
 | `sms` | `str \| None` | Bản không dấu ≤ 160 ký tự mà bộ nối SMS gửi (thêm 19/12, T040) |
 | `simulated` | `bool` | Lượt gửi gần nhất qua bộ nối giả lập (thêm 19/12): bàn trực hiện nhãn "mô phỏng" |

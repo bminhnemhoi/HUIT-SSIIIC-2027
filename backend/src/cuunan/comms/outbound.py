@@ -8,7 +8,9 @@ Tiến trình gửi lấy các dòng đến hạn, gọi bộ nối của kênh 
 - lỗi hẳn hoặc hết lượt: người báo có số và còn bộ nối SMS thì chính dòng đó chuyển sang kênh SMS (``fallback_used``,
   đếm lượt lại từ đầu); không thì ``chua_gui_duoc`` và bên gọi ghi ``OUTBOX:FAILED`` để bàn trực thấy;
 - kênh bảo gửi chậm lại (``RateLimitedError``): cả kênh dừng một lúc, tin nằm chờ và không tốn lượt thử, nên không tin nào
-  bị bỏ vì hạn mức.
+  bị bỏ vì hạn mức;
+- tin của sự vụ P1 chờ quá ``OVERDUE_AFTER`` mà chưa đi (hết hạn mức tháng, mất mạng): cũng thành ``chua_gui_duoc`` kèm một
+  ``OUTBOX:FAILED`` để người trực gọi điện, nhưng vẫn được thử tiếp (``overdue``) và tới nơi thì là ``da_gui``.
 
 ``drain`` (F30 US6) chọn lại tin trước mỗi lần gửi, theo mức ưu tiên hiện tại của sự vụ (P1 trước) rồi thứ tự vào hàng.
 Tin trạng thái chưa đi mà cùng người báo, cùng sự vụ đã có tin trạng thái mới hơn thì thành ``da_thay`` và không gửi nữa.
@@ -70,6 +72,8 @@ REPLACEABLE = frozenset(
     }
 )
 REPLACES = REPLACEABLE - {"DA_XAC_MINH"}  # "đã xác minh" nói ít hơn các câu kia, nên không thay câu nào
+OVERDUE_AFTER = timedelta(minutes=10)  # [Mục tiêu] tin của sự vụ P1 chờ quá chừng này thì báo bàn trực
+P1_RANK = 0
 LAST_RANK = 9  # tin không gắn sự vụ, hoặc sự vụ chưa xếp mức
 
 
@@ -92,6 +96,18 @@ class OutboundItem(BaseModel):
         default=0, ge=0
     )  # số lần liền nhau kênh bảo gửi chậm lại (F30 T062); không phải lượt hỏng
     superseded_by: str | None = None  # ``item_id`` của tin đã thay tin này (F30 T063)
+    queued_at: AwareDatetime = Field(default_factory=lambda row: row["next_attempt_at"])  # lúc vào hàng
+    overdue: bool = False  # ``chua_gui_duoc`` vì chờ quá lâu chứ chưa hết đường gửi: vẫn được thử tiếp
+
+    @property
+    def waiting(self) -> bool:
+        """Còn chờ gửi, kể cả tin đã báo "chưa gửi được" vì chờ quá lâu."""
+        return self.status == "cho_gui" or (self.status == "chua_gui_duoc" and self.overdue)
+
+    @property
+    def waiting_status(self) -> OutboundStatus:
+        """Trạng thái khi dòng quay lại hàng: đã báo bàn trực thì vẫn hiện "chưa gửi được" tới lúc gửi xong."""
+        return "chua_gui_duoc" if self.overdue else "cho_gui"
 
 
 class ChannelAdapter(Protocol):
@@ -148,7 +164,7 @@ def _replaces(newer: OutboundItem, item: OutboundItem, channels: Collection[Chan
         and is_deliverable(newer.message)
         and (
             newer.status == "da_gui"
-            or (newer.status in ("cho_gui", "dang_gui") and newer.message.channel in channels)
+            or ((newer.waiting or newer.status == "dang_gui") and newer.message.channel in channels)
         )
     )
 
@@ -180,16 +196,13 @@ class MemoryOutbox:
         ranks: Mapping[str, int] | None = None,
         limit: int | None = None,
     ) -> list[OutboundItem]:
-        """Dòng ``cho_gui`` đã tới giờ thử và có bộ nối: hạng nhỏ trước (``ranks``: mã sự vụ → hạng), cùng hạng thì vào
+        """Dòng còn chờ gửi đã tới giờ thử và có bộ nối: hạng nhỏ trước (``ranks``: mã sự vụ → hạng), cùng hạng thì vào
         hàng trước đi trước. Tin của kênh phát lại không bao giờ đến hạn, kể cả khi dòng bị đặt nhầm "chờ gửi"
         (``is_deliverable``, AC-F16-06)."""
         rows = [
             i
             for i in self.rows.values()
-            if i.status == "cho_gui"
-            and i.message.channel in channels
-            and _is_due(i, now)
-            and is_deliverable(i.message)
+            if i.waiting and i.message.channel in channels and _is_due(i, now) and is_deliverable(i.message)
         ]
         if ranks:
             rows.sort(key=lambda i: ranks.get(i.incident_id or "", LAST_RANK))
@@ -203,10 +216,30 @@ class MemoryOutbox:
         after = rows[next(n for n, r in enumerate(rows, start=1) if r.item_id == item.item_id) :]
         return next((r for r in reversed(after) if _replaces(r, item, channels)), None)
 
+    def mark_overdue(
+        self, before: datetime, incidents: Collection[str], channels: Collection[Channel]
+    ) -> list[OutboundItem]:
+        """Đổi sang ``chua_gui_duoc`` các dòng ``cho_gui`` vào hàng từ ``before`` trở về trước của những sự vụ này; trả
+        các dòng vừa đổi. Dòng vẫn được thử tiếp."""
+        late = [
+            i.model_copy(update={"status": "chua_gui_duoc", "overdue": True})
+            for i in self.rows.values()
+            if i.status == "cho_gui"
+            and i.queued_at <= before
+            and i.incident_id in incidents
+            and i.message.channel in channels
+            and is_deliverable(i.message)
+        ]
+        for item in late:
+            self.save(item)
+        return late
+
     def restore(self, rows: Mapping[str, OutboundItem]) -> None:
-        """Nạp lại sau khi khởi động: dòng đang gửi dở về ``cho_gui`` (có thể gửi lại một lần; bản Postgres thì không)."""
+        """Nạp lại sau khi khởi động: dòng đang gửi dở về hàng chờ (có thể gửi lại một lần; bản Postgres thì không)."""
         for item in rows.values():
-            self.save(item.model_copy(update={"status": "cho_gui"}) if item.status == "dang_gui" else item)
+            self.save(
+                item.model_copy(update={"status": item.waiting_status}) if item.status == "dang_gui" else item
+            )
 
     def clear(self) -> None:
         self.rows.clear()
@@ -248,7 +281,16 @@ class OutboundWorker:
         sent = 0
         while picked := self._claim(may_send, rules, 1):
             sent += sum(self._send(item, may_send, rules) for item in picked)
+        self._report_overdue(rules)
         return sent
+
+    def _report_overdue(self, rules: SendRules) -> None:
+        """Tin của sự vụ P1 chờ quá lâu, sau khi lượt này đã thử: báo bàn trực một lần mỗi tin."""
+        with self._lock:
+            urgent = {incident for incident, rank in rules.ranks().items() if rank == P1_RANK}
+            before = self._clock() - OVERDUE_AFTER
+            for item in self._outbox.mark_overdue(before, urgent, self._adapters.keys()):
+                self._on_failed(item)
 
     def _claim(
         self, may_send: Callable[[Channel], bool], rules: SendRules, limit: int | None
@@ -279,7 +321,7 @@ class OutboundWorker:
         channel = item.message.channel
         if not (may_send(channel) and rules.gate.take(channel)):
             with self._lock:
-                self._outbox.save(item.model_copy(update={"status": "cho_gui"}))
+                self._outbox.save(item.model_copy(update={"status": item.waiting_status}))
             return False
         adapter = self._adapters[channel]
         tried = item.model_copy(update={"simulated": adapter.simulated})
@@ -304,7 +346,7 @@ class OutboundWorker:
         channel = item.message.channel
         if rules.gate.refused(channel, retry_after_s):
             rules.on_slow(channel, True)
-        waiting = item.model_copy(update={"status": "cho_gui", "refused": item.refused + 1})
+        waiting = item.model_copy(update={"status": item.waiting_status, "refused": item.refused + 1})
         if waiting.refused < SET_ASIDE_AFTER:
             self._outbox.save(waiting)
         elif self._falls_back(item):
@@ -317,7 +359,7 @@ class OutboundWorker:
         update = {
             "message": item.message.model_copy(update={"channel": Channel.SMS}),
             "fallback_used": True,
-            "status": "cho_gui",
+            "status": item.waiting_status,
             "attempts": 0,
             "refused": 0,
             "next_attempt_at": self._clock(),
@@ -328,11 +370,12 @@ class OutboundWorker:
         now = self._clock()
         attempts = item.attempts + 1
         if outcome == "da_gui":
-            self._outbox.save(item.model_copy(update={"status": "da_gui", "attempts": attempts}))
+            update = {"status": "da_gui", "attempts": attempts, "overdue": False}
+            self._outbox.save(item.model_copy(update=update))
             return
         if outcome == "loi_tam" and attempts < MAX_ATTEMPTS:
             update = {
-                "status": "cho_gui",
+                "status": item.waiting_status,
                 "attempts": attempts,
                 "next_attempt_at": now + BACKOFF[attempts - 1],
             }
@@ -341,9 +384,10 @@ class OutboundWorker:
         if self._falls_back(item):
             self._to_sms(item)
             return
-        failed = item.model_copy(update={"status": "chua_gui_duoc", "attempts": attempts})
+        failed = item.model_copy(update={"status": "chua_gui_duoc", "attempts": attempts, "overdue": False})
         self._outbox.save(failed)
-        self._on_failed(failed)
+        if not item.overdue:  # chờ quá lâu thì đã báo rồi
+            self._on_failed(failed)
 
     def _falls_back(self, item: OutboundItem) -> bool:
         """Còn đường SMS. Tin của kênh thật không bao giờ rơi về cổng SMS giả lập: cổng đó không gửi đi đâu, ghi "đã gửi"
@@ -370,6 +414,8 @@ __all__ = [
     "BACKOFF",
     "LAST_RANK",
     "MAX_ATTEMPTS",
+    "OVERDUE_AFTER",
+    "P1_RANK",
     "REPLACEABLE",
     "REPLACES",
     "SET_ASIDE",

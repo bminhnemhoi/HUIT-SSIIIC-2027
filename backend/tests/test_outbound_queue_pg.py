@@ -279,3 +279,17 @@ def test_newer_status_follows_the_same_rule_pg(pilot_db):
     outbox.save(old.model_copy(update={"status": "da_thay", "superseded_by": "an-toan"}))
     assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["phieu", "khac", "an-toan"]
     outbox.close()
+
+
+def test_overdue_rows_are_marked_once_and_still_claimed_pg(pilot_db):
+    """Tin của sự vụ P1 chờ quá lâu: đổi trạng thái đúng một lần, vẫn được lấy để gửi tiếp."""
+    outbox = PgOutbox(pilot_db.url)
+    for item in _rows(3):
+        assert outbox.add(item)
+    late = outbox.mark_overdue(T0, ["inc-1"], [Channel.ZALO])
+    assert [(i.item_id, i.status, i.overdue) for i in late] == [("out-1", "chua_gui_duoc", True)]
+    assert outbox.mark_overdue(T0, ["inc-1"], [Channel.ZALO]) == []
+    assert outbox.mark_overdue(T0 - timedelta(minutes=1), ["inc-0"], [Channel.ZALO]) == []
+    assert outbox.mark_overdue(T0, ["inc-0"], [Channel.SMS]) == []
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["out-0", "out-1", "out-2"]
+    outbox.close()

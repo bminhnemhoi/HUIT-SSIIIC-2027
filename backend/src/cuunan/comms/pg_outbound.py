@@ -64,6 +64,9 @@ _PROMISED = (
     + " ELSE interval '0 seconds' END"
 )
 
+# Còn chờ gửi, cùng luật với ``OutboundItem.waiting``.
+_WAITING = "(status = 'cho_gui' OR (status = 'chua_gui_duoc' AND item->>'overdue' = 'true'))"
+
 _INSERT = (
     "INSERT INTO cuunan.citizen_outbox (item_id, idempotency_key, incident_id, contact_ref, channel, template_id,"
     " template_version, body_vi, status, attempts, next_attempt_at, fallback_used, simulated, item)"
@@ -87,7 +90,7 @@ _CLAIM = (
     " WHERE o.item_id IN ("
     "   SELECT item_id FROM cuunan.citizen_outbox"
     "   WHERE channel::text = ANY(CAST(:channels AS text[]))"
-    "     AND ((status = 'cho_gui' AND (next_attempt_at <= CAST(:now AS timestamptz)"
+    f"     AND (({_WAITING} AND (next_attempt_at <= CAST(:now AS timestamptz)"
     f"            OR next_attempt_at > CAST(:now AS timestamptz) + interval '{_SKEW_S} seconds' + {_PROMISED}))"
     "          OR (status = 'dang_gui' AND (claimed_at IS NULL OR claimed_at <= CAST(:stale AS timestamptz)"
     "            OR claimed_at > CAST(:ahead AS timestamptz))))"
@@ -102,9 +105,17 @@ _NEWER = (
     " AND n.incident_id = o.incident_id AND n.contact_ref = o.contact_ref"
     " WHERE o.item_id = :item_id AND o.template_id = ANY(CAST(:replaceable AS text[]))"
     " AND n.template_id = ANY(CAST(:replaces AS text[])) AND n.channel::text NOT IN ('replay', 'ra_soat')"
-    " AND (n.status = 'da_gui' OR (n.status IN ('cho_gui', 'dang_gui')"
+    " AND (n.status = 'da_gui' OR ((n.status IN ('cho_gui', 'dang_gui')"
+    "   OR (n.status = 'chua_gui_duoc' AND n.item->>'overdue' = 'true'))"
     " AND n.channel::text = ANY(CAST(:channels AS text[]))))"
     " ORDER BY n.seq DESC LIMIT 1"
+)
+_MARK_OVERDUE = (
+    "UPDATE cuunan.citizen_outbox SET status = 'chua_gui_duoc',"
+    ' item = item || \'{"status": "chua_gui_duoc", "overdue": true}\'::jsonb'
+    " WHERE status = 'cho_gui' AND CAST(item->>'queued_at' AS timestamptz) <= CAST(:before AS timestamptz)"
+    " AND incident_id = ANY(CAST(:incidents AS text[])) AND channel::text = ANY(CAST(:channels AS text[]))"
+    " AND channel::text NOT IN ('replay', 'ra_soat') RETURNING seq, item"
 )
 _SELECT = "SELECT item FROM cuunan.citizen_outbox ORDER BY seq"
 
@@ -234,6 +245,20 @@ class PgOutbox:
         }
         rows = self._call(lambda c: c.run(_NEWER, **params))
         return _item(rows[0][0]) if rows else None
+
+    def mark_overdue(
+        self, before: datetime, incidents: Collection[str], channels: Collection[Channel]
+    ) -> list[OutboundItem]:
+        """Như ``MemoryOutbox.mark_overdue``, trong một câu lệnh: hai tiến trình gửi không báo cùng một tin hai lần."""
+        if not incidents or not channels:
+            return []
+        params = {
+            "before": before.isoformat(),
+            "incidents": sorted(incidents),
+            "channels": sorted(c.value for c in channels),
+        }
+        rows = self._call(lambda c: c.run(_MARK_OVERDUE, **params))
+        return [_item(raw) for _, raw in sorted(rows, key=lambda row: row[0])]
 
     def close(self) -> None:
         self._closed = True

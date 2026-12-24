@@ -12,7 +12,7 @@ import threading
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from cuunan.comms.outbound import SendRules
+from cuunan.comms.outbound import P1_RANK, SendRules
 from cuunan.comms.send_rate import SendGate
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Channel, Priority
@@ -34,7 +34,7 @@ SEND_EVERY_S = 1.0
 # của nhà cung cấp cho từng kênh.
 SEND_PER_MIN = 100
 # Thứ tự gửi theo mức hiện tại của sự vụ. Sự vụ chờ người duyệt chưa ai biết nặng nhẹ nên đi ngay sau P1.
-SEND_RANK = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
+SEND_RANK = {Priority.P1: P1_RANK, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
 
 
 class ChannelRuntime:
@@ -66,7 +66,10 @@ class ChannelRuntime:
         self._stop.wait(seconds)
 
     def send_due(self) -> int:
-        """Gửi các tin đến hạn; ở OFFLINE chỉ kênh không cần Internet, tin của kênh khác nằm chờ trong hàng đợi."""
+        """Gửi các tin đến hạn; ở OFFLINE chỉ kênh không cần Internet, tin của kênh khác nằm chờ trong hàng đợi. Tin của
+        sự vụ P1 chờ quá lâu, ở kênh nào cũng vậy, được báo cho bàn trực."""
+        if self._stop.is_set():
+            return 0
         online_only = {a.channel for a in self.adapters if a.needs_internet}
 
         def may_send(channel: Channel) -> bool:
@@ -74,10 +77,8 @@ class ChannelRuntime:
                 return False
             return channel not in online_only or self._center.mode != OperatingMode.OFFLINE
 
-        senders = {
-            a.channel: ChannelSender(a, self._center.vault) for a in self.adapters if may_send(a.channel)
-        }
-        return self._center.outbound_worker(senders).drain(may_send, self._rules) if senders else 0
+        senders = {a.channel: ChannelSender(a, self._center.vault) for a in self.adapters}
+        return self._center.outbound_worker(senders).drain(may_send, self._rules)
 
     def _ranks(self) -> dict[str, int]:
         """(Dưới khóa kho) Hạng hiện tại của từng sự vụ đã xếp mức; mã của sự vụ đã gộp lấy hạng của sự vụ giữ lại."""
