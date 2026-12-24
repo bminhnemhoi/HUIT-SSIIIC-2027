@@ -163,7 +163,8 @@ def transition(
     with state_unlocked():
         incident.state = to
         if at is not None:
-            incident.last_update_at = at
+            # đồng hồ máy chủ có thể bị chỉnh lùi: giờ cập nhật không lùi theo, nhật ký vẫn ghi đúng ``at``
+            incident.last_update_at = max(prev_updated, at)
     try:
         _record(incident, prev, to, actor, ledger, reason, at, idempotency_key)
     except BaseException:

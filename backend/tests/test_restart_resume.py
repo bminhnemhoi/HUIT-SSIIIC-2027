@@ -632,6 +632,23 @@ def test_household_links_survive_restart(start):
     assert center.households.unlink(r.incident_id, "GAN", truc, "ghép nhầm nhà bên") == HouseholdState.CHUA_RO
 
 
+def test_waiting_check_requests_survive_restart_and_closed_ones_do_not_come_back(start):
+    """F12 T047: đề nghị đang chờ còn sau khi tắt ngang; đề nghị đã hết việc thì không sống lại."""
+    from cuunan.domain.households import HouseholdState, StatusSource
+    from tests.test_household_review import hh, load
+
+    truc = Actor(ActorKind.HUMAN, "truc-xa-b", Role.TRUC_XA)
+    center = start()
+    svc = load(center, hh("CHO"), hh("XONG"))
+    waiting, _ = svc.request_check("CHO", truc, "gọi không được")
+    svc.request_check("XONG", truc, "")
+    center = start()
+    assert len(center.households.pending_requests()) == 2
+    center.households.write_status("XONG", HouseholdState.DA_SO_TAN, StatusSource.DIEM_SO_TAN, truc)
+    center = start()
+    assert center.households.pending_requests() == [waiting]
+
+
 def test_area_check_survives_restart(start):
     """F38 US6: ô đã có sự vụ khảo sát đang mở vẫn trả sự vụ đó sau khi tắt ngang (không tạo sự vụ thứ hai)."""
     from cuunan.geo.grid import cell_id, cell_of

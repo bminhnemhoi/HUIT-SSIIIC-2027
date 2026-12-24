@@ -7,6 +7,7 @@ Usage (from the repo root):
 Checks:
   * messages.jsonl / labels.jsonl parse, required keys, types, enums;
   * every msg_id has exactly one label, duplicate links are consistent;
+  * every label has a household_id (null needs a reason in notes); labels frozen before the field existed only warn;
   * PII convention: phone numbers only 0900000xxx, e-mails only @example.com,
     no social-network links, scanned over every text file under data/;
   * text features declared in `tags` agree with the text (no diacritics,
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -95,6 +97,8 @@ LABEL_KEYS = [
 ]
 # Nhãn đếm nguồn (F10 T025, specs/010-evidence-credibility/data-model.md mục 6): tùy chọn, dùng từ S2
 OPTIONAL_LABEL_KEYS = ["observer_id", "source_kind"]
+HOUSEHOLD_KEY = "household_id"  # F04 T030; mã hộ trong nhãn (S1-H-001), khác mã của sổ hộ (S1-HH-0001)
+HOUSEHOLD_ID = re.compile(r"S\d+-H-\d{3}")
 SOURCE_KINDS = {"truc_tiep", "gian_tiep", "chia_se_lai", "dong_loat", "bao_sai"}
 ALIAS_COLUMNS = [
     "alias_text",
@@ -280,7 +284,7 @@ def _check_source_labels(lbl: dict, errors: list[str]) -> None:
 def _check_label_fields(lbl: dict, errors: list[str], warnings: list[str]) -> None:
     mid = lbl["msg_id"]
     _check_source_labels(lbl, errors)
-    extra = [k for k in lbl if k not in LABEL_KEYS and k not in OPTIONAL_LABEL_KEYS]
+    extra = [k for k in lbl if k not in {*LABEL_KEYS, *OPTIONAL_LABEL_KEYS, HOUSEHOLD_KEY}]
     if extra:
         warnings.append(f"{mid}: nhãn có khóa lạ {extra}")
     if lbl["urgency"] not in URGENCY:
@@ -381,6 +385,43 @@ def validate_labels(msgs: list[dict], labels: list[dict], errors: list[str], war
             errors.append(f"{mid}: is_duplicate_of phải trỏ tới {first_of_incident[inc]} (tin đầu của {inc})")
         if mid in by_msg:
             _check_label_vs_message(lbl, by_msg[mid], errors)
+
+
+def check_households(labels: list[dict], errors: list[str], warnings: list[str], *, frozen: bool) -> None:
+    """Mọi nhãn có ``household_id`` (F04 T030, AC-F04-17). Rỗng thì ``notes`` phải nói vì sao tin không gắn với một hộ.
+
+    ``frozen``: tệp nhãn đã nằm trong sổ đóng băng nên không sửa được; thiếu trường thì cảnh báo kèm số đếm.
+    """
+    missing = [lbl for lbl in labels if HOUSEHOLD_KEY not in lbl]
+    if missing and frozen:
+        warnings.append(
+            f"{len(missing)}/{len(labels)} nhãn chưa có {HOUSEHOLD_KEY}: tệp đã đóng băng trong eval/FROZEN.md trước khi "
+            "có trường này"
+        )
+    elif missing:
+        errors += [f"{lbl.get('msg_id', '?')}: nhãn thiếu {HOUSEHOLD_KEY}" for lbl in missing]
+    homes: dict[str, set] = {}
+    for lbl in labels:
+        if HOUSEHOLD_KEY not in lbl:
+            continue
+        mid, home = lbl.get("msg_id", "?"), lbl[HOUSEHOLD_KEY]
+        homes.setdefault(str(lbl.get("incident_id")), set()).add(home)
+        if home is None:
+            if not str(lbl.get("notes") or "").strip():
+                errors.append(f"{mid}: {HOUSEHOLD_KEY} rỗng thì notes phải có ghi chú lý do")
+        elif not HOUSEHOLD_ID.fullmatch(str(home)):
+            errors.append(f"{mid}: {HOUSEHOLD_KEY} sai định dạng (cần dạng S1-H-001)")
+    errors += [f"{inc}: một sự vụ có nhiều mã hộ" for inc, found in sorted(homes.items()) if len(found) > 1]
+
+
+def labels_are_frozen(scn: Path) -> bool:
+    """Đúng nội dung ``labels.jsonl`` này (theo xuống dòng LF) có trong sổ đóng băng ``eval/FROZEN.md``."""
+    register = scn.parents[2] / "eval" / "FROZEN.md"
+    if not register.exists():
+        return False
+    digest = hashlib.sha256((scn / "labels.jsonl").read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    row = f"| data/scenarios/{scn.name}/labels.jsonl | {digest} |"
+    return any(line.startswith(row) for line in register.read_text(encoding="utf-8").splitlines())
 
 
 def check_pii_text(where: str, text: str, errors: list[str]) -> None:
@@ -696,6 +737,8 @@ def main(argv: list[str] | None = None) -> int:
     labels = read_jsonl(scn / "labels.jsonl", errors)
     validate_messages(msgs, errors, duration)
     validate_labels(msgs, labels, errors, warnings)
+    if labels:
+        check_households(labels, errors, warnings, frozen=labels_are_frozen(scn))
     scan_messages_pii(msgs, labels, errors)
     n_files = scan_tree_pii(data_root, errors)
     info.append(f"quét PII: {n_files} file văn bản dưới {data_root.name}/")

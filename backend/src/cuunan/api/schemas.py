@@ -155,6 +155,15 @@ class TicketReceiptOut(Strict):
     automated: Literal[True] = True
 
 
+class VoiceTicketOut(TicketReceiptOut):
+    """Biên nhận tin thoại (F20): như tin chữ, thêm tình trạng phiên âm."""
+
+    transcript_status: Literal["dang_xu_ly", "xong", "giu_cho"]
+    ask_text_vi: str | None = Field(
+        default=None, description="Có khi máy chưa nghe được: câu đã duyệt xin người gửi nhắn chữ"
+    )
+
+
 class PriorityIn(BaseModel):
     priority: Priority
     reason: str = Field(min_length=3, max_length=500)
@@ -445,6 +454,39 @@ class VoiceOverdueOut(Strict):
     msg_id: str
     incident_id: str | None
     due_at: datetime
+
+
+class RetentionCounts(Strict):
+    """Số mục tới hạn xóa theo loại (``docs/minh-bach/chinh-sach-luu-giu.md``)."""
+
+    messages: int
+    incidents: int
+    images: int
+    audio: int
+    contacts: int
+    data_requests: int
+    ledger_archives: int
+
+
+class RetentionNotes(Strict):
+    """Thứ quá hạn hay chưa rõ hạn mà hệ thống không tự xóa, để người quản trị xem."""
+
+    messages_without_incident: int
+    live_ledger_entries: int
+    unlinked_contacts: int
+    unlinked_images: int
+    archived_sessions: int
+    unreadable_archives: int
+
+
+class RetentionOut(Strict):
+    """Kế hoạch xóa theo hạn lưu, hoặc kết quả một lần xóa (``applied``). Chỉ có số đếm, không có mã tin hay nội dung."""
+
+    at: datetime
+    applied: bool
+    due: RetentionCounts
+    files_left: int  # tệp chưa xóa được vì chương trình khác đang mở; lần chạy sau thử lại
+    notes: RetentionNotes
 
 
 class ContactReveal(Strict):

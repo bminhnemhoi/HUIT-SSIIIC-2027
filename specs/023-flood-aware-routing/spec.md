@@ -483,22 +483,26 @@ là đường chim bay × 1,4 ÷ tốc độ, tính lúc chạy; `closures_snaps
 cộng số đa giác (`backend/src/cuunan/geo/coords.py:90`), nạp một lần lúc khởi động
 (`backend/src/cuunan/service/center.py:141`); hạ tầng không có dịch vụ định tuyến; bản đồ không vẽ tuyến.
 
+**Cập nhật 24/12/2026.** Đoạn trên tả mã ngày 10/12/2026. Bảng dưới đã đối chiếu lại: chạy bước B2, B3 và B6 của
+`quickstart.md` trên máy phát triển ở commit 2b4a6c00, với bộ định tuyến giả lập và dữ liệu tổng hợp. Chưa có dịch vụ định
+tuyến thật, chưa chạy trên laptop demo.
+
 Nhánh tích hợp bản đồ trực tuyến nhắc ở các mục trên là đang làm — nhánh feat/goong-geo (chưa gộp, chỉ chạy ở ONLINE, mặc định tắt). Nhánh này tách thời gian di chuyển ra cổng `RoutingMatrix` (tệp `geo/matrix.py` trên nhánh đó) và thêm nguồn thời gian trực tuyến cho đội đường bộ; nhánh tự ghi rằng nguồn đó không tránh được vùng ngập. F23 cắm vào cổng này, không làm lại.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F23-01 | Chưa | — | T007, T008, T009, T013, T014 |
-| AC-F23-02 | Chưa | — | T007, T008, T010, T015 |
-| AC-F23-03 | Một phần | `backend/src/cuunan/dispatch/solver.py:22-31` (ca nô dùng đường chim bay × 1,4 ở 12 km/h, nhưng mọi phương tiện cũng vậy vì chưa có đồ thị đường bộ); `backend/tests/test_dispatch.py:33` (có đội ca nô trong kiểm thử, không kiểm chi phí riêng) | T018, T020 |
-| AC-F23-04 | Chưa | — | T033, T035, T036 |
-| AC-F23-05 | Một phần | `backend/src/cuunan/dispatch/solver.py:25` (ghi chú "chua co OSRM/vung ngap"), gán vào phương án ở `backend/src/cuunan/dispatch/solver.py:61,130,161`, ghi vào nhật ký ở `backend/src/cuunan/service/center.py:637`; chưa có kiểm thử khóa; giao diện còn ghi "ma trận tính sẵn" ở `web/src/components/console/dispatch-view.tsx:192` (F14 sửa) | T002, T003 |
-| AC-F23-06 | Chưa | — | T008, T011, T017 |
-| AC-F23-07 | Chưa | — | T011, T017 |
-| AC-F23-08 | Chưa | — | T012, T015 |
-| AC-F23-09 | Một phần | `backend/src/cuunan/dispatch/solver.py:29-31` (thời gian tất định, không gọi mô hình ngôn ngữ); chưa có tuyến để so | T012, T015 |
-| AC-F23-10 | Chưa | — | T019, T020 |
-| AC-F23-11 | Chưa | — | T021, T023, T024, T027, T028, T042, T043 |
-| AC-F23-12 | Một phần | Phần I1 đã có: `backend/tests/policy/test_pol_004_dispatch_approval.py::test_operator_role_cannot_assign`, `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`; `route_ref` có trong hợp đồng (`backend/src/cuunan/domain/models.py:256`) nhưng không được gán; nhật ký ghi nguyên lệnh (`backend/src/cuunan/service/center.py:635`), nên nếu `route_ref` chứa hình học thì tọa độ sẽ vào nhật ký; bản đồ chỉ có lớp vùng ngập (`web/src/components/map/incident-map.tsx:156-171`), chưa có lớp tuyến | T022, T023, T025, T026 |
+| AC-F23-01 | Một phần | `backend/tests/test_flood_routing.py::test_route_avoids_flood_polygon`, `backend/tests/test_closures.py::test_segment_crossing_detected_with_edge_tolerance` (24/12/2026), với bộ định tuyến giả lập; chưa có lời gọi dịch vụ thật | T013, T014 |
+| AC-F23-02 | Đạt | `backend/tests/test_flood_routing.py::test_resolve_records_new_closures_snapshot`, `backend/tests/test_closures.py::test_content_hash_changes_on_vertex_edit` (24/12/2026) | — |
+| AC-F23-03 | Một phần | `backend/tests/test_flood_routing.py::test_boat_cost_is_straight_line_not_road_graph` (24/12/2026): ca nô tính theo đường thẳng, không hỏi bộ định tuyến đường bộ. Còn giữ hệ số 1,4 của ước lượng cũ, nhãn tuyến nói rõ | T020 |
+| AC-F23-04 | Đạt | `backend/tests/test_routing_report.py::test_report_has_p95_for_both_policies` (24/12/2026), dữ liệu tổng hợp | — |
+| AC-F23-05 | Một phần | `backend/tests/test_routing_honesty.py::test_plan_without_flood_routing_says_so` (24/12/2026); lời trong kịch bản demo, slide và báo cáo chưa sửa | T003 |
+| AC-F23-06 | Đạt | `backend/tests/test_flood_routing.py::test_incident_inside_polygon_stops_at_edge` (24/12/2026), với bộ định tuyến giả lập | — |
+| AC-F23-07 | Một phần | `backend/tests/test_flood_routing.py::test_unreachable_p1_stays_p1_with_reason`, `backend/tests/test_flood_routing.py::test_no_route_found_is_unreachable_not_estimated` (24/12/2026): không có lệnh, đúng lý do, giữ P1. Chưa có kiểm thử cho cảnh báo thiếu đội trên bàn trực ở ca này | T041 |
+| AC-F23-08 | Một phần | `backend/tests/test_flood_routing.py::test_field_input_location_routed_at_hamlet_resolution` (24/12/2026): tuyến tới đúng tọa độ đã giải, không cắt vùng ngập, giữ độ phân giải. Chưa thấy nhãn "mức thôn, chưa phải điểm chính xác" trên lệnh | T026 |
+| AC-F23-09 | Một phần | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm` (24/12/2026): tuyến và thời gian của từng cặp không đổi, không gọi mô hình ngôn ngữ. Nhưng khi hai phương án cùng tổng chi phí, bộ giải có thể giao đội khác ở lần sau (`eval/routing/BAO-CAO.md`, mục Giới hạn) | T044 |
+| AC-F23-10 | Đạt | `backend/tests/test_flood_routing.py::test_road_closure_changes_road_eta_not_boat` (24/12/2026) | — |
+| AC-F23-11 | Một phần | `backend/tests/test_closures_api.py::test_drawn_closure_new_version_one_ledger_entry`, `backend/tests/test_closures_api.py::test_pending_plan_flagged_not_recomputed`, `backend/tests/test_closures_api.py::test_drawn_closures_survive_restart` (24/12/2026); chưa có phần giao diện | T023, T027, T028 |
+| AC-F23-12 | Một phần | `backend/tests/test_routes_api.py::test_ledger_has_route_ref_not_coordinates`, `backend/tests/test_routes_api.py::test_no_route_reaches_team_before_approval` (24/12/2026); bản đồ chưa vẽ tuyến | T023, T026 |
 | AC-F23-13 | Đạt | `backend/tests/test_routing_fallback.py::test_router_down_falls_back_with_crossing_flag`; `backend/tests/test_routing_fallback.py::test_router_error_falls_back_too`; nhãn và cờ trên màn điều động: `web/test/route-notes.test.mjs` (18/12/2026) | T029, T031 |
 | AC-F23-14 | Đạt | `backend/tests/test_routing_fallback.py::test_online_matrix_not_used_when_closures_present`; `backend/tests/test_routing_fallback.py::test_online_matrix_used_when_closures_empty`; `backend/tests/test_routing_fallback.py::test_closure_drawn_later_also_stops_the_online_source` (18/12/2026) | T030, T032 |
-| AC-F23-15 | Chưa | — | T034, T035, T036 |
+| AC-F23-15 | Đạt | `backend/tests/test_routing_report.py::test_report_states_sources_unreachable_and_labels` (24/12/2026) | — |

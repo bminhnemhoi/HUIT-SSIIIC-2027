@@ -287,6 +287,44 @@ def test_offline_stops_polling_and_resumes_from_the_cursor(settings, clock, comm
     assert any(to == "chat-2" for to, _ in server.sent)
 
 
+def test_going_offline_stops_the_replies_of_the_running_pass(settings, clock, commander):
+    """OFFLINE: tin ra của kênh qua Internet chờ gửi, kể cả các tin mà lượt gửi đang chạy đã lấy ra khỏi hàng."""
+    center = online(settings, clock)
+    server = FakeTelegramServer()
+    for i in range(3):
+        server.push_text(f"chat-{i}", HELP.replace("thon 3", f"thon {i + 3}"))
+    adapter = fake_telegram_adapter(server)
+    receive(center, adapter)
+    while (item := center.intake_queue.pop()) is not None:
+        center._process_intake(item)
+    waiting = len(center.outbound.items())
+    assert waiting >= 3
+    send = adapter.send
+
+    def switch(to: OperatingMode) -> None:
+        center.modes.change(
+            ModeChangeRequest(from_mode=center.mode, to_mode=to, reason="diễn tập"), commander
+        )
+
+    def lose_network_during_the_first_reply(item, recipient):
+        if center.mode != OperatingMode.OFFLINE:
+            switch(OperatingMode.OFFLINE)
+        return send(item, recipient)
+
+    adapter.send = lose_network_during_the_first_reply  # pyright: ignore[reportAttributeAccessIssue]
+    runtime = ChannelRuntime(center, [adapter], MemoryCursorStore())
+    runtime.send_due()
+    assert len(server.sent) == 1
+    left = [i for i in center.outbound.items() if i.status == "cho_gui"]
+    assert len(left) == waiting - 1
+    assert {i.attempts for i in left} == {0}  # chưa thử thì không tốn lượt nào
+
+    adapter.send = send  # pyright: ignore[reportAttributeAccessIssue]
+    switch(OperatingMode.ONLINE)
+    runtime.send_due()
+    assert len(server.sent) == waiting
+
+
 def test_sticker_does_not_confirm_an_unstored_message(center, tmp_path):
     server = FakeTelegramServer()
     server.push_text("chat-1", "nuoc ngap o thon 1")
@@ -389,6 +427,48 @@ def test_unreadable_message_gets_ticket_and_guidance(center, monkeypatch, kind, 
     assert not center.pending_actions()  # câu chưa duyệt không thành việc của bàn trực
 
 
+@pytest.mark.parametrize("kind", ["voice", "unsupported"])
+def test_unread_guidance_goes_out_once_per_message(center, kind):
+    server = FakeZaloServer(token="1:t")
+    if kind == "voice":
+        server.push_voice("chat-1", AAC)
+    else:
+        server.push_unsupported("chat-1")
+    adapter = fake_zalo_adapter(server)
+    receive(center, adapter)
+    work(center, adapter)
+    (msg,) = messages(center, Channel.ZALO)
+    first = [body for _, body in server.sent]
+    assert len(first) == 2  # câu xác nhận và câu xin nhắn chữ
+    for is_new in (False, True):  # chạy lại một tin cần người xem; bước gửi chạy lại sau khi lỗi giữa chừng
+        center.step_notify(center.store.msg_to_incident[msg.msg_id], is_new, msg.msg_id)
+    work(center, adapter)
+    assert [body for _, body in server.sent] == first
+
+
+def test_unread_guidance_is_not_queued_when_it_cannot_be_delivered(center, commander):
+    """Mất mạng thì Zalo không gửi được ngay; web và tổng đài không có đường nhắn lại: không xếp câu xin nhắn chữ, tin vẫn
+    chờ người."""
+    ref = center.audio.put(OGG, "audio/ogg", center.now() + timedelta(days=30))
+    for channel, phone in ((Channel.WEB, "0900000124"), (Channel.HOTLINE, "0900000125")):
+        center.accept("[Tin thoại]", channel, phone=phone, audio_refs=[ref])
+    while center.run_once() is not None:
+        pass
+    server = FakeZaloServer(token="1:t")
+    server.push_voice("chat-1", AAC)
+    receive(center, fake_zalo_adapter(server))
+    center.modes.change(
+        ModeChangeRequest(
+            from_mode=OperatingMode.ONLINE, to_mode=OperatingMode.OFFLINE, reason="diễn tập mất mạng"
+        ),
+        commander,
+    )
+    while center.run_once() is not None:
+        pass
+    assert len(center.store.incidents) == 3
+    assert not {m.template_id for m in center.store.outbox} & {"XIN_NHAN_CHU", "KHONG_DOC_DUOC"}
+
+
 # --- tệp hỏng, tệp lớn
 def test_broken_and_oversized_files_do_not_lose_the_message(center):
     server = FakeTelegramServer()
@@ -411,10 +491,17 @@ def test_broken_and_oversized_files_do_not_lose_the_message(center):
         "tin sau",
     ]
     assert not any(m.attachments for m in got)
+    server.push_voice("chat-6", OGG)
+    loop.poll_once()
+    while center.run_once() is not None:
+        pass
+    (item,) = center.needs_review.rows("x")  # F20: tin thoại mất tệp thì phải có người gọi lại
+    assert item["reason_vi"] == "Không nhận được tệp tin thoại; cần gọi lại người gửi"
     assert [e["files"] for e in actions(center, "MSG:ATTACHMENT_REJECTED")] == [
         ["[Ảnh quá lớn, không nhận được]"],
         ["[Ảnh quá lớn, không nhận được]"],
         ["[Ảnh không tải được]"],
+        ["[Tin thoại không tải được]"],
     ]
 
 
@@ -484,3 +571,51 @@ def test_reply_and_data_request_from_a_chat_account(center, clock):
     assert any(to == "chat-2" and request.ticket_code in body for to, body in server.sent)
     (reply,) = center.reply_router.citizen_replies.values()
     assert (reply.kind, reply.contact_ref) == ("an_toan", msg.contact_ref)
+
+
+# --- một tin lạ không được làm tắc cả kênh: cổng báo lỗi thì con trỏ đứng yên và mọi tin sau nó không bao giờ tới
+@pytest.mark.parametrize(
+    "odd",
+    ["\u200b\u200b", "\ufe0f", "ket tren mai \ud83d", "\ud83d", "cuu voi, nuoc len mai " * 600],
+    ids=["chi-ky-tu-vo-hinh", "nua-emoji", "chu-va-nua-emoji", "chi-nua-emoji", "tin-qua-dai"],
+)
+def test_one_odd_message_does_not_block_the_channel(center, odd):
+    sms, telegram = FakeSmsGateway(), FakeTelegramServer()
+    sms.receive("0900000124", odd)
+    sms.receive(PHONE, HELP)
+    telegram.push_text("chat-1", odd)
+    telegram.push_text("chat-2", HELP)
+    for adapter in (SmsAdapter(sms), fake_telegram_adapter(telegram)):
+        receive(center, adapter)
+        assert [m.text for m in messages(center, adapter.channel) if m.text == HELP] == [HELP]
+        work(center, adapter)
+
+
+@pytest.mark.parametrize(
+    "photo", [PNG[:40], PNG[:20], b"\xff\xd8\xff\xe0" + b"\x00" * 30], ids=["cut", "header", "jpeg"]
+)
+def test_a_broken_photo_does_not_block_the_channel(center, photo):
+    server = FakeTelegramServer()
+    server.push_photo("chat-1", photo)
+    for _ in range(12):  # nhiều ảnh trong một tin không xảy ra ở Telegram; nhiều tin ảnh liền nhau thì có
+        server.push_photo("chat-1", photo)
+    server.push_text("chat-2", HELP)
+    adapter = fake_telegram_adapter(server)
+    receive(center, adapter)
+    assert [m.text for m in messages(center, Channel.TELEGRAM) if m.text == HELP] == [HELP]
+
+
+def test_an_unreadable_sender_does_not_block_the_channel(center):
+    sms = FakeSmsGateway()
+    sms.receive("0900000124\ud83d", HELP + " 1")
+    sms.receive(PHONE, HELP)
+    receive(center, SmsAdapter(sms))
+    assert [m.text for m in messages(center, Channel.SMS)] == [HELP + " 1", HELP]
+
+
+def test_a_blank_message_does_not_block_zalo(center):
+    server = FakeZaloServer()
+    server.push_text("chat-1", "\n \u00a0")
+    server.push_text("chat-2", HELP)
+    poller(center, fake_zalo_adapter(server)).run(max_rounds=4)  # Zalo giao mỗi lượt một tin
+    assert [m.text for m in messages(center, Channel.ZALO)] == [HELP]

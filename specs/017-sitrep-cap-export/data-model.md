@@ -8,7 +8,8 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 ## 1. Bảng số `SitRepNumbers`
 
 Giữ đúng các khóa mà `sitrep_numbers` trả hôm nay (`backend/src/cuunan/reports/sitrep.py:19-51`) để màn báo cáo không
-đổi. "Đang mở" là mọi trạng thái trừ `RESOLVED`, `REJECTED`.
+đổi. "Đang mở" là mọi trạng thái trừ `RESOLVED`, `REJECTED`. Sự vụ đã gộp tay vào sự vụ khác (`merged_into`, F09) không
+được đếm ở khóa nào: tin của nó đã nằm ở sự vụ giữ lại.
 
 | Khóa | Định nghĩa (truy vấn kho) | Ghi chú |
 |---|---|---|

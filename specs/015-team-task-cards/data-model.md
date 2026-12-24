@@ -113,7 +113,8 @@ link(sender_ref: str) -> TeamLink(user_id, team_id) | None    # tài khoản đ�
 
 Nút bấm từ kênh đi qua `CommandCenter.team_channel_reply`, cùng hàm thao tác đội. Bản mô phỏng giữ 200 tin gần nhất trong
 bộ nhớ và trả `simulated = True`. Bộ chuyển đổi kênh thật ánh xạ `sender_ref` sang tài khoản
-đội trưởng qua bảng liên kết của F26; chỉ chạy ở ONLINE, OFFLINE thì trả `delivered = False` mà không gọi ra ngoài.
+đội trưởng qua trường `telegram_id` của tài khoản F26; chỉ chạy ở ONLINE, chế độ khác thì trả `delivered = False` mà
+không gọi ra ngoài (T025, `backend/src/cuunan/cards/channel_adapter.py`).
 
 ## 8. Dấu "đã kiểm tra" sang sổ hộ của F38 (GĐ1)
 

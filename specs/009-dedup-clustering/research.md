@@ -83,6 +83,16 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   về hộ thứ hai chỉ nêu xã sẽ bị gộp vào hộ thứ nhất. Kiểm thử luồng AC-F01-14 của F01 đã dùng hai tin cùng số và
   cùng thôn để vẫn gộp theo luật này.
 - **Chờ xác nhận**: cách hiểu này nằm trong câu hỏi cho trưởng nhóm (Q1).
+- **Câu trả lời chỉ nêu thôn** — Cập nhật 24/12 (Claude, Minh chưa rà): số đó có đúng một sự vụ đang mở, sự vụ mới biết tới
+  xã và chưa nêu hộ nào, tin sau không nói gì ngoài một thôn của đúng xã đó ("thon my dien"), còn trong cửa sổ gộp: gộp với
+  lý do `bo_sung_vi_tri` và lấy vị trí thôn; tách ra thì sự vụ trở về vị trí cấp xã. Thôn phải có trong danh bạ của xã,
+  hoặc tin tự nêu xã. Tin có thêm người, nguy hiểm, tên ai hay "nhà khác" vẫn chỉ gắn cờ. Thôn biết được theo cách này không
+  là bằng chứng cùng hộ cho tin sau nêu tên một người. FR-005 chưa kể ngoại lệ này nên cần trưởng nhóm xác nhận. Bằng chứng:
+  `backend/tests/test_place_reply.py`.
+- **Nhà người thân không có tên hay thôn** — Cập nhật 24/12 (Claude, Minh chưa rà): "nhà chị gái em cũng kẹt", "nhà ngoại em",
+  "nhà đối diện", "thêm 1 nhà nữa" từ số đã báo nhà mình là tin nêu một hộ khác, gắn cờ như "nhà hàng xóm" chứ không gộp như
+  tin cập nhật. Tin sau về đúng nhà người thân đã báo ("nhà dì em nước lên nữa") vẫn gộp. Bằng chứng:
+  `backend/tests/test_other_house_same_phone.py`.
 
 ## R4 — Ngưỡng cờ ban đầu
 
@@ -98,6 +108,10 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
     T022, T023; nếu bản sửa đó chưa vào thì lệnh tách không xếp lại sự vụ gốc).
   - Sự vụ gốc đang `PROPOSED`, `ASSIGNED`, `EN_ROUTE`, `BLOCKED` hoặc `ESCALATED` giữ nguyên vị trí và đội, và
     trả cảnh báo cho bàn trực.
+  - Vị trí người trực đã ghim không phải của tin nào nên không bị dựng lại: sự vụ gốc giữ điểm ghim và trả cảnh báo.
+    Gộp tay thì điểm ghim của mỗi sự vụ đi theo tin của nó. Trường người trực đã sửa (F13) cũng không bị dựng lại.
+  - Tách tin cuối của một sự vụ từng gộp tay là đảo ngược lần gộp đó: kết quả gọi lại, xác nhận tại chỗ, lời báo an
+    toàn, pin và mã phiếu cũ của nó theo sang sự vụ mới; sự vụ một tin từng ở P1 thì sự vụ mới vẫn ở P1 (I3).
   - Sự vụ mới đi `RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED` (hoặc `NEED_INFO`), có mã phiếu mới, được xếp
     mức, và người báo nhận tin "đã nhận yêu cầu".
   - Hồ sơ so khớp của sự vụ gốc được dựng lại; cặp (gốc, mới) được ghi vào danh sách không gắn cờ lại.

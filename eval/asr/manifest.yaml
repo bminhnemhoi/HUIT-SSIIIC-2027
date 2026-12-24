@@ -1,0 +1,225 @@
+# Bảng khai tập ghi âm đánh giá nhận dạng giọng nói (F20). Hợp đồng: specs/020-voice-intake/contracts/asr-eval-set.md
+#
+# DỮ LIỆU TỔNG HỢP. 30 kịch bản dưới đây do Claude Code viết ngày 24/12/2026, CHỜ MINH RÀ. Không có cuộc gọi thật, người thật
+# hay địa chỉ nhà thật; tên xã, huyện là đơn vị cũ có trong data/reference/admin_aliases.csv, tên thôn và mốc gần nhà là
+# đặt ra; số điện thoại chỉ có dạng 0900000xxx.
+#
+# scripts: lời đọc. Người đọc đọc đúng từng chữ, kể cả chỗ ngập ngừng và tự sửa. `voice` là giọng mà cách nói của kịch bản hợp nhất.
+# `critical` là các trường phải còn nguyên trong bản nhận dạng: số người chốt sau cùng, tên thôn hoặc xã hoặc huyện, từ chỉ
+# nguy hiểm.
+# clips: mỗi dòng một đoạn ghi âm có đồng ý (T025, T037, T038). Chưa có đoạn nào. Tệp âm thanh không bao giờ vào kho mã.
+
+scripts:
+  # KB-08, KB-16, KB-26 cố ý không có nguy hiểm: `hazard` trống.
+  - script_id: KB-01
+    voice: trung
+    text: >-
+      Alo, cứu với! Nhà tui ở thôn Mỹ Xuân, xã Hòa Thịnh, huyện Tây Hòa. Nước lên tới giường rồi, trong nhà có sáu người, có
+      bà nội tui tám mươi tuổi nằm một chỗ. Mấy chú vô lẹ giùm, tối thui không thấy chi hết. Nhà ngay sau trường mẫu giáo,
+      có cây xoài lớn trước cổng, mấy chú tới thì kêu tên tui là nghe liền.
+    critical: {people_count: "6", location: [mỹ xuân, hòa thịnh, tây hòa], hazard: [nước lên tới giường, nằm một chỗ]}
+  - script_id: KB-02
+    voice: trung
+    text: >-
+      Dạ tui gọi ở xã Hòa Mỹ Đông, huyện Tây Hòa. Nhà có năm, à không, sáu người lận, tui đếm sót đứa út. Nước ngập ngang
+      ngực, cả nhà leo lên gác xép. Số tui là không chín không không, không không không, một hai ba. Gần chỗ đại lý phân bón
+      đó anh. Tui nói lại cho chắc nghe, sáu người, có hai đứa nhỏ với một bà già.
+    critical: {people_count: "6", location: [hòa mỹ đông, tây hòa], hazard: [ngập ngang ngực]}
+  - script_id: KB-03
+    voice: trung
+    text: >-
+      Anh ơi, đất sau nhà lở xuống rồi, đá tràn vô tới bếp! Tui ở xã Xuân Phước, huyện Đồng Xuân, sát chân đồi. Ba người, có
+      ông già tui tám mươi mốt tuổi đi không nổi. Phía trước thì nước suối chảy dữ quá, không ra đường được. Cả nhà đang dồn
+      hết lên phòng trước, xa chỗ lở, mà tui nghe đất còn kêu rắc rắc.
+    critical: {people_count: "3", location: [xuân phước, đồng xuân], hazard: [đất sau nhà lở xuống, đi không nổi]}
+  - script_id: KB-04
+    voice: trung
+    text: >-
+      Mấy anh ơi, vợ tui đau bụng sanh, đau từng cơn mà nước ngập đường không đi được. Nhà tui ở thị trấn La Hai, huyện Đồng
+      Xuân, khu phố bốn. Trong nhà có ba người thôi. Có má tui ở đây mà bả lớn tuổi rồi, đâu có biết đỡ đẻ. Vợ tui sanh con
+      thứ hai, mới tám tháng rưỡi thôi. Có ai chỉ tui phải làm sao không?
+    critical: {people_count: "3", location: [la hai, đồng xuân], hazard: [đau bụng sanh]}
+  - script_id: KB-05
+    voice: trung
+    text: >-
+      Tui là hàng xóm báo giùm. Bên nhà bác Tư, thôn Phú Diễn, xã Hòa Thắng, huyện Phú Hòa, có hai ông bà già kẹt trên mái
+      nhà. Nước chảy xiết lắm, tui kêu qua mà không nghe trả lời. Hồi chiều còn thấy hai ông bà cầm đèn pin, giờ thì tối
+      đen. Nhà mái tôn màu đỏ, sát mé sông, phía dưới chợ chừng ba trăm mét.
+    critical: {people_count: "2", location: [phú diễn, hòa thắng, phú hòa], hazard: [kẹt trên mái nhà, chảy xiết]}
+  - script_id: KB-06
+    voice: trung
+    text: >-
+      Ghe cứu hộ ơi, ghe của tui bị lật ở khúc sông gần cầu, xã An Hiệp, huyện Tuy An. Bốn người bám vô bụi tre, có một đứa
+      nhỏ năm tuổi. Lạnh quá, tay tụi tui tê hết rồi. Tụi tui đi đón người ta mà nước xoáy quá. Đứa nhỏ mặc áo phao màu cam.
+      Anh kêu ghe ra lẹ lẹ giùm, trời sắp tối rồi.
+    critical: {people_count: "4", location: [an hiệp, tuy an], hazard: [bị lật, tê hết]}
+  - script_id: KB-07
+    voice: trung
+    text: >-
+      Alo, tui ở xã Sơn Thành Đông, huyện Tây Hòa. Cây đổ đè sập mái, ông nhà tui bị thương chảy máu ở đầu, còn tỉnh. Nhà có
+      hai vợ chồng già thôi. Số máy của con tui là không chín không không, không không không, bốn năm sáu. Tui lấy khăn bịt
+      lại rồi mà máu còn rỉ. Đường vô nhà cây ngã ngang, xe máy qua không được. Tui già rồi, dìu ổng không nổi.
+    critical: {people_count: "2", location: [sơn thành đông, tây hòa], hazard: [đè sập mái, chảy máu ở đầu]}
+  - script_id: KB-08
+    voice: trung
+    text: >-
+      Dạ, tui ở phường Phú Lâm, thành phố Tuy Hòa. Nhà bảy người, nước mới vô tới sân, chưa vô nhà. Tui hỏi giờ có phải chạy
+      đi đâu không, chớ chưa ai làm sao hết. Đồ đạc tui kê lên hết rồi. Ti vi nói khuya nay nước lên nữa, tui muốn hỏi nhà
+      văn hóa phường có mở cửa cho bà con không.
+    critical: {people_count: "7", location: [phú lâm, tuy hòa], hazard: []}
+  - script_id: KB-09
+    voice: trung
+    text: >-
+      Cứu với, nước lên tới cổ rồi! Tui với hai đứa con đứng trên bàn, là ba người. Nhà ở xóm Trường, xã Sơn Hà, huyện Sơn
+      Hòa, gần trường tiểu học. Điện cúp, đèn pin sắp hết pin. Đứa lớn chín tuổi, đứa nhỏ mới bốn tuổi, nó khóc quá trời.
+      Cửa trước kẹt không mở được, mấy anh phá cửa sổ phía sau mà vô.
+    critical: {people_count: "3", location: [sơn hà, sơn hòa], hazard: [nước lên tới cổ]}
+  - script_id: KB-10
+    voice: trung
+    text: >-
+      Tui ở phường Hòa Hiệp Trung, thị xã Đông Hòa. Má tui chạy thận, tới bữa rồi mà đường ngập, xe không ra được. Nhà bốn
+      người, à mà không, năm người, có chị tui mới về nữa. Bác sĩ dặn không được bỏ bữa nào hết. Người bả sưng, thở mệt rồi.
+      Nhờ mấy anh cho xe lớn hay ghe chở bả ra bệnh viện giùm.
+    critical: {people_count: "5", location: [hòa hiệp trung, đông hòa], hazard: [chạy thận]}
+  - script_id: KB-11
+    voice: bac
+    text: >-
+      Alo, tôi gọi từ Hà Nội, bố mẹ tôi ở xã Hòa An, huyện Phú Hòa. Hai ông bà trên tám mươi tuổi, nằm liệt, nước đã lên tới
+      giường rồi. Ở nhà chỉ có hai cụ, tôi gọi mãi không ai nghe máy. Nhà nằm gần nhà thờ, cổng sắt màu xanh. Có cậu em trai
+      tôi ở xã bên nhưng đường bị chia cắt, không sang được. Tôi nhờ các anh đến đón hai cụ trước.
+    critical: {people_count: "2", location: [hòa an, phú hòa], hazard: [nằm liệt, nước đã lên tới giường]}
+  - script_id: KB-12
+    voice: bac
+    text: >-
+      Các anh ơi, đoàn chúng tôi có mười hai người đang mắc kẹt trong nhà nghỉ ở thị trấn La Hai, huyện Đồng Xuân. Tầng một
+      ngập hết, chúng tôi lên tầng hai. Có một cháu bé hai tuổi đang sốt cao. Chúng tôi còn ít bánh mì và hai bình nước. Mất
+      điện từ sáng nay, điện thoại chỉ còn hai mươi phần trăm pin. Khi nào có thuyền thì báo giúp chúng tôi.
+    critical: {people_count: "12", location: [la hai, đồng xuân], hazard: [mắc kẹt, sốt cao]}
+  - script_id: KB-13
+    voice: bac
+    text: >-
+      Tôi báo có một ngôi nhà bị đất vùi một phần ở thôn một, xã Sơn Hà, huyện Sơn Hòa. Trong nhà có bốn người, một người bị
+      kẹt chân, đang chảy máu nhiều. Đường ô tô không vào được, phải đi bộ hai cây số. Tôi là dân quân của thôn, đang có mặt
+      tại chỗ cùng ba anh em nữa. Chúng tôi chỉ có cuốc xẻng. Cần thêm người và cáng, đất vẫn còn trôi xuống.
+    critical: {people_count: "4", location: [sơn hà, sơn hòa], hazard: [đất vùi, kẹt chân, chảy máu]}
+  - script_id: KB-14
+    voice: bac
+    text: >-
+      Alo, nhà em ở xã Hòa Thắng, huyện Phú Hòa. Nhà em có tám người, à nhầm, chín người, tính cả bà ngoại. Nước ngập nửa
+      nhà, vẫn đang lên. Số của em là không chín không không, không không không, bảy tám chín. Mọi người đang ở trên gác,
+      không có thuyền nào quanh đây cả. Bà ngoại em bị cao huyết áp, thuốc chỉ còn uống được đến sáng mai thôi ạ.
+    critical: {people_count: "9", location: [hòa thắng, phú hòa], hazard: [ngập nửa nhà]}
+  - script_id: KB-15
+    voice: bac
+    text: >-
+      Cháu mười hai tuổi, cháu ở nhà một mình với em. Nhà cháu ở xã Xuân Phước, huyện Đồng Xuân. Nước vào nhà rồi, hai chị
+      em cháu trèo lên tủ. Bố mẹ cháu đi làm chưa về, cháu sợ lắm. Em cháu sáu tuổi, em đang khóc. Ngoài sân nước chảy mạnh,
+      cháu không dám mở cửa. Cháu gọi cho bố mẹ mà không được, chú đến đón chúng cháu với.
+    critical: {people_count: "2", location: [xuân phước, đồng xuân], hazard: [nước vào nhà, trèo lên tủ]}
+  - script_id: KB-16
+    voice: bac
+    text: >-
+      Chào anh, tôi ở phường Phú Lâm, thành phố Tuy Hòa. Nhà có ba người, đã lên nhà văn hóa từ chiều, mọi người đều ổn. Tôi
+      chỉ nhờ báo với phường ghi tên để nhận nước uống. Nhà tôi nước vào khoảng hai gang tay, đồ đạc kê cao hết rồi. Chúng
+      tôi không cần cứu hộ, xin nhường thuyền cho những nhà khác đang cần hơn.
+    critical: {people_count: "3", location: [phú lâm, tuy hòa], hazard: []}
+  - script_id: KB-17
+    voice: bac
+    text: >-
+      Khẩn cấp, bố tôi lên cơn đau tim, khó thở, tím tái! Nhà ở thôn Đông Mỹ, phường Hòa Hiệp Trung, thị xã Đông Hòa. Trong
+      nhà có bốn người. Nước ngập ngang bụng, xe cấp cứu không vào được. Ông cụ sáu mươi tám tuổi, trước đây đã đặt stent
+      một lần rồi. Tôi đang cho ông ngồi dựa lưng vào tường. Các anh hướng dẫn tôi phải làm gì tiếp theo với.
+    critical: {people_count: "4", location: [đông mỹ, hòa hiệp trung, đông hòa], hazard: [đau tim, khó thở, tím tái]}
+  - script_id: KB-18
+    voice: bac
+    text: >-
+      Tôi ở xã An Hiệp, huyện Tuy An, cạnh đầm. Hàng xóm nhà tôi bị cuốn trôi, có hai người, một người lớn và một trẻ con.
+      Chúng tôi không có thuyền. Nhờ các anh cho người ra ngay. Lúc nãy còn nghe tiếng gọi ở phía bụi tre, bây giờ thì không
+      nghe thấy gì nữa. Dòng nước chảy ra phía cửa đầm, tối quá tôi không nhìn thấy.
+    critical: {people_count: "2", location: [an hiệp, tuy an], hazard: [bị cuốn trôi]}
+  - script_id: KB-19
+    voice: bac
+    text: >-
+      Alo, tôi nói có nghe rõ không ạ? Nhà tôi ở xã Sơn Thành Đông, huyện Tây Hòa. Có mùi khí ga rất nồng, tầng dưới ngập,
+      chúng tôi năm người đang ở tầng trên. Có một người mang thai tháng thứ tám. Chúng tôi đã khóa bình và mở cửa sổ, chưa
+      ai dám bật đèn. Cô ấy thấy hơi chóng mặt. Có nên đưa mọi người ra ngoài mái hiên không ạ?
+    critical: {people_count: "5", location: [sơn thành đông, tây hòa], hazard: [mùi khí ga, mang thai]}
+  - script_id: KB-20
+    voice: bac
+    text: >-
+      Tôi ở thôn Mỹ Xuân, xã Hòa Thịnh, huyện Tây Hòa. Lúc nãy tôi báo sáu người, giờ xin sửa lại là bảy người, vì có thêm
+      cô hàng xóm chạy sang. Nước đã tới mái hiên, chúng tôi ngồi trên nóc nhà. Mưa vẫn rất to, gió giật mạnh. Trong số đó
+      có một cụ già và hai cháu nhỏ, các cháu lạnh run rồi. Tôi sẽ soi đèn pin lên trời để các anh thấy.
+    critical: {people_count: "7", location: [mỹ xuân, hòa thịnh, tây hòa], hazard: [nước đã tới mái hiên, trên nóc nhà]}
+  - script_id: KB-21
+    voice: nam
+    text: >-
+      Alo, cứu dùm em với! Nhà em ở xã Hòa Mỹ Đông, huyện Tây Hòa. Nước vô tới nóc tủ rồi, em bồng con mới sanh được mười
+      ngày. Nhà có bốn người, ông xã em đi kêu ghe mà chưa thấy về. Em mới sanh mổ, vết mổ đau quá, đi không nổi. Sữa cho bé
+      cũng gần hết rồi. Nhà em ngay ngã ba, đối diện tiệm sửa xe, có treo cái khăn đỏ ngoài cửa sổ.
+    critical: {people_count: "4", location: [hòa mỹ đông, tây hòa], hazard: [nước vô tới nóc tủ, con mới sanh]}
+  - script_id: KB-22
+    voice: nam
+    text: >-
+      Dạ em ở thị trấn La Hai, huyện Đồng Xuân nha anh. Nhà em sập một bên rồi. Trong nhà có năm, í lộn, sáu người, có hai
+      đứa nhỏ. Tụi em đang núp dưới gầm cầu thang. Anh thợ sắt kế bên có chạy qua mà cũng không dỡ được. Tường còn nứt thêm
+      nữa, tụi em sợ nó đổ hết. Anh cho người tới liền dùm tụi em nha.
+    critical: {people_count: "6", location: [la hai, đồng xuân], hazard: [sập một bên]}
+  - script_id: KB-23
+    voice: nam
+    text: >-
+      Mấy anh ơi, có người bị điện giựt ở phường Hòa Hiệp Trung, thị xã Đông Hòa! Ổng nằm im, kêu không trả lời. Ở đây có ba
+      người, tụi em không dám lại gần vì nước còn ngập. Cái dây điện nó rớt ngay trước cửa nhà. Em có kêu người ta cúp cầu
+      dao mà không biết cúp chưa. Giờ tụi em làm sao để kéo ổng ra hả anh?
+    critical: {people_count: "3", location: [hòa hiệp trung, đông hòa], hazard: [điện giựt, kêu không trả lời]}
+  - script_id: KB-24
+    voice: nam
+    text: >-
+      Em gọi dùm cho ngoại em. Ngoại chín mươi hai tuổi, ở có một mình tại xã Hòa An, huyện Phú Hòa. Nước tới giường, ngoại
+      đi không được. Số nhà bên cạnh là không chín không không, không không không, hai ba bốn. Bả lãng tai, gọi điện hay
+      không nghe, tới nơi mấy anh nhớ đập cửa lớn lên. Cửa sau hư khóa, đẩy là vô được. Em ở xa quá, chạy về không kịp.
+    critical: {people_count: "1", location: [hòa an, phú hòa], hazard: [nước tới giường, đi không được]}
+  - script_id: KB-25
+    voice: nam
+    text: >-
+      Dạ, xã Sơn Hà, huyện Sơn Hòa nghen. Đường vô xóm bị sạt lở, tụi em mười lăm người bị cô lập từ hôm qua. Hết nước uống,
+      hết đồ ăn. Có bác Bảy bị tiểu đường mà hết thuốc rồi. Trong nhóm có bốn đứa nhỏ với hai người già. Tụi em ở tạm trong
+      trường học, chỗ này cao, nước chưa tới. Mấy anh cho người mang đồ ăn với thuốc vô dùm.
+    critical: {people_count: "15", location: [sơn hà, sơn hòa], hazard: [sạt lở, bị cô lập, hết thuốc]}
+  - script_id: KB-26
+    voice: nam
+    text: >-
+      Cho em hỏi trạm phát áo phao ở đâu vậy? Em ở phường Phú Lâm, thành phố Tuy Hòa, nhà có năm người. Trời mưa lớn, nước
+      dưới đường ngang mắt cá thôi, chưa sao hết. Nhà em có ghe nhỏ rồi, chỉ thiếu áo phao cho hai đứa nhỏ thôi. Nếu phát ở
+      ủy ban phường thì mấy giờ tới lấy được vậy anh, em tranh thủ chạy qua.
+    critical: {people_count: "5", location: [phú lâm, tuy hòa], hazard: []}
+  - script_id: KB-27
+    voice: nam
+    text: >-
+      Alo, ghe tụi em chết máy, đang trôi ra cửa đầm, xã An Hiệp, huyện Tuy An. Trên ghe có bảy người, có một bà bầu. Sóng
+      lớn lắm, nước tràn vô ghe hoài, tụi em tát không kịp. Em thấy cái đèn đỏ của cột phát sóng ở bên tay trái, chắc cách
+      bờ chừng một cây số. Không ai có áo phao hết trơn. Anh nhắn biên phòng ra dùm em.
+    critical: {people_count: "7", location: [an hiệp, tuy an], hazard: [chết máy, nước tràn vô ghe]}
+  - script_id: KB-28
+    voice: nam
+    text: >-
+      Nhà em ở thôn Phú Diễn, xã Hòa Thắng, huyện Phú Hòa. Ba em bị rắn cắn, chân sưng vù, đang nói sảng. Nhà ba người, nước
+      ngập tới gối, chở đi bệnh viện không được. Bị cắn hồi nãy, chừng nửa tiếng rồi. Em không biết con rắn gì, thấy nó màu
+      đen có khoang. Em có cột chân ổng lại, vậy có đúng không anh?
+    critical: {people_count: "3", location: [phú diễn, hòa thắng, phú hòa], hazard: [rắn cắn, nói sảng]}
+  - script_id: KB-29
+    voice: nam
+    text: >-
+      Anh ơi, nghe em nói hông? Em ở xã Xuân Phước, huyện Đồng Xuân. Đất nó nứt một đường dài sau hè, nước đục chảy ra. Nhà
+      em với nhà kế bên là mười một người, giờ tụi em phải chạy đi đâu? Hồi chiều đâu có vậy, mới mưa một đêm thôi. Có tiếng
+      ầm ầm ở trên núi nữa. Nhà kế bên có bà cụ ngồi xe lăn, đường xuống thì trơn lắm.
+    critical: {people_count: "11", location: [xuân phước, đồng xuân], hazard: [đất nó nứt, nước đục]}
+  - script_id: KB-30
+    voice: nam
+    text: >-
+      Cứu với, có đứa nhỏ rớt xuống nước! Ở xã Sơn Thành Đông, huyện Tây Hòa, chỗ cống lớn. Tụi em vớt lên được rồi mà nó
+      không thở. Có bốn người ở đây, hổng ai biết làm gì hết. Nó chừng bảy tuổi, người lạnh ngắt, môi tím rồi. Có anh kia
+      đang ấn ngực cho nó mà không biết đúng chưa. Anh chỉ tụi em làm liền đi, xe cứu thương tới chưa?
+    critical: {people_count: "4", location: [sơn thành đông, tây hòa], hazard: [rớt xuống nước, không thở]}
+
+clips: []

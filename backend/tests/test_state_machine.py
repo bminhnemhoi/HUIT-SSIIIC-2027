@@ -496,3 +496,12 @@ def test_keep_p1_floor_rejects_an_invalid_copy():
     assert kept is True
     assert len(held.rationale_vi) <= 800
     TriageDecision.model_validate(held.model_dump())
+
+
+def test_a_clock_that_steps_back_keeps_the_incident_valid():
+    """Máy chủ chỉnh giờ lùi giữa lúc nhận tin và lúc xử lý: sự vụ vẫn hợp lệ, nhật ký vẫn ghi giờ thật của đồng hồ."""
+    inc, ledger = _inc(), DecisionLedger()
+    transition(inc, S.TRIAGED, actor=SYSTEM, ledger=ledger, reason="xếp mức", at=T0 - timedelta(seconds=2))
+    assert inc.last_update_at == T0
+    Incident.model_validate(inc.model_dump())
+    assert ledger.last().at == T0 - timedelta(seconds=2)

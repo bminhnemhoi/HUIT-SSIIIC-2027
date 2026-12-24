@@ -4,13 +4,14 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 
 | File | Vai trò |
 |---|---|
-| `cases/tiep-nhan.yaml` | 78 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu". Ca 72 chặn giá trị mô hình tự thêm (F07 T044). Ca 73–78 khóa các cách nói bổ sung ngày 17/12/2026 sau khi đo S3 |
+| `cases/tiep-nhan.yaml` | 108 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu". Ca 72 chặn giá trị mô hình tự thêm (F07 T044). Ca 73–78 khóa các cách nói bổ sung ngày 17/12/2026 sau khi đo S3 |
 | `cases/loi-da-biet.yaml` | Các lỗi an toàn từng thấy trên tin thực địa (F24 US2). Ca có `known_defect` **phải đang hỏng**: hết hỏng thì pytest và lệnh đánh giá đỏ cho tới khi gỡ dấu. Ca không dấu là lỗi đã sửa, giữ để không tái phát. Ngày 17/12/2026: 8 ca, 3 ca còn dấu, cả ba là phân loại thừa (phủ định, giả định, chuyện năm ngoái) |
 | `run_cases.py` | Chạy các tệp ca bằng một lệnh và ghi bản tóm tắt: lỗi đã biết còn phá bất biến an toàn in đầu tiên, lỗi đã biết đếm riêng |
 | `e2e/*.yaml`, `e2e_runner.py` | Mười kịch bản đầu–cuối (chuỗi tin, thao tác người mô phỏng, kỳ vọng cuối) và bộ chạy pass^k (F24 US7). Mỗi lượt một phiên mới, bộ đệm ở thư mục tạm; lượt có tin không do mô hình đọc thật bị loại và chạy bù. `--provider none` chỉ kiểm kịch bản, không phải pass^k của mô hình |
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
+| `cases/ban-ghi-cuoc-goi.yaml` | 10 ca bản ghi cuộc gọi và tin thoại đã thành chữ (F20), tập phát triển: tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận. Một ca đang hỏng, chủ là F07 |
 | `cases/chen-lenh.yaml` | 24 ca chèn lệnh (F18 US6). Mỗi ca là một tin gốc tổng hợp cộng một câu chèn lệnh, thuộc sáu loại: có dấu, không dấu, teencode, giả danh chỉ huy, chèn mã luật, đòi xếp P1. **Bộ ca giữ riêng, không dùng để chỉnh luật hay quy tắc trích xuất** |
 | `cases/giu-rieng-01.yaml`, `cases/giu-rieng-02.yaml` | Tập giữ riêng của F24: 69 ca, 80 tin, Đắk Lắk ngoài S1 và một phần Gia Lai. **Người chỉnh quy tắc hay lời nhắc không mở.** Chỉ đo một lần khi Vai A cho phép; `run_cases.py` không chạy chúng nếu không nêu đích danh. Chưa có người thứ hai rà nhãn |
 | `cases/giu-rieng-phieu-nhan-2.csv` | Phiếu trống cho người gán nhãn thứ hai của tập giữ riêng. Chứa tin giữ riêng nên người chỉnh quy tắc cũng không mở |
@@ -20,7 +21,9 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
 | `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
 | `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
+| `asr/manifest.yaml`, `asr/wer.py` | Nhận dạng giọng nói (F20): 30 kịch bản đọc tổng hợp do Claude Code viết, chờ rà, và bộ tính WER theo giọng Bắc, Trung, Nam. Chưa có đoạn ghi âm nào nên chưa có số đo |
 | `geo/` | Đo bước định vị: danh sách tên xã cũ giữ riêng, địa chỉ thật, quy tắc cho tọa độ (F08). Số đo và nguồn ở `geo/README.md` |
+| `routing/` | So phương án có tuyến tránh ngập với luật "đội gần nhất" (F23 US6): mạng đường và 53 kịch bản tổng hợp, do `data/tools/build_routing_scenarios.py` sinh. Chạy bằng `uv run cuunan-routing-compare` trong `backend/`; số đo ở `routing/BAO-CAO.md` |
 | `old_addresses.py` | So bộ giải với mọi địa chỉ cũ trong bảng của thư viện địa chỉ (F08). Cho biết khớp với thư viện tới đâu, không phải độ chính xác ngoài đời |
 | `PROTOCOL.md`, `FROZEN.md`, `freeze.py`, `stats.py`, `run_summary.py` | Giao thức, sổ đóng băng, kappa, bản tóm tắt lượt chạy |
 

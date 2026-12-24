@@ -20,7 +20,15 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.checkins import router as checkins_router
-from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
+from cuunan.api.deps import (
+    ActorDep,
+    CenterDep,
+    OptionalActorDep,
+    RehearsalDep,
+    RunnerDep,
+    require,
+    session_ended,
+)
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
@@ -32,6 +40,7 @@ from cuunan.api.routes_hazards import router as hazards_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.routes_needs_review import router as needs_review_router
+from cuunan.api.routes_retention import router as retention_router
 from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
 from cuunan.api.schemas import (
@@ -64,6 +73,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
 from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.cards.channel_adapter import build_team_bot
 from cuunan.comms.data_requests import DataRequestReceipt
 from cuunan.comms.outbound import OutboundStatus
 from cuunan.comms.outbound import statuses as outbound_statuses
@@ -102,6 +112,7 @@ from cuunan.service.center import (
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import plan_view
+from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
 log = logging.getLogger(__name__)
@@ -189,8 +200,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     intake = IntakeWorker(center)
     intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     channels = build_channels(center)  # F05 T030: bot Zalo, Telegram; None khi chưa đặt khóa bot nào
-    if channels is not None:
-        channels.start()
+    team_bot = build_team_bot(center)  # F15 T025: gửi thẻ cho đội; None khi chưa bật kênh thật
+    runtimes = [r for r in (channels, team_bot) if r is not None]
+    for runtime in runtimes:
+        runtime.start()
     try:
         yield
     finally:
@@ -200,8 +213,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 with suppress(asyncio.CancelledError):
                     await task
         intake.stop()
-        if channels is not None:
-            await asyncio.to_thread(channels.stop)
+        for runtime in runtimes:
+            await asyncio.to_thread(runtime.stop)
         center.stop_background()
         try:
             await resuming
@@ -231,6 +244,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/meta"),
         ("GET", "/api/reference/flood-zones"),
         ("POST", "/api/messages"),
+        ("POST", "/api/messages/audio"),  # F20: tin thoại, như tin chữ
         ("GET", "/api/tickets/{code}"),
         ("POST", "/api/auth/login"),
         ("GET", "/docs"),
@@ -265,6 +279,7 @@ app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
 app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(voice_router)  # F20: nghe lại và xóa tin thoại
+app.include_router(retention_router)  # F28: xóa dữ liệu theo hạn lưu
 app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
@@ -449,6 +464,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         },
         # F25 T022 (contracts/health-tracing.md): không có địa chỉ đích hay khóa của dịch vụ truy vết.
         "tracing": center.tracing.health(),
+        "asr": center.asr.status(),  # F20: chưa bật thì có câu cho bàn trực; không có đường dẫn trên máy chủ
     }
 
 
@@ -1245,7 +1261,9 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
     """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
         nums = sitrep_numbers(
-            list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
+            list(center.store.incidents.values()),
+            list(center.store.teams.values()),
+            center.now().astimezone(VN_TZ),  # người trực đọc "Thời điểm"; đồng hồ máy chủ chạy UTC
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     text = sitrep_text(
@@ -1417,6 +1435,9 @@ async def events(
 
     Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
     các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
+
+    Ở chế độ đăng nhập, luồng cần cookie phiên như mọi điểm đọc và tự đóng khi phiên hết dùng được (đăng xuất, hết hạn):
+    lần nối lại của trình duyệt sẽ nhận 401 (F12 T059).
     """
     store = center.store
     if since is None:
@@ -1436,7 +1457,7 @@ async def events(
                 if center.sees_event(viewer, ev.kind, ev.data):
                     yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
-            if await request.is_disconnected():
+            if await request.is_disconnected() or session_ended(request):
                 return
             batch = store.stream(seq, batch.boot_id)
 

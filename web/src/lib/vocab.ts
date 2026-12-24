@@ -377,6 +377,10 @@ export const RULE_VI: Record<string, string> = {
   R_NGOAI_DIA_BAN: "vị trí ngoài địa bàn phụ trách",
   R_VUNG_NGAP_MINH_HOA: "dựa trên vùng ngập minh họa: gọi lại xác minh",
   R_CHI_DO_MO_HINH: "chỉ mô hình đọc ra nguy hiểm, tin không nhắc tới: gọi lại hỏi rõ",
+  R_TRU_TREN_GAC: "người đang trú trên gác hoặc tầng trên của nhà ngập",
+  R_DAU_HIEU_SAT_LO: "có dấu hiệu sắp sạt lở phía trên nhà dân",
+  R_MAT_LIEN_LAC_CHO_NGAP: "mất liên lạc với người ở vùng ngập",
+  R_CONFORMAL_NHIEU_MUC: "tin có thể thuộc nhiều mức: chờ người xem",
   R_CHI_NHU_YEU_PHAM: "chỉ cần nhu yếu phẩm",
   R_U_VUOT_NGUONG: "điểm khẩn cấp vượt ngưỡng θ1, không có luật tính mạng: xem xét P1",
 };

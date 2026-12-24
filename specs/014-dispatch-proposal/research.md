@@ -31,7 +31,8 @@ khẳng định về hàm mục tiêu của bộ giải dưới đây cần đư
 
 **Hệ quả**:
 - Ở quy mô 200 sự vụ, nhiều P2 có điểm 0 hoặc 1, nên thứ tự U giữa các P2 gần như mất. Điều này chấp nhận được, vì
-  an toàn chỉ cần thứ tự bậc. T043 đo lại.
+  an toàn chỉ cần thứ tự bậc. T043 đo lại ngày 24/12/2026: bộ giải nay giải theo từng bậc nên U không bị nén; trên bốn cảnh
+  200 sự vụ, 50 đội, mọi P1 đều có đội, U trung bình của P2 được giao là 45,1 đến 48,2, của P2 thiếu đội là 28,2 đến 35,3.
 - T044 ghi chú vào ADR-0004 rằng "priority = U" đã đổi thành "điểm theo bậc".
 
 ## Quyết định 2 — Chặn ngoài địa bàn và ngoài tầm với (AC-F14-06)
@@ -64,6 +65,9 @@ khẳng định về hàm mục tiêu của bộ giải dưới đây cần đư
 **Quyết định**:
 - **GĐ0.**
   - Tải đưa vào bộ giải vẫn là `min(số người, sức chứa đội lớn nhất)`, để bài toán khả thi.
+  - Đội lớn đã nhận việc khác mà còn đội nhỏ rảnh thì mỗi tầng giải thêm một lượt: đội chưa có việc nào nhận một sự vụ
+    đông hơn sức chứa của nó, kèm cảnh báo, trước khi xét tầng dưới. Khi còn P1 đông hơn đội đã nhận nó thì P2 không
+    có lượt này: đội rảnh để dành hỗ trợ P1 (GĐ1).
   - Lệnh ghi `people_total` (số người thật). Khi số đó vượt sức chứa của đội nhận lệnh, lệnh ghi thêm
     `capacity_warning`.
   - Giao diện hiện cảnh báo trước khi duyệt.

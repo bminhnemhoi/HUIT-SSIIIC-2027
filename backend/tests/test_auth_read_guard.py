@@ -7,15 +7,19 @@ thêm an toàn nào mà làm hỏng giao diện đang đọc không kèm danh t�
 from __future__ import annotations
 
 import re
+import threading
+import time
 from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
+from cuunan.auth.sessions import SESSION_COOKIE
 from cuunan.config import Settings
-from cuunan.domain.enums import Role
+from cuunan.domain.enums import Channel, Role
 from tests.asgi_stream import read_stream
 from tests.intake_helpers import submit
 from tests.test_auth_login import EXPIRED, ledger_actions, login, login_settings, make_account, write_accounts
@@ -83,6 +87,68 @@ def test_demo_mode_reads_are_unchanged(settings: Settings, monkeypatch):
 def test_the_event_stream_needs_a_session_in_login_mode(login_client: TestClient):
     """AC-F26-08: luồng sự kiện cũng đòi phiên (phía giao diện mở luồng kèm cookie là việc của F12-T059)."""
     assert read_stream(login_client, "/api/events").status == 401
+
+
+def _ticket_seen_by_an_open_stream(client: TestClient, monkeypatch, before_the_message) -> bool:
+    """Mở luồng bằng phiên của ``client``, chạy ``before_the_message`` khi luồng đang mở, rồi có một sự vụ mới. Trả luồng
+    ấy có nhận được sự vụ mới không."""
+    monkeypatch.setattr(api, "SSE_POLL_S", 0.05)
+    center = client.app.state.center  # pyright: ignore
+    seen: list[str] = []
+
+    def later() -> None:
+        before_the_message()
+        time.sleep(0.3)  # vài chu kỳ đọc bộ đệm: luồng có dịp thấy phiên đã hết
+        seen.append(center.ingest(MSG_A, Channel.ZALO).incident_id)
+
+    timer = threading.Timer(0.4, later)
+    timer.start()
+    got = read_stream(client, "/api/events", seconds=2.0)
+    timer.join()
+    assert got.status == 200
+    assert "stream.hello" in got.text
+    return seen[0] in got.text
+
+
+def test_an_open_stream_keeps_running_while_the_session_is_good(login_client: TestClient, monkeypatch):
+    assert login(login_client, "truc-xa-a").status_code == 200
+    assert _ticket_seen_by_an_open_stream(login_client, monkeypatch, lambda: None)
+
+
+def test_an_open_stream_ends_when_the_user_logs_out(login_client: TestClient, monkeypatch):
+    """F12 T059: đăng xuất thì luồng đang mở cũng dừng, không chuyển tiếp sự vụ cho màn hình không còn ai đăng nhập."""
+    assert login(login_client, "truc-xa-a").status_code == 200
+    auth = login_client.app.state.auth  # pyright: ignore
+    cookie = login_client.cookies.get(SESSION_COOKIE)
+    assert not _ticket_seen_by_an_open_stream(login_client, monkeypatch, lambda: auth.revoke(cookie))
+
+
+def test_an_open_stream_ends_when_the_session_expires(login_client: TestClient, monkeypatch):
+    assert login(login_client, "truc-xa-a").status_code == 200
+    auth = login_client.app.state.auth  # pyright: ignore
+    later = auth._clock() + auth.session_ttl + timedelta(minutes=1)
+    assert not _ticket_seen_by_an_open_stream(
+        login_client, monkeypatch, lambda: monkeypatch.setattr(auth, "_clock", lambda: later)
+    )
+
+
+@pytest.mark.parametrize("mode", ["login", "demo"])
+def test_the_browser_may_send_its_session_cookie_only_in_login_mode(
+    settings: Settings, tmp_path: Path, monkeypatch, mode: str
+):
+    """Bàn trực chạy ở cổng khác với API: trình duyệt chỉ gửi cookie phiên (kể cả cho luồng sự kiện mở với
+    ``withCredentials``) khi máy chủ nêu đích danh nguồn và cho phép kèm danh tính. Nguồn lạ thì không bao giờ."""
+    write_accounts(tmp_path / "accounts.json", make_account("truc-xa-a", Role.TRUC_XA))
+    configured = login_settings(settings, tmp_path) if mode == "login" else settings
+    monkeypatch.setattr(api, "get_settings", lambda: configured)
+    monkeypatch.setattr(api.app, "middleware_stack", None)  # dựng lại chuỗi middleware theo cấu hình này
+    origin = configured.cors_origins[0]
+    with TestClient(api.app) as c:
+        ok = c.get("/health", headers={"Origin": origin})
+        assert ok.headers["access-control-allow-origin"] == origin
+        assert ok.headers.get("access-control-allow-credentials") == ("true" if mode == "login" else None)
+        other = c.get("/health", headers={"Origin": "http://la-lam.example"})
+        assert "access-control-allow-origin" not in other.headers
 
 
 def test_citizen_routes_work_without_a_session_in_login_mode(login_client: TestClient):

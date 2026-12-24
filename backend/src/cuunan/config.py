@@ -181,6 +181,23 @@ class Settings(BaseSettings):
         default=10, ge=1
     )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
+    # --- Tin thoại (F20): phiên âm trên máy này, không gửi âm thanh đi đâu. faster-whisper là gói cài riêng; thiếu gói
+    # hay thiếu mô hình thì hệ thống vẫn chạy, tin thoại được giữ và chờ người nghe.
+    asr_engine: Literal["none", "faster_whisper"] = "none"
+    asr_model_dir: Path | None = None  # thư mục mô hình CTranslate2 có sẵn trên đĩa; không tải gì qua mạng
+    asr_compute_type: str = "int8"
+    # Có chữ của người dân. Trống: kho bền dùng <state_dir>/asr_cache.json, kho trong bộ nhớ không ghi ra đĩa
+    asr_cache_path: Path | None = None
+    asr_max_seconds: float = Field(default=120, gt=0, le=120)  # [Mục tiêu]
+    asr_max_bytes: int = Field(
+        default=10_000_000, gt=0
+    )  # [Mục tiêu]; lớn hơn thì giữ âm thanh, chờ người nghe
+    # Nghe một tin lâu hơn mức này là bộ nhận dạng treo: tin đó và các tin sau chờ người nghe. [Mục tiêu]
+    asr_timeout_s: float = Field(default=300, gt=0)
+    # Đoạn có độ tin cậy dưới ngưỡng này thì trường đọc từ nó mang cờ "đọc lại". [Mục tiêu], chọn lại trên phần chọn của
+    # tập ghi âm (F20 research R4). Chỉ gắn cờ, không bao giờ đổi mức.
+    asr_reread_below: float = Field(default=0.6, ge=0, le=1)
+
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
     # Gợi ý địa bàn: tỉnh CŨ ưu tiên khi tên xã trơn trùng giữa hai vùng của tỉnh mới
@@ -221,8 +238,10 @@ class Settings(BaseSettings):
     tick_interval_s: float = Field(default=30.0, ge=0)
 
     # F15 US5: kênh nhắn tin gửi thẻ cho đội. Bản mô phỏng không gửi đi đâu và chỉ bật khi dữ liệu là tổng hợp: với dữ
-    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. Bộ nối kênh thật là F15 T025.
-    team_channel: Literal["none", "simulated"] = "simulated"
+    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. ``telegram`` (T025): bot thật, chỉ chạy ở ONLINE. Thẻ mang tọa
+    # độ và nhóm dễ tổn thương của người gặp nạn ra máy chủ nước ngoài: chỉ bật khi đã được duyệt (F28).
+    team_channel: Literal["none", "simulated", "telegram"] = "simulated"
+    team_telegram_bot_token: SecretStr | None = None  # bot riêng của đội, không dùng chung với bot nhận tin
 
     # F05 US4: khóa bot nhận tin của người dân, chỉ đặt trong backend/.env. Có khóa nào thì chạy bot đó khi có mạng;
     # không có khóa thì không có kết nối nào. Bot thật nhận dữ liệu của người thật: chỉ bật khi đã được duyệt (F28).
@@ -444,6 +463,25 @@ class Settings(BaseSettings):
             raise ValueError(
                 "CUUNAN_STORE_BACKEND=sqlite cần kèm CUUNAN_CHECKPOINT_BACKEND=sqlite và CUUNAN_PERSIST_LEDGER=true"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _team_bot_is_its_own(self) -> Settings:
+        """F15 T025: kênh thật của đội cần khóa riêng và đăng nhập, vì người duyệt ở chế độ demo là do người gọi tự khai."""
+        if self.team_channel != "telegram":
+            return self
+        token = (
+            self.team_telegram_bot_token.get_secret_value().strip() if self.team_telegram_bot_token else ""
+        )
+        if not token:
+            raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_TEAM_TELEGRAM_BOT_TOKEN")
+        if self.telegram_bot_token and token == self.telegram_bot_token.get_secret_value().strip():
+            raise ValueError(
+                "CUUNAN_TEAM_TELEGRAM_BOT_TOKEN phải khác CUUNAN_TELEGRAM_BOT_TOKEN: hai nơi cùng lấy tin của một bot thì "
+                "mất tin của người dân"
+            )
+        if self.auth_mode != "login":
+            raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_AUTH_MODE=login")
         return self
 
     @model_validator(mode="after")

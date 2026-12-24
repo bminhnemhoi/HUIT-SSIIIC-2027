@@ -77,7 +77,8 @@ T010 còn lượt diễn tập rút mạng thật.
 
 ## 2. GĐ1: tin thoại trên laptop demo đã rút mạng
 
-Chuẩn bị khi còn mạng (trong `backend/`): `uv sync` với extra `asr` (T019 thêm vào `backend/pyproject.toml`), chép thư mục
+Chuẩn bị khi còn mạng (trong `backend/`): cài gói `faster-whisper` vào môi trường của máy đó (gói chưa có trong
+`backend/pyproject.toml`, chờ rà giấy phép ở T049; chưa cài thì tin thoại chờ người nghe), chép thư mục
 trọng số đã đổi sang CTranslate2 vào máy, đặt `CUUNAN_ASR_ENGINE=faster_whisper`, `CUUNAN_ASR_MODEL_DIR=<thư mục>`,
 `HF_HUB_OFFLINE=1` trong `backend/.env`. Sau đó rút mạng.
 
@@ -89,7 +90,8 @@ uv run cuunan-api
 Kiểm bằng tay (đúng diễn tập T050):
 
 1. `GET http://127.0.0.1:8000/health`: `asr.ready` là `true`, `asr.model_version` đúng bản đã chọn.
-2. Tải một tệp tổng hợp có đồng ý qua `POST /api/messages/audio` (contracts/voice-intake-api.md): nhận `202`; trên bàn trực
+2. Tải một tệp tổng hợp có đồng ý: `curl --data-binary @tep.wav -H "Content-Type: audio/wav"
+   http://127.0.0.1:8000/api/messages/audio` (contracts/voice-intake-api.md): nhận `202`; trên bàn trực
    thấy bản phiên âm theo đoạn, nhãn `live`, nghe lại được bằng vai `truc_xa`.
 3. Tải lại đúng tệp đó: nhãn `cached`, nội dung giống hệt.
 4. Đổi vai sang `doi_truong`: nút nghe lại bị từ chối có lý do.
@@ -99,7 +101,9 @@ Kiểm bằng tay (đúng diễn tập T050):
 Đo WER (trong `backend/`, để dùng PyYAML của nhóm dev; sau khi Vai A duyệt bảng khai):
 
 ```bash
-uv run python ../eval/asr/wer.py --manifest ../eval/asr/manifest.yaml --split kiem --result
+uv run python ../eval/asr/wer.py --split chon --hyp nhan-dang-chon.json
+uv run python ../eval/asr/wer.py --split kiem --hyp nhan-dang-kiem.json --result --out ../eval/asr/KET-QUA.md
 ```
 
-Mong đợi: báo cáo theo ba giọng với N và khoảng tin cậy; dừng nếu mã băm lệch sổ đóng băng.
+Tệp `--hyp` là bản nhận dạng ghi sẵn (`contracts/asr-eval-set.md` mục 3). Mong đợi: báo cáo theo ba giọng với N và khoảng tin
+cậy; dừng, không in số, nếu mã băm lệch sổ đóng băng. Ngày 24/12/2026 chưa có đoạn ghi âm nào nên cả hai lệnh đều dừng.

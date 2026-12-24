@@ -53,7 +53,7 @@ vẫn do bộ giải của F14 quyết; F23 chỉ cung cấp ma trận thời gi
 
 **Loại dự án (Project Type)**: ứng dụng web: backend `backend/src/cuunan/` + bàn trực `web/` + dịch vụ định tuyến trong `infra/`
 
-**Mục tiêu hiệu năng (Performance Goals)**: phương án có tuyến cho khoảng 60 sự vụ và 8 đội ≤ 10 giây trên laptop demo `[Mục tiêu]`; mỗi lượt gọi bộ định tuyến ≤ 2 giây, quá thì dự phòng `[Mục tiêu]`; bộ nhớ của dịch vụ định tuyến ≤ 1 GB khi chạy `[Mục tiêu]`
+**Mục tiêu hiệu năng (Performance Goals)**: phương án có tuyến cho khoảng 60 sự vụ và 8 đội ≤ 10 giây trên laptop demo `[Mục tiêu]` (ở máy phát triển, i5-12450HX, ba lần chạy: hỏi 180 tuyến 1,01–1,02 giây và giải 0,64–0,80 giây, bộ định tuyến giả lập trễ 0,02 giây, tuyến 300 điểm, mười vùng chặn `[Đã đo: 24/12/2026, commit 8e7ff9e9, pytest -s tests/test_routing_perf.py]`; chưa đo với dịch vụ thật); mỗi lượt gọi bộ định tuyến ≤ 2 giây, quá thì dự phòng `[Mục tiêu]`; bộ nhớ của dịch vụ định tuyến ≤ 1 GB khi chạy `[Mục tiêu]`
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7) và không gửi tọa độ sự vụ ra ngoài để tính tuyến (AG6); ngoài ra:
 - tuyến và thời gian tất định, không LLM (AG2);

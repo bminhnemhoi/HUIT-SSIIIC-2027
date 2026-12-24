@@ -525,7 +525,7 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F10-01 | Một phần | `backend/src/cuunan/fusion/evidence.py:33-48` sinh bằng chứng vùng ngập khi tọa độ nằm trong đa giác, nguồn ghi tên lớp và phiên bản; `backend/tests/test_center_flow.py::test_full_rescue_flow` khẳng định có bằng chứng này; nhưng `data/reference/flood_zones.geojson` chỉ có 10 đa giác tổng hợp, chưa có bản lưu EMSR848 | T026, T030, T031 |
+| AC-F10-01 | Một phần | `backend/tests/test_evidence.py::test_observed_flood_layer_evidence_names_cached_source` (lớp quan trắc dựng: ghi bản lưu, nguồn cấp, giờ ảnh); `backend/tests/test_center_flow.py::test_full_rescue_flow` (đối chiếu 24/12, Claude, Minh chưa rà). `data/reference/flood_zones.geojson` vẫn chỉ có đa giác tổng hợp, chưa có bản lưu EMSR848 | T030: tạo bản lưu EMSR848 |
 | AC-F10-02 | Đạt | `backend/src/cuunan/domain/state_machine.py:66-68` chỉ đọc bằng chứng gọi lại thành công (`backend/src/cuunan/domain/models.py:218-223`), không đọc C; `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` | — |
 | AC-F10-03 | Đạt | `backend/tests/test_center_flow.py::test_callback_before_triage_confirms` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F10-04 | Một phần | `backend/tests/test_api.py::test_queue_marks_unverified_life_case` (cập nhật 23/12, Claude, Minh chưa rà) | T011: chip nhãn xác minh trên bàn trực |
@@ -540,9 +540,9 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-13 | Đạt | `backend/tests/test_sources.py::test_identical_text_counts_once`; `backend/tests/test_sources.py::test_detail_says_why_a_message_did_not_add_a_source` (lý do nằm ở `source_tally.excluded` của chi tiết sự vụ; tin dưới 6 từ, không tính nhãn hệ thống và số điện thoại, không so trùng chữ) | — |
 | AC-F10-14 | Đạt | `backend/tests/test_sources.py::test_burst_from_new_numbers_labelled_dong_loat` (cập nhật 24/12, Claude, Minh chưa rà) | Nhãn trên bàn trực (Vai D) |
 | AC-F10-15 | Một phần | `backend/tests/test_evidence.py::test_cached_rain_evidence`; `backend/tests/test_evidence.py::test_center_keeps_rain_evidence_right_through_intake_and_pin` (dữ liệu dựng) | T029, T032: kiểm điều khoản và lưu sẵn mưa thật |
-| AC-F10-16 | Một phần | `backend/src/cuunan/fusion/evidence.py:39-48` không sinh bằng chứng khi điểm nằm ngoài mọi đa giác và không có bằng chứng phủ định; lớp chưa có khái niệm vùng phủ (`backend/src/cuunan/geo/coords.py:58-93`); chưa có kiểm thử | T026, T031 |
+| AC-F10-16 | Đạt | `backend/tests/test_evidence.py::test_outside_layer_coverage_no_flood_evidence` (điểm ngoài vùng phủ không có bằng chứng vùng ngập, cũng không có bằng chứng phủ định; đối chiếu 24/12, Claude, Minh chưa rà) | — |
 | AC-F10-17 | Một phần | `backend/tests/test_api.py::test_callback_with_four_questions` (cập nhật 23/12, Claude, Minh chưa rà) | T041: ô ghi có bốn câu cố định |
-| AC-F10-18 | Đạt | `backend/tests/test_evidence.py::test_on_site_confirmation_counts_direct_not_confirmed`; `backend/tests/test_evidence.py::test_team_report_counts_as_direct_source_not_confirmation` (cập nhật 24/12, Claude, Minh chưa rà) | Màn hình: chưa có lựa chọn "đội cứu hộ" (Vai D) |
+| AC-F10-18 | Đạt | `backend/tests/test_evidence.py::test_on_site_confirmation_counts_direct_not_confirmed`; `backend/tests/test_evidence.py::test_team_report_counts_as_direct_source_not_confirmation`; `backend/tests/test_evidence.py::test_the_team_button_safe_is_a_field_report` (đội bấm "Đã đưa ra an toàn"); `backend/tests/test_evidence.py::test_one_team_is_one_source_whoever_writes_it_down` (cập nhật 24/12, Claude, Minh chưa rà) | Màn hình: chưa có lựa chọn "đội cứu hộ" (Vai D) |
 | AC-F10-19 | Một phần | `backend/tests/test_center_flow.py::test_number_with_false_history_flagged_not_blocked` (cập nhật 24/12, Claude, Minh chưa rà) | T045: nhãn trên bàn trực (Vai D); cờ tắt mặc định tới khi Vai A rà căn cứ (research.md R-09) |
 | AC-F10-20 | Một phần | `backend/tests/test_api.py::test_callback_queue_order` (cập nhật 23/12, Claude, Minh chưa rà) | T045: danh sách trên bàn trực |
 | AC-F10-21 | Đạt | `backend/tests/test_center_flow.py::test_pin_location_refreshes_flood_evidence` (ghim ra ngoài vùng ngập: bằng chứng cũ "đã thay bởi vị trí ghim", trọng số 0, C giảm, P1 giữ), `backend/tests/test_center_flow.py::test_pin_into_flood_zone_adds_evidence` (thiếu vị trí, ghim vào vùng ngập: có bằng chứng mới) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
@@ -576,8 +576,9 @@ Ghi chú đối chiếu (có trích đường dẫn và tên mã):
 - Vế "mức P1 không tự hạ" ở AC-F10-10 và AC-F10-21: `_retriage` thay cả quyết định cũ của hệ thống bằng quyết định
   mới (`backend/src/cuunan/service/center.py:328-342`), nên P1 do hệ thống xếp có thể bị hạ khi luật tính mạng thôi
   kích hoạt. Đây là lỗi an toàn GĐ0 do F01 và F11 sửa (kịch bản số 6 của spec F11); F10 chỉ kiểm lại ở T015 và T028.
-- AC-F10-15, AC-F10-18: giá trị `mua` và `doi_hien_truong` có trong `backend/src/cuunan/domain/enums.py:88-96`, nhưng
-  không chỗ nào trong mã sinh ra hai loại bằng chứng này.
+- AC-F10-15, AC-F10-18 (đối chiếu 24/12): `mua` do `sync_rain_evidence` sinh, `doi_hien_truong` do `on_site_evidence` sinh,
+  đều ở `backend/src/cuunan/fusion/evidence.py`. Báo cáo của đội vào sổ theo hai đường: cán bộ ghi lời đội báo về, hoặc
+  đội bấm "Đã đưa ra an toàn". "Đã tới" và "Không tiếp cận được" không sinh bằng chứng, vì đội chưa nói đã thấy ai.
 - AC-F10-19, AC-F10-20: chưa có lịch sử theo số liên lạc. Thứ tự hàng đợi chỉ dùng mức và U, không dùng C
   (`backend/src/cuunan/triage/scoring.py:274-279`). Chưa có danh sách cần gọi lại.
 - AC-F10-21: `set_location` (`backend/src/cuunan/service/center.py:570-598`) đổi vị trí và xếp lại, nhưng không dựng lại

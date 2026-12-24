@@ -70,6 +70,14 @@ from cuunan.comms.templates import CATALOGUE as TEMPLATE_CATALOGUE
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.explain import (
+    EXPLAIN_TIMEOUT_S,
+    PlanFacts,
+    after_changes,
+    explain_plan,
+    plan_facts,
+    template_explanation,
+)
 from cuunan.dispatch.flood import FloodRouting, prefetch_routes
 from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
@@ -117,6 +125,7 @@ from cuunan.domain.models import (
     Incident,
     Location,
     PendingPolicyAction,
+    PlanExplanation,
     ProposedAction,
     RawMessage,
     ReportApproval,
@@ -147,6 +156,7 @@ from cuunan.extraction import (
     OpenAICompatibleClient,
     Origin,
 )
+from cuunan.extraction.asr import open_recogniser
 from cuunan.extraction.image_models import FlagConclusion
 from cuunan.extraction.rules import analyse, life_danger
 from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
@@ -176,6 +186,7 @@ from cuunan.fusion.evidence import (
     sync_rain_evidence,
     verification_status,
 )
+from cuunan.fusion.place_reply import place_in_known_commune
 from cuunan.fusion.rain import RainCache
 from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
@@ -233,8 +244,10 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.regroup import carry_over, give_back, restore_edits
+from cuunan.service.retention import RetentionService
 from cuunan.service.views import incident_view, plan_view
-from cuunan.service.voice import VoiceService, voice_refs
+from cuunan.service.voice import VoiceReceipt, VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
 from cuunan.store.audio import AUDIO_REF, AudioVault
 from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open_checkpointer
@@ -444,12 +457,11 @@ def make_semantic_matcher(s: Settings) -> SemanticMatcher | None:
     return SemanticMatcher(OllamaEmbedder(s.ollama_url, s.dedup_embed_model, s.dedup_embed_timeout_s))
 
 
-def make_pair_writer(s: Settings) -> TextWriter | None:
-    """Mô hình phân xử cặp vùng biên (F09 T044), theo nhà cung cấp của F07 và cùng điều kiện gửi ra nước ngoài."""
+def make_pair_writer(s: Settings, use: str = "phân xử cặp trùng") -> TextWriter | None:
+    """Mô hình phân xử cặp vùng biên (F09 T044) hoặc viết lời diễn giải phương án (F14 T032), theo nhà cung cấp của F07
+    và cùng điều kiện gửi ra nước ngoài."""
     if s.llm_provider in (LlmProvider.ANTHROPIC, LlmProvider.OPENAI) and not s.cloud_llm_synthetic_only:
-        log.warning(
-            "không phân xử cặp trùng bằng %s: chưa khai báo chỉ dùng dữ liệu tổng hợp", s.llm_provider.value
-        )
+        log.warning("không %s bằng %s: chưa khai báo chỉ dùng dữ liệu tổng hợp", use, s.llm_provider.value)
         return None
     return make_text_writer(s)
 
@@ -494,6 +506,12 @@ _ORDER_WAIT_LLM_CALLS = 6
 PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
 
 
+def _pinned_place(inc: Incident) -> Location | None:
+    """Vị trí do người trực đặt cho sự vụ (ghim hay chọn gợi ý): vị trí không phải của tin nào trong sự vụ."""
+    known = inc.location.lat is not None and all(inc.location != r.location for r in inc.requests)
+    return inc.location if known else None
+
+
 def _needs_place(loc: Location) -> str | None:
     """Lý do sự vụ phải chờ ở NEED_INFO vì vị trí, hoặc None nếu vị trí đủ để đi tiếp."""
     if loc.resolution == LocationResolution.KHONG_RO:
@@ -504,8 +522,9 @@ def _needs_place(loc: Location) -> str | None:
 
 
 def plan_inputs_hash(plan: DispatchPlan) -> str:
-    """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm."""
-    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
+    """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm. Lời diễn giải (F14
+    T032) cũng bỏ: nó không phải đầu vào của quyết định và có thể được thay sau khi phương án đã ghi."""
+    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"}))
 
 
 def _template_version(template_id: str) -> dict[str, int]:
@@ -583,6 +602,7 @@ class CommandCenter:
         text_writer: TextWriter | None = None,
         rationale_writer: TextWriter | None = None,
         pair_writer: TextWriter | None = None,
+        explain_writer: TextWriter | None = None,
         vision_client: VisionClient | None = None,
         image_mode: Literal["sync", "thread"] = "sync",
         geo_transport: httpx.BaseTransport | None = None,
@@ -621,6 +641,12 @@ class CommandCenter:
         if pair_writer is None and use_configured_client and s.dedup_adjudication != "tat":
             self._pair_writer = make_pair_writer(s)
         self._pair_cache: dict[str, PairVerdict] = {}
+        # F14 T032: mô hình viết lời diễn giải phương án; không cấu hình mô hình thì chỉ có câu theo mẫu
+        self._explain_writer = explain_writer
+        if explain_writer is None and use_configured_client:
+            quick = s.model_copy(update={"llm_timeout_s": min(s.llm_timeout_s, EXPLAIN_TIMEOUT_S)})
+            self._explain_writer = make_pair_writer(quick, "viết lời diễn giải phương án")
+        self._explain_cache: dict[str, str] = {}
         self.resolver = AdminResolver.for_area(s)
         if s.flood_layer_file is not None and not s.flood_layer_file.is_file():
             # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
@@ -663,6 +689,17 @@ class CommandCenter:
             else (make_vision_client(s) if use_configured_client else None)
         )
         self.vision_cache = VisionCache(s.vision_cache)
+        # F20: nhận dạng giọng nói trên máy này, cùng bộ đệm của nó, dùng chung các phiên; chưa bật thì tin thoại chờ người
+        self.asr = open_recogniser(
+            s.asr_engine,
+            model_dir=s.asr_model_dir,
+            compute_type=s.asr_compute_type,
+            cache_path=s.asr_cache_path
+            or (s.state_dir / "asr_cache.json" if s.store_backend == "sqlite" else None),
+            max_seconds=s.asr_max_seconds,
+            max_bytes=s.asr_max_bytes,
+            timeout_s=s.asr_timeout_s,
+        )
         self._image_mode: Literal["sync", "thread"] = image_mode
         self._closing = threading.Event()  # ứng dụng đang tắt: việc nền dừng ở điểm kế tiếp
         # F03 T016, T017: kho và điểm lưu theo cấu hình; bản bền được nạp lại ở ``_start_session`` và ``recover``
@@ -796,10 +833,13 @@ class CommandCenter:
         self.vault = open_vault(  # phiên mới không giữ dữ liệu cá nhân cũ
             s, wipe=not self.store.restored, contact_key=self._contact_key
         )
+        self.vault.clock = self.now
         # Kho bền thì tin thoại cũng phải còn sau khi khởi động lại: có khi nó là toàn bộ lời kêu cứu
         self.audio = AudioVault(
             s.state_dir / "audio" if s.store_backend == "sqlite" else None, wipe=not self.store.restored
         )
+        if not self.store.restored and s.asr_cache_path is None:
+            self.asr.forget()  # lời người gọi của phiên cũ; bộ đệm làm nóng cho kịch bản nằm ở ``asr_cache_path`` riêng
         from cuunan.store.media import MediaStore
 
         old_images = getattr(self, "images", None)
@@ -840,6 +880,7 @@ class CommandCenter:
             if self.settings.team_channel == "simulated" and self.settings.data_synthetic
             else None
         )
+        self._cards_have_a_sender = False  # kênh thật gửi ở luồng riêng (``use_team_channel``)
         self._card_jobs: dict[str, CardJob] = {}
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
@@ -876,6 +917,8 @@ class CommandCenter:
         self._merge_reasons: dict[str, tuple[str, ...]] = {}
         # Giá trị người trực đã tự đặt, giữ theo mã tin để đi cùng tin khi sự vụ được gộp hay tách
         self._human_set: dict[str, set[str]] = {}
+        # Mã tin hay mã phản ánh → khóa của mọi số ghi trong chữ, để số đó có cùng hạn lưu (service/retention.py)
+        self._text_contacts: dict[str, tuple[str, ...]] = {}
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         # Tin xếp sau (F05 T022) và lượt thử lại chưa ghi xong: không chặn thứ tự ghi của tin thường, nhưng tick() vẫn
         # coi là chưa xong.
@@ -887,6 +930,7 @@ class CommandCenter:
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
+        self.retention = RetentionService(self)  # F28: xóa dữ liệu theo hạn lưu
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -899,6 +943,7 @@ class CommandCenter:
         # F23: tuyến tránh ngập hỏi trước, ngoài khóa kho, cho từng lượt đề xuất (theo thread của đồ thị điều động)
         self._propose_flood: dict[str, FloodRouting | None] = {}
         self._propose_matrix: dict[str, PrefetchedMatrix] = {}  # #16: ma trận Goong đã lấy ngoài khóa kho
+        self._explain_facts: dict[str, PlanFacts] = {}  # F14 T032: dữ kiện chụp trong khóa, chờ hỏi mô hình
         self.router: Router | None = self._configured_router()
         self._router_last: FloodRouting | None = None
         self._pending_docs: dict[
@@ -1041,6 +1086,11 @@ class CommandCenter:
             },
         )
 
+    def use_team_channel(self, channel: TeamChannel) -> None:
+        """F15 T025: gắn kênh thật. Luồng của kênh gọi ``deliver_cards``, nên người duyệt điều động không chờ mạng."""
+        self.team_channel = channel
+        self._cards_have_a_sender = True
+
     def deliver_cards(self) -> int:
         """F15 T024: gửi các tin đến hạn qua kênh của đội, trả số tin kênh đã nhận. Kênh được gọi ngoài khóa kho.
 
@@ -1133,6 +1183,8 @@ class CommandCenter:
             view = enrich_detail(
                 self._view(inc, detail=True, viewer=viewer), inc, self.store.messages, show_text=show_text
             )
+            if show_text:
+                self.voice.decorate(view)  # F20: cờ "đọc lại", câu hỏi gọi lại
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
             view["ledger"] = [e.model_dump(mode="json") for e in entries if show_text or not desk_only(e)]
             view["source_flags"] = [  # F10 AC-F10-14, AC-F10-19
@@ -1467,6 +1519,12 @@ class CommandCenter:
                 simulated=simulated,
             )
 
+    def ingest_audio(
+        self, audio: bytes, mime: str, channel: Channel = Channel.WEB, **who: Any
+    ) -> VoiceReceipt:
+        """Nhận một tin thoại (F20): giữ âm thanh, cấp mã phiếu ngay; tiến trình nền phiên âm sau (``VoiceService``)."""
+        return self.voice.ingest(audio, mime, channel, **who)
+
     def already_received(self, channel: Channel, idempotency_key: str) -> bool:
         with self.store.lock:
             return (channel.value, idempotency_key) in self.store.idempotency
@@ -1600,6 +1658,8 @@ class CommandCenter:
             ack_template=ack_template,
         )
         self.store.data_requests[request.request_id] = request
+        if refs:
+            self._text_contacts[request.request_id] = tuple(refs)
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="cong-tiep-nhan",
@@ -1779,12 +1839,12 @@ class CommandCenter:
             )
             return receipt
 
-    def run_once(self) -> IngestResult | None:
+    def run_once(self, *, voice: bool | None = None) -> IngestResult | None:
         """Xử lý một tin trong hàng của tiến trình nền: lượt thử lại đã tới giờ, rồi tin thường đến sớm nhất, tin gửi
         lặp xen vào sau (F05 T022). Hàng rỗng, hoặc tin vừa lỗi (đã hẹn thử lại hay vào hàng "Cần xử lý tay"), thì trả
-        ``None``."""
+        ``None``. ``voice``: chỉ làn tin thoại (F20), chỉ làn tin chữ, hay cả hai khi bỏ trống."""
         with self.store.lock:
-            item = self.intake_queue.pop(self.now())
+            item = self.intake_queue.pop(self.now(), voice=voice)
             if item is None:
                 return None
             if item.attempts:
@@ -1897,6 +1957,8 @@ class CommandCenter:
                 simulated=simulated,
             )
             self.store.messages[msg.msg_id] = msg
+            if refs:
+                self._text_contacts[msg.msg_id] = tuple(refs)
             if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
                 self.store.idempotency[idem] = (msg.msg_id, body_sha)
             # F05 GĐ1: mã phiếu cấp ngay lúc lưu tin, trước trích xuất; sự vụ nhận mã này khi được lập (``step_fuse``)
@@ -1924,8 +1986,10 @@ class CommandCenter:
                 on_stored(msg)
             turn = next(self._intake_tickets)
             # Tin xếp sau không giữ chỗ trong thứ tự ghi (tin thường đến sau không phải chờ nó), nhưng vẫn được theo dõi.
-            (self._intake_deferred if deferred else self._intake_pending).add(turn)
-            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred)
+            # Tin thoại cũng vậy: phiên âm mất nhiều giây (F20).
+            voice = bool(audio_refs)
+            (self._intake_deferred if deferred or voice else self._intake_pending).add(turn)
+            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
 
     def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
         """(Dưới khóa kho) Cấp biên nhận cho tin vừa lưu."""
@@ -2053,7 +2117,7 @@ class CommandCenter:
     def _note_truncation(self, msg: RawMessage) -> None:
         """(Dưới khóa kho) Tin dài hơn ``intake_extract_max_chars``: bản lưu giữ nguyên văn, chỉ phần đầu vào trích
         xuất (``step_extract``); ghi ``MSG:TRUNCATED`` (F05 T016, AC-F05-09; F01 AC-F01-26)."""
-        cap = self.settings.intake_extract_max_chars
+        cap = self.voice.read_limit(msg.msg_id)
         if len(msg.text) > cap:
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
@@ -2186,8 +2250,11 @@ class CommandCenter:
                 for m in self.store.messages.values()
                 if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.receipts
             ]
+            waiting.sort(
+                key=lambda m: bool(voice_refs(m))
+            )  # F20: tin thoại sau cùng, tin mới không phải chờ chúng
             jobs = [(msg, next(self._intake_tickets)) for msg in waiting]
-            pending.update(turn for _, turn in jobs)
+            pending.update(turn for msg, turn in jobs if not voice_refs(msg))
             keys = {first[0]: key for key, first in self.store.idempotency.items()}
         done = 0
         for i, (msg, turn) in enumerate(jobs):
@@ -2269,22 +2336,30 @@ class CommandCenter:
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
     def step_extract(self, msg_id: str) -> dict[str, Any]:
         """Chạy NGOÀI khóa kho: quy tắc, rồi LLM tới ``llm_timeout_s``. Không sửa kho, không ghi nhật ký quyết định
-        của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng).
+        của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng). Ngoại lệ: tin thoại được phiên
+        âm trước, ``voice.transcribe`` ghi bản phiên âm dưới khóa rồi nhả (F20).
 
         Kết quả chờ ở ``_extracted`` để ``step_fuse`` ghi dưới khóa. Tin đã mất vì dữ liệu demo vừa được làm mới thì
         không trích xuất nữa; ``ingest`` bỏ nó.
         """
+        self.voice.transcribe(msg_id)
         msg = self.store.messages.get(msg_id)
         if msg is None:
             return {}
         # Chỉ truyền rules_only khi dừng, để lời gọi lúc chạy bình thường không đổi (kiểm thử vẫn thay được ``extract``)
         stopped = self.automation.stopped
+        rules_only = stopped or self.voice.nothing_to_read(msg)
         full_text = msg.text
-        cap = self.settings.intake_extract_max_chars  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
+        cap = self.voice.read_limit(msg_id)  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
         if len(msg.text) > cap:
             msg = msg.model_copy(update={"text": msg.text[:cap]})
-        outcome = self.extraction.extract(msg, rules_only=True) if stopped else self.extraction.extract(msg)
-        self._extracted[msg_id] = outcome
+        if rules_only:
+            outcome = self.extraction.extract(msg, rules_only=True)
+        elif self.voice.stays_here(msg_id):  # F20 FR-017
+            outcome = self.extraction.extract(msg, local_only=True)
+        else:
+            outcome = self.extraction.extract(msg)
+        self._extracted[msg_id] = self.voice.cap(msg_id, outcome)
         if self.dedup.semantic is not None:
             self.dedup.semantic.prepare(full_text)  # vector tính ở đây, ngoài khóa; ``decide`` chỉ đọc bộ đệm
         if not stopped:
@@ -2313,6 +2388,9 @@ class CommandCenter:
             known = [
                 m for r in self.incident(best.incident_id).report_ids if (m := self.store.messages.get(r))
             ]
+        if writer.cloud:  # F20 FR-017: bản phiên âm không đánh dấu tổng hợp không ra khỏi máy
+            known = [] if self.voice.stays_here(msg_id) else known
+            known = [m for m in known if not self.voice.stays_here(m.msg_id)]
         if not known:
             return
         words = tokens(text)
@@ -2405,6 +2483,7 @@ class CommandCenter:
         self._requests[msg_id] = req
         self._provenance[msg_id] = provenance
         self._model_only[msg_id] = outcome.model_only  # ghi cả khi rỗng: chạy lại thì thay kết quả cũ
+        self.voice.flag_unsure(msg_id, req)  # F20 T031
         self.ledger.append(
             actor_kind=ActorKind.MODEL if req.source.value != "rules" else ActorKind.SYSTEM,
             actor_id="intake",
@@ -2429,6 +2508,8 @@ class CommandCenter:
                 "provenance": provenance,
                 "model_only": list(outcome.model_only),
                 "address_hint_dropped": outcome.address_hint_dropped,
+                **({"capped_by_transcript": True} if outcome.capped_by_transcript else {}),  # F20 AC-F20-11
+                **({"reread_fields": unsure} if (unsure := self.voice.unsure_fields(msg_id)) else {}),
                 "normaliser_version": NORMALISER_VERSION,  # F06 T035: bộ chuẩn hóa tiếng Việt đã dùng
             },
             model_version=req.model_version,
@@ -2455,9 +2536,14 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        decision = self.dedup.decide(req, msg.text, self._merge_candidates(msg_id), msg.address_hint)
+        candidates = self._merge_candidates(msg_id)
+        # Câu trả lời chỉ nêu thôn: tra thôn đó trong xã mà sự vụ của cùng số đã biết (F08 FR-010)
+        placed = place_in_known_commune(req, msg.text, candidates, self.resolver)
+        decision = self.dedup.decide(placed, msg.text, candidates, msg.address_hint)
         decision = self._apply_judgement(decision, judged)
         match = decision.target if decision.kind == MatchKind.GOP else None
+        if match is not None:
+            req = placed
         if match is not None:
             inc = self.incident(match.incident_id)
             located_before = inc.location
@@ -2860,6 +2946,7 @@ class CommandCenter:
         elif inc.state == S.REJECTED and not req.says_already_safe:
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới mâu thuẫn với quyết định bác bỏ (I6)")
         elif inc.state == S.STALE and not req.says_already_safe:
+            inc.last_confirmed_at = self.now()  # như khi dân trả lời CON: I5 không đưa về STALE ngay nhịp sau
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới: còn nguy hiểm")
 
     def step_triage(self, incident_id: str, msg_id: str | None = None) -> dict[str, Any]:
@@ -3221,21 +3308,30 @@ class CommandCenter:
             return {}
         receipt = self._receipt_for(msg_id)
         acked = is_new or self.store.messages[msg_id].contact_ref is not None
+        # Mỗi câu tự động một lần cho mỗi tin: bước này chạy lại khi tin được thử lại hay chạy lại từ "Cần người xem"
         if acked:
-            self._send("TIEP_NHAN", inc, receipt=receipt)
+            self._send("TIEP_NHAN", inc, receipt=receipt, once=f"tiep-nhan:{msg_id}")
         ask = self._unread_template(self.store.messages[msg_id])
-        asked = ask is not None and self._send(ask, inc, receipt=receipt, ask_human=False)
+        key = f"f05-chua-doc-duoc:{msg_id}"
+        asked = self.ledger.find(key) is not None or (
+            ask is not None and self._send(ask, inc, receipt=receipt, ask_human=False, once=key)
+        )
         if is_new and inc.state == S.NEED_INFO and not asked:  # câu xin nhắn chữ đã hỏi thôn, xã
             self._send("HOI_VI_TRI", inc, receipt=receipt)
         if acked:
             self._wait_guidance(inc, receipt)
         return {}
 
-    @staticmethod
-    def _unread_template(msg: RawMessage) -> str | None:
-        """F05 T032: mẫu xin nhắn chữ khi hệ thống chưa nghe hay chưa đọc được tin."""
+    def _unread_template(self, msg: RawMessage) -> str | None:
+        """F05 T032: mẫu xin nhắn chữ khi hệ thống chưa nghe hay chưa đọc được tin. Chỉ khi câu trả lời tới được người gửi
+        ngay lúc này: web và tổng đài không có đường nhắn lại; mất mạng thì Zalo, Telegram không gửi được."""
+        if msg.channel not in _REPLY_CHANNELS or msg.contact_ref is None:
+            return None
+        if self.mode == OperatingMode.OFFLINE and msg.channel != Channel.SMS:
+            return None
         if voice_refs(msg):
-            return "XIN_NHAN_CHU"
+            heard = self.store.transcripts.get(msg.msg_id)
+            return "XIN_NHAN_CHU" if heard is None or heard.placeholder else None
         return "KHONG_DOC_DUOC" if msg.text == UNREADABLE_TEXT else None
 
     def _wait_guidance(self, inc: Incident, receipt: IntakeReceipt | None) -> None:
@@ -3319,6 +3415,7 @@ class CommandCenter:
                 **_template_version(msg.template_id),
                 "body_vi": msg.body_vi,
                 "slots": sorted({"ticket", *slots}),
+                "ticket_code": msg.ticket_code,  # người nhận: tin chờ duyệt tới đúng người có mã này
                 "incident_state": inc.state.value,
             },
         )
@@ -3347,8 +3444,15 @@ class CommandCenter:
             recipients.append(Recipient(raw.contact_ref, receipt.ticket_code, raw.channel))
         return recipients
 
+    def _feedback_incident(self, ticket: str) -> str | None:
+        """Sự vụ đang giữ mã phiếu của một tin gửi đi. Mã của sự vụ đã gộp tay thuộc sự vụ giữ lại: tin, bản ghi và câu
+        trả lời của người báo phải theo sự vụ đang mở, không theo sự vụ đã đóng."""
+        if ticket not in self.store.tickets:
+            return None
+        return self._ticket_incident(ticket)[1].incident_id
+
     def _authorize_feedback(self, msg: CitizenMessage) -> bool:
-        incident_id = self.store.tickets.get(msg.ticket_code)
+        incident_id = self._feedback_incident(msg.ticket_code)
         if incident_id is None:
             return False
         slots = ("eta",) if msg.template_id == "DOI_DANG_DEN_ETA" else ()
@@ -3364,7 +3468,7 @@ class CommandCenter:
         with self.store.lock:
             msg = item.message
             decision = self._feedback_decisions.pop(id(msg), None)
-            incident_id = self.store.tickets.get(msg.ticket_code)
+            incident_id = self._feedback_incident(msg.ticket_code)
             once = f"tin-dan:{item.idempotency_key[:32]}"
             if decision is None or incident_id is None or self.ledger.find(once) is not None:
                 return False
@@ -3374,7 +3478,7 @@ class CommandCenter:
     def _send_reply_choice(self, msg: CitizenMessage) -> bool:
         """Tin ``CHON_MA`` khi một số có nhiều sự vụ mở (F16 T032). Không vào hàng chờ người duyệt: câu hỏi chỉ có
         nghĩa lúc này; cổng không cho thì bộ định tuyến báo lỗi cho bộ nối."""
-        incident_id = self.store.tickets.get(msg.ticket_code)
+        incident_id = self._feedback_incident(msg.ticket_code)
         if incident_id is None:
             return False
         decision = self._gate_feedback(msg, self.incident(incident_id), (), ask_human=False)
@@ -3409,7 +3513,7 @@ class CommandCenter:
         if reply.kind == "an_toan":
             self.note_citizen_safe(
                 reply.incident_id,
-                "Người dân báo đã an toàn qua kênh tiếp nhận (trả lời bot)",
+                f"Người dân báo đã an toàn qua kênh tiếp nhận (trả lời bot, mã phiếu {recipient.ticket_code})",
                 reply.received_at,
             )
 
@@ -3517,14 +3621,16 @@ class CommandCenter:
     def _ask_human(self, action: ProposedAction, decision: PolicyDecision) -> str:
         """Đưa hành động ``HOI_NGUOI`` vào hàng "Chờ người có thẩm quyền"; trả ``action_id`` (F18 T043, T044).
 
-        Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu thì trả lại mục đang chờ,
-        không thêm mục, không thêm bản ghi. Mục đã có quyết định thì yêu cầu mới mở mục mới.
+        Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, người yêu cầu, và mã phiếu của người nhận (tin
+        gửi dân) thì trả lại mục đang chờ, không thêm mục, không thêm bản ghi. Mục đã có quyết định thì yêu cầu mới mở mục
+        mới.
         """
         self._expire_pending()  # mục cũ đã quá hạn không được trả lại cho yêu cầu mới
         target = action.payload.get("template_id") or action.payload.get("format")
-        key = json.dumps(
-            [action.action, action.incident_id, target, f"{action.actor_kind}:{action.actor_id}"]
-        )
+        parts = [action.action, action.incident_id, target, f"{action.actor_kind}:{action.actor_id}"]
+        if ticket := action.payload.get("ticket_code"):  # mỗi người báo một tin riêng, một mục riêng
+            parts.append(ticket)
+        key = json.dumps(parts)
         base = "pa-" + hashlib.sha256(key.encode()).hexdigest()[:16]
         same = [
             p
@@ -3669,10 +3775,26 @@ class CommandCenter:
             return meta, ("application/xml", xml)
         if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
             inc = self.incident(action.incident_id)
+            ticket = payload.get("ticket_code") or inc.ticket_code or ""
+            if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
+                inc = self.incident(now_at)
+            own = next(
+                (
+                    m
+                    for rid in inc.report_ids
+                    if (m := self.store.messages.get(rid)) is not None
+                    and self._receipt_for(rid).ticket_code == ticket
+                ),
+                None,
+            )
+            to = own
+            if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
+                holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
+                to = holder.requests[0] if holder is not None and holder.requests else None
             msg = CitizenMessage(
-                ticket_code=inc.ticket_code or "",
-                contact_ref=_latest_contact(inc),
-                channel=inc.requests[0].channel if inc.requests else Channel.WEB,
+                ticket_code=ticket,
+                contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
+                channel=to.channel if to else Channel.WEB,
                 template_id=payload["template_id"],
                 body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
             )
@@ -3974,6 +4096,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             self.check_role("incident.review", actor, incident_id, "ghi kết quả gọi lại")
             now = self.now()
+            note = redact_free_text(note)  # sổ bằng chứng hiện cho mọi người xem sự vụ, như bốn câu trả lời
             masked = _mask_answers(answers)
             inc.evidence = [
                 *inc.evidence,
@@ -4040,6 +4163,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             self.check_role("incident.review", actor, incident_id, "ghi xác nhận tại chỗ")
             now = self.now()
+            note = redact_free_text(note)
             inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
             inc.independent_sources = count_sources(inc)
             self.ledger.append(
@@ -4047,7 +4171,7 @@ class CommandCenter:
                 actor_id=actor.actor_id,
                 action="ON_SITE",
                 incident_id=incident_id,
-                payload={"who_role": who_role, "note": note},  # F02 che ghi chú
+                payload={"who_role": who_role, "note": note},
                 at=now,
             )
             if inc.state == S.RESOLVED:
@@ -4055,7 +4179,7 @@ class CommandCenter:
                 self._emit(inc)
             else:
                 self._retriage(inc)
-            return incident_view(inc, detail=True)
+            return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
         """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
@@ -4117,13 +4241,21 @@ class CommandCenter:
             moved = next(r for r in origin.requests if r.report_id == report_id)
             rest = [r for r in origin.requests if r.report_id != report_id]
             keep_location = origin.state in _DISPATCHING
+            keep_pin = not keep_location and _pinned_place(origin) is not None
             moved_label = origin.excluded_reports.get(report_id)  # F10 GĐ1: đọc trước khi dựng lại sự vụ gốc
             moved_flags = [
                 f.model_copy(update={"report_ids": [report_id]})
                 for f in origin.source_flags
                 if report_id in f.report_ids
             ]
-            rebuild_from_requests(origin, rest, now, keep_location=keep_location)
+            located_before = origin.location
+            rebuild_from_requests(origin, rest, now, keep_location=keep_location or keep_pin)
+            restore_edits(self, origin)
+            if origin.location != located_before:
+                refresh_zone_evidence(origin, self.flood, now, "vị trí sau khi tách tin")
+            origin.first_reported_at = min(
+                r.received_at for r in rest
+            )  # sau gộp tay, tin đầu có thể không đứng đầu
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
             # đếm lại sau khi bỏ bằng chứng của tin vừa tách
             origin.independent_sources = count_sources(origin)
@@ -4154,6 +4286,7 @@ class CommandCenter:
                 self._receipt_for(report_id)
                 moved_receipt = self.intake_queue.link(report_id, new.incident_id, primary=False)
                 self.store.tickets[moved_receipt.ticket_code] = new.incident_id
+                self.reply_router.move(origin.incident_id, new.incident_id, moved_receipt.ticket_code)
             why = f"tách khỏi sự vụ {origin.ticket_code}: {reason}"
             # các bước tiếp nhận là của hệ thống (bảng tác nhân); người tách được ghi ở bản ghi SPLIT
             self._walk(new, [S.NORMALISED], SYSTEM, why)
@@ -4165,10 +4298,13 @@ class CommandCenter:
                 self.dedup.remember(new.incident_id, split_msg.text, split_msg.address_hint)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
+            give_back(self, origin, new, report_id)
 
             warnings = (
                 ["Vị trí sự vụ gốc giữ nguyên vì đang điều động; đội và phương án không đổi"]
                 if keep_location
+                else ["Sự vụ gốc giữ vị trí người trực đã ghim; kiểm lại nếu điểm đó là của tin vừa tách"]
+                if keep_pin
                 else []
             )
             self.ledger.append(
@@ -4247,23 +4383,44 @@ class CommandCenter:
             moved = list(absorbed.report_ids)
             kept.excluded_reports = {**kept.excluded_reports, **absorbed.excluded_reports}
             kept.source_flags = _merge_source_flags(kept.source_flags, absorbed.source_flags)
+            pin, own_pin, located_before = _pinned_place(absorbed), _pinned_place(kept), kept.location
+            if own_pin is not None:
+                # điểm ghim của sự vụ giữ lại cũng theo tin của nó, để tách ra thì về đúng nhà
+                kept.requests = [r.model_copy(update={"location": own_pin}) for r in kept.requests]
             for req in absorbed.requests:
+                if (
+                    pin is not None
+                ):  # điểm người trực đã ghim đi theo tin: sang sự vụ giữ lại, và theo ra nếu sau này tách
+                    req = req.model_copy(update={"location": pin})
                 merge_into(kept, req, now)
                 self.store.msg_to_incident[req.report_id] = kept_id
                 if (
                     absorbed_msg := self.store.messages.get(req.report_id)
                 ) is not None:  # F38: sự vụ kiểm tra
                     self.dedup.remember(kept_id, absorbed_msg.text, absorbed_msg.address_hint)
+            # Chờ tính từ tin đầu tiên của hai sự vụ: cảnh báo P1 quá hạn (I4) không đếm lại từ đầu
+            kept.first_reported_at = min(kept.first_reported_at, absorbed.first_reported_at)
             kept.evidence = [
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
             ]
+            carry_over(self, absorbed, kept)
+            if kept.location is not located_before:
+                refresh_zone_evidence(kept, self.flood, now, "vị trí tốt hơn từ sự vụ đã gộp")
             # cờ giữa hai sự vụ đã được người xử lý: bỏ ở cả hai phía
             kept.possible_duplicates = [c for c in kept.possible_duplicates if c.incident_id != absorb_id]
             absorbed.possible_duplicates = [
                 c for c in absorbed.possible_duplicates if c.incident_id != kept_id
             ]
-            floor = _higher_priority(kept.triage, absorbed.triage)
+            floor, own = _higher_priority(kept.triage, absorbed.triage), kept.triage
+            if (
+                floor is None
+                and own is not None
+                and own.category != Priority.P1
+                and own.decided_by != ActorKind.HUMAN
+            ):
+                # tin vừa dời sang làm điểm tụt (ví dụ "nước đang rút"): lệnh gộp không hạ mức của sự vụ giữ lại
+                floor = _higher_priority(self._score(kept, now)[0], own)
             if floor is not None:  # sàn mức do người gộp đặt: lần xếp lại dưới đây không hạ dưới mức này
                 kept.triage = floor.model_copy(
                     update={
@@ -4272,6 +4429,7 @@ class CommandCenter:
                         "override_reason": f"giữ mức cao nhất khi gộp tay sự vụ {absorbed.ticket_code}: {reason}",
                     }
                 )
+            self.reply_router.move(absorb_id, kept_id)
             self.dedup.retire(absorb_id)
             absorbed.merged_into = kept_id
             self.households.move_links(
@@ -4295,6 +4453,14 @@ class CommandCenter:
                 },
                 at=now,
             )
+            if kept.state == S.NEED_INFO and _needs_place(kept.location) is None:
+                # vị trí tới từ sự vụ bị gộp: rời NEED_INFO như khi ghim, kẻo sự vụ P1 không bao giờ được đề xuất đội
+                self._walk(
+                    kept, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "có vị trí từ sự vụ đã gộp"
+                )
+            # Như khi tin tự gộp (FR-010): sự vụ giữ lại đang STALE hay đã bác bỏ thì tin vừa dời sang mở lại nó
+            for req in absorbed.requests:
+                self._after_new_info(kept, req)
             self._retriage(kept)
             self._emit(absorbed)
             return {
@@ -4406,6 +4572,7 @@ class CommandCenter:
             # F10 T034: bằng chứng vùng ngập theo điểm ghim; bằng chứng cũ được giữ với nhãn đã thay (AC-F10-21)
             refresh_zone_evidence(inc, self.flood, self.now(), PINNED_BY_VI)
             self.households.auto_link(incident_id)  # F38 R-04: vị trí mới có thể khớp đúng một hộ
+            self.voice.settle_flags(inc, {"location"}, "corrected")  # F20 AC-F20-16
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)
@@ -4467,6 +4634,7 @@ class CommandCenter:
             inc = self.incident(incident_id)
             table = load_table(self._handover_table_path())
             chosen = table.get(target)
+            hide = bool(self.blind.hides(inc, actor.actor_id))
             # Bấm "Đã chuyển" lại cho cùng nơi nhận (bấm đúp, mạng chậm): đúng một bản ghi (AC-F12-20); trả lại thẻ đã
             # ghi. Chuyển thêm sang nơi khác là việc khác, có bản ghi riêng.
             done = next(
@@ -4479,7 +4647,7 @@ class CommandCenter:
             )
             if done is not None:
                 return (
-                    build_card(inc, table)
+                    build_card(inc, table, hide_proposal=hide)
                     .model_copy(
                         update={
                             "target": chosen.target,
@@ -4508,7 +4676,6 @@ class CommandCenter:
                 },
                 at=now,
             )
-            hide = bool(self.blind.hides(inc, actor.actor_id))
             card = build_card(inc, table, hide_proposal=hide).model_copy(
                 update={
                     "target": chosen.target,
@@ -4826,7 +4993,94 @@ class CommandCenter:
                 self._propose_requester.pop(thread, None)
                 self._propose_flood.pop(thread, None)
                 self._propose_matrix.pop(thread, None)
-            return plan_view(self.store.plans[out["plan_id"]])
+            view = plan_view(self.store.plans[out["plan_id"]])
+        return self._explain_by_model(view["plan_id"]) or view
+
+    def _explain_template(
+        self,
+        plan: DispatchPlan,
+        reserved: Mapping[str, str],
+        free: Sequence[Team],
+        road: RoadTable | None,
+        requester: Actor | None,
+    ) -> PlanExplanation | None:
+        """Lời theo mẫu cho phương án vừa lập (F14 T032), trong khóa kho. Lỗi ở đây không bao giờ chặn phương án."""
+        try:
+            inside = set(self._plan_incidents(plan))
+            hidden = [iid for iid in inside if self.blind.masks_interrupt(self.incident(iid))]
+            left_out = any(
+                i.incident_id not in inside
+                and i.assigned_team_id is None
+                and i.state not in {S.RESOLVED, S.REJECTED}
+                and i.triage is not None
+                and (i.triage.category != Priority.P3 or self.blind.masks_interrupt(i))
+                and self.sees(requester, i.incident_id)
+                for i in self.store.incidents.values()
+            )
+            facts = plan_facts(
+                plan,
+                self.store.incidents,
+                self.store.teams,
+                reserved=reserved,
+                hidden=hidden,
+                free=free,
+                road=road,
+                left_out=left_out,
+            )
+            explanation = template_explanation(facts)
+        except Exception:
+            log.exception("không viết được lời diễn giải cho phương án %s", plan.plan_id)
+            return None
+        if self._explain_writer is not None:
+            self._explain_facts[plan.plan_id] = facts
+        return explanation
+
+    def _explain_by_model(self, plan_id: str) -> dict[str, Any] | None:
+        """Hỏi mô hình viết lại lời diễn giải, NGOÀI khóa kho: phương án đã lưu và đã báo bàn trực với câu theo mẫu.
+
+        Chỉ trường ``explanation`` được thay, và chỉ khi phương án chưa ai quyết. Trả biểu diễn mới của phương án, hoặc
+        ``None`` khi không đổi gì."""
+        facts, writer = self._explain_facts.pop(plan_id, None), self._explain_writer
+        if facts is None or writer is None:
+            return None
+        try:
+            explanation, reason = explain_plan(
+                facts,
+                writer=writer,
+                mode=self.mode,
+                cloud_check=lambda text: self._cloud_text_check(text, "dieu-dong-dien-giai"),
+                cache=self._explain_cache,
+            )
+        except Exception:
+            log.exception("không hỏi được mô hình diễn giải cho phương án %s", plan_id)
+            return None
+        if explanation.source == ResultSource.RULES and reason is None:
+            return None  # không có gì để hỏi (OFFLINE với mô hình ngoài máy, phương án rỗng, đang che mức)
+        with self.store.lock:
+            plan = self.store.plans.get(plan_id)
+            if plan is None:  # phiên đã làm mới trong lúc chờ
+                return None
+            if reason is None and plan.status not in {"DE_XUAT", "KHONG_CO_LENH"}:
+                explanation, reason = plan.explanation, "decided_first"
+            now = self.now()
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="dieu-dong-dien-giai",
+                action="PLAN_EXPLANATION",
+                payload={
+                    "plan_id": plan_id,
+                    "source": explanation.source.value if explanation else None,
+                    "model_version": writer.model,
+                    "reason": reason,
+                },
+                at=now,
+            )
+            if reason is not None:
+                return plan_view(plan)
+            plan = plan.model_copy(update={"explanation": explanation})
+            self.store.plans[plan_id] = plan
+            self.store.emit("plan.proposed", now, plan_view(plan))
+            return plan_view(plan)
 
     def _configured_router(self) -> Router | None:
         """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
@@ -4991,6 +5245,11 @@ class CommandCenter:
                 and flood.layer.content_hash != self.closures.content_hash,
             }
         )
+        # F14 T032: lời theo mẫu có ngay cùng phương án. Chỉ so "đội tới sớm nhất" khi thời gian tính lại được ở đây.
+        # So với mọi đội còn hiện "sẵn sàng", kể cả đội đang giữ cho phương án khác hay cho P1 chờ người xem lại.
+        free = [] if flood is not None or matrix is not None else list(self.store.teams.values())
+        explanation = self._explain_template(plan, reserved, free, road, requester)
+        plan = plan.model_copy(update={"explanation": explanation})
         routes = build_routes(plan, flood) if flood is not None else []
         self.store.routes[plan.plan_id] = routes
         for a in plan.assignments:
@@ -5268,7 +5527,8 @@ class CommandCenter:
                     self.durable.reopen_plan(plan_id)
                 raise
             self._broken_plans.discard(plan_id)
-        self.deliver_cards()  # ngoài khóa: kênh thật có thể chờ mạng
+        if not self._cards_have_a_sender:
+            self.deliver_cards()
         with self.store.lock:
             return plan_view(self.store.plans[plan_id])
 
@@ -5373,12 +5633,16 @@ class CommandCenter:
         source = plan.travel_time_source
         if estimated and (source.startswith(("bang-theo-duong:", "goong-ma-tran:")) or routed_plan):
             source = f"{source}+doi-doi-uoc-luong({estimated} lenh)"
+        explanation = plan.explanation
+        if explanation is not None and (swapped or len(approved) < len(plan.assignments)):
+            explanation = after_changes(explanation)
         self.store.plans[plan_id] = plan.model_copy(
             update={
                 "status": status,
                 "approver_id": actor.actor_id,
                 "assignments": final,
                 "travel_time_source": source,
+                "explanation": explanation,
             }
         )
         approved_at = self.now()
@@ -5489,7 +5753,8 @@ class CommandCenter:
             elif status == "da_toi":
                 if inc.arrived_at is not None:
                     raise TeamActionError(
-                        _TEAM_ACTION_WRONG_STEP, f"Đã ghi giờ tới lúc {inc.arrived_at:%H:%M}."
+                        _TEAM_ACTION_WRONG_STEP,
+                        f"Đã ghi giờ tới lúc {inc.arrived_at.astimezone(VN_TZ):%H:%M}.",
                     )
                 arrived_at = self.now()
                 self.ledger.append(
@@ -5502,7 +5767,15 @@ class CommandCenter:
                 )
                 inc.arrived_at = arrived_at
             elif status == "da_an_toan":
+                # F10 T042: đội đã thấy tận nơi, nên là một nguồn trực tiếp; không phải lần xác minh (I2)
+                said = "; ".join(p for p in ("đã đưa người tới nơi an toàn", redact_free_text(note)) if p)
+                inc.evidence = [
+                    *inc.evidence,
+                    on_site_evidence("doi_cuu_ho", actor.actor_id, said, self.now()),
+                ]
+                inc.independent_sources = count_sources(inc)
                 self._walk(inc, [S.RESOLVED], actor, note or "đội báo đã đưa người tới nơi an toàn")
+                inc.credibility, _ = credibility(inc)
             else:
                 if not note.strip():
                     raise TeamActionError(
@@ -5590,7 +5863,8 @@ class CommandCenter:
         """
         with self.store.lock:
             self.check_role("report.draft", actor, action_vi="lập báo cáo nhanh")
-            now = self.now()
+            # Đồng hồ máy chủ chạy UTC: bản ra ngoài ghi giờ Việt Nam (CAP 1.2 cũng cấm "+00:00")
+            now = self.now().astimezone(VN_TZ)
             incidents = list(self.store.incidents.values())
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)
@@ -5651,13 +5925,13 @@ class CommandCenter:
             self.store.emit("report", now, {"event": "draft", "report_id": report.report_id})
             return report
 
-    def _cloud_text_check(self, text: str) -> str | None:
+    def _cloud_text_check(self, text: str, actor_id: str = "sitrep") -> str | None:
         """POL-003 trước khi gửi văn tổng hợp tới mô hình ngoài máy: lý do chặn, hoặc None nếu được gửi."""
         decision = self.policy.check(
             ProposedAction(
                 action="GOI_LLM_DAM_MAY",
                 actor_kind=ActorKind.SYSTEM,
-                actor_id="sitrep",
+                actor_id=actor_id,
                 payload={"text": text},
             )
         )

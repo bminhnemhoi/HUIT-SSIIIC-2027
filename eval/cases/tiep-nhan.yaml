@@ -398,3 +398,138 @@
   vars:
     text: "Rắn bò vô nhà, cần người bắt giùm, xã Hòa Thịnh"
     expect_not_priority: P1
+- description: "79 không ổn rồi: phủ định không phải tin đã an toàn"
+  vars:
+    text: "Nhà em không ổn rồi, nước lên nhanh lắm, thôn 3 xã Hòa Thịnh"
+    expect_not_priority: P3
+    expect_flags: {says_already_safe: false}
+- description: "80 mọi người làm ơn: không phải mọi người ổn"
+  vars:
+    text: "moi nguoi oi lam on giup nha em voi, nuoc vo nha roi, thon 3 xa Hoa Thinh"
+    expect_not_priority: P3
+    expect_flags: {says_already_safe: false}
+- description: "81 nước đã vào trường: chủ ngữ là nước, học sinh còn trong lớp"
+  vars:
+    text: "Nước đã vào trường, 20 học sinh còn trong lớp, xã Hòa Thịnh"
+    expect_not_priority: P3
+    expect_flags: {says_already_safe: false}
+- description: "82 đã an toàn mà vẫn kêu cứu cho người khác: chờ người gọi lại"
+  vars:
+    text: "Mẹ em đã được đưa đi, cứu ba em với, xã Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "83 không thở được: cấp cứu"
+  vars:
+    text: "Ông nội em không thở được nữa, thôn 3 xã Hòa Thịnh"
+    expect_priority: P1
+- description: "84 trở dạ: cấp cứu và thai phụ"
+  vars:
+    text: "Vợ em trở dạ rồi mà nước ngập đường, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_vulnerable: [thai_phu]
+- description: "85 chốt chặn: ngắt điện không phải người bị ngất"
+  vars:
+    text: "Nhà em đã ngắt điện, kê đồ lên cao, nước mới tới sân, xã Hòa Thịnh"
+    expect_not_priority: P1
+- description: "86 chốt chặn: chạy mau không phải chảy máu"
+  vars:
+    text: "Bà con chạy mau, nước tới ngõ rồi, xã Hòa Thịnh"
+    expect_not_priority: P1
+- description: "87 nước lút đầu: không lội ra được"
+  vars:
+    text: "Nước ngập lút đầu rồi, thôn 3 xã Hòa Thịnh"
+    expect_priority: P1
+- description: "88 ngồi trên ngọn cây"
+  vars:
+    text: "Hai vợ chồng em ngồi trên ngọn cây từ tối qua, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "89 chốt chặn: hỏi trên cây xăng"
+  vars:
+    text: "Có ai đang ở trên cây xăng không, còn xăng không, xã Hòa Thịnh"
+    expect_not_priority: P1
+- description: "90 người tên riêng bị cuốn trôi"
+  vars:
+    text: "Thằng Tí bị cuốn trôi rồi mọi người ơi, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "91 ghe chìm, người đang bơi"
+  vars:
+    text: "Ghe chìm rồi, bà con đang bơi, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "92 chốt chặn: trâu bò bị trôi không phải người"
+  vars:
+    text: "Trâu bò bị trôi hết, người không sao, xã Hòa Thịnh"
+    expect_not_priority: P1
+- description: "93 nhà sập, còn người bên trong, không nói mấy người"
+  vars:
+    text: "Cây đổ đè sập nhà, có người bên trong, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "94 núi sạt vùi nhà"
+  vars:
+    text: "Sạt núi chôn 3 nhà rồi, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "95 đang chờ nước rút: nước chưa rút"
+  vars:
+    text: "Cả nhà 4 người kẹt trên mái, đang chờ nước rút, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "96 nước rút rồi lên lại"
+  vars:
+    text: "Chiều nước rút giờ nước lên lại, cả nhà kẹt trên mái, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "97 bé nhà em 4 tháng: trẻ sơ sinh ở vùng ngập"
+  vars:
+    text: "bé nhà em 4 tháng, nước ngập tới giường, thôn 3 xã Hòa Thịnh"
+    expect_priority: P1
+    expect_vulnerable: [tre_so_sinh]
+- description: "98 nước vào nhà, cả nhà đang trên gác lửng: bị cắt đường ra nhưng còn chỗ trú"
+  vars:
+    text: "Nước vào nhà rồi, cả nhà đang trên gác lửng, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_no_hazards: [mac_ket]
+    expect_rule_hits: [R_TRU_TREN_GAC]
+- description: "99 chỉ đồ đạc ở trên gác, nước chưa vào nhà"
+  vars:
+    text: "Đã kê đồ đạc lên gác hết, nước mới tới sân, xã Hòa Thịnh"
+    expect_priority: P3
+- description: "100 đu trên cột điện giữa dòng nước xiết"
+  vars:
+    text: "Mấy anh em đang đu trên cột điện, nước xiết, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+- description: "101 nhà bè trôi ra sông có người trên đó"
+  vars:
+    text: "Nhà bè đứt neo trôi ra sông có 3 người, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "102 đất ập vào nhà, người còn bên trong, không nói 'sạt lở'"
+  vars:
+    text: "Đất sau nhà ập xuống bếp, vợ tôi còn ở trong, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [sat_lo]
+- description: "103 treo quạt lên trần nhà không phải người trú trên trần"
+  vars:
+    text: "Đã treo quạt lên trần nhà, nước tới sân, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "104 nước tới cổ gõ không dấu"
+  vars:
+    text: "nuoc toi co roi, nha 3 nguoi, xa Hoa Thinh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+- description: "105 lời dặn đừng chạm cột điện không phải người bám cột điện"
+  vars:
+    text: "Nước ngập, bà con đừng chạm vào cột điện, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "106 bị cuốn vào phim, trời mưa không phải người bị cuốn trôi"
+  vars:
+    text: "Xe khách nghỉ vì trời mưa, ở nhà coi phim em bị cuốn luôn, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "107 vết nứt trên đồi sau nhà có người ở: dấu hiệu sắp sạt lở"
+  vars:
+    text: "Vết nứt dài trên đồi sau nhà, nhà em ở ngay dưới chân đồi, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_rule_hits: [R_DAU_HIEU_SAT_LO]
+- description: "108 không gọi được người thân ở vùng ngập"
+  vars:
+    text: "Gọi cho anh Hai ở xóm dưới hoài không được, dưới đó ngập lắm, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_rule_hits: [R_MAT_LIEN_LAC_CHO_NGAP]

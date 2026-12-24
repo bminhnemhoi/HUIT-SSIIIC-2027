@@ -47,6 +47,14 @@ def entry_hash(entry: DecisionLogEntry) -> str:
     return _digest(entry.model_dump(mode="json", exclude={"hash"}))
 
 
+def _stored_hash(line: str) -> str | None:
+    """Băm ghi trong một dòng đã lưu, chưa kiểm; ``None`` khi dòng không đọc được."""
+    try:
+        return json.loads(line)["hash"]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def inputs_hash(obj: Any) -> str:
     """F02 D4: SHA-256 dạng chuẩn hóa của đầu vào quyết định (đối tượng đã ở dạng JSON, ví dụ ``model_dump(mode="json")``)."""
     return hashlib.sha256(_canonical(obj)).hexdigest()
@@ -150,13 +158,20 @@ class DecisionLedger:
             return None if seq is None else self._entries[seq]
 
     def _import_legacy(self, legacy: Path | None) -> None:
-        """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ."""
+        """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ.
+
+        Lần nhập trước bị cắt giữa chừng thì kho đang giữ đúng phần đầu của chuỗi cũ: nhập nốt phần còn lại. Kho đã có
+        chuỗi khác thì không trộn hai chuỗi."""
         store = self._store
-        if store is None or legacy is None or not legacy.exists() or not store.is_empty():
+        if store is None or legacy is None or not legacy.exists():
             return
-        lines = self._read_lines(legacy)
+        lines, done = self._read_lines(legacy), store.lines()
+        if len(done) > len(lines) or [_stored_hash(x) for x in done] != [
+            _stored_hash(x) for x in lines[: len(done)]
+        ]:
+            return
         verify_lines(lines)  # chuỗi cũ đứt thì không nhập; tệp giữ nguyên làm bằng chứng
-        for line in lines:
+        for line in lines[len(done) :]:
             store.insert(DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY))
         legacy.replace(legacy.with_name(legacy.name + ".da-nhap"))
 

@@ -89,6 +89,8 @@ def _fields(e: DecisionLogEntry) -> tuple[Kind, str | None, Any, Any] | None:
         if e.action == "STATE:REVIEW->REJECTED":
             return "BAC_BO", None, "REVIEW", "REJECTED"
         if e.action == "EDIT_FIELDS":
+            if p.get("confirmed"):  # F20: người trực đọc lại và thấy đúng, không phải lần sửa
+                return None
             return "SUA_TRUONG", str(p["field"]), p["from"], p["to"]
         if e.action == "SPLIT":
             return "TACH", None, e.incident_id, p["report_id"]

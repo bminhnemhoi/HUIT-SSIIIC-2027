@@ -3,7 +3,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from heapq import heappop, heappush
+from heapq import heapify, heappush
 
 from cuunan.intake.models import IntakeReceipt
 
@@ -17,6 +17,7 @@ class IntakeItem:
     # F05 T022 (AC-F05-10): tin gửi lặp không có dấu hiệu tính mạng, xử lý sau mọi tin thường đang chờ.
     deferred: bool = False
     attempts: int = 0
+    voice: bool = False  # F20: tin thoại đi làn riêng, phiên âm mất nhiều giây không bắt tin chữ phía sau chờ
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +31,7 @@ class IntakeFailure:
 class IntakeQueue:
     pending: deque[IntakeItem] = field(default_factory=deque)
     deferred: deque[IntakeItem] = field(default_factory=deque)
+    voice: deque[IntakeItem] = field(default_factory=deque)
     # Xen kẽ: sau ngần này tin thường liên tiếp thì phục vụ một tin xếp sau, để hàng xếp sau không bị bỏ đói khi
     # luồng tin thường không dứt, và người khai số của người khác cũng chỉ làm chậm tin của họ có giới hạn.
     defer_every: int = 4
@@ -40,17 +42,32 @@ class IntakeQueue:
     failed: dict[str, IntakeFailure] = field(default_factory=dict)
 
     def push(self, item: IntakeItem) -> None:
-        (self.deferred if item.deferred else self.pending).append(item)
+        (self.voice if item.voice else self.deferred if item.deferred else self.pending).append(item)
 
     def schedule_retry(self, item: IntakeItem, now: datetime) -> None:
         ready_at = now + timedelta(seconds=2 ** (item.attempts - 1))
         heappush(self.retries, (ready_at, item.turn, item))
 
-    def pop(self, now: datetime | None = None) -> IntakeItem | None:
+    def pop(self, now: datetime | None = None, *, voice: bool | None = None) -> IntakeItem | None:
         """Tin thường đến sớm nhất trước; tin gửi lặp xen vào sau mỗi ``defer_every`` tin thường hoặc khi hết tin
-        thường. Không tin nào bị bỏ."""
-        if self.retries and self.retries[0][0] <= (now or datetime.now(UTC)):
-            return heappop(self.retries)[2]
+        thường. Không tin nào bị bỏ.
+
+        ``voice``: ``True`` chỉ làn tin thoại, ``False`` chỉ làn tin chữ, ``None`` cả hai, tin chữ trước."""
+        at = now or datetime.now(UTC)
+        due = [r for r in self.retries if r[0] <= at and voice in (None, r[2].voice)]
+        if due:  # của đúng làn: một tin thoại chờ nghe lại không được đứng chắn lượt thử của tin chữ
+            self.retries.remove(first := min(due))
+            heapify(self.retries)
+            return first[2]
+        if voice is not True and (item := self._pop_text()) is not None:
+            return item
+        if voice is False or not self.voice:
+            return None
+        item = next((i for i in self.voice if not i.deferred), self.voice[0])  # người gửi dồn dập đứng sau
+        self.voice.remove(item)
+        return item
+
+    def _pop_text(self) -> IntakeItem | None:
         if self.deferred and (not self.pending or self._since_deferred >= self.defer_every):
             self._since_deferred = 0
             return self.deferred.popleft()
@@ -60,7 +77,7 @@ class IntakeQueue:
         return None
 
     def __len__(self) -> int:
-        return len(self.pending) + len(self.deferred) + len(self.retries)
+        return len(self.pending) + len(self.deferred) + len(self.voice) + len(self.retries)
 
     def record(self, receipt: IntakeReceipt) -> None:
         self.receipts[receipt.msg_id] = receipt

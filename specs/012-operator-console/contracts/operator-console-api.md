@@ -4,7 +4,9 @@
 **Mã nguồn**: `backend/src/cuunan/api/main.py` (commit `f79e2cc`); kiểu ở web sinh bằng `pnpm gen:api`
 
 Mọi điểm đọc dưới đây không đòi danh tính ở GĐ0: máy demo chạy cục bộ, CORS chỉ cho `http://localhost:3000`
-(`main.py:56-61`). Việc có đòi danh tính hay không chờ F26 (T059). Không điểm đọc nào trả số điện thoại thô hay
+(`main.py:56-61`). Ở chế độ đăng nhập (F26, `CUUNAN_AUTH_MODE=login`),
+mọi điểm đọc và luồng sự kiện đòi cookie phiên, thiếu thì 401; luồng đang mở tự đóng khi phiên hết dùng được (T059).
+Không điểm đọc nào trả số điện thoại thô hay
 `contact_ref`.
 
 ## 1. Điểm đọc GĐ0 đã có, F12 dùng
@@ -83,11 +85,16 @@ Loại sự kiện không đổi: `incident.upserted` (dữ liệu là dòng hà
 | `GET /health` thêm `boot_id`, `last_seq` | T022 | như trên | |
 | `GET /api/incidents` và chi tiết: `location.uncertainty_m` | F08 T016, T017 (F12 chỉ đọc, T029) | số mét hoặc rỗng | |
 | `GET /api/reference/communes` (mới) | T041 | `[{"commune_code": "…", "name": "…", "province": "…", "old_names": ["Hòa Thịnh", "…"]}]` | |
-| `GET /api/households/review` (mới, chờ quyết) | T047 | hàng rà soát đã xếp (data-model.md mục 7.1) | |
-| `GET /api/households/coverage` (mới, chờ quyết) | T047 | `{"known": 31, "in_flood_zone": 40}` | |
-| `POST /api/households/{household_id}/check-request` (mới, chờ quyết) | T047 | tạo đề nghị cử người kiểm tra chờ `chi_huy` | 401 khi thiếu danh tính; 403 kèm mã luật POL-004 khi vai trò không đủ |
-| `GET /api/incidents/{incident_id}/handoff` (mới) | T051 | `{"suggested": ["TRAM_Y_TE_XA", "CAP_CUU_115"]}` | 404 |
-| `POST /api/incidents/{incident_id}/handoff` (mới) | T051 | nhận `{"chosen": "TRAM_Y_TE_XA"}` kèm danh tính; ghi `HANDOFF:GHI_NHAN`; lặp lại cùng khóa thì không ghi thêm | 401 khi thiếu `X-Actor-Id`, `X-Actor-Role` (`backend/src/cuunan/api/deps.py`); 403 khi vai trò không phải `truc_xa`, `chi_huy`; 422 khi nơi nhận ngoài danh mục |
+| `GET /api/households/review` | T047 | `{rows: ReviewRow[], total, computed_at}`, hàng rà soát đã xếp (hợp đồng ở F38 household-api.md) | 401; 403 sai vai |
+| `GET /api/households/coverage` | T047 | `{"known": 31, "in_flood": 40, "ratio": 0.775, "has_registry": true, …}` | 401; 403 sai vai |
+| `POST /api/households/{household_id}/check-request` | T047 | nhận `{"note": "…"}`; tạo đề nghị cử người kiểm tra chờ `chi_huy`, trả đề nghị kèm `created`; bấm lại khi còn chờ thì trả đề nghị cũ | 401 khi thiếu danh tính; 403 kèm mã thao tác khi sai vai; 404 hộ lạ; 409 khi hộ đã rõ tình trạng hoặc đang có sự vụ mở |
+| `GET /api/households/check-requests` (24/12/2026) | T047 | đề nghị đang chờ `chi_huy`, theo thứ tự rà soát: các trường của đề nghị (`request_id`, `household_id`, `requested_by`, `requested_at`, `note` đã che) kèm `thon`, `commune_code`, `members`, `flags`, `state`, `silent_minutes`, `reason_vi` | 401; 403 sai vai |
+| `GET /api/incidents/{incident_id}/handover` (của F14) | T051 | `HandoverCard` (data-model.md mục 7.2): nơi gợi ý, số gọi, tóm tắt, mọi nơi nhận đã duyệt | 404; 409 khi bảng nơi nhận chưa được duyệt |
+| `POST /api/incidents/{incident_id}/handover` (của F14) | T051 | nhận `{"target": "115", "note": "…"}` kèm danh tính; ghi `HANDOVER`; bấm lại cùng nơi nhận thì trả thẻ đã ghi, không ghi thêm | 401 khi thiếu danh tính; 403 khi vai trò không phải `truc_xa`, `chi_huy`; 409 khi nơi nhận ngoài bảng đã duyệt |
+
+Đề nghị cử người kiểm tra đi tới đội theo ba bước: bàn trực bấm đề nghị (chưa có sự vụ); người chỉ huy đồng ý bằng
+`POST /api/households/{household_id}/check` của F38, sự vụ kiểm tra vào hàng đợi; phương án của F14 chỉ giao đội khi
+`chi_huy` duyệt, luật POL-004 chặn mọi vai khác. Đề nghị hết việc khi hộ có sự vụ hoặc đã rõ tình trạng.
 
 Gợi ý địa chỉ và vị trí ứng viên (`/api/incidents/{id}/location-candidates`) đang làm — nhánh feat/goong-geo. F12
 chỉ hiển thị nhãn sau khi nhánh đó vào (T057), không định nghĩa lại điểm cuối này.

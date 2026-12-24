@@ -99,7 +99,9 @@ CATALOGUE = frozenset(
         "DSR:RESPONDED",
         "DSR:CONTACT_REVEALED",
         "DSR:CLOSED",
+        "TRANSCRIBE",  # F20 T021 (AC-F20-08): một lần phiên âm tin thoại, chỉ mã băm và số đo
         "AUDIO_PURGED",  # F20 T046 (AC-F20-21): quản trị xóa âm thanh gốc của một tin
+        "RETENTION:PURGED",  # F28: một lần xóa dữ liệu theo hạn lưu, chỉ có số đếm
         "EDIT_FIELDS",
         "AUTOMATION_STOP",
         "AUTOMATION_RESUME",
@@ -140,6 +142,7 @@ CATALOGUE = frozenset(
         "REPLAY:TU_CHOI",
         "GEO:CANDIDATES",  # #16 (Goong, gộp 18/12/2026): người trực xin ứng viên vị trí cho một sự vụ
         "RATIONALE_FALLBACK",  # F11 US3 (T021, T022): lý do do mô hình viết rơi về lý do theo mẫu
+        "PLAN_EXPLANATION",  # F14 T032: có hỏi mô hình viết lời diễn giải phương án (không ghi văn)
     }
 )
 STATE_FAMILY = re.compile(r"^STATE:([A-Z_]+)->([A-Z_]+)$")

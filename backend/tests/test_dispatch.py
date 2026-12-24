@@ -53,6 +53,56 @@ def test_scarce_team_goes_to_p1_first():
     assert p1.incident_id in served
 
 
+def test_p1_too_big_for_the_small_team_still_gets_it_before_any_p2():
+    """Đội lớn đã nhận một P1 khác. P1 thứ hai (8 người) đông hơn đội nhỏ (4 chỗ) vẫn phải nhận đội nhỏ, kèm cảnh báo
+    nhiều chuyến; không được bỏ lại "thiếu đội" trong khi đội nhỏ rảnh hay đi đón một P2."""
+    big = TEAM.model_copy(update={"team_id": "lon", "capacity": 12})
+    small = TEAM.model_copy(update={"team_id": "nho", "capacity": 4})
+    first, second, p2 = (
+        _inc("P1", 12.94, 109.27, people=12, urgency=95),
+        _inc("P1", 12.93, 109.27, people=8, urgency=90),
+        _inc("P2", 12.949, 109.27, people=1),
+    )
+    for waiting in ([first, second], [first, second, p2]):
+        plan = plan_dispatch(waiting, [big, small], T0)
+        assert plan.solver == "vroom"
+        team = {a.incident_id: a.team_id for a in plan.assignments}
+        assert team[first.incident_id] == "lon"
+        assert team[second.incident_id] == "nho"
+        [order] = [a for a in plan.assignments if a.incident_id == second.incident_id]
+        assert order.capacity_warning is not None
+        assert order.people_total == 8
+
+
+def test_small_team_gets_one_p1_larger_than_itself_not_several():
+    """Hai P1 đều đông hơn đội nhỏ: đội nhỏ nhận một, P1 kia nằm ở "thiếu đội" cho người trực thấy, không bị giấu sau một
+    đội đã đầy."""
+    big = TEAM.model_copy(update={"team_id": "lon", "capacity": 12})
+    small = TEAM.model_copy(update={"team_id": "nho", "capacity": 4})
+    p1s = [_inc("P1", 12.94 - k / 100, 109.27, people=12, urgency=95 - k) for k in range(3)]
+    plan = plan_dispatch(p1s, [big, small], T0)
+    assert sorted(a.team_id for a in plan.assignments) == ["lon", "nho"]
+    assert plan.unassigned == [p1s[2].incident_id]
+
+
+def test_p2_too_big_for_the_free_team_never_takes_the_support_of_a_p1():
+    """P1 60 người, đội 20, 12 và 8 chỗ: hai đội nhỏ đi hỗ trợ P1 (AC-F14-15). Thêm một P2 20 người, không đội nào còn đủ
+    chỗ cho nó, thì P1 không được mất đội hỗ trợ nào (FR-002)."""
+    teams = [TEAM.model_copy(update={"team_id": f"doi-{n}", "capacity": n}) for n in (20, 12, 8)]
+    p1 = _inc("P1", 12.94, 109.27, people=60, urgency=90)
+    p2 = _inc("P2", 12.949, 109.27, people=20)
+    for waiting in ([p1], [p1, p2]):
+        plan = plan_dispatch(waiting, teams, T0)
+        assert [(a.incident_id, a.team_id) for a in plan.assignments] == [(p1.incident_id, "doi-20")]
+        assert {(a.incident_id, a.team_id) for a in plan.support_assignments} == {
+            (p1.incident_id, "doi-12"),
+            (p1.incident_id, "doi-8"),
+        }
+    # không P1 nào thiếu chỗ thì P2 đông người vẫn nhận một đội đang rảnh, kèm cảnh báo
+    alone = plan_dispatch([p1.model_copy(update={"people_count": 20}), p2], teams, T0)
+    assert {a.incident_id for a in alone.assignments} == {p1.incident_id, p2.incident_id}
+
+
 def test_greedy_never_double_books_a_team():
     incs = [_inc("P1", 12.89, 109.25), _inc("P1", 12.90, 109.25), _inc("P2", 12.91, 109.25)]
     plan = _solve_greedy(incs, [TEAM], T0)

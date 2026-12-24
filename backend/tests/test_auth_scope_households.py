@@ -15,7 +15,8 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.config import Settings
-from cuunan.domain.enums import Channel, Role
+from cuunan.domain.enums import ActorKind, Channel, Role
+from cuunan.domain.state_machine import Actor
 from tests.test_auth_login import ledger_actions, login, login_settings, make_account, write_accounts
 from tests.test_auth_scope import HOA_THINH, MSG_HOA_THINH, SON_THANH
 from tests.test_household_review import hh
@@ -50,6 +51,15 @@ def test_household_lists_show_own_commune_only(scoped: TestClient):
     mapped = {f["properties"]["household_id"] for f in scoped.get("/api/households/map").json()["features"]}
     assert mapped == {MINE}
     assert scoped.get("/api/households/coverage").json()["in_flood"] == 1
+
+
+def test_waiting_check_requests_show_own_commune_only(scoped: TestClient):
+    center = scoped.app.state.center  # pyright: ignore
+    commander = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+    for household_id in (MINE, THEIRS):
+        center.households.request_check(household_id, commander, "")
+    rows = scoped.get("/api/households/check-requests").json()
+    assert [row["household_id"] for row in rows] == [MINE]
 
 
 def test_writing_another_communes_household_is_refused_and_logged(scoped: TestClient):

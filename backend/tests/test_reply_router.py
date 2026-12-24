@@ -1,7 +1,10 @@
 """F16 US4: định tuyến câu trả lời của bot giả lập trước luồng tiếp nhận."""
 
+from datetime import timedelta
+
 import pytest
 
+from cuunan.comms.replies import ReplyPrompt, ReplyRouter
 from cuunan.comms.templates import CATALOGUE
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import PlanDecision
@@ -106,6 +109,20 @@ def test_two_open_incidents_ask_to_choose(center, clock, monkeypatch):
     assert message.channel == Channel.ZALO
     assert all(code in message.body_vi for code in expected_codes)
     assert all(inc.state == S.STALE for inc in incidents)
+
+
+def test_choice_names_the_newest_ticket_of_each_incident(clock):
+    """Một người có hai mã phiếu ở cùng một sự vụ: danh sách chọn ghi mã của lần hỏi mới nhất, mã họ vừa nhận."""
+    router = ReplyRouter(
+        state_for=lambda _: S.TRIAGED, apply_reply=lambda _: None, send_choice=lambda _: True
+    )
+    for code, incident, minutes in (("HGDBJT", "nha-1", 0), ("SLNSZ9", "nha-1", 5), ("VJ8HEC", "nha-2", 0)):
+        router.record_prompt(
+            ReplyPrompt(incident, "ref-1", code, "CON_NGUY_HIEM", clock() + timedelta(minutes=minutes))
+        )
+    clock.advance(minutes=10)
+    asked = router.try_route(text="AN TOAN", contact_ref="ref-1", channel=Channel.ZALO, at=clock())
+    assert asked.ticket_codes == ("SLNSZ9", "VJ8HEC")
 
 
 def test_safe_reply_on_active_goes_to_review(center, clock):

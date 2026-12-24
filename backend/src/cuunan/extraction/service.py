@@ -23,6 +23,7 @@ from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFault, LlmF
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
+from cuunan.geo.two_places import place_in_need
 from cuunan.nlp.address import address_hint
 from cuunan.nlp.normalize import NORMALISER_VERSION, mask_for_external
 from cuunan.obs.usage import cache_lookup, mark, model_call
@@ -63,6 +64,8 @@ class ExtractionOutcome:
     mode: str = ""
     # F19 T024 (AC-F19-16): đường trích xuất ở DEGRADED (``dam_may_nho``, ``cuc_bo``, ``quy_tac``); rỗng ở chế độ khác
     route: str = ""
+    # F20 (AC-F20-11): độ chắc bị chặn bởi độ tin cậy của bản phiên âm
+    capped_by_transcript: bool = False
 
     @property
     def needs_review(self) -> bool:
@@ -252,18 +255,25 @@ class ExtractionService:
     def has_cloud_client(self) -> bool:
         return self._client is not None and bool(self._client.cloud)
 
-    def extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
+    def extract(
+        self, msg: RawMessage, *, rules_only: bool = False, local_only: bool = False
+    ) -> ExtractionOutcome:
         """``msg.text`` PHẢI là văn bản đã che SĐT (cổng tiếp nhận làm việc này).
 
-        ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13)."""
-        outcome = self._extract(msg, rules_only=rules_only)
+        ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13).
+        ``local_only``: không mô hình nào ngoài máy này được thấy tin (F20 FR-017)."""
+        outcome = self._extract(msg, rules_only=rules_only, local_only=local_only)
         mark(**{"cuunan.source": outcome.request.source.value})  # F25 T010: nhãn nguồn trên đoạn Trích xuất
         return outcome
 
-    def _extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
+    def _address_in(self, text: str) -> str | None:
+        """Đoạn địa chỉ trong tin; tin nêu nhiều xã thì xã của người gặp nạn đứng trước đoạn đầu tiên."""
+        return place_in_need(text, self._resolver) or address_hint(text)
+
+    def _extract(self, msg: RawMessage, *, rules_only: bool, local_only: bool) -> ExtractionOutcome:
         rules = analyse(msg.text)
         mode = self._mode()
-        run = _ModelRun() if rules_only else self._llm_fields(msg, mode)
+        run = _ModelRun() if rules_only else self._llm_fields(msg, mode, local_only=local_only)
         if rules_only and mode == OperatingMode.DEGRADED:
             run = replace(run, route=ROUTE_RULES)
         fields, source, model = run.fields, run.source, run.model
@@ -282,7 +292,7 @@ class ExtractionService:
             loc = locate(
                 _locate_text(msg),
                 self._resolver,
-                hint=msg.address_hint or hint or address_hint(msg.text),
+                hint=msg.address_hint or hint or self._address_in(msg.text),
                 reported=self._reported(msg),
             )
             data = {
@@ -295,6 +305,8 @@ class ExtractionService:
                 **safe_direction,
                 # "an toàn một phần" và tiếng kêu cứu chỉ do quy tắc đọc (mô hình không có trường này)
                 "partly_safe": rules.partly_safe,
+                "sheltering_upstairs": rules.sheltering_upstairs,
+                "landslide_signs": rules.landslide_signs,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
@@ -311,7 +323,7 @@ class ExtractionService:
             loc = locate(
                 _locate_text(msg),
                 self._resolver,
-                hint=msg.address_hint or address_hint(msg.text),
+                hint=msg.address_hint or self._address_in(msg.text),
                 reported=self._reported(msg),
             )
             source, model = ResultSource.RULES, RULES_VERSION
@@ -325,6 +337,8 @@ class ExtractionService:
                 "contact_lost": rules.contact_lost,
                 "is_reshare": rules.is_reshare,
                 "partly_safe": rules.partly_safe,
+                "sheltering_upstairs": rules.sheltering_upstairs,
+                "landslide_signs": rules.landslide_signs,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
@@ -389,7 +403,7 @@ class ExtractionService:
         loc = locate(
             _locate_text(msg),
             self._resolver,
-            hint=msg.address_hint or address_hint(msg.text),
+            hint=msg.address_hint or self._address_in(msg.text),
             reported=self._reported(msg),
         )
         return ExtractedRequest(
@@ -405,6 +419,8 @@ class ExtractionService:
             says_already_safe=rules.says_already_safe
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
             partly_safe=rules.partly_safe,
+            sheltering_upstairs=rules.sheltering_upstairs,
+            landslide_signs=rules.landslide_signs,
             asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,
@@ -438,8 +454,14 @@ class ExtractionService:
         why = f"degraded: tin dài {size} ký tự, quá ngưỡng {limit} cho đám mây; không có mô hình cục bộ: dùng bộ quy tắc"
         return None, ROUTE_RULES, why
 
-    def _llm_fields(self, msg: RawMessage, mode: OperatingMode) -> _ModelRun:
+    def _llm_fields(self, msg: RawMessage, mode: OperatingMode, *, local_only: bool) -> _ModelRun:
         client, route, why = self._route(msg, mode)
+        if local_only and client is not None and client.cloud:
+            route = ROUTE_RULES if route else ""
+            local = self._local
+            if local is None or local.cloud:
+                return _ModelRun(error="tin thoại không đánh dấu tổng hợp: không gửi ra ngoài", route=route)
+            client, route = local, ROUTE_LOCAL if route else ""
         if client is None:
             return _ModelRun(error=why, route=route)
         return replace(self._call(client, msg, mode), route=route)

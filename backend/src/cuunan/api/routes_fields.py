@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from cuunan.api.deps import CenterDep, require
 from cuunan.domain.enums import Hazard, Vulnerable
+from cuunan.domain.models import RereadField
 from cuunan.domain.state_machine import Actor
 
 router = APIRouter(tags=["sua-truong"])
@@ -25,6 +26,11 @@ class EditFieldsIn(BaseModel):
         default=None, description="THAY cả danh sách nhóm dễ tổn thương"
     )
     hazards: list[Hazard] | None = Field(default=None, description="THAY cả danh sách loại nguy hiểm")
+    confirmed: list[RereadField] = Field(
+        default_factory=list,
+        max_length=5,
+        description='trường có cờ "đọc lại" mà người trực đã đọc lại với người gọi và thấy đúng (F20)',
+    )
     reason: str = Field(min_length=3, max_length=500)
 
 
@@ -43,4 +49,5 @@ def edit_fields(
         people_count=body.people_count,
         vulnerable=body.vulnerable,
         hazards=body.hazards,
+        confirmed=body.confirmed,
     )

@@ -340,7 +340,7 @@ treo bàn trực, mô hình tự thêm nhóm dễ tổn thương không có tron
 | Vào | `RawMessage` | `msg_id`, `channel`, `received_at`, `text` (đã che số), `contact_ref` | Đã có (F01): văn bản 1–4000 ký tự, thời điểm có múi giờ. F07 giả định số đã được che ở cổng tiếp nhận |
 | Ra | `ExtractedRequest` | mọi trường; `source` là `live`, `cached` hoặc `rules`; `model_version` | Đã có: ít nhất một nguy hiểm; số người 1–500; nạn nhân không thể vừa mắc kẹt vừa đã an toàn; thiếu vị trí hay liên lạc thì ghi vào trường còn thiếu; cấm trường lạ. Thêm GĐ0: hợp nhất theo chiều an toàn (FR-006). Thêm GĐ1: đoạn địa chỉ phải có căn cứ trong tin (FR-015) |
 | Ra | `Location` | `raw_text`, `commune_code`, `commune_name`, `old_admin_text`, `resolution` | Của F08: tọa độ ngoài lãnh thổ thì hỏi lại; có tọa độ thì độ phân giải không thể là "không rõ" |
-| Ra | `ProposedAction` | `action` = `GOI_LLM_DAM_MAY`, `payload.text` | POL-003 (F18): còn số điện thoại hay thư điện tử chưa che thì chặn. GĐ1 thêm: còn họ tên chưa che thì chặn |
+| Ra | `ProposedAction` | `action` = `GOI_LLM_DAM_MAY`, `payload.text` | POL-003 (F18): còn số điện thoại, thư điện tử hay dáng tên người chưa che thì chặn. GĐ1 thêm: còn họ tên chưa che thì chặn |
 | Ra | `DecisionLogEntry` | `action` là loại trích xuất (EXTRACT); phần nội dung không chứa văn bản tin | Đúng một bản ghi cho mỗi tin; không có văn bản tin hay số điện thoại |
 | Ra (GĐ1) | `FieldProvenance` (mới) | tên trường, giá trị, nguồn (quy tắc, mô hình, cả hai), cờ "chỉ do mô hình" | Mỗi trường của phiếu có đúng một mục |
 
@@ -466,13 +466,13 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 Đối chiếu bằng đọc mã và kiểm thử ở `backend/`, `eval/`, `web/` (giống hệt commit f79e2cc). Chưa chạy lại pytest vì máy
 phát triển thiếu bộ nhớ; trạng thái "Đạt" chỉ dùng khi đã đọc kiểm thử chứng minh. Ghi chú từ phiên rà soát ngày 10/12 (ngoài
 kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi `cached` cho cùng một tin; 21/21 ca bộ ca tiếp nhận ra `live` và
-18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 13 Đạt, 9 Một phần, 0 Chưa (đếm lại ngày 23/12).
+18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 15 Đạt, 7 Một phần, 0 Chưa (đếm lại ngày 24/12).
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F07-01 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached`; `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-02 | Một phần | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules`; `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T020: tin gõ trực tiếp trên laptop demo |
-| AC-F07-03 | Một phần | `backend/src/cuunan/service/center.py:214-216` (che số trước khi lưu); `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12-26` (chỉ số di động và thư điện tử); `backend/tests/test_extraction_service.py::test_cloud_llm_used_online_after_policy` chỉ đếm lời gọi; chưa che họ tên | T024, T027 |
+| AC-F07-03 | Đạt | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` (cập nhật 24/12, Claude, Minh chưa rà) | — |
 | AC-F07-04 | Một phần | `eval/cases/tiep-nhan.yaml` (21 ca); `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` chạy bằng quy tắc; `eval/grade.py:21-52` chỉ chấm đạt hoặc không; `backend/src/cuunan/replay/evaluate.py:133` đã tính F1 vi mô cho nhóm dễ tổn thương trên S1 (tập phát triển); chưa có F1 cho các trường khác và chưa có tập giữ riêng | T032, T033, T034, T036 |
 | AC-F07-05 | Đạt | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline`; mốc chỉ quy tắc ở research.md R-07 (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-06 | Đạt | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema`; `backend/tests/test_extraction_service.py::test_prompt_fingerprint_pinned` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -484,7 +484,7 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-12 | Một phần | `eval/results/2026-12-11-mo-hinh-cuc-bo.md`: `qwen3:1.7b`, 21/21 ca nhãn `live`, 16/21 ca đạt bộ chấm, danh sách 5 ca hỏng (cập nhật 23/12, Claude, Minh chưa rà) | T019: xác nhận lượt chạy là trên laptop demo |
 | AC-F07-13 | Đạt | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:170-172` | — |
 | AC-F07-14 | Đạt | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_phone_digits`; `backend/tests/test_llm_providers.py::test_unmasked_text_blocked_falls_back_to_rules`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F07-15 | Một phần | `backend/tests/test_llm_providers.py::test_openai_compatible_requires_synthetic_flag`; `backend/tests/test_llm_providers.py::test_openai_compatible_blocked_offline`; `backend/tests/test_llm_providers.py::test_cloud_parse_error_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T024, T027: che họ tên trước khi gửi |
+| AC-F07-15 | Đạt | `backend/tests/test_llm_providers.py::test_openai_compatible_requires_synthetic_flag`; `backend/tests/test_llm_providers.py::test_openai_compatible_blocked_offline`; `backend/tests/test_llm_providers.py::test_cloud_parse_error_falls_back_to_rules`; `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone` (cập nhật 24/12, Claude, Minh chưa rà) | — |
 | AC-F07-16 | Đạt | `backend/tests/test_llm_providers.py::test_non_local_endpoint_treated_as_foreign`; `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-17 | Một phần | Cập nhật 23/12: bộ tính và bộ sinh biến đổi có kiểm thử với đáp án biết trước: `backend/tests/test_field_f1.py::test_variant_gap_reported`, `backend/tests/test_field_f1.py::test_variants_are_deterministic`; chưa đo trên tập giữ riêng | T036 |
 | AC-F07-18 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review` | — |

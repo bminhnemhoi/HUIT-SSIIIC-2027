@@ -43,6 +43,13 @@ def coverage(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     return center.households.coverage_view(actor)
 
 
+@router.get("/api/households/check-requests", dependencies=[Depends(require("household.view", read=True))])
+def check_requests(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
+    """Đề nghị cử người kiểm tra đang chờ người chỉ huy, theo thứ tự rà soát. Đồng ý thì gọi
+    ``POST /api/households/{household_id}/check``: sự vụ kiểm tra vào luồng F14, cử đội vẫn chờ duyệt qua POL-004."""
+    return center.households.waiting_checks(actor)
+
+
 @router.get("/api/households/map", dependencies=[Depends(require("household.view", read=True))])
 def household_map(center: CenterDep, actor: ActorDep) -> dict[str, Any]:
     """Tầng hộ (F38 AC-F38-08, AC-F38-18): GeoJSON điểm của hộ trong vùng ngập, tô theo trạng thái; không danh tính."""
@@ -233,6 +240,7 @@ def check_request(
     body: CheckRequestIn | None = None,
 ) -> dict[str, Any]:
     """ "Đề nghị cử người kiểm tra": chỉ tạo đề nghị ``CHO_CHI_HUY``. Gọi lại khi đề nghị còn chờ thì trả đề nghị đó
-    (``created: false``). Không tạo sự vụ; người chỉ huy giao nhiệm vụ theo luồng F14 (POL-004)."""
+    (``created: false``). Không tạo sự vụ; người chỉ huy giao nhiệm vụ theo luồng F14 (POL-004). Hộ đã rõ tình trạng hoặc
+    đang có sự vụ mở: 409."""
     req, created = center.households.request_check(household_id, actor, (body.note if body else ""))
     return {**req.model_dump(mode="json"), "created": created}

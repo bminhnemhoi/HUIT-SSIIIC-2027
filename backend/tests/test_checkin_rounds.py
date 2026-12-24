@@ -200,6 +200,22 @@ def test_preview_polygon_area(center, checkin_template):
     assert p.recipients == ["A-1"]
 
 
+@pytest.mark.parametrize("area", [THON1, AreaSpec(kind="polygon", polygon=SQUARE)])
+def test_round_never_reaches_another_commune(center, checkin_template, area):
+    """ "Thôn 1" có ở nhiều xã, và vùng vẽ có thể lấn qua ranh giới: đợt của xã này chỉ nhắn hộ của xã này (F26 FR-012).
+    Hộ xã bên không nhận tin mang tên xã khác, và mã hộ của họ không hiện ở bản xem trước."""
+    neighbours = homes(2, prefix="K", commune_code="22240")
+    rid = opened(center, [*homes(3), *neighbours], area)
+    assert center.checkin.round(rid).commune_code == "22276"
+    pv = center.checkin.preview(rid)
+    assert pv.in_area == 3
+    assert not [hid for hid in pv.recipients if hid.startswith("K")]
+    [draft] = entries(center, "CHECKIN:DRAFT")
+    assert draft.payload["in_area"] == 3
+    _, queued = center.checkin.approve(rid, CMD)
+    assert queued == 3
+
+
 def test_draft_rejects_unknown_kind_and_empty_registry(center):
     """AC-F32-10 vế 2: loại sự kiện ngoài danh sách bị từ chối khi lưu nháp; sổ hộ trống thì không mở được đợt."""
     with pytest.raises(CheckInError, match="Chưa có sổ hộ") as empty:
@@ -462,6 +478,90 @@ def test_close_cancels_unsent_messages(settings, clock, checkin_template):
     assert len(real.sent) == 1
     counts = center.checkin.summary(rid)["counts"]
     assert (counts["da_gui"], counts["cho_gui"], counts["da_huy"]) == (1, 0, 3)
+
+
+@pytest.mark.parametrize("stop", ["dong_dot", "mat_mang"])
+def test_messages_stop_in_the_middle_of_a_pass(settings, clock, checkin_template, stop):
+    """AC-F32-21, AC-F32-19: người chỉ huy đóng đợt, hay hệ thống về OFFLINE, khi một lượt gửi đang chạy: các tin còn
+    lại của lượt đó không ra kênh thật nữa."""
+    center, _ = real_center(settings, clock)
+    go_online(center)
+
+    class Stopping(RealConnector):
+        def send(self, msg: CheckInMessage) -> bool:
+            if len(self.sent) == 1:  # tin thứ hai đang ở bộ nối thì người chỉ huy bấm
+                if stop == "dong_dot":
+                    center.checkin.close(rid, CMD)
+                else:
+                    req = ModeChangeRequest(
+                        from_mode=center.mode, to_mode=OperatingMode.OFFLINE, reason="Mất mạng"
+                    )
+                    center.modes.change(req, CMD)
+            return super().send(msg)
+
+    real = Stopping()
+    center.checkin.register_connector(real)
+    rid = opened(center, homes(5))
+    center.checkin.approve(rid, CMD)
+    center.checkin.pump()
+    assert len(real.sent) == 2
+    left = "da_huy" if stop == "dong_dot" else "cho_gui"
+    assert sorted(i.status for i in center.checkin.outbox(rid)) == sorted([left] * 3 + ["da_gui"] * 2)
+    if stop == "mat_mang":
+        go_online(center)
+        assert center.checkin.pump() == 3
+        assert len(set(real.sent)) == len(real.sent) == 5
+
+
+def test_round_cut_off_before_any_delivery_can_still_be_cancelled(settings, clock, checkin_template):
+    """Mất mạng ngay ở tin đầu: chưa tin nào giao, nên người chỉ huy vẫn hủy được đợt (AC-F32-21)."""
+    center, _ = real_center(settings, clock)
+    go_online(center)
+
+    class Dropping(RealConnector):
+        def send(self, msg: CheckInMessage) -> bool:
+            req = ModeChangeRequest(from_mode=center.mode, to_mode=OperatingMode.OFFLINE, reason="Mất mạng")
+            center.modes.change(req, CMD)
+            return False
+
+    center.checkin.register_connector(Dropping())
+    rid = opened(center, homes(3))
+    center.checkin.approve(rid, CMD)
+    assert center.checkin.pump() == 0
+    assert center.checkin.cancel(rid, "mất mạng", CMD).state == "da_huy"
+
+
+def test_refused_message_of_a_closed_round_is_not_queued_again(settings, clock, checkin_template):
+    """Kênh từ chối một tin đúng lúc đợt vừa đóng: tin đó ở "đã hủy", không quay lại hàng chờ của một đợt đã đóng."""
+    center, _ = real_center(settings, clock)
+    go_online(center)
+
+    class Refusing(RealConnector):
+        def send(self, msg: CheckInMessage) -> bool:
+            if self.sent:
+                center.checkin.close(rid, CMD)
+                return False
+            return super().send(msg)
+
+    center.checkin.register_connector(Refusing())
+    rid = opened(center, homes(2))
+    center.checkin.approve(rid, CMD)
+    center.checkin.pump()
+    assert sorted(i.status for i in center.checkin.outbox(rid)) == ["da_gui", "da_huy"]
+    assert center.checkin.counts(rid)["cho_gui"] == 0
+
+
+def test_hamlets_of_two_communes_need_two_rounds(center, checkin_template):
+    """Một đợt chỉ nhắn hộ của một xã. Chọn cả thôn của xã bên thì báo ngay lúc soạn: im lặng bỏ qua thôn đó là không ai
+    hỏi thăm các hộ ấy mà người trực tưởng đã hỏi."""
+    center.households.load([*homes(3), *homes(2, thon="Thôn 9", prefix="K", commune_code="22285")])
+    both = AreaSpec(kind="thon", thon=["Thôn 1", "Thôn 9"])
+    with pytest.raises(CheckInError) as refused:
+        center.checkin.draft(both, "mua_lu", 60, TRUC_ACTOR)
+    assert (refused.value.code, refused.value.status_code) == ("CHECKIN:VUNG", 400)
+    assert "Thôn 9" in str(refused.value)
+    assert "Thôn 1" not in str(refused.value)
+    assert center.checkin.rounds() == []
 
 
 def test_summary_after_close(center, clock, checkin_template):

@@ -401,12 +401,9 @@ class AdminResolver:
             or reading.after_a_place(base)
         )
 
-    def _gazetteer_match(self, reading: Reading) -> tuple[AdminMatch | None, float]:
-        """Xã khớp nhất trong danh bạ và mức điểm mà ứng viên của thư viện phải vượt.
-
-        Hòa điểm giữa hai xã ("Tân Thành, Lâm Đồng": tên xã mới, cũng là tên một xã cũ cách đó 114 km) thì trả ``None``
-        kèm mức điểm của trận hòa: thư viện chọn một trong hai mà không có thêm bằng chứng, nên không được quyền phá hòa.
-        """
+    def _named(self, reading: Reading) -> list[tuple[str, AdminMatch]]:
+        """Mọi mục danh bạ có tên trong câu, kèm tên trơn đã khớp, khớp nhất đứng trước. Một xã mới có thể có hai mục (tên
+        cũ và tên mới), một tên có thể thuộc hai xã."""
         hits: list[_Hit] = []
         for pl in self._places:
             needle = next((n for n in pl.needles if pl.accepts(n, reading)), None)
@@ -419,7 +416,7 @@ class AdminResolver:
         ]
         named = [h.place for h in hits]
         hits = [h for h in hits if h.typed or not self._means_district(h.place.base, reading, named)]
-        best: dict[str, AdminMatch] = {}
+        out: list[tuple[str, AdminMatch]] = []
         for h in _drop_nested(hits, reading):
             pl = h.place
             score = (
@@ -431,10 +428,29 @@ class AdminResolver:
                 - h.contradicted(reading)
                 - DOUBT_PENALTY * h.doubtful(reading)
             )
-            code = pl.match.ward_code
-            if code not in best or score > best[code].score:
-                best[code] = replace(pl.match, score=score)
-        ranked = sorted(best.values(), key=lambda m: m.score, reverse=True)
+            out.append((pl.base, replace(pl.match, score=score)))
+        return sorted(out, key=lambda named: named[1].score, reverse=True)
+
+    def communes_named(self, text: str) -> list[tuple[str, AdminMatch]]:
+        """(tên trơn đã gấp, xã) của mọi xã mà tin nêu tên, khớp nhất đứng trước."""
+        reading = read(
+            self._respell(text),
+            districts=self._districts,
+            provinces=self._province_names,
+            gone=self._gone_provinces,
+        )
+        return [(base, m) for base, m in self._named(reading) if m.score >= 2]
+
+    def _gazetteer_match(self, reading: Reading) -> tuple[AdminMatch | None, float]:
+        """Xã khớp nhất trong danh bạ và mức điểm mà ứng viên của thư viện phải vượt.
+
+        Hòa điểm giữa hai xã ("Tân Thành, Lâm Đồng": tên xã mới, cũng là tên một xã cũ cách đó 114 km) thì trả ``None``
+        kèm mức điểm của trận hòa: thư viện chọn một trong hai mà không có thêm bằng chứng, nên không được quyền phá hòa.
+        """
+        best: dict[str, AdminMatch] = {}
+        for _, match in self._named(reading):
+            best.setdefault(match.ward_code, match)
+        ranked = list(best.values())
         if not ranked:
             return None, 0.0
         if len(ranked) > 1 and ranked[0].score == ranked[1].score:

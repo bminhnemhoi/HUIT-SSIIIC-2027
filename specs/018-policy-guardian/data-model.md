@@ -142,7 +142,7 @@ Luật sửa ở GĐ2+ (User Story 7, nâng phiên bản bộ luật một lần
 
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
-| `action_id` | str | băm của (loại hành động, `incident_id`, `template_id` hoặc `format`, mã người yêu cầu): khóa chống lặp |
+| `action_id` | str | băm của (loại hành động, `incident_id`, `template_id` hoặc `format`, mã người yêu cầu, mã phiếu của người nhận nếu là tin gửi dân): khóa chống lặp |
 | `action` | `ProposedAction` | hành động gốc |
 | `rules` | list `PolicyVerdict` | các kết luận HOI_NGUOI |
 | `requested_at` | datetime | đồng hồ hệ thống |

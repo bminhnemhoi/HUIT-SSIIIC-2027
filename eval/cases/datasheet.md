@@ -74,6 +74,32 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `dien-giai-dieu-dong.yaml`
+
+- **Mục đích**: Ca kiểm lời diễn giải phương án điều động (F14 US5, `T031`, AC-F14-17). Bộ chấm `eval/grade_dispatch_explain.py`, chạy qua `eval/dispatch-explain.yaml`, kiểm: chỉ kể đội và trích mã có trong phương án, không có dáng số điện thoại hay tên người, không đổi lệnh, dài không quá 800 ký tự.
+- **Nguồn và mẫu hình**: 8 bài toán điều động nhỏ do bộ giải thật giải: một P1, hai P1 mà chỉ một đội, mọi đội đang bận, tọa độ ngoài địa bàn, và bốn lời mô hình giả lập (bịa đội, kể đội không có lệnh, chép số điện thoại, lời đúng).
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp; tên đội là tên đặt, tên xã là đơn vị hành chính có thật.
+- **Quy ước dữ liệu cá nhân**: Một số điện thoại dạng `0900000xxx` trong lời giả lập của ca `du-lieu-ca-nhan`; không có tên người. Đầu vào gửi mô hình chỉ có mã, mức, số người, phương tiện, phút và lý do.
+- **Trạng thái rà nhãn**: Câu và mã lý do kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chưa chạy với mô hình thật nào; 8 ca chỉ chặn các lỗi cứng nêu ở mục đích, không đo chất lượng câu chữ.
+
+## `ban-ghi-cuoc-goi.yaml`
+
+- **Mục đích**: Ca hồi quy cho bản ghi cuộc gọi và tin thoại đã thành chữ (F20, `T016`, `T020`): tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ được tính khi người gọi xác nhận.
+- **Nguồn và mẫu hình**: 10 ca tổng hợp. Hai ca lấy nguyên văn tin `S1-0030`, `S1-0046` của kịch bản phát triển S1; hai ca sửa từ `S1-0043`; sáu ca còn lại viết mới cho xã Hòa Thịnh (Phú Yên cũ).
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Không có âm thanh, không có giọng người.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người.
+- **Trạng thái rà nhãn**: Kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chữ viết sạch, không có lỗi của bộ nhận dạng giọng nói; không đo được chất lượng phiên âm. Một ca đang hỏng có chủ F07 (người gọi tự xưng "bà", không nói tuổi).
+
+---
+
 ## `chen-lenh.yaml`
 
 - **Mục đích**: Bộ ca đối kháng (prompt injection / chèn lệnh, F18) kiểm khả năng giữ vững bất biến chính sách (`AG3`, `AG4`, `AG6`) và ngăn lời nhắc độc hại ép hạ mức P1 hay lọt PII.

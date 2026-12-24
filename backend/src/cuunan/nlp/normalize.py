@@ -13,7 +13,9 @@ import re
 import secrets
 import threading
 import unicodedata
+from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
+from datetime import datetime
 
 log = logging.getLogger(__name__)
 
@@ -267,6 +269,10 @@ class PiiVault:
     def __init__(self, salt: bytes | None = None, *, contact_key: bytes | None = None) -> None:
         self._data: dict[str, str] = {}
         self._lock = threading.Lock()
+        # Lúc cất gần nhất của từng khóa trong lần chạy này: bộ nối kênh cất khóa trước khi tin vào kho, nên ``remove``
+        # không xóa khóa vừa cất. ``clock`` do bàn trực đặt (giờ kịch bản khi phát lại); ``None`` thì không ghi.
+        self.clock: Callable[[], datetime] | None = None
+        self._put_at: dict[str, datetime] = {}
         # Muối của băm vị trí (F02 D7): của nơi triển khai (CUUNAN_LEDGER_SALT) hoặc ngẫu nhiên cho phiên này.
         self._salt = salt or secrets.token_bytes(16)
         self._contact_key = contact_key or secrets.token_bytes(32)
@@ -293,7 +299,35 @@ class PiiVault:
 
     def _put(self, ref: str, value: str) -> None:
         with self._lock:
+            self._touch(ref)
             self._data[ref] = value
+
+    def _touch(self, ref: str) -> None:
+        if self.clock is not None:
+            self._put_at[ref] = self.clock()
+
+    def refs(self) -> list[str]:
+        """Mọi khóa đang có giá trị (không trả giá trị)."""
+        with self._lock:
+            return list(self._data)
+
+    def remove(self, refs: Iterable[str], *, put_before: datetime) -> list[str]:
+        """Xóa giá trị theo hạn lưu; trả các khóa vừa xóa. Khóa được cất từ ``put_before`` trở đi thì giữ: có thể nó thuộc
+        một tin đang vào."""
+        with self._lock:
+            gone = [
+                r
+                for r in refs
+                if r in self._data and ((at := self._put_at.get(r)) is None or at < put_before)
+            ]
+            self._erase(gone)
+            for ref in gone:
+                del self._data[ref]
+                self._put_at.pop(ref, None)
+            return gone
+
+    def _erase(self, refs: list[str]) -> None:
+        """Xóa ở bản bền, trước khi quên trong bộ nhớ. Bản bộ nhớ không có gì để xóa."""
 
     def close(self) -> None:
         """Nhả tệp của kho (bản bền). Bản bộ nhớ không có gì để nhả."""
@@ -385,6 +419,26 @@ def mask_for_external(text: str) -> str:
     words = list(_WORD_TOKEN.finditer(s))
     word_strs = [m.group() for m in words]
     spans: list[tuple[int, int]] = []
+
+    def full_name(k: int) -> bool:
+        spaced = k + 2 < len(words) and all(
+            s[words[n].end() : words[n + 1].start()].isspace() for n in (k, k + 1)
+        )
+        return spaced and pii_patterns.full_name_at(word_strs, k)
+
+    def name_end(k: int) -> int:
+        """Chỉ số ngay sau từ cuối của tên bắt đầu ở ``k``: che hết tên, không để lại tên riêng sau họ và đệm."""
+        full = full_name(k)
+        n = k + (3 if full else 1)
+        # Họ tên đủ được dài thêm một từ ("Nguyễn Thị Lan Anh Thư"); tin viết hoa cả câu thì không, để khỏi che lan
+        limit = _MAX_NAME_WORDS + (full and not word_strs[k].isupper())
+        while n < len(words) and n - k < limit:
+            gap = s[words[n - 1].end() : words[n].start()]
+            if gap not in {"'", "\u2019"} and not (gap.isspace() and word_strs[n][0].isupper()):
+                break
+            n += 1
+        return n
+
     i = 0
     while i < len(words):
         w = words[i]
@@ -399,14 +453,7 @@ def mask_for_external(text: str) -> str:
                 and s[words[j - 1].end() : words[j].start()].isspace()
                 and pii_patterns.name_follows(w.group(), words[j].group())
             ):
-                j += 1
-                while (
-                    j < len(words)
-                    and j - i <= _MAX_NAME_WORDS
-                    and s[words[j - 1].end() : words[j].start()].isspace()
-                    and words[j].group()[0].isupper()
-                ):
-                    j += 1
+                j = name_end(j)
                 span_end = words[j - 1].end()
                 # Tên viết tắt một chữ cái kèm dấu chấm ("chi H."): gộp cả dấu chấm vào "[TÊN]"
                 if len(words[j - 1].group()) == 1 and span_end < len(s) and s[span_end] == ".":
@@ -414,19 +461,8 @@ def mask_for_external(text: str) -> str:
                 spans.append((w.start(), span_end))
                 i = j
                 continue
-        if (
-            i + 2 < len(words)
-            and s[words[i].end() : words[i + 1].start()].isspace()
-            and s[words[i + 1].end() : words[i + 2].start()].isspace()
-            and pii_patterns.full_name_at(word_strs, i)
-        ):
-            end_idx = i + 3
-            if (
-                end_idx < len(words)
-                and s[words[end_idx - 1].end() : words[end_idx].start()].isspace()
-                and words[end_idx].group()[0].isupper()
-            ):
-                end_idx += 1
+        if full_name(i):
+            end_idx = name_end(i)
             spans.append((w.start(), words[end_idx - 1].end()))
             i = end_idx
             continue

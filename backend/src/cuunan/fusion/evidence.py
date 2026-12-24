@@ -26,6 +26,7 @@ from cuunan.domain.models import (
 )
 from cuunan.fusion.rain import RainCache, RainReading
 from cuunan.fusion.sources import (
+    RECORDED_BY_VI,
     RELATIVE_ONLY_CAP,
     count_observers,
     tally_sources,
@@ -321,7 +322,7 @@ def _observed_source(zone: FloodZone, layer_version: str) -> str:
     if zone.provider:
         parts.append(zone.provider)
     if zone.captured_at is not None:
-        parts.append(f"ảnh {zone.captured_at:%d/%m/%Y %H:%M}")
+        parts.append(f"ảnh {zone.captured_at.astimezone(VN_TZ):%d/%m/%Y %H:%M}")
     return ", ".join(parts) + f" [{layer_version}]"
 
 
@@ -346,7 +347,7 @@ def on_site_evidence(who_role: str, by: str, note: str, at: datetime) -> Evidenc
         type=EvidenceType.DOI_HIEN_TRUONG if who_role == "doi_cuu_ho" else EvidenceType.NGUOI_TAI_CHO,
         detail=f"{'Báo cáo hiện trường' if who_role == 'doi_cuu_ho' else 'Xác nhận tại chỗ'} của {role}"
         + (f": {note}" if note else ""),
-        source=f"{role} (ghi bởi {by})",
+        source=f"{role}{RECORDED_BY_VI}{by})",
         at=at,
     )
 

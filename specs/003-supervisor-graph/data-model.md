@@ -12,7 +12,7 @@ thuộc F01.
 | `item_id` | `str` | Duy nhất |
 | `msg_id` | `str` | Tin gốc đã che số |
 | `incident_id` | `str \| None` | Có khi sự vụ đã dựng từ bộ quy tắc |
-| `reason` | `Literal["sai_cau_truc", "sai_nghia", "het_thoi_gian", "loi_mo_hinh", "diem_luu_hong"]` | |
+| `reason` | `Literal["sai_cau_truc", "sai_nghia", "het_thoi_gian", "loi_mo_hinh", "diem_luu_hong", "chua_bat_nhan_dang", "khong_nghe_ra", "tin_thoai_qua_lon", "khong_co_am_thanh"]` | Bốn lý do cuối là của tin thoại (F20 AC-F20-10), `attempts = 0` |
 | `reason_vi` | `str` | Câu tiếng Việt ngắn, ví dụ "Mô hình trả sai cấu trúc 3 lần; đã dùng bộ quy tắc" |
 | `attempts` | `int` | 0 đến 2; số lần thử lại đã làm |
 | `priority_at_flag` | `str \| None` | Mức của sự vụ lúc thêm; `P1` thì sự vụ giữ chỗ ở hàng P1 |

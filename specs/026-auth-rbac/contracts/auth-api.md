@@ -46,10 +46,15 @@ hoặc hết hạn thì 403 `{"detail": "Cần xác thực lại trước khi du
 | 403 | sai vai | `{"detail": "Cần vai Người chỉ huy để duyệt phương án điều động", "op": "plan.decide"}` |
 | 403 | ngoài phạm vi đội hoặc xã | `{"detail": "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách", "op": "..."}` |
 
+Luồng `GET /api/events` cũng theo bảng này lúc mở. Trong lúc luồng chạy, máy chủ hỏi lại phiên ở mỗi chu kỳ đọc và đóng
+luồng khi phiên hết dùng được (đăng xuất, hết hạn); lần nối lại nhận 401. Trình duyệt mở luồng kèm cookie
+(`withCredentials`). Bổ sung 24/12/2026 (F12 T059).
+
 Thông báo không nêu dữ liệu của sự vụ, không nêu tên người khác, không nêu chi tiết nội bộ (tên hàm, vết lỗi).
 
 ## Điểm vào công khai
 
-`GET /health`, `GET /api/meta`, `GET /api/reference/flood-zones`, `POST /api/messages`, `GET /api/tickets/{code}`,
+`GET /health`, `GET /api/meta`, `GET /api/reference/flood-zones`, `POST /api/messages`,
+`POST /api/messages/audio` (F20, 24/12/2026), `GET /api/tickets/{code}`,
 `POST /api/auth/login`, `GET /docs`, `GET /openapi.json`. `GET /api/tickets/{code}` chỉ trả mã phiếu, trạng thái hiển thị
 cho người dân và giờ cập nhật; không số điện thoại, họ tên, tọa độ.
