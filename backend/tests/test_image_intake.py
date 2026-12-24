@@ -183,6 +183,64 @@ def test_life_signal_only_in_image_flags_top_of_review(img_settings, clock):
     ) == before
 
 
+class ActsWhileDescribing(FakeVisionClient):
+    """Người trực thao tác đúng lúc mô hình đang mô tả ảnh (khóa kho đang nhả)."""
+
+    act = staticmethod(lambda: None)
+
+    def describe(self, image_bytes: bytes, mime: str) -> VisionFields:
+        self.act()
+        return super().describe(image_bytes, mime)
+
+
+ELSEWHERE = "Nhà tôi ở thôn Phú Lễ xã Hòa Thành thị xã Đông Hòa Phú Yên, nước đang lên ngoài sân."
+LIFE = ImageFlagKind.DAU_HIEU_TINH_MANG_TRONG_ANH
+
+
+def _shown(center: CommandCenter, incident_id: str) -> tuple[int, list[ImageFlagKind], int]:
+    """(cờ đang mở ở hàng đợi, cờ ở chi tiết sự vụ, bằng chứng ảnh) của sự vụ."""
+    kinds = [f["kind"] for row in center.images.view(incident_id) for f in row["flags"]]
+    photos = [e for e in center.incident(incident_id).evidence if e.type == EvidenceType.ANH]
+    return center.images.counts(incident_id)[1], kinds, len(photos)
+
+
+@pytest.mark.parametrize("when", ["while_described", "after"])
+def test_life_signal_follows_the_message_into_the_merged_incident(img_settings, clock, operator, when):
+    """AC-F21-05: dấu hiệu tính mạng trong ảnh phải hiện ở sự vụ đang xử lý, không nằm lại ở sự vụ đã gộp đi."""
+    client = ActsWhileDescribing([roof(people_visible=3)])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    kept = center.ingest(ELSEWHERE, Channel.ZALO).incident_id
+
+    def merge() -> None:
+        [other] = [i for i in center.store.incidents if i != kept]
+        center.merge_incidents(kept, other, "cùng một nhà", operator)
+
+    if when == "while_described":
+        client.act = merge
+    r = center.ingest(NO_TRAPPED, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    if when == "after":
+        merge()
+    assert center.store.msg_to_incident[r.msg_id] == kept
+    assert _shown(center, kept) == (1, [LIFE.value], 1)
+    assert [f.incident_id for f in center.images.flags()] == [kept]
+
+
+def test_life_signal_follows_the_message_when_it_is_split_off(img_settings, clock, operator):
+    client = ActsWhileDescribing([roof(people_visible=3)])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    first = center.ingest(NO_TRAPPED, Channel.ZALO, phone="0900000123")
+    client.act = lambda: center.split_report(
+        first.incident_id, list(center.store.messages)[-1], "hai nhà khác nhau", operator
+    )
+    r = center.ingest(
+        NO_TRAPPED, Channel.ZALO, phone="0900000123", images=[ImageUpload("image/jpeg", jpeg_b64())]
+    )
+    new = center.store.msg_to_incident[r.msg_id]
+    assert new != first.incident_id
+    assert _shown(center, new) == (1, [LIFE.value], 1)
+    assert _shown(center, first.incident_id) == (0, [], 0)
+
+
 def test_invalid_observation_retried_twice_then_needs_review(img_settings, clock):
     center, client = make(
         img_settings,
