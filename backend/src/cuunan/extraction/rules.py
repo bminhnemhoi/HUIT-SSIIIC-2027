@@ -658,6 +658,41 @@ _IN_WATER_FOR_HOURS = re.compile(
 # "kê đồ lên nóc tủ": đồ đạc, không phải người
 _LIFTED_THINGS = re.compile(r"\b(ke|chat|don|cat|khieng)( \w+){0,4} (len|tren) noc tu\b")
 _ON_FURNITURE = re.compile(r"\b(dung|ngoi|leo) (het )?(len|tren) (giuong|ban|tu|noc tu)\b")
+# Chỗ đứng cuối cùng: trần nhà, cột điện giữa vùng nước; đứng trên bàn, tủ khi nước còn lên hay nhà không có gác. "treo
+# quạt lên trần" cùng dạng gấp với "trèo", "nước leo lên tràn vào nhà" cùng dạng gấp với "trần"
+_LAST_STAND = _rx(
+    r"\b(ngoi|dung|leo|chui|tron|tru|nam)( \w+){0,2} (tren|len) tran\b(?! (duong|ra|vo|vao|qua|bo|lan))",
+    r"\b(ngoi|dung|leo|chui|tru|du|bam|om)( \w+){0,2} (tren|len|vao) (cot|tru) dien\b(?! (de |ma )?(sua|noi|keo|go))",
+    r"\b(du|bam|om) (chat )?(cot|tru) dien\b",
+)
+_CLIMBED_TO_CEILING = re.compile(r"\btrèo(?:\s+\w+){0,2}\s+(?:lên|trên)\s+(?:trần|(?:cột|trụ)\s+điện)\b")
+_WATER = re.compile(r"\b(nuoc|lu|ngap|lut)\b")
+_FAST_WATER = re.compile(
+    r"\b(nuoc|dong)( \w+){0,2} xiet\b"
+)  # chỉ tính khi đã có người kẹt: "đường nước xiết, đừng qua"
+_STANDING_ON = re.compile(r"\b(dung|leo)( het)? (len|tren) (ban|tu|noc tu)\b|\bdung( het)? tren giuong\b")
+_NO_UPSTAIRS = re.compile(r"\bkhong( co| con)? (gac|lau|tang)\b")
+_WINDOW_DEEP = re.compile(
+    r"\b(nuoc|ngap)( (?!(chua|khong|cach)\b)\w+){0,4} (toi|den|ngang|qua)( \w+)? (cua so|bung|nguc|giuong|ban)\b"
+)
+# Ghe, bè đang trôi mà có người trên đó. "bàn ghế trôi", "bé", "bè lục bình" không phải ghe chở người
+_ADRIFT = re.compile(
+    r"(?<!bàn )(?<!ban )\b(?:ghe|xuồng|thuyền|thuyen|đò|bè(?!\s+lục)|nhà\s+bè|nha\s+be|nhà\s+nổi|ca\s*nô|ca\s*no|phà|thúng)"
+    r"(?:\s+\w+){0,5}\s+(?:trôi|troi)\b"
+)
+_ON_IT = re.compile(
+    r"\btren (ghe|xuong|thuyen|do|be|nha be|nha noi|ca no|pha|thung)( \w+){0,2} (\d+|hai|ba|bon|nam|may|nguoi)\b"
+    r"|(?<!nha )(?<!nha em )(?<!nha toi )(?<!nha tui )(?<!nha minh )\b(co|cho|con) (\d+|hai|ba|bon|nam|may) (nguoi|chau|em|dua|hanh khach)\b"
+)
+# Đất đá ập vào nhà (không có chữ "sạt lở") mà còn người bên trong
+_SLID_INTO_HOUSE = re.compile(
+    r"\b(?:đất|núi|đồi|đá|bùn)(?:\s+\w+){0,4}\s+(?:ập|tràn|đổ|trùm|phủ|ụp)(?:\s+\w+)?\s+(?:xuống|vào|vô|lên)(?:\s+\w+)?\s+(?:nhà|bếp|phòng)\b"
+    r"|\b(?:dat|nui|doi|bun)(?: \w+){0,4} ap(?: \w+)? (?:xuong|vao|vo)(?: \w+)? (?:nha|bep|phong)\b"
+)
+_STILL_INSIDE = re.compile(
+    rf"{_PERSON}( (toi|em|tui|minh|nho|noi|ngoai))*( (van|dang|con))+( (o|nam|ket))?( ben)? trong\b"
+    r"|\btrong( nha)?( van)? (con|co) (\d+|hai|ba|bon|nam|may)? ?(nguoi|chau|em|dua)\b"
+)
 # "leo không nổi", "không leo gác được": có gác cũng không lên được
 _CANNOT_CLIMB = re.compile(
     r"\bkhong (leo|treo)( \w+){0,3} (duoc|noi)\b|\b(leo|treo)( \w+){0,2} khong (duoc|noi|kip)\b"
@@ -767,6 +802,12 @@ def _nfc_lower(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text)).lower()
 
 
+def _at_last_stand(t: str, orig: str) -> bool:
+    if "tràn" in orig and "trần" not in orig:
+        t = t.replace(" tran", " qqq")
+    return bool(_LAST_STAND.search(t) or _CLIMBED_TO_CEILING.search(orig))
+
+
 def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     """Dấu hiệu nguy hiểm và nhóm dễ tổn thương của một đoạn tin (cả tin hoặc một vế).
 
@@ -790,6 +831,20 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         or (Hazard.NUOC_DANG in hazards and _NO_REFUGE.search(t_hz))
     ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if (
+        (_WATER.search(t_hz) and _at_last_stand(t_hz, orig))
+        or (
+            _STANDING_ON.search(t_hz)
+            and Hazard.NUOC_DANG in hazards
+            and _water_trend(t_hz) == WaterTrend.DANG_LEN
+        )
+        or (Hazard.MAC_KET in hazards and _FAST_WATER.search(t_hz))
+        or (_NO_UPSTAIRS.search(t_hz) and _WINDOW_DEEP.search(t_hz))
+        or (_ADRIFT.search(orig) and _ON_IT.search(t_hz) and not _NOBODY_ABOARD.search(t_hz))
+    ):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if _SLID_INTO_HOUSE.search(orig) and _STILL_INSIDE.search(t_hz):
+        _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
     collapsed = bool(_COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)))
     slide = bool(_LANDSLIDE.search(t_hz))
     if collapsed:

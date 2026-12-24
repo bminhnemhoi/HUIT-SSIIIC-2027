@@ -554,3 +554,52 @@ def test_family_upstairs_in_a_flooded_house_is_p2(center, text):
 )
 def test_upstairs_words_that_are_not_a_family_cut_off(center, text):
     assert center.ingest(f"{text}, xã Hòa Thịnh", Channel.SMS, phone="0900000362").priority == "P3"
+
+
+# ---- chỗ đứng cuối cùng, thuyền trôi còn người, đất đá ập vào nhà còn người (dò thử lần hai 24/12)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "3 người đang ngồi trên trần nhà, nước sát chân",
+        "Cả nhà chui lên trần la phông, nước lên tới nơi",
+        "ca nha leo len tran nha roi, nuoc con len",
+        "Hai vợ chồng đứng trên tủ quần áo, nước còn lên",
+        "Tụi em đứng trên bàn, nước còn lên nữa",
+        "Đang đứng trên bàn thờ, nước còn lên",
+        "mấy anh em đang đu trên cột điện, nước xiết",
+        "mấy anh công nhân bám trụ điện, nước chảy xiết",
+        "Nhà trệt không lầu, nước tới cửa sổ, mấy mẹ con đứng trên giường",
+        "Nhà cháu không có tầng, nước ngang cửa sổ rồi, hai bà cháu",
+        "Thuyền đứt dây trôi ra giữa sông, trên thuyền có 2 ông cháu",
+        "Nhà bè đứt neo trôi ra sông có 3 người",
+        "Đất sau nhà ập xuống bếp, vợ tôi còn ở trong",
+        "Đất đá tràn vào nhà, con tôi còn trong phòng",
+        "Núi đổ ập xuống nhà, bên trong còn 3 người",
+        "3 người bị kẹt giữa dòng nước chảy xiết",
+    ],
+)
+def test_last_place_to_stand_and_people_carried_or_buried_are_p1(center, text):
+    assert center.ingest(f"{text}, xã Hòa Thịnh", Channel.SMS, phone="0900000363").priority == "P1"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Đã treo quạt lên trần nhà, nước tới sân",
+        "Nước nhỏ giọt từ trần nhà xuống, nhà dột",
+        "Đặt đồ lên bàn thờ cho khỏi ướt, nước tới hiên, nước còn lên",
+        "Cột điện ngã ngoài đường, nước lên",
+        "Có anh thợ leo cột điện sửa đường dây rồi, cảm ơn",
+        "Đất đá tràn xuống đường, xe không qua được",
+        "Bè lục bình trôi đầy sông, nước lên",
+        "Nhà không có tầng nhưng nền cao, nước chưa vô",
+        "Thuyền trôi mất rồi, không có ai trên thuyền",
+        "Thuyền chở gạo trôi mất, nhà em cần hỗ trợ",
+        "Hồi tối đứng trên bàn, giờ nước rút hết rồi",
+        "Đội mình có 2 ca nô, nước chảy xiết quá chưa vô được, bà con ai cần thì gửi định vị",
+    ],
+)
+def test_words_like_a_last_refuge_are_not_p1(center, text):
+    assert center.ingest(f"{text}, xã Hòa Thịnh", Channel.SMS, phone="0900000364").priority != "P1"

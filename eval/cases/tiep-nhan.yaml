@@ -489,3 +489,22 @@
   vars:
     text: "Đã kê đồ đạc lên gác hết, nước mới tới sân, xã Hòa Thịnh"
     expect_priority: P3
+- description: "100 đu trên cột điện giữa dòng nước xiết"
+  vars:
+    text: "Mấy anh em đang đu trên cột điện, nước xiết, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+- description: "101 nhà bè trôi ra sông có người trên đó"
+  vars:
+    text: "Nhà bè đứt neo trôi ra sông có 3 người, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "102 đất ập vào nhà, người còn bên trong, không nói 'sạt lở'"
+  vars:
+    text: "Đất sau nhà ập xuống bếp, vợ tôi còn ở trong, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_hazards: [sat_lo]
+- description: "103 treo quạt lên trần nhà không phải người trú trên trần"
+  vars:
+    text: "Đã treo quạt lên trần nhà, nước tới sân, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
