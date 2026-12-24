@@ -842,3 +842,19 @@ def test_the_cap_series_continues_after_a_restart(start, commander):
     center._last_caps.clear()
     center.durable._restore_session(rows)
     assert center._last_caps == {"": first}
+
+
+def test_a_cleared_overdue_alert_stays_cleared_after_a_restart(start, clock, commander, team_lead):
+    """I4: P1 quay lại hàng chờ trước khi máy tắt thì bản mở sau vẫn cảnh báo quá hạn lần nữa."""
+    center = start()
+    r = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    assert center.tick() == [r.incident_id]
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    team = center.incident(r.incident_id).assigned_team_id
+    center.team_update(team, r.incident_id, "nhan", team_lead)
+    center.team_update(team, r.incident_id, "khong_tiep_can", team_lead, "nước chảy xiết")
+    center = start()
+    assert center.tick() == [r.incident_id]
+    assert center.tick() == []

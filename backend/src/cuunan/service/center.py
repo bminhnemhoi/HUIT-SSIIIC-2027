@@ -501,6 +501,8 @@ def make_degraded_local_client(s: Settings) -> LlmClient | None:
 
 # Sự vụ ở các trạng thái này vẫn là việc của đội mang assigned_team_id; còn việc thì đội chưa rảnh.
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
+# I4: từ đây P1 không còn chờ đội (``p1_overdue``), bàn trực gỡ nhãn quá hạn. Về lại hàng chờ là một lần chờ mới.
+_QUEUE_LEFT = frozenset({S.ASSIGNED, S.RESOLVED, S.REJECTED})
 _REVOKED_CARD_SHOWN = timedelta(hours=24)  # [Mục tiêu] F15 contracts/task-card-api.md mục 2
 _CONTACT_VALID = timedelta(minutes=5)  # [Mục tiêu] F15 data-model mục 5: giao diện bỏ số khỏi màn sau hạn này
 _TEAM_ACTION_RETRY_SECONDS = 3
@@ -1284,6 +1286,8 @@ class CommandCenter:
             )
         if inc.state in CLOSED:
             self.needs_review.close_for(inc)
+        if not _QUEUE_LEFT.isdisjoint(path):
+            self.store.alerts_sent.discard(inc.incident_id)  # quay lại hàng chờ thì cảnh báo quá hạn lần nữa
         if inc.state in (S.RESOLVED, S.REJECTED):
             # F38 US3, US4: hộ gắn với sự vụ đổi trạng thái theo cách sự vụ đóng (contracts/check-incident.md)
             self.households.on_incident_closed(inc.incident_id, actor)
@@ -6514,7 +6518,7 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ bất biến theo thời gian
     def tick(self) -> list[str]:
-        """I4 (P1 quá hạn → cảnh báo lên trên) và I5 (báo hộ lâu không xác nhận → STALE).
+        """I4 (P1 quá hạn → cảnh báo lên trên, một lần cho mỗi lần chờ đội) và I5 (báo hộ lâu không xác nhận → STALE).
 
         I5 chờ tới lượt sau khi còn tin đã nhận mà chưa ghi xong (đang trích xuất ngoài khóa): tin đó có thể là xác nhận
         mới của chính sự vụ, nên STALE và tin "còn nguy hiểm không" lúc này có thể sai. Hoãn I5 là hướng an toàn (sự vụ
