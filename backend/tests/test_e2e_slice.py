@@ -12,9 +12,10 @@ from typing import Any
 import pytest
 
 from cuunan.config import get_settings
+from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.skills import load_skill_table
 from cuunan.dispatch.solver import MAX_TASKS
-from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
+from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role, TeamStatus
 from cuunan.domain.state_machine import Actor
 from cuunan.fusion.reasons import ReasonCode
 from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
@@ -139,3 +140,36 @@ def test_gd0_slice_no_p1_stuck(three_runs):
     assert all(
         plan["unassigned_reasons"][i] == "THIEU_DOI" for i in p1_left
     )  # đội đủ kỹ năng đều đã kín việc
+
+    # P2 lấy chỗ của P1 bằng thứ tự ghé: đội nào cũng xong mọi P1 của nó rồi mới tới P2.
+    trips: dict[str, list[Priority | None]] = {}
+    for a in sorted(plan["assignments"], key=lambda a: a["eta_minutes"]):
+        trips.setdefault(a["team_id"], []).append(category(a["incident_id"]))
+    assert all(trip == sorted(trip, key=str) for trip in trips.values())
+
+    # P2 lấy chỗ của P1 qua một đội thứ ba (P1 này nhường đội cho P1 kia được, nhưng đội còn lại đã nhận P2): bỏ hết P2 ra
+    # rồi giải lại thì không P1 nào thêm được đội, và P1 nào cũng giữ đúng đội và giờ tới cũ. Đội đang giữ cho P1 chờ
+    # người xem lại vẫn bận ở cả hai lần giải.
+    [row] = [
+        e for e in center.ledger if e.action == "PLAN:DE_XUAT" and e.payload["plan_id"] == plan["plan_id"]
+    ]
+    kept = row.payload["held_for_review"].values()
+    urgent = [
+        iid for iid in [*(i for _, i, _ in orders), *plan["unassigned"]] if category(iid) == Priority.P1
+    ]
+    alone = plan_dispatch(
+        [center.incident(i).model_copy(update={"assigned_team_id": None}) for i in urgent],
+        [
+            t.model_copy(update={"status": TeamStatus.SAN_SANG})
+            for t in center.store.teams.values()
+            if t.team_id not in kept
+        ],
+        center.now(),
+        max_km=center.settings.dispatch_max_km,
+        skills=skills,
+    )
+    assert {a.incident_id: (a.team_id, a.eta_minutes) for a in alone.assignments} == {
+        a["incident_id"]: (a["team_id"], a["eta_minutes"])
+        for a in plan["assignments"]
+        if category(a["incident_id"]) == Priority.P1
+    }
