@@ -73,7 +73,7 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   - "nhà gần cầu có bà cụ ở một mình" và "gần cầu có ông cụ ở một mình", chưa rõ xã: tự gộp ở 0,786;
   - cặp chỉ chung xã và cùng có trẻ em bị gắn cờ; tin báo an toàn bị gắn cờ tới một thông báo cho cả vùng.
 - **Quyết định**:
-  - chỉ chung thôn hay mốc thì muốn gộp phải có thêm một điều khớp trong lời kể: cùng số người, cùng nhóm hiếm hơn trẻ em
+  - (điều kiện gộp ở gạch này đã thay bằng luật chặt hơn ở R2d) chỉ chung thôn hay mốc thì muốn gộp phải có thêm một điều khớp trong lời kể: cùng số người, cùng nhóm hiếm hơn trẻ em
     và người già, hoặc độ giống văn bản từ `SAME_STORY_SIM = 0,2` `[Mục tiêu]`. Không có thì gắn cờ;
   - chưa rõ hai tin cùng nơi thì mốc và quan hệ ("mẹ con") cũng không đủ để gộp; tuổi hay tên người thì đủ;
   - khi xét cờ, bỏ điểm của mốc nếu chưa rõ cùng nơi, và điểm của nhóm trẻ em, người già nếu không có gì riêng đi kèm;
@@ -85,20 +85,69 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
 - **Bị loại**: nhận thông báo cả vùng bằng cụm từ ("đội mình có", "bà con ai cần"): trên S1 nó nhận nhầm một hộ thật (S1-0046)
   là thông báo. Bỏ cờ báo tiếp khi tin đã được gộp: bớt một cờ sai ở S1 nhưng bỏ lỡ thêm một tin trùng ở S3.
 
-## R2d — Hai hộ cùng thôn bị gộp nhầm: mức nền trước khi sửa (24/12/2026)
+## R2d — Hai hộ cùng thôn bị gộp nhầm: số nhà, tên người, câu chữ giống nhau (24/12/2026)
 
-Tập đo: `eval/cases/cap-ho.yaml`, 103 cặp tin tổng hợp (52 cặp hai hộ, 51 cặp một hộ báo hai lần), nhãn đề xuất do AI, chưa
-rà, tập phát triển. Viết trước khi sửa luật. Lệnh, chạy trong `backend/`: `uv run --no-sync python ../eval/household_pairs.py`
-(OFFLINE, chỉ quy tắc, bộ quy tắc `rules-2026.12.24.2`, mã của commit `b1923219`).
+Nối tiếp R2c, phần của luan0217091310-gif (nhánh `feat/luan-f09-flag-rate`). R2c chặn hai nhà kể hai chuyện khác nhau và bớt cờ
+thừa. Mục này lo hai nhà kể chuyện GIỐNG nhau, là lúc một hộ biến mất khỏi hàng đợi.
 
-| Kết quả của luật cũ | Gộp | Gắn cờ | Hai sự vụ, không cờ |
+**Lỗi đã gặp.** Đo trước khi sửa trên `eval/cases/cap-ho.yaml` (52 cặp hai hộ, 51 cặp một hộ báo hai lần, tin tổng hợp, nhãn đề
+xuất do AI, chưa rà): 42 trên 52 cặp hai hộ bị tự gộp. 14 cặp chỉ khác số nhà, hẻm, lô, phòng hay tên đường; 12 cặp nêu hai
+người khác nhau ("ông Tư" và "ông Ba", "anh Minh" và "anh Thành"); 16 cặp chỉ tả cùng cảnh ngập.
+
+**Quyết định.**
+
+- Số nhà là khóa hộ (`fusion/house_number.py`): số nhà, hẻm, ngõ, kiệt, lô, phòng, kể cả ở ô địa chỉ. Hai số khác nhau, hoặc
+  cùng số mà khác tên đường, là mâu thuẫn mềm: hai sự vụ và một cờ, lý do nói rõ hai số nhà. Cùng số chỉ là bằng chứng khi còn
+  cùng thôn, cùng đường hay cùng xã.
+- Tên gọi trùng từ thường khi bỏ dấu ("Ba", "Minh", "Thành", "Chi") và tên theo thứ viết chữ thường ("ông tư") được nhận khi ngữ
+  pháp đủ rõ (`fusion/named_people.py`). Người chỉ được nhắc để chỉ đường ("sát nhà chị Hoa") không phải người của hộ đó.
+- Câu chữ giống nhau không còn là bằng chứng cùng hộ. Điều kiện "độ giống từ 0,2" của R2c được thay bằng luật sau. Hai số khác
+  nhau chỉ tự gộp khi có một điều riêng của hộ (cùng người, cùng số nhà, cùng tuổi, cùng nhóm hiếm hơn trẻ em và người già, hai
+  ghim cách nhau tối đa 100 m), một bài dài chép lại gần nguyên văn, cùng số người kèm cùng nhóm người, hoặc hai trong năm điều
+  yếu hơn: cùng mốc hay hẻm, cùng số người, cùng quan hệ, tuổi lệch tối đa 2 năm, câu chép lại. Không đủ thì gắn cờ.
+- Các luật còn lại của R2c giữ nguyên: mốc và quan hệ không đủ khi chưa rõ nơi, luật bỏ điểm chung khi xét cờ, tin báo tiếp chỉ
+  gắn với sự vụ kể về một hộ.
+- Cùng một số điện thoại (R3): nhà số 6 rồi nhà số 14 thành hai sự vụ kèm cờ. Tin nói rõ là sửa địa chỉ, và tin chỉ cho thêm số
+  nhà, vẫn cập nhật sự vụ cũ.
+- Tên thôn có chữ "Thành" ở cuối không còn bị cắt ("Phước Thành" từng còn "Phước" rồi khớp với "Phước Mỹ").
+
+**Số đo.** Ba cột cùng tập, cùng lệnh, chạy OFFLINE, chỉ quy tắc, bộ quy tắc `rules-2026.12.24.2`. Trước: `b1923219`. Chỉ R2c:
+`b1923219` với `dedup.py` của `21c93c4e`. Cả hai: `f502d4e8`. Lệnh, trong `backend/`:
+`uv run --no-sync python ../eval/household_pairs.py` (thêm `--same-phone`, `--cases ../eval/cases/<tệp>`) và
+`uv run --no-sync cuunan-replay --scenario <mã> --json`.
+
+| | Trước | Chỉ R2c | Cả hai |
 |---|---|---|---|
-| Hai hộ khác nhau (52 cặp) | **42 (gộp nhầm)** | 10 | 0 |
-| Một hộ báo hai lần (51 cặp) | 44 | 7 | 0 |
+| `cap-ho.yaml`: hai hộ bị gộp nhầm (52 cặp) | 42 | 42 | 3 |
+| `cap-ho.yaml`: một hộ gộp đúng (51 cặp), còn lại gắn cờ | 44 | 44 | 42 |
+| Cùng một số, 33 cặp nêu rõ hai nhà: nhập im lặng | 27 | 27 | 0 |
+| `cap-ho-kiem-2.yaml`, chạy một lần: hai hộ bị gộp nhầm (16 cặp) | 14 | 14 | 0 |
+| `cap-ho-kiem-2.yaml`: một hộ gộp đúng (14 cặp), còn lại gắn cờ | 11 | 11 | 8 |
+| `cap-ho-kiem.yaml`, tập đã thấy: hai hộ bị gộp nhầm (24 cặp) | 17 | 17 | 1 |
+| `cap-ho-kiem.yaml`: một hộ gộp đúng / gắn cờ / không cờ (20 cặp) | 8 / 10 / 2 | 7 / 11 / 2 | 9 / 9 / 2 |
+| S1: precision / recall gộp | 0,958 / 0,59 | 0,958 / 0,59 | 0,958 / 0,59 |
+| S1: sự vụ mang cờ; cặp cờ đúng / tổng | 25/59; 2/17 | 15/59; 2/11 | 15/59; 2/11 |
+| S1: recall P1 theo tin / theo sự vụ | 1,0 / 1,0 | 1,0 / 1,0 | 1,0 / 1,0 |
+| S3: precision / recall gộp | 0,929 / 0,232 | 0,929 / 0,232 | 0,929 / 0,232 |
+| S3: sự vụ mang cờ; cặp cờ đúng / tổng | 43/107; 23/28 | 40/107; 22/25 | 40/107; 22/25 |
+| S3: recall P1 theo tin / theo sự vụ | 1,0 / 0,741 | 1,0 / 0,741 | 1,0 / 0,741 |
 
-Trong 42 cặp gộp nhầm: 14 cặp chỉ khác số nhà, hẻm, lô, phòng hay tên đường; 12 cặp nêu hai người khác nhau ("ông Tư" và
-"ông Ba", "anh Minh" và "anh Thành", "nhà ông tư" gõ chữ thường); 16 cặp còn lại chỉ tả cảnh ngập ở cùng thôn, cùng mốc, cùng
-kiểu người thân. Với cùng một số điện thoại (`--same-phone`), luật cũ nhập im lặng 27 trên 33 cặp nêu rõ hai nhà khác nhau.
+Đảo thứ tự hai tin cho cùng kết quả ở cả ba tập khi hai số khác nhau.
+
+**Bị loại: so phần lời kể riêng.** Bản đầu bỏ tên nơi và một danh sách từ tả cảnh ngập rồi so phần còn lại. Trên tập phát triển nó
+cũng còn 3 cặp gộp nhầm, nhưng lần chạy đầu trên 44 cặp mới viết (`199c9d75`) nó gộp nhầm 8 trên 24. Bảy trong tám cặp là do vài từ
+thường sót lại ("vách", "rẫy", "vườn"): không liệt kê hết được từ mà nhà nào trong vùng ngập cũng nói. Vì vậy phần đó bị bỏ hẳn, và tập
+44 cặp từ đó là tập đã thấy.
+
+**Giới hạn.**
+
+- Ba cặp còn gộp nhầm: hai nhà trong một thôn cùng có mẹ 80 tuổi; cùng là ba má, hai người; cùng 5 người và có trẻ em. Chữ
+  trong tin không phân biệt được. Ở tập 44 cặp còn một: hai nhà cùng thôn đều có người chạy thận.
+- Cái giá: hai người báo cùng một nhà mà chỉ nêu thôn và cảnh ngập thì thành hai dòng có cờ, người trực gộp tay.
+- S1 và S3 không có số nhà nào, nên hai kịch bản chỉ cho thấy luật mới không làm hại. Bằng chứng cho lỗi là các cặp và kiểm thử.
+- Người viết cặp cũng là người sửa luật, và cặp hai hộ cố ý viết gần giống nhau. Các tỉ lệ trên không phải tỉ lệ ngoài đời. Không
+  đo trên S2, S4.
+- "cô Lành Phước Đồng" (tên người viết liền tên thôn, không có chữ "thôn") bị đọc thành một tên dài: thành cờ, không thành gộp nhầm.
 
 ## R3 — Luật cùng số liên lạc (issue #13 mục 6.2)
 

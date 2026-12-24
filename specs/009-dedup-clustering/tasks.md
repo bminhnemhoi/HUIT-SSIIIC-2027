@@ -180,6 +180,10 @@ lại bằng danh tính đội trưởng.
 - [x] T050 [GĐ1] [Vai B] [~2h] Lưu bền cờ, split_from và hồ sơ so khớp theo từng tin; dựng lại hồ sơ khi khởi động lại — backend/src/cuunan/store/ — DoD: kiểm thử khởi động lại giữ nguyên cờ và quyết định gộp Cập nhật 16/12 (Minh): chưa làm; kho sự vụ chưa có lớp lưu bền (chỉ nhật ký có ledger_pg), cần quyết định kiến trúc trước. — Cập nhật 24/12 (Claude, Minh chưa rà): kho SQLite của F03 đã giữ cờ và split_from, hồ sơ so khớp dựng lại từ tin khi mở lại (chỉ khi bật kho SQLite); mã có sẵn, thử làm hỏng 5 chỗ đều bị bắt sau khi thêm ô địa chỉ vào kiểm thử — bằng chứng: backend/tests/test_dedup_restart.py
 - [x] T052 [US2] [GĐ1] [Vai C] [~3h] Chỉ so lời của người gửi khi gộp: bỏ nhãn máy ghi và câu bấm sẵn, đọc thêm ô địa chỉ, chưa rõ xã thì trùng tên thôn chỉ gắn cờ (AC-F09-24) — backend/src/cuunan/nlp/own_words.py, backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/service/center.py — DoD: backend/tests/test_own_words.py xanh; số đo S1 không kém đi — Cập nhật 24/12 (Claude, Minh chưa rà): 20 ca đỏ trước khi sửa — bằng chứng: backend/tests/test_own_words.py
 - [x] T053 [US2] [GĐ1] [Vai C] [~2h] Không gộp hàng xóm và không gắn cờ chỉ vì điều nhà nào cũng có (cùng thôn, gần chợ, có người già); chốt tỉ lệ cờ S1 để không lặng lẽ tăng (AC-F09-25, AC-F09-10) — backend/src/cuunan/fusion/dedup.py — DoD: precision và recall gộp trên S1, S3 không giảm; không thêm tin trùng nào bị bỏ lỡ — bằng chứng: backend/tests/test_dedup.py::test_neighbours_with_different_stories_stay_two_incidents, backend/tests/test_replay.py::test_s1_flags_do_not_creep_up; đỏ ở 5a3907ac, xanh ở 7d8223bf
+- [x] T054 [US2] [GĐ1] [Vai C] [~3h] Khóa số nhà và tên gọi trùng từ thường: khác số nhà hay khác người được nêu thì gắn cờ, kể cả khi một số điện thoại báo hai nhà (AC-F09-26) — backend/src/cuunan/fusion/house_number.py, backend/src/cuunan/fusion/named_people.py, backend/src/cuunan/fusion/dedup.py — DoD: S1, S3 không kém đi — Cập nhật 24/12 (Claude, Minh chưa rà): đo 27 xuống 0 trên 33 cặp cùng số nêu rõ hai nhà — bằng chứng: backend/tests/test_household_pairs.py, backend/tests/test_house_number.py, backend/tests/test_named_people.py
+- [x] T057 [US2] [GĐ1] [Vai C] [~3h] Hai số khác nhau chỉ tự gộp khi có điều riêng của hộ, câu chữ giống nhau không tính (AC-F09-02, AC-F09-26), nối tiếp T053; tên thôn có chữ "Thành" ở cuối không bị cắt — backend/src/cuunan/fusion/dedup.py, backend/src/cuunan/nlp/hamlet.py — DoD: bảng trước và sau ở research.md R2d — Cập nhật 24/12 (Claude, Minh chưa rà): 19 lần cố ý làm hỏng luật của T054 và T057 đều có kiểm thử đỏ — bằng chứng: backend/tests/test_household_pairs.py
+- [ ] T055 [US2] [GĐ1] [Vai C] [~2h] Người thứ hai rà nhãn ba tệp cặp tin và viết thêm cặp mà không đọc luật, rồi chạy một lần — eval/cases/cap-ho.yaml, eval/cases/cap-ho-kiem.yaml, eval/cases/cap-ho-kiem-2.yaml — DoD: ghi người rà và số bất đồng vào datasheet; số đo vào research.md R2d
+- [ ] T056 [US2] [GĐ1] [Vai D] [~0.5h] Thêm nhãn tiếng Việt cho bốn mã lý do `cung_so_nha`, `cung_hem`, `khac_so_nha`, `khac_duong` — web/src/lib/vocab.ts — DoD: chi tiết bản ghi gộp và cờ không còn hiện mã thô
 - [ ] T051 [GĐ1] [Vai A] [~0.5h] Khai báo mô hình nhúng và mô hình phân xử, giấy phép, nơi chạy, dữ liệu gửi đi — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mục "Phụ thuộc và giấy phép" có bge-m3 (MIT) và mô hình phân xử kèm phiên bản
 
 ## Phụ thuộc và thứ tự thực hiện
@@ -267,6 +271,8 @@ lại bằng danh tính đội trưởng.
 - T045 · Vai C · ~2h · chia khối ứng viên
 - T050 · Vai B · ~2h · lưu bền cờ và hồ sơ so khớp
 - T051 · Vai A · ~0.5h · khai báo mô hình nhúng và mô hình phân xử
+- T055 · Vai C · ~2h · người thứ hai rà nhãn cặp tin và viết thêm cặp
+- T056 · Vai D · ~0.5h · nhãn tiếng Việt cho bốn mã lý do mới
 
 ## Thứ tự cắt nếu trễ (GĐ0)
 
@@ -286,7 +292,7 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
 | AC-F09-01 | `backend/tests/test_center_flow.py::test_three_relatives_three_phones_one_incident` | T005 |
-| AC-F09-02 | `backend/tests/test_dedup.py::test_two_households_same_hamlet_not_merged`; `backend/tests/test_replay.py::test_dedup_baselines_reported` | T009, T011, T036, T038 |
+| AC-F09-02 | `backend/tests/test_dedup.py::test_two_households_same_hamlet_not_merged`; `backend/tests/test_replay.py::test_dedup_baselines_reported`; `backend/tests/test_household_pairs.py::test_no_development_pair_of_two_households_is_merged_beyond_the_known_three` | T009, T011, T036, T038, T055, T057 |
 | AC-F09-03 | `backend/tests/test_center_flow.py::test_split_moves_report_keeps_merge_history`; `web/e2e/dedup.spec.ts` | T019, T023, T024, T025 |
 | AC-F09-04 | `backend/tests/test_center_flow.py::test_offline_border_pair_flagged_not_merged` | T014, T016, T017 |
 | AC-F09-05 | `backend/tests/test_center_flow.py::test_unaccented_old_district_merge_names_hamlet`; `backend/tests/test_center_flow.py::test_full_rescue_flow`; `backend/tests/test_dedup.py::test_hamlet_prefix_variants_still_match` | T004, T011 |
@@ -309,6 +315,7 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F09-22 | `backend/tests/test_adjudicate.py::test_invalid_verdict_keeps_flag`; `eval/cases/gop-trung.yaml` | T040, T041, T044 |
 | AC-F09-24 | `backend/tests/test_own_words.py::test_same_words_from_two_hamlets_stay_two_incidents`; `backend/tests/test_own_words.py::test_unreadable_messages_from_two_senders_stay_apart`; `backend/tests/test_own_words.py::test_one_number_reporting_two_homes_is_flagged_not_merged` | T052 |
 | AC-F09-25 | `backend/tests/test_dedup.py::test_neighbours_with_different_stories_stay_two_incidents`; `backend/tests/test_dedup.py::test_what_every_commune_has_never_merges_two_unlocated_homes` | T053 |
+| AC-F09-26 | `backend/tests/test_household_pairs.py::test_two_house_numbers_are_flagged_with_the_reason_never_merged`; `backend/tests/test_household_pairs.py::test_two_named_neighbours_are_flagged_without_their_names`; `backend/tests/test_household_pairs.py::test_a_volunteer_reporting_two_house_numbers_gets_two_incidents`; `backend/tests/test_household_pairs.py::test_one_thing_a_neighbour_also_has_is_flagged_not_merged` | T054, T056, T057 |
 | AC-F09-23 | `backend/tests/test_dedup.py::test_blocking_2000_open_under_50ms` | T042, T045 |
 
 ## Ghi chú (Notes)
