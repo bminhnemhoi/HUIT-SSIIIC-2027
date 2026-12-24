@@ -94,6 +94,7 @@ export function createSeaLayer(ml: typeof import("maplibre-gl"), tiles: SeaTiles
       t.state = "ready";
     } catch {
       t.retryAt = performance.now() + 4000;
+      setTimeout(() => map?.triggerRepaint(), 4100);
     } finally {
       loading--;
       map?.triggerRepaint();
