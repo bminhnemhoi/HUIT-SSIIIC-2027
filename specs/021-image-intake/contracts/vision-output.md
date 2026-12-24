@@ -85,7 +85,10 @@ Tổng cộng tối đa 1 lần gọi và 2 lần thử lại (AC-F21-06). Khôn
   - `on_roof` = `co`;
   - `people_visible` ∈ {1, 2, 3};
   - `scene_vi` có dấu.
-`eval/provider.py` thêm nhánh đọc ảnh khi ca có `vars.image`. Bộ chấm dùng chung với `backend/tests/test_image_intake.py`.
+`eval/provider.py` có nhánh `run_image` khi ca có `vars.image` (24/12/2026). Bộ chấm `grade_image` ở `eval/grade.py`, kiểm bằng
+`backend/tests/test_image_eval.py`. Ca được bỏ qua kèm lý do khi cột chạy không có mô hình, Ollama không trả lời hoặc chưa có tệp
+ảnh; mô hình trả đầu ra hỏng ba lần thì ca hỏng, không bỏ qua. Ca thứ hai `mai-nha-khong-nguoi` dùng hình vẽ không có người của kịch
+bản S5, chạy được trước khi T005 xong.
 
 ## Bộ mô tả giả cho kiểm thử
 

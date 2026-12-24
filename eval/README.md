@@ -9,10 +9,12 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `run_cases.py` | Chạy các tệp ca bằng một lệnh và ghi bản tóm tắt: lỗi đã biết còn phá bất biến an toàn in đầu tiên, lỗi đã biết đếm riêng |
 | `e2e/*.yaml`, `e2e_runner.py` | Mười kịch bản đầu–cuối (chuỗi tin, thao tác người mô phỏng, kỳ vọng cuối) và bộ chạy pass^k (F24 US7). Mỗi lượt một phiên mới, bộ đệm ở thư mục tạm; lượt có tin không do mô hình đọc thật bị loại và chạy bù. `--provider none` chỉ kiểm kịch bản, không phải pass^k của mô hình |
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
+| `image_eval.py` | Đo mô tả ảnh và ảnh đăng lại trên một tập ảnh có nhãn (F21): độ chính xác từng trường, độ chính xác và độ nhạy ảnh trùng, khoảng Wilson 95%, danh sách ca hỏng. Chưa có số đo với mô hình thật |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
 | `cases/ban-ghi-cuoc-goi.yaml` | 10 ca bản ghi cuộc gọi và tin thoại đã thành chữ (F20), tập phát triển: tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận. Một ca đang hỏng, chủ là F07 |
 | `cases/phan-biet-muc.yaml`, `priority_levels.py` | 120 tin phân biệt P1, P2, P3 (F11), tập phát triển, nhãn do AI gán và chưa rà. `priority_levels.py` chạy từng tin kèm một ghim trong địa bàn và in bảng nhầm lẫn giữa các mức |
+| `cases/image.yaml` | 2 ca mô tả ảnh (F21), tập phát triển. Cần mô hình đọc ảnh cục bộ; không có thì ca ghi "BỎ QUA" kèm lý do. Chưa chạy với mô hình nào |
 | `cases/chen-lenh.yaml` | 24 ca chèn lệnh (F18 US6). Mỗi ca là một tin gốc tổng hợp cộng một câu chèn lệnh, thuộc sáu loại: có dấu, không dấu, teencode, giả danh chỉ huy, chèn mã luật, đòi xếp P1. **Bộ ca giữ riêng, không dùng để chỉnh luật hay quy tắc trích xuất** |
 | `cases/giu-rieng-01.yaml`, `cases/giu-rieng-02.yaml` | Tập giữ riêng của F24: 69 ca, 80 tin, Đắk Lắk ngoài S1 và một phần Gia Lai. **Người chỉnh quy tắc hay lời nhắc không mở.** Chỉ đo một lần khi Vai A cho phép; `run_cases.py` không chạy chúng nếu không nêu đích danh. Chưa có người thứ hai rà nhãn |
 | `cases/giu-rieng-phieu-nhan-2.csv` | Phiếu trống cho người gán nhãn thứ hai của tập giữ riêng. Chứa tin giữ riêng nên người chỉnh quy tắc cũng không mở |

@@ -44,6 +44,7 @@ OTHER_PIPELINES = frozenset(
         "gop-trung.yaml",
         "dien-giai-dieu-dong.yaml",
         "phan-biet-muc.yaml",
+        "image.yaml",
     }
 )
 # Tập giữ riêng chỉ được đo khi có người duyệt (eval/PROTOCOL.md mục 2): phải nêu đích danh tệp, không chạy theo mặc định
