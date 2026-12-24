@@ -16,6 +16,7 @@ import pytest
 
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import Channel
+from cuunan.domain.models import DRILL_LINE_VI
 from cuunan.extraction.llm import LlmError
 from cuunan.nlp.normalize import PHONE
 from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1
@@ -122,6 +123,18 @@ def test_wrong_number_rejected(settings, clock, operator):
     assert "999" in _nhap(center).payload["rewrite_reason"]
 
 
+def test_the_drill_line_is_written_by_the_system_only(settings, clock, operator):
+    """F17 FR-016: văn viết lại vẫn mang dòng đầu DIỄN TẬP; mô hình tự chép dòng đó thì bỏ văn của nó, nếu không bản in
+    của dữ liệu thật có thể mang chữ diễn tập."""
+    kept = _center(settings, clock, FakeWriter(_valid_reply)).create_report(operator)
+    assert kept.text_source == "mo_hinh"
+    assert kept.text_vi.splitlines()[0] == DRILL_LINE_VI
+    copied = _center(settings, clock, FakeWriter(lambda u: f"{DRILL_LINE_VI}\n{_valid_reply(u)}"))
+    report = copied.create_report(operator)
+    assert report.text_source == "mau"
+    assert report.text_vi.count("DIỄN TẬP") == 1
+
+
 def test_model_error_falls_back_to_template(settings, clock, operator):
     center = _center(settings, clock, FakeWriter(error=True))
     report = center.create_report(operator)
@@ -136,7 +149,7 @@ def test_rewrite_labelled(settings, clock, operator):
     assert report.text_source == "mo_hinh"
     assert "Hệ thống đã tiếp nhận" in report.text_vi
     assert "Văn do mô hình viết lại từ bảng số (fake-writer-1)" in report.text_vi
-    assert report.text_vi.splitlines()[1].startswith("Thời điểm: ")  # phần đầu vẫn do hệ thống ghi
+    assert report.text_vi.splitlines()[2].startswith("Thời điểm: ")  # phần đầu vẫn do hệ thống ghi
     assert report.ledger_anchor is not None
     assert report.text_vi.splitlines()[-1].startswith("Neo nhật ký: #")
     entry = _nhap(center).payload

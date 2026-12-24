@@ -84,10 +84,10 @@ def test_the_preview_counts_only_own_communes_and_names_them(scoped):
     assert one["numbers"]["incidents_total"] == 2  # sự vụ của xã và sự vụ chưa rõ xã (R7, I6)
     assert set(one["numbers"]["by_commune"]) == {"Xã Hòa Thịnh", "Chưa rõ vị trí"}
     assert "Sơn Thành" not in one["text_vi"]
-    assert one["text_vi"].splitlines()[0].endswith("— Xã Hòa Thịnh, Đắk Lắk")
+    assert _title(one["text_vi"]).endswith("— Xã Hòa Thịnh, Đắk Lắk")
     two = _as(client, "chi-huy-hai-xa").get("/api/reports/sitrep").json()
     assert two["numbers"]["incidents_total"] == 3
-    assert "Xã Sơn Thành, Xã Hòa Thịnh, Đắk Lắk" in two["text_vi"].splitlines()[0]
+    assert "Xã Sơn Thành, Xã Hòa Thịnh, Đắk Lắk" in _title(two["text_vi"])
 
 
 def test_a_draft_and_its_cap_carry_only_own_communes(scoped):
@@ -171,6 +171,11 @@ def test_a_queued_export_covers_the_communes_of_who_asked(scoped):
     assert _as(client, "chi-huy-son-thanh").get(f"{path}/result").status_code == 403
 
 
+def _title(text: str) -> str:
+    """Dòng tiêu đề, ngay sau dòng DIỄN TẬP của dữ liệu thử (F17 FR-016)."""
+    return text.splitlines()[1]
+
+
 def _release(client: TestClient, user: str) -> ET.Element:
     report = _draft(client, user)
     assert _approve(client, user, report) == 200
@@ -238,7 +243,7 @@ def test_demo_mode_reports_the_whole_station(settings: Settings, monkeypatch):
             center.ingest(text, Channel.ZALO)
         body = c.get("/api/reports/sitrep").json()
         assert body["numbers"]["incidents_total"] == 2
-        assert body["text_vi"].splitlines()[0].endswith("— Đắk Lắk")
+        assert _title(body["text_vi"]).endswith("— Đắk Lắk")
         report = c.post(
             "/api/reports/drafts", headers={"X-Actor-Id": "chi-huy-a", "X-Actor-Role": "chi_huy"}
         ).json()

@@ -1003,6 +1003,12 @@ class CommandCenter:
         Một trong hai tự khai là vận hành thật thì không phải diễn tập, như POL-011 (không rõ thì coi là thật)."""
         return self.data_synthetic and self.settings.cap_status != "Actual"
 
+    @property
+    def reports_are_drills(self) -> bool:
+        """Báo cáo lập lúc này là của dữ liệu thử (F17 FR-016): cùng hai điều đã giữ CAP ở ``Exercise``
+        (``cap_status_for``), nên văn báo cáo và bản CAP đi kèm luôn nói như nhau."""
+        return self.data_synthetic or self.replay_running
+
     def _cap_identifier(self, now: datetime) -> str:
         """Mã bản CAP: tiền tố cấu hình và giờ lập; trùng mã đã dùng trong phiên thì thêm số thứ tự."""
         base = f"{self.settings.cap_identifier_prefix}-{now.strftime('%Y%m%dT%H%M%S')}"
@@ -5978,6 +5984,7 @@ class CommandCenter:
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)
             mode, scenario, boot = self.mode, self.data_scenario, self.store.boot_id
+            drill = self.reports_are_drills
             cap, areas = self._draft_cap(
                 incidents,
                 now,
@@ -6007,6 +6014,7 @@ class CommandCenter:
                 template=self.sitrep_template,
                 body=rewrite.body,
                 body_label=model_label(rewrite.model) if rewrite.model else None,
+                drill=drill,
             )
             report = SitRep.build(
                 report_id=report_service.new_report_id(),

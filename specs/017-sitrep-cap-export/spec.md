@@ -177,7 +177,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - **FR-013**: Hai điểm xuất báo cáo PHẢI đòi danh tính và vai trò (F26); bản nháp nội bộ chỉ cho cán bộ trực, chỉ huy và quản trị xem.
 - **FR-015**: Báo cáo PHẢI in mã băm gốc của nhật ký quyết định và thời điểm lấy mã; việc đối chiếu với nhật ký PHẢI phát hiện được bản ghi bị sửa. [GĐ1] (AC-F17-16, AC-F17-17)
 - **FR-014**: Mọi chỉ tiêu số trong spec này gắn nhãn `[Mục tiêu]` cho tới khi đo trên tập kiểm thử đóng băng (AG8).
-- **FR-016**: Khi chạy ở phòng diễn tập (F35), báo cáo nhanh PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" trên màn hình, bản in và tệp xuất, và CAP PHẢI là `Exercise`; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
+- **FR-016**: Khi chạy ở phòng diễn tập (F35) hoặc số liệu là dữ liệu thử (dữ liệu tổng hợp hay đang phát lại, cùng điều kiện giữ CAP ở `Exercise`; bổ sung 24/12/2026, Claude, Minh chưa rà), báo cáo nhanh PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" trên màn hình, bản in và tệp xuất, và CAP PHẢI là `Exercise`; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
 
 ### Thực thể chính (Key Entities)
 

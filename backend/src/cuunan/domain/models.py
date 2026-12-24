@@ -924,6 +924,9 @@ class SitRepNumbers(Strict):
 # Nhãn đặt ngay sau phần thân do mô hình viết (F17 R7). Phần do mô hình viết là các dòng sau dòng trống đầu tiên (hết
 # phần đầu do hệ thống ghi: tiêu đề, thời điểm, chế độ, nguồn) tới dòng nhãn cuối cùng.
 MODEL_TEXT_LABEL = "Văn do mô hình viết lại từ bảng số"
+# Dòng đầu của báo cáo nhanh (F17 FR-016) và thẻ nhiệm vụ (F15 FR-014) lập từ dữ liệu thử. Hệ thống ghi, mẫu và mô hình
+# không đổi được.
+DRILL_LINE_VI = "DIỄN TẬP: không phải tình hình thật"
 
 
 def model_written_part(text: str) -> str | None:

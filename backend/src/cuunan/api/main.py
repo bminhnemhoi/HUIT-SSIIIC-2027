@@ -1263,6 +1263,7 @@ def sitrep(center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
         mode=center.mode.value,  # F19: nhãn chế độ vận hành
         scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
         template=center.sitrep_template,  # F17 T024: cùng mẫu với bản nháp
+        drill=center.reports_are_drills,
     )
     return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
