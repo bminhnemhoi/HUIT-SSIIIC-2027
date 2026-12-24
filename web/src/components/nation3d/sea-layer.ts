@@ -4,7 +4,7 @@ import { BufferAttribute, BufferGeometry, Camera, Color, CustomBlending, DoubleS
 import { SKY, SUN } from "@/components/province3d/palette";
 import { rippleTexture } from "./sea-ripple";
 import { SEA_WAVE_FRAG, SEA_WAVE_VERT } from "./sea-shaders";
-import { seaTexture, type SeaTiles } from "./sea-tiles";
+import { seaGrid, seaTexture, type SeaTiles } from "./sea-tiles";
 import { EARTH_M } from "./tiles";
 
 export const SEA_LAYER_ID = "song-bien";
@@ -52,7 +52,7 @@ export function createSeaLayer(ml: typeof import("maplibre-gl"), tiles: SeaTiles
     uLift: { value: 0.6 },
     uRipple: { value: rippleTexture() },
   };
-  const own = () => ({ uSea: { value: null as Texture | null }, uSeaAt: { value: new Vector3() }, uShore: { value: null as Texture | null }, uShoreAt: { value: new Vector3() }, uTile: { value: new Vector4() }, uBorn: { value: 0 } });
+  const own = () => ({ uSea: { value: null as Texture | null }, uSeaAt: { value: new Vector3() }, uShore: { value: null as Texture | null }, uShoreAt: { value: new Vector3() }, uGrid: { value: new Vector3() }, uTile: { value: new Vector4() }, uBorn: { value: 0 } });
   const material = () =>
     new ShaderMaterial({
       vertexShader: SEA_WAVE_VERT,
@@ -84,6 +84,7 @@ export function createSeaLayer(ml: typeof import("maplibre-gl"), tiles: SeaTiles
       t.shore = shore && seaTexture(shore);
       mat.uniforms.uSea.value = s.t;
       (mat.uniforms.uSeaAt.value as Vector3).set(...part.at);
+      (mat.uniforms.uGrid.value as Vector3).set(...seaGrid(t.z, t.x, t.y));
       mat.uniforms.uShore.value = t.shore ?? s.t;
       (mat.uniforms.uShoreAt.value as Vector3).set(0, 0, t.shore ? 1 : 0);
       t.mesh = new Mesh(plane, mat);

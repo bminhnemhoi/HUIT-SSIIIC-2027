@@ -6,6 +6,7 @@ const DATA = /* glsl */ `
 uniform sampler2D uSea;   // hai nửa chồng nhau, mỗi nửa 256 điểm và viền một điểm
 uniform vec3 uSeaAt;      // góc và cạnh của ô đang vẽ trong ô số liệu, 0–1
 uniform sampler2D uShore; // đường bờ vẽ từ đa giác thật
+uniform vec3 uGrid;       // góc và cạnh của ô đang vẽ theo lưới vân đáy, xem seaGrid()
 uniform vec3 uShoreAt;    // góc và cạnh của ô đang vẽ trong tấm bờ; cạnh 0: chưa có, dùng phần phủ của ô số liệu
 struct Sea { float off; float depth; float kd; float beach; float own; float cover; };
 Sea seaAt(vec2 uv) {
@@ -23,6 +24,18 @@ Sea seaAt(vec2 uv) {
 }
 `;
 
+const NOISE = /* glsl */ `
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// Nhiễu trơn kèm đạo hàm: x giá trị, yz độ dốc.
+vec3 wave(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+  float k = a - b - c + d;
+  return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * (vec2(b - a, c - a) + k * u.yx));
+}
+`;
+
 const COLOR = /* glsl */ `
 vec3 seaBody(float kd) {
   float k = log(kd / 0.03) / log(100.0) * 5.0;
@@ -33,10 +46,21 @@ vec3 seaBody(float kd) {
   return mix(c, vec3(0.440, 0.425, 0.320), smoothstep(4.0, 5.0, k));
 }
 /** Nước hút đỏ trước rồi mới tới lục, lam: cát dưới nước nông trong tự ngả xanh ngọc. Nước đục, bờ đá thì không thấy đáy. */
-vec3 seaColor(Sea s) {
+vec3 seaColor(Sea s, vec2 uv) {
+  // Đáy rạn san hô chỗ cát chỗ đá, chỗ nông chỗ trũng (minh họa); cỡ vân nào nhỏ hơn điểm ảnh thì tắt.
+  vec2 g = uGrid.xy + uv * uGrid.z;
+  vec3 step3 = length(fwidth(g)) * vec3(0.13, 0.43, 1.7);
+  float reef = (1.0 - s.beach) * smoothstep(0.14, 0.05, s.kd) * smoothstep(14.0, 4.0, s.depth);
+  float rough = 0.0;
+  if (reef > 0.01) {
+    vec3 on = smoothstep(vec3(0.9), vec3(0.3), step3);
+    rough = dot(vec3(wave(g * 0.13).x, wave(mat2(0.8, -0.6, 0.6, 0.8) * g * 0.43 + 17.0).x, wave(g * 1.7).x) - 0.5, on * vec3(1.0, 0.6, 0.3));
+    s.depth *= exp(rough * 1.5 * reef);
+  }
   vec3 fade = vec3(0.34, 0.075, 0.06) + s.kd * vec3(1.1, 1.0, 1.15);
   vec3 body = seaBody(s.kd) * mix(1.10, 0.90, smoothstep(8.0, 180.0, s.depth));
   vec3 sand = mix(body * 1.08, vec3(0.78, 0.72, 0.57), max(s.beach, smoothstep(0.14, 0.05, s.kd) * 0.9));
+  sand = mix(sand, vec3(0.33, 0.33, 0.21), smoothstep(-0.15, 0.55, rough) * reef * 0.55);
   vec3 col = mix(body, sand, exp(-fade * s.depth * 1.8) * 0.94);
   // Cát ướt ở mép nước, khô dần vào trong.
   vec3 shore = mix(vec3(0.64, 0.565, 0.43), vec3(0.80, 0.725, 0.575), smoothstep(-6.0, -17.0, s.off));
@@ -59,10 +83,11 @@ precision highp float;
 varying vec2 vUv;
 uniform float uPx; // một điểm ảnh rộng bao nhiêu mét
 ${DATA}
+${NOISE}
 ${COLOR}
 void main() {
   Sea s = seaAt(vUv);
-  vec3 col = seaColor(s);
+  vec3 col = seaColor(s, vUv);
   float foam = s.beach * smoothstep(1.0, 7.0, s.off) * smoothstep(20.0 + uPx, 9.0, s.off) * 0.34 * smoothstep(26.0, 6.0, uPx);
   col = mix(col, vec3(0.90, 0.92, 0.90), foam);
   float a = seaAlpha(s);
@@ -102,16 +127,8 @@ uniform float uShow;
 uniform float uBorn;
 uniform sampler2D uRipple; // độ dốc mặt sóng, xem sea-ripple.ts
 ${DATA}
+${NOISE}
 ${COLOR}
-float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-// Nhiễu trơn kèm đạo hàm: x giá trị, yz độ dốc.
-vec3 wave(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0), du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
-  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
-  float k = a - b - c + d;
-  return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, du * (vec2(b - a, c - a) + k * u.yx));
-}
 /** Độ dốc của tấm sóng rộng size mét, xoay một góc và trôi theo gió. Mip của tấm tự làm phẳng khi nhìn xa nên không nhấp nháy. */
 vec2 ripple(vec2 q, float size, float turn, vec2 drift) {
   float c = cos(turn), s = sin(turn);
@@ -127,7 +144,7 @@ void main() {
   vec2 q = vWorld.xy - uAnchor;
   float px = length(fwidth(q));
   float t = uClock;
-  vec3 col = seaColor(s);
+  vec3 col = seaColor(s, vUv);
 
   // Bốn cỡ sóng xoay lệch nhau; vạt gió lớn làm chỗ gợn chỗ lặng nên không thấy vân lặp.
   vec3 broad = wave(q * 0.0055 + t * 0.004);

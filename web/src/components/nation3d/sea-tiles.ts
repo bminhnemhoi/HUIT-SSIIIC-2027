@@ -19,6 +19,11 @@ export const within = (z: number, x: number, y: number, to: number): [number, nu
   const k = 2 ** (z - to);
   return [(x % k) / k, (y % k) / k, 1 / k];
 };
+/** Góc và cạnh của ô theo lưới vân đáy (cạnh lưới khoảng 38 m), cuộn vòng để số thực 32 bit còn chính xác. */
+export const seaGrid = (z: number, x: number, y: number): [number, number, number] => {
+  const k = 2 ** (20 - z);
+  return [(x * k) % 4096, (y * k) % 4096, k];
+};
 export const parentOf = (z: number, x: number, y: number, to: number): [number, number, number] => [to, x >> (z - to), y >> (z - to)];
 
 /** Giữ `max` mục dùng gần nhất; hỏng thì bỏ ra để lần sau xin lại. */
@@ -113,7 +118,7 @@ export function seaProtocol(tiles: SeaTiles): { load: AddProtocolAction; dispose
       blending: NoBlending,
       depthTest: false,
       depthWrite: false,
-      uniforms: { uSea: { value: null }, uSeaAt: { value: new Vector3() }, uShore: { value: blank }, uShoreAt: { value: new Vector3() }, uPx: { value: 1 } },
+      uniforms: { uSea: { value: null }, uSeaAt: { value: new Vector3() }, uShore: { value: blank }, uShoreAt: { value: new Vector3() }, uGrid: { value: new Vector3() }, uPx: { value: 1 } },
     });
     const g = new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     const mesh = new Mesh(g, mat);
@@ -146,6 +151,7 @@ export function seaProtocol(tiles: SeaTiles): { load: AddProtocolAction; dispose
       const u = mat.uniforms;
       u.uSea.value = textureOf(part);
       (u.uSeaAt.value as Vector3).set(...part.at);
+      (u.uGrid.value as Vector3).set(...seaGrid(z, x, y));
       u.uShore.value = line ?? blank;
       (u.uShoreAt.value as Vector3).set(0, 0, line ? 1 : 0);
       u.uPx.value = ((2 * Math.PI * EARTH_M) / 2 ** z / px) * Math.cos(Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / 2 ** z))));
