@@ -35,7 +35,8 @@ CREATE TYPE incident_state AS ENUM (
 );
 CREATE TYPE evidence_type AS ENUM (
   'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan',
-  'nguoi_tai_cho'
+  'nguoi_tai_cho',
+  'ho_so_ho'
 );
 CREATE TYPE callback_result AS ENUM ('xac_nhan', 'da_an_toan', 'chua_lien_lac_duoc', 'sai_thong_tin');
 CREATE TYPE team_mode AS ENUM ('duong_bo', 'ca_no', 'di_bo');

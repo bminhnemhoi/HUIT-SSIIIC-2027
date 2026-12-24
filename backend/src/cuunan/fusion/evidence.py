@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
-from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
+from cuunan.domain.enums import CallbackResult, Channel, EvidenceType, LocationResolution
 from cuunan.domain.models import (
     ILLUSTRATIVE_FLOOD_VI,
     EvidenceItem,
@@ -129,15 +129,17 @@ def evidence_for_report(
     now: datetime,
 ) -> list[EvidenceItem]:
     """Bằng chứng sinh ra khi một tin mới gắn vào sự vụ (tất định, có nguồn)."""
-    out = [
-        EvidenceItem(
+    if req.channel == Channel.RA_SOAT:
+        first = _register_evidence(req)
+    else:
+        first = EvidenceItem(
             type=EvidenceType.BAO_CAO_DOC_LAP,
             detail=f"Tin {req.report_id} qua {req.channel.value} ({req.sender_kind.value})"
             + (f", {RESHARE_NOTE}" if req.is_reshare else ""),
             source=f"kênh {req.channel.value}",
             at=req.received_at,
         )
-    ]
+    out = [first]
     loc = req.location
     if (
         loc.lat is not None
@@ -167,6 +169,21 @@ def evidence_for_report(
             )
         )
     return out
+
+
+def _register_evidence(req: ExtractedRequest) -> EvidenceItem:
+    """Sự vụ kiểm tra mở từ sổ hộ hay ô im lặng (F38): chưa có ai báo tin, nên không ghi là "báo cáo độc lập".
+
+    Chỉ chép mã hộ hay mã ô ở đầu ``raw_text``, không chép phần còn lại của sổ. Mở đầu bằng mã tin để tách sự vụ biết
+    bằng chứng này thuộc tin nào.
+    """
+    ref = req.location.raw_text.split(",")[0].split(" (")[0]
+    return EvidenceItem(
+        type=EvidenceType.HO_SO_HO,
+        detail=f"Tin {req.report_id} mở từ sổ của xã ({ref}), không phải tin người dân",
+        source="sổ hộ của xã",
+        at=req.received_at,
+    )
 
 
 def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi: str) -> bool:
