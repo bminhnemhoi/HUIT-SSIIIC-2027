@@ -7,6 +7,7 @@ của kịch bản vào sự vụ cũ (audit r6). Làm mới qua POL-011, không
 
 from __future__ import annotations
 
+import dataclasses
 import threading
 import time
 from datetime import UTC, datetime
@@ -22,6 +23,7 @@ from cuunan.policy import PolicyViolationError
 from cuunan.replay.runner import ReplayRunner
 from cuunan.service import CommandCenter, PlanDecision
 from cuunan.service.center import NotFoundError
+from cuunan.store.memory import MemoryStore
 from tests.conftest import T0
 from tests.intake_helpers import post_incident, submit
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC, _slow_scenario
@@ -65,6 +67,20 @@ def test_reset_clears_the_desk_restores_teams_and_opens_a_new_generation(center,
     assert center.incident(again.incident_id).state == S.TRIAGED
     plan = center.propose_dispatch(commander)  # đồ thị điều động mới, đội lại rảnh
     assert [a["incident_id"] for a in plan["assignments"]] == [again.incident_id]
+
+
+def test_reset_empties_every_table_the_store_has():
+    """Bảng thêm sau này mà quên xóa thì buổi diễn tập sau thấy dữ liệu của buổi trước (đã xảy ra với đợt điểm danh)."""
+    store = MemoryStore()
+    tables = {f.name: getattr(store, f.name) for f in dataclasses.fields(store)}
+    dicts = {name: t for name, t in tables.items() if isinstance(t, dict)}
+    assert {"incidents", "checkin_rounds", "partner_handoffs"} <= dicts.keys()
+    for table in dicts.values():
+        table["cũ"] = "cũ"
+    store.alerts_sent.add("cũ")
+    store.reset()
+    assert [name for name, t in dicts.items() if t] == []
+    assert not store.alerts_sent
 
 
 def test_reset_archives_the_chain_and_both_chains_verify(center, commander):

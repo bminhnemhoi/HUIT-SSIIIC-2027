@@ -178,6 +178,7 @@ class MemoryStore:
                 self.plans,
                 self.routes,
                 self.pending,
+                self.checkin_rounds,
                 self.partner_handoffs,
                 self.needs_review,
                 self.reports,
