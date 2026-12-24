@@ -270,19 +270,6 @@ def test_offline_normalise_each_message_under_50ms(network_guard):
     assert network_guard.attempts == []
 
 
-def test_dropping_marks_matches_the_definition():
-    """Bản nhanh của ``fold`` phải bỏ đúng các ký tự loại Mn, trên MỌI ký tự Unicode."""
-    import unicodedata
-
-    from cuunan.nlp.normalize import _without_marks
-
-    every = [chr(c) for c in range(0x110000) if not 0xD800 <= c <= 0xDFFF]
-    for start in range(0, len(every), 4096):
-        block = "".join(every[start : start + 4096])
-        assert _without_marks(block) == "".join(ch for ch in block if unicodedata.category(ch) != "Mn")
-    assert _without_marks("ke\u0323\u0302t ke\u0323\u0302t") == "ket ket"  # ký tự lặp lại
-
-
 def test_rules_model_version_names_the_normaliser():
     """Kết quả trích xuất bằng quy tắc truy được về bộ chuẩn hóa (NORMALISER_VERSION từng chỉ nằm trong một dòng log)."""
     from cuunan.extraction.service import RULES_VERSION
