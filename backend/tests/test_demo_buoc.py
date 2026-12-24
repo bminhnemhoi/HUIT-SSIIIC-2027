@@ -85,6 +85,8 @@ def test_silent_team_then_recall_then_reached(client, desk, lines):
     assert lines[0].endswith("1 lệnh có báo đội im lặng.")
     assert "ĐỘI IM LẶNG" in lines[1]
 
+    buoc.contact(desk, code, False, lines.append)
+    assert "Lệnh vẫn của đội" in lines[-1]
     lines.clear()
     buoc.recall(desk, code.lower(), "Đội chưa bấm Nhận", lines.append)
     assert "bị từ chối (403)" in lines[0]
@@ -93,6 +95,7 @@ def test_silent_team_then_recall_then_reached(client, desk, lines):
     [held] = after["teams_held_off"]
 
     buoc.contact(desk, code, False, lines.append)
+    assert "chưa được đề xuất lại" in lines[-1]
     assert buoc._find(desk, code)["teams_held_off"] == [held]
     buoc.contact(desk, code, True, lines.append)
     assert buoc._find(desk, code)["teams_held_off"] == []

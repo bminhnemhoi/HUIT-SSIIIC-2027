@@ -114,10 +114,10 @@ def contact(desk: Desk, code: str, reached: bool, say: Say) -> None:
         say(
             f"Đã ghi: gọi được {name}. Đóng {out['alerts_closed']} lần báo im lặng; đội lại được đề xuất như thường."
         )
+    elif inc["assigned_team_id"]:
+        say(f"Đã ghi: gọi {name} không được. Lệnh vẫn của đội; người chỉ huy quyết có thu hồi không.")
     else:
-        say(
-            f"Đã ghi: gọi {name} không được. Lần báo im lặng vẫn mở, người chỉ huy quyết có thu hồi lệnh không."
-        )
+        say(f"Đã ghi: gọi {name} không được. Đội vẫn chưa được đề xuất lại cho sự vụ này.")
 
 
 def desk_113(desk: Desk, code: str, kind: str, confirm: Callable[[], bool], say: Say) -> bool:
