@@ -200,7 +200,7 @@ def _missed(case: _Case, plan) -> dict[str, int]:
 def test_p1_is_never_left_waiting_when_the_optimum_serves_it(make):
     """Dòng 1 tới 3 của P1 phải đạt tối ưu trên mọi bài ở đây; các dòng dưới được lệch ở rất ít bài."""
     seen: Counter[str] = Counter()
-    for seed in range(400):
+    for seed in (*range(400), 843):  # 843: sự vụ phải nhường chỗ khẩn cấp hơn sự vụ được cứu
         incs, teams, options = make(seed)
         plan = plan_dispatch(incs, teams, T0, **options)
         for level, line in _missed(_Case(incs, teams, options), plan).items():

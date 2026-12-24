@@ -87,6 +87,7 @@ class _Board:
         ]
         self.known: list[dict[Stops, tuple[int, Stops]]] = [{} for _ in crews]
         self.work, self.limit = work, MAX_WORK
+        self.pinned = -1  # sự vụ không được dời trong lúc ``rescue`` sửa phần còn lại
         self.home = [-1] * n
         self.held: list[Stops] = [()] * len(crews)
         for t, stops in enumerate(start):
@@ -152,11 +153,12 @@ class _Board:
         for t in touched:
             group = self.held[t]
             self.known[t] = {}  # bỏ giá quanh nhóm cũ: bộ nhớ không lớn dần theo số lần sửa
-            sizes = range(max(0, len(group) + 1 - self.crews[t].stops), min(len(group), self.pushes) + 1)
+            loose = [x for x in group if x != self.pinned]
+            sizes = range(max(0, len(group) + 1 - self.crews[t].stops), min(len(loose), self.pushes) + 1)
             self.rows[t] = {
                 pushed: (tuple(x for x in group if x not in pushed), {})
                 for size in sizes
-                for pushed in combinations(group, size)
+                for pushed in combinations(loose, size)
             }
         self.sorted: dict[int, tuple[list[tuple[int, int]], list[tuple[int, int, Stops]]]] = {}
 
@@ -302,6 +304,8 @@ class _Board:
             for j in range(len(self.needs)):
                 if self.work >= self.limit:
                     return
+                if j == self.pinned:
+                    continue
                 if everyone or self.unreached(j):
                     moved |= self.step(j)
                 moved |= self.one_for_two(j)
@@ -309,7 +313,8 @@ class _Board:
     def rescue(self, *, everyone: bool = False) -> None:
         """Hết bước tốt hơn thì thử dành hẳn một đội cho một sự vụ rồi sửa tiếp; tốt hơn thì nhận, không thì về phương án
         cũ. Cần bước này vì mỗi chuỗi chỉ đi qua những phương án tốt dần. Mặc định chỉ xét sự vụ chưa ai tới và chỉ nhận
-        khi ít người bị bỏ lại hơn; ``everyone``: xét mọi sự vụ, so cả danh sách mục tiêu."""
+        khi ít người bị bỏ lại hơn, và giữ sự vụ đó tại chỗ trong lúc sửa phần còn lại, vì sự vụ vừa phải nhường có thể khẩn
+        cấp hơn và đòi lại đội ngay. ``everyone``: xét mọi sự vụ, so cả danh sách mục tiêu."""
         again = True
         while again:
             again = False
@@ -326,8 +331,13 @@ class _Board:
                 worth = self.total if everyone else self.left_out
                 was, home = worth(), self.home[j]
                 rest = {home: tuple(x for x in self.held[home] if x != j)} if home >= 0 else {}
+                self.pinned = -1 if everyone else j
                 self._apply({**rest, t: (j,)})
                 self.search(everyone=False)
+                if self.pinned >= 0:
+                    self.pinned = -1
+                    self._refresh([self.home[j]])
+                    self.search(everyone=False)
                 if worth() < was:
                     again = True
                 else:
