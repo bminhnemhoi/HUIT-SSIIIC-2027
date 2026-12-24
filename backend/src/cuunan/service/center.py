@@ -1519,27 +1519,28 @@ class CommandCenter:
         ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
         ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
         text = whole_text(text)
-        with self.store.lock:  # RLock: định tuyến và lưu tin là một bước, như ở nhánh gốc
+        with self.store.lock:
             routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
             if routed is not None:
                 return routed
             request = self._route_data_request(text, channel, phone, idempotency_key, contact_ref)
             if request is not None:
                 return request
-            return self._enqueue(
-                text,
-                channel,
-                sender_kind=sender_kind,
-                phone=phone,
-                reported_location=reported_location,
-                images=images,
-                idempotency_key=idempotency_key,
-                address=address,
-                contact_ref=contact_ref,
-                source_ref=source_ref,
-                audio_refs=audio_refs,
-                simulated=simulated,
-            )
+        # Ngoài khóa kho: giải mã và ghi ảnh mất nhiều giây; ``_accept`` tự lấy khóa để lưu tin
+        return self._enqueue(
+            text,
+            channel,
+            sender_kind=sender_kind,
+            phone=phone,
+            reported_location=reported_location,
+            images=images,
+            idempotency_key=idempotency_key,
+            address=address,
+            contact_ref=contact_ref,
+            source_ref=source_ref,
+            audio_refs=audio_refs,
+            simulated=simulated,
+        )
 
     def ingest_audio(
         self, audio: bytes, mime: str, channel: Channel = Channel.WEB, **who: Any
@@ -1567,7 +1568,7 @@ class CommandCenter:
         audio_refs: Sequence[str] = (),
         simulated: bool = False,
     ) -> IntakeReceipt:
-        """(Dưới khóa kho) Lưu tin, cấp biên nhận và xếp tin vào hàng của tiến trình nền."""
+        """Lưu tin, cấp biên nhận và xếp tin vào hàng của tiến trình nền."""
         accepted = self._accept(
             text,
             channel,
@@ -1586,9 +1587,7 @@ class CommandCenter:
         if isinstance(accepted, IntakeReceipt):
             return accepted
         assert isinstance(accepted, tuple)
-        receipt, item = accepted
-        self.intake_queue.push(item)
-        return receipt
+        return accepted[0]
 
     def _contact_of(self, phone: str | None, contact_ref: str | None, in_text: Sequence[str]) -> str | None:
         """Khóa liên lạc của một tin: số ở ô SĐT, rồi khóa của kênh, rồi số người gửi ghi trong tin.
@@ -2014,7 +2013,12 @@ class CommandCenter:
             voice = bool(audio_refs)
             (self._intake_deferred if deferred or voice else self._intake_pending).add(turn)
             self.intake_queue.accepted.add(msg.msg_id)
-            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
+            item = IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
+            if (
+                not wait_for_first
+            ):  # cùng lần giữ khóa với số thứ tự: tin sau không được chạy trước rồi chờ tin này
+                self.intake_queue.push(item)
+            return receipt, item
 
     def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
         """(Dưới khóa kho) Cấp biên nhận cho tin vừa lưu."""

@@ -241,6 +241,38 @@ def test_life_signal_follows_the_message_when_it_is_split_off(img_settings, cloc
     assert _shown(center, first.incident_id) == (0, [], 0)
 
 
+def test_the_web_gate_does_not_hold_the_store_lock_while_it_decodes_images(img_settings, clock, monkeypatch):
+    """Giải mã, xóa EXIF và ghi tới 10 ảnh mất nhiều giây: tin kêu cứu khác không phải chờ (FR-002, AC-F21-13)."""
+    center, _ = make(img_settings, clock, [roof()])
+    held: list[bool] = []
+    put = center.images.media.put
+
+    def watched(*args, **kwargs):
+        held.append(center.store.lock._is_owned())
+        return put(*args, **kwargs)
+
+    monkeypatch.setattr(center.images.media, "put", watched)
+    receipt = center.accept(AC_F21_04, Channel.WEB, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    assert held == [False]
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+
+
+def test_a_message_is_queued_together_with_its_turn(center, monkeypatch):
+    """Số thứ tự và chỗ trong hàng đợi được cấp trong cùng một lần giữ khóa: tách ra thì tin sau chạy trước và chờ mãi một
+    tin chưa vào hàng."""
+    seen: list[bool] = []
+    push = center.intake_queue.push
+    monkeypatch.setattr(
+        type(center.intake_queue),
+        "push",
+        lambda q, item: seen.append(center.store.lock._is_owned()) or push(item),
+    )
+    center.accept(AC_F21_04, Channel.WEB)
+    assert seen == [True]
+
+
 def test_invalid_observation_retried_twice_then_needs_review(img_settings, clock):
     center, client = make(
         img_settings,
