@@ -25,6 +25,7 @@ from cuunan.fusion.evidence import (
     W_HAZARD,
     VerificationStatus,
     count_independent_sources,
+    count_sources,
     latest_informative_callback,
     refresh_zone_evidence,
     sync_rain_evidence,
@@ -33,6 +34,7 @@ from cuunan.fusion.evidence import (
 from cuunan.fusion.rain import RainCache
 from cuunan.geo import FloodLayer
 from cuunan.service import CommandCenter
+from cuunan.service.center import _evidence_of_report
 from tests.conftest import T0
 from tests.test_dedup import _req
 from tests.test_triage import _inc
@@ -593,3 +595,47 @@ def test_center_keeps_rain_evidence_right_through_intake_and_pin(settings, clock
     assert [e.active for e in _mua(wet.incident(incident_id))] == [True]
     wet.ingest(text + " nhanh lên", Channel.ZALO)
     assert sum(e.active for i in wet._open_incidents() for e in _mua(i)) == len(wet._open_incidents())
+
+
+# --- F38 T022, issue #210 (chủ F10 chọn A, 24/12/2026): sổ hộ của xã không phải người báo tin
+
+
+def _register_req(rid="kiem-tra-1"):
+    req = _req(rid, lat=12.89, lon=109.25)
+    loc = req.location.model_copy(update={"raw_text": "Hộ H-0001, thôn Thử (theo sổ hộ)"})
+    return req.model_copy(update={"channel": Channel.RA_SOAT, "location": loc})
+
+
+def test_household_review_evidence_is_not_an_independent_report():
+    req = _register_req()
+    inc = new_incident(req)
+    inc.evidence = evidence_for_report(inc, req, FloodLayer([], "rong"), T0)
+    types = [e.type for e in inc.evidence]
+    assert EvidenceType.BAO_CAO_DOC_LAP not in types
+    [ev] = [e for e in inc.evidence if e.type == EvidenceType.HO_SO_HO]
+    assert "Hộ H-0001" in ev.detail
+    assert "thôn Thử" not in ev.detail  # chỉ mã hộ, không chép phần còn lại của sổ
+    assert ev.weight == 0.0
+    assert count_sources(inc) == 0
+    assert count_independent_sources([req]) == 0
+    assert _evidence_of_report(ev, req.report_id)  # tách tin thì bằng chứng đi theo tin
+
+
+def test_area_survey_evidence_does_not_claim_the_household_register():
+    req = _register_req("khao-sat-1")
+    loc = req.location.model_copy(update={"raw_text": "Ô lưới g200:1:2 (khảo sát vùng im lặng)"})
+    req = req.model_copy(update={"location": loc})
+    inc = new_incident(req)
+    [ev] = [
+        e
+        for e in evidence_for_report(inc, req, FloodLayer([], "rong"), T0)
+        if e.type == EvidenceType.HO_SO_HO
+    ]
+    assert "Ô lưới g200:1:2" in ev.detail
+    assert "sổ hộ" not in ev.detail
+    assert "sổ hộ" not in ev.source
+
+
+def test_register_entry_adds_no_source_to_a_citizen_report():
+    citizen = _req("r1", contact="so-a")
+    assert count_independent_sources([_register_req(), citizen]) == 1

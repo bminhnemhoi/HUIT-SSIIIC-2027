@@ -9,7 +9,8 @@ Mọi hàm ở đây là hàm thuần hoặc chỉ trả về đối tượng m�
 - **Vào**: sự vụ đang gộp, tin đã trích, lớp ngập đã nạp, đồng hồ.
 - **Ra**: các bằng chứng mới cho tin này. Hàm không sửa `inc`.
 - **Hậu điều kiện**:
-  - Luôn có đúng một `bao_cao_doc_lap`. Nếu `req.is_reshare` thì `detail` có cụm "chia sẻ lại, không tính là nguồn độc
+  - Có đúng một `bao_cao_doc_lap`, trừ tin kênh `ra_soat` (sự vụ kiểm tra của F38) thì thay bằng đúng một `ho_so_ho`
+    (issue #210). Nếu `req.is_reshare` thì `detail` có cụm "chia sẻ lại, không tính là nguồn độc
     lập" (GĐ0, T020).
   - Có `vung_ngap` khi tọa độ nằm trong một vùng và sự vụ chưa có `vung_ngap` còn hiệu lực. Với vùng có `source_type`
     khác `quan_trac`: `source` có cụm "lớp ngập tổng hợp, minh họa" và `weight` = 0. Với vùng quan trắc: `source` ghi
@@ -37,7 +38,8 @@ Mọi hàm ở đây là hàm thuần hoặc chỉ trả về đối tượng m�
 
 ## `count_independent_sources(requests) -> int` (mới, GĐ0)
 
-- Đếm số khóa khác nhau trong các tin không phải chia sẻ lại. Khóa là `contact_ref`, thiếu thì dùng `report_id`.
+- Đếm số khóa khác nhau trong các tin không phải chia sẻ lại và không thuộc kênh `ra_soat`. Khóa là `contact_ref`,
+  thiếu thì dùng `report_id`.
 - Gọi từ `merge_into` (`backend/src/cuunan/fusion/dedup.py:217`) và từ `new_incident`. Có thể trả 0.
 
 ## `tally_sources(inc, history) -> SourceTally` (mới, GĐ1, `fusion/sources.py`)

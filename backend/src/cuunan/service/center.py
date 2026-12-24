@@ -6369,9 +6369,8 @@ def desk_only(entry: DecisionLogEntry) -> bool:
 
 def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:
     """Bằng chứng sinh riêng từ một tin (tin báo, tin nói đã an toàn): đi theo tin khi tin bị tách."""
-    return e.type in (EvidenceType.BAO_CAO_DOC_LAP, EvidenceType.MAU_THUAN) and e.detail.startswith(
-        f"Tin {report_id} "
-    )
+    from_report = (EvidenceType.BAO_CAO_DOC_LAP, EvidenceType.MAU_THUAN, EvidenceType.HO_SO_HO)
+    return e.type in from_report and e.detail.startswith(f"Tin {report_id} ")
 
 
 _RANK = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}

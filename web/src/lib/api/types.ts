@@ -75,7 +75,8 @@ export type EvidenceType =
   | "nhat_quan_noi_tai"
   | "anh"
   | "doi_hien_truong"
-  | "mau_thuan";
+  | "mau_thuan"
+  | "ho_so_ho";
 export type ActorKind = "human" | "system" | "model";
 export type Role = "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
 export type TeamMode = "duong_bo" | "ca_no" | "di_bo";

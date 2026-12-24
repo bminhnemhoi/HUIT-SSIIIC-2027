@@ -170,6 +170,7 @@ export const EVIDENCE_VI: Record<EvidenceType, string> = {
   anh: "Ảnh",
   doi_hien_truong: "Đội hiện trường",
   mau_thuan: "Mâu thuẫn",
+  ho_so_ho: "Rà soát, không phải tin báo",
 };
 
 /**

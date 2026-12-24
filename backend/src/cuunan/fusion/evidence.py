@@ -17,7 +17,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 from enum import StrEnum
 
-from cuunan.domain.enums import CallbackResult, EvidenceType, LocationResolution
+from cuunan.domain.enums import CallbackResult, Channel, EvidenceType, LocationResolution
 from cuunan.domain.models import (
     ILLUSTRATIVE_FLOOD_VI,
     EvidenceItem,
@@ -129,15 +129,17 @@ def evidence_for_report(
     now: datetime,
 ) -> list[EvidenceItem]:
     """Bằng chứng sinh ra khi một tin mới gắn vào sự vụ (tất định, có nguồn)."""
-    out = [
-        EvidenceItem(
+    if req.channel == Channel.RA_SOAT:
+        first = _register_evidence(req)
+    else:
+        first = EvidenceItem(
             type=EvidenceType.BAO_CAO_DOC_LAP,
             detail=f"Tin {req.report_id} qua {req.channel.value} ({req.sender_kind.value})"
             + (f", {RESHARE_NOTE}" if req.is_reshare else ""),
             source=f"kênh {req.channel.value}",
             at=req.received_at,
         )
-    ]
+    out = [first]
     loc = req.location
     if (
         loc.lat is not None
@@ -167,6 +169,28 @@ def evidence_for_report(
             )
         )
     return out
+
+
+def _register_evidence(req: ExtractedRequest) -> EvidenceItem:
+    """Sự vụ kiểm tra của F38 (kênh ``ra_soat``): chưa có ai báo tin, nên không ghi là "báo cáo độc lập".
+
+    Hai đường mở, hai nguồn gốc khác nhau: kiểm tra một hộ lấy từ sổ hộ của xã; khảo sát một ô im lặng lấy từ lớp số
+    nhà và tin nhắn, không dính tới sổ hộ. Chỉ chép mã hộ hay mã ô ở đầu ``raw_text``, không chép phần còn lại. Mở đầu
+    bằng mã tin để tách sự vụ biết bằng chứng này thuộc tin nào.
+    """
+    raw = req.location.raw_text
+    if raw.startswith("Ô lưới "):
+        opened = f"khảo sát vùng im lặng ({raw.split(' (')[0]})"
+        source = "lớp số nhà và tin nhắn"
+    else:
+        opened = f"sổ hộ của xã ({raw.split(', ')[0]})"
+        source = "sổ hộ của xã"
+    return EvidenceItem(
+        type=EvidenceType.HO_SO_HO,
+        detail=f"Tin {req.report_id} mở từ {opened}, không phải tin người dân",
+        source=source,
+        at=req.received_at,
+    )
 
 
 def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi: str) -> bool:

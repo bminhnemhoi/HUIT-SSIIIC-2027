@@ -28,6 +28,7 @@ Trường nào đã có trong mã thì ghi đúng tên trong mã. Trường hay 
 | `mau_thuan` | tin nói đã an toàn | −0,30 | mâu thuẫn |
 | `anh` | ảnh (F21) | 0; không có máy dò nội dung do AI tạo | — |
 | `doi_hien_truong` (GĐ1 mới sinh) | đội báo về từ hiện trường (F15) | 0; tính là một nguồn trực tiếp | nguồn độc lập |
+| `ho_so_ho` (GĐ1) | sự vụ kiểm tra mở từ sổ hộ hay ô im lặng (F38, kênh `ra_soat`) | 0; không phải nguồn | không |
 | `nguoi_tai_cho` (mới, GĐ1) | tổ trưởng, trưởng thôn xác nhận | 0; tính là một nguồn trực tiếp | nguồn độc lập |
 | `ban_do_tinh_nguyen` (mới, GĐ2+) | một dòng bản đồ tình nguyện (F36) khớp sự vụ | 0; tính là một nguồn GIÁN TIẾP (`SourceTally.indirect`) | nguồn độc lập (trần 0,6 khi chỉ có nguồn gián tiếp) |
 
