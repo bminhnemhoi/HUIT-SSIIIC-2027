@@ -133,8 +133,8 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 - [ ] T026 [GĐ1] [Vai D] [~1.5h] Viết kiểm thử trình duyệt màn "Cần người xem": danh sách, lọc, chạy lại — web/e2e/needs-review.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
 - [x] T027 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F03 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F03 ghi phần trợ lý AI soạn và vai đã rà soát — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F03 ở mục 2.1; dòng spec nháp nêu rõ plan và tasks soạn bằng Opus 5.5 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
-- [ ] T028 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/003-supervisor-graph/quickstart.md — DoD: bước 1 và 2 đạt
-- [ ] T029 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 2, 3 và 4 — specs/003-supervisor-graph/quickstart.md — DoD: bước 3 đến 5 đạt
+- [ ] T028 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/003-supervisor-graph/quickstart.md — DoD: bước 1 và 2 đạt — Cập nhật 24/12: bước 1 đạt; bước 2 chờ buổi diễn tập rút mạng.
+- [ ] T029 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 2, 3 và 4 — specs/003-supervisor-graph/quickstart.md — DoD: bước 3 đến 5 đạt — Cập nhật 24/12: bước 3, 4 đạt; bước 5 chờ tệp `web/e2e/needs-review.spec.ts` (Vai D).
 - [x] T030 [GĐ1] [Vai A] [~0.5h] Ghi các điểm vào mới của F03 vào bảng quyền của F26 (xem hàng: `truc_xa`, `chi_huy`, `quan_tri`; chạy lại: `truc_xa`, `chi_huy`) — backend/src/cuunan/auth/permissions.py — DoD: kiểm thử duyệt mọi điểm vào của F26 xanh — bằng chứng: backend/src/cuunan/auth/permissions.py:102; backend/tests/test_rbac_routes.py; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T031 [GĐ1] [Vai A] [~0.25h] Khi T016 gộp, báo chủ F28 đổi dòng khai báo điểm lưu SQLite cho khớp mã (F28-T001, F28-T002) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: kiểm thử đối chiếu khai báo của F28 xanh — bằng chứng: dòng langgraph-checkpoint-sqlite trong docs/KHAI-BAO-SU-DUNG-AI.md (7a43059), backend/tests/test_transparency_pack.py; xanh trên CI của PR #150 (6047edb)
 

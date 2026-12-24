@@ -516,6 +516,8 @@ F10 không gửi tin ra ngoài, không chặn số, không giao đội. Các hà
 
 ## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
+**Chạy quickstart bước 1, 2, 4 ngày 24/12/2026 ở commit `9937839b`** (Claude, Minh chưa rà), chế độ OFFLINE: bộ backend đầy đủ 4508 đạt, 29 bỏ qua, 11 xfail [Đã đo: 24/12/2026]; phát lại S1 ở `research.md` R-07; trên máy chủ thật, ca pin yếu có vùng ngập minh họa trọng số 0, gọi lại "còn nguy hiểm" tăng C từ 0,65 lên 0,95 (ca này có nhiều nguồn), "chưa liên lạc được" giữ nguyên. **Chưa đạt trên màn hình**: hàng đợi và thẻ chi tiết không có chip nhãn xác minh (T011 còn mở). Bước 4.5 (rút cáp) không làm. S1 là tập phát triển, nhãn chưa rà.
+
 Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 Đối chiếu bằng cách đọc mã và kiểm thử ở commit trên. Máy thiếu bộ nhớ nên chưa chạy lại bộ kiểm thử. Các số "đã đo"
