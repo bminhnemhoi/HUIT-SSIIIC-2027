@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 BACKOFF_S = (1, 2, 4, 8, 16, 32, 60)
+IDLE_S = 1.0  # lượt trống phải kéo dài ít nhất chừng này: hộp SMS trống trả lời ngay, không chờ sẵn như bot
 OFFLINE_CHECK_S = 5  # chế độ OFFLINE: xem lại sau chừng này giây, con trỏ đứng yên
 CHANNEL_ERROR_AFTER = 3  # lỗi liên tiếp thì ghi nhật ký để bàn trực thấy
 
@@ -158,6 +159,7 @@ class ChannelPoller:
         total = failures = rounds = 0
         while (stop is None or not stop.is_set()) and (max_rounds is None or rounds < max_rounds):
             rounds += 1
+            started = time.monotonic()
             if self._paused():
                 self._sleep(OFFLINE_CHECK_S)
                 continue
@@ -181,6 +183,9 @@ class ChannelPoller:
                 continue
             failures = 0
             total += count
-            if count == 0 and stop_when_idle:
-                break
+            if count == 0:
+                if stop_when_idle:
+                    break
+                if (left := IDLE_S - (time.monotonic() - started)) > 0:
+                    self._sleep(left)
         return total
