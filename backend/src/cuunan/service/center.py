@@ -1119,6 +1119,9 @@ class CommandCenter:
                     self._card_jobs[card_id] = CardJob(card_id, cards[card_id].version, now)
             due: list[tuple[CardJob, TaskCard]] = []
             for job in [j for j in self._card_jobs.values() if j.next_at <= now]:
+                if self._mission_given_back(cards[job.card_id]):
+                    del self._card_jobs[job.card_id]
+                    continue
                 self._card_jobs[job.card_id] = started = job.started(now)  # luồng khác không lấy trùng
                 due.append((started, cards[job.card_id]))
         received = 0
@@ -1128,6 +1131,17 @@ class CommandCenter:
             with self.store.lock:
                 self._card_sent(job, card, result)
         return received
+
+    def _mission_given_back(self, card: TaskCard) -> bool:
+        """Thẻ đã thu hồi mà sự vụ vừa giao lại cho đúng đội đó và đội đã nhận thẻ mới: tin thu hồi tới muộn mang cùng mã
+        phiếu, đội sẽ hiểu là bỏ nhiệm vụ đang làm."""
+        current = self.store.cards.get(self.store.active_card_ids.get(card.incident_id, ""))
+        return (
+            card.status == "thu_hoi"
+            and current is not None
+            and current.team_id == card.team_id
+            and current.channel_version is not None
+        )
 
     def _card_sent(self, job: CardJob, sent: TaskCard, result: DeliveryResult) -> None:
         """(Dưới khóa) Ghi kết quả một lượt gửi vào thẻ. Thẻ có thể đã đổi hay thu hồi trong lúc gửi."""

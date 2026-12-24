@@ -13,7 +13,7 @@ import pytest
 from cuunan.cards.builder import TaskCard
 from cuunan.cards.channel import DeliveryResult, SimulatedTeamChannel, TeamLink, card_message
 from cuunan.domain.enums import IncidentState, Role
-from cuunan.service import CommandCenter
+from cuunan.service import CommandCenter, PlanDecision
 from cuunan.service.center import TeamActionError
 from tests.test_team_buttons import _assigned
 
@@ -134,6 +134,27 @@ def test_card_revoked_while_it_is_being_sent(center, commander, team_lead):
     _, _ = _approve_only(center, commander)
     center.deliver_cards()
     assert [m.kind for m in slow.sent] == ["the", "thu_hoi"]
+
+
+def test_late_revoke_does_not_cancel_the_mission_given_back_to_the_same_team(
+    center, clock, commander, team_lead
+):
+    """Tin thu hồi gửi hỏng, rồi sự vụ giao lại cho đúng đội đó: tin cuối đội thấy phải là nhiệm vụ, không phải lời
+    "Không đi tới địa điểm này nữa" của thẻ cũ."""
+    iid, team = _assigned(center, commander)
+    center.team_update(team, iid, "nhan", team_lead)
+    _channel(center).available = False
+    center.team_update(team, iid, "khong_tiep_can", team_lead, "nước chảy xiết")
+    center.deliver_cards()
+    _channel(center).available = True
+    plan = center.propose_dispatch()
+    swaps = {iid: team} if plan["assignments"][0]["team_id"] != team else {}
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid], swaps=swaps), commander)
+    assert center.incident(iid).assigned_team_id == team
+    for _ in range(3):
+        clock.advance(seconds=30)
+        center.deliver_cards()
+    assert [m.kind for m in _channel(center).sent] == ["the", "the"]
 
 
 def _approve_only(center, commander) -> tuple[str, str]:
