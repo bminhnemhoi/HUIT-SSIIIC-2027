@@ -487,7 +487,7 @@ def test_high_urgency_without_life_rule_abstains():
     assert d.abstained
     assert HIGH_U_ID in d.rule_hits
     assert "xem xét P1" in d.rationale_vi
-    assert d.model_version == "mcda-v7"
+    assert d.model_version == "mcda-v8"
     # U đúng bằng θ1 vẫn tính là "U ≥ θ1"
     assert _run_theta(_rising(Vulnerable.TRE_EM, people=12), theta1=65.5).category == Priority.CHO_NGUOI_DUYET
     # nước đang lên không có nhóm dễ tổn thương: U khoảng 51,5, vẫn P2
@@ -529,7 +529,7 @@ def test_theta2_boundary_and_thresholds_logged(center, settings, clock):
         settings.triage_theta2,
     )
     assert (last.payload["theta1"], last.payload["theta2"]) == (65.0, 40.0)
-    assert last.model_version == "mcda-v7"
+    assert last.model_version == "mcda-v8"
 
     # Cùng tin, θ2 đặt bằng 50: P3, và bản ghi ghi đúng θ2 đang chạy
     strict = CommandCenter(
