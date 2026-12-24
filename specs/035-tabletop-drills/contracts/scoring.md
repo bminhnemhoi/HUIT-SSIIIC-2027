@@ -112,4 +112,7 @@ Báo cáo chạy được trước khi có phòng diễn tập riêng, trên nh�
 - `GET /api/drill/reports/latest` (JSON) và `/latest.md` lập báo cáo từ nhật ký mỗi lần mở, cần quyền `replay.control`. Báo cáo có mức trong
   nhãn, tức là đáp án, nên trực ban xã và đội trưởng nhận 403. Đang phát, hoặc còn ca chỉ huy chưa chốt mức độc lập: 409. Chưa phát lần nào:
   404. Kịch bản giữ riêng: 403 và nhật ký có `REPLAY:TU_CHOI`, lệnh `report`.
+- `cuunan-replay --report <tệp .md hoặc .json>` diễn tập với người thao tác do kịch bản máy bấm (`drills/scripted_operator.py`), trên kho tạm.
+  Mã người bắt đầu bằng `kich-ban-thao-tac`; báo cáo ghi "thời gian là dữ liệu đầu vào của kịch bản, không phải số đo trên người". Buổi có
+  cả thao tác của người thì ghi là lẫn lộn. Kịch bản giữ riêng bị từ chối trước khi đọc tin.
 - Các chỉ số của buổi dừng sớm tính cả thao tác làm sau khi dừng, tới lúc lập báo cáo.

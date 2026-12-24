@@ -555,7 +555,7 @@ def to_markdown(report: Mapping[str, Any]) -> str:
         head = f"### Ca {c['no']}: {', '.join(c['messages']) or 'tin gửi trực tiếp'}"
         out += [head, "", f"Nhãn {label}, mức cuối {_level(c['final_level'])}. {_taken(c)}", ""]
         out += [
-            f"- {datetime.fromisoformat(t['at']):%H:%M:%S} {t['text_vi']} ({t['by']})"
+            f"- {datetime.fromisoformat(t['at']):%d/%m %H:%M:%S} {t['text_vi']} ({t['by']})"
             for t in c["timeline"]
             if t["action"] in _KEY_ACTIONS
         ]
