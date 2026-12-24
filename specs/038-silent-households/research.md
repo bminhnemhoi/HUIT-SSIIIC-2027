@@ -87,6 +87,10 @@ trẻ sơ sinh ~4%, nhà một tầng ~45% `[Mục tiêu]`, mã hộ dạng `S1-
 cho một phần hộ, sinh từ số dạng `0900000xxx`. Thêm vài hộ được dựng để kịch bản demo có ví dụ ở #6 (cụ bà nằm liệt nhà một
 tầng, ông cụ sống một mình, nhà có trẻ sơ sinh).
 
+Cập nhật 24/12/2026 (Claude, Minh chưa rà): vùng ngập minh họa của phường Hòa Hiệp lấn ra biển nên sáu hộ từng nằm ngoài
+biển. Script dời điểm của chúng tới chỗ gần nhất trên đất của phường, giữ nguyên việc hộ ở trong hay ngoài vùng ngập, và bỏ
+ô số nhà có tâm ngoài biển. Còn 16 hộ, phần lớn thuộc nhóm "ngoài vùng ngập", nằm ở xã liền kề chứ không ở đúng xã ghi trong sổ; chưa sửa.
+
 **Lý do**: tái lập được; kiểm thử và demo cùng một dữ liệu; tránh mọi dữ liệu cá nhân thật.
 
 ## R-08 Hết hạn và đồng hồ
@@ -103,7 +107,7 @@ cả khi `tick` chưa chạy.
 | Q2 | Hạn "ở lại, an toàn", bán kính gắn hộ, ngưỡng tầng vùng | Vai A, sau khi hỏi cán bộ xã | 6 giờ, 100 m, 30 nhà trong 6 giờ |
 | Q3 | Chủ F01 có đồng ý thêm `Channel.RA_SOAT` không? | Minh (F01) | **Đã trả lời 22/12/2026 (Minh): Có.** Kênh thêm ở `f8d598b` (PR #207). Loại bằng chứng hồ sơ hộ thuộc F10, hỏi chủ F10 ở #210 |
 | Q4 | Có thêm thư viện lưới lục giác (Apache-2.0) không? | Vai A | Không; dùng lưới vuông 200 m |
-| Q5 | Danh sách hộ thật lấy từ xã nào, theo căn cứ nào? | Vai A (sau Chung kết) | Chưa dùng; chỉ sổ tổng hợp |
+| Q5 | Danh sách hộ thật lấy từ xã nào, theo căn cứ nào? | Vai A (sau Chung kết) | Chưa dùng; chỉ sổ tổng hợp. Điều kiện mở khóa: `docs/tong-the/07-cau-hoi-mo.md` Q11 |
 | Q6 | SC-006 chưa đạt trên S1 (quickstart.md bước 4): đổi câu chuyện dữ liệu demo (cụ bà S1-HH-0001 sang "mất liên lạc"), đổi thứ tự R-02 (trạng thái trước cờ), hay giữ và ghi chưa đạt? | Vai A | Giữ, ghi chưa đạt; không sửa dữ liệu hay thứ tự khi chưa có quyết định |
 | Q7 | Độ phân giải "vùng" cho sự vụ khảo sát ô (AC-F38-19) | Minh (F01), cùng Q3 | **Đã trả lời 22/12/2026 (Minh): dùng `thon_to` với bán kính 142 m** (nửa đường chéo ô), không thêm mức "vùng" vào lõi miền |
 

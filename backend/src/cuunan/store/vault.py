@@ -59,13 +59,13 @@ class SqliteVault(PiiVault):
             self._touch(ref)
             if self._data.get(ref) == value:
                 return
-            self._data[ref] = value
             if self._db is not None:
                 self._db.execute(
                     "INSERT INTO vault (ref, value) VALUES (?, ?)"
                     " ON CONFLICT (ref) DO UPDATE SET value = excluded.value",
                     (ref, value),
                 )
+            self._data[ref] = value  # sau khi ghi đĩa: ghi lỗi thì lần cất sau phải ghi lại
 
     def _erase(self, refs: list[str]) -> None:
         if self._db is None or not refs:

@@ -108,15 +108,26 @@ def test_cap_language_scope_status(center, commander):
         assert info.findtext(f"{Q}language") == "vi-VN"
 
 
+def test_cap_never_carries_a_ticket_code(center, commander):
+    """Mã phiếu mở được ``GET /api/tickets/{mã}`` và nút trả lời của người dân, nên không rời hệ thống trong tệp CAP
+    (F36 data-model mục 7). Bên nhận hỏi lại bằng mã sự vụ, mã này chỉ bàn trực tra được."""
+    alert = _cap(center, commander)
+    codes = [i.ticket_code for i in center.store.incidents.values() if i.ticket_code]
+    assert codes
+    text = ET.tostring(alert, encoding="unicode")
+    assert [code for code in codes if code in text] == []
+    descs = [d.text or "" for d in alert.iter(f"{Q}areaDesc")]
+    assert descs
+    assert all(re.search(r" · sự vụ inc-[0-9a-f]+$", d) for d in descs), descs
+
+
 def test_cap_radius_from_location_uncertainty(center, commander):
     """T018: bán kính circle là bán kính bất định của bước xác định vị trí, đổi ra km; không lấy bảng cố định."""
     alert = _cap(center, commander)
-    by_ticket = {i.ticket_code: i for i in center.store.incidents.values() if i.ticket_code}
     areas = alert.findall(f"{Q}info/{Q}area")
     assert areas
     for area in areas:
-        ticket = (area.findtext(f"{Q}areaDesc") or "").rsplit("mã ", 1)[-1]
-        inc = by_ticket[ticket]
+        inc = center.store.incidents[(area.findtext(f"{Q}areaDesc") or "").rsplit("sự vụ ", 1)[-1]]
         assert inc.location.uncertainty_m is not None
         radius = float((area.findtext(f"{Q}circle") or "").split()[-1])
         assert radius == round(inc.location.uncertainty_m / 1000, 3)

@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -350,6 +351,20 @@ def test_center_keeps_the_orders_when_the_model_reply_is_broken(settings, clock,
     assert center.store.plans[view["plan_id"]].status == "DA_DUYET"
 
 
+def _text_hash(plan_shown: dict) -> str:
+    return hashlib.sha256(plan_shown["explanation"]["text_vi"].encode()).hexdigest()
+
+
+def test_a_partial_approval_keeps_the_hash_of_the_text_the_commander_read(center, commander):
+    """Duyệt xong thì câu trên màn hình thêm lời dẫn "trước khi sửa"; nhật ký giữ băm của câu người chỉ huy đã đọc."""
+    center.ingest(MSG_A, Channel.ZALO)
+    view = center.propose_dispatch(commander)
+    after = center.decide_plan(view["plan_id"], PlanDecision(approve=[]), commander)
+    [row] = [e for e in center.ledger if e.action == "PLAN:TU_CHOI"]
+    assert row.payload["explanation_hash"] == _text_hash(view)
+    assert after["explanation"]["text_vi"] != view["explanation"]["text_vi"]
+
+
 def test_model_reply_only_replaces_the_explanation(settings, clock, commander):
     """Lời diễn giải đúng của mô hình: chỉ trường ``explanation`` đổi, băm đề xuất và băm duyệt vẫn bằng nhau."""
 
@@ -388,7 +403,12 @@ def test_model_reply_only_replaces_the_explanation(settings, clock, commander):
         "source": "live",
         "model_version": "fake-v1",
         "reason": None,
+        "explanation_hash": _text_hash(shown[-1].data),
     }
+    # nhật ký chỉ ra được câu nào đã hiện lúc đề xuất và câu nào đang hiện lúc duyệt, không giữ câu nào
+    assert rows["PLAN:DE_XUAT"].payload["explanation_hash"] == _text_hash(shown[0].data)
+    assert rows["PLAN:DA_DUYET"].payload["explanation_hash"] == _text_hash(shown[-1].data)
+    assert _text_hash(shown[0].data) != _text_hash(shown[-1].data)
     assert all(
         view["explanation"]["text_vi"] not in json.dumps(e.payload, ensure_ascii=False) for e in center.ledger
     )

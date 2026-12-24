@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { Marker, Map as MLMap } from "maplibre-gl";
 import { useEffect } from "react";
 import { TOKENS } from "@/design/tokens";
@@ -11,15 +11,17 @@ import { WORLD_LAYER_ID } from "./world-layer";
 export type BBox = [number, number, number, number];
 
 /** Máy chủ trả ngay bản đang có rồi tự làm mới ở nền, nên hỏi lại mỗi phút. */
+const ask = (key: string) => ({
+  queryKey: qk.hazards(key),
+  queryFn: ({ signal }: { signal: AbortSignal }) => api<Hazards>(`/api/hazards?bbox=${key}`, { signal }),
+  refetchInterval: 60_000,
+});
 export function useHazards(bbox: BBox | null) {
-  const key = bbox?.join(",") ?? "";
-  return useQuery({
-    queryKey: qk.hazards(key),
-    queryFn: ({ signal }) => api<Hazards>(`/api/hazards?bbox=${key}`, { signal }),
-    enabled: bbox != null,
-    refetchInterval: 60_000,
-  });
+  return useQuery({ ...ask(bbox?.join(",") ?? ""), enabled: bbox != null });
 }
+const answers = (all: UseQueryResult<Hazards>[]) => all.map((q) => q.data);
+/** Như trên cho nhiều ô cùng lúc, trả theo đúng thứ tự `cells`; ô chưa có trả lời là `undefined`. */
+export const useHazardCells = (cells: BBox[]) => useQueries({ queries: cells.map((c) => ask(c.join(","))), combine: answers });
 
 /** Khung nửa độ quanh một điểm, khớp lưới 0,25 độ của máy chủ để dùng chung bản lưu. */
 export const boxAround = ([lon, lat]: [number, number]): BBox => {
@@ -27,6 +29,9 @@ export const boxAround = ([lon, lat]: [number, number]): BBox => {
   const s = Math.round((lat - 0.25) * 4) / 4;
   return [w, s, w + 0.5, s + 0.5];
 };
+
+/** Bốn ô 0,25 độ phủ khung trên. Ô cố định, nên kéo bản đồ một chút vẫn trúng bản đã lưu. */
+export const cellsOf = ([w, s]: BBox): BBox[] => [0, 0.25].flatMap((dy) => [0, 0.25].map((dx): BBox => [w + dx, s + dy, w + dx + 0.25, s + dy + 0.25]));
 
 const num = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 const MAX_RIVERS = 6;
@@ -69,7 +74,7 @@ export function useHazardLayers(map: MLMap | null, Ctor: typeof Marker | null, d
       if (mask) put("tt-chua-thay", unseen(wet, [100, 4, 120, 25]), [{ type: "fill", paint: { "fill-color": t["map-label"], "fill-opacity": 0.35, "fill-antialias": false } }]);
       put("tt-ngap", wet.data as GeoJSON.FeatureCollection, [
         { type: "fill", paint: { "fill-color": mask ? DEPTH_TONE.mid : ["interpolate", ["linear"], ["zoom"], 12.5, DEPTH_TONE.mid, 14.5, SILT_TONE], "fill-opacity": mask ? 0.6 : ["interpolate", ["linear"], ["zoom"], 12.5, 0.6, 14.5, 0.82] } },
-        { type: "line", paint: { "line-color": DEPTH_TONE.shallow, "line-width": 1 } },
+        { type: "line", paint: { "line-color": DEPTH_TONE.shallow, "line-width": 1, ...(!mask && { "line-opacity": ["interpolate", ["linear"], ["zoom"], 13.5, 1, 15, 0] }) } },
       ]);
     }
     const eye = layerOf(data, "storm");

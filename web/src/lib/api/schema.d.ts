@@ -3284,6 +3284,8 @@ export interface components {
             swaps?: {
                 [key: string]: string;
             };
+            /** Seen Version */
+            seen_version?: string | null;
         };
         /** PointGeometry */
         PointGeometry: {
@@ -3705,6 +3707,8 @@ export interface components {
             mode: "ONLINE" | "DEGRADED" | "OFFLINE";
             /** Scenario Source */
             scenario_source?: string | null;
+            /** Communes */
+            communes?: string[] | null;
             ledger_anchor?: components["schemas"]["LedgerAnchorRef"] | null;
             /** Anchor Taken At */
             anchor_taken_at?: string | null;
@@ -3967,6 +3971,11 @@ export interface components {
             ][];
             /** Changed Fields */
             changed_fields?: string[];
+            /**
+             * Drill
+             * @default false
+             */
+            drill: boolean;
             /** Channel Delivered */
             channel_delivered?: boolean | null;
             /**

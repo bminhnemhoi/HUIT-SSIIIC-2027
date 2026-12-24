@@ -23,6 +23,7 @@ from cuunan.cards.builder import TaskCard
 from cuunan.cards.channel import ACTIONS, DeliveryResult, TeamLink, card_message
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import Channel, Role, TeamActionStatus
+from cuunan.domain.models import DRILL_LINE_VI
 from cuunan.intake.channels.poller import ChannelPoller, CursorStore, JsonCursorStore, MemoryCursorStore
 from cuunan.intake.channels.telegram import TelegramError, TelegramHttpClient
 from cuunan.service.center import CommandCenter, TeamActionError
@@ -35,7 +36,7 @@ NOTE_MAX = 300  # như ``TeamUpdateIn.note``
 _TOAST_MAX = 200  # Bot API: chữ của answerCallbackQuery
 _KEY_LEN = 40  # Bot API: callback_data tối đa 64 byte, mã thẻ dài 69
 _ASKED_MAX = 200
-DRILL_VI = "DIỄN TẬP: không phải tình hình thật"  # FR-014
+DRILL_VI = DRILL_LINE_VI  # FR-014
 ACTION_VI: dict[TeamActionStatus, str] = {
     "nhan": "Nhận",
     "da_toi": "Đã tới",
@@ -154,7 +155,7 @@ class TelegramTeamChannel:
             return DeliveryResult(delivered=False, simulated=False, error="khong_o_che_do_ONLINE")
         people = [ref for ref, link in self._links.items() if link.team_id == card.team_id]
         text = card_message(card)
-        if self._is_drill():
+        if self._is_drill() and not card.drill:  # thẻ lập trước khi có cờ ``drill``
             text = f"{DRILL_VI}\n{text}"
         delivered, error = False, None if people else "chua_lien_ket"
         for chat_id in people:

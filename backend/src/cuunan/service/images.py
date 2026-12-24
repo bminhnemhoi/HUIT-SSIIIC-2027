@@ -257,7 +257,7 @@ class ImageService:
         center = self._center
         image_ids = list(self._by_msg.get(msg_id, []))
         with center.store.lock:
-            seen_sha = self._described_sha(incident_id)
+            seen_sha = self._described_sha(center.store.msg_to_incident.get(msg_id, incident_id))
         results: dict[str, tuple[ImageObservation | None, str | None, int]] = {}
         for image_id in image_ids:
             att = self.attachments[image_id]
@@ -271,7 +271,8 @@ class ImageService:
                 log.warning("không mô tả được ảnh %s: %s", image_id, type(exc).__name__)
                 results[image_id] = (None, "không đọc lại được tệp ảnh", 0)
         with center.store.lock:
-            inc = center.store.incidents.get(incident_id)
+            # Người trực có thể đã gộp hay tách tin trong lúc mô hình chạy: kết quả vào sự vụ đang giữ tin
+            inc = center.store.incidents.get(center.store.msg_to_incident.get(msg_id, incident_id))
             if inc is None or center.store.messages.get(msg_id) is None:
                 return  # dữ liệu demo vừa được làm mới
             self._record(inc, msg_id, image_ids, results)
@@ -285,6 +286,11 @@ class ImageService:
 
     def _incident_of(self, image_id: str) -> str | None:
         return self._center.store.msg_to_incident.get(self.attachments[image_id].msg_id)
+
+    def _placed(self, f: ImageFlag) -> ImageFlag:
+        """Cờ đi theo tin mang ảnh: sự vụ bị gộp hay tách thì cờ hiện ở sự vụ đang giữ tin đó."""
+        home = self._incident_of(f.image_id)
+        return f if home in (None, f.incident_id) else f.model_copy(update={"incident_id": home})
 
     def _record(
         self,
@@ -489,14 +495,14 @@ class ImageService:
     def flags(self, *, status: FlagStatus | None = None, incident_id: str | None = None) -> list[ImageFlag]:
         rows = [
             f
-            for f in self._flags.values()
+            for f in map(self._placed, self._flags.values())
             if (status is None or f.status is status)
             and (incident_id is None or f.incident_id == incident_id)
         ]
         return sorted(rows, key=flag_sort_key)
 
     def flag(self, flag_id: str) -> ImageFlag:
-        return self._flags[flag_id]
+        return self._placed(self._flags[flag_id])
 
     def observations_for(self, incident_id: str) -> list[ImageObservation]:
         return [o for o in self.observations.values() if self._incident_of(o.image_id) == incident_id]
@@ -548,7 +554,9 @@ class ImageService:
         """(số ảnh, số cờ đang mở) cho danh sách sự vụ."""
         n = len(self.images_for(incident_id))
         open_flags = sum(
-            1 for f in self._flags.values() if f.incident_id == incident_id and f.status is FlagStatus.MO
+            1
+            for f in map(self._placed, self._flags.values())
+            if f.incident_id == incident_id and f.status is FlagStatus.MO
         )
         return n, open_flags
 
@@ -564,7 +572,7 @@ class ImageService:
         redact: Callable[[str], str],
     ) -> ImageFlag:
         """Ghi kết luận của người (dưới khóa kho). Không gọi review(), set_priority() hay transition()."""
-        flag = self._flags[flag_id]
+        flag = self.flag(flag_id)
         if flag.status is FlagStatus.DA_KET_LUAN:
             raise FlagClosedError("cờ đã có kết luận")
         clean = redact(note) if note else None

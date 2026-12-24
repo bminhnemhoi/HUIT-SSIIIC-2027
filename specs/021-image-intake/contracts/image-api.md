@@ -27,7 +27,8 @@ Mọi tin, ảnh và số liên lạc trong ví dụ là dữ liệu tổng hợ
 - `images` tùy chọn, mặc định rỗng. Nhận tối đa 10 phần tử; 3 phần tử đầu `[Mục tiêu]` được mô tả.
 - `text` rỗng mà có ảnh thì cổng ghi "[Tin chỉ có ảnh]" làm văn bản (`RawMessage.text` cần ít nhất 1 ký tự).
 - Base64 sai hoặc ảnh hỏng không làm hỏng yêu cầu: tin vẫn được tiếp nhận, ảnh có cờ `dinh_dang_khong_doc_duoc`.
-- Thân yêu cầu > 40 MB `[Mục tiêu]` thì trả 413, và không tạo tin. Đây là giới hạn chống lạm dụng; form web chặn trước ở
+- Thân yêu cầu > 40 MB `[Mục tiêu]` thì trả 413, và không tạo tin. Trần tính trên số byte thật nhận được (thân gửi
+  từng khúc không báo trước độ dài cũng vậy) và áp cho mọi điểm vào, trừ tin thoại có trần riêng. Đây là giới hạn chống lạm dụng; form web chặn trước ở
   phía người dùng, và nếu vẫn nhận 413 thì tự gửi lại phần chữ không kèm ảnh, kèm câu "Ảnh quá lớn, tin của bạn đã được
   gửi không kèm ảnh" (FR-001). Bot của F05 làm tương tự.
 - **Phản hồi** (`MessageOut`, đã có) thêm `image_ids: list[str]`. Mã phiếu, trạng thái và mức trả về ngay, không chờ mô

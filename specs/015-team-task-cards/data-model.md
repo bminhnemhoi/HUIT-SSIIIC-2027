@@ -30,6 +30,7 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 | `approver_id` | `str` | `DispatchPlan.approver_id` | |
 | `people_carried` (F14 T027) | `int \| None` | `Assignment.people_carried` của lệnh chính | Chỉ có khi sự vụ được tách cho nhiều đội |
 | `support_teams` (F14 T027) | `list[tuple[str, int \| None]]` | `DispatchPlan.support_assignments` của cùng sự vụ: (mã đội, số người đội đó chở) | GĐ1 đội hỗ trợ không có thẻ riêng; thẻ của đội chính ghi để đội trưởng phối hợp (Vai A duyệt 18/12/2026) |
+| `drill` (24/12) | `bool`, mặc định `False` | `CommandCenter.rehearsal_mode` lúc sinh thẻ: dữ liệu tổng hợp VÀ CAP không ở `Actual` | `True` thì giao diện và tin gửi đội có dòng đầu "DIỄN TẬP: không phải tình hình thật" (FR-014). Chặt hơn báo cáo nhanh: lệnh thật bị coi là tập là hại nhất, nên không chắc thì không ghi |
 | `approved_at` | `datetime` | thời điểm của bản ghi `PLAN:DA_DUYET` | |
 | `households` | `list[str]` | mã hộ F38 liên kết với sự vụ | Rỗng khi F38 chưa có |
 | `changed_fields` | `list[str]` | so với phiên bản trước | Rỗng ở `version = 1` |

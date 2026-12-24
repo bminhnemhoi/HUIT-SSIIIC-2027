@@ -245,6 +245,9 @@ test("repo token scales match the F41 data model", () => {
     "radius-sm": ["0.45rem", "dimension"],
     "radius-md": ["0.6rem", "dimension"],
     "radius-lg": ["0.75rem", "dimension"],
+    // H-05 (Tiến, 18/12/2026): góc khung và góc nút, luật nền số 3 của DESIGN.md.
+    "radius-frame": ["18px", "dimension"],
+    "radius-control": ["8px", "dimension"],
     "radius-full": ["999px", "dimension"],
     "duration-fast": ["120ms", "duration"],
     "duration-base": ["160ms", "duration"],
@@ -267,8 +270,8 @@ test("repo token scales match the F41 data model", () => {
   walk(tokens.base ?? {});
   assert.deepEqual(actual, expected);
 
-  // Bốn bóng vật liệu (kính, đổ, mặt nhám, ghim) thêm ở F41 T011/T018, cùng kiểu với hai bóng đã có.
-  const SHADOWS = ["shadow-control", "shadow-drop", "shadow-glass-rim", "shadow-overlay", "shadow-pin", "shadow-raised"];
+  // Bốn bóng vật liệu (kính, đổ, mặt nhám, ghim) thêm ở F41 T011/T018; `shadow-float` là bóng mềm của H-07.
+  const SHADOWS = ["shadow-control", "shadow-drop", "shadow-float", "shadow-glass-rim", "shadow-overlay", "shadow-pin", "shadow-raised"];
   for (const theme of tokens.$themes) {
     const shadow = tokens[theme].shadow ?? {};
     assert.deepEqual(Object.keys(shadow).sort(), SHADOWS, `nhóm shadow ${theme}`);

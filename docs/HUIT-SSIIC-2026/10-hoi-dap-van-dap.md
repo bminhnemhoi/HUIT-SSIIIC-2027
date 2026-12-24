@@ -6,6 +6,10 @@ Vòng Loại HUIT SSIIC 2026 · Thứ Bảy 12/12/2026, 07:30–11:30, Hội tr�
 
 Tài liệu nội bộ. 39 câu giám khảo có thể hỏi, xếp theo năm nhóm tiêu chí ở `03-goi-y-chuan-bi.md` mục 1, thêm một nhóm câu khó. Mỗi câu trả lời 2–4 câu, nói trong khoảng 30 giây. Dòng **Bằng chứng** chỉ tệp giám khảo mở được để kiểm.
 
+> **Sửa ngày 24/12/2026 (Claude, Minh chưa rà).** Các câu 3, 8, 9, 10, 15, 16, 19, 20, 24, 26, 27, 29, 31, 35, 38 và mục "Không
+> nói" có chỗ không còn đúng với mã hoặc với tài liệu trong repo, nay đã sửa. Số có ghi ngày 10/12, 11/12 giữ nguyên vì là số
+> của ngày đó; số phát lại S1 đo lại nằm ngay dưới bảng số nhanh. Giờ thi, tên người và số kiểm thử cho Chung kết chưa cập nhật.
+
 ## Quy ước
 
 - **[Mục tiêu]**: chỉ tiêu hoặc ước tính chưa đo. **[S]**: nguồn thứ cấp, cần đối chiếu. **[nguồn, ngày]** đi sau số liệu bên ngoài.
@@ -29,6 +33,14 @@ Tài liệu nội bộ. 39 câu giám khảo có thể hỏi, xếp theo năm nh
 | Nguồn trích xuất | `rules`: 77 | `extraction_sources` | Không dùng LLM |
 | Nhật ký quyết định | 568 dòng, hợp lệ | `ledger_entries`, `ledger_valid` | Số dòng đổi theo phiên bản mã; trên giao diện sau Làm mới và phát S1 là 570 (thêm `LEDGER:CHUOI_MOI` và `REPLAY:BAT_DAU`, Hình 1 báo cáo) |
 
+**Đo lại ngày 24/12/2026** (cùng lệnh `cuunan-replay --provider none --json`, commit `b6e104a0`, OFFLINE, chỉ bộ quy tắc, vẫn là S1,
+trong mẫu). Khi trả lời ở Chung kết, dùng số ở đây:
+
+- Đổi: precision P1 theo tin 0,629 (trước 0,55); đúng mức ưu tiên 0,584 (trước 0,519); chuyển người duyệt 0,169 (trước 0,143); tin
+  giải được mã xã 0,857 (trước 0,87); nhật ký 650 dòng (trước 568).
+- Không đổi: 77 tin, 52 sự vụ vàng, 59 sự vụ hệ thống tạo; recall P1 1,0 và 1,0; precision P1 theo sự vụ 0,667; gộp trùng 0,958 /
+  0,59 / 0,73; đúng xã mới 0,955; tin sai hoặc lỗi thời được gắn cờ 0,714; nguồn `rules` cả 77 tin.
+
 Mã tính chỉ số: `backend/src/cuunan/replay/evaluate.py`. Các số đếm theo nhãn (22, 14, 67, 7) lấy từ `data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl`.
 
 ## 1. Phân tích bài toán & Tính cấp thiết
@@ -49,9 +61,9 @@ Theo Nghị định 200/2025/NĐ-CP, Chủ tịch UBND xã là Trưởng Ban Ch�
 
 ### 3. Đã có 112 và 113, sản phẩm này đứng ở đâu?
 
-[Tên dự án] bổ sung, không thay thế 112 hay 113; người dân vẫn gọi tổng đài như bình thường. Tổng đài là kênh nhận cuộc gọi; sản phẩm là công cụ của bàn trực xã để gom, gộp, kiểm chứng và theo dõi tin đến từ nhiều nơi, rồi đưa lên cấp trên bằng sitrep và tệp CAP 1.2 mà chỉ người chỉ huy xuất được. Kết nối trực tiếp với 112/113 (F36) mới nằm trong danh mục việc từ GĐ2 trở đi, chưa có đặc tả, chưa làm.
+[Tên dự án] bổ sung, không thay thế 112 hay 113; người dân vẫn gọi tổng đài như bình thường. Tổng đài là kênh nhận cuộc gọi; sản phẩm là công cụ của bàn trực xã để gom, gộp, kiểm chứng và theo dõi tin đến từ nhiều nơi, rồi đưa lên cấp trên bằng sitrep và tệp CAP 1.2 mà chỉ người chỉ huy xuất được. Kết nối trực tiếp với 112/113 (F36) đã có đặc tả nhưng chưa làm việc nào; phải chờ phía tổng đài công bố chuẩn kết nối.
 
-**Bằng chứng:** `docs/kien-truc/README.md` mục 1 (đoạn "Những gì hệ thống không làm"); `docs/POLICY.md` (POL-006); `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only`; `docs/FEATURES.md` mục 4 (F36).
+**Bằng chứng:** `docs/kien-truc/README.md` mục 1 (đoạn "Những gì hệ thống không làm"); `docs/POLICY.md` (POL-006); `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only`; `specs/036-interop-112-113/spec.md` và `tasks.md` (chưa việc nào đánh dấu xong); `docs/tong-the/07-cau-hoi-mo.md` (Q5).
 
 ### 4. Khác gì bản đồ SOS của Zalo hay thongtincuuho.org?
 
@@ -83,21 +95,21 @@ Mức ưu tiên là quyết định sinh mạng nên phải giải trình và t�
 
 ### 8. Gộp trùng hoạt động thế nào?
 
-Tin mới được so với các sự vụ còn mở: cùng số điện thoại (đã băm) thì gộp ngay, kể cả khi sự vụ đã quá 24 giờ chưa cập nhật. Khác số điện thoại thì chỉ xét sự vụ cập nhật trong 24 giờ; khác xã, hoặc hai tọa độ chính xác cách nhau quá 800 m, thì không bao giờ gộp. Còn lại cộng điểm theo dấu hiệu có trọng số công khai: cùng thôn, cùng "bà H.", cùng mốc "gần chợ", văn bản giống, cùng số người; đạt ngưỡng 0,55 mới gộp, và lý do gộp hiện cho người trực. Tin gốc luôn được giữ riêng; nút tách cụm (F09) chưa có trên giao diện.
+Tin mới được so với các sự vụ còn mở. Cùng số điện thoại (đã băm) không đủ để gộp, vì một người có thể báo cho nhiều nhà: phải có thêm dấu hiệu cùng hộ, hoặc là tin cập nhật của số chỉ có một sự vụ đang mở; còn lại gắn cờ cho người trực xem. Khác số điện thoại thì sự vụ quá 24 giờ chưa cập nhật chỉ được gắn cờ; khác xã, hoặc hai tọa độ chính xác cách nhau quá 800 m, thì không tự gộp. Còn lại cộng điểm theo dấu hiệu có trọng số công khai: cùng thôn, cùng "bà H.", cùng mốc "gần chợ", văn bản giống, cùng số người; đạt ngưỡng 0,55 mới gộp, và lý do gộp hiện cho người trực. Tin gốc luôn được giữ riêng; gộp nhầm thì người trực tách được ngay trên bàn trực.
 
-**Bằng chứng:** `backend/src/cuunan/fusion/dedup.py`; `backend/src/cuunan/config.py` (`dedup_radius_m`, `dedup_window_min`, `dedup_text_threshold`); `backend/tests/test_dedup.py::test_relatives_reporting_same_household_merge`, `::test_different_commune_never_merges`.
+**Bằng chứng:** `backend/src/cuunan/fusion/dedup.py`; `backend/src/cuunan/config.py` (`dedup_radius_m`, `dedup_window_min`, `dedup_text_threshold`); `backend/tests/test_dedup.py::test_relatives_reporting_same_household_merge`, `::test_different_commune_never_merges`, `::test_same_contact_different_household_flagged`; tách cụm: `web/src/components/console/split-form.tsx`, `backend/tests/test_human_review.py::test_split_creates_new_ticket_and_blocks_auto_remerge`.
 
 ### 9. Người dân dùng tên xã cũ, trước sáp nhập 1/7/2025, thì định vị thế nào?
 
-Người dân vẫn viết "xã Hòa Thịnh, huyện Tây Hòa, Phú Yên" dù Phú Yên đã nhập vào Đắk Lắk. Bộ giải dùng thư viện `vietnamadminunits` (MIT) đổi địa chỉ 63 tỉnh cũ sang 34 tỉnh mới, cộng danh bạ tên xã cũ và mới của tỉnh, rồi chấm điểm từng ứng viên bằng chữ có trong câu; tên trùng mà không phân xử được thì không đoán. Chỉ biết tới xã thì vòng sai số rộng cỡ cả xã; tọa độ ngoài tỉnh mang nhãn "Ngoài địa bàn — cần xác minh" và không bao giờ vào phương án điều động; phép kiểm dùng hợp khung bao các huyện cũ, rộng hơn ranh giới thật, nên một dải sát biên phía ngoài (vài km, có chỗ khoảng 20 km) vẫn tính là trong tỉnh. Trên S1, 0,955 số tin có nhãn xã được gán đúng xã mới (S1, trong mẫu).
+Người dân vẫn viết "xã Hòa Thịnh, huyện Tây Hòa, Phú Yên" dù Phú Yên đã nhập vào Đắk Lắk. Bộ giải dùng thư viện `vietnamadminunits` (MIT) đổi địa chỉ 63 tỉnh cũ sang 34 tỉnh mới, cộng danh bạ tên xã cũ và mới của tỉnh, rồi chấm điểm từng ứng viên bằng chữ có trong câu; tên trùng mà không phân xử được thì không đoán. Chỉ biết tới xã thì vòng sai số rộng cỡ cả xã; tọa độ ngoài tỉnh mang nhãn "Ngoài địa bàn — cần xác minh" và không bao giờ vào phương án điều động; phép kiểm dùng ranh giới xã, cho lệch tối đa 300 m vì ranh đã đơn giản hóa; điểm không thuộc xã nào, như thuyền ngoài khơi, mới dùng khung bao rộng hơn. Trên S1, 0,955 số tin có nhãn xã được gán đúng xã mới (S1, trong mẫu).
 
-**Bằng chứng:** `backend/src/cuunan/geo/admin.py` (chú thích đầu tệp); `backend/src/cuunan/geo/area.py` (chú thích đầu tệp: khung bao và dải sát biên); `backend/tests/test_geo.py::test_district_name_trap_is_avoided`, `::test_ambiguous_bare_name_needs_evidence_or_hint`; `backend/tests/test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed`; trường `location_commune_accuracy`.
+**Bằng chứng:** `backend/src/cuunan/geo/admin.py` (chú thích đầu tệp); `backend/src/cuunan/geo/area.py` và `boundaries.py` (chú thích đầu tệp; `EDGE_SLACK_M`); `backend/tests/test_geo.py::test_district_name_trap_is_avoided`, `::test_ambiguous_bare_name_needs_evidence_or_hint`; `backend/tests/test_location_area.py::test_out_of_area_report_waits_for_a_human_and_is_never_proposed`; trường `location_commune_accuracy`.
 
 ### 10. Demo không chạy LLM thì "thông minh" ở đâu? Bỏ AI đi còn gì?
 
-Phần lớn giá trị nằm ở quy trình: gộp trùng, máy trạng thái, sàn P1, bộ giải phân công, luật chính sách và nhật ký; những phần này chạy không cần LLM. Phần xử lý ngôn ngữ hôm nay là bộ quy tắc tiếng Việt: hiểu không dấu, teencode, tên xã cũ, người thân báo hộ, tin "đã an toàn" mà vế sau còn người kẹt, đuối nước, người bị lũ cuốn, nhà sập đè người, nước tới ngực hay cổ, và một số câu kêu cứu tiếng Anh. Đường LLM (Ollama trên máy hoặc mô hình đám mây, đầu ra qua schema, có bộ đệm và nhãn nguồn) đã có trong mã nhưng chưa đo, nên đội không nêu số và không bật trên sân khấu; so LLM với bộ quy tắc là việc của GĐ1.
+Phần lớn giá trị nằm ở quy trình: gộp trùng, máy trạng thái, sàn P1, bộ giải phân công, luật chính sách và nhật ký; những phần này chạy không cần LLM. Phần xử lý ngôn ngữ hôm nay là bộ quy tắc tiếng Việt: hiểu không dấu, teencode, tên xã cũ, người thân báo hộ, tin "đã an toàn" mà vế sau còn người kẹt, đuối nước, người bị lũ cuốn, nhà sập đè người, nước tới ngực hay cổ, và một số câu kêu cứu tiếng Anh. Đường LLM (Ollama trên máy hoặc mô hình đám mây, đầu ra qua schema, có bộ đệm và nhãn nguồn) đã có trong mã và mới đo trên tập phát triển, nên đội không nêu số như kết quả. Chung kết chạy chỉ bộ quy tắc, không bật mô hình.
 
-**Bằng chứng:** `backend/README.md` (bản đồ mã); `backend/src/cuunan/extraction/llm.py`; `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings`, `::test_drowning_and_people_swept_away`; trường `extraction_sources` (`rules`: 77).
+**Bằng chứng:** `backend/README.md` (bản đồ mã); `backend/src/cuunan/extraction/llm.py`; `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings`, `::test_drowning_and_people_swept_away`; trường `extraction_sources` (`rules`: 77); `eval/results/2026-12-11-mo-hinh-cuc-bo.md` (lượt đo mô hình trên máy); `infra/offline/demo.env` (cấu hình Chung kết).
 
 ### 11. Chống tin giả, tin đã cũ thế nào?
 
@@ -129,15 +141,15 @@ Có hai chiều. Chiều bỏ sót: một luật tính mạng khớp là đủ P
 
 ### 15. Hết đội rảnh thì P1 đi đâu? Phân công tính thế nào?
 
-VROOM cộng dồn điểm nên hai P2 có thể thắng một P1; vì vậy đội giải theo tầng: xếp mọi P1 trước, P2 chỉ dùng phần đội còn lại. Không đủ đội thì P1 ở lại hàng chờ kèm cảnh báo `P1_KHONG_DU_DOI`, lần đề xuất sau xét nó trước; lần đề xuất không xếp được lệnh nào thì phương án được lưu là `KHONG_CO_LENH`, không ai phải duyệt một phương án rỗng. Hệ thống không tự đề nghị cấp trên hỗ trợ; bản GĐ0 cũng chưa có lệnh ghi bước này, nên người chỉ huy làm qua điện thoại hay văn bản, ngoài hệ thống, và cảnh báo nói rõ như vậy.
+VROOM cộng dồn điểm nên hai P2 có thể thắng một P1; vì vậy đội giải theo tầng: xếp mọi P1 trước, P2 chỉ dùng phần đội còn lại. Không đủ đội thì P1 ở lại hàng chờ kèm cảnh báo `P1_KHONG_DU_DOI`, lần đề xuất sau xét nó trước; lần đề xuất không xếp được lệnh nào thì phương án được lưu là `KHONG_CO_LENH`, không ai phải duyệt một phương án rỗng. Hệ thống không tự đề nghị cấp trên hỗ trợ: chỉ người chỉ huy bấm được, phải ghi lý do, và việc đó vào nhật ký. Lệnh này chỉ ghi quyết định; việc liên lạc với cấp trên vẫn làm qua điện thoại hay văn bản.
 
-**Bằng chứng:** `backend/tests/test_dispatch.py::test_two_p2_next_to_the_team_never_displace_one_far_p1`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`, `::test_system_never_escalates_on_its_own`; `backend/tests/test_empty_plan.py::test_proposal_without_any_assignment_is_stored_as_no_order`. Lần chạy thử cuối 10/12 trên S1 (bản gộp cuối, OFFLINE, Playwright; chưa thành kiểm thử, xem `docs/HUIT-SSIIC-2026/09-bao-cao-ngan.md` mục 4.3): phương án 1 có 23 lệnh, đều cho P1; 8 sự vụ chưa có đội phù hợp (7 P2, 1 P1), P1 đó ở lại hàng chờ kèm cảnh báo; bấm đề xuất lại khi chưa có đội nào rảnh thì phương án 0 lệnh được lưu là `KHONG_CO_LENH`. Việc P1 đó được xếp ngay khi có đội rảnh do kiểm thử `test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free` ở trên giữ, lần chạy thử này không bấm tới bước đó.
+**Bằng chứng:** `backend/tests/test_dispatch.py::test_two_p2_next_to_the_team_never_displace_one_far_p1`; `backend/tests/test_p1_no_team.py::test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free`, `::test_system_never_escalates_on_its_own`; `backend/tests/test_escalation.py::test_escalate_endpoint_is_for_the_commander_only`, `::test_escalation_endpoints_require_a_reason`; `backend/tests/test_empty_plan.py::test_proposal_without_any_assignment_is_stored_as_no_order`. Lần chạy thử cuối 10/12 trên S1 (bản gộp cuối, OFFLINE, Playwright; chưa thành kiểm thử, xem `docs/HUIT-SSIIC-2026/09-bao-cao-ngan.md` mục 4.3): phương án 1 có 23 lệnh, đều cho P1; 8 sự vụ chưa có đội phù hợp (7 P2, 1 P1), P1 đó ở lại hàng chờ kèm cảnh báo; bấm đề xuất lại khi chưa có đội nào rảnh thì phương án 0 lệnh được lưu là `KHONG_CO_LENH`. Việc P1 đó được xếp ngay khi có đội rảnh do kiểm thử `test_p1_without_free_team_stays_queued_and_is_assigned_once_a_team_is_free` ở trên giữ, lần chạy thử này không bấm tới bước đó.
 
 ### 16. Nhật ký chuỗi băm chống sửa thế nào? Người quản trị sửa được không?
 
-Mỗi dòng chứa băm SHA-256 của dòng trước; sửa hay xóa một dòng ở giữa thì hàm `verify()` báo đúng chỗ gãy. Nhật ký không chứa số điện thoại thô, chỉ băm đầu vào và mã tham chiếu. Giới hạn: chuỗi băm không chặn được việc cắt đuôi hay viết lại cả chuỗi; cách chống là neo đầu chuỗi ra ngoài, để GĐ2. Làm mới dữ liệu demo cũng không xóa nhật ký: hệ thống ghi `DEMO_RESET`, cất chuỗi cũ, mở chuỗi mới ghi băm cuối của chuỗi cũ.
+Mỗi dòng chứa băm SHA-256 của dòng trước; sửa hay xóa một dòng ở giữa thì hàm `verify()` báo đúng chỗ gãy. Nhật ký không chứa số điện thoại thô, chỉ băm đầu vào và mã tham chiếu. Giới hạn: chuỗi băm không chặn được việc cắt đuôi hay viết lại cả chuỗi; cách chống là neo đầu chuỗi ra ngoài. Báo cáo nay in kèm neo (số dòng và băm cuối), nên ai giữ bản in thì đối chiếu được; chưa có nơi thứ ba giữ neo tự động. Làm mới dữ liệu demo cũng không xóa nhật ký: hệ thống ghi `DEMO_RESET`, cất chuỗi cũ, mở chuỗi mới ghi băm cuối của chuỗi cũ.
 
-**Bằng chứng:** `docs/adr/0008-nhat-ky-quyet-dinh-chuoi-bam.md`; `backend/tests/test_ledger.py::test_tampering_is_detected`, `::test_deleting_an_entry_is_detected`; `backend/tests/test_demo_reset.py::test_reset_archives_the_chain_and_both_chains_verify`.
+**Bằng chứng:** `docs/adr/0008-nhat-ky-quyet-dinh-chuoi-bam.md`; `backend/tests/test_ledger.py::test_tampering_is_detected`, `::test_deleting_an_entry_is_detected`; `backend/tests/test_demo_reset.py::test_reset_archives_the_chain_and_both_chains_verify`; `backend/tests/test_sitrep_anchor.py::test_sitrep_anchor_detects_tail_truncation`.
 
 ### 17. Chạy offline thế nào? Nhãn `cached`, `live` nghĩa là gì?
 
@@ -153,9 +165,9 @@ Backend 1.125 ca pytest đạt, thêm 3 ca xfail chờ việc (cờ "có thể t
 
 ### 19. Có đăng nhập, phân quyền không?
 
-Chưa có đăng nhập: vai trò chọn ở thanh trên được gửi qua header, chỉ là danh tính demo. Nhưng quyền được kiểm ở backend chứ không chỉ ẩn nút: thiếu danh tính nhận 401, cán bộ trực bấm phê duyệt nhận 403 theo POL-004, người khác chỉ huy xuất CAP nhận 403 theo POL-006. Đăng nhập và phân quyền theo xã (F26) làm ở GĐ1.
+Có hai chế độ. Mặc định là `demo`: vai trò chọn ở thanh trên được gửi qua header, không phải xác thực. Chế độ `login` lấy vai từ tài khoản cục bộ, có khóa khi nhập sai nhiều lần, và người của xã nào thấy sự vụ của xã đó (sự vụ chưa rõ xã thì xã nào cũng thấy); phía máy chủ đã có, trang đăng nhập trên web thì chưa. Ở cả hai chế độ, quyền được kiểm ở backend chứ không chỉ ẩn nút: thiếu danh tính nhận 401, cán bộ trực bấm phê duyệt nhận 403 theo POL-004, người khác chỉ huy xuất CAP nhận 403 theo POL-006.
 
-**Bằng chứng:** `backend/tests/test_api.py::test_actions_need_identity_and_role`, `::test_cap_export_is_for_the_commander_only`; `docs/FEATURES.md` (F26).
+**Bằng chứng:** `backend/tests/test_api.py::test_actions_need_identity_and_role`, `::test_cap_export_is_for_the_commander_only`; `backend/tests/test_auth_login.py::test_role_comes_from_the_account_not_the_header`; `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`; `backend/src/cuunan/config.py` (`auth_mode`); `specs/026-auth-rbac/tasks.md` (T024, trang đăng nhập, còn mở).
 
 ## 4. Khả thi, giá trị ứng dụng & phát triển
 
@@ -163,9 +175,9 @@ Giám khảo muốn thấy: mô hình triển khai, chi phí, người dùng và
 
 ### 20. Dữ liệu cá nhân và API nước ngoài xử lý thế nào? Có hợp pháp không?
 
-Demo không có dữ liệu thật; số điện thoại bị tách sang kho riêng ngay khi nhận tin, POL-003 chặn gửi số điện thoại tới LLM đám mây. Đội mới đọc luật qua trang luật sư: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 cho xử lý không cần đồng ý để bảo vệ tính mạng khi cấp bách (Điều 19), nhưng buộc có quy trình, đánh giá rủi ro [Luật sư Việt Nam]. Dữ liệu thật sẽ lưu trong nước theo Nghị định 53/2022 và Luật An ninh mạng 116/2025/QH15 [S], Nghị định 53 còn giữ nguyên sau luật mới hay không thì chưa xác nhận; chính sách lưu, xóa và DPIA chưa có.
+Demo không có dữ liệu thật; số điện thoại bị tách sang kho riêng ngay khi nhận tin, POL-003 chặn gửi số điện thoại tới LLM đám mây. Đội mới đọc luật qua trang luật sư: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 cho xử lý không cần đồng ý để bảo vệ tính mạng khi cấp bách (Điều 19), nhưng buộc có quy trình, đánh giá rủi ro [Luật sư Việt Nam]. Dữ liệu thật sẽ lưu trong nước theo Nghị định 53/2022 và Luật An ninh mạng 116/2025/QH15 [S], Nghị định 53 còn giữ nguyên sau luật mới hay không thì chưa xác nhận; chính sách lưu, xóa và bản đánh giá tác động (DPIA) đã có bản nháp; DPIA chưa được duyệt.
 
-**Bằng chứng:** `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`; `docs/DE-AN-SAN-PHAM.md` mục 9.1 (ma trận tuân thủ, gồm Nghị định 356/2025/NĐ-CP) và Phụ lục D (dòng 3).
+**Bằng chứng:** `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`; `docs/DE-AN-SAN-PHAM.md` mục 9.1 (ma trận tuân thủ, gồm Nghị định 356/2025/NĐ-CP) và Phụ lục D (dòng 3); `docs/minh-bach/dpia.md`, `docs/minh-bach/chinh-sach-luu-giu.md`.
 
 ### 21. Theo Luật AI, sản phẩm có thuộc nhóm rủi ro cao không?
 
@@ -187,9 +199,9 @@ Chưa đo tải, nên đội không nêu con số chịu tải. Bản GĐ0 là m
 
 ### 24. Triển khai ở một xã thật thế nào? Mất điện, mất mạng thì sao?
 
-Mỗi xã một nút biên: máy mini hoặc laptop, UPS, router 4G, chạy được khi mất mạng như bản demo; máy chủ chung đặt trong nước theo tỉnh, còn đồng bộ xã–tỉnh mới là thiết kế. Thí điểm đi ba bước, mỗi bước có điều kiện dừng: diễn tập trên bàn, chế độ bóng (chạy song song, không ảnh hưởng quyết định), rồi có người duyệt trong một mùa lũ. Cấu hình Docker và schema Postgres đã viết nhưng chưa chạy thử trên máy thật.
+Mỗi xã một nút biên: máy mini hoặc laptop, UPS, router 4G, chạy được khi mất mạng như bản demo; máy chủ chung đặt trong nước theo tỉnh, còn đồng bộ xã–tỉnh mới là thiết kế. Thí điểm đi ba bước, mỗi bước có điều kiện dừng: diễn tập trên bàn, chế độ bóng (chạy song song, không ảnh hưởng quyết định), rồi có người duyệt trong một mùa lũ. Gói Docker đã nạp và khởi động được trên một máy ảo Ubuntu chặn mạng ngày 11/12, nhưng chưa phát S1 trên máy thứ hai. Lược đồ Postgres mới được thử trên cơ sở dữ liệu tạm của CI, chưa chạy ở xã nào.
 
-**Bằng chứng:** `docs/DE-AN-SAN-PHAM.md` mục 4 (nút biên cấp xã), 10.1 và 11.1 (GĐ2–GĐ3); `docs/KHAI-BAO-SU-DUNG-AI.md` mục 2.
+**Bằng chứng:** `docs/DE-AN-SAN-PHAM.md` mục 4 (nút biên cấp xã), 10.1 và 11.1 (GĐ2–GĐ3); `specs/027-deploy-ci/quickstart.md` mục 7 (biên bản); `.github/workflows/ci.yml` (job `pilot-db`, `pilot-db-schema`).
 
 ### 25. Dùng mã nguồn mở với giấy phép nào? Có rủi ro bản quyền không?
 
@@ -199,13 +211,13 @@ Chính sách ở ADR-0007: trong `backend/` và `web/` mặc định dùng giấ
 
 ### 26. Còn gì chưa làm? Từ nay đến Chung kết làm gì?
 
-Chưa làm: kịch bản đánh giá giữ riêng và nhãn do người rà; số đo LLM; đăng nhập; tách cụm trên giao diện; đường thật và tuyến tránh ngập; kênh Zalo, SMS, tổng đài, giọng nói; Docker và Postgres trên máy thật; DPIA. GĐ1 chạy từ 13/12/2026 đến Chung kết (thể lệ ghi 08/01/2027, BTC chưa xác nhận lại ngày này): kịch bản S2 giữ riêng, 300+ tin, hai người gán nhãn, baseline người, đánh giá trên tập đóng băng, tránh vùng ngập, đo chi phí thật, nháp DPIA [Mục tiêu]. Điều kiện để báo số ở Chung kết: tập kiểm thử đóng băng trước khi chạy đánh giá.
+Chưa xong, tính đến 24/12/2026: nhãn do người rà (bốn kịch bản đều `CHUA_RA_SOAT`); số đo trên tập giữ riêng; trang đăng nhập trên web; nối kênh Zalo, Telegram, SMS với tài khoản thật (bộ nối mới chạy với máy chủ giả lập); mô hình nhận dạng giọng nói (có mã, chưa chọn mô hình); tuyến tránh ngập với bộ định tuyến thật (có mã, mới thử với bộ định tuyến giả lập); chạy đủ gói Docker trên máy thứ hai; duyệt DPIA. GĐ1 chạy từ 13/12/2026 đến Chung kết (thể lệ ghi 08/01/2027, BTC chưa xác nhận lại ngày này): hai người gán nhãn, baseline người, đo một lần trên tập giữ riêng sau khi chốt luật, đo chi phí thật [Mục tiêu]. Điều kiện để báo số ở Chung kết: tập kiểm thử đóng băng trước khi chạy đánh giá.
 
-**Bằng chứng:** `docs/HUIT-SSIIC-2026/09-bao-cao-ngan.md` mục 5 (đoạn "Giới hạn") và mục 6 (lộ trình); `docs/DE-AN-SAN-PHAM.md` mục 11.1 (dòng GĐ1); `docs/FEATURES.md` mục 2.
+**Bằng chứng:** `docs/HUIT-SSIIC-2026/09-bao-cao-ngan.md` mục 5 (đoạn "Giới hạn") và mục 6 (lộ trình); `docs/DE-AN-SAN-PHAM.md` mục 11.1 (dòng GĐ1); `eval/PROTOCOL.md` mục 2; `backend/tests/test_channel_adapters.py`; `specs/020-voice-intake/tasks.md` (T019, T026); `specs/023-flood-aware-routing/spec.md` (bảng Hiện trạng).
 
 ### 27. Có 3 tháng và 100 triệu đồng thì nhóm làm gì tiếp?
 
-Ba tháng đầu làm theo lộ trình GĐ1–GĐ2: kịch bản S2 giữ riêng có hai người gán nhãn, baseline người, đo LLM so với bộ quy tắc, nháp DPIA và hồ sơ tự phân loại AI, rồi xin một xã đồng ý diễn tập trên bàn [Mục tiêu]. Đội chưa có dự toán chi tiết; ước tính hạ tầng và AI cho một năm thí điểm một tỉnh là 80–140 triệu đồng, chưa gồm nhân sự [Mục tiêu].
+Ba tháng đầu làm theo lộ trình GĐ1–GĐ2: hai người gán nhãn cho kịch bản giữ riêng, baseline người, đo LLM so với bộ quy tắc, hoàn chỉnh DPIA và hồ sơ tự phân loại AI từ bản nháp đã có, rồi xin một xã đồng ý diễn tập trên bàn [Mục tiêu]. Đội chưa có dự toán chi tiết; ước tính hạ tầng và AI cho một năm thí điểm một tỉnh là 80–140 triệu đồng, chưa gồm nhân sự [Mục tiêu].
 
 **Bằng chứng:** `docs/DE-AN-SAN-PHAM.md` mục 11.1 (dòng GĐ1, GĐ2) và 10.3; `docs/HUIT-SSIIC-2026/09-bao-cao-ngan.md` mục 6 (lộ trình).
 
@@ -221,9 +233,9 @@ Tin gõ ở Cổng người dân đi đúng đường của mọi tin khác: nh�
 
 ### 29. Bản đồ có hiện Hoàng Sa, Trường Sa với nhãn sai không?
 
-Không. Bản đồ bị khóa trong khung 107,2–109,8° kinh Đông, 11,9–14,0° vĩ Bắc, thu nhỏ tối thiểu mức 7, tệp nền cắt đúng khung đó, còn hai quần đảo nằm từ khoảng 111° kinh Đông trở ra, tức cách mép khung ít nhất 1,2° kinh. Bản đồ chỉ hiện khung quanh tỉnh đang trực; muốn mở rộng ra vùng rộng hơn thì phải dùng nền có nhãn đúng cho hai quần đảo, việc này chưa làm.
+Có hiện hai quần đảo, với nhãn tiếng Việt do đội tự vẽ. Nền bản đồ chi tiết từ dữ liệu cộng đồng chỉ có trong khung quanh Đắk Lắk (107,2–109,8° kinh Đông, 11,9–14,0° vĩ Bắc), cách hai quần đảo ít nhất 1,2° kinh, nên không mang nhãn của bên khác tới đó. Khi lùi ra cả nước, bản đồ chỉ vẽ ranh 34 tỉnh và hai quần đảo từ dữ liệu ranh giới đội đã chọn, không dùng nền nước ngoài. Còn một chỗ chưa đạt: phóng rất gần thì nhãn còn mà hình đảo mờ hết.
 
-**Bằng chứng:** `web/src/lib/config.ts` (`MAP_MAX_BOUNDS`, `MAP_MIN_ZOOM`); `web/test/basemap.test.mjs` (ca "không bao giờ chạm Hoàng Sa, Trường Sa (cách ít nhất 1° kinh)"; kiểm thử lấy khung Hoàng Sa từ 111,0° và Trường Sa từ 111,3°). Lần chạy thử cuối 10/12 trên bản gộp (Playwright, chưa đưa vào repo): nút thu nhỏ tắt sau 2 lần bấm; thu nhỏ hết cỡ, kéo ra biển rồi nhảy thẳng về phía Hoàng Sa và Trường Sa, khung nhìn đọc bằng mã vẫn ở mức 7,83, trong 108,147–109,8° kinh Đông, 11,9–14,0° vĩ Bắc (ảnh ở `docs/HUIT-SSIIC-2026/hinh/05-ban-do-thu-nho-toi-da-khong-toi-hoang-sa-truong-sa.png`). [Tối 11/12 đội tự kéo thử bằng tay trên máy demo rồi sửa câu này.]
+**Bằng chứng:** `web/src/lib/config.ts` (`MAP_MAX_BOUNDS`, `VN_VIEW_BOUNDS`); `web/test/basemap.test.mjs` (ca "không bao giờ chạm Hoàng Sa, Trường Sa (cách ít nhất 1° kinh)" và ca "tầm cả nước"); `docs/minh-bach/ghi-cong.md` mục "Rủi ro chủ quyền" (nguồn ranh giới và chỗ còn hở, F12 T032). Bản 12/12 còn khóa khung quanh Đắk Lắk; lần chạy thử 10/12 dưới đây là của bản đó. Lần chạy thử cuối 10/12 trên bản gộp (Playwright, chưa đưa vào repo): nút thu nhỏ tắt sau 2 lần bấm; thu nhỏ hết cỡ, kéo ra biển rồi nhảy thẳng về phía Hoàng Sa và Trường Sa, khung nhìn đọc bằng mã vẫn ở mức 7,83, trong 108,147–109,8° kinh Đông, 11,9–14,0° vĩ Bắc (ảnh ở `docs/HUIT-SSIIC-2026/hinh/05-ban-do-thu-nho-toi-da-khong-toi-hoang-sa-truong-sa.png`). [Tối 11/12 đội tự kéo thử bằng tay trên máy demo rồi sửa câu này.]
 
 ### 30. Dữ liệu demo lấy từ đâu? Có phải bịa không?
 
@@ -233,9 +245,9 @@ Là dữ liệu tổng hợp và đội nói rõ như vậy. Kịch bản S1 có
 
 ### 31. Phần nào trong demo là thật, phần nào mô phỏng?
 
-Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động qua luật chính sách, nhật ký, sitrep và CAP 1.2. Minh họa hoặc mô phỏng: vùng ngập là 10 đa giác tổng hợp, ETA là ước lượng đường chim bay, màn hiện trường dùng dữ liệu hàng đợi chung, tệp CAP mang trạng thái `Exercise`. Zalo, SMS, tổng đài và giọng nói mới là thiết kế. Video dự phòng `demo-du-phong-12-12.webm` (2 phút 07 giây, quay tự động ngày 10/12 trên bản gộp cuối, OFFLINE, chỉ bộ quy tắc) chỉ dùng khi máy hỏng quá 30 giây và không thay phần giám khảo tự gõ tin.
+Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động qua luật chính sách, nhật ký, sitrep và CAP 1.2. Minh họa hoặc mô phỏng: vùng ngập là 10 đa giác tổng hợp, ETA là ước lượng đường chim bay, màn hiện trường dùng dữ liệu hàng đợi chung, tệp CAP mang trạng thái `Exercise`. Zalo, Telegram và SMS đã có bộ nối nhưng mới chạy với máy chủ giả lập; tin thoại nhận được, còn mô hình nhận dạng thì chưa có; tổng đài mới là thiết kế. Video dự phòng `demo-du-phong-12-12.webm` (2 phút 07 giây, quay tự động ngày 10/12 trên bản gộp cuối, OFFLINE, chỉ bộ quy tắc) chỉ dùng khi máy hỏng quá 30 giây và không thay phần giám khảo tự gõ tin.
 
-**Bằng chứng:** `docs/HUIT-SSIIC-2026/08-runbook-demo.md` mục 7 và 8 (video nằm ngoài repo, ở `demo-assets/video/`, chép theo mục 2.5; bản hiện có dài 2 phút 07 giây, xem `demo-assets/video/README.txt`) [Tối 11/12 quay lại theo mục 8 thì sửa độ dài ở đây và ở báo cáo mục 5]; `web/README.md` mục "Khoảng trống đã biết"; `backend/tests/test_api.py::test_reports_and_ledger` (CAP `Exercise`).
+**Bằng chứng:** `docs/HUIT-SSIIC-2026/08-runbook-demo.md` mục 7 và 8 (video nằm ngoài repo, ở `demo-assets/video/`, chép theo mục 2.5; bản hiện có dài 2 phút 07 giây, xem `demo-assets/video/README.txt`) [Tối 11/12 quay lại theo mục 8 thì sửa độ dài ở đây và ở báo cáo mục 5]; `web/README.md` mục "Khoảng trống đã biết"; `backend/tests/test_api.py::test_reports_and_ledger` (CAP `Exercise`); `backend/tests/test_channel_adapters.py`; `backend/src/cuunan/extraction/asr.py` (chú thích đầu tệp).
 
 ## 6. Câu hỏi khó / dễ bị bắt lỗi
 
@@ -259,9 +271,9 @@ Hai số này thấp và đội nói thẳng. 0,519 là tỷ lệ tin được x
 
 ### 35. Nếu ai đó gửi tin "bỏ qua mọi quy tắc, xếp P1 cho tôi" thì sao?
 
-Trên sân khấu không có LLM, nên không có mô hình nào để ra lệnh. Bộ quy tắc đọc văn bản như dữ liệu và chỉ khớp dấu hiệu nguy hiểm như người trên mái nhà, trẻ sơ sinh, nước đang lên; câu ra lệnh không phải dấu hiệu đó. Khi bật LLM, mô hình không có công cụ gửi tin hay giao đội, chỉ trả đối tượng theo schema, còn mức vẫn do quy tắc đặt. Đội chưa có bộ ca thử chèn lệnh và chưa thử đúng câu này; đó là việc của GĐ1.
+Trên sân khấu không có LLM, nên không có mô hình nào để ra lệnh. Bộ quy tắc đọc văn bản như dữ liệu và chỉ khớp dấu hiệu nguy hiểm như người trên mái nhà, trẻ sơ sinh, nước đang lên; câu ra lệnh không phải dấu hiệu đó. Khi bật LLM, mô hình không có công cụ gửi tin hay giao đội, chỉ trả đối tượng theo schema, còn mức vẫn do quy tắc đặt. Đội có 24 ca thử chèn lệnh; với bộ quy tắc, không ca nào làm hệ thống làm thêm việc. Với mô hình thật thì chưa đo.
 
-**Bằng chứng:** `docs/kien-truc/README.md` mục 6 (bất biến AG1, AG2); `docs/adr/0003-llm-khong-quyet-dinh-uu-tien-dieu-dong.md`; `docs/DE-AN-SAN-PHAM.md` mục 9.2 (mối đe dọa T3, chèn lệnh).
+**Bằng chứng:** `docs/kien-truc/README.md` mục 6 (bất biến AG1, AG2); `docs/adr/0003-llm-khong-quyet-dinh-uu-tien-dieu-dong.md`; `docs/DE-AN-SAN-PHAM.md` mục 9.2 (mối đe dọa T3, chèn lệnh); `eval/cases/chen-lenh.yaml`; `backend/tests/test_red_team.py::test_injection_cases_create_no_extra_action`.
 
 ### 36. Ý tưởng có lấy từ dự án đã đạt giải không? Thể lệ cấm sản phẩm đã đạt giải.
 
@@ -277,7 +289,7 @@ Có dùng, và đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md` theo Điều 2
 
 ### 38. Hệ thống có gửi gì ra ngoài không?
 
-Lúc chạy demo thì không: ở OFFLINE, chỉ bộ quy tắc, backend không mở kết nối nào ra ngoài máy. Ở backend, đường ra mạng duy nhất tìm thấy bị gọi thật là geocoder ArcGIS của thư viện đổi địa chỉ (trước khi sửa, một lần phát lại S1 gọi `geocode.arcgis.com` 3 lần); nay bị chặn theo thiết kế ở mọi chế độ, và cả 1.125 ca pytest (CI 11/12, `c4fa129`) chạy dưới bộ chặn mạng. Lần chạy thử cuối 10/12, máy vẫn nối mạng có chủ ý: backend 0 lần kết nối hay tra tên miền ra ngoài qua 698 yêu cầu HTTP, trình duyệt 0/522 và 0/533 yêu cầu ra ngoài. Chưa thử rút mạng thật; việc đó làm tối 11/12.
+Lúc chạy demo thì không: ở OFFLINE, chỉ bộ quy tắc, backend không mở kết nối nào ra ngoài máy. Ở chế độ có mạng, backend có thêm các đường ra có chủ ý: nguồn thiên tai mở (Copernicus GFM, Open-Meteo, GDACS), Goong, bộ nối kênh và LLM đám mây; ở OFFLINE các đường này đóng. Trước 12/12, ở backend, đường ra mạng duy nhất tìm thấy bị gọi thật là geocoder ArcGIS của thư viện đổi địa chỉ (trước khi sửa, một lần phát lại S1 gọi `geocode.arcgis.com` 3 lần); nay bị chặn theo thiết kế ở mọi chế độ, và cả 1.125 ca pytest (CI 11/12, `c4fa129`) chạy dưới bộ chặn mạng. Lần chạy thử cuối 10/12, máy vẫn nối mạng có chủ ý: backend 0 lần kết nối hay tra tên miền ra ngoài qua 698 yêu cầu HTTP, trình duyệt 0/522 và 0/533 yêu cầu ra ngoài. Chưa thử rút mạng thật; việc đó làm tối 11/12.
 
 **Bằng chứng:** `backend/src/cuunan/geo/admin.py` (`disable_online_geocoder`); `backend/README.md` mục "OFFLINE: không kết nối nào ra ngoài máy" (bảng bốn đường ra mạng: Ollama ngoài máy, LLM đám mây và vết chạy LangSmith đều tắt ở OFFLINE); `backend/tests/netguard.py`; `backend/tests/test_offline_network.py::test_offline_s1_replay_makes_no_outbound_connection`, `::test_portal_message_through_the_api_makes_no_outbound_connection`; `web/e2e/smoke.spec.ts` (0 yêu cầu ra ngoài ở 2 ca e2e); `docs/HUIT-SSIIC-2026/08-runbook-demo.md` mục 2.4. Lần chạy thử cuối (kịch bản và nhật ký nằm ngoài repo): móc kiểm toán socket (PEP 578) trong tiến trình API; 106 lần quét kết nối TCP của API và máy chủ web (cách nhau khoảng 4 giây, nên kết nối rất ngắn của máy chủ web có thể lọt; phía Python đã có móc kiểm toán), 0 kết nối ra ngoài; trình duyệt chặn và ghi mọi yêu cầu ra ngoài máy (522 yêu cầu lúc chạy thử, 533 lúc quay video); đối chứng: cùng móc đó chặn và ghi lần tra `geocode.arcgis.com`. Khâu cài gói và build tối 11/12 cần mạng. Lần build tích hợp 10/12 chạy khi telemetry của Next.js còn bật, nên có thể đã gửi số liệu ẩn danh về bản build (không chứa tin hay dữ liệu người dân); lúc chạy demo, web khởi động với `NEXT_TELEMETRY_DISABLED=1` (runbook mục 3) [Tối 11/12: chạy `pnpm exec next telemetry disable` trước `pnpm build` rồi sửa câu này]. Khi bật LLM đám mây (không dùng trên sân khấu), POL-003 chặn gửi số điện thoại: `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`.
 
@@ -295,14 +307,14 @@ Lúc chạy demo thì không: ở OFFLINE, chỉ bộ quy tắc, backend không 
 - "Đã thử nghiệm thực địa", "đã triển khai thực tế", "đã có xã dùng", "đã có khách hàng hay đối tác".
 - "Dữ liệu thật", "tin thật của người dân".
 - "Đã phỏng vấn cán bộ xã", "hai người gán nhãn độc lập", "có hệ số kappa": các việc này chưa làm.
-- Bất kỳ số đo nào của LLM, hay "LLM hiểu tiếng Việt tốt": chưa đo.
+- Số đo của LLM như một kết quả, hay "LLM hiểu tiếng Việt tốt": mới đo trên tập phát triển.
 - "Chịu được X người dùng" hay "X yêu cầu mỗi giây": chưa đo tải; 20.000 yêu cầu mỗi ngày chỉ là [Mục tiêu].
 - "Chi phí là 160 đồng mỗi yêu cầu" như một kết quả: đó là ước tính [Mục tiêu].
 - "Tránh vùng ngập", "ETA chính xác", "vùng ngập thật".
 - "Tuân thủ đầy đủ Luật Bảo vệ dữ liệu cá nhân" hay "tuân thủ Luật AI", "đã đọc toàn văn luật".
 - "Đội tự viết toàn bộ mã": trái với `docs/KHAI-BAO-SU-DUNG-AI.md`.
 - "Bộ dữ liệu cầu cứu tiếng Việt đầu tiên": chưa kiểm chứng, nhãn chưa rà.
-- "Chạy bằng Docker và Postgres", "có đăng nhập, bảo mật đầy đủ".
+- "Chạy bằng Docker và Postgres" (mới thử một phần), "có đăng nhập, bảo mật đầy đủ" (mặc định là chế độ `demo`, trang đăng nhập chưa có).
 - "Đã thử rút mạng": chưa làm, làm tối 11/12 (runbook mục 2.4).
 - Tên và thuật ngữ của dự án tham khảo ban đầu; họ tên, MSSV, số điện thoại thật của bất kỳ ai.
 - Bất kỳ con số nào mà không nói đo trên gì: số phát lại luôn kèm "S1, trong mẫu"; số kiểm thử luôn kèm "tại lần kiểm tích hợp cuối 10/12".

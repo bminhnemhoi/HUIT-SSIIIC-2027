@@ -21,10 +21,7 @@ người.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-- [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A là trưởng nhóm, sản phẩm, pháp lý; B là backend và điều phối; C là AI/NLP và đánh giá;
@@ -219,7 +216,7 @@ sách cần gọi lại sắp theo C.
 - [x] T048 [GĐ1] [Vai B] [~1h] Công khai trọng số C và ngưỡng đồng loạt ở /api/meta, kèm kiểm thử test_meta_exposes_credibility_weights viết trước — backend/src/cuunan/api/main.py — DoD: backend/tests/test_api.py::test_meta_exposes_credibility_weights xanh Cập nhật 16/12 (Minh): trọng số C ở PR #122 (9259157). Ngưỡng đồng loạt chưa công bố vì chưa có bộ phát hiện đồng loạt trong mã. — bằng chứng: backend/tests/test_api.py::test_meta_exposes_credibility_weights (burst_threshold) (24/12/2026, Claude cho Hiếu, chờ rà)
 - [x] T049 [GĐ1] [Vai B] [~0.5h] Kiểm ghi chú gọi lại có số điện thoại bị che trong nhật ký, sau khi phần che của F02 đã gộp — backend/tests/test_center_flow.py — DoD: backend/tests/test_center_flow.py::test_callback_note_masked_in_ledger xanh — bằng chứng: test_callback_note_masked_in_ledger ở PR #122, xanh nhờ phần che của F02. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [ ] T050 [GĐ1] [Vai D] [~3h] Kiểm thử đầu cuối: hàng đợi có chip chưa xác minh cho ca P1, ghi gọi lại, chip đổi sang đã xác minh bằng gọi lại, sổ bằng chứng ghi lớp tổng hợp — web/e2e/evidence.spec.ts (mới) — DoD: pnpm test:e2e xanh trên CI
-- [ ] T051 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho phần GĐ1 của F10 và ghi công nguồn dữ liệu ngập, mưa — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho phần GĐ1; tools/check_licenses.py sạch
+- [ ] T051 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho phần GĐ1 của F10 và ghi công nguồn dữ liệu ngập, mưa — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho phần GĐ1; tools/check_licenses.py sạch — Cập nhật 24/12 (Claude, Minh chưa rà): khai báo AI cho phần GĐ1 đã có dòng cho User Story 5, User Story 7, T027, T031, T033 và T034; ghi công nguồn ngập và mưa đã có dòng ở docs/minh-bach/ghi-cong.md nhưng điều khoản EMSR848 chưa ai đọc (T029), nên chưa đánh dấu — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
 
 ---
 

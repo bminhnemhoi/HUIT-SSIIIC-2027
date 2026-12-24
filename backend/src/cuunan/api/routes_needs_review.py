@@ -25,7 +25,9 @@ def needs_review(
     status: Literal["mo", "da_chay_lai", "da_dong"] = "mo",
 ) -> list[dict[str, Any]]:
     """Tin mà mô hình không cho ra kết quả dùng được: lý do, số lần thử lại, văn bản đã che số. Mới nhất trước."""
-    return center.needs_review.rows(actor.actor_id, reason=reason, status=status)
+    with center.store.lock:  # F26 T022, T010: tin của sự vụ ngoài phạm vi thì không hiện
+        rows = center.needs_review.rows(actor.actor_id, reason=reason, status=status)
+        return [r for r in rows if center.sees(actor, r["incident_id"])]
 
 
 @router.post("/api/needs-review/{item_id}/rerun")

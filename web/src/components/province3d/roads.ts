@@ -84,7 +84,11 @@ export function roomBeside(boxes: ArrayLike<number>): Room {
     const out: [number, number] = [Infinity, Infinity];
     for (const i of grid.get(`${Math.floor(x / BUCKET_M)}:${Math.floor(y / BUCKET_M)}`) ?? []) {
       const [dx, dy, c, s, l, w] = [boxes[i] - x, boxes[i + 1] - y, boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5]];
-      const side = dy * tx - dx * ty > 0 ? 1 : 0;
+      const across = dy * tx - dx * ty;
+      const side = across > 0 ? 1 : 0;
+      // Căn này không thể gần hơn chỗ hẹp nhất đã thấy thì khỏi tính bốn góc: phố cổ có hàng trăm căn mỗi ô.
+      const size = l + w;
+      if (Math.abs(across) - size + TAPER * Math.max(Math.abs(dx * tx + dy * ty) - size, 0) >= Math.min(out[side], REACH_M)) continue;
       const sign = side ? 1 : -1;
       // Bốn góc nhà theo trục dọc đường (t) và ngang đường (o).
       const corner = [[l, w], [-l, w], [-l, -w], [l, -w]].map(([p, q]) => {
@@ -116,11 +120,22 @@ const ease = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export function buildRoads(net: Net, zAt: (x: number, y: number) => number, room?: Room): { flat: BufferGeometry; deck: BufferGeometry; /** Lan can và trụ, 8 số mỗi cái: x, y, z, góc, co giãn dài, ngang, cao, độ dốc. */ rails: number[]; piers: number[] } {
+type Roads = { flat: BufferGeometry; deck: BufferGeometry; /** Lan can và trụ, 8 số mỗi cái: x, y, z, góc, co giãn dài, ngang, cao, độ dốc. */ rails: number[]; piers: number[] };
+
+export function buildRoads(net: Net, zAt: (x: number, y: number) => number, room?: Room): Roads {
+  const steps = roadSteps(net, zAt, room);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** Như `buildRoads` nhưng dừng sau mỗi đoạn đường, để nơi gọi chia việc ra nhiều khung hình. */
+export function* roadSteps(net: Net, zAt: (x: number, y: number) => number, room?: Room): Generator<void, Roads> {
   const ramp = bridgeRamp(net);
   const rails: number[] = [];
   const piers: number[] = [];
-  const make = (edges: NetEdge[], bridge: boolean) => {
+  const make = function* (edges: NetEdge[], bridge: boolean): Generator<void, BufferGeometry> {
     const pos: number[] = [];
     const road: number[] = [];
     const idx: number[] = [];
@@ -130,6 +145,7 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number, room
       return pos.length / 3 - 1;
     };
     for (const e of edges) {
+      yield;
       const half = HALF_WIDTH[e.rank] + (bridge ? 0.5 : 0);
       const p = resample(e.pts, bridge ? STEP_M : FLAT_STEP_M);
       const total = p[p.length - 1][2];
@@ -193,11 +209,11 @@ export function buildRoads(net: Net, zAt: (x: number, y: number) => number, room
   // Đường lớn vẽ sau để đè lên đường nhỏ ở ngã rẽ.
   const order = [...net.edges].sort((a, b) => b.rank - a.rank);
   return {
-    flat: make(
+    flat: yield* make(
       order.filter((e) => !e.bridge),
       false,
     ),
-    deck: make(
+    deck: yield* make(
       order.filter((e) => e.bridge),
       true,
     ),

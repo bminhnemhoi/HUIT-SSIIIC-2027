@@ -6,6 +6,10 @@ cá nhân. API `GET /api/hazards` dùng các tệp này khi không gọi đượ
 
 Tên tệp là `<lớp>_<khung>.json`; khung là `ca-nuoc` hoặc tây_nam_đông_bắc. Khung `109.00_12.75_109.50_13.25` phủ Đông Hòa.
 
+Các khung cạnh 0,25 độ (chỉ lớp `flood`, 20 m, tải ngày 24/12/2026) phủ Hà Nội, Huế, Trừ Văn Thố và Cần Thơ, để màn 3D cả nước
+vẽ mép nước mịn khi phóng gần mà không cần mạng. Nơi khác khi OFFLINE dùng bản cả nước 160 m; web làm mềm mép ô khi vẽ, số
+liệu không đổi. Các tệp này là một lượt tải khung 0,5 độ rồi cắt bốn.
+
 | Lớp | Nguồn | Giấy phép | Là gì, không là gì |
 |---|---|---|---|
 | `flood` | Copernicus GFM v4.1.1 qua STAC `https://stac.eodc.eu/api/v1`, collection `GFM` | [Điều khoản CEMS](https://global-flood.emergency.copernicus.eu/terms-of-service/) (bản 29/07/2026): được sao chép, phân phối, sửa đổi; phải ghi nguồn | Vùng nước ngập radar nhìn thấy. Không có độ sâu. Ngoài `coverage` là chưa biết |

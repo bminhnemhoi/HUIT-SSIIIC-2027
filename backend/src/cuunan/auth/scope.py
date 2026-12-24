@@ -19,6 +19,7 @@ from cuunan.domain.models import Incident
 OUT_OF_SCOPE_VI = "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách"
 OUT_OF_SCOPE_HOUSEHOLD_VI = "Hộ này không thuộc xã bạn phụ trách"
 OUT_OF_SCOPE_ROUND_VI = "Vòng điểm danh này không thuộc xã bạn phụ trách"
+OUT_OF_SCOPE_REPORT_VI = "Báo cáo này không thuộc xã bạn phụ trách"
 OUT_OF_SCOPE_CELL_VI = "Ô này không thuộc xã bạn phụ trách"
 
 # Mã lý do trong ``AUTH:TU_CHOI`` (F26 data-model mục 6), cùng kiểu với ``vai`` và ``pham_vi_doi`` của nút "Đã kiểm tra".

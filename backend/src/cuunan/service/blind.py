@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind, Hazard, IncidentState, Priority, Role
 from cuunan.domain.models import DecisionLogEntry, Incident, Strict
 from cuunan.domain.state_machine import Actor
@@ -87,24 +88,31 @@ class BlindAssessment(Strict):
 
 
 class BaseAccuracy(BaseModel):
-    """Tệp ``eval/results/base_accuracy.json`` (F24 T029 sinh ra): ngày đo và cỡ mẫu đi cùng con số."""
+    """Tệp ``eval/results/base_accuracy.json`` do ``eval/base_accuracy.py`` xuất: con số không đi một mình."""
 
     model_config = ConfigDict(extra="ignore")
     accuracy: float = Field(ge=0, le=1)
     measured_on: str = Field(min_length=8)
     n: int = Field(gt=0)
+    role: Literal["giu_rieng"]  # số đo trên S1 hay S3 không được hiện (AG8)
+    ruleset_version: str
+    provider: str  # nhà cung cấp mô hình lúc đo; "none" là chỉ quy tắc
+    notice_vi: str = Field(min_length=1)  # câu phải kèm mỗi khi trích số (eval/PROTOCOL.md mục 2.1)
 
 
-def load_base_accuracy(path: Path) -> dict[str, Any]:
-    """Độ chính xác nền đo trên tập giữ riêng; thiếu hoặc hỏng thì ``{"measured": False, "label_vi": "chưa đo"}``.
+def load_base_accuracy(path: Path, provider: str = "none") -> dict[str, Any]:
+    """Độ chính xác nền đo trên tập giữ riêng, bằng đúng bộ luật và mô hình đang chạy (research R8).
 
-    Khi chưa đo, kết quả không mang con số nào (AC-F13-20, AG8): bàn trực ghi "chưa đo", không hiện số.
+    Thiếu tệp, tệp hỏng hoặc phiên bản lệch thì trả ``{"measured": False, "label_vi": "chưa đo"}``, không có con số nào
+    (AC-F13-20, AG8).
     """
     try:
         data = BaseAccuracy.model_validate(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError, ValidationError):
         return dict(UNMEASURED)
-    return {"measured": True, "accuracy": data.accuracy, "measured_on": data.measured_on, "n": data.n}
+    if (data.ruleset_version, data.provider) != (RULESET_VERSION, provider):
+        return dict(UNMEASURED)
+    return {"measured": True, **data.model_dump(include={"accuracy", "measured_on", "n", "notice_vi"})}
 
 
 def mask_proposal(view: dict[str, Any]) -> None:
@@ -191,6 +199,10 @@ class BlindService:
         waiting = sorted((i for i, hide in rows if hide), key=lambda i: i.first_reported_at)
         return [*waiting, *(i for i, hide in rows if not hide)]
 
+    def _base_accuracy(self) -> dict[str, Any]:
+        s = self._c.settings
+        return load_base_accuracy(s.base_accuracy_path, s.llm_provider.value)
+
     def decorate(self, view: dict[str, Any], inc: Incident, viewer_id: str | None) -> dict[str, Any]:
         """Bổ sung khối ``blind`` cho người đã đánh giá (mức độc lập, đề xuất vừa hiện ra, mức cuối)."""
         rec = self._records.get((inc.incident_id, viewer_id or ""))
@@ -200,7 +212,7 @@ class BlindService:
                 "system_proposal": rec.system_proposal.value if rec.system_proposal else None,
                 "final": rec.final.value if rec.final else None,
                 "agree": None if rec.system_proposal is None else rec.independent == rec.system_proposal,
-                "base_accuracy": load_base_accuracy(self._c.settings.base_accuracy_path),
+                "base_accuracy": self._base_accuracy(),
             }
         return view
 
@@ -421,5 +433,5 @@ class BlindService:
             "rate": round((n - agree) / n, 4) if n else None,  # tỷ lệ bất đồng; None khi chưa có mẫu
             "human_lower": lower,
             "human_higher": higher,
-            "base_accuracy": load_base_accuracy(self._c.settings.base_accuracy_path),
+            "base_accuracy": self._base_accuracy(),
         }
