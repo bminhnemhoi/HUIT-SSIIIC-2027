@@ -78,6 +78,27 @@ def test_repeated_pending_accept_returns_first_receipt(center):
     assert center.run_once() is None
 
 
+def test_a_resend_after_a_failed_ledger_write_is_taken_as_a_new_message(center, monkeypatch):
+    """Ghi nhật ký hỏng lúc nhận tin: người gửi thấy lỗi và gửi lại cùng khóa. Trước đây lần gửi lại được trả "đã nhận" kèm
+    mã phiếu mà không ai xử lý tin, vì khóa đã được giữ chỗ trước khi ghi được nhật ký."""
+    commit = center.ledger._commit
+
+    def disk_full(entry) -> None:
+        if entry.action == "MSG:RECEIVED":
+            raise OSError(28, "No space left on device")
+        commit(entry)
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    with pytest.raises(OSError, match="No space"):
+        center.accept(MSG_A, Channel.ZALO, idempotency_key="zalo:1")
+    monkeypatch.undo()
+    again = center.accept(MSG_A, Channel.ZALO, idempotency_key="zalo:1")
+    done = center.run_once()
+    assert done is not None
+    assert done.msg_id == again.msg_id
+    assert center.ticket_status(again.ticket_code)["status_vi"] != "Đã nhận"
+
+
 def test_each_reporter_gets_ack_at_their_own_contact(center):
     first = center.accept(MSG_A, Channel.WEB, phone="0900000123")
     second = center.accept(MSG_A, Channel.SMS, phone="0900000124")

@@ -1983,8 +1983,6 @@ class CommandCenter:
             self.store.messages[msg.msg_id] = msg
             if refs:
                 self._text_contacts[msg.msg_id] = tuple(refs)
-            if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
-                self.store.idempotency[idem] = (msg.msg_id, body_sha)
             # F05 GĐ1: mã phiếu cấp ngay lúc lưu tin, trước trích xuất; sự vụ nhận mã này khi được lập (``step_fuse``)
             receipt = self._issue_receipt(msg)
             self.ledger.append(
@@ -2014,6 +2012,10 @@ class CommandCenter:
             voice = bool(audio_refs)
             (self._intake_deferred if deferred or voice else self._intake_pending).add(turn)
             self.intake_queue.accepted.add(msg.msg_id)
+            # Ghi chỉ mục cùng lần giữ khóa với lúc lưu tin (hợp đồng intake-gateway), nhưng chỉ khi mọi bước trên đã xong:
+            # khóa của tin chưa nhận xong mà đã ghi thì lần gửi lại được báo "đã nhận" trong khi không ai xử lý tin
+            if idem is not None:
+                self.store.idempotency[idem] = (msg.msg_id, body_sha)
             item = IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
             if (
                 not wait_for_first
