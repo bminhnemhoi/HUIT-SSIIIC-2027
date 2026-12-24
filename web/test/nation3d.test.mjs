@@ -8,7 +8,7 @@ import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "..
 import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
 import { parseRocks, rockSpots } from "../src/components/nation3d/rocks.ts";
 import { enlarge, withSharpDem } from "../src/components/nation3d/sharp-dem.ts";
-import { landOf, toneOf } from "../src/components/nation3d/tone-map.ts";
+import { landOf, seaOf, toneOf } from "../src/components/nation3d/tone-map.ts";
 import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
 import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
 import { sheetPlace, standOn } from "../src/components/nation3d/ground-map.ts";
@@ -363,4 +363,11 @@ test("dải độ sâu: chỉ hỏi card một lần, sau đó theo kịp mọi 
   gl.depthRange(0, 1);
   gl.depthRange(0, 0.98);
   assert.deepEqual([[...depthRangeOf(gl)], real, asked], [[0, 0.98], [0, 0.98], 1]);
+});
+
+test("ô thiếu số liệu mặt đất: phần lớn là biển thì tính là nước, núi thì để trống", () => {
+  const tile = (part, a, b) => Uint8Array.from({ length: 64 * 64 * 4 }, (_, i) => [...(i < 64 * 64 * 4 * part ? a : b), 255][i % 4]);
+  const [sea, forest] = [[25, 90, 80], [62, 86, 56]];
+  assert.deepEqual([...seaOf(tile(0.9, sea, forest)).subarray(0, 4)], [0, 0, 0, 255]);
+  assert.equal(seaOf(tile(0.2, sea, forest)), null);
 });

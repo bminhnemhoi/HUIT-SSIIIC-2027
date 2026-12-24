@@ -55,6 +55,13 @@ export function toneOf(px: ArrayLike<number>): Uint8Array {
   return out;
 }
 
+/** Ô không có số liệu mặt đất mà ảnh quá nửa là biển (`tone` của `toneOf`): coi cả ô là nước, đảo nhỏ trong đó giữ nguyên ảnh. Núi ngoài biên giới cũng thiếu số liệu nhưng không phải biển. */
+export function seaOf(tone: ArrayLike<number>): Uint8Array | null {
+  let sea = 0;
+  for (let o = 0; o < tone.length; o += 4) if (tone[o] < tone[o + 1] * 0.62) sea++;
+  return sea > tone.length / 8 ? new Uint8Array(tone.length).map((_, i) => (i % 4 === 3 ? 255 : 0)) : null;
+}
+
 /** Loại đất 256 × 256 thành phần ruộng, xây dựng, rừng, nước của từng điểm (0–255). */
 export function landOf(px: ArrayLike<number>): Uint8Array {
   const k = 256 / TEXEL;
@@ -156,8 +163,9 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
       if (s.key !== key || abort.signal.aborted) return;
       on[((y % SPAN) * SPAN + (x % SPAN)) * 4 + 1] = lime ? 255 : 0;
       // Thiếu dữ liệu thì ghi trống: chỗ này vừa thuộc về một ô cách đây gần 40 km.
-      put(x, y, photo && toneOf(photo), tone);
-      put(x, y, surf && landOf(surf), land);
+      const shade = photo && toneOf(photo);
+      put(x, y, shade, tone);
+      put(x, y, surf ? landOf(surf) : shade && seaOf(shade), land);
       Object.assign(s, { state: photo || !url ? "ready" : "failed", retryAt: performance.now() + 15000 });
     } finally {
       loading--;
