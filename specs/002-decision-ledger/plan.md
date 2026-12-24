@@ -106,7 +106,7 @@ GĐ1 thêm:
 **Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận sau khi viết `data-model.md` và `contracts/`.
 CC-08 chỉ còn ĐẠT nếu T026 và T027 xong trước 16:00 11/12. Nếu không xong, cổng này đổi thành VI PHẠM và cần
 một dòng ở "Theo dõi độ phức tạp" do Vai A duyệt. Khóa hộ trong lý do gộp là định danh gián tiếp; được chấp
-nhận với dữ liệu tổng hợp ở GĐ0 và GĐ1, và T049 rút gọn trước thí điểm.
+nhận với dữ liệu tổng hợp ở GĐ0; T049 đã rút gọn ngày 24/12/2026, nhật ký chỉ còn loại lý do.
 
 ## Cấu trúc dự án (Project Structure)
 

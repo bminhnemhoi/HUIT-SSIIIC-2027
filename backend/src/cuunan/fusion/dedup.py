@@ -57,6 +57,8 @@ from itertools import pairwise
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
+from cuunan.fusion.reasons import Reason
+from cuunan.fusion.reasons import ReasonCode as R
 from cuunan.fusion.semantic import SemanticMatcher, Signature
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.precision import is_precise
@@ -116,6 +118,15 @@ COUNT_MISMATCH_PENALTY = 0.2
 # Trọng số theo loại khóa (cộng một lần cho mỗi loại có khóa chung). ``ten:`` (tên đầy đủ "ông Tư") không cộng
 # điểm, chỉ dùng để thấy hai tin nói về hai người khác nhau (cờ KHAC_NGUOI) hoặc cùng một người (bằng chứng R3).
 KEY_WEIGHTS = {"thon": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.15}
+# Loại khóa hộ → loại lý do ghi vào nhật ký
+_KEY_CODES = {
+    "thon": R.CUNG_THON,
+    "nguoi": R.CUNG_NGUOI_DUOC_NEU,
+    "ten": R.CUNG_NGUOI_DUOC_NEU,
+    "moc": R.CUNG_MOC,
+    "tuoi": R.CUNG_TUOI,
+    "than": R.CUNG_QUAN_HE,
+}
 # Từ không phân biệt hộ: chỗ SĐT đã che ("[SĐT]") và lời kêu cứu
 _NOT_HOUSEHOLD_WORDS = frozenset(
     {"sdt", "so", "dien", "thoai", "cuu", "sos", "help", "giup", "dum", "khan", "cap", "gap"}
@@ -269,8 +280,8 @@ class MatchDecision:
     compared: int = 0  # số sự vụ đã so (cùng khối, cộng cùng số liên lạc): AC-F09-23
 
 
-CONTACT_REASON = "cùng số liên lạc (đã băm)"
-NOT_SPECIFIC = "chưa có chi tiết riêng nào cho thấy là cùng một nhà"
+CONTACT_REASON = Reason("cùng số liên lạc (đã băm)", R.CUNG_SO_LIEN_LAC)
+NOT_SPECIFIC = Reason("chưa có chi tiết riêng nào cho thấy là cùng một nhà", R.THIEU_BANG_CHUNG)
 
 
 def _hamlets(keys: set[str]) -> set[str]:
@@ -334,9 +345,10 @@ def _hamlet_match(x: str, y: str) -> bool | None:
     return _word_prefix(" ".join(nx), " ".join(ny))
 
 
-# Lý do gộp và lý do cờ đi vào nhật ký quyết định (MERGE), không xóa được: không ghi tên người (ADR-0008). Thôn, mốc,
-# tuổi, quan hệ thì ghi, để người trực thấy vì sao hai tin bị gộp.
+# Câu lý do ở kho sự vụ cho người trực đọc: có thôn, mốc, tuổi, quan hệ, nhưng không ghi tên người (ADR-0008). Nhật ký
+# quyết định không xóa được nên chỉ nhận loại lý do (``fusion/reasons.py``).
 PERSON_REASON = "người được nêu"
+GROUP_REASON = "một bên là tin cả nhóm hộ, một bên là tin một hộ"
 
 
 def _is_person_key(key: str) -> bool:
@@ -350,12 +362,20 @@ def _shared_household_keys(new: set[str], old: set[str]) -> set[str]:
     return shared
 
 
-def _hamlet_conflict(new: set[str], old: set[str]) -> str | None:
+def _shared_key_codes(new: set[str], old: set[str]) -> set[R]:
+    """Loại lý do ứng với ``_shared_household_keys``."""
+    codes = {_KEY_CODES[k.split(":", 1)[0]] for k in new & old if not _is_person_key(k)}
+    if any(_hamlet_match(x, y) for x in _hamlets(new) for y in _hamlets(old)):
+        codes.add(R.CUNG_THON)
+    return codes
+
+
+def _hamlet_conflict(new: set[str], old: set[str]) -> Reason | None:
     """Chặn cứng (R2): hai bên đều nêu thôn, có cặp so được mà không cặp so được nào là một nơi."""
     hn, ho = _hamlets(new), _hamlets(old)
     related = [m for x in hn for y in ho if (m := _hamlet_match(x, y)) is not None]
     if related and not any(related):
-        return f"khác thôn ({', '.join(sorted(hn))} và {', '.join(sorted(ho))})"
+        return Reason(f"khác thôn ({', '.join(sorted(hn))} và {', '.join(sorted(ho))})", R.KHAC_THON)
     return None
 
 
@@ -369,11 +389,11 @@ def _shared_people(new: set[str], old: set[str]) -> set[str]:
     }
 
 
-def _person_conflict(new: set[str], old: set[str]) -> str | None:
+def _person_conflict(new: set[str], old: set[str]) -> Reason | None:
     """Mâu thuẫn mềm (R2): hai bên đều nêu người mà không chung người nào. Có thể vẫn cùng hộ (vợ và chồng)."""
     pn, po = _people(new), _people(old)
     if pn and po and not _shared_people(new, old):
-        return f"khác {PERSON_REASON} ở hai tin (không ghi tên)"
+        return Reason(f"khác {PERSON_REASON} ở hai tin (không ghi tên)", R.KHAC_NGUOI_DUOC_NEU)
     return None
 
 
@@ -386,7 +406,7 @@ def _ages(keys: set[str]) -> set[int]:
     return {int(k[5:]) for k in keys if k.startswith("tuoi:") and k[5:].isdigit()}
 
 
-def _age_conflict(new: set[str], old: set[str]) -> str | None:
+def _age_conflict(new: set[str], old: set[str]) -> Reason | None:
     """Mâu thuẫn mềm (tin khác số): hai bên nêu tuổi người CÙNG LỨA mà không cặp tuổi nào gần nhau. "Bà cụ 80 tuổi" và
     "ông cụ 92 tuổi" cùng thôn có thể là hai nhà cạnh nhau (hoặc hai ông bà một nhà: người trực quyết). Tuổi khác lứa
     ("cháu 3 tuổi", "bà 80 tuổi") là hai người của cùng một hộ, mỗi người thân báo một chi tiết: không mâu thuẫn."""
@@ -395,13 +415,12 @@ def _age_conflict(new: set[str], old: set[str]) -> str | None:
         sn = {a for a in an if lo <= a <= hi}
         so = {a for a in ao if lo <= a <= hi}
         if sn and so and all(abs(x - y) > AGE_TOLERANCE for x in sn for y in so):
-            return (
-                f"khác tuổi được nêu ({', '.join(map(str, sorted(sn)))} và {', '.join(map(str, sorted(so)))})"
-            )
+            ages = f"{', '.join(map(str, sorted(sn)))} và {', '.join(map(str, sorted(so)))}"
+            return Reason(f"khác tuổi được nêu ({ages})", R.KHAC_TUOI)
     return None
 
 
-def _household_conflict(new: set[str], old: set[str]) -> str | None:
+def _household_conflict(new: set[str], old: set[str]) -> Reason | None:
     """Mâu thuẫn khóa hộ giữa tin mới và sự vụ (F09 data-model mục 4): khác thôn, hoặc khác người được nêu."""
     return _hamlet_conflict(new, old) or _person_conflict(new, old)
 
@@ -517,7 +536,8 @@ class Deduplicator:
             late = req.received_at - inc.last_update_at
             vague = False
             if late > self.window:
-                m = replace(m, reasons=(*m.reasons, f"tin trước cách {late.total_seconds() / 3600:.0f} giờ"))
+                ago = Reason(f"tin trước cách {late.total_seconds() / 3600:.0f} giờ", R.TIN_TRUOC_DA_LAU)
+                m = replace(m, reasons=(*m.reasons, ago))
             elif m.score >= self.threshold and soft is None:
                 if self._tells_household(req, new, inc):
                     merges.append(m)
@@ -589,16 +609,16 @@ class Deduplicator:
         if score < self.flag_threshold:
             return None
         how = "mô hình nhúng trên máy" if best.source == "nhung" else "so chuỗi ký tự"
-        why = f"giống nghĩa {best.score:.2f} ({how})"
+        why = Reason(f"giống nghĩa {best.score:.2f} ({how})", R.GIONG_NGHIA)
         capped = min(score, self.threshold)  # điểm hiện cho người trực không vượt ngưỡng tự gộp
         return FlagCandidate(m.incident_id, capped, (*m.reasons, why), FlagKind.VUNG_BIEN, adjudicable=True)
 
     @staticmethod
-    def _follow_up(req: ExtractedRequest, text: str) -> str | None:
+    def _follow_up(req: ExtractedRequest, text: str) -> Reason | None:
         """Lý do coi tin là báo tiếp về việc đã báo, hoặc ``None``."""
         if _FOLLOW_UP.search(_folded_words(text)):
-            return "tin nói là báo tiếp"
-        return "tin báo đã an toàn" if req.says_already_safe else None
+            return Reason("tin nói là báo tiếp", R.BAO_TIEP)
+        return Reason("tin báo đã an toàn", R.BAO_AN_TOAN) if req.says_already_safe else None
 
     def _same_contact(
         self, req: ExtractedRequest, text: str, same: list[Incident], new: _Profile
@@ -609,8 +629,8 @@ class Deduplicator:
         folded = _folded_words(text)
         other = _OTHER_HOUSEHOLD.search(folded)
         signals = _ContactSignals(new_keys, other.group() if other else None, bool(_GROUP.search(folded)))
-        positive: list[tuple[int, Incident, list[str]]] = []
-        conflicts: dict[str, str] = {}
+        positive: list[tuple[int, Incident, list[Reason]]] = []
+        conflicts: dict[str, Reason] = {}
         for inc in same:
             evidence, conflict = self._contact_evidence(req, signals, inc)
             if conflict:
@@ -628,28 +648,31 @@ class Deduplicator:
             old = same[0]
             old_keys = self._profiles.get(old.incident_id, _Profile(set(), set())).keys
             if not _identity(new_keys):
-                why = "tin cập nhật không nêu hộ nào; số này chỉ có một sự vụ đang mở"
+                why = Reason("tin cập nhật không nêu hộ nào; số này chỉ có một sự vụ đang mở", R.TIN_CAP_NHAT)
                 return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
             if not _identity(old_keys) and _undispatchable(old.location):
-                why = "sự vụ của số này chưa nêu hộ nào và chưa có vị trí điều đội được, tin này bổ sung"
+                said = "sự vụ của số này chưa nêu hộ nào và chưa có vị trí điều đội được, tin này bổ sung"
+                why = Reason(said, R.BO_SUNG_VI_TRI)
                 return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
             if not _identity(old_keys) and _CORRECTION.search(_folded_words(text)):
-                why = "tin này sửa vị trí của sự vụ chưa nêu hộ nào; số này chỉ có một sự vụ đang mở"
+                said = "tin này sửa vị trí của sự vụ chưa nêu hộ nào; số này chỉ có một sự vụ đang mở"
+                why = Reason(said, R.SUA_VI_TRI)
                 return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
         flags = []
         for inc in same:
             if inc.incident_id in conflicts:
                 why = conflicts[inc.incident_id]
             elif not _identity(new_keys):
-                why = f"tin không nêu hộ nào mà số này có {len(same)} sự vụ đang mở"
+                said = f"tin không nêu hộ nào mà số này có {len(same)} sự vụ đang mở"
+                why = Reason(said, R.NHIEU_SU_VU_CUNG_SO)
             else:
-                why = "không có bằng chứng cùng hộ hay gần nhau"
+                why = Reason("không có bằng chứng cùng hộ hay gần nhau", R.THIEU_BANG_CHUNG)
             assessed = self._assess(req, new, inc)
             flags.append(
                 FlagCandidate(
                     inc.incident_id,
                     assessed[0].score if assessed is not None else 0.0,
-                    (f"{CONTACT_REASON} nhưng có thể khác hộ", why),
+                    (Reason(f"{CONTACT_REASON} nhưng có thể khác hộ", R.CUNG_SO_LIEN_LAC), why),
                     FlagKind.CUNG_SO_KHAC_HO,
                 )
             )
@@ -657,33 +680,36 @@ class Deduplicator:
 
     def _contact_evidence(
         self, req: ExtractedRequest, signals: _ContactSignals, inc: Incident
-    ) -> tuple[list[str], str | None]:
+    ) -> tuple[list[Reason], Reason | None]:
         """(bằng chứng dương là cùng hộ hoặc gần nhau, mâu thuẫn) giữa tin mới và một sự vụ cùng số."""
         a, b = req.location, inc.location
         if a.commune_code and b.commune_code and _apart(a, b, self.radius_m):
-            return [], f"khác xã ({a.commune_name or a.commune_code} và {b.commune_name or b.commune_code})"
+            two = f"{a.commune_name or a.commune_code} và {b.commune_name or b.commune_code}"
+            return [], Reason(f"khác xã ({two})", R.KHAC_XA)
         if signals.other_household:
-            return [], f"tin nêu một hộ khác ({signals.other_household})"
+            return [], Reason(f"tin nêu một hộ khác ({signals.other_household})", R.NEU_HO_KHAC)
         prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
         if signals.group != prof.group:
-            return [], "một bên là tin cả nhóm hộ, một bên là tin một hộ"
+            return [], Reason(GROUP_REASON, R.KHAC_PHAM_VI)
         new_keys = signals.keys
-        evidence: list[str] = []
+        evidence: list[Reason] = []
         household_m = min(HOUSEHOLD_RADIUS_M, self.radius_m)
         d = _distance_m(a, b, household_m)  # ``merge_into`` giữ vị trí trong địa bàn (_better_location)
         if d is not None:
             if d > household_m:
-                return [], f"hai vị trí chính xác cách nhau {d:.0f} m"
-            evidence.append(f"cách nhau {d:.0f} m")
+                return [], Reason(f"hai vị trí chính xác cách nhau {d:.0f} m", R.XA_NHAU)
+            evidence.append(Reason(f"cách nhau {d:.0f} m", R.GAN_NHAU))
         old_keys = prof.keys
         conflict = _household_conflict(new_keys, old_keys)
         if conflict:
             return [], conflict
         shown = sorted(_shared_household_keys(new_keys, old_keys))
+        codes = sorted(_shared_key_codes(new_keys, old_keys))
         if _shared_people(new_keys, old_keys):
             shown.append(PERSON_REASON)
+            codes.append(R.CUNG_NGUOI_DUOC_NEU)
         if shown:
-            evidence.append("cùng " + ", ".join(shown))
+            evidence.append(Reason("cùng " + ", ".join(shown), *codes))
         return evidence, None
 
     def _score(self, req: ExtractedRequest, text: str, inc: Incident) -> MatchResult | None:
@@ -692,7 +718,7 @@ class Deduplicator:
 
     def _assess(
         self, req: ExtractedRequest, new: _Profile, inc: Incident
-    ) -> tuple[MatchResult, str | None] | None:
+    ) -> tuple[MatchResult, Reason | None] | None:
         """(điểm và lý do, mâu thuẫn mềm) của tin với một sự vụ; ``None`` nếu bỏ qua hoặc chặn cứng.
 
         ``new``: hồ sơ của tin, ``decide`` tính một lần cho mọi sự vụ trong khối.
@@ -708,17 +734,17 @@ class Deduplicator:
         prof, new_keys = self._profiles.get(inc.incident_id, _Profile(set(), set())), new.keys
         if _hamlet_conflict(new_keys, prof.keys):
             return None
-        reasons: list[str] = []
+        reasons: list[Reason] = []
         score = 0.0
         d = _distance_m(a, b, self.radius_m)
         if d is not None:
             if d > self.radius_m:
                 return None
             score += 0.25
-            reasons.append(f"cách nhau {d:.0f} m")
+            reasons.append(Reason(f"cách nhau {d:.0f} m", R.GAN_NHAU))
         elif a.commune_code and a.commune_code == b.commune_code:
             score += 0.15
-            reasons.append(f"cùng {b.commune_name}")
+            reasons.append(Reason(f"cùng {b.commune_name}", R.CUNG_XA))
         shared_keys = new_keys & prof.keys
         kinds = {k.split(":", 1)[0] for k in shared_keys}
         names = {k.split(":", 1)[1] for k in shared_keys if not _is_person_key(k)}
@@ -732,27 +758,30 @@ class Deduplicator:
             score += KEY_WEIGHTS.get(kind, 0.0)
         shown = sorted(names) + ([PERSON_REASON] if any(_is_person_key(k) for k in shared_keys) else [])
         if shown:
-            reasons.append("cùng " + ", ".join(shown))
+            codes = dict.fromkeys(_KEY_CODES[kind] for kind in sorted(kinds))
+            reasons.append(Reason("cùng " + ", ".join(shown), *codes))
         if _enough_words(new.text_tokens, prof.text_tokens):
             sim = jaccard(new.text_tokens, prof.text_tokens)
             if sim > 0.12:
                 score += 0.6 * sim
-                reasons.append(f"văn bản giống {sim:.2f}")
+                reasons.append(Reason(f"văn bản giống {sim:.2f}", R.VAN_BAN_GIONG))
         if req.people_count and inc.people_count and req.people_count == inc.people_count:
             score += 0.1
-            reasons.append(f"cùng {req.people_count} người")
+            reasons.append(Reason(f"cùng {req.people_count} người", R.CUNG_SO_NGUOI))
         elif req.people_count and inc.people_count:
             lo, hi = sorted((req.people_count, inc.people_count))
             if hi - lo >= 3 and hi >= 1.5 * lo:
                 score -= COUNT_MISMATCH_PENALTY
-                reasons.append(f"số người lệch ({req.people_count} và {inc.people_count})")
+                two = f"{req.people_count} và {inc.people_count}"
+                reasons.append(Reason(f"số người lệch ({two})", R.KHAC_SO_NGUOI))
         if new.group != prof.group:
             score -= GROUP_MISMATCH_PENALTY
-            reasons.append("một bên là tin cả nhóm hộ, một bên là tin một hộ")
+            reasons.append(Reason(GROUP_REASON, R.KHAC_PHAM_VI))
         vul = set(req.vulnerable) & set(inc.vulnerable)
         if vul:
             score += 0.1
-            reasons.append("cùng nhóm " + ", ".join(sorted(v.value for v in vul)))
+            both = ", ".join(sorted(v.value for v in vul))
+            reasons.append(Reason(f"cùng nhóm {both}", R.CUNG_NHOM_DE_TON_THUONG))
         result = MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))
         return result, _person_conflict(new_keys, prof.keys) or _age_conflict(new_keys, prof.keys)
 
