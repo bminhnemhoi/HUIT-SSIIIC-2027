@@ -159,3 +159,44 @@ def test_merging_a_located_incident_unblocks_one_that_waits_for_a_place(center, 
     assert kept.triage.category == Priority.P1
     assert kept.state == S.TRIAGED
     assert center.propose_dispatch()["assignments"][0]["incident_id"] == kept.incident_id
+
+
+BATTERY_VICTIM = (
+    "Tôi kẹt trên mái nhà ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa Phú Yên, nước tới cổ, cứu tôi với"
+)
+
+
+def test_battery_answer_after_a_merge_goes_to_the_kept_incident(center, operator):
+    """Câu hỏi pin gửi trước khi gộp, trả lời sau khi gộp: "30" là câu trả lời, không phải một lời kêu cứu mới."""
+    kept = center.incident(center.ingest(MSG_A, Channel.ZALO).incident_id)
+    absorbed = center.incident(
+        center.ingest(
+            BATTERY_VICTIM, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000105"
+        ).incident_id
+    )
+    assert "HOI_PIN" in [m.template_id for m in center.store.outbox]
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "gọi lại: cùng một nhà", operator)
+    messages = len(center.store.messages)
+
+    center.accept("30", Channel.ZALO, phone="0900000105")
+
+    assert len(center.store.messages) == messages
+    assert center.store.last_seen[kept.incident_id].battery_pct == 30
+
+
+def test_battery_answer_after_a_split_goes_to_the_new_incident(center, operator):
+    """Tin của người được hỏi pin bị tách sang sự vụ khác: phần trăm pin theo người đó, không hiện ở nhà người khác."""
+    first = center.incident(center.ingest(MSG_A, Channel.ZALO, phone="0900000104").incident_id)
+    second = center.incident(
+        center.ingest(
+            BATTERY_VICTIM, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000105"
+        ).incident_id
+    )
+    report = second.report_ids[0]
+    center.merge_incidents(first.incident_id, second.incident_id, "tưởng cùng một nhà", operator)
+    back = center.split_report(first.incident_id, report, "gọi lại: hai nhà khác nhau", operator)
+
+    center.accept("30", Channel.ZALO, phone="0900000105")
+
+    assert first.incident_id not in center.store.last_seen
+    assert center.store.last_seen[back["new"]["incident_id"]].battery_pct == 30

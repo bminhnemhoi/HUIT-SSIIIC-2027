@@ -4170,6 +4170,9 @@ class CommandCenter:
                 self._walk(new, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, why)
             if (split_msg := self.store.messages.get(report_id)) is not None:
                 self.dedup.remember(new.incident_id, split_msg.text, split_msg.address_hint)
+            contact = split_msg.contact_ref if split_msg is not None else None
+            if contact is not None and contact not in {r.contact_ref for r in rest}:
+                self.reply_router.move(origin.incident_id, new.incident_id, contact)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
 
@@ -4279,6 +4282,7 @@ class CommandCenter:
                         "override_reason": f"giữ mức cao nhất khi gộp tay sự vụ {absorbed.ticket_code}: {reason}",
                     }
                 )
+            self.reply_router.move(absorb_id, kept_id)
             self.dedup.retire(absorb_id)
             absorbed.merged_into = kept_id
             self.households.move_links(

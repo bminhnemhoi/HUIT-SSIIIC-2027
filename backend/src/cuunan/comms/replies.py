@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # Nhập lúc chạy, không chỉ khi kiểm kiểu: kho SQLite dựng lược đồ Pydantic của ``CitizenReply`` từ chú thích kiểu.
 from datetime import datetime, timedelta
@@ -145,6 +145,18 @@ class ReplyRouter:
         if previous is None or previous.sent_at <= prompt.sent_at:
             self._prompts[key] = prompt
 
+    def move(self, src: str, dst: str, contact_ref: str | None = None) -> None:
+        """Người trực gộp hay tách sự vụ: lần hỏi đã gửi theo người báo sang sự vụ mới, để câu trả lời ngắn không thành
+        tin kêu cứu mới hay ghi nhầm nhà. ``contact_ref``: chỉ người này (tách tin); ``None``: mọi người báo của ``src``."""
+        for key, prompt in list(self._prompts.items()):
+            if prompt.incident_id == src and contact_ref in (None, prompt.contact_ref):
+                del self._prompts[key]
+                self.record_prompt(replace(prompt, incident_id=dst))
+        for (contact, _), choice in self._choices.items():
+            if contact_ref in (None, contact):
+                moved = {code: dst if iid == src else iid for code, iid in choice.tickets.items()}
+                choice.tickets.update(moved)
+
     def try_route(self, *, text: str, contact_ref: str | None, channel: Channel, at: datetime) -> RouteResult:
         parsed = self.parse(text)
         if parsed is None or not contact_ref or at.utcoffset() is None:
@@ -171,7 +183,7 @@ class ReplyRouter:
             if choice is None or choice.asked_at > at or code is None or code not in choice.tickets:
                 return _NOT_A_REPLY
             incident_id = choice.tickets[code]
-            if candidates.get(code) != incident_id:
+            if incident_id not in candidates.values():
                 return _NOT_A_REPLY
             reply = self._record(choice.reply, incident_id, contact_ref, channel, at)
             selected = self._make_reply(parsed, incident_id, contact_ref, channel, at)
