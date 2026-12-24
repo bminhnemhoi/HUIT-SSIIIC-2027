@@ -6,14 +6,14 @@ Chung kết HUIT SSIIC 2026 · 08/01/2027, 07:30–11:30, Hội trường C (the
 
 51 câu giám khảo có thể hỏi: câu 1–39 theo năm nhóm tiêu chí ở `03-goi-y-chuan-bi.md` mục 1 và nhóm câu khó, câu 40–51 về phần làm thêm sau Vòng Loại. Mỗi câu trả lời 2–4 câu, nói trong khoảng 30 giây. Dòng **Bằng chứng** chỉ tệp giám khảo mở được để kiểm.
 
-> **Cập nhật ngày 25/12/2026 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`. Số của ngày 10/12 và 11/12 chỉ
+> **Cập nhật ngày 25/12/2026 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`; số đo S1 và số ca kiểm thử cập nhật ở `adfe03b3`. Số của ngày 10/12 và 11/12 chỉ
 > còn giữ ở chỗ kể lại việc đã làm. Kết quả trên tập giữ riêng chưa có: chỗ nào cần thì ghi "(điền sau lần đo một lần)".
 
 ## Quy ước
 
 - **[Mục tiêu]**: chỉ tiêu hoặc ước tính chưa đo. **[S]**: nguồn thứ cấp, cần đối chiếu. **[nguồn, ngày]** đi sau số liệu bên ngoài.
-- **(S1, trong mẫu)**: số đo bằng `cuunan-replay --provider none --json` ngày 25/12/2026, commit `0e337cf2`, OFFLINE, chỉ bộ quy tắc, trên kịch bản tổng hợp S1 (77 tin, 52 sự vụ vàng). Nói số nào cũng nói kèm câu: *"Đây là số trong mẫu: S1 do đội tự làm, nhãn chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này. Số này cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa."*
-- **Kiểm thử**: ngày 25/12/2026, commit `0e337cf2`, thư mục `backend/tests` có 8.142 ca (`pytest --collect-only`, chỉ đếm, chưa phải số ca đạt). Số ca đạt lấy từ lần CI chạy trên bản chốt ngày 05/01. Đừng đọc số cũ 1.125.
+- **(S1, trong mẫu)**: số đo bằng `cuunan-replay --provider none --json` ngày 25/12/2026, commit `adfe03b3`, OFFLINE, chỉ bộ quy tắc, trên kịch bản tổng hợp S1 (77 tin, 52 sự vụ vàng). Nói số nào cũng nói kèm câu: *"Đây là số trong mẫu: S1 do đội tự làm, nhãn chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này. Số này cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa."*
+- **Kiểm thử**: ngày 25/12/2026, commit `adfe03b3`, thư mục `backend/tests` có 8.409 ca (`pytest --collect-only`, chỉ đếm, chưa phải số ca đạt). Số ca đạt lấy từ lần CI chạy trên bản chốt ngày 05/01. Đừng đọc số cũ 1.125.
 - **Đường dẫn:** tính từ gốc repo. "Đề án" là `docs/DE-AN-SAN-PHAM.md`; Bằng chứng trỏ vào đề án thay cho bản mô tả trong `reports/`, vì `reports/` và `research_notes/` mang tên dự án tham khảo ban đầu (đã khai báo, xem câu 36).
 - Tối 07/01 chạy lại `cuunan-replay` trên bản đã chốt (runbook mục 2). Số nào khác bảng dưới thì sửa tài liệu này trước giờ thi.
 
@@ -151,7 +151,7 @@ Demo chạy trên một laptop với `CUUNAN_MODE=OFFLINE`; nền bản đồ PM
 
 ### 18. Kiểm thử bao nhiêu, kiểm những gì?
 
-Thư mục kiểm thử backend có 8.142 ca (đếm ngày 25/12/2026, commit `0e337cf2`); tất cả chạy dưới bộ chặn mạng, ca nào thử kết nối ra ngoài máy thì báo lỗi. Số ca đạt đọc từ lần CI trên bản chốt. Nhiều ca kiểm luật an toàn chứ không chỉ kiểm chạy được: hệ thống không hạ được P1, cán bộ trực không giao được đội, tin ngoài địa bàn không vào phương án, kể cả trên các chuỗi tin gộp và thao tác sinh ngẫu nhiên. Đội cũng cố ý làm hỏng mã để xem kiểm thử có đỏ không. Vài ca được đánh dấu "biết là chưa đạt", và nói thẳng: cờ nghi trùng trên S1 còn 25% sự vụ, mục tiêu 15%.
+Thư mục kiểm thử backend có 8.409 ca (đếm ngày 25/12/2026, commit `adfe03b3`); tất cả chạy dưới bộ chặn mạng, ca nào thử kết nối ra ngoài máy thì báo lỗi. Số ca đạt đọc từ lần CI trên bản chốt. Nhiều ca kiểm luật an toàn chứ không chỉ kiểm chạy được: hệ thống không hạ được P1, cán bộ trực không giao được đội, tin ngoài địa bàn không vào phương án, kể cả trên các chuỗi tin gộp và thao tác sinh ngẫu nhiên. Đội cũng cố ý làm hỏng mã để xem kiểm thử có đỏ không. Vài ca được đánh dấu "biết là chưa đạt", và nói thẳng: cờ nghi trùng trên S1 còn 25% sự vụ, mục tiêu 15%.
 
 **Bằng chứng:** `backend/tests/test_p1_floor.py::test_p1_never_drops_without_a_human_over_random_merge_and_operator_sequences`, `::test_p1_never_drops_without_a_human_over_all_orders_of_core_messages`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` và ca xfail của AC-F09-10 cùng tệp; `backend/tests/netguard.py` (cài trong `tests/conftest.py`); `.github/workflows/ci.yml` (ruff, pyright, pytest, web, phát lại S1, giấy phép, gitleaks).
 

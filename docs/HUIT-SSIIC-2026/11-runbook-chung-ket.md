@@ -1,6 +1,6 @@
 # Runbook demo Chung kết 08/01/2027
 
-> Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
+> Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`, sửa theo lượt bấm thử ở `adfe03b3`. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
 >
 > - **Cách chạy [CHỜ VAI A CHỐT]:** một laptop có tên, chạy thẳng bằng `uv` và `pnpm`, OFFLINE, không Docker. Điện thoại qua mạng
 >   LAN chỉ là phần thêm. Laptop demo: `____________________`. Laptop dự phòng: `____________________`.
@@ -427,7 +427,7 @@ nối mạng**, nên đây không thay cho lượt rút mạng.
 | `cuunan.interop`; `autonomy --hours 6 --per-hour 4` | Đúng kịch bản, 33 giây; "ĐẠT", 19 giây, 0 kết nối ra ngoài |
 | SMS giả lập | Thành sự vụ P1, hai tin trả lời |
 
-Số của S1 (`cuunan-replay --provider none --json`, commit `0e337cf2`, 25/12/2026, tập phát triển, nhãn chưa rà):
+Số của S1 (`cuunan-replay --provider none --json`, commit `adfe03b3`, 25/12/2026, tập phát triển, nhãn chưa rà):
 
 | Chỉ số | Giá trị |
 |---|---|
