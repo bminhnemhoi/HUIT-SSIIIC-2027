@@ -24,6 +24,7 @@ from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
 from cuunan.intake.channels.zalo import ZaloAdapter, ZaloHttpClient
 
 if TYPE_CHECKING:
+    from cuunan.comms.outbound import OutboundItem
     from cuunan.service.center import CommandCenter
 
 log = logging.getLogger(__name__)
@@ -47,6 +48,7 @@ class ChannelRuntime:
             gate=SendGate({a.channel: SEND_PER_MIN for a in self.adapters}),
             ranks=self._ranks,
             on_slow=self._log_slow,
+            on_superseded=self._log_superseded,
         )
         gateway = ChannelGateway(center)
         self._threads = [
@@ -101,6 +103,17 @@ class ChannelRuntime:
                 "to": "slow" if slow else "ok",
                 "error": "qua_han_muc" if slow else None,
             },
+            at=self._center.now(),
+        )
+
+    def _log_superseded(self, old: OutboundItem, new: OutboundItem) -> None:
+        """(Dưới khóa kho) Tin trạng thái cũ không gửi nữa vì đã có tin mới hơn cho cùng người báo và sự vụ."""
+        self._center.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="truyen-thong",
+            action="CHANNEL:SUPERSEDED",
+            incident_id=old.incident_id,
+            payload={"old_item_id": old.item_id, "new_item_id": new.item_id},
             at=self._center.now(),
         )
 

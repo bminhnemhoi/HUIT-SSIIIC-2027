@@ -89,10 +89,12 @@ chỉ đọc `last_seen = {at, battery_pct, low_battery, source}`; `low_battery`
 | `item_id` | `str` | |
 | `idempotency_key` | `str` | Băm SHA-256 của (khóa liên lạc, mã sự vụ, mã mẫu, số thứ tự trạng thái); duy nhất |
 | `message` | `CitizenMessage` | |
-| `status` | `Literal["cho_gui", "dang_gui", "da_gui", "chua_gui_duoc"]` | |
+| `status` | `Literal["cho_gui", "dang_gui", "da_gui", "chua_gui_duoc", "da_thay"]` | `da_thay` thêm 24/12 (F30 T063): đã có tin trạng thái mới hơn cho cùng người báo và sự vụ, tin này không gửi nữa |
 | `attempts` | `int` | 0–5 |
 | `next_attempt_at` | `datetime` | |
 | `fallback_used` | `bool` | Đã chuyển sang SMS |
+| `refused` | `int` | Số lần liền nhau kênh bảo gửi chậm lại (thêm 24/12, F30 T062); không phải lượt hỏng |
+| `superseded_by` | `str \| None` | `item_id` của tin đã thay tin này (thêm 24/12, F30 T063) |
 | `incident_id` | `str \| None` | Sự vụ của tin (thêm 19/12, để ghi `OUTBOX:FAILED` đúng sự vụ) |
 | `sms` | `str \| None` | Bản không dấu ≤ 160 ký tự mà bộ nối SMS gửi (thêm 19/12, T040) |
 | `simulated` | `bool` | Lượt gửi gần nhất qua bộ nối giả lập (thêm 19/12): bàn trực hiện nhãn "mô phỏng" |

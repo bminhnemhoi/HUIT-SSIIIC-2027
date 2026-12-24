@@ -24,14 +24,17 @@ from cuunan.comms.outbound import (
     OutboundWorker,
     SendOutcome,
     SendRules,
+    statuses,
 )
 from cuunan.comms.send_rate import MAX_PAUSE_S, RateLimitedError, SendGate
 from cuunan.comms.templates import render, sms_text
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import Channel, Priority
+from cuunan.intake.channels.fake_sms import FakeSmsGateway
 from cuunan.intake.channels.fake_zalo import FakeZaloServer, fake_zalo_adapter
 from cuunan.intake.channels.poller import MemoryCursorStore
 from cuunan.intake.channels.runtime import ChannelRuntime
+from cuunan.intake.channels.sms import SmsAdapter
 from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
 from cuunan.service import CommandCenter
 from tests.conftest import T0, Clock
@@ -481,7 +484,7 @@ def test_stopping_the_server_stops_a_long_pass(settings, clock):
     adapter.send = stop_during_the_first  # pyright: ignore[reportAttributeAccessIssue]
     ref = center.vault.store_account("zalo", "chat-1")
     for i in range(3):
-        center.outbound.add(row(f"k-{i}", contact=ref))
+        center.outbound.add(row(f"k-{i}", contact=ref, incident=f"inc-{i}"))
     assert runtime.send_due() == 1
     assert sorted(i.status for i in center.outbound.items()) == ["cho_gui", "cho_gui", "da_gui"]
 
@@ -494,3 +497,125 @@ def test_modules_load_on_their_own(module):
         [sys.executable, "-c", f"import {module}"], capture_output=True, text=True, timeout=60
     )
     assert done.returncode == 0, done.stderr[-500:]
+
+
+# --- T059, T063, AC-F30-24: tin lỗi thời không đi ------------------------------------------------------------------
+
+
+def replacing(seen: list[tuple[str, str]] | None = None) -> SendRules:
+    log = seen if seen is not None else []
+    return SendRules(on_superseded=lambda old, new: log.append((old.item_id, new.item_id)))
+
+
+def test_superseded_message_not_sent():
+    """ "Đội đang tới" còn trong hàng thì "đã an toàn" vào sau: người dân chỉ nhận tin mới."""
+    clock, outbox, seen = Clock(), MemoryOutbox(), []
+    outbox.add(row("den"))
+    outbox.add(row("den-khac", incident="inc-2"))
+    outbox.add(row("den-nguoi-khac", contact="ref-2"))
+    outbox.add(row("an-toan", template="XAC_NHAN_AN_TOAN"))
+    zalo = Gateway(Channel.ZALO)
+    worker = worker_for(outbox, clock, zalo)
+    rules = replacing(seen)
+    worker.drain(always, rules)
+    worker.drain(always, rules)
+    assert zalo.sent == ["den-khac", "den-nguoi-khac", "an-toan"]
+    old = outbox.rows["den"]
+    assert (old.status, old.superseded_by, old.attempts) == ("da_thay", "out-an-toan", 0)
+    assert seen == [("out-den", "out-an-toan")]
+    assert statuses(outbox.items()) == {
+        "cho_gui": 0,
+        "dang_gui": 0,
+        "da_gui": 3,
+        "chua_gui_duoc": 0,
+        "da_thay": 1,
+    }
+
+
+def test_an_old_retry_does_not_go_out_after_the_newer_message():
+    clock, outbox = Clock(), MemoryOutbox()
+    zalo = Gateway(Channel.ZALO, "loi_tam")
+    worker = worker_for(outbox, clock, zalo)
+    outbox.add(row("den"))
+    worker.drain(always, replacing())
+    outbox.add(row("an-toan", template="XAC_NHAN_AN_TOAN"))
+    worker.drain(always, replacing())
+    assert zalo.sent == ["an-toan"]
+    clock.advance(seconds=10)
+    worker.drain(always, replacing())
+    assert zalo.sent == ["an-toan"]
+    assert outbox.rows["den"].status == "da_thay"
+
+
+@pytest.mark.parametrize(
+    "template", ["TIEP_NHAN", "HUONG_DAN_CHO", "HOI_VI_TRI", "CON_NGUY_HIEM", "HOI_PIN", "XIN_NHAN_CHU"]
+)
+def test_the_ticket_and_the_safety_guidance_are_never_replaced(template):
+    outbox = MemoryOutbox()
+    outbox.add(row("truoc", template=template))
+    outbox.add(row("sau", template="XAC_NHAN_AN_TOAN"))
+    zalo = Gateway(Channel.ZALO)
+    worker_for(outbox, Clock(), zalo).drain(always, replacing())
+    assert zalo.sent == ["truoc", "sau"]
+
+
+def test_a_message_that_says_less_does_not_replace_the_status():
+    """ "Cán bộ đã xác minh" không nói đội đang ở đâu, nên không thay "đang phân công lại"; câu hỏi cũng vậy."""
+    for newer in ("DA_XAC_MINH", "CON_NGUY_HIEM", "TIEP_NHAN"):
+        outbox = MemoryOutbox()
+        outbox.add(row("truoc", template="PHAN_CONG_LAI"))
+        outbox.add(row("sau", template=newer))
+        zalo = Gateway(Channel.ZALO)
+        worker_for(outbox, Clock(), zalo).drain(always, replacing())
+        assert zalo.sent == ["truoc", "sau"]
+
+
+def test_only_the_last_status_of_a_queue_goes_out():
+    outbox = MemoryOutbox()
+    for template in ("DA_XAC_MINH", "DA_GIAO_DOI", "DOI_DANG_DEN", "PHAN_CONG_LAI"):
+        outbox.add(row(template, template=template))
+    zalo, seen = Gateway(Channel.ZALO), []
+    worker_for(outbox, Clock(), zalo).drain(always, replacing(seen))
+    assert zalo.sent == ["PHAN_CONG_LAI"]
+    assert {new for _, new in seen} == {"out-PHAN_CONG_LAI"}
+    assert len(seen) == 3
+
+
+def test_a_newer_message_that_cannot_go_out_replaces_nothing():
+    """Tin mới đã hỏng hẳn, hay nằm ở kênh không có bộ nối: bỏ tin cũ là người dân không nhận được gì."""
+    for update in (
+        {"status": "chua_gui_duoc"},
+        {"message": row("x", channel=Channel.TELEGRAM).message},
+        {"incident_id": None},
+    ):
+        outbox = MemoryOutbox()
+        outbox.add(row("den"))
+        outbox.add(row("an-toan", template="XAC_NHAN_AN_TOAN").model_copy(update=update))
+        zalo = Gateway(Channel.ZALO)
+        worker_for(outbox, Clock(), zalo).drain(always, replacing())
+        assert zalo.sent[0] == "den"
+
+
+def test_messages_without_a_contact_or_an_incident_are_not_compared():
+    for update in (
+        {"incident_id": None},
+        {"message": row("x").message.model_copy(update={"contact_ref": None})},
+    ):
+        outbox = MemoryOutbox()
+        outbox.add(row("den").model_copy(update=update))
+        outbox.add(row("den-2").model_copy(update=update))
+        zalo = Gateway(Channel.ZALO)
+        worker_for(outbox, Clock(), zalo).drain(always, replacing())
+        assert zalo.sent == ["den", "den-2"]
+
+
+def test_replacing_is_written_to_the_ledger_without_personal_data(settings, clock):
+    center = CommandCenter(settings, use_configured_client=False, clock=clock)
+    contact = center.vault.store("0900000123")
+    for key, template in (("den", "DOI_DANG_DEN"), ("an-toan", "XAC_NHAN_AN_TOAN")):
+        center.outbound.add(row(key, channel=Channel.SMS, contact=contact, template=template))
+    ChannelRuntime(center, [SmsAdapter(FakeSmsGateway())], MemoryCursorStore()).send_due()
+    [entry] = [e for e in center.ledger if e.action == "CHANNEL:SUPERSEDED"]
+    assert entry.payload == {"old_item_id": "out-den", "new_item_id": "out-an-toan"}
+    assert (entry.incident_id, entry.actor_kind.value) == ("inc-1", "system")
+    assert center.outbound.rows["den"].status == "da_thay"

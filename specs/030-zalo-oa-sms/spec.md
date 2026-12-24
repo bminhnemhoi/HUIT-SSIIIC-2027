@@ -452,7 +452,7 @@ data-model.md.
 | AC-F30-21 | Đạt | `backend/tests/test_sms_twoway.py::test_sms_reply_unaccented_160` (mọi mẫu); `backend/tests/test_sms_twoway.py::test_a_bad_sms_never_reaches_the_provider` | — |
 | AC-F30-22 | Chưa | — | T052, T054 |
 | AC-F30-23 | Một phần | `backend/tests/test_channel_contract.py::test_simulators_no_network_and_labelled` (không mạng, nhãn trong dữ liệu); bàn trực chưa hiện nhãn ở hộp thư đi | T056 |
-| AC-F30-24 | Chưa | — | T059, T063 |
+| AC-F30-24 | Đạt | `backend/tests/test_send_queue.py::test_superseded_message_not_sent`; nhật ký: `backend/tests/test_send_queue.py::test_replacing_is_written_to_the_ledger_without_personal_data` | — |
 | AC-F30-25 | Một phần | `backend/tests/test_send_queue.py::test_quota_respected_and_eta` (hạn mức và công thức chờ); bàn trực chưa hiện | T061, T064 |
 | AC-F30-26 | Chưa | — | T065, T068, T069, T072 |
 | AC-F30-27 | Chưa | — | T066, T070 |

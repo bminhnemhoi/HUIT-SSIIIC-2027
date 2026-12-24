@@ -30,7 +30,15 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from cuunan.comms.outbound import BACKOFF, LAST_RANK, SET_ASIDE, SET_ASIDE_AFTER, OutboundItem
+from cuunan.comms.outbound import (
+    BACKOFF,
+    LAST_RANK,
+    REPLACEABLE,
+    REPLACES,
+    SET_ASIDE,
+    SET_ASIDE_AFTER,
+    OutboundItem,
+)
 from cuunan.comms.send_rate import MAX_PAUSE_S
 from cuunan.comms.templates import CATALOGUE
 from cuunan.domain.enums import Channel
@@ -87,6 +95,16 @@ _CLAIM = (
     "   LIMIT :batch"
     "   FOR UPDATE SKIP LOCKED)"
     " RETURNING o.seq, o.item"
+)
+# Cùng luật với ``comms.outbound._replaces``.
+_NEWER = (
+    "SELECT n.item FROM cuunan.citizen_outbox AS n JOIN cuunan.citizen_outbox AS o ON n.seq > o.seq"
+    " AND n.incident_id = o.incident_id AND n.contact_ref = o.contact_ref"
+    " WHERE o.item_id = :item_id AND o.template_id = ANY(CAST(:replaceable AS text[]))"
+    " AND n.template_id = ANY(CAST(:replaces AS text[])) AND n.channel::text NOT IN ('replay', 'ra_soat')"
+    " AND (n.status = 'da_gui' OR (n.status IN ('cho_gui', 'dang_gui')"
+    " AND n.channel::text = ANY(CAST(:channels AS text[]))))"
+    " ORDER BY n.seq DESC LIMIT 1"
 )
 _SELECT = "SELECT item FROM cuunan.citizen_outbox ORDER BY seq"
 
@@ -205,6 +223,17 @@ class PgOutbox:
         claimed = [(seq, _item(raw)) for seq, raw in rows]
         claimed.sort(key=lambda row: (ranks.get(row[1].incident_id or "", LAST_RANK), row[0]))
         return [item for _, item in claimed]
+
+    def newer_status(self, item: OutboundItem, channels: Collection[Channel]) -> OutboundItem | None:
+        """Như ``MemoryOutbox.newer_status``; so theo thứ tự vào hàng ``seq``."""
+        params = {
+            "item_id": item.item_id,
+            "replaceable": sorted(REPLACEABLE),
+            "replaces": sorted(REPLACES),
+            "channels": sorted(c.value for c in channels),
+        }
+        rows = self._call(lambda c: c.run(_NEWER, **params))
+        return _item(rows[0][0]) if rows else None
 
     def close(self) -> None:
         self._closed = True

@@ -11,6 +11,7 @@ Tiến trình gửi lấy các dòng đến hạn, gọi bộ nối của kênh 
   bị bỏ vì hạn mức.
 
 ``drain`` (F30 US6) chọn lại tin trước mỗi lần gửi, theo mức ưu tiên hiện tại của sự vụ (P1 trước) rồi thứ tự vào hàng.
+Tin trạng thái chưa đi mà cùng người báo, cùng sự vụ đã có tin trạng thái mới hơn thì thành ``da_thay`` và không gửi nữa.
 
 Đổi dòng sang SMS thay vì thêm dòng mới (khác chữ của hợp đồng): một tin vẫn là một dòng với một khóa chống gửi trùng, và
 lọc "chưa gửi được" không hiện tin đã tới nơi qua SMS.
@@ -27,7 +28,7 @@ import threading
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol, get_args
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -42,7 +43,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-OutboundStatus = Literal["cho_gui", "dang_gui", "da_gui", "chua_gui_duoc"]
+OutboundStatus = Literal["cho_gui", "dang_gui", "da_gui", "chua_gui_duoc", "da_thay"]
 SendOutcome = Literal["da_gui", "loi_tam", "loi_han"]
 
 # Chờ trước lượt thử thứ 2, 3, 4, 5 (contracts/outbound-queue.md bước 3). Hết lượt thứ 5 thì thôi.
@@ -57,6 +58,18 @@ MAX_ATTEMPTS = len(BACKOFF) + 1
 # từng cuộc trò chuyện), nên tin đó lùi lại cho tin khác đi trước, sau khi kênh mở lại thêm chừng này giây.
 SET_ASIDE_AFTER = len(PAUSE_S)
 SET_ASIDE = timedelta(seconds=60)
+# Tin trạng thái: tin sau làm tin trước lỗi thời (F30 T063). Mã phiếu, hướng dẫn an toàn và mọi câu hỏi không bao giờ bị thay.
+REPLACEABLE = frozenset(
+    {
+        "DA_XAC_MINH",
+        "DA_GIAO_DOI",
+        "DOI_DANG_DEN",
+        "DOI_DANG_DEN_ETA",
+        "PHAN_CONG_LAI",
+        "XAC_NHAN_AN_TOAN",
+    }
+)
+REPLACES = REPLACEABLE - {"DA_XAC_MINH"}  # "đã xác minh" nói ít hơn các câu kia, nên không thay câu nào
 LAST_RANK = 9  # tin không gắn sự vụ, hoặc sự vụ chưa xếp mức
 
 
@@ -78,6 +91,7 @@ class OutboundItem(BaseModel):
     refused: int = Field(
         default=0, ge=0
     )  # số lần liền nhau kênh bảo gửi chậm lại (F30 T062); không phải lượt hỏng
+    superseded_by: str | None = None  # ``item_id`` của tin đã thay tin này (F30 T063)
 
 
 class ChannelAdapter(Protocol):
@@ -101,6 +115,8 @@ class SendRules:
     on_slow: Callable[[Channel, bool], None] = lambda _channel, _slow: (
         None
     )  # kênh thành "chậm", hoặc hết chậm
+    # (tin cũ, tin mới) khi một tin bị thay, để bên gọi ghi nhật ký. Bỏ trống thì không thay tin nào.
+    on_superseded: Callable[[OutboundItem, OutboundItem], None] | None = None
 
 
 def _wait_promised(item: OutboundItem) -> timedelta:
@@ -113,6 +129,28 @@ def _wait_promised(item: OutboundItem) -> timedelta:
 def _is_due(item: OutboundItem, now: datetime) -> bool:
     """Đã tới giờ thử. Còn phải chờ lâu hơn cả quãng đã hẹn là đồng hồ máy vừa bị chỉnh lùi: thử ngay, như hàng tiếp nhận."""
     return item.next_attempt_at <= now or item.next_attempt_at - now > _wait_promised(item)
+
+
+def _replaceable(item: OutboundItem) -> bool:
+    return (
+        item.message.template_id in REPLACEABLE
+        and item.incident_id is not None
+        and item.message.contact_ref is not None
+    )
+
+
+def _replaces(newer: OutboundItem, item: OutboundItem, channels: Collection[Channel]) -> bool:
+    """Tin mới hỏng hẳn hay nằm ở kênh không có bộ nối thì không thay: bỏ tin cũ là người dân không nhận được gì."""
+    return (
+        newer.message.template_id in REPLACES
+        and newer.incident_id == item.incident_id
+        and newer.message.contact_ref == item.message.contact_ref
+        and is_deliverable(newer.message)
+        and (
+            newer.status == "da_gui"
+            or (newer.status in ("cho_gui", "dang_gui") and newer.message.channel in channels)
+        )
+    )
 
 
 class MemoryOutbox:
@@ -156,6 +194,14 @@ class MemoryOutbox:
         if ranks:
             rows.sort(key=lambda i: ranks.get(i.incident_id or "", LAST_RANK))
         return rows[:limit]
+
+    def newer_status(self, item: OutboundItem, channels: Collection[Channel]) -> OutboundItem | None:
+        """Tin trạng thái mới nhất vào hàng sau ``item``, cùng người báo và sự vụ, đã đi hoặc còn đi được."""
+        if not _replaceable(item):
+            return None
+        rows = list(self.rows.values())
+        after = rows[next(n for n, r in enumerate(rows, start=1) if r.item_id == item.item_id) :]
+        return next((r for r in reversed(after) if _replaces(r, item, channels)), None)
 
     def restore(self, rows: Mapping[str, OutboundItem]) -> None:
         """Nạp lại sau khi khởi động: dòng đang gửi dở về ``cho_gui`` (có thể gửi lại một lần; bản Postgres thì không)."""
@@ -209,10 +255,25 @@ class OutboundWorker:
     ) -> list[OutboundItem]:
         channels = [c for c in self._adapters if may_send(c) and rules.gate.is_open(c)]
         with self._lock:
-            picked = self._outbox.due(self._clock(), channels, ranks=rules.ranks(), limit=limit)
-            for item in picked:
-                self._outbox.save(item.model_copy(update={"status": "dang_gui"}))
-        return picked
+            ranks = rules.ranks()
+            while due := self._outbox.due(self._clock(), channels, ranks=ranks, limit=limit):
+                picked = [item for item in due if not self._superseded(item, rules)]
+                for item in picked:
+                    self._outbox.save(item.model_copy(update={"status": "dang_gui"}))
+                if picked:
+                    return picked
+        return []
+
+    def _superseded(self, item: OutboundItem, rules: SendRules) -> bool:
+        """(Dưới khóa) Đã có tin trạng thái mới hơn cho cùng người báo và sự vụ: tin này không đi nữa (AC-F30-24)."""
+        if rules.on_superseded is None:
+            return False
+        newer = self._outbox.newer_status(item, self._adapters.keys())
+        if newer is None:
+            return False
+        self._outbox.save(item.model_copy(update={"status": "da_thay", "superseded_by": newer.item_id}))
+        rules.on_superseded(item, newer)
+        return True
 
     def _send(self, item: OutboundItem, may_send: Callable[[Channel], bool], rules: SendRules) -> bool:
         channel = item.message.channel
@@ -299,7 +360,7 @@ class OutboundWorker:
 
 def statuses(items: Iterable[OutboundItem]) -> dict[str, int]:
     """Đếm dòng theo trạng thái gửi (cho bàn trực)."""
-    counts: dict[str, int] = dict.fromkeys(("cho_gui", "dang_gui", "da_gui", "chua_gui_duoc"), 0)
+    counts: dict[str, int] = dict.fromkeys(get_args(OutboundStatus), 0)
     for item in items:
         counts[item.status] += 1
     return counts
@@ -309,6 +370,8 @@ __all__ = [
     "BACKOFF",
     "LAST_RANK",
     "MAX_ATTEMPTS",
+    "REPLACEABLE",
+    "REPLACES",
     "SET_ASIDE",
     "SET_ASIDE_AFTER",
     "ChannelAdapter",

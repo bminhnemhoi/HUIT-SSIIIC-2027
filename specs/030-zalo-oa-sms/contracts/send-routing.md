@@ -50,6 +50,10 @@ Cập nhật 24/12 (Claude, Minh chưa rà), theo `backend/src/cuunan/comms/outb
   có thể chỉ của một cuộc trò chuyện. Tin vẫn ở `cho_gui`, không thành "chưa gửi được".
 - **Bàn trực được biết** qua một `CHANNEL:HEALTH` khi kênh từ chối bốn lần liền và một bản ghi khi kênh nhận tin lại. Zalo Bot trả cùng
   mã 429 khi hết hạn mức tháng (F05 research.md Q1), nên tin có thể chờ lâu: người trực phải gọi điện.
+- **Tin bị thay** (`da_thay`) chỉ là tin trạng thái: đã xác minh, đã giao đội, đội đang tới (có hay không có số phút), phân công lại, đã an
+  toàn. Mã phiếu, hướng dẫn an toàn và mọi câu hỏi không bao giờ bị thay. "Đã xác minh" nói ít hơn các câu kia nên không thay câu nào. Mới
+  hơn tính theo thứ tự vào hàng. Tin mới đã hỏng hẳn hay ở kênh không có bộ nối thì tin cũ vẫn đi. `CHANNEL:SUPERSEDED` mang
+  `old_item_id`, `new_item_id`.
 - **Đồng hồ máy bị chỉnh lùi**: dòng còn phải chờ lâu hơn quãng đã hẹn thì thử ngay.
 
 ## 3. Sức khỏe kênh (`backend/src/cuunan/intake/channels/health.py`)

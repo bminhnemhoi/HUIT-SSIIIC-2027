@@ -246,3 +246,36 @@ def test_rows_are_not_stuck_when_the_clock_steps_back_pg(pilot_db):
     outbox.save(waiting.model_copy(update={"attempts": 4, "next_attempt_at": T0 + BACKOFF[3]}))
     assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["out-0", "out-1", "out-2"]
     outbox.close()
+
+
+def test_newer_status_follows_the_same_rule_pg(pilot_db):
+    """F30 T063: cùng luật thay tin với bản bộ nhớ, và trạng thái "đã thay" ghi được vào bảng."""
+    outbox = PgOutbox(pilot_db.url)
+    base = _rows(1)[0]
+
+    def item(key: str, template: str, **update: object) -> OutboundItem:
+        message = base.message.model_copy(update={"template_id": template})
+        return base.model_copy(
+            update={
+                "item_id": key,
+                "idempotency_key": key,
+                "message": message,
+                "incident_id": "inc-9",
+                **update,
+            }
+        )
+
+    old, ticket = item("den", "DOI_DANG_DEN"), item("phieu", "TIEP_NHAN")
+    other = item("khac", "XAC_NHAN_AN_TOAN", incident_id="inc-8")
+    safe = item("an-toan", "XAC_NHAN_AN_TOAN")
+    for row in (old, ticket, other, safe):
+        assert outbox.add(row)
+    newer = outbox.newer_status(old, [Channel.ZALO])
+    assert newer is not None
+    assert newer.item_id == "an-toan"
+    assert outbox.newer_status(ticket, [Channel.ZALO]) is None
+    assert outbox.newer_status(other, [Channel.ZALO]) is None
+    assert outbox.newer_status(old, [Channel.SMS]) is None  # tin mới nằm ở kênh không có bộ nối
+    outbox.save(old.model_copy(update={"status": "da_thay", "superseded_by": "an-toan"}))
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["phieu", "khac", "an-toan"]
+    outbox.close()
