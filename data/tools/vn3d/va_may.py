@@ -1,0 +1,365 @@
+"""Vá mây trên ảnh nền bằng Sentinel-2 L2A không mây: out/anh-va.pmtiles.
+
+Thứ tự (chạy lại được, khung nào xong thì bỏ qua):
+  python va_may.py khung <điểm.json>     # điểm [[kinh độ, vĩ độ], ...] có mây -> src/anh-va/khung.json, lưới điểm ảnh z14
+  python va_may.py ghep [số luồng]       # trung vị các cảnh ít mây nhất của từng khung -> src/anh-va/s2/<khung>.npy
+  node web/scripts/chup-anh-nen.mjs <thư mục ảnh nền>   # ảnh nền nhìn thẳng xuống, chỉ để tìm mây và khớp màu; dùng xong thì xóa
+  python va_may.py dong <thư mục ảnh nền> [thư mục xem thử] # tìm mây, khớp màu, đóng ô
+
+Nguồn: Copernicus Sentinel-2 L2A, bản COG công khai trên AWS (sentinel-cogs), tra bằng Earth Search STAC. Dữ liệu Copernicus
+dùng tự do, kể cả thương mại, phải ghi công: "Contains modified Copernicus Sentinel data".
+"""
+
+import io
+import json
+import sys
+import urllib.request
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+import numpy as np
+from common import HALF, OUT, SRC, TileStore, lonlat, merc
+
+DIR = SRC / "anh-va"
+Z = 14
+RES = 2 * HALF / 2**Z / 256
+W, H = 1856, 1072
+STEP = (1728, 944)
+SCENES = 9
+READERS = 10
+WORKERS = 3
+STAC = "https://earth-search.aws.element84.com/v1/search"
+# Nhãn SCL bỏ đi: không có số liệu, hỏng, bóng mây, mây vừa, mây dày, mây ti.
+BAD = np.isin(np.arange(256), [0, 1, 3, 8, 9, 10])
+GDAL = {
+    "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+    "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
+    "GDAL_HTTP_MAX_RETRY": "4",
+    "GDAL_HTTP_RETRY_DELAY": "1",
+    "GDAL_CACHEMAX": 64,
+    "VSI_CACHE": False,
+}
+
+
+def frames():
+    return json.loads((DIR / "khung.json").read_text())
+
+
+def make_frames(points):
+    x, y = merc(*np.array(json.loads(Path(points).read_text(encoding="utf-8")), float)[:, :2].T)
+    px, py = (x + HALF) / RES, (HALF - y) / RES
+    cells = sorted({(int(a // STEP[0]), int(b // STEP[1])) for a, b in zip(px, py, strict=True)})
+    DIR.mkdir(parents=True, exist_ok=True)
+    (DIR / "khung.json").write_text(
+        json.dumps(
+            [
+                {
+                    "id": f"{i}-{j}",
+                    "x": i * STEP[0] - (W - STEP[0]) // 2,
+                    "y": j * STEP[1] - (H - STEP[1]) // 2,
+                }
+                for i, j in cells
+            ]
+        )
+    )
+    print(len(cells), "khung")
+
+
+def bounds(f):
+    """Tây, nam, đông, bắc theo mét Mercator."""
+    return f["x"] * RES - HALF, HALF - (f["y"] + H) * RES, (f["x"] + W) * RES - HALF, HALF - f["y"] * RES
+
+
+def find(box):
+    q = {
+        "collections": ["sentinel-2-l2a"],
+        "bbox": box,
+        "datetime": "2023-01-01T00:00:00Z/2026-12-20T00:00:00Z",
+        "query": {"eo:cloud_cover": {"lt": 25}},
+        "limit": 60,
+        "sortby": [{"field": "properties.eo:cloud_cover", "direction": "asc"}],
+    }
+    r = urllib.request.Request(STAC, json.dumps(q).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(r, timeout=60) as f:
+        return json.load(f)["features"]
+
+
+def compose(f):
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.transform import from_origin
+    from rasterio.vrt import WarpedVRT
+
+    out = DIR / "s2" / f"{f['id']}.npy"
+    if out.exists():
+        return f["id"], 0
+    x0, y0, x1, y1 = bounds(f)
+    lon, lat = lonlat([x0, x1], [y0, y1])
+    grid = {"crs": "EPSG:3857", "transform": from_origin(x0, y1, RES, RES), "width": W, "height": H}
+
+    def read(asset, how):
+        with rasterio.Env(**GDAL):
+            for _ in range(2):
+                try:
+                    with rasterio.open(asset["href"]) as s, WarpedVRT(s, resampling=how, **grid) as v:
+                        return v.read()
+                except rasterio.errors.RasterioError:
+                    continue
+        return None
+
+    # Đọc lớp mây của mọi ứng viên trước, chỉ tải ảnh màu của những cảnh được chọn. Toàn chờ mạng nên đọc song song.
+    items = find([float(lon[0]), float(lat[0]), float(lon[1]), float(lat[1])])[:30]
+    with ThreadPoolExecutor(READERS) as pool:
+        masks = list(pool.map(lambda i: read(i["assets"]["scl"], Resampling.nearest), items))
+        chosen, clear = [], np.zeros((H, W), np.uint8)
+        for item, m in sorted(
+            ((i, BAD[m[0]]) for i, m in zip(items, masks, strict=True) if m is not None),
+            key=lambda t: t[1].mean(),
+        ):
+            # Đủ số cảnh rồi thì chỉ thêm cảnh nhìn rõ được chỗ còn thiếu.
+            if len(chosen) < SCENES or (((clear < 5) & ~m).mean() > 0.01 and len(chosen) < SCENES + 6):
+                chosen.append((item, m))
+                clear += ~m
+        shots = list(pool.map(lambda c: read(c[0]["assets"]["visual"], Resampling.bilinear), chosen))
+    stack = []
+    for (_, m), rgb in zip(chosen, shots, strict=True):
+        if rgb is not None:
+            stack.append(
+                np.ma.array(np.moveaxis(rgb, 0, 2), mask=np.repeat((m | (rgb.max(0) == 0))[..., None], 3, 2))
+            )
+    done = np.zeros((H, W, 3), np.uint8)
+    for r in range(0, H, 134):
+        part = np.ma.stack([s[r : r + 134] for s in stack])
+        done[r : r + 134] = np.ma.median(part, 0).filled(0).astype(np.uint8)
+    out.parent.mkdir(exist_ok=True)
+    tmp = out.with_suffix(".tmp.npy")
+    np.save(tmp, done)
+    tmp.replace(out)
+    return f["id"], len(stack)
+
+
+def compose_all(workers):
+    todo = [f for f in frames() if not (DIR / "s2" / f"{f['id']}.npy").exists()]
+    print(len(todo), "khung cần ghép", flush=True)
+    with ThreadPoolExecutor(workers) as pool:
+        for i, job in enumerate(as_completed([pool.submit(compose, f) for f in todo])):
+            try:
+                print(i + 1, *job.result(), flush=True)
+            except Exception as e:  # một khung hỏng mạng không được làm dừng cả lượt; chạy lại sẽ làm tiếp
+                print(i + 1, "LỖI", repr(e)[:200], flush=True)
+
+
+LUM = np.array([0.3, 0.59, 0.11], np.float32)
+
+
+def spread(v, on, size):
+    """Trung bình có trọng số quanh mỗi điểm, chỉ lấy chỗ `on`; tính ở lưới thưa 1/8 cho nhẹ."""
+    from PIL import Image
+    from scipy import ndimage as nd
+
+    h, w = on.shape
+
+    def small(a):
+        return a.reshape(h // 8, 8, w // 8, 8).mean((1, 3))
+
+    k = small(on.astype(np.float32))
+    out = np.empty_like(v)
+    weight = nd.gaussian_filter(k, size / 8) + 1e-5
+    # Hố mây rộng hơn tầm lọc thì mượn số từ vòng lọc rộng gấp năm.
+    wide = nd.gaussian_filter(k, size * 5 / 8) + 1e-6
+    for c in range(3):
+        d = small(np.where(on, v[..., c], 0))
+        near, far = nd.gaussian_filter(d, size / 8) / weight, nd.gaussian_filter(d, size * 5 / 8) / wide
+        trust = np.clip(weight * 8, 0, 1)
+        out[..., c] = np.asarray(
+            Image.fromarray((near * trust + far * (1 - trust)).astype(np.float32)).resize(
+                (w, h), Image.BICUBIC
+            )
+        )
+    return out
+
+
+def swing(v, middle, on):
+    """Phương sai quanh mỗi điểm; cộng một mức nền để chỗ phẳng lì không bị khuếch đại nhiễu."""
+    return spread((v - middle) ** 2, on, 112).mean(2, keepdims=True) + 4e-4
+
+
+def keep(mask, least):
+    """Bỏ các mảng nhỏ hơn `least` điểm ảnh."""
+    from scipy import ndimage as nd
+
+    lab = nd.label(mask)[0]
+    return (np.bincount(lab.ravel()) >= least)[lab] & (lab > 0)
+
+
+def patch(base, sky):
+    """Trả (ảnh vá đã khớp màu ảnh nền, độ phủ 0-1). `base`: ảnh nền có mây, `sky`: ảnh Sentinel-2 sạch; đều 0-1."""
+    from scipy import ndimage as nd
+
+    lum = nd.uniform_filter(base @ LUM, 9)
+    sat = nd.uniform_filter((base.max(2) - base.min(2)) / np.maximum(base.max(2), 0.03), 9)
+    # Mặt nước rộng: ảnh Sentinel-2 phẳng lì.
+    bright = sky @ LUM
+    rough = nd.uniform_filter(bright**2, 15) - nd.uniform_filter(bright, 15) ** 2
+    sea = nd.binary_dilation(keep(rough < 1.5e-4, 20000), iterations=6)
+    # Trên nước, mây và lóa nắng thì sần; nước đục ven bờ cũng nhạt màu nhưng lì, để nguyên.
+    fine = base @ LUM
+    cloudy = ~sea | (lum > 0.85) | (nd.uniform_filter((fine - nd.gaussian_filter(fine, 8)) ** 2, 41) > 3e-4)
+    shore = nd.gaussian_filter(sea.astype(np.float32), 2)[..., None]
+    gone = nd.binary_dilation((lum > 0.62) & (sat < 0.17), iterations=20)
+    for _ in range(3):
+        on = ~gone & (sky.max(2) > 0)
+        if on.mean() < 0.03:
+            on = lum < np.quantile(lum, 0.2)
+        # Khớp trung bình và độ tương phản theo từng vùng, đất riêng nước riêng: gộp chung thì biển phẳng làm đảo và phố cháy sáng.
+        fit = np.zeros_like(sky)
+        for part, share in ((on & ~sea, 1 - shore), (on & sea, shore)):
+            if part.mean() < 0.002:
+                part = on
+            a, b = spread(base, part, 56), spread(sky, part, 56)
+            fit += (
+                a + (sky - b) * np.clip(np.sqrt(swing(base, a, part) / swing(sky, b, part)), 0.4, 1.1)
+            ) * share
+        gap = lum - nd.uniform_filter(fit @ LUM, 9)
+        # Mây sáng hơn mặt đất đã biết và nhạt màu; mái nhà, cồn cát trắng thì Sentinel-2 cũng thấy trắng.
+        cloud = keep(nd.binary_opening((gap > 0.09) & (sat < 0.3) & (lum > 0.34) & cloudy, iterations=4), 700)
+        close = nd.distance_transform_edt(~cloud) < 190 if cloud.any() else cloud
+        shade = keep(nd.binary_opening((gap < -0.065) & close & ~sea, iterations=4), 500)
+        gone = nd.binary_dilation(nd.binary_closing(cloud | shade, iterations=6), iterations=14)
+    alpha = np.clip(nd.distance_transform_edt(gone) / 12, 0, 1).astype(np.float32)
+    return np.clip(fit, 0, 1), alpha * alpha * (3 - 2 * alpha)
+
+
+def edge_weight():
+    def ramp(n, m):
+        return np.minimum(np.minimum(np.arange(n) + 1, n - np.arange(n)) / m, 1)
+
+    return np.outer(ramp(H, H - STEP[1]), ramp(W, W - STEP[0])).astype(np.float32)
+
+
+def job(args):
+    from PIL import Image
+
+    f, shot = args
+    base = np.asarray(Image.open(shot).convert("RGB"), np.float32) / 255
+    sky = np.load(DIR / "s2" / f"{f['id']}.npy").astype(np.float32) / 255
+    rgb, alpha = patch(base, sky)
+    return f, (rgb * 255).astype(np.uint8), (alpha * 255).astype(np.uint8), (base * 255).astype(np.uint8)
+
+
+def clusters(todo):
+    """Các khung gần nhau thành một cụm: không cụm nào chung ô z11 với cụm khác, nên đóng từng cụm một cho nhẹ RAM."""
+    left, out = list(todo), []
+    while left:
+        group, queue = [], [left.pop()]
+        while queue:
+            a = queue.pop()
+            group.append(a)
+            close = [
+                b
+                for b in left
+                if max(abs(a[0]["x"] - b[0]["x"]) / STEP[0], abs(a[0]["y"] - b[0]["y"]) / STEP[1]) < 4.5
+            ]
+            left = [b for b in left if b not in close]
+            queue += close
+        out.append(group)
+    return out
+
+
+def webp(a, **how):
+    from PIL import Image
+
+    f = io.BytesIO()
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f, "WEBP", **how)
+    return f.getvalue()
+
+
+def gather(group, look):
+    """Ô z14 của một cụm: màu và độ phủ, chỗ hai khung chồng nhau thì hòa dần."""
+
+    from PIL import Image
+
+    edge = edge_weight()
+    tiles = defaultdict(lambda: np.zeros((256, 256, 5), np.float32))
+    with ThreadPoolExecutor(WORKERS) as pool:
+        done = list(pool.map(job, group))
+    for f, rgb, alpha, base in done:
+        if look:
+            a = alpha[..., None] / 255
+            Image.fromarray(np.hstack([base, rgb * a + base * (1 - a)])[::2, ::2].astype(np.uint8)).save(
+                Path(look) / f"{f['id']}.jpg", quality=88
+            )
+        for ty in range(f["y"] // 256, (f["y"] + H - 1) // 256 + 1):
+            for tx in range(f["x"] // 256, (f["x"] + W - 1) // 256 + 1):
+                y0, x0 = max(ty * 256, f["y"]), max(tx * 256, f["x"])
+                y1, x1 = min(ty * 256 + 256, f["y"] + H), min(tx * 256 + 256, f["x"] + W)
+                at = np.s_[y0 - f["y"] : y1 - f["y"], x0 - f["x"] : x1 - f["x"]]
+                if not alpha[at].any() and (tx, ty) not in tiles:
+                    continue
+                to = np.s_[y0 - ty * 256 : y1 - ty * 256, x0 - tx * 256 : x1 - tx * 256]
+                w = edge[at]
+                t = tiles[tx, ty]
+                t[(*to, slice(0, 3))] += rgb[at] * w[..., None]
+                t[(*to, 3)] += alpha[at] * w
+                t[(*to, 4)] += w
+    return {
+        k: np.where(v[..., 4:] > 0, v[..., :4] / np.maximum(v[..., 4:], 1e-6), 0) for k, v in tiles.items()
+    }
+
+
+def pack(folder, look=None):
+    """Đóng ô: anh-va (z11-14, mép tan dần) phủ lên bản đồ; anh-va-gan (z16, đặc) thay ảnh cho lớp nhìn gần."""
+
+    from PIL import Image
+    from pmtiles.tile import Compression, TileType
+
+    todo = [(f, Path(folder) / f"{f['id']}.png") for f in frames()]
+    todo = [(f, p) for f, p in todo if p.exists() and (DIR / "s2" / f"{f['id']}.npy").exists()]
+    boxes = np.array([bounds(f) for f, _ in todo])
+    lon, lat = lonlat([boxes[:, 0].min(), boxes[:, 2].max()], [boxes[:, 1].min(), boxes[:, 3].max()])
+    box = [float(lon[0]), float(lat[0]), float(lon[1]), float(lat[1])]
+    note = {
+        "attribution": "Contains modified Copernicus Sentinel data 2023-2026",
+        "name": "Vá mây Sentinel-2",
+    }
+    close, store, near = TileStore(OUT / "anh-va-gan.pmtiles"), TileStore(OUT / "anh-va.pmtiles"), []
+    for group in clusters(todo):
+        level = gather(group, look)
+        for (x, y), v in level.items():
+            for j in range(4):
+                for i in range(4):
+                    if v[j * 64 : j * 64 + 64, i * 64 : i * 64 + 64, 3].mean() > 90:
+                        big = Image.fromarray(np.clip(v[..., :3], 0, 255).astype(np.uint8)).resize(
+                            (256, 256), Image.BICUBIC, box=(i * 64, j * 64, i * 64 + 64, j * 64 + 64)
+                        )
+                        close.add(16, x * 4 + i, y * 4 + j, webp(np.asarray(big), quality=84))
+                        near.append(f"{x * 4 + i}/{y * 4 + j}")
+        for z in range(Z, 10, -1):
+            for (x, y), v in level.items():
+                if v[..., 3].max() >= 4:
+                    store.add(z, x, y, webp(v, quality=88, exact=True))
+            up = defaultdict(lambda: np.zeros((256, 256, 4), np.float32))
+            for (x, y), v in level.items():
+                flat = v.copy()
+                flat[..., :3] *= flat[..., 3:]
+                m = flat.reshape(128, 2, 128, 2, 4).mean((1, 3))
+                m[..., :3] /= np.maximum(m[..., 3:], 1e-6)
+                up[x // 2, y // 2][
+                    (y % 2) * 128 : (y % 2) * 128 + 128, (x % 2) * 128 : (x % 2) * 128 + 128
+                ] = m
+            level = up
+        print(len(group), "khung", flush=True)
+    close.close(TileType.WEBP, Compression.NONE, box, 16, 16, note | {"tiles": near})
+    store.close(TileType.WEBP, Compression.NONE, box, 11, Z, note)
+    print(f"{len(todo)} khung, {len(near)} ô nhìn gần")
+
+
+if __name__ == "__main__":
+    step, *rest = sys.argv[1:]
+    if step == "khung":
+        make_frames(rest[0])
+    elif step == "ghep":
+        compose_all(int(rest[0]) if rest else 3)
+    elif step == "dong":
+        pack(*rest)
