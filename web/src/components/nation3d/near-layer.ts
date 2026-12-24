@@ -51,6 +51,7 @@ import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
 import { LEAF_FAR_GLSL, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
 import { primer } from "./primer";
 import { DEM_Z, EARTH_M, HOUSE_Z, type HouseTile } from "./tiles";
+import { createTowers } from "./towers";
 
 const N = 2 ** HOUSE_Z;
 /** Số điểm độ cao trên một cạnh ô nhỏ. */
@@ -674,6 +675,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const missing = (what: string) => (e: unknown) => {
     if (!abort.signal.aborted) console.warn(`Không nạp được ${what}, dùng khuôn gọn:`, e);
   };
+  const towers = createTowers({ shared, castU, scene, castScene, load, repaint });
   Promise.all([load("nha"), load("nha-xa")])
     .then((files) => {
       if (abort.signal.aborted) return;
@@ -755,6 +757,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         const look = b.looks[i];
         let use: number = look.kit;
         const dist = Math.hypot(o[0] - eye.x, o[1] - eye.y, o[2] - eye.z);
+        if (look.tall && towers.put(o, look.eave, dist)) continue;
         if (modelsReady && o[10] >= 0 && dist < BLOCK_M) use = KIT_COUNT + o[10] + (dist < MODEL_M && nk[KIT_COUNT + o[10]] < MAX_MODELS ? 0 : MODEL_COUNT);
         const j = nk[use]++;
         const { a } = kits[use];
@@ -793,6 +796,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
           sets[name].at.setXYZW(ns[name], s[q], s[q + 1], s[q + 2], s[q + 3]);
           sets[name].shape.setXYZW(ns[name]++, s[q + 4], s[q + 5], s[q + 6], s[q + 7]);
         }
+    towers.commit();
     kits.forEach((t, i) => {
       t.g.instanceCount = nk[i];
       t.mesh.visible = nk[i] > 0;
@@ -999,6 +1003,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       abort.abort();
       epoch++;
       for (const k of [...tiles.keys()]) dropTile(k);
+      towers.dispose();
       for (const x of mats) x.dispose();
       for (const t of [...kits, ...Object.values(sets)]) t.g.dispose();
       groundGeo.dispose();
