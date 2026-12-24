@@ -37,7 +37,6 @@ SCRIPT_PREFIX = "kich-ban-thao-tac"
 HEADER_VI = "Số đo trong diễn tập, không phải hiệu quả ứng cứu thật. Không dùng cho thi đua hay kỷ luật."
 SCRIPTED_VI = "Thao tác trong buổi này do kịch bản máy bấm: thời gian là dữ liệu đầu vào của kịch bản, không phải số đo trên người."
 MIXED_VI = "Buổi này có cả thao tác do kịch bản máy bấm lẫn thao tác của người: không dùng thời gian làm số đo trên người."
-RUNNING_VI = "Buổi đang phát: số tính tới lúc lập báo cáo."
 NOT_COMPUTABLE = "khong_tinh_duoc"
 
 ROLE_VI = {
@@ -94,7 +93,6 @@ class Drill:
     # Mức của sự vụ ngay sau từng tin (``ReplayRunner.arrivals``). Thiếu tin nào thì cột "hệ thống khi tin đến" của ca đó
     # là "không tính được": ảnh chụp không sống qua lần khởi động lại máy chủ.
     arrivals: Mapping[str, str | None] = field(default_factory=dict)
-    running: bool = False
     sent: int | None = None  # số tin đã tiêm, kể cả tin lỗi; ``None``: đếm từ nhật ký
     max_lag_s: float | None = None  # tin trễ nhất so với lịch, giây thật
     late_count: int = 0
@@ -143,7 +141,7 @@ class _Scorer:
         self.speed = speed if speed > 0 else None
         self.stop = next((r for r in reversed(self.rows) if r.action == "REPLAY:DUNG"), None)
         self.sent = len(self.ref) if drill.sent is None else drill.sent
-        self.complete = not drill.running and self.sent >= len(drill.schedule)
+        self.complete = self.sent >= len(drill.schedule)
         self.cases = sorted(self.ledger.cases.values(), key=lambda c: self._seqs(c)[0])
         self.gold = {
             c.incident_id: _highest([self._label(m).get("urgency") for m in c.messages]) for c in self.cases
@@ -172,10 +170,10 @@ class _Scorer:
         return ROLE_VI.get(role, "người, không rõ vai")
 
     def _played_until(self) -> datetime | None:
-        """Giờ kịch bản lúc thôi phát: sau mốc này đồng hồ chạy 1x. ``None`` khi còn đang phát."""
+        """Giờ kịch bản lúc thôi phát: sau mốc này đồng hồ chạy 1x. ``None`` khi chưa phát tin nào."""
         if self.stop is not None:
             return self.stop.at
-        if self.drill.running or not self.sent:
+        if not self.sent:
             return None
         return self.drill.schedule[min(self.sent, len(self.drill.schedule)) - 1][1]
 
@@ -361,9 +359,7 @@ class _Scorer:
 
     def notices(self, operator: str | None) -> list[str]:
         d, out = self.drill, []
-        if d.running:
-            out.append(RUNNING_VI)
-        elif not self.complete:
+        if not self.complete:
             at = self._played_until() or d.base_time
             out.append(
                 f"Buổi chưa hoàn tất: dừng ở giờ kịch bản {_hhmm(at, d.base_time)}; không dùng để so trước và sau."
@@ -402,7 +398,6 @@ class _Scorer:
             "notices_vi": self.notices(operator),
             "scenario_id": self.drill.scenario_id,
             "complete": self.complete,
-            "running": self.drill.running,
             "operator": operator,
             "playback": {
                 "speed": self.speed,

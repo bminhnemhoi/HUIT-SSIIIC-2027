@@ -9,7 +9,6 @@ from cuunan.domain.enums import Channel, Priority
 from cuunan.drills.ownership import read_rows
 from cuunan.drills.report import (
     HEADER_VI,
-    RUNNING_VI,
     Drill,
     build_report,
     to_json,
@@ -57,12 +56,6 @@ def test_incomplete_session_report():
     # Chỉ chấm trên các tin đã phát: 20 hộ nhóm A, 5 hộ nhóm B
     assert len(report["cases"]) == 25
     assert report["under_triage"]["label_p1"] == 20
-
-
-def test_a_session_still_playing_says_so_and_is_not_complete():
-    report = build_report(_cut(30, stopped=False), hand_drill(sent=30, running=True))
-    assert (report["complete"], report["running"], report["notices_vi"][0]) == (False, True, RUNNING_VI)
-    assert report["playback"]["stopped_at"] is None
 
 
 def test_a_session_ended_by_a_message_limit_is_incomplete():

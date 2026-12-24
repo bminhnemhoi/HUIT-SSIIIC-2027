@@ -503,7 +503,7 @@ bộ nối ghi lại. Buổi diễn tập có vòng đời riêng (soạn → đ
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F35-01 | Chưa | Màn Diễn tập điều khiển phát lại trên chính bản đang chạy `web/src/app/(console)/dien-tap/page.tsx:1-8`, `web/src/components/console/replay-view.tsx:44-45`; trình phát tiêm thẳng vào bản đang chạy `backend/src/cuunan/replay/runner.py:82-92`; chưa có bộ nối kênh thật nào, tin ra chỉ vào hộp thư đi `backend/src/cuunan/api/main.py:242` | T017, T020, T026, T027, T028, T030, T034, T035 |
-| AC-F35-02 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): nhật ký mẫu 60 tin chấm khớp đáp án tính tay `backend/tests/drills/test_scoring.py::test_score_matches_hand_answers`; chưa có điểm lấy báo cáo và chưa đo thời gian | T071, T072, T125 |
+| AC-F35-02 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): nhật ký mẫu 60 tin chấm khớp đáp án tính tay `backend/tests/drills/test_scoring.py::test_score_matches_hand_answers`; chỉ huy mở báo cáo ở `GET /api/drill/reports/latest`, `backend/tests/drills/test_drill_report_api.py`; chưa đo thời gian và chưa lưu `drill_report` | T071, T072, T125 |
 | AC-F35-03 | Chưa | — | T080, T083, T090, T091 |
 | AC-F35-04 | Chưa | — | T094, T097, T101 |
 | AC-F35-05 | Chưa | Dữ liệu tham chiếu tổng hợp có ghi chú trong README, chưa có bản kê lớp kèm nguồn, phiên bản và băm `data/README.md:18-19,53-55`; đa giác ngập tổng hợp `data/reference/flood_zones.geojson` | T102, T106, T109 |

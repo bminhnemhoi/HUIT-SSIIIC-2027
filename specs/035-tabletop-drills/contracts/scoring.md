@@ -109,4 +109,7 @@ Báo cáo chạy được trước khi có phòng diễn tập riêng, trên nh�
 - Cột "hệ thống khi tin đến" lấy mức ngay sau tin đầu tiên mang nhãn P1 của sự vụ, từ ảnh chụp của trình phát lại; mất ảnh chụp thì ghi
   "không tính được". Tin nhãn P1 đến sau khi đã có người nhận thì cột "sau quyết định của người" xét mức ở cuối buổi.
 - Tin không gắn hộ nào thì xét gộp theo mã sự vụ vàng.
+- `GET /api/drill/reports/latest` (JSON) và `/latest.md` lập báo cáo từ nhật ký mỗi lần mở, cần quyền `replay.control`. Báo cáo có mức trong
+  nhãn, tức là đáp án, nên trực ban xã và đội trưởng nhận 403. Đang phát, hoặc còn ca chỉ huy chưa chốt mức độc lập: 409. Chưa phát lần nào:
+  404. Kịch bản giữ riêng: 403 và nhật ký có `REPLAY:TU_CHOI`, lệnh `report`.
 - Các chỉ số của buổi dừng sớm tính cả thao tác làm sau khi dừng, tới lúc lập báo cáo.
