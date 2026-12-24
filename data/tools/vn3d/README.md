@@ -66,6 +66,8 @@ python bien.py goc 0 2              # các ô gốc z9; chạy song song với "
 python bien.py ghep                 # out/bien.pmtiles và out/manifest-bien.json
 ```
 
+- Đầm, phá ven biển (`lagoon`) vẽ như biển nông, đục, còn lờ mờ thấy ảnh chụp. Bãi triều Cần Giờ OpenStreetMap ghi là đất, lấy theo lớp nước của WorldCover.
+- Dựng lại mà giữ bản cũ: đặt `BIEN_GOC=goc-2` (chép các ô không đổi sang trước khi `ghep`).
 - Cách ghi số vào điểm ảnh: đầu tệp `bien.py`. Đọc ô phải tắt chuyển đổi màu và nhân alpha.
 - Độ sâu (lưới khoảng 450 m) và độ đục (lưới 4 km, trung vị nhiều tháng) chỉ để tô màu. **Không dùng cho hàng hải hay tính ngập.**
 - Bãi cát: đa giác bãi trong OSM, cộng loại đất trống của ESA WorldCover sát bờ biển hở; riêng Hạ Long và Bái Tử Long chỉ nhận bãi trong OSM vì nơi đó nhiều đất lấn biển.
