@@ -17,9 +17,13 @@ class IntakeWorker:
         self._stop = asyncio.Event()
 
     async def run(self) -> None:
+        """Two lanes: transcribing a voice note takes seconds and must not hold back written messages (F20)."""
+        await asyncio.gather(self._drain(voice=False), self._drain(voice=True))
+
+    async def _drain(self, *, voice: bool) -> None:
         while not self._stop.is_set():
             try:
-                if await asyncio.to_thread(self.center.run_once) is not None:
+                if await asyncio.to_thread(self.center.run_once, voice=voice) is not None:
                     continue
             except Exception as exc:
                 # Error strings from providers can contain source text.

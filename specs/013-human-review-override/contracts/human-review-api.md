@@ -69,7 +69,7 @@ và `ledger`.
 | `POST /api/automation/stop` | `{"reason": "..."}` | `truc_xa`, `chi_huy` | 200; bản ghi `AUTOMATION_STOP`; sự kiện SSE `automation` | AC-F13-21, AC-F13-22 |
 | `POST /api/automation/resume` | `{"reason": "..."}` | chỉ `chi_huy` (vai khác: 403 kèm mã luật do F18 cấp) | 200; bản ghi `AUTOMATION_RESUME` | AC-F13-23 |
 | `POST /api/incidents/{incident_id}/escalation/return` | `{"reason": "..."}` | chỉ `chi_huy` | 200; `STATE:ESCALATED->TRIAGED` | AC-F13-24 |
-| `PATCH /api/incidents/{incident_id}/fields` | `{"people_count"?: n, "vulnerable"?: [...], "hazards"?: [...], "reason": "..."}` | `truc_xa`, `chi_huy` | 200; bản ghi `EDIT_FIELDS`; xếp lại có giữ sàn P1 | AC-F13-25 |
+| `PATCH /api/incidents/{incident_id}/fields` | `{"people_count"?: n, "vulnerable"?: [...], "hazards"?: [...], "confirmed"?: ["people_count" \| "location" \| "age" \| "hazard" \| "vulnerable"], "reason": "..."}` | `truc_xa`, `chi_huy` | 200; bản ghi `EDIT_FIELDS`; xếp lại có giữ sàn P1. `confirmed` (F20, 24/12/2026): trường có cờ "đọc lại" mà người trực đã đọc lại với người gọi và thấy đúng; không có cờ mở thì 409 | AC-F13-25, AC-F20-16 |
 | `POST /api/incidents/{incident_id}/split` | `{"request_ids": [...], "reason": "..."}` | `truc_xa`, `chi_huy` | 200: `{"source": …, "new": …}`; bản ghi `SPLIT` | AC-F13-26 |
 | `POST /api/incidents/{incident_id}/merge` | `{"into": "<mã sự vụ>", "reason": "..."}` | `truc_xa`, `chi_huy` | 200: sự vụ đích; bản ghi `MERGE`; 409 nếu sự vụ nguồn đã có phương án điều động | AC-F13-27 |
 

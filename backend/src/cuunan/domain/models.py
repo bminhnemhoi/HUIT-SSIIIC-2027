@@ -796,7 +796,18 @@ class PendingPolicyAction(Strict):
         return f"{self.action.actor_kind}:{self.action.actor_id}"
 
 
-NeedsReviewReason = Literal["sai_cau_truc", "sai_nghia", "het_thoi_gian", "loi_mo_hinh", "diem_luu_hong"]
+NeedsReviewReason = Literal[
+    "sai_cau_truc",
+    "sai_nghia",
+    "het_thoi_gian",
+    "loi_mo_hinh",
+    "diem_luu_hong",
+    # Tin thoại máy chưa nghe được (F20 AC-F20-10)
+    "chua_bat_nhan_dang",
+    "khong_nghe_ra",
+    "tin_thoai_qua_lon",
+    "khong_co_am_thanh",
+]
 
 
 class NeedsReviewItem(Strict):

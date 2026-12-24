@@ -147,6 +147,7 @@ from cuunan.extraction import (
     OpenAICompatibleClient,
     Origin,
 )
+from cuunan.extraction.asr import open_recogniser
 from cuunan.extraction.image_models import FlagConclusion
 from cuunan.extraction.rules import analyse, life_danger
 from cuunan.extraction.vision import VisionCache, VisionClient, make_vision_client
@@ -234,7 +235,7 @@ from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.views import incident_view, plan_view
-from cuunan.service.voice import VoiceService, voice_refs
+from cuunan.service.voice import VoiceReceipt, VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
 from cuunan.store.audio import AUDIO_REF, AudioVault
 from cuunan.store.checkpoints import clear_checkpoints, close_checkpointer, open_checkpointer
@@ -663,6 +664,16 @@ class CommandCenter:
             else (make_vision_client(s) if use_configured_client else None)
         )
         self.vision_cache = VisionCache(s.vision_cache)
+        # F20: nhận dạng giọng nói trên máy này, cùng bộ đệm của nó, dùng chung các phiên; chưa bật thì tin thoại chờ người
+        self.asr = open_recogniser(
+            s.asr_engine,
+            model_dir=s.asr_model_dir,
+            compute_type=s.asr_compute_type,
+            cache_path=s.asr_cache_path
+            or (s.state_dir / "asr_cache.json" if s.store_backend == "sqlite" else None),
+            max_seconds=s.asr_max_seconds,
+            max_bytes=s.asr_max_bytes,
+        )
         self._image_mode: Literal["sync", "thread"] = image_mode
         self._closing = threading.Event()  # ứng dụng đang tắt: việc nền dừng ở điểm kế tiếp
         # F03 T016, T017: kho và điểm lưu theo cấu hình; bản bền được nạp lại ở ``_start_session`` và ``recover``
@@ -800,6 +811,8 @@ class CommandCenter:
         self.audio = AudioVault(
             s.state_dir / "audio" if s.store_backend == "sqlite" else None, wipe=not self.store.restored
         )
+        if not self.store.restored and s.asr_cache_path is None:
+            self.asr.forget()  # lời người gọi của phiên cũ; bộ đệm làm nóng cho kịch bản nằm ở ``asr_cache_path`` riêng
         from cuunan.store.media import MediaStore
 
         old_images = getattr(self, "images", None)
@@ -1469,6 +1482,12 @@ class CommandCenter:
                 simulated=simulated,
             )
 
+    def ingest_audio(
+        self, audio: bytes, mime: str, channel: Channel = Channel.WEB, **who: Any
+    ) -> VoiceReceipt:
+        """Nhận một tin thoại (F20): giữ âm thanh, cấp mã phiếu ngay; tiến trình nền phiên âm sau (``VoiceService``)."""
+        return self.voice.ingest(audio, mime, channel, **who)
+
     def already_received(self, channel: Channel, idempotency_key: str) -> bool:
         with self.store.lock:
             return (channel.value, idempotency_key) in self.store.idempotency
@@ -1781,12 +1800,12 @@ class CommandCenter:
             )
             return receipt
 
-    def run_once(self) -> IngestResult | None:
+    def run_once(self, *, voice: bool | None = None) -> IngestResult | None:
         """Xử lý một tin trong hàng của tiến trình nền: lượt thử lại đã tới giờ, rồi tin thường đến sớm nhất, tin gửi
         lặp xen vào sau (F05 T022). Hàng rỗng, hoặc tin vừa lỗi (đã hẹn thử lại hay vào hàng "Cần xử lý tay"), thì trả
-        ``None``."""
+        ``None``. ``voice``: chỉ làn tin thoại (F20), chỉ làn tin chữ, hay cả hai khi bỏ trống."""
         with self.store.lock:
-            item = self.intake_queue.pop(self.now())
+            item = self.intake_queue.pop(self.now(), voice=voice)
             if item is None:
                 return None
             if item.attempts:
@@ -1926,8 +1945,10 @@ class CommandCenter:
                 on_stored(msg)
             turn = next(self._intake_tickets)
             # Tin xếp sau không giữ chỗ trong thứ tự ghi (tin thường đến sau không phải chờ nó), nhưng vẫn được theo dõi.
-            (self._intake_deferred if deferred else self._intake_pending).add(turn)
-            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred)
+            # Tin thoại cũng vậy: phiên âm mất nhiều giây (F20).
+            voice = bool(audio_refs)
+            (self._intake_deferred if deferred or voice else self._intake_pending).add(turn)
+            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
 
     def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
         """(Dưới khóa kho) Cấp biên nhận cho tin vừa lưu."""
@@ -2188,8 +2209,11 @@ class CommandCenter:
                 for m in self.store.messages.values()
                 if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.receipts
             ]
+            waiting.sort(
+                key=lambda m: bool(voice_refs(m))
+            )  # F20: tin thoại sau cùng, tin mới không phải chờ chúng
             jobs = [(msg, next(self._intake_tickets)) for msg in waiting]
-            pending.update(turn for _, turn in jobs)
+            pending.update(turn for msg, turn in jobs if not voice_refs(msg))
             keys = {first[0]: key for key, first in self.store.idempotency.items()}
         done = 0
         for i, (msg, turn) in enumerate(jobs):
@@ -2271,22 +2295,30 @@ class CommandCenter:
     # ------------------------------------------------------------------ thân các nút đồ thị tiếp nhận
     def step_extract(self, msg_id: str) -> dict[str, Any]:
         """Chạy NGOÀI khóa kho: quy tắc, rồi LLM tới ``llm_timeout_s``. Không sửa kho, không ghi nhật ký quyết định
-        của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng).
+        của tin (chỉ POL-003 ghi phán quyết khi gọi LLM đám mây; nhật ký có khóa riêng). Ngoại lệ: tin thoại được phiên
+        âm trước, ``voice.transcribe`` ghi bản phiên âm dưới khóa rồi nhả (F20).
 
         Kết quả chờ ở ``_extracted`` để ``step_fuse`` ghi dưới khóa. Tin đã mất vì dữ liệu demo vừa được làm mới thì
         không trích xuất nữa; ``ingest`` bỏ nó.
         """
+        self.voice.transcribe(msg_id)
         msg = self.store.messages.get(msg_id)
         if msg is None:
             return {}
         # Chỉ truyền rules_only khi dừng, để lời gọi lúc chạy bình thường không đổi (kiểm thử vẫn thay được ``extract``)
         stopped = self.automation.stopped
+        rules_only = stopped or self.voice.nothing_to_read(msg)
         full_text = msg.text
         cap = self.settings.intake_extract_max_chars  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
         if len(msg.text) > cap:
             msg = msg.model_copy(update={"text": msg.text[:cap]})
-        outcome = self.extraction.extract(msg, rules_only=True) if stopped else self.extraction.extract(msg)
-        self._extracted[msg_id] = outcome
+        if rules_only:
+            outcome = self.extraction.extract(msg, rules_only=True)
+        elif self.voice.stays_here(msg_id):  # F20 FR-017
+            outcome = self.extraction.extract(msg, local_only=True)
+        else:
+            outcome = self.extraction.extract(msg)
+        self._extracted[msg_id] = self.voice.cap(msg_id, outcome)
         if self.dedup.semantic is not None:
             self.dedup.semantic.prepare(full_text)  # vector tính ở đây, ngoài khóa; ``decide`` chỉ đọc bộ đệm
         if not stopped:
@@ -2315,6 +2347,9 @@ class CommandCenter:
             known = [
                 m for r in self.incident(best.incident_id).report_ids if (m := self.store.messages.get(r))
             ]
+        if writer.cloud:  # F20 FR-017: bản phiên âm không đánh dấu tổng hợp không ra khỏi máy
+            known = [] if self.voice.stays_here(msg_id) else known
+            known = [m for m in known if not self.voice.stays_here(m.msg_id)]
         if not known:
             return
         words = tokens(text)
@@ -2432,6 +2467,8 @@ class CommandCenter:
                 "provenance": provenance,
                 "model_only": list(outcome.model_only),
                 "address_hint_dropped": outcome.address_hint_dropped,
+                **({"capped_by_transcript": True} if outcome.capped_by_transcript else {}),  # F20 AC-F20-11
+                **({"reread_fields": unsure} if (unsure := self.voice.unsure_fields(msg_id)) else {}),
                 "normaliser_version": NORMALISER_VERSION,  # F06 T035: bộ chuẩn hóa tiếng Việt đã dùng
             },
             model_version=req.model_version,
@@ -4418,6 +4455,7 @@ class CommandCenter:
             # F10 T034: bằng chứng vùng ngập theo điểm ghim; bằng chứng cũ được giữ với nhãn đã thay (AC-F10-21)
             refresh_zone_evidence(inc, self.flood, self.now(), PINNED_BY_VI)
             self.households.auto_link(incident_id)  # F38 R-04: vị trí mới có thể khớp đúng một hộ
+            self.voice.settle_flags(inc, {"location"}, "corrected")  # F20 AC-F20-16
             if inc.state == S.NEED_INFO:
                 self._walk(inc, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "người trực ghim vị trí")
             self._retriage(inc)

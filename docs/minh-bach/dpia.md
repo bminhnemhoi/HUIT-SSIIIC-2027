@@ -569,6 +569,11 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `VoicePurgeIn.reason` | không phải cá nhân |  |  |  |  |  |  |
 | `VoicePurgeOut.msg_id` | không phải cá nhân |  |  |  |  |  |  |
 | `VoicePurgeOut.purged` | không phải cá nhân |  |  |  |  |  |  |
+| `VoiceTicketOut.ack_vi` | cá nhân | câu xác nhận đã nhận tin từ mẫu `TIEP_NHAN` đã duyệt, có mã phiếu của người gửi | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: dựng lại từ mẫu và mã phiếu | không lưu | người gửi tin | không |
+| `VoiceTicketOut.ask_text_vi` | cá nhân | câu xin nhắn chữ từ mẫu `XIN_NHAN_CHU` đã duyệt, có mã phiếu của người gửi, khi máy chưa nghe được tin thoại (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: dựng lại từ mẫu và mã phiếu | không lưu | người gửi tin | không |
+| `VoiceTicketOut.automated` | không phải cá nhân |  |  |  |  |  |  |
+| `VoiceTicketOut.ticket_code` | cá nhân | mã phiếu cấp ngay khi nhận tin, để người dân tra trạng thái (F05 GĐ1) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc và kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
+| `VoiceTicketOut.transcript_status` | không phải cá nhân |  |  |  |  |  |  |
 
 ## Luồng dữ liệu ra ngoài
 

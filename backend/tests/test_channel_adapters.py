@@ -453,10 +453,17 @@ def test_broken_and_oversized_files_do_not_lose_the_message(center):
         "tin sau",
     ]
     assert not any(m.attachments for m in got)
+    server.push_voice("chat-6", OGG)
+    loop.poll_once()
+    while center.run_once() is not None:
+        pass
+    (item,) = center.needs_review.rows("x")  # F20: tin thoại mất tệp thì phải có người gọi lại
+    assert item["reason_vi"] == "Không nhận được tệp tin thoại; cần gọi lại người gửi"
     assert [e["files"] for e in actions(center, "MSG:ATTACHMENT_REJECTED")] == [
         ["[Ảnh quá lớn, không nhận được]"],
         ["[Ảnh quá lớn, không nhận được]"],
         ["[Ảnh không tải được]"],
+        ["[Tin thoại không tải được]"],
     ]
 
 

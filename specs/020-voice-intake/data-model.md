@@ -87,15 +87,15 @@ tới khi người trực sửa. `chosen` của tuổi luôn trống vì phiếu
 | `MemoryStore` | thêm `transcripts: dict[str, Transcript]` và `reread_flags: dict[str, list[RereadFlag]]` theo `msg_id` (`backend/src/cuunan/store/memory.py`). Cờ để riêng vì bản ghi cuộc gọi dạng văn bản (S1) cũng có cờ mà không có `Transcript` |
 | `AudioVault` (mới) | `put(audio: bytes, mime: str, purge_after: datetime) -> str`, `get(ref) -> bytes`, `purge(ref) -> bool`; bản demo giữ trong bộ nhớ |
 | `infra/db/schema.sql` | bảng `pii.audio(audio_ref text PRIMARY KEY CHECK (audio_ref LIKE 'pii://audio/%'), sha256 char(64) NOT NULL, mime text NOT NULL, duration_s real NOT NULL, audio_enc bytea, created_at timestamptz NOT NULL DEFAULT now(), purge_after timestamptz NOT NULL, purged_at timestamptz)`; cột `report.transcript jsonb` |
-| `Settings` | `asr_engine: Literal["none", "faster_whisper", "fake"] = "none"`, `asr_model_dir: Path \| None`, `asr_compute_type = "int8"`, `asr_cache_path`, `asr_reread_below = 0.6` [Mục tiêu], `asr_max_seconds = 120` [Mục tiêu], `asr_max_bytes = 10_000_000` [Mục tiêu] |
+| `Settings` | `asr_engine: Literal["none", "faster_whisper"] = "none"` (bộ giả chỉ có trong kiểm thử, `backend/tests/asr_tools.py`: hệ thống chạy thật không được bật thứ tự nghĩ ra lời người gọi), `asr_model_dir: Path \| None`, `asr_compute_type = "int8"`, `asr_cache_path` (trống: `<state_dir>/asr_cache.json` khi kho bền, không ghi ra đĩa khi kho trong bộ nhớ), `asr_reread_below = 0.6` [Mục tiêu], `asr_max_seconds = 120` [Mục tiêu], `asr_max_bytes = 10_000_000` [Mục tiêu] |
 
 ## 4. Bản ghi nhật ký
 
 | Hành động | Khi nào | Payload (không có âm thanh, không có văn bản) |
 |---|---|---|
 | `MSG:RECEIVED` | như hiện nay | thêm `has_audio: bool` |
-| `TRANSCRIBE` (mới) | mỗi lần phiên âm, đúng một bản | `msg_id`, `audio_sha256_16`, `duration_s`, `segments`, `unclear_segments`, `min_confidence`, `mean_confidence`, `engine`, `model_version`, `params_version`, `source`, `placeholder`, `reread_fields` (tên trường) |
-| `EXTRACT` | như hiện nay | thêm `capped_by_transcript: bool` |
+| `TRANSCRIBE` (mới) | mỗi lần phiên âm, đúng một bản | `msg_id`, `audio_sha256_16`, `duration_s`, `segments`, `unclear_segments`, `min_confidence`, `mean_confidence`, `engine`, `model_version`, `params_version`, `source`, `placeholder`, `reason` (chỉ khi chưa nghe được: `chua_bat_nhan_dang`, `khong_nghe_ra`, `tin_thoai_qua_lon`) |
+| `EXTRACT` | như hiện nay | thêm `capped_by_transcript: bool` khi độ chắc bị chặn, `reread_fields` (tên trường) khi có cờ mở: cờ chỉ biết sau khi trích xuất, nên không nằm ở `TRANSCRIBE` |
 | `AUDIO_PURGED` (mới) | mỗi lần `quan_tri` xóa | `msg_id`, `audio_sha256_16` (danh sách, một mã mỗi tin thoại), `reason`, `note` (đã che số), `role`; người ở `actor_id` |
 | `EDIT_FIELDS` | do F13 ghi khi gỡ cờ | F13 sở hữu; F20 chỉ đọc để đổi `RereadFlag.status` |
 
@@ -108,5 +108,18 @@ sách trường quan trọng và giá trị), `consent_ref` (mã bản ghi đồ
 
 ## 6. Chuyển trạng thái
 
-Không có chuyển trạng thái mới. `ingest_audio` gọi `ingest`; đồ thị tiếp nhận và `transition()` lo phần còn lại. Tin
-`placeholder` đi theo đường "Cần người xem" của F03.
+Không có chuyển trạng thái mới. `ingest_audio` gọi `accept`: tin được lưu với nhãn "[Tin thoại]" và có mã phiếu trước khi
+phiên âm. Bước trích xuất của đồ thị tiếp nhận gọi `VoiceService.transcribe` trước khi đọc văn bản, nên tin thoại của kênh
+(Telegram, Zalo, tổng đài), tin tải lên, lần chạy lại từ "Cần người xem" và lần xử lý nốt sau khi khởi động lại đi cùng một
+đường. Tin `placeholder` đi theo đường "Cần người xem" của F03 với ba lý do riêng (mục 4).
+
+Chi tiết đã chốt khi viết mã (24/12):
+
+- Tin thoại xếp ở làn riêng của hàng chờ (`IntakeQueue.voice`) và tiến trình nền có hai vòng, nên một tin phiên âm lâu không
+  giữ tin chữ phía sau.
+- Tin có nhiều tin thoại: chỉ tin đầu được phiên âm, cả tin vào "Cần người xem" để người nghe phần còn lại.
+- Số điện thoại đọc chậm bị bộ nhận dạng cắt thành nhiều đoạn thì các đoạn đó được ghép lại rồi mới che.
+- Bản phiên âm không đánh dấu tổng hợp (FR-017): không gửi mô hình đám mây ở bước trích xuất và bước phân xử cặp tin; có mô
+  hình cục bộ thì dùng, không thì dùng bộ quy tắc.
+- Độ chắc bị chặn dưới 0,5 đưa ca thường sang "chờ người duyệt" như mọi phiếu nghèo thông tin; luật tính mạng không đọc độ
+  chắc nên P1 giữ nguyên.

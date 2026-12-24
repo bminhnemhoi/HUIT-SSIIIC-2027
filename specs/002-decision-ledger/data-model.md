@@ -70,7 +70,8 @@ hash      = sha256(canonical).hexdigest()
 | `action` | Tác nhân | Nơi ghi | `payload` (sau thay đổi) | `approver_id` | `inputs_hash` |
 |---|---|---|---|---|---|
 | `MSG:RECEIVED` | system `cong-tiep-nhan` | `backend/src/cuunan/service/center.py:226-237` | `msg_id`, `channel`, `source_ref`, `pii_masked` (số lượng) | — | — |
-| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version`, `location_doubt` (chỉ có khi vị trí mang câu báo, F08 mục 10; không chép câu) | — | — |
+| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version`, `location_doubt` (chỉ có khi vị trí mang câu báo, F08 mục 10; không chép câu), `capped_by_transcript` và `reread_fields` (tên trường; F20, chỉ có với tin thoại nghe không chắc) | — | — |
+| `TRANSCRIBE` (có, F20 T021) | model `nhan-dang-giong-noi`; system khi chưa bật nhận dạng | `backend/src/cuunan/service/voice.py` (`transcribe`) | `msg_id`, `audio_sha256_16`, `duration_s`, `segments`, `unclear_segments`, `min_confidence`, `mean_confidence`, `engine`, `model_version`, `params_version`, `source`, `placeholder`, `reason` (chỉ khi chưa nghe được); không có âm thanh hay chữ nào của người gọi | — | — |
 | `EXTRACT:LOAI` | system `validator` | `backend/src/cuunan/service/center.py` (`_record_extraction`) | `msg_id`, `reason` (`sai_cau_truc` hoặc `sai_nghia`), `attempt` (số thứ tự lượt gọi); không có đầu ra của mô hình | — | — |
 | `NEEDS_REVIEW:THEM` | system `supervisor` | `backend/src/cuunan/service/needs_review.py` (`flag`) | `item_id`, `msg_id`, `reason`, `attempts` (số lần thử lại) | — | — |
 | `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
@@ -128,7 +129,7 @@ hash      = sha256(canonical).hexdigest()
 | `DSR:CONTACT_REVEALED` (có, F28 T073) | human `chi_huy` | `center.py`, hàm `data_request_contact` | `request_id`; không ghi số | — | — |
 | `DSR:CLOSED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `close_data_request` | `request_id`, `outcome`, `late`; ghi chú chỉ ở kho, đã che số | — | — |
 | `AUDIO_PURGED` (có, F20 T046) | human `quan_tri` | `service/voice.py`, hàm `purge` | `msg_id`, `role`, `audio_sha256_16`, `reason`, `note` (đã che số); không có âm thanh | — | — |
-| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`; một bản ghi cho mỗi trường | — | — |
+| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`, `confirmed` (chỉ khi người trực xác nhận một trường có cờ "đọc lại" của F20: `from` bằng `to`, vị trí chỉ ghi mã xã); một bản ghi cho mỗi trường | — | — |
 | `AUTOMATION_STOP`, `AUTOMATION_RESUME` (có, F13 GĐ1) | human `chi_huy` | `service/automation.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_MODE_ON`, `BLIND_MODE_OFF` (có, F13 GĐ1) | human | `service/blind.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_ASSESSMENT` (có, F13 GĐ1) | human | `service/blind.py`, ghi trước khi đề xuất rời máy chủ | `independent` (mức người tự chấm), `role` | — | — |

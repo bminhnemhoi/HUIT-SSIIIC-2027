@@ -1,4 +1,5 @@
-"""Hàng "Cần người xem" (F03 US2, US4; hiến pháp, bất biến 1): tin mà mô hình không cho ra kết quả dùng được.
+"""Hàng "Cần người xem" (F03 US2, US4; hiến pháp, bất biến 1): tin mà mô hình không cho ra kết quả dùng được, và tin
+thoại mà máy chưa nghe được (F20 AC-F20-10).
 
 Đầu ra hỏng được thử lại có giới hạn ở ``ExtractionService`` (F07 T041). Hết lượt thì sự vụ vẫn được dựng từ bộ quy tắc
 (phương án C), và tin có một mục ở đây. Sự vụ chưa là P1 sang REVIEW để người trực đọc tin gốc; sự vụ P1 giữ chỗ trong
@@ -15,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from cuunan.domain.enums import ActorKind, IncidentState, Priority
 from cuunan.domain.models import ExtractedRequest, Incident, NeedsReviewItem, NeedsReviewReason, new_id
 from cuunan.domain.state_machine import SYSTEM, Actor
+from cuunan.extraction.asr import NOT_READY_VI
 from cuunan.fusion.dedup import rebuild_from_requests
 from cuunan.fusion.evidence import evidence_for_report, refresh_zone_evidence
 from cuunan.service.console_detail import mask_phones
@@ -28,8 +30,13 @@ READ_OP = "needs_review.read"
 RERUN_OP = "needs_review.rerun"
 _RERUN_VI = "chạy lại một tin cần người xem"
 _REVIEW_WHY_MODEL = "mô hình trả kết quả hỏng: cần người xem tin gốc"
+_VOICE_WHY = "máy chưa nghe được tin thoại: cần người nghe"
 _REVIEW_WHY: dict[NeedsReviewReason, str] = {
-    "diem_luu_hong": "không đọc lại được bước đang chờ sau khi khởi động lại: cần người xem"
+    "diem_luu_hong": "không đọc lại được bước đang chờ sau khi khởi động lại: cần người xem",
+    "chua_bat_nhan_dang": _VOICE_WHY,
+    "khong_nghe_ra": _VOICE_WHY,
+    "tin_thoai_qua_lon": _VOICE_WHY,
+    "khong_co_am_thanh": "không nhận được tệp tin thoại: cần gọi lại người gửi",
 }
 
 
@@ -41,6 +48,10 @@ def reason_vi(reason: NeedsReviewReason, attempts: int) -> str:
         "het_thoi_gian": "Mô hình không trả lời kịp; đã dùng bộ quy tắc",
         "loi_mo_hinh": "Mô hình từ chối đọc tin này; đã dùng bộ quy tắc",
         "diem_luu_hong": "Hệ thống dừng đột ngột, không dựng lại được bước đang chờ; cần người kiểm",
+        "chua_bat_nhan_dang": NOT_READY_VI,
+        "khong_nghe_ra": "Máy chưa nghe ra hết tin thoại; cần người nghe lại",
+        "tin_thoai_qua_lon": "Tin thoại quá dài hoặc quá lớn, máy chưa nghe; cần người nghe",
+        "khong_co_am_thanh": "Không nhận được tệp tin thoại; cần gọi lại người gửi",
     }[reason]
 
 

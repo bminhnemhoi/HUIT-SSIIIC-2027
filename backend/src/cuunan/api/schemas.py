@@ -155,6 +155,15 @@ class TicketReceiptOut(Strict):
     automated: Literal[True] = True
 
 
+class VoiceTicketOut(TicketReceiptOut):
+    """Biên nhận tin thoại (F20): như tin chữ, thêm tình trạng phiên âm."""
+
+    transcript_status: Literal["dang_xu_ly", "xong", "giu_cho"]
+    ask_text_vi: str | None = Field(
+        default=None, description="Có khi máy chưa nghe được: câu đã duyệt xin người gửi nhắn chữ"
+    )
+
+
 class PriorityIn(BaseModel):
     priority: Priority
     reason: str = Field(min_length=3, max_length=500)

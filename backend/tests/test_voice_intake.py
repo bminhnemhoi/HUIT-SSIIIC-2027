@@ -8,16 +8,23 @@ không được sinh loại nguy hiểm. Danh sách đóng các chú thích bị
 from __future__ import annotations
 
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-from cuunan.domain.enums import Channel, Hazard, Priority, Vulnerable
+from cuunan.domain.enums import Channel, Hazard, Priority, ResultSource, Vulnerable
+from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.extraction import rules
+from cuunan.extraction.asr import AsrTooLongError, AsrUnavailableError, RawSegment
 from cuunan.extraction.transcript import read_turns
 from cuunan.nlp.normalize import normalize_for_match
 from cuunan.replay.scenario import Scenario, ScenarioMessage, load_scenario
 from cuunan.service import CommandCenter
+from tests.asr_tools import HELP_VOICE, drain, entries, said, send, tone, use_fake
+from tests.durable_tools import durable, kill
 
 REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
@@ -292,3 +299,261 @@ def test_read_turns_keeps_everything_else():
     assert (
         len(read_turns("TĐV: " + " " * 50_000 + "không" + " " * 50_000 + "x")) > 0
     )  # không treo vì khoảng trắng dài
+
+
+# --- US2 (GĐ1): tin thoại qua cổng tiếp nhận. Âm thanh là nốt nhạc, bộ nhận dạng giả trả bản phiên âm viết tay --------
+def _incident(center: CommandCenter, msg_id: str) -> Incident:
+    return center.incident(center.store.msg_to_incident[msg_id])
+
+
+def test_offline_voice_note_yields_transcript_and_request(center):
+    """AC-F20-01."""
+    audio = tone(1)
+    use_fake(center, {audio: said("Alo cứu với", (HELP_VOICE, 0.8))})
+    got = center.ingest_audio(audio, "audio/wav", phone="0900000321")
+    msg = center.store.messages[got.receipt.msg_id]
+    assert (got.status, msg.text) == ("dang_xu_ly", "[Tin thoại]"), (
+        "ghi nhận và có mã phiếu trước khi phiên âm"
+    )
+    assert center.ticket_status(got.receipt.ticket_code)["ticket_code"] == got.receipt.ticket_code
+    drain(center)
+
+    transcript = center.store.transcripts[msg.msg_id]
+    assert [s.confidence for s in transcript.segments] == [0.95, 0.8]
+    assert (transcript.source, transcript.synthetic, transcript.placeholder) == (
+        ResultSource.LIVE,
+        True,
+        False,
+    )
+    assert center.store.messages[msg.msg_id].text == f"Alo cứu với {HELP_VOICE}"
+    (ref,) = msg.attachments
+    assert transcript.audio_ref == ref
+    assert center.audio.get(ref) == audio
+    inc = _incident(center, msg.msg_id)
+    (req,) = inc.requests
+    assert ExtractedRequest.model_validate(req.model_dump()) == req
+    assert (req.people_count, req.location.commune_name) == (6, "Xã Hòa Thịnh")
+    assert Hazard.NUOC_DANG in req.hazards
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+    assert center.needs_review.rows("x") == []
+
+
+def test_operator_question_in_a_recorded_call_is_read_with_its_answer(center):
+    """Bản phiên âm biết ai nói đi qua cùng bộ đọc lượt lời như bản ghi văn bản (T020)."""
+    audio = tone(2)
+    call = [
+        RawSegment(0, 4, "Trong nhà có ai bị thương không?", 0.9, speaker="tong_dai_vien"),
+        RawSegment(4, 6, "Dạ không.", 0.9, speaker="nguoi_goi"),
+        RawSegment(6, 9, "Nhà ở xã Hòa Thịnh, 3 người, nước mới vô sân", 0.9, speaker="nguoi_goi"),
+    ]
+    use_fake(center, {audio: call})
+    msg_id = send(center, audio, Channel.HOTLINE)
+    assert center.store.messages[msg_id].text.startswith(
+        "TĐV: Trong nhà có ai bị thương không?\nNG: Dạ không."
+    )
+    assert Hazard.CAP_CUU_Y_TE not in _incident(center, msg_id).hazards
+
+
+NOT_READY = "Chưa bật nhận dạng giọng nói, tin thoại chờ người nghe"
+
+
+@pytest.mark.parametrize(
+    ("heard", "reason", "reason_vi"),
+    [
+        ([], "khong_nghe_ra", "Máy chưa nghe ra hết tin thoại; cần người nghe lại"),
+        (said("", ""), "khong_nghe_ra", "Máy chưa nghe ra hết tin thoại; cần người nghe lại"),
+        (
+            ValueError("lời người gọi 0900000321"),
+            "khong_nghe_ra",
+            "Máy chưa nghe ra hết tin thoại; cần người nghe lại",
+        ),
+        (
+            AsrTooLongError(),
+            "tin_thoai_qua_lon",
+            "Tin thoại quá dài hoặc quá lớn, máy chưa nghe; cần người nghe",
+        ),
+        ("qua_co", "tin_thoai_qua_lon", "Tin thoại quá dài hoặc quá lớn, máy chưa nghe; cần người nghe"),
+        ("chua_bat", "chua_bat_nhan_dang", NOT_READY),
+        (AsrUnavailableError("hỏng mô hình"), "chua_bat_nhan_dang", NOT_READY),
+    ],
+    ids=["rong", "chi-tieng-mua", "loi", "qua-dai", "qua-co", "chua-bat", "mo-hinh-hong"],
+)
+def test_unrecognised_voice_note_is_kept_for_review(center, caplog, heard, reason, reason_vi):
+    """AC-F20-10: không nghe ra vẫn ghi nhận, giữ âm thanh, vào "Cần người xem" với lý do; không sinh ra câu chữ nào."""
+    audio = tone(3)
+    if heard == "qua_co":
+        engine = use_fake(center, {audio: said(HELP_VOICE)}, max_bytes=100)
+    elif heard != "chua_bat":
+        engine = use_fake(center, {audio: heard})
+    msg_id = send(center, audio)
+
+    msg, transcript = center.store.messages[msg_id], center.store.transcripts[msg_id]
+    assert msg.text == transcript.text == "[Không nhận dạng được tin thoại, cần nghe lại]"
+    assert transcript.placeholder
+    assert center.audio.get(msg.attachments[0]) == audio
+    (item,) = center.needs_review.rows("x")
+    assert (item["reason"], item["reason_vi"]) == (reason, reason_vi)
+    inc = _incident(center, msg_id)
+    assert inc.incident_id == item["incident_id"]
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET, "chưa nghe được thì chờ người, không xếp mức thấp"
+    assert not any(h.startswith("R_TINH_MANG") for h in inc.triage.rule_hits)
+    (entry,) = entries(center, "TRANSCRIBE")
+    assert (entry["placeholder"], entry["reason"], entry["min_confidence"]) == (True, reason, None)
+    assert "0900000321" not in caplog.text
+    if heard == "qua_co":
+        assert engine.calls == 0
+
+
+def test_words_typed_with_an_unheard_voice_note_still_count(center):
+    """Chưa bật nhận dạng: chữ gửi kèm vẫn được đọc và vẫn ra P1; sự vụ giữ P1 và mang ghi chú cần người nghe."""
+    ref = center.audio.put(tone(4), "audio/wav", center.now() + timedelta(days=30))
+    msg_id = center.accept(
+        "nhà ở xã Hòa Thịnh, nước tới cổ rồi, 3 người",
+        Channel.TELEGRAM,
+        contact_ref="pii://account/a",
+        audio_refs=[ref],
+    ).msg_id
+    drain(center)
+    assert center.store.messages[msg_id].text == (
+        "nhà ở xã Hòa Thịnh, nước tới cổ rồi, 3 người\n[Không nhận dạng được tin thoại, cần nghe lại]"
+    )
+    assert _category(center, msg_id) == Priority.P1
+    mark = center.incident_detail(center.store.msg_to_incident[msg_id])["needs_review"]
+    assert mark["reason_vi"] == NOT_READY
+
+
+def test_unheard_note_can_be_heard_later(center, operator):
+    """Bật nhận dạng rồi bấm chạy lại: nghe lại chính âm thanh đó, sự vụ cũ được cập nhật, không tạo sự vụ thứ hai."""
+    audio = tone(5)
+    msg_id = send(center, audio)
+    (item,) = center.needs_review.rows("x")
+    use_fake(center, {audio: said(HELP_VOICE)})
+    center.needs_review.rerun(item["item_id"], operator)
+    assert center.store.messages[msg_id].text == HELP_VOICE
+    assert _category(center, msg_id) == Priority.P1
+    assert len(center.store.incidents) == 1
+    assert center.needs_review.rows("x") == []
+
+
+def test_only_the_first_of_several_voice_notes_is_heard(center):
+    use_fake(center, {tone(6): said(HELP_VOICE), tone(7): said("còn một nhà nữa")})
+    refs = [center.audio.put(tone(n), "audio/wav", center.now() + timedelta(days=30)) for n in (6, 7)]
+    msg_id = center.accept(
+        "[Tin thoại]", Channel.TELEGRAM, contact_ref="pii://account/a", audio_refs=refs
+    ).msg_id
+    drain(center)
+    assert center.store.messages[msg_id].text == HELP_VOICE
+    (item,) = center.needs_review.rows("x")
+    assert item["reason"] == "khong_nghe_ra"
+
+
+def test_low_asr_confidence_keeps_life_rule_and_p1(settings, clock):
+    """AC-F20-11: độ tin cậy thấp không làm mất luật tính mạng; độ chắc của phiếu không lớn hơn độ tin cậy của đoạn."""
+    seen = {}
+    for sure in (0.95, 0.3):
+        center = CommandCenter(settings, use_configured_client=False, clock=clock)
+        audio = tone(8)
+        use_fake(center, {audio: said("alo", ("nước lên tới cổ rồi, nhà ở xã Hòa Thịnh", sure))})
+        msg_id = send(center, audio)
+        inc = _incident(center, msg_id)
+        assert inc.triage is not None
+        seen[sure] = (inc.triage.category, _life_rules(center, msg_id), inc.hazards)
+        flags = {f.field: f.reason for f in center.store.reread_flags.get(msg_id, ())}
+        (extract,) = entries(center, "EXTRACT")
+        if sure == 0.3:
+            assert inc.requests[0].extraction_confidence <= 0.3
+            assert flags["hazard"] == "low_confidence"
+            assert extract["capped_by_transcript"] is True
+            assert set(extract["reread_fields"]) == set(flags)
+        else:
+            assert flags == {}
+            assert "capped_by_transcript" not in extract
+    assert seen[0.95] == seen[0.3]
+    assert seen[0.3][0] == Priority.P1
+    assert seen[0.3][1]
+
+
+def test_low_asr_confidence_never_gives_a_lower_level(settings, clock):
+    """Ca thường nghe không rõ thì chờ người duyệt; độ tin cậy không bao giờ đưa một ca xuống mức thấp hơn."""
+    levels = {}
+    for sure in (0.95, 0.3):
+        center = CommandCenter(settings, use_configured_client=False, clock=clock)
+        audio = tone(9)
+        use_fake(center, {audio: said(("nhà ở xã Hòa Thịnh, 3 người, nước mới vô sân", sure))})
+        levels[sure] = _category(center, send(center, audio))
+    assert levels[0.3] in (levels[0.95], Priority.CHO_NGUOI_DUYET)
+
+
+# --- số điện thoại đọc bằng lời (AC-F20-20)
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ("gọi tui số không chín không không không không không một hai ba, nhà ở xã Hòa Thịnh",),
+        ("gọi tui số không chín không không", "không không không", "một hai ba nghe, nhà ở xã Hòa Thịnh"),
+        ("số 0900", "000 123 nghe"),
+    ],
+    ids=["mot-doan", "ba-doan", "chu-so-hai-doan"],
+)
+def test_spoken_phone_is_masked_everywhere(center, parts):
+    audio = tone(10)
+    use_fake(center, {audio: said(*parts)})
+    msg_id = send(center, audio)
+    msg, transcript = center.store.messages[msg_id], center.store.transcripts[msg_id]
+    assert msg.text.count("[SĐT]") == 1
+    assert "một hai ba" not in transcript.model_dump_json()
+    assert "123" not in " ".join(s.text for s in transcript.segments)
+    assert msg.contact_ref is not None
+    assert center.vault.reveal(msg.contact_ref) == "0900000123", "người trực vẫn gọi lại được"
+    ledger = "".join(e.model_dump_json() for e in center.ledger)
+    assert "0900000123" not in ledger
+    assert "Hòa Thịnh" not in ledger or "xã Hòa Thịnh" not in ledger
+
+
+def test_only_segments_that_share_a_number_are_joined(center):
+    audio = tone(11)
+    use_fake(
+        center,
+        {audio: said("alo cứu với", "số không chín không không", "không không không một hai ba", "ba người")},
+    )
+    transcript = center.store.transcripts[send(center, audio)]
+    assert [s.text for s in transcript.segments] == ["alo cứu với", "số [SĐT]", "ba người"]
+    assert (transcript.segments[1].start_s, transcript.segments[1].end_s) == (5, 15)
+
+
+# --- phiên âm lâu không giữ tin chữ
+def test_slow_transcription_does_not_hold_back_a_written_message(center):
+    audio = tone(12)
+    engine = use_fake(center, {audio: said(HELP_VOICE)})
+    engine.gate = threading.Event()
+    voice = center.ingest_audio(audio, "audio/wav").receipt.msg_id
+    text = center.accept(
+        "nhà ở xã Hòa Thịnh, nước tới cổ rồi, 3 người", Channel.WEB, phone="0900000333"
+    ).msg_id
+    with ThreadPoolExecutor(1) as pool:
+        listening = pool.submit(center.run_once, voice=True)
+        try:
+            assert center.run_once(voice=False) is not None
+            assert _category(center, text) == Priority.P1
+            assert voice not in center.store.msg_to_incident
+        finally:
+            engine.gate.set()
+        assert listening.result(20) is not None
+    assert _category(center, voice) == Priority.P1
+
+
+def test_voice_note_left_by_a_crash_is_transcribed_after_restart(settings, clock):
+    audio = tone(13)
+    first = CommandCenter(durable(settings), use_configured_client=False, clock=clock)
+    use_fake(first, {audio: said(HELP_VOICE)})
+    msg_id = first.ingest_audio(audio, "audio/wav").receipt.msg_id
+    kill(first)
+    second = CommandCenter(durable(settings), use_configured_client=False, clock=clock)
+    try:
+        use_fake(second, {audio: said(HELP_VOICE)})
+        assert second.resume_interrupted() == 1
+        assert second.store.messages[msg_id].text == HELP_VOICE
+        assert _category(second, msg_id) == Priority.P1
+    finally:
+        kill(second)

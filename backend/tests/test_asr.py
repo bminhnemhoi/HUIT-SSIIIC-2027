@@ -5,8 +5,13 @@ Mọi bản phiên âm ở đây là dữ liệu tổng hợp viết tay, không
 
 from __future__ import annotations
 
+import hashlib
+import sys
 import unicodedata
-from typing import Any
+from importlib.machinery import ModuleSpec
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from typing import Any, ClassVar
 
 import pytest
 from pydantic import ValidationError
@@ -19,7 +24,18 @@ from cuunan.domain.models import (
     Transcript,
     TranscriptSegment,
 )
+from cuunan.extraction.asr import (
+    NOT_READY_VI,
+    AsrCache,
+    AsrTooLongError,
+    FasterWhisperEngine,
+    RawSegment,
+    Recogniser,
+    open_recogniser,
+    tidy,
+)
 from cuunan.extraction.rules import analyse, life_danger
+from tests.asr_tools import HELP_VOICE, FakeAsrEngine, said, send, tone, use_fake
 
 SHA = "3f2a9c1d" * 8
 
@@ -141,3 +157,215 @@ def test_reread_flag_contract():
     ):
         with pytest.raises(ValidationError):
             RereadFlag.model_validate(ok | bad)
+
+
+# --- T019, T012: bộ nhận dạng trên máy, đệm theo mã băm âm thanh ----------------------------------------------------
+def test_offline_no_network_live_then_cached(center, network_guard):
+    """AC-F20-08. Bộ chặn mạng của conftest ghi mọi lần thử kết nối ra ngoài máy."""
+    assert center.settings.mode == "OFFLINE"
+    audio = tone(1)
+    engine = use_fake(center, {audio: said(HELP_VOICE)})
+    first, second = send(center, audio, phone="0900000321"), send(center, audio, phone="0900000322")
+    heard = center.store.transcripts
+    assert (heard[first].source, heard[second].source) == (ResultSource.LIVE, ResultSource.CACHED)
+    assert engine.calls == 1
+    assert heard[first].segments == heard[second].segments
+    assert network_guard.attempts == []
+
+
+def test_one_transcribe_entry_hash_only(center):
+    """AC-F20-08: mỗi tin một bản ghi, chỉ mã băm và số đo; chạy lại bước trích xuất không ghi thêm."""
+    audio = tone(2)
+    use_fake(
+        center,
+        {audio: said(("nhà tui ở thôn Mỹ Xuân, gọi 0900000321", 0.8), ("nước lên lẹ quá", 0.6), ("", 0.0))},
+    )
+    msg_id = send(center, audio)
+    center.voice.transcribe(msg_id)
+    (entry,) = [e for e in center.ledger if e.action == "TRANSCRIBE"]
+    assert (entry.actor_kind.value, entry.model_version, entry.incident_id) == ("model", "fake@1", None)
+    assert entry.payload == {
+        "msg_id": msg_id,
+        "audio_sha256_16": hashlib.sha256(audio).hexdigest()[:16],
+        "duration_s": 15.0,
+        "segments": 3,
+        "unclear_segments": 1,
+        "min_confidence": 0.6,
+        "mean_confidence": 0.7,
+        "engine": "fake",
+        "model_version": "fake@1",
+        "params_version": "p1",
+        "source": "live",
+        "placeholder": False,
+    }
+
+
+def test_cache_key_changes_with_model_and_params(tmp_path):
+    """Đổi mô hình hay tham số giải mã thì nghe lại, không dùng kết quả cũ."""
+    cache = AsrCache(tmp_path / "c.json")
+    engine = FakeAsrEngine({b"a": said("một")})
+    recogniser = Recogniser(engine, cache)
+    assert recogniser.recognise(b"a", SHA).source == ResultSource.LIVE
+    assert recogniser.recognise(b"a", SHA).source == ResultSource.CACHED
+    engine.model_version = "fake@2"
+    assert recogniser.recognise(b"a", SHA).source == ResultSource.LIVE
+    engine.params_version = "p2"
+    assert recogniser.recognise(b"a", SHA).source == ResultSource.LIVE
+    assert engine.calls == 3
+    # Mở lại từ đĩa vẫn còn; âm thanh bị xóa thì mọi bản phiên âm của nó cũng mất, cả trên đĩa
+    assert (
+        Recogniser(engine, AsrCache(tmp_path / "c.json")).recognise(b"a", SHA).source == ResultSource.CACHED
+    )
+    recogniser.forget(SHA)
+    assert Recogniser(engine, AsrCache(tmp_path / "c.json")).recognise(b"a", SHA).source == ResultSource.LIVE
+
+
+@pytest.mark.parametrize("broken", ["", "{", "[]", '{"k": 3}'])
+def test_broken_cache_file_is_ignored(tmp_path, broken):
+    path = tmp_path / "c.json"
+    path.write_text(broken, encoding="utf-8")
+    engine = FakeAsrEngine({b"a": said("một")})
+    heard = Recogniser(engine, AsrCache(path)).recognise(b"a", SHA)
+    assert [s.text for s in heard.segments] == ["một"]
+
+
+def test_failures_are_not_cached():
+    engine = FakeAsrEngine({b"a": RuntimeError("0900000321")})
+    recogniser = Recogniser(engine, AsrCache(None))
+    assert recogniser.recognise(b"a", SHA).unheard == "khong_nghe_ra"
+    engine.script[b"a"] = said("một")
+    assert recogniser.recognise(b"a", SHA).unheard is None
+
+
+@pytest.fixture
+def model_dir(tmp_path) -> Path:
+    folder = tmp_path / "phowhisper-thu"
+    folder.mkdir()
+    (folder / "model.bin").write_bytes(b"trong so gia")
+    (folder / "config.json").write_text("{}", encoding="utf-8")
+    return folder
+
+
+class FakeWhisper:
+    """Đứng chỗ ``faster_whisper.WhisperModel``: gói này không được cài trên máy kiểm thử."""
+
+    seen: ClassVar[dict[str, Any]] = {}
+    segments: ClassVar[list[SimpleNamespace]] = []
+    duration: ClassVar[float] = 9.0
+
+    def __init__(self, path: str, **options: Any) -> None:
+        type(self).seen = {"path": path, "options": options}
+
+    def transcribe(self, audio: Any, **params: Any) -> tuple[Any, SimpleNamespace]:
+        type(self).seen |= {"audio": audio.read(), "params": params}
+        return iter(self.segments), SimpleNamespace(duration=self.duration)
+
+
+def install_whisper(monkeypatch, *, there: bool = True) -> None:
+    module = ModuleType("faster_whisper")
+    module.__spec__ = ModuleSpec("faster_whisper", None)
+    module.WhisperModel = FakeWhisper  # pyright: ignore[reportAttributeAccessIssue]
+    monkeypatch.setitem(sys.modules, "faster_whisper", module if there else None)
+
+
+@pytest.fixture
+def whisper(monkeypatch) -> type[FakeWhisper]:
+    install_whisper(monkeypatch)
+    monkeypatch.setattr(FakeWhisper, "segments", [])
+    monkeypatch.setattr(FakeWhisper, "duration", 9.0)
+    return FakeWhisper
+
+
+def words(*probabilities: float) -> list[SimpleNamespace]:
+    return [SimpleNamespace(probability=p) for p in probabilities]
+
+
+def test_faster_whisper_runs_from_local_files_with_fixed_params(whisper, model_dir):
+    """T019: chỉ đọc mô hình trên đĩa; tham số giải mã cố định để cùng âm thanh cho cùng bản phiên âm (R5)."""
+    whisper.segments = [
+        SimpleNamespace(
+            start=0.0,
+            end=4.0,
+            text=" nước lên tới cổ rồi ",
+            words=words(0.9, 0.4),
+            no_speech_prob=0.1,
+            compression_ratio=1.2,
+        ),
+        SimpleNamespace(
+            start=4.0, end=9.0, text=" hò hò hò", words=words(0.9), no_speech_prob=0.95, compression_ratio=1.0
+        ),
+    ]
+    engine = FasterWhisperEngine(model_dir, "int8")
+    heard = engine.transcribe(b"wav", 120)
+    assert whisper.seen["path"] == str(model_dir)
+    assert whisper.seen["options"] == {"device": "cpu", "compute_type": "int8", "local_files_only": True}
+    assert whisper.seen["audio"] == b"wav"
+    params = whisper.seen["params"]
+    assert (params["language"], params["temperature"], params["word_timestamps"]) == ("vi", 0.0, True)
+    assert params["condition_on_previous_text"] is False
+    first, second = heard.segments
+    assert first.text == "nước lên tới cổ rồi"
+    assert first.confidence == pytest.approx((0.9 * 0.4) ** 0.5 * 0.9)
+    assert (second.unclear, second.text, second.confidence) == (True, "", 0.0)
+    assert engine.model_version.startswith("phowhisper-thu@")
+    before = engine.model_version
+    (model_dir / "model.bin").write_bytes(b"trong so khac")
+    assert FasterWhisperEngine(model_dir, "int8").model_version != before
+
+
+def test_faster_whisper_stops_before_decoding_a_long_file(whisper, model_dir):
+    """Bộ sinh đoạn của faster-whisper chạy lười: quá dài thì chưa đoạn nào được giải mã."""
+
+    def never():
+        raise AssertionError("đã giải mã tệp quá dài")
+        yield
+
+    whisper.duration = 121.0
+    whisper.segments = never()  # pyright: ignore[reportAttributeAccessIssue]
+    with pytest.raises(AsrTooLongError):
+        FasterWhisperEngine(model_dir, "int8").transcribe(b"wav", 120)
+
+
+@pytest.mark.parametrize(
+    ("installed", "folder", "ready", "word"),
+    [
+        (False, "co", False, "faster-whisper"),
+        (True, "khong", False, "mô hình"),
+        (True, "rong", False, "mô hình"),
+        (True, None, False, "ASR_MODEL_DIR"),
+        (True, "co", True, None),
+    ],
+)
+def test_health_says_what_is_missing(monkeypatch, tmp_path, model_dir, installed, folder, ready, word):
+    install_whisper(monkeypatch, there=installed)
+    (tmp_path / "rong").mkdir()
+    where = {"co": model_dir, "rong": tmp_path / "rong", "khong": tmp_path / "khong-co", None: None}[folder]
+    recogniser = open_recogniser(
+        "faster_whisper", model_dir=where, compute_type="int8", cache_path=None, max_seconds=120, max_bytes=1
+    )
+    status = recogniser.status()
+    assert (status["ready"], status["engine"]) == (ready, "faster_whisper")
+    assert (status["note"] is None) is ready
+    if word:
+        assert word in status["reason"]
+        assert status["note"] == NOT_READY_VI
+        assert str(tmp_path) not in status["reason"], "không lộ đường dẫn trên máy chủ"
+
+
+def test_turned_off_is_the_default_and_says_so(center):
+    assert center.settings.asr_engine == "none"
+    status = center.asr.status()
+    assert (status["engine"], status["ready"], status["note"]) == ("none", False, NOT_READY_VI)
+
+
+def test_tidy_repairs_engine_timestamps():
+    """Mốc thời gian của bộ nhận dạng có thể chồng hay vượt cuối tệp; bản phiên âm thì không được."""
+    raw = [
+        RawSegment(0, 5.02, "một", 0.9),
+        RawSegment(5.0, 7, "hai", 1.2),
+        RawSegment(7, 11, "ba", 0.8),
+        RawSegment(11, 11, "bốn", 0.8),
+    ]
+    heard = tidy(10.0, raw)
+    made = transcript(*[s.model_dump() for s in heard.segments], duration_s=heard.duration_s)
+    assert [s.text for s in made.segments] == ["một", "hai", "ba", "bốn"], "không mất lời nào"

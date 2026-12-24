@@ -43,7 +43,7 @@ Các dòng của F26 (theo ma trận ở spec):
 Spec F32, F38, F40 thêm dòng theo hợp đồng điểm vào của họ khi làm điểm vào.
 
 `PUBLIC_ROUTES`: `GET /health`, `GET /api/meta`, `GET /api/reference/flood-zones`, `POST /api/messages`,
-`GET /api/tickets/{code}`, `POST /api/auth/login`, `GET /docs`, `GET /openapi.json`.
+`POST /api/messages/audio` (F20, 24/12/2026), `GET /api/tickets/{code}`, `POST /api/auth/login`, `GET /docs`, `GET /openapi.json`.
 
 `require(op)`: phụ thuộc FastAPI trả `Actor` khi được phép. Từ chối thì ghi `AUTH:TU_CHOI` (mục 6) rồi ném lỗi 403 với
 thông báo "Cần vai <danh sách vai tiếng Việt> để <label_vi>".

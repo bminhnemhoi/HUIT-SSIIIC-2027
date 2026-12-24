@@ -181,8 +181,19 @@ class Settings(BaseSettings):
         default=10, ge=1
     )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
-    # --- Tin thoại (F20). Đoạn có độ tin cậy dưới ngưỡng này thì trường đọc từ nó mang cờ "đọc lại". [Mục tiêu], chọn lại
-    # trên phần chọn của tập ghi âm (F20 research R4). Chỉ gắn cờ, không bao giờ đổi mức.
+    # --- Tin thoại (F20): phiên âm trên máy này, không gửi âm thanh đi đâu. faster-whisper là gói cài riêng; thiếu gói
+    # hay thiếu mô hình thì hệ thống vẫn chạy, tin thoại được giữ và chờ người nghe.
+    asr_engine: Literal["none", "faster_whisper"] = "none"
+    asr_model_dir: Path | None = None  # thư mục mô hình CTranslate2 có sẵn trên đĩa; không tải gì qua mạng
+    asr_compute_type: str = "int8"
+    # Có chữ của người dân. Trống: kho bền dùng <state_dir>/asr_cache.json, kho trong bộ nhớ không ghi ra đĩa
+    asr_cache_path: Path | None = None
+    asr_max_seconds: float = Field(default=120, gt=0, le=120)  # [Mục tiêu]
+    asr_max_bytes: int = Field(
+        default=10_000_000, gt=0
+    )  # [Mục tiêu]; lớn hơn thì giữ âm thanh, chờ người nghe
+    # Đoạn có độ tin cậy dưới ngưỡng này thì trường đọc từ nó mang cờ "đọc lại". [Mục tiêu], chọn lại trên phần chọn của
+    # tập ghi âm (F20 research R4). Chỉ gắn cờ, không bao giờ đổi mức.
     asr_reread_below: float = Field(default=0.6, ge=0, le=1)
 
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
