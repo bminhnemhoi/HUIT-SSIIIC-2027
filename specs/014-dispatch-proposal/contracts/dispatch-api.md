@@ -88,8 +88,8 @@ diễn giải (tên xã, số người; không có tên người, số điện t
 | Phương thức, đường dẫn | Vai trò | Kết quả |
 |---|---|---|
 | POST `/api/incidents/{incident_id}/escalate` | `chi_huy` | `TRIAGED` sang `ESCALATED`; vai trò khác hoặc hệ thống: 403 |
-| GET `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | `HandoverCard` gợi ý; không gọi ra ngoài |
-| POST `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | ghi `HANDOVER` khi người bấm "Đã chuyển"; hệ thống không tự gọi |
+| GET `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | `HandoverCard` gợi ý, kèm `handed_over`: những nơi đã được gọi, ai bấm, lúc nào (đọc từ nhật ký); không gọi ra ngoài |
+| POST `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | ghi `HANDOVER` khi người bấm "Đã chuyển"; hệ thống không tự gọi; trả lại thẻ với `handed_over` đã có nơi vừa ghi, để ca trực sau không gọi lại lần nữa |
 
 Lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã do F13 định nghĩa; F14 chỉ bảo đảm sự vụ đó vào lần đề xuất kế tiếp.
 Tên đường dẫn GĐ1 chốt khi làm T037 và T039, rồi sinh lại kiểu bằng `pnpm gen:api`.

@@ -74,9 +74,22 @@ function initialHouseholds() {
 /** @type {ReturnType<typeof initialHouseholds>} */
 let households = initialHouseholds();
 
+/**
+ * Bảng chuyển đúng nơi (F14, `data/reference/handover_targets.json`) và các lần đã chuyển theo sự vụ. Máy chủ giả luôn gợi ý
+ * 115: ca kiểm chỉ xem thẻ, không xem bảng luật.
+ */
+const TARGETS = [
+  { target: "115", name_vi: "Cấp cứu 115", call: "115", hazards: ["cap_cuu_y_te"], note_vi: "" },
+  { target: "114", name_vi: "Cứu nạn, cứu hộ 114", call: "114", hazards: [], note_vi: "" },
+  { target: "113", name_vi: "Công an 113", call: "113", hazards: [], note_vi: "" },
+];
+/** @type {Map<string, {target: string, target_name_vi: string, handed_over_by: string, at: string}[]>} */
+const handovers = new Map();
+
 /** Về dữ liệu đầu; `server.mjs` gọi trong khối `POST /__mock/reset`. */
 export function resetGd1() {
   households = initialHouseholds();
+  handovers.clear();
 }
 
 async function readBody(req) {
@@ -108,6 +121,37 @@ export async function handleGd1(req, res, url, state, json) {
       ? COMMUNES.filter((e) => [e.name, ...e.old_names].some((t) => fold(t).includes(q)))
       : COMMUNES;
     json(res, 200, list);
+    return true;
+  }
+
+  const handover = path.match(/^\/api\/incidents\/([^/]+)\/handover$/);
+  if (handover && (method === "GET" || method === "POST")) {
+    const id = decodeURIComponent(handover[1]);
+    const past = handovers.get(id) ?? [];
+    const body = method === "POST" ? await readBody(req) : null;
+    const chosen = TARGETS.find((t) => t.target === (body ? body.target : "115"));
+    if (!chosen) {
+      json(res, 409, { detail: "nơi nhận không có trong bảng chuyển đúng nơi" });
+      return true;
+    }
+    let done = body ? past.find((h) => h.target === chosen.target) : undefined;
+    if (body && !done) {
+      done = { target: chosen.target, target_name_vi: chosen.name_vi, handed_over_by: String(req.headers["x-actor-id"] ?? ""), at: state.nowIso() };
+      past.push(done);
+      handovers.set(id, past);
+    }
+    json(res, 200, {
+      incident_id: id,
+      target: chosen.target,
+      target_name_vi: chosen.name_vi,
+      call: chosen.call,
+      summary_vi: "Vị trí: Xã Hòa Thịnh, Tỉnh Đắk Lắk. Số người: 1 người. Mức: P1; nguy hiểm: cấp cứu y tế.",
+      targets: TARGETS,
+      table_version: "mock",
+      handed_over_by: done?.handed_over_by ?? null,
+      at: done?.at ?? null,
+      handed_over: past,
+    });
     return true;
   }
 

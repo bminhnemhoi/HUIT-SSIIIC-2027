@@ -86,6 +86,15 @@ class HandoverTable(Strict):
         return None
 
 
+class HandoverRecord(Strict):
+    """Một lần cán bộ đã gọi nơi nhận và bấm "Đã chuyển"; đọc lại từ nhật ký, không lưu riêng."""
+
+    target: str  # mã trong bảng lúc ghi; bảng sau này có thể đã bỏ nơi đó
+    target_name_vi: str
+    handed_over_by: str
+    at: datetime
+
+
 class HandoverCard(Strict):
     """``data-model.md`` của F14, mục HandoverCard. ``target`` là ``None`` khi bảng không có nơi khớp nhu cầu."""
 
@@ -98,6 +107,8 @@ class HandoverCard(Strict):
     table_version: str
     handed_over_by: str | None = None
     at: datetime | None = None
+    # Mọi lần đã chuyển, cũ trước mới sau: người trực khác mở thẻ phải thấy 115 đã được gọi, để không gọi lại
+    handed_over: list[HandoverRecord] = Field(default_factory=list)
 
 
 def load_table(path: Path) -> HandoverTable:
@@ -156,4 +167,12 @@ def build_card(inc: Incident, table: HandoverTable, *, hide_proposal: bool = Fal
     )
 
 
-__all__ = ["HandoverCard", "HandoverTable", "HandoverTarget", "build_card", "load_table", "summary_vi"]
+__all__ = [
+    "HandoverCard",
+    "HandoverRecord",
+    "HandoverTable",
+    "HandoverTarget",
+    "build_card",
+    "load_table",
+    "summary_vi",
+]

@@ -172,6 +172,8 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # F41 T022: tệp token sinh ra phải khớp nguồn. Ba bộ kiểm còn lại của design:check chưa sạch nên chưa bật ở đây.
+      - run: pnpm tokens --check
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

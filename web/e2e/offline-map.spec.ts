@@ -8,8 +8,6 @@ import { type PostedMessage, postMessage } from "./helpers";
  * Đọc bản đồ qua móc T002 (`window.__cuunanMap`, chỉ gắn khi NEXT_PUBLIC_E2E=1).
  * Cần backend đang chạy (`uv run cuunan-api`); không với tới thì bỏ qua như smoke.spec.ts.
  *
- * Vế còn thiếu của giao diện theo tasks.md (T032, T034) được đánh `test.fail` kèm chú thích; mọi phép kiểm
- * dựng dữ liệu và các vế đã có đặt TRƯỚC `test.fail` để lỗi thật không bị coi là lỗi mong đợi.
  * Mọi tin đều TỔNG HỢP. Không dùng chờ cứng: mọi chỗ chờ đều là chờ trạng thái bản đồ/dữ liệu ổn định.
  */
 declare global {
@@ -232,8 +230,7 @@ test("khung ca nuoc: quan dao", async ({ page }) => {
   /** Đo hình vẽ và nhãn của một quần đảo ở mức phóng 9. */
   async function island(center: [number, number], label: string) {
     await jumpTo(page, center, 9);
-    // Nhãn HTML đổi độ mờ có chuyển tiếp 200 ms; MapLibre còn đặt opacity thẳng vào style của marker đang
-    // trong khung nhìn. Chờ hai lần đọc liên tiếp bằng nhau rồi mới đo, để không rơi vào giữa chuyển tiếp.
+    // MapLibre đặt opacity thẳng vào style của marker đang trong khung nhìn: chờ hai lần đọc liên tiếp bằng nhau mới đo.
     let previous: number[] | null = null;
     await expect
       .poll(
@@ -282,7 +279,6 @@ test("khung ca nuoc: quan dao", async ({ page }) => {
         lineOpacity: evalAt(m.getPaintProperty("vn-islands-line", "line-opacity"), m.getZoom()),
         labelFound: Boolean(labelEl),
         labelOpacity: labelEl ? Number.parseFloat(getComputedStyle(labelEl).opacity) : null,
-        labelShow: labelEl?.dataset.show ?? null,
       };
     }, label);
   }
