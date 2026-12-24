@@ -533,6 +533,43 @@ def test_an_age_still_merges_two_unlocated_reports_of_one_home():
     assert d.decide(_req("b", commune=None), again, [first]).kind == MatchKind.GOP
 
 
+@pytest.mark.parametrize(
+    ("one", "two", "vulnerable"),
+    [
+        (
+            "Thôn Mỹ Xuân có ông nội yếu lắm, nước tới bậc thềm, xin đội qua đưa ông đi",
+            "Mẹ già bị kẹt trên gác, hết thuốc huyết áp, nhà ở thôn Mỹ Xuân",
+            [Vulnerable.NGUOI_GIA],
+        ),
+        (
+            "Thôn Mỹ Xuân nước chảy xiết, mái tôn sắp bay",
+            "Nhà em thôn Mỹ Xuân hết gạo, đường ngập không đi mua được",
+            [],
+        ),
+        (
+            "Nhà gần chợ, có ông nội yếu lắm, nước tới bậc thềm, xin đội qua đưa ông đi",
+            "Mẹ già bị kẹt trên gác, hết thuốc huyết áp, quán tạp hóa gần chợ",
+            [Vulnerable.NGUOI_GIA],
+        ),
+    ],
+    ids=["thon va nguoi gia", "chi cung thon", "moc va nguoi gia"],
+)
+def test_neighbours_with_different_stories_stay_two_incidents(one, two, vulnerable):
+    """Một thôn có hàng trăm hộ. Cùng thôn hay cùng gần chợ mà kể hai chuyện khác nhau: người trực xem, không tự gộp."""
+    d = _default()
+    first = _seen(d, "a", one, vulnerable=vulnerable)
+    decision = d.decide(_req("b", vulnerable=vulnerable), two, [first])
+    assert decision.kind == MatchKind.CO
+    assert decision.target is None
+
+
+def test_two_tellings_of_one_story_in_a_hamlet_still_merge():
+    d = _default()
+    first = _seen(d, "a", "thôn Mỹ Xuân nước vô tới giường, mẹ già nằm một chỗ, xin ghe chở đi")
+    again = "xin ghe chở mẹ già nằm một chỗ ở thôn Mỹ Xuân, nước vô tới giường rồi"
+    assert d.decide(_req("b"), again, [first]).kind == MatchKind.GOP
+
+
 NOTICE = "khu nay nuoc dang len nhanh, don do len cao, sac day dien thoai, nhan vi tri cho nhom"
 
 
