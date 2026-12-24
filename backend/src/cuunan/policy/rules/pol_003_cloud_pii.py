@@ -4,6 +4,8 @@
 mang ảnh (danh sách ``images``, mã ảnh ``image_ids``, hay ảnh nhúng ``data:image/`` trong văn bản) luôn bị chặn, kể cả
 khi chữ đã che. Ảnh có thể lộ mặt người, biển số nhà, số điện thoại viết trên tường mà bộ che chữ không thấy.
 
+Số điện thoại gồm cả số nước ngoài viết với "+" hay "00" (F43 AC-F43-17), xem ``foreign_phones``.
+
 Tên người (F18 T038, AC-F18-16): "bà Lan", "bà lan", "Nguyễn Văn An" chưa che thì chặn, cùng bộ nhận tên với POL-007; thêm
 các tên nhận ra nhờ khung câu ("em tên Tuấn", "c.Hoa", "cậu Minh", "Trần Quốc Tuấn"), xem ``framed_name_spans``.
 Bên gọi che bằng ``mask_for_external`` trước khi hỏi luật; luật là lớp chặn khi bên gọi quên che hoặc che sót.

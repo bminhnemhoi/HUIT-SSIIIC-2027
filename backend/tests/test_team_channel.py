@@ -80,7 +80,7 @@ def test_changed_card_is_sent_again(center, commander, operator):
     assert center.deliver_cards() == 1
     last = _channel(center).sent[-1]
     assert last.version == card.version + 1
-    assert last.text_vi.startswith("CẬP NHẬT")
+    assert last.text_vi.splitlines()[1].startswith("CẬP NHẬT")  # sau dòng DIỄN TẬP
     assert _card(center, iid).channel_delivered is True
 
 

@@ -162,7 +162,7 @@ hash      = sha256(canonical).hexdigest()
 | `IMAGE:FLAG_REVIEWED` (có, F21) | human | `service/images.py` | `flag_id`, `conclusion`, `note_sha256`, `role` | — | — |
 | `RISK_SNAPSHOT_LOADED`, `RISK_SNAPSHOT_REJECTED` (có, F22) | system `risk_layer` | `center.py`, hàm nạp lớp nguy cơ theo xã | bản nạp được: `version`, số xã, `source`, `license`; bản bị từ chối: `version`, `reason` | — | — |
 | `REPLAY:TUA` (có, F04) | người bấm | `replay/runner.py` | `scenario_id`, `to`, `injected`, `role` | — | — |
-| `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `get_rehearsal_operator` | `command`, `role` | — | — |
+| `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `refuse_replay` | `command`, `role`, `reason` | — | — |
 | `GEO:CANDIDATES` (có, #16 Goong, gộp 18/12/2026) | human (người yêu cầu) | `backend/src/cuunan/service/center.py`, hàm `location_candidates` | `kind`, `requested_by`, `service`, `provider`, `sources`, `query_sha256` (băm truy vấn, không ghi truy vấn), `result_count`, `live_calls`, `cache_hits` | — | — |
 | `RATIONALE_FALLBACK` (có, F11 US3) | system `triage-rationale` | `backend/src/cuunan/service/center.py`, hàm `enrich_rationale` | `reason`, `model_version`; không chứa văn bản do mô hình viết | — | — |
 | `PLAN_EXPLANATION` (có, F14 T032) | system `dieu-dong-dien-giai` | `backend/src/cuunan/service/center.py`, hàm `_explain_by_model` | `plan_id`, `source`, `model_version`, `reason`, `explanation_hash`; chỉ ghi khi có hỏi mô hình, không chứa văn diễn giải | — | — |

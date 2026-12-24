@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from cuunan.domain.models import Incident, RawMessage
-from cuunan.nlp.normalize import LANDLINE, PHONE, strip_invisible
+from cuunan.nlp.normalize import replace_phones, strip_invisible
 from cuunan.nlp.schema import normalise
 
 PHONE_MASK = "[SĐT]"
@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 def mask_phones(text: str) -> str:
     """Che SĐT còn sót, không ghi gì vào kho PII. Cổng tiếp nhận đã che từ trước; đây là lớp phòng thủ thứ hai."""
-    return LANDLINE.sub(PHONE_MASK, PHONE.sub(PHONE_MASK, strip_invisible(text)))
+    return replace_phones(strip_invisible(text), PHONE_MASK)
 
 
 def enrich_detail(

@@ -176,7 +176,7 @@ class SessionKeeper:
             "data_scenario": c.data_scenario,
             "clock": self._clock(entries),
             "cap": {
-                "last": c._last_cap.model_dump(mode="json") if c._last_cap is not None else None,
+                "last_by_scope": {k: cap.model_dump(mode="json") for k, cap in c._last_caps.items()},
                 "ids": sorted(c._cap_ids),
                 "released": sorted(c._released_caps),
             },
@@ -203,7 +203,9 @@ class SessionKeeper:
         self._saved = rows
         c.data_scenario = rows.get("data_scenario")
         cap = rows.get("cap") or {}
-        c._last_cap = CAPAlert.model_validate(cap["last"]) if cap.get("last") else None
+        # Kho lưu trước 24/12 chỉ có một đợt CAP, của cả trạm chỉ huy ("last")
+        last = cap.get("last_by_scope") or ({"": cap["last"]} if cap.get("last") else {})
+        c._last_caps.update({k: CAPAlert.model_validate(v) for k, v in last.items()})
         c._cap_ids.update(cap.get("ids", ()))
         c._released_caps.update(cap.get("released", ()))
         c._broken_plans.update(rows.get("broken_plans", ()))

@@ -48,6 +48,8 @@ class TaskCard(BaseModel):
     people_carried: int | None = None
     support_teams: list[tuple[str, int | None]] = Field(default_factory=list)
     changed_fields: list[str] = Field(default_factory=list)
+    # FR-014: thẻ lập từ dữ liệu thử. Mặc định sai: thẻ cũ vẫn nạp được, và lệnh thật không bao giờ mang nhãn này do thiếu.
+    drill: bool = False
     channel_delivered: bool | None = None
     channel_simulated: bool = False
     channel_version: int | None = None  # phiên bản mới nhất đội đã nhận qua kênh; ``None``: chưa nhận bản nào
@@ -117,6 +119,7 @@ def build_card(
     support: list[Assignment] | None = None,
     *,
     has_contact: bool | None = None,
+    drill: bool = False,
 ) -> TaskCard:
     key = hashlib.sha256(json.dumps([plan_id, inc.incident_id, assignment.team_id]).encode()).hexdigest()
     return TaskCard(
@@ -134,6 +137,7 @@ def build_card(
         updated_at=now,
         people_carried=assignment.people_carried,
         support_teams=[(s.team_id, s.people_carried) for s in support or []],
+        drill=drill,
         **_incident_fields(inc, has_contact),
     )
 

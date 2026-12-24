@@ -8,7 +8,15 @@ from __future__ import annotations
 import re
 from itertools import pairwise
 
-from cuunan.nlp.normalize import LANDLINE, NINE_DIGITS, PHONE, ascii_digits, fold, strip_invisible
+from cuunan.nlp.normalize import (
+    LANDLINE,
+    NINE_DIGITS,
+    PHONE,
+    ascii_digits,
+    fold,
+    foreign_phones,
+    strip_invisible,
+)
 
 __all__ = [
     "EMAIL",
@@ -107,7 +115,7 @@ def system_ids(text: str) -> list[str]:
 
 
 def has_phone_or_email(text: str) -> bool:
-    """SĐT di động, máy bàn, dãy số kiểu SĐT, SĐT đọc thành chữ hay email, kể cả khi bị chèn ký tự vô hình
+    """SĐT di động, máy bàn, số nước ngoài, dãy số kiểu SĐT, SĐT đọc thành chữ hay email, kể cả khi bị chèn ký tự vô hình
     ("0900\u200b000123").
 
     Dùng chung cho POL-003 (LLM đám mây) và POL-007 (dịch vụ bản đồ trực tuyến): một nơi duy nhất để siết.
@@ -117,8 +125,10 @@ def has_phone_or_email(text: str) -> bool:
     # vô hình: mã bị chèn ký tự lạ không phải mã máy sinh.
     plain = strip_invisible(_SYSTEM_ID.sub("x", text))
     plain = ascii_digits(plain)
-    return any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, _NINE_RUN, EMAIL)) or bool(
-        _SPOKEN_RUN.search(fold(plain))
+    return (
+        any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, _NINE_RUN, EMAIL))
+        or bool(_SPOKEN_RUN.search(fold(plain)))
+        or bool(foreign_phones(plain))
     )
 
 

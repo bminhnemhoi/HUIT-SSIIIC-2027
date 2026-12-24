@@ -17,7 +17,7 @@ from pydantic import AwareDatetime, Field, field_validator, model_validator
 
 from cuunan.domain.enums import Role, Vulnerable
 from cuunan.domain.models import Strict, in_vietnam, new_id
-from cuunan.nlp.normalize import PHONE
+from cuunan.nlp.normalize import PHONE, foreign_phones
 
 
 class HouseholdState(StrEnum):
@@ -61,7 +61,7 @@ CONTACT_SOURCES = frozenset(
 
 
 def _no_phone(value: str | None) -> str | None:
-    if value is not None and (PHONE.search(value) or "@" in value):
+    if value is not None and (PHONE.search(value) or foreign_phones(value) or "@" in value):
         raise ValueError("không được chứa số điện thoại hay email (dùng khóa liên lạc đã băm)")
     return value
 

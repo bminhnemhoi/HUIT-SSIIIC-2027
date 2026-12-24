@@ -21,7 +21,7 @@ from cuunan.domain.models import (
     SourceExclusion,
     SourceTally,
 )
-from cuunan.nlp.normalize import LANDLINE, PHONE, fingerprint, normalize_for_match, to_nfc_clean
+from cuunan.nlp.normalize import fingerprint, normalize_for_match, replace_phones, to_nfc_clean
 from cuunan.nlp.own_words import own_words
 
 # Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
@@ -38,7 +38,7 @@ def text_fingerprint(text: str) -> str | None:
 
     Chỉ lấy lời của người gửi (``own_words``), bỏ số điện thoại: ba hộ cùng bấm các nút của biểu mẫu không phải một đợt
     tin dựng sẵn."""
-    words = LANDLINE.sub(" ", PHONE.sub(" ", own_words(to_nfc_clean(text))))
+    words = replace_phones(own_words(to_nfc_clean(text)), " ")
     if len(normalize_for_match(words).split()) < MIN_FINGERPRINT_WORDS:
         return None
     return fingerprint(words)

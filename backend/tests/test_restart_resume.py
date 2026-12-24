@@ -43,6 +43,7 @@ from cuunan.service.durable import RESTORE_ACTION, StateMismatchError
 from cuunan.service.images import ImageUpload
 from tests.durable_tools import durable, kill, snapshot
 from tests.intake_helpers import submit
+from tests.report_data import signed_cap
 from tests.test_api import CHI_HUY, TRUC
 from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1, RESHARE
 from tests.test_image_intake import AC_F21_04, jpeg_b64
@@ -823,3 +824,37 @@ def test_area_check_survives_restart(start):
         {cell_of(12.8800, 109.2500): 35}
     )  # lớp số nhà của đồ gá không nằm trong tệp kịch bản
     assert center.create_area_check(cid, truc) == (iid, False)
+
+
+# ------------------------------------------------------------------ đợt CAP (F17 R5)
+def test_the_cap_series_continues_after_a_restart(start, commander):
+    """Bản CAP sau khi khởi động lại vẫn là ``Update`` trỏ bản đã phát hành trước đó, kể cả khi kho được ghi bởi bản cũ
+    (một đợt duy nhất, khóa ``last``)."""
+    center = start()
+    center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    signed_cap(center, commander)
+    [first] = center._last_caps.values()
+    center = start()
+    assert list(center._last_caps.values()) == [first]
+    assert center.create_report(commander).cap.references == [first.reference]
+    rows = center.durable._session()
+    rows["cap"] = {"last": first.model_dump(mode="json"), "ids": [], "released": []}
+    center._last_caps.clear()
+    center.durable._restore_session(rows)
+    assert center._last_caps == {"": first}
+
+
+def test_a_cleared_overdue_alert_stays_cleared_after_a_restart(start, clock, commander, team_lead):
+    """I4: P1 quay lại hàng chờ trước khi máy tắt thì bản mở sau vẫn cảnh báo quá hạn lần nữa."""
+    center = start()
+    r = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    assert center.tick() == [r.incident_id]
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    team = center.incident(r.incident_id).assigned_team_id
+    center.team_update(team, r.incident_id, "nhan", team_lead)
+    center.team_update(team, r.incident_id, "khong_tiep_can", team_lead, "nước chảy xiết")
+    center = start()
+    assert center.tick() == [r.incident_id]
+    assert center.tick() == []
