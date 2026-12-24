@@ -276,3 +276,55 @@ def test_story_and_wife_are_not_a_pregnancy():
         assert Vulnerable.THAI_PHU not in analyse(text).vulnerable, text
     for text in ("Vợ em chuyển dạ rồi", "vo em chuyen da roi", "Vợ em vỡ ối", "Vo em sap de roi"):
         assert Vulnerable.THAI_PHU in analyse(text).vulnerable, text
+
+
+# ---- nước sâu quá đầu, hết chỗ lánh, bám cây hay xà nhà mà tin rơi xuống P2, P3 (24/12/2026)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước ngập lút đầu rồi",
+        "nuoc lut dau roi",
+        "Nước đã qua khỏi đầu người, hai đứa nhỏ em bế trên vai",
+        "Nước cao hơn đầu người rồi",
+        "Nước gần lút mái, 4 người",
+        "Nước lút nhà rồi, còn chừa cái nóc, cả nhà 5 người trên đó",
+        "Nước sắp tới mái rồi",
+        "Nước tới xà nhà rồi",
+        "Nhà có 5 người đang đu trên xà nhà",
+        "Em đang ở trên cây, nước chảy mạnh lắm",
+        "Hai vợ chồng em ngồi trên ngọn cây từ tối qua",
+        "ca nha dang leo tren cay",
+        "Em leo lên cây cau đứng từ tối, sợ quá",
+        "Em phải dỡ mái ngói chui lên rồi, có 4 người",
+        "Tụi em phá trần chui lên nóc rồi",
+        "Nước lên nữa là không còn chỗ nào leo lên",
+        "Nước vô nhà cao lắm, hết chỗ tránh rồi",
+        "Hai bà cháu ngâm trong nước cả đêm, lạnh cóng rồi",
+    ],
+)
+def test_water_with_no_refuge_left_is_life_danger(text):
+    f = analyse(text)
+    assert {Hazard.NUOC_DANG, Hazard.MAC_KET} <= set(f.hazards), f.hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Có ai đang ở trên cây xăng Hòa Thịnh không, còn xăng không",
+        "Xe hư ở trên cây cầu sắt",
+        "Đang chạy tới trên cây số 7 thì xe chết máy",
+        "Đồ đạc em kê lên nóc tủ lạnh hết rồi",
+        "Nước tới sáng mai mới rút",
+        "Lúa ngâm trong nước cả đêm hư hết",
+        "Bánh xe lút bùn",
+        "Nước mưa dột từ trên trần xuống",
+        "Gió phá mái tôn nhà kho bay rồi",
+        "Điểm sơ tán hết chỗ để xe rồi",
+        "Nước chưa tới mái đâu",
+        "Nước chưa lút đầu gối",
+    ],
+)
+def test_high_places_and_water_words_that_are_not_people_in_danger(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards

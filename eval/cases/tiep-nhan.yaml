@@ -434,3 +434,15 @@
   vars:
     text: "Bà con chạy mau, nước tới ngõ rồi, xã Hòa Thịnh"
     expect_not_priority: P1
+- description: "87 nước lút đầu: không lội ra được"
+  vars:
+    text: "Nước ngập lút đầu rồi, thôn 3 xã Hòa Thịnh"
+    expect_priority: P1
+- description: "88 ngồi trên ngọn cây"
+  vars:
+    text: "Hai vợ chồng em ngồi trên ngọn cây từ tối qua, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "89 chốt chặn: hỏi trên cây xăng"
+  vars:
+    text: "Có ai đang ở trên cây xăng không, còn xăng không, xã Hòa Thịnh"
+    expect_not_priority: P1

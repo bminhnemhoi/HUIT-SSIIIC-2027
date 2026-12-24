@@ -48,6 +48,9 @@ _NOT_FOUND_THING = (
 )
 
 
+# "trên cây xăng" không phải người bám trên cây; "cây cầu", "cây số" cần dấu ("cây cau", "trên cây sợ quá"): _LOOK_ALIKE
+_TREE = r"cay\b(?! (xang|quat|atm)\b)"
+
 HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     Hazard.NUOC_DANG: _rx(
         r"\bnuoc (len|dang|ngap|toi|tran|vao|vo|cao|sau|xiet|cuon|bao quanh|menh mong)",
@@ -62,6 +65,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\b(vo|vao|ngap|len|toi|den|ngang) (toi |den |ngang |qua )?(nua nha|giuong|nguc|bung|dau goi|cua so)\b",
         r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",  # leo lên mái là vì nước
         r"\b(bam|om|du) (vao |lay )?(cay|cot|than cay|canh cay|mai|noc)\b",
+        rf"\b(o|ngoi|dung|leo|treo|tru|du)( \w+)? (tren|len) (ngon |canh |nhanh )?{_TREE}",
         # tiếng Anh
         r"\bflood(ed|ing|s)?\b",
         r"\b(water|flood)( \w+){0,2} (rising|coming up|getting higher)\b",
@@ -73,7 +77,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\bket (lai|tren|trong|o|ben trong|duoi|ben duoi)\b",
         r"\bbi ket\b",
         # trên MÁI/NÓC/CÂY là phơi ra ngoài nước; trên GÁC/LẦU là chỗ trú trong nhà — không tính kẹt
-        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc|cay)\b",
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",
+        rf"\b(tren|len) (ngon |canh |nhanh )?{_TREE}",
         r"\b(toi|den|ngap|qua|ngap toi|ngap den|len toi) (mai|noc)\b",
         r"\b(bam|om|du) (vao |lay )?(cay|cot|than cay|canh cay)\b",
         r"\b(bam|om) (duoc |vao |lay |chat )?(tru (dien|cong|cau)|lan can|goc cay|bui tre|thanh cau|day phao)\b",
@@ -540,6 +545,7 @@ _LABOUR_PLAIN = re.compile(
 _LOOK_ALIKE = re.compile(
     r"\bng[ắặá]t\b|\bâm\s+u\b|\bđộng\s+thái\b|\bchuy[ệể]n\s+đ[ãá]\b|\bv[ợô]\s+ơi\b|\blò\s+mò\b|\bcòn\s+g[ỗỡ]\b"
     r"|\b(?:đâu|đầu|dầu|dấu|đậu)(?=\s+(?:để|đê|sinh)\b)|\bthợ\b|\bmẹ(?=\s+s[aáàả]ng\b)|\bbất\s+đồng\b"
+    r"|\bcây\s+(?:cầu|số|nước)\b(?!\s+(?:chảy|xiết|lên|dâng|ngập|lớn|cứu))"
 )
 _QUICKLY = re.compile(r"\bmau\b")
 # Hố ga, miệng cống khi phố ngập: không cần chữ "xuống" ("lọt hố ga", "bị hút vào cống")
@@ -568,6 +574,35 @@ _ROAD_DEEP = re.compile(
 _AT_REFUGE = re.compile(
     r"\bnuoc(?: (?!chua|khong|cach)\w+){0,4} (toi|den|ngang|qua|sat|me|ngap) (san |mat |tan )?(tra|gac|tran|ban)\b"
 )
+# Nước quá đầu người, tới mái hay lút nhà: không còn chỗ đứng. "Lút đầu gối" thì chưa; "tới mai" là ngày mai.
+_OVERHEAD = _rx(
+    r"\b(nuoc|ngap)( (?!(chua|khong|cach)\b)\w+){0,4} lut (het |qua |ca |mat )?(dau|nha|mai|noc)\b(?! goi)",
+    r"\b(qua|cao hon|sau hon|khoi|hon) dau (nguoi|nguoi lon)\b",
+    r"\b(nuoc|ngap)( (?!(chua|khong|cach)\b)\w+){0,4} (toi|den|sat|gan|cham) (sat |cham )?(mai|noc)\b(?! (moi|se|tu)\b)",
+)
+_TOMORROW = re.compile(
+    r"\b(?:sáng|ngày|trưa|chiều|tối|đêm)\s+mai\b|\b(?:ngay|sang|trua|chieu) mai (?=moi|se)"
+)
+# "xà nhà" cần dấu ("xã nhà", "xa nhà" cùng dạng gấp); gõ không dấu chỉ nhận khi có người đu, bám, ôm
+_ROOF_BEAM = re.compile(
+    r"\b(?:nước|ngập)(?:\s+(?!(?:chưa|không|cách)\b)\w+){0,4}\s+(?:tới|đến|sát|chạm|ngang)\s+xà\b(?!\s+(?:phòng|bông|lách|cừ))"
+    r"|\b(?:đu|bám|ôm|ngồi|leo|trèo|đứng|ở)\s+(?:\w+\s+){0,2}xà\s+(?:nhà|ngang)\b|\b(?:du|bam|om) (?:tren |vao |len )?xa nha\b"
+)
+# Phải phá mái mà chui ra; "gió phá mái tôn bay" thì không
+_THROUGH_ROOF = re.compile(
+    r"\b(?:dỡ|giở|gỡ|phá|cạy|đục|đập|khoét)\s+(?:\w+\s+)?(?:mái|nóc|ngói|tôn|trần)\b(?:\s+\w+){0,3}\s+(?:chui|leo|trèo|thoát)\b"
+)
+_NO_REFUGE = re.compile(
+    r"\b(khong con|khong co|het|chang con) (cho|duong|noi)( nao)?( (de|ma))?( \w+)? (leo|treo|tranh|tru|chay|lanh)\b"
+)
+# Người ngâm mình trong nước nhiều giờ (hạ thân nhiệt, đuối sức). Phải có người làm chủ ngữ: "lúa ngâm trong nước" thì không.
+_IN_WATER_FOR_HOURS = re.compile(
+    rf"({_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS}|\b(ba chau|me con|cha con|ong chau|vo chong|ca nha))"
+    r"( (dang|phai|bi|cu|da|van|con))* (ngam|dam|dung|boi)( minh| nguoi)? (trong|duoi|giua) (dong )?nuoc\b"
+    r"( \w+){0,3} (dem|gio|tieng|sang gio|qua|hom)\b"
+)
+# "kê đồ lên nóc tủ": đồ đạc, không phải người
+_LIFTED_THINGS = re.compile(r"\b(ke|chat|don|cat|khieng)( \w+){0,4} (len|tren) noc tu\b")
 _ON_FURNITURE = re.compile(r"\b(dung|ngoi|leo) (het )?(len|tren) (giuong|ban|tu|noc tu)\b")
 # "leo không nổi", "không leo gác được": có gác cũng không lên được
 _CANNOT_CLIMB = re.compile(
@@ -653,14 +688,23 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
     ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
     """
-    if _LOOK_ALIKE.search(orig) or _QUICKLY.search(orig):
-        clean = _LOOK_ALIKE.sub(" qqq ", orig)
+    if _LOOK_ALIKE.search(orig) or _QUICKLY.search(orig) or _TOMORROW.search(orig):
+        clean = _TOMORROW.sub(" qqq ", _LOOK_ALIKE.sub(" qqq ", orig))
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
             clean = _QUICKLY.sub(" qqq ", clean)
         t = normalize_for_match(clean)
-    t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t))))
+    t_hz = _LIFTED_THINGS.sub(" ", t)
+    t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t_hz))))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
     if _DIACRITIC_DEEP.search(orig):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if (
+        _OVERHEAD.search(t_hz)
+        or _IN_WATER_FOR_HOURS.search(t_hz)
+        or _ROOF_BEAM.search(orig)
+        or _THROUGH_ROOF.search(orig)
+        or (Hazard.NUOC_DANG in hazards and _NO_REFUGE.search(t_hz))
+    ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)):
         _add(hazards, Hazard.SAT_LO)
