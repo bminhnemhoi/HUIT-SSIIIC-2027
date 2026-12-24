@@ -51,8 +51,8 @@ tới tin gốc và sự vụ (nếu đã có), mang lý do và số lần thử
 - sự vụ P1 giữ trạng thái và chỗ ở hàng P1, kèm ghi chú "kết quả từ bộ quy tắc, cần người xem" (F07 spec, bảng trạng
   thái).
 
-Lý do gồm `sai_cau_truc`, `sai_nghia`, `het_thoi_gian`, `loi_mo_hinh`, `diem_luu_hong`; từ 24/12/2026 thêm ba lý do của tin
-thoại (F20): `chua_bat_nhan_dang`, `khong_nghe_ra`, `tin_thoai_qua_lon`.
+Lý do gồm `sai_cau_truc`, `sai_nghia`, `het_thoi_gian`, `loi_mo_hinh`, `diem_luu_hong`; từ 24/12/2026 thêm bốn lý do của tin
+thoại (F20): `chua_bat_nhan_dang`, `khong_nghe_ra`, `tin_thoai_qua_lon`, `khong_co_am_thanh`.
 
 **Lý do**: AC-F03-02 đòi tin vào hàng; đưa P1 sang `REVIEW` thì P1 rời hàng điều động (đúng lỗi an toàn 1 ở README mục
 4.1). Tách danh sách khỏi trạng thái giữ được cả hai.

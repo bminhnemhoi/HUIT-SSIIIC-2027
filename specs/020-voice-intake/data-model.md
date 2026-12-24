@@ -111,12 +111,18 @@ sách trường quan trọng và giá trị), `consent_ref` (mã bản ghi đồ
 Không có chuyển trạng thái mới. `ingest_audio` gọi `accept`: tin được lưu với nhãn "[Tin thoại]" và có mã phiếu trước khi
 phiên âm. Bước trích xuất của đồ thị tiếp nhận gọi `VoiceService.transcribe` trước khi đọc văn bản, nên tin thoại của kênh
 (Telegram, Zalo, tổng đài), tin tải lên, lần chạy lại từ "Cần người xem" và lần xử lý nốt sau khi khởi động lại đi cùng một
-đường. Tin `placeholder` đi theo đường "Cần người xem" của F03 với ba lý do riêng (mục 4).
+đường. Tin `placeholder` đi theo đường "Cần người xem" của F03 với các lý do riêng của tin thoại.
 
 Chi tiết đã chốt khi viết mã (24/12):
 
 - Tin thoại xếp ở làn riêng của hàng chờ (`IntakeQueue.voice`) và tiến trình nền có hai vòng, nên một tin phiên âm lâu không
   giữ tin chữ phía sau.
+- Bản phiên âm được đọc hết, không cắt ở 2.000 ký tự như tin chữ (`intake_extract_max_chars`): hai phút nói dài hơn mức đó và
+  câu nguy hiểm có thể nằm ở cuối.
+- Tin thoại không giữ được âm thanh (tệp hỏng, quá trần, kênh không tải được) vào "Cần người xem" với lý do
+  `khong_co_am_thanh`: không có gì để nghe nên cần gọi lại người gửi.
+- Lệnh đặt lại demo xóa hẳn tin thoại và bộ đệm phiên âm, không cất vào kho lưu trữ. Bộ đệm làm nóng cho buổi trình diễn thì đặt
+  ở `asr_cache_path` riêng.
 - Tin có nhiều tin thoại: chỉ tin đầu được phiên âm, cả tin vào "Cần người xem" để người nghe phần còn lại.
 - Số điện thoại đọc chậm bị bộ nhận dạng cắt thành nhiều đoạn thì các đoạn đó được ghép lại rồi mới che.
 - Bản phiên âm không đánh dấu tổng hợp (FR-017): không gửi mô hình đám mây ở bước trích xuất và bước phân xử cặp tin; có mô

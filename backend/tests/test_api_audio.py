@@ -160,6 +160,14 @@ def test_engine_missing_is_calm_and_keeps_the_note(client, center):
     }
 
 
+def test_a_file_too_big_to_transcribe_asks_for_text_at_once(client, center):
+    """Âm thanh trên ``asr_max_bytes`` được giữ, nhưng đã biết ngay là máy sẽ không nghe."""
+    use_fake(center, {}, max_bytes=100)
+    got = upload(client, tone(6))
+    assert (got["transcript_status"], bool(got["ask_text_vi"])) == ("giu_cho", True)
+    assert client.get(f"/api/messages/{got['new'][0]}/audio", headers=TRUC).content == tone(6)
+
+
 @pytest.mark.parametrize(
     ("audio", "mime", "text"),
     [

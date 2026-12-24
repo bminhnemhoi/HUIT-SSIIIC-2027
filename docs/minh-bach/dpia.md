@@ -42,7 +42,7 @@ kho đó còn nằm trên đĩa ở thư mục trạng thái của máy trực v
 `store.sqlite` (văn bản đã che số điện thoại, có thể còn tên và địa chỉ), kho dữ liệu cá nhân ở tệp riêng `vault.sqlite`
 (số điện thoại thật). Hai tệp chỉ chủ tệp đọc được (Windows theo quyền của thư mục), ghi đè dòng bị xóa, và **không mã
 hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa khi làm mới dữ liệu demo; lệnh `cuunan.ops.reset` xóa
-`vault.sqlite`, còn `store.sqlite` được cất vào `archive/` như mọi tệp phiên.
+`vault.sqlite`, tin thoại (`audio/`) và bộ đệm phiên âm (`asr_cache.json`, lời người gọi chưa che số), còn `store.sqlite` được cất vào `archive/` như mọi tệp phiên.
 
 | Hợp đồng.trường | Loại | Mục đích | Cơ sở pháp lý | Nơi lưu | Thời hạn lưu | Ai được xem | Ra khỏi hệ thống |
 |---|---|---|---|---|---|---|---|

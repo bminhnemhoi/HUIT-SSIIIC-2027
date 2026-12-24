@@ -2076,7 +2076,7 @@ class CommandCenter:
     def _note_truncation(self, msg: RawMessage) -> None:
         """(Dưới khóa kho) Tin dài hơn ``intake_extract_max_chars``: bản lưu giữ nguyên văn, chỉ phần đầu vào trích
         xuất (``step_extract``); ghi ``MSG:TRUNCATED`` (F05 T016, AC-F05-09; F01 AC-F01-26)."""
-        cap = self.settings.intake_extract_max_chars
+        cap = self.voice.read_limit(msg.msg_id)
         if len(msg.text) > cap:
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
@@ -2309,7 +2309,7 @@ class CommandCenter:
         stopped = self.automation.stopped
         rules_only = stopped or self.voice.nothing_to_read(msg)
         full_text = msg.text
-        cap = self.settings.intake_extract_max_chars  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
+        cap = self.voice.read_limit(msg_id)  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
         if len(msg.text) > cap:
             msg = msg.model_copy(update={"text": msg.text[:cap]})
         if rules_only:

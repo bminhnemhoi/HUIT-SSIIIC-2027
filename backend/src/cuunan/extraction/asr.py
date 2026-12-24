@@ -253,6 +253,10 @@ class Recogniser:
     def ready(self) -> bool:
         return self._engine is not None and self._problem is None
 
+    def takes(self, size: int) -> bool:
+        """Sẽ thử nghe một tệp cỡ này; ``False`` thì bên nhận biết ngay là phải chờ người nghe."""
+        return self.ready and size <= self._max_bytes
+
     def status(self) -> dict[str, Any]:
         """Phần ``asr`` của ``/health``. ``reason`` là câu cho người vận hành, ``note`` là câu bàn trực hiện."""
         return {

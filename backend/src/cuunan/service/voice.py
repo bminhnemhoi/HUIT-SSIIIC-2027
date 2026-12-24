@@ -52,6 +52,7 @@ VOICE_LABEL = "[Tin thoại]"
 _TOO_LARGE = "[Tin thoại quá lớn, không nhận được]"
 _NOT_AUDIO = "[Tin thoại không đọc được]"
 _LOST = "[Tin thoại "  # nhãn của tin thoại không giữ được âm thanh, cả nhãn của bộ nối kênh ("[Tin thoại không tải được]")
+_READ_ALL = 10_000  # trần của ``RawMessage.text``
 _MAX_CUT = 5  # một số điện thoại đọc chậm có thể nằm trên tới năm đoạn liền nhau
 CALLBACK_QUESTIONS = ("Ai đang gặp nạn?", "Ở đâu, gần mốc nào?", "Mấy người?", "Nguy hiểm gì ngay lúc này?")
 
@@ -193,9 +194,9 @@ class VoiceService:
                     at=c.now(),
                 )
             known = c.store.transcripts.get(msg_id)
-            if not refs or (known is not None and known.placeholder) or (known is None and not c.asr.ready):
-                return VoiceReceipt(receipt, "giu_cho")
-            return VoiceReceipt(receipt, "dang_xu_ly" if known is None else "xong")
+            if known is not None:
+                return VoiceReceipt(receipt, "giu_cho" if known.placeholder else "xong")
+            return VoiceReceipt(receipt, "dang_xu_ly" if refs and c.asr.takes(len(audio)) else "giu_cho")
 
     # ------------------------------------------------------------------ phiên âm (AC-F20-01, 08, 10, 20)
     def transcribe(self, msg_id: str) -> None:
@@ -293,6 +294,12 @@ class VoiceService:
         )
         c._note_truncation(updated)
 
+    def read_limit(self, msg_id: str) -> int:
+        """Bao nhiêu ký tự đầu của tin vào trích xuất. Bản phiên âm đã bị chặn theo giây nên được đọc hết: hai phút nói dài
+        hơn mức của tin chữ, và lời "nước tới cổ" có thể nằm ở câu cuối."""
+        heard = self._c.store.transcripts.get(msg_id)
+        return self._c.settings.intake_extract_max_chars if heard is None or heard.placeholder else _READ_ALL
+
     def nothing_to_read(self, msg: RawMessage) -> bool:
         """Tin thoại chưa thành chữ và không có chữ gửi kèm: hỏi mô hình ngôn ngữ thì nó chỉ có thể bịa."""
         return (bool(voice_refs(msg)) or _LOST in msg.text) and not own_words(msg.text)
@@ -324,7 +331,7 @@ class VoiceService:
         msg = c.store.messages.get(msg_id)
         if msg is None:
             return
-        text = msg.text[: c.settings.intake_extract_max_chars]
+        text = msg.text[: self.read_limit(msg_id)]
         try:
             flags = reread_flags(
                 text, req, c.store.transcripts.get(msg_id), below=c.settings.asr_reread_below

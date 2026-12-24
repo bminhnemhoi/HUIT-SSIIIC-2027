@@ -486,6 +486,19 @@ def test_low_asr_confidence_never_gives_a_lower_level(settings, clock):
     assert levels[0.3] in (levels[0.95], Priority.CHO_NGUOI_DUYET)
 
 
+def test_danger_at_the_end_of_a_long_note_is_read(center):
+    """Hai phút nói dài hơn 2.000 ký tự, mức cắt của tin chữ; câu nguy hiểm ở cuối vẫn phải ra P1."""
+    filler = [
+        "dạ tui kể anh nghe từ hồi sáng tới giờ mưa hoài không có ngớt, bà con trong xóm ai cũng lo hết trơn"
+    ] * 23
+    audio = tone(14)
+    use_fake(center, {audio: said("nhà tui ở xã Hòa Thịnh", *filler, "giờ nước lên tới cổ rồi", each_s=4.8)})
+    msg_id = send(center, audio)
+    assert len(center.store.messages[msg_id].text) > center.settings.intake_extract_max_chars
+    assert _category(center, msg_id) == Priority.P1
+    assert entries(center, "MSG:TRUNCATED") == []
+
+
 # --- số điện thoại đọc bằng lời (AC-F20-20)
 @pytest.mark.parametrize(
     "parts",
