@@ -69,26 +69,34 @@ GĐ1 thêm:
 định, có bảng kỹ năng đã duyệt, thời gian di chuyển ước lượng, không hỏi mô hình. Máy đang chạy việc khác trong lúc đo, nên số
 dao động và không phải số của máy rảnh. Vì vậy mã cũ và mã mới được đo **lần lượt trên từng cảnh, trong cùng một buổi**.
 
-Riêng bộ giải, chạy trong `backend/`: `python ../eval/arrival_compare.py --timing 4 --first 0` (rồi `--first 4`), và
-`--timing 10 --size 60x15`. Mã cũ ở commit b6561bab, mã mới ở commit cdeb59f9.
+Riêng bộ giải, chạy trong `backend/`: `python ../eval/arrival_compare.py --timing 8`, và
+`--timing 10 --size 60x15`. Mã cũ ở commit b6561bab, mã mới ở commit d243ea9f.
 
 | Cỡ | Số cảnh | Mã cũ: trung vị | Mã cũ: lâu nhất | Mã mới: trung vị | Mã mới: lâu nhất |
 |---|---|---|---|---|---|
-| 200 sự vụ, 50 đội | 8 | 10,05 s | 14,47 s | 2,95 s | 5,60 s |
-| 60 sự vụ, 15 đội | 10 | 0,58 s | 0,96 s | 0,15 s | 0,19 s |
+| 200 sự vụ, 50 đội | 8 | 11,48 s | 14,54 s | 1,81 s | 2,13 s |
+| 60 sự vụ, 15 đội | 10 | 0,70 s | 0,82 s | 0,90 s | 1,21 s |
 
 Cả lệnh "Đề xuất phương án" ở 200 sự vụ, 50 đội, chỉ mã mới: `CUUNAN_PERF_RUNS=5 pytest -s tests/test_dispatch_perf.py`.
 
 | Đo gì | Số cảnh | Trung vị | Lâu nhất | Quá 10 giây |
 |---|---|---|---|---|
-| Cả lệnh đề xuất | 5 | 3,56 s | 5,75 s | 0/5 |
-| Như trên, có 5 P1 chờ người xem lại | 5 | 3,03 s | 3,99 s | 0/5 |
+| Cả lệnh đề xuất | 5 | 2,70 s | 2,94 s | 0/5 |
+| Như trên, có 5 P1 chờ người xem lại | 5 | 3,70 s | 3,75 s | 0/5 |
 
 - Lần đo trước, cũng ngày 24/12 với mã ở commit `0ca3fd60`: cả lệnh đề xuất trung vị 11,03 s, lâu nhất 19,40 s; có 5 P1 chờ người
   xem lại là 22,59 s và 25,96 s. Hai lần đo khác buổi nên chỉ để tham khảo, không trừ thẳng cho nhau.
-- Một lượt khác trong ngày có một cảnh mất 8,89 s cho riêng bộ giải mới. Chưa rõ nguyên nhân; lúc đó máy đang bận.
-- **Vì sao nhanh hơn.** VROOM chỉ cần cho phương án khởi đầu nên chạy một lần mỗi bậc thay vì tới ba, ở `exploration_level=1`
-  thay vì 5; phần còn lại là bước sửa của `dispatch/arrival.py`. Lần giải để giữ đội cho P1 chờ người xem lại chỉ giải các P1.
+- **Ở 60 sự vụ, 15 đội, mục tiêu dưới 1 giây [Mục tiêu] đạt ở trung vị, không đạt ở cảnh lâu nhất** của lượt đo trên, khi máy đang
+  dùng hết CPU cho việc khác. Lượt đo ngay trước đó, cùng mã: trung vị 0,69 s, lâu nhất 0,86 s. Bản ở commit cdeb59f9 nhanh hơn
+  (0,15 s và 0,19 s) nhưng tìm ít hơn và để sót P1 (research.md, quyết định 6, nhật ký phần rà độc lập).
+- **Ca xấu nhất.** Mười sáu bài 200 sự vụ, 50 đội cố ý làm khó (mọi đội tới được mọi sự vụ, U và quãng đường bằng nhau, mọi điểm trùng
+  nhau, không có số người, đội một chỗ, đội rất rộng chỗ): lâu nhất 3,89 s (200 P1 cùng U, ít điểm khác nhau, không có số người).
+- Bản ở commit cdeb59f9 không có trần: cũng những bài đó mất 9,6 tới 45,5 s, giữ tới 2,1 triệu nhóm trong bộ nhớ. Trần 5.000 bước
+  không có tác dụng vì mỗi bước tính quá nhiều nhóm. Một cảnh 8,89 s từng ghi là chưa rõ nguyên nhân nhiều khả năng do VROOM ở mức
+  1: riêng nó mất tới 5,8 s trên bài đông, 12,9 s khi máy bận. Ở mức 0 là tối đa 1,0 s.
+- **Vì sao nhanh hơn.** VROOM chỉ cần cho phương án khởi đầu nên chạy một lần mỗi bậc thay vì tới ba, ở `exploration_level=0`
+  thay vì 5; phần còn lại là bước sửa của `dispatch/arrival.py`, bị chặn bằng số nhóm được tính giá (`MAX_WORK`, bậc P2 một nửa).
+  Lần giải để giữ đội cho P1 chờ người xem lại chỉ giải các P1.
 - **Khóa kho.** Bộ giải chạy ngoài khóa kho trên bản chụp (`dispatch/proposal.py`), nên tin mới không phải chờ. Lúc lưu, trong khóa,
   bài toán được chụp lại và so; khác thì giải lại trong khóa trên số liệu mới. Khi đó tin mới phải chờ một lần giải.
 - Mức `exploration_level` trước đây ghi là việc cần Vai A quyết. Nay đổi cùng cách giải mới, **chờ Vai A xác nhận**.

@@ -291,6 +291,41 @@ Bộ kịch bản này đã được xem, nên không dùng làm bộ chưa xem 
   đội, có để đội đang chở P1 khác nhận thêm P2 vào chỗ trống không? Để trống thì đội xong sớm hơn cho P1 đang chờ, đổi lại ít P2 được
   đi hơn.
 
+**24/12/2026, sau khi một phiên khác rà lại độc lập** (mã ở commit d243ea9f). Thứ tự mục tiêu không đổi. Người rà viết lại phép tính
+tối ưu theo danh sách ở trên bằng cách khác (quy hoạch động trên tập con, tính thẳng từ sự vụ và đội) rồi so trên bài toán rút
+ngẫu nhiên; bản gọn của phép tính đó nay là `backend/tests/test_dispatch_optimum.py`.
+
+- *P1 không có đội dù có phương án phục vụ được nó.* Bước sửa ở commit 8ee7fc87 dừng ở những phương án như vậy. Trên bài chưa dùng
+  để chỉnh:
+
+  | Bài toán | Bậc | Số bài | Bản cũ: P1 hay P2 bị bỏ sót (dòng 1) | Bản cũ: lệch dòng 2 tới 6 | Bản mới: dòng 1 | Bản mới: dòng 2 tới 6 |
+  |---|---|---|---|---|---|---|
+  | Hỗn hợp, tối đa 10 sự vụ, 6 đội | P1 | 2.799 | 22 | 15 | 0 | 0 |
+  | Hỗn hợp | P2 | 1.614 và 1.615 | 2 | 4 | 0 | 0 |
+  | Chật chỗ, tối đa 7 P1, 3 P2, 4 đội | P1 | 2.000 | 20 | 36 | 0 | 2 |
+  | Chật chỗ | P2 | 1.177 và 1.168 | 0 | 0 | 0 | 0 |
+
+  [Đã đo: 24/12/2026, dữ liệu tổng hợp. Hỗn hợp: `_problem` của `tests/test_dispatch_arrival.py`, hạt 10000 tới 12999. Chật chỗ: cùng
+  kiểu với `_tight` của `tests/test_dispatch_optimum.py`, có thêm kỹ năng, 2.000 bài, sinh bằng script tạm của người rà, không nằm
+  trong kho.] Bậc P2 chỉ chấm được khi không P1 nào thiếu chỗ. Hai bài lệch của bản mới: một bài để lại người có U cao hơn 5 điểm so với
+  tối ưu (dòng 3), một bài có tổng U nhân giờ tới cao hơn 16% (dòng 6).
+
+  Ở cỡ 22 P1, 8 đội thì không tính được tối ưu; so với phương án tốt nhất đã thấy trên 30 bài chật chỗ, bản cũ để sót thêm 20 P1,
+  bản mới 2. Sửa bằng ba việc: chuỗi dài hơn (`CHAIN` từ hai lên ba lần thế chỗ, chuỗi ngắn trước), dành hẳn một đội cho sự vụ chưa ai
+  tới rồi sửa phần còn lại (`rescue`), và làm lại một lần từ phương án rỗng khi vẫn còn sự vụ chưa ai tới. Vẫn là tìm kiếm cục bộ:
+  cỡ lớn không bảo đảm tối ưu.
+- *Không có trần thời gian thật.* Giới hạn theo số bước không chặn được số nhóm phải tính giá: 200 P1 đều trong tầm với của 50 đội
+  mất tới 45,5 giây. Nay giới hạn theo số nhóm được tính giá (`MAX_WORK`; bậc P2 một nửa), không đọc đồng hồ, và hết phần việc thì
+  vẫn giao mọi sự vụ còn đội nhận được. VROOM chạy ở mức 0. Số đo ở `plan.md`.
+- *Một P1 chờ người xem lại giữ hai đội* khi có hai phương án mở cùng lúc: nay phương án sau dùng lại đội đã giữ.
+- *Tuyến tới chỗ cũ.* Người trực sửa vị trí sự vụ trong lúc bộ định tuyến đang trả lời thì lệnh mang thời gian và hình học của chỗ
+  cũ. Nay tuyến đó bị bỏ, cặp đó dùng ước lượng và được đếm ở `fallback_pairs`.
+- *Phép so ở `eval/arrival_compare.py` bất lợi cho bộ giải cũ ở một dòng:* bộ giải cũ luôn chạy trước nên lần gọi đầu gánh cả việc
+  nạp thư viện. "Lâu nhất 329 mili giây" trong `eval/routing/BAO-CAO-GIO-TOI.md` vì vậy không dùng để so hai bộ giải. Lệnh đo đã
+  sửa; các số phút trong báo cáo không bị ảnh hưởng.
+- *Bộ 60 kịch bản không chạy lại.* Số ở `BAO-CAO-GIO-TOI.md` là của mã ở commit bf707681, không phải của mã hiện tại. Trên 53 kịch bản
+  phát triển, bước sửa mới đổi phương án ở 1 kịch bản (R05): tổng phút của P1 không đổi, của P2 giảm 22,3 phút.
+
 ## Câu hỏi mở (chỉ đội quyết được; mỗi câu có giả định mặc định)
 
 1. Ai làm lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã. Đã chốt khi tích hợp ngày 10/12: F01 làm thao tác và điểm
