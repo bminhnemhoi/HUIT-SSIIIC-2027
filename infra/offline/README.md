@@ -24,7 +24,13 @@ Chép cả thư mục gói ra máy demo, bật Docker Desktop, rồi:
 bash infra/offline/start.sh            # chạy từ thư mục gói
 ```
 
-Lệnh kiểm gói, chỗ trống và cổng 8000, 3000, 11434; nạp ảnh còn thiếu; khởi động không dựng, không kéo ảnh; chờ
+Bản Chung kết chạy chỉ bộ quy tắc (Vai A chọn ngày 24/12/2026). Gói có kèm mô hình thì trình diễn mô hình riêng bằng:
+
+```bash
+CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh
+```
+
+Lệnh kiểm gói, chỗ trống, cổng 8000 và 3000 (thêm 11434 khi bật mô hình); nạp ảnh còn thiếu; khởi động không dựng, không kéo ảnh; chờ
 `/health` (OFFLINE, sổ cái hợp lệ) và `/basemap-status` (nền và nhãn), rồi in "SẴN SÀNG sau mm:ss".
 Đặt lại phiên demo: `bash infra/offline/reset.sh`.
 
