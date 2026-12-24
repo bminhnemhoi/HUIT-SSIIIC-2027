@@ -233,7 +233,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
-from cuunan.service.regroup import carry_over, edited_fields, give_back
+from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.views import incident_view, plan_view
 from cuunan.service.voice import VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
@@ -4158,10 +4158,9 @@ class CommandCenter:
                 for f in origin.source_flags
                 if report_id in f.report_ids
             ]
-            edited, located_before = edited_fields(self, origin), origin.location
+            located_before = origin.location
             rebuild_from_requests(origin, rest, now, keep_location=keep_location or keep_pin)
-            for name, value in edited.items():
-                setattr(origin, name, value)
+            restore_edits(self, origin)
             if origin.location != located_before:
                 refresh_zone_evidence(origin, self.flood, now, "vị trí sau khi tách tin")
             origin.first_reported_at = min(

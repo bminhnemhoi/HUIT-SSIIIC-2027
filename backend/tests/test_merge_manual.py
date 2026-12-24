@@ -381,11 +381,35 @@ def test_fields_edited_by_the_desk_survive_merges_and_splits(center, operator):
     assert Vulnerable.NAM_LIET in new.vulnerable
     assert kept.people_count is None
 
+    # nhà này bốn người, nhà kia chín: gộp nhầm rồi tách thì mỗi nhà về đúng số của mình
     center.fields.edit(kept.incident_id, operator, "gọi lại: bốn người", people_count=4)
     other = center.ingest(RELATIVE_P2, Channel.ZALO, phone="0900000107", source_ref="tin-khac")
     assert other.incident_id == kept.incident_id
+    center.merge_incidents(kept.incident_id, new.incident_id, "lại tưởng cùng một nhà", operator)
     _undo(center, kept, other.msg_id, operator)
+    assert kept.people_count == 9  # tin của nhà chín người còn ở đây
+    assert _undo(center, kept, report, operator).people_count == 9
     assert kept.people_count == 4
+
+
+def test_split_keeps_what_later_reports_added_to_an_edit(center, clock, operator):
+    """Người trực sửa còn ba người, rồi một tin mới báo bảy người gộp vào. Tách một tin thứ ba ra không kéo số về ba."""
+    kept, _ = _two_relatives(center)
+    center.fields.edit(kept.incident_id, operator, "gọi lại: ba người", people_count=3)
+    clock.advance(minutes=5)
+    reports = [
+        center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=phone, source_ref=phone)
+        for text, phone in (
+            (RELATIVE_P2 + ". Nhà có 7 người", "0900000106"),
+            (RELATIVE_P2, "0900000107"),
+        )
+    ]
+    assert {r.incident_id for r in reports} == {kept.incident_id}
+    assert kept.people_count == 7
+    _undo(center, kept, reports[1].msg_id, operator)
+    assert kept.people_count == 7
+    _undo(center, kept, reports[0].msg_id, operator)
+    assert kept.people_count == 3
 
 
 def test_ticket_of_an_incident_merged_twice_opens_the_right_home(center, operator):

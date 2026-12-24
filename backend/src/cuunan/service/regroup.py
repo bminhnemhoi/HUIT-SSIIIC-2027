@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from cuunan.domain.enums import ActorKind, EvidenceType, Priority
+from cuunan.domain.enums import EvidenceType, Hazard, Priority, Vulnerable
 from cuunan.domain.models import EvidenceItem, Incident
 from cuunan.fusion.evidence import count_sources
 from cuunan.fusion.sources import DIRECT_OBSERVER_TYPES
@@ -26,14 +26,28 @@ def _spoken(inc: Incident) -> list[EvidenceItem]:
     return [e for e in inc.evidence if e.type in _SPOKEN and not e.detail.startswith(from_reports)]
 
 
-def edited_fields(c: CommandCenter, inc: Incident) -> dict[str, object]:
-    """Giá trị đang có của các trường người trực đã sửa trên sự vụ (F13): dựng lại từ tin không được xóa chúng."""
-    names = {
-        str(e.payload.get("field"))
-        for e in c.ledger.for_incident(inc.incident_id)
-        if e.action == "EDIT_FIELDS" and e.actor_kind == ActorKind.HUMAN
-    }
-    return {name: getattr(inc, name) for name in names if name in type(inc).model_fields}
+def restore_edits(c: CommandCenter, inc: Incident) -> None:
+    """Sau khi sự vụ được dựng lại từ các tin còn lại: đặt lại số người, nhóm và nguy hiểm mà người trực đã sửa (F13),
+    cộng phần của tin gộp vào sau lần sửa đó và của các sự vụ từng gộp tay vào mà tin của nó còn ở đây."""
+    entries = c.ledger.for_incident(inc.incident_id)
+    joined = {e.payload.get("msg_id"): e.at for e in entries if e.action == "MERGE"}
+    edits = {
+        str(e.payload["field"]): e for e in entries if e.action == "EDIT_FIELDS"
+    }  # lần sửa cuối của mỗi trường
+    for name, e in edits.items():
+        later = [r for r in inc.requests if r.report_id in joined and joined[r.report_id] > e.at]
+        if name == "people_count":
+            inc.people_count = max(int(e.payload["to"]), *(r.people_count or 0 for r in later), 0)
+        elif name == "vulnerable":
+            said = [Vulnerable(v) for v in e.payload["to"]]
+            inc.vulnerable = list(dict.fromkeys([*said, *(v for r in later for v in r.vulnerable)]))
+        elif name == "hazards":
+            seen = [Hazard(h) for h in e.payload["to"]]
+            inc.hazards = list(dict.fromkeys([*seen, *(h for r in later for h in r.hazards)]))
+    here = set(inc.report_ids)
+    for was in list(c.store.incidents.values()):
+        if was.merged_into is not None and here.intersection(was.report_ids) and _holder(c, was) is inc:
+            _widen(inc, was)
 
 
 def _widen(inc: Incident, other: Incident) -> None:
