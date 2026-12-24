@@ -13,6 +13,10 @@ sức chứa và số việc còn lại, ETA cộng tiếp từ lúc xong P1). M
 nên thêm hay bớt P2 không bao giờ đổi việc P1 nào được giao, giao đội nào, hay ETA của nó. Trong một tầng,
 ``priority`` = U (0–100) như ADR-0004. P3 không được điều động.
 
+Trong một tầng, VROOM chỉ cho phương án KHỞI ĐẦU: nó làm tổng thời gian đi đường nhỏ nhất, còn người chờ cần đội tới sớm.
+``dispatch/arrival.py`` sửa phương án đó theo giờ tới nơi, theo danh sách mục tiêu có thứ tự của F14 ``research.md`` quyết
+định 6. Đầu vào xếp theo mã và mọi trường hợp hòa đều được phá theo mã, nên cùng đầu vào thì cùng phương án (FR-002).
+
 Trước khi giải, mỗi sự vụ được sàng (F14 T010, AC-F14-04, AC-F14-06). Ngoài vùng hoạt động (``Location.in_area`` của
 F01) hay không còn đội rảnh nào trong tầm với (``dispatch_max_km``, đường chim bay từ căn cứ) thì không vào bộ giải, và
 nằm trong ``unassigned`` với đúng một lý do (``UnassignedReason``). Trong bộ giải, cặp đội–sự vụ quá tầm với bị cấm
@@ -32,6 +36,7 @@ from datetime import datetime
 from importlib.metadata import version as _pkg_version
 from typing import TYPE_CHECKING, Any, Literal
 
+from cuunan.dispatch.arrival import SERVICE_S, Crew, Need, improve
 from cuunan.dispatch.matrix import RoadTable, TravelTimes
 from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
@@ -52,7 +57,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-SERVICE_S = 15 * 60  # thời gian đưa người lên xuồng/xe tại mỗi điểm
 MAX_TASKS = 3  # số sự vụ tối đa một đội nhận trong một phương án
 SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
 DETOUR = 1.4
@@ -61,6 +65,11 @@ TIERS: tuple[Priority, ...] = (Priority.P1, Priority.P2)  # thứ tự giải; t
 _ELIGIBLE = set(TIERS)
 DEFAULT_MAX_KM = 80.0  # [Mục tiêu] ngưỡng tầm với (AC-F14-06); cấu hình: CUUNAN_DISPATCH_MAX_KM
 GREEDY_VERSION = "greedy-v1"
+ARRIVAL_VERSION = "gio-toi-1"  # bước sửa theo giờ tới nơi (``arrival.py``), ghi vào ``solver_version``
+EXPLORATION = 1  # mức tìm của VROOM (0 đến 5); chỉ cần phương án khởi đầu, xem plan.md "Số đo thời gian giải"
+TIE_SCALE = (
+    1009  # một giây đi đường trong chi phí của VROOM (số nguyên tố); phần dư phá hòa, xem ``_tie_parts``
+)
 # F23: phương tiện đi theo tuyến đường bộ của bộ định tuyến. Ca nô đi mặt nước; đội đi bộ giữ ước lượng (GĐ1).
 ROUTED_MODES = frozenset({TeamMode.DUONG_BO})
 # Nhãn trên giao diện (data-model F14); câu chữ là một phần hợp đồng với bàn trực.
@@ -238,7 +247,7 @@ def _screen(
     ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới.
     ``blocked``: cặp (đội, sự vụ) không tới được vì vùng ngập (F23); có đội rảnh trong tầm với mà mọi cặp đều bị chặn
     thì ``KHONG_TOI_DUOC``. ``failed``: cặp (đội, sự vụ) mà đội đã đi và báo không tiếp cận được; đội đó nhường đội khác
-    đủ điều kiện, và chỉ được xét lại khi nới ưu tiên."""
+    đủ điều kiện, và chỉ được xét lại khi không còn đội ưu tiên nào."""
     out = _Screened([], {}, {}, {})
     for inc in queued:
         iid = inc.incident_id
@@ -444,15 +453,23 @@ def plan_dispatch(
     single = (
         frozenset(t.team_id for t in free if t.mode in ROUTED_MODES) if flood is not None else frozenset()
     )
+    jobs = sorted(s.jobs, key=lambda i: i.incident_id)  # thứ tự mã: kết quả không theo thứ tự dòng đầu vào
+    teams_by_id = sorted(free, key=lambda t: t.team_id)
+    # Cặp (đội, sự vụ) mà lệnh không đưa đội tới tận nơi: xe dừng ở mép nước, hoặc đội đã báo không tiếp cận được.
+    short = failed
+    if flood is not None:
+        short |= {pair for pair, leg in flood.legs.items() if leg.access_point_only}
+    problem = _Problem(jobs, teams_by_id, s, travel, single, short, failed)
     try:
         version = f"pyvroom-{_pkg_version('pyvroom')}"
         solver_name: Literal["vroom", "greedy"] = "vroom"
-        assignments = _with_relaxed_preferences(lambda r: _solve_vroom(s.jobs, free, r, travel, single), s)
-    except Exception:  # VROOM lỗi thì vẫn phải có phương án: rơi về greedy, có ghi log
+        assignments = _main_orders(problem, _solve_vroom)
+    except Exception:  # VROOM lỗi thì vẫn phải có phương án: khởi đầu bằng luật đội gần nhất, có ghi log
         log.exception("VROOM lỗi, dùng phương án greedy")
         version, solver_name = GREEDY_VERSION, "greedy"
-        assignments = _with_relaxed_preferences(lambda r: _assign_greedy(s.jobs, free, r, travel), s)
-    assignments, support = _support(assignments, s, free, travel, failed)
+        assignments = _main_orders(problem, _start_nearest)
+    assignments, support = _support(assignments, s, teams_by_id, travel, failed)
+    version = f"{version}+{ARRIVAL_VERSION}"
     return _plan(solver_name, version, queued, assignments, s.reasons, now, travel, flood, support)
 
 
@@ -541,42 +558,13 @@ def _routed_times(flood: FloodRouting, teams: list[Team], jobs: list[Incident]) 
     return _RoutedTimes(table, flood.label())
 
 
-def _with_relaxed_preferences(
-    solve: Callable[[dict[str, set[str]]], list[Assignment]], s: _Screened
-) -> list[Assignment]:
-    """Giải với ưu tiên (kỹ năng, đội chưa từng báo không tới được); ưu tiên không bao giờ được làm sự vụ nào mất đội (AC-F14-14: "được ưu tiên ... khi có
-    đội như vậy", không phải chờ đội đó).
-
-    Có sự vụ không được phục vụ thì giải thêm hai lần: nới ưu tiên cho riêng các sự vụ đó, và bỏ hẳn ưu tiên cho mọi
-    sự vụ. Lần nới riêng không đủ khi chính ưu tiên của sự vụ KHÁC chiếm đội duy nhất mà sự vụ thiếu đội cần (ca của
-    Tiến ở #103: ca y tế ưu tiên đội X, ca sạt lở bắt buộc X, đội Y không kỹ năng ngồi không). Giữ phương án phục vụ
-    nhiều P1 hơn, rồi P2, rồi P3; hòa thì giữ phương án còn tôn trọng ưu tiên."""
-    first = solve(s.reach)
-    candidates = [first]
-    starved = {iid: teams for iid, teams in s.qualified.items() if iid not in _served(first)}
-    if not starved and _served(first) >= set(s.reach):
-        return first
-    if starved:
-        candidates.append(solve({**s.reach, **starved}))
-    if s.qualified:
-        candidates.append(solve({**s.reach, **s.qualified}))
-    tiers = {i.incident_id: _tier(i) for i in s.jobs}
-
-    def coverage(assignments: list[Assignment]) -> tuple[int, ...]:
-        served = _served(assignments)
-        return tuple(sum(1 for iid in served if tiers.get(iid) == k) for k in range(len(TIERS)))
-
-    # max() giữ phần tử đầu khi hòa: thứ tự ứng viên là từ tôn trọng ưu tiên nhiều nhất tới ít nhất.
-    return max(candidates, key=coverage)
-
-
 def _served(assignments: list[Assignment]) -> set[str]:
     return {a.incident_id for a in assignments}
 
 
 @dataclass
 class _Leg:
-    """Phần còn lại của một đội sau các tầng đã giải."""
+    """Phần còn lại của một đội sau các lệnh đã giao."""
 
     team: Team
     at: int  # chỉ số điểm trong ma trận: vị trí đội, hoặc việc cuối đã nhận
@@ -587,131 +575,204 @@ class _Leg:
         MAX_TASKS  # F23: đội đường bộ có tuyến tránh ngập nhận một điểm (chặng nối tiếp chưa định tuyến)
     )
 
+    def seats(self) -> int:
+        return max(0, self.team.capacity - self.load)
+
     def has_room(self) -> bool:
         return self.tasks < self.limit and self.load < self.team.capacity
 
 
-def _solve_vroom(
-    jobs: list[Incident],
-    teams: list[Team],
-    reach: dict[str, set[str]],
-    travel: TravelTimes | None = None,
-    single: frozenset[str] = frozenset(),
-) -> list[Assignment]:
-    travel = travel or _travel()
-    import numpy as np
+@dataclass
+class _Problem:
+    """Đầu vào của bộ giải sau khi sàng. ``jobs`` và ``teams`` xếp theo mã."""
 
-    points: list[tuple[float, float]] = [(t.lat, t.lon) for t in teams] + [
-        (i.location.lat, i.location.lon)  # type: ignore[misc]
-        for i in jobs
+    jobs: list[Incident]
+    teams: list[Team]
+    screened: _Screened
+    travel: TravelTimes
+    single: frozenset[str]  # đội chỉ nhận một điểm
+    short: frozenset[tuple[str, str]]  # cặp (đội, sự vụ) mà lệnh không đưa đội tới tận nơi
+    failed: frozenset[tuple[str, str]]
+
+    def allowed(self, inc: Incident) -> set[str]:
+        """Đội được phép nhận sự vụ, kể cả đội ngoài nhóm ưu tiên."""
+        iid = inc.incident_id
+        return self.screened.qualified.get(iid, self.screened.reach[iid])
+
+
+# Phương án khởi đầu của một bậc: chỉ số việc của từng đội trong ``legs``.
+_Start = Callable[[_Problem, list[tuple[int, Incident]], list[_Leg], dict[TeamMode, Any]], list[list[int]]]
+
+
+def _seconds(p: _Problem) -> dict[TeamMode, list[list[int]]]:
+    """Giây giữa các điểm, theo phương tiện: đội trước, sự vụ sau. Ô không ai đọc (về căn cứ, căn cứ của đội đi phương
+    tiện khác) để 0."""
+    bases = [(t.lat, t.lon) for t in p.teams]
+    places = [(i.location.lat or 0.0, i.location.lon or 0.0) for i in p.jobs]
+    n = len(bases) + len(places)
+    out = {}
+    for mode in sorted({t.mode for t in p.teams}):
+        rows = [[0] * n for _ in range(n)]
+        for a, point in enumerate(bases + places):
+            if a >= len(bases) or p.teams[a].mode == mode:
+                rows[a][len(bases) :] = [p.travel.seconds(point, b, mode) for b in places]
+        out[mode] = rows
+    return out
+
+
+def _main_orders(p: _Problem, start: _Start) -> list[Assignment]:
+    """Lệnh chính của mọi sự vụ, theo bậc (research.md quyết định 6): P1 trên mọi đội, rồi P2 trên phần còn lại.
+
+    Khi một P1 còn thiếu chỗ thì P2 đông hơn chỗ của đội phải chờ: đội rảnh để dành hỗ trợ P1 (``_support``) trước, đội nào
+    vẫn rảnh sau đó mới nhận P2 đông người."""
+    seconds = _seconds(p)
+    legs = [
+        _Leg(team=t, at=k, limit=1 if t.team_id in p.single else MAX_TASKS) for k, t in enumerate(p.teams)
     ]
-    # dtype C "unsigned int": trên Windows numpy "uint32" mang mã kiểu 'L' và bị pybind11 từ chối
-    # ("Incompatible buffer format"). Mỗi tầng dựng _vroom.Matrix mới từ mảng này (xem _solve_tier).
-    matrices = {
-        mode: np.asarray([[travel.seconds(a, b, mode) for b in points] for a in points], dtype=np.uintc)
-        for mode in sorted({t.mode for t in teams})
-    }
-    # Sự vụ đông hơn mọi đội vẫn được xét: coi như lấp đầy một đội (đội quay lại chở tiếp). Lệnh vẫn ghi số người thật
-    # và cảnh báo vượt sức chứa (``_order``). Mức kẹp là đội lớn nhất TRONG TẦM VỚI của chính sự vụ đó: kẹp theo đội
-    # lớn nhất cả danh sách thì một đội lớn quá tầm với làm sự vụ vô nghiệm với mọi đội gần, và nó rơi oan vào "thiếu
-    # đội" trong khi đội gần đang rảnh.
-    cap = {
-        inc.incident_id: max(t.capacity for t in teams if t.team_id in reach[inc.incident_id]) for inc in jobs
-    }
-    legs = [_Leg(team=t, at=k, limit=1 if t.team_id in single else MAX_TASKS) for k, t in enumerate(teams)]
-    assignments: list[Assignment] = []
-    for tier in range(len(TIERS)):
-        # Tầng trên còn sự vụ đông hơn đội đã nhận: đội rảnh để dành hỗ trợ nó (``_support``), tầng này không có lượt hai
-        upper_short = any(a.capacity_warning for a in assignments)
-        # Lượt hai cho sự vụ đông hơn đội còn rảnh (đội lớn đã nhận việc khác): mỗi đội CHƯA có việc nào nhận một sự vụ
-        # như vậy, kèm cảnh báo nhiều chuyến, trước khi tầng dưới được xét. Không có lượt này thì P1 đông người nằm lại
-        # "thiếu đội" trong khi đội nhỏ rảnh, hay đi đón P2 (AC-F14-01).
-        for overfull in (False,) if upper_short else (False, True):
-            open_legs = [leg for leg in legs if leg.has_room() and not (overfull and leg.tasks)]
-            open_ids = {leg.team.team_id for leg in open_legs}
-            served = _served(assignments)
-            # Việc không còn đội mở nào trong tầm với thì không đưa vào: nó ở lại "thiếu đội".
-            tier_jobs = [
-                (len(teams) + j, inc)
-                for j, inc in enumerate(jobs)
-                if _tier(inc) == tier and inc.incident_id not in served and reach[inc.incident_id] & open_ids
-            ]
-            if tier_jobs and open_legs:
-                assignments += _solve_tier(tier_jobs, open_legs, matrices, cap, reach, overfull=overfull)
-    return assignments
+    points = [(len(p.teams) + j, inc) for j, inc in enumerate(p.jobs)]
+    urgent, later = ([x for x in points if _tier(x[1]) == k] for k in range(len(TIERS)))
+    orders = _solve_tier(p, urgent, legs, seconds, start)
+    if not any(a.capacity_warning for a in orders):
+        return orders + _solve_tier(p, later, legs, seconds, start)
+    orders += _solve_tier(p, later, legs, seconds, start, overfull=False)
+    _, support = _support(orders, p.screened, p.teams, p.travel, p.failed)
+    helping, served = {a.team_id for a in support}, _served(orders)
+    spare = [leg for leg in legs if not leg.tasks and leg.team.team_id not in helping]
+    waiting = [x for x in later if x[1].incident_id not in served]
+    return orders + _solve_tier(p, waiting, spare, seconds, start)
 
 
 def _solve_tier(
+    p: _Problem,
     tier_jobs: list[tuple[int, Incident]],
     legs: list[_Leg],
-    matrices: dict[TeamMode, Any],
-    cap: dict[str, int],
-    reach: dict[str, set[str]],
+    seconds: dict[TeamMode, list[list[int]]],
+    start: _Start,
     *,
-    overfull: bool = False,
+    overfull: bool = True,
 ) -> list[Assignment]:
-    """Một bài toán VROOM cho một tầng; cập nhật ``legs`` để tầng sau chỉ dùng phần còn lại. ``overfull``: mỗi đội nhận
-    một việc đông hơn sức chứa của nó, và việc đó lấp đầy đội.
+    """Giao một bậc: phương án khởi đầu, rồi sửa cho đội tới sớm hơn (``arrival.improve``). Cập nhật ``legs`` để bậc sau chỉ
+    dùng phần còn lại. ``overfull``: đội chưa có việc được nhận riêng một sự vụ đông hơn số chỗ của nó."""
+    legs = [leg for leg in legs if leg.has_room()]
+    open_ids = {leg.team.team_id for leg in legs}
+    tier_jobs = [x for x in tier_jobs if p.allowed(x[1]) & open_ids]
+    if not tier_jobs:
+        return []
+    at = [point for point, _ in tier_jobs]
+    between = {mode: [[rows[a][b] for b in at] for a in at] for mode, rows in seconds.items()}
+    needs = [Need(people=inc.people_count or 1, urgency=max(1, _priority(inc))) for _, inc in tier_jobs]
+    crews = []
+    for leg in legs:
+        tid, mode = leg.team.team_id, leg.team.mode
+        ids = [inc.incident_id for _, inc in tier_jobs]
+        crews.append(
+            Crew(
+                free_at_s=leg.free_at_s,
+                seats=leg.seats(),
+                stops=leg.limit - leg.tasks,
+                idle=overfull and not leg.tasks,
+                first=[seconds[mode][leg.at][b] for b in at],
+                between=between[mode],
+                allowed=frozenset(j for j, (_, inc) in enumerate(tier_jobs) if tid in p.allowed(inc)),
+                favoured=frozenset(j for j, iid in enumerate(ids) if tid in p.screened.reach[iid]),
+                short=frozenset(j for j, iid in enumerate(ids) if (tid, iid) in p.short),
+            )
+        )
+    orders: list[Assignment] = []
+    trips = improve(needs, crews, start(p, tier_jobs, legs, seconds))
+    for leg, trip in zip(legs, trips, strict=True):
+        for j in trip:
+            point, inc = tier_jobs[j]
+            arrival = leg.free_at_s + seconds[leg.team.mode][leg.at][point]
+            orders.append(_order(inc, leg.team, arrival / 60.0))
+            leg.at, leg.free_at_s = point, arrival + SERVICE_S
+            leg.load += needs[j].people
+            leg.tasks += 1
+    return orders
 
-    Tầm với đi vào bài toán bằng kỹ năng: việc j đòi kỹ năng {j}; đội có kỹ năng j khi căn cứ đội trong tầm với của
-    sự vụ j. Đội không có kỹ năng nào thì không nhận được việc nào."""
+
+def _solve_vroom(
+    p: _Problem,
+    tier_jobs: list[tuple[int, Incident]],
+    legs: list[_Leg],
+    seconds: dict[TeamMode, Any],
+) -> list[list[int]]:
+    """Phương án khởi đầu của một bậc: tổng thời gian đi nhỏ nhất, chỉ với đội được ưu tiên (``_Screened.reach``).
+
+    Tầm với và kỹ năng đi vào bài toán bằng kỹ năng của VROOM: việc j đòi kỹ năng {j}; đội có kỹ năng j khi được phép nhận
+    sự vụ j. Sự vụ đông hơn mọi đội còn trống được coi như lấp đầy đội lớn nhất trong số đó."""
+    import numpy as np
     import vroom
     from vroom import _vroom
 
+    reach = p.screened.reach
     problem = vroom.Input()
     for mode in sorted({leg.team.mode for leg in legs}):
-        # Mỗi bài toán một _vroom.Matrix mới: truyền lại Matrix đã dùng làm sập tiến trình (access violation).
-        problem.set_durations_matrix(profile=mode.value, matrix_input=_vroom.Matrix(matrices[mode]))
+        # dtype C "unsigned int": trên Windows numpy "uint32" mang mã kiểu 'L' và bị pybind11 từ chối ("Incompatible
+        # buffer format"). Mỗi bài toán một Matrix mới: truyền lại Matrix đã dùng làm sập tiến trình (access violation).
+        durations = np.asarray(seconds[mode], dtype=np.int64)
+        costs = durations * TIE_SCALE + _tie_parts(len(durations))
+        problem.set_durations_matrix(mode.value, _vroom.Matrix(durations.astype(np.uintc)))
+        problem.set_costs_matrix(mode.value, _vroom.Matrix(costs.astype(np.uintc)))
     for k, leg in enumerate(legs):
         problem.add_vehicle(
             vroom.Vehicle(
                 id=k,
                 start=leg.at,
                 profile=leg.team.mode.value,
-                capacity=[leg.team.capacity - leg.load],
+                capacity=[leg.seats()],
                 skills={
                     j for j, (_, inc) in enumerate(tier_jobs) if leg.team.team_id in reach[inc.incident_id]
                 },
-                max_tasks=1 if overfull else leg.limit - leg.tasks,
+                max_tasks=leg.limit - leg.tasks,
                 description=leg.team.team_id,
             )
         )
-    people: list[int] = []
     for j, (point, inc) in enumerate(tier_jobs):
-        people.append(min(inc.people_count or 1, cap[inc.incident_id]))
+        largest = max((g.seats() for g in legs if g.team.team_id in reach[inc.incident_id]), default=0)
         problem.add_job(
             vroom.Job(
                 id=j,
                 location=point,
                 default_service=SERVICE_S,
-                pickup=vroom.Amount([1 if overfull else people[j]]),
+                pickup=vroom.Amount([min(inc.people_count or 1, max(1, largest))]),
                 skills={j},
                 priority=_priority(inc),
                 description=inc.incident_id,
             )
         )
-    sol = problem.solve(exploration_level=5, nb_threads=2)
-    assignments: list[Assignment] = []
-    ends: dict[int, int] = {}
-    for row in sol.routes.itertuples(index=False):  # theo thứ tự tuyến của từng đội
+    sol = problem.solve(exploration_level=EXPLORATION, nb_threads=1)
+    trips: list[list[int]] = [[] for _ in legs]
+    for row in sol.routes.itertuples(index=False):
         row: Any = row  # namedtuple động của pandas: vehicle_id, type, arrival, id, ...
-        k = int(row.vehicle_id)
-        leg = legs[k]
-        if row.type == "end":
-            ends[k] = leg.free_at_s + int(row.arrival)
-        if row.type != "job":
-            continue
-        j = int(row.id)
-        point, inc = tier_jobs[j]
-        if leg.team.team_id not in reach[inc.incident_id]:  # lưới an toàn: kỹ năng đã cấm cặp này
-            raise RuntimeError(f"VROOM giao {inc.incident_id} cho đội ngoài tầm với {leg.team.team_id}")
-        assignments.append(_order(inc, leg.team, (leg.free_at_s + float(row.arrival)) / 60.0))
-        leg.at = point
-        leg.load = min(leg.load + people[j], leg.team.capacity)
-        leg.tasks += 1
-    for k, end_s in ends.items():
-        legs[k].free_at_s = end_s
-    return assignments
+        if row.type == "job":
+            trips[int(row.vehicle_id)].append(int(row.id))
+    return trips
+
+
+def _tie_parts(n: int) -> Any:
+    """Phần lẻ cố định của chi phí từ điểm a tới điểm b, luôn nhỏ hơn một giây đi đường. Hai phương án cùng tổng số giây thì
+    VROOM trả về lúc này lúc khác, kể cả khi chạy một luồng (F23 T044); có phần lẻ thì chúng không còn bằng nhau."""
+    import numpy as np
+
+    a, b = np.indices((n, n), dtype=np.int64)
+    return (31 * a * a + 577 * a * b + 7 * b * b + 3 * b) % TIE_SCALE
+
+
+def _start_nearest(
+    p: _Problem,
+    tier_jobs: list[tuple[int, Incident]],
+    legs: list[_Leg],
+    seconds: dict[TeamMode, Any],
+) -> list[list[int]]:
+    """Phương án khởi đầu khi VROOM hỏng: luật "đội gần nhất còn rảnh" trên các đội chưa có việc."""
+    idle = {leg.team.team_id: k for k, leg in enumerate(legs) if not leg.tasks}
+    index = {inc.incident_id: j for j, (_, inc) in enumerate(tier_jobs)}
+    trips: list[list[int]] = [[] for _ in legs]
+    teams = [leg.team for leg in legs if not leg.tasks]
+    for a in _assign_greedy([inc for _, inc in tier_jobs], teams, p.screened.reach, p.travel):
+        trips[idle[a.team_id]].append(index[a.incident_id])
+    return trips
 
 
 def _assign_greedy(

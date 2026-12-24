@@ -68,7 +68,11 @@ def nearest_team_with_room(
 @contextmanager
 def nearest_team() -> Iterator[None]:
     """Thay bộ giải định tuyến bằng "đội gần nhất còn chỗ"; tầm với và sức chứa giữ nguyên."""
-    with patch.object(solver, "_solve_vroom", nearest_team_with_room):
+
+    def orders(p: solver._Problem, _start: Any) -> list[Assignment]:
+        return nearest_team_with_room(p.jobs, p.teams, p.screened.reach, p.travel, p.single)
+
+    with patch.object(solver, "_main_orders", orders):  # cả phương án khởi đầu lẫn bước sửa theo giờ tới nơi
         yield
 
 

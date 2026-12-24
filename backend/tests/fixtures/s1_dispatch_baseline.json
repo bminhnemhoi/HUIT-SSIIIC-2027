@@ -1,5 +1,5 @@
 {
- "about": "S1 sau phát lại bằng bộ quy tắc (dữ liệu tổng hợp). Đầu vào đóng băng từ nhánh feat/goong-geo (#16). Đầu ra sinh lại ngày 18/12/2026 khi gộp #16, bằng backend/src/cuunan/dispatch/solver.py của feat/khung-du-an tại f93f1bf (trước khi gộp, chưa có ma trận Goong): bộ giải theo tầng của F14 đã đổi kế hoạch so với lúc #16 đóng băng ở f79e2cc. Kiểm thử chứng minh gộp Goong không đổi kế hoạch mặc định.",
+ "about": "S1 sau phát lại bằng bộ quy tắc (dữ liệu tổng hợp). Đầu vào đóng băng từ nhánh feat/goong-geo (#16). Đầu ra sinh lại ngày 18/12/2026 khi gộp #16, bằng backend/src/cuunan/dispatch/solver.py của feat/khung-du-an tại f93f1bf (trước khi gộp, chưa có ma trận Goong): bộ giải theo tầng của F14 đã đổi kế hoạch so với lúc #16 đóng băng ở f79e2cc. Kiểm thử chứng minh gộp Goong không đổi kế hoạch mặc định. Ngày 24/12/2026: hai phương án all và triaged sinh lại vì bộ giải đổi mục tiêu từ tổng thời gian đi đường sang giờ tới nơi (specs/014-dispatch-proposal/research.md quyết định 6); greedy_all giữ nguyên.",
  "now": "2025-11-21T05:20:51+07:00",
  "incidents": [
   {
@@ -670,53 +670,17 @@
  "plans": {
   "all": {
    "solver": "vroom",
-   "solver_version": "pyvroom-1.15.2",
+   "solver_version": "pyvroom-1.15.2+gio-toi-1",
    "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
    "assignments": [
     [
-     "S1-0003",
-     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
-     "ca_no",
-     5.0
-    ],
-    [
-     "S1-0054",
-     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
-     "ca_no",
-     20.0
-    ],
-    [
-     "S1-0037",
-     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
-     "ca_no",
-     35.0
-    ],
-    [
-     "S1-0019",
-     "61fd44f6-b986-44cb-ab14-31249df98718",
-     "ca_no",
-     88.8
-    ],
-    [
-     "S1-0029",
-     "61fd44f6-b986-44cb-ab14-31249df98718",
-     "ca_no",
-     103.8
-    ],
-    [
-     "S1-0004",
-     "61fd44f6-b986-44cb-ab14-31249df98718",
-     "ca_no",
-     118.8
-    ],
-    [
-     "S1-0043",
+     "S1-0006",
      "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
      "ca_no",
      9.7
     ],
     [
-     "S1-0006",
+     "S1-0043",
      "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
      "ca_no",
      24.7
@@ -728,177 +692,22 @@
      39.7
     ],
     [
-     "S1-0033",
-     "9e558b5d-047d-4d93-bdbb-844204233b3a",
-     "ca_no",
-     2.7
-    ],
-    [
-     "S1-0007",
-     "9e558b5d-047d-4d93-bdbb-844204233b3a",
-     "ca_no",
-     17.7
-    ],
-    [
-     "S1-0001",
-     "9e558b5d-047d-4d93-bdbb-844204233b3a",
-     "ca_no",
-     158.2
-    ],
-    [
-     "S1-0005",
-     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
-     "duong_bo",
-     139.6
-    ],
-    [
-     "S1-0073",
-     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
-     "duong_bo",
-     154.6
-    ],
-    [
-     "S1-0022",
-     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
-     "duong_bo",
-     216.0
-    ],
-    [
-     "S1-0008",
-     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
-     "duong_bo",
-     39.4
-    ],
-    [
-     "S1-0028",
-     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
-     "duong_bo",
-     67.8
-    ],
-    [
-     "S1-0002",
-     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
-     "duong_bo",
-     82.8
-    ],
-    [
-     "S1-0024",
-     "e3a8212b-9556-4809-93a7-46ef9f127842",
-     "ca_no",
-     15.6
-    ],
-    [
-     "S1-0018",
-     "e3a8212b-9556-4809-93a7-46ef9f127842",
-     "ca_no",
-     30.6
-    ],
-    [
-     "S1-0061",
-     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
-     "duong_bo",
-     1.0
-    ],
-    [
-     "S1-0014",
-     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
-     "duong_bo",
-     138.8
-    ],
-    [
-     "S1-0072",
-     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
-     "duong_bo",
-     252.9
-    ]
-   ],
-   "unassigned": [
-    "S1-0009",
-    "S1-0021",
-    "S1-0036",
-    "S1-0045",
-    "S1-0048",
-    "S1-0057",
-    "S1-0065",
-    "S1-0070"
-   ]
-  },
-  "triaged": {
-   "solver": "vroom",
-   "solver_version": "pyvroom-1.15.2",
-   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
-   "assignments": [
-    [
-     "S1-0037",
-     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
-     "ca_no",
-     5.0
-    ],
-    [
-     "S1-0003",
-     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
-     "ca_no",
-     20.0
-    ],
-    [
-     "S1-0054",
-     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
-     "ca_no",
-     35.0
-    ],
-    [
-     "S1-0029",
+     "S1-0004",
      "61fd44f6-b986-44cb-ab14-31249df98718",
      "ca_no",
      88.8
     ],
     [
-     "S1-0019",
+     "S1-0029",
      "61fd44f6-b986-44cb-ab14-31249df98718",
      "ca_no",
      103.8
     ],
     [
-     "S1-0004",
+     "S1-0019",
      "61fd44f6-b986-44cb-ab14-31249df98718",
      "ca_no",
      118.8
-    ],
-    [
-     "S1-0020",
-     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
-     "ca_no",
-     9.7
-    ],
-    [
-     "S1-0006",
-     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
-     "ca_no",
-     24.7
-    ],
-    [
-     "S1-0043",
-     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
-     "ca_no",
-     39.7
-    ],
-    [
-     "S1-0033",
-     "9e558b5d-047d-4d93-bdbb-844204233b3a",
-     "ca_no",
-     2.7
-    ],
-    [
-     "S1-0007",
-     "9e558b5d-047d-4d93-bdbb-844204233b3a",
-     "ca_no",
-     17.7
-    ],
-    [
-     "S1-0001",
-     "9e558b5d-047d-4d93-bdbb-844204233b3a",
-     "ca_no",
-     158.2
     ],
     [
      "S1-0014",
@@ -919,34 +728,58 @@
      231.7
     ],
     [
+     "S1-0054",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     5.0
+    ],
+    [
+     "S1-0003",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     20.0
+    ],
+    [
+     "S1-0037",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     35.0
+    ],
+    [
      "S1-0008",
      "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
      "duong_bo",
      39.4
     ],
     [
-     "S1-0028",
+     "S1-0002",
      "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
      "duong_bo",
      67.8
     ],
     [
-     "S1-0002",
+     "S1-0028",
      "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
      "duong_bo",
      82.8
     ],
     [
-     "S1-0024",
-     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "S1-0007",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
      "ca_no",
-     15.6
+     2.7
     ],
     [
-     "S1-0018",
-     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "S1-0033",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
      "ca_no",
-     30.6
+     17.7
+    ],
+    [
+     "S1-0001",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     158.2
     ],
     [
      "S1-0061",
@@ -959,6 +792,173 @@
      "bb329c06-cf1e-49e6-89ea-dd0680e46275",
      "duong_bo",
      107.4
+    ],
+    [
+     "S1-0072",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     279.2
+    ],
+    [
+     "S1-0018",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     15.6
+    ],
+    [
+     "S1-0024",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     30.6
+    ]
+   ],
+   "unassigned": [
+    "S1-0009",
+    "S1-0021",
+    "S1-0036",
+    "S1-0045",
+    "S1-0048",
+    "S1-0057",
+    "S1-0065",
+    "S1-0070"
+   ]
+  },
+  "triaged": {
+   "solver": "vroom",
+   "solver_version": "pyvroom-1.15.2+gio-toi-1",
+   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
+   "assignments": [
+    [
+     "S1-0006",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     9.7
+    ],
+    [
+     "S1-0043",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     24.7
+    ],
+    [
+     "S1-0020",
+     "04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1",
+     "ca_no",
+     39.7
+    ],
+    [
+     "S1-0004",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     88.8
+    ],
+    [
+     "S1-0029",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     103.8
+    ],
+    [
+     "S1-0019",
+     "61fd44f6-b986-44cb-ab14-31249df98718",
+     "ca_no",
+     118.8
+    ],
+    [
+     "S1-0014",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     82.0
+    ],
+    [
+     "S1-0073",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     170.3
+    ],
+    [
+     "S1-0022",
+     "6dde5688-3102-4ad6-90a9-72d91fe7d1e5",
+     "duong_bo",
+     231.7
+    ],
+    [
+     "S1-0054",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     5.0
+    ],
+    [
+     "S1-0003",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     20.0
+    ],
+    [
+     "S1-0037",
+     "6f8a4c1b-5d14-4bae-a8cd-cc7c71d5cdad",
+     "ca_no",
+     35.0
+    ],
+    [
+     "S1-0008",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     39.4
+    ],
+    [
+     "S1-0002",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     67.8
+    ],
+    [
+     "S1-0028",
+     "74afeca4-5dc6-4b6a-b6d3-b647a37ebf14",
+     "duong_bo",
+     82.8
+    ],
+    [
+     "S1-0007",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     2.7
+    ],
+    [
+     "S1-0033",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     17.7
+    ],
+    [
+     "S1-0001",
+     "9e558b5d-047d-4d93-bdbb-844204233b3a",
+     "ca_no",
+     158.2
+    ],
+    [
+     "S1-0061",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     1.0
+    ],
+    [
+     "S1-0005",
+     "bb329c06-cf1e-49e6-89ea-dd0680e46275",
+     "duong_bo",
+     107.4
+    ],
+    [
+     "S1-0018",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     15.6
+    ],
+    [
+     "S1-0024",
+     "e3a8212b-9556-4809-93a7-46ef9f127842",
+     "ca_no",
+     30.6
     ],
     [
      "S1-0036",
