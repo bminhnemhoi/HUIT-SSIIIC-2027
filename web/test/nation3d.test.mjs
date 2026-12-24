@@ -5,6 +5,7 @@ import { communeAt, levelOf, provincesOf, search } from "../src/components/natio
 import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { houseOnRay } from "../src/components/nation3d/pick.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
+import { calmRoof } from "../src/components/nation3d/roof-tone.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
 import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
 import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
@@ -43,6 +44,21 @@ test("ô ảnh có mây đổi sang ô đã vá ở mọi mức, ô khác giữ 
   assert.equal(at(18, 403, 801), "/vn3d/anh-va/18/403/801");
   assert.equal(at(18, 404, 801), "esri/18/404/801");
   assert.equal(at(16, 101, 200), "esri/16/101/200");
+});
+
+test("mái: đỏ tươi thành đỏ gạch, ngói và tôn xanh giữ nguyên, sắc gần nhau ra màu gần nhau", () => {
+  for (const hot of [[230, 30, 40], [235, 60, 95]]) {
+    const [r, g, b] = calmRoof(hot);
+    assert.ok(r > g && g > b, "ra sắc gạch, không ra hồng");
+    assert.ok(1 - b / r < 0.55 && r < hot[0] * 0.8);
+  }
+  for (const same of [[190, 100, 70], [150, 88, 66], [20, 90, 220], [90, 160, 190], [0, 0, 0]]) assert.deepEqual(calmRoof(same), same);
+  // Đi quanh vòng sắc, từ tím qua đỏ, ngói tới vàng rồi sang xanh: mỗi bước nhỏ chỉ đổi màu một ít.
+  const ring = (t) => [0, 8, 4].map((n) => { const k = (n + t * 12) % 12; return 220 * (0.5 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+  for (let i = 0; i < 1000; i++) {
+    const [a, b] = [calmRoof(ring(i / 1000)), calmRoof(ring((i + 1) / 1000))];
+    assert.ok(Math.max(...a.map((v, j) => Math.abs(v - b[j]))) < 6, `nhảy màu ở ${i}`);
+  }
 });
 
 test("mức nhìn theo độ phóng, và xã dưới tâm nhìn", () => {

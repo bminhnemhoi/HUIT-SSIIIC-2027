@@ -16,6 +16,7 @@ import { createGroundMap } from "./ground-map";
 import { createNearLayer } from "./near-layer";
 import { HOUSE_FRAG, HOUSE_LEAN_FRAG, HOUSE_LEAN_VERT, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
 import { houseOnRay } from "./pick";
+import { calmRoof } from "./roof-tone";
 import { farTowerMaterial, farTowers } from "./towers";
 import { drawnSign } from "./terrain-pairs";
 
@@ -298,7 +299,7 @@ export function createNationLayer(
       const mean = sum.map((w) => w / seen);
       const lum = mean[0] * 0.3 + mean[1] * 0.59 + mean[2] * 0.11;
       // Ảnh chụp đã có nắng và khí quyển: tăng nhẹ độ tươi để mái còn đúng sắc sau khi tô sáng lại.
-      for (const [j, v] of mean.entries()) out[o * 4 + j] = Math.min(Math.max(lum + (v - lum) * 1.25, 0) * 0.98, 235);
+      for (const [j, v] of calmRoof(mean.map((w) => Math.max(lum + (w - lum) * 1.25, 0))).entries()) out[o * 4 + j] = Math.min(v * 0.98, 235);
     }
     a.needsUpdate = true;
     t.paintTowers?.();
