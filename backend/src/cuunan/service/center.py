@@ -841,6 +841,7 @@ class CommandCenter:
         """
         from cuunan.checkin.service import CheckInService
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
+        from cuunan.interop.service import InteropService
         from cuunan.service.households import HouseholdService
         from cuunan.service.silence import SilenceLayer
 
@@ -977,6 +978,7 @@ class CommandCenter:
         # F32: đợt điểm danh; bộ nối kênh đã đăng ký là cấu hình nên được giữ qua lần làm mới dữ liệu demo
         old_checkin = getattr(self, "checkin", None)
         self.checkin = CheckInService(self, old_checkin.connectors if old_checkin is not None else None)
+        self.interop = InteropService(self)  # F36: thẻ gửi bàn 113 mô phỏng
         self.durable.attach()
         self.intake_graph = build_intake_graph(self, self.checkpointer)
         self.review_graph = build_review_graph(self, self.checkpointer)
@@ -3871,6 +3873,8 @@ class CommandCenter:
             asked = PolicyDecision(Verdict.HOI_NGUOI, tuple(item.rules))
             self._deliver(msg, inc.incident_id, asked, extra)
             return {"template_id": msg.template_id}, None
+        if action.action == "GUI_DOI_TAC":  # F36: duyệt chỉ ghi thẻ là đã duyệt; ``interop.pump`` gửi sau
+            return self.interop.approved(item, approver), None
         raise ValueError(f"chưa có cách chạy hành động {action.action} từ hàng chờ")
 
     def pending_result(self, action_id: str, actor: Actor) -> tuple[str, str]:
@@ -6564,6 +6568,7 @@ class CommandCenter:
         # F32: gửi tin điểm danh đang chờ, chạy câu trả lời giả tới giờ, đóng đợt quá hạn. Ngoài khóa: câu trả lời giả đi
         # qua cổng tiếp nhận như tin thật, và cổng không được chạy khi bên gọi còn giữ khóa kho.
         self.checkin.tick(self.now())
+        self.interop.pump()  # F36: gửi thẻ đã duyệt tới bàn 113 mô phỏng, hỏi trạng thái; cũng ngoài khóa
         if not self._cards_have_a_sender:  # kênh thật chờ mạng ở luồng riêng, không làm trễ lượt canh P1 sau
             self.deliver_cards()  # F15 T024: thử lại các thẻ kênh của đội chưa nhận
         return alerts

@@ -61,9 +61,9 @@ Theo Nghị định 200/2025/NĐ-CP, Chủ tịch UBND xã là Trưởng Ban Ch�
 
 ### 3. Đã có 112 và 113, sản phẩm này đứng ở đâu?
 
-[Tên dự án] bổ sung, không thay thế 112 hay 113; người dân vẫn gọi tổng đài như bình thường. Tổng đài là kênh nhận cuộc gọi; sản phẩm là công cụ của bàn trực xã để gom, gộp, kiểm chứng và theo dõi tin đến từ nhiều nơi, rồi đưa lên cấp trên bằng sitrep và tệp CAP 1.2 mà chỉ người chỉ huy xuất được. Kết nối trực tiếp với 112/113 (F36) đã có đặc tả nhưng chưa làm việc nào; phải chờ phía tổng đài công bố chuẩn kết nối.
+[Tên dự án] bổ sung, không thay thế 112 hay 113; người dân vẫn gọi tổng đài như bình thường. Tổng đài là kênh nhận cuộc gọi; sản phẩm là công cụ của bàn trực xã để gom, gộp, kiểm chứng và theo dõi tin đến từ nhiều nơi, rồi đưa lên cấp trên bằng sitrep và tệp CAP 1.2 mà chỉ người chỉ huy xuất được. Chưa có kết nối nào tới 112 hay 113 thật (F36); phải chờ phía tổng đài công bố chuẩn kết nối. Phần đã chạy là một bàn 113 mô phỏng ngay trong máy: cán bộ trực xem trước đúng bảy trường sẽ gửi, người chỉ huy duyệt thì thẻ mới đi, bàn mô phỏng trả mã và trạng thái ghi rõ "mô phỏng", và mọi câu đều nhắc vẫn phải gọi 113. Chỉ việc an ninh; cháy, sập nhà thì hệ thống bảo gọi 114, cấp cứu gọi 115.
 
-**Bằng chứng:** `docs/kien-truc/README.md` mục 1 (đoạn "Những gì hệ thống không làm"); `docs/POLICY.md` (POL-006); `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only`; `specs/036-interop-112-113/spec.md` và `tasks.md` (chưa việc nào đánh dấu xong); `docs/tong-the/07-cau-hoi-mo.md` (Q5).
+**Bằng chứng:** `docs/kien-truc/README.md` mục 1 (đoạn "Những gì hệ thống không làm"); `docs/POLICY.md` (POL-006); `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only`; `specs/036-interop-112-113/spec.md` mục "Bản chạy 24/12/2026"; `backend/tests/interop/`; diễn lại bằng `uv run python -m cuunan.interop`; `docs/tong-the/07-cau-hoi-mo.md` (Q5).
 
 ### 4. Khác gì bản đồ SOS của Zalo hay thongtincuuho.org?
 

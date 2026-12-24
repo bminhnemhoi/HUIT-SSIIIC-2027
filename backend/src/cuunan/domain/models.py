@@ -729,7 +729,7 @@ class CitizenMessage(Strict):
 _RAW_PHONE = re.compile(r"(?<!\d)(?:\+?84|0)(?:[\s.\-]?\d){9}(?!\d)")
 # Hành động gắn với một sự vụ cụ thể: thiếu incident_id thì cổng chính sách không biết đang xét cái gì. Giao nhiệm vụ
 # còn được xét cho cả phương án trước khi đồ thị điều động chạy tiếp (``decide_plan``), khi đó mang ``plan_id``.
-_INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI"})
+_INCIDENT_ACTIONS = frozenset({"DOI_MUC_UU_TIEN", "DAT_TRANG_THAI", "GUI_DOI_TAC"})
 # Khóa ngữ cảnh bắt buộc theo loại hành động (F18 T034, AC-F18-11): thiếu khóa thì luật không có gì để xét và dễ "mở"
 # (ví dụ POL-006 coi thiếu audience là bản nháp nội bộ). Giá trị None vẫn tính là có khóa.
 _CONTEXT_KEYS: dict[str, tuple[str, ...]] = {
@@ -737,6 +737,7 @@ _CONTEXT_KEYS: dict[str, tuple[str, ...]] = {
     "DAT_TRANG_THAI": ("to",),
     "GOI_LLM_DAM_MAY": ("text",),
     "XUAT_BAO_CAO": ("audience",),
+    "GUI_DOI_TAC": ("handoff_id", "adapter_kind", "doc_status"),  # F36: thẻ gửi bàn 113 mô phỏng
 }
 
 
@@ -754,6 +755,7 @@ class ProposedAction(Strict):
         "BAT_LAI_TU_DONG_HOA",
         "DOI_CHE_DO",
         "GOI_DICH_VU_BAN_DO",
+        "GUI_DOI_TAC",
     ]
     actor_kind: ActorKind
     actor_id: str

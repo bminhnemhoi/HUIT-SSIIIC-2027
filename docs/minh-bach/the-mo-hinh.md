@@ -17,10 +17,10 @@ Hệ thống **Kairos** là kiến trúc lai có máy trạng thái tất địn
 3. **Mô hình ngôn ngữ đám mây (tùy chọn, chỉ ở ONLINE, tắt trong demo)**: hỗ trợ chuyển cấp các ca khó có độ tin cậy thấp khi quản trị bật chế độ ONLINE; mọi văn bản gửi ra ngoài phải qua bước che SĐT (`redact_phones`), che tên người (`mask_for_external`) và luật chặn `POL-003`.
 4. **Công thức xếp mức đa tiêu chí & sàn P1 (`cuunan.triage`)**: quy tắc tính mạng (sàn P1) + công thức điểm đa tiêu chí tất định + ngưỡng từ chối (`CHO_NGUOI_DUYET`). Chỉ con người được hạ mức P1 (AG4).
 5. **Bộ giải điều động (`cuunan.dispatch`, VROOM / `pyvroom`)**: tối ưu gán đội cứu hộ và tuyến tiếp cận; đầu ra luôn ở trạng thái `DE_XUAT` chờ người chỉ huy duyệt qua `interrupt()`.
-6. **Bộ luật chính sách (`cuunan.policy`)**: kiểm soát tác dụng phụ và ghi vết vào nhật ký quyết định băm nối chuỗi SHA-256. Đang chạy 14 luật, chi tiết ở `docs/POLICY.md`:
+6. **Bộ luật chính sách (`cuunan.policy`)**: kiểm soát tác dụng phụ và ghi vết vào nhật ký quyết định băm nối chuỗi SHA-256. Đang chạy 15 luật, chi tiết ở `docs/POLICY.md`:
    - POL-001 hạ mức P1; POL-002 tin gửi người dân; POL-003 gọi mô hình đám mây; POL-004 giao nhiệm vụ; POL-005 bác bỏ sự vụ;
    - POL-006 gửi báo cáo ra ngoài; POL-007 gọi dịch vụ bản đồ; POL-008 đặt "đã xác minh"; POL-009 hứa giờ đến; POL-010 định tuyến sự vụ chưa kiểm chứng;
-   - POL-011 làm mới dữ liệu demo; POL-012 tin điểm danh; POL-013 đổi chế độ vận hành; POL-024 bật lại tự động hóa.
+   - POL-011 làm mới dữ liệu demo; POL-012 tin điểm danh; POL-013 đổi chế độ vận hành; POL-019 gửi thẻ việc an ninh tới bàn 113 mô phỏng; POL-024 bật lại tự động hóa.
 7. **Bộ phận tùy chọn khác, mặc định tắt và tắt trong demo**: mô tả ảnh (`CUUNAN_VISION_PROVIDER`), phiên âm tin thoại (`CUUNAN_ASR_ENGINE`), so khớp theo nghĩa để gắn cờ trùng (`CUUNAN_DEDUP_EMBED_PROVIDER`). Cả ba chỉ gọi mô hình trên chính máy này.
 
 ---

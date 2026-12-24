@@ -127,6 +127,7 @@ Vai A duyệt kết quả rà ngày 23/12/2026. Kết luận, ba khoảng trốn
 | POL-006 | Luật 134 Điều 27 khoản 2 | bản tin ra ngoài do người chỉ huy ký |
 | POL-008, POL-010 | Luật 134 Điều 14 khoản 1 điểm a | kiểm chứng trước khi điều động là biện pháp quản lý rủi ro |
 | POL-011, POL-013 | Luật 134 Điều 14 khoản 2 điểm a | vận hành đúng mục đích và phạm vi đã phân loại |
+| POL-019 (thêm ngày 24/12/2026, sau lần rà trên; Vai A chưa rà) | Luật 134 Điều 4 khoản 2; Luật 91 Điều 37 khoản 2 điểm a | người chỉ huy duyệt từng thẻ; hiện chỉ gửi tới bàn 113 mô phỏng trong máy |
 
 ## Hệ quả cho các tài liệu khác
 

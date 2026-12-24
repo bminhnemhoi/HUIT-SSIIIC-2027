@@ -158,6 +158,7 @@ class SessionKeeper:
         keep("silence_checks", str, lambda: si._checks, si._checks.update)
         # F32: đợt, danh sách nhận tin, hàng đợi tin (tắt ngang thì gửi tiếp đúng tin còn chờ), câu trả lời, liên kết
         self._c.checkin.attach(keep)
+        self._c.interop.attach(keep)
 
     def _session(self) -> dict[str, Any]:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""

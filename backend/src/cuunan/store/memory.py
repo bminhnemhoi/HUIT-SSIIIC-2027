@@ -74,6 +74,8 @@ class MemoryStore:
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
     # F32: đợt điểm danh theo mã đợt (CheckInRound). Ở kho để bộ nạp ngữ cảnh của POL-012 đọc người duyệt từ đây.
     checkin_rounds: dict[str, Any] = field(default_factory=dict)
+    # F36: thẻ gửi bàn 113 mô phỏng (PartnerHandoff). Ở kho để bộ nạp ngữ cảnh của POL-019 đọc nội dung và người duyệt.
+    partner_handoffs: dict[str, Any] = field(default_factory=dict)
     cards: dict[str, TaskCard] = field(default_factory=dict)
     active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
@@ -176,6 +178,7 @@ class MemoryStore:
                 self.plans,
                 self.routes,
                 self.pending,
+                self.partner_handoffs,
                 self.needs_review,
                 self.reports,
                 self.cards,
