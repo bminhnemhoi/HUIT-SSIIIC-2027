@@ -1,6 +1,7 @@
-"""Kiểm vach-2.pmtiles: python check_vach.py [phần thứ mấy] [tổng số phần]   (không có gì sai thì mã thoát 0; chia phần để chạy song song)
+"""Kiểm vach-3.pmtiles: python check_vach.py [phần thứ mấy] [tổng số phần]   (không có gì sai thì mã thoát 0; chia phần để chạy song song)
 
-Từng ô z14: ngoài vùng của da_voi.py độ cao phải trùng số đo terrain.pmtiles; trong vùng thì đỉnh núi, nhà và mặt đường giữ nguyên.
+Từng ô z14: ngoài vùng của da_voi.py độ cao phải trùng số đo terrain.pmtiles; trong vùng thì đỉnh núi, nhà và mặt đường giữ nguyên,
+và phần 20% cao nhất của mỗi ngọn không được phẳng hơn số đo.
 """
 import io
 import sys
@@ -14,7 +15,7 @@ from pmtiles.reader import MmapSource, all_tiles
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy.ndimage import maximum_filter
-from vach import PX, Base, Z, house_spots, reader, smooth_source
+from vach import PX, Base, Z, crowns, house_spots, reader, smooth_source
 
 STEP = 1 / 8  # bước ghi độ cao của tệp (m)
 
@@ -23,8 +24,8 @@ def main(part, parts):
     zone = gpd.read_parquet(SRC / "da-voi" / "vung-2.parquet").to_crs(3857).geometry.union_all()
     shapely.prepare(zone)
     base, homes = Base(reader("terrain")), reader("houses")
-    far, tops, houses, tiles, block, spots = 0.0, [], [], 0, None, None
-    with (OUT / "vach-2.pmtiles").open("rb") as f:
+    far, tops, houses, hills, tiles, block, spots = 0.0, [], [], [], 0, None, None
+    with (OUT / "vach-3.pmtiles").open("rb") as f:
         for (z, x, y), data in all_tiles(MmapSource(f)):
             if z != Z or (x >> 3) % parts != part:
                 continue
@@ -43,6 +44,10 @@ def main(part, parts):
             peak = (src == maximum_filter(src, 47)) & (inside > 0) & (src - src.min() > 60)
             peak[[0, -1]] = peak[:, [0, -1]] = False
             tops.append((v - src)[peak])
+            real = PX * np.cos(np.radians(lonlat(west, north)[1]))
+            # Cột cuối: tỉ lệ phẳng của chính ngọn đó trong terrain.pmtiles, vì ở mép vùng tệp phải trùng với nó.
+            h, flat = crowns(v, src, inside, real)[0], crowns(plain, src, inside, real)[0]
+            hills.append(np.c_[h, flat[:, 4] / flat[:, 3]])
             if (x >> 3, y >> 3) != block:
                 block = (x >> 3, y >> 3)
                 spots = house_spots(homes, *block).astype(int)
@@ -54,7 +59,11 @@ def main(part, parts):
     print(f"{tiles} ô z14; ngoài vùng lệch nhiều nhất {far:.2f} m")
     print(f"{len(tops)} đỉnh: lệch trung vị {np.median(tops):+.2f} m, 1%..99% {np.percentile(tops, 1):+.1f}..{np.percentile(tops, 99):+.1f} m")
     print(f"{len(houses)} nhà trong vùng: lệch 50% {np.median(houses):.2f} m, 99% {np.percentile(houses, 99):.2f} m, lớn nhất {houses.max():.2f} m")
-    if far > STEP or abs(np.median(tops)) > 1 or np.percentile(houses, 99) > 1:
+    h = np.concatenate(hills)
+    was, now = h[:, 1].sum() / h[:, 0].sum(), h[:, 4].sum() / h[:, 3].sum()
+    flatter = (h[:, 4] / h[:, 3] > np.maximum(h[:, 1] / h[:, 0], h[:, 6]) + 0.02).mean()
+    print(f"{len(h)} ngọn: phẳng dưới 10 độ trong 20% cao nhất {was:.1%} -> {now:.1%}, {flatter:.1%} số ngọn phẳng thêm quá 2 điểm; lưng chừng dốc trung vị {np.median(h[:, 2]):.0f} -> {np.median(h[:, 5]):.0f} độ")
+    if now > was or flatter > 0.01 or far > STEP or abs(np.median(tops)) > 1 or np.percentile(houses, 99) > 1:
         sys.exit("CHƯA ĐẠT")
 
 

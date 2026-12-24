@@ -208,7 +208,7 @@ export function NationView() {
         ml.addProtocol(SEA_PROTOCOL, sea.load);
         const waves = lite ? null : createSeaLayer(ml, seaTiles, still);
         const terrain = new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`);
-        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach-2.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
+        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach-3.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
         const style = withSea(nationStyle(list.communes, provincesOf(list.communes), base, sightList));
         const m = new ml.Map({
           container: box.current,
