@@ -19,6 +19,20 @@ Mọi điểm dưới `/api/interop/*` của `cuunan-api`, đòi danh tính và 
 
 Sự kiện cho bàn trực qua luồng sự kiện hiện có: `handoff.state`, `handoff.status` (chỉ mã, không thân thẻ).
 
+**Bản chạy 24/12/2026** (`backend/src/cuunan/api/routes_interop.py`). Mọi điểm cần vai cán bộ trực hoặc người chỉ huy, trừ dòng cuối:
+
+| Điểm | Kết quả |
+|---|---|
+| `GET /api/interop/handoff-targets` | Một nơi nhận, `kinds` (`code`, `label_vi`, `can_send`, `call`), `field_names`, `simulated` |
+| `POST /api/interop/handoffs/preview` | Thân `{incident_id, kind, adapter?}` → `can_send`, `fields` (`name`, `label_vi`, `value_vi`), `body`, `hidden_fields`; không gửi được thì `refusal_vi` và `call` (113, 114, 115) |
+| `POST /api/interop/handoffs` | Cùng thân. 202 thẻ mới ở `cho_duyet` kèm `action_id`; 200 thẻ cùng nội dung đã có; 409 kèm `call` khi việc không thuộc 113; 403 khi xin kết nối thật |
+| `POST /api/policy/pending/{action_id}/decision` | Điểm duyệt sẵn có của F18, chỉ người chỉ huy. 409 khi dữ liệu sự vụ đã đổi hoặc sự vụ đã đóng |
+| `GET /api/interop/handoffs?incident_id=`, `GET /api/interop/handoffs/{handoff_id}` | Thẻ, `state`, `state_vi`, `call_hint_vi`, `acceptance_code`, `statuses` (`status_vi`, `at`, `source_vi`), `data_drift`, `simulated` |
+| `GET /api/interop/desk` | Chế độ của bàn mô phỏng và đúng những thẻ nó đã nhận |
+| `PUT /api/interop/desk` | Thân `{mode}`; người chỉ huy hoặc quản trị, chỉ khi diễn tập |
+
+Không có `/handoffs/{id}/approve` và `/reject`.
+
 ## 2. Báo cáo, CAP đã ký, gói, bản tổng quan
 
 | Điểm | Thao tác | Kết quả |

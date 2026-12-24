@@ -195,9 +195,8 @@ class InteropService:
             self._cards[card.handoff_id] = card
             action = self._action(incident_id, card.handoff_id, actor, adapter)
             decision = c.policy.check(action)
-            if (
-                decision.verdict != Verdict.HOI_NGUOI
-            ):  # CHAN; chưa có người duyệt thì luật không bao giờ cho qua
+            # Còn lại chỉ là CHAN: chưa có người duyệt thì luật không bao giờ cho qua
+            if decision.verdict != Verdict.HOI_NGUOI:
                 del self._cards[card.handoff_id]
                 raise PolicyViolationError(decision)
             if waiting is not None:
@@ -347,7 +346,7 @@ class InteropService:
     def _not_sent(self, handoff_id: str, error: DeskError) -> None:
         with self._c.store.lock:
             card, now = self._cards.get(handoff_id), self._c.now()
-            if card is None:
+            if card is None or card.state != "da_duyet":  # vừa bị thay bằng bản mới hơn trong lúc đang gọi
                 return
             final = (
                 not error.retry

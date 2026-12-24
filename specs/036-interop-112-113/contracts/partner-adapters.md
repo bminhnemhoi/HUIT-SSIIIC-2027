@@ -92,7 +92,16 @@ cuunan-interop sim --partner tong_dai_113|tong_dai_112|vndms|ioc_tinh [--port 83
   kiểm thử.
 - Mọi trả lời có tiêu đề `X-Cuunan-Simulated: true`.
 
+**Bản chạy 24/12/2026** (`backend/src/cuunan/interop/sim.py`): một bàn 113 mô phỏng trong tiến trình sau giao diện `PartnerDesk` (`deliver`,
+`statuses`), không máy chủ, không cổng mạng. Mã `MP-113-000001` trở đi, các mốc trạng thái 30, 120, 300 giây như trên. Trạng thái do bên gửi hỏi, bàn
+kia không gọi về. Kiểu hỏng: `het_gio` (= `delay`), `tu_choi` (= `reject`), `trung` (= `duplicate`), `mat_ket_noi` (= `down`), `sai_khuon` (= `malformed`),
+đổi bằng `PUT /api/interop/desk`. Thử lại lùi dần như mục 2.
+
 ## 6. Luật gửi đối tác POL-019 (`GUI_DOI_TAC`)
+
+**Bản chạy 24/12/2026** (`backend/src/cuunan/policy/rules/pol_019_gui_doi_tac.py`, docs/POLICY.md): có các dòng 2, 8, 9, 11, 12, 14 của bảng dưới, cộng ba
+điều kiện mới: chỉ bàn mô phỏng (xin kết nối thật thì `CHAN`), chỉ việc an ninh, không còn số điện thoại hay thư điện tử trong chữ. Danh sách trường
+nằm trong luật thay cho hồ sơ đối tác. Các dòng về hồ sơ, thỏa thuận, vùng, kênh lấy theo yêu cầu và CAP chưa có.
 
 Số POL-019 do sổ cấp mã ngày 10/12 của F18 cấp cho `GUI_DOI_TAC` (F36, T081). Luật là hàm thuần theo khuôn của F18: không đọc đồng hồ,
 không gọi kho; mọi giá trị luật dựa vào do bộ nạp ngữ cảnh đặt từ kho rồi ghi đè lên khóa bên gọi gửi (F18 FR-016, data-model mục 1.2).

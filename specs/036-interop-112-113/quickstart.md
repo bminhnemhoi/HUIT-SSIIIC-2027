@@ -10,6 +10,14 @@ hợp, số liên lạc chỉ trong dải `0900000xxx`. Trên Windows đặt `PY
 duyệt của F17, cổng tiếp nhận `accept()` của F05, checkpointer của F03, bảng quyền của F26, bản tổng quan của F33 và `REAL_ADAPTER_VARS` của
 F35.
 
+**Phần chạy được từ 24/12/2026** (bản cắt gọn, một bàn 113 mô phỏng trong tiến trình; các lệnh còn lại của tệp này thuộc bản đầy đủ, chưa chạy được):
+
+```bash
+cd backend
+uv run python -m cuunan.interop            # diễn lại: xem trước, đề xuất, duyệt, mã tiếp nhận, trạng thái, mất kết nối
+uv run pytest -q tests/interop/ tests/policy/test_pol_019_gui_doi_tac.py
+```
+
 ## 1. Chạy kiểm thử (trong `backend/` và `web/`)
 
 ```bash

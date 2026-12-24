@@ -181,6 +181,13 @@ def test_real_mode_is_refused_with_a_clear_reason(center, operator, incident_id)
     assert [e.action for e in center.ledger].count("POLICY:CHAN") == 1
 
 
+def test_real_mode_is_refused_even_when_a_simulated_card_exists(center, operator, incident_id):
+    """Không trả lại thẻ mô phỏng cho người đang xin gửi thật: họ sẽ tưởng 113 thật đã có thẻ."""
+    center.interop.propose(incident_id, THEFT, operator)
+    with pytest.raises(PolicyViolationError, match="Chưa có kết nối thật tới 113"):
+        center.interop.propose(incident_id, THEFT, operator, "real")
+
+
 def test_live_operation_refuses_the_simulated_desk(center, operator, incident_id):
     """Đang vận hành thật mà gửi vào bàn mô phỏng thì người trực tưởng 113 đã biết: từ chối."""
     center.settings = center.settings.model_copy(update={"cap_status": "Actual"})

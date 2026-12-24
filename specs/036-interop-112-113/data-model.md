@@ -205,6 +205,14 @@ Thân thẻ trung lập gửi đối tác; định nghĩa đầy đủ, lược 
 `PartnerHandoffStatus`: `status` ∈ {`da_nhan`, `da_dieu_luc_luong`, `da_dong`, `tu_choi`}, `at` (giờ của đối tác), `received_at` (giờ máy
 chủ), `note_code` (mã ngắn trong danh sách đóng, không văn bản tự do).
 
+**Bản chạy 24/12/2026** (`backend/src/cuunan/interop/models.py`): `HandoffBody` có bảy trường `incident_id`, `security_kind`, `priority`,
+`people_count`, `location` (`lat`, `lon`, `resolution`, `uncertainty_m`), `commune_name`, `first_report_at`. `PartnerHandoff` giữ `handoff_id`,
+`incident_id`, `partner_id`, `card_version`, `idempotency_key`, `body`, `proposed_*`, `approved_*`, `statuses`, `simulated`, và thêm `action_id` (mục ở
+hàng chờ của F18), `attempts`, `next_attempt_at`, `last_error`, `receipt`, `replaced_by`. Bỏ `profile_version`, `includes_contact`, `contact_ref`,
+`sensitive_ack`, `rejected_*`: không có hồ sơ đối tác, không gửi số liên lạc, và lần từ chối nằm ở hàng chờ. Trạng thái lưu là `cho_duyet`,
+`da_duyet`, `da_gui`, `that_bai`; "từ chối duyệt" và "hết hạn" đọc từ hàng chờ, "đang gửi" là `da_duyet` đã thử ít nhất một lần.
+`data_drift` là danh sách tên trường đã đổi. `simulated` luôn là `true`, không dựng được giá trị khác.
+
 ### 2.11 `InteropDelivery` (một dòng hộp thư đi liên thông)
 
 | Trường | Kiểu | Ràng buộc |
@@ -349,6 +357,9 @@ Khóa mở rộng quyền đọc, nên đi qua cùng cổng hai người như h�
 
 Đề xuất lại sau `that_bai` hay khi `data_drift` tạo thẻ mới với `card_version` tăng.
 
+Bản chạy 24/12/2026: `card_version` chỉ tăng khi nội dung thẻ đổi. Đề xuất lại đúng nội dung cũ sau `that_bai` thì vẫn phải duyệt lại, nhưng dùng
+lại khóa chống trùng, vì có thể bàn kia đã nhận mà trả lời không về; như vậy bàn kia không có hai thẻ giống nhau.
+
 ### 5.3 Việc gửi liên thông
 
 `cho → dang_gui → xong`, hoặc `dang_gui → cho` (lỗi tạm thời, `next_attempt_at` lùi dần), hoặc `→ that_bai` (hết lượt hay lỗi hẳn).
@@ -418,6 +429,12 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP:VOLUNTEER_IMPORTED` | người nhập | `import_id`, `source_id`, `file_sha256`, các số đếm | xong một lần nhập |
 | `INTEROP:REFERRAL_RECEIVED` | `partner` | `partner_id`, `partner_ref`, `msg_id`, `ticket_code` | nhận ca chuyển về |
 | `AUTH:TU_CHOI` (bản ghi do F26 sở hữu, F36 không định nghĩa lại) | `partner` | theo F26: `op`, `required_roles`, `reason`; phần F36 xin thêm (giả định, việc nhờ F26 ở mục 3): `required_scope`, và `reason` thêm `pham_vi`, `vung`, `truong`, `xac_thuc`, `ho_so` | đối tác bị từ chối |
+
+**Bản chạy 24/12/2026** ghi bảy loại `INTEROP:HANDOFF_PROPOSED`, `INTEROP:HANDOFF_APPROVED`, `INTEROP:DELIVERY_ATTEMPT`, `INTEROP:DELIVERY_FAILED`,
+`INTEROP:HANDOFF_SENT`, `INTEROP:HANDOFF_ACK`, `INTEROP:HANDOFF_STATUS`, và thêm `INTEROP:SIM_MODE` (`human`; `partner_id`, `mode`, `simulated`) khi
+người chỉ huy hay quản trị đổi kiểu hỏng của bàn mô phỏng. Khác bảng trên: mọi bản ghi có `simulated: true` và `handoff_id`, không có
+`delivery_id`; trạng thái của bàn kia do tác nhân hệ thống `interop` ghi (chưa có `ActorKind.partner`), giờ của bàn kia ở khóa `partner_at`; lần từ
+chối là `POLICY_QUEUE:TU_CHOI` của F18.
 
 ## 8. Cấu hình và tệp dữ liệu
 

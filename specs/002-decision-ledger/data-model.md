@@ -373,6 +373,11 @@ Cột "Tác nhân" của đề nghị ghi vai (`quan_tri`, `chi_huy`); ở đây
 | `INTEROP:VOLUNTEER_IMPORTED` | human | `import_id`, `source_id`, `file_sha256`, các số đếm | không ghi dòng nào của tệp nhập |
 | `INTEROP:REFERRAL_RECEIVED` | `partner` | `partner_id`, `partner_ref`, `msg_id`, `ticket_code` | `partner_ref` có thể chứa số thì ghi băm có khóa (quy tắc 3) |
 
+Từ 24/12/2026 mã đã ghi tám loại, cho một bàn 113 mô phỏng trong tiến trình (F36 spec.md mục "Bản chạy 24/12/2026"): `INTEROP:HANDOFF_PROPOSED`,
+`INTEROP:HANDOFF_APPROVED`, `INTEROP:DELIVERY_ATTEMPT`, `INTEROP:DELIVERY_FAILED`, `INTEROP:HANDOFF_SENT`, `INTEROP:HANDOFF_ACK`,
+`INTEROP:HANDOFF_STATUS`, và loại mới `INTEROP:SIM_MODE` (human; `partner_id`, `mode`, `simulated`). Mọi bản ghi có `simulated: true`; hai loại mà bảng
+trên ghi tác nhân `partner` tạm do hệ thống `interop` ghi, vì `ActorKind.PARTNER` chưa có.
+
 `AUTH:TU_CHOI` với tác nhân `partner` là bản ghi của F26; F02 không đặt thêm loại nào cho nó, chỉ nhắc điều kiện
 của quy tắc 9.
 

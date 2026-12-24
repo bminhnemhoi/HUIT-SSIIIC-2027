@@ -148,6 +148,31 @@ def test_unexpected_crash_of_the_desk_does_not_stop_the_tick(center, clock, oper
     assert center.store.partner_handoffs[approved].last_error == "LOI_KHONG_RO"
 
 
+def test_card_replaced_while_it_is_being_sent_stays_failed(
+    center, operator, commander, incident_id, approved, monkeypatch
+):
+    """Người chỉ huy duyệt bản mới đúng lúc bản cũ đang gọi bàn kia và hết giờ: bản cũ đóng một lần, không thử lại."""
+    desk = desk_of(center)
+    deliver = desk.deliver
+
+    def replaced_midway(*args):
+        monkeypatch.setattr(desk, "deliver", deliver)
+        center.fields.edit(incident_id, operator, "đã hỏi lại", people_count=6)
+        new = center.interop.propose(incident_id, THEFT, operator)[0]
+        center.decide_pending(new.action_id, True, "duyệt bản mới", commander)
+        raise DeskError("HET_GIO", retry=True)
+
+    monkeypatch.setattr(desk, "deliver", replaced_midway)
+    center.interop.pump()
+    old = center.store.partner_handoffs[approved]
+    assert (old.state, old.last_error, old.next_attempt_at) == ("that_bai", "CO_BAN_MOI", None)
+    assert actions(center).count("INTEROP:DELIVERY_FAILED") == 1
+    center.interop.pump()
+    (entry,) = desk.book.values()
+    assert entry.body is not None
+    assert entry.body.people_count == 6
+
+
 def test_approval_older_than_an_hour_is_not_sent(center, clock, operator, approved):
     clock.advance(minutes=61)
     center.interop.pump()
