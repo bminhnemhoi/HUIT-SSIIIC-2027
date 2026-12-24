@@ -19,6 +19,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
+from cuunan.api.body_limit import BodyLimit
 from cuunan.api.checkins import router as checkins_router
 from cuunan.api.deps import (
     ActorDep,
@@ -273,6 +274,7 @@ class _ConfiguredCORS(CORSMiddleware):
         )
 
 
+app.add_middleware(BodyLimit)  # thêm trước CORS nên nằm trong: trả lời 413 vẫn có tiêu đề CORS cho form web
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
@@ -570,26 +572,7 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-# F21: thân yêu cầu lớn hơn mức này thì trả 413 và không tạo tin (chống lạm dụng) [Mục tiêu]. Form web chặn ảnh quá cỡ
-# trước, và nếu vẫn nhận 413 thì gửi lại phần chữ không kèm ảnh.
-MAX_MESSAGE_BODY = 40 * 1024 * 1024
-
-
-def _body_not_too_large(request: Request) -> None:
-    try:
-        size = int(request.headers.get("content-length", "0"))
-    except ValueError:
-        size = 0
-    if size > MAX_MESSAGE_BODY:
-        raise HTTPException(413, "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh")
-
-
-@app.post(
-    "/api/messages",
-    response_model=TicketReceiptOut,
-    status_code=201,
-    dependencies=[Depends(_body_not_too_large)],
-)
+@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
 def post_message(
     body: MessageIn,
     center: CenterDep,
