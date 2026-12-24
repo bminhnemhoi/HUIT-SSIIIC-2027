@@ -466,13 +466,13 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 Đối chiếu bằng đọc mã và kiểm thử ở `backend/`, `eval/`, `web/` (giống hệt commit f79e2cc). Chưa chạy lại pytest vì máy
 phát triển thiếu bộ nhớ; trạng thái "Đạt" chỉ dùng khi đã đọc kiểm thử chứng minh. Ghi chú từ phiên rà soát ngày 10/12 (ngoài
 kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi `cached` cho cùng một tin; 21/21 ca bộ ca tiếp nhận ra `live` và
-18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 15 Đạt, 7 Một phần, 0 Chưa (đếm lại ngày 24/12).
+18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 14 Đạt, 8 Một phần, 0 Chưa (đếm lại ngày 24/12).
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F07-01 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached`; `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-02 | Một phần | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules`; `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T020: tin gõ trực tiếp trên laptop demo |
-| AC-F07-03 | Đạt | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` (cập nhật 24/12, Claude, Minh chưa rà) | — |
+| AC-F07-03 | Một phần | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked`; `backend/tests/test_normalize.py::test_names_seen_only_by_the_frame_are_masked` (cập nhật 24/12, Claude, Minh chưa rà: số điện thoại và tên có dấu hiệu đã che; tên hai chữ đứng trần như "Nguyễn Lan", tên viết thường ngoài khung "tên" và tên trong tin viết hoa cả câu vẫn lọt) | T051 |
 | AC-F07-04 | Một phần | `eval/cases/tiep-nhan.yaml` (21 ca); `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` chạy bằng quy tắc; `eval/grade.py:21-52` chỉ chấm đạt hoặc không; `backend/src/cuunan/replay/evaluate.py:133` đã tính F1 vi mô cho nhóm dễ tổn thương trên S1 (tập phát triển); chưa có F1 cho các trường khác và chưa có tập giữ riêng | T032, T033, T034, T036 |
 | AC-F07-05 | Đạt | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline`; mốc chỉ quy tắc ở research.md R-07 (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-06 | Đạt | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema`; `backend/tests/test_extraction_service.py::test_prompt_fingerprint_pinned` (cập nhật 23/12, Claude, Minh chưa rà) | — |

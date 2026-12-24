@@ -16,10 +16,7 @@ Việc đã xong được ghi `[x]` kèm bằng chứng đọc từ mã ở comm
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện xong kiểm được
-- [x] T001 [US1] [GĐ0] [Vai C] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp hoặc tên kiểm thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và
 định tuyến; E dữ liệu, QA, trình phát lại. Người cụ thể do Vai A phân.
@@ -85,7 +82,7 @@ làm mất P1 (lỗi an toàn, làm đầu tiên).
 
 - [x] T017 [US2] [GĐ0] [Vai C] [~1.5h] Hợp nhất kết quả mô hình với quy tắc theo chiều an toàn cho cờ đã an toàn, cờ chia sẻ lại, xu hướng nước, số người và trả danh sách bất đồng — backend/src/cuunan/extraction/service.py — DoD: T014 xanh; T016 và backend/tests/test_replay.py::test_s1_scenario_safety_bar vẫn xanh; đúng bảng R-01 của research.md; chỉ sửa khối data hoặc thêm hàm hợp nhất riêng, không đụng lời gọi locate() mà nhánh feat/goong-geo (đang làm) cũng sửa — bằng chứng: backend/src/cuunan/extraction/service.py thêm hàm hợp nhất riêng theo bảng R-01, không đụng lời gọi `locate()`; T014, T016 (test_field_message_live_with_safety_net) và test_s1_scenario_safety_bar xanh trên `1914888`; commit 6c68fb8 (c139dec bổ sung ca người viết đang kẹt); PR #27, đã gộp `ece166c`
 - [x] T018 [US2] [GĐ0] [Vai B] [~0.5h] Ghi bất đồng giữa mô hình và quy tắc vào payload bản ghi EXTRACT — backend/src/cuunan/service/center.py — DoD: T014 kiểm thêm khóa disagreements trong payload; test_ledger_has_one_entry_per_transition vẫn xanh; payload không có văn bản tin — Cập nhật 16/12 (Minh): đã có ở commit 3b14200 trên `feat/khung-du-an` (khóa `disagreements` trong payload EXTRACT, kiểm ở `tests/test_extraction_service.py`); chưa vào `main`, nên chưa đánh dấu. Vai A xác nhận khi gộp — bằng chứng: backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T019 [US2] [GĐ0] [Vai E] [~1h] Chạy 21 ca bộ ca tiếp nhận bằng mô hình ghim trên laptop demo và lưu tệp kết quả — eval/results/2026-12-11-mo-hinh-cuc-bo.md (mới) — DoD: tệp có tên mô hình, ngày, số ca đạt bộ chấm, danh sách ca hỏng hoặc rơi về rules, câu "Số trên tập phát triển; không dùng làm kết quả"
+- [x] T019 [US2] [GĐ0] [Vai E] [~1h] Chạy 21 ca bộ ca tiếp nhận bằng mô hình ghim trên laptop demo và lưu tệp kết quả — eval/results/2026-12-11-mo-hinh-cuc-bo.md (mới) — DoD: tệp có tên mô hình, ngày, số ca đạt bộ chấm, danh sách ca hỏng hoặc rơi về rules, câu "Số trên tập phát triển; không dùng làm kết quả" — Cập nhật 24/12 (Claude, Minh chưa rà): tệp kết quả có tên và digest mô hình, ngày, 16/21 ca đạt, năm ca hỏng và câu bắt buộc; bản ghi không nêu đó có phải laptop demo không (AC-F07-12 còn mở) — bằng chứng: eval/results/2026-12-11-mo-hinh-cuc-bo.md
 - [ ] T020 [US2] [GĐ0] [Vai E] [~0.5h] Diễn tập 2 tin gõ trực tiếp trên laptop demo bằng mô hình ghim, ghi thời gian từng tin và thời gian bàn trực đứng — specs/007-typed-extraction/quickstart.md — DoD: tin của AC-F07-09 ra nhãn live và P1; thời gian trả lời và thời gian bàn trực đứng ghi vào bảng R-04 với nhãn Đã đo; báo Vai A để chốt mô hình nếu bàn trực đứng quá lâu
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
@@ -129,6 +126,7 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 - [x] T029 [US4] [GĐ1] [Vai B] [~1h] Phân loại nhà cung cấp cục bộ theo địa chỉ máy chủ thay vì theo tên — backend/src/cuunan/extraction/service.py — DoD: T026 xanh; test_cloud_llm_not_called_offline vẫn xanh — bằng chứng: làm ở PR #128 (theo client.cloud); test_cloud_llm_not_called_offline vẫn xanh. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T030 [US4] [GĐ1] [Vai B] [~0.5h] Bắt lỗi phân tích đầu ra của client đám mây để rơi về quy tắc thay vì văng lỗi — backend/src/cuunan/extraction/llm.py — DoD: test_cloud_parse_error_falls_back_to_rules (viết ở T025) xanh — bằng chứng: đã có trong mã; PR #128 khóa bằng test_cloud_parse_error_falls_back_to_rules. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [ ] T031 [US4] [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo AI cho nhà cung cấp mới, điều kiện chỉ dữ liệu tổng hợp và thỏa thuận xử lý dữ liệu — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 GĐ1, ghi rõ không thêm gói mới
+- [ ] T051 [US4] [GĐ1] [Vai B] [~2h] Che nốt tên người không có dấu hiệu nào quanh nó: hai chữ đứng trần ("Nguyễn Lan"), viết thường ngoài khung "tên", tin viết hoa cả câu — backend/src/cuunan/policy/pii_patterns.py — DoD: bộ câu có tên và bộ câu chỉ có địa danh (đường, trường, xã, thôn mang tên người) đều đạt; số tin S1, S3 bị che thêm được đo và ghi lại
 
 ---
 
@@ -237,6 +235,7 @@ T014, T017, T010, T005 không được hoãn.
 - T045 · Vai D · ~2h · hiện nguồn gốc trên bàn trực
 - T046 · Vai C · ~1h · bỏ gợi ý địa chỉ không có căn cứ
 - T047 · Vai E · ~0.5h · sửa cờ làm nóng bộ đệm
+- T051 · Vai B · ~2h · che nốt tên không có dấu hiệu
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -244,7 +243,7 @@ T014, T017, T010, T005 không được hoãn.
 |---|---|---|
 | AC-F07-01 | `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms`; `backend/tests/test_extraction_service.py::test_live_then_cached` | T002, T005, T010 |
 | AC-F07-02 | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules` | T012, T015, T041 |
-| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone` | T024, T027 |
+| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/test_normalize.py::test_names_seen_only_by_the_frame_are_masked` | T024, T027, T051 |
 | AC-F07-04 | `backend/tests/test_field_f1.py::test_field_f1_known_answers` | T032, T033, T034, T036 |
 | AC-F07-05 | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline` | T001, T005, T010 |
 | AC-F07-06 | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema` | T003, T007 |

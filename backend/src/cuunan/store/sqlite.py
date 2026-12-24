@@ -48,6 +48,7 @@ from cuunan.domain.models import (
     Team,
     Transcript,
 )
+from cuunan.nlp.normalize import whole_data, whole_text
 from cuunan.store.memory import MemoryStore
 
 log = logging.getLogger(__name__)
@@ -139,7 +140,7 @@ class _Part:
         return part
 
     def key_out(self, key: Any) -> str:
-        return json.dumps(list(key), ensure_ascii=False) if self._pair else str(key)
+        return whole_text(json.dumps(list(key), ensure_ascii=False) if self._pair else str(key))
 
     def _key_in(self, raw: str) -> Any:
         return tuple(json.loads(raw)) if self._pair else raw
@@ -160,19 +161,26 @@ class _Part:
 
     def diff(self) -> tuple[dict[Any, tuple[Any, str]], list[Any]]:
         """Các dòng phải ghi và các khóa phải xóa so với lần ghi cuối."""
-        live, saved = self.live(), self._saved
+        # Bản sao: vài bảng (dấu vân tay ảnh) được ghi thêm ngoài khóa kho, đổi cỡ giữa vòng lặp là hỏng cả lần ghi
+        live, saved = dict(self.live()), self._saved
         upserts: dict[Any, tuple[Any, str]] = {}
         for key, value in live.items():
             old = saved.get(key)
             if old is not None and old[0] is value and not self.mutable:
                 continue
-            doc = self._type.dump_json(value).decode()
+            doc = self._doc(value)
             if old is None or old[1] != doc:
                 upserts[key] = (value, doc)
             elif old[0] is not value:
                 saved[key] = (value, doc)  # đối tượng mới, nội dung như cũ
         gone = [k for k in saved if k not in live] if len(saved) + len(upserts) != len(live) else []
         return upserts, gone
+
+    def _doc(self, value: Any) -> str:
+        try:
+            return self._type.dump_json(value).decode()
+        except ValueError:  # nửa emoji: một dòng hỏng không được chặn mọi dòng khác
+            return json.dumps(whole_data(self._type.dump_python(value, mode="json")), ensure_ascii=False)
 
     def mark_saved(self, upserts: dict[Any, tuple[Any, str]], gone: list[Any]) -> None:
         self._saved.update(upserts)

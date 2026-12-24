@@ -15,10 +15,7 @@ trưởng nhóm (Vai A) phân.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử … — backend/tests/test_deploy_smoke.py — DoD: …
-- [x] T005 [GĐ0] [Vai B] [~1.5h] Bộ kiểm giấy phép … — tools/check_licenses.py — bằng chứng: backend/tests/test_check_licenses.py::test_classify
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - Mã việc tăng dần theo thứ tự trong tệp; không đánh lại số. Việc mới nối tiếp số lớn nhất (sau T071).
 - `[USn]` chỉ ghi trong phase của User Story n. `[GĐ0]` là việc phải xong trước 16:00 ngày 11/12/2026.

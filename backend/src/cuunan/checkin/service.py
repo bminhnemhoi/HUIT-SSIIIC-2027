@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import ValidationError
 
+from cuunan.auth.permissions import is_allowed
 from cuunan.auth.scope import OUT_OF_SCOPE_ROUND_VI
 from cuunan.checkin.connectors import Connector, SimulatedConnector
 from cuunan.checkin.models import (
@@ -170,6 +171,13 @@ class CheckInService:
                 op, actor, rnd.commune_code, {"round_id": round_id}, OUT_OF_SCOPE_ROUND_VI
             )
             return rnd
+
+    def visible_to(self, actor: Actor, round_id: str) -> bool:
+        """Người gọi có được thấy vòng này không, cho luồng sự kiện (F26 T022): không ghi nhật ký, không chờ khóa kho."""
+        rnd = self._rounds.get(round_id)
+        return is_allowed("checkin.view", actor) and (
+            rnd is None or self._c.sees_commune(actor, rnd.commune_code)
+        )
 
     def target(self, round_id: str, household_id: str) -> CheckInTarget:
         with self._c.store.lock:

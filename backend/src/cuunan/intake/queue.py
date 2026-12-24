@@ -38,14 +38,20 @@ class IntakeQueue:
     _since_deferred: int = 0
     receipts: dict[str, IntakeReceipt] = field(default_factory=dict)
     codes: dict[str, str] = field(default_factory=dict)
+    # Tin nhận trong phiên này (đang ở hàng, đang chạy hay chờ thử lại); mọi tin khác chưa có sự vụ là việc dở của phiên trước
+    accepted: set[str] = field(default_factory=set)
     retries: list[tuple[datetime, int, IntakeItem]] = field(default_factory=list)
     failed: dict[str, IntakeFailure] = field(default_factory=dict)
 
     def push(self, item: IntakeItem) -> None:
         (self.voice if item.voice else self.deferred if item.deferred else self.pending).append(item)
 
+    @staticmethod
+    def _wait(item: IntakeItem) -> timedelta:
+        return timedelta(seconds=2 ** (item.attempts - 1))
+
     def schedule_retry(self, item: IntakeItem, now: datetime) -> None:
-        ready_at = now + timedelta(seconds=2 ** (item.attempts - 1))
+        ready_at = now + self._wait(item)
         heappush(self.retries, (ready_at, item.turn, item))
 
     def pop(self, now: datetime | None = None, *, voice: bool | None = None) -> IntakeItem | None:
@@ -54,7 +60,12 @@ class IntakeQueue:
 
         ``voice``: ``True`` chỉ làn tin thoại, ``False`` chỉ làn tin chữ, ``None`` cả hai, tin chữ trước."""
         at = now or datetime.now(UTC)
-        due = [r for r in self.retries if r[0] <= at and voice in (None, r[2].voice)]
+        # Còn phải chờ lâu hơn cả quãng đã hẹn: đồng hồ máy vừa bị chỉnh lùi, thử ngay
+        due = [
+            r
+            for r in self.retries
+            if (r[0] <= at or r[0] - at > self._wait(r[2])) and voice in (None, r[2].voice)
+        ]
         if due:  # của đúng làn: một tin thoại chờ nghe lại không được đứng chắn lượt thử của tin chữ
             self.retries.remove(first := min(due))
             heapify(self.retries)

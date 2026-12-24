@@ -138,7 +138,7 @@ này thay cho 50 m mặc định.
 
 ## 10. `Location.doubt_vi`: điều chưa chắc về vị trí (mới, 23/12/2026; chủ F01 chưa rà)
 
-Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Bốn tình huống:
+Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Sáu tình huống:
 
 | Tình huống | Vị trí được giữ | Câu báo |
 |---|---|---|
@@ -146,6 +146,8 @@ Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Bốn tìn
 | Máy gửi tin ở xa xã nêu trong tin như trên | xã nêu trong tin, `confidence` ≤ 0,3 | "Máy gửi tin ở Xã B, cách Xã A (xã nêu trong tin) khoảng N km: tạm lấy xã trong tin, gọi lại để hỏi chỗ cần cứu." |
 | Plus Code ngắn chỉ ra chỗ ngoài tầm xã | xã nêu trong tin, `confidence` ≤ 0,3 | "Mã Plus Code trong tin chỉ ra chỗ ngoài tầm Xã A: không dùng mã, gọi lại hỏi vị trí." |
 | Xã cũ nêu trong tin đã bị chia cho nhiều xã mới, và không có tọa độ | xã đang chứa tâm xã cũ, `confidence` ≤ 0,5 | "Xã Hòa Trị cũ nay chia cho Xã Phú Hòa 2 và Phường Tuy Hòa: hỏi tên thôn để biết xã nào." |
+| Tin nêu hai xã khác tên | xã của người gặp nạn, `confidence` ≤ 0,5 | "Tin nêu Xã A và Xã B: tạm lấy Xã A, gọi lại để hỏi chỗ cần cứu." |
+| Tên xã có ở hai nửa của tỉnh, mà nơi được chọn chỉ hơn nhờ địa bàn ưu tiên (`area_hint_old_provinces`), và không có tọa độ | nơi thuộc địa bàn ưu tiên, `confidence` ≤ 0,5 | "Hai nơi cùng tên: Xã Hòa Thắng, Huyện Phú Hòa cũ, nay là Xã Phú Hòa 1; và Xã Hòa Thắng, Thành phố Buôn Ma Thuột cũ, nay là Phường Tân Lập. Đang lấy nơi đầu theo địa bàn trực: hỏi huyện cũ." |
 
 Vị trí mang câu báo thì: hiện cho cán bộ của mọi xã (F26 R7, vì chưa biết là xã nào); không chặn gộp trùng vì khác xã (F09);
 câu báo là một dòng của lý do xếp mức, nên đi theo thẻ nhiệm vụ của đội (`TaskCard.rationale_vi`). Người trực ghim lại thì

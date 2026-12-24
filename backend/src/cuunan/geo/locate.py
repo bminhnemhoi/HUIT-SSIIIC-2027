@@ -174,10 +174,12 @@ class _Named:
 
 
 def _named_commune(point: _Point, stated: AdminMatch | None, area: OperatingArea) -> _Named | None:
-    """Xã cũ bị chia thì lấy phần gần tọa độ nhất. ``None`` khi tin không nêu xã hoặc chưa có ranh giới xã đó."""
+    """Xã cũ bị chia, hay tên xã có ở hai nơi, thì lấy nơi gần tọa độ nhất. ``None`` khi tin không nêu xã hoặc chưa có
+    ranh giới xã đó."""
     if stated is None or area.communes is None:
         return None
-    codes = (stated.ward_code, *(code for code, _ in stated.also))
+    places = (stated,) if stated.twin is None else (stated, stated.twin)
+    codes = [code for m in places for code in (m.ward_code, *(c for c, _ in m.also))]
     known = [c for code in codes if (c := area.communes.get(code)) is not None]
     distances = [_Named(c, c.distance_m(point.lat, point.lon)) for c in known]
     return min(distances, key=lambda n: n.off_m, default=None)
@@ -216,7 +218,7 @@ def _at_point(point: _Point, raw: str, stated: AdminMatch | None, area: Operatin
         commune_code=commune[0],
         commune_name=commune[1],
         province_name=commune[2],
-        old_admin_text=stated.old_text if stated is not None and stated.ward_code == commune[0] else None,
+        old_admin_text=_old_text_of(commune[0], stated),
         resolution=R.TOA_DO,
         confidence=point.confidence if conflict is None else CONFLICT_CONFIDENCE,
         uncertainty_m=point.uncertainty_m,
@@ -224,6 +226,15 @@ def _at_point(point: _Point, raw: str, stated: AdminMatch | None, area: Operatin
         accuracy_m=point.accuracy_m,
         doubt_vi=conflict,
     )
+
+
+def _old_text_of(commune_code: str | None, stated: AdminMatch | None) -> str | None:
+    """Tên cũ người gửi dùng, nếu nó đúng là của xã đã chọn."""
+    if stated is None:
+        return None
+    if stated.ward_code == commune_code:
+        return stated.old_text
+    return _old_text_of(commune_code, stated.twin)
 
 
 def _at_commune(
@@ -242,11 +253,11 @@ def _at_commune(
     else:
         resolution = R.XA
     confidence = min(0.35 + 0.1 * stated.score, 0.7 if resolution == R.XA else 0.5)
-    if stated.also:
+    if stated.also or stated.twin is not None:
         confidence = min(confidence, SPLIT_CONFIDENCE)
     if conflict is not None:
         confidence = min(confidence, UNPLACED_CONFIDENCE)
-    doubts = [d for d in (conflict, _split_note(stated)) if d is not None]
+    doubts = [d for d in (conflict, _twin_note(stated), _split_note(stated)) if d is not None]
     return Location(
         raw_text=raw,
         lat=stated.lat,
@@ -270,7 +281,8 @@ def _at_hamlet(
     names = {stated.ward_code: stated.ward, **dict(stated.also)}
     confidence = min(0.35 + 0.1 * stated.score, 0.7)
     split = _split_note(stated, names[hamlet.commune_code]) if stated.also else None
-    if split is not None:
+    twin = _twin_note(stated)
+    if split is not None or twin is not None:
         confidence = min(confidence, SPLIT_CONFIDENCE)
     if conflict is not None:
         confidence = min(confidence, UNPLACED_CONFIDENCE)
@@ -286,8 +298,19 @@ def _at_hamlet(
         confidence=round(confidence, 2),
         uncertainty_m=HAMLET_RADIUS_M,
         in_area=area.contains(hamlet.lat, hamlet.lon),
-        doubt_vi=" ".join(d for d in (conflict, split) if d is not None)[:DOUBT_MAX_CHARS] or None,
+        doubt_vi=" ".join(d for d in (conflict, twin, split) if d is not None)[:DOUBT_MAX_CHARS] or None,
     )
+
+
+def _twin_note(stated: AdminMatch) -> str | None:
+    """Tên xã có ở hai nơi, mà xã đang lấy chỉ hơn nhờ địa bàn ưu tiên: người trực phải thấy nơi kia."""
+    if stated.twin is None:
+        return None
+
+    def place(m: AdminMatch) -> str:
+        return f"{', '.join(m.old_text.split(', ')[:2])} cũ, nay là {m.ward}" if m.old_text else m.ward
+
+    return f"Hai nơi cùng tên: {place(stated)}; và {place(stated.twin)}. Đang lấy nơi đầu theo địa bàn trực: hỏi huyện cũ."
 
 
 def _split_note(stated: AdminMatch, by_hamlet: str | None = None) -> str | None:

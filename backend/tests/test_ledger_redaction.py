@@ -167,6 +167,21 @@ def test_redaction_error_never_blocks_the_write(monkeypatch):
     assert ledger.verify()
 
 
+@pytest.mark.parametrize(
+    "number",
+    [
+        "sdt 900000123",
+        "gọi 0900_000_123",
+        "gọi ０９０００００１２３",
+        "goi khong chin khong khong khong khong khong mot hai ba",
+    ],
+)
+def test_phone_written_in_less_usual_ways_never_stays_in_the_ledger(number):
+    """Cùng bộ nhận số với cổng tiếp nhận: lý do của cán bộ nằm lại mãi trong nhật ký."""
+    label = number.split()[0]
+    assert redact_free_text(f"{number}, đã hẹn đội") == f"{label} [SĐT], đã hẹn đội"
+
+
 def test_phone_in_center_flow_never_reaches_ledger(center, operator):
     """Toàn luồng: số trong tin và số người trực gõ vào ghi chú gọi lại đều không vào nhật ký."""
     r = center.ingest(MSG_A, Channel.ZALO)

@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
 from cuunan.domain.enums import Channel, SenderKind
-from cuunan.service import CommandCenter
+from cuunan.service import CommandCenter, PlanDecision
 from tests.test_center_flow import MSG_A
 
 RING = [[109.10, 13.05], [109.12, 13.05], [109.12, 13.07], [109.10, 13.07], [109.10, 13.05]]
@@ -190,3 +190,14 @@ def test_drawn_closures_survive_restart(settings, clock, operator):
             clock=clock,
         ).closures_view()["closures_snapshot"]
     )
+
+
+def test_flagging_a_plan_keeps_its_inputs_hash(center, operator, commander):
+    """F02 FR-008 (AC-F02-03): vùng chặn vẽ thêm lúc chờ duyệt không làm bản ghi duyệt lệch băm với bản ghi đề xuất."""
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    plan = center.propose_dispatch(commander)
+    center.add_closure(RING, REASON, operator)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    [proposed], [approved] = _entries(center, "PLAN:DE_XUAT"), _entries(center, "PLAN:DA_DUYET")
+    assert approved.inputs_hash == proposed.inputs_hash
+    assert approved.payload["closures_changed"] is True  # người đọc nhật ký biết lúc duyệt lớp chặn đã đổi

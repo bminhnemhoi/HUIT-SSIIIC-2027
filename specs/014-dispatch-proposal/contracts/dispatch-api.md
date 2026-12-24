@@ -57,6 +57,11 @@ diễn giải (tên xã, số người; không có tên người, số điện t
 ```
 
   GĐ1 thêm `"swaps": {"inc-1111111111": "doi-ca-no-2"}`.
+
+  Thêm 24/12/2026: `"seen_version"` (tùy chọn) là giá trị `version` của phương án đang hiện trên màn hình. `version` có
+  trong mọi biểu diễn phương án (`propose`, `plans`, sự kiện `plan.proposed`, `plan.decided`) và đổi khi lớp chặn đường
+  đổi, khi sự vụ của một lệnh được ghim lại, đổi số người hoặc rời trạng thái chờ duyệt; không đổi khi chỉ đổi lời diễn
+  giải. Không gửi thì không kiểm: bản web hiện tại chưa gửi, nên người chỉ huy vẫn chỉ thấy cờ `closures_changed`.
 - **Kiểm tra theo thứ tự**:
   1. Phương án có thật, nếu không trả 404.
   2. Phương án còn `DE_XUAT` và luồng còn chờ, nếu không trả 409 "kế hoạch không còn chờ duyệt".
@@ -64,6 +69,9 @@ diễn giải (tên xã, số người; không có tên người, số điện t
   4. GĐ1: mỗi đội trong `swaps` có thật, `SAN_SANG`, không bị giữ ở phương án khác, nếu không trả 409 kèm lý do tiếng
      Việt. Đổi đội cho sự vụ đã tách cho nhiều đội (có lệnh trong `support_assignments`), hoặc đổi sang đội đang là
      đội hỗ trợ của một lệnh được duyệt trong cùng phương án, cũng trả 409 (T027, Vai A duyệt 18/12/2026).
+  5. Có `seen_version`, có lệnh được duyệt, mà phương án đã đổi từ lúc xem: 409 kèm lý do; phương án vẫn chờ, không đội
+     nào được giao. Tải lại phương án rồi quyết (ở chế độ đăng nhập phải xác thực lại). Trả hết lệnh về hàng chờ
+     (`approve` rỗng) thì không kiểm. Bước này chạy trước bước 4.
 - **200**: `DispatchPlan` với `status` là `DA_DUYET` (có ít nhất một lệnh được duyệt) hoặc `TU_CHOI`, kèm
   `approver_id`.
 - **Tác dụng**:

@@ -1,6 +1,6 @@
-"""Số điện thoại đọc từng chữ số trong tin thoại → chữ số (F20 T045, research R7, AC-F20-20).
+"""Số điện thoại đọc hay gõ từng chữ số thành lời → chữ số (F20 T045, research R7, AC-F20-20).
 
-Gọi ngay trước ``redact_phones``: mẫu số điện thoại chỉ bắt chữ số, nên "không chín không …" sẽ lọt vào văn bản lưu.
+``redact_phones`` gọi ngay trước khi che: mẫu số điện thoại chỉ bắt chữ số, nên "không chín không …" sẽ lọt vào bản lưu.
 Chỉ đổi dãy có dáng một số điện thoại; số người, tuổi, tọa độ, giờ giữ nguyên. Số nằm ở hai lượt lời khác nhau không được
 ghép. Chưa nhận cách đọc gộp ("năm số không", "chín mươi").
 """
@@ -25,6 +25,19 @@ _WORDS = {
     "bẩy": "7",
     "tám": "8",
     "chín": "9",
+}
+# Tin gõ không dấu: "khong chin khong…"
+_WORDS |= {
+    "khong": "0",
+    "mot": "1",
+    "bon": "4",
+    "tu": "4",
+    "nam": "5",
+    "lam": "5",
+    "sau": "6",
+    "bay": "7",
+    "tam": "8",
+    "chin": "9",
 }
 # Cụm chữ số viết lẫn trong lời đọc ("09 không không…"). Số thập phân, giờ và ngày không phải cụm này.
 _WRITTEN = r"(?<![\w.,:/])\d{1,4}(?![\w:/]|[.,]\d)"

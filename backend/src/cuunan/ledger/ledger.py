@@ -20,6 +20,7 @@ from cuunan.domain.enums import ActorKind
 from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEntry
 from cuunan.ledger.redact import redact_payload
 from cuunan.ledger.store import LedgerConflictError, LedgerStore, SqliteLedgerStore, SyncMode, is_store_path
+from cuunan.nlp.normalize import whole_data
 
 # Phiên bản dạng chuẩn hóa (contracts/ledger-canonical-form.md); đổi băm của bản ghi đã có thì phải tăng, kèm ADR.
 CANONICAL_VERSION = "1"
@@ -222,6 +223,8 @@ class DecisionLedger:
         idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
         """Ghi một bản ghi. Có ``idempotency_key`` mà khóa đã có trong chuỗi thì trả bản ghi cũ, không ghi mới (D12)."""
+        # Nửa emoji không mã hóa được: không để một lý do người trực gõ làm hỏng thao tác đang ghi nhật ký.
+        actor_id, payload, idempotency_key = whole_data((actor_id, payload, idempotency_key))
         with self._lock:
             if idempotency_key is not None and (seq := self._keys.get(idempotency_key)) is not None:
                 return self._entries[seq]

@@ -4,6 +4,9 @@ Tệp này là **nháp** để mở pull request riêng theo mục *Quản trị
 `.specify/memory/constitution.md` và các tệp phải đồng bộ, cần trưởng nhóm và ít nhất một thành viên khác chấp
 thuận. Chưa sửa hiến pháp thật cho tới khi PR đó được duyệt. Người đề xuất: Tiến.
 
+> Cập nhật 24/12/2026: **Sửa đổi 1 không còn áp dụng.** Vai A chốt tên Kairos ngày 22/12/2026 (`AGENTS.md` mục 1). Các sửa đổi
+> còn lại giữ nguyên là đề xuất.
+
 ## Sửa đổi 1: tên sản phẩm là Aegis
 
 > **Chưa được duyệt, không áp dụng** (đối chiếu 17/12/2026). `AGENTS.md` mục 2 và hiến pháp vẫn cấm dùng chữ này trong tên

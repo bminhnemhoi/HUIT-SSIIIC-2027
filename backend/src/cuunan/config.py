@@ -227,7 +227,8 @@ class Settings(BaseSettings):
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa
     # commune_risk_static.json, lớp này chỉ để vẽ). Điểm xã vào bộ chấm chỉ khi bật cờ; tắt cho tới khi phần chia tầng
-    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029).
+    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029). Lớp tính từ mưa dựng không tự nạp: muốn xem thì trỏ tới
+    # data/reference/commune_risk_s1_tong_hop.json (F22 T013).
     commune_risk_file: Path | None = None
     commune_risk_in_triage: bool = False
     triage_theta1: float = TRIAGE_THETA1_DEFAULT  # phải thỏa 0 ≤ θ2 < θ1 ≤ 100 (_triage_thresholds_in_order)
@@ -375,13 +376,15 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir", mode="before")
+    @field_validator(
+        "flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir", mode="before"
+    )
     @classmethod
     def _blank_is_unset(cls, v: object) -> object:
         """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir")
+    @field_validator("flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir")
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:
         """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""

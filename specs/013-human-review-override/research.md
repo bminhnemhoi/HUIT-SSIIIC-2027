@@ -91,6 +91,8 @@ spec mục "Giả định" và không chặn GĐ0.
 ## R8. Độ chính xác nền cho màu độ tin cậy (GĐ1)
 
 - **Quyết định**: máy chủ đọc tệp kết quả do bộ đánh giá F24 sinh trên tập giữ riêng (độ chính xác theo mức, ngày
-  đo, cỡ mẫu, phiên bản quy tắc và mô hình). Không có tệp hoặc phiên bản lệch thì hiện "chưa đo". Ba bậc màu theo
+  đo, cỡ mẫu, phiên bản quy tắc và mô hình). Không có tệp hoặc phiên bản lệch thì hiện "chưa đo". Tệp do
+  `eval/base_accuracy.py` xuất từ lần đo một lần (`eval/PROTOCOL.md` mục 2.1): một con số gộp S2 và S4, là phần mức hệ
+  thống tự xếp trùng với nhãn, kèm `notice_vi`. Nơi nào hiện số thì phải hiện cả câu `notice_vi`. Ba bậc màu theo
   độ tin cậy của sự vụ, ngưỡng đặt trong cấu hình và ghi [Mục tiêu] cho tới khi hiệu chỉnh trên tập giữ riêng.
 - **Đã loại**: dùng số đo trên S1 (tập phát triển, sẽ thổi phồng độ chính xác; trái AG8).

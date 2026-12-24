@@ -41,7 +41,7 @@ SYSTEM_PROMPT = (
     "- Giữ đủ mọi ý của BẢN MẪU ĐÃ ĐIỀN, đúng thứ tự, mỗi ý một dòng đánh số 1., 2., 3.…\n"
     "- Viết gọn, rõ, giọng báo cáo hành chính. Chỉ trả về phần thân, không tiêu đề, không lời chào, không chân trang."
 )
-_SYSTEM_LINES = ("Neo nhật ký", "Thời điểm:", "Chế độ vận hành:")
+_SYSTEM_LINES = ("Neo nhật ký", "Thời điểm:", "Chế độ vận hành:", "DIỄN TẬP")
 
 
 class TextWriter(Protocol):

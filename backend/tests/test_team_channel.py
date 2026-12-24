@@ -13,7 +13,7 @@ import pytest
 from cuunan.cards.builder import TaskCard
 from cuunan.cards.channel import DeliveryResult, SimulatedTeamChannel, TeamLink, card_message
 from cuunan.domain.enums import IncidentState, Role
-from cuunan.service import CommandCenter
+from cuunan.service import CommandCenter, PlanDecision
 from cuunan.service.center import TeamActionError
 from tests.test_team_buttons import _assigned
 
@@ -80,7 +80,7 @@ def test_changed_card_is_sent_again(center, commander, operator):
     assert center.deliver_cards() == 1
     last = _channel(center).sent[-1]
     assert last.version == card.version + 1
-    assert last.text_vi.startswith("CẬP NHẬT")
+    assert last.text_vi.splitlines()[1].startswith("CẬP NHẬT")  # sau dòng DIỄN TẬP
     assert _card(center, iid).channel_delivered is True
 
 
@@ -136,6 +136,27 @@ def test_card_revoked_while_it_is_being_sent(center, commander, team_lead):
     assert [m.kind for m in slow.sent] == ["the", "thu_hoi"]
 
 
+def test_late_revoke_does_not_cancel_the_mission_given_back_to_the_same_team(
+    center, clock, commander, team_lead
+):
+    """Tin thu hồi gửi hỏng, rồi sự vụ giao lại cho đúng đội đó: tin cuối đội thấy phải là nhiệm vụ, không phải lời
+    "Không đi tới địa điểm này nữa" của thẻ cũ."""
+    iid, team = _assigned(center, commander)
+    center.team_update(team, iid, "nhan", team_lead)
+    _channel(center).available = False
+    center.team_update(team, iid, "khong_tiep_can", team_lead, "nước chảy xiết")
+    center.deliver_cards()
+    _channel(center).available = True
+    plan = center.propose_dispatch()
+    swaps = {iid: team} if plan["assignments"][0]["team_id"] != team else {}
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid], swaps=swaps), commander)
+    assert center.incident(iid).assigned_team_id == team
+    for _ in range(3):
+        clock.advance(seconds=30)
+        center.deliver_cards()
+    assert [m.kind for m in _channel(center).sent] == ["the", "the"]
+
+
 def _approve_only(center, commander) -> tuple[str, str]:
     from cuunan.domain.enums import Channel
     from tests.test_center_flow import MSG_A
@@ -180,12 +201,32 @@ def test_channel_down_flags_console(center, clock, commander):
     assert _card(center, iid).channel_delivered is False
 
 
+def test_retry_is_not_put_off_for_hours_when_the_clock_steps_back(center, clock, commander):
+    _channel(center).available = False
+    iid, _ = _assigned(center, commander)
+    _channel(center).available = True
+    clock.advance(hours=-2)
+    center.deliver_cards()
+    assert _card(center, iid).channel_delivered is True
+
+
 def test_channel_recovers(center, clock, commander):
     _channel(center).available = False
     iid, _ = _assigned(center, commander)
     _channel(center).available = True
     clock.advance(seconds=30)
     center.tick()  # tác vụ định kỳ thử lại
+    assert _card(center, iid).channel_delivered is True
+
+
+def test_the_p1_watch_does_not_wait_for_a_channel_that_has_its_own_sender(center, commander):
+    """Kênh thật có luồng gửi riêng. Tác vụ định kỳ canh P1 quá hạn không được gọi mạng: kênh treo thì cảnh báo trễ theo."""
+    channel = SimulatedTeamChannel()
+    center.use_team_channel(channel)
+    iid, _ = _assigned(center, commander)
+    center.tick()
+    assert channel.tries == 0
+    assert center.deliver_cards() == 1  # luồng gửi của kênh
     assert _card(center, iid).channel_delivered is True
 
 

@@ -226,6 +226,7 @@ class NeedsReviewService:
             c.check_role(RERUN_OP, actor, None, _RERUN_VI)
             if (item := c.store.needs_review.get(item_id)) is None:
                 raise NotFoundError("mục cần xem")
+            c.check_scope(RERUN_OP, actor, c.store.msg_to_incident.get(item.msg_id, item.incident_id))
             if item.status != "mo" or item_id in self._running:
                 raise ValueError("Mục này đã được chạy lại hoặc đã đóng.")
             if c.automation.stopped:

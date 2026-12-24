@@ -110,6 +110,25 @@ def test_escalated_p1_is_still_proposed_when_a_commune_team_frees_up(center, com
     assert center.ledger.verify()
 
 
+def test_overdue_alert_is_raised_again_when_the_ledger_could_not_record_it(center, clock, monkeypatch):
+    """Một lần ghi nhật ký hỏng đúng lúc báo P1 quá hạn: trước đây sự vụ bị coi là đã báo và không ai được báo nữa."""
+    r = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    commit = center.ledger._commit
+
+    def disk_full(entry) -> None:
+        if entry.action == "ALERT:P1_QUA_HAN":
+            raise OSError(28, "No space left on device")
+        commit(entry)
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    with pytest.raises(OSError, match="No space"):
+        center.tick()
+    monkeypatch.undo()
+    assert center.tick() == [r.incident_id]
+    assert len(_alerts(center, r.incident_id, "P1_QUA_HAN")) == 1
+
+
 def test_escalated_p1_still_raises_the_overdue_alert(center, clock, commander):
     r = center.ingest(MSG_A, Channel.ZALO)
     _escalate(center, r.incident_id, commander)
@@ -157,3 +176,40 @@ def test_every_alert_event_has_kind_incident_and_a_vietnamese_message(center, cl
         assert a["incident_id"] == r.incident_id
         assert isinstance(a["message_vi"], str)
         assert "P1" in a["message_vi"]
+
+
+def _overdue(center: CommandCenter, incident_id: str) -> tuple[int, int]:
+    """(số dòng nhật ký, số cảnh báo đẩy lên bàn trực) "P1 quá hạn" của một sự vụ."""
+    logged = [e for e in center.ledger.for_incident(incident_id) if e.action == "ALERT:P1_QUA_HAN"]
+    return len(logged), len(_alerts(center, incident_id, "P1_QUA_HAN"))
+
+
+def test_p1_back_in_the_queue_raises_the_overdue_alert_again(center, clock, commander, team_lead):
+    """Đội báo không tiếp cận được, P1 về hàng chờ: bàn trực đã gỡ nhãn quá hạn lúc có đội, nên phải có cảnh báo mới.
+    Mỗi lần chờ một cảnh báo, không lặp ở mỗi vòng kiểm tra."""
+    r = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    center.tick()
+    assert _overdue(center, r.incident_id) == (1, 1)
+    plan = center.propose_dispatch(commander)
+    center.tick()  # đang có phương án chờ duyệt: chưa có đội, vẫn là lần chờ cũ
+    assert _overdue(center, r.incident_id) == (1, 1)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[r.incident_id]), commander)
+    team = center.incident(r.incident_id).assigned_team_id
+    center.team_update(team, r.incident_id, "nhan", team_lead)
+    center.team_update(team, r.incident_id, "khong_tiep_can", team_lead, "nước chảy xiết")
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert r.incident_id in center.tick()
+    center.tick()
+    assert _overdue(center, r.incident_id) == (2, 2)
+
+
+def test_a_plan_that_is_turned_down_does_not_repeat_the_overdue_alert(center, clock, commander):
+    r = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(minutes=center.settings.p1_escalation_minutes + 1)
+    center.tick()
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[], note="chờ ca nô"), commander)
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    center.tick()
+    assert _overdue(center, r.incident_id) == (1, 1)

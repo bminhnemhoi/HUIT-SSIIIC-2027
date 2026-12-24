@@ -23,7 +23,7 @@ uv run pytest -q tests/test_dedup.py tests/test_center_flow.py
 # US2: chặn hồi quy chỉ số gộp trên S1
 uv run pytest -q tests/test_replay.py
 # US5: tách cụm ở lõi và phân quyền ở API
-uv run pytest -q tests/test_split.py tests/test_api.py
+uv run pytest -q tests/test_center_flow.py tests/test_api.py
 # Hợp đồng mới
 uv run pytest -q tests/test_models.py
 # Toàn bộ, gồm thanh an toàn trên S1 và bộ ca eval/

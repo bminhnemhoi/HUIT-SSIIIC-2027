@@ -6,7 +6,14 @@ attribute vec4 aSize; // dài, rộng, cao, góc
 attribute vec4 aTint; // màu mái, hạt
 uniform vec3 uEye;
 uniform float uGrow;
+uniform float uBorn; // tuổi của ô, 0–1
+uniform float uReach; // vùng có cảnh 3D (m), tính từ tâm nhìn
 uniform vec3 uNear; // vùng nhìn gần: tâm, bán kính
+// Mỗi căn cao dần lên theo tuổi của ô, và thấp dần ở viền ngoài.
+float rising() {
+  vec2 at = (modelMatrix * vec4(aPos, 1.0)).xy;
+  return uGrow * smoothstep(0.0, 0.4, uBorn * 1.4 - aTint.a) * smoothstep(uReach, uReach * 0.8, length(at));
+}
 // Căn đã có bản chi tiết thì khối gọn nhường chỗ. Cùng công thức với nearness() của lớp nhìn gần.
 bool replaced() {
   if (uNear.z < 1.0) return false;
@@ -20,7 +27,7 @@ vec3 place(out vec3 l) {
   l = vec3(position.x * (aSize.x + over), position.y * (aSize.y + over * 2.0), 0.0);
   l.z = position.z < 0.5 ? -1.2 : aSize.z + (position.z > 1.5 ? rise() : -over * 0.3);
   float c = cos(aSize.w), s = sin(aSize.w);
-  return vec3(aPos.xy + vec2(l.x * c - l.y * s, l.x * s + l.y * c), aPos.z + l.z * uGrow);
+  return vec3(aPos.xy + vec2(l.x * c - l.y * s, l.x * s + l.y * c), aPos.z + l.z * rising());
 }
 // Kéo độ sâu nhẹ về phía mắt để chân nhà không chìm vào mặt đất đang vẽ thưa ở xa.
 vec4 clipPull(vec3 p, float more) {
@@ -51,7 +58,7 @@ void main() {
   bool side = abs(normal.x) > 0.5;
   vAlong = side ? vLocal.y : vLocal.x;
   vInfo = vec4(aPart, aSize.z, flatRoof(), (side ? aSize.y : aSize.x) * 0.5);
-  gl_Position = replaced() ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
+  gl_Position = replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
 }`;
 
 export const HOUSE_FRAG = /* glsl */ `
@@ -115,11 +122,11 @@ varying float vDist;
 void main() {
   vec3 l;
   vec3 p = place(l);
-  float h = max(l.z, 0.0) * uGrow;
+  float h = max(l.z, 0.0) * rising();
   p = vec3(p.xy - uSun.xy / uSun.z * h, aPos.z + 0.25);
   p = (modelMatrix * vec4(p, 1.0)).xyz;
   vDist = length(uEye - p);
-  gl_Position = replaced() ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.2);
+  gl_Position = replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.2);
 }`;
 
 export const SHADOW_FRAG = /* glsl */ `
