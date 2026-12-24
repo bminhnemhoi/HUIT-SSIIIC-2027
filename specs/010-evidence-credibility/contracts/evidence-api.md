@@ -58,7 +58,11 @@ GĐ0 giữ nguyên thân lệnh:
 ```
 
 - `who_role`: `to_truong`, `truong_thon` thêm bằng chứng `nguoi_tai_cho`; `doi_cuu_ho` (cán bộ ghi báo cáo của đội ở hiện
-  trường) thêm bằng chứng `doi_hien_truong`. Cả hai cộng một nguồn trực tiếp và ghi một bản ghi nhật ký.
+  trường) thêm bằng chứng `doi_hien_truong`. Cả hai cộng một nguồn trực tiếp và ghi một bản ghi nhật ký. Hai cán bộ cùng
+  ghi lời của một tổ trưởng hay một đội thì vẫn là một nguồn.
+- Ghi chú được che số, tên, tọa độ (F02) trước khi vào sổ bằng chứng và nhật ký; ghi chú của `POST …/callback` cũng vậy.
+- Đội bấm "Đã đưa ra an toàn" (F15) cũng thêm một bằng chứng `doi_hien_truong`. "Đã tới" và "Không tiếp cận được" thì
+  không: đội chưa nói đã thấy ai.
 - Không đổi `verification`, không chuyển trạng thái.
 
 ## `GET /api/callback-queue` (mới, GĐ1)

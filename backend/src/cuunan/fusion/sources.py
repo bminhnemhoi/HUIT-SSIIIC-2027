@@ -26,6 +26,7 @@ from cuunan.nlp.own_words import own_words
 
 # Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
 DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
+RECORDED_BY_VI = " (ghi bởi "  # ngăn người quan sát với cán bộ ghi lại trong ``source``
 # Chỉ có người thân ở xa thì thành phần nguồn không vượt mức của hai nguồn (AC-F10-12)
 RELATIVE_ONLY_CAP = 0.6
 # Tin ngắn hơn chừng này từ không lấy dấu vân tay: "cứu với" của ba hộ khác nhau không phải một người hay một đợt dựng
@@ -115,9 +116,15 @@ def tally_sources(inc: Incident) -> SourceTally:
 
 
 def count_direct_observers(evidence: Iterable[EvidenceItem]) -> int:
-    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source``: một người xác nhận
-    nhiều lần vẫn là một nguồn."""
-    return len({e.source for e in evidence if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative})
+    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source`` bỏ phần người ghi: một
+    người xác nhận nhiều lần, hay hai cán bộ cùng ghi lời của một đội, vẫn là một nguồn."""
+    return len(
+        {
+            e.source.partition(RECORDED_BY_VI)[0]
+            for e in evidence
+            if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative
+        }
+    )
 
 
 def burst_report_ids(
