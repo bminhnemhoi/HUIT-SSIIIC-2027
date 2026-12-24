@@ -1144,7 +1144,7 @@ def ledger(
     center: CenterDep,
     viewer: OptionalActorDep,
     incident_id: str | None = None,
-    limit: int = Query(200, le=5000),
+    limit: int = Query(200, ge=1, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
@@ -1202,7 +1202,7 @@ def ledger_anchor_check(
 
 @app.get("/api/outbox", dependencies=[Depends(require("outbox.read", read=True))])
 def outbox(
-    center: CenterDep, viewer: OptionalActorDep, limit: int = Query(100, le=1000)
+    center: CenterDep, viewer: OptionalActorDep, limit: int = Query(100, ge=1, le=1000)
 ) -> list[dict[str, Any]]:
     with center.store.lock:  # F26 FR-012: tin gửi cho người báo của sự vụ xã khác thì không hiện
         tickets = center.store.tickets
