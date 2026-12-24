@@ -106,6 +106,7 @@ Tên thôn, khu phố (thôn 1 đến 5, khu phố 1 đến 6) và mốc như 'g
 | `reporter_is_victim` | `true` khi người gửi ở trong hộ gặp nạn (`sender_kind = nan_nhan`). Hàng xóm đã an toàn tính là `tinh_nguyen`. |
 | `ward_code` | Mã xã, phường **mới** (5 chữ số) theo `vietnamadminunits`; `null` khi không có vị trí. |
 | `tags` | Đặc điểm văn bản, dùng để đếm phân bố (xem 6.3). |
+| `household_id` | Mã hộ trong nhãn (`S1-H-001`, thêm 24/12/2026, F04 T030): hai hộ khác nhau có hai mã. `null` khi tin không gắn với đúng một hộ (thông báo chung, điểm tránh lũ, tin sai), lý do ghi ở `notes`. Tin gộp hai hộ mang mã của hộ người báo. Do AI suy từ `incident_id` và `notes`, **chưa có người rà**; không trỏ tới sổ hộ `households.json` (`S1-HH-0001`). |
 
 Quy ước đọc nhãn:
 

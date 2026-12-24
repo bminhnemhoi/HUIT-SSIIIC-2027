@@ -186,6 +186,21 @@ INCIDENTS = {
     "heart_kp3_PL": "PL",
 }
 
+# Sự vụ không gắn với một hộ nào: household_id rỗng và lý do ghi vào notes (F04 T030). Sự vụ khác là nhu cầu của đúng
+# một hộ; mã hộ trong nhãn (S1-H-001) độc lập với sổ hộ households.json (S1-HH-0001).
+NOT_ONE_HOUSEHOLD = {
+    "info_HTG": "thông báo chung cho cả khu vực",
+    "team_info": "tin của đội cứu hộ",
+    "isolated15_XP": "tin về khoảng 15 hộ",
+    "shelter_STD": "tin về điểm tránh lũ",
+    "evac_list_HT": "danh sách 14 hộ đã sơ tán",
+    "fake_video": "không có sự vụ thật",
+    "dam_rumor": "tin đồn, không nêu hộ nào",
+    "old_photo": "không có sự vụ thật",
+    "evac_HA": "tin về điểm sơ tán",
+    "xom_supplies_HTG": "nhu cầu chung của khoảng 20 hộ",
+}
+
 # ------------------------------------------------------------------ messages
 MESSAGES: list[dict] = []
 
@@ -1091,6 +1106,9 @@ def build_messages(communes: dict[str, dict]):
         notes = resolve_refs(m["notes"])
         if dup_of:
             notes = f"Trùng {inc_id[m['inc']]} (tin gốc {dup_of}). {notes}".strip()
+        shared = NOT_ONE_HOUSEHOLD.get(m["inc"])
+        if shared:
+            notes = f"{notes} Không gắn với một hộ: {shared}.".strip()
         messages.append(
             {
                 "msg_id": mid,
@@ -1106,6 +1124,7 @@ def build_messages(communes: dict[str, dict]):
             {
                 "msg_id": mid,
                 "incident_id": inc_id[m["inc"]],
+                "household_id": None if shared else inc_id[m["inc"]].replace("-I-", "-H-"),
                 "is_duplicate_of": dup_of,
                 "urgency": m["urg"],
                 "people_count": m["people"],
@@ -1434,6 +1453,10 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
         "| `ward_code` | Mã xã, phường **mới** (5 chữ số) theo `vietnamadminunits`; `null` khi không có vị trí. |"
     )
     add("| `tags` | Đặc điểm văn bản, dùng để đếm phân bố (xem 6.3). |")
+    add(
+        "| `household_id` | Mã hộ trong nhãn (`S1-H-001`, thêm 24/12/2026, F04 T030): hai hộ khác nhau có hai mã. `null` khi tin không gắn với đúng một hộ (thông báo chung, điểm tránh lũ, tin sai), lý do ghi ở `notes`."
+        " Tin gộp hai hộ mang mã của hộ người báo. Do AI suy từ `incident_id` và `notes`, **chưa có người rà**; không trỏ tới sổ hộ `households.json` (`S1-HH-0001`). |"
+    )
     add("")
     add("Quy ước đọc nhãn:")
     add("")
@@ -1563,7 +1586,13 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
     )
     add("- Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.")
     add("")
-    add("## 9. Rà soát nhãn (việc của con người)")
+    add("## 9. Rà soát nhãn và Vai trò trong đánh giá")
+    add("")
+    add(
+        "- **Vai trò trong đánh giá**: **`phat-trien`** (tập phát triển). S1 đã được dùng để phát triển, đối chiếu và chỉnh "
+        "quy tắc/từ điển; không dùng số đo trên S1 để công bố như kết quả trên tập giữ riêng (AG8; tập giữ riêng là S2 và "
+        "các tệp đóng băng của F24 trong `eval/FROZEN.md`)."
+    )
     add("")
     add(
         "1. Hai thành viên rà độc lập `urgency`, `is_duplicate_of`, `is_false_or_stale`, `vulnerable` cho cả "
@@ -1626,6 +1655,7 @@ def main() -> int:
         "jitter_km_max": JITTER_KM,
         "jitter_seed": SEED + 1,
         "label_review_status": "CHUA_RA_SOAT",
+        "dataset_role": "phat_trien",
         "communes": [
             {
                 "admin_old": c["admin_old"],

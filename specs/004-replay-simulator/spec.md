@@ -578,7 +578,7 @@ hạn mức), nên demo và lượt đo chạy OFFLINE (mục Hành vi theo ch�
 | AC-F04-14 | Đạt | `backend/tests/test_replay.py::test_s1_replay_has_no_system_p1_downgrade` (đối chiếu 18/12/2026) | T017 |
 | AC-F04-15 | Đạt | `backend/tests/test_replay_eval.py::test_scoring_uses_priority_at_arrival`; `backend/src/cuunan/replay/runner.py` `Arrival`, `_snapshot` | T022, T025 |
 | AC-F04-16 | Đạt | `backend/tests/test_replay_eval.py::test_report_counts_true_cases_downgraded_as_suspected_false`; `backend/src/cuunan/replay/evaluate.py` `downgraded_as_suspect` | T023, T026 |
-| AC-F04-17 | Chưa | — | T027, T030 |
+| AC-F04-17 | Một phần | `backend/tests/test_scenario_files.py::test_labels_have_household_id` (mọi nhãn S1 và S3 có mã hộ, hai hộ cùng thôn hay phường khác mã, mã rỗng luôn kèm lý do); `data/tools/check_scenario.py` báo lỗi khi thiếu. Chưa có: ca một số điện thoại báo cho hai hộ (`backend/tests/test_scenario_files.py::test_one_phone_reports_for_two_households` là xfail strict) và mã hộ ở S2, S4 (0 trên 217 nhãn, hai tập đã đóng băng). Mã hộ do AI gán, chưa có người thứ hai rà (24/12/2026, Claude, Minh chưa rà) | T053, T054 |
 | AC-F04-18 | Chưa | — | T028, T031, T032, T033 |
 | AC-F04-19 | Chưa | — | T029, T034, T035 |
 | AC-F04-20 | Đạt | `backend/tests/test_replay_rehearsal.py::test_pause_resume_no_duplicate_no_loss`; `backend/tests/test_replay_rehearsal_api.py::test_pause_resume_through_the_api` (màn Diễn tập T042, T049 là việc giao diện riêng) | T036, T043 |
