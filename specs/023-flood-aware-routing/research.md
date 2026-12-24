@@ -208,7 +208,36 @@ thêm với 500 m và 2.000 m để xem kết luận có đổi không.
 ngập lan theo giờ, và người chỉ huy có theo phương án hay không. Số đo ở đây không phải hiệu quả ngoài thực địa; mục tiêu
 ngoài thực địa vẫn mang nhãn [Mục tiêu].
 
-**Nhật ký thay đổi.** Chưa có.
+**Nhật ký thay đổi.** Từ đây trở xuống viết sau khi đã có số. Kịch bản, luật đối chứng, chỉ số và số chính không đổi.
+
+- 24/12/2026, sau lần chạy đầu: báo cáo thêm bảng "Xem thêm" (tách P1 với P2, và đếm sự vụ mà một đội không có lệnh nào tới
+  được sớm hơn). Hai phép này nghĩ ra sau khi thấy số, nên không dùng để kết luận.
+- 24/12/2026: phép kiểm tuyến cắt vùng ngập (`geo/closures.py`) được sửa cho nhanh (T038). Tuyến tránh ngập của 40 kịch bản
+  rút ngẫu nhiên giống hệt trước khi sửa.
+- 24/12/2026: chạy lại lệnh thì danh sách ca chậm hơn lệch một dòng. Nguyên nhân: với cùng đầu vào, VROOM trả về một trong
+  hai phương án có cùng tổng chi phí. Giải 25 lần thì thấy ở năm kịch bản (R14, R22, R25, R28, R34); đặt một luồng (`nb_threads=1`) vẫn bị. Báo cáo nay giải lại mười lần và nêu tên kịch
+  bản bị đổi. Chưa sửa bộ giải; việc này thuộc F14.
+
+**Kết quả ngày 24/12/2026** (dữ liệu tổng hợp, máy phát triển, commit dd621f7f, lệnh
+`python -m cuunan.replay.routing_compare`; bảng đầy đủ ở `eval/routing/BAO-CAO.md`):
+
+- Số chính **chưa kết luận được**: p95 có trần của D là 174,7 phút, của A là 240,0 phút, nhưng khoảng tin cậy của chênh lệch
+  từ −105,1 tới 0,0 phút.
+- Trung bình có trần: D 54,0 phút, A 68,5 phút; chênh −14,5 phút (−20,5 tới −9,0). Phần do tránh ngập −4,8 (−7,8 tới
+  −2,1). Phần do bộ giải −8,0 (−12,5 tới −3,6).
+- Tới tận nơi: D 252, A 240 trên 264 sự vụ.
+- D chậm hơn A ở 55 trên 264 sự vụ, có cả P1. Báo cáo liệt kê từng ca.
+- Giải lại 30 lần: p95, trung bình và số sự vụ tới tận nơi của D không đổi; trung vị có trần từ 32,1 tới 32,8 phút.
+
+Ngưỡng nối nhà với đường (commit 57c142fc, thêm `--snap-m 500` và `--snap-m 2000`):
+
+| Ngưỡng | p95 có trần, D − A | Trung bình có trần, D − A | Tới tận nơi, A và D |
+|---|---|---|---|
+| 500 m | −65,3 (−105,1 tới 0,0) | −14,5 (−20,5 tới −9,0) | 240 và 252 |
+| 1.000 m | −65,3 (−105,1 tới 0,0) | −14,5 (−20,5 tới −9,0) | 240 và 252 |
+| 2.000 m | −65,3 (−102,0 tới 0,0) | −12,9 (−18,5 tới −7,7) | 242 và 253 |
+
+Kết luận về số chính không đổi theo ngưỡng.
 
 Sau phase này không còn điểm cần làm rõ trong spec và plan; các điểm "cần kiểm ở T004" là việc đo, không phải câu
 hỏi phạm vi.

@@ -490,7 +490,7 @@ Nhánh tích hợp bản đồ trực tuyến nhắc ở các mục trên là đ
 | AC-F23-01 | Chưa | — | T007, T008, T009, T013, T014 |
 | AC-F23-02 | Chưa | — | T007, T008, T010, T015 |
 | AC-F23-03 | Một phần | `backend/tests/test_flood_routing.py::test_boat_cost_is_straight_line_not_road_graph` (24/12/2026): ca nô tính theo đường thẳng, không hỏi bộ định tuyến đường bộ. Còn giữ hệ số 1,4 của ước lượng cũ, nhãn tuyến nói rõ | T020 |
-| AC-F23-04 | Chưa | — | T033, T035, T036 |
+| AC-F23-04 | Đạt | `backend/tests/test_routing_report.py::test_report_has_p95_for_both_policies` (24/12/2026), dữ liệu tổng hợp | — |
 | AC-F23-05 | Một phần | `backend/src/cuunan/dispatch/solver.py:25` (ghi chú "chua co OSRM/vung ngap"), gán vào phương án ở `backend/src/cuunan/dispatch/solver.py:61,130,161`, ghi vào nhật ký ở `backend/src/cuunan/service/center.py:637`; chưa có kiểm thử khóa; giao diện còn ghi "ma trận tính sẵn" ở `web/src/components/console/dispatch-view.tsx:192` (F14 sửa) | T002, T003 |
 | AC-F23-06 | Chưa | — | T008, T011, T017 |
 | AC-F23-07 | Chưa | — | T011, T017 |
@@ -501,4 +501,4 @@ Nhánh tích hợp bản đồ trực tuyến nhắc ở các mục trên là đ
 | AC-F23-12 | Một phần | Phần I1 đã có: `backend/tests/policy/test_pol_004_dispatch_approval.py::test_operator_role_cannot_assign`, `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`; `route_ref` có trong hợp đồng (`backend/src/cuunan/domain/models.py:256`) nhưng không được gán; nhật ký ghi nguyên lệnh (`backend/src/cuunan/service/center.py:635`), nên nếu `route_ref` chứa hình học thì tọa độ sẽ vào nhật ký; bản đồ chỉ có lớp vùng ngập (`web/src/components/map/incident-map.tsx:156-171`), chưa có lớp tuyến | T022, T023, T025, T026 |
 | AC-F23-13 | Đạt | `backend/tests/test_routing_fallback.py::test_router_down_falls_back_with_crossing_flag`; `backend/tests/test_routing_fallback.py::test_router_error_falls_back_too`; nhãn và cờ trên màn điều động: `web/test/route-notes.test.mjs` (18/12/2026) | T029, T031 |
 | AC-F23-14 | Đạt | `backend/tests/test_routing_fallback.py::test_online_matrix_not_used_when_closures_present`; `backend/tests/test_routing_fallback.py::test_online_matrix_used_when_closures_empty`; `backend/tests/test_routing_fallback.py::test_closure_drawn_later_also_stops_the_online_source` (18/12/2026) | T030, T032 |
-| AC-F23-15 | Chưa | — | T034, T035, T036 |
+| AC-F23-15 | Đạt | `backend/tests/test_routing_report.py::test_report_states_sources_unreachable_and_labels` (24/12/2026) | — |
