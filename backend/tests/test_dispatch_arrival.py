@@ -446,5 +446,23 @@ def test_vroom_start_is_never_made_worse(monkeypatch, seed):
     assert all(after <= before for before, after in seen)
 
 
+@pytest.mark.parametrize("seed", range(8))
+def test_unreached_incidents_leave_work_for_arrival_times(monkeypatch, seed):
+    """Hàng chờ đông hơn số chỗ thì việc tìm đội cho sự vụ chưa ai tới có thể ăn hết phần việc. Vẫn phải còn phần cho giờ
+    tới: phương án cuối không còn bước chuyển hay đổi chỗ đơn nào làm nó tốt hơn."""
+    real, seen = solver.improve, []
+
+    def spy(needs, crews, start, budget):
+        out = real(needs, crews, start, budget)
+        seen.append(_Board(needs, crews, out))
+        return out
+
+    monkeypatch.setattr(solver, "improve", spy)
+    plan_dispatch(*_scene(seed, 60, 15), T0, skills=SKILLS)
+    for board in seen:
+        board.deepen(1)
+        assert not any(board.step(j) for j in range(len(board.needs)))
+
+
 def test_p1_category_is_the_only_tier_above_p2():
     assert solver.TIERS == (Priority.P1, Priority.P2)

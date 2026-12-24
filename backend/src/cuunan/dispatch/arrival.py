@@ -295,7 +295,11 @@ class _Board:
             self.deepen(pushes)
             self.search(everyone=False)
             if pushes:
+                self.limit = (
+                    self.budget * 4 // 5
+                )  # chừa một phần năm cho giờ tới, kể cả khi còn nhiều sự vụ phải chờ
                 self.rescue()
+                self.limit = self.budget
             self.search(everyone=True)
         self.limit = self.budget // 2  # từ đây chỉ gọt giờ tới: nhường phần còn lại cho sự vụ chưa ai tới
         self.rescue(everyone=True)
