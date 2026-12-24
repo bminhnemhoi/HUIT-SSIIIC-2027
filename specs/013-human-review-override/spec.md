@@ -538,7 +538,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 | AC-F13-25 | Chưa | — | T043, T045, T048 |
 | AC-F13-26 | Một phần | Backend đủ: `backend/tests/test_human_review.py::test_split_creates_new_ticket_and_blocks_auto_remerge` (mã phiếu mới, tin nhắc lại không ghép lại cặp đã tách, một bản ghi `SPLIT`); cặp đã tách không bị gắn cờ "có thể trùng" lại: `backend/tests/test_center_flow.py::test_split_border_pair_is_not_flagged_again`; còn thiếu nút tách ở giao diện (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T048 |
 | AC-F13-27 | Một phần | Backend đủ: `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket` (đích chứa mọi tin, mức không thấp hơn, nguồn rời hàng đợi mang "đã gộp vào", mã phiếu cũ tra ra đích, một bản ghi `MANUAL_MERGE`); gộp sự vụ do người nâng lên P1 vẫn giữ P1: `backend/tests/test_human_review.py::test_merge_keeps_a_manually_raised_priority`; còn thiếu nút gộp ở giao diện (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T048 |
-| AC-F13-28 | Chưa | — | T049, T050 |
+| AC-F13-28 | Đạt | `backend/src/cuunan/replay/labels.py`, `backend/src/cuunan/service/label_export.py`; `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen`; `backend/tests/test_label_export.py::test_export_writes_one_record_and_changes_nothing_else` | — |
 | AC-F13-29 | Chưa | — | T056 |
 
 Vị trí mã liên quan tới các AC "Chưa" (để người làm tìm nhanh; chưa có phần nào của kịch bản chạy đúng):

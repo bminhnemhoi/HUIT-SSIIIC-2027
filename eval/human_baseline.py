@@ -26,6 +26,7 @@ if str(ROOT) not in sys.path:
 from eval.metrics import percentile  # noqa: E402
 
 VALID_PRIORITIES = frozenset({"P1", "P2", "P3"})
+OPERATING_LABEL = "NHAN_VAN_HANH_CHUA_RA"  # cùng giá trị với cuunan.replay.labels.LABEL_STATUS
 SHEET_COLUMNS = ("item_id", "text", "priority", "is_duplicate", "seconds", "note")
 
 
@@ -198,6 +199,8 @@ def _load_items(path: Path) -> list[dict[str, Any]]:
 
 def _load_label_map(path: Path) -> dict[str, str]:
     items = _load_items(path)
+    if any(row.get("status") == OPERATING_LABEL for row in items):
+        raise ValueError(f"{path.name}: nhãn vận hành chưa rà, không dùng làm nhãn vàng")
     out: dict[str, str] = {}
     for row in items:
         key = str(row.get("item_id") or row.get("msg_id") or row.get("id") or "")
