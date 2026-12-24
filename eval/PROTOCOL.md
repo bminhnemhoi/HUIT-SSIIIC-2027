@@ -1,7 +1,7 @@
-# Giao thức đánh giá (F24) — [Tên dự án]
+# Giao thức đánh giá (F24) — Kairos
 
-**Trạng thái**: Bản nháp GĐ1 — chờ Vai A duyệt trước lần chạy đầu trên tập giữ riêng (`eval/FROZEN.md`, T022).
-**Phạm vi**: Đánh giá toàn bộ đường ống tiếp nhận, gộp trùng, kiểm chứng, xếp mức ưu tiên và điều phối của **[Tên dự án]** cho Vòng Chung kết HUIT SSIIC 2026 (dự kiến 08/01/2027).
+**Trạng thái**: Vai A duyệt ngày 24/12/2026. Tập giữ riêng được đo đúng một lần, sau khi luật trích xuất, gộp và xếp mức đã chốt (mục 2.1).
+**Phạm vi**: Đánh giá toàn bộ đường ống tiếp nhận, gộp trùng, kiểm chứng, xếp mức ưu tiên và điều phối của **Kairos** cho Vòng Chung kết HUIT SSIIC 2026 (dự kiến 08/01/2027).
 **Nguyên tắc bắt buộc**: Mọi ngưỡng số chưa đo đều gắn nhãn `[Mục tiêu]`; không dùng số trên tập phát triển để công bố như kết quả (AG8).
 
 ---
@@ -28,6 +28,21 @@
 1. Trước lần chạy đầu ở chế độ `ket-qua`, mọi tệp tập giữ riêng, tệp nhãn vàng và chính tệp `eval/PROTOCOL.md` này phải được tính SHA-256 bằng `python eval/freeze.py --add ...` và ghi vào `eval/FROZEN.md` với sự duyệt của Vai A (T022).
 2. Độ đồng thuận hai người gán nhãn (Cohen's kappa, tính bằng `eval/stats.py`) cho câu hỏi **mức ưu tiên** và **trùng/không trùng** phải đạt ≥ 0,60 `[Mục tiêu]`. Nếu thấp hơn 0,60, cập nhật hướng dẫn gán nhãn, gán lại và ghi đầy đủ vào `eval/cases/DATASHEET.md`.
 3. Mọi dữ liệu bên ngoài mang giấy phép phi thương mại (`CC BY-NC*`) chỉ được nằm trong `eval/external/` (kiểm tự động bởi `test_eval_license_guard.py`), không bao giờ đưa vào `backend/`, `web/` hay `data/`.
+
+### 2.1 Lần đo khi nhãn chưa có người thứ hai rà (Vai A cho phép ngày 24/12/2026)
+
+Đến ngày duyệt, nhãn của S2, S4, `giu-rieng-01` và `giu-rieng-02` do một phiên AI gán, chưa có người thứ hai. Cửa chặn của
+`eval/metrics.py` (chế độ `ket-qua` đòi nhãn đã rà) giữ nguyên. Cách làm được chốt trước khi đo:
+
+1. Đóng băng băm mọi tệp của tập giữ riêng và giao thức này. Gộp xong mọi thay đổi luật thì ghi mã commit sẽ đo.
+2. Ở đúng commit đó, chạy mỗi tập một lần bằng cấu hình Chung kết (chỉ quy tắc, OFFLINE). Lưu đầu ra từng tin: chỉ mã tin và
+   mức, không có văn bản.
+3. Báo cáo ở chế độ `kham-pha`. Mọi nơi trích số phải kèm câu: "đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người
+   thứ hai rà". Báo cả số xấu.
+4. Báo riêng `giu-rieng-01`, `giu-rieng-02` (chưa từng đo) với S2, S4 (đã đo thăm dò hai lần ngày 17/12, xem mục 7.1).
+5. Khi có người thứ hai rà và Vai A phân xử xong: chạy lại đúng commit đã đo. Bộ quy tắc tất định nên đầu ra từng tin phải
+   trùng bản đã lưu; lệch thì dừng. Chỉ khi đó mới tính số ở chế độ `ket-qua`, và báo cả hai bản.
+6. Sau lần đo không sửa luật rồi đo lại trên cùng tập (mục 6, điều 4).
 
 ---
 
@@ -105,7 +120,8 @@ Mọi biến thể cắt bỏ chạy bằng `Settings.model_copy(update=...)` ho
 
 ### 7.1 Các lần đo thăm dò đã chạy trên tập giữ riêng
 
-S2 và S4 chưa đóng băng và nhãn chưa được hai người rà, nên mọi số dưới đây là `kham-pha`, không phải kết quả. Ghi lại để
+Hai lần đo dưới đây làm khi S2 và S4 chưa đóng băng và nhãn chưa được hai người rà, nên mọi số là `kham-pha`, không phải kết quả.
+S2 và S4 được đóng băng băm ngày 24/12/2026. Ghi lại để
 biết tập này đã bị nhìn bao nhiêu lần. Người chỉnh quy tắc chỉ nhận số gộp, không đọc tin và không đọc mã tin sai.
 
 | Ngày | Phiên bản luật | Cấu hình | S2: P1 recall / precision | S4: P1 recall / precision | Việc làm sau khi đo |
@@ -119,4 +135,4 @@ Mọi thay đổi về định nghĩa chỉ số, ngưỡng hoặc cách lọc m
 
 | Ngày | Chỉ số ảnh hưởng | Lý do | Sau lần chạy đầu |
 |---|---|---|---|
-| *(chưa có thay đổi sau đóng băng)* | — | Khởi tạo giao thức GĐ1 | Không |
+| 24/12/2026 | — | Thêm mục 2.1: cho phép đo một lần khi nhãn chưa có người thứ hai rà. Không đổi định nghĩa chỉ số, ngưỡng hay cách lọc mẫu | Không |

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from eval.freeze import FreezeError, record_freeze, verify  # noqa: E402
+from eval.freeze import FreezeError, load_frozen, record_freeze, sha256_lf, verify  # noqa: E402
 
 
 def test_hash_match_allows_result_mode(tmp_path):
@@ -84,3 +84,31 @@ def test_protocol_change_marks_exploratory(tmp_path):
     # Chỉ số không bị sửa trong nhật ký thay đổi vẫn là ket-qua
     clean = verify(protocol, mode="ket-qua", frozen_path=ledger, root=tmp_path, metric="p1_recall")
     assert clean.effective_mode == "ket-qua"
+
+
+def test_freezing_on_windows_still_matches_on_linux(tmp_path):
+    """Git đổi xuống dòng theo máy: băm ghi trên bản CRLF phải khớp bản LF của cùng tệp, và ngược lại."""
+    case_file = tmp_path / "giu-rieng-01.yaml"
+    ledger = tmp_path / "FROZEN.md"
+    for written, read in ((b"a: 1\r\nb: 2\r\n", b"a: 1\nb: 2\n"), (b"a: 1\nb: 2\n", b"a: 1\r\nb: 2\r\n")):
+        case_file.write_bytes(written)
+        record_freeze([case_file], ledger, approvers="Vai A", note="", root=tmp_path)
+        case_file.write_bytes(read)
+        assert verify(case_file, mode="ket-qua", frozen_path=ledger, root=tmp_path).matched
+
+
+def test_register_matches_the_repo_and_covers_held_out_scenarios():
+    """Sửa một tệp giữ riêng hay giao thức mà không ghi lại sổ thì CI đỏ, không đợi tới ngày đo mới biết."""
+    frozen = load_frozen()
+    stale = [rel for rel, digest in frozen.items() if sha256_lf(ROOT / rel) != digest]
+    assert stale == []
+    scenarios = ROOT / "data" / "scenarios"
+    held_out = [d for d in scenarios.iterdir() if '"giu_rieng"' in (d / "scenario.json").read_text("utf-8")]
+    assert len(held_out) == 2
+    needed = {"eval/PROTOCOL.md"} | {
+        f.relative_to(ROOT).as_posix()
+        for d in held_out
+        for f in d.rglob("*")
+        if f.is_file() and f.suffix != ".md"
+    }
+    assert needed - set(frozen) == set()
