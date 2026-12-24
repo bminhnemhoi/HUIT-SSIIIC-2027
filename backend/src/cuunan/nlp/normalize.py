@@ -92,7 +92,7 @@ def strip_invisible(text: str) -> str:
     Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt") hay giữa các chữ số của SĐT
     ("0900\u034f000123"): từ bị tách đôi và quy tắc bỏ sót, SĐT không bị che mà lọt qua cả POL-003.
     """
-    return _IGNORABLE.sub("", _without_category(text, "Cf"))
+    return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
 
 
 def to_nfc_clean(text: str) -> str:
@@ -100,19 +100,19 @@ def to_nfc_clean(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text))
 
 
-def _without_category(text: str, category: str) -> str:
-    """Bỏ mọi ký tự thuộc một loại Unicode. Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này
-    chạy hơn mười lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
-    for ch in set(text):
-        if unicodedata.category(ch) == category:
-            text = text.replace(ch, "")
-    return text
+def _without_marks(decomposed: str) -> str:
+    """Bỏ dấu thanh, dấu mũ (loại Mn). Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này chạy
+    nhiều lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
+    for ch in set(decomposed):
+        if unicodedata.category(ch) == "Mn":
+            decomposed = decomposed.replace(ch, "")
+    return decomposed
 
 
 def fold(text: str) -> str:
     """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
     text = to_nfc_clean(text).replace("Đ", "D").replace("đ", "d")
-    no_marks = _without_category(unicodedata.normalize("NFD", text), "Mn")
+    no_marks = _without_marks(unicodedata.normalize("NFD", text))
     return _SPACE.sub(" ", no_marks.lower()).strip()
 
 
