@@ -1,3 +1,5 @@
+import { TOWER_FOOT_M, TOWER_M } from "./towers-size";
+
 /** Nhà cả nước: một khối mẫu có mái dốc hoặc mái bằng, vẽ lặp theo từng ô. Đơn vị mét, x đông, y bắc, z lên. */
 const HEAD = /* glsl */ `
 attribute float aPart; // 0 tường, 1 mái, 2 đầu hồi
@@ -20,6 +22,8 @@ bool replaced() {
   vec2 at = (modelMatrix * vec4(aPos, 1.0)).xy;
   return aTint.a * 0.98 + 0.01 <= smoothstep(uNear.z, uNear.z * 0.68, distance(at, uNear.xy));
 }
+// Nhà cao tầng có khối vỏ riêng (towers.ts), ở đây chỉ còn bóng đổ.
+bool tower() { return aSize.z >= ${TOWER_M}.0 && min(aSize.x, aSize.y) >= ${TOWER_FOOT_M}.0; }
 float flatRoof() { return aSize.z > 6.4 || (aSize.y < 6.0 && aSize.x > aSize.y * 1.9 && aTint.a > 0.45) ? 1.0 : 0.0; }
 float rise() { return flatRoof() > 0.5 ? 0.02 : clamp(aSize.y * 0.21, 0.5, 2.6); }
 vec3 place(out vec3 l) {
@@ -58,7 +62,7 @@ void main() {
   bool side = abs(normal.x) > 0.5;
   vAlong = side ? vLocal.y : vLocal.x;
   vInfo = vec4(aPart, aSize.z, flatRoof(), (side ? aSize.y : aSize.x) * 0.5);
-  gl_Position = replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
+  gl_Position = tower() || replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
 }`;
 
 export const HOUSE_FRAG = /* glsl */ `

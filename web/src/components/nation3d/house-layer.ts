@@ -14,6 +14,7 @@ import { withoutLandmarks, type Landmark } from "./landmarks";
 import { farTreeMaterial, plantTile, treesToDraw, type Grove } from "./far-trees";
 import { createNearLayer } from "./near-layer";
 import { HOUSE_FRAG, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
+import { farTowerMaterial, farTowers } from "./towers";
 
 export const NATION_LAYER_ID = "nha-ca-nuoc";
 /** Từ mức này mới dựng nhà; xa hơn thì một căn nhà nhỏ hơn nửa điểm ảnh, ảnh vệ tinh đã đủ. */
@@ -33,7 +34,7 @@ const TINT_Z = 16;
 /** Chỉ lấy màu mái cho những ô gần tâm nhất, để không tốn lượt tải ảnh. */
 const TINT_TILES = 14;
 
-type Tile = { key: string; x: number; y: number; n: number; order: Uint32Array | null; house: Mesh | null; shadow: Mesh | null; data: HouseTile | null; tint: "none" | "loading" | "done"; seen: number; top: number; ready: boolean; born: number; trees: Mesh | null; grove: Grove | "none" | "loading" | "empty" };
+type Tile = { key: string; x: number; y: number; n: number; order: Uint32Array | null; house: Mesh | null; shadow: Mesh | null; data: HouseTile | null; towers: Mesh | null; paintTowers: (() => void) | null; tint: "none" | "loading" | "done"; seen: number; top: number; ready: boolean; born: number; trees: Mesh | null; grove: Grove | "none" | "loading" | "empty" };
 
 export type NationLayer = CustomLayerInterface & {
   stats: () => { tiles: number; houses: number; loading: number; calls: number; triangles: number; trees: number; near: ReturnType<ReturnType<typeof createNearLayer>["stats"]> | null };
@@ -122,6 +123,7 @@ export function createNationLayer(
     const side = (2 * Math.PI * EARTH_M) / Math.cosh(Math.PI * (1 - (2 * (y + 0.5)) / N)) / N;
     return withoutSlopeSlabs(h, side, (hx, hy) => demAt(ground, edge(((x % k) + hx) / k), edge(((y % k) + hy) / k)));
   };
+  const towerMat = farTowerMaterial(u);
   const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
   // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
   const shadowMat = new ShaderMaterial({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
@@ -184,7 +186,12 @@ export function createNationLayer(
     t.house = new Mesh(g, houseMat);
     t.shadow = new Mesh(g, shadowMat);
     t.shadow.renderOrder = 1;
-    for (const x of [t.house, t.shadow]) {
+    const high = farTowers(pos, size, tint);
+    if (high) {
+      t.towers = new Mesh(high.geometry, towerMat);
+      t.paintTowers = high.paint;
+    }
+    for (const x of [t.house, t.shadow, ...(t.towers ? [t.towers] : [])]) {
       x.frustumCulled = false;
       x.matrixAutoUpdate = false;
       x.visible = false;
@@ -256,6 +263,7 @@ export function createNationLayer(
       for (const [j, v] of [r, gr, b].entries()) out[o * 4 + j] = Math.min(Math.max(lum + (v - lum) * 1.25, 0) * 0.98, 235);
     }
     a.needsUpdate = true;
+    t.paintTowers?.();
     t.tint = "done";
     map?.triggerRepaint();
   };
@@ -263,6 +271,8 @@ export function createNationLayer(
   const drop = (t: Tile) => {
     if (t.house && t.shadow) scene.remove(t.house, t.shadow);
     t.house?.geometry.dispose();
+    if (t.towers) scene.remove(t.towers);
+    t.towers?.geometry.dispose();
     if (t.trees) scene.remove(t.trees);
     t.trees?.geometry.dispose();
     tiles.delete(t.key);
@@ -286,7 +296,7 @@ export function createNationLayer(
       if (!t) {
         stop({ x, y });
         if (loading >= LOADING) continue;
-        t = { key, x, y, n: 0, order: null, house: null, shadow: null, data: null, tint: "none", seen: 0, top: 0, ready: false, born: 0, trees: null, grove: "none" };
+        t = { key, x, y, n: 0, order: null, house: null, shadow: null, data: null, towers: null, paintTowers: null, tint: "none", seen: 0, top: 0, ready: false, born: 0, trees: null, grove: "none" };
         tiles.set(key, t);
         loading++;
         const me = t;
@@ -349,7 +359,7 @@ export function createNationLayer(
         }
         // Biên dịch ở nền ngay lúc mở trang, để lần đầu nhà và cây hiện ra không khựng hình.
         const warm = new Scene();
-        for (const mat of [houseMat, shadowMat, treeMat]) if (mat) warm.add(new Mesh(primer(new BufferGeometry(), mat !== treeMat), mat));
+        for (const mat of [houseMat, shadowMat, towerMat, treeMat]) if (mat) warm.add(new Mesh(primer(new BufferGeometry(), mat !== treeMat), mat));
         void renderer.compileAsync(warm, new Camera());
       } catch (e) {
         renderer = null;
@@ -362,6 +372,7 @@ export function createNationLayer(
       const list = wanted();
       for (const t of tiles.values()) {
         if (t.house && t.shadow) t.house.visible = t.shadow.visible = false;
+        if (t.towers) t.towers.visible = false;
         if (t.trees) t.trees.visible = false;
       }
       drawn = { calls: 0, triangles: 0, houses: 0, trees: 0 };
@@ -396,7 +407,7 @@ export function createNationLayer(
         ball.center.set(x, y, t.top / 2);
         ball.radius = 1900 + t.top / 2;
         if (!frustum.intersectsSphere(ball)) continue;
-        for (const mesh of [t.house, t.shadow, t.trees]) {
+        for (const mesh of [t.house, t.shadow, t.towers, t.trees]) {
           if (!mesh) continue;
           mesh.matrix.makeScale(k, k, 1).setPosition(x, y, 0);
           mesh.matrixWorldNeedsUpdate = true;
@@ -407,6 +418,7 @@ export function createNationLayer(
         if (t.house && t.shadow) {
           (t.house.geometry as InstancedBufferGeometry).instanceCount = Math.ceil(t.n * Math.min(Math.max(ALL_HOUSES_M / apart, 0.3), 1));
           t.house.visible = shown;
+          if (t.towers) t.towers.visible = shown;
           t.shadow.visible = shown && !opt.lite && z > 13.4 && Math.hypot(x - u.uEye.value.x, y - u.uEye.value.y) < 7000;
         }
         if (t.trees && typeof t.grove === "object") {
@@ -444,6 +456,7 @@ export function createNationLayer(
       marks?.dispose();
       marks = null;
       treeMat?.dispose();
+      towerMat.dispose();
       houseMat.dispose();
       shadowMat.dispose();
       renderer?.dispose();
