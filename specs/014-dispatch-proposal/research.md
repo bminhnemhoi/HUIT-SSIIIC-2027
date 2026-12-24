@@ -245,6 +245,24 @@ ngoài thực địa vẫn là [Mục tiêu].
 
 Từ đây trở xuống viết sau khi đã chốt phần trên.
 
+**24/12/2026, trước khi chạy bộ kịch bản mới** (mã ở commit cdeb59f9; mọi số dưới đây là dữ liệu tổng hợp):
+
+- *Tất định, dừng ở bước 2 của danh sách trên.* Bước 1 chưa đủ: VROOM một luồng, giải mỗi bậc 150 lần trên bộ kịch bản cũ, vẫn
+  trả hai phương án ở R14 (5 trên 150 lần) và R28 (2 trên 150). Thêm phần lẻ cố định vào chi phí (`solver._costs`) thì 101 bậc,
+  mỗi bậc 40 lần, không bậc nào đổi; ở cỡ 200 sự vụ, 50 đội, hai cảnh, 40 lần mỗi bậc, cũng không đổi.
+- *Bước sửa ít phụ thuộc phương án khởi đầu.* Thay VROOM bằng luật đội gần nhất hoặc bằng phương án rỗng thì 52 trên 53 kịch bản
+  cũ vẫn ra cùng một phương án (khác ở R05). Ở cỡ 200 và 50 thì phương án khởi đầu có ảnh hưởng, nên vẫn cần phần lẻ phá hòa.
+- *Thêm một kiểu đổi so với thiết kế:* một đội bỏ một sự vụ để nhận hai sự vụ đang chưa có đội. Thiếu nó thì có bài toán nhỏ dừng
+  ở phương án bỏ nhiều người hơn. Bước sửa không bảo đảm tối ưu: trên bài toán rút ngẫu nhiên tối đa 6 sự vụ, 4 đội, 9 trên 300
+  bài lệch phương án tối ưu tính bằng vét cạn.
+- *Ba lỗi của chính cách mới, thấy khi kiểm và đã sửa, mỗi lỗi có kiểm thử:* phần lẻ làm VROOM từ chối bài toán 200 sự vụ vì tổng
+  chi phí vượt 32 bit; phương án dự phòng giao một đội hai việc, trái luật của `DispatchPlan`; phần lẻ của P1 tính trên cả điểm của
+  P2 nên thêm P2 làm đổi đội của P1 (1 trên 1.460 bài ngẫu nhiên, sau khi sửa là 0 trên 3.160).
+- *P1 chờ người xem lại:* lần giải để giữ đội chỉ cần các P1, vì kết quả của P1 không phụ thuộc P2.
+- *Cái giá khi quá tải.* P1 được chia ra nhiều đội hơn để tới sớm, nên còn ít đội cho P2. Trên tám cảnh 200 sự vụ, 50 đội, bộ giải
+  mới giao tổng cộng 1.073 lệnh, bộ giải cũ 1.096; mọi P1 đều có đội ở cả hai. Đúng thứ tự mục tiêu ở trên, nhưng người chỉ huy
+  cần biết.
+
 ## Câu hỏi mở (chỉ đội quyết được; mỗi câu có giả định mặc định)
 
 1. Ai làm lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã. Đã chốt khi tích hợp ngày 10/12: F01 làm thao tác và điểm

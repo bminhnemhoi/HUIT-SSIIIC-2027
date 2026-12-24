@@ -20,7 +20,7 @@ import time
 import types
 from collections import Counter
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -50,6 +50,7 @@ class SceneTimes:
     minutes: dict[str, dict[str, float]]
     status: dict[str, Counter[str]]  # "P1 toi_noi" → số sự vụ (bộ giải cũ: lần giải thứ nhất)
     told: dict[str, dict[str, str]]
+    worst: dict[str, float]  # phút lâu nhất qua mọi lần giải của bộ giải cũ và mới
     changed: dict[str, bool] = field(default_factory=dict)  # giải lại mà đổi phương án
     seconds: dict[str, list[float]] = field(default_factory=dict)
 
@@ -116,6 +117,7 @@ def compare(
             for way, results in runs.items()
         },
         told={way: {iid: rc._told(o) for iid, o in results[0].items()} for way, results in runs.items()},
+        worst={iid: max(_capped(r[iid]) for way in plans for r in runs[way]) for iid in seen},
         changed={way: any(o != got[0] for o in got) for way, got in plans.items()},
         seconds=seconds,
     )
@@ -146,6 +148,19 @@ def difference(rows: Sequence[SceneTimes], stat, first: str, second: str, level:
         if _values(sample, first, level):
             draws.append(gap(sample))
     return gap(rows), rc.quantile(draws, 0.025), rc.quantile(draws, 0.975)
+
+
+def _reached_twice(r: SceneTimes) -> SceneTimes:
+    """Chỉ giữ sự vụ tới tận nơi ở mọi lần giải của cả hai bộ giải."""
+    kept = {
+        way: {
+            iid: m
+            for iid, m in by_id.items()
+            if max(r.minutes["cu"][iid], r.minutes["moi"][iid], r.worst[iid]) < rc.CAP_MIN
+        }
+        for way, by_id in r.minutes.items()
+    }
+    return replace(r, minutes=kept)
 
 
 def _p95(xs: Sequence[float]) -> float:
@@ -206,6 +221,16 @@ def render(suite: rc.Suite, rows: Sequence[SceneTimes], *, stamp: str, command: 
             )
     lines += rc._table(["Chỉ số", *WAY_VI.values(), "Mới trừ cũ", "Mới trừ gần nhất"], table)
     lines += ["Dòng đầu là số chính. Số âm là nhanh hơn.", ""]
+    both = [_reached_twice(r) for r in drawn]
+    n = len(_values(both, "cu", "P1"))
+    if n:
+        point, low, high = difference(both, statistics.fmean, "cu", "moi", "P1")
+        lines += [
+            f"Trần 240 phút làm một sự vụ chuyển từ chưa tới sang tới nơi nặng hơn nhiều phút đi nhanh hơn. Chỉ tính {n} P1"
+            f" tới tận nơi ở cả hai bộ giải: mới trừ cũ {num(point, sign=True)} phút ({num(low, sign=True)} tới"
+            f" {num(high, sign=True)}).",
+            "",
+        ]
     counts = [
         [f"{level}: {text}", *(sum(r.status[way][f"{level} {status}"] for r in drawn) for way in WAYS)]
         for level in ("P1", "P2")
@@ -251,14 +276,14 @@ def render(suite: rc.Suite, rows: Sequence[SceneTimes], *, stamp: str, command: 
     return "\n".join(lines)
 
 
-def timing(scenes: int, size: tuple[int, int], old: Planner, skills: SkillTable | None) -> str:
+def timing(scenes: range, size: tuple[int, int], old: Planner, skills: SkillTable | None) -> str:
     """Bộ giải cũ và mới lần lượt trên cùng cảnh của ``tests/test_dispatch_perf.py``."""
     sys.path.insert(0, str(ROOT / "backend"))
     from tests.conftest import T0
     from tests.test_dispatch_perf import _scene
 
     took: dict[str, list[float]] = {"cu": [], "moi": []}
-    for seed in range(scenes):
+    for seed in scenes:
         incidents, teams = _scene(seed, *size)
         for way, planner in (("cu", old), ("moi", plan_dispatch)):
             begin = time.perf_counter()
@@ -266,7 +291,7 @@ def timing(scenes: int, size: tuple[int, int], old: Planner, skills: SkillTable 
             took[way].append(time.perf_counter() - begin)
             print(f"  cảnh {seed}, {way}: {took[way][-1]:.2f} s, {len(plan.assignments)} lệnh", flush=True)
     return "\n".join(
-        f"{WAY_VI[way]}, {size[0]} sự vụ, {size[1]} đội, {scenes} cảnh: trung vị {statistics.median(xs):.2f} s, lâu nhất"
+        f"{WAY_VI[way]}, {size[0]} sự vụ, {size[1]} đội, {len(scenes)} cảnh: trung vị {statistics.median(xs):.2f} s, lâu nhất"
         f" {max(xs):.2f} s"
         for way, xs in took.items()
     )
@@ -280,13 +305,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--old", default=OLD, help="commit của bộ giải cũ")
     ap.add_argument("--out", type=Path, help="tệp Markdown; không có thì in ra màn hình")
     ap.add_argument("--timing", type=int, default=0, help="số cảnh lớn để đo thời gian giải")
+    ap.add_argument("--first", type=int, default=0, help="cảnh lớn đầu tiên, để chia thành nhiều lượt ngắn")
     ap.add_argument("--size", default="200x50", help="cỡ của cảnh lớn: số sự vụ x số đội")
     args = ap.parse_args(argv)
     skills = load_skill_table(ROOT / "data" / "reference" / "dispatch_skills.json")
     old = old_planner(args.old)
     if args.timing:
         incidents, teams = (int(x) for x in args.size.split("x"))
-        print(timing(args.timing, (incidents, teams), old, skills))
+        print(timing(range(args.first, args.first + args.timing), (incidents, teams), old, skills))
     if args.scenarios is None:
         return 0
     suite = rc.load_suite(args.scenarios)
