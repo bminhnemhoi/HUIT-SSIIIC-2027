@@ -173,8 +173,8 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T070 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho bản nháp spec F27 và mã GĐ0 có AI hỗ trợ (kiểm thử cấu hình, bộ đệm, đặt lại, lệnh gói); ghi thẻ ghim ảnh ollama vào bảng phụ thuộc hạ tầng — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/027-deploy-ci và các tệp mới của T010–T032
-- [ ] T071 [GĐ1] [Vai A] [~0.5h] Khai báo AI và phụ thuộc cho phần GĐ1 (lệnh kiểm gói, hồ sơ quan sát, job eval, job pilot-db) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho từng tệp mới GĐ1 và giấy phép từng thành phần hồ sơ quan sát
+- [x] T070 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho bản nháp spec F27 và mã GĐ0 có AI hỗ trợ (kiểm thử cấu hình, bộ đệm, đặt lại, lệnh gói); ghi thẻ ghim ảnh ollama vào bảng phụ thuộc hạ tầng — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/027-deploy-ci và các tệp mới của T010–T032 — Cập nhật 24/12 (Claude, Minh chưa rà): dòng F27 ở mục 2.1 nêu từng tệp mới của T010–T032, ảnh ollama ghim ở mục 4; công cụ AI của PR #79, #89 còn chờ tác giả điền — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
+- [x] T071 [GĐ1] [Vai A] [~0.5h] Khai báo AI và phụ thuộc cho phần GĐ1 (lệnh kiểm gói, hồ sơ quan sát, job eval, job pilot-db) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho từng tệp mới GĐ1 và giấy phép từng thành phần hồ sơ quan sát — Cập nhật 24/12 (Claude, Minh chưa rà): dòng F27 ở mục 2.1 nêu tệp mới GĐ1, mục 4 có Langfuse và bốn dịch vụ đi kèm với phiên bản, giấy phép; công cụ AI của PR #89 còn chờ tác giả điền — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
 
 ---
 
