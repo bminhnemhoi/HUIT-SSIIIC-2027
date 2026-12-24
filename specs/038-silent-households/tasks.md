@@ -18,9 +18,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ## Định dạng dòng việc
 
-```text
-- [x] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_order_matches_issue_13 (xanh ngay; cố ý đảo hai khóa đầu của thứ tự thì đỏ)
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -31,7 +29,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 **Mục đích**: dữ liệu mẫu và các ngưỡng phải có trước mọi kiểm thử.
 
-- [x] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_s1_building_layer_matches_grid (`data/tools/gen_households.py` sinh thêm `building_cells.json`: 3.273 ô, hạt giống riêng nên `households.json` không đổi; các hộ dựng sẵn ở #6 đã có từ F12 T045)
+- [x] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_s1_building_layer_matches_grid (`data/tools/gen_households.py` sinh thêm `building_cells.json`: 3.273 ô, hạt giống riêng nên `households.json` không đổi; các hộ dựng sẵn ở #6 đã có từ F12 T045) — Cập nhật 24/12 (Claude, Minh chưa rà): sáu hộ của phường Hòa Hiệp (S1-HH-0085, 0088, 0092, 0094, 0095, 0096) nằm ngoài biển được dời lên đất của phường, mọi trường khác giữ nguyên; bỏ 66 ô số nhà ngoài biển, còn 3.208 ô — bằng chứng: backend/tests/test_scenario_files.py::test_s1_register_has_no_household_at_sea
 - [ ] T002 [GĐ1] [Vai A] [~0.5h] Chốt câu hỏi Q1 (phương án A hay B), Q2 (hạn, bán kính, ngưỡng) và Q4 (loại lưới) ở research.md, ghi người chốt và ngày — specs/038-silent-households/research.md — DoD: ba câu có câu trả lời hoặc ghi rõ "giữ mặc định"
 
 ---
@@ -225,7 +223,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 - [x] T050 [GĐ1] [Vai E] [~1h] Đo SC-005 trên 2.000 hộ và 500 ô tổng hợp: hàng rà soát, độ phủ, tầng vùng ≤ 1 giây trên laptop demo — backend/tests/test_households_perf.py — DoD: test_review_coverage_silence_under_1s xanh hoặc số đo thật ghi vào research.md kèm commit — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_perf.py::test_review_coverage_silence_under_1s (số đo ở research.md mục "Số đo")
 - [x] T051 [GĐ1] [Vai E] [~1h] Kịch bản demo S1 có sổ hộ: phát lại, ghi thứ tự hàng rà soát và độ phủ theo mốc giờ, kiểm SC-006 — specs/038-silent-households/quickstart.md — DoD: bảng kết quả trong quickstart.md bước 4 có commit; số chưa đạt ghi rõ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_s1_replay.py::test_s1_lost_household_tops_review_before_any_report (bảng ở quickstart.md bước 4; SC-006 chưa đạt, ghi rõ)
-- [ ] T052 [GĐ1] [Vai A] [~1h] Ghi căn cứ xử lý cờ sức khỏe và hoàn cảnh của hộ cho giai đoạn dùng danh sách thật (câu hỏi Q5), vào danh sách câu hỏi mở của dự án — docs/tong-the/07-cau-hoi-mo.md — DoD: có mục F38 với điều kiện mở khóa
+- [x] T052 [GĐ1] [Vai A] [~1h] Ghi căn cứ xử lý cờ sức khỏe và hoàn cảnh của hộ cho giai đoạn dùng danh sách thật (câu hỏi Q5), vào danh sách câu hỏi mở của dự án — docs/tong-the/07-cau-hoi-mo.md — DoD: có mục F38 với điều kiện mở khóa — Cập nhật 24/12 (Claude, Minh chưa rà): đã có Q11 và mục F38 với năm điều kiện mở khóa; căn cứ pháp lý là đề xuất, chờ Vai A trả lời ở Q11 — bằng chứng: docs/tong-the/07-cau-hoi-mo.md
 - [x] T053 [GĐ1] [Vai B] [~0.5h] Khai báo AI cho F38 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F38; không thêm phụ thuộc mới — Cập nhật 19/12 (Claude, Minh chưa rà): hai dòng F38 ngày 18/12/2026 (nhánh `feat/f38-so-ho`, `feat/f38-kiem-tra`), cả hai ghi "Không thêm phụ thuộc" — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
 
 ---

@@ -15,7 +15,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from shapely.geometry import Point, shape
+from shapely.geometry.base import BaseGeometry
+from shapely.ops import unary_union
 
+from cuunan.geo.grid import cell_center, cell_of, parse_cell_id
 from cuunan.replay.frozen import frozen_files, require_frozen
 from cuunan.replay.scenario import Scenario
 
@@ -242,3 +246,63 @@ def test_s1_to_s4_sizes_and_checker():
         errors = re.findall(r"Kết quả kiểm tra: ĐẠT \((\d+) lỗi", out.stdout)
         result = (folder.name, out.returncode, errors)  # chỉ tên, mã thoát và số lỗi: S2, S4 không được in ra
         assert result == (folder.name, 0, ["0"])
+
+
+# --- Sổ hộ và lớp số nhà tổng hợp của S1 (data/tools/gen_households.py) ------------------------------------------------
+GENERATOR = REPO / "data" / "tools" / "gen_households.py"
+
+
+def _generator_module():
+    spec = importlib.util.spec_from_file_location("gen_households", GENERATOR)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _commune_shapes() -> dict[str, BaseGeometry]:
+    data = json.loads((REPO / "data" / "reference" / "communes.geojson").read_text(encoding="utf-8"))
+    return {f["properties"]["commune_code"]: shape(f["geometry"]) for f in data["features"]}
+
+
+def test_s1_register_has_no_household_at_sea():
+    """Sáu hộ của phường Hòa Hiệp từng nằm ngoài biển: vùng ngập minh họa của phường lấn ra khỏi bờ."""
+    communes = _commune_shapes()
+    land = unary_union(list(communes.values()))
+    rows = json.loads((S1_DIR / "households.json").read_text(encoding="utf-8"))["households"]
+    assert len(rows) == 132
+    assert [h["household_id"] for h in rows if not land.covers(Point(h["lon"], h["lat"]))] == []
+    moved = ["S1-HH-0085", "S1-HH-0088", "S1-HH-0092", "S1-HH-0094", "S1-HH-0095", "S1-HH-0096"]
+    points = {h["household_id"]: (h["lon"], h["lat"]) for h in rows if h["household_id"] in moved}
+    assert all(communes["22261"].covers(Point(p)) for p in points.values())
+    assert len(set(points.values())) == len(moved)  # hai hộ không trùng một điểm
+
+
+def test_s1_building_cells_are_on_land_or_hold_a_household():
+    """Ô không có đất thì không có nhà: bản đồ vùng im lặng không được tô ô ngoài biển."""
+    land = unary_union(list(_commune_shapes().values()))
+    rows = json.loads((S1_DIR / "households.json").read_text(encoding="utf-8"))["households"]
+    lived_in = {cell_of(h["lat"], h["lon"]) for h in rows}
+    cells = json.loads((S1_DIR / "building_cells.json").read_text(encoding="utf-8"))["cells"]
+    at_sea = []
+    for c in cells:
+        cell = parse_cell_id(c["cell_id"])
+        assert cell is not None
+        lat, lon = cell_center(cell)
+        if cell not in lived_in and not land.covers(Point(lon, lat)):
+            at_sea.append(c["cell_id"])
+    assert at_sea == []
+
+
+def test_s1_register_is_what_the_generator_writes(tmp_path, monkeypatch, capsys):
+    """Hai tệp chỉ đổi qua script: chạy lại phải ra đúng từng ký tự của bản trong repo."""
+    gen = _generator_module()
+    out = tmp_path / "S1"
+    out.mkdir()
+    (out / "scenario.json").write_bytes((S1_DIR / "scenario.json").read_bytes())
+    monkeypatch.setattr(gen, "ROOT", tmp_path)
+    monkeypatch.setattr(gen, "SCENARIO", out)
+    gen.main()
+    for name in ("households.json", "building_cells.json"):
+        assert (out / name).read_text(encoding="utf-8") == (S1_DIR / name).read_text(encoding="utf-8"), name

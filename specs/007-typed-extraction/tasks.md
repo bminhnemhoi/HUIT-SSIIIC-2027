@@ -16,10 +16,7 @@ Việc đã xong được ghi `[x]` kèm bằng chứng đọc từ mã ở comm
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện xong kiểm được
-- [x] T001 [US1] [GĐ0] [Vai C] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp hoặc tên kiểm thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và
 định tuyến; E dữ liệu, QA, trình phát lại. Người cụ thể do Vai A phân.
