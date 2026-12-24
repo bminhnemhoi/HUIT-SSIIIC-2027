@@ -369,10 +369,10 @@ F22 không có hành động có hậu quả. Bảng dưới ghi các hành đ�
 - **SC-002**: 100% xã của S1 có dữ liệu mưa có điểm trong [0, 1] kèm phiên bản và thời điểm; 100% xã thiếu dữ liệu
   ghi "chưa có dữ liệu" [Mục tiêu].
 - **SC-003**: Trên S1, bật lớp đã tính làm đổi 0 tiêu chí ngoài R, 0 luật tính mạng, 0 giá trị C và sinh 0 hành động
-  đề xuất [Mục tiêu].
+  đề xuất [Mục tiêu]; số đo 24/12 trên S1 ở R-12.
 - **SC-004**: 0 sự vụ P1 bị hạ khi lớp đổi; recall P1 theo sự vụ trên S1 khi bật lớp không thấp hơn khi tắt lớp
-  [Mục tiêu].
-- **SC-005**: Chênh lệch U do lớp ≤ 15 điểm ở mọi sự vụ, đúng bằng trọng số 0,15 của R nhân 100 [Mục tiêu].
+  [Mục tiêu]; số đo 24/12 trên S1 ở R-12.
+- **SC-005**: Chênh lệch U do lớp ≤ 15 điểm ở mọi sự vụ, đúng bằng trọng số 0,15 của R nhân 100 [Mục tiêu]; số đo 24/12 trên S1 ở R-12.
 - **SC-006**: 100% lần hiển thị lớp có nhãn `cached`, phiên bản và thời điểm dữ liệu; 100% lần hiển thị lớp minh họa có
   chữ "minh họa" [Mục tiêu].
 
