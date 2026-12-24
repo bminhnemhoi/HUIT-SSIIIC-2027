@@ -207,7 +207,7 @@ bản sửa của F01, F08, F11 vào nhánh chung.
 - [ ] T045 [GĐ0] [Vai E] [~0.5h] Chạy mục GĐ0 của quickstart trên máy demo đã rút mạng, ghi kết quả — specs/024-eval-harness/quickstart.md — DoD: mọi lệnh GĐ0 chạy được không mạng, kể cả lệnh đánh giá với phiên bản công cụ đã ghi ở T005; biên bản ghi ngày, máy, số ca
 - [x] T046 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau GĐ0 bằng bằng chứng thật (tệp:dòng, tên kiểm thử) — specs/024-eval-harness/spec.md — DoD: `python tools/check_specs.py --strict specs/024-eval-harness` 0 LỖI — Cập nhật 23/12 (Claude, Minh chưa rà): 12 dòng đối chiếu lại, mọi kiểm thử được trích chạy lại đều xanh — bằng chứng: spec.md mục Hiện trạng
 - [ ] T047 [GĐ1] [Vai C] [~0.5h] Ghi phụ thuộc chỉ dùng cho đánh giá (transformers Apache-2.0, torch BSD-3-Clause, phobert-base MIT) và việc dùng AI ở GĐ1 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: Vai A duyệt; `tools/check_licenses.py` không đổi kết quả cho backend
-- [ ] T048 [GĐ1] [Vai C] [~1h] Cập nhật mục Hiện trạng của spec sau GĐ1 — specs/024-eval-harness/spec.md — DoD: linter 0 LỖI; AC chỉ ghi Đạt khi có kiểm thử đã đọc
+- [ ] T048 [GĐ1] [Vai C] [~1h] Cập nhật mục Hiện trạng của spec sau GĐ1 — specs/024-eval-harness/spec.md — DoD: linter 0 LỖI; AC chỉ ghi Đạt khi có kiểm thử đã đọc — Cập nhật 24/12 (Claude, Luân chưa rà): đã đối chiếu lại một lần, AC-F24-15 và AC-F24-17 lên Đạt; còn một lần nữa khi các việc đo của GĐ1 xong
 
 ---
 
