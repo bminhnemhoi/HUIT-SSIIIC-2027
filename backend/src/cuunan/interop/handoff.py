@@ -8,6 +8,7 @@ from typing import Any
 
 from cuunan.domain.enums import Hazard, LocationResolution, Priority
 from cuunan.domain.models import Incident
+from cuunan.geo.place_note import at_commune_centre
 from cuunan.interop.models import (
     CALL_OF,
     KIND_VI,
@@ -78,8 +79,10 @@ def build_body(inc: Incident, kind: HandoffKind) -> HandoffBody:
     loc = inc.location
     place = None
     if loc.lat is not None and loc.lon is not None:
+        # tin nêu thôn mà điểm là tâm xã thì bên nhận phải thấy "chỉ tới xã" (F08 T050)
+        resolution = LocationResolution.XA if at_commune_centre(loc) else loc.resolution
         place = HandoffLocation(
-            lat=loc.lat, lon=loc.lon, resolution=loc.resolution, uncertainty_m=loc.uncertainty_m
+            lat=loc.lat, lon=loc.lon, resolution=resolution, uncertainty_m=loc.uncertainty_m
         )
     return HandoffBody.model_validate(
         {

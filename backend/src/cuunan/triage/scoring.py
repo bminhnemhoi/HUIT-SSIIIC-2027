@@ -598,6 +598,9 @@ def triage(
         )
     if i.location.in_area is False:
         lines.append(f"{OUT_OF_AREA_VI}: tọa độ nằm ngoài tỉnh đang trực nên không đề xuất điều đội.")
+    elif i.location.commune_centre and i.location.resolution != LocationResolution.XA:
+        named = "số nhà" if i.location.resolution == LocationResolution.SO_NHA else "tên thôn"
+        lines.append(f"Tin có {named} nhưng điểm trên bản đồ mới là tâm xã: gọi lại để chốt chỗ.")
     elif i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:
         lines.append(
             f"Vị trí mới ở cấp {'thôn' if i.location.resolution == LocationResolution.THON_TO else 'xã'}: gọi lại để chốt nhà."

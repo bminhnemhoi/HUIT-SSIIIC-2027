@@ -22,6 +22,7 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 | `address_new` | `str \| None` | `Location.commune_name`, `Location.province_name` | |
 | `address_old` | `str \| None` | `Location.old_admin_text` | Nguyên văn người dân dùng |
 | `raw_place_text` | `str \| None` | `Location.raw_text` đã che số điện thoại | Dùng khi chưa có tọa độ |
+| `place_note_vi` (25/12) | `str \| None` | `geo/place_note.py::place_note_vi` | Có khi tọa độ là tâm xã hay điểm của thôn (FR-015); xóa cùng nội dung tin và trên bản thu hồi |
 | `people_count` | `int \| None` | `Incident` | |
 | `vulnerable`, `hazards` | `list[str]` | `Incident` | Giá trị của `Vulnerable`, `Hazard` |
 | `mode` | `TeamMode` | `Assignment.mode` | `duong_bo`, `ca_no`, `di_bo` |
@@ -70,7 +71,7 @@ Sai trạng thái: 409, thông báo tiếng Việt theo contracts/task-card-api.
 
 Sửa `Incident` là sửa hợp đồng: kiểm thử hợp đồng sửa trong cùng thay đổi (nguyên tắc II). Bảng chuyển của F01 không đổi.
 
-Trường quan trọng để tăng `version` của thẻ: `lat`, `lon`, `plus_code`, `address_new`, `address_old`, `people_count`,
+Trường quan trọng để tăng `version` của thẻ: `lat`, `lon`, `plus_code`, `address_new`, `address_old`, `place_note_vi`, `people_count`,
 `vulnerable`, `hazards`, `households`.
 
 ## 4. Bản ghi nhật ký (F02)

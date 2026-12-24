@@ -7,6 +7,7 @@ from typing import Any
 from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import DispatchPlan, Incident, Location
 from cuunan.fusion.evidence import VERIFICATION_LABEL_VI, verification_status
+from cuunan.geo.place_note import at_commune_centre, place_note_vi
 from cuunan.geo.precision import PRECISE_MAX_M, is_precise
 from cuunan.service.blind import mask_proposal
 
@@ -25,6 +26,8 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
     ``True`` che mức, điểm, lý do của máy (F13 AC-F13-18); ``False`` cho người đã chọn mức của mình."""
     t = i.triage
     loc = i.location
+    # Tên thôn là lời của người gửi: bàn trực thấy ở phiếu chi tiết (``enrich_detail``), còn lại chỉ khi đã giao cho một đội
+    named = i.assigned_team_id is not None
     verification = verification_status(i)  # F10: nhãn tính từ sổ bằng chứng, không ai đặt tay
     view: dict[str, Any] = {
         "incident_id": i.incident_id,
@@ -57,6 +60,10 @@ def incident_view(i: Incident, *, detail: bool = False, hide_proposal: bool | No
             "in_area": loc.in_area,
             "precise": shown_as_precise(loc),  # F08 T017, khóa cộng thêm: điểm thật, bán kính ≤ 100 m
             "doubt_vi": loc.doubt_vi,  # tin nêu xã này mà tọa độ ở xã khác: câu báo người trực
+            # F08 T050: điểm là tâm xã hay điểm của thôn, và tên thôn tin nêu
+            "hamlet": loc.hamlet_vi if named else None,
+            "commune_centre": at_commune_centre(loc),
+            "place_note_vi": place_note_vi(loc, named=named),
         },
         "people_count": i.people_count,
         "vulnerable": [v.value for v in i.vulnerable],

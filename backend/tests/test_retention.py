@@ -173,6 +173,7 @@ def test_everything_personal_goes_thirty_days_after_closing(desk, clock, admin):
     msg, inc = center.store.messages[msg_id], incident_of(center, msg_id)
     assert (msg.text, msg.address_hint, msg.contact_ref) == (PURGED_TEXT, None, contact)
     assert inc.location.raw_text == ""
+    assert inc.location.hamlet_vi is None
     assert [r.location.raw_text for r in inc.requests] == [""]
     assert inc.location.commune_name == "Xã Hòa Thịnh"  # sự vụ có hạn riêng, 12 tháng
     assert center.vault.reveal(contact) is None
@@ -180,9 +181,7 @@ def test_everything_personal_goes_thirty_days_after_closing(desk, clock, admin):
     with pytest.raises(AudioPurgedError):
         center.audio.get(ref)
     seen = str(center.store.events_since(0))
-    assert (
-        "xóm Đình" not in seen
-    )  # luồng sự kiện chưa bao giờ mang chữ của tin, nên không có gì phải xóa ở đó
+    assert "xóm Đình" not in seen  # tên thôn trên thẻ sự vụ cũng rời khỏi luồng sự kiện
     assert WORDS not in seen
     assert center.retention.plan(admin).counts.as_dict() == NONE_DUE
 
@@ -233,6 +232,7 @@ def test_every_copy_of_the_words_goes(desk, clock, admin, operator, commander):
         inc = incident_of(center, first)
     center.retention.apply(admin)
     assert center.store.cards[card_id].raw_place_text is None
+    assert center.store.cards[card_id].place_note_vi is None
     assert [d.reasons for d in inc.possible_duplicates] == [[PURGED_REASON_VI]]
     assert center.images.observations[attachment.image_id].scene_vi == PURGED_SCENE_VI
     assert second not in center._merge_reasons

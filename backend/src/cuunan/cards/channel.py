@@ -17,6 +17,7 @@ from cuunan.dispatch.handover import HAZARD_VI, VULNERABLE_VI
 from cuunan.domain.enums import TeamActionStatus, TeamMode
 from cuunan.domain.models import DRILL_LINE_VI
 
+ASK_THE_WAY_VI = "Gọi bàn trực để hỏi đường."  # web: ``field-view.tsx``
 MAX_TRIES = 3
 RETRY_AFTER = timedelta(seconds=30)  # [Mục tiêu] contracts/task-card-api.md mục 5
 ACTIONS: tuple[TeamActionStatus, ...] = ("nhan", "da_toi", "da_an_toan", "khong_tiep_can")
@@ -76,6 +77,8 @@ def card_message(card: TaskCard) -> str:
         lines.append(f"Vị trí: {card.lat:.5f}, {card.lon:.5f} · Plus Code {card.plus_code}")
     else:
         lines.append("Chưa có tọa độ. Gọi bàn trực trước khi đi.")
+    if card.place_note_vi:
+        lines.append(f"LƯU Ý: {card.place_note_vi} {ASK_THE_WAY_VI}")
     if card.address_new:
         lines.append(
             f"Địa chỉ: {card.address_new}" + (f" (cũ: {card.address_old})" if card.address_old else "")

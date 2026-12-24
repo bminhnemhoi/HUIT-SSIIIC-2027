@@ -75,7 +75,8 @@ Chữ ký ở data-model.md mục 7. Yêu cầu:
 1. `send_card` chỉ gọi sau khi thẻ `hieu_luc` đã lưu và bản ghi `CARD:TAO` đã ghi; thất bại thì đặt
    `channel_delivered = False`, không thử lại vô hạn (tối đa 3 lần cách nhau 30 giây [Mục tiêu]).
 2. Nội dung gửi qua kênh: mã phiếu, mức ưu tiên, tọa độ, Plus Code, địa chỉ, số người, nhóm dễ tổn thương, nguy hiểm,
-   phương tiện, đường dẫn tới thẻ. Không có số điện thoại, không có địa chỉ thô ngoài trường địa chỉ của thẻ.
+   phương tiện, đường dẫn tới thẻ. Không có số điện thoại, không có địa chỉ thô ngoài trường địa chỉ của thẻ. Tọa độ chỉ là tâm xã hay
+   điểm của thôn thì có dòng "LƯU Ý" nói điều đó, kèm tên thôn tin nêu (FR-015).
 3. Nút bấm trên kênh đi qua `CommandCenter.team_channel_reply(card_id, status, sender_ref, note)`: gọi đúng hàm thao tác
    đội ở mục 1 với danh tính ánh xạ từ `sender_ref`. Không ánh xạ được thì bỏ qua và ghi `AUTH:TU_CHOI`
    (`chi_tiet = chua_lien_ket`, mã người gửi đã băm có khóa). Nút trên tin của thẻ đã thu hồi bị từ chối, kể cả khi sự vụ

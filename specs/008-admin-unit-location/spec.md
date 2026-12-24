@@ -271,6 +271,10 @@ thôn; `eval/geo/README.md`). Đội tìm một vòng 2 km thay vì cả xã.
    cùng tên cách nhau trên 1 km, **When** định vị, **Then** vị trí giống hệt khi chưa có danh bạ: tâm xã và bán kính cỡ xã.
 3. **AC-F08-30** (thêm 24/12/2026) — **Given** tin nêu một xã cũ đã chia cho hai xã mới và tên một thôn chỉ có ở một phần, **When**
    định vị, **Then** xã của sự vụ là phần chứa thôn, độ tin cậy ≤ 0,5, và câu báo vẫn nêu cả hai xã.
+4. **AC-F08-35** (thêm 25/12/2026) — **Given** tin nêu thôn hay số nhà mà tọa độ mới là tâm xã, **When** bàn trực, đội hay bàn 113 mô
+   phỏng xem vị trí, **Then** nơi nào cũng nói đó là tâm xã, sai số bao nhiêu, và nhắc lại tên thôn người gửi nêu; điểm lấy từ
+   danh bạ thôn không bị gọi là tâm xã; tọa độ đo hay ghim không có câu này. Tên thôn là lời của
+   người gửi: chỉ bàn trực thấy, và đội khi đã được giao; nó bị xóa cùng nội dung tin khi hết hạn lưu.
 
 ---
 
@@ -382,6 +386,8 @@ tìm từ tâm xã ra ngoài sau 20,4 km² (trung vị, 218 xã; `eval/geo/READM
 - **FR-022**: Ở GĐ1, khi tin mới chỉ biết xã, hệ thống PHẢI chỉ ra được các ô có nhà nên tìm trước theo thứ tự tất định, chạy không
   cần mạng; vùng này KHÔNG ĐƯỢC đổi vị trí, mức ưu tiên hay đề xuất điều đội, và PHẢI kèm giới hạn đã đo (AC-F08-31 tới
   AC-F08-34).
+- **FR-023**: Độ phân giải là tin nêu tới đâu, không phải tọa độ đúng tới đâu. Khi tọa độ mới là tâm xã, hệ thống PHẢI nói rõ điều đó ở
+  mọi nơi hiện vị trí, kể cả khi tin có tên thôn hay số nhà (AC-F08-35).
 - **FR-019**: Một ứng viên xã không đủ bằng chứng KHÔNG ĐƯỢC ghi vào `Location`: vị trí "không rõ" không mang mã xã,
   tên xã, tên tỉnh hay tên cũ, và tọa độ trong tin không được gắn kèm một xã đoán (AC-F08-06, AC-F08-12).
 
@@ -583,6 +589,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-32 | Đạt | `backend/tests/test_search_area.py::test_api_says_why_there_is_no_area`, `::test_small_commune_keeps_the_circle` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-33 | Đạt | `backend/tests/test_search_area.py::test_asking_changes_nothing` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-34 | Chưa | Máy chủ đã trả đủ dữ liệu để vẽ | T048 (Vai D) |
+| AC-F08-35 | Đạt | `backend/tests/test_place_note.py`, `web/test/location.test.mjs`, `web/e2e/final-rehearsal.spec.ts` bước 6 (25/12, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 

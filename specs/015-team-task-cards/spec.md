@@ -56,6 +56,7 @@ thao tác "đã tới" vào bảng từ vựng GĐ1 của mình ([PR #8](https:/
 2. **AC-F15-04** — **Given** phương án chưa được duyệt hoặc Policy chặn, **When** có yêu cầu gửi thẻ, **Then** không thẻ nào được tạo và nhật ký ghi việc bị chặn.
 3. **AC-F15-05** — **Given** bước gửi bị chạy lại (khởi động lại, thử lại), **When** lệnh giống hệt đến lần hai, **Then** đội vẫn chỉ có một thẻ cho sự vụ đó.
 4. **AC-F15-06** — **Given** sự vụ được cập nhật sau khi thẻ đã gửi (đổi vị trí, thêm người dễ tổn thương), **When** cập nhật xảy ra, **Then** đội thấy thẻ được cập nhật và biết nội dung nào vừa đổi.
+5. **AC-F15-20** (thêm 25/12/2026) — **Given** tin nêu tên thôn nhưng tọa độ mới là tâm xã, **When** thẻ tới đội, **Then** thẻ và tin gửi đội có câu nói điểm đó là tâm xã, sai số bao nhiêu, tên thôn tin nêu; người trực ghim lại thì câu này mất và thẻ tăng phiên bản.
 
 ---
 
@@ -178,6 +179,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 - **FR-012**: Ở GĐ0 bốn thao tác PHẢI dùng được trên giao diện hiện trường; ở GĐ1 PHẢI dùng được qua kênh nhắn tin thật mà vẫn cùng một bộ quy tắc ở FR-004 và FR-005. (AC-F15-16, AC-F15-17)
 - **FR-013**: Đội được giao PHẢI đánh dấu được từng hộ là "đã kiểm tra"; dấu ghi người, thời điểm và hộ, chỉ đội đang được giao khu đó mới đánh dấu được, và nhật ký chỉ chứa mã tham chiếu. [GĐ1] (AC-F15-18, AC-F15-19)
 - **FR-014**: Khi chạy ở phòng diễn tập (F35), mọi thẻ PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" ở mọi nơi thẻ hiện ra; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
+- **FR-015**: Khi tọa độ trên thẻ chỉ là tâm xã hoặc điểm của thôn, thẻ PHẢI nói rõ điều đó, kèm sai số, tên thôn tin nêu và lời nhắc gọi bàn trực hỏi đường. [GĐ1] (AC-F15-20)
 
 ### Trường của thẻ
 
@@ -187,6 +189,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 | Mức ưu tiên và lý do ngắn | `TriageDecision` | Đội thấy vì sao nhiệm vụ này gấp |
 | Tọa độ | `Location` | Hoặc "chưa có tọa độ" |
 | Plus Code đầy đủ | `Location` | Sinh từ tọa độ khi chưa có |
+| Điểm trên thẻ là gì | `Location` | Chỉ có khi tọa độ là tâm xã hay điểm của thôn; kèm sai số và tên thôn tin nêu |
 | Địa chỉ mới (sau 01/07/2025) và địa chỉ cũ người dân dùng | `Location` | Hiện cả hai khi có |
 | Số người, nhóm dễ tổn thương | `Incident` | Ví dụ người nằm liệt, trẻ sơ sinh |
 | Nguy hiểm đã biết | `Incident` và sổ bằng chứng | Ví dụ nước đang dâng, nằm trong vùng ngập |
@@ -336,6 +339,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F15-17 | Một phần | `backend/tests/test_team_channel.py::test_channel_down_flags_console` (24/12, Claude, Minh chưa rà): máy chủ báo cờ cho bàn trực | T026 (hiện cờ, Vai D) |
 | AC-F15-18 | Một phần | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38 | T029 (nút "Đã kiểm tra" trên thẻ, Vai D) |
 | AC-F15-19 | Đạt | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
+| AC-F15-20 | Đạt | `backend/tests/test_place_note.py::test_the_team_reads_what_the_point_is_and_which_hamlet_was_named`, `::test_a_pin_from_the_desk_takes_the_note_off_the_card` (25/12, Claude, Minh chưa rà) | — |
 
 ### Đối chiếu chi tiết
 

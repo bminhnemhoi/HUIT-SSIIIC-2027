@@ -391,20 +391,24 @@ class RetentionService:
         store = self._c.store
         self._c.team_presses.purge_notes(inc.incident_id)
         inc.requests = [_without_place(r) for r in inc.requests]
-        inc.location = inc.location.model_copy(update={"raw_text": ""})
+        inc.location = inc.location.model_copy(update=_NO_PLACE_WORDS)
+        store.drop_place_words(inc.incident_id)
         inc.possible_duplicates = [
             d.model_copy(update={"reasons": [PURGED_REASON_VI]}) for d in inc.possible_duplicates
         ]
         for card_id, card in store.cards.items():
-            if card.incident_id == inc.incident_id and card.raw_place_text:
-                store.cards[card_id] = card.model_copy(update={"raw_place_text": None})
+            if card.incident_id == inc.incident_id and (card.raw_place_text or card.place_note_vi):
+                store.cards[card_id] = card.model_copy(update={"raw_place_text": None, "place_note_vi": None})
         # Hồ sơ so khớp của bộ gộp trùng chép từ chữ của tin. Mọi tin của sự vụ đã xóa nội dung nên không còn gì để dựng.
         self._c.dedup.rebuild(inc.incident_id, ())
         self._c.interop.forget(inc.incident_id)  # F36: thẻ gửi bàn 113 mô phỏng mang vị trí của sự vụ
 
 
+_NO_PLACE_WORDS = {"raw_text": "", "hamlet_vi": None}  # chữ người gửi dùng để tả chỗ ở
+
+
 def _without_place(req: ExtractedRequest) -> ExtractedRequest:
-    return req.model_copy(update={"location": req.location.model_copy(update={"raw_text": ""})})
+    return req.model_copy(update={"location": req.location.model_copy(update=_NO_PLACE_WORDS)})
 
 
 def _drop_chain(path: Path) -> None:

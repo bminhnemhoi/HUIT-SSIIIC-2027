@@ -130,6 +130,7 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - [ ] T038 [US6] [GĐ1] [Vai D] [~0.5h] Bàn trực hiện nguyên văn `location.doubt_vi` cạnh vị trí sự vụ, kèm lối bấm sang ghim lại vị trí — web/src/lib/api/types.ts, web/src/components/console/ — DoD: `pnpm lint && pnpm typecheck` sạch; sự vụ "xã Hòa Trị, huyện Phú Hòa" thấy câu nêu hai xã mới
 
 - [x] T049 [US6] [GĐ1] [Vai B] [~1h] Tên xã có ở hai nửa của tỉnh thì câu báo nêu cả hai nơi, và vị trí gửi kèm phân xử được — backend/src/cuunan/geo/admin.py, backend/src/cuunan/geo/locate.py — DoD: kiểm thử đỏ trước khi sửa; S1, S3 không đổi số — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: `backend/tests/test_geo_twin_names.py` (8 ca đỏ trước khi sửa; phá thử 7 chỗ đều bị bắt)
+- [x] T050 [US6] [GĐ1] [Vai B] [~3h] Nói rõ điểm trên bản đồ là tâm xã hay điểm của thôn, kèm tên thôn tin nêu, ở phiếu sự vụ, màn đội, chú thích bản đồ, lý do xếp mức và thẻ gửi bàn 113 mô phỏng — backend/src/cuunan/geo/place_note.py (mới), geo/locate.py, service/views.py, interop/handoff.py, triage/scoring.py, service/retention.py; web/src/components/map/geo.ts, web/src/components/console/{field-view,incident-detail}.tsx — DoD: AC-F08-35 — Cập nhật 25/12 (Claude, Minh chưa rà): xong; trên S1, 22 trong 49 sự vụ có tọa độ mang nhãn cấp thôn mà điểm là tâm xã — bằng chứng: backend/tests/test_place_note.py
 
 ## Phase 9: User Story 7 — Tên thôn đưa điểm lại gần nhà hơn [GĐ1] (Ưu tiên story: Cao)
 
@@ -260,6 +261,7 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - T046 · Vai B · ~1h · đầu nối vùng nên tìm trước
 - T047 · Vai C · ~3h · đo thứ tự tìm trên địa chỉ thật
 - T048 · Vai D · ~2h · bản đồ vẽ vùng nên tìm trước
+- T050 · Vai B · ~3h · nói rõ điểm là tâm xã hay thôn
 
 **01/01 tới 07/01: số đo cho Chung kết**
 
@@ -317,6 +319,7 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F08-32 | `backend/tests/test_search_area.py::test_api_says_why_there_is_no_area`; `backend/tests/test_search_area.py::test_small_commune_keeps_the_circle` | T045, T046 |
 | AC-F08-33 | `backend/tests/test_search_area.py::test_asking_changes_nothing` | T046 |
 | AC-F08-34 | `web/e2e/vung-tim.spec.ts` (viết cùng T048) | T048 |
+| AC-F08-35 | `backend/tests/test_place_note.py::test_a_point_at_the_commune_centre_is_called_that`; `web/test/location.test.mjs` | T050 |
 
 ## Ghi chú (Notes)
 
