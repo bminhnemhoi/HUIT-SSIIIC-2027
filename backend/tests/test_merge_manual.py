@@ -4,6 +4,8 @@
 (F09 T028).
 """
 
+from datetime import timedelta
+
 import pytest
 
 from cuunan.domain.enums import (
@@ -13,9 +15,11 @@ from cuunan.domain.enums import (
     Hazard,
     Priority,
     SenderKind,
+    SourceFlagKind,
     Vulnerable,
 )
 from cuunan.domain.enums import IncidentState as S
+from cuunan.domain.models import SourceFlag
 from cuunan.domain.state_machine import p1_overdue
 from cuunan.fusion.evidence import VerificationStatus, verification_status
 from cuunan.service import NotFoundError
@@ -533,3 +537,145 @@ def test_low_battery_follows_the_merged_incident(center, operator):
     new = _undo(center, kept, report, operator)
     assert center.store.last_seen[new.incident_id].battery_pct == 9
     assert kept.incident_id not in center.store.last_seen
+
+
+def test_choice_of_ticket_asked_before_a_merge_still_works(center, clock, operator):
+    """Dân trả lời "AN TOAN", hệ thống hỏi lại nhà nào, rồi người trực gộp hai nhà. Mã phiếu người đó gửi vẫn là câu trả
+    lời cho sự vụ giữ lại, không thành một tin mới."""
+    phone = "0900000105"
+    first, second = (
+        center.incident(
+            center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=phone).incident_id
+        )
+        for text in (RELATIVE_P2, SECOND_HOME)
+    )
+    clock.advance(hours=7)
+    center.tick()
+    center.record_callback(second.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    asked = center.accept("AN TOAN", Channel.ZALO, phone=phone)
+    assert second.ticket_code in asked.ticket_codes
+    center.merge_incidents(first.incident_id, second.incident_id, "cùng một nhà", operator)
+    messages = len(center.store.messages)
+
+    chosen = center.accept(second.ticket_code, Channel.ZALO, phone=phone)
+
+    assert chosen.incident_id == first.incident_id
+    assert len(center.store.messages) == messages
+    assert _reported_safe(center, operator) == {first.incident_id}
+
+
+def test_kept_incident_keeps_the_newest_battery_and_the_newest_confirmation(center, clock, operator):
+    """Gộp hai sự vụ cùng có câu trả lời pin và lần gọi lại xác nhận: lấy cái mới hơn, dù nó ở bên nào."""
+    old, new = (
+        center.incident(
+            center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone=phone).incident_id
+        )
+        for text, phone in ((MSG_A, "0900000104"), (BATTERY_VICTIM, "0900000105"))
+    )
+    center.record_callback(old.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    center.accept("50", Channel.ZALO, phone="0900000104")
+    clock.advance(minutes=30)
+    center.record_callback(new.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    center.accept("9", Channel.ZALO, phone="0900000105")
+    confirmed, report = new.last_confirmed_at, new.report_ids[0]
+
+    center.merge_incidents(old.incident_id, new.incident_id, "cùng một nhà", operator)
+    assert center.store.last_seen[old.incident_id].battery_pct == 9
+    assert old.last_confirmed_at == confirmed
+
+    again = _undo(center, old, report, operator)
+    center.accept("50", Channel.ZALO, phone="0900000104")
+    clock.advance(minutes=5)
+    center.accept("8", Channel.ZALO, phone="0900000105")
+    center.merge_incidents(again.incident_id, old.incident_id, "cùng một nhà", operator)
+    assert center.store.last_seen[again.incident_id].battery_pct == 8
+    assert again.last_confirmed_at == confirmed
+
+
+def test_what_people_said_stays_until_the_last_report_leaves(center, operator):
+    """Sự vụ bị gộp có hai tin. Tách một tin ra thì kết quả gọi lại, lời báo an toàn và mã phiếu cũ còn ở sự vụ giữ lại:
+    tin kia của nhà đó vẫn ở đây."""
+    kept, absorbed = _two_relatives(center)
+    second = center.ingest(
+        SECOND_HOME, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000106", source_ref="tin-hai"
+    )
+    assert second.incident_id == absorbed.incident_id
+    center.record_callback(absorbed.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    center.citizen_reply(absorbed.ticket_code, "an_toan")
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+
+    new = _undo(center, kept, second.msg_id, operator)
+
+    assert EvidenceType.GOI_LAI in {e.type for e in kept.evidence}
+    assert EvidenceType.GOI_LAI not in {e.type for e in new.evidence}
+    assert _reported_safe(center, operator) == {kept.incident_id}
+    assert center.ticket_status(absorbed.ticket_code)["merged_into"] == kept.ticket_code
+
+
+def test_safe_report_sent_after_a_merge_goes_with_its_own_ticket(center, clock, operator):
+    """Hai người báo ở một sự vụ, rồi tách ra. Người thứ hai đã báo an toàn bằng mã của mình: cờ "người dân báo an toàn"
+    và bằng chứng của lời đó là của nhà ấy, không ở lại với nhà còn đang chờ cứu."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "tưởng cùng một nhà", operator)
+    clock.advance(hours=7)
+    center.tick()
+    assert kept.state == S.STALE
+    center.accept("AN TOAN", Channel.ZALO, phone="0900000105")
+    assert _reported_safe(center, operator) == {kept.incident_id}
+
+    new = _undo(center, kept, report, operator)
+
+    assert _reported_safe(center, operator) == {new.incident_id}
+    assert EvidenceType.MAU_THUAN in {e.type for e in new.evidence}
+    assert EvidenceType.MAU_THUAN not in {e.type for e in kept.evidence}
+
+
+def test_safe_report_of_the_other_reporter_stays(center, clock, operator):
+    """Cả hai người báo đều đã báo an toàn: tách ra thì mỗi nhà giữ lời báo của mình."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "tưởng cùng một nhà", operator)
+    center.citizen_reply(absorbed.ticket_code, "an_toan")
+    clock.advance(minutes=5)
+    center.citizen_reply(kept.ticket_code, "an_toan")
+    new = _undo(center, kept, report, operator)
+    rows = {r["incident_id"]: r["citizen_reported_safe_at"] for r in center.callback_queue(operator)}
+    assert rows[kept.incident_id] == clock().isoformat()
+    assert rows[new.incident_id] == (clock() - timedelta(minutes=5)).isoformat()
+
+
+def test_waiting_incident_is_never_merged_into_a_closed_one(center, operator):
+    """Gộp vào một sự vụ đã đóng là làm người đang chờ biến khỏi hàng đợi: từ chối, sự vụ đang chờ giữ nguyên."""
+    closed, waiting = _two_relatives(center)
+    center.record_callback(closed.incident_id, CallbackResult.DA_AN_TOAN, "đã về nhà", operator)
+    assert closed.state == S.RESOLVED
+    with pytest.raises(ValueError, match="đã đóng"):
+        center.merge_incidents(closed.incident_id, waiting.incident_id, "cùng hộ", operator)
+    assert waiting.state == S.TRIAGED
+    assert waiting.merged_into is None
+
+
+def test_new_report_never_reopens_the_absorbed_incident(center, clock, operator):
+    """Sự vụ bị gộp đã đóng: tin mới giống hệt tin của nó không được mở nó lại bên cạnh sự vụ giữ lại."""
+    kept, absorbed = _two_relatives(center)
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    clock.advance(minutes=10)
+    again = center.ingest(
+        SECOND_HOME,
+        Channel.ZALO,
+        sender_kind=SenderKind.NGUOI_THAN,
+        phone="0900000105",
+        source_ref="nhac-lai",
+    )
+    assert again.incident_id != absorbed.incident_id
+    assert absorbed.state == S.REJECTED
+
+
+def test_source_flags_of_the_absorbed_incident_are_kept(center, clock, operator):
+    """Cờ nguồn (F10) của sự vụ bị gộp theo tin của nó sang sự vụ giữ lại: người duyệt vẫn thấy tin nào bị nghi."""
+    kept, absorbed = _two_relatives(center)
+    flag = SourceFlag(kind=SourceFlagKind.DONG_LOAT, report_ids=list(absorbed.report_ids), at=clock())
+    absorbed.source_flags = [flag]
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    assert kept.source_flags == [flag]

@@ -3425,7 +3425,7 @@ class CommandCenter:
         if reply.kind == "an_toan":
             self.note_citizen_safe(
                 reply.incident_id,
-                "Người dân báo đã an toàn qua kênh tiếp nhận (trả lời bot)",
+                f"Người dân báo đã an toàn qua kênh tiếp nhận (trả lời bot, mã phiếu {recipient.ticket_code})",
                 reply.received_at,
             )
 

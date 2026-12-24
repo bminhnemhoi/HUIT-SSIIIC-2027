@@ -106,8 +106,31 @@ def give_back(c: CommandCenter, origin: Incident, new: Incident, report_id: str)
             _widen(new, was)
             if was.triage is not None and was.triage.category == Priority.P1:
                 new.triage = was.triage.model_copy(update={"incident_id": dst})  # chỉ người hạ được P1 (I3)
+    _give_back_safe(c, origin, new)
     origin.independent_sources = count_sources(origin)
     new.independent_sources = count_sources(new)
+
+
+def _give_back_safe(c: CommandCenter, origin: Incident, new: Incident) -> None:
+    """Lời báo an toàn gửi bằng mã phiếu nay thuộc ``new`` là của nhà đó, dù lúc gửi tin còn nằm ở ``origin``."""
+    codes = [code for code, iid in c.store.tickets.items() if _holder(c, c.incident(iid)) is new]
+    theirs = [e for e in origin.evidence if e.detail.endswith(tuple(f"mã phiếu {code})" for code in codes))]
+    origin.evidence = [e for e in origin.evidence if e not in theirs]
+    new.evidence = [*new.evidence, *theirs]
+    flagged = c._citizen_safe_at.get(origin.incident_id)
+    said = [
+        e
+        for e in c.ledger.for_incident(origin.incident_id)
+        if e.action == "CITIZEN:REPLY" and e.payload.get("kind") == "an_toan" and flagged and e.at >= flagged
+    ]
+    moved = [e.at for e in said if e.actor_id in {f"dan:{code}" for code in codes}]
+    if not moved:
+        return
+    c._citizen_safe_at.setdefault(new.incident_id, moved[0])
+    if moved[0] == flagged:  # cờ của ``origin`` do chính người vừa tách ra đặt
+        del c._citizen_safe_at[origin.incident_id]
+        if stay := [e.at for e in said if e.at not in moved]:
+            c._citizen_safe_at[origin.incident_id] = stay[0]
 
 
 def _holder(c: CommandCenter, inc: Incident) -> Incident:
