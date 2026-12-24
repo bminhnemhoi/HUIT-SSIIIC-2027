@@ -30,7 +30,6 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from pydantic import TypeAdapter, ValidationError
-from pydantic_core import PydanticSerializationError
 
 from cuunan.cards.builder import TaskCard
 from cuunan.comms.outbound import OutboundItem
@@ -180,7 +179,7 @@ class _Part:
     def _doc(self, value: Any) -> str:
         try:
             return self._type.dump_json(value).decode()
-        except PydanticSerializationError:  # nửa emoji: một dòng hỏng không được chặn mọi dòng khác
+        except ValueError:  # nửa emoji: một dòng hỏng không được chặn mọi dòng khác
             return json.dumps(whole_data(self._type.dump_python(value, mode="json")), ensure_ascii=False)
 
     def mark_saved(self, upserts: dict[Any, tuple[Any, str]], gone: list[Any]) -> None:
