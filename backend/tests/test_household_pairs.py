@@ -190,8 +190,13 @@ def test_one_thing_a_neighbour_also_has_is_flagged_not_merged(first, second, kw)
             "Cần người khiêng bà nằm liệt giường ở thôn Mỹ Lâm ra, nước vô nhà rồi",
             {},
         ),
+        (
+            "Ông ngoại 86 tuổi ở thôn Mỹ Lâm đi lạc ngoài đồng từ chiều",
+            "Thôn Mỹ Lâm: ông cụ chừng 85 tuổi đi lạc ngoài đồng, ông ngoại của bạn em",
+            {},
+        ),
     ],
-    ids=["moc va nguoi than", "me va nguoi nha cung ke", "nam liet"],
+    ids=["moc va nguoi than", "me va nguoi nha cung ke", "nam liet", "tuoi lech mot nam"],
 )
 def test_two_such_things_or_a_rare_condition_still_merge(first, second, kw):
     assert _pair(first, second, **kw).kind == MatchKind.GOP

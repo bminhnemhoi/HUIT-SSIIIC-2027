@@ -57,6 +57,8 @@ def test_names_that_look_like_ordinary_words(text, want):
         "nha ong ba thon phu huu", "Ong Ba ngoai em o thon My Xuan", "nha co ba nguoi", "nha co hai thon bi ngap nguoi",
         "nha ba nam liet giuong", "nha ba bay mai", "nha chu nha thon", "nha ba ma o thon Phu Huu", "nha chi 4 nguoi",
         "Nha Ong Ba Thon Phu Huu Nuoc Ngap", "bà 85 tuổi", "ong tu di mat roi",
+        # Viết hoa mọi chữ: chữ hoa không báo tên
+        "Nhà Bà Yếu Lắm Cần Ghe Vô Chở Gấp", "Nhà Cô Tám Chục Tuổi Thôn Phú Hữu Kẹt",
     ],
 )  # fmt: skip
 def test_ordinary_words_after_a_title_are_not_names(text):
