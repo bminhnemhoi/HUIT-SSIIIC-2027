@@ -532,6 +532,11 @@ def plan_inputs_hash(plan: DispatchPlan) -> str:
     return inputs_hash(data | {"closures_changed": False})
 
 
+def _explanation_hash(explanation: PlanExplanation | None) -> str | None:
+    """SHA-256 của lời diễn giải đang hiện cho người chỉ huy. Nhật ký giữ băm để đối chiếu, không giữ văn."""
+    return hashlib.sha256(explanation.text_vi.encode()).hexdigest() if explanation is not None else None
+
+
 def _template_version(template_id: str) -> dict[str, int]:
     """Phiên bản của mẫu trong bộ mẫu, cho cổng POL-002 và bản ghi ``OUTBOX`` (F16 US7)."""
     tpl = TEMPLATE_CATALOGUE.get(template_id)
@@ -5082,6 +5087,7 @@ class CommandCenter:
                     "source": explanation.source.value if explanation else None,
                     "model_version": writer.model,
                     "reason": reason,
+                    "explanation_hash": _explanation_hash(explanation),
                 },
                 at=now,
             )
@@ -5291,6 +5297,7 @@ class CommandCenter:
                 # F14 T026, T029: phiên bản bảng kỹ năng đã dùng; nguồn và phiên bản thời gian di chuyển
                 "skills_table": skills.version if skills else None,
                 "travel_time_source": plan.travel_time_source,
+                "explanation_hash": _explanation_hash(plan.explanation),
                 # F23 (research.md R5): phiên bản lớp chặn, và chỉ mã tuyến với băm hình học, không tọa độ
                 "closures_snapshot": plan.closures_snapshot,
                 "fallback_pairs": plan.fallback_pairs,
@@ -5682,6 +5689,7 @@ class CommandCenter:
                 "travel_time_source": source,
                 # F23: lớp chặn đường đã đổi sau khi lập phương án mà người chỉ huy vẫn quyết
                 **({"closures_changed": True} if plan.closures_changed else {}),
+                "explanation_hash": _explanation_hash(plan.explanation),  # câu trên màn hình lúc duyệt
                 "policy": sorted(applied),
                 "policy_version": POLICY_VERSION,
             },

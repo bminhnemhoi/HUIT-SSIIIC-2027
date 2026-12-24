@@ -82,8 +82,8 @@ hash      = sha256(canonical).hexdigest()
 | `PRIORITY_OVERRIDE` | human | `center.py:504-516` | `from`, `to`, `reason` (đã che), `role` | bắt buộc | băm của `TriageDecision` bị ghi đè |
 | `CALLBACK` | human | `center.py:536-543` | `result`, `note` (đã che) | — | — |
 | `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_from` (mã xã trước khi ghim, từ 23/12/2026, F08 T028), `commune_code`, `loc_hash` (D7), `source` (`ghim` hoặc `goi_y_dia_chi`), `provider` (chỉ khi chọn gợi ý địa chỉ: `local` hoặc `goong`; gộp #16 ngày 18/12/2026, không ghi nhãn hay mã địa điểm vì tra ngược ra tọa độ). Trước thay đổi là `lat`, `lon`, `from` | — | — |
-| `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix` | — | băm kế hoạch (D4) |
-| `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che), `closures_changed` (chỉ khi lớp chặn đường đã đổi sau lúc lập phương án) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
+| `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix`, `explanation_hash` (SHA-256 của lời diễn giải lúc đề xuất, không ghi văn) | — | băm kế hoạch (D4) |
+| `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che), `closures_changed` (chỉ khi lớp chặn đường đã đổi sau lúc lập phương án), `explanation_hash` (lời diễn giải đang hiện lúc người chỉ huy quyết) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |
 | `ALERT:P1_QUA_HAN` | system `giam-sat-thoi-gian` | `center.py:766-773` | `minutes` | — | — |
 | `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq` | bắt buộc | băm `{from_seq, to_seq, head}` |
@@ -165,7 +165,7 @@ hash      = sha256(canonical).hexdigest()
 | `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `get_rehearsal_operator` | `command`, `role` | — | — |
 | `GEO:CANDIDATES` (có, #16 Goong, gộp 18/12/2026) | human (người yêu cầu) | `backend/src/cuunan/service/center.py`, hàm `location_candidates` | `kind`, `requested_by`, `service`, `provider`, `sources`, `query_sha256` (băm truy vấn, không ghi truy vấn), `result_count`, `live_calls`, `cache_hits` | — | — |
 | `RATIONALE_FALLBACK` (có, F11 US3) | system `triage-rationale` | `backend/src/cuunan/service/center.py`, hàm `enrich_rationale` | `reason`, `model_version`; không chứa văn bản do mô hình viết | — | — |
-| `PLAN_EXPLANATION` (có, F14 T032) | system `dieu-dong-dien-giai` | `backend/src/cuunan/service/center.py`, hàm `_explain_by_model` | `plan_id`, `source`, `model_version`, `reason`; chỉ ghi khi có hỏi mô hình, không chứa văn diễn giải | — | — |
+| `PLAN_EXPLANATION` (có, F14 T032) | system `dieu-dong-dien-giai` | `backend/src/cuunan/service/center.py`, hàm `_explain_by_model` | `plan_id`, `source`, `model_version`, `reason`, `explanation_hash`; chỉ ghi khi có hỏi mô hình, không chứa văn diễn giải | — | — |
 
 Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 

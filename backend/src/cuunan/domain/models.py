@@ -590,7 +590,8 @@ class Assignment(Strict):
 
 
 class PlanExplanation(Strict):
-    """F14 T032 (AC-F14-17): lời diễn giải cho người chỉ huy đọc. Không tham gia quyết định, không vào băm hay nhật ký.
+    """F14 T032 (AC-F14-17): lời diễn giải cho người chỉ huy đọc. Không tham gia quyết định, không vào băm đầu vào;
+    nhật ký chỉ giữ SHA-256 của câu.
 
     Mã trong ``cited_ids`` được đối chiếu với phương án lúc sinh lời (``dispatch/explain.py``), không phải ở đây: người
     chỉ huy đổi đội hay chỉ duyệt một phần thì lời của bản đề xuất được giữ, kèm câu nói rõ là lời trước khi sửa."""
