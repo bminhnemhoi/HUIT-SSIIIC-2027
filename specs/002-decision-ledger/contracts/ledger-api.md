@@ -68,6 +68,9 @@ Phản hồi:
 Tác dụng phụ: sau khi chốt `head`, endpoint ghi đúng một bản ghi `EXPORT` (tác nhân `human`, `approver_id`,
 `audience`, `entries`, `head`, `to_seq`). Bản ghi này không nằm trong tệp vừa xuất.
 
+`GET /api/learning/labels/export` (F37) dùng cùng quyền, cùng cách kiểm chuỗi và cùng hành động `EXPORT`, với `report` =
+`nhan_van_hanh`: xem `specs/037-governed-learning-loop/contracts/learning-api.md` mục 2.
+
 ## 4. Lệnh dòng lệnh
 
 | Lệnh | Giai đoạn | Kết quả |

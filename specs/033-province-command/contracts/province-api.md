@@ -32,6 +32,27 @@ Mọi điểm đi qua `ScopeResolver` (contracts/tenancy-scope.md). Vai ở cộ
 | `POST /api/province/session-unit` | mọi vai có nhiều đơn vị | Phiên với đơn vị hiệu lực mới; ghi `PROVINCE:UNIT_SWITCHED` | 403 khi đơn vị không thuộc `unit_codes` |
 | `POST /api/province/sim/communes/{commune_code}:link` | `quan_tri` (chỉ chế độ `sim`) | Trạng thái nhịp mô phỏng của xã (`{"up": false}` tắt nhịp) | 409 khi `CUUNAN_COMMUNE_LINK` không là `sim` |
 
+### Đang chạy từ 24/12/2026: `GET /api/province/overview` (bản rút gọn, chỉ đọc)
+
+Mã ở `backend/src/cuunan/api/routes_communes.py` và `backend/src/cuunan/province/`. Dùng quyền sẵn có `report.view` (cán bộ trực, chỉ huy,
+quản trị); chưa có vai tỉnh. Đây là số đếm của **một** bàn trực, chia theo xã của sự vụ, không phải số các xã gửi về.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `at`, `area_vi` | Giờ đếm; các xã được đếm |
+| `source_vi`, `simulated`, `simulated_vi` | Câu nói rõ nguồn số; cờ và câu "dữ liệu tổng hợp hoặc phát lại". Màn hình phải hiện cả hai |
+| `overload_rule` | `min_p1_unassigned` 3, `min_ratio` 0,5 `[Mục tiêu]`, `text_vi` |
+| `communes[]` | Mỗi xã của địa bàn một hàng, kể cả xã có 0 ca. Xã quá tải xếp trước, rồi tới số P1 chưa có đội |
+| `unknown` | Hàng "Chưa rõ xã", `commune_code` và `overload` là `null` |
+| `totals` | Tổng các hàng ở trên, bằng `numbers` của `/api/reports/sitrep` cùng lúc |
+
+Mỗi hàng: `commune_code`, `commune_name`, `open`, `by_priority` (`P1`, `P2`, `P3`, `CHO_NGUOI_DUYET`), `not_rated`, `level_hidden`, `p1_unassigned`
+(gồm ca đã đề nghị cấp trên hỗ trợ), `p1_escalated`, `overload` (`overloaded`, `p1_unassigned`, `p1_open`, `ratio`, `text_vi`).
+`level_hidden` khác 0 chỉ khi bật đánh giá độc lập và người xem chưa chốt mức ca đó.
+
+Tài khoản theo xã chỉ có hàng của các xã mình; tổng chỉ cộng các hàng đó. Sự vụ có vị trí mâu thuẫn mà xã nằm ngoài tài khoản thì vào hàng
+"Chưa rõ xã". Không có mã sự vụ, mã phiếu, tọa độ hay chữ của tin.
+
 ## 2. Thứ tự xử lý
 
 - **Tiếp quản**: kiểm vai và phạm vi → đọc `CommuneLinkStatus` → cập nhật có điều kiện (duy nhất một tiếp quản hiệu lực mỗi xã) → ghi

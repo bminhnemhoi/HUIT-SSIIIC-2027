@@ -495,8 +495,8 @@ là lệnh của chỉ huy xã (F13). Đề nghị hỗ trợ và tiếp quản 
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F33-01 | Chưa | Một kho chung, điểm danh sách sự vụ không lọc phạm vi `backend/src/cuunan/api/main.py:152`; người dùng chỉ có một mã xã `infra/db/schema.sql:89-95` | T012, T017, T020, T022, T024 |
-| AC-F33-02 | Chưa | — | T026, T032, T033, T040, T041, T106 |
+| AC-F33-01 | Một phần | Tài khoản theo xã chỉ thấy và chỉ đếm sự vụ của xã mình, lần đọc xã khác bị từ chối và có bản ghi: `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`, `backend/tests/test_province_overview.py::test_a_two_commune_account_sees_only_its_two`; chưa có vai và phạm vi cấp tỉnh | T012, T017, T020, T022, T024 |
+| AC-F33-02 | Một phần | Máy chủ tính dấu quá tải kèm con số ở mỗi lần đọc: `backend/src/cuunan/province/overview.py`, `backend/tests/test_province_overload.py::test_overload_rule_and_latency`; chưa hiện trên bản đồ tỉnh | T032, T033, T040, T041, T106 |
 | AC-F33-03 | Chưa | Chưa có trạng thái kết nối xã hay tiếp quản | T059, T061, T069, T072 |
 | AC-F33-04 | Chưa | Hệ thống tự đưa P1 thiếu đội vào leo thang `backend/src/cuunan/service/center.py:621` (F01 sửa ở GĐ0); leo thang chỉ sang đã giao đội `backend/src/cuunan/domain/state_machine.py:32` | T043, T048, T049, T050, T051, T053, T055, T056, T057 |
 | AC-F33-05 | Chưa | — | T078, T083, T084, T087, T089 |
@@ -508,7 +508,7 @@ là lệnh của chỉ huy xã (F13). Đề nghị hỗ trợ và tiếp quản 
 | AC-F33-11 | Chưa | Sự vụ có mã xã trong vị trí `backend/src/cuunan/domain/models.py:85` | T028, T032, T034, T035, T041 |
 | AC-F33-12 | Chưa | — | T027, T033 |
 | AC-F33-13 | Chưa | — | T029, T037, T042 |
-| AC-F33-14 | Chưa | Vị trí chỉ có tên tỉnh, không mã tỉnh `backend/src/cuunan/domain/models.py:87`; bảng đơn vị không có mã tỉnh `infra/db/schema.sql:51-58` | T030, T036, T037, T039 |
+| AC-F33-14 | Một phần | Sự vụ chưa rõ xã có hàng riêng trong bản tổng quan: `backend/tests/test_province_overview.py::test_every_commune_has_a_row_and_the_unknown_ones_have_their_own`; chưa có bước chọn xã và danh sách xã ứng viên | T030, T036, T037, T039 |
 | AC-F33-15 | Chưa | Đội không có đơn vị sở hữu `backend/src/cuunan/domain/models.py:233-241`, `infra/db/schema.sql:98-108` | T031, T038, T042 |
 | AC-F33-16 | Chưa | — | T044, T054 |
 | AC-F33-17 | Chưa | — | T045, T049, T055, T057 |

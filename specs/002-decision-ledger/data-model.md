@@ -86,7 +86,7 @@ hash      = sha256(canonical).hexdigest()
 | `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che), `closures_changed` (chỉ khi lớp chặn đường đã đổi sau lúc lập phương án), `explanation_hash` (lời diễn giải đang hiện lúc người chỉ huy quyết) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |
 | `ALERT:P1_QUA_HAN` | system `giam-sat-thoi-gian` | `center.py:766-773` | `minutes` | — | — |
-| `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq` | bắt buộc | băm `{from_seq, to_seq, head}` |
+| `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq`. Xuất nhãn vận hành (F37, `service/label_export.py`) ghi thêm `report` = `nhan_van_hanh`, `labels` (số nhãn), `rules_version`, `sha256` của tệp; `audience` luôn là `noi_bo` | bắt buộc | băm `{from_seq, to_seq, head}` |
 | `ALERT:P1_CHO_DUYET` (có, PR #46) | system `dieu-dong` | `center.py`, hàm `_alert_p1_waiting_review` | `plan_id`, `reserved_team_id` | — | — |
 | `ALERT:P1_KHONG_DU_DOI` (có, PR #46) | system `dieu-dong` | `center.py`, hàm `_alert_p1_no_team` | `plan_id`, `state` (trạng thái sự vụ, không đổi) | — | — |
 | `REPORT:XUAT_CAP` (có, PR #46) | human, qua POL-006 | `center.py`, hàm `export_cap` | `audience` (`cap_tren`), `format`, `identifier`, `status`, `role`, `policy` (mã luật đã xét), `incident_ids`, `sha256` của tệp đã phát hành | — (T004 quyết có đưa vào tập D5 không) | — |

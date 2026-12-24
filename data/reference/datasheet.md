@@ -214,6 +214,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `national_forbidden_fields.txt`
+
+- **Mục đích**: Tên trường cấm của bản tổng quan gửi ra khỏi tỉnh (F33 T005, research R-14); mỗi dòng một khóa, dòng bắt đầu bằng `#` là chú thích.
+- **Nguồn và mẫu hình**: Bảy nhóm của R-14 (số điện thoại, tên người, địa chỉ, tọa độ, mã sự vụ, mã phiếu, văn bản tin), khóa lấy theo tên trường trong mã của dự án.
+- **Cách sinh**: Viết tay.
+- **Tổng hợp hay thật**: Không phải dữ liệu, chỉ là danh sách tên trường.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Chưa có người rà.
+- **Vai trò trong đánh giá**: Không dùng. `backend/tests/test_province_overview.py` lấy nó kiểm bản tổng quan theo xã.
+- **Giấy phép**: CC BY 4.0 (biên soạn của đội).
+- **Giới hạn**: Chỉ bắt được tên trường, không bắt được giá trị; bước quét giá trị và luật xuất chưa có (F33 T100).
+
+---
+
 ## `nha-theo-o.csv` và `nha-theo-o.LICENSE.txt`
 
 - **Mục đích**: Số công trình ở mỗi ô 200 m: tin chỉ nêu xã thì chỉ ra nơi có nhà nên tìm trước (F08 T044, T045).

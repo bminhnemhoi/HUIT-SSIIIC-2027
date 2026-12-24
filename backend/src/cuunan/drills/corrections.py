@@ -48,6 +48,11 @@ def _correction(e: Entry) -> Correction | None:
             if p.get("confirmed"):  # F20: người trực đọc lại và thấy đúng, không phải lần sửa
                 return None
             return Correction("SUA_TRUONG", str(p["field"]), p["from"], p["to"])
+        if e.action == "SET_LOCATION":
+            # Nhật ký không giữ tọa độ, nên chỉ biết người đã sửa khi xã đổi; ghim lại trong cùng xã không đếm.
+            if p["commune_from"] == p["commune_code"]:
+                return None
+            return Correction("SUA_TRUONG", "commune_code", p["commune_from"], p["commune_code"])
         if e.action == "SPLIT":
             return Correction("TACH", None, e.incident_id, p["report_id"])
         if e.action == "MANUAL_MERGE":
