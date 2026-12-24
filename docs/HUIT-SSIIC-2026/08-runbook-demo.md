@@ -1,5 +1,7 @@
 # Runbook demo Vòng Loại 12/12/2026
 
+> **Bản lịch sử của Vòng Loại 12/12/2026.** Chung kết 08/01/2027 dùng [`11-runbook-chung-ket.md`](11-runbook-chung-ket.md).
+
 > Tài liệu nội bộ của đội. Dùng cho phần demo trực tiếp khoảng 2 phút (slide 6 trong khung 7–10 phút,
 > `03-goi-y-chuan-bi.md` mục 4). Giám khảo đọc một tin cầu cứu, Người thao tác gõ đúng từng chữ; giám khảo muốn tự
 > gõ thì mời làm ở phần hỏi đáp. Mục 4.2 khớp lời thoại slide 6 (`trinh-bay/kich-ban-noi.md`, nhánh
