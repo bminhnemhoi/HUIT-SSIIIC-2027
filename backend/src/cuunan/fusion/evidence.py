@@ -172,16 +172,23 @@ def evidence_for_report(
 
 
 def _register_evidence(req: ExtractedRequest) -> EvidenceItem:
-    """Sự vụ kiểm tra mở từ sổ hộ hay ô im lặng (F38): chưa có ai báo tin, nên không ghi là "báo cáo độc lập".
+    """Sự vụ kiểm tra của F38 (kênh ``ra_soat``): chưa có ai báo tin, nên không ghi là "báo cáo độc lập".
 
-    Chỉ chép mã hộ hay mã ô ở đầu ``raw_text``, không chép phần còn lại của sổ. Mở đầu bằng mã tin để tách sự vụ biết
-    bằng chứng này thuộc tin nào.
+    Hai đường mở, hai nguồn gốc khác nhau: kiểm tra một hộ lấy từ sổ hộ của xã; khảo sát một ô im lặng lấy từ lớp số
+    nhà và tin nhắn, không dính tới sổ hộ. Chỉ chép mã hộ hay mã ô ở đầu ``raw_text``, không chép phần còn lại. Mở đầu
+    bằng mã tin để tách sự vụ biết bằng chứng này thuộc tin nào.
     """
-    ref = req.location.raw_text.split(",")[0].split(" (")[0]
+    raw = req.location.raw_text
+    if raw.startswith("Ô lưới "):
+        opened = f"khảo sát vùng im lặng ({raw.split(' (')[0]})"
+        source = "lớp số nhà và tin nhắn"
+    else:
+        opened = f"sổ hộ của xã ({raw.split(', ')[0]})"
+        source = "sổ hộ của xã"
     return EvidenceItem(
         type=EvidenceType.HO_SO_HO,
-        detail=f"Tin {req.report_id} mở từ sổ của xã ({ref}), không phải tin người dân",
-        source="sổ hộ của xã",
+        detail=f"Tin {req.report_id} mở từ {opened}, không phải tin người dân",
+        source=source,
         at=req.received_at,
     )
 

@@ -621,6 +621,21 @@ def test_household_review_evidence_is_not_an_independent_report():
     assert _evidence_of_report(ev, req.report_id)  # tách tin thì bằng chứng đi theo tin
 
 
+def test_area_survey_evidence_does_not_claim_the_household_register():
+    req = _register_req("khao-sat-1")
+    loc = req.location.model_copy(update={"raw_text": "Ô lưới g200:1:2 (khảo sát vùng im lặng)"})
+    req = req.model_copy(update={"location": loc})
+    inc = new_incident(req)
+    [ev] = [
+        e
+        for e in evidence_for_report(inc, req, FloodLayer([], "rong"), T0)
+        if e.type == EvidenceType.HO_SO_HO
+    ]
+    assert "Ô lưới g200:1:2" in ev.detail
+    assert "sổ hộ" not in ev.detail
+    assert "sổ hộ" not in ev.source
+
+
 def test_register_entry_adds_no_source_to_a_citizen_report():
     citizen = _req("r1", contact="so-a")
     assert count_independent_sources([_register_req(), citizen]) == 1
