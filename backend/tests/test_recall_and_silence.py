@@ -241,6 +241,7 @@ def test_a_recall_that_fails_half_way_leaves_the_order_in_force(center, commande
     assert center.store.cards[card_id].status == "hieu_luc"
     assert (len(center.store.outbox), len(center.outbound.items())) == (outbox, rows)
     assert center._view(center.incident(iid))["needs_review"] is not None
+    assert center.team_contact.held_off() == frozenset()
 
     center.recall.recall(iid, WHY, commander)
     assert center.incident(iid).state == S.TRIAGED
@@ -309,6 +310,14 @@ def _proposed(center, commander) -> dict[str, str]:
 def _only(center, team) -> None:
     for other in [t for t in center.store.teams if t != team]:
         del center.store.teams[other]
+
+
+def test_the_event_of_a_recall_already_names_the_held_team(center, commander):
+    """Bàn trực vẽ lại từ sự kiện, không đợi lần tải sau."""
+    iid, team = _order(center, commander)
+    center.recall.recall(iid, WHY, commander)
+    shown = [e.data for e in center.store.events_since(0) if e.kind == "incident.upserted"][-1]
+    assert (shown["incident_id"], shown["state"], shown["teams_held_off"]) == (iid, "TRIAGED", [team])
 
 
 def test_the_commander_may_still_pick_the_recalled_team(center, commander, clock):

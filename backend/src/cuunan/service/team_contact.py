@@ -228,6 +228,10 @@ class TeamContactService:
         """(Dưới khóa kho) Lệnh của đội vừa bị thu hồi: chưa đề xuất lại đội cho sự vụ này tới khi có tin của đội."""
         self._held_off[team_id, incident_id] = self._c.now()
 
+    def cancel_hold(self, team_id: str, incident_id: str) -> None:
+        """(Dưới khóa kho) Lần thu hồi vừa hỏng giữa chừng, lệnh vẫn còn hiệu lực."""
+        self._held_off.pop((team_id, incident_id), None)
+
     def held_off(self) -> frozenset[tuple[str, str]]:
         return frozenset(self._held_off)
 

@@ -80,8 +80,8 @@ class RecallService:
                 inc.arrived_at = None
                 for released in before.teams:
                     c.free_team(released)
-                c._emit(inc, actor, CARD_RECALLED_VI)
                 c.team_contact.hold_off(team, incident_id)
+                c._emit(inc, actor, CARD_RECALLED_VI)
             except Exception:
                 self._undo(before)
                 raise
@@ -108,6 +108,8 @@ class RecallService:
         if store.incidents[iid].state == before.incident.state:
             return
         store.incidents[iid] = before.incident
+        if before.incident.assigned_team_id is not None:
+            c.team_contact.cancel_hold(before.incident.assigned_team_id, iid)
         store.teams.update(before.teams)
         if before.card is not None:
             card_id = before.card.card_id
