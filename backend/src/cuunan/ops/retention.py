@@ -78,6 +78,9 @@ def holdings_on_disk(s: Settings, clock: Callable[[], datetime]) -> Iterator[Hol
                 media_dir=s.media_dir,
                 ledger=ledger if ledger is not None else (),
                 state_dir=s.state_dir,
+                late_notes=frozenset(
+                    r["incident_id"] for r in store.peek("team_late_reports").values() if r["note"]
+                ),
             )
         finally:
             if ledger is not None:

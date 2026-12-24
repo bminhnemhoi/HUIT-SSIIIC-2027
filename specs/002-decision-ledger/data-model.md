@@ -140,6 +140,7 @@ hash      = sha256(canonical).hexdigest()
 | `MODE:MO_PHONG` (có, F19 GĐ1) | human | `center.py`, `set_simulated_outage` | `on` | — | — |
 | `HANDOVER` (có, F12) | human | `center.py`, hàm bàn giao sự vụ | `target`, `handed_over_by`, `role`, `table_version`, `suggested`, `note` (đã che) | — | — |
 | `TEAM:DA_TOI` (có, F15 GĐ1) | đội cứu hộ | `center.py`, hàm nhận nút bấm của đội | `team_id`, `arrived_at` | — | — |
+| `TEAM:BAO_MUON` (có, F29, 24/12/2026) | đội trưởng của đội đã bị rút lệnh | `service/team_presses.py` | `late_report_id`, `card_id`, `team_id`, `status`, `state` (của sự vụ lúc đó), `has_note`; không có chữ của ghi chú | — | — |
 | `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; không có nội dung tin | — | — |
 | `OUTBOX:FAILED` (có, F16 GĐ1) | system `truyen-thong` | `comms/outbound.py`, `service/center.py` | `template_id`, `attempts`, `channel`; không ghi số, khóa liên lạc hay nội dung tin | — | — |
 | `CLOSURE:THEM`, `CLOSURE:GO` (có, F14) | human | `center.py`, hàm thêm và gỡ vùng cấm đường | `closure_id`, `closures_snapshot`, `reason_hash`, `pending_plans_flagged`; `CLOSURE:THEM` có thêm `vertices` | — | — |
@@ -252,8 +253,8 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
 | `FIELD:ACTION` | human (người bấm) | `action_id`, `kind`, `channel`, `pressed_at_device`, `clock_skew_s`, `outcome` | `at` là giờ máy chủ nhận (quy tắc 6); gửi lại cùng `action_id` không sinh bản ghi thứ hai |
 | `FIELD:CONFLICT` | system | `conflict_id`, `action_ids`, trạng thái và `team_id` lúc nhận | — |
 | `FIELD:CONFLICT_RESOLVED` | human | `conflict_id`, `status`, `reason` | `reason` qua bộ che |
-| `TEAM:SILENT` | system | `alert_id`, `team_id`, `last_heard_kind`, số phút im lặng | không ghi vị trí cuối của đội (quy tắc 2) |
-| `TEAM:SILENT_CHECKED` | human | `alert_id`, `check_result` | `check_result` là mã liệt kê |
+| `TEAM:SILENT` (có từ 24/12/2026, `service/team_contact.py`) | system `giam-sat-thoi-gian` | `alert_id`, `team_id`, `stage` (`chua_nhan` \| `dang_lam`), `minutes`, `last_heard_kind` (`nut_bam` \| `kenh_nhan_tin` \| `ban_truc_goi` \| null) | không ghi vị trí cuối của đội (quy tắc 2) |
+| `TEAM:SILENT_CHECKED` (có từ 24/12/2026) | human (bàn trực) | `team_id`, `check_result` (`lien_lac_duoc` \| `khong_lien_lac_duoc`), `alert_ids`, `role` | `check_result` là mã liệt kê; không có chữ tự do |
 | `FIELD:DEVICE_REVOKED` | human | `device_id`, `team_id` | — |
 | `FIELD:SECURITY` | system | mã lý do từ chối (chữ ký sai, máy đã thu hồi, số không đăng ký), băm nguồn | băm nguồn theo quy tắc 3, vì nguồn có thể là số điện thoại |
 

@@ -22,6 +22,16 @@ giao sự vụ.
 | `POST /api/field/silence/{alert_id}:checked` | `truc_xa`, `chi_huy` | `result`, `note` | `TeamSilenceAlert` đã đóng | 409 đã đóng |
 | `GET /api/field/teams/{team_id}/track` | `truc_xa`, `chi_huy` | `since` | Vệt vị trí của đội trong nhiệm vụ hiện tại | 403 vai khác |
 
+## Phần đã chạy trước ứng dụng (24/12/2026)
+
+Bản nhỏ của nhắc im lặng đã có ở bàn trực, theo quyết định của Vai A ngày 24/12/2026; hợp đồng ở
+`specs/001-domain-state-machine/contracts/http-state-surface.md` mục 5. Khi làm T033, hai điểm `/api/field/silence` ở trên
+đọc và ghi cùng dữ liệu đó (`backend/src/cuunan/service/team_contact.py`), không giữ danh sách thứ hai.
+
+Lần bấm của đội đã bị rút lệnh được giữ lại (`late_reports` của sự vụ) và lần bấm gửi lại được trả lời như cũ sau khi máy chủ
+khởi động lại (`backend/src/cuunan/service/team_presses.py`, cùng hợp đồng, mục 6). Khi làm T024, mục xung đột thay cho
+`late_reports`.
+
 ## Sự kiện trên luồng SSE hiện có
 
 - `field.conflict` với `{conflict_id, incident_id, team_id}` khi có mục xung đột mới hoặc vừa được xử lý.

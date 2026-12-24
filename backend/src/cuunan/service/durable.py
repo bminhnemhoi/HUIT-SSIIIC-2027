@@ -159,6 +159,8 @@ class SessionKeeper:
         # F32: đợt, danh sách nhận tin, hàng đợi tin (tắt ngang thì gửi tiếp đúng tin còn chờ), câu trả lời, liên kết
         self._c.checkin.attach(keep)
         self._c.interop.attach(keep)
+        self._c.team_presses.attach(keep)  # lần đội báo muộn, lần bấm đã áp dụng (gửi lại không ghi hai lần)
+        self._c.team_contact.attach(keep)  # lần cuối có tin của đội, lần báo im lặng, đội vừa bị thu hồi lệnh
 
     def _session(self) -> dict[str, Any]:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""

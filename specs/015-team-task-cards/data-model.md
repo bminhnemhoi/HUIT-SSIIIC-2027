@@ -49,7 +49,7 @@ dựng thẻ không đoán tọa độ hay địa chỉ.
 | `incident_id` | `str` | |
 | `status` | `Literal["nhan", "da_toi", "da_an_toan", "khong_tiep_can"]` | `da_toi` mới |
 | `note` | `str` | Tối đa 300 ký tự; bắt buộc không rỗng với `khong_tiep_can` từ GĐ1 |
-| `client_action_id` | `str \| None` | Mới; trùng trong 3 giây [Mục tiêu] thì coi là chạm đúp, trả kết quả lần trước |
+| `client_action_id` | `str \| None` | Mới; trùng thì coi là chạm đúp hay gửi lại, trả lời là đã ghi. Từ 24/12/2026 không giới hạn 3 giây; kho giữ mã băm của 2.000 lần bấm gần nhất |
 
 Thao tác hợp lệ theo trạng thái sự vụ:
 

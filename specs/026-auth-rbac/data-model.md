@@ -24,6 +24,8 @@ Các dòng của F26 (theo ma trận ở spec):
 | `incident.read` | `truc_xa`, `chi_huy`, `doi_truong`, `quan_tri` | `doi_minh` với `doi_truong`; còn lại `xa_minh` |
 | `incident.review` (duyệt, đổi mức, gọi lại, ghim vị trí) | `truc_xa`, `chi_huy` | `xa_minh` |
 | `incident.escalate` (F01) | `chi_huy` | `xa_minh` |
+| `incident.recall` (F01 T058, bổ sung 24/12/2026): thu hồi lệnh của đội chưa bấm "Nhận" | `chi_huy` | `xa_minh` |
+| `team.contact` (F29, bổ sung 24/12/2026): ghi kết quả gọi một đội im lặng | `truc_xa`, `chi_huy` | `tat_ca` |
 | `plan.propose` | `truc_xa`, `chi_huy` | `xa_minh` |
 | `plan.decide` | `chi_huy` | `xa_minh` |
 | `team.update` | `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong` |

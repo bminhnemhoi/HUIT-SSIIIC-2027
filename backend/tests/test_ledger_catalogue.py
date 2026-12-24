@@ -114,6 +114,7 @@ CATALOGUE = frozenset(
         "MODE:MO_PHONG",  # F19 T022: bật, tắt mô phỏng mất mạng khi diễn tập
         "HANDOVER",
         "TEAM:DA_TOI",
+        "TEAM:BAO_MUON",  # F29: đội cũ bấm nút sau khi lệnh đã rút
         "CITIZEN:REPLY",
         "OUTBOX:FAILED",  # F16 GĐ1 T038: hết đường gửi, bàn trực thấy "chưa gửi được"
         "CLOSURE:THEM",

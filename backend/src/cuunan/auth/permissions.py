@@ -137,6 +137,9 @@ PERMISSIONS: dict[str, Permission] = {
         # thang khi người dân đã an toàn thì người nào của bàn trực, đội hay quản trị cũng làm được (dòng 26).
         Permission("incident.escalate", (Role.CHI_HUY,), "đề nghị cấp trên hỗ trợ", "F01", "xa_minh"),
         Permission("incident.return_to_queue", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F01"),
+        Permission("incident.recall", (Role.CHI_HUY,), "thu hồi lệnh giao đội", "F01", "xa_minh"),
+        # Bàn trực ghi kết quả gọi một đội im lặng (F29 AC-F29-15): gọi được thì đội lại được đề xuất
+        Permission("team.contact", _DESK, "ghi kết quả gọi đội", "F29"),
         Permission("incident.resolve", _ALL, "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
         # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
         # Thẻ chuyển giao cho 115, 114, 113, UBND xã (F14 FR-018): bàn trực xem gợi ý và bấm "Đã chuyển".

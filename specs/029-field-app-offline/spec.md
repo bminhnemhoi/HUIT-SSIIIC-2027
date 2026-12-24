@@ -433,12 +433,12 @@ F29 không thêm trạng thái sự vụ. "Đã tới" là mốc thời gian c�
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F29-01 | Chưa | Ba nút cần mạng đã có `backend/src/cuunan/service/center.py:726-754`, `web/src/components/console/field-view.tsx:99-114`; lỗi mạng chỉ báo, không xếp hàng | T010, T014, T017 |
-| AC-F29-02 | Chưa | Máy chủ đã từ chối khi đội không được giao `backend/src/cuunan/service/center.py:738-739`, nhưng chỉ ném lỗi, không tạo mục xung đột | T020, T024 |
-| AC-F29-03 | Chưa | — | T028, T033 |
+| AC-F29-02 | Một phần | Lần bấm của đội đã bị rút lệnh không được áp, được giữ lại và báo bàn trực: `backend/tests/test_recall_and_silence.py::test_a_late_report_does_not_touch_the_new_team`, `backend/tests/test_team_scope_buttons.py::test_the_recalled_team_is_told_and_its_press_is_kept`; chưa có mục xung đột để cán bộ trực chọn cách xử lý | T020, T024 |
+| AC-F29-03 | Một phần | Có ở bàn trực, chưa cần ứng dụng: chưa bấm "Nhận" 10 phút hoặc không có tin 30 phút [Mục tiêu] thì một lần báo, không đổi trạng thái: `backend/tests/test_recall_and_silence.py::test_a_team_on_the_way_is_alerted_after_silence_since_its_last_news`, `backend/tests/test_recall_and_silence.py::test_a_team_that_does_not_accept_raises_one_alert_and_changes_nothing`; chưa tính vị trí và SMS của đội | T028, T033 |
 | AC-F29-04 | Chưa | Loại bằng chứng `doi_hien_truong` và `anh` đã có `backend/src/cuunan/domain/enums.py:94-95` | T036, T039 |
 | AC-F29-05 | Chưa | — | T042, T045 |
 | AC-F29-06 | Chưa | — | T049, T052 |
-| AC-F29-07 | Chưa | — | T011, T015 |
+| AC-F29-07 | Một phần | Máy chủ trả lại kết quả và không ghi thêm nhật ký khi nhận lại cùng `client_action_id`, kể cả sau khi khởi động lại: `backend/tests/test_recall_and_silence.py::test_a_resent_press_gets_the_same_answer_after_a_restart`; chưa có hàng đợi trên máy đội | T011, T015 |
 | AC-F29-08 | Chưa | — | T012, T015 |
 | AC-F29-09 | Chưa | — | T013, T017 |
 | AC-F29-10 | Chưa | — | T021, T025 |
@@ -446,7 +446,7 @@ F29 không thêm trạng thái sự vụ. "Đã tới" là mốc thời gian c�
 | AC-F29-12 | Chưa | — | T023, T026 |
 | AC-F29-13 | Chưa | — | T029, T032, T034 |
 | AC-F29-14 | Chưa | — | T029, T032 |
-| AC-F29-15 | Chưa | — | T030, T033, T035 |
+| AC-F29-15 | Một phần | Máy chủ ghi kết quả gọi đội và báo lại sau khoảng im lặng mới: `backend/tests/test_recall_and_silence.py::test_the_desk_records_that_it_called_the_team`; chưa có nút trên web | T030, T033, T035 |
 | AC-F29-16 | Chưa | — | T037, T040 |
 | AC-F29-17 | Chưa | — | T038, T039 |
 | AC-F29-18 | Chưa | Đội cũ bị gỡ giao khi "Không tiếp cận được" `backend/src/cuunan/service/center.py:747-750`, nhưng chưa có dữ liệu trên máy để xóa | T042, T043, T045 |
