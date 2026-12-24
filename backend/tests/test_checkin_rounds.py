@@ -513,6 +513,24 @@ def test_messages_stop_in_the_middle_of_a_pass(settings, clock, checkin_template
         assert len(set(real.sent)) == len(real.sent) == 5
 
 
+def test_round_cut_off_before_any_delivery_can_still_be_cancelled(settings, clock, checkin_template):
+    """Mất mạng ngay ở tin đầu: chưa tin nào giao, nên người chỉ huy vẫn hủy được đợt (AC-F32-21)."""
+    center, _ = real_center(settings, clock)
+    go_online(center)
+
+    class Dropping(RealConnector):
+        def send(self, msg: CheckInMessage) -> bool:
+            req = ModeChangeRequest(from_mode=center.mode, to_mode=OperatingMode.OFFLINE, reason="Mất mạng")
+            center.modes.change(req, CMD)
+            return False
+
+    center.checkin.register_connector(Dropping())
+    rid = opened(center, homes(3))
+    center.checkin.approve(rid, CMD)
+    assert center.checkin.pump() == 0
+    assert center.checkin.cancel(rid, "mất mạng", CMD).state == "da_huy"
+
+
 def test_refused_message_of_a_closed_round_is_not_queued_again(settings, clock, checkin_template):
     """Kênh từ chối một tin đúng lúc đợt vừa đóng: tin đó ở "đã hủy", không quay lại hàng chờ của một đợt đã đóng."""
     center, _ = real_center(settings, clock)

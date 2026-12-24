@@ -171,6 +171,27 @@ def test_approved_ticket_message_of_a_split_incident_reaches_its_reporter(
     assert sent.channel == Channel.SMS
 
 
+def test_approved_ticket_message_never_goes_to_the_other_reporter_after_a_merge_back(
+    center, commander, operator, monkeypatch
+):
+    """Sự vụ vừa tách lại được gộp về trong lúc tin mang mã của nó chờ duyệt: tin vẫn tới người báo của nó, không tới
+    người báo của sự vụ giữ lại."""
+    from cuunan.policy.rules import pol_002_citizen_template
+
+    kept = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000104")
+    moved = center.ingest(MSG_A, Channel.SMS, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105")
+    template = pol_002_citizen_template.CATALOGUE["TIEP_NHAN"]
+    unapproved = template.model_copy(update={"approved_by": None, "approved_on": None})
+    monkeypatch.setitem(pol_002_citizen_template.CATALOGUE, "TIEP_NHAN", unapproved)
+    new = center.split_report(kept.incident_id, moved.msg_id, "nhà khác", operator)["new"]["incident_id"]
+    center.merge_incidents(kept.incident_id, new, "đúng là một nhà", operator)
+    [item] = [p for p in center.pending_actions() if p.action.payload.get("template_id") == "TIEP_NHAN"]
+
+    center.decide_pending(item.action_id, True, "câu chữ ổn", commander)
+
+    assert center.store.outbox[-1].contact_ref == center.store.messages[moved.msg_id].contact_ref
+
+
 # ------------------------------------------------------------------ F18 T056: thời hạn của hàng chờ (Vai A chốt 23/12/2026)
 def test_citizen_message_request_expires_after_30_minutes(center, commander, clock, monkeypatch):
     """Tin gửi dân lỗi thời nhanh ("đội đang tới"): mục chờ quá 30 phút thì hết hạn, không còn duyệt được."""

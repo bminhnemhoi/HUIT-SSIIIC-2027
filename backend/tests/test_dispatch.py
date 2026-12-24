@@ -74,6 +74,17 @@ def test_p1_too_big_for_the_small_team_still_gets_it_before_any_p2():
         assert order.people_total == 8
 
 
+def test_small_team_gets_one_p1_larger_than_itself_not_several():
+    """Hai P1 đều đông hơn đội nhỏ: đội nhỏ nhận một, P1 kia nằm ở "thiếu đội" cho người trực thấy, không bị giấu sau một
+    đội đã đầy."""
+    big = TEAM.model_copy(update={"team_id": "lon", "capacity": 12})
+    small = TEAM.model_copy(update={"team_id": "nho", "capacity": 4})
+    p1s = [_inc("P1", 12.94 - k / 100, 109.27, people=12, urgency=95 - k) for k in range(3)]
+    plan = plan_dispatch(p1s, [big, small], T0)
+    assert sorted(a.team_id for a in plan.assignments) == ["lon", "nho"]
+    assert plan.unassigned == [p1s[2].incident_id]
+
+
 def test_p2_too_big_for_the_free_team_never_takes_the_support_of_a_p1():
     """P1 60 người, đội 20, 12 và 8 chỗ: hai đội nhỏ đi hỗ trợ P1 (AC-F14-15). Thêm một P2 20 người, không đội nào còn đủ
     chỗ cho nó, thì P1 không được mất đội hỗ trợ nào (FR-002)."""
