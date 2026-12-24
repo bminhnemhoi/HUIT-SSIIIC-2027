@@ -195,9 +195,10 @@ class CallbackIn(BaseModel):
 
 
 class OnSiteIn(BaseModel):
-    """Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái."""
+    """Xác nhận của người tại chỗ hay báo cáo của đội ở hiện trường (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác
+    minh, không chuyển trạng thái."""
 
-    who_role: Literal["to_truong", "truong_thon"]
+    who_role: Literal["to_truong", "truong_thon", "doi_cuu_ho"]
     note: str = Field(default="", max_length=500)
 
 

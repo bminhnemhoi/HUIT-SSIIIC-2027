@@ -45,7 +45,7 @@ CREDIBILITY_WEIGHTS: dict[str, float] = {
     "goi_lai": W_CALLBACK,
     "mau_thuan": W_CONTRA,
 }
-ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn"}
+ON_SITE_ROLE_VI = {"to_truong": "tổ trưởng", "truong_thon": "trưởng thôn", "doi_cuu_ho": "đội cứu hộ"}
 RESHARE_NOTE = "chia sẻ lại, không tính là nguồn độc lập"
 ILLUSTRATIVE_RAIN_VI = "Mưa minh họa (dữ liệu tổng hợp)"
 RAIN_CHANGED_BY_VI = "vị trí hoặc tin của sự vụ đã đổi"
@@ -316,11 +316,12 @@ def callback_evidence(
 
 
 def on_site_evidence(who_role: str, by: str, note: str, at: datetime) -> EvidenceItem:
-    """Xác nhận của người tại chỗ: trọng số 0, góp vào C qua số nguồn độc lập, không phải gọi lại."""
+    """Xác nhận của người tại chỗ hay báo cáo của đội: trọng số 0, góp vào C qua số nguồn độc lập, không phải gọi lại."""
     role = ON_SITE_ROLE_VI.get(who_role, who_role)
     return EvidenceItem(
-        type=EvidenceType.NGUOI_TAI_CHO,
-        detail=f"Xác nhận tại chỗ của {role}" + (f": {note}" if note else ""),
+        type=EvidenceType.DOI_HIEN_TRUONG if who_role == "doi_cuu_ho" else EvidenceType.NGUOI_TAI_CHO,
+        detail=f"{'Báo cáo hiện trường' if who_role == 'doi_cuu_ho' else 'Xác nhận tại chỗ'} của {role}"
+        + (f": {note}" if note else ""),
         source=f"{role} (ghi bởi {by})",
         at=at,
     )
