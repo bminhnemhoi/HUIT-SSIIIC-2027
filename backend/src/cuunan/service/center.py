@@ -4302,6 +4302,9 @@ class CommandCenter:
                 },
                 at=now,
             )
+            # Như khi tin tự gộp (FR-010): sự vụ giữ lại đang STALE hay chờ vị trí thì tin vừa dời sang mở lại nó
+            for req in absorbed.requests:
+                self._after_new_info(kept, req)
             self._retriage(kept)
             self._emit(absorbed)
             return {

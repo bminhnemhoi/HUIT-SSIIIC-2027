@@ -9,7 +9,7 @@ import pytest
 from cuunan.domain.enums import Channel, Priority, SenderKind
 from cuunan.domain.enums import IncidentState as S
 from cuunan.service import NotFoundError
-from tests.test_center_flow import FLAG_A, FLAG_B, RELATIVE_P2
+from tests.test_center_flow import FLAG_A, FLAG_B, MSG_A, RELATIVE_P2
 
 RANK = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
 
@@ -121,3 +121,41 @@ def test_reporter_of_a_merged_incident_can_still_answer(center, clock, operator)
     assert len(center.store.messages) == messages
     assert kept.state == S.TRIAGED
     assert absorbed.state == S.REJECTED
+
+
+def test_merging_a_waiting_incident_into_a_stale_one_reopens_it(center, clock, operator):
+    """FR-010: tin không nói đã an toàn gộp vào sự vụ STALE thì sự vụ về hàng chờ. Gộp tay cũng vậy: sự vụ P1 vừa gộp
+    không được theo sự vụ giữ lại nằm ngoài hàng điều động."""
+    kept = center.incident(
+        center.ingest(
+            SECOND_HOME, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105"
+        ).incident_id
+    )
+    clock.advance(hours=7)
+    center.tick()
+    assert kept.state == S.STALE
+    urgent = center.incident(center.ingest(MSG_A, Channel.ZALO).incident_id)
+    assert urgent.triage.category == Priority.P1
+
+    center.merge_incidents(kept.incident_id, urgent.incident_id, "cùng một nhà", operator)
+
+    assert kept.triage.category == Priority.P1
+    assert kept.state == S.TRIAGED
+    plan = center.propose_dispatch()
+    assert [a["incident_id"] for a in plan["assignments"]] == [kept.incident_id]
+
+
+def test_merging_a_located_incident_unblocks_one_that_waits_for_a_place(center, operator):
+    """Sự vụ giữ lại đang chờ vị trí nhận vị trí của sự vụ bị gộp thì hết phải chờ."""
+    kept = center.incident(
+        center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng", Channel.ZALO).incident_id
+    )
+    assert kept.state == S.NEED_INFO
+    located = center.incident(center.ingest(MSG_A, Channel.ZALO).incident_id)
+
+    center.merge_incidents(kept.incident_id, located.incident_id, "gọi lại: cùng một nhà", operator)
+
+    assert kept.location.lat is not None
+    assert kept.triage.category == Priority.P1
+    assert kept.state == S.TRIAGED
+    assert center.propose_dispatch()["assignments"][0]["incident_id"] == kept.incident_id
