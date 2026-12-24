@@ -2760,20 +2760,6 @@ class CommandCenter:
             state = hh.current_state(household_id, now)
             lat, lon = household.lat, household.lon
             in_flood = lat is not None and lon is not None and self.flood.zone_at(lat, lon) is not None
-            located = lat is not None and lon is not None
-            loc = Location(
-                raw_text=f"Hộ {household_id}, {household.thon} (theo sổ hộ)",
-                lat=lat,
-                lon=lon,
-                plus_code=pluscode.encode(lat, lon) if lat is not None and lon is not None else None,
-                commune_code=household.commune_code,
-                resolution=LocationResolution.SO_NHA if located else LocationResolution.THON_TO,
-                confidence=0.9 if located else 0.5,
-                uncertainty_m=30.0 if located else None,
-                in_area=self.resolver.area.contains(lat, lon)
-                if lat is not None and lon is not None
-                else None,
-            )
             req = ExtractedRequest(
                 report_id=new_id("kiem-tra"),
                 channel=Channel.RA_SOAT,  # F38 Q3, Vai A duyệt 22/12/2026; bảng liên kết vẫn trỏ sự vụ về hộ
@@ -2783,7 +2769,7 @@ class CommandCenter:
                 hazards=[Hazard.NUOC_DANG] if in_flood else [Hazard.KHAC],
                 contact_lost=state == HouseholdState.MAT_LIEN_LAC,
                 contact_ref=None,
-                location=loc,
+                location=self.checkin.house_location(household),
                 extraction_confidence=1.0,
                 source=ResultSource.RULES,
                 model_version="so-ho-f38",
