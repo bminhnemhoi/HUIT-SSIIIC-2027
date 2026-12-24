@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 AUDIO_REF = "pii://audio/"
 AUDIO_KEEP = timedelta(days=30)  # Vai A duyệt 23/12/2026, docs/minh-bach/chinh-sach-luu-giu.md
@@ -47,6 +50,7 @@ class _Record:
     mime: str
     purge_after: datetime
     data: bytes | None  # None sau khi purge
+    saved: bool = False  # đã nằm trên đĩa; đĩa đầy thì byte chỉ còn trong bộ nhớ tới lần cất sau
 
 
 class AudioVault:
@@ -69,7 +73,11 @@ class AudioVault:
                 row["mime"],
                 datetime.fromisoformat(row["purge_after"]),
                 audio.read_bytes() if audio.exists() else None,
+                saved=True,
             )
+        for stray in (*root.glob("*.part"), *root.glob("*.audio")):  # cất dở dang: không thuộc tin nào
+            if not stray.with_suffix(".json").exists() or stray.suffix == ".part":
+                stray.unlink(missing_ok=True)
 
     def _path(self, ref: str, suffix: str) -> Path:
         assert self._root is not None
@@ -83,6 +91,18 @@ class AudioVault:
             part = self._path(ref, suffix + ".part")
             part.write_bytes(data)
             os.replace(part, self._path(ref, suffix))
+
+    def _save(self) -> None:
+        """(Đang giữ khóa) Ghi các âm thanh chưa nằm trên đĩa. Đĩa không ghi được thì tin vẫn phải được nhận."""
+        for ref, rec in self._records.items():
+            if rec.data is None or rec.saved:
+                continue
+            try:
+                self._write(ref, rec)
+            except OSError as exc:
+                log.error("không ghi được âm thanh ra đĩa (%s), chỉ còn trong bộ nhớ", type(exc).__name__)
+                return
+            rec.saved = True
 
     def __len__(self) -> int:
         return len(self._records)
@@ -102,13 +122,12 @@ class AudioVault:
         with self._lock:
             rec = self._records.get(ref)
             if rec is None or rec.data is None:
-                self._records[ref] = rec = _Record(digest, mime, purge_after, audio)
-                if self._root is not None:
-                    self._write(ref, rec)
+                self._records[ref] = _Record(digest, mime, purge_after, audio)
             elif purge_after > rec.purge_after:  # cùng một bản ghi âm gửi lại: hạn tính theo lần gửi sau
                 rec.purge_after = purge_after
-                if self._root is not None:
-                    self._write(ref, rec)
+                rec.saved = False
+            if self._root is not None:
+                self._save()
         return ref
 
     def get(self, ref: str) -> bytes:

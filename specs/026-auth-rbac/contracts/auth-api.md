@@ -50,6 +50,7 @@ Thông báo không nêu dữ liệu của sự vụ, không nêu tên người k
 
 ## Điểm vào công khai
 
-`GET /health`, `GET /api/meta`, `GET /api/reference/flood-zones`, `POST /api/messages`, `GET /api/tickets/{code}`,
+`GET /health`, `GET /api/meta`, `GET /api/reference/flood-zones`, `POST /api/messages`,
+`POST /api/messages/audio` (F20, 24/12/2026), `GET /api/tickets/{code}`,
 `POST /api/auth/login`, `GET /docs`, `GET /openapi.json`. `GET /api/tickets/{code}` chỉ trả mã phiếu, trạng thái hiển thị
 cho người dân và giờ cập nhật; không số điện thoại, họ tên, tọa độ.

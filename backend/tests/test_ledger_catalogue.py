@@ -99,6 +99,7 @@ CATALOGUE = frozenset(
         "DSR:RESPONDED",
         "DSR:CONTACT_REVEALED",
         "DSR:CLOSED",
+        "TRANSCRIBE",  # F20 T021 (AC-F20-08): một lần phiên âm tin thoại, chỉ mã băm và số đo
         "AUDIO_PURGED",  # F20 T046 (AC-F20-21): quản trị xóa âm thanh gốc của một tin
         "RETENTION:PURGED",  # F28: một lần xóa dữ liệu theo hạn lưu, chỉ có số đếm
         "EDIT_FIELDS",

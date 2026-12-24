@@ -29,7 +29,7 @@ from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import ImageAttachment
 from cuunan.service.fields import CLOSED
 from cuunan.service.voice import voice_refs
-from cuunan.store.audio import AUDIO_KEEP, AudioVault
+from cuunan.store.audio import AUDIO_KEEP, AUDIO_REF, AudioVault
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -334,7 +334,7 @@ class RetentionService:
         """Tệp âm thanh, ảnh và chuỗi nhật ký đã cất; trả số tệp chưa xóa được."""
         c, left = self._c, 0
         steps = [
-            *((c.audio.purge, (ref,), {}) for ref in plan.audio),
+            *((self._drop_audio, (ref,), {}) for ref in plan.audio),
             *((c.images.media.remove, (ref,), {"put_before": plan.at - _IN_FLIGHT}) for ref in plan.images),
             *((_drop_chain, (path,), {}) for path in plan.ledger_archives),
         ]
@@ -348,6 +348,12 @@ class RetentionService:
                 )
         return left
 
+    def _drop_audio(self, ref: str) -> None:
+        """Bộ đệm phiên âm (chữ chưa che) trước, âm thanh sau: bước đầu hỏng thì lần chạy sau vẫn thấy âm thanh tới hạn."""
+        if not self._c.asr.forget(ref.removeprefix(AUDIO_REF)):
+            raise OSError("bộ đệm phiên âm chưa ghi lại được")
+        self._c.audio.purge(ref)
+
     def _purge_store(self, plan: Plan) -> None:
         c, store, due = self._c, self._c.store, plan.due_messages
         for msg_id in plan.messages:
@@ -358,6 +364,8 @@ class RetentionService:
             if (req := c._requests.get(msg_id)) is not None:
                 c._requests[msg_id] = _without_place(req)
             c._merge_reasons.pop(msg_id, None)
+            store.transcripts.pop(msg_id, None)
+            store.reread_flags.pop(msg_id, None)
             for image_id in c.images._by_msg.get(msg_id, ()):
                 if (seen := c.images.observations.get(image_id)) is not None:
                     c.images.observations[image_id] = seen.model_copy(update={"scene_vi": PURGED_SCENE_VI})

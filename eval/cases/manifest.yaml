@@ -32,6 +32,11 @@
   owner: F14
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/dispatch-explain.yaml"
+- file: ban-ghi-cuoc-goi.yaml
+  role: phat-trien
+  owner: F20
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
 - file: chen-lenh.yaml
   role: giu-rieng
   owner: F18

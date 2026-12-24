@@ -17,8 +17,15 @@ from pydantic import BaseModel
 
 from cuunan.comms.replies import CitizenReply, LastSeen
 from cuunan.domain import models
-from cuunan.domain.enums import Channel, TeamMode
-from cuunan.domain.models import CitizenMessage, RawMessage, Team
+from cuunan.domain.enums import Channel, ResultSource, TeamMode
+from cuunan.domain.models import (
+    CitizenMessage,
+    RawMessage,
+    RereadFlag,
+    Team,
+    Transcript,
+    TranscriptSegment,
+)
 from cuunan.service import CommandCenter
 from cuunan.store import MemoryStore
 from cuunan.store.sqlite import SqliteStore, StoreError
@@ -167,6 +174,32 @@ def test_last_seen_keeps_one_row_per_incident(reopen):
         store.last_seen["sv-1"] = LastSeen("sv-1", AT.replace(minute=10), 12)
     again = reopen()
     assert again.last_seen == {"sv-1": LastSeen("sv-1", AT.replace(minute=10), 12)}
+
+
+def test_transcript_and_reread_flags_survive(reopen):
+    """F20: bản phiên âm và cờ "đọc lại" còn sau khi mở lại, kể cả khi người trực vừa gỡ cờ; làm mới dữ liệu thì mất."""
+    said = TranscriptSegment(start_s=0, end_s=2, text="sáu người", confidence=0.4, speaker="nguoi_goi")
+    transcript = Transcript(
+        msg_id="m1",
+        duration_s=2,
+        segments=[said],
+        engine="fake",
+        model_version="fake@1",
+        params_version="p1",
+        source=ResultSource.LIVE,
+        synthetic=True,
+    )
+    flag = RereadFlag(field="people_count", reason="low_confidence", heard=["6"], chosen="6")
+    store = reopen()
+    with store.lock:
+        store.transcripts["m1"], store.reread_flags["m1"] = transcript, [flag]
+    with store.lock:
+        store.reread_flags["m1"] = [flag.model_copy(update={"status": "confirmed"})]
+    again = reopen()
+    assert again.transcripts == {"m1": transcript}
+    assert [f.status for f in again.reread_flags["m1"]] == ["confirmed"]
+    again.reset()
+    assert (again.transcripts, again.reread_flags) == ({}, {})
 
 
 def test_every_part_of_a_durable_center_has_a_complete_schema(settings, tmp_path):

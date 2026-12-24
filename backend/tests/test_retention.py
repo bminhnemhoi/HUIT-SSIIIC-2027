@@ -22,6 +22,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.households import Household
 from cuunan.domain.models import PURGED_TEXT, DuplicateCandidate, state_unlocked
+from cuunan.extraction.asr import AsrCache, Recogniser
 from cuunan.extraction.image_models import ImageObservation, TriState, WaterLevel
 from cuunan.intake.models import IntakeReceipt
 from cuunan.ledger import DecisionLedger
@@ -30,6 +31,7 @@ from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
 from cuunan.service.images import ImageUpload
 from cuunan.service.retention import ACTION, PURGED_REASON_VI, PURGED_SCENE_VI, a_year_before
 from cuunan.store.audio import AUDIO_KEEP, AudioPurgedError
+from tests.asr_tools import FakeAsrEngine, drain, said, tone
 from tests.durable_tools import durable, kill
 from tests.test_api_audio import OGG
 from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1, RESHARE
@@ -606,3 +608,68 @@ def test_a_purged_message_teaches_the_duplicate_finder_nothing(desk, clock, admi
     if desk.durable:
         center = desk()
     assert not center.dedup._profiles.get(incident_of(center, first).incident_id)
+
+
+# ---------------------------------------------------------------- lời nói trong tin thoại (F20)
+SPOKEN = (
+    "số tui không chín không không không không không sáu một một, "
+    "số vợ không chín không không không không không sáu một hai",
+    f"nhà ở thôn Mỹ Xuân xã Hòa Thịnh, {WORDS}, ba, à không, bốn người, nước lên tới cổ rồi",
+)
+
+
+def heard_voice(center: CommandCenter) -> str:
+    """Một tin thoại đã phiên âm: có số đọc bằng lời và một trường nghe không chắc."""
+    audio, path = tone(1), center.settings.state_dir / "asr_cache.json"
+    on_disk = path if center.settings.state_dir.joinpath("store.sqlite").exists() else None
+    center.asr = Recogniser(FakeAsrEngine({audio: said(*SPOKEN)}), AsrCache(on_disk))
+    ref = center.audio.put(audio, "audio/wav", center.now() + AUDIO_KEEP)
+    receipt = center.accept("[Tin thoại]", Channel.TELEGRAM, contact_ref="pii://account/x", audio_refs=[ref])
+    drain(center)
+    assert isinstance(receipt, IntakeReceipt)
+    msg_id = receipt.msg_id
+    assert WORDS in center.store.transcripts[msg_id].text
+    assert center.store.reread_flags[msg_id]
+    assert len([r for r in center.vault.refs() if "account" not in r]) == 2
+    assert center.asr.status()["cache_entries"] == 1
+    return msg_id
+
+
+def test_a_voice_message_leaves_no_words_and_no_spoken_number(desk, clock, admin):
+    center = desk()
+    msg_id = heard_voice(center)
+    report(center, "nhà ở xã Sơn Thành, nước vô sân, 2 người", phone="0900000613")  # sự vụ khác còn mở
+    close(center, msg_id)
+    clock.advance(days=30, hours=1)
+    _, left = center.retention.apply(admin)
+    assert left == 0
+    assert center.store.messages[msg_id].text == PURGED_TEXT
+    assert msg_id not in center.store.transcripts
+    assert msg_id not in center.store.reread_flags
+    assert center.asr.status()["cache_entries"] == 0
+    assert len(center.vault.refs()) == 1, "chỉ còn số của sự vụ đang mở"
+    if desk.durable:
+        root = center.settings.state_dir
+        kill(center)
+        for trace in (WORDS, "không không sáu một", PHONE, OTHER_PHONE):
+            assert files_with(root, trace) == [], trace
+
+
+@only_durable
+def test_a_transcript_cache_that_cannot_be_rewritten_is_left_for_the_next_run(
+    desk, clock, admin, monkeypatch
+):
+    center = desk()
+    close(center, heard_voice(center))
+    clock.advance(days=30, hours=1)
+    root = center.settings.state_dir
+    with monkeypatch.context() as m:
+        m.setattr(
+            "cuunan.extraction.asr.os.replace", lambda *_: (_ for _ in ()).throw(PermissionError("đang mở"))
+        )
+        _, left = center.retention.apply(admin)
+    assert left == 1
+    assert "asr_cache.json" in files_with(root, WORDS)
+    assert center.retention.plan(admin).counts.audio == 1
+    assert center.retention.apply(admin)[1] == 0
+    assert files_with(root, WORDS) == []

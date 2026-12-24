@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from time import monotonic
 
 import pytest
@@ -6,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
+from cuunan.intake.queue import IntakeItem, IntakeQueue
 from cuunan.service import CommandCenter, NotFoundError
 from tests.test_center_flow import MSG_A, MSG_B, RELATIVE_P2
 from tests.test_intake_concurrency import SLOW, GatedLlm
@@ -233,3 +235,23 @@ def test_retry_resumes_after_fusion_without_recording_report_twice(center, clock
     assert result.msg_id == receipt.msg_id
     assert center.incident(result.incident_id).report_ids == [receipt.msg_id]
     assert len([e for e in center.ledger if e.action == "EXTRACT"]) == 1
+
+
+def test_lanes_do_not_wait_for_each_other(clock):
+    """F20: làn tin chữ không thấy tin thoại, và lượt thử lại của tin thoại không chắn lượt thử của tin chữ."""
+    now = clock()
+    queue = IntakeQueue()
+    items = {
+        n: IntakeItem(f"m{n}", "b", n, None, voice=n < 4, deferred=n == 1, attempts=n in (3, 5))
+        for n in range(1, 6)
+    }
+    queue.schedule_retry(items[3], now)
+    queue.schedule_retry(items[5], now)
+    for n in (1, 2, 4):
+        queue.push(items[n])
+    later = now + timedelta(seconds=5)
+    assert len(queue) == 5
+    assert [queue.pop(later, voice=False) for _ in range(3)] == [items[5], items[4], None]
+    # làn thoại: lượt thử lại, tin thường, rồi người gửi dồn dập; không tin nào bị bỏ
+    assert [queue.pop(later, voice=True) for _ in range(4)] == [items[3], items[2], items[1], None]
+    assert len(queue) == 0

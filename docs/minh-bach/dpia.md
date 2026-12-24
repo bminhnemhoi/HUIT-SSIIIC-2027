@@ -43,8 +43,9 @@ kho đó còn nằm trên đĩa ở thư mục trạng thái của máy trực v
 `store.sqlite` (văn bản đã che số điện thoại, có thể còn tên và địa chỉ), kho dữ liệu cá nhân ở tệp riêng `vault.sqlite`
 (số điện thoại thật). Hai tệp chỉ chủ tệp đọc được (Windows theo quyền của thư mục), ghi đè dòng bị xóa, và **không mã
 hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa khi làm mới dữ liệu demo; lệnh `cuunan.ops.reset` xóa
-`vault.sqlite`, còn `store.sqlite` được cất vào `archive/` như mọi tệp phiên. Lệnh xóa theo hạn lưu xóa nội dung tin, số
-điện thoại, ảnh và âm thanh của sự vụ đã đóng 30 ngày ở phiên đang dùng, không đụng tới `archive/`.
+`vault.sqlite`, tin thoại (`audio/`) và bộ đệm phiên âm (`asr_cache.json`, lời người gọi chưa che số), còn `store.sqlite` được
+cất vào `archive/` như mọi tệp phiên. Lệnh xóa theo hạn lưu xóa nội dung tin, bản phiên âm, số điện thoại, ảnh, âm thanh và
+mục phiên âm trong bộ đệm của sự vụ đã đóng 30 ngày ở phiên đang dùng, không đụng tới `archive/`.
 
 | Hợp đồng.trường | Loại | Mục đích | Cơ sở pháp lý | Nơi lưu | Thời hạn lưu | Ai được xem | Ra khỏi hệ thống |
 |---|---|---|---|---|---|---|---|
@@ -435,6 +436,12 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ReportedLocation.lat` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ReportedLocation.lon` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ReportedLocation.source` | không phải cá nhân |  |  |  |  |  |  |
+| `RereadFlag.chosen` | cá nhân nhạy cảm | giá trị phiếu đang dùng của trường nghe không chắc (số người, vị trí, tuổi, nguy hiểm), để người trực đọc lại với người gọi (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin (`MemoryStore`: bộ nhớ, hoặc `<state_dir>/store.sqlite` khi dùng kho bền) | [Mục tiêu] 30 ngày sau khi đóng sự vụ, như tin gốc, theo chinh-sach-luu-giu.md; kho bộ nhớ thì mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `RereadFlag.field` | không phải cá nhân |  |  |  |  |  |  |
+| `RereadFlag.heard` | cá nhân nhạy cảm | các giá trị nghe được của trường nghe không chắc, có thể là mảnh địa chỉ hoặc tình trạng sức khỏe (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin (`MemoryStore`: bộ nhớ, hoặc `<state_dir>/store.sqlite` khi dùng kho bền) | [Mục tiêu] 30 ngày sau khi đóng sự vụ, như tin gốc, theo chinh-sach-luu-giu.md; kho bộ nhớ thì mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `RereadFlag.reason` | không phải cá nhân |  |  |  |  |  |  |
+| `RereadFlag.segment_index` | không phải cá nhân |  |  |  |  |  |  |
+| `RereadFlag.status` | không phải cá nhân |  |  |  |  |  |  |
 | `RetentionCounts.audio` | không phải cá nhân |  |  |  |  |  |  |
 | `RetentionCounts.contacts` | không phải cá nhân |  |  |  |  |  |  |
 | `RetentionCounts.data_requests` | không phải cá nhân |  |  |  |  |  |  |
@@ -548,6 +555,23 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `TicketReceiptOut.ack_vi` | cá nhân | câu xác nhận đã nhận tin từ mẫu `TIEP_NHAN` đã duyệt, có mã phiếu của người gửi | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: dựng lại từ mẫu và mã phiếu | không lưu | người gửi tin | không |
 | `TicketReceiptOut.automated` | không phải cá nhân |  |  |  |  |  |  |
 | `TicketReceiptOut.ticket_code` | cá nhân | mã phiếu cấp ngay khi nhận tin, để người dân tra trạng thái (F05 GĐ1) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc và kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
+| `Transcript.audio_ref` | cá nhân nhạy cảm | khóa trỏ tới tin thoại trong kho âm thanh; không hiện ở bàn trực hay nhật ký (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin (`MemoryStore`: bộ nhớ, hoặc `<state_dir>/store.sqlite` khi dùng kho bền) | [Mục tiêu] 30 ngày sau khi đóng sự vụ, như tin gốc, theo chinh-sach-luu-giu.md; kho bộ nhớ thì mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `Transcript.audio_sha256` | cá nhân | mã băm của tin thoại, để đối chiếu bản phiên âm với âm thanh; nhật ký chỉ giữ 16 ký tự đầu (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin (`MemoryStore`: bộ nhớ, hoặc `<state_dir>/store.sqlite` khi dùng kho bền) | [Mục tiêu] 30 ngày sau khi đóng sự vụ, như tin gốc, theo chinh-sach-luu-giu.md; kho bộ nhớ thì mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
+| `Transcript.duration_s` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.engine` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.model_version` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.msg_id` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.params_version` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.placeholder` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.segments` | cá nhân nhạy cảm | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin (`MemoryStore`: bộ nhớ, hoặc `<state_dir>/store.sqlite` khi dùng kho bền) | [Mục tiêu] 30 ngày sau khi đóng sự vụ, như tin gốc, theo chinh-sach-luu-giu.md; kho bộ nhớ thì mất khi tắt máy chủ | bàn trực xã, chỉ huy | chữ đã che số và tên tới mô hình đám mây chỉ ở ONLINE, qua POL-003, và chỉ khi triển khai khai báo dữ liệu tổng hợp (F20 FR-017) |
+| `Transcript.source` | không phải cá nhân |  |  |  |  |  |  |
+| `Transcript.synthetic` | không phải cá nhân |  |  |  |  |  |  |
+| `TranscriptSegment.confidence` | không phải cá nhân |  |  |  |  |  |  |
+| `TranscriptSegment.end_s` | không phải cá nhân |  |  |  |  |  |  |
+| `TranscriptSegment.speaker` | không phải cá nhân |  |  |  |  |  |  |
+| `TranscriptSegment.start_s` | không phải cá nhân |  |  |  |  |  |  |
+| `TranscriptSegment.text` | cá nhân nhạy cảm | lời nói đã thành chữ của người báo tin, đã che số điện thoại, để đọc yêu cầu cứu nạn (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin (`MemoryStore`: bộ nhớ, hoặc `<state_dir>/store.sqlite` khi dùng kho bền) | [Mục tiêu] 30 ngày sau khi đóng sự vụ, như tin gốc, theo chinh-sach-luu-giu.md; kho bộ nhớ thì mất khi tắt máy chủ | bàn trực xã, chỉ huy | chữ đã che số và tên tới mô hình đám mây chỉ ở ONLINE, qua POL-003, và chỉ khi triển khai khai báo dữ liệu tổng hợp (F20 FR-017) |
+| `TranscriptSegment.unclear` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.abstained` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.actionability` | không phải cá nhân |  |  |  |  |  |  |
 | `TriageDecision.category` | không phải cá nhân |  |  |  |  |  |  |
@@ -571,6 +595,11 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `VoicePurgeIn.reason` | không phải cá nhân |  |  |  |  |  |  |
 | `VoicePurgeOut.msg_id` | không phải cá nhân |  |  |  |  |  |  |
 | `VoicePurgeOut.purged` | không phải cá nhân |  |  |  |  |  |  |
+| `VoiceTicketOut.ack_vi` | cá nhân | câu xác nhận đã nhận tin từ mẫu `TIEP_NHAN` đã duyệt, có mã phiếu của người gửi | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: dựng lại từ mẫu và mã phiếu | không lưu | người gửi tin | không |
+| `VoiceTicketOut.ask_text_vi` | cá nhân | câu xin nhắn chữ từ mẫu `XIN_NHAN_CHU` đã duyệt, có mã phiếu của người gửi, khi máy chưa nghe được tin thoại (F20) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: dựng lại từ mẫu và mã phiếu | không lưu | người gửi tin | không |
+| `VoiceTicketOut.automated` | không phải cá nhân |  |  |  |  |  |  |
+| `VoiceTicketOut.ticket_code` | cá nhân | mã phiếu cấp ngay khi nhận tin, để người dân tra trạng thái (F05 GĐ1) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc và kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
+| `VoiceTicketOut.transcript_status` | không phải cá nhân |  |  |  |  |  |  |
 
 ## Luồng dữ liệu ra ngoài
 
