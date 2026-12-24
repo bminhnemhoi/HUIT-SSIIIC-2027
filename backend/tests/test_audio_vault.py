@@ -109,3 +109,14 @@ def test_audio_files_without_a_record_do_not_stay_on_disk(tmp_path, wipe):
     kept = ref.removeprefix("pii://audio/")
     assert left == (set() if wipe else {f"{kept}.audio", f"{kept}.json"})
     assert len(vault) == (0 if wipe else 1)
+
+
+def test_a_recording_sent_again_is_kept_until_its_later_date_also_after_a_restart(tmp_path):
+    ref = AudioVault(tmp_path).put(b"gui hai lan", "audio/wav", NOW + timedelta(days=30))
+    AudioVault(tmp_path).put(b"gui hai lan", "audio/wav", NOW + timedelta(days=45))
+    AudioVault(tmp_path).put(
+        b"gui hai lan", "audio/wav", NOW + timedelta(days=31)
+    )  # hạn sớm hơn không kéo lại
+    vault = AudioVault(tmp_path)
+    assert vault.due_for_purge(NOW + timedelta(days=44)) == []
+    assert vault.due_for_purge(NOW + timedelta(days=45)) == [ref]
