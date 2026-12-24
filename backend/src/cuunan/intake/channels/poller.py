@@ -127,7 +127,7 @@ class ChannelPoller:
         updates = self.adapter.poll(self._cursors.load(channel), self._timeout_s)
         for update in updates:
             self._gateway.accept(update, simulated=self.adapter.simulated)
-            self._cursors.save(channel, update.update_id)
+            self._cursors.save(channel, getattr(update, "cursor", None) or update.update_id)
         return len(updates)
 
     def _paused(self) -> bool:

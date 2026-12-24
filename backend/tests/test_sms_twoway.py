@@ -2,16 +2,265 @@
 
 from __future__ import annotations
 
+import json
+from datetime import timedelta
+
 import pytest
 
+from cuunan.comms.templates import CATALOGUE, render, sms_text
+from cuunan.config import OperatingMode
 from cuunan.domain.enums import Channel
+from cuunan.domain.models import RawMessage
 from cuunan.intake.channels.base import ChannelGateway
 from cuunan.intake.channels.fake_sms import FakeSmsGateway
 from cuunan.intake.channels.poller import ChannelPoller, MemoryCursorStore
-from cuunan.intake.channels.sms import SmsAdapter
+from cuunan.intake.channels.runtime import ChannelRuntime
+from cuunan.intake.channels.sms import SmsAdapter, SmsPart
+from cuunan.service import CommandCenter
 
 PHONE = "0900000123"
 HELP = "CUU nha toi o thon 3 xa Hoa Thinh, nuoc ngap toi mai, 3 nguoi"
+RELATIVE = (
+    "Nha ba ngoai em o thon My Xuan xa Hoa Thinh, nuoc vao nha, ba can nuoc uong va thuoc"  # P2, báo hộ
+)
+ACK = "Da ghi nhan"
+
+
+class Line:
+    """Một cổng SMS giả lập nối vào bàn trực, chạy từng giây theo đồng hồ giả như luồng của máy chủ."""
+
+    def __init__(self, center: CommandCenter, clock, delay_s: float = 0) -> None:
+        assert center.mode == OperatingMode.OFFLINE
+        self.center, self.clock = center, clock
+        self.gateway = FakeSmsGateway(clock=clock, delay=timedelta(seconds=delay_s))
+        adapter = SmsAdapter(self.gateway)
+        self.poller = ChannelPoller(
+            adapter, ChannelGateway(center), MemoryCursorStore(), sleep=lambda _: None
+        )
+        self.runtime = ChannelRuntime(center, [adapter], MemoryCursorStore())
+
+    def step(self) -> None:
+        self.poller.poll_once()
+        while self.center.run_once() is not None:
+            pass
+        self.runtime.send_due()
+
+    def run(self, seconds: int) -> None:
+        for _ in range(seconds):
+            self.step()
+            self.clock.advance(seconds=1)
+
+    def said(self, start: str, phone: str = PHONE) -> list[str]:
+        """Các tin đã tới máy của người dân có đoạn chữ này."""
+        return [text for text in self.gateway.phone_inbox(phone) if start in text]
+
+    def messages(self) -> list[RawMessage]:
+        return [m for m in self.center.store.messages.values() if m.channel == Channel.SMS]
+
+
+@pytest.fixture
+def line(center, clock) -> Line:
+    return Line(center, clock)
+
+
+# --- T042, AC-F30-04
+def test_cuu_creates_sms_message_and_ticket(center, clock):
+    line = Line(center, clock, delay_s=10)  # độ trễ mỗi chiều của mạng di động là giả định của kiểm thử
+    sent_at = clock()
+    line.gateway.receive(PHONE, HELP)
+    while not line.said(ACK):
+        assert clock() - sent_at <= timedelta(seconds=60)
+        line.run(1)
+
+    (msg,) = line.messages()
+    (incident,) = center.store.incidents.values()
+    assert msg.simulated
+    ticket = center._receipt_for(msg.msg_id).ticket_code
+    (ack,) = line.said(ACK)
+    assert ticket in ack
+    line.run(60)
+    assert len(line.said(ACK)) == 1  # một tin mã phiếu, không lặp lại
+    assert list(center.store.incidents) == [incident.incident_id]
+    rows = [r for r in center.outbound.items() if r.message.channel == Channel.SMS]
+    assert rows
+    assert all(r.status == "da_gui" and r.simulated for r in rows)
+    for text in (json.dumps([e.payload for e in center.ledger], ensure_ascii=False), msg.model_dump_json()):
+        assert PHONE not in text
+
+
+# --- T043, AC-F30-19: không tin nào bị bỏ vì sai cú pháp, kể cả "TT" của số chưa đăng ký cho đội nào
+def test_free_text_sms_still_intaken(line):
+    texts = {"0900000124": "cuu voi nuoc ngap nha toi", "0900000125": "TT nha toi ngap"}
+    for phone, text in texts.items():
+        line.gateway.receive(phone, text)
+    line.run(5)
+    assert [m.text for m in line.messages()] == list(texts.values())
+    for msg, phone in zip(line.messages(), texts, strict=True):
+        (ack,) = line.said(ACK, phone)
+        assert line.center._receipt_for(msg.msg_id).ticket_code in ack
+
+
+def _asked_again(line: Line) -> str:
+    """Sự vụ im lặng hơn 6 giờ: hệ thống hỏi "còn nguy hiểm không". Trả mã sự vụ."""
+    line.gateway.receive(PHONE, RELATIVE)
+    line.run(3)
+    line.clock.advance(hours=7)
+    line.center.tick()
+    line.run(3)
+    assert line.said("tra loi CON")
+    (incident_id,) = line.center.store.incidents
+    return incident_id
+
+
+def test_short_reply_routed_not_new_ticket(line):
+    incident_id = _asked_again(line)
+    line.gateway.receive(PHONE, "AN TOAN")
+    line.run(3)
+    assert len(line.messages()) == 1
+    assert list(line.center.store.incidents) == [incident_id]
+    (reply,) = line.center.reply_router.citizen_replies.values()
+    assert (reply.incident_id, reply.kind) == (incident_id, "an_toan")
+    assert len(line.said(ACK)) == 1  # không có mã phiếu mới
+
+
+# --- T044, AC-F30-20
+def test_sms_redelivery_one_message(line):
+    incident_id = _asked_again(line)
+    for _ in range(3):
+        line.gateway.receive(PHONE, "AN TOAN", sms_id="nha-mang-1")
+    for _ in range(3):
+        line.gateway.receive("0900000124", HELP, sms_id="nha-mang-2")
+    line.run(10)
+    assert len(line.center.reply_router.citizen_replies) == 1
+    assert len([m for m in line.messages() if m.text == HELP]) == 1
+    assert len(line.said(ACK, "0900000124")) == 1
+    assert incident_id in line.center.store.incidents
+    assert line.poller.poll_once() == 0  # con trỏ đi hết hộp tin, không đọc lại mãi
+
+
+def test_a_failure_between_two_copies_loses_nothing(line, monkeypatch):
+    """Cổng giao A, B, A; bàn trực lỗi đúng lúc nhận B. Đọc tiếp theo mã tin thì nhảy qua B vì A có hai chỗ."""
+    line.gateway.receive(PHONE, HELP, sms_id="a")
+    line.gateway.receive("0900000124", "cuu voi, nuoc ngap", sms_id="b")
+    line.gateway.receive(PHONE, HELP, sms_id="a")
+    accept, broken = line.center.accept, [True]
+
+    def fails_once(text: str, *args, **kw):
+        if "cuu voi" in text and broken:
+            broken.clear()
+            raise RuntimeError("kho đang bận")
+        return accept(text, *args, **kw)
+
+    monkeypatch.setattr(line.center, "accept", fails_once)
+    with pytest.raises(RuntimeError):
+        line.step()
+    line.run(3)
+    assert sorted(m.text for m in line.messages()) == sorted([HELP, "cuu voi, nuoc ngap"])
+
+
+# --- T045, AC-F30-21
+def test_sms_reply_unaccented_160(line):
+    """Mọi mẫu của bộ mẫu, với khe dài nhất. Ký tự của bảng mở rộng GSM ("[", "{", "~"…) tính thành hai nên không dùng."""
+    slots = {"eta": "999", "codes": ", ".join(["W" * 6] * 5)}
+    for template_id, template in CATALOGUE.items():
+        filled = {name: slots[name] for name in template.slots if name != "ticket"}
+        message = render(template_id, ticket="W" * 6, channel=Channel.SMS, contact_ref=None, **filled)
+        text = sms_text(message)
+        assert text.isascii(), template_id
+        assert len(text) <= 160, template_id
+        assert "W" * 6 in text, template_id
+        assert "112" in text, template_id
+        assert not set(text) & set("[]{}~^|\\`\n"), template_id
+
+
+@pytest.mark.parametrize(
+    "bad", ["Đội đang tới. 112", "a" * 161, None], ids=["co-dau", "qua-dai", "khong-co-ban-sms"]
+)
+def test_a_bad_sms_never_reaches_the_provider(line, bad):
+    line.gateway.receive(PHONE, HELP)
+    line.run(1)
+    (row,) = [r for r in line.center.outbound.items() if r.message.template_id == "TIEP_NHAN"]
+    calls: list[str] = []
+
+    class Provider:
+        simulated = False
+
+        def fetch(self, after):
+            return []
+
+        def send_text(self, to: str, text: str) -> None:
+            calls.append(text)
+
+    adapter = SmsAdapter(Provider())
+    assert adapter.send(row.model_copy(update={"sms": bad}), PHONE) == "loi_han"
+    assert calls == []
+    assert adapter.send(row, PHONE) == "da_gui"
+
+
+# --- T046: tin dài bị nhà mạng cắt
+def test_concatenated_sms_reassembled(line):
+    whole = [
+        HELP + ". Ba toi 80 tuoi khong di duoc, ",
+        "nha co mot tre nho, pin con 10%, ",
+        "goi giup toi voi",
+    ]
+    for number in (3, 1, 2):  # tới lộn thứ tự
+        line.gateway.receive(PHONE, whole[number - 1], part=SmsPart("7", number, 3))
+        line.run(1)
+        assert len(line.messages()) == (number == 2)
+    (msg,) = line.messages()
+    assert msg.text == "".join(whole)
+    assert len(line.said(ACK)) == 1
+
+
+def test_missing_part_does_not_hold_the_message(line):
+    line.gateway.receive(PHONE, HELP + ", ", part=SmsPart("7", 1, 3))
+    line.gateway.receive(PHONE, "goi giup toi voi", part=SmsPart("7", 3, 3))
+    line.gateway.receive("0900000124", "cuu voi nuoc ngap nha toi")
+    line.run(1)
+    assert [m.text for m in line.messages()] == ["cuu voi nuoc ngap nha toi"]  # người khác không phải chờ
+    line.run(118)
+    assert len(line.messages()) == 1
+    line.run(3)
+    joined = line.messages()[1].text
+    assert joined == f"{HELP}, [...] goi giup toi voi"  # chỗ thiếu hiện rõ, không dính hai đoạn vào nhau
+    line.gateway.receive(PHONE, "pin con 10%, ", part=SmsPart("7", 2, 3))  # phần tới muộn không mất
+    line.run(125)
+    assert "pin con 10%" in line.messages()[2].text
+
+
+def test_redelivered_parts_do_not_make_a_second_message(line):
+    for _ in range(3):
+        for number, text in enumerate([HELP + ", ", "goi giup toi"], start=1):
+            line.gateway.receive(PHONE, text, sms_id=f"p{number}", part=SmsPart("7", number, 2))
+    line.run(130)
+    assert len(line.messages()) == 1
+
+
+# --- cổng giả lập chỉ nhận dữ liệu tổng hợp
+@pytest.mark.parametrize("number", ["0912345678", "0900001234", "+84 912 345 678", ""])
+def test_the_simulator_refuses_a_number_that_is_not_synthetic(line, number):
+    with pytest.raises(ValueError, match="tổng hợp") as info:
+        line.gateway.receive(number, HELP)
+    assert number == "" or number not in str(info.value)
+    with pytest.raises(ValueError, match="tổng hợp"):
+        line.gateway.send_text(number, "tin thu 112")
+    assert line.gateway.outbox == []
+
+
+def test_the_simulator_refuses_a_real_looking_number_in_the_text(line):
+    with pytest.raises(ValueError, match="tổng hợp"):
+        line.gateway.receive(PHONE, "goi con toi 0912 345 678")
+    line.gateway.receive(PHONE, "goi con toi 0900 000 124")
+
+
+def test_an_answer_to_a_number_outside_the_simulator_is_reported_as_not_sent(center, clock):
+    """Hàng gửi có thể có số mà cổng giả lập không nhận: bàn trực phải thấy "chưa gửi được", không phải "đã gửi"."""
+    line = Line(center, clock)
+    center.accept(HELP, Channel.SMS, phone="0900001234")  # số tổng hợp ngoài dải của cổng giả lập
+    line.run(2)
+    assert line.gateway.outbox == []
+    assert {r.status for r in center.outbound.items()} == {"chua_gui_duoc"}
 
 
 # --- hộp SMS trống trả lời ngay, không long polling như bot: vòng lặp phải nghỉ, không quay hết một nhân CPU
