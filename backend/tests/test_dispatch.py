@@ -74,6 +74,24 @@ def test_p1_too_big_for_the_small_team_still_gets_it_before_any_p2():
         assert order.people_total == 8
 
 
+def test_p2_too_big_for_the_free_team_never_takes_the_support_of_a_p1():
+    """P1 60 người, đội 20, 12 và 8 chỗ: hai đội nhỏ đi hỗ trợ P1 (AC-F14-15). Thêm một P2 20 người, không đội nào còn đủ
+    chỗ cho nó, thì P1 không được mất đội hỗ trợ nào (FR-002)."""
+    teams = [TEAM.model_copy(update={"team_id": f"doi-{n}", "capacity": n}) for n in (20, 12, 8)]
+    p1 = _inc("P1", 12.94, 109.27, people=60, urgency=90)
+    p2 = _inc("P2", 12.949, 109.27, people=20)
+    for waiting in ([p1], [p1, p2]):
+        plan = plan_dispatch(waiting, teams, T0)
+        assert [(a.incident_id, a.team_id) for a in plan.assignments] == [(p1.incident_id, "doi-20")]
+        assert {(a.incident_id, a.team_id) for a in plan.support_assignments} == {
+            (p1.incident_id, "doi-12"),
+            (p1.incident_id, "doi-8"),
+        }
+    # không P1 nào thiếu chỗ thì P2 đông người vẫn nhận một đội đang rảnh, kèm cảnh báo
+    alone = plan_dispatch([p1.model_copy(update={"people_count": 20}), p2], teams, T0)
+    assert {a.incident_id for a in alone.assignments} == {p1.incident_id, p2.incident_id}
+
+
 def test_greedy_never_double_books_a_team():
     incs = [_inc("P1", 12.89, 109.25), _inc("P1", 12.90, 109.25), _inc("P2", 12.91, 109.25)]
     plan = _solve_greedy(incs, [TEAM], T0)

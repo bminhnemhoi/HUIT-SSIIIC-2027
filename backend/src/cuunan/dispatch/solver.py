@@ -621,10 +621,12 @@ def _solve_vroom(
     legs = [_Leg(team=t, at=k, limit=1 if t.team_id in single else MAX_TASKS) for k, t in enumerate(teams)]
     assignments: list[Assignment] = []
     for tier in range(len(TIERS)):
+        # Tầng trên còn sự vụ đông hơn đội đã nhận: đội rảnh để dành hỗ trợ nó (``_support``), tầng này không có lượt hai
+        upper_short = any(a.capacity_warning for a in assignments)
         # Lượt hai cho sự vụ đông hơn đội còn rảnh (đội lớn đã nhận việc khác): mỗi đội CHƯA có việc nào nhận một sự vụ
         # như vậy, kèm cảnh báo nhiều chuyến, trước khi tầng dưới được xét. Không có lượt này thì P1 đông người nằm lại
         # "thiếu đội" trong khi đội nhỏ rảnh, hay đi đón P2 (AC-F14-01).
-        for overfull in (False, True):
+        for overfull in (False,) if upper_short else (False, True):
             open_legs = [leg for leg in legs if leg.has_room() and not (overfull and leg.tasks)]
             open_ids = {leg.team.team_id for leg in open_legs}
             served = _served(assignments)
