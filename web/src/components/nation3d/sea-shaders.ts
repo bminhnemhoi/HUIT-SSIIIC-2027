@@ -67,6 +67,8 @@ vec3 seaColor(Sea s, vec2 uv) {
   vec3 shore = mix(vec3(0.64, 0.565, 0.43), vec3(0.80, 0.725, 0.575), smoothstep(-6.0, -17.0, s.off));
   return mix(col, shore, s.beach * smoothstep(5.0, -5.0, s.off) * 0.88);
 }
+/** Chỗ có bọt sóng: bãi cát nhìn ra biển, không tính bờ trong đầm phá và cửa sông. */
+float surf(Sea s) { return s.beach * smoothstep(0.78, 0.95, s.own); }
 /** Ở bãi cát, nước loãng dần lên một dải cát ướt tự vẽ, vì ảnh chụp lệch đường bờ vài chục mét; bờ đá, kè thì nước vào sát. */
 float seaAlpha(Sea s) {
   return max(s.cover, s.beach * smoothstep(-36.0, -15.0, s.off) * smoothstep(12.0, 4.0, s.off)) * s.own;
@@ -89,7 +91,7 @@ ${COLOR}
 void main() {
   Sea s = seaAt(vUv);
   vec3 col = seaColor(s, vUv);
-  float foam = s.beach * smoothstep(1.0, 7.0, s.off) * smoothstep(20.0 + uPx, 9.0, s.off) * 0.34 * smoothstep(26.0, 6.0, uPx);
+  float foam = surf(s) * smoothstep(1.0, 7.0, s.off) * smoothstep(20.0 + uPx, 9.0, s.off) * 0.34 * smoothstep(26.0, 6.0, uPx);
   col = mix(col, vec3(0.90, 0.92, 0.90), foam);
   float a = seaAlpha(s);
   gl_FragColor = vec4(col * a, a);
@@ -97,7 +99,6 @@ void main() {
 
 /** Lớp sóng: tấm phẳng ở mực nước, theo từng ô. */
 export const SEA_WAVE_VERT = /* glsl */ `
-uniform vec3 uEye;
 uniform vec4 uTile; // góc tây bắc (đông, bắc), cạnh theo mét
 uniform float uLift;
 varying vec2 vUv;
@@ -105,19 +106,14 @@ varying vec3 vWorld;
 void main() {
   vUv = position.xy;
   vWorld = vec3(uTile.x + position.x * uTile.z, uTile.y - position.y * uTile.z, uLift);
-  // Kéo về phía mắt: sát bờ, lưới địa hình 30 m còn nhô vài mét trên mực nước.
-  vec3 to = uEye - vWorld;
-  float d = length(to);
-  vec4 a = projectionMatrix * vec4(vWorld, 1.0);
-  vec4 b = projectionMatrix * vec4(vWorld + to / d * min(7.0 + d * 0.004, d * 0.2), 1.0);
-  a.z = b.z / b.w * a.w;
-  gl_Position = a;
+  gl_Position = projectionMatrix * vec4(vWorld, 1.0);
 }`;
 
 export const SEA_WAVE_FRAG = /* glsl */ `
 precision highp float;
 varying vec2 vUv;
 varying vec3 vWorld;
+uniform mat4 projectionMatrix;
 uniform vec3 uEye;
 uniform vec3 uSun;
 uniform vec3 uFog;
@@ -142,6 +138,10 @@ void main() {
   Sea s = seaAt(vUv);
   float alpha = seaAlpha(s) * own;
   if (alpha < 0.004) discard;
+  // Kéo về phía mắt: sát bờ, lưới địa hình 30 m còn nhô vài mét trên mực nước. Ra xa bờ chỉ kéo nhỉnh hơn mặt đất của lớp gần (0,8 + 0,0025 d), để không che cầu thấp.
+  float pull = mix(2.5 + dist * 0.0032, 7.0 + dist * 0.004, smoothstep(160.0, 50.0, s.off));
+  vec4 near = projectionMatrix * vec4(vWorld + (uEye - vWorld) / dist * min(pull, dist * 0.2), 1.0);
+  gl_FragDepth = (gl_DepthRange.diff * near.z / near.w + gl_DepthRange.near + gl_DepthRange.far) * 0.5;
   vec2 q = vWorld.xy - uAnchor;
   float px = length(fwidth(q));
   float t = uClock;
@@ -171,7 +171,8 @@ void main() {
   lit += vec3(1.0, 0.95, 0.86) * pow(max(dot(r, uSun), 0.0), 260.0) * 0.45;
 
   // Bọt: chỉ ở bờ cát hướng ra biển.
-  if (s.beach > 0.02 && s.off < 130.0) {
+  float open = surf(s);
+  if (open > 0.02 && s.off < 130.0) {
     float fine = smoothstep(5.0, 1.2, px);
     float lace = wave(q * 0.9 + broad.yz * 3.0).x * 0.55 + wave(q * 2.3 - broad.yz * 3.0).x * 0.45;
     float swing = sin(t * 0.62 + bank * 5.0);
@@ -183,9 +184,9 @@ void main() {
     float zone = smoothstep(10.0, 20.0, s.off) * smoothstep(78.0, 34.0, s.off);
     float roll = smoothstep(0.0, 0.06, crest) * smoothstep(0.42, 0.06, crest) * patchy * zone;
     roll *= mix(smoothstep(0.30, 0.66, lace + 0.30 * smoothstep(0.2, 0.05, crest)), 0.6, 1.0 - fine);
-    float foam = clamp(wash * mix(0.5, 1.0, fine) + roll * 0.85, 0.0, 1.0) * s.beach * smoothstep(9.0, 3.5, px);
+    float foam = clamp(wash * mix(0.5, 1.0, fine) + roll * 0.85, 0.0, 1.0) * open * smoothstep(9.0, 3.5, px);
     // Nhìn xa thì về đúng dải mờ của ô phủ bên dưới.
-    float still = smoothstep(1.0, 7.0, s.off) * smoothstep(22.0, 9.0, s.off) * 0.34 * s.beach * smoothstep(3.5, 9.0, px);
+    float still = smoothstep(1.0, 7.0, s.off) * smoothstep(22.0, 9.0, s.off) * 0.34 * open * smoothstep(3.5, 9.0, px);
     lit = mix(lit, vec3(0.93, 0.95, 0.94), max(foam, still));
   }
   float haze = 1.0 - exp(-pow(dist / uFogFar, 1.6));
