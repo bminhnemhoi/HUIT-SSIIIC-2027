@@ -54,3 +54,18 @@ python check_diem.py                # kiểm điểm và ảnh, khoảng 10 giâ
 - `diem`: chỉ là công trình có trong nguồn mở. Không được gọi là điểm sơ tán hay nơi an toàn; thiếu điểm không có nghĩa là ngoài thực tế không có. Tên có thể là tên xã cũ trước 1/7/2025.
 - `anh-that`: lọc theo chữ, chưa ai xem từng ảnh. Khi hiện phải kèm tác giả, giấy phép và liên kết trang gốc.
 - `do-dung`: lệch so với OpenStreetMap, không phải so với thực địa.
+
+## Mặt biển (`bien.pmtiles`)
+
+Cần có `src/stage/water.parquet`, `src/osm`, `src/loai-dat` từ các bước trên. Bản đồ dùng tệp này để tự vẽ biển thay ảnh chụp.
+
+```bash
+python bien.py tai                  # ETOPO 2022, Kd490 của NOAA, Natural Earth, rạn ở Hoàng Sa và Trường Sa; khoảng 0,7 GB
+python bien.py nen                  # lưới thô, đa giác bãi và kè: khoảng một phút
+python bien.py goc 0 2              # các ô gốc z9; chạy song song với "goc 1 2", mỗi tiến trình dưới 1,5 GB, đứt thì chạy lại
+python bien.py ghep                 # out/bien.pmtiles và out/manifest-bien.json
+```
+
+- Cách ghi số vào điểm ảnh: đầu tệp `bien.py`. Đọc ô phải tắt chuyển đổi màu và nhân alpha.
+- Độ sâu (lưới khoảng 450 m) và độ đục (lưới 4 km, trung vị nhiều tháng) chỉ để tô màu. **Không dùng cho hàng hải hay tính ngập.**
+- Bãi cát: đa giác bãi trong OSM, cộng loại đất trống của ESA WorldCover sát bờ biển hở; riêng Hạ Long và Bái Tử Long chỉ nhận bãi trong OSM vì nơi đó nhiều đất lấn biển.

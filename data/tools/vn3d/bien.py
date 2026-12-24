@@ -401,6 +401,7 @@ def goc(i=0, n=1, chi=None):
 # ---------- ghép ----------
 def ghep(thu=False):
     """thu: ghép phần đã có để xem trước."""
+    from PIL import Image
     from pmtiles.tile import Compression, TileType
 
     ds = cac_goc()
@@ -408,7 +409,13 @@ def ghep(thu=False):
     X1, Y1 = ds[-1]
     store = TileStore(OUT / "bien.pmtiles")
     k = 128
-    lon8 = np.zeros((6, (Y1 - Y0 + 1) * k, (X1 - X0 + 1) * k), "u1")
+    # Khung rộng ở z6; phần Biển Đông thay bằng bản mịn. Mảng z8 mở ra cho khớp ranh ô z6, phần dư lấy từ bản rộng.
+    xa, (ax, ay) = bien_xa()
+    gx, gy, hx, hy = X0 // 8, Y0 // 8, X1 // 8 + 1, Y1 // 8 + 1
+    nho = xa[:, (gy - ay) * 256 : (hy - ay) * 256, (gx - ax) * 256 : (hx - ax) * 256]
+    lon8 = np.stack([np.asarray(Image.fromarray(c).resize((c.shape[1] * 4, c.shape[0] * 4), Image.BILINEAR)) for c in nho])
+    rong, lon8 = lon8, lon8.copy()
+    X0, Y0 = gx * 8, gy * 8
     dem = {}
     for x, y in ds:
         p = B / "goc" / f"{x}_{y}.npz"
@@ -431,19 +438,19 @@ def ghep(thu=False):
                 store.add(z, ox + i, oy + j, anh(c))
                 dem[z] = dem.get(z, 0) + 1
 
-    # Khung rộng ở z6, phần Biển Đông thay bằng bản mịn thu nhỏ.
-    xa, (ax, ay) = bien_xa()
+    # Quanh mép Biển Đông, độ sâu và độ đục chuyển dần sang bản rộng trong 3 độ; ngoài mép lấy hẳn bản rộng.
+    n = 2 * HALF / 2**8 / 256
+    kinh, vi = lonlat((np.arange(lon8.shape[2]) + 0.5) * n + (X0 // 2) * n * 256 - HALF, HALF - (Y0 // 2) * n * 256 - (np.arange(lon8.shape[1]) + 0.5) * n)
+    w = np.clip(np.minimum(np.minimum(kinh - VUNG[0], VUNG[2] - kinh)[None, :], np.minimum(vi - VUNG[1], VUNG[3] - vi)[:, None]) / 3, 0, 1).astype("f4")
+    for c in range(6):
+        m = w if c in (1, 4) else (w > 0).astype("f4")
+        lon8[c] = np.round(lon8[c] * m + rong[c] * (1 - m)).astype("u1")
+    del rong, w
     a, ox, oy = lon8, X0 // 2, Y0 // 2
-    for z in (8, 7, 6):
-        if z > XA:
-            # Mảng phải bắt đầu ở ranh ô.
-            cat_o(a, z, ox, oy)
-        if z == XA:
-            xa[:, (oy - ay) * 256 : (oy - ay) * 256 + a.shape[1], (ox - ax) * 256 : (ox - ax) * 256 + a.shape[2]] = a
-            break
-        px, py = ox % 2 * 256, oy % 2 * 256
-        a = np.pad(a, ((0, 0), (py, -(a.shape[1] + py) % 512), (px, -(a.shape[2] + px) % 512)), "edge")
+    for z in (8, 7):
+        cat_o(a, z, ox, oy)
         a, ox, oy = nua(a), ox // 2, oy // 2
+    xa[:, (gy - ay) * 256 : (hy - ay) * 256, (gx - ax) * 256 : (hx - ax) * 256] = a
     a, ox, oy = xa, ax, ay
     for z in range(XA, -1, -1):
         cat_o(a, z, ox, oy)
