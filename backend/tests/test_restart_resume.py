@@ -175,6 +175,33 @@ def test_resumed_review_accepts_the_decision_once(start, operator):
     assert (inc.triage.category, inc.triage.decided_by) == (Priority.P1, "human")
 
 
+@pytest.mark.parametrize("failing", ["PRIORITY_OVERRIDE", "STATE:REVIEW->TRIAGED"])
+def test_a_review_that_fails_half_way_is_asked_again(start, operator, monkeypatch, failing):
+    """Một lần ghi nhật ký hỏng giữa lúc duyệt: sự vụ vẫn ở hàng chờ duyệt và nhận quyết định sau, không kẹt ở REVIEW (không
+    ai duyệt được, không phương án nào nhận) tới lần khởi động kế tiếp."""
+    center = start()
+    incident_id = center.ingest(RESHARE, Channel.ZALO).incident_id
+    commit = center.ledger._commit
+
+    def disk_full(entry) -> None:
+        if entry.action == failing:
+            raise OSError(28, "No space left on device")
+        commit(entry)
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    low = ReviewDecision(action="doi_muc", priority=Priority.P3, reason="tin đăng lại")
+    with pytest.raises(OSError, match="No space"):
+        center.review(incident_id, low, operator)
+    monkeypatch.undo()
+    assert incident_id in center.pending_reviews()
+    raised = ReviewDecision(action="doi_muc", priority=Priority.P1, reason="đã gọi lại, còn kẹt trên mái")
+    center.review(incident_id, raised, operator)
+    inc = center.incident(incident_id)
+    assert inc.state == IncidentState.TRIAGED
+    assert inc.triage is not None
+    assert (inc.triage.category, inc.triage.override_reason) == (Priority.P1, raised.reason)
+
+
 # ------------------------------------------------------------------ AC-F03-10
 def test_apply_rerun_is_idempotent(start, operator, commander, monkeypatch):
     """AC-F03-10: tiến trình chết sau khi nút áp dụng đã ghi nhật ký mà kho và điểm lưu chưa kịp ghi.

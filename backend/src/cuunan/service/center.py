@@ -3916,10 +3916,17 @@ class CommandCenter:
                 # Phân biệt các lần duyệt của cùng một sự vụ (cùng luồng review:<id>) trong khóa chống lặp (D12)
                 "round": len(self.ledger),
             }
-            with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": incident_id}):
-                self.review_graph.invoke(
-                    Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
-                )
+            thread = f"review:{incident_id}"
+            try:
+                with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": incident_id}):
+                    self.review_graph.invoke(Command(resume=resume), {"configurable": {"thread_id": thread}})
+            except Exception:
+                # Nút áp dụng lỗi giữa chừng: hỏi lại từ đầu, nếu không sự vụ kẹt ở REVIEW mà không ai duyệt được nữa
+                if inc.state == S.REVIEW:
+                    self._review_open.discard(incident_id)
+                    self.checkpointer.delete_thread(thread)
+                    self._open_review(inc)
+                raise
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
