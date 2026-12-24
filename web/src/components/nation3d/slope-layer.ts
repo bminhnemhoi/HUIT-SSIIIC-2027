@@ -43,11 +43,16 @@ vec3 slopeNormal(vec2 p, float z, float e) {
 float terraceAt(vec4 land, float up, float z) {
   return smoothstep(0.35, 0.7, land.r) * smoothstep(0.995, 0.975, up) * smoothstep(0.76, 0.84, up) * smoothstep(250.0, 420.0, z) * step(20.5, uToneAt.w);
 }
-float badPhoto(vec4 tone) { return max(1.0 - smoothstep(0.1, 0.5, tone.a), smoothstep(0.17, 0.09, dot(tone.rgb, vec3(0.30, 0.59, 0.11)))); }
+float badPhoto(vec4 tone) { return max(1.0 - smoothstep(0.1, 0.5, tone.a), smoothstep(0.20, 0.11, dot(tone.rgb, vec3(0.30, 0.59, 0.11)))); }
+// Thêm mây mỏng: đất rừng, đất cỏ mà ảnh sáng và xám đều thì không phải màu đất.
+float lostPhoto(vec4 tone, vec4 land) {
+  float l = dot(tone.rgb, vec3(0.30, 0.59, 0.11)), span = max(tone.r, max(tone.g, tone.b)) - min(tone.r, min(tone.g, tone.b));
+  return max(badPhoto(tone), smoothstep(0.38, 0.50, l) * smoothstep(0.15, 0.08, span) * (1.0 - max(land.r, max(land.g, land.a))));
+}
 float slopeCover(float up, vec4 tone, vec4 land) {
   float steep = smoothstep(0.93, 0.79, up);
   // Ảnh đen, mây hay bóng núi quá tối: không có gì để giữ, che cả chỗ thoải.
-  float lost = badPhoto(tone) * smoothstep(0.985, 0.95, up);
+  float lost = lostPhoto(tone, land) * smoothstep(0.985, 0.95, up);
   return max(steep, lost) * (1.0 - land.a) * (1.0 - land.g * 0.7);
 }
 `;
@@ -151,7 +156,7 @@ void main() {
   // Sườn khuất nắng vẫn nhận ánh trời và ánh hắt từ sườn đối diện.
   lit = max(lit, col * (0.74 + 0.10 * m.z));
   // Chỗ thoải hơn thì còn thấy ảnh vệ tinh bên dưới; xa thì nhường nhiều hơn.
-  float a = cover * mix(mix(0.62, 0.80, smoothstep(24000.0, 9000.0, d)), 0.97, smoothstep(5200.0, 1800.0, d));
+  float a = cover * mix(mix(0.62, 0.80, smoothstep(24000.0, 9000.0, d)), 0.97, max(smoothstep(5200.0, 1800.0, d), lostPhoto(tone, land)));
   if (step1 > 0.01) {
     float f = fract(vWorld.z / high + (vnoise(p / 23.0) - 0.5) * 0.5);
     float bank = smoothstep(0.24 + fw, 0.24 - fw, f) * smoothstep(0.0, fw, f), lip = smoothstep(0.24, 0.32, f) * smoothstep(0.46, 0.34, f);

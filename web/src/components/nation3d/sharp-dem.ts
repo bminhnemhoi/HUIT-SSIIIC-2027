@@ -116,8 +116,8 @@ export function sharpDem(base: PMTiles, cliffs: PMTiles, rim: PMTiles) {
   };
 }
 
-/** Đổi nguồn độ cao của mặt đất sang bộ nạp trên. Bóng núi vẫn đọc terrain.pmtiles. */
+/** Đổi nguồn độ cao của mặt đất và bóng núi sang bộ nạp trên. Bóng núi dừng ở z12: vách đá vôi đã có lớp sườn núi lo. */
 export function withSharpDem(style: StyleSpecification): StyleSpecification {
   const dem: RasterDEMSourceSpecification = { type: "raster-dem", tiles: [`${DEM_SCHEME}://{z}/{x}/{y}`], encoding: "terrarium", tileSize: 256, minzoom: 5, maxzoom: TOP_Z, bounds: BOUNDS };
-  return { ...style, sources: { ...style.sources, dem } };
+  return { ...style, sources: { ...style.sources, dem, "dem-bong": { ...dem, maxzoom: DEM_Z } } };
 }

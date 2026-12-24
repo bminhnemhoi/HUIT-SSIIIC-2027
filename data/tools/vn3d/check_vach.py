@@ -34,7 +34,7 @@ def main(part, parts):
             cols, rows = np.arange(x * 256, x * 256 + 256), np.arange(y * 256, y * 256 + 256)
             west, north = cols[0] * PX - HALF, HALF - rows[0] * PX
             box = shapely.box(west, north - 256 * PX, west + 256 * PX, north)
-            inside = np.ones((256, 256), "u1") if zone.contains(box) else rasterize([zone.intersection(box)], (256, 256), transform=Affine(PX, 0, west, 0, -PX, north), dtype="u1")
+            inside = np.full((256, 256), zone.contains(box), "u1") if zone.contains(box) or not zone.intersects(box) else rasterize([zone.intersection(box)], (256, 256), transform=Affine(PX, 0, west, 0, -PX, north), dtype="u1")
             plain = base.at(cols, rows)
             if not inside.all():
                 far = max(far, float(np.abs(v - plain)[inside == 0].max()))
@@ -47,7 +47,9 @@ def main(part, parts):
                 block = (x >> 3, y >> 3)
                 spots = house_spots(homes, *block).astype(int)
             s = spots[(spots[:, 0] // 256 == x) & (spots[:, 1] // 256 == y)] % 256
-            houses.append(np.abs(v - src)[s[:, 1], s[:, 0]][inside[s[:, 1], s[:, 0]] > 0])
+            # Mép vùng pha giữa hai phép nội suy của cùng số đo (z12 và nguồn 30 m): chỉ phần vượt ra ngoài hai giá trị đó mới là do làm vách.
+            off = np.maximum(np.maximum(np.minimum(src, plain) - v, v - np.maximum(src, plain)), 0)
+            houses.append(off[s[:, 1], s[:, 0]][inside[s[:, 1], s[:, 0]] > 0])
     tops, houses = np.concatenate(tops), np.concatenate(houses)
     print(f"{tiles} ô z14; ngoài vùng lệch nhiều nhất {far:.2f} m")
     print(f"{len(tops)} đỉnh: lệch trung vị {np.median(tops):+.2f} m, 1%..99% {np.percentile(tops, 1):+.1f}..{np.percentile(tops, 99):+.1f} m")
