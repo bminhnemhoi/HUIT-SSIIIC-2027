@@ -7,7 +7,7 @@ import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
 import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
 import { parseRocks, rockSpots } from "../src/components/nation3d/rocks.ts";
-import { enlarge } from "../src/components/nation3d/sharp-dem.ts";
+import { enlarge, withSharpDem } from "../src/components/nation3d/sharp-dem.ts";
 import { landOf, toneOf } from "../src/components/nation3d/tone-map.ts";
 import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
 import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
@@ -327,6 +327,16 @@ test("độ cao nội suy: mặt phẳng nghiêng giữ nguyên, hai ô cạnh n
   const [l, r] = [enlarge(rough, 14, x, y), enlarge(rough, 14, x + 1, y)];
   // Hai điểm sát mép cách nhau một phần tư ô gốc: không được nhảy quá một phần tư chênh cao lớn nhất.
   for (let j = 0; j < 256; j++) assert.ok(Math.abs(l[j * 256 + 255] - r[j * 256]) <= 200 / 4 + 0.01);
+});
+
+test("mặt đất và bóng núi đọc cùng một nguồn độ cao, phủ cả phần ngoài biên giới", () => {
+  const old = { type: "raster-dem", url: "pmtiles:///vn3d/terrain.pmtiles" };
+  const { sources } = withSharpDem({ version: 8, layers: [], sources: { dem: old, "dem-bong": old, nuoc: { type: "vector" } } });
+  assert.deepEqual(sources["dem-bong"].tiles, sources.dem.tiles);
+  // Chỉ đọc terrain.pmtiles thì bóng núi cụt thành vạch sáng ở kinh độ 102,1 phía tây Lai Châu, Điện Biên.
+  assert.ok(sources["dem-bong"].bounds[0] < 101 && sources["dem-bong"].bounds[3] > 24);
+  assert.deepEqual([sources.dem.maxzoom, sources["dem-bong"].maxzoom], [14, 12]);
+  assert.deepEqual(sources.nuoc, { type: "vector" });
 });
 
 test("đá: đọc đúng ba mẫu, chỉ đặt nơi sườn dốc và ngay dưới vách, tránh nhà và đường", () => {

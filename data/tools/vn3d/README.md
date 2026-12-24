@@ -22,6 +22,17 @@ python check.py                     # kiểm, khoảng 20 giây
 
 Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses.pmtiles`.
 
+## Vách đá vôi và địa hình ngoài biên giới (`vach-2.pmtiles`, `vien.pmtiles`)
+
+```bash
+python vien.py                      # địa hình phía Lào, Trung Quốc, z5-z12, khoảng 75 giây (cần fetch_dem.py đã tải khung common.RIM)
+python da_voi.py                    # vùng đá vôi: ranh giới OSM có nguồn xác nhận, chỗ có hố trũng kín trong số đo 30 m
+python vach.py                      # làm dốc vách trong vùng đó, z13-z14, khoảng 5 phút, hai tiến trình (VACH_PROCS=1 để bớt bộ nhớ)
+python check_vach.py 0 10           # kiểm phần 0 trong 10 phần, mỗi phần khoảng 15 giây; chạy đủ 0..9
+```
+
+Vách là minh họa: `terrain.pmtiles` giữ nguyên số đo. Ngoài vùng đá vôi, và ngay tại nhà, đường, độ cao trùng số đo.
+
 ## Bề mặt đất và cây (`be-mat.pmtiles`)
 
 ```bash
