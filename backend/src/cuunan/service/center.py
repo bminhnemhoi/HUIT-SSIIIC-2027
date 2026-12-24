@@ -3990,7 +3990,7 @@ class CommandCenter:
         old = inc.triage.category
         overridden = inputs_hash(inc.triage.model_dump(mode="json"))  # F02 D4: quyết định mức bị ghi đè
         rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
-        inc.triage = inc.triage.model_copy(
+        decided = inc.triage.model_copy(
             update={
                 "category": new,
                 "abstained": False,
@@ -4015,6 +4015,7 @@ class CommandCenter:
             approver_id=actor.actor_id,
             inputs_hash=overridden,
         )
+        inc.triage = decided  # sau nhật ký: ghi lỗi thì mức giữ nguyên, không có lần hạ P1 nào thiếu bản ghi
 
     def set_priority(self, incident_id: str, priority: Priority, reason: str, actor: Actor) -> dict[str, Any]:
         with self.store.lock:
