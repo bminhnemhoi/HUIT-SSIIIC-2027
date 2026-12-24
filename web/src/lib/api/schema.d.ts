@@ -3284,6 +3284,8 @@ export interface components {
             swaps?: {
                 [key: string]: string;
             };
+            /** Seen Version */
+            seen_version?: string | null;
         };
         /** PointGeometry */
         PointGeometry: {
