@@ -35,6 +35,7 @@ luật chính sách (`docs/POLICY.md`), quyết định về nhật ký chuỗi 
 | Ghi công trên trang Toàn quốc | F28 T055 (Vai D) | Open-Meteo, ảnh đã cắt, nguồn hình tỉnh (`ghi-cong.md`, Việc còn mở) |
 | Ghi công trên hai màn 3D | F28 T074 (Vai D) | WorldCover, Open-Meteo, GFM, nguồn ranh giới xã |
 | Đọc điều khoản của các nguồn chưa đọc, gồm EMSR848 | F10 T029 (Vai A) | `ghi-cong.md`, Việc còn mở số 1 và 2 |
+| Vai A duyệt GEOS (LGPL-2.1) đi kèm shapely | ADR-0007, nhóm "cần duyệt riêng" | Bảng phụ thuộc chỉ thấy BSD-3-Clause vì shapely khai như vậy; GEOS nằm trong bản cài (`LICENSE_GEOS`), nối động, không sửa mã |
 | Vai A duyệt DPIA | F28 T034 | |
 | Vai A tập trả lời câu hỏi pháp lý, ghi vào biên bản | F28 T071 | |
 | Màn hình hàng phản ánh trên bàn trực | Vai D | Dữ liệu ở `GET /api/data-requests` |

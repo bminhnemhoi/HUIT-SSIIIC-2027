@@ -9812,7 +9812,7 @@
       "phien_ban": "2.5.5",
       "spdx": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
       "ten": "numpy",
-      "truc_tiep": false,
+      "truc_tiep": true,
       "vai_duyet": null
     },
     {
@@ -10228,7 +10228,7 @@
       "phien_ban": "2.2.0",
       "spdx": "BSD-3-Clause",
       "ten": "shapely",
-      "truc_tiep": false,
+      "truc_tiep": true,
       "vai_duyet": null
     },
     {
@@ -10494,7 +10494,7 @@
   ],
   "nguon": {
     "pnpm_lock_sha256": "ba33e66f60ab1b821f105ff4a6930488e645155b0fbe1232744ae400c51f0df7",
-    "uv_lock_sha256": "d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7"
+    "uv_lock_sha256": "2903110c015f975bd9abe9c4f553916c56e074d0ccd3cf5bac980609793738cc"
   },
   "tong": {
     "cam": 0,
