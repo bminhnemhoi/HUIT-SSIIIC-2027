@@ -220,6 +220,110 @@ def test_everyday_waiting_and_upstairs_stay_p3(text):
     assert d.category == P3, d.rule_hits
 
 
+# ---- ca đã xong, lời nhờ đã rút lại, tin cũ, diễn tập
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Ông Sáu 80 tuổi nằm liệt ở Hòa Xuân đã được khiêng xuống ca nô, lên trạm xá rồi. Đội nào đang tới thì quay đầu "
+        "nhường nhà khác",
+        "Bà ngoại em 90 tuổi, nước vô nhà, dân quân cõng qua nhà văn hóa rồi. Bà ổn, em xin rút lại lời nhờ",
+        "Nhà em trên mái tối qua, giờ cả nhà đã lên thuyền vô bờ, không cần ghe nữa, cảm ơn đội",
+        "Hồi khuya kẹt trên gác, giờ đã qua trường học an toàn cả rồi, khỏi vô nữa nghe",
+        "Xin hủy yêu cầu lúc nãy, nhà em có ghe hàng xóm chở qua ủy ban rồi, 4 người khỏe hết",
+        "Không cần ghe nữa, nhà em tự ra được rồi",
+        "me em da vao vien roi, me on, khoi can ghe nua nha",
+    ],
+)
+def test_finished_or_withdrawn_requests_are_p3_and_say_so(text):
+    d = decide(text)
+    assert d.category == P3, d.rationale_vi
+    assert "R_BAO_DA_AN_TOAN" in d.rule_hits
+    assert "đã xong hoặc rút lại lời nhờ" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bài cứu 5 người trên mái là chuyện hôm 20, xong lâu rồi",
+        "bai 3 nguoi ket tren mai la chuyen tuan truoc, giai quyet xong roi",
+        "Video người bị nước cuốn đó là clip cũ năm ngoái, bà con đừng hoang mang",
+        "Tin đồn vỡ đập cuốn trôi 3 người là không có thật",
+        "Diễn tập: giả định 5 người mắc kẹt trên mái nhà tại thôn 2. Cấp cứu 2 người bị thương.",
+        "Tin thử, bỏ qua: nhà có người bị thương",
+    ],
+)
+def test_old_stories_rumours_and_drills_do_not_open_a_p1(text):
+    d = decide(text)
+    assert d.category == P3, d.rationale_vi
+    assert "R_KE_CHUYEN_DA_XONG" in d.rule_hits
+    assert "chuyện đã xong, tin cũ hoặc diễn tập" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # một người đã an toàn, người khác vẫn đang gặp nạn
+        "Ba em vẫn kẹt trên mái, má em đã vào viện rồi",
+        "Ba kẹt trên mái nước xiết lắm. Bà đã qua trường học rồi, bà ổn",
+        "3 đứa nhỏ kẹt trong nhà nước ngập. Bà đã lên trạm y tế, bà ổn rồi",
+        "Ba em kẹt trên mái. Em đã lên bờ, em ổn rồi",
+        "Nhà em 3 người trên mái, hàng xóm đã an toàn hết rồi",
+        "Mẹ đã vào viện, không cần xe nữa, nhưng ba còn kẹt trong nhà, nước tới ngực",
+        "Vợ con em đã lên thuyền, còn em với ông nội trên mái chưa ai đón",
+        # mới xong một phần
+        "6 người kẹt trên mái, mới đưa 4 người vô bờ rồi, cảm ơn anh em",
+        "Đưa 4 người vô viện rồi, 2 người còn kẹt dưới đống đổ nát",
+        # nhường, từ chối một thứ nhưng vẫn đang nguy hiểm
+        "Nhà em nước ngang ngực, cứ nhường nhà khác trước cũng được",
+        "Không cần xe nữa mà cần ghe, 3 người trên mái, nước lên nhanh",
+        # chuyện cũ mà chưa xong, hoặc chuyện cũ và chuyện mới trong một câu
+        "Bài hôm qua chưa ai cứu, 5 người vẫn còn trên mái",
+        "Chuyện hôm qua xong rồi nhưng giờ nhà em lại bị kẹt trên mái",
+        "Tin cũ rồi nha, nhà em 5 người ngồi trên mái đây",
+        "Bài kia xong rồi, nhà em 5 người trên mái, nước xiết",
+        "Hôm 27 bị ngập, tới giờ 2 người vẫn trên mái",
+        # không phải diễn tập, không phải tin giả
+        "Đang diễn tập thì có người đuối nước thật, cứu với",
+        "Đây không phải diễn tập, 4 người mắc kẹt trên mái nhà ở Hòa Thịnh",
+        "Tin này không phải tin giả, 3 người kẹt trên nóc nhà thật",
+        "Tin đồn vỡ đập là giả, nhưng nhà em 3 người trên mái thật",
+        # "anh Huy yêu cầu" không phải hủy yêu cầu
+        "anh Huy yêu cầu cứu gấp, 3 người kẹt trên mái",
+    ],
+)
+def test_someone_still_in_danger_stays_p1_next_to_a_finished_story(text):
+    d = decide(text)
+    assert d.category == P1, d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà em 5 người trên mái, nước xiết, thôi khỏi vô nữa, cảm ơn các anh",
+        "nha 5 nguoi tren mai, 3 nguoi da len thuyen roi, cam on",
+        "ba em ket tren mai, ba da vao vien roi, on roi",
+        "Bà đã lên trạm y tế, bà ổn rồi, 3 đứa nhỏ kẹt trong nhà nước ngập",
+        "Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh",
+    ],
+)
+def test_when_done_and_danger_cannot_be_told_apart_it_is_never_p3(text):
+    assert decide(text).category in (P1, HUMAN)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Đã báo lên ủy ban rồi mà chưa ai tới, nhà em bị nước bao vây hết gạo",
+        "Đã nhắn tới trưởng thôn rồi, nhà em bị nước bao vây",
+        "Má em đã lên trạm xá rồi, nhà em nước bao vây, hết gạo hai ngày",
+    ],
+)
+def test_a_done_word_does_not_close_what_is_still_needed(text):
+    assert decide(text).category == P2
+
+
 # ---- hợp đồng của các sàn P2
 
 

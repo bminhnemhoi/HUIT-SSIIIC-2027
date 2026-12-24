@@ -310,6 +310,8 @@ class ExtractedRequest(Strict):
     needs_care: bool = False  # cần thuốc, cần y tế, đang ốm
     needs_moving: bool = False  # người khó tự đi cần được đưa đi, hoặc chỗ đang ở không còn an toàn
     cut_off: bool = False  # có người ở đó và nước, sạt lở đã cắt đường ra
+    # từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập (extraction/closed.py)
+    told_as_over: bool = False
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết

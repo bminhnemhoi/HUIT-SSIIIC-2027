@@ -71,6 +71,7 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
 | `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
+| `R_KE_CHUYEN_DA_XONG` | Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, tin đồn hoặc diễn tập (`told_as_over`, `extraction/closed.py`): không mở P1; chỉ để người trực thấy vì sao, không tự đổi mức |
 | `R_CAN_THUOC_Y_TE` | Có người ốm, cần thuốc hoặc cần y tế, chưa thành cấp cứu (`needs_care`, `extraction/needs.py`): ít nhất P2 |
 | `R_CAN_DUA_DI` | Người khó tự đi cần được đưa đi hoặc ở một mình giữa vùng nước, hoặc nhà tự nói chỗ đang ở không còn an toàn (`needs_moving`): ít nhất P2 |
 | `R_BI_CAT_DUONG_RA` | Có người ở đó và nước hay sạt lở đã cắt đường ra (`cut_off`); khi nước đang rút thì chỉ tính nếu có người dễ tổn thương hoặc thiếu ăn uống: ít nhất P2 |
@@ -92,7 +93,7 @@ hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 2. hits                                                 → P1
 2b. hits chỉ có khi tính cả giá trị chỉ do mô hình,
     không có căn cứ trong tin (F07 T044)                → CHO_NGUOI_DUYET, abstained, R_CHI_DO_MO_HINH
-3. mọi tin đều báo đã an toàn                           → P3
+3. mọi tin đều báo đã an toàn, đã xong, đã rút lời nhờ  → P3 (P2 nếu còn cần thuốc, y tế: R_AN_TOAN_CON_THIEU)
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained
 5. U ≥ θ1                     (GĐ0, mới)                → CHO_NGUOI_DUYET, abstained, R_U_VUOT_NGUONG, "xem xét P1"

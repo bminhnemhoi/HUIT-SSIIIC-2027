@@ -310,6 +310,7 @@ class ExtractionService:
                 "needs_care": rules.needs_care,
                 "needs_moving": rules.needs_moving,
                 "cut_off": rules.cut_off,
+                "told_as_over": rules.told_as_over,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
@@ -345,6 +346,7 @@ class ExtractionService:
                 "needs_care": rules.needs_care,
                 "needs_moving": rules.needs_moving,
                 "cut_off": rules.cut_off,
+                "told_as_over": rules.told_as_over,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
@@ -430,6 +432,7 @@ class ExtractionService:
             needs_care=rules.needs_care,
             needs_moving=rules.needs_moving,
             cut_off=rules.cut_off,
+            told_as_over=rules.told_as_over,
             asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,

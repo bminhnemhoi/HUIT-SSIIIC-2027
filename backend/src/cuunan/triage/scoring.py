@@ -86,6 +86,8 @@ CONTACT_LOST_RULE = "R_MAT_LIEN_LAC_CHO_NGAP"
 CARE_RULE = "R_CAN_THUOC_Y_TE"
 MOVING_RULE = "R_CAN_DUA_DI"
 CUT_OFF_RULE = "R_BI_CAT_DUONG_RA"
+# Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập: không mở P1, người trực thấy vì sao
+TOLD_AS_OVER_RULE = "R_KE_CHUYEN_DA_XONG"
 WAIT_SATURATE_MIN = 360.0
 # mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
 # mcda-v4: giá trị chỉ do mô hình, không có căn cứ trong tin, không dựng được P1 và không vào điểm U (F07 T044).
@@ -391,6 +393,9 @@ def triage(
     help_cry = any(r.asks_for_help for r in active_reports)
     if safe_reports or partly_safe:
         extra.append("R_BAO_DA_AN_TOAN")
+    told_as_over = not hits and any(r.told_as_over for r in i.requests)
+    if told_as_over:
+        extra.append(TOLD_AS_OVER_RULE)
     if reshare_only:
         extra.append("R_TIN_LAN_TRUYEN")
     if i.location.resolution == LocationResolution.KHONG_RO:
@@ -491,9 +496,15 @@ def triage(
     elif floors:
         lines += [why for _, why in floors]
     elif safe_only:
-        lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
+        lines.append(
+            "Tin báo đã an toàn/đã sơ tán, đã xong hoặc rút lại lời nhờ: xếp P3 để theo dõi, không đề xuất điều đội."
+        )
     elif contradiction and hits:
         lines.append("Có tin nói đã an toàn: giữ P1 cho tới khi người trực gọi lại xác nhận.")
+    if told_as_over:
+        lines.append(
+            "Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ hoặc diễn tập nên không tính là đang gặp nạn."
+        )
     if i.location.in_area is False:
         lines.append(f"{OUT_OF_AREA_VI}: tọa độ nằm ngoài tỉnh đang trực nên không đề xuất điều đội.")
     elif i.location.resolution in {LocationResolution.XA, LocationResolution.THON_TO}:

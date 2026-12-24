@@ -1,0 +1,193 @@
+"""Ca đã xong hay còn mở: chuyện đã qua, lời nhờ đã rút lại, tin đồn, diễn tập.
+
+Hai việc:
+
+- ``open_part``: bỏ các câu không kể nguy hiểm của lúc này ("bài 6 người trên mái là chuyện hôm 27, xong lâu rồi", "Diễn tập:
+  ...", "ai cần di dời người già thì nhắn nhóm") trước khi bộ quy tắc dò nguy hiểm. Trong câu có dấu hiệu còn đang gặp nạn
+  ("vẫn", "còn 2 người", "chưa ai tới") thì giữ nguyên câu.
+- ``closing_signals``, ``someone_still_in_danger``: tin vừa có từ nguy hiểm vừa báo đã xong thì đọc xem ai đã xong. Không tách được
+  hai phần thì giữ mức cao hơn (eval/HUONG-DAN-GAN-NHAN.md). Sự vụ đã là P1 vẫn chỉ người trực mới hạ (I3), ở đây không đụng.
+"""
+
+from __future__ import annotations
+
+import re
+
+from cuunan.nlp.normalize import normalize_for_match
+
+_SENTENCE = re.compile(r"(?<=[.;!?…])\s+|\n+")
+_HAS_ACCENT = re.compile(r"[^\W\x00-\x7f]")
+
+# Còn đang gặp nạn, còn người: câu có các từ này không bao giờ bị bỏ
+_STILL = re.compile(
+    r"\b(van|dang|chua|gio lai|nay lai|lai bi|(?<!bai )(?<!tin )(?<!vu )(?<!ca )cuu)\b"
+    r"|\bcon (ket|mac ket|nguoi|so|o|\d+|mot|hai|ba|bon|nam|may|nhieu|vai|ai)\b"
+)
+_TOPIC = re.compile(
+    r"\b(bai|tin|vu|chuyen|video|clip|hinh|hinh anh|anh nay|ca(?! (nha|no|lang|xom|thon|ap|hai|ba|dem|ngay|bon|may)))\b"
+)
+_OVER = re.compile(
+    r"\bla (chuyen|tin|bai|hinh|anh|video|clip)( cua)? (hom|bua|tuan|thang|nam|dot|hoi|dem|tran)( \w+)? "
+    r"(\d+|truoc|qua|kia|roi|ngoai|nao|xua)\b"
+    r"|\b(xong|giai quyet|cuu)( \w+)? lau roi\b"
+)
+# "xong rồi" một mình chỉ nói về bài hay ca khi có chữ đó ở trước ("bài 3 người kẹt... giải quyết xong rồi")
+_DONE_TOPIC = re.compile(r"\b(xong|xong xuoi|giai quyet|xu ly|ket thuc)( \w+)? roi\b")
+_OLD = re.compile(
+    r"\b(?:bài|tin|video|clip|hình|ảnh)(?:\s+\w+){0,5}\s+(?:cũ|năm\s+ngoái|năm\s+trước)\b"
+    r"|\btin\s+(?:đồn|giả|vịt|bịa|sai)\b|\bđồn\s+(?:bậy|nhảm|thổi)\b|\bkhông\s+có\s+thật\b|\btin (?:don|vit) (?:bay|nham|thoi)\b"
+)
+_DRILL = re.compile(
+    r"\bdiễn\s+tập\b|\bdien tap\b|\bgiả\s+định\b|\btin\s+(?:thử|test)\b|\btập\s+huấn\b|\bkịch\s+bản\s+(?:tập|diễn)\b"
+)
+_REAL = re.compile(
+    r"(?<!có )(?<!phải )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
+)
+# "Ai cần di dời người già thì nhắn vị trí cho nhóm": lời mời của người đi giúp, không phải ca của người gửi
+_OFFER = re.compile(
+    r"\b(ai|nha nao|ho nao|nguoi nao|ba con nao|ba con|nha ai)( \w+){0,2} (can|muon|co nhu cau|gap kho)( \w+){0,14}"
+    r" (nhan|goi|lien he|inbox|ib|bao|dang ky|de lai|cmt|comment|alo)\b"
+)
+_OWN_CASE = re.compile(
+    r"\b(nha|gia dinh|ba|me|ma|con|vo|chong|ong|xom) (em|toi|tui|minh|con|chau)\b|\b\d+ (nguoi|ho|chau|cu|em)\b|\b(cuu (voi|em|toi|tui))\b"
+)
+
+
+def _without_old_story(raw: str) -> str:
+    """Bỏ trong một câu các vế kể chuyện đã xong; vế nói chuyện khác trong cùng câu ("..., nhà em 5 người trên mái") giữ lại."""
+    if _STILL.search(normalize_for_match(raw)) or _REAL.search(raw):
+        return raw
+    parts = raw.split(",")
+    folded = [normalize_for_match(p) for p in parts]
+    gone: set[int] = set()
+    for k, t in enumerate(folded):
+        topic = max((j for j in range(k + 1) if _TOPIC.search(folded[j])), default=None)
+        if _OVER.search(t) or _OLD.search(parts[k]) or (topic is not None and _DONE_TOPIC.search(t)):
+            gone |= set(range(k if topic is None else topic, k + 1))
+    return raw if not gone else ",".join(p for k, p in enumerate(parts) if k not in gone)
+
+
+def open_part(orig: str) -> str:
+    """``orig`` (NFC chữ thường) đã bỏ các vế chuyện đã xong, tin cũ, tin đồn, và các câu diễn tập, lời mời giúp."""
+    parts = [p for p in _SENTENCE.split(orig) if p.strip()]
+    kept: list[str] = []
+    drill = False
+    for k, raw in enumerate(parts):
+        if _DRILL.search(raw) and not _REAL.search(orig):
+            drill = drill or k == 0  # "Diễn tập: ..." ở đầu tin là nói về cả tin
+            continue
+        t = normalize_for_match(raw)
+        if drill or (_OFFER.search(t) and not _OWN_CASE.search(t)):
+            continue
+        kept.append(_without_old_story(raw))
+    return orig if kept == parts else "\n".join(k for k in kept if k.strip())
+
+
+# Ba loại dấu hiệu đã xong, dò trên dạng gấp đã bỏ các cụm "không an toàn" (rules._safe_text). "Đã báo lên uỷ ban", "đã nhắn
+# tới trưởng thôn" không phải người đã được đưa đi, nên giữa "đã" và hướng đi chỉ nhận động từ đưa đi và người.
+_CARRY = r"(dua|cho|cong|khieng|cang|ruoc|don|bong|be|diu|chuyen|di|chay|boi|loi|so tan|di doi|doi|cuu)"
+_WHO = r"(ca nha|ca|het|ba|me|ma|bo|cha|ong|cu|noi|ngoai|em|chau|con|vo|chong|anh|chi|co|chu|bac|di|be|nguoi|toi|tui|\d+|hai|bon)"
+_PLACE = (
+    r"(benh vien|phong benh|phong cap cuu|vien|tram y te|tram xa|truong(?! (thon|ban|ap|nhom|xom|to|cong an|phong|doan|doi))"
+    r"|nha van hoa|hoi truong|uy ban|tru so|nha tho|nha cong dong|diem (tranh|so tan|tru)|cho cao|cho kho|noi kho"
+    r"|nha (hang xom|ba con|hai tang|cao tang|nguoi quen)|doanh trai)"
+)
+_TO = r"(vao|vo|len|qua|ra|toi|den|sang|xuong|ve)"
+_SIGNALS: dict[str, re.Pattern[str]] = {
+    "da_dua_di": re.compile(
+        rf"\b(da|vua|moi)( (duoc|{_CARRY}|{_WHO}))* {_TO}( \w+)? {_PLACE}\b"
+        rf"|\b(da|vua|moi)( (duoc|{_CARRY}|{_WHO}))* (len|xuong) (ghe|xuong|thuyen|ca no|xe)\b"
+        rf"|\b(da|vua|moi)( (duoc|{_CARRY}|{_WHO}))* (vao|vo|len) bo\b"
+        rf"|\b{_CARRY}( \w+){{0,6}} {_TO}( \w+){{0,2}} {_PLACE}( \w+){{0,6}} roi\b"
+        rf"|\b(dua|cho|cong|khieng|cang)( \w+){{0,6}} (vien|cap cuu|benh vien) (roi|xong)\b"
+    ),
+    "khong_can_nua": re.compile(
+        r"\bkhong can( \w+){0,4} (ghe|xuong|thuyen|ca no|xe|doi|cuu ho|ai|toi|den|vo|vao|cuu|giup|ho tro)( \w+){0,4} nua\b"
+        r"|\b(khoi|dung)( can| phai)? (vo|vao|toi|den|qua|cuu|dua|ghe|xe|ca no)( \w+){0,4} nua\b"
+        r"|\bkhoi( can| phai)? (vo|vao|toi|den|qua|cuu)( \w+){0,2} (nghe|nha|nghen)\b"
+        r"|\b(hủy|huỷ|rut|rut lai)( \w+){0,2} (yeu cau|loi nho|loi keu|cau cuu|bao tin|tin bao|tin nho)\b"
+        r"|(?<!anh )(?<!chu )(?<!em )(?<!bac )(?<!ong )(?<!ban )(?<!thang )\bhuy (yeu cau|loi nho|cau cuu|bao tin|tin bao)\b"
+        r"|\bquay (dau|xe|ghe)( \w+){0,4} nhuong\b|\bnhuong( ghe| xe| doi)?( cho| qua)? (ca|nha|ho|nguoi|cho) khac\b"
+    ),
+    "da_on": re.compile(
+        r"(?<!lam )(?<!cam )(?<!doi )(?<!mang )\bon( (dinh|ca|het))? (roi|lai|ca|thoi|a|nha|nghe)\b"
+        r"|\b(ba|ong|me|ma|be|chau|cu|no|bon em|tui em) on\b(?!( \w+)? (ao|dinh))"
+        r"|\b(an toan|binh an|khong sao|khoe)( ca| het| lai)? (roi|ca|het)\b|\bngu ngon\b"
+    ),
+}
+
+
+def closing_signals(t_safe: str) -> set[str]:
+    """Các loại dấu hiệu đã xong có trong tin: đã được đưa đi, không cần nữa, đã ổn. "Cảm ơn" không phải dấu hiệu."""
+    return {name for name, rx in _SIGNALS.items() if rx.search(t_safe)}
+
+
+_PRESENT = re.compile(r"\b(van|hien|dang|chua|con (ket|mac ket|\d+|mot|hai|ba|bon|nam|may))\b")
+_EARLIER = re.compile(
+    r"\b(hom (qua|kia|truoc|no|bua)|toi (qua|hom qua)|dem (qua|hom qua)|khi (nay|hoi|toi|chieu|sang)|hoi (nay|sang|trua|chieu|toi|hom|dem|do)"
+    r"|luc (nay|truoc|do|dau)|bua (truoc|kia|qua)|truoc do|hom \d+|sang (nay|ni|som)|trua (nay|ni)|ban nay|ban dau|tu (khuya|sang|dem))\b"
+)
+_NOW_DIFFERENT = re.compile(r"\b(gio|chu|nay|hien|bay gio)( \w+){0,3} (da|duoc|on|an toan|khoe|xong)\b")
+_EVERYONE = re.compile(
+    r"\b(ca nha|ca hai|ca ba|moi nguoi|tat ca|ai cung|(du|het) (ca )?(\d+|nguoi|roi)|toan bo|het roi|ca \d+)\b"
+)
+# Người được nhắc tới, đọc trên bản có dấu ("ba" không dấu còn là "bà"). Bỏ người đi giúp và danh xưng chỉ chủ sở hữu.
+_HELPERS = re.compile(
+    r"\b(?:mấy|các|hai|may|cac)\s+(?:anh|chú|bác|chu|bac)\b(?:\s+em)?|\banh\s+(?:em|dân\s+quân|bộ\s+đội|công\s+an)\b"
+)
+_KIN = re.compile(
+    r"(?<!nhà )(?<!nha )(?<!của )(?<!cua )\b(bố|ba|cha|tía|bo|tia|mẹ|má|mạ|me|ông|ong|bà|chồng|chong|vợ|vo|con|cháu|chau|anh|chị|chi"
+    r"|bé|be|dì|chú|bác|cậu|mợ|thím)\b(?:\s+(?:của\s+)?(?:tôi|tui|em|con|cháu|mình|anh|chị|nội|ngoại|toi|minh|noi|ngoai))?"
+)
+_SAME_KIN = {
+    "ba": "bo",
+    "bố": "bo",
+    "cha": "bo",
+    "tía": "bo",
+    "tia": "bo",
+    "mẹ": "me",
+    "má": "me",
+    "mạ": "me",
+    "bé": "con",
+}
+_SPEAKER = re.compile(
+    r"\b(?:em|tôi|tui|mình|toi|minh)\s+(?:đã|da|được|duoc|ổn|on|khỏe|khoe|an|vô|vo|lên|len|đang|dang|kẹt|ket|bị|bi|ngồi|ngoi|trên|tren)\b"
+)
+_ANYONE = re.compile(
+    r"\b(nguoi|dua|em be|be|hoc sinh|benh nhan|cu|ho|hang xom|me con|cha con|ba chau|vo chong|sinh vien|cong nhan)\b"
+)
+_NEIGHBOURS = re.compile(
+    r"(?<!nha )\b(hang xom|xom (ben|duoi|tren)|(may )?nha (kia|ben canh|ben|khac)|nguoi ta)\b(?!( \w+)? (da |vua |moi )?(cho|dua|cong|khieng|don|ruoc|truoc)\b)"
+)
+
+
+def _kin(orig: str) -> set[str]:
+    orig = _HELPERS.sub(" ", orig)
+    who: set[str] = {_SAME_KIN.get(k, k) for k in map(str, _KIN.findall(orig))}
+    return who | ({"toi"} if _SPEAKER.search(_KIN.sub(" , ", orig)) else set())
+
+
+def someone_still_in_danger(
+    danger: str, closing: str, count_danger: int | None, count_closing: int | None
+) -> bool:
+    """``danger``: các vế kể nguy hiểm; ``closing``: các vế báo đã xong. Còn ai đang gặp nạn mà câu báo xong không nói tới không?
+
+    "Bố vẫn kẹt trên mái, mẹ đã được cứu", "3 đứa nhỏ kẹt trong nhà, bà đã lên trạm y tế", "6 người trên mái, mới đưa 4 người vào
+    bờ": còn. "Hôm qua kẹt trên mái, giờ đã an toàn", "bà 92 tuổi đã được cáng xuống thuyền": không."""
+    t_danger, t_closing = normalize_for_match(danger), normalize_for_match(closing)
+    if count_danger and count_closing and count_closing < count_danger:
+        return True
+    if _NEIGHBOURS.search(t_closing):
+        return True
+    if _EVERYONE.search(t_closing):
+        return False
+    who, whom = _kin(danger), _kin(closing)
+    if whom and not who & whom and (who or _ANYONE.search(t_danger)):
+        return True
+    present = bool(_PRESENT.search(t_danger)) and not _EARLIER.search(t_danger)
+    return present and not _NOW_DIFFERENT.search(t_closing)
+
+
+def same_person_unclear(danger: str, closing: str) -> bool:
+    """Gõ không dấu thì "ba" là bố hay bà không biết được: không tự kết luận là cùng một người."""
+    return not _HAS_ACCENT.search(danger + closing) and "bo" in (_kin(danger) & _kin(closing))

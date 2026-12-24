@@ -18,6 +18,12 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
+from cuunan.extraction.closed import (
+    closing_signals,
+    open_part,
+    same_person_unclear,
+    someone_still_in_danger,
+)
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.needs import read_needs
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
@@ -521,6 +527,10 @@ _DROWN_WORDS = r"(?:đuối\s+nước|chết\s+đuối|sặc\s+nước|duoi\s+nu
 # "bị đè", gõ không dấu thì loại "bi de lai/o/vao". "cây đổ đè lên ông tôi" cần người sau "đè lên" ("đỡ đẻ" cùng dạng gấp).
 _PINNED = re.compile(r"\bbị\s+đè\b|\bbi de\b(?! (?:lai|nghi|xuat|cap|bai|y|o|dang|vao|ra)\b)")
 _FELL_ON_PERSON = re.compile(rf"\b(do|sap|nga) de (len|trung|vao|ngang) (\w+ )?{_PERSON}\b")
+# "còn kẹt dưới đống đổ nát": bị vùi, không cần nói thêm vì sao nhà sập
+_UNDER_RUBBLE = re.compile(
+    r"\b(ket|vui|chon)( \w+){0,2} (duoi|trong)( \w+)? (do nat|dong gach|gach da|khoi be tong|xa nha)\b"
+)
 # Người rơi xuống nước: nguy cơ đuối nước. Dạng gấp "roi" cũng là "rồi" ("rồi xuống sông tắm"), nên đọc động từ trên bản
 # có dấu, hoặc từ gõ không dấu không mơ hồ; vế phải có người làm chủ ngữ ("xe máy rớt xuống mương" thì không).
 _INTO_WATER = r"(?:sông|suối|nước|dòng|hố|mương|kênh|ao|hồ|lũ|vực|cống)"
@@ -533,7 +543,7 @@ _HAS_PERSON = re.compile(rf"{_NOT_SUBJECT}\b{_PERSON}\b")
 # đang ở trong dòng nước, như "bị nước cuốn"
 _SWEPT_PERSON = _rx(
     rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi |da bi |vua bi )?cuon (troi|di|mat)\b",
-    rf"\b(nuoc|lu|dong nuoc|dong lu)( \w+)? cuon (troi |di |mat )?{_PERSON}\b",
+    rf"\b(nuoc|lu|dong nuoc|dong lu|vo dap|vo de)( \w+)? cuon (troi |di |mat )?(?!\w+ con (bo|cho|meo|heo|lon|ga|vit|trau|de|ca)\b)((\d+|hai|ba|bon|may) (nguoi|em|chau|hoc sinh)|{_PERSON})\b",
 )
 # Người bị trôi, bị cuốn, mất tích nói theo cách khác
 _SOMEONE = (
@@ -1039,7 +1049,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(unaccented)
     if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
-    if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz):
+    if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz) or _UNDER_RUBBLE.search(t_hz):
         _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
     people = _NO_ONE_MISSING.sub(" ", (_CATTLE if "bò" in orig else _CATTLE_PLAIN).sub(" ", t_hz))
     if _SWEPT_PERSON.search(t_hz):
@@ -1141,12 +1151,34 @@ def _safe_text(orig: str) -> str:
     return _NOT_SAFE.sub(" qqq ", normalize_for_match(_NOT_SAFE_ACCENTED.sub(" qqq ", orig)))
 
 
+def _says_done(t_safe: str) -> bool:
+    return bool(_SAFE.search(t_safe) or closing_signals(t_safe))
+
+
+def _who_is_done(orig: str) -> tuple[bool, bool]:
+    """Tin có từ nguy hiểm và có câu báo đã xong: (còn người khác đang gặp nạn, chắc là cùng một ca đã xong).
+
+    Tách tin theo câu và dấu phẩy thành các vế báo đã xong và các vế còn lại."""
+    parts = [
+        p for s in _SENTENCE_END.split(orig) for c in _CONTRAST.split(s) for p in c.split(",") if p.strip()
+    ]
+    done = [_says_done(_safe_text(p)) for p in parts]
+    closing = ". ".join(p for p, d in zip(parts, done, strict=True) if d)
+    others = ". ".join(p for p, d in zip(parts, done, strict=True) if not d)
+    if not closing or not others or not _life_danger(*_scan(normalize_for_match(others), others)):
+        return False, bool(closing)
+    counts = [max(people_counts(normalize_for_match(x)), default=None) for x in (others, closing)]
+    if someone_still_in_danger(others, closing, counts[0], counts[1]):
+        return True, False
+    after = ". ".join(p for p, d in list(zip(parts, done, strict=True))[done.index(True) :] if not d)
+    in_danger_after = bool(after) and _life_danger(*_scan(normalize_for_match(after), after))
+    return False, not in_danger_after and not same_person_unclear(others, closing)
+
+
 def _safe_for_some_only(t_safe: str, asks_for_help: bool) -> bool:
     """Tin báo "đã an toàn" mà vẫn kêu cứu, còn người chưa được giúp, hoặc SAU đó mất liên lạc hay nước còn lên."""
     said = _SAFE.search(t_safe)
-    if said is None:
-        return False
-    after = t_safe[said.end() :]
+    after = t_safe[said.end() :] if said else ""
     return bool(
         asks_for_help
         or _STILL_WAITING.search(t_safe)
@@ -1159,7 +1191,7 @@ def _danger_after_safe(orig: str) -> bool:
     """Có vế nào SAU vế báo "đã an toàn" đầu tiên còn báo nguy hiểm tính mạng hoặc nước đang lên không."""
     clauses = _clauses(orig)
     folded = [normalize_for_match(c) for c in clauses]
-    first = next((k for k in range(len(clauses)) if _SAFE.search(_safe_text(" ".join(clauses[: k + 1])))), 0)
+    first = next((k for k in range(len(clauses)) if _says_done(_safe_text(" ".join(clauses[: k + 1])))), 0)
     for c, t in zip(clauses[first + 1 :], folded[first + 1 :], strict=True):
         if _life_danger(*_scan(t, c)) or _RISING.search(_IF_RISING.sub(" ", t)):
             return True
@@ -1187,6 +1219,9 @@ class RuleFindings:
     needs_care: bool = False  # cần thuốc, cần y tế, đang ốm (needs.py)
     needs_moving: bool = False  # người khó tự đi cần được đưa đi, chỗ đang ở không còn an toàn (needs.py)
     cut_off: bool = False  # có người ở đó và nước, sạt lở đã cắt đường ra (needs.py)
+    told_as_over: bool = (
+        False  # từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, diễn tập (closed.py)
+    )
     hits: list[str] = field(default_factory=list)
 
 
@@ -1205,15 +1240,53 @@ def ages(t: str) -> list[int]:
     return [found[at] for at in sorted(found)]
 
 
+def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
+    """Đặt ``says_already_safe`` và ``partly_safe`` sau khi mọi dấu hiệu khác đã đọc xong."""
+    signals = closing_signals(t_safe)
+    danger = _life_danger(f.hazards, f.vulnerable)
+    still_needs = (
+        f.asks_for_help
+        or f.contact_lost
+        or f.cut_off
+        or f.needs_moving
+        or f.sheltering_upstairs
+        or f.landslide_signs
+        or f.water_trend == WaterTrend.DANG_LEN
+        or bool(_STILL_WAITING.search(t_safe))
+    )
+    # Một dấu hiệu "đã xong" kiểu mới (closed.py) chỉ đủ khi tin không kể nguy hiểm hay việc còn chờ. Có từ nguy hiểm thì cần
+    # hai loại khác nhau ("đã cáng xuống thuyền" và "quay đầu nhường ca khác"), không thì giữ mức cao.
+    f.says_already_safe = bool(
+        _SAFE.search(t_safe) or (signals and not danger and not still_needs) or len(signals) >= 2
+    )
+    if not f.says_already_safe:
+        return
+    other_in_danger, same_case_done = _who_is_done(orig) if danger else (False, False)
+    if other_in_danger or _danger_after_safe(orig):
+        # "mẹ đã được cứu, còn bố vẫn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
+        f.says_already_safe, f.partly_safe = False, True
+    elif _safe_for_some_only(t_safe, f.asks_for_help):
+        f.partly_safe = True
+    elif danger:
+        # "hôm qua kẹt trên mái, giờ đã an toàn": người trực gọi lại, trừ khi hai loại dấu hiệu cùng nói một ca đã xong
+        f.partly_safe = len(signals) < 2 or not same_case_done
+
+
 def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
     text = _NO_NGHE_TINH.sub("không", unicodedata.normalize("NFC", text))
     text = _FOUND_ALIVE.sub(r"\1bình an", _NUOC_IN_DIALECT.sub("nước", text))
-    t = normalize_for_match(text)
-    orig = _nfc_lower(text)
+    whole = _nfc_lower(text)
+    t_whole = normalize_for_match(text)
+    # câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập, lời mời giúp: không phải nguy hiểm của lúc này
+    orig = open_part(whole)
+    t = t_whole if orig is whole else normalize_for_match(orig)
     hazards, vulnerable = _scan(t, orig)
     f = RuleFindings(hazards=hazards, vulnerable=vulnerable)
+    f.told_as_over = (
+        orig is not whole and _life_danger(*_scan(t_whole, whole)) and not _life_danger(hazards, vulnerable)
+    )
     f.hits = [f"hazard:{h.value}" for h in hazards] + [f"vulnerable:{v.value}" for v in vulnerable]
 
     f.people_count = max(people_counts(t), default=None)
@@ -1231,15 +1304,6 @@ def analyse(text: str) -> RuleFindings:
     t_help = _ASKED.sub(" ", normalize_for_match(_NOT_CUU.sub(" ", orig)))
     f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
     t_safe = _safe_text(orig)
-    f.says_already_safe = bool(_SAFE.search(t_safe))
-    if f.says_already_safe and _danger_after_safe(orig):
-        # "mẹ đã được cứu, còn bố vẫn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
-        f.says_already_safe, f.partly_safe = False, True
-    elif f.says_already_safe and _life_danger(f.hazards, f.vulnerable):
-        # "bố vẫn kẹt trên mái, mẹ đã được cứu" hay "hôm qua kẹt, giờ đã an toàn": thứ tự câu không cho biết ai còn kẹt
-        f.partly_safe = True
-    elif _safe_for_some_only(t_safe, f.asks_for_help):
-        f.partly_safe = True
     rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
     if rel and not vic:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
@@ -1249,11 +1313,12 @@ def analyse(text: str) -> RuleFindings:
     f.contact_lost = bool(_CONTACT_LOST.search(t) or (big_water and _NOT_BACK.search(t)))
     if f.contact_lost and big_water and f.water_trend != WaterTrend.DANG_RUT:
         _add(f.hazards, Hazard.NUOC_DANG)
-    f.is_reshare = bool(_RESHARE.search(t))
+    f.is_reshare = bool(_RESHARE.search(t_whole))
     f.sheltering_upstairs = f.water_trend != WaterTrend.DANG_RUT and _sheltering_upstairs(orig)
     f.landslide_signs = landslide_signs(orig)
     needs = read_needs(orig, f.vulnerable)
     f.needs_care, f.needs_moving, f.cut_off = needs.care, needs.moving, needs.cut_off
+    _read_done(f, orig, t_safe)
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f

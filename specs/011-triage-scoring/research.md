@@ -233,6 +233,24 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
   | S3 | trước | 34/35 | 34/49 | 14/38 | 14/19 | 24/33 | 72/120 |
   | S3 | ba sàn P2 | 34/35 | 34/49 | 23/38 | 23/28 | 24/24 | 81/120 |
 
+## R-13. Ca đã xong và ca còn mở (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: tin báo đã xong vẫn mang từ nguy hiểm của lúc trước ("cụ 92 tuổi đã được cáng xuống thuyền, nhường ca khác"), tin
+  kể chuyện cũ hoặc diễn tập có từ "mắc kẹt trên mái". Đọc từng từ thì các tin này tự mở một P1.
+- **Quyết định** (`extraction/closed.py`):
+  - câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập, lời mời giúp bị bỏ trước khi dò nguy hiểm. Câu có "vẫn", "chưa", "còn 2
+    người", "cứu", "thật" thì giữ nguyên. Khi việc bỏ câu làm mất từ nguy hiểm, quyết định ghi `R_KE_CHUYEN_DA_XONG` kèm một câu
+    trong lý do;
+  - có từ nguy hiểm mà cũng báo đã xong: chỉ thành P3 khi có hai loại dấu hiệu khác nhau (đã được đưa đi, không cần nữa, đã
+    ổn) và cùng nói về một ca. "Cảm ơn" không phải dấu hiệu;
+  - câu báo xong nói về người khác, ít người hơn, hoặc phần nguy hiểm có "vẫn", "đang": P1. Trước đây "bố vẫn kẹt trên mái, mẹ đã
+    được cứu" sang người trực;
+  - không tách được thì giữ mức cao hơn: P1 hoặc người trực, không bao giờ P3.
+- **Giới hạn giữ nguyên**: sự vụ đã là P1 thì tin báo xong đến sau không hạ mức (I3), chỉ người trực hạ. Vì vậy các tin "đã xong"
+  của S1, S3 gộp vào sự vụ P1 vẫn tính là P3 bị xếp P1.
+- **Phương án đã cân nhắc**: coi mọi tin có "không cần ghe nữa" là đã xong (bỏ sót "không cần xe nữa mà cần ghe"); chuyển mọi
+  tin có cả hai loại từ cho người trực (đúng nhưng người trực phải đọc lại từng tin cảm ơn).
+
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 
 1. Tin chia sẻ lại có dấu hiệu tính mạng: giữ `CHO_NGUOI_DUYET` (mặc định, khớp nhãn S1 và ca 10) hay đổi sang "vẫn P1,
