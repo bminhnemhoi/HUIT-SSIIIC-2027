@@ -474,3 +474,8 @@
   vars:
     text: "Chiều nước rút giờ nước lên lại, cả nhà kẹt trên mái, xã Hòa Thịnh"
     expect_priority: P1
+- description: "97 bé nhà em 4 tháng: trẻ sơ sinh ở vùng ngập"
+  vars:
+    text: "bé nhà em 4 tháng, nước ngập tới giường, thôn 3 xã Hòa Thịnh"
+    expect_priority: P1
+    expect_vulnerable: [tre_so_sinh]

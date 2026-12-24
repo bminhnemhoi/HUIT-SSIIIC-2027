@@ -480,3 +480,40 @@ def test_waiting_for_the_water_to_go_down_is_not_going_down(text):
 )
 def test_people_on_the_roof_while_the_water_is_not_falling_are_p1(center, text):
     assert center.ingest(text, Channel.SMS, phone="0900000351").priority == "P1"
+
+
+# ---- trẻ sơ sinh nói theo cách khác
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "bé nhà em 4 tháng, nước ngập tới giường",
+        "be nha em 4 thang",
+        "Cháu nhỏ nhất 8 tháng",
+        "Con gái em được 5 tháng",
+        "Bé mới được 20 ngày",
+        "Đứa út 3 tháng, đứa lớn 4 tuổi",
+        "Nhà có em bé còn bú mẹ",
+        "Con em mới đầy tháng",
+    ],
+)
+def test_infants_in_other_words(text):
+    assert Vulnerable.TRE_SO_SINH in analyse(text).vulnerable
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Con em đi làm 3 tháng mới về",
+        "Bé nhà em nghỉ học 3 ngày rồi",
+        "Cháu bị cô lập 2 ngày rồi",
+        "Con em bầu 8 tháng",
+        "Vợ em bầu bé 7 tháng",
+        "Con chó 3 tháng",
+        "Cháu sốt 3 ngày",
+        "Nhà em bị ngập 5 ngày nay, có hai cháu nhỏ",
+    ],
+)
+def test_months_and_days_that_are_not_an_age(text):
+    assert Vulnerable.TRE_SO_SINH not in analyse(text).vulnerable

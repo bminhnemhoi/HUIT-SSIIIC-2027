@@ -224,7 +224,13 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
 VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
     Vulnerable.TRE_SO_SINH: _rx(
         r"\bso sinh\b",
-        r"\b(be|em be|chau|con|tre)( nho)? (\d+([.,]\d+)?|ruoi|mot|hai|ba) (thang|tuan|ngay)( tuoi)?\b",
+        r"\b(?<!bau )(?<!thai )(be|em be|chau|con|tre)( nho)? (\d+([.,]\d+)?|ruoi|mot|hai|ba) (thang|tuan|ngay)( tuoi)?\b",
+        # có chữ đứng giữa: "bé nhà em 4 tháng", "cháu nhỏ nhất 8 tháng", "đứa út 3 tháng"; "con em đi làm 3 tháng" thì không
+        r"\b(?<!bau )(?<!thai )(be|chau|dua|con)( (gai|trai|nho|ut|be|nhat|dau|nha|em|toi|tui|minh|chau|anh|chi|moi|duoc|la|cua)){1,5}"
+        r" (\d+([.,]\d+)?|ruoi|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi) (thang|tuan)\b(?! (nay|roi|truoc|nua|moi ve|chua ve))",
+        r"\b(be|chau)( \w+)? (moi|duoc|moi duoc) (\d+|may|mot|hai|ba) ngay\b(?! (nay|roi|khong|chua))",
+        r"\b((be|chau|con|tre)( \w+)? (con|dang) bu( me| sua| binh)?|bu me)\b",
+        r"\b(moi|chua|vua|sap) day thang\b",
         r"\b(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay) tuoi\b",
         r"\b(sinh|sanh) (duoc )?(\d+([.,]\d+)?|mot|hai|ba) (thang|tuan|ngay)\b",
         r"\b(moi|vua|da) (sinh|sanh|de)\b",
