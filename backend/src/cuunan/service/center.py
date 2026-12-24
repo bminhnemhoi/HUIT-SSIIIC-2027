@@ -1994,6 +1994,7 @@ class CommandCenter:
             # Tin thoại cũng vậy: phiên âm mất nhiều giây (F20).
             voice = bool(audio_refs)
             (self._intake_deferred if deferred or voice else self._intake_pending).add(turn)
+            self.intake_queue.accepted.add(msg.msg_id)
             return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
 
     def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
@@ -2249,11 +2250,12 @@ class CommandCenter:
         with self.store.lock:
             boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             image_service = self.images
-            # Tin đã có biên nhận trong phiên này đang nằm ở hàng chờ hoặc đang xử lý: không chạy hai lần
+            # Tin nhận trong phiên này đang nằm ở hàng chờ hoặc đang xử lý: không chạy hai lần. Không xét theo biên nhận: người
+            # gửi bấm gửi lại một tin dở thì tin có biên nhận mà không ở hàng nào.
             waiting = [
                 m
                 for m in self.store.messages.values()
-                if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.receipts
+                if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.accepted
             ]
             waiting.sort(
                 key=lambda m: bool(voice_refs(m))

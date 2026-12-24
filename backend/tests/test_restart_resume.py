@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
@@ -608,6 +609,25 @@ def test_a_killed_process_is_resumed_by_the_next_one(settings, commander):
         assert Counter(actions(center))["STATE:PROPOSED->ASSIGNED"] == 1
     finally:
         center.close()
+
+
+def test_a_resend_before_the_resume_does_not_strand_the_message(start, monkeypatch):
+    """Tin dở dang mà người gửi bấm gửi lại ngay khi máy vừa mở: vẫn được xử lý trong lần chạy này."""
+    center = start()
+    monkeypatch.setattr(center, "step_extract", lambda *_, **__: (_ for _ in ()).throw(SystemExit()))
+    first = center.accept(MSG_A, Channel.WEB, idempotency_key="khoa-gui-lai")
+    with pytest.raises(SystemExit):
+        center.run_once()
+    center = start()
+    again = center.accept(MSG_A, Channel.WEB, idempotency_key="khoa-gui-lai")
+    new = center.accept(MSG_OTHER_P1, Channel.WEB)
+    assert again.ticket_code == first.ticket_code
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        resuming = pool.submit(center.resume_interrupted)
+        while center.run_once() is not None:  # tin mới nhận số thứ tự trước nên không chờ tin dở dang
+            pass
+        assert resuming.result(timeout=30) == 1  # chỉ tin dở dang; tin mới ở hàng của tiến trình nền
+    assert center.store.msg_to_incident.keys() == {first.msg_id, new.msg_id}
 
 
 def test_household_links_survive_restart(start):

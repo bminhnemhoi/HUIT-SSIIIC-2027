@@ -38,6 +38,8 @@ class IntakeQueue:
     _since_deferred: int = 0
     receipts: dict[str, IntakeReceipt] = field(default_factory=dict)
     codes: dict[str, str] = field(default_factory=dict)
+    # Tin nhận trong phiên này (đang ở hàng, đang chạy hay chờ thử lại); mọi tin khác chưa có sự vụ là việc dở của phiên trước
+    accepted: set[str] = field(default_factory=set)
     retries: list[tuple[datetime, int, IntakeItem]] = field(default_factory=list)
     failed: dict[str, IntakeFailure] = field(default_factory=dict)
 
