@@ -356,7 +356,6 @@ class RetentionService:
             self._purge_incident(store.incidents[incident_id])
         for request_id in plan.data_requests:
             del store.data_requests[request_id]
-        store.forget_events(set(plan.incidents))
         for incident_id in plan.incidents:
             c._emit(store.incidents[incident_id])
 

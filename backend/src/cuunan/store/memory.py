@@ -11,7 +11,6 @@ import secrets
 import threading
 from collections import deque
 from collections.abc import Callable, Mapping
-from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -195,13 +194,6 @@ class MemoryStore:
 
     def compact(self) -> None:
         """Lần ghi tới không để bản cũ của dòng vừa xóa nằm lại trên đĩa. Kho bộ nhớ không làm gì."""
-
-    def forget_events(self, incident_ids: AbstractSet[str]) -> None:
-        """Bỏ khỏi bộ đệm các sự kiện của những sự vụ đã xóa dữ liệu theo hạn lưu: chúng mang bản cũ của sự vụ."""
-        with self._events_lock:
-            kept = [e for e in self._events if e.data.get("incident_id") not in incident_ids]
-            self._events.clear()
-            self._events.extend(kept)
 
     @property
     def last_seq(self) -> int:

@@ -19,6 +19,7 @@ from cuunan.domain.enums import (
     IncidentState,
     SenderKind,
 )
+from cuunan.domain.households import Household
 from cuunan.domain.models import PURGED_TEXT, state_unlocked
 from cuunan.intake.models import IntakeReceipt
 from cuunan.ledger import DecisionLedger
@@ -143,7 +144,11 @@ def test_everything_personal_goes_thirty_days_after_closing(desk, clock, admin):
     assert not photo.exists()
     with pytest.raises(AudioPurgedError):
         center.audio.get(ref)
-    assert WORDS not in str(center.store.events_since(0))
+    seen = str(center.store.events_since(0))
+    assert (
+        "xóm Đình" not in seen
+    )  # luồng sự kiện chưa bao giờ mang chữ của tin, nên không có gì phải xóa ở đó
+    assert WORDS not in seen
     assert center.retention.plan(admin).counts.as_dict() == NONE_DUE
 
 
@@ -214,6 +219,42 @@ def test_a_message_without_an_incident_is_kept_and_reported(desk, clock, admin):
     plan = center.retention.plan(admin)
     assert plan.counts.as_dict() == NONE_DUE
     assert plan.notes.messages_without_incident == 1
+
+
+def test_a_new_call_not_yet_processed_keeps_the_number_of_the_same_caller(desk, clock, admin):
+    """Người cũ gọi lại, tin mới chưa thành sự vụ: số để gọi lại phải còn dù sự vụ cũ đã tới hạn."""
+    center = desk()
+    old = report(center)
+    close(center, old)
+    clock.advance(days=30)
+    receipt = center.accept(MSG_OTHER_P1, Channel.ZALO, phone=PHONE)
+    assert isinstance(receipt, IntakeReceipt)
+    clock.advance(hours=3)
+    done, _ = center.retention.apply(admin)
+    assert done.counts.as_dict() == NONE_DUE | {"messages": 1, "incidents": 1}
+    assert center.vault.reveal(center.store.messages[receipt.msg_id].contact_ref) == PHONE
+
+
+def test_a_number_in_the_household_book_is_kept(desk, clock, admin):
+    center = desk()
+    msg_id = report(center)
+    contact = center.store.messages[msg_id].contact_ref
+    center.households.load(
+        [
+            Household(
+                household_id="H1",
+                commune_code="22276",
+                thon="Mỹ Xuân",
+                location_resolution="thon",
+                members=2,
+                contact_ref=contact,
+            )
+        ]
+    )
+    close(center, msg_id)
+    clock.advance(days=30)
+    assert center.retention.apply(admin)[0].counts.contacts == 0
+    assert center.vault.reveal(contact) == PHONE
 
 
 def test_a_second_number_in_the_text_goes_when_no_message_is_alive(desk, clock, admin):
@@ -424,6 +465,8 @@ def test_the_purge_survives_a_restart_and_leaves_no_trace_on_disk(desk, clock, a
     assert files_with(root, WORDS), "tin phải nằm trên đĩa trước khi xóa, nếu không phép dò này vô nghĩa"
     assert files_with(root, PHONE)
     center.retention.apply(admin)
+    assert files_with(root, WORDS) == []  # ngay khi bàn trực còn chạy: cả tệp chính lẫn tệp WAL
+    assert files_with(root, PHONE) == []
     center = desk()
     assert center.store.messages[msg_id].text == PURGED_TEXT
     assert center.store.messages[alive].text != PURGED_TEXT
