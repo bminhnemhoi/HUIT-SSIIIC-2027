@@ -217,6 +217,8 @@ from cuunan.nlp.normalize import (
     strip_invisible,
     to_nfc_clean,
     tokens,
+    whole_data,
+    whole_text,
 )
 from cuunan.obs import Tracing, set_attrs
 from cuunan.obs.usage import collecting, root_cost_attrs
@@ -244,6 +246,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.plan_undo import remember, undo_half_applied
 from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
@@ -1042,7 +1045,12 @@ class CommandCenter:
             reason = revoke_reason or (
                 "đã xong" if inc.state == S.RESOLVED else "chuyển đội hoặc phân công lại"
             )
-            self.store.cards[card_id] = revoke_card(card, reason, now)
+            revoked = revoke_card(card, reason, now)
+            if (
+                card.channel_version is not None
+            ):  # tin thu hồi chưa tới đội: khởi động lại vẫn gửi (``_derive``)
+                revoked = revoked.model_copy(update={"channel_delivered": None})
+            self.store.cards[card_id] = revoked
             del self.store.active_card_ids[inc.incident_id]
             self._card_jobs.pop(card_id, None)
             if (
@@ -1121,7 +1129,10 @@ class CommandCenter:
                 ):
                     self._card_jobs[card_id] = CardJob(card_id, cards[card_id].version, now)
             due: list[tuple[CardJob, TaskCard]] = []
-            for job in [j for j in self._card_jobs.values() if j.next_at <= now]:
+            for job in [j for j in self._card_jobs.values() if j.due(now)]:
+                if self._mission_given_back(cards[job.card_id]):
+                    del self._card_jobs[job.card_id]
+                    continue
                 self._card_jobs[job.card_id] = started = job.started(now)  # luồng khác không lấy trùng
                 due.append((started, cards[job.card_id]))
         received = 0
@@ -1131,6 +1142,17 @@ class CommandCenter:
             with self.store.lock:
                 self._card_sent(job, card, result)
         return received
+
+    def _mission_given_back(self, card: TaskCard) -> bool:
+        """Thẻ đã thu hồi mà sự vụ vừa giao lại cho đúng đội đó và đội đã nhận thẻ mới: tin thu hồi tới muộn mang cùng mã
+        phiếu, đội sẽ hiểu là bỏ nhiệm vụ đang làm."""
+        current = self.store.cards.get(self.store.active_card_ids.get(card.incident_id, ""))
+        return (
+            card.status == "thu_hoi"
+            and current is not None
+            and current.team_id == card.team_id
+            and current.channel_version is not None
+        )
 
     def _card_sent(self, job: CardJob, sent: TaskCard, result: DeliveryResult) -> None:
         """(Dưới khóa) Ghi kết quả một lượt gửi vào thẻ. Thẻ có thể đã đổi hay thu hồi trong lúc gửi."""
@@ -1509,27 +1531,29 @@ class CommandCenter:
 
         ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
         ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
-        with self.store.lock:  # RLock: định tuyến và lưu tin là một bước, như ở nhánh gốc
+        text = whole_text(text)
+        with self.store.lock:
             routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
             if routed is not None:
                 return routed
             request = self._route_data_request(text, channel, phone, idempotency_key, contact_ref)
             if request is not None:
                 return request
-            return self._enqueue(
-                text,
-                channel,
-                sender_kind=sender_kind,
-                phone=phone,
-                reported_location=reported_location,
-                images=images,
-                idempotency_key=idempotency_key,
-                address=address,
-                contact_ref=contact_ref,
-                source_ref=source_ref,
-                audio_refs=audio_refs,
-                simulated=simulated,
-            )
+        # Ngoài khóa kho: giải mã và ghi ảnh mất nhiều giây; ``_accept`` tự lấy khóa để lưu tin
+        return self._enqueue(
+            text,
+            channel,
+            sender_kind=sender_kind,
+            phone=phone,
+            reported_location=reported_location,
+            images=images,
+            idempotency_key=idempotency_key,
+            address=address,
+            contact_ref=contact_ref,
+            source_ref=source_ref,
+            audio_refs=audio_refs,
+            simulated=simulated,
+        )
 
     def ingest_audio(
         self, audio: bytes, mime: str, channel: Channel = Channel.WEB, **who: Any
@@ -1557,7 +1581,7 @@ class CommandCenter:
         audio_refs: Sequence[str] = (),
         simulated: bool = False,
     ) -> IntakeReceipt:
-        """(Dưới khóa kho) Lưu tin, cấp biên nhận và xếp tin vào hàng của tiến trình nền."""
+        """Lưu tin, cấp biên nhận và xếp tin vào hàng của tiến trình nền."""
         accepted = self._accept(
             text,
             channel,
@@ -1576,9 +1600,7 @@ class CommandCenter:
         if isinstance(accepted, IntakeReceipt):
             return accepted
         assert isinstance(accepted, tuple)
-        receipt, item = accepted
-        self.intake_queue.push(item)
-        return receipt
+        return accepted[0]
 
     def _contact_of(self, phone: str | None, contact_ref: str | None, in_text: Sequence[str]) -> str | None:
         """Khóa liên lạc của một tin: số ở ô SĐT, rồi khóa của kênh, rồi số người gửi ghi trong tin.
@@ -1887,6 +1909,8 @@ class CommandCenter:
 
         Gửi lặp cùng (kênh, khóa) và cùng nội dung: ``wait_for_first`` thì chờ và trả kết quả của lần đầu (đường đồng
         bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ)."""
+        # Nửa emoji không mã hóa được, không được làm mất tin
+        text, phone, address, idempotency_key = whole_data((text, phone, address, idempotency_key))
         if not strip_invisible(text).strip():
             if not images:
                 raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
@@ -1971,8 +1995,6 @@ class CommandCenter:
             self.store.messages[msg.msg_id] = msg
             if refs:
                 self._text_contacts[msg.msg_id] = tuple(refs)
-            if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
-                self.store.idempotency[idem] = (msg.msg_id, body_sha)
             # F05 GĐ1: mã phiếu cấp ngay lúc lưu tin, trước trích xuất; sự vụ nhận mã này khi được lập (``step_fuse``)
             receipt = self._issue_receipt(msg)
             self.ledger.append(
@@ -2001,7 +2023,17 @@ class CommandCenter:
             # Tin thoại cũng vậy: phiên âm mất nhiều giây (F20).
             voice = bool(audio_refs)
             (self._intake_deferred if deferred or voice else self._intake_pending).add(turn)
-            return receipt, IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
+            self.intake_queue.accepted.add(msg.msg_id)
+            # Ghi chỉ mục cùng lần giữ khóa với lúc lưu tin (hợp đồng intake-gateway), nhưng chỉ khi mọi bước trên đã xong:
+            # khóa của tin chưa nhận xong mà đã ghi thì lần gửi lại được báo "đã nhận" trong khi không ai xử lý tin
+            if idem is not None:
+                self.store.idempotency[idem] = (msg.msg_id, body_sha)
+            item = IntakeItem(msg.msg_id, self.store.boot_id, turn, idem, deferred, voice=voice)
+            if (
+                not wait_for_first
+            ):  # cùng lần giữ khóa với số thứ tự: tin sau không được chạy trước rồi chờ tin này
+                self.intake_queue.push(item)
+            return receipt, item
 
     def _issue_receipt(self, msg: RawMessage) -> IntakeReceipt:
         """(Dưới khóa kho) Cấp biên nhận cho tin vừa lưu."""
@@ -2236,6 +2268,8 @@ class CommandCenter:
                 self.intake_queue.schedule_retry(replace(item, attempts=attempts), now)
                 return True
             log.error("tin %s lỗi sau %d lượt (%s): chuyển xử lý tay", item.msg_id, attempts, kind)
+            # Trước khi ghi nhật ký: nhật ký hỏng thì người trực vẫn phải thấy tin
+            self.intake_queue.failed[item.msg_id] = IntakeFailure(now, kind, attempts)
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="cong-tiep-nhan",
@@ -2243,7 +2277,6 @@ class CommandCenter:
                 payload={"msg_id": item.msg_id, "error_type": kind, "attempts": attempts},
                 at=now,
             )
-            self.intake_queue.failed[item.msg_id] = IntakeFailure(now, kind, attempts)
             return False
 
     def resume_interrupted(self) -> int:
@@ -2256,11 +2289,12 @@ class CommandCenter:
         with self.store.lock:
             boot, graph, pending = self.store.boot_id, self.intake_graph, self._intake_pending
             image_service = self.images
-            # Tin đã có biên nhận trong phiên này đang nằm ở hàng chờ hoặc đang xử lý: không chạy hai lần
+            # Tin nhận trong phiên này đang nằm ở hàng chờ hoặc đang xử lý: không chạy hai lần. Không xét theo biên nhận: người
+            # gửi bấm gửi lại một tin dở thì tin có biên nhận mà không ở hàng nào.
             waiting = [
                 m
                 for m in self.store.messages.values()
-                if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.receipts
+                if m.msg_id not in self.store.msg_to_incident and m.msg_id not in self.intake_queue.accepted
             ]
             waiting.sort(
                 key=lambda m: bool(voice_refs(m))
@@ -3897,10 +3931,17 @@ class CommandCenter:
                 # Phân biệt các lần duyệt của cùng một sự vụ (cùng luồng review:<id>) trong khóa chống lặp (D12)
                 "round": len(self.ledger),
             }
-            with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": incident_id}):
-                self.review_graph.invoke(
-                    Command(resume=resume), {"configurable": {"thread_id": f"review:{incident_id}"}}
-                )
+            thread = f"review:{incident_id}"
+            try:
+                with self._flow_root("Duyệt sự vụ", **{"cuunan.incident_id": incident_id}):
+                    self.review_graph.invoke(Command(resume=resume), {"configurable": {"thread_id": thread}})
+            except Exception:
+                # Nút áp dụng lỗi giữa chừng: hỏi lại từ đầu, nếu không sự vụ kẹt ở REVIEW mà không ai duyệt được nữa
+                if inc.state == S.REVIEW:
+                    self._review_open.discard(incident_id)
+                    self.checkpointer.delete_thread(thread)
+                    self._open_review(inc)
+                raise
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def _precheck_review(self, inc: Incident, d: ReviewDecision, actor: Actor) -> None:
@@ -3976,7 +4017,7 @@ class CommandCenter:
         old = inc.triage.category
         overridden = inputs_hash(inc.triage.model_dump(mode="json"))  # F02 D4: quyết định mức bị ghi đè
         rationale = f"{new.value} do {actor.actor_id} quyết: {reason}. (Hệ thống đề xuất {old.value}.) "
-        inc.triage = inc.triage.model_copy(
+        decided = inc.triage.model_copy(
             update={
                 "category": new,
                 "abstained": False,
@@ -4001,6 +4042,7 @@ class CommandCenter:
             approver_id=actor.actor_id,
             inputs_hash=overridden,
         )
+        inc.triage = decided  # sau nhật ký: ghi lỗi thì mức giữ nguyên, không có lần hạ P1 nào thiếu bản ghi
 
     def set_priority(self, incident_id: str, priority: Priority, reason: str, actor: Actor) -> dict[str, Any]:
         with self.store.lock:
@@ -5536,6 +5578,7 @@ class CommandCenter:
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
+            before = remember(self, plan)
             try:
                 with self._flow_root("Điều động", **{"cuunan.plan_id": plan_id}):
                     self.dispatch_graph.invoke(
@@ -5545,6 +5588,7 @@ class CommandCenter:
             except Exception:
                 # Nút áp dụng lỗi giữa chừng: phương án còn chờ thì mở lại luồng, để người chỉ huy trả được sự vụ về hàng
                 # chờ; nếu không, sự vụ P1 kẹt ở PROPOSED và không phương án nào nhận nó nữa.
+                undo_half_applied(self, before)
                 if self.store.plans[plan_id].status == "DE_XUAT":
                     self.durable.reopen_plan(plan_id)
                 raise
@@ -5900,26 +5944,31 @@ class CommandCenter:
             incidents = list(self.store.incidents.values())
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)
-            rewrite = rewrite_sitrep(
-                numbers,
-                self.sitrep_template.render_body(numbers),
-                writer=self.text_writer,
-                mode=self.mode,
-                enabled=self.settings.sitrep_rewrite_enabled,
-                cloud_check=self._cloud_text_check,
+            mode, scenario, boot = self.mode, self.data_scenario, self.store.boot_id
+            cap, areas = self._draft_cap(
+                incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
             )
+        # Ngoài khóa kho: mô hình viết có thể mất cả phút, tin và lệnh khác không phải chờ
+        rewrite = rewrite_sitrep(
+            numbers,
+            self.sitrep_template.render_body(numbers),
+            writer=self.text_writer,
+            mode=mode,
+            enabled=self.settings.sitrep_rewrite_enabled,
+            cloud_check=self._cloud_text_check,
+        )
+        with self.store.lock:
+            if self.store.boot_id != boot:
+                raise ValueError("Dữ liệu vừa được làm mới trong lúc lập báo cáo. Hãy lập lại báo cáo.")
             text = sitrep_text(
                 numbers,
                 area=", ".join(self.settings.operating_provinces),
                 anchor=anchor,
-                mode=self.mode.value,
-                scenario=self.data_scenario,
+                mode=mode.value,
+                scenario=scenario,
                 template=self.sitrep_template,
                 body=rewrite.body,
                 body_label=model_label(rewrite.model) if rewrite.model else None,
-            )
-            cap, areas = self._draft_cap(
-                incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
             )
             report = SitRep.build(
                 report_id=report_service.new_report_id(),
@@ -5929,8 +5978,8 @@ class CommandCenter:
                 text_vi=text,
                 text_source="mo_hinh" if rewrite.body is not None else "mau",
                 template_id=self.sitrep_template.template_id,
-                mode=self.mode.value,
-                scenario_source=self.data_scenario,
+                mode=mode.value,
+                scenario_source=scenario,
                 ledger_anchor=anchor,
                 anchor_taken_at=now if anchor is not None else None,
                 cap=cap,
@@ -6412,7 +6461,6 @@ class CommandCenter:
             for inc in list(self.store.incidents.values()):
                 overdue = p1_overdue(inc, now, self.settings.p1_escalation_minutes)
                 if overdue and inc.incident_id not in self.store.alerts_sent:
-                    self.store.alerts_sent.add(inc.incident_id)
                     self.ledger.append(
                         actor_kind=ActorKind.SYSTEM,
                         actor_id="giam-sat-thoi-gian",
@@ -6421,6 +6469,7 @@ class CommandCenter:
                         payload={"minutes": self.settings.p1_escalation_minutes},
                         at=now,
                     )
+                    self.store.alerts_sent.add(inc.incident_id)  # sau khi ghi được: lần ghi hỏng thì báo lại
                     self.store.emit(
                         "alert",
                         now,
@@ -6444,7 +6493,8 @@ class CommandCenter:
         # F32: gửi tin điểm danh đang chờ, chạy câu trả lời giả tới giờ, đóng đợt quá hạn. Ngoài khóa: câu trả lời giả đi
         # qua cổng tiếp nhận như tin thật, và cổng không được chạy khi bên gọi còn giữ khóa kho.
         self.checkin.tick(self.now())
-        self.deliver_cards()  # F15 T024: thử lại các thẻ kênh của đội chưa nhận
+        if not self._cards_have_a_sender:  # kênh thật chờ mạng ở luồng riêng, không làm trễ lượt canh P1 sau
+            self.deliver_cards()  # F15 T024: thử lại các thẻ kênh của đội chưa nhận
         return alerts
 
     # ------------------------------------------------------------------ truy vấn
@@ -6541,6 +6591,11 @@ class CommandCenter:
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
             norm = code.strip().upper()
+            if norm not in self.store.tickets and norm not in self.intake_queue.codes:
+                # Biên nhận chỉ sống trong phiên: tin dở của phiên trước còn mã ở nhật ký
+                for msg_id, logged in self._logged_ticket_codes().items():
+                    if logged == norm and msg_id in self.store.messages:
+                        self._receipt_for(msg_id)
             if norm not in self.store.tickets and (msg_id := self.intake_queue.codes.get(norm)) is not None:
                 # Đã cấp biên nhận, tiến trình nền chưa lập sự vụ (F05 GĐ1): "Đã nhận"
                 return {
@@ -6675,7 +6730,9 @@ def desk_only(entry: DecisionLogEntry) -> bool:
 
 
 def _evidence_of_report(e: EvidenceItem, report_id: str) -> bool:
-    """Bằng chứng sinh riêng từ một tin (tin báo, tin nói đã an toàn): đi theo tin khi tin bị tách."""
+    """Bằng chứng sinh riêng từ một tin (tin báo, tin nói đã an toàn, ảnh kèm tin): đi theo tin khi tin bị tách."""
+    if e.type == EvidenceType.ANH:
+        return e.source.startswith(f"ảnh kèm tin {report_id},")
     from_report = (EvidenceType.BAO_CAO_DOC_LAP, EvidenceType.MAU_THUAN, EvidenceType.HO_SO_HO)
     return e.type in from_report and e.detail.startswith(f"Tin {report_id} ")
 

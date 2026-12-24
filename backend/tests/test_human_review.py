@@ -1154,3 +1154,21 @@ def test_reason_phone_not_in_ledger(center, operator):
         assert "0900000123" not in entry.model_dump_json()
     [override] = _actions(center, a.incident_id, "PRIORITY_OVERRIDE")
     assert "người nhà báo an toàn" in override.payload["reason"]  # che số, không xóa cả câu
+
+
+def test_p1_is_not_lowered_when_the_ledger_cannot_record_it(center, commander, monkeypatch):
+    """AC-F01-24 cho lệnh đổi mức: nhật ký ghi lỗi (đĩa đầy) thì sự vụ vẫn P1, không có lần hạ mức nào thiếu bản ghi."""
+    iid = center.ingest(MSG_A, Channel.ZALO).incident_id
+    before = center.incident(iid).triage
+    assert before.category == Priority.P1
+
+    def disk_full(entry):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(center.ledger, "_commit", disk_full)
+        with pytest.raises(OSError, match="No space"):
+            center.set_priority(iid, Priority.P2, "người nhà báo đã an toàn", commander)
+    assert center.incident(iid).triage == before
+    center.set_priority(iid, Priority.P2, "người nhà báo đã an toàn", commander)
+    assert center.incident(iid).triage.category == Priority.P2

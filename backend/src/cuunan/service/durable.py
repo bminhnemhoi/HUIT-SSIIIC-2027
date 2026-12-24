@@ -20,11 +20,13 @@ import time
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from cuunan.cards.channel import CardJob
 from cuunan.domain.enums import ActorKind, IncidentState
 from cuunan.domain.households import CheckRequest, Episode, Household, HouseholdLink, HouseholdStatus
 from cuunan.domain.models import CAPAlert, DecisionLogEntry, Incident
 from cuunan.extraction.image_models import ImageAttachment, ImageFlag, ImageObservation
 from cuunan.extraction.service import Origin
+from cuunan.ledger import GENESIS
 from cuunan.service.automation import AutomationSwitch
 from cuunan.service.blind import BlindAssessment, BlindSwitch
 from cuunan.service.images import ImageStatus
@@ -161,13 +163,15 @@ class SessionKeeper:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""
         c = self._c
         first, entries = c.ledger.at(0), len(c.ledger)
+        # Luồng khác ghi nhật ký ngoài khóa kho: đọc băm của đúng bản ghi thứ ``entries``, không đọc bản ghi cuối
+        last = c.ledger.at(entries - 1)
         return {
             "boot_id": c.store.boot_id,
             # Đầu chuỗi và chỗ nhật ký đã tới lúc ghi kho: lần khởi động sau biết thao tác nào chưa kịp vào kho
             "ledger": {
                 "chain": first.hash if first is not None else None,
                 "entries": entries,
-                "head": c.ledger.head,
+                "head": last.hash if last is not None else GENESIS,
             },
             "data_scenario": c.data_scenario,
             "clock": self._clock(entries),
@@ -299,6 +303,12 @@ class SessionKeeper:
                 c.dedup.retire(inc.incident_id)
             if inc.split_from is not None:
                 c.dedup.forbid_pair(inc.split_from, inc.incident_id)
+        # F15 T024: lượt gửi thẻ và tin thu hồi chỉ sống trong phiên; bản mới nhất chưa tới đội thì gửi lại từ đầu
+        active = set(c.store.active_card_ids.values())
+        for card in c.store.cards.values():
+            held = card.card_id in active or (card.status == "thu_hoi" and card.channel_version is not None)
+            if held and not card.channel_delivered:
+                c._card_jobs[card.card_id] = CardJob(card.card_id, card.version, c.now())
 
     def _waiting_at(self, graph: Any, thread: str, node: str) -> bool:
         """Điểm lưu của luồng đọc được và luồng đang dừng đúng ở ``node``."""
