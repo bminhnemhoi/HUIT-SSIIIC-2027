@@ -176,6 +176,7 @@ from cuunan.fusion.evidence import (
     sync_rain_evidence,
     verification_status,
 )
+from cuunan.fusion.place_reply import place_in_known_commune
 from cuunan.fusion.rain import RainCache
 from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
@@ -2455,9 +2456,14 @@ class CommandCenter:
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
             return {"incident_id": inc.incident_id, "is_new": False}
-        decision = self.dedup.decide(req, msg.text, self._merge_candidates(msg_id), msg.address_hint)
+        candidates = self._merge_candidates(msg_id)
+        # Câu trả lời chỉ nêu thôn: tra thôn đó trong xã mà sự vụ của cùng số đã biết (F08 FR-010)
+        placed = place_in_known_commune(req, msg.text, candidates, self.resolver)
+        decision = self.dedup.decide(placed, msg.text, candidates, msg.address_hint)
         decision = self._apply_judgement(decision, judged)
         match = decision.target if decision.kind == MatchKind.GOP else None
+        if match is not None:
+            req = placed
         if match is not None:
             inc = self.incident(match.incident_id)
             located_before = inc.location

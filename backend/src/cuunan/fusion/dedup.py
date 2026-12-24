@@ -9,8 +9,8 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     viên, người thân dùng một số báo cho nhiều nhà. Chỉ gộp khi có bằng chứng dương là cùng hộ (khóa hộ chung, kể cả
     cùng tên người được nêu: "bà Tư" và "ông Nguyễn Văn Tư") hoặc gần nhau, hoặc khi số đó chỉ có một sự vụ đang mở
     và: tin mới không nêu thôn hay tên người (tin cập nhật; "bà nội", "mẹ tôi 70 tuổi" là nói thêm về chính hộ mình),
-    hoặc sự vụ chưa nêu hộ nào mà chưa có vị trí điều đội được hay tin mới nói rõ là sửa vị trí ("Em gửi nhầm vị trí,
-    nhà ở thôn …"). Còn lại gắn cờ ``CUNG_SO_KHAC_HO``: tin nêu một hộ cho sự vụ đã có vị trí có thể là nhà khác;
+    hoặc sự vụ chưa nêu hộ nào mà chưa có vị trí điều đội được, hay tin mới nói rõ là sửa vị trí ("Em gửi nhầm vị trí,
+    nhà ở thôn …"), hay sự vụ mới biết tới xã và tin mới chỉ nêu một thôn của xã đó (``place_reply``). Còn lại gắn cờ ``CUNG_SO_KHAC_HO``: tin nêu một hộ cho sự vụ đã có vị trí có thể là nhà khác;
   * khác xã đã giải được → không gộp, kể cả cùng số liên lạc (một người báo hộ mình rồi báo nhà người
     thân ở xã khác là hai sự vụ; cùng số thì gắn cờ để người trực xem);
   * cùng số mà tin mới nêu rõ một hộ khác ("nhà hàng xóm", "nhà thứ hai"), một bên là tin cả nhóm hộ còn bên kia là
@@ -57,6 +57,7 @@ from itertools import pairwise
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
+from cuunan.fusion.place_reply import is_place_reply, only_names_a_place
 from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
 from cuunan.fusion.semantic import SemanticMatcher, Signature
@@ -444,6 +445,8 @@ class _Profile:
     keys: set[str]
     group: bool = False
     signatures: list[Signature] = field(default_factory=list)  # một dấu nghĩa cho mỗi tin; rỗng khi tắt
+    # Khóa thôn chỉ biết từ câu trả lời "thôn nào": cho biết sự vụ ở đâu, không cho biết là nhà ai
+    place_keys: set[str] = field(default_factory=set)
 
 
 class Deduplicator:
@@ -491,6 +494,10 @@ class Deduplicator:
 
     def remember(self, incident_id: str, text: str, address: str | None = None) -> None:
         p, new = self._profiles.setdefault(incident_id, _Profile(set(), set())), self._profile(text, address)
+        if p.text_tokens and only_names_a_place(
+            text, [n for n in self.admin_names if n in _folded_words(text)]
+        ):
+            p.place_keys |= new.keys - p.keys
         p.text_tokens |= new.text_tokens
         p.keys |= new.keys
         p.group = p.group or new.group
@@ -654,6 +661,16 @@ class Deduplicator:
                 said = "sự vụ của số này chưa nêu hộ nào và chưa có vị trí điều đội được, tin này bổ sung"
                 why = Reason(said, R.BO_SUNG_VI_TRI)
                 return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
+            # Sự vụ mới biết tới xã, tin này CHỈ nêu một thôn của xã đó: câu trả lời "thôn nào", không kể về nhà ai khác
+            if (
+                not _identity(old_keys)
+                and len(_identity(new_keys)) == 1
+                and req.received_at - old.last_update_at <= self.window
+                and is_place_reply(req, text, old)
+            ):
+                said = "tin chỉ nêu thôn, trong đúng xã của sự vụ duy nhất đang mở của số này"
+                why = Reason(said, R.BO_SUNG_VI_TRI)
+                return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
             if not _identity(old_keys) and _CORRECTION.search(_folded_words(text)):
                 said = "tin này sửa vị trí của sự vụ chưa nêu hộ nào; số này chỉ có một sự vụ đang mở"
                 why = Reason(said, R.SUA_VI_TRI)
@@ -703,6 +720,9 @@ class Deduplicator:
         conflict = _household_conflict(new_keys, old_keys)
         if conflict:
             return [], conflict
+        if _people(new_keys) and not _people(old_keys):
+            # Người thân báo nhà mình, trả lời "thôn Mỹ Điền", rồi báo "nhà bà Năm thôn Mỹ Điền": trùng thôn đó chưa là cùng hộ
+            old_keys = old_keys - prof.place_keys
         shown = sorted(_shared_household_keys(new_keys, old_keys))
         codes = sorted(_shared_key_codes(new_keys, old_keys))
         if _shared_people(new_keys, old_keys):
