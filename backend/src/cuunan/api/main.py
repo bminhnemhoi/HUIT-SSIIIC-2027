@@ -917,7 +917,7 @@ def policy_decide(
     return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
 
 
-@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("review.read", read=True))])
+@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])
 def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
     media_type, content = center.pending_result(action_id)
