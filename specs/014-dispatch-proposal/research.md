@@ -64,6 +64,8 @@ khẳng định về hàm mục tiêu của bộ giải dưới đây cần đư
 **Quyết định**:
 - **GĐ0.**
   - Tải đưa vào bộ giải vẫn là `min(số người, sức chứa đội lớn nhất)`, để bài toán khả thi.
+  - Đội lớn đã nhận việc khác mà còn đội nhỏ rảnh thì mỗi tầng giải thêm một lượt: đội chưa có việc nào nhận một sự vụ
+    đông hơn sức chứa của nó, kèm cảnh báo, trước khi xét tầng dưới.
   - Lệnh ghi `people_total` (số người thật). Khi số đó vượt sức chứa của đội nhận lệnh, lệnh ghi thêm
     `capacity_warning`.
   - Giao diện hiện cảnh báo trước khi duyệt.

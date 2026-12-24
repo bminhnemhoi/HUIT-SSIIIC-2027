@@ -621,16 +621,21 @@ def _solve_vroom(
     legs = [_Leg(team=t, at=k, limit=1 if t.team_id in single else MAX_TASKS) for k, t in enumerate(teams)]
     assignments: list[Assignment] = []
     for tier in range(len(TIERS)):
-        open_legs = [leg for leg in legs if leg.has_room()]
-        open_ids = {leg.team.team_id for leg in open_legs}
-        # Việc không còn đội mở nào trong tầm với thì không đưa vào: nó ở lại "thiếu đội".
-        tier_jobs = [
-            (len(teams) + j, inc)
-            for j, inc in enumerate(jobs)
-            if _tier(inc) == tier and reach[inc.incident_id] & open_ids
-        ]
-        if tier_jobs and open_legs:
-            assignments += _solve_tier(tier_jobs, open_legs, matrices, cap, reach)
+        # Lượt hai cho sự vụ đông hơn đội còn rảnh (đội lớn đã nhận việc khác): mỗi đội CHƯA có việc nào nhận một sự vụ
+        # như vậy, kèm cảnh báo nhiều chuyến, trước khi tầng dưới được xét. Không có lượt này thì P1 đông người nằm lại
+        # "thiếu đội" trong khi đội nhỏ rảnh, hay đi đón P2 (AC-F14-01).
+        for overfull in (False, True):
+            open_legs = [leg for leg in legs if leg.has_room() and not (overfull and leg.tasks)]
+            open_ids = {leg.team.team_id for leg in open_legs}
+            served = _served(assignments)
+            # Việc không còn đội mở nào trong tầm với thì không đưa vào: nó ở lại "thiếu đội".
+            tier_jobs = [
+                (len(teams) + j, inc)
+                for j, inc in enumerate(jobs)
+                if _tier(inc) == tier and inc.incident_id not in served and reach[inc.incident_id] & open_ids
+            ]
+            if tier_jobs and open_legs:
+                assignments += _solve_tier(tier_jobs, open_legs, matrices, cap, reach, overfull=overfull)
     return assignments
 
 
@@ -640,8 +645,11 @@ def _solve_tier(
     matrices: dict[TeamMode, Any],
     cap: dict[str, int],
     reach: dict[str, set[str]],
+    *,
+    overfull: bool = False,
 ) -> list[Assignment]:
-    """Một bài toán VROOM cho một tầng; cập nhật ``legs`` để tầng sau chỉ dùng phần còn lại.
+    """Một bài toán VROOM cho một tầng; cập nhật ``legs`` để tầng sau chỉ dùng phần còn lại. ``overfull``: mỗi đội nhận
+    một việc đông hơn sức chứa của nó, và việc đó lấp đầy đội.
 
     Tầm với đi vào bài toán bằng kỹ năng: việc j đòi kỹ năng {j}; đội có kỹ năng j khi căn cứ đội trong tầm với của
     sự vụ j. Đội không có kỹ năng nào thì không nhận được việc nào."""
@@ -662,7 +670,7 @@ def _solve_tier(
                 skills={
                     j for j, (_, inc) in enumerate(tier_jobs) if leg.team.team_id in reach[inc.incident_id]
                 },
-                max_tasks=leg.limit - leg.tasks,
+                max_tasks=1 if overfull else leg.limit - leg.tasks,
                 description=leg.team.team_id,
             )
         )
@@ -674,7 +682,7 @@ def _solve_tier(
                 id=j,
                 location=point,
                 default_service=SERVICE_S,
-                pickup=vroom.Amount([people[j]]),
+                pickup=vroom.Amount([1 if overfull else people[j]]),
                 skills={j},
                 priority=_priority(inc),
                 description=inc.incident_id,
@@ -697,7 +705,7 @@ def _solve_tier(
             raise RuntimeError(f"VROOM giao {inc.incident_id} cho đội ngoài tầm với {leg.team.team_id}")
         assignments.append(_order(inc, leg.team, (leg.free_at_s + float(row.arrival)) / 60.0))
         leg.at = point
-        leg.load += people[j]
+        leg.load = min(leg.load + people[j], leg.team.capacity)
         leg.tasks += 1
     for k, end_s in ends.items():
         legs[k].free_at_s = end_s

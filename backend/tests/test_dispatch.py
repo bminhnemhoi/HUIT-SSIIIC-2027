@@ -53,6 +53,27 @@ def test_scarce_team_goes_to_p1_first():
     assert p1.incident_id in served
 
 
+def test_p1_too_big_for_the_small_team_still_gets_it_before_any_p2():
+    """Đội lớn đã nhận một P1 khác. P1 thứ hai (8 người) đông hơn đội nhỏ (4 chỗ) vẫn phải nhận đội nhỏ, kèm cảnh báo
+    nhiều chuyến; không được bỏ lại "thiếu đội" trong khi đội nhỏ rảnh hay đi đón một P2."""
+    big = TEAM.model_copy(update={"team_id": "lon", "capacity": 12})
+    small = TEAM.model_copy(update={"team_id": "nho", "capacity": 4})
+    first, second, p2 = (
+        _inc("P1", 12.94, 109.27, people=12, urgency=95),
+        _inc("P1", 12.93, 109.27, people=8, urgency=90),
+        _inc("P2", 12.949, 109.27, people=1),
+    )
+    for waiting in ([first, second], [first, second, p2]):
+        plan = plan_dispatch(waiting, [big, small], T0)
+        assert plan.solver == "vroom"
+        team = {a.incident_id: a.team_id for a in plan.assignments}
+        assert team[first.incident_id] == "lon"
+        assert team[second.incident_id] == "nho"
+        [order] = [a for a in plan.assignments if a.incident_id == second.incident_id]
+        assert order.capacity_warning is not None
+        assert order.people_total == 8
+
+
 def test_greedy_never_double_books_a_team():
     incs = [_inc("P1", 12.89, 109.25), _inc("P1", 12.90, 109.25), _inc("P2", 12.91, 109.25)]
     plan = _solve_greedy(incs, [TEAM], T0)
