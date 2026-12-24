@@ -520,7 +520,7 @@ data-model.md). Mã trạng thái nghiệp vụ (ví dụ `DE_XUAT`, `DA_DUYET`)
 | AC-F43-14 | Chưa | — | T063, T068 |
 | AC-F43-15 | Chưa | Lời nhắc trích xuất một ngôn ngữ `backend/src/cuunan/extraction/llm.py:21-23` | T064, T069 |
 | AC-F43-16 | Một phần | Bộ giải địa chỉ Việt Nam với bảng tên cũ `backend/src/cuunan/geo/admin.py:103-116,357`; mẫu thôn xóm `backend/src/cuunan/geo/locate.py:18-19`; tỉnh hoạt động trong cấu hình `backend/src/cuunan/config.py:55-58` | T029, T065, T070 |
-| AC-F43-17 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): gói Việt Nam đã che số nước ngoài có "+" hay "00" ở cổng tiếp nhận, nhật ký, POL-003 và POL-007 (`foreign_phones` ở `backend/src/cuunan/nlp/normalize.py`), kiểm bằng `backend/tests/locale/test_phones.py::test_foreign_number_redacted`. Còn thiếu: `find_phones` theo gói nước, bộ `phonenumbers` | T066, T071 |
+| AC-F43-17 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): gói Việt Nam đã che số nước ngoài có "+" hay "00" ở cổng tiếp nhận, nhật ký, POL-003 và POL-007 (`foreign_phones` ở `backend/src/cuunan/nlp/normalize.py`), kiểm bằng `backend/tests/locale/test_phones.py::test_foreign_number_redacted`; còn thiếu `find_phones` theo gói nước, bộ `phonenumbers` | T066, T071 |
 | AC-F43-18 | Chưa | Bộ ca đánh giá một ngôn ngữ `eval/cases/tiep-nhan.yaml` | T073, T085, T086, T087 |
 | AC-F43-19 | Chưa | — | T074, T080 |
 | AC-F43-20 | Chưa | — | T075, T082, T083 |
