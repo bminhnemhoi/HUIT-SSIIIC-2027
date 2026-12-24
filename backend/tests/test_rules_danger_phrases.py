@@ -180,3 +180,99 @@ def test_really_safe_is_still_read_as_safe(text):
 def test_safe_for_some_only_goes_to_a_human(text):
     f = analyse(text)
     assert f.partly_safe or not f.says_already_safe
+
+
+# ---- cấp cứu nói theo cách thường ngày mà bộ quy tắc bỏ sót, tin rơi xuống P3 (24/12/2026)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # thở
+        "Ông nội em không thở được nữa",
+        "ong noi em khong tho duoc",
+        "Bà ngoại em thở hết nổi rồi",
+        "Bà cụ thoi thóp rồi",
+        "Bác bị suy hô hấp",
+        # tim, não
+        "Ba em bị đột quỵ sáng nay, chưa đưa đi viện được",
+        "ba em dot quy roi",
+        "Mẹ em bị nhồi máu cơ tim",
+        "Ông nội ngưng tim rồi",
+        "Mẹ em bị tụt huyết áp xỉu rồi",
+        "Chị em xỉu rồi",
+        "ba toi bi xiu",
+        # không phản ứng
+        "Ba em nằm im gọi không thưa",
+        "Bà cụ không còn phản ứng gì",
+        # chảy máu, chấn thương
+        "Đầu ảnh chảy rất nhiều máu",
+        "Bị tôn cắt chân, máu ra nhiều lắm",
+        "Máu chảy không ngừng",
+        "mau chay khong ngung",
+        "Ông tôi té gãy cổ xương đùi",
+        "Con em bị bỏng nước sôi",
+        "con em bi phong nang",
+        # sinh nở
+        "Vợ em rặn đẻ rồi, chưa có ai tới",
+        "Vợ em trở dạ rồi",
+        "vo em tro da roi",
+        "Vo em sap de roi",
+        "Chị tôi bể ối rồi",
+        "Vợ em vở ối rồi",
+        "Vợ em vỡ nước ối",
+        # máy thở, chạy thận, ngộ độc
+        "Nhà có người cần thở oxy mà mất điện từ tối",
+        "Mất điện mà ông em phải thở máy",
+        "Mẹ tôi chạy thận mà ba ngày rồi chưa đi lọc máu được",
+        "Em tôi uống nhầm thuốc sâu",
+        "ba uong thuoc diet co",
+        # đau dữ dội
+        "Mẹ em đau bụng dữ dội từ tối",
+        "Em bé bị lạnh tím hết người",
+        # cần đi viện mà không đi được
+        "Cần đưa mẹ đi viện gấp mà nước ngập",
+        "ba em met lam, khong cho di vien duoc",
+    ],
+)
+def test_everyday_words_for_a_medical_emergency(text):
+    assert CAP_CUU in analyse(text).hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # cùng dạng gấp với một từ cấp cứu, người gõ có dấu
+        "Nhà em đã ngắt điện, kê đồ lên cao, nước mới tới sân",
+        "Trời âm u quá, mưa hoài",
+        "Chính quyền chưa có động thái gì",
+        "Câu chuyện đã qua rồi",
+        "Nước lên biết đi đâu để tránh",
+        "Vợ ơi về nhà đi, nước tới sân rồi",
+        "Chạy mau lên bà con ơi, nước tới ngõ rồi",
+        "Ra mau, xe tới đón rồi",
+        "Nước vô nhà, còn gỗ của ai trôi vô đây",
+        "Em lò mò tìm đèn pin",
+        "Chờ em xíu nha",
+        "Đưa mẹ sang nhà hàng xóm rồi, nước tới sân",
+        "dua me sang nha hang xom roi",
+        "Mẹ sáng nay đi chợ chưa về",
+        "Đê sắp vỡ, xã đang sập đê bao phía dưới",
+        "Hết thuốc lá rồi, ai bán không",
+        # chuyện cũ, phủ định
+        "Chú bị đột quỵ 3 năm nay, nằm một chỗ",
+        "Ông từng bị nhồi máu cơ tim năm 2020",
+        "Không ai chảy máu, không ai xỉu",
+        "Chưa ai bị đột quỵ hay nhồi máu gì đâu",
+        "Nhà em không cần cấp cứu, chỉ xin gạo",
+    ],
+)
+def test_same_folded_form_is_not_a_medical_emergency(text):
+    assert CAP_CUU not in analyse(text).hazards
+
+
+def test_story_and_wife_are_not_a_pregnancy():
+    for text in ("Mọi chuyện đã ổn, cảm ơn bà con", "Vợ ơi về nhà đi"):
+        assert Vulnerable.THAI_PHU not in analyse(text).vulnerable, text
+    for text in ("Vợ em chuyển dạ rồi", "vo em chuyen da roi", "Vợ em vỡ ối", "Vo em sap de roi"):
+        assert Vulnerable.THAI_PHU in analyse(text).vulnerable, text

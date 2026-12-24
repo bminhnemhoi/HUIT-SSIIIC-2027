@@ -128,7 +128,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     Hazard.CAP_CUU_Y_TE: _rx(
         r"\bcap cuu\b",
         r"\bbi thuong\b",
-        r"\b(chay|ra|mat) (nhieu )?mau\b",
+        r"\b(chay|ra|mat) ((rat |qua )?nhieu )?mau\b(?! (len|le|ve)\b)",
+        r"\bmau (chay|ra|phun|tuon)( \w+)? (nhieu|khong ngung|khong cam|hoai|lai lang|xoi xa)\b",
         r"\b(bang|ra) huyet\b",
         # Từ vựng cấp cứu phổ thông (các lý do gọi 115 hay gặp), không rút từ kịch bản nào
         r"\b(dau|tuc) nguc\b",
@@ -150,22 +151,47 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\btho (doc|rit|gap|khong noi|khong duoc|khong ra hoi|thoi thop|hon hen)\b",
         r"\bngop( tho)?\b",
         # rối loạn ý thức; "gọi không trả lời" thì không tính, đó thường là điện thoại không ai bắt máy
-        r"\b(lo mo|me man|me sang|hon me|li bi|am u)\b",
+        r"\b(lo mo|me man|me sang(?! (nha|ben|truong|tram|cho|o|nay|som|gio|day|do|kia)\b)|hon me|li bi|am u)\b",
         r"\b(lay|goi) (hoai |mai )?khong (tinh|day)\b",
         r"\bnong ham hap\b",
         r"\b(ngat|bat tinh|co giat|lim)\b",
+        # cách nói thường ngày về thở, tim, não, sinh nở, ngộ độc (chỉ các cụm mà dạng gấp không mơ hồ)
+        r"\bkhong tho (duoc|noi|nua|ra)\b",
+        r"\btho het noi\b",
+        r"\bthoi thop\b",
+        r"\b(suy ho hap|xuat huyet|sui bot mep)\b",
+        r"\b(ngung|ngung han) tim\b(?! (kiem|nguoi|thay))",
+        r"(?<!tung )(?<!tung bi )(?<!su )(?<!chung )\bnhoi mau( co tim)?\b(?! ((tu |hoi )?nam|\d+ nam|may nam|truoc day)\b)",
+        r"\b(dot quy|tai bien) (roi(?! (nam|liet))|(luc |hoi |tu )?(sang|trua|chieu|toi|dem|khuya|hom) (nay|qua)|hoi nay"
+        r"|luc nay)\b",
+        r"\b(tut (huyet ap|duong)|ha duong huyet|huyet ap tut)\b",
+        r"\bnam im( \w+){0,3} (goi|lay|hoi|keu)( \w+){0,2} (khong|chang)\b",
+        r"\bkhong (con |thay |co )?phan ung\b",
+        r"\btro da\b",
+        r"\b(vo|be) nuoc oi\b",
+        r"\b(uong|an) nham\b",
+        r"\buong( \w+)? thuoc (tru sau|diet co|diet chuot|chuot)\b",
+        r"\bdau( bung| dau)? (du doi|quan quai)\b",
+        r"\blanh tim\b",
+        # cần đi viện, hoặc không đi viện được vì nước
+        r"\bcan( \w+){0,4} (di|toi|vao|vo|nhap|len|ra) (benh )?vien\b(?! (tham|nuoi|lay|thay|kham)\b)",
+        r"\bkhong( \w+){0,4} (di|toi|vao|vo|len|ra) (benh )?vien( \w+)? (duoc|kip)\b",
         r"\bsot cao\b",
         r"\bchuyen da\b",
         r"\bdau (bung )?(de|sanh|sinh)\b",
         r"\bvo oi\b",
         r"\b(vua|moi|dang|nghi la|hinh nhu) (bi )?(dau tim|dot quy|tai bien|nhoi mau)\b",
-        r"\bgay (chan|tay|xuong)\b",
-        r"\bhet thuoc\b",
+        r"\bgay (chan|tay|xuong|co xuong|dui|cang|lung|suon|cot song)\b",
+        r"\bbi (phong|bong) (nang|nuoc|lua|dien|hoi|dau)\b",
+        r"\bhet thuoc\b(?! la\b)",
         r"\b(lo|bo|tre|qua) ((lich|buoi|ca|cu|lan|hen|ky|dot|ngay) )?(loc mau|chay than)\b",
+        r"\b(chua|khong)( (di|duoc|the|den|toi|ra|kip|dua|cho|co|vien))+ (loc mau|chay than)\b",
         r"\b(het|khong con|can het) (\w+ )?insulin\b",
         # bệnh nhân sống nhờ máy thở, máy xông mà mất điện
         r"\bmay (tho|tao oxy|oxy|xong|khi dung)\b( \w+){0,8} (cup|mat|het) (dien|pin)\b",
         r"\b(cup|mat|het) (dien|pin)\b( \w+){0,8} may (tho|tao oxy|oxy|xong|khi dung)\b",
+        r"\btho (may|oxy|oxi|o xy|binh oxy)\b( \w+){0,8} (cup|mat|het) (dien|pin|binh)\b",
+        r"\b(cup|mat|het) (dien|pin)\b( \w+){0,8} tho (may|oxy|oxi|o xy|binh oxy)\b",
         r"\bsap (sinh|sanh)\b",
         # đuối nước cần dấu ("dưới nước" cùng dạng gấp): xem _DROWNING; "ngạt nước" đã nằm trong "ngat"
         # tiếng Anh
@@ -232,6 +258,7 @@ VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
         r"\bvo oi\b",
         r"\b(vua|moi|da) (sinh|sanh)\b",  # sản phụ sau sinh
         r"\b(ba bau|dang bau|co thai|bau bi|mang bau)\b",
+        r"\b(tro da|(vo|be) nuoc oi)\b",
         r"\bpregnant\b",
     ),
     Vulnerable.KHUYET_TAT: _rx(
@@ -370,10 +397,10 @@ _RESHARE = _rx(
 # Phủ định và giả định: "không ai bị thương", "lỡ đêm nay chuyển dạ" — không phải nguy hiểm hiện tại
 _SYMPTOM = (
     r"(thuong|chan thuong|chay mau|kho tho|ngat|bat tinh|sot|mac ket|ket|duoi nuoc|chet duoi|ngop( tho)?|me man|lo mo"
-    r"|(dau|tuc) nguc|dien giat|ngo doc|nguy kich)"
+    r"|(dau|tuc) nguc|dien giat|ngo doc|nguy kich|xiu|dot quy|tai bien|nhoi mau|co giat|cap cuu)"
 )
 _NEGATED = re.compile(
-    r"\b(khong|chua|chang)( co)?( ai| nguoi nao| nguoi| ghi nhan( ai| nguoi( nao)?)?)?( bi| thay| con)? "
+    r"\b(khong|chua|chang)( co)?( ai| nguoi nao| nguoi| ghi nhan( ai| nguoi( nao)?)?)?( bi| thay| con| can| phai)* "
     rf"{_SYMPTOM}( (hay|hoac|va)( bi)? {_SYMPTOM})*\b"
 )
 _HEDGED = re.compile(r"\b(lo|neu|phong khi|so|nhu)( \w+){0,3} (chuyen da|sanh|sinh|vo oi)\b")
@@ -462,7 +489,7 @@ _SWEPT_PERSON = _rx(
 # Phủ định cho các mẫu chạy trên bản có dấu: "không ai bị đuối nước", "may không ai bị đè"
 _NOT_HURT = re.compile(
     r"\b(?:không|chưa|chẳng|khong|chua|chang)(?:\s+(?:có|co))?(?:\s+(?:ai|người\s+nào|người|nguoi\s+nao|nguoi))?"
-    rf"(?:\s+(?:bị|bi))?\s+(?:{_DROWN_WORDS}|đè\b|de\b)"
+    rf"(?:\s+(?:bị|bi))?\s+(?:{_DROWN_WORDS}|(?:đè|de|xỉu|xiu)\b)"
 )
 # Vật nuôi làm chủ ngữ đầu vế ("Gà vịt nhà tôi chết đuối hết"): không phải người. Gõ không dấu chỉ nhận tên con vật
 # không trùng từ khác ("bo" cũng là "bố", "ca" cũng là "cả") hoặc có "con" đứng trước.
@@ -497,10 +524,24 @@ _NOT_HEART = re.compile(r"\b(?:thót|trái|con|đứng|rớt|đau|thot|trai)\s+t
 _HEART = re.compile(
     r"\btim( mach)?\b(?! (duoc|thay|kiem|cho|giup|nguoi|ghe|xuong|thuyen|duong|nha|hai|ba|\d|chau|con|be|em|ong|me|ra|o|tai|toi))"
 )
-# Cần dấu: "tím tái" ("tìm tại"), "sắp đẻ" ("sập đê"), "bị bỏng" ("bị bong gân")
+# Cần dấu: "tím tái" ("tìm tại"), "sắp đẻ" ("sập đê"), "bị bỏng" ("bị bong gân"), "xỉu" ("chờ xíu"), "bể ối" ("bé ơi"),
+# "thuốc sâu" ("uống thuốc sau khi ăn")
 _MEDICAL_ACCENTED = re.compile(
-    r"\btím\s+(?:tái|môi|ngắt|người)\b|\bmôi\s+tím\b|\bsắp\s+đẻ\b|\bđẻ\s+rơi\b|\bbị\s+(?:bỏng|phỏng)\b"
+    r"\btím\s+(?:tái|môi|ngắt|người)\b|\bmôi\s+tím\b|\bbị\s+(?:bỏng|phỏng)\b|\bxỉu\b|\buống\s+(?:\w+\s+)?thuốc\s+sâu\b"
 )
+_LABOUR_ACCENTED = re.compile(r"\b(?:sắp|rặn)\s+đẻ\b|\bđẻ\s+rơi\b|\bv[ởỡ]\s+ối\b|\bb[ểễ]\s+ối\b")
+_FAINTED_PLAIN = re.compile(r"\b(bi|sap|vua|ngat|te|nga) xiu\b")
+_LABOUR_PLAIN = re.compile(
+    r"\b(vo|chi|em|dau|bau|gai|di|co|mo|thim)( (em|toi|tui|anh|minh|chau|nho|bau))? (sap|ran) de\b"
+)
+# Cụm gõ CÓ DẤU mà dạng gấp trùng với một từ cấp cứu, thai phụ hay trẻ sơ sinh: "ngắt điện" ("ngất"), "trời âm u" ("ám ủ"),
+# "động thái" ("động thai"), "câu chuyện đã qua" ("chuyển dạ"), "đi đâu để tránh" ("đau đẻ"), "vợ ơi" ("vỡ ối")... Bỏ trước
+# khi gấp: các từ này gặp trong rất nhiều tin thường, mỗi lần đọc nhầm là một P1 giả.
+_LOOK_ALIKE = re.compile(
+    r"\bng[ắặá]t\b|\bâm\s+u\b|\bđộng\s+thái\b|\bchuy[ệể]n\s+đ[ãá]\b|\bv[ợô]\s+ơi\b|\blò\s+mò\b|\bcòn\s+g[ỗỡ]\b"
+    r"|\b(?:đâu|đầu|dầu|dấu|đậu)(?=\s+(?:để|đê|sinh)\b)|\bthợ\b|\bmẹ(?=\s+s[aáàả]ng\b)|\bbất\s+đồng\b"
+)
+_QUICKLY = re.compile(r"\bmau\b")
 # Hố ga, miệng cống khi phố ngập: không cần chữ "xuống" ("lọt hố ga", "bị hút vào cống")
 _INTO_DRAIN = re.compile(
     r"\b(?:lọt|sụp|rơi|ngã|té|hụt\s+chân|bị\s+hút|bị\s+cuốn)\s+(?:\w+\s+){0,2}(?:hố\s+ga|miệng\s+cống|nắp\s+cống|cống)\b"
@@ -612,6 +653,11 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
     ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
     """
+    if _LOOK_ALIKE.search(orig) or _QUICKLY.search(orig):
+        clean = _LOOK_ALIKE.sub(" qqq ", orig)
+        if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
+            clean = _QUICKLY.sub(" qqq ", clean)
+        t = normalize_for_match(clean)
     t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t))))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
     if _DIACRITIC_DEEP.search(orig):
@@ -628,11 +674,15 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(_plain_words(orig)):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    if _MEDICAL_ACCENTED.search(o_hz):
+    plain = _plain_words(o_hz)
+    if _MEDICAL_ACCENTED.search(o_hz) or _FAINTED_PLAIN.search(plain):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(_plain_words(orig)):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
+    if _LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+        _add(vulnerable, Vulnerable.THAI_PHU)
     if _HEART.search(_plain_words(_NOT_HEART.sub(" ", orig))):
         _add(vulnerable, Vulnerable.BENH_NEN)
     ages = [int(m.group(1)) for m in _AGE.finditer(t)]

@@ -417,3 +417,20 @@
   vars:
     text: "Mẹ em đã được đưa đi, cứu ba em với, xã Hòa Thịnh"
     expect_priority: [P1, CHO_NGUOI_DUYET]
+- description: "83 không thở được: cấp cứu"
+  vars:
+    text: "Ông nội em không thở được nữa, thôn 3 xã Hòa Thịnh"
+    expect_priority: P1
+- description: "84 trở dạ: cấp cứu và thai phụ"
+  vars:
+    text: "Vợ em trở dạ rồi mà nước ngập đường, xã Hòa Thịnh"
+    expect_priority: P1
+    expect_vulnerable: [thai_phu]
+- description: "85 chốt chặn: ngắt điện không phải người bị ngất"
+  vars:
+    text: "Nhà em đã ngắt điện, kê đồ lên cao, nước mới tới sân, xã Hòa Thịnh"
+    expect_not_priority: P1
+- description: "86 chốt chặn: chạy mau không phải chảy máu"
+  vars:
+    text: "Bà con chạy mau, nước tới ngõ rồi, xã Hòa Thịnh"
+    expect_not_priority: P1
