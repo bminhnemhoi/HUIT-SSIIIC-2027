@@ -280,6 +280,44 @@ def test_a_failing_apply_leaves_a_plan_the_commander_can_return(start, operator,
     assert center.incident(r.incident_id).state == IncidentState.TRIAGED
 
 
+@pytest.mark.parametrize("failing", ["PLAN:DA_DUYET", "CARD:TAO"])
+def test_an_approval_that_fails_half_way_leaves_nothing_half_done(
+    start, operator, commander, monkeypatch, failing
+):
+    """Một lần ghi nhật ký hỏng giữa lúc duyệt: trước đây sự vụ đã "có đội", đội bận, người dân được báo, mà không thẻ nào
+    tới đội và phương án không duyệt lại được. Nay mọi thứ về trước lúc duyệt, như khi tiến trình tắt ngang."""
+    center = start()
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000123")
+    plan_id, approve = propose(center, operator)
+    team = center.store.plans[plan_id].assignments[0].team_id
+    waiting = [i.idempotency_key for i in center.store.outbound.items()]
+    commit = center.ledger._commit
+
+    def disk_full(entry) -> None:
+        if entry.action == failing:
+            raise OSError(28, "No space left on device")
+        commit(entry)
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    with pytest.raises(OSError, match="No space"):
+        center.decide_plan(plan_id, PlanDecision(approve=approve), commander)
+    monkeypatch.undo()
+    inc = center.incident(r.incident_id)
+    assert (inc.state, inc.assigned_team_id) == (IncidentState.PROPOSED, None)
+    assert center.store.teams[team].status == TeamStatus.SAN_SANG
+    assert center.store.plans[plan_id].status == "DE_XUAT"
+    assert not center.store.cards
+    assert not center.store.active_card_ids
+    assert [i.idempotency_key for i in center.store.outbound.items()] == waiting
+    assert [i.reason for i in center.store.needs_review.values()] == ["diem_luu_hong"]
+
+    center.decide_plan(plan_id, PlanDecision(), commander)  # trả về hàng chờ rồi lập phương án mới
+    again, approve = propose(center, operator)
+    center.decide_plan(again, PlanDecision(approve=approve), commander)
+    assert center.incident(r.incident_id).state == IncidentState.ASSIGNED
+    assert center.store.active_card_ids.keys() == {r.incident_id}
+
+
 # ------------------------------------------------------------------ FR-009: không bỏ tin
 def test_a_message_cut_off_during_extraction_is_finished_after_restart(start, monkeypatch):
     center = start()

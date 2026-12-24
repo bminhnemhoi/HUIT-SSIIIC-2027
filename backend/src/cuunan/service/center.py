@@ -246,6 +246,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.plan_undo import remember, undo_half_applied
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
 from cuunan.service.views import incident_view, plan_view
@@ -5545,6 +5546,7 @@ class CommandCenter:
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
+            before = remember(self, plan)
             try:
                 with self._flow_root("Điều động", **{"cuunan.plan_id": plan_id}):
                     self.dispatch_graph.invoke(
@@ -5554,6 +5556,7 @@ class CommandCenter:
             except Exception:
                 # Nút áp dụng lỗi giữa chừng: phương án còn chờ thì mở lại luồng, để người chỉ huy trả được sự vụ về hàng
                 # chờ; nếu không, sự vụ P1 kẹt ở PROPOSED và không phương án nào nhận nó nữa.
+                undo_half_applied(self, before)
                 if self.store.plans[plan_id].status == "DE_XUAT":
                     self.durable.reopen_plan(plan_id)
                 raise
