@@ -68,40 +68,43 @@ Mong đợi: gửi một tin tổng hợp thì thấy mã phiếu 6 ký tự, c�
 
 ```bash
 uv run pytest -q tests/test_intake_queue.py tests/test_channel_bot.py tests/test_channel_sms.py
-CUUNAN_REQUIRE_PG=1 uv run pytest -q tests/test_intake_queue_pg.py     # cần Postgres cục bộ
+uv run pytest -q tests/test_intake_load.py tests/test_restart_resume.py   # giết máy chủ giữa chừng, mở lại
 pnpm test:e2e e2e/citizen-form.spec.ts                                  # trong web/
 ```
 
 Đo tải SC-004 và SC-005 theo T046, ghi vào bảng R-08.
 
-### T046 · Đo SC-004 trên hàng đợi hiện tại
+### T046 · Đo SC-004 trên kho SQLite
 
-[Đã đo: 2026-12-11, Windows 10 Pro 64-bit, Intel Core i5-12500H, RAM 16 GB, Python 3.12.16, lệnh bên dưới]
+Chạy trong `backend/`. Bài 6 tin nằm trong bộ kiểm thử mặc định; bài 50 tin chỉ chạy khi đặt biến môi trường.
 
-```powershell
-$env:CUUNAN_RUN_INTAKE_LOAD = '1'
-.venv/Scripts/python.exe -m pytest -s -rx tests/test_intake_load.py
-Remove-Item Env:CUUNAN_RUN_INTAKE_LOAD
+```bash
+CUUNAN_RUN_INTAKE_LOAD=1 uv run pytest -q -s tests/test_intake_load.py
 ```
 
-Chạy trong `backend/`, commit kiểm thử `61ee902` ở PR #85. Kịch bản gọi trực tiếp cổng `CommandCenter.accept`,
-gửi 25 tin trước và 25 tin sau khi dừng tiến trình đang xử lý. Hai tiến trình dùng chung thư mục trạng thái,
-bật lưu nhật ký. Mô hình giả ngủ 1,15 giây mỗi lần gọi theo bài đo T046. Mốc 30 giây/tin của SC-004 chưa được đo.
+Trên PowerShell đặt `$env:CUUNAN_RUN_INTAKE_LOAD = '1'` trước lệnh `uv run`, xong thì xóa biến. Đổi độ trễ của mô hình giả
+bằng `CUUNAN_INTAKE_MODEL_DELAY_S` (mặc định 1,15 giây).
+
+[Đã đo: 2026-12-24, Windows 11 Pro, Intel Core i5-12450HX, RAM 16 GB, commit `2d74d633`, CPU gần 100% vì máy đang chạy việc khác]
+
+Máy chủ là một tiến trình riêng, chỉ dùng bộ quy tắc, mô hình giả ngủ 1,15 giây mỗi tin. Kiểm thử gửi 25 tin, giết hẳn tiến
+trình ngay sau khi tin thứ 25 (một tin P1) có mã phiếu, mở máy chủ mới trên cùng thư mục trạng thái, rồi gửi 25 tin còn lại.
 
 | Chỉ số | Kết quả |
 |---|---:|
-| Cấp mã phiếu trong tối đa 5 giây | 50/50 |
-| p95 và thời gian cấp mã lâu nhất | 3,12 ms / 3,76 ms |
-| Từ tin đầu tới biên nhận cuối, gồm cả lần khởi động lại | 7,011 giây |
-| Thời gian khởi động lại | 1,243 giây |
-| Ghi kết quả trước và sau khởi động lại | 2 / 25 tin |
-| Phục hồi từ hàng đợi cũ | 0/23 tin |
-| Từ biên nhận cuối đến khi cạn hàng đợi | 26,393 giây |
-| Tổng thời gian từ tin đầu đến khi cạn hàng đợi | 33,404 giây |
+| Tin có mã phiếu trong tối đa 5 giây | 50/50 |
+| p95 và thời gian cấp mã lâu nhất | 5,0 ms / 50,2 ms |
+| Tin đã xử lý xong lúc bị giết | 3 |
+| Tin đang chờ được xử lý tiếp sau khi mở lại | 22/22 |
+| Tin mất / kết quả trùng | 0 / 0 |
+| Thời gian từ lúc bị giết tới lúc máy chủ mới sẵn sàng | 7,84 giây |
+| Từ biên nhận cuối tới khi cạn hàng đợi | 52,55 giây |
 
-Nhật ký giữ đủ 50 bản ghi nhận tin và còn hợp lệ. 27 bản ghi xử lý giữ đúng thứ tự nhận và không trùng.
-**SC-004 chưa đạt.** 23 tin đang chờ xử lý mất khỏi hàng đợi khi tiến trình dừng. Ca đo được đánh dấu
-`xfail(strict=False)` với lý do `chờ T021 hàng đợi bền`. Điểm nghẽn này cần đo lại sau T021.
+Tin P1 vừa nhận trước lúc bị giết vẫn là P1 và vẫn dùng mã phiếu cũ. Nhật ký còn hợp lệ. Mốc 30 giây
+mỗi tin ghi trong SC-004 chưa đo.
+
+Lần đo cũ ngày 11/12/2026 (hàng đợi trong bộ nhớ, commit `61ee902` ở PR #85, dừng tiến trình đúng cách): 50/50 tin có mã,
+nhưng 0/23 tin đang chờ được phục hồi. Kho SQLite đã sửa điểm này; T021 (hàng đợi Postgres) đóng vì được thay thế.
 
 ### T046 · Đo SC-005 trên bộ nối bot với máy chủ giả lập
 

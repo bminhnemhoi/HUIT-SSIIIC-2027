@@ -118,7 +118,7 @@ backend/src/cuunan/api/schemas.py              # GĐ1: MessageIn công khai, Tic
 backend/src/cuunan/intake/__init__.py          # (mới, GĐ1)
 backend/src/cuunan/intake/models.py            # (mới, GĐ1) IntakeReceipt, ChannelUpdate, ReportedLocation, IntakeItem
 backend/src/cuunan/intake/queue.py             # (mới, GĐ1) cổng IntakeQueue, bản bộ nhớ
-backend/src/cuunan/intake/pg_queue.py          # (mới, GĐ1) bản Postgres
+backend/src/cuunan/intake/pg_queue.py          # (không làm, 24/12/2026) kho SQLite thay cho bản Postgres
 backend/src/cuunan/intake/worker.py            # (mới, GĐ1) IntakeWorker
 backend/src/cuunan/intake/limits.py            # (mới, GĐ1) cắt tin dài, cờ gửi lặp
 backend/src/cuunan/intake/attachments.py       # (mới, GĐ1) kho tệp đính kèm theo băm nội dung
