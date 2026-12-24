@@ -249,7 +249,7 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
   độ tin cậy trích xuất, có khóa liên lạc hay không), bằng chứng và C; F11 ghi trường quyết định.
 - **`TriageDecision`**: quyết định mức gồm U, C, A, sáu tiêu chí, mức, cờ từ chối, mã luật đã kích hoạt, lý do, mã
   bằng chứng, phiên bản bộ luật và mô hình chấm, tác nhân quyết, lý do ghi đè của người.
-- **Luật tính mạng**: bảy luật `R_TINH_MANG_*` là hàm thuần trên các trường của sự vụ; mã luật phụ (tin báo an
+- **Luật tính mạng**: tám luật `R_TINH_MANG_*` là hàm thuần trên các trường của sự vụ; mã luật phụ (tin báo an
   toàn, tin lan truyền, thiếu vị trí, chỉ nhu yếu phẩm) chỉ để giải thích.
 - **Ngưỡng θ1, θ2**: tham số cấu hình theo địa bàn, ghi trong nhật ký.
 - **Lý do do mô hình viết (GĐ1)**: văn bản, mã bằng chứng được trích, nhãn nguồn; chỉ là lời giải thích.

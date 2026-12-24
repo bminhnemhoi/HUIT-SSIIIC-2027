@@ -447,6 +447,7 @@ _IN_DANGER = [
     "hang xom da len thuyen roi em voi 2 dua nho tren mai",
     "nuoc me tran roi, ca nha o tren gac",
     "Bà nội nằm liệt, nước vào nhà, nước chưa giảm",
+    "Có người nguy hiểm tính mạng",
     "Nước đã vào trường, 20 học sinh còn trong lớp",
     "em be moi sinh, nuoc vao nha",
 ]

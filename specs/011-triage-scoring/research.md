@@ -272,6 +272,22 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
 - **Phương án đã cân nhắc**: hạ mọi tin có chữ "thông báo" (bỏ sót "thông báo khẩn: thôn Đông, người già chưa đi được"); giữ P1
   cho mọi điểm sơ tán có người già (nhiều P1 giả, đội bị chia ra khỏi nhà đang ngập).
 
+## R-15. Tin nói thẳng có người nguy hiểm tính mạng (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: "Có người nguy hiểm tính mạng ở thôn Phú Lợi" không nêu lý do (kẹt, chảy máu, nước cuốn) nên không khớp luật nào và
+  thành P3. "Sắp chết rồi cứu em với" chỉ dừng ở `R_KEU_CUU`.
+- **Quyết định** (`extraction/life_threat.py`, đọc từng câu, có dấu và không dấu):
+  - nói thẳng, đang xảy ra: luật tính mạng thứ tám `R_TINH_MANG_NOI_THANG`, sàn P1. Điều kiện "không ai tới cứu", "không có thuốc"
+    không phải giả định: người đó đang nguy hiểm;
+  - không tính: phủ định, giả định ("nếu nước lên nữa thì"), chuyện đã qua và nay đã ổn, cảnh báo chung, nói quá ("đói sắp chết"),
+    máy móc, vật nuôi, hoa màu;
+  - có nhắc tính mạng hay cái chết mà không chắc (nghe nói, hỏi, đã qua mà chưa biết nay ra sao, cách nói chưa gặp):
+    `R_NGUY_HIEM_CHUA_RO`, người trực đọc. Đây là mặc định khi không khớp cách nói nào đã biết, nên câu lạ không rơi xuống P3.
+- **Lý do**: người đang hoảng thường chỉ kịp nói một câu như vậy. Đọc nhầm một câu nói quá tốn một cuộc gọi lại; bỏ sót thì mất người.
+- **Phương án đã cân nhắc**: thêm các cụm từ vào danh sách từ cấp cứu (không phân biệt được "không nguy hiểm tính mạng" và "nếu ...
+  thì"); chuyển mọi tin có các từ này cho người trực (tin rõ ràng phải chờ người đọc rồi mới thành P1).
+- **Giới hạn**: danh sách cách nói quá và đồ vật là hữu hạn; cách nói lạ sẽ sang người trực chứ không tự đóng.
+
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 
 1. Tin chia sẻ lại có dấu hiệu tính mạng: giữ `CHO_NGUOI_DUYET` (mặc định, khớp nhãn S1 và ca 10) hay đổi sang "vẫn P1,

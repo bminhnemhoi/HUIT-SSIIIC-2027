@@ -160,7 +160,15 @@ LIFE_RULES: tuple[LifeRule, ...] = (
         lambda i: _contact_lost(i) and _exposed(i) and bool(_CANNOT_SELF_EVACUATE & set(i.vulnerable)),
         "mất liên lạc với người khó tự sơ tán trong vùng nước",
     ),
+    (
+        "R_TINH_MANG_NOI_THANG",
+        lambda i: any(r.life_threat_stated for r in i.requests),
+        "tin nói thẳng có người nguy hiểm tính mạng",
+    ),
 )
+# Có nhắc nguy hiểm tính mạng mà chưa rõ có thật hay đang xảy ra không: người trực đọc, không bao giờ tự thành P3.
+# Không bắt đầu bằng R_TINH_MANG: tiền tố đó là căn cứ của P1 ở nhiều nơi khác (state_machine, automation, POL-005)
+LIFE_UNCLEAR_RULE = "R_NGUY_HIEM_CHUA_RO"
 
 
 def _said(i: Incident, flag: str) -> bool:
@@ -307,7 +315,7 @@ def _without_unsupported(i: Incident, unsupported: Mapping[str, Collection[str]]
 
 def _life(i: Incident) -> float:
     hz = set(i.hazards)
-    if hz & {H.MAC_KET, H.CAP_CUU_Y_TE, H.SAT_LO}:
+    if hz & {H.MAC_KET, H.CAP_CUU_Y_TE, H.SAT_LO} or any(r.life_threat_stated for r in i.requests):
         return 1.0
     if H.NUOC_DANG in hz:
         return 0.8 if i.water_trend == WaterTrend.DANG_LEN else 0.5
@@ -463,6 +471,10 @@ def triage(
             f"chỉ mô hình đọc ra dấu hiệu tính mạng ({'; '.join(claimed)}), tin không có từ nào làm căn cứ,"
             " cần gọi lại hỏi rõ"
         )
+    elif any(r.life_threat_unclear for r in i.requests):
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(LIFE_UNCLEAR_RULE)
+        why_abstain = "tin có nhắc nguy hiểm tính mạng nhưng chưa rõ có thật hay đang xảy ra không, cần gọi lại hỏi ngay"
     elif safe_only:
         # người già, trẻ sơ sinh, người bệnh đã tới chỗ an toàn mà còn thiếu thuốc, sữa: vẫn phải có người ghé, không để
         # chìm cuối hàng P3

@@ -313,6 +313,8 @@ class ExtractionService:
                 "at_shelter": rules.at_shelter,
                 "general_notice": rules.general_notice,
                 "told_as_over": rules.told_as_over,
+                "life_threat_stated": rules.life_threat_stated,
+                "life_threat_unclear": rules.life_threat_unclear,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
@@ -351,6 +353,8 @@ class ExtractionService:
                 "at_shelter": rules.at_shelter,
                 "general_notice": rules.general_notice,
                 "told_as_over": rules.told_as_over,
+                "life_threat_stated": rules.life_threat_stated,
+                "life_threat_unclear": rules.life_threat_unclear,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
@@ -439,6 +443,8 @@ class ExtractionService:
             at_shelter=rules.at_shelter,
             general_notice=rules.general_notice,
             told_as_over=rules.told_as_over,
+            life_threat_stated=rules.life_threat_stated,
+            life_threat_unclear=rules.life_threat_unclear,
             asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,

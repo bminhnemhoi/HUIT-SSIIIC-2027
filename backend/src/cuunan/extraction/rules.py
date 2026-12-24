@@ -26,6 +26,7 @@ from cuunan.extraction.closed import (
     someone_still_in_danger,
 )
 from cuunan.extraction.landslide_signs import landslide_signs
+from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_crisis
 from cuunan.extraction.needs import read_needs
 from cuunan.extraction.situation import Shelter, general_notice, read_shelter, without_advice
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
@@ -531,7 +532,7 @@ _DROWNING = re.compile(
 _DROWN_WORDS = r"(?:đuối\s+nước|chết\s+đuối|sặc\s+nước|duoi\s+nuoc|chet\s+duoi|sac\s+nuoc)"
 # Người bị đè (dưới nhà sập, cây đổ): kẹt và có vật sập đổ. Dạng gấp "bi de" cũng là "bị để (lại)": có dấu thì đọc
 # "bị đè", gõ không dấu thì loại "bi de lai/o/vao". "cây đổ đè lên ông tôi" cần người sau "đè lên" ("đỡ đẻ" cùng dạng gấp).
-_PINNED = re.compile(r"\bbị\s+đè\b|\bbi de\b(?! (?:lai|nghi|xuat|cap|bai|y|o|dang|vao|ra)\b)")
+_PINNED = re.compile(r"\bbị\s+đè\b|\bbi de\b(?! (?:lai|nghi|xuat|cap|bai|y|o|dang|vao|ra|doa)\b)")
 _FELL_ON_PERSON = re.compile(rf"\b(do|sap|nga) de (len|trung|vao|ngang) (\w+ )?{_PERSON}\b")
 # "còn kẹt dưới đống đổ nát": bị vùi, không cần nói thêm vì sao nhà sập
 _UNDER_RUBBLE = re.compile(
@@ -1000,6 +1001,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
     ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
     """
+    t = without_past_crisis(t)
     for figure in (BREATHLESS_FOR_FUN, _DROWNING_IN_WORK):
         orig = figure.sub(" qqq ", orig)
     if "qqq" in orig or any(
@@ -1151,7 +1153,7 @@ def _life_danger(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> bool:
 def life_danger(text: str) -> bool:
     """Tin có dấu hiệu nguy hiểm tính mạng theo luật (F05 T022: chạy trước khi xếp sau tin gửi lặp)."""
     findings = analyse(text)
-    return _life_danger(findings.hazards, findings.vulnerable)
+    return findings.life_threat_stated or _life_danger(findings.hazards, findings.vulnerable)
 
 
 def _clauses(orig: str) -> list[str]:
@@ -1251,6 +1253,8 @@ class RuleFindings:
     # ("hôm qua kẹt trên mái, giờ đã an toàn"): vẫn là tin đã an toàn nhưng không tự xếp P3, người trực gọi lại
     partly_safe: bool = False
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help"
+    life_threat_stated: bool = False  # tin nói thẳng có người nguy hiểm tính mạng, sắp chết (life_threat.py)
+    life_threat_unclear: bool = False  # có nhắc nguy hiểm tính mạng, chưa rõ có thật không
     contact_lost: bool = False
     is_reshare: bool = False
     sheltering_upstairs: bool = False  # còn người trú trên gác, lầu, tra trong nhà ngập
@@ -1318,6 +1322,10 @@ def _read_situation(f: RuleFindings, orig: str) -> None:
 def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
     """Đặt ``says_already_safe`` và ``partly_safe`` sau khi mọi dấu hiệu khác đã đọc xong."""
     signals = closing_signals(t_safe)
+    if f.life_threat_stated:
+        # "mẹ em nguy kịch lúc nãy, giờ đã an toàn, nhưng ba em nguy hiểm tính mạng": câu an toàn không che người này
+        f.partly_safe = bool(_SAFE.search(t_safe) or signals)
+        return
     danger = _life_danger(f.hazards, f.vulnerable)
     still_needs = (
         f.asks_for_help
@@ -1379,6 +1387,8 @@ def analyse(text: str) -> RuleFindings:
     # câu hỏi của tổng đài viên "có ai cần cấp cứu không" không phải lời kêu cứu
     t_help = _ASKED.sub(" ", normalize_for_match(_NOT_CUU.sub(" ", orig)))
     f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
+    threat = life_threat(orig)
+    f.life_threat_stated, f.life_threat_unclear = threat == LifeThreat.CO, threat == LifeThreat.CHUA_RO
     t_safe = _safe_text(orig)
     rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
     if rel and not vic:

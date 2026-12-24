@@ -33,7 +33,7 @@ U = round(100 × (0,30·L + 0,20·V + 0,15·W + 0,15·R + 0,10·N + 0,10·I), 1)
 
 | Khóa | Tên | Cách tính |
 |---|---|---|
-| L | nguy hiểm tính mạng | 1,0 nếu có mắc kẹt, cấp cứu y tế hoặc sạt lở; nước dâng: 0,8 khi nước đang lên, 0,5 khi khác; chỉ thiếu nhu yếu phẩm: 0,2; còn lại 0,3 |
+| L | nguy hiểm tính mạng | 1,0 nếu có mắc kẹt, cấp cứu y tế, sạt lở, hoặc tin nói thẳng có người nguy hiểm tính mạng; nước dâng: 0,8 khi nước đang lên, 0,5 khi khác; chỉ thiếu nhu yếu phẩm: 0,2; còn lại 0,3 |
 | V | nhóm dễ tổn thương | 1,0 nếu có trẻ sơ sinh, người nằm liệt hoặc thai phụ; 0,8 nếu có người già, người khuyết tật hoặc bệnh nền; 0,7 nếu có trẻ em; còn lại 0 |
 | W | thời gian chờ | min(số phút từ tin đầu tiên / 360, 1), làm tròn ba chữ số |
 | R | nguy cơ xấu đi | theo xu hướng nước: đang lên 1,0; đứng 0,4; đang rút 0,1; không rõ 0,5 (GĐ1: thay bằng điểm nguy cơ xã của F22) |
@@ -50,7 +50,7 @@ vào `NEED_INFO`, gửi mẫu hỏi vị trí; vị trí cấp xã hay thôn th�
 
 ## 4. Luật
 
-### 4.1 Bảy luật tính mạng (sàn P1)
+### 4.1 Tám luật tính mạng (sàn P1)
 
 Mỗi luật là hàm thuần trên sự vụ nhìn qua các tin chưa báo an toàn. "Đang ở trong nước" = tin nói có nước dâng hoặc mắc
 kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ có bằng chứng vùng ngập và nước chưa rút.
@@ -64,12 +64,14 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 | `R_TINH_MANG_SAT_LO` | Sạt lở và (mắc kẹt hoặc có số người) |
 | `R_TINH_MANG_NGUOI_GIA_NUOC_LEN` | Có người già, nước dâng, xu hướng đang lên |
 | `R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP` | Người báo mất liên lạc, đang ở trong nước, có người khó tự sơ tán |
+| `R_TINH_MANG_NOI_THANG` | Tin nói thẳng có người đang nguy hiểm tính mạng, sắp chết, không sống nổi, kể cả khi không nói vì sao (`life_threat_stated`, `extraction/life_threat.py`) |
 
 ### 4.2 Mã phụ (chỉ để giải thích)
 
 | Mã | Khi nào |
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
+| `R_NGUY_HIEM_CHUA_RO` | Tin có nhắc nguy hiểm tính mạng hay cái chết nhưng chưa rõ có thật hay đang xảy ra không (`life_threat_unclear`): `CHO_NGUOI_DUYET`, không bao giờ tự thành P3. Tên không mang tiền tố `R_TINH_MANG` vì tiền tố đó là căn cứ của P1 |
 | `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
 | `R_DIEM_TRANH_TRU` | Người trong mọi tin còn hiệu lực đang ở điểm tránh trú, nước chưa vào hoặc còn tầng trên (`at_shelter`, `extraction/situation.py`): P3 để lo tiếp tế, P2 nếu có sàn P2 (cần thuốc hay y tế, nước tới gần). Không áp các luật "người yếu trong vùng nước" |
 | `R_THONG_BAO_CHUNG` | Thông báo chung, báo đường, cảnh báo, không nêu người hay nhà nào đang cần giúp (`general_notice`): P3. Không áp các luật "người yếu trong vùng nước" |
@@ -96,6 +98,7 @@ hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 2. hits                                                 → P1
 2b. hits chỉ có khi tính cả giá trị chỉ do mô hình,
     không có căn cứ trong tin (F07 T044)                → CHO_NGUOI_DUYET, abstained, R_CHI_DO_MO_HINH
+2c. có nhắc nguy hiểm tính mạng mà chưa rõ có thật       → CHO_NGUOI_DUYET, abstained, R_NGUY_HIEM_CHUA_RO
 3. mọi tin đều báo đã an toàn, đã xong, đã rút lời nhờ  → P3 (P2 nếu còn cần thuốc, y tế: R_AN_TOAN_CON_THIEU)
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained

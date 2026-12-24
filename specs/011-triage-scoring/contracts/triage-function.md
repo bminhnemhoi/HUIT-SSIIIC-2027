@@ -13,7 +13,7 @@ def criteria(i: Incident, now: datetime) -> dict[str, float]: ...   # khóa L, V
 def actionability(i: Incident) -> float: ...                         # 0–1, không vào U
 def sort_key(i: Incident) -> tuple[int, float]: ...                  # P1, CHO_NGUOI_DUYET, P2, P3; U giảm dần; chưa chấm xếp cuối
 WEIGHTS: dict[str, float]          # tổng bằng 1
-LIFE_RULES: tuple[LifeRule, ...]   # 7 luật, mã bắt đầu R_TINH_MANG_
+LIFE_RULES: tuple[LifeRule, ...]   # 8 luật, mã bắt đầu R_TINH_MANG_
 TRIAGE_MODEL_VERSION = "mcda-v2"
 ```
 
