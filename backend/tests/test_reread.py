@@ -245,7 +245,7 @@ def test_reread_flag_cleared_only_by_human_edit(center, operator, heard):
         "to": before,
         "reason": "đã đọc lại với người gọi [SĐT]",
         "role": "truc_xa",
-        "confirmed": True,
+        "confirmed": "people_count",
     }
 
     # sửa thành giá trị khác: người già nằm trong nhóm, nên cờ tuổi cũng được gỡ
@@ -313,6 +313,20 @@ def test_settled_flags_survive_a_rerun(center, operator, heard):
     center._record_extraction(heard)
     assert statuses(center, heard)["age"] == "confirmed"
     assert statuses(center, heard)["hazard"] == "open"
+
+
+def test_a_confirmed_value_survives_hearing_the_note_again(center, operator, heard):
+    """Người trực xác nhận nguy hiểm; chạy lại tin mà máy nghe ra khác thì giá trị đã xác nhận còn nguyên."""
+    inc = center.incident(center.store.msg_to_incident[heard])
+    center.fields.edit(inc.incident_id, operator, "đã đọc lại", confirmed=["hazard", "age"])
+    assert [(e.payload["field"], e.payload["confirmed"]) for e in edits(center)] == [
+        ("hazards", "hazard"),
+        ("vulnerable", "age"),
+    ]
+    hazards = list(inc.hazards)
+    req = inc.requests[0].model_copy(update={"hazards": [Hazard.KHAC], "vulnerable": []})
+    center.needs_review.replace_report(inc, req, center.now())
+    assert (inc.hazards, inc.vulnerable) == (hazards, [Vulnerable.NGUOI_GIA])
 
 
 def test_confirming_is_not_exported_as_a_correction(center, operator, heard):

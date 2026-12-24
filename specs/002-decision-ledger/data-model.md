@@ -129,7 +129,7 @@ hash      = sha256(canonical).hexdigest()
 | `DSR:CONTACT_REVEALED` (có, F28 T073) | human `chi_huy` | `center.py`, hàm `data_request_contact` | `request_id`; không ghi số | — | — |
 | `DSR:CLOSED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `close_data_request` | `request_id`, `outcome`, `late`; ghi chú chỉ ở kho, đã che số | — | — |
 | `AUDIO_PURGED` (có, F20 T046) | human `quan_tri` | `service/voice.py`, hàm `purge` | `msg_id`, `role`, `audio_sha256_16`, `reason`, `note` (đã che số); không có âm thanh | — | — |
-| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`, `confirmed` (chỉ khi người trực xác nhận một trường có cờ "đọc lại" của F20: `from` bằng `to`, vị trí chỉ ghi mã xã); một bản ghi cho mỗi trường | — | — |
+| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`, `confirmed` (tên cờ, chỉ khi người trực xác nhận một trường có cờ "đọc lại" của F20: `from` bằng `to`, vị trí chỉ ghi mã xã); một bản ghi cho mỗi trường | — | — |
 | `AUTOMATION_STOP`, `AUTOMATION_RESUME` (có, F13 GĐ1) | human `chi_huy` | `service/automation.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_MODE_ON`, `BLIND_MODE_OFF` (có, F13 GĐ1) | human | `service/blind.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_ASSESSMENT` (có, F13 GĐ1) | human | `service/blind.py`, ghi trước khi đề xuất rời máy chủ | `independent` (mức người tự chấm), `role` | — | — |

@@ -3,7 +3,7 @@
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from heapq import heappop, heappush
+from heapq import heapify, heappush
 
 from cuunan.intake.models import IntakeReceipt
 
@@ -53,9 +53,12 @@ class IntakeQueue:
         thường. Không tin nào bị bỏ.
 
         ``voice``: ``True`` chỉ làn tin thoại, ``False`` chỉ làn tin chữ, ``None`` cả hai, tin chữ trước."""
-        due = bool(self.retries) and self.retries[0][0] <= (now or datetime.now(UTC))
-        if due and voice in (None, self.retries[0][2].voice):
-            return heappop(self.retries)[2]
+        at = now or datetime.now(UTC)
+        due = [r for r in self.retries if r[0] <= at and voice in (None, r[2].voice)]
+        if due:  # của đúng làn: một tin thoại chờ nghe lại không được đứng chắn lượt thử của tin chữ
+            self.retries.remove(first := min(due))
+            heapify(self.retries)
+            return first[2]
         if voice is not True and (item := self._pop_text()) is not None:
             return item
         if voice is False or not self.voice:
