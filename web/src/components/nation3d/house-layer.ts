@@ -13,7 +13,7 @@ import { createLandmarkLayer } from "./landmark-layer";
 import { withoutLandmarks, type Landmark } from "./landmarks";
 import { farTreeMaterial, plantTile, treesToDraw, type Grove } from "./far-trees";
 import { createNearLayer } from "./near-layer";
-import { HOUSE_FRAG, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
+import { HOUSE_FRAG, HOUSE_LEAN_FRAG, HOUSE_LEAN_VERT, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
 import { farTowerMaterial, farTowers } from "./towers";
 
 export const NATION_LAYER_ID = "nha-ca-nuoc";
@@ -23,6 +23,8 @@ export const HOUSE_MIN_ZOOM = 12.4;
 const AHEAD = 0.9;
 const MAX_TILES = 64;
 const MAX_HOUSES = 320_000;
+/** Ô cách mắt quá mức này (m) thì vẽ nhà bằng khối gọn. */
+const LEAN_M = 1500;
 const KEEP_TILES = 100;
 const LOADING = 8;
 /** Một ô mới hiện dần trong chừng này giây. */
@@ -34,7 +36,7 @@ const TINT_Z = 16;
 /** Chỉ lấy màu mái cho những ô gần tâm nhất, để không tốn lượt tải ảnh. */
 const TINT_TILES = 14;
 
-type Tile = { key: string; x: number; y: number; n: number; order: Uint32Array | null; house: Mesh | null; shadow: Mesh | null; data: HouseTile | null; towers: Mesh | null; paintTowers: (() => void) | null; tint: "none" | "loading" | "done"; seen: number; top: number; ready: boolean; born: number; trees: Mesh | null; grove: Grove | "none" | "loading" | "empty" };
+type Tile = { key: string; x: number; y: number; n: number; order: Uint32Array | null; house: Mesh | null; lean: Mesh | null; shadow: Mesh | null; data: HouseTile | null; towers: Mesh | null; paintTowers: (() => void) | null; tint: "none" | "loading" | "done"; seen: number; top: number; ready: boolean; born: number; trees: Mesh | null; grove: Grove | "none" | "loading" | "empty" };
 
 export type NationLayer = CustomLayerInterface & {
   stats: () => { tiles: number; houses: number; loading: number; calls: number; triangles: number; trees: number; near: ReturnType<ReturnType<typeof createNearLayer>["stats"]> | null };
@@ -69,6 +71,14 @@ function template() {
   return { position: new BufferAttribute(new Float32Array(p), 3), normal: new BufferAttribute(new Float32Array(n), 3), part: new BufferAttribute(new Float32Array(part), 1) };
 }
 
+/** Khối gọn cho ô xa và cho bóng đổ: tám góc tường, hai đầu nóc, mọi mặt dùng chung đỉnh. */
+function leanTemplate() {
+  const h = 0.5;
+  const at = [-h, -h, 0, h, -h, 0, h, h, 0, -h, h, 0, -h, -h, 1, h, -h, 1, h, h, 1, -h, h, 1, -h, 0, 2, h, 0, 2];
+  const index = [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 5, 6, 9, 7, 4, 8, 4, 5, 9, 4, 9, 8, 6, 7, 8, 6, 8, 9];
+  return { position: new BufferAttribute(new Float32Array(at), 3), index: new BufferAttribute(new Uint16Array(index), 1) };
+}
+
 /** Màu mái minh họa khi chưa có ảnh: ngói, tôn xanh xám, tôn sáng, tôn đỏ, xi măng. */
 const ROOFS = [[150, 88, 66], [118, 132, 146], [184, 184, 178], [142, 74, 62], [150, 144, 134]];
 
@@ -92,6 +102,7 @@ export function createNationLayer(
   camera.matrixAutoUpdate = false;
   const scene = new Scene();
   const tpl = template();
+  const lean = leanTemplate();
   const eye4 = new Vector4();
   const m = new Matrix4();
   const frustum = new Frustum();
@@ -126,7 +137,8 @@ export function createNationLayer(
   const towerMat = farTowerMaterial(u);
   const houseMat = new ShaderMaterial({ vertexShader: HOUSE_VERT, fragmentShader: HOUSE_FRAG, uniforms: u, side: DoubleSide });
   // Ghi độ sâu và chỉ nhận phần gần hơn hẳn: hai bóng chồng nhau không đậm gấp đôi.
-  const shadowMat = new ShaderMaterial({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
+  const leanMat = new ShaderMaterial({ vertexShader: HOUSE_LEAN_VERT, fragmentShader: HOUSE_LEAN_FRAG, uniforms: u, side: DoubleSide, defines: { LEAN: 1 } });
+  const shadowMat = new ShaderMaterial({ defines: { LEAN: 1 }, vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
 
   const pixels = async (blob: Blob) => {
     const bmp = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
@@ -180,18 +192,24 @@ export function createNationLayer(
     g.setAttribute("aSize", new InstancedBufferAttribute(size, 4));
     g.setAttribute("aTint", new InstancedBufferAttribute(tint, 4, true));
     g.instanceCount = h.n;
+    const slim = new InstancedBufferGeometry();
+    slim.setAttribute("position", lean.position);
+    slim.setIndex(lean.index);
+    for (const k of ["aPos", "aSize", "aTint"]) slim.setAttribute(k, g.getAttribute(k));
+    slim.instanceCount = h.n;
     t.data = h;
     t.order = order;
     t.n = h.n;
     t.house = new Mesh(g, houseMat);
-    t.shadow = new Mesh(g, shadowMat);
+    t.lean = new Mesh(slim, leanMat);
+    t.shadow = new Mesh(slim, shadowMat);
     t.shadow.renderOrder = 1;
     const high = farTowers(pos, size, tint);
     if (high) {
       t.towers = new Mesh(high.geometry, towerMat);
       t.paintTowers = high.paint;
     }
-    for (const x of [t.house, t.shadow, ...(t.towers ? [t.towers] : [])]) {
+    for (const x of [t.house, t.lean, t.shadow, ...(t.towers ? [t.towers] : [])]) {
       x.frustumCulled = false;
       x.matrixAutoUpdate = false;
       x.visible = false;
@@ -269,8 +287,9 @@ export function createNationLayer(
   };
 
   const drop = (t: Tile) => {
-    if (t.house && t.shadow) scene.remove(t.house, t.shadow);
+    if (t.house && t.lean && t.shadow) scene.remove(t.house, t.lean, t.shadow);
     t.house?.geometry.dispose();
+    t.lean?.geometry.dispose();
     if (t.towers) scene.remove(t.towers);
     t.towers?.geometry.dispose();
     if (t.trees) scene.remove(t.trees);
@@ -296,7 +315,7 @@ export function createNationLayer(
       if (!t) {
         stop({ x, y });
         if (loading >= LOADING) continue;
-        t = { key, x, y, n: 0, order: null, house: null, shadow: null, data: null, towers: null, paintTowers: null, tint: "none", seen: 0, top: 0, ready: false, born: 0, trees: null, grove: "none" };
+        t = { key, x, y, n: 0, order: null, house: null, lean: null, shadow: null, data: null, towers: null, paintTowers: null, tint: "none", seen: 0, top: 0, ready: false, born: 0, trees: null, grove: "none" };
         tiles.set(key, t);
         loading++;
         const me = t;
@@ -359,7 +378,7 @@ export function createNationLayer(
         }
         // Biên dịch ở nền ngay lúc mở trang, để lần đầu nhà và cây hiện ra không khựng hình.
         const warm = new Scene();
-        for (const mat of [houseMat, shadowMat, towerMat, treeMat]) if (mat) warm.add(new Mesh(primer(new BufferGeometry(), mat !== treeMat), mat));
+        for (const mat of [houseMat, leanMat, shadowMat, towerMat, treeMat]) if (mat) warm.add(new Mesh(primer(new BufferGeometry(), mat === houseMat || mat === towerMat), mat));
         void renderer.compileAsync(warm, new Camera());
       } catch (e) {
         renderer = null;
@@ -371,7 +390,7 @@ export function createNationLayer(
       tick++;
       const list = wanted();
       for (const t of tiles.values()) {
-        if (t.house && t.shadow) t.house.visible = t.shadow.visible = false;
+        if (t.house && t.lean && t.shadow) t.house.visible = t.lean.visible = t.shadow.visible = false;
         if (t.towers) t.towers.visible = false;
         if (t.trees) t.trees.visible = false;
       }
@@ -407,7 +426,7 @@ export function createNationLayer(
         ball.center.set(x, y, t.top / 2);
         ball.radius = 1900 + t.top / 2;
         if (!frustum.intersectsSphere(ball)) continue;
-        for (const mesh of [t.house, t.shadow, t.towers, t.trees]) {
+        for (const mesh of [t.house, t.lean, t.shadow, t.towers, t.trees]) {
           if (!mesh) continue;
           mesh.matrix.makeScale(k, k, 1).setPosition(x, y, 0);
           mesh.matrixWorldNeedsUpdate = true;
@@ -415,9 +434,11 @@ export function createNationLayer(
         const apart = Math.max(Math.hypot(x - u.uEye.value.x, y - u.uEye.value.y, u.uEye.value.z - t.top) - 1700, 1);
         const shown = u.uGrow.value > 0;
         if (now - t.born < BORN_S * 1000) growing = true;
-        if (t.house && t.shadow) {
-          (t.house.geometry as InstancedBufferGeometry).instanceCount = Math.ceil(t.n * Math.min(Math.max(ALL_HOUSES_M / apart, 0.3), 1));
-          t.house.visible = shown;
+        if (t.house && t.lean && t.shadow) {
+          const far = apart > LEAN_M;
+          (t.house.geometry as InstancedBufferGeometry).instanceCount = (t.lean.geometry as InstancedBufferGeometry).instanceCount = Math.ceil(t.n * Math.min(Math.max(ALL_HOUSES_M / apart, 0.3), 1));
+          t.house.visible = shown && !far;
+          t.lean.visible = shown && far;
           if (t.towers) t.towers.visible = shown;
           t.shadow.visible = shown && !opt.lite && z > 13.4 && Math.hypot(x - u.uEye.value.x, y - u.uEye.value.y) < 7000;
         }
@@ -457,6 +478,7 @@ export function createNationLayer(
       marks = null;
       treeMat?.dispose();
       towerMat.dispose();
+      leanMat.dispose();
       houseMat.dispose();
       shadowMat.dispose();
       renderer?.dispose();
