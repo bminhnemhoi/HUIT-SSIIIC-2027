@@ -155,7 +155,7 @@ class TelegramTeamChannel:
             return DeliveryResult(delivered=False, simulated=False, error="khong_o_che_do_ONLINE")
         people = [ref for ref, link in self._links.items() if link.team_id == card.team_id]
         text = card_message(card)
-        if self._is_drill():
+        if self._is_drill() and not card.drill:  # thẻ lập trước khi có cờ ``drill``
             text = f"{DRILL_VI}\n{text}"
         delivered, error = False, None if people else "chua_lien_ket"
         for chat_id in people:

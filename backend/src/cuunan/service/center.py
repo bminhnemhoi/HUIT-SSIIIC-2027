@@ -5792,6 +5792,7 @@ class CommandCenter:
                 approved_at,
                 support=[s for s in plan.support_assignments if s.incident_id == assignment.incident_id],
                 has_contact=self._has_phone(self.incident(assignment.incident_id)),
+                drill=self.rehearsal_mode,
             )
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
