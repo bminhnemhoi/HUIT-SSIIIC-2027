@@ -36,7 +36,9 @@ from eval.run_summary import build_summary, machine_info  # noqa: E402
 CASES = ROOT / "eval" / "cases"
 MANIFEST = CASES / "manifest.yaml"
 # Tệp ca có provider và bộ chấm riêng, không đi qua pipeline tiếp nhận
-OTHER_PIPELINES = frozenset({"viet-lai-bao-cao.yaml", "ly-do.yaml", "gop-trung.yaml"})
+OTHER_PIPELINES = frozenset(
+    {"viet-lai-bao-cao.yaml", "ly-do.yaml", "gop-trung.yaml", "dien-giai-dieu-dong.yaml"}
+)
 
 
 def default_files() -> list[Path]:

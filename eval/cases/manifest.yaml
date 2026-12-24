@@ -27,6 +27,11 @@
   owner: F09
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/dedup-pairs.yaml"
+- file: dien-giai-dieu-dong.yaml
+  role: phat-trien
+  owner: F14
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/dispatch-explain.yaml"
 - file: chen-lenh.yaml
   role: giu-rieng
   owner: F18

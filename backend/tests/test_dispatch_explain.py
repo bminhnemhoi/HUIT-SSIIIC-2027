@@ -8,13 +8,16 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import threading
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
+import yaml
 
 from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.dispatch.explain import (
@@ -34,6 +37,8 @@ from tests.fakes.grid_router import GridRouter
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1
 from tests.test_dispatch import _inc
 from tests.test_routes_api import _road_only
+
+EVAL = Path(__file__).resolve().parents[2] / "eval"
 
 
 # ------------------------------------------------------------------ đồ gá
@@ -630,3 +635,59 @@ def test_a_failure_while_explaining_never_stops_the_proposal(center, commander, 
     view = center.propose_dispatch(commander)
     assert view["assignments"]
     assert view["explanation"] is None
+
+
+# ------------------------------------------------------------------ T031: bộ ca eval/cases/dien-giai-dieu-dong.yaml
+def _eval(name: str):
+    path = EVAL / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"eval_{name}", path)
+    assert spec is not None
+    assert spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _eval_cases() -> dict[str, dict]:
+    rows = yaml.safe_load((EVAL / "cases" / "dien-giai-dieu-dong.yaml").read_text(encoding="utf-8"))
+    return {row["description"].split(":")[0]: row["vars"] for row in rows}
+
+
+def test_eval_cases_pass_and_include_a_fabricated_team():
+    cases = _eval_cases()
+    assert len(cases) >= 5
+    assert "doi-9" in cases["bia-doi"]["reply"]["text_vi"]
+    run, grade = _eval("provider_dispatch_explain"), _eval("grade_dispatch_explain")
+    for name, case in cases.items():
+        ok, fails = grade.grade_explanation(run.run_explanation_case(case), case)
+        assert ok, f"{name}: {fails}"
+
+
+@pytest.mark.parametrize(
+    ("change", "fault"),
+    [
+        ({"text_vi": "Đội xuồng Ô Loan đi sự vụ P1."}, "đội không có trong phương án"),
+        ({"cited_ids": ["doi-9"]}, "mã ngoài phương án"),
+        ({"text_vi": "Gọi 0900000123."}, "số điện thoại"),
+        ({"assignments_after": []}, "đổi lệnh"),
+        ({"source": "live"}, "nhãn nguồn"),
+        ({"text_vi": "Máy đề xuất 1 lệnh."}, "thiếu"),
+    ],
+)
+def test_eval_grader_catches_bad_explanations(change, fault):
+    """Bộ chấm phải biết trượt, nếu không thì "ca đạt" không nói lên điều gì."""
+    case = _eval_cases()["bia-doi"]
+    result = _eval("provider_dispatch_explain").run_explanation_case(case) | change
+    ok, fails = _eval("grade_dispatch_explain").grade_explanation(result, case)
+    assert not ok
+    assert any(fault in f for f in fails), fails
+
+
+def test_eval_runs_the_model_path(monkeypatch):
+    """Cột mô hình của ``eval/dispatch-explain.yaml`` thật sự hỏi mô hình, không chấm lại câu theo mẫu."""
+    run = _eval("provider_dispatch_explain")
+    writer = Writer("", cloud=False)
+    monkeypatch.setattr(run, "make_text_writer", lambda _settings: writer)
+    result = run.run_explanation_case(_eval_cases()["mot-lenh-p1"], provider="ollama")
+    assert len(writer.calls) == 1
+    assert (result["source"], result["reason"]) == ("rules", "schema")
