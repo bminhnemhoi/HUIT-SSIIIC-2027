@@ -212,3 +212,28 @@ def test_own_update_after_the_reply_still_joins(center):
 )
 def test_only_names_a_place(text, want):
     assert only_names_a_place(text, ("Xã Hòa Thịnh", "Tỉnh Đắk Lắk")) is want
+
+
+# ---- người trực gộp tay sự vụ có vị trí vào sự vụ đang chờ hỏi vị trí (24/12/2026)
+
+
+@pytest.mark.parametrize("reply", ["thon 3", "thôn Mỹ Điền có 3 người kẹt"])
+def test_manual_merge_brings_a_place_to_an_incident_waiting_for_one(center, operator, reply):
+    """Sự vụ giữ lại vừa có vị trí thì phải rời NEED_INFO như khi người dân bổ sung (F08 FR-010): kẹt ở đó thì P1 không bao
+    giờ được đề xuất đội."""
+    located = center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    waiting = center.ingest(reply, Channel.SMS, phone=PHONE)
+    kept = center.incident(waiting.incident_id)
+    assert kept.state == S.NEED_INFO
+
+    center.merge_incidents(waiting.incident_id, located.incident_id, "Đã gọi lại: cùng một nhà", operator)
+
+    assert kept.location.commune_code == "22276"
+    assert kept.state == S.TRIAGED
+    assert kept.triage.category == "P1"
+    moves = [
+        e.action.removeprefix("STATE:")
+        for e in center.ledger
+        if e.incident_id == waiting.incident_id and e.action.startswith("STATE:")
+    ]
+    assert "NEED_INFO->NORMALISED" in moves

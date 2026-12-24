@@ -4301,6 +4301,11 @@ class CommandCenter:
                 },
                 at=now,
             )
+            if kept.state == S.NEED_INFO and _needs_place(kept.location) is None:
+                # vị trí tới từ sự vụ bị gộp: rời NEED_INFO như khi ghim, kẻo sự vụ P1 không bao giờ được đề xuất đội
+                self._walk(
+                    kept, [S.NORMALISED, S.CLUSTERED, S.UNCONFIRMED], actor, "có vị trí từ sự vụ đã gộp"
+                )
             self._retriage(kept)
             self._emit(absorbed)
             return {
