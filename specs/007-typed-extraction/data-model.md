@@ -79,6 +79,14 @@ nêu "trẻ sơ sinh" cho 76/77 tin S1 và 120/120 tin S3, trong khi nhãn có 5
 bộ từ căn cứ đánh dấu 67 và 106 lần, không lần nào trúng nhãn đúng; 4 lần sai ở mỗi kịch bản còn lọt. Bộ từ được chỉnh trên
 chính hai kịch bản này nên con số lạc quan.
 
+Cập nhật 24/12 (Claude, Minh chưa rà), cho F18 T062: số người cũng cần căn cứ. Luật không đếm được ai và tin không có con số
+nào đếm người (số nhà, số thôn, tuổi, giờ, mét không tính; "vợ chồng", "mẹ con" thì tính) thì số do mô hình nói ra được đánh dấu
+`people_count:<n>`. Số 1 không đánh dấu vì người gửi tự nhắn đã là một người. Sự vụ không có luật tính mạng thì chờ người duyệt
+với mã `R_CHI_DO_MO_HINH` và số đó không vào điểm U. Sự vụ đã là P1 thì mức và U không đổi, lý do chỉ thêm câu nhắc hỏi lại số
+người khi gọi. Người trực sửa số người thì hết chờ. "Trẻ sơ sinh" và "nước đang lên" chỉ do mô hình nêu trên tin không có luật
+tính mạng vẫn chỉ được đánh dấu như trước, chưa chuyển cho người. Chưa đo lại với mô hình thật: mới kiểm bằng mô hình giả
+(`backend/tests/test_extraction_service.py`).
+
 ## 6. Bản ghi bộ đệm (mới về định dạng; tệp đã có)
 
 Khóa: sha256 hex của `provider|model|PROMPT_VERSION|fingerprint|text` (thêm `fingerprint` ở T007). Giá trị: `{"model": str,

@@ -73,7 +73,8 @@ cờ `--warm-cache` hiện không cần (và không có tác dụng, T047).
 | Digest | `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`, Ollama 0.40.21 |
 | Ngày làm nóng, máy | 11/12/2026, laptop demo (Vai E, PR #62, gộp ở `1914888`) |
 | Số mục trong tệp | 77 (77 lời gọi `live`, 0 lỗi, tổng 2 phút 17 giây) [Đã đo: PR #62] |
-| Thời gian một tin `live` [Đã đo: …] | (điền ở T020) |
+| Thời gian một tin `live` | 4.912 ms (tin của AC-F07-09) và 1.255 ms (tin có dấu), gửi qua form ngày 11/12/2026, cùng mô hình [Đã đo: `eval/results/2026-12-11-mo-hinh-cuc-bo.md`, bản mã `1914888`]. Khi làm nóng bộ đệm: 2 phút 17 giây cho 77 tin, trung bình khoảng 1,8 giây một tin (tính từ hàng trên) |
+| Bàn trực trong lúc mô hình trả lời | Hàng đợi trả lời chậm nhất 10 ms và 3 ms trong lúc hai tin đang xử lý [Đã đo: cùng tệp]. Đây là phép đo gián tiếp qua API, không phải bấm giờ trên màn hình. Tệp không ghi máy nào đã chạy, nên T020 chờ Vai E xác nhận đó là laptop demo hoặc chạy lại |
 
 **Phương án đã cân nhắc**: làm nóng bằng mô hình đám mây: vi phạm điều kiện chỉ dùng mô hình cục bộ cho demo OFFLINE và
 không trung thực về mô hình chạy trực tiếp.
@@ -147,3 +148,54 @@ phát lại cùng lúc với tin trực tiếp. Kiểm thử T039 phải đo lu�
 đặt, phần tách khóa làm cùng chủ F03.
 
 **Phương án đã cân nhắc**: hàng đợi nền cho trích xuất: đổi thứ tự sự kiện của supervisor, để F03 quyết.
+
+## R-09. Tin gõ không dấu, viết tắt, dính chữ và cảnh nguy hiểm kể theo cách lạ (25/12/2026, Claude, Minh chưa rà)
+
+**Vấn đề**: P1 không được mất chỉ vì người dân gõ không dấu hoặc viết tắt. Khi đo thì thấy lỗi lớn hơn: nhiều cảnh nguy hiểm
+kể đủ dấu cũng thành P3, vì luật chỉ biết "mắc kẹt", "bị đè", "bị cuốn".
+
+**Quyết định**:
+
+1. `extraction/casual_typing.py`: trước khi dò luật, chữ tắt được viết lại và chữ dính được tách bằng một bộ từ đóng ("cuuvoi",
+   "nuoclen"). Cụm có lời kêu cứu mà không tách được theo đúng một cách thì người trực đọc (`R_KEU_CUU`). Tin lưu, địa chỉ
+   và bộ gộp trùng vẫn dùng nguyên văn.
+2. `extraction/scenes.py`: ba cảnh thành P1 kể cả khi không có từ "kẹt" hay "cuốn trôi": ghe lật có người bám, người bị cột,
+   tường, cây đè, người bị nước đưa về cống, đập, chân cầu.
+3. Lưới cuối (`half_told`): tin kể ghe chìm, vật nặng đổ, đất vùi hay nước cuốn **và** có người ở đó, mà không cảnh nào khớp, thì
+   sang người trực với mã `R_NGUY_HIEM_CHUA_RO`. Lưới này không tự dựng P1 và không bao giờ hạ P1.
+4. `eval/robustness.py` phát lại một kịch bản theo bốn cách gõ, liệt kê từng P1 đổi mức, thoát mã 1 nếu có P1 rơi xuống P2, P3 chỉ vì
+   cách gõ. Công cụ từ chối tập giữ riêng.
+
+**Lý do**: danh sách cách nói không bao giờ đủ. Mỗi lượt tin mới viết đều lộ thêm câu lọt, nên câu lạ cần một chỗ đến là người trực,
+như đã làm với "nguy hiểm tính mạng" (F11 R-15).
+
+**Số đo** (chỉ quy tắc, OFFLINE; "trước" là `b1923219`, "sau" là `7f9bdbf9`; tập phát triển và hiệu chuẩn, nhãn chưa rà, dùng để tìm
+lỗi, không dùng làm kết quả):
+
+`python eval/robustness.py --scenario <mã>`:
+
+| Kịch bản | Cách gõ | Tin thật sự đổi | P1 mất trước | P1 mất sau |
+|---|---|---|---|---|
+| S1 | bỏ dấu; teencode; cả hai | 57; 56; 57 trên 77 | 0; 0; 0 | 0; 0; 0 |
+| S1 | tên xã cũ | 1 trên 77 | không đo được | không đo được |
+| S3 | bỏ dấu; teencode; cả hai | 92; 89; 92 trên 120 | 1; 0; 1 (S3-0076) | 0; 0; 0 |
+| S3 | tên xã cũ | 0 trên 120 | không đo được | không đo được |
+
+`cuunan-replay`, cả hai lần: S1 recall P1 1,0, precision P1 0,667, đúng mức 0,675; S3 1,0, 0,761, 0,725. Không đổi.
+
+`python eval/priority_levels.py` (120 tin của F11, không dùng để chỉnh luật ở đây): đúng mức 95/120 cả hai lần. P1 đúng 27 rồi 28 trên
+30, P1 rơi xuống P3 từ 1 còn 0, thêm một P1 và một P2 sang người trực.
+
+`python eval/robustness.py --cases eval/cases/chiu-loi-go.yaml` (115 tin viết trước khi sửa luật, **sau đó dùng để sửa** nên số sau là
+lạc quan): P1 đúng 13/53 thành 53/53 khi viết đủ dấu, 12/53 thành 53/53 khi bỏ dấu; đúng mức 67/115 thành 109/115.
+
+**Số gần với thực tế hơn**: 24 tin viết sau khi lưới cuối đã có và chấm ngay lần đầu, chưa sửa gì (bản mã `9386f232`). Trong 12 tin
+nguy hiểm, 5 tin ra P1, 1 tin sang người trực, **6 tin vẫn rơi xuống P2, P3**; bản `b1923219` bỏ sót 9 trên 12. 12 tin vô hại đều đúng.
+Sáu câu đó nay đã được đọc (`backend/tests/test_scenes_half_told.py`), nhưng câu lạ kế tiếp vẫn có thể lọt.
+
+**Giới hạn**: tin và nhãn do một mô hình viết, không phải tin thật. Cách nói quá xa ("nón trôi mà không thấy người" có trong lưới, còn nhiều câu
+khác thì không) vẫn có thể thành P3. "Dép em rớt xuống kênh" vẫn thành P1 do một luật có từ trước. Tin dài 4.000 ký tự viết lặp cố ý
+các từ nặng mất 37 đến 75 ms, tùy tải máy, nên có thể vượt mức 50 ms của AC-F06-03; tin 4.000 ký tự của chính kiểm thử đó mất 24 đến 46 ms.
+
+**Phương án đã cân nhắc**: cho mô hình ngôn ngữ đọc lại các tin P3 (không chạy được khi tắt mô hình, và mô hình không được quyết mức);
+chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ đầy tin vô hại, người trực bỏ sót tin thật).
