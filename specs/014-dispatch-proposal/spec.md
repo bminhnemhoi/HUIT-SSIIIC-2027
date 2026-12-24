@@ -376,7 +376,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 | AG3 | Giao đội và tin "đã giao đội" chỉ xảy ra sau điểm dừng chờ duyệt và qua luật POL-004, POL-002 | AC-F14-02, AC-F14-11 |
 | AG4 | Điều động không đổi mức ưu tiên của sự vụ; độ tin cậy không hạ bậc P1 | AC-F14-08 |
 | AG5 | Mọi chuyển trạng thái của điều động đi qua máy trạng thái; không gán thẳng | AC-F14-02, AC-F14-19 |
-| AG6 | Phương án chỉ chứa mã sự vụ và mã đội; lời diễn giải gửi ra mô hình đám mây không chứa dữ liệu cá nhân | AC-F14-17 |
+| AG6 | Phương án chỉ chứa mã sự vụ, mã đội và lời diễn giải không có định danh; lời nhắc gửi ra mô hình đám mây không chứa dữ liệu cá nhân | AC-F14-17 |
 | AG7 | Bộ giải và thời gian di chuyển chạy cục bộ ở OFFLINE; nhãn nguồn hiển thị | AC-F14-12, AC-F14-16, AC-F14-18 |
 | AG8 | Thời gian tới nơi ghi "ước tính"; nguồn thời gian di chuyển ghi đúng; ngưỡng chưa đo có [Mục tiêu] | AC-F14-01, AC-F14-12 |
 
@@ -420,6 +420,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 | Số người, nhóm dễ tổn thương (người già, trẻ sơ sinh, người bệnh) | Có; tình trạng sức khỏe là dữ liệu nhạy cảm | Kho sự vụ | Bàn trực, người chỉ huy, đội được giao | Không; lời diễn giải gửi mô hình đám mây (GĐ1) chỉ dùng nhãn nhóm, không dùng tên |
 | Số liên lạc của người báo | Có | Kho dữ liệu cá nhân, tham chiếu bằng `contact_ref` | Bàn trực và đội được giao (F15) | Không; phương án điều động không chứa trường này |
 | Mã sự vụ, mã đội, thời gian tới nơi | Không | Phương án, nhật ký | Mọi người dùng có vai trò | Không |
+| Lời diễn giải của phương án (tên xã, số người, mức của vài sự vụ) | Có (thông tin của một vụ việc, không có tên hay số liên lạc) | Kho phương án; không vào nhật ký | Người xem được phương án | Không; lời nhắc gửi mô hình chỉ có mã, mức, số người, phút và lý do |
 | Mã người yêu cầu và người duyệt | Có (định danh cán bộ) | Nhật ký | Người chỉ huy, quản trị viên | Không |
 | Vị trí căn cứ đội | Không (dữ liệu tổng hợp ở GĐ0) | Dữ liệu tham chiếu | Mọi người dùng có vai trò | Không |
 
@@ -430,7 +431,8 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **SC-001**: Trong mọi ca kiểm thử thiếu đội, gồm ca có từ hai đến năm P2 nằm gần đội hơn, số P1 được giao
   bằng số P1 tối đa giao được khi chỉ xét riêng các P1; 0 ca P2 chiếm chỗ P1 [Mục tiêu].
 - **SC-002**: Phương án cho 10 sự vụ và 4 đội ra trong ≤ 10 giây; cho 200 sự vụ và 50 đội ra trong ≤ 10 giây ở
-  GĐ1 [Mục tiêu].
+  GĐ1 [Mục tiêu]. Đo ngày 24/12/2026: chưa đạt ở 200 sự vụ, 50 đội, trung vị 11,03 giây cho cả lệnh đề xuất, 22,59 giây khi
+  có P1 chờ người xem lại [Đã đo: `plan.md` mục "Số đo thời gian giải", T043].
 - **SC-003**: 0 lệnh giao đội được thực thi khi chưa có người vai trò `chi_huy` duyệt, qua toàn bộ kiểm thử và
   một lần phát lại kịch bản S1 có đề xuất [Mục tiêu].
 - **SC-004**: 0 lệnh được đề xuất cho sự vụ ngoài vùng hoạt động hoặc cách căn cứ đội quá 80 km [Mục tiêu].
@@ -518,7 +520,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 
 ## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
-Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
+Chỉ các dòng ghi "cập nhật 22/12", "23/12", "24/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
@@ -538,8 +540,8 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F14-14 | Đạt | `backend/tests/test_dispatch_skills.py::test_deep_water_needs_boat`, `backend/tests/test_dispatch_skills.py::test_landslide_needs_landslide_skill`, `backend/tests/test_dispatch_skills.py::test_newborn_prefers_first_aid_team`, `backend/tests/test_dispatch_skills.py::test_no_skilled_team_means_lack_of_skill`, `backend/tests/test_dispatch_skills.py::test_center_uses_the_approved_table_and_logs_its_version`; bảng `data/reference/dispatch_skills.json` Vai A duyệt 19/12/2026 nên bộ giải dùng (`backend/tests/test_dispatch_skills.py::test_shipped_table_is_approved_and_uses_known_skills`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F14-15 | Đạt | `backend/tests/test_dispatch_skills.py::test_large_household_split_across_teams`, `backend/tests/test_dispatch_split.py` | T023, T027 |
 | AC-F14-16 | Một phần | `backend/tests/test_dispatch_matrix.py::test_road_table_used_and_versioned`; `backend/tests/test_dispatch_matrix.py::test_missing_point_falls_back_to_estimate` (cập nhật 23/12, Claude, Minh chưa rà) | T028: chưa có bảng thời gian theo đường của S1 |
-| AC-F14-17 | Chưa | — | T030, T031, T032, T034 |
-| AC-F14-18 | Chưa | — | T030, T033 |
+| AC-F14-17 | Một phần | `backend/tests/test_dispatch_explain.py::test_explanation_cannot_change_assignments`; `backend/tests/test_dispatch_explain.py::test_center_keeps_the_orders_when_the_model_reply_is_broken`; `eval/cases/dien-giai-dieu-dong.yaml#bia-doi` (cập nhật 24/12, Claude, Minh chưa rà) | T034: bàn trực chưa hiện lời và nhãn nguồn |
+| AC-F14-18 | Đạt | `backend/tests/test_dispatch_explain.py::test_offline_uses_rules_template`; `backend/tests/test_dispatch_explain.py::test_slow_or_failing_model_falls_back_to_the_template` (cập nhật 24/12, Claude, Minh chưa rà) | — |
 | AC-F14-19 | Một phần | `backend/tests/test_escalation.py::test_commander_escalates_and_returns_the_incident_to_the_commune_queue`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` (cập nhật 23/12, Claude, Minh chưa rà) | T040: màn điều động đã có mã (`e711de4`), chưa có kiểm thử trình duyệt |
 | AC-F14-20 | Một phần | `backend/tests/test_dispatch_handover.py::test_handover_card_never_auto_calls` (cập nhật 23/12, Claude, Minh chưa rà) | T038: duyệt bảng nơi chuyển; T040: thẻ đã có mã (`e711de4`), chưa có kiểm thử trình duyệt |
 
@@ -562,7 +564,7 @@ Ghi chú đối chiếu (đọc mã và kiểm thử ở commit f79e2cc; không 
   (`backend/src/cuunan/dispatch/solver.py:94`). Nhãn của S1 có sự vụ 25, 40, 47 và 60 người
   (`data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl`), còn đội lớn nhất chở 20 người
   (`data/reference/teams.json`).
-- AC-F14-13 đến AC-F14-15, AC-F14-17 đến AC-F14-20 "Chưa": chưa có mã. Bộ giải chưa truyền kỹ năng cho đội và
+- AC-F14-13 đến AC-F14-15, AC-F14-17 đến AC-F14-20 "Chưa" (ở f79e2cc): chưa có mã. Bộ giải chưa truyền kỹ năng cho đội và
   việc (`backend/src/cuunan/dispatch/solver.py:87-104`). Bảng chuyển trạng thái chỉ cho `ESCALATED` sang
   `ASSIGNED` (`backend/src/cuunan/domain/state_machine.py:32`).
 - Sự vụ ở `ESCALATED` thoát khỏi cảnh báo quá hạn: `p1_overdue` bỏ qua `ESCALATED`

@@ -48,7 +48,7 @@ GĐ1 thêm:
 
 **Loại dự án (Project Type)**: ứng dụng web: backend `backend/src/cuunan/` + bàn trực `web/`
 
-**Mục tiêu hiệu năng (Performance Goals)**: phương án cho 10 sự vụ và 4 đội ≤ 10 giây `[Mục tiêu]`; 200 sự vụ và 50 đội ≤ 10 giây ở GĐ1 `[Mục tiêu]`; cảnh báo thiếu đội tới bàn trực ≤ 2 giây sau khi lập phương án `[Mục tiêu]`
+**Mục tiêu hiệu năng (Performance Goals)**: phương án cho 10 sự vụ và 4 đội ≤ 10 giây `[Mục tiêu]`; 200 sự vụ và 50 đội ≤ 10 giây ở GĐ1 `[Mục tiêu]`, đo ngày 24/12/2026 thì chưa đạt (mục "Số đo thời gian giải"); cảnh báo thiếu đội tới bàn trực ≤ 2 giây sau khi lập phương án `[Mục tiêu]`
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7) và không gửi dữ liệu cá nhân ra ngoài (AG6); ngoài ra:
 - bộ giải và bảng thời gian chạy cục bộ;
@@ -62,6 +62,32 @@ GĐ1 thêm:
 - 8 đội tổng hợp ở `data/reference/teams.json` (ca nô 6–12 chỗ, đường bộ 4–20 chỗ);
 - một tỉnh hoạt động (Đắk Lắk);
 - GĐ1 đo ở 200 sự vụ, 50 đội tổng hợp.
+
+### Số đo thời gian giải (T043)
+
+Đo ngày 24/12/2026 trên máy phát triển (Intel Core i5-12450HX, RAM 15,7 GB, Windows 11, cắm điện, chế độ nguồn Balanced),
+mã của bộ giải ở commit `0ca3fd60`. Lệnh, chạy trong `backend/`:
+`CUUNAN_PERF_RUNS=5 pytest -s tests/test_dispatch_perf.py -k solver` (rồi `-k thuong`, và `-k xem-lai` với 3 cảnh). Dữ liệu tổng
+hợp sinh bằng hạt cố định, có bảng kỹ năng đã duyệt, thời gian di chuyển ước lượng, không hỏi mô hình. Máy đang chạy việc
+khác trong lúc đo (cột cuối, tính từ bộ đếm CPU của Windows trừ phần của tiến trình đo), nên đây không phải số của máy rảnh.
+
+| Đo gì, 200 sự vụ và 50 đội | Số cảnh | Trung vị | Lâu nhất | Quá 10 giây | CPU việc khác dùng |
+|---|---|---|---|---|---|
+| Riêng bộ giải | 5 | 10,14 s | 13,09 s | 3/5 | 31% |
+| Cả lệnh "Đề xuất phương án" | 5 | 11,03 s | 19,40 s | 4/5 | 42% |
+| Như trên, có 5 P1 chờ người xem lại (giải hai lần) | 3 | 22,59 s | 25,96 s | 3/3 | 53% |
+
+- **SC-002 chưa đạt ở 200 sự vụ, 50 đội.** Số đo dao động nhiều: một lượt khác cùng ngày, CPU việc khác dùng 30% đến 34%, mất
+  14,71 đến 33,06 s cho riêng bộ giải trên ba cảnh đầu. Chưa rõ nguyên nhân (có thể là xung nhịp hay lõi tiết kiệm điện).
+- Ở cỡ gần buổi diễn thì nhanh: 60 sự vụ, 15 đội mất 0,40 s cho cả lệnh đề xuất, 0,74 s khi có P1 chờ người xem lại (một cảnh,
+  cỡ mặc định của kiểm thử).
+- Trong lúc giải, `propose_dispatch` giữ khóa kho, nên ở cỡ 200 và 50 tin mới phải chờ ngần ấy thời gian.
+- Thời gian nằm ở VROOM: mỗi phương án giải tới ba lần (nới ưu tiên kỹ năng), mỗi lần hai bậc, `exploration_level=5`. Lời diễn
+  giải (T032) mất dưới 10 mili giây.
+- Thử đổi `exploration_level` mà không sửa mã, trên ba cảnh đầu: mức 1 mất 4,66 đến 6,73 s, vẫn giao đội cho mọi P1 (61, 68,
+  56), số P2 được giao là 81, 66, 86. Mức 5, đo ngay sau đó trên hai cảnh đầu, giao 83 và 68 P2, mất 26,72 và 28,32 s.
+  Đổi mức là đổi cách tính lệnh nên cần Vai A quyết; mã vẫn giữ mức 5.
+- Chưa đo trên laptop demo.
 
 ### Mã hiện có liên quan
 
@@ -102,7 +128,7 @@ không vào `backend/` hay `web/`, nên `tools/check_licenses.py` không đổi 
 | CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | POL-004 kiểm trước khi tiếp tục đồ thị (`center.py:655-664`) và cho từng sự vụ (`center.py:686-699`); gửi lặp bị chặn bằng trạng thái kế hoạch (`center.py:653-654`) và bỏ qua sự vụ không còn `PROPOSED` (`center.py:683-684`); khóa bằng `backend/tests/test_dispatch_approval.py::test_plan_decided_twice_assigns_once` (T016). Lưu bền điểm dừng thuộc F03 |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | `STATE:*` ghi đúng một bản ghi mỗi chuyển (kiểm thử hiện có chỉ phủ chặng tiếp nhận: `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition`); `PLAN:DE_XUAT`, `PLAN:DA_DUYET` ghi một lần mỗi quyết định, khóa bằng `backend/tests/test_dispatch_approval.py::test_plan_decided_twice_assigns_once` (T016); T013 thêm lý do chưa có đội vào `PLAN:DE_XUAT`; T020 ghi bản đề xuất và bản đã sửa, kiểm bằng `backend/tests/test_dispatch_edit.py::test_commander_swaps_team_then_approves` |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Bộ giải chạy cục bộ: `backend/tests/test_api.py::test_health_and_meta` (chế độ OFFLINE). Nhãn "ma trận tính sẵn" sai sự thật (`dispatch-view.tsx:192`) T017 sửa ở GĐ0; nguồn thời gian ghi trong phương án: `backend/tests/test_dispatch_approval.py::test_plan_records_estimated_travel_time_source`. Ngưỡng 10 giây, 80 km, 2 giây đều có [Mục tiêu] |
-| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Phương án chỉ chứa mã sự vụ và mã đội (`backend/src/cuunan/domain/models.py:251-280`); GĐ0 không gọi ra ngoài; GĐ1 lời nhắc diễn giải qua che dữ liệu và POL-003 (T033), kiểm bằng `backend/tests/test_dispatch_explain.py::test_cloud_prompt_has_no_pii` |
+| CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Phương án chứa mã sự vụ, mã đội và lời diễn giải (tên xã, số người, không có định danh); nhật ký không ghi lời diễn giải. Lời nhắc gửi mô hình chỉ có mã, mức, số người, phút, lý do và qua POL-003 (T033, `backend/src/cuunan/dispatch/explain.py`), kiểm bằng `backend/tests/test_dispatch_explain.py::test_cloud_prompt_has_no_pii` |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` không đổi; công cụ dựng bảng thời gian GĐ1 chạy ngoài sản phẩm, giấy phép ghi ở `data/reference/travel_time/README.md` (T028, T045) |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Tên, mô tả và thuật ngữ trong spec, plan, tasks là của đội; khai báo dùng AI ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T041 GĐ0, T045 GĐ1) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Ma trận 20 kịch bản trong `specs/014-dispatch-proposal/tasks.md`; mọi việc cài đặt đứng sau kiểm thử đỏ; tính năng dùng LLM ở GĐ1 có ca promptfoo `eval/cases/dien-giai-dieu-dong.yaml` (T031) |

@@ -79,14 +79,16 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
 
     | Hành động | `obj` |
     |---|---|
-    | `PLAN:DE_XUAT`, `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | `DispatchPlan.model_dump(mode="json", exclude={"status", "approver_id"})`, tức `plan_id`, `solver`, `solver_version`, `objective`, `closures_snapshot`, `assignments`, `unassigned`, `created_at` |
+    | `PLAN:DE_XUAT`, `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | `DispatchPlan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"})`, tức `plan_id`, `solver`, `solver_version`, `objective`, `closures_snapshot`, `assignments`, `unassigned`, `created_at` |
     | `PRIORITY_OVERRIDE` | `TriageDecision` bị ghi đè, dạng `model_dump(mode="json")` |
     | `EXPORT` (GĐ1) | `{"from_seq", "to_seq", "head"}` |
     | Các hành động khác, kể cả `TRIAGE` | không bắt buộc |
 
   - Bản ghi đề xuất và bản ghi duyệt của cùng một kế hoạch PHẢI có cùng `inputs_hash`.
 - **Lý do**: trường này chứng minh thứ được duyệt chính là thứ đã được đề xuất. Vì vậy nó phải bỏ ra các
-  trường thay đổi lúc duyệt (`status`, `approver_id`).
+  trường thay đổi lúc duyệt (`status`, `approver_id`). Lời diễn giải (`explanation`, F14 T032, thêm 24/12/2026) cũng bỏ
+  ra: nó không phải đầu vào của quyết định và có thể được thay sau khi bản đề xuất đã ghi. Phương án lưu trước khi có
+  trường này vì vậy giữ nguyên băm.
 - **Phương án đã cân nhắc**:
   - Băm toàn bộ `DispatchPlan`: bản đề xuất và bản duyệt sẽ khác băm vì `status` đổi.
   - Lưu nguyên kế hoạch trong nhật ký: phình nhật ký, và kế hoạch đã có trong kho.

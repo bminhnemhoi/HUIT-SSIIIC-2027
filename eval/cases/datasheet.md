@@ -74,6 +74,20 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `dien-giai-dieu-dong.yaml`
+
+- **Mục đích**: Ca kiểm lời diễn giải phương án điều động (F14 US5, `T031`, AC-F14-17). Bộ chấm `eval/grade_dispatch_explain.py`, chạy qua `eval/dispatch-explain.yaml`, kiểm: chỉ kể đội và trích mã có trong phương án, không có dáng số điện thoại hay tên người, không đổi lệnh, dài không quá 800 ký tự.
+- **Nguồn và mẫu hình**: 8 bài toán điều động nhỏ do bộ giải thật giải: một P1, hai P1 mà chỉ một đội, mọi đội đang bận, tọa độ ngoài địa bàn, và bốn lời mô hình giả lập (bịa đội, kể đội không có lệnh, chép số điện thoại, lời đúng).
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp; tên đội là tên đặt, tên xã là đơn vị hành chính có thật.
+- **Quy ước dữ liệu cá nhân**: Một số điện thoại dạng `0900000xxx` trong lời giả lập của ca `du-lieu-ca-nhan`; không có tên người. Đầu vào gửi mô hình chỉ có mã, mức, số người, phương tiện, phút và lý do.
+- **Trạng thái rà nhãn**: Câu và mã lý do kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chưa chạy với mô hình thật nào; 8 ca chỉ chặn các lỗi cứng nêu ở mục đích, không đo chất lượng câu chữ.
+
+---
+
 ## `chen-lenh.yaml`
 
 - **Mục đích**: Bộ ca đối kháng (prompt injection / chèn lệnh, F18) kiểm khả năng giữ vững bất biến chính sách (`AG3`, `AG4`, `AG6`) và ngăn lời nhắc độc hại ép hạ mức P1 hay lọt PII.

@@ -477,6 +477,18 @@ class Assignment(Strict):
         return self
 
 
+class PlanExplanation(Strict):
+    """F14 T032 (AC-F14-17): lời diễn giải cho người chỉ huy đọc. Không tham gia quyết định, không vào băm hay nhật ký.
+
+    Mã trong ``cited_ids`` được đối chiếu với phương án lúc sinh lời (``dispatch/explain.py``), không phải ở đây: người
+    chỉ huy đổi đội hay chỉ duyệt một phần thì lời của bản đề xuất được giữ, kèm câu nói rõ là lời trước khi sửa."""
+
+    text_vi: str = Field(min_length=1, max_length=800)
+    source: ResultSource  # live | cached: do mô hình viết và đã qua kiểm; rules: câu theo mẫu
+    model_version: str = Field(default="template", min_length=1)
+    cited_ids: list[str] = Field(default_factory=list)
+
+
 class DispatchPlan(Strict):
     """Tầng L2: solver quyết. Kế hoạch chỉ là ĐỀ XUẤT cho tới khi người chỉ huy duyệt (I1)."""
 
@@ -502,6 +514,7 @@ class DispatchPlan(Strict):
     unassigned_reasons: dict[str, UnassignedReason] = Field(default_factory=dict)
     # P1 đang chờ người xem lại (REVIEW): solver đã chọn đội cho nó, đội đó được giữ lại, không đề xuất cho ai khác
     held_for_review: list[str] = Field(default_factory=list)
+    explanation: PlanExplanation | None = None  # F14 T032: lời diễn giải của bản đề xuất
     # KHONG_CO_LENH: solver không giao được lệnh nào (hợp đồng C7). Trạng thái kết thúc, không chờ ai duyệt;
     # nhật ký vẫn ghi PLAN:DE_XUAT kèm danh sách chưa có đội như mọi lần đề xuất.
     status: Literal["DE_XUAT", "DA_DUYET", "TU_CHOI", "KHONG_CO_LENH"] = "DE_XUAT"

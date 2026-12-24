@@ -361,6 +361,32 @@ def test_names_masked_only_in_external_payload():
     assert not has_person_name(mask_for_external("Nguyễn Văn An dang bi mac ket o thon 3"))
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "chi Nguyen thi hoa",  # họ viết hoa, đệm và tên viết thường
+        "anh Nguyễn văn tuấn",
+        "bà Trần Thị bích Ngọc",
+        "bà Nguyễn Thị Lan Anh Thư",  # năm chữ sau danh xưng
+        "Nguyễn Thị Mỹ Lan Hương",
+        "chị H'Hoa Niê",  # tên người Ê Đê
+        "chị H’hoa",
+    ],
+)
+def test_a_recognised_name_is_masked_to_its_last_word(name):
+    """Nhận ra tên mà chỉ che một nửa thì phần còn lại vẫn ra nước ngoài, và luật không còn dấu hiệu nào để chặn."""
+    from cuunan.nlp.normalize import mask_for_external
+
+    assert mask_for_external(f"cứu {name} kẹt ở thôn 3") == "cứu [TÊN] kẹt ở thôn 3"
+
+
+def test_a_message_in_capitals_keeps_its_place_after_a_full_name():
+    """Tin viết hoa cả câu: chữ hoa không còn là dấu hiệu của tên, nên không che lan thêm sau họ tên đủ."""
+    from cuunan.nlp.normalize import mask_for_external
+
+    assert mask_for_external("NGUYỄN VĂN AN KẸT Ở THÔN 3") == "[TÊN] Ở THÔN 3"
+
+
 # --- F06 T026 (AC-F06-17): hợp đồng NormalizedText và validator.
 def test_normalized_text_contract_validators():
     from pydantic import ValidationError

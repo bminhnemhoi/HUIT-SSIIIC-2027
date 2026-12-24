@@ -617,7 +617,7 @@ trống kế tiếp: **POL-025**.
 | AC-F18-13 | Đạt | `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_edge_model_cannot_reject_even_without_life_rule` | — |
 | AC-F18-14 | Đạt | `backend/tests/policy/test_context.py::test_store_context_beats_caller_claim` | — |
 | AC-F18-15 | Đạt | `backend/tests/policy/test_policy_trace.py::test_allowed_actions_carry_policy_trace` | — |
-| AC-F18-16 | Đạt | `backend/tests/policy/test_pol_003_cloud_pii.py::test_landline_o_for_zero_and_names_blocked` | Gộp mẫu số dùng chung, không đổi hành vi: T038 (Vai C) |
+| AC-F18-16 | Đạt | `backend/tests/policy/test_pol_003_cloud_pii.py::test_landline_o_for_zero_and_names_blocked`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` | — |
 | AC-F18-17 | Đạt | `backend/tests/test_extraction_service.py::test_cloud_suffixed_local_model_treated_as_cloud` | — |
 | AC-F18-18 | Đạt | `backend/tests/policy/test_policy_version.py::test_rules_change_requires_version_bump`; `backend/tests/policy/test_policy_doc.py::test_every_running_rule_has_a_table_row_and_a_registry_entry` | — |
 | AC-F18-19 | Một phần | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander` (máy chủ: hàng chờ, chỉ chạy sau khi chỉ huy duyệt, hủy khi từ chối, có bản ghi) | Bảng "Chờ người có thẩm quyền" trên giao diện: T042, T045 (Vai D) |

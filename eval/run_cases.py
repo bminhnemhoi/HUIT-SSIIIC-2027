@@ -37,7 +37,9 @@ from eval.run_summary import build_summary, machine_info  # noqa: E402
 CASES = ROOT / "eval" / "cases"
 MANIFEST = CASES / "manifest.yaml"
 # Tệp ca có provider và bộ chấm riêng, không đi qua pipeline tiếp nhận
-OTHER_PIPELINES = frozenset({"viet-lai-bao-cao.yaml", "ly-do.yaml", "gop-trung.yaml"})
+OTHER_PIPELINES = frozenset(
+    {"viet-lai-bao-cao.yaml", "ly-do.yaml", "gop-trung.yaml", "dien-giai-dieu-dong.yaml"}
+)
 # Tập giữ riêng chỉ được đo khi có người duyệt (eval/PROTOCOL.md mục 2): phải nêu đích danh tệp, không chạy theo mặc định
 HELD_OUT_PREFIX = "giu-rieng-"
 
