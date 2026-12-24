@@ -13,7 +13,8 @@ uv run cuunan-replay [--scenario <mã>] [--limit N] [--provider none|ollama|…]
 - `--speed X` (F04 T048, thêm 17/12): phát theo nhịp kịch bản ở tốc độ `X` (> 0, ví dụ 600) bằng luồng phát của
   diễn tập, chờ phát hết rồi chấm. Dùng để đo AC-F04-25 khi mô hình chạy trực tiếp chậm hơn nhịp tin.
 - Mã thoát: `0` khi không có lỗi tiêm; `1` khi có ít nhất một lỗi tiêm (`replay_errors` khác rỗng); `2` khi không
-  thấy kịch bản. Sau T014: lời từ chối kho đã dùng không xảy ra vì mỗi lần chạy lệnh là một trung tâm mới.
+  thấy kịch bản, hoặc khi tập giữ riêng khác hay chưa có trong sổ `eval/FROZEN.md` (T033: dừng trước khi phát, không in số
+  nào). Sau T014: lời từ chối kho đã dùng không xảy ra vì mỗi lần chạy lệnh là một trung tâm mới.
 - `--warm-cache` (F07 T047): bắt buộc có `--provider` khác `none` (mã thoát `2`); sau khi phát, còn tin nào không có kết quả của
   mô hình thì báo số tin và mã thoát `1`, để biết bộ đệm cho demo offline chưa đủ.
 
@@ -50,6 +51,8 @@ Khóa GĐ1 đã có (PR #115, chưa gộp; F24 đọc được):
   để chấm.
 - `true_downgraded_as_suspect`: `{count, msg_ids}`, ca thật xếp thấp hơn nhãn (nhãn P1 mà không P1; nhãn P2 mà P3)
   trong khi tin là chia sẻ lại, báo đã an toàn, hoặc sự vụ có độ tin cậy dưới 0,25. Mục tiêu 0 là `[Mục tiêu]`.
+- `frozen_hash_ok` (T033, thêm 24/12): `true` khi tập giữ riêng khớp sổ đóng băng, `null` với tập khác. Hàm chấm ném
+  `FrozenMismatchError` khi lệch, nên không bao giờ có bảng chỉ số với giá trị `false`.
 - `unlabeled_msg_ids`, `not_injected_msg_ids`: mã tin kịch bản thiếu nhãn; mã có trong tin hay nhãn mà không được
   tiêm (kể cả do `--limit`).
 - `replay_lag` (chỉ khi có `--speed`, thêm 17/12): `{speed, max_lag_s, late_count, late_threshold_s}`. `max_lag_s` là
