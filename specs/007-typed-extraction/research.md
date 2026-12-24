@@ -249,3 +249,24 @@ Quy tắc vẫn đưa 17 trên 80 tin vô hại lên P1. Điểm nghi không ph�
 **Phương án đã cân nhắc**: để người đọc thứ hai soát cả tin P2 (thêm 30 trên 106 tin của S1, S3 vào hàng chờ, quá nhiều); cho nó nâng thẳng lên P1 (trái bất biến 2); dùng mô hình
 ngôn ngữ (cần máy khỏe hoặc mạng, chậm, khó lặp lại đúng kết quả). Ý tưởng hai người đọc độc lập, bất đồng thì chuyển người, lấy từ cách đọc phim X-quang tuyến vú hai người và từ
 "học cách từ chối" trong phân loại; ở đây một bên là luật đọc được, một bên là thống kê.
+
+## R-11. Đếm người kể theo quan hệ (T054, 25/12/2026)
+
+**Vì sao**: bộ đề xuất đội giữ chỗ trên xuồng theo số người; chưa rõ thì giữ một chỗ. Quy tắc cũ chỉ đọc "N người", nên "8 sinh viên trên
+gác" hay "3 mẹ con" đều thành chưa rõ.
+
+**Quyết định**: đọc số đứng trước nhóm quan hệ ("mẹ con", "ông bà", "vợ chồng", "chị em") và "đứa", "sinh viên"; cộng nhóm nối bằng "với", "và",
+"cùng" khi nhóm sau cũng nói số. "4 người với bé 9 tháng" giữ là 4, vì có thể đã tính bé. "Nhà có 2 cháu nhỏ" để trống, vì chưa nói mấy
+người lớn: một con số thiếu mà trông như đủ thì hại hơn chữ "chưa rõ". Chữ số viết không dấu mà có nghĩa khác ("bon", "sau", "nam") không
+được nhận.
+
+**Số đo trên các bộ dùng để viết luật** (không phải số giữ riêng), tin có nhãn số người:
+
+| Bộ | Đúng, trước → sau | Để trống | Đọc thiếu | Đọc thừa | F1 trường số người |
+|---|---|---|---|---|---|
+| S1 (64 tin) | 39 → 45 | 25 → 17 | 0 → 2 | 0 → 0 | 0,757 → 0,811 |
+| S3 (99 tin) | 56 → 72 | 42 → 27 | 1 → 0 | 0 → 0 | 0,718 → 0,842 |
+| S5 (18 tin) | 10 → 16 | 8 → 2 | 0 → 0 | 0 → 0 | 0,714 → 0,941 |
+
+Hai tin đọc thiếu ở S1 là cùng một nhà: "hai ông bà" được đếm, người em trai ở cùng nhà kể ở câu sau thì không. Không sự vụ nào của ba bộ đổi
+mức ưu tiên.

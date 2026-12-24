@@ -221,6 +221,9 @@ giảm khi tin không dấu hoặc teencode.
 4. **AC-F07-24** — **Given** người đọc thứ hai được bật và một tin mà quy tắc xếp P3, **When** người đọc thứ hai nghi có người đang
    nguy, **Then** tin sang "Cần người xem" với mã `R_NGUOI_DOC_THU_HAI` và lý do tiếng Việt; tin đã là P1, P2 hay "Cần người
    xem" giữ nguyên mọi trường của quyết định; mặc định tắt, không gọi mạng, cùng một tin luôn cho cùng một điểm.
+5. **AC-F07-25** — **Given** tin kể số người theo quan hệ ("2 mẹ con", "hai ông bà", "8 đứa") hoặc cộng nhiều nhóm có nói số ("3 người
+   và 1 em bé"), không dùng mô hình ngôn ngữ, **When** đọc tin, **Then** số người là tổng người gửi nói; tin chỉ nhắc một phần
+   ("nhà có 2 cháu nhỏ") hoặc không nói số thì số người để trống; phần kể lại người đã tính ("trong đó có") không cộng thêm.
 
 ---
 
@@ -331,6 +334,8 @@ treo bàn trực, mô hình tự thêm nhóm dễ tổn thương không có tron
   ngày; dấu hiệu chưa đủ rõ thì chuyển người trực, không xếp P3 (AC-F07-23).
 - **FR-018**: Bộ soát thống kê ("người đọc thứ hai"), khi được bật, CHỈ ĐƯỢC chuyển tin P3 sang người trực; KHÔNG ĐƯỢC đặt hay hạ
   mức nào, và mặc định tắt (AC-F07-24).
+- **FR-019**: Bộ quy tắc PHẢI đọc được số người kể theo quan hệ hoặc cộng nhiều nhóm; KHÔNG ĐƯỢC báo một phần như thể là tổng: chưa đủ
+  căn cứ thì để trống (AC-F07-25).
 
 ### Thực thể chính (Key Entities)
 
@@ -505,3 +510,4 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |
 | AC-F07-23 | Đạt | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level`, `::test_where_somebody_lies_is_not_read_as_a_past_year` (25/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết; chưa thử với tin thật |
 | AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A quyết có bật ở Chung kết không |
+| AC-F07-25 | Đạt | `backend/tests/test_headcount.py::test_people_are_counted_as_said`, `::test_a_count_nobody_gave_stays_unknown` (25/12, Claude, Minh chưa rà) | Tin kể thêm người ở câu khác ("thằng em ở nhà") vẫn chỉ đếm nhóm có nói số |
