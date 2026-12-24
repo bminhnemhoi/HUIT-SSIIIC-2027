@@ -219,6 +219,17 @@ def test_channel_recovers(center, clock, commander):
     assert _card(center, iid).channel_delivered is True
 
 
+def test_the_p1_watch_does_not_wait_for_a_channel_that_has_its_own_sender(center, commander):
+    """Kênh thật có luồng gửi riêng. Tác vụ định kỳ canh P1 quá hạn không được gọi mạng: kênh treo thì cảnh báo trễ theo."""
+    channel = SimulatedTeamChannel()
+    center.use_team_channel(channel)
+    iid, _ = _assigned(center, commander)
+    center.tick()
+    assert channel.tries == 0
+    assert center.deliver_cards() == 1  # luồng gửi của kênh
+    assert _card(center, iid).channel_delivered is True
+
+
 @dataclass
 class _Broken:
     simulated: bool = False

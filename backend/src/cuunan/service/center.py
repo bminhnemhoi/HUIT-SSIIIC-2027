@@ -6458,7 +6458,8 @@ class CommandCenter:
         # F32: gửi tin điểm danh đang chờ, chạy câu trả lời giả tới giờ, đóng đợt quá hạn. Ngoài khóa: câu trả lời giả đi
         # qua cổng tiếp nhận như tin thật, và cổng không được chạy khi bên gọi còn giữ khóa kho.
         self.checkin.tick(self.now())
-        self.deliver_cards()  # F15 T024: thử lại các thẻ kênh của đội chưa nhận
+        if not self._cards_have_a_sender:  # kênh thật chờ mạng ở luồng riêng, không làm trễ lượt canh P1 sau
+            self.deliver_cards()  # F15 T024: thử lại các thẻ kênh của đội chưa nhận
         return alerts
 
     # ------------------------------------------------------------------ truy vấn
