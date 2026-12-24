@@ -54,6 +54,13 @@ spec là [Mục tiêu] cho tới khi đo.
   khối đó chưa xong thì cả User Story 1 chuyển sang GĐ1 và buổi demo nói F22 là "kế hoạch Chung kết" (Vai A quyết,
   xem "Giả định").
 
+### Phiên 2026-12-24 (Claude ghi, Minh chưa rà)
+
+- H: Câu ví dụ cũ của AC-F22-15 có "ngập tới ngực". Bộ quy tắc nay hiểu câu đó là nước đang lên, nên R là 1,0 chứ không phải
+  0,8. Sửa mã hay sửa ví dụ? → Đ: sửa ví dụ. Theo FR-010, R là giá trị lớn hơn, nên 1,0 mới đúng. Câu ví dụ nay chỉ nói "nhà bị
+  ngập", không nói nước lên hay xuống (R theo xu hướng nước là 0,5), và điểm xã 0,8 nâng R lên 0,8. Ca "ngập tới ngực" vẫn
+  được kiểm riêng: điểm xã không kéo R xuống.
+
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
 Bốn story. Cả bốn thuộc GĐ1: Vai A cắt story 1 khỏi demo 12/12 (research.md R-01). Ví dụ dùng 11 xã của kịch bản S1 (lũ Đông Đắk Lắk
@@ -149,7 +156,7 @@ bằng chứng và số hành động đề xuất; chạy bộ phát lại S1 v
    0,1 và sự vụ được chấm lại, **Then** sự vụ vẫn là P1 với cùng luật tính mạng; chỉ R và U đổi.
 4. **AC-F22-14** — **Given** điểm của xã tăng từ 0,1 lên 0,9, **When** chấm lại sự vụ trong xã, **Then** độ tin cậy
    C, các thành phần của C và danh sách bằng chứng của sự vụ không đổi; lớp nguy cơ không sinh bằng chứng nào.
-5. **AC-F22-15** — **Given** tin không dấu "nha bi ngap toi nguc, o xa Hoa Thinh, huyen Tay Hoa, Phu Yen, co 4
+5. **AC-F22-15** — **Given** tin không dấu "nha bi ngap, o xa Hoa Thinh, huyen Tay Hoa, Phu Yen, co 4
    nguoi, chua ai toi" và cùng nội dung viết có dấu, xã Hòa Thịnh có điểm 0,8, **When** tiếp nhận và chấm, **Then** cả hai
    tin được gán Xã Hòa Thịnh (mã 22276) theo tên mới, có R = 0,8 và U bằng nhau.
 6. **AC-F22-16** — **Given** lớp đã tính có khoảng hiệu lực từ 18:00 ngày 19/11/2025 tới 06:00 ngày 21/11/2025 và
@@ -437,7 +444,7 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 | AC-F22-12 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_drop_never_lowers_p1` | — |
 | AC-F22-13 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_worsening_is_max_of_trend_and_commune_score`, `backend/tests/test_commune_risk.py::test_rising_water_keeps_its_own_r`; chênh U không quá 15 vì trọng số R là 0,15: `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion` | — |
 | AC-F22-14 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_never_touches_credibility_or_evidence` | — |
-| AC-F22-15 | Một phần | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): cùng xã, cùng R, cùng U: `backend/tests/test_commune_risk.py::test_field_text_without_diacritics_gets_same_boost`; riêng R là 1,0 chứ không phải 0,8, vì "ngập tới ngực" nay được hiểu là nước đang lên | T017 |
+| AC-F22-15 | Đạt | Cập nhật 24/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_field_text_without_diacritics_gets_same_boost` | — |
 | AC-F22-16 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_expired_snapshot_falls_back_to_water_trend` | — |
 | AC-F22-17 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_boost_never_lets_p2_outrank_p1`, nhờ phần chia tầng P1 của F14 | — |
 | AC-F22-18 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_triage_ledger_records_risk_source`, `backend/tests/test_commune_risk.py::test_risk_can_lift_p3_to_p2_with_reason` | — |

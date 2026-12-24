@@ -29,6 +29,7 @@ from cuunan.service import CommandCenter
 from cuunan.triage.commune_risk import count_open, score_for
 from cuunan.triage.scoring import WEIGHTS, triage
 from tests.conftest import TZ, Clock
+from tests.durable_tools import durable, kill
 from tests.intake_helpers import deliver
 from tests.test_dispatch import _inc as _ranked
 from tests.test_triage import _inc as _bare_incident
@@ -669,45 +670,108 @@ def test_no_data_commune_scores_by_water_trend(settings, computed_layer):
     assert (row.payload["r_source"], row.payload["commune_score"]) == ("chua_co_du_lieu", None)
 
 
-def test_risk_change_triggers_no_action(settings, computed_layer):
-    on = _center(settings, commune_risk_in_triage=True)
-    off = _center(settings)
-    for c in (on, off):
-        c.ingest(RECEDING, Channel.ZALO, phone="0900000365")
-    actions = lambda c: sorted(e.action for e in c.ledger if e.action != "RISK_SNAPSHOT_LOADED")  # noqa: E731
-    assert actions(on) == actions(off)  # cùng các bản ghi; chỉ số trong TRIAGE khác
-    assert len(on.store.outbox) == len(off.store.outbox)
-    assert on.store.plans == off.store.plans == {}
+def _side_effects(c: CommandCenter) -> dict[str, object]:
+    """Mọi thứ một hành động của máy có thể để lại: đề nghị chờ duyệt, phương án, thẻ, tin gửi đi, cảnh báo."""
+    st = c.store
+    return {
+        "de_nghi": sorted(p.action.action for p in st.pending.values()),
+        "phuong_an": len(st.plans),
+        "the": len(st.cards),
+        "tin_gui": sorted(m.template_id for m in st.outbox),
+        "canh_bao": len(st.alerts_sent),
+        "diem_danh": len(st.checkin_rounds),
+        "bao_cao": len(st.reports),
+        "nhat_ky": sorted(e.action for e in c.ledger),
+    }
+
+
+def test_risk_change_triggers_no_action(settings, tmp_path):
+    """AC-F22-02: lớp mới đưa điểm xã từ thấp lên cao. Nạp lớp không chấm lại ca nào; tin sau của ca đó làm R và mức đổi,
+    còn dấu vết của mọi hành động thì giống hệt lần chạy mà điểm xã không tăng."""
+    clock = Clock()
+
+    def run(name: str, p_after: float) -> tuple[list[dict[str, object]], list[Priority], list[float]]:
+        def layer(version: str, p: float) -> Path:
+            body = _computed(version=version)
+            body["entries"][0]["p"] = p
+            return _write(tmp_path / f"{name}.json", body)
+
+        s = durable(
+            settings.model_copy(update={"state_dir": tmp_path / name, "commune_risk_in_triage": True})
+        )
+        effects, levels, r = [], [], []
+
+        def note(c: CommandCenter, incident_id: str) -> None:
+            triage_now = c.incident(incident_id).triage
+            effects.append(_side_effects(c))
+            levels.append(triage_now.category)
+            r.append(triage_now.criteria["R"])
+
+        s = s.model_copy(update={"commune_risk_file": layer("v1", 0.05)})
+        c = CommandCenter(s, use_configured_client=False, clock=clock)
+        iid = c.ingest(RECEDING, Channel.ZALO, phone="0900000365").incident_id
+        note(c, iid)
+        kill(c)
+        layer("v2", p_after)
+        c = CommandCenter(s, use_configured_client=False, clock=clock)
+        c.tick()
+        note(c, iid)
+        again = c.ingest(RECEDING + ", nha co 1 em be", Channel.ZALO, phone="0900000365")
+        assert again.incident_id == iid
+        note(c, iid)
+        kill(c)
+        return effects, levels, r
+
+    flat, flat_levels, flat_r = run("thap", 0.05)
+    risen, risen_levels, risen_r = run("cao", 0.9)
+    assert risen == flat
+    assert flat[1]["nhat_ky"].count("TRIAGE") == flat[0]["nhat_ky"].count("TRIAGE")  # nạp lớp không chấm lại
+    assert risen_r[1] == flat_r[1] == 0.1
+    assert (flat_r[2], risen_r[2]) == (0.1, 1.0)
+    assert (flat_levels[2], risen_levels[2]) == (
+        Priority.P3,
+        Priority.P2,
+    )  # đổi mức mà vẫn không sinh hành động
 
 
 @pytest.mark.parametrize(
-    ("bare", "marked", "r_source"),
+    ("bare", "marked", "r_source", "r"),
     [
-        # Câu của AC-F22-15. "Ngập tới ngực" nay được hiểu là nước đang lên, R đã là 1,0 nên điểm xã không cần nâng
-        (
+        (  # câu của AC-F22-15: tin không nói nước lên hay xuống
+            "nha bi ngap, o xa Hoa Thinh, huyen Tay Hoa, Phu Yen, co 4 nguoi, chua ai toi",
+            "nhà bị ngập, ở xã Hòa Thịnh, huyện Tây Hòa, Phú Yên, có 4 người, chưa ai tới",
+            "diem_xa",
+            0.8,
+        ),
+        (  # "ngập tới ngực" được hiểu là nước đang lên: R đã là 1,0 nên điểm xã không kéo xuống 0,8
             "nha bi ngap toi nguc, o xa Hoa Thinh, huyen Tay Hoa, Phu Yen, co 4 nguoi, chua ai toi",
             "nhà bị ngập tới ngực, ở xã Hòa Thịnh, huyện Tây Hòa, Phú Yên, có 4 người, chưa ai tới",
             "xu_huong_nuoc",
+            1.0,
         ),
         (
             RECEDING,
             "nhà ở xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước đang rút rồi, cần mang gạo và nước uống cho 3 người",
             "diem_xa",
+            0.8,
         ),
     ],
-    ids=["nuoc-dang-len", "nuoc-dang-rut"],
+    ids=["khong-noi-xu-huong", "nuoc-dang-len", "nuoc-dang-rut"],
 )
-def test_field_text_without_diacritics_gets_same_boost(settings, computed_layer, bare, marked, r_source):
+def test_field_text_without_diacritics_gets_same_boost(settings, computed_layer, bare, marked, r_source, r):
     """AC-F22-15: tin không dấu viết tên cũ ra cùng xã, cùng R và cùng U với tin có dấu."""
+    layer = _computed()
+    layer["entries"][0]["p"] = 0.4  # một ca đang mở: 0,4 × 1,0 × (1 + 1) = 0,8
+    _write(computed_layer, layer)
     seen = []
     for text in (bare, marked):
         c = _center(settings, commune_risk_in_triage=True)
         inc = c.incident(c.ingest(text, Channel.ZALO, phone="0900000366").incident_id)
         [row] = [e for e in c.ledger if e.action == "TRIAGE"]
-        assert row.payload["r_source"] == r_source
+        assert (row.payload["r_source"], row.payload["commune_score"]) == (r_source, 0.8)
         seen.append((inc.location.commune_code, inc.triage.criteria["R"], inc.triage.urgency))
     assert seen[0] == seen[1]
-    assert seen[0][:2] == ("22276", 1.0)
+    assert seen[0][:2] == ("22276", r)
 
 
 def test_risk_boost_never_lets_p2_outrank_p1():
