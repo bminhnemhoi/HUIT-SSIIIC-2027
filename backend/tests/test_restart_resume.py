@@ -45,6 +45,7 @@ from tests.test_api import CHI_HUY, TRUC
 from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1, RESHARE
 from tests.test_image_intake import AC_F21_04, jpeg_b64
 from tests.test_replay import _write_scenario
+from tests.test_team_buttons import _assigned
 
 S1 = "S1-dong-dak-lak-2025-11"
 SCENE = VisionFields(
@@ -637,6 +638,24 @@ def test_ticket_of_an_unfinished_message_is_known_right_after_a_restart(start):
     before = center.ticket_status(receipt.ticket_code)
     center = start()
     assert center.ticket_status(receipt.ticket_code) == before
+
+
+def test_a_revoked_card_is_still_announced_after_a_restart(start, commander, team_lead):
+    """Đội đang giữ thẻ, thẻ bị thu hồi rồi máy tắt trước lượt gửi: mở lại vẫn báo THU HỒI, đúng một lần."""
+    center = start()
+    iid, team = _assigned(center, commander)
+    [card] = center.store.cards.values()
+    assert card.channel_version == 1  # đội đã nhận thẻ
+    center.team_update(team, iid, "nhan", team_lead)
+    center.team_channel.available = False  # type: ignore[union-attr]
+    center.team_update(team, iid, "khong_tiep_can", team_lead, "nước chảy xiết")
+    center.deliver_cards()
+    center = start()
+    center.deliver_cards()
+    assert [(m.kind, m.card_id) for m in center.team_channel.sent] == [("thu_hoi", card.card_id)]  # type: ignore[union-attr]
+    center = start()
+    center.deliver_cards()
+    assert not center.team_channel.sent  # type: ignore[union-attr]
 
 
 def test_household_links_survive_restart(start):

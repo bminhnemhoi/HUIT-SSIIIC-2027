@@ -1034,7 +1034,12 @@ class CommandCenter:
             reason = revoke_reason or (
                 "đã xong" if inc.state == S.RESOLVED else "chuyển đội hoặc phân công lại"
             )
-            self.store.cards[card_id] = revoke_card(card, reason, now)
+            revoked = revoke_card(card, reason, now)
+            if (
+                card.channel_version is not None
+            ):  # tin thu hồi chưa tới đội: khởi động lại vẫn gửi (``_derive``)
+                revoked = revoked.model_copy(update={"channel_delivered": None})
+            self.store.cards[card_id] = revoked
             del self.store.active_card_ids[inc.incident_id]
             self._card_jobs.pop(card_id, None)
             if (
