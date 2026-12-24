@@ -136,8 +136,8 @@ def test_rule_table_is_public_and_vietnamese():
 # --- T024, AC-F21-09: ảnh được nhiều số chuyển tiếp không phải nhiều người tận mắt thấy.
 
 # Hai tin cùng một nhà, hai số, chữ khác nhau: bộ gộp đưa vào một sự vụ
-HOUSE_A = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người"
-HOUSE_B = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước ngập mái rồi, 3 người"
+HOUSE_A = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người, có bé 4 tuổi"
+HOUSE_B = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước ngập mái rồi, bé 4 tuổi, 3 người"
 
 
 def _two_reports(center, clock, first_image: str, second_image: str):
@@ -203,7 +203,7 @@ def test_s1_0062_style_reshare_image_not_rejected(img_settings, clock):
     assert sent.priority == plain.priority  # ảnh không hạ mức
 
 
-HOUSE_C = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, mái sắp ngập hết, 3 người"
+HOUSE_C = "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, mái sắp ngập hết, 3 người, bé 4 tuổi"
 
 
 def _scene(seed: int) -> Image.Image:

@@ -1,0 +1,229 @@
+# Tập kiểm thứ nhất: 44 cặp tin TỔNG HỢP (F09, AC-F09-02) viết ngày 24/12/2026 sau khi có luật khóa hộ bản đầu, commit trước khi
+# chạy. Lần chạy đầu (199c9d75) gộp nhầm 8 trên 24 cặp hai hộ; kết quả đó làm bỏ phần luật dựa vào câu chữ, nên từ đây đây là
+# tập ĐÃ THẤY, như cap-ho.yaml. Nhãn đề xuất do AI, chưa rà. Chạy bằng eval/household_pairs.py --cases.
+- description: "KH-001 KHONG so_nha co_dau"
+  vars:
+    text_a: "Nhà em số 27 khu phố Long Thủy, phường Xuân Đài, sóng đánh sập bờ kè, nước tràn vô phòng khách"
+    text_b: "Nhà số 72 khu phố Long Thủy phường Xuân Đài, bờ kè sập, nước tràn vô tận phòng khách rồi"
+    same_household: KHONG
+- description: "KH-002 KHONG so_nha khong_dau"
+  vars:
+    text_a: "nha 5B duong Phan Dinh Phung, Tuy Hoa, nuoc vo ngap xe may, nha co 3 dua nho"
+    text_b: "nha 5D duong Phan Dinh Phung Tuy Hoa nuoc ngap het xe may, co 3 dua nho"
+    same_household: KHONG
+- description: "KH-003 KHONG hem teencode"
+  vars:
+    text_a: "hem 88/4 Nguyen Trai p. Tuy Hoa nc ngap toi rún r, ko dam ra ngoai"
+    text_b: "hem 88/16 Nguyen Trai p Tuy Hoa nc toi rún, ko dam ra ngoai lun"
+    same_household: KHONG
+- description: "KH-004 KHONG to_so_nha co_dau"
+  vars:
+    text_a: "Tổ 4, nhà số 9 thôn Long Hòa xã Đồng Xuân, nước lũ cuốn mất chuồng gà, hai vợ chồng già đang run"
+    text_b: "Tổ 4, nhà số 19 thôn Long Hòa xã Đồng Xuân, lũ cuốn mất chuồng gà, hai vợ chồng già run lắm rồi"
+    same_household: KHONG
+- description: "KH-005 KHONG o_dia_chi co_dau"
+  vars:
+    text_a: "Nước lên nhanh quá, xe lăn của má không đưa lên gác được"
+    text_b: "Nước lên nhanh, xe lăn của má em không đưa lên gác được"
+    address_a: "22 thôn Tân Phước, xã Đồng Xuân"
+    address_b: "35 thôn Tân Phước, xã Đồng Xuân"
+    same_household: KHONG
+- description: "KH-006 KHONG thu_bac co_dau"
+  vars:
+    text_a: "Nhà chú Chín thôn Long Hòa xã Đồng Xuân, mái ngói bể hết, mưa dột xuống đầu"
+    text_b: "Nhà chú Tám thôn Long Hòa, Đồng Xuân, mái ngói bể hết, mưa dột xuống đầu tụi nhỏ"
+    same_household: KHONG
+- description: "KH-007 KHONG thu_bac chu_thuong"
+  vars:
+    text_a: "nhà dì út thôn tân phước xã đồng xuân nước tới bàn thờ rồi, dì ở có một mình"
+    text_b: "nhà dì ba thôn tân phước xã đồng xuân nước tới bàn thờ, dì ở một mình à"
+    same_household: KHONG
+- description: "KH-008 KHONG ten_tu_dung co_dau"
+  vars:
+    text_a: "Nhà anh Phước thôn Tân Bình xã Sông Hinh, đất sạt lấp nửa bếp"
+    text_b: "Nhà anh An thôn Tân Bình, xã Sông Hinh, đất sạt lấp hết nửa cái bếp"
+    same_household: KHONG
+- description: "KH-009 KHONG ten_tu_dung khong_dau"
+  vars:
+    text_a: "nha chi Yen thon Tan Binh xa Song Hinh, be dang sot, nuoc chua rut"
+    text_b: "nha chi Hanh thon Tan Binh xa Song Hinh, be sot cao, nuoc chua rut"
+    same_household: KHONG
+- description: "KH-010 KHONG ten_thuong co_dau"
+  vars:
+    text_a: "Ông Bảy Hoành ở xóm Gò, thôn Long Hòa xã Đồng Xuân chưa chịu đi, nước ngang hông"
+    text_b: "Ông Bảy Lượm xóm Gò thôn Long Hòa xã Đồng Xuân không chịu đi, nước ngang hông rồi"
+    same_household: KHONG
+- description: "KH-011 KHONG nguoi_xa co_dau"
+  vars:
+    text_a: "Ông bà nội con ở buôn Trinh xã Sông Hinh, từ khuya tới giờ gọi không bắt máy, con đang ở Đà Lạt"
+    text_b: "Ông bà nội em ở buôn Trinh, xã Sông Hinh, gọi từ khuya không ai bắt máy, em làm ở Vũng Tàu"
+    same_household: KHONG
+- description: "KH-012 KHONG nguoi_xa chu_thuong"
+  vars:
+    text_a: "ba má em ở thôn tân bình xã sông hinh, nước ngập vườn, em ở xa không về được"
+    text_b: "ba má tui ở thôn tân bình xã sông hinh, vườn ngập hết, tui ở xa hông về được"
+    same_household: KHONG
+- description: "KH-013 KHONG chi_canh_ngap co_dau"
+  vars:
+    text_a: "Thôn Tân Phước, xã Đồng Xuân bị cô lập ba hôm rồi, nhà hết gạo, cần tiếp tế"
+    text_b: "Thôn Tân Phước xã Đồng Xuân cô lập ba hôm nay, nhà em hết gạo hết mì, cần tiếp tế"
+    same_household: KHONG
+- description: "KH-014 KHONG chi_canh_ngap khong_dau"
+  vars:
+    text_a: "khu pho Long Thuy phuong Xuan Dai nuoc bien dang cao, song danh vo nha"
+    text_b: "khu pho Long Thuy phuong Xuan Dai, song danh vo nha, nuoc bien dang cao qua"
+    same_household: KHONG
+- description: "KH-015 KHONG chi_canh_ngap chu_hoa"
+  vars:
+    text_a: "THÔN LONG HÒA XÃ ĐỒNG XUÂN LŨ VỀ NHANH, NHÀ EM CHƯA KỊP DỌN GÌ, CỨU"
+    text_b: "THÔN LONG HÒA XÃ ĐỒNG XUÂN LŨ VỀ NHANH QUÁ, CHƯA KỊP DỌN ĐỒ GÌ HẾT, CỨU VỚI"
+    same_household: KHONG
+- description: "KH-016 KHONG cung_so_nguoi co_dau"
+  vars:
+    text_a: "Nhà 6 người ở thôn Tân Bình, Sông Hinh, đang trú tạm trên rẫy, trời lạnh quá"
+    text_b: "Gia đình 6 người thôn Tân Bình xã Sông Hinh chạy lên rẫy trú tạm, lạnh quá trời"
+    same_household: KHONG
+- description: "KH-017 KHONG khac_so_nguoi co_dau"
+  vars:
+    text_a: "Thôn Tân Bình, Sông Hinh, nhà 3 người đang trú tạm trên rẫy, trời lạnh quá"
+    text_b: "Thôn Tân Bình xã Sông Hinh, nhà 8 người đang trú tạm trên rẫy, trời lạnh quá"
+    same_household: KHONG
+- description: "KH-018 KHONG cung_moc_pin co_dau"
+  vars:
+    text_a: "Em ở gần chợ La Hai, xã Đồng Xuân, đang trên mái, máy sắp hết pin"
+    text_b: "Nhà tụi em gần chợ La Hai xã Đồng Xuân, leo lên mái rồi, máy còn có chút pin"
+    same_household: KHONG
+- description: "KH-019 KHONG cung_moc co_dau"
+  vars:
+    text_a: "Nhà sát cầu Trà Bương thôn Long Hòa, xã Đồng Xuân, nước đập vô vách rầm rầm"
+    text_b: "Nhà em cạnh cầu, thôn Long Hòa xã Đồng Xuân, nước đập vô vách nghe rầm rầm"
+    same_household: KHONG
+- description: "KH-020 KHONG cung_nghe co_dau"
+  vars:
+    text_a: "Trại tôm ở khu phố Long Thủy phường Xuân Đài bị sóng cuốn, hai anh em còn trên chòi"
+    text_b: "Chòi canh tôm khu phố Long Thủy, phường Xuân Đài sóng đánh nghiêng, hai cha con còn kẹt trên chòi"
+    same_household: KHONG
+- description: "KH-021 KHONG cung_benh co_dau"
+  vars:
+    text_a: "Nhà ở thôn Tân Phước xã Đồng Xuân có người chạy thận, mai tới lịch mà đường ngập"
+    text_b: "Má em thôn Tân Phước, xã Đồng Xuân chạy thận, tới lịch rồi mà đường ngập không đi được"
+    same_household: KHONG
+- description: "KH-022 KHONG hang_xom_bao co_dau"
+  vars:
+    text_a: "Thấy nhà kế bên ở thôn Long Hòa xã Đồng Xuân có cụ già kêu cứu mà nước xiết quá không qua được"
+    text_b: "Nhà em thôn Long Hòa, xã Đồng Xuân có bà cụ, nước xiết quá ra không được, kêu cứu nãy giờ"
+    same_household: KHONG
+- description: "KH-023 KHONG ghim co_dau"
+  vars:
+    text_a: "Nước ngập lút bánh xe, nhà em đang kê đồ"
+    text_b: "Nước lút bánh xe rồi, nhà em đang kê đồ lên cao"
+    pin_a: [13.0901, 109.2951]
+    pin_b: [13.0922, 109.2958]
+    same_household: KHONG
+- description: "KH-024 KHONG hai_buon co_dau"
+  vars:
+    text_a: "Buôn Thung xã Sông Hinh, lũ quét ngang nhà sàn, có người bị thương ở chân"
+    text_b: "Buôn Trinh xã Sông Hinh, lũ quét ngang nhà sàn, có người bị thương ở chân"
+    same_household: KHONG
+- description: "KH-025 CO so_nha co_dau"
+  vars:
+    text_a: "Số 64 đường Phan Đình Phùng, Tuy Hòa, bà ngoại em thở mệt, nước đã vô nhà"
+    text_b: "Ai gần 64 Phan Đình Phùng Tuy Hòa ghé giúp, ngoại thở không nổi, trong nhà ngập rồi"
+    same_household: CO
+- description: "KH-026 CO so_nha khong_dau"
+  vars:
+    text_a: "nha so 11 thon Tan Phuoc xa Dong Xuan, tuong nut, so sap"
+    text_b: "so nha 11 Tan Phuoc Dong Xuan tuong nut to lam, 5 nguoi dang so sap nha"
+    same_household: CO
+- description: "KH-027 CO hem teencode"
+  vars:
+    text_a: "hem 30/2 Nguyen Trai p. Tuy Hoa, vk em sap sanh, ngap ko chay xe dc"
+    text_b: "vk toi dau bung sanh o hem 30/2 Nguyen Trai Tuy Hoa, xe cuu thuong ko vo dc"
+    same_household: CO
+- description: "KH-028 CO thu_bac co_dau"
+  vars:
+    text_a: "Nhà bác Chín thôn Long Hòa xã Đồng Xuân sập vách sau, bác bị cây đè chân"
+    text_b: "Bác Chín ở Long Hòa, Đồng Xuân bị cây đè, vách nhà sập rồi, ai có cưa máy tới liền"
+    same_household: CO
+- description: "KH-029 CO thu_bac chu_thuong"
+  vars:
+    text_a: "nhà dì sáu thôn tân phước xã đồng xuân, dì bị tiểu đường, hết thuốc hai ngày"
+    text_b: "dì sáu tân phước đồng xuân hết thuốc tiểu đường rồi, chân sưng, ai chở giúp dì"
+    same_household: CO
+- description: "KH-030 CO vo_chong co_dau"
+  vars:
+    text_a: "Nhà ông Bảy Hoành xóm Gò thôn Long Hòa xã Đồng Xuân nước ngang hông"
+    text_b: "Bà Bảy xóm Gò, thôn Long Hòa, Đồng Xuân nhắn ra là nước ngang hông rồi, hai ông bà chưa đi"
+    same_household: CO
+- description: "KH-031 CO ten_tu_dung khong_dau"
+  vars:
+    text_a: "nha anh An thon Tan Binh xa Song Hinh bi dat lap"
+    text_b: "anh An o Tan Binh Song Hinh goi noi dat lap het duong ra, vo con con trong nha"
+    same_household: CO
+- description: "KH-032 CO nguoi_xa co_dau"
+  vars:
+    text_a: "Ông ngoại con 88 tuổi ở buôn Trinh xã Sông Hinh, nước dâng tới nhà sàn"
+    text_b: "Cụ ông 88 tuổi buôn Trinh, Sông Hinh, nhà sàn sắp ngập, cháu ở xa nhờ mọi người"
+    same_household: CO
+- description: "KH-033 CO cung_tuoi khong_dau"
+  vars:
+    text_a: "thon Tan Binh xa Song Hinh co be 7 thang tuoi bi tieu chay, can oresol"
+    text_b: "be 7 thang thon Tan Binh Song Hinh tieu chay ca ngay, me het sua, can thuoc"
+    same_household: CO
+- description: "KH-034 CO cung_benh co_dau"
+  vars:
+    text_a: "Thôn Tân Phước xã Đồng Xuân, chồng em chạy thận, trễ lịch một ngày, đường ngập"
+    text_b: "Cần xe chở người chạy thận ở thôn Tân Phước, Đồng Xuân, đã trễ lịch, người phù hết rồi"
+    same_household: CO
+- description: "KH-035 CO hang_xom_bao co_dau"
+  vars:
+    text_a: "Nhà em 4 người kẹt trên gác xép, thôn Long Hòa xã Đồng Xuân, có bé 2 tuổi"
+    text_b: "Thấy đèn pin nháy trên gác xép nhà bên, thôn Long Hòa xã Đồng Xuân, nghe tiếng con nít khóc, chắc 4 người"
+    same_household: CO
+- description: "KH-036 CO mot_chuyen co_dau"
+  vars:
+    text_a: "Xe khách nằm nghiêng ở đèo Tô Na, thôn Tân Bình xã Sông Hinh, hành khách leo lên nóc xe"
+    text_b: "Thôn Tân Bình, Sông Hinh: xe khách bị lũ xô nghiêng chỗ đèo, hành khách đang đứng trên nóc xe"
+    same_household: CO
+- description: "KH-037 CO mot_chuyen khong_dau"
+  vars:
+    text_a: "cay da do de len mai nha tho thon Long Hoa xa Dong Xuan, co nguoi ben trong"
+    text_b: "nha tho Long Hoa Dong Xuan bi cay da de, nghe co tieng nguoi ben trong"
+    same_household: CO
+- description: "KH-038 CO chi_canh_ngap co_dau"
+  vars:
+    text_a: "Thôn Long Hòa xã Đồng Xuân nước ngập tới nóc bếp, cả nhà em leo mái"
+    text_b: "Cả nhà em leo mái rồi, thôn Long Hòa xã Đồng Xuân, nước tới nóc bếp"
+    same_household: CO
+- description: "KH-039 CO cung_so_nguoi co_dau"
+  vars:
+    text_a: "Nhà 9 người thôn Tân Phước xã Đồng Xuân, có hai người già, đang ở trên gác lúa"
+    text_b: "9 người trong đó 2 ông bà già ở Tân Phước, Đồng Xuân, leo lên gác lúa từ chiều"
+    same_household: CO
+- description: "KH-040 CO moc_nguoi_than co_dau"
+  vars:
+    text_a: "Hai mẹ con ở gần trạm y tế thôn Tân Bình, xã Sông Hinh, nước vô nhà nửa đêm"
+    text_b: "Mẹ con chị ấy nhà gần trạm y tế Tân Bình, Sông Hinh, nửa đêm nước vô không chạy kịp"
+    same_household: CO
+- description: "KH-041 CO chia_se co_dau"
+  vars:
+    text_a: "Mọi người ơi giúp với, nhà bạn mình ở khu phố Long Thủy phường Xuân Đài, sóng đánh sập tường phía biển, trong nhà có bà cụ không đi được và hai đứa cháu, máy gọi còn đổ chuông mà không ai nghe, ai có xe cẩu hay ghe lớn thì ghé giúp"
+    text_b: "SHARE GIÚP: nhà bạn mình ở khu phố Long Thủy phường Xuân Đài, sóng đánh sập tường phía biển, trong nhà có bà cụ không đi được và hai đứa cháu, máy gọi còn đổ chuông mà không ai nghe, ai có xe cẩu hay ghe lớn thì ghé giúp"
+    same_household: CO
+- description: "KH-042 CO ghim co_dau"
+  vars:
+    text_a: "Kẹt trong nhà, cửa cuốn không mở được"
+    text_b: "Cửa cuốn kẹt cứng, mấy người trong nhà ra không được"
+    pin_a: [13.0887, 109.2944]
+    pin_b: [13.0887, 109.2946]
+    same_household: CO
+- description: "KH-043 CO khac_cach_viet co_dau"
+  vars:
+    text_a: "Phòng trọ sau lưng quán cà phê Mây, khu phố Long Thủy, phường Xuân Đài, ngập hết đồ"
+    text_b: "Dãy trọ sau quán cà phê Mây ở Long Thủy, Xuân Đài ngập, còn cô sinh viên chưa ra"
+    same_household: CO
+- description: "KH-044 CO dia_chi_mot_ben co_dau"
+  vars:
+    text_a: "Nhà ông Năm Rê, thôn Tân Phước xã Đồng Xuân, ông té gãy tay"
+    text_b: "Nhà số 40 thôn Tân Phước, xã Đồng Xuân, ông Năm té gãy tay, cần nẹp"
+    same_household: CO

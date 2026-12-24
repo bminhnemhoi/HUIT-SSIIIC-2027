@@ -202,8 +202,12 @@ def test_detail_says_why_a_message_did_not_add_a_source(center):
 
 
 def test_split_keeps_on_site_confirmations_counted(center, operator):
-    first = _send(center, "0900000331", "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người")
-    _send(center, "0900000332", "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước ngập mái rồi, 3 người")
+    first = _send(
+        center, "0900000331", "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước tới mái, 3 người, có bé 4 tuổi"
+    )
+    _send(
+        center, "0900000332", "Cứu nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, nước ngập mái rồi, bé 4 tuổi, 3 người"
+    )
     inc = center.incident(first)
     assert len(inc.report_ids) == 2
     inc.evidence = [

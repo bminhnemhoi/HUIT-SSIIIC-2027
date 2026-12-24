@@ -1,0 +1,157 @@
+# Tập kiểm thứ hai: 30 cặp tin TỔNG HỢP (F09, AC-F09-02) viết ngày 24/12/2026 sau khi đổi luật lần cuối. Lần chạy đầu trên
+# cap-ho-kiem.yaml đã làm đổi luật, nên tập đó không còn là tập chưa thấy. Commit trước khi chạy, chạy một lần. Nhãn đề xuất
+# do AI, chưa rà; người viết cặp cũng là người sửa luật. Chạy bằng eval/household_pairs.py --cases.
+- description: "KI-001 KHONG so_nha co_dau"
+  vars:
+    text_a: "Nhà số 3 đường Y Jút, phường Buôn Ma Thuột, cống trào ngược, nước đen ngòm vô tới bếp"
+    text_b: "Nhà số 13 đường Y Jút phường Buôn Ma Thuột, cống trào, nước đen vô tới bếp rồi"
+    same_household: KHONG
+- description: "KI-002 KHONG so_nha khong_dau"
+  vars:
+    text_a: "xom Bai, thon Phuoc Dong xa Tuy An Bac, nha 45 tuong sau xieu, be ngu ngoai hien"
+    text_b: "xom Bai thon Phuoc Dong xa Tuy An Bac, nha 54 tuong sau xieu roi, be ngu ngoai hien"
+    same_household: KHONG
+- description: "KI-003 KHONG hem co_dau"
+  vars:
+    text_a: "Trong hẻm 210/5 đường Y Jút, Buôn Ma Thuột, taxi vô không được, ông nhà tôi đau ngực"
+    text_b: "Hẻm 210/11 đường Y Jút Buôn Ma Thuột, taxi vô không được, ông nhà tôi đau ngực quá"
+    same_household: KHONG
+- description: "KI-004 KHONG thu_bac chu_thuong"
+  vars:
+    text_a: "nhà mợ tư thôn phước đồng xã tuy an bắc, bò chết trôi, mợ khóc hoài"
+    text_b: "nhà mợ hai thôn phước đồng xã tuy an bắc bò chết trôi, mợ khóc hoài à"
+    same_household: KHONG
+- description: "KI-005 KHONG ten_tu_dung co_dau"
+  vars:
+    text_a: "Nhà cô Lành thôn Phước Đồng, Tuy An Bắc, giếng ngập, không còn nước nấu cháo cho con"
+    text_b: "Nhà cô Mai thôn Phước Đồng, Tuy An Bắc, giếng ngập, hết nước nấu cháo cho con"
+    same_household: KHONG
+- description: "KI-006 KHONG nguoi_xa co_dau"
+  vars:
+    text_a: "Bà nội em ở thôn Phước Đồng xã Tuy An Bắc, sáng giờ chuông đổ mà không ai nghe, em đi học ở Huế"
+    text_b: "Bà nội mình ở thôn Phước Đồng, Tuy An Bắc, chuông đổ sáng giờ không ai nghe, mình làm ở Bình Phước"
+    same_household: KHONG
+- description: "KI-007 KHONG canh_ngap co_dau"
+  vars:
+    text_a: "Buôn Lê Diêm xã Ea Ly, cầu treo đứt, cả buôn chưa ai qua lại được, nhà mình hết muối"
+    text_b: "Buôn Lê Diêm, Ea Ly, cầu treo đứt rồi, chưa ai qua lại được, nhà em cũng hết muối"
+    same_household: KHONG
+- description: "KI-008 KHONG canh_ngap khong_dau"
+  vars:
+    text_a: "thon Phuoc Dong xa Tuy An Bac bun tran day nha, xuc mai khong het"
+    text_b: "bun tran day nha thon Phuoc Dong xa Tuy An Bac, xuc hoai khong het"
+    same_household: KHONG
+- description: "KI-009 KHONG canh_ngap teencode"
+  vars:
+    text_a: "mn oi thon Phuoc Dong xa Tuy An Bac cup dien, nha e toi thui, nghe tieng nuoc ao ao"
+    text_b: "thon Phuoc Dong Tuy An Bac cup dien r, nha e toi thui lun, nghe nuoc ao ao so qa"
+    same_household: KHONG
+- description: "KI-010 KHONG so_nguoi co_dau"
+  vars:
+    text_a: "Nhà 5 người ở buôn Lê Diêm xã Ea Ly, đang nằm võng trên gác bếp chờ sáng"
+    text_b: "Buôn Lê Diêm xã Ea Ly, nhà tôi 5 người mắc võng trên gác bếp chờ trời sáng"
+    same_household: KHONG
+- description: "KI-011 KHONG so_nguoi_lech co_dau"
+  vars:
+    text_a: "Nhà 2 người ở buôn Lê Diêm xã Ea Ly, đang nằm võng trên gác bếp chờ sáng"
+    text_b: "Buôn Lê Diêm xã Ea Ly, nhà 9 người mắc võng trên gác bếp chờ trời sáng"
+    same_household: KHONG
+- description: "KI-012 KHONG moc co_dau"
+  vars:
+    text_a: "Quán nước gần cầu An Hải, xã Tuy An Bắc, tôn bay sạch, còn trơ cái khung"
+    text_b: "Tiệm sửa xe gần cầu An Hải xã Tuy An Bắc, tôn bay sạch, còn trơ khung thôi"
+    same_household: KHONG
+- description: "KI-013 KHONG moc khong_dau"
+  vars:
+    text_a: "nha gan truong hoc thon Phuoc Dong xa Tuy An Bac, cay do ngang cua khong mo ra duoc"
+    text_b: "nha canh truong hoc thon Phuoc Dong Tuy An Bac, cay do ngang cua, mo khong ra"
+    same_household: KHONG
+- description: "KI-014 KHONG quan_he co_dau"
+  vars:
+    text_a: "Hai vợ chồng tôi ở thôn Phước Đồng xã Tuy An Bắc bám cột điện từ khuya, tay tê hết"
+    text_b: "Vợ chồng em bám cột điện ở thôn Phước Đồng, Tuy An Bắc từ khuya, tay tê cứng rồi"
+    same_household: KHONG
+- description: "KI-015 KHONG tre_em co_dau"
+  vars:
+    text_a: "Nhà có con nhỏ sốt ở buôn Lê Diêm xã Ea Ly, đường sạt không xuống trạm được"
+    text_b: "Con nhỏ em sốt, buôn Lê Diêm xã Ea Ly, đường sạt nên không xuống trạm được"
+    same_household: KHONG
+- description: "KI-016 KHONG ghim co_dau"
+  vars:
+    text_a: "Tường rào đổ, bùn vô sân, xin người tới dọn"
+    text_b: "Tường rào đổ rồi, bùn vô đầy sân, xin người tới dọn"
+    pin_a: [13.3101, 109.2201]
+    pin_b: [13.3119, 109.2206]
+    same_household: KHONG
+- description: "KI-017 CO so_nha co_dau"
+  vars:
+    text_a: "210/5 Y Jút, Buôn Ma Thuột, ông nhà tôi đau ngực, xe không vô hẻm được"
+    text_b: "Ông cụ ở hẻm 210/5 Y Jút Buôn Ma Thuột đau ngực dữ lắm, cần khiêng ra đầu hẻm"
+    same_household: CO
+- description: "KI-018 CO so_nha khong_dau"
+  vars:
+    text_a: "nha 45 xom Bai thon Phuoc Dong xa Tuy An Bac tuong sau xieu roi"
+    text_b: "tuong nha 45 xom Bai Phuoc Dong Tuy An Bac xieu lam, 3 nguoi dang ngu ngoai hien"
+    same_household: CO
+- description: "KI-019 CO thu_bac co_dau"
+  vars:
+    text_a: "Mợ Tư thôn Phước Đồng xã Tuy An Bắc trượt chân xuống ao, được kéo lên rồi mà run lắm"
+    text_b: "Nhà mợ Tư ở thôn Phước Đồng, Tuy An Bắc, mợ té ao mới kéo lên, người tím tái"
+    same_household: CO
+- description: "KI-020 CO ten khong_dau"
+  vars:
+    text_a: "nha co Lanh thon Phuoc Dong xa Tuy An Bac het nuoc nau chao cho con"
+    text_b: "co Lanh Phuoc Dong Tuy An Bac nhan la con doi, gieng ngap khong nau duoc gi"
+    same_household: CO
+- description: "KI-021 CO tuoi co_dau"
+  vars:
+    text_a: "Bà nội 91 tuổi ở thôn Phước Đồng xã Tuy An Bắc không ai bắt máy"
+    text_b: "Nhờ ghé coi cụ bà 91 tuổi, thôn Phước Đồng, xã Tuy An Bắc, cháu gọi không được"
+    same_household: CO
+- description: "KI-022 CO lech_mot_tuoi co_dau"
+  vars:
+    text_a: "Ông ngoại 86 tuổi ở buôn Lê Diêm xã Ea Ly đi lạc trong rẫy từ chiều"
+    text_b: "Buôn Lê Diêm, Ea Ly: ông cụ chừng 85 tuổi đi lạc trong rẫy, ông ngoại của bạn em"
+    same_household: CO
+- description: "KI-023 CO nam_liet co_dau"
+  vars:
+    text_a: "Ba em nằm liệt ở buôn Lê Diêm xã Ea Ly, nệm ướt hết rồi"
+    text_b: "Buôn Lê Diêm xã Ea Ly có ông nằm liệt giường, nệm ướt, con gái đang ẵm"
+    same_household: CO
+- description: "KI-024 CO so_nguoi_tre co_dau"
+  vars:
+    text_a: "Nhà 5 người có hai đứa nhỏ, buôn Lê Diêm xã Ea Ly, mắc võng trên gác bếp"
+    text_b: "5 người, hai trẻ nhỏ, đang trên gác bếp nhà sàn buôn Lê Diêm xã Ea Ly"
+    same_household: CO
+- description: "KI-025 CO moc_quan_he co_dau"
+  vars:
+    text_a: "Vợ chồng em ở quán nước gần cầu An Hải, xã Tuy An Bắc, tôn bay sạch"
+    text_b: "Hai vợ chồng bán nước gần cầu An Hải, Tuy An Bắc, tôn bay hết, đang núp dưới bàn"
+    same_household: CO
+- description: "KI-026 CO chia_se khong_dau"
+  vars:
+    text_a: "ai o Tuy An Bac giup voi, me con chi ban minh ngoi tren noc chuong bo o thon Phuoc Dong tu khuya, song may chap chon, luc nghe duoc thi chi noi lanh qua chiu khong noi, ai co ao phao va day dai thi chay vo lien"
+    text_b: "CHIA SE GIUP ai o Tuy An Bac giup voi, me con chi ban minh ngoi tren noc chuong bo o thon Phuoc Dong tu khuya, song may chap chon, luc nghe duoc thi chi noi lanh qua chiu khong noi, ai co ao phao va day dai thi chay vo lien"
+    same_household: CO
+- description: "KI-027 CO canh_ngap co_dau"
+  vars:
+    text_a: "Buôn Lê Diêm xã Ea Ly, bùn vô đầy nhà em"
+    text_b: "Bùn vô đầy nhà em rồi, buôn Lê Diêm xã Ea Ly, xúc không nổi"
+    same_household: CO
+- description: "KI-028 CO ghim co_dau"
+  vars:
+    text_a: "Tường rào đổ đè xe"
+    text_b: "Có cái xe bị tường rào đè, người ngồi trong chưa ra"
+    pin_a: [13.3101, 109.2201]
+    pin_b: [13.3102, 109.2202]
+    same_household: CO
+- description: "KI-029 CO mot_ben_ten co_dau"
+  vars:
+    text_a: "Nhà cô Mai thôn Phước Đồng, Tuy An Bắc có người bị điện giật"
+    text_b: "Thôn Phước Đồng, Tuy An Bắc: chồng cô Mai bị điện giật, còn thở"
+    same_household: CO
+- description: "KI-030 CO chuyen_rieng co_dau"
+  vars:
+    text_a: "Ghe đánh cá đâm vô hiên nhà em ở xóm Bãi, thôn Phước Đồng xã Tuy An Bắc"
+    text_b: "Xóm Bãi, Phước Đồng, Tuy An Bắc có chiếc ghe đánh cá đâm sập hiên nhà người ta"
+    same_household: CO
