@@ -12,8 +12,10 @@ from __future__ import annotations
 import io
 import json
 import secrets
+import threading
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -21,6 +23,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from cuunan.api import main as api
+from cuunan.auth import sessions
 from cuunan.auth.accounts import Account, AccountBook, hash_password, verify_password
 from cuunan.auth.accounts import main as accounts_cli
 from cuunan.config import Settings
@@ -247,6 +250,38 @@ def test_repeated_failures_lock_the_account_and_are_logged(client: TestClient):
     assert "sai-mat-khau" not in dumped
     # Tài khoản khác không bị ảnh hưởng.
     assert login(client, "chi-huy-a").status_code == 200
+
+
+def test_guesses_sent_together_do_not_get_past_the_lock(client: TestClient, monkeypatch):
+    """Kiểm mật khẩu mất vài chục mili giây: cả chùm lượt đoán qua chỗ hỏi "đang khóa?" trước khi lượt sai nào được đếm."""
+    auth = client.app.state.auth  # pyright: ignore[reportAttributeAccessIssue]
+    guesses = [f"doan-{i}" for i in range(7)] + [PASSWORD]
+    together, wrong_done = threading.Barrier(len(guesses), timeout=10), threading.Event()
+    real = sessions.verify_password
+
+    def slow(password: str, hashed: str) -> bool:
+        together.wait()
+        if password == PASSWORD:
+            assert wrong_done.wait(10)
+        return real(password, hashed)
+
+    monkeypatch.setattr(sessions, "verify_password", slow)
+
+    def guess(password: str) -> int:
+        try:
+            auth.login("truc-xa-a", password, None)
+        except sessions.AuthError as exc:
+            return exc.status
+        return 200
+
+    with ThreadPoolExecutor(len(guesses)) as pool:
+        running = [pool.submit(guess, p) for p in guesses]
+        wrong = [f.result(20) for f in running[:-1]]
+        wrong_done.set()
+        assert running[-1].result(20) == 423  # đúng mật khẩu, nhưng tài khoản đã khóa: không nói là đúng
+    assert sorted(wrong) == [401] * 3 + [423] * 4
+    rows = [e.action for e in ledger_actions(client)]
+    assert (rows.count("AUTH:DANG_NHAP_SAI"), rows.count("AUTH:KHOA_TAM")) == (3, 1)
 
 
 # ------------------------------------------------------------------ danh tính demo khi vận hành thật (FR-009)
