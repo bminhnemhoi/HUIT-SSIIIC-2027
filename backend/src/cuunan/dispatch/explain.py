@@ -7,7 +7,8 @@ Bộ giải đã quyết xong; ở đây chỉ viết vài câu cho người ch�
 - Mô hình (nếu có cấu hình) nhận mã, mức, số người, phương tiện, phút và lý do; không nhận tên đội, tên xã, tọa độ, mã
   phiếu, văn tin. Mô hình ngoài máy chỉ được gọi khi không OFFLINE và sau POL-003.
 - Văn của mô hình qua ``gate_explanation``: chỉ nhắc mã có trong phương án, đúng cặp đội và sự vụ, đúng số và mức, chỉ
-  dùng từ trong ``ALLOWED_WORDS``, không bỏ sót P1 chưa có đội. Sai một điều thì bỏ cả văn, dùng câu theo mẫu. Bộ kiểm chặt có chủ ý: thà dùng mẫu.
+  dùng từ trong ``ALLOWED_WORDS``, không bỏ sót P1 chưa có đội. Sai một điều thì bỏ cả văn, dùng câu theo mẫu. Bộ kiểm
+  chặt có chủ ý: thà dùng mẫu.
 - Khi đang đánh giá độc lập (F13) và phương án có sự vụ còn che, lời không nêu mức nào và không hỏi mô hình.
 """
 

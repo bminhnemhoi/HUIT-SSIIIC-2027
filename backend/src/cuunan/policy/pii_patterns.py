@@ -84,7 +84,13 @@ _MASKED = re.compile(r"^[^\w\[]*\[(?:TÊN|SĐT)\]")
 # còn ít nhất 9 chữ số khi bỏ các dấu ngăn ngắn giữa chúng ("0900/000/127", "(0257) 3823 456"). Ngày giờ kiểu
 # "05/11/2025 09:30" cũng bị chặn: chặn nhầm chỉ làm lời gọi đó không ra ngoài, còn lọt thì SĐT ra nước ngoài.
 # Tọa độ ("12.8896, 109.2570") không mở đầu bằng 0 hay 84 nên không bị chặn (tọa độ có luật riêng ở POL-007).
-_DIGIT_RUN = re.compile(r"(?<![\w.])\(?(?:\+|00)?(?:84|0)(?:[^\w\n]{0,3}\d){8}")
+_DIGIT_RUN = re.compile(r"(?<![\w.])\(?(?:\+|00)?(?:84|0)(?:(?:[^\w\n]|_){0,3}\d){8}")
+# SĐT đọc thành chữ ("không chín không ... một hai ba"), hay gặp ở lời phiên âm cuộc gọi: chín chữ số liền nhau trở lên, mở
+# đầu bằng "không" hoặc "tám bốn". Chạy trên dạng gấp. Lời đếm người không bao giờ có chín chữ số liền nhau.
+_SPOKEN_RUN = re.compile(
+    r"\b(?:khong|0|tam\W{1,3}bon)(?:\W{1,3}(?:\d|khong|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin)\b){8}"
+)
+_OTHER_DIGIT = re.compile(r"[^\D0-9]")  # chữ số ngoài 0-9: toàn khổ "０９", Ả Rập "٠٩"
 
 
 # Mã do ``domain.models.new_id`` sinh và có mặt trong lời nhắc gửi mô hình: tiền tố, một gạch nối, đúng 10 chữ số hệ 16.
@@ -99,7 +105,8 @@ def system_ids(text: str) -> list[str]:
 
 
 def has_phone_or_email(text: str) -> bool:
-    """SĐT di động, máy bàn, dãy số kiểu SĐT hay email, kể cả khi bị chèn ký tự vô hình ("0900\u200b000123").
+    """SĐT di động, máy bàn, dãy số kiểu SĐT, SĐT đọc thành chữ hay email, kể cả khi bị chèn ký tự vô hình
+    ("0900\u200b000123").
 
     Dùng chung cho POL-003 (LLM đám mây) và POL-007 (dịch vụ bản đồ trực tuyến): một nơi duy nhất để siết.
     Mã nội bộ (``system_ids``) không tính là số. Bên nhận văn do mô hình viết phải tự đối chiếu mã với danh sách mã thật,
@@ -107,7 +114,10 @@ def has_phone_or_email(text: str) -> bool:
     # Thay mã bằng một chữ cái, không xóa trắng: "ev-0305723291@example.com" vẫn còn dáng email. Làm trước khi bỏ ký tự
     # vô hình: mã bị chèn ký tự lạ không phải mã máy sinh.
     plain = strip_invisible(_SYSTEM_ID.sub("x", text))
-    return any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, EMAIL))
+    plain = _OTHER_DIGIT.sub(lambda m: str(int(m.group())), plain)
+    return any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, EMAIL)) or bool(
+        _SPOKEN_RUN.search(fold(plain))
+    )
 
 
 def has_coordinates(text: str) -> bool:

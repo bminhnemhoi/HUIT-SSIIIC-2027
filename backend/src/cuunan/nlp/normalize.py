@@ -385,6 +385,26 @@ def mask_for_external(text: str) -> str:
     words = list(_WORD_TOKEN.finditer(s))
     word_strs = [m.group() for m in words]
     spans: list[tuple[int, int]] = []
+
+    def full_name(k: int) -> bool:
+        spaced = k + 2 < len(words) and all(
+            s[words[n].end() : words[n + 1].start()].isspace() for n in (k, k + 1)
+        )
+        return spaced and pii_patterns.full_name_at(word_strs, k)
+
+    def name_end(k: int) -> int:
+        """Chỉ số ngay sau từ cuối của tên bắt đầu ở ``k``: che hết tên, không để lại tên riêng sau họ và đệm."""
+        full = full_name(k)
+        n = k + (3 if full else 1)
+        # Họ tên đủ được dài thêm một từ ("Nguyễn Thị Lan Anh Thư"); tin viết hoa cả câu thì không, để khỏi che lan
+        limit = _MAX_NAME_WORDS + (full and not word_strs[k].isupper())
+        while n < len(words) and n - k < limit:
+            gap = s[words[n - 1].end() : words[n].start()]
+            if gap not in {"'", "\u2019"} and not (gap.isspace() and word_strs[n][0].isupper()):
+                break
+            n += 1
+        return n
+
     i = 0
     while i < len(words):
         w = words[i]
@@ -399,14 +419,7 @@ def mask_for_external(text: str) -> str:
                 and s[words[j - 1].end() : words[j].start()].isspace()
                 and pii_patterns.name_follows(w.group(), words[j].group())
             ):
-                j += 1
-                while (
-                    j < len(words)
-                    and j - i <= _MAX_NAME_WORDS
-                    and s[words[j - 1].end() : words[j].start()].isspace()
-                    and words[j].group()[0].isupper()
-                ):
-                    j += 1
+                j = name_end(j)
                 span_end = words[j - 1].end()
                 # Tên viết tắt một chữ cái kèm dấu chấm ("chi H."): gộp cả dấu chấm vào "[TÊN]"
                 if len(words[j - 1].group()) == 1 and span_end < len(s) and s[span_end] == ".":
@@ -414,19 +427,8 @@ def mask_for_external(text: str) -> str:
                 spans.append((w.start(), span_end))
                 i = j
                 continue
-        if (
-            i + 2 < len(words)
-            and s[words[i].end() : words[i + 1].start()].isspace()
-            and s[words[i + 1].end() : words[i + 2].start()].isspace()
-            and pii_patterns.full_name_at(word_strs, i)
-        ):
-            end_idx = i + 3
-            if (
-                end_idx < len(words)
-                and s[words[end_idx - 1].end() : words[end_idx].start()].isspace()
-                and words[end_idx].group()[0].isupper()
-            ):
-                end_idx += 1
+        if full_name(i):
+            end_idx = name_end(i)
             spans.append((w.start(), words[end_idx - 1].end()))
             i = end_idx
             continue

@@ -70,6 +70,35 @@ def test_real_numbers_next_to_letters_or_dashes_are_still_caught(text):
     assert has_phone_or_email(text)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "gọi 0900_000_123",  # gạch dưới là dấu ngăn, không phải chữ
+        "gọi ０９０００００１２３",  # chữ số toàn khổ của bộ gõ tiếng Nhật, tiếng Trung
+        "số không chín không không không không không một hai ba nhé",
+        "so khong chin khong khong khong, khong khong mot hai ba",
+        "gọi không chín 0 0 0 0 0 một hai ba",
+        "cộng tám bốn chín không không không không không một hai ba",
+    ],
+)
+def test_numbers_written_another_way_are_still_caught(text):
+    """Lưới cuối trước mô hình đám mây: cổng tiếp nhận chưa che các dạng này nên luật phải chặn."""
+    assert has_phone_or_email(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "không có ai, một bà hai cháu ba người lớn, bốn năm nhà bên cạnh cũng kẹt",
+        "không một ai tới, năm sáu bảy người trên mái",
+        "nha 3 nguoi, 2 tre em, 1 ba bau, nuoc 1.5 m",
+        "12_3",
+    ],
+)
+def test_counting_people_in_words_is_not_a_phone(text):
+    assert not has_phone_or_email(text)
+
+
 def test_pol_003_lets_a_masked_prompt_with_digit_ids_through():
     def verdict(text: str) -> Verdict:
         action = ProposedAction(
