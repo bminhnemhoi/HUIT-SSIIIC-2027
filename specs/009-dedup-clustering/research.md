@@ -65,6 +65,26 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
 - **Bị loại**: ghép ô địa chỉ vào nội dung rồi so chung (hai nhà "xã Hòa Thịnh" thành giống nhau); bỏ hẳn độ giống văn
   bản (mất tin chia sẻ lại nguyên văn).
 
+## R2c — Điều nhà nào cũng có không phải bằng chứng cùng hộ (24/12/2026)
+
+- **Lỗi đã gặp**, tái hiện với ngưỡng mặc định trước khi sửa:
+  - "Thôn Mỹ Xuân có ông nội yếu lắm, nước tới bậc thềm" và "Mẹ già bị kẹt trên gác, hết thuốc huyết áp, nhà ở thôn Mỹ
+    Xuân": tự gộp ở điểm 0,675. Cùng xã, cùng thôn và cùng có người già đã là 0,60, trong khi một thôn có hàng trăm hộ;
+  - "nhà gần cầu có bà cụ ở một mình" và "gần cầu có ông cụ ở một mình", chưa rõ xã: tự gộp ở 0,786;
+  - cặp chỉ chung xã và cùng có trẻ em bị gắn cờ; tin báo an toàn bị gắn cờ tới một thông báo cho cả vùng.
+- **Quyết định**:
+  - chỉ chung thôn hay mốc thì muốn gộp phải có thêm một điều khớp trong lời kể: cùng số người, cùng nhóm hiếm hơn trẻ em
+    và người già, hoặc độ giống văn bản từ `SAME_STORY_SIM = 0,2` `[Mục tiêu]`. Không có thì gắn cờ;
+  - chưa rõ hai tin cùng nơi thì mốc và quan hệ ("mẹ con") cũng không đủ để gộp; tuổi hay tên người thì đủ;
+  - khi xét cờ, bỏ điểm của mốc nếu chưa rõ cùng nơi, và điểm của nhóm trẻ em, người già nếu không có gì riêng đi kèm;
+  - tin báo tiếp chỉ gắn cờ tới sự vụ có kể về một hộ.
+- **Chọn mức 0,2**: đo 0; 0,15; 0,2; 0,25 trên S1 và S3. Tới 0,2 không mất lần gộp đúng nào; ở 0,25 recall gộp S1 giảm từ
+  0,59 xuống 0,487.
+- **Giới hạn**: S1 và S3 không có cặp hàng xóm nào bị gộp nhầm kiểu này, nên hai kịch bản chỉ cho thấy luật mới không làm
+  hại; bằng chứng cho lỗi là kiểm thử. Hai nhà cùng thôn, cùng số người vẫn có thể bị gộp.
+- **Bị loại**: nhận thông báo cả vùng bằng cụm từ ("đội mình có", "bà con ai cần"): trên S1 nó nhận nhầm một hộ thật (S1-0046)
+  là thông báo. Bỏ cờ báo tiếp khi tin đã được gộp: bớt một cờ sai ở S1 nhưng bỏ lỡ thêm một tin trùng ở S3.
+
 ## R3 — Luật cùng số liên lạc (issue #13 mục 6.2)
 
 - **Quyết định**: cùng số liên lạc không còn là điểm 1,0 vô điều kiện, và tự nó không phải lý do gộp.
@@ -99,6 +119,21 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
 - **Quyết định**: `CUUNAN_DEDUP_FLAG_THRESHOLD=0.35`, đặt tay, ghi `[Mục tiêu]`. Chỉnh trên S1 sao cho số sự vụ
   mang cờ ≤ 15% số sự vụ, để cờ không thành báo động thừa.
 - **Bị loại**: ngưỡng cờ bằng ngưỡng gộp trừ một khoảng cố định (khó giải thích hơn một số công khai).
+
+## R4b — Tỉ lệ cờ trên S1 (24/12/2026)
+
+- Tỉ lệ tăng từ 12/59 (20%) lên 24/59 (41%) ở `d46d7fc9` ngày 17/12, rồi 25/59 (42%), mà không kiểm thử nào đỏ, vì kiểm thử
+  mục tiêu 15% là xfail. Nay có thêm `test_s1_flags_do_not_creep_up` chốt mức đang đạt.
+
+| | S1 trước | S1 sau | S3 trước | S3 sau | S3, nâng ngưỡng cờ lên 0,45 |
+|---|---|---|---|---|---|
+| Sự vụ mang cờ | 25/59 (42%) | 15/59 (25%) | 43/107 (40%) | 40/107 (37%) | 26/107 (24%) |
+| Cặp cờ đúng / tổng số cặp | 2/17 | 2/11 | 23/27 | 22/24 | 15/15 |
+| Tin trùng người trực không được nhắc | 6 | 6 | 8 | 8 | 15 |
+| Precision / recall gộp | 0,958 / 0,59 | 0,958 / 0,59 | 0,929 / 0,232 | 0,929 / 0,232 | 0,929 / 0,232 |
+
+- **Quyết định**: giữ ngưỡng cờ 0,35. Nâng lên 0,45 vẫn chưa đạt 15% trên S1 (16,9%) mà S3 bỏ lỡ gần gấp đôi số tin trùng.
+- S1 là tập phát triển, S3 là tập hiệu chuẩn, nhãn chưa có người thứ hai rà. Không đo trên S2, S4 để giữ hai tập đó sạch.
 
 ## R5 — Tách cụm: tính lại sự vụ gốc
 
