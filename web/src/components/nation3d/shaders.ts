@@ -1,8 +1,13 @@
+import { TOWER_FOOT_M, TOWER_M } from "./towers-size";
 import { GROUND_GLSL } from "./ground-map";
 
 /** Nhà cả nước: một khối mẫu có mái dốc hoặc mái bằng, vẽ lặp theo từng ô. Đơn vị mét, x đông, y bắc, z lên. */
 const HEAD = /* glsl */ `
+#ifdef LEAN
+const float aPart = 0.0; // khối gọn 10 đỉnh dùng chung cho mọi mặt
+#else
 attribute float aPart; // 0 tường, 1 mái, 2 đầu hồi
+#endif
 attribute vec3 aPos;
 attribute vec4 aSize; // dài, rộng, cao, góc
 attribute vec4 aTint; // màu mái, hạt
@@ -25,6 +30,8 @@ bool replaced() {
   vec2 at = (modelMatrix * vec4(aPos, 1.0)).xy;
   return aTint.a * 0.98 + 0.01 <= smoothstep(uNear.z, uNear.z * 0.68, distance(at, uNear.xy));
 }
+// Nhà cao tầng có khối vỏ riêng (towers.ts), ở đây chỉ còn bóng đổ.
+bool tower() { return aSize.z >= ${TOWER_M}.0 && min(aSize.x, aSize.y) >= ${TOWER_FOOT_M}.0; }
 float flatRoof() { return aSize.z > 6.4 || (aSize.y < 6.0 && aSize.x > aSize.y * 1.9 && aTint.a > 0.45) ? 1.0 : 0.0; }
 float rise() { return flatRoof() > 0.5 ? 0.02 : clamp(aSize.y * 0.21, 0.5, 2.6); }
 vec3 place(out vec3 l) {
@@ -47,6 +54,14 @@ vec4 clipPull(vec3 p, float more) {
   return a;
 }`;
 
+const WALL_GLSL = /* glsl */ `
+vec3 wallBase(float seed) {
+  float t = fract(seed * 7.31);
+  return t < 0.4 ? vec3(0.86, 0.79, 0.65) : t < 0.72 ? vec3(0.84, 0.84, 0.81) : t < 0.9 ? vec3(0.76, 0.66, 0.5) : vec3(0.64, 0.73, 0.75);
+}
+vec3 lightOf(vec3 n, vec3 sun) { return vec3(1.0, 0.95, 0.86) * max(dot(n, sun), 0.0) * 1.02 + mix(vec3(0.3, 0.29, 0.27), vec3(0.42, 0.47, 0.54), n.z * 0.5 + 0.5); }
+`;
+
 export const HOUSE_VERT = /* glsl */ `
 ${HEAD}
 varying vec3 vLocal;
@@ -66,7 +81,7 @@ void main() {
   bool side = abs(normal.x) > 0.5;
   vAlong = side ? vLocal.y : vLocal.x;
   vInfo = vec4(aPart, aSize.z, flatRoof(), (side ? aSize.y : aSize.x) * 0.5);
-  gl_Position = replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
+  gl_Position = tower() || replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
 }`;
 
 export const HOUSE_FRAG = /* glsl */ `
@@ -81,6 +96,7 @@ varying vec3 vN;
 flat varying vec4 vTint;
 flat varying vec4 vInfo;
 varying float vAlong;
+${WALL_GLSL}
 float box(vec2 p, vec2 h, vec2 w) {
   vec2 d = smoothstep(h + w, h - w, abs(p));
   return d.x * d.y;
@@ -100,9 +116,7 @@ void main() {
       base = mix(base, vec3(0.62, 0.6, 0.56), 0.45);
     }
   } else {
-    vec3 cream = vec3(0.86, 0.79, 0.65), white = vec3(0.84, 0.84, 0.81), sand = vec3(0.76, 0.66, 0.5), pale = vec3(0.64, 0.73, 0.75);
-    float t = fract(seed * 7.31);
-    base = t < 0.4 ? cream : t < 0.72 ? white : t < 0.9 ? sand : pale;
+    base = wallBase(seed);
     if (vInfo.x == 0.0) {
       float storey = max(vInfo.y / max(floor(vInfo.y / 3.2 + 0.35), 1.0), 2.4);
       float bays = max(floor(vInfo.w * 2.0 / 2.9), 1.0);
@@ -116,10 +130,45 @@ void main() {
     base *= mix(0.72, 1.0, smoothstep(0.0, 1.4, vLocal.z));
   }
   vec3 n = normalize(vN);
-  float sun = max(dot(n, uSun), 0.0);
-  vec3 light = vec3(1.0, 0.95, 0.86) * sun * 1.02 + mix(vec3(0.3, 0.29, 0.27), vec3(0.42, 0.47, 0.54), n.z * 0.5 + 0.5);
-  vec3 col = base * light;
+  vec3 col = base * lightOf(n, uSun);
   col = mix(col, uFog, 1.0 - exp(-pow(dist / uFogFar, 1.6)));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+/** Nhà ở ô xa: 10 đỉnh thay vì 42. Từ tầm đó cửa sổ và mái đua nhỏ hơn một điểm ảnh; mặt nào là mái thì đọc từ độ dốc của chính nó. */
+export const HOUSE_LEAN_VERT = /* glsl */ `
+${HEAD}
+varying vec3 vLocal;
+varying vec3 vWorld;
+flat varying vec4 vTint;
+flat varying float vFlat;
+void main() {
+  vec3 p = (modelMatrix * vec4(place(vLocal), 1.0)).xyz;
+  vWorld = p;
+  vTint = aTint;
+  vFlat = flatRoof();
+  gl_Position = tower() || replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.0);
+}`;
+
+export const HOUSE_LEAN_FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uEye;
+uniform vec3 uSun;
+uniform vec3 uFog;
+uniform float uFogFar;
+varying vec3 vLocal;
+varying vec3 vWorld;
+flat varying vec4 vTint;
+flat varying float vFlat;
+${WALL_GLSL}
+void main() {
+  vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (dot(n, uEye - vWorld) < 0.0) n = -n;
+  float dist = length(uEye - vWorld);
+  vec3 top = vFlat > 0.5 ? mix(vTint.rgb, vec3(0.62, 0.6, 0.56), 0.45) : vTint.rgb;
+  // Khi bức tường chỉ còn một hai điểm ảnh, tường sáng cạnh mái sẫm thành hạt muối tiêu: xa dần thì tường ngả theo màu mái.
+  vec3 wall = mix(wallBase(vTint.a), top, 0.7 * smoothstep(2500.0, 6500.0, dist)) * mix(0.72, 1.0, smoothstep(0.0, 1.4, vLocal.z));
+  vec3 col = mix((n.z > 0.5 ? top : wall) * lightOf(n, uSun), uFog, 1.0 - exp(-pow(dist / uFogFar, 1.6)));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
