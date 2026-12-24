@@ -57,6 +57,7 @@ thông báo "Cần vai <danh sách vai tiếng Việt> để <label_vi>".
 | `roles` | `list[Role]` | ít nhất một |
 | `communes` | `list[str]` | mã xã; ít nhất một |
 | `team_id` | `str \| None` | bắt buộc khi `roles` có `doi_truong` |
+| `telegram_id` | `str \| None` | chỉ chữ số; mã người dùng Telegram của đội trưởng để gửi thẻ và nhận nút bấm (F15 T025, 24/12/2026); không vào nhật ký, không ra API; hai đội trưởng chung một mã thì máy chủ không khởi động |
 | `password_hash` | `str` | dạng `scrypt$n$r$p$<muối base64>$<băm base64>` |
 | `is_demo` | `bool` | mặc định `False` |
 | `disabled` | `bool` | mặc định `False` |

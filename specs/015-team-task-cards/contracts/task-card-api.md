@@ -85,3 +85,12 @@ Chữ ký ở data-model.md mục 7. Yêu cầu:
    (`channel_version`), kể cả khi phiên bản mới nhất chưa tới.
 6. Kênh được gọi ngoài khóa kho; kênh chậm hay hỏng không giữ bàn trực và không làm hỏng việc duyệt điều động. Sự kiện
    `card.upserted` mang `channel_delivered` và `channel_simulated`.
+7. Kênh thật (T025) là một bot Telegram riêng, bật bằng `CUUNAN_TEAM_CHANNEL=telegram`. Máy chủ từ chối khởi động khi thiếu
+   khóa bot, khi khóa trùng với bot nhận tin của người dân, hoặc khi chưa bật đăng nhập. Bot chỉ gọi ra ngoài ở ONLINE;
+   ở DEGRADED cũng không gọi, chặt hơn dòng DEGRADED của spec (Vai A chọn có nới hay không).
+8. Người nhận là các đội trưởng có `telegram_id` trong tài khoản F26 còn dùng được. Telegram nhận tin cho một người là
+   `channel_delivered = True`; cờ này không có nghĩa là người đó đã đọc.
+9. Dữ liệu tổng hợp thì tin mở đầu bằng "DIỄN TẬP: không phải tình hình thật".
+10. "Không tiếp cận được": bot hỏi lý do, đội trưởng trả lời đúng câu hỏi đó thì thao tác mới được ghi. Chữ hay ảnh gửi ở
+    chỗ khác không đổi gì, và bot nói rõ là bàn trực không đọc.
+11. Mỗi lần bấm có lời báo lại: đã ghi, hay lý do bị từ chối. Người chưa liên kết không được trả lời.

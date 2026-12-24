@@ -49,6 +49,8 @@ class TelegramClient(Protocol):
 class TelegramHttpClient:
     """Máy khách Bot API thật qua HTTPS. Khóa chỉ nằm trong bộ nhớ; lỗi không mang đường dẫn."""
 
+    allowed_updates: tuple[str, ...] = ("message", "edited_message")
+
     def __init__(
         self,
         token: SecretStr,
@@ -75,7 +77,7 @@ class TelegramHttpClient:
         return body["result"]
 
     def get_updates(self, offset: int | None, timeout_s: int) -> list[dict[str, Any]]:
-        params: dict[str, Any] = {"timeout": timeout_s, "allowed_updates": ["message", "edited_message"]}
+        params: dict[str, Any] = {"timeout": timeout_s, "allowed_updates": list(self.allowed_updates)}
         if offset is not None:
             params["offset"] = offset
         return self._call("getUpdates", params, timeout_s + 10)

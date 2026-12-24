@@ -126,7 +126,7 @@ kênh nhắn tin thật.
 ### Cài đặt
 
 - [x] T024 [US5] [GĐ1] [Vai B] [~2.5h] Tạo cổng `TeamChannel` và bản mô phỏng ghi "mô phỏng" trên giao diện — backend/src/cuunan/cards/channel.py — DoD: T023 xanh với bản mô phỏng — Cập nhật 24/12 (Claude, Minh chưa rà): máy chủ trả cờ `channel_simulated`; nhãn trên màn hình là T026 (Vai D) — bằng chứng: `backend/tests/test_team_channel.py::test_card_reaches_the_team_after_approval`
-- [ ] T025 [US5] [GĐ1] [Vai B] [~2h] Bộ chuyển đổi kênh nhắn tin thật dùng bộ kết nối của F05, mặc định tắt, chỉ ONLINE — backend/src/cuunan/cards/channel_adapter.py — DoD: T023 xanh với máy chủ giả của kênh; không gọi ra ngoài ở OFFLINE
+- [x] T025 [US5] [GĐ1] [Vai B] [~2h] Bộ chuyển đổi kênh nhắn tin thật dùng bộ kết nối của F05, mặc định tắt, chỉ ONLINE — backend/src/cuunan/cards/channel_adapter.py — DoD: T023 xanh với máy chủ giả của kênh; không gọi ra ngoài ở OFFLINE — Cập nhật 24/12 (Claude, Minh chưa rà): bot Telegram riêng của đội, tắt mặc định, chỉ gọi ra ngoài ở ONLINE; hai luật của T023 (nút cùng luật, kênh hỏng thì có cờ) chạy lại trên máy chủ Bot API giả; bỏ từng luật thì kiểm thử đỏ (6 lần thử); chưa thử với Telegram thật — bằng chứng: `backend/tests/test_team_channel_adapter.py::test_channel_replies_use_same_rules`, `::test_nothing_leaves_the_machine_unless_online`
 - [ ] T026 [US5] [GĐ1] [Vai D] [~1h] Bàn trực hiện cờ "đội chưa nhận qua kênh nhắn tin" và nhãn "mô phỏng" — web/src/components/console/field-view.tsx — DoD: kiểm thử trình duyệt ở T034 xanh
 
 ---
@@ -227,7 +227,7 @@ kênh nhắn tin thật.
 | AC-F15-13 | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` | T015 |
 | AC-F15-14 | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked` (F18-T021) | T022 |
 | AC-F15-15 | `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` | T021 |
-| AC-F15-16 | `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules` | T023, T024, T025 |
+| AC-F15-16 | `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules`; `backend/tests/test_team_channel_adapter.py::test_channel_replies_use_same_rules` (máy chủ Bot API giả) | T023, T024, T025 |
 | AC-F15-17 | `backend/tests/test_team_channel.py::test_channel_down_flags_console` | T023, T024, T026 |
 | AC-F15-18 | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` | T027, T028 |
 | AC-F15-19 | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark` | T027, T028 |

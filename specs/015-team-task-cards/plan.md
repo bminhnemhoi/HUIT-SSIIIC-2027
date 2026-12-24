@@ -135,7 +135,7 @@ specs/015-team-task-cards/
 backend/src/cuunan/cards/__init__.py              (mới, GĐ1)
 backend/src/cuunan/cards/builder.py               (mới, GĐ1) TaskCard, build_card, diff, khóa chống lặp
 backend/src/cuunan/cards/channel.py               (mới, GĐ1) cổng TeamChannel, bản mô phỏng
-backend/src/cuunan/cards/channel_adapter.py       (mới, GĐ1) bộ chuyển đổi kênh nhắn tin thật, mặc định tắt
+backend/src/cuunan/cards/channel_adapter.py       (GĐ1, T025) bot Telegram của đội, mặc định tắt
 backend/src/cuunan/cards/households.py            (mới, GĐ1) đánh dấu hộ qua sổ hộ của F38
 backend/src/cuunan/domain/models.py               Incident.arrived_at
 backend/src/cuunan/service/center.py              sinh, cập nhật, thu hồi thẻ; thao tác da_toi

@@ -73,6 +73,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
 from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.cards.channel_adapter import build_team_bot
 from cuunan.comms.data_requests import DataRequestReceipt
 from cuunan.comms.outbound import OutboundStatus
 from cuunan.comms.outbound import statuses as outbound_statuses
@@ -199,8 +200,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     intake = IntakeWorker(center)
     intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     channels = build_channels(center)  # F05 T030: bot Zalo, Telegram; None khi chưa đặt khóa bot nào
-    if channels is not None:
-        channels.start()
+    team_bot = build_team_bot(center)  # F15 T025: gửi thẻ cho đội; None khi chưa bật kênh thật
+    runtimes = [r for r in (channels, team_bot) if r is not None]
+    for runtime in runtimes:
+        runtime.start()
     try:
         yield
     finally:
@@ -210,8 +213,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 with suppress(asyncio.CancelledError):
                     await task
         intake.stop()
-        if channels is not None:
-            await asyncio.to_thread(channels.stop)
+        for runtime in runtimes:
+            await asyncio.to_thread(runtime.stop)
         center.stop_background()
         try:
             await resuming

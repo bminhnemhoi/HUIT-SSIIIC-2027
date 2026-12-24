@@ -865,6 +865,7 @@ class CommandCenter:
             if self.settings.team_channel == "simulated" and self.settings.data_synthetic
             else None
         )
+        self._cards_have_a_sender = False  # kênh thật gửi ở luồng riêng (``use_team_channel``)
         self._card_jobs: dict[str, CardJob] = {}
         self._requests: dict[str, ExtractedRequest] = {}
         self._extracted: dict[str, ExtractionOutcome] = {}  # trích xuất xong, chờ ``step_fuse`` ghi dưới khóa
@@ -1069,6 +1070,11 @@ class CommandCenter:
                 "channel_simulated": card.channel_simulated,
             },
         )
+
+    def use_team_channel(self, channel: TeamChannel) -> None:
+        """F15 T025: gắn kênh thật. Luồng của kênh gọi ``deliver_cards``, nên người duyệt điều động không chờ mạng."""
+        self.team_channel = channel
+        self._cards_have_a_sender = True
 
     def deliver_cards(self) -> int:
         """F15 T024: gửi các tin đến hạn qua kênh của đội, trả số tin kênh đã nhận. Kênh được gọi ngoài khóa kho.
@@ -5459,7 +5465,8 @@ class CommandCenter:
                     self.durable.reopen_plan(plan_id)
                 raise
             self._broken_plans.discard(plan_id)
-        self.deliver_cards()  # ngoài khóa: kênh thật có thể chờ mạng
+        if not self._cards_have_a_sender:
+            self.deliver_cards()
         with self.store.lock:
             return plan_view(self.store.plans[plan_id])
 
