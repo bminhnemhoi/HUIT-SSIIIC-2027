@@ -15,7 +15,7 @@ import logging
 import secrets
 import threading
 import time
-from collections import OrderedDict, deque
+from collections import deque
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -255,6 +255,7 @@ from cuunan.service.recall import RecallService
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
 from cuunan.service.team_contact import TeamContactService
+from cuunan.service.team_presses import TeamPressService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.service.voice import VoiceReceipt, VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
@@ -507,11 +508,8 @@ _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 _QUEUE_LEFT = frozenset({S.ASSIGNED, S.RESOLVED, S.REJECTED})
 _REVOKED_CARD_SHOWN = timedelta(hours=24)  # [Mục tiêu] F15 contracts/task-card-api.md mục 2
 _CONTACT_VALID = timedelta(minutes=5)  # [Mục tiêu] F15 data-model mục 5: giao diện bỏ số khỏi màn sau hạn này
-_TEAM_ACTION_RETRY_SECONDS = 3
-_TEAM_ACTION_CACHE_SIZE = 1024
 _TEAM_ACTION_WRONG_STEP = "TEAM:SAI_BUOC"
 _TEAM_ACTION_ENDED = "Nhiệm vụ này đã kết thúc hoặc đã chuyển đội khác."
-type TeamActionKey = tuple[str | None, str, str, TeamActionStatus, str, str | None]
 # Tin đến sau chờ mọi tin nhận trước nó ghi xong. Một tin mất lâu nhất hai lần gọi LLM (mô hình nhỏ rồi mô hình lớn),
 # mỗi lần tới ba lượt thử, mỗi lượt tới ``llm_timeout_s``. Quá mức đó (LLM treo bất thường) thì tin sau đi trước,
 # có ghi cảnh báo, thay vì chờ mãi.
@@ -846,7 +844,6 @@ class CommandCenter:
         from cuunan.service.households import HouseholdService
         from cuunan.service.silence import SilenceLayer
 
-        self._recent_team_actions: OrderedDict[TeamActionKey, tuple[float, dict[str, Any]]] = OrderedDict()
         s = self.settings
         if (old_vault := getattr(self, "vault", None)) is not None:
             old_vault.close()
@@ -953,6 +950,7 @@ class CommandCenter:
         self.retention = RetentionService(self)  # F28: xóa dữ liệu theo hạn lưu
         self.recall = RecallService(self)  # F01 T058: chỉ huy thu hồi lệnh giao đội
         self.team_contact = TeamContactService(self)  # F29 AC-F29-03: báo đội im lặng
+        self.team_presses = TeamPressService(self)  # F29 AC-F29-02, 07: báo muộn, gửi lại sau khởi động lại
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -1221,6 +1219,7 @@ class CommandCenter:
         # F16 AC-F16-21: giờ và pin của câu trả lời gần nhất, cờ pin yếu; chỉ đọc, không vào điểm xếp mức
         view["last_seen"] = last_seen_view(self.store.last_seen.get(inc.incident_id))
         view |= self.team_contact.view(inc)  # đội im lặng đang báo, đội vừa bị thu hồi lệnh
+        view["late_report_count"] = self.team_presses.count(inc.incident_id)
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
     def incident_detail(
@@ -1253,6 +1252,7 @@ class CommandCenter:
                 },
             }
             view["pending_review"] = incident_id in self.pending_reviews()
+            view["late_reports"] = self.team_presses.of_incident(incident_id)  # đội cũ bấm sau khi rút lệnh
             view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
                 {"household_id": lk.household_id, "method": lk.method, "distance_m": lk.distance_m}
                 for lk in self.households.links_for(incident_id)
@@ -5197,10 +5197,13 @@ class CommandCenter:
 
     def _not_reached(self) -> frozenset[tuple[str, str]]:
         """Cặp (đội, sự vụ) mà đội đã đi và báo không tiếp cận được, đọc từ thẻ nhiệm vụ đã thu hồi."""
-        return frozenset(
-            (c.team_id, c.incident_id)
-            for c in self.store.cards.values()
-            if c.revoked_reason == CARD_NOT_REACHED_VI
+        return (
+            frozenset(
+                (c.team_id, c.incident_id)
+                for c in self.store.cards.values()
+                if c.revoked_reason == CARD_NOT_REACHED_VI
+            )
+            | self.team_presses.not_reached()
         )
 
     def _prefetch_routes(self) -> FloodRouting | None:
@@ -5837,17 +5840,14 @@ class CommandCenter:
     ) -> dict[str, Any]:
         with self.store.lock:
             inc = self.incident(incident_id)
+            presses = self.team_presses
+            if (again := presses.answered(inc, team_id, status, actor, client_action_id)) is not None:
+                return again
+            presses.refuse_late(inc, team_id, status, actor, note)
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
             self.check_role("team.update", actor, incident_id)
-            self.team_contact.heard(team_id, "nut_bam")
-            now = time.monotonic()
-            recent = self._recent_team_actions
-            while recent and now - next(iter(recent.values()))[0] >= _TEAM_ACTION_RETRY_SECONDS:
-                recent.popitem(last=False)
-            key = (_actor_ref(actor), incident_id, team_id, status, note, client_action_id)
-            if client_action_id is not None and key in recent:
-                return recent[key][1]
+            self.team_contact.pressed(self._team_of(actor) or team_id, status, actor)
             if inc.assigned_team_id != team_id:
                 if inc.assigned_team_id is None:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
@@ -5915,9 +5915,7 @@ class CommandCenter:
             self._emit(inc, actor, revoked)
             result = self._view(inc, detail=True, viewer=actor.actor_id)
             if client_action_id is not None:
-                if len(recent) >= _TEAM_ACTION_CACHE_SIZE:
-                    recent.popitem(last=False)
-                recent[key] = (time.monotonic(), result)
+                presses.remember(incident_id, team_id, status, actor, client_action_id)
             return result
 
     def team_channel_reply(
@@ -5954,9 +5952,14 @@ class CommandCenter:
                 return None
             self.team_contact.heard(link.team_id, "kenh_nhan_tin")
             card = self._card(card_id)
-            if card.status == "thu_hoi":
-                raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             actor = Actor(ActorKind.HUMAN, link.user_id, Role.DOI_TRUONG)
+            if card.status == "thu_hoi":
+                inc, team = self.incident(card.incident_id), link.team_id
+                again = self.team_presses.answered(inc, team, status, actor, client_action_id)
+                if again is not None:
+                    return again
+                self.team_presses.refuse_late(inc, team, status, actor, note)
+                raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             return self.team_update(
                 link.team_id, card.incident_id, status, actor, note, client_action_id=client_action_id
             )

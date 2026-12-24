@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import AwareDatetime
 
 from cuunan.cards.builder import TaskCard
-from cuunan.domain.enums import ActorKind
+from cuunan.domain.enums import ActorKind, Role, TeamActionStatus
 from cuunan.domain.enums import IncidentState as S
 from cuunan.domain.models import Incident, Strict, new_id
 from cuunan.domain.state_machine import Actor
@@ -86,6 +86,14 @@ class TeamContactService:
         for pair in [p for p in self._held_off if p[0] == team_id]:
             del self._held_off[pair]
             self._show(pair[1])
+
+    def pressed(self, team_id: str, status: TeamActionStatus, actor: Actor) -> None:
+        """(Dưới khóa kho) Nút của đội trưởng là tin của đội. Chỉ huy bấm hộ thì đã có người liên lạc với đội, trừ "Không tiếp
+        cận được": chỉ huy bấm nút đó cho cả đội không gọi được."""
+        if actor.role == Role.DOI_TRUONG:
+            self.heard(team_id, "nut_bam")
+        elif status != "khong_tiep_can":
+            self.heard(team_id, "ban_truc_goi")
 
     def record_check(self, team_id: str, result: ContactResult, actor: Actor) -> dict[str, Any]:
         """Bàn trực ghi kết quả gọi đội. Gọi được thì đội như vừa có tin; không gọi được thì chỉ ghi lại là đã gọi."""

@@ -13,7 +13,8 @@ Thân yêu cầu `TeamAction` (data-model.md mục 2).
 | Mã | Khi nào | Thân trả về |
 |---|---|---|
 | 200 | hợp lệ | `incident_view(detail=True)` như hiện nay, thêm `arrived_at` |
-| 200 | chạm đúp (`client_action_id` trùng trong 3 giây) | kết quả lần trước; không thêm bản ghi |
+| 200 | gửi lại cùng `client_action_id` cho cùng nút (từ 24/12/2026 không giới hạn 3 giây, giữ qua lần khởi động lại) | đã ghi; không thêm bản ghi. Đội còn việc: số liệu sự vụ lúc trả lời. Sự vụ đã ra khỏi phạm vi của đội: chỉ `incident_id`, `ticket_code`, `state` |
+| 409 | `TEAM:BAO_MUON`: lệnh của đội đã bị rút (từ 24/12/2026) | sự vụ không đổi; lần bấm được giữ và báo bàn trực (`specs/001-domain-state-machine/contracts/http-state-surface.md` mục 6) |
 | 403 | không phải đội trưởng của đúng đội và không phải `chi_huy` | `{"code": "TEAM:KHONG_DUNG_DOI", "message_vi": "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần."}` |
 | 409 | thao tác không hợp lệ với trạng thái sự vụ | `{"code": "TEAM:SAI_BUOC", "message_vi": …}` theo bảng dưới |
 | 422 | `khong_tiep_can` thiếu ghi chú (GĐ1) | `{"code": "TEAM:THIEU_GHI_CHU", "message_vi": "Ghi ngắn lý do không tiếp cận được để bàn trực phân công lại."}` |

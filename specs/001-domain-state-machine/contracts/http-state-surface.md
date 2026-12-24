@@ -80,3 +80,21 @@ Máy chỉ báo, không đổi trạng thái, đội hay lệnh. Mỗi lệnh m�
 
 Trên web: nhãn "Đội im lặng" ở sự vụ khi `team_silence` khác `null`, hai nút "Đã liên lạc được" và "Gọi chưa được", cạnh nút
 "Thu hồi lệnh" (mục 4) với người chỉ huy khi `stage` là `chua_nhan`.
+
+## 6. Nút bấm muộn của đội đã bị rút lệnh (F29 AC-F29-02; 24/12/2026)
+
+`POST /api/teams/{team_id}/status`, và nút trong ứng dụng nhắn tin, khi lệnh của đội cho sự vụ đó đã bị rút:
+
+- Sự vụ, đội và lệnh không đổi. "Đã an toàn" bấm muộn không bao giờ đóng sự vụ.
+- Đội nhận 409 `{"code": "TEAM:BAO_MUON", "message_vi"}`, không kèm số liệu của sự vụ. Bấm lại đúng nút đó: cùng câu trả lời,
+  không ghi thêm.
+- Nhật ký có một `TEAM:BAO_MUON`. Sự kiện `alert`: `{"kind": "DOI_BAO_MUON", "incident_id", "team_id", "message_vi"}`, sau đó một
+  `incident.upserted`.
+- Sự vụ có thêm `late_report_count` (mọi danh sách) và `late_reports` (chi tiết): mảng
+  `{"report_id", "card_id", "team_id", "actor_id", "status", "at", "note"}`, cũ trước. `note` đã che số điện thoại và xóa theo hạn
+  lưu của sự vụ.
+- Đội vừa bấm là đội còn liên lạc được, nên hết bị giữ lại khi đề xuất. Riêng "Không tiếp cận được" thì lần đề xuất sau ưu
+  tiên đội khác.
+
+Trên web: chi tiết sự vụ có mục "Đội cũ báo muộn" khi `late_reports` khác rỗng, và nhãn ở danh sách khi `late_report_count` lớn
+hơn 0. Bàn trực gọi đội rồi tự quyết; không có nút áp lần bấm muộn vào sự vụ.

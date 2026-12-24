@@ -115,6 +115,7 @@ class Holdings:
     media_dir: Path
     ledger: Iterable[DecisionLogEntry]
     state_dir: Path
+    late_notes: frozenset[str] = frozenset()  # sự vụ còn giữ ghi chú của một lần đội báo muộn
 
 
 def closed_at(inc: Incident) -> datetime | None:
@@ -153,7 +154,13 @@ def plan_of(h: Holdings) -> Plan:
         messages=tuple(
             sorted(m for m in due if (msg := store.messages.get(m)) is not None and not _is_purged(msg))
         ),
-        incidents=tuple(sorted(i for i in due_incidents if _has_place_text(store, store.incidents[i], due))),
+        incidents=tuple(
+            sorted(
+                i
+                for i in due_incidents
+                if i in h.late_notes or _has_place_text(store, store.incidents[i], due)
+            )
+        ),
         images=_due_images(h, due),
         audio=_due_audio(h, due, live),
         contacts=contacts,
@@ -328,6 +335,7 @@ class RetentionService:
             media_dir=c.images.media.root,
             ledger=c.ledger,
             state_dir=c.settings.state_dir,
+            late_notes=c.team_presses.with_notes(),
         )
 
     def _purge_files(self, plan: Plan) -> int:
@@ -381,6 +389,7 @@ class RetentionService:
 
     def _purge_incident(self, inc: Incident) -> None:
         store = self._c.store
+        self._c.team_presses.purge_notes(inc.incident_id)
         inc.requests = [_without_place(r) for r in inc.requests]
         inc.location = inc.location.model_copy(update={"raw_text": ""})
         inc.possible_duplicates = [

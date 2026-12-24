@@ -27,9 +27,11 @@ from cuunan.extraction.image_models import ImageObservation, TriState, WaterLeve
 from cuunan.intake.models import IntakeReceipt
 from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import verify_lines
+from cuunan.ops.retention import holdings_on_disk
 from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
+from cuunan.service.center import TeamActionError
 from cuunan.service.images import ImageUpload
-from cuunan.service.retention import ACTION, PURGED_REASON_VI, PURGED_SCENE_VI, a_year_before
+from cuunan.service.retention import ACTION, PURGED_REASON_VI, PURGED_SCENE_VI, a_year_before, plan_of
 from cuunan.store.audio import AUDIO_KEEP, AudioPurgedError
 from tests.asr_tools import FakeAsrEngine, drain, said, tone
 from tests.durable_tools import durable, kill
@@ -110,6 +112,35 @@ def files_with(root: Path, needle: str) -> list[str]:
 
 
 # ------------------------------------------------------------------ 30 ngày sau khi đóng
+def test_the_note_of_a_late_team_report_goes_with_the_case(desk, clock, admin, commander, team_lead):
+    """Đội đã bị rút lệnh bấm muộn kèm lời ghi (F29): lần bấm còn, lời ghi đi theo hạn của sự vụ, kể cả khi mọi chữ khác
+    của sự vụ đã xóa trước đó."""
+    center = desk()
+    msg_id = report(center)
+    iid = incident_of(center, msg_id).incident_id
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
+    team = center.incident(iid).assigned_team_id
+    center.recall.recall(iid, "đội không trả lời bộ đàm", commander)
+    close(center, msg_id)
+    clock.advance(days=30)
+    center.retention.apply(admin)
+    assert center.retention.plan(admin).counts.as_dict() == NONE_DUE
+
+    with pytest.raises(TeamActionError, match="không còn của đội"):
+        center.team_update(team, iid, "da_an_toan", team_lead, "nhà ông Bảy cuối xóm Đình")
+    assert center.retention.plan(admin).counts.as_dict() == NONE_DUE | {"incidents": 1}
+    if desk.durable:
+        kill(center)
+        with holdings_on_disk(center.settings, clock) as held:
+            assert plan_of(held).counts.as_dict() == NONE_DUE | {"incidents": 1}
+        center = desk()
+    center.retention.apply(admin)
+    [late] = center.incident_detail(iid)["late_reports"]
+    assert (late["status"], late["note"]) == ("da_an_toan", "")
+    assert center.retention.plan(admin).counts.as_dict() == NONE_DUE
+
+
 def test_everything_personal_goes_thirty_days_after_closing(desk, clock, admin):
     center = desk()
     msg_id = report(

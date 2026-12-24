@@ -7,6 +7,7 @@ Mọi tin, đội và sự vụ là dữ liệu tổng hợp.
 from __future__ import annotations
 
 import threading
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
@@ -27,7 +28,7 @@ from cuunan.domain.enums import (
     UnassignedReason,
 )
 from cuunan.domain.state_machine import SYSTEM, Actor, TransitionError
-from cuunan.service import CommandCenter, PlanDecision
+from cuunan.service import CommandCenter, PlanDecision, team_presses
 from cuunan.service import center as center_module
 from cuunan.service.center import TeamActionError
 from cuunan.service.recall import CARD_RECALLED_VI
@@ -613,6 +614,164 @@ def test_only_the_desk_records_a_call_to_a_team(center, team_lead):
         with pytest.raises(RoleDeniedError):
             center.team_contact.record_check("doi-ca-no-1", "lien_lac_duoc", who)
     assert _actions(center, seen) == ["AUTH:TU_CHOI"] * 4
+
+
+# ------------------------------------------------------------------ đội cũ bấm muộn, lần bấm gửi lại
+NOTE = "đã đưa 3 người ra trường học, gọi 0900000321"
+
+
+def test_a_late_safe_report_never_closes_the_case(center, commander, team_lead):
+    """Đội mất sóng, lệnh đã rút, đội bấm "Đã an toàn": sự vụ đứng yên, bàn trực thấy lần bấm và lời ghi, đội biết là lệnh
+    không còn của mình."""
+    iid, team = _order(center, commander)
+    center.team_update(team, iid, "nhan", team_lead)
+    center.team_update(team, iid, "khong_tiep_can", team_lead, "cầu sập")
+    before, seen = _state(center), len(center.ledger)
+    with pytest.raises(TeamActionError, match="không còn của đội") as err:
+        center.team_update(team, iid, "da_an_toan", team_lead, NOTE)
+    assert (err.value.code, err.value.status_code) == ("TEAM:BAO_MUON", 409)
+    assert _state(center) == before
+    assert center.incident(iid).state == S.TRIAGED
+    [entry] = list(center.ledger)[seen:]
+    [kept] = center.incident_detail(iid)["late_reports"]
+    assert entry.payload == {
+        "late_report_id": kept["report_id"],
+        "card_id": kept["card_id"],
+        "team_id": team,
+        "status": "da_an_toan",
+        "state": "TRIAGED",
+        "has_note": True,
+    }
+    assert (entry.action, entry.actor_id, entry.incident_id) == ("TEAM:BAO_MUON", team_lead.actor_id, iid)
+    assert "đã đưa 3 người ra trường học" in kept["note"]
+    assert "0900000321" not in kept["note"]
+    [alert] = [e.data for e in center.store.events_since(0) if e.data.get("kind") == "DOI_BAO_MUON"]
+    assert (alert["incident_id"], alert["team_id"]) == (iid, team)
+    assert 'bấm "Đã an toàn" cho lệnh đã rút' in alert["message_vi"]
+
+    with pytest.raises(TeamActionError, match="không còn của đội"):  # bấm lại: không ghi thêm
+        center.team_update(team, iid, "da_an_toan", team_lead, NOTE)
+    assert len(center.ledger) == seen + 1
+    assert center._view(center.incident(iid))["late_report_count"] == 1
+
+
+def test_a_late_report_does_not_touch_the_new_team(center, commander, team_lead):
+    iid, team = _order(center, commander)
+    [other] = [t for t in center.store.teams if t != team]
+    center.recall.recall(iid, WHY, commander)
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
+    before = _state(center)
+    for status in ("nhan", "da_toi", "da_an_toan", "khong_tiep_can"):
+        with pytest.raises(TeamActionError, match="không còn của đội"):
+            center.team_update(team, iid, status, team_lead)
+    assert _state(center) == before
+    assert (center.incident(iid).state, center.incident(iid).assigned_team_id) == (S.ASSIGNED, other)
+    assert [r["status"] for r in center.incident_detail(iid)["late_reports"]] == [
+        "nhan",
+        "da_toi",
+        "da_an_toan",
+        "khong_tiep_can",
+    ]
+    center.recall.recall(iid, WHY, commander)
+    assert (team, iid) in center._not_reached()  # đội tự báo không tới được: lần sau ưu tiên đội khác
+
+
+def test_a_late_press_on_a_channel_button_is_kept(center, commander):
+    iid, team = _order(center, commander)
+    card_id = center.store.active_card_ids[iid]
+    center.team_channel = SimpleNamespace(link=lambda _ref: TeamLink("doi-truong-1", team))
+    center.recall.recall(iid, WHY, commander)
+    for _ in range(2):
+        with pytest.raises(TeamActionError, match="không còn của đội"):
+            center.team_channel_reply(card_id, "da_an_toan", "7001", client_action_id="telegram:9")
+    assert [r["actor_id"] for r in center.incident_detail(iid)["late_reports"]] == ["doi-truong-1"]
+    assert center.team_contact.held_off() == frozenset()
+
+
+def test_only_the_recalled_team_makes_a_late_report(center, commander, team_lead):
+    """Đội chưa từng nhận việc, hay chỉ huy bấm hộ, thì vẫn bị từ chối như cũ và không để lại lần báo muộn nào."""
+    iid, team = _order(center, commander)
+    [other] = [t for t in center.store.teams if t != team]
+    center.recall.recall(iid, WHY, commander)
+    seen = len(center.ledger)
+    for who, whose in ((team_lead, other), (commander, team)):
+        with pytest.raises(TeamActionError, match="đã kết thúc"):
+            center.team_update(whose, iid, "da_an_toan", who)
+    assert len(center.ledger) == seen
+    assert center.incident_detail(iid)["late_reports"] == []
+
+
+def test_the_commander_pressing_for_a_silent_team_is_not_news(center, commander, team_lead, clock):
+    """Chỉ huy bấm "Không tiếp cận được" hộ một đội không gọi được: đội vẫn chưa có tin. Bấm "Nhận" hộ thì có."""
+    iid, team = _order(center, commander)
+    clock.advance(minutes=9)
+    center.team_update(team, iid, "nhan", commander)
+    clock.advance(minutes=29)
+    center.tick()
+    assert _alerts(center) == []
+    clock.advance(minutes=1)
+    center.tick()
+    [alert] = _alerts(center)
+    heard = center.team_contact._heard[team]
+    center.team_update(team, iid, "khong_tiep_can", commander, "không gọi được")
+    assert center.team_contact._heard[team] == heard
+    assert alert["team_id"] == team
+
+
+@pytest.mark.parametrize("last", ["nhan", "da_toi", "da_an_toan", "khong_tiep_can"])
+def test_a_resent_press_gets_the_same_answer_after_a_restart(settings, clock, commander, team_lead, last):
+    first = CommandCenter(durable(settings), clock=clock)
+    iid, team = _order(first, commander)
+    for status in ("nhan", "da_toi", last):
+        answer = first.team_update(
+            team, iid, status, team_lead, "nước xiết", client_action_id=f"bam-{status}"
+        )
+        if status == last:
+            break
+    recorded = len(first.ledger.for_incident(iid))
+    kill(first)
+
+    second = CommandCenter(durable(settings), clock=clock)
+    try:
+        clock.advance(minutes=5)
+        again = second.team_update(team, iid, last, team_lead, "nước xiết", client_action_id=f"bam-{last}")
+        assert again == answer
+        assert len(second.ledger.for_incident(iid)) == recorded
+        with pytest.raises(TeamActionError):  # mã khác là một lần bấm khác
+            second.team_update(team, iid, "nhan", team_lead, client_action_id="bam-khac")
+    finally:
+        second.close()
+
+
+def test_a_late_report_survives_a_restart_and_is_kept_once(settings, clock, commander, team_lead):
+    first = CommandCenter(durable(settings), clock=clock)
+    iid, team = _order(first, commander)
+    first.recall.recall(iid, WHY, commander)
+    with pytest.raises(TeamActionError) as told:
+        first.team_update(team, iid, "da_an_toan", team_lead, NOTE, client_action_id="bam-1")
+    recorded, kept = len(first.ledger.for_incident(iid)), first.incident_detail(iid)["late_reports"]
+    kill(first)
+
+    second = CommandCenter(durable(settings), clock=clock)
+    try:
+        with pytest.raises(TeamActionError) as again:
+            second.team_update(team, iid, "da_an_toan", team_lead, NOTE, client_action_id="bam-1")
+        assert (again.value.code, str(again.value)) == (told.value.code, str(told.value))
+        assert len(second.ledger.for_incident(iid)) == recorded
+        assert second.incident_detail(iid)["late_reports"] == kept
+    finally:
+        second.close()
+
+
+def test_the_kept_presses_are_bounded(center, team_lead, clock, monkeypatch):
+    monkeypatch.setattr(team_presses, "APPLIED_KEPT", 3)
+    for i in range(5):
+        clock.advance(seconds=1)
+        center.team_presses.remember("inc-1", "doi-1", "nhan", team_lead, f"bam-{i}")
+    assert sorted(center.team_presses._applied.values()) == [
+        clock() - timedelta(seconds=n) for n in (2, 1, 0)
+    ]
 
 
 # ------------------------------------------------------------------ API

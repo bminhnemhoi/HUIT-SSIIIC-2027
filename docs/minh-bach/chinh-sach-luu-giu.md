@@ -55,6 +55,8 @@ Lệnh làm và không làm những việc sau:
 - Dừng giữa chừng thì phần chưa xóa vẫn tới hạn, chạy lại là xóa nốt.
 - Nội dung tin được thay bằng câu "[Nội dung tin đã xóa theo hạn lưu]". Mã tin, mức, trạng thái và các trường đã trích xuất
   thuộc dòng Sự vụ nên còn nguyên, kể cả ghi chú do cán bộ gõ khi gọi lại.
+- Ghi chú của đội khi bấm nút cho một lệnh đã bị rút (`late_reports`, F29) xóa cùng nội dung tin, 30 ngày sau khi đóng sự vụ;
+  còn lại đội, nút và giờ bấm.
 - Không đụng tới bộ đệm kết quả mô hình, bản ghi phát lại, tài khoản và các phiên cũ trong `archive/`. Phiên cũ quá 30 ngày
   chỉ được đếm. Bộ đệm mô hình giữ cụm địa chỉ chép nguyên văn từ tin và câu tả ảnh.
 - Tệp ảnh không thuộc tin nào của phiên đang dùng (làm mới dữ liệu demo và đặt lại phiên để lại) chỉ được đếm.
