@@ -7,6 +7,7 @@ T015, T019, T024) có kiểm. Số trong các tệp lớp ở đây là dữ li�
 from __future__ import annotations
 
 import copy
+import csv
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -29,7 +30,9 @@ from tests.test_dispatch import _inc as _ranked
 from tests.test_triage import _inc as _bare_incident
 
 REPO = Path(__file__).resolve().parents[2]
-STATIC = REPO / "data" / "reference" / "commune_risk_static.json"
+REF = REPO / "data" / "reference"
+STATIC = REF / "commune_risk_static.json"
+EXPOSURE = REF / "commune_exposure_s1.csv"
 S1_CODES = {"22015", "22081", "22111", "22147", "22165", "22240", "22250", "22261", "22276", "22285", "22319"}
 VALID_FROM = datetime(2025, 11, 19, 18, 0, tzinfo=TZ)
 VALID_TO = datetime(2025, 11, 21, 6, 0, tzinfo=TZ)
@@ -171,6 +174,20 @@ def test_content_hash_is_computed_not_read(tmp_path, valid_codes):
 @pytest.mark.parametrize(("x", "band"), [(0.0, "thap"), (0.329, "thap"), (0.33, "trung_binh"), (0.66, "cao")])
 def test_band_thresholds(x, band):
     assert band_of(x) == band
+
+
+# ------------------------------------------------------------------ T012: bảng phơi nhiễm tổng hợp
+def test_exposure_table_is_synthetic_and_covers_s1(valid_codes):
+    with EXPOSURE.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    codes = [r["commune_code"] for r in rows]
+    assert list(rows[0]) == ["commune_code", "e", "basis", "synthetic"]
+    assert len(codes) == len(set(codes))
+    assert S1_CODES <= set(codes) <= valid_codes
+    for r in rows:
+        assert 0.0 <= float(r["e"]) <= 1.0, r
+        assert "Giả định của đội, không phải số đo" in r["basis"], r
+        assert r["synthetic"] == "1", r
 
 
 # ------------------------------------------------------------------ T014: hàm tính điểm (AC-F22-07, -08, -09)
