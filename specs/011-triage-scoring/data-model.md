@@ -18,7 +18,7 @@ Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới
 | `rule_hits` | danh sách chuỗi | — | Mã luật tính mạng đã kích hoạt, rồi mã phụ |
 | `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
 | `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
-| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24.2`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
+| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24.3`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
 | `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2; `mcda-v7` khi thêm ba sàn P2 (cần thuốc hay y tế, cần được đưa đi, bị cắt đường ra) và ghi mọi sàn đã kích hoạt, xem research.md R-12 (cập nhật 24/12, Claude, Minh chưa rà) |
 | `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
 | `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |

@@ -28,6 +28,10 @@ from cuunan.extraction.closed import (
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_crisis
 from cuunan.extraction.needs import read_needs
+from cuunan.extraction.scenes import NOT_SUBJECT as _NOT_SUBJECT
+from cuunan.extraction.scenes import PERSON as _PERSON
+from cuunan.extraction.scenes import PERSON_MODS as _PERSON_MODS
+from cuunan.extraction.scenes import Scene, laid_up, read_scenes, without_warnings
 from cuunan.extraction.situation import Shelter, general_notice, read_shelter, without_advice
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
@@ -52,17 +56,6 @@ def _rx(*patterns: str) -> re.Pattern[str]:
     return re.compile(r"\b(?:" + "|".join(rf"(?:{p.removeprefix(chr(92) + 'b')})" for p in patterns) + ")")
 
 
-# Chủ ngữ là NGƯỜI (dạng gấp). "con" theo sau là tên con vật thì là loại từ ("con chó"), không phải con cái.
-_PERSON = (
-    r"(nguoi|ong ba|ba me|bo me|cha me|ong|ba|anh|chi|em be|em|chau|con(?! (bo|cho|meo|heo|lon|ga|vit|trau|de|ca|ngua"
-    r"|chim)\b)|be nho|be|dua nho|dua be|me|bo|cha|vo|chong|thang|hang xom)"
-)
-# Đứng sau các từ này thì danh xưng là chủ sở hữu hoặc nửa từ ghép, không phải người gặp nạn: "đồ đạc nhà chị",
-# "chuồng heo nhà anh", "hoa màu của bà con"
-_NOT_SUBJECT = r"(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
-_PERSON_MODS = (
-    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em)))*"
-)
 _PERSON_EN = (
     r"(person|people|persons|man|woman|men|women|child|children|kids?|boy|girl|baby|son|daughter|father|mother|dad"
     r"|mom|mum|husband|wife|brother|sister|grand\w*|uncle|aunt|neighbou?r|family|someone|somebody|he|she|they)"
@@ -653,7 +646,7 @@ _COLLAPSE = re.compile(
     rf"{_POURED}|\b(?:sập|sụp)\s+(?:(?:một|1|nửa|hết|cả|luôn)\s+)?(?:nhà|vách|tường|mái|góc\s+nhà)\b"
 )
 _COLLAPSE_PLAIN = _rx(
-    r"\bsap (nha|vach|tuong|mai)\b",
+    r"\bsap (mot |1 |ca |nua |het )?(goc |buc |mang )?(nha|vach|tuong|mai)\b(?! (nay|mot)\b)",
     r"\b(nha|vach|tuong)( \w+){0,2} (sap (roi|xuong|mot|1)|do (xuong|mot|1))\b",
     r"\b(nha|vach|tuong|mai|tran|truong(?! hop))( \w+){0,2} (bi|da) (sap|do)\b"
     r"(?! (be tong|mong|nuoc|rac|dat|ngap|toi|den|het|xong|vo|vao|len|hon|nhieu|bot)\b)",
@@ -1014,6 +1007,11 @@ def _named_person_swept(orig: str, t_hz: str) -> bool:
     return False
 
 
+def _happening_now(t: str) -> str:
+    """Dạng gấp đã bỏ câu hỏi, vế phủ định, giả định và chuyện đã qua."""
+    return _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t))))
+
+
 def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     """Dấu hiệu nguy hiểm và nhóm dễ tổn thương của một đoạn tin (cả tin hoặc một vế).
 
@@ -1030,8 +1028,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
             clean = _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", clean))
         t = normalize_for_match(clean)
     unaccented = _plain_words(orig)
-    t_hz = _LIFTED_THINGS.sub(" ", t)
-    t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t_hz))))
+    t_hz = _happening_now(_LIFTED_THINGS.sub(" ", t))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
     if (
         _DIACRITIC_DEEP.search(orig)
@@ -1082,7 +1079,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(unaccented)
     if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
-    if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz) or _UNDER_RUBBLE.search(t_hz):
+    if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(without_warnings(t_hz)) or _UNDER_RUBBLE.search(t_hz):
         _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
     people = _NO_ONE_MISSING.sub(" ", (_CATTLE if "bò" in orig else _CATTLE_PLAIN).sub(" ", t_hz))
     if _SWEPT_PERSON.search(t_hz):
@@ -1101,7 +1098,12 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         )
     ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(unaccented):
+    if (_CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(unaccented)) and not laid_up(t):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    scenes = read_scenes(orig, t, _happening_now)
+    if Scene.BI_DE in scenes:
+        _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
+    if scenes & {Scene.LAT_GHE, Scene.TROI_VE}:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     plain = _plain_words(o_hz)
     if (

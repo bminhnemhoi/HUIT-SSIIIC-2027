@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -116,3 +117,25 @@ def test_held_out_case_files_are_refused_even_under_another_name(tmp_path, monke
         assert robustness.main(["--cases", str(path)]) == 2
     captured = capsys.readouterr()
     assert captured.err.count("giữ riêng") == 3
+
+
+@pytest.mark.parametrize("name", robustness.SCENARIOS)
+def test_no_p1_message_is_lost_by_dropping_accents_or_teencode(name, level):
+    """Từng tin một mình: nhãn P1, có dấu ra P1, thì không dấu hay teencode không được rơi xuống P2, P3."""
+    scenario = load_scenario(ROOT / "data", name)
+    gold = {mid: row["urgency"] for mid, row in scenario.labels.items()}
+    p1 = replace(scenario, messages=[m for m in scenario.messages if gold.get(m.msg_id) == "P1"])
+    assert p1.messages
+    before = {m.msg_id: level(m.text) for m in p1.messages}
+    lost = [
+        (m.msg_id, spelling)
+        for spelling in ("no_diacritics", "teencode", "combined")
+        for m in robustness.p1_moves(
+            "đọc riêng",
+            gold,
+            before,
+            {x.msg_id: level(x.text) for x in robustness.respell(p1, spelling).messages},
+        )
+        if m.lost
+    ]
+    assert lost == []
