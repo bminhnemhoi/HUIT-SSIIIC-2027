@@ -1346,7 +1346,13 @@ def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
 def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: RehearsalDep) -> dict[str, Any]:
     """Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
     ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
-    scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
+    name = body.scenario or center.settings.scenario
+    if name not in list_scenarios(center.settings.data_dir):  # chỉ tên trong danh mục, không phải đường dẫn
+        raise HTTPException(404, "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay")
+    try:
+        scenario = load_scenario(center.settings.data_dir, name)
+    except (ValueError, LookupError, TypeError, AttributeError):
+        raise HTTPException(422, f"Kịch bản {name} bị hỏng, không đọc được") from None
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
     except ReplayConflictError as exc:  # đang phát lại, hoặc lần trước chưa dừng hẳn
