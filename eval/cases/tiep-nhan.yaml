@@ -508,3 +508,28 @@
     text: "Đã treo quạt lên trần nhà, nước tới sân, xã Hòa Thịnh"
     expect_not_priority: P1
     expect_no_hazards: [mac_ket]
+- description: "104 nước tới cổ gõ không dấu"
+  vars:
+    text: "nuoc toi co roi, nha 3 nguoi, xa Hoa Thinh"
+    expect_priority: P1
+    expect_hazards: [mac_ket, nuoc_dang]
+- description: "105 lời dặn đừng chạm cột điện không phải người bám cột điện"
+  vars:
+    text: "Nước ngập, bà con đừng chạm vào cột điện, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "106 bị cuốn vào phim, trời mưa không phải người bị cuốn trôi"
+  vars:
+    text: "Xe khách nghỉ vì trời mưa, ở nhà coi phim em bị cuốn luôn, xã Hòa Thịnh"
+    expect_not_priority: P1
+    expect_no_hazards: [mac_ket]
+- description: "107 vết nứt trên đồi sau nhà có người ở: dấu hiệu sắp sạt lở"
+  vars:
+    text: "Vết nứt dài trên đồi sau nhà, nhà em ở ngay dưới chân đồi, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_rule_hits: [R_DAU_HIEU_SAT_LO]
+- description: "108 không gọi được người thân ở vùng ngập"
+  vars:
+    text: "Gọi cho anh Hai ở xóm dưới hoài không được, dưới đó ngập lắm, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_rule_hits: [R_MAT_LIEN_LAC_CHO_NGAP]

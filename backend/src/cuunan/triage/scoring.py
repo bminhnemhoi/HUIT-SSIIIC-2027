@@ -79,11 +79,15 @@ MODEL_ONLY_RULE = "R_CHI_DO_MO_HINH"
 SAFE_BUT_NEEDS_RULE = "R_AN_TOAN_CON_THIEU"
 # Bị cắt đường ra nhưng còn gác, lầu để trú: ít nhất P2 (eval/HUONG-DAN-GAN-NHAN.md), dù U thấp vì tin nói rất ít
 UPSTAIRS_RULE = "R_TRU_TREN_GAC"
+# Hai trường hợp nữa mà U thấp nhưng hướng dẫn xếp P2: sắp sạt lở phía trên nhà dân; mất liên lạc với người ở vùng ngập
+LANDSLIDE_SIGNS_RULE = "R_DAU_HIEU_SAT_LO"
+CONTACT_LOST_RULE = "R_MAT_LIEN_LAC_CHO_NGAP"
 WAIT_SATURATE_MIN = 360.0
 # mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
 # mcda-v4: giá trị chỉ do mô hình, không có căn cứ trong tin, không dựng được P1 và không vào điểm U (F07 T044).
 # mcda-v5: người khó tự sơ tán đã an toàn mà còn thiếu thuốc men, đồ dùng thì P2, trước đây luôn P3.
-# mcda-v6: người còn trú trên gác, lầu trong nhà ngập thì ít nhất P2, trước đây P3 khi tin không nói thêm gì.
+# mcda-v6: người còn trú trên gác, lầu trong nhà ngập, dấu hiệu sắp sạt lở trên nhà dân, mất liên lạc với người ở vùng
+# ngập thì ít nhất P2, trước đây P3 khi tin không nói thêm gì.
 TRIAGE_MODEL_VERSION = "mcda-v6"
 
 H, V = Hazard, Vulnerable
@@ -401,6 +405,16 @@ def triage(
     elif i.water_trend != WaterTrend.DANG_RUT and any(r.sheltering_upstairs for r in active_reports):
         category = Priority.P2
         extra.append(UPSTAIRS_RULE)
+    elif any(r.landslide_signs for r in active_reports):
+        category = Priority.P2
+        extra.append(LANDSLIDE_SIGNS_RULE)
+    elif (
+        H.NUOC_DANG in i.hazards
+        and i.water_trend != WaterTrend.DANG_RUT
+        and any(r.contact_lost for r in active_reports)
+    ):
+        category = Priority.P2
+        extra.append(CONTACT_LOST_RULE)
     elif only_supplies and not i.vulnerable:
         category = Priority.P3
     elif conformal is not None and len(prediction_set(u, conformal)) >= 2:
@@ -428,6 +442,12 @@ def triage(
         )
     elif UPSTAIRS_RULE in extra:
         lines.append("Còn người trú trên gác hoặc tầng trên trong nhà ngập, chưa ra được: xếp ít nhất P2.")
+    elif LANDSLIDE_SIGNS_RULE in extra:
+        lines.append(
+            "Có dấu hiệu sắp sạt lở phía trên chỗ có người ở: xếp ít nhất P2, gọi lại để sơ tán sớm."
+        )
+    elif CONTACT_LOST_RULE in extra:
+        lines.append("Không liên lạc được với người ở vùng ngập: xếp ít nhất P2, cần người tới xem.")
     elif safe_only:
         lines.append("Tin báo đã an toàn/đã sơ tán: xếp P3 để theo dõi, không đề xuất điều đội.")
     elif contradiction and hits:

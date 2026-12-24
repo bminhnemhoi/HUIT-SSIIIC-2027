@@ -19,7 +19,7 @@ Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới
 | `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
 | `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
 | `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
-| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập được xếp ít nhất P2 (cập nhật 24/12, Claude, Minh chưa rà) |
+| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2 (cập nhật 24/12, Claude, Minh chưa rà) |
 | `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
 | `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |
 
@@ -72,6 +72,8 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
 | `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng có người khó tự sơ tán và còn thiếu thuốc men hoặc đồ dùng: P2 thay vì P3 |
 | `R_TRU_TREN_GAC` | Còn người trú trên gác, lầu trong nhà ngập, nước không đang rút, không có luật tính mạng: ít nhất P2 |
+| `R_DAU_HIEU_SAT_LO` | Tin kể vết nứt, đồi núi kêu, nước suối đục bất thường, đất đá lăn xuống phía trên chỗ có người ở, chưa ai bị vùi: ít nhất P2 (`extraction/landslide_signs.py`) |
+| `R_MAT_LIEN_LAC_CHO_NGAP` | Không liên lạc được với người ở vùng ngập, nước không đang rút, không có luật tính mạng: ít nhất P2 |
 | `R_TIN_LAN_TRUYEN` | Mọi tin còn hiệu lực đều là tin chia sẻ lại |
 | `R_THIEU_VI_TRI` | Không rõ vị trí |
 | `R_CHI_NHU_YEU_PHAM` | Chỉ thiếu nhu yếu phẩm |
@@ -91,7 +93,9 @@ hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained
 5. U ≥ θ1                     (GĐ0, mới)                → CHO_NGUOI_DUYET, abstained, R_U_VUOT_NGUONG, "xem xét P1"
-5a. còn người trú trên gác, lầu, nước không đang rút   → P2, R_TRU_TREN_GAC
+5a. còn người trú trên gác, lầu, nước không đang rút   → P2, R_TRU_TREN_GAC;
+    dấu hiệu sắp sạt lở trên chỗ có người ở             → P2, R_DAU_HIEU_SAT_LO;
+    mất liên lạc với người ở vùng ngập, nước chưa rút   → P2, R_MAT_LIEN_LAC_CHO_NGAP
 5b. tập dự đoán ≥ 2 mức       (GĐ1, mới)                → CHO_NGUOI_DUYET, abstained, R_CONFORMAL_NHIEU_MUC
 6. chỉ nhu yếu phẩm, không nhóm dễ tổn thương          → P3
 7. U ≥ θ2                                               → P2, ngược lại P3

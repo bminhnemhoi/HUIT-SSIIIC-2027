@@ -301,6 +301,7 @@ class ExtractionService:
                 # "an toàn một phần" và tiếng kêu cứu chỉ do quy tắc đọc (mô hình không có trường này)
                 "partly_safe": rules.partly_safe,
                 "sheltering_upstairs": rules.sheltering_upstairs,
+                "landslide_signs": rules.landslide_signs,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
@@ -332,6 +333,7 @@ class ExtractionService:
                 "is_reshare": rules.is_reshare,
                 "partly_safe": rules.partly_safe,
                 "sheltering_upstairs": rules.sheltering_upstairs,
+                "landslide_signs": rules.landslide_signs,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
@@ -413,6 +415,7 @@ class ExtractionService:
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
             partly_safe=rules.partly_safe,
             sheltering_upstairs=rules.sheltering_upstairs,
+            landslide_signs=rules.landslide_signs,
             asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,

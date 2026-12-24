@@ -585,3 +585,31 @@ def test_sheltering_upstairs_floor_ends_with_the_water_or_a_safe_report(trend, s
 def test_sheltering_upstairs_never_lowers_a_life_rule():
     d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG]), sheltering_upstairs=True))
     assert d.category == Priority.P1
+
+
+# ---- dấu hiệu sắp sạt lở phía trên nhà dân, mất liên lạc với người trong vùng ngập (24/12/2026)
+
+
+def test_landslide_signs_above_homes_are_at_least_p2():
+    d = _run(_flagged(_inc([Hazard.KHAC]), landslide_signs=True))
+    assert (d.category, d.abstained) == (Priority.P2, False)
+    assert "R_DAU_HIEU_SAT_LO" in d.rule_hits
+    assert "sạt lở" in d.rationale_vi
+
+
+def test_lost_contact_in_the_flood_is_at_least_p2_while_the_water_is_not_falling():
+    d = _run(_flagged(_inc([Hazard.NUOC_DANG]), contact_lost=True))
+    assert (d.category, d.abstained) == (Priority.P2, False)
+    assert "R_MAT_LIEN_LAC_CHO_NGAP" in d.rule_hits
+    assert "liên lạc" in d.rationale_vi
+    falling = _run(_flagged(_inc([Hazard.NUOC_DANG], trend=WaterTrend.DANG_RUT), contact_lost=True))
+    dry = _run(_flagged(_inc([Hazard.KHAC]), contact_lost=True))
+    assert {falling.category, dry.category} == {Priority.P3}
+
+
+@pytest.mark.parametrize("flag", ["landslide_signs", "contact_lost"])
+def test_p2_floors_never_lower_a_life_rule_and_end_with_a_safe_report(flag):
+    life = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG]), **{flag: True}))
+    assert life.category == Priority.P1
+    safe = _run(_flagged(_inc([Hazard.NUOC_DANG], safe=True), **{flag: True}))
+    assert safe.category == Priority.P3
