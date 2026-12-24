@@ -133,6 +133,11 @@ class _Scorer:
             if (ref := str(r.payload.get("source_ref") or "")) in planned
         }
         self.msg = {ref: m for m, ref in self.ref.items()}
+        self.rows_of: dict[
+            str, list[Row]
+        ] = {}  # mã sự vụ → bản ghi của nó; mã tin → bản ghi chưa gắn sự vụ nào
+        for r in self.rows:
+            self.rows_of.setdefault(r.incident_id or str(r.payload.get("msg_id")), []).append(r)
         self.role_by_actor: dict[str, str] = {}
         for r in self.rows:
             if r.actor_kind == "human" and (role := r.payload.get("role")):
@@ -310,21 +315,17 @@ class _Scorer:
         ):  # gộp nhiều lần: gộp vào sự vụ rồi gộp tiếp
             if kept in ids:
                 ids.add(old)
-        out: list[dict[str, Any]] = []
-        for r in self.rows:
-            msg_id = str(r.payload.get("msg_id") or "")
-            if r.incident_id not in ids and not (r.incident_id is None and msg_id in c.messages):
-                continue
-            out.append(
-                {
-                    "seq": r.seq,
-                    "at": self._iso(r.at),
-                    "action": r.action,
-                    "text_vi": _describe(r),
-                    "by": self._who(r),
-                }
-            )
-        return out
+        rows = [r for key in (*ids, *c.messages) for r in self.rows_of.get(key, [])]
+        return [
+            {
+                "seq": r.seq,
+                "at": self._iso(r.at),
+                "action": r.action,
+                "text_vi": _describe(r),
+                "by": self._who(r),
+            }
+            for r in sorted(rows, key=lambda r: r.seq)
+        ]
 
     def case_rows(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []

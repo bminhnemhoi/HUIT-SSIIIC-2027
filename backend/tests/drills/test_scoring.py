@@ -141,6 +141,22 @@ def test_merge_errors_by_household(scored, expected):
     assert (missed["n"], missed["by_system"], missed["by_person"], missed["flagged"]) == (3, 2, 1, 1)
 
 
+def test_timeline_follows_a_case_through_merges_and_splits(scored):
+    """Sự vụ bị gộp tay vẫn nằm trong dòng thời gian của sự vụ giữ lại, kể cả khi gộp, tách rồi gộp lần nữa."""
+    (case,) = [c for c in scored["cases"] if c["messages"] == ["D60-48", "D60-49"]]
+    actions = [t["action"] for t in case["timeline"]]
+    assert [a for a in actions if a in {"MSG:RECEIVED", "MANUAL_MERGE", "SPLIT"}] == [
+        "MSG:RECEIVED",
+        "MSG:RECEIVED",
+        "MANUAL_MERGE",
+        "SPLIT",
+        "MANUAL_MERGE",
+    ]
+    assert actions.count("STATE:REVIEW->REJECTED") == 2  # hai sự vụ bị gộp vào được đóng
+    seqs = [t["seq"] for t in case["timeline"]]
+    assert seqs == sorted(set(seqs))
+
+
 def test_messages_without_a_household_are_compared_by_gold_incident(expected):
     d = hand_drill()
     shared = {
