@@ -242,6 +242,20 @@ def test_a_missed_case_costs_the_cap_not_silence(tmp_path):
     assert len(rc.reached([r], "D")) == 1
 
 
+def test_a_team_left_without_an_order_is_noticed(tmp_path):
+    [r] = _compare(tmp_path, WRONG_BANK)
+    assert r.idle_sooner == {"A": ["K1/sv-1"], "B": [], "C": ["K1/sv-1"], "D": []}
+
+
+def test_summary_claims_a_winner_only_when_the_interval_excludes_zero(tmp_path):
+    same = _scene("K9", ["XA"], [_team("xe-1", "duong_bo", "a")], [_need("sv-1", "P1", 90, "b")])
+    faster, equal = _compare(tmp_path, WRONG_BANK, same)
+    assert any("phương án của hệ thống nhanh hơn" in line for line in rc._brief([faster], ""))
+    mixed = "\n".join(rc._brief([faster, equal, equal], ""))
+    assert "chưa cho phép kết luận bên nào hơn" in mixed
+    assert "nhanh hơn" not in mixed
+
+
 def test_difference_resamples_whole_scenarios(tmp_path):
     results = _compare(tmp_path, WRONG_BANK, ONE_TEAM_WANTED_TWICE)
     mean = rc.STATISTICS["Trung bình có trần (phút)"]

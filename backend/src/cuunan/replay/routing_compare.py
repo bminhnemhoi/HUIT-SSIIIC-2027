@@ -108,6 +108,8 @@ class SceneResult:
     outcomes: dict[Policy, dict[str, Outcome]]
     hopeless: frozenset[str]  # sự vụ không đội nào trong kịch bản tới tận nơi được
     solvers: frozenset[str] = field(default_factory=frozenset)
+    # Sự vụ mà một đội không có lệnh nào sẽ tới tận nơi sớm hơn đội được giao.
+    idle_sooner: dict[Policy, list[str]] = field(default_factory=dict)
 
     @cached_property
     def reached(self) -> dict[Policy, list[float]]:
@@ -331,18 +333,31 @@ def measure(scene: Scene, orders: Orders, wet: FloodRouting) -> dict[str, Outcom
     return out
 
 
-def _hopeless(scene: Scene, skills: SkillTable | None, wet: FloodRouting) -> frozenset[str]:
-    def arrives(team: Team, inc: Incident) -> bool:
-        if skills is not None and not skills.qualified(team, inc):
-            return False
-        if team.mode not in ROUTED_MODES:
-            return True
-        leg = wet.legs.get((team.team_id, inc.incident_id))
-        return leg is not None and leg.source == "tranh_ngap" and not leg.access_point_only
+def _arrival(team: Team, inc: Incident, skills: SkillTable | None, wet: FloodRouting) -> float | None:
+    """Số phút để đội đi thẳng từ căn cứ tới tận nơi; ``None`` khi không đủ kỹ năng hoặc không tới tận nơi được."""
+    if skills is not None and not skills.qualified(team, inc):
+        return None
+    if team.mode not in ROUTED_MODES:
+        return _travel_s((team.lat, team.lon), _at(inc), team.mode) / 60
+    leg = wet.legs.get((team.team_id, inc.incident_id))
+    if leg is None or leg.source != "tranh_ngap" or leg.access_point_only:
+        return None
+    return leg.seconds / 60
 
-    return frozenset(
-        i.incident_id for i in scene.incidents if not any(arrives(team, i) for team in scene.teams)
-    )
+
+def _idle_sooner(
+    scene: Scene, outcomes: dict[str, Outcome], skills: SkillTable | None, wet: FloodRouting
+) -> list[str]:
+    busy = {o.team_id for o in outcomes.values()}
+    idle = [t for t in scene.teams if t.team_id not in busy]
+    out = []
+    for inc in scene.incidents:
+        o = outcomes[inc.incident_id]
+        now = o.minutes if o.status == "toi_noi" and o.minutes is not None else CAP_MIN
+        times = [m for t in idle if (m := _arrival(t, inc, skills, wet)) is not None]
+        if times and min(times) < now - SLOWER_MIN:
+            out.append(inc.incident_id)
+    return out
 
 
 def compare(scene: Scene, router: RoadGraphRouter, skills: SkillTable | None) -> SceneResult:
@@ -357,11 +372,17 @@ def compare(scene: Scene, router: RoadGraphRouter, skills: SkillTable | None) ->
         "C": with_c,
         "D": with_d,
     }
+    outcomes: dict[Policy, dict[str, Outcome]] = {p: measure(scene, o, wet) for p, o in orders.items()}
     return SceneResult(
         scene=scene,
-        outcomes={p: measure(scene, o, wet) for p, o in orders.items()},
-        hopeless=_hopeless(scene, skills, wet),
+        outcomes=outcomes,
+        hopeless=frozenset(
+            i.incident_id
+            for i in scene.incidents
+            if all(_arrival(t, i, skills, wet) is None for t in scene.teams)
+        ),
         solvers=frozenset({solver_c, solver_d}),
+        idle_sooner={p: _idle_sooner(scene, o, skills, wet) for p, o in outcomes.items()},
     )
 
 
@@ -414,6 +435,10 @@ def _num(x: float, sign: bool = False) -> str:
     return (f"{x:+.1f}" if sign else f"{x:.1f}").replace(".", ",")
 
 
+def _whole(x: float) -> str:
+    return f"{x:,.0f}".replace(",", ".")
+
+
 def _told(o: Outcome) -> str:
     if o.status == "chua_giao":
         return "chưa giao đội nào"
@@ -464,6 +489,33 @@ def _summary_table(results: Sequence[SceneResult]) -> list[str]:
     return _table(["Chỉ số", *POLICY_VI.values()], rows)
 
 
+def _level(r: SceneResult, iid: str) -> str:
+    return next(i.triage.category.value for i in r.scene.incidents if i.incident_id == iid and i.triage)
+
+
+def _extra_table(results: Sequence[SceneResult]) -> list[str]:
+    """Hai phép xem thêm sau khi có số lần đầu (R13, nhật ký thay đổi): tách theo mức, và đội không có lệnh."""
+    rows: list[list[object]] = []
+    for level in ("P1", "P2"):
+        minutes = {
+            p: [
+                x
+                for r in results
+                for iid, x in zip((i for i in r.outcomes[p] if i not in r.hopeless), r.capped[p], strict=True)
+                if _level(r, iid) == level
+            ]
+            for p in POLICIES
+        }
+        n = len(minutes["A"])
+        if n:
+            name = f"{level}: trung bình có trần ({n} sự vụ)"
+            rows.append([name, *(_num(sum(xs) / n) for xs in minutes.values())])
+            rows.append([f"{level}: p95 có trần", *(_num(quantile(xs, 0.95)) for xs in minutes.values())])
+    idle = [sum(len(r.idle_sooner[p]) for r in results) for p in POLICIES]
+    rows.append(["Sự vụ mà một đội không có lệnh nào tới được sớm hơn", *idle])
+    return _table(["Chỉ số", *POLICY_VI.values()], rows)
+
+
 def _verdict(low: float, high: float) -> str:
     return "chưa kết luận được" if low <= 0 <= high else "khác 0"
 
@@ -483,6 +535,32 @@ def _difference_table(results: Sequence[SceneResult]) -> list[str]:
     return _table(["Chỉ số", "So sánh", "Chênh lệch", "Khoảng tin cậy 95%", "Đọc là"], rows)
 
 
+def _brief(results: Sequence[SceneResult], label: str) -> list[str]:
+    point, low, high = difference(results, STATISTICS["p95 có trần (phút)"], "A", "D")
+    total = len(capped(results, "A"))
+    told = {
+        p: f"{len(reached(results, p))} trên {total} sự vụ, trung bình có trần {_num(sum(capped(results, p)) / total)} phút"
+        for p in POLICIES
+    }
+    worst = {p: _num(quantile(capped(results, p), 0.95)) for p in POLICIES}
+    if low <= 0 <= high:
+        said = "khoảng này chứa 0 nên số chính chưa cho phép kết luận bên nào hơn"
+    else:
+        said = f"phương án của hệ thống {'nhanh' if point < 0 else 'chậm'} hơn"
+    return [
+        "## Đọc nhanh",
+        "",
+        f"Trên {len(results)} kịch bản rút ngẫu nhiên. {label}",
+        "",
+        f"- Số chính, p95 thời gian tới tận nơi có trần {CAP_MIN:.0f} phút: đội gần nhất {worst['A']} phút, phương án của hệ"
+        f" thống {worst['D']} phút. Chênh lệch {_num(point, sign=True)} phút, khoảng tin cậy 95% từ"
+        f" {_num(low, sign=True)} tới {_num(high, sign=True)}: {said}.",
+        f"- Tới tận nơi: đội gần nhất {told['A']}; phương án của hệ thống {told['D']}.",
+        f"- Phương án của hệ thống chậm hơn đội gần nhất ở {len(slower_cases(results))} sự vụ, danh sách ở cuối tệp.",
+        "",
+    ]
+
+
 def render(
     suite: Suite,
     results: Sequence[SceneResult],
@@ -494,8 +572,8 @@ def render(
 ) -> str:
     """Báo cáo Markdown. ``stamp`` là ngày và commit của lượt đo."""
     label = (
-        f"[Đã đo: {stamp}, kịch bản tổng hợp {suite.version}]. Chưa có tập giữ riêng cho định tuyến, nên đem số này nói"
-        " về hiệu quả ngoài thực địa thì phải ghi [Mục tiêu]."
+        f"[Đã đo: {stamp}, kịch bản tổng hợp {suite.version}]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là"
+        " [Mục tiêu]."
     )
     drawn = [r for r in results if r.scene.group == RANDOM_GROUP]
     hand = [r for r in results if r.scene.group == HAND_GROUP]
@@ -515,6 +593,7 @@ def render(
         command,
         "```",
         "",
+        *(_brief(drawn, label) if drawn else []),
         "## Nguồn và phiên bản",
         "",
         *_table(
@@ -537,7 +616,7 @@ def render(
         ),
         f"Tham số [Mục tiêu]: xe {_num(SPEED_KMH[TeamMode.DUONG_BO])} km/h, ca nô {_num(SPEED_KMH[TeamMode.CA_NO])} km/h trên"
         f" đường thẳng × {_num(DETOUR)}, {SERVICE_S // 60} phút ở mỗi điểm, nhà cách đường còn đi được tối đa"
-        f" {router.snap_m:.0f} m, trần {CAP_MIN:.0f} phút cho sự vụ chưa tới tận nơi.",
+        f" {_whole(router.snap_m)} m, trần {CAP_MIN:.0f} phút cho sự vụ chưa tới tận nơi.",
         "",
     ]
     if drawn:
@@ -560,9 +639,15 @@ def render(
             "### Phần hơn hoặc kém đến từ đâu",
             "",
             "Số âm ở hai chỉ số phút là nhanh hơn. Khoảng tin cậy lấy mẫu lại"
-            f" {RESAMPLES} lần theo kịch bản. {label}",
+            f" {_whole(RESAMPLES)} lần theo kịch bản. {label}",
             "",
             *_difference_table(drawn),
+            "### Xem thêm, không nằm trong thiết kế ban đầu",
+            "",
+            "Hai phép này thêm vào sau khi thấy số lần đầu, nên chỉ để gợi ý chỗ cần cải tiến, không để kết luận."
+            f" {label}",
+            "",
+            *_extra_table(drawn),
         ]
     if hand:
         lines += [
@@ -599,11 +684,7 @@ def render(
             [
                 [
                     iid,
-                    next(
-                        i.triage.category.value
-                        for i in r.scene.incidents
-                        if i.incident_id == iid and i.triage
-                    ),
+                    _level(r, iid),
                     _told(a),
                     _told(d),
                     _num(d.minutes - (a.minutes or 0.0))
