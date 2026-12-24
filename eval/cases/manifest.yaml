@@ -52,6 +52,11 @@
   owner: F24
   area: [Đắk Lắk, Gia Lai]
   note: "35 ca: 21 ca Gia Lai (Bình Định cũ), 14 ca Đắk Lắk ngoài S1, 10 ca nhiều tin (T018); người chỉnh quy tắc hay lời nhắc không mở; băm ở eval/FROZEN.md"
+- file: phan-biet-muc.yaml
+  role: phat-trien
+  owner: F11
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/priority_levels.py"
 # Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
 - file: ../e2e/01-ket-mai.yaml
   role: phat-trien

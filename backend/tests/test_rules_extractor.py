@@ -238,6 +238,8 @@ def test_danger_after_a_contrast_marker_is_not_a_safe_report(text):
         "Vợ con tôi đã được đưa ra điểm sơ tán, chỉ còn ông nội 85 tuổi bị liệt nằm ở nhà, nước đang lên",
         "Mẹ tôi đã được cứu rồi, bố tôi thì vẫn còn kẹt trên mái, xã Hòa Thịnh",
         "Vợ con tôi đã lên nhà văn hóa. Ông nội bị liệt nằm ở nhà, nước ngập nửa nhà",
+        # 24/12: vế nguy hiểm đứng trước nhưng nói rõ là người khác và "vẫn" còn kẹt
+        "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh",
     ],
 )
 def test_danger_stated_after_the_safe_clause_is_not_a_safe_report(text):
@@ -251,7 +253,6 @@ def test_danger_stated_after_the_safe_clause_is_not_a_safe_report(text):
     "text",
     [
         "Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh",
-        "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh",
         "Nhà tôi đã an toàn rồi, những người kẹt trên mái hôm qua cũng đã được cứu hết, xã Hòa Thịnh",
     ],
 )

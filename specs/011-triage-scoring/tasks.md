@@ -239,7 +239,7 @@ nháp; việc bị cắt theo thứ tự ở trên sẽ thêm vào đầu tuần
 
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
-| AC-F11-01 | `backend/tests/test_triage.py::test_life_rules_set_p1_floor`, `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` (ca 01) (đã có); `backend/tests/test_triage.py::test_newborn_roof_night_is_p1_with_six_criteria` (sẽ viết) | T002, T004, T007 |
+| AC-F11-01 | `backend/tests/test_triage.py::test_life_rules_set_p1_floor`, `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` (ca 01) (đã có); `backend/tests/test_triage.py::test_newborn_roof_night_is_p1_with_six_criteria` (sẽ viết), `backend/tests/test_life_threat_stated.py::test_a_direct_statement_that_a_life_is_in_danger_is_p1_with_a_reason` (đã có) | T002, T004, T007 |
 | AC-F11-02 | `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings` (đã có, chỉ mức trường); `backend/tests/test_triage.py::test_diacritics_do_not_change_urgency_or_category` (sẽ viết) | T005 |
 | AC-F11-03 | `backend/tests/test_triage.py::test_high_urgency_without_life_rule_abstains`, `backend/tests/test_center_flow.py::test_high_urgency_message_goes_to_review` (sẽ viết) | T011, T015 |
 | AC-F11-04 | `backend/tests/test_triage_rationale.py::test_invalid_evidence_ids_fall_back_to_template` (sẽ viết); `eval/cases/ly-do.yaml` | T018, T020, T021 |

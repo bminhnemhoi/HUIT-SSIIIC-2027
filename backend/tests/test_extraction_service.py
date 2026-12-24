@@ -722,6 +722,28 @@ def test_ungrounded_address_hint_dropped(settings):
     )
 
 
+def test_flags_read_by_the_rules_reach_the_request_with_and_without_a_model(settings, tmp_path):
+    """Thiếu một cờ ở một đường thì luật tính mạng hoặc sàn P2 dựa vào cờ đó im lặng không chạy trên đường ấy."""
+    where = ", xã Hòa Thịnh, huyện Tây Hòa, Phú Yên"
+    cases = {
+        "life_threat_stated": "Có người nguy hiểm tính mạng",
+        "life_threat_unclear": "Nghe nói có người nguy hiểm tính mạng",
+        "needs_care": "Mẹ em hết thuốc huyết áp mấy hôm, cần bác sĩ khám",
+        "needs_moving": "Xin đưa bà ngoại em đi trước khi nước lên",
+        "cut_off": "Nhà em 4 người, nước bao quanh nhà, không ra được",
+        "at_shelter": "Trường tiểu học đang có 40 người tránh lũ, thiếu mì",
+        "general_notice": "Thông báo: đường vào thôn ngập, bà con đi vòng",
+        "told_as_over": "Bài 6 người trên mái là chuyện hôm 27, xong lâu rồi",
+    }
+    offline = ExtractionService(settings, RESOLVER, None, JsonCache(tmp_path / "a.json"))
+    live = ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), JsonCache(tmp_path / "b.json"))
+    wrong = FakeLlm(FIELDS.model_copy(update={"confidence": 9.0}))
+    blocked = ExtractionService(settings, RESOLVER, wrong, JsonCache(tmp_path / "c.json"))
+    for name, text in cases.items():
+        for path, svc in {"quy tắc": offline, "mô hình": live, "bộ đệm": live, "bị chặn": blocked}.items():
+            assert getattr(svc.extract(_msg(text + where)).request, name), (name, path)
+
+
 def test_floors_read_by_the_rules_reach_the_request_with_and_without_a_model(settings, tmp_path):
     """Mô hình không có hai trường này: quy tắc đọc và đường nào (quy tắc, mô hình, bộ đệm, đầu ra bị chặn) cũng phải mang
     theo."""

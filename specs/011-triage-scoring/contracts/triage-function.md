@@ -13,7 +13,7 @@ def criteria(i: Incident, now: datetime) -> dict[str, float]: ...   # khóa L, V
 def actionability(i: Incident) -> float: ...                         # 0–1, không vào U
 def sort_key(i: Incident) -> tuple[int, float]: ...                  # P1, CHO_NGUOI_DUYET, P2, P3; U giảm dần; chưa chấm xếp cuối
 WEIGHTS: dict[str, float]          # tổng bằng 1
-LIFE_RULES: tuple[LifeRule, ...]   # 7 luật, mã bắt đầu R_TINH_MANG_
+LIFE_RULES: tuple[LifeRule, ...]   # 8 luật, mã bắt đầu R_TINH_MANG_
 TRIAGE_MODEL_VERSION = "mcda-v2"
 ```
 
@@ -40,7 +40,7 @@ def triage(
     theta2: float = 40.0,      # (mới) thay P2_MIN_U
     unsupported: Mapping[str, Collection[str]] | None = None,  # (GĐ1, F07 T044) mã tin → giá trị chỉ do mô hình
 ) -> TriageDecision: ...
-TRIAGE_MODEL_VERSION = "mcda-v6"
+TRIAGE_MODEL_VERSION = "mcda-v7"
 ```
 
 - Tiền điều kiện: `0 <= theta2 < theta1 <= 100`; sai thì `ValueError` với thông báo tiếng Việt.
