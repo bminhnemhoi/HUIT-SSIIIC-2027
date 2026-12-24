@@ -3697,12 +3697,14 @@ class CommandCenter:
                 ),
                 None,
             )
+            to = own
+            if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
+                holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
+                to = holder.requests[0] if holder is not None and holder.requests else None
             msg = CitizenMessage(
                 ticket_code=ticket,
-                contact_ref=own.contact_ref
-                if own is not None
-                else None,  # không rõ chủ mã thì không gửi cho ai khác
-                channel=own.channel if own is not None else Channel.WEB,
+                contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
+                channel=to.channel if to else Channel.WEB,
                 template_id=payload["template_id"],
                 body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
             )

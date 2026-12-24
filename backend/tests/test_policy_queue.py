@@ -147,6 +147,30 @@ def test_approved_message_goes_to_the_reporter_it_was_written_for(center, comman
         assert msg.channel == messages[receipt.msg_id].channel
 
 
+def test_approved_ticket_message_of_a_split_incident_reaches_its_reporter(
+    center, commander, operator, monkeypatch
+):
+    """Sự vụ tách ra có mã phiếu của chính nó, không phải mã của biên nhận nào: tin "đã nhận yêu cầu" được duyệt vẫn phải
+    tới người báo của tin vừa tách, không nằm lại vì "không rõ chủ mã"."""
+    from cuunan.policy.rules import pol_002_citizen_template
+
+    kept = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000104")
+    moved = center.ingest(MSG_A, Channel.SMS, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105")
+    assert kept.incident_id == moved.incident_id
+    template = pol_002_citizen_template.CATALOGUE["TIEP_NHAN"]
+    unapproved = template.model_copy(update={"approved_by": None, "approved_on": None})
+    monkeypatch.setitem(pol_002_citizen_template.CATALOGUE, "TIEP_NHAN", unapproved)
+    code = center.split_report(kept.incident_id, moved.msg_id, "nhà khác", operator)["new"]["ticket_code"]
+    [item] = [p for p in center.pending_actions() if p.action.payload.get("template_id") == "TIEP_NHAN"]
+
+    center.decide_pending(item.action_id, True, "câu chữ ổn", commander)
+
+    sent = center.store.outbox[-1]
+    assert (sent.template_id, sent.ticket_code) == ("TIEP_NHAN", code)
+    assert sent.contact_ref == center.store.messages[moved.msg_id].contact_ref
+    assert sent.channel == Channel.SMS
+
+
 # ------------------------------------------------------------------ F18 T056: thời hạn của hàng chờ (Vai A chốt 23/12/2026)
 def test_citizen_message_request_expires_after_30_minutes(center, commander, clock, monkeypatch):
     """Tin gửi dân lỗi thời nhanh ("đội đang tới"): mục chờ quá 30 phút thì hết hạn, không còn duyệt được."""
