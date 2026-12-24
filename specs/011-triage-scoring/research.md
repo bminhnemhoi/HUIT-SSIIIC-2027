@@ -243,9 +243,15 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
     trong lý do;
   - có từ nguy hiểm mà cũng báo đã xong: chỉ thành P3 khi có hai loại dấu hiệu khác nhau (đã được đưa đi, không cần nữa, đã
     ổn) và cùng nói về một ca. "Cảm ơn" không phải dấu hiệu;
+  - muốn đóng ca thì phải có căn cứ rằng câu báo xong nói về chính người đang gặp nạn (`closing_covers`): cùng một người, "cả
+    nhà", hoặc "lúc nãy ... giờ đã". Không có căn cứ thì không đóng, kể cả khi không thấy điều gì trái lại;
   - câu báo xong nói về người khác, ít người hơn, hoặc phần nguy hiểm có "vẫn", "đang": P1. Trước đây "bố vẫn kẹt trên mái, mẹ đã
     được cứu" sang người trực;
   - không tách được thì giữ mức cao hơn: P1 hoặc người trực, không bao giờ P3.
+- **Lỗi của chính luật này, sửa cùng ngày**: bản đầu (commit 09e2a35b, c12d6179) chỉ hỏi "có gì trái lại không". Ghép tự động một
+  câu vô can vào các tin P1 thì tin tụt xuống P3: "Con tôi mất tích từ chiều. Má em đã vào viện rồi, má ổn". Bản sửa đòi căn cứ như
+  trên và cắt vế gõ liền không dấu câu ngay trước người được nhắc tới. `test_priority_meaning.py` giữ một bộ ghép nhỏ để lỗi
+  này không quay lại. Cùng lần đó sửa một lỗi có từ trước: "Không, có người bị thương nặng" bị đọc thành "không có người bị thương".
 - **Giới hạn giữ nguyên**: sự vụ đã là P1 thì tin báo xong đến sau không hạ mức (I3), chỉ người trực hạ. Vì vậy các tin "đã xong"
   của S1, S3 gộp vào sự vụ P1 vẫn tính là P3 bị xếp P1.
 - **Phương án đã cân nhắc**: coi mọi tin có "không cần ghe nữa" là đã xong (bỏ sót "không cần xe nữa mà cần ghe"); chuyển mọi

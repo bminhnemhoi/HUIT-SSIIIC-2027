@@ -19,14 +19,15 @@ from dataclasses import dataclass, field
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
 from cuunan.extraction.closed import (
+    clauses_without_commas,
+    closing_covers,
     closing_signals,
     open_part,
-    same_person_unclear,
     someone_still_in_danger,
 )
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.needs import read_needs
-from cuunan.extraction.situation import Shelter, general_notice, read_shelter
+from cuunan.extraction.situation import Shelter, general_notice, read_shelter, without_advice
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
@@ -512,7 +513,7 @@ _DIACRITIC_DEEP = re.compile(
 # "toi" chỉ được có từ chỉ nước lên ("nuoc uong toi co roi" thì không), và sau đó phải hết vế hoặc là "roi", "luon"...
 # "nuoc toi dau roi" thường là câu hỏi: chỉ tính khi tin kêu cứu hay kể có người ở đó.
 _UP_TO = r"(?:nước|nuoc|nc|ngập|ngap)(?:\s+(?:da|dang|len|ngap|vo|vao|roi|cao|sau|gan|sap))*\s+(?:tới|toi|đến|den|ngang|quá|qua)"
-_ENDS = r"(?=\s*(?:[,.;:!?…\n]|$)|\s+(?:roi|r|rui|rùi|rồi|luon|lun|luôn|het|cuu|ma)\b)"
+_ENDS = r"(?=\s*(?:[,.;:!?…\n]|$)|\s+(?:roi|r|rui|rùi|rồi|luon|lun|luôn|het|cuu|ma)\b|\s+(?:xa|xã|thon|thôn|phuong|phường|ap|ấp|xom|xóm|huyen|huyện)\s+\w)"
 _NECK_PLAIN = re.compile(
     rf"\b{_UP_TO}\s+(?:co|cam|vai|mieng){_ENDS}"
     rf"|\b(?:nuoc|nc|ngap)(?:\s+(?:da|dang|len|ngap|vo|vao|roi|cao|sau))*\s+(?:qua\s+dau{_ENDS}|(?:toi|den|ngang|qua)\s+dau\s+nguoi\b)"
@@ -877,6 +878,8 @@ _SENTENCE_END = re.compile(r"[.;!?…]+(?=\s|$)|\n+")
 _CONTRAST = re.compile(
     r"\b(?:nh[ưu]ng|tuy\s+(?:nhi[êe]n|v[ậa]y)|ri[êe]ng|c[òo]n|m[àa]|th[ìi]|song|c[óo]\s+đi[ềe]u|co\s+dieu|but|however)\b"
 )
+# Cắt TRƯỚC từ nối, giữ lại từ nối: gõ không dấu thì "con" còn là "con tôi", cắt mất là mất người đang gặp nạn
+_BEFORE_CONTRAST = re.compile(rf"(?={_CONTRAST.pattern})")
 _LIFE_HAZARDS = (Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE, Hazard.SAT_LO)
 # cùng nhóm với triage/scoring.py: người khó tự sơ tán, ở trong nước là nguy hiểm tính mạng
 _CANNOT_SELF_EVACUATE = {
@@ -948,6 +951,11 @@ _FOUND_ALIVE = re.compile(
 )
 
 
+# "Không, có người bị thương" là trả lời "không" rồi kể tiếp; "đi tản không, có ghe không" là hai câu hỏi. Dạng gấp bỏ dấu câu
+# nên thành "không có người bị thương", "không có ghe": chèn một từ chặn ở chỗ ngắt câu.
+_NO_THEN_THERE_IS = re.compile(
+    r"\b(không|khong|hông|hong|hổng|ko|kg|k)(\s*[,.;:?!…]+\s*)(?=(?:có|co)\b)", re.IGNORECASE
+)
 _NO_NGHE_TINH = re.compile(r"\bnỏ\b", re.IGNORECASE)  # tiếng "không" của Nghệ Tĩnh
 
 
@@ -1160,24 +1168,50 @@ def _says_done(t_safe: str) -> bool:
     return bool(_SAFE.search(t_safe) or closing_signals(t_safe))
 
 
-def _who_is_done(orig: str) -> tuple[bool, bool]:
-    """Tin có từ nguy hiểm và có câu báo đã xong: (còn người khác đang gặp nạn, chắc là cùng một ca đã xong).
+def _done_clause(raw: str) -> bool:
+    return _says_done(_safe_text(raw))
 
-    Tách tin theo câu và dấu phẩy thành các vế báo đã xong và các vế còn lại."""
+
+def _done_and_danger(raw: str) -> bool:
+    # một nửa dấu hiệu cũng tính: "em bé mới sinh, | nước vào nhà hàng xóm đã an toàn hết rồi"
+    return _done_clause(raw) and any(_scan(normalize_for_match(raw), raw))
+
+
+def _clause_in_danger(raw: str) -> bool:
+    """Riêng vế này có kể nguy hiểm tính mạng không, kể cả "trường ngập rồi, 20 học sinh còn trong lớp" (situation.py)."""
+    return _life_danger(*_scan(normalize_for_match(raw), raw)) or read_shelter(raw) == Shelter.DA_NGAP
+
+
+def _who_is_done(orig: str) -> tuple[bool, bool]:
+    """Tin có từ nguy hiểm và có câu báo đã xong: (còn người khác đang gặp nạn, chắc chắn là cùng một ca đã xong).
+
+    Tách tin theo câu, từ nối và dấu phẩy thành các vế báo đã xong và các vế còn lại."""
     parts = [
-        p for s in _SENTENCE_END.split(orig) for c in _CONTRAST.split(s) for p in c.split(",") if p.strip()
+        p
+        for s in _SENTENCE_END.split(orig)
+        for c in _BEFORE_CONTRAST.split(s)
+        for v in c.split(",")
+        for p in (clauses_without_commas(v, _done_clause) if _done_and_danger(v) else [v])
+        if p.strip()
     ]
     done = [_says_done(_safe_text(p)) for p in parts]
     closing = ". ".join(p for p, d in zip(parts, done, strict=True) if d)
     others = ". ".join(p for p, d in zip(parts, done, strict=True) if not d)
-    if not closing or not others or not _life_danger(*_scan(normalize_for_match(others), others)):
-        return False, bool(closing)
+    if not closing:
+        return False, False
+    if any(h in _scan(normalize_for_match(closing), closing)[0] for h in _LIFE_HAZARDS):
+        # nguy hiểm và câu báo xong nằm chung một vế, không có gì để tách
+        return False, not others and closing_covers(
+            closing, closing, max(people_counts(normalize_for_match(closing)), default=None)
+        )
+    if not _clause_in_danger(others):
+        return False, True
     counts = [max(people_counts(normalize_for_match(x)), default=None) for x in (others, closing)]
     if someone_still_in_danger(others, closing, counts[0], counts[1]):
         return True, False
     after = ". ".join(p for p, d in list(zip(parts, done, strict=True))[done.index(True) :] if not d)
-    in_danger_after = bool(after) and _life_danger(*_scan(normalize_for_match(after), after))
-    return False, not in_danger_after and not same_person_unclear(others, closing)
+    in_danger_after = bool(after) and _clause_in_danger(after)
+    return False, not in_danger_after and closing_covers(others, closing, counts[0])
 
 
 def _safe_for_some_only(t_safe: str, asks_for_help: bool) -> bool:
@@ -1274,6 +1308,7 @@ def _read_situation(f: RuleFindings, orig: str) -> None:
         and shelter == Shelter.KHONG
         and f.people_count is None
         and not (f.needs_care or f.cut_off or f.sheltering_upstairs)
+        and not (f.vulnerable and _scan(normalize_for_match(told := without_advice(orig)), told)[1])
         and general_notice(orig, f.needs_moving)
     )
     if f.general_notice:
@@ -1316,6 +1351,7 @@ def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
     text = _NO_NGHE_TINH.sub("không", unicodedata.normalize("NFC", text))
+    text = _NO_THEN_THERE_IS.sub(r"\1 qqq\2", text)
     text = _FOUND_ALIVE.sub(r"\1bình an", _NUOC_IN_DIALECT.sub("nước", text))
     whole = _nfc_lower(text)
     t_whole = normalize_for_match(text)

@@ -33,13 +33,24 @@ _PUBLIC = (
 )
 _STAY = r"(tranh lu|tranh tru|tam tru|tam lanh|tru|tru an|o nho|o tam|ngu tam|ngu nho|lanh nan|so tan)"
 _PEOPLE = r"(\d+|hai|ba|bon|may|nhieu|vai|gan|hon|khoang|chung)( \w+){0,2} (nguoi|ho|ba con|chau|em|hoc sinh|gia dinh|me con)"
+# "ở nhà gần trường", "chỗ trú ở trường còn xa": không phải đang ở trường
+_NEAR = r"( (?!(nha|gan|canh|sau|truoc|ben|xom|thon|khu|duong|ngo|doi|xa|den|toi|qua|khong|chua|di|muon|can)\b)\w+){0,3}"
 _AT_SHELTER = re.compile(
-    rf"\b(dang|con|hien|tam|van)( \w+){{0,3}} (o|{_STAY})( \w+){{0,3}} {_PUBLIC}\b"
-    rf"|\b{_STAY}( \w+){{0,3}} {_PUBLIC}\b"
+    rf"\b(dang|con|hien|tam|van)( (dang|tam|phai|cung|o))? (o|{_STAY}|so tan|tru){_NEAR} {_PUBLIC}\b"
+    rf"|\b(tranh lu|tranh tru|tam tru|tam lanh|o nho|o tam|ngu tam|ngu nho|lanh nan){_NEAR} {_PUBLIC}\b"
     rf"|\b{_PUBLIC}( \w+){{0,14}} (co|con|chua|dang|hien|hien co) {_PEOPLE}\b"
     rf"|\b{_PUBLIC}( \w+){{0,14}} {_PEOPLE}( \w+){{0,4}} {_STAY}\b"
     rf"|\bdiem (tranh lu|tranh tru|tranh|so tan|tam tru)( \w+){{0,12}} {_PEOPLE}\b"
 )
+_FAR = re.compile(
+    r"\b(con xa|xa lam|qua xa|khong (toi|den|qua|ra) duoc|chua (toi|den|qua|ra) duoc|o dau|cho nao)\b"
+)
+# Nước trong nhà ai đó: tin không chỉ nói về điểm tránh trú
+_HOME_FLOODED = re.compile(
+    r"\b(nuoc|ngap|(?<!tranh )lu)( \w+){0,4} (nha(?! (van hoa|tho|cong dong|sinh hoat|truong))|giuong|bep"
+    r"|(toi|den|ngang|qua) (gac|dau goi|goi|banh xe|nguc|co|bung)|tang (1|mot|tret))\b"
+)
+_SENTENCES = re.compile(r"(?<=[.;!?…])\s+|\n+")
 _WATER = r"(nuoc|lu)"
 _HEARSAY = re.compile(
     r"\b(neu|lo|phong khi|de phong|so|co the|du bao|nghe noi|nghe bao)( \w+){0,5} (len|dang)( lai)?\b"
@@ -66,18 +77,24 @@ _SOMEONE_OUTSIDE = re.compile(
 
 def read_shelter(orig: str) -> Shelter:
     """``orig``: bản NFC chữ thường của tin."""
-    t = normalize_for_match(_NOT_PLACE.sub(" qqq ", orig))
-    if not _AT_SHELTER.search(t) and not (_INSIDE.search(t) and re.search(rf"\b{_PEOPLE}\b", t)):
+    orig = _NOT_PLACE.sub(" qqq ", orig)
+    t = normalize_for_match(orig)
+    # đọc từng câu: "bà nằm liệt, nước vô nhà. Điểm sơ tán ở trường còn xa lắm" không phải người đang ở điểm sơ tán
+    sentences = [normalize_for_match(s) for s in _SENTENCES.split(orig) if s.strip()]
+    staying = any(_AT_SHELTER.search(s) and not _FAR.search(s) for s in sentences)
+    if not staying and not (_INSIDE.search(t) and re.search(rf"\b{_PEOPLE}\b", t)):
         return Shelter.KHONG
     if not re.search(rf"\b{_PUBLIC}\b", t) or _SOMEONE_OUTSIDE.search(t):
         return Shelter.KHONG
     now = _NOT_INSIDE.sub(" ", _HEARSAY.sub(" ", t))
     inside = any(re.search(rf"\b{_PUBLIC}\b", m.group(0)) for m in _INSIDE.finditer(now))
+    if inside and not _UPPER_FLOOR.search(t):
+        return Shelter.DA_NGAP
+    if _HOME_FLOODED.search(now):
+        return Shelter.KHONG
     if not inside and not _CLOSE.search(now):
-        return Shelter.AN_TOAN if _AT_SHELTER.search(t) else Shelter.KHONG
-    if _UPPER_FLOOR.search(t):
-        return Shelter.CO_TANG_TREN
-    return Shelter.DA_NGAP if inside else Shelter.NUOC_TOI_GAN
+        return Shelter.AN_TOAN if staying else Shelter.KHONG
+    return Shelter.CO_TANG_TREN if _UPPER_FLOOR.search(t) else Shelter.NUOC_TOI_GAN
 
 
 _AUDIENCE = r"(ba con|moi nguoi|nguoi dan|cac ho|ho dan|mn|anh em|cac doan|doan( tu thien)?|xe( may| tai| cong)?|ai|nha nao)"
@@ -96,7 +113,8 @@ _ROAD = re.compile(
 _DEEP = re.compile(r"\b(toi|den|ngang|qua|lut)( \w+)? (mai|noc|nguc|bung|co|dau nguoi|cua so|tran|vai)\b")
 _SOMEONE = re.compile(
     r"\b\d+ (tuoi|nguoi|ho|nha|me con|chau|em|cu|thang|dua)\b|\b(nha|gia dinh|xom|que|phong|tro) (em|toi|tui|minh|con|chau|chung em|chung toi)\b"
-    r"|\b(ba|me|ma|ong|vo|chong|con|anh|chi|em|chau|bac|chu|co|di|cau|noi|ngoai) (em|toi|tui|minh|con|chau|noi|ngoai|nam|tu|ba|hai|sau|bay)\b"
+    r"|\b(ba|me|ma|ong|vo|chong|con|anh|chi|em|chau|bac|chu|co|di|cau|noi|ngoai) (em|toi|tui|minh|con|chau|noi|ngoai)\b"
+    r"|\b(ba|ong|anh|chi|bac|chu|co|di|cau|thim) (nam|tu|ba|hai|sau|bay|tam|chin|muoi|ut)\b"
     r"|\b(em|tui|toi) (dang|bi|o|can|het)\b|\bco (mot |1 )?(ba|cu|ong|me con|em be|chau be|hai|gia dinh)\b|\bco (mot nguoi|1 nguoi|nguoi (bi|ket|gia|dang|chua|vua|duoi|can|benh|o|mac|chet|mat))\b|\bco lap\b"
     r"|\bnha (bac|chu|co|di|ong|ba|anh|chi|cau|thim|mo)\b"
 )
@@ -117,6 +135,19 @@ _STUCK_THERE = re.compile(
 _TO_EVERYONE = re.compile(
     r"\b(thong bao|canh bao|khuyen cao|chu y|luu y|chu dong|uu tien|nhac ba con|de nghi)\b"
 )
+
+
+_ADVICE_ABOUT_GROUPS = re.compile(
+    r"\b(?:ưu\s+tiên|di\s+dời|sơ\s+tán|đưa|giúp|hỗ\s+trợ|chăm\s+sóc|để\s+ý|canh\s+chừng|trông|dời|chú\s+ý|uu tien|di doi|so tan|dua|giup|ho tro)"
+    r"(?:\s+(?:đưa|di\s+dời|các|những|cho|dua|di|doi|cac|nhung))*"
+    r"(?:[\s,]+(?:và|hoặc|va|hoac)?\s*(?:người\s+(?:già|cao\s+tuổi|bệnh|khuyết\s+tật|yếu)|trẻ\s+(?:nhỏ|em|con)|phụ\s+nữ(?:\s+(?:mang\s+thai|có\s+thai|có\s+bầu))?|bà\s+bầu"
+    r"|nguoi (?:gia|cao tuoi|benh|khuyet tat|yeu)|tre (?:nho|em|con)|phu nu(?: (?:mang thai|co thai|co bau))?|ba bau))+\b"
+)
+
+
+def without_advice(orig: str) -> str:
+    """Bỏ lời dặn về cả nhóm ("ưu tiên đưa người già, trẻ nhỏ đi trước"). Sau đó còn người dễ tổn thương nào thì đó là người thật."""
+    return _ADVICE_ABOUT_GROUPS.sub(" ", orig)
 
 
 def general_notice(orig: str, asks_to_move_someone: bool) -> bool:

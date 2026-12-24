@@ -384,6 +384,7 @@ def test_danger_at_or_outside_a_shelter_is_p1(text):
         "Ban chỉ huy khuyến cáo bà con vùng trũng chủ động di dời người già, phụ nữ mang thai trước 17 giờ",
         "Bà con chú ý, đường xuống chợ ngập, xe máy đừng qua",
         "Núi lở trên đèo Cả, các xe quay đầu",
+        "Đường lên xã đất đá đổ nhiều chỗ, đoàn từ thiện quay xe lại giùm, gửi đồ ở trụ sở rồi có người gùi vô sau",
         "duong ve xa sat lo, xe tai khong qua duoc, doan tu thien doi mai",
         "Nước lên nhanh, nhiều nhà đã vô nước, bà con dọn đồ lên cao. Ai cần di dời người già, trẻ nhỏ thì nhắn vị trí cho nhóm",
     ],
@@ -430,6 +431,105 @@ def test_vy_da_is_a_place_not_a_finished_story():
     assert not analyse(
         "Từ Vỹ Dạ ra bệnh viện đi đường nào, em phải chở vợ đi mổ bắt con sáng mai"
     ).says_already_safe
+
+
+# ---- câu vô can ghép vào tin nguy hiểm không được che tin đó (tìm ra 24/12 khi ghép tự động: luật ca đã xong bỏ sót P1)
+
+_IN_DANGER = [
+    "Con tôi mất tích từ chiều",
+    "Nhà em có 5 người trên mái, nước xiết",
+    "Có bé mới sanh 5 ngày, nước tới giường",
+    "Bà bị đột quỵ nằm liệt 2 năm, nước vô nhà",
+    "Ba em khó thở tím tái",
+    "nuoc toi noc roi",
+    "co hai me con bi nuoc cuon",
+    "di em bi nuoc cuon troi",
+    "hang xom da len thuyen roi em voi 2 dua nho tren mai",
+    "nuoc me tran roi, ca nha o tren gac",
+    "Bà nội nằm liệt, nước vào nhà, nước chưa giảm",
+    "Nước đã vào trường, 20 học sinh còn trong lớp",
+    "em be moi sinh, nuoc vao nha",
+]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "con toi tim tai khong tho xa hoa thinh",
+        "nuoc ngap qua dau xa hoa thinh",
+        "Nước ngập tới cổ thôn Phú Lợi",
+    ],
+)
+def test_a_place_typed_right_after_the_danger_does_not_hide_it(text):
+    assert decide(text).category == P1
+
+
+_BEFORE = [
+    "Thông báo: ",
+    "Bà con chú ý, ",
+    "Cập nhật tình hình: ",
+    "Má em đã vào viện rồi, má ổn. ",
+    "Hàng xóm đã an toàn rồi. ",
+]
+_AFTER = [
+    ". Bà con chia sẻ giúp",
+    ". Điểm sơ tán ở trường thì còn xa lắm",
+    ". Má em đã vào viện rồi, má ổn",
+    ". Không cần xe, cần ghe",
+    ". Đội khác đã lên thuyền rồi",
+    ". Bài hôm qua xong rồi",
+    ", hàng xóm đã an toàn hết rồi",
+    " bai hom qua xong roi",
+    " ma em da vao vien roi ma on",
+    " hang xom da an toan het roi",
+]
+
+
+@pytest.mark.parametrize("danger", _IN_DANGER)
+def test_an_unrelated_sentence_never_hides_a_danger(danger):
+    assert decide(danger).category == P1
+    for text in [b + danger for b in _BEFORE] + [danger + a for a in _AFTER]:
+        assert decide(text).category in (P1, HUMAN), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Cả nhà 4 người trên gác, nước mé tràn rồi, má em liệt. Má em đã vào viện rồi, má ổn",
+        "Ông với mẹ kẹt trong nhà nước ngập, mẹ đã ra được trường rồi, mẹ ổn",
+    ],
+)
+def test_one_person_out_does_not_close_the_whole_house(text):
+    assert decide(text).category in (P1, HUMAN)
+
+
+def test_the_same_person_out_of_danger_closes_the_case():
+    assert decide("Mẹ em bị nhồi máu cơ tim. Má em đã vào viện rồi, má ổn").category == P3
+
+
+# ---- "không" đứng trước dấu phẩy là câu trả lời, không phủ định vế sau
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Đội hỏi nhà em ổn không. Không, có người bị thương nặng, nước ngập",
+        "Khong, co nguoi bi thuong nang o nha em",
+        "Nhà em không ổn đâu? Không. Có 2 người bị chấn thương",
+        "Nhà em không có ghe, nước tới ngực rồi",
+    ],
+)
+def test_no_before_a_comma_does_not_deny_what_follows(text):
+    d = decide(text)
+    assert d.category == P1, d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Nước lên nữa thì có ai đi tản không, có ghe không", "Trong nhà không có ai bị thương, nước ngoài sân"],
+)
+def test_two_questions_or_a_plain_denial_do_not_make_a_p1(text):
+    assert decide(text).category != P1
 
 
 # ---- hợp đồng của các sàn P2

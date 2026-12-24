@@ -11,7 +11,9 @@ Hai việc:
 
 from __future__ import annotations
 
+import itertools
 import re
+from collections.abc import Callable
 
 from cuunan.nlp.normalize import normalize_for_match
 
@@ -53,18 +55,48 @@ _OWN_CASE = re.compile(
 )
 
 
+def _fold_by_word(raw: str) -> tuple[list[re.Match[str]], str, list[int]]:
+    """Các từ của ``raw``, dạng gấp ghép lại từ các từ đó, và vị trí ký tự trong dạng gấp -> thứ tự từ."""
+    words = list(re.finditer(r"\w+", raw))
+    at: list[int] = []
+    t = ""
+    for k, w in enumerate(words):
+        f = normalize_for_match(w.group(0)) or "_"
+        at += [k] * (len(f) + 1)
+        t += f + " "
+    return words, t, at
+
+
 def _without_old_story(raw: str) -> str:
-    """Bỏ trong một câu các vế kể chuyện đã xong; vế nói chuyện khác trong cùng câu ("..., nhà em 5 người trên mái") giữ lại."""
+    """Bỏ trong một câu đoạn từ chữ "bài", "tin", "vụ"... tới chỗ nói chuyện đó đã xong. Phần đứng trước và sau giữ nguyên.
+
+    "bài 6 người trên mái là chuyện hôm 27" mất cả đoạn; "nhà em 5 người trên mái bài hôm qua xong rồi" (gõ liền không dấu câu)
+    chỉ mất bốn chữ cuối."""
     if _STILL.search(normalize_for_match(raw)) or _REAL.search(raw):
         return raw
-    parts = raw.split(",")
-    folded = [normalize_for_match(p) for p in parts]
+    words, t, at = _fold_by_word(raw)
+    topics = [at[m.start()] for m in _TOPIC.finditer(t)]
+    ends: list[tuple[int, int, bool]] = [
+        (at[m.start()], at[m.end() - 1], rx is _DONE_TOPIC)
+        for rx in (_OVER, _DONE_TOPIC)
+        for m in rx.finditer(t)
+    ]
+    for m in _OLD.finditer(raw):
+        inside = [k for k, w in enumerate(words) if w.start() >= m.start() and w.end() <= m.end()]
+        ends.append((inside[0], inside[-1], False))
     gone: set[int] = set()
-    for k, t in enumerate(folded):
-        topic = max((j for j in range(k + 1) if _TOPIC.search(folded[j])), default=None)
-        if _OVER.search(t) or _OLD.search(parts[k]) or (topic is not None and _DONE_TOPIC.search(t)):
-            gone |= set(range(k if topic is None else topic, k + 1))
-    return raw if not gone else ",".join(p for k, p in enumerate(parts) if k not in gone)
+    for first, last, needs_topic in ends:
+        topic = max((k for k in topics if k < first), default=None)
+        if topic is None and needs_topic:
+            continue
+        gone |= set(range(first if topic is None else topic, last + 1))
+    if not gone:
+        return raw
+    out, pos = "", 0
+    for k in sorted(gone):
+        out += raw[pos : words[k].start()]
+        pos = words[k].end()
+    return out + raw[pos:]
 
 
 def open_part(orig: str) -> str:
@@ -124,19 +156,19 @@ def closing_signals(t_safe: str) -> set[str]:
 
 _PRESENT = re.compile(r"\b(van|hien|dang|chua|con (ket|mac ket|\d+|mot|hai|ba|bon|nam|may))\b")
 _EARLIER = re.compile(
-    r"\b(hom (qua|kia|truoc|no|bua)|toi (qua|hom qua)|dem (qua|hom qua)|khi (nay|hoi|toi|chieu|sang)|hoi (nay|sang|trua|chieu|toi|hom|dem|do)"
+    r"\b(hom (qua|kia|truoc|no|bua)|toi (qua|hom qua)|dem (qua|hom qua)|khi (nay|hoi|toi|chieu|sang|khuya)|hoi (nay|sang|trua|chieu|toi|hom|dem|khuya|do)"
     r"|luc (nay|truoc|do|dau)|bua (truoc|kia|qua)|truoc do|hom \d+|sang (nay|ni|som)|trua (nay|ni)|ban nay|ban dau|tu (khuya|sang|dem))\b"
 )
 _NOW_DIFFERENT = re.compile(r"\b(gio|chu|nay|hien|bay gio)( \w+){0,3} (da|duoc|on|an toan|khoe|xong)\b")
 _EVERYONE = re.compile(
-    r"\b(ca nha|ca hai|ca ba|moi nguoi|tat ca|ai cung|(du|het) (ca )?(\d+|nguoi|roi)|toan bo|het roi|ca \d+)\b"
+    r"\b(ca nha|ca hai|ca ba|moi nguoi|tat ca|ai cung|(du|het) (ca )?(\d+|nguoi|roi)|toan bo|het roi|ca roi|ca \d+)\b"
 )
 # Người được nhắc tới, đọc trên bản có dấu ("ba" không dấu còn là "bà"). Bỏ người đi giúp và danh xưng chỉ chủ sở hữu.
 _HELPERS = re.compile(
     r"\b(?:mấy|các|hai|may|cac)\s+(?:anh|chú|bác|chu|bac)\b(?:\s+em)?|\banh\s+(?:em|dân\s+quân|bộ\s+đội|công\s+an)\b"
 )
 _KIN = re.compile(
-    r"(?<!nhà )(?<!nha )(?<!của )(?<!cua )\b(bố|ba|cha|tía|bo|tia|mẹ|má|mạ|me|ông|ong|bà|chồng|chong|vợ|vo|con|cháu|chau|anh|chị|chi"
+    r"(?<!nhà )(?<!nha )(?<!của )(?<!cua )(?<!nuoc )\b(bố|ba|cha|tía|bo|tia|mẹ|má|mạ|me|ông|ong|bà|chồng|chong|vợ|vo|con|cháu|chau|anh|chị|chi"
     r"|bé|be|dì|chú|bác|cậu|mợ|thím)\b(?:\s+(?:của\s+)?(?:tôi|tui|em|con|cháu|mình|anh|chị|nội|ngoại|toi|minh|noi|ngoai))?"
 )
 _SAME_KIN = {
@@ -156,13 +188,62 @@ _SPEAKER = re.compile(
 _ANYONE = re.compile(
     r"\b(nguoi|dua|em be|be|hoc sinh|benh nhan|cu|ho|hang xom|me con|cha con|ba chau|vo chong|sinh vien|cong nhan)\b"
 )
+# Câu báo xong nói về hàng xóm, đội khác: không phải người trong tin
 _NEIGHBOURS = re.compile(
-    r"(?<!nha )\b(hang xom|xom (ben|duoi|tren)|(may )?nha (kia|ben canh|ben|khac)|nguoi ta)\b(?!( \w+)? (da |vua |moi )?(cho|dua|cong|khieng|don|ruoc|truoc)\b)"
+    r"(?<!qua nha )(?<!sang nha )(?<!den nha )(?<!toi nha )(?<!\bo nha )(?<!ve nha )\b(hang xom|xom (ben|duoi|tren)|(may )?nha (kia|ben canh|ben|khac)|nguoi ta|(may |cac )?(doi|doan|nhom) (khac|kia|ban|cuu ho|cuu tro|cuu nan|tu thien))\b"
+    r"(?!( \w+)? (da |vua |moi )?(cho|dua|cong|khieng|don|ruoc|truoc)\b)"
 )
+_GROUP = re.compile(
+    r"\b(ca nha|moi nguoi|(vo chong|me con|cha con|ba chau|ong ba|anh em|chi em)|tui (em|toi)|bon (em|toi))\b"
+)
+_NEIGHBOURLY = re.compile(r"\b(?:bà|ba)\s+con\b(?!\s+(?:em|tôi|tui|mình|toi|minh)\b)")
+
+
+# Người mở đầu một vế báo xong gõ liền, không dấu phẩy: "... trên mái | hàng xóm đã an toàn", "... cuốn trôi | má em đã vào viện"
+_WHO_THEN_DONE = re.compile(
+    r"\b(?<!qua nha )(?<!sang nha )(?<!den nha )(?<!toi nha )(?<!\bo nha )(hang xom|(may |cac )?(doi|doan|nhom|nha) (khac|kia|ban)|nguoi ta"
+    r"|(ba|bo|cha|me|ma|ong|cu|vo|chong|con|chau|anh|chi|em|be|co|chu|bac|di|cau)( (em|toi|tui|minh|noi|ngoai|con|chau))?|\d+ (nguoi|dua|be|em|cu))"
+    r"(?=( \w+)? (da|vua|moi|duoc|on|an toan|khoe|binh an|khong sao)\b)"
+)
+_TRAILING = 3  # "rồi", "hết rồi", "cả rồi" đi sau câu báo xong
+
+
+def clauses_without_commas(raw: str, says_done: Callable[[str], bool]) -> list[str]:
+    """Tách một vế gõ liền thành phần kể nguy hiểm và phần báo xong, cắt ngay trước người mà phần báo xong nói tới.
+
+    Không tìm thấy người nào đứng ngay trước câu báo xong thì trả nguyên vế: cùng một chủ ngữ."""
+    words, t, at = _fold_by_word(raw)
+    cuts: set[int] = set()
+    past = 0
+    for m in _WHO_THEN_DONE.finditer(t):
+        k = at[m.start()]
+        if k < past:
+            continue
+        end = next(
+            (
+                e
+                for e in range(k + 2, min(k + 14, len(words)) + 1)
+                if says_done(raw[words[k].start() : words[e - 1].end()])
+            ),
+            None,
+        )
+        if end is None:
+            continue
+        for _ in range(_TRAILING):
+            if end < len(words) and normalize_for_match(words[end].group(0)) in ("roi", "het", "ca"):
+                end += 1
+        cuts |= {k, end}
+        past = end
+    edges = [0, *(words[c].start() for c in sorted(cuts) if 0 < c < len(words)), len(raw)]
+    return [p for a, b in itertools.pairwise(edges) if (p := raw[a:b]).strip()]
+
+
+# Gõ không dấu thì "ba" là bố hay bà, "ma em" là má em hay mà em, "di em" là dì em hay đi em: không biết được
+_UNSURE_KIN = re.compile(r"\b(ma|di|co|chu|bac|cau|mo|thim|cu) (em|toi|tui|minh)\b")
 
 
 def _kin(orig: str) -> set[str]:
-    orig = _HELPERS.sub(" ", orig)
+    orig = _HELPERS.sub(" ", _NEIGHBOURLY.sub(" ", orig))
     who: set[str] = {_SAME_KIN.get(k, k) for k in map(str, _KIN.findall(orig))}
     return who | ({"toi"} if _SPEAKER.search(_KIN.sub(" , ", orig)) else set())
 
@@ -179,15 +260,32 @@ def someone_still_in_danger(
         return True
     if _NEIGHBOURS.search(t_closing):
         return True
+    who, whom = _kin(danger), _kin(closing)
+    if who and whom and not who & whom:
+        return True
     if _EVERYONE.search(t_closing):
         return False
-    who, whom = _kin(danger), _kin(closing)
-    if whom and not who & whom and (who or _ANYONE.search(t_danger)):
+    if whom and not who:
         return True
     present = bool(_PRESENT.search(t_danger)) and not _EARLIER.search(t_danger)
     return present and not _NOW_DIFFERENT.search(t_closing)
 
 
-def same_person_unclear(danger: str, closing: str) -> bool:
-    """Gõ không dấu thì "ba" là bố hay bà không biết được: không tự kết luận là cùng một người."""
-    return not _HAS_ACCENT.search(danger + closing) and "bo" in (_kin(danger) & _kin(closing))
+def closing_covers(danger: str, closing: str, count_danger: int | None) -> bool:
+    """Có căn cứ rằng câu báo xong nói về chính những người đang gặp nạn: cùng một người, cả nhà, hoặc lúc trước và bây giờ.
+
+    Không có căn cứ thì không đóng ca, kể cả khi không thấy điều gì trái lại."""
+    t_danger, t_closing = normalize_for_match(danger), normalize_for_match(closing)
+    if _NEIGHBOURS.search(t_closing):
+        return False
+    who, whom = _kin(danger), _kin(closing)
+    if not _HAS_ACCENT.search(danger + closing) and (
+        "bo" in who | whom or _UNSURE_KIN.search(f"{t_danger} . {t_closing}")
+    ):
+        return False
+    if who - whom - {"toi"} and not _EVERYONE.search(t_closing):
+        return False  # "ông với mẹ kẹt trong nhà, mẹ đã ra được rồi"
+    if ((count_danger or 0) >= 2 or _GROUP.search(t_danger)) and whom and not _EVERYONE.search(t_closing):
+        return False  # "cả nhà 4 người trên gác", chỉ nói mẹ đã vào viện
+    earlier_then_now = bool(_EARLIER.search(t_danger) and _NOW_DIFFERENT.search(t_closing))
+    return bool(who & whom) or bool(_EVERYONE.search(t_closing)) or (earlier_then_now and not whom)
