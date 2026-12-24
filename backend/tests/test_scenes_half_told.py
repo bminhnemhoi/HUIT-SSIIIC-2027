@@ -13,6 +13,18 @@ from tests.test_priority_meaning import decide
 
 SEEN_BY_A_PERSON = {Priority.P1, Priority.CHO_NGUOI_DUYET}
 DANGER = [
+    "Xuồng cứu trợ va gốc cây lật, còn anh Phúc bám dây neo chưa kéo vào được",
+    "ghe be cua ong Sau Rang vo doi, ong dang loi tim dua chau",
+    "Phà nhỏ nghiêng rồi lật, hành khách la hét dưới nước",
+    "Tháp nước đổ trúng nhà trọ, có cô sinh viên bị kẹt chân",
+    "Mai hien sap, chi Lan bi de ngang lung khong nhuc nhich",
+    "Đống gạch đổ, còn nghe con nít khóc bên trong",
+    "Ba tôi đi vớt củi bị dòng nước cuốn ra giữa sông",
+    "co nguoi mac o tru cau, nuoc xiet qua khong ai ra duoc",
+    "Thằng cháu tôi sẩy chân, nước đẩy tuột về phía đập",
+    "chi ay om khuc chuoi troi qua cho Vinh Tuong, ai co ghe ra gium",
+    "Đất chuồi vô bếp, vợ tôi đang nấu cơm trong đó",
+    "Cả gia đình ngồi trên bè chuối, dây néo đứt, bè trôi ra sông lớn",
     "Ghe chở cát bị sóng đánh úp, hai cha con bám vô thùng phuy trôi lềnh bềnh",
     "lat xuong roi moi nguoi oi, dang bam vao canh cay giua dong",
     "Đò chìm sát bến, còn một cụ chưa lên được bờ",
@@ -66,6 +78,19 @@ DANGER = [
     "Bác bị nước đẩy ra xa bờ rồi",
 ]
 HARMLESS = [
+    "Xuồng cứu trợ ghé gốc cây đa phát gạo, bà con ra nhận",
+    "Ghe bể của ông Sáu Ràng kéo lên ụ sửa rồi",
+    "Phà nhỏ nghỉ chạy từ 5 giờ chiều",
+    "Tháp nước nghiêng, xã đã giăng dây không cho lại gần",
+    "Mái hiên sập hồi bão trước, nay lợp lại xong",
+    "Gạch đổ đầy lối đi, xin người phụ dọn",
+    "Ba tôi đi vớt củi về được một ghe đầy",
+    "Rác mắc trụ cầu nhiều quá, nước xiết không vớt được",
+    "Cháu tôi sẩy tay làm rớt cái phao, nước đẩy đi mất",
+    "Chị ấy bán chuối ở chợ Vĩnh Tường, ghe đậu ngay cầu",
+    "Đất chuồi vô vườn, bếp chưa sao",
+    "Dây néo bè chuối đứt, bè trôi mất, không có ai trên bè",
+    "Bác Sáu úp thuyền lên bờ rồi, cả nhà lên trường ngủ",
     "Chiếc đò cũ chìm sát bến từ năm ngoái giờ mới trục lên",
     "Tụi nhỏ lật úp xuồng lại để che mưa cho củi",
     "Tấm đan bê tông trước nhà bể, xe sụp bánh",

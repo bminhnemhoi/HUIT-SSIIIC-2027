@@ -1454,7 +1454,7 @@ def analyse(text: str) -> RuleFindings:
     if (
         not f.life_threat_stated
         and not f.says_already_safe
-        and not {Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE} & set(f.hazards)  # đã có dấu hiệu nặng hơn
+        and Hazard.CAP_CUU_Y_TE not in f.hazards
         and half_told(orig, t, _happening_now)
     ):
         f.life_threat_unclear = True

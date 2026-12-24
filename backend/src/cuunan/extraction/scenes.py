@@ -117,13 +117,14 @@ AT_PLAY = re.compile(r"\b(tap|hoc|hoi thi|cuoc thi|tro choi)( \w+){0,2} (lat|boi
 # Ghe úp trên bờ để phơi, để trét: không có người dưới nước
 _LAID_UP = re.compile(
     r"\b(up|lat)( \w+){0,3} ((tren|trong|ngoai) (bo|bai|cat|san|kho|nha)|(lai )?de (phoi|tret|son|sua|va|che|rua|tat)|(len|lai) (de )?(kiem tra|coi|xem|sua|tret|phoi|rua))\b"
+    rf"|\b(up|lat) (chiec |cai )?{_BOAT} (len|vao|vo) (bo|bai|san|ke|gia|nha)\b"
 )
 _NOBODY_ABOARD = re.compile(r"\b(khong|chua)( co)? (ai|nguoi)( nao)? (tren|o tren|trong)\b")
 
 # ---- vật nặng đè, kẹp
 # "tấm bê tông" ở dạng gấp thành "8 be tong" ("tám bé")
 _HEAVY = (
-    r"(cot(?! song)( (nha|dien|buom|go|be tong|co|tru))?|tru (dien|cong|cau|an ?ten)|(?<=bi )tru|((thanh|cay) )?xa (nha|ngang|go)|(thanh|cay) xa|dam|ken"
+    r"(cot(?! song)( (nha|dien|buom|go|be tong|co|tru))?|tru (dien|cong|cau|an ?ten)|thap( nuoc| chuong)?|(?<=bi )tru|((thanh|cay) )?xa (nha|ngang|go)|(thanh|cay) xa|dam|ken"
     r"|(buc |vach )?tuong( rao)?|(buc |mang )?vach|tran( nha| thach cao)?(?! (lu|lut|mua|bao|nuoc|ngap))|mai (ton|ngoi|nha|hien)|ton"
     r"|(canh |cai )?cong (sat|rao|nha|go|truong)|(canh |cai )?cong(?! (ty|an|viec|vien|nhan|truong|nghe|tac|dong))"
     r"|(than |goc |nhanh |canh )?cay( (dua|mit|keo|xoai|cau|me|da|bang|phuong|tre|go|bach dan|xa cu|sung|gon|cot|rung|to|co thu))?|nhanh"
@@ -272,8 +273,8 @@ def _boat_people(t: str) -> bool:
 
 # ---- cảnh kể dở: có người và có chuyện nguy hiểm, nhưng câu không theo cách nói nào đã biết
 _ANYONE_LEFT = re.compile(
-    rf"\b(con|thay) (\w+ )?(nguoi|ai do)\b|\bco (\w+ )?nguoi( \w+)? (duoi|trong|ket|nam|o trong|ben (duoi|trong))\b|\btieng (la|keu|ren|khoc|cuu)\b|\bcon( \w+)? (trong do|o duoi|ben duoi|o trong)\b|\bvui\b|\bngay cho ({_NOT_A_PERSON}{PERSON}|{_GROUP})\b|\b(chua|khong) (ra|len|lay|keo|rut|go|thoat|boi|thay) (duoc|noi|bo|ra|dau)\b"
-    r"|\b(keu|la|ren|khoc)( \w+)? (cuu|hoai|qua|lam|ben duoi|o duoi|trong do)\b|\bmat tich\b"
+    rf"\b(con|thay) (\w+ )?(nguoi|ai do)\b|\bco (\w+ )?nguoi( \w+)? (duoi|trong|ket|nam|o trong|ben (duoi|trong))\b|\btieng (la|keu|ren|khoc|cuu)\b|\bcon( \w+)? (trong do|o duoi|ben duoi|o trong)\b|\bdang( \w+){{1,3}} (trong do|o trong)\b|\bbi ket\b|\bvui\b|\bngay cho ({_NOT_A_PERSON}{PERSON}|{_GROUP})\b|\b(chua|khong) (ra|len|lay|keo|rut|go|thoat|boi|thay) (duoc|noi|bo|ra|dau)\b"
+    r"|\b(keu|la|ren|khoc)( \w+)? (cuu|hoai|qua|lam|ben duoi|o duoi|trong do|ben trong|trong nha)\b|\bmat tich\b"
 )
 _SOMEBODY = re.compile(rf"{_WHO}\b")
 _TELL_ME = re.compile(
@@ -283,14 +284,16 @@ _ALL_WELL = re.compile(
     r"\b(nguoi|ai|em|deu|ca nha) (deu )?(khong sao|khong bi (gi|sao)|binh an|an toan)\b|\bkhong ai (bi|sao|tren)\b"
     r"|\b(duoc (vot|cuu|keo)( len)?( bo)?|vo bo|vao bo|len bo) (het|du|ca)\b"
 )
+# "ba tôi đi vớt củi bị nước cuốn": củi là việc đang làm, không phải vật bị cuốn
+_ERRAND = r"(vot|bat|luom|hai|don|tha|giang|keo|cat|coi|xem|tim|cuu|cho) (cui|ca|luoi|rau|bong|do|hang|xe|nguoi|tom|oc|cay|ghe|xuong|heo|ga|vit|bo|trau)"
 # "nước cuốn dép" thì không, "nước cuốn xuống dưới" thì có ("xuống" cùng dạng gấp với "xuồng")
 _NOT_CARGO = rf"(?! (?!xuong (duoi|song|kenh|muong|cong|ho|ha luu|xa|phia|tuot)\b){_THING}\b)"
 _WATER_ON_SOMEBODY = re.compile(
-    rf"{_WHO}( (bao ve|ban ve so|noi(?= (bi|em|toi|tui|chau|con) )|(?!({_THING}|noi|ke|bao|coi|so|lo|canh|giu|nha|vuon|ruong)\b)\w+)){{0,5}} (bi )?((dong |con )?(nuoc|lu|song)( \w+)? )"
+    rf"{_WHO}( (bao ve|ban ve so|{_ERRAND}|noi(?= (bi|em|toi|tui|chau|con) )|(?!({_THING}|noi|ke|bao|coi|so|lo|canh|giu|nha|vuon|ruong)\b)\w+)){{0,5}} (bi )?((dong |con )?(nuoc|lu|song)( \w+)? )"
     rf"(day|keo|cuon|lua|dua|xo|hut|cuop|loi|tong|quat|boc)\b{_NOT_CARGO}"
     # "lội qua đường bị nước hút": ai lội, chạy, bơi thì là người, dù không nêu danh xưng
     rf"|\b(loi|chay|bang|boi|dung) (\w+ ){{1,3}}bi (dong |con )?nuoc( \w+)? {_PUSH}\b{_NOT_CARGO}"
-    rf"|\b(truot( chan| te)?|te|tuot tay)( \w+){{0,2}} (nuoc( \w+)? {_PUSH}|troi (di|mat|ra|xuong|theo))\b{_NOT_CARGO}"
+    rf"|\b(truot( chan| te)?|te|tuot tay|say (chan|tay))( \w+){{0,2}} (nuoc( \w+)? {_PUSH}|troi (di|mat|ra|xuong|theo))\b{_NOT_CARGO}"
     rf"|\b(nguoi|chu|bac|thim|mo|cu|ngoai) bi (dong |con )?nuoc( \w+)? {_PUSH}\b"
 )
 _INTO_WATER = re.compile(
@@ -299,6 +302,13 @@ _INTO_WATER = re.compile(
 )
 _FELL_NEARBY = re.compile(
     rf"\b{_HEAVY}( \w+)? ({_FELL}|bat goc)\b|\b(nha|san|gac|hien|cau|chuong)( \w+){{0,2}} (sap|sup|do)\b"
+    r"|\b(dat|da|bun|doi|nui)( \w+)? (chuoi|truot|tran|ap|do) (vo|vao|xuong)\b"
+)
+# "có người mắc ở trụ cầu", "chị ấy ôm khúc chuối trôi qua": đang ở giữa nước
+_STRANDED = re.compile(
+    rf"{_WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,2}} (mac|ket|bam|om|du|niu|vin)( \w+){{0,2}} ((tru|chan|gam|mong|thanh|lan can) cau|ngon cay|cot dien"
+    r"|giua (dong|song|lu|nuoc))\b"
+    rf"|{_WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} troi\b"
 )
 _ON_BOARD = re.compile(
     r"\b(\d+|may|hai|ba|bon|nam|con) (nguoi|dua|chau|em|anh|chi|me con|cha con|ong|ba)\b|\btren (do|ghe|xuong|thuyen|tau|ca ?no)\b"
@@ -330,7 +340,7 @@ def half_told(orig: str, folded: str, happening_now: Callable[[str], str]) -> bo
     if _SEEMS_A_PERSON.search(folded):
         return True
     boat = _CAPSIZED.search(folded)
-    if not boat and not _MAYBE.search(folded) and not _FELL_NEARBY.search(folded):
+    if not boat and not any(rx.search(folded) for rx in (_MAYBE, _FELL_NEARBY, _STRANDED)):
         return False
     left = _ANYONE_LEFT.search(normalize_for_match(orig))
     if _ALL_WELL.search(folded) and not left:
@@ -341,7 +351,7 @@ def half_told(orig: str, folded: str, happening_now: Callable[[str], str]) -> bo
         boats = happening_now(normalize_for_match(_NOT_A_BOAT.sub(" qqq ", orig)))
         if _CAPSIZED.search(boats) and not laid_up(boats) and not _NOBODY_ABOARD.search(folded):
             return bool(left or _SOMEBODY.search(_TELL_ME.sub(" ", t)))
-    if any(rx.search(t) for rx in (_WATER_ON_SOMEBODY, _INTO_WATER, _BURIED)):
+    if any(rx.search(t) for rx in (_WATER_ON_SOMEBODY, _INTO_WATER, _BURIED, _STRANDED)):
         return True
     if _ADRIFT.search(t) and _ON_BOARD.search(t):
         return True
