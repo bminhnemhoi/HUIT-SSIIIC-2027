@@ -49,7 +49,7 @@ def mot_o(v):
             b = r.read(out_shape=(4, PX, PX)).astype("f4") / 1e4
     except rasterio.errors.RasterioIOError as e:
         return f"{dst.stem} LỖI {str(e)[:80]}"
-    phu = rasterize(zip(hinh, np.where(la_ho, 2, 1)), (PX, PX), transform=from_bounds(o, a, o + 1, a + 1, PX, PX), dtype="u1")
+    phu = rasterize(zip(hinh, np.where(la_ho, 2, 1), strict=True), (PX, PX), transform=from_bounds(o, a, o + 1, a + 1, PX, PX), dtype="u1")
     # Bỏ một điểm sát bờ khi sông đủ rộng; bãi cát nổi và bèo có cận hồng ngoại cao nên bị loại.
     trong = nd.binary_erosion(phu > 0, np.ones((3, 3)))
     ok = (phu > 0) & (b[:3].min(0) > 0) & (b[3] < b[1]) & (b[:3].max(0) < 0.3)
