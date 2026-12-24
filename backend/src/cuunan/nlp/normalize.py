@@ -85,6 +85,15 @@ TEENCODE: dict[str, str] = {
 }
 
 
+def _without_category(text: str, category: str) -> str:
+    """Bỏ mọi ký tự thuộc một loại Unicode. Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này
+    chạy hơn mười lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
+    for ch in set(text):
+        if unicodedata.category(ch) == category:
+            text = text.replace(ch, "")
+    return text
+
+
 def strip_invisible(text: str) -> str:
     """Bỏ ký tự vô hình: định dạng Unicode Cf (dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm) và các ký tự máy bỏ qua
     khi hiển thị dù không thuộc Cf (bộ chọn biến thể U+FE0F của emoji, dấu nối tổ hợp U+034F, ký tự lấp chỗ U+3164…).
@@ -92,7 +101,7 @@ def strip_invisible(text: str) -> str:
     Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt") hay giữa các chữ số của SĐT
     ("0900\u034f000123"): từ bị tách đôi và quy tắc bỏ sót, SĐT không bị che mà lọt qua cả POL-003.
     """
-    return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
+    return _IGNORABLE.sub("", _without_category(text, "Cf"))
 
 
 def to_nfc_clean(text: str) -> str:
@@ -103,8 +112,7 @@ def to_nfc_clean(text: str) -> str:
 def fold(text: str) -> str:
     """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
     text = to_nfc_clean(text).replace("Đ", "D").replace("đ", "d")
-    decomposed = unicodedata.normalize("NFD", text)
-    no_marks = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    no_marks = _without_category(unicodedata.normalize("NFD", text), "Mn")
     return _SPACE.sub(" ", no_marks.lower()).strip()
 
 

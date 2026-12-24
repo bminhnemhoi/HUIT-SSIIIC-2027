@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import cache
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
 from cuunan.extraction.landslide_signs import landslide_signs
@@ -23,9 +24,15 @@ from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
 
+# "(?<!tung )\bnhoi mau": hai phép kiểm này không ăn ký tự nào nên đổi chỗ được mà không đổi nghĩa
+_LOOKBEHIND_THEN_WORD = re.compile(r"^((?:\(\?<[!=][^()]*\))+)\\b")
+
 
 def _rx(*patterns: str) -> re.Pattern[str]:
-    return re.compile("|".join(rf"(?:{p})" for p in patterns))
+    """Ghép các mẫu thành một. Đưa ``\\b`` lên đầu mỗi mẫu để ``re`` tự gộp: kiểm đầu từ MỘT lần cho mọi nhánh thay vì mỗi
+    nhánh một lần ở từng ký tự. Mẫu cấp cứu có hơn 60 nhánh mà tin dài phải đọc xong trong 50 ms (AC-F06-03)."""
+    word_first = (_LOOKBEHIND_THEN_WORD.sub(r"\\b\1", p) for p in patterns)
+    return re.compile("|".join(f"(?:{p})" for p in word_first))
 
 
 # Chủ ngữ là NGƯỜI (dạng gấp). "con" theo sau là tên con vật thì là loại từ ("con chó"), không phải con cái.
@@ -35,7 +42,7 @@ _PERSON = (
 )
 # Đứng sau các từ này thì danh xưng là chủ sở hữu hoặc nửa từ ghép, không phải người gặp nạn: "đồ đạc nhà chị",
 # "chuồng heo nhà anh", "hoa màu của bà con"
-_NOT_SUBJECT = r"(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
+_NOT_SUBJECT = r"\b(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
 _PERSON_MODS = (
     r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em)))*"
 )
@@ -969,7 +976,8 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
             clean = _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", clean))
         t = normalize_for_match(clean)
-    unaccented = _plain_words(orig)
+    plain_words = cache(_plain_words)  # chỉ sống trong lần gọi này: không giữ lại lời tin nào
+    unaccented = plain_words(orig)
     t_hz = _LIFTED_THINGS.sub(" ", t)
     t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t_hz))))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
@@ -1041,7 +1049,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(unaccented):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    plain = _plain_words(o_hz)
+    plain = plain_words(o_hz)
     if (
         _MEDICAL_ACCENTED.search(o_hz)
         or _FAINTED.search(o_hz)
@@ -1055,7 +1063,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     if _LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
         _add(vulnerable, Vulnerable.THAI_PHU)
-    if _HEART.search(_plain_words(_NOT_HEART.sub(" ", orig))):
+    if _HEART.search(plain_words(_NOT_HEART.sub(" ", orig))):
         _add(vulnerable, Vulnerable.BENH_NEN)
     for age in ages(t):
         if age >= 60:
