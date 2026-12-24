@@ -1070,7 +1070,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         return true;
       }
       // Nới từ từ; thu lại thì ngay, vì ngoài mức này không còn gì để vẽ.
-      near.set(filled.x, filled.y, filled.ready < near.z ? filled.ready : near.z + (filled.ready - near.z) * Math.min(dt * 2.2, 1));
+      near.set(filled.x, filled.y, filled.ready < near.z ? filled.ready : near.z + (filled.ready - near.z) * Math.min(dt * 1.3, 1));
       if (filled.ready - near.z > 2) busy = true;
       const sharp = Math.min(Math.max(far * 0.9, 190), 620);
       if (shadowDirty || Math.abs(sharp - sharpNow) > sharpNow * 0.25) castShadows(renderer, sharp);
