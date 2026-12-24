@@ -16,8 +16,9 @@ cả chuỗi bằng ``[ĐÃ CHE]``, vì từ chối ghi một quyết định c�
   có dấu, nên "đi Bệnh viện", "cầu Đà Rằng", "có Lũ", "cũ Tân", "Chủ Tịch" không bị che như tên; từ không dấu ("ba",
   "di", "cau") vẫn tính là danh xưng, vì che thừa trong lý do không dấu an toàn hơn để lọt tên.
 
-Danh sách danh xưng của ``cuunan.policy.pii_patterns`` (nhánh ``feat/goong-geo``) nên thay danh sách dưới khi nhánh
-đó đã gộp, để cả hệ thống dùng một định nghĩa.
+Danh sách danh xưng dưới đây rộng hơn danh sách dùng chung ``HONORIFICS_VI`` của ``cuunan.policy.pii_patterns`` một từ
+("cậu") và nằm riêng vì gói ``policy`` nạp ``ledger``, nạp ngược lại sẽ thành vòng. ``tests/test_pii_patterns.py`` đỏ khi
+danh sách dùng chung có một danh xưng mà nhật ký không che.
 """
 
 from __future__ import annotations

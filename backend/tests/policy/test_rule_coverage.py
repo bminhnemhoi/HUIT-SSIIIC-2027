@@ -71,6 +71,7 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
     "POL-003": [
         ("đã che", _a("GOI_LLM_DAM_MAY", SYS, None, text="Nhà bà [SĐT] ở thôn Mỹ Xuân"), ALLOW),
         ("còn số điện thoại", _a("GOI_LLM_DAM_MAY", SYS, None, text="gọi 0900000123"), BLOCK),
+        ("còn tên người", _a("GOI_LLM_DAM_MAY", SYS, None, text="Nhà bà Lan ở thôn Mỹ Xuân"), BLOCK),
     ],
     "POL-004": [
         (

@@ -11,7 +11,8 @@ import pytest
 
 from cuunan.domain.enums import ActorKind, Priority, ResultSource, Verdict
 from cuunan.domain.models import ProposedAction, TriageDecision, new_id
-from cuunan.policy.pii_patterns import has_phone_or_email, system_ids
+from cuunan.ledger.redact import redact_free_text
+from cuunan.policy.pii_patterns import HONORIFICS_VI, has_phone_or_email, system_ids
 from cuunan.policy.rules.pol_003_cloud_pii import evaluate
 from cuunan.triage.rationale import gate_rationale
 
@@ -80,6 +81,12 @@ def test_pol_003_lets_a_masked_prompt_with_digit_ids_through():
 
     assert verdict(json.dumps({"evidence": [{"id": "ev-0305723291"}]})) == Verdict.CHO_PHEP
     assert verdict(json.dumps({"evidence": [{"id": "ev 0900000123"}]})) == Verdict.CHAN
+
+
+def test_ledger_redaction_knows_every_shared_title():
+    """Nhật ký giữ danh sách danh xưng riêng (tránh nạp vòng): thêm danh xưng ở mẫu dùng chung thì nhật ký phải theo."""
+    for title in sorted(HONORIFICS_VI):
+        assert redact_free_text(f"{title} Lan kẹt trên mái") == f"{title} [TÊN] kẹt trên mái"
 
 
 def _decision(evidence: list[str]) -> TriageDecision:

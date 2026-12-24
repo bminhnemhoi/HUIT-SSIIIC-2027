@@ -76,6 +76,8 @@ _PLUS_CODE = re.compile(
     r"(?<![0-9A-Za-z])[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}(?![0-9A-Za-z])", re.I
 )
 _WORD_EDGE = re.compile(r"^[^\w]+|[^\w]+$")
+# Dấu che do hệ thống đặt ("ông [TÊN]", "chị [SĐT]"): đứng sau danh xưng thì không phải tên người
+_MASKED = re.compile(r"^[^\w\[]*\[(?:TÊN|SĐT)\]")
 
 
 # Lưới cuối, rộng hơn mẫu của cổng tiếp nhận: chuỗi mở đầu như một SĐT ("0", "84", "+84", "0084", có thể trong ngoặc)
@@ -142,7 +144,7 @@ def has_honorific_name(text: str) -> bool:
     """
     words = text.split()
     for a, b in pairwise(words):
-        if a[-1:] in ",.;:!?)" or _bare(a).lower() not in HONORIFICS:
+        if a[-1:] in ",.;:!?)" or _bare(a).lower() not in HONORIFICS or _MASKED.match(b):
             continue
         if name_follows(a, b):
             return True
