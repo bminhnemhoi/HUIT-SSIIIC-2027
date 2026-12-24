@@ -517,3 +517,40 @@ def test_infants_in_other_words(text):
 )
 def test_months_and_days_that_are_not_an_age(text):
     assert Vulnerable.TRE_SO_SINH not in analyse(text).vulnerable
+
+
+# ---- còn trú trên gác, lầu, tra trong nhà ngập: bị kẹt mà còn chỗ trú là P2, không phải P3 (hướng dẫn gán nhãn)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước vào nhà rồi, cả nhà đang trên gác lửng",
+        "nuoc vo nha roi, ca nha dang o tren gac",
+        "Nhà 4 người ở trên lầu 2 ngày rồi, tầng trệt ngập",
+        "Tụi em leo lên gác hết rồi, nước còn ngang cửa sổ",
+        "Nước vô nhà, 5 người dọn hết lên tra",
+        "Hai ông bà ở trên tầng 2, dưới nhà ngập một mét",
+        "Mấy mẹ con đang trú trên sân thượng, nước ngập xung quanh",
+        "ong ba len gac tu toi, nuoc ngap duoi nha",
+    ],
+)
+def test_family_upstairs_in_a_flooded_house_is_p2(center, text):
+    assert center.ingest(f"{text}, xã Hòa Thịnh", Channel.SMS, phone="0900000361").priority == "P2"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Đã kê đồ đạc lên gác hết, nước mới tới sân",
+        "Tui ở lầu 3 khu tập thể, không ngập, hỏi giùm có phát gạo không",
+        "Nhà có gác, nước chưa vô nhà",
+        "Nước rút khỏi gác rồi, đang dọn bùn",
+        "Đường lên Trà Tân ngập, xe đừng đi",
+        "Cả nhà đã lên gác lửng, nước đứng rồi, mọi người đều khỏe, chỉ cần ghi nhận",
+        "Có người đứng gác hai đầu cầu tràn, nước chảy xiết",
+        "Ở trên này mưa hoài, đường ngập, nhà em không sao",
+    ],
+)
+def test_upstairs_words_that_are_not_a_family_cut_off(center, text):
+    assert center.ingest(f"{text}, xã Hòa Thịnh", Channel.SMS, phone="0900000362").priority == "P3"

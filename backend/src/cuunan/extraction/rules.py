@@ -664,6 +664,22 @@ _CANNOT_CLIMB = re.compile(
 )
 
 
+# Còn trú trên gác, lầu, tầng trên, "tra" (gác ở Huế) khi nhà ngập: chưa phải chỗ cao nhất bị nước tới (P1) nhưng không ra
+# được, nên không phải P3. "Trà Tân", "ở lâu" cần dấu; "kê đồ lên gác" là đồ đạc; "không có gác" không khớp.
+_FLOOR_UP = (
+    r"(gac|lau(?! (lam|qua|roi|nay)\b)|san thuong|tang (2|hai|3|ba|tren|thuong)"
+    r"|tra(?! (tan|bong|xuan|phong|hiep|my|tap|don|giang|leng|linh|vinh|cu|on|loi)\b))"
+)
+_UPSTAIRS = re.compile(rf"\b(tren|len|o) {_FLOOR_UP}\b")
+_NOT_UPSTAIRS = re.compile(r"\btr[àảãáạ]\b|\blâu\b|\btặng\b")
+_BELONGINGS_UP = re.compile(
+    r"\b(ke|chat|don|dua|de|khieng|chuyen|bo|keo)( (het|duoc|xong|tam|may|cai))*"
+    rf" (do dac|do|tai san|lua|gao|xe|may|tu lanh|tivi|ga|heo|vit|cho|sach vo)( \w+){{0,4}} (len|tren) {_FLOOR_UP}\b"
+)
+_FLOOD_WORD = re.compile(r"\b(nuoc|ngap|lu|lut)\b")
+_NOT_FLOODED = re.compile(r"\b(khong|chua) (bi )?ngap\b")
+
+
 def _plain_words(orig: str) -> str:
     """Dạng gấp chỉ giữ các từ gõ không dấu (từ có dấu thay bằng "qqq"), cho mẫu mà dạng gấp của từ có dấu mơ hồ."""
     return normalize_for_match(_ACCENTED_WORD.sub(" qqq ", orig))
@@ -837,6 +853,11 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     return hazards, vulnerable
 
 
+def _sheltering_upstairs(orig: str) -> bool:
+    t = _BELONGINGS_UP.sub(" ", normalize_for_match(_NOT_UPSTAIRS.sub(" qqq ", orig)))
+    return bool(_FLOOD_WORD.search(t) and _UPSTAIRS.search(t)) and not _NOT_FLOODED.search(t)
+
+
 def _water_trend(t: str) -> WaterTrend:
     """Nước đang lên, đứng hay rút theo lời tin; câu sau cùng thắng khi nước rút rồi lên lại."""
     t = _AWAITING_FALL.sub(" ", t)
@@ -913,6 +934,7 @@ class RuleFindings:
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help"
     contact_lost: bool = False
     is_reshare: bool = False
+    sheltering_upstairs: bool = False  # còn người trú trên gác, lầu, tra trong nhà ngập
     hits: list[str] = field(default_factory=list)
 
 
@@ -952,6 +974,7 @@ def analyse(text: str) -> RuleFindings:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
     f.contact_lost = bool(_CONTACT_LOST.search(t))
     f.is_reshare = bool(_RESHARE.search(t))
+    f.sheltering_upstairs = f.water_trend != WaterTrend.DANG_RUT and _sheltering_upstairs(orig)
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f

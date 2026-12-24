@@ -487,7 +487,7 @@ def test_high_urgency_without_life_rule_abstains():
     assert d.abstained
     assert HIGH_U_ID in d.rule_hits
     assert "xem xét P1" in d.rationale_vi
-    assert d.model_version == "mcda-v5"
+    assert d.model_version == "mcda-v6"
     # U đúng bằng θ1 vẫn tính là "U ≥ θ1"
     assert _run_theta(_rising(Vulnerable.TRE_EM, people=12), theta1=65.5).category == Priority.CHO_NGUOI_DUYET
     # nước đang lên không có nhóm dễ tổn thương: U khoảng 51,5, vẫn P2
@@ -529,7 +529,7 @@ def test_theta2_boundary_and_thresholds_logged(center, settings, clock):
         settings.triage_theta2,
     )
     assert (last.payload["theta1"], last.payload["theta2"]) == (65.0, 40.0)
-    assert last.model_version == "mcda-v5"
+    assert last.model_version == "mcda-v6"
 
     # Cùng tin, θ2 đặt bằng 50: P3, và bản ghi ghi đúng θ2 đang chạy
     strict = CommandCenter(
@@ -559,3 +559,29 @@ def test_life_case_stays_p1_for_any_credibility(cred):
     other.triage = _run(other)
     assert other.triage.category != Priority.P1
     assert sort_key(life) < sort_key(other)
+
+
+# ---- còn trú trên gác, lầu trong nhà ngập (24/12/2026)
+
+
+def test_sheltering_upstairs_is_at_least_p2():
+    d = _run(_flagged(_inc([Hazard.NUOC_DANG]), sheltering_upstairs=True))
+    assert (d.category, d.abstained) == (Priority.P2, False)
+    assert "R_TRU_TREN_GAC" in d.rule_hits
+    assert "trên gác" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    ("trend", "safe"),
+    [(WaterTrend.DANG_RUT, False), (WaterTrend.KHONG_RO, True)],
+    ids=["nuoc-dang-rut", "da-an-toan"],
+)
+def test_sheltering_upstairs_floor_ends_with_the_water_or_a_safe_report(trend, safe):
+    d = _run(_flagged(_inc([Hazard.NUOC_DANG], trend=trend, safe=safe), sheltering_upstairs=True))
+    assert d.category == Priority.P3
+    assert "R_TRU_TREN_GAC" not in d.rule_hits
+
+
+def test_sheltering_upstairs_never_lowers_a_life_rule():
+    d = _run(_flagged(_inc([Hazard.MAC_KET, Hazard.NUOC_DANG]), sheltering_upstairs=True))
+    assert d.category == Priority.P1

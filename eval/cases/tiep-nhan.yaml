@@ -479,3 +479,13 @@
     text: "bé nhà em 4 tháng, nước ngập tới giường, thôn 3 xã Hòa Thịnh"
     expect_priority: P1
     expect_vulnerable: [tre_so_sinh]
+- description: "98 nước vào nhà, cả nhà đang trên gác lửng: bị cắt đường ra nhưng còn chỗ trú"
+  vars:
+    text: "Nước vào nhà rồi, cả nhà đang trên gác lửng, xã Hòa Thịnh"
+    expect_priority: P2
+    expect_no_hazards: [mac_ket]
+    expect_rule_hits: [R_TRU_TREN_GAC]
+- description: "99 chỉ đồ đạc ở trên gác, nước chưa vào nhà"
+  vars:
+    text: "Đã kê đồ đạc lên gác hết, nước mới tới sân, xã Hòa Thịnh"
+    expect_priority: P3

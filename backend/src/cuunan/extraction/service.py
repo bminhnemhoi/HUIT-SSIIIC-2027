@@ -295,6 +295,7 @@ class ExtractionService:
                 **safe_direction,
                 # "an toàn một phần" và tiếng kêu cứu chỉ do quy tắc đọc (mô hình không có trường này)
                 "partly_safe": rules.partly_safe,
+                "sheltering_upstairs": rules.sheltering_upstairs,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": round(fields.confidence, 2),
             }
@@ -325,6 +326,7 @@ class ExtractionService:
                 "contact_lost": rules.contact_lost,
                 "is_reshare": rules.is_reshare,
                 "partly_safe": rules.partly_safe,
+                "sheltering_upstairs": rules.sheltering_upstairs,
                 "asks_for_help": rules.asks_for_help,
                 "extraction_confidence": _rule_confidence(rules, loc),
             }
@@ -405,6 +407,7 @@ class ExtractionService:
             says_already_safe=rules.says_already_safe
             and not (rules.reporter_is_victim and Hazard.MAC_KET in rules.hazards),
             partly_safe=rules.partly_safe,
+            sheltering_upstairs=rules.sheltering_upstairs,
             asks_for_help=rules.asks_for_help,
             contact_lost=rules.contact_lost,
             is_reshare=rules.is_reshare,

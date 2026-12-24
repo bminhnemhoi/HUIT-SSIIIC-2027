@@ -40,7 +40,7 @@ def triage(
     theta2: float = 40.0,      # (mới) thay P2_MIN_U
     unsupported: Mapping[str, Collection[str]] | None = None,  # (GĐ1, F07 T044) mã tin → giá trị chỉ do mô hình
 ) -> TriageDecision: ...
-TRIAGE_MODEL_VERSION = "mcda-v5"
+TRIAGE_MODEL_VERSION = "mcda-v6"
 ```
 
 - Tiền điều kiện: `0 <= theta2 < theta1 <= 100`; sai thì `ValueError` với thông báo tiếng Việt.
