@@ -175,6 +175,24 @@ def test_a_plan_with_another_communes_incident_is_hidden_and_cannot_be_decided(s
     assert client.app.state.center.store.plans[plan["plan_id"]].status == "DE_XUAT"  # pyright: ignore
 
 
+def test_merging_away_another_communes_incident_is_refused(scoped):
+    """Gộp tay đóng sự vụ bị gộp: sự vụ trong thân yêu cầu cũng phải thuộc xã của người bấm (FR-012), nếu không thì người
+    kẹt ở xã bên biến khỏi hàng đợi của xã đó."""
+    client, ids = scoped
+    login(client, "truc-hoa-thinh")
+    center = client.app.state.center  # pyright: ignore
+    before = center.incident(ids["son_thanh"]).model_dump()
+    r = client.post(
+        f"/api/incidents/{ids['hoa_thinh']}/merge",
+        json={"absorb_incident_id": ids["son_thanh"], "reason": "tưởng là cùng một nhà"},
+    )
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == OUT_OF_SCOPE
+    assert center.incident(ids["son_thanh"]).model_dump() == before
+    denial = ledger_actions(client)[-1]
+    assert (denial.action, denial.incident_id) == ("AUTH:TU_CHOI", ids["son_thanh"])
+
+
 def test_callback_queue_shows_only_own_communes(scoped):
     client, ids = scoped
     login(client, "truc-hoa-thinh")

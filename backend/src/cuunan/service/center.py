@@ -4352,6 +4352,9 @@ class CommandCenter:
         with self.store.lock:
             kept, absorbed = self.incident(kept_id), self.incident(absorb_id)
             self.check_role("incident.merge", actor, kept_id, "gộp tay hai sự vụ")
+            self.check_scope(
+                "incident.merge", actor, absorb_id
+            )  # sự vụ bị gộp sẽ đóng: cũng phải thuộc phạm vi
             reason = reason.strip()
             if len(reason) < 3:
                 raise ValueError("cần lý do gộp (ít nhất 3 ký tự)")
