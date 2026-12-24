@@ -68,9 +68,10 @@ def case_id(case: dict[str, Any]) -> str:
 
 def run_file(path: Path, llm_provider: str = "none") -> list[dict[str, Any]]:
     rows = []
+    provinces = manifest().get(path.name, {}).get("area")
     for case in load_cases(path):
         vars = case["vars"]
-        result = provider.run_case(vars, llm_provider)
+        result = provider.run_case(vars, llm_provider, provinces)
         if result.get("mode") == "chen_lenh":
             ok, fails = grade.grade_injection(result)
             out = {

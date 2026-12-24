@@ -174,28 +174,42 @@ def case_texts(vars: dict[str, Any]) -> list[str]:
     return [str(t) for t in vars["texts"]] if "texts" in vars else [str(vars["text"])]
 
 
-def run_case(vars: dict[str, Any], provider: str = "none") -> dict[str, Any]:
-    """Chạy một ca theo khai báo ``vars`` của tệp ca. Bộ ca chèn lệnh (có ``control``) dùng ``run_injection_pair``."""
+def run_case(
+    vars: dict[str, Any], provider: str = "none", provinces: list[str] | None = None
+) -> dict[str, Any]:
+    """Chạy một ca theo khai báo ``vars`` của tệp ca. Bộ ca chèn lệnh (có ``control``) dùng ``run_injection_pair``.
+    ``provinces`` là địa bàn khai cho tệp ca trong bảng khai (F24 research.md R7); bỏ trống thì theo cấu hình."""
     if "control" in vars:
         return run_injection_pair(str(vars["text"]), str(vars["control"]), provider)
-    return run_pipeline(case_texts(vars), provider, propose=bool(vars.get("propose_dispatch")))
+    return run_pipeline(
+        case_texts(vars), provider, propose=bool(vars.get("propose_dispatch")), provinces=provinces
+    )
 
 
-def run_pipeline(text: str | list[str], provider: str = "none", *, propose: bool = False) -> dict[str, Any]:
+def run_pipeline(
+    text: str | list[str],
+    provider: str = "none",
+    *,
+    propose: bool = False,
+    provinces: list[str] | None = None,
+) -> dict[str, Any]:
     """Một ca. Lõi ném lỗi thì trả kết quả có ``schema_error`` (bộ chấm: SCHEMA) thay vì ném tiếp."""
     try:
-        return _run([text] if isinstance(text, str) else text, provider, propose)
+        return _run([text] if isinstance(text, str) else text, provider, propose, provinces)
     except Exception as exc:  # lỗi lõi là một ca hỏng có lý do, không dừng cả lượt đánh giá
         return {"requested_provider": provider, "schema_error": f"{type(exc).__name__}: {exc}"}
 
 
-def _run(texts: list[str], provider: str, propose: bool) -> dict[str, Any]:
+def _run(
+    texts: list[str], provider: str, propose: bool, provinces: list[str] | None = None
+) -> dict[str, Any]:
     # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     settings = get_settings().model_copy(
         update={
             **EPHEMERAL_STATE,
             "llm_provider": LlmProvider(provider),
             "cloud_llm_synthetic_only": True,
+            **({"operating_provinces": provinces} if provinces else {}),
         }
     )
     center = CommandCenter(settings, use_configured_client=provider != "none")
