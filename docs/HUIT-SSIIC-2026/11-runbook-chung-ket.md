@@ -364,7 +364,7 @@ Ngày 25/12 mới kiểm một phần: máy chủ chấp nhận trang ở địa
 
 - **Dữ liệu tổng hợp.** Tin, đội, hộ dân và số `0900000xxx` do đội soạn, có AI hỗ trợ. Không có dữ liệu người thật.
 - **S1 là tập phát triển**, nhãn chưa được người thứ hai rà. Số trên S1 không phải kết quả đánh giá độc lập. Kết quả tập giữ riêng: (điền sau lần đo một lần).
-- **Máy còn sai.** Trên S1, 9 trong 11 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; một phần ba số tin máy xếp P1 không
+- **Máy còn sai.** Trên S1, 8 trong 10 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; một phần ba số tin máy xếp P1 không
   phải P1 theo nhãn.
 - **Danh tính là danh tính demo**, chọn ở thanh trên. Chế độ đăng nhập có trong mã (`CUUNAN_AUTH_MODE=login`) nhưng demo không bật.
 - **Chưa có màn hình:** thu hồi lệnh, "Đã liên lạc được", bàn 113 mô phỏng, tổng quan tỉnh từ API, báo cáo sau buổi, nhãn, điểm danh.
@@ -416,7 +416,7 @@ Số của S1 (`cuunan-replay --provider none --json`, commit `0e337cf2`, 25/12/
 | P1 khi tin đến: recall, precision | 1,0 và 0,667 |
 | P1 theo sự vụ: recall, precision | 1,0 và 0,727 |
 | Gộp theo cặp tin: precision, recall | 0,958 và 0,59 |
-| 25 tin trùng | 17 gộp, 2 gắn cờ, 6 sót; 11 cờ, 9 cờ thừa |
+| 25 tin trùng | 17 gộp, 2 gắn cờ, 6 sót; 10 cờ, 8 cờ thừa |
 | Nhóm dễ tổn thương, F1 | 0,896 |
 | Đúng xã | 0,955 |
 | Nhật ký | 632 bản ghi, hợp lệ |
