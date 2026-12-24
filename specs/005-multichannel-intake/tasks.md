@@ -63,7 +63,7 @@ ra ngoài kho; form cục bộ chạy khi không có mạng ngoài.
 ### Cài đặt
 
 - [x] T009 [US1] [GĐ0] [Vai B] [~0.5h] Sửa mẫu `TIEP_NHAN` thành "Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: {ticket}. Giữ máy, cán bộ xã có thể gọi lại." — backend/src/cuunan/comms/templates.py — DoD: T005 xanh; backend/tests/policy/test_pol_002_citizen_template.py và test_center_flow.py vẫn xanh. Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (templates.py) — bằng chứng: backend/tests/test_center_flow.py::test_ack_says_not_a_rescue_confirmation; xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T010 [US1] [GĐ0] [Vai D] [~0.5h] Màn "Đã ghi nhận" của form hiện câu "Đã ghi nhận, chưa phải xác nhận cứu hộ" và dòng "Tin tự động. Khẩn cấp gọi 112."; tiêu đề không dùng chữ "yêu cầu cứu hộ" — web/src/components/citizen-portal.tsx — DoD: T008 xanh; `pnpm lint && pnpm typecheck` sạch Cập nhật 11/12 (Hiếu Nguyễn): giao diện từ #72 đã chuyển sang #74 (`2046c05`); Playwright T008, lint và typecheck đều đạt. Đánh [x] khi #74 gộp.
+- [x] T010 [US1] [GĐ0] [Vai D] [~0.5h] Màn "Đã ghi nhận" của form hiện câu "Đã ghi nhận, chưa phải xác nhận cứu hộ" và dòng "Tin tự động. Khẩn cấp gọi 112."; tiêu đề không dùng chữ "yêu cầu cứu hộ" — web/src/components/citizen-portal.tsx — DoD: T008 xanh; `pnpm lint && pnpm typecheck` sạch Cập nhật 11/12 (Hiếu Nguyễn): giao diện từ #72 đã chuyển sang #74 (`2046c05`); Playwright T008, lint và typecheck đều đạt. Đánh [x] khi #74 gộp. — Cập nhật 24/12 (Claude, Minh chưa rà): câu và dòng tự động có trên form; PR #74 gộp ngày 16/12 — bằng chứng: web/src/components/citizen-portal.tsx, `web/e2e/citizen-offline.spec.ts` (chạy trong CI)
 
 **Điểm dừng**: User Story 1 chạy và kiểm thử được độc lập; quickstart.md bước 3 cho mã phiếu và câu chữ đúng.
 
@@ -186,9 +186,9 @@ form công khai không chọn được kênh, giờ, không thấy mức; khóa 
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T043 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI: dòng F05 (spec soạn cùng AI; sửa mẫu xác nhận, thêm khóa idempotency ở GĐ0), ghi rõ không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F05 với ngày, phạm vi, người rà (theo vai)
+- [x] T043 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI: dòng F05 (spec soạn cùng AI; sửa mẫu xác nhận, thêm khóa idempotency ở GĐ0), ghi rõ không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F05 với ngày, phạm vi, người rà (theo vai) — Cập nhật 24/12 (Claude, Minh chưa rà): có dòng F05 với ngày, phạm vi, vai rà và "không thêm phụ thuộc" — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md, bảng công cụ theo tính năng
 - [x] T044 [GĐ0] [Vai E] [~0.5h] Chạy quickstart OFFLINE sau T009–T012, đo lại như T001 — specs/005-multichannel-intake/quickstart.md — DoD: dòng "Sau sửa GĐ0" của bảng R-08 trong research.md đủ ba số: p95 ≤ 5 giây, gửi lặp thành 1 tin, câu xác nhận "Có". Cập nhật 11/12 (Hiếu Nguyễn): làm ở PR #74 (bảng R-08 dòng "Sau sửa GĐ0" đã điền trên 970b484); đánh [x] khi #74 gộp — bằng chứng: bảng R-08 dòng "Sau sửa GĐ0" (970b484, có trên feat/khung-du-an), PR #74 đã gộp ngày 16/12
-- [ ] T045 [GĐ1] [Vai B] [~0.5h] Cập nhật khai báo dùng AI cho phần GĐ1 và phần "Phụ thuộc" (thư viện Postgres nếu F05 là tính năng thêm đầu tiên) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F05 GĐ1; giấy phép đã được Vai A duyệt
+- [x] T045 [GĐ1] [Vai B] [~0.5h] Cập nhật khai báo dùng AI cho phần GĐ1 và phần "Phụ thuộc" (thư viện Postgres nếu F05 là tính năng thêm đầu tiên) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F05 GĐ1; giấy phép đã được Vai A duyệt — Cập nhật 24/12 (Claude, Minh chưa rà): có các dòng F05 GĐ1; hàng chờ bền dùng SQLite nên không thêm phụ thuộc, trình điều khiển Postgres tùy chọn có dòng giấy phép riêng — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md mục 2 và mục Phụ thuộc
 - [ ] T046 [GĐ1] [Vai E] [~1h] Đo tải SC-004 và SC-005: 50 tin dồn trong 10 giây với mô hình giả lập chậm, một lần khởi động lại; ba lần ngắt mạng bộ nối bot — specs/005-multichannel-intake/research.md — DoD: bảng R-08 có thêm hai dòng GĐ1 với số đo và commit
 
 ---
