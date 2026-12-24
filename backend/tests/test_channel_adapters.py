@@ -287,6 +287,44 @@ def test_offline_stops_polling_and_resumes_from_the_cursor(settings, clock, comm
     assert any(to == "chat-2" for to, _ in server.sent)
 
 
+def test_going_offline_stops_the_replies_of_the_running_pass(settings, clock, commander):
+    """OFFLINE: tin ra của kênh qua Internet chờ gửi, kể cả các tin mà lượt gửi đang chạy đã lấy ra khỏi hàng."""
+    center = online(settings, clock)
+    server = FakeTelegramServer()
+    for i in range(3):
+        server.push_text(f"chat-{i}", HELP.replace("thon 3", f"thon {i + 3}"))
+    adapter = fake_telegram_adapter(server)
+    receive(center, adapter)
+    while (item := center.intake_queue.pop()) is not None:
+        center._process_intake(item)
+    waiting = len(center.outbound.items())
+    assert waiting >= 3
+    send = adapter.send
+
+    def switch(to: OperatingMode) -> None:
+        center.modes.change(
+            ModeChangeRequest(from_mode=center.mode, to_mode=to, reason="diễn tập"), commander
+        )
+
+    def lose_network_during_the_first_reply(item, recipient):
+        if center.mode != OperatingMode.OFFLINE:
+            switch(OperatingMode.OFFLINE)
+        return send(item, recipient)
+
+    adapter.send = lose_network_during_the_first_reply  # pyright: ignore[reportAttributeAccessIssue]
+    runtime = ChannelRuntime(center, [adapter], MemoryCursorStore())
+    runtime.send_due()
+    assert len(server.sent) == 1
+    left = [i for i in center.outbound.items() if i.status == "cho_gui"]
+    assert len(left) == waiting - 1
+    assert {i.attempts for i in left} == {0}  # chưa thử thì không tốn lượt nào
+
+    adapter.send = send  # pyright: ignore[reportAttributeAccessIssue]
+    switch(OperatingMode.ONLINE)
+    runtime.send_due()
+    assert len(server.sent) == waiting
+
+
 def test_sticker_does_not_confirm_an_unstored_message(center, tmp_path):
     server = FakeTelegramServer()
     server.push_text("chat-1", "nuoc ngap o thon 1")

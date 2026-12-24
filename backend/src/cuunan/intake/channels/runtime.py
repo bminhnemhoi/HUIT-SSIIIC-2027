@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from cuunan.config import OperatingMode
+from cuunan.domain.enums import Channel
 from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway, ChannelSender
 from cuunan.intake.channels.poller import ChannelPoller, CursorStore, JsonCursorStore, MemoryCursorStore
 from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
@@ -49,13 +50,15 @@ class ChannelRuntime:
 
     def send_due(self) -> int:
         """Gửi các tin đến hạn; ở OFFLINE chỉ kênh không cần Internet, tin của kênh khác nằm chờ trong hàng đợi."""
-        offline = self._center.mode == OperatingMode.OFFLINE
+        online_only = {a.channel for a in self.adapters if a.needs_internet}
+
+        def may_send(channel: Channel) -> bool:
+            return channel not in online_only or self._center.mode != OperatingMode.OFFLINE
+
         senders = {
-            a.channel: ChannelSender(a, self._center.vault)
-            for a in self.adapters
-            if not (offline and a.needs_internet)
+            a.channel: ChannelSender(a, self._center.vault) for a in self.adapters if may_send(a.channel)
         }
-        return self._center.outbound_worker(senders).run_once() if senders else 0
+        return self._center.outbound_worker(senders).run_once(may_send) if senders else 0
 
     def _send_loop(self) -> None:
         while not self._stop.is_set():

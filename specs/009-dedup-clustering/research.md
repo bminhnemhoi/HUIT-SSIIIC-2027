@@ -98,6 +98,10 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
     T022, T023; nếu bản sửa đó chưa vào thì lệnh tách không xếp lại sự vụ gốc).
   - Sự vụ gốc đang `PROPOSED`, `ASSIGNED`, `EN_ROUTE`, `BLOCKED` hoặc `ESCALATED` giữ nguyên vị trí và đội, và
     trả cảnh báo cho bàn trực.
+  - Vị trí người trực đã ghim không phải của tin nào nên không bị dựng lại: sự vụ gốc giữ điểm ghim và trả cảnh báo.
+    Gộp tay thì điểm ghim của mỗi sự vụ đi theo tin của nó. Trường người trực đã sửa (F13) cũng không bị dựng lại.
+  - Tách tin cuối của một sự vụ từng gộp tay là đảo ngược lần gộp đó: kết quả gọi lại, xác nhận tại chỗ, lời báo an
+    toàn, pin và mã phiếu cũ của nó theo sang sự vụ mới; sự vụ một tin từng ở P1 thì sự vụ mới vẫn ở P1 (I3).
   - Sự vụ mới đi `RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED` (hoặc `NEED_INFO`), có mã phiếu mới, được xếp
     mức, và người báo nhận tin "đã nhận yêu cầu".
   - Hồ sơ so khớp của sự vụ gốc được dựng lại; cặp (gốc, mới) được ghi vào danh sách không gắn cờ lại.

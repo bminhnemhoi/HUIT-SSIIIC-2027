@@ -129,6 +129,9 @@ FR-023: `reasons` trong nhật ký chỉ giữ loại lý do (`ReasonCode` ở `
 
 - **Tách (GĐ0)**: sự vụ gốc không đổi trạng thái. Sự vụ mới đi `RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED`,
   hoặc `RECEIVED → NORMALISED → NEED_INFO` khi tin không có vị trí, rồi qua bước xếp mức như tin mới.
-- **Gộp tay (GĐ1)**: sự vụ giữ lại không đổi trạng thái; mức của nó được nâng bằng mức cao nhất của hai sự vụ (một
-  lần đổi mức có bản ghi, tác nhân là người). Sự vụ bị gộp đi `TRIAGED → REVIEW → REJECTED` do người (R6).
+- **Gộp tay (GĐ1)**: sự vụ giữ lại không đổi trạng thái, trừ khi nó đang `STALE` hoặc chờ vị trí (`NEED_INFO`) mà tin
+  vừa dời sang mở lại được nó (như dòng "Mở lại" dưới đây); mức của nó được nâng bằng mức cao nhất của hai sự vụ (một
+  lần đổi mức có bản ghi, tác nhân là người), và lần xếp lại do gộp không hạ mức của chính nó. Sự vụ giữ lại nhận kết
+  quả gọi lại, xác nhận tại chỗ, lời báo an toàn và trường người trực đã sửa của sự vụ bị gộp. Sự vụ bị
+  gộp đi `TRIAGED → REVIEW → REJECTED` do người (R6).
 - **Mở lại (đã có)**: tin gộp vào sự vụ `REJECTED` hoặc `STALE` mà không nói đã an toàn thì sự vụ về `TRIAGED`.

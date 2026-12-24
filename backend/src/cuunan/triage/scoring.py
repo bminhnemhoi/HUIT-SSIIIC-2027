@@ -54,7 +54,7 @@ from cuunan.domain.models import (
     Incident,
     TriageDecision,
 )
-from cuunan.fusion.evidence import W_CALLBACK, unreachable_after_confirmation
+from cuunan.fusion.evidence import VN_TZ, W_CALLBACK, unreachable_after_confirmation
 from cuunan.triage.commune_risk import worsening_with_risk
 from cuunan.triage.conformal import CONFORMAL_RULE, ConformalThresholds, prediction_set
 
@@ -440,7 +440,7 @@ def triage(
     if commune_risk is not None and r_source == "diem_xa":
         lines.append(
             f"Nguy cơ xấu đi {_vi(commune_risk.score)} theo lớp nguy cơ xã (phiên bản {commune_risk.snapshot_version},"
-            f" dữ liệu {commune_risk.data_time:%d/%m/%Y %H:%M})."
+            f" dữ liệu {commune_risk.data_time.astimezone(VN_TZ):%d/%m/%Y %H:%M})."
         )
     elif r_source == "ngoai_thoi_han":
         lines.append("Lớp nguy cơ ngoài thời hạn, không dùng.")

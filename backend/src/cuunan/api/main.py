@@ -103,6 +103,7 @@ from cuunan.service.center import (
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
 from cuunan.service.views import plan_view
+from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
 log = logging.getLogger(__name__)
@@ -1247,7 +1248,9 @@ def sitrep(center: CenterDep) -> dict[str, Any]:
     """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
         nums = sitrep_numbers(
-            list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
+            list(center.store.incidents.values()),
+            list(center.store.teams.values()),
+            center.now().astimezone(VN_TZ),  # người trực đọc "Thời điểm"; đồng hồ máy chủ chạy UTC
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     text = sitrep_text(

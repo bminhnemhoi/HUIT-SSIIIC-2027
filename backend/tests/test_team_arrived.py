@@ -1,6 +1,11 @@
 """F15 T010, T011 — hành vi HTTP của các nút hiện trường."""
 
+from datetime import UTC
+
+import pytest
+
 from cuunan.api import main as api
+from cuunan.service.center import TeamActionError
 from tests.test_api import DOI
 from tests.test_api import client as client
 from tests.test_team_buttons import _assigned
@@ -67,3 +72,13 @@ def test_cannot_block_without_a_note(client, commander, team_lead):
     assert response.status_code == 422
     assert response.json()["code"] == "TEAM:THIEU_GHI_CHU"
     assert center.incident(iid).state.value == "EN_ROUTE"
+
+
+def test_repeated_arrival_message_shows_vietnam_time(center, clock, commander, team_lead):
+    """Đồng hồ máy chủ chạy UTC; đội đọc giờ Việt Nam."""
+    iid, team = _assigned(center, commander)
+    center.team_update(team, iid, "nhan", team_lead)
+    clock.t = clock.t.astimezone(UTC)
+    center.team_update(team, iid, "da_toi", team_lead)
+    with pytest.raises(TeamActionError, match="Đã ghi giờ tới lúc 21:00"):  # T0 là 21:00 giờ Việt Nam
+        center.team_update(team, iid, "da_toi", team_lead)

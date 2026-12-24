@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -341,6 +341,9 @@ def test_risk_can_lift_p3_to_p2_with_reason():
     assert lifted.urgency == pytest.approx(plain.urgency + 12, abs=0.1)
     assert "Nguy cơ xấu đi 0,9 theo lớp nguy cơ xã" in lifted.rationale_vi
     assert "dữ liệu 19/11/2025 18:00" in lifted.rationale_vi
+    from_utc = _risk(0.9, now).model_copy(update={"data_time": VALID_FROM.astimezone(UTC)})
+    same = triage(inc, now, abstain_below_confidence=0.0, commune_risk=from_utc)
+    assert "dữ liệu 19/11/2025 18:00" in same.rationale_vi  # lớp ghi giờ UTC, người trực vẫn đọc giờ Việt Nam
     assert len(lifted.rationale_vi) <= 800
 
 
