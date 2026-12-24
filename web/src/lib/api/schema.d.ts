@@ -514,6 +514,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/province/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Province Overview
+         * @description Mỗi xã một hàng: sự vụ đang mở theo mức, P1 chưa có đội, dấu quá tải kèm con số; thêm hàng "chưa rõ xã" và hàng tổng.
+         *
+         *     Số đếm của MỘT bàn trực, chỉ đọc, không có mã sự vụ, mã phiếu, tọa độ hay chữ của tin. Tổng bằng ``numbers`` của
+         *     ``/api/reports/sitrep`` cùng lúc. Tài khoản theo xã chỉ có hàng của các xã mình, và tổng chỉ cộng các hàng đó.
+         */
+        get: operations["province_overview_api_province_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}/search-area": {
         parameters: {
             query?: never;
@@ -1053,6 +1076,50 @@ export interface paths {
          * @description Bản đọc và in được của cùng báo cáo.
          */
         get: operations["latest_drill_report_markdown_api_drill_reports_latest_md_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/labels/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Operating Labels
+         * @description Tệp nhãn vận hành (JSONL, chỉ dùng nội bộ): dòng đầu là tóm tắt, mỗi dòng sau là một việc của người, theo thứ tự
+         *     nhật ký. Mọi dòng ở trạng thái ``NHAN_VAN_HANH_CHUA_RA`` nên bộ đánh giá không nhận làm nhãn vàng. Ghi một ``EXPORT``;
+         *     chuỗi nhật ký đứt thì 409 và không có tệp.
+         */
+        get: operations["export_operating_labels_api_learning_labels_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/labels/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Operating Label Stats
+         * @description Người đã sửa gì của máy: số lần theo loại, trường, phiên bản quy tắc và nguồn, kèm số bản ghi làm bằng chứng.
+         *
+         *     Chỉ gợi ý chỗ nên xem lại; không đổi quy tắc, trọng số hay mức nào. 409 khi chuỗi nhật ký đứt.
+         */
+        get: operations["operating_label_stats_api_learning_labels_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2698,6 +2765,28 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** CommuneCounts */
+        CommuneCounts: {
+            /** Commune Code */
+            commune_code: string | null;
+            /** Commune Name */
+            commune_name: string;
+            /** Open */
+            open: number;
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /** Not Rated */
+            not_rated: number;
+            /** Level Hidden */
+            level_hidden: number;
+            /** P1 Unassigned */
+            p1_unassigned: number;
+            /** P1 Escalated */
+            p1_escalated: number;
+            overload?: components["schemas"]["OverloadStatus"] | null;
+        };
         /**
          * ContactReveal
          * @description Số của người báo trên thẻ nhiệm vụ (F15 data-model mục 5); mỗi lần xem có một bản ghi ``CONTACT:XEM``.
@@ -3300,6 +3389,34 @@ export interface components {
          */
         OperatingMode: "ONLINE" | "DEGRADED" | "OFFLINE";
         /**
+         * OverloadRule
+         * @description Ngưỡng đang dùng, để màn hình ghi được dấu "quá tải" dựa trên gì.
+         */
+        OverloadRule: {
+            /** Min P1 Unassigned */
+            min_p1_unassigned: number;
+            /** Min Ratio */
+            min_ratio: number;
+            /** Text Vi */
+            text_vi: string;
+        };
+        /**
+         * OverloadStatus
+         * @description Dấu quá tải kèm hai con số làm ra nó.
+         */
+        OverloadStatus: {
+            /** Overloaded */
+            overloaded: boolean;
+            /** P1 Unassigned */
+            p1_unassigned: number;
+            /** P1 Open */
+            p1_open: number;
+            /** Ratio */
+            ratio: number;
+            /** Text Vi */
+            text_vi: string;
+        };
+        /**
          * PendingDecisionIn
          * @description Quyết định của người chỉ huy cho một mục hàng chờ (F18 contracts/policy-api.md mục 3).
          */
@@ -3351,6 +3468,27 @@ export interface components {
             priority: components["schemas"]["Priority"];
             /** Reason */
             reason: string;
+        };
+        /** ProvinceOverview */
+        ProvinceOverview: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Area Vi */
+            area_vi: string;
+            /** Source Vi */
+            source_vi: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Simulated Vi */
+            simulated_vi: string | null;
+            overload_rule: components["schemas"]["OverloadRule"];
+            /** Communes */
+            communes: components["schemas"]["CommuneCounts"][];
+            unknown: components["schemas"]["CommuneCounts"];
+            totals: components["schemas"]["CommuneCounts"];
         };
         /** RainCollection */
         RainCollection: {
@@ -5146,6 +5284,38 @@ export interface operations {
             };
         };
     };
+    province_overview_api_province_overview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinceOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     incident_search_area_api_incidents__incident_id__search_area_get: {
         parameters: {
             query?: never;
@@ -6162,6 +6332,72 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_operating_labels_api_learning_labels_export_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    operating_label_stats_api_learning_labels_stats_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
