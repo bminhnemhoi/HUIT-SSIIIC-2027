@@ -301,6 +301,11 @@ chính thức chứa điểm đó. Quy tắc chỉ được chỉnh trên 10 t�
    chị tôi ở xã Sơn Thành kẹt trên mái" trước đó ra Xã Hòa Mỹ, không một lời báo. Nay chọn xã nằm trong vế kể về người gặp
    nạn (`geo/two_places.py`), độ tin cậy ≤ 0,5 và câu báo nêu cả hai xã; không đủ dấu hiệu thì giữ cách chọn cũ, vẫn báo. Tên
    cũ và tên mới của một nơi ("Duy Tân, giờ là xã Thu Bồn") là một xã. Bằng chứng: `backend/tests/test_two_communes.py`.
+9. **Tên xã có ở hai nửa của tỉnh thì nêu cả hai nơi** — Cập nhật 24/12 (Claude, Minh chưa rà). Bản triển khai ưu tiên nửa Phú
+   Yên cũ. Sáu tên xã cũ chỉ nhờ ưu tiên đó mới chọn được (Ea Bar, Hòa An, Hòa Phong, Hòa Phú, Hòa Thắng, Hòa Thành), trước đây
+   không một lời báo. Vị trí gửi kèm thì phân xử được: trước đây người ở xã Hòa Thắng cũ của Buôn Ma Thuột gửi vị trí máy lại
+   bị bỏ vị trí đó và đặt vào Xã Phú Hòa 1, cách hơn 100 km. S1 và S3 không đổi số nào. Bằng chứng:
+   `backend/tests/test_geo_twin_names.py`.
 
 **Kết quả trên tỉnh phát triển** [Đã đo: 23/12/2026, 2.538 tên đơn vị từ 8.273 địa chỉ thật, thăm dò]:
 

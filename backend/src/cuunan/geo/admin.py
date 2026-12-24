@@ -113,6 +113,8 @@ class AdminMatch:
     score: float  # bằng chứng trong văn bản; < 2 nghĩa là chưa đủ tin
     # Xã cũ bị chia: (mã, tên) các xã mới KHÁC cũng nhận một phần của nó. ``ward`` khi đó chỉ là một khả năng.
     also: tuple[tuple[str, str], ...] = ()
+    hinted: bool = False  # được cộng điểm vì thuộc địa bàn ưu tiên (``area_hint``)
+    twin: AdminMatch | None = None  # xã trùng tên ở nơi khác, thua chỉ vì không thuộc địa bàn ưu tiên
 
 
 # Tên xã trùng từ thông dụng: chỉ nhận khi có tiền tố loại đơn vị ("xã Hòa Bình"), không nhận tên trơn.
@@ -128,6 +130,7 @@ OTHER_DISTRICT_PENALTY = 1.0  # câu nêu một huyện khác: người dân hay
 OTHER_DISTRICT_TYPED_PENALTY = 1.5  # "Thành phố Nha Trang" viết đủ chữ chỉ cấp huyện
 OTHER_TYPE_PENALTY = 1.0  # "phường Phước Tân" mà trong danh bạ chỉ có "xã Phước Tân"
 DOUBT_PENALTY = 1.0  # tên nằm trong tên đường, hoặc lệch dấu người gửi gõ, mà không có tên nào khác khớp hơn
+HINT_BONUS = 0.5  # xã thuộc địa bàn ưu tiên (``area_hint``): chỉ đủ phá hòa giữa hai xã trùng tên
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,11 +427,11 @@ class AdminResolver:
                 + 0.5 * h.typed
                 + 1.0 * (pl.old_district is not None and bool(pl.districts & reading.districts.keys()))
                 + 1.0 * any(f" {p} " in reading.padded for p in pl.provinces)
-                + 0.5 * bool(pl.area & self._hint)
+                + HINT_BONUS * (hinted := bool(pl.area & self._hint))
                 - h.contradicted(reading)
                 - DOUBT_PENALTY * h.doubtful(reading)
             )
-            out.append((pl.base, replace(pl.match, score=score)))
+            out.append((pl.base, replace(pl.match, score=score, hinted=hinted)))
         return sorted(out, key=lambda named: named[1].score, reverse=True)
 
     def communes_named(self, text: str) -> list[tuple[str, AdminMatch]]:
@@ -447,15 +450,24 @@ class AdminResolver:
         Hòa điểm giữa hai xã ("Tân Thành, Lâm Đồng": tên xã mới, cũng là tên một xã cũ cách đó 114 km) thì trả ``None``
         kèm mức điểm của trận hòa: thư viện chọn một trong hai mà không có thêm bằng chứng, nên không được quyền phá hòa.
         """
-        best: dict[str, AdminMatch] = {}
-        for _, match in self._named(reading):
-            best.setdefault(match.ward_code, match)
+        best: dict[str, tuple[str, AdminMatch]] = {}
+        for base, match in self._named(reading):
+            best.setdefault(match.ward_code, (base, match))
         ranked = list(best.values())
         if not ranked:
             return None, 0.0
-        if len(ranked) > 1 and ranked[0].score == ranked[1].score:
-            return None, ranked[0].score  # trùng tên, không đủ bằng chứng phân xử → không đoán
-        return ranked[0], ranked[0].score
+        name, top = ranked[0]
+        if len(ranked) > 1 and top.score == ranked[1][1].score:
+            return None, top.score  # trùng tên, không đủ bằng chứng phân xử → không đoán
+        twin = next(
+            (
+                m
+                for base, m in ranked[1:]
+                if base == name and top.hinted and not m.hinted and m.score + HINT_BONUS >= top.score
+            ),
+            None,
+        )
+        return replace(top, twin=twin), top.score
 
     def _names_ward(self, base: str, ward_type: str | None, reading: Reading) -> bool:
         """Câu có nêu tên này như tên xã không: có chữ chỉ loại đơn vị, hoặc tên trơn không phải tên tỉnh, huyện."""
