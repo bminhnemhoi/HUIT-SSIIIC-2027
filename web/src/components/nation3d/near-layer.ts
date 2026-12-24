@@ -185,7 +185,7 @@ const LAND_ON = swap(
     "  if (alpha < 0.004) discard;",
     `  vec4 toneHere = texture2D(uTone, toneUv(vWorld.xy)), landHere = texture2D(uLand, toneUv(vWorld.xy));
   float upHere = slopeNormal(vWorld.xy, vWorld.z, 12.0).z;
-  alpha *= 1.0 - max(slopeCover(upHere, toneHere, landHere), terraceAt(landHere, upHere, vWorld.z)) * (1.0 - flood);
+  alpha *= 1.0 - max(slopeCover(upHere, toneHere, landHere), terraceAt(landHere, upHere, vWorld.z)) * toneOn(vWorld.xy) * (1.0 - flood);
   if (alpha < 0.004) discard;`,
   ),
   "  // Cỏ thật ngả ô liu",

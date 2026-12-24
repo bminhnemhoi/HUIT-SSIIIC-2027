@@ -26,18 +26,26 @@ void main() {
   vec3 g = slopeNormal(root.xy, root.z, 7.0);
   float flatLen = max(length(g.xy), 0.001), r1 = fract(aAt.w * 17.3), r2 = fract(aAt.w * 53.9), r3 = fract(aAt.w * 91.7);
   vec2 h = g.xy / flatLen;
-  float wall = smoothstep(0.78, 0.66, g.z);
+  // Trên vách chỉ một phần ba số chỗ có gờ: dày hơn thì thành lấm tấm.
+  float wall = smoothstep(0.78, 0.66, g.z) * step(0.66, fract(aAt.w * 71.3));
   float over = groundAt(root.xy - h * 24.0, root.z) - root.z;
   float foot = step(g.z, 0.985) * smoothstep(0.78, 0.86, g.z) * smoothstep(14.0, 22.0, over) * step(0.35, r2);
   bool up = wall > foot;
-  float size = (up ? wall * (2.6 + 4.6 * r1 * r1) : foot * (0.7 + 2.3 * r1 * r1)) * smoothstep(${ROCK_M[1]}.0, ${ROCK_M[0]}.0, distance(root, uEye));
+  float size = (up ? wall * (3.0 + 6.5 * r1 * r1) : foot * (0.7 + 2.3 * r1 * r1)) * smoothstep(${ROCK_M[1]}.0, ${ROCK_M[0]}.0, distance(root, uEye));
   if (size < 0.25) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
-  vec3 k = size * (up ? vec3(0.55, 0.8 + 0.6 * r2, 1.2 + 0.9 * r3) : vec3(1.0, 0.8 + 0.4 * r2, 0.75));
+  vec3 k = size * (up ? vec3(0.62, 0.8 + 0.9 * r2, 0.7 + 0.7 * r3) : vec3(1.0, 0.8 + 0.4 * r2, 0.75));
   float a = atan(h.y, h.x) + (up ? (r3 - 0.5) * 0.9 : r3 * 6.28), c = cos(a), s = sin(a);
   vec3 l = position * k, n = normal / k;
+  if (up) {
+    // Xoay nghiêng trên mặt vách và cắm sâu quá nửa: chỉ còn gờ nhô ra, viền không tròn như viên cuội.
+    float t = (fract(aAt.w * 37.1) - 0.5) * 2.2, ct = cos(t), st = sin(t);
+    l.yz = vec2(l.y * ct - l.z * st, l.y * st + l.z * ct);
+    n.yz = vec2(n.y * ct - n.z * st, n.y * st + n.z * ct);
+    l.x -= k.x * 0.42;
+  }
   vWorld = root + vec3(l.x * c - l.y * s, l.x * s + l.y * c, l.z + (up ? 0.0 : size * 0.2));
   vN = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
   if (up) {
@@ -46,7 +54,7 @@ void main() {
     vWorld.xy -= h * l.z * back;
     vN.z += dot(vN.xy, h) * back;
   }
-  vDim = aDim;
+  vDim = up ? mix(1.0, aDim, 0.5) : aDim;
   gl_Position = PROJECT(vWorld);
 }`;
 
@@ -67,9 +75,9 @@ void main() {
   vec3 w = axes(n);
   float px = length(fwidth(vWorld)), f2 = clamp(1.5 - px / 2.6, 0.0, 1.0);
   vec4 tone = texture2D(uTone, toneUv(vWorld.xy));
-  vec3 col = stoneAt(vWorld, w, mix(tone.rgb, wildTone(vWorld.z), badPhoto(tone)), 1.0, f2);
+  vec3 col = stoneAt(vWorld, w, mix(tone.rgb, wildTone(vWorld.z), max(badPhoto(tone), 1.0 - toneOn(vWorld.xy))), 1.0, f2);
   // Rêu, cỏ bám mặt trên.
-  col = mix(col, leafTone(vWorld.xy, vWorld.z) * 1.05, smoothstep(0.62, 0.86, n.z + (vnoise(vWorld.xy * 0.9) - 0.5) * 0.5) * 0.75);
+  col = mix(col, leafTone(vWorld.xy, vWorld.z) * 1.05, smoothstep(0.55, 0.95, n.z + (vnoise(vWorld.xy * 0.9) - 0.5) * 0.7) * 0.6);
   vec3 m = bend(n, three(uRockN, vWorld, 11.0, 0.0, w), w, 0.7 * f2);
   vec3 lit = sunlit(col, m, shade(vWorld + n * 0.4), 1.1 * vDim);
   lit = max(lit, col * (0.66 + 0.10 * m.z) * mix(0.6, 1.0, vDim));

@@ -18,7 +18,7 @@ from PIL import Image
 
 ZMIN, ZMAX, ROOT_Z = 5, 12, 8
 SEA = set((SRC / "dem" / "khong-co.txt").read_text().split()) if (SRC / "dem" / "khong-co.txt").exists() else set()
-cache, lock = OrderedDict(), threading.Lock()
+cache, lock, KEEP = OrderedDict(), threading.Lock(), 14
 
 
 def cell(lat, lon):
@@ -35,7 +35,7 @@ def cell(lat, lon):
         elif p.stem not in SEA:
             raise SystemExit(f"thiếu {p.name}: chạy fetch_dem.py cho xong (chỉ ô có trong khong-co.txt mới được coi là biển)")
         cache[lat, lon] = a
-        while len(cache) > 14:
+        while len(cache) > KEEP:
             cache.popitem(last=False)
         return a
 

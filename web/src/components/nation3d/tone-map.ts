@@ -7,6 +7,7 @@ import type { PMTiles } from "pmtiles";
 import { DataTexture, LinearFilter, RepeatWrapping, Vector4, type IUniform } from "three";
 import type { Frame } from "./ground-map";
 import { LAND } from "./near-tiles";
+import { onLimestone } from "./sharp-dem";
 import { HOUSE_Z } from "./tiles";
 
 const N = 2 ** HOUSE_Z;
@@ -19,6 +20,8 @@ const REACH = 6.6;
 const LOADING = 6;
 /** Chép cả tấm lên card tốn vài mili giây: gom các ô tới gần nhau vào một lượt. */
 const FLUSH_MS = 220;
+/** Ô mới hiện màu dần trong chừng này (ms). */
+const FADE_MS = 900;
 
 /** Điểm ảnh dùng được: không đen, không phải mây hay sương trắng đục. */
 export const usable = (r: number, g: number, b: number) => {
@@ -70,8 +73,10 @@ export function landOf(px: ArrayLike<number>): Uint8Array {
 export const TONE_GLSL = /* glsl */ `
 uniform sampler2D uTone; // màu ảnh tại chỗ, phần dùng được
 uniform sampler2D uLand; // ruộng, xây dựng, rừng, nước
+uniform sampler2D uToneOn; // theo ô: đã có màu (mở dần), núi đá vôi
 uniform vec4 uToneAt; // gốc theo ô, số ô trên một mét, vĩ độ
 vec2 toneUv(vec2 p) { return (uToneAt.xy + vec2(p.x, -p.y) * uToneAt.z) / ${SPAN}.0; }
+float toneOn(vec2 p) { return smoothstep(0.1, 0.9, textureLod(uToneOn, toneUv(p), 0.0).r); }
 // Màu rừng khi ảnh không dùng được: Nam sáng hơn, càng lên cao càng sẫm và ngả lam.
 vec3 wildTone(float z) {
   vec3 low = mix(vec3(0.215, 0.285, 0.145), vec3(0.185, 0.262, 0.150), smoothstep(12.0, 20.0, uToneAt.w));
@@ -80,12 +85,14 @@ vec3 wildTone(float z) {
 vec3 leafTone(vec2 p, float z) {
   vec4 t = textureLod(uTone, toneUv(p), 0.0);
   vec3 wild = wildTone(z);
-  vec3 c = mix(wild, t.rgb, smoothstep(0.15, 0.6, t.a));
+  vec3 c = mix(wild, t.rgb, smoothstep(0.15, 0.6, t.a) * toneOn(p));
   float l = dot(c, vec3(0.30, 0.59, 0.11)), w = dot(wild, vec3(0.30, 0.59, 0.11));
   float to = clamp(l, w * 0.82, w * 1.45);
   // Đất trống, ruộng chín quanh cây không được nhuộm vàng tán lá: giữ sáng tối của ảnh, sắc thì kéo về xanh rừng.
   float green = smoothstep(-0.02, 0.05, c.g - max(c.r, c.b));
-  return mix(wild * (to / w), c * (to / max(l, 0.01)), 0.25 + 0.4 * green);
+  vec3 leaf = mix(wild * (to / w), c * (to / max(l, 0.01)), 0.25 + 0.4 * green);
+  // Giữ trong khoảng sắc của rừng thật: không ngả vàng chanh, không xanh gắt.
+  return vec3(clamp(leaf.r, leaf.g * 0.70, leaf.g * 0.85), leaf.g, clamp(leaf.b, leaf.g * 0.56, leaf.g * 0.80));
 }
 `;
 
@@ -100,6 +107,26 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
     t.needsUpdate = true;
     return t;
   });
+  const on = new Uint8Array(SPAN * SPAN * 4);
+  const onTex = new DataTexture(on, SPAN, SPAN);
+  onTex.wrapS = onTex.wrapT = RepeatWrapping;
+  onTex.magFilter = onTex.minFilter = LinearFilter;
+  onTex.needsUpdate = true;
+  let ticked = 0;
+  /** Mở dần các ô đã có màu; ô vừa đổi chủ tắt ngay. Trả về true khi còn ô đang mở. */
+  const fade = (now: number) => {
+    const step = Math.max(Math.round((Math.min(now - ticked, 100) / FADE_MS) * 255), 1);
+    ticked = now;
+    let [busy, touched] = [false, false];
+    slots.forEach((s, i) => {
+      const want = s.state === "ready" && !dirty ? 255 : s.state === "ready" ? on[i * 4] : 0;
+      const next = want < on[i * 4] ? want : Math.min(on[i * 4] + step, want);
+      if (next !== on[i * 4]) [on[i * 4], touched] = [next, true];
+      if (s.state === "ready" && next < 255) busy = true;
+    });
+    if (touched) onTex.needsUpdate = true;
+    return busy;
+  };
   const slots = Array.from({ length: SPAN * SPAN }, (): Slot => ({ key: "", state: "none", retryAt: 0 }));
   const abort = new AbortController();
   let [loading, dirty, flushed] = [0, false, 0];
@@ -122,11 +149,13 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
     put(x, y, null, tone);
     put(x, y, null, land);
     try {
-      const [photo, surf] = await Promise.all([
+      const [photo, surf, lime] = await Promise.all([
         url ? fetch(url(HOUSE_Z, x, y), { signal: abort.signal, priority: "low" }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then(pixels).catch(() => null) : null,
         surface.getZxy(HOUSE_Z, x, y, abort.signal).then((r) => (r ? pixels(new Blob([r.data], { type: "image/png" })) : null)).catch(() => null),
+        onLimestone(x, y),
       ]);
       if (s.key !== key || abort.signal.aborted) return;
+      on[((y % SPAN) * SPAN + (x % SPAN)) * 4 + 1] = lime ? 255 : 0;
       if (photo) put(x, y, toneOf(photo), tone);
       if (surf) put(x, y, landOf(surf), land);
       Object.assign(s, { state: photo || !url ? "ready" : "failed", retryAt: performance.now() + 15000 });
@@ -137,7 +166,7 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
   };
 
   return {
-    uniforms: { uTone: { value: tex[0] }, uLand: { value: tex[1] } } as Record<string, IUniform>,
+    uniforms: { uTone: { value: tex[0] }, uLand: { value: tex[1] }, uToneOn: { value: onTex } } as Record<string, IUniform>,
     /** Xin các ô quanh `c` (Mercator 0–1), gần trước. */
     update(c: { x: number; y: number }) {
       const [cx, cy] = [c.x * N, c.y * N];
@@ -146,6 +175,7 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
         for (const t of tex) t.needsUpdate = true;
         [dirty, flushed] = [false, now];
       } else if (dirty) repaint();
+      if (fade(now)) repaint();
       if (loading >= LOADING) return;
       near = { x: Math.floor(cx), y: Math.floor(cy) };
       const list: { x: number; y: number; d: number }[] = [];
@@ -166,7 +196,7 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
     stats: () => ({ loading, at: near, ready: slots.filter((s) => s.state === "ready").length }),
     dispose() {
       abort.abort();
-      for (const t of tex) t.dispose();
+      for (const t of [...tex, onTex]) t.dispose();
     },
   };
 }

@@ -1,20 +1,27 @@
-"""Vùng núi đá vôi được làm dốc vách -> src/da-voi/vung.parquet.
+"""Vùng núi đá vôi được làm dốc vách -> src/da-voi/vung-2.parquet.
 
-  python da_voi.py        ghép ranh giới (khoảng nửa phút), in diện tích từng vùng
+  python da_voi.py        ghép ranh giới (khoảng một phút), in diện tích từng vùng
 
-Chỉ nhận nơi có nguồn công khai xác nhận là đá vôi; vùng khác giữ nguyên số đo. Khu bảo tồn, vườn quốc gia, di sản: lấy trọn ranh giới OSM.
-Huyện thuộc công viên địa chất: chỉ lấy phần WOKAM ghi là đá cacbonat liên tục. Không dùng WOKAM một mình: bản đồ thế giới này quá thô, ở nước ta nó gọi cả Sơn Trà
-và vùng bazan là đá vôi. WOKAM: https://www.whymap.org, nguồn "WHYMAP WOKAM © BGR & UNESCO", doi 10.25928/b2.21_sfkq-r406, tải 24/12/2026.
+Chỉ nhận nơi có nguồn công khai xác nhận là đá vôi; vùng khác giữ nguyên số đo. Khu di sản, vườn quốc gia: lấy trọn ranh giới OSM.
+Huyện và khu bảo tồn chỉ có một phần đá vôi: trong ranh giới OSM, chỉ lấy chỗ số đo 30 m có hố trũng kín (nước không có lối thoát trên mặt), dấu hiệu riêng của
+địa hình đá vôi. Đo ở 8 nơi đá vôi: hố sâu trên 5 m chiếm 4,6-21,8% diện tích; ở 8 vùng núi khác (Fansipan, Bà Nà, Ngọc Linh...): 0-0,6%.
 """
+import heapq
+
 import duckdb
 import geopandas as gpd
+import numpy as np
 import shapely
 from common import SRC
+from rasterio.features import shapes
+from rasterio.transform import Affine
+from scipy.ndimage import uniform_filter
+from terrain import grid
 
-OUT = SRC / "da-voi" / "vung.parquet"
-WOKAM = SRC / "da-voi/wokam/goi/WHYMAP_WOKAM/shp/whymap_karst__v1_poly.shp"
+OUT = SRC / "da-voi" / "vung-2.parquet"
 DONG_VAN = "https://en.wikipedia.org/wiki/Dong_Van_Karst_Plateau_Geopark"
 CAO_BANG = "https://vi.wikipedia.org/wiki/Công_viên_địa_chất_Non_nước_Cao_Bằng"
+PIT_M, PIT_SHARE, WINDOW = 5, 0.02, 133  # hố sâu hơn 5 m chiếm trên 2% diện tích trong ô 4 km
 # loại, mã OSM, tên, nguồn xác nhận là đá vôi
 ZONES = [
     ("way", 1362978856, "Quần thể danh thắng Tràng An", "https://whc.unesco.org/en/list/1438"),
@@ -37,13 +44,43 @@ PARTS = [
     ("relation", 7103106, "Quảng Hòa", CAO_BANG),
     ("relation", 7102525, "Hà Quảng", CAO_BANG),
     ("relation", 3185925, "Cát Hải", "https://en.wikipedia.org/wiki/C%C3%A1t_B%C3%A0_Island"),
-    ("relation", 17369040, "Khu bảo tồn thiên nhiên Pù Luông", "WOKAM"),
+    ("relation", 17369040, "Khu bảo tồn thiên nhiên Pù Luông", "https://vi.wikipedia.org/wiki/Khu_bảo_tồn_thiên_nhiên_Pù_Luông"),
 ]
+
+
+def fill(z):
+    """Mực nước đầy từng hố kín (Priority-Flood từ mép vào)."""
+    h, w = z.shape
+    out, done = z.tolist(), np.zeros((h, w), bool)
+    done[[0, -1]] = done[:, [0, -1]] = True
+    q = [(out[i][j], i, j) for i, j in np.argwhere(done).tolist()]
+    heapq.heapify(q)
+    done = done.tolist()
+    while q:
+        v, i, j = heapq.heappop(q)
+        for a, b in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+            if 0 <= a < h and 0 <= b < w and not done[a][b]:
+                done[a][b] = True
+                out[a][b] = max(out[a][b], v)
+                heapq.heappush(q, (out[a][b], a, b))
+    return np.array(out, "f4")
+
+
+def pitted(g):
+    """Phần của `g` nằm trong địa hình có hố trũng kín."""
+    w, s, e, n = g.bounds
+    rows = np.arange(int((90 - n) * 3600) - WINDOW, int((90 - s) * 3600) + WINDOW)
+    cols = np.arange(int(w * 3600) - WINDOW, int(e * 3600) + WINDOW)
+    z = grid(rows, cols)
+    share = uniform_filter((fill(z) - z > PIT_M).astype("f4"), WINDOW)
+    at = Affine(1 / 3600, 0, (cols[0] - 0.5) / 3600, 0, -1 / 3600, 90 - (rows[0] - 0.5) / 3600)
+    hit = [shapely.geometry.shape(p) for p, v in shapes((share > PIT_SHARE).astype("u1"), transform=at) if v]
+    return shapely.make_valid(g.intersection(shapely.union_all(hit)))
 
 
 def main():
     c = duckdb.connect()
-    c.execute("install spatial; load spatial; set memory_limit='1200MB'; set threads=4")
+    c.execute("install spatial; load spatial; set memory_limit='350MB'; set threads=2")
     osm = SRC / "osm"
     rels = ",".join(str(i) for k, i, *_ in ZONES + PARTS if k == "relation")
     members = {}
@@ -60,8 +97,6 @@ def main():
         got = [shapely.LineString([at[n] for n in lines[r] if n in at]) for r in refs if r in lines]
         return shapely.union_all(list(shapely.get_parts(shapely.polygonize([shapely.unary_union(got)])))) if got else shapely.Polygon()
 
-    rock = gpd.read_file(WOKAM, bbox=(102, 8, 110, 24))
-    rock = shapely.make_valid(rock[rock.rock_type == 1].geometry.union_all())
     rows = []
     for kind, i, name, source in ZONES + PARTS:
         m = members.get(i, [(i, "outer")]) if kind == "relation" else [(i, "outer")]
@@ -69,11 +104,11 @@ def main():
         g = area([r for r, role in m if role != "inner"])
         hole = area([r for r, role in m if role == "inner"])
         g = shapely.make_valid(g.difference(hole))
-        share = g.intersection(rock).area / g.area
+        whole = g.area
         if (kind, i, name, source) in PARTS:
-            g = g.intersection(rock)
+            g = pitted(g)
         rows.append({"osm": f"{kind}/{i}", "ten": name, "nguon": source, "geometry": g})
-        print(f"{name}: thiếu {len(lost)}/{len(m)} đoạn viền, WOKAM ghi đá vôi {share:.0%}", flush=True)
+        print(f"{name}: thiếu {len(lost)}/{len(m)} đoạn viền, lấy {g.area / whole:.0%} ranh giới", flush=True)
     f = gpd.GeoDataFrame(rows, crs=4326)
     print((f.to_crs(32648).area / 1e6).round(0).tolist(), "km²")
     f.to_parquet(OUT)

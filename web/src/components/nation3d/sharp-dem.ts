@@ -1,5 +1,5 @@
 /**
- * Độ cao cho MapLibre: z5–z12 lấy từ terrain.pmtiles; z13, z14 lấy từ vach.pmtiles ở vùng núi đá vôi.
+ * Độ cao cho MapLibre: z5–z12 lấy từ terrain.pmtiles; z13, z14 lấy từ vach-2.pmtiles ở vùng núi đá vôi.
  * Ngoài biên giới lấy từ vien.pmtiles, để chân trời không cụt. MapLibre không giữ ô cha khi ô con
  * trống, nên ô z13, z14 nơi khác được nội suy từ z12 ngay tại đây, đúng phép mà data/tools/vn3d/vach.py dùng ở rìa vùng: hai bên khớp nhau.
  */
@@ -67,9 +67,23 @@ async function decode(data: ArrayBuffer): Promise<Float32Array> {
   return heightsOf(g.getImageData(0, 0, SIDE, SIDE).data);
 }
 
-/** Bộ nạp cho `addProtocol(DEM_SCHEME, …)`. Thiếu vach.pmtiles thì cả nước dùng số đo nội suy; thiếu vien.pmtiles thì ngoài biên giới là mặt phẳng. */
+let cliffFile: PMTiles | null = null;
+const cliffKnown = new Map<string, Promise<boolean>>();
+/** Ô z14 này có nằm trong vùng núi đá vôi không: tệp vách chỉ chứa ô của vùng đó. */
+export function onLimestone(x: number, y: number): Promise<boolean> {
+  if (!cliffFile) return Promise.resolve(false);
+  const [a, b] = [x >> 1, y >> 1];
+  const key = `${a}/${b}`;
+  const p = cliffKnown.get(key) ?? cliffFile.getZxy(TOP_Z - 1, a, b).then((r) => !!r, () => false);
+  cliffKnown.set(key, p);
+  return p;
+}
+
+/** Bộ nạp cho `addProtocol(DEM_SCHEME, …)`. Thiếu vach-2.pmtiles thì cả nước dùng số đo nội suy; thiếu vien.pmtiles thì ngoài biên giới là mặt phẳng. */
 export function sharpDem(base: PMTiles, cliffs: PMTiles, rim: PMTiles) {
   const wide = async (z: number, x: number, y: number, signal?: AbortSignal) => (await rim.getZxy(z, x, y, signal).catch(() => undefined)) ?? base.getZxy(z, x, y, signal);
+  cliffFile = cliffs;
+  cliffKnown.clear();
   const kept = new Map<string, Promise<Float32Array | null>>();
   const coarse = (x: number, y: number) => {
     const key = `${x}/${y}`;

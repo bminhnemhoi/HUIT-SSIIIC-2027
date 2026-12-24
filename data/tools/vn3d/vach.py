@@ -1,6 +1,6 @@
-"""Vách núi đá vôi: độ cao dốc hơn trong các vùng của da_voi.py -> vach.pmtiles, ô terrarium PNG 256 px, chỉ z13 và z14.
+"""Vách núi đá vôi: độ cao dốc hơn trong các vùng của da_voi.py -> vach-2.pmtiles, ô terrarium PNG 256 px, chỉ z13 và z14.
 
-  python vach.py [thư mục ra] [tây,nam,đông,bắc]     cả vùng khoảng 5 phút; có khung thì chỉ dựng phần chạm khung để thử
+  python vach.py [thư mục ra] [tây,nam,đông,bắc]     có khung thì chỉ dựng phần chạm khung để thử. Hai tiến trình con, mỗi cái dưới 700 MB
 
 Số đo 30 m vuốt tròn vách đá. Ở đây mỗi điểm được so với chỗ thấp nhất và cao nhất quanh nó 90 m: nửa trên được đẩy lên, nửa dưới hạ xuống, nên sườn dựng đứng
 hơn mà đỉnh, chân và đường giữa sườn ở nguyên chỗ cũ; sườn phẳng đều và chỗ chênh ít không đổi. Quanh nhà và đường giữ nguyên số đo. Đây là hình minh họa.
@@ -11,12 +11,14 @@ import io
 import sys
 import time
 from collections import OrderedDict
+from multiprocessing import Pool
 from pathlib import Path
 
 import duckdb
 import geopandas as gpd
 import numpy as np
 import shapely
+import terrain
 from common import HALF, OUT, SRC, TileStore, lonlat
 from PIL import Image
 from pmtiles.reader import MmapSource, Reader
@@ -126,63 +128,78 @@ def reader(name):
 def roads_in(zone):
     """Đường quanh vùng. Đọc qua duckdb có chặn bộ nhớ: nạp cả nước bằng geopandas tốn hơn 4 GB."""
     c = duckdb.connect()
-    c.execute("install spatial; load spatial; set memory_limit='700MB'; set threads=2")
+    c.execute("install spatial; load spatial; set memory_limit='350MB'; set threads=2")
     file = (SRC / "stage" / "roads.parquet").as_posix()
     parts = [shapely.box(*p.bounds).buffer(600, join_style="mitre").bounds for p in shapely.get_parts(zone.buffer(500))]
     hit = " or ".join(f"ST_Intersects_Extent(geometry, ST_MakeEnvelope({','.join(map(str, p))}))" for p in parts)
     return np.array([shapely.from_wkb(bytes(r[0])) for r in c.execute(f"select ST_AsWKB(geometry) from '{file}' where {hit}").fetchall()], dtype=object)
 
 
+def setup(zone, roads):
+    """Đồ dùng riêng của mỗi tiến trình con."""
+    global ctx
+    terrain.KEEP = 4  # khối kề nhau dùng chung ô nguồn, giữ nhiều hơn chỉ tốn bộ nhớ (52 MB một ô)
+    shapely.prepare(zone)
+    ctx = zone, roads, shapely.STRtree(roads), Base(reader("terrain")), reader("houses")
+
+
+def bake(block):
+    """Dựng một ô z11: trả các ô z13, z14 đã nén và mẫu độ lệch so với số đo."""
+    (bx, by), (zone, roads, tree, base, homes) = block, ctx
+    n, tiles = 256 * 2 ** (Z - BLOCK), []
+    cols, rows = np.arange(bx * n - PAD, (bx + 1) * n + PAD), np.arange(by * n - PAD, (by + 1) * n + PAD)
+    west, north = cols[0] * PX - HALF, HALF - rows[0] * PX
+    at, shape = Affine(PX, 0, west, 0, -PX, north), (len(rows), len(cols))
+    inside = rasterize([zone.intersection(shapely.box(west, north - shape[0] * PX, west + shape[1] * PX, north))], shape, transform=at, dtype="u1")
+    lon, lat = lonlat((cols + 0.5) * PX - HALF, HALF - (rows + 0.5) * PX)
+    real = PX * np.cos(np.radians(lat.mean()))
+    plain, src = base.at(cols, rows), smooth_source(lon, lat)
+    # Ngoài khối này vùng còn kéo dài, nên mép khối không được coi là mép vùng.
+    zone_w = ramp(distance_transform_edt(np.pad(inside, 1, mode="edge"))[1:-1, 1:-1] * real, 0, FEATHER) if not inside.all() else 1.0
+    spots = np.zeros(shape, "u1")
+    near = roads[tree.query(shapely.box(west, north - shape[0] * PX, west + shape[1] * PX, north))]
+    if len(near):
+        rasterize(near, out=spots, transform=at, all_touched=True)
+    h = (house_spots(homes, bx, by) - [cols[0], rows[0]]).astype(int)
+    h = h[(h >= 0).all(1) & (h[:, 0] < shape[1]) & (h[:, 1] < shape[0])]
+    spots[h[:, 1], h[:, 0]] = 1
+    clear = ramp(distance_transform_edt(spots == 0) * real, *CLEAR) if spots.any() else 1.0
+    sharp = src + (steepen(src, max(round(REACH / real), 3)) - src) * clear
+    # Biển và hồ phẳng ở nguồn: giữ phẳng.
+    v = plain + (sharp - plain) * zone_w * (src > 0.05)
+    cut = slice(PAD, -PAD)
+    moved = np.abs(v - plain)[cut, cut][inside[cut, cut] > 0][::97]
+    v, touched = v[cut, cut], inside[cut, cut]
+    m = n // 256
+    for j in range(0, m, 2):
+        for i in range(0, m, 2):
+            sl = np.s_[j * 256 : (j + 2) * 256, i * 256 : (i + 2) * 256]
+            if not touched[sl].any():
+                continue
+            tiles.append((Z - 1, (bx * m + i) // 2, (by * m + j) // 2, encode(half(v[sl]))))
+            for q in (0, 1):
+                for p in (0, 1):
+                    tiles.append((Z, bx * m + i + p, by * m + j + q, encode(v[sl][q * 256 : (q + 1) * 256, p * 256 : (p + 1) * 256])))
+    return tiles, moved
+
+
 def main(out, box=None):
-    zone = gpd.read_parquet(SRC / "da-voi" / "vung.parquet").to_crs(3857).geometry.union_all()
+    zone = gpd.read_parquet(SRC / "da-voi" / "vung-2.parquet").to_crs(3857).geometry.union_all()
     if box:
         zone = zone.intersection(gpd.GeoSeries([shapely.box(*box)], crs=4326).to_crs(3857)[0])
     shapely.prepare(zone)
-    roads = roads_in(zone)
-    tree = shapely.STRtree(roads)
-    base, homes = Base(reader("terrain")), reader("houses")
     size = 2 * HALF / 2**BLOCK
     b = zone.bounds
     blocks = [(x, y) for y in range(int((HALF - b[3]) // size), int((HALF - b[1]) // size) + 1) for x in range(int((b[0] + HALF) // size), int((b[2] + HALF) // size) + 1)
               if zone.intersects(shapely.box(x * size - HALF, HALF - (y + 1) * size, (x + 1) * size - HALF, HALF - y * size))]
-    store = TileStore(out / "vach.pmtiles")
-    n, moved, t0 = 256 * 2 ** (Z - BLOCK), [], time.time()
-    for k, (bx, by) in enumerate(blocks):
-        cols, rows = np.arange(bx * n - PAD, (bx + 1) * n + PAD), np.arange(by * n - PAD, (by + 1) * n + PAD)
-        west, north = cols[0] * PX - HALF, HALF - rows[0] * PX
-        at, shape = Affine(PX, 0, west, 0, -PX, north), (len(rows), len(cols))
-        inside = rasterize([zone.intersection(shapely.box(west, north - shape[0] * PX, west + shape[1] * PX, north))], shape, transform=at, dtype="u1")
-        lon, lat = lonlat((cols + 0.5) * PX - HALF, HALF - (rows + 0.5) * PX)
-        real = PX * np.cos(np.radians(lat.mean()))
-        plain, src = base.at(cols, rows), smooth_source(lon, lat)
-        # Ngoài khối này vùng còn kéo dài, nên mép khối không được coi là mép vùng.
-        zone_w = ramp(distance_transform_edt(np.pad(inside, 1, mode="edge"))[1:-1, 1:-1] * real, 0, FEATHER) if not inside.all() else 1.0
-        spots = np.zeros(shape, "u1")
-        near = roads[tree.query(shapely.box(west, north - shape[0] * PX, west + shape[1] * PX, north))]
-        if len(near):
-            rasterize(near, out=spots, transform=at, all_touched=True)
-        h = (house_spots(homes, bx, by) - [cols[0], rows[0]]).astype(int)
-        h = h[(h >= 0).all(1) & (h[:, 0] < shape[1]) & (h[:, 1] < shape[0])]
-        spots[h[:, 1], h[:, 0]] = 1
-        clear = ramp(distance_transform_edt(spots == 0) * real, *CLEAR) if spots.any() else 1.0
-        sharp = src + (steepen(src, max(round(REACH / real), 3)) - src) * clear
-        # Biển và hồ phẳng ở nguồn: giữ phẳng.
-        v = plain + (sharp - plain) * zone_w * (src > 0.05)
-        cut = slice(PAD, -PAD)
-        moved.append(np.abs(v - plain)[cut, cut][inside[cut, cut] > 0][::97])
-        v, touched = v[cut, cut], inside[cut, cut]
-        m = n // 256
-        for j in range(0, m, 2):
-            for i in range(0, m, 2):
-                sl = np.s_[j * 256 : (j + 2) * 256, i * 256 : (i + 2) * 256]
-                if not touched[sl].any():
-                    continue
-                store.add(Z - 1, (bx * m + i) // 2, (by * m + j) // 2, encode(half(v[sl])))
-                for q in (0, 1):
-                    for p in (0, 1):
-                        store.add(Z, bx * m + i + p, by * m + j + q, encode(v[sl][q * 256 : (q + 1) * 256, p * 256 : (p + 1) * 256]))
-        if k % 10 == 9 or k == len(blocks) - 1:
-            print(f"  khối {k + 1}/{len(blocks)}, {time.time() - t0:.0f} giây", flush=True)
+    store, moved, t0 = TileStore(out / "vach-2.pmtiles"), [], time.time()
+    with Pool(2, setup, (zone, roads_in(zone))) as pool:
+        for k, (tiles, d) in enumerate(pool.imap(bake, blocks, 4)):
+            for t in tiles:
+                store.add(*t)
+            moved.append(d)
+            if k % 10 == 9 or k == len(blocks) - 1:
+                print(f"  khối {k + 1}/{len(blocks)}, {time.time() - t0:.0f} giây", flush=True)
     d = np.concatenate(moved)
     p50, p90, p99 = np.percentile(d, [50, 90, 99])
     print(f"đổi độ cao trong vùng (m): trung vị {p50:.1f}, 90% {p90:.1f}, 99% {p99:.1f}, lớn nhất {d.max():.1f}")
@@ -191,7 +208,7 @@ def main(out, box=None):
     store.close(TileType.PNG, Compression.NONE, [float(a) for a in (w, s, e, t)], Z - 1, Z, {
         "name": "Vách núi đá vôi (minh họa)", "encoding": "terrarium", "tileSize": 256,
         "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. "
-                       "Vùng đá vôi: © OpenStreetMap contributors (ODbL), WHYMAP WOKAM © BGR & UNESCO"})
+                       "Vùng đá vôi: © OpenStreetMap contributors (ODbL)"})
 
 
 if __name__ == "__main__":

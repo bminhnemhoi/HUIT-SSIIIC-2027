@@ -194,7 +194,7 @@ export function NationView() {
         ml.addProtocol("pmtiles", protocol.tile);
         const lite = drawsOnCpu();
         const terrain = new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`);
-        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
+        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach-2.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
         const style = nationStyle(list.communes, provincesOf(list.communes), base, sightList);
         const m = new ml.Map({
           container: box.current,

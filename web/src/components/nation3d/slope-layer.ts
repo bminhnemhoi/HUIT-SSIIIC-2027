@@ -18,7 +18,7 @@ export const ROCK = { face: 0, lime: 1, cliff: 2, grass: 3 } as const;
 const MESH = 128;
 const MAX_TILES = 120;
 /** Quá mức này (m) thì trả hẳn lại ảnh vệ tinh và bóng núi. */
-export const SLOPE_MELT_M = [7000, 13000] as const;
+export const SLOPE_MELT_M = [26000, 42000] as const;
 
 /** Đi xa mốc hơn mức này (m) mới dời mốc: vân đá neo theo mốc nên không trôi khi kéo bản đồ. */
 const ANCHOR_M = 25000;
@@ -71,7 +71,7 @@ vec3 bend(vec3 n, vec3 t, vec3 w, float k) {
 vec3 stoneAt(vec3 at, vec3 w, vec3 here, float f1, float f2) {
   // Hai cỡ vân xen nhau theo nhiễu: mắt không nhận ra ảnh lặp thành cột.
   float pick = smoothstep(0.35, 0.65, vnoise(vec2(at.x + at.y, at.z * 1.7) / 47.0));
-  vec3 cliff = mix(three(uRock, at, 58.0, ${ROCK.cliff}.0, w), three(uRock, at.yxz * vec3(1.0, 1.0, 0.8) + 23.0, 97.0, ${ROCK.lime}.0, w), pick);
+  vec3 cliff = mix(three(uRock, at, 58.0, ${ROCK.cliff}.0, w), three(uRock, at * vec3(1.0, 1.0, 0.8) + 23.0, 97.0, ${ROCK.lime}.0, w), pick);
   vec3 stone = mix(vec3(dot(here, vec3(0.30, 0.59, 0.11))), here, 0.35) * 0.45 + vec3(0.205, 0.200, 0.188);
   return stone * mix(vec3(1.0), cliff * 2.0, 0.85 * f1) * mix(vec3(1.0), three(uRock, at, 11.0, ${ROCK.face}.0, w) * 2.0, 0.9 * f2);
 }
@@ -106,11 +106,12 @@ void main() {
   vec2 p = vWorld.xy;
   float px = length(fwidth(vWorld));
   vec4 tone = texture2D(uTone, toneUv(p)), land = texture2D(uLand, toneUv(p));
-  vec3 n = slopeNormal(p, vWorld.z, clamp(px, 9.0, 40.0));
+  // Mắt lưới của MapLibre rộng khoảng 17 m: bước nhỏ hơn sẽ lộ từng cột tam giác trên vách.
+  vec3 n = slopeNormal(p, vWorld.z, clamp(px, 17.0, 40.0));
   // Ruộng: ảnh vệ tinh bên dưới đã có bờ ruộng thật, ở đây chỉ dựng thêm bờ đất khi mỗi bậc rộng quá năm điểm ảnh.
   float high = mix(1.3, 2.1, vnoise(p / 260.0)), fw = max(fwidth(vWorld.z) / high, 0.0001);
-  float field = terraceAt(land, n.z, vWorld.z), step1 = field * smoothstep(0.20, 0.09, fw);
-  float cover = slopeCover(n.z, tone, land) * (1.0 - field) * melt;
+  float known = toneOn(p), field = terraceAt(land, n.z, vWorld.z) * known, step1 = field * smoothstep(0.20, 0.09, fw);
+  float cover = slopeCover(n.z, tone, land) * (1.0 - field) * melt * known;
   if (max(cover, step1) < 0.01) discard;
   vec3 w = axes(n);
   vec3 wild = wildTone(vWorld.z);
@@ -126,14 +127,18 @@ void main() {
   float gully = (abs(g1 - 0.5) * 2.0 - 0.5) * f1 * 0.42 + (abs(g2 - 0.5) * 2.0 - 0.5) * f2 * 0.4;
   float steep = 1.0 - n.z;
   gully *= smoothstep(0.08, 0.3, steep);
-  // Đá lộ ở chỗ rất dốc và nơi không phải rừng; còn lại là cỏ, bụi bám sườn.
-  float bare = smoothstep(0.24, 0.46, steep + (big - 0.5) * 0.22 - gully * 0.10 - land.b * 0.10);
+  // Đá lộ ở chỗ rất dốc; ngoài vùng đá vôi, sườn có rừng phải gần dựng đứng mới lộ; còn lại là cỏ, bụi bám sườn.
+  float lime = textureLod(uToneOn, toneUv(p), 0.0).g;
+  float bare = smoothstep(0.24, 0.46, steep + (big - 0.5) * 0.22 - gully * 0.10 - land.b * mix(0.30, 0.11, lime) - (1.0 - lime) * 0.04);
   float soil = smoothstep(0.62, 0.80, big + gully * 0.35) * (1.0 - land.b * 0.8) * (1.0 - bare);
   vec3 turf = three(uRock, vWorld, 17.0, ${ROCK.grass}.0, w);
   vec3 stone = stoneAt(vWorld, w, here, f1, f2);
-  vec3 grass = leafTone(p, vWorld.z) * mix(1.12, 1.0, land.b) * mix(vec3(1.0), vec3(dot(turf, vec3(0.667))), 0.7 * f2) * (0.86 + 0.28 * vnoise(p / 6.0) * f2 + 0.14 * (1.0 - f2));
+  // Đất dưới tán rừng nằm trong bóng cây: sáng như bãi cỏ thì sườn loang trắng giữa rừng.
+  vec3 grass = leafTone(p, vWorld.z) * mix(1.0, 0.80, land.b) * mix(vec3(1.0), vec3(dot(turf, vec3(0.667))), 0.7 * f2) * (0.86 + 0.28 * vnoise(p / 6.0) * f2 + 0.14 * (1.0 - f2));
   // Bụi và tán thấp: nơi không có số liệu cây (ngoài biên giới, sườn trống) cũng không trơn như nhựa.
   grass *= 1.0 + ((vnoise(p / 27.0) - 0.5) * 0.42 + (vnoise(p / 9.0) - 0.5) * 0.46) * f1;
+  // Sườn trống không có cây che bớt nắng thì cỏ dễ xanh gắt: bớt sắc.
+  grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.59, 0.11))), 0.24 - 0.14 * land.b);
   vec3 dirt = mix(vec3(0.40, 0.33, 0.25), here, 0.4) * mix(vec3(1.0), turf * 2.0, 0.6 * f2);
   vec3 col = mix(mix(grass, dirt, soil), stone, bare);
   col *= 1.0 + gully * 0.55;
@@ -146,7 +151,7 @@ void main() {
   // Sườn khuất nắng vẫn nhận ánh trời và ánh hắt từ sườn đối diện.
   lit = max(lit, col * (0.74 + 0.10 * m.z));
   // Chỗ thoải hơn thì còn thấy ảnh vệ tinh bên dưới; xa thì nhường nhiều hơn.
-  float a = cover * mix(0.80, 0.97, smoothstep(5200.0, 1800.0, d));
+  float a = cover * mix(mix(0.62, 0.80, smoothstep(24000.0, 9000.0, d)), 0.97, smoothstep(5200.0, 1800.0, d));
   if (step1 > 0.01) {
     float f = fract(vWorld.z / high + (vnoise(p / 23.0) - 0.5) * 0.5);
     float bank = smoothstep(0.24 + fw, 0.24 - fw, f) * smoothstep(0.0, fw, f), lip = smoothstep(0.24, 0.32, f) * smoothstep(0.46, 0.34, f);
