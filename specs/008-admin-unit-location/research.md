@@ -1,5 +1,7 @@
 # Nghiên cứu (Phase 0): F08 — Chuẩn hóa vị trí: đơn vị hành chính cũ sang mới
 
+Bản kể lại cho người chưa đọc mã, kèm so sánh với công trình đã công bố: [`docs/nghien-cuu/dinh-vi-cuu-nan.md`](../../docs/nghien-cuu/dinh-vi-cuu-nan.md).
+
 **Đối chiếu mã**: commit `f79e2cc`, ngày 10/12/2026. Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc.
 Số "thử trong phiên soạn spec" là kết quả gọi `locate()` trên 9 chuỗi tổng hợp bằng môi trường ảo sẵn có, không ghi
 tệp nào trong repo.
