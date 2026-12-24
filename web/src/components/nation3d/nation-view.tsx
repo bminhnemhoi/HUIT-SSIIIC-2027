@@ -646,9 +646,11 @@ export function NationView() {
             <dt className="font-semibold">Nhà</dt>
             <dd className="text-ink-soft">47,2 triệu nền nhà đúng vị trí và kích thước theo Overture, không phải số hộ. So với OpenStreetMap, tâm nhà thường lệch khoảng 4 m. Chiều cao hầu hết là ước tính.</dd>
             <dt className="font-semibold">Núi</dt>
-            <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật.</dd>
+            <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật. Vách núi đá vôi được làm dốc hơn số đo; vân đá, tảng đá, bụi cây và bờ ruộng bậc thang là minh họa.</dd>
+            <dt className="font-semibold">Biển, sông</dt>
+            <dd className="text-ink-soft">Màu biển theo độ sâu ETOPO 2022 và độ đục NOAA đo từ vệ tinh, không dùng để đi biển. Màu sông, hồ theo ảnh Sentinel-2 cả năm 2021, chỉnh sáng cho dễ nhìn, không phải màu hôm nay. Sóng, bọt và cây ven bãi là minh họa.</dd>
             <dt className="font-semibold">Mặt đất</dt>
-            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Chỗ có mây thay bằng ảnh Copernicus Sentinel 2023–2026 đã chỉnh, mờ hơn. Kiểu nhà và màu tường khi nhìn gần là minh họa.</dd>
+            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Chỗ có mây thay bằng ảnh Copernicus Sentinel 2023–2026 đã chỉnh, mờ hơn. Kiểu nhà và màu tường khi nhìn gần là minh họa. Mái đỏ tươi được làm dịu để màu đỏ chỉ dành cho nơi cần cứu.</dd>
             <dt className="font-semibold">Cây, ruộng</dt>
             <dd className="text-ink-soft">Loại đất ESA WorldCover 2021, chiều cao cây Meta và WRI (ảnh gốc © 2016 Maxar). Khoảng 31% diện tích rừng không có số đo chiều cao; nơi trống cả vùng thì cây là minh họa.</dd>
             <dt className="font-semibold">Danh thắng</dt>
