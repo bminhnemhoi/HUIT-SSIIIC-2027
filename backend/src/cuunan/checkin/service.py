@@ -254,6 +254,13 @@ class CheckInService:
                     raise CheckInError("CHECKIN:VUNG", f"Không có trong sổ hộ: {', '.join(unknown)}", 400)
             in_area = self._in_area(spec, households)
             commune = Counter(h.commune_code for h in in_area or households).most_common(1)[0][0]
+            here = {h.thon for h in in_area if h.commune_code == commune}
+            if elsewhere := [
+                t for t in spec.thon or () if t not in here
+            ]:  # không im lặng bỏ qua thôn nào đã chọn
+                raise CheckInError(
+                    "CHECKIN:VUNG", f"Thuộc xã khác, cần mở đợt riêng: {', '.join(elsewhere)}", 400
+                )
             tpl = templates.CHECKIN_TEMPLATES[TEMPLATE_ID]
             now = self._c.now()
             rnd = CheckInRound(

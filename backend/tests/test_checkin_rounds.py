@@ -533,6 +533,19 @@ def test_refused_message_of_a_closed_round_is_not_queued_again(settings, clock, 
     assert center.checkin.counts(rid)["cho_gui"] == 0
 
 
+def test_hamlets_of_two_communes_need_two_rounds(center, checkin_template):
+    """Một đợt chỉ nhắn hộ của một xã. Chọn cả thôn của xã bên thì báo ngay lúc soạn: im lặng bỏ qua thôn đó là không ai
+    hỏi thăm các hộ ấy mà người trực tưởng đã hỏi."""
+    center.households.load([*homes(3), *homes(2, thon="Thôn 9", prefix="K", commune_code="22285")])
+    both = AreaSpec(kind="thon", thon=["Thôn 1", "Thôn 9"])
+    with pytest.raises(CheckInError) as refused:
+        center.checkin.draft(both, "mua_lu", 60, TRUC_ACTOR)
+    assert (refused.value.code, refused.value.status_code) == ("CHECKIN:VUNG", 400)
+    assert "Thôn 9" in str(refused.value)
+    assert "Thôn 1" not in str(refused.value)
+    assert center.checkin.rounds() == []
+
+
 def test_summary_after_close(center, clock, checkin_template):
     """AC-F32-22 và AC-F32-20 (phần máy chủ): số theo kết quả, hộ "Cần giúp" kèm sự vụ, hộ không trả lời, mã băm của bản
     ghi duyệt và đóng; tổng các số khớp số hộ nhận tin; không khóa liên lạc, tên hay số điện thoại; có sự kiện SSE."""
