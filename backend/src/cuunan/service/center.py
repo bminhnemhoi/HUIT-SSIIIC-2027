@@ -70,6 +70,13 @@ from cuunan.comms.templates import CATALOGUE as TEMPLATE_CATALOGUE
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.explain import (
+    EXPLAIN_TIMEOUT_S,
+    PlanFacts,
+    explain_plan,
+    plan_facts,
+    template_explanation,
+)
 from cuunan.dispatch.flood import FloodRouting, prefetch_routes
 from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
@@ -117,6 +124,7 @@ from cuunan.domain.models import (
     Incident,
     Location,
     PendingPolicyAction,
+    PlanExplanation,
     ProposedAction,
     RawMessage,
     ReportApproval,
@@ -444,12 +452,11 @@ def make_semantic_matcher(s: Settings) -> SemanticMatcher | None:
     return SemanticMatcher(OllamaEmbedder(s.ollama_url, s.dedup_embed_model, s.dedup_embed_timeout_s))
 
 
-def make_pair_writer(s: Settings) -> TextWriter | None:
-    """Mô hình phân xử cặp vùng biên (F09 T044), theo nhà cung cấp của F07 và cùng điều kiện gửi ra nước ngoài."""
+def make_pair_writer(s: Settings, use: str = "phân xử cặp trùng") -> TextWriter | None:
+    """Mô hình phân xử cặp vùng biên (F09 T044) hoặc viết lời diễn giải phương án (F14 T032), theo nhà cung cấp của F07
+    và cùng điều kiện gửi ra nước ngoài."""
     if s.llm_provider in (LlmProvider.ANTHROPIC, LlmProvider.OPENAI) and not s.cloud_llm_synthetic_only:
-        log.warning(
-            "không phân xử cặp trùng bằng %s: chưa khai báo chỉ dùng dữ liệu tổng hợp", s.llm_provider.value
-        )
+        log.warning("không %s bằng %s: chưa khai báo chỉ dùng dữ liệu tổng hợp", use, s.llm_provider.value)
         return None
     return make_text_writer(s)
 
@@ -504,8 +511,9 @@ def _needs_place(loc: Location) -> str | None:
 
 
 def plan_inputs_hash(plan: DispatchPlan) -> str:
-    """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm."""
-    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
+    """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm. Lời diễn giải (F14
+    T032) cũng bỏ: nó không phải đầu vào của quyết định và có thể được thay sau khi phương án đã ghi."""
+    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"}))
 
 
 def _template_version(template_id: str) -> dict[str, int]:
@@ -583,6 +591,7 @@ class CommandCenter:
         text_writer: TextWriter | None = None,
         rationale_writer: TextWriter | None = None,
         pair_writer: TextWriter | None = None,
+        explain_writer: TextWriter | None = None,
         vision_client: VisionClient | None = None,
         image_mode: Literal["sync", "thread"] = "sync",
         geo_transport: httpx.BaseTransport | None = None,
@@ -621,6 +630,12 @@ class CommandCenter:
         if pair_writer is None and use_configured_client and s.dedup_adjudication != "tat":
             self._pair_writer = make_pair_writer(s)
         self._pair_cache: dict[str, PairVerdict] = {}
+        # F14 T032: mô hình viết lời diễn giải phương án; không cấu hình mô hình thì chỉ có câu theo mẫu
+        self._explain_writer = explain_writer
+        if explain_writer is None and use_configured_client:
+            quick = s.model_copy(update={"llm_timeout_s": min(s.llm_timeout_s, EXPLAIN_TIMEOUT_S)})
+            self._explain_writer = make_pair_writer(quick, "viết lời diễn giải phương án")
+        self._explain_cache: dict[str, str] = {}
         self.resolver = AdminResolver.for_area(s)
         if s.flood_layer_file is not None and not s.flood_layer_file.is_file():
             # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
@@ -899,6 +914,7 @@ class CommandCenter:
         # F23: tuyến tránh ngập hỏi trước, ngoài khóa kho, cho từng lượt đề xuất (theo thread của đồ thị điều động)
         self._propose_flood: dict[str, FloodRouting | None] = {}
         self._propose_matrix: dict[str, PrefetchedMatrix] = {}  # #16: ma trận Goong đã lấy ngoài khóa kho
+        self._explain_facts: dict[str, PlanFacts] = {}  # F14 T032: dữ kiện chụp trong khóa, chờ hỏi mô hình
         self.router: Router | None = self._configured_router()
         self._router_last: FloodRouting | None = None
         self._pending_docs: dict[
@@ -4826,7 +4842,84 @@ class CommandCenter:
                 self._propose_requester.pop(thread, None)
                 self._propose_flood.pop(thread, None)
                 self._propose_matrix.pop(thread, None)
-            return plan_view(self.store.plans[out["plan_id"]])
+            view = plan_view(self.store.plans[out["plan_id"]])
+        return self._explain_by_model(view["plan_id"]) or view
+
+    def _explain_template(
+        self,
+        plan: DispatchPlan,
+        reserved: Mapping[str, str],
+        free: Sequence[Team],
+        road: RoadTable | None,
+    ) -> PlanExplanation | None:
+        """Lời theo mẫu cho phương án vừa lập (F14 T032), trong khóa kho. Lỗi ở đây không bao giờ chặn phương án."""
+        try:
+            hidden = [
+                iid for iid in self._plan_incidents(plan) if self.blind.masks_interrupt(self.incident(iid))
+            ]
+            facts = plan_facts(
+                plan,
+                self.store.incidents,
+                self.store.teams,
+                reserved=reserved,
+                hidden=hidden,
+                free=free,
+                road=road,
+            )
+            explanation = template_explanation(facts)
+        except Exception:
+            log.exception("không viết được lời diễn giải cho phương án %s", plan.plan_id)
+            return None
+        if self._explain_writer is not None:
+            self._explain_facts[plan.plan_id] = facts
+        return explanation
+
+    def _explain_by_model(self, plan_id: str) -> dict[str, Any] | None:
+        """Hỏi mô hình viết lại lời diễn giải, NGOÀI khóa kho: phương án đã lưu và đã báo bàn trực với câu theo mẫu.
+
+        Chỉ trường ``explanation`` được thay, và chỉ khi phương án chưa ai quyết. Trả biểu diễn mới của phương án, hoặc
+        ``None`` khi không đổi gì."""
+        facts, writer = self._explain_facts.pop(plan_id, None), self._explain_writer
+        if facts is None or writer is None:
+            return None
+        try:
+            explanation, reason = explain_plan(
+                facts,
+                writer=writer,
+                mode=self.mode,
+                cloud_check=lambda text: self._cloud_text_check(text, "dieu-dong-dien-giai"),
+                cache=self._explain_cache,
+            )
+        except Exception:
+            log.exception("không hỏi được mô hình diễn giải cho phương án %s", plan_id)
+            return None
+        if explanation.source == ResultSource.RULES and reason is None:
+            return None  # không có gì để hỏi (OFFLINE với mô hình ngoài máy, phương án rỗng, đang che mức)
+        with self.store.lock:
+            plan = self.store.plans.get(plan_id)
+            if plan is None:  # phiên đã làm mới trong lúc chờ
+                return None
+            if reason is None and plan.status not in {"DE_XUAT", "KHONG_CO_LENH"}:
+                explanation, reason = plan.explanation, "decided_first"
+            now = self.now()
+            self.ledger.append(
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="dieu-dong-dien-giai",
+                action="PLAN_EXPLANATION",
+                payload={
+                    "plan_id": plan_id,
+                    "source": explanation.source.value if explanation else None,
+                    "model_version": writer.model,
+                    "reason": reason,
+                },
+                at=now,
+            )
+            if reason is not None:
+                return plan_view(plan)
+            plan = plan.model_copy(update={"explanation": explanation})
+            self.store.plans[plan_id] = plan
+            self.store.emit("plan.proposed", now, plan_view(plan))
+            return plan_view(plan)
 
     def _configured_router(self) -> Router | None:
         """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
@@ -4991,6 +5084,9 @@ class CommandCenter:
                 and flood.layer.content_hash != self.closures.content_hash,
             }
         )
+        # F14 T032: lời theo mẫu có ngay cùng phương án. Chỉ so "đội tới sớm nhất" khi thời gian tính lại được ở đây.
+        free = [] if flood is not None or matrix is not None else [t for t in teams if t.team_id not in taken]
+        plan = plan.model_copy(update={"explanation": self._explain_template(plan, reserved, free, road)})
         routes = build_routes(plan, flood) if flood is not None else []
         self.store.routes[plan.plan_id] = routes
         for a in plan.assignments:
@@ -5651,13 +5747,13 @@ class CommandCenter:
             self.store.emit("report", now, {"event": "draft", "report_id": report.report_id})
             return report
 
-    def _cloud_text_check(self, text: str) -> str | None:
+    def _cloud_text_check(self, text: str, actor_id: str = "sitrep") -> str | None:
         """POL-003 trước khi gửi văn tổng hợp tới mô hình ngoài máy: lý do chặn, hoặc None nếu được gửi."""
         decision = self.policy.check(
             ProposedAction(
                 action="GOI_LLM_DAM_MAY",
                 actor_kind=ActorKind.SYSTEM,
-                actor_id="sitrep",
+                actor_id=actor_id,
                 payload={"text": text},
             )
         )

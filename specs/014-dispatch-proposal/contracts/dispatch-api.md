@@ -28,6 +28,8 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
   "support_assignments": [],
   "unassigned": ["inc-2222222222", "inc-3333333333"],
   "unassigned_reasons": {"inc-2222222222": "THIEU_DOI", "inc-3333333333": "NGOAI_DIA_BAN"},
+  "explanation": {"text_vi": "Máy đề xuất 1 lệnh cho 1 đội: 1 sự vụ P1. …", "source": "rules",
+                  "model_version": "template", "cited_ids": ["inc-1111111111", "doi-ca-no-1"]},
   "status": "DE_XUAT",
   "approver_id": null,
   "created_at": "2025-11-19T21:00:00+07:00"
@@ -42,8 +44,8 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
 
 ## GET `/api/dispatch/plans` (đã có)
 
-Danh sách mọi phương án (`plan_view`). GĐ0 không đòi danh tính; phương án chỉ chứa mã sự vụ và mã đội. F26 thêm kiểm
-danh tính.
+Danh sách mọi phương án (`plan_view`). GĐ0 không đòi danh tính; phương án chứa mã sự vụ, mã đội và lời
+diễn giải (tên xã, số người; không có tên người, số điện thoại, tọa độ). F26 thêm kiểm danh tính.
 
 ## POST `/api/dispatch/{plan_id}/decision` (đã có, GĐ1 mở rộng)
 

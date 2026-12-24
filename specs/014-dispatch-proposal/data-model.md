@@ -20,7 +20,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `unassigned` | list[str] | | mã sự vụ chưa có đội |
 | `unassigned_reasons` **(mới, GĐ0)** | dict[str, `UnassignedReason`] | khóa trùng đúng tập `unassigned` | lý do cho từng sự vụ |
 | `travel_time_source` **(mới, GĐ1)** | str | không rỗng | ví dụ `uoc-luong-duong-chim-bay-x1.4`, `bang-theo-duong:s1-2026.12` |
-| `explanation` **(mới, GĐ1)** | `PlanExplanation` \| None | | |
+| `explanation` **(mới, GĐ1, T032)** | `PlanExplanation` \| None | không tham gia băm đề xuất và duyệt, không vào nhật ký | có ngay khi phương án ra; `None` chỉ khi viết lời bị lỗi |
 | `status` | `DE_XUAT` \| `DA_DUYET` \| `TU_CHOI` | | |
 | `approver_id` | str \| None | bắt buộc khi khác `DE_XUAT` (đã có) | |
 | `created_at` | datetime | | |
@@ -65,13 +65,17 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `note` | str | ghi chú của người chỉ huy, vào nhật ký |
 | `swaps` **(mới, GĐ1)** | dict[str, str] | mã sự vụ → mã đội thay thế; đội phải có thật, `SAN_SANG`, không bị giữ ở phương án `DE_XUAT` khác |
 
-## PlanExplanation (mới, GĐ1)
+## PlanExplanation (mới, GĐ1, T032: `models.py`, `dispatch/explain.py`)
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
-| `text_vi` | str | ≤ 800 ký tự, tiếng Việt có dấu |
+| `text_vi` | str | 1 đến 800 ký tự, tiếng Việt có dấu; câu theo mẫu không quá 600 |
 | `source` | `live` \| `cached` \| `rules` | hiển thị trên giao diện |
-| `cited_ids` | list[str] | mỗi mã phải có trong `assignments` hoặc `unassigned` của phương án; sai thì thay bằng mẫu |
+| `model_version` | str | `template` cho câu theo mẫu, tên mô hình cho lời do mô hình viết |
+| `cited_ids` | list[str] | mỗi mã phải có trong `assignments`, `support_assignments`, `unassigned` hoặc `held_for_review` (và đội đang giữ) của phương án; sai thì thay bằng mẫu |
+
+Mã được đối chiếu lúc sinh lời, không phải bằng validator của `DispatchPlan`: người chỉ huy đổi đội lúc duyệt thì lời của bản
+đề xuất vẫn giữ nguyên. Khi đang đánh giá độc lập (F13), lời không nêu mức ưu tiên và không hỏi mô hình.
 
 ## HandoverCard (mới, GĐ1)
 

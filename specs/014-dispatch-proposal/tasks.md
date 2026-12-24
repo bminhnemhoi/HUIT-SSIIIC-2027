@@ -158,13 +158,13 @@ theo đường có phiên bản khi có.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T030 [P] [US5] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử AC-F14-17 (lời diễn giải hỏng hoặc bịa mã không đổi lệnh, bị thay bằng mẫu) và AC-F14-18 (OFFLINE không có mô hình dùng mẫu nhãn rules), cùng ca lời nhắc gửi mô hình đám mây không chứa dữ liệu cá nhân — backend/tests/test_dispatch_explain.py (mới) — DoD: test_explanation_cannot_change_assignments, test_offline_uses_rules_template và test_cloud_prompt_has_no_pii đỏ
+- [x] T030 [P] [US5] [GĐ1] [Vai C] [~1.5h] Viết kiểm thử AC-F14-17 (lời diễn giải hỏng hoặc bịa mã không đổi lệnh, bị thay bằng mẫu) và AC-F14-18 (OFFLINE không có mô hình dùng mẫu nhãn rules), cùng ca lời nhắc gửi mô hình đám mây không chứa dữ liệu cá nhân — backend/tests/test_dispatch_explain.py (mới) — DoD: test_explanation_cannot_change_assignments, test_offline_uses_rules_template và test_cloud_prompt_has_no_pii đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): đỏ trước khi có mã (chưa có mô-đun), sau đó 32 lời hỏng đều bị thay bằng mẫu — bằng chứng: `backend/tests/test_dispatch_explain.py`
 - [ ] T031 [P] [US5] [GĐ1] [Vai C] [~1h] Viết ca đánh giá lời diễn giải (trích đúng mã, không bịa đội, không chứa dữ liệu cá nhân) — eval/cases/dien-giai-dieu-dong.yaml (mới) — DoD: ít nhất 5 ca, gồm ca bia-doi
 
 ### Cài đặt
 
 - [ ] T032 [US5] [GĐ1] [Vai C] [~2h] Diễn giải theo mẫu và diễn giải bằng mô hình ngôn ngữ qua schema và kiểm nghĩa (chỉ trích mã có trong phương án), gắn nhãn nguồn; gọi mô hình ngoài khóa kho dữ liệu (đề xuất điều động hiện giữ khóa suốt lúc chạy luồng) — backend/src/cuunan/dispatch/explain.py (mới) — DoD: test_explanation_cannot_change_assignments xanh; ca T031 qua; lệnh đề xuất không giữ khóa kho trong lúc chờ mô hình
-- [ ] T033 [US5] [GĐ1] [Vai C] [~1h] Che dữ liệu cá nhân và qua POL-003 trước khi gửi lời nhắc lên mô hình đám mây (bộ che hiện chưa bắt số cố định và họ tên, F06 và F18 sửa; lời nhắc chỉ dùng mã và nhãn nhóm); quá thời gian thì dùng mẫu — backend/src/cuunan/dispatch/explain.py — DoD: test_offline_uses_rules_template và test_cloud_prompt_has_no_pii xanh
+- [x] T033 [US5] [GĐ1] [Vai C] [~1h] Che dữ liệu cá nhân và qua POL-003 trước khi gửi lời nhắc lên mô hình đám mây (bộ che hiện chưa bắt số cố định và họ tên, F06 và F18 sửa; lời nhắc chỉ dùng mã và nhãn nhóm); quá thời gian thì dùng mẫu — backend/src/cuunan/dispatch/explain.py — DoD: test_offline_uses_rules_template và test_cloud_prompt_has_no_pii xanh — Cập nhật 24/12 (Claude, Minh chưa rà): lời nhắc chỉ có mã, mức, số người, phút, lý do; OFFLINE không gọi mô hình ngoài máy, POL-003 chặn thì không gửi — bằng chứng: `backend/tests/test_dispatch_explain.py`
 - [ ] T034 [US5] [GĐ1] [Vai D] [~1h] Hiện lời diễn giải và nhãn nguồn bên cạnh bảng lệnh — web/src/components/console/dispatch-view.tsx — DoD: ca diễn giải của web/e2e/dispatch.spec.ts xanh
 
 **Điểm dừng**: User Story 5 chạy và kiểm thử được độc lập.
