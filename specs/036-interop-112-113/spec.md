@@ -584,9 +584,9 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 | AC-F36-01 | Chưa | Bản CAP dựng bằng thư viện chuẩn, không có chữ ký `backend/src/cuunan/reports/cap.py:31-91` | T025, T026, T032, T033, T034 |
 | AC-F36-02 | Chưa | Báo cáo tình hình chỉ là văn bản tiếng Việt, chưa có EDXL `backend/src/cuunan/api/main.py:247-255` | T006, T019, T039, T040, T047, T048 |
 | AC-F36-03 | Chưa | Danh tính chỉ là tiêu đề của bản demo, không có chủ thể đối tác `backend/src/cuunan/api/deps.py:1,32` | T053, T063, T068 |
-| AC-F36-04 | Chưa | Loại hành động chưa có gửi đối tác `backend/src/cuunan/domain/models.py:295-305` | T020, T072, T073, T081, T083 |
+| AC-F36-04 | Một phần | Duyệt ở hàng chờ của F18, thẻ đúng bảy trường: `backend/tests/interop/test_handoff_flow.py::test_handoff_sent_only_after_approval_and_policy`, `backend/tests/interop/test_handoff_payload.py::test_every_s1_incident_sends_only_the_allowed_fields`; danh sách trường theo từng thỏa thuận chưa có | T020, T073, T081, T083 |
 | AC-F36-05 | Chưa | Kênh chưa có bản đồ tình nguyện `backend/src/cuunan/domain/enums.py:8-14` | T112, T121, T123 |
-| AC-F36-06 | Chưa | — | T095, T096, T098, T103 |
+| AC-F36-06 | Một phần | Luồng máy chủ chạy trên bản giả lập trong tiến trình: `backend/tests/interop/test_interop_api.py::test_whole_flow_over_http`; chưa có màn hình | T095, T096, T098, T103 |
 | AC-F36-07 | Một phần | Điểm xuất CAP đã qua POL-006, chỉ `chi_huy`, có `REPORT:XUAT_CAP` kèm sha256 (ở `756a361`, xem ghi chú dưới bảng); chưa có bản đã duyệt và dấu vết của F17 `backend/src/cuunan/api/main.py:258-269` | T027, T026, T033, T036 |
 | AC-F36-08 | Chưa | — | T028, T031, T035, T038 |
 | AC-F36-09 | Chưa | — | T029, T034 |
@@ -601,14 +601,14 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 | AC-F36-18 | Chưa | Nhật ký quyết định chuỗi băm có sẵn `backend/src/cuunan/ledger/ledger.py:30,61,96` | T058, T061, T067, T071 |
 | AC-F36-19 | Một phần | Đặc tả tự sinh cho toàn bộ giao diện nội bộ `backend/src/cuunan/api/main.py:50-55`; chưa có đặc tả riêng cho đối tác | T059, T068, T069, T070 |
 | AC-F36-20 | Chưa | — | T060, T063 |
-| AC-F36-21 | Chưa | — | T074, T080, T082, T088, T089 |
+| AC-F36-21 | Một phần | Máy chủ: `backend/tests/interop/test_handoff_flow.py::test_preview_lists_exact_fields_and_needs_approver`; chưa có màn hình và ánh xạ mã nơi nhận | T074, T080, T088, T089 |
 | AC-F36-22 | Chưa | — | T080, T089, T090 |
 | AC-F36-23 | Chưa | Số liên lạc nằm trong lược đồ riêng có mã hóa `infra/db/schema.sql:113-119` | T075, T083, T086 |
-| AC-F36-24 | Chưa | — | T076, T087 |
-| AC-F36-25 | Chưa | — | T022, T077, T078, T079, T084, T088 |
-| AC-F36-26 | Chưa | — | T091, T092, T085, T097, T099, T100, T142 |
-| AC-F36-27 | Chưa | — | T093, T101, T102 |
-| AC-F36-28 | Chưa | — | T094, T101 |
+| AC-F36-24 | Một phần | Máy chủ: `backend/tests/interop/contract/test_partner_contract.py::test_partner_status_shown_not_applied`; chưa có màn hình | T076, T087 |
+| AC-F36-25 | Một phần | `backend/tests/interop/contract/test_partner_contract.py::test_outage_ends_in_call_113`, `backend/tests/interop/test_handoff_restart.py::test_resume_after_interrupt_sends_once`; chưa có hộp thư đi cho đối tác thật | T022, T077, T078, T084, T088 |
+| AC-F36-26 | Một phần | Năm chế độ lỗi trên bản giả lập: `backend/tests/interop/contract/test_partner_contract.py::test_adapter_handles_each_fault`; chưa có bản thật và ba đối tác còn lại | T091, T085, T097, T099, T100, T142 |
+| AC-F36-27 | Một phần | Cờ `simulated` ở mọi mã, trạng thái, bản ghi, trả lời API: `backend/tests/interop/contract/test_partner_contract.py::test_nothing_here_can_claim_to_be_real`; chưa có màn hình và tệp xuất | T093, T101, T102 |
+| AC-F36-28 | Một phần | Chưa có bộ nối thật; xin kết nối thật thì bị từ chối kèm lý do: `backend/tests/interop/test_handoff_flow.py::test_real_mode_is_refused_with_a_clear_reason` | T094, T101 |
 | AC-F36-29 | Chưa | — | T007, T012, T104, T108, T109 |
 | AC-F36-30 | Chưa | — | T011, T021, T105, T107, T108, T111 |
 | AC-F36-31 | Chưa | — | T106, T110 |
@@ -620,6 +620,20 @@ Không chỉ số nào ở trên đo trong diễn tập, nên F36 không đăng 
 | AC-F36-37 | Chưa | — | T127, T129 |
 | AC-F36-38 | Chưa | — | T011, T021, T131, T133 |
 | AC-F36-39 | Chưa | — | T132, T133 |
+
+### Bản chạy 24/12/2026: một bàn 113 mô phỏng
+
+Vai A chốt phạm vi ngày 24/12/2026: chỉ một lát nhỏ chạy thật, để trả lời câu "đã có 113 thì sản phẩm này đứng ở đâu". Không có kết nối
+nào tới tổng đài 113 hay 112 thật; bàn 113 mô phỏng chạy ngay trong máy, không gì rời máy. Lát này khác bản đầy đủ ở các điểm sau:
+
+- **Chỉ việc an ninh.** Người đề xuất tự chọn trong bốn loại: trộm cướp, gây rối, đánh nhau, người mất tích có dấu hiệu bị hại. Không luật
+  hay mô hình nào chọn thay. Cháy và sập nhà thì hệ thống từ chối và bảo gọi 114, cấp cứu gọi 115, theo bảng chuyển đúng nơi đã duyệt
+  (`data/reference/handover_targets.json`). Ví dụ "nhà sập" chuyển 113 ở User Story 4 viết trước bảng này, nên không còn đúng.
+- **Đúng bảy trường rời bàn trực**: mã sự vụ, loại việc, mức, số người, vị trí, xã, giờ báo đầu. Không có số điện thoại, tên, mã phiếu, câu
+  của người báo, ghi chú hay mã của người trực. Danh sách nằm trong luật POL-019; trường lạ bị chặn.
+- **Người chỉ huy duyệt ở hàng "Chờ người có thẩm quyền" sẵn có** (F18), không có đường duyệt riêng và không có đồ thị `interop_handoff`. Quá
+  30 phút thì đề xuất hết hạn. Dữ liệu sự vụ đổi sau khi đề xuất thì không duyệt được, phải đề xuất lại.
+- **Chưa làm**: hồ sơ đối tác, thỏa thuận, ký số, HTTP, số liên lạc trong thẻ (AC-F36-23), màn hình (AC-F36-22), đối tác thật.
 
 Ghi chú đối chiếu lại ngày 11/12/2026 ở `756a361` (nhánh tích hợp; nhánh spec này chưa có mã đó nên số dòng ở bảng vẫn ghim `dace1a6`): dựng CAP ở
 `cap.py` dòng 52–104, trạng thái mặc định `Exercise` dòng 52–62; báo cáo nhanh ở `main.py` dòng 348–357 và xuất CAP ở dòng 360–369, qua

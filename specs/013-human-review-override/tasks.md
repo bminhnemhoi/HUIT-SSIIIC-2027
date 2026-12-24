@@ -353,7 +353,7 @@ T021 và T022 là phần hiển thị, vì thông báo 409 của máy chủ (F01
 | AC-F13-25 | `backend/tests/test_human_review.py::test_edit_fields_logged_and_p1_kept` (sẽ viết) | T043, T045, T048 |
 | AC-F13-26 | `backend/tests/test_human_review.py::test_split_creates_new_ticket_and_blocks_auto_remerge` (sẽ viết) | T044, T046, T048 |
 | AC-F13-27 | `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket` (sẽ viết) | T044, T047, T048 |
-| AC-F13-28 | `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen` (sẽ viết) | T049, T050 |
+| AC-F13-28 | `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen`; `backend/tests/test_label_export.py::test_export_writes_one_record_and_changes_nothing_else` | T049, T050 |
 | AC-F13-29 | `backend/tests/test_blind_switch.py::test_incident_created_before_switch_stays_visible`, `backend/tests/test_blind_switch.py::test_incident_created_after_switch_is_masked_everywhere`, `backend/tests/test_blind_switch.py::test_mode_change_refused_for_other_roles`, `backend/tests/test_blind_switch.py::test_blank_or_invisible_reason_is_refused`, `backend/tests/test_blind_switch.py::test_commander_turns_mode_on_and_it_is_logged_and_announced`, `backend/tests/test_blind_switch.py::test_off_reveals_everything_and_keeps_records_and_stats` | T056 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)

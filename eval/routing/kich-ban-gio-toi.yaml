@@ -1,0 +1,1099 @@
+# Bộ kịch bản đường ngập TỔNG HỢP thứ hai, để đo bộ giải theo giờ tới nơi MỘT LẦN (F14, research.md quyết định 6).
+# KHÔNG đọc và không chỉnh bộ giải theo tệp này. Tệp sinh tự động, không sửa tay: data/tools/build_routing_scenarios.py.
+# Không có người thật, đội thật hay đường thật. Tọa độ là (vĩ độ, kinh độ) trên mạng đường giả.
+phien_ban: "duong-ngap-2"
+hat_giong: 2026122402
+mang_duong: "mang-duong-tong-hop.json"
+vung_chan: "../../data/reference/closures/vung-chan-tong-hop.geojson"
+kich_ban:
+  - ma: G01
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 1"
+    vung_chan: ["DONG-2", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.00566, "lon": 109.19462}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00692, "lon": 109.07821}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.8667, "lon": 109.17262}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9864, "lon": 109.10396}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.8667, "lon": 109.17262}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 42, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.95658, "lon": 109.08896}
+      - {"ma": "sv-2", "muc": "P1", "u": 80, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96135, "lon": 109.10072}
+      - {"ma": "sv-3", "muc": "P2", "u": 55, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.87291, "lon": 109.22573}
+      - {"ma": "sv-4", "muc": "P1", "u": 77, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.0079, "lon": 109.23706}
+  - ma: G02
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 2"
+    vung_chan: ["SONG-3", "DONG-2", "DUT-2", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.94077, "lon": 109.17193}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9579, "lon": 109.08215}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96048, "lon": 109.19987}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 47, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.93612, "lon": 109.18875}
+      - {"ma": "sv-2", "muc": "P2", "u": 45, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.86706, "lon": 109.17925}
+      - {"ma": "sv-3", "muc": "P1", "u": 82, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98004, "lon": 109.15051}
+      - {"ma": "sv-4", "muc": "P2", "u": 44, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01654, "lon": 109.1059}
+      - {"ma": "sv-5", "muc": "P2", "u": 41, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.99601, "lon": 109.19243}
+      - {"ma": "sv-6", "muc": "P2", "u": 60, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.02499, "lon": 109.1258}
+      - {"ma": "sv-7", "muc": "P2", "u": 60, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.86817, "lon": 109.18512}
+      - {"ma": "sv-8", "muc": "P1", "u": 93, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93898, "lon": 109.23024}
+      - {"ma": "sv-9", "muc": "P1", "u": 87, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.95703, "lon": 109.08519}
+  - ma: G03
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 3"
+    vung_chan: ["SONG-1", "SONG-3", "DONG-1", "DONG-5", "DUT-1", "DUT-3", "DUT-4", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.98474, "lon": 109.17048}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.88787, "lon": 109.19317}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.89287, "lon": 109.22295}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89389, "lon": 109.10748}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89253, "lon": 109.08468}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 67, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.0067, "lon": 109.09335}
+      - {"ma": "sv-2", "muc": "P1", "u": 74, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.87274, "lon": 109.24155}
+      - {"ma": "sv-3", "muc": "P1", "u": 90, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.0068, "lon": 109.12845}
+      - {"ma": "sv-4", "muc": "P2", "u": 55, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.94135, "lon": 109.12273}
+  - ma: G04
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 4"
+    vung_chan: ["SONG-1", "SONG-3", "DONG-5", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.87475, "lon": 109.22022}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.00718, "lon": 109.22188}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02632, "lon": 109.1043}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 76, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.00646, "lon": 109.185}
+      - {"ma": "sv-2", "muc": "P1", "u": 88, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.98007, "lon": 109.19346}
+      - {"ma": "sv-3", "muc": "P2", "u": 59, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.94087, "lon": 109.10042}
+      - {"ma": "sv-4", "muc": "P2", "u": 46, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.98251, "lon": 109.21969}
+      - {"ma": "sv-5", "muc": "P2", "u": 45, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.90687, "lon": 109.15464}
+      - {"ma": "sv-6", "muc": "P2", "u": 41, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.92335, "lon": 109.17453}
+      - {"ma": "sv-7", "muc": "P2", "u": 62, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98733, "lon": 109.15111}
+      - {"ma": "sv-8", "muc": "P2", "u": 48, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.88064, "lon": 109.15206}
+      - {"ma": "sv-9", "muc": "P2", "u": 42, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.88075, "lon": 109.17275}
+      - {"ma": "sv-10", "muc": "P2", "u": 63, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.01542, "lon": 109.10216}
+  - ma: G05
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 5"
+    vung_chan: ["DONG-2", "DONG-4", "DONG-5", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.98474, "lon": 109.17048}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.02455, "lon": 109.23779}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.95687, "lon": 109.17469}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.88787, "lon": 109.19317}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.95687, "lon": 109.17469}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98474, "lon": 109.17048}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 84, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.87441, "lon": 109.19004}
+      - {"ma": "sv-2", "muc": "P1", "u": 74, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89296, "lon": 109.22602}
+      - {"ma": "sv-3", "muc": "P1", "u": 79, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.92502, "lon": 109.23942}
+      - {"ma": "sv-4", "muc": "P2", "u": 47, "so_nguoi": 3, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.88547, "lon": 109.12314}
+  - ma: G06
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 6"
+    vung_chan: ["SONG-2", "SONG-3", "DONG-3", "DONG-4", "DUT-1", "DUT-4", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.93614, "lon": 109.09801}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.8921, "lon": 109.17221}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98179, "lon": 109.24404}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 54, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96486, "lon": 109.10674}
+      - {"ma": "sv-2", "muc": "P2", "u": 66, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.02963, "lon": 109.16244}
+      - {"ma": "sv-3", "muc": "P2", "u": 46, "so_nguoi": 3, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.93962, "lon": 109.14269}
+      - {"ma": "sv-4", "muc": "P1", "u": 71, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.97962, "lon": 109.19726}
+  - ma: G07
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 7"
+    vung_chan: ["SONG-1", "SONG-2", "DONG-3", "DONG-4", "DUT-1", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.9339, "lon": 109.24541}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.96229, "lon": 109.1047}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91814, "lon": 109.09891}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00566, "lon": 109.19462}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.88982, "lon": 109.12235}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91819, "lon": 109.15367}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 44, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.02996, "lon": 109.16302}
+      - {"ma": "sv-2", "muc": "P2", "u": 48, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.96144, "lon": 109.23939}
+      - {"ma": "sv-3", "muc": "P2", "u": 69, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89181, "lon": 109.13919}
+      - {"ma": "sv-4", "muc": "P2", "u": 41, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.0018, "lon": 109.17089}
+  - ma: G08
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 8"
+    vung_chan: ["SONG-3", "DONG-3", "DONG-4", "DONG-5", "DUT-1", "DUT-2", "DUT-3", "DUT-4", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.96448, "lon": 109.24454}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.9339, "lon": 109.24541}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9871, "lon": 109.1948}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 55, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.95938, "lon": 109.22138}
+      - {"ma": "sv-2", "muc": "P2", "u": 54, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.99497, "lon": 109.10296}
+      - {"ma": "sv-3", "muc": "P2", "u": 52, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.97156, "lon": 109.15066}
+      - {"ma": "sv-4", "muc": "P1", "u": 90, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.90412, "lon": 109.12693}
+      - {"ma": "sv-5", "muc": "P1", "u": 96, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.87234, "lon": 109.11697}
+  - ma: G09
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 9"
+    vung_chan: ["DONG-1", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.89253, "lon": 109.08468}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.97819, "lon": 109.1537}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00566, "lon": 109.19462}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96048, "lon": 109.19987}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91425, "lon": 109.21381}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00296, "lon": 109.15055}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 97, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.93675, "lon": 109.15403}
+      - {"ma": "sv-2", "muc": "P2", "u": 54, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.02086, "lon": 109.145}
+      - {"ma": "sv-3", "muc": "P2", "u": 49, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98142, "lon": 109.23864}
+      - {"ma": "sv-4", "muc": "P2", "u": 57, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.9347, "lon": 109.24182}
+      - {"ma": "sv-5", "muc": "P2", "u": 47, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00727, "lon": 109.24221}
+  - ma: G10
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 10"
+    vung_chan: ["SONG-1", "DONG-1", "DONG-2", "DONG-3", "DONG-4", "DUT-1", "DUT-2", "DUT-3", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.87475, "lon": 109.22022}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.8667, "lon": 109.17262}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87475, "lon": 109.22022}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 60, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.88151, "lon": 109.12395}
+      - {"ma": "sv-2", "muc": "P1", "u": 83, "so_nguoi": 6, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.94835, "lon": 109.10242}
+      - {"ma": "sv-3", "muc": "P2", "u": 64, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.02718, "lon": 109.18062}
+      - {"ma": "sv-4", "muc": "P2", "u": 40, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88196, "lon": 109.24409}
+      - {"ma": "sv-5", "muc": "P1", "u": 96, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.91399, "lon": 109.09902}
+  - ma: G11
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 11"
+    vung_chan: ["DONG-1", "DONG-4", "DONG-5", "DUT-1", "DUT-2"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.9864, "lon": 109.10396}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.98474, "lon": 109.17048}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.97819, "lon": 109.1537}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.93614, "lon": 109.09801}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.95796, "lon": 109.14515}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96448, "lon": 109.24454}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 74, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.92118, "lon": 109.19312}
+      - {"ma": "sv-2", "muc": "P2", "u": 54, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.87372, "lon": 109.14462}
+      - {"ma": "sv-3", "muc": "P2", "u": 56, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.02636, "lon": 109.09463}
+      - {"ma": "sv-4", "muc": "P1", "u": 90, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00503, "lon": 109.16458}
+      - {"ma": "sv-5", "muc": "P2", "u": 63, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.02723, "lon": 109.08979}
+      - {"ma": "sv-6", "muc": "P1", "u": 85, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.92481, "lon": 109.19653}
+  - ma: G12
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 12"
+    vung_chan: ["SONG-1", "SONG-2", "DONG-1", "DONG-2", "DONG-3", "DUT-3", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.00718, "lon": 109.22188}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.9871, "lon": 109.1948}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.93588, "lon": 109.19264}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87475, "lon": 109.22022}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 70, "so_nguoi": 2, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.94993, "lon": 109.0999}
+      - {"ma": "sv-2", "muc": "P1", "u": 73, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.88734, "lon": 109.20151}
+      - {"ma": "sv-3", "muc": "P2", "u": 46, "so_nguoi": 1, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.94862, "lon": 109.09891}
+      - {"ma": "sv-4", "muc": "P2", "u": 43, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89007, "lon": 109.08225}
+  - ma: G13
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 13"
+    vung_chan: ["DONG-3", "DONG-4", "DONG-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.00216, "lon": 109.12757}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.91383, "lon": 109.07704}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96229, "lon": 109.1047}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 99, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.87079, "lon": 109.17007}
+      - {"ma": "sv-2", "muc": "P2", "u": 58, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.99953, "lon": 109.14841}
+      - {"ma": "sv-3", "muc": "P2", "u": 61, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.00737, "lon": 109.15191}
+      - {"ma": "sv-4", "muc": "P2", "u": 53, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.94112, "lon": 109.16467}
+      - {"ma": "sv-5", "muc": "P2", "u": 66, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.89154, "lon": 109.17848}
+      - {"ma": "sv-6", "muc": "P2", "u": 69, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89386, "lon": 109.19593}
+      - {"ma": "sv-7", "muc": "P1", "u": 80, "so_nguoi": 4, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.9297, "lon": 109.12758}
+      - {"ma": "sv-8", "muc": "P2", "u": 54, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.90937, "lon": 109.10468}
+      - {"ma": "sv-9", "muc": "P1", "u": 80, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.95793, "lon": 109.17754}
+  - ma: G14
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 14"
+    vung_chan: ["DUT-1", "DUT-2", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.93514, "lon": 109.14726}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.9579, "lon": 109.08215}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.94077, "lon": 109.17193}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98492, "lon": 109.12837}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 90, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.01116, "lon": 109.24102}
+      - {"ma": "sv-2", "muc": "P2", "u": 59, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.00855, "lon": 109.20242}
+      - {"ma": "sv-3", "muc": "P1", "u": 72, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.91966, "lon": 109.16398}
+      - {"ma": "sv-4", "muc": "P1", "u": 96, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00545, "lon": 109.10581}
+      - {"ma": "sv-5", "muc": "P1", "u": 83, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.88928, "lon": 109.16388}
+  - ma: G15
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 15"
+    vung_chan: ["SONG-1", "SONG-3", "DONG-1", "DONG-3", "DONG-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.9634, "lon": 109.12302}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91425, "lon": 109.21381}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00768, "lon": 109.10364}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.95687, "lon": 109.17469}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 61, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.95831, "lon": 109.10111}
+      - {"ma": "sv-2", "muc": "P1", "u": 91, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89051, "lon": 109.20994}
+      - {"ma": "sv-3", "muc": "P2", "u": 69, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.96971, "lon": 109.17074}
+      - {"ma": "sv-4", "muc": "P1", "u": 71, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.87869, "lon": 109.15234}
+      - {"ma": "sv-5", "muc": "P2", "u": 47, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93644, "lon": 109.12515}
+  - ma: G16
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 16"
+    vung_chan: ["SONG-1", "SONG-2", "SONG-3", "DONG-3", "DONG-4", "DUT-2", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.00216, "lon": 109.12757}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.98482, "lon": 109.21885}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91814, "lon": 109.09891}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 84, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.87532, "lon": 109.10962}
+      - {"ma": "sv-2", "muc": "P2", "u": 62, "so_nguoi": 4, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.90646, "lon": 109.21456}
+      - {"ma": "sv-3", "muc": "P1", "u": 73, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.94309, "lon": 109.17499}
+      - {"ma": "sv-4", "muc": "P1", "u": 96, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96022, "lon": 109.14754}
+      - {"ma": "sv-5", "muc": "P2", "u": 69, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.8728, "lon": 109.24014}
+      - {"ma": "sv-6", "muc": "P2", "u": 58, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.86909, "lon": 109.11715}
+      - {"ma": "sv-7", "muc": "P2", "u": 62, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.91316, "lon": 109.22754}
+  - ma: G17
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 17"
+    vung_chan: ["SONG-1", "DONG-4", "DONG-5", "DUT-2", "DUT-3", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.9634, "lon": 109.12302}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.94249, "lon": 109.12715}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00718, "lon": 109.22188}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89071, "lon": 109.15059}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 54, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.90376, "lon": 109.10222}
+      - {"ma": "sv-2", "muc": "P1", "u": 87, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.92655, "lon": 109.19251}
+      - {"ma": "sv-3", "muc": "P2", "u": 43, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.95907, "lon": 109.1396}
+      - {"ma": "sv-4", "muc": "P1", "u": 91, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.93667, "lon": 109.1548}
+      - {"ma": "sv-5", "muc": "P2", "u": 67, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96271, "lon": 109.21907}
+      - {"ma": "sv-6", "muc": "P1", "u": 96, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.01374, "lon": 109.14658}
+  - ma: G18
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 18"
+    vung_chan: ["SONG-1", "SONG-2", "DONG-2", "DONG-5", "DUT-1", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.89287, "lon": 109.22295}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.93588, "lon": 109.19264}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00768, "lon": 109.10364}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9634, "lon": 109.12302}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9634, "lon": 109.12302}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 53, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.012, "lon": 109.10114}
+      - {"ma": "sv-2", "muc": "P2", "u": 49, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.90287, "lon": 109.19335}
+      - {"ma": "sv-3", "muc": "P1", "u": 74, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.93699, "lon": 109.12866}
+      - {"ma": "sv-4", "muc": "P1", "u": 70, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88089, "lon": 109.24454}
+      - {"ma": "sv-5", "muc": "P2", "u": 64, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.87246, "lon": 109.09868}
+  - ma: G19
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 19"
+    vung_chan: ["DONG-3", "DONG-5", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91425, "lon": 109.21381}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.98482, "lon": 109.21885}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00476, "lon": 109.24596}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9864, "lon": 109.10396}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.86615, "lon": 109.07893}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 51, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98656, "lon": 109.10026}
+      - {"ma": "sv-2", "muc": "P2", "u": 46, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96201, "lon": 109.14856}
+      - {"ma": "sv-3", "muc": "P1", "u": 95, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.89787, "lon": 109.223}
+      - {"ma": "sv-4", "muc": "P2", "u": 41, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.90793, "lon": 109.07721}
+      - {"ma": "sv-5", "muc": "P1", "u": 92, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01741, "lon": 109.15004}
+      - {"ma": "sv-6", "muc": "P1", "u": 79, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.98418, "lon": 109.19514}
+      - {"ma": "sv-7", "muc": "P1", "u": 84, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.88365, "lon": 109.24176}
+      - {"ma": "sv-8", "muc": "P2", "u": 65, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89236, "lon": 109.23693}
+  - ma: G20
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 20"
+    vung_chan: ["DONG-3", "DUT-3"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.91639, "lon": 109.1737}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.02455, "lon": 109.23779}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.89071, "lon": 109.15059}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91383, "lon": 109.07704}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91705, "lon": 109.23826}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 42, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00208, "lon": 109.22054}
+      - {"ma": "sv-2", "muc": "P1", "u": 93, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.91366, "lon": 109.19675}
+      - {"ma": "sv-3", "muc": "P2", "u": 44, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89973, "lon": 109.19292}
+      - {"ma": "sv-4", "muc": "P1", "u": 96, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.87648, "lon": 109.10583}
+      - {"ma": "sv-5", "muc": "P1", "u": 76, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.96286, "lon": 109.22593}
+      - {"ma": "sv-6", "muc": "P1", "u": 90, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.01061, "lon": 109.12799}
+      - {"ma": "sv-7", "muc": "P2", "u": 69, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89859, "lon": 109.07973}
+      - {"ma": "sv-8", "muc": "P2", "u": 64, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.90805, "lon": 109.10028}
+  - ma: G21
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 21"
+    vung_chan: ["SONG-3", "DONG-1", "DONG-2", "DUT-1", "DUT-4", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00476, "lon": 109.24596}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00768, "lon": 109.10364}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93514, "lon": 109.14726}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 44, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.97968, "lon": 109.14186}
+      - {"ma": "sv-2", "muc": "P2", "u": 64, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98877, "lon": 109.18513}
+      - {"ma": "sv-3", "muc": "P2", "u": 54, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.98317, "lon": 109.24131}
+      - {"ma": "sv-4", "muc": "P1", "u": 71, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.90135, "lon": 109.14982}
+      - {"ma": "sv-5", "muc": "P2", "u": 53, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.87176, "lon": 109.14771}
+      - {"ma": "sv-6", "muc": "P2", "u": 58, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.01952, "lon": 109.19728}
+      - {"ma": "sv-7", "muc": "P2", "u": 50, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00657, "lon": 109.18047}
+      - {"ma": "sv-8", "muc": "P1", "u": 71, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.99041, "lon": 109.17296}
+  - ma: G22
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 22"
+    vung_chan: ["SONG-2", "DUT-1", "DUT-2", "DUT-3", "DUT-4", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91034, "lon": 109.1293}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91639, "lon": 109.1737}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.9634, "lon": 109.12302}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87358, "lon": 109.15142}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 76, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.86946, "lon": 109.11817}
+      - {"ma": "sv-2", "muc": "P1", "u": 89, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.98294, "lon": 109.16001}
+      - {"ma": "sv-3", "muc": "P1", "u": 77, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.96066, "lon": 109.11351}
+      - {"ma": "sv-4", "muc": "P1", "u": 81, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98543, "lon": 109.22616}
+      - {"ma": "sv-5", "muc": "P1", "u": 89, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96506, "lon": 109.23201}
+      - {"ma": "sv-6", "muc": "P2", "u": 65, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.02772, "lon": 109.17359}
+      - {"ma": "sv-7", "muc": "P2", "u": 62, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.91958, "lon": 109.16116}
+      - {"ma": "sv-8", "muc": "P2", "u": 52, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96001, "lon": 109.13026}
+  - ma: G23
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 23"
+    vung_chan: ["DUT-1", "DUT-3", "DUT-4", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.02455, "lon": 109.23779}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.9634, "lon": 109.12302}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.9579, "lon": 109.08215}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.87475, "lon": 109.22022}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96448, "lon": 109.24454}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.865, "lon": 109.19083}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 87, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.93775, "lon": 109.07956}
+      - {"ma": "sv-2", "muc": "P2", "u": 45, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.91267, "lon": 109.1517}
+      - {"ma": "sv-3", "muc": "P2", "u": 58, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.00701, "lon": 109.1626}
+      - {"ma": "sv-4", "muc": "P2", "u": 51, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.88437, "lon": 109.19149}
+      - {"ma": "sv-5", "muc": "P2", "u": 42, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.98472, "lon": 109.0856}
+      - {"ma": "sv-6", "muc": "P2", "u": 54, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.97204, "lon": 109.19834}
+  - ma: G24
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 24"
+    vung_chan: ["DONG-2", "DONG-5", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.98179, "lon": 109.24404}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9864, "lon": 109.10396}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 67, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.87968, "lon": 109.08351}
+      - {"ma": "sv-2", "muc": "P2", "u": 46, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.93503, "lon": 109.24171}
+      - {"ma": "sv-3", "muc": "P2", "u": 69, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93898, "lon": 109.1309}
+      - {"ma": "sv-4", "muc": "P2", "u": 64, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98582, "lon": 109.09901}
+      - {"ma": "sv-5", "muc": "P1", "u": 100, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98494, "lon": 109.13814}
+      - {"ma": "sv-6", "muc": "P2", "u": 67, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.02621, "lon": 109.12966}
+  - ma: G25
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 25"
+    vung_chan: ["SONG-3", "DONG-3", "DONG-5", "DUT-3", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.96448, "lon": 109.24454}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00692, "lon": 109.07821}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00296, "lon": 109.15055}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 60, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.92282, "lon": 109.2434}
+      - {"ma": "sv-2", "muc": "P2", "u": 58, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.98763, "lon": 109.18958}
+      - {"ma": "sv-3", "muc": "P2", "u": 64, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.89334, "lon": 109.15969}
+      - {"ma": "sv-4", "muc": "P2", "u": 44, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.9387, "lon": 109.20086}
+      - {"ma": "sv-5", "muc": "P2", "u": 69, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98182, "lon": 109.23819}
+      - {"ma": "sv-6", "muc": "P2", "u": 42, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96365, "lon": 109.23794}
+      - {"ma": "sv-7", "muc": "P2", "u": 63, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.02247, "lon": 109.12144}
+      - {"ma": "sv-8", "muc": "P1", "u": 76, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.9361, "lon": 109.23551}
+  - ma: G26
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 26"
+    vung_chan: ["DONG-1", "DONG-4", "DONG-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.89389, "lon": 109.10748}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87475, "lon": 109.22022}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9871, "lon": 109.1948}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89253, "lon": 109.08468}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 52, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.98692, "lon": 109.13099}
+      - {"ma": "sv-2", "muc": "P1", "u": 85, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.93316, "lon": 109.1934}
+      - {"ma": "sv-3", "muc": "P2", "u": 58, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.02637, "lon": 109.11727}
+      - {"ma": "sv-4", "muc": "P1", "u": 79, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88047, "lon": 109.10151}
+      - {"ma": "sv-5", "muc": "P2", "u": 50, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.00336, "lon": 109.23349}
+      - {"ma": "sv-6", "muc": "P2", "u": 69, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.9238, "lon": 109.15402}
+      - {"ma": "sv-7", "muc": "P2", "u": 43, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89905, "lon": 109.15329}
+  - ma: G27
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 27"
+    vung_chan: ["SONG-1", "DONG-1", "DONG-2", "DONG-3", "DONG-5", "DUT-1", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00692, "lon": 109.07821}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.8921, "lon": 109.17221}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91819, "lon": 109.15367}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 89, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.98312, "lon": 109.14315}
+      - {"ma": "sv-2", "muc": "P2", "u": 65, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.97718, "lon": 109.07501}
+      - {"ma": "sv-3", "muc": "P2", "u": 45, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.9847, "lon": 109.18486}
+      - {"ma": "sv-4", "muc": "P1", "u": 94, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.9362, "lon": 109.19874}
+  - ma: G28
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 28"
+    vung_chan: ["SONG-2", "DONG-1", "DONG-3"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.88787, "lon": 109.19317}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.98474, "lon": 109.17048}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.8667, "lon": 109.17262}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91814, "lon": 109.09891}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9339, "lon": 109.24541}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02632, "lon": 109.1043}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 59, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00414, "lon": 109.22646}
+      - {"ma": "sv-2", "muc": "P2", "u": 44, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.93869, "lon": 109.22635}
+      - {"ma": "sv-3", "muc": "P1", "u": 93, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.91195, "lon": 109.12317}
+      - {"ma": "sv-4", "muc": "P2", "u": 66, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.97353, "lon": 109.12683}
+      - {"ma": "sv-5", "muc": "P2", "u": 44, "so_nguoi": 3, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.92659, "lon": 109.15059}
+      - {"ma": "sv-6", "muc": "P1", "u": 96, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96212, "lon": 109.11778}
+      - {"ma": "sv-7", "muc": "P1", "u": 72, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.91996, "lon": 109.19619}
+      - {"ma": "sv-8", "muc": "P1", "u": 89, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00151, "lon": 109.07583}
+      - {"ma": "sv-9", "muc": "P2", "u": 61, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.92249, "lon": 109.23938}
+  - ma: G29
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 29"
+    vung_chan: ["DONG-1", "DONG-2", "DONG-3", "DONG-4", "DONG-5", "DUT-2", "DUT-4", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.98474, "lon": 109.17048}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.87358, "lon": 109.15142}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00566, "lon": 109.19462}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93994, "lon": 109.07716}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 59, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.96217, "lon": 109.21947}
+      - {"ma": "sv-2", "muc": "P2", "u": 55, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.90593, "lon": 109.12951}
+      - {"ma": "sv-3", "muc": "P2", "u": 43, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.02647, "lon": 109.13245}
+      - {"ma": "sv-4", "muc": "P1", "u": 82, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.0056, "lon": 109.20855}
+  - ma: G30
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 30"
+    vung_chan: ["SONG-1", "DONG-1", "DONG-3", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.98567, "lon": 109.07572}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.95796, "lon": 109.14515}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.87016, "lon": 109.12131}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96048, "lon": 109.19987}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 68, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.86929, "lon": 109.12654}
+      - {"ma": "sv-2", "muc": "P2", "u": 61, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.95812, "lon": 109.19394}
+      - {"ma": "sv-3", "muc": "P1", "u": 83, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.92622, "lon": 109.19607}
+      - {"ma": "sv-4", "muc": "P1", "u": 81, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.0121, "lon": 109.19859}
+      - {"ma": "sv-5", "muc": "P2", "u": 68, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89919, "lon": 109.22257}
+  - ma: G31
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 31"
+    vung_chan: ["SONG-2", "DONG-3", "DUT-1", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.88982, "lon": 109.12235}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.00718, "lon": 109.22188}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.03069, "lon": 109.17348}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93588, "lon": 109.19264}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 52, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.00511, "lon": 109.08834}
+      - {"ma": "sv-2", "muc": "P2", "u": 45, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.00588, "lon": 109.10005}
+      - {"ma": "sv-3", "muc": "P1", "u": 85, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.91061, "lon": 109.10221}
+      - {"ma": "sv-4", "muc": "P2", "u": 62, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93723, "lon": 109.17869}
+      - {"ma": "sv-5", "muc": "P2", "u": 52, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96389, "lon": 109.11181}
+      - {"ma": "sv-6", "muc": "P1", "u": 97, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96161, "lon": 109.21929}
+      - {"ma": "sv-7", "muc": "P2", "u": 59, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.97095, "lon": 109.1508}
+      - {"ma": "sv-8", "muc": "P2", "u": 47, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.8925, "lon": 109.16798}
+      - {"ma": "sv-9", "muc": "P2", "u": 54, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.96105, "lon": 109.09005}
+      - {"ma": "sv-10", "muc": "P2", "u": 47, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.9629, "lon": 109.10992}
+  - ma: G32
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 32"
+    vung_chan: ["DONG-3", "DUT-1", "DUT-2", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.94077, "lon": 109.17193}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.98567, "lon": 109.07572}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98567, "lon": 109.07572}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 85, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.03016, "lon": 109.09401}
+      - {"ma": "sv-2", "muc": "P2", "u": 58, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00957, "lon": 109.0967}
+      - {"ma": "sv-3", "muc": "P2", "u": 46, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.0084, "lon": 109.12505}
+      - {"ma": "sv-4", "muc": "P1", "u": 70, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98122, "lon": 109.22036}
+      - {"ma": "sv-5", "muc": "P2", "u": 44, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.98402, "lon": 109.22415}
+  - ma: G33
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 33"
+    vung_chan: ["SONG-1", "SONG-3", "DONG-1", "DONG-2", "DONG-3", "DONG-4", "DUT-3", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.9871, "lon": 109.1948}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.89253, "lon": 109.08468}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.95687, "lon": 109.17469}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.9871, "lon": 109.1948}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.94017, "lon": 109.22179}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.88787, "lon": 109.19317}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 92, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.95219, "lon": 109.22352}
+      - {"ma": "sv-2", "muc": "P2", "u": 69, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.88872, "lon": 109.18698}
+      - {"ma": "sv-3", "muc": "P1", "u": 70, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93517, "lon": 109.20522}
+      - {"ma": "sv-4", "muc": "P1", "u": 99, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98551, "lon": 109.22558}
+      - {"ma": "sv-5", "muc": "P2", "u": 62, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.89239, "lon": 109.1255}
+      - {"ma": "sv-6", "muc": "P1", "u": 72, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96084, "lon": 109.14577}
+      - {"ma": "sv-7", "muc": "P2", "u": 55, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.02279, "lon": 109.12341}
+      - {"ma": "sv-8", "muc": "P2", "u": 53, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.88795, "lon": 109.11892}
+  - ma: G34
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 34"
+    vung_chan: ["SONG-2", "DONG-3", "DONG-5", "DUT-1", "DUT-2", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.9579, "lon": 109.08215}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.87016, "lon": 109.12131}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.97819, "lon": 109.1537}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.93588, "lon": 109.19264}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9339, "lon": 109.24541}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 69, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.89115, "lon": 109.14251}
+      - {"ma": "sv-2", "muc": "P1", "u": 99, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.86952, "lon": 109.09088}
+      - {"ma": "sv-3", "muc": "P2", "u": 65, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00459, "lon": 109.18678}
+      - {"ma": "sv-4", "muc": "P1", "u": 88, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.94041, "lon": 109.08788}
+      - {"ma": "sv-5", "muc": "P2", "u": 45, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.02746, "lon": 109.19339}
+      - {"ma": "sv-6", "muc": "P2", "u": 66, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.9703, "lon": 109.21874}
+      - {"ma": "sv-7", "muc": "P2", "u": 53, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88644, "lon": 109.17437}
+      - {"ma": "sv-8", "muc": "P1", "u": 87, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.89092, "lon": 109.23026}
+      - {"ma": "sv-9", "muc": "P1", "u": 90, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01699, "lon": 109.14907}
+  - ma: G35
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 35"
+    vung_chan: ["SONG-2", "DONG-2", "DONG-4", "DUT-2", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.02721, "lon": 109.21349}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.94017, "lon": 109.22179}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02721, "lon": 109.21349}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 41, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.01051, "lon": 109.1011}
+      - {"ma": "sv-2", "muc": "P1", "u": 97, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.00422, "lon": 109.1213}
+      - {"ma": "sv-3", "muc": "P1", "u": 85, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93762, "lon": 109.23697}
+      - {"ma": "sv-4", "muc": "P2", "u": 46, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.00763, "lon": 109.09773}
+      - {"ma": "sv-5", "muc": "P2", "u": 45, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96173, "lon": 109.09922}
+      - {"ma": "sv-6", "muc": "P1", "u": 95, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.864, "lon": 109.18366}
+  - ma: G36
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 36"
+    vung_chan: ["SONG-1", "DONG-1", "DONG-2", "DONG-5", "DUT-1", "DUT-2"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.02671, "lon": 109.12208}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.9871, "lon": 109.1948}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.95796, "lon": 109.14515}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89071, "lon": 109.15059}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.95687, "lon": 109.17469}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 53, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.99907, "lon": 109.17063}
+      - {"ma": "sv-2", "muc": "P1", "u": 83, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88095, "lon": 109.2231}
+      - {"ma": "sv-3", "muc": "P2", "u": 43, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.86656, "lon": 109.08738}
+      - {"ma": "sv-4", "muc": "P2", "u": 51, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96406, "lon": 109.14913}
+      - {"ma": "sv-5", "muc": "P1", "u": 80, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.02374, "lon": 109.0746}
+  - ma: G37
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 37"
+    vung_chan: ["SONG-3", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.9864, "lon": 109.10396}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.89287, "lon": 109.22295}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00476, "lon": 109.24596}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91819, "lon": 109.15367}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 57, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.01586, "lon": 109.24379}
+      - {"ma": "sv-2", "muc": "P2", "u": 46, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.01006, "lon": 109.12511}
+      - {"ma": "sv-3", "muc": "P2", "u": 66, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.91752, "lon": 109.16766}
+      - {"ma": "sv-4", "muc": "P2", "u": 57, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.94056, "lon": 109.20743}
+      - {"ma": "sv-5", "muc": "P2", "u": 40, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.008, "lon": 109.08117}
+  - ma: G38
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 38"
+    vung_chan: ["SONG-2", "SONG-3", "DONG-1", "DONG-4", "DUT-2", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87016, "lon": 109.12131}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00718, "lon": 109.22188}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.02461, "lon": 109.19995}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.8667, "lon": 109.17262}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.96048, "lon": 109.19987}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89253, "lon": 109.08468}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 85, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.91596, "lon": 109.11273}
+      - {"ma": "sv-2", "muc": "P1", "u": 89, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00069, "lon": 109.14135}
+      - {"ma": "sv-3", "muc": "P1", "u": 93, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93993, "lon": 109.18205}
+      - {"ma": "sv-4", "muc": "P1", "u": 82, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.01468, "lon": 109.21719}
+      - {"ma": "sv-5", "muc": "P2", "u": 45, "so_nguoi": 1, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.8913, "lon": 109.22101}
+  - ma: G39
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 39"
+    vung_chan: ["SONG-3", "DONG-2", "DONG-4", "DUT-1", "DUT-2", "DUT-4", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00216, "lon": 109.12757}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91701, "lon": 109.1948}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 59, "so_nguoi": 6, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.88044, "lon": 109.12304}
+      - {"ma": "sv-2", "muc": "P1", "u": 75, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.0076, "lon": 109.24005}
+      - {"ma": "sv-3", "muc": "P1", "u": 86, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.02886, "lon": 109.15364}
+      - {"ma": "sv-4", "muc": "P1", "u": 71, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.89228, "lon": 109.17689}
+      - {"ma": "sv-5", "muc": "P1", "u": 91, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00149, "lon": 109.14633}
+      - {"ma": "sv-6", "muc": "P1", "u": 78, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00469, "lon": 109.11581}
+      - {"ma": "sv-7", "muc": "P2", "u": 46, "so_nguoi": 3, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.88691, "lon": 109.1245}
+      - {"ma": "sv-8", "muc": "P2", "u": 58, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01101, "lon": 109.19341}
+  - ma: G40
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 40"
+    vung_chan: ["SONG-1", "SONG-2", "DONG-1", "DONG-3", "DONG-5", "DUT-1", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.86615, "lon": 109.07893}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.95796, "lon": 109.14515}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91383, "lon": 109.07704}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.95687, "lon": 109.17469}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.865, "lon": 109.19083}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 56, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.00538, "lon": 109.23189}
+      - {"ma": "sv-2", "muc": "P2", "u": 44, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.86523, "lon": 109.18865}
+      - {"ma": "sv-3", "muc": "P1", "u": 94, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.96067, "lon": 109.13059}
+      - {"ma": "sv-4", "muc": "P2", "u": 63, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.92521, "lon": 109.19153}
+      - {"ma": "sv-5", "muc": "P2", "u": 55, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.88994, "lon": 109.21868}
+  - ma: G41
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 41"
+    vung_chan: ["SONG-1", "SONG-2", "SONG-3", "DONG-1", "DONG-2", "DUT-3", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.87358, "lon": 109.15142}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.00768, "lon": 109.10364}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02591, "lon": 109.14621}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93588, "lon": 109.19264}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 70, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.02178, "lon": 109.23934}
+      - {"ma": "sv-2", "muc": "P2", "u": 68, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.93727, "lon": 109.2295}
+      - {"ma": "sv-3", "muc": "P1", "u": 100, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.93879, "lon": 109.16297}
+      - {"ma": "sv-4", "muc": "P2", "u": 45, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.97022, "lon": 109.14789}
+      - {"ma": "sv-5", "muc": "P2", "u": 65, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.02889, "lon": 109.17961}
+  - ma: G42
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 42"
+    vung_chan: ["SONG-3", "DONG-1", "DONG-5", "DUT-1", "DUT-2"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91383, "lon": 109.07704}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.88982, "lon": 109.12235}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91814, "lon": 109.09891}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.89253, "lon": 109.08468}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.00566, "lon": 109.19462}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9579, "lon": 109.08215}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 87, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.89149, "lon": 109.17727}
+      - {"ma": "sv-2", "muc": "P1", "u": 73, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00743, "lon": 109.12545}
+      - {"ma": "sv-3", "muc": "P2", "u": 45, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.87985, "lon": 109.22284}
+      - {"ma": "sv-4", "muc": "P2", "u": 40, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88076, "lon": 109.08131}
+      - {"ma": "sv-5", "muc": "P2", "u": 44, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01434, "lon": 109.24196}
+      - {"ma": "sv-6", "muc": "P1", "u": 93, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.02576, "lon": 109.16082}
+      - {"ma": "sv-7", "muc": "P1", "u": 86, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.93019, "lon": 109.147}
+      - {"ma": "sv-8", "muc": "P2", "u": 64, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.93762, "lon": 109.144}
+      - {"ma": "sv-9", "muc": "P2", "u": 64, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.88709, "lon": 109.15176}
+  - ma: G43
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 43"
+    vung_chan: ["SONG-2", "DONG-3", "DUT-1", "DUT-2", "DUT-3", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.98179, "lon": 109.24404}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.95687, "lon": 109.17469}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.9864, "lon": 109.10396}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98482, "lon": 109.21885}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 98, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98109, "lon": 109.17263}
+      - {"ma": "sv-2", "muc": "P2", "u": 41, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00335, "lon": 109.23918}
+      - {"ma": "sv-3", "muc": "P1", "u": 75, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.87705, "lon": 109.15354}
+      - {"ma": "sv-4", "muc": "P2", "u": 52, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98792, "lon": 109.18523}
+  - ma: G44
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 44"
+    vung_chan: ["SONG-3", "DONG-5", "DUT-1", "DUT-3", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.91425, "lon": 109.21381}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.89287, "lon": 109.22295}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.88912, "lon": 109.24196}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 91, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.00968, "lon": 109.21875}
+      - {"ma": "sv-2", "muc": "P1", "u": 94, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.92847, "lon": 109.1716}
+      - {"ma": "sv-3", "muc": "P2", "u": 54, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.88836, "lon": 109.13791}
+      - {"ma": "sv-4", "muc": "P1", "u": 88, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.00706, "lon": 109.23396}
+      - {"ma": "sv-5", "muc": "P1", "u": 85, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.98239, "lon": 109.23282}
+  - ma: G45
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 45"
+    vung_chan: ["SONG-1", "SONG-2", "SONG-3", "DUT-3", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87485, "lon": 109.10294}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91705, "lon": 109.23826}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00718, "lon": 109.22188}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00296, "lon": 109.15055}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 69, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.99409, "lon": 109.07809}
+      - {"ma": "sv-2", "muc": "P2", "u": 69, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.90432, "lon": 109.1254}
+      - {"ma": "sv-3", "muc": "P1", "u": 99, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.02948, "lon": 109.09158}
+      - {"ma": "sv-4", "muc": "P2", "u": 43, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.8911, "lon": 109.19725}
+  - ma: G46
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 46"
+    vung_chan: ["SONG-1", "SONG-2", "SONG-3", "DONG-3", "DUT-1", "DUT-3"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.95687, "lon": 109.17469}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.95796, "lon": 109.14515}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.00216, "lon": 109.12757}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87016, "lon": 109.12131}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91383, "lon": 109.07704}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 89, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.01357, "lon": 109.14874}
+      - {"ma": "sv-2", "muc": "P2", "u": 59, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.02018, "lon": 109.19733}
+      - {"ma": "sv-3", "muc": "P2", "u": 41, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.91655, "lon": 109.22408}
+      - {"ma": "sv-4", "muc": "P2", "u": 56, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89274, "lon": 109.15945}
+      - {"ma": "sv-5", "muc": "P2", "u": 42, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.89011, "lon": 109.15589}
+      - {"ma": "sv-6", "muc": "P2", "u": 51, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.9905, "lon": 109.24754}
+      - {"ma": "sv-7", "muc": "P1", "u": 93, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.96444, "lon": 109.1496}
+      - {"ma": "sv-8", "muc": "P2", "u": 69, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.96971, "lon": 109.12405}
+      - {"ma": "sv-9", "muc": "P1", "u": 84, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.9149, "lon": 109.22451}
+      - {"ma": "sv-10", "muc": "P1", "u": 88, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.95113, "lon": 109.22194}
+  - ma: G47
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 47"
+    vung_chan: ["SONG-1", "DONG-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.93588, "lon": 109.19264}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00476, "lon": 109.24596}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93514, "lon": 109.14726}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 52, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89627, "lon": 109.19388}
+      - {"ma": "sv-2", "muc": "P1", "u": 73, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00338, "lon": 109.14795}
+      - {"ma": "sv-3", "muc": "P2", "u": 43, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.91597, "lon": 109.11391}
+      - {"ma": "sv-4", "muc": "P2", "u": 44, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89281, "lon": 109.11865}
+      - {"ma": "sv-5", "muc": "P1", "u": 95, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.91347, "lon": 109.12236}
+      - {"ma": "sv-6", "muc": "P1", "u": 87, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.00971, "lon": 109.21943}
+      - {"ma": "sv-7", "muc": "P2", "u": 59, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.95887, "lon": 109.18082}
+  - ma: G48
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 48"
+    vung_chan: ["DONG-1", "DONG-3", "DUT-2", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00216, "lon": 109.12757}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00296, "lon": 109.15055}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.96269, "lon": 109.22235}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98492, "lon": 109.12837}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 69, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.007, "lon": 109.09986}
+      - {"ma": "sv-2", "muc": "P2", "u": 60, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.0073, "lon": 109.10985}
+      - {"ma": "sv-3", "muc": "P2", "u": 51, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.00152, "lon": 109.15739}
+      - {"ma": "sv-4", "muc": "P1", "u": 95, "so_nguoi": 6, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.96437, "lon": 109.11424}
+      - {"ma": "sv-5", "muc": "P2", "u": 45, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00424, "lon": 109.20289}
+      - {"ma": "sv-6", "muc": "P1", "u": 70, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.99911, "lon": 109.07927}
+  - ma: G49
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 49"
+    vung_chan: ["SONG-1", "DONG-4", "DUT-1", "DUT-3", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.98567, "lon": 109.07572}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.02461, "lon": 109.19995}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00639, "lon": 109.17206}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 71, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.95941, "lon": 109.10202}
+      - {"ma": "sv-2", "muc": "P2", "u": 56, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.8927, "lon": 109.11888}
+      - {"ma": "sv-3", "muc": "P2", "u": 41, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.02013, "lon": 109.23879}
+      - {"ma": "sv-4", "muc": "P1", "u": 96, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.92582, "lon": 109.19123}
+  - ma: G50
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 50"
+    vung_chan: ["SONG-1", "DONG-3", "DONG-5", "DUT-1", "DUT-3"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.8921, "lon": 109.17221}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89253, "lon": 109.08468}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.94077, "lon": 109.17193}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.94077, "lon": 109.17193}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 54, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98678, "lon": 109.17351}
+      - {"ma": "sv-2", "muc": "P1", "u": 96, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.01959, "lon": 109.23863}
+      - {"ma": "sv-3", "muc": "P1", "u": 82, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98951, "lon": 109.24712}
+      - {"ma": "sv-4", "muc": "P2", "u": 60, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.93737, "lon": 109.18419}
+      - {"ma": "sv-5", "muc": "P1", "u": 85, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.93999, "lon": 109.10536}
+      - {"ma": "sv-6", "muc": "P1", "u": 85, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.01299, "lon": 109.24398}
+      - {"ma": "sv-7", "muc": "P2", "u": 54, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.96315, "lon": 109.13257}
+      - {"ma": "sv-8", "muc": "P2", "u": 54, "so_nguoi": 6, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.94513, "lon": 109.10301}
+      - {"ma": "sv-9", "muc": "P2", "u": 52, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.00979, "lon": 109.09844}
+      - {"ma": "sv-10", "muc": "P1", "u": 86, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 12.87382, "lon": 109.10041}
+  - ma: G51
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 51"
+    vung_chan: ["SONG-1", "SONG-2", "DUT-2", "DUT-3", "DUT-4"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00692, "lon": 109.07821}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.9339, "lon": 109.24541}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.8667, "lon": 109.17262}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.00476, "lon": 109.24596}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93514, "lon": 109.14726}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00296, "lon": 109.15055}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93514, "lon": 109.14726}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 60, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.90808, "lon": 109.15466}
+      - {"ma": "sv-2", "muc": "P2", "u": 48, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.01547, "lon": 109.10292}
+      - {"ma": "sv-3", "muc": "P1", "u": 96, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00366, "lon": 109.12333}
+      - {"ma": "sv-4", "muc": "P1", "u": 78, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.88521, "lon": 109.22115}
+      - {"ma": "sv-5", "muc": "P2", "u": 51, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.88996, "lon": 109.1054}
+      - {"ma": "sv-6", "muc": "P2", "u": 46, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.0051, "lon": 109.08254}
+      - {"ma": "sv-7", "muc": "P2", "u": 60, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.0285, "lon": 109.16136}
+  - ma: G52
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 52"
+    vung_chan: ["DONG-3", "DONG-4", "DUT-1", "DUT-2", "DUT-3", "DUT-4", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.87016, "lon": 109.12131}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.94017, "lon": 109.22179}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.00768, "lon": 109.10364}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.87358, "lon": 109.15142}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89253, "lon": 109.08468}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00692, "lon": 109.07821}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.91819, "lon": 109.15367}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 57, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00322, "lon": 109.16231}
+      - {"ma": "sv-2", "muc": "P1", "u": 96, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.89298, "lon": 109.16334}
+      - {"ma": "sv-3", "muc": "P2", "u": 48, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.99079, "lon": 109.24613}
+      - {"ma": "sv-4", "muc": "P1", "u": 72, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.00339, "lon": 109.23528}
+      - {"ma": "sv-5", "muc": "P2", "u": 66, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.93461, "lon": 109.20147}
+  - ma: G53
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 53"
+    vung_chan: ["SONG-1", "DONG-1", "DONG-3", "DUT-2", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.91383, "lon": 109.07704}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91701, "lon": 109.1948}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87475, "lon": 109.22022}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02721, "lon": 109.21349}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02455, "lon": 109.23779}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 73, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.98216, "lon": 109.16682}
+      - {"ma": "sv-2", "muc": "P1", "u": 97, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.89182, "lon": 109.12867}
+      - {"ma": "sv-3", "muc": "P2", "u": 41, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00394, "lon": 109.11473}
+      - {"ma": "sv-4", "muc": "P1", "u": 98, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.93289, "lon": 109.09584}
+      - {"ma": "sv-5", "muc": "P2", "u": 60, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.0003, "lon": 109.12722}
+      - {"ma": "sv-6", "muc": "P2", "u": 67, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.91235, "lon": 109.19417}
+  - ma: G54
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 54"
+    vung_chan: ["SONG-1", "SONG-3", "DONG-1", "DONG-3", "DONG-4", "DONG-5", "DUT-4", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.98179, "lon": 109.24404}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.02671, "lon": 109.12208}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.91034, "lon": 109.1293}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 6, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.98492, "lon": 109.12837}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9871, "lon": 109.1948}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 76, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.99528, "lon": 109.19394}
+      - {"ma": "sv-2", "muc": "P1", "u": 93, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.86819, "lon": 109.16029}
+      - {"ma": "sv-3", "muc": "P1", "u": 86, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.98979, "lon": 109.19563}
+      - {"ma": "sv-4", "muc": "P2", "u": 56, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.00482, "lon": 109.2318}
+      - {"ma": "sv-5", "muc": "P2", "u": 46, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.02879, "lon": 109.15179}
+      - {"ma": "sv-6", "muc": "P1", "u": 78, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00137, "lon": 109.24466}
+      - {"ma": "sv-7", "muc": "P2", "u": 48, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.92875, "lon": 109.17293}
+  - ma: G55
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 55"
+    vung_chan: ["DONG-1", "DONG-3", "DONG-5", "DUT-5"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.87199, "lon": 109.24504}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 13.02455, "lon": 109.23779}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.02632, "lon": 109.1043}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.91819, "lon": 109.15367}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.9339, "lon": 109.24541}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.8667, "lon": 109.17262}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 47, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.97475, "lon": 109.07732}
+      - {"ma": "sv-2", "muc": "P2", "u": 43, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01358, "lon": 109.19642}
+      - {"ma": "sv-3", "muc": "P2", "u": 61, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.92204, "lon": 109.10108}
+      - {"ma": "sv-4", "muc": "P2", "u": 61, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.93057, "lon": 109.17463}
+      - {"ma": "sv-5", "muc": "P2", "u": 44, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.93291, "lon": 109.10021}
+      - {"ma": "sv-6", "muc": "P2", "u": 61, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.02559, "lon": 109.1154}
+  - ma: G56
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 56"
+    vung_chan: ["SONG-2", "DONG-3", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.03201, "lon": 109.07654}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.94017, "lon": 109.22179}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.865, "lon": 109.19083}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.00296, "lon": 109.15055}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.94077, "lon": 109.17193}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 10, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02461, "lon": 109.19995}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.89287, "lon": 109.22295}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 79, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.99306, "lon": 109.10186}
+      - {"ma": "sv-2", "muc": "P2", "u": 59, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00627, "lon": 109.19904}
+      - {"ma": "sv-3", "muc": "P1", "u": 80, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 13.00023, "lon": 109.14061}
+      - {"ma": "sv-4", "muc": "P1", "u": 82, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.98506, "lon": 109.24497}
+      - {"ma": "sv-5", "muc": "P2", "u": 62, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.99802, "lon": 109.07821}
+      - {"ma": "sv-6", "muc": "P2", "u": 69, "so_nguoi": 5, "nguy_hiem": ["nuoc_dang", "mac_ket"], "lat": 12.93878, "lon": 109.13008}
+      - {"ma": "sv-7", "muc": "P2", "u": 58, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.96557, "lon": 109.11404}
+  - ma: G57
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 57"
+    vung_chan: ["SONG-2", "DONG-2", "DONG-4", "DONG-5", "DUT-3", "DUT-5", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 12.9871, "lon": 109.1948}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 13.00692, "lon": 109.07821}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.93614, "lon": 109.09801}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 13.02721, "lon": 109.21349}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87475, "lon": 109.22022}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 63, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.88652, "lon": 109.22153}
+      - {"ma": "sv-2", "muc": "P1", "u": 89, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.8908, "lon": 109.11047}
+      - {"ma": "sv-3", "muc": "P2", "u": 40, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 13.02506, "lon": 109.14281}
+      - {"ma": "sv-4", "muc": "P2", "u": 44, "so_nguoi": 2, "nguy_hiem": ["mac_ket"], "lat": 13.02841, "lon": 109.07853}
+      - {"ma": "sv-5", "muc": "P1", "u": 97, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.92465, "lon": 109.15211}
+      - {"ma": "sv-6", "muc": "P2", "u": 43, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.9653, "lon": 109.19775}
+  - ma: G58
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 58"
+    vung_chan: ["SONG-1", "SONG-2", "DONG-2", "DONG-3", "DONG-4", "DUT-1", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.89389, "lon": 109.10748}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 8, "ky_nang": [], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.91814, "lon": 109.09891}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.02721, "lon": 109.21349}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P2", "u": 56, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.8797, "lon": 109.10567}
+      - {"ma": "sv-2", "muc": "P1", "u": 80, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.87409, "lon": 109.1918}
+      - {"ma": "sv-3", "muc": "P2", "u": 40, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.00743, "lon": 109.23681}
+      - {"ma": "sv-4", "muc": "P2", "u": 69, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 13.01534, "lon": 109.21806}
+      - {"ma": "sv-5", "muc": "P2", "u": 46, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.00444, "lon": 109.15397}
+  - ma: G59
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 59"
+    vung_chan: ["SONG-1", "DONG-1", "DONG-2", "DONG-4", "DONG-5", "DUT-2", "DUT-4", "DUT-6"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.94017, "lon": 109.22179}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.00216, "lon": 109.12757}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 9, "ky_nang": [], "lat": 12.88912, "lon": 109.24196}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.9339, "lon": 109.24541}
+      - {"ma": "xe-5", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 12.8667, "lon": 109.17262}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.95796, "lon": 109.14515}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.88982, "lon": 109.12235}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 86, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.88364, "lon": 109.10346}
+      - {"ma": "sv-2", "muc": "P1", "u": 95, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 13.02201, "lon": 109.10343}
+      - {"ma": "sv-3", "muc": "P2", "u": 49, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.9479, "lon": 109.17272}
+      - {"ma": "sv-4", "muc": "P2", "u": 45, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.99418, "lon": 109.2182}
+      - {"ma": "sv-5", "muc": "P1", "u": 85, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.92786, "lon": 109.17138}
+      - {"ma": "sv-6", "muc": "P1", "u": 89, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 13.02695, "lon": 109.13778}
+  - ma: G60
+    nhom: rut-ngau-nhien
+    ten: "Rút ngẫu nhiên số 60"
+    vung_chan: ["SONG-1", "DONG-3", "DONG-5", "DUT-1"]
+    doi:
+      - {"ma": "xe-1", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.98179, "lon": 109.24404}
+      - {"ma": "xe-2", "phuong_tien": "duong_bo", "suc_cho": 11, "ky_nang": [], "lat": 13.02721, "lon": 109.21349}
+      - {"ma": "xe-3", "phuong_tien": "duong_bo", "suc_cho": 10, "ky_nang": [], "lat": 12.98482, "lon": 109.21885}
+      - {"ma": "xe-4", "phuong_tien": "duong_bo", "suc_cho": 12, "ky_nang": [], "lat": 13.00639, "lon": 109.17206}
+      - {"ma": "ca-no-1", "phuong_tien": "ca_no", "suc_cho": 9, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.93514, "lon": 109.14726}
+      - {"ma": "ca-no-2", "phuong_tien": "ca_no", "suc_cho": 8, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 12.87475, "lon": 109.22022}
+      - {"ma": "ca-no-3", "phuong_tien": "ca_no", "suc_cho": 7, "ky_nang": ["cuu_nan_duong_thuy"], "lat": 13.00768, "lon": 109.10364}
+    su_vu:
+      - {"ma": "sv-1", "muc": "P1", "u": 89, "so_nguoi": 6, "nguy_hiem": ["mac_ket"], "lat": 12.96016, "lon": 109.18755}
+      - {"ma": "sv-2", "muc": "P2", "u": 56, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.89157, "lon": 109.15649}
+      - {"ma": "sv-3", "muc": "P2", "u": 41, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.92221, "lon": 109.17381}
+      - {"ma": "sv-4", "muc": "P1", "u": 86, "so_nguoi": 4, "nguy_hiem": ["mac_ket"], "lat": 12.92522, "lon": 109.09814}
+      - {"ma": "sv-5", "muc": "P1", "u": 100, "so_nguoi": 1, "nguy_hiem": ["mac_ket"], "lat": 12.88746, "lon": 109.10452}
+      - {"ma": "sv-6", "muc": "P2", "u": 48, "so_nguoi": 3, "nguy_hiem": ["mac_ket"], "lat": 12.9369, "lon": 109.16529}
+      - {"ma": "sv-7", "muc": "P2", "u": 45, "so_nguoi": 5, "nguy_hiem": ["mac_ket"], "lat": 12.87504, "lon": 109.24303}

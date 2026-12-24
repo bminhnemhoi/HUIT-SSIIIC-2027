@@ -1,0 +1,73 @@
+# Tên trường không được có trong bản tổng quan gửi ra khỏi tỉnh (F33 research R-14). Mỗi dòng một khóa, so khớp cả tên.
+# Số điện thoại và mã liên lạc
+phone
+phone_raw
+contact
+contact_key
+contact_ref
+sender_ref
+source_ref
+# Tên người, mã người
+name
+full_name
+display_name
+reporter_name
+actor_id
+approver_id
+# Địa chỉ và mô tả nơi ở
+address
+address_hint
+address_segments
+location
+reported_location
+hamlet
+thon
+house_number
+landmark
+old_admin_text
+doubt_vi
+# Tọa độ
+lat
+lon
+latitude
+longitude
+coordinates
+geometry
+plus_code
+loc_hash
+# Mã sự vụ, mã tin, mã hộ, mã phương án
+incident_id
+incident_ids
+absorbed_incident_id
+merged_into
+split_from
+report_id
+report_ids
+moved_report_ids
+msg_id
+message_ids
+household_id
+plan_id
+# Mã phiếu
+ticket
+ticket_code
+ticket_codes
+absorbed_ticket_code
+# Văn bản tin, trích dẫn, ghi chú, lý do
+text
+raw_text
+raw_texts
+normalised
+key_phrases
+message
+messages
+transcript
+summary
+note
+reason
+reasons
+override_reason
+quote
+evidence
+evidence_id
+evidence_ids

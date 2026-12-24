@@ -562,15 +562,15 @@ chỉ số diễn tập với F35.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F37-01 | Chưa | Thao tác của người chỉ ghi vào nhật ký, chưa có kho nhãn `backend/src/cuunan/service/center.py:422,518` | T021, T025, T030, T031 |
+| AC-F37-01 | Một phần | Nhãn tính từ nhật ký khi xuất, đủ giá trị trước, sau, người sửa, giờ, mã sự vụ, không có dữ liệu cá nhân thô: `backend/src/cuunan/replay/labels.py`, `backend/tests/test_label_export.py::test_edit_people_count_label_has_no_raw_pii`; chưa có kho nhãn chiếu ngay khi lưu | T031 |
 | AC-F37-02 | Chưa | Mô hình chọn bằng một biến cấu hình, không có cổng `backend/src/cuunan/config.py:48` | T055, T056, T065, T066, T067, T068 |
 | AC-F37-03 | Chưa | — | T055, T057, T069 |
 | AC-F37-04 | Chưa | — | T088, T096, T097 |
 | AC-F37-05 | Chưa | — | T024, T038, T039, T047, T048, T051 |
 | AC-F37-32 | Chưa | — | T018, T086, T087, T094, T095 |
-| AC-F37-07 | Chưa | Mỗi quyết định đã ghi phiên bản bộ quy tắc và phiên bản mô hình `backend/src/cuunan/ledger/ledger.py:61-82` | T023, T025, T030, T031 |
+| AC-F37-07 | Một phần | Đủ bảy loại, mỗi bản ghi một nhãn, có phiên bản quy tắc, nguồn, cơ sở pháp lý: `backend/tests/test_label_export.py::test_one_label_per_human_record`; chưa có mã bản phát hành và bộ chiếu | T021, T023, T031 |
 | AC-F37-08 | Chưa | — | T026, T031, T032, T033 |
-| AC-F37-09 | Chưa | — | T027, T032 |
+| AC-F37-09 | Một phần | Nhãn của buổi phát lại mang nguồn `phat_lai`: `backend/tests/test_label_export.py::test_labels_after_a_replay_are_marked_and_repeat_exactly`; chưa có phần từ chối dữ liệu phòng diễn tập | T027, T032 |
 | AC-F37-10 | Chưa | — | T028, T034 |
 | AC-F37-11 | Chưa | — | T037, T044, T045, T046, T054 |
 | AC-F37-12 | Chưa | — | T040, T049, T051, T053 |

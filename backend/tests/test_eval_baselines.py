@@ -151,7 +151,7 @@ def test_ablation_keeps_product_config():
         roots = (ROOT / "data", ROOT / "eval", ROOT / "backend" / ".state")
         return {p for r in roots if r.exists() for p in r.rglob("*") if "__pycache__" not in p.parts}
 
-    before = (get_settings().model_dump(), center_module.credibility, solver._solve_vroom, files())
+    before = (get_settings().model_dump(), center_module.credibility, solver._main_orders, files())
     short = load_scenario(get_settings().data_dir, S1)
     short.messages = short.messages[:12]
     full = ablations.run_variant(short)
@@ -159,7 +159,7 @@ def test_ablation_keeps_product_config():
         if v.reason is None:
             other = ablations.run_variant(short, v.change)
             assert [r["msg_id"] for r in other.rows] == [r["msg_id"] for r in full.rows]
-    after = (get_settings().model_dump(), center_module.credibility, solver._solve_vroom, files())
+    after = (get_settings().model_dump(), center_module.credibility, solver._main_orders, files())
     assert after == before
 
 

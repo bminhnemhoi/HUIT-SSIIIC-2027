@@ -514,6 +514,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/province/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Province Overview
+         * @description Mỗi xã một hàng: sự vụ đang mở theo mức, P1 chưa có đội, dấu quá tải kèm con số; thêm hàng "chưa rõ xã" và hàng tổng.
+         *
+         *     Số đếm của MỘT bàn trực, chỉ đọc, không có mã sự vụ, mã phiếu, tọa độ hay chữ của tin. Tổng bằng ``numbers`` của
+         *     ``/api/reports/sitrep`` cùng lúc. Tài khoản theo xã chỉ có hàng của các xã mình, và tổng chỉ cộng các hàng đó.
+         */
+        get: operations["province_overview_api_province_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_id}/search-area": {
         parameters: {
             query?: never;
@@ -1020,6 +1043,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interop/handoff-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handoff Targets
+         * @description Nơi nhận duy nhất (bàn 113 mô phỏng), danh sách loại việc để người chọn, tên các trường sẽ gửi.
+         */
+        get: operations["handoff_targets_api_interop_handoff_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interop/handoffs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Đúng từng trường sẽ gửi. Việc không thuộc 113 thì ``can_send`` sai, kèm lý do và số phải gọi. Chỉ đọc.
+         */
+        post: operations["preview_api_interop_handoffs_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interop/handoffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Handoffs
+         * @description Các thẻ, cũ trước; ``incident_id`` để lấy thẻ của một sự vụ. Sự vụ ngoài phạm vi thì không hiện.
+         */
+        get: operations["handoffs_api_interop_handoffs_get"];
+        put?: never;
+        /**
+         * Propose
+         * @description Lập thẻ và đưa vào hàng "Chờ người có thẩm quyền" (202); chưa gửi gì. Thẻ đúng nội dung đó đã có: 200, trả thẻ đó.
+         */
+        post: operations["propose_api_interop_handoffs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interop/handoffs/{handoff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handoff */
+        get: operations["handoff_api_interop_handoffs__handoff_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interop/desk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desk
+         * @description Bàn 113 mô phỏng: chế độ đang chạy và đúng những thẻ nó đã nhận.
+         */
+        get: operations["desk_api_interop_desk_get"];
+        /**
+         * Set Desk
+         * @description Diễn tập lúc bàn kia hỏng: ``trung``, ``het_gio``, ``mat_ket_noi``, ``tu_choi``, ``sai_khuon``, hoặc trở lại bình thường.
+         */
+        put: operations["set_desk_api_interop_desk_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/drill/reports/latest": {
         parameters: {
             query?: never;
@@ -1053,6 +1181,50 @@ export interface paths {
          * @description Bản đọc và in được của cùng báo cáo.
          */
         get: operations["latest_drill_report_markdown_api_drill_reports_latest_md_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/labels/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Operating Labels
+         * @description Tệp nhãn vận hành (JSONL, chỉ dùng nội bộ): dòng đầu là tóm tắt, mỗi dòng sau là một việc của người, theo thứ tự
+         *     nhật ký. Mọi dòng ở trạng thái ``NHAN_VAN_HANH_CHUA_RA`` nên bộ đánh giá không nhận làm nhãn vàng. Ghi một ``EXPORT``;
+         *     chuỗi nhật ký đứt thì 409 và không có tệp.
+         */
+        get: operations["export_operating_labels_api_learning_labels_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/labels/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Operating Label Stats
+         * @description Người đã sửa gì của máy: số lần theo loại, trường, phiên bản quy tắc và nguồn, kèm số bản ghi làm bằng chứng.
+         *
+         *     Chỉ gợi ý chỗ nên xem lại; không đổi quy tắc, trọng số hay mức nào. 409 khi chuỗi nhật ký đứt.
+         */
+        get: operations["operating_label_stats_api_learning_labels_stats_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2698,6 +2870,28 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** CommuneCounts */
+        CommuneCounts: {
+            /** Commune Code */
+            commune_code: string | null;
+            /** Commune Name */
+            commune_name: string;
+            /** Open */
+            open: number;
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /** Not Rated */
+            not_rated: number;
+            /** Level Hidden */
+            level_hidden: number;
+            /** P1 Unassigned */
+            p1_unassigned: number;
+            /** P1 Escalated */
+            p1_escalated: number;
+            overload?: components["schemas"]["OverloadStatus"] | null;
+        };
         /**
          * ContactReveal
          * @description Số của người báo trên thẻ nhiệm vụ (F15 data-model mục 5); mỗi lần xem có một bản ghi ``CONTACT:XEM``.
@@ -2837,6 +3031,37 @@ export interface components {
          * @enum {string}
          */
         DataRequestState: "MOI" | "DA_PHAN_HOI" | "DA_DONG";
+        /** DeskModeIn */
+        DeskModeIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "binh_thuong" | "trung" | "het_gio" | "mat_ket_noi" | "tu_choi" | "sai_khuon";
+        };
+        /** DeskStatusOut */
+        DeskStatusOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "da_nhan" | "da_dieu_luc_luong" | "da_dong";
+            /** Status Vi */
+            status_vi: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Source Vi */
+            source_vi: string;
+            /**
+             * Simulated
+             * @default true
+             * @constant
+             */
+            simulated: true;
+        };
         /**
          * DeviceLocationIn
          * @description Vị trí từ nút "Gửi vị trí của tôi" (F05 T037). Nguồn luôn là ``device``, người gửi không chọn được.
@@ -2912,6 +3137,15 @@ export interface components {
             text_redacted: string;
             /** Attempts */
             attempts: number;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Name */
+            name: string;
+            /** Label Vi */
+            label_vi: string;
+            /** Value Vi */
+            value_vi: string;
         };
         /**
          * FlagConclusion
@@ -3081,6 +3315,178 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HandoffBody
+         * @description Thân thẻ ``handoff/v1`` gửi bàn 113 mô phỏng. Mọi khóa luôn có; ``null`` là chưa rõ, không bao giờ là đoán.
+         */
+        HandoffBody: {
+            /** Incident Id */
+            incident_id: string;
+            /**
+             * Security Kind
+             * @enum {string}
+             */
+            security_kind: "trom_cuop" | "gay_roi" | "danh_nhau" | "mat_tich_nghi_bi_hai";
+            priority: components["schemas"]["Priority"] | null;
+            /** People Count */
+            people_count: number | null;
+            location: components["schemas"]["HandoffLocation"] | null;
+            /** Commune Name */
+            commune_name: string | null;
+            /**
+             * First Report At
+             * Format: date-time
+             */
+            first_report_at: string;
+        };
+        /** HandoffIn */
+        HandoffIn: {
+            /** Incident Id */
+            incident_id: string;
+            kind: components["schemas"]["HandoffKind"];
+            /**
+             * Adapter
+             * @default simulator
+             * @enum {string}
+             */
+            adapter: "simulator" | "real";
+        };
+        /**
+         * HandoffKind
+         * @description Việc mà người đề nghị tự chọn; không luật hay mô hình nào chọn thay. Bốn việc đầu là an ninh, thuộc 113.
+         * @enum {string}
+         */
+        HandoffKind: "trom_cuop" | "gay_roi" | "danh_nhau" | "mat_tich_nghi_bi_hai" | "chay" | "sap_nha" | "cap_cuu_y_te";
+        /** HandoffLocation */
+        HandoffLocation: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            resolution: components["schemas"]["LocationResolution"];
+            /** Uncertainty M */
+            uncertainty_m: number | null;
+        };
+        /** HandoffOut */
+        HandoffOut: {
+            /** Handoff Id */
+            handoff_id: string;
+            /** Incident Id */
+            incident_id: string;
+            /** Partner Id */
+            partner_id: string;
+            /** Partner Name Vi */
+            partner_name_vi: string;
+            /**
+             * Simulated
+             * @default true
+             * @constant
+             */
+            simulated: true;
+            /** Card Version */
+            card_version: number;
+            /** Action Id */
+            action_id: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "cho_duyet" | "tu_choi_duyet" | "het_han" | "da_duyet" | "dang_gui" | "da_gui" | "that_bai";
+            /** State Vi */
+            state_vi: string;
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+            body: components["schemas"]["HandoffBody"];
+            /** Hidden Fields */
+            hidden_fields: string[];
+            /** Proposed By */
+            proposed_by: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Expires At */
+            expires_at: string | null;
+            /** Replaced By */
+            replaced_by: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Attempts */
+            attempts: number;
+            /** Acceptance Code */
+            acceptance_code: string | null;
+            /** Received At */
+            received_at: string | null;
+            /** Statuses */
+            statuses: components["schemas"]["DeskStatusOut"][];
+            /** Data Drift */
+            data_drift: string[];
+            /**
+             * Call
+             * @default 113
+             * @constant
+             */
+            call: "113";
+            /** Call Hint Vi */
+            call_hint_vi: string;
+        };
+        /**
+         * HandoffPreview
+         * @description Đúng những gì sẽ gửi. ``can_send`` sai thì không có thân thẻ, chỉ có lý do và số phải gọi.
+         */
+        HandoffPreview: {
+            /** Incident Id */
+            incident_id: string;
+            /** Partner Id */
+            partner_id: string;
+            /** Partner Name Vi */
+            partner_name_vi: string;
+            /**
+             * Simulated
+             * @default true
+             * @constant
+             */
+            simulated: true;
+            /** Can Send */
+            can_send: boolean;
+            /** Refusal Vi */
+            refusal_vi?: string | null;
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "113" | "114" | "115";
+            /** Call Hint Vi */
+            call_hint_vi: string;
+            /** Fields */
+            fields?: components["schemas"]["FieldOut"][];
+            body?: components["schemas"]["HandoffBody"] | null;
+            /** Hidden Fields */
+            hidden_fields?: string[];
+        };
+        /**
+         * HandoffTargetsOut
+         * @description Nơi nhận duy nhất, các việc để người chọn, và tên các trường sẽ rời bàn trực.
+         */
+        HandoffTargetsOut: {
+            /** Partner Id */
+            partner_id: string;
+            /** Partner Name Vi */
+            partner_name_vi: string;
+            /**
+             * Simulated
+             * @default true
+             * @constant
+             */
+            simulated: true;
+            /** Kinds */
+            kinds: components["schemas"]["KindOut"][];
+            /** Field Names */
+            field_names: string[];
+        };
         /** HandoverIn */
         HandoverIn: {
             /** Target */
@@ -3115,6 +3521,19 @@ export interface components {
             mime: string;
             /** Data B64 */
             data_b64: string;
+        };
+        /** KindOut */
+        KindOut: {
+            code: components["schemas"]["HandoffKind"];
+            /** Label Vi */
+            label_vi: string;
+            /** Can Send */
+            can_send: boolean;
+            /**
+             * Call
+             * @enum {string}
+             */
+            call: "113" | "114" | "115";
         };
         /**
          * LedgerAnchorRef
@@ -3300,6 +3719,34 @@ export interface components {
          */
         OperatingMode: "ONLINE" | "DEGRADED" | "OFFLINE";
         /**
+         * OverloadRule
+         * @description Ngưỡng đang dùng, để màn hình ghi được dấu "quá tải" dựa trên gì.
+         */
+        OverloadRule: {
+            /** Min P1 Unassigned */
+            min_p1_unassigned: number;
+            /** Min Ratio */
+            min_ratio: number;
+            /** Text Vi */
+            text_vi: string;
+        };
+        /**
+         * OverloadStatus
+         * @description Dấu quá tải kèm hai con số làm ra nó.
+         */
+        OverloadStatus: {
+            /** Overloaded */
+            overloaded: boolean;
+            /** P1 Unassigned */
+            p1_unassigned: number;
+            /** P1 Open */
+            p1_open: number;
+            /** Ratio */
+            ratio: number;
+            /** Text Vi */
+            text_vi: string;
+        };
+        /**
          * PendingDecisionIn
          * @description Quyết định của người chỉ huy cho một mục hàng chờ (F18 contracts/policy-api.md mục 3).
          */
@@ -3351,6 +3798,27 @@ export interface components {
             priority: components["schemas"]["Priority"];
             /** Reason */
             reason: string;
+        };
+        /** ProvinceOverview */
+        ProvinceOverview: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Area Vi */
+            area_vi: string;
+            /** Source Vi */
+            source_vi: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Simulated Vi */
+            simulated_vi: string | null;
+            overload_rule: components["schemas"]["OverloadRule"];
+            /** Communes */
+            communes: components["schemas"]["CommuneCounts"][];
+            unknown: components["schemas"]["CommuneCounts"];
+            totals: components["schemas"]["CommuneCounts"];
         };
         /** RainCollection */
         RainCollection: {
@@ -5146,6 +5614,38 @@ export interface operations {
             };
         };
     };
+    province_overview_api_province_overview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinceOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     incident_search_area_api_incidents__incident_id__search_area_get: {
         parameters: {
             query?: never;
@@ -6109,6 +6609,250 @@ export interface operations {
             };
         };
     };
+    handoff_targets_api_interop_handoff_targets_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffTargetsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_interop_handoffs_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handoffs_api_interop_handoffs_get: {
+        parameters: {
+            query?: {
+                incident_id?: string | null;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_interop_handoffs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handoff_api_interop_handoffs__handoff_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                handoff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desk_api_interop_desk_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_desk_api_interop_desk_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeskModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     latest_drill_report_api_drill_reports_latest_get: {
         parameters: {
             query?: never;
@@ -6162,6 +6906,72 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_operating_labels_api_learning_labels_export_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    operating_label_stats_api_learning_labels_stats_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

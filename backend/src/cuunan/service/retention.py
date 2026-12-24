@@ -391,6 +391,7 @@ class RetentionService:
                 store.cards[card_id] = card.model_copy(update={"raw_place_text": None})
         # Hồ sơ so khớp của bộ gộp trùng chép từ chữ của tin. Mọi tin của sự vụ đã xóa nội dung nên không còn gì để dựng.
         self._c.dedup.rebuild(inc.incident_id, ())
+        self._c.interop.forget(inc.incident_id)  # F36: thẻ gửi bàn 113 mô phỏng mang vị trí của sự vụ
 
 
 def _without_place(req: ExtractedRequest) -> ExtractedRequest:

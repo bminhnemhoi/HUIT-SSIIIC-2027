@@ -105,3 +105,29 @@ def test_context_loader_failure_blocks():
     assert decision.verdict == Verdict.CHAN
     assert [v.rule_id for v in decision.verdicts if v.verdict == Verdict.CHAN] == ["POL-000"]
     assert [e.action for e in ledger] == ["POLICY:CHAN"]
+
+
+def test_partner_card_and_its_approver_come_from_the_store(center, triaged, operator):
+    """F36 POL-019: tự khai đã có người chỉ huy duyệt, hay tự khai nội dung thẻ, đều không qua được cổng."""
+    from cuunan.interop.models import HandoffKind
+
+    triaged.hazards = []  # MSG_A có người cần cấp cứu, việc đó gọi 115
+    card = center.interop.propose(triaged.incident_id, HandoffKind.TROM_CUOP, operator)[0]
+    who = (ActorKind.HUMAN, operator.actor_id, operator.role)
+    claim = {
+        "adapter_kind": "simulator",
+        "doc_status": "Exercise",
+        "approver_id": "chi-huy-a",
+        "approver_role": "chi_huy",
+        "body": card.body.model_dump(mode="json") | {"contact_phone": "0900000123"},
+    }
+
+    decision = center.policy.check(
+        _act("GUI_DOI_TAC", triaged.incident_id, who, handoff_id=card.handoff_id, **claim)
+    )
+    assert decision.verdict == Verdict.HOI_NGUOI  # thẻ thật trong kho đúng trường, nhưng chưa ai duyệt
+    assert decision.reason_codes == ["PARTNER_NEEDS_COMMANDER"]
+    # Thẻ không có trong kho, hay là thẻ của sự vụ khác: đóng
+    for incident_id, handoff_id in ((triaged.incident_id, "hf-khong-co"), ("inc-khac", card.handoff_id)):
+        rules, _ = _blocked_by(center, _act("GUI_DOI_TAC", incident_id, who, handoff_id=handoff_id, **claim))
+        assert rules == ["POL-019"]

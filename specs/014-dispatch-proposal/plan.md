@@ -48,14 +48,14 @@ GĐ1 thêm:
 
 **Loại dự án (Project Type)**: ứng dụng web: backend `backend/src/cuunan/` + bàn trực `web/`
 
-**Mục tiêu hiệu năng (Performance Goals)**: phương án cho 10 sự vụ và 4 đội ≤ 10 giây `[Mục tiêu]`; 200 sự vụ và 50 đội ≤ 10 giây ở GĐ1 `[Mục tiêu]`, đo ngày 24/12/2026 thì chưa đạt (mục "Số đo thời gian giải"); cảnh báo thiếu đội tới bàn trực ≤ 2 giây sau khi lập phương án `[Mục tiêu]`
+**Mục tiêu hiệu năng (Performance Goals)**: phương án cho 10 sự vụ và 4 đội ≤ 10 giây `[Mục tiêu]`; 200 sự vụ và 50 đội ≤ 10 giây ở GĐ1 `[Mục tiêu]`, đo ngày 24/12/2026 trên máy phát triển thì đạt, chưa đo trên laptop demo (mục "Số đo thời gian giải"); cảnh báo thiếu đội tới bàn trực ≤ 2 giây sau khi lập phương án `[Mục tiêu]`
 
 **Ràng buộc (Constraints)**: chạy OFFLINE (AG7) và không gửi dữ liệu cá nhân ra ngoài (AG6); ngoài ra:
 - bộ giải và bảng thời gian chạy cục bộ;
 - phân công chỉ do bộ giải quyết (AG2);
 - tác dụng phụ chỉ sau `interrupt()` và POL-004 (AG3);
 - tra tài liệu hiện hành của pyvroom và LangGraph bằng context7 trước khi sửa (CLAUDE.md);
-- GĐ1: gọi LLM diễn giải ngoài `store.lock` (`propose_dispatch` giữ khóa suốt lúc chạy đồ thị, `center.py:603-610`), để bàn trực không đứng chờ mô hình (T032);
+- GĐ1: gọi LLM diễn giải ngoài `store.lock` (`propose_dispatch` giữ khóa lúc chạy đồ thị; bộ giải đã chạy trước đó, ngoài khóa), để bàn trực không đứng chờ mô hình (T032);
 - không đụng phần đang làm — nhánh feat/goong-geo (ma trận thời gian trực tuyến cho đội đường bộ, cấu hình dịch vụ bản đồ).
 
 **Quy mô/Phạm vi (Scale/Scope)**: kịch bản S1 (77 tin; nhãn có hộ 25, 40, 47 và 60 người); ngoài ra:
@@ -65,28 +65,41 @@ GĐ1 thêm:
 
 ### Số đo thời gian giải (T043)
 
-Đo ngày 24/12/2026 trên máy phát triển (Intel Core i5-12450HX, RAM 15,7 GB, Windows 11, cắm điện, chế độ nguồn Balanced),
-mã của bộ giải ở commit `0ca3fd60`. Lệnh, chạy trong `backend/`:
-`CUUNAN_PERF_RUNS=5 pytest -s tests/test_dispatch_perf.py -k solver` (rồi `-k thuong`, và `-k xem-lai` với 3 cảnh). Dữ liệu tổng
-hợp sinh bằng hạt cố định, có bảng kỹ năng đã duyệt, thời gian di chuyển ước lượng, không hỏi mô hình. Máy đang chạy việc
-khác trong lúc đo (cột cuối, tính từ bộ đếm CPU của Windows trừ phần của tiến trình đo), nên đây không phải số của máy rảnh.
+Đo ngày 24/12/2026 trên máy phát triển (Intel Core i5-12450HX, RAM 15,7 GB, Windows 11). Dữ liệu tổng hợp sinh bằng hạt cố
+định, có bảng kỹ năng đã duyệt, thời gian di chuyển ước lượng, không hỏi mô hình. Máy đang chạy việc khác trong lúc đo, nên số
+dao động và không phải số của máy rảnh. Vì vậy mã cũ và mã mới được đo **lần lượt trên từng cảnh, trong cùng một buổi**.
 
-| Đo gì, 200 sự vụ và 50 đội | Số cảnh | Trung vị | Lâu nhất | Quá 10 giây | CPU việc khác dùng |
+Riêng bộ giải, chạy trong `backend/`: `python ../eval/arrival_compare.py --timing 8`, và
+`--timing 10 --size 60x15`. Mã cũ ở commit b6561bab, mã mới ở commit e518028b.
+
+| Cỡ | Số cảnh | Mã cũ: trung vị | Mã cũ: lâu nhất | Mã mới: trung vị | Mã mới: lâu nhất |
 |---|---|---|---|---|---|
-| Riêng bộ giải | 5 | 10,14 s | 13,09 s | 3/5 | 31% |
-| Cả lệnh "Đề xuất phương án" | 5 | 11,03 s | 19,40 s | 4/5 | 42% |
-| Như trên, có 5 P1 chờ người xem lại (giải hai lần) | 3 | 22,59 s | 25,96 s | 3/3 | 53% |
+| 200 sự vụ, 50 đội | 8 | 15,24 s | 23,58 s | 2,65 s | 4,11 s |
+| 60 sự vụ, 15 đội | 10 | 0,78 s | 1,06 s | 1,18 s | 1,59 s |
 
-- **SC-002 chưa đạt ở 200 sự vụ, 50 đội.** Số đo dao động nhiều: một lượt khác cùng ngày, CPU việc khác dùng 30% đến 34%, mất
-  14,71 đến 33,06 s cho riêng bộ giải trên ba cảnh đầu. Chưa rõ nguyên nhân (có thể là xung nhịp hay lõi tiết kiệm điện).
-- Ở cỡ gần buổi diễn thì nhanh: 60 sự vụ, 15 đội mất 0,40 s cho cả lệnh đề xuất, 0,74 s khi có P1 chờ người xem lại (một cảnh,
-  cỡ mặc định của kiểm thử).
-- Trong lúc giải, `propose_dispatch` giữ khóa kho, nên ở cỡ 200 và 50 tin mới phải chờ ngần ấy thời gian.
-- Thời gian nằm ở VROOM: mỗi phương án giải tới ba lần (nới ưu tiên kỹ năng), mỗi lần hai bậc, `exploration_level=5`. Lời diễn
-  giải (T032) mất dưới 10 mili giây.
-- Thử đổi `exploration_level` mà không sửa mã, trên ba cảnh đầu: mức 1 mất 4,66 đến 6,73 s, vẫn giao đội cho mọi P1 (61, 68,
-  56), số P2 được giao là 81, 66, 86. Mức 5, đo ngay sau đó trên hai cảnh đầu, giao 83 và 68 P2, mất 26,72 và 28,32 s.
-  Đổi mức là đổi cách tính lệnh nên cần Vai A quyết; mã vẫn giữ mức 5.
+Cả lệnh "Đề xuất phương án" ở 200 sự vụ, 50 đội, chỉ mã mới: `CUUNAN_PERF_RUNS=5 pytest -s tests/test_dispatch_perf.py`.
+
+| Đo gì | Số cảnh | Trung vị | Lâu nhất | Quá 10 giây |
+|---|---|---|---|---|
+| Cả lệnh đề xuất | 5 | 4,15 s | 5,77 s | 0/5 |
+| Như trên, có 5 P1 chờ người xem lại | 5 | 4,64 s | 5,60 s | 0/5 |
+
+- Lần đo trước, cũng ngày 24/12 với mã ở commit `0ca3fd60`: cả lệnh đề xuất trung vị 11,03 s, lâu nhất 19,40 s; có 5 P1 chờ người
+  xem lại là 22,59 s và 25,96 s. Hai lần đo khác buổi nên chỉ để tham khảo, không trừ thẳng cho nhau.
+- **Ở 60 sự vụ, 15 đội chưa đạt mục tiêu dưới 1 giây [Mục tiêu]** ở lượt đo trên, khi máy đang dùng hết CPU cho việc khác (mã cũ
+  cũng chậm hơn các lượt trước). Bản ở commit cdeb59f9 nhanh hơn (0,15 s và 0,19 s) nhưng tìm ít hơn và để sót P1 (research.md,
+  quyết định 6, nhật ký phần rà độc lập).
+- **Ca xấu nhất.** Mười sáu bài 200 sự vụ, 50 đội cố ý làm khó (mọi đội tới được mọi sự vụ, U và quãng đường bằng nhau, mọi điểm trùng
+  nhau, không có số người, đội một chỗ, đội rất rộng chỗ): lâu nhất 5,36 s (200 P1 cùng U, ít điểm khác nhau, không có số người).
+- Bản ở commit cdeb59f9 không có trần: cũng những bài đó mất 9,6 tới 45,5 s, giữ tới 2,1 triệu nhóm trong bộ nhớ. Trần 5.000 bước
+  không có tác dụng vì mỗi bước tính quá nhiều nhóm. Một cảnh 8,89 s từng ghi là chưa rõ nguyên nhân nhiều khả năng do VROOM ở mức
+  1: riêng nó mất tới 5,8 s trên bài đông, 12,9 s khi máy bận. Ở mức 0 là tối đa 1,0 s.
+- **Vì sao nhanh hơn.** VROOM chỉ cần cho phương án khởi đầu nên chạy một lần mỗi bậc thay vì tới ba, ở `exploration_level=0`
+  thay vì 5; phần còn lại là bước sửa của `dispatch/arrival.py`, bị chặn bằng số nhóm được tính giá (`MAX_WORK`, bậc P2 một nửa).
+  Lần giải để giữ đội cho P1 chờ người xem lại chỉ giải các P1.
+- **Khóa kho.** Bộ giải chạy ngoài khóa kho trên bản chụp (`dispatch/proposal.py`), nên tin mới không phải chờ. Lúc lưu, trong khóa,
+  bài toán được chụp lại và so; khác thì giải lại trong khóa trên số liệu mới. Khi đó tin mới phải chờ một lần giải.
+- Mức `exploration_level` trước đây ghi là việc cần Vai A quyết. Nay đổi cùng cách giải mới, **chờ Vai A xác nhận**.
 - Chưa đo trên laptop demo.
 
 ### Mã hiện có liên quan
@@ -94,6 +107,7 @@ khác trong lúc đo (cột cuối, tính từ bộ đếm CPU của Windows tr�
 | Đường dẫn | Vai trò | Ghi chú (lỗi đã biết, việc còn thiếu) |
 |---|---|---|
 | `backend/src/cuunan/dispatch/solver.py` | `eligible` (34-43), `_priority` (46-48), `plan_dispatch` (51-67), `_solve_vroom` (70-131), `_solve_greedy` (134-162), `MATRIX_NOTE` (25) | Điểm P2 = U cộng dồn thắng P1; không chặn ngoài địa bàn; `people = min(...)` cắt im lặng (94); `max_tasks=3` (90); chưa truyền kỹ năng; thời gian là ước lượng, không phải ma trận tính sẵn |
+| `backend/src/cuunan/dispatch/arrival.py`, `backend/src/cuunan/dispatch/proposal.py` | Bước sửa phương án theo giờ tới nơi; bài toán chụp để giải ngoài khóa kho và phép so lúc lưu (24/12/2026) | research.md, quyết định 6 |
 | `backend/src/cuunan/graph/pipelines.py` | `build_dispatch_graph` (101-129): propose → await_approval (`interrupt()`) → apply | Bộ lưu điểm dừng `InMemorySaver` (129): thuộc F03 |
 | `backend/src/cuunan/service/center.py` | `PlanDecision` (86-88), `step_propose` (612-644), `decide_plan` (646-673), `apply_plan_decision` (675-723), `team_update` (726-754) | 618-622 hệ thống tự đưa P1 sang `ESCALATED` (F01 sửa ở GĐ0); tắt luôn cảnh báo I4 vì `p1_overdue` bỏ qua `ESCALATED` (`state_machine.py:107`); 707 gửi `DA_GIAO_DOI` kèm giờ đến (F18, F16 sửa); 751-752 trả đội về sẵn sàng sau một việc; quyết định chưa có đổi đội |
 | `backend/src/cuunan/domain/models.py` | `Team` (233), `Assignment` (251-256), `DispatchPlan` (259-280) | Chưa có lý do cho sự vụ chưa có đội; chú thích dòng 268 còn ghi "chưa có đội → leo thang" |

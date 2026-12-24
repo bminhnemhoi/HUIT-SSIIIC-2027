@@ -37,6 +37,7 @@ from cuunan.policy.rules import (
     pol_011_demo_reset,
     pol_012_checkin_approval,
     pol_013_mode_change,
+    pol_019_gui_doi_tac,
     pol_024_automation_resume,
 )
 
@@ -56,9 +57,10 @@ RULES: tuple[Rule, ...] = (
     pol_011_demo_reset.evaluate,
     pol_012_checkin_approval.evaluate,
     pol_013_mode_change.evaluate,
+    pol_019_gui_doi_tac.evaluate,
     pol_024_automation_resume.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.24.3"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2026.12.24.4"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 # Dấu vân tay mã nguồn bộ luật của từng phiên bản (F18 T040, AC-F18-18). Sửa luật mà không nâng phiên bản thì
 # tests/policy/test_policy_version.py đỏ và in dấu mới; ghi dấu đó dưới phiên bản MỚI, không sửa dòng cũ.
 POLICY_FINGERPRINTS: dict[str, str] = {
@@ -78,6 +80,7 @@ POLICY_FINGERPRINTS: dict[str, str] = {
     "policy-2026.12.24.1": "bcf11f0bcd599d820f1767e8b7f2f0d498904e230d8a44741762af11e85258ae",
     "policy-2026.12.24.2": "026d30a56b97a6c53b454a59cbee2c55a825b20b082317a3da59164cfa7eabfd",
     "policy-2026.12.24.3": "2165fc77282df5279bce53b0655116d556113f8609ecd71182f36bf06787ac7b",
+    "policy-2026.12.24.4": "aed2639baedbcf5ef8402006f2f4a1ef7a87713e699e30b097861f3231fc2617",
 }
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
