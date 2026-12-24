@@ -87,6 +87,10 @@ trẻ sơ sinh ~4%, nhà một tầng ~45% `[Mục tiêu]`, mã hộ dạng `S1-
 cho một phần hộ, sinh từ số dạng `0900000xxx`. Thêm vài hộ được dựng để kịch bản demo có ví dụ ở #6 (cụ bà nằm liệt nhà một
 tầng, ông cụ sống một mình, nhà có trẻ sơ sinh).
 
+Cập nhật 24/12/2026 (Claude, Minh chưa rà): vùng ngập minh họa của phường Hòa Hiệp lấn ra biển nên sáu hộ từng nằm ngoài
+biển. Script dời điểm của chúng tới chỗ gần nhất trên đất của phường, giữ nguyên việc hộ ở trong hay ngoài vùng ngập, và bỏ
+ô số nhà có tâm ngoài biển. Còn 16 hộ, phần lớn thuộc nhóm "ngoài vùng ngập", nằm ở xã liền kề chứ không ở đúng xã ghi trong sổ; chưa sửa.
+
 **Lý do**: tái lập được; kiểm thử và demo cùng một dữ liệu; tránh mọi dữ liệu cá nhân thật.
 
 ## R-08 Hết hạn và đồng hồ
