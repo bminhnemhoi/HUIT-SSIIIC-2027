@@ -6515,6 +6515,11 @@ class CommandCenter:
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
             norm = code.strip().upper()
+            if norm not in self.store.tickets and norm not in self.intake_queue.codes:
+                # Biên nhận chỉ sống trong phiên: tin dở của phiên trước còn mã ở nhật ký
+                for msg_id, logged in self._logged_ticket_codes().items():
+                    if logged == norm and msg_id in self.store.messages:
+                        self._receipt_for(msg_id)
             if norm not in self.store.tickets and (msg_id := self.intake_queue.codes.get(norm)) is not None:
                 # Đã cấp biên nhận, tiến trình nền chưa lập sự vụ (F05 GĐ1): "Đã nhận"
                 return {

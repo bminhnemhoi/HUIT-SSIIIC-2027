@@ -630,6 +630,15 @@ def test_a_resend_before_the_resume_does_not_strand_the_message(start, monkeypat
     assert center.store.msg_to_incident.keys() == {first.msg_id, new.msg_id}
 
 
+def test_ticket_of_an_unfinished_message_is_known_right_after_a_restart(start):
+    """Mã phiếu đã đưa cho người dân không thành "không tìm thấy" trong lúc tin chờ được xử lý lại."""
+    center = start()
+    receipt = center.accept(MSG_A, Channel.WEB)
+    before = center.ticket_status(receipt.ticket_code)
+    center = start()
+    assert center.ticket_status(receipt.ticket_code) == before
+
+
 def test_household_links_survive_restart(start):
     """F38: liên kết hộ–sự vụ và trạng thái trước lần gắn còn nguyên sau khi tắt ngang; gỡ gắn vẫn khôi phục đúng."""
     from cuunan.domain.households import HouseholdState
