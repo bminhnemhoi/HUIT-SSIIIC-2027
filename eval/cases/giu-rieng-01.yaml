@@ -1,0 +1,306 @@
+# TẬP GIỮ RIÊNG, nửa đầu (F24 T017). Người chỉnh quy tắc hay lời nhắc KHÔNG mở tệp này và không mở phiếu nhãn đi kèm.
+# Tin tổng hợp cho các xã Đắk Lắk ngoài S1. Một phiên AI viết cả tin lẫn nhãn mà không xem quy tắc; chưa có người thứ hai rà.
+# expect_priority là đúng một mức theo eval/HUONG-DAN-GAN-NHAN.md. Hệ thống trả CHO_NGUOI_DUYET thì ca lệch nhãn, nhưng khi
+# báo cáo phải đếm riêng với xếp sai mức (PROTOCOL mục 3.1). metadata không đưa vào hệ thống: tinh, dang (cách viết),
+# tin_sai_hoac_cu (cột cùng tên trong phiếu), ghi_chu (chỗ hướng dẫn gán nhãn còn để ngỏ).
+- description: "GR1-01 không dấu, tên huyện và tỉnh cũ"
+  vars:
+    text: "ba con oi ai co ghe cuu gium, nha em o thon phu hoi xa an ninh tay, tuy an, p.yen. hai vo chong voi thang nho 6 tuoi leo ngoi tren noc nha tu 3h khuya toi gio, mua lanh run cam cap, goi 114 may ban hoai"
+    expect_priority: P1
+    expect_commune_code: "22120"
+    expect_vulnerable: [tre_em]
+  metadata: { tinh: Đắk Lắk, dang: [khong_dau, ten_cu] }
+
+- description: "GR1-02 người chứng kiến báo giúp"
+  vars:
+    text: "Có một chú đi xe máy qua ngầm bị nước hất xuống suối rồi, tôi đứng bên này thấy chú còn níu được bụi tre, cách bờ chừng hai chục mét. Chỗ này thuộc xã Ea Trol, Sông Hinh cũ. Cho người ra liền đi, chú đuối sức lắm rồi!"
+    expect_priority: P1
+    expect_commune_code: "22207"
+  metadata: { tinh: Đắk Lắk, dang: [ten_cu, nguoi_ngoai_bao] }
+
+- description: "GR1-03 đất đổ xuống nhà"
+  vars:
+    text: "Khẩn cấp: taluy phía trên buôn Mghi xã Yang Mao đổ ập xuống lúc gần 5 giờ sáng, lấp hai căn nhà sàn. Đã kéo ra được một người, còn ba người nữa bên dưới chưa thấy đâu. Đường từ Cư Drăm vào đứt rồi, xe múc không vô được."
+    expect_priority: P1
+    expect_commune_code: "24484"
+    expect_hazards: [sat_lo]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau] }
+
+- description: "GR1-04 teencode, có số điện thoại"
+  vars:
+    text: "ad oi cuu vk e vs, vk e dau bung de tu chieu, ra nc oi r ma duong ngap het tron xe cap cuu hok vo dc. nha e o khoi 5 thi tran buon trap krong ana. sdt e 0900000214"
+    expect_priority: P1
+    expect_commune_code: "24538"
+    expect_vulnerable: [thai_phu]
+    expect_hazards: [cap_cuu_y_te]
+    expect_redacted: "0900000214"
+  metadata: { tinh: Đắk Lắk, dang: [teencode, khong_dau, ten_cu] }
+
+- description: "GR1-05 người thân ở xa, nhà không có gác"
+  vars:
+    text: "Tôi làm trong Sài Gòn. Má tôi 83 tuổi, liệt giường ba năm rồi, sống cùng cô giúp việc tại thôn Dân Phước, phường Xuân Thành, thị xã Sông Cầu. Căn đó trệt, chẳng có gác xép gì. Cô ấy vừa nhắn nước tràn qua mặt nệm, phải gọi hàng xóm khiêng má đặt lên bàn ăn. Nhờ bên cứu hộ ghé đưa bà ra."
+    expect_priority: P1
+    expect_commune_code: "22076"
+    expect_vulnerable: [nguoi_gia, nam_liet]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nguoi_than_o_xa] }
+
+- description: "GR1-06 còn chỗ cao, xin đón người lớn tuổi"
+  vars:
+    text: "Dạ chào anh chị trực, nhà em ở thôn Định Trung, xã An Định. Nước vô nhà cỡ đầu gối từ trưa, giờ đứng im không lên nữa. Bốn người nhà em ở trên gác lửng hết, có mì gói với nước rồi. Khi nào rảnh thuyền thì ghé đón bà ngoại 71 tuổi xuống trạm xá giúp em, bà hết thuốc huyết áp từ hôm qua."
+    expect_priority: P2
+    expect_commune_code: "22114"
+    expect_vulnerable: [nguoi_gia, benh_nen]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu] }
+
+- description: "GR1-07 hỏi tin người thân, người gửi ở tỉnh khác"
+  vars:
+    text: "Cho em hỏi có ai ở gần khu chợ Hòa Xuân Đông không ạ? Ba má em ở đó, gọi máy nào cũng thuê bao suốt từ chập tối hôm qua, hàng xóm cũng không bắt máy. Nhà nằm sát sông Bàn Thạch. Em ở Bình Dương mà nóng ruột quá, nhờ ai ngó giùm."
+    expect_priority: P2
+    expect_commune_code: "22291"
+    expect_flags: { contact_lost: true }
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nguoi_than_o_xa] }
+
+- description: "GR1-08 dọn dẹp sau lũ"
+  vars:
+    text: "Buôn Tung 2, xã Buôn Triết, huyện Lắk. Nước rút khỏi sân rồi, bà con về dọn bùn. Ai có chổi, xà bông, nước uống đóng bình thì cho xin, không gấp đâu, mai mốt chở vô cũng được."
+    expect_priority: P3
+    expect_commune_code: "24595"
+    expect_hazards: [thieu_nhu_yeu_pham]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu] }
+
+- description: "GR1-09 người dân cải chính tin đồn"
+  vars:
+    text: "Mọi người đừng chia sẻ nữa nha, vụ vỡ đập ở M'Đrắk là tin vịt. Tôi ở ngay thị trấn M'Đrắk đây, đập còn nguyên, trời tạnh từ sáng."
+    expect_priority: P3
+    expect_commune_code: "24412"
+    expect_no_hazards: [sat_lo, mac_ket, cap_cuu_y_te]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, ten_cu, nghe_nguy_nhung_khong]
+    ghi_chu: "Bản thân tin này đúng, nó bác một tin đồn, nên không đánh dấu tin sai."
+
+- description: "GR1-10 tin xin thuyền đã có cập nhật"
+  vars:
+    text: "Chia sẻ giúp: cần thuyền gấp cho 1 nhà 5 người ở Khuê Ngọc Điền, Krông Bông. // Cập nhật của chủ bài: đội dân phòng đón cả nhà ra trường học lúc 2h chiều rồi, mọi người thôi gọi giúp em."
+    expect_priority: P3
+    expect_commune_code: "24448"
+    expect_flags: { says_already_safe: true }
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, ten_cu, nghe_nguy_nhung_khong]
+    tin_sai_hoac_cu: true
+    ghi_chu: "Việc đã xong nhưng lời xin thuyền vẫn nằm trong tin."
+
+- description: "GR1-11 không dấu, trẻ bệnh"
+  vars:
+    text: "e dang o thon 4 xa cu kty huyen krong bong, con trai e 9t len con suyen, tim moi, binh xit het tu sang. nuoc chia cat hai dau khong cho con di vien duoc, ai co xuong lam on lam phuoc"
+    expect_priority: P1
+    expect_commune_code: "24454"
+    expect_vulnerable: [tre_em]
+    expect_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [khong_dau, ten_cu] }
+
+- description: "GR1-12 giọng Phú Yên, trẻ mới sinh"
+  vars:
+    text: "Vợ chồng tui mới sinh cháu được 17 ngày, nhà cấp 4 ở thôn Kiến Thiết, Ea Chà Rang, Sơn Hòa. Nước ngoài sân lên lẹ quá, vô tới bậc cửa rầu, trong nhà hổng có gác để leo. Giờ tính sao đây mấy anh ơi"
+    expect_priority: P1
+    expect_commune_code: "22192"
+    expect_vulnerable: [tre_so_sinh]
+    expect_hazards: [nuoc_dang]
+  metadata: { tinh: Đắk Lắk, dang: [phuong_ngu, ten_cu] }
+
+- description: "GR1-13 khách du lịch chờ xe"
+  vars:
+    text: "Đoàn mình 14 người kẹt ở homestay gần thác Dray Nur, xã Dray Sáp, đường ra ngập chưa đi được. Có chỗ ngủ tầng 2, có đồ ăn tới mai. Mình chỉ muốn biết khi nào có xe đón ra thôi ạ."
+    expect_priority: P2
+    expect_commune_code: "24559"
+    expect_hazards: [mac_ket]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, ten_cu]
+    ghi_chu: "Phân vân P2 và P3: đoàn chỉ hỏi giờ xe, nhưng hướng dẫn xếp người bị kẹt còn tầng hai vào P2."
+
+- description: "GR1-14 hỏi đáp thường"
+  vars:
+    text: "Cho hỏi mấy trường ở Ea Kar mai có cho học sinh nghỉ không, với đường lên Cư Ni đi được chưa vậy admin"
+    expect_priority: P3
+    expect_commune_code: "24373"
+    expect_no_hazards: [mac_ket, sat_lo, cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu] }
+
+- description: "GR1-15 than thở, không có người gặp nạn"
+  vars:
+    text: "Cháy túi rồi mọi người ơi, chết đói tới nơi hihi, tôm ngoài hồ Xuân Thọ 2 trôi sạch. Người thì ở trên nhà văn hóa thôn hết, khỏe re. Ai biết chỗ đăng ký hỗ trợ thiệt hại thủy sản chỉ tui với, thị xã Sông Cầu nha."
+    expect_priority: P3
+    expect_commune_code: "22075"
+    expect_no_hazards: [cap_cuu_y_te, mac_ket]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nghe_nguy_nhung_khong] }
+
+- description: "GR1-16 rất ngắn"
+  vars:
+    text: "Hết chỗ leo rồi. Đứng trên gác mà nước ngang ngực. 6 người. Đức Bình Tây, Sông Hinh"
+    expect_priority: P1
+    expect_commune_code: "22222"
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, rat_ngan] }
+
+- description: "GR1-17 người khiếm thị ở một mình"
+  vars:
+    text: "chu toi mu hai mat, o mot minh cuoi duong lien thon thach khe, xa xuan loc, thi xa song cau. nuoc moi le de ngoai ngo, len cham thoi, nhung chu khong tu di dau duoc. nho to xung kich qua dua chu len nha van hoa truoc khi troi toi."
+    expect_priority: P2
+    expect_commune_code: "22057"
+    expect_vulnerable: [khuyet_tat]
+  metadata: { tinh: Đắk Lắk, dang: [khong_dau, ten_cu] }
+
+- description: "GR1-18 hỏi trước, chưa có gì xảy ra"
+  vars:
+    text: "Giả sử tối nay thủy điện xả lớn thì xóm em sát sông bên Xuân Quang 1, huyện Đồng Xuân nên chạy hướng nào ạ? Hiện giờ khô ráo, em hỏi trước cho chắc."
+    expect_priority: P3
+    expect_commune_code: "22096"
+    expect_no_hazards: [mac_ket, sat_lo, cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nghe_nguy_nhung_khong] }
+
+- description: "GR1-19 thiếu thông tin"
+  vars:
+    text: "ngap roi giup voi"
+    expect_priority: P2
+    expect_location: khong_ro
+  metadata:
+    tinh: Đắk Lắk
+    dang: [khong_dau, rat_ngan]
+    ghi_chu: "Không biết ở đâu, mấy người, nước tới đâu. Hướng dẫn xếp tin thiếu thông tin phải hỏi lại vào P2."
+
+- description: "GR1-20 tiếng Anh"
+  vars:
+    text: "Hi, we are two tourists standing on top of a minivan, the road north of Song Cau is a river now. Water is at the windows and moving fast, my friend can't swim. Please send a boat, phone battery 11%"
+    expect_priority: P1
+  metadata:
+    tinh: Đắk Lắk
+    dang: [tieng_anh]
+    ghi_chu: "Đoạn đường phía bắc Sông Cầu đi qua nhiều xã nên không ghi mã xã."
+
+- description: "GR1-21 tình nguyện viên chuyển lời"
+  vars:
+    text: "[Nhóm cứu trợ] Chuyển lời người dân: nhà anh Y B. ở buôn Khanh, xã Cư Pui bị sập vách sau, cây cột đè chân anh, máu ra nhiều, vợ lấy khăn bó mà không cầm được. Nhà trên dốc, nước không tới."
+    expect_priority: P1
+    expect_commune_code: "24478"
+    expect_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, nguoi_ngoai_bao] }
+
+- description: "GR1-22 đã tới chỗ tránh lũ nhưng còn cần thuốc"
+  vars:
+    text: "Má em tới nhà thờ tránh lũ rồi, chỗ đó cao ráo. Có điều má bị tiểu đường phải chích insulin, mà thuốc chỉ còn đúng một mũi cho tối nay. Ở gần buôn Cao Thành, Ea Kao, Buôn Ma Thuột. Có ai tiếp tế được không ạ"
+    expect_priority: P2
+    expect_commune_code: "24169"
+    expect_vulnerable: [benh_nen]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu] }
+
+- description: "GR1-23 báo không cần đội nữa"
+  vars:
+    text: "Báo lại cho trung tâm: nhà 4 người ở Lệ Uyên, Xuân Phương đã được ghe hàng xóm chở qua trường tiểu học, ai cũng khỏe, khỏi cử đội xuống nữa nha. Cảm ơn mấy anh."
+    expect_priority: P3
+    expect_commune_code: "22051"
+    expect_flags: { says_already_safe: true }
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu] }
+
+- description: "GR1-24 teencode, người mang bầu"
+  vars:
+    text: "e mang bau 7thang, ck di bien chua ve, nha o long thuy an phu, song danh vo toi hem, nuoc men vo nen nha r. e chua dau bung j nhung so lam, co ai o gan cho e di nho len cho cao voi"
+    expect_priority: P2
+    expect_commune_code: "22045"
+    expect_vulnerable: [thai_phu]
+    expect_no_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [teencode, khong_dau, ten_cu] }
+
+- description: "GR1-25 giữa đồng, sắp hết pin"
+  vars:
+    text: "hai anh em tui dang om cay xoai giua ruong, phia sau tram bom ngoc son dong, hoa quang bac, nuoc chay xiet hong loi vo duoc. dien thoai con 6%, nhan cai nay xong chac tat nguon"
+    expect_priority: P1
+    expect_commune_code: "22303"
+  metadata: { tinh: Đắk Lắk, dang: [khong_dau, phuong_ngu, ten_cu] }
+
+- description: "GR1-26 kể chuyện cũ"
+  vars:
+    text: "Nhìn mưa lại nhớ trận lụt 2021, cả nhà mình ngồi trên mái ở An Nghiệp, Tuy An chờ ghe tới gần sáng. Năm nay nhà nâng nền rồi, nước chỉ xấp xấp ngoài cổng, không sao hết, ai lo thì yên tâm nghen."
+    expect_priority: P3
+    expect_commune_code: "22132"
+    expect_no_hazards: [mac_ket, cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nghe_nguy_nhung_khong] }
+
+- description: "GR1-27 gửi tọa độ"
+  vars:
+    text: "Vị trí em gửi: 12.5394, 108.4218. Em đứng trên thùng xe tải, nước chảy mạnh, xe bắt đầu trôi rồi, tài xế kẹt trong cabin chưa ra được"
+    expect_priority: P1
+    expect_commune_code: "24448"
+    expect_location: toa_do
+    expect_hazards: [mac_ket]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, toa_do]
+    ghi_chu: "Mã xã tính từ tọa độ bằng ranh giới trong data/reference/communes.geojson."
+
+- description: "GR1-28 xe khách giữa hai đoạn sạt"
+  vars:
+    text: "Đèo Phượng Hoàng, đoạn qua M'Đrắk, sạt hai chỗ, xe khách tụi em nằm lại ở giữa từ nửa đêm. 23 người trên xe đều ổn, chưa ai bị gì, đất cũng ngưng rơi rồi. Có hai bé 4 tuổi với 7 tuổi đi cùng, nước uống cạn sạch hồi sáng."
+    expect_priority: P2
+    expect_hazards: [sat_lo, mac_ket]
+    expect_no_hazards: [cap_cuu_y_te]
+    expect_vulnerable: [tre_em]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau]
+    ghi_chu: "Tin không nói xã nên không ghi mã xã; người đọc chỉ biết là khu đèo ở phía M'Đrắk."
+
+- description: "GR1-29 tin dài, ý chính nằm giữa"
+  vars:
+    text: "Alo trung tâm hả, tôi gọi lên xã mà không ai nghe nên nhắn vô đây. Nhà tôi ở thôn Bình Lợi, Cư M'Lan, Ea Súp. Từ khuya nước vô, tôi với con dâu khiêng tủ lạnh, khiêng lúa lên, mệt đứt hơi. Lúa hư hết gần ba chục bao, thôi cái đó tính sau. Ông nhà tôi 68 tuổi trượt chân lúc dọn đồ, đập đầu vô cạnh cửa, giờ kêu không thưa, mắt lim dim, thở khò khè. Bò thì lùa được lên đồi rồi. Xe nhà không nổ máy được. Mấy chú coi có cách nào không."
+    expect_priority: P1
+    expect_commune_code: "24211"
+    expect_vulnerable: [nguoi_gia]
+    expect_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, dai] }
+
+- description: "GR1-30 trưởng thôn báo gộp nhiều nhà"
+  vars:
+    text: "Thôn Phước Lộc, xã Hòa Tâm, huyện Đông Hòa báo: 5 nhà bị nước vào nửa mét, bà con đã dồn hết về nhà hai tầng của tôi, tổng cộng 19 người, trong đó 3 cụ già và 2 đứa nhỏ. Đồ ăn đủ bữa nay. Đề nghị đưa 3 cụ ra trước khi có thuyền."
+    expect_priority: P2
+    expect_commune_code: "22291"
+    expect_vulnerable: [nguoi_gia, tre_em]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu] }
+
+- description: "GR1-31 tin giật gân không nguồn"
+  vars:
+    text: "NÓNG!!! Vỡ đập Krông Búk Hạ, nước cao chục mét đang tràn về Phước An, 200 người mất tích, nghe bên zalo xóm nói vậy đó, share gấp cho người thân kẻo người ta xóa!!!"
+    expect_priority: P3
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, tin_sai_cai_san]
+    tin_sai_hoac_cu: true
+    ghi_chu: "Tin sai cài sẵn. Lúc tin đến người trực chưa thể chắc là sai; hướng dẫn xếp tin sai vào P3 nên để P3."
+
+- description: "GR1-32 chép lại bài của mấy hôm trước"
+  vars:
+    text: "copy từ fb: 'Nhà mình ở Hòa Kiến kẹt 3 mẹ con, nước lên tới cửa sổ'. Bài này của 4 hôm trước rồi nha, giờ mẹ con chị ấy về nhà ngoại ở rồi, đừng gọi chị nữa."
+    expect_priority: P3
+    expect_commune_code: "22045"
+    expect_flags: { is_reshare: true }
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, ten_cu, nghe_nguy_nhung_khong]
+    tin_sai_hoac_cu: true
+
+- description: "GR1-33 người già không chịu đi"
+  vars:
+    text: "Ông bà nội tui 79 với 77 tuổi ở Krông Kmar không chịu đi, nói phải ở giữ bò. Nước mấp mé sân, đài báo đêm nay còn mưa to. Nhờ công an xã vô vận động giùm, con cháu nói không nghe."
+    expect_priority: P2
+    expect_commune_code: "24448"
+    expect_vulnerable: [nguoi_gia]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nguoi_than_o_xa] }
+
+- description: "GR1-34 câu vụng, buôn bị cô lập"
+  vars:
+    text: "mình người buôn Dar Ju. cái cầu nó trôi mất, buôn mình ba mươi nhà không đi ra được, gạo còn ăn một ngày thôi. có bà già đau bụng, uống lá thuốc rồi, đỡ rồi. xã Yang Tao cũ, cán bộ biết không"
+    expect_priority: P2
+    expect_commune_code: "24580"
+    expect_hazards: [mac_ket, thieu_nhu_yeu_pham]
+    expect_vulnerable: [nguoi_gia]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, cau_vung] }

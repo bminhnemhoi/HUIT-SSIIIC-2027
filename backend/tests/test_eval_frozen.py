@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -112,3 +113,12 @@ def test_register_matches_the_repo_and_covers_held_out_scenarios():
         if f.is_file() and f.suffix != ".md"
     }
     assert needed - set(frozen) == set()
+
+
+def test_held_out_case_files_match_the_ledger():
+    """Tập giữ riêng của F24 (T017, T018) đã đóng băng: sửa một ký tự là hỏng. Băm ghi theo nội dung xuống dòng LF."""
+    for name in ("giu-rieng-01.yaml", "giu-rieng-02.yaml"):
+        path = ROOT / "eval" / "cases" / name
+        assert verify(path, mode="ket-qua").matched, name
+        lf = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        assert load_frozen()[f"eval/cases/{name}"] == lf, name

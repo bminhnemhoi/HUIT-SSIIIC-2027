@@ -5,3 +5,6 @@
 backend/tests/data/cap/CAP-v1.2.xsd -text
 # Bảng chỉ thêm dòng: hai nhánh cùng thêm thì giữ cả hai, không báo xung đột
 docs/KHAI-BAO-SU-DUNG-AI.md merge=union
+# Tệp đánh giá đã đóng băng bằng SHA-256: giữ LF ở mọi máy để băm trên đĩa khớp băm đã ghi
+eval/cases/giu-rieng-*.yaml text eol=lf
+eval/normalise/*.yaml text eol=lf

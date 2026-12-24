@@ -15,6 +15,7 @@ Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems
 | [`docs/KHAI-BAO-SU-DUNG-AI.md`](docs/KHAI-BAO-SU-DUNG-AI.md) | Khai báo sử dụng AI và phụ thuộc, theo Điều 2.4 thể lệ |
 | `.claude/` | Hook (chặn file bí mật/PII, tự chạy ruff, quét PII trong dữ liệu), skill dự án, plugin khuyến nghị |
 | [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/adr/`](docs/adr/) · [`docs/kien-truc/`](docs/kien-truc/README.md) | Danh mục tính năng F01–F37 để chia spec, quyết định kiến trúc, tổng quan kiến trúc |
+| [`docs/nghien-cuu/dinh-vi-cuu-nan.md`](docs/nghien-cuu/dinh-vi-cuu-nan.md) | Nghiên cứu định vị người cần cứu: các cách định vị, Kairos làm gì, số đã đo, chỗ chưa được. Bản nháp, trưởng nhóm chưa rà |
 | [`docs/POLICY.md`](docs/POLICY.md) | Bộ luật policy-as-code POL-001…011, POL-013 và POL-024, cùng sổ đăng ký mã luật |
 | [`backend/`](backend/README.md) · [`web/`](web/README.md) · [`data/`](data/README.md) · [`eval/`](eval/) · [`infra/`](infra/README.md) | Mã nguồn: lõi xử lý Python, bàn trực xã Next.js, kịch bản tổng hợp, bộ ca đánh giá, Docker và schema CSDL |
 

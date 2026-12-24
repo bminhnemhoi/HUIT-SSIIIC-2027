@@ -50,7 +50,7 @@ jobs:
           done
           exit $status
       - name: Kiểm thử (gồm thanh an toàn trên kịch bản S1)
-        run: uv run pytest -q --cov=cuunan --cov-report=term-missing:skip-covered
+        run: uv run pytest -q -rs --cov=cuunan --cov-report=term-missing:skip-covered
       - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
         shell: bash
         run: uv run cuunan-replay --provider none --json | tee replay-s1.json

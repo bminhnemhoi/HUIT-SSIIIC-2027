@@ -7,6 +7,11 @@ Chạy ở gốc repo, bằng venv của backend:
   python eval/label_sheet.py phieu --scenario <mã> --out <thư mục>          # một phiếu trống, gửi cho cả hai người
   python eval/label_sheet.py so --scenario <mã> --a nguoi-1.csv --b nguoi-2.csv --out <thư mục>
 
+Tệp ca giữ riêng (F24 T020) dùng ``--cases`` thay cho ``--scenario``. Nhãn người thứ nhất nằm sẵn trong tệp ca nên ``so``
+chỉ cần phiếu của người thứ hai:
+  python eval/label_sheet.py phieu --cases <tệp ca>… --out <tệp .csv>
+  python eval/label_sheet.py so --cases <tệp ca>… --b nguoi-2.csv --out <thư mục>
+
 Lệnh ``so`` ghi ``dong-thuan.json`` (kappa, cỡ mẫu) và ``bat-dong.csv`` cho người thứ ba quyết. Mã thoát: 0 khi cả hai
 kappa đạt ngưỡng 0,6 ``[Mục tiêu]``; 1 khi có kappa thấp hơn; 2 khi phiếu còn ô trống hoặc ô sai.
 """
@@ -29,6 +34,7 @@ for _p in (str(ROOT), str(ROOT / "backend" / "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import yaml  # noqa: E402
 from cuunan.config import get_settings  # noqa: E402
 from cuunan.replay.scenario import Scenario, load_scenario  # noqa: E402
 
@@ -37,6 +43,7 @@ from eval.stats import cohen_kappa  # noqa: E402
 LEVELS = ("P1", "P2", "P3")
 KAPPA_TARGET = 0.6  # [Mục tiêu], spec F24 AC-F24-13
 COLUMNS = ("msg_id", "gio", "kenh", "nguoi_gui", "tin", "muc", "trung_voi", "tin_sai_hoac_cu", "ghi_chu")
+CASE_COLUMNS = ("msg_id", *COLUMNS[4:])  # tệp ca không có giờ, kênh, người gửi
 CHANNEL_VI = {"hotline": "tổng đài"}
 SENDER_VI = {"nan_nhan": "người gặp nạn", "nguoi_than": "người thân", "tinh_nguyen": "tình nguyện viên"}
 YES = {"x", "1", "có", "co", "đúng", "dung"}
@@ -52,6 +59,50 @@ class Answer:
     duplicate_of: str | None
     false_or_stale: bool
     note: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CaseMessage:
+    msg_id: str
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class CaseSet:
+    """Các tin của một hay nhiều tệp ca, đọc như một kịch bản. ``first`` là nhãn của người viết ca."""
+
+    scenario_id: str
+    messages: list[CaseMessage]
+    first: dict[str, Answer]
+    labels: dict[str, dict[str, Any]]
+
+
+def load_case_set(paths: Sequence[Path]) -> CaseSet:
+    """Mỗi tin một mã: ``GR1-01`` cho ca một tin, ``GR2-20.1``, ``GR2-20.2`` cho ca nhiều tin."""
+    messages: list[CaseMessage] = []
+    first: dict[str, Answer] = {}
+    for path in paths:
+        for case in yaml.safe_load(path.read_text(encoding="utf-8")):
+            cid, vars, meta = str(case["description"]).split()[0], case["vars"], case.get("metadata") or {}
+            texts = vars["texts"] if "texts" in vars else [vars["text"]]
+            ids = [f"{cid}.{i}" for i in range(1, len(texts) + 1)] if "texts" in vars else [cid]
+            single = {"muc": vars["expect_priority"], "tin_sai_hoac_cu": meta.get("tin_sai_hoac_cu")}
+            marks = meta["nhan_tung_tin"] if "texts" in vars else [single]
+            for mid, text, mark in zip(ids, texts, marks, strict=True):
+                other = mark.get("trung_voi")
+                messages.append(CaseMessage(mid, str(text)))
+                first[mid] = Answer(
+                    mark["muc"], ids[other - 1] if other else None, bool(mark.get("tin_sai_hoac_cu"))
+                )
+    if len(first) != len(messages):
+        raise SheetError("mã ca bị lặp giữa các tệp ca")
+    return CaseSet(" + ".join(p.stem for p in paths), messages, first, {})
+
+
+def blank_case_sheet(cases: CaseSet) -> list[dict[str, str]]:
+    return [
+        {"msg_id": m.msg_id, "tin": m.text, **dict.fromkeys(CASE_COLUMNS[2:], "")} for m in cases.messages
+    ]
 
 
 def blank_sheet(scenario: Scenario) -> list[dict[str, str]]:
@@ -77,7 +128,7 @@ def write_csv(rows: Sequence[Mapping[str, Any]], columns: Sequence[str], path: P
         w.writerows(rows)
 
 
-def read_sheet(path: Path, scenario: Scenario) -> dict[str, Answer]:
+def read_sheet(path: Path, scenario: Scenario | CaseSet) -> dict[str, Answer]:
     """Đọc phiếu đã điền. Thiếu hay sai ô nào thì báo hết một lượt, không đoán và không bỏ qua dòng."""
     text = path.read_text(encoding="utf-8-sig")
     head = text.partition("\n")[0]
@@ -117,7 +168,9 @@ def roots(answers: Mapping[str, Answer]) -> dict[str, str]:
     return out
 
 
-def agreement(a: Mapping[str, Answer], b: Mapping[str, Answer], scenario: Scenario) -> dict[str, Any]:
+def agreement(
+    a: Mapping[str, Answer], b: Mapping[str, Answer], scenario: Scenario | CaseSet
+) -> dict[str, Any]:
     ids = [m.msg_id for m in scenario.messages]
     ra, rb = roots(a), roots(b)
     level = cohen_kappa([a[i].level for i in ids], [b[i].level for i in ids])
@@ -175,26 +228,39 @@ def main(argv: list[str] | None = None) -> int:
     make = sub.add_parser("phieu", help="tạo phiếu trống")
     check = sub.add_parser("so", help="so hai phiếu đã điền")
     for p in (make, check):
-        p.add_argument("--scenario", required=True)
+        source = p.add_mutually_exclusive_group(required=True)
+        source.add_argument("--scenario")
+        source.add_argument("--cases", type=Path, nargs="+", help="tệp ca giữ riêng")
         p.add_argument("--out", type=Path, required=True)
-    check.add_argument("--a", type=Path, required=True)
+    check.add_argument("--a", type=Path, help="phiếu người thứ nhất; bỏ trống khi dùng --cases")
     check.add_argument("--b", type=Path, required=True)
     args = ap.parse_args(argv)
-    scenario = load_scenario(get_settings().data_dir, args.scenario)
+    if args.command == "so" and args.scenario and args.a is None:
+        ap.error("so --scenario cần --a")
+    scenario = (
+        load_case_set(args.cases) if args.cases else load_scenario(get_settings().data_dir, args.scenario)
+    )
 
     if args.command == "phieu":
-        path = args.out / f"phieu-{args.scenario}.csv"
+        path = args.out if args.cases else args.out / f"phieu-{args.scenario}.csv"
         if path.exists():
             print(f"TỪ CHỐI: {path} đã có, không ghi đè phiếu có thể đã điền", file=sys.stderr)
             return 2
-        write_csv(blank_sheet(scenario), COLUMNS, path)
+        if isinstance(scenario, CaseSet):
+            write_csv(blank_case_sheet(scenario), CASE_COLUMNS, path)
+        else:
+            write_csv(blank_sheet(scenario), COLUMNS, path)
         print(
             f"Đã tạo {path} ({len(scenario.messages)} tin). Gửi mỗi người một bản, kèm eval/HUONG-DAN-GAN-NHAN.md"
         )
         return 0
 
     try:
-        result = agreement(read_sheet(args.a, scenario), read_sheet(args.b, scenario), scenario)
+        if isinstance(scenario, CaseSet) and args.a is None:
+            first: Mapping[str, Answer] = scenario.first
+        else:
+            first = read_sheet(args.a, scenario)
+        result = agreement(first, read_sheet(args.b, scenario), scenario)
     except SheetError as exc:
         print(f"PHIẾU CHƯA DÙNG ĐƯỢC: {exc}", file=sys.stderr)
         return 2

@@ -2,7 +2,7 @@
 
 Đo trên địa chỉ thật ở 10 tỉnh phát triển, mỗi thôn tính một lần (``eval/geo/README.md``): thôn có tên thì điểm thôn cách nhà
 474 m, tâm xã cách 2,3 km. Thôn chỉ có số thì không được dùng: gộp xã làm số bị lặp, và điểm "Thôn 2" trên bản đồ chỉ gần nhà
-hơn tâm xã ở 47% số thôn, như tung đồng xu. Tin nêu thôn đánh số vẫn giữ tâm xã và bán kính cả xã.
+hơn tâm xã ở 46% số thôn, như tung đồng xu. Tin nêu thôn đánh số vẫn giữ tâm xã và bán kính cả xã.
 
 Chỉ tra trong các xã người gửi đã nêu, và chỉ nhận tên đứng ngay sau chữ "thôn", "buôn", "khu phố"... Danh bạ thiếu khoảng một
 nửa số thôn, nên không thấy thì không kết luận gì.

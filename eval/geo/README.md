@@ -31,7 +31,8 @@ uv run --with shapely python ../eval/geo/point_rules.py <ra.jsonl> <vnm_admin2.g
 # Tên thôn: đọc thẳng tệp bản đồ, khoảng hai phút
 uv run --with osmium --with shapely python ../eval/geo/hamlet_points.py <pbf> <vnm_admin2.geojson> --numbered
 
-# Tìm ở đâu trước: cần số công trình theo ô của cả nước (cột i, j, count), khoảng hai phút
+# Tìm ở đâu trước: đếm công trình theo ô của cả nước (cột i, j, count) từ các mảnh của Microsoft, rồi đo khoảng hai phút
+uv run python ../data/tools/build_national_house_counts.py <thư mục mảnh> <thư mục ô>
 uv run --with shapely --with numpy python ../eval/geo/search_order.py <ra.jsonl> <vnm_admin2.geojson> <thư mục ô>
 ```
 
@@ -41,7 +42,7 @@ uv run --with shapely --with numpy python ../eval/geo/search_order.py <ra.jsonl>
 |---|---|---|---|
 | OpenStreetMap Việt Nam, [Geofabrik](https://download.geofabrik.de/asia/vietnam.html) | 22/12/2026 | ODbL 1.0, © OpenStreetMap contributors | md5 `aedfc6eebffdb9898b0316e0687ae9bf` |
 | Ranh giới xã [COD-AB](https://data.humdata.org/dataset/cod-ab-vnm), gốc Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam | 18/02/2026 | CC BY-IGO 3.0 | sha256 `230c68304457bfe014000aae4d1cc3279e42c1ae3399a7362c899c4b4805eb98` (`vnm_admin2.geojson`) |
-| Công trình trên ảnh vệ tinh, [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), 26 ô bản đồ của Việt Nam | 23/02/2026 | CDLA-Permissive-2.0 | không ghi |
+| Công trình trên ảnh vệ tinh, [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), 26 ô bản đồ, **không phủ hết Việt Nam** (xem Giới hạn) | 23/02/2026 | CDLA-Permissive-2.0 | không ghi |
 | Nghị quyết 1660/NQ-UBTVQH15 ngày 16/6/2025 | chép từ [hoatieu.vn](https://hoatieu.vn/phap-luat/nghi-quyet-1660-nq-ubtvqh15-2025-233546) ngày 23/12/2026, **chưa đối chiếu bản công báo** | văn bản pháp luật | trong repo |
 
 Tập địa chỉ thật là dữ liệu dẫn xuất của OpenStreetMap nên không để trong repo. Công cụ chỉ giữ tên xã, huyện, tỉnh và tọa độ;
@@ -139,4 +140,6 @@ Công thức nhắm 50% và 90%, ở tỉnh phát triển đạt 48–52% và 84
   chứa nguyên một biến thể của `data/reference/admin_aliases.csv`.
 - Địa chỉ trên bản đồ do người vẽ ghi lúc bình thường, không phải tin nhắn lúc nguy cấp.
 - Các tập này đo tên xã và tên thôn. Phần "tìm ở đâu trước" đo diện tích phải đi qua, không đo thời gian.
+- Bộ đếm công trình của phần "tìm ở đâu trước" chỉ có 26 ô bản đồ; xã nằm ngoài thì bị bỏ qua. Trong 102 xã của Đắk Lắk chỉ 23 xã có
+  mọi ô có nhà nằm trong 26 ô bản đồ đó, nên số đo nói rất ít về chính tỉnh hoạt động.
 - Địa chỉ và điểm thôn cùng do người vẽ OpenStreetMap ghi, nên có thể khớp nhau hơn ngoài đời.
