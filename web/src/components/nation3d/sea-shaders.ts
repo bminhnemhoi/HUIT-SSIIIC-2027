@@ -176,7 +176,7 @@ void main() {
     float lace = wave(q * 0.9 + broad.yz * 3.0).x * 0.55 + wave(q * 2.3 - broad.yz * 3.0).x * 0.45;
     float swing = sin(t * 0.62 + bank * 5.0);
     float edge = 7.0 + 4.0 * swing;
-    float wash = smoothstep(edge + 1.6, edge - 0.4, s.off) * (smoothstep(0.42, 0.72, lace) * 0.55 + smoothstep(2.6, 0.2, abs(s.off - edge)) * 0.75);
+    float wash = smoothstep(edge + 1.6, edge - 0.4, s.off) * smoothstep(-5.0, 2.0, s.off) * (smoothstep(0.42, 0.72, lace) * 0.55 + smoothstep(2.6, 0.2, abs(s.off - edge)) * 0.75);
     float run = s.off / 27.0 + t / 8.5 + bank;
     float crest = fract(run), id = floor(run);
     float patchy = smoothstep(0.42, 0.68, wave(q * 0.021 + id * 7.3).x);
