@@ -1,3 +1,4 @@
+import hashlib
 import json
 from datetime import timedelta
 from pathlib import Path
@@ -9,6 +10,7 @@ from cuunan.domain.enums import Priority
 from cuunan.domain.state_machine import SYSTEM
 from cuunan.policy import PolicyViolationError
 from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
+from cuunan.replay.frozen import register_path
 from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
 from tests.test_p1_floor import p1_drops_without_human
@@ -275,6 +277,17 @@ def test_report_without_declared_role_counts_as_development_set(settings):
     assert report["warning"] == DEV_WARNING
 
 
+def _freeze_t1(data_dir) -> None:
+    """Ghi T1 vào sổ đóng băng của gốc repo giả: tập giữ riêng ngoài sổ thì bộ chấm từ chối (F04 T033)."""
+    register = register_path(data_dir)
+    register.parent.mkdir(exist_ok=True)
+    rows = [
+        f"| data/scenarios/T1/{f.name} | {hashlib.sha256(f.read_bytes().replace(b'\r\n', b'\n')).hexdigest()} | | | |"
+        for f in (data_dir / "scenarios" / "T1").iterdir()
+    ]
+    register.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
 def test_reviewed_held_out_report_has_no_warning_and_partial_states_are_named(settings):
     _write_scenario(settings.data_dir)
     meta = settings.data_dir / "scenarios" / "T1" / "scenario.json"
@@ -300,6 +313,7 @@ def test_reviewed_held_out_report_has_no_warning_and_partial_states_are_named(se
             ),
             encoding="utf-8",
         )
+        _freeze_t1(settings.data_dir)
         report = evaluate(center, load_scenario(settings.data_dir, "T1"))
         assert report["warning"] == warning, (role, review)
         assert report["dataset_role"] in {"phat_trien", "hieu_chuan", "giu_rieng"}
