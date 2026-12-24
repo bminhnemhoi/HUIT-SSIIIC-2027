@@ -144,7 +144,13 @@ def test_the_clock_starts_at_the_first_message_of_the_incident(center, clock, op
     assert split.message_incident == center.store.msg_to_incident
     assert split.cases[new].messages == [d.msg_id]
     assert split.cases[new].owner is None  # sự vụ tách ra chưa ai nhận
-    assert split.joined_by[d.msg_id].action == "SPLIT"
+    pair = frozenset((d.msg_id, e.msg_id))
+    assert after_merge.pair_changed_by[pair].action == "MANUAL_MERGE"
+    assert split.pair_changed_by[pair].action == "SPLIT"
+    assert split.absorbed_into == {d.incident_id: e.incident_id}
+    assert {i: c.state for i, c in split.cases.items()} == {
+        i: center.incident(i).state.value for i in split.cases
+    }
 
 
 def test_summary_counts_unowned_and_uses_hand_computed_quantiles(center, clock, operator):

@@ -72,6 +72,7 @@ class Case:
     incident_id: str
     messages: list[str] = field(default_factory=list)
     level: str | None = None  # mức ở cuối nhật ký
+    state: str | None = None  # trạng thái ở cuối nhật ký
     owner: Ownership | None = None
     level_at_owner: str | None = None  # mức ngay sau thao tác nhận trách nhiệm
     first: Row | None = None  # ``MSG:RECEIVED`` dùng làm mốc đầu; ``None`` khi sự vụ không xuất phát từ tin
@@ -90,7 +91,9 @@ class LedgerCases:
     cases: dict[str, Case]  # sự vụ có tin ở cuối nhật ký, theo thứ tự xuất hiện
     message_incident: dict[str, str]  # mã tin → sự vụ ở cuối nhật ký
     received: dict[str, Row]  # mã tin → bản ghi ``MSG:RECEIVED``
-    joined_by: dict[str, Row]  # mã tin → bản ghi cuối cùng đặt tin vào sự vụ hiện tại
+    # Cặp tin → bản ghi gần nhất đặt chúng chung (``MERGE``, ``MANUAL_MERGE``) hoặc tách chúng ra (``SPLIT``)
+    pair_changed_by: dict[frozenset[str], Row]
+    absorbed_into: dict[str, str]  # sự vụ bị gộp tay → sự vụ giữ lại
     unlinked: list[str]  # tin nhận rồi mà nhật ký không cho biết thuộc sự vụ nào
 
 
@@ -161,20 +164,25 @@ def _gaps(rows: Sequence[Row]) -> list[tuple[int, int, str]]:
 def read_cases(rows: Sequence[Row]) -> LedgerCases:
     """Dựng lại từng sự vụ từ nhật ký: tin nào thuộc về nó, mức nào, ai nhận đầu tiên và lúc nào."""
     received: dict[str, Row] = {}
-    joined: dict[str, Row] = {}
     where: dict[str, str] = {}
     cases: dict[str, Case] = {}
+    pairs: dict[frozenset[str], Row] = {}
+    absorbed: dict[str, str] = {}
 
     def case(iid: str) -> Case:
         return cases.setdefault(iid, Case(iid))
 
-    def put(msg_id: str, iid: str, by: Row) -> None:
-        if msg_id not in received:  # yêu cầu kiểm tra hộ: không xuất phát từ tin nào
-            return
-        if (old := where.get(msg_id)) is not None:
-            cases[old].messages.remove(msg_id)
-        where[msg_id], joined[msg_id] = iid, by
-        case(iid).messages.append(msg_id)
+    def put(msg_ids: Iterable[str], iid: str, by: Row, *, apart_from: str | None = None) -> None:
+        """Chuyển các tin sang ``iid``. Tin trong cùng một lần chuyển vốn đã chung sự vụ, nên cặp của chúng không đổi."""
+        moved = [m for m in msg_ids if m in received]  # yêu cầu kiểm tra hộ không xuất phát từ tin nào
+        target = case(iid)
+        others = [m for m in cases[apart_from].messages if m not in moved] if apart_from else target.messages
+        pairs.update({frozenset((m, o)): by for m in moved for o in others})
+        for m in moved:
+            if (old := where.get(m)) is not None:
+                cases[old].messages.remove(m)
+            where[m] = iid
+            target.messages.append(m)
 
     extracted: str | None = None  # tin của bản ghi EXTRACT đứng ngay trước
     for r in rows:
@@ -182,19 +190,21 @@ def read_cases(rows: Sequence[Row]) -> LedgerCases:
         if r.action == "MSG:RECEIVED":
             received[str(p["msg_id"])] = r
         elif r.action == "MERGE" and iid:
-            put(str(p["msg_id"]), iid, r)
-        elif r.action == "SPLIT":
-            put(str(p["report_id"]), str(p["new_incident_id"]), r)
+            put([str(p["msg_id"])], iid, r)
+        elif r.action == "SPLIT" and iid:
+            put([str(p["report_id"])], str(p["new_incident_id"]), r, apart_from=iid)
         elif r.action == "MANUAL_MERGE" and iid:
-            for msg_id in p["moved_report_ids"]:
-                put(str(msg_id), iid, r)
+            put([str(m) for m in p["moved_report_ids"]], iid, r)
+            absorbed[str(p["absorbed_incident_id"])] = iid
         elif r.action == "STATE:RECEIVED->NORMALISED" and iid and extracted is not None:
-            put(extracted, iid, r)
+            put([extracted], iid, r)
         if iid:
             c = case(iid)
             level = {"TRIAGE": "category", "PRIORITY_OVERRIDE": "to", "BLIND_REVEAL": "final"}.get(r.action)
             if level is not None:
                 c.level = str(p[level])
+            if r.action.startswith("STATE:"):
+                c.state = r.action.partition("->")[2]
             if c.owner is None and (kind := ownership_kind(r)) is not None:
                 c.owner, c.level_at_owner = Ownership(kind, r), c.level
                 c.first = min((received[m] for m in c.messages), key=lambda x: (x.at, x.seq), default=None)
@@ -214,7 +224,8 @@ def read_cases(rows: Sequence[Row]) -> LedgerCases:
         cases={i: c for i, c in cases.items() if c.messages},
         message_incident=where,
         received=received,
-        joined_by=joined,
+        pair_changed_by=pairs,
+        absorbed_into=absorbed,
         unlinked=[m for m in received if m not in where],
     )
 

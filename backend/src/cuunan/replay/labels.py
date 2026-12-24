@@ -28,25 +28,20 @@ vận hành"): vai người đánh giá nội bộ chưa có trong bảng quyề
 from __future__ import annotations
 
 import json
-import logging
 import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Literal
 
-from cuunan.domain.enums import ActorKind
 from cuunan.domain.models import DecisionLogEntry, Strict
+from cuunan.drills.corrections import CorrectionKind, human_corrections
 from cuunan.ledger.redact import redact_free_text
 from cuunan.nlp.normalize import LANDLINE, PHONE
-
-log = logging.getLogger(__name__)
 
 LABEL_STATUS = "NHAN_VAN_HANH_CHUA_RA"
 LABEL_STATUS_VI = "nhãn vận hành, chưa rà"
 UNKNOWN_ACTOR_ID = "khong-ro-danh-tinh"
 _ACTOR_ID = re.compile(r"[\w.:-]{1,64}")
-
-Kind = Literal["DOI_MUC", "BAC_BO", "SUA_TRUONG", "TACH", "GOP"]
 
 
 class OperatingLabelsRejectedError(ValueError):
@@ -54,7 +49,7 @@ class OperatingLabelsRejectedError(ValueError):
 
 
 class OverrideLabel(Strict):
-    kind: Kind
+    kind: CorrectionKind
     incident_id: str | None
     ledger_seq: int
     field: str | None = None  # chỉ ``SUA_TRUONG``: trường được sửa
@@ -82,43 +77,18 @@ def _actor(actor_id: str) -> str:
     return UNKNOWN_ACTOR_ID
 
 
-def _fields(e: DecisionLogEntry) -> tuple[Kind, str | None, Any, Any] | None:
-    """(kind, field, giá trị máy, giá trị người) của một bản ghi; ``None`` nếu không phải nhãn hay thiếu trường."""
-    p = e.payload
-    try:
-        if e.action == "PRIORITY_OVERRIDE":
-            if p["from"] == p["to"]:  # duyệt mà giữ nguyên mức: người nhận quyết định, không phải lần sửa
-                return None
-            return "DOI_MUC", None, p["from"], p["to"]
-        if e.action == "STATE:REVIEW->REJECTED":
-            return "BAC_BO", None, "REVIEW", "REJECTED"
-        if e.action == "EDIT_FIELDS":
-            if p.get("confirmed"):  # F20: người trực đọc lại và thấy đúng, không phải lần sửa
-                return None
-            return "SUA_TRUONG", str(p["field"]), p["from"], p["to"]
-        if e.action == "SPLIT":
-            return "TACH", None, e.incident_id, p["report_id"]
-        if e.action == "MANUAL_MERGE":
-            return "GOP", None, p["absorbed_incident_id"], e.incident_id
-    except KeyError:
-        log.warning("bản ghi %s (seq %d) thiếu trường, bỏ qua khi xuất nhãn", e.action, e.seq)
-    return None
-
-
 def export_override_labels(entries: Iterable[DecisionLogEntry]) -> list[OverrideLabel]:
     """Nhãn vận hành từ các bản ghi của người, theo thứ tự nhật ký; bản ghi của hệ thống hay thiếu trường bị bỏ qua."""
     entries = list(entries)
-    absorbed = {e.payload.get("absorbed_incident_id") for e in entries if e.action == "MANUAL_MERGE"}
+    corrections = {e.seq: c for e, c in human_corrections(entries)}
     labels: list[OverrideLabel] = []
     model_of: dict[str | None, str] = {}  # mô hình của lần máy xử lý gần nhất trên từng sự vụ
     for e in entries:
         if e.model_version:
             model_of[e.incident_id] = e.model_version
-        if e.actor_kind != ActorKind.HUMAN or (f := _fields(e)) is None:
+        if (found := corrections.get(e.seq)) is None:
             continue
-        kind, field, system, human = f
-        if kind == "BAC_BO" and e.incident_id in absorbed:
-            continue
+        kind, field, system, human = found
         reason = e.payload.get("reason")
         labels.append(
             OverrideLabel(
