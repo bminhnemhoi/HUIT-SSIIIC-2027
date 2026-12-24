@@ -1,7 +1,10 @@
 """Vá mây trên ảnh nền bằng Sentinel-2 L2A không mây: out/anh-va.pmtiles.
 
 Thứ tự (chạy lại được, khung nào xong thì bỏ qua):
-  python va_may.py khung <điểm.json>     # điểm [[kinh độ, vĩ độ], ...] có mây -> src/anh-va/khung.json, lưới điểm ảnh z14
+  python va_may.py luoi                  # lưới khung z12 phủ mọi xã -> src/anh-va/quet.json
+  node web/scripts/chup-anh-nen.mjs src/anh-va/quet.json <thư mục quét> --muc=12
+  python va_may.py tim <thư mục quét>    # chỗ trắng như mây trong ranh các xã -> thêm khung z14 vào src/anh-va/khung.json
+  python va_may.py khung <điểm.json>     # hoặc thêm khung từ danh sách điểm [[kinh độ, vĩ độ], ...] tự chọn
   python va_may.py ghep [số luồng]       # trung vị các cảnh ít mây nhất của từng khung -> src/anh-va/s2/<khung>.npy
   node web/scripts/chup-anh-nen.mjs <thư mục ảnh nền>   # ảnh nền nhìn thẳng xuống, chỉ để tìm mây và khớp màu; dùng xong thì xóa
   python va_may.py dong <thư mục ảnh nền> [thư mục xem thử] # tìm mây, khớp màu, đóng ô
@@ -14,7 +17,7 @@ import io
 import json
 import sys
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -23,6 +26,9 @@ from common import HALF, OUT, SRC, TileStore, lonlat, merc
 
 DIR = SRC / "anh-va"
 Z = 14
+SCAN_Z = 12
+# Chỉ vá khung có tổng diện tích mây từ mức này (m²); lúc tìm thì cứ 40 điểm ảnh mây lấy một điểm.
+CLOUD_M2, EVERY = 2.5e6, 40
 RES = 2 * HALF / 2**Z / 256
 W, H = 1856, 1072
 STEP = (1728, 944)
@@ -46,24 +52,87 @@ def frames():
     return json.loads((DIR / "khung.json").read_text())
 
 
-def make_frames(points):
-    x, y = merc(*np.array(json.loads(Path(points).read_text(encoding="utf-8")), float)[:, :2].T)
-    px, py = (x + HALF) / RES, (HALF - y) / RES
-    cells = sorted({(int(a // STEP[0]), int(b // STEP[1])) for a, b in zip(px, py, strict=True)})
+def grid(px, py):
+    """Các khung (theo điểm ảnh) chứa những điểm này."""
+    return {
+        (int(a // STEP[0]), int(b // STEP[1])): {
+            "id": f"{int(a // STEP[0])}-{int(b // STEP[1])}",
+            "x": int(a // STEP[0]) * STEP[0] - (W - STEP[0]) // 2,
+            "y": int(b // STEP[1]) * STEP[1] - (H - STEP[1]) // 2,
+        }
+        for a, b in zip(px, py, strict=True)
+    }
+
+
+def write(name, cells):
     DIR.mkdir(parents=True, exist_ok=True)
-    (DIR / "khung.json").write_text(
-        json.dumps(
-            [
-                {
-                    "id": f"{i}-{j}",
-                    "x": i * STEP[0] - (W - STEP[0]) // 2,
-                    "y": j * STEP[1] - (H - STEP[1]) // 2,
-                }
-                for i, j in cells
-            ]
-        )
-    )
+    tmp = DIR / f"{name}.tmp"
+    tmp.write_text(json.dumps(sorted(cells, key=lambda f: f["id"])))
+    tmp.replace(DIR / name)
     print(len(cells), "khung")
+
+
+def add_frames(lon, lat, least=1):
+    """Thêm các khung chứa ít nhất `least` điểm trong danh sách."""
+    x, y = merc(np.asarray(lon, float), np.asarray(lat, float))
+    px, py = (x + HALF) / RES, (HALF - y) / RES
+    count = Counter(zip((px // STEP[0]).astype(int), (py // STEP[1]).astype(int), strict=True))
+    have = {f["id"]: f for f in frames()} if (DIR / "khung.json").exists() else {}
+    new = {f["id"]: f for cell, f in grid(px, py).items() if count[cell] >= least}
+    write("khung.json", (have | new).values())
+
+
+def make_frames(points):
+    add_frames(*np.array(json.loads(Path(points).read_text(encoding="utf-8")), float)[:, :2].T)
+
+
+def commune_boxes():
+    return np.array([c["bbox"] for c in json.loads((OUT / "communes.json").read_text("utf-8"))["communes"]])
+
+
+def scan_grid():
+    res = 2 * HALF / 2**SCAN_Z / 256
+    spots = []
+    for w, s, e, n in commune_boxes():
+        lon, lat = np.meshgrid(np.linspace(w, e, 9), np.linspace(s, n, 9))
+        spots.append(np.stack(merc(lon.ravel(), lat.ravel())))
+    x, y = np.concatenate(spots, 1)
+    write("quet.json", grid((x + HALF) / res, (HALF - y) / res).values())
+
+
+def find_clouds(folder):
+    from PIL import Image
+    from scipy import ndimage as nd
+
+    res = 2 * HALF / 2**SCAN_Z / 256
+    boxes = commune_boxes()
+    found = []
+    for f in json.loads((DIR / "quet.json").read_text()):
+        shot = Path(folder) / f"{f['id']}.png"
+        if not shot.exists():
+            print("thiếu", f["id"])
+            continue
+        a = np.asarray(Image.open(shot).convert("RGB"), np.float32) / 255
+        top = a.max(2)
+        # Mây: sáng, nhạt màu, mềm mép và rộng từ khoảng 0,1 km²; mái nhà xưởng cũng lọt nhưng bước `dong` sẽ loại.
+        white = nd.binary_opening((a @ LUM > 0.66) & (top - a.min(2) < 0.14 * top), iterations=2)
+        lab = nd.label(white)[0]
+        if lab.any():
+            size = np.bincount(lab.ravel())
+            for k, at in enumerate(nd.find_objects(lab), 1):
+                if size[k] < 70:
+                    continue
+                ys, xs = np.nonzero(lab[at] == k)
+                pick = slice(None, None, EVERY)
+                found += zip(xs[pick] + at[1].start + f["x"], ys[pick] + at[0].start + f["y"], strict=True)
+    px, py = np.array(found, float).T
+    lon, lat = lonlat(px * res - HALF, HALF - py * res)
+    # Bỏ chỗ ngoài ranh các xã: biển và nước bạn.
+    keep = [
+        ((boxes[:, 0] < a) & (boxes[:, 2] > a) & (boxes[:, 1] < b) & (boxes[:, 3] > b)).any()
+        for a, b in zip(lon, lat, strict=True)
+    ]
+    add_frames(np.asarray(lon)[keep], np.asarray(lat)[keep], CLOUD_M2 / EVERY / (res * 0.95) ** 2)
 
 
 def bounds(f):
@@ -357,7 +426,11 @@ def pack(folder, look=None):
 
 if __name__ == "__main__":
     step, *rest = sys.argv[1:]
-    if step == "khung":
+    if step == "luoi":
+        scan_grid()
+    elif step == "tim":
+        find_clouds(rest[0])
+    elif step == "khung":
         make_frames(rest[0])
     elif step == "ghep":
         compose_all(int(rest[0]) if rest else 3)

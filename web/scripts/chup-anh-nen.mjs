@@ -1,6 +1,6 @@
 /**
- * Chụp ảnh nền nhìn thẳng từ trên xuống, đúng lưới điểm ảnh z14, để data/tools/vn3d/va_may.py tìm mây và khớp màu.
- *   node scripts/chup-anh-nen.mjs <khung.json> <thư mục ra> [--giay=60] [--luong=0/3] [--goc=http://localhost:3103]
+ * Chụp ảnh nền nhìn thẳng từ trên xuống, đúng lưới điểm ảnh z14 (hoặc --muc=12 khi quét tìm mây), để data/tools/vn3d/va_may.py tìm mây và khớp màu.
+ *   node scripts/chup-anh-nen.mjs <khung.json> <thư mục ra> [--muc=14] [--giay=60] [--luong=0/3] [--goc=http://localhost:3103]
  * Ảnh chỉ để tính toán tại chỗ: xong bước đóng ô thì xóa, không đưa vào sản phẩm. Máy chủ web phải bật NEXT_PUBLIC_E2E=1.
  */
 import { chromium } from "@playwright/test";
@@ -13,7 +13,8 @@ const opt = Object.fromEntries(rest.map((a) => a.replace(/^--/, "").split("=")))
 const [part, parts] = (opt.luong ?? "0/1").split("/").map(Number);
 const limit = Number(opt.giay ?? 60) * 1000;
 const [W, H] = [1856, 1072];
-const WORLD = 256 * 2 ** 14;
+const Z = Number(opt.muc ?? 14);
+const WORLD = 256 * 2 ** Z;
 mkdirSync(out, { recursive: true });
 const todo = JSON.parse(readFileSync(list, "utf8")).filter((f, i) => i % parts === part && !existsSync(join(out, `${f.id}.png`)));
 
@@ -50,9 +51,11 @@ try {
       const lng = ((f.x + W / 2) / WORLD) * 360 - 180;
       const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (f.y + H / 2)) / WORLD))) * 180) / Math.PI;
       const ok = await page.evaluate(
-        async ({ lng, lat }) => {
+        async ({ lng, lat, zoom }) => {
           const { map } = window.__kairosVN;
-          map.jumpTo({ center: [lng, lat], zoom: 13, pitch: 0, bearing: 0, padding: { top: 0, left: 0, right: 0, bottom: 0 } });
+          // Lớp điểm cứu hộ thêm vào sau khi mở trang, nên mỗi khung đều ẩn lại.
+          for (const l of map.getStyle().layers) if (l.id !== "anh") map.setLayoutProperty(l.id, "visibility", "none");
+          map.jumpTo({ center: [lng, lat], zoom, pitch: 0, bearing: 0, padding: { top: 0, left: 0, right: 0, bottom: 0 } });
           let calm = 0;
           for (let i = 0; i < 60 && calm < 3; i++) {
             await new Promise((r) => setTimeout(r, 200));
@@ -60,7 +63,7 @@ try {
           }
           return calm >= 3;
         },
-        { lng, lat },
+        { lng, lat, zoom: Z - 1 },
       );
       if (!ok) {
         console.log(`${f.id} chưa tải đủ, bỏ qua lượt này`);
