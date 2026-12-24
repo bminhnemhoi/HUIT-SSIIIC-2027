@@ -37,6 +37,11 @@
   owner: F20
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: image.yaml
+  role: phat-trien
+  owner: F21
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; cần mô hình đọc ảnh cục bộ"
 - file: chen-lenh.yaml
   role: giu-rieng
   owner: F18

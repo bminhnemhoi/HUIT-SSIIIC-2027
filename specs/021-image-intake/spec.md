@@ -477,7 +477,7 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 | AC-F21-01 | Đạt | `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | — |
 | AC-F21-02 | Đạt | `backend/tests/test_image_checks.py::test_repost_older_than_24h_flagged_and_kept_in_queue` | — |
 | AC-F21-03 | Một phần | `backend/tests/test_image_offline.py::test_image_described_by_local_model_with_network_blocked` (cập nhật 24/12: chặn mọi mạng ngoài máy, ảnh vẫn được mô tả; mô hình trong kiểm thử là máy chủ giả ở 127.0.0.1) | T003: chạy và đo với mô hình đọc ảnh thật |
-| AC-F21-04 | Một phần | `backend/tests/test_image_intake.py::test_unaccented_text_with_image_same_triage_as_text_only`, `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | T016 |
+| AC-F21-04 | Một phần | `backend/tests/test_image_intake.py::test_unaccented_text_with_image_same_triage_as_text_only`, `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | T016: chạy `eval/cases/image.yaml` với mô hình đọc ảnh thật, sau khi có ảnh của T005 |
 | AC-F21-05 | Đạt | `backend/tests/test_image_intake.py::test_image_never_changes_priority_or_state` (cập nhật 24/12) | — |
 | AC-F21-06 | Đạt | `backend/tests/test_image_intake.py::test_invalid_observation_retried_twice_then_needs_review`, `backend/tests/test_image_intake.py::test_raw_broken_json_three_times_records_no_observation` (cập nhật 24/12) | — |
 | AC-F21-07 | Một phần | Máy chủ đã đủ: `backend/tests/test_image_intake.py::test_life_signal_only_in_image_flags_top_of_review` (cập nhật 24/12: bàn trực chưa hiện cờ ảnh) | T033 |
