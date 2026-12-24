@@ -86,6 +86,15 @@ def test_phone_formats_the_old_pattern_missed_are_blocked(raw):
     assert evaluate(_a(f"Nhà bà Lan kẹt trên mái, gọi {raw} nhé")).verdict == Verdict.CHAN
 
 
+@pytest.mark.parametrize("text", ["sdt 900000123", "lien lac 900 000 123 nhe", "may minh day 90.000.0123"])
+def test_phone_without_its_leading_zero_is_blocked(text):
+    assert evaluate(_a(text)).reason_code == "CLOUD_PII_UNMASKED"
+
+
+def test_an_amount_of_money_is_not_a_phone():
+    assert evaluate(_a("thiệt hại 900 000 000 đồng, 500 bao gạo")).verdict == Verdict.CHO_PHEP
+
+
 def test_coordinates_are_not_phones():
     assert evaluate(_a("kẹt trên mái 12.8896, 109.2570 và 12,8896; 109,2570")).verdict == Verdict.CHO_PHEP
 

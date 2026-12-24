@@ -329,6 +329,42 @@ def test_coordinates_plus_codes_and_quantities_are_not_phones(sample):
     assert refs == []
 
 
+# --- Bốn cách viết số mà cổng tiếp nhận từng bỏ qua: số thật nằm lại trong bản lưu và bàn trực không có số để gọi lại.
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("sdt 900000123, cuu voi", "sdt [SĐT], cuu voi"),  # quên số 0 đầu
+        ("SĐT: 900 000 123", "SĐT: [SĐT]"),
+        ("gọi số 900.000.123 nhé", "gọi số [SĐT] nhé"),
+        ("so cua em la 900000123", "so cua em la [SĐT]"),
+        ("goi 0900_000_123 nhe", "goi [SĐT] nhe"),
+        ("gọi ０９０００００１２３ nhé", "gọi [SĐT] nhé"),  # chữ số toàn khổ
+        ("gọi không chín không không không không không một hai ba nhé", "gọi [SĐT] nhé"),
+        ("goi khong chin khong khong khong khong khong mot hai ba nhe", "goi [SĐT] nhe"),
+    ],
+)
+def test_phone_written_in_less_usual_ways_is_masked_and_kept_for_calling_back(text, masked):
+    vault = PiiVault()
+    out, refs = redact_phones(text, vault)
+    assert out == masked
+    assert [vault.reveal(r) for r in refs] == ["0900000123"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nhà số 9, 12 người, 3 trẻ em",
+        "thiệt hại 900000123 đồng",  # không có chữ báo số điện thoại
+        "tọa độ 12.889600123, 109.257000123",
+        "ở số 35, ngày 19/11/2025 21:00",
+        "sau ba bốn năm nữa, hai ba người kẹt",
+        "số nhà 123456789",
+    ],
+)
+def test_other_numbers_are_not_taken_for_phones(text):
+    assert redact_phones(text, PiiVault()) == (text, [])
+
+
 # --- F06 T017 (AC-F06-13): che tên người chỉ trong bản gửi ra ngoài, giữ cụm thân tộc, gọi 2 lần như nhau.
 def test_names_masked_only_in_external_payload():
     from cuunan.nlp.normalize import mask_for_external

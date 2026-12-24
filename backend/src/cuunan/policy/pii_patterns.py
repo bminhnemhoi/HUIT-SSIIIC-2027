@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from itertools import pairwise
 
-from cuunan.nlp.normalize import LANDLINE, PHONE, fold, strip_invisible
+from cuunan.nlp.normalize import LANDLINE, NINE_DIGITS, PHONE, ascii_digits, fold, strip_invisible
 
 __all__ = [
     "EMAIL",
@@ -91,7 +91,8 @@ _DIGIT_RUN = re.compile(r"(?<![\w.])\(?(?:\+|00)?(?:84|0)(?:(?:[^\w\n]|_){0,3}\d
 _SPOKEN_RUN = re.compile(
     r"\b(?:khong|0|tam\W{1,3}bon)(?:\W{1,3}(?:\d|khong|mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin)\b){8}"
 )
-_OTHER_DIGIT = re.compile(r"[^\D0-9]")  # chữ số ngoài 0-9: toàn khổ "０９", Ả Rập "٠٩"
+# Chín chữ số của một số di động thiếu số 0 đầu ("900000123"), không cần chữ báo số điện thoại; số tiền thì không tính
+_NINE_RUN = re.compile(rf"(?<![\w.,]){NINE_DIGITS}", re.IGNORECASE)
 
 
 # Mã do ``domain.models.new_id`` sinh và có mặt trong lời nhắc gửi mô hình: tiền tố, một gạch nối, đúng 10 chữ số hệ 16.
@@ -115,8 +116,8 @@ def has_phone_or_email(text: str) -> bool:
     # Thay mã bằng một chữ cái, không xóa trắng: "ev-0305723291@example.com" vẫn còn dáng email. Làm trước khi bỏ ký tự
     # vô hình: mã bị chèn ký tự lạ không phải mã máy sinh.
     plain = strip_invisible(_SYSTEM_ID.sub("x", text))
-    plain = _OTHER_DIGIT.sub(lambda m: str(int(m.group())), plain)
-    return any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, EMAIL)) or bool(
+    plain = ascii_digits(plain)
+    return any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, _NINE_RUN, EMAIL)) or bool(
         _SPOKEN_RUN.search(fold(plain))
     )
 
