@@ -60,3 +60,23 @@ def test_two_communes_with_no_clue_say_so(center):
 def test_one_commune_has_no_two_commune_note(center, text):
     loc = _place(center, text)
     assert "gọi lại để hỏi chỗ cần cứu" not in (loc.doubt_vi or "")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Xã Hòa Phú an toàn rồi, xã Hòa Thịnh còn 2 người kẹt trên mái",
+        "Xã Hòa Phú nước rút hết rồi, xã Hòa Thịnh thì còn ngập tới mái",
+        "Cả nhà em chạy từ xã Hòa Phú sang xã Hòa Thịnh rồi, giờ nước ngập ở đây luôn",
+    ],
+)
+def test_the_safe_or_left_commune_is_not_the_place_in_need(center, text):
+    r = center.ingest(text, Channel.WEB)
+    loc = center.incident(r.incident_id).location
+    assert loc.commune_name == "Xã Hòa Thịnh"
+    assert "gọi lại" in loc.doubt_vi
+
+
+def test_a_flooded_road_between_two_communes_picks_neither(center):
+    r = center.ingest("Đường từ xã Hòa Phú đến xã Hòa Thịnh ngập sâu, xe không qua được", Channel.WEB)
+    assert center.incident(r.incident_id).location.commune_name is None

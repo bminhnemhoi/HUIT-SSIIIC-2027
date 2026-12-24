@@ -11,11 +11,24 @@ import re
 from cuunan.geo.admin import AdminMatch, AdminResolver
 from cuunan.nlp.normalize import fold, normalize_for_match
 
-_CLAUSE = re.compile(r"[.,;:!?\n]+|\b(?:nhưng|nhung|còn|mà|trong khi)\b", re.IGNORECASE)
+# "xã A an toàn, còn xã B ..." mở vế khác; "xã B còn 2 người kẹt", "còn ngập" vẫn là vế đó
+_CLAUSE = re.compile(
+    r"[.,;:!?\n]+|\b(?:nhưng|nhung|còn(?!\s+(?:\d|người|một|hai|ba|bốn|mấy|kẹt|mắc|ngập|nước|đang))|mà|trong khi)\b",
+    re.IGNORECASE,
+)
 _NOT_A_PLACE = re.compile(r"\bnhà\s+văn\s+hóa\b|\bnhà\s+văn\s+hoá\b|\bnha van hoa\b", re.IGNORECASE)
 _DANGER = re.compile(
     r"\b(ket|mai|noc|ngap|nuoc|cuon|troi|sap|sat lo|cap cuu|bi thuong|co lap|mat lien lac|khong lien lac duoc|cuu voi|chet"
     r"|kho tho|liet|bat tinh|sap sinh|chuyen da|nguoi gia|con nho|em be)\b"
+)
+# Vế nói nơi đó đã yên thì không phải chỗ cần cứu, dù có nhắc tới nước
+_FINE = re.compile(
+    r"\b((?<!khong )(?<!chua )an toan|on roi|khong sao|kho rao|het ngap|(da )?rut (het|roi|can))\b"
+)
+# "chạy từ xã A sang xã B": người đang ở B. "Đường từ xã A đến xã B" là báo đường, không nói người ở đâu.
+_MOVED_TO = re.compile(
+    r"^(?!.*\b(duong|cau|tuyen|doan|quoc lo|tinh lo)\b)(?=.*\b(chay|chuyen|don|di tan|so tan|tranh|di cu)\b)"
+    r".*\btu( \w+){1,6} (sang|qua|den|toi|ve|len)( xa| phuong)?$"
 )
 _THEIR_HOME = re.compile(
     r"\b(nha|ho|gia dinh|ba me|bo me|ba ma|cha me|ong ba|ong|ba|me|ma|bo|cha|chi|anh|em gai|em trai|co|di|chu|bac|cau|mo)"
@@ -44,6 +57,10 @@ def _need(base: str, clauses: list[str]) -> int:
     if where is None:
         return 0
     clause, before = where
+    if _FINE.search(clause):
+        return -1
+    if _MOVED_TO.search(before):
+        return 2
     if _HELPERS.search(before):
         return -2
     danger = bool(_DANGER.search(clause.replace(base, " ")))
