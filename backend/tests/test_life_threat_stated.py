@@ -141,6 +141,15 @@ def test_one_person_out_of_danger_does_not_hide_another(text):
     assert decide(text).category == P1
 
 
+@pytest.mark.parametrize("text", ["Gà vịt nhà tôi chết đuối hết rồi", "con heo nha toi chet duoi het roi"])
+def test_drowned_animals_do_not_take_the_operators_time(text):
+    assert decide(text).category == P3
+
+
+def test_people_named_after_lost_animals_are_still_read():
+    assert decide("heo ga troi het nha em co nguoi chet roi").category in (P1, HUMAN)
+
+
 def test_a_conditional_with_lo_is_not_now():
     """Gõ không dấu thì "lo dap" còn là "lở đập" (sạt lở) nên chỉ kiểm bản có dấu."""
     assert decide("Lỡ đập vỡ thì tính mạng bị đe dọa").category != P1

@@ -126,7 +126,7 @@ _MENTION = re.compile(
     r"|song (noi|sot|duoc) (qua|toi|den)|nguy (lam|qua) roi|sap khong xong)\b"
 )
 _THING_DIED = re.compile(
-    rf"\b({_THING}|ca (trong|ngoai|duoi|nuoi|long|be))( (?!{_WHO}\b)\w+){{0,3}} (chet|mat mang)\b"
+    rf"\b({_THING}( {_THING})*( nha (em|toi|tui|minh|no|ho))?|ca (trong|ngoai|duoi|nuoi|long|be))( (?!{_WHO}\b)\w+){{0,3}} (chet|mat mang)\b"
     r"|\b(thuong|yeu|nho|ghet|me)( \w+){0,2} chet( (mat|di duoc))?\b|\bchet (chim|dam) trong (cong viec|deadline|no|bai)\b"
 )
 _NOBODY_DIED = re.compile(
