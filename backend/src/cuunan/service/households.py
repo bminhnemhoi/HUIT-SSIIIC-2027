@@ -81,12 +81,15 @@ _FLAG_LABELS = (
 )
 
 
+SEEDED = "ban-dau-"  # mã sự kiện của trạng thái ban đầu nạp từ kịch bản
+
+
 def load_registry_file(path: Path) -> tuple[list[Household], list[HouseholdStatus]]:
     """Đọc ``households.json`` của kịch bản: ``households`` và ``initial_status`` (tùy chọn). Dữ liệu sai thì ném lỗi."""
     raw: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     households = [Household.model_validate(h) for h in raw.get("households", [])]
     statuses = [
-        HouseholdStatus.model_validate({"event_id": f"ban-dau-{i:04d}", **s})
+        HouseholdStatus.model_validate({"event_id": f"{SEEDED}{i:04d}", **s})
         for i, s in enumerate(raw.get("initial_status", []), start=1)
     ]
     return households, statuses
@@ -431,14 +434,19 @@ class HouseholdService:
         """Ghi sự kiện "hết hạn" cho mỗi hộ có "ở lại, an toàn" đã tới hạn (R-08). Gọi từ ``CommandCenter.tick``.
 
         Sự kiện mang đúng thời điểm hết hạn, nguồn ``het_han``, người ghi ``he-thong``; hộ sang "mất liên lạc". Đọc
-        trạng thái thì hạn đã được áp từ trước, nên sự kiện này chỉ làm lịch sử và nhật ký đầy đủ, không đổi kết quả."""
+        trạng thái thì hạn đã được áp từ trước, nên sự kiện này chỉ làm lịch sử và nhật ký đầy đủ, không đổi kết quả.
+
+        Trạng thái ban đầu của kịch bản mang giờ kịch bản, nên chỉ ghi hết hạn khi kịch bản đã được phát. Ghi theo giờ máy
+        lúc bàn trực còn trống thì nhật ký có dòng muộn hơn giờ gốc, và trình phát từ chối phát (F04 AC-F04-11)."""
         with self._c.store.lock:
             now = now or self._c.now()
             written: list[HouseholdStatus] = []
+            played = self._c.data_scenario is not None
             for hid in sorted(self._households):
                 latest = self._latest(hid)
                 if (
                     latest is not None
+                    and (played or not latest.event_id.startswith(SEEDED))
                     and latest.state == HouseholdState.O_LAI_AN_TOAN
                     and latest.expires_at is not None
                     and now >= latest.expires_at

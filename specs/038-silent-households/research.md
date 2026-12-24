@@ -102,6 +102,9 @@ biển. Script dời điểm của chúng tới chỗ gần nhất trên đất 
 ghi sự kiện "hết hạn" chuyển "ở lại, an toàn" sang "mất liên lạc". Hàm đọc trạng thái cũng áp hạn khi đọc, để kết quả đúng
 cả khi `tick` chưa chạy.
 
+**Sửa 25/12/2026**: trạng thái ban đầu của kịch bản mang giờ kịch bản, nên sự kiện hết hạn của chúng chỉ được ghi khi kịch bản đã phát.
+Trước đó, bàn trực vừa làm mới ghi 32 dòng hết hạn theo giờ máy sau khoảng 30 giây, và trình phát từ chối phát (AC-F04-11).
+
 ## Câu hỏi chờ người khác trả lời
 
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định nếu chưa có |

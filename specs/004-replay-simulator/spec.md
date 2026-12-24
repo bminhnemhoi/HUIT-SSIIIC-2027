@@ -137,7 +137,8 @@ chuỗi tin; thử bấm chồng, dừng rồi bấm lại, phát trên kho đã
 5. **AC-F04-11** — **Given** kho đã nhận tin của một lượt phát trước, hoặc nhật ký đã có bản ghi mang thời điểm muộn
    hơn giờ gốc của kịch bản (ví dụ một tin thử gửi qua form lúc 08:00 ngày 12/12/2026), **When** yêu cầu phát S1,
    **Then** hệ thống từ chối với lời hướng dẫn "Kho đã có dữ liệu, phát lại sẽ làm đồng hồ lùi. Khởi động lại máy
-   chủ để diễn tập sạch", kho tin và nhật ký không đổi.
+   chủ để diễn tập sạch", kho tin và nhật ký không đổi. Dòng sổ sách và dòng đăng nhập mang giờ máy thì không tính. Bàn trực vừa
+   làm mới, để trống bao lâu cũng phải phát được.
 
 ---
 
@@ -592,7 +593,7 @@ hạn mức), nên demo và lượt đo chạy OFFLINE (mục Hành vi theo ch�
 | AC-F04-08 | Đạt | `backend/tests/test_replay_runner.py::test_bad_message_is_logged_and_run_continues` (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-09 | Đạt | `backend/tests/test_api.py::test_second_replay_start_is_a_conflict` (409); `backend/src/cuunan/replay/runner.py:49-51`; `backend/src/cuunan/api/main.py:278-285` | — |
 | AC-F04-10 | Đạt | `backend/tests/test_replay_runner.py::test_stop_then_start_never_runs_two_threads`; `backend/tests/test_replay_runner.py::test_stop_answers_stopping_through_the_api` (cờ dừng riêng cho từng lượt, không bao giờ hai luồng) (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
-| AC-F04-11 | Một phần | Phần máy chủ xong: `backend/tests/test_replay_runner.py::test_start_refused_on_used_store_or_backward_clock` (từ chối khi kho đã có lượt cũ hoặc giờ gốc sớm hơn bản ghi mới nhất), `backend/tests/test_replay_runner.py::test_stop_answers_stopping_through_the_api` (lệnh dừng báo chưa dừng xong); còn màn Diễn tập hiện lời từ chối (đối chiếu 24/12/2026, Claude, Minh chưa rà) | T015 |
+| AC-F04-11 | Một phần | Phần máy chủ xong: `backend/tests/test_replay_runner.py::test_start_refused_on_used_store_or_backward_clock` (từ chối khi kho đã có lượt cũ hoặc giờ gốc sớm hơn bản ghi mới nhất), `backend/tests/test_replay_runner.py::test_stop_answers_stopping_through_the_api` (lệnh dừng báo chưa dừng xong), `backend/tests/test_replay_runner.py::test_a_desk_left_idle_after_the_reset_can_still_start_the_replay` (25/12: để trống 30 giây sau khi làm mới từng bị 409); còn màn Diễn tập hiện lời từ chối (đối chiếu 24/12/2026, Claude, Minh chưa rà) | T015 |
 | AC-F04-12 | Đạt | `backend/tests/test_replay.py::test_report_states_dataset_role_and_label_review`; `backend/tests/test_replay.py::test_report_without_declared_role_counts_as_development_set`; `backend/src/cuunan/replay/evaluate.py` `dataset_header` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-13 | Đạt | `backend/tests/test_scenario_files.py::test_s1_passes_scenario_checker`; `.github/workflows/ci.yml` có bước chạy bộ kiểm cho mọi thư mục trong `data/scenarios/` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-14 | Đạt | `backend/tests/test_replay.py::test_s1_replay_has_no_system_p1_downgrade` (đối chiếu 18/12/2026) | T017 |

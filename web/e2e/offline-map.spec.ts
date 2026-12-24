@@ -411,6 +411,7 @@ test("gom cum", async ({ page, request }) => {
     `gom cum — tổng ${total}; nhóm ${counts.clusters} mang ${counts.clustered} sự vụ; chấm lẻ ${counts.singles}; chưa có tọa độ ${noCoords}`,
   );
   expect(counts.clustered + counts.singles + noCoords).toBe(total);
+  expect(counts.clusters, "Nhìn trọn địa bàn mà không có dấu nhóm nào").toBeGreaterThan(0);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -491,8 +492,7 @@ test("vong bat dinh: chu thich", async ({ page, request }) => {
   // Điều kiện tiên quyết: ô thông tin mở đúng sự vụ và đã có một câu về vòng ước lượng.
   expect(text).toContain("ước lượng");
 
-  // T034 chưa làm: chú thích đang là "Vị trí ước lượng, sai số khoảng …, (vòng nét đứt)" (geo.ts:107-115),
-  // chưa nói vị trí ước lượng theo tâm xã như AC-F12-14.
+  // AC-F12-14: nói thẳng cách xác định vị trí, không chỉ nêu sai số.
   expect(text).toContain("vị trí ước lượng theo tâm xã");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -511,7 +511,7 @@ test("nhan tong hop: chu giai", async ({ page }) => {
   // Điều kiện tiên quyết: chú giải có mục vùng ngập.
   expect(text).toContain("Vùng ngập");
 
-  // Chú giải đang ghi "Vùng ngập (mô phỏng)", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
+  // AC-F12-16
   expect(text).toContain("dữ liệu tổng hợp");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
@@ -527,7 +527,7 @@ test("nhan tong hop: dong nguon ban do", async ({ page }) => {
   // Điều kiện tiên quyết: dòng ghi công đã có nguồn lớp ngập.
   expect(text).toContain("Ngập");
 
-  // Dòng ghi công đang là "Ngập: mô phỏng", chưa ghi "dữ liệu tổng hợp" (AC-F12-16).
+  // AC-F12-16
   expect(text).toContain("dữ liệu tổng hợp");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
