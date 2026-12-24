@@ -5,6 +5,9 @@ vùng ngập của S1. Mạng đường là lưới xê dịch ngẫu nhiên, kh
 
     cd backend && uv run python ../data/tools/build_routing_scenarios.py
 
+Bộ thứ hai (``ARRIVAL``, F14, ``specs/014-dispatch-proposal/research.md`` quyết định 6) là 60 kịch bản rút ngẫu nhiên khác trên
+cùng mạng đường và cùng thư viện vùng chặn, để đo bộ giải mới một lần. Không đọc tệp này khi sửa bộ giải.
+
 Cùng hạt giống thì ra đúng từng byte. Chỉ dùng ``Random.random()``, hàm mà Python giữ nguyên dãy số giữa các phiên bản.
 """
 
@@ -22,9 +25,12 @@ from cuunan.geo.closures import containing, layer_from_flood_geojson
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK = ROOT / "eval" / "routing" / "mang-duong-tong-hop.json"
 SCENARIOS = ROOT / "eval" / "routing" / "kich-ban-duong-ngap.yaml"
+ARRIVAL = ROOT / "eval" / "routing" / "kich-ban-gio-toi.yaml"
 CLOSURES = ROOT / "data" / "reference" / "closures" / "vung-chan-tong-hop.geojson"
 SEED = 20261224
 N_RANDOM = 40
+ARRIVAL_SEED = 2026122402
+N_ARRIVAL = 60
 SIDE = 8  # lưới 8 x 8 nút
 LAT0, LON0, D_LAT, D_LON = 12.87, 109.08, 0.0225, 0.023  # khoảng 2,5 km mỗi ô
 JITTER = 0.005
@@ -329,7 +335,9 @@ def hand_made(n: dict[str, Point]) -> list[dict]:
     ]
 
 
-def random_scene(k: int, nodes: dict[str, Point], edges: list[tuple[str, str]], zones: list[dict]) -> dict:
+def random_scene(
+    k: int, nodes: dict[str, Point], edges: list[tuple[str, str]], zones: list[dict], letter: str = "R"
+) -> dict:
     library = [z for z in zones if z["properties"]["nhom"] == "thu-vien"]
     chosen = [z for z in library if rng.random() < P_CLOSURE] or [library[whole(0, len(library) - 1)]]
     layer = layer_from_flood_geojson(
@@ -368,7 +376,7 @@ def random_scene(k: int, nodes: dict[str, Point], edges: list[tuple[str, str]], 
             )
         )
     return {
-        "ma": f"R{k:02d}",
+        "ma": f"{letter}{k:02d}",
         "nhom": "rut-ngau-nhien",
         "ten": f"Rút ngẫu nhiên số {k}",
         "vung_chan": [z["properties"]["zone_id"] for z in chosen],
@@ -380,6 +388,12 @@ def random_scene(k: int, nodes: dict[str, Point], edges: list[tuple[str, str]], 
 HEADER = """\
 # Kịch bản đường ngập TỔNG HỢP để so sánh cách điều động (F23 T036). Tệp sinh tự động, không sửa tay:
 # data/tools/build_routing_scenarios.py. Thiết kế: specs/023-flood-aware-routing/research.md mục R13.
+# Không có người thật, đội thật hay đường thật. Tọa độ là (vĩ độ, kinh độ) trên mạng đường giả.
+"""
+
+ARRIVAL_HEADER = """\
+# Bộ kịch bản đường ngập TỔNG HỢP thứ hai, để đo bộ giải theo giờ tới nơi MỘT LẦN (F14, research.md quyết định 6).
+# KHÔNG đọc và không chỉnh bộ giải theo tệp này. Tệp sinh tự động, không sửa tay: data/tools/build_routing_scenarios.py.
 # Không có người thật, đội thật hay đường thật. Tọa độ là (vĩ độ, kinh độ) trên mạng đường giả.
 """
 
@@ -435,7 +449,13 @@ def main() -> None:
         "vung_chan": "../../data/reference/closures/vung-chan-tong-hop.geojson",
     }
     write(SCENARIOS, HEADER + as_yaml(head, scenes))
-    print(f"{len(nodes)} nút, {len(edges)} đoạn, {len(zones)} vùng chặn, {len(scenes)} kịch bản")
+    rng.seed(ARRIVAL_SEED)
+    fresh = [random_scene(k, nodes, edges, zones, "G") for k in range(1, N_ARRIVAL + 1)]
+    head |= {"phien_ban": "duong-ngap-2", "hat_giong": ARRIVAL_SEED}
+    write(ARRIVAL, ARRIVAL_HEADER + as_yaml(head, fresh))
+    print(
+        f"{len(nodes)} nút, {len(edges)} đoạn, {len(zones)} vùng chặn, {len(scenes)} + {len(fresh)} kịch bản"
+    )
 
 
 if __name__ == "__main__":

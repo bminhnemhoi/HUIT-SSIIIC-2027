@@ -245,15 +245,15 @@ def test_scenarios_catch_a_solver_that_sends_the_same_team_back(monkeypatch):
 
 def test_scenarios_catch_p2_taking_the_only_team(monkeypatch):
     """Bỏ thứ tự bậc của bộ giải: đội đi hai yêu cầu nhẹ ở gần, ca nguy kịch ở lại."""
-    from cuunan.dispatch import solver
+    from cuunan.dispatch import proposal
 
-    real = solver.plan_dispatch
+    real = proposal.plan_dispatch
 
     def light_first(incidents, teams, now, **kw):
         light = [i for i in incidents if i.triage.category.value != "P1"]
         return real(light or incidents, teams, now, **kw)
 
-    monkeypatch.setattr(center_module, "plan_dispatch", light_first)
+    monkeypatch.setattr(proposal, "plan_dispatch", light_first)
     run = e2e.run_once(SCENARIOS["hai-p2-khong-vuot-p1"])
     assert not run.passed
     assert run.first_failure == "dieu-dong"

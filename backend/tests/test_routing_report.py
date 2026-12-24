@@ -6,11 +6,15 @@ trên bộ kịch bản thật: số đo nằm ở ``eval/routing/BAO-CAO.md``, 
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import sys
+import time
 from pathlib import Path
 
 import pytest
 
+from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.flood import prefetch_routes
 from cuunan.dispatch.solver import SERVICE_S, _travel_s
 from cuunan.domain.enums import TeamMode
@@ -340,10 +344,32 @@ def test_scenarios_are_rebuilt_byte_for_byte(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("brs", ROOT / "data/tools/build_routing_scenarios.py")
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
-    names = {"NETWORK": build.NETWORK, "SCENARIOS": build.SCENARIOS, "CLOSURES": build.CLOSURES}
+    names = {n: getattr(build, n) for n in ("NETWORK", "SCENARIOS", "ARRIVAL", "CLOSURES")}
     for name, path in names.items():
         monkeypatch.setattr(build, name, tmp_path / path.name)
     build.main()
     for path in names.values():
         want = path.read_text(encoding="utf-8")
         assert (tmp_path / path.name).read_text(encoding="utf-8") == want, path.name
+
+
+def test_first_call_of_a_solver_is_not_counted_as_solving_time(tmp_path):
+    """``eval/arrival_compare.py``: bộ giải cũ luôn chạy trước, nên lần gọi đầu gánh cả việc nạp thư viện. Tính nó vào thời
+    gian giải thì "lâu nhất" của bộ giải cũ xấu đi mà không phải do cách giải."""
+    spec = importlib.util.spec_from_file_location("arrival_compare", ROOT / "eval" / "arrival_compare.py")
+    tool = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = tool
+    spec.loader.exec_module(tool)
+    path = _write(tmp_path, WRONG_BANK, ONE_TEAM_WANTED_TWICE)
+    suite = rc.load_suite(path)
+    calls = []
+
+    def loads_on_first_call(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(1.0)
+        return plan_dispatch(*args, **kwargs)
+
+    rows = tool.compare_all(suite, RoadGraphRouter.load(suite.network_path), None, loads_on_first_call)
+    assert [len(r.seconds["cu"]) for r in rows] == [tool.SOLVES] * 2
+    assert max(x for r in rows for x in r.seconds["cu"]) < 0.9

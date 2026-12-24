@@ -736,8 +736,10 @@ def render(
         "- Đường là lưới giả, xe đi mọi đoạn cùng một tốc độ. Đường thật có đường lớn, đường nhỏ và cầu hẹp.",
         "- Ca nô được coi là đi thẳng tới mọi nơi, kể cả chỗ khô, vì bộ giải đang tính như vậy. Điều này làm mọi cách chọn"
         " đội trông tốt hơn thực tế ở sự vụ giao cho ca nô.",
-        "- Xe tới mép nước chưa phải là tới người bị nạn, nên không tính là tới nơi. Bộ giải và luật đội gần nhất trên"
-        " tuyến tránh ngập vẫn coi thời gian tới mép như thời gian tới nơi khi chọn đội.",
+        "- Xe tới mép nước chưa phải là tới người bị nạn, nên không tính là tới nơi. Bộ giải ưu tiên đội tới tận nơi; luật"
+        " đội gần nhất trên tuyến tránh ngập (B) vẫn coi thời gian tới mép như thời gian tới nơi khi chọn đội.",
+        "- Bộ giải theo giờ tới nơi (24/12/2026) được làm trên chính bộ kịch bản `kich-ban-duong-ngap.yaml`, nên số của C và D"
+        " trên bộ này không phải bằng chứng độc lập. Số trên bộ kịch bản chưa xem ở `eval/routing/BAO-CAO-GIO-TOI.md`.",
         _repeat_note(results),
         "- Phép so chỉ xét một lần lập phương án. Ngoài đời, đội không tới được sẽ báo lại và người trực đề xuất lại.",
         "",

@@ -199,7 +199,7 @@ cần giao diện.
 **Vai trò người dùng**: người chỉ huy (`chi_huy`) đọc vì sao đội này đi sự vụ này
 
 Bên cạnh bảng lệnh có vài câu giải thích, chẳng hạn: "Đội ca nô số 1 được đề xuất cho sự vụ P1 ở thôn Mỹ
-Xuân vì gần nhất trong các đội có phương tiện đường thủy; hai sự vụ P2 chưa có đội vì chỉ còn một đội". Câu
+Xuân vì tới sớm nhất trong các đội có phương tiện đường thủy đang rảnh; hai sự vụ P2 chưa có đội vì chỉ còn một đội". Câu
 chữ do mô hình ngôn ngữ viết khi có, nhưng nó chỉ diễn giải: không đổi được lệnh nào.
 
 **Vì sao ưu tiên này**: giúp người chỉ huy duyệt nhanh và đúng hơn. Đây không phải điều kiện an toàn, nên ưu
@@ -256,8 +256,8 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **Không có vị trí dùng được** (`NEED_INFO`): không vào phương án. Cảnh báo P1 quá hạn (I4) vẫn chạy.
 - **Không đội nào sẵn sàng**: phương án không có lệnh; mọi sự vụ đủ điều kiện nằm trong danh sách chưa có đội
   với lý do "thiếu đội"; mỗi P1 sinh cảnh báo; luồng không dừng chờ duyệt vì không có gì để duyệt.
-- **Bộ giải lỗi hoặc quá thời gian**: dùng phương án dự phòng "đội gần nhất còn chỗ", giữ đúng thứ tự bậc (P1
-  trước P2), và nhãn ghi "phương án dự phòng".
+- **Bộ giải lỗi hoặc quá thời gian**: dùng phương án dự phòng, bắt đầu từ luật "đội gần nhất còn chỗ" rồi sửa theo cùng danh sách mục tiêu,
+  mỗi đội một việc, giữ đúng thứ tự bậc (P1 trước P2), và nhãn ghi "phương án dự phòng".
 - **Hai phương án chờ duyệt cùng lúc**: sự vụ đã ở `PROPOSED` không vào phương án thứ hai. GĐ0 chưa giữ chỗ đội
   giữa hai phương án, nên quy trình demo chỉ để một phương án chờ duyệt mỗi lúc. GĐ1 thêm việc giữ chỗ đội
   (AC-F14-13).
@@ -431,8 +431,9 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **SC-001**: Trong mọi ca kiểm thử thiếu đội, gồm ca có từ hai đến năm P2 nằm gần đội hơn, số P1 được giao
   bằng số P1 tối đa giao được khi chỉ xét riêng các P1; 0 ca P2 chiếm chỗ P1 [Mục tiêu].
 - **SC-002**: Phương án cho 10 sự vụ và 4 đội ra trong ≤ 10 giây; cho 200 sự vụ và 50 đội ra trong ≤ 10 giây ở
-  GĐ1 [Mục tiêu]. Đo ngày 24/12/2026: chưa đạt ở 200 sự vụ, 50 đội, trung vị 11,03 giây cho cả lệnh đề xuất, 22,59 giây khi
-  có P1 chờ người xem lại [Đã đo: `plan.md` mục "Số đo thời gian giải", T043].
+  GĐ1 [Mục tiêu]. Đo ngày 24/12/2026 trên máy phát triển, 200 sự vụ, 50 đội, 5 cảnh tổng hợp: cả lệnh đề xuất mất trung vị
+  4,15 giây, lâu nhất 5,77 giây; khi có P1 chờ người xem lại là 4,64 và 5,60 giây [Đã đo: `plan.md` mục "Số đo thời gian
+  giải"]. Chưa đo trên laptop demo.
 - **SC-003**: 0 lệnh giao đội được thực thi khi chưa có người vai trò `chi_huy` duyệt, qua toàn bộ kiểm thử và
   một lần phát lại kịch bản S1 có đề xuất [Mục tiêu].
 - **SC-004**: 0 lệnh được đề xuất cho sự vụ ngoài vùng hoạt động hoặc cách căn cứ đội quá 80 km [Mục tiêu].
@@ -524,7 +525,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12", "24/12" được đối chi�
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F14-01 | Đạt | `backend/tests/test_dispatch.py::test_ten_incidents_four_teams_p1_first_within_budget`; `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F14-01 | Đạt | `backend/tests/test_dispatch.py::test_ten_incidents_four_teams_p1_first_within_budget`; `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà); `backend/tests/test_dispatch_arrival.py::test_p1_orders_do_not_depend_on_p2` (cập nhật 24/12, Claude, Minh chưa rà) | — |
 | AC-F14-02 | Đạt | `backend/tests/test_dispatch_approval.py::test_blocked_approval_has_no_side_effect`; `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F14-03 | Một phần | `backend/tests/test_dispatch_edit.py::test_commander_swaps_team_then_approves` (cập nhật 23/12, Claude, Minh chưa rà) | T019: chưa có kiểm thử trình duyệt; màn đổi đội đã có mã (`web/src/components/console/team-swap.tsx`) |
 | AC-F14-04 | Một phần | `backend/tests/test_dispatch_area.py::test_p1_without_team_listed_with_reason`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nhìn trên bàn trực |

@@ -217,6 +217,11 @@ ngoài thực địa vẫn mang nhãn [Mục tiêu].
 - 24/12/2026: chạy lại lệnh thì danh sách ca chậm hơn lệch một dòng. Nguyên nhân: với cùng đầu vào, VROOM trả về một trong
   hai phương án có cùng tổng chi phí. Giải 25 lần thì thấy ở năm kịch bản (R14, R22, R25, R28, R34); đặt một luồng (`nb_threads=1`) vẫn bị. Báo cáo nay giải lại mười lần và nêu tên kịch
   bản bị đổi. Chưa sửa bộ giải; việc này thuộc F14.
+- 24/12/2026, sau các mục trên: bộ giải đổi sang mục tiêu theo giờ tới nơi và cho một phương án duy nhất (T044, F14 `research.md`
+  quyết định 6). `eval/routing/BAO-CAO.md` được sinh lại ở commit 7059b0ca với bộ giải mới; các số ở mục "Kết quả" ngay dưới là của
+  bộ giải cũ. Bộ giải mới được làm trên chính bộ kịch bản này, nên số mới của D trên bộ này không phải bằng chứng độc lập. So bộ
+  giải mới với bộ giải cũ trên 60 kịch bản chưa xem: `eval/routing/BAO-CAO-GIO-TOI.md`. Số chính D trừ A vẫn **chưa kết luận
+  được**: -77,8 phút (-112,0 tới 0,0).
 
 **Kết quả ngày 24/12/2026** (dữ liệu tổng hợp, máy phát triển, commit dd621f7f, lệnh
 `python -m cuunan.replay.routing_compare`; bảng đầy đủ ở `eval/routing/BAO-CAO.md`):
