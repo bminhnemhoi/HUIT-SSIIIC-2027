@@ -171,7 +171,7 @@ thì tài liệu phải có câu "chưa có cố vấn nghiệp vụ duyệt").
 |---|---|---|
 | Trình phát lại | Nhận dòng thời gian gộp: phần tử là tin hoặc `DrillInject` có hàm áp dụng; giữ thứ tự khi tạm dừng, chạy tiếp, tua | F04 |
 | Điểm phát lại | `/api/replay/*` chỉ gắn khi `run_mode == drill` từ GĐ2 | F04 |
-| Hàm TTO | Xuất hàm tính TTO và tập hành động "nhận trách nhiệm" thành API dùng chung (`cuunan.eval.tto` hoặc tương đương) | F24 |
+| Hàm TTO | Xuất hàm tính TTO và tập hành động "nhận trách nhiệm" thành API dùng chung (24/12/2026: `cuunan.drills.ownership`, `eval/tto.py` gọi lại) | F24 |
 | Nguồn kết quả | Giá trị mới `ResultSource.DRILL = "drill"`, validator chỉ cho khi `run_mode == drill`; giao diện hiện "kịch bản diễn tập" | F07 |
 | Phán đoán cùng hộ | Nguồn phán đoán thay được (`PairVerdictSource`), để phòng diễn tập lấy từ kịch bản | F09 |
 | Sổ đăng ký bộ nối | Thuộc tính `kind` ∈ {`real`, `simulator`, `recording`}; từ chối `real` khi `run_mode == drill` | F05 |

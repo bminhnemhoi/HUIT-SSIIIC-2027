@@ -5,10 +5,12 @@ from __future__ import annotations
 import csv
 import json
 import sys
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+
+from cuunan.domain.enums import Channel, Priority
+from cuunan.service import PlanDecision
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -21,8 +23,10 @@ from eval.human_baseline import (  # noqa: E402
     sample_requests,
 )
 from eval.tto import compute_tto, load_ledger_jsonl  # noqa: E402
+from eval.tto import main as tto_main  # noqa: E402
 
-VN_TZ = timezone(timedelta(hours=7))
+from tests.test_center_flow import MSG_A  # noqa: E402
+from tests.test_human_review import PHU_HIEP  # noqa: E402
 
 
 def test_shuffle_seed_reproducible(tmp_path):
@@ -122,98 +126,51 @@ def test_partial_sheet_counts_real_n(tmp_path):
     assert summary["seconds_median"] == pytest.approx(25.0)
 
 
-def test_tto_from_ledger(tmp_path):
-    """TTO từ tin đầu của sự vụ tới bản ghi người nhận trách nhiệm đầu tiên; sự vụ chưa ai nhận đếm riêng."""
-    t0 = datetime(2026, 12, 19, 10, 0, 0, tzinfo=VN_TZ)
-    entries = [
-        # Sự vụ INC-1 (P1): người trực duyệt sau 120 giây
-        {
-            "seq": 0,
-            "at": t0.isoformat(),
-            "actor_kind": "system",
-            "actor_id": "cong",
-            "action": "MSG:RECEIVED",
-            "incident_id": "INC-1",
-            "payload": {"msg_id": "M1"},
-        },
-        {
-            "seq": 1,
-            "at": (t0 + timedelta(seconds=5)).isoformat(),
-            "actor_kind": "system",
-            "actor_id": "triage",
-            "action": "TRIAGE",
-            "incident_id": "INC-1",
-            "payload": {"category": "P1"},
-        },
-        {
-            "seq": 2,
-            "at": (t0 + timedelta(seconds=120)).isoformat(),
-            "actor_kind": "human",
-            "actor_id": "truc-xa-1",
-            "action": "REVIEW",
-            "incident_id": "INC-1",
-            "payload": {"decision": "DUYET"},
-        },
-        # Sự vụ INC-2 (P1): đội nhận nhiệm vụ sau 240 giây
-        {
-            "seq": 3,
-            "at": t0.isoformat(),
-            "actor_kind": "system",
-            "actor_id": "cong",
-            "action": "MSG:RECEIVED",
-            "incident_id": "INC-2",
-            "payload": {"msg_id": "M2"},
-        },
-        {
-            "seq": 4,
-            "at": (t0 + timedelta(seconds=4)).isoformat(),
-            "actor_kind": "system",
-            "actor_id": "triage",
-            "action": "TRIAGE",
-            "incident_id": "INC-2",
-            "payload": {"category": "P1"},
-        },
-        {
-            "seq": 5,
-            "at": (t0 + timedelta(seconds=240)).isoformat(),
-            "actor_kind": "human",
-            "actor_id": "doi-1",
-            "action": "TEAM:UPDATE",
-            "incident_id": "INC-2",
-            "payload": {"status": "DANG_DI"},
-        },
-        # Sự vụ INC-3 (P2): chưa có người nhận trách nhiệm nào
-        {
-            "seq": 6,
-            "at": t0.isoformat(),
-            "actor_kind": "system",
-            "actor_id": "cong",
-            "action": "MSG:RECEIVED",
-            "incident_id": "INC-3",
-            "payload": {"msg_id": "M3"},
-        },
-        {
-            "seq": 7,
-            "at": (t0 + timedelta(seconds=6)).isoformat(),
-            "actor_kind": "system",
-            "actor_id": "triage",
-            "action": "TRIAGE",
-            "incident_id": "INC-3",
-            "payload": {"category": "P2"},
-        },
-    ]
-    ledger_path = tmp_path / "drill.jsonl"
+def test_tto_from_ledger(center, clock, operator, commander, team_lead, tmp_path):
+    """TTO từ nhật ký do LỆNH THẬT ghi ra và xuất đúng như ``GET /api/ledger/export`` (dòng đầu là tóm tắt).
+
+    Bản trước dựng tay các hành động ``REVIEW`` và ``TEAM:UPDATE`` mà sản phẩm không bao giờ ghi, nên duyệt phương án và
+    đội bấm Nhận không được tính mà kiểm thử vẫn xanh.
+    """
+    reviewed = center.ingest(PHU_HIEP, Channel.ZALO).incident_id
+    planned = center.ingest(MSG_A, Channel.ZALO).incident_id
+    waiting = center.ingest(
+        "nhà ở xã Hòa Phong huyện Tây Hòa Phú Yên, nước ngoài sân, cần nước uống", Channel.ZALO
+    ).incident_id
+    assert len({reviewed, planned, waiting}) == 3
+    clock.advance(seconds=120)
+    center.set_priority(reviewed, Priority.P1, "gọi lại: đúng như máy xếp", operator)
+    clock.advance(seconds=60)
+    plan = center.propose_dispatch(commander)
+    clock.advance(seconds=60)
+    assert planned in [a["incident_id"] for a in plan["assignments"]]
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[planned]), commander)
+    clock.advance(seconds=30)
+    center.team_update(center.incident(planned).assigned_team_id, planned, "nhan", team_lead)
+
+    summary, entries = center.export_ledger(commander)
+    ledger_path = tmp_path / "nhat-ky.jsonl"
     ledger_path.write_text(
-        "\n".join(json.dumps(e, ensure_ascii=False) for e in entries) + "\n", encoding="utf-8"
+        json.dumps(summary, ensure_ascii=False) + "\n" + "".join(e.model_dump_json() + "\n" for e in entries),
+        encoding="utf-8",
     )
 
-    loaded = load_ledger_jsonl(ledger_path)
-    report = compute_tto(loaded)
+    report = compute_tto(load_ledger_jsonl(ledger_path))
     assert report["owned_count"] == 2
     assert report["unowned_count"] == 1
-    assert report["unowned_incidents"] == ["INC-3"]
+    assert report["unowned_incidents"] == [waiting]
+    assert report["first_owner_by"] == {"duyet": 1, "duyet_phuong_an": 1, "doi_nhan": 0}
+    # 120 giây (duyệt) và 240 giây (duyệt phương án): trung vị 180, p90 = 120 + 0,9 × 120 = 228
     assert report["by_priority"]["P1"]["n"] == 2
     assert report["by_priority"]["P1"]["median_s"] == pytest.approx(180.0)
-    assert report["by_priority"]["P1"]["p90_s"] >= 180.0
-    assert report["by_priority"]["P2"]["n"] == 0
-    assert report["by_priority"]["P2"]["unowned"] == 1
+    assert report["by_priority"]["P1"]["p90_s"] == pytest.approx(228.0)
+    level = center.incident(waiting).triage.category.value
+    assert (report["by_priority"][level]["n"], report["by_priority"][level]["unowned"]) == (0, 1)
+    assert report["messages_without_incident"] == 0
+    assert report == compute_tto(
+        center.ledger.verified_snapshot()[: len(entries)]
+    )  # tệp và nhật ký đang chạy
+
+    out = tmp_path / "tto.json"
+    assert tto_main(["--ledger", str(ledger_path), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == json.loads(json.dumps(report))

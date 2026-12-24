@@ -95,3 +95,24 @@ phải bí danh, tọa độ có từ 5 chữ số thập phân trở lên. Gặ
 `registry.register(metric: DrillMetric)` khi nạp mô-đun của tính năng. `score` gọi `compute` của từng chỉ số trong khối bắt lỗi; ngoại lệ
 thành `NotComputable(reason=<tên ngoại lệ>: <thông điệp>)`. Tên chỉ số trùng thì đăng ký sau bị từ chối khi nạp. F35 đăng ký
 `f35.p1_first_assignment_s` (từ `t_first` tới bản ghi giao đội đầu tiên được duyệt, sự vụ nhãn P1; trung vị, n).
+
+## 10. Bản rút gọn ngày 24/12/2026 (Claude, Minh chưa rà)
+
+Báo cáo chạy được trước khi có phòng diễn tập riêng, trên nhật ký của một lượt phát lại. Những chỗ khác với các mục trên:
+
+- Mã: mốc và TTO ở `drills/ownership.py`, chỉ số và báo cáo ở `drills/report.py`, lần sửa của người ở `drills/corrections.py`.
+- Buổi là phần nhật ký từ `REPLAY:BAT_DAU` gần nhất. Chưa có học viên hay người huấn luyện nên không có mục 4, 5; người quyết và bên gây lỗi
+  gộp chỉ ghi vai, hoặc "hệ thống" và "người".
+- TTO có hai đơn vị. Giây kịch bản như mục 2; giây thật của người thao tác bằng giây kịch bản chia tốc độ phát, phần sau khi thôi phát tính
+  1 lần. Hai số không thay nhau được, nên bản in luôn ghi rõ đơn vị.
+- Ca có lần tạm dừng hay tua nằm giữa tin đầu và lúc nhận thì ghi "không tính được", đếm riêng, không vào trung vị.
+- Cột "hệ thống khi tin đến" lấy mức ngay sau tin đầu tiên mang nhãn P1 của sự vụ, từ ảnh chụp của trình phát lại; mất ảnh chụp thì ghi
+  "không tính được". Tin nhãn P1 đến sau khi đã có người nhận thì cột "sau quyết định của người" xét mức ở cuối buổi.
+- Tin không gắn hộ nào thì xét gộp theo mã sự vụ vàng.
+- `GET /api/drill/reports/latest` (JSON) và `/latest.md` lập báo cáo từ nhật ký mỗi lần mở, cần quyền `replay.control`. Báo cáo có mức trong
+  nhãn, tức là đáp án, nên trực ban xã và đội trưởng nhận 403. Đang phát, hoặc còn ca chỉ huy chưa chốt mức độc lập: 409. Chưa phát lần nào:
+  404. Kịch bản giữ riêng: 403 và nhật ký có `REPLAY:TU_CHOI`, lệnh `report`.
+- `cuunan-replay --report <tệp .md hoặc .json>` diễn tập với người thao tác do kịch bản máy bấm (`drills/scripted_operator.py`), trên kho tạm.
+  Mã người bắt đầu bằng `kich-ban-thao-tac`; báo cáo ghi "thời gian là dữ liệu đầu vào của kịch bản, không phải số đo trên người". Buổi có
+  cả thao tác của người thì ghi là lẫn lộn. Kịch bản giữ riêng bị từ chối trước khi đọc tin.
+- Các chỉ số của buổi dừng sớm tính cả thao tác làm sau khi dừng, tới lúc lập báo cáo.

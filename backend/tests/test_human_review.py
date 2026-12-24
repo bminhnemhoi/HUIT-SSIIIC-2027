@@ -911,6 +911,23 @@ def test_labels_ignore_system_and_incomplete_rows(center):
     assert export_override_labels(list(center.ledger)) == []
 
 
+def test_keeping_the_level_is_not_a_correction_label(center, operator):
+    """Duyệt mà giữ nguyên mức vẫn ghi ``PRIORITY_OVERRIDE`` (người nhận quyết định), nhưng không phải lần sửa: máy và
+    người cùng một mức thì không có gì để học, đếm vào chỉ làm phồng số lần sửa (F35, F37)."""
+    from cuunan.replay.labels import export_override_labels
+
+    kept = center.ingest(NOT_P1, Channel.ZALO, phone="0900000931")
+    level = center.incident(kept.incident_id).triage.category
+    center.set_priority(kept.incident_id, level, "gọi lại: đúng như máy xếp", operator)
+    (entry,) = [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+    assert entry.payload["from"] == entry.payload["to"] == level.value  # bản ghi vẫn có trong nhật ký
+    assert export_override_labels(center.ledger) == []
+
+    center.set_priority(kept.incident_id, Priority.P1, "gọi lại: nước lên nhanh", operator)
+    (label,) = export_override_labels(center.ledger)
+    assert (label.kind, label.system_value, label.human_value) == ("DOI_MUC", level.value, "P1")
+
+
 # --- F13 GĐ1 US6 (AC-F13-21..23): nút dừng toàn bộ tự động hóa. -----------------------------------------------------
 PHU_HIEP = (
     "cuu voi nuoc len toi noc roi, nha o thon Phu Hiep xa Hoa Thinh, co ba 85 tuoi liet. SDT 0900000321"

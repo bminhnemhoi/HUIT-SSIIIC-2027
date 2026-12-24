@@ -503,7 +503,7 @@ bộ nối ghi lại. Buổi diễn tập có vòng đời riêng (soạn → đ
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F35-01 | Chưa | Màn Diễn tập điều khiển phát lại trên chính bản đang chạy `web/src/app/(console)/dien-tap/page.tsx:1-8`, `web/src/components/console/replay-view.tsx:44-45`; trình phát tiêm thẳng vào bản đang chạy `backend/src/cuunan/replay/runner.py:82-92`; chưa có bộ nối kênh thật nào, tin ra chỉ vào hộp thư đi `backend/src/cuunan/api/main.py:242` | T017, T020, T026, T027, T028, T030, T034, T035 |
-| AC-F35-02 | Chưa | Bộ chấm tính độ đúng mức, P1 bỏ sót của hệ thống và gộp trùng theo cặp `backend/src/cuunan/replay/evaluate.py:39-137`; chưa có TTO hay mức sau quyết định của người | T053, T054, T068, T069, T071, T072, T125 |
+| AC-F35-02 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): nhật ký mẫu 60 tin chấm khớp đáp án tính tay `backend/tests/drills/test_scoring.py::test_score_matches_hand_answers`; chỉ huy mở báo cáo ở `GET /api/drill/reports/latest`, `backend/tests/drills/test_drill_report_api.py`; báo cáo buổi 60 tin lập trong 0,01 giây `backend/tests/drills/test_scoring_perf.py::test_report_60_events_under_60s`; chưa tự tạo và lưu khi buổi kết thúc | T071, T072 |
 | AC-F35-03 | Chưa | — | T080, T083, T090, T091 |
 | AC-F35-04 | Chưa | — | T094, T097, T101 |
 | AC-F35-05 | Chưa | Dữ liệu tham chiếu tổng hợp có ghi chú trong README, chưa có bản kê lớp kèm nguồn, phiên bản và băm `data/README.md:18-19,53-55`; đa giác ngập tổng hợp `data/reference/flood_zones.geojson` | T102, T106, T109 |
@@ -516,12 +516,12 @@ bộ nối ghi lại. Buổi diễn tập có vòng đời riêng (soạn → đ
 | AC-F35-12 | Chưa | — | T038, T041, T047, T050 |
 | AC-F35-13 | Chưa | Trình phát chỉ có bắt đầu và dừng `backend/src/cuunan/replay/runner.py:49-61`; tạm dừng và tua thuộc GĐ1 của F04 | T039, T043 |
 | AC-F35-14 | Chưa | — | T040, T041, T048, T051, T052 |
-| AC-F35-15 | Chưa | — | T055, T061, T067, T069 |
-| AC-F35-16 | Chưa | Bộ chấm chỉ xét mức cuối của hệ thống `backend/src/cuunan/replay/evaluate.py:55-62` | T056, T069 |
-| AC-F35-17 | Chưa | Gộp trùng chấm theo cặp mã cụm, chưa có mã hộ `backend/src/cuunan/replay/evaluate.py:130` | T057, T069 |
+| AC-F35-15 | Đạt | Cập nhật 24/12 (Claude, Minh chưa rà): `backend/tests/drills/test_scoring.py::test_tto_uses_f24_function`, `::test_score_pure_and_deterministic`; hàm chung `backend/src/cuunan/drills/ownership.py` | — |
+| AC-F35-16 | Đạt | Cập nhật 24/12 (Claude, Minh chưa rà): `backend/tests/drills/test_scoring.py::test_under_triage_two_columns`; người quyết ghi theo vai | — |
+| AC-F35-17 | Đạt | Cập nhật 24/12 (Claude, Minh chưa rà): `backend/tests/drills/test_scoring.py::test_merge_errors_by_household` | — |
 | AC-F35-18 | Chưa | — | T058, T070 |
 | AC-F35-19 | Chưa | — | T059, T062, T066, T071, T076 |
-| AC-F35-20 | Chưa | — | T060, T071, T097 |
+| AC-F35-20 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): câu "Buổi chưa hoàn tất" và giờ dừng `backend/tests/drills/test_report.py::test_incomplete_session_report`; chưa có phép so nào để chặn | T071, T097 |
 | AC-F35-21 | Chưa | Nhật ký chuỗi băm chỉ ghi thêm có sẵn `backend/src/cuunan/ledger/ledger.py:22,96` | T078, T087, T089 |
 | AC-F35-22 | Chưa | Bước trích xuất gọi một dịch vụ thay được `backend/src/cuunan/service/center.py:145,252-256`; khóa hộ của bước gộp hiện lấy từ văn bản tin, chưa có phán đoán cùng hộ của mô hình `backend/src/cuunan/fusion/dedup.py:54,170` | T077, T087 |
 | AC-F35-23 | Chưa | Nguồn kết quả chỉ có `live`, `cached`, `rules` `backend/src/cuunan/domain/enums.py:131-136` | T079, T084, T086 |
