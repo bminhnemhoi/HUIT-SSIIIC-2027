@@ -86,6 +86,14 @@ def test_full_disk_keeps_audio_in_memory_and_writes_it_later(tmp_path, monkeypat
     assert AudioVault(tmp_path).get(ref) == b"am thanh 1"
 
 
+def test_each_recording_is_written_once(tmp_path, monkeypatch):
+    """Cất tin mới không ghi lại mọi tin cũ: một đợt lũ có hàng trăm tin thoại."""
+    vault, written = AudioVault(tmp_path), []
+    monkeypatch.setattr(vault, "_write", lambda ref, rec: written.append(ref))
+    refs = [vault.put(data, "audio/wav", NOW + timedelta(days=30)) for data in (b"mot", b"hai", b"ba")]
+    assert written == refs
+
+
 def _no_space(*_: object) -> None:
     raise OSError(28, "No space left on device")
 

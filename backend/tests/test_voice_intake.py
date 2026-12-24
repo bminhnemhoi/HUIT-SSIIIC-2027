@@ -7,6 +7,7 @@ không được sinh loại nguy hiểm. Danh sách đóng các chú thích bị
 
 from __future__ import annotations
 
+import asyncio
 import sys
 import threading
 import time
@@ -21,6 +22,7 @@ from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.extraction import rules
 from cuunan.extraction.asr import AsrTooLongError, AsrUnavailableError, RawSegment
 from cuunan.extraction.transcript import read_turns
+from cuunan.intake.worker import IntakeWorker
 from cuunan.nlp.normalize import normalize_for_match
 from cuunan.replay.scenario import Scenario, ScenarioMessage, load_scenario
 from cuunan.service import CommandCenter
@@ -544,20 +546,22 @@ def test_only_the_first_of_several_voice_notes_is_heard(center, operator):
 
 
 @pytest.mark.parametrize(
-    ("heard", "waiting"),
-    [(HELP_VOICE, 1), ("nhà tui ở xã Hòa Thịnh, xin ít gạo", 0)],
-    ids=["nguy-hiem", "xin-gao"],
+    ("how", "typed", "heard", "waiting"),
+    [
+        ("bac_bo", "nhà ở xã Hòa Thịnh, 3 người", HELP_VOICE, 1),
+        ("gop", "nhà ở xã Hòa Thịnh, 3 người", HELP_VOICE, 1),
+        ("gop", "nhà ở xã Hòa Thịnh, 3 người", "nhà tui ở xã Hòa Thịnh, xin ít gạo", 0),
+        ("gop", "nhà ở xã Hòa Thịnh, nước tới cổ", "", 0),
+    ],
+    ids=["bac-bo", "gop", "xin-gao", "nguoi-gop-da-doc"],
 )
-@pytest.mark.parametrize("how", ["bac_bo", "gop"])
 def test_danger_heard_after_the_incident_was_closed_goes_back_to_a_person(
-    center, operator, heard, waiting, how
+    center, operator, how, typed, heard, waiting
 ):
     """Người trực đóng hay gộp sự vụ trong lúc máy đang nghe lại: họ chưa biết tin thoại nói gì, nên lời báo nguy hiểm
     nghe được sau đó phải trở lại hàng "Cần người xem", không mất cùng lần chạy lại."""
     ref = center.audio.put(tone(15), "audio/wav", center.now() + timedelta(days=30))
-    msg_id = center.accept(
-        "nhà ở xã Hòa Thịnh, 3 người", Channel.TELEGRAM, contact_ref="pii://account/a", audio_refs=[ref]
-    ).msg_id
+    msg_id = center.accept(typed, Channel.TELEGRAM, contact_ref="pii://account/a", audio_refs=[ref]).msg_id
     drain(center)
     incident_id = center.store.msg_to_incident[msg_id]
     (item,) = center.needs_review.rows("x")
@@ -692,6 +696,48 @@ def test_slow_transcription_does_not_hold_back_a_written_message(center):
             engine.gate.set()
         assert listening.result(20) is not None
     assert _category(center, voice) == Priority.P1
+
+
+def test_the_worker_hears_voice_notes(center):
+    """Tiến trình nền có hai làn; thiếu làn tin thoại thì tin nằm trong hàng mà không ai biết."""
+    use_fake(center, {tone(16): said(HELP_VOICE)})
+    msg_id = center.ingest_audio(tone(16), "audio/wav").receipt.msg_id
+
+    async def work() -> None:
+        worker = IntakeWorker(center)
+        running = asyncio.create_task(worker.run())
+        for _ in range(500):
+            if msg_id in center.store.msg_to_incident:
+                break
+            await asyncio.sleep(0.02)
+        worker.stop()
+        await running
+
+    asyncio.run(work())
+    assert _category(center, msg_id) == Priority.P1
+
+
+def test_voice_note_left_by_a_crash_does_not_hold_back_new_messages(settings, clock):
+    first = CommandCenter(durable(settings), use_configured_client=False, clock=clock)
+    left = first.ingest_audio(tone(17), "audio/wav").receipt.msg_id
+    kill(first)
+    second = CommandCenter(durable(settings), use_configured_client=False, clock=clock)
+    try:
+        engine = use_fake(second, {tone(17): said(HELP_VOICE)})
+        engine.gate = threading.Event()
+        with ThreadPoolExecutor(2) as pool:
+            resuming = pool.submit(second.resume_interrupted)
+            try:
+                while not engine.calls:
+                    time.sleep(0.01)
+                new = pool.submit(second.ingest, "nhà ở xã Sơn Thành, nước tới cổ rồi, 3 người", Channel.WEB)
+                assert new.result(5).incident_id
+                assert left not in second.store.msg_to_incident
+            finally:
+                engine.gate.set()
+            assert resuming.result(20) == 1
+    finally:
+        kill(second)
 
 
 def test_voice_note_left_by_a_crash_is_transcribed_after_restart(settings, clock):

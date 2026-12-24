@@ -4,7 +4,11 @@
 
 from __future__ import annotations
 
+import asyncio
+from typing import cast
+
 import pytest
+from fastapi import Request
 
 from cuunan.api import routes_voice
 from cuunan.domain.enums import Channel
@@ -190,6 +194,23 @@ def test_unusable_upload_is_still_recorded(client, center, monkeypatch, audio, m
     assert item["reason_vi"] == "Không nhận được tệp tin thoại; cần gọi lại người gửi"
     (rejected,) = entries(center, "MSG:ATTACHMENT_REJECTED")
     assert rejected["msg_id"] == msg.msg_id
+
+
+def test_an_endless_upload_is_cut_while_reading(monkeypatch):
+    """Trần kích thước áp trong lúc đọc: bỏ byte đã giữ khi quá trần, và thôi đọc hẳn sau bốn lần trần."""
+    monkeypatch.setattr(routes_voice, "MAX_VOICE_BODY", 600)
+    read = 0
+
+    class Endless:
+        async def stream(self):
+            nonlocal read
+            while read < 100_000:
+                read += 100
+                yield bytes(100)
+
+    body = asyncio.run(routes_voice._audio_body(cast(Request, Endless())))
+    assert (body.data, body.too_large) == (b"", True)
+    assert read <= 4 * 600 + 100
 
 
 def test_missing_audio_is_the_only_refusal(client, center):
