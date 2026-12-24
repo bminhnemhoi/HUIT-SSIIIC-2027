@@ -30,8 +30,8 @@ Dữ liệu tìm đường cho Việt Nam dựng một lần trên máy mạnh r
 
 | Đường | Dùng khi | Dữ liệu được gửi |
 |---|---|---|
-| LLM cục bộ | Mặc định khi demo; chế độ OFFLINE | Mọi dữ liệu (không rời máy) |
-| Bộ quy tắc | Luôn có; dự phòng cuối cùng | Không gọi mô hình |
+| LLM cục bộ | Khi bật `CUUNAN_LLM_PROVIDER=ollama`; chạy được ở OFFLINE | Mọi dữ liệu (không rời máy) |
+| Bộ quy tắc | Luôn có; mặc định, và là đường duy nhất của gói demo Chung kết (`infra/offline/demo.env`) | Không gọi mô hình |
 | Kết quả lưu sẵn | Demo, DEGRADED | Không gọi mô hình |
 | LLM đám mây qua cổng tương thích OpenAI | ONLINE, ca khó, đo đạc | **Chỉ dữ liệu tổng hợp hoặc đã che dữ liệu cá nhân**; qua luật `POL-003` |
 
@@ -39,8 +39,8 @@ Dữ liệu tìm đường cho Việt Nam dựng một lần trên máy mạnh r
   nằm trong `.env` ở gốc repo (đã bị git bỏ qua); không khóa nào được ghi vào repo, issue hay spec.
 - Cổng mô hình chọn mô hình theo vai trò (nhỏ cho mọi tin, lớn cho ca khó), không theo tên nhà cung cấp; đổi nhà
   cung cấp chỉ cần đổi biến môi trường (F07).
-- Mô hình nhúng dùng cho gộp trùng cần nạp thêm tín dụng ở nhà cung cấp hiện tại; trong lúc chưa có, gộp trùng
-  chạy bằng quy tắc và so khớp văn bản (F09).
+- Mô hình nhúng cho gộp trùng chạy trên máy (`bge-m3` qua Ollama), tắt mặc định (`dedup_embed_provider`). Nó chỉ gắn cờ cho
+  người trực xem, không tự gộp; khi tắt, gộp trùng chạy bằng quy tắc và so khớp văn bản (F09).
 - Nhà cung cấp hiện tại **không có** mô hình nhận dạng giọng nói và đọc giọng: giọng nói chạy cục bộ (F20).
 
 ## 3. Dữ liệu cá nhân và an toàn

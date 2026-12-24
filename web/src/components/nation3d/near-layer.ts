@@ -44,18 +44,17 @@ import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, kitTemplates, modelFor, parseMod
 import { createMaterials } from "@/components/province3d/materials";
 import { parseSolids } from "@/components/province3d/mover";
 import { DEPTH_TONE, SKY, SUN } from "@/components/province3d/palette";
-import { HALF_WIDTH, buildRoads, resample, roomBeside } from "@/components/province3d/roads";
+import { HALF_WIDTH, resample, roadSteps, roomBeside } from "@/components/province3d/roads";
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
-import { LAND, canopy, lookOf, netOf, palmShare, roadRank, surfaceAt, type HouseLook, type RoadLine } from "./near-tiles";
+import { LEAF_FAR_GLSL, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
+import { primer } from "./primer";
 import { DEM_Z, EARTH_M, HOUSE_Z, type HouseTile } from "./tiles";
 
 const N = 2 ** HOUSE_Z;
-/** Số ô nhỏ trên một cạnh ô z14, và số điểm độ cao, điểm bề mặt trên một cạnh ô nhỏ. */
-const SUB = 16;
+/** Số điểm độ cao trên một cạnh ô nhỏ. */
 const GRID = 8;
-const PX = 256 / SUB;
 /** Tổng số nhà dựng chi tiết: đông hơn thì vùng chi tiết tự hẹp lại (phố cổ), thưa thì rộng ra (đồng quê). */
 const HOUSE_BUDGET = 16000;
 const MAX_TREES = 170000;
@@ -74,6 +73,8 @@ const SHADOW_PX = 4096;
 const TOP_PX = 2048;
 /** Thời gian dựng ô trong một khung hình (ms). */
 const BUILD_MS = 5;
+/** Dựng đường, đọc mặt nước của ô mới: mỗi lượt chừng này (ms) rồi nhường cho khung hình. */
+const SLICE_MS = 3;
 const KEEP_TILES = 20;
 /** Đi xa gốc hơn mức này (m) thì dời gốc và dựng lại, để số thực 32 bit còn chính xác. */
 const REBASE_M = 40000;
@@ -93,6 +94,8 @@ type Tile = {
   surf: Uint8ClampedArray | null;
   /** Sông, hồ, biển theo đa giác thật, 512 × 512, 0–255. */
   wet: Uint8Array | null;
+  /** Ô 10 m là nước thật chứ không phải nhiễu, 256 × 256. */
+  pond: Uint8Array | null;
   /** Theo ô nhỏ: thứ tự nhà; điểm đường (x, y, nửa bề rộng, hướng); cột điện (x, y, hướng). */
   houses: number[][];
   roads: number[][];
@@ -109,6 +112,8 @@ const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`shader đổi, không còn đoạn: ${from.slice(0, 40)}`);
   return src.replace(from, to);
 };
+/** Cách mắt từng này (m) thì mặt đất tự vẽ bắt đầu nhường, rồi nhường hẳn cho ảnh vệ tinh. */
+const MELT_M = [700, 2600] as const;
 /** Nước: màu sâu theo ảnh, gợn nhỏ, phản chiếu trời mạnh dần khi nhìn xiên, vệt nắng; mép nông ngả màu bùn. */
 const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
   if (wet > 0.001) {
@@ -130,16 +135,16 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
     // Vệt sáng xanh nhạt đúng mép ngập: nước nâu cạnh đất nâu vẫn nhận ra ngay.
     lit = mix(lit, vec3(0.71, 0.89, 0.92), 4.0 * flood * (1.0 - flood) * 0.75);
   }
-  gl_FragColor = vec4(haze(lit, vWorld), alpha);`;
-const rand = (a: number, b: number) => {
-  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
+  // Càng xa càng trả lại màu ảnh vệ tinh, chỉ giữ bóng đổ, nên không lộ vòng ranh của vùng nhìn gần.
+  float own = smoothstep(${MELT_M[1]}.0, ${MELT_M[0]}.0, length(uEye - vWorld));
+  float dim = mix(0.66, 1.0, sun) * mix(0.8, 1.0, open);
+  float cover = 1.0 - dim * (1.0 - own);
+  gl_FragColor = vec4(haze(lit, vWorld) * own / max(cover, 0.001), alpha * cover);`;
 
 /** Mặt đất: sông hồ có gợn và phản chiếu trời, ruộng có luống. Chỗ chỉ biết là nước theo lưới 10 m thì giữ nguyên ảnh. */
 const LAND_FRAG = swap(
   swap(
-    swap(swap(GROUND_FRAG, "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
+    swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
     "nearness(vWorld.xy) * have;",
     "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), max(smoothstep(0.3, 0.7, land.r), flood));",
   ),
@@ -152,7 +157,7 @@ const LAND_FRAG = swap(
   float bump = `,
 );
 /** Tán lá quanh ta luôn nhận ánh trời từ mọi phía: rừng rậm không được tối đen khi nhìn ngược nắng. */
-const LEAF_FRAG = swap(TREE_FRAG, "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá");
+const LEAF_FRAG = swap(swap(TREE_FRAG, "  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`), "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá");
 /** Đường hiện dần cùng vùng nhìn gần; ngoài vùng đó ảnh vệ tinh đã có đường. */
 const NEAR_ROAD_FRAG = swap(swap(swap(ROAD_FRAG, "uniform float uSolid;", `${NEAR}\n${FLOOD_GLSL}\nuniform float uSolid;`), "  gl_FragColor = vec4(haze(lit, vWorld), a);", "  // Đường trong vùng ngập chìm dưới nước, chỉ còn vệt mờ; mặt cầu thì vẫn khô.\n  if (uSolid < 0.5) a *= 1.0 - 0.8 * floodAt(vWorld.xy);\n  gl_FragColor = vec4(haze(lit, vWorld), a);"), "if (a < 0.01) discard;", "float close = nearness(vWorld.xy);\n  a = uSolid > 0.5 ? step(0.05, close) : a * close;\n  if (a < 0.01) discard;");
 
@@ -225,17 +230,25 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   bindRoofs();
 
   // ---- Dữ liệu theo ô ----
+  /** Tấm độ cao vừa đọc: các điểm liền nhau gần như luôn chung một tấm. */
+  const last = { x: NaN, y: NaN, d: null as Uint8ClampedArray | null };
+  const sheet = (x: number, y: number) => {
+    if (last.d && last.x === x && last.y === y) return last.d;
+    const d = heights.get(`${x}/${y}`);
+    if (d) Object.assign(last, { x, y, d });
+    return d;
+  };
   /** Độ cao tại vị trí tính theo ô z14 (số thực), nối liền qua mép ô. */
   const heightAt = (gx: number, gy: number) => {
     const k = 256 / 2 ** (HOUSE_Z - DEM_Z);
     const [px, py] = [gx * k, gy * k];
     const [i, j] = [Math.floor(px), Math.floor(py)];
     const read = (a: number, b: number): number => {
-      let d = heights.get(`${a >> 8}/${b >> 8}`);
+      let d = sheet(a >> 8, b >> 8);
       if (!d) {
         // Thiếu ô bên cạnh thì dùng điểm sát mép của ô đang có.
         [a, b] = [Math.min(a, (i | 255) >>> 0), Math.min(b, (j | 255) >>> 0)];
-        d = heights.get(`${a >> 8}/${b >> 8}`);
+        d = sheet(a >> 8, b >> 8);
         if (!d) return 0;
       }
       const q = ((b & 255) * 256 + (a & 255)) * 4;
@@ -310,6 +323,23 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     return out;
   };
 
+  /** Việc nặng của các ô xếp chung một hàng, làm từng lượt ngắn: nhiều ô tới cùng lúc cũng không làm khựng hình. */
+  let line: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(job: Generator<void, T>): Promise<T> => {
+    const run = line.then(async () => {
+      for (;;) {
+        const begun = performance.now();
+        do {
+          const r = job.next();
+          if (r.done) return r.value;
+        } while (performance.now() - begun < SLICE_MS);
+        await new Promise((ok) => setTimeout(ok));
+      }
+    });
+    line = run.catch(() => {});
+    return run;
+  };
+
   const loadTile = async (t: Tile, born: number) => {
     const s = 2 ** (HOUSE_Z - DEM_Z);
     const [dx, dy] = [t.x >> 2, t.y >> 2];
@@ -323,12 +353,28 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       src.surface.getZxy(HOUSE_Z, t.x, t.y, abort.signal).then((r) => (r ? src.pixels(new Blob([r.data], { type: "image/png" })) : null), () => null),
       ...need.map(([x, y]) => src.dem(x, y).then((d) => void (d && heights.set(`${x}/${y}`, d)))),
     ]);
-    if (abort.signal.aborted || born !== epoch) return;
+    const stale = () => abort.signal.aborted || born !== epoch;
+    if (stale()) return;
     t.h = h;
     t.surf = surf;
-    t.wet = readWater(river?.data as ArrayBuffer | undefined);
+    await inTurn(raise(t, road?.data as ArrayBuffer | undefined, river?.data as ArrayBuffer | undefined, stale));
+  };
+
+  const raise = function* (t: Tile, road: ArrayBuffer | undefined, river: ArrayBuffer | undefined, stale: () => boolean): Generator<void, void> {
+    if (stale()) return;
+    const h = t.h;
+    t.wet = readWater(river);
+    yield;
+    if (t.surf) {
+      t.pond = new Uint8Array(256 * 256);
+      for (let r = 0; r < 256; r++) {
+        for (let c = 0; c < 256; c++) t.pond[r * 256 + c] = pond(t.surf, c, r) ? 255 : 0;
+        if (r % 8 === 7) yield;
+      }
+    }
     for (let i = 0; i < (h?.n ?? 0); i++) t.houses[Math.min(Math.floor(h!.y[i] * SUB), SUB - 1) * SUB + Math.min(Math.floor(h!.x[i] * SUB), SUB - 1)].push(i);
-    const net = netOf(readRoads(road?.data as ArrayBuffer | undefined, t));
+    const net = netOf(readRoads(road, t));
+    yield;
     const put = (list: number[][], x: number, y: number, ...v: number[]) => {
       const { cx, cy } = slotOf(x, y);
       if (cx >> 4 === t.x && cy >> 4 === t.y) list[inTile(cx, cy)].push(x, y, ...v);
@@ -345,10 +391,13 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
           put(t.poles, x - Math.sin(a) * off, y + Math.cos(a) * off, a);
         }
       });
+      yield;
     }
     const boxes: number[] = [];
     for (let i = 0; i < (h?.n ?? 0); i++) boxes.push(houseX(t, i), houseY(t, i), Math.cos(h!.angle[i]), Math.sin(h!.angle[i]), h!.length[i] / 2, h!.width[i] / 2);
-    const r = buildRoads(net, meshAt, roomBeside(boxes));
+    const r = yield* roadSteps(net, meshAt, roomBeside(boxes));
+    // Gốc tọa độ đã dời trong lúc dựng: số liệu này theo gốc cũ, bỏ.
+    if (stale()) return;
     t.rails = new Float32Array(r.rails);
     t.piers = new Float32Array(r.piers);
     for (const [g, mat, cast, order] of [[r.flat, roadMat, null, 0.5], [r.deck, deckMat, deckCast, 0]] as const) {
@@ -398,7 +447,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         const k = t.surf ? t.surf[((r >> 1) * 256 + (c >> 1)) * 4] : 0;
         surfData[o] = t.wet ? t.wet[r * MASK + c] : 0;
         surfData[o + 1] = k === LAND.field ? 255 : 0;
-        surfData[o + 2] = k === LAND.water && pond(t.surf!, c >> 1, r >> 1) ? 255 : 0;
+        surfData[o + 2] = t.pond ? t.pond[(r >> 1) * 256 + (c >> 1)] : 0;
         surfData[o + 3] = 255;
       }
     }
@@ -488,18 +537,13 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         const damp = me.t.wet?.[(((oy + r) * MASK) / 256) * MASK + ((ox + c) * MASK) / 256 + MASK + 1] ?? 0;
         if (land === LAND.water || damp > 100) continue;
         const { count, radius } = canopy(cover, high, gap * gap);
-        const s0 = rand(cx * 31 + c, cy * 17 + r);
-        const n = Math.floor(count) + (s0 < count % 1 ? 1 : 0);
-        for (let q = 0; q < n; q++) {
-          const s = rand(s0 * 97 + q, c * 3 + r);
-          const size = rand(s * 91, r + c + q);
-          const [x, y] = [left + (c + s) * gap, top - (r + rand(size, s * 53)) * gap];
-          if (!isFree(x, y, 0.8)) continue;
+        sprouts(cx, cy, c, r, count, (t) => {
+          const [x, y] = [left + (c + t.fx) * gap, top - (r + t.fy) * gap];
+          if (!isFree(x, y, 0.8)) return;
           const z = zAt(x, y);
-          const palm = high < 14 && rand(size * 7, s) < palmShare(lat, z, land);
-          const h = palm ? Math.max(high * 0.9, 6) + size * 3.5 : high * (0.75 + size * 0.5);
-          trees.push(x, y, z, (palm ? 3 : Math.floor(((s * 7.77) % 1) * 3)) + Math.min(s, 0.98), palm ? 2.6 : radius * (0.85 + size * 0.35), h, size * 6.28, Math.min(0.25 + lum * 1.2, 0.8));
-        }
+          const [kind, wide, h] = treeShape(t, high, radius, palmShare(lat, z, land));
+          trees.push(x, y, z, kind, wide, h, t.size * 6.28, Math.min(0.25 + lum * 1.2, 0.8));
+        });
       }
     if (me) for (let i = 0, p = me.t.poles[me.i]; i < p.length; i += 3) if (isFree(p[i], p[i + 1], 0.1)) poles.push(p[i], p[i + 1], zAt(p[i], p[i + 1]), 4.5, POLE_M, POLE_M, p[i + 2], 0);
 
@@ -595,11 +639,34 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     return { g, max, at: dyn(g, "aAt", max, 4), shape: dyn(g, "aShape", max, 4), mesh: add(g, m, cast) };
   };
   const sets = { trees: rows(MAX_TREES, treeMat, treeCast), far: rows(MAX_POLES, floraMat, floraCast), rails: rows(MAX_SPANS, solidMat, solidCast), piers: rows(MAX_SPANS, solidMat, solidCast), poles: rows(MAX_NEAR_POLES, solidMat, solidCast) };
+  for (const name of ["rails", "piers", "poles"] as const) primer(sets[name].g, true);
   sets.trees.g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   const pole = poleTemplate();
   sets.far.g.setAttribute("position", pole.position);
   sets.far.g.setAttribute("normal", pole.normal);
   sets.far.g.setAttribute("aPart", pole.part);
+
+  // Các chương trình vẽ dài, card mất hơn một giây mới liên kết xong. Cho biên dịch ở nền ngay từ lúc mở trang;
+  // cảnh gần chỉ hiện khi xong, nên phóng vào lần đầu không đứng hình.
+  for (const [m, to] of [[roadMat, scene], [deckMat, scene], [deckCast, castScene]] as const) {
+    const blank = new Mesh(primer(new BufferGeometry(), false), m);
+    blank.visible = false;
+    to.add(blank);
+  }
+  let compiled: "not" | "building" | "done" = "not";
+  const compile = (renderer: WebGLRenderer) => {
+    compiled = "building";
+    const main = renderer.compileAsync(scene, new Camera());
+    // Tấm bóng vẽ vào khung riêng nên là chương trình khác: phải biên dịch khi đang trỏ vào khung đó.
+    renderer.setRenderTarget(tight.target);
+    const cast = renderer.compileAsync(castScene, new Camera());
+    renderer.setRenderTarget(null);
+    const done = () => {
+      compiled = "done";
+      repaint();
+    };
+    Promise.all([main, cast]).then(done, done);
+  };
 
   let modelsReady = false;
   let solidsReady = false;
@@ -703,7 +770,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       const grow = Math.min(1 / Math.sqrt(keep), 1.6);
       const { trees, far, poles } = sets;
       for (let q = 0; q < b.trees.length && ns.trees < MAX_TREES; q += 8) {
-        if (keep < 1 && ((b.trees[q + 3] % 1) * 13.7) % 1 > keep) continue;
+        if (keep < 1 && thinRank(b.trees[q + 3]) > keep) continue;
         const j = ns.trees++;
         trees.at.setXYZW(j, b.trees[q], b.trees[q + 1], b.trees[q + 2], b.trees[q + 3]);
         trees.shape.setXYZW(j, b.trees[q + 4] * grow, b.trees[q + 5] * (1 + (grow - 1) * 0.35), b.trees[q + 6], b.trees[q + 7]);
@@ -812,6 +879,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   return {
     /** Gọi mỗi khung hình, trước khi vẽ khối gọn. `c`: tâm màn theo Mercator; `up`: Mercator trên một mét chiều cao. */
     update(renderer: WebGLRenderer, main: ArrayLike<number>, c: Point, up: number, zoom: number): boolean {
+      if (compiled === "not") compile(renderer);
       if (!placed || Math.hypot(c.x - origin.x, c.y - origin.y) / unit > REBASE_M) {
         if (zoom < 14) {
           // Bay thẳng tới nơi khác ở mức nhìn xa: cảnh gần của chỗ cũ phải ẩn ngay, không thì nó dính theo tâm nhìn.
@@ -860,7 +928,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         }
         if (!t) {
           const lists = () => Array.from({ length: SUB * SUB }, (): number[] => []);
-          const made: Tile = { x, y, state: "loading", retryAt: 0, h: null, surf: null, wet: null, houses: lists(), roads: lists(), poles: lists(), rails: new Float32Array(), piers: new Float32Array(), meshes: [], casts: [] };
+          const made: Tile = { x, y, state: "loading", retryAt: 0, h: null, surf: null, wet: null, pond: null, houses: lists(), roads: lists(), poles: lists(), rails: new Float32Array(), piers: new Float32Array(), meshes: [], casts: [] };
           tiles.set(key, made);
           loadTile(made, epoch)
             .catch(() => Object.assign(made, { state: "failed", retryAt: performance.now() + 5000 }))
@@ -900,6 +968,10 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         dirty = false;
         lastFill = now;
       }
+      if (compiled !== "done") {
+        near.z = 0;
+        return true;
+      }
       // Nới từ từ; thu lại thì ngay, vì ngoài mức này không còn gì để vẽ.
       near.set(filled.x, filled.y, filled.ready < near.z ? filled.ready : near.z + (filled.ready - near.z) * Math.min(dt * 2.2, 1));
       if (filled.ready - near.z > 2) busy = true;
@@ -920,6 +992,8 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       flood.set(shapes);
       repaint();
     },
+    /** Ảnh cây chụp sẵn, để lớp cây xa dùng chung. */
+    foliage: materials.uniforms,
     stats: () => ({ ...shown, radius: Math.round(near.z), ready: Math.round(filled.ready), wanted: Math.round(filled.r), tiles: tiles.size, cells: built.size }),
     dispose() {
       abort.abort();

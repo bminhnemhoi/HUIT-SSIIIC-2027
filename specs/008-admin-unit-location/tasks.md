@@ -129,6 +129,8 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - [x] T037 [US6] [GĐ1] [Vai B] [~3h] Câu báo `Location.doubt_vi` khi tọa độ gửi kèm cách xa xã nêu trong tin (AC-F08-26) và khi xã cũ đã bị chia cho nhiều xã mới (AC-F08-27): vào khối location, lý do xếp mức và nhật ký (chỉ cờ); sự vụ mang câu báo hiện cho cán bộ mọi xã và không chặn gộp vì khác xã — backend/src/cuunan/geo/locate.py, backend/src/cuunan/geo/admin.py — DoD: kiểm thử viết trước và đỏ; tám xã bị chia lấy từ Nghị quyết 1660/NQ-UBTVQH15, không lấy từ thư viện — Cập nhật 23/12 (Claude, Minh chưa rà): việc thêm ngoài kế hoạch, đỏ trước (13 đỏ, 7 xanh); chủ F01 chưa duyệt trường mới — bằng chứng: `backend/tests/test_geo_split_communes.py`; `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`
 - [ ] T038 [US6] [GĐ1] [Vai D] [~0.5h] Bàn trực hiện nguyên văn `location.doubt_vi` cạnh vị trí sự vụ, kèm lối bấm sang ghim lại vị trí — web/src/lib/api/types.ts, web/src/components/console/ — DoD: `pnpm lint && pnpm typecheck` sạch; sự vụ "xã Hòa Trị, huyện Phú Hòa" thấy câu nêu hai xã mới
 
+- [x] T049 [US6] [GĐ1] [Vai B] [~1h] Tên xã có ở hai nửa của tỉnh thì câu báo nêu cả hai nơi, và vị trí gửi kèm phân xử được — backend/src/cuunan/geo/admin.py, backend/src/cuunan/geo/locate.py — DoD: kiểm thử đỏ trước khi sửa; S1, S3 không đổi số — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: `backend/tests/test_geo_twin_names.py` (8 ca đỏ trước khi sửa; phá thử 7 chỗ đều bị bắt)
+
 ## Phase 9: User Story 7 — Tên thôn đưa điểm lại gần nhà hơn [GĐ1] (Ưu tiên story: Cao)
 
 **Mục tiêu**: tin nêu thôn có tên thì ra điểm của thôn; thôn đánh số thì giữ tâm xã.

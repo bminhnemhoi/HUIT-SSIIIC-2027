@@ -7,6 +7,7 @@ hẹp về riêng ``quan_tri``. Ngoài chế độ diễn tập thì đúng vai 
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
 import pytest
@@ -27,6 +28,73 @@ def running(client, data_dir):  # noqa: F811
 def test_status_has_pause_and_lag_fields(client):  # noqa: F811
     st = client.get("/api/replay").json()
     assert {"paused", "max_lag_s", "late_count"} <= st.keys()
+
+
+def test_starting_an_unknown_or_broken_scenario_says_why(client, data_dir):  # noqa: F811
+    """Hợp đồng ``replay-api.md`` mục 1: kịch bản không có thì 404, hỏng thì 422; không phải lỗi 500, không lộ đường dẫn
+    trên máy chủ, và tên kịch bản không đi ra ngoài thư mục ``scenarios``."""
+    outside = data_dir / "ngoai"
+    outside.mkdir()
+    (outside / "messages.jsonl").write_text('{"msg_id": "m1", "text": "nước lên"}\n', encoding="utf-8")
+    (data_dir / "scenarios").mkdir(exist_ok=True)
+    for name in (None, "khong-co", "../ngoai", "..", "\x00"):
+        r = client.post("/api/replay/start", json={"scenario": name}, headers=CHI_HUY)
+        assert r.status_code == 404, (name, r.text)
+        assert str(data_dir) not in r.text
+    broken = data_dir / "scenarios" / "hong"
+    broken.mkdir(parents=True)
+    for line in ('{"msg_id": "m1"}', "khong phai json"):
+        (broken / "messages.jsonl").write_text(line + "\n", encoding="utf-8")
+        r = client.post("/api/replay/start", json={"scenario": "hong"}, headers=CHI_HUY)
+        assert r.status_code == 422, r.text
+    assert client.get("/api/replay").json()["running"] is False
+
+
+def _held_out(data_dir, name="T-GIU-RIENG", role="giu_rieng"):
+    folder = data_dir / "scenarios" / name
+    folder.mkdir(parents=True)
+    (folder / "messages.jsonl").write_text('{"msg_id": "T-0", "text": "nước lên"}\n', encoding="utf-8")
+    (folder / "labels.jsonl").write_text("", encoding="utf-8")
+    (folder / "scenario.json").write_text(json.dumps({"dataset_role": role}), encoding="utf-8")
+    return name
+
+
+@pytest.mark.parametrize("listed_in", ["scenario.json", "FROZEN.md"])
+def test_a_held_out_scenario_cannot_be_started(client, data_dir, listed_in):  # noqa: F811
+    """Tập giữ riêng chỉ được đo một lần (``eval/PROTOCOL.md`` mục 2.1): phát ở màn Diễn tập là đã xem tin của nó. Vai
+    trò trong ``scenario.json`` bị sửa thì sổ đóng băng vẫn giữ. Từ chối trước khi tin nào vào kho, có ghi nhật ký."""
+    in_file = listed_in == "scenario.json"
+    name = _held_out(data_dir, role="giu_rieng" if in_file else "phat_trien")
+    if not in_file:
+        register = data_dir.parent / "eval" / "FROZEN.md"
+        register.parent.mkdir(exist_ok=True)
+        register.write_text(f"| data/scenarios/{name}/messages.jsonl | {'0' * 64} |\n", encoding="utf-8")
+    ok = _slow_scenario(data_dir)["scenario"]
+    assert client.get("/api/replay").json()["available"] == [ok]
+    r = client.post("/api/replay/start", json={"scenario": name}, headers=CHI_HUY)
+    assert r.status_code == 403, r.text
+    assert "giữ riêng" in r.json()["detail"]
+    status = client.get("/api/replay").json()
+    assert (status["running"], status["sent"], status["scenario_id"]) == (False, 0, None)
+    assert client.get("/api/incidents").json() == []
+    log = client.get("/api/ledger").json()
+    assert [e["payload"] for e in log if e["action"] == "REPLAY:TU_CHOI"] == [
+        {"command": "start", "role": "chi_huy", "reason": "tap_giu_rieng"}
+    ]
+    assert not [e for e in log if e["action"] in {"REPLAY:BAT_DAU", "MSG:RECEIVED"}]
+
+
+def test_the_default_scenario_is_refused_too_when_it_is_held_out(client, data_dir):  # noqa: F811
+    client.app.state.center.settings.scenario = _held_out(data_dir)
+    assert client.post("/api/replay/start", json={}, headers=CHI_HUY).status_code == 403
+
+
+def test_the_drill_list_has_no_held_out_set_of_the_repo():
+    from cuunan.config import get_settings
+    from cuunan.replay.frozen import playable_scenarios
+
+    names = playable_scenarios(get_settings().data_dir)
+    assert [n[:3] for n in names] == ["S1-", "S3-"]
 
 
 def test_pause_resume_through_the_api(client, running):  # noqa: F811

@@ -183,6 +183,96 @@ def test_life_signal_only_in_image_flags_top_of_review(img_settings, clock):
     ) == before
 
 
+class ActsWhileDescribing(FakeVisionClient):
+    """Người trực thao tác đúng lúc mô hình đang mô tả ảnh (khóa kho đang nhả)."""
+
+    act = staticmethod(lambda: None)
+
+    def describe(self, image_bytes: bytes, mime: str) -> VisionFields:
+        self.act()
+        return super().describe(image_bytes, mime)
+
+
+ELSEWHERE = "Nhà tôi ở thôn Phú Lễ xã Hòa Thành thị xã Đông Hòa Phú Yên, nước đang lên ngoài sân."
+LIFE = ImageFlagKind.DAU_HIEU_TINH_MANG_TRONG_ANH
+
+
+def _shown(center: CommandCenter, incident_id: str) -> tuple[int, list[ImageFlagKind], int]:
+    """(cờ đang mở ở hàng đợi, cờ ở chi tiết sự vụ, bằng chứng ảnh) của sự vụ."""
+    kinds = [f["kind"] for row in center.images.view(incident_id) for f in row["flags"]]
+    photos = [e for e in center.incident(incident_id).evidence if e.type == EvidenceType.ANH]
+    return center.images.counts(incident_id)[1], kinds, len(photos)
+
+
+@pytest.mark.parametrize("when", ["while_described", "after"])
+def test_life_signal_follows_the_message_into_the_merged_incident(img_settings, clock, operator, when):
+    """AC-F21-05: dấu hiệu tính mạng trong ảnh phải hiện ở sự vụ đang xử lý, không nằm lại ở sự vụ đã gộp đi."""
+    client = ActsWhileDescribing([roof(people_visible=3)])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    kept = center.ingest(ELSEWHERE, Channel.ZALO).incident_id
+
+    def merge() -> None:
+        [other] = [i for i in center.store.incidents if i != kept]
+        center.merge_incidents(kept, other, "cùng một nhà", operator)
+
+    if when == "while_described":
+        client.act = merge
+    r = center.ingest(NO_TRAPPED, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    if when == "after":
+        merge()
+    assert center.store.msg_to_incident[r.msg_id] == kept
+    assert _shown(center, kept) == (1, [LIFE.value], 1)
+    assert [f.incident_id for f in center.images.flags()] == [kept]
+
+
+def test_life_signal_follows_the_message_when_it_is_split_off(img_settings, clock, operator):
+    client = ActsWhileDescribing([roof(people_visible=3)])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    first = center.ingest(NO_TRAPPED, Channel.ZALO, phone="0900000123")
+    client.act = lambda: center.split_report(
+        first.incident_id, list(center.store.messages)[-1], "hai nhà khác nhau", operator
+    )
+    r = center.ingest(
+        NO_TRAPPED, Channel.ZALO, phone="0900000123", images=[ImageUpload("image/jpeg", jpeg_b64())]
+    )
+    new = center.store.msg_to_incident[r.msg_id]
+    assert new != first.incident_id
+    assert _shown(center, new) == (1, [LIFE.value], 1)
+    assert _shown(center, first.incident_id) == (0, [], 0)
+
+
+def test_the_web_gate_does_not_hold_the_store_lock_while_it_decodes_images(img_settings, clock, monkeypatch):
+    """Giải mã, xóa EXIF và ghi tới 10 ảnh mất nhiều giây: tin kêu cứu khác không phải chờ (FR-002, AC-F21-13)."""
+    center, _ = make(img_settings, clock, [roof()])
+    held: list[bool] = []
+    put = center.images.media.put
+
+    def watched(*args, **kwargs):
+        held.append(center.store.lock._is_owned())
+        return put(*args, **kwargs)
+
+    monkeypatch.setattr(center.images.media, "put", watched)
+    receipt = center.accept(AC_F21_04, Channel.WEB, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    assert held == [False]
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+
+
+def test_a_message_is_queued_together_with_its_turn(center, monkeypatch):
+    """Số thứ tự và chỗ trong hàng đợi được cấp trong cùng một lần giữ khóa: tách ra thì tin sau chạy trước và chờ mãi một
+    tin chưa vào hàng."""
+    seen: list[bool] = []
+    push = center.intake_queue.push
+    monkeypatch.setattr(
+        type(center.intake_queue),
+        "push",
+        lambda q, item: seen.append(center.store.lock._is_owned()) or push(item),
+    )
+    center.accept(AC_F21_04, Channel.WEB)
+    assert seen == [True]
+
+
 def test_invalid_observation_retried_twice_then_needs_review(img_settings, clock):
     center, client = make(
         img_settings,

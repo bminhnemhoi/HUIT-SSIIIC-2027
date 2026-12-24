@@ -15,6 +15,7 @@ from typing import Literal, Protocol
 from cuunan.cards.builder import TaskCard
 from cuunan.dispatch.handover import HAZARD_VI, VULNERABLE_VI
 from cuunan.domain.enums import TeamActionStatus, TeamMode
+from cuunan.domain.models import DRILL_LINE_VI
 
 MAX_TRIES = 3
 RETRY_AFTER = timedelta(seconds=30)  # [Mục tiêu] contracts/task-card-api.md mục 5
@@ -65,8 +66,10 @@ class TeamChannel(Protocol):
 
 def card_message(card: TaskCard) -> str:
     """Nội dung thẻ gửi qua kênh. Không có số điện thoại và không có chữ địa chỉ thô của người dân."""
+    banner = [DRILL_LINE_VI] if card.drill else []  # FR-014: dòng đầu, kể cả khi đổi hay thu hồi
     if card.status == "thu_hoi":
-        return f"THU HỒI nhiệm vụ {card.ticket_code}: {card.revoked_reason}. Không đi tới địa điểm này nữa."
+        text = f"THU HỒI nhiệm vụ {card.ticket_code}: {card.revoked_reason}. Không đi tới địa điểm này nữa."
+        return "\n".join([*banner, text])
     head = "CẬP NHẬT nhiệm vụ" if card.version > 1 else "NHIỆM VỤ"
     lines = [f"{head} {card.ticket_code} · {card.priority or 'chưa xếp mức'} · {MODE_VI[card.mode]}"]
     if card.lat is not None and card.lon is not None:
@@ -85,7 +88,7 @@ def card_message(card: TaskCard) -> str:
         lines.append("Nguy hiểm: " + ", ".join(HAZARD_VI[h] for h in card.hazards))
     contact = "có số liên lạc" if card.has_contact else "không có số liên lạc"
     lines.append(f"Xem thẻ: /doi ({contact})")
-    return "\n".join(lines)
+    return "\n".join([*banner, *lines])
 
 
 @dataclass
@@ -130,6 +133,10 @@ class CardJob:
     def started(self, now: datetime) -> CardJob:
         """Bắt đầu một lượt: chưa tới lượt sau thì không luồng nào lấy lại tin này."""
         return replace(self, tries=self.tries + 1, next_at=now + RETRY_AFTER)
+
+    def due(self, now: datetime) -> bool:
+        """Đã tới lượt. Còn phải chờ lâu hơn cả quãng đã hẹn là đồng hồ máy vừa bị chỉnh lùi: gửi ngay."""
+        return self.next_at <= now or self.next_at - now > RETRY_AFTER
 
     @property
     def last(self) -> bool:

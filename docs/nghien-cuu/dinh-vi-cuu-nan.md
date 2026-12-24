@@ -20,8 +20,8 @@ Cách đọc các con số:
 4. Tên thôn đáng hỏi: điểm của thôn cách nhà 424 m, tâm xã cách 1.625 m (trung vị). Thôn chỉ có số ("thôn 2") thì không giúp được.
 5. Khi chỉ biết xã mới, tìm theo nơi có nhà gặp nhà sau 6,6 km²; tìm từ tâm xã ra ngoài phải đi 20,4 km² (trung vị). Đây là chỗ bắt đầu,
    không phải vị trí: khoảng 3 trong 10 nhà nằm ngoài vùng được chỉ ra.
-6. Phần yếu nhất: chưa dùng được mốc gần nhà ("sau lưng trường học"), câu trả lời nêu tên thôn thường không vào được sự vụ cũ, và chưa có
-   số đo nào trên tin kêu cứu thật.
+6. Phần yếu nhất: chưa dùng được mốc gần nhà ("sau lưng trường học"), câu trả lời nêu thôn đánh số hay thôn lạ chưa vào được sự vụ cũ, và
+   chưa có số đo nào trên tin kêu cứu thật.
 
 ## 2. Bài toán: người gặp nạn viết gì
 
@@ -267,8 +267,8 @@ sau sắp xếp hành chính, đo trên địa chỉ thật, và nói ra phần 
 
 | Chưa được | Vì sao | Ảnh hưởng |
 |---|---|---|
-| Câu trả lời nêu tên thôn không vào sự vụ cũ, trừ khi tin nói là nhầm địa chỉ hoặc nhắc lại đủ chi tiết của hộ | Bước gộp cố ý không gộp khi tin mới nêu một thôn mà sự vụ chưa có, để không nhập nhầm nhà hàng xóm. Tin chỉ có tên thôn còn không định vị được, vì bước định vị đọc từng tin riêng, chưa biết xã của sự vụ trước | Người trực phải gộp tay, đúng lúc hệ thống vừa khuyên "hỏi tên thôn" |
-| Vài tên trùng giữa hai nửa của tỉnh bị chọn mà không báo | Bản triển khai cài sẵn gợi ý "Phú Yên". Tin chỉ ghi "xã Hòa Thắng" ra Xã Phú Hòa 1, dù Buôn Ma Thuột cũng có xã Hòa Thắng cũ; không câu báo nào nhắc tới nơi kia | Trong 8 tên xã cũ có ở cả hai nửa, 6 tên phải nhờ gợi ý này mới chọn được: Ea Bar, Hòa An, Hòa Phong, Hòa Phú, Hòa Thắng, Hòa Thành. Người ở phía tây tỉnh có thể bị đặt sai |
+| Câu trả lời chỉ nêu tên thôn: đã làm một phần (24/12) | Cùng số đó đang có một sự vụ mới chỉ biết xã, và thôn nằm trong xã đó, thì tin vào đúng sự vụ (`fusion/place_reply.py`). Thôn đánh số, thôn không có trong danh bạ hay nằm ở xã khác thì vẫn như cũ | Người trực còn phải gộp tay ở các ca đó |
+| Tên xã có ở cả hai nửa của tỉnh: đã báo (24/12) | Bản triển khai ưu tiên nửa Phú Yên cũ, nên "xã Hòa Thắng" vẫn ra Xã Phú Hòa 1. Nay câu báo nêu cả nơi kia, và vị trí gửi kèm thì phân xử được | Sáu tên: Ea Bar, Hòa An, Hòa Phong, Hòa Phú, Hòa Thắng, Hòa Thành. Người ở phía tây tỉnh chỉ nhắn tên xã thì người trực phải hỏi huyện cũ |
 | Mốc gần nhà | Chưa có danh bạ mốc và chưa có phép đo cho tiếng Việt | "Sau lưng ủy ban" chỉ người đọc hiểu, máy thì không |
 | Thôn không có trong danh bạ | Bản đồ mở chỉ phủ khoảng một nửa số thôn; 8 trong 102 xã không có thôn nào | Vị trí trở lại tâm xã |
 | Thôn đánh số | Đo rồi: điểm của thôn chỉ gần nhà hơn tâm xã ở 46% số thôn | Phải hỏi thêm tên xã cũ |
@@ -292,8 +292,6 @@ Xếp theo lợi ích cho người trực, không theo độ khó.
 | Việc | Ai | Ghi chú |
 |---|---|---|
 | Vẽ vùng nên tìm trước và hiện câu báo trên bàn trực | Vai D | F08 T048, T038 |
-| Hiểu câu trả lời nêu tên thôn khi số đó đang có đúng một sự vụ mới chỉ biết xã | Cần quyết | Chạm luật gộp của F09. Cách an toàn: tra thôn trong xã của sự vụ rồi **gợi ý** người trực, không tự gộp |
-| Báo khi chọn xã chỉ nhờ gợi ý "Phú Yên" | Cần quyết | Một câu báo giống câu của xã bị chia |
 | Người thứ hai rà đáp án của danh sách 120 tên cũ | Vai A | F08 T022 |
 | Đo lại bảng 6.3 với đủ mảnh bản đồ của Đắk Lắk | Vai B | Thêm 7 mảnh còn thiếu bằng `data/tools/build_national_house_counts.py`; chỉ chạy nhóm phát triển |
 | Nhờ người địa phương rà danh bạ thôn | Đội | Điểm và tên thôn chưa có ai ở tỉnh xem |

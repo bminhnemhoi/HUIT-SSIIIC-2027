@@ -20,11 +20,13 @@ import time
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from cuunan.cards.channel import CardJob
 from cuunan.domain.enums import ActorKind, IncidentState
 from cuunan.domain.households import CheckRequest, Episode, Household, HouseholdLink, HouseholdStatus
 from cuunan.domain.models import CAPAlert, DecisionLogEntry, Incident
 from cuunan.extraction.image_models import ImageAttachment, ImageFlag, ImageObservation
 from cuunan.extraction.service import Origin
+from cuunan.ledger import GENESIS
 from cuunan.service.automation import AutomationSwitch
 from cuunan.service.blind import BlindAssessment, BlindSwitch
 from cuunan.service.images import ImageStatus
@@ -161,18 +163,20 @@ class SessionKeeper:
         """Các giá trị đơn của phiên, mỗi giá trị một dòng."""
         c = self._c
         first, entries = c.ledger.at(0), len(c.ledger)
+        # Luồng khác ghi nhật ký ngoài khóa kho: đọc băm của đúng bản ghi thứ ``entries``, không đọc bản ghi cuối
+        last = c.ledger.at(entries - 1)
         return {
             "boot_id": c.store.boot_id,
             # Đầu chuỗi và chỗ nhật ký đã tới lúc ghi kho: lần khởi động sau biết thao tác nào chưa kịp vào kho
             "ledger": {
                 "chain": first.hash if first is not None else None,
                 "entries": entries,
-                "head": c.ledger.head,
+                "head": last.hash if last is not None else GENESIS,
             },
             "data_scenario": c.data_scenario,
             "clock": self._clock(entries),
             "cap": {
-                "last": c._last_cap.model_dump(mode="json") if c._last_cap is not None else None,
+                "last_by_scope": {k: cap.model_dump(mode="json") for k, cap in c._last_caps.items()},
                 "ids": sorted(c._cap_ids),
                 "released": sorted(c._released_caps),
             },
@@ -199,7 +203,9 @@ class SessionKeeper:
         self._saved = rows
         c.data_scenario = rows.get("data_scenario")
         cap = rows.get("cap") or {}
-        c._last_cap = CAPAlert.model_validate(cap["last"]) if cap.get("last") else None
+        # Kho lưu trước 24/12 chỉ có một đợt CAP, của cả trạm chỉ huy ("last")
+        last = cap.get("last_by_scope") or ({"": cap["last"]} if cap.get("last") else {})
+        c._last_caps.update({k: CAPAlert.model_validate(v) for k, v in last.items()})
         c._cap_ids.update(cap.get("ids", ()))
         c._released_caps.update(cap.get("released", ()))
         c._broken_plans.update(rows.get("broken_plans", ()))
@@ -299,6 +305,12 @@ class SessionKeeper:
                 c.dedup.retire(inc.incident_id)
             if inc.split_from is not None:
                 c.dedup.forbid_pair(inc.split_from, inc.incident_id)
+        # F15 T024: lượt gửi thẻ và tin thu hồi chỉ sống trong phiên; bản mới nhất chưa tới đội thì gửi lại từ đầu
+        active = set(c.store.active_card_ids.values())
+        for card in c.store.cards.values():
+            held = card.card_id in active or (card.status == "thu_hoi" and card.channel_version is not None)
+            if held and not card.channel_delivered:
+                c._card_jobs[card.card_id] = CardJob(card.card_id, card.version, c.now())
 
     def _waiting_at(self, graph: Any, thread: str, node: str) -> bool:
         """Điểm lưu của luồng đọc được và luồng đang dừng đúng ở ``node``."""

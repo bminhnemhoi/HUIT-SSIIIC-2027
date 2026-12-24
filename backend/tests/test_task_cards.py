@@ -1,6 +1,11 @@
+import json
+
 import pytest
 
+from cuunan.cards.builder import TaskCard, revoke_card, revoked_notice, update_card
+from cuunan.cards.channel import card_message
 from cuunan.domain.enums import Channel, SenderKind
+from cuunan.domain.models import DRILL_LINE_VI
 from cuunan.policy import PolicyViolationError
 from cuunan.service import PlanDecision
 from tests.test_center_flow import MSG_A
@@ -52,3 +57,39 @@ def test_card_without_coordinates_keeps_place_text(center, commander):
     assert card.team_id == team_id
     assert (card.lat, card.lon, card.plus_code) == (None, None, None)
     assert card.raw_place_text == "gần nhà văn hóa"
+
+
+@pytest.mark.parametrize(
+    ("change", "drill"),
+    [
+        ({}, True),
+        (
+            {"cap_status": "Actual"},
+            False,
+        ),  # một trong hai tự khai là thật thì không ghi: lệnh thật bị coi là tập là hại
+        ({"data_synthetic": False}, False),
+        ({"cap_status": "Actual", "data_synthetic": False}, False),
+    ],
+    ids=["dien_tap", "cau_hinh_Actual", "du_lieu_that", "van_hanh_that"],
+)
+def test_drill_banner_only_in_drill_room(center, commander, change, drill):
+    """F15 T035 (FR-014): thẻ mang cờ diễn tập, và tin gửi đội trưởng qua kênh có dòng đầu, cả khi thẻ đổi hay thu hồi."""
+    center.settings = center.settings.model_copy(update=change)
+    incident_id, _ = _assigned(center, commander)
+    (card,) = center.store.cards.values()
+    moved = center.incident(incident_id).model_copy(update={"people_count": 9})
+    later = center.now()
+    versions = [card, update_card(card, moved, later), revoke_card(card, "đội khác nhận", later)]
+    for shown in [*versions, revoked_notice(versions[-1])]:
+        assert shown.drill is drill
+        lines = card_message(shown).splitlines()
+        assert (lines[0] == DRILL_LINE_VI) is drill
+        assert "\n".join(lines).count("DIỄN TẬP") == int(drill)
+    assert center.store.cards[card.card_id].drill is drill
+
+
+def test_a_card_stored_before_the_drill_flag_still_loads(center, commander):
+    _assigned(center, commander)
+    (card,) = center.store.cards.values()
+    old = {k: v for k, v in card.model_dump(mode="json").items() if k != "drill"}
+    assert TaskCard.model_validate_json(json.dumps(old)).drill is False

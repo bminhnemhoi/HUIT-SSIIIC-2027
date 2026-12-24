@@ -62,7 +62,7 @@ Nguồn: `backend/src/cuunan/domain/state_machine.py`. Mọi chuyển trạng th
 | `ASSIGNED` | `EN_ROUTE` |
 | `EN_ROUTE` | `RESOLVED`, `BLOCKED` |
 | `BLOCKED` | `TRIAGED` |
-| `ESCALATED` | `ASSIGNED` (lỗi an toàn 2: hệ thống tự đẩy P1 thiếu đội vào đây rồi kẹt. F01 sửa ở GĐ0 bằng cách bỏ tự leo thang: P1 thiếu đội ở lại `TRIAGED` kèm cảnh báo `P1_KHONG_DU_DOI`; chỉ `chi_huy` đưa vào `ESCALATED`. GĐ1 thêm `ESCALATED → TRIAGED`, `ESCALATED → RESOLVED` do người) Lối ra của `ESCALATED` ở bản 12/12 theo quyết định D3, `specs/README.md` mục 8.1. |
+| `ESCALATED` | `ASSIGNED`, `PROPOSED`, `RESOLVED`, `TRIAGED`. Chỉ `chi_huy` đưa sự vụ vào đây và trả về `TRIAGED`; đóng sang `RESOLVED` phải do người. Hệ thống không tự leo thang: P1 thiếu đội ở lại `TRIAGED` kèm cảnh báo `P1_KHONG_DU_DOI` (quyết định D3, `specs/README.md` mục 8.1; F01 T036) |
 | `STALE` | `TRIAGED`, `RESOLVED` |
 | `REJECTED` | `TRIAGED` |
 | `RESOLVED` | (kết thúc) |
@@ -87,7 +87,7 @@ thân báo mà quá hạn không xác nhận thì `STALE`; I6 chỉ người đ�
 
 ## 6. Hợp đồng dữ liệu
 
-Nguồn: `backend/src/cuunan/domain/models.py`. Spec chỉ dùng các tên dưới đây; hợp đồng chưa có trong mã ghi
+Nguồn: `backend/src/cuunan/domain/models.py`, trừ dòng ghi tệp khác. Spec chỉ dùng các tên dưới đây; hợp đồng chưa có trong mã ghi
 "(mới)".
 
 | Hợp đồng | Đại diện cho | Trường then chốt |
@@ -103,9 +103,9 @@ Nguồn: `backend/src/cuunan/domain/models.py`. Spec chỉ dùng các tên dư�
 | `CitizenMessage` | Tin gửi người dân | `ticket_code`, `template_id`, `body_vi`, `automated = True` |
 | `ProposedAction`, `PolicyVerdict` | Hành động sắp ra ngoài và phán quyết | `action` (gửi tin dân, giao nhiệm vụ, đổi mức, xuất báo cáo, gọi LLM đám mây, đặt trạng thái), `verdict` |
 | `DecisionLogEntry` | Một dòng nhật ký | `seq`, `actor_kind`, `action`, `payload`, `ruleset_version`, `prev_hash`, `hash` |
-| `SitRep`, `CAPAlert` | Báo cáo tình hình, bản tin CAP 1.2 | (mới, F17) |
-| `Household`, `HouseholdStatus` | Hộ trong sổ trạng thái hộ | (mới, F38): khóa hộ, thôn, vị trí, cờ người yếu thế, số tầng, trạng thái, nguồn, hạn hiệu lực |
-| `HandoffCard` | Thẻ chuyển giao sang đơn vị khác | (mới, F12/F13): đơn vị nhận, vị trí, số người, mức nguy hiểm, bằng chứng |
+| `SitRep`, `CAPAlert` | Báo cáo tình hình, bản tin CAP 1.2 | F17; báo cáo mang neo nhật ký (`ledger_anchor`) |
+| `Household`, `HouseholdStatus` | Hộ trong sổ trạng thái hộ | F38, `domain/households.py`: khóa hộ, thôn, vị trí, cờ người yếu thế, số tầng, trạng thái, nguồn, hạn hiệu lực |
+| `HandoverCard` | Thẻ chuyển giao sang đơn vị khác | `dispatch/handover.py`: `target` (nơi nhận), `call` (số gọi), `summary_vi` (vị trí, số người, mức nguy hiểm, bằng chứng), `handed_over_by` |
 
 ### 6.1. Loại bản ghi nhật ký do các spec thêm
 
@@ -150,7 +150,7 @@ chỉ còn cắm kết nối thật và làm việc ngoài mã. Luật được 
 
 ## 9. LLM và dữ liệu cá nhân
 
-- Mô hình mặc định khi demo: LLM cục bộ (Ollama) hoặc bộ quy tắc. LLM đám mây chỉ nhận dữ liệu tổng hợp
+- Khi demo ở Chung kết: chỉ bộ quy tắc (`infra/offline/demo.env`). LLM cục bộ (Ollama) phải bật riêng. LLM đám mây chỉ nhận dữ liệu tổng hợp
   hoặc đã che dữ liệu cá nhân, và mọi lời gọi qua luật `POL-003` (`GOI_LLM_DAM_MAY`).
 - Nhà cung cấp đám mây nối qua cổng tương thích OpenAI (thêm ở F07): địa chỉ, khóa và tên mô hình đọc từ
   biến môi trường; khóa không bao giờ vào repo.

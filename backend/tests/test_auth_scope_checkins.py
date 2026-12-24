@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.config import Settings
 from cuunan.domain.enums import Role
+from tests.asgi_stream import read_stream
 from tests.test_auth_login import ledger_actions, login, login_settings, make_account, write_accounts
 from tests.test_auth_scope import HOA_THINH, SON_THANH
 from tests.test_household_review import hh
@@ -34,6 +35,7 @@ def scoped(
         tmp_path / "accounts.json",
         commander("chi-huy-hai-xa", HOA_THINH, SON_THANH),
         commander("chi-huy-hoa-thinh", HOA_THINH),
+        make_account("doi-truong-hoa-thinh", Role.DOI_TRUONG, team_id="doi-ca-no-1"),
     )
     configured = login_settings(settings, tmp_path)
     monkeypatch.setattr(api, "get_settings", lambda: configured)
@@ -75,6 +77,20 @@ def test_another_communes_round_is_hidden_and_refused(scoped):
             round_id,
         )
     assert client.app.state.center.checkin._rounds[round_id].state == "nhap"  # pyright: ignore
+
+
+def test_the_event_stream_skips_rounds_of_another_commune(scoped):
+    """Luồng sự kiện theo đúng quyền của ``GET /api/checkins``: vòng của xã mình, và chỉ bàn trực (FR-012)."""
+    client, theirs = scoped
+    body = read_stream(client, "/api/events", "since=0", seconds=1.5).text
+    assert theirs not in body
+    mine = client.post("/api/checkins", json={**DRAFT, "area": {"kind": "thon", "thon": ["Thôn 1"]}}).json()[
+        "round_id"
+    ]
+    assert mine in read_stream(client, "/api/events", "since=0", seconds=1.5).text
+    client.post("/api/auth/logout")
+    login(client, "doi-truong-hoa-thinh")
+    assert mine not in read_stream(client, "/api/events", "since=0", seconds=1.5).text
 
 
 def test_draft_only_counts_own_communes_households(scoped):

@@ -375,7 +375,7 @@ tìm từ tâm xã ra ngoài sau 20,4 km² (trung vị, 218 xã; `eval/geo/READM
 - **FR-017**: Bước định vị PHẢI tất định và chạy không cần mạng ở mọi chế độ; cùng đầu vào cho cùng `Location` (AG7).
 - **FR-018**: Bước trích xuất bằng mô hình ngôn ngữ chỉ được gợi ý đoạn địa chỉ; tọa độ, mã xã, Plus Code, độ phân
   giải, độ tin cậy và bán kính bất định PHẢI do bước định vị tất định tính (AG2).
-- **FR-020**: Vị trí còn điều chưa chắc (tọa độ cách xã nêu trong tin quá 2 km, hoặc xã cũ đã bị chia) PHẢI mang một câu báo
+- **FR-020**: Vị trí còn điều chưa chắc (tọa độ cách xã nêu trong tin quá 2 km, xã cũ đã bị chia, hoặc tên xã có ở hai nơi) PHẢI mang một câu báo
   người trực nói rõ các nơi có thể và điều cần hỏi; hệ thống KHÔNG ĐƯỢC im lặng chọn một nơi (AC-F08-26, AC-F08-27).
 - **FR-021**: Ở GĐ1, khi tin không có tọa độ và danh bạ có đúng một thôn CÓ TÊN trùng tên trong tin, trong các xã đã nêu,
   tọa độ PHẢI là điểm của thôn với bán kính 2.000 m; tên thôn chỉ có số KHÔNG ĐƯỢC dùng để đặt điểm (AC-F08-28 tới AC-F08-30).

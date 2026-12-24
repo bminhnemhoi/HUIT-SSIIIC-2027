@@ -86,6 +86,15 @@ def test_phone_formats_the_old_pattern_missed_are_blocked(raw):
     assert evaluate(_a(f"Nhà bà Lan kẹt trên mái, gọi {raw} nhé")).verdict == Verdict.CHAN
 
 
+@pytest.mark.parametrize("text", ["sdt 900000123", "lien lac 900 000 123 nhe", "may minh day 90.000.0123"])
+def test_phone_without_its_leading_zero_is_blocked(text):
+    assert evaluate(_a(text)).reason_code == "CLOUD_PII_UNMASKED"
+
+
+def test_an_amount_of_money_is_not_a_phone():
+    assert evaluate(_a("thiệt hại 900 000 000 đồng, 500 bao gạo")).verdict == Verdict.CHO_PHEP
+
+
 def test_coordinates_are_not_phones():
     assert evaluate(_a("kẹt trên mái 12.8896, 109.2570 và 12,8896; 109,2570")).verdict == Verdict.CHO_PHEP
 
@@ -114,6 +123,12 @@ def test_phone_written_with_letter_o_blocked(text):
         "bà lan kẹt trên mái",  # danh xưng có dấu, tên viết thường
         "Nguyễn Văn An kẹt ở thôn 3",  # họ tên đầy đủ, không danh xưng
         "[TÊN] và bà Lan kẹt trên mái",  # che sót một người
+        # khung câu, danh xưng viết tắt, từ quan hệ, họ tên không có đệm "Văn", "Thị"
+        "em tên Tuấn, nhà ngập",
+        "tôi là Tuấn",
+        "c.Hoa kẹt trên mái",
+        "cậu Minh đang ôm con",
+        "cứu Trần Quốc Tuấn với",
     ],
 )
 def test_honorific_with_name_blocked(text):
@@ -132,6 +147,7 @@ def test_honorific_with_name_blocked(text):
         "đưa ông [TÊN] giúp với",
         "cám ơn mấy anh [TÊN], gọi chị [SĐT] nhé",
         "đường Nguyễn Thị Minh Khai ngập",  # tên đường
+        "đường Trần Quốc Tuấn, xã Nguyễn Huệ, thôn Lê Lợi ngập",
     ],
 )
 def test_masked_names_and_kinship_words_allowed(text):

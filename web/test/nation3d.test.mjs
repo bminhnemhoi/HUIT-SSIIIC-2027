@@ -3,7 +3,9 @@ import { test } from "node:test";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
-import { blend, clipTo, shapeAt, shapesOf } from "../src/components/nation3d/scope.ts";
+import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
+import { overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
+import { treesToDraw } from "../src/components/nation3d/far-trees.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
 import { imageryTileSize } from "../src/components/province3d/map-style.ts";
 
@@ -192,4 +194,45 @@ test("ảnh danh thắng: tệp có thật, đủ tác giả, giấy phép mở 
 
 test("ảnh vệ tinh: màn hình càng dày điểm ảnh thì ô càng nhỏ, có chặn hai đầu", () => {
   assert.deepEqual([0.5, 1, 1.5, 2, 3].map(imageryTileSize), [256, 256, 171, 128, 128]);
+});
+
+test("cặp ô ảnh và địa hình: chỉ giữ ô chồng nhau, xong thì trả danh sách về như cũ; thiếu hàm thì thôi", () => {
+  assert.ok(overlaps({ x: 3, y: 5, z: 4 }, { x: 13, y: 22, z: 6 }) && overlaps({ x: 13, y: 22, z: 6 }, { x: 3, y: 5, z: 4 }) && overlaps({ x: 1, y: 1, z: 2 }, { x: 1, y: 1, z: 2 }));
+  assert.ok(!overlaps({ x: 3, y: 5, z: 4 }, { x: 16, y: 22, z: 6 }));
+  const at = (x, y, z) => ({ tileID: { canonical: { x, y, z } } });
+  const tm = { _renderableTilesKeys: ["a", "b"], _tiles: { a: at(3, 5, 4), b: at(4, 5, 4) }, _getTerrainCoordsForRegularTile() { return [...this._renderableTilesKeys]; } };
+  assert.ok(skipIdlePairs({ tileManager: tm }));
+  assert.deepEqual(tm._getTerrainCoordsForRegularTile({ canonical: { x: 13, y: 22, z: 6 } }), ["a"]);
+  assert.deepEqual(tm._renderableTilesKeys, ["a", "b"]);
+  assert.ok(!skipIdlePairs(null) && !skipIdlePairs({ tileManager: {} }));
+});
+
+test("cây xa: càng xa càng ít, gần thì đủ, quá tầm thì không vẽ", () => {
+  const g = { n: 1000, share: 0.5 };
+  const n = [100, 2000, 4000, 9000, 14000].map((d) => treesToDraw(g, d));
+  assert.equal(n[0], 1000);
+  assert.ok(n[1] > n[2] && n[2] > n[3] && n[3] > 0);
+  assert.equal(n[4], 0);
+});
+
+test("mép ngập: ô 160 m được làm mềm trong giới hạn sai số, bản 20 m và nơi ngoài khung giữ nguyên", () => {
+  const [w, h] = [1 / (111320 * Math.cos((11 * Math.PI) / 180)), 1 / 110600];
+  const box = (m) => [[106, 11], [106 + m * w, 11], [106 + m * w, 11 + m * h], [106, 11 + m * h], [106, 11]];
+  const area = (r) => Math.abs(r.slice(1).reduce((a, [x, y], i) => a + (r[i][0] - 106) * (y - 11) - (x - 106) * (r[i][1] - 11), 0) / 2) / (w * h);
+  const soft = softRing(box(800));
+  assert.deepEqual(soft[0], soft.at(-1));
+  assert.ok(soft.every(([x, y]) => x > 106 - 35 * w && x < 106 + 835 * w && y > 11 - 35 * h && y < 11 + 835 * h));
+  assert.ok(Math.abs(area(soft) / area(box(800)) - 1) < 0.08);
+  assert.ok(area(softRing(box(160))) / area(box(160)) > 0.65);
+  const f = (m) => ({ type: "Feature", properties: { resolution_m: m, area_ha: 1 }, geometry: { type: "MultiPolygon", coordinates: [[box(160)]] } });
+  const run = (at) => softened({ layers: [{ kind: "flood", data: { features: [f(160), f(20)] } }] }, at).layers[0].data.features.map((x) => x.geometry.coordinates[0][0].length);
+  assert.ok(run([105, 10, 107, 12])[0] > 9);
+  assert.equal(run([105, 10, 107, 12])[1], 5);
+  assert.deepEqual(run([100, 10, 101, 12]), [5, 5]);
+});
+
+test("bản ngập mịn: bản cả nước máy chủ trả tạm thì không coi là mịn, kể cả khi không có ngập", () => {
+  const h = (m, status = "cached") => ({ layers: [{ kind: "flood", status, data: { features: [] }, coverage: { features: [{ properties: { resolution_m: m } }] } }] });
+  assert.ok(isFine(h(200)));
+  assert.ok(!isFine(h(1600)) && !isFine(undefined) && !isFine({ layers: [{ kind: "flood", status: "unavailable", data: null, coverage: null }] }));
 });

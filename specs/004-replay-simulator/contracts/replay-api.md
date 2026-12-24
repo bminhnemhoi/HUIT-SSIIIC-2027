@@ -10,7 +10,8 @@ Mọi lời báo cho người dùng là tiếng Việt có dấu. Mã lỗi theo
 
 ### `GET /api/replay` (có)
 
-Trả trạng thái lượt phát (`ReplayStatus`, xem `data-model.md` mục 4) cộng `available` (danh sách kịch bản).
+Trả trạng thái lượt phát (`ReplayStatus`, xem `data-model.md` mục 4) cộng `available` (danh sách kịch bản phát được;
+từ 24/12 không có tập giữ riêng).
 
 ```json
 {"scenario_id": "S1-dong-dak-lak-2025-11", "running": true, "stopping": false, "sent": 12, "total": 77,
@@ -31,7 +32,9 @@ Thân: `ReplayIn` — `scenario` (chuỗi hoặc `null` = kịch bản mặc đ�
 | Đang phát một lượt khác | 409 | "đang phát lại một kịch bản khác" (có) |
 | Lượt cũ đã được yêu cầu dừng nhưng chưa ngừng hẳn | 409 | "Lượt phát cũ chưa dừng xong, thử lại sau vài giây" (mới, T014) |
 | Kho đã có tin của lượt trước, hoặc nhật ký có bản ghi muộn hơn giờ gốc của kịch bản | 409 | "Kho đã có dữ liệu, phát lại sẽ làm đồng hồ lùi. Khởi động lại máy chủ để diễn tập sạch" (mới, T014) |
-| Kịch bản không tồn tại hoặc hỏng | 404 hoặc 422 | lời báo kèm dòng lỗi (hiện là lỗi chưa bắt; GĐ1 chuẩn hóa) |
+| Kịch bản không có trong danh mục | 404 | "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay" |
+| Kịch bản thuộc tập giữ riêng (`dataset_role` là `giu_rieng`, hoặc có tên trong `eval/FROZEN.md`) | 403 | "Kịch bản này thuộc tập giữ riêng, để dành cho một lần đo. Hãy chọn kịch bản khác"; xét trước khi đọc tin, ghi `REPLAY:TU_CHOI` |
+| Kịch bản hỏng | 422 | "Kịch bản … bị hỏng, không đọc được"; chưa tin nào được tiêm |
 
 Sau T014, kho bị từ chối không đổi: không tin nào được tiêm, không bản ghi nhật ký nào được thêm.
 
@@ -44,7 +47,7 @@ Sau T014, kho bị từ chối không đổi: không tin nào được tiêm, kh
 
 Mọi lệnh dưới đây và cả `start` đòi vai `chi_huy` hoặc `quan_tri` (Vai A chốt 16/12/2026) và chế độ diễn tập; từ chối
 thì trả 403 và ghi một bản ghi `REPLAY:TU_CHOI` với `payload` = `{command, role, reason}` (AC-F04-23). `reason` là
-`sai_vai` hoặc `khong_phai_dien_tap`, xét theo thứ tự đó.
+`sai_vai`, `khong_phai_dien_tap` hoặc `tap_giu_rieng` (chỉ với `start`), xét theo thứ tự đó.
 
 Chế độ diễn tập (`CommandCenter.rehearsal_mode`, cập nhật 17/12): dữ liệu trong kho là tổng hợp
 (`CUUNAN_DATA_SYNTHETIC`, hoặc đã nạp một kịch bản phát lại) **và** `CUUNAN_CAP_STATUS` không phải `Actual`. Một trong

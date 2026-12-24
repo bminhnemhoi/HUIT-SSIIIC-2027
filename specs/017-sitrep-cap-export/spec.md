@@ -177,7 +177,7 @@ Báo cáo (kể cả bản in giấy) mang mã băm gốc của nhật ký quy�
 - **FR-013**: Hai điểm xuất báo cáo PHẢI đòi danh tính và vai trò (F26); bản nháp nội bộ chỉ cho cán bộ trực, chỉ huy và quản trị xem.
 - **FR-015**: Báo cáo PHẢI in mã băm gốc của nhật ký quyết định và thời điểm lấy mã; việc đối chiếu với nhật ký PHẢI phát hiện được bản ghi bị sửa. [GĐ1] (AC-F17-16, AC-F17-17)
 - **FR-014**: Mọi chỉ tiêu số trong spec này gắn nhãn `[Mục tiêu]` cho tới khi đo trên tập kiểm thử đóng băng (AG8).
-- **FR-016**: Khi chạy ở phòng diễn tập (F35), báo cáo nhanh PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" trên màn hình, bản in và tệp xuất, và CAP PHẢI là `Exercise`; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
+- **FR-016**: Khi chạy ở phòng diễn tập (F35) hoặc số liệu là dữ liệu thử (dữ liệu tổng hợp hay đang phát lại, cùng điều kiện giữ CAP ở `Exercise`; bổ sung 24/12/2026, Claude, Minh chưa rà), báo cáo nhanh PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" trên màn hình, bản in và tệp xuất, và CAP PHẢI là `Exercise`; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
 
 ### Thực thể chính (Key Entities)
 
@@ -302,7 +302,7 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 | AC-F17-08 | Đạt | `backend/tests/test_api.py::test_cap_export_is_for_the_commander_only` (cán bộ trực, đội trưởng nhận 403); `backend/tests/test_report_approval.py::test_operator_cannot_approve` (bấm duyệt bị chặn, nhật ký có `AUTH:TU_CHOI`) | — |
 | AC-F17-09 | Chưa | — | T008, T012 (GĐ1) |
 | AC-F17-10 | Chưa | — | T008, T012 (GĐ1) |
-| AC-F17-11 | Một phần | `backend/src/cuunan/reports/cap.py:87` (mô tả vùng chỉ có mức, xã, số người, mã phiếu) | T017 |
+| AC-F17-11 | Đạt | `backend/tests/test_report_privacy.py::test_no_personal_data_in_sitrep_or_cap` (sau S1: không số điện thoại, họ tên, nguyên văn tin, mã phiếu); `backend/tests/test_cap_structure.py::test_cap_never_carries_a_ticket_code` | — |
 | AC-F17-12 | Một phần | `backend/src/cuunan/reports/cap.py:18,52` (bán kính theo mức phân giải, phạm vi hạn chế) | T018, T020 (GĐ0, cần F08-T016) |
 | AC-F17-13 | Chưa | — | T022, T023, T024 (GĐ1, cần mẫu thật) |
 | AC-F17-14 | Một phần | `backend/src/cuunan/reports/sitrep.py:65` (mẫu điền số tất định) | T025, T026 (GĐ1) |

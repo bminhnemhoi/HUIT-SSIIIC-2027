@@ -13,7 +13,7 @@ import { floodShapes } from "@/components/nation3d/flood-mask";
 import { hazardRows, layerOf, rivers, type HazardKind } from "@/components/province3d/hazard-data";
 import { HazardLines } from "@/components/province3d/hazard-panel";
 import { imageryUrl } from "@/components/province3d/map-style";
-import { boxAround, useHazardLayers, useHazards } from "@/components/province3d/use-hazards";
+import { boxAround, cellsOf, useHazardCells, useHazardLayers, useHazards } from "@/components/province3d/use-hazards";
 import { DOCK_LEFT, DOCK_SHEET, NARROW_QUERY } from "@/components/shell/console-shell";
 import { Button } from "@/components/ui/button";
 import { TOKENS } from "@/design/tokens";
@@ -25,14 +25,17 @@ import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
+import { skipIdlePairs } from "./terrain-pairs";
 import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark, type SightPhoto } from "./landmarks";
 import { VN_DATA, nationStyle } from "./nation-style";
 import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { SightCard } from "./sight-card";
-import { blend, clipTo, paintUnseen, shapeAt, shapesOf, type Shape } from "./scope";
+import { blend, clipTo, isFine, paintUnseen, shapeAt, shapesOf, softened, type Shape } from "./scope";
 
 /** Khung mở đầu phải thấy trọn đất liền, Hoàng Sa và Trường Sa. */
 const VN: BBox4 = [102.1, 7.2, 116.4, 23.4];
+/** Từ mức này một ô ngập 160 m đã to hơn 20 điểm ảnh: cần bản mịn. */
+const FINE_ZOOM = 12.8;
 const NATION: BBox4 = [102, 6.5, 117.5, 23.5];
 /** Khung tấm ảnh phủ mờ: trọn lãnh thổ. */
 const FOG: BBox4 = [102, 6, 118, 24];
@@ -80,6 +83,8 @@ export function NationView() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [unseen, setUnseen] = useState(false);
   const [level, setLevel] = useState<Level>("nation");
+  /** Khung nửa độ đang nhìn khi đã phóng gần, để xin bản ngập 20 m dù người dùng chưa chọn xã nào. */
+  const [look, setLook] = useState("");
   /** Các chỗ đứng trước, để quay lại từng bước. */
   const [trail, setTrail] = useState<Pose[]>([]);
   const lastFlight = useRef(0);
@@ -214,6 +219,7 @@ export function NationView() {
         // Không chờ "load": sự kiện đó đợi đủ ảnh vệ tinh, mạng chậm thì cảnh 3D có sẵn cũng phải đứng chờ.
         m.once("style.load", () => {
           m.addLayer(layer, "ten-tinh");
+          skipIdlePairs(m.terrain);
           setCommunes(list.communes);
           setLandmarks(sightList);
           void fetch(`${LANDMARK_DIR}/anh.json`, { signal: ctrl.signal }).then(async (r) => r.ok && setPhotos(await r.json()), () => {});
@@ -223,6 +229,11 @@ export function NationView() {
         });
         m.scrollZoom.setWheelZoomRate(1 / 320);
         m.on("zoom", () => setLevel(levelOf(m.getZoom())));
+        m.on("moveend", () => {
+          const { lng, lat } = m.getCenter();
+          const inside = lng > VN[0] && lng < VN[2] && lat > VN[1] && lat < VN[3];
+          setLook(m.getZoom() >= FINE_ZOOM && inside ? boxAround([lng, lat]).join() : "");
+        });
         // Bấm đúp: bay tới đúng chỗ của cú bấm đầu, vì cú đầu có thể đã làm bản đồ trôi đi.
         let first: { at: [number, number]; zoom: number; t: number } | null = null;
         m.on("dblclick", (e) => {
@@ -361,7 +372,19 @@ export function NationView() {
       return r;
     });
   }, [chosen, zone, nation, local, shapes, at, day, fog]);
-  const drawn = useMemo(() => (nation && local && zone ? blend(nation, local, zone) : nation), [nation, local, zone]);
+  const lookBox = useMemo(() => (look ? (look.split(",").map(Number) as BBox4) : null), [look]);
+  const cells = useMemo(() => (lookBox ? cellsOf(lookBox) : []), [lookBox]);
+  const nearby = useHazardCells(cells);
+  // Nơi chưa có bản 20 m thì giữ nguyên bản cả nước, không vẽ lại lớp ngập cho khỏi chớp.
+  const fine = useMemo(() => (shapes.length ? cells.flatMap((box, i) => (isFine(nearby[i]) ? [{ box, data: clipTo(nearby[i], shapes) }] : [])) : []), [nearby, cells, shapes]);
+  const drawn = useMemo(() => {
+    const picked = nation && local && zone ? blend(nation, local, zone) : nation;
+    if (!picked || !lookBox) return picked;
+    // Nước ngoài khung nửa độ vẫn thấy ở chân trời, nên khung làm mềm rộng hơn một chút.
+    const [w, s, e, n] = lookBox;
+    const soft = softened(picked, [w - 0.1, s - 0.1, e + 0.1, n + 0.1]);
+    return fine.reduce((all, c) => blend(all, c.data, c.box), soft);
+  }, [nation, local, zone, fine, lookBox]);
   useHazardLayers(stage?.map ?? null, stage?.Ctor ?? null, drawn, on, day, NATION_LAYER_ID, false);
   useEffect(() => {
     if (stage) layerRef.current?.setFlood(on.flood && drawn ? floodShapes(layerOf(drawn, "flood")?.data?.features ?? []) : []);
