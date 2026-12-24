@@ -281,7 +281,7 @@ class CheckInService:
                     "area_size": len(spec.thon or spec.polygon or ()),
                     "event_kind": event_kind,
                     "deadline_minutes": deadline_minutes,
-                    "in_area": len(in_area),
+                    "in_area": sum(h.commune_code == commune for h in in_area),
                 },
                 at=now,
             )
@@ -340,7 +340,8 @@ class CheckInService:
     def _classify(self, rnd: CheckInRound) -> tuple[dict[str, list[str]], int]:
         """R-02: đợt khác chưa đóng → sự vụ mở → không có liên hệ → liên hệ dùng chung (cả sổ) → liên hệ riêng."""
         registry = self._c.households.all_households()
-        in_area = self._in_area(rnd.area, registry)
+        # Tin mang tên xã của đợt, và tên thôn trùng nhau giữa các xã: chỉ hộ của xã đó (F26 FR-012)
+        in_area = self._in_area(rnd.area, (h for h in registry if h.commune_code == rnd.commune_code))
         shared = Counter(h.contact_ref for h in registry if h.contact_ref)
         busy = {
             hid

@@ -200,6 +200,22 @@ def test_preview_polygon_area(center, checkin_template):
     assert p.recipients == ["A-1"]
 
 
+@pytest.mark.parametrize("area", [THON1, AreaSpec(kind="polygon", polygon=SQUARE)])
+def test_round_never_reaches_another_commune(center, checkin_template, area):
+    """ "Thôn 1" có ở nhiều xã, và vùng vẽ có thể lấn qua ranh giới: đợt của xã này chỉ nhắn hộ của xã này (F26 FR-012).
+    Hộ xã bên không nhận tin mang tên xã khác, và mã hộ của họ không hiện ở bản xem trước."""
+    neighbours = homes(2, prefix="K", commune_code="22240")
+    rid = opened(center, [*homes(3), *neighbours], area)
+    assert center.checkin.round(rid).commune_code == "22276"
+    pv = center.checkin.preview(rid)
+    assert pv.in_area == 3
+    assert not [hid for hid in pv.recipients if hid.startswith("K")]
+    [draft] = entries(center, "CHECKIN:DRAFT")
+    assert draft.payload["in_area"] == 3
+    _, queued = center.checkin.approve(rid, CMD)
+    assert queued == 3
+
+
 def test_draft_rejects_unknown_kind_and_empty_registry(center):
     """AC-F32-10 vế 2: loại sự kiện ngoài danh sách bị từ chối khi lưu nháp; sổ hộ trống thì không mở được đợt."""
     with pytest.raises(CheckInError, match="Chưa có sổ hộ") as empty:
