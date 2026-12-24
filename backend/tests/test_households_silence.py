@@ -55,6 +55,16 @@ def test_silent_cell_flagged_no_action(center, clock):
     assert cell_id(DRY) not in rows  # ô ngoài vùng ngập không thuộc tầng vùng
 
 
+def test_a_message_placed_at_the_commune_centre_does_not_end_the_silence(center):
+    """Tin "nhà số 12 xã Hòa Thịnh" đặt tạm ở tâm xã: không cho biết gì về ô chứa tâm xã, nên ô đó vẫn im lặng."""
+    iid = center.ingest("Nhà số 12 xã Hòa Thịnh, nước lên nhanh, cần thuyền", Channel.WEB).incident_id
+    loc = center.incident(iid).location
+    centre = cell_id(cell_of(loc.lat, loc.lon))
+    center.silence.load_cells({centre: 35}, source="tong_hop")
+    (row,) = center.silence.cells()
+    assert (row.is_silent, row.located_messages) == (True, 0)
+
+
 def test_silence_cells_api(client):
     center = api.app.state.center
     _load(center)

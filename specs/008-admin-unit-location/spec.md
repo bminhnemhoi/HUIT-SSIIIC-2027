@@ -274,7 +274,8 @@ thôn; `eval/geo/README.md`). Đội tìm một vòng 2 km thay vì cả xã.
 4. **AC-F08-35** (thêm 25/12/2026) — **Given** tin nêu thôn hay số nhà mà tọa độ mới là tâm xã, **When** bàn trực, đội hay bàn 113 mô
    phỏng xem vị trí, **Then** nơi nào cũng nói đó là tâm xã, sai số bao nhiêu, và nhắc lại tên thôn người gửi nêu; điểm lấy từ
    danh bạ thôn không bị gọi là tâm xã; tọa độ đo hay ghim không có câu này. Tên thôn là lời của
-   người gửi: chỉ bàn trực thấy, và đội khi đã được giao; nó bị xóa cùng nội dung tin khi hết hạn lưu.
+   người gửi: chỉ bàn trực thấy, và đội khi đã được giao; nó bị xóa cùng nội dung tin khi hết hạn lưu. Khi gộp tin, tọa độ tâm xã
+   không được thay một điểm có căn cứ, dù tin mang nó có ghi số nhà.
 
 ---
 

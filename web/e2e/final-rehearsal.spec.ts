@@ -254,7 +254,8 @@ test("cac duong ngan cua phan hoi dap", async ({ page, request, context }, testI
     await actions.getByLabel("Lý do (bắt buộc)").fill("Diễn thử: hai nhà khác nhau");
     await actions.getByRole("button", { name: "Tách tin này" }).click();
     await expect.poll(() => reports(first), { timeout: 15_000 }).toBe(1);
-    const now = await incidents(request);
+    // Sự vụ đã bị gộp nằm lại trong kho ở trạng thái đóng
+    const now = (await incidents(request)).filter((i) => i.state !== "REJECTED");
     expect(now).toHaveLength(3);
     expect(now.every((i) => i.priority === "P1")).toBe(true);
   });

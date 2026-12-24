@@ -206,6 +206,7 @@ người lo, nên phải để người quyết khi không chắc.
 1. **AC-F38-20** — **Given** sự vụ có tọa độ cách đúng một hộ dưới 100 m `[Mục tiêu]` và không hộ nào khác trong khoảng đó, **When** hệ thống xử lý, **Then** sự vụ được gắn với hộ đó và hộ sang "cần hỗ trợ".
 2. **AC-F38-21** — **Given** sự vụ khớp hai hộ trở lên, hoặc chỉ có tên thôn mà không trùng khóa hộ, **When** hệ thống xử lý, **Then** không gắn; bàn trực thấy tối đa 5 hộ gần nhất để cán bộ chọn, và lần chọn được ghi nhật ký.
 3. **AC-F38-22** — **Given** cán bộ gỡ một lần gắn sai, **When** xác nhận, **Then** hộ về trạng thái trước lần gắn và bản ghi nhật ký có lý do.
+4. **AC-F38-30** (thêm 25/12/2026) — **Given** tin ghi số nhà nhưng tọa độ mới là tâm xã, hoặc máy định vị sai số trên 100 m, **When** hệ thống xử lý, **Then** không hộ nào bị gắn tự động vì ở gần điểm đó, ô lưới chứa điểm đó không được tính là đã có tin, và bàn trực vẫn chọn hộ bằng tay được.
 
 ---
 
@@ -267,6 +268,7 @@ nhanh được các kết quả đó.
   riêng (AC-F38-18).
 - **FR-011** [GĐ1]: Hệ thống PHẢI gắn sự vụ với hộ chỉ khi khớp đúng một hộ theo khoảng cách hoặc khóa hộ; không chắc thì để
   người chọn; gỡ gắn PHẢI khôi phục trạng thái trước (AC-F38-20, AC-F38-21, AC-F38-22).
+- **FR-015** [GĐ1]: Gắn hộ tự động và tầng vùng im lặng PHẢI xét sai số của tọa độ, không xét nhãn số nhà hay thôn trong tin (AC-F38-30).
 - **FR-012** [GĐ1]: Cán bộ trực và người chỉ huy PHẢI ghi được trạng thái hộ từ tổ trưởng và điểm sơ tán, từng hộ hoặc theo
   danh sách mã hộ; vai khác bị từ chối (AC-F38-23, AC-F38-24, AC-F38-25).
 - **FR-013** [GĐ1]: Hàng rà soát và bản đồ KHÔNG ĐƯỢC hiện tên người hay số điện thoại của hộ (AC-F38-08).
@@ -440,6 +442,7 @@ Cập nhật 18/12/2026 (Claude, Minh chưa rà): sổ hộ, hàng rà soát, đ
 | AC-F38-27 | Đạt | `backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark`; `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
 | AC-F38-28 | Đạt | `backend/tests/test_households_card_check.py::test_repeat_mark_adds_no_second_event`; `backend/tests/test_households_card_check.py::test_mark_after_close_returns_current_state`; `backend/tests/test_households_card_check.py::test_record_status_keys_team_check_by_household_and_incident`; `backend/tests/test_households_check.py::test_close_after_card_mark_adds_no_second_event` (18/12/2026) | — |
 | AC-F38-29 | Đạt | `backend/tests/test_households_sync.py::test_rejected_incident_keeps_card_checked_state` (18/12/2026) | — |
+| AC-F38-30 | Đạt | `backend/tests/test_households_link.py::test_a_household_near_a_point_that_is_not_the_house_is_left_alone`; `backend/tests/test_households_silence.py::test_a_message_placed_at_the_commune_centre_does_not_end_the_silence` (25/12, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:
 

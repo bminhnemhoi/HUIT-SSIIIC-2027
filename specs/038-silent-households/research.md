@@ -58,6 +58,9 @@ vài nghìn hộ mà không cần chỉ mục không gian của cơ sở dữ li
 
 **Lý do**: gắn sai làm một hộ đang kẹt bị coi là "đã có người lo" (#13: "nếu không chắc thì để người chọn").
 
+**Sửa 25/12/2026 (T056)**: "đến nhà hoặc tọa độ" nay là sai số không quá 100 m, không phải nhãn của tin. Tin "nhà số 12 xã Hòa Thịnh" có nhãn số
+nhà mà tọa độ là tâm xã, nên trước đây hộ ở cạnh trụ sở xã bị gắn thành "cần hỗ trợ", và ô chứa tâm xã mất cờ im lặng.
+
 ## R-05 Lớp số nhà cho tầng vùng
 
 **Câu hỏi**: lấy số nhà theo ô ở đâu?

@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cuunan.auth.permissions import DENIAL_ACTION
-from cuunan.domain.enums import ActorKind, IncidentState, LocationResolution, Role
+from cuunan.domain.enums import ActorKind, IncidentState, Role
 from cuunan.domain.households import (
     CONTACT_SOURCES,
     KNOWN_STATES,
@@ -46,6 +46,7 @@ from cuunan.domain.state_machine import Actor
 from cuunan.geo import pluscode
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.grid import Cell, cell_of, cells_within
+from cuunan.geo.precision import is_precise
 from cuunan.ledger.redact import redact_free_text
 from cuunan.service.center import NotFoundError, TeamActionError
 
@@ -69,8 +70,6 @@ BULK_MAX = 1000
 LINK_RADIUS_M = 100.0  # [Mục tiêu] F38 R-04: bán kính gắn sự vụ với hộ (Q2, chờ Vai A hỏi cán bộ xã)
 CANDIDATE_RADIUS_M = 1_000.0  # hộ gần nhất đưa người chọn khi không gắn chắc được
 MAX_CANDIDATES = 5
-# Độ phân giải đủ gần để gắn theo khoảng cách (R-04: "đến nhà hoặc tọa độ")
-_LINKABLE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA})
 _CLOSED_INCIDENT = frozenset({IncidentState.RESOLVED, IncidentState.REJECTED})
 _TEAM_ON_TASK = frozenset({IncidentState.ASSIGNED, IncidentState.EN_ROUTE})
 SYSTEM_ACTOR_ID = "he-thong"
@@ -790,7 +789,9 @@ class HouseholdService:
             return lk
 
     def auto_link(self, incident_id: str) -> HouseholdLink | None:
-        """Gắn tự động khi sự vụ có vị trí đến nhà hoặc tọa độ: chỉ khi đúng MỘT hộ trong bán kính (R-04, AC-F38-20).
+        """Gắn tự động khi tọa độ của sự vụ đúng tới bán kính gắn: chỉ khi đúng MỘT hộ trong bán kính (R-04, AC-F38-20).
+
+        Hỏi bán kính sai số, không hỏi nhãn: tin "số nhà 12 xã Hòa Thịnh" có nhãn số nhà mà tọa độ mới là tâm xã (F38 T056).
 
         Không có hộ, hoặc có hai hộ trở lên, thì không gắn: bàn trực chọn trong danh sách ứng viên (AC-F38-21). Sự vụ đã
         có liên kết thì không gắn thêm."""
@@ -799,7 +800,9 @@ class HouseholdService:
             if inc is None or inc.state in _CLOSED_INCIDENT or self.links_for(incident_id):
                 return None
             loc = inc.location
-            if loc.lat is None or loc.lon is None or loc.resolution not in _LINKABLE or loc.in_area is False:
+            if loc.lat is None or loc.lon is None or loc.in_area is False:
+                return None
+            if not is_precise(loc, LINK_RADIUS_M):
                 return None
             near = self.nearby(loc.lat, loc.lon, LINK_RADIUS_M)
             if len(near) != 1:

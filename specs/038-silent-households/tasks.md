@@ -193,6 +193,7 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 - [x] T042 [US7] [GĐ1] [Vai B] [~2h] Gắn hộ theo research.md R-04 dùng chỉ mục lưới; gọi khi sự vụ mới có vị trí và khi cán bộ ghim lại vị trí — backend/src/cuunan/households/linking.py — DoD: T039 xanh; phần tự động của T040 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_link.py::test_link_single_household_within_radius, backend/tests/test_households_link.py::test_repin_links_household, backend/tests/test_households_link.py::test_manual_merge_moves_household_link (mã trong `backend/src/cuunan/service/households.py`)
 - [x] T043 [US7] [GĐ1] [Vai B] [~1h] Điểm ứng viên, gắn tay, gỡ gắn — backend/src/cuunan/api/households.py — DoD: T040, T041 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_link.py::test_ambiguous_link_left_to_human, backend/tests/test_households_link.py::test_unlink_restores_previous_state (điểm ở `backend/src/cuunan/api/routes_households.py`)
 - [ ] T044 [US7] [GĐ1] [Vai D] [~1.5h] Hộp chọn hộ trong chi tiết sự vụ khi gắn không chắc, kèm khoảng cách (phối hợp chủ F12, F13) — web/src/components/console/incident-detail.tsx — DoD: kiểm thử giao diện chọn được hộ và thấy nhãn đã gắn; `pnpm lint && pnpm typecheck` sạch
+- [x] T056 [US7] [GĐ1] [Vai B] [~1h] Gắn hộ tự động và ô im lặng xét sai số của tọa độ thay cho nhãn số nhà — backend/src/cuunan/service/households.py, backend/src/cuunan/service/silence.py — DoD: AC-F38-30 đỏ trước, xanh sau — Cập nhật 25/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_households_link.py, backend/tests/test_households_silence.py
 
 **Điểm dừng**: User Story 7 kiểm được độc lập.
 
@@ -266,6 +267,7 @@ Tuần 2 (20–26/12): hàng rà soát, sự vụ kiểm tra, hạn hiệu lực
 - T023 · Vai B · ~1.5h · bộ nghe đổi trạng thái
 - T054 · Vai E · ~1.5h · kiểm thử đường ghi của F15 (đỏ)
 - T055 · Vai B · ~2h · `record_status` nhận nguồn `doi_danh_dau` từ F15
+- T056 · Vai B · ~1h · gắn hộ và ô im lặng xét sai số của tọa độ
 - T024 · Vai E · ~0.5h · kiểm thử hết hạn (đỏ)
 - T025 · Vai E · ~1h · kiểm thử theo sự vụ (đỏ)
 - T026 · Vai E · ~0.5h · kiểm thử đã sơ tán, đóng đợt (đỏ)
@@ -337,6 +339,7 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 | AC-F38-27 | `backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark` | T054, T055 |
 | AC-F38-28 | `backend/tests/test_households_card_check.py::test_repeat_mark_adds_no_second_event`, `backend/tests/test_households_check.py::test_close_after_card_mark_adds_no_second_event`, `backend/tests/test_households_sync.py::test_close_keeps_card_checked_state` | T020, T023, T025, T054, T055 |
 | AC-F38-29 | `backend/tests/test_households_sync.py::test_rejected_incident_keeps_card_checked_state` | T025, T028 |
+| AC-F38-30 | `backend/tests/test_households_link.py::test_a_household_near_a_point_that_is_not_the_house_is_left_alone`; `backend/tests/test_households_silence.py::test_a_message_placed_at_the_commune_centre_does_not_end_the_silence` | T056 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

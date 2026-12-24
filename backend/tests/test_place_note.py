@@ -6,11 +6,14 @@ Trước đây thẻ gửi đội chỉ ghi tọa độ kèm Plus Code, không n
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 
 from cuunan.cards.builder import update_card
 from cuunan.cards.channel import card_message
 from cuunan.config import Settings
+from cuunan.dispatch.handover import summary_vi
 from cuunan.domain.enums import Channel, LocationResolution, SenderKind
 from cuunan.domain.models import Location
 from cuunan.geo.admin import AdminResolver
@@ -19,6 +22,7 @@ from cuunan.geo.place_note import place_note_vi
 from cuunan.interop.handoff import build_body
 from cuunan.interop.models import HandoffKind
 from cuunan.service import PlanDecision
+from cuunan.service.center import CommandCenter
 from cuunan.service.views import incident_view
 
 NUMBERED = "Cứu với, nước lên tới mái rồi, nhà ở thôn 2 xã Hòa Thịnh huyện Tây Hòa, có bà 85 tuổi nằm liệt"
@@ -130,6 +134,33 @@ def test_the_partner_desk_is_told_the_commune_only(center):
     place = build_body(inc, HandoffKind.GAY_ROI).location
     assert place is not None
     assert place.resolution == LocationResolution.XA
+
+
+NAMED = "Nhà số 8 thôn Mỹ Điền xã Hòa Thịnh, nước ngập tới ngực, 4 người, cứu với, gọi 0900000121"
+HOUSE = "Nhà số 8 xã Hòa Thịnh, nước tới ngực, nhà 4 người, cứu với, gọi 0900000121"
+
+
+@pytest.mark.parametrize("texts", [(NAMED, HOUSE), (HOUSE, NAMED)], ids=["thon truoc", "so nha truoc"])
+def test_a_merged_ticket_keeps_the_point_nearest_the_house(settings, clock, texts):
+    """Tin ghi số nhà có nhãn mịn hơn, nhưng tọa độ của nó là tâm xã: gộp vào không được kéo điểm rời khỏi thôn."""
+    hamlets = settings.reference_file("thon.csv")
+    hamlets.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(Settings(_env_file=None).reference_file("thon.csv"), hamlets)
+    center = CommandCenter(settings, use_configured_client=False, clock=clock)
+    for text in texts:
+        iid = center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+    inc = center.incident(iid)
+    assert len(inc.requests) == 2
+    assert (inc.location.hamlet_vi, inc.location.commune_centre) == ("thôn Mỹ Điền", False)
+    assert inc.location.uncertainty_m == 2_000
+
+
+def test_the_words_read_to_a_call_centre_say_the_point_is_not_the_house(center):
+    """Người trực đọc đoạn này cho 113, 114, 115: nêu tọa độ mà không nói đó là tâm xã thì xe tới sai chỗ."""
+    iid = center.ingest(NUMBERED, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+    read_out = summary_vi(center.incident(iid))
+    assert "LƯU Ý: Điểm này là tâm xã Hòa Thịnh" in read_out
+    assert "Tin nêu: thôn 2. Số người:" in read_out
 
 
 def test_the_reason_does_not_claim_the_hamlet_was_found(center):
