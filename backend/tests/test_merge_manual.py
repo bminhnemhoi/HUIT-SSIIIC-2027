@@ -9,6 +9,7 @@ import pytest
 from cuunan.domain.enums import (
     CallbackResult,
     Channel,
+    EvidenceType,
     Priority,
     SenderKind,
 )
@@ -318,6 +319,11 @@ def test_battery_answer_after_a_split_never_lands_on_the_other_home_of_the_same_
     assert center.store.last_seen[back["new"]["incident_id"]].battery_pct == 5
 
 
+def _undo(center, kept, report, operator):
+    back = center.split_report(kept.incident_id, report, "gọi lại: hai nhà khác nhau", operator)
+    return center.incident(back["new"]["incident_id"])
+
+
 def test_merging_never_lowers_the_kept_incident(center, operator):
     """AC-F09-18: mức của sự vụ giữ lại không thấp hơn mức cao nhất của hai sự vụ. Tin "nước đang rút" của sự vụ bị gộp
     làm điểm tụt xuống P3, tức là rời hàng điều động mà không ai quyết."""
@@ -339,6 +345,40 @@ def test_merging_never_lowers_the_kept_incident(center, operator):
     center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
     assert kept.triage.category == Priority.P2
     assert kept.state == S.TRIAGED
+
+
+def test_both_pinned_places_return_to_their_own_home(center, operator):
+    """Hai sự vụ đều đã ghim. Gộp nhầm rồi tách tin của sự vụ GIỮ LẠI: mỗi nhà về đúng điểm đã ghim cho nó."""
+    kept, absorbed = _two_relatives(center)
+    own = (12.8890, 109.2580)
+    report = kept.report_ids[0]
+    center.set_location(kept.incident_id, *own, operator, "gọi lại")
+    center.set_location(absorbed.incident_id, *PINNED, operator, "gọi lại")
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "tưởng cùng một nhà", operator)
+    assert _at(kept) == own
+    new = _undo(center, kept, report, operator)
+    assert _at(new) == own
+    assert _at(kept) == PINNED
+
+
+def test_flood_zone_evidence_follows_the_place_taken_from_the_merged_incident(center, operator):
+    """Sự vụ giữ lại nhận vị trí trong vùng ngập thì có bằng chứng vùng ngập (luật tính mạng đọc nó); tách ra thì thôi."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.set_location(
+        kept.incident_id, 12.9722, 109.2415, operator, "ngoài vùng ngập", source="goi_y_dia_chi"
+    )
+
+    def in_zone(inc):
+        return any(e.type == EvidenceType.VUNG_NGAP and e.active for e in inc.evidence)
+
+    center.set_location(absorbed.incident_id, *PINNED, operator, "trong vùng ngập")
+    assert (in_zone(kept), in_zone(absorbed)) == (False, True)
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    assert _at(kept) == PINNED
+    assert in_zone(kept)
+    new = _undo(center, kept, report, operator)
+    assert (in_zone(kept), in_zone(new)) == (False, True)
 
 
 def test_reopened_incident_does_not_go_stale_at_the_next_tick(center, clock, operator):

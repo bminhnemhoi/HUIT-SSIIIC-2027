@@ -4157,7 +4157,10 @@ class CommandCenter:
                 for f in origin.source_flags
                 if report_id in f.report_ids
             ]
+            located_before = origin.location
             rebuild_from_requests(origin, rest, now, keep_location=keep_location or keep_pin)
+            if origin.location != located_before:
+                refresh_zone_evidence(origin, self.flood, now, "vị trí sau khi tách tin")
             origin.first_reported_at = min(
                 r.received_at for r in rest
             )  # sau gộp tay, tin đầu có thể không đứng đầu
@@ -4287,7 +4290,10 @@ class CommandCenter:
             moved = list(absorbed.report_ids)
             kept.excluded_reports = {**kept.excluded_reports, **absorbed.excluded_reports}
             kept.source_flags = _merge_source_flags(kept.source_flags, absorbed.source_flags)
-            pin = _pinned_place(absorbed)
+            pin, own_pin, located_before = _pinned_place(absorbed), _pinned_place(kept), kept.location
+            if own_pin is not None:
+                # điểm ghim của sự vụ giữ lại cũng theo tin của nó, để tách ra thì về đúng nhà
+                kept.requests = [r.model_copy(update={"location": own_pin}) for r in kept.requests]
             for req in absorbed.requests:
                 if (
                     pin is not None
@@ -4305,6 +4311,8 @@ class CommandCenter:
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
             ]
+            if kept.location is not located_before:
+                refresh_zone_evidence(kept, self.flood, now, "vị trí tốt hơn từ sự vụ đã gộp")
             # cờ giữa hai sự vụ đã được người xử lý: bỏ ở cả hai phía
             kept.possible_duplicates = [c for c in kept.possible_duplicates if c.incident_id != absorb_id]
             absorbed.possible_duplicates = [
