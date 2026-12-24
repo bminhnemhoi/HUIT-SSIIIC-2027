@@ -162,6 +162,7 @@ nước ngoài, rủi ro mở trung thực; bước kiểm tự động cho trư
 - [x] T053 [US5] [GĐ1] [Vai D] [~1h] Viết mục ghi công: dữ liệu bản đồ mở cộng đồng ODbL và nơi hiển thị trên bàn trực; lớp ngập vệ tinh EMSR848 và đa giác xã CC BY-IGO khi F10, F08 thay; rủi ro chủ quyền Hoàng Sa, Trường Sa và biện pháp khóa khung nhìn của F12 — docs/minh-bach/ghi-cong.md (mới) — DoD: test_attribution_sources_listed xanh — Cập nhật 23/12 (Claude, Minh chưa rà): docs/minh-bach/ghi-cong.md: tám nguồn (OSM ODbL cho nền và ranh xã, OCHA CC BY-IGO, ảnh Wikimedia, NASA GIBS, Open-Meteo, EMSR848, ranh xã COD-AB), mục rủi ro chủ quyền trỏ tới mã. Phát hiện khi đối chiếu: trang Toàn quốc chưa ghi công Open-Meteo (CC BY 4.0 đòi liên kết cạnh chỗ hiển thị), chưa ghi ảnh đã cắt, chưa ghi nguồn hình tỉnh; cả ba giao F41 (Vai D). Năm lần cố ý làm hỏng đều đỏ; Vai D chưa rà — bằng chứng: backend/tests/test_transparency_pack.py::test_attribution_sources_listed
 - [x] T054 [US5] [GĐ1] [Vai B] [~1h] Thêm bước kiểm datasheet vào lệnh check, dùng chung hàm với kiểm thử — tools/transparency_pack.py — DoD: mã thoát 8 khi thiếu datasheet; test_datasheet_for_every_dataset gọi cùng hàm — bằng chứng: làm ở PR #121 (4086c09); trên repo báo 9 tập thiếu datasheet hoặc thiếu mục. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [ ] T055 [US5] [GĐ1] [Vai D] [~1h] Đóng ba khoảng hở ghi công của trang Toàn quốc mà T053 tìm ra: câu "Weather data by Open-Meteo.com" kèm liên kết cạnh lớp thời tiết và cột mưa (CC BY 4.0 đòi liên kết cạnh mọi chỗ hiển thị); câu ghi công ảnh tỉnh nói ảnh đã cắt và thu nhỏ (trường `edit` của photos.json); ghi nguồn hình tỉnh của vn-map-data.json; rồi đổi dòng Open-Meteo ở docs/minh-bach/ghi-cong.md thành đang dùng kèm tệp và chuỗi trong mã — web/src/components/vnmap/, docs/minh-bach/ghi-cong.md — DoD: test_attribution_sources_listed xanh với dòng Open-Meteo ghi đang dùng
+- [ ] T074 [US5] [GĐ1] [Vai D] [~1h] Đóng các khoảng hở ghi công của hai màn 3D tìm ra ngày 24/12/2026: câu của ESA WorldCover trên màn Đông Hòa; liên kết "Weather data by Open-Meteo.com" và câu "Contains modified Copernicus Emergency Management Service information 2026" ở bảng thiên tai; nguồn ranh giới tỉnh, xã ở hộp Nguồn dữ liệu của màn cả nước; thẻ danh thắng nói ảnh đã thu nhỏ và cắt; rồi đổi ba dòng "thiếu ghi công" của bảng 3D ở docs/minh-bach/ghi-cong.md thành đang dùng kèm tệp và chuỗi trong mã — web/src/components/province3d/, web/src/components/nation3d/, docs/minh-bach/ghi-cong.md — DoD: test_attribution_sources_listed và test_every_source_on_screen_has_an_attribution_row xanh, bảng 3D không còn dòng "thiếu ghi công"
 
 **Điểm kiểm (Checkpoint)**: AC-F28-17, AC-F28-18 kiểm được độc lập.
 
@@ -256,6 +257,7 @@ trước ba tiêu chí của danh mục (AC-F28-01, AC-F28-02, AC-F28-03) và c�
 - T053 · Vai D · ~1h · mục ghi công
 - T054 · Vai B · ~1h · bước kiểm datasheet
 - T055 · Vai D · ~1h · ghi công Open-Meteo, ảnh đã cắt, nguồn hình tỉnh trên trang Toàn quốc
+- T074 · Vai D · ~1h · ghi công WorldCover, Open-Meteo, GFM, nguồn ranh giới trên hai màn 3D
 - T060 · Vai E · ~1h · kiểm thử khai báo dịch vụ bên thứ ba
 - T061 · Vai A · ~0.5h · khai báo dịch vụ bản đồ trong nước khi gộp
 - T062 · Vai A · ~0.5h · khai báo AI cho F28 GĐ1
@@ -285,7 +287,7 @@ trước ba tiêu chí của danh mục (AC-F28-01, AC-F28-02, AC-F28-03) và c�
 | AC-F28-15 | `backend/tests/test_transparency_pack.py::test_self_classification_sections` | T040, T041, T042 |
 | AC-F28-16 | `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | T040, T043 |
 | AC-F28-17 | `backend/tests/test_transparency_pack.py::test_datasheet_for_every_dataset` | T050, T051, T052, T054 |
-| AC-F28-18 | `backend/tests/test_transparency_pack.py::test_attribution_sources_listed` | T050, T053, T055 |
+| AC-F28-18 | `backend/tests/test_transparency_pack.py::test_attribution_sources_listed`, `::test_every_source_on_screen_has_an_attribution_row`, `::test_geo3d_notice_names_every_file` | T050, T053, T055, T074 |
 | AC-F28-19 | `backend/tests/test_khai_bao.py::test_direct_dependencies_are_declared`, `backend/tests/test_khai_bao.py::test_imported_packages_are_declared`, `backend/tests/test_khai_bao.py::test_declared_usage_matches_imports` | T001, T002, T060, T062 |
 | AC-F28-20 | `backend/tests/test_khai_bao.py::test_outbound_services_declared`; `backend/tests/test_transparency_pack.py::test_dpia_outbound_channels_zero_real_pii` | T060, T061, T037 |
 

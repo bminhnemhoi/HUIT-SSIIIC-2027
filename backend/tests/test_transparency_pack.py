@@ -757,6 +757,54 @@ def test_attribution_check_catches_gaps(old, new, expected):
     assert any(expected in p for p in problems), problems
 
 
+def test_every_source_on_screen_has_an_attribution_row():
+    """AC-F28-18: nguồn mà giao diện dùng thì trang ghi công có dòng, không ghi "chưa dùng", và câu ghi công nằm ở màn có thật."""
+    assert tp.attribution_coverage_problems(ATTRIBUTION.read_text(encoding="utf-8"), ROOT) == []
+
+
+def test_source_on_screen_without_row_is_reported(tmp_path):
+    src = tmp_path / "web" / "src" / "components" / "a"
+    src.mkdir(parents=True)
+    (src / "canh.tsx").write_text('const credit = "Copernicus EMS, GLO-30";\n', encoding="utf-8")
+    (src / "man.tsx").write_text('import { Canh } from "./canh";\n', encoding="utf-8")
+    head = "| Nguồn | Giấy phép | Câu ghi công | Nơi hiển thị | Chuỗi trong mã | Trạng thái |\n|---|---|---|---|---|---|\n"
+    ems = "| Lớp ngập EMSR848 | chưa đọc | Copernicus EMS | `web/src/components/a/canh.tsx` | `Copernicus EMS` | {} |\n"
+    dem = "| Độ cao GLO-30 | x | GLO-30 | `web/src/components/a/{}.tsx` | `GLO-30` | đang dùng |\n"
+
+    def found(*rows: str) -> list[str]:
+        return tp.attribution_coverage_problems(head + "".join(rows), tmp_path)
+
+    assert found(ems.format("đang dùng"), dem.format("canh")) == []
+    assert any("GLO-30" in p and "không có dòng" in p for p in found(ems.format("đang dùng")))
+    assert any(
+        "EMSR848" in p and "chưa dùng" in p for p in found(ems.format("chưa dùng; F10"), dem.format("canh"))
+    )
+    # Không màn nào nhập man.tsx: câu ghi công ở đó không ai thấy.
+    assert any("không được màn nào nhập" in p for p in found(ems.format("đang dùng"), dem.format("man")))
+
+
+def test_geo3d_notice_names_every_file():
+    """Tệp của hai màn 3D đi kèm nguồn, giấy phép; ``build_toan_canh_3d.py`` dẫn tới NOTICE có thật."""
+    assert tp.geo3d_notice_problems(ROOT) == []
+
+
+def test_geo3d_notice_gaps_are_reported(tmp_path):
+    tools = tmp_path / "data" / "tools"
+    folder = tmp_path / "web" / "public" / "geo3d" / "dong-hoa"
+    tools.mkdir(parents=True)
+    folder.mkdir(parents=True)
+    (tools / "build.py").write_text('"""Nguồn: web/public/geo3d/NOTICE.md."""\n', encoding="utf-8")
+    (folder / "water.png").write_bytes(b"")
+    assert any("không có trong repo" in p for p in tp.geo3d_notice_problems(tmp_path))
+    notice = tmp_path / "web" / "public" / "geo3d" / "NOTICE.md"
+    notice.write_text("# Nguồn\n\n## `dong-hoa/`\n\n- `ground.png`: GLO-30\n", encoding="utf-8")
+    assert tp.geo3d_notice_problems(tmp_path) == [
+        "GHI CÔNG 3D: NOTICE.md không nêu nguồn của dong-hoa/water.png"
+    ]
+    notice.write_text("# Nguồn\n\n## `dong-hoa/`\n\n- `water.png`: EMSR848\n", encoding="utf-8")
+    assert tp.geo3d_notice_problems(tmp_path) == []
+
+
 _DPIA_RISK_OK = f"""# DPIA
 
 ## Rủi ro mở

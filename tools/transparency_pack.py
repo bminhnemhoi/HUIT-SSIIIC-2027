@@ -1406,6 +1406,95 @@ def attribution_problems(text: str, root: Path = ROOT) -> list[str]:
     return problems
 
 
+# Nguồn ngoài mà mã giao diện nhắc tới: (từ khóa phải có ở cột Nguồn của trang ghi công, mẫu tìm trong web/src).
+ON_SCREEN_SOURCES = (
+    ("OpenStreetMap", r"OpenStreetMap"),
+    ("OCHA", r"OCHA"),
+    ("Wikimedia Commons", r"Wikimedia"),
+    ("NASA GIBS", r"NASA GIBS"),
+    ("Open-Meteo", r"Open-Meteo"),
+    ("EMSR848", r"EMSR848|Copernicus EMS"),
+    ("GFM", r"Vệ tinh Copernicus"),
+    ("Sentinel-2", r"Sentinel-2"),
+    ("GLO-30", r"GLO-30"),
+    ("Overture", r"Overture"),
+    ("Meta và WRI", r"Meta(?:,| và) WRI"),
+    ("WorldCover", r"WorldCover"),
+    ("Esri", r"\bEsri\b"),
+    ("GDACS", r"GDACS"),
+)
+GEO3D = Path("web") / "public" / "geo3d"
+_NOTICE_RE = re.compile(r"web/public/[\w/-]*NOTICE\.md")
+
+
+def attribution_coverage_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Nguồn mà giao diện đang dùng phải có dòng ở trang ghi công (AC-F28-18).
+
+    ``attribution_problems`` chỉ kiểm những dòng đã có. Hàm này đi ngược lại, từ mã giao diện: nguồn được nhắc tên trong
+    ``web/src`` mà trang ghi công không có dòng, hoặc mọi dòng của nó ghi "chưa dùng", là lỗi. Tệp giao diện được dẫn
+    làm nơi hiển thị phải có màn nhập vào; tệp không ai nhập thì người xem không thấy câu ghi công trong đó.
+    """
+    tag = "GHI CÔNG: "
+    problems: list[str] = []
+    rows = [r for r in _dict_rows(text) if "Nguồn" in r and "Giấy phép" in r]
+    src = root / "web" / "src"
+    code = {
+        path: path.read_text(encoding="utf-8")
+        for path in sorted(src.rglob("*.ts*"))
+        if path.name != "schema.d.ts"
+    }
+    for keyword, pattern in ON_SCREEN_SOURCES:
+        users = [path for path, body in code.items() if re.search(pattern, body)]
+        if not users:
+            continue
+        mine = [r for r in rows if keyword in r["Nguồn"]]
+        if not mine:
+            problems.append(
+                f"{tag}giao diện dùng {keyword} ({_rel(users[0])}) mà trang ghi công không có dòng"
+            )
+        elif all(r.get("Trạng thái", "").strip().lower().startswith("chưa dùng") for r in mine):
+            problems.append(
+                f"{tag}giao diện dùng {keyword} ({_rel(users[0])}) mà trang ghi công ghi chưa dùng"
+            )
+    imported = "\n".join(code.values())
+    for row in rows:
+        if not row.get("Trạng thái", "").strip().lower().startswith("đang dùng"):
+            continue
+        for shown in _WEB_PATH_RE.findall(row.get("Nơi hiển thị", "")):
+            if not shown.startswith("web/src/components/") or not (root / shown).is_file():
+                continue
+            if not re.search(rf"""["'][^"']*/{re.escape(Path(shown).stem)}["']""", imported):
+                problems.append(
+                    f"{tag}'{row['Nguồn'].strip()}': {shown} không được màn nào nhập, câu ghi công không hiện"
+                )
+    return problems
+
+
+def geo3d_notice_problems(root: Path = ROOT) -> list[str]:
+    """Mọi tệp của hai màn 3D có nguồn ở ``web/public/geo3d/NOTICE.md``; tệp NOTICE mà công cụ dữ liệu dẫn phải có thật."""
+    tag = "GHI CÔNG 3D: "
+    problems = [
+        f"{tag}{_rel(tool)} dẫn {name} không có trong repo"
+        for tool in sorted((root / "data" / "tools").rglob("*.py"))
+        for name in sorted(set(_NOTICE_RE.findall(tool.read_text(encoding="utf-8"))))
+        if not (root / name).is_file()
+    ]
+    notice = root / GEO3D / "NOTICE.md"
+    if not notice.is_file():
+        return [*problems, f"{tag}chưa có {GEO3D.as_posix()}/NOTICE.md"]
+    text = notice.read_text(encoding="utf-8")
+    for folder in sorted(p for p in (root / GEO3D).iterdir() if p.is_dir()):
+        section = _section(text, rf"`{re.escape(folder.name)}/`")
+        if section is None:
+            problems.append(f"{tag}NOTICE.md thiếu mục cho thư mục {folder.name}/")
+            continue
+        for item in sorted(folder.iterdir()):
+            name = f"{item.name}/" if item.is_dir() else item.name
+            if f"`{name}`" not in section and f"`*{item.suffix or '/'}`" not in section:
+                problems.append(f"{tag}NOTICE.md không nêu nguồn của {folder.name}/{name}")
+    return problems
+
+
 # --------------------------------------------------------------------------------------------- rủi ro DPIA
 DPIA_AC13_SAMPLE = "cuu voi, nuoc ngap toi mai roi, nha ong Nguyen Van T. o thon 3, goi so may ban nha"
 
