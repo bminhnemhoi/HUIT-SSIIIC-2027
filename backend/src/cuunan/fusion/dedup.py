@@ -57,6 +57,8 @@ from itertools import pairwise
 from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
+from cuunan.fusion.other_house import SELF as SELF_HOUSE
+from cuunan.fusion.other_house import house_owners, names_another_house, relatives_named
 from cuunan.fusion.place_reply import is_place_reply, only_names_a_place
 from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
@@ -447,6 +449,8 @@ class _Profile:
     signatures: list[Signature] = field(default_factory=list)  # một dấu nghĩa cho mỗi tin; rỗng khi tắt
     # Khóa thôn chỉ biết từ câu trả lời "thôn nào": cho biết sự vụ ở đâu, không cho biết là nhà ai
     place_keys: set[str] = field(default_factory=set)
+    houses: set[str] = field(default_factory=set)  # nhà của ai: nhà mình, "nhà chị gái em" (other_house.py)
+    relatives: set[str] = field(default_factory=set)
 
 
 class Deduplicator:
@@ -502,6 +506,8 @@ class Deduplicator:
         p.keys |= new.keys
         p.group = p.group or new.group
         p.signatures += new.signatures
+        p.houses |= new.houses
+        p.relatives |= new.relatives
 
     def _profile(self, text: str, address: str | None = None) -> _Profile:
         """Hồ sơ của một tin, tính một lần rồi so với mọi sự vụ trong khối. ``address``: ô địa chỉ của biểu mẫu, chỉ cho
@@ -511,7 +517,14 @@ class Deduplicator:
         keys = household_keys(text, self.admin_names)
         if address:
             keys |= household_keys(address, self.admin_names)
-        return _Profile(tokens(said), keys, is_group_report(text), signatures)
+        return _Profile(
+            tokens(said),
+            keys,
+            is_group_report(text),
+            signatures,
+            houses=house_owners(text),
+            relatives=relatives_named(text),
+        )
 
     def best_match(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchResult | None:
         """Sự vụ được GỘP, hoặc ``None`` (sự vụ mới). Cờ "có thể trùng" xem ``decide``."""
@@ -640,6 +653,8 @@ class Deduplicator:
         conflicts: dict[str, Reason] = {}
         for inc in same:
             evidence, conflict = self._contact_evidence(req, signals, inc)
+            if not conflict and (house := self._another_house(text, folded, inc)):
+                conflict = Reason(f"tin nêu một hộ khác ({house})", R.NEU_HO_KHAC)
             if conflict:
                 conflicts[inc.incident_id] = conflict
             elif evidence:
@@ -694,6 +709,13 @@ class Deduplicator:
                 )
             )
         return [], flags
+
+    def _another_house(self, text: str, folded: str, inc: Incident) -> str | None:
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        houses = prof.houses
+        if not houses and not prof.relatives and any(r.reporter_is_victim for r in inc.requests):
+            houses = {SELF_HOUSE}
+        return names_another_house(text, folded, houses, prof.relatives)
 
     def _contact_evidence(
         self, req: ExtractedRequest, signals: _ContactSignals, inc: Incident

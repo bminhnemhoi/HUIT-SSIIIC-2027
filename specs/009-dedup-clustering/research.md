@@ -89,6 +89,10 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
   hoặc tin tự nêu xã. Tin có thêm người, nguy hiểm, tên ai hay "nhà khác" vẫn chỉ gắn cờ. Thôn biết được theo cách này không
   là bằng chứng cùng hộ cho tin sau nêu tên một người. FR-005 chưa kể ngoại lệ này nên cần trưởng nhóm xác nhận. Bằng chứng:
   `backend/tests/test_place_reply.py`.
+- **Nhà người thân không có tên hay thôn** — Cập nhật 24/12 (Claude, Minh chưa rà): "nhà chị gái em cũng kẹt", "nhà ngoại em",
+  "nhà đối diện", "thêm 1 nhà nữa" từ số đã báo nhà mình là tin nêu một hộ khác, gắn cờ như "nhà hàng xóm" chứ không gộp như
+  tin cập nhật. Tin sau về đúng nhà người thân đã báo ("nhà dì em nước lên nữa") vẫn gộp. Bằng chứng:
+  `backend/tests/test_other_house_same_phone.py`.
 
 ## R4 — Ngưỡng cờ ban đầu
 
