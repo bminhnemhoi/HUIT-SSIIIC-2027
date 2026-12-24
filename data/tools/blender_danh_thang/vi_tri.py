@@ -20,10 +20,22 @@ from shapely import wkb
 from shapely.geometry import MultiPoint, Point, Polygon
 from shapely.ops import unary_union
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tim_cau
+
 GOC_REPO = Path(__file__).resolve().parents[3]
 W = "https://vi.wikipedia.org/wiki/"
 OV = "Overture buildings"
 UOC = "không tìm được số công khai; ước theo ảnh"
+
+
+def TIM(k):
+    return (*tim_cau.dat(k)[:2], "tim cầu theo OSM way " + ", ".join(map(str, tim_cau.OSM[k][0])))
+
+
+def HUONG(k):
+    return round(tim_cau.dat(k)[2], 3)
+
 
 NOI = {
     "lang-bac": (
@@ -263,9 +275,65 @@ NOI = {
         "phần xây 41 m theo báo chí (có báo ghi 45 m); cao trong bảng gồm cả cán cờ, ước theo ảnh",
         ("cao",),
     ),
+    "den-ngoc-son": (
+        "Đền Ngọc Sơn và cầu Thê Húc",
+        "01",
+        (105.8523435, 21.0307123, "bờ đảo, nền đền và cầu theo OSM way 178995262, 178995271, 9566542"),
+        180,
+        "OSM ghi đền cao 12 m; cầu 15 nhịp, 16 đôi cột: https://en.wikipedia.org/wiki/Thê_Húc_Bridge; mặt đứng và độ vồng ước theo ảnh",
+        ("cao",),
+    ),
+    "phat-linh-ung": (
+        "Tượng Phật Quan Âm, chùa Linh Ứng Sơn Trà",
+        "48",
+        (108.277017, 16.099686, "tâm nền tượng, OSM way 420947244"),
+        205,
+        W + "Chùa_Linh_Ứng: 67 m; tòa sen 35 m theo báo chí; hướng mặt suy từ hướng ra biển",
+        ("goc",),
+    ),
+    "cau-thuan-phuoc": (
+        "Cầu Thuận Phước",
+        "48",
+        TIM("cau-thuan-phuoc"),
+        HUONG("cau-thuan-phuoc"),
+        W + "Cầu_Thuận_Phước: dài 1.856 m, rộng 18 m, cao 92 m, tĩnh không 27 m, phần treo 655 m; nhịp giữa 405 m: https://en.wikipedia.org/wiki/Thuận_Phước_Bridge",
+        ("vi_tri",),
+    ),
+    "cau-bai-chay": (
+        "Cầu Bãi Cháy",
+        "22",
+        TIM("cau-bai-chay"),
+        HUONG("cau-bai-chay"),
+        W + "Cầu_Bãi_Cháy: dài 903 m, rộng 25,3 m, nhịp chính 435 m, tĩnh không 50 m; tháp 90 m trên mặt cầu: https://structurae.net/en/structures/bai-chay-bridge; các nhịp biên ước tính",
+        ("vi_tri",),
+    ),
+    "cau-thi-nai": (
+        "Cầu Thị Nại",
+        "52",
+        TIM("cau-thi-nai"),
+        HUONG("cau-thi-nai"),
+        W + "Cầu_Thị_Nại: phần chính 2.477,3 m, rộng 14,5 m, 54 nhịp, nhịp lớn 120 m; độ cao mặt cầu và chỗ đặt nhịp lớn ước tính",
+        ("cao", "vi_tri"),
+    ),
+    "cau-bach-dang": (
+        "Cầu Bạch Đằng",
+        "22",
+        TIM("cau-bach-dang"),
+        HUONG("cau-bach-dang"),
+        "tháp giữa 99,74 m, hai tháp biên 94,5 m, tĩnh không 48,8 m theo báo chí; vị trí ba tháp theo OSM node 12743808914, 12743808918, 12743808919",
+        (),
+    ),
+    "cau-ham-rong": (
+        "Cầu Hàm Rồng",
+        "38",
+        TIM("cau-ham-rong"),
+        HUONG("cau-ham-rong"),
+        "rộng khoảng 17 m, trụ giữa bê tông, hai nhịp dàn thép: https://www.vietnamtourism.com/vi/cau-ham-rong-thanh-hoa-lich-su-cach-tham-quan-va-nhung-diem; chiều cao dàn và mặt cầu ước theo ảnh",
+        ("cao",),
+    ),
 }
 # Cầu và đảo: z = 0 là mặt nước, không phải mặt đất.
-NUOC = {"ha-long", "cau-rong", "cau-can-tho", "hien-luong", "pa-uon", "chua-cau"}
+NUOC = {"ha-long", "cau-rong", "cau-can-tho", "hien-luong", "pa-uon", "chua-cau", "den-ngoc-son", "cau-thuan-phuoc", "cau-bai-chay", "cau-thi-nai", "cau-bach-dang", "cau-ham-rong"}
 # Nền OSM dùng để kiểm độ khít: các khối phải được mẫu phủ (tỉ lệ diện tích OSM nằm trong bao lồi từng khối mẫu).
 KHIT = {
     "dong-nai": ("w984292070", "w984292069", "w984292071", "w984292072", "w984292068", "w984292073"),
@@ -382,7 +450,7 @@ def main():
             loi.append(f"{k}: nằm ngoài {tinh[ma][0]}")
         thay = (
             []
-            if k in NUOC
+            if k in NUOC and k != "den-ngoc-son"
             else [
                 [
                     [round(c, 7) for c in d.ra(*p)]

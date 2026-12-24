@@ -14,13 +14,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import khoi
 
 GOC = {}  # góc chụp riêng: id -> ((tên, hướng), ...)
-NUOC = {"ha-long", "cau-rong", "cau-can-tho", "hien-luong", "pa-uon", "chua-cau", "mui-ca-mau"}
+NUOC = {"ha-long", "cau-rong", "cau-can-tho", "hien-luong", "pa-uon", "chua-cau", "mui-ca-mau", "den-ngoc-son", "cau-thuan-phuoc", "cau-bai-chay", "cau-thi-nai", "cau-bach-dang", "cau-ham-rong"}
 
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1 :]
     ds = {}
-    for m in ("mau_bac", "mau_bac_2", "mau_trung", "mau_nam"):
+    for m in ("mau_bac", "mau_bac_2", "mau_trung", "mau_nam", "mau_bien"):
         if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), m + ".py")):
             ds.update(importlib.import_module(m).MAU)
     ids = args[2].split(",") if len(args) > 2 else list(ds)
