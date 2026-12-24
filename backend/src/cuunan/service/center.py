@@ -233,6 +233,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.regroup import carry_over, edited_fields, give_back
 from cuunan.service.views import incident_view, plan_view
 from cuunan.service.voice import VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
@@ -4157,8 +4158,10 @@ class CommandCenter:
                 for f in origin.source_flags
                 if report_id in f.report_ids
             ]
-            located_before = origin.location
+            edited, located_before = edited_fields(self, origin), origin.location
             rebuild_from_requests(origin, rest, now, keep_location=keep_location or keep_pin)
+            for name, value in edited.items():
+                setattr(origin, name, value)
             if origin.location != located_before:
                 refresh_zone_evidence(origin, self.flood, now, "vị trí sau khi tách tin")
             origin.first_reported_at = min(
@@ -4206,6 +4209,7 @@ class CommandCenter:
                 self.dedup.remember(new.incident_id, split_msg.text, split_msg.address_hint)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
+            give_back(self, origin, new, report_id)
 
             warnings = (
                 ["Vị trí sự vụ gốc giữ nguyên vì đang điều động; đội và phương án không đổi"]
@@ -4311,6 +4315,7 @@ class CommandCenter:
                 *kept.evidence,
                 *(e for e in absorbed.evidence if any(_evidence_of_report(e, r) for r in moved)),
             ]
+            carry_over(self, absorbed, kept)
             if kept.location is not located_before:
                 refresh_zone_evidence(kept, self.flood, now, "vị trí tốt hơn từ sự vụ đã gộp")
             # cờ giữa hai sự vụ đã được người xử lý: bỏ ở cả hai phía

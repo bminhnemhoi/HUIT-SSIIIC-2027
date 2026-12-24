@@ -10,11 +10,14 @@ from cuunan.domain.enums import (
     CallbackResult,
     Channel,
     EvidenceType,
+    Hazard,
     Priority,
     SenderKind,
+    Vulnerable,
 )
 from cuunan.domain.enums import IncidentState as S
 from cuunan.domain.state_machine import p1_overdue
+from cuunan.fusion.evidence import VerificationStatus, verification_status
 from cuunan.service import NotFoundError
 from tests.test_center_flow import FLAG_A, FLAG_B, MSG_A, RELATIVE_P2
 
@@ -324,6 +327,95 @@ def _undo(center, kept, report, operator):
     return center.incident(back["new"]["incident_id"])
 
 
+def _reported_safe(center, operator):
+    return {r["incident_id"] for r in center.callback_queue(operator) if r["citizen_reported_safe_at"]}
+
+
+def test_what_people_said_follows_the_incident_and_comes_back(center, operator):
+    """Kết quả gọi lại, xác nhận tại chỗ và lời báo an toàn của sự vụ bị gộp không mất khi gộp, và về đúng nhà khi tách
+    ra: nhà kia không được mang nhãn "đã xác minh" hay "đã an toàn" của nhà này."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.record_callback(absorbed.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    center.record_on_site(absorbed.incident_id, "to_truong", "đã tới xem", operator)
+    center.citizen_reply(absorbed.ticket_code, "an_toan")
+    spoken = {EvidenceType.GOI_LAI, EvidenceType.NGUOI_TAI_CHO}
+
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+
+    assert verification_status(kept) == VerificationStatus.DA_XAC_MINH
+    assert kept.independent_sources == 3  # hai người báo và tổ trưởng
+    assert _reported_safe(center, operator) == {kept.incident_id}
+
+    new = _undo(center, kept, report, operator)
+
+    assert verification_status(new) == VerificationStatus.DA_XAC_MINH
+    assert verification_status(kept) == VerificationStatus.CHUA_XAC_MINH
+    assert spoken <= {e.type for e in new.evidence}
+    assert not spoken & {e.type for e in kept.evidence}
+    assert (kept.independent_sources, new.independent_sources) == (1, 2)
+    assert _reported_safe(center, operator) == {new.incident_id}
+
+
+def test_fields_edited_by_the_desk_survive_merges_and_splits(center, operator):
+    """Người trực gọi lại, sửa thành 9 người và thêm người nằm liệt. Gộp với một tin khác hay tách một tin khác ra thì số
+    đó vẫn còn: đội đi phải đủ chỗ."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.fields.edit(
+        absorbed.incident_id,
+        operator,
+        "gọi lại: đếm lại người",
+        people_count=9,
+        vulnerable=[Vulnerable.NAM_LIET],
+        hazards=[Hazard.NUOC_DANG],
+    )
+
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+
+    assert kept.people_count == 9
+    assert Vulnerable.NAM_LIET in kept.vulnerable
+    assert Hazard.NUOC_DANG in kept.hazards
+    new = _undo(center, kept, report, operator)
+    assert new.people_count == 9
+    assert Vulnerable.NAM_LIET in new.vulnerable
+    assert kept.people_count is None
+
+    center.fields.edit(kept.incident_id, operator, "gọi lại: bốn người", people_count=4)
+    other = center.ingest(RELATIVE_P2, Channel.ZALO, phone="0900000107", source_ref="tin-khac")
+    assert other.incident_id == kept.incident_id
+    _undo(center, kept, other.msg_id, operator)
+    assert kept.people_count == 4
+
+
+def test_ticket_of_an_incident_merged_twice_opens_the_right_home(center, operator):
+    """Tách, gộp lại rồi lại tách: mã phiếu cấp ở lần tách đầu vẫn là của nhà đó. Trước đây nó mở trạng thái của nhà kia,
+    và bấm "đã an toàn" bằng mã đó ghi cho nhà kia."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "tưởng cùng một nhà", operator)
+    first = _undo(center, kept, report, operator)
+    code = first.ticket_code
+    center.merge_incidents(kept.incident_id, first.incident_id, "lại tưởng cùng một nhà", operator)
+    assert center.ticket_status(code)["merged_into"] == kept.ticket_code
+
+    second = _undo(center, kept, report, operator)
+
+    assert center.ticket_status(code)["merged_into"] == second.ticket_code
+    center.citizen_reply(code, "an_toan")
+    assert _reported_safe(center, operator) == {second.incident_id}
+
+
+def test_p1_set_by_the_desk_comes_back_after_a_wrong_merge(center, operator):
+    """Người trực đã nâng lên P1. Gộp nhầm rồi tách ra: không ai hạ mức, nên nhà đó vẫn ở P1 (I3)."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    assert absorbed.triage.category != Priority.P1
+    center.set_priority(absorbed.incident_id, Priority.P1, "gọi lại: bà khó thở", operator)
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "tưởng cùng một nhà", operator)
+    assert _undo(center, kept, report, operator).triage.category == Priority.P1
+
+
 def test_merging_never_lowers_the_kept_incident(center, operator):
     """AC-F09-18: mức của sự vụ giữ lại không thấp hơn mức cao nhất của hai sự vụ. Tin "nước đang rút" của sự vụ bị gộp
     làm điểm tụt xuống P3, tức là rời hàng điều động mà không ai quyết."""
@@ -400,3 +492,20 @@ def test_reopened_incident_does_not_go_stale_at_the_next_tick(center, clock, ope
     clock.advance(minutes=1)
     center.tick()
     assert kept.state == S.TRIAGED
+
+
+def test_low_battery_follows_the_merged_incident(center, operator):
+    """Câu trả lời pin nhận trước khi gộp: cờ pin yếu theo sang sự vụ giữ lại, và về lại khi tách."""
+    kept = center.incident(center.ingest(MSG_A, Channel.ZALO, phone="0900000104").incident_id)
+    absorbed = center.incident(
+        center.ingest(
+            BATTERY_VICTIM, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000105"
+        ).incident_id
+    )
+    report = absorbed.report_ids[0]
+    center.accept("9", Channel.ZALO, phone="0900000105")
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    assert center.store.last_seen[kept.incident_id].battery_pct == 9
+    new = _undo(center, kept, report, operator)
+    assert center.store.last_seen[new.incident_id].battery_pct == 9
+    assert kept.incident_id not in center.store.last_seen
