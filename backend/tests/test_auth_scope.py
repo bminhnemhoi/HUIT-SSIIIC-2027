@@ -210,6 +210,28 @@ def test_reviewing_an_image_flag_of_another_commune_is_refused(scoped):
     assert center.images.flag(flag.flag_id).status == "mo"
 
 
+def test_needs_review_rows_and_reruns_stay_in_own_communes(scoped):
+    """Hàng "Cần người xem" có chữ của tin: chỉ tin thuộc sự vụ trong xã, và tin chưa thành sự vụ (R7, I6)."""
+    client, ids = scoped
+    center = client.app.state.center  # pyright: ignore
+    items = {}
+    for name in ("hoa_thinh", "son_thanh"):
+        item = center.needs_review.flag_checkpoint(center.incident(ids[name]))
+        assert item is not None
+        items[name] = item.item_id
+    lost = "msg-chua-co-su-vu"
+    center.needs_review.flag_lost(lost)
+
+    login(client, "truc-hoa-thinh")
+    rows = client.get("/api/needs-review").json()
+    assert {r["incident_id"] for r in rows if r["msg_id"] != lost} == {ids["hoa_thinh"]}
+    assert lost in {r["msg_id"] for r in rows}
+    r = client.post(f"/api/needs-review/{items['son_thanh']}/rerun")
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == OUT_OF_SCOPE
+    assert center.store.needs_review[items["son_thanh"]].status == "mo"
+
+
 def test_callback_queue_shows_only_own_communes(scoped):
     client, ids = scoped
     login(client, "truc-hoa-thinh")
