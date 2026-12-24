@@ -19,6 +19,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
+from cuunan.api.body_limit import BodyLimit
 from cuunan.api.checkins import router as checkins_router
 from cuunan.api.deps import (
     ActorDep,
@@ -111,7 +112,6 @@ from cuunan.service.center import (
     desk_only,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
-from cuunan.service.views import plan_view
 from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
@@ -274,6 +274,7 @@ class _ConfiguredCORS(CORSMiddleware):
         )
 
 
+app.add_middleware(BodyLimit)  # thêm trước CORS nên nằm trong: trả lời 413 vẫn có tiêu đề CORS cho form web
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
@@ -571,26 +572,7 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-# F21: thân yêu cầu lớn hơn mức này thì trả 413 và không tạo tin (chống lạm dụng) [Mục tiêu]. Form web chặn ảnh quá cỡ
-# trước, và nếu vẫn nhận 413 thì gửi lại phần chữ không kèm ảnh.
-MAX_MESSAGE_BODY = 40 * 1024 * 1024
-
-
-def _body_not_too_large(request: Request) -> None:
-    try:
-        size = int(request.headers.get("content-length", "0"))
-    except ValueError:
-        size = 0
-    if size > MAX_MESSAGE_BODY:
-        raise HTTPException(413, "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh")
-
-
-@app.post(
-    "/api/messages",
-    response_model=TicketReceiptOut,
-    status_code=201,
-    dependencies=[Depends(_body_not_too_large)],
-)
+@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -917,7 +899,7 @@ def policy_decide(
     return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
 
 
-@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("review.read", read=True))])
+@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])
 def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
     media_type, content = center.pending_result(action_id)
@@ -1118,7 +1100,7 @@ def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.pro
 def plans(center: CenterDep, viewer: OptionalActorDep) -> list[dict[str, Any]]:
     with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
         # F26 T022, T010: chỉ phương án mà mọi sự vụ thuộc phạm vi người xem
-        return [plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
+        return [center.plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
@@ -1346,7 +1328,13 @@ def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
 def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: RehearsalDep) -> dict[str, Any]:
     """Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
     ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
-    scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
+    name = body.scenario or center.settings.scenario
+    if name not in list_scenarios(center.settings.data_dir):  # chỉ tên trong danh mục, không phải đường dẫn
+        raise HTTPException(404, "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay")
+    try:
+        scenario = load_scenario(center.settings.data_dir, name)
+    except (ValueError, LookupError, TypeError, AttributeError):
+        raise HTTPException(422, f"Kịch bản {name} bị hỏng, không đọc được") from None
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
     except ReplayConflictError as exc:  # đang phát lại, hoặc lần trước chưa dừng hẳn

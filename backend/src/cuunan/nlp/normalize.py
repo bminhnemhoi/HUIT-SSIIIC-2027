@@ -17,6 +17,8 @@ from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
 from datetime import datetime
 
+from cuunan.nlp.spoken_numbers import digits_from_speech
+
 log = logging.getLogger(__name__)
 
 # Đổi khi dạng so khớp đổi (luật trích xuất chạy trên dạng này). F06 T008, T009: bước số và đơn vị, số ghép bằng chữ.
@@ -25,11 +27,11 @@ NORMALISER_VERSION = "vi-norm-2026.12.11"
 # Dấu ngăn giữa các chữ số của SĐT: khoảng trắng, ".", "-", chữ nổi trống U+2800 (nhìn như dấu cách) và khung phím số
 # U+20E3 của emoji "0️⃣9️⃣…" (chữ số + U+FE0F + U+20E3; U+FE0F đã bị ``strip_invisible`` bỏ trước đó).
 PHONE_SEP = r"[\s.\-\u2800\u20e3]"
-# Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", "." hay "," có
+# Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", ".", "," hay "_" có
 # khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), dấu ")" đóng đầu số ("(090) 0000123",
 # "(+84) 900000123", gộp từ #16), hoặc khung phím số của emoji. Không nhận
 # "/" và ":" để ngày giờ ("05/11/2025 09:30") không thành SĐT liên lạc; POL-003 vẫn chặn các dạng đó trước LLM đám mây.
-PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3}|\)[\s\u2800]{0,3})"
+PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,_][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3}|\)[\s\u2800]{0,3})"
 # Chữ số trong SĐT: chấp nhận chữ O/o gõ nhầm thay số 0 khi đứng cạnh chữ số hoặc O/o khác ("O900000123", "09OO000123"),
 # không bắt chữ "o" đứng riêng của tiếng Việt. Ranh giới đầu (?<!\d)(?<!\d\.) cho phép số dính sau chữ ("sdt0900000123",
 # "gọi0900000123") hay sau viết tắt có dấu chấm ("lh.0900000123") nhưng không đụng phần thập phân dài của tọa độ
@@ -41,6 +43,21 @@ _PHONE_DIGIT = r"(?:\d|(?<=[\dOo])[Oo]|[Oo](?=[\dOo]))"
 _PHONE_HEAD = rf"(?:\(?(?:\+|00)?84\)?(?:{PHONE_GAP}?\([0Oo]\))?|\(?0|{_LETTER_O_HEAD}){PHONE_GAP}?"
 PHONE = re.compile(rf"{_PHONE_BOUNDARY}{_PHONE_HEAD}[35789](?:{PHONE_GAP}?{_PHONE_DIGIT}){{8}}\u20e3?(?!\d)")
 _PHONE = PHONE  # tên cũ
+# Số di động gõ thiếu số 0 đầu ("900000123", "900 000 123"). Chín chữ số cũng có thể là số tiền hay mã khác, nên cổng tiếp
+# nhận chỉ nhận khi có chữ báo số điện thoại đứng trước; POL-003 chặn cả khi không có chữ đó.
+_CUT = r"[ .\-_]?"
+NINE_DIGITS = (
+    rf"(?=[35789])(?:\d{{3}}{_CUT}\d{{3}}{_CUT}\d{{3}}|\d{{2}}{_CUT}\d{{3}}{_CUT}(?:\d{{4}}|\d{{2}}{_CUT}\d{{2}}))"
+    rf"(?!{_CUT}\d)(?!\s*(?:đồng|dong|vnd|đ|d)\b)"
+)
+_LABELLED_NINE = re.compile(
+    r"(?<!\w)(?:sđt|sdt|đt|dt|(?:điện|dien)\s(?:thoại|thoai)|phone|tel|hotline|zalo|lh|(?:liên|lien)\s(?:hệ|he|lạc|lac)"
+    r"|gọi|goi|alo|số|so)(?:[\s:.\-]{1,3}(?:là|la|số|so|cho|qua|của|cua|em|tôi|toi|mình|minh|nhà|nha)){0,3}[\s:.\-]{1,3}"
+    rf"(?P<number>{NINE_DIGITS})",
+    re.IGNORECASE,
+)
+# Chữ số ngoài 0-9 (toàn khổ "０９", Ả Rập "٠٩"): đổi từng ký tự một nên vị trí trong văn bản không đổi
+_OTHER_DIGIT = re.compile(r"[^\D0-9]")
 # Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ
 # tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể (tiếng Mông Cổ, emoji, khối bổ sung) và các mã còn trống trong
 # cùng dải. Không có dấu thanh tiếng Việt nào ở đây: U+0300, U+0301, U+0303, U+0309, U+0323 vẫn giữ.
@@ -375,16 +392,30 @@ class PiiVault:
         return len(self._data)
 
 
+def ascii_digits(text: str) -> str:
+    """Chữ số toàn khổ hay của hệ chữ khác thành 0-9, từng ký tự một."""
+    return _OTHER_DIGIT.sub(lambda m: str(int(m.group())), text)
+
+
 def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
-    """Thay mọi SĐT (di động và máy bàn) trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng."""
+    """Thay mọi SĐT (di động và máy bàn) trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng.
+
+    Kể cả số đọc bằng chữ, chữ số toàn khổ và số thiếu số 0 đầu có chữ báo ("sdt 900000123")."""
     refs: list[str] = []
 
     def _sub(m: re.Match[str]) -> str:
         refs.append(vault.store(m.group()))
         return "[SĐT]"
 
+    def _sub_nine(m: re.Match[str]) -> str:
+        refs.append(vault.store("0" + re.sub(r"\D", "", m["number"])))
+        return text[m.start() : m.start("number")] + "[SĐT]"
+
+    text = ascii_digits(digits_from_speech(text))
     # Di động trước, máy bàn sau (đầu số không chồng nhau): contact_ref đầu tiên là số di động nếu tin có cả hai.
-    return LANDLINE.sub(_sub, PHONE.sub(_sub, text)), refs
+    text = PHONE.sub(_sub, text)
+    text = _LABELLED_NINE.sub(_sub_nine, text)
+    return LANDLINE.sub(_sub, text), refs
 
 
 # Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, (0257) 3823-456, 024.3825.1234, +84 24 3825 1234).
@@ -468,6 +499,8 @@ def mask_for_external(text: str) -> str:
             continue
         i += 1
     for start, end in reversed(spans):
+        s = s[:start] + NAME_MASK + s[end:]
+    for start, end in reversed(pii_patterns.framed_name_spans(s)):
         s = s[:start] + NAME_MASK + s[end:]
     return s
 

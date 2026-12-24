@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 
 import pytest
+from fastapi.testclient import TestClient
 
+from cuunan.api import main as api
 from cuunan.domain.enums import Channel, IncidentState, Role
 from cuunan.domain.models import PURGED_TEXT
 from cuunan.ops import retention as cli
@@ -14,6 +17,7 @@ from cuunan.ops.retention import holdings_on_disk
 from cuunan.service import CommandCenter
 from cuunan.service.retention import ACTION, plan_of
 from cuunan.store.audio import AudioPurgedError
+from cuunan.store.sqlite import SqliteStore
 from tests.durable_tools import durable, kill, snapshot
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC, client
 from tests.test_auth_login import login_settings, make_account, write_accounts
@@ -173,7 +177,49 @@ def test_the_command_reads_the_scenario_clock_of_a_replay(desk, clock):
         assert plan_of(held).counts.as_dict() == NONE_DUE
 
 
+@only_durable
+def test_the_command_says_why_when_the_ledger_is_not_of_this_session(left_over, clock, capsys):
+    """Tệp nhật ký bị thay hay bị xóa: lệnh nói lý do và không xóa gì, không để người quản trị đọc một vết lỗi thô."""
+    settings, _, _ = left_over
+    for f in settings.state_dir.glob("ledger.sqlite3*"):
+        f.unlink()
+    assert cli.main(["--apply", "--by", "quan-tri-d"], settings=settings, clock=clock) == 1
+    err = capsys.readouterr().err
+    assert "không cùng một phiên" in err
+    assert "không xóa gì" in err
+
+
+@only_durable
+def test_the_command_says_when_the_disk_did_not_take_the_purge(left_over, clock, capsys, monkeypatch):
+    settings, _, _ = left_over
+    monkeypatch.setattr(SqliteStore, "_write", _disk_full)
+    assert cli.main(["--apply", "--by", "quan-tri-d"], settings=settings, clock=clock) == 1
+    assert "chưa ghi được xuống đĩa" in capsys.readouterr().err
+
+
+def _disk_full(*_):
+    raise sqlite3.OperationalError("database or disk is full")
+
+
 # ------------------------------------------------------------------ API
+def test_the_api_does_not_say_applied_when_the_disk_did_not_take_the_purge(settings, monkeypatch):
+    """Xóa trong bộ nhớ mà chưa ghi được: nội dung cũ còn trên đĩa, nên câu trả lời không được là "đã xóa"."""
+    monkeypatch.setattr(api, "get_settings", lambda: durable(settings))
+    with TestClient(api.app) as client:
+        center = client.app.state.center
+        old = report(center)
+        close(center, old, IncidentState.REJECTED)
+        later = center.now().replace(year=center.now().year + 1)
+        monkeypatch.setattr(center, "_clock", lambda: later)
+        with monkeypatch.context() as m:
+            m.setattr(SqliteStore, "_write", _disk_full)
+            r = client.post("/api/retention/apply", headers=QUAN_TRI)
+            assert center.store.write_ok is False
+        assert r.status_code == 503
+        assert "chưa ghi được xuống đĩa" in r.json()["detail"]
+        assert client.post("/api/retention/apply", headers=QUAN_TRI).status_code == 200  # ổ đĩa ghi lại được
+
+
 def test_the_api_previews_then_purges_for_the_administrator_only(client, monkeypatch):
     center = client.app.state.center
     old = report(center)

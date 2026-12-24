@@ -129,6 +129,7 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 - [x] T029 [US4] [GĐ1] [Vai B] [~1h] Phân loại nhà cung cấp cục bộ theo địa chỉ máy chủ thay vì theo tên — backend/src/cuunan/extraction/service.py — DoD: T026 xanh; test_cloud_llm_not_called_offline vẫn xanh — bằng chứng: làm ở PR #128 (theo client.cloud); test_cloud_llm_not_called_offline vẫn xanh. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T030 [US4] [GĐ1] [Vai B] [~0.5h] Bắt lỗi phân tích đầu ra của client đám mây để rơi về quy tắc thay vì văng lỗi — backend/src/cuunan/extraction/llm.py — DoD: test_cloud_parse_error_falls_back_to_rules (viết ở T025) xanh — bằng chứng: đã có trong mã; PR #128 khóa bằng test_cloud_parse_error_falls_back_to_rules. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [ ] T031 [US4] [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo AI cho nhà cung cấp mới, điều kiện chỉ dữ liệu tổng hợp và thỏa thuận xử lý dữ liệu — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 GĐ1, ghi rõ không thêm gói mới
+- [ ] T051 [US4] [GĐ1] [Vai B] [~2h] Che nốt tên người không có dấu hiệu nào quanh nó: hai chữ đứng trần ("Nguyễn Lan"), viết thường ngoài khung "tên", tin viết hoa cả câu — backend/src/cuunan/policy/pii_patterns.py — DoD: bộ câu có tên và bộ câu chỉ có địa danh (đường, trường, xã, thôn mang tên người) đều đạt; số tin S1, S3 bị che thêm được đo và ghi lại
 
 ---
 
@@ -237,6 +238,7 @@ T014, T017, T010, T005 không được hoãn.
 - T045 · Vai D · ~2h · hiện nguồn gốc trên bàn trực
 - T046 · Vai C · ~1h · bỏ gợi ý địa chỉ không có căn cứ
 - T047 · Vai E · ~0.5h · sửa cờ làm nóng bộ đệm
+- T051 · Vai B · ~2h · che nốt tên không có dấu hiệu
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -244,7 +246,7 @@ T014, T017, T010, T005 không được hoãn.
 |---|---|---|
 | AC-F07-01 | `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms`; `backend/tests/test_extraction_service.py::test_live_then_cached` | T002, T005, T010 |
 | AC-F07-02 | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules` | T012, T015, T041 |
-| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone` | T024, T027 |
+| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/test_normalize.py::test_names_seen_only_by_the_frame_are_masked` | T024, T027, T051 |
 | AC-F07-04 | `backend/tests/test_field_f1.py::test_field_f1_known_answers` | T032, T033, T034, T036 |
 | AC-F07-05 | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline` | T001, T005, T010 |
 | AC-F07-06 | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema` | T003, T007 |

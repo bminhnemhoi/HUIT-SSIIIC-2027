@@ -19,7 +19,9 @@ from fastapi.testclient import TestClient
 from cuunan.api import main as api
 from cuunan.auth.sessions import SESSION_COOKIE
 from cuunan.config import Settings
-from cuunan.domain.enums import Channel, Role
+from cuunan.domain.enums import ActorKind, Channel, Role
+from cuunan.domain.state_machine import Actor
+from cuunan.policy import PolicyViolationError
 from tests.asgi_stream import read_stream
 from tests.intake_helpers import submit
 from tests.test_auth_login import EXPIRED, ledger_actions, login, login_settings, make_account, write_accounts
@@ -68,6 +70,23 @@ def test_a_read_outside_the_role_is_refused_and_logged(login_client: TestClient)
     assert r.json()["op"] == "ledger.read"
     denials = [e for e in ledger_actions(login_client) if e.action == "AUTH:TU_CHOI"]
     assert [(e.actor_id, e.payload["op"]) for e in denials] == [("doi-truong-a", "ledger.read")]
+
+
+def test_a_released_report_has_one_role_rule_on_both_doors(login_client: TestClient):
+    """Bản CAP phát hành từ hàng chờ (F18 T044) là báo cáo: vai không được xem báo cáo thì cũng không tải được ở đó."""
+    center = login_client.app.state.center  # pyright: ignore
+    commander = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+    with pytest.raises(PolicyViolationError) as asked:
+        center.export_cap(commander)
+    action_id = asked.value.pending_action_id
+    center.decide_pending(action_id, True, "đã đối chiếu", commander)
+    url = f"/api/policy/pending/{action_id}/result"
+    login(login_client, "doi-truong-a")
+    assert login_client.get("/api/reports/cap").status_code == 403
+    assert login_client.get(url).status_code == 403
+    login_client.post("/api/auth/logout")
+    login(login_client, "truc-xa-a")
+    assert login_client.get(url).status_code == 200
 
 
 def test_a_read_inside_the_role_works(login_client: TestClient):

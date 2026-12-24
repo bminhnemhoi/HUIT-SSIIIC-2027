@@ -29,6 +29,26 @@ def test_status_has_pause_and_lag_fields(client):  # noqa: F811
     assert {"paused", "max_lag_s", "late_count"} <= st.keys()
 
 
+def test_starting_an_unknown_or_broken_scenario_says_why(client, data_dir):  # noqa: F811
+    """Hợp đồng ``replay-api.md`` mục 1: kịch bản không có thì 404, hỏng thì 422; không phải lỗi 500, không lộ đường dẫn
+    trên máy chủ, và tên kịch bản không đi ra ngoài thư mục ``scenarios``."""
+    outside = data_dir / "ngoai"
+    outside.mkdir()
+    (outside / "messages.jsonl").write_text('{"msg_id": "m1", "text": "nước lên"}\n', encoding="utf-8")
+    (data_dir / "scenarios").mkdir(exist_ok=True)
+    for name in (None, "khong-co", "../ngoai", "..", "\x00"):
+        r = client.post("/api/replay/start", json={"scenario": name}, headers=CHI_HUY)
+        assert r.status_code == 404, (name, r.text)
+        assert str(data_dir) not in r.text
+    broken = data_dir / "scenarios" / "hong"
+    broken.mkdir(parents=True)
+    for line in ('{"msg_id": "m1"}', "khong phai json"):
+        (broken / "messages.jsonl").write_text(line + "\n", encoding="utf-8")
+        r = client.post("/api/replay/start", json={"scenario": "hong"}, headers=CHI_HUY)
+        assert r.status_code == 422, r.text
+    assert client.get("/api/replay").json()["running"] is False
+
+
 def test_pause_resume_through_the_api(client, running):  # noqa: F811
     r = client.post("/api/replay/pause", headers=QUAN_TRI)
     assert r.status_code == 200

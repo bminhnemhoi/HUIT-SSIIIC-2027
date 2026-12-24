@@ -104,6 +104,10 @@ class SessionCodec:
             return None
         if not hmac.compare_digest(signature, self._sign(body)):
             return None
+        if (
+            cookie != f"{_b64url(body)}.{_b64url(signature)}"
+        ):  # một phiên chỉ có một cách viết, để thu hồi được
+            return None
         try:
             data = json.loads(body)
             session = Session(
@@ -114,6 +118,10 @@ class SessionCodec:
         if session.v != SESSION_VERSION or session.exp <= int(now.timestamp()):
             return None
         return session
+
+
+def _locked(until: datetime) -> AuthError:
+    return AuthError(423, f"Tài khoản tạm khóa tới {until.astimezone(VN_TZ):%H:%M %d/%m/%Y}")
 
 
 class LoginGuard:
@@ -134,9 +142,18 @@ class LoginGuard:
                 return None
             return until
 
-    def fail(self, user_id: str, now: datetime) -> tuple[int, datetime | None]:
-        """Ghi một lần sai; trả số lần sai liên tiếp và giờ hết khóa nếu lần này làm tài khoản bị khóa."""
+    def settle(self, user_id: str, ok: bool, now: datetime) -> tuple[int, datetime | None]:
+        """Kết luận một lượt kiểm mật khẩu: số lần sai liên tiếp và giờ hết khóa nếu tài khoản đang khóa.
+
+        Kiểm mật khẩu mất thời gian, nên lượt gửi cùng lúc có thể tới đây khi lượt khác đã làm tài khoản bị khóa: lượt đó
+        không được tính, đúng hay sai, và trả ``(0, giờ hết khóa)``."""
         with self._mutex:
+            held = self._locked_until.get(user_id)
+            if held is not None and held > now:
+                return 0, held
+            if ok:
+                self._failures.pop(user_id, None)
+                return 0, None
             count = self._failures.get(user_id, 0) + 1
             if count >= self._max:
                 self._failures.pop(user_id, None)
@@ -145,10 +162,6 @@ class LoginGuard:
                 return count, until
             self._failures[user_id] = count
             return count, None
-
-    def succeed(self, user_id: str) -> None:
-        with self._mutex:
-            self._failures.pop(user_id, None)
 
 
 @dataclass(slots=True)
@@ -285,16 +298,17 @@ class AuthService:
         now = self._clock()
         if until := self._guard.locked_until(user_id, now):
             burn_time(password)
-            raise AuthError(423, f"Tài khoản tạm khóa tới {until.astimezone(VN_TZ):%H:%M %d/%m/%Y}")
+            raise _locked(until)
         if account is None:
             burn_time(password)  # mã người dùng không có thật tốn cùng thời gian như mật khẩu sai
             ok = False
         else:
-            ok = verify_password(password, account.password_hash)
-        if ok and account is not None and not account.disabled:
-            self._guard.succeed(user_id)
+            ok = verify_password(password, account.password_hash) and not account.disabled
+        count, locked = self._guard.settle(user_id, ok, now)
+        if locked is not None and not count:
+            raise _locked(locked)
+        if ok:
             return True
-        count, locked = self._guard.fail(user_id, now)
         # Mã không có thật không vào nhật ký: người dùng hay gõ nhầm mật khẩu vào ô mã, và nhật ký không xóa được.
         who: dict[str, object] = (
             {"user_id": user_id} if account is not None else {"user_id": None, "tai_khoan_co_that": False}

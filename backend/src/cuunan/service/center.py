@@ -244,6 +244,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
 from cuunan.service.views import incident_view, plan_view
@@ -325,6 +326,8 @@ class PlanDecision(BaseModel):
     # F14 T020 (AC-F14-03): incident_id → team_id, người chỉ huy đổi đội của lệnh trước khi duyệt. Chỉ cho lệnh được
     # duyệt; đội phải có thật, sẵn sàng, không bị giữ ở phương án khác còn chờ duyệt (contracts/dispatch-api.md).
     swaps: dict[str, str] = Field(default_factory=dict)
+    # Giá trị ``version`` của phương án mà người chỉ huy đang xem; khác bản đang có thì không duyệt (409). Trống: không kiểm.
+    seen_version: str | None = Field(default=None, max_length=64)
 
 
 # F11 T035: thứ tự mức khi vòng định kỳ chấm lại; chỉ nhận mức đứng sau mức hiện có.
@@ -523,8 +526,15 @@ def _needs_place(loc: Location) -> str | None:
 
 def plan_inputs_hash(plan: DispatchPlan) -> str:
     """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm. Lời diễn giải (F14
-    T032) cũng bỏ: nó không phải đầu vào của quyết định và có thể được thay sau khi phương án đã ghi."""
-    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"}))
+    T032) cũng bỏ: nó không phải đầu vào của quyết định và có thể được thay sau khi phương án đã ghi. Cờ
+    ``closures_changed`` (F23) luôn băm như chưa đổi: nó có thể bật lúc chờ duyệt và được ghi riêng vào bản ghi duyệt."""
+    data = plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"})
+    return inputs_hash(data | {"closures_changed": False})
+
+
+def _explanation_hash(explanation: PlanExplanation | None) -> str | None:
+    """SHA-256 của lời diễn giải đang hiện cho người chỉ huy. Nhật ký giữ băm để đối chiếu, không giữ văn."""
+    return hashlib.sha256(explanation.text_vi.encode()).hexdigest() if explanation is not None else None
 
 
 def _template_version(template_id: str) -> dict[str, int]:
@@ -1402,6 +1412,8 @@ class CommandCenter:
             and (item := self.store.pending.get(str(data.get("action_id")))) is not None
         ):
             return self.sees(actor, item.action.incident_id)
+        if kind == "checkin":  # như GET /api/checkins: chỉ bàn trực, và vòng của xã mình
+            return self.checkin.visible_to(actor, str(data.get("round_id")))
         return True
 
     # ------------------------------------------------------------------ cổng tiếp nhận
@@ -4200,16 +4212,19 @@ class CommandCenter:
                 ):
                     continue
                 waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
+                # F13 FR-015: ca chờ người này đánh giá thì không nói mức, và lên đầu theo giờ chờ để thứ tự cũng không nói
+                hide = bool(self.blind.hides(inc, actor.actor_id))
                 rows.append(
                     (
-                        sort_key(inc)[0],
-                        inc.credibility,
+                        not hide,
+                        0 if hide else sort_key(inc)[0],
+                        0.0 if hide else inc.credibility,
                         -waiting,
                         inc.incident_id,
                         {
                             "incident_id": inc.incident_id,
-                            "priority": inc.triage.category.value if inc.triage else None,
-                            "credibility": inc.credibility,
+                            "priority": inc.triage.category.value if inc.triage and not hide else None,
+                            "credibility": None if hide else inc.credibility,
                             "waiting_minutes": waiting,
                             "verification": status.value,
                             "flags": sorted({f.kind.value for f in inc.source_flags}),
@@ -4218,7 +4233,7 @@ class CommandCenter:
                         },
                     )
                 )
-            return [row[-1] for row in sorted(rows, key=lambda r: r[:4])]
+            return [row[-1] for row in sorted(rows, key=lambda r: r[:-1])]
 
     def split_report(self, incident_id: str, report_id: str, reason: str, actor: Actor) -> dict[str, Any]:
         """Người trực tách một tin khỏi sự vụ sang sự vụ mới (F09 GĐ0, research.md R5).
@@ -4352,6 +4367,9 @@ class CommandCenter:
         with self.store.lock:
             kept, absorbed = self.incident(kept_id), self.incident(absorb_id)
             self.check_role("incident.merge", actor, kept_id, "gộp tay hai sự vụ")
+            self.check_scope(
+                "incident.merge", actor, absorb_id
+            )  # sự vụ bị gộp sẽ đóng: cũng phải thuộc phạm vi
             reason = reason.strip()
             if len(reason) < 3:
                 raise ValueError("cần lý do gộp (ít nhất 3 ký tự)")
@@ -4993,7 +5011,7 @@ class CommandCenter:
                 self._propose_requester.pop(thread, None)
                 self._propose_flood.pop(thread, None)
                 self._propose_matrix.pop(thread, None)
-            view = plan_view(self.store.plans[out["plan_id"]])
+            view = self.plan_view(self.store.plans[out["plan_id"]])
         return self._explain_by_model(view["plan_id"]) or view
 
     def _explain_template(
@@ -5072,15 +5090,16 @@ class CommandCenter:
                     "source": explanation.source.value if explanation else None,
                     "model_version": writer.model,
                     "reason": reason,
+                    "explanation_hash": _explanation_hash(explanation),
                 },
                 at=now,
             )
             if reason is not None:
-                return plan_view(plan)
+                return self.plan_view(plan)
             plan = plan.model_copy(update={"explanation": explanation})
             self.store.plans[plan_id] = plan
-            self.store.emit("plan.proposed", now, plan_view(plan))
-            return plan_view(plan)
+            self.store.emit("plan.proposed", now, self.plan_view(plan))
+            return self.plan_view(plan)
 
     def _configured_router(self) -> Router | None:
         """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
@@ -5281,6 +5300,7 @@ class CommandCenter:
                 # F14 T026, T029: phiên bản bảng kỹ năng đã dùng; nguồn và phiên bản thời gian di chuyển
                 "skills_table": skills.version if skills else None,
                 "travel_time_source": plan.travel_time_source,
+                "explanation_hash": _explanation_hash(plan.explanation),
                 # F23 (research.md R5): phiên bản lớp chặn, và chỉ mã tuyến với băm hình học, không tọa độ
                 "closures_snapshot": plan.closures_snapshot,
                 "fallback_pairs": plan.fallback_pairs,
@@ -5291,7 +5311,7 @@ class CommandCenter:
             at=now,
             inputs_hash=plan_inputs_hash(plan),
         )
-        self.store.emit("plan.proposed", now, plan_view(plan))
+        self.store.emit("plan.proposed", now, self.plan_view(plan))
         for a in plan.assignments:
             self._emit(self.incident(a.incident_id))
         for iid, team_id in reserved.items():
@@ -5508,9 +5528,11 @@ class CommandCenter:
             self.check_plan_scope("plan.decide", actor, plan)  # F26 T022, T010
             if plan_id in self._broken_plans and decision.approve:
                 raise ValueError(PLAN_BROKEN_VI)
+            if decision.approve and decision.seen_version not in {None, self._plan_version(plan)}:
+                raise ValueError(PLAN_CHANGED_VI)
             self._check_swaps(plan, decision)
             resume = {
-                **decision.model_dump(),
+                **decision.model_dump(exclude={"seen_version"}),
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
@@ -5530,7 +5552,14 @@ class CommandCenter:
         if not self._cards_have_a_sender:
             self.deliver_cards()
         with self.store.lock:
-            return plan_view(self.store.plans[plan_id])
+            return self.plan_view(self.store.plans[plan_id])
+
+    def _plan_version(self, plan: DispatchPlan) -> str:
+        return plan_version(plan, self.store.incidents)
+
+    def plan_view(self, plan: DispatchPlan) -> dict[str, Any]:
+        """Phương án cho màn hình, kèm ``version`` để bản duyệt nói đúng bản đã xem. Gọi trong khóa kho."""
+        return {**plan_view(plan), "version": self._plan_version(plan)}
 
     def _decided_at(self, plan_id: str) -> datetime | None:
         """Thời điểm phương án được quyết, theo nhật ký."""
@@ -5661,6 +5690,9 @@ class CommandCenter:
                     s.model_dump(mode="json") for s in plan.support_assignments if s.incident_id in approved
                 ],
                 "travel_time_source": source,
+                # F23: lớp chặn đường đã đổi sau khi lập phương án mà người chỉ huy vẫn quyết
+                **({"closures_changed": True} if plan.closures_changed else {}),
+                "explanation_hash": _explanation_hash(plan.explanation),  # câu trên màn hình lúc duyệt
                 "policy": sorted(applied),
                 "policy_version": POLICY_VERSION,
             },
@@ -5700,7 +5732,7 @@ class CommandCenter:
             self.store.cards[card.card_id] = card
             self.store.active_card_ids[card.incident_id] = card.card_id
             self._emit_card(card, approved_at)
-        self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
+        self.store.emit("plan.decided", self.now(), self.plan_view(self.store.plans[plan_id]))
 
     # ------------------------------------------------------------------ đội hiện trường
     def team_update(
@@ -6455,9 +6487,10 @@ class CommandCenter:
         assert role is not None  # require_image_role đã kiểm
         with self.store.lock:
             try:
-                self.images.flag(flag_id)
+                incident_id = self.images.flag(flag_id).incident_id
             except KeyError:
                 raise NotFoundError(flag_id) from None
+            self.check_scope("incident.review", actor, incident_id)  # F26 T022, T010
             flag = self.images.review_flag(
                 flag_id,
                 conclusion,
