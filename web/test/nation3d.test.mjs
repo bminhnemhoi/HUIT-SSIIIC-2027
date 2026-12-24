@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
+import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
+import { parseRocks, rockSpots } from "../src/components/nation3d/rocks.ts";
+import { enlarge } from "../src/components/nation3d/sharp-dem.ts";
+import { landOf, toneOf } from "../src/components/nation3d/tone-map.ts";
 import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
 import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
 import { sheetPlace, standOn } from "../src/components/nation3d/ground-map.ts";
@@ -130,12 +135,13 @@ test("cây: theo tỉ lệ phủ tán, không có tán thì không có cây; mi�
   assert.equal(palmShare(10, 900, 1), 0);
 });
 
-test("cây: rừng bị thủng số đo thì trồng minh họa, khoảng trống nhỏ và ruộng thì không", () => {
+test("cây: rừng bị thủng số đo thì trồng minh họa, lỗ nhỏ theo cây quanh đó, ruộng thì không", () => {
   const tile = (land) => { const px = new Uint8Array(256 * 256 * 4); for (let i = 0; i < px.length; i += 4) px[i] = land; return px; };
   const forest = tile(1);
   assert.deepEqual([surfaceAt(forest, 0, 0).guessed, surfaceAt(forest, 255, 255).guessed], [true, true]);
   forest.set([1, 50, 200], (100 * 256 + 102) * 4);
-  assert.deepEqual(surfaceAt(forest, 100, 100), { land: 1, cover: 0, height: 0, guessed: false });
+  const hole = surfaceAt(forest, 100, 100);
+  assert.deepEqual([hole.height, hole.guessed, hole.cover > 0.5], [10, true, true]);
   assert.deepEqual([surfaceAt(forest, 102, 100).height, surfaceAt(forest, 102, 100).guessed], [10, false]);
   assert.equal(surfaceAt(forest, 110, 100).guessed, true);
   assert.equal(surfaceAt(tile(4), 100, 100).cover, 0);
@@ -289,9 +295,62 @@ test("shader đứng trên mặt đang vẽ: gốc của vật đổi hết sang
 });
 
 test("chữ ký mặt đất đổi khi có ô mới hoặc số đo mới, rỗng khi MapLibre đổi cấu trúc", () => {
-  const t = (rev, keys) => ({ tileManager: { _renderableTilesKeys: keys, _store: { getState: () => ({ terrain: { demRevision: rev } }) } } });
-  assert.equal(drawnSign(t(1, ["a", "b"])), drawnSign(t(1, ["a", "b"])));
-  assert.notEqual(drawnSign(t(1, ["a"])), drawnSign(t(2, ["a"])));
-  assert.notEqual(drawnSign(t(1, ["a"])), drawnSign(t(1, ["a", "b"])));
-  assert.equal(drawnSign({ tileManager: {} }), "");
+  const tile = { tileID: { canonical: { z: 13, x: 5, y: 6 } } };
+  const t = (rev, keys) => ({ tileManager: { _renderableTilesKeys: keys, _tiles: { a: tile }, _store: { getState: () => ({ terrain: { demRevision: rev } }) } } });
+  const sign = (rev, keys) => drawnSign(t(rev, keys)).sign;
+  assert.equal(sign(1, ["a", "b"]), sign(1, ["a", "b"]));
+  assert.notEqual(sign(1, ["a"]), sign(2, ["a"]));
+  assert.notEqual(sign(1, ["a"]), sign(1, ["a", "b"]));
+  assert.deepEqual(drawnSign(t(1, ["a", "b"])).tiles, [[13, 5, 6]]);
+  assert.deepEqual(drawnSign({ tileManager: {} }), { sign: "", tiles: [] });
+});
+
+test("tấm màu: điểm đen và mây không kéo lệch màu, điểm trống nhận màu chung", () => {
+  const px = new Uint8ClampedArray(256 * 256 * 4);
+  for (let i = 0; i < 65536; i++) px.set(i % 2 ? [60, 90, 50, 255] : [0, 0, 0, 255], i * 4);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) px.set([240, 240, 245, 255], (y * 256 + x) * 4);
+  const t = toneOf(px);
+  assert.deepEqual([...t.slice(4, 8)], [60, 90, 50, 127]);
+  assert.deepEqual([...t.slice(0, 4)], [60, 90, 50, 0]);
+  const land = landOf(new Uint8ClampedArray(256 * 256 * 4).fill(4));
+  assert.deepEqual([...land.slice(0, 4)], [255, 0, 0, 0]);
+});
+
+test("độ cao nội suy: mặt phẳng nghiêng giữ nguyên, hai ô cạnh nhau liền mép", () => {
+  // Điểm z12 thứ i nằm ở (i + 0,5); điểm z14 thứ j nằm ở (j + 0,5) / 4.
+  const plane = (c, r) => 3 * (c + 0.5) - 2 * (r + 0.5) + 100;
+  const [x, y] = [4 * 5 + 3, 4 * 7];
+  const a = enlarge(plane, 14, x, y);
+  const want = (i, j) => (3 * (x * 256 + i + 0.5)) / 4 - (2 * (y * 256 + j + 0.5)) / 4 + 100;
+  for (const [i, j] of [[0, 0], [255, 0], [0, 255], [255, 255], [97, 140]]) assert.ok(Math.abs(a[j * 256 + i] - want(i, j)) < 0.01);
+  const rough = (c, r) => ((c * 37 + r * 91) % 50) * 4;
+  const [l, r] = [enlarge(rough, 14, x, y), enlarge(rough, 14, x + 1, y)];
+  // Hai điểm sát mép cách nhau một phần tư ô gốc: không được nhảy quá một phần tư chênh cao lớn nhất.
+  for (let j = 0; j < 256; j++) assert.ok(Math.abs(l[j * 256 + 255] - r[j * 256]) <= 200 / 4 + 0.01);
+});
+
+test("đá: đọc đúng ba mẫu, chỉ đặt nơi sườn dốc và ngay dưới vách, tránh nhà và đường", () => {
+  const f = readFileSync(new URL("../public/geo3d/vat-lieu/tang-da.bin", import.meta.url));
+  const kinds = parseRocks(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
+  assert.equal(kinds.length, 3);
+  for (const k of kinds) {
+    assert.ok(Math.max(...k.position.array.map(Math.abs)) <= 1);
+    assert.ok(Math.max(...k.index.array) < k.position.count);
+  }
+  const free = () => true;
+  assert.equal(rockSpots(1, 1, 0, 0, 150, (x) => x * 0.2, free).length, 0);
+  // Vách ở x < 60 dốc 63 độ, từ đó ra là đất bằng: tảng lăn không đi quá chân vách 40 m.
+  const at = rockSpots(1, 1, 0, 0, 150, (x) => Math.max(60 - x, 0) * 2, free);
+  assert.ok(at.length > 0);
+  for (let i = 0; i < at.length; i += 4) assert.ok(at[i] < 100);
+  assert.equal(rockSpots(1, 1, 0, 0, 150, (x) => x * 2, () => false).length, 0);
+});
+
+test("dải độ sâu: chỉ hỏi card một lần, sau đó theo kịp mọi lần đặt lại", () => {
+  let [asked, real] = [0, [0, 0.99]];
+  const gl = { DEPTH_RANGE: 1, getParameter: () => (asked++, Float32Array.from(real)), depthRange: (a, b) => void (real = [a, b]) };
+  assert.ok(Math.abs(depthRangeOf(gl)[1] - 0.99) < 1e-6);
+  gl.depthRange(0, 1);
+  gl.depthRange(0, 0.98);
+  assert.deepEqual([[...depthRangeOf(gl)], real, asked], [[0, 0.98], [0, 0.98], 1]);
 });

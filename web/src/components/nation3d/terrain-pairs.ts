@@ -9,11 +9,20 @@ type Manager = {
   _getTerrainCoordsForRegularTile: (id: { canonical: Canon }) => Record<string, unknown>;
 };
 
-/** Chữ ký của mặt đất đang vẽ: đổi khi có ô mới, ô cũ rời đi hoặc số đo vừa tải thêm. Rỗng khi MapLibre không còn các trường này. */
-export function drawnSign(terrain: unknown): string {
-  const tm = (terrain as { tileManager?: { _renderableTilesKeys?: string[]; _store?: { getState?: () => { terrain?: { demRevision?: number } } } } } | null | undefined)?.tileManager;
+/** Mặt đất đang vẽ. `sign` đổi khi có ô mới, ô cũ rời đi hoặc số đo vừa tải thêm; rỗng khi MapLibre không còn các trường này. `tiles`: z, x, y của từng ô. */
+export type Drawn = { sign: string; tiles: [number, number, number][] };
+export function drawnSign(terrain: unknown): Drawn {
+  const tm = (terrain as { tileManager?: { _renderableTilesKeys?: string[]; _tiles?: Manager["_tiles"]; _store?: { getState?: () => { terrain?: { demRevision?: number } } } } } | null | undefined)?.tileManager;
   const revision = tm?._store?.getState?.().terrain?.demRevision;
-  return revision === undefined || !Array.isArray(tm?._renderableTilesKeys) ? "" : `${revision}:${tm._renderableTilesKeys.join()}`;
+  const keys = tm?._renderableTilesKeys;
+  if (revision === undefined || !Array.isArray(keys)) return { sign: "", tiles: [] };
+  return {
+    sign: `${revision}:${keys.join()}`,
+    tiles: keys.flatMap((k): Drawn["tiles"] => {
+      const c = tm?._tiles?.[k]?.tileID.canonical;
+      return c ? [[c.z, c.x, c.y]] : [];
+    }),
+  };
 }
 
 /** Hai ô trùng nhau, hoặc ô này nằm trong ô kia. */

@@ -4,6 +4,7 @@
  * lại trong shader nên luôn chạm đất, kể cả lúc mặt đất đổi mức chi tiết. Không đọc ngược về CPU, trừ khi gọi phép đo.
  */
 import type { CustomRenderMethodInput } from "maplibre-gl";
+import type { Drawn } from "./terrain-pairs";
 import { ExternalTexture, Vector4, type IUniform } from "three";
 
 const SIZE = 2048;
@@ -60,6 +61,7 @@ export function createGroundMap() {
   let sheets: Sheet[] = [];
   let gl: WebGL2RenderingContext | null = null;
   let last = "";
+  let drawn: Drawn["tiles"] = [];
   let draws = 0;
   const tex = [new ExternalTexture(null), new ExternalTexture(null)];
   const maps: Record<string, IUniform> = { uGroundNear: { value: tex[0] }, uGroundWide: { value: tex[1] } };
@@ -90,10 +92,11 @@ export function createGroundMap() {
       });
     },
     /**
-     * Gọi trong `prerender`. `c`: tâm nhìn; `sign`: chữ ký của mặt đất đang vẽ, giống lần trước và tâm chưa đi xa thì giữ tấm cũ.
+     * Gọi trong `prerender`. `c`: tâm nhìn; `sign`: chữ ký của mặt đất đang vẽ (terrain-pairs.ts), giống lần trước và tâm chưa đi xa thì giữ tấm cũ.
      * `sign` rỗng nghĩa là không biết mặt đất có đổi hay không, khi đó vẽ lại mỗi khung hình.
      */
-    draw(g: WebGL2RenderingContext, o: CustomRenderMethodInput, c: Frame, sign: string) {
+    draw(g: WebGL2RenderingContext, o: CustomRenderMethodInput, c: Frame, { sign, tiles }: Drawn) {
+      drawn = tiles;
       if (g !== gl) make(g);
       const paint = o.renderTerrainHeightMap;
       if (!sheets.length || !paint) {
@@ -127,6 +130,8 @@ export function createGroundMap() {
       return { data, size: SIZE, place: (f) => sheetPlace(at, f) };
     },
     draws: () => draws,
+    /** Các ô mặt đất MapLibre đang vẽ: z, x, y. */
+    tiles: () => drawn,
     dispose() {
       for (const s of sheets) gl?.deleteTexture(s.tex);
       sheets = [];

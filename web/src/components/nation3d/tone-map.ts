@@ -1,0 +1,173 @@
+/**
+ * Tấm màu và loại đất quanh chỗ nhìn, cuộn theo ô z14. Cây gần, cây xa và sườn núi cùng đọc tấm này nên luôn cùng màu với nhau
+ * và với ảnh vệ tinh tại chỗ. Điểm ảnh đen (bóng núi, thiếu ảnh) và điểm mây không tính; chỗ không còn điểm nào dùng được thì
+ * shader lùi về màu rừng theo vùng và độ cao. Ảnh chỉ đọc để hiển thị, không lưu lại.
+ */
+import type { PMTiles } from "pmtiles";
+import { DataTexture, LinearFilter, RepeatWrapping, Vector4, type IUniform } from "three";
+import type { Frame } from "./ground-map";
+import { LAND } from "./near-tiles";
+import { HOUSE_Z } from "./tiles";
+
+const N = 2 ** HOUSE_Z;
+/** Tấm cuộn 16 × 16 ô z14, mỗi ô 64 điểm (khoảng 37 m một điểm). */
+const SPAN = 16;
+export const TEXEL = 64;
+const SIDE = SPAN * TEXEL;
+/** Quá mức này (tính theo ô) không còn cây hay sườn nào cần màu. */
+const REACH = 6.6;
+const LOADING = 6;
+/** Chép cả tấm lên card tốn vài mili giây: gom các ô tới gần nhau vào một lượt. */
+const FLUSH_MS = 220;
+
+/** Điểm ảnh dùng được: không đen, không phải mây hay sương trắng đục. */
+export const usable = (r: number, g: number, b: number) => {
+  const [hi, lo] = [Math.max(r, g, b), Math.min(r, g, b)];
+  return r * 0.3 + g * 0.59 + b * 0.11 > 26 && !(lo > 150 && hi - lo < 34);
+};
+
+/** Ảnh 256 × 256 thành `TEXEL` × `TEXEL` điểm: màu trung bình của điểm dùng được, và phần điểm dùng được (0–255). */
+export function toneOf(px: ArrayLike<number>): Uint8Array {
+  const k = 256 / TEXEL;
+  const out = new Uint8Array(TEXEL * TEXEL * 4);
+  const all = [0, 0, 0, 0];
+  for (let j = 0; j < TEXEL; j++)
+    for (let i = 0; i < TEXEL; i++) {
+      const s = [0, 0, 0, 0];
+      for (let y = j * k; y < (j + 1) * k; y++)
+        for (let x = i * k; x < (i + 1) * k; x++) {
+          const q = (y * 256 + x) * 4;
+          if (!usable(px[q], px[q + 1], px[q + 2])) continue;
+          for (let c = 0; c < 3; c++) s[c] += px[q + c];
+          s[3]++;
+        }
+      const o = (j * TEXEL + i) * 4;
+      if (s[3]) for (let c = 0; c < 3; c++) out[o + c] = s[c] / s[3];
+      out[o + 3] = (s[3] / (k * k)) * 255;
+      for (let c = 0; c < 4; c++) all[c] += s[c];
+    }
+  // Điểm trống nhận màu chung của ô, để nội suy ở mép không kéo về đen.
+  if (all[3]) for (let o = 0; o < out.length; o += 4) if (!out[o + 3]) for (let c = 0; c < 3; c++) out[o + c] = all[c] / all[3];
+  return out;
+}
+
+/** Loại đất 256 × 256 thành phần ruộng, xây dựng, rừng, nước của từng điểm (0–255). */
+export function landOf(px: ArrayLike<number>): Uint8Array {
+  const k = 256 / TEXEL;
+  const out = new Uint8Array(TEXEL * TEXEL * 4);
+  const slot: Record<number, number> = { [LAND.field]: 0, [LAND.built]: 1, [LAND.tree]: 2, [LAND.mangrove]: 2, [LAND.water]: 3 };
+  const add = 255 / (k * k);
+  const sum = new Float32Array(out.length);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const c = slot[px[(y * 256 + x) * 4]];
+      if (c !== undefined) sum[(Math.floor(y / k) * TEXEL + Math.floor(x / k)) * 4 + c] += add;
+    }
+  out.set(sum);
+  return out;
+}
+
+export const TONE_GLSL = /* glsl */ `
+uniform sampler2D uTone; // màu ảnh tại chỗ, phần dùng được
+uniform sampler2D uLand; // ruộng, xây dựng, rừng, nước
+uniform vec4 uToneAt; // gốc theo ô, số ô trên một mét, vĩ độ
+vec2 toneUv(vec2 p) { return (uToneAt.xy + vec2(p.x, -p.y) * uToneAt.z) / ${SPAN}.0; }
+// Màu rừng khi ảnh không dùng được: Nam sáng hơn, càng lên cao càng sẫm và ngả lam.
+vec3 wildTone(float z) {
+  vec3 low = mix(vec3(0.215, 0.285, 0.145), vec3(0.185, 0.262, 0.150), smoothstep(12.0, 20.0, uToneAt.w));
+  return mix(low, vec3(0.165, 0.225, 0.150), smoothstep(700.0, 2300.0, z));
+}
+vec3 leafTone(vec2 p, float z) {
+  vec4 t = textureLod(uTone, toneUv(p), 0.0);
+  vec3 wild = wildTone(z);
+  vec3 c = mix(wild, t.rgb, smoothstep(0.15, 0.6, t.a));
+  float l = dot(c, vec3(0.30, 0.59, 0.11)), w = dot(wild, vec3(0.30, 0.59, 0.11));
+  float to = clamp(l, w * 0.82, w * 1.45);
+  // Đất trống, ruộng chín quanh cây không được nhuộm vàng tán lá: giữ sáng tối của ảnh, sắc thì kéo về xanh rừng.
+  float green = smoothstep(-0.02, 0.05, c.g - max(c.r, c.b));
+  return mix(wild * (to / w), c * (to / max(l, 0.01)), 0.25 + 0.4 * green);
+}
+`;
+
+type Slot = { key: string; state: "none" | "loading" | "ready" | "failed"; retryAt: number };
+
+export function createToneMap(url: ((z: number, x: number, y: number) => string) | undefined, surface: PMTiles, pixels: (b: Blob) => Promise<Uint8ClampedArray>, repaint: () => void) {
+  const [tone, land] = [new Uint8Array(SIDE * SIDE * 4), new Uint8Array(SIDE * SIDE * 4)];
+  const tex = [tone, land].map((d) => {
+    const t = new DataTexture(d, SIDE, SIDE);
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.magFilter = t.minFilter = LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  });
+  const slots = Array.from({ length: SPAN * SPAN }, (): Slot => ({ key: "", state: "none", retryAt: 0 }));
+  const abort = new AbortController();
+  let [loading, dirty, flushed] = [0, false, 0];
+  let near = { x: NaN, y: NaN };
+
+  const put = (x: number, y: number, from: Uint8Array | null, to: Uint8Array) => {
+    const [i, j] = [(x % SPAN) * TEXEL, (y % SPAN) * TEXEL];
+    for (let r = 0; r < TEXEL; r++) {
+      const o = ((j + r) * SIDE + i) * 4;
+      if (from) to.set(from.subarray(r * TEXEL * 4, (r + 1) * TEXEL * 4), o);
+      else to.fill(0, o, o + TEXEL * 4);
+    }
+    dirty = true;
+  };
+  const load = async (s: Slot, x: number, y: number) => {
+    const key = `${x}/${y}`;
+    Object.assign(s, { key, state: "loading" });
+    loading++;
+    // Chỗ này vừa thuộc về một ô cách đây gần 40 km: xóa màu cũ trước.
+    put(x, y, null, tone);
+    put(x, y, null, land);
+    try {
+      const [photo, surf] = await Promise.all([
+        url ? fetch(url(HOUSE_Z, x, y), { signal: abort.signal, priority: "low" }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then(pixels).catch(() => null) : null,
+        surface.getZxy(HOUSE_Z, x, y, abort.signal).then((r) => (r ? pixels(new Blob([r.data], { type: "image/png" })) : null)).catch(() => null),
+      ]);
+      if (s.key !== key || abort.signal.aborted) return;
+      if (photo) put(x, y, toneOf(photo), tone);
+      if (surf) put(x, y, landOf(surf), land);
+      Object.assign(s, { state: photo || !url ? "ready" : "failed", retryAt: performance.now() + 15000 });
+    } finally {
+      loading--;
+      repaint();
+    }
+  };
+
+  return {
+    uniforms: { uTone: { value: tex[0] }, uLand: { value: tex[1] } } as Record<string, IUniform>,
+    /** Xin các ô quanh `c` (Mercator 0–1), gần trước. */
+    update(c: { x: number; y: number }) {
+      const [cx, cy] = [c.x * N, c.y * N];
+      const now = performance.now();
+      if (dirty && now - flushed > FLUSH_MS) {
+        for (const t of tex) t.needsUpdate = true;
+        [dirty, flushed] = [false, now];
+      } else if (dirty) repaint();
+      if (loading >= LOADING) return;
+      near = { x: Math.floor(cx), y: Math.floor(cy) };
+      const list: { x: number; y: number; d: number }[] = [];
+      for (let y = Math.floor(cy - REACH); y <= cy + REACH; y++)
+        for (let x = Math.floor(cx - REACH); x <= cx + REACH; x++) {
+          const s = slots[(y % SPAN) * SPAN + (x % SPAN)];
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          if (d < REACH && (s.key !== `${x}/${y}` || (s.state === "failed" && now > s.retryAt)) && (s.state !== "loading" || s.key !== `${x}/${y}`)) list.push({ x, y, d });
+        }
+      list.sort((a, b) => a.d - b.d);
+      for (const { x, y } of list.slice(0, LOADING - loading)) void load(slots[(y % SPAN) * SPAN + (x % SPAN)], x, y);
+    },
+    /** Gốc của hệ mét `f` theo ô của tấm. */
+    place(at: Vector4, f: Frame) {
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - 2 * f.y))) * 180) / Math.PI;
+      at.set((f.x * N) % SPAN, (f.y * N) % SPAN, f.unit * N, lat);
+    },
+    stats: () => ({ loading, at: near, ready: slots.filter((s) => s.state === "ready").length }),
+    dispose() {
+      abort.abort();
+      for (const t of tex) t.dispose();
+    },
+  };
+}
+export type ToneMap = ReturnType<typeof createToneMap>;

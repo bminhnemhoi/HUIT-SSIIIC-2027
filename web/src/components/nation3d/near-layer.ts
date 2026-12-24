@@ -48,10 +48,14 @@ import { HALF_WIDTH, resample, roadSteps, roomBeside } from "@/components/provin
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
-import { LEAF_FAR_GLSL, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
+import { LEAF_FAR_GLSL, LEAF_TINT, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
 import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
+import { depthRangeOf, knowUnpack } from "./no-stall";
 import { primer } from "./primer";
+import { ROCK_FRAG, ROCK_KINDS, ROCK_M, ROCK_VERT, applyRock, parseRocks, rockSpots } from "./rocks";
+import { SLOPE_GLSL, createSlopeLayer } from "./slope-layer";
+import { TONE_GLSL, createToneMap } from "./tone-map";
 import { DEM_Z, EARTH_M, HOUSE_Z, type HouseTile } from "./tiles";
 
 const N = 2 ** HOUSE_Z;
@@ -63,6 +67,8 @@ const MAX_TREES = 170000;
 const MAX_POLES = 4000;
 const MAX_NEAR_POLES = 300;
 const MAX_SPANS = 3000;
+/** Mỗi mẫu đá nhiều nhất từng này bản. */
+const MAX_ROCKS = 1000;
 const MAX_CELLS = 960;
 const MAX_MODELS = 420;
 const MODEL_M = 240;
@@ -78,6 +84,8 @@ const BUILD_MS = 5;
 /** Dựng đường, đọc mặt nước của ô mới: mỗi lượt chừng này (ms) rồi nhường cho khung hình. */
 const SLICE_MS = 3;
 const KEEP_TILES = 20;
+/** Từ mức phóng này mới có tấm độ cao để vẽ sườn núi. */
+const SLOPE_ZOOM = 11.5;
 /** Đi xa gốc hơn mức này (m) thì dời gốc và dựng lại, để số thực 32 bit còn chính xác. */
 const REBASE_M = 40000;
 const POLE_M = 7.1;
@@ -108,7 +116,7 @@ type Tile = {
   casts: Mesh[];
 };
 /** 18 số mỗi nhà, xem `FIELD`; cây và cột 8 số mỗi cái. */
-type Built = { n: number; at: Float32Array; looks: HouseLook[]; trees: Float32Array; poles: Float32Array; ground: Float32Array };
+type Built = { n: number; at: Float32Array; looks: HouseLook[]; trees: Float32Array; poles: Float32Array; rocks: Float32Array; ground: Float32Array };
 
 const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`shader đổi, không còn đoạn: ${from.slice(0, 40)}`);
@@ -159,18 +167,34 @@ const LAND_FRAG = swap(
   float bump = `,
 );
 /** Tán lá quanh ta luôn nhận ánh trời từ mọi phía: rừng rậm không được tối đen khi nhìn ngược nắng. */
-const LEAF_FRAG = swap(swap(TREE_FRAG, "  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`), "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá");
+const LEAF_FRAG = swap(swap(swap(swap(TREE_FRAG, "flat varying vec3 vKind;", "flat varying vec3 vKind;\nflat varying vec3 vTone;"), ...LEAF_TINT), "  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`), "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá");
 /** Đường hiện dần cùng vùng nhìn gần; ngoài vùng đó ảnh vệ tinh đã có đường. */
 const NEAR_ROAD_FRAG = swap(swap(swap(ROAD_FRAG, "uniform float uSolid;", `${NEAR}\n${FLOOD_GLSL}\nuniform float uSolid;`), "  gl_FragColor = vec4(haze(lit, vWorld), a);", "  // Đường trong vùng ngập chìm dưới nước, chỉ còn vệt mờ; mặt cầu thì vẫn khô.\n  if (uSolid < 0.5) a *= 1.0 - 0.8 * floodAt(vWorld.xy);\n  gl_FragColor = vec4(haze(lit, vWorld), a);"), "if (a < 0.01) discard;", "float close = nearness(vWorld.xy);\n  a = uSolid > 0.5 ? step(0.05, close) : a * close;\n  if (a < 0.01) discard;");
 
 /** Mọi vật đứng trên mặt đất đang vẽ. Lan can, trụ và mặt cầu thì không: cầu giữ độ cao của chính nó. */
 const KIT_ON = swap(standOn(KIT_VERT, "aPos", "vec3"), "  vInfo = vec4(aPart, d,", "  // Móng kéo xuống tới đất ở phía thấp của sườn, nên nhà trên dốc không hở chân.\n  if (l.z < -0.05 && aPart < 7.5) vWorld.z = min(vWorld.z, groundAt(vWorld.xy, vWorld.z) - 0.3);\n  vInfo = vec4(aPart, d,");
 const FLORA_ON = standOn(FLORA_VERT, "aAt", "vec4");
-const TREE_ON = standOn(TREE_VERT, "aAt", "vec4");
+const TREE_ON = swap(swap(standOn(TREE_VERT, "aAt", "vec4"), "uniform float uLift;", `${TONE_GLSL}\nflat varying vec3 vTone;\nuniform float uLift;`), "  int k = int(", "  vTone = leafTone(aAtOn.xy, aAtOn.z);\n  int k = int(");
 const POLE_ON = standOn(SOLID_VERT, "aAt", "vec4");
 const lay = (src: string, lift: string) => swap(swap(src, "void main() {", `${GROUND_GLSL}\nvoid main() {`), "vWorld = position + vec3(0.0, 0.0, uLift);", `vWorld = vec3(position.xy, groundAt(position.xy, position.z) + ${lift}uLift);`);
 const GROUND_ON = lay(GROUND_VERT, "");
-const ROAD_ON = lay(ROAD_VERT, "0.12 + ");
+/** Chỗ dốc và ruộng bậc thang nhường cho lớp sườn núi vẽ bên dưới; sân xi măng chỉ có ở khu xây dựng, chỗ khác là đất đá. */
+const LAND_ON = swap(
+  swap(
+    swap(LAND_FRAG, "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
+    "  if (alpha < 0.004) discard;",
+    `  vec4 toneHere = texture2D(uTone, toneUv(vWorld.xy)), landHere = texture2D(uLand, toneUv(vWorld.xy));
+  float upHere = slopeNormal(vWorld.xy, vWorld.z, 12.0).z;
+  alpha *= 1.0 - max(slopeCover(upHere, toneHere, landHere), terraceAt(landHere, upHere, vWorld.z)) * (1.0 - flood);
+  if (alpha < 0.004) discard;`,
+  ),
+  "  // Cỏ thật ngả ô liu",
+  `  float town = smoothstep(0.02, 0.25, landHere.g);
+  yard = mix(mix(vec3(0.40, 0.35, 0.27), ph, 0.35) * mix(vec3(1.0), tDirt, 1.1) * (1.0 + (mid - 0.5) * 0.3 * fm), yard, town);
+  // Cỏ thật ngả ô liu`,
+);
+/** Điểm đường cách nhau 10 m nên giữa hai điểm có thể chìm dưới sống đất: kéo về phía mắt theo khoảng cách. Chỉ đổi độ sâu, không đổi chỗ trên màn hình. */
+const ROAD_ON = swap(lay(ROAD_VERT, "0.12 + "), "normalize(uEye - vWorld) * 0.35", "normalize(uEye - vWorld) * (0.35 + 0.005 * length(uEye - vWorld))");
 
 export type NearSource = {
   roads: PMTiles;
@@ -189,6 +213,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   let cell = 1;
   let lat0 = 0;
   let placed = false;
+  let steep = false;
   const tiles = new Map<string, Tile>();
   const heights = new Map<string, Uint8ClampedArray>();
   const built = new Map<number, Built>();
@@ -216,7 +241,10 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const dry = new DataTexture(new Uint8Array(4), 1, 1);
   dry.needsUpdate = true;
   u.uDepth = { value: dry };
-  Object.assign(u, ground.maps, ground.at());
+  const tone = createToneMap(imageryUrl, src.surface, src.pixels, repaint);
+  /** Gốc của tấm màu trong hệ của lớp này, và trong hệ chạy theo tâm nhìn (cây xa). */
+  const [toneNear, toneFar] = [{ value: new Vector4() }, { value: new Vector4() }];
+  Object.assign(u, ground.maps, ground.at(), tone.uniforms, { uToneAt: toneNear });
 
   const surfData = new Uint8Array((SURF * MASK) ** 2 * 4);
   const surfTex = new DataTexture(surfData, SURF * MASK, SURF * MASK);
@@ -565,7 +593,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     const ground = new Float32Array((GRID + 1) ** 2 * 3);
     for (let r = 0, k = 0; r <= GRID; r++)
       for (let c = 0; c <= GRID; c++, k += 3) ground.set([left + (c / GRID) * cell, top - (r / GRID) * cell, heightAt((cx + c / GRID) / SUB, (cy + r / GRID) / SUB)], k);
-    return { n: list.length, at, looks, trees: new Float32Array(trees), poles: new Float32Array(poles), ground };
+    return { n: list.length, at, looks, trees: new Float32Array(trees), poles: new Float32Array(poles), rocks: rockSpots(cx, cy, left, top, cell, zAt, isFree), ground };
   };
 
   // ---- Bóng đổ: nắng gần, nắng rộng, và nhìn thẳng từ trên xuống cho góc khuất ----
@@ -610,11 +638,13 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const [treeMat, treeCast] = [mat(TREE_ON, LEAF_FRAG), castMat(TREE_ON, TREE_CAST_FRAG)];
   treeMat.alphaToCoverage = true;
   Object.assign(treeMat, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
-  const groundMat = mat(GROUND_ON, LAND_FRAG, { ...roofUniforms, uSurf: { value: surfTex }, uSurfAt: { value: surfAt } });
+  const groundMat = mat(GROUND_ON, LAND_ON, { ...roofUniforms, uSurf: { value: surfTex }, uSurfAt: { value: surfAt } });
   Object.assign(groundMat, { blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor });
   const [deckMat, deckCast] = [mat(ROAD_VERT, NEAR_ROAD_FRAG, { uSolid: { value: 1 } }), castMat(ROAD_VERT)];
   const roadMat = mat(ROAD_ON, NEAR_ROAD_FRAG, { uSolid: { value: 0 } });
   Object.assign(roadMat, { transparent: true, depthWrite: false });
+
+  const slopes = createSlopeLayer(ground, shared, tone, repaint);
 
   const add = (g: BufferGeometry, m: ShaderMaterial, cast: ShaderMaterial | null, order = 0) => {
     const mesh = new Mesh(g, m);
@@ -654,6 +684,9 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     g.instanceCount = 0;
     return { g, max, at: dyn(g, "aAt", max, 4), shape: dyn(g, "aShape", max, 4), mesh: add(g, m, cast) };
   };
+  const [rockMat, rockCast] = [mat(ROCK_VERT, ROCK_FRAG, slopes.rock), castMat(ROCK_VERT)];
+  const rocks = Array.from({ length: ROCK_KINDS }, () => rows(MAX_ROCKS, rockMat, rockCast));
+  for (const t of rocks) primer(t.g, true).setAttribute("aDim", new BufferAttribute(new Float32Array(3), 1));
   const sets = { trees: rows(MAX_TREES, treeMat, treeCast), far: rows(MAX_POLES, floraMat, floraCast), rails: rows(MAX_SPANS, solidMat, solidCast), piers: rows(MAX_SPANS, solidMat, solidCast), poles: rows(MAX_NEAR_POLES, poleMat, poleCast) };
   for (const name of ["rails", "piers", "poles"] as const) primer(sets[name].g, true);
   sets.trees.g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
@@ -686,6 +719,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
 
   let modelsReady = false;
   let solidsReady = false;
+  let rocksReady = false;
   const load = (name: string) => fetch(`/geo3d/vat-lieu/${name}.bin`, { signal: abort.signal }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
   const missing = (what: string) => (e: unknown) => {
     if (!abort.signal.aborted) console.warn(`Không nạp được ${what}, dùng khuôn gọn:`, e);
@@ -711,6 +745,14 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       repaint();
     })
     .catch(missing("mẫu cầu, cột điện 3D"));
+  load("tang-da")
+    .then((buf) => {
+      if (abort.signal.aborted) return;
+      parseRocks(buf).forEach((t, i) => applyRock(rocks[i].g, t));
+      rocksReady = dirty = true;
+      repaint();
+    })
+    .catch(missing("mẫu tảng đá 3D"));
 
   // Mặt đất: mỗi ô nhỏ một lưới 8 × 8, thứ tự đỉnh cố định nên chỉ phải chép vị trí.
   const PER = (GRID + 1) ** 2;
@@ -753,7 +795,9 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
 
   const fill = (at: Point, r: number, eye: Vector3) => {
     const nk = new Array<number>(kits.length).fill(0);
+    const nr = new Array<number>(ROCK_KINDS).fill(0);
     const ns = { trees: 0, far: 0, rails: 0, piers: 0, poles: 0 };
+    const [treeAt, treeShapes] = [sets.trees.at.array, sets.trees.shape.array];
     let total = 0;
     let cells = 0;
     let ready = r;
@@ -784,12 +828,21 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       const away = Math.hypot(m.x - eye.x, m.y - eye.y, b.ground[2] - eye.z);
       const keep = Math.min(Math.max(THIN_M / away, 0.26), 1);
       const grow = Math.min(1 / Math.sqrt(keep), 1.6);
-      const { trees, far, poles } = sets;
+      const { far, poles } = sets;
       for (let q = 0; q < b.trees.length && ns.trees < MAX_TREES; q += 8) {
         if (keep < 1 && thinRank(b.trees[q + 3]) > keep) continue;
-        const j = ns.trees++;
-        trees.at.setXYZW(j, b.trees[q], b.trees[q + 1], b.trees[q + 2], b.trees[q + 3]);
-        trees.shape.setXYZW(j, b.trees[q + 4] * grow, b.trees[q + 5] * (1 + (grow - 1) * 0.35), b.trees[q + 6], b.trees[q + 7]);
+        const j = ns.trees++ * 4;
+        // Hàng trăm nghìn cây mỗi lượt: ghi thẳng vào mảng, nhanh gấp mấy lần setXYZW.
+        for (let e = 0; e < 4; e++) {
+          treeAt[j + e] = b.trees[q + e];
+          treeShapes[j + e] = b.trees[q + 4 + e];
+        }
+        treeShapes[j] *= grow;
+        treeShapes[j + 1] *= 1 + (grow - 1) * 0.35;
+      }
+      for (let q = 0; rocksReady && away < ROCK_M[1] + cell && q < b.rocks.length; q += 4) {
+        const k = Math.floor(b.rocks[q + 3] * 997) % ROCK_KINDS;
+        if (nr[k] < MAX_ROCKS) (rocks[k].at.array as Float32Array).set(b.rocks.subarray(q, q + 4), nr[k]++ * 4);
       }
       for (let q = 0; away < BLOCK_M && q < b.poles.length; q += 8) {
         const p = b.poles;
@@ -820,6 +873,11 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       t.mesh.visible = ns[name] > 0;
       if (ns[name]) for (const a of [t.at, t.shape]) commit(a, ns[name]);
     }
+    rocks.forEach((t, i) => {
+      t.g.instanceCount = nr[i];
+      t.mesh.visible = nr[i] > 0;
+      if (nr[i]) commit(t.at, nr[i]);
+    });
     commit(groundPos, cells * PER);
     groundGeo.setDrawRange(0, cells * GRID * GRID * 6);
     groundMesh.visible = cells > 0;
@@ -838,7 +896,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     const c = new Vector3(filled.x, filled.y, zAt(filled.x, filled.y));
     // MapLibre ép hẹp dải độ sâu cho lớp 3D; tấm bóng cần trọn dải 0–1.
     const gl = renderer.getContext();
-    const range = gl.getParameter(gl.DEPTH_RANGE) as Float32Array;
+    const range = [...depthRangeOf(gl)] as const;
     gl.depthRange(0, 1);
     for (const pass of all ? passes : [passes[turn]]) {
       const over = pass === down;
@@ -895,7 +953,14 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   return {
     /** Gọi mỗi khung hình, trước khi vẽ khối gọn. `c`: tâm màn theo Mercator; `up`: Mercator trên một mét chiều cao. */
     update(renderer: WebGLRenderer, main: ArrayLike<number>, c: Point, up: number, zoom: number): boolean {
+      knowUnpack(renderer);
       if (compiled === "not") compile(renderer);
+      if (zoom > SLOPE_ZOOM) {
+        tone.update(c);
+        tone.place(toneFar.value, { ...c, unit: 1 / (2 * Math.PI * EARTH_M * Math.cos(Math.atan(Math.sinh(Math.PI * (1 - 2 * c.y))))) });
+        slopes.update(renderer, main, c, up, { ...origin, unit });
+      }
+      steep = zoom > SLOPE_ZOOM;
       if (!placed || Math.hypot(c.x - origin.x, c.y - origin.y) / unit > REBASE_M) {
         if (zoom < 14) {
           // Bay thẳng tới nơi khác ở mức nhìn xa: cảnh gần của chỗ cũ phải ẩn ngay, không thì nó dính theo tâm nhìn.
@@ -908,6 +973,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       eye4.set(0, 0, 1, 0).applyMatrix4(camera.projectionMatrixInverse);
       ground.place(u, { x: origin.x, y: origin.y, unit });
+      tone.place(toneNear.value, { x: origin.x, y: origin.y, unit });
       const eye = u.uEye.value as Vector3;
       eye.set(eye4.x / eye4.w, eye4.y / eye4.w, eye4.z / eye4.w);
       const focus = { x: (c.x - origin.x) / unit, y: (origin.y - c.y) / unit };
@@ -1003,6 +1069,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       return out.set((origin.x - c.x) / flat + near.x * k, (c.y - origin.y) / flat + near.y * k, near.z * k);
     },
     render(renderer: WebGLRenderer) {
+      if (steep) slopes.render(renderer);
       if (scene.visible && near.z > 1) renderer.render(scene, camera);
     },
     setFlood(shapes: FloodShape[]) {
@@ -1010,8 +1077,8 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       repaint();
     },
     /** Ảnh cây chụp sẵn, để lớp cây xa dùng chung. */
-    foliage: materials.uniforms,
-    stats: () => ({ ...shown, radius: Math.round(near.z), ready: Math.round(filled.ready), wanted: Math.round(filled.r), tiles: tiles.size, cells: built.size,
+    foliage: { ...materials.uniforms, ...tone.uniforms, uToneAt: toneFar } as Record<string, IUniform>,
+    stats: () => ({ ...shown, tone: tone.stats(), radius: Math.round(near.z), ready: Math.round(filled.ready), wanted: Math.round(filled.r), tiles: tiles.size, cells: built.size,
       /** Đếm nhà, cây chìm hay lơ lửng trong vùng nhìn gần, và ở 4000 điểm rải tới 9 km. `fixed`: giả sử không có tấm độ cao. */
       footing: (terrain: unknown, fixed = false) => {
         const [houses, trees, wide]: [number, number, number, number][][] = [[], [], []];
@@ -1038,6 +1105,8 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       for (const t of [surfTex, dry]) t.dispose();
       flood.dispose();
       roofs.dispose();
+      slopes.dispose();
+      tone.dispose();
       materials.dispose();
     },
   };
