@@ -30,6 +30,7 @@ mục tiêu, nên thứ tự bậc dựa vào việc giải theo tầng, không 
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -56,6 +57,8 @@ if TYPE_CHECKING:
     from cuunan.dispatch.flood import FloodRouting
 
 log = logging.getLogger(__name__)
+# Hai lần đề xuất cùng lúc giải ngoài khóa kho (``dispatch/proposal.py``): thư viện C++ của VROOM chỉ chạy một bài một lúc.
+_VROOM_LOCK = threading.Lock()
 
 MAX_TASKS = 3  # số sự vụ tối đa một đội nhận trong một phương án
 SPEED_KMH = {TeamMode.CA_NO: 12.0, TeamMode.DUONG_BO: 20.0, TeamMode.DI_BO: 3.5}
@@ -741,7 +744,8 @@ def _solve_vroom(
                 description=inc.incident_id,
             )
         )
-    sol = problem.solve(exploration_level=EXPLORATION, nb_threads=1)
+    with _VROOM_LOCK:
+        sol = problem.solve(exploration_level=EXPLORATION, nb_threads=1)
     trips: list[list[int]] = [[] for _ in legs]
     for row in sol.routes.itertuples(index=False):
         row: Any = row  # namedtuple động của pandas: vehicle_id, type, arrival, id, ...

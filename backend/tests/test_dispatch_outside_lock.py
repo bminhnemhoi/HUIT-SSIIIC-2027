@@ -1,0 +1,153 @@
+"""F14 SC-002: bộ giải chạy ngoài khóa kho trên bản chụp; lúc lưu so lại với kho (``dispatch/proposal.py``).
+
+Tin mới không phải chờ bộ giải, và phương án được lưu luôn đúng với số liệu đang có. Mọi dữ liệu là tổng hợp.
+"""
+
+from __future__ import annotations
+
+import threading
+
+import pytest
+
+from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.proposal import solver_view
+from cuunan.dispatch.skills import load_skill_table
+from cuunan.domain.enums import EvidenceType, IncidentState, TeamStatus
+from cuunan.domain.models import EvidenceItem, Incident
+from cuunan.service import center as center_module
+from tests.conftest import T0
+from tests.test_dispatch import TEAM, _inc
+from tests.test_dispatch_perf import SKILLS, _scene
+
+BASIC = EvidenceItem(type=EvidenceType.BAO_CAO_DOC_LAP, detail="tin tổng hợp", source="kiểm thử", at=T0)
+
+
+def _load(center, inc, incident_id, state=IncidentState.TRIAGED) -> str:
+    row = inc.model_dump() | {"incident_id": incident_id, "state": state, "evidence": [BASIC]}
+    center.store.incidents[incident_id] = Incident.model_validate(row)
+    return incident_id
+
+
+@pytest.fixture
+def desk(center):
+    """Hai ca nô rảnh; một P1 và một P2 đang chờ."""
+    center.store.teams.clear()
+    for tid, lat in (("ca-no-1", 12.95), ("ca-no-2", 12.90)):
+        center.store.teams[tid] = TEAM.model_copy(update={"team_id": tid, "lat": lat})
+    _load(center, _inc("P1", 12.94, 109.27), "inc-p1")
+    _load(center, _inc("P2", 12.91, 109.27), "inc-p2")
+    return center
+
+
+@pytest.fixture
+def while_solving(monkeypatch):
+    """Chạy một việc ngay sau lần giải đầu tiên (ngoài khóa), trước lúc lưu; đếm số lần giải."""
+
+    def install(action):
+        real, calls = center_module.solve, []
+
+        def solve(inputs, now):
+            out = real(inputs, now)
+            calls.append(out)
+            if len(calls) == 1:
+                action()
+            return out
+
+        monkeypatch.setattr(center_module, "solve", solve)
+        return calls
+
+    return install
+
+
+def _teams(plan) -> dict[str, str]:
+    return {a["incident_id"]: a["team_id"] for a in plan["assignments"]}
+
+
+def test_store_lock_is_free_while_the_solver_runs(desk, commander, while_solving):
+    got = []
+
+    def from_another_thread():
+        def grab():
+            ok = desk.store.lock.acquire(timeout=5)
+            got.append(ok)
+            if ok:
+                desk.store.lock.release()
+
+        t = threading.Thread(target=grab)
+        t.start()
+        t.join(10)
+
+    calls = while_solving(from_another_thread)
+    plan = desk.propose_dispatch(commander)
+    assert got == [True]
+    assert len(calls) == 1  # không có gì đổi: dùng luôn phương án đã giải
+    assert _teams(plan) == {"inc-p1": "ca-no-1", "inc-p2": "ca-no-2"}
+
+
+def test_team_that_got_busy_meanwhile_is_not_used(desk, commander, while_solving):
+    def take():
+        busy = {"status": TeamStatus.DANG_LAM_NHIEM_VU}
+        desk.store.teams["ca-no-1"] = desk.store.teams["ca-no-1"].model_copy(update=busy)
+
+    calls = while_solving(take)
+    plan = desk.propose_dispatch(commander)
+    assert len(calls) == 2
+    assert _teams(plan)["inc-p1"] == "ca-no-2"
+    assert "ca-no-1" not in _teams(plan).values()
+
+
+def test_incident_changed_in_place_meanwhile_is_solved_again(desk, commander, while_solving):
+    def more_people():
+        desk.incident("inc-p1").people_count = 14
+
+    calls = while_solving(more_people)
+    plan = desk.propose_dispatch(commander)
+    assert len(calls) == 2
+    [order] = [a for a in plan["assignments"] if a["incident_id"] == "inc-p1"]
+    assert order["people_total"] == 14
+
+
+def test_new_p1_meanwhile_is_in_the_plan(desk, commander, while_solving):
+    calls = while_solving(lambda: _load(desk, _inc("P1", 12.90, 109.27, urgency=95), "inc-p1-moi"))
+    plan = desk.propose_dispatch(commander)
+    assert len(calls) == 2
+    assert _teams(plan)["inc-p1-moi"] == "ca-no-2"
+
+
+def test_new_p2_meanwhile_waits_for_the_next_proposal(desk, commander, while_solving):
+    calls = while_solving(lambda: _load(desk, _inc("P2", 12.90, 109.27), "inc-p2-moi"))
+    plan = desk.propose_dispatch(commander)
+    assert len(calls) == 1
+    assert "inc-p2-moi" not in _teams(plan)
+    assert desk.incident("inc-p2-moi").state == IncidentState.TRIAGED  # vẫn ở hàng chờ, không mất
+
+
+def test_new_evidence_does_not_force_a_second_solve(desk, commander, while_solving):
+    calls = while_solving(lambda: desk.incident("inc-p1").evidence.append(BASIC))
+    desk.propose_dispatch(commander)
+    assert len(calls) == 1
+
+
+def test_two_proposals_at_once_never_share_a_team(desk, commander, while_solving):
+    """Lần hai chụp bài toán trước khi lần một lưu: đội của lần một phải thành bận khi lần hai lưu."""
+    first = []
+
+    def other():
+        first.append(desk.propose_dispatch(commander))
+
+    while_solving(other)
+    second = desk.propose_dispatch(commander)
+    assert _teams(first[0])
+    assert not set(_teams(first[0]).values()) & set(_teams(second).values())
+    assert not set(_teams(first[0])) & set(_teams(second))
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_solver_reads_only_the_fields_that_are_compared(seed):
+    incidents, teams = _scene(seed, 30, 8)
+    skills = load_skill_table(SKILLS)
+
+    def dump(rows):
+        return plan_dispatch(rows, teams, T0, skills=skills).model_dump(exclude={"plan_id"})
+
+    assert dump([solver_view(i) for i in incidents]) == dump(incidents)

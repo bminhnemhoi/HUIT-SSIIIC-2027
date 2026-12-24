@@ -69,7 +69,6 @@ from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteRe
 from cuunan.comms.templates import CATALOGUE as TEMPLATE_CATALOGUE
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
-from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.explain import (
     EXPLAIN_TIMEOUT_S,
     PlanFacts,
@@ -81,6 +80,7 @@ from cuunan.dispatch.explain import (
 from cuunan.dispatch.flood import FloodRouting, prefetch_routes
 from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
+from cuunan.dispatch.proposal import Proposal, ProposalInputs, mark_busy, solve, solver_view, still_fits
 from cuunan.dispatch.routes import build_routes, feature_collection
 from cuunan.dispatch.skills import load_skill_table
 from cuunan.dispatch.solver import ROUTED_MODES, UNASSIGNED_REASON_VI, matrix_request, order_with_source
@@ -927,6 +927,8 @@ class CommandCenter:
         # F23: tuyến tránh ngập hỏi trước, ngoài khóa kho, cho từng lượt đề xuất (theo thread của đồ thị điều động)
         self._propose_flood: dict[str, FloodRouting | None] = {}
         self._propose_matrix: dict[str, PrefetchedMatrix] = {}  # #16: ma trận Goong đã lấy ngoài khóa kho
+        # F14 SC-002: phương án đã giải ngoài khóa kho, kèm bài toán đã chụp để so lại lúc lưu
+        self._propose_solved: dict[str, tuple[ProposalInputs, Proposal]] = {}
         self._explain_facts: dict[str, PlanFacts] = {}  # F14 T032: dữ kiện chụp trong khóa, chờ hỏi mô hình
         self.router: Router | None = self._configured_router()
         self._router_last: FloodRouting | None = None
@@ -4899,13 +4901,14 @@ class CommandCenter:
 
         ``requested_by`` được ghi vào nhật ký (ai bấm đề xuất) và phải là cán bộ trực hoặc người chỉ huy (F26);
         ``None`` là hệ thống tự chạy bộ giải, như trước. Tuyến tránh ngập (F23) và ma trận Goong (#16, nếu bật) đều lấy
-        NGOÀI khóa kho; solver chạy trong khóa chỉ đọc kết quả đã lấy. Có tuyến tránh ngập thì không gọi Goong: tuyến
+        NGOÀI khóa kho, và solver cũng chạy ngoài khóa trên bản chụp (``_solve_ahead``). Có tuyến tránh ngập thì không gọi Goong: tuyến
         của bộ định tuyến cục bộ đã tránh vùng ngập, Goong thì chưa."""
         if requested_by is not None:
             with self.store.lock:
                 self.check_role("plan.propose", requested_by)
         flood = self._prefetch_routes()  # F23 R11: chờ bộ định tuyến NGOÀI khóa kho
         matrix = self._prefetch_matrix() if flood is None else None
+        solved = self._solve_ahead(requested_by, flood, matrix)  # F14 SC-002: giải NGOÀI khóa, lúc lưu so lại
         with self.store.lock:
             self.automation.require_running()  # nút dừng: không sinh phương án mới (F13 AC-F13-21)
             thread = f"dispatch:{secrets.token_hex(5)}"
@@ -4913,6 +4916,7 @@ class CommandCenter:
             self._propose_flood[thread] = flood
             if matrix is not None:
                 self._propose_matrix[thread] = matrix
+            self._propose_solved[thread] = solved
             try:
                 with self._flow_root("Điều động") as root:
                     out = self.dispatch_graph.invoke(
@@ -4923,6 +4927,7 @@ class CommandCenter:
                 self._propose_requester.pop(thread, None)
                 self._propose_flood.pop(thread, None)
                 self._propose_matrix.pop(thread, None)
+                self._propose_solved.pop(thread, None)
             view = plan_view(self.store.plans[out["plan_id"]])
         return self._explain_by_model(view["plan_id"]) or view
 
@@ -5093,81 +5098,63 @@ class CommandCenter:
             )
         ).allowed
 
-    def step_propose(self, thread: str) -> str:
-        now = self.now()
+    def _proposal_inputs(
+        self, requester: Actor | None, flood: FloodRouting | None, matrix: PrefetchedMatrix | None
+    ) -> ProposalInputs:
+        """Chụp bài toán điều động, dưới khóa kho."""
         # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
         # POL-010: chỉ sự vụ đã qua bước kiểm chứng vào bộ giải; sự vụ bị chặn vẫn ở hàng đợi.
-        requester = self._propose_requester.get(thread)  # F26 T022: chỉ sự vụ trong xã của người bấm đề xuất
-        ready = [
+        # F26 T022: chỉ sự vụ trong xã của người bấm đề xuất.
+        asked = [
             i
             for i in self.store.incidents.values()
-            if i.state in {S.TRIAGED, S.ESCALATED}
+            if (
+                i.state in {S.TRIAGED, S.ESCALATED}
+                or (i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1)
+            )
             and self._routable(i)
             and self.sees(requester, i.incident_id)
         ]
-        # P1 đang chờ người xem lại vẫn được xếp trước mọi P2 (A3): solver xét nó như mọi P1, đội nó nhận được giữ.
-        held = {
-            i.incident_id
-            for i in self.store.incidents.values()
-            if i.state == S.REVIEW
-            and i.triage is not None
-            and i.triage.category == Priority.P1
-            and self._routable(i)
-            and self.sees(requester, i.incident_id)
-        }
-        # F14 T021 (AC-F14-13): đội đang nằm trong một phương án DE_XUAT khác (lệnh hoặc giữ cho P1 chờ người xem lại)
-        # được tính là bận, không phải bị gạt khỏi danh sách: sự vụ chỉ có đội đó trong tầm với mang lý do "thiếu đội".
-        pending = self._reserved_teams()
-        busy = {"status": TeamStatus.DANG_LAM_NHIEM_VU}
-        teams = [t.model_copy(update=busy) if t.team_id in pending else t for t in self.store.teams.values()]
-        reserved: dict[str, str] = {}
-        # P1 chờ duyệt mà solver không tìm được đội: vào danh sách chưa có đội, kèm lý do của lần giải thứ nhất
-        waiting: dict[str, UnassignedReason] = {}
-        max_km = self.settings.dispatch_max_km  # F14 T010: ngưỡng tầm với từ cấu hình
-        # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None (như GĐ0)
-        skills = load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json")
-        road = self._road_table()  # F14 T029 (AC-F14-16): bảng thời gian theo đường, None thì ước lượng
-        failed = self._not_reached()
-        flood = self._propose_flood.get(thread)  # F23: tuyến tránh ngập đã hỏi trước; None thì như GĐ0
-        matrix = self._propose_matrix.get(
-            thread
-        )  # #16: ma trận Goong đã lấy trước; None thì bảng hoặc ước lượng
-        if held:
-            first = plan_dispatch(
-                ready + [self.incident(iid) for iid in sorted(held)],
-                teams,
-                now,
-                max_km=max_km,
-                skills=skills,
-                road=road,
-                flood=flood,
-                matrix=matrix,
-                failed=failed,
-            )
-            reserved = {a.incident_id: a.team_id for a in first.assignments if a.incident_id in held}
-            waiting = {iid: first.unassigned_reasons[iid] for iid in first.unassigned if iid in held}
-        # Đội đang giữ cho P1 chờ duyệt không nhận thêm điểm nào. Giải lại phần còn lại trên các đội khác, để không
-        # sự vụ nào từng đi chung tuyến với đội đó bị rơi khỏi phương án: nó nhận đội khác hoặc vào danh sách chưa
-        # có đội (P1 thì có cảnh báo).
-        # Đội đang giữ được tính là bận (không phải bị gạt khỏi danh sách), để sự vụ chỉ có đội đó trong tầm với mang lý
-        # do "thiếu đội", không phải "ngoài tầm với".
-        taken = set(reserved.values())
-        plan = plan_dispatch(
-            ready,
-            [t.model_copy(update=busy) if t.team_id in taken else t for t in teams],
-            now,
-            max_km=max_km,
-            skills=skills,
-            road=road,
-            flood=flood,
-            matrix=matrix,
-            failed=failed,
+        return ProposalInputs(
+            ready=[solver_view(i) for i in asked if i.state != S.REVIEW],
+            held=[solver_view(i) for i in asked if i.state == S.REVIEW],
+            # F14 T021 (AC-F14-13): đội đang nằm trong một phương án DE_XUAT khác (lệnh hoặc giữ cho P1 chờ người xem lại)
+            # được tính là bận, không phải bị gạt khỏi danh sách: sự vụ chỉ có đội đó trong tầm với mang lý do "thiếu đội".
+            teams=mark_busy(self.store.teams.values(), self._reserved_teams()),
+            max_km=self.settings.dispatch_max_km,  # F14 T010: ngưỡng tầm với từ cấu hình
+            # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None
+            skills=load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json"),
+            road=self._road_table(),  # F14 T029 (AC-F14-16): bảng thời gian theo đường, None thì ước lượng
+            flood=flood,  # F23: tuyến tránh ngập đã hỏi trước; None thì như GĐ0
+            matrix=matrix,  # #16: ma trận Goong đã lấy trước; None thì bảng hoặc ước lượng
+            failed=self._not_reached(),
         )
+
+    def _solve_ahead(
+        self, requester: Actor | None, flood: FloodRouting | None, matrix: PrefetchedMatrix | None
+    ) -> tuple[ProposalInputs, Proposal]:
+        """Giải trên bản chụp, ngoài khóa kho: tin mới vẫn vào được trong lúc bộ giải chạy (F14 SC-002)."""
+        with self.store.lock:
+            self.automation.require_running()  # nút dừng: không tốn công giải (F13 AC-F13-21)
+            inputs, now = self._proposal_inputs(requester, flood, matrix), self.now()
+        return inputs, solve(inputs, now)
+
+    def step_propose(self, thread: str) -> str:
+        now = self.now()
+        requester = self._propose_requester.get(thread)
+        flood, matrix = self._propose_flood.get(thread), self._propose_matrix.get(thread)
+        inputs = self._proposal_inputs(requester, flood, matrix)
+        skills, road, failed = inputs.skills, inputs.road, inputs.failed
+        before = self._propose_solved.get(thread)
+        # Có thay đổi trong lúc giải (hoặc gọi thẳng bước này) thì giải trên số liệu đang có, trong khóa.
+        solved = before[1] if before and still_fits(before[0], inputs) else solve(inputs, now)
+        plan, reserved, waiting = solved.plan, solved.reserved, solved.waiting
         plan = plan.model_copy(
             update={
                 "unassigned": plan.unassigned + list(waiting),
                 "unassigned_reasons": {**plan.unassigned_reasons, **waiting},
                 "held_for_review": list(reserved),
+                "created_at": now,
                 # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
                 "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
                 # F23 FR-004: lớp chặn đổi trong lúc chờ bộ định tuyến; phương án vẫn dùng phiên bản đã chụp
