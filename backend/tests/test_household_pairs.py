@@ -158,8 +158,13 @@ def test_hamlets_that_end_with_thanh_are_not_cut_short():
             "Nhà 4 người ở khu phố 2 phường Phú Lâm, nước ngập gần nóc tủ rồi, không có gác leo",
             {"people": 4},
         ),
+        (
+            "Nhà thôn Mỹ Lâm đang trú tạm trên rẫy keo, trời lạnh quá, củi ướt hết",
+            "nhà em thôn Mỹ Lâm trú tạm trên rẫy keo rồi, trời lạnh quá, củi ướt hết trơn",
+            {},
+        ),
     ],
-    ids=["canh ngap", "cung moc", "cung kieu nguoi than", "cung so nguoi"],
+    ids=["canh ngap", "cung moc", "cung kieu nguoi than", "cung so nguoi", "cung cau chuyen"],
 )
 def test_one_thing_a_neighbour_also_has_is_flagged_not_merged(first, second, kw):
     flag = _flag(_pair(first, second, **kw))
@@ -176,14 +181,19 @@ def test_one_thing_a_neighbour_also_has_is_flagged_not_merged(first, second, kw)
             {},
         ),
         (
-            "Nhà trước trường mẫu giáo thôn Mỹ Lâm, mái hiên sập, mắc kẹt trong nhà",
-            "nhà ngay trường mẫu giáo thôn Mỹ Lâm mái hiên sập rồi, người mắc kẹt trong đó",
+            "2 mẹ con ngồi trên mái nhà gần chợ Hòa Thịnh, điện thoại sắp hết pin",
+            "Chị em với bé 4 tuổi ngồi trên mái nhà từ tối tới giờ, gần chợ Hòa Thịnh, nhắn tin không trả lời nữa",
+            {},
+        ),
+        (
+            "Thôn Mỹ Lâm nước vô nhà, má em nằm liệt mấy năm nay, cần cáng",
+            "Cần người khiêng bà nằm liệt giường ở thôn Mỹ Lâm ra, nước vô nhà rồi",
             {},
         ),
     ],
-    ids=["moc va nguoi than", "cung mot chuyen"],
+    ids=["moc va nguoi than", "me va nguoi nha cung ke", "nam liet"],
 )
-def test_two_such_things_or_one_story_still_merge(first, second, kw):
+def test_two_such_things_or_a_rare_condition_still_merge(first, second, kw):
     assert _pair(first, second, **kw).kind == MatchKind.GOP
 
 
@@ -212,7 +222,7 @@ def test_no_development_pair_of_two_households_is_merged_beyond_the_known_three(
             if v["same_household"] == "KHONG":
                 wrong.add(case["description"].split()[0])
     assert wrong <= STILL_MERGED
-    assert merged["CO"] >= 42
+    assert merged["CO"] >= 42  # đo 24/12: 42 trên 51
 
 
 # --- Luật R3: cùng một số. Tình nguyện viên báo nhà số 6 rồi nhà số 14

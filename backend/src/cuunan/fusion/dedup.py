@@ -27,9 +27,9 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     câu do nút bấm của biểu mẫu viết ra ("Mắc kẹt, không ra được") giống nhau ở mọi hộ (``cuunan.nlp.own_words``);
   * khóa hộ lấy từ cả nội dung lẫn ô địa chỉ của biểu mẫu;
   * đủ điểm gộp mà chỉ nhờ cùng xã, cùng thôn hay cùng mốc ("gần chợ"), cùng nhóm trẻ em, người già → gắn cờ, không gộp:
-    một thôn có hàng trăm hộ. Muốn gộp hai tin khác số phải có một điều riêng của hộ (cùng người, cùng số nhà, cùng tuổi,
-    cùng nhóm hiếm hơn, hai ghim cách nhau cỡ một nhà), cùng một chuyện (``fusion/story.py``: phần lời kể còn lại sau khi bỏ
-    tên nơi và cảnh ngập), hoặc hai điều mà hàng xóm cũng có thể có (``_tells_household``). Chưa rõ xã mà chỉ trùng tên
+    một thôn có hàng trăm hộ, và hai nhà tả cùng trận lũ thì câu chữ giống nhau. Muốn gộp hai tin khác số phải có một điều
+    riêng của hộ (cùng người, cùng số nhà, cùng tuổi, cùng nhóm hiếm hơn, hai ghim cách nhau cỡ một nhà), một bài dài chép
+    lại, hoặc hai điều mà hàng xóm cũng có thể có (``_tells_household``). Chưa rõ xã mà chỉ trùng tên
     thôn, mốc hay quan hệ ("mẹ con") thì không đủ: xã nào cũng có "thôn 3";
   * hai bên cùng nêu số nhà (``fusion/house_number.py``) mà khác số, hoặc cùng số nhưng khác đường → không tự gộp, gắn cờ
     ``KHAC_NGUOI`` với lý do nói rõ hai số nhà; áp dụng cả khi hai tin cùng một số liên lạc;
@@ -72,7 +72,6 @@ from cuunan.fusion.place_reply import adds_nothing_else, is_place_reply, only_na
 from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
 from cuunan.fusion.semantic import SemanticMatcher, Signature
-from cuunan.fusion.story import MIN_STORY_WORDS, place_names, story_words
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.precision import is_precise
 from cuunan.nlp.hamlet import hamlet_tokens
@@ -110,6 +109,11 @@ _KIN = re.compile(
     r"\b(ong ba (?:noi|ngoai)|(?:ong|ba|me|ma|bo|cha) (?:noi|ngoai)|ba ma|bo me|ba me|chi dau|em gai|"
     r"em trai|vo con|me con|ba chau|nha ngoai|nha noi)\b"
 )
+# Người mẹ viết "2 mẹ con", anh chị của họ viết "chị em với bé 4 tuổi", "em gái tôi và cháu": một quan hệ, hai người kể
+_SISTER_AND_CHILD = re.compile(
+    r"\b(?:chi|em gai)(?: em| toi| tui| minh| ay)? (?:voi|va) (?:(?:hai|ba|\d) )?(?:be|chau|con|dua)\b"
+)
+_BEDRIDDEN = re.compile(r"\bnam (?:liet|mot cho)\b|\bliet (?:giuong|nua nguoi)\b")
 # Tin cùng số nêu rõ một hộ KHÁC hộ đã báo ("nhà hàng xóm", "nhà bên cạnh", "nhà thứ hai", "hộ khác"): mâu thuẫn R3.
 # "hàng xóm" đứng một mình không tính: "hàng xóm đã sang giúp" vẫn là tin về chính hộ đó.
 _OTHER_HOUSEHOLD = re.compile(
@@ -130,8 +134,8 @@ KEY_WEIGHTS = {"thon": 0.35, "nha": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3
 SHARED_GROUP_WEIGHT = 0.1
 # Nhà nào cũng có: tự nó không cho thấy hai tin là một hộ
 _COMMON_GROUPS = frozenset({Vulnerable.TRE_EM, Vulnerable.NGUOI_GIA})
-SAME_STORY_SIM = 0.2  # độ giống văn bản tối thiểu để hai tin được coi là kể cùng một chuyện [Mục tiêu]
-# Một bài dài được chép lại gần nguyên văn (chia sẻ lên nhiều nhóm) [Mục tiêu]
+# Độ giống văn bản đủ điểm gộp nhưng tự nó không nói là một nhà: hai nhà cùng thôn tả cùng trận lũ giống nhau 0,8 (research
+# R2d). Từ COPY_SIM trở lên là câu chép lại, và bài chép lại dài từ COPY_WORDS từ chung là cùng một bài chia sẻ [Mục tiêu]
 COPY_SIM, COPY_WORDS = 0.85, 20
 # Loại khóa hộ → loại lý do ghi vào nhật ký
 _KEY_CODES = {
@@ -193,6 +197,8 @@ def household_keys(
     keys |= {f"tuoi:{m.group(1)}thang" for m in _AGE_MONTHS.finditer(t)}
     keys |= {f"tuoi:bau{m.group(1)}" for m in _PREGNANT.finditer(t)}
     keys |= {f"than:{m.group(1)}" for m in _KIN.finditer(t)}
+    if _SISTER_AND_CHILD.search(t):
+        keys.add("than:me con")
     return keys
 
 
@@ -455,7 +461,7 @@ class _Profile:
     place_keys: set[str] = field(default_factory=set)
     houses: set[str] = field(default_factory=set)  # nhà của ai: nhà mình, "nhà chị gái em" (other_house.py)
     relatives: set[str] = field(default_factory=set)
-    story: set[str] = field(default_factory=set)  # lời kể trừ tên nơi, tên người và cảnh ngập (story.py)
+    bedridden: bool = False
 
 
 class Deduplicator:
@@ -514,7 +520,7 @@ class Deduplicator:
         p.signatures += new.signatures
         p.houses |= new.houses
         p.relatives |= new.relatives
-        p.story |= new.story
+        p.bedridden = p.bedridden or new.bedridden
 
     def _profile(self, text: str, address: str | None = None) -> _Profile:
         """Hồ sơ của một tin, tính một lần rồi so với mọi sự vụ trong khối. ``address``: ô địa chỉ của biểu mẫu, chỉ cho
@@ -522,20 +528,16 @@ class Deduplicator:
         said = own_words(text)
         signatures = [self.semantic.signature(said)] if self.semantic is not None else []
         keys = household_keys(text, self.admin_names)
-        folded = _folded_words(text)
-        named = [n for n in self.admin_names if n in folded] + place_names(folded)
-        named += [k.split(":", 1)[1] for k in keys]
         if address:
             keys |= household_keys(address, self.admin_names, address_box=True)
-        words = tokens(said)
         return _Profile(
-            words,
+            tokens(said),
             keys,
             is_group_report(text),
             signatures,
             houses=houses_of_the_household(text),
             relatives=relatives_named(text),
-            story=story_words(words, named),
+            bedridden=bool(_BEDRIDDEN.search(normalize_for_match(text))),
         )
 
     def best_match(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchResult | None:
@@ -607,7 +609,8 @@ class Deduplicator:
         return MatchDecision(MatchKind.MOI, compared=compared)
 
     def _tells_household(self, req: ExtractedRequest, new: _Profile, inc: Incident) -> bool:
-        """Đủ điểm rồi, nhưng có gì riêng về hộ không: một điều chỉ hộ đó có, cùng một chuyện, hoặc hai điều yếu hơn."""
+        """Đủ điểm rồi, nhưng có gì riêng về hộ không: một điều chỉ hộ đó có, một bài chép lại, hoặc hai điều yếu hơn.
+        Câu chữ giống nhau không tính: không liệt kê hết được từ mà nhà nào trong vùng ngập cũng nói."""
         prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
         near = self._near(req.location, inc.location)
         _, address = _same_address(new.keys, prof.keys, near)
@@ -619,18 +622,15 @@ class Deduplicator:
             return True
         if not _enough_words(new.text_tokens, prof.text_tokens):
             return False
-        sim = jaccard(new.text_tokens, prof.text_tokens)
         # "Làng Mỹ Xuân" và "thôn Mỹ Xuân" là một nơi: từ chỉ loại không làm hai câu khác nhau
         copied = jaccard(new.text_tokens - _HAMLET_WORDS, prof.text_tokens - _HAMLET_WORDS) >= COPY_SIM
-        # Độ giống của cả câu không đủ: cùng thôn, cùng tả cảnh ngập đã giống nhau 0,8 (research R2d)
-        told = len(new.story & prof.story) if sim >= SAME_STORY_SIM else 0
-        if told >= MIN_STORY_WORDS or (copied and len(new.text_tokens & prof.text_tokens) >= COPY_WORDS):
+        if copied and len(new.text_tokens & prof.text_tokens) >= COPY_WORDS:
             return True
         if not near:
             return False
         groups = set(req.vulnerable) & set(inc.vulnerable)
         same_count = bool(req.people_count and req.people_count == inc.people_count)
-        if groups - _COMMON_GROUPS or (same_count and groups):
+        if groups - _COMMON_GROUPS or (new.bedridden and prof.bedridden) or (same_count and groups):
             return True
         # Mỗi điều sau hàng xóm cũng có thể có; trùng hai điều thì hiếm
         coincidences = (
@@ -639,7 +639,6 @@ class Deduplicator:
             "than" in kinds,
             _close_ages(new.keys, prof.keys),
             copied,
-            told > 0,
         )
         return sum(coincidences) >= 2
 
