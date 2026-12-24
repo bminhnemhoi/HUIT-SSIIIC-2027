@@ -20,6 +20,7 @@ from cuunan.extraction.image_models import (
     VisionFields,
     WaterLevel,
 )
+from cuunan.fusion.evidence import VN_TZ
 from cuunan.fusion.image_hash import match_distance, nearest, same_content
 from cuunan.nlp.normalize import fold
 
@@ -167,7 +168,7 @@ def duplicate_flag(
     other = known[hit[0]]
     ref = other.ticket or other.incident_id
     if other.first_reported_at < first_reported_at - REPOST_AGE:
-        at = other.first_reported_at.strftime("%H:%M %d/%m")
+        at = other.first_reported_at.astimezone(VN_TZ).strftime("%H:%M %d/%m")
         return FlagDraft(
             ImageFlagKind.CO_THE_DANG_LAI,
             "IMG-D1",

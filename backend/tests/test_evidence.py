@@ -343,6 +343,15 @@ def test_observed_flood_layer_evidence_names_cached_source(tmp_path):
     assert "bản lưu" in zone.source
     assert "Copernicus EMS" in zone.source
     assert "20/11/2025 22:36" in zone.source  # thời điểm ảnh, không phải thời điểm nạp
+    path = _observed_file(tmp_path, coverage=OBS_RING, name="utc.geojson")
+    text = path.read_text(encoding="utf-8").replace("2025-11-20T22:36:00+07:00", "2025-11-20T15:36:00+00:00")
+    path.write_text(text, encoding="utf-8")
+    [zone] = [
+        e
+        for e in evidence_for_report(inc, req, FloodLayer.load(path), T0)
+        if e.type == EvidenceType.VUNG_NGAP
+    ]
+    assert "20/11/2025 22:36" in zone.source  # tệp ghi giờ UTC, người trực vẫn đọc giờ Việt Nam
     assert "Copernicus Emergency Management Service" in zone.detail  # câu ghi công
     assert zone.weight == pytest.approx(W_HAZARD)
     _, parts = credibility(inc.model_copy(update={"evidence": ev}))

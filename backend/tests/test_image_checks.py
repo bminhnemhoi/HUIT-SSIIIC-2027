@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import io
 import random
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from PIL import Image, ImageDraw
@@ -45,6 +45,7 @@ def kinds(center, incident_id):
 def test_repost_older_than_24h_flagged_and_kept_in_queue(img_settings, clock):
     center = make(img_settings, clock)
     data = jpeg_b64(7)
+    clock.t = clock.t.astimezone(UTC)  # như đồng hồ máy chủ
     a = center.ingest(HAMLET_2, Channel.ZALO, images=[ImageUpload("image/jpeg", data)])
     clock.advance(hours=30)
     b = center.ingest(MY_XUAN, Channel.ZALO, images=[ImageUpload("image/jpeg", data)])
@@ -55,6 +56,7 @@ def test_repost_older_than_24h_flagged_and_kept_in_queue(img_settings, clock):
     assert repost[0].related_incident_id == a.incident_id
     assert repost[0].hamming == 0
     assert "trùng ảnh của sự vụ" in repost[0].reason_vi
+    assert "lúc 21:00 19/11" in repost[0].reason_vi  # giờ Việt Nam, dù tin mang giờ UTC
     assert center.incident(b.incident_id).state.value != "REJECTED"
     assert b.priority == "P1"
     assert b.incident_id in [row["incident_id"] for row in center.queue()]

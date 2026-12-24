@@ -297,7 +297,7 @@ def _observed_source(zone: FloodZone, layer_version: str) -> str:
     if zone.provider:
         parts.append(zone.provider)
     if zone.captured_at is not None:
-        parts.append(f"ảnh {zone.captured_at:%d/%m/%Y %H:%M}")
+        parts.append(f"ảnh {zone.captured_at.astimezone(VN_TZ):%d/%m/%Y %H:%M}")
     return ", ".join(parts) + f" [{layer_version}]"
 
 

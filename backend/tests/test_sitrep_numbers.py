@@ -148,6 +148,7 @@ def test_sitrep_endpoint_carries_mode_and_escalated(settings, monkeypatch):
         body = client.get("/api/reports/sitrep").json()
     assert body["numbers"]["p1_escalated"] == 0
     assert f"Chế độ vận hành: {settings.mode.value}" in body["text_vi"]
+    assert body["numbers"]["at"].endswith("+07:00")  # đồng hồ máy chủ chạy UTC, người trực đọc giờ Việt Nam
 
 
 def test_manual_merge_is_counted_once():
