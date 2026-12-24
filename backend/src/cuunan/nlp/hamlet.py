@@ -333,6 +333,8 @@ def _is_stop(toks: list[str], folded: list[str], j: int, pos: int, accented: boo
     if low in _STOP_ABBREV:
         return True
     if accented:
+        if low == "thành":  # "thôn Phước Thành" là tên thôn, "thôn Phú Lương thành phố Tuy Hòa" thì không
+            return folded[j + 1 : j + 2] == ["pho"]
         return low in _STOP_VI
     if f not in _STOP_ASCII:
         return False
