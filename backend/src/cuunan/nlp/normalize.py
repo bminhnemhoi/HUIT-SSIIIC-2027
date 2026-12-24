@@ -85,15 +85,6 @@ TEENCODE: dict[str, str] = {
 }
 
 
-def _without_category(text: str, category: str) -> str:
-    """Bỏ mọi ký tự thuộc một loại Unicode. Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này
-    chạy hơn mười lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
-    for ch in set(text):
-        if unicodedata.category(ch) == category:
-            text = text.replace(ch, "")
-    return text
-
-
 def strip_invisible(text: str) -> str:
     """Bỏ ký tự vô hình: định dạng Unicode Cf (dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm) và các ký tự máy bỏ qua
     khi hiển thị dù không thuộc Cf (bộ chọn biến thể U+FE0F của emoji, dấu nối tổ hợp U+034F, ký tự lấp chỗ U+3164…).
@@ -107,6 +98,15 @@ def strip_invisible(text: str) -> str:
 def to_nfc_clean(text: str) -> str:
     """Đưa văn bản về dạng tổ hợp sẵn NFC và bỏ ký tự vô hình (F06 T012, AC-F06-09)."""
     return unicodedata.normalize("NFC", strip_invisible(text))
+
+
+def _without_category(text: str, category: str) -> str:
+    """Bỏ mọi ký tự thuộc một loại Unicode. Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này
+    chạy hơn mười lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
+    for ch in set(text):
+        if unicodedata.category(ch) == category:
+            text = text.replace(ch, "")
+    return text
 
 
 def fold(text: str) -> str:
