@@ -12,7 +12,7 @@
     "fetch-tiles": "node scripts/fetch-tiles.mjs",
     "tokens": "node scripts/build-tokens.mjs",
     "design:check": "node scripts/build-tokens.mjs --check && node scripts/check-design.mjs && node scripts/check-contrast.mjs && node scripts/check-design-doc.mjs",
-    "test": "node --import ./test/register-ts.mjs --test --test-isolation=none test/*.test.mjs",
+    "test": "node --import ./test/register-ts.mjs --test --test-isolation=none test/*.test.mjs scripts/*.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
