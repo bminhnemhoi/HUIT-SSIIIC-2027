@@ -58,7 +58,7 @@ from cuunan.domain.enums import IncidentState, LocationResolution
 from cuunan.domain.models import ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.fusion.other_house import SELF as SELF_HOUSE
-from cuunan.fusion.other_house import house_owners, names_another_house, relatives_named
+from cuunan.fusion.other_house import houses_of_the_household, names_another_house, relatives_named
 from cuunan.fusion.place_reply import is_place_reply, only_names_a_place
 from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
@@ -498,9 +498,8 @@ class Deduplicator:
 
     def remember(self, incident_id: str, text: str, address: str | None = None) -> None:
         p, new = self._profiles.setdefault(incident_id, _Profile(set(), set())), self._profile(text, address)
-        if p.text_tokens and only_names_a_place(
-            text, [n for n in self.admin_names if n in _folded_words(text)]
-        ):
+        folded = _folded_words(text)  # một lần: hàm này chạy dưới khóa kho, danh bạ có hàng nghìn tên
+        if p.text_tokens and only_names_a_place(text, [n for n in self.admin_names if n in folded]):
             p.place_keys |= new.keys - p.keys
         p.text_tokens |= new.text_tokens
         p.keys |= new.keys
@@ -522,7 +521,7 @@ class Deduplicator:
             keys,
             is_group_report(text),
             signatures,
-            houses=house_owners(text),
+            houses=houses_of_the_household(text),
             relatives=relatives_named(text),
         )
 

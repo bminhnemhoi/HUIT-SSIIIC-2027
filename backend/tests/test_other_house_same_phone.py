@@ -77,3 +77,23 @@ def test_house_of_a_relative_reported_twice_joins_its_own_incident_or_is_flagged
     c = center.ingest("Nhà bác em nước tới cổ rồi", Channel.SMS, phone=PHONE)
     assert a.incident_id != b.incident_id
     assert c.incident_id != a.incident_id
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        (
+            "Nhà em 4 người chạy qua nhà nội, nước ngập tới mái, xã Hòa Thịnh",
+            "nhà nội cũng ngập rồi, đang leo mái",
+        ),
+        (
+            "Nhà em 4 người sang nhà chị gái em rồi, nước tới mái, xã Hòa Thịnh",
+            "nhà chị gái em cũng ngập luôn",
+        ),
+    ],
+)
+def test_the_house_the_family_fled_to_is_the_same_household(center, first, second):
+    """Cả nhà đã sang nhà nội thì "nhà nội cũng ngập" là tin về chính những người đó, không phải hộ thứ hai."""
+    a = center.ingest(first, Channel.SMS, phone=PHONE)
+    b = center.ingest(second, Channel.SMS, phone=PHONE)
+    assert b.incident_id == a.incident_id

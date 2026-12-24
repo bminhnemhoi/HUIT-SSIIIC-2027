@@ -24,6 +24,10 @@ _KIN_HOUSE = re.compile(
     rf"\b{_NOT_MOVED_TO}(?:nhà|nha) (?:(?P<kin>{_KIN}){_RANK} {_OF}|(?P<side>{_SIDE})\b"
     r"|(?P<sibling>chị gái|chi gai|anh trai)\b)"
 )
+# "chạy qua nhà nội", "sang nhà chị gái em": người báo giờ ở đó, nên về sau "nhà nội cũng ngập" vẫn là hộ này
+_MOVED_IN = re.compile(
+    rf"\b(?:qua|sang|đến|den|về|ve|tới|toi|lên|len) (?:nhà|nha) (?:(?P<kin>{_KIN}){_RANK} {_OF}|(?P<side>{_SIDE})\b)"
+)
 _KIN_PERSON = re.compile(rf"\b(?P<kin>{_KIN}){_RANK} {_OF}")
 _OWN_HOUSE = re.compile(
     r"\b(?:nhà|nha) (?:(?:em|e)(?! (?:gái|gai|trai|dâu|dau|rể|re|họ|bé|be)\b)|tôi|tui|tớ|mình|minh|cháu|chau|tụi em|tui em"
@@ -58,6 +62,11 @@ def house_owners(text: str) -> set[str]:
     t = _text(text)
     owners = {_owner(m) for m in _KIN_HOUSE.finditer(t)}
     return owners | {SELF} if _OWN_HOUSE.search(t) else owners
+
+
+def houses_of_the_household(text: str) -> set[str]:
+    """``house_owners`` cùng nhà người thân mà cả nhà đã chạy tới: những nhà mà sự vụ của tin này đang nói về."""
+    return house_owners(text) | {_owner(m) for m in _MOVED_IN.finditer(_text(text))}
 
 
 def relatives_named(text: str) -> set[str]:

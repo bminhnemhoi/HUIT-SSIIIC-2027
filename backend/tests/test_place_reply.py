@@ -237,3 +237,17 @@ def test_manual_merge_brings_a_place_to_an_incident_waiting_for_one(center, oper
         if e.incident_id == waiting.incident_id and e.action.startswith("STATE:")
     ]
     assert "NEED_INFO->NORMALISED" in moves
+
+
+def test_remembering_a_second_message_folds_its_text_only_once(center, monkeypatch):
+    """Hồ sơ hộ được ghi dưới khóa kho: gấp lại cả tin cho từng tên trong mấy nghìn tên xã làm mọi tin khác phải đứng chờ
+    vài giây khi một số gửi tin dài liên tiếp."""
+    from cuunan.fusion import dedup
+
+    calls = []
+    real = dedup._folded_words
+    monkeypatch.setattr(dedup, "_folded_words", lambda text: calls.append(1) or real(text))
+    center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    calls.clear()
+    center.ingest("Nước lên nữa rồi, bà ngoại mệt lắm", Channel.SMS, phone=PHONE)
+    assert len(calls) < 20
