@@ -131,6 +131,120 @@ cắt thì đây là phương án khẩn.
   demo.
 - Gọi dịch vụ trực tuyến ở GĐ0. Bị loại: demo chạy OFFLINE (AG7), và phần đó đang làm ở nhánh khác.
 
+## Quyết định 6 — Mục tiêu theo giờ tới nơi, phương án tất định (FR-002, SC-002; F23 T044)
+
+Mục này viết ngày 24/12/2026, trước khi có mã và trước mọi số đo của cách mới. Commit chứa mục này cũng chứa bộ kịch bản
+đo `eval/routing/kich-ban-gio-toi.yaml` và đứng trước commit chứa mã. Điều gì đổi sau đó thì ghi ở "Nhật ký" cuối mục.
+
+**Vấn đề đã thấy** (F23 `research.md` mục R13, `eval/routing/BAO-CAO.md`):
+
+- VROOM cho tổng thời gian đi đường nhỏ nhất. Người chờ thì cần đội tới sớm. Trên 40 kịch bản tổng hợp, thời gian tới nơi
+  trung bình có trần của P1 là 32,3 phút với bộ giải và 33,0 phút với luật "đội gần nhất" trên cùng tuyến, nên bộ giải gần
+  như không giúp gì cho P1. Ở 15 sự vụ, một đội không có lệnh nào tới được sớm hơn đội được giao.
+- Cùng đầu vào, VROOM trả về một trong hai phương án có cùng tổng chi phí (F23 T044), trái FR-002.
+- Xe dừng ở mép nước được tính như đã tới nơi, nên xe được giao P1 mà nó không tới được, còn ca nô đi P2 (kịch bản T07).
+- Trong một chuyến nhiều điểm, P1 khẩn cấp nhất có thể bị ghé sau cùng.
+
+**Quyết định: mục tiêu là một danh sách có thứ tự.** Giải P1 trước, giữ nguyên kết quả, rồi mới giải P2 trên phần còn lại của
+mỗi đội. Trong mỗi bậc, so hai phương án theo từng dòng dưới đây, từ trên xuống; dòng dưới chỉ xét khi mọi dòng trên bằng nhau.
+
+1. Số sự vụ không có lệnh nào: ít hơn thì tốt hơn.
+2. Số sự vụ có lệnh nhưng lệnh không đưa đội tới tận nơi: xe chỉ tới mép nước, hoặc chính đội đó đã đi và báo không tiếp cận
+   được.
+3. Tổng U của các sự vụ ở dòng 1 và dòng 2. Phải để ai lại thì để người ít khẩn cấp hơn.
+4. Số lệnh giao cho đội ngoài nhóm được ưu tiên (kỹ năng ưu tiên của AC-F14-14).
+5. Số người chưa có chỗ trên chuyến đầu của đội chính.
+6. Tổng của U nhân với thời gian tới nơi, tính bằng giây, trên mọi sự vụ có lệnh. Đây là dòng thay cho "tổng quãng đường".
+7. Hòa ở mọi dòng trên thì chọn theo mã: xét sự vụ theo mã tăng dần, sự vụ được giao đội có mã nhỏ hơn thì đứng trước.
+
+Dòng 7 làm cho hai phương án khác nhau không bao giờ bằng nhau, nên phương án tốt nhất chỉ có một.
+
+**Vì sao xếp như vậy.**
+
+- Dòng 1 đứng đầu vì SC-001 đòi số P1 có đội bằng số tối đa giao được. Phương án đã cân nhắc: gộp dòng 1 và 2 thành "số sự vụ
+  không ai tới tận nơi". Cách đó có lúc bỏ hẳn một P1 đang có xe tới mép nước để cứu một P1 khác, trái chữ của SC-001. Hai
+  cách chỉ khác nhau khi chỗ trên ca nô không đủ.
+- Dòng 2 sửa ca T07: ca nô đi P1 trong vùng ngập, xe đi P2. Không có ca nô nào tới được thì xe vẫn đi tới mép.
+- Dòng 4 và 5 đứng trên thời gian vì kỹ năng ưu tiên và sức chứa đang được bộ giải coi là điều kiện, không phải thứ đổi lấy
+  vài phút.
+- U là trọng số của dòng 6 vì ADR-0004 đã chọn U làm độ ưu tiên trong bậc. Không thêm hệ số nào phải chỉnh theo số đo.
+- "Giờ tới muộn nhất" không vào danh sách. Dòng 6 tính bằng giây nhân U nên gần như không bao giờ hòa, và dòng sau nó không
+  có dịp quyết. Giờ tới muộn vẫn được đo và báo (p95).
+- Độ tin cậy không có trong dòng nào (FR-003).
+
+**Điều giữ nguyên.** P1 trước P2 tuyệt đối; kết quả của P1 không đọc P2 nào. Sức chứa: một đội chỉ nhận thêm sự vụ khi còn đủ
+chỗ; sự vụ đông hơn chỗ còn lại chỉ giao cho đội chưa có việc, là việc duy nhất của đội đó, kèm cảnh báo. Tối đa 3 điểm một
+đội, đội đường bộ có tuyến tránh ngập 1 điểm. Kỹ năng bắt buộc, tầm với, vùng chặn, cách chọn đội hỗ trợ sau các lệnh chính.
+
+**Một chỗ hở được sửa theo cùng thứ tự.** Khi một P1 còn thiếu chỗ, hiện nay mọi P2 đông hơn đội rảnh đều phải chờ, dù có đội
+không giúp được P1 đó đang ngồi không. Cách mới: giao P2 vừa chỗ, chọn đội hỗ trợ cho P1, rồi đội nào vẫn rảnh mới nhận P2 đông
+người. Đội hỗ trợ của P1 vì thế không đổi.
+
+**Một chỗ hở để lại cho người quyết.** Một P1 đông hơn chỗ còn lại của mọi đội, trong khi một đội đã nhận P1 khác còn vài chỗ
+trống: P1 đó nằm ở "thiếu đội" và các chỗ trống có thể chở một P2. Ghé đón một phần số người thì đổi luật sức chứa và làm mất
+cảnh báo "P1 không đủ đội", nên không tự làm ở đây.
+
+**Cách giải.**
+
+- VROOM vẫn cho phương án khởi đầu của từng bậc; VROOM hỏng thì luật "đội gần nhất" cho phương án khởi đầu.
+- Sau đó một bước tìm kiếm cục bộ (`backend/src/cuunan/dispatch/arrival.py`) sửa phương án: chuyển một sự vụ sang đội khác, đổi
+  chỗ hai sự vụ, hoặc một chuỗi đổi chỗ qua vài đội. Thử theo thứ tự mã cố định, chỉ nhận bước làm phương án tốt hơn theo danh
+  sách trên, dừng khi không còn bước nào. Không số ngẫu nhiên, không đọc đồng hồ; giới hạn bằng số bước.
+- Trong một chuyến, thử mọi thứ tự ghé (tối đa 6) và lấy thứ tự tốt nhất.
+- Vì chỉ nhận bước tốt hơn, phương án cuối không bao giờ kém phương án khởi đầu theo danh sách trên.
+
+**Tất định.** Phương án phải là hàm của đầu vào, kể cả khi thứ tự dòng đầu vào bị xáo. Các bước, dừng ở bước đầu tiên đủ:
+
+1. Xếp đầu vào theo mã, VROOM chạy một luồng, bước sửa chạy tới khi hết bước tốt hơn. Kiểm bằng 40 lần giải trên R14, R22, R25,
+   R28, R34, trên bài toán rút ngẫu nhiên, và trên cỡ 200 sự vụ.
+2. Nếu còn lệch: thêm vào chi phí của VROOM một số lẻ nhỏ cố định theo cặp điểm, để không còn hai phương án bằng nhau.
+3. Nếu vẫn lệch: VROOM không được ảnh hưởng tới phương án cuối; dùng phương án khởi đầu tự dựng.
+
+**Thời gian.** Chọn mức tìm của VROOM và giới hạn bước sao cho 200 sự vụ, 50 đội dưới 10 giây và còn dư; 60 sự vụ, 15 đội
+dưới 1 giây [Mục tiêu], đo bằng `tests/test_dispatch_perf.py`, mã cũ và mã mới lần lượt trong cùng một buổi.
+
+**Nguồn.** Phiên này không có mạng nên không mở được bài báo nào. Các tên dưới đây viết theo trí nhớ, **chưa kiểm chứng**, không
+được trích vào báo cáo trước khi có người mở nguồn:
+
+- bài toán định tuyến có sức chứa với tổng giờ tới nhỏ nhất (cumulative capacitated VRP) và bài toán người thợ sửa (minimum
+  latency, travelling repairman);
+- mục tiêu "tổng giờ tới" và "giờ tới muộn nhất" trong định tuyến cứu trợ (nhóm Campbell, khoảng 2008);
+- chuỗi đổi chỗ nhiều tuyến (cyclic transfer, Thompson và Psaraftis, khoảng 1993) và cách cắt nhánh "tổng lợi từng phần phải
+  dương" của Lin–Kernighan;
+- tối ưu theo danh sách mục tiêu có thứ tự (lexicographic optimization).
+
+Tài liệu API của VROOM đã được đối chiếu ngày 11/12/2026, ghi ở đầu `backend/src/cuunan/dispatch/solver.py`.
+
+### Cách đo, chốt trước khi có số
+
+**Dữ liệu.** `eval/routing/kich-ban-gio-toi.yaml`: 60 kịch bản tổng hợp (phiên bản `duong-ngap-2`, hạt giống 2026122402), cùng cách
+sinh, cùng mạng đường và thư viện vùng chặn với F23 (R13), khác hạt giống. Trong lúc làm chỉ dùng bộ cũ
+`eval/routing/kich-ban-duong-ngap.yaml`. Bộ mới chạy **một lần**, sau khi mã đã chốt và đẩy lên; ra số nào báo số đó.
+
+**So ba cách** trên cùng tuyến tránh ngập, đo bằng cùng thước của R13 (`cuunan.replay.routing_compare.measure`):
+
+- *cũ*: bộ giải ở commit b6561bab. Vì bộ này không tất định, giải 5 lần và lấy trung bình của mỗi sự vụ;
+- *mới*: bộ giải sau khi sửa, giải 5 lần để kiểm không đổi;
+- *gần nhất*: luật đội gần nhất trên tuyến tránh ngập (cách B của R13).
+
+**Số chính.** Trung bình thời gian tới tận nơi của P1, trần 240 phút cho sự vụ chưa tới tận nơi, mới trừ cũ. Sự vụ không đội
+nào tới tận nơi được thì bỏ ra ở cả hai bên, như R13. Khoảng tin cậy 95%: lấy mẫu lại 2.000 lần theo kịch bản.
+
+**Số đi kèm, luôn báo cùng số chính:** cùng phép đó cho P2 và cho mọi sự vụ; p95 có trần; số sự vụ tới tận nơi, chỉ tới mép
+nước và chưa giao đội; số sự vụ tới chậm hơn quá 0,5 phút so với cách cũ, trong đó bao nhiêu P1; thời gian lập phương án; mới trừ
+gần nhất.
+
+**Cách đọc, chốt trước.** Chỉ nói "nhanh hơn" khi khoảng tin cậy của số chính nằm hẳn dưới 0. Giữ mục tiêu mới khi số P1 tới tận
+nơi không giảm và số chính nhỏ hơn 0. Nếu không, nói thẳng là mục tiêu mới không giúp, và chỉ giữ phần tất định. P2 chậm đi
+không làm bỏ mục tiêu mới, vì P1 đứng trước P2, nhưng phải được báo ở cùng chỗ với số chính.
+
+**Không trả lời được.** Đường thật, tốc độ thật, người chỉ huy có theo phương án hay không. Đây là dữ liệu tổng hợp; hiệu quả
+ngoài thực địa vẫn là [Mục tiêu].
+
+### Nhật ký
+
+Từ đây trở xuống viết sau khi đã chốt phần trên.
+
 ## Câu hỏi mở (chỉ đội quyết được; mỗi câu có giả định mặc định)
 
 1. Ai làm lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã. Đã chốt khi tích hợp ngày 10/12: F01 làm thao tác và điểm

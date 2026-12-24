@@ -340,7 +340,7 @@ def test_scenarios_are_rebuilt_byte_for_byte(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("brs", ROOT / "data/tools/build_routing_scenarios.py")
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
-    names = {"NETWORK": build.NETWORK, "SCENARIOS": build.SCENARIOS, "CLOSURES": build.CLOSURES}
+    names = {n: getattr(build, n) for n in ("NETWORK", "SCENARIOS", "ARRIVAL", "CLOSURES")}
     for name, path in names.items():
         monkeypatch.setattr(build, name, tmp_path / path.name)
     build.main()
