@@ -666,10 +666,23 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     g.setAttribute(name, a);
     return a;
   };
-  const commit = (a: BufferAttribute, n: number) => {
+  /**
+   * Đưa `n` phần tử đầu lên card. Bộ đệm vừa vẽ khung trước còn đang được card đọc, ghi đè lên là phải đứng chờ card xong việc
+   * (tới 150 ms mỗi lần ở Tràng An). Nên có hai bộ đệm thay phiên, cùng đọc một mảng.
+   */
+  const spare = new Map<BufferAttribute, BufferAttribute>();
+  const commit = (g: BufferGeometry, name: string, n: number) => {
+    const was = g.getAttribute(name) as BufferAttribute;
+    let a = spare.get(was);
+    if (!a) {
+      a = was instanceof InstancedBufferAttribute ? new InstancedBufferAttribute(was.array, was.itemSize) : new BufferAttribute(was.array, was.itemSize);
+      a.setUsage(DynamicDrawUsage);
+      spare.set(was, a).set(a, was);
+    }
     a.clearUpdateRanges();
     a.addUpdateRange(0, n * a.itemSize);
     a.needsUpdate = true;
+    g.setAttribute(name, a);
   };
   const kits = Array.from({ length: KIT_COUNT + MODEL_COUNT * 2 }, (_, i) => {
     const max = i >= KIT_COUNT && i < KIT_COUNT + MODEL_COUNT ? MAX_MODELS : HOUSE_BUDGET;
@@ -866,20 +879,20 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     kits.forEach((t, i) => {
       t.g.instanceCount = nk[i];
       t.mesh.visible = nk[i] > 0;
-      if (nk[i]) for (const a of Object.values(t.a)) commit(a, nk[i]);
+      if (nk[i]) for (const name of ["aPos", "aSize", "aDepth", "aTone", "aMeta"]) commit(t.g, name, nk[i]);
     });
     for (const name of ["trees", "far", "rails", "piers", "poles"] as const) {
       const t = sets[name];
       t.g.instanceCount = ns[name];
       t.mesh.visible = ns[name] > 0;
-      if (ns[name]) for (const a of [t.at, t.shape]) commit(a, ns[name]);
+      if (ns[name]) for (const a of ["aAt", "aShape"]) commit(t.g, a, ns[name]);
     }
     rocks.forEach((t, i) => {
       t.g.instanceCount = nr[i];
       t.mesh.visible = nr[i] > 0;
-      if (nr[i]) commit(t.at, nr[i]);
+      if (nr[i]) commit(t.g, "aAt", nr[i]);
     });
-    commit(groundPos, cells * PER);
+    commit(groundGeo, "position", cells * PER);
     groundGeo.setDrawRange(0, cells * GRID * GRID * 6);
     groundMesh.visible = cells > 0;
     Object.assign(filled, { x: at.x, y: at.y, r, ready });

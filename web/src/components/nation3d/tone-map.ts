@@ -87,7 +87,7 @@ vec3 leafTone(vec2 p, float z) {
   vec3 wild = wildTone(z);
   vec3 c = mix(wild, t.rgb, smoothstep(0.15, 0.6, t.a) * toneOn(p));
   float l = dot(c, vec3(0.30, 0.59, 0.11)), w = dot(wild, vec3(0.30, 0.59, 0.11));
-  float to = clamp(l, w * 0.82, w * 1.22);
+  float to = clamp(l, w * 0.84, w * 1.12);
   // Đất trống, ruộng chín quanh cây không được nhuộm vàng tán lá: giữ sáng tối của ảnh, sắc thì kéo về xanh rừng.
   float green = smoothstep(-0.02, 0.05, c.g - max(c.r, c.b));
   vec3 leaf = mix(wild * (to / w), c * (to / max(l, 0.01)), 0.25 + 0.4 * green);

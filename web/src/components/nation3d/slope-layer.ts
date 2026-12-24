@@ -111,7 +111,7 @@ vec3 shrub(vec2 p, float size, float full) {
   for (int k = 0; k < 4; k++) {
     vec2 c = base + vec2(float(k & 1), float(k >> 1));
     float h1 = hash(c), h2 = hash(c + 57.3);
-    vec2 e = (q - c - 0.5 - (vec2(h1, h2) - 0.5) * 0.5) / (0.40 + 0.25 * fract(h1 * 7.9));
+    vec2 e = (q - c - 0.5 - (vec2(h1, h2) - 0.5) * 0.5) / (0.24 + 0.41 * fract(h1 * 7.9));
     float up = 1.0 - dot(e, e);
     if (up > best.z && fract(h2 * 9.7) < full) best = vec3(e, up);
   }
@@ -160,17 +160,22 @@ void main() {
   float wildly = f2 * (1.0 - bare) * (1.0 - soil) * (1.0 - 0.7 * land.r);
   vec3 leafy = vec3(0.0);
   if (wildly > 0.02) {
-    float full = 0.45 + 0.75 * vnoise(p / 43.0);
-    vec3 s1 = shrub(p, 7.3, full), s2 = shrub(p + 31.0, 3.1, full);
+    // Chỗ rất dốc thì hình chiếu bằng kéo bụi thành cột: tan dần. Hai cỡ xoay lệch nhau và uốn theo nhiễu để không lộ hàng lối.
+    wildly *= smoothstep(0.36, 0.20, steep);
+    float full = 0.30 + 0.85 * vnoise(p / 43.0);
+    vec2 sway = p + (vec2(vnoise(p / 11.0), vnoise(p / 11.0 + 70.0)) - 0.5) * 9.0;
+    vec3 s1 = shrub(mat2(0.80, 0.60, -0.60, 0.80) * sway, 6.7, full), s2 = shrub(mat2(0.28, -0.96, 0.96, 0.28) * sway, 3.1, full);
+    s1.xy = mat2(0.80, -0.60, 0.60, 0.80) * s1.xy;
+    s2.xy = mat2(0.28, 0.96, -0.96, 0.28) * s2.xy;
     leafy = s1.z > s2.z * 0.6 ? s1 : s2 * vec3(1.0, 1.0, 0.6);
-    grass *= mix(1.0, 0.66 + 0.52 * leafy.z, wildly);
+    grass *= mix(1.0, 0.76 + 0.36 * leafy.z, wildly);
   }
   vec3 dirt = mix(vec3(0.40, 0.33, 0.25), here, 0.4) * mix(vec3(1.0), turf * 2.0, 0.6 * f2);
   vec3 col = mix(mix(grass, dirt, soil), stone, bare);
   col *= 1.0 + gully * mix(0.55, 0.30, wildly);
   vec3 m = bend(n, three(uRockN, vWorld, 58.0, ${ROCK.cliff}.0, w), w, 0.75 * f1 * bare);
   m = bend(m, three(uRockN, vWorld, 11.0, ${ROCK.face}.0, w), w, 0.8 * f2 * mix(0.35, 1.0, bare));
-  m = normalize(m + vec3(leafy.xy * 0.55, 0.0) * wildly);
+  m = normalize(m + vec3(leafy.xy * 0.42, 0.0) * wildly);
   vec3 q = vec3((p - uToNear.xy) * uToNear.z, vWorld.z);
   // Nắng xiên sát mặt thì bóng cây kéo thành vệt dài: cho tan bớt.
   float sh = mix(0.75, shade(q + n * 0.6), smoothstep(0.08, 0.40, dot(n, uSun)));
