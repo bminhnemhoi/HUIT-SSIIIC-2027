@@ -17,6 +17,7 @@ Mức z10-z13 chỉ có ở gần bờ và rạn; nơi không có ô thì lấy 
 import io
 import json
 import math
+import os
 import sys
 import urllib.parse
 import urllib.request
@@ -27,6 +28,7 @@ import numpy as np
 from common import BOXES, HALF, OUT, SRC, TileStore, lonlat, merc
 
 B = SRC / "bien"
+O_GOC = B / os.environ.get("BIEN_GOC", "goc")  # dựng lại thì ghi sang thư mục mới, giữ bản cũ
 UA = {"User-Agent": "open-map-tiles-builder/1.0"}
 ETOPO = "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data"
 KD = "https://oceanwatch.pifsc.noaa.gov/erddap/griddap/noaa_snpp_kd490_monthly"
@@ -35,6 +37,7 @@ RONG = (60.0, -35.0, 160.0, 55.0)  # khung kéo được của bản đồ: tớ
 GOC, DAY, XA = 9, 13, 6
 PAD = 96  # điểm đệm quanh ô gốc ở z13, khoảng 1,7 km
 XA_BO = 1600.0
+TRIEU = (106.88, 10.33, 107.02, 10.42)  # bãi triều Cần Giờ: OpenStreetMap ghi là đất, WorldCover ghi nước quanh năm
 
 
 # ---------- tải ----------
@@ -240,7 +243,8 @@ class Nguon:
         g, o = w.geometry.values, (w["class"] == "ocean").values
         self.bien = cay(g[o])
         self.co = shapely.union_all([shapely.box(*x.bounds) for x in g[o]] + [shapely.box(*np.ravel(np.column_stack([merc(*b[:2]), merc(*b[2:])]).T)) for b in BOXES])
-        self.song = cay(g[~o & w["class"].isin(["river", "stream", "canal", "water", "lagoon", "tidal_channel", "lake", "basin", "reservoir"]).values])
+        self.dam = cay(g[(w["class"] == "lagoon").values])
+        self.song = cay(g[~o & w["class"].isin(["river", "stream", "canal", "water", "tidal_channel", "lake", "basin", "reservoir"]).values])
         for k in ("bai", "ran", "cat", "cung"):
             setattr(self, k, cay(gpd.read_parquet(B / "nen" / f"{k}.parquet").geometry.values))
         xa = dat_xa().set_crs(4326, allow_override=True).clip((55, -40, 165, 60)).to_crs(3857).explode(index_parts=False)
@@ -256,13 +260,25 @@ class Nguon:
         return ra
 
 
+def phu_dat(lop, lon, lat, tr, N):
+    """Chỗ ESA WorldCover ghi lớp `lop`."""
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.vrt import WarpedVRT
+
+    co = np.zeros((N, N), bool)
+    for p in sorted((SRC / "loai-dat").glob("*_Map.tif")):
+        a, b = int(p.stem.split("_")[5][1:3]), int(p.stem.split("_")[5][4:7])
+        if b < lon[-1] and b + 3 > lon[0] and a < lat[0] and a + 3 > lat[-1]:
+            with rasterio.open(p) as s, WarpedVRT(s, crs="EPSG:3857", transform=tr, width=N, height=N, resampling=Resampling.nearest) as v:
+                co |= v.read(1) == lop
+    return co
+
+
 def dung(ng, x, y, z, pad):
     """Sáu kênh của ô gốc (x, y) mức z9, tính ở độ mịn của mức z, có viền `pad` điểm."""
-    import rasterio
     import shapely
-    from rasterio.enums import Resampling
     from rasterio.transform import from_origin
-    from rasterio.vrt import WarpedVRT
     from scipy import ndimage as nd
 
     n = 256 << (z - GOC)
@@ -278,6 +294,12 @@ def dung(ng, x, y, z, pad):
     if not shapely.contains(ng.co, khung):
         ngoai = to([shapely.intersection(ng.co, khung)], tr2, (2 * N, 2 * N)) == 0
         o[ngoai] = 1 - to(gan(ng.dat, khung), tr2, (2 * N, 2 * N))[ngoai]
+    # Đầm, phá ven biển cũng là mặt biển vẽ, nhưng nông, đục, và còn lờ mờ thấy ảnh chụp (đăng, đìa nuôi trong đầm).
+    dam = to([shapely.intersection(shapely.make_valid(g), khung) for g in gan(ng.dam, khung)], tr2, (2 * N, 2 * N)) if len(gan(ng.dam, khung)) else None
+    if dam is not None:
+        dam &= 1 - o
+        o |= dam
+        dam = dam.reshape(N, 2, N, 2).mean((1, 3), dtype="f4")
     phu = o.reshape(N, 2, N, 2).mean((1, 3), dtype="f4")
     del o
     bien = phu >= 0.5
@@ -286,6 +308,13 @@ def dung(ng, x, y, z, pad):
     if not bien.any():
         return None
     song = (to([shapely.intersection(shapely.make_valid(g), khung) for g in gan(ng.song, khung)], tr, (N, N)) == 1) & ~bien
+    tay, nam, dong, bac = TRIEU
+    if z == DAY and tay < lon[-1] and dong > lon[0] and nam < lat[0] and bac > lat[-1]:
+        # Mở hình 5 điểm (rộng chừng 190 m) để bỏ ao, rạch và dải lệch bờ, chỉ còn bãi triều lớn.
+        t = phu_dat(80, lon, lat, tr, N) & ~song & (lon > tay) & (lon < dong) & ((lat > nam) & (lat < bac))[:, None]
+        t = nd.binary_opening(t | bien, iterations=5) & t
+        phu[t], bien = 1, bien | t
+        del t
     dat = ~bien & ~song
     bai = np.zeros((N, N), "f4")
     rieng = np.ones((N, N), "f4")
@@ -297,22 +326,19 @@ def dung(ng, x, y, z, pad):
         # Tâm điểm tới mép đất lệch nửa điểm.
         d += np.where(dat, np.float32(met / 2), np.float32(-met / 2)) * (np.abs(d) < XA_BO)
         if z == DAY:
-            cat = np.zeros((N, N), "f4")
-            for p in sorted((SRC / "loai-dat").glob("*_Map.tif")):
-                a, b = int(p.stem.split("_")[5][1:3]), int(p.stem.split("_")[5][4:7])
-                if b < lon[-1] and b + 3 > lon[0] and a < lat[0] and a + 3 > lat[-1]:
-                    with rasterio.open(p) as s, WarpedVRT(s, crs="EPSG:3857", transform=tr, width=N, height=N, resampling=Resampling.nearest) as v:
-                        cat = np.maximum(cat, v.read(1) == 60)
+            cat = phu_dat(60, lon, lat, tr, N).astype("f4")
             # Vịnh Hạ Long, Bái Tử Long: đất trống ven bờ phần lớn là đất lấn biển, chỉ nhận bãi có trong OSM.
             cat[np.ix_((lat > 20.68) & (lat < 21.25), (lon > 106.7) & (lon < 107.6))] = 0
             cat = np.maximum(cat, to(gan(ng.bai, khung), tr, (N, N)))
             cung = nd.binary_dilation(to(gan(ng.cung, khung), tr, (N, N), all_touched=True) == 1, iterations=2)
             # Cát trong dải năm điểm quanh mép nước.
             ti = nd.uniform_filter(cat * (np.abs(d) < 100), 5) * (~cung)
+            # Cát ven sông không phải bãi biển: chỉ nhận dải đất sát mặt biển.
+            ti *= nd.binary_dilation(bien, iterations=max(1, round(45 / met)))
             del cat, cung
             hai = ((ti > 0.16) * np.clip((ng.luoi(ng.ho, lon, lat) - 0.27) / 0.1, 0, 1)).astype("f4")
             del ti
-            hai = np.where(d < 420, hai[tuple(i)], 0)
+            hai = np.where((d < 420) & ~song, hai[tuple(i)], 0)
             del i, kc
             bai = nd.gaussian_filter(hai, 3.5)
             del hai
@@ -329,6 +355,12 @@ def dung(ng, x, y, z, pad):
             rieng = np.where(r > 40, t * t * (3 - 2 * t), 1).astype("f4")
             duc = np.maximum(duc, np.where(r > 90, 1.1 * np.exp(-kg / np.clip(r * 1.6, 150, 700)), 0))
             del kg, r, t
+        if dam is not None:
+            e = nd.gaussian_filter(dam, 6 if z == DAY else 1)
+            sau = np.exp(np.log(sau) * (1 - e) + np.log(np.minimum(sau, 2.5)) * e)
+            duc = np.exp(np.log(duc) * (1 - e) + np.log(np.maximum(duc, 0.45)) * e)
+            rieng = rieng * (1 - 0.28 * e)
+            del e
         sau = sau * (1 - np.exp(-np.maximum(d, 0) / 420))
     else:
         d = np.full((N, N), XA_BO, "f4")
@@ -336,7 +368,8 @@ def dung(ng, x, y, z, pad):
     if ran.any():
         e = nd.gaussian_filter(ran.astype("f4"), 1.6 if z == DAY else 0.6)
         sau = np.exp(np.log(sau + 0.05) * (1 - e) + np.log(np.minimum(sau, 1.6) + 0.05) * e)
-        duc = duc * (1 - 0.5 * e)
+        # Rạn giữa vùng nước đục (Móng Cái) thì vẫn đục như xung quanh.
+        duc = duc * (1 - 0.5 * e * np.clip((0.16 - duc) / 0.08, 0, 1))
     cat = to(gan(ng.cat, khung), tr, (N, N))
     if cat.any():
         sau = sau * (1 - 0.93 * nd.gaussian_filter(cat.astype("f4"), 0.8))
@@ -361,7 +394,7 @@ def anh(a):
 def mot_goc(ng, x, y):
     import shapely
 
-    dst = B / "goc" / f"{x}_{y}.npz"
+    dst = O_GOC / f"{x}_{y}.npz"
     if dst.exists():
         return
     size = 2 * HALF / 2**GOC
@@ -416,7 +449,7 @@ def cac_goc():
 
 
 def goc(i=0, n=1, chi=None):
-    (B / "goc").mkdir(exist_ok=True)
+    O_GOC.mkdir(exist_ok=True)
     ng = Nguon()
     for x, y in chi or cac_goc()[i::n]:
         mot_goc(ng, x, y)
@@ -442,7 +475,7 @@ def ghep(thu=False):
     X0, Y0 = gx * 8, gy * 8
     dem = {}
     for x, y in ds:
-        p = B / "goc" / f"{x}_{y}.npz"
+        p = O_GOC / f"{x}_{y}.npz"
         if thu and not p.exists():
             continue
         d = np.load(p)
