@@ -31,7 +31,8 @@ Thân: `ReplayIn` — `scenario` (chuỗi hoặc `null` = kịch bản mặc đ�
 | Đang phát một lượt khác | 409 | "đang phát lại một kịch bản khác" (có) |
 | Lượt cũ đã được yêu cầu dừng nhưng chưa ngừng hẳn | 409 | "Lượt phát cũ chưa dừng xong, thử lại sau vài giây" (mới, T014) |
 | Kho đã có tin của lượt trước, hoặc nhật ký có bản ghi muộn hơn giờ gốc của kịch bản | 409 | "Kho đã có dữ liệu, phát lại sẽ làm đồng hồ lùi. Khởi động lại máy chủ để diễn tập sạch" (mới, T014) |
-| Kịch bản không tồn tại hoặc hỏng | 404 hoặc 422 | lời báo kèm dòng lỗi (hiện là lỗi chưa bắt; GĐ1 chuẩn hóa) |
+| Kịch bản không có trong danh mục | 404 | "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay" |
+| Kịch bản hỏng | 422 | "Kịch bản … bị hỏng, không đọc được"; chưa tin nào được tiêm |
 
 Sau T014, kho bị từ chối không đổi: không tin nào được tiêm, không bản ghi nhật ký nào được thêm.
 

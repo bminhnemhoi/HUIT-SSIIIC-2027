@@ -500,6 +500,9 @@ def test_callback_queue_does_not_tell_the_level_before_the_own_assessment(blind_
     first = center.ingest(BLIND_P1_A, Channel.ZALO, phone="0900000301").incident_id
     clock.advance(minutes=5)
     second = center.ingest(BLIND_P1_B, Channel.ZALO, phone="0900000303").incident_id
+    center.incident(
+        second
+    ).credibility = 0.05  # độ tin cậy cũng là phần của máy: không được đẩy ca này lên trước
 
     rows = center.callback_queue(operator)
     assert [r["incident_id"] for r in rows] == [first, second, plain]  # chờ lâu trước, như hàng đợi chính

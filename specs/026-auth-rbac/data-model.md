@@ -141,14 +141,15 @@ Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là ti
   Nhật ký ghi một dòng `AUTH:TU_CHOI` mang mã sự vụ và lý do `pham_vi_xa` hoặc `pham_vi_doi`. Có hai chỗ xét:
   - phụ thuộc `require(op)` với mọi điểm có `{incident_id}` trên đường dẫn;
   - `CommandCenter.check_role` với mọi thao tác dịch vụ nhận mã sự vụ, kể cả mã nằm trong thân yêu cầu (cập nhật đội,
-    hành động chờ người có thẩm quyền).
+    hành động chờ người có thẩm quyền, sự vụ bị gộp vào sự vụ khác, tin cần xem lại, cờ ảnh).
   Phạm vi xét với mọi thao tác chạm vào sự vụ, không theo cột `scope` ở mục 1, vì FR-012 nói mọi điểm vào dữ liệu sự vụ.
   Sự vụ chưa có mã xã, hoặc vị trí mang câu báo `doubt_vi` (F08 mục 10), hiện cho cán bộ mọi xã: chưa biết là xã nào thì không
   được để rơi (I6).
   Sự vụ không tồn tại vẫn trả 404.
 - **Danh sách** chỉ gồm sự vụ trong phạm vi:
-  - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`;
-  - luồng `/api/events`, với sự kiện của sự vụ, phương án và hành động chờ;
+  - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`,
+    `/api/needs-review`;
+  - luồng `/api/events`, với sự kiện của sự vụ, phương án, hành động chờ và vòng điểm danh;
   - ảnh `/api/media/{image_id}`, xét theo sự vụ của tin kèm ảnh.
 - **Điều động.**
   - Nút đề xuất chỉ đưa vào bộ giải các sự vụ trong phạm vi của người bấm.
