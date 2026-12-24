@@ -131,6 +131,10 @@ class CardJob:
         """Bắt đầu một lượt: chưa tới lượt sau thì không luồng nào lấy lại tin này."""
         return replace(self, tries=self.tries + 1, next_at=now + RETRY_AFTER)
 
+    def due(self, now: datetime) -> bool:
+        """Đã tới lượt. Còn phải chờ lâu hơn cả quãng đã hẹn là đồng hồ máy vừa bị chỉnh lùi: gửi ngay."""
+        return self.next_at <= now or self.next_at - now > RETRY_AFTER
+
     @property
     def last(self) -> bool:
         return self.tries >= MAX_TRIES

@@ -201,6 +201,15 @@ def test_channel_down_flags_console(center, clock, commander):
     assert _card(center, iid).channel_delivered is False
 
 
+def test_retry_is_not_put_off_for_hours_when_the_clock_steps_back(center, clock, commander):
+    _channel(center).available = False
+    iid, _ = _assigned(center, commander)
+    _channel(center).available = True
+    clock.advance(hours=-2)
+    center.deliver_cards()
+    assert _card(center, iid).channel_delivered is True
+
+
 def test_channel_recovers(center, clock, commander):
     _channel(center).available = False
     iid, _ = _assigned(center, commander)

@@ -46,8 +46,12 @@ class IntakeQueue:
     def push(self, item: IntakeItem) -> None:
         (self.voice if item.voice else self.deferred if item.deferred else self.pending).append(item)
 
+    @staticmethod
+    def _wait(item: IntakeItem) -> timedelta:
+        return timedelta(seconds=2 ** (item.attempts - 1))
+
     def schedule_retry(self, item: IntakeItem, now: datetime) -> None:
-        ready_at = now + timedelta(seconds=2 ** (item.attempts - 1))
+        ready_at = now + self._wait(item)
         heappush(self.retries, (ready_at, item.turn, item))
 
     def pop(self, now: datetime | None = None, *, voice: bool | None = None) -> IntakeItem | None:
@@ -56,7 +60,12 @@ class IntakeQueue:
 
         ``voice``: ``True`` chỉ làn tin thoại, ``False`` chỉ làn tin chữ, ``None`` cả hai, tin chữ trước."""
         at = now or datetime.now(UTC)
-        due = [r for r in self.retries if r[0] <= at and voice in (None, r[2].voice)]
+        # Còn phải chờ lâu hơn cả quãng đã hẹn: đồng hồ máy vừa bị chỉnh lùi, thử ngay
+        due = [
+            r
+            for r in self.retries
+            if (r[0] <= at or r[0] - at > self._wait(r[2])) and voice in (None, r[2].voice)
+        ]
         if due:  # của đúng làn: một tin thoại chờ nghe lại không được đứng chắn lượt thử của tin chữ
             self.retries.remove(first := min(due))
             heapify(self.retries)

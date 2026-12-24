@@ -130,6 +130,21 @@ def test_failed_background_intake_retries_after_backoff(center, clock, monkeypat
     assert not center.failed_intake(operator)
 
 
+def test_retry_is_not_put_off_for_hours_when_the_clock_steps_back(center, clock, monkeypatch):
+    """Đồng hồ máy được chỉnh lùi hai giờ (đồng bộ giờ sau khi có mạng lại): lượt thử hẹn sau một giây không thành sau
+    hai giờ. Trong lúc đó tin chưa có sự vụ và chưa ở hàng nào người trực nhìn thấy."""
+    original = center.step_extract
+    monkeypatch.setattr(center, "step_extract", lambda *_: (_ for _ in ()).throw(RuntimeError("mô hình lỗi")))
+    receipt = center.accept(MSG_A, Channel.WEB)
+    assert center.run_once() is None
+    monkeypatch.setattr(center, "step_extract", original)
+    clock.advance(hours=-2)
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+    assert result.priority == "P1"
+
+
 def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, operator):
     existing = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
     calls = 0

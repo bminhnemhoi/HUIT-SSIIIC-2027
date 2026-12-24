@@ -1118,7 +1118,7 @@ class CommandCenter:
                 ):
                     self._card_jobs[card_id] = CardJob(card_id, cards[card_id].version, now)
             due: list[tuple[CardJob, TaskCard]] = []
-            for job in [j for j in self._card_jobs.values() if j.next_at <= now]:
+            for job in [j for j in self._card_jobs.values() if j.due(now)]:
                 if self._mission_given_back(cards[job.card_id]):
                     del self._card_jobs[job.card_id]
                     continue
