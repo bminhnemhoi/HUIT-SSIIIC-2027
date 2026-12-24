@@ -178,3 +178,17 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
 - **Giấy phép:** cùng giấy phép với repo.
 - **Giới hạn:** người viết tin cũng là người sửa luật, nên tin không đại diện cho tin thật. Phần lớn tin không có tên xã; khi chạy, mỗi tin kèm một ghim trong địa bàn để thấy được mức, vì luật "không có nơi dùng được thì chờ người trực" sẽ che mức.
+
+---
+
+## `cap-ho.yaml`: 103 cặp tin hai hộ hay một hộ (F09)
+
+- **Mục đích:** đo bước gộp có nhập nhầm hai hộ gần nhau thành một sự vụ không, và luật chống gộp nhầm làm mất bao nhiêu lần gộp đúng.
+- **Nguồn và mẫu hình:** mỗi cặp là hai tin từ hai số khác nhau, cách nhau 25 phút khi chạy. 52 cặp là hai hộ cùng thôn hay cùng đường, 51 cặp là một hộ được báo hai lần. Có số nhà, hẻm, ngõ, kiệt, lô; tên gọi theo thứ (Hai, Ba, Tư); tên trùng từ thường (Minh, Thành, Chi); vợ chồng; người thân ở xa; hàng xóm báo giúp; ô địa chỉ của biểu mẫu; ghim. Có tin có dấu, không dấu, chữ thường, viết hoa cả câu, teencode. Không chép câu nào từ kịch bản hay kiểm thử.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, trước khi sửa luật khóa hộ. Số của luật cũ được ghi lại và commit trước khi sửa (`specs/009-dedup-clustering/research.md` R2c).
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người và số nhà là đặt ra; tên thôn, đường ghép tự do, không phải địa chỉ có thật.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** người viết cặp cũng là người sửa luật. Các cặp "hai hộ" cố ý viết gần giống nhau, khó hơn tin thật, nên tỉ lệ gộp nhầm ở đây không phải tỉ lệ ngoài đời. Vài cặp không có gì để phân biệt (hai nhà cùng thôn tả cùng cảnh ngập), người đọc cũng không chắc được.

@@ -65,6 +65,21 @@ Việc đo lại ở commit đóng băng nằm ở tasks.md (Phase 1).
 - **Bị loại**: ghép ô địa chỉ vào nội dung rồi so chung (hai nhà "xã Hòa Thịnh" thành giống nhau); bỏ hẳn độ giống văn
   bản (mất tin chia sẻ lại nguyên văn).
 
+## R2c — Hai hộ cùng thôn bị gộp nhầm: mức nền trước khi sửa (24/12/2026)
+
+Tập đo: `eval/cases/cap-ho.yaml`, 103 cặp tin tổng hợp (52 cặp hai hộ, 51 cặp một hộ báo hai lần), nhãn đề xuất do AI, chưa
+rà, tập phát triển. Viết trước khi sửa luật. Lệnh, chạy trong `backend/`: `uv run --no-sync python ../eval/household_pairs.py`
+(OFFLINE, chỉ quy tắc, bộ quy tắc `rules-2026.12.24.2`, mã của commit `b1923219`).
+
+| Kết quả của luật cũ | Gộp | Gắn cờ | Hai sự vụ, không cờ |
+|---|---|---|---|
+| Hai hộ khác nhau (52 cặp) | **42 (gộp nhầm)** | 10 | 0 |
+| Một hộ báo hai lần (51 cặp) | 44 | 7 | 0 |
+
+Trong 42 cặp gộp nhầm: 14 cặp chỉ khác số nhà, hẻm, lô, phòng hay tên đường; 12 cặp nêu hai người khác nhau ("ông Tư" và
+"ông Ba", "anh Minh" và "anh Thành", "nhà ông tư" gõ chữ thường); 16 cặp còn lại chỉ tả cảnh ngập ở cùng thôn, cùng mốc, cùng
+kiểu người thân. Với cùng một số điện thoại (`--same-phone`), luật cũ nhập im lặng 27 trên 33 cặp nêu rõ hai nhà khác nhau.
+
 ## R3 — Luật cùng số liên lạc (issue #13 mục 6.2)
 
 - **Quyết định**: cùng số liên lạc không còn là điểm 1,0 vô điều kiện, và tự nó không phải lý do gộp.
