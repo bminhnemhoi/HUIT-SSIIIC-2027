@@ -458,3 +458,11 @@
   vars:
     text: "Trâu bò bị trôi hết, người không sao, xã Hòa Thịnh"
     expect_not_priority: P1
+- description: "93 nhà sập, còn người bên trong, không nói mấy người"
+  vars:
+    text: "Cây đổ đè sập nhà, có người bên trong, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "94 núi sạt vùi nhà"
+  vars:
+    text: "Sạt núi chôn 3 nhà rồi, xã Hòa Thịnh"
+    expect_priority: P1

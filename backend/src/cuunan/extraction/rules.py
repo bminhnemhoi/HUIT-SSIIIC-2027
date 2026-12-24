@@ -555,6 +555,19 @@ _COLLAPSE_PLAIN = _rx(
     r"\b(nha|vach|tuong|mai|tran)( \w+){0,2} (bi|da) (sap|do)\b"
     r"(?! (be tong|mong|nuoc|rac|dat|ngap|toi|den|het|xong|vo|vao|len|hon|nhieu|bot)\b)",
 )
+# Nhà sập, đất lở mà tin nói còn người bên trong, hoặc nhà bị vùi: có người bị kẹt dù không ai đếm được mấy người
+_LANDSLIDE = re.compile(
+    r"\b((sat|lo)( lo)? (dat|nui|doi|da|ta luy)|(dat|nui|doi|da|ta luy)( \w+){0,2} (sat|lo|sut|trut)|sat lo)\b"
+)
+_BURIED = re.compile(
+    r"\b(chon|vui|lap)( (lap|vui|mat|ca|luon|het))?( (\d+|may|mot|hai|ba|bon|nam))? (can |ngoi )?(nha|ho)\b"
+    r"(?! (kho|ve sinh|bep|xe|tam|bat|van hoa))"
+)
+_SOMEONE_INSIDE = re.compile(
+    r"\b(?<!khong )(?<!chua )(co|con|nghe)( (?!(khong|chua)\b)\w+){0,2} (nguoi|ai|tieng keu|tieng la|tieng khoc)( \w+){0,3}"
+    r" (trong|ben duoi|o duoi)\b"
+    rf"|\bket (lai )?(ma (toi|tui|em|con)|{_PERSON})\b|\b(chua|khong) (co )?(ai|nguoi nao) (thoat|chay|ra) (ra )?(duoc|kip)\b"
+)
 _ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
 
 
@@ -741,8 +754,12 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         or (Hazard.NUOC_DANG in hazards and _NO_REFUGE.search(t_hz))
     ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    if _COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)):
+    collapsed = bool(_COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)))
+    slide = bool(_LANDSLIDE.search(t_hz))
+    if collapsed:
         _add(hazards, Hazard.SAT_LO)
+    if (slide and _BURIED.search(t_hz)) or ((slide or collapsed) and _SOMEONE_INSIDE.search(t_hz)):
+        _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
     o_hz = _NOT_HURT.sub(" ", orig)
     fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(_plain_words(orig))
     if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):

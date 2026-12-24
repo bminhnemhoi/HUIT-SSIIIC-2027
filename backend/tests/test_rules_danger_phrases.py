@@ -382,3 +382,40 @@ def test_swept_away_and_missing_people_in_other_words(text):
 )
 def test_lost_things_and_waiting_are_not_missing_people(text):
     assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+# ---- sập nhà, núi lở có người bên trong mà tin không nói mấy người
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà tui sập rồi, còn kẹt má tui trong đó",
+        "Cây đổ đè sập nhà, có người bên trong",
+        "Sạt núi chôn 3 nhà",
+        "Núi lở lấp nhà ông Ba, còn người trong đó",
+        "Đất sạt vùi mất nhà bác Tư, chưa ai ra được",
+        "Nhà sập, nghe có tiếng kêu bên trong",
+        "sap nha roi, con nguoi o trong",
+    ],
+)
+def test_collapse_with_someone_inside_is_life_danger_without_a_count(text):
+    f = analyse(text)
+    assert Hazard.SAT_LO in f.hazards
+    assert Hazard.MAC_KET in f.hazards or f.people_count
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà kho sập rồi, không có ai bên trong",
+        "Nhà có người già ở trong, tường nứt nhẹ",
+        "Đất lở lấp đường vào nhà em",
+        "Sạt đất lấp nhà kho",
+        "Xã lắp nhà bạt cho bà con ở trong sân đồi",
+        "Sập tường rào, may không có người ở trong",
+        "Trong nhà có người già, tường bị nứt nhẹ",
+    ],
+)
+def test_collapse_with_nobody_inside(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards
