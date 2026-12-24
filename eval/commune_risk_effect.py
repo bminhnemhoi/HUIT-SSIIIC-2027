@@ -59,6 +59,7 @@ class Scoring:
     shift: float  # U có điểm xã trừ U không có
     besides_r: bool  # có gì khác R và U bị đổi: năm tiêu chí kia, độ tin cậy, luật tính mạng, bằng chứng
     r_source: str
+    clipped: bool = False  # điểm xã đã chạm trần 1: thêm sự vụ trong xã cũng không đổi gì nữa
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,7 +109,10 @@ def _scored_twice(center: CommandCenter, out: list[Scoring]) -> Callable[..., An
         result = score(inc, now)
         out.append(
             Scoring(
-                result[0].urgency - plain.urgency, fixed(result[0]) != fixed(plain), result[2]["r_source"]
+                result[0].urgency - plain.urgency,
+                fixed(result[0]) != fixed(plain),
+                result[2]["r_source"],
+                (result[2]["commune_score"] or 0) >= 1,
             )
         )
         return result
@@ -161,6 +165,7 @@ def compare(off: Run, on: Run) -> dict[str, Any]:
         "besides_r": sum(s.besides_r for s in on.scorings),
         "extra_actions": {k: on.actions[k] - n for k, n in off.actions.items() if on.actions[k] != n},
         "r_sources": dict(Counter(s.r_source for s in on.scorings)),
+        "clipped": sum(s.clipped for s in on.scorings),
     }
 
 
@@ -207,7 +212,11 @@ def table(off: Run, results: dict[str, dict[str, Any]]) -> str:
             f"| {c['waiting'][1]} | {c['max_shift']} | {sum(c['extra_actions'].values())} |"
         )
     for name, c in results.items():
-        rows += ["", f"{name}, nguồn của R trong các lần chấm: {c['r_sources']}. Sự vụ đổi mức:"]
+        rows += [
+            "",
+            f"{name}, nguồn của R trong {sum(c['r_sources'].values())} lần chấm: {c['r_sources']}; điểm xã "
+            f"chạm trần 1 ở {c['clipped']} lần. Sự vụ đổi mức:",
+        ]
         rows += [f"- {move}: {', '.join(who)}" for move, who in c["moved"].items()] or ["- không có"]
     return "\n".join(rows)
 

@@ -20,6 +20,7 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `metrics.py` | Bảng chỉ số có khoảng tin cậy và danh sách ca hỏng, nhóm an toàn đứng đầu |
 | `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
 | `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
+| `commune_risk_effect.py` | Điểm nguy cơ xã đổi gì ở bước xếp mức, chỉ chạy trên S1 (F22, bảng R-12) |
 | `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
 | `asr/manifest.yaml`, `asr/wer.py` | Nhận dạng giọng nói (F20): 30 kịch bản đọc tổng hợp do Claude Code viết, chờ rà, và bộ tính WER theo giọng Bắc, Trung, Nam. Chưa có đoạn ghi âm nào nên chưa có số đo |
 | `geo/` | Đo bước định vị: danh sách tên xã cũ giữ riêng, địa chỉ thật, quy tắc cho tọa độ (F08). Số đo và nguồn ở `geo/README.md` |

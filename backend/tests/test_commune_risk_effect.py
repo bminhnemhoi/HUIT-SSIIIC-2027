@@ -28,6 +28,7 @@ def test_layer_on_s1_only_raises_and_starts_nothing():
     assert effect.broken_rules(got) == []
     assert got["max_shift"] > 0  # lớp thật sự được dùng, không phải hai lượt giống nhau
     assert got["r_sources"]["diem_xa"] > 0
+    assert 0 < got["clipped"] <= sum(got["r_sources"].values())
     assert effect.compare(off, off)["r_sources"].keys() == {"tat"}
 
 
