@@ -5517,7 +5517,8 @@ class CommandCenter:
             elif status == "da_toi":
                 if inc.arrived_at is not None:
                     raise TeamActionError(
-                        _TEAM_ACTION_WRONG_STEP, f"Đã ghi giờ tới lúc {inc.arrived_at:%H:%M}."
+                        _TEAM_ACTION_WRONG_STEP,
+                        f"Đã ghi giờ tới lúc {inc.arrived_at.astimezone(VN_TZ):%H:%M}.",
                     )
                 arrived_at = self.now()
                 self.ledger.append(
