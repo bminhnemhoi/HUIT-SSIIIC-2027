@@ -17,20 +17,22 @@ from cuunan.domain.enums import (
     DataRequestKind,
     DataRequestOutcome,
     IncidentState,
+    ResultSource,
     SenderKind,
 )
 from cuunan.domain.households import Household
-from cuunan.domain.models import PURGED_TEXT, state_unlocked
+from cuunan.domain.models import PURGED_TEXT, DuplicateCandidate, state_unlocked
+from cuunan.extraction.image_models import ImageObservation, TriState, WaterLevel
 from cuunan.intake.models import IntakeReceipt
 from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import verify_lines
-from cuunan.service import CommandCenter, ReviewDecision
+from cuunan.service import CommandCenter, PlanDecision, ReviewDecision
 from cuunan.service.images import ImageUpload
-from cuunan.service.retention import ACTION, a_year_before
+from cuunan.service.retention import ACTION, PURGED_REASON_VI, PURGED_SCENE_VI, a_year_before
 from cuunan.store.audio import AUDIO_KEEP, AudioPurgedError
 from tests.durable_tools import durable, kill
 from tests.test_api_audio import OGG
-from tests.test_center_flow import MSG_A, MSG_OTHER_P1, RESHARE
+from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1, RESHARE
 from tests.test_data_requests import COMPLAINT, admin
 from tests.test_image_intake import jpeg_b64
 
@@ -152,6 +154,60 @@ def test_everything_personal_goes_thirty_days_after_closing(desk, clock, admin):
     assert center.retention.plan(admin).counts.as_dict() == NONE_DUE
 
 
+def test_every_copy_of_the_words_goes(desk, clock, admin, operator, commander):
+    """Chữ của tin còn được chép ở thẻ nhiệm vụ, cờ có thể trùng, lý do gộp, câu tả ảnh và khóa chống gửi lặp."""
+    center = desk()
+    first = report(center, MSG_A, images=[picture()], idempotency_key="zalo:nguoi-dung-611")
+    clock.advance(minutes=20)
+    second = report(center, MSG_B, OTHER_PHONE)
+    inc = incident_of(center, first)
+    assert incident_of(center, second) is inc
+    assert center._merge_reasons[second]
+    plan = center.propose_dispatch(operator)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[inc.incident_id]), commander)
+    (attachment,) = center.images.attachments.values()
+    with center.store.lock:
+        ((card_id, card),) = center.store.cards.items()
+        center.store.cards[card_id] = card.model_copy(update={"raw_place_text": WORDS})
+        inc.possible_duplicates = [
+            DuplicateCandidate(
+                incident_id="inc-khac",
+                score=0.5,
+                reasons=[f"cùng nhắc {WORDS}"],
+                kind="VUNG_BIEN",
+                msg_id=first,
+                flagged_at=center.now(),
+            )
+        ]
+        center.images.observations[attachment.image_id] = ImageObservation(
+            image_id=attachment.image_id,
+            evidence_id="ev-1",
+            water_level=WaterLevel.KHONG_RO,
+            on_roof=TriState.KHONG_RO,
+            boat_visible=TriState.KHONG_RO,
+            structural_damage=TriState.KHONG_RO,
+            scene_vi=f"Nước ngập quanh {WORDS}",
+            confidence=0.5,
+            source=ResultSource.LIVE,
+            model_version="gia-lap",
+            prompt_version="vision-1",
+            described_at=center.now(),
+        )
+    close(center, first)
+    clock.advance(days=30)
+    if desk.durable:
+        center = desk()
+        inc = incident_of(center, first)
+    center.retention.apply(admin)
+    assert center.store.cards[card_id].raw_place_text is None
+    assert [d.reasons for d in inc.possible_duplicates] == [[PURGED_REASON_VI]]
+    assert center.images.observations[attachment.image_id].scene_vi == PURGED_SCENE_VI
+    assert second not in center._merge_reasons
+    assert center.store.idempotency == {}
+    if desk.durable:
+        assert files_with(center.settings.state_dir, WORDS) == []
+
+
 def test_nothing_of_an_open_incident_is_touched(desk, clock, admin):
     """Cùng số, cùng ảnh, cùng bản ghi âm với một sự vụ đã đóng: thứ dùng chung thì giữ."""
     center = desk()
@@ -246,6 +302,18 @@ def test_a_new_call_not_yet_processed_keeps_the_number_of_the_same_caller(desk, 
     done, _ = center.retention.apply(admin)
     assert done.counts.as_dict() == NONE_DUE | {"messages": 1, "incidents": 1}
     assert center.vault.reveal(center.store.messages[receipt.msg_id].contact_ref) == PHONE
+
+
+def test_a_photo_sent_again_right_now_is_kept(desk, clock, admin):
+    """Tệp ảnh được ghi trước khi tin mang nó vào kho. Lần xóa chạy đúng lúc đó không được lấy mất ảnh của tin mới."""
+    center = desk()
+    old = report(center, images=[picture()])
+    close(center, old)
+    clock.advance(days=30)
+    (same,) = center.images.store_uploads([picture()], msg_id="msg-dang-vao", received_at=center.now())
+    center.retention.apply(admin)
+    assert center.store.messages[old].text == PURGED_TEXT
+    assert center.images.media.path_of(same.stored_ref).exists()
 
 
 def test_a_number_in_the_household_book_is_kept(desk, clock, admin):
