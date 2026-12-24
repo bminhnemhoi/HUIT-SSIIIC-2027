@@ -381,6 +381,7 @@ def test_early_signs_of_a_landslide_above_homes_are_at_least_p2(center, text):
         "Không thấy vết nứt nào trên đồi sau nhà",
         "Tiếng máy nổ ầm ầm trên đồi, nhà em không ngủ được",
         "Taluy sạt chắn đường vào nhà văn hóa, xe đừng qua",
+        "Đồi thông ngoài đèo nứt một đường dài",
     ],
 )
 def test_words_about_cracks_and_noise_that_are_not_signs_at_a_home(text):

@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.transcript import strip_call_annotations
+from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
 
 
@@ -418,7 +419,7 @@ _RESHARE = _rx(
 _BOAT_WORD = r"(?:ghe|xuồng|thuyền|đò|ca\s*nô|thúng)"
 # Phủ định và giả định: "không ai bị thương", "lỡ đêm nay chuyển dạ" — không phải nguy hiểm hiện tại
 _SYMPTOM = (
-    r"(thuong|chan thuong|chay mau|kho tho|ngat|bat tinh|sot|mac ket|ket|duoi nuoc|chet duoi|ngop( tho)?|me man|lo mo"
+    r"(thuong|chan thuong|chay mau|kho tho|tho (gap|doc|rit)|ngat|bat tinh|sot|mac ket|ket|duoi nuoc|chet duoi|ngop( tho)?|me man|lo mo"
     r"|(dau|tuc) nguc|dien giat|ngo doc|nguy kich|xiu|dot quy|tai bien|nhoi mau|co giat)"
 )
 _NEGATED = re.compile(
@@ -660,10 +661,6 @@ _FAINTED = re.compile(
     r"\b(?:bị|té|ngã|ngất|sắp|vừa|mới|đã|nằm|lăn\s+ra)\s+xỉu\b|\bxỉu\s+(?:tại|giữa|mất|hồi|từ|lúc)\b|(?<!cười )(?<!ngon )(?<!đẹp )\bxỉu\s+rồi\b"
     r"|\b(?:ông|bà|ba|má|mẹ|bố|cha|vợ|chồng|cụ|nội|ngoại|cháu|bé)(?:\s+(?:em|tôi|tui|mình|nội|ngoại|cháu|con))?\s+xỉu\b"
 )
-# "khong tho" không dấu chỉ tính khi hết ý ở đó: "khong tho moc", "khong tho sua dien" là chuyện khác
-_NOT_BREATHING = re.compile(
-    r"\bkhông\s+(?:còn\s+)?thở\b|\bkhong\s+(?:con\s+)?tho\b(?=\s*(?:[.,;!?\n]|$|(?:xa|thon|ap|xom)\b))"
-)
 _FAINTED_PLAIN = re.compile(r"\b(bi|sap|vua|ngat|te|nga) xiu\b")
 _LABOUR_PLAIN = re.compile(
     r"\b(vo|chi|em|dau|bau|gai|di|co|mo|thim)( (em|toi|tui|anh|minh|chau|nho|bau))? (sap|ran) de\b"
@@ -675,7 +672,14 @@ _LOOK_ALIKE = re.compile(
     r"\bng[ắặá]t\b|\bâm\s+u\b|\bđộng\s+thái\b|\bchuy[ệể]n\s+đ[ãá]\b|\bv[ợô]\s+ơi\b|\blò\s+mò\b|\bcòn\s+g[ỗỡ]\b"
     r"|\b(?:đâu|đầu|dầu|dấu|đậu)(?=\s+(?:để|đê|sinh)\b)|\bthợ\b|\bmẹ(?=\s+s[aáàả]ng\b)|\bbất\s+đồng\b"
     r"|\bcây\s+(?:cầu|số|nước)\b(?!\s+(?:chảy|xiết|lên|dâng|ngập|lớn|cứu))"
+    # "không tính tiền", "không dạy thêm" trùng "không tỉnh", "không dậy"
+    r"|\b(?:không|chưa)\s+(?:dạy|tính)\b"
     r"|\btrời\b|\bm[àẫầ]u\b|\bcòn\s+được\b|\bhết\s+thuốc\s+chữa\b(?!\s+(?:bệnh|cho|trị))"
+)
+# "công việc ngập đầu", "chết chìm trong công việc": không có nước nào
+_DROWNING_IN_WORK = re.compile(
+    r"\b(?:chết\s+)?chìm\s+(?:\w+\s+)?trong\s+(?:công\s+việc|nợ|bài\s+vở|deadline)\b"
+    r"|\b(?:việc|bài\s+tập|bài\s+vở|deadline|đơn\s+hàng|nợ)\s+(?:\w+\s+)?ngập\s+(?:đầu|mặt|cổ)\b"
 )
 _QUICKLY = re.compile(r"\bmau\b(?!\s+(?:chảy|nhiều))")  # "chảy mau nhiều lắm" là "máu" gõ thiếu dấu
 # Hố ga, miệng cống khi phố ngập: không cần chữ "xuống" ("lọt hố ga", "bị hút vào cống")
@@ -953,7 +957,11 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
     ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
     """
-    if any(rx.search(orig) for rx in (_LOOK_ALIKE, _QUICKLY, _TOMORROW, _TILL_MAI, _NOT_TAKING_REFUGE)):
+    for figure in (BREATHLESS_FOR_FUN, _DROWNING_IN_WORK):
+        orig = figure.sub(" qqq ", orig)
+    if "qqq" in orig or any(
+        rx.search(orig) for rx in (_LOOK_ALIKE, _QUICKLY, _TOMORROW, _TILL_MAI, _NOT_TAKING_REFUGE)
+    ):
         clean = _TOMORROW.sub(" qqq ", _LOOK_ALIKE.sub(" qqq ", _NOT_TAKING_REFUGE.sub(" qqq ", orig)))
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
             clean = _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", clean))
@@ -1034,7 +1042,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     if (
         _MEDICAL_ACCENTED.search(o_hz)
         or _FAINTED.search(o_hz)
-        or _NOT_BREATHING.search(o_hz)
+        or unresponsive(o_hz)
         or _FAINTED_PLAIN.search(plain)
     ):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
