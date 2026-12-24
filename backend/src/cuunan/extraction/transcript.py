@@ -18,11 +18,14 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from cuunan.domain.models import Speaker
+
 # So khớp trên dạng NFC, không phân biệt hoa thường. Dấu nhiễu phải đứng riêng trong ngoặc: "(mất tín hiệu từ sáng)" là
 # lời người gửi, không bị bỏ.
+_NOISE_MARK = r"\(\s*(?:ngắt quãng|tiếng ồn|nhiễu|mất tín hiệu|tín hiệu chập chờn)\s*\)"
+NOISE_MARK = re.compile(_NOISE_MARK, re.IGNORECASE)
 _CALL_ANNOTATION = re.compile(
-    r"\[(?:bản ghi cuộc gọi|cuộc gọi bị ngắt|cuộc gọi kết thúc)\b[^\]\n]*\]"
-    r"|\(\s*(?:ngắt quãng|tiếng ồn|nhiễu|mất tín hiệu|tín hiệu chập chờn)\s*\)",
+    rf"\[(?:bản ghi cuộc gọi|cuộc gọi bị ngắt|cuộc gọi kết thúc)\b[^\]\n]*\]|{_NOISE_MARK}",
     re.IGNORECASE,
 )
 
@@ -90,6 +93,21 @@ def _heard_question(sentence: str, answer: str, turn: str) -> str:
     if said_yes is False and (alive := _STILL_ALIVE.search(question)):
         return "không còn thở. " if alive[1] == "thở" else "bất tỉnh. "
     return " "
+
+
+def call_lines(text: str) -> list[tuple[Speaker, str]] | None:
+    """Các lượt lời (người nói, lời nói) của một bản ghi cuộc gọi; ``None`` khi văn bản không phải bản ghi cuộc gọi."""
+    lines = [ln for ln in unicodedata.normalize("NFC", text).split("\n") if ln.strip()]
+    heads = [_TURN.match(ln) for ln in lines]
+    if not any(heads):
+        return None
+    out: list[tuple[Speaker, str]] = []
+    for ln, head in zip(lines, heads, strict=True):
+        if head:
+            out.append(("tong_dai_vien" if head[1].upper() == "TĐV" else "nguoi_goi", ln[head.end() :]))
+        elif not ln.lstrip().startswith("["):  # dòng trong ngoặc vuông là chú thích của tổng đài
+            out.append(("khong_ro", ln))
+    return out
 
 
 def read_turns(text: str) -> str:

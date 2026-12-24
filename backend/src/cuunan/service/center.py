@@ -1133,6 +1133,8 @@ class CommandCenter:
             view = enrich_detail(
                 self._view(inc, detail=True, viewer=viewer), inc, self.store.messages, show_text=show_text
             )
+            if show_text:
+                self.voice.decorate(view)  # F20: cờ "đọc lại", câu hỏi gọi lại
             entries = self.blind.visible_ledger(self.ledger.for_incident(incident_id), viewer, incident=inc)
             view["ledger"] = [e.model_dump(mode="json") for e in entries if show_text or not desk_only(e)]
             view["source_flags"] = [  # F10 AC-F10-14, AC-F10-19
@@ -2405,6 +2407,7 @@ class CommandCenter:
         self._requests[msg_id] = req
         self._provenance[msg_id] = provenance
         self._model_only[msg_id] = outcome.model_only  # ghi cả khi rỗng: chạy lại thì thay kết quả cũ
+        self.voice.flag_unsure(msg_id, req)  # F20 T031
         self.ledger.append(
             actor_kind=ActorKind.MODEL if req.source.value != "rules" else ActorKind.SYSTEM,
             actor_id="intake",

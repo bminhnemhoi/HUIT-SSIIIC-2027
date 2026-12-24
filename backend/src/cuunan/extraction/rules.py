@@ -605,9 +605,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
     if _HEART.search(_plain_words(_NOT_HEART.sub(" ", orig))):
         _add(vulnerable, Vulnerable.BENH_NEN)
-    ages = [int(m.group(1)) for m in _AGE.finditer(t)]
-    ages += [int(m.group(3)) for m in _AGE_SHORT.finditer(t)]
-    for age in ages:
+    for age in ages(t):
         if age >= 60:
             _add(vulnerable, Vulnerable.NGUOI_GIA)
         elif 1 <= age < 16:
@@ -678,6 +676,21 @@ class RuleFindings:
     hits: list[str] = field(default_factory=list)
 
 
+def people_counts(t: str) -> list[int]:
+    """Các số người nêu trong văn bản đã chuẩn hóa (``normalize_for_match``), theo thứ tự nghe được."""
+    found = {m.start(1): int(m.group(1)) for m in _COUNT.finditer(t)}
+    found |= {m.start(3): int(m.group(3)) for m in _FAMILY.finditer(t)}
+    found |= {m.start(1): _COUNT_WORDS[m.group(1)] for m in _COUNT_WORD.finditer(t)}
+    return [found[at] for at in sorted(found) if 1 <= found[at] <= 500]
+
+
+def ages(t: str) -> list[int]:
+    """Các tuổi nêu trong văn bản đã chuẩn hóa, theo thứ tự nghe được."""
+    found = {m.start(1): int(m.group(1)) for m in _AGE.finditer(t)}
+    found |= {m.start(3): int(m.group(3)) for m in _AGE_SHORT.finditer(t)}
+    return [found[at] for at in sorted(found)]
+
+
 def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
@@ -687,12 +700,7 @@ def analyse(text: str) -> RuleFindings:
     f = RuleFindings(hazards=hazards, vulnerable=vulnerable)
     f.hits = [f"hazard:{h.value}" for h in hazards] + [f"vulnerable:{v.value}" for v in vulnerable]
 
-    counts = [int(m.group(1)) for m in _COUNT.finditer(t)]
-    counts += [int(m.group(3)) for m in _FAMILY.finditer(t)]
-    counts += [_COUNT_WORDS[m.group(1)] for m in _COUNT_WORD.finditer(t)]
-    counts = [c for c in counts if 1 <= c <= 500]
-    if counts:
-        f.people_count = max(counts)
+    f.people_count = max(people_counts(t), default=None)
 
     for trend, rx in WATER_TREND:
         if rx.search(t):

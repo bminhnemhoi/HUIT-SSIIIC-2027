@@ -181,6 +181,10 @@ class Settings(BaseSettings):
         default=10, ge=1
     )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
+    # --- Tin thoại (F20). Đoạn có độ tin cậy dưới ngưỡng này thì trường đọc từ nó mang cờ "đọc lại". [Mục tiêu], chọn lại
+    # trên phần chọn của tập ghi âm (F20 research R4). Chỉ gắn cờ, không bao giờ đổi mức.
+    asr_reread_below: float = Field(default=0.6, ge=0, le=1)
+
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
     # Gợi ý địa bàn: tỉnh CŨ ưu tiên khi tên xã trơn trùng giữa hai vùng của tỉnh mới

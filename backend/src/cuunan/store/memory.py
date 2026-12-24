@@ -25,8 +25,10 @@ from cuunan.domain.models import (
     NeedsReviewItem,
     PendingPolicyAction,
     RawMessage,
+    RereadFlag,
     SitRep,
     Team,
+    Transcript,
 )
 
 if TYPE_CHECKING:
@@ -83,6 +85,9 @@ class MemoryStore:
     last_seen: dict[str, LastSeen] = field(default_factory=dict)
     # F28 T073: phản ánh của người có dữ liệu bị xử lý (contracts/kenh-phan-anh.md mục 2)
     data_requests: dict[str, DataSubjectRequest] = field(default_factory=dict)
+    # F20: bản phiên âm của tin thoại và cờ "đọc lại" theo msg_id; bản ghi cuộc gọi dạng chữ có cờ mà không có phiên âm
+    transcripts: dict[str, Transcript] = field(default_factory=dict)
+    reread_flags: dict[str, list[RereadFlag]] = field(default_factory=dict)
     alerts_sent: set[str] = field(default_factory=set)
     # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
     # quả của lần đó theo msg_id, để lần lặp trả lại đúng mã phiếu. Khóa gồm cả kênh: cùng update_id ở hai kênh là
@@ -181,6 +186,8 @@ class MemoryStore:
                 self.citizen_replies,
                 self.last_seen,
                 self.data_requests,
+                self.transcripts,
+                self.reread_flags,
             ):
                 table.clear()
             self.outbox.clear()

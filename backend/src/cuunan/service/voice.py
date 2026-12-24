@@ -1,4 +1,4 @@
-"""Nghe lại và xóa tin thoại (F20 US2, US5: AC-F20-09, AC-F20-21).
+"""Tin thoại: cờ "đọc lại", nghe lại và xóa (F20 US2, US3, US5).
 
 Âm thanh nhận ra được người nói, nên chỉ ``truc_xa`` và ``chi_huy`` nghe, chỉ ``quan_tri`` xóa và xóa thì phải có lý do.
 Nhật ký chỉ giữ mã băm và lý do. Hạn lưu là 30 ngày SAU KHI ĐÓNG sự vụ (Vai A duyệt 23/12/2026,
@@ -7,23 +7,28 @@ Nhật ký chỉ giữ mã băm và lý do. Hạn lưu là 30 ngày SAU KHI ĐÓ
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from cuunan.domain.enums import IncidentState
-from cuunan.domain.models import RawMessage
+from cuunan.domain.models import ExtractedRequest, RawMessage
 from cuunan.domain.state_machine import TERMINAL, Actor
+from cuunan.extraction.reread import reread_flags
 from cuunan.nlp.normalize import to_nfc_clean
 from cuunan.store.audio import AUDIO_KEEP, AUDIO_REF
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
 
+log = logging.getLogger(__name__)
+
 LISTEN_OP = "voice.listen"
 PURGE_OP = "voice.purge"
 PurgeReason = Literal["het_han_luu", "rut_dong_y", "khac"]
 PURGED_VI = "Âm thanh đã xóa theo hạn lưu"
 _CLOSED = TERMINAL | {IncidentState.REJECTED}
+CALLBACK_QUESTIONS = ("Ai đang gặp nạn?", "Ở đâu, gần mốc nào?", "Mấy người?", "Nguy hiểm gì ngay lúc này?")
 
 
 def _not_found(what: str) -> KeyError:
@@ -44,6 +49,40 @@ class VoiceService:
     def __init__(self, center: CommandCenter) -> None:
         self._c = center
 
+    # ------------------------------------------------------------------ cờ "đọc lại" (AC-F20-03, 14, 15)
+    def flag_unsure(self, msg_id: str, req: ExtractedRequest) -> None:
+        """(Đang giữ khóa kho) Gắn cờ cho trường nghe không chắc. Cờ người trực đã xử lý thì giữ khi chạy lại tin."""
+        c = self._c
+        msg = c.store.messages.get(msg_id)
+        if msg is None:
+            return
+        text = msg.text[: c.settings.intake_extract_max_chars]
+        try:
+            flags = reread_flags(
+                text, req, c.store.transcripts.get(msg_id), below=c.settings.asr_reread_below
+            )
+        except Exception as exc:  # cờ hỏng không được làm mất tin; không ghi văn bản tin
+            log.warning("không gắn được cờ đọc lại (%s)", type(exc).__name__)
+            return
+        done = {
+            (f.field, tuple(f.heard)): f for f in c.store.reread_flags.get(msg_id, ()) if f.status != "open"
+        }
+        if flags := [done.get((f.field, tuple(f.heard)), f) for f in flags]:
+            c.store.reread_flags[msg_id] = flags
+        else:
+            c.store.reread_flags.pop(msg_id, None)
+
+    def decorate(self, view: dict[str, Any]) -> None:
+        """Thêm cờ và bốn câu hỏi gọi lại vào chi tiết sự vụ, chỉ cho người được đọc văn bản tin."""
+        flags = self._c.store.reread_flags
+        for row in view.get("requests", []):
+            row["reread"] = [f.model_dump(mode="json") for f in flags.get(row["report_id"], ())]
+        if any(
+            f["field"] == "location" and f["status"] == "open" for r in view["requests"] for f in r["reread"]
+        ):
+            view["callback_questions"] = list(CALLBACK_QUESTIONS)
+
+    # ------------------------------------------------------------------ nghe lại, xóa (AC-F20-09, AC-F20-21)
     def _message(self, msg_id: str) -> RawMessage:
         msg = self._c.store.messages.get(msg_id)
         if msg is None or not voice_refs(msg):

@@ -43,8 +43,10 @@ from cuunan.domain.models import (
     NeedsReviewItem,
     PendingPolicyAction,
     RawMessage,
+    RereadFlag,
     SitRep,
     Team,
+    Transcript,
 )
 from cuunan.store.memory import MemoryStore
 
@@ -234,6 +236,8 @@ class SqliteStore(MemoryStore):
             ("citizen_replies", CitizenReply, False),  # F16 T032: câu trả lời ngắn của người dân
             ("last_seen", LastSeen, True),  # F16 T047: một dòng mỗi sự vụ, tin mới hơn ghi đè
             ("data_requests", DataSubjectRequest, True),  # F28 T073: phản ánh đổi trạng thái khi được xử lý
+            ("transcripts", Transcript, False),  # F20: bản phiên âm không sửa, chỉ thay khi phiên âm lại
+            ("reread_flags", list[RereadFlag], False),  # cờ đổi trạng thái thì thay cả danh sách
         ):
             table: dict[str, Any] = getattr(self, name)
             self.attach(name, kind, lambda t=table: t, table.update, mutable=mutable)

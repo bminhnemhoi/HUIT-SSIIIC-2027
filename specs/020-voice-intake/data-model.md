@@ -71,6 +71,12 @@ có mẫu tự sửa ("à không", "à nhầm", "không phải … mà là") tro
 hoặc sau giá trị trong 3 từ; (4) hai giá trị khác nhau cho cùng trường trong lời người gọi. Cờ không bao giờ được đọc bởi
 `backend/src/cuunan/triage/scoring.py`.
 
+Chi tiết đã chốt khi viết mã (24/12): mỗi trường tối đa một cờ, lấy lý do theo thứ tự (2), (4), (3), (1). Luật (4) chỉ xét số
+người của cả hộ: "hai người kia", "hai người già" là một phần của hộ, còn hai tuổi hay hai địa danh khác nhau thường là hai
+người, hai chỗ khác nhau. Lượt trả lời câu hỏi "ở đâu" mà có nhiễu thì vị trí luôn có cờ, `heard` là các mảnh nghe được.
+`chosen` của số người là số phiếu đang dùng; bộ quy tắc lấy số lớn nhất, nên khi người gọi tự sửa xuống, phiếu giữ số lớn cho
+tới khi người trực sửa. `chosen` của tuổi luôn trống vì phiếu chỉ giữ nhóm. Tin gõ chữ không được gắn cờ.
+
 ## 3. Thay đổi ở hợp đồng và kho đã có (GĐ1)
 
 | Chỗ | Thay đổi |
