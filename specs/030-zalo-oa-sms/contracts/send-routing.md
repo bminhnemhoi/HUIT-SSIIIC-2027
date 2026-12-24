@@ -38,6 +38,20 @@ payload={..., "route": "zbs", "zbs_template_id": ..., "f16_version": ...}))`; lu
 Hạn mức cấu hình theo kênh: `CUUNAN_CHANNEL_QUOTA_ZALO_OA_PER_MIN`, `CUUNAN_CHANNEL_QUOTA_SMS_PER_MIN`. Thời gian chờ ước tính cho một
 dòng = số dòng đứng trước trong cùng kênh ÷ hạn mức mỗi phút.
 
+Cập nhật 24/12 (Claude, Minh chưa rà), theo `backend/src/cuunan/comms/outbound.py` và `backend/src/cuunan/comms/send_rate.py`:
+
+- **Chọn lại trước mỗi tin.** Tiến trình gửi của máy chủ (`OutboundWorker.drain`) giữ một dòng, gửi, rồi chọn lại, nên tin P1 vừa vào hàng
+  không chờ hết đợt. Hạng: P1, chờ người duyệt, P2, P3, chưa xếp mức. Bản Postgres nhận bảng hạng qua tham số.
+- **Hạn mức** đếm mọi lời gọi trong 60 giây gần nhất bằng đồng hồ chạy đều của máy. Chưa có biến cấu hình: hằng số `SEND_PER_MIN = 100`
+  `[Mục tiêu]` cho mỗi kênh ở `intake/channels/runtime.py`.
+- **`rate_limited`** là ngoại lệ `RateLimitedError` (kèm số giây chờ nếu kênh cho biết). Cả kênh dừng 5, 15, 30, 60 giây hoặc theo kênh, tối
+  đa 300 giây `[Mục tiêu]`; `next_attempt_at` của dòng giữ nguyên để tin P1 vẫn đứng đầu khi kênh mở lại.
+- **Bốn lần từ chối liền nhau cho cùng một tin**: có đường SMS thật thì đi SMS; không thì dòng đó lùi 60 giây sau khi kênh mở lại, vì giới hạn
+  có thể chỉ của một cuộc trò chuyện. Tin vẫn ở `cho_gui`, không thành "chưa gửi được".
+- **Bàn trực được biết** qua một `CHANNEL:HEALTH` khi kênh từ chối bốn lần liền và một bản ghi khi kênh nhận tin lại. Zalo Bot trả cùng
+  mã 429 khi hết hạn mức tháng (F05 research.md Q1), nên tin có thể chờ lâu: người trực phải gọi điện.
+- **Đồng hồ máy bị chỉnh lùi**: dòng còn phải chờ lâu hơn quãng đã hẹn thì thử ngay.
+
 ## 3. Sức khỏe kênh (`backend/src/cuunan/intake/channels/health.py`)
 
 - Làm mới khóa truy cập khi còn 10% thời gian sống; lỗi thì `status = down`, ghi `CHANNEL:HEALTH`, phát sự kiện `channel.health`.

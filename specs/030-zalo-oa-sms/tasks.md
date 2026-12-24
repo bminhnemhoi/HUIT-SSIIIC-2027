@@ -174,14 +174,14 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 ### Kiểm thử
 
-- [ ] T058 [P] [US6] [GĐ2+] [Vai E] [~2h] Viết kiểm thử đợt 2.000 tin (đỏ): bản giả lập trả quá giới hạn theo lịch; 0 tin bỏ; mọi tin P1 gửi xong trước tin mức thấp hơn vào hàng cùng lúc — backend/tests/test_send_queue.py — DoD: test_rate_limited_burst_no_drop_p1_first đỏ
+- [x] T058 [P] [US6] [GĐ2+] [Vai E] [~2h] Viết kiểm thử đợt 2.000 tin (đỏ): bản giả lập trả quá giới hạn theo lịch; 0 tin bỏ; mọi tin P1 gửi xong trước tin mức thấp hơn vào hàng cùng lúc — backend/tests/test_send_queue.py — DoD: test_rate_limited_burst_no_drop_p1_first đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): kịch bản 2.000 tin, ba lần nhà cung cấp bảo chậm lại, chạy với ba thứ tự ngẫu nhiên; bỏ phần xếp theo mức thì kiểm thử đỏ — bằng chứng: backend/tests/test_send_queue.py::test_rate_limited_burst_no_drop_p1_first
 - [ ] T059 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử tin lỗi thời (đỏ): tin "đội đang tới" chưa gửi bị thay bởi "đã an toàn" cùng người báo và sự vụ; tin cũ `da_thay`, có `CHANNEL:SUPERSEDED` — backend/tests/test_send_queue.py — DoD: test_superseded_message_not_sent đỏ
-- [ ] T060 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử hạn mức (đỏ): với hạn mức 100 mỗi phút, không phút nào vượt; thời gian chờ ước tính đúng công thức — backend/tests/test_send_queue.py — DoD: test_quota_respected_and_eta đỏ
+- [x] T060 [P] [US6] [GĐ2+] [Vai B] [~1h] Viết kiểm thử hạn mức (đỏ): với hạn mức 100 mỗi phút, không phút nào vượt; thời gian chờ ước tính đúng công thức — backend/tests/test_send_queue.py — DoD: test_quota_respected_and_eta đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): hạn mức giữ trong mọi khoảng 60 giây, kể cả giáp hai phút; bỏ hạn mức thì kiểm thử đỏ — bằng chứng: backend/tests/test_send_queue.py::test_quota_respected_and_eta
 - [ ] T061 [P] [US6] [GĐ2+] [Vai D] [~1h] Viết kiểm thử giao diện (đỏ): bàn trực hiện độ dài hàng và thời gian chờ theo kênh — web/e2e/channels.spec.ts — DoD: ca "queue stats per channel" đỏ
 
 ### Cài đặt
 
-- [ ] T062 [US6] [GĐ2+] [Vai B] [~3h] Hàng gửi theo hạn mức: thùng thẻ theo kênh, lấy dòng theo mức ưu tiên hiện tại rồi thời điểm vào hàng, xử lý `rate_limited` không tính lượt hỏng — backend/src/cuunan/comms/outbound.py — DoD: T058, T060 xanh
+- [x] T062 [US6] [GĐ2+] [Vai B] [~3h] Hàng gửi theo hạn mức: thùng thẻ theo kênh, lấy dòng theo mức ưu tiên hiện tại rồi thời điểm vào hàng, xử lý `rate_limited` không tính lượt hỏng — backend/src/cuunan/comms/outbound.py — DoD: T058, T060 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): thùng thẻ thay bằng đếm lời gọi trong 60 giây gần nhất, vì thùng thẻ cho gửi gấp đôi hạn mức lúc giáp phút; mức đọc từ kho sự vụ trước mỗi tin; mã 429 của Zalo và Telegram không tốn lượt thử — bằng chứng: backend/src/cuunan/comms/send_rate.py, backend/src/cuunan/comms/outbound.py, backend/tests/test_send_queue.py::test_server_sends_replies_of_p1_incidents_first
 - [ ] T063 [US6] [GĐ2+] [Vai B] [~1.5h] Thay tin lỗi thời trước khi gửi, ghi `CHANNEL:SUPERSEDED` — backend/src/cuunan/comms/outbound.py — DoD: T059 xanh
 - [ ] T064 [US6] [GĐ2+] [Vai D] [~2h] Khung "Kênh" trên bàn trực: độ dài hàng, thời gian chờ ước tính theo kênh, cập nhật qua sự kiện `outbox.queue` — web/src/components/console/channel-health.tsx — DoD: T061 xanh
 

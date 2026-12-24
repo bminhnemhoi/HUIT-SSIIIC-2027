@@ -12,10 +12,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable
+from datetime import timedelta
 
 import pytest
 
-from cuunan.comms.outbound import OutboundItem, OutboundWorker, SendOutcome
+from cuunan.comms.outbound import BACKOFF, OutboundItem, OutboundWorker, SendOutcome
 from cuunan.comms.pg_outbound import CLAIM_LEASE, PgOutbox
 from cuunan.comms.templates import render
 from cuunan.domain.enums import Channel
@@ -209,3 +210,39 @@ def test_retry_and_fallback_state_round_trips_pg(pilot_db):
             con.run("DELETE FROM cuunan.citizen_outbox")
     finally:
         con.close()
+
+
+def test_p1_is_claimed_first_and_the_limit_holds_pg(pilot_db):
+    """F30 T062: hạng của sự vụ do tiến trình gửi đưa vào quyết định dòng nào được giữ trước; cùng hạng thì theo thứ tự
+    vào hàng; sự vụ không có trong bảng hạng đi sau."""
+    outbox = PgOutbox(pilot_db.url, batch=5)
+    for item in _rows(6):
+        assert outbox.add(item)
+    ranks = {"inc-4": 0, "inc-1": 2, "inc-5": 0}
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO], ranks=ranks, limit=1)] == ["out-4"]
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO], ranks=ranks)] == [
+        "out-5",
+        "out-1",
+        "out-0",
+        "out-2",
+        "out-3",
+    ]
+    outbox.close()
+
+
+def test_rows_are_not_stuck_when_the_clock_steps_back_pg(pilot_db):
+    """Đồng hồ lùi 3 giờ: dòng hẹn thử lại, dòng bị kênh bảo chờ và dòng đang giữ dở đều được lấy lại; hẹn còn đúng hạn
+    thì vẫn chờ."""
+    outbox = PgOutbox(pilot_db.url)
+    retry, refused, held, waiting = _rows(4)
+    for item in (retry, refused, held, waiting):
+        assert outbox.add(item)
+    now = T0 + timedelta(hours=3)
+    assert len(outbox.due(now, [Channel.ZALO])) == 4
+    outbox.save(retry.model_copy(update={"attempts": 1, "next_attempt_at": now + BACKOFF[0]}))
+    outbox.save(refused.model_copy(update={"refused": 4, "next_attempt_at": now + timedelta(seconds=65)}))
+    outbox.save(waiting.model_copy(update={"attempts": 4, "next_attempt_at": T0 + BACKOFF[3]}))
+    assert [i.item_id for i in outbox.due(now + timedelta(seconds=1), [Channel.ZALO])] == ["out-3"]
+    outbox.save(waiting.model_copy(update={"attempts": 4, "next_attempt_at": T0 + BACKOFF[3]}))
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["out-0", "out-1", "out-2"]
+    outbox.close()

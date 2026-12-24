@@ -433,7 +433,7 @@ data-model.md.
 | AC-F30-03 | Chưa | Bộ mẫu chỉ có câu chữ, không có mẫu của nhà cung cấp `backend/src/cuunan/comms/templates.py:16-23` | T020, T028, T029 |
 | AC-F30-04 | Chưa | Kênh `sms` đã có trong enum `backend/src/cuunan/domain/enums.py:8-14`, chưa có bộ nối SMS | T042, T047, T050 |
 | AC-F30-05 | Chưa | — | T005, T019, T051, T056 |
-| AC-F30-06 | Chưa | Hộp thư đi là danh sách trong bộ nhớ, không thử lại `backend/src/cuunan/store/memory.py:32` | T058, T062 |
+| AC-F30-06 | Đạt | `backend/tests/test_send_queue.py::test_rate_limited_burst_no_drop_p1_first`; máy chủ dùng cùng hàng gửi: `backend/tests/test_send_queue.py::test_server_sends_replies_of_p1_incidents_first` | — |
 | AC-F30-07 | Chưa | — | T012, T017 |
 | AC-F30-08 | Chưa | — | T013, T018, T076 |
 | AC-F30-09 | Chưa | — | T014, T016 |
@@ -452,7 +452,7 @@ data-model.md.
 | AC-F30-22 | Chưa | — | T052, T054 |
 | AC-F30-23 | Chưa | — | T053, T055 |
 | AC-F30-24 | Chưa | — | T059, T063 |
-| AC-F30-25 | Chưa | — | T060, T061, T062, T064 |
+| AC-F30-25 | Một phần | Hạn mức và công thức chờ: `backend/tests/test_send_queue.py::test_quota_respected_and_eta`. Bàn trực chưa hiện | T061, T064 |
 | AC-F30-26 | Chưa | — | T065, T068, T069, T072 |
 | AC-F30-27 | Chưa | — | T066, T070 |
 | AC-F30-28 | Chưa | — | T067, T071 |

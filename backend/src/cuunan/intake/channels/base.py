@@ -102,7 +102,7 @@ class ChannelAdapter(Protocol):
         ...
 
     def send(self, item: OutboundItem, recipient: str) -> SendOutcome:
-        """Gửi một tin đã qua POL-002. ``recipient`` chỉ sống trong bộ nhớ."""
+        """Gửi một tin đã qua POL-002. ``recipient`` chỉ sống trong bộ nhớ. Kênh bảo gửi chậm lại: ``RateLimitedError``."""
         ...
 
 

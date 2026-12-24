@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 
 from pydantic import SecretStr
 
+from cuunan.comms.send_rate import RateLimitedError
 from cuunan.domain.enums import Channel
 from cuunan.intake.channels.attachments import AttachmentKind
 from cuunan.intake.channels.base import AttachmentIn, ChannelUpdate, label
@@ -37,8 +38,9 @@ log = logging.getLogger(__name__)
 ZALO_API_BASE = "https://bot-api.zaloplatforms.com"
 ZALO_TEXT_MAX = 2000
 ZALO_TIMEOUT_CODE = 408
-# Gửi lại cũng không tới: tin sai dạng, khóa sai, không được gửi tới chat này. 429 (hết hạn mức) thì thử lại.
+# Gửi lại cũng không tới: tin sai dạng, khóa sai, không được gửi tới chat này.
 _PERMANENT = frozenset({400, 401, 403, 404, 422})
+ZALO_QUOTA_CODE = 429  # hết hạn mức: tin nằm chờ, không tính là một lần gửi hỏng
 
 
 class ZaloSendError(Exception):
@@ -143,6 +145,8 @@ class ZaloAdapter:
                 recipient, item.message.body_vi
             )  # mẫu tin ≤ 500 ký tự, giới hạn Zalo là 2000
         except ZaloSendError as exc:
+            if exc.code == ZALO_QUOTA_CODE:
+                raise RateLimitedError from None
             return "loi_han" if exc.code in _PERMANENT else "loi_tam"
         except ConnectionError:
             return "loi_tam"

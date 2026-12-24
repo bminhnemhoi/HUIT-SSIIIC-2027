@@ -9,7 +9,9 @@ thêm ``add_all`` cho các tin của một lần chuyển trạng thái. Khác b
 - Dòng ``dang_gui`` giữ quá ``CLAIM_LEASE`` là của một tiến trình đã dừng giữa lượt gửi: được lấy lại. Dòng đã ghi
   ``da_gui`` không bao giờ bị lấy lại. Còn một khe hở: tiến trình dừng sau khi bộ nối nhận tin mà trước khi ghi
   ``da_gui`` thì tin đó được gửi lại một lần. Bộ nối nhận cả khóa chống gửi trùng, nên bộ nối thật (F30) bỏ được lần lặp.
-- So giờ theo đồng hồ của ứng dụng truyền vào (giờ kịch bản khi phát lại), không theo ``now()`` của CSDL.
+- Thứ tự lấy: hạng hiện tại của sự vụ (``ranks``, do tiến trình gửi đọc từ kho sự vụ) rồi thứ tự vào hàng ``seq``.
+- So giờ theo đồng hồ của ứng dụng truyền vào (giờ kịch bản khi phát lại), không theo ``now()`` của CSDL. Đồng hồ bị
+  chỉnh lùi thì dòng hẹn thử lại hay dòng đang giữ không nằm chờ theo giờ cũ.
 - Cột ``item`` là bản đầy đủ của dòng và là nguồn khi đọc; các cột còn lại để lọc và để bàn trực truy vấn. Không cột nào
   chứa số điện thoại thô: tin chỉ mang khóa liên lạc.
 
@@ -24,11 +26,12 @@ from __future__ import annotations
 
 import contextlib
 import json
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from cuunan.comms.outbound import OutboundItem
+from cuunan.comms.outbound import BACKOFF, LAST_RANK, SET_ASIDE, SET_ASIDE_AFTER, OutboundItem
+from cuunan.comms.send_rate import MAX_PAUSE_S
 from cuunan.comms.templates import CATALOGUE
 from cuunan.domain.enums import Channel
 from cuunan.store.ledger_pg import _connect, _dropped
@@ -40,6 +43,18 @@ if TYPE_CHECKING:
 # trình giữ nó coi như đã dừng.
 CLAIM_LEASE = timedelta(minutes=2)
 DEFAULT_BATCH = 100
+_SKEW_S = 2  # hai tiến trình gửi ở hai máy lệch giờ chừng này thì chưa coi là đồng hồ bị chỉnh lùi
+
+# Quãng chờ dài nhất đã hẹn cho lần thử tới của một dòng, cùng luật với ``comms.outbound._wait_promised``.
+_PROMISED = (
+    "CASE WHEN COALESCE(CAST(item->>'refused' AS integer), 0) >= "
+    + f"{SET_ASIDE_AFTER} THEN interval '{MAX_PAUSE_S + SET_ASIDE.total_seconds():.0f} seconds' "
+    + " ".join(
+        f"WHEN attempts = {n} THEN interval '{wait.total_seconds():.0f} seconds'"
+        for n, wait in enumerate(BACKOFF, start=1)
+    )
+    + " ELSE interval '0 seconds' END"
+)
 
 _INSERT = (
     "INSERT INTO cuunan.citizen_outbox (item_id, idempotency_key, incident_id, contact_ref, channel, template_id,"
@@ -57,15 +72,18 @@ _UPDATE = (
     " simulated = :simulated, item = CAST(:item AS jsonb)"
     " WHERE item_id = :item_id"
 )
+# Phần ghép vào câu lệnh chỉ là hằng số ở trên; mọi giá trị đi qua tham số.
 _CLAIM = (
-    "UPDATE cuunan.citizen_outbox AS o SET status = 'dang_gui', claimed_at = CAST(:now AS timestamptz),"
+    "UPDATE cuunan.citizen_outbox AS o SET status = 'dang_gui', claimed_at = CAST(:now AS timestamptz),"  # noqa: S608
     " item = jsonb_set(o.item, '{status}', '\"dang_gui\"')"
     " WHERE o.item_id IN ("
     "   SELECT item_id FROM cuunan.citizen_outbox"
     "   WHERE channel::text = ANY(CAST(:channels AS text[]))"
-    "     AND ((status = 'cho_gui' AND next_attempt_at <= CAST(:now AS timestamptz))"
-    "          OR (status = 'dang_gui' AND (claimed_at IS NULL OR claimed_at <= CAST(:stale AS timestamptz))))"
-    "   ORDER BY next_attempt_at, seq"
+    "     AND ((status = 'cho_gui' AND (next_attempt_at <= CAST(:now AS timestamptz)"
+    f"            OR next_attempt_at > CAST(:now AS timestamptz) + interval '{_SKEW_S} seconds' + {_PROMISED}))"
+    "          OR (status = 'dang_gui' AND (claimed_at IS NULL OR claimed_at <= CAST(:stale AS timestamptz)"
+    "            OR claimed_at > CAST(:ahead AS timestamptz))))"
+    "   ORDER BY COALESCE(CAST(CAST(:ranks AS jsonb)->>incident_id AS integer), CAST(:last_rank AS integer)), seq"
     "   LIMIT :batch"
     "   FOR UPDATE SKIP LOCKED)"
     " RETURNING o.seq, o.item"
@@ -161,19 +179,32 @@ class PgOutbox:
     def save(self, item: OutboundItem) -> None:
         self._call(lambda c: c.run(_UPDATE, **_params(item)))
 
-    def due(self, now: datetime, channels: Collection[Channel]) -> list[OutboundItem]:
-        """Giữ và trả các dòng đến hạn của các kênh có bộ nối, cũ nhất trước: dòng ``cho_gui`` đã tới giờ thử, và dòng
-        ``dang_gui`` mà tiến trình giữ nó đã quá hạn giữ."""
+    def due(
+        self,
+        now: datetime,
+        channels: Collection[Channel],
+        *,
+        ranks: Mapping[str, int] | None = None,
+        limit: int | None = None,
+    ) -> list[OutboundItem]:
+        """Giữ và trả các dòng đến hạn của các kênh có bộ nối, hạng nhỏ trước rồi cũ nhất trước: dòng ``cho_gui`` đã tới
+        giờ thử, và dòng ``dang_gui`` mà tiến trình giữ nó đã quá hạn giữ."""
         if not channels:
             return []
+        ranks = ranks or {}
         params = {
             "now": now.isoformat(),
             "stale": (now - CLAIM_LEASE).isoformat(),
+            "ahead": (now + CLAIM_LEASE).isoformat(),  # giữ ở "tương lai": đồng hồ vừa bị chỉnh lùi
             "channels": sorted(c.value for c in channels),
-            "batch": self._batch,
+            "ranks": json.dumps(ranks),
+            "last_rank": LAST_RANK,
+            "batch": self._batch if limit is None else min(limit, self._batch),
         }
         rows = self._call(lambda c: c.run(_CLAIM, **params))
-        return [_item(raw) for _, raw in sorted(rows, key=lambda row: row[0])]
+        claimed = [(seq, _item(raw)) for seq, raw in rows]
+        claimed.sort(key=lambda row: (ranks.get(row[1].incident_id or "", LAST_RANK), row[0]))
+        return [item for _, item in claimed]
 
     def close(self) -> None:
         self._closed = True

@@ -1,7 +1,8 @@
 """Chạy các bộ nối kênh cùng API (F05 T030).
 
 Bot nào có khóa thì chạy bot đó (``CUUNAN_ZALO_BOT_TOKEN``, ``CUUNAN_TELEGRAM_BOT_TOKEN``); không có khóa nào thì không có
-luồng nào và không có kết nối nào. Mỗi bộ nối một luồng nhận tin; một luồng chung gửi hàng đợi tin ra của F16.
+luồng nào và không có kết nối nào. Mỗi bộ nối một luồng nhận tin; một luồng chung gửi hàng đợi tin ra của F16: tin của sự
+vụ P1 trước, trong hạn mức của từng kênh (F30 US6).
 """
 
 from __future__ import annotations
@@ -11,8 +12,10 @@ import threading
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
+from cuunan.comms.outbound import SendRules
+from cuunan.comms.send_rate import SendGate
 from cuunan.config import OperatingMode
-from cuunan.domain.enums import Channel
+from cuunan.domain.enums import ActorKind, Channel, Priority
 from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway, ChannelSender
 from cuunan.intake.channels.poller import ChannelPoller, CursorStore, JsonCursorStore, MemoryCursorStore
 from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
@@ -24,6 +27,11 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 SEND_EVERY_S = 1.0
+# [Mục tiêu] Số lời gọi gửi tối đa mỗi phút của một kênh, theo gói thấp nhất nêu ở F30 (spec.md mục Giả định); chưa có số
+# của nhà cung cấp cho từng kênh.
+SEND_PER_MIN = 100
+# Thứ tự gửi theo mức hiện tại của sự vụ. Sự vụ chờ người duyệt chưa ai biết nặng nhẹ nên đi ngay sau P1.
+SEND_RANK = {Priority.P1: 0, Priority.CHO_NGUOI_DUYET: 1, Priority.P2: 2, Priority.P3: 3}
 
 
 class ChannelRuntime:
@@ -33,6 +41,11 @@ class ChannelRuntime:
         self._center = center
         self.adapters = list(adapters)
         self._stop = threading.Event()
+        self._rules = SendRules(
+            gate=SendGate({a.channel: SEND_PER_MIN for a in self.adapters}),
+            ranks=self._ranks,
+            on_slow=self._log_slow,
+        )
         gateway = ChannelGateway(center)
         self._threads = [
             threading.Thread(
@@ -53,12 +66,41 @@ class ChannelRuntime:
         online_only = {a.channel for a in self.adapters if a.needs_internet}
 
         def may_send(channel: Channel) -> bool:
+            if self._stop.is_set():
+                return False
             return channel not in online_only or self._center.mode != OperatingMode.OFFLINE
 
         senders = {
             a.channel: ChannelSender(a, self._center.vault) for a in self.adapters if may_send(a.channel)
         }
-        return self._center.outbound_worker(senders).run_once(may_send) if senders else 0
+        return self._center.outbound_worker(senders).drain(may_send, self._rules) if senders else 0
+
+    def _ranks(self) -> dict[str, int]:
+        """(Dưới khóa kho) Hạng hiện tại của từng sự vụ đã xếp mức; mã của sự vụ đã gộp lấy hạng của sự vụ giữ lại."""
+        incidents = self._center.store.incidents
+        ranks: dict[str, int] = {}
+        for incident_id, inc in incidents.items():
+            while inc.merged_into is not None and inc.merged_into in incidents:
+                inc = incidents[inc.merged_into]
+            if inc.triage is not None:
+                ranks[incident_id] = SEND_RANK[inc.triage.category]
+        return ranks
+
+    def _log_slow(self, channel: Channel, slow: bool) -> None:
+        """(Dưới khóa kho) Kênh từ chối vì hạn mức nhiều lần liền, hoặc đã nhận tin lại: bàn trực phải biết vì tin nằm
+        chờ, không thành "chưa gửi được"."""
+        self._center.ledger.append(
+            actor_kind=ActorKind.SYSTEM,
+            actor_id="truyen-thong",
+            action="CHANNEL:HEALTH",
+            payload={
+                "channel": channel.value,
+                "from": "ok" if slow else "slow",
+                "to": "slow" if slow else "ok",
+                "error": "qua_han_muc" if slow else None,
+            },
+            at=self._center.now(),
+        )
 
     def _send_loop(self) -> None:
         while not self._stop.is_set():
