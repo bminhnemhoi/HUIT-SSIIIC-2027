@@ -248,6 +248,10 @@ class Settings(BaseSettings):
     # không có khóa thì không có kết nối nào. Bot thật nhận dữ liệu của người thật: chỉ bật khi đã được duyệt (F28).
     zalo_bot_token: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
+    # F30 US4: cổng SMS. ``auto``: chạy bản giả lập khi mode=OFFLINE và dữ liệu là tổng hợp; ``simulated``: người vận hành
+    # bật bản giả lập ở mọi chế độ; ``none``: tắt. Bản giả lập không gửi đi đâu, nên không bao giờ chạy với dữ liệu thật.
+    # Chưa có cổng thật; khi có thì là một giá trị khác của chính mục này, nên hai cổng không chạy cùng lúc.
+    sms_channel: Literal["auto", "none", "simulated"] = "auto"
 
     # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
     # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
@@ -486,6 +490,22 @@ class Settings(BaseSettings):
         if self.auth_mode != "login":
             raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_AUTH_MODE=login")
         return self
+
+    @model_validator(mode="after")
+    def _simulated_sms_needs_synthetic_data(self) -> Settings:
+        if self.sms_channel == "simulated" and not self.data_synthetic:
+            raise ValueError(
+                "CUUNAN_SMS_CHANNEL=simulated chỉ dùng với dữ liệu tổng hợp (CUUNAN_DATA_SYNTHETIC=true): cổng giả lập "
+                "không gửi tin tới ai"
+            )
+        return self
+
+    @property
+    def sms_simulated(self) -> bool:
+        """Có chạy cổng SMS giả lập không (F30 T050)."""
+        if self.sms_channel == "auto":
+            return self.mode == OperatingMode.OFFLINE and self.data_synthetic
+        return self.sms_channel == "simulated" and self.data_synthetic
 
     @model_validator(mode="after")
     def _triage_thresholds_in_order(self) -> Settings:

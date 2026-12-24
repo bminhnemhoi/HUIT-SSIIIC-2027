@@ -1,7 +1,7 @@
 """Chạy các bộ nối kênh cùng API (F05 T030).
 
 Bot nào có khóa thì chạy bot đó (``CUUNAN_ZALO_BOT_TOKEN``, ``CUUNAN_TELEGRAM_BOT_TOKEN``); không có khóa nào thì không có
-luồng nào và không có kết nối nào. Mỗi bộ nối một luồng nhận tin; một luồng chung gửi hàng đợi tin ra của F16: tin của sự
+kết nối nào. Cổng SMS giả lập chạy theo ``CUUNAN_SMS_CHANNEL`` (F30 T050), không mở mạng. Mỗi bộ nối một luồng nhận tin; một luồng chung gửi hàng đợi tin ra của F16: tin của sự
 vụ P1 trước, trong hạn mức của từng kênh (F30 US6).
 """
 
@@ -17,7 +17,9 @@ from cuunan.comms.send_rate import SendGate
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ActorKind, Channel, Priority
 from cuunan.intake.channels.base import ChannelAdapter, ChannelGateway, ChannelSender
+from cuunan.intake.channels.fake_sms import SMS_FOLDER, SmsSpool
 from cuunan.intake.channels.poller import ChannelPoller, CursorStore, JsonCursorStore, MemoryCursorStore
+from cuunan.intake.channels.sms import SmsAdapter
 from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
 from cuunan.intake.channels.zalo import ZaloAdapter, ZaloHttpClient
 
@@ -129,6 +131,8 @@ def build_channels(center: CommandCenter) -> ChannelRuntime | None:
         adapters.append(ZaloAdapter(ZaloHttpClient(s.zalo_bot_token)))
     if s.telegram_bot_token is not None and s.telegram_bot_token.get_secret_value().strip():
         adapters.append(TelegramAdapter(TelegramHttpClient(s.telegram_bot_token)))
+    if s.sms_simulated:
+        adapters.append(SmsAdapter(SmsSpool(s.state_dir / SMS_FOLDER)))
     if not adapters:
         return None
     # Kho trong bộ nhớ mất tin khi tắt: con trỏ cũng phải mất theo, để tin chưa xác nhận được giao lại.

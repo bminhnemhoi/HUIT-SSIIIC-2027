@@ -7,17 +7,25 @@ trên màn hình, không chèn vào chữ của tin: chèn thì câu đã duyệ
 
 from __future__ import annotations
 
+import json
+import logging
+import os
 import re
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from cuunan.comms.templates import SMS_MAX
 from cuunan.intake.channels.sms import InboundSms, PartJoiner, SmsPart
 from cuunan.nlp.normalize import PiiVault, canonical_phone, redact_phones
 
+log = logging.getLogger(__name__)
+
+SMS_FOLDER = "sms_sim"  # trong thư mục trạng thái: nơi máy chủ và lệnh ``sms_sim`` trao tin
 _SYNTHETIC = re.compile(r"0900000\d{3}")
 
 
@@ -117,3 +125,64 @@ class FakeSmsGateway:
                 for (to, text), at in zip(self.outbox, self._sent_at, strict=True)
                 if to == number and at <= seen
             ]
+
+
+class SmsSpool(FakeSmsGateway):
+    """Cổng giả lập của máy chủ đang chạy. Lệnh ``sms_sim`` đặt mỗi tin đến thành một tệp trong ``den/``; tin đi được chép
+    ra ``di.jsonl`` để lệnh đọc. Chỉ có tệp trên máy này: không cổng mạng, không điểm HTTP để chèn tin.
+
+    Tệp bị xóa ngay khi đọc: máy chủ tắt đúng lúc đó thì tin giả lập mất, người thử gửi lại."""
+
+    def __init__(self, folder: Path) -> None:
+        super().__init__()
+        self.incoming, self.outgoing = spool_paths(folder)
+        self.outgoing.unlink(missing_ok=True)  # tin đi của lần chạy trước
+
+    def fetch(self, after: str | None) -> list[InboundSms]:
+        for path in sorted(self.incoming.glob("*.json")):
+            try:
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                part = SmsPart(*raw["part"]) if raw.get("part") else None
+                self.receive(raw["from"], raw["text"], sms_id=raw["sms_id"], part=part)
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                log.warning("bỏ một tin SMS giả lập không hợp lệ (%s)", type(exc).__name__)
+            path.unlink(missing_ok=True)
+        return super().fetch(after)
+
+    def send_text(self, to: str, text: str) -> None:
+        super().send_text(to, text)
+        self.outgoing.parent.mkdir(parents=True, exist_ok=True)
+        with self.outgoing.open("a", encoding="utf-8") as file:
+            file.write(json.dumps({"to": to, "text": text}) + "\n")
+
+
+def spool_paths(folder: Path) -> tuple[Path, Path]:
+    return folder / "den", folder / "di.jsonl"
+
+
+def drop_sms(folder: Path, sender: str, text: str, *, sms_id: str, part: SmsPart | None = None) -> Path:
+    """Đặt một tin đến cho máy chủ đọc; ghi nguyên tử để máy chủ không đọc phải nửa tệp."""
+    check_synthetic(sender, text)
+    incoming, _ = spool_paths(folder)
+    incoming.mkdir(parents=True, exist_ok=True)
+    path = incoming / f"{time.time_ns():020d}-{uuid.uuid4().hex[:6]}.json"
+    body = {
+        "sms_id": sms_id,
+        "from": sender,
+        "text": text,
+        "part": [part.ref, part.number, part.total] if part else None,
+    }
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+    os.replace(temporary, path)
+    return path
+
+
+def split_sms(text: str, total: int, ref: str) -> list[tuple[str, SmsPart | None]]:
+    """Cắt một tin dài thành ``total`` phần như máy điện thoại."""
+    if total <= 1:
+        return [(text, None)]
+    size = -(-len(text) // total)
+    if size * (total - 1) >= len(text):
+        raise ValueError(f"tin quá ngắn để cắt thành {total} phần")
+    return [(text[i * size : (i + 1) * size], SmsPart(ref, i + 1, total)) for i in range(total)]

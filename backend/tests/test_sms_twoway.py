@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
+from collections.abc import Iterator
 from datetime import timedelta
 
 import pytest
@@ -11,10 +14,11 @@ from cuunan.comms.templates import CATALOGUE, render, sms_text
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import Channel
 from cuunan.domain.models import RawMessage
+from cuunan.intake.channels import sms_sim
 from cuunan.intake.channels.base import ChannelGateway
-from cuunan.intake.channels.fake_sms import FakeSmsGateway
+from cuunan.intake.channels.fake_sms import SMS_FOLDER, FakeSmsGateway, drop_sms, split_sms, spool_paths
 from cuunan.intake.channels.poller import ChannelPoller, MemoryCursorStore
-from cuunan.intake.channels.runtime import ChannelRuntime
+from cuunan.intake.channels.runtime import ChannelRuntime, build_channels
 from cuunan.intake.channels.sms import SmsAdapter, SmsPart
 from cuunan.service import CommandCenter
 
@@ -233,6 +237,10 @@ def test_redelivered_parts_do_not_make_a_second_message(line):
     for _ in range(3):
         for number, text in enumerate([HELP + ", ", "goi giup toi"], start=1):
             line.gateway.receive(PHONE, text, sms_id=f"p{number}", part=SmsPart("7", number, 2))
+    line.run(2)
+    line.gateway.receive(
+        PHONE, "goi giup toi", sms_id="p2", part=SmsPart("7", 2, 2)
+    )  # giao lại đúng một phần
     line.run(130)
     assert len(line.messages()) == 1
 
@@ -295,3 +303,93 @@ def test_a_channel_that_already_waited_is_polled_again_at_once(center, monkeypat
         max_rounds=3
     )
     assert slept == []
+
+
+# --- T050: máy chủ đang chạy và lệnh sms_sim
+@pytest.fixture
+def server(settings, monkeypatch) -> Iterator[CommandCenter]:
+    """Luồng kênh và luồng xử lý tin như lúc máy chủ chạy, đồng hồ thật."""
+    config = settings.model_copy(update={"sms_channel": "auto"})
+    monkeypatch.setattr(sms_sim, "get_settings", lambda: config)
+    center = CommandCenter(config, use_configured_client=False)
+    runtime = build_channels(center)
+    assert runtime is not None
+    stop = threading.Event()
+
+    def work() -> None:
+        while not stop.wait(0.05):
+            center.run_once()
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    runtime.start()
+    yield center
+    stop.set()
+    worker.join(5)
+    runtime.stop()
+
+
+def test_the_command_talks_to_a_running_server(server, capsys):
+    assert sms_sim.main([HELP, "--from", PHONE, "--parts", "2", "--times", "3", "--wait", "30"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert all(line.startswith("[mô phỏng]") for line in out)
+    assert sum(ACK in line for line in out) == 1
+    assert [m.text for m in server.store.messages.values()] == [HELP]
+    assert all(r.simulated for r in server.outbound.items())
+
+
+def test_the_server_skips_a_file_that_is_not_synthetic(server, caplog):
+    folder = server.settings.state_dir / SMS_FOLDER
+    incoming, _ = spool_paths(folder)
+    incoming.mkdir(parents=True, exist_ok=True)
+    (incoming / "0-that.json").write_text(
+        json.dumps({"sms_id": "1", "from": "0912345678", "text": HELP}), encoding="utf-8"
+    )
+    (incoming / "1-hong.json").write_text("{", encoding="utf-8")
+    drop_sms(folder, PHONE, HELP, sms_id="2")
+    until = time.monotonic() + 20
+    while not server.store.messages and time.monotonic() < until:
+        time.sleep(0.05)
+    assert [m.text for m in server.store.messages.values()] == [HELP]
+    assert list(incoming.iterdir()) == []
+    assert "0912345678" not in caplog.text
+
+
+def test_the_command_refuses_real_data_and_a_switched_off_gateway(settings, monkeypatch, capsys):
+    for update in ({"data_synthetic": False}, {"sms_channel": "none"}):
+        config = settings.model_copy(update={"sms_channel": "auto", **update})
+        monkeypatch.setattr(sms_sim, "get_settings", lambda config=config: config)
+        assert sms_sim.main([HELP]) == 2
+    monkeypatch.setattr(sms_sim, "get_settings", lambda: settings.model_copy(update={"sms_channel": "auto"}))
+    assert sms_sim.main([HELP, "--from", "0912345678"]) == 2
+    assert "0912345678" not in capsys.readouterr().err
+    assert not (settings.state_dir / SMS_FOLDER).exists()
+
+
+def test_a_message_nobody_read_is_taken_back(settings, monkeypatch, capsys):
+    monkeypatch.setattr(sms_sim, "get_settings", lambda: settings.model_copy(update={"sms_channel": "auto"}))
+    assert sms_sim.main([HELP, "--wait", "0.3"]) == 1
+    assert "máy chủ đã chạy chưa" in capsys.readouterr().err
+    incoming, _ = spool_paths(settings.state_dir / SMS_FOLDER)
+    assert list(incoming.iterdir()) == []
+
+
+def test_the_demo_script_shows_both_directions(settings, monkeypatch, capsys):
+    from cuunan.config import REPO_ROOT
+
+    monkeypatch.setattr(
+        sms_sim, "get_settings", lambda: settings.model_copy(update={"data_dir": REPO_ROOT / "data"})
+    )
+    assert sms_sim.main(["--demo"]) == 0
+    out = capsys.readouterr().out
+    assert all(line.startswith("[mô phỏng]") for line in out.splitlines())
+    assert "2 sự vụ, 2 tin gốc, 1 câu trả lời ngắn, 4/4 SMS đã gửi" in out
+    assert not (settings.state_dir / SMS_FOLDER).exists()  # bàn trực riêng, không đụng phiên đang chạy
+
+
+def test_a_long_text_is_cut_and_joined_back():
+    pieces = split_sms(HELP, 3, "7")
+    assert "".join(text for text, _ in pieces) == HELP
+    assert [part.number for _, part in pieces if part is not None] == [1, 2, 3]
+    with pytest.raises(ValueError, match="quá ngắn"):
+        split_sms("ab", 3, "7")

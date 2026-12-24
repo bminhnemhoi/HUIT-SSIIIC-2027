@@ -142,6 +142,8 @@ def settings(data_dir: Path, tmp_path: Path) -> Settings:
         goong_api_key=None,
         # F05: khóa HMAC tổng hợp của mã liên lạc, để kiểm thử chuyển sang ONLINE (bắt buộc có khóa) vẫn dựng được
         contact_key=SecretStr("khoa-lien-lac-kiem-thu"),
+        # F30: cổng SMS giả lập của máy chủ chạy hai luồng nền; test_sms_twoway.py và test_channel_runtime.py tự bật
+        sms_channel="none",
         geo_cache_path=None,
         routing_provider="haversine",
     )
