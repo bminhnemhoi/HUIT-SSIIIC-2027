@@ -35,7 +35,7 @@ from cuunan.intake.models import IntakeReceipt
 from cuunan.nlp.normalize import LANDLINE, PHONE, PiiVault, redact_phones, to_nfc_clean
 from cuunan.nlp.own_words import own_words
 from cuunan.nlp.spoken_numbers import digits_from_speech
-from cuunan.store.audio import AUDIO_KEEP, AUDIO_MIMES, AUDIO_REF, AudioPurgedError
+from cuunan.store.audio import AUDIO_KEEP, AUDIO_MIMES, AUDIO_REF, AudioNotFoundError, AudioPurgedError
 
 if TYPE_CHECKING:
     from cuunan.extraction.service import ExtractionOutcome
@@ -218,10 +218,18 @@ class VoiceService:
             if msg is not None and not refs and _LOST in msg.text:
                 self._unheard[msg_id] = "khong_co_am_thanh"
             known = c.store.transcripts.get(msg_id)
-            if not refs or (known is not None and not known.placeholder):
+            if known is not None and not known.placeholder:
+                if len(refs) > 1:  # vẫn chưa ai nghe các tin thoại sau tin đầu
+                    self._unheard[msg_id] = "khong_nghe_ra"
+                return
+            if not refs:
                 return
             boot, recogniser = c.store.boot_id, c.asr
-            sha256 = c.audio.sha256(refs[0])
+            try:
+                sha256 = c.audio.sha256(refs[0])
+            except AudioNotFoundError:  # tệp mất trên đĩa: không còn gì để nghe, phải gọi lại
+                self._unheard[msg_id] = "khong_co_am_thanh"
+                return
             try:
                 audio = c.audio.get(refs[0])
             except AudioPurgedError:
@@ -404,7 +412,10 @@ class VoiceService:
             self._c.check_role(LISTEN_OP, actor, self._c.store.msg_to_incident.get(msg_id))
             if index >= len(refs):
                 raise _not_found(f"{msg_id}: không có tin thoại thứ {index + 1}")
-            return self._c.audio.get(refs[index]), self._c.audio.mime(refs[index])
+            try:
+                return self._c.audio.get(refs[index]), self._c.audio.mime(refs[index])
+            except AudioNotFoundError:
+                raise _not_found(f"{msg_id}: tệp tin thoại không còn trong kho") from None
 
     def _keep_until(self) -> dict[str, datetime | None]:
         """Khóa âm thanh → lúc hết hạn lưu; ``None`` khi còn sự vụ mở dùng nó. Một bản ghi âm gửi hai lần chỉ có một khóa,
@@ -453,7 +464,7 @@ class VoiceService:
                 raise ValueError("Lý do khác thì phải ghi rõ")
             gone = [self._c.audio.sha256(r)[:16] for r in refs if self._c.audio.purge(r)]
             for ref in refs:  # bộ đệm phiên âm có chữ chưa che của đúng âm thanh này
-                self._c.asr.forget(self._c.audio.sha256(ref))
+                self._c.asr.forget(ref.removeprefix(AUDIO_REF))
             if not gone:
                 return False
             self._c.ledger.append(

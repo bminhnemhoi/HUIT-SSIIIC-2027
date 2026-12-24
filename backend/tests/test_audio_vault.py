@@ -70,3 +70,34 @@ def test_repr_never_shows_audio_bytes():
     vault = AudioVault()
     vault.put(b"SECRET-VOICE", "audio/wav", NOW + timedelta(days=1))
     assert "SECRET-VOICE" not in repr(vault)
+
+
+def test_full_disk_keeps_audio_in_memory_and_writes_it_later(tmp_path, monkeypatch, caplog):
+    """Đĩa đầy: âm thanh vẫn nghe được trong lần chạy này, và được ghi ra ở lần cất sau khi đĩa có chỗ."""
+    vault, later = AudioVault(tmp_path), NOW + timedelta(days=30)
+    with monkeypatch.context() as full:
+        full.setattr("cuunan.store.audio.os.replace", _no_space)
+        ref = vault.put(b"am thanh 1", "audio/wav", later)
+    assert vault.get(ref) == b"am thanh 1"
+    assert "OSError" in caplog.text
+    with pytest.raises(AudioNotFoundError):
+        AudioVault(tmp_path).get(ref)
+    vault.put(b"am thanh 2", "audio/wav", later)
+    assert AudioVault(tmp_path).get(ref) == b"am thanh 1"
+
+
+def _no_space(*_: object) -> None:
+    raise OSError(28, "No space left on device")
+
+
+@pytest.mark.parametrize("wipe", [False, True])
+def test_audio_files_without_a_record_do_not_stay_on_disk(tmp_path, wipe):
+    """Tiến trình tắt giữa lúc cất: tệp chưa có tệp mô tả không thuộc tin nào, để lại thì không ai xóa theo hạn lưu."""
+    ref = AudioVault(tmp_path).put(b"giu lai", "audio/wav", NOW + timedelta(days=30))
+    for name in ("0123456789abcdef.audio", "0123456789abcdef.audio.part", "0123456789abcdef.json.part"):
+        (tmp_path / name).write_bytes(b"am thanh do dang")
+    vault = AudioVault(tmp_path, wipe=wipe)
+    left = {p.name for p in tmp_path.iterdir()}
+    kept = ref.removeprefix("pii://audio/")
+    assert left == (set() if wipe else {f"{kept}.audio", f"{kept}.json"})
+    assert len(vault) == (0 if wipe else 1)

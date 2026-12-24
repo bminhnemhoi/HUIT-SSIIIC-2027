@@ -525,7 +525,7 @@ def test_unheard_note_can_be_heard_later(center, operator):
     assert center.needs_review.rows("x") == []
 
 
-def test_only_the_first_of_several_voice_notes_is_heard(center):
+def test_only_the_first_of_several_voice_notes_is_heard(center, operator):
     use_fake(center, {tone(6): said(HELP_VOICE), tone(7): said("còn một nhà nữa")})
     refs = [center.audio.put(tone(n), "audio/wav", center.now() + timedelta(days=30)) for n in (6, 7)]
     msg_id = center.accept(
@@ -535,6 +535,9 @@ def test_only_the_first_of_several_voice_notes_is_heard(center):
     assert center.store.messages[msg_id].text == HELP_VOICE
     (item,) = center.needs_review.rows("x")
     assert item["reason"] == "khong_nghe_ra"
+    center.needs_review.rerun(item["item_id"], operator)
+    (again,) = center.needs_review.rows("x")
+    assert again["reason"] == "khong_nghe_ra", "chạy lại không làm mất tin thoại thứ hai mà chưa ai nghe"
 
 
 def test_low_asr_confidence_keeps_life_rule_and_p1(settings, clock):

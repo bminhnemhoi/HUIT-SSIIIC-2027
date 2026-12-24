@@ -8,7 +8,7 @@ import pytest
 
 from cuunan.api import routes_voice
 from cuunan.domain.enums import Channel
-from cuunan.store.audio import AUDIO_KEEP
+from cuunan.store.audio import AUDIO_KEEP, AudioVault
 from tests.asr_tools import HELP_VOICE, entries, said, tone, use_fake
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC, client
 
@@ -213,3 +213,29 @@ def test_retried_upload_is_one_message(client, center):
     assert second["ticket_code"] == first["ticket_code"]
     assert (second["transcript_status"], second["new"]) == ("xong", [])
     assert engine.calls == 1
+
+
+def test_full_disk_never_loses_a_voice_note(client, center, monkeypatch, tmp_path):
+    """Đĩa đầy: người gửi vẫn có mã phiếu, bàn trực vẫn thấy tin và nghe được âm thanh."""
+    center.audio = AudioVault(tmp_path / "audio")
+
+    def full(*_: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr("cuunan.store.audio.os.replace", full)
+    got = upload(client, tone(7))
+    assert client.get(f"/api/messages/{got['new'][0]}/audio", headers=TRUC).content == tone(7)
+    assert len(client.get("/api/needs-review", headers=TRUC).json()) == 1
+
+
+def test_lost_audio_file_is_said_plainly(client, center):
+    """Tệp âm thanh mất trên đĩa (đĩa hỏng, hay chưa kịp ghi thì máy tắt): báo không còn, không phải lỗi máy chủ."""
+    gone = "pii://audio/0123456789abcdef"
+    msg_id = center.accept("[Tin thoại]", Channel.TELEGRAM, audio_refs=[gone]).msg_id
+    settle(center, msg_id)
+    assert client.get(f"/api/messages/{msg_id}/audio", headers=TRUC).status_code == 404
+    (item,) = client.get("/api/needs-review", headers=TRUC).json()
+    assert (item["msg_id"], item["reason"]) == (msg_id, "khong_co_am_thanh")
+    body = {"reason": "rut_dong_y"}
+    r = client.post(f"/api/messages/{msg_id}/audio/purge", json=body, headers=QUAN_TRI)
+    assert (r.status_code, r.json()["purged"]) == (200, False)
