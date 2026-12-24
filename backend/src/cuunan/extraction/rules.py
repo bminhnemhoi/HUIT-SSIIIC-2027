@@ -31,7 +31,7 @@ from cuunan.extraction.needs import read_needs
 from cuunan.extraction.situation import Shelter, general_notice, read_shelter, without_advice
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
-from cuunan.nlp.normalize import normalize_for_match, strip_invisible
+from cuunan.nlp.normalize import folding_each_text_once, normalize_for_match, strip_invisible
 
 _AT_WORD_EDGE = re.compile(r"(?:\(\?<[!=][^()|]*\))*\\b")
 
@@ -47,8 +47,9 @@ def _starts_at_word_edge(pattern: str) -> bool:
 def _rx(*patterns: str) -> re.Pattern[str]:
     """Gộp các mẫu thành một. Mẫu nào cũng bắt đầu ở ranh giới từ thì hỏi ranh giới một lần cho cả nhóm: kết quả như cũ,
     nhưng không thử hàng chục mẫu ở giữa mỗi từ."""
-    body = "|".join(rf"(?:{p})" for p in patterns)
-    return re.compile(rf"\b(?:{body})" if all(map(_starts_at_word_edge, patterns)) else body)
+    if not all(map(_starts_at_word_edge, patterns)):
+        return re.compile("|".join(rf"(?:{p})" for p in patterns))
+    return re.compile(r"\b(?:" + "|".join(rf"(?:{p.removeprefix(chr(92) + 'b')})" for p in patterns) + ")")
 
 
 # Chủ ngữ là NGƯỜI (dạng gấp). "con" theo sau là tên con vật thì là loại từ ("con chó"), không phải con cái.
@@ -598,6 +599,8 @@ _DRIFTED = _rx(
     # "tìm không ra người sửa điện" là tìm thợ
     rf"\btim (khong|hoai khong|mai khong) (ra|thay|duoc) (?!nguoi\b(?! (nha|than))){_PERSON}\b",
 )
+# Mẫu nào của ``_DRIFTED`` và ``_CARRIED_OFF`` cũng cần một trong các từ này: tin không có thì khỏi dò hai bộ mẫu nặng đó
+_DRIFT_WORD = re.compile(r"\b(troi|cuon|keo|hut|day|danh|mat tich|dau|ve|tim)\b")
 _NOT_LOST_THING = re.compile(_LOST_THING)
 _CARRIED_OFF = _rx(
     rf"{_SOMEONE}( (vua|moi|da))* bi cuon\b(?! cuon){_LOST_THING}",
@@ -1085,8 +1088,10 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     if _SWEPT_PERSON.search(t_hz):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if (
-        _DRIFTED.search(people)
-        or (_CARRIED_OFF.search(people) and _FLOWING.search(t_hz))
+        (
+            _DRIFT_WORD.search(people)
+            and (_DRIFTED.search(people) or (_FLOWING.search(t_hz) and _CARRIED_OFF.search(people)))
+        )
         or _WENT_OUT.search(t_hz.replace(" xuong", " ghe") if "xuồng" in orig else t_hz)
         or _named_person_swept(orig, t_hz)
         or (
@@ -1370,6 +1375,7 @@ def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
         f.partly_safe = len(signals) < 2 or not same_case_done
 
 
+@folding_each_text_once()
 def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))

@@ -45,6 +45,8 @@ _DRILL = re.compile(
 _REAL = re.compile(
     r"(?<!có )(?<!phải )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
 )
+# Mọi mẫu của ``_OVER`` và ``_DONE_TOPIC`` đều cần một trong các từ này: câu không có thì khỏi gấp từng từ (bước chậm nhất)
+_MAYBE_OVER = re.compile(r"\b(la|xong|giai quyet|cuu|xu ly|ket thuc)\b")
 # "Ai cần di dời người già thì nhắn vị trí cho nhóm": lời mời của người đi giúp, không phải ca của người gửi
 _OFFER = re.compile(
     r"\b(ai|nha nao|ho nao|nguoi nao|ba con nao|ba con|nha ai)( \w+){0,2} (can|muon|co nhu cau|gap kho)( \w+){0,14}"
@@ -72,7 +74,10 @@ def _without_old_story(raw: str) -> str:
 
     "bài 6 người trên mái là chuyện hôm 27" mất cả đoạn; "nhà em 5 người trên mái bài hôm qua xong rồi" (gõ liền không dấu câu)
     chỉ mất bốn chữ cuối."""
-    if _STILL.search(normalize_for_match(raw)) or _REAL.search(raw):
+    folded = normalize_for_match(raw)
+    if not _MAYBE_OVER.search(folded) and not _OLD.search(raw):
+        return raw
+    if _STILL.search(folded) or _REAL.search(raw):
         return raw
     words, t, at = _fold_by_word(raw)
     topics = [at[m.start()] for m in _TOPIC.finditer(t)]

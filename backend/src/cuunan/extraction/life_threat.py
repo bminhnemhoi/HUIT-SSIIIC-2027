@@ -135,7 +135,15 @@ _NOBODY_DIED = re.compile(
 _THREAT = re.compile(rf"\b({_GRAVE}|{_DYING})\b")
 
 
+# Mẫu nào nói về sống chết trong file này cũng cần một trong các chữ này: câu không có thì khỏi dò
+_LIFE_WORD = re.compile(
+    r"mang|menh|chet|nguy|thap tu|tat tho|song|qua|cam cu|tru|xong|danger|threaten|fighting|critical|dying|die"
+)
+
+
 def _read(sentence: str, whole: str, raw: str) -> LifeThreat:
+    if not _LIFE_WORD.search(sentence):
+        return LifeThreat.KHONG
     s = _FIGURE.sub(" qqq ", _NOBODY_DIED.sub(" qqq ", _NEGATED.sub(" qqq ", sentence)))
     hardship = _HARDSHIP.search(s)
     s = _HARDSHIP.sub(" qqq ", s)
@@ -184,15 +192,20 @@ def _read(sentence: str, whole: str, raw: str) -> LifeThreat:
 _NEIGHBOURLY = re.compile(r"\bba con\b(?! (em|toi|tui|minh)\b)")
 
 
+# Dấu phẩy đổi thành một từ không ai gõ, gấp cả câu một lần rồi đổi lại: nhanh hơn nhiều so với gấp từng vế
+_COMMA = "qzcommazq"
+_COMMAS = re.compile(rf"\b{_COMMA}(?: {_COMMA})*\b")
+
+
+def _fold_keeping_commas(sentence: str) -> str:
+    parts = [p for p in sentence.split(",") if p.strip()]
+    return _COMMAS.sub(",", normalize_for_match(f" {_COMMA} ".join(parts)))
+
+
 def life_threat(orig: str) -> LifeThreat:
     """``orig``: bản NFC chữ thường của tin. Câu nặng nhất thắng: một người đã qua nguy hiểm không che người khác."""
     sentences = [
-        (
-            _NEIGHBOURLY.sub(
-                "moi nguoi", " , ".join(normalize_for_match(p) for p in s.split(",") if p.strip())
-            ),
-            s,
-        )
+        (_NEIGHBOURLY.sub("moi nguoi", _fold_keeping_commas(s)), s)
         for s in _SENTENCE.split(orig)
         if s.strip()
     ]

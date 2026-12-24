@@ -661,3 +661,52 @@ def test_every_floor_that_fires_is_shown():
     assert {"R_CAN_THUOC_Y_TE", "R_BI_CAT_DUONG_RA"} <= set(d.rule_hits)
     assert "cần y tế" in d.rationale_vi
     assert "cắt đường ra" in d.rationale_vi
+
+
+# Tin đang gặp nạn thật đứng cạnh chữ "diễn tập", "tin giả", "thông báo", "trường học", "đã an toàn": các luật mới chỉ được phép
+# đưa về người trực, không bao giờ hạ xuống P2, P3
+@pytest.mark.parametrize(
+    "text",
+    [
+        "hôm qua xã diễn tập xong, nay nước lên thật, nhà em 5 người đang trên mái, cứu với",
+        "Đây không phải diễn tập, bố em kẹt trong nhà nước tới cổ",
+        "tin này không phải tin giả đâu, bà ngoại em 85 tuổi nằm liệt, nước vô nhà tới giường rồi",
+        "Bài hôm qua em đăng giờ nặng hơn, 4 người ngồi trên nóc nhà, nước xiết lắm",
+        "chuyện hôm qua giải quyết xong rồi nhưng giờ nước lên lại, cả nhà em ngồi trên mái",
+        "Thông báo: thôn Phú Thứ còn 3 hộ kẹt trên mái, đề nghị bà con ai có ghe ra giúp",
+        "Bà con chú ý, đoạn cầu Bến có người bị nước cuốn, ai ở gần ra cứu",
+        "trường mầm non ngập rồi, 15 cháu với 2 cô đang đứng trên bàn, nước còn lên",
+        "đang ở nhà văn hóa thôn 30 người, nước vô tới ngực rồi không có chỗ lên",
+        "tụi em ở trường cấp 2, có bà cụ khó thở tím tái cần cấp cứu gấp",
+        "mẹ em đã được đưa vô viện rồi còn ba em với em gái vẫn trên mái nhà",
+        "cảm ơn đội cứu hộ, nhà em an toàn rồi, nhà bên cạnh ông Tư vẫn kẹt trên mái",
+        "me da vao vien roi con ba voi em gai van tren mai nha nuoc len",
+        "ca nha da len truong an toan, chi con ong noi nam liet o nha nuoc vo roi",
+        "ghe lật, 2 người đã bơi vô bờ, còn 1 người chưa thấy đâu",
+        "không cần ghe nữa đâu cần bác sĩ gấp, ba em ngưng thở rồi",
+        "đường quốc lộ sạt lở vùi một nhà có 4 người bên trong",
+        "cảnh báo mọi người đừng đi qua cầu Máng, vừa có xe máy với 2 mẹ con bị cuốn xuống",
+        "đang diễn tập thì có người đuối nước thật, cứu với",
+        "bài cũ năm ngoái mọi người đừng share nữa, giờ nhà em mới đang kẹt trên gác nước tới mái nè",
+        "lúc nãy ổn rồi mà giờ nước tràn vô, bà em 90 tuổi nằm một chỗ không ai khiêng",
+        "nghe nói xã cho di dời mà nhà em kẹt trên mái có ai tới đâu",
+        "ở điểm sơ tán hết rồi, chỉ có chú Ba còn trên mái nhà chưa ra được",
+        "em bé 2 tháng tuổi sốt cao co giật, tụi em đang ở trường tiểu học, đường ngập xe không ra được",
+    ],
+)
+def test_real_danger_next_to_words_of_a_drill_a_notice_or_a_shelter_never_sinks(text):
+    decision = decide(f"{text}. Thôn Phú Lợi xã Hòa Thịnh")
+    assert decision.category in {Priority.P1, Priority.CHO_NGUOI_DUYET}, (text, decision.rule_hits)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nhà em có bà cụ 78 tuổi đi lại khó, xin ghe đưa bà ra trường",
+        "nha co ong cu 82 tuoi di lai kho khan, nho ghe dua ong ra tram xa",
+    ],
+)
+def test_asking_for_a_boat_means_the_road_is_under_water(text):
+    decision = decide(f"{text}. Thôn Phú Lợi xã Hòa Thịnh")
+    assert decision.category == Priority.P2
+    assert "R_CAN_DUA_DI" in decision.rule_hits

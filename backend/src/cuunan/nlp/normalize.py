@@ -13,8 +13,10 @@ import re
 import secrets
 import threading
 import unicodedata
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 
@@ -241,12 +243,39 @@ def fold_words(text: str) -> str:
     return " ".join(_NON_WORD.sub(" ", fold(text)).split())
 
 
+# Một lần đọc tin gấp đi gấp lại cùng một đoạn hơn mười lần. Bộ nhớ này chỉ sống trong một lần đọc rồi bỏ: không giữ nội dung
+# tin của dân trong tiến trình.
+_FOLDED: ContextVar[dict[str, str] | None] = ContextVar("folded_texts", default=None)
+
+
+@contextmanager
+def folding_each_text_once() -> Iterator[None]:
+    """Trong khối ``with``, ``normalize_for_match`` gấp mỗi đoạn văn bản đúng một lần. Lồng nhau thì dùng chung khối ngoài."""
+    if _FOLDED.get() is not None:
+        yield
+        return
+    token = _FOLDED.set({})
+    try:
+        yield
+    finally:
+        _FOLDED.reset(token)
+
+
 def normalize_for_match(text: str) -> str:
     """Dạng so khớp cho bộ quy tắc: gấp → số và đơn vị → bỏ dấu câu (giữ số thập phân) → giải teencode → số bằng chữ.
 
     Bước số chạy trước teencode. Lỗi bất ngờ ở các bước mới rơi về đường cũ (gấp + giải teencode) và chỉ ghi cảnh báo
     loại lỗi, không ghi văn bản tin (FR-005).
     """
+    known = _FOLDED.get()
+    if known is None:
+        return _fold_for_match(text)
+    if text not in known:
+        known[text] = _fold_for_match(text)
+    return known[text]
+
+
+def _fold_for_match(text: str) -> str:
     folded = fold(text)
     try:
         return _number_words(expand_teencode(_numbers_and_units(folded)))

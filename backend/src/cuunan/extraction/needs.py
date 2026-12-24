@@ -83,7 +83,10 @@ _DESPAIR = re.compile(
     r"|\bnghĩ\s+quẩn\b|\bkhong (?:con )?(?:muon|thiet) song\b|\bsong (?:chi|lam (?:chi|gi)) (?:nua|cho|them)\b|\bnghi quan\b"
 )
 
-_WATER = re.compile(r"\b(nuoc|ngap|lu|lut|xa lu)\b")
+# "Xin ghe đưa bà ra trường": phải đi bằng ghe thì đường đã ngập, dù tin không nói tới nước
+_WATER = re.compile(
+    r"\b(nuoc|ngap|lu|lut|xa lu)\b|\b(xin|can|nho|co|kiem|cho|goi)( \w+){0,3} (ghe|thuyen|ca ?no|xuong (may|ba la|cuu ho|cuu nan))\b"
+)
 _CUT_WAY = re.compile(r"\b(nuoc|ngap|lu|lut|sat|lo|dut|cat|water|flood)\b")
 # Người khó tự đi mà bộ từ vựng nhóm dễ tổn thương không có; giữ ở đây để không đổi luật tính mạng
 _HARD_TO_MOVE = re.compile(
