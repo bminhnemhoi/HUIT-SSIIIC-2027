@@ -5086,8 +5086,9 @@ class CommandCenter:
             )
         return self.routing.prefetch(req, blocked_reason=blocked) if req is not None else None
 
-    def _routable(self, inc: Incident) -> bool:
-        """POL-010 (F18 T035): đã qua bước kiểm chứng là đã có điểm tin cậy (quyết định xếp mức) và sổ bằng chứng."""
+    def _routable(self, inc: Incident, *, record: bool = True) -> bool:
+        """POL-010 (F18 T035): đã qua bước kiểm chứng là đã có điểm tin cậy (quyết định xếp mức) và sổ bằng chứng.
+        ``record=False``: không ghi lần chặn vào nhật ký (lần chụp để giải trước; lúc lưu sẽ kiểm lại và ghi)."""
         return self.policy.check(
             ProposedAction(
                 action="GIAO_NHIEM_VU",
@@ -5095,13 +5096,19 @@ class CommandCenter:
                 actor_id="solver",
                 incident_id=inc.incident_id,
                 payload={"stage": "de_xuat", "verified": bool(inc.evidence) and inc.triage is not None},
-            )
+            ),
+            record=record,
         ).allowed
 
     def _proposal_inputs(
-        self, requester: Actor | None, flood: FloodRouting | None, matrix: PrefetchedMatrix | None
+        self,
+        requester: Actor | None,
+        flood: FloodRouting | None,
+        matrix: PrefetchedMatrix | None,
+        *,
+        record: bool = True,
     ) -> ProposalInputs:
-        """Chụp bài toán điều động, dưới khóa kho."""
+        """Chụp bài toán điều động, dưới khóa kho. ``record``: xem ``_routable``."""
         # ESCALATED vẫn được xét: đang chờ cấp trên mà đội xã rảnh thì người chỉ huy được đề xuất ngay.
         # POL-010: chỉ sự vụ đã qua bước kiểm chứng vào bộ giải; sự vụ bị chặn vẫn ở hàng đợi.
         # F26 T022: chỉ sự vụ trong xã của người bấm đề xuất.
@@ -5112,7 +5119,7 @@ class CommandCenter:
                 i.state in {S.TRIAGED, S.ESCALATED}
                 or (i.state == S.REVIEW and i.triage is not None and i.triage.category == Priority.P1)
             )
-            and self._routable(i)
+            and self._routable(i, record=record)
             and self.sees(requester, i.incident_id)
         ]
         return ProposalInputs(
@@ -5136,7 +5143,7 @@ class CommandCenter:
         """Giải trên bản chụp, ngoài khóa kho: tin mới vẫn vào được trong lúc bộ giải chạy (F14 SC-002)."""
         with self.store.lock:
             self.automation.require_running()  # nút dừng: không tốn công giải (F13 AC-F13-21)
-            inputs, now = self._proposal_inputs(requester, flood, matrix), self.now()
+            inputs, now = self._proposal_inputs(requester, flood, matrix, record=False), self.now()
         return inputs, solve(inputs, now)
 
     def step_propose(self, thread: str) -> str:

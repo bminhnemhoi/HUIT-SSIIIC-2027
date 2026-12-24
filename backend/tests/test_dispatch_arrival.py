@@ -162,6 +162,35 @@ def test_every_team_keeps_its_rules_and_no_incident_is_lost(monkeypatch, seed, f
         assert flood is None or (a.team_id, a.incident_id) not in flood.unreachable
 
 
+@pytest.mark.parametrize("fallback", [False, True], ids=["vroom", "du-phong"])
+@pytest.mark.parametrize("seed", range(80))
+def test_no_p2_sits_where_a_waiting_p1_could_go(monkeypatch, seed, fallback):
+    """P1 chưa có đội: bỏ hết P2 của một đội ra thì đội đó vẫn không nhận được P1 này."""
+    if fallback:
+        monkeypatch.setattr(solver, "_solve_vroom", lambda *_: 1 / 0)
+    incs, teams, options = _problem(seed)
+    flood, tier, inc_of = options.get("flood"), _tiers(incs), {i.incident_id: i for i in incs}
+    plan = plan_dispatch(incs, teams, T0, **options)
+    for iid in (i for i in plan.unassigned if tier[i] == "P1"):
+        for team in (t for t in teams if t.status == TeamStatus.SAN_SANG):
+            pair = (team.team_id, iid)
+            if (
+                not solver._within(team, inc_of[iid], options["max_km"])
+                or ("skills" in options and not SKILLS.qualified(team, inc_of[iid]))
+                or (flood is not None and pair in flood.unreachable)
+            ):
+                continue
+            urgent = [
+                a.incident_id
+                for a in plan.assignments
+                if a.team_id == team.team_id and tier[a.incident_id] == "P1"
+            ]
+            assert urgent  # đội đi được cho P1 này mà không chở P1 nào thì phải nhận nó
+            one_stop = plan.solver == "greedy" or (flood is not None and team.mode == TeamMode.DUONG_BO)
+            load = sum(inc_of[i].people_count or 1 for i in [*urgent, iid])
+            assert one_stop or len(urgent) == MAX_TASKS or load > team.capacity
+
+
 # --- cùng đầu vào thì cùng phương án (FR-002)
 @pytest.mark.parametrize("seed", range(8))
 def test_forty_runs_and_any_input_order_give_one_plan(seed):

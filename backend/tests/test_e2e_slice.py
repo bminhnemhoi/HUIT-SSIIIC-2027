@@ -13,6 +13,7 @@ import pytest
 
 from cuunan.config import get_settings
 from cuunan.dispatch.skills import load_skill_table
+from cuunan.dispatch.solver import MAX_TASKS
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.fusion.reasons import ReasonCode
@@ -114,17 +115,27 @@ def test_gd0_slice_no_p1_stuck(three_runs):
         return triage.category if triage else None
 
     # Từ 19/12/2026 bảng kỹ năng đã duyệt: P1 "nước ngập tới mái" chỉ đội có ca nô cứu được. Một đội sơ cấp cứu nhận P2
-    # trong khi P1 đó thiếu đội là đúng; sai khi đội nhận P2 lại đủ kỹ năng cho P1 đang thiếu đội. Kiểm theo kỹ năng thôi
-    # (không xét tầm với, đường ngập), nên chặt hơn bộ giải: không bao giờ bỏ sót một lần P2 chiếm chỗ P1.
+    # trong khi P1 đó thiếu đội là đúng; sai khi bỏ các P2 của đội ra thì đội đó nhận được P1. Kiểm theo kỹ năng, số chỗ và
+    # số điểm (không xét tầm với, đường ngập), nên vẫn chặt hơn bộ giải. Đội đã chở P1 khác mà không còn đủ chỗ cho cả nhà
+    # này thì P2 vừa chỗ trống không lấy mất gì của P1: chỗ hở để người quyết, F14 ``research.md`` quyết định 6.
     skills = load_skill_table(center.settings.data_dir / "reference" / "dispatch_skills.json")
     p1_left = [i for i in plan["unassigned"] if category(i) == Priority.P1]
-    p2_teams = {a["team_id"] for a in plan["assignments"] if category(a["incident_id"]) == Priority.P2}
+    orders = [(a["team_id"], a["incident_id"], category(a["incident_id"])) for a in plan["assignments"]]
+    p2_teams = {team_id for team_id, _, level in orders if level == Priority.P2}
+
+    def people(iid: str) -> int:
+        return center.incident(iid).people_count or 1
 
     def could_serve(team_id: str, iid: str) -> bool:
-        return skills is None or skills.qualified(center.store.teams[team_id], center.incident(iid))
+        team = center.store.teams[team_id]
+        if skills is not None and not skills.qualified(team, center.incident(iid)):
+            return False
+        urgent = [i for t, i, level in orders if t == team_id and level == Priority.P1]
+        room = team.capacity - sum(map(people, urgent))
+        return not urgent or (len(urgent) < MAX_TASKS and people(iid) <= room)
 
     taken = sorted((i, t) for i in p1_left for t in p2_teams if could_serve(t, i))
-    assert taken == [], f"P1 chưa có đội trong khi đội đủ kỹ năng cho nó nhận P2: {taken}"
+    assert taken == [], f"P1 chưa có đội trong khi đội đi được cho nó lại nhận P2: {taken}"
     assert all(
         plan["unassigned_reasons"][i] == "THIEU_DOI" for i in p1_left
     )  # đội đủ kỹ năng đều đã kín việc

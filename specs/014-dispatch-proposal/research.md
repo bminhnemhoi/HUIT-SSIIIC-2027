@@ -279,6 +279,18 @@ tổng hợp, 60 kịch bản, 149 P1 và 225 P2 tính vào số đo):
 
 Bộ kịch bản này đã được xem, nên không dùng làm bộ chưa xem cho lần chỉnh sau.
 
+**24/12/2026, sau lần chạy trên, khi chạy các kiểm thử còn lại.** Bộ giải không đổi; hai điều được sửa hoặc làm rõ:
+
+- *Nhật ký ghi một lần chặn hai lần.* Bài toán nay được chụp hai lần (trước khi giải và lúc lưu), mỗi lần đều hỏi POL-010. Lần chụp
+  trước không ghi nhật ký nữa.
+- *Chỗ hở "P1 đông hơn chỗ còn lại" có thật trong S1.* Một P1 sáu người chưa có đội, trong khi ca nô tám chỗ đang chở hai P1 (bảy
+  người) nhận thêm một P2 một người. Số P1 có đội không đổi so với bộ giải cũ (19 trên 22). Kiểm thử
+  `test_e2e_slice.py::test_gd0_slice_no_p1_stuck` trước đây chỉ xét kỹ năng nên coi ca này là lỗi; bộ giải cũ qua được là do may:
+  trên 600 bài ngẫu nhiên, phép xét đó báo 61 bài với bộ giải cũ và 58 bài với bộ giải mới, còn số bài mà bỏ P2 ra thì P1 đi được là
+  0 ở cả hai. Kiểm thử nay xét thêm số chỗ và số điểm, vẫn đỏ khi giải P2 trước P1. **Việc cho người quyết:** khi còn P1 thiếu
+  đội, có để đội đang chở P1 khác nhận thêm P2 vào chỗ trống không? Để trống thì đội xong sớm hơn cho P1 đang chờ, đổi lại ít P2 được
+  đi hơn.
+
 ## Câu hỏi mở (chỉ đội quyết được; mỗi câu có giả định mặc định)
 
 1. Ai làm lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã. Đã chốt khi tích hợp ngày 10/12: F01 làm thao tác và điểm
