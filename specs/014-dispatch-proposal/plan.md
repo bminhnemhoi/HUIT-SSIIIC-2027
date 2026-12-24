@@ -70,27 +70,27 @@ GĐ1 thêm:
 dao động và không phải số của máy rảnh. Vì vậy mã cũ và mã mới được đo **lần lượt trên từng cảnh, trong cùng một buổi**.
 
 Riêng bộ giải, chạy trong `backend/`: `python ../eval/arrival_compare.py --timing 8`, và
-`--timing 10 --size 60x15`. Mã cũ ở commit b6561bab, mã mới ở commit d243ea9f.
+`--timing 10 --size 60x15`. Mã cũ ở commit b6561bab, mã mới ở commit e518028b.
 
 | Cỡ | Số cảnh | Mã cũ: trung vị | Mã cũ: lâu nhất | Mã mới: trung vị | Mã mới: lâu nhất |
 |---|---|---|---|---|---|
-| 200 sự vụ, 50 đội | 8 | 11,48 s | 14,54 s | 1,81 s | 2,13 s |
-| 60 sự vụ, 15 đội | 10 | 0,70 s | 0,82 s | 0,90 s | 1,21 s |
+| 200 sự vụ, 50 đội | 8 | 15,24 s | 23,58 s | 2,65 s | 4,11 s |
+| 60 sự vụ, 15 đội | 10 | 0,78 s | 1,06 s | 1,18 s | 1,59 s |
 
 Cả lệnh "Đề xuất phương án" ở 200 sự vụ, 50 đội, chỉ mã mới: `CUUNAN_PERF_RUNS=5 pytest -s tests/test_dispatch_perf.py`.
 
 | Đo gì | Số cảnh | Trung vị | Lâu nhất | Quá 10 giây |
 |---|---|---|---|---|
-| Cả lệnh đề xuất | 5 | 2,70 s | 2,94 s | 0/5 |
-| Như trên, có 5 P1 chờ người xem lại | 5 | 3,70 s | 3,75 s | 0/5 |
+| Cả lệnh đề xuất | 5 | 4,15 s | 5,77 s | 0/5 |
+| Như trên, có 5 P1 chờ người xem lại | 5 | 4,64 s | 5,60 s | 0/5 |
 
 - Lần đo trước, cũng ngày 24/12 với mã ở commit `0ca3fd60`: cả lệnh đề xuất trung vị 11,03 s, lâu nhất 19,40 s; có 5 P1 chờ người
   xem lại là 22,59 s và 25,96 s. Hai lần đo khác buổi nên chỉ để tham khảo, không trừ thẳng cho nhau.
-- **Ở 60 sự vụ, 15 đội, mục tiêu dưới 1 giây [Mục tiêu] đạt ở trung vị, không đạt ở cảnh lâu nhất** của lượt đo trên, khi máy đang
-  dùng hết CPU cho việc khác. Lượt đo ngay trước đó, cùng mã: trung vị 0,69 s, lâu nhất 0,86 s. Bản ở commit cdeb59f9 nhanh hơn
-  (0,15 s và 0,19 s) nhưng tìm ít hơn và để sót P1 (research.md, quyết định 6, nhật ký phần rà độc lập).
+- **Ở 60 sự vụ, 15 đội chưa đạt mục tiêu dưới 1 giây [Mục tiêu]** ở lượt đo trên, khi máy đang dùng hết CPU cho việc khác (mã cũ
+  cũng chậm hơn các lượt trước). Bản ở commit cdeb59f9 nhanh hơn (0,15 s và 0,19 s) nhưng tìm ít hơn và để sót P1 (research.md,
+  quyết định 6, nhật ký phần rà độc lập).
 - **Ca xấu nhất.** Mười sáu bài 200 sự vụ, 50 đội cố ý làm khó (mọi đội tới được mọi sự vụ, U và quãng đường bằng nhau, mọi điểm trùng
-  nhau, không có số người, đội một chỗ, đội rất rộng chỗ): lâu nhất 3,89 s (200 P1 cùng U, ít điểm khác nhau, không có số người).
+  nhau, không có số người, đội một chỗ, đội rất rộng chỗ): lâu nhất 5,36 s (200 P1 cùng U, ít điểm khác nhau, không có số người).
 - Bản ở commit cdeb59f9 không có trần: cũng những bài đó mất 9,6 tới 45,5 s, giữ tới 2,1 triệu nhóm trong bộ nhớ. Trần 5.000 bước
   không có tác dụng vì mỗi bước tính quá nhiều nhóm. Một cảnh 8,89 s từng ghi là chưa rõ nguyên nhân nhiều khả năng do VROOM ở mức
   1: riêng nó mất tới 5,8 s trên bài đông, 12,9 s khi máy bận. Ở mức 0 là tối đa 1,0 s.

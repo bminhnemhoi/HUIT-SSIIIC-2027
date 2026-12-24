@@ -432,7 +432,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
   bằng số P1 tối đa giao được khi chỉ xét riêng các P1; 0 ca P2 chiếm chỗ P1 [Mục tiêu].
 - **SC-002**: Phương án cho 10 sự vụ và 4 đội ra trong ≤ 10 giây; cho 200 sự vụ và 50 đội ra trong ≤ 10 giây ở
   GĐ1 [Mục tiêu]. Đo ngày 24/12/2026 trên máy phát triển, 200 sự vụ, 50 đội, 5 cảnh tổng hợp: cả lệnh đề xuất mất trung vị
-  2,70 giây, lâu nhất 2,94 giây; khi có P1 chờ người xem lại là 3,70 và 3,75 giây [Đã đo: `plan.md` mục "Số đo thời gian
+  4,15 giây, lâu nhất 5,77 giây; khi có P1 chờ người xem lại là 4,64 và 5,60 giây [Đã đo: `plan.md` mục "Số đo thời gian
   giải"]. Chưa đo trên laptop demo.
 - **SC-003**: 0 lệnh giao đội được thực thi khi chưa có người vai trò `chi_huy` duyệt, qua toàn bộ kiểm thử và
   một lần phát lại kịch bản S1 có đề xuất [Mục tiêu].
