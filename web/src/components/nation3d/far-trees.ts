@@ -15,8 +15,20 @@ const FLOOR = 0.02;
 /** Quá mức này (m) một cây chỉ còn vài điểm ảnh, ảnh vệ tinh đã cho thấy rừng: thưa nhanh hơn, rồi tan hẳn vào ảnh. */
 const SPARSE_M = 3000;
 const MELT_M = [8000, 13000] as const;
-/** Mỗi lượt tính không giữ luồng chính lâu hơn mức này (ms), để kéo bản đồ không khựng. */
-const SLICE_MS = 4;
+/** Mỗi khung hình, mọi ô đang trồng cây chung nhau một suất (ms): đang kéo bản đồ thì nhỏ để không khựng, đứng yên thì lớn cho mau xong. */
+const SLICE_MS = { moving: 1, still: 12 };
+let until = 0;
+let turn: Promise<void> | null = null;
+const nextTurn = (ms: number) =>
+  (turn ??= new Promise((ok) =>
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        turn = null;
+        until = performance.now() + ms;
+        ok();
+      }),
+    ),
+  ));
 
 const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`shader đổi, không còn đoạn: ${from.slice(0, 40)}`);
@@ -67,16 +79,14 @@ const CARD = new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0,
 export type Grove = { geometry: InstancedBufferGeometry; n: number; share: number };
 
 /** Dựng cây của ô z14 (x, y) từ ảnh bề mặt. `side`: cạnh ô (m); `z`: độ cao tại vị trí 0–1 trong ô. */
-export async function plantTile(x: number, y: number, surf: ArrayLike<number>, side: number, lat: number, z: (fx: number, fy: number) => number, alive: () => boolean): Promise<Grove | null> {
+export async function plantTile(x: number, y: number, surf: ArrayLike<number>, side: number, lat: number, z: (fx: number, fy: number) => number, alive: () => boolean, moving: () => boolean): Promise<Grove | null> {
   const area = (side / 256) ** 2;
   const counts = new Float32Array(65536);
   let total = 0;
-  let begun = performance.now();
   const breathe = async () => {
-    if (performance.now() - begun < SLICE_MS) return;
-    await new Promise((r) => setTimeout(r));
-    begun = performance.now();
+    while (alive() && performance.now() >= until) await nextTurn(moving() ? SLICE_MS.moving : SLICE_MS.still);
   };
+  await breathe();
   for (let r = 0; r < 256; r++) {
     for (let c = 0; c < 256; c++) {
       const s = surfaceAt(surf, c, r);

@@ -48,7 +48,7 @@ import { HALF_WIDTH, resample, roadSteps, roomBeside } from "@/components/provin
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
-import { FRESH_NEAR_GLSL, PATCH_LENGTH, freshPath, patchCorner, patchTone, toneGrid, toneSpot, type ToneGrid } from "./fresh-water";
+import { FRESH_NEAR_GLSL, PATCH_LENGTH, fillFresh, freshPath, patchCorner, patchTone, toneGrid, toneSpot, type ToneGrid } from "./fresh-water";
 import { LEAF_FAR_GLSL, LEAF_TINT, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
 import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
@@ -140,7 +140,7 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
     vec3 sky = mix(vec3(0.86, 0.87, 0.85), vec3(0.42, 0.57, 0.74), clamp(r.z * 1.2, 0.0, 1.0));
     vec3 deep = mix(vec3(L) * vec3(0.92, 1.0, 0.98), ph, 0.75) * 0.82 + vec3(0.02, 0.035, 0.04);
     // Sông, hồ lớn lấy màu nước của vùng như ô nước phủ địa hình; ảnh chụp chỉ còn góp sáng tối nhẹ.
-    if (uFreshAt.z > 0.0) deep = mix(deep, mix(freshTone(freshNear(vWorld.xy), vnoise(q / 620.0), vnoise(q / 90.0)), ph, 0.1), land.a);
+    if (uFreshAt.z > 0.0) deep = mix(deep, mix(freshTone(mix(freshNear(vWorld.xy, 0), freshNear(vWorld.xy, 1), lakeShare(land.a)), vnoise(q / 620.0), vnoise(q / 90.0)), ph, 0.1), freshCover(land.a));
     // Nước lũ đục phù sa, còn lờ mờ thấy bờ ruộng, sân bên dưới.
     deep = mix(deep, vec3(0.375, 0.290, 0.178) * (0.82 + 0.3 * vnoise(q / 140.0)) + (vec3(L) - 0.25) * 0.16, flood * 0.92);
     vec3 water = mix(deep * (0.72 + 0.28 * shade(vWorld + vec3(0.0, 0.0, 0.2))), sky, fres);
@@ -393,7 +393,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     if (!path) return { wet, fresh: null };
     g.clearRect(0, 0, MASK, MASK);
     g.scale(MASK, MASK);
-    g.fill(path, "nonzero");
+    fillFresh(g, path);
     return { wet, fresh: cover() };
   };
 

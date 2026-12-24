@@ -93,7 +93,7 @@ uniform float uPx; // một điểm ảnh rộng bao nhiêu mét
 uniform float uBase; // 1: ô nền mức thấp, lùi khỏi bờ một điểm ảnh vì đường bờ của nó thô
 uniform sampler2D uRiver; // phần phủ của sông, hồ lớn
 uniform float uRiverOn;
-uniform sampler2D uFreshMap; // màu nước theo vùng
+uniform sampler2D uFreshMap; // màu nước theo vùng: nửa trái sông, nửa phải hồ
 uniform vec4 uFreshAt; // xem toneSpot()
 ${FRESH_GLSL}
 ${DATA}
@@ -105,11 +105,14 @@ void main() {
   float foam = surf(s) * smoothstep(1.0, 7.0, s.off) * smoothstep(20.0 + uPx, 9.0, s.off) * 0.34 * smoothstep(26.0, 6.0, uPx);
   col = mix(col, vec3(0.90, 0.92, 0.90), foam);
   float a = seaAlpha(s) * mix(1.0, smoothstep(uPx * 0.5, uPx * 1.5, s.off), uBase);
-  float r = uRiverOn > 0.0 ? texture2D(uRiver, vUv).a * uRiverOn * (1.0 - ${PHOTO_LEFT}) * (1.0 - a) : 0.0;
+  float fresh = texture2D(uRiver, vUv).a;
+  float r = uRiverOn > 0.0 ? freshCover(fresh) * uRiverOn * (1.0 - ${PHOTO_LEFT}) * (1.0 - a) : 0.0;
   if (r > 0.0) {
     vec2 g = uGrid.xy + vUv * uGrid.z;
     float mid = mix(0.5, wave(g * vec2(0.31, 0.37)).x, smoothstep(0.9, 0.3, uGrid.z / 256.0 * 0.37));
-    col = mix(freshTone(texture2D(uFreshMap, uFreshAt.xy + vUv * uFreshAt.zw).rgb, wave(g * 0.045).x, mid), col, a / (a + r));
+    vec2 at = (uFreshAt.xy + vUv * uFreshAt.zw) * vec2(0.5, 1.0);
+    vec3 tone = mix(texture2D(uFreshMap, at).rgb, texture2D(uFreshMap, at + vec2(0.5, 0.0)).rgb, lakeShare(fresh));
+    col = mix(freshTone(tone, wave(g * 0.045).x, mid), col, a / (a + r));
   }
   gl_FragColor = vec4(col * (a + r), a + r);
 }`;

@@ -175,7 +175,7 @@ test("màu sông: tô sông và hồ lớn, để yên hồ nhỏ và ao nuôi; 
   assert.deepEqual([["river", 0.1], ["lake", 1], ["lake", 9], ["pond", 5], ["pond", 80], ["salt_pond", 90], ["fishpond", 90], [undefined, 90]].map(([c, ha]) => paintsWater(c, ha)), [true, false, true, false, true, false, false, false]);
   const [u, v] = toneSpot((106 + 180) / 360, 0.5 - Math.asinh(Math.tan((8 * Math.PI) / 180)) / Math.PI / 2, 0);
   assert.ok(Math.abs(u - 0.5) < 1e-9 && Math.abs(v - 1) < 1e-9);
-  const g = { width: 480, height: 976, data: Uint8Array.from({ length: 480 * 976 * 4 }, (_, k) => (k % 4 ? 0 : (k / 4) % 480 % 256)) };
+  const g = { width: 480, height: 976, data: Uint8Array.from({ length: 960 * 976 * 4 }, (_, k) => (k % 4 === 1 ? ((k >> 2) % 960 < 480 ? 0 : 255) : k % 4 ? 0 : ((k >> 2) % 480) % 256)) };
   const c = { x: (106 + 180) / 360, y: 0.47 };
   const corner = patchCorner(g, c);
   const x = toneSpot(c.x, c.y, 0)[0] * 480 - 0.5 - corner[0];
@@ -183,6 +183,7 @@ test("màu sông: tô sông và hồ lớn, để yên hồ nhỏ và ao nuôi; 
   const to = new Float32Array(PATCH_LENGTH);
   patchTone(g, corner, to);
   assert.equal(Math.round(to[3 * 2] * 255), (corner[0] + 2) % 256);
+  assert.deepEqual([to[1], to[PATCH_LENGTH / 2 + 1], to[PATCH_LENGTH / 2]], [0, 1, to[0]], "nửa đầu là sông, nửa sau là hồ");
 });
 
 test("ô dùng chung: xin một lần, mỗi nơi một bản chép, hủy khi không còn ai cần", async () => {

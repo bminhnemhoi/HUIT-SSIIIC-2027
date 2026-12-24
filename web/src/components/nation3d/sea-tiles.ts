@@ -4,7 +4,7 @@ import type { AddProtocolAction, StyleSpecification } from "maplibre-gl";
 import { PbfReader } from "pbf";
 import type { PMTiles } from "pmtiles";
 import { BufferAttribute, BufferGeometry, Camera, LinearFilter, Mesh, NoBlending, NoColorSpace, Scene, ShaderMaterial, Texture, Vector3, Vector4, WebGLRenderer } from "three";
-import { freshPath, toneSheet, toneSpot } from "./fresh-water";
+import { fillFresh, freshPath, toneSheet, toneSpot } from "./fresh-water";
 import { roadRank } from "./near-tiles";
 import { SEA_TILE_FRAG, SEA_TILE_VERT } from "./sea-shaders";
 import { EARTH_M } from "./tiles";
@@ -157,7 +157,7 @@ export function createSeaTiles(sea: PMTiles, water: PMTiles, roads: PMTiles) {
       const g = new OffscreenCanvas(px, px).getContext("2d")!;
       const k = px / size;
       g.setTransform(k, 0, 0, k, -u * k, -v * k);
-      g.fill(all.path, "nonzero");
+      fillFresh(g, all.path);
       g.globalCompositeOperation = "destination-out";
       const side = (2 * Math.PI * EARTH_M) / 2 ** to;
       for (const b of all.bridges) {

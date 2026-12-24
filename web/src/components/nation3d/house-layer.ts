@@ -115,6 +115,9 @@ export function createNationLayer(
   const treeU: Record<string, IUniform> = { ...u, uLift: { value: 0.35 }, uClock: { value: 0 }, uTime: { value: 0 }, uRise: { value: 0 }, uFlood: { value: 0 } };
   let treeMat: ShaderMaterial | null = null;
   let planting = 0;
+  /** Lần cuối tâm nhìn đổi chỗ. */
+  let movedAt = 0;
+  let centre = "";
   const started = performance.now();
   let near: ReturnType<typeof createNearLayer> | null = null;
   let flood: FloodShape[] = [];
@@ -223,7 +226,7 @@ export function createNationLayer(
       if (!surf) return void (t.grove = "empty");
       const phi = Math.atan(Math.sinh(Math.PI * (1 - (2 * (t.y + 0.5)) / N)));
       const side = (2 * Math.PI * EARTH_M * Math.cos(phi)) / N;
-      const g = await plantTile(t.x, t.y, surf, side, (phi * 180) / Math.PI, (fx, fy) => (ground ? demAt(ground, ((t.x % k) + fx) / k, ((t.y % k) + fy) / k) : 0), () => !abort.signal.aborted && tiles.get(t.key) === t);
+      const g = await plantTile(t.x, t.y, surf, side, (phi * 180) / Math.PI, (fx, fy) => (ground ? demAt(ground, ((t.x % k) + fx) / k, ((t.y % k) + fy) / k) : 0), () => !abort.signal.aborted && tiles.get(t.key) === t, () => performance.now() - movedAt < 250);
       if (!g) return void (t.grove = "empty");
       t.grove = g;
       treeMat ??= farTreeMaterial(treeU);
@@ -386,6 +389,8 @@ export function createNationLayer(
       drawn = { calls: 0, triangles: 0, houses: 0, trees: 0 };
       // Gốc tọa độ chạy theo tâm nhìn, nên số thực 32 bit của card đủ chính xác ở mọi nơi trên cả nước.
       const c = ml.MercatorCoordinate.fromLngLat(map.getCenter(), 0);
+      const spot = `${c.x},${c.y}`;
+      if (spot !== centre) [centre, movedAt] = [spot, performance.now()];
       const lat = (map.getCenter().lat * Math.PI) / 180;
       const flat = 1 / (2 * Math.PI * EARTH_M * Math.cos(lat));
       const up = c.meterInMercatorCoordinateUnits();
