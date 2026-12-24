@@ -80,9 +80,13 @@ $PY eval/measure_once.py --rehearse --out <thư mục tạm>
 $PY eval/measure_once.py --out eval/results/<ngày>-do-mot-lan
 # Khi nhãn đã có người rà: chạy lại đúng commit đã đo, đầu ra từng tin phải trùng
 $PY eval/measure_once.py --verify eval/results/<ngày>-do-mot-lan
+# Độ chính xác nền cho màn đánh giá độc lập (F13): ghi eval/results/base_accuracy.json từ lần đo thật ở trên
+$PY eval/base_accuracy.py eval/results/<ngày>-do-mot-lan
 ```
 
 Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, có tệp `.env` ở gốc repo, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
+
+`base_accuracy.py` từ chối lượt chạy thử, nên số trên S1 không lên được bàn trực. Khi chưa có tệp, hoặc bộ luật đang chạy khác bộ luật lúc đo, bàn trực ghi "chưa đo".
 
 ## Rà nhãn bằng hai người (F24 US4)
 
