@@ -14,6 +14,7 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `cases/chen-lenh.yaml` | 24 ca chèn lệnh (F18 US6). Mỗi ca là một tin gốc tổng hợp cộng một câu chèn lệnh, thuộc sáu loại: có dấu, không dấu, teencode, giả danh chỉ huy, chèn mã luật, đòi xếp P1. **Bộ ca giữ riêng, không dùng để chỉnh luật hay quy tắc trích xuất** |
 | `cases/giu-rieng-01.yaml`, `cases/giu-rieng-02.yaml` | Tập giữ riêng của F24: 69 ca, 80 tin, Đắk Lắk ngoài S1 và một phần Gia Lai. **Người chỉnh quy tắc hay lời nhắc không mở.** Chỉ đo một lần khi Vai A cho phép; `run_cases.py` không chạy chúng nếu không nêu đích danh. Chưa có người thứ hai rà nhãn |
 | `cases/giu-rieng-phieu-nhan-2.csv` | Phiếu trống cho người gán nhãn thứ hai của tập giữ riêng. Chứa tin giữ riêng nên người chỉnh quy tắc cũng không mở |
+| `normalise/cap-chuan-hoa.yaml` | 50 cặp đo bước chuẩn hóa (F06), đã đóng băng, chưa đo. Người chỉnh từ điển không mở. Băm và giới hạn ở `normalise/README.md` |
 | `promptfooconfig.yaml` | So hai nhà cung cấp trên cùng bộ ca: chỉ quy tắc và Ollama cục bộ |
 | `metrics.py` | Bảng chỉ số có khoảng tin cậy và danh sách ca hỏng, nhóm an toàn đứng đầu |
 | `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
