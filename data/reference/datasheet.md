@@ -35,7 +35,7 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 ## `commune_exposure_s1.csv`
 
 - **Mục đích**: Mức phơi nhiễm `e` của 11 xã S1, đầu vào của công cụ tính sẵn lớp nguy cơ theo xã (F22 `T012`, `T013`).
-- **Nguồn và mẫu hình**: Do đội đặt tay theo vị trí của xã so với sông Đà Rằng và vùng trũng ven biển (F22 research R-05). Không dùng `flood_zones.geojson` và không dùng số tin của S1, để lớp nguy cơ không tự xác nhận dữ liệu đã dựng.
+- **Nguồn và mẫu hình**: Do AI đặt theo vị trí của xã so với sông Đà Rằng và vùng trũng ven biển (F22 research R-05). Không dùng `flood_zones.geojson` và không dùng số tin của S1, để lớp nguy cơ không tự xác nhận dữ liệu đã dựng.
 - **Cách sinh**: Viết tay; cột `basis` ghi lý do của từng mức.
 - **Tổng hợp hay thật**: Tổng hợp (`synthetic = 1` ở mọi dòng). Là giả định, không phải số đo.
 - **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.

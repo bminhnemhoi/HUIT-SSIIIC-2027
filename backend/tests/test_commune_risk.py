@@ -194,7 +194,7 @@ def test_exposure_table_is_synthetic_and_covers_s1(valid_codes):
     assert S1_CODES <= set(codes) <= valid_codes
     for r in rows:
         assert 0.0 <= float(r["e"]) <= 1.0, r
-        assert "Giả định của đội, không phải số đo" in r["basis"], r
+        assert "Giả định do AI soạn, chưa ai rà, không phải số đo" in r["basis"], r
         assert r["synthetic"] == "1", r
 
 
