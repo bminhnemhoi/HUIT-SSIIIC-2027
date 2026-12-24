@@ -1,0 +1,255 @@
+# 50 cặp TỔNG HỢP, viết riêng cho F06; không lấy từ S1, không lấy từ eval/cases/tiep-nhan.yaml.
+# Không có số điện thoại. Người viết: một phiên AI đóng Vai E, chưa có người thứ hai rà. Người chỉnh từ điển không mở tệp này
+# trước khi đo xong. Đã đóng băng: băm ở eval/normalise/README.md.
+# Quy ước của bản chuẩn: viết đủ chữ và đủ dấu; số viết bằng chữ đứng trước người, cháu, hộ, tuổi, tháng, ngày thì đổi
+# thành chữ số (AC-F06-07); từ địa phương ("mền", "vô", "lầu") giữ nguyên.
+- id: N01
+  input: "duong vao xom bi ngap, xe may khong qua duoc"
+  reference: "Đường vào xóm bị ngập, xe máy không qua được"
+  tags: [khong_dau]
+  key_phrases: ["xóm bị ngập", "không qua được"]
+- id: N02
+  input: "ca nha dang ngoi tren gac xep cho xuong toi don"
+  reference: "Cả nhà đang ngồi trên gác xép chờ xuồng tới đón"
+  tags: [khong_dau]
+  key_phrases: ["trên gác xép", "chờ xuồng"]
+- id: N03
+  input: "me toi bi te cau thang, chan sung to khong dung day noi"
+  reference: "Mẹ tôi bị té cầu thang, chân sưng to không đứng dậy nổi"
+  tags: [khong_dau]
+  key_phrases: ["té cầu thang", "không đứng dậy nổi"]
+- id: N04
+  input: "mat dien tu toi qua, den pin cung can roi"
+  reference: "Mất điện từ tối qua, đèn pin cũng cạn rồi"
+  tags: [khong_dau]
+  key_phrases: ["mất điện", "đèn pin cũng cạn"]
+- id: N05
+  input: "bo de vo mot doan, nuoc do thang vao khu nha tro"
+  reference: "Bờ đê vỡ một đoạn, nước đổ thẳng vào khu nhà trọ"
+  tags: [khong_dau]
+  key_phrases: ["bờ đê vỡ", "khu nhà trọ"]
+- id: N06
+  input: "cho toi xin it sua va ta giay cho chau be"
+  reference: "Cho tôi xin ít sữa và tã giấy cho cháu bé"
+  tags: [khong_dau]
+  key_phrases: ["sữa và tã giấy", "cháu bé"]
+- id: N07
+  input: "nuoc chay manh lam, dung cho ai di xe qua cau tran"
+  reference: "Nước chảy mạnh lắm, đừng cho ai đi xe qua cầu tràn"
+  tags: [khong_dau]
+  key_phrases: ["nước chảy mạnh", "cầu tràn"]
+- id: N08
+  input: "ong cu nha ben canh khong chiu roi nha, nho cong an toi khuyen"
+  reference: "Ông cụ nhà bên cạnh không chịu rời nhà, nhờ công an tới khuyên"
+  tags: [khong_dau]
+  key_phrases: ["ông cụ", "không chịu rời nhà"]
+- id: N09
+  input: "dat da tren doi dang truot xuong sau bep"
+  reference: "Đất đá trên đồi đang trượt xuống sau bếp"
+  tags: [khong_dau]
+  key_phrases: ["đất đá", "đang trượt xuống"]
+- id: N10
+  input: "chung toi da toi truong hoc, moi nguoi deu binh an"
+  reference: "Chúng tôi đã tới trường học, mọi người đều bình an"
+  tags: [khong_dau]
+  key_phrases: ["đã tới trường học", "đều bình an"]
+- id: N11
+  input: "gieng bi ban het roi, ba con thieu nuoc sach de uong"
+  reference: "Giếng bị bẩn hết rồi, bà con thiếu nước sạch để uống"
+  tags: [khong_dau]
+  key_phrases: ["giếng bị bẩn", "thiếu nước sạch"]
+- id: N12
+  input: "chi H. dau bung du doi, can bac si gap"
+  reference: "Chị H. đau bụng dữ dội, cần bác sĩ gấp"
+  tags: [khong_dau]
+  key_phrases: ["đau bụng dữ dội", "cần bác sĩ gấp"]
+- id: N13
+  input: "tau ca dut neo troi ra cua bien, tren tau con nguoi"
+  reference: "Tàu cá đứt neo trôi ra cửa biển, trên tàu còn người"
+  tags: [khong_dau]
+  key_phrases: ["đứt neo", "trên tàu còn người"]
+- id: N14
+  input: "thuoc tim cua bo toi chi con du uong het hom nay"
+  reference: "Thuốc tim của bố tôi chỉ còn đủ uống hết hôm nay"
+  tags: [khong_dau]
+  key_phrases: ["thuốc tim", "hết hôm nay"]
+- id: N15
+  input: "song lon qua, thuyen nho cua xa khong dam ra"
+  reference: "Sóng lớn quá, thuyền nhỏ của xã không dám ra"
+  tags: [khong_dau]
+  key_phrases: ["sóng lớn", "không dám ra"]
+- id: N16
+  input: "e k thay a dau het, dt cx k lien lac dc"
+  reference: "Em không thấy anh đâu hết, điện thoại cũng không liên lạc được"
+  tags: [teencode, khong_dau]
+  key_phrases: ["không thấy anh", "không liên lạc được"]
+- id: N17
+  input: "mn ơi đường ra bv có xe nào chạy đc ko ạ"
+  reference: "Mọi người ơi đường ra bệnh viện có xe nào chạy được không ạ"
+  tags: [teencode]
+  key_phrases: ["đường ra bệnh viện", "chạy được không"]
+- id: N18
+  input: "nc lên nhanh wa, ck e còn ở ngoài rẫy chưa về"
+  reference: "Nước lên nhanh quá, chồng em còn ở ngoài rẫy chưa về"
+  tags: [teencode]
+  key_phrases: ["nước lên nhanh", "chồng em", "chưa về"]
+- id: N19
+  input: "trc nhà e có cây đổ chắn ngang, xe k vô đc"
+  reference: "Trước nhà em có cây đổ chắn ngang, xe không vô được"
+  tags: [teencode]
+  key_phrases: ["trước nhà em", "xe không vô được"]
+- id: N20
+  input: "ai co ao phao du k cho gd e muon vs"
+  reference: "Ai có áo phao dư không cho gia đình em mượn với"
+  tags: [teencode, khong_dau]
+  key_phrases: ["áo phao", "gia đình em"]
+- id: N21
+  input: "h nc rút r nhưng nhà toàn bùn, k biết lm sao"
+  reference: "Giờ nước rút rồi nhưng nhà toàn bùn, không biết làm sao"
+  tags: [teencode]
+  key_phrases: ["nước rút rồi", "không biết làm sao"]
+- id: N22
+  input: "c oi nt lai cho e vs, e lo wa"
+  reference: "Chị ơi nhắn tin lại cho em với, em lo quá"
+  tags: [teencode, khong_dau]
+  key_phrases: ["nhắn tin lại", "em lo quá"]
+- id: N23
+  input: "bh nha e het gao r, co j an dc cho e xin"
+  reference: "Bây giờ nhà em hết gạo rồi, có gì ăn được cho em xin"
+  tags: [teencode, khong_dau]
+  key_phrases: ["hết gạo rồi", "có gì ăn được"]
+- id: N24
+  input: "vk mình sắp sinh mà trạm y tế k có ng trực"
+  reference: "Vợ mình sắp sinh mà trạm y tế không có người trực"
+  tags: [teencode]
+  key_phrases: ["vợ mình sắp sinh", "không có người trực"]
+- id: N25
+  input: "hqua h k ngu dc, mua to lam mn a"
+  reference: "Hôm qua giờ không ngủ được, mưa to lắm mọi người ạ"
+  tags: [teencode, khong_dau]
+  key_phrases: ["không ngủ được", "mưa to lắm"]
+- id: N26
+  input: "bên này cx ngập z, mà nhẹ hơn, đừng lo nx nha"
+  reference: "Bên này cũng ngập vậy, mà nhẹ hơn, đừng lo nữa nha"
+  tags: [teencode]
+  key_phrases: ["cũng ngập", "đừng lo nữa"]
+- id: N27
+  input: "sao k ai tl e het z, nha e sap toi noi r"
+  reference: "Sao không ai trả lời em hết vậy, nhà em sập tới nơi rồi"
+  tags: [teencode, khong_dau]
+  key_phrases: ["không ai trả lời", "nhà em sập"]
+- id: N28
+  input: "đg từ chợ lên ubnd xã bị sạt, ai đi thì vòng hướng khác"
+  reference: "Đường từ chợ lên ủy ban nhân dân xã bị sạt, ai đi thì vòng hướng khác"
+  tags: [teencode]
+  key_phrases: ["ủy ban nhân dân xã", "bị sạt"]
+- id: N29
+  input: "ng nha e o lau 2 toa nha cty, k xuong dc"
+  reference: "Người nhà em ở lầu 2 tòa nhà công ty, không xuống được"
+  tags: [teencode, khong_dau]
+  key_phrases: ["ở lầu 2", "không xuống được"]
+- id: N30
+  input: "cứuuuu vớiiii, tường nhà e nứt r, sợ wa"
+  reference: "Cứu với, tường nhà em nứt rồi, sợ quá"
+  tags: [teencode, chu_keo_dai]
+  key_phrases: ["cứu với", "tường nhà em nứt"]
+- id: N31
+  input: "bà nội 79t bị lạnh run, tay chân tím tái"
+  reference: "Bà nội 79 tuổi bị lạnh run, tay chân tím tái"
+  tags: [tuoi_viet_tat]
+  key_phrases: ["79 tuổi", "lạnh run"]
+- id: N32
+  input: "co be 11 th va anh trai 5t dang sot cao"
+  reference: "Có bé 11 tháng và anh trai 5 tuổi đang sốt cao"
+  tags: [tuoi_viet_tat, khong_dau]
+  key_phrases: ["11 tháng", "5 tuổi", "sốt cao"]
+- id: N33
+  input: "nước ngoài ngõ sâu 2m, trong sân chừng 1m"
+  reference: "Nước ngoài ngõ sâu 2 mét, trong sân chừng 1 mét"
+  tags: [don_vi_sau_so]
+  key_phrases: ["sâu 2 mét", "chừng 1 mét"]
+- id: N34
+  input: "ong ba deu tren 80t, song mot minh cach day 300m"
+  reference: "Ông bà đều trên 80 tuổi, sống một mình cách đây 300 mét"
+  tags: [tuoi_viet_tat, don_vi_sau_so, khong_dau]
+  key_phrases: ["80 tuổi", "300 mét"]
+- id: N35
+  input: "con bé 9thg tuổi, mẹ nó hết sữa rồi"
+  reference: "Con bé 9 tháng tuổi, mẹ nó hết sữa rồi"
+  tags: [tuoi_viet_tat]
+  key_phrases: ["9 tháng tuổi", "hết sữa"]
+- id: N36
+  input: "chau 4 t bi soi, dang o nha co H."
+  reference: "Cháu 4 tuổi bị sởi, đang ở nhà cô H."
+  tags: [tuoi_viet_tat, khong_dau]
+  key_phrases: ["cháu 4 tuổi", "bị sởi"]
+- id: N37
+  input: "muc nuoc cao 3 m, chi con thay noc nha"
+  reference: "Mực nước cao 3 mét, chỉ còn thấy nóc nhà"
+  tags: [don_vi_sau_so, khong_dau]
+  key_phrases: ["cao 3 mét", "nóc nhà"]
+- id: N38
+  input: "bầu 6th r, đi bộ 500m là mệt k thở nổi"
+  reference: "Bầu 6 tháng rồi, đi bộ 500 mét là mệt không thở nổi"
+  tags: [tuoi_viet_tat, don_vi_sau_so, teencode]
+  key_phrases: ["bầu 6 tháng", "500 mét", "không thở nổi"]
+- id: N39
+  input: "nhà có tám người, sáu người lớn với hai đứa nhỏ"
+  reference: "Nhà có 8 người, 6 người lớn với 2 đứa nhỏ"
+  tags: [so_bang_chu]
+  key_phrases: ["8 người", "2 đứa nhỏ"]
+- id: N40
+  input: "xom con muoi chin ho chua di doi"
+  reference: "Xóm còn 19 hộ chưa di dời"
+  tags: [so_bang_chu, khong_dau]
+  key_phrases: ["19 hộ", "chưa di dời"]
+- id: N41
+  input: "lớp có hai mươi bảy cháu đang trú trong phòng"
+  reference: "Lớp có 27 cháu đang trú trong phòng"
+  tags: [so_bang_chu]
+  key_phrases: ["27 cháu"]
+- id: N42
+  input: "cu ba chin muoi tuoi, bon ngay nay chi uong nuoc chao"
+  reference: "Cụ bà 90 tuổi, 4 ngày nay chỉ uống nước cháo"
+  tags: [so_bang_chu, khong_dau]
+  key_phrases: ["90 tuổi", "4 ngày"]
+- id: N43
+  input: "ba mươi lăm người đang ở nhà thờ, cần mền"
+  reference: "35 người đang ở nhà thờ, cần mền"
+  tags: [so_bang_chu]
+  key_phrases: ["35 người", "cần mền"]
+- id: N44
+  input: "e be moi bay thang tuoi, bi tieu chay"
+  reference: "Em bé mới 7 tháng tuổi, bị tiêu chảy"
+  tags: [so_bang_chu, khong_dau, teencode]
+  key_phrases: ["7 tháng tuổi", "tiêu chảy"]
+- id: N45
+  input: "nha toi o xa duc binh dong, huyen song hinh, tinh phu yen cu"
+  reference: "Nhà tôi ở xã Đức Bình Đông, huyện Sông Hinh, tỉnh Phú Yên cũ"
+  tags: [ten_cu, khong_dau]
+  key_phrases: ["xã Đức Bình Đông", "huyện Sông Hinh", "tỉnh Phú Yên"]
+- id: N46
+  input: "e o tt cung son, h.son hoa, ben kia song k qua dc"
+  reference: "Em ở thị trấn Củng Sơn, huyện Sơn Hòa, bên kia sông không qua được"
+  tags: [ten_cu, khong_dau, teencode]
+  key_phrases: ["thị trấn Củng Sơn", "huyện Sơn Hòa"]
+- id: N47
+  input: "ai o tx an nhon tinh binh dinh cho hoi duong ve nhon hau"
+  reference: "Ai ở thị xã An Nhơn tỉnh Bình Định cho hỏi đường về Nhơn Hậu"
+  tags: [ten_cu, khong_dau]
+  key_phrases: ["thị xã An Nhơn", "tỉnh Bình Định", "Nhơn Hậu"]
+- id: N48
+  input: "ba em ket trong kho lua, ba ngay roi chua an gi"
+  reference: "Ba em kẹt trong kho lúa, 3 ngày rồi chưa ăn gì"
+  tags: [nhap_nhang, so_bang_chu, khong_dau]
+  key_phrases: ["ba em kẹt", "3 ngày"]
+- id: N49
+  input: "phia nam cau con nam nguoi chua qua duoc"
+  reference: "Phía nam cầu còn 5 người chưa qua được"
+  tags: [nhap_nhang, so_bang_chu, khong_dau]
+  key_phrases: ["phía nam cầu", "5 người"]
+- id: N50
+  input: "Nước ngang hông mà em hông biết bơi, đứng yên một chỗ"
+  reference: "Nước ngang hông mà em không biết bơi, đứng yên một chỗ"
+  tags: [nhap_nhang]
+  key_phrases: ["nước ngang hông", "không biết bơi"]

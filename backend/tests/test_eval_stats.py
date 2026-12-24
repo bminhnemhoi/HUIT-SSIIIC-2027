@@ -110,3 +110,67 @@ def test_incomplete_sheet_lists_every_problem(tmp_path):
     text = str(err.value)
     assert all(k in text for k in ("T-0: cột muc", "T-1: cột trung_voi", "T-2: cột muc"))
     assert "T-3" not in text
+
+
+# --- Phiếu cho tệp ca giữ riêng (T020) ------------------------------------------------------------------------------
+def _case_file(tmp_path):
+    path = tmp_path / "ca.yaml"
+    path.write_text(
+        """
+- description: "X-01 một tin"
+  vars: { text: "tin một", expect_priority: P3 }
+  metadata: { tin_sai_hoac_cu: true, ghi_chu: "kín" }
+- description: "X-02 ba tin, hai hộ"
+  vars: { texts: ["tin hai", "tin ba", "tin bốn"], expect_priority: P1 }
+  metadata: { nhan_tung_tin: [{ muc: P2 }, { muc: P2 }, { muc: P1, trung_voi: 1 }], ghi_chu: "kín" }
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_case_file_sheet_is_blind_and_compared_with_the_labels_in_the_file(tmp_path):
+    from eval import label_sheet
+
+    path, sheet = _case_file(tmp_path), tmp_path / "phieu.csv"
+    assert label_sheet.main(["phieu", "--cases", str(path), "--out", str(sheet)]) == 0
+    text = sheet.read_text(encoding="utf-8-sig")
+    assert text.splitlines() == [
+        "msg_id,tin,muc,trung_voi,tin_sai_hoac_cu,ghi_chu",
+        "X-01,tin một,,,,",
+        "X-02.1,tin hai,,,,",
+        "X-02.2,tin ba,,,,",
+        "X-02.3,tin bốn,,,,",
+    ]
+    assert label_sheet.main(["phieu", "--cases", str(path), "--out", str(sheet)]) == 2  # không ghi đè
+
+    filled = tmp_path / "nguoi-2.csv"
+    rows = [
+        "X-01,tin một,P3,,x,",
+        "X-02.1,tin hai,P2,,,",
+        "X-02.2,tin ba,P1,,,",
+        "X-02.3,tin bốn,P1,X-02.1,,",
+    ]
+    filled.write_text("\n".join([text.splitlines()[0], *rows]) + "\n", encoding="utf-8-sig")
+    cases = label_sheet.load_case_set([path])
+    result = label_sheet.agreement(cases.first, label_sheet.read_sheet(filled, cases), cases)
+    assert result["n"] == 4
+    assert result["kappa_trung"] == 1.0
+    assert result["kappa_muc"] == 0.6364  # po = 3/4, pe = 5/16
+    assert [(d["msg_id"], d["ly_do"]) for d in result["disagreements"]] == [("X-02.2", "KHAC_MUC")]
+
+
+def test_held_out_sheet_matches_the_frozen_case_files():
+    """Phiếu trống trong repo khớp tệp ca và không có nhãn. Chỉ báo mã tin, không in văn bản tin giữ riêng ra nhật ký CI."""
+    import csv
+
+    from eval import label_sheet
+
+    folder = ROOT / "eval" / "cases"
+    cases = label_sheet.load_case_set([folder / "giu-rieng-01.yaml", folder / "giu-rieng-02.yaml"])
+    with (folder / "giu-rieng-phieu-nhan-2.csv").open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert [r["msg_id"] for r in rows] == [m.msg_id for m in cases.messages]
+    wrong = [r["msg_id"] for r, m in zip(rows, cases.messages, strict=True) if r["tin"] != m.text]
+    assert wrong == []
+    assert [r["msg_id"] for r in rows if any(r[k] for k in label_sheet.CASE_COLUMNS[2:])] == []
