@@ -135,13 +135,22 @@ def test_local_model_receives_the_unmasked_name(settings, monkeypatch):
     assert "0900000123" not in seen[0]
 
 
-def test_unmasked_text_blocked_falls_back_to_rules(settings, http):
+@pytest.mark.parametrize(
+    "text",
+    [
+        PHONE_TEXT,  # văn bản vào bước trích xuất còn số chưa che
+        'anh "Tuấn" kẹt trên mái, 4 người, nhà ở thôn 1 hòa thịnh',  # tên trong ngoặc kép: bộ che bỏ sót, luật chặn
+        "nhà 4 người kẹt trên mái, gọi không chín không không không không không một hai ba",
+    ],
+)
+def test_unmasked_text_blocked_falls_back_to_rules(settings, http, text):
     ledger = DecisionLedger()
     s = _openai_settings(settings, cloud_llm_synthetic_only=True)
     svc = ExtractionService(s, RESOLVER, _client(), JsonCache(None), PolicyEngine(ledger))
-    out = svc.extract(_msg(PHONE_TEXT))  # văn bản vào bước trích xuất còn số chưa che
+    out = svc.extract(_msg(text))
     assert http.calls == []
     assert out.request.source == ResultSource.RULES
+    assert out.request.people_count == (4 if "4 người" in text else None)  # nội dung cứu nạn không mất
     [blocked] = [e for e in ledger if e.action == "POLICY:CHAN"]
     assert blocked.payload["rules"][0]["rule_id"] == "POL-003"
 

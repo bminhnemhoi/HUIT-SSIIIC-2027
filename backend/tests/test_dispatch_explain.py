@@ -11,11 +11,14 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import sqlite3
 import threading
 import time
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -24,24 +27,36 @@ from cuunan.config import LlmProvider, OperatingMode, Settings
 from cuunan.dispatch.explain import (
     ALLOWED_WORDS,
     CHANGED_NOTE,
+    EXPLAIN_TIMEOUT_S,
     LEFT_OUT,
     MAX_TEXT_CHARS,
     READABLE_CHARS,
     SYSTEM_PROMPT,
     PlanFacts,
+    after_changes,
     explain_plan,
     gate_explanation,
     plan_facts,
     template_explanation,
 )
 from cuunan.dispatch.solver import order_for, plan_dispatch
-from cuunan.domain.enums import Channel, ResultSource, TeamMode, UnassignedReason
-from cuunan.domain.models import Assignment, DispatchPlan, Incident, Location, Team
+from cuunan.domain.enums import (
+    Channel,
+    IncidentState,
+    Priority,
+    ResultSource,
+    TeamMode,
+    UnassignedReason,
+)
+from cuunan.domain.models import Assignment, DispatchPlan, Incident, Location, PlanExplanation, Team
 from cuunan.policy.pii_patterns import has_person_name, has_phone_or_email
 from cuunan.service import CommandCenter, PlanDecision
 from tests.conftest import T0
+from tests.durable_tools import durable, kill, snapshot
 from tests.fakes.grid_router import GridRouter
+from tests.goong_fixtures import MatrixServer
 from tests.test_center_flow import MSG_A, MSG_OTHER_P1
+from tests.test_center_routing import _center as _goong_center
 from tests.test_dispatch import _inc
 from tests.test_routes_api import _road_only
 
@@ -182,6 +197,8 @@ BROKEN: dict[str, str] = {
     "duong-dan": _reply(GOOD + " https://vidu.example"),
     "phu-dinh-lenh": _reply(GOOD.replace("doi-1 đi", "doi-1 không đi")),
     "ly-do-bia-cho-su-vu-cho": _reply(GOOD.replace("inc-c chưa có đội", "inc-c chưa có đội vì đã an toàn")),
+    "ly-do-la-muc": _reply(GOOD.replace("inc-c chưa có đội", "inc-c chưa có đội vì là P1")),
+    "dau-nho-hon": _reply(GOOD.replace("sau khoảng 12 phút", "sau <12 phút")),
     "ly-do-cua-su-vu-khac": _reply(GOOD.replace("inc-c chưa", "inc-c ngoài tầm với của đội xã, chưa")),
     "hon-so-phut": _reply(GOOD.replace("sau khoảng 12 phút", "sau hơn 12 phút")),
     "tu-xung-som-nhat": _reply(GOOD + " doi-1 tới inc-a sớm nhất."),
@@ -283,6 +300,18 @@ def test_a_plan_with_a_warning_keeps_the_template(warning):
     assert (got, reason, writer.calls) == (template_explanation(facts), None, [])
 
 
+def test_an_accepted_reply_leaves_room_for_the_note_added_after_a_swap():
+    """Kho đọc lại phương án bằng lược đồ 800 ký tự: lời dài quá sau khi thêm câu báo sửa thì không mở lại được kho."""
+    _, facts = _sample()
+    seen = set()
+    for extra in range(60):
+        got, reason = gate_explanation(facts, _reply(GOOD + " Phương án." * extra), model="m")
+        seen.add(reason)
+        if reason is None:
+            PlanExplanation.model_validate(after_changes(got).model_dump())
+    assert seen == {None, "too_long"}
+
+
 def test_the_prompt_tells_the_model_which_words_it_may_use():
     assert all(word in SYSTEM_PROMPT for word in ALLOWED_WORDS)
 
@@ -363,6 +392,35 @@ def test_model_reply_only_replaces_the_explanation(settings, clock, commander):
     assert all(
         view["explanation"]["text_vi"] not in json.dumps(e.payload, ensure_ascii=False) for e in center.ledger
     )
+
+
+@pytest.mark.parametrize("saved_before_upgrade", [False, True])
+def test_plan_survives_a_restart_and_can_still_be_approved(settings, clock, commander, saved_before_upgrade):
+    """Tắt ngang rồi mở lại: phương án và lời y nguyên. Phương án lưu trước khi có trường ``explanation`` vẫn duyệt được,
+    và băm của nó vẫn trùng bản ghi đề xuất."""
+    s = durable(settings)
+    center = CommandCenter(s, clock=clock)
+    center.ingest(MSG_A, Channel.ZALO)
+    view = center.propose_dispatch(commander)
+    before = snapshot(center)["plans"]
+    kill(center)
+    if saved_before_upgrade:
+        with closing(sqlite3.connect(s.state_dir / "store.sqlite")) as db, db:
+            [(key, doc)] = db.execute("SELECT key, doc FROM state WHERE part = 'plans'").fetchall()
+            old = json.loads(doc)
+            del old["explanation"]
+            db.execute("UPDATE state SET doc = ? WHERE part = 'plans' AND key = ?", (json.dumps(old), key))
+        before[view["plan_id"]]["explanation"] = None
+
+    again = CommandCenter(s, clock=clock)
+    assert snapshot(again)["plans"] == before
+    ids = [a["incident_id"] for a in view["assignments"]]
+    done = again.decide_plan(view["plan_id"], PlanDecision(approve=ids), commander)
+    assert done["status"] == "DA_DUYET"
+    hashes = {e.inputs_hash for e in again.ledger if e.action in {"PLAN:DE_XUAT", "PLAN:DA_DUYET"}}
+    assert len(hashes) == 1
+    assert again.ledger.verify()
+    kill(again)
 
 
 def test_plan_decided_while_the_model_writes_is_left_alone(settings, clock, commander):
@@ -455,8 +513,12 @@ def test_store_lock_is_free_while_the_model_writes(settings, clock, commander):
 def test_writer_follows_the_provider_setting(settings):
     """Không có công tắc mới: bộ viết theo ``llm_provider`` và cùng điều kiện gửi ra nước ngoài như các chỗ khác."""
     assert CommandCenter(settings)._explain_writer is None  # llm_provider=none: chỉ quy tắc
-    local = settings.model_copy(update={"llm_provider": LlmProvider.OLLAMA})
-    assert CommandCenter(local)._explain_writer.provider == "ollama"
+    local = settings.model_copy(update={"llm_provider": LlmProvider.OLLAMA, "llm_timeout_s": 60.0})
+    writer = CommandCenter(local)._explain_writer
+    assert writer.provider == "ollama"
+    assert (
+        writer._timeout == EXPLAIN_TIMEOUT_S
+    )  # quá giờ thì lời gọi cũng phải dừng, không chạy ngầm tiếp 60 giây
     assert CommandCenter(local, use_configured_client=False)._explain_writer is None
     foreign = settings.model_copy(
         update={"llm_provider": LlmProvider.OPENAI, "cloud_llm_synthetic_only": False}
@@ -732,6 +794,58 @@ def test_explanation_says_it_is_out_of_date_when_orders_are_refused(center, comm
     assert len(ids) == 2
     done = center.decide_plan(view["plan_id"], PlanDecision(approve=ids[:approve]), commander)
     assert done["explanation"]["text_vi"] == CHANGED_NOTE + view["explanation"]["text_vi"]
+
+
+def test_nearest_claim_is_never_made_for_a_second_stop():
+    """Thời gian tới điểm thứ hai gồm cả điểm thứ nhất, không so được với đội xuất phát từ căn cứ."""
+    far = _team("doi-3", "Đội xuồng Sơn Hòa", lat=13.4)
+    plan = _plan([_order("inc-a", BOAT, 1.0), _order("inc-b", BOAT, 2.0, 2)])
+    text = template_explanation(_facts(plan, CASES, (BOAT, far), free=[BOAT, far])).text_vi
+    assert text.count("sớm nhất trong các đội đang rảnh") == 1
+    assert text.index("sớm nhất") < text.index("Sau đó")
+
+
+def test_no_nearest_claim_when_times_come_from_an_online_matrix(settings, clock):
+    """Thời gian của lệnh lấy từ Goong, còn ``order_for`` chỉ tính lại bằng ước lượng: hai nguồn thì không so."""
+    center = _goong_center(settings, clock, MatrixServer())
+    center.ingest(MSG_A, Channel.ZALO)
+    view = center.propose_dispatch()
+    assert view["travel_time_source"].startswith("goong-ma-tran:")
+    assert "sớm nhất" not in view["explanation"]["text_vi"]
+
+
+def test_minutes_are_rounded_like_the_order_sheet():
+    plan = _plan([_order("inc-a", BOAT, 12.6), _order("inc-b", TRUCK, 25.4, 2)])
+    text = template_explanation(_facts(plan, CASES)).text_vi
+    assert "khoảng 13 phút" in text
+    assert "khoảng 25 phút" in text
+
+
+def test_nothing_is_left_out_when_every_incident_is_served_closed_or_p3(center, commander):
+    """Câu "không có sự vụ nào đang chờ đội" phải còn dùng được: đã có đội, đã xong hay P3 thì không phải đang chờ."""
+    done = center.ingest(MSG_A, Channel.ZALO).incident_id
+    view = center.propose_dispatch(commander)
+    center.decide_plan(view["plan_id"], PlanDecision(approve=[done]), commander)
+    assert center.incident(done).assigned_team_id is not None
+    slide = "Sạt lở đất vùi nhà, 3 người mắc kẹt, một người bị thương nặng, cứu gấp"
+    inc = center.incident(center.ingest(slide, Channel.ZALO).incident_id)
+    assert inc.incident_id != done
+
+    def left_out(**change: object) -> bool:
+        center.store.incidents[inc.incident_id] = inc.model_copy(update=change)
+        return LEFT_OUT in center.propose_dispatch(commander)["explanation"]["text_vi"]
+
+    assert left_out()
+    assert not left_out(state=IncidentState.REJECTED)
+    assert not left_out(triage=inc.triage.model_copy(update={"category": Priority.P3}))
+
+
+def test_left_out_note_does_not_reveal_an_incident_outside_the_scope(center, commander):
+    """Người của xã khác không được biết có sự vụ ngoài phạm vi của mình, kể cả qua câu "chưa kể"."""
+    center.ingest(NO_PLACE, Channel.ZALO)
+    assert LEFT_OUT in center.propose_dispatch(commander)["explanation"]["text_vi"]
+    center.scope_of = lambda _actor: SimpleNamespace(refuses=lambda _inc: "pham_vi_xa")
+    assert LEFT_OUT not in center.propose_dispatch(commander)["explanation"]["text_vi"]
 
 
 def test_explanation_says_it_is_out_of_date_after_a_swap(center, commander):
