@@ -70,9 +70,8 @@ DEFAULT_MAX_KM = 80.0  # [Mục tiêu] ngưỡng tầm với (AC-F14-06); cấu 
 GREEDY_VERSION = "greedy-v1"
 ARRIVAL_VERSION = "gio-toi-1"  # bước sửa theo giờ tới nơi (``arrival.py``), ghi vào ``solver_version``
 EXPLORATION = 1  # mức tìm của VROOM (0 đến 5); chỉ cần phương án khởi đầu, xem plan.md "Số đo thời gian giải"
-TIE_SCALE = (
-    1009  # một giây đi đường trong chi phí của VROOM (số nguyên tố); phần dư phá hòa, xem ``_tie_parts``
-)
+TIE_SCALE = 1009  # một giây đi đường trong chi phí của VROOM; phần lẻ để phá hòa, xem ``_costs``
+MAX_COST = 2**32 - 1  # VROOM từ chối bài toán khi tổng chi phí lớn nhất có thể có vượt số này
 # F23: phương tiện đi theo tuyến đường bộ của bộ định tuyến. Ca nô đi mặt nước; đội đi bộ giữ ước lượng (GĐ1).
 ROUTED_MODES = frozenset({TeamMode.DUONG_BO})
 # Nhãn trên giao diện (data-model F14); câu chữ là một phần hợp đồng với bàn trực.
@@ -467,9 +466,11 @@ def plan_dispatch(
         version = f"pyvroom-{_pkg_version('pyvroom')}"
         solver_name: Literal["vroom", "greedy"] = "vroom"
         assignments = _main_orders(problem, _solve_vroom)
-    except Exception:  # VROOM lỗi thì vẫn phải có phương án: khởi đầu bằng luật đội gần nhất, có ghi log
+    except Exception:  # VROOM lỗi thì vẫn phải có phương án, có ghi log
         log.exception("VROOM lỗi, dùng phương án greedy")
         version, solver_name = GREEDY_VERSION, "greedy"
+        # Phương án dự phòng giao mỗi đội một việc (``DispatchPlan`` kiểm luật này), bắt đầu từ luật "đội gần nhất".
+        problem.single = frozenset(t.team_id for t in teams_by_id)
         assignments = _main_orders(problem, _start_nearest)
     assignments, support = _support(assignments, s, teams_by_id, travel, failed)
     version = f"{version}+{ARRIVAL_VERSION}"
@@ -714,7 +715,7 @@ def _solve_vroom(
         # dtype C "unsigned int": trên Windows numpy "uint32" mang mã kiểu 'L' và bị pybind11 từ chối ("Incompatible
         # buffer format"). Mỗi bài toán một Matrix mới: truyền lại Matrix đã dùng làm sập tiến trình (access violation).
         durations = np.asarray(seconds[mode], dtype=np.int64)
-        costs = durations * TIE_SCALE + _tie_parts(len(durations))
+        costs = _costs(durations, len(legs) + len(tier_jobs))
         problem.set_durations_matrix(mode.value, _vroom.Matrix(durations.astype(np.uintc)))
         problem.set_costs_matrix(mode.value, _vroom.Matrix(costs.astype(np.uintc)))
     for k, leg in enumerate(legs):
@@ -754,13 +755,17 @@ def _solve_vroom(
     return trips
 
 
-def _tie_parts(n: int) -> Any:
-    """Phần lẻ cố định của chi phí từ điểm a tới điểm b, luôn nhỏ hơn một giây đi đường. Hai phương án cùng tổng số giây thì
-    VROOM trả về lúc này lúc khác, kể cả khi chạy một luồng (F23 T044); có phần lẻ thì chúng không còn bằng nhau."""
+def _costs(durations: Any, stops: int) -> Any:
+    """Chi phí cho VROOM: số giây, cộng một phần lẻ cố định theo cặp điểm, luôn nhỏ hơn một giây đi đường.
+
+    Hai phương án cùng tổng số giây thì VROOM trả về lúc này lúc khác, kể cả khi chạy một luồng (F23 T044); có phần lẻ thì
+    chúng không còn bằng nhau. Bài toán càng lớn thì phần lẻ càng thô, để tổng của ``stops`` chặng dài nhất vẫn dưới
+    ``MAX_COST``."""
     import numpy as np
 
-    a, b = np.indices((n, n), dtype=np.int64)
-    return (31 * a * a + 577 * a * b + 7 * b * b + 3 * b) % TIE_SCALE
+    scale = max(1, min(TIE_SCALE, MAX_COST // (stops * (int(durations.max()) + 1))))
+    a, b = np.indices(durations.shape, dtype=np.int64)
+    return durations * scale + (31 * a * a + 577 * a * b + 7 * b * b + 3 * b) % scale
 
 
 def _start_nearest(
