@@ -1,7 +1,7 @@
 """F07 US3, US4: lời gọi mô hình ra khỏi máy (AC-F07-14, AC-F07-15, AC-F07-16). Không gọi mạng thật.
 
-Trước khi bộ che họ tên của F06 xong (F06 T019, T020), nhà cung cấp ở nước ngoài chỉ được tạo khi cấu hình khai báo rõ
-"chỉ dữ liệu tổng hợp" (``cloud_llm_synthetic_only``). Ca AC-F07-03 (họ tên) chờ bộ che đó (F07 T024, T027).
+Nhà cung cấp ở nước ngoài chỉ được tạo khi cấu hình khai báo rõ "chỉ dữ liệu tổng hợp" (``cloud_llm_synthetic_only``), kể
+cả khi đã có bộ che họ tên của F06 (AC-F07-03, F07 T024, T027): bộ che dựa trên dấu hiệu nên không bảo đảm bắt mọi tên.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 
+import httpx
 import pytest
 from pydantic import SecretStr
 
@@ -22,7 +23,7 @@ from cuunan.policy import PolicyEngine
 from cuunan.service import CommandCenter
 from cuunan.service.center import make_llm_client
 from tests.conftest import Clock
-from tests.test_llm_openai import BASE, KEY, RESOLVER, FakeHttp, _client, _msg
+from tests.test_llm_openai import BASE, FIELDS, KEY, RESOLVER, FakeHttp, _client, _msg
 
 PHONE_TEXT = "goi giup em so 0900000123, nha o thon 1 hoa thinh nuoc ngap nua nha"
 
@@ -70,6 +71,68 @@ def test_cloud_payload_has_no_phone_digits(settings, http):
     assert "0900000123" not in sent
     assert "900000123" not in sent
     assert asked[0] == "GOI_LLM_DAM_MAY@0"  # POL-003 được hỏi trước lời gọi đầu
+
+
+# ------------------------------------------------------------------ T024: AC-F07-03 nội dung thật sự gửi đi
+NAME_TEXT = (
+    "em la Nguyen Van An, sdt 0900000123, nha o thon 3 hoa thinh nuoc ngap nua nha, "
+    "bà Lan 80 tuoi va chi H. dang tren mai, may ban (0257) 3823 456"
+)
+
+
+def _ollama_cloud() -> OllamaClient:
+    return OllamaClient("http://localhost:11434", "gemma4:31b-cloud", 5.0)
+
+
+@pytest.mark.parametrize("make", [_client, _ollama_cloud], ids=["openai", "ollama-cloud"])
+def test_cloud_payload_has_no_name_or_phone(settings, monkeypatch, make):
+    """Bắt ở lớp vận chuyển giả lập: mọi lời gọi (lần đầu, lần thử lại, lần chuyển lên mô hình lớn) đều không mang tên
+    người hay số điện thoại; POL-003 nhận đúng văn bản sẽ gửi, trước lời gọi đầu; tin trong kho giữ nguyên tên."""
+    replies = ["đây không phải JSON {", FIELDS.model_copy(update={"confidence": 0.2}).model_dump_json()]
+    sent: list[dict] = []
+
+    def post(url, *, json=None, headers=None, timeout=None):
+        content = replies[min(len(sent), len(replies) - 1)]
+        sent.append(json)
+        body = {"choices": [{"message": {"content": content}}], "message": {"content": content}}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(llm_mod.httpx, "post", post)
+    center = CommandCenter(
+        _openai_settings(settings, cloud_llm_synthetic_only=True), client=make(), clock=Clock()
+    )
+    asked: list[tuple[int, str]] = []
+    check = center.extraction._policy.check
+
+    def spy(action):
+        if action.action == "GOI_LLM_DAM_MAY":
+            asked.append((len(sent), action.payload["text"]))
+        return check(action)
+
+    monkeypatch.setattr(center.extraction._policy, "check", spy)
+    result = center.ingest(NAME_TEXT, Channel.ZALO)
+
+    assert len(sent) >= 2, "phải có cả lần thử lại hoặc lần chuyển lên mô hình lớn"
+    for body in sent:
+        [user] = [m["content"] for m in body["messages"] if m["role"] == "user"]
+        assert user == asked[0][1]  # đúng văn bản POL-003 đã xét, không gửi bản khác
+        for leaked in ("Nguyen", "Van An", "Lan", "H.", "0900000123", "900000123", "3823", "456"):
+            assert leaked not in user
+        assert "hoa thinh nuoc ngap nua nha" in user  # che tên, không làm mất nội dung cần trích
+        assert user.count("[TÊN]") == 3
+        assert user.count("[SĐT]") == 2
+    assert asked[0][0] == 0  # hỏi luật trước lời gọi mạng đầu tiên
+    assert "bà Lan" in center.store.messages[result.msg_id].text  # bản lưu trên máy không đổi
+
+
+def test_local_model_receives_the_unmasked_name(settings, monkeypatch):
+    """Che tên chỉ dành cho văn bản rời máy: mô hình trên máy này đọc tin đủ tên (số điện thoại đã che từ cổng)."""
+    seen: list[str] = []
+    local = _LocalClient()
+    monkeypatch.setattr(local, "extract", lambda text, **_: seen.append(text) or FIELDS)
+    CommandCenter(settings, client=local, clock=Clock()).ingest(NAME_TEXT, Channel.ZALO)
+    assert "bà Lan" in seen[0]
+    assert "0900000123" not in seen[0]
 
 
 def test_unmasked_text_blocked_falls_back_to_rules(settings, http):
