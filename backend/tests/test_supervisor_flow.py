@@ -9,7 +9,10 @@ from __future__ import annotations
 from cuunan.domain.enums import Channel, SenderKind
 from tests.test_center_flow import MSG_A
 
-UNACCENTED_FOLLOW_UP = "cuu voi nuoc len toi mai nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen"
+# Có "ba 85 tuoi" như tin đầu: hai số chỉ chung thôn thì gắn cờ chứ không gộp (F09 AC-F09-02)
+UNACCENTED_FOLLOW_UP = (
+    "cuu voi nuoc len toi mai nha o thon My Xuan xa Hoa Thinh huyen Tay Hoa Phu Yen, ba 85 tuoi"
+)
 
 
 def test_unaccented_message_merges_into_existing(center, clock):

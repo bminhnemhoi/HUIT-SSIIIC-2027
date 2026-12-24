@@ -248,12 +248,10 @@ def test_over_http_the_desk_answers_while_a_message_is_extracting(settings, monk
 
 
 RELATIVE_P2 = (
-    "Nhà bà ngoại em ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, bà cần nước uống và thuốc."
+    "Nhà bà ngoại em 82 tuổi ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, bà cần nước uống và thuốc."
     " Em ở Sài Gòn không về được"
 )
-VICTIM_P2 = (
-    "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống và thuốc cho bà"
-)
+VICTIM_P2 = "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống và thuốc cho bà 82 tuổi"
 
 
 def test_a_tick_during_extraction_does_not_mark_stale_or_message_the_citizen(settings, clock):

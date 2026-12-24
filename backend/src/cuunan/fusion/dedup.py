@@ -137,7 +137,7 @@ _COMMON_GROUPS = frozenset({Vulnerable.TRE_EM, Vulnerable.NGUOI_GIA})
 # Độ giống văn bản đủ điểm gộp nhưng tự nó không nói là một nhà: hai nhà cùng thôn tả cùng trận lũ giống nhau 0,8 (research
 # R2d). Từ COPY_SIM trở lên là câu chép lại, và bài chép lại dài từ COPY_WORDS từ chung là cùng một bài chia sẻ [Mục tiêu]
 COPY_SIM, COPY_WORDS = 0.85, 20
-REPOST_SIM = 0.5  # một bên là tin chia sẻ lại và cùng nhóm người [Mục tiêu]
+REPOST_SIM = 0.4  # một bên là tin chia sẻ lại: câu chữ giống từ mức này là chép của nhau [Mục tiêu]
 # Loại khóa hộ → loại lý do ghi vào nhật ký
 _KEY_CODES = {
     "thon": R.CUNG_THON,
@@ -646,7 +646,7 @@ class Deduplicator:
             same_count,
             "than" in kinds,
             _close_ages(new.keys, prof.keys),
-            copied,
+            copied or reposted,
         )
         return sum(coincidences) >= 2
 
