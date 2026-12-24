@@ -7,6 +7,7 @@ import { describe, test } from "node:test";
 import { ETA_SERVICE_MIN, ETA_SPEED_KMH, etaBasisVi, stopOrder } from "@/lib/vocab";
 
 const SOLVER = readFileSync(new URL("../../backend/src/cuunan/dispatch/solver.py", import.meta.url), "utf8");
+const ARRIVAL = readFileSync(new URL("../../backend/src/cuunan/dispatch/arrival.py", import.meta.url), "utf8");
 const MATRIX_NOTE = /^MATRIX_NOTE = "([^"]+)"$/m.exec(SOLVER)?.[1];
 const DETOUR = Number(/^DETOUR = ([\d.]+)$/m.exec(SOLVER)?.[1]);
 
@@ -30,9 +31,9 @@ describe("cách tính ETA", () => {
     assert.match(text, /tâm xã/);
   });
 
-  test("thời gian xử lý mỗi điểm khớp SERVICE_S của solver", () => {
-    const m = /^SERVICE_S = (\d+) \* 60\b/m.exec(SOLVER);
-    assert.ok(m, "không đọc được SERVICE_S trong solver.py");
+  test("thời gian xử lý mỗi điểm khớp SERVICE_S của bộ giải", () => {
+    const m = /^SERVICE_S = (\d+) \* 60\b/m.exec(ARRIVAL);
+    assert.ok(m, "không đọc được SERVICE_S trong arrival.py");
     assert.equal(Number(m[1]), ETA_SERVICE_MIN);
   });
 
