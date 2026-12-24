@@ -12,9 +12,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
-from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, Role
+from cuunan.domain.enums import ActorKind, Channel, IncidentState, LocationResolution, Priority, Role
 from cuunan.domain.households import HouseholdState, StatusSource
 from cuunan.domain.state_machine import Actor
+from cuunan.geo.precision import PRECISE_MAX_M, is_precise
 from cuunan.service import PlanDecision, ReviewDecision
 from cuunan.service.center import RoleDeniedError
 from tests.test_api import TRUC
@@ -201,3 +202,20 @@ def test_review_row_points_to_open_check(center):
     )
     (row,) = center.households.review_queue()
     assert row.open_check_incident_id == iid
+
+
+@pytest.mark.parametrize(
+    ("known", "resolution", "metres", "exact"),
+    [("nha", LocationResolution.SO_NHA, 30.0, True), ("thon", LocationResolution.THON_TO, 1000.0, False)],
+)
+def test_check_incident_keeps_how_well_the_home_is_known(client, known, resolution, metres, exact):
+    """F08 AC-F08-18: hộ mà sổ chỉ ghi tới thôn không được mang "số nhà, sai số 30 m" dù có tọa độ.
+
+    Bước gộp tin, bằng chứng vùng ngập và vòng tròn CAP đều hỏi bán kính này (``geo/precision.py``).
+    """
+    center = api.app.state.center
+    _lost(center, location_resolution=known)
+    iid, _ = center.create_check_incident("H-0001", TRUC_ACTOR)
+    loc = center.incident(iid).location
+    assert (loc.resolution, loc.uncertainty_m) == (resolution, metres)
+    assert is_precise(loc, PRECISE_MAX_M) is exact
