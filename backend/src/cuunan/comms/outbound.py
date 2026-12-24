@@ -190,10 +190,14 @@ class OutboundWorker:
         self._on_failed(failed)
 
     def _falls_back(self, item: OutboundItem) -> bool:
+        """Còn đường SMS. Tin của kênh thật không bao giờ rơi về cổng SMS giả lập: cổng đó không gửi đi đâu, ghi "đã gửi"
+        là báo sai cho bàn trực (F30 T050)."""
+        sms = self._adapters.get(Channel.SMS)
         return (
-            item.message.channel != Channel.SMS
+            sms is not None
+            and item.message.channel != Channel.SMS
             and not item.fallback_used
-            and Channel.SMS in self._adapters
+            and (item.simulated or not sms.simulated)
             and self._can_sms(item.message.contact_ref)
         )
 
