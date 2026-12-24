@@ -1195,23 +1195,28 @@ def test_same_stage_ages_far_apart_are_flagged_not_merged():
     assert any("khác tuổi" in r for r in flag.reasons)
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, có cháu 3 tuổi, nước lên tới mái",  # khác lứa: cùng hộ
-        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, bà cụ 81 tuổi nằm liệt, nước lên tới mái",  # lệch 1 năm: cùng người
-    ],
-)
-def test_ages_of_another_stage_or_close_ages_still_merge(text):
+def _beside_a_bedridden_woman_of_80(text):
     d = _dedup()
-    first = _seen(
-        d,
-        "a",
-        "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có bà cụ 80 tuổi nằm liệt, nước lên tới mái",
-        contact="c1",
+    said = "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh, có bà cụ 80 tuổi nằm liệt, nước lên tới mái"
+    first = _seen(d, "a", said, contact="c1")
+    return d.decide(_req("b", contact="c2", at=T0 + timedelta(minutes=10)), text, [first])
+
+
+def test_close_ages_of_one_stage_still_merge():
+    text = "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, bà cụ 81 tuổi nằm liệt, nước lên tới mái"
+    assert _beside_a_bedridden_woman_of_80(text).kind == MatchKind.GOP
+
+
+def test_ages_of_another_stage_are_no_conflict():
+    """Cháu 3 tuổi và bà cụ 80 tuổi có thể ở một nhà: không phải mâu thuẫn. Nhưng hai số chỉ chung thôn và cảnh ngập thì gắn
+    cờ, không tự gộp (AC-F09-02)."""
+    decision = _beside_a_bedridden_woman_of_80(
+        "Cứu nhà tôi thôn Mỹ Xuân xã Hòa Thịnh, có cháu 3 tuổi, nước lên tới mái"
     )
-    req = _req("b", contact="c2", at=T0 + timedelta(minutes=10))
-    assert d.decide(req, text, [first]).kind == MatchKind.GOP
+    [flag] = decision.candidates
+    assert decision.kind == MatchKind.CO
+    assert flag.kind == FlagKind.VUNG_BIEN
+    assert not any("khác tuổi" in r for r in flag.reasons)
 
 
 def test_settings_refuse_a_flag_threshold_above_the_merge_threshold(monkeypatch):
