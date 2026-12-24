@@ -822,6 +822,24 @@ def test_ungrounded_address_hint_dropped(settings):
     )
 
 
+def test_address_segment_is_the_hint_of_the_locate_step(settings, monkeypatch):
+    """AC-F06-16: đoạn địa chỉ tách từ tin (tên đơn vị cũ giữ nguyên) tới bước vị trí làm gợi ý khi không có mô hình."""
+    from cuunan.extraction import service as service_mod
+
+    hints = []
+    real = service_mod.locate
+
+    def spy(text, resolver, *, hint=None, **kwargs):
+        hints.append(hint)
+        return real(text, resolver, hint=hint, **kwargs)
+
+    monkeypatch.setattr(service_mod, "locate", spy)
+    ExtractionService(settings, RESOLVER).extract(
+        _msg("nha e o thon 3 xa hoa dong huyen tay hoa, nuoc dang len")
+    )
+    assert hints == ["thon 3 xa hoa dong huyen tay hoa"]
+
+
 def test_flags_read_by_the_rules_reach_the_request_with_and_without_a_model(settings, tmp_path):
     """Thiếu một cờ ở một đường thì luật tính mạng hoặc sàn P2 dựa vào cờ đó im lặng không chạy trên đường ấy."""
     where = ", xã Hòa Thịnh, huyện Tây Hòa, Phú Yên"
