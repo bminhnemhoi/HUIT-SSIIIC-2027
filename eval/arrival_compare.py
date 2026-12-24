@@ -123,6 +123,13 @@ def compare(
     )
 
 
+def compare_all(
+    suite: rc.Suite, router: RoadGraphRouter, skills: SkillTable | None, old: Planner
+) -> list[SceneTimes]:
+    compare(suite.scenes[0], router, skills, old, solves=1)  # lần gọi đầu gánh việc nạp thư viện: không tính
+    return [compare(s, router, skills, old) for s in suite.scenes]
+
+
 def _solve(planner: Planner, scene: rc.Scene, skills: SkillTable | None, wet: FloodRouting):
     begin = time.perf_counter()
     plan = planner(scene.incidents, scene.teams, rc.NOW, skills=skills, flood=wet)
@@ -237,6 +244,7 @@ def render(suite: rc.Suite, rows: Sequence[SceneTimes], *, stamp: str, command: 
         for status, text in rc.STATUS_VI.items()
     ]
     lines += ["## Số sự vụ", "", label, "", *rc._table(["Kết quả", *WAY_VI.values()], counts)]
+    lines += ["Bộ giải cũ và mới: tính theo lần giải thứ nhất.", ""]
     moved = _moved(drawn, "cu", "moi")
     slow, fast = [x for x in moved if x[0] > 0], [x for x in moved if x[0] < 0]
     told = [
@@ -283,6 +291,7 @@ def timing(scenes: range, size: tuple[int, int], old: Planner, skills: SkillTabl
     from tests.test_dispatch_perf import _scene
 
     took: dict[str, list[float]] = {"cu": [], "moi": []}
+    old(*_scene(0, 4, 2), T0, skills=skills)  # nạp thư viện trước, để cảnh đầu không gánh việc đó
     for seed in scenes:
         incidents, teams = _scene(seed, *size)
         for way, planner in (("cu", old), ("moi", plan_dispatch)):
@@ -317,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     suite = rc.load_suite(args.scenarios)
     router = RoadGraphRouter.load(suite.network_path)
-    rows = [compare(s, router, skills, old) for s in suite.scenes]
+    rows = compare_all(suite, router, skills, old)
     text = render(
         suite,
         rows,
