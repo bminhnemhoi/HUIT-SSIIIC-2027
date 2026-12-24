@@ -289,6 +289,24 @@ def test_on_site_confirmation_counts_direct_not_confirmed(center, operator):
     assert center.incident(r.incident_id).independent_sources >= sources + 1
 
 
+def test_team_report_counts_as_direct_source_not_confirmation(center, operator):
+    """AC-F10-18, T037: cán bộ ghi báo cáo của đội ở hiện trường; thêm một nguồn trực tiếp, không xác minh."""
+    r = center.ingest(
+        "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt",
+        Channel.ZALO,
+    )
+    before = center.incident(r.incident_id)
+    sources, state = before.independent_sources, before.state
+    center.record_on_site(r.incident_id, "doi_cuu_ho", "đội đã tới, thấy 2 người trên mái", operator)
+    inc = center.incident(r.incident_id)
+    assert [e.type for e in inc.evidence].count(EvidenceType.DOI_HIEN_TRUONG) == 1
+    assert EvidenceType.NGUOI_TAI_CHO not in [e.type for e in inc.evidence]
+    assert inc.independent_sources == sources + 1
+    assert verification_status(inc) == V.CHUA_XAC_MINH
+    assert inc.state == state
+    assert not inc.has_successful_callback
+
+
 # --- F10 T026 (AC-F10-16, US6): lớp ngập quan trắc lưu sẵn có nguồn cấp, thời điểm ảnh, vùng phủ. Vai B viết thay Vai E.
 OBS_RING = [[109.2, 12.8], [109.3, 12.8], [109.3, 12.95], [109.2, 12.95], [109.2, 12.8]]
 INSIDE = (12.89, 109.25)  # trong đa giác OBS_RING
