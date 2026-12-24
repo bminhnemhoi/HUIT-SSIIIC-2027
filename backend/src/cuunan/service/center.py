@@ -251,6 +251,7 @@ from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.plan_undo import remember, undo_half_applied
 from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
+from cuunan.service.recall import RecallService
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
 from cuunan.service.views import incident_view, plan_view
@@ -949,6 +950,7 @@ class CommandCenter:
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
         self.retention = RetentionService(self)  # F28: xóa dữ liệu theo hạn lưu
+        self.recall = RecallService(self)  # F01 T058: chỉ huy thu hồi lệnh giao đội
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -1299,10 +1301,11 @@ class CommandCenter:
         self, inc: Incident, prev: IncidentState, path: list[IncidentState], once: str | None
     ) -> None:
         """F16 T029: một tin cho mỗi người báo ở mỗi lần chuyển sang trạng thái có trong ``STATUS_TEMPLATES`` (và
-        EN_ROUTE → BLOCKED → TRIAGED: phân công lại). Khóa của lần chuyển là ``once`` hoặc số thứ tự bản ghi
+        EN_ROUTE → BLOCKED → TRIAGED hay thu hồi lệnh ASSIGNED → TRIAGED: phân công lại). Khóa của lần chuyển là ``once`` hoặc số thứ tự bản ghi
         ``STATE:`` cuối, nên chạy lại cùng một bước không gửi lần hai."""
         if not path or (
-            inc.state not in STATUS_TEMPLATES and not (prev == S.EN_ROUTE and inc.state == S.TRIAGED)
+            inc.state not in STATUS_TEMPLATES
+            and not (prev in {S.ASSIGNED, S.EN_ROUTE} and inc.state == S.TRIAGED)
         ):
             return
         occurrence: int | str | None = once
@@ -5856,7 +5859,6 @@ class CommandCenter:
                 )
             if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
-            team = self.store.teams.get(team_id)
             helpers = list(inc.support_team_ids)  # F14 T027: nhả cùng lệnh chính
             revoked: str | None = None
             if status == "nhan":
@@ -5903,12 +5905,8 @@ class CommandCenter:
                 inc.support_team_ids = []  # về hàng chờ: lần đề xuất sau tách lại từ đầu
                 inc.arrived_at = None
                 revoked = CARD_NOT_REACHED_VI  # thẻ giữ cặp đội–sự vụ này cho lần đề xuất sau
-            if team is not None and not self._team_tasks(team_id):
-                self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
-            for helper in helpers:
-                helper_team = self.store.teams.get(helper)
-                if helper_team is not None and not self._team_tasks(helper):
-                    self.store.teams[helper] = helper_team.model_copy(update={"status": TeamStatus.SAN_SANG})
+            for released in (team_id, *helpers):
+                self.free_team(released)
             self._emit(inc, actor, revoked)
             result = self._view(inc, detail=True, viewer=actor.actor_id)
             if client_action_id is not None:
@@ -5966,6 +5964,12 @@ class CommandCenter:
             if (i.assigned_team_id == team_id or team_id in i.support_team_ids)
             and i.state in _TEAM_BUSY_STATES
         ]
+
+    def free_team(self, team_id: str) -> None:
+        """Đội không còn việc nào thì về "sẵn sàng"."""
+        team = self.store.teams.get(team_id)
+        if team is not None and not self._team_tasks(team_id):
+            self.store.teams[team_id] = team.model_copy(update={"status": TeamStatus.SAN_SANG})
 
     # ------------------------------------------------------------------ báo cáo gửi ra ngoài
     # ------------------------------------------------------------------ báo cáo nhanh và CAP (F17)

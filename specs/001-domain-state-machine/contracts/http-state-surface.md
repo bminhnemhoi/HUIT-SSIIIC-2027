@@ -35,14 +35,30 @@ data: {"kind": "P1_KHONG_DU_DOI", "incident_id": "inc_…", "plan_id": "plan_…
 đề nghị qua kênh chỉ huy. Loại `P1_QUA_HAN` (có sẵn) giữ nguyên. `web/src/lib/events.tsx` (112-128) thêm nhánh cho loại mới: thông báo
 nổi tối thiểu "P1 chưa có đội xã phù hợp" kèm mã phiếu (T011); phần hiển thị đầy đủ trong bảng điều động thuộc F14.
 
-## 3. Endpoint mới ở GĐ1 (đề xuất, F14 làm giao diện)
+## 3. Endpoint mới ở GĐ1 (F14 làm giao diện)
 
 | Phương thức, đường dẫn | Vai trò | Thân yêu cầu | Chuyển | Lỗi |
 |---|---|---|---|---|
 | `POST /api/incidents/{incident_id}/escalate` | `chi_huy` | `{"reason": str}` (bắt buộc) | `TRIAGED → ESCALATED` | 403 nếu không phải chỉ huy; 409 nếu sai trạng thái |
 | `POST /api/incidents/{incident_id}/return-to-queue` | `chi_huy` | `{"reason": str}` | `ESCALATED → TRIAGED` | như trên |
 | `POST /api/incidents/{incident_id}/resolve` | người (mọi vai trò) | `{"reason": str}` | `ESCALATED → RESOLVED` | 409 nếu sai trạng thái |
+| `POST /api/incidents/{incident_id}/recall` | `chi_huy` | `{"reason": str, "team_id": str \| null}` | `ASSIGNED → TRIAGED` | xem mục 4 |
 
 Mỗi endpoint gọi một phương thức của `CommandCenter` (`escalate()`, `return_to_queue()`, `resolve_escalated()`),
 phương thức này gọi `transition()`; endpoint không tự đổi trạng thái. Kiểu TypeScript sinh lại bằng
 `pnpm gen:api`.
+
+## 4. Thu hồi lệnh giao đội (T058, 24/12/2026)
+
+`POST /api/incidents/{incident_id}/recall`, vai `chi_huy`, thân `{"reason": "…", "team_id": "…"}`.
+
+- `reason`: bắt buộc, tối đa 500 ký tự. `team_id`: đội màn hình đang hiện, nên gửi kèm; bỏ trống thì không kiểm.
+- 200: chi tiết sự vụ như `GET /api/incidents/{incident_id}`: `state` là `TRIAGED`, mức giữ nguyên, `assigned_team_id` rỗng.
+- 403 `{"detail", "op": "incident.recall"}`: không phải người chỉ huy. 404: không có sự vụ. 422: thiếu trường `reason`.
+- 409 `{"detail"}`: lý do trống; đội đã bấm "Nhận" (câu lỗi chỉ sang nút "Không tiếp cận được" của thẻ); sự vụ không còn lệnh
+  chờ nhận; hoặc sự vụ đã sang đội khác so với `team_id`.
+- Sự kiện: `incident.upserted` của sự vụ và `card.revoked` `{"card_id", "team_id", "reason": "chỉ huy thu hồi lệnh"}`. Lý do người
+  chỉ huy gõ chỉ nằm trong nhật ký, không gửi cho đội hay người dân.
+- Người báo từng nhận "đã giao đội" nhận một tin `PHAN_CONG_LAI` (mẫu đã duyệt).
+
+Nút trên web: chỉ hiện với `chi_huy` khi `state` là `ASSIGNED`; mở ô nhập lý do, khóa nút khi ô trống, rồi hỏi lại một lần.

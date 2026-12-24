@@ -349,7 +349,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 
 ### Yêu cầu chức năng (Functional Requirements)
 
-- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 26 chuyển từ GĐ0 (D3, mục Clarifications phiên tối 10/12); GĐ1 thêm `ESCALATED → TRIAGED` (T036, Vai A duyệt 18/12/2026), nên bộ chuyển cuối là 27 (AC-F01-01, AC-F01-21).
+- **FR-001**: Hệ thống PHẢI định nghĩa đúng 16 trạng thái sự vụ và một bảng chuyển hợp lệ duy nhất: 26 chuyển từ GĐ0 (D3, mục Clarifications phiên tối 10/12); GĐ1 thêm `ESCALATED → TRIAGED` (T036, Vai A duyệt 18/12/2026), nên bộ chuyển của GĐ1 là 27; T058 thêm chuyển thu hồi lệnh giao đội `ASSIGNED → TRIAGED` (Vai A quyết 24/12/2026), nên hiện có 28 (AC-F01-01, AC-F01-21, AC-F01-30).
 - **FR-002**: Mọi thay đổi trạng thái sự vụ PHẢI đi qua hàm chuyển trung tâm; hàm này kiểm chuyển hợp lệ và bất biến trước, rồi ghi đúng một bản ghi nhật ký có tác nhân, vai trò, lý do và thời điểm (AC-F01-08, AC-F01-09).
 - **FR-003**: Hệ thống KHÔNG ĐƯỢC đổi trạng thái hay ghi nhật ký khi chuyển bị từ chối, và KHÔNG ĐƯỢC để một chuyển thành công mà thiếu bản ghi (AC-F01-01, AC-F01-24).
 - **FR-004**: Chỉ người có vai trò `chi_huy` được đưa sự vụ vào `ASSIGNED` (I1) và vào `ESCALATED` (AC-F01-05, AC-F01-10).
@@ -369,7 +369,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 - **FR-018**: Từ GĐ1, tin gốc PHẢI giữ được văn bản tới 10.000 ký tự và CÓ THỂ mang vị trí người dân tự gửi (vĩ độ, kinh độ, độ chính xác dương, nguồn là ghim hoặc thiết bị); vị trí này chỉ là đầu vào cho bước định vị và vẫn qua kiểm tra vùng hoạt động như mọi tọa độ khác (AC-F01-26; F05, PR #23).
 - **FR-019**: Từ GĐ1, từ vựng PHẢI có loại hành động `DOI_CHE_DO` (F19, PR #10) và kênh `ra_soat` (F38, PR #25); mỗi giá trị mới của từ vựng PHẢI vào lược đồ lưu trữ và kiểu dữ liệu của giao diện trong cùng thay đổi (AC-F01-27, AC-F01-28).
 - **FR-020**: Từ GĐ2+, tập vai được đưa sự vụ vào `ASSIGNED` (I1) và được không duyệt phương án (`PROPOSED → TRIAGED`) PHẢI gồm `chi_huy` và `chi_huy_tinh`; tiếp quản xã của F33 KHÔNG ĐƯỢC đổi vai của tác nhân truyền vào hàm chuyển; quyền đề nghị cấp trên hỗ trợ (mã I4) KHÔNG ĐƯỢC mở rộng theo; luật duyệt giao nhiệm vụ POL-004 PHẢI đọc cùng tập vai I1, không giữ danh sách vai riêng (AC-F01-29; F33, PR #37).
-- **FR-021**: Từ GĐ2+, bảng chuyển PHẢI có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`, chỉ cho người có vai trong tập I1, bắt buộc lý do không rỗng, ghi đúng một bản ghi; thao tác thu hồi PHẢI bỏ đội được giao khỏi sự vụ và trả đội về sẵn sàng khi đội không còn việc (AC-F01-30; F34, PR #38).
+- **FR-021**: Từ GĐ2+, bảng chuyển PHẢI có chuyển thu hồi lệnh giao `ASSIGNED → TRIAGED`, chỉ cho người có vai trong tập I1 (hiện chỉ `chi_huy`), bắt buộc lý do không rỗng, ghi đúng một bản ghi; thao tác thu hồi PHẢI bỏ đội được giao khỏi sự vụ và trả đội về sẵn sàng khi đội không còn việc (AC-F01-30; F34, PR #38).
 - **FR-022**: Từ GĐ2+, mọi thao tác ở tầng dịch vụ có ghi nhật ký PHẢI nhận tác nhân, thời điểm gốc và nơi ghi nhật ký do bên gọi truyền vào; không truyền thì giữ hành vi hiện tại (AC-F01-31; F34, PR #38).
 - **FR-023**: Từ GĐ2+, từ vựng PHẢI có các giá trị của User Story 10; mối nguy `nguy_hiem_tinh_mang` PHẢI có trước khi F31 bật tổng đài tự động trên đường dây thật; tác nhân loại đối tác KHÔNG ĐƯỢC thực hiện chuyển nào; dữ liệu kèm của `GUI_DOI_TAC` PHẢI đúng danh sách khóa của F36; nguồn kết quả `drill` chỉ hợp lệ ở chế độ diễn tập (AC-F01-32, AC-F01-33, AC-F01-34, AC-F01-35).
 - **FR-024**: Từ GĐ2+, hai loại hành động bật và quay về bản phát hành mô hình PHẢI có đủ ba khóa bên gọi mã bản phát hành, nơi chạy, lý do; khóa ngữ cảnh do bộ nạp của F18 đặt được phép, mọi khóa khác bị từ chối; quyết định xếp mức và yêu cầu đã trích CÓ THỂ mang mã bản phát hành; ba vai quản trị mô hình KHÔNG ĐƯỢC thực hiện chuyển nào; bản ghi nhật ký CÓ THỂ mang mã bản phát hành và mã gói vùng, bản ghi không có vẫn hợp lệ; hai trường này và cách băm thuộc F02 (AC-F01-36; F37, PR #51).
@@ -410,7 +410,7 @@ nhân đối tác; đối chiếu từ vựng với lược đồ lưu trữ.
 
 ## Trạng thái nghiệp vụ chạm tới
 
-F01 sở hữu toàn bộ bảng chuyển. Dòng cuối của bảng là chuyển GĐ2+ chưa có trong mã (AC-F01-30). Cột "Tác nhân được phép" là bảng đích của GĐ1 (AC-F01-22). Ở GĐ0 hàm chuyển
+F01 sở hữu toàn bộ bảng chuyển. Dòng cuối của bảng, chuyển thu hồi lệnh giao đội, có trong mã từ T058 cho `chi_huy` (AC-F01-30); phần `chi_huy_tinh` là GĐ2+. Cột "Tác nhân được phép" là bảng đích của GĐ1 (AC-F01-22). Ở GĐ0 hàm chuyển
 chỉ kiểm tác nhân ở các dòng có I1 và I6, cộng điều kiện người chỉ huy cho `ESCALATED` (mã I4) và điều kiện chỉ người
 đóng sự vụ từ `ESCALATED`; I2 là điều kiện về bằng chứng. Tác nhân loại mô hình không được phép ở dòng nào; GĐ2+ tác nhân
 loại đối tác cũng vậy (F36, PR #44).
@@ -444,7 +444,7 @@ loại đối tác cũng vậy (F36, PR #44).
 | `ESCALATED` | `PROPOSED` | hệ thống | GĐ0 (D3, PR #46): có đội xã rảnh thì bộ giải đề xuất như sự vụ ở hàng chờ |
 | `ESCALATED` | `RESOLVED` | người | GĐ0 (D3, PR #46): người dân đã an toàn; tác nhân không phải người bị từ chối |
 | `ESCALATED` | `TRIAGED` | người chỉ huy | GĐ1, đề xuất; T036 quyết có thêm hay không |
-| `ASSIGNED` | `TRIAGED` | người có vai trong tập I1 | GĐ2+ (F34, PR #38): thu hồi lệnh giao trước khi đội bấm "Nhận", bắt buộc lý do; bị từ chối thì mang mã I1 |
+| `ASSIGNED` | `TRIAGED` | người chỉ huy; GĐ2+ người có vai trong tập I1 | T058 (F34, PR #38): thu hồi lệnh giao trước khi đội bấm "Nhận", bắt buộc lý do; bị từ chối thì mang mã I1 |
 
 ## Bất biến liên quan
 
@@ -478,7 +478,7 @@ loại đối tác cũng vậy (F36, PR #44).
 | Hạ mức P1 | người có vai trò, bắt buộc có lý do | thao tác đổi mức (F13) | POL-001 | `PRIORITY_OVERRIDE` ghi mức cũ, mức mới, lý do, vai trò |
 | Đề nghị cấp trên hỗ trợ (`TRIAGED` sang `ESCALATED`) | `chi_huy` | thao tác leo thang (GĐ1, F14) | chặn ở hàm chuyển; luật chính sách riêng nếu F18 bổ sung | `STATE:TRIAGED->ESCALATED` |
 | Xác nhận sự vụ (`UNCONFIRMED` sang `CONFIRMED`) | người ghi kết quả gọi lại | sau cuộc gọi lại (F10, F13) | chặn ở hàm chuyển (I2) | `CALLBACK` rồi `STATE:UNCONFIRMED->CONFIRMED` |
-| Thu hồi lệnh giao (`ASSIGNED` sang `TRIAGED`, GĐ2+, F34 PR #38) | `chi_huy`; GĐ2+ cả `chi_huy_tinh` | thao tác thu hồi trên bảng điều động, trước khi đội bấm "Nhận" | chặn ở hàm chuyển (I1); luật chính sách riêng nếu F18 bổ sung | `STATE:ASSIGNED->TRIAGED` kèm lý do và vai trò |
+| Thu hồi lệnh giao (`ASSIGNED` sang `TRIAGED`, T058, F34 PR #38) | `chi_huy`; GĐ2+ cả `chi_huy_tinh` | thao tác thu hồi trên bảng điều động, trước khi đội bấm "Nhận" | chặn ở hàm chuyển (I1); luật chính sách riêng nếu F18 bổ sung | `STATE:ASSIGNED->TRIAGED` kèm lý do và vai trò |
 
 Các loại hành động mới của User Story 8 và 10 đều là hành động có hậu quả; người phê duyệt, điểm dừng và luật chính
 sách của từng loại do spec đề nghị đặc tả, số luật do chủ F18 cấp: `DOI_CHE_DO` (POL-013), `GOI_DICH_VU_BAN_DO`
@@ -521,7 +521,7 @@ phát cảnh báo nội bộ cho bàn trực; không chuyển nào của hệ th
 - **SC-004**: 0 tin bị mất vì tọa độ ngoài địa bàn; 0 lần tọa độ ngoài địa bàn được dùng để đề xuất giao đội; 100% tin như vậy mà không còn thông tin vị trí khác thành sự vụ chờ hỏi lại vị trí [Mục tiêu].
 - **SC-005**: GĐ1: 1.000 chuỗi chuyển ngẫu nhiên không có vi phạm I1, I2, I6 nào, số bản ghi nhật ký bằng số chuyển thành công, chạy xong trong ≤ 10 giây trên máy CI [Mục tiêu].
 - **SC-006**: GĐ1: 15/15 hợp đồng có trong lõi miền và có kiểm thử đầu vào sai nghĩa [Mục tiêu]; hiện có 13/15 [Đã đo: kiểm kê lớp ngày 10/12/2026].
-- **SC-007**: Bảng chuyển có 16 trạng thái và 26 chuyển từ GĐ0 [Đã đo: đếm bảng chuyển ở merge `756a361` ngày 10/12/2026; trước PR #46 là 24 chuyển]; bộ chuyển cuối có 27 chuyển sau T036 [Đã đo: đếm `ALLOWED` ngày 18/12/2026, khớp bảng của tài liệu kiến trúc qua `backend/tests/test_architecture_doc.py`].
+- **SC-007**: Bảng chuyển có 16 trạng thái và 26 chuyển từ GĐ0 [Đã đo: đếm bảng chuyển ở merge `756a361` ngày 10/12/2026; trước PR #46 là 24 chuyển]; có 27 chuyển sau T036 [Đã đo: đếm `ALLOWED` ngày 18/12/2026] và 28 chuyển sau T058 [Đã đo: đếm `ALLOWED` ngày 24/12/2026, khớp bảng của tài liệu kiến trúc qua `backend/tests/test_architecture_doc.py`].
 
 ## Phụ thuộc
 
@@ -629,7 +629,7 @@ Phát lại S1 ngày 22/12/2026 ở `3ec4fb0` (chỉ quy tắc, OFFLINE; quickst
 | AC-F01-27 | Đạt | `backend/tests/test_models.py::test_proposed_action_accepts_mode_change` (thêm 22/12; hai lượt cố ý phá đều đỏ) | T054: Vai B duyệt từ vựng |
 | AC-F01-28 | Đạt | `backend/tests/test_models.py::test_channel_has_household_review` (lõi miền, lược đồ, kiểu web viết tay và sinh, nhãn); `backend/tests/test_schema_sql.py::test_sql_enum_matches_domain` | — |
 | AC-F01-29 | Chưa | `backend/src/cuunan/domain/state_machine.py:48-50` vị từ chỉ huy chỉ nhận `chi_huy`; `backend/src/cuunan/domain/enums.py:124-128` chưa có vai cấp tỉnh; `backend/src/cuunan/policy/rules/pol_004_dispatch_approval.py:15` POL-004 so vai riêng với `chi_huy`, không đọc vị từ của hàm chuyển | T055, T057, T064 |
-| AC-F01-30 | Chưa | `backend/src/cuunan/domain/state_machine.py:29` từ `ASSIGNED` chỉ đi được `EN_ROUTE` | T055, T058 |
+| AC-F01-30 | Đạt | hàm chuyển: `backend/tests/test_state_machine.py::test_commander_revokes_assignment_with_reason`; thao tác thu hồi, một bản ghi, nhả mọi đội: `backend/tests/test_recall_and_silence.py::test_recall_puts_the_case_back_in_the_queue_and_frees_the_team`, `backend/tests/test_recall_and_silence.py::test_a_team_with_another_order_stays_busy` (phần `chi_huy_tinh` thuộc AC-F01-29) | — |
 | AC-F01-31 | Chưa | `backend/src/cuunan/service/center.py:529-534` thao tác lấy giờ từ đồng hồ máy chủ và ghi vào nhật ký của bộ điều phối | T056, T059 |
 | AC-F01-32 | Chưa | `backend/src/cuunan/domain/enums.py:24-30` chưa có `nguy_hiem_tinh_mang` | T060, T065 |
 | AC-F01-33 | Chưa | `backend/src/cuunan/domain/models.py:298-305` chưa có bốn loại hành động | T060, T061 |

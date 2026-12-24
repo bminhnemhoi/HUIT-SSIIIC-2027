@@ -269,6 +269,7 @@ SPEC_MATRIX: dict[str, set[Role]] = {
     "incident.read": _ALL,
     "incident.review": _DESK,
     "incident.escalate": {Role.CHI_HUY},
+    "incident.recall": {Role.CHI_HUY},
     "plan.propose": _DESK,
     "plan.decide": {Role.CHI_HUY},
     "team.update": {Role.CHI_HUY, Role.DOI_TRUONG},

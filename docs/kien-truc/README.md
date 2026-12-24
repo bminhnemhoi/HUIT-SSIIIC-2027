@@ -248,6 +248,7 @@ stateDiagram-v2
   PROPOSED --> ASSIGNED: chỉ huy phê duyệt
   PROPOSED --> TRIAGED: chỉ huy từ chối phương án
   ASSIGNED --> EN_ROUTE: đội bấm Nhận
+  ASSIGNED --> TRIAGED: chỉ huy thu hồi lệnh, có lý do
   EN_ROUTE --> RESOLVED: đội báo đã an toàn
   EN_ROUTE --> BLOCKED: không tiếp cận được
   BLOCKED --> TRIAGED: phân công lại
@@ -266,7 +267,7 @@ stateDiagram-v2
 
 ### Danh sách chuyển hợp lệ
 
-Hai mươi bảy chuyển giữa các trạng thái, khớp bảng `ALLOWED_ACTORS` trong `domain/state_machine.py` (cột tác nhân cũng lấy từ bảng đó; `backend/tests/test_architecture_doc.py` kiểm cả hai). Mọi chuyển
+Hai mươi tám chuyển giữa các trạng thái, khớp bảng `ALLOWED_ACTORS` trong `domain/state_machine.py` (cột tác nhân cũng lấy từ bảng đó; `backend/tests/test_architecture_doc.py` kiểm cả hai). Mọi chuyển
 khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RESOLVED` là trạng thái kết thúc;
 `REJECTED` là trạng thái đóng nhưng mở lại được khi có tin mới mâu thuẫn (I6). Giữ P1 khi xếp lại mức (AC-F01-14,
 AC-F18-06) không phải một chuyển: sự vụ ở nguyên trạng thái (dòng `TRIAGED → TRIAGED (không đổi)` trong bảng chuyển
@@ -301,6 +302,7 @@ của spec F18), nên bảng dưới không có dòng cho nó; xem I3 ở mục 
 | 25 | `ESCALATED` | `PROPOSED` | Đang chờ cấp trên thì có đội xã rảnh: solver đề xuất như sự vụ ở hàng chờ | Hệ thống | — |
 | 26 | `ESCALATED` | `RESOLVED` | Người dân đã an toàn (gọi lại) hoặc cấp trên báo đã cứu | Người | — |
 | 27 | `ESCALATED` | `TRIAGED` | Chỉ huy trả sự vụ về hàng chờ xã, có lý do: `POST /api/incidents/{incident_id}/return-to-queue` gọi `CommandCenter.return_to_queue()` | Người, vai trò `chi_huy` | I4 |
+| 28 | `ASSIGNED` | `TRIAGED` | Chỉ huy thu hồi lệnh của đội chưa bấm "Nhận", có lý do: `POST /api/incidents/{incident_id}/recall` gọi `RecallService.recall()` (`service/recall.py`). Hệ thống chỉ báo đội im lặng, không tự thu hồi. Đội đã bấm "Nhận" thì đi dòng 17 và 18 | Người, vai trò `chi_huy` | I1 |
 
 ### Trạng thái phương án điều động
 

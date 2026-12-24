@@ -179,7 +179,7 @@ nên luật của F43 dùng POL-022, POL-023 thay cho tên tạm `POL-LOCALE-ACT
 
 Trước PR #46 bảng có 24 dòng đầu (`state_machine.py:19-36` ở `f79e2cc`). PR #46 (D3, merge `756a361`) thêm dòng 25
 `ESCALATED → PROPOSED` và dòng 26 `ESCALATED → RESOLVED` ngay ở GĐ0, khớp số thứ tự của tài liệu kiến trúc trên nhánh
-tích hợp. `ESCALATED → TRIAGED` là đề xuất GĐ1 ở bảng 2.1b, T036 quyết. Cột "GĐ0 kiểm" là điều kiện `check_invariants()`
+tích hợp. Dòng 27 thêm ở GĐ1 (T036), dòng 28 ngày 24/12/2026 (T058). Cột "GĐ0 kiểm" là điều kiện `check_invariants()`
 kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED_ACTORS` (R-09).
 "Người (mọi vai trò)" nghĩa là `ActorKind.HUMAN` với vai trò bất kỳ trong `truc_xa`, `chi_huy`, `doi_truong`,
 `quan_tri`. `MODEL` không có ở dòng nào; GĐ2+ `PARTNER` cũng vậy (mục 1.7). GĐ2+ "người `chi_huy`" ở dòng 13, 14 và 20
@@ -214,8 +214,10 @@ kiểm ở GĐ0; cột "GĐ1: tác nhân được phép" là nội dung `ALLOWED
 | 24 | `REJECTED` | `TRIAGED` | bảng | hệ thống | tin mới mâu thuẫn (I6, `center.py:313`) |
 | 25 | `ESCALATED` | `PROPOSED` | bảng (PR #46) | hệ thống | `step_propose()` khi có đội xã rảnh |
 | 26 | `ESCALATED` | `RESOLVED` | chỉ người (PR #46) | người (mọi vai trò) | gọi lại báo an toàn; GĐ1: endpoint đóng |
+| 27 | `ESCALATED` | `TRIAGED` | chưa có | người `chi_huy` | `return_to_queue()` (T036) |
+| 28 | `ASSIGNED` | `TRIAGED` | chưa có | người `chi_huy`, lý do không rỗng (I1) | `service/recall.py`, `recall()` (T058) |
 
-#### 2.1b Dòng đề xuất, chưa có trong `ALLOWED`
+#### 2.1b Hai dòng đề xuất, nay đã có trong `ALLOWED` (dòng 27 và 28)
 
 Khi gộp, mỗi dòng nhận số thứ tự nối tiếp dòng cuối của bảng hiện hành; tài liệu kiến trúc sửa số chuyển trong cùng
 thay đổi.

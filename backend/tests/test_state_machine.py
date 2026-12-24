@@ -352,6 +352,7 @@ ACTOR_TABLE: dict[tuple[IncidentState, IncidentState], set] = {
     (S.ESCALATED, S.PROPOSED): {_SYS},
     (S.ESCALATED, S.RESOLVED): {_ANY},
     (S.ESCALATED, S.TRIAGED): _CMD,  # T036 (D3, bảng 2.1b): người chỉ huy trả sự vụ về hàng chờ xã
+    (S.ASSIGNED, S.TRIAGED): _CMD,  # T058 (bảng 2.1b): người chỉ huy thu hồi lệnh giao đội, có lý do
 }
 ACTOR_FORMS = {
     "he-thong": SYSTEM,
@@ -433,6 +434,38 @@ def test_escalated_has_human_exits():
     )
     assert closed.state == S.RESOLVED
     assert [e.action for e in ledger] == ["STATE:ESCALATED->TRIAGED", "STATE:ESCALATED->RESOLVED"]
+
+
+# ------------------------------------------------------------------ F01 T055: thu hồi lệnh giao đội (AC-F01-30)
+def test_commander_revokes_assignment_with_reason():
+    """Chỉ người chỉ huy, có lý do: ASSIGNED → TRIAGED với đúng một bản ghi. Mọi trường hợp khác bị từ chối với mã I1,
+    không bản ghi, sự vụ giữ nguyên. Đội đã bấm Nhận (EN_ROUTE) thì không thu hồi được bằng chuyển này."""
+    commander = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+    inc, ledger = _inc(S.ASSIGNED), DecisionLedger()
+    for form, actor in ACTOR_FORMS.items():
+        if form == "chi_huy":
+            continue
+        with pytest.raises(TransitionError, match=r"^I1: "):
+            transition(inc, S.TRIAGED, actor=actor, ledger=ledger, reason="đội im lặng")
+    for blank in ("", "   ", "\u200b\u200b", "\u2060 \ufeff"):
+        with pytest.raises(TransitionError, match=r"^I1: .*lý do"):
+            transition(inc, S.TRIAGED, actor=commander, ledger=ledger, reason=blank)
+    assert (inc.state, len(ledger)) == (S.ASSIGNED, 0)
+
+    transition(inc, S.TRIAGED, actor=commander, ledger=ledger, reason="gọi đội ba lần không ai nghe")
+    [entry] = list(ledger)
+    assert inc.state == S.TRIAGED
+    assert (entry.action, entry.actor_id, entry.approver_id) == (
+        "STATE:ASSIGNED->TRIAGED",
+        "chi-huy-a",
+        "chi-huy-a",
+    )
+    assert entry.payload == {"reason": "gọi đội ba lần không ai nghe", "role": "chi_huy"}
+
+    moving = _inc(S.EN_ROUTE)
+    with pytest.raises(TransitionError, match="không được chuyển"):
+        transition(moving, S.TRIAGED, actor=commander, ledger=ledger, reason="đội im lặng")
+    assert (moving.state, len(ledger)) == (S.EN_ROUTE, 1)
 
 
 def test_keep_p1_floor_unit():

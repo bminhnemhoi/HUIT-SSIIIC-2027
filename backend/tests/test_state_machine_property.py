@@ -32,6 +32,7 @@ DEFAULT_SEED = 20261212
 WALKS, MAX_STEPS = 1_000, 30
 VALID_SHARE = 2 / 3
 CALLBACK_SHARE = 0.15
+BLANK_REASON_SHARE = 0.1  # bước không ghi lý do: chuyển thu hồi lệnh giao đội phải từ chối
 
 # 7 dạng tác nhân của AC-F01-18: người với từng vai trò trong 4 vai, người không vai, hệ thống, mô hình.
 ACTOR_FORMS: dict[str, Actor] = {
@@ -103,6 +104,10 @@ def _check_step(
         actor.kind == ActorKind.HUMAN and actor.role == Role.CHI_HUY and prev in (S.PROPOSED, S.ESCALATED)
     ):
         return "I1: vào ASSIGNED mà không phải người chỉ huy, hoặc không từ PROPOSED/ESCALATED"
+    if (prev, to) == (S.ASSIGNED, S.TRIAGED) and not (
+        actor.kind == ActorKind.HUMAN and actor.role == Role.CHI_HUY and last.payload["reason"].strip()
+    ):
+        return "I1: thu hồi lệnh giao đội mà không phải người chỉ huy, hoặc không có lý do"
     if to == S.CONFIRMED and not had_callback:
         return "I2: vào CONFIRMED khi chưa có gọi lại xác nhận thành công"
     if to == S.REJECTED and actor.kind != ActorKind.HUMAN:
@@ -133,8 +138,9 @@ def run_walks(seed: int, walks: int = WALKS, max_steps: int = MAX_STEPS) -> Walk
             if rng.random() < CALLBACK_SHARE and not inc.has_successful_callback:
                 inc.evidence = [*inc.evidence, _callback()]
             had_callback = inc.has_successful_callback
+            reason = "" if rng.random() < BLANK_REASON_SHARE else "kiểm thử thuộc tính"
             try:
-                transition(inc, to, actor=actor, ledger=ledger, reason="kiểm thử thuộc tính")
+                transition(inc, to, actor=actor, ledger=ledger, reason=reason)
                 ok = True
                 successes += 1
             except (
@@ -185,6 +191,23 @@ def test_random_walks_are_reproducible():
     again = run_walks(_seed())
     assert again.trace == first.trace
     assert max(first.seconds, again.seconds) <= 10.0
+
+
+def test_property_check_detects_a_recall_without_its_guards(monkeypatch):
+    """F01 T058: gỡ riêng phần kiểm vai, hoặc riêng phần kiểm lý do, của chuyển thu hồi thì bộ kiểm độc lập báo hỏng."""
+    original = sm.check_invariants
+
+    def without_role(incident: Incident, to: IncidentState, actor: Actor) -> None:
+        if (incident.state, to) != (S.ASSIGNED, S.TRIAGED):
+            original(incident, to, actor)
+
+    with monkeypatch.context() as m:
+        m.setattr(sm, "check_invariants", without_role)
+        with pytest.raises(PropertyViolationError, match=r"(?s)(thu hồi|mô hình).*ASSIGNED → TRIAGED bởi"):
+            run_walks(_seed())
+    monkeypatch.setattr(sm, "strip_invisible", lambda _reason: "có lý do")
+    with pytest.raises(PropertyViolationError, match=r"(?s)^vi phạm: I1: thu hồi.*ASSIGNED → TRIAGED bởi"):
+        run_walks(_seed())
 
 
 def test_property_check_detects_removed_guard(monkeypatch):
