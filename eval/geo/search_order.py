@@ -5,7 +5,7 @@ So hai cách đi trên địa chỉ thật: tìm từ tâm xã ra ngoài như v�
 đúng xã.
 
 ``cells``: thư mục số công trình theo ô 200 m, mỗi mảnh bậc 9 của Bing Maps một tệp ``<quadkey>.csv`` gồm các dòng ``i,j,số nhà``
-(đếm bằng ``count()`` của ``data/tools/build_house_counts.py``). Xã nằm ngoài các mảnh có trong thư mục thì bỏ qua.
+(đếm bằng ``data/tools/build_national_house_counts.py``). Xã nằm ngoài các mảnh có trong thư mục thì bỏ qua.
 
     cd backend && uv run --with shapely --with numpy python ../eval/geo/search_order.py \\
         <ra.jsonl> <vnm_admin2.geojson> <thư mục ô> --group phat-trien

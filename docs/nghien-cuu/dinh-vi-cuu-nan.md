@@ -277,10 +277,12 @@ sau sắp xếp hành chính, đo trên địa chỉ thật, và nói ra phần 
 | Dùng lớp ngập để thu hẹp vùng tìm | Lớp ngập trong kho là minh họa; người ngoài vùng vẽ sẵn sẽ bị bỏ sót | Vùng tìm không biết nhà nào đang ngập |
 | Bàn trực chưa hiện câu báo và vùng tìm | Việc giao diện T038 và T048 còn mở | Máy chủ đã có dữ liệu, người trực chưa thấy trên bản đồ |
 
-Ba giới hạn của chính các phép đo:
+Bốn giới hạn của chính các phép đo:
 
 - Địa chỉ trên OpenStreetMap do người vẽ ghi lúc bình thường, thường ở nơi đông dân. Tin lúc nguy cấp khó đọc hơn, và nhà ở nơi thưa sẽ khó tìm hơn.
 - Điểm thôn và địa chỉ có thể do cùng một người vẽ, nên khớp nhau hơn ngoài đời.
+- Bảng 6.3 dùng bộ đếm công trình chỉ có 26 mảnh bản đồ, không phủ hết nước; xã nằm ngoài bị bỏ qua. Trong 102 xã của Đắk Lắk nhiều nhất 23 xã nằm trọn trong
+  bộ đó, nên bảng 6.3 nói rất ít về chính tỉnh hoạt động. Dữ liệu dùng khi chạy (`nha-theo-o.csv`) thì đủ 102 xã.
 - Các tỉnh giữ riêng đã được mở nhiều lần cho phần tên xã, nên không còn hoàn toàn "chưa thấy". Nhật ký mở nằm ở `eval/geo/README.md`.
 
 ## 9. Việc tiếp theo
@@ -293,6 +295,7 @@ Xếp theo lợi ích cho người trực, không theo độ khó.
 | Hiểu câu trả lời nêu tên thôn khi số đó đang có đúng một sự vụ mới chỉ biết xã | Cần quyết | Chạm luật gộp của F09. Cách an toàn: tra thôn trong xã của sự vụ rồi **gợi ý** người trực, không tự gộp |
 | Báo khi chọn xã chỉ nhờ gợi ý "Phú Yên" | Cần quyết | Một câu báo giống câu của xã bị chia |
 | Người thứ hai rà đáp án của danh sách 120 tên cũ | Vai A | F08 T022 |
+| Đo lại bảng 6.3 với đủ mảnh bản đồ của Đắk Lắk | Vai B | Thêm 7 mảnh còn thiếu bằng `data/tools/build_national_house_counts.py`; chỉ chạy nhóm phát triển |
 | Nhờ người địa phương rà danh bạ thôn | Đội | Điểm và tên thôn chưa có ai ở tỉnh xem |
 | Thử đọc mốc gần nhà | Sau Chung kết | Theo hướng chấm điểm mềm [Fernando 2026]. Mốc chỉ để thu hẹp, không để dời tọa độ có sẵn [Fan] |
 | Nhận mã định danh địa điểm 12 số | Khi có dữ liệu | Dưới đây |
@@ -326,8 +329,9 @@ trong các việc Bộ Công an được giao dùng dữ liệu này (Điều 9)
 | Bảng 6.1 (88,4%; 2,4%; 4,5%; 4,8%) | `eval/geo/README.md`, "Địa chỉ thật" | `eval/geo/real_addresses.py`, `67a098ba` |
 | Bảng 6.2; phủ một nửa số thôn; vòng 2.000 m | F08 `research.md` R-11, `eval/geo/README.md` | `eval/geo/hamlet_points.py`, `a4aba093` |
 | 8 trong 102 xã không có thôn | `data/reference/datasheet.md`, mục `thon.csv` | `data/tools/build_hamlets.py` |
-| Bảng 6.3; 68%, 71%; 2,1 và 2,2 km²; 45% | F08 `research.md` R-12, `eval/geo/README.md` | `eval/geo/search_order.py`, `e5fb4ffd` |
+| Bảng 6.3; 68%, 71%; 2,1 và 2,2 km²; 45% | F08 `research.md` R-12, `eval/geo/README.md` | `eval/geo/search_order.py`, `e5fb4ffd`; đầu vào đếm bằng `data/tools/build_national_house_counts.py` |
 | Bảng 6.4 | F08 `research.md` R-06 | `eval/geo/point_rules.py`, 23/12/2026 |
+| 23 trong 102 xã nằm trọn trong 26 mảnh | đo cho tài liệu này, 24/12/2026 | so ô có nhà trong `data/reference/nha-theo-o.csv` với tên 26 tệp đếm (tệp đếm nằm ngoài kho mã) |
 | 75,1% nhà trong vòng xã | F08 `research.md` R-04 | đo ngày 23/12/2026 trên công trình của Microsoft; kho không có lệnh riêng cho số này |
 | 30 m, 50 m, 15 m, 1.000 m | F08 `data-model.md` mục 3; `backend/src/cuunan/checkin/service.py` | số đặt tay, không phải số đo |
 | S1: 77 tin, 21 tin, 11 tin | `data/scenarios/S1-dong-dak-lak-2025-11/datasheet.md` | `data/tools/build_s1.py` |

@@ -12,9 +12,10 @@ Tải các mảnh có ``RegionName=Vietnam`` trong ``dataset-links.csv`` của n
 Mỗi mảnh ra ``<mã mảnh>.csv`` gồm các dòng ``i,j,số công trình``, không có dòng tiêu đề, xếp theo ô. Tệp được đọc từng dòng nên
 không cần bộ nhớ lớn; cùng đầu vào thì ra đúng từng byte.
 
-Công trình tính vào ô chứa ĐỈNH ĐẦU của nó: đó là cách đếm của bộ tệp đã dùng cho các số ở F08 R-12, tìm ra bằng cách so từng byte.
+Công trình tính vào ô chứa ĐỈNH ĐẦU của nó: đó là cách đếm của bộ tệp đã dùng cho các số ở F08 R-12. Ngày 24/12/2026 đã dựng lại hai
+mảnh 132213201 và 132213203 và khớp từng byte; 24 mảnh kia của bộ đó chưa so vì máy không còn tệp nguồn.
 ``build_house_counts.py`` (tệp của tỉnh, dùng khi chạy) lại lấy trung bình các đỉnh; ``--point trung-binh`` đếm theo cách đó. Hai cách
-xếp khoảng 3% công trình vào hai ô kề nhau khác nhau.
+xếp 4,7% công trình vào hai ô khác nhau, gần như luôn kề nhau (12 mảnh, 2.477.644 công trình).
 
 Tự kiểm: gần hết công trình phải nằm trong mảnh ghi ở tên tệp (chặn tệp đặt nhầm tên hay tọa độ bị đảo), tệp nén cụt hay một dòng
 hỏng thì dừng, và tệp ghi ra được đọc lại để so với số đã đếm. Sai thì không ghi mảnh đó.
@@ -36,8 +37,8 @@ from pathlib import Path
 from cuunan.geo.grid import Cell, cell_of
 
 LEVEL = 9
-# Mái nhà nằm vắt qua mép mảnh có thể có tâm ở mảnh bên cạnh, nên không đòi đủ 100%
-MIN_INSIDE = 0.99
+# Nguồn xếp cả nhà nằm ngoài mép tới khoảng 175 m vào mảnh. Trong 26 mảnh đã đếm, mảnh thấp nhất có khoảng 98,6% nằm trong
+MIN_INSIDE = 0.95
 _NAME = re.compile(rf"(?:quadkey=)?([0-3]{{{LEVEL}}})(?![0-9])")
 
 

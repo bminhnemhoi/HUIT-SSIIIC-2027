@@ -71,9 +71,10 @@ def test_house_across_an_edge_follows_the_chosen_point(tmp_path: Path) -> None:
     i, j = _cell()
     # đỉnh đầu ngay dưới mép bắc của ô, phần lớn mái ở ô phía bắc
     _tile(tmp_path / "in", f"{KEY}_.csv.gz", [_house((i + 1) * DLAT - 1e-5, (j + 0.5) * DLON)])
-    for point, row in (("dinh-dau", i), ("trung-binh", i + 1)):
-        assert tool.main([str(tmp_path / "in"), str(tmp_path / point), "--point", point]) == 0
-        assert (tmp_path / point / f"{KEY}.csv").read_text().strip() == f"{row},{j},1"
+    # không nêu gì thì là đỉnh đầu: bộ tệp đã dùng cho F08 R-12 được đếm như vậy
+    for name, chosen, row in (("a", [], i), ("b", ["--point", "trung-binh"], i + 1)):
+        assert tool.main([str(tmp_path / "in"), str(tmp_path / name), *chosen]) == 0
+        assert (tmp_path / name / f"{KEY}.csv").read_text().strip() == f"{row},{j},1"
 
 
 def test_parts_of_one_tile_in_source_folders_are_added(tmp_path: Path) -> None:
@@ -94,6 +95,26 @@ def test_wrong_name_broken_line_or_cut_file_writes_nothing(tmp_path: Path) -> No
         with pytest.raises(error):
             tool.main([str(tmp_path / folder), str(tmp_path / "out")])
     assert not list((tmp_path / "out").glob("*"))
+
+
+def test_a_few_houses_just_past_the_edge_are_kept_but_many_are_refused(tmp_path: Path) -> None:
+    west = int((HERE[1] + 180) / 360 * 2**tool.LEVEL) / 2**tool.LEVEL * 360 - 180
+    inside, past = _house(*cell_center(_cell())), _house(HERE[0], west - 0.001)
+    _tile(tmp_path / "it", f"{KEY}_.csv.gz", [inside] * 97 + [past] * 3)
+    _tile(tmp_path / "nhieu", f"{KEY}_.csv.gz", [inside] * 90 + [past] * 10)
+    assert tool.main([str(tmp_path / "it"), str(tmp_path / "out")]) == 0
+    with pytest.raises(ValueError, match="90/100"):
+        tool.main([str(tmp_path / "nhieu"), str(tmp_path / "out2")])
+
+
+def test_file_that_reads_back_differently_is_not_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _tile(tmp_path / "in", f"{KEY}_.csv.gz", [_house(*HERE)])
+    monkeypatch.setattr(tool.csv, "reader", lambda _: [("1", "2", "3")])
+    with pytest.raises(OSError, match="đọc lại khác"):
+        tool.main([str(tmp_path / "in"), str(tmp_path / "out")])
+    assert not list((tmp_path / "out").glob("*.csv"))
 
 
 def test_file_without_a_tile_code_is_refused(tmp_path: Path) -> None:
