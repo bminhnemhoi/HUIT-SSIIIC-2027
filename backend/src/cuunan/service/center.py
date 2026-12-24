@@ -523,8 +523,10 @@ def _needs_place(loc: Location) -> str | None:
 
 def plan_inputs_hash(plan: DispatchPlan) -> str:
     """F02 D4: băm kế hoạch bỏ hai trường đổi lúc duyệt, nên bản đề xuất và bản duyệt có cùng băm. Lời diễn giải (F14
-    T032) cũng bỏ: nó không phải đầu vào của quyết định và có thể được thay sau khi phương án đã ghi."""
-    return inputs_hash(plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"}))
+    T032) cũng bỏ: nó không phải đầu vào của quyết định và có thể được thay sau khi phương án đã ghi. Cờ
+    ``closures_changed`` (F23) luôn băm như chưa đổi: nó có thể bật lúc chờ duyệt và được ghi riêng vào bản ghi duyệt."""
+    data = plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"})
+    return inputs_hash(data | {"closures_changed": False})
 
 
 def _template_version(template_id: str) -> dict[str, int]:
@@ -5666,6 +5668,8 @@ class CommandCenter:
                     s.model_dump(mode="json") for s in plan.support_assignments if s.incident_id in approved
                 ],
                 "travel_time_source": source,
+                # F23: lớp chặn đường đã đổi sau khi lập phương án mà người chỉ huy vẫn quyết
+                **({"closures_changed": True} if plan.closures_changed else {}),
                 "policy": sorted(applied),
                 "policy_version": POLICY_VERSION,
             },

@@ -83,7 +83,7 @@ hash      = sha256(canonical).hexdigest()
 | `CALLBACK` | human | `center.py:536-543` | `result`, `note` (đã che) | — | — |
 | `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_from` (mã xã trước khi ghim, từ 23/12/2026, F08 T028), `commune_code`, `loc_hash` (D7), `source` (`ghim` hoặc `goi_y_dia_chi`), `provider` (chỉ khi chọn gợi ý địa chỉ: `local` hoặc `goong`; gộp #16 ngày 18/12/2026, không ghi nhãn hay mã địa điểm vì tra ngược ra tọa độ). Trước thay đổi là `lat`, `lon`, `from` | — | — |
 | `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix` | — | băm kế hoạch (D4) |
-| `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
+| `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che), `closures_changed` (chỉ khi lớp chặn đường đã đổi sau lúc lập phương án) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |
 | `ALERT:P1_QUA_HAN` | system `giam-sat-thoi-gian` | `center.py:766-773` | `minutes` | — | — |
 | `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq` | bắt buộc | băm `{from_seq, to_seq, head}` |
