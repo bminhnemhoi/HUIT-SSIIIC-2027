@@ -8,17 +8,20 @@ mới xóa, và để lại đúng một bản ghi ``RETENTION:PURGED``. Máy ch
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
+from cuunan.auth.accounts import AccountBook
 from cuunan.config import Settings, get_settings
 from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import ImageAttachment
 from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import LedgerIntegrityError
+from cuunan.nlp.normalize import looks_like_phone
 from cuunan.service.retention import Holdings, Plan, plan_of
 from cuunan.store import STORE_FILE, VAULT_FILE, open_store, open_vault
 from cuunan.store.audio import AudioVault
@@ -96,6 +99,18 @@ def _print(plan: Plan) -> None:
             print(f"  Lưu ý: {count} {text}")
 
 
+def _by_problem(s: Settings, by: str) -> str | None:
+    """Vì sao ``--by`` không đứng tên lần xóa được; ``None`` khi được. Nhật ký không xóa được, nên không nhận họ tên hay số
+    điện thoại, và không gán vai quản trị cho người mà sổ tài khoản nói là không có vai đó."""
+    if re.fullmatch(r"[a-z0-9-]{3,64}", by) is None or looks_like_phone(by):
+        return "--by cần mã người dùng (chữ thường không dấu, số, gạch ngang), không phải họ tên hay số điện thoại"
+    if s.auth_mode == "login":
+        account = AccountBook.load(s.accounts_file()).get(by)
+        if account is None or account.disabled or Role.QUAN_TRI not in account.roles:
+            return f"--by {by}: không phải tài khoản quản trị đang dùng được"
+    return None
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -112,9 +127,21 @@ def main(
     if args.apply and not (args.by or "").strip():
         parser.error("--apply cần --by <mã người quản trị>")
     s = settings or get_settings()
-    if s.store_backend == "sqlite" and not (s.state_dir / STORE_FILE).exists():
+    if s.store_backend != "sqlite":
+        # Dữ liệu chỉ nằm trong máy chủ đang chạy. Mở bàn trực thứ hai thì nó ghi vào cùng tệp nhật ký và làm đứt chuỗi
+        # của máy chủ đó, vì kho bộ nhớ không khóa tệp nào.
+        print(
+            "CUUNAN_STORE_BACKEND là memory: không có kho nào trên đĩa để xét hạn, không xóa gì. Máy chủ đang chạy thì dùng "
+            "GET /api/retention và POST /api/retention/apply.",
+            file=sys.stderr,
+        )
+        return 1
+    if not (s.state_dir / STORE_FILE).exists():
         print(f"Không có {STORE_FILE} trong {s.state_dir}: chưa có dữ liệu nào để xét hạn, không xóa gì.")
         return 0
+    if args.apply and (problem := _by_problem(s, args.by.strip())) is not None:
+        print(f"{problem}. Không xóa gì.", file=sys.stderr)
+        return 1
     try:
         if not args.apply:
             with holdings_on_disk(s, clock) as held:

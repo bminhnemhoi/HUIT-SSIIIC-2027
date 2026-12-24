@@ -7,14 +7,16 @@ import re
 
 import pytest
 
-from cuunan.domain.enums import Channel, IncidentState
+from cuunan.domain.enums import Channel, IncidentState, Role
 from cuunan.domain.models import PURGED_TEXT
 from cuunan.ops import retention as cli
 from cuunan.ops.retention import holdings_on_disk
+from cuunan.service import CommandCenter
 from cuunan.service.retention import ACTION, plan_of
 from cuunan.store.audio import AudioPurgedError
 from tests.durable_tools import durable, kill, snapshot
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC, client
+from tests.test_auth_login import login_settings, make_account, write_accounts
 from tests.test_center_flow import MSG_OTHER_P1
 from tests.test_data_requests import COMPLAINT, admin
 from tests.test_retention import (
@@ -91,6 +93,33 @@ def test_the_command_purges_with_a_name_and_one_entry(left_over, desk, clock, ca
 
 
 @only_durable
+def test_the_command_takes_an_administrator_not_just_any_name(left_over, desk, clock, capsys, tmp_path):
+    """Nhật ký không xóa được: không nhận họ tên hay số điện thoại, và ở chế độ đăng nhập chỉ nhận tài khoản quản trị đang
+    dùng được, để bản ghi không gán vai quản trị cho người không có vai đó."""
+    settings, old, _ = left_over
+    login = login_settings(settings, tmp_path)
+    admin_account = make_account("quan-tri-d", Role.QUAN_TRI)
+    write_accounts(
+        login.accounts_file(),
+        admin_account,
+        make_account("truc-xa-a", Role.TRUC_XA),
+        admin_account.model_copy(update={"user_id": "quan-tri-cu", "disabled": True}),
+    )
+    refused = [
+        *((settings, by) for by in ("Nguyễn Văn An", PHONE)),
+        *((login, by) for by in ("truc-xa-a", "quan-tri-cu", "khong-co-that")),
+    ]
+    for s, by in refused:
+        assert cli.main(["--apply", "--by", by], settings=s, clock=clock) == 1
+        assert "--by" in capsys.readouterr().err
+    center = desk()
+    assert purges(center) == []
+    assert center.store.messages[old].text != PURGED_TEXT
+    kill(center)
+    assert cli.main(["--apply", "--by", "quan-tri-d"], settings=login, clock=clock) == 0
+
+
+@only_durable
 def test_the_command_refuses_while_the_server_holds_the_store(desk, clock, capsys):
     center = desk()
     for argv in ([], ["--apply", "--by", "quan-tri-d"]):
@@ -107,6 +136,24 @@ def test_the_command_with_no_store_on_disk_deletes_nothing(settings, clock, caps
         assert cli.main(argv, settings=s, clock=clock) == 0
         assert "không xóa gì" in capsys.readouterr().out
     assert (s.state_dir / "vault.sqlite").read_bytes() == b"khong co kho di kem"
+
+
+def test_the_command_leaves_a_running_server_with_a_memory_store_alone(settings, clock, capsys, admin):
+    """Kho bộ nhớ không khóa tệp nào, mà nhật ký vẫn có thể nằm trên đĩa: bàn trực thứ hai ghi vào đó thì máy chủ đang chạy
+    không ghi, không nhận tin được nữa. Lệnh cũng không được báo "đã xóa" khi nó không thấy dữ liệu nào."""
+    s = settings.model_copy(update={"persist_ledger": True})
+    center = CommandCenter(s, use_configured_client=False, clock=clock)
+    close(center, report(center))
+    clock.advance(days=30)
+    for argv in ([], ["--apply", "--by", "quan-tri-d"]):
+        assert cli.main(argv, settings=s, clock=clock) == 1
+        said = capsys.readouterr()
+        assert "POST /api/retention/apply" in said.err
+        assert said.out == ""
+    assert center.ledger.verify()
+    report(center, MSG_OTHER_P1, OTHER_PHONE)  # máy chủ vẫn nhận tin
+    assert center.retention.plan(admin).counts.messages == 1
+    center.close()
 
 
 @only_durable
