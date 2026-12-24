@@ -105,7 +105,7 @@ chính quyết định.
 ### Cài đặt
 
 - [x] T026 [US2] [GĐ0] [Vai B] [~1h] Chi tiết sự vụ trả thêm văn bản đã che của từng tin (lấy từ kho tin), evidence_ids, ruleset_version, model_version của quyết định — backend/src/cuunan/service/views.py, backend/src/cuunan/api/main.py — DoD: T024 xanh; test_post_message_and_ticket vẫn xanh; danh sách và luồng sự kiện không có văn bản tin; chạy pnpm gen:api — bằng chứng: backend/tests/test_operator_console.py::test_detail_has_masked_original_text, backend/tests/test_operator_console.py::test_detail_marks_cited_evidence, backend/tests/test_operator_console.py::test_list_and_stream_rows_have_no_message_text, backend/tests/test_api.py::test_post_message_and_ticket; commit 1cc1e84, PR #109, chưa gộp
-- [ ] T027 [US2] [GĐ0] [Vai D] [~1,5h] Bảng bằng chứng hiện nguyên văn tin đã gộp, dấu "được trích trong lý do", phiên bản bộ luật và mô hình của quyết định; mã được trích không khớp bằng chứng nào (như "ev-none") thì bỏ qua — web/src/components/console/incident-detail.tsx — DoD: T025 xanh; pnpm lint và pnpm typecheck sạch
+- [x] T027 [US2] [GĐ0] [Vai D] [~1,5h] Bảng bằng chứng hiện nguyên văn tin đã gộp, dấu "được trích trong lý do", phiên bản bộ luật và mô hình của quyết định; mã được trích không khớp bằng chứng nào (như "ev-none") thì bỏ qua — web/src/components/console/incident-detail.tsx — DoD: T025 xanh; pnpm lint và pnpm typecheck sạch — Cập nhật 24/12 (Claude, Minh chưa rà): bảng bằng chứng có nhãn "được trích trong lý do", phiên bản bộ luật và mô hình; ca trình duyệt "bang bang chung" xanh theo ghi chú T025 — bằng chứng: web/src/components/console/incident-detail.tsx, web/e2e/operator-console.spec.ts
 
 **Điểm dừng**: User Story 2 chạy được và kiểm được độc lập.
 
