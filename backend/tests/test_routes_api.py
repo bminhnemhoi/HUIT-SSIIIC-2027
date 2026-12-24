@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
+from cuunan.dispatch.solver import _travel_s
 from cuunan.domain.enums import Channel, Role, TeamMode, TeamStatus
 from cuunan.domain.state_machine import Actor
 from cuunan.service import PlanDecision
@@ -125,6 +126,29 @@ def test_closure_added_while_routing_flags_the_plan(center, commander, operator)
     _, plan = _proposed(center, commander, Racing())
     assert plan["closures_snapshot"] == before  # phương án dùng phiên bản đã chụp...
     assert plan["closures_changed"] is True  # ...và nói rõ lớp chặn đã đổi
+
+
+def test_incident_moved_while_routing_does_not_keep_the_old_route(center, commander):
+    """Người trực sửa vị trí trong lúc bộ định tuyến trả lời: tuyến đã hỏi dẫn tới chỗ cũ, nên lệnh tính lại bằng ước
+    lượng tới chỗ mới, không mang thời gian, cờ mép nước hay hình học của chỗ cũ."""
+    moved = (13.0800, 109.2000)
+
+    class Racing(GridRouter):
+        def route(self, origin, dest, *, exclude):
+            with center.store.lock:
+                [inc] = center.store.incidents.values()
+                inc.location = inc.location.model_copy(update={"lat": moved[0], "lon": moved[1]})
+            return super().route(origin, dest, exclude=exclude)
+
+    _, plan = _proposed(center, commander, Racing())
+    [a] = plan["assignments"]
+    team = center.store.teams[a["team_id"]]
+    minutes = _travel_s((team.lat, team.lon), moved, team.mode) / 60
+    assert (a["route_source"], a["access_point_only"]) == ("uoc_luong", False)
+    assert a["eta_minutes"] == pytest.approx(minutes, abs=0.1)
+    assert plan["fallback_pairs"] == 1
+    [line] = center.plan_routes(plan["plan_id"], commander)["features"]
+    assert line["geometry"]["coordinates"][-1] == [moved[1], moved[0]]
 
 
 def test_swap_drops_the_stale_route(center, commander):

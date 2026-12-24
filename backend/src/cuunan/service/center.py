@@ -77,7 +77,7 @@ from cuunan.dispatch.explain import (
     plan_facts,
     template_explanation,
 )
-from cuunan.dispatch.flood import FloodRouting, prefetch_routes
+from cuunan.dispatch.flood import FloodRouting, drop_moved, prefetch_routes
 from cuunan.dispatch.handover import build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
 from cuunan.dispatch.proposal import Proposal, ProposalInputs, mark_busy, solve, solver_view, still_fits
@@ -5134,7 +5134,8 @@ class CommandCenter:
             # F14 T026 (AC-F14-14): bảng kỹ năng đã duyệt, đọc lại mỗi lần đề xuất; chưa duyệt hay chưa có thì None
             skills=load_skill_table(self.settings.data_dir / "reference" / "dispatch_skills.json"),
             road=self._road_table(),  # F14 T029 (AC-F14-16): bảng thời gian theo đường, None thì ước lượng
-            flood=flood,  # F23: tuyến tránh ngập đã hỏi trước; None thì như GĐ0
+            # F23: tuyến tránh ngập đã hỏi trước, trừ tuyến tới chỗ cũ của sự vụ vừa đổi vị trí; None thì như GĐ0
+            flood=drop_moved(flood, self.store.teams.values(), asked) if flood is not None else None,
             matrix=matrix,  # #16: ma trận Goong đã lấy trước; None thì bảng hoặc ước lượng
             failed=self._not_reached(),
         )
@@ -5151,9 +5152,9 @@ class CommandCenter:
     def step_propose(self, thread: str) -> str:
         now = self.now()
         requester = self._propose_requester.get(thread)
-        flood, matrix = self._propose_flood.get(thread), self._propose_matrix.get(thread)
-        inputs = self._proposal_inputs(requester, flood, matrix)
-        skills, road, failed = inputs.skills, inputs.road, inputs.failed
+        matrix = self._propose_matrix.get(thread)
+        inputs = self._proposal_inputs(requester, self._propose_flood.get(thread), matrix)
+        skills, road, failed, flood = inputs.skills, inputs.road, inputs.failed, inputs.flood
         before = self._propose_solved.get(thread)
         # Có thay đổi trong lúc giải (hoặc gọi thẳng bước này) thì giải trên số liệu đang có, trong khóa.
         solved = before[1] if before and still_fits(before[0], inputs) else solve(inputs, now)
