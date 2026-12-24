@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { patchedUrl } from "../src/components/nation3d/cloud-patch.ts";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
@@ -7,6 +8,7 @@ import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "..
 import { overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
 import { treesToDraw } from "../src/components/nation3d/far-trees.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
+import { baysOf, farTowers, isTower, towerShape } from "../src/components/nation3d/towers.ts";
 import { imageryTileSize } from "../src/components/province3d/map-style.ts";
 
 /** Ghi một ô nhà đúng định dạng ở đầu data/tools/vn3d/houses.py. */
@@ -31,6 +33,14 @@ function tile(list) {
   tail.forEach(([, h], j) => v.setUint16(start + 4 + tail.length * 4 + j * 2, h * 10, true));
   return v.buffer;
 }
+
+test("ô ảnh có mây đổi sang ô đã vá ở mọi mức, ô khác giữ nguyên", () => {
+  const at = patchedUrl((z, x, y) => `esri/${z}/${x}/${y}`, () => new Set(["100/200"]));
+  assert.equal(at(16, 100, 200), "/vn3d/anh-va/16/100/200");
+  assert.equal(at(18, 403, 801), "/vn3d/anh-va/18/403/801");
+  assert.equal(at(18, 404, 801), "esri/18/404/801");
+  assert.equal(at(16, 101, 200), "esri/16/101/200");
+});
 
 test("mức nhìn theo độ phóng, và xã dưới tâm nhìn", () => {
   assert.deepEqual([5, 12, 17].map(levelOf), ["nation", "commune", "house"]);
@@ -235,4 +245,30 @@ test("bản ngập mịn: bản cả nước máy chủ trả tạm thì không 
   const h = (m, status = "cached") => ({ layers: [{ kind: "flood", status, data: { features: [] }, coverage: { features: [{ properties: { resolution_m: m } }] } }] });
   assert.ok(isFine(h(200)));
   assert.ok(!isFine(h(1600)) && !isFine(undefined) && !isFine({ layers: [{ kind: "flood", status: "unavailable", data: null, coverage: null }] }));
+});
+
+test("nhà cao tầng: đế, các tầng và tum cộng đúng chiều cao dữ liệu, tầng cao hợp lý, có đủ bốn kiểu", () => {
+  const seen = new Set();
+  for (const height of [15, 18.3, 27, 44, 90, 204.6])
+    for (let id = 0; id < 256; id++) {
+      const s = towerShape(40, 18, height, id);
+      assert.ok(Math.abs(s.base + s.floors * s.storey + s.crown - height) < 1e-6);
+      assert.ok(s.storey > 2.6 && s.storey < 7.5, `cao ${height}: tầng ${s.storey}`);
+      seen.add(s.style);
+    }
+  assert.equal(seen.size, 4);
+  assert.equal(baysOf(40, 0), 10);
+  assert.equal(isTower(20, 4.2, 30), false);
+  assert.equal(isTower(20, 12, 14.9), false);
+});
+
+test("nhà cao tầng ở xa: chỉ lấy các tòa cao, giữ đúng vị trí và chép lại màu mái", () => {
+  const tint = new Uint8Array([1, 1, 1, 9, 2, 2, 2, 200]);
+  const t = farTowers(new Float32Array([0, 0, 0, 5, 6, 7]), new Float32Array([10, 10, 8, 0, 30, 20, 60, 1]), tint);
+  assert.equal(t.geometry.instanceCount, 1);
+  assert.deepEqual([...t.geometry.getAttribute("aPos").array], [5, 6, 7]);
+  tint[4] = 77;
+  t.paint();
+  assert.deepEqual([...t.geometry.getAttribute("aTint").array], [77, 2, 2, 200]);
+  assert.equal(farTowers(new Float32Array(3), new Float32Array([10, 10, 8, 0]), tint), null);
 });

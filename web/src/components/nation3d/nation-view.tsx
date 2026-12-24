@@ -27,7 +27,8 @@ import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, s
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
 import { skipIdlePairs } from "./terrain-pairs";
 import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark, type SightPhoto } from "./landmarks";
-import { VN_DATA, nationStyle } from "./nation-style";
+import { cloudPatched } from "./cloud-patch";
+import { VN_DATA, keepSharpFar, nationStyle } from "./nation-style";
 import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { SightCard } from "./sight-card";
 import { blend, clipTo, isFine, paintUnseen, shapeAt, shapesOf, softened, type Shape } from "./scope";
@@ -212,7 +213,7 @@ export function NationView() {
         const layer = createNationLayer(
           ml,
           { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`), roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water: new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`), surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
-          { lite, landmarks: sightList, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
+          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, new pm.PMTiles(`${base}${VN_DATA}/anh-va-gan.pmtiles`)), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer }, E2E_HOOKS);
@@ -220,6 +221,7 @@ export function NationView() {
         m.once("style.load", () => {
           m.addLayer(layer, "ten-tinh");
           skipIdlePairs(m.terrain);
+          keepSharpFar(m);
           setCommunes(list.communes);
           setLandmarks(sightList);
           void fetch(`${LANDMARK_DIR}/anh.json`, { signal: ctrl.signal }).then(async (r) => r.ok && setPhotos(await r.json()), () => {});
@@ -620,7 +622,7 @@ export function NationView() {
             <dt className="font-semibold">Núi</dt>
             <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật.</dd>
             <dt className="font-semibold">Mặt đất</dt>
-            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Kiểu nhà và màu tường khi nhìn gần là minh họa.</dd>
+            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Chỗ có mây thay bằng ảnh Copernicus Sentinel 2023–2026 đã chỉnh, mờ hơn. Kiểu nhà và màu tường khi nhìn gần là minh họa.</dd>
             <dt className="font-semibold">Cây, ruộng</dt>
             <dd className="text-ink-soft">Loại đất ESA WorldCover 2021, chiều cao cây Meta và WRI (ảnh gốc © 2016 Maxar). Khoảng 31% diện tích rừng không có số đo chiều cao; nơi trống cả vùng thì cây là minh họa.</dd>
             <dt className="font-semibold">Danh thắng</dt>
