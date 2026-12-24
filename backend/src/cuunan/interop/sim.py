@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from datetime import datetime, timedelta
 from typing import Any, Literal, Protocol
 
@@ -89,16 +90,23 @@ class SimulatedDesk113:
 
     def __init__(self, mode: DeskMode = "binh_thuong") -> None:
         self.mode: DeskMode = mode
-        self.book: dict[str, DeskEntry] = {}  # khóa chống trùng → thẻ đã nhận
+        # Khóa chống trùng → thẻ đã nhận. Thẻ tới ngoài khóa kho, trong lúc kho bền có thể đang duyệt sổ để ghi: mỗi lần đổi
+        # là thay cả sổ, không thêm vào sổ đang được đọc.
+        self.book: dict[str, DeskEntry] = {}
+        self._writing = threading.Lock()
 
     def attach(self, keep: Any) -> None:
-        keep("interop_sim_desk", DeskEntry, lambda: self.book, self.book.update)
+        keep("interop_sim_desk", DeskEntry, lambda: self.book, lambda rows: self.book.update(rows))
 
     def forget(self, incident_id: str) -> None:
         """Xóa nội dung các thẻ của sự vụ đã quá hạn lưu; giữ mã để không cấp lại cho thẻ khác."""
-        for key, entry in self.book.items():
-            if entry.body is not None and entry.body.incident_id == incident_id:
-                self.book[key] = entry.model_copy(update={"body": None})
+        with self._writing:
+            self.book = {
+                key: entry.model_copy(update={"body": None})
+                if entry.body is not None and entry.body.incident_id == incident_id
+                else entry
+                for key, entry in self.book.items()
+            }
 
     def deliver(self, key: str, raw: bytes, sha256: str, now: datetime) -> DeskReceipt:
         if self.mode == "mat_ket_noi":
@@ -107,19 +115,20 @@ class SimulatedDesk113:
             raise DeskError("BI_TU_CHOI", retry=False)
         if digest(raw) != sha256:
             raise DeskError("THAN_BI_SUA", retry=False)
-        old = self.book.get(key)
-        if old is not None and old.sha256 != sha256:
-            raise DeskError("TRUNG_KHOA_KHAC_NOI_DUNG", retry=False)
-        if old is None:
-            try:
-                body = HandoffBody.model_validate_json(raw)
-            except ValidationError:
-                raise DeskError("SAI_LUOC_DO", retry=False) from None
-            code = f"MP-113-{len(self.book) + 1:06d}"
-            entry = DeskEntry(acceptance_code=code, received_at=now, sha256=sha256, body=body)
-        else:
-            entry = old.model_copy(update={"deliveries": old.deliveries + 1})
-        self.book[key] = entry
+        with self._writing:
+            old = self.book.get(key)
+            if old is not None and old.sha256 != sha256:
+                raise DeskError("TRUNG_KHOA_KHAC_NOI_DUNG", retry=False)
+            if old is None:
+                try:
+                    body = HandoffBody.model_validate_json(raw)
+                except ValidationError:
+                    raise DeskError("SAI_LUOC_DO", retry=False) from None
+                code = f"MP-113-{len(self.book) + 1:06d}"
+                entry = DeskEntry(acceptance_code=code, received_at=now, sha256=sha256, body=body)
+            else:
+                entry = old.model_copy(update={"deliveries": old.deliveries + 1})
+            self.book = {**self.book, key: entry}
         if self.mode == "het_gio":  # thẻ đã tới bàn nhưng trả lời không về: bên gửi không biết
             raise DeskError("HET_GIO", retry=True)
         if self.mode == "sai_khuon":
