@@ -218,7 +218,7 @@ Hỏng thì: chỉ vào sự vụ "4 tin gộp" có sẵn của S1.
 2. Đổi vai **Cán bộ trực xã**, bấm **Gửi thử để xem lá chắn chính sách**: bị chặn, câu "POL-004: Chỉ người chỉ huy mới được giao nhiệm vụ". Cần một
    phương án đang chờ duyệt. **(chưa bấm thử)**
 
-Nói: "Bản trước chọn tổng quãng đường ngắn nhất. Bản này chọn giờ tới của người nguy hiểm nhất. Trên 60 kịch bản tổng hợp, P1 được tới sớm
+Nói: "Bản trước chọn tổng quãng đường ngắn nhất. Bản này lo cho nhiều sự vụ có đội nhất, rồi chọn cách tới sớm nhất. Trên 60 kịch bản tổng hợp, P1 được tới sớm
 hơn trung bình 2,8 phút, khoảng tin cậy 95% từ 0,7 tới 5,5 phút." Nguồn: `eval/routing/BAO-CAO-GIO-TOI.md`, 24/12/2026, mã ở commit
 `bf707681`; bộ giải còn được sửa sau đó và bộ 60 kịch bản không chạy lại.
 Phút tới nơi là ước lượng: đường chim bay nhân 1,4. Không có tuyến đường thật trong bản demo.
