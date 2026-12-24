@@ -197,7 +197,7 @@ def test_hand_ledger_has_the_shape_of_a_real_one(center, clock, operator, comman
     center.ingest(MSG_A.replace("tới mái", "lên mái"), Channel.ZALO, source_ref="M-2")
     b = center.ingest(PHU_HIEP, Channel.ZALO)
     plan = center.propose_dispatch(commander)
-    done = next(x["incident_id"] for x in plan["assignments"])
+    done = b.incident_id  # chỉ rõ sự vụ: thứ tự lệnh theo mã sự vụ, mà mã là ngẫu nhiên
     center.decide_plan(plan["plan_id"], PlanDecision(approve=[done]), commander)
     center.team_update(center.incident(done).assigned_team_id, done, "nhan", team_lead)
     center.fields.edit(b.incident_id, operator, "gọi lại: 5 người", people_count=5)
