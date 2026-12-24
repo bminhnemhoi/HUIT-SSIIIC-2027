@@ -256,6 +256,24 @@ def test_summary_claims_a_winner_only_when_the_interval_excludes_zero(tmp_path):
     assert "nhanh hơn" not in mixed
 
 
+def test_plans_that_change_between_runs_are_disclosed(tmp_path, monkeypatch):
+    [steady] = _compare(tmp_path, WRONG_BANK)
+    assert not steady.unstable
+    assert "không đổi ở kịch bản nào" in rc._repeat_note([steady])
+
+    real, calls = rc.solver_orders, []
+
+    def flips(scene, skills, flood):
+        calls.append(1)
+        orders, version = real(scene, skills, flood)
+        return ({} if len(calls) == 5 else orders), version  # lần giải thứ năm ra phương án khác
+
+    monkeypatch.setattr(rc, "solver_orders", flips)
+    [shaky] = _compare(tmp_path, WRONG_BANK)
+    assert shaky.unstable
+    assert "(K1)" in rc._repeat_note([shaky])
+
+
 def test_difference_resamples_whole_scenarios(tmp_path):
     results = _compare(tmp_path, WRONG_BANK, ONE_TEAM_WANTED_TWICE)
     mean = rc.STATISTICS["Trung bình có trần (phút)"]

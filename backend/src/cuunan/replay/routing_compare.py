@@ -56,6 +56,7 @@ NOW = datetime(2026, 12, 24, tzinfo=UTC)  # giờ của kịch bản; không ả
 CAP_MIN = 240.0  # [Mục tiêu] trần cho sự vụ chưa tới tận nơi (research.md R9)
 SLOWER_MIN = 0.5
 RESAMPLES = 2000
+REPEATS = 10  # số lần giải lại cùng một đầu vào để tìm phương án không ổn định
 SEED = 20261224
 RANDOM_GROUP, HAND_GROUP = "rut-ngau-nhien", "dung-tay"
 
@@ -110,6 +111,8 @@ class SceneResult:
     solvers: frozenset[str] = field(default_factory=frozenset)
     # Sự vụ mà một đội không có lệnh nào sẽ tới tận nơi sớm hơn đội được giao.
     idle_sooner: dict[Policy, list[str]] = field(default_factory=dict)
+    # Giải lại cùng đầu vào mà D giao khác đi: bộ giải gặp hai phương án cùng tổng chi phí.
+    unstable: bool = False
 
     @cached_property
     def reached(self) -> dict[Policy, list[float]]:
@@ -383,6 +386,7 @@ def compare(scene: Scene, router: RoadGraphRouter, skills: SkillTable | None) ->
         ),
         solvers=frozenset({solver_c, solver_d}),
         idle_sooner={p: _idle_sooner(scene, o, skills, wet) for p, o in outcomes.items()},
+        unstable=any(solver_orders(scene, skills, wet)[0] != orders["D"] for _ in range(REPEATS - 1)),
     )
 
 
@@ -433,6 +437,22 @@ def difference(
 
 def _num(x: float, sign: bool = False) -> str:
     return (f"{x:+.1f}" if sign else f"{x:.1f}").replace(".", ",")
+
+
+def _repeat_note(results: Sequence[SceneResult]) -> str:
+    codes = [r.scene.code for r in results if r.unstable]
+    head = f"- Giải lại {REPEATS} lần trên cùng đầu vào, "
+    if not codes:
+        return (
+            head
+            + "phương án của hệ thống không đổi ở kịch bản nào. Số lần này chưa đủ để nói là luôn như vậy."
+        )
+    return (
+        head
+        + f"phương án của hệ thống đổi đội ở {len(codes)} kịch bản ({', '.join(codes)}): có hai phương án cùng tổng"
+        " thời gian và bộ giải trả về một trong hai. Chạy lại lệnh có thể ra danh sách ca chậm hơn và trung vị hơi khác."
+        " Số lần này có thể còn bỏ sót kịch bản khác."
+    )
 
 
 def _whole(x: float) -> str:
@@ -718,6 +738,7 @@ def render(
         " đội trông tốt hơn thực tế ở sự vụ giao cho ca nô.",
         "- Xe tới mép nước chưa phải là tới người bị nạn, nên không tính là tới nơi. Bộ giải và luật đội gần nhất trên"
         " tuyến tránh ngập vẫn coi thời gian tới mép như thời gian tới nơi khi chọn đội.",
+        _repeat_note(results),
         "- Phép so chỉ xét một lần lập phương án. Ngoài đời, đội không tới được sẽ báo lại và người trực đề xuất lại.",
         "",
     ]
