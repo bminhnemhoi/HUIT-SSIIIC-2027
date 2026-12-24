@@ -52,6 +52,7 @@ import { LEAF_FAR_GLSL, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRan
 import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
 import { primer } from "./primer";
+import { calmRoof } from "./roof-tone";
 import { DEM_Z, EARTH_M, HOUSE_Z, type HouseTile } from "./tiles";
 import { createTowers } from "./towers";
 
@@ -514,7 +515,9 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     list.forEach((i, j) => {
       const h = me!.t.h!;
       const [x, y, seed] = [houseX(me!.t, i), houseY(me!.t, i), h.seed[i] / 255];
-      const tone = roofs.colorAt(x, y, h.width[i] > 9 ? 1 : 0);
+      const photo = roofs.colorAt(x, y, h.width[i] > 9 ? 1 : 0);
+      const [r, g, b] = calmRoof(photo ? [photo.r, photo.g, photo.b] : [0, 0, 0]);
+      const tone = photo && { r, g, b };
       let best = Infinity;
       let way = 0;
       for (let q = 0; q < roads.length; q += 4) {
