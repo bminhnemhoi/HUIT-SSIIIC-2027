@@ -205,6 +205,18 @@ def ma_duc(k):
     return np.clip(np.round(255 * np.log(np.maximum(k, 0.03) / 0.03) / math.log(100)), 0, 255).astype("u1")
 
 
+def cach(co):
+    """Khoảng cách (điểm ảnh) tới chỗ gần nhất có `co`, và vị trí chỗ đó. Bằng distance_transform_edt nhưng tính theo dải hàng, đỡ hơn nửa GB RAM."""
+    from scipy import ndimage as nd
+
+    j = nd.distance_transform_edt(~co, return_distances=False, return_indices=True)
+    k, cot = np.empty(co.shape, "f4"), np.arange(co.shape[1])
+    for a in range(0, co.shape[0], 256):
+        o = slice(a, a + 256)
+        k[o] = np.hypot(j[0, o] - np.arange(a, a + j[0, o].shape[0])[:, None], j[1, o] - cot)
+    return k, j
+
+
 def cay(gs):
     import shapely
 
@@ -237,7 +249,11 @@ class Nguon:
     def luoi(self, a, lon, lat):
         from scipy import ndimage as nd
 
-        return nd.map_coordinates(a, np.meshgrid((VUNG[3] - lat) / BUOC - 0.5, (lon - VUNG[0]) / BUOC - 0.5, indexing="ij"), order=1, mode="nearest")
+        # Từng dải hàng một, để ô 4288 điểm không cần thêm nửa GB RAM.
+        cot, ra = (lon - VUNG[0]) / BUOC - 0.5, np.empty((len(lat), len(lon)), "f4")
+        for i in range(0, len(lat), 256):
+            nd.map_coordinates(a, np.meshgrid((VUNG[3] - lat[i : i + 256]) / BUOC - 0.5, cot, indexing="ij"), ra[i : i + 256], order=1, mode="nearest")
+        return ra
 
 
 def dung(ng, x, y, z, pad):
@@ -274,10 +290,12 @@ def dung(ng, x, y, z, pad):
     bai = np.zeros((N, N), "f4")
     rieng = np.ones((N, N), "f4")
     if dat.any():
-        kc, i = nd.distance_transform_edt(~dat, return_indices=True)
-        d = np.where(dat, -np.minimum(nd.distance_transform_edt(dat) * met, 100), np.minimum(kc * met, XA_BO)).astype("f4")
+        trong = cach(~dat)[0]
+        kc, i = cach(dat)
+        d = np.where(dat, -np.minimum(trong * met, 100), np.minimum(kc * met, XA_BO)).astype("f4")
+        del trong
         # Tâm điểm tới mép đất lệch nửa điểm.
-        d += np.where(dat, met / 2, -met / 2) * (np.abs(d) < XA_BO)
+        d += np.where(dat, np.float32(met / 2), np.float32(-met / 2)) * (np.abs(d) < XA_BO)
         if z == DAY:
             cat = np.zeros((N, N), "f4")
             for p in sorted((SRC / "loai-dat").glob("*_Map.tif")):
@@ -291,20 +309,26 @@ def dung(ng, x, y, z, pad):
             cung = nd.binary_dilation(to(gan(ng.cung, khung), tr, (N, N), all_touched=True) == 1, iterations=2)
             # Cát trong dải năm điểm quanh mép nước.
             ti = nd.uniform_filter(cat * (np.abs(d) < 100), 5) * (~cung)
+            del cat, cung
             hai = ((ti > 0.16) * np.clip((ng.luoi(ng.ho, lon, lat) - 0.27) / 0.1, 0, 1)).astype("f4")
-            bai = nd.gaussian_filter(np.where(d < 420, hai[tuple(i)], 0), 3.5)
-            del cat, cung, ti, hai
-        del i, kc
+            del ti
+            hai = np.where(d < 420, hai[tuple(i)], 0)
+            del i, kc
+            bai = nd.gaussian_filter(hai, 3.5)
+            del hai
         giap = song & nd.binary_dilation(bien, iterations=1)
         if giap.any() and z == DAY:
-            nhan, k = nd.label(giap, np.ones((3, 3)))
-            rong = np.r_[0, np.bincount(nhan.ravel())[1:]] * met
-            kg, j = nd.distance_transform_edt(~giap, return_indices=True)
+            # Cồn cát cắt ranh cửa sông thành nhiều đoạn: các đoạn cách nhau dưới 240 m tính là một cửa.
+            kg, j = cach(giap)
+            nhan, k = nd.label(kg * met < 120, np.ones((3, 3)))
+            rong = (np.r_[0, np.bincount(nhan[giap], minlength=k + 1)[1:]] * met).astype("f4")
             r = rong[nhan[tuple(j)]]
-            kg = kg * met
-            t = np.clip(kg / np.clip(r * 1.1, 45, 1000), 0, 1)
+            kg *= met
+            del j, nhan
+            t = np.clip(kg / np.clip(r * 0.9, 45, 650), 0, 1)
             rieng = np.where(r > 40, t * t * (3 - 2 * t), 1).astype("f4")
             duc = np.maximum(duc, np.where(r > 90, 1.1 * np.exp(-kg / np.clip(r * 1.6, 150, 700)), 0))
+            del kg, r, t
         sau = sau * (1 - np.exp(-np.maximum(d, 0) / 420))
     else:
         d = np.full((N, N), XA_BO, "f4")
