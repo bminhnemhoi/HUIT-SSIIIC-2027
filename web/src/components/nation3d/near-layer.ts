@@ -184,7 +184,7 @@ const GROUND_ON = lay(GROUND_VERT, "");
 const LAND_ON = swap(
   swap(
     // Mây, bóng mây trên ảnh không phải màu đất.
-    swap(swap(LAND_FRAG, "  vec3 ph = mix(w.rgb, k.rgb, k.a);", "  vec3 ph = mix(mix(w.rgb, k.rgb, k.a), leafTone(vWorld.xy, vWorld.z), max(lostPhoto(toneHere, landHere), blueCast(toneHere)) * (1.0 - max(landHere.r, max(landHere.g, landHere.a))));"), "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
+    swap(swap(LAND_FRAG, "  vec3 ph = mix(w.rgb, k.rgb, k.a);", "  vec3 ph = mix(mix(w.rgb, k.rgb, k.a), leafTone(vWorld.xy, vWorld.z), max(lostPhoto(toneHere, landHere), blueCast(toneHere, landHere)) * (1.0 - max(landHere.r, max(landHere.g, landHere.a))));"), "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
     "  if (alpha < 0.004) discard;",
     `  vec4 toneHere = texture2D(uTone, toneUv(vWorld.xy)), landHere = texture2D(uLand, toneUv(vWorld.xy));
   float upHere = slopeNormal(vWorld.xy, vWorld.z, 12.0).z;

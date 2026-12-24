@@ -55,7 +55,7 @@ float slopeCover(float up, vec4 tone, vec4 land) {
   // Ảnh đen, mây hay bóng núi quá tối: không có gì để giữ, che cả chỗ thoải và đất rừng bằng phẳng.
   float lost = lostPhoto(tone, land) * max(smoothstep(0.985, 0.95, up), smoothstep(0.4, 0.8, land.b));
   // Đất rừng nhận màu tán, nhất là nơi ảnh ngả lam: cây đứng trên nền cùng tông thì không thành đốm.
-  float wild = 1.0 - max(land.r, max(land.g, land.a)), blue = blueCast(tone);
+  float wild = 1.0 - max(land.r, max(land.g, land.a)), blue = blueCast(tone, land);
   float wood = max(smoothstep(0.35, 0.75, land.b) * mix(0.42, 0.94, blue), wild * blue * 0.92);
   return max(steep, max(lost, wood)) * (1.0 - land.a) * (1.0 - land.g * 0.7);
 }
@@ -194,7 +194,7 @@ void main() {
   // Sườn khuất nắng vẫn nhận ánh trời và ánh hắt từ sườn đối diện.
   lit = max(lit, col * (0.80 + 0.10 * m.z));
   // Xa thì nền rừng về đúng độ sáng của tán cây xa.
-  lit = mix(lit, grass * ${CANOPY_LIT} * reliefOf(-dot(n.xy, normalize(uSun.xy)) / max(n.z, 0.2)), 0.75 * max(land.b, blueCast(tone)) * (1.0 - bare) * (1.0 - soil) * smoothstep(700.0, 3600.0, d));
+  lit = mix(lit, grass * ${CANOPY_LIT} * reliefOf(-dot(n.xy, normalize(uSun.xy)) / max(n.z, 0.2)), 0.75 * max(land.b, blueCast(tone, land)) * (1.0 - bare) * (1.0 - soil) * smoothstep(700.0, 3600.0, d));
   // Chỗ thoải hơn thì còn thấy ảnh vệ tinh bên dưới; xa thì nhường nhiều hơn.
   float a = cover * mix(mix(0.62, 0.80, smoothstep(24000.0, 9000.0, d)), 0.97, max(smoothstep(5200.0, 1800.0, d), lostPhoto(tone, land)));
   if (step1 > 0.01) {

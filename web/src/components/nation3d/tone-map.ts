@@ -83,10 +83,10 @@ vec3 wildTone(float z) {
   vec3 low = mix(vec3(0.240, 0.318, 0.165), vec3(0.215, 0.300, 0.172), smoothstep(12.0, 20.0, uToneAt.w));
   return mix(low, vec3(0.200, 0.272, 0.172), smoothstep(700.0, 2300.0, z));
 }
-// Ảnh chụp qua hơi nước: rừng ngả xanh lam, hoặc sương mỏng làm nền nhạt và xám. Đất trống ngả nâu thì không tính.
-float blueCast(vec4 tone) {
+// Ảnh chụp qua hơi nước: rừng ngả xanh lam, hoặc sương mỏng làm nền nhạt và xám. Đất trống ngả nâu thì không tính, sát mép nước cũng không: sắc lam ở đó là của biển.
+float blueCast(vec4 tone, vec4 land) {
   float pale = (tone.g - min(tone.r, tone.b)) / max(tone.g, 0.01), l = dot(tone.rgb, vec3(0.30, 0.59, 0.11));
-  return max(smoothstep(0.70, 0.86, tone.b / max(tone.g, 0.01)), smoothstep(0.28, 0.38, l) * smoothstep(0.44, 0.30, pale)) * smoothstep(-0.01, 0.01, tone.g - tone.r);
+  return max(smoothstep(0.70, 0.86, tone.b / max(tone.g, 0.01)), smoothstep(0.28, 0.38, l) * smoothstep(0.44, 0.30, pale)) * smoothstep(-0.01, 0.01, tone.g - tone.r) * smoothstep(0.25, 0.02, land.a);
 }
 // Sáng tối của cả sườn núi; climb: đất cao lên bao nhiêu khi đi về phía mặt trời. Nền rừng và cây xa dùng chung nên sống núi, khe núi vẫn rõ.
 float reliefOf(float climb) { return clamp(1.0 - climb * 0.55, 0.64, 1.14); }
