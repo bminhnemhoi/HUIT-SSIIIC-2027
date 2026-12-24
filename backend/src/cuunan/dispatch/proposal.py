@@ -50,6 +50,8 @@ class ProposalInputs:
     flood: FloodRouting | None
     matrix: PrefetchedMatrix | None
     failed: frozenset[tuple[str, str]]
+    # (đội, sự vụ) chỉ huy vừa thu hồi lệnh mà đội chưa có tin: không đề xuất lại (``service/team_contact.py``)
+    held_off: frozenset[tuple[str, str]] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,7 @@ def solve(inputs: ProposalInputs, now: datetime) -> Proposal:
             flood=inputs.flood,
             matrix=inputs.matrix,
             failed=inputs.failed,
+            held_off=inputs.held_off,
         )
 
     if not inputs.held:

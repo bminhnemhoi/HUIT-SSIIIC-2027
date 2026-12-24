@@ -20,7 +20,7 @@ SYSTEM: Actor  # Actor(ActorKind.SYSTEM, "supervisor")
 
 class TransitionError(ValueError): ...
 
-ALLOWED: dict[IncidentState, frozenset[IncidentState]]          # 26 chuyển từ PR #46 (D3); bộ cuối chốt ở GĐ1 (T036)
+ALLOWED: dict[IncidentState, frozenset[IncidentState]]          # 28 chuyển: 26 từ PR #46 (D3), dòng 27 (T036), dòng 28 (T058)
 ALLOWED_ACTORS: dict[tuple[IncidentState, IncidentState], frozenset[ActorRule]]  # (mới, GĐ1)
 
 def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> None: ...
@@ -35,6 +35,7 @@ def transition(incident: Incident, to: IncidentState, *, actor: Actor, ledger: D
 | Đích `CONFIRMED` cần `incident.has_successful_callback` (I2) | có sẵn | `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback` |
 | Đích `REJECTED` cần `actor.kind == HUMAN` (I6) | có sẵn | `backend/tests/test_state_machine.py::test_i6_only_humans_reject` |
 | Đích `ESCALATED` cần `actor.is_commander`, thông điệp mang mã `I4:` | GĐ0, có từ PR #46 | `backend/tests/test_state_machine.py::test_only_a_commander_escalates_and_only_a_human_closes_an_escalation` |
+| Từ `ASSIGNED` sang `TRIAGED` (thu hồi lệnh) cần `actor.is_commander` và `reason` có chữ đọc được; lỗi mang mã `I1:` | T058 | `backend/tests/test_state_machine.py::test_commander_revokes_assignment_with_reason` |
 | Từ `ESCALATED` sang `RESOLVED` cần `actor.kind == HUMAN` | GĐ0, có từ PR #46 (D3) | như trên |
 | Thành công: đúng một `ledger.append` với `action = "STATE:{from}->{to}"`, `payload = {"reason", "role"}` (I7) | có sẵn | `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition` |
 | Tác nhân phải có trong `ALLOWED_ACTORS[(from, to)]` | GĐ1 (mới) | `backend/tests/test_state_machine.py::test_actor_matrix` (mới) |
@@ -151,11 +152,11 @@ class Actor:
 
 ASSIGN_ROLES: frozenset[Role]           # tên đề xuất (T064): tập vai I1, may_assign và POL-004 cùng đọc
 
-ALLOWED[S.ASSIGNED] == frozenset({S.EN_ROUTE, S.TRIAGED})   # GĐ2+ (F34-T062): thu hồi lệnh giao
+ALLOWED[S.ASSIGNED] == frozenset({S.EN_ROUTE, S.TRIAGED})   # đã có (T058, F34-T062): thu hồi lệnh giao
 
 # backend/src/cuunan/service/center.py
-def revoke_assignment(self, incident_id: str, reason: str, actor: Actor,
-                      *, at: datetime | None = None, ledger: DecisionLedger | None = None) -> dict[str, Any]: ...
+# Thu hồi lệnh đã có ở backend/src/cuunan/service/recall.py: center.recall.recall(incident_id, reason, actor, team_id=...).
+# T059 thêm `at` và `ledger` cho nó như các thao tác dưới đây.
 def record_callback(self, incident_id: str, result: CallbackResult, note: str, actor: Actor,
                     *, at: datetime | None = None, ledger: DecisionLedger | None = None) -> dict[str, Any]: ...
 # cùng hai tham số chỉ-từ-khóa cho mọi thao tác có ghi nhật ký (data-model.md mục 2.6)

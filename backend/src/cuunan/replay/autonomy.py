@@ -53,8 +53,8 @@ HAMLETS = (
     *("Mỹ Xuân", "Phú Hữu", "Mỹ Lâm", "Mỹ Trung", "Mỹ Phú", "Cảnh Tịnh", "Mỹ Điền", "Phú Diễn", "Phú Mỹ"),
     *("Phú Nhiêu", "Quảng Mỹ", "Ngọc Lâm", "Lạc Điền", "Thạnh Phú", "Mỹ Hòa", "Mỹ Thành", "Phú Thuận"),
 )
-# Mỗi hộ tổng hợp mang một tên chủ nhà mà bộ gộp đọc được. Bộ gộp (24/12/2026) chưa phân biệt hai hộ cùng thôn theo số nhà,
-# và không đọc "ông Ba", "ông Minh", "ông Thành" là tên; dùng các dạng đó thì nhiều hộ dồn vào một sự vụ và tải nhẹ hơn thật.
+# Mỗi hộ tổng hợp mang một tên chủ nhà mà bộ gộp đọc được, để số sự vụ của lần chạy bằng số hộ. Danh sách chọn khi bộ gộp chưa
+# đọc số nhà và các tên như "ông Minh" (đọc được từ 25/12/2026); giữ nguyên để so được với các lần chạy trước.
 OWNERS = (
     *(
         "Hai",

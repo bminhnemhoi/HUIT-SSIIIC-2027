@@ -14,7 +14,7 @@ Trả từ vựng cho giao diện. Phần của F11:
 
 | Khóa | Kiểu | Ví dụ |
 |---|---|---|
-| `ruleset_version` | chuỗi | `rules-2026.12.24.2` |
+| `ruleset_version` | chuỗi | `rules-2026.12.25.1` |
 | `priorities` | danh sách | `["P1", "P2", "P3", "CHO_NGUOI_DUYET"]` |
 | `urgency_weights` | đối tượng | `{"L": 0.3, "V": 0.2, "W": 0.15, "R": 0.15, "N": 0.1, "I": 0.1}` |
 | `criteria_vi` | đối tượng | tên tiếng Việt của sáu tiêu chí |
@@ -65,13 +65,13 @@ Thân là `incident_view` sau mỗi lần chấm hay đổi trạng thái.
 | Khóa | Kiểu | Ví dụ |
 |---|---|---|
 | `triage_thresholds` | đối tượng | `{"theta1": 65.0, "theta2": 40.0, "abstain_below_extraction_confidence": 0.5}` |
-| `triage_model_version` | chuỗi | `mcda-v7` |
+| `triage_model_version` | chuỗi | `mcda-v8` |
 
 Giá trị đọc từ cấu hình đang chạy, không viết cứng. Kiểm bằng `backend/tests/test_api.py::test_meta_exposes_triage_thresholds`.
 
 ### Bản ghi `TRIAGE` thêm hai trường dữ liệu kèm (mới)
 
-`payload.theta1`, `payload.theta2` (số thực), `model_version = "mcda-v7"`. Sự vụ từ chối vì U vượt ngưỡng có
+`payload.theta1`, `payload.theta2` (số thực), `model_version = "mcda-v8"`. Sự vụ từ chối vì U vượt ngưỡng có
 `payload.rule_hits = ["R_U_VUOT_NGUONG"]`, `payload.category = "CHO_NGUOI_DUYET"`, `payload.abstained = true`, tiếp theo là
 bản ghi đổi trạng thái `TRIAGED` sang `REVIEW`. Kiểm bằng `backend/tests/test_triage.py::test_theta2_boundary_and_thresholds_logged`.
 

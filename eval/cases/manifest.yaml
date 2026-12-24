@@ -62,6 +62,26 @@
   owner: F11
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/priority_levels.py"
+- file: cap-ho.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/household_pairs.py"
+- file: cap-ho-kiem.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "viết sau luật khóa hộ bản đầu; lần chạy đầu đã làm đổi luật nên là tập đã thấy; nhãn đề xuất do AI, chưa rà; chạy bằng eval/household_pairs.py --cases"
+- file: cap-ho-kiem-2.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "viết sau lần đổi luật khóa hộ cuối, commit trước khi chạy, chạy một lần; không phải tập giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/household_pairs.py --cases"
+- file: chiu-loi-go.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/robustness.py --cases"
 # Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
 - file: ../e2e/01-ket-mai.yaml
   role: phat-trien

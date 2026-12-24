@@ -87,7 +87,7 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 ### Cài đặt
 
-- [ ] T024 [US2] [GĐ2+] [Vai B] [~3h] Bộ phân loại và hàng xung đột; gắn vào dịch vụ đồng bộ; ghi `FIELD:CONFLICT` — backend/src/cuunan/field/conflicts.py — DoD: T019, T020, T022 xanh
+- [ ] T024 [US2] [GĐ2+] [Vai B] [~3h] Bộ phân loại và hàng xung đột; gắn vào dịch vụ đồng bộ; ghi `FIELD:CONFLICT` — backend/src/cuunan/field/conflicts.py — DoD: T019, T020, T022 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): máy chủ đã giữ lần bấm muộn của đội bị rút lệnh và báo bàn trực (service/team_presses.py); chưa có mục xung đột để người chọn cách xử lý, nên chưa đạt — bằng chứng: backend/tests/test_recall_and_silence.py
 - [ ] T025 [US2] [GĐ2+] [Vai B] [~1.5h] Điểm `GET /api/field/conflicts`, `POST /api/field/conflicts/{id}:resolve`, sự kiện `field.conflict` — backend/src/cuunan/api/field.py — DoD: T021 xanh
 - [ ] T026 [US2] [GĐ2+] [Vai D] [~1.5h] Trạng thái thẻ "đang chờ bàn trực xác nhận", khóa nút của sự vụ đó — web/src/components/field/task-card.tsx — DoD: ca "conflict blocks further actions" của T023 xanh
 - [ ] T027 [US2] [GĐ2+] [Vai D] [~2.5h] Khung "Xung đột hiện trường" trên bàn trực: hai phía, ba nút xử lý, ô lý do — web/src/components/console/field-conflicts.tsx — DoD: ca "operator resolves conflict" của T023 xanh
@@ -102,15 +102,15 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 ### Kiểm thử
 
-- [ ] T028 [P] [US3] [GĐ2+] [Vai B] [~1h] Viết kiểm thử nhắc im lặng (đỏ): đồng hồ giả qua 30 phút không vị trí hay thao tác; có `TeamSilenceAlert` và `TEAM:SILENT`; trạng thái sự vụ, đội, hàng tin ra không đổi — backend/tests/test_team_safety.py — DoD: test_silence_alert_after_threshold_no_state_change đỏ
+- [ ] T028 [P] [US3] [GĐ2+] [Vai B] [~1h] Viết kiểm thử nhắc im lặng (đỏ): đồng hồ giả qua 30 phút không vị trí hay thao tác; có `TeamSilenceAlert` và `TEAM:SILENT`; trạng thái sự vụ, đội, hàng tin ra không đổi — backend/tests/test_team_safety.py — DoD: test_silence_alert_after_threshold_no_state_change đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): đã có kiểm thử bản nhỏ ở bàn trực (mốc 10 và 30 phút, không đổi trạng thái); chưa có vệt vị trí nên chưa đạt — bằng chứng: backend/tests/test_recall_and_silence.py
 - [ ] T029 [P] [US3] [GĐ2+] [Vai B] [~1h] Viết kiểm thử điều kiện ghi vệt (đỏ): chưa bật chia sẻ hoặc không có nhiệm vụ đang tới, đã tới thì điểm bị bỏ, không lưu — backend/tests/test_team_safety.py — DoD: test_track_requires_consent_and_active_mission đỏ
-- [ ] T030 [P] [US3] [GĐ2+] [Vai B] [~1h] Viết kiểm thử đóng nhắc (đỏ): "đã gọi" ghi người gọi, kết quả, thời điểm; nhắc chỉ xuất hiện lại sau một khoảng im lặng mới — backend/tests/test_team_safety.py — DoD: test_checked_alert_logged_and_rearmed đỏ
+- [ ] T030 [P] [US3] [GĐ2+] [Vai B] [~1h] Viết kiểm thử đóng nhắc (đỏ): "đã gọi" ghi người gọi, kết quả, thời điểm; nhắc chỉ xuất hiện lại sau một khoảng im lặng mới — backend/tests/test_team_safety.py — DoD: test_checked_alert_logged_and_rearmed đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): đã có kiểm thử ghi kết quả gọi đội và báo lại sau khoảng im lặng mới; tệp test_team_safety.py viết cùng ứng dụng — bằng chứng: backend/tests/test_recall_and_silence.py
 - [ ] T031 [P] [US3] [GĐ2+] [Vai D] [~1.5h] Viết kiểm thử giao diện (đỏ): dòng nhắc hiện trên bàn trực kèm vị trí cuối; bấm "đã gọi" đóng nhắc; nút chia sẻ vị trí trên ứng dụng bật tắt được — web/e2e/team-safety.spec.ts — DoD: ca "silence row and check", "location sharing toggle" đỏ
 
 ### Cài đặt
 
 - [ ] T032 [US3] [GĐ2+] [Vai B] [~2h] Nhận vệt, kiểm điều kiện ghi, xóa theo hạn lưu kèm bản ghi tổng hợp — backend/src/cuunan/field/tracking.py — DoD: T029 xanh
-- [ ] T033 [US3] [GĐ2+] [Vai B] [~2h] Theo dõi im lặng chạy trong `tick` của `CommandCenter`, tính mốc cuối nghe được từ vệt, thao tác, SMS; ngưỡng là cấu hình `team_silence_minutes` (mặc định 30, biến `CUUNAN_TEAM_SILENCE_MINUTES` trong `backend/src/cuunan/config.py` và `backend/env.example`); điểm `GET /api/field/silence`, `POST …:checked` — backend/src/cuunan/field/safety.py — DoD: T028, T030 xanh
+- [ ] T033 [US3] [GĐ2+] [Vai B] [~2h] Theo dõi im lặng chạy trong `tick` của `CommandCenter`, tính mốc cuối nghe được từ vệt, thao tác, SMS; ngưỡng là cấu hình `team_silence_minutes` (mặc định 30, biến `CUUNAN_TEAM_SILENCE_MINUTES` trong `backend/src/cuunan/config.py` và `backend/env.example`); điểm `GET /api/field/silence`, `POST …:checked` — backend/src/cuunan/field/safety.py — DoD: T028, T030 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): đã có theo dõi trong tick() từ nút bấm và tin của kênh đội, thêm mốc CUUNAN_TEAM_ACCEPT_MINUTES (10), ghi kết quả qua POST /api/teams/{team_id}/contact; còn vệt vị trí, SMS và điểm /api/field/silence — bằng chứng: backend/tests/test_recall_and_silence.py
 - [ ] T034 [US3] [GĐ2+] [Vai D] [~2.5h] Màn đồng ý và nút chia sẻ vị trí; theo dõi vị trí khi có nhiệm vụ đang tới, đã tới; gửi gom — web/src/lib/field/tracking.ts — DoD: ca "location sharing toggle" của T031 xanh
 - [ ] T035 [US3] [GĐ2+] [Vai D] [~2.5h] Dòng nhắc "đội im lặng" và lớp vệt đội trên bản đồ của bàn trực — web/src/components/console/team-safety.tsx — DoD: ca "silence row and check" của T031 xanh
 
@@ -301,12 +301,12 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
 | AC-F29-01 | `backend/tests/test_field_sync.py::test_offline_actions_applied_in_order_once`, `web/e2e/field-offline.spec.ts` (ca "queued actions survive restart") | T010, T013, T014, T017 |
-| AC-F29-02 | `backend/tests/test_field_conflicts.py::test_reassigned_incident_creates_conflict` | T020, T024 |
-| AC-F29-03 | `backend/tests/test_team_safety.py::test_silence_alert_after_threshold_no_state_change` | T028, T033 |
+| AC-F29-02 | `backend/tests/test_field_conflicts.py::test_reassigned_incident_creates_conflict`; phần đã chạy ở bàn trực: `backend/tests/test_recall_and_silence.py::test_a_late_report_does_not_touch_the_new_team` | T020, T024 |
+| AC-F29-03 | `backend/tests/test_team_safety.py::test_silence_alert_after_threshold_no_state_change`; phần đã chạy ở bàn trực: `backend/tests/test_recall_and_silence.py::test_a_team_on_the_way_is_alerted_after_silence_since_its_last_news` | T028, T033 |
 | AC-F29-04 | `backend/tests/test_field_photos.py::test_photo_goes_to_incident_evidence_no_egress` | T036, T039 |
 | AC-F29-05 | `backend/tests/test_field_sync.py::test_sync_response_purges_closed_and_reassigned`, `web/e2e/field-privacy.spec.ts` (ca "purged after close and reassign") | T042, T043, T045, T047 |
 | AC-F29-06 | `backend/tests/test_field_sms.py::test_sms_status_like_button` | T049, T052, T053 |
-| AC-F29-07 | `backend/tests/test_field_sync.py::test_resend_is_idempotent` | T011, T014, T015 |
+| AC-F29-07 | `backend/tests/test_field_sync.py::test_resend_is_idempotent`; phần đã chạy ở bàn trực: `backend/tests/test_recall_and_silence.py::test_a_resent_press_gets_the_same_answer_after_a_restart` | T011, T014, T015 |
 | AC-F29-08 | `backend/tests/test_field_sync.py::test_clock_skew_recorded_and_corrected` | T012, T015 |
 | AC-F29-09 | `web/e2e/field-offline.spec.ts` (ca "queued actions survive restart") | T013, T017 |
 | AC-F29-10 | `backend/tests/test_field_conflicts.py::test_resolve_apply_goes_through_transition` | T021, T025 |
@@ -314,7 +314,7 @@ Không có việc GĐ1: ở Chung kết, đội dùng thẻ và bốn nút cần
 | AC-F29-12 | `web/e2e/field-conflicts.spec.ts` (ca "conflict blocks further actions") | T023, T026 |
 | AC-F29-13 | `backend/tests/test_team_safety.py::test_track_requires_consent_and_active_mission`, `web/e2e/team-safety.spec.ts` (ca "location sharing toggle") | T029, T031, T032, T034 |
 | AC-F29-14 | `backend/tests/test_team_safety.py::test_track_requires_consent_and_active_mission` | T029, T032 |
-| AC-F29-15 | `backend/tests/test_team_safety.py::test_checked_alert_logged_and_rearmed`, `web/e2e/team-safety.spec.ts` (ca "silence row and check") | T030, T031, T033, T035 |
+| AC-F29-15 | `backend/tests/test_team_safety.py::test_checked_alert_logged_and_rearmed`, `web/e2e/team-safety.spec.ts` (ca "silence row and check"); phần đã chạy ở bàn trực: `backend/tests/test_recall_and_silence.py::test_the_desk_records_that_it_called_the_team` | T030, T031, T033, T035 |
 | AC-F29-16 | `web/e2e/field-offline.spec.ts` (ca "status before photos, once each") | T037, T040 |
 | AC-F29-17 | `backend/tests/test_field_photos.py::test_photo_rejected_when_too_big_or_reassigned` | T038, T039, T041 |
 | AC-F29-18 | `backend/tests/test_field_sync.py::test_sync_response_purges_closed_and_reassigned`, `web/e2e/field-privacy.spec.ts` (ca "purged after close and reassign") | T042, T043, T045 |

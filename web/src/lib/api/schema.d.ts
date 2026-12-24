@@ -276,6 +276,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recall Order
+         * @description Người chỉ huy thu hồi lệnh của đội chưa bấm Nhận (ASSIGNED → TRIAGED), bắt buộc có lý do.
+         */
+        post: operations["recall_order_api_incidents__incident_id__recall_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Team Contact
+         * @description Bàn trực ghi đã gọi đội. Gọi được: đóng lần báo im lặng, đội vừa bị thu hồi lệnh lại được đề xuất.
+         */
+        post: operations["record_team_contact_api_teams__team_id__contact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{team_id}/cards": {
         parameters: {
             query?: never;
@@ -3911,6 +3951,16 @@ export interface components {
             /** Plan Id */
             plan_id: string;
         };
+        /** RecallIn */
+        RecallIn: {
+            /** Reason */
+            reason: string;
+            /**
+             * Team Id
+             * @description Đội đang hiện trên màn hình; sự vụ đã sang đội khác thì 409, không rút nhầm lệnh mới
+             */
+            team_id?: string | null;
+        };
         /** ReplayIn */
         ReplayIn: {
             /** Scenario */
@@ -4507,6 +4557,14 @@ export interface components {
         };
         /** @enum {string} */
         TeamActionStatus: "nhan" | "da_toi" | "da_an_toan" | "khong_tiep_can";
+        /** TeamContactIn */
+        TeamContactIn: {
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "lien_lac_duoc" | "khong_lien_lac_duoc";
+        };
         /**
          * TeamMode
          * @enum {string}
@@ -5135,6 +5193,86 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["cuunan__api__routes_human_override__ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recall_order_api_incidents__incident_id__recall_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecallIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_team_contact_api_teams__team_id__contact_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamContactIn"];
             };
         };
         responses: {

@@ -326,6 +326,7 @@ class ExtractionService:
                 data["contact_lost"],
                 rules,
                 msg.text,
+                people_count=data["people_count"],
             )
         else:
             loc = locate(

@@ -658,6 +658,106 @@ def test_rule_danger_keeps_p1_next_to_an_invented_one(settings):
     assert "R_CHI_DO_MO_HINH" not in inc.triage.rule_hits
 
 
+# --- F18 T062: số người chỉ do mô hình nói ra -------------------------------------------------------------------------------
+QUIET = "nuoc vo san nha em, duong con di duoc, o xa hoa thinh"
+SIX = LlmFields(
+    reporter_is_victim=None,
+    people_count=6,
+    vulnerable=[],
+    hazards=[Hazard.NUOC_DANG],
+    water_trend=WaterTrend.KHONG_RO,
+    says_already_safe=False,
+    address_text=None,
+    confidence=0.9,
+)
+
+
+def test_a_head_count_only_the_model_claims_waits_for_a_human(settings):
+    alone = CommandCenter(settings, client=FakeLlm(SIX.model_copy(update={"people_count": None})))
+    # thêm dấu chấm than để không trúng kết quả mô hình đã lưu của câu dưới
+    plain = alone.incident(alone.ingest(f"{QUIET}!", Channel.ZALO).incident_id)
+    assert plain.triage is not None
+    assert plain.triage.category in {Priority.P2, Priority.P3}  # không có số bịa thì máy tự xếp được
+
+    center = _center_with(settings, SIX)
+    inc = center.incident(center.ingest(QUIET, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert inc.triage.abstained
+    assert "R_CHI_DO_MO_HINH" in inc.triage.rule_hits
+    assert "6 người" in inc.triage.rationale_vi
+    assert "gọi lại" in inc.triage.rationale_vi
+    assert inc.triage.criteria["N"] == plain.triage.criteria["N"]  # số bịa không vào điểm U
+    payload = next(e for e in center.ledger if e.action == "EXTRACT").payload
+    assert payload["model_only"] == ["people_count:6"]
+
+
+@pytest.mark.parametrize(
+    ("text", "flagged"),
+    [
+        ("nha so 5 thon 3, ong 80 tuoi, nuoc vo san 2 met", True),  # số nhà, thôn, tuổi, mét không đếm người
+        ("Ba em đứng ngoài sân coi nước", True),  # "ba em" là cha em
+        ("Nhà em bảy mạng ở trong xóm, nước vô sân", False),
+        ("Hai vợ chồng em với mấy đứa nhỏ, nước vô sân", False),
+        ("Bốn anh em tụi em đứng coi nước, nước vô sân", False),
+        ("còn 6 đang đứng ngoài sân coi nước", False),
+        ("six of us here, water in the yard", False),
+    ],
+)
+def test_only_a_number_that_counts_people_is_ground_for_a_head_count(settings, text, flagged):
+    out = ExtractionService(settings, RESOLVER, FakeLlm(SIX), JsonCache(None)).extract(_msg(text))
+    assert ("people_count:6" in out.model_only) is flagged
+
+
+def test_an_all_clear_with_a_claimed_head_count_is_read_by_a_human_too(settings):
+    text = "Nha em da an toan roi, cam on moi nguoi, xa hoa thinh"
+    center = _center_with(
+        settings, SIX.model_copy(update={"hazards": [Hazard.KHAC], "says_already_safe": True})
+    )
+    inc = center.incident(center.ingest(text, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.requests[0].says_already_safe
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+
+
+def test_a_claimed_head_count_never_delays_or_lowers_a_p1(settings):
+    text = "ca nha ket tren mai, nuoc dang len, xa hoa thinh"
+    claimed = _center_with(settings, SIX)
+    inc = claimed.incident(claimed.ingest(text, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert claimed._model_only[inc.report_ids[0]] == ("people_count:6",)
+    assert inc.triage.category == Priority.P1
+    assert "R_CHI_DO_MO_HINH" not in inc.triage.rule_hits
+    as_before = triage(
+        inc, claimed.now(), abstain_below_confidence=settings.abstain_below_extraction_confidence
+    )
+    assert inc.triage.urgency >= as_before.urgency  # không tụt xuống sau các ca P1 khác
+    assert "hỏi lại khi gọi" in inc.triage.rationale_vi
+
+
+def test_a_landslide_p1_that_rests_on_the_claimed_head_count_stays_p1(settings):
+    fields = SIX.model_copy(update={"hazards": [Hazard.SAT_LO]})
+    center = _center_with(settings, fields)
+    inc = center.incident(center.ingest("sat lo sau nha o xa hoa thinh", Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+
+
+def test_a_human_who_corrects_the_head_count_ends_the_wait(settings, operator):
+    center = _center_with(settings, SIX)
+    iid = center.ingest(QUIET, Channel.ZALO).incident_id
+    center.fields.edit(iid, operator, "gọi lại: nhà có bốn người", people_count=4)
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category in {Priority.P2, Priority.P3}
+
+
+def test_rules_alone_never_carry_a_claimed_head_count(settings):
+    out = ExtractionService(settings, RESOLVER, None, JsonCache(None)).extract(_msg(QUIET))
+    assert out.request.people_count is None
+    assert out.model_only == ()
+
+
 def test_a_human_who_confirms_the_group_makes_it_count(settings, operator):
     """Người trực gọi lại, xác nhận có trẻ sơ sinh: từ đó là giá trị của người và luật tính mạng áp dụng như thường."""
     center = _center_with(settings, INVENTED)

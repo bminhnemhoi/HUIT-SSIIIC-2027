@@ -7,7 +7,8 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 ## `tiep-nhan.yaml`
 
 - **Mục đích**: Bộ ca hồi quy đường ống tiếp nhận — trích xuất — vị trí — xếp mức ưu tiên chạy tự động trong CI (`test_eval_cases.py`) và promptfoo.
-- **Nguồn và mẫu hình**: 43 ca tổng hợp gồm 21 ca ban đầu (tiếng Việt có dấu, không dấu, teencode, tên hành chính cũ, che SĐT) và ca 22–43 từ phiên dò thử gõ trực tiếp ngày 10/12/2026 (tiếng Anh, tọa độ độ-phút-giây, câu hỗn hợp "đã an toàn nhưng...").
+- **Nguồn và mẫu hình**: 111 ca tổng hợp; 43 ca đầu gồm 21 ca ban đầu (tiếng Việt có dấu, không dấu, teencode, tên hành chính cũ, che SĐT) và ca 22–43 từ phiên dò thử gõ trực tiếp ngày 10/12/2026 (tiếng Anh, tọa độ độ-phút-giây, câu hỗn hợp "đã an toàn nhưng..."). Ca 109–111 trộn tiếng Việt và tiếng Anh trong một câu (24/12/2026).
+- **Đáp án từng trường** (F07 T034): ca 01–21 có `metadata.labels` với đúng 7 khóa `hazards`, `vulnerable` (danh sách mã), `people_count` (số hoặc null), `water_trend` (mã), `reporter_is_victim` (đúng, sai hoặc null), `says_already_safe` (đúng hoặc sai), `commune_code` (chuỗi 5 chữ số hoặc null). null là tin không nói. Tập giữ riêng của F24 dùng cùng định dạng thì `cuunan.replay.field_f1.score_field_f1` đọc thẳng được. Nhãn đề xuất do AI ngày 24/12/2026, chưa ai rà.
 - **Cách sinh**: Đội viết tay (có hỗ trợ AI rà cấu trúc, đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md`).
 - **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
 - **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dùng dải tổng hợp `0900000xxx`, tên người chỉ dạng viết tắt `"chị H."`, không chứa PII thật (quét bởi `scan_pii.py` và kiểm AG6 trong `eval/grade.py`).
@@ -192,3 +193,45 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
 - **Giấy phép:** cùng giấy phép với repo.
 - **Giới hạn:** người viết tin cũng là người sửa luật, nên tin không đại diện cho tin thật. Phần lớn tin không có tên xã; khi chạy, mỗi tin kèm một ghim trong địa bàn để thấy được mức, vì luật "không có nơi dùng được thì chờ người trực" sẽ che mức.
+
+---
+
+## `cap-ho.yaml`: 103 cặp tin hai hộ hay một hộ (F09)
+
+- **Mục đích:** đo bước gộp có nhập nhầm hai hộ gần nhau thành một sự vụ không, và luật chống gộp nhầm làm mất bao nhiêu lần gộp đúng.
+- **Nguồn và mẫu hình:** mỗi cặp là hai tin từ hai số khác nhau, cách nhau 25 phút khi chạy. 52 cặp là hai hộ cùng thôn hay cùng đường, 51 cặp là một hộ được báo hai lần. Có số nhà, hẻm, ngõ, kiệt, lô; tên gọi theo thứ (Hai, Ba, Tư); tên trùng từ thường (Minh, Thành, Chi); vợ chồng; người thân ở xa; hàng xóm báo giúp; ô địa chỉ của biểu mẫu; ghim. Có tin có dấu, không dấu, chữ thường, viết hoa cả câu, teencode. Không chép câu nào từ kịch bản hay kiểm thử.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, trước khi sửa luật khóa hộ. Số của luật cũ được ghi lại và commit trước khi sửa (`specs/009-dedup-clustering/research.md` R2d).
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người và số nhà là đặt ra; tên thôn, đường ghép tự do, không phải địa chỉ có thật.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** người viết cặp cũng là người sửa luật. Các cặp "hai hộ" cố ý viết gần giống nhau, khó hơn tin thật, nên tỉ lệ gộp nhầm ở đây không phải tỉ lệ ngoài đời. Vài cặp không có gì để phân biệt (hai nhà cùng thôn tả cùng cảnh ngập), người đọc cũng không chắc được.
+
+---
+
+## `cap-ho-kiem.yaml` (44 cặp) và `cap-ho-kiem-2.yaml` (30 cặp): tin viết sau khi có luật (F09)
+
+- **Mục đích:** xem luật chống gộp nhầm có chỉ đúng với các cặp của `cap-ho.yaml` không.
+- **Nguồn và mẫu hình:** 24 và 16 cặp hai hộ, 20 và 14 cặp một hộ, cùng khuôn với `cap-ho.yaml`, ở các xã và thôn khác, chuyện kể khác.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, mỗi tệp commit trước khi chạy. Lần chạy đầu của tệp thứ nhất cho kết quả kém hơn tập phát triển nhiều và đã làm đổi luật, nên tệp đó từ đấy là tập đã thấy. Tệp thứ hai viết sau lần đổi cuối và chạy một lần.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người, số nhà là đặt ra; tên thôn, đường ghép tự do.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
+- **Vai trò:** `phat-trien` trong bảng khai. Không phải tập giữ riêng: người viết cặp cũng là người sửa luật, nên biết luật tìm gì.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** nhỏ, một người viết, cặp hai hộ cố ý viết gần giống nhau. Không thay cho phép đo trên tập giữ riêng.
+
+---
+
+## `chiu-loi-go.yaml`: 115 tin gõ không dấu, teencode, dính chữ (F07)
+
+- **Mục đích:** tìm tin P1 bị đọc thấp vì cách gõ hoặc cách nói, và các tin gần giống mà vô hại, trước khi chốt luật.
+- **Nguồn và mẫu hình:** 53 tin P1, 7 tin P2, 55 tin P3, sáu nhóm: lật ghe có người bám, bị vật nặng đè hay kẹp, bị nước đưa về phía cống hay cầu, chữ gõ dính nhau, không dấu và teencode, trộn tiếng Việt với tiếng Anh.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, sau khi đọc bộ quy tắc và trước khi sửa luật. Không chép câu nào từ S1, S3 hay kiểm thử.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người, xóm là đặt ra; vài tên xã, cầu là địa danh có thật.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** người viết tin cũng là người sửa luật và đã đọc luật trước khi viết, nên tin không đại diện cho tin thật. Nhóm P1 cố ý chọn cách nói khó, nên tỷ lệ bắt được lúc đầu thấp hơn nhiều so với S1 và S3.

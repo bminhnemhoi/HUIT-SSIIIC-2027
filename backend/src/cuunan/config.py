@@ -235,6 +235,10 @@ class Settings(BaseSettings):
     triage_theta2: float = TRIAGE_THETA2_DEFAULT
     p1_escalation_minutes: int = 30  # bất biến I4; Vai A chốt 30 phút ngày 19/12/2026 (F01 research R-07)
     stale_after_hours: float = 6.0  # bất biến I5
+    # Báo đội im lặng (F29 AC-F29-03; Vai A quyết 24/12/2026, hai mốc là [Mục tiêu]): chưa bấm Nhận sau chừng này phút
+    # từ lúc giao; đã bấm Nhận mà chừng này phút không có tin. Máy chỉ báo, không đổi trạng thái hay lệnh.
+    team_accept_minutes: int = Field(default=10, ge=1)
+    team_silence_minutes: int = Field(default=30, ge=1)
     # Chu kỳ API kiểm I4, I5 (cả khi không phát lại); 0 là tắt (F03 T019)
     tick_interval_s: float = Field(default=30.0, ge=0)
 

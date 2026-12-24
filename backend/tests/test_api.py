@@ -882,7 +882,7 @@ def test_meta_exposes_triage_thresholds(settings, monkeypatch):
         "theta2": 35.0,
         "abstain_below_extraction_confidence": running.abstain_below_extraction_confidence,
     }
-    assert meta["triage_model_version"] == "mcda-v7"
+    assert meta["triage_model_version"] == "mcda-v8"
     assert meta["conformal_version"] is None  # F11 T028: chưa có tệp ngưỡng hiệu chuẩn
 
 

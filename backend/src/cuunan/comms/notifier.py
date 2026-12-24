@@ -61,8 +61,8 @@ class CitizenNotifier:
         if prev == to or (to == S.CONFIRMED and not inc.has_successful_callback):
             return []
         template = STATUS_TEMPLATES.get(to)
-        # Đội báo không tiếp cận được đi liền EN_ROUTE → BLOCKED → TRIAGED.
-        if prev == S.EN_ROUTE and to == S.TRIAGED:
+        # Đội báo không tiếp cận được đi liền EN_ROUTE → BLOCKED → TRIAGED; chỉ huy thu hồi lệnh là ASSIGNED → TRIAGED.
+        if prev in {S.ASSIGNED, S.EN_ROUTE} and to == S.TRIAGED:
             template = STATUS_TEMPLATES[S.BLOCKED]
         if template is None:
             return []

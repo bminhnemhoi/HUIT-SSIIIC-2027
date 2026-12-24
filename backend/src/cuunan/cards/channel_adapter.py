@@ -182,6 +182,9 @@ class TeamReplies:
 
     def accept(self, update: TeamUpdate, *, simulated: bool) -> None:
         del simulated
+        if update.sender and (link := self._channel.link(update.sender)) is not None:
+            with self.center.store.lock:  # đội trưởng bấm hay nhắn gì cũng là đội còn liên lạc được
+                self.center.team_contact.heard(link.team_id, "kenh_nhan_tin")
         if update.callback_id is not None:
             self._pressed(update)
         elif update.sender and self._channel.link(update.sender) is not None:

@@ -105,3 +105,22 @@ describe("ghim vị trí trong nhật ký không hiện tọa độ", () => {
     assert.equal(d.detail, "cấp thôn/tổ (ước lượng) → tọa độ");
   });
 });
+
+// Danh mục hành động của nhật ký nằm ở kiểm thử backend (mọi chỗ ghi nhật ký phải có tên ở đó). Bàn 113 mô phỏng, đội im
+// lặng và tình trạng kênh dùng tiền tố giữ chỗ nên đọc thẳng từ mã.
+describe("mọi loại bản ghi backend ghi ra đều có tên tiếng Việt", () => {
+  const read = (path) => readFileSync(new URL(`../../backend/${path}`, import.meta.url), "utf8");
+
+  test("không loại nào hiện \"Bản ghi hệ thống\" kèm mã", () => {
+    const listed = read("tests/test_ledger_catalogue.py");
+    const block = listed.slice(listed.indexOf("CATALOGUE = frozenset("), listed.indexOf("STATE_FAMILY"));
+    const codes = [...block.matchAll(/^ {8}"([A-Z0-9_:]+)"/gm)].map((m) => m[1]);
+    assert.ok(codes.length > 80, `chỉ đọc được ${codes.length} loại`);
+    const reserved = ["src/cuunan/interop/service.py", "src/cuunan/service/team_contact.py"].flatMap((path) =>
+      [...read(path).matchAll(/"((?:INTEROP|TEAM):[A-Z_]+)"/g)].map((m) => m[1]),
+    );
+    assert.ok(reserved.length > 5, `chỉ đọc được ${reserved.length} loại dùng tiền tố giữ chỗ`);
+    const unnamed = [...codes, ...reserved].filter((a) => describeLedger(entry(a, {})).title === "Bản ghi hệ thống");
+    assert.deepEqual(unnamed, []);
+  });
+});

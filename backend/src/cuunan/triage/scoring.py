@@ -23,6 +23,7 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
 * **Giá trị chỉ do mô hình** (F07 AC-F07-21) — mô hình nhỏ có thể bịa "trẻ sơ sinh" cho tin không nhắc trẻ con. Giá trị
   luật không thấy và tin không có từ nào làm căn cứ thì không được một mình dựng P1: luật tính mạng chỉ đứng được nhờ
   nó thì chờ người duyệt (``R_CHI_DO_MO_HINH``), không bao giờ tự P2/P3; điểm U cũng không tính nó (bất biến 2).
+  Số người chỉ mô hình nói ra (F18 T062) cũng vậy khi không có luật tính mạng; đã là P1 thì mức và U giữ nguyên.
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
 * **Vùng ngập minh họa** — điểm nằm trong lớp ngập vẫn được coi là dấu hiệu ở trong vùng nước, kể cả khi lớp đó là
   dữ liệu tổng hợp của bản demo: sàn P1 thà xếp thừa còn hơn bỏ sót. Khi một luật tính mạng chỉ đứng được nhờ lớp
@@ -99,7 +100,8 @@ WAIT_SATURATE_MIN = 360.0
 # ngập thì ít nhất P2, trước đây P3 khi tin không nói thêm gì.
 # mcda-v7: thêm ba sàn P2 (cần thuốc hay y tế, cần được đưa đi, bị cắt đường ra) và ghi mọi sàn đã kích hoạt; người đã an
 # toàn mà cần thuốc hay y tế là P2 kể cả khi tin không nói họ thuộc nhóm nào (specs/011-triage-scoring/research.md R-12).
-TRIAGE_MODEL_VERSION = "mcda-v7"
+# mcda-v8: số người chỉ do mô hình nói ra thì sự vụ không có luật tính mạng chờ người duyệt (F18 T062).
+TRIAGE_MODEL_VERSION = "mcda-v8"
 
 H, V = Hazard, Vulnerable
 
@@ -300,6 +302,7 @@ def _without_unsupported(i: Incident, unsupported: Mapping[str, Collection[str]]
                 }
             )
         )
+    # số người thì giữ ở đây: luật sạt lở đọc nó, và số do mô hình nghĩ ra không được làm mất một P1 (_guessed_count)
     trends = [r.water_trend for r in requests if r.water_trend != WaterTrend.KHONG_RO]
     stated = [r.water_trend for r in i.requests if r.water_trend != WaterTrend.KHONG_RO]
     from_reports = bool(stated) and i.water_trend == stated[-1]
@@ -311,6 +314,17 @@ def _without_unsupported(i: Incident, unsupported: Mapping[str, Collection[str]]
             "water_trend": (trends[-1] if trends else WaterTrend.KHONG_RO) if from_reports else i.water_trend,
         }
     )
+
+
+def _guessed_count(i: Incident, unsupported: Mapping[str, Collection[str]]) -> tuple[int, int | None] | None:
+    """(số người chỉ do mô hình nói ra, số lớn nhất mà một tin có căn cứ nêu), khi số của sự vụ không có tin nào nêu có căn cứ.
+
+    F18 T062. Người trực sửa số thì số của sự vụ khác số mô hình nêu nên không còn tính là đoán."""
+    said = {r.report_id: r.people_count for r in i.requests if r.people_count}
+    grounded = [n for rid, n in said.items() if f"people_count:{n}" not in unsupported.get(rid, ())]
+    if i.people_count is None or i.people_count not in said.values() or i.people_count in grounded:
+        return None
+    return i.people_count, max(grounded, default=None)
 
 
 def _life(i: Incident) -> float:
@@ -401,19 +415,22 @@ def triage(
     L. Lõi điều phối không truyền hai tham số này."""
     claimed_view = _active_view(i)
     claimed = [why for _, why in _life_rules_hit(claimed_view)]
+    guessed = _guessed_count(i, unsupported or {})
     i = _without_unsupported(i, unsupported or {})
+    view = _active_view(i)
+    life = _life_rules_hit(view)
     crit = criteria(i, now)
+    if guessed and not life:
+        crit["N"] = _people(i.model_copy(update={"people_count": guessed[1]}))
     crit["R"], r_source = worsening_with_risk(crit["R"], commune_risk)
     if life_boost:
         crit["L"] = min(1.0, crit["L"] + life_boost)
     u = round(100 * sum(weights[k] * v for k, v in crit.items()), 1)
-    view = _active_view(i)
-    life = _life_rules_hit(view)
     hits = [code for code, _ in life]
     reasons = [why for _, why in life]
     extra: list[str] = []
     model_only_basis = bool(claimed) and not hits
-    if model_only_basis:
+    if model_only_basis or (guessed and not hits):
         extra.append(MODEL_ONLY_RULE)
     illustrative_basis = view is not None and _rests_on_illustrative_zone(view, hits)
     if illustrative_basis:
@@ -474,8 +491,8 @@ def triage(
     elif any(r.life_threat_unclear for r in i.requests):
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(LIFE_UNCLEAR_RULE)
-        why_abstain = "tin có nhắc nguy hiểm tính mạng nhưng chưa rõ có thật hay đang xảy ra không, cần gọi lại hỏi ngay"
-    elif safe_only:
+        why_abstain = "tin nhắc tới hoặc kể một chuyện có thể nguy hiểm tính mạng nhưng chưa rõ có thật hay đang xảy ra không, cần gọi lại hỏi ngay"
+    elif safe_only and not guessed:
         # người già, trẻ sơ sinh, người bệnh đã tới chỗ an toàn mà còn thiếu thuốc, sữa: vẫn phải có người ghé, không để
         # chìm cuối hàng P3
         # hướng dẫn gán nhãn: "đã tới chỗ an toàn nhưng vẫn cần thuốc hoặc y tế thì là P2"
@@ -508,6 +525,9 @@ def triage(
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(HELP_CRY_RULE)
         why_abstain = "người gửi kêu cứu nhưng hệ thống chưa nhận ra nguy hiểm cụ thể, cần gọi lại hỏi rõ"
+    elif guessed:
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        why_abstain = f"chỉ mô hình nói có {guessed[0]} người, tin không có con số nào, cần gọi lại hỏi rõ"
     elif situation:
         # tiếp tế và nắm tình hình; còn người ốm, cần thuốc hoặc nước tới gần chỗ trú thì vẫn là P2
         floors = [(code, why) for code, cond, why in P2_FLOORS if cond(i)]
@@ -559,6 +579,10 @@ def triage(
             "Tin về người đang ở điểm tránh trú, nước chưa vào: xếp P3 để lo tiếp tế."
             if situation == SHELTER_RULE
             else "Thông báo chung, không nêu người hay nhà nào đang cần giúp: xếp P3 để nắm tình hình."
+        )
+    if guessed and "chỉ mô hình nói có" not in why_abstain:
+        lines.append(
+            f"Số người ({guessed[0]}) chỉ do mô hình nói ra, tin không có con số nào: hỏi lại khi gọi."
         )
     if told_as_over:
         lines.append(
