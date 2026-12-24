@@ -105,3 +105,78 @@ def test_blind_people_and_the_dark():
 )
 def test_rescue_already_done_is_read_as_safe(text):
     assert analyse(text).says_already_safe
+
+
+# ---- "đã an toàn" đọc nhầm: tin còn gặp nạn mà bị xếp P3 (24/12/2026)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # phủ định: "không ổn rồi", "chưa an toàn"
+        "Nhà em không ổn rồi, nước lên nhanh lắm",
+        "Nha em khong on roi nuoc vo nha roi",
+        "Cả nhà chưa an toàn, nước lên nhanh",
+        "Nhà em không còn an toàn nữa rồi",
+        "Nhà em ai cũng không khỏe, bị sốt hết, nước ngập",
+        "Nhà tôi không có ai khỏe để bơi, nước vô nhà rồi",
+        # "làm ơn" cùng dạng gấp với "ổn"
+        "Mọi người làm ơn cứu nhà tôi với, nước vô nhà rồi",
+        "moi nguoi oi lam on giup nha em voi, nuoc vo nha roi",
+        # chủ ngữ là nước, không phải người
+        "Nước đã lên nhà lầu rồi, cứu với",
+        "Nước đã vào trường, 20 học sinh còn trong lớp",
+        "Nước lũ đã tới nhà hàng xóm, nhà em có cụ già",
+        "nuoc dang da qua nha van hoa roi, 40 nguoi o trong do",
+        # mới là câu hỏi, lời mong, việc cần làm
+        "Mẹ em ở thôn 3 đã được cứu chưa ạ, nước vô nhà rồi",
+        "Cả nhà cần chỗ an toàn, nước vô nhà rồi",
+        "Đưa cả nhà tới chỗ an toàn giúp em với, nước vô nhà rồi",
+        "Mong cả nhà được an toàn, giờ nước vô nhà rồi",
+        "Nhà bác em có an toàn không ạ",
+        # đồ đạc được đưa đi, không phải người
+        "Đã đưa đồ đạc lên nhà trên rồi mà em còn ở dưới này",
+        # "đừng dâng" không phải "đừng đăng"; "gõ giúp" không phải "gỡ giúp"
+        "Trời ơi nước đừng dâng nữa, nhà em ngập tới giường rồi",
+        "Cháu gõ giúp ông hàng xóm, nhà ông nước vô rồi",
+    ],
+)
+def test_not_yet_safe_is_not_read_as_safe(text):
+    assert not analyse(text).says_already_safe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Dạ nhà em ổn rồi, cảm ơn mọi người",
+        "Mọi người đều an toàn rồi ạ",
+        "Cả nhà em khỏe không cần giúp gì",
+        "Không sao, cả nhà an toàn rồi",
+        "Không cần cứu nữa, an toàn rồi ạ",
+        "Cả nhà đang ở chỗ an toàn",
+        "Nước ngập nên cả nhà đã qua nhà hàng xóm",
+        "ca nha da len nha van hoa, ai cung khoe",
+        "Mọi người đừng đăng nữa ạ, nhà em đã được cứu",
+        "Nhờ mọi người gỡ bài giúp em",
+    ],
+)
+def test_really_safe_is_still_read_as_safe(text):
+    f = analyse(text)
+    assert f.says_already_safe
+    assert not f.partly_safe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # vừa báo an toàn vừa kêu cứu, mất liên lạc, còn người chưa đi được: người trực gọi lại
+        "Mẹ em đã được đưa đi, cứu ba em với",
+        "Ba em đã ra ngoài kiếm ghe từ sáng, giờ không liên lạc được",
+        "Mấy nhà kia đã được cứu rồi, nhà em thì chưa",
+        "Xã đã sơ tán 20 hộ, còn 5 hộ chưa đi được",
+        "Cả nhà đã lên nhà lầu, nước lên nhanh quá",
+    ],
+)
+def test_safe_for_some_only_goes_to_a_human(text):
+    f = analyse(text)
+    assert f.partly_safe or not f.says_already_safe

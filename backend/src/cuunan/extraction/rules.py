@@ -311,7 +311,9 @@ _SAFE = _rx(
     r"\bda (o|len|qua|sang|vo|vao|toi|den) (nha van hoa|truong|uy ban|nha lau|nha hang xom|cho cao|cho kho|tram y te|noi an toan|diem so tan)\b",
     r"\bda (dua|chuyen|cong|cho|boi ghe dua)( \w+){0,6} (qua|sang|len|ra|toi|den|vo|vao) (nha|truong|cho|uy ban|tram|diem)\b",
     r"\b(on|an toan|khong sao) roi\b",
-    r"\b(moi nguoi|ca nha|ai cung|nha toi|nha em)( \w+){0,3} (deu )?(khoe|on|an toan|khong sao)\b",
+    # "làm ơn", "cảm ơn", "đội ơn" cùng dạng gấp với "ổn"
+    r"\b(moi nguoi|ca nha|ai cung|nha toi|nha em)( \w+){0,3} (deu )?"
+    r"(khoe|(?<!lam )(?<!cam )(?<!doi )(?<!mang )on(?! (ao|dinh))|an toan|khong sao(?! chep))\b",
     r"\bchua can (cuu|giup)\b",
     r"\bvot duoc (ca|het|du)( \w+){0,3} roi\b",
     r"\bda xuong (ghe|thuyen|xuong|ca no) (du|het)\b",
@@ -319,6 +321,34 @@ _SAFE = _rx(
     r"\bda don (qua|sang) (nha|truong|uy ban|tram)\b",
     r"\brut lai (loi|yeu cau|tin)\b",
     r"\bda lien lac duoc\b",
+)
+
+# Cụm có chữ "an toàn", "ổn", "đã lên nhà lầu"... mà KHÔNG báo là người đã an toàn. Bỏ các cụm này trước khi dò ``_SAFE``:
+# đọc nhầm một tin đang gặp nạn thành "đã an toàn" là mất luật tính mạng và rơi xuống P3.
+_SAFE_WORD = r"(on|an toan|binh an|khoe)"
+_NOT_SAFE = _rx(
+    # phủ định: "không ổn rồi", "chưa an toàn", "không còn an toàn nữa", "không có ai khỏe để bơi"
+    r"\b(khong|chua|chang|het)( (con|duoc|he|ai|co|thay|cho|noi|nao|dam|chac|biet|that|hoan toan|may))*"
+    rf" {_SAFE_WORD}\b",
+    # câu hỏi: "có an toàn không", "ổn không ạ", "đã được cứu chưa ạ"; "khỏe, không cần gì" thì không phải câu hỏi
+    rf"\b{_SAFE_WORD}( het| ca)? khong\b(?! (can|co|sao|ai|gi|phai|bi|thieu|lo|he)\b)",
+    r"\b(da|duoc)( (?!roi)\w+){1,7} (hay )?chua\b(?! (can|co|ai|bi|phai|thay|biet|ngap|an|ve|lien lac|vao|vo|toi)\b)",
+    # lời mong, chỗ đang tìm, việc đang nhờ: "mong cả nhà an toàn", "cần chỗ an toàn", "đưa tới chỗ an toàn giúp em"
+    rf"\b(mong|cau|chuc|hy vong|uoc)( \w+){{0,6}} {_SAFE_WORD}\b",
+    r"(?<!da )(?<!duoc )\b(can|tim|xin|muon|kiem|dua|cho|giup)( \w+){0,5} (cho|noi|diem|vung|khu)( \w+)? an toan\b"
+    r"(?! roi)",
+    # chủ ngữ là nước, bùn đất: "nước đã lên nhà lầu", "lũ đã tới trường"
+    r"\b(nuoc|lu|lut|bun|dat)( (lu|song|suoi|bien|dap|dang|gio|hien|nay|lon|cuon|cung|da))* da \w+( toi| den)?\b",
+    # đồ đạc, vật nuôi được đưa đi
+    r"\bda (dua|chuyen|khieng|don|keo|cho|cong)( \w+)? (do dac|do dung|do|tai san|xe|heo|lon|vit|trau|lua|tu lanh|tivi)\b",
+)
+# "đừng dâng nữa" cùng dạng gấp với "đừng đăng nữa", "gõ giúp" với "gỡ giúp": bỏ trên bản còn dấu
+_NOT_SAFE_ACCENTED = re.compile(r"\b(?:đừng|thôi)\s+dâng\b|\bgõ\b")
+# Còn người chưa được giúp: "nhà em thì chưa", "vẫn chưa có ai tới", "còn 5 hộ chưa đi được"
+_STILL_WAITING = _rx(
+    r"\b(van|thi|con) chua\b(?= (co|thay|duoc|ai|doi|ghe|toi|den|cuu|dua|di|ra)\b|$)",
+    r"\bcon (lai )?(\d+|mot|hai|ba|bon|may|nhieu|vai) (nguoi|ho|nha|gia dinh|chau|dua|em|be|ong|ba|cu|hoc sinh"
+    r"|benh nhan)( \w+){0,3} (chua|khong|trong|o lai|ket|tren)\b",
 )
 
 _CONTACT_LOST = _rx(
@@ -648,11 +678,30 @@ def _clauses(orig: str) -> list[str]:
     return [c for s in _SENTENCE_END.split(orig) for c in _CONTRAST.split(s) if c.strip()]
 
 
+def _safe_text(orig: str) -> str:
+    """Dạng gấp của tin đã bỏ các cụm không báo an toàn (``_NOT_SAFE``), để dò ``_SAFE``."""
+    return _NOT_SAFE.sub(" qqq ", normalize_for_match(_NOT_SAFE_ACCENTED.sub(" qqq ", orig)))
+
+
+def _safe_for_some_only(t_safe: str, asks_for_help: bool) -> bool:
+    """Tin báo "đã an toàn" mà vẫn kêu cứu, còn người chưa được giúp, hoặc SAU đó mất liên lạc hay nước còn lên."""
+    said = _SAFE.search(t_safe)
+    if said is None:
+        return False
+    after = t_safe[said.end() :]
+    return bool(
+        asks_for_help
+        or _STILL_WAITING.search(t_safe)
+        or _CONTACT_LOST.search(after)
+        or _RISING.search(_IF_RISING.sub(" ", after))
+    )
+
+
 def _danger_after_safe(orig: str) -> bool:
     """Có vế nào SAU vế báo "đã an toàn" đầu tiên còn báo nguy hiểm tính mạng hoặc nước đang lên không."""
     clauses = _clauses(orig)
     folded = [normalize_for_match(c) for c in clauses]
-    first = next((k for k in range(len(folded)) if _SAFE.search(" ".join(folded[: k + 1]))), 0)
+    first = next((k for k in range(len(clauses)) if _SAFE.search(_safe_text(" ".join(clauses[: k + 1])))), 0)
     for c, t in zip(clauses[first + 1 :], folded[first + 1 :], strict=True):
         if _life_danger(*_scan(t, c)) or _RISING.search(_IF_RISING.sub(" ", t)):
             return True
@@ -697,20 +746,24 @@ def analyse(text: str) -> RuleFindings:
         if rx.search(t):
             f.water_trend = trend
             break
-    f.says_already_safe = bool(_SAFE.search(t))
+    # câu hỏi của tổng đài viên "có ai cần cấp cứu không" không phải lời kêu cứu
+    t_help = _ASKED.sub(" ", normalize_for_match(_NOT_CUU.sub(" ", orig)))
+    f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
+    t_safe = _safe_text(orig)
+    f.says_already_safe = bool(_SAFE.search(t_safe))
     if f.says_already_safe and _danger_after_safe(orig):
         # "mẹ đã được cứu, còn bố vẫn kẹt": người khác đã an toàn, người trong tin vẫn nguy hiểm
         f.says_already_safe, f.partly_safe = False, True
     elif f.says_already_safe and _life_danger(f.hazards, f.vulnerable):
         # "bố vẫn kẹt trên mái, mẹ đã được cứu" hay "hôm qua kẹt, giờ đã an toàn": thứ tự câu không cho biết ai còn kẹt
         f.partly_safe = True
+    elif _safe_for_some_only(t_safe, f.asks_for_help):
+        f.partly_safe = True
     rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
     if rel and not vic:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
     elif vic and not rel:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
-    t_help = normalize_for_match(_NOT_CUU.sub(" ", orig))
-    f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
     f.contact_lost = bool(_CONTACT_LOST.search(t))
     f.is_reshare = bool(_RESHARE.search(t))
     if not f.hazards:

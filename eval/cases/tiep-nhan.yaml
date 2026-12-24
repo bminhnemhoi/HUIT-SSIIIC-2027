@@ -398,3 +398,22 @@
   vars:
     text: "Rắn bò vô nhà, cần người bắt giùm, xã Hòa Thịnh"
     expect_not_priority: P1
+- description: "79 không ổn rồi: phủ định không phải tin đã an toàn"
+  vars:
+    text: "Nhà em không ổn rồi, nước lên nhanh lắm, thôn 3 xã Hòa Thịnh"
+    expect_not_priority: P3
+    expect_flags: {says_already_safe: false}
+- description: "80 mọi người làm ơn: không phải mọi người ổn"
+  vars:
+    text: "moi nguoi oi lam on giup nha em voi, nuoc vo nha roi, thon 3 xa Hoa Thinh"
+    expect_not_priority: P3
+    expect_flags: {says_already_safe: false}
+- description: "81 nước đã vào trường: chủ ngữ là nước, học sinh còn trong lớp"
+  vars:
+    text: "Nước đã vào trường, 20 học sinh còn trong lớp, xã Hòa Thịnh"
+    expect_not_priority: P3
+    expect_flags: {says_already_safe: false}
+- description: "82 đã an toàn mà vẫn kêu cứu cho người khác: chờ người gọi lại"
+  vars:
+    text: "Mẹ em đã được đưa đi, cứu ba em với, xã Hòa Thịnh"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
