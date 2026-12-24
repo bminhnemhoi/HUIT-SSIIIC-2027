@@ -494,6 +494,12 @@ _ORDER_WAIT_LLM_CALLS = 6
 PIN_UNCERTAINTY_M = 30.0  # người trực ghim trên bản đồ (hợp đồng C2)
 
 
+def _pinned_place(inc: Incident) -> Location | None:
+    """Vị trí do người trực đặt cho sự vụ (ghim hay chọn gợi ý): vị trí không phải của tin nào trong sự vụ."""
+    known = inc.location.lat is not None and all(inc.location != r.location for r in inc.requests)
+    return inc.location if known else None
+
+
 def _needs_place(loc: Location) -> str | None:
     """Lý do sự vụ phải chờ ở NEED_INFO vì vị trí, hoặc None nếu vị trí đủ để đi tiếp."""
     if loc.resolution == LocationResolution.KHONG_RO:
@@ -4124,13 +4130,14 @@ class CommandCenter:
             moved = next(r for r in origin.requests if r.report_id == report_id)
             rest = [r for r in origin.requests if r.report_id != report_id]
             keep_location = origin.state in _DISPATCHING
+            keep_pin = not keep_location and _pinned_place(origin) is not None
             moved_label = origin.excluded_reports.get(report_id)  # F10 GĐ1: đọc trước khi dựng lại sự vụ gốc
             moved_flags = [
                 f.model_copy(update={"report_ids": [report_id]})
                 for f in origin.source_flags
                 if report_id in f.report_ids
             ]
-            rebuild_from_requests(origin, rest, now, keep_location=keep_location)
+            rebuild_from_requests(origin, rest, now, keep_location=keep_location or keep_pin)
             origin.evidence = [e for e in origin.evidence if not _evidence_of_report(e, report_id)]
             # đếm lại sau khi bỏ bằng chứng của tin vừa tách
             origin.independent_sources = count_sources(origin)
@@ -4179,6 +4186,8 @@ class CommandCenter:
             warnings = (
                 ["Vị trí sự vụ gốc giữ nguyên vì đang điều động; đội và phương án không đổi"]
                 if keep_location
+                else ["Sự vụ gốc giữ vị trí người trực đã ghim; kiểm lại nếu điểm đó là của tin vừa tách"]
+                if keep_pin
                 else []
             )
             self.ledger.append(
@@ -4257,7 +4266,12 @@ class CommandCenter:
             moved = list(absorbed.report_ids)
             kept.excluded_reports = {**kept.excluded_reports, **absorbed.excluded_reports}
             kept.source_flags = _merge_source_flags(kept.source_flags, absorbed.source_flags)
+            pin = _pinned_place(absorbed)
             for req in absorbed.requests:
+                if (
+                    pin is not None
+                ):  # điểm người trực đã ghim đi theo tin: sang sự vụ giữ lại, và theo ra nếu sau này tách
+                    req = req.model_copy(update={"location": pin})
                 merge_into(kept, req, now)
                 self.store.msg_to_incident[req.report_id] = kept_id
                 if (

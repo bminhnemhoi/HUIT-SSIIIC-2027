@@ -200,3 +200,42 @@ def test_battery_answer_after_a_split_goes_to_the_new_incident(center, operator)
 
     assert first.incident_id not in center.store.last_seen
     assert center.store.last_seen[back["new"]["incident_id"]].battery_pct == 30
+
+
+PINNED = (12.8950, 109.2600)
+
+
+def _at(inc):
+    return (inc.location.lat, inc.location.lon)
+
+
+def test_pinned_place_of_the_absorbed_incident_is_kept(center, operator):
+    """Người trực đã gọi lại và ghim đúng nhà; gộp tay không được đưa đội về tâm thôn máy đoán. Gộp nhầm rồi tách ra
+    thì điểm ghim đi theo đúng nhà đó."""
+    kept, absorbed = _two_relatives(center)
+    guessed = _at(kept)
+    report = absorbed.report_ids[0]
+    center.set_location(absorbed.incident_id, *PINNED, operator, "gọi lại, người nhà chỉ trên bản đồ")
+
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+
+    assert _at(kept) == PINNED
+
+    back = center.split_report(kept.incident_id, report, "gọi lại: hai nhà khác nhau", operator)
+
+    assert _at(kept) == guessed
+    assert _at(center.incident(back["new"]["incident_id"])) == PINNED
+
+
+def test_splitting_a_report_keeps_the_pinned_place(center, operator):
+    """Tách một tin không thuộc nhà này: điểm người trực đã ghim cho sự vụ gốc còn nguyên, và người trực được nhắc."""
+    kept, absorbed = _two_relatives(center)
+    report = absorbed.report_ids[0]
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    center.set_location(kept.incident_id, *PINNED, operator, "gọi lại, người nhà chỉ trên bản đồ")
+
+    out = center.split_report(kept.incident_id, report, "tin này của nhà khác", operator)
+
+    assert _at(kept) == PINNED
+    assert _at(center.incident(out["new"]["incident_id"])) != PINNED
+    assert any("đã ghim" in w for w in out["warnings"])
