@@ -513,10 +513,10 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-F20-01 | Chưa | — | T011, T018, T019, T021 |
 | AC-F20-02 | Chưa | — | T034, T036, T037, T038, T039, T040, T051, T052 |
 | AC-F20-03 | Chưa | — | T027, T031, T032, T033 |
-| AC-F20-04 | Một phần | Ánh xạ `hotline_transcript` sang kênh tổng đài (`backend/src/cuunan/replay/scenario.py:13-20`); trình phát gọi cổng tiếp nhận (`backend/src/cuunan/replay/runner.py:82-87`); cổng che số, lưu văn bản còn nguyên dòng đầu, ghi `MSG:RECEIVED` (`backend/src/cuunan/service/center.py:203-249`) và một bản ghi `EXTRACT` (`backend/src/cuunan/service/center.py:252-272`); `backend/tests/test_replay.py::test_s1_scenario_safety_bar` chạy cả S1 nhưng không kiểm riêng 8 bản ghi cuộc gọi | T004 |
-| AC-F20-05 | Chưa | — | T005, T008 |
-| AC-F20-06 | Một phần | Ca 16 của bộ ca tiếp nhận là bản ghi tổng đài người già nước tới giường, mong P1 (`eval/cases/tiep-nhan.yaml:92-97`), chạy trong `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case`; luật người già khi nước lên (`backend/src/cuunan/triage/scoring.py:99-105`); chưa có kiểm thử cho S1-0043, S1-0019, S1-0061 và cho 75 tin còn lại | T006, T008 |
-| AC-F20-07 | Chưa | — | T007 |
+| AC-F20-04 | Đạt | `backend/tests/test_voice_intake.py::test_s1_call_transcripts_each_yield_one_request` (kênh tổng đài và kênh phát lại) | — |
+| AC-F20-05 | Đạt | `backend/tests/test_voice_intake.py::test_call_annotations_do_not_create_medical_emergency`, `backend/tests/test_voice_intake.py::test_strip_call_annotations_closed_list` | — |
+| AC-F20-06 | Đạt | `backend/tests/test_voice_intake.py::test_annotation_strip_changes_only_two_s1_messages` | — |
+| AC-F20-07 | Đạt | `backend/tests/test_voice_intake.py::test_later_call_transcript_never_lowers_p1` | — |
 | AC-F20-08 | Chưa | — | T012, T019, T026 |
 | AC-F20-09 | Một phần | Nghe lại đúng vai: `backend/tests/test_api_audio.py::test_audio_playback_roles`, `backend/tests/test_api_audio.py::test_each_voice_note_of_a_message_can_be_played` (24/12/2026, Claude, Minh chưa rà) | T013, T022: tải lên, bản phiên âm; T024: màn hình |
 | AC-F20-10 | Chưa | — | T014, T021 |

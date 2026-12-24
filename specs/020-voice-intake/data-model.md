@@ -27,7 +27,7 @@ Bất biến kiểm bằng kiểm thử: với mọi tin S1 không có chú thí
 |---|---|---|
 | `start_s` | `float` | ≥ 0 |
 | `end_s` | `float` | > `start_s` |
-| `text` | `str` | 0–2000 ký tự, đã NFC; có thể rỗng nếu đoạn không rõ lời |
+| `text` | `str` | 0–2000 ký tự, đã NFC, đã che số điện thoại, luôn một dòng (chữ trong đoạn không tự mở được lượt lời mới); có thể rỗng nếu đoạn không rõ lời |
 | `confidence` | `float` | 0..1 (research.md R4) |
 | `speaker` | `Literal["nguoi_goi", "tong_dai_vien", "khong_ro"]` | tin nhắn thoại một người nói: `nguoi_goi` |
 | `unclear` | `bool` | `True` khi đoạn bị lọc vì không rõ lời (research.md R5) |
@@ -38,20 +38,22 @@ Bất biến kiểm bằng kiểm thử: với mọi tin S1 không có chú thí
 |---|---|---|
 | `msg_id` | `str` | trùng `RawMessage.msg_id` |
 | `audio_ref` | `str \| None` | khớp `^pii://audio/[0-9a-f]{16}$`; `None` với bản ghi văn bản của kịch bản |
-| `audio_sha256` | `str \| None` | 64 ký tự hex |
-| `duration_s` | `float` | > 0 và ≤ `asr_max_seconds` (120 [Mục tiêu]) |
+| `audio_sha256` | `str \| None` | 64 ký tự hex; cùng có hoặc cùng trống với `audio_ref`, và 16 ký tự đầu phải khớp khóa đó |
+| `duration_s` | `float \| None` | > 0 và ≤ 120 giây (`ASR_MAX_SECONDS`, [Mục tiêu]). `None` hoặc dài hơn chỉ khi `placeholder`: tệp không đọc được, tin thoại quá dài |
 | `segments` | `list[TranscriptSegment]` | theo thứ tự `start_s`, không chồng nhau, `end_s` cuối ≤ `duration_s` + 0,5 |
 | `engine` | `str` | ví dụ `faster-whisper` hoặc `fake` |
 | `model_version` | `str` | tên và mã băm ngắn của trọng số |
 | `params_version` | `str` | băm của bộ tham số giải mã |
 | `source` | `ResultSource` | chỉ `live` hoặc `cached` (validator chặn `rules`) |
 | `synthetic` | `bool` | lấy từ cấu hình triển khai, không từ người gửi; `True` cho mọi âm thanh ở GĐ1 |
-| `reread_fields` | `list[str]` | tên trường đang có cờ, không lặp; chi tiết cờ nằm ở `MemoryStore.reread_flags` |
 | `placeholder` | `bool` | `True` khi không nhận dạng được (AC-F20-10); khi đó `segments` có thể rỗng |
 
 Thuộc tính suy ra: `text` (nối các đoạn không `unclear`, mỗi lượt một dòng, có tiền tố "NG:" hoặc "TĐV:" khi biết người nói),
-`min_confidence`. Validator ngữ nghĩa: `placeholder` thì `text` là văn bản giữ chỗ; không `placeholder` thì có ít nhất một đoạn
-không `unclear`.
+`min_confidence` (thấp nhất trong các đoạn không `unclear`). Validator ngữ nghĩa: `placeholder` thì `text` là văn bản giữ chỗ;
+không `placeholder` thì có ít nhất một đoạn không `unclear`.
+
+Bản phiên âm không sửa được sau khi lập (AC-F20-16), nên tên các trường đang có cờ không nằm trong nó: danh sách đó tính từ
+`MemoryStore.reread_flags` lúc trả cho bàn trực.
 
 ### 2.3 `RereadFlag` (mới)
 

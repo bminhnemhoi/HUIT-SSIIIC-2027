@@ -135,7 +135,7 @@ TRANSCRIPT_PLACEHOLDER_VI = "[Không nhận dạng được tin thoại, cần n
 SEGMENT_END_SLACK_S = 0.5  # bộ nhận dạng làm tròn mốc giờ nên đoạn cuối có thể quá thời lượng một chút
 
 Speaker = Literal["nguoi_goi", "tong_dai_vien", "khong_ro"]
-SPEAKER_PREFIX: dict[Speaker, str] = {"nguoi_goi": "NG: ", "tong_dai_vien": "TĐV: ", "khong_ro": ""}
+SPEAKER_PREFIX: dict[str, str] = {"nguoi_goi": "NG: ", "tong_dai_vien": "TĐV: ", "khong_ro": ""}
 RereadField = Literal["people_count", "location", "age", "hazard", "vulnerable"]
 RereadReason = Literal["low_confidence", "self_correction", "noise_adjacent", "conflicting_values"]
 RereadStatus = Literal["open", "confirmed", "corrected"]
@@ -143,6 +143,8 @@ RereadStatus = Literal["open", "confirmed", "corrected"]
 
 class TranscriptSegment(Strict):
     """Một đoạn của bản phiên âm (F20 data-model mục 2.1). ``text`` phải là chữ đã che số điện thoại."""
+
+    model_config = ConfigDict(frozen=True)
 
     start_s: float = Field(ge=0, allow_inf_nan=False)
     end_s: float = Field(gt=0, allow_inf_nan=False)
@@ -165,7 +167,10 @@ class TranscriptSegment(Strict):
 
 
 class Transcript(Strict):
-    """Bản phiên âm của một tin thoại (F20 data-model mục 2.2). Độ tin cậy ở đây không bao giờ là đầu vào xếp mức."""
+    """Bản phiên âm của một tin thoại (F20 data-model mục 2.2). Không ai sửa được: người trực sửa trường của sự vụ, không
+    sửa bản này. Độ tin cậy ở đây không bao giờ là đầu vào xếp mức."""
+
+    model_config = ConfigDict(frozen=True)
 
     msg_id: str = Field(min_length=1)
     audio_ref: str | None = Field(default=None, pattern=r"^pii://audio/[0-9a-f]{16}$")
@@ -177,7 +182,6 @@ class Transcript(Strict):
     params_version: str = Field(min_length=1)
     source: Literal[ResultSource.LIVE, ResultSource.CACHED]
     synthetic: bool  # theo cấu hình triển khai, không theo người gửi (FR-017)
-    reread_fields: list[RereadField] = Field(default_factory=list)
     placeholder: bool = False
 
     @model_validator(mode="after")
@@ -186,8 +190,6 @@ class Transcript(Strict):
             raise ValueError("khóa âm thanh và mã băm phải cùng có hoặc cùng không")
         if self.audio_ref and self.audio_sha256 and not self.audio_ref.endswith(self.audio_sha256[:16]):
             raise ValueError("khóa âm thanh không khớp mã băm")
-        if len(set(self.reread_fields)) != len(self.reread_fields):
-            raise ValueError("trường cần đọc lại bị lặp")
         for prev, cur in pairwise(self.segments):
             if cur.start_s < prev.end_s:
                 raise ValueError("các đoạn phải theo thứ tự thời gian và không chồng nhau")
@@ -220,6 +222,8 @@ class Transcript(Strict):
 
 class RereadFlag(Strict):
     """Cờ "đọc lại" của một trường nghe không chắc (F20 data-model mục 2.3). Bước xếp mức không bao giờ đọc cờ này."""
+
+    model_config = ConfigDict(frozen=True)
 
     field: RereadField
     reason: RereadReason

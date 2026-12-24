@@ -82,8 +82,6 @@ def test_segment_times_and_text():
         {"duration_s": 0},
         {"duration_s": None},
         {"duration_s": ASR_MAX_SECONDS + 1},
-        {"reread_fields": ["people_count", "people_count"]},
-        {"reread_fields": ["triage"]},
         {"segments": []},  # không phải giữ chỗ thì phải có chữ
         {"segments": [seg(0, 1, "", unclear=True)]},
         {"segments": [seg(0, 1, "")]},
@@ -93,6 +91,16 @@ def test_transcript_rejects_wrong_meaning(over):
     transcript(seg(0, 6, "nước lên"))
     with pytest.raises(ValidationError):
         transcript(seg(0, 6, "nước lên"), **over)
+
+
+def test_transcript_cannot_be_edited_and_survives_json():
+    """FR-013: bản phiên âm gốc không bao giờ bị sửa; kho bền ghi nó ra JSON rồi đọc lại đúng như cũ."""
+    t = transcript(seg(0, 6, "nước lên"), seg(6, 7, unclear=True))
+    with pytest.raises(ValidationError):
+        t.segments[0].text = "không sao"
+    with pytest.raises(ValidationError):
+        t.placeholder = True
+    assert Transcript.model_validate_json(t.model_dump_json()) == t
 
 
 def test_transcript_text_one_line_per_turn():
