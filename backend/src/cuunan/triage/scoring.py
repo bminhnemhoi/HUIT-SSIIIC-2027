@@ -629,7 +629,9 @@ def triage(
         rationale_vi=" ".join(lines)[:800],
         evidence_ids=[e.evidence_id for e in i.evidence] or ["ev-none"],
         ruleset_version=RULESET_VERSION,
-        model_version=TRIAGE_MODEL_VERSION + ("+cr" if r_source == "diem_xa" else ""),
+        model_version=TRIAGE_MODEL_VERSION
+        + ("+cr" if r_source == "diem_xa" else "")
+        + ("+d2" if SECOND_READER_RULE in extra else ""),
     )
 
 

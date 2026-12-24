@@ -199,3 +199,53 @@ các từ nặng mất 37 đến 75 ms, tùy tải máy, nên có thể vượt 
 
 **Phương án đã cân nhắc**: cho mô hình ngôn ngữ đọc lại các tin P3 (không chạy được khi tắt mô hình, và mô hình không được quyết mức);
 chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ đầy tin vô hại, người trực bỏ sót tin thật).
+
+## R-10. Ca cấp cứu kể bằng lời thường ngày và người đọc thứ hai (25/12/2026, Claude, Minh chưa rà)
+
+**Vấn đề**: người dân ít khi viết "cấp cứu". Họ viết "bố em méo miệng, tay phải nhấc không lên", "vợ em vỡ ối rồi". Với 58 câu như vậy, bản
+`dce46987` xếp phần lớn vào P3. Khi soát còn thấy một lỗi nặng hơn: dạng bỏ dấu của "nằm ngoài sân" và "năm ngoái" trùng nhau ("nam ngoai"), nên
+"Ông cụ nằm ngoài sân bất tỉnh" bị đọc thành chuyện năm ngoái và không được tính là cấp cứu.
+
+**Quyết định, phần quy tắc** (T052, `rules-2026.12.25.2`):
+
+1. `extraction/settled.py` cắt tin thành vế và bỏ các vế không nói về người đang nguy lúc này: chuyện năm trước, người đã khỏi, lời dặn phòng tránh,
+   xin tài liệu, con vật, máy móc, nói đùa, chuyện trong phim. Một người đã khỏi không che người khác còn nguy trong cùng tin.
+2. `extraction/medical.py` có hai tầng. Dấu hiệu rõ (đột quỵ, sốc phản vệ, rắn cắn, chuyển dạ, ngạt, bỏng, tự hại, máy thở mất điện) đủ thành
+   P1. Dấu hiệu nặng nhưng một mình chưa đủ (nói lẫn, tái mét, thở rít) thì đếm số **loại** khác nhau: hai loại trở lên, hoặc một loại kèm
+   hoàn cảnh nguy hiểm, là P1; chỉ một loại thì người trực đọc.
+3. `extraction/in_danger.py` đọc người dưới nước, xe trong nước có người, người bị vùi, tiếng kêu không rõ từ đâu, cháy có người và cháy chưa rõ có người.
+4. Bộ lọc sơ bộ chỉ để chạy nhanh. Kiểm thử tự sinh chuỗi từ chính từng mẫu và đòi mọi chuỗi phải lọt qua bộ lọc đứng trước nó; cách này đã bắt được bộ lọc
+   giấu "thắt ngực", "xuất huyết não", "lũ cuốn nhà".
+
+**Quyết định, phần người đọc thứ hai** (T053): mỗi lần đưa cho người viết mới, quy tắc vẫn sót một phần, vì danh sách từ không bao giờ đủ. Nên thêm một bộ đọc
+**sai theo kiểu khác**: hồi quy logistic trên n-gram ký tự và từ đã băm (65.536 ô, khoảng 25.000 ô khác 0, 118 KB), chỉ dùng numpy, chạy tại chỗ. Nó không
+được quyết mức. Việc duy nhất: khi quy tắc nói P3 mà nó nghi có người đang nguy thì tin sang người trực, mã `R_NGUOI_DOC_THU_HAI`. Bất biến 2 và 4 giữ
+nguyên. Mặc định tắt (`CUUNAN_SECOND_READER=false`) vì Vai A đã quyết Chung kết chạy chỉ quy tắc.
+
+**Số đo trên người viết mới** (`eval/cases/doc-cap-cuu-kiem.yaml`: 240 tin, hai mô hình AI khác nhau viết theo 12 kiểu người viết, không được xem luật; mã commit ở
+`941ee0b5` trước khi chấm; chấm đúng một lần, chưa ai đọc nội dung để sửa luật). "Bỏ sót" là ca cấp cứu ra P2 hoặc P3; khoảng tin cậy Wilson 95%:
+
+| Bản | Bỏ sót trên 120 ca cấp cứu | Vô hại (80) ra P1 | Vô hại sang người trực | Mơ hồ (40) còn ở P2, P3 |
+|---|---|---|---|---|
+| Khung `dce46987` | 44 (36,7%; 28,6–45,6) | 25 | 17 | 35 |
+| Quy tắc mới | 23 (19,2%; 13,1–27,1) | 17 | 26 | 28 |
+| Quy tắc mới và người đọc thứ hai | 10 (8,3%; 4,6–14,7) | 17 | 27 | 18 |
+
+So từng cặp trên 120 ca cấp cứu (McNemar chính xác): quy tắc mới cứu 23 ca và làm hỏng 2 ca (p = 0,00002); người đọc thứ hai cứu thêm 13 ca, không làm hỏng ca nào
+(p = 0,0002), đổi lại 1 tin vô hại và 10 tin mơ hồ vào hàng chờ. Trong 10 ca còn sót, 8 ca ở P2.
+
+Ba lượt viết trước đó cũng chấm một lần khi còn mới, rồi thành tập phát triển (`eval/cases/doc-cap-cuu.yaml`): quy tắc bắt đúng P1 từ 40 lên 51 trên 70, từ 66 lên 77 trên 90, từ
+64 lên 69 trên 90. Trên tập phát triển hiện nay: 249 trên 250 ca ra P1, 0 trên 170 tin vô hại ra P1; số này lạc quan vì luật đã sửa theo chính các tin đó.
+
+**Tải thêm cho người trực** trên S1 và S3 (197 tin, từng tin đọc riêng): quy tắc mới đưa thêm 3 tin sang người trực (27 thành 30), số P1 bắt được không đổi (51 trên 57).
+Nếu bật, người đọc thứ hai đưa thêm 8 trong 53 tin P3, trong đó 3 tin nhãn P1 hoặc P2.
+
+**Cách chọn cấu hình** (trước khi chấm tập kiểm): kiểm chứng chéo theo lượt người viết trên 420 tin phát triển, học hai lượt chấm lượt thứ ba: AUC 0,982; ở ngưỡng 0,6
+nghi đúng 239 trên 250 ca cấp cứu và nghi nhầm 16 trên 170 tin vô hại. Thêm S1, S3 vào tập học làm kém đi (AUC 0,968), nên không thêm.
+
+**Giới hạn**: tin và nhãn đều do AI viết, chưa có người chuyên môn rà. Người đọc thứ hai học từ tin của cùng một họ mô hình nên số đo với người thật chắc chắn thấp hơn.
+Quy tắc vẫn đưa 17 trên 80 tin vô hại lên P1. Điểm nghi không phải xác suất đã hiệu chuẩn nên không hiện ra màn hình.
+
+**Phương án đã cân nhắc**: để người đọc thứ hai soát cả tin P2 (thêm 30 trên 106 tin của S1, S3 vào hàng chờ, quá nhiều); cho nó nâng thẳng lên P1 (trái bất biến 2); dùng mô hình
+ngôn ngữ (cần máy khỏe hoặc mạng, chậm, khó lặp lại đúng kết quả). Ý tưởng hai người đọc độc lập, bất đồng thì chuyển người, lấy từ cách đọc phim X-quang tuyến vú hai người và từ
+"học cách từ chối" trong phân loại; ở đây một bên là luật đọc được, một bên là thống kê.

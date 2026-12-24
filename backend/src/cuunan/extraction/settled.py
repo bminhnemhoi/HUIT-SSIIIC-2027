@@ -1,4 +1,4 @@
-"""Bỏ các vế KHÔNG nói về một người đang nguy hiểm lúc này, trước khi dò dấu hiệu cấp cứu y tế (F07 T037).
+"""Bỏ các vế KHÔNG nói về một người đang nguy hiểm lúc này, trước khi dò dấu hiệu cấp cứu y tế (F07 T052).
 
 Từ cấp cứu hay nằm trong những câu vô hại: "tháng trước ba em hôn mê, giờ khỏe rồi", "xin tờ rơi cách nhận biết đột quỵ", "chó
 nhà em bị rắn cắn". Phần này bỏ đúng vế đó và giữ mọi vế còn lại, nên "ba em khỏe rồi, còn mẹ em khó thở" vẫn đọc ra người mẹ.
@@ -126,7 +126,7 @@ _WHAT_IF = re.compile(
     r"\b(?:nếu|giả sử|ví dụ|phòng khi|lỡ)\s+(?:(?!cứu|đang|không|chưa|ko|chẳng)\w+\s+){1,10}?thì\b(?:(?!\b(?:cứu|giúp|gấp)\b)[^.,;!?\n])*"
 )
 _ZODIAC_YEAR = re.compile(r"\bnăm (?:tý|sửu|dần|mão|mẹo|thìn|tỵ|tị|ngọ|mùi|dậu|tuất|hợi)\b")
-_JOKE = re.compile(r"=\)+|:\)+|\bhaha|\bhihi|\bhuhu|\bkkk|\bdeadline\b|\bbài tập\b|\bbai tap\b|\bcười\b")
+_JOKE = re.compile(r"[=:]\)|\b(?:haha|hihi|huhu|kkk|(?:deadline|bài tập|bai tap|cười)\b)")
 
 _KIN = re.compile(
     r"\b(ong|ba|bo|cha|tia|me|ma|vo|chong|chu|bac|co|cau|di|mo|thim|anh|chi|em gai|em trai|con (?:em|toi|tui|minh|gai|trai)|chau|be|thang(?: \w+)?|dua|hang xom|nguoi)\b"

@@ -214,6 +214,13 @@ giảm khi tin không dấu hoặc teencode.
 2. **AC-F07-17** — **Given** tập giữ riêng và bản biến đổi của chính tập đó (bỏ dấu, thay teencode, đổi tên xã mới sang tên
    cũ), **When** đo F1 từng trường trên cả hai, **Then** bảng báo cáo chênh lệch cho từng trường, mục tiêu chênh lệch trung
    bình ≤ 5 điểm `[Mục tiêu]`, kèm danh sách ca đổi kết quả.
+3. **AC-F07-23** — **Given** bộ tin phát triển `eval/cases/doc-cap-cuu.yaml` kể ca cấp cứu bằng lời thường ngày và tin dễ nhầm mà
+   vô hại, không dùng mô hình ngôn ngữ, **When** mỗi tin được đọc một mình, **Then** không ca cấp cứu nào ra P2 hay P3, không tin
+   vô hại nào ra P1; chuyện của năm trước, đợt trước không bị đọc thành ca đang xảy ra, và "nằm ngoài sân" không bị đọc thành
+   "năm ngoái".
+4. **AC-F07-24** — **Given** người đọc thứ hai được bật và một tin mà quy tắc xếp P3, **When** người đọc thứ hai nghi có người đang
+   nguy, **Then** tin sang "Cần người xem" với mã `R_NGUOI_DOC_THU_HAI` và lý do tiếng Việt; tin đã là P1, P2 hay "Cần người
+   xem" giữ nguyên mọi trường của quyết định; mặc định tắt, không gọi mạng, cùng một tin luôn cho cùng một điểm.
 
 ---
 
@@ -320,6 +327,10 @@ treo bàn trực, mô hình tự thêm nhóm dễ tổn thương không có tron
   dấu; đoạn địa chỉ không có căn cứ trong tin bị bỏ trước khi định vị (AC-F07-21, AC-F07-22).
 - **FR-016**: Hệ thống PHẢI chạy được bộ ca tiếp nhận bằng mô hình cục bộ và (GĐ1) tính F1 từng trường cùng độ chênh khi
   biến đổi tin, ghi rõ vai trò tập dữ liệu (AC-F07-12, AC-F07-04, AC-F07-17).
+- **FR-017**: Bộ quy tắc PHẢI đọc được ca cấp cứu, người dưới nước, người bị vùi, xe chìm và cháy có người kể bằng lời thường
+  ngày; dấu hiệu chưa đủ rõ thì chuyển người trực, không xếp P3 (AC-F07-23).
+- **FR-018**: Bộ soát thống kê ("người đọc thứ hai"), khi được bật, CHỈ ĐƯỢC chuyển tin P3 sang người trực; KHÔNG ĐƯỢC đặt hay hạ
+  mức nào, và mặc định tắt (AC-F07-24).
 
 ### Thực thể chính (Key Entities)
 
@@ -492,3 +503,5 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-20 | Đạt | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |
+| AC-F07-23 | Đạt | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level`, `::test_where_somebody_lies_is_not_read_as_a_past_year` (25/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết; chưa thử với tin thật |
+| AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A quyết có bật ở Chung kết không |

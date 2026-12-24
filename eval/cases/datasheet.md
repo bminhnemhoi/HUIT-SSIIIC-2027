@@ -235,3 +235,31 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
 - **Giấy phép:** cùng giấy phép với repo.
 - **Giới hạn:** người viết tin cũng là người sửa luật và đã đọc luật trước khi viết, nên tin không đại diện cho tin thật. Nhóm P1 cố ý chọn cách nói khó, nên tỷ lệ bắt được lúc đầu thấp hơn nhiều so với S1 và S3.
+
+---
+
+## `doc-cap-cuu.yaml`: 500 tin kể ca cấp cứu bằng lời thường ngày (F07 T052, T053)
+
+- **Mục đích:** tìm ca cấp cứu bị đọc thấp vì người dân không dùng từ "cấp cứu", và tin dễ nhầm mà vô hại; đồng thời là tập học của người đọc thứ hai.
+- **Nguồn và mẫu hình:** 250 tin P1, 170 tin không phải P1, 80 tin mơ hồ; nhóm chính: bệnh nặng, tai nạn, đuối nước, sạt lở, cháy, điện giật, ngộ độc, tự hại, chuyện cũ, con vật, nói đùa, hỏi thông tin.
+- **Cách sinh:** ba lượt agent AI (Claude Code, Opus 5.6) viết riêng ngày 25/12/2026, không được xem luật; lượt ba chia theo 9 giọng người viết. Mỗi lượt được chấm một lần khi còn mới, rồi mới đọc để sửa luật.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa có người chuyên môn y tế hay cứu nạn rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Số đo hiện nay trên tệp này là số phát triển, lạc quan.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** tỷ lệ ca cấp cứu cao hơn hẳn thực tế, nên không dùng để ước lượng số tin chờ người trực trong một trận lũ; việc đó đếm trên S1 và S3.
+
+---
+
+## `doc-cap-cuu-kiem.yaml`: 240 tin viết sau khi mã đã commit (F07 T052, T053)
+
+- **Mục đích:** đo luật và người đọc thứ hai trên người viết chưa từng thấy, một lần.
+- **Nguồn và mẫu hình:** 120 tin P1, 80 tin không phải P1, 40 tin mơ hồ; 12 kiểu người viết (nói cho máy gõ chữ, đồng bào vùng cao, cụ già, trẻ em, gõ tắt, ba vùng phương ngữ, trưởng thôn, người báo hộ...).
+- **Cách sinh:** hai agent AI trên hai mô hình khác nhau (Opus 5.6 và Sonnet) viết ngày 25/12/2026 theo cùng một đề bài, không được mở tệp nào khác.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
+- **Vai trò:** `phat-trien` trong bảng khai vì đây không phải tập giữ riêng của F24; chấm một lần tại commit `941ee0b5`, chưa ai đọc nội dung để sửa luật.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** cùng họ mô hình với người viết tập học, nên dễ hơn tin của người thật.

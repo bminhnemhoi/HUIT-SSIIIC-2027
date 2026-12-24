@@ -1,4 +1,4 @@
-"""Cấp cứu y tế mà người nhà kể bằng dấu hiệu, không dùng chữ "cấp cứu" (F07 T037).
+"""Cấp cứu y tế mà người nhà kể bằng dấu hiệu, không dùng chữ "cấp cứu" (F07 T052).
 
 ``HAZARD_PATTERNS`` nhận các cụm rõ nghĩa ("khó thở", "bất tỉnh"). Phần này đọc hai cách kể còn lại:
 
@@ -208,7 +208,7 @@ _MILD: dict[str, re.Pattern[str]] = {
         r"\bsung (tim|vu|phu|het|to|tay|den)\b|\b(mat|moi|hong|luoi|co|chan|tay|nguoi|bung)( \w+){0,3} (sung|phu)\b"
     ),
     "lanh_run": re.compile(
-        r"(?<!troi )\b(run (cam cap|lay bay|bat|lien|lap cap)|lanh (ngat|toat|cong|run))\b|\b(va|toat|do) mo hoi\b"
+        r"\b(?<!troi )(run (cam cap|lay bay|bat|lien|lap cap)|lanh (ngat|toat|cong|run))\b|\b(va|toat|do) mo hoi\b"
     ),
     "dau": re.compile(
         r"\bdau( \w+){0,4} (xe|du doi|quan|khong chiu|nhu (dao|xe|cat)|thau troi|la het|khoc thet|lan lon)\b"
@@ -221,6 +221,10 @@ _MILD: dict[str, re.Pattern[str]] = {
         r"\bmet tu (sang|trua|chieu|toi|dem|hom)\b|\bnam( \w+)? (hoai|li|bep|suot)\b|\b(khong|bo) (chiu )?an\b"
     ),
 }
+# Hợp của mọi mẫu trong bảng: dò một lần thay cho cả chục lần khi tin không có dấu hiệu nào. Hợp nên không giấu được mẫu nào.
+_ANY_SERIOUS = re.compile("|".join(f"(?:{rx.pattern})" for rx in _SERIOUS.values()))
+_ANY_MILD = re.compile("|".join(f"(?:{rx.pattern})" for rx in _MILD.values()))
+
 # Hoàn cảnh làm một dấu hiệu nặng trở thành đủ
 _EXPOSED = re.compile(
     r"\b(loc mau|chay than|insulin|tieu duong|suy than|benh tim|suy tim|hen|copd|benh phoi|mang thai|co bau|bau \d+|nam rung|ca noc|thuoc (tru )?(sau|chuot|co)|may (phat|no)|di ung|ngam (nuoc|minh)|bi (ran|ong|can|dot|dien|de|dap)|(moi |vua )?sinh (xong|em|con|roi)|de xong)\b"
@@ -277,11 +281,12 @@ def _stroke_signs(said: str, raw: str) -> int:
 
 
 def _added_up(whole: str) -> Medical:
-    serious = [k for k, rx in _SERIOUS.items() if rx.search(whole)]
-    if not serious:
-        mild = sum(bool(rx.search(whole)) for rx in _MILD.values())
-        return Medical.CHUA_RO if mild >= 2 else Medical.KHONG
-    if len(serious) >= 2 or _EXPOSED.search(whole) or any(rx.search(whole) for rx in _MILD.values()):
+    if not _ANY_SERIOUS.search(whole):
+        if not _ANY_MILD.search(whole):
+            return Medical.KHONG
+        return Medical.CHUA_RO if sum(bool(rx.search(whole)) for rx in _MILD.values()) >= 2 else Medical.KHONG
+    kinds = sum(bool(rx.search(whole)) for rx in _SERIOUS.values())
+    if kinds >= 2 or _EXPOSED.search(whole) or _ANY_MILD.search(whole):
         return Medical.CO
     return Medical.CHUA_RO
 

@@ -2,7 +2,7 @@
   "version": "second-reader-1",
   "threshold": 0.6,
   "trained_on": "eval/cases/doc-cap-cuu.yaml",
-  "trained_on_sha256": "6bd2327951367b338a3223b9481b46a1940d8b2d6189c372b227816fee99c528",
+  "trained_on_sha256": "f2f467fb8af4e129bb8d6cde924fb68363b881baaa99271745941ce414ad0d5a",
   "sentences": 420,
   "weights": 24737,
   "cross_validation_by_batch": {

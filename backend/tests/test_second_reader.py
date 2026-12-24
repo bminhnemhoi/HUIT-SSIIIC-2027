@@ -1,4 +1,4 @@
-"""F07 T038: người đọc thứ hai chỉ đưa tin P3 sang người trực, tắt theo mặc định, chạy tại chỗ và cho cùng kết quả mỗi lần."""
+"""F07 T053: người đọc thứ hai chỉ đưa tin P3 sang người trực, tắt theo mặc định, chạy tại chỗ và cho cùng kết quả mỗi lần."""
 
 import json
 import sys
@@ -82,6 +82,7 @@ def test_an_alarm_only_ever_moves_p3_and_only_towards_a_person(settings, level, 
             [*before.rule_hits, SECOND_READER_RULE],
         )
         assert after.urgency == before.urgency
+        assert after.model_version == f"{before.model_version}+d2"
     else:
         assert after.model_dump(exclude={"decided_at"}) == before.model_dump(exclude={"decided_at"})
 

@@ -18,7 +18,7 @@ Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới
 | `rule_hits` | danh sách chuỗi | — | Mã luật tính mạng đã kích hoạt, rồi mã phụ |
 | `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
 | `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
-| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.25.1`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
+| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.25.2`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
 | `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2; `mcda-v7` khi thêm ba sàn P2 (cần thuốc hay y tế, cần được đưa đi, bị cắt đường ra) và ghi mọi sàn đã kích hoạt, xem research.md R-12; `mcda-v8` khi số người chỉ do mô hình nói ra cũng chờ người duyệt nếu không có luật tính mạng (F18 T062) (cập nhật 24/12, Claude, Minh chưa rà) |
 | `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
 | `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |
@@ -72,6 +72,7 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
 | `R_NGUY_HIEM_CHUA_RO` | Tin có nhắc nguy hiểm tính mạng hay cái chết nhưng chưa rõ có thật hay đang xảy ra không, hoặc kể ghe chìm, vật nặng đổ, nước cuốn có người ở đó theo cách nói luật chưa biết (từ `rules-2026.12.25.1`) (`life_threat_unclear`): `CHO_NGUOI_DUYET`, không bao giờ tự thành P3. Tên không mang tiền tố `R_TINH_MANG` vì tiền tố đó là căn cứ của P1 |
+| `R_NGUOI_DOC_THU_HAI` | **(F07 T053, mặc định tắt)** Quy tắc xếp P3 nhưng người đọc thứ hai (`extraction/second_reader.py`) nghi có người đang nguy (`second_reader_alarm`): `CHO_NGUOI_DUYET`. Chỉ xét sau khi mọi nhánh khác đã ra P3; `model_version` có thêm hậu tố `+d2` |
 | `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
 | `R_DIEM_TRANH_TRU` | Người trong mọi tin còn hiệu lực đang ở điểm tránh trú, nước chưa vào hoặc còn tầng trên (`at_shelter`, `extraction/situation.py`): P3 để lo tiếp tế, P2 nếu có sàn P2 (cần thuốc hay y tế, nước tới gần). Không áp các luật "người yếu trong vùng nước" |
 | `R_THONG_BAO_CHUNG` | Thông báo chung, báo đường, cảnh báo, không nêu người hay nhà nào đang cần giúp (`general_notice`): P3. Không áp các luật "người yếu trong vùng nước" |
@@ -119,6 +120,8 @@ hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 5b. tập dự đoán ≥ 2 mức       (GĐ1, mới)                → CHO_NGUOI_DUYET, abstained, R_CONFORMAL_NHIEU_MUC
 6. chỉ nhu yếu phẩm, không nhóm dễ tổn thương          → P3
 7. U ≥ θ2                                               → P2, ngược lại P3
+8. kết quả là P3 và người đọc thứ hai nghi có người
+   đang nguy (F07 T053, mặc định tắt)                   → CHO_NGUOI_DUYET, abstained, R_NGUOI_DOC_THU_HAI
 ```
 
 Lý do theo mẫu: dòng mức kèm các luật đã kích hoạt; dòng "U=…/100 (từng tiêu chí). C=…"; dòng từ chối nếu có; dòng tin
@@ -130,6 +133,7 @@ Lý do theo mẫu: dòng mức kèm các luật đã kích hoạt; dòng "U=…/
 | Tham số | Biến môi trường | Mặc định | Ràng buộc |
 |---|---|---|---|
 | `abstain_below_extraction_confidence` | `CUUNAN_ABSTAIN_BELOW_EXTRACTION_CONFIDENCE` | 0,5 | 0–1 (đã có) |
+| `second_reader` | `CUUNAN_SECOND_READER` | `false` | bật thì tin P3 bị nghi sang người trực (F07 T053) |
 | `triage_theta1` **(GĐ0, mới)** | `CUUNAN_TRIAGE_THETA1` | 65 | θ2 < θ1 ≤ 100 |
 | `triage_theta2` **(GĐ0, mới)** | `CUUNAN_TRIAGE_THETA2` | 40 | 0 ≤ θ2 < θ1 |
 

@@ -1,4 +1,4 @@
-"""F07 T037: ca cấp cứu và ca giữa dòng nước kể bằng lời thường ngày phải ra P1; tin dễ nhầm mà vô hại thì không.
+"""F07 T052: ca cấp cứu và ca giữa dòng nước kể bằng lời thường ngày phải ra P1; tin dễ nhầm mà vô hại thì không.
 
 Trước 25/12/2026 phần lớn các câu trong ``URGENT`` ra P3: bộ từ vựng chỉ có "bất tỉnh", "khó thở", "cấp cứu"..."""
 
@@ -162,6 +162,8 @@ HARMLESS = [
 # "nằm ngoài", "ông trước nhà" từng bị đọc thành "năm ngoái", "trước": cả câu cấp cứu bị coi là chuyện cũ
 LYING_OUTSIDE_IS_NOT_LAST_YEAR = [
     "Ông cụ nằm ngoài sân bất tỉnh",
+    "Ông cụ nằm ngoài bất tỉnh",
+    "Mẹ em nằm trước hiên gãy chân",
     "ong cu nam ngoai san bat tinh roi",
     "chi Lan truoc nha bi dien giat",
     "Thằng trước nhà bị nước cuốn rồi",

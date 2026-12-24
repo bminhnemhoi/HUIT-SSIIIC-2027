@@ -224,7 +224,7 @@ class Settings(BaseSettings):
     dedup_adjudication: Literal["tat", "goi_y"] = "tat"
 
     # --- Triage
-    # F07 T038: bộ phân loại chữ nhỏ, chạy tại chỗ, soát lại các tin quy tắc xếp P3. Nghi có người đang nguy thì đưa tin
+    # F07 T053: bộ phân loại chữ nhỏ, chạy tại chỗ, soát lại các tin quy tắc xếp P3. Nghi có người đang nguy thì đưa tin
     # sang người trực; không đặt hay hạ mức nào. Tắt cho tới khi Vai A quyết bật (Chung kết chạy chỉ quy tắc, 24/12/2026).
     second_reader: bool = False
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)

@@ -1,5 +1,5 @@
-# Ca TỔNG HỢP: tin kể ca cấp cứu bằng lời thường ngày, và tin dễ nhầm mà vô hại (F07 T037, T038). TẬP PHÁT TRIỂN.
-# Ba lô do ba lượt agent AI viết độc lập, không được xem luật; mỗi lô chấm đúng một lần khi còn mới, sau đó đọc để sửa luật và học người đọc thứ hai.
+# Ca TỔNG HỢP: tin kể ca cấp cứu bằng lời thường ngày, và tin dễ nhầm mà vô hại (F07 T052, T053). TẬP PHÁT TRIỂN.
+# Ba lô do ba lượt agent AI viết riêng, không được xem luật; mỗi lô chấm đúng một lần khi còn mới, sau đó đọc để sửa luật và học người đọc thứ hai.
 # Nhãn đề xuất do AI, chưa có người chuyên môn rà. 250 tin P1, 170 tin không phải P1, 80 tin mơ hồ (phải tới người trực hoặc cao hơn P3).
 # Chạy bằng eval/emergency_reading.py; không đi qua eval/run_cases.py.
 - description: "L1-001 P1 dot_quy"

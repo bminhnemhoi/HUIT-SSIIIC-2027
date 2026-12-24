@@ -1,4 +1,4 @@
-"""Chấm khả năng nhận ra ca cấp cứu kể bằng lời thường ngày (F07 T037, T038).
+"""Chấm khả năng nhận ra ca cấp cứu kể bằng lời thường ngày (F07 T052, T053).
 
     cd backend
     uv run python ../eval/emergency_reading.py                       # tập phát triển eval/cases/doc-cap-cuu.yaml

@@ -384,6 +384,7 @@ export const RULE_VI: Record<string, string> = {
   R_MAT_LIEN_LAC_CHO_NGAP: "mất liên lạc với người ở vùng ngập",
   R_TINH_MANG_NOI_THANG: "tin nói thẳng có người nguy hiểm tính mạng",
   R_NGUY_HIEM_CHUA_RO: "có nhắc nguy hiểm tính mạng, chưa rõ có thật không: gọi lại hỏi ngay",
+  R_NGUOI_DOC_THU_HAI: "bộ soát chữ thứ hai nghi có người gặp nguy: đọc lại cả tin",
   R_CAN_THUOC_Y_TE: "cần thuốc hoặc y tế",
   R_CAN_DUA_DI: "người khó tự đi cần được đưa đi",
   R_BI_CAT_DUONG_RA: "bị nước hoặc sạt lở cắt đường ra",

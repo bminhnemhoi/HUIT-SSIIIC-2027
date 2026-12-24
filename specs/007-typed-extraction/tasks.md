@@ -146,6 +146,8 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 - [ ] T034 [US5] [GĐ1] [Vai E] [~3h] Gán đáp án từng trường cho 21 ca phát triển và gửi định dạng nhãn cho tập giữ riêng của F24 — eval/cases/tiep-nhan.yaml — DoD: mỗi ca có đáp án cho 7 trường; người gán thứ hai rà ít nhất 5 ca — Cập nhật 24/12 (Claude, Minh chưa rà): còn mở; ca 01–21 đã có đáp án 7 trường do AI đề xuất và định dạng nhãn đã ghi, còn thiếu người gán thứ hai rà ít nhất 5 ca (nên đọc trước 04, 08, 12, 14, 15) — bằng chứng: eval/cases/tiep-nhan.yaml, eval/cases/datasheet.md, backend/tests/test_field_f1.py
 - [x] T035 [US5] [GĐ1] [Vai E] [~2h] Viết bộ sinh bản biến đổi tất định (bỏ dấu, teencode, tên xã cũ) cho tập giữ riêng — backend/src/cuunan/replay/variants.py (mới) — DoD: test_variants_are_deterministic xanh — bằng chứng: 6ea4b0cf, #180; test_variants_are_deterministic
 - [ ] T036 [US5] [GĐ1] [Vai C] [~2h] Chạy một lần đo F1 từng trường và độ chênh trên tập giữ riêng, ghi bảng kết quả có cột chỉ quy tắc — eval/results/f07-f1-tap-giu-rieng.md (mới) — DoD: bảng có F1 từng trường, độ chênh, danh sách ca đổi kết quả, tên mô hình, ngày, nhãn Đã đo — Cập nhật 25/12 (Claude, Minh chưa rà): đã có lệnh đo độ bền theo bốn cách gõ và số trên S1, S3, tập phát triển (research R-09); còn mở vì lần đo trên tập giữ riêng chỉ chạy một lần sau khi chốt luật, và cột mô hình cần Ollama — bằng chứng: eval/robustness.py, backend/tests/test_robustness.py
+- [x] T052 [US5] [GĐ1] [Vai B] [~4h] Đọc ca cấp cứu kể bằng lời thường ngày: cấp cứu y tế, người dưới nước, xe chìm, bị vùi, cháy có người; bỏ chuyện năm cũ và ca đã xong; dấu hiệu chưa rõ thì sang người trực — backend/src/cuunan/extraction/{medical,in_danger,settled}.py (mới), rules.py, scenes.py; eval/emergency_reading.py (mới), eval/cases/doc-cap-cuu.yaml (mới) — DoD: test_development_set_keeps_its_level, test_an_emergency_in_everyday_words_is_p1 xanh; tập viết mới chấm một lần có số trước và sau — Cập nhật 25/12 (Claude, Minh chưa rà): xong; số đo ở research R-10 — bằng chứng: backend/tests/test_everyday_emergencies.py
+- [x] T053 [US5] [GĐ1] [Vai B] [~3h] Người đọc thứ hai: bộ phân loại chữ chạy tại chỗ, chỉ được đưa tin P3 sang người trực, mặc định tắt — backend/src/cuunan/extraction/second_reader.py (mới), triage/scoring.py; eval/train_second_reader.py (mới) — DoD: test_an_alarm_only_ever_moves_p3_and_only_towards_a_person, test_stored_weights_come_from_the_declared_training_set xanh — Cập nhật 25/12 (Claude, Minh chưa rà): xong phần mã; bật ở Chung kết hay không chờ Vai A — bằng chứng: backend/tests/test_second_reader.py
 
 ---
 
@@ -263,6 +265,8 @@ T014, T017, T010, T005 không được hoãn.
 | AC-F07-20 | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` | T020, T039, T043 |
 | AC-F07-21 | `backend/tests/test_extraction_service.py::test_model_only_value_flagged`; `web/e2e/smoke.spec.ts` | T040, T044, T045 |
 | AC-F07-22 | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | T040, T046 |
+| AC-F07-23 | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level` | T052 |
+| AC-F07-24 | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` | T053 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

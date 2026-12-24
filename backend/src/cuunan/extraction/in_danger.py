@@ -1,4 +1,4 @@
-"""Người đang ở dưới nước hay trong đám cháy, kể bằng câu ngắn bình thường (F07 T037).
+"""Người đang ở dưới nước hay trong đám cháy, kể bằng câu ngắn bình thường (F07 T052).
 
 "Có người đang chới với dưới nước", "ảnh níu cành cây giữa dòng, đầu cứ chìm xuống", "cháy nhà, còn người bên trong". Các mẫu
 "bị nước cuốn", "mắc kẹt" không khớp những câu này. ``scenes.py`` lo ba cảnh dài hơn (lật ghe, bị đè, trôi về phía nguy hiểm).
