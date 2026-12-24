@@ -11,6 +11,8 @@ import { DEM_Z, EARTH_M, HOUSE_Z, demAt, parseHouseTile, tilesAround, withoutSlo
 import type { FloodShape } from "./flood-mask";
 import { createLandmarkLayer } from "./landmark-layer";
 import { withoutLandmarks, type Landmark } from "./landmarks";
+import { markBelt } from "./near-tiles";
+import type { SeaTiles } from "./sea-tiles";
 import { farTreeMaterial, plantTile, treesToDraw, type Grove } from "./far-trees";
 import { createGroundMap } from "./ground-map";
 import { createNearLayer } from "./near-layer";
@@ -75,7 +77,7 @@ const ROOFS = [[150, 88, 66], [118, 132, 146], [184, 184, 178], [142, 74, 62], [
 
 export function createNationLayer(
   ml: typeof import("maplibre-gl"),
-  src: { houses: PMTiles; terrain: PMTiles; roads: PMTiles; water: PMTiles; surface: PMTiles },
+  src: { houses: PMTiles; terrain: PMTiles; roads: PMTiles; water: PMTiles; surface: PMTiles; /** Số liệu sát bờ của một ô, xem sea-tiles.ts. */ coast?: SeaTiles["raw"] },
   opt: { lite?: boolean; landmarks?: Landmark[]; imageryUrl?: (z: number, x: number, y: number) => string; onError?: (e: unknown) => void } = {},
 ): NationLayer {
   let map: MLMap | null = null;
@@ -137,6 +139,14 @@ export function createNationLayer(
     g.drawImage(bmp, 0, 0, 256, 256);
     bmp.close();
     return g.getImageData(0, 0, 256, 256).data;
+  };
+  /** Ô mặt đất z14, đã đánh dấu dải cây sau bãi cát. */
+  const groundTile = async (x: number, y: number) => {
+    const [r, sea] = await Promise.all([src.surface.getZxy(HOUSE_Z, x, y, abort.signal), src.coast?.(HOUSE_Z, x, y).catch(() => null)]);
+    if (!r) return null;
+    const px = await pixels(new Blob([r.data], { type: "image/png" }));
+    if (sea) markBelt(px, sea.px, sea.at);
+    return px;
   };
   const demTile = (x: number, y: number) => {
     const key = `${x}/${y}`;
@@ -209,9 +219,8 @@ export function createNationLayer(
     try {
       const s = HOUSE_Z - DEM_Z;
       const k = 2 ** s;
-      const [res, ground] = await Promise.all([src.surface.getZxy(HOUSE_Z, t.x, t.y, abort.signal), demTile(t.x >> s, t.y >> s)]);
-      if (!res) return void (t.grove = "empty");
-      const surf = await pixels(new Blob([res.data], { type: "image/png" }));
+      const [surf, ground] = await Promise.all([groundTile(t.x, t.y), demTile(t.x >> s, t.y >> s)]);
+      if (!surf) return void (t.grove = "empty");
       const phi = Math.atan(Math.sinh(Math.PI * (1 - (2 * (t.y + 0.5)) / N)));
       const side = (2 * Math.PI * EARTH_M * Math.cos(phi)) / N;
       const g = await plantTile(t.x, t.y, surf, side, (phi * 180) / Math.PI, (fx, fy) => (ground ? demAt(ground, ((t.x % k) + fx) / k, ((t.y % k) + fy) / k) : 0), () => !abort.signal.aborted && tiles.get(t.key) === t);
@@ -347,7 +356,7 @@ export function createNationLayer(
             const [res, ground] = await Promise.all([src.houses.getZxy(HOUSE_Z, x, y, abort.signal), demTile(x >> s, y >> s)]);
             return res ? housesOf(res.data as ArrayBuffer, x, y, ground) : null;
           };
-          near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, pixels }, opt.imageryUrl, ground, () => map?.triggerRepaint());
+          near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, ground: groundTile, pixels }, opt.imageryUrl, ground, () => map?.triggerRepaint());
           near.setFlood(flood);
           Object.assign(treeU, near.foliage);
           treeMat ??= farTreeMaterial(treeU);

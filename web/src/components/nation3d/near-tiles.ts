@@ -70,6 +70,26 @@ export function canopy(cover: number, height: number, area: number): { count: nu
   return { count: Math.min((cover * area) / (Math.PI * radius * radius), 3), radius };
 }
 
+/** Đánh dấu trong kênh A của ô mặt đất: dải đất ngay sau bãi cát. */
+const BELT = 254;
+const BELT_M = [-75, -14] as const;
+/**
+ * Đánh dấu dải sau bãi cát trên ô mặt đất `px`. `sea`: ô số liệu biển 258 × 516 (cách đọc ở đầu data/tools/vn3d/bien.py), `at`: góc và
+ * cạnh của ô mặt đất trong ô đó. Bờ kè, cảng, bờ đá, trong sông có số đo bãi bằng 0 nên không dính.
+ */
+export function markBelt(px: Uint8ClampedArray, sea: ArrayLike<number>, at: readonly [number, number, number]): void {
+  for (let r = 0; r < 256; r++) {
+    const j = Math.floor((at[1] + ((r + 0.5) / 256) * at[2]) * 256) + 1;
+    for (let c = 0; c < 256; c++) {
+      const q = (j * 258 + Math.floor((at[0] + ((c + 0.5) / 256) * at[2]) * 256) + 1) * 4;
+      if (sea[q + 258 * 258 * 4] < 128) continue;
+      const off = 60 * Math.sinh(((sea[q] - 128) / 127) * 3.9778);
+      const k = (r * 256 + c) * 4;
+      if (off >= BELT_M[0] && off <= BELT_M[1] && px[k] !== LAND.built && px[k] !== LAND.water) px[k + 3] = BELT;
+    }
+  }
+}
+
 /** Quanh điểm này từng ấy điểm ảnh (khoảng 65 m) đều trống số đo mới coi là lỗ hổng của nguồn. */
 const HOLE = 3;
 /** Bản đồ đất ghi là rừng mà tán phủ dưới mức này thì số đo tán bị hỏng. */
@@ -79,10 +99,13 @@ const SPARSE = 0.15;
  * Đất và cây tại một điểm ảnh của ô mặt đất 256x256 (RGBA). Nguồn chiều cao cây thủng theo dải ảnh và theo mây nhưng ghi số 0;
  * nơi bản đồ đất ghi là rừng thì trồng cây minh họa: lỗ nhỏ (bóng mây, dải ảnh) theo cây quanh đó, cả vùng trống thì theo cỡ thường gặp.
  */
-export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: number; cover: number; height: number; guessed: boolean } {
+export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: number; cover: number; height: number; guessed: boolean; belt: boolean } {
   const k = (y * 256 + x) * 4;
   const land = px[k];
-  const seen = { land, cover: px[k + 2] / 255, height: px[k + 1] * 0.2, guessed: false };
+  const belt = px[k + 3] === BELT;
+  const seen = { land, cover: px[k + 2] / 255, height: px[k + 1] * 0.2, guessed: false, belt };
+  // Hàng dừa, phi lao sau bãi thưa quá nên số đo tán 10 m hay bỏ sót: trồng thưa để minh họa.
+  if (belt && seen.cover < 0.18) return { land, cover: 0.18, height: 8, guessed: true, belt };
   if (seen.cover >= SPARSE || (land !== LAND.tree && land !== LAND.mangrove)) return seen;
   let [n, cover, height] = [0, 0, 0];
   for (let r = Math.max(y - HOLE, 0); r <= Math.min(y + HOLE, 255); r++)
@@ -93,13 +116,14 @@ export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: 
       cover += px[q + 2] / 255;
       height += px[q + 1] * 0.2;
     }
-  if (n) return { land, cover: Math.max((cover / n) * 0.8, 0.35), height: height / n, guessed: true };
-  return { land, cover: 0.55, height: land === LAND.mangrove ? 6 : 9, guessed: true };
+  if (n) return { land, cover: Math.max((cover / n) * 0.8, 0.35), height: height / n, guessed: true, belt };
+  return { land, cover: 0.55, height: land === LAND.mangrove ? 6 : 9, guessed: true, belt };
 }
 
-/** Phần dừa trong đám cây: nhiều ở đồng bằng phía nam và ven biển thấp, gần như không có trên núi và ngoài Bắc. */
-export function palmShare(lat: number, ground: number, land: number): number {
+/** Phần dừa trong đám cây: nhiều ở đồng bằng phía nam và ven biển thấp, gần như không có trên núi và ngoài Bắc. `belt`: ngay sau bãi cát. */
+export function palmShare(lat: number, ground: number, land: number, belt = false): number {
   if (ground > 120 || land === LAND.mangrove) return 0;
+  if (belt) return lat < 16.5 ? 0.8 : lat < 18.5 ? 0.35 : 0.05;
   return lat < 11.2 ? 0.34 : lat < 16.5 ? 0.16 : 0.03;
 }
 
@@ -124,11 +148,11 @@ export function sprouts(cx: number, cy: number, c: number, r: number, count: num
   }
 }
 
-/** Loài và dáng một cây: mã loài cộng hạt, bán kính tán, chiều cao (m). */
-export function treeShape(t: Sprout, high: number, radius: number, palms: number): [number, number, number] {
+/** Loài và dáng một cây: mã loài cộng hạt, bán kính tán, chiều cao (m). Sau bãi cát, cây không phải dừa là phi lao: cao, tán hẹp. */
+export function treeShape(t: Sprout, high: number, radius: number, palms: number, belt = false): [number, number, number] {
   const palm = high < 14 && rand(t.size * 7, t.s) < palms;
-  const h = palm ? Math.max(high * 0.9, 6) + t.size * 3.5 : high * (0.75 + t.size * 0.5);
-  return [(palm ? 3 : Math.floor(((t.s * 7.77) % 1) * 3)) + Math.min(t.s, 0.98), palm ? 2.6 : radius * (0.85 + t.size * 0.35), h];
+  const h = palm ? Math.max(high * 0.9, 6) + t.size * 3.5 : belt ? 9 + t.size * 5 : high * (0.75 + t.size * 0.5);
+  return [(palm ? 3 : Math.floor(((t.s * 7.77) % 1) * 3)) + Math.min(t.s, 0.98), palm ? 2.6 : belt ? h * 0.18 : radius * (0.85 + t.size * 0.35), h];
 }
 
 /** Thứ tự bớt cây khi lùi xa, 0–1: số nhỏ còn lại lâu nhất. `kind` là số đầu của `treeShape`. */

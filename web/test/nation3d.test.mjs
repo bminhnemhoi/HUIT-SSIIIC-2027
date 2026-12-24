@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
-import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
+import { canopy, lookOf, markBelt, netOf, palmShare, surfaceAt, roadRank, treeShape } from "../src/components/nation3d/near-tiles.ts";
+import { paintsWater, toneSpot } from "../src/components/nation3d/fresh-water.ts";
+import { withSea } from "../src/components/nation3d/sea-tiles.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
 import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
@@ -145,6 +147,39 @@ test("cây: rừng bị thủng số đo thì trồng minh họa, lỗ nhỏ the
   assert.deepEqual([surfaceAt(forest, 102, 100).height, surfaceAt(forest, 102, 100).guessed], [10, false]);
   assert.equal(surfaceAt(forest, 110, 100).guessed, true);
   assert.equal(surfaceAt(tile(4), 100, 100).cover, 0);
+});
+
+test("cây ven bãi: chỉ ở dải 14–75 m sau bãi cát, không trên khu nhà; chỗ đã có rừng giữ số đo", () => {
+  const px = new Uint8ClampedArray(256 * 256 * 4).fill(255);
+  const sea = new Uint8Array(258 * 516 * 4);
+  const code = (m) => Math.round(128 + (127 * Math.asinh(m / 60)) / Math.asinh(1600 / 60));
+  for (let r = 0; r < 256; r++)
+    for (let c = 0; c < 256; c++) {
+      px.set([c === 40 ? 5 : 3, c === 41 ? 60 : 0, c === 41 ? 200 : 0], (r * 256 + c) * 4);
+      const q = ((r + 1) * 258 + c + 1) * 4;
+      sea[q] = code(c < 20 ? -40 : c < 30 ? -5 : c < 50 ? -40 : c < 60 ? -200 : 30);
+      sea[q + 258 * 258 * 4] = c < 20 ? 0 : 255;
+    }
+  markBelt(px, sea, [0, 0, 1]);
+  const at = [10, 25, 35, 40, 41, 55, 80].map((c) => surfaceAt(px, c, 100));
+  assert.deepEqual(at.map((s) => s.belt), [false, false, true, false, true, false, false]);
+  assert.deepEqual([at[2].cover, at[2].height, at[2].guessed], [0.18, 8, true]);
+  assert.deepEqual([at[4].height, at[4].guessed], [12, false]);
+  assert.deepEqual([palmShare(12, 3, 3, true), palmShare(17, 3, 3, true), palmShare(20, 3, 3, true)], [0.8, 0.35, 0.05]);
+  const [, wide, high] = treeShape({ fx: 0, fy: 0, s: 0.4, size: 0.5 }, 8, 2.4, 0, true);
+  assert.deepEqual([high, Math.round((wide / high) * 100)], [11.5, 18]);
+});
+
+test("màu sông: tô sông và hồ lớn, để yên hồ nhỏ và ao nuôi; tấm màu khớp khung", () => {
+  assert.deepEqual([["river", 0.1], ["lake", 1], ["lake", 9], ["pond", 5], ["pond", 80], ["salt_pond", 90], ["fishpond", 90], [undefined, 90]].map(([c, ha]) => paintsWater(c, ha)), [true, false, true, false, true, false, false, false]);
+  const [u, v] = toneSpot((106 + 180) / 360, 0.5 - Math.asinh(Math.tan((8 * Math.PI) / 180)) / Math.PI / 2, 0);
+  assert.ok(Math.abs(u - 0.5) < 1e-9 && Math.abs(v - 1) < 1e-9);
+});
+
+test("mặt nước: tải trước ảnh vệ tinh, vẽ ngay trên ảnh; ô nền nằm dưới ô mịn", () => {
+  const style = withSea({ version: 8, sources: { anh: {} }, layers: [{ id: "anh" }, { id: "bong-nui" }, { id: "ten" }] });
+  assert.deepEqual(Object.keys(style.sources), ["bien-nen", "bien", "anh"]);
+  assert.deepEqual(style.layers.map((l) => l.id), ["anh", "bien-nen", "bien", "bong-nui", "ten"]);
 });
 
 test("điểm cứu hộ: loại lạ thì bỏ, không tên thì lấy tên loại, loại gấp hiện từ xa", () => {

@@ -32,7 +32,7 @@ import { VN_DATA, nationStyle } from "./nation-style";
 import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { SightCard } from "./sight-card";
 import { createSeaLayer } from "./sea-layer";
-import { SEA_PROTOCOL, createSeaTiles, seaProtocol } from "./sea-tiles";
+import { SEA_PROTOCOL, createSeaTiles, seaProtocol, withSea } from "./sea-tiles";
 import { blend, clipTo, isFine, paintUnseen, shapeAt, shapesOf, softened, type Shape } from "./scope";
 
 /** Khung mở đầu phải thấy trọn đất liền, Hoàng Sa và Trường Sa. */
@@ -197,14 +197,15 @@ export function NationView() {
         ml.addProtocol("pmtiles", protocol.tile);
         const lite = drawsOnCpu();
         const water = new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`);
-        const seaTiles = createSeaTiles(new pm.PMTiles(`${base}${VN_DATA}/bien.pmtiles`), water);
+        const roads = new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`);
+        const seaTiles = createSeaTiles(new pm.PMTiles(`${base}${VN_DATA}/bien.pmtiles`), water, roads);
         const sea = seaProtocol(seaTiles);
         dropSea = sea.dispose;
         ml.addProtocol(SEA_PROTOCOL, sea.load);
         const waves = lite ? null : createSeaLayer(ml, seaTiles, still);
         const terrain = new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`);
         ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach-2.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
-        const style = nationStyle(list.communes, provincesOf(list.communes), base, sightList);
+        const style = withSea(nationStyle(list.communes, provincesOf(list.communes), base, sightList));
         const m = new ml.Map({
           container: box.current,
           style: lite ? style : withSharpDem(style),
@@ -224,16 +225,13 @@ export function NationView() {
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "© OpenStreetMap" }), "bottom-left");
         const layer = createNationLayer(
           ml,
-          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain, roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water, surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
+          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain, roads, water, surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`), coast: seaTiles.raw },
           { lite, landmarks: sightList, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer, waves }, E2E_HOOKS);
         // Không chờ "load": sự kiện đó đợi đủ ảnh vệ tinh, mạng chậm thì cảnh 3D có sẵn cũng phải đứng chờ.
         m.once("style.load", () => {
-          // Nước biển tự vẽ, nằm ngay trên ảnh vệ tinh: ảnh chụp mặt biển ghép từ nhiều ngày nên lệch màu, có chỗ gần như đen.
-          m.addSource("bien", { type: "raster", tiles: [`${SEA_PROTOCOL}://{z}/{x}/{y}`], tileSize: 256, maxzoom: 17 });
-          m.addLayer({ id: "bien", type: "raster", source: "bien", paint: { "raster-fade-duration": 200 } }, "bong-nui");
           m.addLayer(layer, "ten-tinh");
           if (waves) m.addLayer(waves, "ten-tinh");
           skipIdlePairs(m.terrain);

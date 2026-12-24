@@ -36,6 +36,7 @@ import {
   WebGLRenderTarget,
   ZeroFactor,
   type IUniform,
+  type Texture,
   type WebGLRenderer,
 } from "three";
 import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, NEAR, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "@/components/province3d/detail-shaders";
@@ -48,11 +49,13 @@ import { HALF_WIDTH, resample, roadSteps, roomBeside } from "@/components/provin
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
+import { FRESH_GLSL, freshPath, toneSheet, toneSpot } from "./fresh-water";
 import { LEAF_FAR_GLSL, LEAF_TINT, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
 import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
 import { depthRangeOf, knowUnpack } from "./no-stall";
 import { primer } from "./primer";
+import { seaTexture } from "./sea-tiles";
 import { ROCK_FRAG, ROCK_KINDS, ROCK_M, ROCK_VERT, applyRock, parseRocks, rockSpots } from "./rocks";
 import { SLOPE_GLSL, createSlopeLayer } from "./slope-layer";
 import { TONE_GLSL, createToneMap } from "./tone-map";
@@ -104,6 +107,8 @@ type Tile = {
   surf: Uint8ClampedArray | null;
   /** Sông, hồ, biển theo đa giác thật, 512 × 512, 0–255. */
   wet: Uint8Array | null;
+  /** Phần nước được kéo về màu của vùng (fresh-water.ts), cùng cỡ với `wet`. */
+  fresh: Uint8Array | null;
   /** Ô 10 m là nước thật chứ không phải nhiễu, 256 × 256. */
   pond: Uint8Array | null;
   /** Theo ô nhỏ: thứ tự nhà; điểm đường (x, y, nửa bề rộng, hướng); cột điện (x, y, hướng). */
@@ -136,6 +141,8 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
     vec3 r = reflect(-v, wn);
     vec3 sky = mix(vec3(0.86, 0.87, 0.85), vec3(0.42, 0.57, 0.74), clamp(r.z * 1.2, 0.0, 1.0));
     vec3 deep = mix(vec3(L) * vec3(0.92, 1.0, 0.98), ph, 0.75) * 0.82 + vec3(0.02, 0.035, 0.04);
+    // Sông, hồ lớn lấy màu nước của vùng như ô nước phủ địa hình; ảnh chụp chỉ còn góp sáng tối nhẹ.
+    if (uFreshAt.z > 0.0) deep = mix(deep, mix(freshTone(uFreshAt.xy + vec2(vWorld.x, -vWorld.y) * uFreshAt.zw, vnoise(q / 620.0), vnoise(q / 90.0)), ph, 0.1), land.a);
     // Nước lũ đục phù sa, còn lờ mờ thấy bờ ruộng, sân bên dưới.
     deep = mix(deep, vec3(0.375, 0.290, 0.178) * (0.82 + 0.3 * vnoise(q / 140.0)) + (vec3(L) - 0.25) * 0.16, flood * 0.92);
     vec3 water = mix(deep * (0.72 + 0.28 * shade(vWorld + vec3(0.0, 0.0, 0.2))), sky, fres);
@@ -154,7 +161,7 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
 /** Mặt đất: sông hồ có gợn và phản chiếu trời, ruộng có luống. Chỗ chỉ biết là nước theo lưới 10 m thì giữ nguyên ảnh. */
 const LAND_FRAG = swap(
   swap(
-    swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
+    swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FRESH_GLSL}\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
     "nearness(vWorld.xy) * have;",
     "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), max(smoothstep(0.3, 0.7, land.r), flood));",
   ),
@@ -203,6 +210,8 @@ export type NearSource = {
   surface: PMTiles;
   houses: (x: number, y: number) => Promise<HouseTile | null>;
   dem: (x: number, y: number) => Promise<Uint8ClampedArray | null>;
+  /** Ô mặt đất z14 (loại đất, cây), có dấu dải cây sau bãi cát. */
+  ground: (x: number, y: number) => Promise<Uint8ClampedArray | null>;
   pixels: (b: Blob) => Promise<Uint8ClampedArray>;
 };
 
@@ -254,6 +263,16 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   surfTex.needsUpdate = true;
   const surfOwner = new Array<string>(SURF * SURF).fill("");
   const surfAt = new Vector3();
+  /** Tấm màu nước theo vùng; `freshAt` bằng 0 khi chưa tải xong, lúc đó sông giữ màu ảnh. */
+  const freshMap: { value: Texture | null } = { value: null };
+  const freshAt = new Vector4();
+  const placeFresh = () => void (freshMap.value && freshAt.set(...toneSpot(origin.x, origin.y, unit)));
+  void toneSheet().then((img) => {
+    if (!img || abort.signal.aborted) return;
+    freshMap.value = seaTexture(img);
+    placeFresh();
+    repaint();
+  });
 
   const flood = createFloodMask();
   const materials = createMaterials(repaint);
@@ -347,7 +366,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     return out;
   };
 
-  const readWater = (buf: ArrayBuffer | undefined): Uint8Array | null => {
+  const readWater = (buf: ArrayBuffer | undefined): { wet: Uint8Array; fresh: Uint8Array | null } | null => {
     const layer = buf && new VectorTile(new PbfReader(new Uint8Array(buf))).layers.water;
     if (!layer) return null;
     const g = new OffscreenCanvas(MASK, MASK).getContext("2d", { willReadFrequently: true })!;
@@ -360,10 +379,19 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       for (const line of f.loadGeometry()) line.forEach((p, j) => (j ? g.lineTo(p.x * k, p.y * k) : g.moveTo(p.x * k, p.y * k)));
       g.fill("evenodd");
     }
-    const px = g.getImageData(0, 0, MASK, MASK).data;
-    const out = new Uint8Array(MASK * MASK);
-    for (let i = 0; i < out.length; i++) out[i] = px[i * 4 + 3];
-    return out;
+    const cover = () => {
+      const px = g.getImageData(0, 0, MASK, MASK).data;
+      const out = new Uint8Array(MASK * MASK);
+      for (let i = 0; i < out.length; i++) out[i] = px[i * 4 + 3];
+      return out;
+    };
+    const wet = cover();
+    const path = freshPath(layer, HOUSE_Z);
+    if (!path) return { wet, fresh: null };
+    g.clearRect(0, 0, MASK, MASK);
+    g.scale(MASK, MASK);
+    g.fill(path, "nonzero");
+    return { wet, fresh: cover() };
   };
 
   /** Việc nặng của các ô xếp chung một hàng, làm từng lượt ngắn: nhiều ô tới cùng lúc cũng không làm khựng hình. */
@@ -394,7 +422,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       src.roads.getZxy(HOUSE_Z, t.x, t.y, abort.signal),
       src.water.getZxy(HOUSE_Z, t.x, t.y, abort.signal),
       // Chưa có tệp bề mặt thì vẫn dựng: cây lấy theo ảnh vệ tinh.
-      src.surface.getZxy(HOUSE_Z, t.x, t.y, abort.signal).then((r) => (r ? src.pixels(new Blob([r.data], { type: "image/png" })) : null), () => null),
+      src.ground(t.x, t.y).catch(() => null),
       ...need.map(([x, y]) => src.dem(x, y).then((d) => void (d && heights.set(`${x}/${y}`, d)))),
     ]);
     const stale = () => abort.signal.aborted || born !== epoch;
@@ -407,7 +435,8 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const raise = function* (t: Tile, road: ArrayBuffer | undefined, river: ArrayBuffer | undefined, stale: () => boolean): Generator<void, void> {
     if (stale()) return;
     const h = t.h;
-    t.wet = readWater(river);
+    const water = readWater(river);
+    [t.wet, t.fresh] = [water?.wet ?? null, water?.fresh ?? null];
     yield;
     if (t.surf) {
       t.pond = new Uint8Array(256 * 256);
@@ -480,7 +509,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     for (let j = Math.max(r - 3, 0); j <= Math.min(r + 3, 255); j++) for (let i = Math.max(c - 3, 0); i <= Math.min(c + 3, 255); i++) n += s[(j * 256 + i) * 4] === LAND.water ? 1 : 0;
     return n >= 26;
   };
-  /** Chép vào tấm cuộn: R nước theo đa giác, G ruộng, B nước theo lưới 10 m. */
+  /** Chép vào tấm cuộn: R nước theo đa giác, G ruộng, B nước theo lưới 10 m, A nước tô theo màu của vùng. */
   const paintSurface = (key: string, t: Tile) => {
     const [i, j] = [t.x % SURF, t.y % SURF];
     if (surfOwner[j * SURF + i] === key) return;
@@ -492,7 +521,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         surfData[o] = t.wet ? t.wet[r * MASK + c] : 0;
         surfData[o + 1] = k === LAND.field ? 255 : 0;
         surfData[o + 2] = t.pond ? t.pond[(r >> 1) * 256 + (c >> 1)] : 0;
-        surfData[o + 3] = 255;
+        surfData[o + 3] = t.fresh ? t.fresh[r * MASK + c] : 0;
       }
     }
     surfTex.needsUpdate = true;
@@ -567,12 +596,12 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     const [ox, oy] = [(cx % SUB) * PX, (cy % SUB) * PX];
     for (let r = 0; me && r < PX; r++)
       for (let c = 0; c < PX; c++) {
-        let [land, cover, high] = [0, 0, 0];
+        let [land, cover, high, belt] = [0, 0, 0, false];
         const [mx, my] = [left + (c + 0.5) * gap, top - (r + 0.5) * gap];
         const photo = roofs.colorAt(mx, my, 0);
         const lum = photo ? photo.r * 0.3 + photo.g * 0.59 + photo.b * 0.11 : 0.2;
         if (surf) {
-          ({ land, cover, height: high } = surfaceAt(surf, ox + c, oy + r));
+          ({ land, cover, height: high, belt } = surfaceAt(surf, ox + c, oy + r));
         } else if (photo) {
           const green = photo.g - Math.max(photo.r, photo.b);
           // Chưa có dữ liệu tán cây: chỉ đoán ở mảng xanh thẫm, vì ruộng lúa cũng xanh.
@@ -585,7 +614,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
           const [x, y] = [left + (c + t.fx) * gap, top - (r + t.fy) * gap];
           if (!isFree(x, y, 0.8)) return;
           const z = zAt(x, y);
-          const [kind, wide, h] = treeShape(t, high, radius, palmShare(lat, z, land));
+          const [kind, wide, h] = treeShape(t, high, radius, palmShare(lat, z, land, belt), belt);
           trees.push(x, y, z, kind, wide, h, t.size * 6.28, Math.min(0.25 + lum * 1.2, 0.8));
         });
       }
@@ -639,7 +668,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const [treeMat, treeCast] = [mat(TREE_ON, LEAF_FRAG), castMat(TREE_ON, TREE_CAST_FRAG)];
   treeMat.alphaToCoverage = true;
   Object.assign(treeMat, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
-  const groundMat = mat(GROUND_ON, LAND_ON, { ...roofUniforms, uSurf: { value: surfTex }, uSurfAt: { value: surfAt } });
+  const groundMat = mat(GROUND_ON, LAND_ON, { ...roofUniforms, uSurf: { value: surfTex }, uSurfAt: { value: surfAt }, uFreshMap: freshMap, uFreshAt: { value: freshAt } });
   Object.assign(groundMat, { blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor });
   const [deckMat, deckCast] = [mat(ROAD_VERT, NEAR_ROAD_FRAG, { uSolid: { value: 1 } }), castMat(ROAD_VERT)];
   const roadMat = mat(ROAD_ON, NEAR_ROAD_FRAG, { uSolid: { value: 0 } });
@@ -949,6 +978,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     side = 1 / N / unit;
     cell = side / SUB;
     surfAt.set(((origin.x * N) % SURF) / SURF, ((origin.y * N) % SURF) / SURF, 1 / side / SURF);
+    placeFresh();
     flood.reset();
     roofs.dispose();
     roofs = createRoofImagery(imageryUrl ?? (() => ""), origin, unit, imageryUrl != null);
@@ -1025,7 +1055,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         }
         if (!t) {
           const lists = () => Array.from({ length: SUB * SUB }, (): number[] => []);
-          const made: Tile = { x, y, state: "loading", retryAt: 0, h: null, surf: null, wet: null, pond: null, houses: lists(), roads: lists(), poles: lists(), rails: new Float32Array(), piers: new Float32Array(), meshes: [], casts: [] };
+          const made: Tile = { x, y, state: "loading", retryAt: 0, h: null, surf: null, wet: null, fresh: null, pond: null, houses: lists(), roads: lists(), poles: lists(), rails: new Float32Array(), piers: new Float32Array(), meshes: [], casts: [] };
           tiles.set(key, made);
           loadTile(made, epoch)
             .catch(() => Object.assign(made, { state: "failed", retryAt: performance.now() + 5000 }))
@@ -1116,7 +1146,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       for (const t of [...kits, ...Object.values(sets)]) t.g.dispose();
       groundGeo.dispose();
       for (const p of passes) p.target.dispose();
-      for (const t of [surfTex, dry]) t.dispose();
+      for (const t of [surfTex, dry, freshMap.value]) t?.dispose();
       flood.dispose();
       roofs.dispose();
       slopes.dispose();

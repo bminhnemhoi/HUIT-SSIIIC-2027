@@ -98,7 +98,7 @@ export async function plantTile(x: number, y: number, surf: ArrayLike<number>, s
         if (rank > share) return;
         const [fx, fy] = [(c + t.fx) / 256, (r + t.fy) / 256];
         const ground = z(fx, fy);
-        const [kind, wide, high] = treeShape(t, s.height, canopy(s.cover, s.height, area).radius, palmShare(lat, ground, s.land));
+        const [kind, wide, high] = treeShape(t, s.height, canopy(s.cover, s.height, area).radius, palmShare(lat, ground, s.land, s.belt), s.belt);
         rows.push([rank, [(fx - 0.5) * side, (0.5 - fy) * side, ground, kind, wide, high, t.size * 6.28, share]]);
       });
     }
