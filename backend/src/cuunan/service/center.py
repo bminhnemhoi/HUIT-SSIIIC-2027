@@ -233,6 +233,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.retention import RetentionService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.service.voice import VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
@@ -796,6 +797,7 @@ class CommandCenter:
         self.vault = open_vault(  # phiên mới không giữ dữ liệu cá nhân cũ
             s, wipe=not self.store.restored, contact_key=self._contact_key
         )
+        self.vault.clock = self.now
         # Kho bền thì tin thoại cũng phải còn sau khi khởi động lại: có khi nó là toàn bộ lời kêu cứu
         self.audio = AudioVault(
             s.state_dir / "audio" if s.store_backend == "sqlite" else None, wipe=not self.store.restored
@@ -876,6 +878,8 @@ class CommandCenter:
         self._merge_reasons: dict[str, tuple[str, ...]] = {}
         # Giá trị người trực đã tự đặt, giữ theo mã tin để đi cùng tin khi sự vụ được gộp hay tách
         self._human_set: dict[str, set[str]] = {}
+        # Mã tin hay mã phản ánh → khóa của mọi số ghi trong chữ, để số đó có cùng hạn lưu (service/retention.py)
+        self._text_contacts: dict[str, tuple[str, ...]] = {}
         self._intake_pending: set[int] = set()  # số thứ tự của các tin đã nhận, chưa ghi xong
         # Tin xếp sau (F05 T022) và lượt thử lại chưa ghi xong: không chặn thứ tự ghi của tin thường, nhưng tick() vẫn
         # coi là chưa xong.
@@ -887,6 +891,7 @@ class CommandCenter:
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
+        self.retention = RetentionService(self)  # F28: xóa dữ liệu theo hạn lưu
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -1600,6 +1605,8 @@ class CommandCenter:
             ack_template=ack_template,
         )
         self.store.data_requests[request.request_id] = request
+        if refs:
+            self._text_contacts[request.request_id] = tuple(refs)
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="cong-tiep-nhan",
@@ -1897,6 +1904,8 @@ class CommandCenter:
                 simulated=simulated,
             )
             self.store.messages[msg.msg_id] = msg
+            if refs:
+                self._text_contacts[msg.msg_id] = tuple(refs)
             if idem is not None:  # ghi chỉ mục cùng lúc lưu tin, trong khóa kho (hợp đồng intake-gateway)
                 self.store.idempotency[idem] = (msg.msg_id, body_sha)
             # F05 GĐ1: mã phiếu cấp ngay lúc lưu tin, trước trích xuất; sự vụ nhận mã này khi được lập (``step_fuse``)

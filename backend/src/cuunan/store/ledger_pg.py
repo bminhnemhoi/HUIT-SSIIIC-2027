@@ -50,7 +50,6 @@ _SELECT_ROWS = (
     " inputs_hash, idempotency_key, prev_hash, hash, entry_json FROM cuunan.audit_log ORDER BY seq"
 )
 _SELECT_LINES = "SELECT entry_json FROM cuunan.audit_log ORDER BY seq"
-_SELECT_ANY = "SELECT 1 FROM cuunan.audit_log LIMIT 1"
 _INSERT = (
     "INSERT INTO cuunan.audit_log (seq, at, actor_kind, actor_id, action, incident_id, payload, ruleset_version,"
     " model_version, approver_id, inputs_hash, idempotency_key, prev_hash, hash, entry_json)"
@@ -150,9 +149,6 @@ class PostgresLedgerStore:
 
     def lines(self) -> list[str]:
         return [row[0] for row in self._call(lambda c: c.run(_SELECT_LINES))]
-
-    def is_empty(self) -> bool:
-        return not self._call(lambda c: c.run(_SELECT_ANY))
 
     def insert(self, entry: DecisionLogEntry) -> None:
         from pg8000.exceptions import DatabaseError  # pyright: ignore[reportMissingImports]

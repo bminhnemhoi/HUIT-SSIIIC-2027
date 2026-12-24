@@ -99,6 +99,7 @@ class SessionKeeper:
         keep("model_only", tuple[str, ...], lambda: c._model_only, c._model_only.update)
         keep("merge_reasons", tuple[str, ...], lambda: c._merge_reasons, c._merge_reasons.update)
         keep("human_set", set[str], lambda: c._human_set, c._human_set.update)
+        keep("text_contacts", tuple[str, ...], lambda: c._text_contacts, c._text_contacts.update)
         keep("citizen_safe_at", datetime, lambda: c._citizen_safe_at, c._citizen_safe_at.update)
         # Phương án đang chờ: mã luồng của đồ thị và đội giữ cho P1 chờ xem lại
         keep("plan_threads", str, lambda: c._plan_threads, c._plan_threads.update)

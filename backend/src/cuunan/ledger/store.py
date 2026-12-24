@@ -76,8 +76,6 @@ class LedgerStore(Protocol):
 
     def lines(self) -> list[str]: ...
 
-    def is_empty(self) -> bool: ...
-
     def insert(self, entry: DecisionLogEntry) -> None: ...
 
     def first_column_mismatch(self) -> int | None: ...
@@ -117,9 +115,6 @@ class SqliteLedgerStore:
 
     def lines(self) -> list[str]:
         return [row[-1] for row in self.rows()]
-
-    def is_empty(self) -> bool:
-        return self.db.execute("SELECT 1 FROM decision_log LIMIT 1").fetchone() is None
 
     def insert(self, entry: DecisionLogEntry) -> None:
         self.db.execute(

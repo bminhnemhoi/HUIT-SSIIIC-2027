@@ -37,6 +37,7 @@ cuunan-api = "cuunan.api.main:run"
 cuunan-replay = "cuunan.replay.cli:main"
 cuunan-geo-check = "cuunan.geo.cli:main"
 cuunan-account = "cuunan.auth.accounts:main"
+cuunan-retention = "cuunan.ops.retention:main"
 
 [dependency-groups]
 dev = [

@@ -192,6 +192,9 @@ class MemoryStore:
                 self.boot_id = boot_id or new_boot_id()
                 return self.boot_id
 
+    def compact(self) -> None:
+        """Lần ghi tới không để bản cũ của dòng vừa xóa nằm lại trên đĩa. Kho bộ nhớ không làm gì."""
+
     @property
     def last_seq(self) -> int:
         return self._seq

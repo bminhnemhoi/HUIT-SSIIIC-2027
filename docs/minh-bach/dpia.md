@@ -7,7 +7,8 @@
 > ý kiến pháp lý: điểm a buộc bên kiểm soát chứng minh trường hợp cấp bách; điểm c chỉ đứng được nếu Ban Chỉ huy là cơ
 > quan nhà nước theo nghĩa của luật (`tu-phan-loai-ai.md`, mục Việc chưa xác minh).
 >
-> Thời hạn lưu mang nhãn [Mục tiêu] vì mã chưa tự xóa theo hạn. Vai A duyệt ngày 23/12/2026 thời hạn 30 ngày cho dữ liệu
+> Thời hạn lưu mang nhãn [Mục tiêu]: từ 24/12/2026 có lệnh xóa theo hạn (`cuunan-retention`, hoặc `POST /api/retention/apply`
+> khi máy chủ đang chạy), nhưng chưa có lịch tự chạy, nên dữ liệu chỉ mất khi quản trị chạy lệnh. Vai A duyệt ngày 23/12/2026 thời hạn 30 ngày cho dữ liệu
 > cá nhân và 12 tháng cho nhật ký quyết định (`chinh-sach-luu-giu.md`, F28 T043). Mọi dữ liệu trong repo và trong buổi demo là dữ
 > liệu tổng hợp (số dạng 0900000xxx); chưa xử lý dữ liệu cá nhân thật của người dân.
 >
@@ -42,7 +43,8 @@ kho đó còn nằm trên đĩa ở thư mục trạng thái của máy trực v
 `store.sqlite` (văn bản đã che số điện thoại, có thể còn tên và địa chỉ), kho dữ liệu cá nhân ở tệp riêng `vault.sqlite`
 (số điện thoại thật). Hai tệp chỉ chủ tệp đọc được (Windows theo quyền của thư mục), ghi đè dòng bị xóa, và **không mã
 hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa khi làm mới dữ liệu demo; lệnh `cuunan.ops.reset` xóa
-`vault.sqlite`, còn `store.sqlite` được cất vào `archive/` như mọi tệp phiên.
+`vault.sqlite`, còn `store.sqlite` được cất vào `archive/` như mọi tệp phiên. Lệnh xóa theo hạn lưu xóa nội dung tin, số
+điện thoại, ảnh và âm thanh của sự vụ đã đóng 30 ngày ở phiên đang dùng, không đụng tới `archive/`.
 
 | Hợp đồng.trường | Loại | Mục đích | Cơ sở pháp lý | Nơi lưu | Thời hạn lưu | Ai được xem | Ra khỏi hệ thống |
 |---|---|---|---|---|---|---|---|
@@ -287,7 +289,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `GeoSuggestOut.live_used` | không phải cá nhân |  |  |  |  |  |  |
 | `GeoSuggestOut.note_vi` | không phải cá nhân |  |  |  |  |  |  |
 | `GeoSuggestOut.q` | cá nhân | chuỗi người dùng gõ ở ô địa chỉ (có thể là nơi ở) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu ở kho; bộ đệm bản đồ chỉ giữ khóa băm của truy vấn | bộ đệm hết hạn sau `CUUNAN_GEO_CACHE_TTL_H` giờ (mặc định 24) | người gõ | tới Goong chỉ khi người gọi có vai `geo.live` và POL-007 cho qua; cổng người dân luôn `live=false` |
-| `ImageIn.data_b64` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md; tệp ảnh còn trên đĩa tới khi đặt lại phiên | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
+| `ImageIn.data_b64` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md, cùng hạn với tin mang ảnh; lệnh xóa theo hạn xóa tệp khi không tin nào chưa tới hạn còn dùng nó. Làm mới dữ liệu demo và `cuunan.ops.reset` không xóa tệp ảnh | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
 | `ImageIn.mime` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.arrived_at` | không phải cá nhân |  |  |  |  |  |  |
 | `Incident.assigned_team_id` | không phải cá nhân |  |  |  |  |  |  |
@@ -353,7 +355,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `MergeIncidentsIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `MessageIn.address` | cá nhân nhạy cảm | địa chỉ người dân tự gõ ở biểu mẫu web, gợi ý cho bước giải vị trí | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc (đã che số điện thoại) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không gửi nguyên văn; thẻ địa danh rút ra chỉ tới Goong khi người trực xin ứng viên vị trí, sau POL-007 |
 | `MessageIn.channel` | không phải cá nhân |  |  |  |  |  |  |
-| `MessageIn.images` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md; tệp ảnh còn trên đĩa tới khi đặt lại phiên | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
+| `MessageIn.images` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md, cùng hạn với tin mang ảnh; lệnh xóa theo hạn xóa tệp khi không tin nào chưa tới hạn còn dùng nó. Làm mới dữ liệu demo và `cuunan.ops.reset` không xóa tệp ảnh | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
 | `MessageIn.location` | cá nhân nhạy cảm | định vị người cần cứu từ nút "Gửi vị trí của tôi" của form người dân (F05 T037) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc (`RawMessage.reported_location`); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `MessageIn.phone` | cá nhân | liên lạc lại người báo tin; gộp trùng theo số đã băm | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho dữ liệu cá nhân (PiiVault; bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, đội được giao (tra số có ghi nhật ký) | không |
 | `MessageIn.sender_kind` | không phải cá nhân |  |  |  |  |  |  |
@@ -428,6 +430,24 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ReportedLocation.lat` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ReportedLocation.lon` | cá nhân nhạy cảm | định vị người cần cứu để xếp ưu tiên và điều động | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `ReportedLocation.source` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.audio` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.contacts` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.data_requests` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.images` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.incidents` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.ledger_archives` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionCounts.messages` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionNotes.archived_sessions` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionNotes.live_ledger_entries` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionNotes.messages_without_incident` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionNotes.unlinked_contacts` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionNotes.unlinked_images` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionNotes.unreadable_archives` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionOut.applied` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionOut.at` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionOut.due` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionOut.files_left` | không phải cá nhân |  |  |  |  |  |  |
+| `RetentionOut.notes` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.action` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.priority` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
@@ -582,7 +602,7 @@ Rủi ro chỉ ghi "đóng" khi kiểm thử ở cột 4 có trong repo và Vai 
 |---|---|---|---|---|
 | R1 | Số máy bàn và họ tên trong tin có thể lọt qua bộ che (ví dụ tin không dấu "goi chi Lan so 0257 3823 456"; tin tổng hợp không dấu của AC-F28-13 "cuu voi, nuoc ngap toi mai roi, nha ong Nguyen Van T. o thon 3, goi so may ban nha 0257 3823 456"). Đã có che số máy bàn và chặn họ tên kèm đại từ xưng hô ở POL-003; bộ che tên đầy đủ của F06 chưa có | F06, F18 | `backend/tests/test_normalize.py::test_landline_is_masked_and_kept_for_callback_at_intake`, `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` (một phần) | mở |
 | R2 | Ghi chú tự do khi gọi lại, khi duyệt phương án, lý do tự do khi đổi mức, tọa độ khi ghim vị trí đi vào nhật ký quyết định. Đã che số, tên, tọa độ trong chữ tự do và băm có muối tọa độ ghim; cần Vai A rà phạm vi | F02 | `backend/tests/test_ledger_redaction.py::test_phone_in_center_flow_never_reaches_ledger`, `backend/tests/test_ledger_redaction.py::test_set_location_entry_has_no_raw_coordinates` | mở |
-| R3 | Kho dữ liệu cá nhân không xóa theo hạn. Bản bộ nhớ: số thật mất khi tắt máy chủ. Bản bền (`vault.sqlite`, F03 T017): số thật ở lại trên đĩa, không mã hóa, tới khi làm mới dữ liệu hoặc chạy lệnh đặt lại; bản lưu trữ `archive/` vẫn giữ văn bản tin đã che số | F05 (kho dữ liệu cá nhân, đang làm), F26 (quyền xem số thật) | chưa có | mở |
-| R4 | Nhật ký quyết định chỉ ghi thêm nên không xóa được từng bản ghi; thời hạn lưu và cách ẩn danh khi hết hạn chưa chốt | F02, F28 T043 | chưa có | mở |
+| R3 | Dữ liệu cá nhân ở lại quá hạn. Từ 24/12/2026 có lệnh xóa theo hạn cho quản trị (`backend/src/cuunan/service/retention.py`): 30 ngày sau khi đóng sự vụ thì xóa số thật và nội dung tin (ghi đè trên đĩa), xóa tệp ảnh và tệp âm thanh (không ghi đè). Phần còn lại của rủi ro: không có lịch tự chạy, nên không ai chạy lệnh thì không gì bị xóa; `vault.sqlite` không mã hóa; phiên cũ trong `archive/` còn nguyên nội dung tin đã che số và lệnh chỉ đếm chứ không xóa; bộ đệm kết quả mô hình còn cụm địa chỉ chép nguyên văn từ tin và câu tả ảnh, lệnh không đụng tới; tệp ảnh còn lại sau khi làm mới dữ liệu demo hay đặt lại phiên chỉ được đếm; số do cán bộ gõ vào ghi chú không gắn với tin nào nên chỉ mất khi mọi tin và phản ánh đều đã tới hạn; khóa băm của số còn ở tin và sự vụ | F05, F28 (xóa theo hạn), F26 (quyền xem số thật) | `backend/tests/test_retention.py::test_everything_personal_goes_thirty_days_after_closing`, `backend/tests/test_retention.py::test_the_purge_survives_a_restart_and_leaves_no_trace_on_disk` (một phần) | mở |
+| R4 | Nhật ký quyết định chỉ ghi thêm nên không xóa được từng bản ghi. Vai A duyệt ngày 23/12/2026 thời hạn 12 tháng; lệnh xóa theo hạn xóa nguyên tệp chuỗi đã cất quá 12 tháng. Chuỗi đang dùng không bị cắt: bản ghi quá hạn trong đó chỉ được đếm, và chưa có thao tác cất chuỗi nào ngoài làm mới dữ liệu demo | F02, F28 T043 | `backend/tests/test_retention.py::test_an_archived_chain_goes_as_a_whole_after_a_year`, `backend/tests/test_retention.py::test_the_live_chain_is_reported_and_never_cut` (một phần) | mở |
 | R5 | Cổng tương thích OpenAI được dựng cả khi dữ liệu không được đánh dấu tổng hợp | F07 T028 | chưa có | mở |
 | R6 | Đọc và luồng sự kiện (`/api/incidents`, `/api/events`) chưa đòi định danh ở GĐ1 | F26, F12 T059 | chưa có | mở |

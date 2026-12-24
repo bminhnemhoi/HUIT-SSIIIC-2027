@@ -105,6 +105,10 @@ class AudioVault:
                 self._records[ref] = rec = _Record(digest, mime, purge_after, audio)
                 if self._root is not None:
                     self._write(ref, rec)
+            elif purge_after > rec.purge_after:  # cùng một bản ghi âm gửi lại: hạn tính theo lần gửi sau
+                rec.purge_after = purge_after
+                if self._root is not None:
+                    self._write(ref, rec)
         return ref
 
     def get(self, ref: str) -> bytes:

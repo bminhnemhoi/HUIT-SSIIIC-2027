@@ -23,6 +23,7 @@ import pytest
 
 from cuunan.domain.enums import ActorKind
 from cuunan.ledger import GENESIS, DecisionLedger, LedgerIntegrityError
+from cuunan.ledger.store import SqliteLedgerStore
 from tests.conftest import T0
 from tests.pilot_db import ADMIN_URL, connect
 
@@ -257,6 +258,42 @@ def test_legacy_jsonl_is_imported_once(kit: Kit, tmp_path, ledger_with):
     ledger.append(actor_kind=ActorKind.SYSTEM, actor_id="kiem-thu", action="TEST:SAU")
     ledger.close()
     assert len(kit.open(legacy=legacy)) == 6
+
+
+def test_an_import_cut_halfway_is_finished_on_the_next_open(tmp_path, ledger_with, monkeypatch):
+    """D3: tiến trình chết khi mới nhập 3 trong 5 bản ghi. Lần mở sau nhập nốt, không mở chuỗi thiếu hai bản ghi cuối."""
+    legacy, path = tmp_path / "ledger.jsonl", _store(tmp_path)
+    old = [e.hash for e in ledger_with(5, legacy)]
+    insert = SqliteLedgerStore.insert
+
+    def cut(self, entry):  # type: ignore[no-untyped-def]
+        if entry.seq == 3:
+            raise KeyboardInterrupt
+        insert(self, entry)
+
+    with monkeypatch.context() as m:
+        m.setattr(SqliteLedgerStore, "insert", cut)
+        with pytest.raises(KeyboardInterrupt):
+            DecisionLedger(path, legacy=legacy)
+    assert legacy.exists()
+
+    ledger = DecisionLedger(path, legacy=legacy)
+    assert [e.hash for e in ledger] == old
+    assert not legacy.exists()
+    assert ledger.verify()
+    ledger.close()
+
+
+def test_a_later_jsonl_never_mixes_into_a_store_with_its_own_chain(tmp_path, ledger_with):
+    legacy, path = tmp_path / "ledger.jsonl", _store(tmp_path)
+    ledger_with(2, path).close()
+    other = DecisionLedger(legacy)  # chuỗi khác, không phải phần nhập dở của kho này
+    for k in range(4):
+        other.append(actor_kind=ActorKind.SYSTEM, actor_id="kiem-thu", action=f"TEST:KHAC{k}")
+    ledger = DecisionLedger(path, legacy=legacy)
+    assert len(ledger) == 2
+    assert legacy.exists()
+    ledger.close()
 
 
 def test_a_broken_legacy_jsonl_is_not_imported(kit: Kit, tmp_path, ledger_with):
