@@ -201,7 +201,8 @@ và hộp thư đi kiểm nhãn.
 2. **AC-F30-22** — **Given** một bộ nối thật, **When** bật kênh, **Then** kênh chỉ bật được khi lần chạy bộ kiểm thử hợp đồng gần nhất
    với bản thật đạt mọi ca; nếu không thì bật bị từ chối kèm danh sách ca chưa đạt.
 3. **AC-F30-23** — **Given** bản giả lập đang chạy, **When** gửi và nhận tin, **Then** không có lời gọi mạng nào ra ngoài máy, và tin
-   ra của bản giả lập mang nhãn "mô phỏng" trong hộp thư đi (SMS mang tiền tố không dấu tương ứng).
+   ra của bản giả lập mang nhãn "mô phỏng" trong hộp thư đi (nhãn ở dữ liệu và trên màn hình, không chèn vào chữ của SMS: mặc định
+   chọn ngày 24/12, chờ Vai A quyết).
 
 ---
 
@@ -431,7 +432,7 @@ data-model.md.
 | AC-F30-01 | Chưa | Chưa có điểm nhận webhook; tin chỉ vào qua `POST /api/messages` `backend/src/cuunan/api/main.py:138-143` | T010, T016 |
 | AC-F30-02 | Chưa | `ingest` chưa có khóa idempotency `backend/src/cuunan/service/center.py:203` (F05 thêm ở GĐ0) | T011, T016 |
 | AC-F30-03 | Chưa | Bộ mẫu chỉ có câu chữ, không có mẫu của nhà cung cấp `backend/src/cuunan/comms/templates.py:16-23` | T020, T028, T029 |
-| AC-F30-04 | Chưa | Kênh `sms` đã có trong enum `backend/src/cuunan/domain/enums.py:8-14`, chưa có bộ nối SMS | T042, T047, T050 |
+| AC-F30-04 | Một phần | `backend/tests/test_sms_twoway.py::test_cuu_creates_sms_message_and_ticket` trên cổng giả lập, đồng hồ giả; chưa có nhà cung cấp SMS thật | T047 |
 | AC-F30-05 | Chưa | — | T005, T019, T051, T056 |
 | AC-F30-06 | Đạt | `backend/tests/test_send_queue.py::test_rate_limited_burst_no_drop_p1_first`; máy chủ dùng cùng hàng gửi: `backend/tests/test_send_queue.py::test_server_sends_replies_of_p1_incidents_first` | — |
 | AC-F30-07 | Chưa | — | T012, T017 |
@@ -446,11 +447,11 @@ data-model.md.
 | AC-F30-16 | Chưa | — | T034, T036, T038 |
 | AC-F30-17 | Chưa | — | T036, T039 |
 | AC-F30-18 | Chưa | Form web không cần đăng nhập đã có `web/src/app/(public)/gui-yeu-cau` | T035, T038 |
-| AC-F30-19 | Chưa | — | T043, T047, T048 |
-| AC-F30-20 | Chưa | — | T044, T047 |
-| AC-F30-21 | Chưa | — | T045, T049 |
+| AC-F30-19 | Một phần | `backend/tests/test_sms_twoway.py::test_free_text_sms_still_intaken` trên cổng giả lập; chưa có bộ đọc `TT` của F29 trên số chung | T047, T048 |
+| AC-F30-20 | Một phần | `backend/tests/test_sms_twoway.py::test_sms_redelivery_one_message` trên cổng giả lập | T047 |
+| AC-F30-21 | Đạt | `backend/tests/test_sms_twoway.py::test_sms_reply_unaccented_160` (mọi mẫu); `backend/tests/test_sms_twoway.py::test_a_bad_sms_never_reaches_the_provider` | — |
 | AC-F30-22 | Chưa | — | T052, T054 |
-| AC-F30-23 | Chưa | — | T053, T055 |
+| AC-F30-23 | Một phần | `backend/tests/test_channel_contract.py::test_simulators_no_network_and_labelled` (không mạng, nhãn trong dữ liệu); bàn trực chưa hiện nhãn ở hộp thư đi | T056 |
 | AC-F30-24 | Chưa | — | T059, T063 |
 | AC-F30-25 | Một phần | `backend/tests/test_send_queue.py::test_quota_respected_and_eta` (hạn mức và công thức chờ); bàn trực chưa hiện | T061, T064 |
 | AC-F30-26 | Chưa | — | T065, T068, T069, T072 |
