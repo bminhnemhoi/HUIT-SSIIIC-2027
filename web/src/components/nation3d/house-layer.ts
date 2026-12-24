@@ -36,6 +36,8 @@ const BORN_S = 1.1;
 const ALL_HOUSES_M = 5000;
 const N = 2 ** HOUSE_Z;
 const TINT_Z = 16;
+/** Chỗ đọc màu trên mái, theo phần dài và phần rộng của nhà tính từ tâm. */
+const ROOF_SPOTS = [[0, 0], [0.28, 0.2], [-0.28, -0.2], [0.28, -0.2], [-0.28, 0.2]] as const;
 /** Chỉ lấy màu mái cho những ô gần tâm nhất, để không tốn lượt tải ảnh. */
 const TINT_TILES = 14;
 
@@ -257,7 +259,7 @@ export function createNationLayer(
     }
   };
 
-  /** Màu mái thật: đọc ảnh vệ tinh ở tâm nhà. Chỗ lá cây che (xanh lục) thì giữ màu minh họa. */
+  /** Màu mái thật: trung bình năm điểm ảnh vệ tinh trên mái; một điểm thì trúng mép hay bóng, cả phố lốm đốm. Chỗ lá cây che (xanh lục) thì bỏ. */
   const paint = async (t: Tile) => {
     const { house, data: h } = t;
     if (!opt.imageryUrl || !house || !h) return;
@@ -275,17 +277,28 @@ export function createNationLayer(
     if (abort.signal.aborted || !tiles.has(t.key)) return;
     const a = house.geometry.getAttribute("aTint") as InstancedBufferAttribute;
     const out = a.array as Uint8Array;
+    const metre = (N * Math.cosh(Math.PI * (1 - (2 * (t.y + 0.5)) / N))) / (2 * Math.PI * EARTH_M);
     for (let o = 0; o < h.n; o++) {
       const i = t.order![o];
-      const [fx, fy] = [h.x[i] * k, h.y[i] * k];
-      const img = imgs[Math.floor(fy) * k + Math.floor(fx)];
-      if (!img) continue;
-      const q = (Math.floor((fy % 1) * 256) * 256 + Math.floor((fx % 1) * 256)) * 4;
-      const [r, gr, b] = [img[q], img[q + 1], img[q + 2]];
-      const lum = r * 0.3 + gr * 0.59 + b * 0.11;
-      if ((gr > r * 1.06 && gr > b * 1.06) || lum < 42) continue;
+      const [c, s] = [Math.cos(h.angle[i]), Math.sin(h.angle[i])];
+      const sum = [0, 0, 0];
+      let seen = 0;
+      for (const [u, v] of ROOF_SPOTS) {
+        const [along, across] = [u * h.length[i] * metre, v * h.width[i] * metre];
+        const [fx, fy] = [(h.x[i] + along * c - across * s) * k, (h.y[i] - along * s - across * c) * k];
+        const img = fx >= 0 && fy >= 0 && fx < k && fy < k ? imgs[Math.floor(fy) * k + Math.floor(fx)] : null;
+        if (!img) continue;
+        const q = (Math.floor((fy % 1) * 256) * 256 + Math.floor((fx % 1) * 256)) * 4;
+        const [r, gr, b] = [img[q], img[q + 1], img[q + 2]];
+        if ((gr > r * 1.06 && gr > b * 1.06) || r * 0.3 + gr * 0.59 + b * 0.11 < 42) continue;
+        for (const [j, w] of [r, gr, b].entries()) sum[j] += w;
+        seen++;
+      }
+      if (!seen) continue;
+      const mean = sum.map((w) => w / seen);
+      const lum = mean[0] * 0.3 + mean[1] * 0.59 + mean[2] * 0.11;
       // Ảnh chụp đã có nắng và khí quyển: tăng nhẹ độ tươi để mái còn đúng sắc sau khi tô sáng lại.
-      for (const [j, v] of [r, gr, b].entries()) out[o * 4 + j] = Math.min(Math.max(lum + (v - lum) * 1.25, 0) * 0.98, 235);
+      for (const [j, v] of mean.entries()) out[o * 4 + j] = Math.min(Math.max(lum + (v - lum) * 1.25, 0) * 0.98, 235);
     }
     a.needsUpdate = true;
     t.paintTowers?.();

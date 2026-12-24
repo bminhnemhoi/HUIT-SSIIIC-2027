@@ -164,8 +164,11 @@ ${WALL_GLSL}
 void main() {
   vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
   if (dot(n, uEye - vWorld) < 0.0) n = -n;
-  vec3 base = n.z > 0.5 ? (vFlat > 0.5 ? mix(vTint.rgb, vec3(0.62, 0.6, 0.56), 0.45) : vTint.rgb) : wallBase(vTint.a) * mix(0.72, 1.0, smoothstep(0.0, 1.4, vLocal.z));
-  vec3 col = mix(base * lightOf(n, uSun), uFog, 1.0 - exp(-pow(length(uEye - vWorld) / uFogFar, 1.6)));
+  float dist = length(uEye - vWorld);
+  vec3 top = vFlat > 0.5 ? mix(vTint.rgb, vec3(0.62, 0.6, 0.56), 0.45) : vTint.rgb;
+  // Khi bức tường chỉ còn một hai điểm ảnh, tường sáng cạnh mái sẫm thành hạt muối tiêu: xa dần thì tường ngả theo màu mái.
+  vec3 wall = mix(wallBase(vTint.a), top, 0.7 * smoothstep(2500.0, 6500.0, dist)) * mix(0.72, 1.0, smoothstep(0.0, 1.4, vLocal.z));
+  vec3 col = mix((n.z > 0.5 ? top : wall) * lightOf(n, uSun), uFog, 1.0 - exp(-pow(dist / uFogFar, 1.6)));
   gl_FragColor = vec4(col, 1.0);
 }`;
 

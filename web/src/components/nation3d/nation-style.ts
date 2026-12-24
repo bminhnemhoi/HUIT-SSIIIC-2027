@@ -68,7 +68,8 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
         filter: ["any", ["in", ["get", "class"], ["literal", ["motorway", "trunk"]]], [">=", ["zoom"], 10]],
         paint: {
           "line-color": t["map-label"],
-          "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.25, 11, 0.4, 14.5, ARCGIS_KEY ? 0 : 0.5],
+          // Đường lớn giữ rõ tới lúc lớp nhìn gần vẽ đường thật; đường nhỏ nhường cho ảnh vệ tinh sớm hơn.
+          "line-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.25, 11, 0.4, 13.8, ARCGIS_KEY ? ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary"], 0.42, 0.08] : 0.5, 15, ARCGIS_KEY ? 0 : 0.5],
           "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 7, 0.5, 14, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 3, 1], 17, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 9, 4]],
         },
       },
