@@ -211,6 +211,28 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
 - **Phương án đã cân nhắc**: tính U động khi hiển thị (hàng đợi đổi thứ tự liên tục mà nhật ký không ghi); chấm lại mọi
   sự vụ mỗi lần (nhật ký phình to).
 
+## R-12. Phân biệt P2 với P3 bằng dấu hiệu có tên (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: trên S1 và S3 (chỉ quy tắc, mức lúc tin đến) có 13 tin nhãn P2 bị xếp P3: S1 4 tin, S3 9 tin. Các tin này nói
+  rất ít nên điểm U thấp ("hết insulin, nước vây bốn bề"), dù hướng dẫn gán nhãn xếp chúng là "cần giúp trong vài giờ".
+- **Quyết định** (`mcda-v7`, `rules-2026.12.24.2`): không đổi trọng số và ngưỡng. Thêm ba dấu hiệu do bộ quy tắc đọc
+  (`extraction/needs.py`) và ba sàn P2 vào cùng một bảng `P2_FLOORS` với các sàn đã có: cần thuốc hay y tế, cần được đưa đi, bị
+  cắt đường ra. Mỗi sàn có mã và một câu trong lý do. Mọi sàn đã kích hoạt đều được ghi, trước đây chỉ ghi sàn đầu tiên.
+  Người đã tới chỗ an toàn mà cần thuốc hay y tế là P2 (hướng dẫn gán nhãn, mục "chưa chắc giữa hai mức").
+- **Lý do**: sàn theo dấu hiệu thì người trực đọc được vì sao, và không kéo theo tin khác như khi hạ θ2 hay tăng trọng số.
+  Sàn không đụng nhánh P1 và nhánh chuyển người: chỉ nâng tin mà trước đây rơi xuống P3 hoặc đã là P2.
+- **Phương án đã cân nhắc**: hạ θ2 từ 40 xuống (nhiều tin "nước lên" không có ai cần giúp cũng thành P2, và người trực không biết
+  vì sao); tăng trọng số nhóm dễ tổn thương (đổi thứ tự của mọi sự vụ, phải làm lại phân tích độ nhạy R-10).
+- **Số đo phát triển** (S1, S3 đã được đọc khi viết luật nên không dùng để kết luận; chỉ quy tắc, mức lúc tin đến; "trước" là
+  commit 709d9517):
+
+  | Kịch bản | Bước | Recall P1 | Precision P1 | Recall P2 | Precision P2 | Precision P3 | Đúng mức |
+  |---|---|---|---|---|---|---|---|
+  | S1 | trước | 22/22 | 22/35 | 13/35 | 13/15 | 10/14 | 45/77 |
+  | S1 | ba sàn P2 | 22/22 | 22/35 | 17/35 | 17/19 | 10/10 | 49/77 |
+  | S3 | trước | 34/35 | 34/49 | 14/38 | 14/19 | 24/33 | 72/120 |
+  | S3 | ba sàn P2 | 34/35 | 34/49 | 23/38 | 23/28 | 24/24 | 81/120 |
+
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 
 1. Tin chia sẻ lại có dấu hiệu tính mạng: giữ `CHO_NGUOI_DUYET` (mặc định, khớp nhãn S1 và ca 10) hay đổi sang "vẫn P1,

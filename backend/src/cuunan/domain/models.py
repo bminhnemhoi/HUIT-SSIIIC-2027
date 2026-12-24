@@ -306,6 +306,10 @@ class ExtractedRequest(Strict):
     sheltering_upstairs: bool = False
     # vết nứt, đồi núi kêu, nước suối đục bất thường phía trên chỗ có người ở (chỉ do quy tắc đọc): ít nhất P2
     landslide_signs: bool = False
+    # Ba dấu hiệu cần giúp trong vài giờ (extraction/needs.py, chỉ do quy tắc đọc): mỗi cái là một sàn P2
+    needs_care: bool = False  # cần thuốc, cần y tế, đang ốm
+    needs_moving: bool = False  # người khó tự đi cần được đưa đi, hoặc chỗ đang ở không còn an toàn
+    cut_off: bool = False  # có người ở đó và nước, sạt lở đã cắt đường ra
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết

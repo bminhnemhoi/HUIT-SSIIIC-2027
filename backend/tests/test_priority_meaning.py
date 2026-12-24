@@ -1,0 +1,276 @@
+"""Từ câu chữ tới mức: phân biệt P2 với P3 và ca đã xong với ca còn mở theo eval/HUONG-DAN-GAN-NHAN.md (F11, 24/12/2026).
+
+Mỗi tin đi qua bộ quy tắc và bước xếp mức với cùng một vị trí cấp xã, không qua trung tâm. Tin là tin tổng hợp, không chép từ
+kịch bản. Bộ 120 tin viết trước khi sửa luật nằm ở eval/cases/phan-biet-muc.yaml, không dùng ở đây.
+"""
+
+import dataclasses
+
+import pytest
+
+from cuunan.domain.enums import Channel, Hazard, LocationResolution, Priority, ResultSource, Vulnerable
+from cuunan.domain.models import ExtractedRequest, Incident, Location, TriageDecision
+from cuunan.extraction.rules import analyse
+from cuunan.triage import triage
+from cuunan.triage.scoring import P2_FLOORS
+from tests.conftest import T0
+
+LOC = Location(
+    lat=12.89,
+    lon=109.25,
+    commune_code="22276",
+    commune_name="Xã Hòa Thịnh",
+    resolution=LocationResolution.XA,
+    confidence=0.6,
+)
+P1, P2, P3, HUMAN = Priority.P1, Priority.P2, Priority.P3, Priority.CHO_NGUOI_DUYET
+
+
+def decide(text: str) -> TriageDecision:
+    f = analyse(text)
+    fields = {k: v for k, v in dataclasses.asdict(f).items() if k != "hits"}
+    # như ExtractionService: nạn nhân còn kẹt thì bỏ cờ "đã an toàn"
+    if f.reporter_is_victim and Hazard.MAC_KET in f.hazards:
+        fields["says_already_safe"] = False
+    req = ExtractedRequest(
+        report_id="m1",
+        channel=Channel.WEB,
+        received_at=T0,
+        location=LOC,
+        extraction_confidence=0.6,
+        source=ResultSource.RULES,
+        model_version="t",
+        **fields,
+    )
+    inc = Incident(
+        report_ids=["m1"],
+        requests=[req],
+        location=LOC,
+        hazards=req.hazards,
+        vulnerable=req.vulnerable,
+        water_trend=req.water_trend,
+        people_count=req.people_count,
+        first_reported_at=T0,
+        last_update_at=T0,
+        credibility=0.5,
+    )
+    return triage(inc, T0, abstain_below_confidence=0.5)
+
+
+# ---- sàn P2: cần thuốc hay y tế
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ong toi bi gout, thuoc troi het theo lu roi, xin tram xa cho it",
+        "Em chăm má bệnh thận, còn hai gói thuốc thôi, đò chưa chạy",
+        "Con gái nóng sốt 38 độ rưỡi, nhà đang ngập, có ai là y tá ghé coi giùm",
+        "chau em non oi tu khuya, duong ngap, nho y te xem ho",
+        "Vết thương ở chân ba em sưng tấy, nhiễm trùng rồi, đường ngập không ra trạm xá",
+        "Anh Hai lên lịch chạy thận ngày mai mà nước ngập kín đường, nhờ ghe đưa giúp",
+        "Ông em cần thay băng vết mổ mỗi ngày, y tá không vô được vì ngập",
+        "Tôi sống một mình, nhà trôi hết rồi, giờ không muốn sống nữa",
+        "Thuốc huyết áp của bà nội chỉ còn một viên, không gấp lắm nhưng nhờ ai mang giúp",
+    ],
+)
+def test_someone_who_needs_medicine_or_care_is_p2_with_the_reason(text):
+    d = decide(text)
+    assert d.category == P2, d.rationale_vi
+    assert "R_CAN_THUOC_Y_TE" in d.rule_hits
+    assert "cần thuốc hoặc cần y tế" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Đã ở nhà văn hóa rồi nhưng bà em cần bác sĩ khám giúp, bà ho sốt cả đêm",
+        "O em lên trường ở rồi, mà quên thuốc tim ở nhà, ai qua lấy giùm",
+    ],
+)
+def test_already_in_a_safe_place_but_still_needs_care_is_p2(text):
+    """Hướng dẫn gán nhãn: đã tới chỗ an toàn nhưng vẫn cần thuốc hoặc y tế thì là P2, không phải P3."""
+    assert decide(text).category == P2
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Trạm y tế thông báo: đã có thuốc, bà con khỏi lo",
+        "Nhà em đủ thuốc men, đồ ăn, không cần gì",
+        "Cháu hết sốt rồi, cảm ơn cô y tá",
+        "Xe này thuộc xã nào quản lý vậy, em cần hỏi",
+        "Sốt ruột quá không biết khi nào nước rút",
+        "Hết thuốc lá rồi, ai bán không",
+        "Xin tư vấn thuốc diệt muỗi sau lũ",
+        "Đề phòng tiêu chảy sau lũ, bà con nhớ uống nước đun sôi",
+        "Cả xóm cần nước uống, mì gói, thuốc cảm, nước rút rồi",
+        "thuoc tru sau nha em bi uot het roi, nuoc rut roi",
+        "Cho xin vài viên thuốc giảm đau, không gấp đâu, đường nhà em đi được rồi",
+    ],
+)
+def test_medicine_and_fever_words_without_a_need_stay_p3(text):
+    d = decide(text)
+    assert d.category == P3, d.rule_hits
+
+
+# ---- sàn P2: người khó tự đi cần được đưa đi, chỗ đang ở không còn an toàn
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mẹ em 72 tuổi đi chậm lắm, nước mới tới ngõ, nhờ đội đưa mẹ ra trường trước tối",
+        "Vợ em bầu 6 tháng, muốn xin xuồng rước vợ ra phố trước khi nước vô nhà",
+        "Bác Năm bị cụt tay sống một mình ven suối, lũ về, ai ghé đón bác giùm",
+        "Chỗ em ở không còn an toàn nữa rồi, nước tràn vô sân",
+        "Cả nhà cần chỗ an toàn, nước vô nhà rồi",
+        "Có 3 đứa nhỏ với một bà bầu, xin dời đi sớm, nước cách nền có một tấc",
+    ],
+)
+def test_people_to_be_moved_before_the_water_comes_are_p2(text):
+    d = decide(text)
+    assert d.category == P2, d.rationale_vi
+    assert "R_CAN_DUA_DI" in d.rule_hits
+    assert "đưa đi khi còn kịp" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Em đợi đón con tan học, đường hơi ngập",
+        "Đã đưa bà ra trường rồi, bà khỏe, nước chưa vô nhà",
+        "Đơn vị nào nhận chở gạo giúp, trường ngập hết",
+    ],
+)
+def test_moving_words_about_other_things_stay_p3(text):
+    d = decide(text)
+    assert d.category == P3, d.rule_hits
+
+
+# ---- sàn P2: bị nước, sạt lở cắt đường ra
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nhà em 4 người, nước bao vây hết rồi, chưa ngập trong nhà",
+        "Bản em đứt đường từ hôm kia, 40 hộ hết gạo",
+        "quanh nha toan nuoc, nha 3 nguoi con do an 1 ngay",
+        "Xóm tui không ai dám ra vì nước chảy mạnh quá",
+        "Nước đã rút bớt nhưng đường ra còn đứt, nhà em hết đồ ăn",
+        "We are 5 people, flood water all around the house, food for one day",
+    ],
+)
+def test_people_whose_way_out_is_cut_are_p2(text):
+    d = decide(text)
+    assert d.category == P2, d.rationale_vi
+    assert "R_BI_CAT_DUONG_RA" in d.rule_hits
+    assert "cắt đường ra" in d.rationale_vi
+
+
+def test_cut_off_ends_when_the_water_falls_and_nobody_lacks_anything():
+    d = decide("Nước đang rút, đường ra xóm còn đứt, nhà em ai cũng bình thường")
+    assert d.category == P3, d.rule_hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Đường ra chợ ngập, xe máy không qua được, bà con đi vòng qua cầu mới",
+        "Cầu vô xóm bị cuốn, đi đường khác nha bà con",
+        "Nước rút rồi, đường ra quốc lộ thông rồi",
+    ],
+)
+def test_road_notices_are_not_people_cut_off(text):
+    d = decide(text)
+    assert d.category == P3, d.rule_hits
+
+
+# ---- mất liên lạc và trú trên gác nói theo cách khác
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("Chú tui đi bắt cá từ trưa chưa thấy về, nước lũ lớn lắm", "R_MAT_LIEN_LAC_CHO_NGAP"),
+        ("nhan tin cho me hoai khong ai tra loi, xom me dang ngap", "R_MAT_LIEN_LAC_CHO_NGAP"),
+        ("Mất sóng với nhà dì Tư từ hôm qua, vùng đó ngập sâu", "R_MAT_LIEN_LAC_CHO_NGAP"),
+        ("Nhà em mới cõng ông lên gác xong, ở thôn Phú Lễ", "R_TRU_TREN_GAC"),
+        ("The ground floor is flooded, we moved upstairs with grandma", "R_TRU_TREN_GAC"),
+    ],
+)
+def test_lost_contact_and_shelter_upstairs_in_other_words(text, code):
+    d = decide(text)
+    assert d.category == P2, d.rationale_vi
+    assert code in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Chồng em đi làm chưa về, tối nay nấu cơm trễ",
+        "Nhắn hỏi giá gạo mà không ai trả lời",
+        "Mấy đứa em ngồi lên gác học bài",
+        "Điện cúp tới mai, đường còn ngập",
+    ],
+)
+def test_everyday_waiting_and_upstairs_stay_p3(text):
+    d = decide(text)
+    assert d.category == P3, d.rule_hits
+
+
+# ---- hợp đồng của các sàn P2
+
+
+FLAGS = {
+    "R_CAN_THUOC_Y_TE": {"needs_care": True},
+    "R_CAN_DUA_DI": {"needs_moving": True},
+    "R_BI_CAT_DUONG_RA": {"cut_off": True},
+}
+
+
+def _incident(hazards: list[Hazard], vulnerable: list[Vulnerable] | None = None, **flags: bool) -> Incident:
+    req = ExtractedRequest(
+        report_id="m1",
+        channel=Channel.WEB,
+        received_at=T0,
+        hazards=hazards,
+        vulnerable=vulnerable or [],
+        location=LOC,
+        extraction_confidence=0.7,
+        source=ResultSource.RULES,
+        model_version="t",
+        **flags,
+    )
+    return Incident(
+        report_ids=["m1"],
+        requests=[req],
+        location=LOC,
+        hazards=hazards,
+        vulnerable=vulnerable or [],
+        first_reported_at=T0,
+        last_update_at=T0,
+        credibility=0.5,
+    )
+
+
+@pytest.mark.parametrize("code", FLAGS)
+def test_each_p2_floor_raises_p3_never_touches_p1_and_says_why(code):
+    plain = triage(_incident([Hazard.KHAC]), T0, abstain_below_confidence=0.5)
+    raised = triage(_incident([Hazard.KHAC], **FLAGS[code]), T0, abstain_below_confidence=0.5)
+    life = triage(
+        _incident([Hazard.MAC_KET, Hazard.NUOC_DANG], **FLAGS[code]), T0, abstain_below_confidence=0.5
+    )
+    why = next(sentence for floor, _, sentence in P2_FLOORS if floor == code)
+    assert (plain.category, raised.category, life.category) == (P3, P2, P1)
+    assert code in raised.rule_hits
+    assert why in raised.rationale_vi
+    assert code not in life.rule_hits
+
+
+def test_every_floor_that_fires_is_shown():
+    d = triage(_incident([Hazard.KHAC], needs_care=True, cut_off=True), T0, abstain_below_confidence=0.5)
+    assert {"R_CAN_THUOC_Y_TE", "R_BI_CAT_DUONG_RA"} <= set(d.rule_hits)
+    assert "cần y tế" in d.rationale_vi
+    assert "cắt đường ra" in d.rationale_vi

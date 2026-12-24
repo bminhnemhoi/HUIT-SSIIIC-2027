@@ -18,8 +18,8 @@ Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới
 | `rule_hits` | danh sách chuỗi | — | Mã luật tính mạng đã kích hoạt, rồi mã phụ |
 | `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
 | `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
-| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
-| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2 (cập nhật 24/12, Claude, Minh chưa rà) |
+| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24.2`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
+| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2; `mcda-v7` khi thêm ba sàn P2 (cần thuốc hay y tế, cần được đưa đi, bị cắt đường ra) và ghi mọi sàn đã kích hoạt, xem research.md R-12 (cập nhật 24/12, Claude, Minh chưa rà) |
 | `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
 | `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |
 
@@ -70,7 +70,10 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 | Mã | Khi nào |
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
-| `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng có người khó tự sơ tán và còn thiếu thuốc men hoặc đồ dùng: P2 thay vì P3 |
+| `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
+| `R_CAN_THUOC_Y_TE` | Có người ốm, cần thuốc hoặc cần y tế, chưa thành cấp cứu (`needs_care`, `extraction/needs.py`): ít nhất P2 |
+| `R_CAN_DUA_DI` | Người khó tự đi cần được đưa đi hoặc ở một mình giữa vùng nước, hoặc nhà tự nói chỗ đang ở không còn an toàn (`needs_moving`): ít nhất P2 |
+| `R_BI_CAT_DUONG_RA` | Có người ở đó và nước hay sạt lở đã cắt đường ra (`cut_off`); khi nước đang rút thì chỉ tính nếu có người dễ tổn thương hoặc thiếu ăn uống: ít nhất P2 |
 | `R_TRU_TREN_GAC` | Còn người trú trên gác, lầu trong nhà ngập, nước không đang rút, không có luật tính mạng: ít nhất P2 |
 | `R_DAU_HIEU_SAT_LO` | Tin kể vết nứt, đồi núi kêu, nước suối đục bất thường, đất đá lăn xuống phía trên chỗ có người ở, chưa ai bị vùi: ít nhất P2 (`extraction/landslide_signs.py`) |
 | `R_MAT_LIEN_LAC_CHO_NGAP` | Không liên lạc được với người ở vùng ngập, nước không đang rút, không có luật tính mạng: ít nhất P2 |
@@ -93,7 +96,11 @@ hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained
 5. U ≥ θ1                     (GĐ0, mới)                → CHO_NGUOI_DUYET, abstained, R_U_VUOT_NGUONG, "xem xét P1"
-5a. còn người trú trên gác, lầu, nước không đang rút   → P2, R_TRU_TREN_GAC;
+5a. sàn P2 (bảng P2_FLOORS), mọi mã kích hoạt đều ghi:
+    có người ốm, cần thuốc hay y tế                     → P2, R_CAN_THUOC_Y_TE;
+    người khó tự đi cần được đưa đi                     → P2, R_CAN_DUA_DI;
+    bị nước, sạt lở cắt đường ra                        → P2, R_BI_CAT_DUONG_RA;
+    còn người trú trên gác, lầu, nước không đang rút    → P2, R_TRU_TREN_GAC;
     dấu hiệu sắp sạt lở trên chỗ có người ở             → P2, R_DAU_HIEU_SAT_LO;
     mất liên lạc với người ở vùng ngập, nước chưa rút   → P2, R_MAT_LIEN_LAC_CHO_NGAP
 5b. tập dự đoán ≥ 2 mức       (GĐ1, mới)                → CHO_NGUOI_DUYET, abstained, R_CONFORMAL_NHIEU_MUC

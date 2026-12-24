@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
 from cuunan.extraction.landslide_signs import landslide_signs
+from cuunan.extraction.needs import read_needs
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
@@ -406,6 +407,16 @@ _CONTACT_LOST = _rx(
     r"(?<!xe )\b(may|dien thoai) (da )?tat\b",
     r"\bthue bao\b",
     r"\bluc duoc luc khong\b",
+    r"\bmat (song|tin tuc|tin)( voi| cua)? (nha|ba|me|ma|bo|cha|ong|anh|chi|em|chau|con|co|chu|bac|di|cau|vo|chong|noi|ngoai)\b",
+    r"\b(nhan|nhan tin|goi|dien|hoi)( \w+){0,4} (khong|chua)( co)? ai (tra loi|nghe|bat|rep)\b",
+)
+# Người đi ra ngoài giữa vùng lũ rồi chưa về: cũng là mất liên lạc. "Chồng em đi làm chưa về" thì không, nên phải có nước lớn
+_NOT_BACK = re.compile(
+    rf"({_NOT_SUBJECT}\b{_PERSON}( \w+){{0,18}} (chua|khong)( thay)?|\bdi( \w+){{0,16}} (chua|khong) thay)"
+    r" (ve|quay ve|quay lai|tro ve)\b(?! (viec|chuyen|que))"
+)
+_BIG_WATER = re.compile(
+    r"\b(nuoc|lu|dong|song|suoi)( \w+){0,4} (xiet|lon|manh|du|cuon cuon)\b|\b(vung|cho|khu|xom|thon|duong) (do |no |nay )?(dang |bi )?ngap\b"
 )
 # Tin chia sẻ lại / lan truyền: người gửi không ở hiện trường, không phải người thân trực tiếp
 _RESHARE = _rx(
@@ -674,6 +685,7 @@ _LOOK_ALIKE = re.compile(
     r"|\bcây\s+(?:cầu|số|nước)\b(?!\s+(?:chảy|xiết|lên|dâng|ngập|lớn|cứu))"
     # "không tính tiền", "không dạy thêm" trùng "không tỉnh", "không dậy"
     r"|\b(?:không|chưa)\s+(?:dạy|tính)\b"
+    r"|\bbà\s+con\s+nhớ\b"  # "con nhỏ"
     r"|\btrời\b|\bm[àẫầ]u\b|\bcòn\s+được\b|\bhết\s+thuốc\s+chữa\b(?!\s+(?:bệnh|cho|trị))"
 )
 # "công việc ngập đầu", "chết chìm trong công việc": không có nước nào
@@ -811,14 +823,19 @@ _FLOOR_UP = (
     r"(gac|lau(?! (lam|qua|roi|nay)\b)|san thuong|tang (2|hai|3|ba|tren|thuong)"
     r"|tra(?! (tan|bong|xuan|phong|hiep|my|tap|don|giang|leng|linh|vinh|cu|on|loi)\b))"
 )
-_FLOOR_WORD = re.compile(r"\b(?:gác|gac|lầu|lau|tầng|tang|thượng|thuong|tra)\b")
-_UPSTAIRS = re.compile(rf"\b(tren|len|o) {_FLOOR_UP}\b")
-_NOT_UPSTAIRS = re.compile(r"\btr[àảãáạ]\b|\blâu\b|\btặng\b")
+_FLOOR_WORD = re.compile(r"\b(?:gác|gac|lầu|lau|tầng|tang|thượng|thuong|tra|upstairs)\b")
+_UPSTAIRS = re.compile(rf"\b(tren|len|o) {_FLOOR_UP}\b|\bupstairs\b")
+# Phải đưa người yếu lên gác, lên lầu thì nhà đang ngập, dù tin không nói tới nước: "đã đưa ngoại lên gác rồi"
+_CARRIED_UPSTAIRS = re.compile(
+    rf"\b(dua|cong|khieng|bong|be|diu|chuyen|doi) (duoc )?(ba|ong|me|ma|cha|bo|cu|noi|ngoai|em|chau|con|chi|vo|chong|nguoi|bac|co|chu|di)"
+    rf"\b( \w+){{0,4}} len {_FLOOR_UP}\b(?! (ngu|choi|hoc)\b)"
+)
+_NOT_UPSTAIRS = re.compile(r"\btr[àảãáạ]\b|\blâu\b|\btặng\b|\b(?:đứa|đội|đợi|đói|đồi|chuyện|công)\b")
 _BELONGINGS_UP = re.compile(
     r"\b(ke|chat|don|dua|de|khieng|chuyen|bo|keo)( (het|duoc|xong|tam|may|cai))*"
     rf" (do dac|do|tai san|lua|gao|xe|may|tu lanh|tivi|ga|heo|vit|cho|sach vo)( \w+){{0,4}} (len|tren) {_FLOOR_UP}\b"
 )
-_FLOOD_WORD = re.compile(r"\b(nuoc|ngap|lu|lut)\b")
+_FLOOD_WORD = re.compile(r"\b(nuoc|ngap|lu|lut|water|flood(ed|ing)?)\b")
 _NOT_FLOODED = re.compile(r"\b(khong|chua) (bi )?ngap\b")
 
 
@@ -1084,7 +1101,9 @@ def _sheltering_upstairs(orig: str) -> bool:
     if not _FLOOR_WORD.search(orig):
         return False
     t = _BELONGINGS_UP.sub(" ", normalize_for_match(_NOT_UPSTAIRS.sub(" qqq ", orig)))
-    return bool(_FLOOD_WORD.search(t) and _UPSTAIRS.search(t)) and not _NOT_FLOODED.search(t)
+    if _NOT_FLOODED.search(t):
+        return False
+    return bool((_FLOOD_WORD.search(t) and _UPSTAIRS.search(t)) or _CARRIED_UPSTAIRS.search(t))
 
 
 def _water_trend(t: str) -> WaterTrend:
@@ -1165,6 +1184,9 @@ class RuleFindings:
     is_reshare: bool = False
     sheltering_upstairs: bool = False  # còn người trú trên gác, lầu, tra trong nhà ngập
     landslide_signs: bool = False  # vết nứt, đồi núi kêu, nước suối đục bất thường phía trên chỗ có người ở
+    needs_care: bool = False  # cần thuốc, cần y tế, đang ốm (needs.py)
+    needs_moving: bool = False  # người khó tự đi cần được đưa đi, chỗ đang ở không còn an toàn (needs.py)
+    cut_off: bool = False  # có người ở đó và nước, sạt lở đã cắt đường ra (needs.py)
     hits: list[str] = field(default_factory=list)
 
 
@@ -1196,7 +1218,11 @@ def analyse(text: str) -> RuleFindings:
 
     f.people_count = max(people_counts(t), default=None)
 
-    f.water_trend = _water_trend(t)
+    f.water_trend = _water_trend(
+        normalize_for_match(_TILL_MAI.sub(_drop_till_tomorrow, _TOMORROW.sub(" qqq ", orig)))
+        if "mai" in orig
+        else t
+    )
     if f.water_trend == WaterTrend.KHONG_RO and _WAIST_DEEP.search(_ROAD_DEEP.sub(" ", t)):
         f.water_trend = (
             WaterTrend.DANG_LEN
@@ -1219,10 +1245,15 @@ def analyse(text: str) -> RuleFindings:
         f.sender_kind, f.reporter_is_victim = SenderKind.NGUOI_THAN, False
     elif vic and not rel:
         f.sender_kind, f.reporter_is_victim = SenderKind.NAN_NHAN, True
-    f.contact_lost = bool(_CONTACT_LOST.search(t))
+    big_water = bool(_BIG_WATER.search(t))
+    f.contact_lost = bool(_CONTACT_LOST.search(t) or (big_water and _NOT_BACK.search(t)))
+    if f.contact_lost and big_water and f.water_trend != WaterTrend.DANG_RUT:
+        _add(f.hazards, Hazard.NUOC_DANG)
     f.is_reshare = bool(_RESHARE.search(t))
     f.sheltering_upstairs = f.water_trend != WaterTrend.DANG_RUT and _sheltering_upstairs(orig)
     f.landslide_signs = landslide_signs(orig)
+    needs = read_needs(orig, f.vulnerable)
+    f.needs_care, f.needs_moving, f.cut_off = needs.care, needs.moving, needs.cut_off
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f
