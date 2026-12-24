@@ -6,7 +6,7 @@
 
 import pytest
 
-from cuunan.domain.enums import Channel, Priority, SenderKind
+from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
 from cuunan.domain.enums import IncidentState as S
 from cuunan.domain.state_machine import p1_overdue
 from cuunan.service import NotFoundError
@@ -265,3 +265,49 @@ def test_waiting_time_counts_from_the_first_call_after_a_merge(center, clock, op
         center.merge_incidents(new.incident_id, third.incident_id, "cùng một nhà", operator)
     center.split_report(new.incident_id, third.msg_id, "nhà khác", operator)
     assert new.first_reported_at == first_call  # tách một tin khác không đếm lại từ đầu
+
+
+def test_one_phone_with_two_homes_keeps_one_question_per_home(center, clock, operator):
+    """Một số báo hai nhà, cả hai đã được hỏi "còn nguy hiểm không". Gộp nhầm rồi tách: "AN TOAN" không được tự tính cho
+    nhà kia, phải hỏi lại là nhà nào."""
+    phone = "0900000105"
+    first, second = (
+        center.incident(
+            center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=phone).incident_id
+        )
+        for text in (RELATIVE_P2, SECOND_HOME)
+    )
+    clock.advance(hours=7)
+    center.tick()
+    assert first.state == second.state == S.STALE
+    center.record_callback(second.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    report = second.report_ids[0]
+    codes = {first.ticket_code, second.ticket_code}
+    center.merge_incidents(first.incident_id, second.incident_id, "tưởng cùng một nhà", operator)
+    back = center.split_report(first.incident_id, report, "gọi lại: hai nhà khác nhau", operator)
+
+    asked = center.accept("AN TOAN", Channel.ZALO, phone=phone)
+
+    assert set(asked.ticket_codes) == codes
+    assert not [r for r in center.callback_queue(operator) if r["citizen_reported_safe_at"]]
+    chosen = center.accept(second.ticket_code, Channel.ZALO, phone=phone)
+    assert chosen.incident_id == back["new"]["incident_id"]
+
+
+def test_battery_answer_after_a_split_never_lands_on_the_other_home_of_the_same_phone(center, operator):
+    """Cùng một số báo thêm nhà khác, và chỉ nhà đang kẹt được hỏi pin: "5" là pin của người đang kẹt."""
+    phone = "0900000105"
+    other = center.incident(
+        center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN, phone=phone).incident_id
+    )
+    victim = center.incident(
+        center.ingest(BATTERY_VICTIM, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone=phone).incident_id
+    )
+    report = victim.report_ids[0]
+    center.merge_incidents(other.incident_id, victim.incident_id, "tưởng cùng một nhà", operator)
+    back = center.split_report(other.incident_id, report, "gọi lại: hai nhà khác nhau", operator)
+
+    center.accept("5", Channel.ZALO, phone=phone)
+
+    assert other.incident_id not in center.store.last_seen
+    assert center.store.last_seen[back["new"]["incident_id"]].battery_pct == 5

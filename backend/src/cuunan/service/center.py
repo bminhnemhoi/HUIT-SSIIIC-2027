@@ -4188,6 +4188,7 @@ class CommandCenter:
                 self._receipt_for(report_id)
                 moved_receipt = self.intake_queue.link(report_id, new.incident_id, primary=False)
                 self.store.tickets[moved_receipt.ticket_code] = new.incident_id
+                self.reply_router.move(origin.incident_id, new.incident_id, moved_receipt.ticket_code)
             why = f"tách khỏi sự vụ {origin.ticket_code}: {reason}"
             # các bước tiếp nhận là của hệ thống (bảng tác nhân); người tách được ghi ở bản ghi SPLIT
             self._walk(new, [S.NORMALISED], SYSTEM, why)
@@ -4197,9 +4198,6 @@ class CommandCenter:
                 self._walk(new, [S.CLUSTERED, S.UNCONFIRMED], SYSTEM, why)
             if (split_msg := self.store.messages.get(report_id)) is not None:
                 self.dedup.remember(new.incident_id, split_msg.text, split_msg.address_hint)
-            contact = split_msg.contact_ref if split_msg is not None else None
-            if contact is not None and contact not in {r.contact_ref for r in rest}:
-                self.reply_router.move(origin.incident_id, new.incident_id, contact)
             self.dedup.forbid_pair(origin.incident_id, new.incident_id)
             new.evidence = evidence_for_report(new, moved, self.flood, now)
 

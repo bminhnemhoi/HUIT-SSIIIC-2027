@@ -140,22 +140,22 @@ class ReplyRouter:
         return None
 
     def record_prompt(self, prompt: ReplyPrompt) -> None:
-        key = (prompt.contact_ref, prompt.incident_id)
+        # Theo mã phiếu, không theo sự vụ: một số báo hai nhà, gộp nhầm rồi tách, thì mỗi lần hỏi về lại đúng nhà
+        key = (prompt.contact_ref, prompt.ticket_code)
         previous = self._prompts.get(key)
         if previous is None or previous.sent_at <= prompt.sent_at:
             self._prompts[key] = prompt
 
-    def move(self, src: str, dst: str, contact_ref: str | None = None) -> None:
+    def move(self, src: str, dst: str, ticket: str | None = None) -> None:
         """Người trực gộp hay tách sự vụ: lần hỏi đã gửi theo người báo sang sự vụ mới, để câu trả lời ngắn không thành
-        tin kêu cứu mới hay ghi nhầm nhà. ``contact_ref``: chỉ người này (tách tin); ``None``: mọi người báo của ``src``."""
-        for key, prompt in list(self._prompts.items()):
-            if prompt.incident_id == src and contact_ref in (None, prompt.contact_ref):
-                del self._prompts[key]
-                self.record_prompt(replace(prompt, incident_id=dst))
-        for (contact, _), choice in self._choices.items():
-            if contact_ref in (None, contact):
-                moved = {code: dst if iid == src else iid for code, iid in choice.tickets.items()}
-                choice.tickets.update(moved)
+        tin kêu cứu mới hay ghi nhầm nhà. ``ticket``: chỉ lần hỏi mang mã phiếu của tin vừa tách; ``None``: mọi lần hỏi."""
+        for key, prompt in self._prompts.items():
+            if prompt.incident_id == src and ticket in (None, prompt.ticket_code):
+                self._prompts[key] = replace(prompt, incident_id=dst)
+        for choice in self._choices.values():
+            for code, incident_id in choice.tickets.items():
+                if incident_id == src and ticket in (None, code):
+                    choice.tickets[code] = dst
 
     def try_route(self, *, text: str, contact_ref: str | None, channel: Channel, at: datetime) -> RouteResult:
         parsed = self.parse(text)
@@ -165,7 +165,7 @@ class ReplyRouter:
         cutoff = at - _PROMPT_TTL
         self._prompts = {key: prompt for key, prompt in self._prompts.items() if prompt.sent_at >= cutoff}
         self._choices = {key: choice for key, choice in self._choices.items() if choice.asked_at >= cutoff}
-        candidates: dict[str, str] = {}
+        latest: dict[str, ReplyPrompt] = {}  # mỗi sự vụ một lần hỏi, lần mới nhất
         for prompt in self._prompts.values():
             if prompt.contact_ref != contact_ref or prompt.sent_at > at:
                 continue
@@ -174,7 +174,10 @@ class ReplyRouter:
                 IncidentState.RESOLVED,
                 IncidentState.REJECTED,
             }:
-                candidates[prompt.ticket_code] = prompt.incident_id
+                previous = latest.get(prompt.incident_id)
+                if previous is None or previous.sent_at <= prompt.sent_at:
+                    latest[prompt.incident_id] = prompt
+        candidates = {prompt.ticket_code: prompt.incident_id for prompt in latest.values()}
 
         key = (contact_ref, channel)
         if parsed.kind == "chon_ma":
