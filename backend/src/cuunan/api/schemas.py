@@ -446,6 +446,38 @@ class VoiceOverdueOut(Strict):
     due_at: datetime
 
 
+class RetentionCounts(Strict):
+    """Số mục tới hạn xóa theo loại (``docs/minh-bach/chinh-sach-luu-giu.md``)."""
+
+    messages: int
+    incidents: int
+    images: int
+    audio: int
+    contacts: int
+    data_requests: int
+    ledger_archives: int
+
+
+class RetentionNotes(Strict):
+    """Thứ quá hạn hay chưa rõ hạn mà hệ thống không tự xóa, để người quản trị xem."""
+
+    messages_without_incident: int
+    live_ledger_entries: int
+    unlinked_contacts: int
+    archived_sessions: int
+    unreadable_archives: int
+
+
+class RetentionOut(Strict):
+    """Kế hoạch xóa theo hạn lưu, hoặc kết quả một lần xóa (``applied``). Chỉ có số đếm, không có mã tin hay nội dung."""
+
+    at: datetime
+    applied: bool
+    due: RetentionCounts
+    files_left: int  # tệp chưa xóa được vì chương trình khác đang mở; lần chạy sau thử lại
+    notes: RetentionNotes
+
+
 class ContactReveal(Strict):
     """Số của người báo trên thẻ nhiệm vụ (F15 data-model mục 5); mỗi lần xem có một bản ghi ``CONTACT:XEM``.
 

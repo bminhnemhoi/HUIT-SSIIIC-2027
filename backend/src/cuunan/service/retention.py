@@ -148,12 +148,14 @@ def plan_of(h: Holdings) -> Plan:
     archives, unreadable = _due_archives(h.state_dir / ARCHIVE_DIR, year_ago)
     return Plan(
         at=h.now,
-        messages=tuple(m for m in due if (msg := store.messages.get(m)) is not None and not _is_purged(msg)),
-        incidents=tuple(i for i in due_incidents if _has_place_text(store, store.incidents[i], due)),
+        messages=tuple(
+            sorted(m for m in due if (msg := store.messages.get(m)) is not None and not _is_purged(msg))
+        ),
+        incidents=tuple(sorted(i for i in due_incidents if _has_place_text(store, store.incidents[i], due))),
         images=_due_images(h, due),
         audio=_due_audio(h, due, live),
         contacts=contacts,
-        data_requests=tuple(due_requests),
+        data_requests=tuple(sorted(due_requests)),
         ledger_archives=archives,
         due_messages=due,
         notes=Notes(
