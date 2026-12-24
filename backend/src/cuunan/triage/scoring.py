@@ -88,6 +88,9 @@ MOVING_RULE = "R_CAN_DUA_DI"
 CUT_OFF_RULE = "R_BI_CAT_DUONG_RA"
 # Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập: không mở P1, người trực thấy vì sao
 TOLD_AS_OVER_RULE = "R_KE_CHUYEN_DA_XONG"
+# Tin về điểm tránh trú và thông báo chung (extraction/situation.py): không ai trong tin đang ở trong nước
+SHELTER_RULE = "R_DIEM_TRANH_TRU"
+NOTICE_RULE = "R_THONG_BAO_CHUNG"
 WAIT_SATURATE_MIN = 360.0
 # mcda-v3: thêm θ1 (nhánh U vượt ngưỡng) và θ2 lấy từ cấu hình thay cho hằng 40 (F11 T015).
 # mcda-v4: giá trị chỉ do mô hình, không có căn cứ trong tin, không dựng được P1 và không vào điểm U (F07 T044).
@@ -206,6 +209,30 @@ P2_FLOORS: tuple[LifeRule, ...] = (
         "Không liên lạc được với người ở vùng ngập: xếp ít nhất P2, cần người tới xem.",
     ),
 )
+
+
+# Các luật tính mạng dựa vào "người yếu ở trong vùng nước", không dựa vào một nguy hiểm được kể ra
+_EXPOSURE_RULES = frozenset(
+    {
+        "R_TINH_MANG_TRE_SO_SINH_NUOC",
+        "R_TINH_MANG_KHONG_TU_DI_CHUYEN",
+        "R_TINH_MANG_NGUOI_GIA_NUOC_LEN",
+        "R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP",
+    }
+)
+
+
+def _life_rules_hit(view: Incident | None) -> list[tuple[str, str]]:
+    """(mã, lý do) các luật tính mạng kích hoạt. Khi mọi tin còn hiệu lực đều là tin về điểm tránh trú hay thông báo chung thì
+    bỏ các luật "người yếu trong vùng nước": tin kể 5 cụ già ở trường học có lầu, không phải 5 cụ già ở trong nước."""
+    if view is None:
+        return []
+    nobody_in_water = all(r.at_shelter or r.general_notice for r in view.requests)
+    return [
+        (code, why)
+        for code, cond, why in LIFE_RULES
+        if cond(view) and not (nobody_in_water and code in _EXPOSURE_RULES)
+    ]
 
 
 def _rests_on_illustrative_zone(i: Incident, hits: list[str]) -> bool:
@@ -365,7 +392,7 @@ def triage(
     ``weights``, ``life_boost`` chỉ dành cho phân tích độ nhạy (``sensitivity.py``): đổi trọng số, cộng thêm vào tiêu chí
     L. Lõi điều phối không truyền hai tham số này."""
     claimed_view = _active_view(i)
-    claimed = [why for _, cond, why in LIFE_RULES if claimed_view is not None and cond(claimed_view)]
+    claimed = [why for _, why in _life_rules_hit(claimed_view)]
     i = _without_unsupported(i, unsupported or {})
     crit = criteria(i, now)
     crit["R"], r_source = worsening_with_risk(crit["R"], commune_risk)
@@ -373,8 +400,9 @@ def triage(
         crit["L"] = min(1.0, crit["L"] + life_boost)
     u = round(100 * sum(weights[k] * v for k, v in crit.items()), 1)
     view = _active_view(i)
-    hits = [code for code, cond, _ in LIFE_RULES if view is not None and cond(view)]
-    reasons = [why for code, _, why in LIFE_RULES if code in hits]
+    life = _life_rules_hit(view)
+    hits = [code for code, _ in life]
+    reasons = [why for _, why in life]
     extra: list[str] = []
     model_only_basis = bool(claimed) and not hits
     if model_only_basis:
@@ -396,6 +424,14 @@ def triage(
     told_as_over = not hits and any(r.told_as_over for r in i.requests)
     if told_as_over:
         extra.append(TOLD_AS_OVER_RULE)
+    # tin tình hình: mọi tin còn hiệu lực đều nói về điểm tránh trú, hoặc đều là thông báo chung
+    situation = ""
+    if active_reports and all(r.at_shelter for r in active_reports):
+        situation = SHELTER_RULE
+    elif active_reports and all(r.general_notice for r in active_reports):
+        situation = NOTICE_RULE
+    if situation:
+        extra.append(situation)
     if reshare_only:
         extra.append("R_TIN_LAN_TRUYEN")
     if i.location.resolution == LocationResolution.KHONG_RO:
@@ -460,6 +496,11 @@ def triage(
         category, abstained = Priority.CHO_NGUOI_DUYET, True
         extra.append(HELP_CRY_RULE)
         why_abstain = "người gửi kêu cứu nhưng hệ thống chưa nhận ra nguy hiểm cụ thể, cần gọi lại hỏi rõ"
+    elif situation:
+        # tiếp tế và nắm tình hình; còn người ốm, cần thuốc hoặc nước tới gần chỗ trú thì vẫn là P2
+        floors = [(code, why) for code, cond, why in P2_FLOORS if cond(i)]
+        category = Priority.P2 if floors else Priority.P3
+        extra += [code for code, _ in floors]
     elif u >= theta1:
         # sau sàn P1, nhánh "đã an toàn" và các nhánh bất định; U đúng bằng θ1 cũng chờ người
         category, abstained = Priority.CHO_NGUOI_DUYET, True
@@ -501,9 +542,15 @@ def triage(
         )
     elif contradiction and hits:
         lines.append("Có tin nói đã an toàn: giữ P1 cho tới khi người trực gọi lại xác nhận.")
+    elif situation and not hits and not abstained:
+        lines.append(
+            "Tin về người đang ở điểm tránh trú, nước chưa vào: xếp P3 để lo tiếp tế."
+            if situation == SHELTER_RULE
+            else "Thông báo chung, không nêu người hay nhà nào đang cần giúp: xếp P3 để nắm tình hình."
+        )
     if told_as_over:
         lines.append(
-            "Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ hoặc diễn tập nên không tính là đang gặp nạn."
+            "Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, diễn tập hoặc lời mời giúp nên không tính là đang gặp nạn."
         )
     if i.location.in_area is False:
         lines.append(f"{OUT_OF_AREA_VI}: tọa độ nằm ngoài tỉnh đang trực nên không đề xuất điều đội.")

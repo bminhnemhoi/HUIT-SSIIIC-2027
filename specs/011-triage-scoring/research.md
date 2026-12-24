@@ -251,6 +251,21 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
 - **Phương án đã cân nhắc**: coi mọi tin có "không cần ghe nữa" là đã xong (bỏ sót "không cần xe nữa mà cần ghe"); chuyển mọi
   tin có cả hai loại từ cho người trực (đúng nhưng người trực phải đọc lại từng tin cảm ơn).
 
+## R-14. Tin tình hình không phải tin gặp nạn (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: tin về điểm sơ tán, cảnh báo và báo đường nhắc "nước lên", "người già, trẻ nhỏ" nên kích hoạt các luật "người yếu
+  trong vùng nước" và thành P1, dù không ai trong tin đang ở trong nước.
+- **Quyết định** (`extraction/situation.py`): bộ quy tắc đọc thêm hai dấu hiệu.
+  - `at_shelter`: nhóm người đang ở trường học, nhà văn hóa, điểm sơ tán, nước chưa vào hoặc còn tầng trên. Bốn luật dựa vào "ở trong
+    vùng nước" không áp dụng; luật dựa vào một nguy hiểm được kể ra (mắc kẹt, cấp cứu, sạt lở) vẫn áp dụng. Thiếu ăn uống, tã sữa là
+    P3; có người ốm, cần thuốc, hoặc nước tới gần là P2.
+  - `general_notice`: không có người, nhà, số người hay lời "chưa đi được" nào trong tin: P3.
+  - Nước đã vào chỗ trú chung mà không có tầng trên: P1, vì cả nhóm mất chỗ trú.
+- **Tin chép lại**: thêm các cách nói "thấy bên nhóm khác", "chép lại, không biết ai đăng" vào dấu hiệu tin chia sẻ lại. Tin như vậy có
+  dấu hiệu tính mạng thì sang người trực, đúng quyết định R-05, không thành P3.
+- **Phương án đã cân nhắc**: hạ mọi tin có chữ "thông báo" (bỏ sót "thông báo khẩn: thôn Đông, người già chưa đi được"); giữ P1
+  cho mọi điểm sơ tán có người già (nhiều P1 giả, đội bị chia ra khỏi nhà đang ngập).
+
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 
 1. Tin chia sẻ lại có dấu hiệu tính mạng: giữ `CHO_NGUOI_DUYET` (mặc định, khớp nhãn S1 và ca 10) hay đổi sang "vẫn P1,

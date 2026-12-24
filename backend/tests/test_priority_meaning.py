@@ -258,7 +258,7 @@ def test_old_stories_rumours_and_drills_do_not_open_a_p1(text):
     d = decide(text)
     assert d.category == P3, d.rationale_vi
     assert "R_KE_CHUYEN_DA_XONG" in d.rule_hits
-    assert "chuyện đã xong, tin cũ hoặc diễn tập" in d.rationale_vi
+    assert "chuyện đã xong, tin cũ, diễn tập" in d.rationale_vi
 
 
 @pytest.mark.parametrize(
@@ -322,6 +322,114 @@ def test_when_done_and_danger_cannot_be_told_apart_it_is_never_p3(text):
 )
 def test_a_done_word_does_not_close_what_is_still_needed(text):
     assert decide(text).category == P2
+
+
+# ---- tin tình hình: điểm tránh trú, thông báo chung, báo đường, tin chép lại
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Trường mầm non thôn 4 đang có 32 người tránh lũ, thiếu mì, nước uống và sữa cho 2 bé 6 tháng. Xe tải vô được",
+        "Điểm sơ tán nhà văn hóa thôn Mỹ Lệ có 50 người, 6 cụ già, thiếu chăn mền",
+        "Tụi em đang trú ở trường cấp 2, 12 người khỏe cả, chỉ thiếu nước uống",
+        "Nhà em đang ở nhờ nhà thờ, nghe nói nước còn lên lại, bữa nào về được vậy",
+        "Diem tranh lu o hoi truong xa co 40 nguoi, can them com va den pin",
+    ],
+)
+def test_a_shelter_that_lacks_supplies_is_p3(text):
+    d = decide(text)
+    assert d.category == P3, d.rationale_vi
+    assert "R_DIEM_TRANH_TRU" in d.rule_hits or "R_BAO_DA_AN_TOAN" in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("Điểm sơ tán trường tiểu học có 30 người, thiếu thuốc huyết áp cho 3 cụ già", "R_CAN_THUOC_Y_TE"),
+        (
+            "Điểm sơ tán trường tiểu học có 30 người, 1 bé 4 tuổi bị sốt từ khuya, nhờ y tế ghé",
+            "R_CAN_THUOC_Y_TE",
+        ),
+        ("Hội trường xã có 25 người trú, nước cách nền hai tấc, còn lên", "R_CAN_DUA_DI"),
+        ("Trường học đang có 60 người tránh lũ, nước lên tới sân, trường có lầu", "R_CAN_DUA_DI"),
+    ],
+)
+def test_a_shelter_with_sick_people_or_water_near_is_p2(text, code):
+    d = decide(text)
+    assert d.category == P2, d.rationale_vi
+    assert code in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nuoc vo hoi truong roi, 30 nguoi dang tru trong do, khong co cho cao",
+        "Nhà văn hóa bị ngập rồi, 24 người đang chạy lên đồi, có mấy đứa nhỏ",
+        "Điểm sơ tán có 40 người, 1 cụ khó thở tím tái",
+        "Tụi em 5 người đang trú ở trường, ba em còn kẹt trên mái nhà",
+        "Đang ở trường tránh lũ mà ông em nằm liệt còn ở nhà, nước vô nhà rồi",
+        "Trường bị sập, 10 học sinh kẹt bên trong",
+    ],
+)
+def test_danger_at_or_outside_a_shelter_is_p1(text):
+    d = decide(text)
+    assert d.category == P1, d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Thông báo: nước sông lên nhanh, bà con chú ý ưu tiên đưa người già, trẻ nhỏ đi trước",
+        "Ban chỉ huy khuyến cáo bà con vùng trũng chủ động di dời người già, phụ nữ mang thai trước 17 giờ",
+        "Bà con chú ý, đường xuống chợ ngập, xe máy đừng qua",
+        "Núi lở trên đèo Cả, các xe quay đầu",
+        "duong ve xa sat lo, xe tai khong qua duoc, doan tu thien doi mai",
+        "Nước lên nhanh, nhiều nhà đã vô nước, bà con dọn đồ lên cao. Ai cần di dời người già, trẻ nhỏ thì nhắn vị trí cho nhóm",
+    ],
+)
+def test_general_notices_are_p3_and_say_so(text):
+    d = decide(text)
+    assert d.category == P3, d.rationale_vi
+    assert "R_THONG_BAO_CHUNG" in d.rule_hits
+    assert "Thông báo chung" in d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bà con chú ý giúp, nhà bác Tư có 2 cụ kẹt trên mái",
+        "Cảnh báo: lũ về, cụ 85 tuổi ở xóm dưới một mình, nước lên nhanh",
+        "Núi lở trên đèo vùi một xe khách, có người bên trong",
+        "Đường sạt lở, đất vùi hai người đi xe máy",
+        "Bà con ơi đừng đi đường đó, có người vừa bị nước cuốn",
+        "Thông báo khẩn: thôn Đông nước lên nhanh, người già trẻ nhỏ chưa đi được",
+        "Mọi người ơi giúp đưa bà cụ bị liệt ở xóm 3 ra với, nước lên nhanh",
+        "Ai ở gần chú ý giúp, có bà già ở một mình nước lên nhanh",
+    ],
+)
+def test_a_notice_that_names_someone_in_danger_stays_p1(text):
+    d = decide(text)
+    assert d.category == P1, d.rationale_vi
+
+
+@pytest.mark.parametrize(
+    ("text", "level"),
+    [
+        ("Cụ bà 80 tuổi kẹt trên mái, nước xiết. Bài này em thấy trên nhóm xã, ai ở gần giúp", HUMAN),
+        ("Khẩn: 4 người trên mái ngói ở Hòa Thịnh (chép lại, không biết ai đăng)", HUMAN),
+        ("Nhà em 4 người trên mái ở Hòa Thịnh, nhờ mọi người chia sẻ", P1),
+        ("Em thấy trên mái nhà bên kia có 3 người đang kẹt, nước xiết", P1),
+    ],
+)
+def test_a_copied_post_goes_to_a_human_a_witness_does_not(text, level):
+    assert decide(text).category == level
+
+
+def test_vy_da_is_a_place_not_a_finished_story():
+    assert not analyse(
+        "Từ Vỹ Dạ ra bệnh viện đi đường nào, em phải chở vợ đi mổ bắt con sáng mai"
+    ).says_already_safe
 
 
 # ---- hợp đồng của các sàn P2

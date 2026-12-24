@@ -26,6 +26,7 @@ from cuunan.extraction.closed import (
 )
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.needs import read_needs
+from cuunan.extraction.situation import Shelter, general_notice, read_shelter
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
@@ -395,7 +396,7 @@ _NOT_SAFE = _rx(
     r"\bda (dua|chuyen|khieng|don|keo|cho|cong)( \w+)? (do dac|do dung|do|tai san|xe|heo|lon|vit|trau|lua|tu lanh|tivi)\b",
 )
 # "đừng dâng nữa" cùng dạng gấp với "đừng đăng nữa", "gõ giúp" với "gỡ giúp": bỏ trên bản còn dấu
-_NOT_SAFE_ACCENTED = re.compile(r"\b(?:đừng|thôi)\s+dâng\b|\bgõ\b")
+_NOT_SAFE_ACCENTED = re.compile(r"\b(?:đừng|thôi)\s+dâng\b|\bgõ\b|\bdạ\b|\bv[iy] da\b")
 # Còn người chưa được giúp: "nhà em thì chưa", "vẫn chưa có ai tới", "còn 5 hộ chưa đi được"
 _STILL_WAITING = _rx(
     r"\b(van|thi|con) chua\b(?= (co|thay|duoc|ai|doi|ghe|toi|den|cuu|dua|di|ra)\b|$)",
@@ -432,6 +433,10 @@ _RESHARE = _rx(
     r"\b(video|clip|anh|hinh) nay\b",
     r"\bai biet o dau\b",
     r"\bsuu tam\b",
+    # chép từ nơi khác: "bài ni em thấy bên nhóm khác", "chép lại, không biết ai đăng đầu"
+    r"\b(bai|tin)( \w+){0,4} (thay|doc|lay|copy|chep|luom)( duoc)? (ben|tren|trong|tu|o) (nhom|trang|group|mang|face|fb|zalo)\b",
+    r"\b(chep|copy) (lai|tu)\b",
+    r"\bkhong biet ai (dang|viet)\b",
 )
 _BOAT_WORD = r"(?:ghe|xuồng|thuyền|đò|ca\s*nô|thúng)"
 # Phủ định và giả định: "không ai bị thương", "lỡ đêm nay chuyển dạ" — không phải nguy hiểm hiện tại
@@ -624,13 +629,13 @@ _ANIMAL_DROWNED = re.compile(
 # _COLLAPSE_PLAIN trên dạng gấp chỉ còn các từ đó (_plain_words), loại "đã sắp ngập", "đã sắp hết".
 _POURED = r"(?!\s*(?:bê\s*tông|betong|móng|nước|rác|đất|cát|xăng|dầu|sơn|đầy|mưa|bùn))"
 _COLLAPSE = re.compile(
-    r"\b(?:nhà|vách|tường|mái|trần)(?:\s+\w+){0,2}\s+(?:đã\s+|bị\s+|vừa\s+|bắt\s+đầu\s+)?(?:sập|sụp|đổ)\b"
+    r"\b(?:nhà|vách|tường|mái|trần|trường(?!\s+hợp))(?:\s+\w+){0,2}\s+(?:đã\s+|bị\s+|vừa\s+|bắt\s+đầu\s+)?(?:sập|sụp|đổ)\b"
     rf"{_POURED}|\b(?:sập|sụp)\s+(?:(?:một|1|nửa|hết|cả|luôn)\s+)?(?:nhà|vách|tường|mái|góc\s+nhà)\b"
 )
 _COLLAPSE_PLAIN = _rx(
     r"\bsap (nha|vach|tuong|mai)\b",
     r"\b(nha|vach|tuong)( \w+){0,2} (sap (roi|xuong|mot|1)|do (xuong|mot|1))\b",
-    r"\b(nha|vach|tuong|mai|tran)( \w+){0,2} (bi|da) (sap|do)\b"
+    r"\b(nha|vach|tuong|mai|tran|truong(?! hop))( \w+){0,2} (bi|da) (sap|do)\b"
     r"(?! (be tong|mong|nuoc|rac|dat|ngap|toi|den|het|xong|vo|vao|len|hon|nhieu|bot)\b)",
 )
 # Nhà sập, đất lở mà tin nói còn người bên trong, hoặc nhà bị vùi: có người bị kẹt dù không ai đếm được mấy người
@@ -1219,6 +1224,10 @@ class RuleFindings:
     needs_care: bool = False  # cần thuốc, cần y tế, đang ốm (needs.py)
     needs_moving: bool = False  # người khó tự đi cần được đưa đi, chỗ đang ở không còn an toàn (needs.py)
     cut_off: bool = False  # có người ở đó và nước, sạt lở đã cắt đường ra (needs.py)
+    at_shelter: bool = (
+        False  # người trong tin đang ở điểm tránh trú, nước chưa vào hoặc còn tầng trên (situation.py)
+    )
+    general_notice: bool = False  # thông báo chung, không nêu người hay nhà nào đang cần giúp (situation.py)
     told_as_over: bool = (
         False  # từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, diễn tập (closed.py)
     )
@@ -1238,6 +1247,37 @@ def ages(t: str) -> list[int]:
     found = {m.start(1): int(m.group(1)) for m in _AGE.finditer(t)}
     found |= {m.start(3): int(m.group(3)) for m in _AGE_SHORT.finditer(t)}
     return [found[at] for at in sorted(found)]
+
+
+def _read_situation(f: RuleFindings, orig: str) -> None:
+    """Điểm tránh trú và thông báo chung, sau khi mọi dấu hiệu về một người cụ thể đã đọc xong."""
+    shelter = read_shelter(orig)
+    if shelter == Shelter.DA_NGAP and f.water_trend != WaterTrend.DANG_RUT:
+        # chỗ trú chung đã ngập mà không có tầng trên: cả nhóm không còn chỗ, phải đi ngay
+        _add(f.hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    elif shelter in (Shelter.NUOC_TOI_GAN, Shelter.CO_TANG_TREN):
+        f.needs_moving = True
+    someone = (
+        f.asks_for_help
+        or f.contact_lost
+        or f.landslide_signs
+        or Hazard.MAC_KET in f.hazards
+        or Hazard.CAP_CUU_Y_TE in f.hazards
+    )
+    f.at_shelter = (
+        shelter in (Shelter.AN_TOAN, Shelter.CO_TANG_TREN) and not someone and Hazard.SAT_LO not in f.hazards
+    )
+    if f.at_shelter and shelter == Shelter.AN_TOAN and f.water_trend == WaterTrend.DANG_LEN:
+        f.water_trend = WaterTrend.KHONG_RO  # chỉ là "nghe nói nước lên lại"
+    f.general_notice = (
+        not someone
+        and shelter == Shelter.KHONG
+        and f.people_count is None
+        and not (f.needs_care or f.cut_off or f.sheltering_upstairs)
+        and general_notice(orig, f.needs_moving)
+    )
+    if f.general_notice:
+        f.needs_moving = False
 
 
 def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
@@ -1318,6 +1358,7 @@ def analyse(text: str) -> RuleFindings:
     f.landslide_signs = landslide_signs(orig)
     needs = read_needs(orig, f.vulnerable)
     f.needs_care, f.needs_moving, f.cut_off = needs.care, needs.moving, needs.cut_off
+    _read_situation(f, orig)
     _read_done(f, orig, t_safe)
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)

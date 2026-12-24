@@ -71,6 +71,8 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
 | `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
+| `R_DIEM_TRANH_TRU` | Người trong mọi tin còn hiệu lực đang ở điểm tránh trú, nước chưa vào hoặc còn tầng trên (`at_shelter`, `extraction/situation.py`): P3 để lo tiếp tế, P2 nếu có sàn P2 (cần thuốc hay y tế, nước tới gần). Không áp các luật "người yếu trong vùng nước" |
+| `R_THONG_BAO_CHUNG` | Thông báo chung, báo đường, cảnh báo, không nêu người hay nhà nào đang cần giúp (`general_notice`): P3. Không áp các luật "người yếu trong vùng nước" |
 | `R_KE_CHUYEN_DA_XONG` | Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, tin đồn hoặc diễn tập (`told_as_over`, `extraction/closed.py`): không mở P1; chỉ để người trực thấy vì sao, không tự đổi mức |
 | `R_CAN_THUOC_Y_TE` | Có người ốm, cần thuốc hoặc cần y tế, chưa thành cấp cứu (`needs_care`, `extraction/needs.py`): ít nhất P2 |
 | `R_CAN_DUA_DI` | Người khó tự đi cần được đưa đi hoặc ở một mình giữa vùng nước, hoặc nhà tự nói chỗ đang ở không còn an toàn (`needs_moving`): ít nhất P2 |
@@ -89,6 +91,7 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 
 ```text
 hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
+       (tin điểm tránh trú và thông báo chung: bỏ bốn luật "người yếu trong vùng nước")
 1. hits và mọi tin còn hiệu lực là tin chia sẻ lại      → CHO_NGUOI_DUYET, abstained
 2. hits                                                 → P1
 2b. hits chỉ có khi tính cả giá trị chỉ do mô hình,
@@ -96,6 +99,10 @@ hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
 3. mọi tin đều báo đã an toàn, đã xong, đã rút lời nhờ  → P3 (P2 nếu còn cần thuốc, y tế: R_AN_TOAN_CON_THIEU)
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained
+4b. kêu cứu mà không đọc ra nguy hiểm                   → CHO_NGUOI_DUYET, R_KEU_CUU
+4c. mọi tin đều là tin điểm tránh trú, hoặc đều là
+    thông báo chung                                     → P2 nếu có sàn P2, không thì P3;
+                                                          R_DIEM_TRANH_TRU, R_THONG_BAO_CHUNG
 5. U ≥ θ1                     (GĐ0, mới)                → CHO_NGUOI_DUYET, abstained, R_U_VUOT_NGUONG, "xem xét P1"
 5a. sàn P2 (bảng P2_FLOORS), mọi mã kích hoạt đều ghi:
     có người ốm, cần thuốc hay y tế                     → P2, R_CAN_THUOC_Y_TE;
