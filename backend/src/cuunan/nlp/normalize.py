@@ -142,7 +142,6 @@ class _WithoutCategory(dict[int, int | None]):
 
 
 _NO_FORMAT = _WithoutCategory("Cf")
-_NO_MARKS = _WithoutCategory("Mn")
 
 
 def strip_invisible(text: str) -> str:
@@ -160,10 +159,19 @@ def to_nfc_clean(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text))
 
 
+def _without_marks(decomposed: str) -> str:
+    """Bỏ dấu thanh, dấu mũ (loại Mn). Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này chạy
+    nhiều lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
+    for ch in set(decomposed):
+        if unicodedata.category(ch) == "Mn":
+            decomposed = decomposed.replace(ch, "")
+    return decomposed
+
+
 def fold(text: str) -> str:
     """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
     text = to_nfc_clean(text).replace("Đ", "D").replace("đ", "d")
-    no_marks = unicodedata.normalize("NFD", text).translate(_NO_MARKS)
+    no_marks = _without_marks(unicodedata.normalize("NFD", text))
     return _SPACE.sub(" ", no_marks.lower()).strip()
 
 
