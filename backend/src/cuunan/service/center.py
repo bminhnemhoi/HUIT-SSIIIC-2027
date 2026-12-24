@@ -1402,6 +1402,8 @@ class CommandCenter:
             and (item := self.store.pending.get(str(data.get("action_id")))) is not None
         ):
             return self.sees(actor, item.action.incident_id)
+        if kind == "checkin":  # như GET /api/checkins: chỉ bàn trực, và vòng của xã mình
+            return self.checkin.visible_to(actor, str(data.get("round_id")))
         return True
 
     # ------------------------------------------------------------------ cổng tiếp nhận
