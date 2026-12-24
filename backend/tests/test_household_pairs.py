@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from cuunan.domain.enums import Channel, LocationResolution
+from cuunan.domain.enums import Channel, LocationResolution, Vulnerable
 from cuunan.fusion.dedup import FlagKind, MatchKind
 from cuunan.fusion.reasons import ReasonCode, ledger_codes
 from tests.conftest import T0
@@ -203,6 +203,21 @@ def test_a_long_post_copied_to_another_group_still_merges():
         "điện thoại chỉ còn vài phần trăm, làm ơn gọi đội cứu hộ giúp"
     )
     assert _pair(post, "Chia sẻ giúp: " + post).kind == MatchKind.GOP
+
+
+def test_similar_wording_counts_only_beside_a_reposted_message():
+    """Bài "share mạnh" vốn là bản chép của một tin khác; hai người tự viết thì câu chữ giống nhau không nói gì."""
+    said = "ông cụ ngồi trên nóc nhà kêu cứu ở Hòa Thịnh, nước cuồn cuộn"
+    d = _dedup()
+    shared, own = (
+        _seen(d, "a", f"Mọi người xem video này, {said}"),
+        "Ông cụ vẫn ngồi trên nóc nhà ở Hòa Thịnh, nước cuồn cuộn",
+    )
+    shared.vulnerable = [Vulnerable.NGUOI_GIA]
+    req = _req("b", vulnerable=[Vulnerable.NGUOI_GIA])
+    assert d.decide(req, own, [shared]).kind == MatchKind.CO
+    shared.requests[0] = shared.requests[0].model_copy(update={"is_reshare": True})
+    assert d.decide(req, own, [shared]).kind == MatchKind.GOP
 
 
 # Còn gộp nhầm: hai nhà trong một thôn cùng có mẹ 80 tuổi; cùng ba má và hai người; cùng 5 người và có trẻ em

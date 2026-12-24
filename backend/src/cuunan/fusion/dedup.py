@@ -137,6 +137,7 @@ _COMMON_GROUPS = frozenset({Vulnerable.TRE_EM, Vulnerable.NGUOI_GIA})
 # Độ giống văn bản đủ điểm gộp nhưng tự nó không nói là một nhà: hai nhà cùng thôn tả cùng trận lũ giống nhau 0,8 (research
 # R2d). Từ COPY_SIM trở lên là câu chép lại, và bài chép lại dài từ COPY_WORDS từ chung là cùng một bài chia sẻ [Mục tiêu]
 COPY_SIM, COPY_WORDS = 0.85, 20
+REPOST_SIM = 0.5  # một bên là tin chia sẻ lại và cùng nhóm người [Mục tiêu]
 # Loại khóa hộ → loại lý do ghi vào nhật ký
 _KEY_CODES = {
     "thon": R.CUNG_THON,
@@ -630,7 +631,14 @@ class Deduplicator:
             return False
         groups = set(req.vulnerable) & set(inc.vulnerable)
         same_count = bool(req.people_count and req.people_count == inc.people_count)
-        if groups - _COMMON_GROUPS or (new.bedridden and prof.bedridden) or (same_count and groups):
+        # Tin chia sẻ lại vốn là bản chép của một tin khác, nên câu chữ giống nhau ở đây có nghĩa
+        reposted = req.is_reshare or any(r.is_reshare for r in inc.requests)
+        reposted = reposted and jaccard(new.text_tokens, prof.text_tokens) >= REPOST_SIM
+        if (
+            groups - _COMMON_GROUPS
+            or (new.bedridden and prof.bedridden)
+            or (groups and (same_count or reposted))
+        ):
             return True
         # Mỗi điều sau hàng xóm cũng có thể có; trùng hai điều thì hiếm
         coincidences = (
