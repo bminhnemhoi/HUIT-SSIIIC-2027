@@ -3,7 +3,8 @@
 ``fixtures/s1_dispatch_baseline.json`` đóng băng đầu vào solver (sự vụ + đội của S1 sau khi phát lại
 bằng bộ quy tắc) cùng đầu ra của solver trên ``feat/khung-du-an`` tại f93f1bf, ngay TRƯỚC khi gộp #16 (sinh lại ngày
 18/12/2026; bản #16 đóng băng ở f79e2cc, trước bộ giải theo tầng của F14). Ngày 24/12/2026 hai phương án "all" và
-"triaged" sinh lại vì mục tiêu đổi sang giờ tới nơi (F14 ``research.md`` quyết định 6); "greedy_all" giữ nguyên. Đóng băng
+"triaged" sinh lại vì mục tiêu đổi sang giờ tới nơi (F14 ``research.md`` quyết định 6); "greedy_all" giữ nguyên. Sự vụ mang
+mã cố định: S1 có nhiều phương án bằng nhau ở mọi dòng trừ dòng hòa theo mã, nên mã ngẫu nhiên làm kiểm thử lúc xanh lúc đỏ. Đóng băng
 đầu vào để kiểm thử không vỡ khi bước trích xuất/xếp mức thay đổi. Ma trận Goong đi vào bộ giải dưới dạng ``PrefetchedMatrix`` lấy sẵn ngoài khóa kho.
 """
 
@@ -43,6 +44,7 @@ def _incident(row: dict[str, Any]) -> Incident:
         else Location()
     )
     inc = Incident(
+        incident_id=f"inc-{row['ref']}",  # mã cố định: hai phương án hòa thì chọn theo mã
         report_ids=[row["ref"]],
         state=IncidentState(row["state"]),
         location=loc,

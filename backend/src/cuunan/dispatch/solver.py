@@ -68,8 +68,8 @@ TIERS: tuple[Priority, ...] = (Priority.P1, Priority.P2)  # thứ tự giải; t
 _ELIGIBLE = set(TIERS)
 DEFAULT_MAX_KM = 80.0  # [Mục tiêu] ngưỡng tầm với (AC-F14-06); cấu hình: CUUNAN_DISPATCH_MAX_KM
 GREEDY_VERSION = "greedy-v1"
-ARRIVAL_VERSION = "gio-toi-1"  # bước sửa theo giờ tới nơi (``arrival.py``), ghi vào ``solver_version``
-EXPLORATION = 1  # mức tìm của VROOM (0 đến 5); chỉ cần phương án khởi đầu, xem plan.md "Số đo thời gian giải"
+ARRIVAL_VERSION = "gio-toi-2"  # bước sửa theo giờ tới nơi (``arrival.py``), ghi vào ``solver_version``
+EXPLORATION = 0  # mức tìm của VROOM (0 đến 5); chỉ cần phương án khởi đầu, xem plan.md "Số đo thời gian giải"
 TIE_SCALE = 1009  # một giây đi đường trong chi phí của VROOM; phần lẻ để phá hòa, xem ``_costs``
 MAX_COST = 2**32 - 1  # VROOM từ chối bài toán khi tổng chi phí lớn nhất có thể có vượt số này
 # F23: phương tiện đi theo tuyến đường bộ của bộ định tuyến. Ca nô đi mặt nước; đội đi bộ giữ ước lượng (GĐ1).

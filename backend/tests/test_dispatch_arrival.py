@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cuunan.dispatch import plan_dispatch, solver
-from cuunan.dispatch.arrival import SERVICE_S, Crew, Need, _Board, improve
+from cuunan.dispatch import arrival, plan_dispatch, solver
+from cuunan.dispatch.arrival import CHAIN, MAX_WORK, SERVICE_S, Crew, Need, _Board, improve
 from cuunan.dispatch.flood import FloodRouting, Leg, prefetch_routes
 from cuunan.dispatch.skills import load_skill_table
 from cuunan.dispatch.solver import MAX_TASKS
@@ -376,7 +376,60 @@ def test_search_ends_only_where_no_move_helps():
     for seed in range(150):
         needs, crews, start = _small(seed)
         board = _Board(needs, crews, improve(needs, crews, start))
+        board.deepen(CHAIN)
         assert not any(board.step(j) or board.one_for_two(j) for j in range(len(needs)))
+
+
+def _crowd(n: int, m: int, *, equal: bool) -> tuple[list[Need], list[Crew]]:
+    """Đội nào cũng tới được mọi sự vụ, chỗ không bao giờ là giới hạn: số bước có thể thử là lớn nhất."""
+    rng = random.Random(n)
+    needs = [Need(people=1, urgency=50 if equal else rng.randint(1, 100)) for _ in range(n)]
+    between = [[0 if equal or a == b else 60 * rng.randint(1, 40) for b in range(n)] for a in range(n)]
+    everyone = frozenset(range(n))
+    crews = [
+        Crew(
+            free_at_s=0,
+            seats=200,
+            stops=MAX_TASKS,
+            idle=True,
+            first=[600 if equal else 60 * rng.randint(1, 40) for _ in range(n)],
+            between=between,
+            allowed=everyone,
+            favoured=everyone,
+            short=frozenset(),
+        )
+        for _ in range(m)
+    ]
+    return needs, crews
+
+
+@pytest.mark.parametrize("equal", [True, False], ids=["giong-het-nhau", "khac-nhau"])
+def test_work_is_bounded_on_the_largest_queue(monkeypatch, equal):
+    """200 sự vụ, 50 đội, ai cũng tới được: số lần tính giá có trần, đếm bằng số chứ không bằng đồng hồ."""
+    seen = []
+    real = _Board._price
+    monkeypatch.setattr(_Board, "_price", lambda *a: seen.append(1) or real(*a))
+    needs, crews = _crowd(200, 50, equal=equal)
+    trips = improve(needs, crews, [()] * len(crews))
+    assert sum(map(len, trips)) == 50 * MAX_TASKS  # đội nào cũng kín việc
+    assert len(seen) <= 1.3 * MAX_WORK
+
+
+@pytest.mark.parametrize("budget", [0, 1, 40, 300])
+def test_running_out_of_work_still_gives_a_valid_plan(monkeypatch, budget):
+    """Hết phần việc giữa chừng: phương án vẫn đúng luật, không kém phương án khởi đầu, và không sự vụ nào chờ khi còn đội
+    nhận thêm được nó."""
+    monkeypatch.setattr(arrival, "MAX_WORK", budget)
+    for seed in range(150):
+        needs, crews, start = _small(seed)
+        out = improve(needs, crews, start)
+        got, before = _score(needs, crews, out), _score(needs, crews, start)
+        assert got is not None
+        assert before is None or got <= before
+        for j in set(range(len(needs))) - {j for trip in out for j in trip}:
+            for t, trip in enumerate(out):
+                more = [*out[:t], [*trip, j], *out[t + 1 :]]
+                assert _score(needs, crews, more) is None
 
 
 @pytest.mark.parametrize("seed", range(5))

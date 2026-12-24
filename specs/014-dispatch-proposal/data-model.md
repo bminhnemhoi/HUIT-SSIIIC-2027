@@ -12,7 +12,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 |---|---|---|---|
 | `plan_id` | str | mặc định `plan-xxxxxxxxxx` | |
 | `solver` | `"vroom"` \| `"greedy"` | | `greedy` = phương án dự phòng, nhãn "phương án dự phòng" trên giao diện |
-| `solver_version` | str | | ví dụ `pyvroom-x.y.z+gio-toi-1`: phiên bản VROOM, rồi phiên bản bước sửa theo giờ tới nơi (research.md, quyết định 6) |
+| `solver_version` | str | | ví dụ `pyvroom-x.y.z+gio-toi-2`: phiên bản VROOM, rồi phiên bản bước sửa theo giờ tới nơi (research.md, quyết định 6) |
 | `objective` | Literal | | GĐ0 đổi ý nghĩa thành "ưu tiên theo bậc" (research.md, quyết định 1); giá trị chuỗi có thể giữ để không vỡ hợp đồng |
 | `closures_snapshot` | str | | GĐ0: mang ghi chú nguồn thời gian (`MATRIX_NOTE`); GĐ1: phiên bản lớp ngập (F23) |
 | `assignments` | list[`Assignment`] | | |
