@@ -711,10 +711,13 @@ def _solve_vroom(
 
     reach = p.screened.reach
     problem = vroom.Input()
+    # Ma trận chỉ gồm điểm của bậc này: chỗ đội đang đứng, rồi sự vụ. Có điểm của P2 ở đây thì phần lẻ phá hòa của P1 đổi
+    # theo P2, và P1 có thể nhận đội khác.
+    here = [leg.at for leg in legs] + [point for point, _ in tier_jobs]
     for mode in sorted({leg.team.mode for leg in legs}):
         # dtype C "unsigned int": trên Windows numpy "uint32" mang mã kiểu 'L' và bị pybind11 từ chối ("Incompatible
         # buffer format"). Mỗi bài toán một Matrix mới: truyền lại Matrix đã dùng làm sập tiến trình (access violation).
-        durations = np.asarray(seconds[mode], dtype=np.int64)
+        durations = np.asarray(seconds[mode], dtype=np.int64)[np.ix_(here, here)]
         costs = _costs(durations, len(legs) + len(tier_jobs))
         problem.set_durations_matrix(mode.value, _vroom.Matrix(durations.astype(np.uintc)))
         problem.set_costs_matrix(mode.value, _vroom.Matrix(costs.astype(np.uintc)))
@@ -722,7 +725,7 @@ def _solve_vroom(
         problem.add_vehicle(
             vroom.Vehicle(
                 id=k,
-                start=leg.at,
+                start=k,
                 profile=leg.team.mode.value,
                 capacity=[leg.seats()],
                 skills={
@@ -732,12 +735,12 @@ def _solve_vroom(
                 description=leg.team.team_id,
             )
         )
-    for j, (point, inc) in enumerate(tier_jobs):
+    for j, (_, inc) in enumerate(tier_jobs):
         largest = max((g.seats() for g in legs if g.team.team_id in reach[inc.incident_id]), default=0)
         problem.add_job(
             vroom.Job(
                 id=j,
-                location=point,
+                location=len(legs) + j,
                 default_service=SERVICE_S,
                 pickup=vroom.Amount([min(inc.people_count or 1, max(1, largest))]),
                 skills={j},
