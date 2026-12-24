@@ -99,7 +99,9 @@ Kiểm bằng tay (đúng diễn tập T050):
 Đo WER (trong `backend/`, để dùng PyYAML của nhóm dev; sau khi Vai A duyệt bảng khai):
 
 ```bash
-uv run python ../eval/asr/wer.py --manifest ../eval/asr/manifest.yaml --split kiem --result
+uv run python ../eval/asr/wer.py --split chon --hyp nhan-dang-chon.json
+uv run python ../eval/asr/wer.py --split kiem --hyp nhan-dang-kiem.json --result --out ../eval/asr/KET-QUA.md
 ```
 
-Mong đợi: báo cáo theo ba giọng với N và khoảng tin cậy; dừng nếu mã băm lệch sổ đóng băng.
+Tệp `--hyp` là bản nhận dạng ghi sẵn (`contracts/asr-eval-set.md` mục 3). Mong đợi: báo cáo theo ba giọng với N và khoảng tin
+cậy; dừng, không in số, nếu mã băm lệch sổ đóng băng. Ngày 24/12/2026 chưa có đoạn ghi âm nào nên cả hai lệnh đều dừng.

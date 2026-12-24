@@ -511,7 +511,7 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F20-01 | Chưa | — | T011, T018, T019, T021 |
-| AC-F20-02 | Chưa | — | T034, T036, T037, T038, T039, T040, T051, T052 |
+| AC-F20-02 | Một phần | Bộ tính trên sáu đoạn đồ chơi: `backend/tests/test_asr_eval.py::test_wer_reported_per_accent_without_target` (24/12/2026, Claude, Minh chưa rà); chưa có số đo thật | T037, T038, T051, T052: ghi âm và bản chép; T040: chạy và báo cáo |
 | AC-F20-03 | Một phần | Phía máy chủ: `backend/tests/test_reread.py::test_low_confidence_people_count_is_flagged` (24/12/2026, Claude, Minh chưa rà) | T032: gỡ cờ; T033: màn hình |
 | AC-F20-04 | Đạt | `backend/tests/test_voice_intake.py::test_s1_call_transcripts_each_yield_one_request` (kênh tổng đài và kênh phát lại) | — |
 | AC-F20-05 | Đạt | `backend/tests/test_voice_intake.py::test_call_annotations_do_not_create_medical_emergency`, `backend/tests/test_voice_intake.py::test_strip_call_annotations_closed_list` | — |
@@ -526,8 +526,8 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-F20-14 | Một phần | Phía máy chủ: `backend/tests/test_reread.py::test_self_correction_shows_both_values`, `backend/tests/test_reread.py::test_flag_never_changes_priority` (24/12/2026, Claude, Minh chưa rà) | T033: màn hình |
 | AC-F20-15 | Một phần | Phía máy chủ: `backend/tests/test_reread.py::test_noisy_location_flagged_not_guessed`; `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (24/12/2026, Claude, Minh chưa rà) | T033: màn hình |
 | AC-F20-16 | Chưa | — | T029, T032 |
-| AC-F20-17 | Chưa | — | T034, T035, T040 |
-| AC-F20-18 | Chưa | — | T034, T039 |
+| AC-F20-17 | Đạt | `backend/tests/test_asr_eval.py::test_missing_consent_excluded_and_counted`, `backend/tests/test_asr_eval.py::test_hash_mismatch_refuses_result`, `backend/tests/test_asr_eval.py::test_same_reader_in_both_splits_stops` (24/12/2026, Claude, Minh chưa rà; tập đồ chơi) | T035: mẫu văn bản đồng ý |
+| AC-F20-18 | Một phần | Dạng báo cáo: `backend/tests/test_asr_eval.py::test_wer_reported_per_accent_without_target`, `backend/tests/test_asr_eval.py::test_critical_field_error_and_ci` (24/12/2026, Claude, Minh chưa rà) | T040: báo cáo trên phần kiểm thật |
 | AC-F20-19 | Một phần | Âm thanh và khóa không vào nhật ký hay chi tiết sự vụ: `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound` (24/12/2026, Claude, Minh chưa rà) | T041, T044: phần gửi ra mô hình đám mây, sau T021 |
 | AC-F20-20 | Chưa | — | T042, T045 |
 | AC-F20-21 | Đạt | `backend/tests/test_voice_privacy.py::test_purge_requires_quan_tri_and_reason`, `backend/tests/test_voice_privacy.py::test_overdue_counts_from_closing_not_from_receiving` (24/12/2026, Claude, Minh chưa rà) | Màn hình: T024 |
