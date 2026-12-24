@@ -95,6 +95,25 @@ def test_plan_approval_then_team_accept(center, clock, commander, team_lead):
     assert accepted.tto_s == 155.0
 
 
+def test_a_recall_keeps_the_first_owner_and_the_time_to_ownership(center, clock, commander):
+    """Chỉ huy thu hồi lệnh (F01 T058): người nhận trách nhiệm vẫn là lần duyệt đầu tiên, lần giao lại không tính lại giờ."""
+    a = center.ingest(MSG_A, Channel.ZALO)
+    clock.advance(seconds=100)
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
+    before = _case(center, a.incident_id)
+    clock.advance(minutes=11)
+    center.tick()
+    center.recall.recall(a.incident_id, "đội không trả lời bộ đàm", commander)
+    recalled = _case(center, a.incident_id)
+    assert (recalled.owner, recalled.tto_s) == (before.owner, 100.0)
+    clock.advance(minutes=1)
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[a.incident_id]), commander)
+    again = _case(center, a.incident_id)
+    assert (again.owner, again.tto_s) == (before.owner, 100.0)
+
+
 def test_an_incident_left_out_of_the_approval_has_no_owner(center, clock, commander):
     a = center.ingest(MSG_A, Channel.ZALO)
     plan = center.propose_dispatch(commander)
