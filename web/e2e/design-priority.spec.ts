@@ -24,7 +24,7 @@ const CASES: { priority: string; text: string }[] = [
   },
   {
     priority: "P2",
-    text: "Cập nhật từ nhóm tình nguyện: khu vực Hòa Thắng, Phú Hòa cũ nước đang lên nhanh, nhiều nhà đã vô nước. Bà con dọn đồ lên cao, sạc đầy điện thoại, chuẩn bị đèn pin.",
+    text: "Nhà tôi ở xã Hòa Thắng, Phú Hòa cũ nước vào nhà ngang đầu gối, đang lên. Có mẹ 82 tuổi cần đưa đi chỗ khô.",
   },
   {
     priority: "P3",
@@ -62,6 +62,10 @@ test("priority readable in grayscale", async ({ page, request }, testInfo) => {
   const external = await blockExternal(page);
   const health = await request.get(`${API}/health`);
   expect(health.ok(), `Không với tới backend ở ${API}; chạy "cd backend && uv run cuunan-api"`).toBe(true);
+
+  // Máy chủ sạch, để tin thử không gộp vào sự vụ của ca chạy trước.
+  const reset = await request.post(`${API}/api/demo/reset`, { headers: { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" } });
+  expect(reset.ok(), `Làm mới dữ liệu thất bại: ${reset.status()}`).toBe(true);
 
   // --- Phần đã có: dựng bốn sự vụ, mỗi mức một sự vụ, và cả bốn vào hàng đợi ---
   const made: { priority: string; ticket: string }[] = [];

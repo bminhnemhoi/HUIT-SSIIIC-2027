@@ -14,7 +14,7 @@ Trả từ vựng cho giao diện. Phần của F11:
 
 | Khóa | Kiểu | Ví dụ |
 |---|---|---|
-| `ruleset_version` | chuỗi | `rules-2026.12.25.1` |
+| `ruleset_version` | chuỗi | `rules-2026.12.25.2` |
 | `priorities` | danh sách | `["P1", "P2", "P3", "CHO_NGUOI_DUYET"]` |
 | `urgency_weights` | đối tượng | `{"L": 0.3, "V": 0.2, "W": 0.15, "R": 0.15, "N": 0.1, "I": 0.1}` |
 | `criteria_vi` | đối tượng | tên tiếng Việt của sáu tiêu chí |
@@ -66,6 +66,7 @@ Thân là `incident_view` sau mỗi lần chấm hay đổi trạng thái.
 |---|---|---|
 | `triage_thresholds` | đối tượng | `{"theta1": 65.0, "theta2": 40.0, "abstain_below_extraction_confidence": 0.5}` |
 | `triage_model_version` | chuỗi | `mcda-v8` |
+| `second_reader` | chuỗi hoặc `null` | `second-reader-1` khi người đọc thứ hai đang bật (F07 T053), `null` khi tắt (mặc định) |
 
 Giá trị đọc từ cấu hình đang chạy, không viết cứng. Kiểm bằng `backend/tests/test_api.py::test_meta_exposes_triage_thresholds`.
 

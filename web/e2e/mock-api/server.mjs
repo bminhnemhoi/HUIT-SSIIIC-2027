@@ -343,6 +343,11 @@ const server = createServer(async (req, res) => {
       const message = body.kind === "an_toan" ? REPLY_VI.SE_GOI_LAI : REPLY_VI.DANG_XU_LY;
       return json(res, 200, { ticket_code: code, status_vi: "Đã nhận", message_vi: message, closed: false });
     }
+    // Như backend: về dữ liệu đầu, để ca chạy được với cả máy chủ thật lẫn máy chủ giả.
+    if (path === "/api/demo/reset") {
+      resetState();
+      return json(res, 200, { ok: true });
+    }
     // F14: đề xuất phân công mọi sự vụ đang chờ cho đội đầu tiên; chỉ huy duyệt từng sự vụ.
     if (path === "/api/dispatch/propose") {
       const plan_id = `plan-mock-${plans.size + 1}`;

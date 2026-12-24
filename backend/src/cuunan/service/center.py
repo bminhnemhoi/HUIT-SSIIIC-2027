@@ -80,7 +80,7 @@ from cuunan.dispatch.explain import (
     template_explanation,
 )
 from cuunan.dispatch.flood import FloodRouting, drop_moved, prefetch_routes
-from cuunan.dispatch.handover import build_card, load_table
+from cuunan.dispatch.handover import HandoverRecord, HandoverTable, build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
 from cuunan.dispatch.proposal import Proposal, ProposalInputs, mark_busy, solve, solver_view, still_fits
 from cuunan.dispatch.routes import build_routes, feature_collection
@@ -4720,7 +4720,24 @@ class CommandCenter:
             inc = self.incident(incident_id)
             hide = bool(self.blind.hides(inc, actor.actor_id))
             table = load_table(self._handover_table_path())
-            return build_card(inc, table, hide_proposal=hide).model_dump(mode="json")
+            card = build_card(inc, table, hide_proposal=hide)
+            return card.model_copy(update={"handed_over": self._handovers(inc, table)}).model_dump(
+                mode="json"
+            )
+
+    def _handovers(self, inc: Incident, table: HandoverTable) -> list[HandoverRecord]:
+        """Các lần đã chuyển giao của sự vụ, đọc từ nhật ký theo thứ tự ghi."""
+        names = {t.target: t.name_vi for t in table.targets}
+        return [
+            HandoverRecord(
+                target=(target := str(e.payload.get("target", ""))),
+                target_name_vi=names.get(target, target),
+                handed_over_by=str(e.payload.get("handed_over_by") or e.actor_id),
+                at=e.at,
+            )
+            for e in self.ledger.for_incident(inc.incident_id)
+            if e.action == "HANDOVER"
+        ]
 
     def record_handover(self, incident_id: str, target: str, actor: Actor, note: str = "") -> dict[str, Any]:
         """Cán bộ đã gọi nơi nhận và bấm "Đã chuyển": ghi ``HANDOVER`` (nơi nhận, người chuyển, thời điểm).
@@ -4753,6 +4770,7 @@ class CommandCenter:
                             "call": chosen.call,
                             "handed_over_by": done.payload.get("handed_over_by"),
                             "at": done.at,
+                            "handed_over": self._handovers(inc, table),
                         }
                     )
                     .model_dump(mode="json")
@@ -4781,6 +4799,7 @@ class CommandCenter:
                     "call": chosen.call,
                     "handed_over_by": actor.actor_id,
                     "at": now,
+                    "handed_over": self._handovers(inc, table),
                 }
             )
             self._emit(inc)

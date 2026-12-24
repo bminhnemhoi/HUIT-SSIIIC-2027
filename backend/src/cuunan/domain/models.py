@@ -319,6 +319,8 @@ class ExtractedRequest(Strict):
     # Tin nói thẳng "nguy hiểm tính mạng", "sắp chết" (extraction/life_threat.py): rõ thì sàn P1, chưa rõ thì người trực đọc
     life_threat_stated: bool = False
     life_threat_unclear: bool = False
+    # Người đọc thứ hai (extraction/second_reader.py, mặc định tắt) nghi có người đang nguy: chỉ đưa tin P3 sang người trực
+    second_reader_alarm: bool = False
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết

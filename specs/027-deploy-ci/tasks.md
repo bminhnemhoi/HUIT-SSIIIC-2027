@@ -230,23 +230,23 @@ giờ, T013, T014, T031, T032 được chuyển GĐ1 kế tiếp. Không cắt T
 | AC-F27-01 | `web/e2e/smoke.spec.ts` (chạy trên bàn trực của gói, chặn mạng ngoài); `backend/tests/test_infra_config.py::test_images_pinned` (sẽ viết); biên bản diễn tập ở quickstart mục 4 | T015, T016, T017 |
 | AC-F27-02 | `backend/tests/test_check_licenses.py::test_classify`; `backend/tests/test_check_licenses.py::test_main_exit_code_python_forbidden`, `backend/tests/test_infra_config.py::test_ci_pipelines_fail_on_first_error` (sẽ viết) | T020, T021, T022 |
 | AC-F27-03 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs` (sẽ viết); biên bản ba lượt ở quickstart mục 5 | T030, T033 |
-| AC-F27-04 | `backend/tests/test_infra_config.py::test_default_start_needs_no_secret`, `backend/tests/test_infra_config.py::test_ports_bound_to_loopback` (sẽ viết) | T010, T013 |
-| AC-F27-05 | `backend/tests/test_llm_cache.py::test_post_message_survives_unwritable_cache`, `backend/tests/test_llm_cache.py::test_cache_seeds_from_readonly_copy` (sẽ viết); `backend/tests/test_extraction_service.py::test_live_then_cached` | T011, T014 |
+| AC-F27-04 | `backend/tests/test_infra_config.py::test_default_start_needs_no_secret`, `backend/tests/test_infra_config.py::test_ports_bound_to_loopback` | T010, T013 |
+| AC-F27-05 | `backend/tests/test_llm_cache.py::test_post_message_survives_unwritable_cache`, `backend/tests/test_llm_cache.py::test_cache_seeds_from_readonly_copy`; `backend/tests/test_extraction_service.py::test_live_then_cached` | T011, T014 |
 | AC-F27-06 | `backend/tests/test_infra_config.py::test_web_serves_basemap_from_bundle` (sẽ viết); `web/e2e/smoke.spec.ts` | T010, T013, T016 |
 | AC-F27-07 | `backend/tests/test_deploy_smoke.py::test_field_message_after_replay_reaches_queue_offline` (sẽ viết) | T012, T017 |
-| AC-F27-08 | `backend/tests/test_check_licenses.py::test_main_exit_code_node_forbidden`, `backend/tests/test_check_licenses.py::test_main_ok_and_review` (sẽ viết) | T020 |
+| AC-F27-08 | `backend/tests/test_check_licenses.py::test_main_exit_code_node_forbidden`, `backend/tests/test_check_licenses.py::test_main_ok_and_review` | T020 |
 | AC-F27-09 | `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` (sẽ viết) | T020, T022 |
 | AC-F27-10 | `backend/tests/test_infra_config.py::test_secret_scan_uses_repo_config`, `backend/tests/test_infra_config.py::test_goong_key_in_env_example_turns_the_scan_red` | T023 |
-| AC-F27-11 | `backend/tests/test_reset_state.py::test_reset_archives_session_and_keeps_cache`, `backend/tests/test_reset_state.py::test_reset_requires_confirmation` (sẽ viết) | T031, T032 |
-| AC-F27-12 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs`, `backend/tests/test_e2e_slice.py::test_gd0_slice_no_p1_stuck` (sẽ viết) | T030 |
+| AC-F27-11 | `backend/tests/test_reset_state.py::test_reset_archives_session_and_keeps_cache`, `backend/tests/test_reset_state.py::test_reset_requires_confirmation` | T031, T032 |
+| AC-F27-12 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs`, `backend/tests/test_e2e_slice.py::test_gd0_slice_no_p1_stuck` | T030 |
 | AC-F27-13 | `backend/tests/test_offline_bundle.py::test_missing_item_is_named`, `backend/tests/test_offline_bundle.py::test_cache_model_mismatch_rejected`, `backend/tests/test_offline_start.py::test_one_changed_byte_stops_and_names_the_file`, `backend/tests/test_offline_start.py::test_wrong_image_pin_stops` | T040, T042, T043 |
-| AC-F27-14 | `backend/tests/test_offline_bundle.py::test_secret_and_state_files_rejected`, `backend/tests/test_offline_bundle.py::test_real_looking_phone_rejected` (sẽ viết) | T040, T042 |
+| AC-F27-14 | `backend/tests/test_offline_bundle.py::test_secret_and_state_files_rejected`, `backend/tests/test_offline_bundle.py::test_real_looking_phone_rejected` | T040, T042 |
 | AC-F27-15 | `backend/tests/test_infra_config.py::test_images_pinned_by_digest`, `backend/tests/test_infra_config.py::test_image_license_table_complete` (sẽ viết) | T041, T044, T045 |
 | AC-F27-16 | `eval/cases/tiep-nhan.yaml#02`; `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` | T051, T053 |
 | AC-F27-17 | `web/e2e/smoke.spec.ts` (job do F12 thêm, F27 đặt bắt buộc) | T054 |
-| AC-F27-18 | `backend/tests/test_check_licenses.py::test_classify_boost_and_free_text` (sẽ viết) | T050, T052 |
-| AC-F27-19 | `backend/tests/test_infra_config.py::test_observability_profile_local_and_licensed` (sẽ viết) | T060, T062 |
-| AC-F27-20 | `backend/tests/test_schema_sql.py::test_schema_applies_on_real_db` (sẽ viết); `backend/tests/test_schema_sql.py::test_ledger_is_append_only_in_sql` | T061, T063 |
+| AC-F27-18 | `backend/tests/test_check_licenses.py::test_classify_boost_and_free_text` | T050, T052 |
+| AC-F27-19 | `backend/tests/test_infra_config.py::test_observability_profile_local_and_licensed` | T060, T062 |
+| AC-F27-20 | `backend/tests/test_f27_pilot_db.py::test_schema_applies_on_real_db`; `backend/tests/test_schema_sql.py::test_ledger_is_append_only_in_sql` | T061, T063 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

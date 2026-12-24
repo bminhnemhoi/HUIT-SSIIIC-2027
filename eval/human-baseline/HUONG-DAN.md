@@ -1,6 +1,6 @@
 # Hướng dẫn buổi đo Baseline người (F24 T032, AC-F24-03, AC-F24-19)
 
-Tài liệu dùng để tổ chức buổi đo **3–5 người × 100 yêu cầu** (dự kiến tuần 27/12–02/01) nhằm tạo đường cơ sở so sánh trung thực với hệ thống **[Tên dự án]** trên cùng tập yêu cầu giữ riêng.
+Tài liệu dùng để tổ chức buổi đo **3–5 người × 100 yêu cầu** (dự kiến tuần 27/12–02/01) nhằm tạo đường cơ sở so sánh trung thực với hệ thống **Kairos** trên cùng tập yêu cầu giữ riêng.
 
 ---
 
@@ -56,7 +56,7 @@ Báo cáo phải ghi rõ **cỡ mẫu thực `n = …`**, **trung vị (`seconds
 
 ## 5. Mẫu văn bản đồng ý tham gia (bản đã ký giữ NGOÀI repo)
 
-> **PHIẾU ĐỒNG Ý THAM GIA THỬ NGHIỆM ĐÁNH GIÁ HỆ THỐNG [Tên dự án]**
+> **PHIẾU ĐỒNG Ý THAM GIA THỬ NGHIỆM ĐÁNH GIÁ HỆ THỐNG Kairos**
 >
 > Tôi đồng ý tham gia buổi gán nhãn 100 tin kêu cứu **tổng hợp** (không chứa dữ liệu người thật) phục vụ đánh giá khoa học cuộc thi HUIT SSIIC 2026.
 > - Tôi hiểu rằng kết quả của tôi chỉ được lưu trong kho mã nguồn dưới **mã bí danh** (`NG-__`), không gắn họ tên thật.

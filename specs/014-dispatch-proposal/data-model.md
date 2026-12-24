@@ -90,8 +90,9 @@ chưa kể) thì không hỏi mô hình, vì lời của mô hình sẽ làm m�
 | `incident_id` | str | sự vụ có thật |
 | `target` | `115` \| `114` \| `113` \| `UBND_XA` | thuộc bảng chuyển đúng nơi đã duyệt (`data/reference/handover_targets.json`) |
 | `summary_vi` | str | vị trí, số người, mức nguy hiểm, bằng chứng, độ tin cậy; không chứa số điện thoại người báo |
-| `handed_over_by` | str \| None | mã người bấm "Đã chuyển" |
-| `at` | datetime \| None | |
+| `handed_over_by` | str \| None | mã người bấm "Đã chuyển"; chỉ có trong câu trả lời của chính lần bấm đó |
+| `at` | datetime \| None | như trên |
+| `handed_over` | list[HandoverRecord] | mọi lần đã chuyển của sự vụ (`target`, `target_name_vi`, `handed_over_by`, `at`), đọc từ nhật ký, cũ trước mới sau. Người trực khác mở thẻ thấy 115 đã được gọi nên không gọi lại (25/12/2026) |
 
 ## Cấu hình (`backend/src/cuunan/config.py`)
 

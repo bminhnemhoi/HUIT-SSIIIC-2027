@@ -21,6 +21,7 @@ from cuunan.domain.models import ExtractedRequest, Location, ProposedAction, Raw
 from cuunan.extraction.grounding import address_grounded, ungrounded
 from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFault, LlmFields
 from cuunan.extraction.rules import RuleFindings, analyse
+from cuunan.extraction.second_reader import second_reader
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
 from cuunan.geo.two_places import place_in_need
@@ -263,6 +264,11 @@ class ExtractionService:
         ``rules_only``: chỉ dùng bộ quy tắc, không gọi LLM và không đọc bộ đệm của LLM (nút dừng tự động hóa, F13).
         ``local_only``: không mô hình nào ngoài máy này được thấy tin (F20 FR-017)."""
         outcome = self._extract(msg, rules_only=rules_only, local_only=local_only)
+        if self._s.second_reader and second_reader().suspects(msg.text):
+            # chỉ là một lời nghi: triage/scoring.py dùng nó để đưa tin P3 sang người trực, không dùng vào việc nào khác
+            outcome = replace(
+                outcome, request=outcome.request.model_copy(update={"second_reader_alarm": True})
+            )
         mark(**{"cuunan.source": outcome.request.source.value})  # F25 T010: nhãn nguồn trên đoạn Trích xuất
         return outcome
 

@@ -163,6 +163,15 @@ describe("kiểu nền bản đồ", () => {
     assert.match(BASEMAP_ATTRIBUTION, /Protomaps/);
   });
 
+  test("nền không vẽ ranh giới, tên biển, tên đảo hay tên nước của dữ liệu nước ngoài (F12 T032)", () => {
+    for (const light of [false, true]) {
+      const kept = basemapStyle({ tiles: true, labels: true }, ORIGIN, protomaps, light).layers.map((l) => l.id);
+      const all = protomaps.layers("protomaps", protomaps.namedFlavor("dark"), { lang: "vi" }).map((l) => l.id);
+      const dropped = all.filter((id) => !kept.includes(id)).sort();
+      assert.deepEqual(dropped, ["boundaries", "boundaries_country", "earth_label_islands", "places_country", "water_label_ocean"]);
+    }
+  });
+
   test("có tệp nền nhưng chưa có phông: vẽ nền không nhãn, không đòi glyph", () => {
     const style = basemapStyle({ tiles: true, labels: false }, ORIGIN, protomaps);
     assert.equal(style.glyphs, undefined);

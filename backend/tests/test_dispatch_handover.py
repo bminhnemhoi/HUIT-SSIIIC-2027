@@ -217,6 +217,27 @@ def test_pressing_handed_over_twice_for_the_same_target_logs_once(center, settin
     assert center.ledger.verify()
 
 
+def test_another_operator_sees_who_was_called_already(center, settings, clock, operator, commander):
+    """Mở lại thẻ, hay người khác mở thẻ, phải thấy 115 đã được gọi lúc nào: không thì 115 nhận hai cuộc cho một ca."""
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    assert center.handover_card(iid, commander)["handed_over"] == []
+    called_at = clock.t.isoformat()
+    first = center.record_handover(iid, "115", operator)
+    clock.advance(minutes=3)
+    center.record_handover(iid, "114", commander)
+
+    card = center.handover_card(iid, commander)
+    assert [(h["target"], h["handed_over_by"]) for h in card["handed_over"]] == [
+        ("115", operator.actor_id),
+        ("114", commander.actor_id),
+    ]
+    assert card["handed_over"][0]["at"] == called_at
+    assert card["handed_over"][0]["target_name_vi"] == card["targets"][0]["name_vi"]
+    assert first["handed_over"] == card["handed_over"][:1]  # câu trả lời của lần bấm đã kể cả chính nó
+    assert center.record_handover(iid, "115", commander)["handed_over"] == card["handed_over"]
+
+
 def test_handover_keeps_the_priority(center, settings, operator):
     _write_table(settings)
     iid = _ingest(center, MEDICAL)
