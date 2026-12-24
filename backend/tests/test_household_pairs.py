@@ -1,11 +1,19 @@
-"""Các cặp tin "hai hộ hay một hộ" (eval/cases/cap-ho.yaml, F09 AC-F09-02): tập đo có đủ hai phía và không mang dữ liệu thật."""
+"""Hai hộ cùng thôn không bao giờ tự nhập thành một (F09 AC-F09-02, AC-F09-25): số nhà, tên người, cùng một số điện thoại."""
 
 import re
 import sys
 from collections import Counter
+from datetime import timedelta
 from pathlib import Path
 
+import pytest
 import yaml
+
+from cuunan.domain.enums import Channel, LocationResolution
+from cuunan.fusion.dedup import FlagKind, MatchKind
+from cuunan.fusion.reasons import ReasonCode, ledger_codes
+from tests.conftest import T0
+from tests.test_dedup import SAME, _dedup, _req, _seen
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -20,3 +28,162 @@ def test_the_pairs_cover_both_sides_and_carry_no_phone_number():
     assert min(labels.values()) >= 40
     said = " ".join(c["vars"][k] for c in CASES for k in ("text_a", "text_b"))
     assert not re.search(r"\d{6,}", said)
+
+
+def _pair(first, second, *, addresses=(None, None), contacts=("pii://contact/1", "pii://contact/2"), **kw):
+    """Quyết định cho tin thứ hai, 25 phút sau tin thứ nhất, cùng xã."""
+    d = _dedup()
+    inc = _seen(d, "a", first, contact=contacts[0])
+    d.remember(inc.incident_id, "", addresses[0])
+    later = T0 + timedelta(minutes=25)
+    return d.decide(_req("b", contact=contacts[1], at=later, **kw), second, [inc], addresses[1])
+
+
+def _flag(decision):
+    assert decision.kind == MatchKind.CO, decision
+    [flag] = decision.candidates
+    return flag
+
+
+HOUSES = [
+    (
+        "Nhà số 6 thôn Phú Hữu xã Hòa Thịnh nước lên tới ngực, 2 người trên gác",
+        "nhà số 14 thôn Phú Hữu xã Hòa Thịnh nước lên tới ngực rồi, 2 người trên gác",
+    ),
+    (
+        "Hẻm 12/3 Lê Lợi nước sâu hơn mét, nhà có bé nhỏ, xin xuồng",
+        "Hẻm 12/7 Lê Lợi nước sâu hơn mét, nhà có bé nhỏ, xin xuồng gấp",
+    ),
+    (
+        "14 đường Bà Triệu ngập hơn mét, 2 vợ chồng già hết nước uống",
+        "14 đường Trần Phú ngập hơn mét, 2 vợ chồng già hết nước uống",
+    ),
+]
+
+
+@pytest.mark.parametrize(("first", "second"), HOUSES)
+@pytest.mark.parametrize("swap", [False, True])
+def test_two_house_numbers_are_flagged_with_the_reason_never_merged(first, second, swap):
+    flag = _flag(_pair(second, first) if swap else _pair(first, second))
+    assert flag.kind == FlagKind.KHAC_NGUOI
+    why = flag.reasons[-1]
+    assert why.startswith(("khác số nhà (", "khác tên đường"))
+    assert set(ledger_codes([why])) <= {"khac_so_nha", "khac_duong"}
+
+
+def test_house_number_in_the_address_box_keeps_two_houses_apart():
+    said = "Nước lên tới cửa sổ, cả nhà đứng trên bàn, xin xuồng vô đón"
+    flag = _flag(
+        _pair(said, said, addresses=("Số 9, thôn Mỹ Xuân, Hòa Thịnh", "31, thôn Mỹ Xuân, Hòa Thịnh"))
+    )
+    assert "khác số nhà" in flag.reasons[-1]
+
+
+def test_the_same_house_number_brings_two_reports_together_and_says_so():
+    decision = _pair(
+        "Số nhà 14 đường Nguyễn Trãi, nước ngập tới cổ, trong nhà 4 người",
+        "Nhà 14 Nguyễn Trãi ngập sâu lắm, 4 người còn kẹt, em ở xa gọi không được",
+        people=4,
+    )
+    assert decision.kind == MatchKind.GOP
+    assert any("số nhà 14" in r for r in decision.target.reasons)
+    assert "cung_so_nha" in ledger_codes(decision.target.reasons)
+
+
+def test_the_same_number_without_a_common_place_is_no_evidence():
+    """Xã nào cũng có nhà số 6: chưa rõ xã, không chung thôn hay đường thì trùng số nhà không cộng điểm."""
+    decision = _pair("Nhà số 6 nước ngập bếp", "nhà số 6 có người bệnh nằm trên giường", commune=None)
+    assert "cung_so_nha" not in ledger_codes(r for f in decision.candidates for r in f.reasons)
+    assert decision.kind != MatchKind.GOP
+
+
+def test_two_names_at_one_house_number_are_one_household():
+    decision = _pair(
+        "Nhà anh Sơn số 8 thôn Mỹ Lâm, nước ngập bàn học, hai cháu nhỏ",
+        "Nhà chị Hiền số 8 thôn Mỹ Lâm, hai cháu nhỏ, nước ngập hết bàn học",
+    )
+    assert decision.kind == MatchKind.GOP
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Nhà ông Tư thôn Phú Hữu, nước tới mái, 2 người", "Nhà ông Ba thôn Phú Hữu, nước tới mái, 2 người"),
+        ("Nhà anh Minh thôn Phú Hữu, nước vô tới bàn", "Nhà anh Thành thôn Phú Hữu, nước vô tới bàn"),
+        ("nhà ông tư thôn cảnh tịnh nước ngập lút cửa", "nhà ông hai thôn cảnh tịnh nước ngập lút cửa"),
+        ("nha chu sau thon phuoc thanh nuoc chay xiet", "nha chu bay thon phuoc thanh nuoc chay xiet"),
+        ("NHA BA TAM THON MY LAM NUOC NGAP TOI MAI", "NHA BA MUOI THON MY LAM NUOC NGAP TOI MAI"),
+    ],
+)
+def test_two_named_neighbours_are_flagged_without_their_names(first, second):
+    flag = _flag(_pair(first, second, people=2))
+    assert flag.kind == FlagKind.KHAC_NGUOI
+    assert "khac_nguoi_duoc_neu" in ledger_codes(flag.reasons)
+    said = " ".join(flag.reasons).lower()
+    assert not re.search(r"\b(?:ong|ông|anh|chu|ba|bà) (?:tu|ba|tư|hai|minh|thanh|sau|bay|tam|muoi)\b", said)
+
+
+# --- Luật R3: cùng một số. Tình nguyện viên báo nhà số 6 rồi nhà số 14
+
+
+def test_a_volunteer_reporting_two_house_numbers_gets_two_incidents():
+    for first, second in HOUSES:
+        flag = _flag(_pair(first, second, contacts=(SAME, SAME)))
+        assert flag.kind == FlagKind.CUNG_SO_KHAC_HO
+        assert flag.reasons[-1].codes[0] in {ReasonCode.KHAC_SO_NHA, ReasonCode.KHAC_DUONG}
+
+
+def test_a_new_house_number_after_a_named_household_is_flagged():
+    """Hộ đã báo có tên người, tin sau kể chuyện ở một số nhà: không có gì chung, nên không chìm vào sự vụ đầu."""
+    flag = _flag(
+        _pair(
+            "Nhà ông Tư bị ngập, 2 người",
+            "Nhà số 14 đường Lê Lợi, 5 người kẹt trên gác",
+            contacts=(SAME, SAME),
+            people=5,
+        )
+    )
+    assert "thieu_bang_chung" in ledger_codes(flag.reasons)
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        (
+            "Cứu với, 3 người kẹt trên mái",
+            "nhà em số 14 đường Nguyễn Huệ, nước vẫn lên",
+        ),  # tin đầu chưa nêu hộ
+        ("Nhà số 14 đường Nguyễn Huệ, 3 người kẹt", "nhà số 14 nước lên tới cổ rồi"),
+        ("Nhà số 14 đường Nguyễn Huệ, 3 người kẹt", "nước lên tới cổ rồi, chưa ai tới"),
+        ("Nhà số 14 thôn Phú Hữu, 3 người kẹt", "Em ghi nhầm, nhà số 16 thôn Phú Hữu mới đúng"),
+    ],
+)
+def test_updates_about_the_same_house_from_one_phone_still_merge(first, second):
+    assert _pair(first, second, contacts=(SAME, SAME)).kind == MatchKind.GOP
+
+
+def test_a_house_number_alone_completes_the_household_already_reported():
+    d = _dedup()
+    inc = _seen(d, "a", "Nhà bà H. bị ngập", contact=SAME)
+    req = _req("b", contact=SAME, at=T0 + timedelta(minutes=5)).model_copy(update={"hazards": []})
+    assert d.decide(req, "số nhà 14 nha anh", [inc]).kind == MatchKind.GOP
+
+
+# --- Trên bàn trực: hai số điện thoại, hai hộ, hai sự vụ
+
+
+@pytest.mark.parametrize("phones", [("0900000411", "0900000412"), ("0900000411", "0900000411")])
+def test_the_desk_keeps_two_houses_and_the_ledger_says_why_without_the_number(center, phones):
+    ids = [
+        center.ingest(text, Channel.WEB, T0 + timedelta(minutes=20 * i), phone=phone).incident_id
+        for i, (text, phone) in enumerate(zip(HOUSES[0], phones, strict=True))
+    ]
+    assert len(set(ids)) == 2
+    [flag] = center.incident(ids[1]).possible_duplicates
+    assert flag.incident_id == ids[0]
+    assert "khác số nhà" in flag.reasons[-1]
+    [entry] = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
+    assert "khac_so_nha" in entry.payload["reasons"]
+    assert "14" not in str(entry.payload["reasons"])
+    assert not [e for e in center.ledger if e.action == "MERGE"]
+    assert center.incident(ids[0]).location.resolution != LocationResolution.KHONG_RO

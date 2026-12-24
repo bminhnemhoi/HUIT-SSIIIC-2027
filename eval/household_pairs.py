@@ -2,7 +2,7 @@
 
     uv run --project backend python eval/household_pairs.py [--same-phone] [--reverse] [--list]
 
-Mỗi cặp ở ``cases/cap-ho.yaml`` chạy trong một trung tâm mới, bằng quy tắc, không gọi mô hình: tin A, 25 phút sau là tin B. Ba kết
+Mỗi cặp ở ``cases/cap-ho.yaml`` chạy trên một bàn trực trống, bằng quy tắc, không gọi mô hình: tin A, 25 phút sau là tin B. Ba kết
 quả: ``gop`` (một sự vụ), ``co`` (hai sự vụ, có cờ "có thể trùng"), ``rieng`` (hai sự vụ, không cờ). Gộp nhầm hai hộ là lỗi nặng
 nhất: một hộ biến khỏi hàng đợi. ``--same-phone`` cho hai tin cùng một số (tình nguyện viên báo hộ, luật R3), ``--reverse`` cho
 tin B đến trước. Tập phát triển, nhãn đề xuất do AI, chưa rà: số in ra chỉ để so trước và sau khi sửa luật.
@@ -36,14 +36,18 @@ PHONES = ("0900000401", "0900000402")
 T0 = datetime(2025, 11, 19, 13, 0, tzinfo=UTC)
 
 
-def outcome(
-    case: dict[str, Any], *, same_phone: bool = False, reverse: bool = False
-) -> tuple[str, list[str]]:
-    """Kết quả của một cặp và các câu lý do (của lần gộp hoặc của cờ)."""
+def make_center() -> CommandCenter:
     settings = get_settings().model_copy(
         update={**EPHEMERAL_STATE, "llm_provider": LlmProvider.NONE, "mode": OperatingMode.OFFLINE}
     )
-    center = CommandCenter(settings, use_configured_client=False)
+    return CommandCenter(settings, use_configured_client=False)
+
+
+def outcome(
+    center: CommandCenter, case: dict[str, Any], *, same_phone: bool = False, reverse: bool = False
+) -> tuple[str, list[str]]:
+    """Kết quả của một cặp và các câu lý do (của lần gộp hoặc của cờ)."""
+    center.store.incidents.clear()  # cặp trước không còn trên bàn; dựng lại cả trung tâm mỗi cặp thì chậm hơn nhiều
     found = []
     for i, side in enumerate("ba" if reverse else "ab"):
         pin = case.get(f"pin_{side}")
@@ -80,9 +84,10 @@ def main(argv: list[str] | None = None) -> int:
     table: Counter[tuple[str, str]] = Counter()
     kinds: Counter[tuple[str, str, str]] = Counter()
     lines = []
+    center = make_center()
     for case in cases:
         gold, kind = case["vars"]["same_household"], case["description"].split()[2]
-        got, why = outcome(case["vars"], same_phone=args.same_phone, reverse=args.reverse)
+        got, why = outcome(center, case["vars"], same_phone=args.same_phone, reverse=args.reverse)
         table[gold, got] += 1
         kinds[gold, kind, got] += 1
         lines.append(f"{case['description']} -> {got}: {'; '.join(why)}")
