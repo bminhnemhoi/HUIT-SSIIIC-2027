@@ -339,7 +339,7 @@ class _Scorer:
                     "messages_outside_scenario": len(c.messages) - len(self._refs(c.messages)),
                     "label_level": self.gold[c.incident_id],
                     "final_level": c.level,
-                    "final_state": c.state,
+                    "final_state": c.last_state,
                     "owner": None
                     if owner is None
                     else {

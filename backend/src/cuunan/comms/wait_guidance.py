@@ -2,7 +2,8 @@
 
 Vai A chốt ngày 24/12/2026: chỉ gửi khi có luật ngập hay mắc kẹt. Sạt lở thì lời khuyên này đưa người ta lên sườn đang
 trượt, cấp cứu thì không giúp gì. Có ngập mà kèm bất kỳ dấu hiệu sạt lở nào cũng không gửi. Ngập kèm cấp cứu vẫn gửi: nước
-là mối nguy đang tới.
+là mối nguy đang tới. Tin chỉ nói thẳng có người nguy hiểm tính mạng (``R_TINH_MANG_NOI_THANG``) thì chưa biết là nước, đất
+hay bệnh, nên một mình luật đó cũng không gửi.
 """
 
 from __future__ import annotations

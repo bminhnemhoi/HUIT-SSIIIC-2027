@@ -72,7 +72,7 @@ class Case:
     incident_id: str
     messages: list[str] = field(default_factory=list)
     level: str | None = None  # mức ở cuối nhật ký
-    state: str | None = None  # trạng thái ở cuối nhật ký
+    last_state: str | None = None  # trạng thái ở cuối nhật ký
     owner: Ownership | None = None
     level_at_owner: str | None = None  # mức ngay sau thao tác nhận trách nhiệm
     first: Row | None = None  # ``MSG:RECEIVED`` dùng làm mốc đầu; ``None`` khi sự vụ không xuất phát từ tin
@@ -204,7 +204,7 @@ def read_cases(rows: Sequence[Row]) -> LedgerCases:
             if level is not None:
                 c.level = str(p[level])
             if r.action.startswith("STATE:"):
-                c.state = r.action.partition("->")[2]
+                c.last_state = r.action.partition("->")[2]
             if c.owner is None and (kind := ownership_kind(r)) is not None:
                 c.owner, c.level_at_owner = Ownership(kind, r), c.level
                 c.first = min((received[m] for m in c.messages), key=lambda x: (x.at, x.seq), default=None)
