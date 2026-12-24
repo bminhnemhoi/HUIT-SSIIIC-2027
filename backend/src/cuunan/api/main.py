@@ -32,6 +32,7 @@ from cuunan.api.routes_hazards import router as hazards_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.routes_needs_review import router as needs_review_router
+from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
 from cuunan.api.schemas import (
     CallbackIn,
@@ -265,6 +266,7 @@ app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số 
 app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(voice_router)  # F20: nghe lại và xóa tin thoại
 app.include_router(communes_router)  # F12 T041
+app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
 app.include_router(checkins_router)  # F32
 app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
