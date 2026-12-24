@@ -19,7 +19,7 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
 {
   "plan_id": "plan-0a1b2c3d4e",
   "solver": "vroom",
-  "solver_version": "pyvroom-x.y.z",
+  "solver_version": "pyvroom-x.y.z+gio-toi-1",
   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
   "assignments": [
     {"incident_id": "inc-1111111111", "team_id": "doi-ca-no-1", "mode": "ca_no", "eta_minutes": 18.0,

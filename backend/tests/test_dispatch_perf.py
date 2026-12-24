@@ -1,11 +1,10 @@
 """F14 T043 (SC-002): thời gian lập phương án cho 200 sự vụ và 50 đội, dữ liệu tổng hợp sinh bằng hạt cố định.
 
 Đo riêng bộ giải (``plan_dispatch``), rồi cả lệnh "Đề xuất phương án" của dịch vụ (đọc kho, giải, viết lời diễn giải, ghi
-nhật ký, phát sự kiện). Có P1 chờ người xem lại thì dịch vụ giải hai lần, nên đo riêng ca đó. Cả hai dùng bảng kỹ năng đã
+nhật ký, phát sự kiện). Có P1 chờ người xem lại thì dịch vụ giải thêm một lần cho các P1, nên đo riêng ca đó. Cả hai dùng bảng kỹ năng đã
 duyệt, như bàn trực.
 
-Ở 200 sự vụ, 50 đội, một lần giải mất hơn 10 giây trên máy phát triển (SC-002 chưa đạt), nên bộ kiểm thử mặc định chỉ chạy
-một cảnh 60 sự vụ, 15 đội với lưới an toàn ``LIMIT_S``. Đo đúng cỡ của SC-002 bằng
+Bộ kiểm thử mặc định chỉ chạy một cảnh 60 sự vụ, 15 đội với lưới an toàn ``LIMIT_S``, để không kéo dài lượt chạy chung. Đo đúng cỡ của SC-002 bằng
 ``CUUNAN_PERF_RUNS=<số cảnh> pytest -s tests/test_dispatch_perf.py``; số đo, máy đo và cách giảm thời gian ghi ở
 ``specs/014-dispatch-proposal/plan.md``, mục "Số đo thời gian giải".
 """

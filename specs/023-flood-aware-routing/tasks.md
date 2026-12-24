@@ -178,7 +178,7 @@ nhật ký không chứa tọa độ.
 - [ ] T039 [GĐ1] [Vai D] [~0.5h] Ghi chú vào ADR-0004: tuyến tránh ngập tính sẵn dời từ GĐ0 sang GĐ1; kết quả spike exclude_polygons; ca nô theo đường chim bay — docs/adr/0004-vroom-cho-mvp-valhalla-ortools-sau.md — DoD: Vai A duyệt
 - [ ] T040 [GĐ1] [Vai A] [~0.5h] Khai báo dùng AI cho phần mã GĐ1 của F23 và nguồn ngoài sản phẩm (dịch vụ Valhalla MIT, dữ liệu OSM ODbL) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho mã định tuyến, dịch vụ và dữ liệu đường kèm giấy phép
 - [ ] T041 [GĐ1] [Vai E] [~1h] Chạy kiểm chứng quickstart phần B ở chế độ OFFLINE và cập nhật mục Hiện trạng của spec — specs/023-flood-aware-routing/quickstart.md — DoD: các bước B cho kết quả mong đợi; Hiện trạng ghi kiểm thử đã xanh và số đo có [Đã đo: …] — Cập nhật 24/12 (Claude, Minh chưa rà): đã chạy B2, B3 (bỏ qua vì vắng dịch vụ) và B6 trên máy phát triển, cập nhật Hiện trạng; còn B1, B4, B5 trên laptop demo với dịch vụ thật và rút mạng — bằng chứng: specs/023-flood-aware-routing/quickstart.md
-- [ ] T044 [GĐ1] [Vai B] [~2h] Bộ giải trả cùng một phương án khi có hai phương án cùng tổng chi phí (thêm ngày 24/12, thấy khi chạy T035; chung với F14 FR-002) — backend/src/cuunan/dispatch/solver.py — DoD: giải 40 lần kịch bản R14, R22, R25, R28, R34 của eval/routing/kich-ban-duong-ngap.yaml ra cùng đội; kiểm thử đỏ trước khi sửa
+- [x] T044 [GĐ1] [Vai B] [~2h] Bộ giải trả cùng một phương án khi có hai phương án cùng tổng chi phí (thêm ngày 24/12, thấy khi chạy T035; chung với F14 FR-002) — backend/src/cuunan/dispatch/solver.py — DoD: giải 40 lần kịch bản R14, R22, R25, R28, R34 của eval/routing/kich-ban-duong-ngap.yaml ra cùng đội; kiểm thử đỏ trước khi sửa — Cập nhật 24/12 (Claude, Minh chưa rà): giải 40 lần mỗi kịch bản ra đúng một phương án; cùng phép thử trên bộ giải cũ (b6561bab) ra hai phương án ở R14 và R22 — bằng chứng: `backend/tests/test_dispatch_arrival.py::test_scenarios_that_used_to_flip_give_one_plan`
 
 ---
 
@@ -272,7 +272,7 @@ tuyến giả lập và dùng tuyến tính sẵn có nhãn `cached` cho kịch 
 | AC-F23-06 | `backend/tests/test_flood_routing.py::test_incident_inside_polygon_stops_at_edge` | T008, T011, T017 |
 | AC-F23-07 | `backend/tests/test_flood_routing.py::test_unreachable_p1_stays_p1_with_reason` | T011, T017 |
 | AC-F23-08 | `backend/tests/test_flood_routing.py::test_field_input_location_routed_at_hamlet_resolution` | T012, T015 |
-| AC-F23-09 | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm` | T012, T015, T044 |
+| AC-F23-09 | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm`; `backend/tests/test_dispatch_arrival.py::test_scenarios_that_used_to_flip_give_one_plan` | T012, T015, T044 |
 | AC-F23-10 | `backend/tests/test_flood_routing.py::test_road_closure_changes_road_eta_not_boat` | T019, T020 |
 | AC-F23-11 | `backend/tests/test_closures_api.py::test_drawn_closure_new_version_one_ledger_entry`; `backend/tests/test_closures_api.py::test_pending_plan_flagged_not_recomputed`; `backend/tests/test_closures_api.py::test_drawn_closures_survive_restart`; `web/e2e/routes.spec.ts` | T021, T023, T024, T027, T028, T042, T043 |
 | AC-F23-12 | `backend/tests/test_routes_api.py::test_ledger_has_route_ref_not_coordinates`; `backend/tests/test_routes_api.py::test_no_route_reaches_team_before_approval`; `web/e2e/routes.spec.ts` | T022, T023, T025, T026 |
