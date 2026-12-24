@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from cuunan.domain.enums import Hazard, Vulnerable
+from cuunan.domain.enums import Channel, Hazard, Vulnerable, WaterTrend
 from cuunan.extraction.rules import analyse
 
 MAC_KET, CAP_CUU, SAT_LO = Hazard.MAC_KET, Hazard.CAP_CUU_Y_TE, Hazard.SAT_LO
@@ -419,3 +419,64 @@ def test_collapse_with_someone_inside_is_life_danger_without_a_count(text):
 )
 def test_collapse_with_nobody_inside(text):
     assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+# ---- nước rút rồi lên lại: đọc thành "đang rút" thì mất luật tính mạng (24/12/2026)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước rút rồi giờ lại lên nhanh",
+        "nuoc rut roi gio lai len nhanh",
+        "Chiều nước rút giờ nước lên lại, cả nhà kẹt trên mái",
+        "Hồi trưa nước xuống, tối nay nước lên tiếp",
+        "Nước giảm được chút rồi dâng cao trở lại",
+        "Nước đứng được một lúc giờ lên nữa",
+    ],
+)
+def test_water_that_rises_again_is_rising(text):
+    assert analyse(text).water_trend == WaterTrend.DANG_LEN
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước đang rút dần rồi",
+        "Nước rút bớt rồi, đừng đăng lại nữa",
+        "Nước rút rồi, em lên nhà trên dọn dẹp",
+        "Nước rút rồi, nếu tối nay lên lại thì em báo",
+        "Nước rút rồi, sợ đêm nay nước lên lại",
+        "Nước xuống rồi, đăng lên cho mọi người biết",
+    ],
+)
+def test_water_that_is_going_down_is_still_going_down(text):
+    assert analyse(text).water_trend == WaterTrend.DANG_RUT
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Cả nhà 4 người kẹt trên mái, đang chờ nước rút",
+        "Kẹt trên mái, không biết bao giờ nước rút",
+        "Kẹt trên gác, chừng nào nước rút vậy",
+        "Kẹt trên mái, đợi nước xuống mà chưa thấy",
+        "Kẹt trên mái, chờ nước rút rồi mới xuống được",
+        "ket tren mai cho nuoc rut ma khong rut",
+        "Kẹt trên mái, nước rút chưa mọi người",
+        "Kẹt trên mái, nước không rút",
+    ],
+)
+def test_waiting_for_the_water_to_go_down_is_not_going_down(text):
+    assert analyse(text).water_trend != WaterTrend.DANG_RUT
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Chiều nước rút giờ nước lên lại, cả nhà kẹt trên mái, xã Hòa Thịnh",
+        "Cả nhà 4 người kẹt trên mái, đang chờ nước rút, xã Hòa Thịnh",
+    ],
+)
+def test_people_on_the_roof_while_the_water_is_not_falling_are_p1(center, text):
+    assert center.ingest(text, Channel.SMS, phone="0900000351").priority == "P1"

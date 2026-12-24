@@ -466,3 +466,11 @@
   vars:
     text: "Sạt núi chôn 3 nhà rồi, xã Hòa Thịnh"
     expect_priority: P1
+- description: "95 đang chờ nước rút: nước chưa rút"
+  vars:
+    text: "Cả nhà 4 người kẹt trên mái, đang chờ nước rút, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "96 nước rút rồi lên lại"
+  vars:
+    text: "Chiều nước rút giờ nước lên lại, cả nhà kẹt trên mái, xã Hòa Thịnh"
+    expect_priority: P1

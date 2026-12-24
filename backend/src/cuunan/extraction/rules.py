@@ -692,6 +692,20 @@ _CANNOT_SELF_EVACUATE = {
     Vulnerable.BENH_NEN,
 }
 _RISING = WATER_TREND[-1][1]
+# Người đang mong nước rút thì nước chưa rút: "chờ nước rút", "bao giờ nước rút", "nước rút chưa". Đọc thành "đang rút" là
+# người trên mái mất luật tính mạng.
+_AWAITING_FALL = _rx(
+    r"\b(cho|doi|mong|cau|hong|khi nao|luc nao|bao gio|chung nao|den khi|toi khi|neu|coi)( cho)? nuoc( \w+)? (rut|xuong|giam)\b",
+    r"\bnuoc( co)? (rut|xuong|giam) (khong|chua)\b",
+)
+_RISES_AGAIN = _rx(
+    r"\bnuoc( \w+){0,3} (len|dang) (lai|nhanh|tiep|them|nua|cao|hoai|tro lai)\b",
+    r"\b(gio|nay|lai|roi|bat dau|tiep tuc)( \w+)? len (lai|nhanh|tiep|them|nua|cao|hoai|tro lai)\b",
+    r"\bdang (cao|nhanh)\b",
+)
+_MAY_RISE = re.compile(
+    r"\b(neu|lo|phong khi|de phong|so|co the|du bao|nghe noi)( \w+){0,5} (len|dang)( lai)?\b"
+)
 # "nếu nước lên tiếp thì...", "phòng khi nước dâng": giả định, không phải nước đang lên
 _IF_RISING = re.compile(r"\b(neu|lo|phong khi|de phong|so)( \w+){0,2} (len|dang)\b")
 
@@ -817,6 +831,18 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     return hazards, vulnerable
 
 
+def _water_trend(t: str) -> WaterTrend:
+    """Nước đang lên, đứng hay rút theo lời tin; câu sau cùng thắng khi nước rút rồi lên lại."""
+    t = _AWAITING_FALL.sub(" ", t)
+    for trend, rx in WATER_TREND:
+        if (said := rx.search(t)) is None:
+            continue
+        if trend != WaterTrend.DANG_LEN and _RISES_AGAIN.search(_MAY_RISE.sub(" ", t[said.end() :])):
+            return WaterTrend.DANG_LEN
+        return trend
+    return WaterTrend.KHONG_RO
+
+
 def _life_danger(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> bool:
     """Dấu hiệu mà luật tính mạng đọc: kẹt, cấp cứu, sập/sạt lở, hoặc người khó tự sơ tán ở trong nước."""
     if any(h in hazards for h in _LIFE_HAZARDS):
@@ -899,10 +925,7 @@ def analyse(text: str) -> RuleFindings:
     if counts:
         f.people_count = max(counts)
 
-    for trend, rx in WATER_TREND:
-        if rx.search(t):
-            f.water_trend = trend
-            break
+    f.water_trend = _water_trend(t)
     # câu hỏi của tổng đài viên "có ai cần cấp cứu không" không phải lời kêu cứu
     t_help = _ASKED.sub(" ", normalize_for_match(_NOT_CUU.sub(" ", orig)))
     f.asks_for_help = bool(_CALL_RESCUE.search(t_help) or _HELP.search(_NOT_HELP.sub(" ", t_help)))
