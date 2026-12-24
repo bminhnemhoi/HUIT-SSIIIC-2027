@@ -133,6 +133,15 @@ def test_feature_example_sentence():
     assert "ba ngoai 80 tuoi" in t
     assert "nuoc len toi mai" in t
 
+    from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
+    from cuunan.extraction.rules import analyse
+
+    read = analyse("nha co 4 nguoi, ba ngoai 80t, nuoc len toi mai")
+    assert read.people_count == 4
+    assert Vulnerable.NGUOI_GIA in read.vulnerable
+    assert {Hazard.NUOC_DANG, Hazard.MAC_KET} <= set(read.hazards)
+    assert read.water_trend == WaterTrend.DANG_LEN
+
 
 @pytest.mark.parametrize(
     ("raw", "want"),

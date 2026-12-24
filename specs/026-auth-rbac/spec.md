@@ -376,11 +376,11 @@ Tính năng không dùng LLM.
 |---|---|---|---|
 | AC-F26-01 | Đạt | `backend/tests/test_api.py::test_actions_need_identity_and_role` (cán bộ trực bị 403, chỉ huy được 200); `backend/tests/policy/test_pol_004_dispatch_approval.py` | — |
 | AC-F26-02 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`; cả sổ hộ và vòng điểm danh, data-model mục 8): `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`, `backend/tests/test_auth_scope.py::test_every_incident_route_refuses_another_commune_first`; báo cáo, CAP và hộp thư đi (24/12): `backend/tests/test_auth_scope_reports.py` | — |
-| AC-F26-03 | Một phần | `backend/tests/test_api.py::test_actions_need_identity_and_role` (người đề xuất ghi dưới dạng mã người và vai trò) | T005: quét mọi bản ghi do thao tác người |
-| AC-F26-04 | Chưa | `backend/src/cuunan/service/center.py:117,734` (chỉ hai thao tác kiểm vai trò: duyệt điều động và cập nhật đội) | T001 khóa các ô đang đúng (GĐ0); T002, T003, T004 cho mọi ô (GĐ1) |
-| AC-F26-05 | Một phần | `backend/src/cuunan/api/main.py:75-80` (lỗi quyền trả 403 kèm thông điệp); `backend/src/cuunan/service/center.py:735` | T002, T003 (GĐ1) |
-| AC-F26-06 | Chưa | — | T005 |
-| AC-F26-07 | Chưa | — | T005 |
+| AC-F26-03 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_ledger_actors.py::test_human_actions_never_logged_as_system` | — |
+| AC-F26-04 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_rbac_matrix.py::test_every_cell`, `backend/tests/test_rbac_matrix_gd0.py::test_enforced_cells_gd0`, `backend/tests/test_rbac_matrix.py::test_team_update_refusal_is_logged_like_the_desk_actions` | — |
+| AC-F26-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_rbac_matrix.py::test_denial_message_names_roles` | — |
+| AC-F26-06 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_ledger_actors.py::test_automatic_steps_not_human` | — |
+| AC-F26-07 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_ledger_actors.py::test_s1_scan_no_human_action_as_system` | — |
 | AC-F26-08 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`; giao diện gửi cookie phiên ở mọi yêu cầu và luồng sự kiện là T024, F12-T059): `backend/tests/test_auth_read_guard.py::test_every_read_needs_a_session_in_login_mode`, `backend/tests/test_auth_read_guard.py::test_the_event_stream_needs_a_session_in_login_mode`, `backend/tests/test_rbac_routes.py::test_every_route_is_public_or_guarded` | — |
 | AC-F26-09 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_rbac_public.py::test_ticket_lookup_has_no_personal_data`, `backend/tests/test_rbac_public.py::test_public_routes_listed`, `backend/tests/test_auth_read_guard.py::test_citizen_routes_work_without_a_session_in_login_mode` | — |
 | AC-F26-10 | Một phần | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged`, `backend/tests/test_api.py::test_replay_controls_check_a_given_identity_and_are_logged`; chưa chặn lời gọi không kèm danh tính: `backend/tests/test_api.py::test_replay_controls_without_identity_still_work_and_are_logged_as_unknown` | F04-T039, F04-T046 (GĐ1); T006 khẳng định điểm vào có kiểm quyền |
