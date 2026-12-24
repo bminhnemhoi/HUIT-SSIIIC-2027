@@ -58,6 +58,14 @@ _NOT_YET = re.compile(
     r"\bsắp\s+(?:đổ|ngã|sập|rơi|rớt|lật)\b|\b(?:kẻo|sợ|lỡ)(?!\s+(?:quá|lắm|hãi))(?:\s+\w+){1,6}"
 )
 
+# "Coi chừng tường sập đè lên người", "cây suýt ngã trúng em": bỏ tới hết vế. Vế nói chuyện đã xảy ra ("rồi", "đang",
+# "cứu") thì giữ; vế sau dấu phẩy luôn được đọc ("cẩn thận nha, tường đè lên ba em").
+_WARNING = re.compile(
+    r"\b(?:coi chừng|cẩn thận|đề phòng|phòng khi|cảnh báo|tránh xa|suýt|nguy cơ|coi chung|can than|de phong|phong khi|canh bao|tranh xa|suyt"
+    r"|nguy co)\b(?![^.,;!?\n]*\b(?:rồi|đang|cứu|kẹt|roi|dang|cuu|ket)\b)[^.,;!?\n]*"
+    r"|\blo(?: \w+){1,7} thi (?:goi|bao|nho|keu)\b"
+)
+
 # Gõ không dấu: "ba căn nhà", "con đường", "bờ sông", "mé sông", "bể nước", "ống cống", "chậu hoa" cũng bắt đầu như người
 _NOT_A_PERSON = (
     r"(?!(con (duong|muong|kenh|song|hem|de|lo|pho|lach|rach|dap|doc|ho|ngo|suoi|nuoc|lu)|ba (can|cay|cai|chiec|nha|ho|xe|phong|cot|tru|gian"
@@ -70,7 +78,7 @@ _GROUP = (
     r"|dua (nho|be)|con nho|hoc sinh|chu (tu|ba|hai|nam|sau|bay|tam|chin|ut|em|toi|tui)|bac (tu|ba|hai|nam|sau|bay|tam|chin|ut|em|toi|tui)"
     r"|cu (ong|ba|gia)|(co|thay) giao|dan quan|ca nha|me con|vo chong"
 )
-_WHO = rf"({NOT_SUBJECT}{_OWNED}\b{_NOT_A_PERSON}{PERSON}{PERSON_MODS}|\b({_GROUP}))"
+_WHO = rf"({NOT_SUBJECT}{_OWNED}\b{_NOT_A_PERSON}{PERSON}{PERSON_MODS}|(?<!cua )(?<!nha )\b({_GROUP}))"
 
 # ---- lật ghe
 _BOAT = r"(ghe|xuong|thuyen( thung)?|do( ngang| may)?|ca ?no|thung( chai)?|vo lai|be (chuoi|tre|mang|go|luoi)|pha|tau|sa lan)"
@@ -92,9 +100,9 @@ _AROUND_THE_BOAT = re.compile(
 _NOT_A_BOAT = re.compile(r"\b(?:xuống|đỡ|đồ|đổ|độ|đó|bé|bể|ghé|ghế|ốm|năm|nằm|đủ|dù|dữ)\b")
 # Tập lật thuyền, đua thuyền: không ai gặp nạn
 AT_PLAY = re.compile(r"\b(tap|hoc|hoi thi|cuoc thi|tro choi)( \w+){0,2} (lat|boi|cheo|dua)\b|\b(ho|be) boi\b")
-# Ghe úp trên bờ để phơi, để trét; ghe "lật hư" là chuyện mất ghe: không có người dưới nước
+# Ghe úp trên bờ để phơi, để trét: không có người dưới nước
 _LAID_UP = re.compile(
-    r"\b(up|lat)( \w+){0,3} ((tren|trong|ngoai) (bo|bai|cat|san|kho|nha)|de (phoi|tret|son|sua|va))\b|\blat (up )?hu\b"
+    r"\b(up|lat)( \w+){0,3} ((tren|trong|ngoai) (bo|bai|cat|san|kho|nha)|de (phoi|tret|son|sua|va))\b"
 )
 _NOBODY_ABOARD = re.compile(r"\b(khong|chua)( co)? (ai|nguoi)( nao)? (tren|o tren|trong)\b")
 
@@ -131,7 +139,7 @@ _HELD_UNDER = re.compile(
     rf" (duoi|giua|trong)( (ben|phia|duoi|giua|trong|mot|hai|2|cac|may|cai|chiec|dong|khe)){{0,2}} {_HEAVY}\b"
 )
 _LYING_UNDER = re.compile(
-    rf"(\b{_BODY}|{_WHO})( {_NOT_A_HOUSE}\w+){{0,3}} nam( \w+)? (duoi|ben duoi)( (mot|may|cai|cac))?"
+    rf"(\b{_BODY}|{_WHO})( (?!(ngu|nghi|tranh|nup|tron|choi)\b){_NOT_A_HOUSE}\w+){{0,3}} nam( \w+)? (duoi|ben duoi)( (mot|may|cai|cac))?"
     r" (gach|be tong|buc tuong|tuong|cot|dam|xa nha|vach|do nat|dong (gach|do|da|go|do nat)|(tam|8) (dan|be tong|ton|van))\b"
 )
 # "không sao" thì thôi; "không sao kéo ra được" là đang kẹt
@@ -139,14 +147,7 @@ _UNHURT = re.compile(
     r"^( \w+){0,8} (khong sao(?! (keo|loi|nhac|khieng|dich|ra|thoat|go))|khong (bi )?(gi|he) (ca|het|han|dau)|khong ai bi|chi (bi )?(tray|xuoc|bam)"
     r"|tray (nhe|xuoc|so)|may (qua|ma|la) (khong|chi|thoat))\b"
 )
-_WARNING = re.compile(
-    r"\b(coi chung|can than|de phong|canh bao)(?!( \w+){0,14} (roi|dang|cuu|ket|gap)\b)( \w+){0,7}"
-    r"|\blo( \w+){1,7} thi (goi|bao|nho|keu)\b"
-)
-_ONLY_A_FEAR = re.compile(
-    r"\b(coi chung|can than|de phong|phong khi|co the|nguy co|suyt|tranh xa|xem chung|canh bao)( \w+){0,6}$"
-    r"|\b(khong|chua|chang)( co)?( ai| nguoi( nao)?)?( bi)?$"
-)
+_DENIED = re.compile(r"\b(khong|chua|chang)( co)?( ai| nguoi( nao)?)?( bi)?$")
 
 # ---- nước đưa đi
 _FLOW = r"(nuoc|lu|dong|dong nuoc|dong lu|con nuoc|song)"
@@ -180,7 +181,9 @@ _DRIFTING = re.compile(
     rf"|{_WHO}{_BETWEEN}{{0,7}} (troi|dap denh|lenh denh|bong benh)( \w+)? theo dong\b(?! (ho|nguoi|xe|tien|su|chu|thoi))"
     rf"|{_WHO}( \w+){{0,3}} boi khong (lai|noi) (dong|nuoc|nua|song)\b"
 )
-_CATTLE = re.compile(r"\b(con |trau |dan )(bo|cho|meo|heo|lon|ga|vit|trau|de|ca|ngua)\b")
+# "Đàn vịt mấy trăm con bị nước cuốn": "con" ở đây đếm con vật
+FLOCK = re.compile(r"\b(dan|bay) (heo|lon|ga|vit|trau|bo|de|cho|ngan|ngong)( \w+){0,4} con\b")
+_CATTLE = re.compile(r"\b(con |trau |dan |bay )(bo|cho|meo|heo|lon|ga|vit|trau|de|ca|ngua)\b")
 
 _TOOK_IT = re.compile(rf" {_PUSH} (mat |luon |ca )?no\b")
 _A_PERSON = re.compile(_WHO)
@@ -196,9 +199,9 @@ _AHEAD_WORD = re.compile(
 )
 
 
-def without_warnings(t: str) -> str:
-    """Bỏ lời dặn "coi chừng tường sập đè lên người"; vế nói chuyện đã xảy ra ("rồi", "đang", "cứu") thì giữ."""
-    return _WARNING.sub(" ", t)
+def without_warnings(orig: str) -> str:
+    """Bỏ lời dặn "coi chừng tường sập đè lên người": chuyện chưa xảy ra."""
+    return _WARNING.sub(" qqq ", orig)
 
 
 def _just_before(t: str, m: re.Match[str]) -> str:
@@ -206,20 +209,19 @@ def _just_before(t: str, m: re.Match[str]) -> str:
 
 
 def _hurts_someone(t: str) -> bool:
-    t = without_warnings(t)
     return any(
-        not _UNHURT.match(t[m.end() : m.end() + 80]) and not _ONLY_A_FEAR.search(_just_before(t, m))
+        not _UNHURT.match(t[m.end() : m.end() + 80]) and not _DENIED.search(_just_before(t, m))
         for rx in (_FELL_ON, _HIT_BY, _HELD_UNDER, _LYING_UNDER)
         for m in rx.finditer(t)
     )
 
 
 def _carried_away(t: str) -> bool:
-    t = _CATTLE.sub(" qqq ", t)
+    t = _CATTLE.sub(" qqq ", FLOCK.sub(" qqq ", t))
     for rx in (_CARRIED, _WATER_TOOK, _DRIFTING):
         for m in rx.finditer(t):
             before = _just_before(t, m)
-            if _ONLY_A_FEAR.search(before):
+            if _DENIED.search(before):
                 continue
             # "nước đưa nó đi về phía cầu": "nó" là người chỉ khi tin vừa nói tới một người, không phải chiếc xuồng
             if _TOOK_IT.search(m.group()) and (not _A_PERSON.search(before) or _A_THING.search(before)):
@@ -234,7 +236,7 @@ _IF_IT_CAPSIZES = re.compile(
 
 
 def laid_up(t: str) -> bool:
-    """Ghe úp mà không phải tai nạn: tập lật, câu "nếu lật thì", úp trên bờ, ghe hư. Có người dưới nước thì vẫn là tai nạn."""
+    """Ghe úp mà không phải tai nạn: tập lật, câu "nếu lật thì", úp trên bờ. Có người dưới nước thì vẫn là tai nạn."""
     if AT_PLAY.search(t) or _IF_IT_CAPSIZES.search(t):
         return True
     return bool(_LAID_UP.search(t) and not _AROUND_THE_BOAT.search(t))
@@ -258,7 +260,9 @@ def read_scenes(orig: str, folded: str, happening_now: Callable[[str], str]) -> 
         found.add(Scene.LAT_GHE)
     if not _HEAVY_WORD.search(folded) and not _AHEAD_WORD.search(folded):
         return found
-    people = _INTO_SOUTHERN.sub("vào", _KIN_ACCENTED.sub("người", _NOT_YET.sub(" qqq ", orig)))
+    people = _INTO_SOUTHERN.sub(
+        "vào", _KIN_ACCENTED.sub("người", _NOT_YET.sub(" qqq ", without_warnings(orig)))
+    )
     t = happening_now(normalize_for_match(_ACCENTED_WORD.sub(_not_people, people)))
     if _HEAVY_WORD.search(t) and _hurts_someone(t):
         found.add(Scene.BI_DE)

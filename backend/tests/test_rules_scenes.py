@@ -29,6 +29,8 @@ BI_DE = [
     "Bức tường sập đè lên người bà Sáu, hàng xóm đang bới",
     "Ông ngoại bị cây xà rớt trúng lưng, nằm im một chỗ",
     "Chân chị Lan kẹt dưới tấm bê tông, tụi em khiêng không nổi",
+    "Cẩn thận nha mọi người, cột ngã trúng chân ba em, gọi xe giùm",
+    "Nguy cơ cao lắm, tường đè lên người ba em, gọi y tế giùm",
     "Cái tủ thờ đổ chụp lên thằng bé, nó khóc bên trong",
     "Cây dừa bật gốc ngã ngang người anh dân quân, máu ra nhiều",
 ]
@@ -38,6 +40,8 @@ TROI_VE = [
     "Cô giáo bị nước đẩy ra giữa dòng, đang bấu cành cây",
     "Hai mẹ con đi xe máy bị lũ đẩy xuống mương, chưa lên được",
     "Nước hút ông cụ về phía cửa xả đập, cứu với",
+    "Em bé đang chơi thì nước dâng, lũ đưa nó đi về phía cầu",
+    "Con tôi bị cuốn rồi, cứu với",
     "Em trai tui bơi không lại dòng, trôi tuốt ra ngoài sông lớn",
 ]
 VO_HAI = [
@@ -45,6 +49,19 @@ VO_HAI = [
     "Ghe úp trên bờ phơi nắng, tụi nhỏ ôm phao ngồi chơi kế bên",
     "Chiếc xuồng lật úp trong sân để trét lại, không có ai trong đó",
     "Lớp tập huấn tập lật thuyền rồi bơi vào bờ, ai cũng cười",
+    "Ghe chìm rồi, không có ai trên ghe hết, mấy anh đang bơi ra buộc dây",
+    "Em bé ngủ nằm dưới tấm ván kê, nhà khô ráo",
+    "Bố em làm việc dưới dầm cầu, giờ về rồi",
+    "Cây suýt ngã trúng em, hú hồn",
+    "Coi chừng em bé bị nước đẩy về phía cống, nhớ rào lại",
+    "Không ai bị nước đẩy về phía cống hết",
+    "Đàn vịt mấy trăm con bị nước đẩy ra sông",
+    "Em không bị cột ngã trúng chân, chỉ sợ thôi",
+    "Chưa em nào bị nước đẩy về phía cống",
+    "Nhà ba không bị cây ngã trúng người, chỉ bể ngói",
+    "Đàn heo nhà em 20 con bị lũ cuốn trôi, xót quá",
+    "Con trâu của bác Tám bị nước đẩy ra giữa sông",
+    "Chiếc xuồng của anh Ba đứt dây, nước đưa nó về phía cầu",
     "Xuồng chìm ở bến hồi khuya, không có người trên xuồng, cho mượn cái khác",
     "Tàu cá neo đậu an toàn, thuyền viên lên bờ ôm phao về kho",
     # vật nặng
@@ -58,6 +75,7 @@ VO_HAI = [
     "Dây điện mắc trên cành cây, chưa ai đụng vào",
     # nước đưa đi
     "Đôi dép của em bị nước cuốn về phía cống",
+    "Em bị cuốn rồi vào phim này luôn",
     "Rác trôi theo dòng về phía chân cầu, nghẹt hết cống",
     "Nước đẩy lục bình về phía cầu, ghe đi không được",
     "Anh em đẩy xe qua cầu, nước mới tới mắt cá",
@@ -125,13 +143,14 @@ def test_the_cheap_check_never_hides_a_scene():
 @pytest.mark.parametrize(
     "text",
     [
-        "Nhà bác sập một vách rồi, cả nhà còn kẹt trong bếp",
+        "Nhà bác Bảy ở cuối xóm sập một vách rồi, cả nhà còn kẹt trong bếp",
         "Lở núi sập nửa nhà ông Chín, hai người mắc kẹt trong đó",
     ],
 )
 def test_half_a_collapsed_house_with_people_inside_reads_the_same_without_accents(text):
     assert _in_danger(text)
     assert _in_danger(_bare(text))
+    assert Hazard.SAT_LO in analyse(_bare(text)).hazards
 
 
 @pytest.mark.parametrize(
