@@ -328,7 +328,10 @@ phần điều khiển này thuộc GĐ1. Ở thí điểm, phát lại vào kho
   bản làm tham chiếu nguồn; KHÔNG ĐƯỢC gọi thẳng một bước xử lý hay gán trạng thái sự vụ (AC-F04-05)
 - **FR-004**: Trình phát KHÔNG ĐƯỢC sửa văn bản tin (dấu, teencode, tên đơn vị cũ) (AC-F04-06)
 - **FR-005**: Trong lúc phát, đồng hồ hệ thống PHẢI là giờ kịch bản: giờ gốc cộng độ lệch của tin vừa tiêm; sau mỗi
-  tin trình phát gọi phép kiểm theo thời gian I4 và I5 (AC-F04-07)
+  tin trình phát gọi phép kiểm theo thời gian I4 và I5 (AC-F04-07). Cập nhật 24/12/2026 (Claude, Minh chưa rà): khi
+  phát theo tốc độ, giữa hai tin đồng hồ chạy theo lịch, không vượt giờ của tin chưa tiêm và không lùi, để thao tác của
+  người giữa hai tin mang đúng giờ (`backend/tests/test_replay_clock.py`); phát hết ngay một lượt thì đồng hồ vẫn chỉ
+  nhảy theo tin như trước
 - **FR-006**: Một tin lỗi KHÔNG ĐƯỢC làm dừng lượt phát; lỗi được ghi kèm mã tin kịch bản, đếm trong trạng thái phát
   lại, và lệnh dòng lệnh trả mã khác 0 khi có lỗi (AC-F04-08)
 - **FR-007**: Hai lượt phát cùng kịch bản trên hai kho mới PHẢI cho cùng chuỗi `RawMessage`, trừ mã tin và mã phiên;
@@ -362,7 +365,8 @@ phần điều khiển này thuộc GĐ1. Ở thí điểm, phát lại vào kho
 - **FR-020**: (GĐ1) Trình phát PHẢI tạm dừng và chạy tiếp được mà không tiêm trùng hay bỏ tin (AC-F04-20)
 - **FR-021**: (GĐ1) Trình phát PHẢI tua tới một mốc giờ kịch bản bằng cách tiêm ngay mọi tin trước mốc theo thứ tự;
   KHÔNG ĐƯỢC bỏ tin; tua lùi bị từ chối (AC-F04-21)
-- **FR-022**: (GĐ1) Sau khi phát xong, đồng hồ hệ thống PHẢI chạy tiếp 1x từ giờ kịch bản cuối (AC-F04-22)
+- **FR-022**: (GĐ1) Sau khi phát xong, đồng hồ hệ thống PHẢI chạy tiếp 1x từ giờ kịch bản cuối (AC-F04-22); dừng sớm cũng vậy, từ giờ
+  lúc dừng (24/12/2026, Claude, Minh chưa rà)
 - **FR-023**: (GĐ1) Lệnh điều khiển phát lại PHẢI đòi vai `chi_huy` hoặc `quan_tri` và chế độ diễn tập; lần từ chối được ghi nhật
   ký (AC-F04-23)
 - **FR-024**: (GĐ1) Hệ thống PHẢI mở được phiên diễn tập mới: lưu trữ nhật ký cũ còn kiểm chứng được, kho trống, số
