@@ -31,6 +31,8 @@ from cuunan.api.deps import (
     require,
     session_ended,
 )
+from cuunan.api.interop import handoff_refused
+from cuunan.api.interop import router as interop_router
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
@@ -95,6 +97,7 @@ from cuunan.geo.online import GoongError
 from cuunan.geo.service import OPERATOR_ONLY_VI, GeoUnavailableError
 from cuunan.intake.channels.runtime import build_channels
 from cuunan.intake.worker import IntakeWorker
+from cuunan.interop.service import HandoffRefusedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
@@ -288,6 +291,7 @@ app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
 app.include_router(checkins_router)  # F32
+app.include_router(interop_router)  # F36: bàn 113 mô phỏng
 app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc
 app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
 
@@ -339,6 +343,9 @@ async def _goong(_: Request, exc: GoongError) -> Response:
     # GoongError không chứa URL/khóa; vẫn chỉ trả mã + câu tiếng Việt
     body = {"detail": exc.message_vi, "code": exc.code}
     return Response(json.dumps(body, ensure_ascii=False), status_code=503, media_type="application/json")
+
+
+app.add_exception_handler(HandoffRefusedError, handoff_refused)  # F36: việc không thuộc 113
 
 
 @app.exception_handler(PermissionError)
@@ -900,7 +907,9 @@ def policy_decide(
     actor: Annotated[Actor, Depends(require("policy.decide", enforce="service"))],
 ) -> dict[str, Any]:
     """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
-    return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
+    item = center.decide_pending(action_id, body.approve, body.note, actor)
+    center.interop.pump()  # F36: thẻ vừa duyệt đi ngay, không đợi tick (30 giây)
+    return _pending_view(item)
 
 
 @app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])

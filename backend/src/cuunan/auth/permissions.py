@@ -128,6 +128,9 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("checkin.cancel", (Role.CHI_HUY,), "hủy đợt điểm danh", "F32"),
         Permission("checkin.close", (Role.CHI_HUY,), "đóng đợt điểm danh", "F32"),
         Permission("checkin.simulator", _DESK, "bật bộ giả lập trả lời", "F32"),
+        # F36: bàn trực xem trước và đề xuất gửi thẻ; duyệt là ``policy.decide`` (chỉ người chỉ huy), không có dòng riêng
+        Permission("interop.send.propose", _DESK, "đề xuất gửi thẻ tới bàn 113 mô phỏng", "F36"),
+        Permission("interop.simulator", _COMMANDER_ADMIN, "bật kiểu hỏng của bàn 113 mô phỏng", "F36"),
         # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
         Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
         # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo
