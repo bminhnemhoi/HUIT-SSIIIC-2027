@@ -142,44 +142,43 @@ Ghi kết quả cùng mã commit (`git rev-parse --short HEAD`). Ngưỡng nào 
 | Số chu kỳ nhịp từ lúc mất đường lên tới OFFLINE; thao tác mất trong lúc chuyển (SC-004) | ≤ 3; 0 | | `tests/edge/test_edge_mode.py`, `tests/edge/test_edge_offline_flow.py` | |
 | Thời gian hợp nhất 500 sự kiện ở 1 Mb/giây (SC-005), trên máy dev và trên máy đích | ≤ 60 giây | (điền khi chạy T111, T113) | `tests/edge/test_sync_load.py`, diễn tập | |
 | Thời gian khôi phục nút mới tới lúc bàn trực có đủ sự vụ đang mở (SC-006) | ≤ 30 phút | (điền khi chạy T084) | máy đích ở xã thí điểm | |
-| Thời gian tự chủ không Internet; đĩa, bộ nhớ, hàng chờ cuối kỳ (SC-007) | ≥ 72 giờ | Một máy, đồng hồ tăng tốc: 72 giờ kịch bản, xem bảng dưới. Nút thật trên máy đích: (điền khi chạy T113) | `tests/test_offline_autonomy.py`, diễn tập | `2d74d633` |
+| Thời gian tự chủ không Internet; đĩa, bộ nhớ, hàng chờ cuối kỳ (SC-007) | ≥ 72 giờ | Một máy, đồng hồ tăng tốc: 72 giờ kịch bản, xem bảng dưới. Nút thật trên máy đích: (điền khi chạy T113) | `tests/test_offline_autonomy.py`, diễn tập | `547e044d` |
 | Thời gian trích xuất mỗi tin của mô hình cục bộ trên phần cứng của nút, trung vị và phân vị 95 | ≤ 60 giây (F19) | (điền khi chạy T114) | máy đích | |
 
 ### T110 · 72 giờ tăng tốc trên một máy
 
 ```bash
-uv run python -m cuunan.replay.autonomy --json ket-qua.json      # trong backend/, lần đo dưới đây mất 15 phút
+uv run python -m cuunan.replay.autonomy --json ket-qua.json      # trong backend/, lần đo dưới đây mất hơn 7 phút
 CUUNAN_RUN_AUTONOMY=1 uv run pytest -q -s tests/test_offline_autonomy.py   # cùng tải, chạy như kiểm thử
 ```
 
-[Đã đo: 2026-12-24, 21:05–21:21, Windows 11 Pro, Intel Core i5-12450HX, RAM 16 GB, commit `2d74d633`, lệnh thứ nhất. Lúc bắt đầu
-CPU 96% vì máy đang chạy việc khác, còn trống 2,7 GB bộ nhớ; lúc kết thúc CPU 46%]
+[Đã đo: 2026-12-24, 23:18–23:26, Windows 11 Pro, Intel Core i5-12450HX, RAM 16 GB, commit `547e044d`, lệnh thứ nhất. Máy đang
+chạy việc khác cùng lúc, còn trống khoảng 3,7 GB bộ nhớ]
 
 | Chỉ số | Kết quả |
 |---|---:|
-| Giờ kịch bản / thời gian chạy thật | 72 giờ / 910 giây |
+| Giờ kịch bản / thời gian chạy thật | 72 giờ / 435 giây |
 | Tin gửi / tin đã lưu / tin mất | 879 / 879 / 0 |
 | Kết nối ra ngoài máy | 0 |
 | Chế độ đã thấy trong suốt lần chạy | chỉ OFFLINE |
 | Hàng chờ dài nhất (lúc tắt ngang) | 3 tin, xử lý tiếp đủ 3 |
 | Phương án chờ duyệt lúc tắt ngang | còn chờ sau khi mở lại, duyệt được |
-| Thời gian mở lại ở giờ 36 | 2,41 giây |
+| Thời gian mở lại ở giờ 36 | 3,08 giây |
 | P1 gửi trong giờ 72, không ai nhận | có cảnh báo |
-| Sự vụ / đang chờ cuối kỳ | 680 / 252 |
-| Bản ghi nhật ký, chuỗi băm | 19.753, hợp lệ |
+| Sự vụ / đang chờ cuối kỳ | 681 / 252 |
+| Bản ghi nhật ký, chuỗi băm | 19.882, hợp lệ |
 
-| Trung vị theo giờ | Giờ 1 | Giờ 72 |
-|---|---:|---:|
-| Một lần ghi kho | 1,02 ms | 88,38 ms |
-| Nhận và xử lý xong một tin | 44 ms | 985 ms |
-| Bộ nhớ của tiến trình | 200,7 MB | 377,8 MB |
-| Thư mục trạng thái trên đĩa | 4,47 MB | 63,0 MB |
+| Trung vị theo giờ | Giờ 1 | Giờ 72 | Giờ 72, kho cũ |
+|---|---:|---:|---:|
+| Một lần ghi kho | 0,58 ms | 22,5 ms | 88,38 ms |
+| Nhận và xử lý xong một tin | 32 ms | 362 ms | 985 ms |
+| Bộ nhớ của tiến trình | 200,2 MB | 408,6 MB | 377,8 MB |
+| Thư mục trạng thái trên đĩa | 4,42 MB | 63,5 MB | 63,0 MB |
 
-**Đủ 72 giờ, nhưng bàn trực chậm dần.** Số sự vụ càng nhiều thì mỗi lần ghi kho càng lâu. Đo riêng bằng cProfile lúc có
-260 sự vụ: khoảng 80% thời gian nhận và xử lý tin nằm ở `SqliteStore.commit`. Mỗi lần nhả khóa kho, `_Part.diff` trong
-`backend/src/cuunan/store/sqlite.py` chuyển lại mọi dòng thành JSON để tìm chỗ đổi, và mỗi tin có khoảng 10 lần như vậy.
-Chưa sửa; việc này của chủ kho (F03). Số "một tin" gồm một lần ghi kho thừa của chương trình đo, khoảng 8%.
-
+**Kho cũ làm bàn trực chậm dần.** Lần đo trước, 21:05 cùng ngày ở commit `2d74d633`, cho cột cuối: mỗi lần nhả khóa, kho chuyển
+mọi sự vụ thành JSON để tìm chỗ đổi. Từ `bc6186cf`, kho so từng trường trước và chỉ chuyển sự vụ đã đổi. Lúc đo lần trước máy
+bận hơn (giờ 1: 1,02 ms và 44 ms), nên một phần chênh lệch là do máy. Số "một tin" gồm một lần ghi kho thừa của chương trình đo.
+Thời gian vẫn tăng theo số sự vụ, vì mỗi lần ghi còn phải xem qua từng sự vụ một lần.
 
 Đây là mô phỏng, không phải máy chạy liền ba ngày:
 
