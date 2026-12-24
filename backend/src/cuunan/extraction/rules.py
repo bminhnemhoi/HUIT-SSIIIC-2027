@@ -64,7 +64,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\blu\b.*\bnuoc\b",
         r"\bxa lu\b",
         r"\b(vo|vao|ngap|len|toi|den|ngang) (toi |den |ngang |qua )?(nua nha|giuong|nguc|bung|dau goi|cua so)\b",
-        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",  # leo lên mái là vì nước
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren)( duoc)? (mai|noc)\b",  # leo lên mái là vì nước
         r"\b(bam|om|du)( (vao|lay|duoc|chat))* (cay|cot|(than|canh|ngon|goc) cay|(tru|coc) dien|coc (tre|go)|mai|noc)\b",
         rf"\b(o|ngoi|dung|leo|treo|tru|du)( \w+)? (tren|len) (ngon |canh |nhanh )?{_TREE}",
         # tiếng Anh
@@ -78,7 +78,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\bket (lai|tren|trong|o|ben trong|duoi|ben duoi)\b",
         r"\bbi ket\b",
         # trên MÁI/NÓC/CÂY là phơi ra ngoài nước; trên GÁC/LẦU là chỗ trú trong nhà — không tính kẹt
-        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren) (mai|noc)\b",
+        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren)( duoc)? (mai|noc)\b",
         rf"\b(tren|len) (ngon |canh |nhanh )?{_TREE}",
         r"\b(toi|den|ngap|qua|ngap toi|ngap den|len toi) (mai|noc)\b",
         r"\b(bam|om|du)( (vao|lay|duoc|chat))* (cay|cot|(than|canh|ngon|goc) cay|(tru|coc) dien|coc (tre|go))\b",
@@ -619,9 +619,14 @@ _BURIED = re.compile(
     r"\b(chon|vui|lap)( (lap|vui|mat|ca|luon|het))?( (\d+|may|mot|hai|ba|bon|nam))? (can |ngoi )?(nha|ho)\b"
     r"(?! (kho|ve sinh|bep|xe|tam|bat|van hoa))"
 )
+# "nhà bị đất vùi", "ba người bị bùn lấp": cùng một chuyện, kể từ phía bị vùi
+_BURIED_BY_EARTH = re.compile(
+    rf"\b(nha|ho|{_PERSON})( (toi|em|tui|minh|ong|ba|chi|anh|nho|noi|ngoai))* bi (dat|nui|bun|da|cat)( \w+)? (vui|lap|chon)\b"
+)
 _SOMEONE_INSIDE = re.compile(
     r"\b(?<!khong )(?<!chua )(co|con|nghe)( (?!(khong|chua)\b)\w+){0,2} (nguoi|ai|tieng keu|tieng la|tieng khoc)( \w+){0,3}"
     r" (trong|ben duoi|o duoi)\b"
+    rf"|{_PERSON}( (toi|em|tui|minh|nho|noi|ngoai))*( (con|dang|bi|van))* mac( lai| ket)?( o)?( ben)? (trong|duoi)\b"
     rf"|\bket (lai )?(ma (toi|tui|em|con)|{_PERSON})\b|\b(chua|khong) (co )?(ai|nguoi nao) (thoat|chay|ra) (ra )?(duoc|kip)\b"
 )
 # "người trong xóm" là người của xóm; "người ở trong, xã Hòa Thịnh" là người trong nhà, đọc dấu phẩy ở bản gốc vì dạng gấp
@@ -630,6 +635,11 @@ _IN_THE_AREA = re.compile(
     r"\btrong\s+(?:xóm|xom|khu|nhóm|nhom|xã|xa|thôn|thon|huyện|huyen|vùng|vung|tỉnh|tinh)\b"
 )
 _IN_THE_AREA_FOLDED = re.compile(r"\btrong (xom|khu|nhom|xa|thon|huyen|vung|tinh)\b")
+# Người bám dây giữa dòng. Không dấu thì "bam day" là "bấm đây", chỉ nhận khi tin nói sắp tuột tay.
+_ON_A_ROPE = re.compile(
+    r"\b(?:bám|nắm|níu|giữ)\s+(?:được\s+|vào\s+|chặt\s+|lấy\s+|sợi\s+)*dây\b|\b(?:bam|nam|niu)\s+(?:vao\s+|duoc\s+)?day\b.*\btuot\s+tay\b"
+)
+_LOSING_GRIP = re.compile(r"\b(tuot|moi|ra roi) tay\b")
 _ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
 
 
@@ -706,6 +716,17 @@ _TOMORROW = re.compile(
     r"|\b(?:nghỉ|cúp|cắt|mất\s+điện|hoãn|dời|hẹn|chờ|đợi|nghi|cup|cat\s+dien|mat\s+dien)(?:\s+(?!(?:nước|nuoc|ngập|ngap|lũ)\b)\w+){0,3}"
     r"\s+(?:đến|tới|den|toi)\s+mai\b(?!\s+(?:nhà|nha|ngói|ngoi|tôn|ton)\b)"
 )
+# Tin gõ có dấu thì mái nhà là "mái": "gạo ăn được tới mai" là ngày mai. Riêng "nước tới mai", "leo tới mai" có thể là gõ
+# sót dấu nên vẫn đọc là mái nhà.
+_TILL_MAI = re.compile(r"\b(?:đến|tới)\s+mai\b(?!\s+(?:nhà|ngói|tôn)\b)")
+_MAY_BE_ROOF = re.compile(r"\b(?:nước|ngập|lũ|dâng|lên|leo|trèo|trên)\b")
+
+
+def _drop_till_tomorrow(m: re.Match[str]) -> str:
+    before = " ".join(m.string[max(0, m.start() - 40) : m.start()].split()[-4:])
+    return m.group() if _MAY_BE_ROOF.search(before) else " qqq "
+
+
 # "xà nhà" cần dấu ("xã nhà", "xa nhà" cùng dạng gấp); gõ không dấu chỉ nhận khi có người đu, bám, ôm
 _ROOF_BEAM = re.compile(
     r"\b(?:nước|ngập)(?:\s+(?!(?:chưa|không|cách)\b)\w+){0,4}\s+(?:tới|đến|sát|chạm|ngang)\s+xà\b(?!\s+(?:phòng|bông|lách|cừ))"
@@ -932,10 +953,10 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
     ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
     """
-    if any(rx.search(orig) for rx in (_LOOK_ALIKE, _QUICKLY, _TOMORROW, _NOT_TAKING_REFUGE)):
+    if any(rx.search(orig) for rx in (_LOOK_ALIKE, _QUICKLY, _TOMORROW, _TILL_MAI, _NOT_TAKING_REFUGE)):
         clean = _TOMORROW.sub(" qqq ", _LOOK_ALIKE.sub(" qqq ", _NOT_TAKING_REFUGE.sub(" qqq ", orig)))
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
-            clean = _QUICKLY.sub(" qqq ", clean)
+            clean = _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", clean))
         t = normalize_for_match(clean)
     unaccented = _plain_words(orig)
     t_hz = _LIFTED_THINGS.sub(" ", t)
@@ -979,10 +1000,13 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.SAT_LO)
     if (
         (slide and _BURIED.search(t_hz))
+        or _BURIED_BY_EARTH.search(t_hz)
         or ((slide or collapsed) and inside)
         or (collapsed and _STILL_INSIDE.search(t_hz) and not _OUTBUILDING.search(t_hz))
     ):
         _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
+    if _ON_A_ROPE.search(orig) and (_FLOWING.search(t_hz) or _LOSING_GRIP.search(t_hz)):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     o_hz = _NOT_HURT.sub(" ", orig)
     fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(unaccented)
     if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):
