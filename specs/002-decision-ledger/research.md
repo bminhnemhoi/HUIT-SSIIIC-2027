@@ -53,7 +53,8 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
   - Ba trigger: `BEFORE UPDATE` và `BEFORE DELETE` gọi `RAISE(ABORT, …)`; `BEFORE INSERT` từ chối khi `seq`
     khác `MAX(seq)+1` hoặc `prev_hash` khác `hash` của dòng cuối (hoặc khác GENESIS khi bảng rỗng).
   - Khi mở kho: tạo bảng nếu chưa có, đọc toàn bộ theo `seq`, chạy `verify()`. Chuỗi đứt thì từ chối khởi động
-    và báo `seq` đứt. Nếu có JSONL cũ mà kho rỗng thì nhập JSONL một lần.
+    và báo `seq` đứt. Nếu có JSONL cũ mà kho rỗng thì nhập JSONL một lần;
+    lần nhập bị cắt giữa chừng thì lần mở sau nhập nốt, còn kho đã có chuỗi khác thì không trộn.
   - JSONL không còn là kho ghi; nó chỉ là định dạng xuất (D9).
   - Kiểm thử AC-F02-01 trên kho SQLite phải `DROP TRIGGER` trước khi sửa, để giả lập người có toàn quyền trên
     máy. Đó chính là kịch bản phép kiểm chứng phải bắt.
