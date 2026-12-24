@@ -37,6 +37,7 @@ from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_cards import router as cards_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_data_requests import router as data_requests_router
+from cuunan.api.routes_drill_report import router as drill_report_router
 from cuunan.api.routes_fields import router as fields_router
 from cuunan.api.routes_hazards import router as hazards_router
 from cuunan.api.routes_households import router as households_router
@@ -287,6 +288,7 @@ app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
 app.include_router(checkins_router)  # F32
+app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc
 app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
 
 

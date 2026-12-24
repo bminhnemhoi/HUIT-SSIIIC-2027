@@ -211,6 +211,87 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
 - **Phương án đã cân nhắc**: tính U động khi hiển thị (hàng đợi đổi thứ tự liên tục mà nhật ký không ghi); chấm lại mọi
   sự vụ mỗi lần (nhật ký phình to).
 
+## R-12. Phân biệt P2 với P3 bằng dấu hiệu có tên (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: trên S1 và S3 (chỉ quy tắc, mức lúc tin đến) có 13 tin nhãn P2 bị xếp P3: S1 4 tin, S3 9 tin. Các tin này nói
+  rất ít nên điểm U thấp ("hết insulin, nước vây bốn bề"), dù hướng dẫn gán nhãn xếp chúng là "cần giúp trong vài giờ".
+- **Quyết định** (`mcda-v7`, `rules-2026.12.24.2`): không đổi trọng số và ngưỡng. Thêm ba dấu hiệu do bộ quy tắc đọc
+  (`extraction/needs.py`) và ba sàn P2 vào cùng một bảng `P2_FLOORS` với các sàn đã có: cần thuốc hay y tế, cần được đưa đi, bị
+  cắt đường ra. Mỗi sàn có mã và một câu trong lý do. Mọi sàn đã kích hoạt đều được ghi, trước đây chỉ ghi sàn đầu tiên.
+  Người đã tới chỗ an toàn mà cần thuốc hay y tế là P2 (hướng dẫn gán nhãn, mục "chưa chắc giữa hai mức").
+- **Lý do**: sàn theo dấu hiệu thì người trực đọc được vì sao, và không kéo theo tin khác như khi hạ θ2 hay tăng trọng số.
+  Sàn không đụng nhánh P1 và nhánh chuyển người: chỉ nâng tin mà trước đây rơi xuống P3 hoặc đã là P2.
+- **Phương án đã cân nhắc**: hạ θ2 từ 40 xuống (nhiều tin "nước lên" không có ai cần giúp cũng thành P2, và người trực không biết
+  vì sao); tăng trọng số nhóm dễ tổn thương (đổi thứ tự của mọi sự vụ, phải làm lại phân tích độ nhạy R-10).
+- **Số đo phát triển** (S1, S3 đã được đọc khi viết luật nên không dùng để kết luận; chỉ quy tắc, mức lúc tin đến; "trước" là
+  commit 709d9517):
+
+  | Kịch bản | Bước | Recall P1 | Precision P1 | Recall P2 | Precision P2 | Precision P3 | Đúng mức |
+  |---|---|---|---|---|---|---|---|
+  | S1 | trước | 22/22 | 22/35 | 13/35 | 13/15 | 10/14 | 45/77 |
+  | S1 | ba sàn P2 | 22/22 | 22/35 | 17/35 | 17/19 | 10/10 | 49/77 |
+  | S1 | thêm ca đã xong (R-13) | 22/22 | 22/34 | 17/35 | 17/20 | 10/10 | 49/77 |
+  | S1 | thêm tin tình hình, nói thẳng nguy hiểm (R-14, R-15) | 22/22 | 22/33 | 18/35 | 18/19 | 12/12 | 52/77 |
+  | S3 | trước | 34/35 | 34/49 | 14/38 | 14/19 | 24/33 | 72/120 |
+  | S3 | ba sàn P2 | 34/35 | 34/49 | 23/38 | 23/28 | 24/24 | 81/120 |
+  | S3 | thêm ca đã xong (R-13) | 34/35 | 34/48 | 23/38 | 23/27 | 26/26 | 83/120 |
+  | S3 | thêm tin tình hình, nói thẳng nguy hiểm (R-14, R-15) | 35/35 | 35/46 | 24/38 | 24/24 | 28/28 | 87/120 |
+
+## R-13. Ca đã xong và ca còn mở (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: tin báo đã xong vẫn mang từ nguy hiểm của lúc trước ("cụ 92 tuổi đã được cáng xuống thuyền, nhường ca khác"), tin
+  kể chuyện cũ hoặc diễn tập có từ "mắc kẹt trên mái". Đọc từng từ thì các tin này tự mở một P1.
+- **Quyết định** (`extraction/closed.py`):
+  - câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập, lời mời giúp bị bỏ trước khi dò nguy hiểm. Câu có "vẫn", "chưa", "còn 2
+    người", "cứu", "thật" thì giữ nguyên. Khi việc bỏ câu làm mất từ nguy hiểm, quyết định ghi `R_KE_CHUYEN_DA_XONG` kèm một câu
+    trong lý do;
+  - có từ nguy hiểm mà cũng báo đã xong: chỉ thành P3 khi có hai loại dấu hiệu khác nhau (đã được đưa đi, không cần nữa, đã
+    ổn) và cùng nói về một ca. "Cảm ơn" không phải dấu hiệu;
+  - muốn đóng ca thì phải có căn cứ rằng câu báo xong nói về chính người đang gặp nạn (`closing_covers`): cùng một người, "cả
+    nhà", hoặc "lúc nãy ... giờ đã". Không có căn cứ thì không đóng, kể cả khi không thấy điều gì trái lại;
+  - câu báo xong nói về người khác, ít người hơn, hoặc phần nguy hiểm có "vẫn", "đang": P1. Trước đây "bố vẫn kẹt trên mái, mẹ đã
+    được cứu" sang người trực;
+  - không tách được thì giữ mức cao hơn: P1 hoặc người trực, không bao giờ P3.
+- **Lỗi của chính luật này, sửa cùng ngày**: bản đầu (commit 09e2a35b, c12d6179) chỉ hỏi "có gì trái lại không". Ghép tự động một
+  câu vô can vào các tin P1 thì tin tụt xuống P3: "Con tôi mất tích từ chiều. Má em đã vào viện rồi, má ổn". Bản sửa đòi căn cứ như
+  trên và cắt vế gõ liền không dấu câu ngay trước người được nhắc tới. `test_priority_meaning.py` giữ một bộ ghép nhỏ để lỗi
+  này không quay lại. Cùng lần đó sửa một lỗi có từ trước: "Không, có người bị thương nặng" bị đọc thành "không có người bị thương".
+- **Giới hạn giữ nguyên**: sự vụ đã là P1 thì tin báo xong đến sau không hạ mức (I3), chỉ người trực hạ. Vì vậy các tin "đã xong"
+  của S1, S3 gộp vào sự vụ P1 vẫn tính là P3 bị xếp P1.
+- **Phương án đã cân nhắc**: coi mọi tin có "không cần ghe nữa" là đã xong (bỏ sót "không cần xe nữa mà cần ghe"); chuyển mọi
+  tin có cả hai loại từ cho người trực (đúng nhưng người trực phải đọc lại từng tin cảm ơn).
+
+## R-14. Tin tình hình không phải tin gặp nạn (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: tin về điểm sơ tán, cảnh báo và báo đường nhắc "nước lên", "người già, trẻ nhỏ" nên kích hoạt các luật "người yếu
+  trong vùng nước" và thành P1, dù không ai trong tin đang ở trong nước.
+- **Quyết định** (`extraction/situation.py`): bộ quy tắc đọc thêm hai dấu hiệu.
+  - `at_shelter`: nhóm người đang ở trường học, nhà văn hóa, điểm sơ tán, nước chưa vào hoặc còn tầng trên. Bốn luật dựa vào "ở trong
+    vùng nước" không áp dụng; luật dựa vào một nguy hiểm được kể ra (mắc kẹt, cấp cứu, sạt lở) vẫn áp dụng. Thiếu ăn uống, tã sữa là
+    P3; có người ốm, cần thuốc, hoặc nước tới gần là P2.
+  - `general_notice`: không có người, nhà, số người hay lời "chưa đi được" nào trong tin: P3.
+  - Nước đã vào chỗ trú chung mà không có tầng trên: P1, vì cả nhóm mất chỗ trú.
+- **Tin chép lại**: thêm các cách nói "thấy bên nhóm khác", "chép lại, không biết ai đăng" vào dấu hiệu tin chia sẻ lại. Tin như vậy có
+  dấu hiệu tính mạng thì sang người trực, đúng quyết định R-05, không thành P3.
+- **Phương án đã cân nhắc**: hạ mọi tin có chữ "thông báo" (bỏ sót "thông báo khẩn: thôn Đông, người già chưa đi được"); giữ P1
+  cho mọi điểm sơ tán có người già (nhiều P1 giả, đội bị chia ra khỏi nhà đang ngập).
+
+## R-15. Tin nói thẳng có người nguy hiểm tính mạng (24/12/2026, Claude, Minh chưa rà)
+
+- **Vấn đề**: "Có người nguy hiểm tính mạng ở thôn Phú Lợi" không nêu lý do (kẹt, chảy máu, nước cuốn) nên không khớp luật nào và
+  thành P3. "Sắp chết rồi cứu em với" chỉ dừng ở `R_KEU_CUU`.
+- **Quyết định** (`extraction/life_threat.py`, đọc từng câu, có dấu và không dấu):
+  - nói thẳng, đang xảy ra: luật tính mạng thứ tám `R_TINH_MANG_NOI_THANG`, sàn P1. Điều kiện "không ai tới cứu", "không có thuốc"
+    không phải giả định: người đó đang nguy hiểm;
+  - không tính: phủ định, giả định ("nếu nước lên nữa thì"), chuyện đã qua và nay đã ổn, cảnh báo chung, nói quá ("đói sắp chết"),
+    máy móc, vật nuôi, hoa màu;
+  - có nhắc tính mạng hay cái chết mà không chắc (nghe nói, hỏi, đã qua mà chưa biết nay ra sao, cách nói chưa gặp):
+    `R_NGUY_HIEM_CHUA_RO`, người trực đọc. Đây là mặc định khi không khớp cách nói nào đã biết, nên câu lạ không rơi xuống P3.
+- **Lý do**: người đang hoảng thường chỉ kịp nói một câu như vậy. Đọc nhầm một câu nói quá tốn một cuộc gọi lại; bỏ sót thì mất người.
+- **Phương án đã cân nhắc**: thêm các cụm từ vào danh sách từ cấp cứu (không phân biệt được "không nguy hiểm tính mạng" và "nếu ...
+  thì"); chuyển mọi tin có các từ này cho người trực (tin rõ ràng phải chờ người đọc rồi mới thành P1).
+- **Giới hạn**: danh sách cách nói quá và đồ vật là hữu hạn; cách nói lạ sẽ sang người trực chứ không tự đóng.
+
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 
 1. Tin chia sẻ lại có dấu hiệu tính mạng: giữ `CHO_NGUOI_DUYET` (mặc định, khớp nhãn S1 và ca 10) hay đổi sang "vẫn P1,

@@ -17,9 +17,12 @@ from pydantic import BaseModel
 
 from cuunan.comms.replies import CitizenReply, LastSeen
 from cuunan.domain import models
-from cuunan.domain.enums import Channel, ResultSource, TeamMode
+from cuunan.domain.enums import Channel, EvidenceType, ResultSource, SourceExclusion, TeamMode
 from cuunan.domain.models import (
     CitizenMessage,
+    EvidenceItem,
+    Incident,
+    Location,
     RawMessage,
     RereadFlag,
     Team,
@@ -28,6 +31,7 @@ from cuunan.domain.models import (
 )
 from cuunan.service import CommandCenter
 from cuunan.store import MemoryStore
+from cuunan.store import sqlite as sqlite_store
 from cuunan.store.sqlite import SqliteStore, StoreError
 from cuunan.store.vault import SqliteVault
 from tests.durable_tools import durable, kill
@@ -320,6 +324,75 @@ def test_a_failed_write_is_reported_and_retried(reopen, monkeypatch):
         pass
     assert store.write_ok is True
     assert list(reopen().messages) == ["m1"]
+
+
+def incident(n: int) -> Incident:
+    return Incident(
+        incident_id=f"sv-{n}",
+        report_ids=[f"m{n}"],
+        location=Location(raw_text="thôn Phú Hữu"),
+        first_reported_at=AT,
+        last_update_at=AT,
+    )
+
+
+def _serialised(store: SqliteStore, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Tên phần của mỗi dòng được chép ra JSON từ lúc này."""
+    seen: list[str] = []
+    real = sqlite_store._Part._doc
+
+    def counted(part, value):
+        seen.append(part.name)
+        return real(part, value)
+
+    monkeypatch.setattr(sqlite_store._Part, "_doc", counted)
+    return seen
+
+
+def test_a_save_reads_only_the_incidents_that_changed(reopen, monkeypatch):
+    """Mỗi lần nhả khóa mà chép lại mọi sự vụ thì bàn trực chậm dần theo số sự vụ (đo 72 giờ: 85 ms mỗi lần ghi)."""
+    monkeypatch.setattr(sqlite_store, "RECHECK_PER_COMMIT", 0)
+    store = reopen()
+    with store.lock:
+        store.incidents.update({f"sv-{n}": incident(n) for n in range(200)})
+    seen = _serialised(store, monkeypatch)
+    with store.lock:
+        pass
+    assert seen == []
+    changed = store.incidents["sv-7"]
+    with store.lock:
+        changed.people_count = 4
+        changed.evidence = [
+            EvidenceItem(
+                evidence_id="ev-1", type=EvidenceType.VUNG_NGAP, detail="mưa", source="kiểm thử", at=AT
+            )
+        ]
+    with store.lock:
+        changed.evidence.append(changed.evidence[0].model_copy(update={"evidence_id": "ev-2"}))
+    with store.lock:
+        changed.excluded_reports["m9"] = SourceExclusion.TRUNG_CHU
+    assert seen == ["incidents"] * 3
+    again = reopen().incidents["sv-7"]
+    assert again == changed.model_copy(update={"requests": []})
+    assert (len(again.evidence), list(again.excluded_reports)) == (2, ["m9"])
+
+
+def test_a_nested_edit_that_the_cheap_check_cannot_see_still_reaches_the_disk(reopen, monkeypatch, caplog):
+    """Lưới an toàn: mã lỡ sửa thẳng một đối tượng bên trong thì vài lần ghi sau nó vẫn xuống đĩa, và nhật ký máy chủ có
+    dòng báo. Lần ghi đầu chưa chắc có: vì vậy bộ kiểm thử soát mọi dòng (conftest)."""
+    monkeypatch.setattr(sqlite_store, "RECHECK_PER_COMMIT", 2)
+    store = reopen()
+    with store.lock:
+        store.incidents.update({f"sv-{n}": incident(n) for n in range(5)})
+    store.incidents["sv-4"].location.raw_text = "thôn Mỹ Xuân"
+    for _ in range(4):
+        with store.lock:
+            pass
+    assert reopen().incidents["sv-4"].location.raw_text == "thôn Mỹ Xuân"
+    assert sqlite_store._Part.missed == 1
+    assert "sửa tại chỗ" in caplog.text
+    assert "Mỹ Xuân" not in caplog.text  # nội dung sự vụ không vào nhật ký máy chủ
+    monkeypatch.setattr(sqlite_store._Part, "missed", 0)
 
 
 def test_reset_leaves_no_old_text_on_disk(reopen, tmp_path):

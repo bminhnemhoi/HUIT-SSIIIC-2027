@@ -155,7 +155,7 @@ bản sửa của F01, F08, F11 vào nhánh chung.
 - [ ] T032 [US6] [GĐ1] [Vai E] [~3h] Bộ dụng cụ buổi đo: hướng dẫn, mẫu văn bản đồng ý (bản đã ký giữ ngoài repo), mẫu phiếu ghi chỉ có mã bí danh, quy trình bấm giờ, cách giao 100 yêu cầu cho nhóm — eval/human-baseline/HUONG-DAN.md — DoD: Vai A duyệt; chạy thử với một người và 10 yêu cầu
 - [x] T033 [US6] [GĐ1] [Vai C] [~2h] Lấy 100 yêu cầu từ tập giữ riêng theo hạt giống, xuất bảng tính cho người tham gia (không nhãn vàng, không đề xuất của hệ thống), tổng hợp phiếu, đặt cạnh lượt máy trên cùng 100 yêu cầu — eval/human_baseline.py — DoD: phần baseline của T031 xanh — bằng chứng: 4a22d7e5, #179; test_shuffle_seed_reproducible, test_aggregate_median_p90
 - [ ] T034 [US6] [GĐ1] [Vai E] [~4h] Tổ chức buổi đo 3–5 người × 100 yêu cầu trong tuần 27/12–02/01; Vai A tuyển người và giữ văn bản đồng ý; nhập phiếu — eval/human-baseline/phieu/ — DoD: phiếu của ≥ 3 người, chỉ mang mã bí danh; bảng so sánh có "n = …" và trung vị, p90
-- [x] T035 [US6] [GĐ1] [Vai C] [~2h] Tính TTO từ nhật ký quyết định: từ tin đầu của sự vụ tới bản ghi đầu tiên có tác nhân người nhận trách nhiệm (duyệt ở bàn trực của F13, đội nhận nhiệm vụ của F15), theo P1, P2, P3, trung vị và p90, dòng "chưa có người nhận" — eval/tto.py — DoD: phần TTO của T031 xanh; chạy được trên nhật ký một buổi diễn tập — bằng chứng: 4a22d7e5, #179; test_tto_from_ledger
+- [x] T035 [US6] [GĐ1] [Vai C] [~2h] Tính TTO từ nhật ký quyết định: từ tin đầu của sự vụ tới bản ghi đầu tiên có tác nhân người nhận trách nhiệm (duyệt ở bàn trực của F13, đội nhận nhiệm vụ của F15), theo P1, P2, P3, trung vị và p90, dòng "chưa có người nhận" — eval/tto.py — DoD: phần TTO của T031 xanh; chạy được trên nhật ký một buổi diễn tập — bằng chứng: 4a22d7e5, #179; test_tto_from_ledger — Mở lại 24/12 (Claude, Minh chưa rà): bản đã tích đo sai trên nhật ký thật: không tính duyệt phương án và đội bấm Nhận (sản phẩm ghi `STATE:…->ASSIGNED` và `STATE:ASSIGNED->EN_ROUTE`, còn mã tìm `PLAN:APPROVE`, `TEAM:ACCEPT`), lỗi `KeyError: 'at'` ở dòng tóm tắt của tệp xuất, mốc đầu là lúc lập sự vụ chứ không phải lúc nhận tin; kiểm thử không thấy vì tự dựng bản ghi — Cập nhật 24/12 (Claude, Minh chưa rà): sửa xong và tích lại, định nghĩa nằm ở một chỗ dùng chung với F35, kiểm thử chạy lệnh thật và đọc tệp xuất nguyên vẹn; số TTO nào tính trước bản sửa này thì không dùng — bằng chứng: backend/tests/test_eval_human_baseline.py::test_tto_from_ledger, backend/tests/drills/test_ownership.py
 
 **Checkpoint**: AC-F24-03, AC-F24-19, AC-F24-20 có số đo kèm "n = …".
 
@@ -207,7 +207,7 @@ bản sửa của F01, F08, F11 vào nhánh chung.
 - [ ] T045 [GĐ0] [Vai E] [~0.5h] Chạy mục GĐ0 của quickstart trên máy demo đã rút mạng, ghi kết quả — specs/024-eval-harness/quickstart.md — DoD: mọi lệnh GĐ0 chạy được không mạng, kể cả lệnh đánh giá với phiên bản công cụ đã ghi ở T005; biên bản ghi ngày, máy, số ca
 - [x] T046 [GĐ0] [Vai C] [~0.5h] Cập nhật mục Hiện trạng của spec sau GĐ0 bằng bằng chứng thật (tệp:dòng, tên kiểm thử) — specs/024-eval-harness/spec.md — DoD: `python tools/check_specs.py --strict specs/024-eval-harness` 0 LỖI — Cập nhật 23/12 (Claude, Minh chưa rà): 12 dòng đối chiếu lại, mọi kiểm thử được trích chạy lại đều xanh — bằng chứng: spec.md mục Hiện trạng
 - [ ] T047 [GĐ1] [Vai C] [~0.5h] Ghi phụ thuộc chỉ dùng cho đánh giá (transformers Apache-2.0, torch BSD-3-Clause, phobert-base MIT) và việc dùng AI ở GĐ1 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: Vai A duyệt; `tools/check_licenses.py` không đổi kết quả cho backend
-- [ ] T048 [GĐ1] [Vai C] [~1h] Cập nhật mục Hiện trạng của spec sau GĐ1 — specs/024-eval-harness/spec.md — DoD: linter 0 LỖI; AC chỉ ghi Đạt khi có kiểm thử đã đọc
+- [ ] T048 [GĐ1] [Vai C] [~1h] Cập nhật mục Hiện trạng của spec sau GĐ1 — specs/024-eval-harness/spec.md — DoD: linter 0 LỖI; AC chỉ ghi Đạt khi có kiểm thử đã đọc — Cập nhật 24/12 (Claude, Luân chưa rà): đã đối chiếu lại một lần, AC-F24-15 và AC-F24-17 lên Đạt; còn một lần nữa khi các việc đo của GĐ1 xong
 
 ---
 
@@ -318,7 +318,7 @@ Tuần 4 (03–07/01): baseline cộng đồng, cắt bỏ, chốt bảng.
 | AC-F24-17 | `backend/tests/test_eval_metrics.py::test_cost_unmeasured_shows_chua_do` | T025, T029 |
 | AC-F24-18 | `backend/tests/test_eval_metrics.py::test_run_summary_fields` | T025, T030 |
 | AC-F24-19 | `backend/tests/test_eval_human_baseline.py::test_shuffle_seed_reproducible`, `backend/tests/test_eval_human_baseline.py::test_partial_sheet_counts_real_n` | T031, T032, T033, T034 |
-| AC-F24-20 | `backend/tests/test_eval_human_baseline.py::test_tto_from_ledger` | T031, T035 |
+| AC-F24-20 | `backend/tests/test_eval_human_baseline.py::test_tto_from_ledger`, `backend/tests/drills/test_ownership.py` | T031, T035 |
 | AC-F24-21 | `backend/tests/test_eval_e2e.py::test_cached_or_rules_runs_excluded`, `backend/tests/test_eval_e2e.py::test_first_failure_point`, `backend/tests/test_eval_e2e.py::test_runner_uses_public_api_only` | T036, T038 |
 | AC-F24-22 | `backend/tests/test_eval_baselines.py::test_fcfs_and_keyword_baselines`, `backend/tests/test_eval_baselines.py::test_missing_baseline_has_reason` | T040, T041, T042, T043 |
 | AC-F24-23 | `backend/tests/test_eval_baselines.py::test_ablation_keeps_product_config` | T040, T044 |

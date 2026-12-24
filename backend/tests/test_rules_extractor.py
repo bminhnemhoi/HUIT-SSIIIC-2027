@@ -238,6 +238,8 @@ def test_danger_after_a_contrast_marker_is_not_a_safe_report(text):
         "Vợ con tôi đã được đưa ra điểm sơ tán, chỉ còn ông nội 85 tuổi bị liệt nằm ở nhà, nước đang lên",
         "Mẹ tôi đã được cứu rồi, bố tôi thì vẫn còn kẹt trên mái, xã Hòa Thịnh",
         "Vợ con tôi đã lên nhà văn hóa. Ông nội bị liệt nằm ở nhà, nước ngập nửa nhà",
+        # 24/12: vế nguy hiểm đứng trước nhưng nói rõ là người khác và "vẫn" còn kẹt
+        "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh",
     ],
 )
 def test_danger_stated_after_the_safe_clause_is_not_a_safe_report(text):
@@ -251,7 +253,6 @@ def test_danger_stated_after_the_safe_clause_is_not_a_safe_report(text):
     "text",
     [
         "Nhà tôi kẹt trên mái nhưng giờ đã an toàn rồi, xã Hòa Thịnh",
-        "Bố tôi vẫn kẹt trên mái, mẹ tôi đã được cứu rồi, xã Hòa Thịnh",
         "Nhà tôi đã an toàn rồi, những người kẹt trên mái hôm qua cũng đã được cứu hết, xã Hòa Thịnh",
     ],
 )
@@ -611,3 +612,80 @@ def test_grouped_patterns_match_like_the_plain_alternation():
             assert [m.span() for m in _rx(*patterns).finditer(text)] == [
                 m.span() for m in plain.finditer(text)
             ]
+
+
+def _texts_about_danger() -> list[str]:
+    """Mọi câu trong các bài kiểm thử về mức khẩn và bộ quy tắc: đủ cách nói của từng mẫu."""
+    import re
+    from pathlib import Path
+
+    here = Path(__file__).parent
+    files = ("test_priority_meaning.py", "test_rules_extractor.py", "test_life_safety_rules.py")
+    found = [
+        t
+        for name in files
+        if (here / name).exists()
+        for t in re.findall(r'"([^"\n]{8,})"', (here / name).read_text(encoding="utf-8"))
+    ]
+    assert len(found) > 300
+    # mỗi từ khóa của ``_DRIFT_WORD`` đứng một mình trong một câu
+    return [
+        *found,
+        "ông tôi bị trôi",
+        "em bé trôi ra sông",
+        "bà ngoại bị cuốn",
+        "chú em bị nước kéo xuống",
+        "chị ấy bị lũ hút xuống",
+        "con em bị nước đẩy ra",
+        "thằng em bị nước đánh ra",
+        "hai cháu mất tích",
+        "không thấy con tôi đâu",
+        "chưa thấy ba em về",
+        "tìm không ra mẹ",
+    ]
+
+
+def test_cheap_word_checks_never_hide_a_heavy_pattern():
+    """``_LIFE_WORD`` và ``_DRIFT_WORD`` chỉ để khỏi dò mẫu nặng: mẫu nào khớp thì từ khóa cũng phải có trong câu."""
+    from cuunan.extraction import closed, life_threat, rules
+    from cuunan.nlp.normalize import normalize_for_match
+
+    said = drifted = finished = 0
+    for text in _texts_about_danger():
+        t = normalize_for_match(text)
+        if any(
+            rx.search(t)
+            for rx in (
+                life_threat._THREAT,
+                life_threat._DEAD,
+                life_threat._MENTION,
+                life_threat._HARDSHIP,
+                life_threat._FIGURE,
+            )
+        ):
+            said += 1
+            assert life_threat._LIFE_WORD.search(t), text
+        if rules._DRIFTED.search(t) or rules._CARRIED_OFF.search(t):
+            drifted += 1
+            assert rules._DRIFT_WORD.search(t), text
+        if closed._OVER.search(t) or closed._DONE_TOPIC.search(t):
+            finished += 1
+            assert closed._MAYBE_OVER.search(t), text
+    assert min(said, drifted, finished) >= 5  # bộ câu có đủ các ca này, bài không rỗng
+
+
+def test_folded_texts_are_remembered_only_inside_one_reading():
+    """Gấp mỗi đoạn một lần trong một lần đọc tin, rồi bỏ hết: không giữ nội dung tin của dân trong tiến trình."""
+    from cuunan.nlp import normalize
+
+    text = "Ba em 80t kẹt trên mái, nc lên"
+    plain = normalize.normalize_for_match(text)
+    with normalize.folding_each_text_once():
+        assert normalize.normalize_for_match(text) == normalize.normalize_for_match(text) == plain
+        assert normalize._FOLDED.get() == {text: plain}
+        with normalize.folding_each_text_once():
+            assert normalize._FOLDED.get() == {text: plain}
+        assert normalize._FOLDED.get() == {text: plain}
+    assert normalize._FOLDED.get() is None
+    analyse(text)
+    assert normalize._FOLDED.get() is None

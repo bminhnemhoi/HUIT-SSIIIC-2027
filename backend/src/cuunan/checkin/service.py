@@ -877,7 +877,7 @@ class CheckInService:
             return req
         update: dict[str, Any] = {}
         if req.location.resolution == LocationResolution.KHONG_RO:
-            update["location"] = self._house_location(h)
+            update["location"] = self.house_location(h)
             provenance["location"] = "so_ho"
         if req.people_count is None:
             update["people_count"] = h.members
@@ -890,7 +890,8 @@ class CheckInService:
             update["missing_fields"] = [f for f in req.missing_fields if f != "location"]
         return req.model_copy(update=update) if update else req
 
-    def _house_location(self, h: Household) -> Location:
+    def house_location(self, h: Household) -> Location:
+        """Vị trí của một hộ theo sổ: chỉ là "số nhà, sai số 30 m" khi sổ ghi đúng căn nhà, còn lại là cấp thôn."""
         located = h.lat is not None and h.lon is not None
         at_house = located and h.location_resolution == "nha"
         lat, lon = h.lat, h.lon

@@ -25,11 +25,16 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$OUT" ] || { usage; exit 2; }
 
+# Chạy thử trước khi nhận: python3 trên Windows mới cài có thể chỉ là lối tắt Microsoft Store. Lệnh kiểm gói cần từ 3.12.
+PY=""
+for p in python3 python; do
+  [ "$("$p" -c 'import sys; print(sys.version_info >= (3, 12))' 2> /dev/null | tr -d '\r')" != "True" ] || { PY="$p"; break; }
+done
+[ -n "$PY" ] || { echo "Cần Python 3.12 trở lên để ghi manifest.json và kiểm gói."; exit 1; }
+
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO"
 COMPOSE=(docker compose -f infra/docker-compose.yml --env-file infra/offline/demo.env)
-PY="$(command -v python3 || command -v python || true)"
-[ -n "$PY" ] || { echo "Cần Python để ghi manifest.json."; exit 1; }
 fail() { echo "$1"; exit 1; }
 
 # Bước 1: điều kiện đầu vào
@@ -159,4 +164,4 @@ PYEOF
 # Bước 7
 COUNT="$(find "$OUT" -type f | wc -l | tr -d ' ')"
 SIZE_KB="$(du -sk "$OUT" | cut -f1)"
-echo "GÓI: $OUT, $("$PY" -c "print(round($SIZE_KB/1048576,2))") GB, $COUNT tệp"
+echo "GÓI: $OUT, $("$PY" -c "print(round($SIZE_KB/1048576,2))" | tr -d '\r') GB, $COUNT tệp"

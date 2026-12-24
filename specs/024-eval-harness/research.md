@@ -127,6 +127,9 @@ trong phiên này). Câu nào dựa trên lần chạy của phiên đối chi�
 - **Quyết định**: TTO của sự vụ = thời điểm bản ghi đầu tiên có `actor_kind == "human"` thuộc nhóm "nhận trách nhiệm"
   (duyệt sự vụ ở bàn trực, đội nhận nhiệm vụ) trừ thời điểm `MSG:RECEIVED` đầu tiên của sự vụ. Tên hành động cụ thể chốt ở
   T035 khi F13 và F15 ổn định; tạm thời dùng bản ghi duyệt của `review` và bản ghi đội nhận của `team_update`.
+- **Chốt tên hành động (24/12/2026, Claude, Minh chưa rà)**: duyệt ở bàn trực = `PRIORITY_OVERRIDE`, `BLIND_REVEAL` hoặc
+  `STATE:REVIEW->REJECTED`; duyệt phương án = `STATE:…->ASSIGNED`; đội bấm Nhận = `STATE:ASSIGNED->EN_ROUTE`. Gọi lại
+  không tính. Sự vụ có đoạn tạm dừng hay tua ở giữa thì ghi "không tính được". Mã: `backend/src/cuunan/drills/ownership.py`.
 - **Lý do**: đề án mục 1.4 định nghĩa TTO là "tới khi có người nhận trách nhiệm", không phải tới khi hệ thống xếp mức.
 
 ## R12. Chi phí

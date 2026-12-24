@@ -313,6 +313,7 @@ FLOOD_AND_LANDSLIDE = (
     "Nước đang lên, 4 người mắc kẹt trong nhà, đất sạt lở sau nhà, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000134"
 )
 FLOOD_BELOW_A_RUMBLING_HILL = "Nước đang lên, 4 người mắc kẹt trong nhà, đồi sau nhà kêu ầm ầm, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000135"
+LIFE_DANGER_ONLY = "Có người nguy hiểm tính mạng ở thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000136"
 
 
 @pytest.mark.parametrize(
@@ -323,8 +324,9 @@ FLOOD_BELOW_A_RUMBLING_HILL = "Nước đang lên, 4 người mắc kẹt trong 
         (FLOOD_AND_MEDICAL, {"R_TINH_MANG_MAC_KET_NUOC_LEN", "R_TINH_MANG_CAP_CUU_Y_TE"}, True),
         (FLOOD_AND_LANDSLIDE, {"R_TINH_MANG_MAC_KET_NUOC_LEN", "R_TINH_MANG_SAT_LO"}, False),
         (FLOOD_BELOW_A_RUMBLING_HILL, {"R_TINH_MANG_MAC_KET_NUOC_LEN"}, False),
+        (LIFE_DANGER_ONLY, {"R_TINH_MANG_NOI_THANG"}, False),
     ],
-    ids=["cap_cuu", "sat_lo", "ngap_va_cap_cuu", "ngap_va_sat_lo", "ngap_duoi_doi_keu"],
+    ids=["cap_cuu", "sat_lo", "ngap_va_cap_cuu", "ngap_va_sat_lo", "ngap_duoi_doi_keu", "noi_thang"],
 )
 def test_high_ground_advice_only_for_flood_without_landslide_signs(center, text, rules, guided):
     """Vai A chốt 24/12/2026: "lên chỗ cao nhất" không gửi khi chỉ có sạt lở hay cấp cứu, cũng không gửi khi có dấu hiệu
@@ -349,6 +351,7 @@ def test_every_life_rule_is_sorted_for_the_high_ground_advice():
     assert {code for code, _, _ in LIFE_RULES} == HIGH_GROUND_RULES | {
         "R_TINH_MANG_CAP_CUU_Y_TE",
         "R_TINH_MANG_SAT_LO",
+        "R_TINH_MANG_NOI_THANG",  # chưa biết là nước, đất hay bệnh
     }
 
 

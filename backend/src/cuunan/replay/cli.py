@@ -4,6 +4,7 @@ Ví dụ:
     uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11
     uv run cuunan-replay --provider ollama --warm-cache     # gọi Ollama, ghi bộ đệm cho demo offline
     uv run cuunan-replay --rows luot-s1.json                # ghi thêm từng tin (mã, mức) cho eval/metrics.py
+    uv run cuunan-replay --provider none --report bao-cao.md  # diễn tập với thao tác do kịch bản máy bấm (F35)
 """
 
 from __future__ import annotations
@@ -22,11 +23,13 @@ from typing import Any
 
 from cuunan import RULESET_VERSION
 from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
+from cuunan.drills.scripted_operator import write_scripted_report
 from cuunan.obs import pricing
 from cuunan.obs.usage import counting
 from cuunan.policy.engine import POLICY_VERSION
 from cuunan.replay.evaluate import evaluate, message_rows
-from cuunan.replay.frozen import FrozenMismatchError, require_frozen
+from cuunan.replay.frozen import FrozenMismatchError, is_held_out, require_frozen
+from cuunan.replay.image_report import image_block, temporary_media
 from cuunan.replay.runner import LATE_S, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_for
 from cuunan.service.center import CommandCenter
@@ -96,10 +99,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--rows", type=Path, default=None, help="ghi kết quả kèm từng tin (mã, mức) cho eval/metrics.py"
     )
+    ap.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help="diễn tập với người thao tác do kịch bản máy bấm (mặc định phát ở 60 lần) rồi chỉ ghi báo cáo sau diễn"
+        " tập ra tệp .md hoặc .json; thời gian trong đó là đầu vào của kịch bản, không phải số đo trên người",
+    )
     args = ap.parse_args(argv)
+    if args.report is not None and (args.rows or args.json or args.queue or args.warm_cache):
+        ap.error("--report không đi cùng --rows, --json, --queue hay --warm-cache")
 
     if args.scenario not in list_scenarios(s.data_dir):
         print(f"Không thấy kịch bản '{args.scenario}'. Có: {list_scenarios(s.data_dir)}", file=sys.stderr)
+        return 2
+    if args.report is not None and is_held_out(s.data_dir, args.scenario):  # xét trước khi đọc tin
+        print(f"Kịch bản {args.scenario} thuộc tập giữ riêng: không lập báo cáo diễn tập.", file=sys.stderr)
         return 2
     if args.warm_cache and args.provider == LlmProvider.NONE.value:
         print(
@@ -126,7 +141,12 @@ def main(argv: list[str] | None = None) -> int:
             **(EPHEMERAL_STATE if s.store_backend == "sqlite" else {}),
         }
     )
+    settings = temporary_media(settings, scenario)
     center = CommandCenter(settings)
+    if args.report is not None:
+        return write_scripted_report(
+            center, scenario, args.report, speed=args.speed or 60.0, limit=args.limit
+        )
     runner = ReplayRunner(center)
     started, t0 = datetime.now(UTC), time.perf_counter()
     try:
@@ -142,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     duration_s = time.perf_counter() - t0
     report = evaluate(center, scenario, arrivals=runner.arrivals)  # mức chấm lúc tin đến (F04 T025)
     report["replay_errors"] = status.errors
+    report.update(image_block(center, scenario, runner.arrivals, limit=args.limit))  # F21 AC-F21-18
     # Chỉ lượt phát theo nhịp mới có lịch để so; lượt phát ngay không ghi số 0 như thể đã đo.
     if args.speed is not None:
         report["replay_lag"] = {

@@ -13,8 +13,10 @@ import re
 import secrets
 import threading
 import unicodedata
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 
@@ -140,7 +142,6 @@ class _WithoutCategory(dict[int, int | None]):
 
 
 _NO_FORMAT = _WithoutCategory("Cf")
-_NO_MARKS = _WithoutCategory("Mn")
 
 
 def strip_invisible(text: str) -> str:
@@ -158,10 +159,19 @@ def to_nfc_clean(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text))
 
 
+def _without_marks(decomposed: str) -> str:
+    """Bỏ dấu thanh, dấu mũ (loại Mn). Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này chạy
+    nhiều lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
+    for ch in set(decomposed):
+        if unicodedata.category(ch) == "Mn":
+            decomposed = decomposed.replace(ch, "")
+    return decomposed
+
+
 def fold(text: str) -> str:
     """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
     text = to_nfc_clean(text).replace("Đ", "D").replace("đ", "d")
-    no_marks = unicodedata.normalize("NFD", text).translate(_NO_MARKS)
+    no_marks = _without_marks(unicodedata.normalize("NFD", text))
     return _SPACE.sub(" ", no_marks.lower()).strip()
 
 
@@ -241,12 +251,39 @@ def fold_words(text: str) -> str:
     return " ".join(_NON_WORD.sub(" ", fold(text)).split())
 
 
+# Một lần đọc tin gấp đi gấp lại cùng một đoạn hơn mười lần. Bộ nhớ này chỉ sống trong một lần đọc rồi bỏ: không giữ nội dung
+# tin của dân trong tiến trình.
+_FOLDED: ContextVar[dict[str, str] | None] = ContextVar("folded_texts", default=None)
+
+
+@contextmanager
+def folding_each_text_once() -> Iterator[None]:
+    """Trong khối ``with``, ``normalize_for_match`` gấp mỗi đoạn văn bản đúng một lần. Lồng nhau thì dùng chung khối ngoài."""
+    if _FOLDED.get() is not None:
+        yield
+        return
+    token = _FOLDED.set({})
+    try:
+        yield
+    finally:
+        _FOLDED.reset(token)
+
+
 def normalize_for_match(text: str) -> str:
     """Dạng so khớp cho bộ quy tắc: gấp → số và đơn vị → bỏ dấu câu (giữ số thập phân) → giải teencode → số bằng chữ.
 
     Bước số chạy trước teencode. Lỗi bất ngờ ở các bước mới rơi về đường cũ (gấp + giải teencode) và chỉ ghi cảnh báo
     loại lỗi, không ghi văn bản tin (FR-005).
     """
+    known = _FOLDED.get()
+    if known is None:
+        return _fold_for_match(text)
+    if text not in known:
+        known[text] = _fold_for_match(text)
+    return known[text]
+
+
+def _fold_for_match(text: str) -> str:
     folded = fold(text)
     try:
         return _number_words(expand_teencode(_numbers_and_units(folded)))

@@ -122,6 +122,16 @@ nguyên văn.
 | `FIELD_EDIT` | người | F13 | 0 |
 | `ASSESSMENT`, `AUTOMATION_HALT` | người | F13 | 1 |
 | `SHIFT_HANDOVER`, `PII_ACCESS` | người | F12 | 1 |
+| `CHANNEL:HEALTH` (kênh từ chối vì hạn mức nhiều lần liền, hoặc nhận tin lại) | hệ thống `truyen-thong` | F30 | 2 |
+| `CHANNEL:SUPERSEDED` (tin trạng thái cũ không gửi vì đã có tin mới hơn) | hệ thống `truyen-thong` | F30 | 2 |
+| `CHANNEL:EVENT_REJECTED`, `CHANNEL:ROUTE` | hệ thống | F30 | 2 |
+| `CHANNEL:TOGGLED`, `CHANNEL:SECRET_ROTATED` | người | F30 | 2 |
+| `ZBS:TEMPLATE_SUBMITTED` | người | F30 | 2 |
+| `ZBS:TEMPLATE_STATUS` | hệ thống | F30 | 2 |
+| `PIN:USED` | hệ thống `ung-dung-nho` | F30 | 2 |
+
+Trong chín loại của F30, đến ngày 24/12/2026 mã mới ghi `CHANNEL:HEALTH` và `CHANNEL:SUPERSEDED`; bảy loại còn lại chờ tài khoản chính thức và
+ứng dụng nhỏ. Payload: `specs/002-decision-ledger/data-model.md`, mục F30.
 
 `PLAN:DE_XUAT` của F14 thêm `snapshot_hash` (băm ảnh chụp đầu vào để giải lại) vào payload. Trường này khác
 `inputs_hash` cấp bản ghi của F02 (băm của chính kế hoạch); đổi đội khi duyệt không sửa kế hoạch đã đề xuất nên hai bản

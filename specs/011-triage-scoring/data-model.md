@@ -18,8 +18,8 @@ Mục 1–5 mô tả đúng mã hiện tại; phần đánh dấu **(GĐ0, mới
 | `rule_hits` | danh sách chuỗi | — | Mã luật tính mạng đã kích hoạt, rồi mã phụ |
 | `rationale_vi` | chuỗi | ≤ 800 ký tự | Lý do tiếng Việt có dấu |
 | `evidence_ids` | danh sách chuỗi | ≥ 1 phần tử | Mã bằng chứng; không có bằng chứng thì `ev-none` |
-| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
-| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2 (cập nhật 24/12, Claude, Minh chưa rà) |
+| `ruleset_version` | chuỗi | — | `RULESET_VERSION` (hiện `rules-2026.12.24.2`); nâng mỗi khi đổi luật hoặc từ vựng của bộ quy tắc |
+| `model_version` | chuỗi | — | Phiên bản mô hình chấm: `mcda-v2`, **đổi sang `mcda-v3` khi thêm θ1 (GĐ0, mới)**; `mcda-v4` khi giá trị chỉ do mô hình không còn dựng được P1 và không vào U (F07 T044); `mcda-v5` khi người yếu đã an toàn mà còn thiếu thuốc men được xếp P2; `mcda-v6` khi người còn trú trên gác, lầu trong nhà ngập, chỗ có dấu hiệu sắp sạt lở, người ở vùng ngập không liên lạc được được xếp ít nhất P2; `mcda-v7` khi thêm ba sàn P2 (cần thuốc hay y tế, cần được đưa đi, bị cắt đường ra) và ghi mọi sàn đã kích hoạt, xem research.md R-12 (cập nhật 24/12, Claude, Minh chưa rà) |
 | `decided_by` | `ActorKind` | mặc định `system` | `human` khi người đổi mức |
 | `override_reason` | chuỗi hoặc rỗng | bắt buộc khi `decided_by = human` | Lý do của người |
 
@@ -33,7 +33,7 @@ U = round(100 × (0,30·L + 0,20·V + 0,15·W + 0,15·R + 0,10·N + 0,10·I), 1)
 
 | Khóa | Tên | Cách tính |
 |---|---|---|
-| L | nguy hiểm tính mạng | 1,0 nếu có mắc kẹt, cấp cứu y tế hoặc sạt lở; nước dâng: 0,8 khi nước đang lên, 0,5 khi khác; chỉ thiếu nhu yếu phẩm: 0,2; còn lại 0,3 |
+| L | nguy hiểm tính mạng | 1,0 nếu có mắc kẹt, cấp cứu y tế, sạt lở, hoặc tin nói thẳng có người nguy hiểm tính mạng; nước dâng: 0,8 khi nước đang lên, 0,5 khi khác; chỉ thiếu nhu yếu phẩm: 0,2; còn lại 0,3 |
 | V | nhóm dễ tổn thương | 1,0 nếu có trẻ sơ sinh, người nằm liệt hoặc thai phụ; 0,8 nếu có người già, người khuyết tật hoặc bệnh nền; 0,7 nếu có trẻ em; còn lại 0 |
 | W | thời gian chờ | min(số phút từ tin đầu tiên / 360, 1), làm tròn ba chữ số |
 | R | nguy cơ xấu đi | theo xu hướng nước: đang lên 1,0; đứng 0,4; đang rút 0,1; không rõ 0,5 (GĐ1: thay bằng điểm nguy cơ xã của F22) |
@@ -50,7 +50,7 @@ vào `NEED_INFO`, gửi mẫu hỏi vị trí; vị trí cấp xã hay thôn th�
 
 ## 4. Luật
 
-### 4.1 Bảy luật tính mạng (sàn P1)
+### 4.1 Tám luật tính mạng (sàn P1)
 
 Mỗi luật là hàm thuần trên sự vụ nhìn qua các tin chưa báo an toàn. "Đang ở trong nước" = tin nói có nước dâng hoặc mắc
 kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ có bằng chứng vùng ngập và nước chưa rút.
@@ -64,13 +64,21 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 | `R_TINH_MANG_SAT_LO` | Sạt lở và (mắc kẹt hoặc có số người) |
 | `R_TINH_MANG_NGUOI_GIA_NUOC_LEN` | Có người già, nước dâng, xu hướng đang lên |
 | `R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP` | Người báo mất liên lạc, đang ở trong nước, có người khó tự sơ tán |
+| `R_TINH_MANG_NOI_THANG` | Tin nói thẳng có người đang nguy hiểm tính mạng, sắp chết, không sống nổi, kể cả khi không nói vì sao (`life_threat_stated`, `extraction/life_threat.py`) |
 
 ### 4.2 Mã phụ (chỉ để giải thích)
 
 | Mã | Khi nào |
 |---|---|
 | `R_BAO_DA_AN_TOAN` | Có tin báo đã an toàn |
-| `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng có người khó tự sơ tán và còn thiếu thuốc men hoặc đồ dùng: P2 thay vì P3 |
+| `R_NGUY_HIEM_CHUA_RO` | Tin có nhắc nguy hiểm tính mạng hay cái chết nhưng chưa rõ có thật hay đang xảy ra không (`life_threat_unclear`): `CHO_NGUOI_DUYET`, không bao giờ tự thành P3. Tên không mang tiền tố `R_TINH_MANG` vì tiền tố đó là căn cứ của P1 |
+| `R_AN_TOAN_CON_THIEU` | Mọi tin đều báo đã an toàn, nhưng còn người cần thuốc hay y tế, hoặc có người khó tự sơ tán còn thiếu đồ dùng: P2 thay vì P3 |
+| `R_DIEM_TRANH_TRU` | Người trong mọi tin còn hiệu lực đang ở điểm tránh trú, nước chưa vào hoặc còn tầng trên (`at_shelter`, `extraction/situation.py`): P3 để lo tiếp tế, P2 nếu có sàn P2 (cần thuốc hay y tế, nước tới gần). Không áp các luật "người yếu trong vùng nước" |
+| `R_THONG_BAO_CHUNG` | Thông báo chung, báo đường, cảnh báo, không nêu người hay nhà nào đang cần giúp (`general_notice`): P3. Không áp các luật "người yếu trong vùng nước" |
+| `R_KE_CHUYEN_DA_XONG` | Từ nguy hiểm chỉ nằm trong câu kể chuyện đã xong, tin cũ, tin đồn hoặc diễn tập (`told_as_over`, `extraction/closed.py`): không mở P1; chỉ để người trực thấy vì sao, không tự đổi mức |
+| `R_CAN_THUOC_Y_TE` | Có người ốm, cần thuốc hoặc cần y tế, chưa thành cấp cứu (`needs_care`, `extraction/needs.py`): ít nhất P2 |
+| `R_CAN_DUA_DI` | Người khó tự đi cần được đưa đi hoặc ở một mình giữa vùng nước, hoặc nhà tự nói chỗ đang ở không còn an toàn (`needs_moving`): ít nhất P2 |
+| `R_BI_CAT_DUONG_RA` | Có người ở đó và nước hay sạt lở đã cắt đường ra (`cut_off`); khi nước đang rút thì chỉ tính nếu có người dễ tổn thương hoặc thiếu ăn uống: ít nhất P2 |
 | `R_TRU_TREN_GAC` | Còn người trú trên gác, lầu trong nhà ngập, nước không đang rút, không có luật tính mạng: ít nhất P2 |
 | `R_DAU_HIEU_SAT_LO` | Tin kể vết nứt, đồi núi kêu, nước suối đục bất thường, đất đá lăn xuống phía trên chỗ có người ở, chưa ai bị vùi: ít nhất P2 (`extraction/landslide_signs.py`) |
 | `R_MAT_LIEN_LAC_CHO_NGAP` | Không liên lạc được với người ở vùng ngập, nước không đang rút, không có luật tính mạng: ít nhất P2 |
@@ -85,15 +93,25 @@ kẹt và nước chưa rút (mắc kẹt thì luôn tính), hoặc sự vụ c�
 
 ```text
 hits = luật tính mạng kích hoạt trên các tin chưa báo an toàn
+       (tin điểm tránh trú và thông báo chung: bỏ bốn luật "người yếu trong vùng nước")
 1. hits và mọi tin còn hiệu lực là tin chia sẻ lại      → CHO_NGUOI_DUYET, abstained
 2. hits                                                 → P1
 2b. hits chỉ có khi tính cả giá trị chỉ do mô hình,
     không có căn cứ trong tin (F07 T044)                → CHO_NGUOI_DUYET, abstained, R_CHI_DO_MO_HINH
-3. mọi tin đều báo đã an toàn                           → P3
+2c. có nhắc nguy hiểm tính mạng mà chưa rõ có thật       → CHO_NGUOI_DUYET, abstained, R_NGUY_HIEM_CHUA_RO
+3. mọi tin đều báo đã an toàn, đã xong, đã rút lời nhờ  → P3 (P2 nếu còn cần thuốc, y tế: R_AN_TOAN_CON_THIEU)
 4. mâu thuẫn, hoặc độ tin cậy trích xuất < ngưỡng (0,5),
    hoặc C < 0,25                                        → CHO_NGUOI_DUYET, abstained
+4b. kêu cứu mà không đọc ra nguy hiểm                   → CHO_NGUOI_DUYET, R_KEU_CUU
+4c. mọi tin đều là tin điểm tránh trú, hoặc đều là
+    thông báo chung                                     → P2 nếu có sàn P2, không thì P3;
+                                                          R_DIEM_TRANH_TRU, R_THONG_BAO_CHUNG
 5. U ≥ θ1                     (GĐ0, mới)                → CHO_NGUOI_DUYET, abstained, R_U_VUOT_NGUONG, "xem xét P1"
-5a. còn người trú trên gác, lầu, nước không đang rút   → P2, R_TRU_TREN_GAC;
+5a. sàn P2 (bảng P2_FLOORS), mọi mã kích hoạt đều ghi:
+    có người ốm, cần thuốc hay y tế                     → P2, R_CAN_THUOC_Y_TE;
+    người khó tự đi cần được đưa đi                     → P2, R_CAN_DUA_DI;
+    bị nước, sạt lở cắt đường ra                        → P2, R_BI_CAT_DUONG_RA;
+    còn người trú trên gác, lầu, nước không đang rút    → P2, R_TRU_TREN_GAC;
     dấu hiệu sắp sạt lở trên chỗ có người ở             → P2, R_DAU_HIEU_SAT_LO;
     mất liên lạc với người ở vùng ngập, nước chưa rút   → P2, R_MAT_LIEN_LAC_CHO_NGAP
 5b. tập dự đoán ≥ 2 mức       (GĐ1, mới)                → CHO_NGUOI_DUYET, abstained, R_CONFORMAL_NHIEU_MUC

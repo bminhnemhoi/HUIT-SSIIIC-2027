@@ -1020,6 +1020,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/drill/reports/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Drill Report
+         * @description Báo cáo của lần phát lại gần nhất còn trong nhật ký: thời gian tới khi có người nhận, P1 bị xếp thấp, lỗi gộp,
+         *     người đã sửa gì và dòng thời gian từng ca. 404 khi chưa phát lần nào, 409 khi đang phát.
+         */
+        get: operations["latest_drill_report_api_drill_reports_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/drill/reports/latest.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Drill Report Markdown
+         * @description Bản đọc và in được của cùng báo cáo.
+         */
+        get: operations["latest_drill_report_markdown_api_drill_reports_latest_md_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hazards": {
         parameters: {
             query?: never;
@@ -6068,6 +6109,72 @@ export interface operations {
             };
         };
     };
+    latest_drill_report_api_drill_reports_latest_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_drill_report_markdown_api_drill_reports_latest_md_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     hazards_api_hazards_get: {
         parameters: {
             query: {
@@ -7997,7 +8104,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description lọc theo trạng thái gửi, ví dụ chua_gui_duoc */
-                status?: ("cho_gui" | "dang_gui" | "da_gui" | "chua_gui_duoc") | null;
+                status?: ("cho_gui" | "dang_gui" | "da_gui" | "chua_gui_duoc" | "da_thay") | null;
                 limit?: number;
             };
             header?: {

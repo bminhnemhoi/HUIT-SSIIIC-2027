@@ -8,14 +8,16 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import random
 
+import httpx
 import pytest
 from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel, EvidenceType, Hazard, ResultSource
 from cuunan.extraction.image_models import ImageFlagKind, TriState, VisionFields, WaterLevel
-from cuunan.extraction.vision import FakeVisionClient, VisionError
+from cuunan.extraction.vision import FakeVisionClient, OllamaVisionClient, VisionError
 from cuunan.service import CommandCenter
 from cuunan.service.images import ImageUpload
 
@@ -292,6 +294,69 @@ def test_invalid_observation_retried_twice_then_needs_review(img_settings, clock
     assert r.priority == "P1"  # vẫn xếp mức từ văn bản
     entry = [e for e in center.ledger if e.action == "IMAGE:FLAG"][-1]
     assert entry.payload["kind"] == "chua_mo_ta_duoc"
+
+
+def test_raw_broken_json_three_times_records_no_observation(img_settings, clock, settings, monkeypatch):
+    """AC-F21-06 với chữ thô mô hình trả về, qua đúng máy khách cục bộ: chữ thường, JSON tự mâu thuẫn, rồi JSON cụt.
+
+    Câu trả lời thứ tư hợp lệ không bao giờ được hỏi tới: tối đa hai lần thử lại."""
+    contradictory = roof().model_dump(mode="json") | {"people_visible": 0}
+    answers = [
+        "Xin lỗi, tôi không đọc được ảnh này.",
+        json.dumps(contradictory),
+        '{"water_level": "ngap_toi_mai", "people_visible": 2, "on_',
+        roof().model_dump_json(),
+    ]
+    asked: list[str] = []
+
+    def answer(url, json=None, timeout=None):
+        del json, timeout
+        asked.append(url)
+        body = {"message": {"content": answers[len(asked) - 1]}}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", answer)
+    client = OllamaVisionClient("http://127.0.0.1:11434", "gemma4:e4b")
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    r = center.ingest(AC_F21_04, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    assert asked == ["http://127.0.0.1:11434/api/chat"] * 3
+    assert center.images.observations_for(r.incident_id) == []
+    assert [e for e in center.incident(r.incident_id).evidence if e.type == EvidenceType.ANH] == []
+    assert [e.action for e in center.ledger if e.action.startswith("IMAGE:")] == [
+        "IMAGE:RECEIVED",
+        "IMAGE:FLAG",
+    ]
+    (flag,) = center.images.flags(incident_id=r.incident_id)
+    assert flag.kind is ImageFlagKind.CHUA_MO_TA_DUOC
+    assert len(center.images.cache) == 0  # lần hỏng không được đệm: lần chạy sau thử lại được
+    plain = CommandCenter(settings, use_configured_client=False, clock=clock)
+    base = plain.ingest(AC_F21_04, Channel.ZALO)
+    assert snapshot(center, r.incident_id) == snapshot(plain, base.incident_id)
+
+
+def test_place_written_in_the_image_is_only_a_hint(img_settings, clock):
+    """AC-F21-16: vị trí trong EXIF không thành vị trí của sự vụ; bàn trực chỉ thấy dòng gợi ý, không thấy tọa độ."""
+    exif = Image.Exif()
+    gps = exif.get_ifd(0x8825)
+    gps[1], gps[2], gps[3], gps[4] = "N", (12.0, 53.0, 24.0), "E", (109.0, 15.0, 0.0)  # 12,89 B; 109,25 Đ
+    out = io.BytesIO()
+    Image.open(io.BytesIO(base64.b64decode(jpeg_b64(31)))).save(out, "JPEG", exif=exif.tobytes())
+    upload = ImageUpload("image/jpeg", base64.b64encode(out.getvalue()).decode("ascii"))
+    text = "cuu voi, 3 nguoi ket tren mai nha, nuoc len nhanh"
+    plain, _ = make(img_settings, clock, [])
+    base = plain.incident(plain.ingest(text, Channel.ZALO).incident_id)
+    center, _ = make(img_settings, clock, [roof()])
+    inc = center.incident(center.ingest(text, Channel.ZALO, images=[upload]).incident_id)
+    assert (inc.location, inc.state) == (base.location, base.state)
+    assert inc.location.lat is None
+    detail = center.incident_detail(inc.incident_id)
+    assert detail["images"][0]["geo_hint_vi"] == "vị trí ghi trong ảnh — gợi ý, cần hỏi lại"
+    (received,) = [e for e in center.ledger if e.action == "IMAGE:RECEIVED"]
+    assert received.payload["has_geo"] is True
+    shown = json.dumps(detail, ensure_ascii=False, default=str) + "".join(
+        e.model_dump_json() for e in center.ledger
+    )
+    assert not [s for s in ("12.89", "109.25", "pii://geo") if s in shown]
 
 
 def test_ledger_entries_have_no_image_bytes_or_scene(img_settings, clock):

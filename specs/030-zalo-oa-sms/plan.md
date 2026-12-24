@@ -148,7 +148,7 @@ backend/src/cuunan/intake/channels/fake_zalo_oa.py    # (mới) bản giả lậ
 backend/src/cuunan/intake/channels/zalo_miniapp.py    # (mới) điểm nhận và bộ giải vị trí của ứng dụng nhỏ, bản thật và giả lập
 backend/src/cuunan/intake/channels/pin_links.py       # (mới) mã ghim dùng một lần
 backend/src/cuunan/intake/channels/sms_twoway.py      # (mới) bộ nối SMS hai chiều, ghép phần, thứ tự đọc trên số chung
-backend/src/cuunan/intake/channels/fake_sms.py        # bản giả lập SMS của F05: thêm độ trễ, gửi lại, chia phần, tiền tố [MO PHONG]
+backend/src/cuunan/intake/channels/fake_sms.py        # bản giả lập SMS của F05: thêm độ trễ, gửi lại, chia phần, chỉ nhận số tổng hợp
 backend/src/cuunan/intake/channels/health.py          # (mới) sức khỏe kênh, làm mới khóa truy cập
 backend/src/cuunan/comms/window.py                    # (mới) cửa sổ trả lời 48 giờ
 backend/src/cuunan/comms/routing.py                   # (mới) bộ chọn tuyến

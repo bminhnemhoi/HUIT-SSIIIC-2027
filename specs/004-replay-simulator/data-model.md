@@ -15,7 +15,7 @@ nghiệp vụ giữ mã tiếng Việt không dấu như quy ước của dự �
 | `timezone` | chuỗi | có | `Asia/Ho_Chi_Minh` | (có) |
 | `seed` | số nguyên | có | hạt giống của bước sinh và mọi phần ngẫu nhiên sau này | (có) |
 | `label_review_status` | `CHUA_RA_SOAT` \| `DA_RA_SOAT` | có | Bản 10/12 đòi S2 là `DA_RA_SOAT` trước khi đóng băng. Ngày 24/12/2026 cả S1–S4 còn `CHUA_RA_SOAT`: nhãn gán với sự trợ giúp của AI, chưa có người thứ hai rà; S2, S4 đã đóng băng ở trạng thái đó | (có) |
-| `dataset_role` | `phat_trien` \| `hieu_chuan` \| `giu_rieng` | không | thiếu thì coi là `phat_trien`; S1 `phat_trien`, S3 `hieu_chuan`, S2 và S4 `giu_rieng` | (có) |
+| `dataset_role` | `phat_trien` \| `hieu_chuan` \| `giu_rieng` | không | thiếu thì coi là `phat_trien`; S1 và S5 `phat_trien`, S3 `hieu_chuan`, S2 và S4 `giu_rieng` | (có) |
 | `message_count`, `incident_count`, `target_message_count` | số nguyên | có | bộ kiểm so với tệp tin | (có) |
 | `kappa` | số thực trong [−1, 1] | với `giu_rieng` | hai người gán nhãn độc lập | chưa kịch bản nào có (T032) |
 
@@ -28,7 +28,7 @@ nghiệp vụ giữ mã tiếng Việt không dấu như quy ước của dự �
 | `channel` (tệp) → `origin_channel` (mã) | `zalo` \| `sms` \| `web` \| `hotline_transcript` \| `telegram` | kênh gốc mô phỏng; KHÔNG dùng làm kênh tiêm | (có trong tệp; tên trường trong mã mới, GĐ0) |
 | `sender_kind` | `SenderKind` | thuộc tập đã định | (có) |
 | `text` | chuỗi 1–4000 ký tự | chuyển nguyên văn; số điện thoại chỉ dạng 0900000xxx | (có) |
-| `attachments` | danh sách chuỗi | chỉ tên giữ chỗ; loader hiện bỏ qua | (có trong tệp) |
+| `attachments` | danh sách đối tượng | `kind` là `location`, `image`, `video` hoặc `audio`. Ảnh có tệp trong thư mục kịch bản (`uri` tương đối và `sha256`) được gửi kèm tin (F21 T040, `backend/src/cuunan/replay/attachments.py`); `synthetic://`, định vị, video và ghi âm được bỏ qua | (có, 24/12/2026) |
 
 **Ánh xạ sang `RawMessage`** khi tiêm (qua `CommandCenter.ingest`):
 

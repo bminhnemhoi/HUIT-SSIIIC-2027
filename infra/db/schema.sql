@@ -478,7 +478,7 @@ CREATE TABLE citizen_outbox (
   template_id      text NOT NULL CHECK (template_id ~ '^[A-Z][A-Z0-9_]*$'),
   template_version integer CHECK (template_version >= 1),
   body_vi          text NOT NULL CHECK (length(body_vi) <= 500),
-  status           text NOT NULL CHECK (status IN ('cho_gui', 'dang_gui', 'da_gui', 'chua_gui_duoc')),
+  status           text NOT NULL CHECK (status IN ('cho_gui', 'dang_gui', 'da_gui', 'chua_gui_duoc', 'da_thay')),
   attempts         smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
   next_attempt_at  timestamptz NOT NULL,
   claimed_at       timestamptz,                                        -- giờ một tiến trình gửi giữ dòng

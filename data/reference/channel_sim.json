@@ -1,0 +1,29 @@
+{
+  "synthetic": true,
+  "license": "CC BY 4.0, dữ liệu tổng hợp của đội",
+  "note_vi": "Kịch bản SMS hai chiều cho lệnh sms_sim --demo (F30 T050). Tin nhắn do đội viết, không phải lời người thật, không tên; số chỉ dạng 0900000xxx.",
+  "start_at": "2025-11-19T21:00:00+07:00",
+  "delay_s": 5,
+  "steps": [
+    {
+      "after_min": 0,
+      "from": "0900000121",
+      "text": "Nha ba ngoai em o thon My Xuan xa Hoa Thinh, nuoc vao nha, ba can nuoc uong va thuoc",
+      "times": 3,
+      "note_vi": "nhà mạng giao lại ba lần cùng một mã tin"
+    },
+    {
+      "after_min": 2,
+      "from": "0900000122",
+      "text": "CUU nha toi o thon Phu Huu xa Hoa Thinh, nuoc ngap toi mai, 3 nguoi dang ngoi tren noc, co mot ba cu 80 tuoi khong di duoc va mot tre nho, pin con 10%, nuoc chay xiet, xin goi giup",
+      "parts": 3,
+      "note_vi": "tin dài, nhà mạng cắt thành ba phần"
+    },
+    {
+      "after_min": 420,
+      "from": "0900000121",
+      "text": "AN TOAN",
+      "note_vi": "trả lời tin hỏi \"còn nguy hiểm không\", không thành tin mới"
+    }
+  ]
+}

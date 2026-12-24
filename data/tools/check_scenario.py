@@ -12,6 +12,7 @@ Checks:
     no social-network links, scanned over every text file under data/;
   * text features declared in `tags` agree with the text (no diacritics,
     old district/province names, phone number present, teencode tokens);
+  * attachments: `synthetic://` placeholders, or a picture inside the folder with the declared SHA-256;
   * reference data (teams.json, flood_zones.geojson, admin_aliases.csv);
   * distribution vs the targets of .claude/skills/tao-kich-ban-phat-lai/SKILL.md.
 
@@ -230,7 +231,23 @@ def read_jsonl(path: Path, errors: list[str]) -> list[dict]:
 
 
 # ---------------------------------------------------------------- validation
-def validate_messages(msgs: list[dict], errors: list[str], duration_s: int | None) -> None:
+def check_media(mid: str, item: dict, folder: Path | None, errors: list[str]) -> None:
+    """Tệp giữ chỗ ``synthetic://``, hoặc ảnh có thật trong thư mục kịch bản, kèm đúng sha256 (F21 T040)."""
+    uri = str(item.get("uri", ""))
+    if uri.startswith("synthetic://"):
+        return
+    path = (folder / uri).resolve() if folder is not None and uri else None
+    if item["kind"] != "image" or path is None or folder.resolve() not in path.parents:
+        errors.append(f"{mid}: tệp đính kèm phải là synthetic:// hoặc ảnh nằm trong thư mục kịch bản")
+    elif not path.is_file():
+        errors.append(f"{mid}: không thấy ảnh {uri}")
+    elif hashlib.sha256(path.read_bytes()).hexdigest() != item.get("sha256"):
+        errors.append(f"{mid}: ảnh {uri} không khớp sha256 đã khai")
+
+
+def validate_messages(
+    msgs: list[dict], errors: list[str], duration_s: int | None, folder: Path | None = None
+) -> None:
     seen = set()
     last_t = -1
     for m in msgs:
@@ -268,8 +285,8 @@ def validate_messages(msgs: list[dict], errors: list[str], duration_s: int | Non
             elif a["kind"] == "location":
                 if not in_bbox(a.get("lat", 0), a.get("lon", 0)):
                     errors.append(f"{mid}: tọa độ đính kèm ngoài địa bàn")
-            elif not str(a.get("uri", "")).startswith("synthetic://"):
-                errors.append(f"{mid}: tệp đính kèm phải là synthetic://")
+            else:
+                check_media(mid, a, folder, errors)
 
 
 def _check_source_labels(lbl: dict, errors: list[str]) -> None:
@@ -735,7 +752,7 @@ def main(argv: list[str] | None = None) -> int:
 
     msgs = read_jsonl(scn / "messages.jsonl", errors)
     labels = read_jsonl(scn / "labels.jsonl", errors)
-    validate_messages(msgs, errors, duration)
+    validate_messages(msgs, errors, duration, scn)
     validate_labels(msgs, labels, errors, warnings)
     if labels:
         check_households(labels, errors, warnings, frozen=labels_are_frozen(scn))

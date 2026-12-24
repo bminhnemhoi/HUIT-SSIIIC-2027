@@ -19,6 +19,7 @@ from cuunan.intake.channels.fake_telegram import FakeTelegramServer, fake_telegr
 from cuunan.intake.channels.fake_zalo import FakeZaloServer
 from cuunan.intake.channels.poller import JsonCursorStore, MemoryCursorStore
 from cuunan.intake.channels.runtime import ChannelRuntime, build_channels
+from cuunan.intake.channels.sms import SmsAdapter
 from cuunan.intake.channels.telegram import TelegramAdapter, TelegramHttpClient
 from cuunan.intake.channels.zalo import ZaloAdapter, ZaloHttpClient
 from cuunan.service import CommandCenter
@@ -39,6 +40,38 @@ def test_only_bots_with_a_token_run(settings, clock):
     assert runtime is not None
     assert [type(a) for a in runtime.adapters] == [ZaloAdapter, TelegramAdapter]
     assert not any(a.simulated for a in runtime.adapters)
+
+
+# --- F30 T050: công tắc cổng SMS giả lập
+@pytest.mark.parametrize(
+    ("setting", "mode", "synthetic", "runs"),
+    [
+        ("auto", OperatingMode.OFFLINE, True, True),
+        ("auto", OperatingMode.OFFLINE, False, False),
+        ("auto", OperatingMode.DEGRADED, True, False),
+        ("auto", OperatingMode.ONLINE, True, False),
+        ("simulated", OperatingMode.ONLINE, True, True),
+        ("simulated", OperatingMode.OFFLINE, False, False),
+        ("none", OperatingMode.OFFLINE, True, False),
+    ],
+)
+def test_simulated_sms_runs_only_offline_or_by_name(settings, clock, setting, mode, synthetic, runs):
+    center = _center(settings, clock, sms_channel=setting, mode=mode, data_synthetic=synthetic)
+    runtime = build_channels(center)
+    assert (runtime is not None) == runs
+    if runtime is not None:
+        assert [(type(a), a.simulated, a.needs_internet) for a in runtime.adapters] == [
+            (SmsAdapter, True, False)
+        ]
+
+
+def test_sms_setting_is_read_at_start_and_refuses_real_data(monkeypatch):
+    monkeypatch.delenv("CUUNAN_SMS_CHANNEL", raising=False)
+    assert Settings(_env_file=None).sms_channel == "auto"  # pyright: ignore[reportCallIssue]
+    monkeypatch.setenv("CUUNAN_SMS_CHANNEL", "simulated")
+    monkeypatch.setenv("CUUNAN_DATA_SYNTHETIC", "false")
+    with pytest.raises(ValueError, match="CUUNAN_SMS_CHANNEL"):
+        Settings(_env_file=None)  # pyright: ignore[reportCallIssue]
 
 
 def test_tokens_come_from_the_environment_and_stay_hidden(monkeypatch):

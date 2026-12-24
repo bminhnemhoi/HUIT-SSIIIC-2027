@@ -77,7 +77,7 @@ và không ghi bản ghi.
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
-| `kind` | `DOI_MUC`, `BAC_BO`, `SUA_TRUONG`, `TACH`, `GOP` | |
+| `kind` | `DOI_MUC`, `BAC_BO`, `SUA_TRUONG`, `TACH`, `GOP` | `DOI_MUC` chỉ khi mức thật sự đổi; duyệt giữ nguyên mức không ra nhãn (24/12/2026) |
 | `incident_id`, `ledger_seq` | chuỗi, số | trỏ về bản ghi nhật ký gốc |
 | `system_value`, `human_value` | chuỗi | |
 | `reason_masked` | chuỗi | đã che; không chứa chuỗi có dáng số điện thoại |

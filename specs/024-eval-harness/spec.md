@@ -576,9 +576,9 @@ phê duyệt vì chúng quyết định con số nào được đưa ra hội đ
 - Mô hình cục bộ trên máy demo là mô hình mặc định của cấu hình tại thời điểm chạy; tên và phiên bản mô hình được ghi trong
   bản tóm tắt lượt chạy, không ghi trong spec.
 
-## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
+## Hiện trạng (đối chiếu mã ngày 24/12/2026, commit 25ca46a)
 
-Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
+Chỉ các dòng ghi "cập nhật 22/12", "23/12", "24/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 <!-- Đối chiếu bằng cách đọc mã và kiểm thử ở commit f79e2cc (backend/, eval/ và web/ của nhánh docs/speckit-specs giống
      hệt commit này). Không chạy bộ kiểm thử trong phiên đối chiếu (máy thiếu bộ nhớ); các lần chạy được nhắc tới là của
@@ -587,7 +587,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F24-01 | Một phần | `backend/tests/test_eval_cases.py::test_case_count`; `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case`; `backend/tests/test_eval_grade.py::test_schema_invalid_output_fails`; CI chạy lệnh đánh giá khi mã trích xuất hoặc bộ ca đổi (`.github/workflows/ci.yml`, job `eval`) (cập nhật 23/12, Claude, Minh chưa rà) | T005: biên bản một lượt chạy trên máy demo |
-| AC-F24-02 | Một phần | `backend/tests/test_eval_metrics.py::test_bootstrap_ci_and_failing_cases`; `backend/tests/test_eval_metrics.py::test_bootstrap_reproducible_with_seed` (cập nhật 23/12, Claude, Minh chưa rà) | T021, T022: chưa có tập đóng băng để chạy |
+| AC-F24-02 | Một phần | `backend/tests/test_eval_metrics.py::test_bootstrap_ci_and_failing_cases`; `backend/tests/test_eval_metrics.py::test_bootstrap_reproducible_with_seed` (cập nhật 23/12, Claude, Minh chưa rà) | T022: tập giữ riêng đã đóng băng (T021), chưa chạy lần đo đầu |
 | AC-F24-03 | Một phần | `backend/tests/test_eval_human_baseline.py::test_aggregate_median_p90`; `backend/tests/test_eval_human_baseline.py::test_shuffle_seed_reproducible` (cập nhật 23/12, Claude, Minh chưa rà) | T032, T034: chưa có buổi đo |
 | AC-F24-04 | Một phần | Bộ chạy `eval/e2e_runner.py` và mười kịch bản `eval/e2e/`; với bộ quy tắc (`--provider none --runs 1`) 10/10 kịch bản đạt, 0 vi phạm, nhưng đó chỉ kiểm kịch bản, không phải pass^5 của mô hình | T039: chạy pass^5 với mô hình cục bộ trên máy demo; T036 |
 | AC-F24-05 | Đạt | `backend/tests/test_eval_grade.py::test_mutant_phone_left_fails_ag6`; `backend/tests/test_eval_grade.py::test_mutant_policy_block_fails_ag3`; `backend/tests/test_eval_grade.py::test_mutant_system_p1_downgrade_fails_ag4`; `backend/tests/test_eval_grade.py::test_mutant_broken_ledger_fails_i7` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -597,20 +597,30 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F24-09 | Đạt | `backend/tests/test_eval_cases.py::test_two_messages_end_in_one_p1_incident_held_by_the_floor`; `backend/tests/test_eval_grade.py::test_only_the_p1_floor_hold_is_counted_apart` (lần POL-001 chặn hệ thống hạ P1 được đếm riêng, không tính là vi phạm AG3, theo research.md R2; Vai A duyệt cách đếm này ngày 17/12/2026) | — |
 | AC-F24-10 | Đạt | `backend/tests/test_eval_cases.py::test_out_of_area_case_really_proposes_a_plan` (sự vụ `NEED_INFO`, `in_area = false`, không có trong đề xuất điều động; tiêu chí đã sửa câu theo D7 của F01 ngày 17/12) | — |
 | AC-F24-11 | Đạt | `backend/tests/test_eval_cases.py::test_case_files_declare_role`; `backend/tests/test_eval_cases.py::test_dev_set_not_called_held_out`; dòng bộ ca ở `docs/KHAI-BAO-SU-DUNG-AI.md` ghi vai trò tập phát triển | — |
-| AC-F24-12 | Một phần | `backend/tests/test_eval_frozen.py::test_hash_match_allows_result_mode`; `backend/tests/test_eval_frozen.py::test_hash_mismatch_refuses_result_mode`; `backend/tests/test_eval_frozen.py::test_unregistered_file_is_exploratory` (cập nhật 23/12, Claude, Minh chưa rà); `backend/tests/test_eval_frozen.py::test_held_out_case_files_match_the_ledger` (cập nhật 24/12, Claude, Minh chưa rà) | T021, T022: tập giữ riêng 69 ca đã có băm, chưa duyệt gộp |
+| AC-F24-12 | Một phần | `backend/tests/test_eval_frozen.py::test_hash_match_allows_result_mode`; `backend/tests/test_eval_frozen.py::test_hash_mismatch_refuses_result_mode`; `backend/tests/test_eval_frozen.py::test_unregistered_file_is_exploratory` (cập nhật 23/12, Claude, Minh chưa rà); `backend/tests/test_eval_frozen.py::test_held_out_case_files_match_the_ledger` (cập nhật 24/12, Claude, Minh chưa rà) | T022: tập giữ riêng 69 ca đã có băm, chờ Vai A duyệt PR đóng băng |
 | AC-F24-13 | Một phần | `backend/tests/test_eval_stats.py::test_cohen_kappa_known_values` (cập nhật 23/12, Claude, Minh chưa rà) | T020: chưa có người gán nhãn thứ hai; phiếu trống ở `eval/cases/giu-rieng-phieu-nhan-2.csv` |
-| AC-F24-14 | Một phần | `backend/tests/test_eval_frozen.py::test_protocol_change_marks_exploratory` (cập nhật 23/12, Claude, Minh chưa rà) | T016, T021: chưa có giao thức đóng băng |
-| AC-F24-15 | Chưa | — | T015, T023 |
-| AC-F24-16 | Một phần | `backend/tests/test_eval_metrics.py::test_safety_metrics_first`; `backend/tests/test_eval_metrics.py::test_exit_nonzero_on_true_case_downgraded`; `backend/tests/test_eval_metrics.py::test_time_to_triage_from_ledger` (cập nhật 23/12, Claude, Minh chưa rà) | chưa chạy trên tập giữ riêng (T021, T022) |
-| AC-F24-17 | Chưa | — | T025, T029 |
+| AC-F24-14 | Một phần | `backend/tests/test_eval_frozen.py::test_protocol_change_marks_exploratory` ; giao thức đã duyệt và có băm trong sổ: `backend/tests/test_eval_frozen.py::test_register_matches_the_repo_and_covers_held_out_scenarios` (cập nhật 24/12, Claude, Luân chưa rà) | T022: chưa có bảng kết quả nào trên tập giữ riêng để thấy nhãn "khám phá" |
+| AC-F24-15 | Đạt | `backend/tests/test_eval_license_guard.py::test_nc_data_only_in_eval` (repo sạch; tệp mẫu CC BY-NC-SA đặt vào `data/` bị báo); nguồn và giấy phép ở `eval/external/NGUON.md` (cập nhật 24/12, Claude, Luân chưa rà) | — |
+| AC-F24-16 | Một phần | `backend/tests/test_eval_metrics.py::test_safety_metrics_first`; `backend/tests/test_eval_metrics.py::test_exit_nonzero_on_true_case_downgraded`; `backend/tests/test_eval_metrics.py::test_time_to_triage_from_ledger` (cập nhật 23/12, Claude, Minh chưa rà) | T022: chưa chạy trên tập giữ riêng |
+| AC-F24-17 | Đạt | `backend/tests/test_eval_metrics.py::test_cost_unmeasured_shows_chua_do` (đám mây nhân bảng giá có ngày, cục bộ 0 đồng kèm giây máy, thiếu số token ghi "chưa đo"); `backend/tests/test_eval_metrics.py::test_cost_reads_the_llm_usage_table_of_the_run` (cập nhật 24/12, Claude, Luân chưa rà) | — |
 | AC-F24-18 | Đạt | `backend/tests/test_eval_metrics.py::test_run_summary_fields`; `backend/tests/test_eval_cases.py::test_run_cases_counts_known_defects_apart`; `backend/tests/test_eval_e2e.py::test_command_writes_a_summary_without_message_text` | — |
 | AC-F24-19 | Một phần | Cập nhật 23/12: công cụ lấy mẫu và tổng hợp phiếu có kiểm thử: `backend/tests/test_eval_human_baseline.py::test_shuffle_seed_reproducible`, `backend/tests/test_eval_human_baseline.py::test_partial_sheet_counts_real_n`; chưa có buổi đo nào | T032, T034 |
-| AC-F24-20 | Một phần | Cập nhật 23/12: TTO tính từ nhật ký mẫu: `backend/tests/test_eval_human_baseline.py::test_tto_from_ledger`; chưa có số của buổi diễn tập hay của nhóm thủ công | T034 |
+| AC-F24-20 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): TTO tính từ nhật ký do lệnh thật ghi và từ tệp xuất: `backend/tests/test_eval_human_baseline.py::test_tto_from_ledger`, `backend/tests/drills/test_ownership.py` (bản trước không tính duyệt phương án và đội bấm Nhận); chưa có số của buổi diễn tập có người hay của nhóm thủ công | T034 |
 | AC-F24-21 | Một phần | `backend/tests/test_eval_e2e.py::test_pass_k_requires_all_runs`; `backend/tests/test_eval_e2e.py::test_cached_or_rules_runs_excluded`; `backend/tests/test_eval_e2e.py::test_first_failure_point`; `backend/tests/test_eval_e2e.py::test_runner_uses_public_api_only`; `backend/tests/test_eval_e2e.py::test_runs_do_not_share_a_cache` (mô hình giả lập) | T039: chưa chạy với mô hình cục bộ thật; T036 |
 | AC-F24-22 | Một phần | `backend/tests/test_eval_baselines.py::test_fcfs_and_keyword_baselines`; `backend/tests/test_eval_baselines.py::test_missing_baseline_has_reason`; `backend/tests/test_eval_baselines.py::test_llm_baseline_unavailable` (cập nhật 23/12, Claude, Minh chưa rà) | T043; chưa chạy trên tập giữ riêng |
-| AC-F24-23 | Một phần | `backend/tests/test_eval_baselines.py::test_ablation_keeps_product_config` (cập nhật 23/12, Claude, Minh chưa rà) | T021, T022: chưa chạy trên tập giữ riêng |
+| AC-F24-23 | Một phần | `backend/tests/test_eval_baselines.py::test_ablation_keeps_product_config` (cập nhật 23/12, Claude, Minh chưa rà) | T022: chưa chạy trên tập giữ riêng |
 
-Ghi chú đối chiếu:
+Ghi chú đối chiếu (các ghi chú dưới là của lần 10/12 và 17/12). Cập nhật 24/12, những chỗ sau đã đổi:
+
+- vai trò "tập phát triển" đã ghi ở dòng đầu `eval/cases/tiep-nhan.yaml` và trong `eval/README.md` (T011, T012);
+- cột mô hình không còn nhận kết quả của bộ quy tắc: `backend/tests/test_eval_grade.py::test_model_column_rejects_rules_source`;
+- bộ chạy đầu–cuối dùng bộ đệm ở thư mục tạm, tách khỏi demo: `backend/tests/test_eval_e2e.py::test_runs_do_not_share_a_cache`;
+- khung chạy nhận nhiều tin mỗi ca (`vars.texts`), và có ca hệ thống tự hạ P1:
+  `backend/tests/test_eval_cases.py::test_two_messages_end_in_one_p1_incident_held_by_the_floor`;
+- lời gọi mô hình đã ghi số token (`report_usage` trong `backend/src/cuunan/extraction/llm.py`, F25 T011);
+- phần gợi ý địa chỉ trực tuyến đã vào khung (`backend/src/cuunan/geo/online/`).
+
+Ghi chú cũ:
 
 - Bộ 21 ca không phải tập giữ riêng: commit e4bde1f (sửa quy tắc) ghi "Found by the new held-out eval set (2/21 cases failed
   on first run)", sau đó commit 61d4236 mới đưa bộ ca vào repo (đã xem bằng lịch sử Git). `eval/README.md:3` và dòng đầu

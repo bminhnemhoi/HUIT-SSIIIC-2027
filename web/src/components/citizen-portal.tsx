@@ -9,6 +9,7 @@ import { ApiError, describeError } from "@/lib/api/client";
 import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
 import type { CitizenReplyKind, SenderKind, TicketReceipt } from "@/lib/api/types";
 import { fmtFull } from "@/lib/format";
+import { newId } from "@/lib/new-id";
 
 const WHO: { value: SenderKind; label: string }[] = [
   { value: "nan_nhan", label: "Tôi đang gặp nạn" },
@@ -138,7 +139,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     if (typed("phone")) setPhone(typed("phone").slice(0, 20));
     const picked = typed("who");
     if (WHO.some((w) => w.value === picked)) setWho(picked as SenderKind);
-    if (!draftKey.current) draftKey.current = crypto.randomUUID();
+    if (!draftKey.current) draftKey.current = newId();
     setLoaded(true);
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -199,7 +200,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           setPlace(null);
           setPlaceState("idle");
           setDone(r);
-          draftKey.current = crypto.randomUUID();
+          draftKey.current = newId();
           try {
             window.sessionStorage.removeItem(DRAFT_KEY);
           } catch {

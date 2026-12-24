@@ -10,7 +10,9 @@ from typing import Any
 
 from cuunan.config import Settings
 from cuunan.domain.enums import Channel, SenderKind
+from cuunan.replay.attachments import row_images
 from cuunan.replay.labels import reject_operating_labels
+from cuunan.service.images import ImageUpload
 
 CHANNEL_MAP = {
     "zalo": Channel.ZALO,
@@ -39,6 +41,7 @@ class ScenarioMessage:
     origin_channel: Channel
     sender_kind: SenderKind
     text: str
+    images: tuple[ImageUpload, ...] = ()  # ảnh có tệp thật trong thư mục kịch bản (F21 T040)
 
     @property
     def channel(self) -> Channel:
@@ -122,6 +125,7 @@ def load_scenario(data_dir: Path, scenario_id: str) -> Scenario:
             origin_channel=CHANNEL_MAP.get(r.get("channel", "web"), Channel.REPLAY),
             sender_kind=SENDER_MAP.get(r.get("sender_kind", ""), SenderKind.KHONG_RO),
             text=r["text"],
+            images=row_images(folder, r),
         )
         for r in _jsonl(folder / "messages.jsonl")
     ]

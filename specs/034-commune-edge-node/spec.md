@@ -532,13 +532,13 @@ trạng thái sự vụ từ cùng điểm xuất phát thì không bị bỏ: n
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F34-01 | Chưa | Chế độ chỉ là cấu hình lúc khởi động `backend/src/cuunan/config.py:38`; chưa có nhịp kiểm tra (F19 làm ở GĐ1) | T014, T015, T019, T020, T028, T029, T030 |
+| AC-F34-01 | Một phần | Trên một máy (24/12/2026, Claude, Minh chưa rà): bàn trực OFFLINE nhận, gộp, xếp mức, duyệt và giao đội (`backend/tests/test_offline_autonomy.py::test_offline_desk_full_flow_no_outbound`); chưa có nút biên và nhịp của nút | T014, T019, T020, T028, T029, T030 |
 | AC-F34-02 | Chưa | Kho trong bộ nhớ, luồng sự kiện chỉ giữ 5.000 sự kiện gần nhất và mất khi khởi động lại `backend/src/cuunan/store/memory.py:17-36`; nhật ký một chuỗi, không có mã nút `backend/src/cuunan/ledger/ledger.py:22`, `backend/src/cuunan/domain/models.py:319-332` | T031, T037, T038, T039, T040, T043 |
 | AC-F34-03 | Chưa | — | T050, T058, T059 |
 | AC-F34-04 | Chưa | — | T067, T070 |
 | AC-F34-05 | Chưa | Cấu hình triển khai có ba profile, chưa có gói cài cho nút `infra/docker-compose.yml:30,43,52` | T074, T079, T080, T084 |
 | AC-F34-06 | Chưa | Kênh `sms` có trong enum `backend/src/cuunan/domain/enums.py:10`; chưa có bộ nối modem | T085, T089, T090 |
-| AC-F34-07 | Chưa | Trích xuất cục bộ qua mô hình chạy trên máy đã có cấu hình `backend/src/cuunan/config.py:47-48` | T015, T021, T028 |
+| AC-F34-07 | Một phần | Trên một máy (24/12/2026, Claude, Minh chưa rà): trích xuất bằng quy tắc, cảnh báo P1 vẫn chạy, 0 kết nối ra ngoài (`backend/tests/test_offline_autonomy.py::test_72h_accelerated_autonomy`); chưa có nút biên nên chưa kiểm được "chỉ có nhịp tới máy chủ" | T021, T028 |
 | AC-F34-08 | Chưa | — | T016, T022, T027, T029, T030 |
 | AC-F34-09 | Chưa | — | T017, T025, T026 |
 | AC-F34-10 | Chưa | — | T018, T022, T023, T024 |

@@ -100,6 +100,20 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `image.yaml`
+
+- **Mục đích**: Ca mô tả ảnh bằng mô hình đọc ảnh cục bộ (F21, `T016`): mức nước, có người trên mái hay không, số người. Chạy trong `eval/promptfooconfig.yaml`, chấm bằng `grade_image` của `eval/grade.py`. Không có mô hình hoặc chưa có tệp ảnh thì ca được bỏ qua kèm lý do.
+- **Nguồn và mẫu hình**: 2 ca. Ca `mai-nha-khong-nguoi` dùng hình vẽ của kịch bản S5. Ca `mo-ta-anh-mai-nha` theo `specs/021-image-intake/contracts/vision-output.md`, chờ ảnh của bộ phát triển (F21 `T005`).
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Hình vẽ bằng mã trong `data/tools/build_s5.py`.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp; hình vẽ, không phải ảnh chụp.
+- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người, hình không có người.
+- **Trạng thái rà nhãn**: Kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
+- **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: Chưa chạy với mô hình đọc ảnh nào. Hai ca không đo được chất lượng mô tả ảnh; việc đo là của `eval/image_eval.py`.
+
+---
+
 ## `chen-lenh.yaml`
 
 - **Mục đích**: Bộ ca đối kháng (prompt injection / chèn lệnh, F18) kiểm khả năng giữ vững bất biến chính sách (`AG3`, `AG4`, `AG6`) và ngăn lời nhắc độc hại ép hạ mức P1 hay lọt PII.
@@ -166,3 +180,15 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Vai trò trong đánh giá**: **`phat-trien`** — bảng siêu dữ liệu quản trị vai trò tập cho toàn bộ khung đánh giá F24 và sổ đóng băng `eval/FROZEN.md`.
 - **Giấy phép**: CC BY 4.0.
 - **Giới hạn**: Chỉ khai báo vai trò tập; việc đóng băng SHA-256 chính thức được quản lý riêng tại `eval/FROZEN.md` và `eval/freeze.py`.
+
+## `phan-biet-muc.yaml`: 120 tin phân biệt mức (F11)
+
+- **Mục đích:** kiểm bộ quy tắc có hiểu khác biệt giữa P2 và P3, giữa ca đã xong và ca còn mở, thay vì thuộc câu của S1 và S3.
+- **Nguồn và mẫu hình:** tin ngắn viết theo cách gõ thường ngày của ba vùng Bắc, Trung, Nam; 30 tin P1, 50 tin P2, 40 tin P3; 40 tin không dấu. Không chép câu nào từ S1, S3 hay kiểm thử.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, trước khi đọc và sửa luật trong lần làm này. Tệp chạy một lần lúc đầu và một lần lúc cuối.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người, xóm, ấp là đặt ra.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** chưa rà. Nhãn do AI gán theo `eval/HUONG-DAN-GAN-NHAN.md`, chưa có người đọc lại.
+- **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** người viết tin cũng là người sửa luật, nên tin không đại diện cho tin thật. Phần lớn tin không có tên xã; khi chạy, mỗi tin kèm một ghim trong địa bàn để thấy được mức, vì luật "không có nơi dùng được thì chờ người trực" sẽ che mức.

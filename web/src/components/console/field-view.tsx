@@ -13,6 +13,7 @@ import { useActiveCardId, useCardHouseholds, useMarkHouseholdChecked } from "@/l
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
+import { newId } from "@/lib/new-id";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { HAZARD_VI, RESOLUTION_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
@@ -295,7 +296,7 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
   const loc = inc.location;
   const vars = (status: TeamUpdateStatus) => ({
     teamId,
-    body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: crypto.randomUUID() },
+    body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: newId() },
   });
   const done = (status: TeamUpdateStatus) => {
     toast.success(ACTION_CONFIRMATION[status]);
