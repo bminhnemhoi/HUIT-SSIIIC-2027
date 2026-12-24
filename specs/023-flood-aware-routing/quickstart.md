@@ -83,6 +83,17 @@ Trên Windows đặt `PYTHONIOENCODING=utf-8`. Mọi bước chạy ở chế đ
    Mong đợi: bảng p95 thời gian tiếp cận của cả hai phương án, số sự vụ không tới được, nguồn và phiên bản dữ liệu, ca
    hỏng; mọi số ghi `[Đã đo: ngày, commit, phiên bản dữ liệu]` hoặc `[Mục tiêu]`.
 
+### Đã chạy phần nào
+
+24/12/2026, máy phát triển (Windows, i5-12450HX), commit 2b4a6c00, chế độ OFFLINE mặc định nhưng **không rút mạng**:
+
+| Bước | Kết quả |
+|---|---|
+| B2 | 87 kiểm thử xanh, chạy thành hai lượt |
+| B3 | bỏ qua đúng như thiết kế: không có dịch vụ ở `127.0.0.1:8002`. Hai kiểm thử không cần dịch vụ thì xanh |
+| B6 | sinh được `eval/routing/BAO-CAO.md` ở commit dd621f7f, gọi bằng `python -m cuunan.replay.routing_compare` vì script mới chưa cài vào môi trường |
+| B1, B4, B5 | chưa chạy: cần dịch vụ định tuyến thật, laptop demo và rút mạng (T041 còn mở) |
+
 ## C. Kiểm cấu trúc spec (ở gốc repo)
 
 ```bash

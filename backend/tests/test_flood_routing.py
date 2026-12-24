@@ -176,8 +176,11 @@ def test_route_avoids_flood_polygon():
 
 
 def test_incident_inside_polygon_stops_at_edge():
+    from itertools import pairwise
+
     from cuunan.dispatch.routes import build_routes
     from cuunan.geo.closures import containing, crosses
+    from cuunan.geo.coords import haversine_m
 
     layer = _layer(POCKET)
     inc = _p("P1", 13.00, 109.15)
@@ -189,6 +192,10 @@ def test_incident_inside_polygon_stops_at_edge():
     assert containing(layer, end_lat, end_lon) is None  # dừng ở mép, ngoài vùng ngập
     assert not crosses(layer, [(lat, lon) for lon, lat in route.coords])
     assert "chặng cuối cần đường thủy" in route.label_vi
+    # Thời gian tới nơi đúng bằng chiều dài tuyến tới mép chia tốc độ: chặng cuối không bị tính như đi xe.
+    line = [(lat, lon) for lon, lat in route.coords]
+    meters = sum(haversine_m(*p, *q) for p, q in pairwise(line))
+    assert a.eta_minutes == pytest.approx(meters / 1000 / 20.0 * 60, abs=0.2)  # 20 km/h
 
 
 def test_unreachable_p1_stays_p1_with_reason():

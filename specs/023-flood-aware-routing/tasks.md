@@ -177,7 +177,8 @@ nhật ký không chứa tọa độ.
 - [x] T038 [P] [GĐ1] [Vai B] [~2h] Đo thời gian lập phương án có tuyến cho khoảng 60 sự vụ và 8 đội, bộ định tuyến giả lập có độ trễ — backend/tests/test_routing_perf.py (mới) — DoD: số đo ghi vào plan.md; chỉ bỏ nhãn [Mục tiêu] của SC-003 khi đã đo trên laptop demo — Cập nhật 24/12 (Claude, Minh chưa rà): đo ở máy phát triển, ghi vào plan.md; SC-003 giữ nhãn [Mục tiêu] tới khi đo trên laptop demo — bằng chứng: backend/tests/test_routing_perf.py
 - [ ] T039 [GĐ1] [Vai D] [~0.5h] Ghi chú vào ADR-0004: tuyến tránh ngập tính sẵn dời từ GĐ0 sang GĐ1; kết quả spike exclude_polygons; ca nô theo đường chim bay — docs/adr/0004-vroom-cho-mvp-valhalla-ortools-sau.md — DoD: Vai A duyệt
 - [ ] T040 [GĐ1] [Vai A] [~0.5h] Khai báo dùng AI cho phần mã GĐ1 của F23 và nguồn ngoài sản phẩm (dịch vụ Valhalla MIT, dữ liệu OSM ODbL) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho mã định tuyến, dịch vụ và dữ liệu đường kèm giấy phép
-- [ ] T041 [GĐ1] [Vai E] [~1h] Chạy kiểm chứng quickstart phần B ở chế độ OFFLINE và cập nhật mục Hiện trạng của spec — specs/023-flood-aware-routing/quickstart.md — DoD: các bước B cho kết quả mong đợi; Hiện trạng ghi kiểm thử đã xanh và số đo có [Đã đo: …]
+- [ ] T041 [GĐ1] [Vai E] [~1h] Chạy kiểm chứng quickstart phần B ở chế độ OFFLINE và cập nhật mục Hiện trạng của spec — specs/023-flood-aware-routing/quickstart.md — DoD: các bước B cho kết quả mong đợi; Hiện trạng ghi kiểm thử đã xanh và số đo có [Đã đo: …] — Cập nhật 24/12 (Claude, Minh chưa rà): đã chạy B2, B3 (bỏ qua vì vắng dịch vụ) và B6 trên máy phát triển, cập nhật Hiện trạng; còn B1, B4, B5 trên laptop demo với dịch vụ thật và rút mạng — bằng chứng: specs/023-flood-aware-routing/quickstart.md
+- [ ] T044 [GĐ1] [Vai B] [~2h] Bộ giải trả cùng một phương án khi có hai phương án cùng tổng chi phí (thêm ngày 24/12, thấy khi chạy T035; chung với F14 FR-002) — backend/src/cuunan/dispatch/solver.py — DoD: giải 40 lần kịch bản R14, R22, R25, R28, R34 của eval/routing/kich-ban-duong-ngap.yaml ra cùng đội; kiểm thử đỏ trước khi sửa
 
 ---
 
@@ -201,7 +202,7 @@ Việc chuyển từ GĐ0 sang GĐ1 và lý do:
   bộ định tuyến, lớp vùng ngập là dữ liệu tổng hợp quanh tâm xã nên "tránh" không mang nghĩa thật. Giờ của Vai D trước
   đóng băng dành cho nền bản đồ.
 
-Tổng 40 việc, 86,5 giờ: Vai B 30h, Vai D 27,5h, Vai E 22h, Vai C 6,5h, Vai A 0,5h. Ước lượng này khoảng 10,8
+Tổng 41 việc, 88,5 giờ: Vai B 32h, Vai D 27,5h, Vai E 22h, Vai C 6,5h, Vai A 0,5h. Ước lượng này khoảng 11,1
 ngày-người, vượt cỡ L (4–6) của danh mục; trưởng nhóm quyết (câu hỏi số 1 ở `checklists/requirements.md`).
 Theo báo cáo dự án mục 10.2, tuần 2 (20–26/12) là tuần định tuyến tránh ngập.
 
@@ -252,6 +253,7 @@ Tuần 4 (03–07/01), đo và hoàn thiện:
 - T039 · Vai D · ~0.5h · ghi chú ADR-0004
 - T040 · Vai A · ~0.5h · khai báo AI GĐ1
 - T041 · Vai E · ~1h · quickstart OFFLINE, cập nhật Hiện trạng
+- T044 · Vai B · ~2h · bộ giải trả cùng phương án khi chi phí bằng nhau
 
 Nếu trễ, cắt theo thứ tự: T028 (gợi ý từ nút của đội), rồi T027 (vẽ trên bản đồ; vùng chặn vẫn thêm được qua API),
 rồi T038 (giữ nhãn [Mục tiêu] cho SC-003). Không cắt T009, T011, T015, T017, T029, T033, T042, T043: đó là phần an toàn và phần
@@ -270,7 +272,7 @@ tuyến giả lập và dùng tuyến tính sẵn có nhãn `cached` cho kịch 
 | AC-F23-06 | `backend/tests/test_flood_routing.py::test_incident_inside_polygon_stops_at_edge` | T008, T011, T017 |
 | AC-F23-07 | `backend/tests/test_flood_routing.py::test_unreachable_p1_stays_p1_with_reason` | T011, T017 |
 | AC-F23-08 | `backend/tests/test_flood_routing.py::test_field_input_location_routed_at_hamlet_resolution` | T012, T015 |
-| AC-F23-09 | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm` | T012, T015 |
+| AC-F23-09 | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm` | T012, T015, T044 |
 | AC-F23-10 | `backend/tests/test_flood_routing.py::test_road_closure_changes_road_eta_not_boat` | T019, T020 |
 | AC-F23-11 | `backend/tests/test_closures_api.py::test_drawn_closure_new_version_one_ledger_entry`; `backend/tests/test_closures_api.py::test_pending_plan_flagged_not_recomputed`; `backend/tests/test_closures_api.py::test_drawn_closures_survive_restart`; `web/e2e/routes.spec.ts` | T021, T023, T024, T027, T028, T042, T043 |
 | AC-F23-12 | `backend/tests/test_routes_api.py::test_ledger_has_route_ref_not_coordinates`; `backend/tests/test_routes_api.py::test_no_route_reaches_team_before_approval`; `web/e2e/routes.spec.ts` | T022, T023, T025, T026 |
