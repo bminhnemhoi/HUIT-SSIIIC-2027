@@ -18,9 +18,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ## Định dạng dòng việc
 
-```text
-- [x] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_order_matches_issue_13 (xanh ngay; cố ý đảo hai khóa đầu của thứ tự thì đỏ)
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;

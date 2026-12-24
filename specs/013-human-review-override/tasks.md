@@ -19,9 +19,7 @@ Việc đã có trong mã ở commit f79e2cc nằm ở Phase 2.
 
 ## Định dạng dòng việc
 
-```text
-- [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;

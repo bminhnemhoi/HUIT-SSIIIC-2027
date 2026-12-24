@@ -22,10 +22,7 @@ Chuẩn bị và chỉ sửa khai báo AI (spec, mục Tóm tắt). Việc đán
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T013 [P] [US1] [GĐ1] [Vai B] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-- [x] T007 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A là trưởng nhóm, sản phẩm, pháp lý; B là backend và điều phối; C là AI/NLP và đánh giá;

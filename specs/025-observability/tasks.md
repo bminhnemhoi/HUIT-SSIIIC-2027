@@ -15,10 +15,7 @@ F25 chỉ có phạm vi GĐ1 (`docs/FEATURES.md` mục 2), nên mọi story là 
 
 ## Định dạng dòng việc
 
-```text
-- [x] T012 [P] [US1] [GĐ1] [Vai B] [~2h] <mô tả> — <đường dẫn> — DoD: <điều kiện kiểm được> — Cập nhật 19/12 (Claude, Minh chưa rà): gốc ghi `chua_du` kèm số lần gọi chưa có chi phí từ 19/12 (e68c63f) — bằng chứng: data/reference/llm_pricing.json; backend/src/cuunan/obs/pricing.py; backend/tests/test_obs_cost.py::test_repo_price_table_is_valid_and_dated; backend/tests/test_obs_cost.py::test_root_total_is_chua_du_with_count_of_unmeasured_calls
-- [x] T001 [GĐ0] [Vai A] [~0.5h] <mô tả> — <đường dẫn> — bằng chứng: <tệp, tên kiểm thử hoặc commit>
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - Mã việc: chữ `T` và ba chữ số, duy nhất, tăng dần theo thứ tự làm; không đánh lại số.
 - `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong).
