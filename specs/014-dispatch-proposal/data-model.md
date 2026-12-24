@@ -78,6 +78,10 @@ Mã được đối chiếu lúc sinh lời, không phải bằng validator củ
 thì lời của bản đề xuất được giữ, mở đầu bằng "Lời của bản máy đề xuất, trước khi người chỉ huy sửa:". Còn sự vụ P1, P2
 chưa có đội mà phương án không xét (chưa rõ vị trí, chờ xem lại, ở phương án khác) thì lời theo mẫu nói rõ là chưa kể. Khi đang đánh giá độc lập (F13), lời không nêu mức ưu tiên và không hỏi mô hình.
 
+Lời của mô hình chỉ được ghép từ mã, số, P1, P2, lý do có sẵn và các từ trong `ALLOWED_WORDS`; mỗi câu nói về một sự vụ, số
+phút và số người phải của chính sự vụ đó, số đếm phải đúng thứ được đếm. Phương án có cảnh báo (thiếu chỗ, vùng ngập, sự vụ
+chưa kể) thì không hỏi mô hình, vì lời của mô hình sẽ làm mất cảnh báo.
+
 ## HandoverCard (mới, GĐ1)
 
 | Trường | Kiểu | Ràng buộc |

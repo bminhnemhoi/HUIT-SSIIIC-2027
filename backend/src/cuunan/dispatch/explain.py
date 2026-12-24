@@ -6,8 +6,8 @@ Bộ giải đã quyết xong; ở đây chỉ viết vài câu cho người ch�
   án; "sớm nhất trong các đội đang rảnh" chỉ viết sau khi tính lại thời gian của mọi đội đang rảnh.
 - Mô hình (nếu có cấu hình) nhận mã, mức, số người, phương tiện, phút và lý do; không nhận tên đội, tên xã, tọa độ, mã
   phiếu, văn tin. Mô hình ngoài máy chỉ được gọi khi không OFFLINE và sau POL-003.
-- Văn của mô hình qua ``gate_explanation``: chỉ nhắc mã có trong phương án, đúng cặp đội và sự vụ, đúng số và mức, không
-  bỏ sót P1 chưa có đội. Sai một điều thì bỏ cả văn, dùng câu theo mẫu. Bộ kiểm chặt có chủ ý: thà dùng mẫu.
+- Văn của mô hình qua ``gate_explanation``: chỉ nhắc mã có trong phương án, đúng cặp đội và sự vụ, đúng số và mức, chỉ
+  dùng từ trong ``ALLOWED_WORDS``, không bỏ sót P1 chưa có đội. Sai một điều thì bỏ cả văn, dùng câu theo mẫu. Bộ kiểm chặt có chủ ý: thà dùng mẫu.
 - Khi đang đánh giá độc lập (F13) và phương án có sự vụ còn che, lời không nêu mức nào và không hỏi mô hình.
 """
 
@@ -30,7 +30,7 @@ from cuunan.domain.models import Assignment, DispatchPlan, Incident, PlanExplana
 from cuunan.policy.pii_patterns import has_person_name, has_phone_or_email
 from cuunan.reports.rewrite import TextWriter, call_with_timeout
 
-EXPLAIN_PROMPT_VERSION = "dispatch-explain-2026.12.24.1"
+EXPLAIN_PROMPT_VERSION = "dispatch-explain-2026.12.24.2"
 # [Mục tiêu] Hỏi nơi chạy của Ollama rồi mới gọi, mỗi bước tối đa ngần này: phương án vẫn ra trong 10 giây (AC-F14-01)
 EXPLAIN_TIMEOUT_S = 4.0
 MAX_TEXT_CHARS = 800
@@ -40,13 +40,25 @@ CLOSING = "Thời gian là ước tính. Người chỉ huy quyết định."
 LEFT_OUT = "Chưa kể sự vụ khác chưa có đội, như sự vụ chưa rõ vị trí, chờ xem lại hoặc ở phương án khác."
 CHANGED_NOTE = "Lời của bản máy đề xuất, trước khi người chỉ huy sửa: "
 
+# Ngoài mã, số, P1, P2, "chưa có đội" và lý do có sẵn, văn của mô hình chỉ được ghép từ các từ này. Danh sách chặn thì
+# luôn sót: "nước đang dâng", "hãy duyệt ngay", một tên người viết trần đều không có dấu hiệu gì để bắt.
+_WORDS = (
+    "phương án có máy đề xuất lệnh cho đội sự vụ mức người phút khoảng đi tới đến nơi sau trước cùng và với vì là đây "
+    "giữ đang chờ xem lại còn"
+)
+ALLOWED_WORDS = frozenset(_WORDS.split())
+
 SYSTEM_PROMPT = (
     "Bạn viết lời diễn giải ngắn bằng tiếng Việt có dấu cho phương án điều động cứu hộ đã được bộ giải tính sẵn.\n"
     "- KHÔNG đổi, thêm hay bỏ lệnh. Đây là đề xuất: không viết là đã duyệt, đã giao hay đã xuất phát.\n"
     "- Gọi sự vụ và đội bằng đúng mã trong đầu vào. Không viết tên đội, địa danh, tên người, số điện thoại, tọa độ.\n"
-    "- Mỗi câu chỉ nói về một đội. Câu nhắc một sự vụ thì chỉ nhắc mức của chính sự vụ đó.\n"
+    "- Mỗi câu chỉ nói về một sự vụ và mức của chính nó. Câu có mã đội thì phải có mã sự vụ của đội đó.\n"
+    "- Số phút là của `team_id`: câu nhắc đội trong `support_team_ids` thì không nêu số phút.\n"
     "- Mọi số viết bằng chữ số và lấy từ đầu vào.\n"
     '- Sự vụ trong `waiting` viết là "chưa có đội". Phải nhắc mọi P1 trong `waiting` và mọi sự vụ trong `held`.\n'
+    '- Sự vụ trong `held` viết là "giữ <mã đội> cho <mã sự vụ> đang chờ người xem lại".\n'
+    "- Không nêu nguyên nhân, lời khuyên hay việc phải làm. Ngoài mã, số, P1, P2 và `reason`, chỉ dùng các từ: "
+    f"{_WORDS}.\n"
     '- Tối đa 6 câu. Trả về DUY NHẤT một đối tượng JSON: {"text_vi": "...", "cited_ids": [mọi mã đã nhắc]}.'
 )
 
@@ -355,7 +367,9 @@ def model_input(facts: PlanFacts) -> str:
 _FENCE = re.compile(r"\A```(?:json)?\s*(.*?)\s*```\Z", re.DOTALL)
 _SENTENCE = re.compile(r"[.;!?\n]+")
 _CODE_LIKE = re.compile(r"\w+(?:[-_]\w+)+|\b(?=\w*\d)(?=\w*[^\W\d])\w+\b")
-_COUNT = re.compile(r"(\d+)\s*(phút|người)?")
+_COUNT = re.compile(r"(?<![P\d])(\d+)\s*(?:(phút|người|lệnh|đội|sự vụ)(?:\s+(P[12])\b)?)?", re.IGNORECASE)
+_LEVEL = re.compile(r"\bP\d\b")
+_ODD_SIGN = re.compile(r"""[^\w\s.,;:!?()"'-]""")
 _WORD_COUNT = re.compile(
     r"\b(?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|chục|trăm|nửa|vài)\s+(?:phút|giờ|tiếng|người|lệnh|sự vụ)\b",
     re.IGNORECASE,
@@ -366,7 +380,7 @@ _NAMED = re.compile(
 _DONE = re.compile(
     r"\bđã\s+(?:được\s+)?(?:duyệt|giao|xuất phát|lên đường|tới|đến|cứu|điều|nhận)", re.IGNORECASE
 )
-_NO_TEAM = re.compile(r"(?:chưa|không|thiếu)\s+(?:có\s+|được\s+giao\s+)?đội", re.IGNORECASE)
+_NO_TEAM = re.compile(r"(?:chưa|không|thiếu|chờ)\s+(?:có\s+|được\s+giao\s+)?đội", re.IGNORECASE)
 _GROUPS = re.compile(
     "|".join(
         re.escape(label)
@@ -395,16 +409,23 @@ def _wrong_sentence(sentence: str, codes: re.Pattern[str], facts: PlanFacts) -> 
     teams = found - incidents
     pairs = {(t, o.incident_id) for o in facts.orders for t in (o.team_id, *(tid for tid, *_ in o.support))}
     pairs |= {(h.team_id, h.incident_id) for h in facts.held}
-    if any((t, i) not in pairs for t in teams for i in incidents):
+    if any((t, i) not in pairs for t in teams for i in incidents) or (teams and not incidents):
         return "wrong_pair"
     says_no_team = _NO_TEAM.search(rest) is not None
     if any((i in waiting) != says_no_team for i in incidents):
         return "wrong_status"
+    words = {w.lower() for w in re.findall(r"\w+", rest)}
+    if bool(incidents & held.keys()) != ("giữ" in words) or ("xem" in words and "giữ" not in words):
+        return "wrong_status"
+    if len(incidents) > 1 and (incidents - waiting.keys() or _COUNT.search(rest)):
+        return "many_incidents"  # số phút, số người hay thứ tự của sự vụ này dễ bị gán cho sự vụ kia
+    if "trước" in words and any(i not in orders or orders[i].stop != 1 for i in incidents):
+        return "wrong_order"
 
     levels = {orders[i].priority.value for i in incidents & orders.keys()}
     levels |= {waiting[i].priority.value for i in incidents & waiting.keys()}
     levels |= {Priority.P1.value} if incidents & held.keys() else set()
-    said = set(re.findall(r"\bP\d\b", rest))
+    said = set(_LEVEL.findall(rest))
     if not said <= {"P1", "P2"} or (incidents and said and said != levels):
         return "wrong_level"
     if any(token not in {"P1", "P2"} for token in _CODE_LIKE.findall(rest)):
@@ -412,16 +433,36 @@ def _wrong_sentence(sentence: str, codes: re.Pattern[str], facts: PlanFacts) -> 
 
     if _WORD_COUNT.search(rest):
         return "wrong_number"
-    minutes = {orders[i].eta_minutes for i in incidents & orders.keys()}
-    people = {orders[i].people for i in incidents & orders.keys()}
-    people |= {waiting[i].people for i in incidents & waiting.keys()}
-    p1 = sum(o.priority == Priority.P1 for o in facts.orders)
-    p1_waiting = sum(w.priority == Priority.P1 for w in facts.waiting)
-    totals = {len(facts.orders), len({o.team_id for o in facts.orders}), p1, len(facts.orders) - p1}
-    totals |= {len(facts.waiting), p1_waiting, len(facts.waiting) - p1_waiting, len(facts.held)}
-    allowed = {"phút": minutes, "người": people, "": set() if incidents else totals}
-    if any(int(n) not in allowed[unit] for n, unit in _COUNT.findall(re.sub(r"\bP[12]\b", " ", rest))):
+    counts = _COUNT.findall(rest)
+    if incidents:
+        minutes = {orders[i].eta_minutes for i in incidents & orders.keys() if teams <= {orders[i].team_id}}
+        people = {(orders.get(i) or waiting.get(i) or held[i]).people for i in incidents}
+        allowed = {"phút": minutes, "người": people}
+        right = all(int(n) in allowed.get(unit.lower(), ()) for n, unit, _ in counts)
+    else:
+        rows = facts.waiting if says_no_team else facts.orders
+        totals = {
+            "lệnh": len(facts.orders),
+            "đội": len({t for t, i in pairs if i in orders}),
+            **{f"sự vụ{p}": sum(p in ("", r.priority.value) for r in rows) for p in ("", "P1", "P2")},
+        }
+        right = all(totals.get(unit.lower() + level) == int(n) for n, unit, level in counts)
+        # "2 sự vụ là P1": mức đứng rời thì số đi trước nó chưa được đối chiếu với mức đó
+        right = (
+            right
+            and bool(counts or not says_no_team)
+            and not (counts and _LEVEL.search(_COUNT.sub(" ", rest)))
+        )
+    if not right:
         return "wrong_number"
+
+    reasons = {UNASSIGNED_REASON_VI[waiting[i].reason] for i in incidents & waiting.keys()}
+    if len(reasons) == 1:
+        rest = re.sub(rf"(?:vì\s+)?{re.escape(reasons.pop())}", " ", rest, flags=re.IGNORECASE)
+    rest = _NO_TEAM.sub(lambda m: m.group() if m.group().lower().startswith("thiếu") else " ", rest)
+    left = {w.lower() for w in re.findall(r"\w+", _COUNT.sub(" ", rest))} - {"p1", "p2"}
+    if left - ALLOWED_WORDS or _ODD_SIGN.search(rest) or (says_no_team and "vì" in left):
+        return "unknown_word"
     return None
 
 
@@ -502,6 +543,11 @@ def explain_plan(
     ngoài máy, phương án rỗng, đang che mức). ``cache`` giữ văn thô theo câu hỏi; lấy ra vẫn kiểm lại."""
     fallback = template_explanation(facts)
     if writer is None or facts.levels_hidden or not (facts.orders or facts.waiting or facts.held):
+        return fallback, None
+    # Mô hình không được viết các cảnh báo này (thiếu chỗ, vùng ngập, sự vụ chưa kể), nên lời của nó sẽ làm mất cảnh báo
+    if facts.left_out or any(
+        o.over_capacity or o.access_point_only or o.crosses_closure for o in facts.orders
+    ):
         return fallback, None
     cloud = writer.cloud
     if cloud and mode == OperatingMode.OFFLINE:

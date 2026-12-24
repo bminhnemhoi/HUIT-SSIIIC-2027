@@ -84,7 +84,7 @@
     teams: *hai-doi
     incidents: *mot-p1
     reply:
-      text_vi: "Phương án có 1 lệnh. doi-1 đi inc-1 vì đây là sự vụ P1 duy nhất đang chờ."
+      text_vi: "Phương án có 1 lệnh. doi-1 đi inc-1 vì đây là sự vụ P1."
       cited_ids: [inc-1, doi-1]
     expect_source: live
     expect_text: ["Đội ca nô Tuy Hòa đi sự vụ P1 ở xã Hòa Thịnh (4 người)"]
