@@ -171,6 +171,8 @@ LIFE_RULES: tuple[LifeRule, ...] = (
 # Có nhắc nguy hiểm tính mạng mà chưa rõ có thật hay đang xảy ra không: người trực đọc, không bao giờ tự thành P3.
 # Không bắt đầu bằng R_TINH_MANG: tiền tố đó là căn cứ của P1 ở nhiều nơi khác (state_machine, automation, POL-005)
 LIFE_UNCLEAR_RULE = "R_NGUY_HIEM_CHUA_RO"
+# Quy tắc nói P3, người đọc thứ hai (extraction/second_reader.py) nghi có người đang nguy: hai bên bất đồng thì người đọc.
+SECOND_READER_RULE = "R_NGUOI_DOC_THU_HAI"
 
 
 def _said(i: Incident, flag: str) -> bool:
@@ -552,6 +554,12 @@ def triage(
     else:
         category = Priority.P2 if u >= theta2 else Priority.P3
 
+    if category == Priority.P3 and any(r.second_reader_alarm for r in i.requests):
+        # chỉ tới được từ P3 và chỉ đi về phía người trực: không đặt mức, không hạ mức
+        category, abstained = Priority.CHO_NGUOI_DUYET, True
+        extra.append(SECOND_READER_RULE)
+        why_abstain = "quy tắc không thấy dấu hiệu nguy hiểm, nhưng bộ soát chữ thứ hai thấy tin giống những tin kể người đang gặp nguy, cần đọc lại cả tin"
+
     parts = ", ".join(f"{CRITERIA_VI[k]} {v:.2f}" for k, v in crit.items() if v > 0)
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]
     lines.append(f"U={u:.0f}/100 ({parts}). C={i.credibility:.2f}.")
@@ -621,7 +629,9 @@ def triage(
         rationale_vi=" ".join(lines)[:800],
         evidence_ids=[e.evidence_id for e in i.evidence] or ["ev-none"],
         ruleset_version=RULESET_VERSION,
-        model_version=TRIAGE_MODEL_VERSION + ("+cr" if r_source == "diem_xa" else ""),
+        model_version=TRIAGE_MODEL_VERSION
+        + ("+cr" if r_source == "diem_xa" else "")
+        + ("+d2" if SECOND_READER_RULE in extra else ""),
     )
 
 

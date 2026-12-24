@@ -37,7 +37,10 @@ PERSON_MODS = (
 )
 
 # Danh xưng mà dạng gấp trùng từ khác ("đi", "cứ", "có", "mà", "cầu"): gõ có dấu thì đọc là "người"
-_KIN_ACCENTED = re.compile(r"\b(?:chú|bác|cô|cậu|dì|cụ|mợ|thím|dượng|mệ|má|ổng|bả|ảnh|khách)\b")
+# "ôn", "mệ", "o": ông, bà, cô ở Huế, Quảng Trị
+KIN_ACCENTED = re.compile(
+    r"\b(?:chú|bác|cô|cậu|dì|cụ|mợ|thím|dượng|mệ|má|ổng|bả|ảnh|khách|ôn(?! (?:tập|bài|thi|lại|hòa))|o(?= (?:hàng xóm|em|tui|tôi|nớ|ni|nhà|út)\b))\b"
+)
 _NOT_ME = re.compile(r"\b(trúng|đè|lên|xuống) (tối|túi|tới)\b")  # cùng dạng gấp với "tôi", "tui"
 _INTO_SOUTHERN = re.compile(r"\bvô\b")  # "vô" cùng dạng gấp với "vợ"
 # Từ có dấu mà gấp lại trùng với danh xưng ("còn", "chậu", "ống", "bè", "chỉ", "tháng", "bờ") thì không phải người
@@ -48,7 +51,7 @@ _PEOPLE_PLAIN = re.compile(r"nguoi|ong|ba|anh|chi|em|chau|con|be|me|bo|cha|vo|ch
 _ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
 
 
-def _only_real_people(orig: str) -> str:
+def only_real_people(orig: str) -> str:
     read: dict[str, str] = {}  # mỗi từ gấp một lần: tin dài lặp từ nhiều
 
     def one(m: re.Match[str]) -> str:
@@ -91,7 +94,7 @@ _US = (
     r"(tui(?! (xach|gao|do|ao|ni ?lon|lua|quan|thuoc|hang|rac|phan|cat))|toi(?! (qua|nay|hom|hoi|khuya|san|duong|gio|ca|mai|noi|nen|hang|cho|nha|cua|vach|ngay|luc))"
     r"|bon (em|no|toi|tui|minh|chau|con))"
 )
-_WHO = rf"({NOT_SUBJECT}{_OWNED}\b{_NOT_A_PERSON}{PERSON}{PERSON_MODS}|(?<!cua )(?<!nha )\b({_GROUP}))"
+WHO = rf"({NOT_SUBJECT}{_OWNED}\b{_NOT_A_PERSON}{PERSON}{PERSON_MODS}|(?<!cua )(?<!nha )\b({_GROUP}))"
 
 # ---- lật ghe
 _BOAT = r"(ghe|xuong|thuyen( thung)?|do( ngang| may)?|ca ?no|thung( chai)?|vo lai|mung(?= (bi )?(up|lat|chim))|be (chuoi|tre|mang|go|luoi)|pha|tau|sa lan)"
@@ -107,7 +110,7 @@ _CLINGING = re.compile(
 )
 _AROUND_THE_BOAT = re.compile(
     r"\b(boi|nhap nho|lop ngop|choi voi|ngop|duoi (nuoc|song)|ngam (minh |nguoi )?(trong|duoi) nuoc|cho( \w+){0,2} vot"
-    r"|vot (nguoi|giup|ho|dum|gium|voi)|(keo|vot|cuu)( \w+){0,2} (nguoi|ho|tui em|anh em)( \w+)? (len|vo|vao)"
+    r"|vot (nguoi|giup|ho|dum|gium|voi)|(moi|chi)( \w+)? (vot|cuu|keo|thay)( \w+)? duoc (\d+|mot|hai|ba|bon)|(keo|vot|cuu)( \w+){0,2} (nguoi|ho|tui em|anh em)( \w+)? (len|vo|vao)"
     r"|(nguoi|chau|be|em|khach)( \w+){0,2} (roi|rot|te|nga|van|hat|vang)( \w+)? (xuong|ra))\b(?! (duoc|len bo))"
 )
 # "xuống" cùng dạng gấp với "xuồng"; "đỡ", "đồ", "đó" với "đò"; "ốm" với "ôm"; "năm", "nằm" với "nắm"
@@ -132,7 +135,7 @@ _HEAVY = (
     r"|(tang|hon|cuc) da|xe (may|tai|hoi|o to|dien|keo)|may (giat|cay|phat( dien)?)|cua (sat|cuon|go)|(thanh )?sat|gian giao|ban tho"
     r"|giuong|bon nuoc|dong (gach|do|da|go|cui|lua|do nat|ngoi)|do nat|dat da)"
 )
-_FELL = r"(do|nga|sap|sup|roi|rot|chup|ap|ep|kep|lan|quat|truot|troi|lat|de|gay|bung|bay)"
+_FELL = r"(bat goc|do|nga|sap|sup|roi|rot|chup|ap|ep|kep|lan|quat|truot|troi|lat|de|gay|bung|bay)"
 _ONTO = r"(trung|len|vao|vo|xuong|ngang|chan|sat|ngay|de|cheo|kin)"
 # "chân cầu", "đầu ngõ", "lưng đồi", "mặt đường", "đầu xe" không phải thân người
 _BODY = (
@@ -146,17 +149,17 @@ _FELL_ON = re.compile(
 )
 _NOT_A_HOUSE = r"(?!(nha|xe|ghe|chuong|quan|truong|duong|vuon|khong|chua)\b)"
 _HIT_BY = re.compile(
-    rf"{_WHO}( {_NOT_A_HOUSE}\w+){{0,4}} bi {_HEAVY}( {_FELL}){{1,2}}\b"
+    rf"{WHO}( {_NOT_A_HOUSE}\w+){{0,4}} bi {_HEAVY}( {_FELL}){{1,2}}\b"
     r"(?! (chan|ngang|sat|gan|truoc|sau|canh|kin|qua|sang|bit|lap|(vao|len|xuong) (nha|san|xe|cua|cong|vach|mai|chuong|duong))\b)"
 )
 _HELD_UNDER = re.compile(
-    rf"(\b{_BODY}|{_WHO})( {_NOT_A_HOUSE}\w+){{0,4}} (ket|mac|kep|lot|vuong)( (cung|lai|chat|ca|hai|mot|chan|tay|nguoi|luon)){{0,2}}"
+    rf"(\b{_BODY}|{WHO})( {_NOT_A_HOUSE}\w+){{0,4}} (ket|mac|kep|lot|vuong)( (cung|lai|chat|ca|hai|mot|chan|tay|nguoi|luon)){{0,2}}"
     rf" (duoi|giua|trong)( (ben|phia|duoi|giua|trong|mot|hai|2|cac|may|cai|chiec|dong|khe)){{0,2}} {_HEAVY}\b"
     r"|\b(ket|kep|mac)( (cai|cung|ca|mot|hai|2|luon|het)){0,2} (chan|tay|nguoi|dau|dui|lung|co)( \w+)? (duoi|giua|trong)"  # "kẹt cái chân trong"
     rf"( (ben|phia|duoi|giua|trong|mot|hai|2|cac|may|cai|chiec|dong|khe)){{0,2}} {_HEAVY}\b"
 )
 _LYING_UNDER = re.compile(
-    rf"(\b{_BODY}|{_WHO})( (?!(ngu|nghi|tranh|nup|tron|choi)\b){_NOT_A_HOUSE}\w+){{0,3}} nam( \w+)? (duoi|ben duoi)( (mot|may|cai|cac))?"
+    rf"(\b{_BODY}|{WHO})( (?!(ngu|nghi|tranh|nup|tron|choi)\b){_NOT_A_HOUSE}\w+){{0,3}} nam( \w+)? (duoi|ben duoi)( (mot|may|cai|cac))?"
     r" (gach|be tong|buc tuong|tuong|cot|dam|xa nha|vach|do nat|dong (gach|do|da|go|do nat)|(tam|8) (dan|be tong|ton|van))\b"
 )
 # "không sao" thì thôi; "không sao kéo ra được" là đang kẹt
@@ -182,10 +185,10 @@ _THING = (
 )
 _BETWEEN = rf"( ((di|chay|dap|day|lai|cho) xe( dap| may| lan)?|bao ve|(?!{_THING}\b)\w+))"
 _CARRIED = re.compile(
-    rf"{_WHO}{_BETWEEN}{{0,7}} (bi|(truot|hut|say|sut|te|nga)( chan)?) ((dong |con )?(nuoc|lu|song)( \w+)? {_PUSH}|{_PUSH})( {_TOWARDS}){{1,5}}( (?!bo\b)\w+)? {_DANGER_AHEAD}\b"
+    rf"{WHO}{_BETWEEN}{{0,7}} (bi|(truot|hut|say|sut|te|nga)( chan)?) ((dong |con )?(nuoc|lu|song)( \w+)? {_PUSH}|{_PUSH})( {_TOWARDS}){{1,5}}( (?!bo\b)\w+)? {_DANGER_AHEAD}\b"
 )
 _WATER_TOOK = re.compile(
-    rf"\b{_FLOW}( (dang|da|lai|van|cu|xiet|manh|lu))* {_PUSH} (mat |luon |ca )?({_WHO}|no|ho)( (?!{_THING}\b)\w+){{0,3}}?"
+    rf"\b{_FLOW}( (dang|da|lai|van|cu|xiet|manh|lu))* {_PUSH} (mat |luon |ca )?({WHO}|no|ho)( (?!{_THING}\b)\w+){{0,3}}?"
     rf"( {_TOWARDS}){{1,5}}( (?!bo\b)\w+)? {_DANGER_AHEAD}\b"
 )
 # "trời tối", "trời mưa" gõ không dấu cùng dạng với "trôi tới"
@@ -196,9 +199,9 @@ _DRIFTS = (
 # "có người trôi ngang nhà", "thấy hai người trôi sông": không cần nói trôi về đâu
 _FLOATING_PERSON = r"\b(co|thay|\d+|hai|ba|mot|may) ((mot|1|hai|2|may) )?nguoi( (dang|bi|vua|ta))? troi (song|ngang|qua|noi|lo lung|tren|giua)\b"
 _DRIFTING = re.compile(
-    rf"{_WHO}{_BETWEEN}{{0,7}} {_DRIFTS}( (?!{_THING}\b)\w+)?( {_TOWARDS}){{1,4}}( (?!bo\b)\w+)? {_DANGER_AHEAD}\b"
-    rf"|{_WHO}{_BETWEEN}{{0,7}} (troi|dap denh|lenh denh|bong benh)( \w+)? theo dong\b(?! (ho|nguoi|xe|tien|su|chu|thoi))"
-    rf"|{_WHO}( \w+){{0,3}} boi khong (lai|noi) (dong|nuoc|nua|song)\b"
+    rf"{WHO}{_BETWEEN}{{0,7}} {_DRIFTS}( (?!{_THING}\b)\w+)?( {_TOWARDS}){{1,4}}( (?!bo\b)\w+)? {_DANGER_AHEAD}\b"
+    rf"|{WHO}{_BETWEEN}{{0,7}} (troi|dap denh|lenh denh|bong benh)( \w+)? theo dong\b(?! (ho|nguoi|xe|tien|su|chu|thoi))"
+    rf"|{WHO}( \w+){{0,3}} boi khong (lai|noi) (dong|nuoc|nua|song)\b"
     rf"|{_FLOATING_PERSON}"
 )
 # "Đàn vịt mấy trăm con bị nước cuốn": "con" ở đây đếm con vật
@@ -206,7 +209,7 @@ FLOCK = re.compile(r"\b(dan|bay) (heo|lon|ga|vit|trau|bo|de|cho|ngan|ngong)( \w+
 _CATTLE = re.compile(r"\b(con |trau |dan |bay )(bo|cho|meo|heo|lon|ga|vit|trau|de|ca|ngua)\b")
 
 _TOOK_IT = re.compile(rf" {_PUSH} (mat |luon |ca )?no\b")
-_A_PERSON = re.compile(_WHO)
+_A_PERSON = re.compile(WHO)
 _A_THING = re.compile(r"\b(ghe|xuong|thuyen|xe|bao|thung|chiec|cai|ban|tu|dep|qqq)\b")
 
 # Phần giữa của các mẫu nặng ở trên, bỏ vế chỉ người đứng đầu: tin không có phần này thì khỏi dò các mẫu nặng
@@ -276,7 +279,7 @@ _ANYONE_LEFT = re.compile(
     rf"\b(con|thay) (\w+ )?(nguoi|ai do)\b|\bco (\w+ )?nguoi( \w+)? (duoi|trong|ket|nam|o trong|ben (duoi|trong))\b|\btieng (la|keu|ren|khoc|cuu)\b|\bcon( \w+)? (trong do|o duoi|ben duoi|o trong)\b|\bdang( \w+){{1,3}} (trong do|o trong)\b|\bbi ket\b|\bvui\b|\bngay cho ({_NOT_A_PERSON}{PERSON}|{_GROUP})\b|\b(chua|khong) (ra|len|lay|keo|rut|go|thoat|boi|thay) (duoc|noi|bo|ra|dau)\b"
     r"|\b(keu|la|ren|khoc)( \w+)? (cuu|hoai|qua|lam|ben duoi|o duoi|trong do|ben trong|trong nha)\b|\bmat tich\b"
 )
-_SOMEBODY = re.compile(rf"{_WHO}\b")
+_SOMEBODY = re.compile(rf"{WHO}\b")
 _TELL_ME = re.compile(
     r"\b(bao|nhan|goi|alo|cho|giup|tra|gui) (lai )?(cho )?(em|anh|chi|chau|con|ong|ba)\b"
 )  # "ai thấy thì báo em"
@@ -289,7 +292,7 @@ _ERRAND = r"(vot|bat|luom|hai|don|tha|giang|keo|cat|coi|xem|tim|cuu|cho) (cui|ca
 # "nước cuốn dép" thì không, "nước cuốn xuống dưới" thì có ("xuống" cùng dạng gấp với "xuồng")
 _NOT_CARGO = rf"(?! (?!xuong (duoi|song|kenh|muong|cong|ho|ha luu|xa|phia|tuot)\b){_THING}\b)"
 _WATER_ON_SOMEBODY = re.compile(
-    rf"{_WHO}( (bao ve|ban ve so|{_ERRAND}|noi(?= (bi|em|toi|tui|chau|con) )|(?!({_THING}|noi|ke|bao|coi|so|lo|canh|giu|nha|vuon|ruong)\b)\w+)){{0,5}} (bi )?((dong |con )?(nuoc|lu|song)( \w+)? )"
+    rf"{WHO}( (bao ve|ban ve so|{_ERRAND}|noi(?= (bi|em|toi|tui|chau|con) )|(?!({_THING}|noi|ke|bao|coi|so|lo|canh|giu|nha|vuon|ruong)\b)\w+)){{0,5}} (bi )?((dong |con )?(nuoc|lu|song)( \w+)? )"
     rf"(day|keo|cuon|lua|dua|xo|hut|cuop|loi|tong|quat|boc)\b{_NOT_CARGO}"
     # "lội qua đường bị nước hút": ai lội, chạy, bơi thì là người, dù không nêu danh xưng
     rf"|\b(loi|chay|bang|boi|dung) (\w+ ){{1,3}}bi (dong |con )?nuoc( \w+)? {_PUSH}\b{_NOT_CARGO}"
@@ -297,8 +300,8 @@ _WATER_ON_SOMEBODY = re.compile(
     rf"|\b(nguoi|chu|bac|thim|mo|cu|ngoai) bi (dong |con )?nuoc( \w+)? {_PUSH}\b"
 )
 _INTO_WATER = re.compile(
-    rf"{_WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,3}} (roi|rot|te|nga|truot( chan)?|lot|hut chan|sut chan|tuot tay)( (xuong|ra|vo|vao)){{1,2}}"
-    r" ((mieng |giua |long )?(nuoc|song|kenh|muong|suoi|ao|ho|cong|gieng|dong nuoc|bien|rach|lach|dap))\b"
+    rf"{WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,3}} (roi|rot|te|nga|truot( chan)?|lot|hut chan|sut chan|tuot tay)( (xuong|ra|vo|vao)){{1,2}}"
+    r" ((mieng |giua |long )?(nuoc|lut|lu|song|kenh|muong|suoi|ao|ho|cong|gieng|dong nuoc|bien|rach|lach|dap))\b"
 )
 _FELL_NEARBY = re.compile(
     rf"\b{_HEAVY}( \w+)? ({_FELL}|bat goc)\b|\b(nha|san|gac|hien|cau|chuong)( \w+){{0,2}} (sap|sup|do)\b"
@@ -306,15 +309,15 @@ _FELL_NEARBY = re.compile(
 )
 # "có người mắc ở trụ cầu", "chị ấy ôm khúc chuối trôi qua": đang ở giữa nước
 _STRANDED = re.compile(
-    rf"{_WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,2}} (mac|ket|bam|om|du|niu|vin)( \w+){{0,2}} ((tru|chan|gam|mong|thanh|lan can) cau|ngon cay|cot dien"
+    rf"{WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,2}} (mac|ket|bam|om|du|niu|vin)( \w+){{0,2}} ((tru|chan|gam|mong|thanh|lan can) cau|ngon cay|cot dien"
     r"|giua (dong|song|lu|nuoc))\b"
-    rf"|{_WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} troi\b"
+    rf"|{WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} troi\b"
 )
 _ON_BOARD = re.compile(
     r"\b(\d+|may|hai|ba|bon|nam|con) (nguoi|dua|chau|em|anh|chi|me con|cha con|ong|ba)\b|\btren (do|ghe|xuong|thuyen|tau|ca ?no)\b"
 )
 # "điện thoại ba em rơi xuống nước": đồ rơi, không phải người
-_BELONGINGS = re.compile(
+BELONGINGS = re.compile(
     r"\b(dien thoai|dep|giay|non|ao|quan|tui|bop|vi|dong ho|chia khoa|mat kinh|xe( dap| may)?)( cua)?( (ba|me|ong|anh|chi|em|chau|con|toi|tui|no|be))+\b"
 )
 # "xuồng đứt chân vịt xoay vòng giữa lũ, 6 người trên đó"
@@ -345,8 +348,8 @@ def half_told(orig: str, folded: str, happening_now: Callable[[str], str]) -> bo
     left = _ANYONE_LEFT.search(normalize_for_match(orig))
     if _ALL_WELL.search(folded) and not left:
         return False
-    people = _INTO_SOUTHERN.sub("vào", _KIN_ACCENTED.sub("người", without_warnings(orig)))
-    t = _BELONGINGS.sub(" qqq ", happening_now(normalize_for_match(_only_real_people(people))))
+    people = _INTO_SOUTHERN.sub("vào", KIN_ACCENTED.sub("người", without_warnings(orig)))
+    t = BELONGINGS.sub(" qqq ", happening_now(normalize_for_match(only_real_people(people))))
     if boat:
         boats = happening_now(normalize_for_match(_NOT_A_BOAT.sub(" qqq ", orig)))
         if _CAPSIZED.search(boats) and not laid_up(boats) and not _NOBODY_ABOARD.search(folded):
@@ -379,10 +382,10 @@ def read_scenes(
     if not heavy and not ahead:
         return found
     people = _INTO_SOUTHERN.sub(
-        "vào", _KIN_ACCENTED.sub("người", _NOT_YET.sub(" qqq ", without_warnings(orig)))
+        "vào", KIN_ACCENTED.sub("người", _NOT_YET.sub(" qqq ", without_warnings(orig)))
     )
     people = _NOT_ME.sub(r"\1 lúc \2", people)
-    t = happening_now(normalize_for_match(_only_real_people(people)))
+    t = happening_now(normalize_for_match(only_real_people(people)))
     if heavy and _HEAVY_WORD.search(t) and _hurts_someone(t):
         found.add(Scene.BI_DE)
     if ahead and _AHEAD_WORD.search(t) and _carried_away(t):

@@ -82,6 +82,16 @@
   owner: F07
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/robustness.py --cases"
+- file: doc-cap-cuu.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc và để học người đọc thứ hai, không phải số giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/emergency_reading.py"
+- file: doc-cap-cuu-kiem.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "viết sau khi mã đã commit, chấm một lần, chưa ai đọc để sửa luật; không phải tập giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/emergency_reading.py --cases"
 # Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
 - file: ../e2e/01-ket-mai.yaml
   role: phat-trien

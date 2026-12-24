@@ -192,14 +192,10 @@ def _read(sentence: str, whole: str, raw: str) -> LifeThreat:
 _NEIGHBOURLY = re.compile(r"\bba con\b(?! (em|toi|tui|minh)\b)")
 
 
-# Dấu phẩy đổi thành một từ không ai gõ, gấp cả câu một lần rồi đổi lại: nhanh hơn nhiều so với gấp từng vế
-_COMMA = "qzcommazq"
-_COMMAS = re.compile(rf"\b{_COMMA}(?: {_COMMA})*\b")
-
-
 def _fold_keeping_commas(sentence: str) -> str:
-    parts = [p for p in sentence.split(",") if p.strip()]
-    return _COMMAS.sub(",", normalize_for_match(f" {_COMMA} ".join(parts)))
+    """Gấp từng vế: phần lớn vế đã được ``settled.clauses`` gấp trong cùng lượt đọc nên lấy lại được, khỏi gấp lần nữa."""
+    folded = (normalize_for_match(" ".join(part.split())) for part in sentence.split(","))
+    return " , ".join(part for part in folded if part)
 
 
 def life_threat(orig: str) -> LifeThreat:

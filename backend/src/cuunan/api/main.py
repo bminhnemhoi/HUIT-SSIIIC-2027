@@ -90,6 +90,7 @@ from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import FlagStatus, ImageFlagKind, WaterLevel
+from cuunan.extraction.second_reader import second_reader
 from cuunan.fusion.evidence import CREDIBILITY_WEIGHTS
 from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
@@ -549,6 +550,7 @@ def meta(center: CenterDep) -> dict[str, Any]:
             "abstain_below_extraction_confidence": s.abstain_below_extraction_confidence,
         },
         "triage_model_version": TRIAGE_MODEL_VERSION,
+        "second_reader": second_reader().version if s.second_reader else None,
         "conformal_version": center.conformal_version,  # F11 T028; null khi chưa có tệp ngưỡng
         "templates": APPROVED_TEMPLATES,
         # F21: bảng luật đối chiếu ảnh công khai (research.md R-07), mức nước và loại cờ ảnh
