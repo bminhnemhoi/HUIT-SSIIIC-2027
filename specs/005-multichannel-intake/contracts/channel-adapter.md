@@ -44,7 +44,7 @@ bộ nhớ thì con trỏ cũng ở bộ nhớ, để tin đã mất theo tiến
 | Văn bản | `RawMessage.text` (đã che số) | F06, F07 qua F03 |
 | Vị trí ghim | `ReportedLocation(source=pin)` | F08 |
 | Ảnh | mã ảnh trong `RawMessage.attachments`; byte ở kho ảnh F21, đã xóa EXIF | F21 |
-| Tin thoại | khóa `pii://audio/…` trong `RawMessage.attachments`; byte ở kho âm thanh F20, giữ 30 ngày | F20 (khi kênh thoại đã duyệt); chưa duyệt thì gửi mẫu `XIN_NHAN_CHU` |
+| Tin thoại | khóa `pii://audio/…` trong `RawMessage.attachments`; byte ở kho âm thanh F20, giữ 30 ngày | F20 phiên âm; máy chưa nghe được thì gửi mẫu `XIN_NHAN_CHU`, một lần cho mỗi tin, không gửi khi mất mạng |
 | Tệp khác, tệp quá 10 MB, tệp hỏng | nhãn trong văn bản và `MSG:ATTACHMENT_REJECTED`; không lưu byte | không |
 | Kênh báo có tin nhưng không giao nội dung (Zalo, tài khoản được bảo vệ) | tin "[Tin không đọc được nội dung]", vẫn có mã phiếu | F16 gửi mẫu `KHONG_DOC_DUOC` |
 | Đường dẫn bản đồ trong văn bản | giữ nguyên trong văn bản; cổng không mở đường dẫn | F08 đọc tọa độ |

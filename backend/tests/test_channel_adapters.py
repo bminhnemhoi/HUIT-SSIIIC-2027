@@ -389,6 +389,48 @@ def test_unreadable_message_gets_ticket_and_guidance(center, monkeypatch, kind, 
     assert not center.pending_actions()  # câu chưa duyệt không thành việc của bàn trực
 
 
+@pytest.mark.parametrize("kind", ["voice", "unsupported"])
+def test_unread_guidance_goes_out_once_per_message(center, kind):
+    server = FakeZaloServer(token="1:t")
+    if kind == "voice":
+        server.push_voice("chat-1", AAC)
+    else:
+        server.push_unsupported("chat-1")
+    adapter = fake_zalo_adapter(server)
+    receive(center, adapter)
+    work(center, adapter)
+    (msg,) = messages(center, Channel.ZALO)
+    first = [body for _, body in server.sent]
+    assert len(first) == 2  # câu xác nhận và câu xin nhắn chữ
+    for is_new in (False, True):  # chạy lại một tin cần người xem; bước gửi chạy lại sau khi lỗi giữa chừng
+        center.step_notify(center.store.msg_to_incident[msg.msg_id], is_new, msg.msg_id)
+    work(center, adapter)
+    assert [body for _, body in server.sent] == first
+
+
+def test_unread_guidance_is_not_queued_when_it_cannot_be_delivered(center, commander):
+    """Mất mạng thì Zalo không gửi được ngay; web và tổng đài không có đường nhắn lại: không xếp câu xin nhắn chữ, tin vẫn
+    chờ người."""
+    ref = center.audio.put(OGG, "audio/ogg", center.now() + timedelta(days=30))
+    for channel, phone in ((Channel.WEB, "0900000124"), (Channel.HOTLINE, "0900000125")):
+        center.accept("[Tin thoại]", channel, phone=phone, audio_refs=[ref])
+    while center.run_once() is not None:
+        pass
+    server = FakeZaloServer(token="1:t")
+    server.push_voice("chat-1", AAC)
+    receive(center, fake_zalo_adapter(server))
+    center.modes.change(
+        ModeChangeRequest(
+            from_mode=OperatingMode.ONLINE, to_mode=OperatingMode.OFFLINE, reason="diễn tập mất mạng"
+        ),
+        commander,
+    )
+    while center.run_once() is not None:
+        pass
+    assert len(center.store.incidents) == 3
+    assert not {m.template_id for m in center.store.outbox} & {"XIN_NHAN_CHU", "KHONG_DOC_DUOC"}
+
+
 # --- tệp hỏng, tệp lớn
 def test_broken_and_oversized_files_do_not_lose_the_message(center):
     server = FakeTelegramServer()

@@ -3224,21 +3224,30 @@ class CommandCenter:
             return {}
         receipt = self._receipt_for(msg_id)
         acked = is_new or self.store.messages[msg_id].contact_ref is not None
+        # Mỗi câu tự động một lần cho mỗi tin: bước này chạy lại khi tin được thử lại hay chạy lại từ "Cần người xem"
         if acked:
-            self._send("TIEP_NHAN", inc, receipt=receipt)
+            self._send("TIEP_NHAN", inc, receipt=receipt, once=f"tiep-nhan:{msg_id}")
         ask = self._unread_template(self.store.messages[msg_id])
-        asked = ask is not None and self._send(ask, inc, receipt=receipt, ask_human=False)
+        key = f"f05-chua-doc-duoc:{msg_id}"
+        asked = self.ledger.find(key) is not None or (
+            ask is not None and self._send(ask, inc, receipt=receipt, ask_human=False, once=key)
+        )
         if is_new and inc.state == S.NEED_INFO and not asked:  # câu xin nhắn chữ đã hỏi thôn, xã
             self._send("HOI_VI_TRI", inc, receipt=receipt)
         if acked:
             self._wait_guidance(inc, receipt)
         return {}
 
-    @staticmethod
-    def _unread_template(msg: RawMessage) -> str | None:
-        """F05 T032: mẫu xin nhắn chữ khi hệ thống chưa nghe hay chưa đọc được tin."""
+    def _unread_template(self, msg: RawMessage) -> str | None:
+        """F05 T032: mẫu xin nhắn chữ khi hệ thống chưa nghe hay chưa đọc được tin. Chỉ khi câu trả lời tới được người gửi
+        ngay lúc này: web và tổng đài không có đường nhắn lại; mất mạng thì Zalo, Telegram không gửi được."""
+        if msg.channel not in _REPLY_CHANNELS or msg.contact_ref is None:
+            return None
+        if self.mode == OperatingMode.OFFLINE and msg.channel != Channel.SMS:
+            return None
         if voice_refs(msg):
-            return "XIN_NHAN_CHU"
+            heard = self.store.transcripts.get(msg.msg_id)
+            return "XIN_NHAN_CHU" if heard is None or heard.placeholder else None
         return "KHONG_DOC_DUOC" if msg.text == UNREADABLE_TEXT else None
 
     def _wait_guidance(self, inc: Incident, receipt: IntakeReceipt | None) -> None:
