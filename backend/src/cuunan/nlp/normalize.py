@@ -335,7 +335,8 @@ class PiiVault:
 
     def store(self, phone: str) -> str:
         ref = f"pii://contact/{phone_hash(phone, self._contact_key)}"
-        self._put(ref, canonical_phone(phone))
+        abroad = foreign_phones(phone)  # giữ dấu "+", nếu không thì không gọi lại được từ Việt Nam
+        self._put(ref, abroad[0][2] if abroad else canonical_phone(phone))
         return ref
 
     def _put(self, ref: str, value: str) -> None:
@@ -422,7 +423,7 @@ def ascii_digits(text: str) -> str:
 
 
 def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
-    """Thay mọi SĐT (di động và máy bàn) trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng.
+    """Thay mọi SĐT (di động, máy bàn, số nước ngoài có "+" hay "00") trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng.
 
     Kể cả số đọc bằng chữ, chữ số toàn khổ và số thiếu số 0 đầu có chữ báo ("sdt 900000123")."""
     refs: list[str] = []
@@ -436,10 +437,15 @@ def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
         return text[m.start() : m.start("number")] + "[SĐT]"
 
     text = ascii_digits(digits_from_speech(text))
+    # Số nước ngoài che trước, nếu không một đoạn giữa của nó bị đọc thành số trong nước; khóa của nó xếp sau cùng.
+    abroad = foreign_phones(text)
+    for start, end, _ in reversed(abroad):
+        text = text[:start] + "[SĐT]" + text[end:]
     # Di động trước, máy bàn sau (đầu số không chồng nhau): contact_ref đầu tiên là số di động nếu tin có cả hai.
     text = PHONE.sub(_sub, text)
     text = _LABELLED_NINE.sub(_sub_nine, text)
-    return LANDLINE.sub(_sub, text), refs
+    text = LANDLINE.sub(_sub, text)
+    return text, refs + [vault.store(number) for _, _, number in abroad]
 
 
 # Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, (0257) 3823-456, 024.3825.1234, +84 24 3825 1234).
@@ -452,6 +458,79 @@ LANDLINE = re.compile(
     rf"|{_PHONE_HEAD}2\d(?:{PHONE_GAP}?{_PHONE_DIGIT}){{7,8}}"
     rf")\u20e3?(?!\d)"
 )
+
+
+# ------------------------------------------------------------------ số nước ngoài (F43 AC-F43-17, phần của gói VN)
+# Chỉ nhận khi có "+" hay "00" và mã nước thật khác 84 đứng trước, nên không đụng số trong nước. Trước "00" không được là
+# chữ số, dấu thập phân hay giờ ("17:00 20-11-2025", "17h00 …"). Mã nước theo E.164, các chữ số của mã viết liền nhau.
+_COUNTRY = (
+    r"(?:1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[126]|9[0-58]"
+    r"|2[1-689]\d|3[578]\d|42\d|5[09]\d|6[789]\d|8[0578]\d|9[679]\d)"
+)
+_FOREIGN_HEAD = re.compile(rf"\(?(?:(?<!\d)\+|(?<!\d)(?<!\d[.,:hHgG])00){PHONE_GAP}?(?P<cc>{_COUNTRY})")
+_NEXT_GROUP = re.compile(rf"(?P<gap>(?:{PHONE_GAP})?)\(?(?P<digits>\d+)")
+# Số chữ số sau mã nước (không kể số 0 trung kế), cho các nước hay có người thân của người gặp nạn. Biết độ dài thì con số
+# đứng ngay sau ("+65 9000 0001 5 người kẹt") không bị nuốt. Nước không có ở đây dùng khoảng rộng.
+_NATIONAL_DIGITS = {
+    "1": (10, 10), "7": (10, 10), "33": (9, 9), "44": (9, 10), "48": (9, 9), "60": (8, 10), "61": (9, 9), "62": (9, 12),
+    "63": (8, 10), "65": (8, 8), "66": (8, 9), "81": (9, 10), "82": (8, 10), "86": (10, 11), "95": (8, 10), "420": (9, 9),
+    "670": (7, 8), "673": (7, 7), "852": (8, 8), "853": (8, 8), "855": (8, 9), "856": (8, 10), "886": (8, 9),
+}  # fmt: skip
+_MONEY = re.compile(r"(?:[.,]000){2,}$")
+_CURRENCY = re.compile(r"\s*(?:đồng|dong|vnđ|vnd|đ|d)\b", re.IGNORECASE)
+_DECIMAL = re.compile(r"[+-]?\d{1,3}[.,]\d{3,}(?!\d)")
+_DECIMAL_PAIR = re.compile(rf"(?<![\d.,]){_DECIMAL.pattern}(?:\s*[,;]\s*|\s+){_DECIMAL.pattern}")
+
+
+def foreign_phones(text: str) -> list[tuple[int, int, str]]:
+    """Các số điện thoại nước ngoài: (đầu, cuối, dạng E.164 để gọi lại)."""
+    pairs = [m.span() for m in _DECIMAL_PAIR.finditer(text)]  # cặp tọa độ có dấu "+"
+    found: list[tuple[int, int, str]] = []
+    at = 0
+    while head := _FOREIGN_HEAD.search(text, at):
+        at = head.end()
+        if any(a <= head.end() <= b for a, b in pairs):
+            continue
+        end, national = _national_number(text, head)
+        if national and not _MONEY.search(text[head.start() : end]) and not _CURRENCY.match(text, end):
+            found.append((head.start(), end, f"+{head['cc']}{national}"))
+            at = end
+    return found
+
+
+def _national_number(text: str, head: re.Match[str]) -> tuple[int, str]:
+    """(Chỗ kết thúc, các chữ số sau mã nước); không đủ dáng một số điện thoại thì chữ số là chuỗi rỗng."""
+    cc = head["cc"]
+    shortest, longest = _NATIONAL_DIGITS.get(cc, (8, 13) if len(cc) == 2 else (7, 12))
+    end, digits = head.end(), ""
+    while group := _NEXT_GROUP.match(text, end):
+        enough = len(digits) >= shortest
+        spaced = any(ch.isspace() or ch == "," for ch in group["gap"])
+        if enough and spaced and (len(group["digits"]) < 3 or _starts_a_local_phone(text, group)):
+            break
+        longer = (digits + group["digits"]).removeprefix("0")  # "+66 080 …", "+44 (0)7700 …"
+        if len(longer) > longest and enough:
+            break
+        end, digits = group.end(), longer
+    # Gõ thừa vài chữ số vẫn che; dài hơn số dài nhất của E.164 thì là mã khác
+    fits = (
+        shortest <= len(digits) <= 15 - len(cc)
+        and digits[0] != "0"
+        and (cc != "1" or digits[0] in "23456789")
+    )
+    return end, digits if fits else ""
+
+
+def _starts_a_local_phone(text: str, group: re.Match[str]) -> bool:
+    at = group.start("digits")
+    return any(rx.match(text, at) is not None for rx in (PHONE, LANDLINE))
+
+
+def replace_phones(text: str, mark: str) -> str:
+    """Thay mọi số điện thoại, trong và ngoài nước, bằng ``mark``; không cất số nào."""
+    for start, end, _ in reversed(foreign_phones(text)):
+        text = text[:start] + mark + text[end:]
+    return LANDLINE.sub(mark, PHONE.sub(mark, text))
 
 
 # ------------------------------------------------------------------ che tên cho bản gửi ra ngoài (F06 T019, AC-F06-13)
@@ -540,6 +619,6 @@ def fingerprint(text: str) -> str:
     tay; khác số người hay tên thôn cho dấu vân tay khác nhau. F06 chỉ tính dấu vân tay; F10 dùng để đếm nguồn.
     """
     cleaned = _PHONE_TAG.sub(" ", to_nfc_clean(text))
-    cleaned = LANDLINE.sub(" ", PHONE.sub(" ", cleaned))
+    cleaned = replace_phones(cleaned, " ")
     norm = " ".join(normalize_for_match(cleaned).split())
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16]
