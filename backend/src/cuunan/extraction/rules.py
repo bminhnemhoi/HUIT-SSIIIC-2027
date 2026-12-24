@@ -27,8 +27,10 @@ from cuunan.extraction.closed import (
     open_part,
     someone_still_in_danger,
 )
+from cuunan.extraction.in_danger import Danger, read_danger, without_aspect, without_place
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_crisis
+from cuunan.extraction.medical import Medical, read_medical, something_happened, without_denied_flood
 from cuunan.extraction.needs import read_needs
 from cuunan.extraction.scenes import (
     FLOCK,
@@ -41,6 +43,13 @@ from cuunan.extraction.scenes import (
 )
 from cuunan.extraction.scenes import PERSON as _PERSON
 from cuunan.extraction.scenes import PERSON_MODS as _PERSON_MODS
+from cuunan.extraction.settled import (
+    NOT_A_PLACE,
+    lying_outside,
+    without_long_ago,
+    without_prevention,
+    without_settled,
+)
 from cuunan.extraction.situation import Shelter, general_notice, read_shelter, without_advice
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
@@ -72,6 +81,13 @@ _NOT_FOUND_THING = (
 # "trên cây xăng" không phải người bám trên cây; "cây cầu", "cây số" cần dấu ("cây cau", "trên cây sợ quá"): _LOOK_ALIKE
 _TREE = r"cay\b(?! (xang|quat|atm)\b)"
 
+# "cây đổ đè lên mái bếp": cây ở trên mái, không phải người
+_FELL_ONTO = r"(?<!de )(?<!do )(?<!nga )(?<!roi )(?<!rot )(?<!sap )(?<!dap )(?<!bay )"
+_FLOODED_AWAY = rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS}( (truot|te|nga|hut|sa)( chan)?)? (bi )?(nuoc|lu|nuoc lu|dong nuoc|dong lu) cuon\b(?! cuon)"
+_PERSON_IN_FLOOD = re.compile(
+    _FLOODED_AWAY + r"(?! (mat |troi )*(xe|ghe|do|nha|cua|heo|lon|ga|vit|trau|lua|dep|dien thoai)\b)"
+)
+
 HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     Hazard.NUOC_DANG: _rx(
         r"\bnuoc (len|dang|ngap|toi|tran|vao|vo|cao|sau|xiet|cuon|bao quanh|menh mong)",
@@ -84,7 +100,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\blu\b.*\bnuoc\b",
         r"\bxa lu\b",
         r"\b(vo|vao|ngap|len|toi|den|ngang) (toi |den |ngang |qua )?(nua nha|giuong|nguc|bung|dau goi|cua so)\b",
-        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren)( duoc)? (mai|noc)\b",  # leo lên mái là vì nước
+        rf"{_FELL_ONTO}\b(tren|len|leo len|treo len|ngoi tren|dung tren)( duoc)? (mai|noc)\b",  # leo lên mái là vì nước
         r"\b(bam|om|du)( (vao|lay|duoc|chat))* (cay|cot|(than|canh|ngon|goc) cay|(tru|coc) dien|coc (tre|go)|mai|noc)\b",
         rf"\b(o|ngoi|dung|leo|treo|tru|du)( \w+)? (tren|len) (ngon |canh |nhanh )?{_TREE}",
         # tiếng Anh
@@ -99,7 +115,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\bket nha\b(?! (tho|hang|nghi|tro|ga|may|xe|xuong|toi (o|ngay)))",
         r"\bbi ket\b",
         # trên MÁI/NÓC/CÂY là phơi ra ngoài nước; trên GÁC/LẦU là chỗ trú trong nhà — không tính kẹt
-        r"\b(tren|len|leo len|treo len|ngoi tren|dung tren)( duoc)? (mai|noc)\b",
+        rf"{_FELL_ONTO}\b(tren|len|leo len|treo len|ngoi tren|dung tren)( duoc)? (mai|noc)\b",
         rf"\b(tren|len) (ngon |canh |nhanh )?{_TREE}",
         r"\b(toi|den|ngap|qua|ngap toi|ngap den|len toi) (mai|noc)\b",
         r"\b(bam|om|du)( (vao|lay|duoc|chat))* (cay|cot|(than|canh|ngon|goc) cay|(tru|coc) dien|coc (tre|go))\b",
@@ -117,7 +133,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         # NGƯỜI bị nước cuốn: ở trong dòng nước, như "bám cây". Phải có chủ ngữ là người: "ghe tui bị nước cuốn
         # mất" (S1-0046), "con bò", "xe của em", "đồ đạc nhà chị" không phải người kẹt; "nước cuồn cuộn" cũng gấp
         # thành "cuon". "Thằng bé nhà tôi bị nước cuốn": "nhà tôi" đứng sau chủ ngữ là định ngữ.
-        rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS}( (truot|te|nga|hut|sa)( chan)?)? (bi )?(nuoc|lu|dong nuoc) cuon\b(?! cuon)",
+        _FLOODED_AWAY,
         # mất tích, chưa tìm thấy: phải nói về người ("con chó nhà tôi mất tích", "chưa tìm thấy chỗ bán gạo" thì không)
         rf"{_NOT_SUBJECT}\b{_PERSON}( \w+){{0,6}} mat tich\b",
         r"\bmat tich (\d+ |mot |hai |ba |bon |nam )?(nguoi|chau|be|em)\b",
@@ -383,7 +399,10 @@ _SAFE = _rx(
     r"\bda xuong (ghe|thuyen|xuong|ca no) (du|het)\b",
     r"\bda (duoc )?(cang|khieng|bong)( \w+){0,8} (benh vien|phong benh|tram y te|tram xa|truong|nha van hoa|uy ban)\b",
     r"\bda don (qua|sang) (nha|truong|uy ban|tram)\b",
-    r"\brut lai (loi|yeu cau|tin)\b",
+    r"\b(xin )?rut (lai )?(loi|yeu cau|tin)\b",
+    r"\bkhoi (can )?(cuu|toi|qua|den)( \w+)? nua\b",
+    r"\bkhong can (ai|cuu|cuu ho)( \w+)? (toi|den|qua|dau)\b",
+    r"\b(nhan|bao|goi|bam) nham\b(?! (so|nguoi|xa))",
     r"\bda lien lac duoc\b",
     r"\b(tim thay|vot duoc)( \w+){0,3} binh an\b",  # "đã tìm thấy, còn sống": xem _FOUND_ALIVE
 )
@@ -478,7 +497,8 @@ _HYPOTHETICAL = re.compile(
     r"\b(neu|gia su|phong khi|trong truong hop)(?: (?!(thi|se|cuu|giup|dang)\b)\w+){1,8}"
 )
 _PAST = re.compile(
-    r"\b(nam ngoai|nam truoc|nam roi|nam (19|20)\d\d|hoi (do|truoc)|lan truoc|dot truoc|tran lu truoc)"
+    rf"(?<!hon )(?<!nhu )(?<!bang )(?<!giong )(?<!qua )\b(nam (ngoai|truoc){NOT_A_PLACE}|nam roi|nam (19|20)\d\d|hoi (do|truoc{NOT_A_PLACE})"
+    rf"|(?<!chi )(?<!co )(?<!ba )(?<!em )(?<!be )lan truoc{NOT_A_PLACE}|(dot|tran lu) truoc{NOT_A_PLACE})"
     r"(?: (?!(nay|bay gio|hien|gio|dang|van|con|lai|cuu|giup)\b)\w+){0,8}"
 )
 
@@ -563,7 +583,9 @@ _SWEPT_PERSON = _rx(
     rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} bi cuon roi\b(?! (theo|vao|hut|phim|truyen|game))",
     # "có người bị cuốn rồi", "xe chở 20 người bị cuốn": đếm được người thì không phải mê phim, mê trò chơi
     r"\b(co|\d+|hai|ba|bon|may)( \w+)? (nguoi|em be|dua nho|hoc sinh|hanh khach) (vua |moi |da )?bi cuon\b(?! (hut|vao|theo|cuon))",
-    rf"\b(nuoc|lu|dong nuoc|dong lu|vo dap|vo de)( \w+)? cuon (troi |di |mat )?(?!\w+ con (bo|cho|meo|heo|lon|ga|vit|trau|de|ca)\b)((\d+|hai|ba|bon|may) (nguoi|em|chau|hoc sinh)|{_PERSON})\b",
+    rf"\b(nuoc|lu|dong nuoc|dong lu|vo dap|vo de)( \w+)? cuon (troi |di |mat )?(?!\w+ con (bo|cho|meo|heo|lon|ga|vit|trau|de|ca)\b)((\d+|hai|ba|bon|may) (nguoi|em|chau|hoc sinh)|{_PERSON})\b"
+    # "xe bị nước cuốn, người đã lên bờ": người đứng sau là vế khác và đã an toàn
+    r"(?! (da |deu |thi )*(len|vao|vo) bo\b| (da |deu |van |thi )*(an toan|khong sao|on|thoat)\b)",
 )
 # Người bị trôi, bị cuốn, mất tích nói theo cách khác
 _SOMEONE = (
@@ -802,7 +824,7 @@ _IN_WATER_FOR_HOURS = re.compile(
 )
 # "kê đồ lên nóc tủ": đồ đạc, không phải người
 _LIFTED_THINGS = re.compile(r"\b(ke|chat|don|cat|khieng)( \w+){0,4} (len|tren) noc tu\b")
-_ON_FURNITURE = re.compile(r"\b(dung|ngoi|leo) (het )?(len|tren) (giuong|ban|tu|noc tu)\b")
+_ON_FURNITURE = re.compile(r"\b(dung|ngoi|leo) (het )?(len|tren) (mat )?(giuong|ban|tu|noc tu)\b")
 # Chỗ đứng cuối cùng: trần nhà, cột điện giữa vùng nước; đứng trên bàn, tủ khi nước còn lên hay nhà không có gác. "treo
 # quạt lên trần" cùng dạng gấp với "trèo", "nước leo lên tràn vào nhà" cùng dạng gấp với "trần"
 _LAST_STAND = _rx(
@@ -816,7 +838,14 @@ _FAST_WATER = re.compile(
     r"\b(nuoc|dong)( \w+){0,2} xiet\b"
 )  # chỉ tính khi đã có người kẹt: "đường nước xiết, đừng qua"
 _STANDING_ON = re.compile(r"\b(dung|leo)( het)? (len|tren) (ban|tu|noc tu)\b|\bdung( het)? tren giuong\b")
-_NO_UPSTAIRS = re.compile(r"\bkhong( co| con)? (gac|lau|tang)\b")
+_OVER_KNEES = re.compile(
+    r"\bnuoc( (?!(chua|khong|cach)\b)\w+){0,4} (qua|toi|den|tren|ngang)( \w+)? (goi|dau goi)\b"
+)
+_NO_UPSTAIRS = re.compile(r"\bkhong( co| con)?( \w+)? (gac|lau|tang|cho (nao )?cao)\b")
+# "nước trong phòng đã 1,2 m", "ngập 1m5": trên một mét
+_METRES = re.compile(
+    r"\b(?:nước|ngập|nuoc|ngap)(?: (?!cách|cach|còn|con)\w+){0,5} (?:1[.,][1-9]\d? ?(?:m|mét|met)|1 ?m ?[1-9]\d?|[2-9](?:[.,]\d+)? ?(?:m|mét|met))\b"
+)
 _WINDOW_DEEP = re.compile(
     r"\b(nuoc|ngap)( (?!(chua|khong|cach)\b)\w+){0,4} (toi|den|ngang|qua)( \w+)? (cua so|bung|nguc|giuong|ban)\b"
 )
@@ -963,6 +992,10 @@ _NOT_CUU = re.compile(r"\bc(?:ưu|ừu|ửu|ữu|ựu)\b")
 _PREGNANT_PAIN = re.compile(r"(?<!khong )(?<!chua )(?<!het )\b(dau bung|bung dau)\b")
 
 
+# "Ôn nhà tui té xuống lụt": "ôn" là ông ở Huế, gấp lại lại thành "ổn"
+_GRANDFATHER_IN_HUE = re.compile(
+    r"\bôn(?= (?:nhà|nội|ngoại|em|tui|tôi|mệ|đi|bị|té|đang|ở|nằm|già|cụ|đau|mệt|xỉu)\b)", re.IGNORECASE
+)
 _NUOC_IN_DIALECT = re.compile(r"\bnác\b", re.IGNORECASE)  # tiếng Nghệ Tĩnh, Quảng Bình
 # "còn sống" có chữ "còn" (cắt vế) và "sống" (cùng dạng gấp với "sông"): đổi sang từ không mơ hồ
 _FOUND_ALIVE = re.compile(
@@ -1015,6 +1048,30 @@ def _named_person_swept(orig: str, t_hz: str) -> bool:
     return False
 
 
+# "mắc kẹt trong xe giữa nước lũ": có nước dù không câu nào nói nước lên
+_AMID_FLOOD = re.compile(
+    r"\b(giua|trong|duoi|tren) (dong |bien |con |vung )?(nuoc|lu|song|suoi|ngap)\b|\bgiua dong\b"
+)
+
+
+def _just_happening(orig: str) -> bool:
+    """ "Có người ĐANG bị nước cuốn", "em tôi VỪA bị lũ cuốn trôi": bỏ chữ chỉ thì rồi dò lại các mẫu về người bị cuốn."""
+    bare = without_aspect(orig)
+    if bare == orig:
+        return False
+    t_hz = _happening_now(FLOCK.sub(" ", _LIFTED_THINGS.sub(" ", normalize_for_match(bare))))
+    people = _NO_ONE_MISSING.sub(" ", (_CATTLE if "bò" in bare else _CATTLE_PLAIN).sub(" ", t_hz))
+    return bool(
+        _SWEPT_PERSON.search(t_hz)
+        or _PERSON_IN_FLOOD.search(people)
+        or (
+            _DRIFT_WORD.search(people)
+            and (_DRIFTED.search(people) or (_FLOWING.search(t_hz) and _CARRIED_OFF.search(people)))
+        )
+        or _named_person_swept(bare, t_hz)
+    )
+
+
 def _happening_now(t: str) -> str:
     """Dạng gấp đã bỏ câu hỏi, vế phủ định, giả định và chuyện đã qua."""
     return _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t))))
@@ -1026,14 +1083,39 @@ def _fell_on_person(orig: str, t_hz: str) -> bool:
     return bool(_FELL_ON_PERSON.search(_happening_now(normalize_for_match(without_warnings(orig)))))
 
 
-def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
-    """Dấu hiệu nguy hiểm và nhóm dễ tổn thương của một đoạn tin (cả tin hoặc một vế).
+@dataclass(frozen=True)
+class _Open:
+    """Phần tin chưa xong chuyện, đọc một lần rồi dùng chung cho cả lần phân tích."""
 
-    ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu).
-    """
-    t = without_past_crisis(t)
+    text: str  # ``without_settled``
+    danger: set[Danger]  # người dưới nước, xe bị cuốn, bị vùi: đọc trên cả tin
+    danger_open: set[Danger]  # như trên, chỉ đọc trên phần chưa xong chuyện
+
+
+def _without_figures(orig: str) -> str:
     for figure in (BREATHLESS_FOR_FUN, _DROWNING_IN_WORK):
         orig = figure.sub(" qqq ", orig)
+    return without_prevention(orig)
+
+
+def _read_open(orig: str) -> _Open:
+    orig = _without_figures(orig)
+    text = without_settled(orig)
+    danger = read_danger(orig, _happening_now)
+    return _Open(text, danger, danger if text == orig else read_danger(text, _happening_now))
+
+
+def _scan(
+    t: str, orig: str, *, whole: bool = True, seen: _Open | None = None
+) -> tuple[list[Hazard], list[Vulnerable]]:
+    """Dấu hiệu nguy hiểm và nhóm dễ tổn thương của một đoạn tin (cả tin hoặc một vế).
+
+    ``t`` là dạng gấp của đoạn, ``orig`` là bản NFC chữ thường của cùng đoạn (cho các mẫu cần dấu). ``whole``: còn phải soát lại
+    dấu hiệu cấp cứu trên phần tin chưa xong chuyện (``without_settled``); lần soát lại đó gọi với ``whole=False``.
+    ``seen``: phần đó khi người gọi đã đọc rồi.
+    """
+    t = without_past_crisis(t)
+    orig = _without_figures(orig)
     if "qqq" in orig or any(
         rx.search(orig) for rx in (_LOOK_ALIKE, _QUICKLY, _TOMORROW, _TILL_MAI, _NOT_TAKING_REFUGE)
     ):
@@ -1043,7 +1125,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         t = normalize_for_match(clean)
     plain_words = cache(_plain_words)  # chỉ sống trong lần gọi này: không giữ lại lời tin nào
     unaccented = plain_words(orig)
-    t_hz = _happening_now(FLOCK.sub(" ", _LIFTED_THINGS.sub(" ", t)))
+    t_hz = without_denied_flood(_happening_now(FLOCK.sub(" ", _LIFTED_THINGS.sub(" ", t))))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
     if (
         _DIACRITIC_DEEP.search(orig)
@@ -1067,14 +1149,12 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
             and _water_trend(t_hz) == WaterTrend.DANG_LEN
         )
         or (Hazard.MAC_KET in hazards and _FAST_WATER.search(t_hz))
-        or (_NO_UPSTAIRS.search(t_hz) and _WINDOW_DEEP.search(t_hz))
+        or (_NO_UPSTAIRS.search(t_hz) and (_WINDOW_DEEP.search(t_hz) or _METRES.search(orig)))
         or _WET_UPSTAIRS.search(t_hz)
         or (_ADRIFT.search(orig) and _ON_IT.search(t_hz) and not _NOBODY_ABOARD.search(t_hz))
     ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    inside = _SOMEONE_INSIDE.search(_IN_THE_AREA_FOLDED.sub(" ", t_hz) if _IN_THE_AREA.search(orig) else t_hz)
-    if _SLID_INTO_HOUSE.search(orig) and (_STILL_INSIDE.search(t_hz) or inside):
-        _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
+    slid_in = bool(_SLID_INTO_HOUSE.search(orig))
     collapsed = bool(
         _COLLAPSE.search(orig)
         or _COLLAPSE_PLAIN.search(unaccented)
@@ -1082,6 +1162,12 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         or _ABOUT_TO_FALL.search(t_hz)
     )
     slide = bool(_LANDSLIDE.search(t_hz))
+    # mẫu chậm nhất trong hàm này với tin dài: chỉ dò khi có sập, lở
+    inside = (slid_in or slide or collapsed) and _SOMEONE_INSIDE.search(
+        _IN_THE_AREA_FOLDED.sub(" ", t_hz) if _IN_THE_AREA.search(orig) else t_hz
+    )
+    if slid_in and (_STILL_INSIDE.search(t_hz) or inside):
+        _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
     if collapsed:
         _add(hazards, Hazard.SAT_LO)
     if (
@@ -1116,9 +1202,16 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         )
     ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    danger = seen.danger if seen else read_danger(orig, _happening_now)
+    if _just_happening(orig) or danger & {Danger.DUOI_NUOC, Danger.XE_DUOI_NUOC}:
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if Danger.BI_VUI in danger:
+        _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
+    if Hazard.MAC_KET in hazards and _AMID_FLOOD.search(t_hz):
+        _add(hazards, Hazard.NUOC_DANG)
     if (_CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(unaccented)) and not laid_up(t):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    scenes = read_scenes(orig, t, _happening_now, hazards)
+    scenes = read_scenes(without_place(orig), t, _happening_now, hazards)
     if Scene.BI_DE in scenes:
         _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
     if scenes & {Scene.LAT_GHE, Scene.TROI_VE}:
@@ -1147,6 +1240,14 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     # thai phụ đau bụng giữa vùng nước: có thể chuyển dạ sớm hoặc biến chứng, cần cấp cứu
     if Vulnerable.THAI_PHU in vulnerable and _PREGNANT_PAIN.search(t_hz):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
+    if whole:
+        still_open = seen.text if seen else without_settled(orig)
+        if Hazard.CAP_CUU_Y_TE in hazards and still_open != orig:
+            again, _ = _scan(normalize_for_match(still_open), still_open, whole=False)
+            if Hazard.CAP_CUU_Y_TE not in again:
+                hazards.remove(Hazard.CAP_CUU_Y_TE)
+        if Hazard.CAP_CUU_Y_TE not in hazards and read_medical(still_open) == Medical.CO:
+            _add(hazards, Hazard.CAP_CUU_Y_TE)
     frail = bool((_CANNOT_SELF_EVACUATE | {Vulnerable.TRE_EM}) & set(vulnerable))
     if _AT_REFUGE.search(t_hz):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
@@ -1154,6 +1255,8 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG)
         if frail:
             _add(hazards, Hazard.MAC_KET)
+    if frail and _ON_FURNITURE.search(t_hz) and _OVER_KNEES.search(t_hz):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if frail and Hazard.NUOC_DANG in hazards and (_ON_FURNITURE.search(t_hz) or _CANNOT_CLIMB.search(t_hz)):
         _add(hazards, Hazard.MAC_KET)
     # trẻ sơ sinh đã bao hàm trẻ em — giữ cả hai cho bộ lọc giao diện
@@ -1188,6 +1291,13 @@ def _life_danger(hazards: list[Hazard], vulnerable: list[Vulnerable]) -> bool:
     if any(h in hazards for h in _LIFE_HAZARDS):
         return True
     return Hazard.NUOC_DANG in hazards and bool(_CANNOT_SELF_EVACUATE & set(vulnerable))
+
+
+def _is_p1(hazards: list[Hazard]) -> bool:
+    """Dấu hiệu đủ thành P1 trong ``triage/scoring.py``: cấp cứu, hoặc kẹt mà có nước lên hay sập, sạt lở."""
+    return Hazard.CAP_CUU_Y_TE in hazards or (
+        Hazard.MAC_KET in hazards and (Hazard.NUOC_DANG in hazards or Hazard.SAT_LO in hazards)
+    )
 
 
 def life_danger(text: str) -> bool:
@@ -1402,18 +1512,23 @@ def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
     text, unread_glued = spell_out(unicodedata.normalize("NFC", text))
-    text = _NO_NGHE_TINH.sub("không", text)
+    text = lying_outside(_NO_NGHE_TINH.sub("không", text))
     text = _NO_THEN_THERE_IS.sub(r"\1 qqq\2", text)
+    text = _GRANDFATHER_IN_HUE.sub("ông", text)
     text = _FOUND_ALIVE.sub(r"\1bình an", _NUOC_IN_DIALECT.sub("nước", text))
     whole = _nfc_lower(text)
     t_whole = normalize_for_match(text)
     # câu kể chuyện đã xong, tin cũ, tin đồn, diễn tập, lời mời giúp: không phải nguy hiểm của lúc này
     orig = open_part(whole)
-    t = t_whole if orig is whole else normalize_for_match(orig)
-    hazards, vulnerable = _scan(t, orig)
+    recent = without_long_ago(orig)
+    if recent != orig:
+        orig = recent
+    t = t_whole if orig == whole else normalize_for_match(orig)
+    seen = _read_open(orig)
+    hazards, vulnerable = _scan(t, orig, seen=seen)
     f = RuleFindings(hazards=hazards, vulnerable=vulnerable)
     f.told_as_over = (
-        orig is not whole and _life_danger(*_scan(t_whole, whole)) and not _life_danger(hazards, vulnerable)
+        orig != whole and _life_danger(*_scan(t_whole, whole)) and not _life_danger(hazards, vulnerable)
     )
     f.hits = [f"hazard:{h.value}" for h in hazards] + [f"vulnerable:{v.value}" for v in vulnerable]
 
@@ -1456,14 +1571,51 @@ def analyse(text: str) -> RuleFindings:
     if (
         not f.life_threat_stated
         and not f.says_already_safe
-        and Hazard.CAP_CUU_Y_TE not in f.hazards
+        and not _is_p1(f.hazards)  # đã là P1 thì khỏi dò cảnh kể dở
         and half_told(orig, t, _happening_now)
     ):
         f.life_threat_unclear = True
         f.hits.append("canh:ke_do")
+    still_open, danger = seen.text, seen.danger_open
+    fire = danger & {Danger.CHAY_CO_NGUOI, Danger.CHAY}
+    if Danger.CHAY_CO_NGUOI in fire and f.says_already_safe:
+        # "đã đưa ra 7 người, còn mẹ già trên gác xép": người đã ra không che người còn trong đám cháy
+        f.says_already_safe, f.partly_safe = False, True
+    if fire and not f.says_already_safe:
+        # cháy là việc của 114, nhưng tin đã tới bàn trực thì không được nằm ở P3
+        f.life_threat_stated = f.life_threat_stated or Danger.CHAY_CO_NGUOI in fire
+        f.life_threat_unclear = not f.life_threat_stated
+        f.hits.extend(f"canh:{d.value}" for d in fire)
+    if (
+        not (f.life_threat_stated or f.life_threat_unclear or f.says_already_safe or f.told_as_over)
+        and not _is_p1(f.hazards)
+        and (
+            (read_medical(still_open) == Medical.CHUA_RO and not f.needs_care)
+            or Danger.CON_NGUOI_KHONG_RO in danger
+            or (
+                not (f.hazards or f.asks_for_help or _reads_as_something(f))
+                and something_happened(still_open)
+            )
+        )
+    ):
+        f.life_threat_unclear = True
+        f.hits.append("y_te:chua_ro")
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f
+
+
+def _reads_as_something(f: RuleFindings) -> bool:
+    """Tin đã có một dấu hiệu khác để xếp mức: không cần lưới "có người bị một chuyện chưa rõ"."""
+    return (
+        f.needs_care
+        or f.needs_moving
+        or f.cut_off
+        or f.sheltering_upstairs
+        or f.landslide_signs
+        or f.at_shelter
+        or f.general_notice
+    )
 
 
 def _add[T](items: list[T], *new: T) -> None:

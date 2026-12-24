@@ -1,0 +1,357 @@
+"""Bỏ các vế KHÔNG nói về một người đang nguy hiểm lúc này, trước khi dò dấu hiệu cấp cứu y tế (F07 T037).
+
+Từ cấp cứu hay nằm trong những câu vô hại: "tháng trước ba em hôn mê, giờ khỏe rồi", "xin tờ rơi cách nhận biết đột quỵ", "chó
+nhà em bị rắn cắn". Phần này bỏ đúng vế đó và giữ mọi vế còn lại, nên "ba em khỏe rồi, còn mẹ em khó thở" vẫn đọc ra người mẹ.
+
+Nguyên tắc: chỉ bỏ khi câu nói rõ. Không chắc thì giữ, vì bỏ nhầm là mất một ca cấp cứu.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from cuunan.nlp.normalize import normalize_for_match
+
+_CLAUSE = re.compile(r"([.,;:!?…()\n]+|\s(?=(?:nhưng|nhung|còn thì|con thi|chứ|chu khong)\s))")
+_SPACES = re.compile(r"\s+")
+
+# Lời dặn hay nỗi lo về một tai nạn chưa có: "tránh ngộ độc sau lũ", "sợ rắn cắn". "Trong phòng ngộ độc hết rồi" thì không.
+_ACCIDENT = (
+    r"(?:rắn cắn|ran can|ngộ độc|ngo doc|đuối nước|duoi nuoc|điện giật|dien giat|giật điện|giat dien|đột quỵ|dot quy"
+    r"|bị giật|bi giat|giật|tai nạn|tai nan|chấn thương|chan thuong|bị thương|bi thuong|bỏng|phỏng|sốc nhiệt|soc nhiet|nhiễm trùng|nhiem trung"
+    r"|uốn ván|uon van|tự tử|tu tu|co giật|co giat|ngạt khí|ngat khi|ngạt)"
+)
+PREVENTED = re.compile(
+    r"\b(?:(?<!trong )(?<!căn )(?<!can )(?<!ở )(?<!o )(?:phòng|phong)(?: (?:tránh|ngừa|chống|tranh|ngua|chong))?|đề phòng|de phong"
+    r"|tránh|tranh|kẻo|keo|ngừa|ngua|khỏi|khoi|dễ|de|cách xử lý|cach xu ly|cách nhận biết|cach nhan biet|sơ cứu|so cuu|tiêm|tiem|chích|chich|mũi|mui)"
+    rf"(?: (?:bị|bi))? {_ACCIDENT}\b(?! (?:rồi|roi|hết|nặng|nang)\b)"
+    r"|\b(?:sợ|so)(?: (?:bị|bi))? (?:rắn cắn|ran can|điện giật|dien giat|đuối nước|duoi nuoc)\b(?! (?:rồi|roi)\b)"
+)
+# "Không có ai bị giật hay bị gì hết", "hiện không có ca nào"
+_NOBODY = re.compile(r"\b(khong|chua|chang)( (co|thay))? (ai|nguoi nao|ca nao)\b( (bi|sao|gi|het|ca)\b.*)?$")
+
+# ---- chuyện đã qua
+# "thằng trước nhà", "chị Lan trước cổng": chỉ chỗ đứng, không phải thời gian
+NOT_A_PLACE = r"(?! (cua|mat|ngo|san|cong|cho|truong|xe|hien|duong|bai|dong|ruong|troi|vuon|song|bo|hanh lang|giua|mua|nen|dat|sau|tram|mieu)\b)(?! nha\b(?! (em|toi|tui|minh|con|chau)\b))"
+_LONG_AGO = re.compile(
+    rf"\b(truoc (day|gio|kia|hay|thuong)|hoi (truoc{NOT_A_PLACE}|do|nho|nam|xua)|ngay (xua|truoc{NOT_A_PLACE})|(dot|tran|con|mua)( (lut|lu|bao|mua|ngap))? truoc{NOT_A_PLACE}"
+    rf"|(?<!chi )(?<!co )(?<!ba )(?<!em )(?<!me )(?<!be )lan truoc{NOT_A_PLACE}|(dau |cuoi |hoi |giua )?(thang|tuan) (truoc|roi|vua roi){NOT_A_PLACE}"
+    rf"|(he |hoi |mua )?nam (ngoai|kia|truoc|roi){NOT_A_PLACE}|hoi( \w+)? (19|20)\d\d|(19\d\d|20[01]\d|202[0-3])"
+    r"|(\d+|may|hai|ba|bon|muoi|chuc) (nam|thang|tuan) truoc|hoi (\w+ )?\d+ tuoi|lau roi|luc (con )?nho)\b"
+)
+# Gõ có dấu thì "năm ngoái" phải có chữ "năm": "ông cụ nằm ngoài sân" không phải chuyện cũ
+_A_YEAR = re.compile(r"\bnam (ngoai|kia|truoc|roi)\b")
+# Có dấu thì không lẫn với "nằm ngoài", "thằng trước nhà": không cần xét chữ đứng sau
+_LONG_AGO_ACCENTED = re.compile(
+    r"\bnăm (?:ngoái|kia|trước|rồi)\b|\b(?:tháng|tuần|đợt|trận|mùa|lần|hồi|ngày)(?: (?:lụt|lũ|bão|mưa|ngập))? (?:trước|xưa)\b(?! (?:nhà|cửa|mặt))"
+)
+# "nước cao hơn năm 2020", "y như đợt lũ trước": đem ra so, chuyện đang nói là chuyện bây giờ
+_COMPARED = re.compile(r"\b(nhu|bang|hon|giong|qua|vuot|ky luc|so voi|chua tung)( \w+){0,3} $")
+# "tiền sử hen, khó thở": chỉ mấy chữ ngay sau là tiền sử
+_RECORD = re.compile(
+    r"\b(tien su|di chung|(?<!lung )tung (bi|co|mac|len|dot|tai|trai|nam|phai))( (?!(gio|nay|dang|vua|kho tho|bat tinh|co giat luc)\b)\w+){0,4}"
+)
+_NOW_AGAIN = re.compile(
+    r"\b(gio|bay gio|hom nay|(sang|trua|chieu|toi|dem|khuya) nay|hien|vua|dang|tu nhien|dot nhien|tu (sang|trua|chieu|toi|dem|khuya|hom)|moi (bi|day)|nay (lai|bi|dang|len|tai phat)|(nam|dot|lan|tran|con|thang|tuan) (nay|vua)|tai phat|lai (bi|len)|van con)\b"
+)
+# ---- đã ổn
+_FINE = re.compile(
+    r"\b(khoe (re|manh|roi|lai|khoan|ca|ru|nhu)|(dang|van|deu|van con|gio|nay|cung|me con|rat)( \w+)? khoe|khoe$|binh thuong|on (dinh|roi|ca)|da on|van on|deu on|deu tot|do (roi|nhieu|hon)"
+    r"|het (dau|sot|ngua|benh|sung|nhuc|kho tho|chong mat|non|oi|chay mau|co giat|han)( (roi|han))?|khong (len|bi|co|thay|tai phat)( \w+)? con( nao| gi)?$|khong can (ai|cuu|cap cuu|toi|den)\b|(?<!bat )tinh (lai roi|roi|queo|tao)|(hien|gio|nay|da) tinh$|da (khoi|qua khoi|tinh|do)|khong (sao|van de gi|nghiem trong|nguy hiem|dang ngai)(?! (keo|nhac|goi|ngu|tho|cuu))"
+    r"|khong (bi|co) (gi|sao)( \w+)?$|khong bi lai|khong ai (bi )?(sao|gi|thuong)|(nhe|so) (thoi|so|ma|hoi)|bi nhe|tray (nhe|so|xuoc|da)|xuoc (nhe|da)"
+    r"|da (bang|so cuu|xuat vien|ve nha|khau|ra vien)|(xuat|ra) vien( \w+){0,3}( roi)?$|(bang|dan bang|rua)( \w+){0,3} roi|len da non|lanh (roi|han)|an (ngon|ngu|uong) (tot|duoc|binh thuong)|an (het|to|duoc)( \w+){0,3} (chen|bat|to)"
+    r"|cap cuu thanh cong|da( duoc)?( \w+){0,5} (dua|cho|chuyen|cang|khieng|vot|cong)( \w+){0,3} (len bo an toan|benh vien|tram y te|tram xa|nhap vien)|mau( da)? cam( duoc)? (roi|r)|chay (choi|nhay)|choi (binh thuong|nhu thuong)|bu (tot|manh|binh thuong)|thoang (roi|lai)|(xep|het nhuc|het sung)( \w+)?( roi)?|gap (ra )?duoc (lien|roi|ra)|lay ra duoc)\b"
+)
+# "không khỏe", "nói không sao mà mặt xanh": không phải đã ổn
+_NOT_FINE = re.compile(
+    r"\b(khong|chua|chang|ko|k)( (con|duoc|he|thay|may|that))* (khoe|on|binh thuong)\b|\b(noi|bao|keu|tuong|nghi|cu)( \w+)? (la )?(khong sao|on|khoe)\b"
+)
+_STILL_BAD = re.compile(
+    r"\b(van|con|cu|lai|moi luc)( \w+){0,2} (chay mau|chay|ra mau|dau|kho|sot|lo mo|lo do|li bi|lu du|me|co giat|giat|non|oi|sung|tim|yeu|met|run)\b(?! (nhay|choi|tot|ngon))|\bkhong (cam|ngung|dung)( duoc)?\b"
+    r"|\b(nang (hon|them|len)|tro nang|tro lai nang|xau (hon|di))\b"
+)
+# Vế "ổn" nói về nhà, nước, đường sá thì không phải người bệnh đã ổn
+_ABOUT_PLACE = re.compile(
+    r"\b(nuoc|duong|xom|khu|thon|ap|dien|mang|song|nha (em|toi|tui|minh|con|chau|chung|bac|chu|cua))\b"
+)
+# ---- hỏi để tuyên truyền, làm bài, in tờ rơi
+_EDUCATION = re.compile(
+    r"\b(to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|dien tap|lop( \w+)? (hoc|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)|phat (them |lai )?(loa|cau))\b"
+)
+# "Nếu người bị nạn không thở thì hô hấp nhân tạo": lời chỉ dẫn, chưa có ai bị
+_IF_SOMEBODY = re.compile(r"\b(neu|khi|gap)( (co|gap|thay))? (nguoi|ai|nan nhan)( \w+){1,8} thi\b")
+_FOR_REAL = re.compile(r"\b(?:thật|thiệt)\b(?! (?:là|ra|sự))")
+_SOMEBODY_HAS_IT = re.compile(
+    r"\b(ong|ba|bo|me|ma|cha|vo|chong|chu|bac|co|con|chau|be|anh|chi|em)( (toi|em|tui|minh|con|chau|noi|ngoai|nha|gai|trai|ut|hai))+( (dang|vua|moi|tu nhien|lai))* (bi|len con|kho|ngat|sot)\b"
+)
+_ADDRESSING = re.compile(
+    r"\b(cho|xin|nho)( phep)? (em|chau|con|toi|tui|minh|chi|anh)( \w+)? (hoi|xin|biet)\b"
+)
+# ---- vật nuôi, máy móc, nói đùa
+_ANIMAL = re.compile(
+    r"\b(con (cho|meo|bo|trau|heo|lon|ga|vit|de|ngua|cun|mu?c|vang)|(dan|bay|may con) (vit|ga|heo|lon|trau|bo|de|cho|meo|ngan|ngong)|(heo|lon|meo|cun)( (nha|cua))? (em|toi|tui|minh|con|chau)|thu y)\b"
+)
+_DOG = re.compile(r"\bchó\b")  # "gọi cho em" gõ không dấu cũng thành "cho em": chỉ nhận khi có dấu
+_ANIMAL_ATTACKS = re.compile(
+    r"\bbi (con |may con )?(cho|meo|trau|bo|heo|lon)\b|\b(can|cao|huc|da|dop|tap|duoi) (\w+ )?(em|toi|tui|con|chau|be|nguoi|vao|trung|chan|tay|ong|ba)\b"
+)
+_MACHINE = re.compile(
+    r"\b(may (giat|bom|phat|no|tinh|cay|say|lanh)|tu lanh|quat|dien thoai|laptop|wifi|xe may)\b"
+)
+_LIKE = re.compile(r"\bnhu( la)?( \w+)? (len con|bi|sap)( \w+){1,3}")
+_FIGURE = re.compile(
+    r"\b(?:muốn|muon) (?:ngất |ngat )?(?:xỉu|xiu|ngất|ngat)(?: (?:luôn|ngang|ngửa|luon|ngua|trời|troi|quá trời|đây))+\b"
+    r"|\b(?:nóng|buồn|chán|thơm|ngon|cười|mắc cười|rét|cắn|ngứa|buồn ngủ|nong|buon|chan|cuoi|ret|ngua) (?:muốn |muon )?(?:chết|chet)(?: (?:đi|được|mất|luôn|di|duoc|mat|luon))*\b"
+    r"|\b(?:đói|xót|buồn cười|thèm|nóng|doi|them|nong) (?:muốn )?(?:xỉu|xiu)\b"
+    r"|\b(?:giá|tăng|đắt|đông|kẹt xe|gia|tang|dat|dong|ket xe)\b(?: \w+){0,6} (?:nghẹt|ngộp|nghet|ngop) (?:thở|tho)\b"
+    r"|\b(?:đau|dau) tim (?:luôn|luon|vì|vi)\b"
+)
+# "Nước ngoài đường tới ngực nhưng nhà em nền cao, chưa vô giọt nào"
+_HOUSE_DRY = re.compile(
+    r"\b(chua|khong)( \w+)? (vo|vao)( \w+)? (giot|nha|toi nha|san|trong nha)\b|\bnha( \w+){0,4} (kho rao|kho queo|con kho|khong ngap|chua ngap)\b"
+)
+_DEEP_ROAD = re.compile(
+    r"\b(?:nước|nuoc) (?:ngoài|dưới|trên|ngoai|duoi|tren) (?:đường|ngõ|hẻm|ruộng|đồng|duong|ngo|hem|ruong|dong)(?: \w+){0,4} (?:tới|đến|ngang|cao|sâu|toi|den|cao|sau) (?:\w+ )?(?:ngực|cổ|đầu|bụng|người|nguc|co|dau|bung|nguoi)\b"
+)
+# Chuyện trong phim, trên ti vi, trong bài tập, trong sổ sách: cả câu không phải lời báo nạn
+_FICTION = re.compile(
+    r"\b(?:xem|coi|đọc|doc) (?:phim|ti vi|tivi|truyện|truyen|báo|thời sự|thoi su)(?: \w+){0,2} (?:thấy|thay|có|co)\b|\bphim\b(?: \w+){0,5} (?:có đoạn|có cảnh|kể|co doan|co canh|ke)\b"
+    r"|\b(?:tiểu thuyết|bài tập|bài văn|số liệu (?:cũ|này)|làm hồ sơ|bổ sung (?:sổ|hồ sơ)|tổng kết|báo cáo (?:bổ sung|tổng hợp)|tieu thuyet|bai tap|so lieu (?:cu|nay)|lam ho so|bo sung so|tong ket|bao cao (?:bo sung|tong hop))\b"
+)
+# "Nếu nước dâng tới mái thì gọi số nào": gõ có dấu nên không lẫn với "nếu ... đang"
+# "Nếu không ai tới thì bà cụ chết mất" thì là lời kêu cứu, giữ nguyên
+_WHAT_IF = re.compile(
+    r"\b(?:nếu|giả sử|ví dụ|phòng khi|lỡ)\s+(?:(?!cứu|đang|không|chưa|ko|chẳng)\w+\s+){1,10}?thì\b(?:(?!\b(?:cứu|giúp|gấp)\b)[^.,;!?\n])*"
+)
+_ZODIAC_YEAR = re.compile(
+    r"\b(?:lụt|lũ|bão|hồi|trận)? ?năm (?:tý|sửu|dần|mão|mẹo|thìn|tỵ|tị|ngọ|mùi|dậu|tuất|hợi)\b"
+)
+_JOKE = re.compile(r"=\)+|:\)+|\bhaha|\bhihi|\bhuhu|\bkkk|\bdeadline\b|\bbài tập\b|\bbai tap\b|\bcười\b")
+
+_KIN = re.compile(
+    r"\b(ong|ba|bo|cha|tia|me|ma|vo|chong|chu|bac|co|cau|di|mo|thim|anh|chi|em gai|em trai|con (?:em|toi|tui|minh|gai|trai)|chau|be|thang(?: \w+)?|dua|hang xom|nguoi)\b"
+)
+_KIN_ACCENTED = {
+    "chú": "chu", "bác": "bac", "cô": "co", "cậu": "cau", "dì": "di", "cụ": "ong", "mợ": "mo", "thím": "thim", "mệ": "ba", "má": "me", "mạ": "me",
+    "ổng": "ong", "bả": "ba", "ảnh": "anh", "chỉ": "chi", "nó": "",
+}  # fmt: skip
+_ANYONE = re.compile(r"\b(ai cung|ca nha|moi nguoi|khong ai|ca hai|me con|ai nay|deu)\b")
+_SAME = {"bo": "bo", "cha": "bo", "tia": "bo", "ba": "ba", "me": "me", "ma": "me"}
+# gõ không dấu "ba" là bố hay bà, "co", "di", "cau" thường không phải người
+_VAGUE = {"co", "di", "cau", "mo", "bac", "chu", "chi", "anh"}
+
+
+@dataclass(frozen=True)
+class Clause:
+    raw: str  # chữ thường, còn dấu
+    said: str  # dạng gấp
+    end: str  # dấu ngắt theo sau
+
+    @property
+    def marked(self) -> bool:
+        """Gõ có dấu: phân biệt được "năm ngoái" với "nằm ngoài", "cô" với "có"."""
+        return not self.raw.isascii()
+
+
+_CU = re.compile(r"\bcụ\b")  # gấp lại thành "cu" như "cứ": "cụ bà khó thở" không phải "cứ khó thở"
+
+
+def clauses(orig: str) -> list[Clause]:
+    parts = _CLAUSE.split(orig)
+    out: list[Clause] = []
+    for i in range(0, len(parts), 2):
+        raw = _SPACES.sub(" ", parts[i]).strip()
+        if raw:
+            out.append(
+                Clause(
+                    raw, normalize_for_match(_CU.sub("ông", raw)), parts[i + 1] if i + 1 < len(parts) else ""
+                )
+            )
+    return out
+
+
+_CALLING = re.compile(r"\b(cuu|giup|gap|khan|sos|nguy)\b")
+
+
+_LYING = re.compile(
+    r"\bnằm (?=(?:ngoài|trước|rồi|kia)\b)|\bnam (?=(?:ngoai|truoc) (?:san|duong|hien|le|via he|dong|bai|ruong|vuon|cua|ngo|hem|cong|song|bo|mua|troi|hanh lang|cho|do|kia|nha|be|ao)\b)",
+    re.IGNORECASE,
+)
+
+
+_ACCIDENT_WORD = re.compile(
+    r"\b(?:cắn|can|độc|doc|nước|nuoc|giật|giat|quỵ|quy|nạn|nan|thương|thuong|bỏng|phỏng|nhiệt|nhiet|trùng|trung|ván|van|tử|tu|ngạt|ngat)\b"
+)
+_WARNED = re.compile(
+    r"\b(?:phòng|phong|tránh|tranh|kẻo|keo|ngừa|ngua|khỏi|khoi|dễ|de|cách|cach|cứu|cuu|tiêm|tiem|chích|chich|mũi|mui|sợ|so)\b"
+)
+
+
+def without_prevention(orig: str) -> str:
+    if _WARNED.search(orig) and _ACCIDENT_WORD.search(orig):  # dò rẻ trước: mẫu đầy đủ có vài chục nhánh
+        return PREVENTED.sub(" qqq ", orig)
+    return orig
+
+
+def lying_outside(text: str) -> str:
+    """ "Nằm ngoài sân bất tỉnh" gấp lại thành "năm ngoái": chèn "ở" để mọi luật về chuyện cũ không xóa nhầm."""
+    return _LYING.sub(lambda m: m.group() + ("ở " if "ằ" in m.group().lower() else "o "), text)
+
+
+def _past(c: Clause) -> bool:
+    if _ZODIAC_YEAR.search(c.raw):
+        return True
+    for m in _LONG_AGO_ACCENTED.finditer(c.raw):
+        before, after = normalize_for_match(c.raw[: m.start()]), normalize_for_match(c.raw[m.end() :])
+        if not _COMPARED.search(before + " ") and not _NOW_AGAIN.search(after):
+            return True
+    for m in _LONG_AGO.finditer(c.said):
+        if _A_YEAR.search(m.group()) and (("năm" not in c.raw) if c.marked else m.group().endswith("roi")):
+            continue
+        if _COMPARED.search(c.said[: m.start()]) or _NOW_AGAIN.search(c.said[m.end() :]):
+            continue
+        return True
+    return False
+
+
+_SENTENCES = re.compile(r"((?<=[.!?\n])\s+)")
+
+
+def _mentions_past(text: str) -> bool:
+    """Dò một lần trên cả tin: tin dài không nhắc năm cũ thì khỏi dò lại từng vế."""
+    return bool(
+        _LONG_AGO.search(normalize_for_match(text))
+        or _LONG_AGO_ACCENTED.search(text)
+        or _ZODIAC_YEAR.search(text)
+    )
+
+
+def without_long_ago(orig: str) -> str:
+    """Bỏ vế kể chuyện năm trước, đợt trước, và lời nói quá, trước khi dò MỌI dấu hiệu nguy hiểm."""
+    text = _WHAT_IF.sub(" qqq ", _FIGURE.sub(" qqq ", orig))
+    if _FICTION.search(text) and not _CALLING.search(normalize_for_match(text)):
+        text = "".join(" qqq. " if _FICTION.search(s) else s for s in _SENTENCES.split(text))
+    if _HOUSE_DRY.search(normalize_for_match(text)):
+        text = _DEEP_ROAD.sub(" qqq ", text)
+    if not _mentions_past(text):
+        return text
+    said = clauses(text)
+    past = [_past(c) for c in said]
+    if not any(past):
+        return text
+    if not _CALLING.search(normalize_for_match(text)):
+        # không kêu cứu: các vế sau trong cùng câu vẫn là chuyện cũ ("Năm 2020 nhà sập, bố tôi gãy chân")
+        for i in range(1, len(said)):
+            same_sentence = not re.search(r"[.!?\n]", said[i - 1].end)
+            past[i] = past[i] or (past[i - 1] and same_sentence and not _NOW_AGAIN.search(said[i].said))
+    return " ".join(("qqq" if gone else c.raw) + (c.end or " ") for gone, c in zip(past, said, strict=True))
+
+
+def _who(c: Clause) -> set[str]:
+    words = {_KIN_ACCENTED[w] for w in c.raw.split() if w in _KIN_ACCENTED}
+    plain = not c.marked
+    for m in _KIN.finditer(c.said):
+        head = m.group().split()[0]
+        if head in _VAGUE and not plain and head not in c.raw.split() and head not in words:
+            continue  # "có", "đi", "cầu" gõ có dấu
+        words.add(_SAME.get(head, head))
+    return {w for w in words if w}
+
+
+def _fine(c: Clause) -> bool:
+    return bool(_FINE.search(_NOT_FINE.sub(" qqq ", c.said)))
+
+
+def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool]) -> bool:
+    later = said[i + 1 :]
+    if not any(fine[i + 1 :]) or any(_STILL_BAD.search(c.said) for c in later):
+        return False
+    sick = _who(said[i])
+    for j, c in enumerate(later, i + 1):
+        if not fine[j] or (_ABOUT_PLACE.search(c.said) and not _ANYONE.search(c.said)):
+            continue
+        well = _who(c)
+        if (
+            not well
+            or well <= sick
+            or _ANYONE.search(c.said)
+            or well <= {"con", "chau", "be", "thang"} & sick
+        ):
+            return True
+    return False
+
+
+def _settled(
+    i: int, said: Sequence[Clause], fine: Sequence[bool], *, teaching: bool, long_ago: bool, joking: bool
+) -> bool:
+    c = said[i]
+    if (long_ago and _past(c)) or _IF_SOMEBODY.search(c.said):
+        return True
+    if fine[i] and not _STILL_BAD.search(c.said):
+        return True
+    if _NOBODY.search(c.said):
+        return True
+    if teaching and not _SOMEBODY_HAS_IT.search(_ADDRESSING.sub(" ", c.said)):
+        return True
+    if (_ANIMAL.search(c.said) or _DOG.search(c.raw)) and not _ANIMAL_ATTACKS.search(c.said):
+        return True
+    if joking and _JOKE.search(c.raw) and not _who(c):
+        return True
+    return _recovered_later(i, said, fine)
+
+
+# Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này
+_MAYBE_SETTLED = re.compile(
+    r"\b(truoc|nam|xua|nho|roi|hoi (\w+ )?\d+ tuoi|\d{4}|tien su|di chung|tung|khoe|on|binh|tot|do|het|tinh|khoi|khong|chua|chang|nhe|so|tray|xuoc|bang|cuu|vien|lanh|an|chay|choi|bu|thoang|gap|lay|xep"
+    r"|to roi|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq)\b|[=:]\)"
+)
+
+
+def without_settled(orig: str) -> str:
+    """``orig``: bản NFC chữ thường. Trả về phần còn mở; không có gì để bỏ thì trả lại chính ``orig``."""
+    text = without_prevention(orig)
+    if text == orig and not (_MAYBE_SETTLED.search(normalize_for_match(orig)) or _JOKE.search(orig)):
+        return orig
+    said = clauses(text)
+    teaching = any(_EDUCATION.search(c.said) for c in said) and not _FOR_REAL.search(text)
+    fine = [_fine(c) for c in said]
+    joking = bool(_JOKE.search(orig))
+    joked = joking or bool(_JOKE.search(text))
+    long_ago = _mentions_past(text)
+    kept: list[str] = []
+    dropped = text != orig
+    for i, c in enumerate(said):
+        if _settled(i, said, fine, teaching=teaching, long_ago=long_ago, joking=joked) or (
+            joking and (_MACHINE.search(c.said) or not _who(c))
+        ):
+            dropped = True
+            kept.append("qqq" + (c.end or " "))
+            continue
+        raw = c.raw
+        if _MACHINE.search(c.said):
+            raw = re.sub(r"\s(?:như|nhu)\s(?:lên|len)\s(?:cơn|con)\s.*$", " qqq", raw)
+        if _RECORD.search(c.said):
+            words = raw.split()
+            folded = [normalize_for_match(w) for w in words]
+            if len(folded) == len(c.said.split()):  # mỗi chữ gấp thành đúng một chữ: cắt theo vị trí
+                m = _RECORD.search(c.said)
+                assert m is not None
+                start = len(c.said[: m.start()].split())
+                raw = " ".join([*words[:start], "qqq", *words[start + len(m.group().split()) :]])
+        dropped = dropped or raw != c.raw
+        kept.append(raw + (c.end or " "))
+    return " ".join(kept) if dropped else orig
+
+
+__all__ = [
+    "NOT_A_PLACE",
+    "PREVENTED",
+    "Clause",
+    "clauses",
+    "lying_outside",
+    "without_long_ago",
+    "without_prevention",
+    "without_settled",
+]
