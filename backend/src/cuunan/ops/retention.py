@@ -22,6 +22,7 @@ from cuunan.extraction.image_models import ImageAttachment
 from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import LedgerIntegrityError
 from cuunan.nlp.normalize import looks_like_phone
+from cuunan.service.durable import StateMismatchError
 from cuunan.service.retention import Holdings, Plan, plan_of
 from cuunan.store import STORE_FILE, VAULT_FILE, open_store, open_vault
 from cuunan.store.audio import AudioVault
@@ -165,12 +166,23 @@ def main(
             file=sys.stderr,
         )
         return 1
+    except StateMismatchError as exc:
+        print(f"{exc}. Lần này không xóa gì.", file=sys.stderr)
+        return 1
     except LedgerIntegrityError as exc:
         print(f"Chuỗi nhật ký không kiểm được nên không xóa gì: {exc}", file=sys.stderr)
         return 1
+    if not saved:
+        print(
+            "Kho chưa ghi được xuống đĩa (đĩa đầy hoặc tệp bị khóa): chữ của tin và phản ánh vẫn còn trên đĩa. "
+            "Kiểm tra ổ đĩa rồi chạy lại lệnh này. Các mục tới hạn của lần này:",
+            file=sys.stderr,
+        )
+        _print(plan)
+        return 1
     print(f"Đã xóa theo giờ {plan.at.isoformat(timespec='minutes')}:")
     _print(plan)
-    if left or not saved:
+    if left:
         print(f"Còn {left} tệp chưa xóa được. Chạy lại lệnh này để xóa nốt.", file=sys.stderr)
         return 1
     return 0

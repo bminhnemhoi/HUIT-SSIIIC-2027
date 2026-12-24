@@ -43,7 +43,8 @@ Hai đường gọi, cùng một mã (`backend/src/cuunan/service/retention.py`)
 - Máy chủ đã tắt: `uv run cuunan-retention` chỉ chạy thử và in số mục tới hạn; thêm `--apply --by <mã người quản trị>` thì
   xóa. Ở chế độ đăng nhập, mã đó phải là tài khoản quản trị đang dùng được. Lệnh chỉ làm việc với kho bền
   (`CUUNAN_STORE_BACKEND=sqlite`); kho bộ nhớ thì lệnh từ chối.
-- Máy chủ đang chạy: `GET /api/retention` để xem trước, `POST /api/retention/apply` để xóa.
+- Máy chủ đang chạy: `GET /api/retention` để xem trước, `POST /api/retention/apply` để xóa. Đĩa không ghi được thì câu trả
+  lời là 503 kèm lý do: bản cũ còn trên đĩa, sửa ổ đĩa rồi gọi lại.
 
 Lệnh làm và không làm những việc sau:
 
