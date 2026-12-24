@@ -88,5 +88,5 @@ Mã ở commit `6815f6e` (đã có khối θ1, θ2), `CUUNAN_MODE=OFFLINE`, ch�
 |---|---|
 | 1 | Bộ lệnh đầu của F06 và F11 chạy chung: 921 đạt, 4 xfail, 0 hỏng |
 | 2 | Phát lại S1: `p1_recall` 1,0; `incident_p1_recall` 1,0; `urgency_accuracy` 0,545; `abstained_rate` 0,169 |
-| 3 | `/api/meta` có `triage_thresholds` (65, 40) và `triage_model_version` `mcda-v5`; tin 12 người ra `CHO_NGUOI_DUYET`, `REVIEW`, lý do có "xem xét P1" |
+| 3 | `/api/meta` có `triage_thresholds` (65, 40) và `triage_model_version` `mcda-v6`; tin 12 người ra `CHO_NGUOI_DUYET`, `REVIEW`, lý do có "xem xét P1" |
 | 5 | `check_specs --strict` không lỗi |

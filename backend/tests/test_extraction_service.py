@@ -720,3 +720,18 @@ def test_ungrounded_address_hint_dropped(settings):
         .extract(_msg(text))
         .address_hint_dropped
     )
+
+
+def test_floors_read_by_the_rules_reach_the_request_with_and_without_a_model(settings, tmp_path):
+    """Mô hình không có hai trường này: quy tắc đọc và đường nào (quy tắc, mô hình, bộ đệm, đầu ra bị chặn) cũng phải mang
+    theo."""
+    signs = _msg("Vết nứt dài trên đồi sau nhà em, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên")
+    upstairs = _msg("Cả nhà em ở trên lầu, dưới nhà ngập nửa mét, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên")
+    offline = ExtractionService(settings, RESOLVER, None, JsonCache(tmp_path / "a.json"))
+    live = ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), JsonCache(tmp_path / "b.json"))
+    wrong = FakeLlm(FIELDS.model_copy(update={"confidence": 9.0}))  # validator chặn, quay về quy tắc
+    blocked = ExtractionService(settings, RESOLVER, wrong, JsonCache(tmp_path / "c.json"))
+    for svc in (offline, live, live, blocked):  # lần hai của ``live`` đọc từ bộ đệm
+        assert svc.extract(signs).request.landslide_signs
+        assert svc.extract(upstairs).request.sheltering_upstairs
+        assert not svc.extract(upstairs).request.landslide_signs

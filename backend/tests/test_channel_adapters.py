@@ -571,3 +571,51 @@ def test_reply_and_data_request_from_a_chat_account(center, clock):
     assert any(to == "chat-2" and request.ticket_code in body for to, body in server.sent)
     (reply,) = center.reply_router.citizen_replies.values()
     assert (reply.kind, reply.contact_ref) == ("an_toan", msg.contact_ref)
+
+
+# --- một tin lạ không được làm tắc cả kênh: cổng báo lỗi thì con trỏ đứng yên và mọi tin sau nó không bao giờ tới
+@pytest.mark.parametrize(
+    "odd",
+    ["\u200b\u200b", "\ufe0f", "ket tren mai \ud83d", "\ud83d", "cuu voi, nuoc len mai " * 600],
+    ids=["chi-ky-tu-vo-hinh", "nua-emoji", "chu-va-nua-emoji", "chi-nua-emoji", "tin-qua-dai"],
+)
+def test_one_odd_message_does_not_block_the_channel(center, odd):
+    sms, telegram = FakeSmsGateway(), FakeTelegramServer()
+    sms.receive("0900000124", odd)
+    sms.receive(PHONE, HELP)
+    telegram.push_text("chat-1", odd)
+    telegram.push_text("chat-2", HELP)
+    for adapter in (SmsAdapter(sms), fake_telegram_adapter(telegram)):
+        receive(center, adapter)
+        assert [m.text for m in messages(center, adapter.channel) if m.text == HELP] == [HELP]
+        work(center, adapter)
+
+
+@pytest.mark.parametrize(
+    "photo", [PNG[:40], PNG[:20], b"\xff\xd8\xff\xe0" + b"\x00" * 30], ids=["cut", "header", "jpeg"]
+)
+def test_a_broken_photo_does_not_block_the_channel(center, photo):
+    server = FakeTelegramServer()
+    server.push_photo("chat-1", photo)
+    for _ in range(12):  # nhiều ảnh trong một tin không xảy ra ở Telegram; nhiều tin ảnh liền nhau thì có
+        server.push_photo("chat-1", photo)
+    server.push_text("chat-2", HELP)
+    adapter = fake_telegram_adapter(server)
+    receive(center, adapter)
+    assert [m.text for m in messages(center, Channel.TELEGRAM) if m.text == HELP] == [HELP]
+
+
+def test_an_unreadable_sender_does_not_block_the_channel(center):
+    sms = FakeSmsGateway()
+    sms.receive("0900000124\ud83d", HELP + " 1")
+    sms.receive(PHONE, HELP)
+    receive(center, SmsAdapter(sms))
+    assert [m.text for m in messages(center, Channel.SMS)] == [HELP + " 1", HELP]
+
+
+def test_a_blank_message_does_not_block_zalo(center):
+    server = FakeZaloServer()
+    server.push_text("chat-1", "\n \u00a0")
+    server.push_text("chat-2", HELP)
+    poller(center, fake_zalo_adapter(server)).run(max_rounds=4)  # Zalo giao mỗi lượt một tin
+    assert [m.text for m in messages(center, Channel.ZALO)] == [HELP]

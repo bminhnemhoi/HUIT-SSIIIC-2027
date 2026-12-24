@@ -302,6 +302,10 @@ class ExtractedRequest(Strict):
     # có câu "đã an toàn" mà tin vẫn báo nguy hiểm tính mạng: không bao giờ tự xếp P3, người trực thấy câu đó
     # (R_BAO_DA_AN_TOAN) để gọi lại hỏi rõ. Nguy hiểm ở câu/vế sau ("còn bố vẫn kẹt") thì says_already_safe=False.
     partly_safe: bool = False
+    # còn trú trên gác, lầu, tầng trên trong nhà đang ngập (chỉ do quy tắc đọc): bị cắt đường ra, ít nhất P2
+    sheltering_upstairs: bool = False
+    # vết nứt, đồi núi kêu, nước suối đục bất thường phía trên chỗ có người ở (chỉ do quy tắc đọc): ít nhất P2
+    landslide_signs: bool = False
     asks_for_help: bool = False  # "cứu với", "SOS", "khẩn cấp", "help": không bao giờ tự xếp P2/P3
     contact_lost: bool = False  # người báo hộ không liên lạc được với người cần cứu
     is_reshare: bool = False  # tin chia sẻ lại/lan truyền, người gửi không trực tiếp biết
