@@ -1,8 +1,8 @@
 """Thu hồi lệnh giao đội (F01 T058, F34 T062; Vai A quyết 24/12/2026).
 
 Người chỉ huy, có lý do, rút lệnh của đội chưa bấm Nhận: ``ASSIGNED → TRIAGED``. Sự vụ giữ nguyên mức và về hàng chờ điều
-động, đội chính và các đội hỗ trợ được nhả, thẻ bị thu hồi, người báo nhận tin "đang phân công lại". Máy không bao giờ tự
-thu hồi.
+động, đội chính và các đội hỗ trợ được nhả, thẻ bị thu hồi, người báo nhận tin "đang phân công lại". Đội chính chưa được đề
+xuất lại cho sự vụ này tới khi có tin của đội (``service/team_contact.py``). Máy không bao giờ tự thu hồi.
 
 Đội đã bấm Nhận thì đang trên đường: rút lệnh lúc đó có thể bỏ người gặp nạn giữa chừng, nên chỉ có đường "không tiếp cận
 được" của ``team_update``, chỉ huy cũng bấm được sau khi gọi đội.
@@ -70,6 +70,8 @@ class RecallService:
                 raise TransitionError(ON_THE_WAY_VI if inc.state == S.EN_ROUTE else NO_ORDER_VI)
             if team_id is not None and team_id != inc.assigned_team_id:
                 raise TransitionError(OTHER_TEAM_VI)
+            team = inc.assigned_team_id
+            assert team is not None  # mọi sự vụ ở ASSIGNED đều có đội (``apply_plan_decision``)
             before = self._remember(inc)
             try:
                 c._walk(inc, [S.TRIAGED], actor, reason)
@@ -79,6 +81,7 @@ class RecallService:
                 for released in before.teams:
                     c.free_team(released)
                 c._emit(inc, actor, CARD_RECALLED_VI)
+                c.team_contact.hold_off(team, incident_id)
             except Exception:
                 self._undo(before)
                 raise

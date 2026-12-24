@@ -240,6 +240,7 @@ def _screen(
     skills: SkillTable | None = None,
     blocked: frozenset[tuple[str, str]] = frozenset(),
     failed: frozenset[tuple[str, str]] = frozenset(),
+    held_off: frozenset[tuple[str, str]] = frozenset(),
 ) -> _Screened:
     """Tách sự vụ vào bộ giải (kèm tập đội được phép nhận) khỏi sự vụ chắc chắn chưa có đội (kèm lý do).
 
@@ -249,14 +250,15 @@ def _screen(
     ``THIEU_KY_NANG``; có đội đủ kỹ năng mang kỹ năng ưu tiên thì chỉ các đội đó được phép, kèm tập đủ kỹ năng để nới.
     ``blocked``: cặp (đội, sự vụ) không tới được vì vùng ngập (F23); có đội rảnh trong tầm với mà mọi cặp đều bị chặn
     thì ``KHONG_TOI_DUOC``. ``failed``: cặp (đội, sự vụ) mà đội đã đi và báo không tiếp cận được; đội đó nhường đội khác
-    đủ điều kiện, và chỉ được xét lại khi không còn đội ưu tiên nào."""
+    đủ điều kiện, và chỉ được xét lại khi không còn đội ưu tiên nào. ``held_off``: cặp không được đề xuất, coi như đội đang
+    bận với riêng sự vụ đó."""
     out = _Screened([], {}, {}, {})
     for inc in queued:
         iid = inc.incident_id
         if inc.location.in_area is False:
             out.reasons[iid] = UnassignedReason.NGOAI_DIA_BAN
             continue
-        near = [t for t in free if _within(t, inc, max_km)]
+        near = [t for t in free if _within(t, inc, max_km) and (t.team_id, iid) not in held_off]
         if not near:
             out.reasons[iid] = (
                 UnassignedReason.NGOAI_TAM_VOI
@@ -430,6 +432,7 @@ def plan_dispatch(
     flood: FloodRouting | None = None,
     matrix: PrefetchedMatrix | None = None,
     failed: frozenset[tuple[str, str]] = frozenset(),
+    held_off: frozenset[tuple[str, str]] = frozenset(),
 ) -> DispatchPlan:
     """Phương án ở ``DE_XUAT``. ``teams`` là danh sách đội của địa bàn (mọi trạng thái): chỉ đội ``SAN_SANG`` được giao,
     nhưng cả danh sách dùng để phân biệt "ngoài tầm với" với "thiếu đội". ``max_km``: ngưỡng tầm với (cấu hình).
@@ -439,11 +442,12 @@ def plan_dispatch(
     như GĐ0. Có tuyến thì bảng theo đường bị bỏ qua (bảng chưa tránh vùng ngập) và mỗi đội đường bộ nhận một điểm.
     ``matrix``: ma trận Goong đã lấy sẵn ngoài khóa kho (#16, ``CUUNAN_ROUTING_PROVIDER=goong``); có tuyến tránh ngập
     thì bỏ qua. Phương tiện Goong không phủ thì như không có ``matrix``.
-    ``failed``: cặp (đội, sự vụ) đội đã báo không tiếp cận được: ưu tiên đội khác, không có thì vẫn đề xuất đội cũ."""
+    ``failed``: cặp (đội, sự vụ) đội đã báo không tiếp cận được: ưu tiên đội khác, không có thì vẫn đề xuất đội cũ.
+    ``held_off``: cặp vừa bị thu hồi lệnh mà đội chưa có tin: không đề xuất; hết đội khác thì ``THIEU_DOI``."""
     queued = _queued(incidents)
     free = [t for t in teams if t.status == TeamStatus.SAN_SANG]
     blocked = flood.unreachable if flood is not None else frozenset()
-    s = _screen(queued, free, teams, max_km, skills, blocked, failed)
+    s = _screen(queued, free, teams, max_km, skills, blocked, failed, held_off)
     if not s.jobs:
         return _plan("greedy", "none", queued, [], s.reasons, now, flood=flood)
     if flood is not None:

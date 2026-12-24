@@ -62,3 +62,21 @@ phương thức này gọi `transition()`; endpoint không tự đổi trạng t
 - Người báo từng nhận "đã giao đội" nhận một tin `PHAN_CONG_LAI` (mẫu đã duyệt).
 
 Nút trên web: chỉ hiện với `chi_huy` khi `state` là `ASSIGNED`; mở ô nhập lý do, khóa nút khi ô trống, rồi hỏi lại một lần.
+
+## 5. Đội im lặng và kết quả gọi đội (F29 AC-F29-03, AC-F29-15; 24/12/2026)
+
+Máy chỉ báo, không đổi trạng thái, đội hay lệnh. Mỗi lệnh một lần báo ở mỗi mốc; đội có tin rồi im lặng tiếp thì báo lại.
+
+- Sự kiện `alert`: `{"kind": "DOI_IM_LANG", "incident_id", "team_id", "alert_id", "message_vi"}`, sau đó một `incident.upserted`.
+- Mỗi sự vụ (`GET /api/incidents`, `GET /api/incidents/{incident_id}`, `incident.upserted`) có thêm hai trường:
+  - `team_silence`: `null`, hoặc `{"alert_id", "team_id", "stage", "silent_since", "raised_at", "checked_at", "check_result"}`;
+    `stage` là `chua_nhan` (chưa bấm "Nhận") hoặc `dang_lam` (đã nhận mà không có tin). Còn sau khi tải lại trang.
+  - `teams_held_off`: mã các đội vừa bị thu hồi lệnh của sự vụ này, chưa được máy đề xuất lại cho tới khi có tin của đội.
+    Người chỉ huy vẫn tự đổi sang đội đó được.
+- `POST /api/teams/{team_id}/contact`, vai `truc_xa` hoặc `chi_huy`, thân `{"result": "lien_lac_duoc" | "khong_lien_lac_duoc"}`.
+  - 200: `{"team_id", "result", "checked_at", "alerts_closed", "incidents_held_off"}`. Gọi được: đóng lần báo và đội lại được đề
+    xuất. Không gọi được: lần báo còn mở kèm `check_result`, không báo lại.
+  - 403 `{"detail", "op": "team.contact"}`; 404: không có đội; 422: `result` lạ.
+
+Trên web: nhãn "Đội im lặng" ở sự vụ khi `team_silence` khác `null`, hai nút "Đã liên lạc được" và "Gọi chưa được", cạnh nút
+"Thu hồi lệnh" (mục 4) với người chỉ huy khi `stage` là `chua_nhan`.

@@ -35,6 +35,8 @@ kính xã tính từ diện tích của ranh giới (`specs/008-admin-unit-locat
 |---|---|---|
 | `operating_provinces` (có sẵn) | `["Đắk Lắk"]` | tên tỉnh mới; nguồn duy nhất để dựng `OperatingArea` (D7) |
 | `p1_escalation_minutes` | `30` | T của I4; giữ ở GĐ0 (research.md R-07) |
+| `team_accept_minutes` | `10` | [Mục tiêu] đội chưa bấm "Nhận" sau chừng này phút từ lúc giao thì báo bàn trực (24/12/2026) |
+| `team_silence_minutes` | `30` | [Mục tiêu] đội đã bấm "Nhận" mà chừng này phút không có tin thì báo bàn trực (24/12/2026) |
 | `stale_after_hours` | `6.0` | X của I5 |
 
 Không thêm `operating_bbox`, `operating_buffer_km` (bỏ theo D7).

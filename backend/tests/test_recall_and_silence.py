@@ -7,19 +7,34 @@ Mọi tin, đội và sự vụ là dữ liệu tổng hợp.
 from __future__ import annotations
 
 import threading
+from types import SimpleNamespace
 
 import pytest
 
 from cuunan.auth.permissions import RoleDeniedError
+from cuunan.cards.channel import TeamLink
+from cuunan.cards.channel_adapter import TeamReplies, TeamUpdate
 from cuunan.comms.outbound import SendRules
-from cuunan.domain.enums import ActorKind, Channel, IncidentState, Priority, Role, SenderKind, TeamStatus
+from cuunan.domain.enums import (
+    ActorKind,
+    CallbackResult,
+    Channel,
+    IncidentState,
+    Priority,
+    Role,
+    SenderKind,
+    TeamStatus,
+    UnassignedReason,
+)
 from cuunan.domain.state_machine import SYSTEM, Actor, TransitionError
 from cuunan.service import CommandCenter, PlanDecision
+from cuunan.service import center as center_module
+from cuunan.service.center import TeamActionError
 from cuunan.service.recall import CARD_RECALLED_VI
 from tests.durable_tools import durable, kill
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC
 from tests.test_api import client as client
-from tests.test_center_flow import MSG_A, MSG_B
+from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1
 from tests.test_dispatch_split import SUPPORT, _split_setup, _status
 from tests.test_outbound_queue import FlakyAdapter
 
@@ -90,7 +105,7 @@ def test_every_person_told_assigned_gets_one_reassignment_message(center, comman
     assert _sent(center, "PHAN_CONG_LAI") == told
 
 
-def test_waiting_messages_follow_the_latest_state(center, commander, clock):
+def test_waiting_messages_follow_the_latest_state(center, commander, operator, clock):
     """Chưa kịp gửi "đã giao đội" thì người báo chỉ nhận "đang phân công lại"; giao đội lại ngay sau đó thì "đang phân
     công lại" còn chờ cũng thôi. Tin cũ không bao giờ thay tin mới."""
     iid, _ = _order(center, commander)
@@ -110,6 +125,8 @@ def test_waiting_messages_follow_the_latest_state(center, commander, clock):
         center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
         if recalled:
             center.recall.recall(iid, WHY, commander)
+            for team in center.store.teams:  # gọi được cả hai đội: lại được đề xuất
+                center.team_contact.record_check(team, "lien_lac_duoc", operator)
     adapter.delivered.clear()
     worker.drain(lambda _: True, rules)
     assert [template for template, _ in adapter.delivered] == ["DA_GIAO_DOI"]
@@ -282,6 +299,322 @@ def test_recall_and_accept_pressed_together_have_one_winner(center, commander, t
         assert iid in center.store.active_card_ids
 
 
+# ------------------------------------------------------------------ đội vừa bị thu hồi lệnh
+def _proposed(center, commander) -> dict[str, str]:
+    plan = center.propose_dispatch(commander)
+    return {a["incident_id"]: a["team_id"] for a in plan["assignments"]}
+
+
+def _only(center, team) -> None:
+    for other in [t for t in center.store.teams if t != team]:
+        del center.store.teams[other]
+
+
+def test_the_commander_may_still_pick_the_recalled_team(center, commander, clock):
+    """Máy không đề xuất, nhưng người chỉ huy đổi đội trên phương án thì được; sự vụ đóng thì không giữ gì nữa."""
+    iid, team = _order(center, commander)
+    center.recall.recall(iid, WHY, commander)
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid], swaps={iid: team}), commander)
+    assert center.incident(iid).assigned_team_id == team
+    assert center._view(center.incident(iid))["teams_held_off"] == []
+    center.recall.recall(iid, WHY, commander)
+    assert center._view(center.incident(iid))["teams_held_off"] == [team]
+    center.record_callback(iid, CallbackResult.DA_AN_TOAN, "hàng xóm đã đưa đi", commander)
+    assert center.incident(iid).state == S.RESOLVED
+    center.tick()
+    assert center.team_contact.held_off() == frozenset()
+
+
+def test_a_recalled_team_is_not_proposed_for_that_case_again(center, commander):
+    """Còn đội khác thì đề xuất đội khác; hết đội thì "thiếu đội", không quay lại đội vừa im lặng. Sự vụ khác thì đội
+    vẫn được xét."""
+    iid, team = _order(center, commander)
+    center.recall.recall(iid, WHY, commander)
+    assert center._view(center.incident(iid))["teams_held_off"] == [team]
+    _only(center, team)
+    plan = center.propose_dispatch(commander)
+    assert plan["unassigned"] == [iid]
+    assert plan["unassigned_reasons"][iid] == UnassignedReason.THIEU_DOI.value
+
+    second = center.ingest(MSG_OTHER_P1, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+    assert _proposed(center, commander) == {second: team}
+
+
+def test_another_team_is_proposed_after_a_recall(center, commander):
+    iid, team = _order(center, commander)
+    [other] = [t for t in center.store.teams if t != team]
+    center.recall.recall(iid, WHY, commander)
+    assert _proposed(center, commander) == {iid: other}
+
+
+def test_a_person_who_reached_the_team_makes_it_available_again(center, commander, operator):
+    iid, team = _order(center, commander)
+    _only(center, team)
+    center.recall.recall(iid, WHY, commander)
+    r = center.team_contact.record_check(team, "khong_lien_lac_duoc", operator)
+    assert r["incidents_held_off"] == [iid]
+    assert _proposed(center, commander) == {}
+
+    center.team_contact.record_check(team, "lien_lac_duoc", operator)
+    assert _proposed(center, commander) == {iid: team}
+    checks = [e for e in center.ledger if e.action == "TEAM:SILENT_CHECKED"]
+    assert [e.payload["check_result"] for e in checks] == ["khong_lien_lac_duoc", "lien_lac_duoc"]
+    assert {(e.actor_id, e.incident_id) for e in checks} == {(operator.actor_id, iid)}
+
+
+def test_any_press_of_the_team_makes_it_available_again(center, commander, team_lead):
+    """Đội bấm một nút, dù bị từ chối vì lệnh đã rút, là đội còn liên lạc được."""
+    iid, team = _order(center, commander)
+    _only(center, team)
+    center.recall.recall(iid, WHY, commander)
+    with pytest.raises(TeamActionError):
+        center.team_update(team, iid, "nhan", team_lead)
+    assert _proposed(center, commander) == {iid: team}
+
+
+def test_a_recall_while_the_solver_runs_leads_to_a_new_solve(center, commander, monkeypatch):
+    """Phương án đang giải ngoài khóa thì lệnh của sự vụ khác bị thu hồi: phương án lưu xuống phải tính sự vụ vừa về hàng
+    chờ và không giao lại cho đội vừa bị rút lệnh."""
+    iid, team = _order(center, commander)
+    second = center.ingest(MSG_OTHER_P1, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+    real, calls = center_module.solve, []
+
+    def solve(inputs, now):
+        out = real(inputs, now)
+        calls.append(out)
+        if len(calls) == 1:
+            worker = threading.Thread(target=center.recall.recall, args=(iid, WHY, commander))
+            worker.start()  # người chỉ huy ở luồng khác: khóa kho đang rảnh trong lúc giải
+            worker.join(20)
+            assert not worker.is_alive()
+        return out
+
+    monkeypatch.setattr(center_module, "solve", solve)
+    got = _proposed(center, commander)
+    assert len(calls) == 2
+    assert center.incident(iid).state in {S.PROPOSED, S.TRIAGED}
+    assert got.get(iid) != team
+    assert second in got
+
+
+def test_a_recall_while_another_plan_is_decided_waits_its_turn(center, commander, monkeypatch):
+    """Duyệt phương án khác và thu hồi lệnh cùng lúc: hai việc chạy lần lượt, không việc nào thấy kho nửa chừng."""
+    iid, team = _order(center, commander)
+    second = center.ingest(MSG_OTHER_P1, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN).incident_id
+    plan = center.propose_dispatch(commander)
+    assert [a["incident_id"] for a in plan["assignments"]] == [second]
+    inside, seen = threading.Event(), []
+    real = center.policy.enforce
+
+    def enforce(action):
+        if action.payload.get("team_id") and not inside.is_set():
+            recaller.start()
+            inside.set()
+            recaller.join(0.3)  # còn chờ khóa: việc duyệt chưa xong thì chưa thu hồi được
+            seen.append((recaller.is_alive(), center.incident(iid).state))
+        return real(action)
+
+    recaller = threading.Thread(target=center.recall.recall, args=(iid, WHY, commander))
+    monkeypatch.setattr(center.policy, "enforce", enforce)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[second]), commander)
+    recaller.join(20)
+    assert seen == [(True, S.ASSIGNED)]
+    assert center.incident(second).state == S.ASSIGNED
+    assert (center.incident(iid).state, center.incident(iid).assigned_team_id) == (S.TRIAGED, None)
+    busy = {center.incident(second).assigned_team_id}
+    for t in center.store.teams.values():
+        assert (t.status == TeamStatus.DANG_LAM_NHIEM_VU) == (t.team_id in busy)
+    assert team not in busy
+
+
+# ------------------------------------------------------------------ đội im lặng
+def _alerts(center) -> list[dict]:
+    return [
+        e.data for e in center.store.events_since(0) if e.kind == "alert" and e.data["kind"] == "DOI_IM_LANG"
+    ]
+
+
+def _state(center) -> tuple:
+    return (
+        {i: (inc.state, inc.assigned_team_id) for i, inc in center.store.incidents.items()},
+        {t: team.status for t, team in center.store.teams.items()},
+        dict(center.store.active_card_ids),
+        len(center.store.plans),
+        len(center.store.outbox),
+    )
+
+
+def test_a_team_that_does_not_accept_raises_one_alert_and_changes_nothing(center, commander, clock):
+    iid, team = _order(center, commander)
+    before = _state(center)
+    clock.advance(minutes=center.settings.team_accept_minutes, seconds=-1)
+    center.tick()
+    assert _alerts(center) == []
+    clock.advance(seconds=1)
+    for _ in range(3):
+        center.tick()
+        clock.advance(minutes=20)
+    [alert] = _alerts(center)
+    assert (alert["incident_id"], alert["team_id"]) == (iid, team)
+    assert "chưa bấm Nhận sau 10 phút" in alert["message_vi"]
+    [entry] = [e for e in center.ledger if e.action == "TEAM:SILENT"]
+    assert (entry.actor_kind, entry.incident_id) == (ActorKind.SYSTEM, iid)
+    assert entry.payload == {
+        "alert_id": alert["alert_id"],
+        "team_id": team,
+        "stage": "chua_nhan",
+        "minutes": 10,
+        "last_heard_kind": None,
+    }
+    assert _state(center) == before
+    shown = center.incident_detail(iid)["team_silence"]
+    assert (shown["alert_id"], shown["stage"], shown["checked_at"]) == (alert["alert_id"], "chua_nhan", None)
+
+
+def test_news_about_other_work_does_not_delay_the_first_alert(center, commander, team_lead, clock):
+    """Đội còn liên lạc được mà 10 phút chưa bấm Nhận thì lệnh này vẫn chưa ai nhận: báo đúng 10 phút từ lúc giao."""
+    iid, team = _order(center, commander)
+    clock.advance(minutes=8)
+    with pytest.raises(TeamActionError):  # bấm "Đã tới" khi chưa bấm Nhận
+        center.team_update(team, iid, "da_toi", team_lead)
+    clock.advance(minutes=2)
+    center.tick()
+    [alert] = _alerts(center)
+    assert alert["incident_id"] == iid
+
+
+def test_a_team_on_the_way_is_alerted_after_silence_since_its_last_news(center, commander, team_lead, clock):
+    iid, team = _order(center, commander)
+    clock.advance(minutes=9)
+    center.team_update(team, iid, "nhan", team_lead)
+    clock.advance(minutes=20)
+    with pytest.raises(TeamActionError):  # bấm nhầm nút vẫn là có tin của đội
+        center.team_update(team, iid, "nhan", team_lead)
+    before = _state(center)
+    clock.advance(minutes=29)
+    center.tick()
+    assert _alerts(center) == []
+    clock.advance(minutes=1)
+    center.tick()
+    center.tick()
+    [alert] = _alerts(center)
+    assert "30 phút chưa có tin" in alert["message_vi"]
+    assert _state(center) == before
+
+    center.team_update(team, iid, "da_toi", team_lead)  # có tin: tắt báo, im lặng tiếp thì tính lại từ đầu
+    assert center.incident_detail(iid)["team_silence"] is None
+    clock.advance(minutes=29)
+    center.tick()
+    assert len(_alerts(center)) == 1
+    clock.advance(minutes=1)
+    center.tick()
+    assert len(_alerts(center)) == 2
+    center.team_update(team, iid, "da_an_toan", team_lead)
+    clock.advance(hours=2)
+    center.tick()
+    assert len(_alerts(center)) == 2
+
+
+def test_the_desk_records_that_it_called_the_team(center, commander, operator, clock):
+    """AC-F29-15. Không gọi được: lần báo còn mở, có ghi đã gọi, không báo lại. Gọi được: đóng; im lặng thêm 10 phút mà vẫn
+    chưa bấm Nhận thì báo lại."""
+    iid, team = _order(center, commander)
+    clock.advance(minutes=11)
+    center.tick()
+    center.team_contact.record_check(team, "khong_lien_lac_duoc", operator)
+    shown = center.incident_detail(iid)["team_silence"]
+    assert (shown["check_result"], shown["checked_at"]) == ("khong_lien_lac_duoc", clock().isoformat())
+    clock.advance(hours=1)
+    center.tick()
+    assert len(_alerts(center)) == 1
+
+    center.team_contact.record_check(team, "lien_lac_duoc", operator)
+    assert center.incident_detail(iid)["team_silence"] is None
+    clock.advance(minutes=9)
+    center.tick()
+    assert len(_alerts(center)) == 1
+    clock.advance(minutes=1)
+    center.tick()
+    assert len(_alerts(center)) == 2
+    assert center.incident(iid).state == S.ASSIGNED
+
+
+def test_the_team_channel_counts_as_news(center, commander, team_lead, clock):
+    """Đội trưởng nhắn bất cứ gì vào kênh của đội."""
+    iid, team = _order(center, commander)
+    center.team_update(team, iid, "nhan", team_lead)
+    clock.advance(minutes=29)
+
+    channel = SimpleNamespace(
+        link=lambda ref: TeamLink("doi-truong-1", team) if ref == "7001" else None,
+        client=SimpleNamespace(send_card=lambda *_args, **_kwargs: None),
+    )
+    replies = TeamReplies(center, channel)
+    replies.accept(TeamUpdate("1", sender="7001", text="đang qua cầu"), simulated=False)
+    clock.advance(minutes=29)
+    center.tick()
+    assert _alerts(center) == []
+    replies.accept(TeamUpdate("2", sender="9999", text="người lạ"), simulated=False)
+    clock.advance(minutes=1)
+    center.tick()
+    assert len(_alerts(center)) == 1
+
+
+def test_a_failed_ledger_write_is_tried_again(center, commander, clock, monkeypatch):
+    _order(center, commander)
+    clock.advance(minutes=11)
+    real = center.ledger.append
+
+    def append(**kw):
+        if kw["action"] == "TEAM:SILENT":
+            raise OSError("đĩa đầy")
+        return real(**kw)
+
+    monkeypatch.setattr(center.ledger, "append", append)
+    with pytest.raises(OSError, match="đĩa đầy"):
+        center.tick()
+    monkeypatch.undo()
+    assert _alerts(center) == []
+    center.tick()
+    assert len(_alerts(center)) == 1
+
+
+def test_silence_hold_and_checks_survive_a_sudden_stop(settings, clock, commander, operator):
+    first = CommandCenter(durable(settings), clock=clock)
+    iid, team = _order(first, commander)
+    clock.advance(minutes=11)
+    first.tick()
+    first.team_contact.record_check(team, "khong_lien_lac_duoc", operator)
+    before = first.incident_detail(iid)["team_silence"]
+    kill(first)
+
+    second = CommandCenter(durable(settings), clock=clock)
+    assert second.incident_detail(iid)["team_silence"] == before
+    clock.advance(minutes=30)
+    second.tick()
+    assert [e.action for e in second.ledger].count("TEAM:SILENT") == 1
+    second.recall.recall(iid, WHY, commander)
+    kill(second)
+
+    third = CommandCenter(durable(settings), clock=clock)
+    try:
+        assert third._view(third.incident(iid))["teams_held_off"] == [team]
+        assert _proposed(third, commander).get(iid) != team
+        third.team_contact.record_check(team, "lien_lac_duoc", operator)
+        assert third._view(third.incident(iid))["teams_held_off"] == []
+    finally:
+        third.close()
+
+
+def test_only_the_desk_records_a_call_to_a_team(center, team_lead):
+    seen = len(center.ledger)
+    for who in (team_lead, ADMIN, SYSTEM, MODEL):
+        with pytest.raises(RoleDeniedError):
+            center.team_contact.record_check("doi-ca-no-1", "lien_lac_duoc", who)
+    assert _actions(center, seen) == ["AUTH:TU_CHOI"] * 4
+
+
 # ------------------------------------------------------------------ API
 def _api_order(client) -> tuple[str, str]:
     from cuunan.api import main as api
@@ -311,3 +644,18 @@ def test_recall_endpoint(client):
     again = client.post(path, json={"reason": WHY}, headers=CHI_HUY)
     assert again.status_code == 409
     assert "không có lệnh giao đội" in again.json()["detail"]
+
+
+def test_team_contact_endpoint(client):
+    _, team = _api_order(client)
+    path = f"/api/teams/{team}/contact"
+    for who in (DOI, QUAN_TRI):
+        r = client.post(path, json={"result": "lien_lac_duoc"}, headers=who)
+        assert (r.status_code, r.json()["op"]) == (403, "team.contact")
+    assert client.post(path, json={"result": "chac_la_on"}, headers=TRUC).status_code == 422
+    assert (
+        client.post("/api/teams/khong-co/contact", json={"result": "lien_lac_duoc"}, headers=TRUC).status_code
+        == 404
+    )
+    r = client.post(path, json={"result": "lien_lac_duoc"}, headers=TRUC)
+    assert (r.status_code, r.json()["team_id"], r.json()["alerts_closed"]) == (200, team, 0)

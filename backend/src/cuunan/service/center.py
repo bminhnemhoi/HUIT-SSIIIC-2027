@@ -254,6 +254,7 @@ from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
 from cuunan.service.recall import RecallService
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
+from cuunan.service.team_contact import TeamContactService
 from cuunan.service.views import incident_view, plan_view
 from cuunan.service.voice import VoiceReceipt, VoiceService, voice_refs
 from cuunan.store import CHECKPOINT_FILE, new_boot_id, open_store, open_vault
@@ -951,6 +952,7 @@ class CommandCenter:
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
         self.retention = RetentionService(self)  # F28: xóa dữ liệu theo hạn lưu
         self.recall = RecallService(self)  # F01 T058: chỉ huy thu hồi lệnh giao đội
+        self.team_contact = TeamContactService(self)  # F29 AC-F29-03: báo đội im lặng
         self.blind = BlindService(self)  # F13 đánh giá độc lập: mỗi phiên một bộ ghi riêng
         self._plan_threads: dict[str, str] = {}
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
@@ -1218,6 +1220,7 @@ class CommandCenter:
         view["area_check"] = self.silence.area_label(inc.incident_id)  # F38 AC-F38-19: "Khảo sát vùng"
         # F16 AC-F16-21: giờ và pin của câu trả lời gần nhất, cờ pin yếu; chỉ đọc, không vào điểm xếp mức
         view["last_seen"] = last_seen_view(self.store.last_seen.get(inc.incident_id))
+        view |= self.team_contact.view(inc)  # đội im lặng đang báo, đội vừa bị thu hồi lệnh
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
     def incident_detail(
@@ -5298,6 +5301,7 @@ class CommandCenter:
             flood=drop_moved(flood, self.store.teams.values(), asked) if flood is not None else None,
             matrix=matrix,  # #16: ma trận Goong đã lấy trước; None thì bảng hoặc ước lượng
             failed=self._not_reached(),
+            held_off=self.team_contact.held_off(),
         )
 
     def _solve_ahead(
@@ -5836,6 +5840,7 @@ class CommandCenter:
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
             self.check_role("team.update", actor, incident_id)
+            self.team_contact.heard(team_id, "nut_bam")
             now = time.monotonic()
             recent = self._recent_team_actions
             while recent and now - next(iter(recent.values()))[0] >= _TEAM_ACTION_RETRY_SECONDS:
@@ -5947,6 +5952,7 @@ class CommandCenter:
                     at=self.now(),
                 )
                 return None
+            self.team_contact.heard(link.team_id, "kenh_nhan_tin")
             card = self._card(card_id)
             if card.status == "thu_hoi":
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
@@ -6565,6 +6571,7 @@ class CommandCenter:
                     self._emit(inc)
             # F38 T027 (AC-F38-04, R-08): "ở lại, an toàn" tới hạn thành sự kiện "hết hạn" trong sổ hộ và nhật ký
             self.households.expire(now)
+            self.team_contact.check_silence(now)  # F29 AC-F29-03: chỉ báo, không đổi trạng thái
         # F32: gửi tin điểm danh đang chờ, chạy câu trả lời giả tới giờ, đóng đợt quá hạn. Ngoài khóa: câu trả lời giả đi
         # qua cổng tiếp nhận như tin thật, và cổng không được chạy khi bên gọi còn giữ khóa kho.
         self.checkin.tick(self.now())

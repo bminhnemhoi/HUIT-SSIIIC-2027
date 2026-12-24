@@ -252,8 +252,8 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
 | `FIELD:ACTION` | human (người bấm) | `action_id`, `kind`, `channel`, `pressed_at_device`, `clock_skew_s`, `outcome` | `at` là giờ máy chủ nhận (quy tắc 6); gửi lại cùng `action_id` không sinh bản ghi thứ hai |
 | `FIELD:CONFLICT` | system | `conflict_id`, `action_ids`, trạng thái và `team_id` lúc nhận | — |
 | `FIELD:CONFLICT_RESOLVED` | human | `conflict_id`, `status`, `reason` | `reason` qua bộ che |
-| `TEAM:SILENT` | system | `alert_id`, `team_id`, `last_heard_kind`, số phút im lặng | không ghi vị trí cuối của đội (quy tắc 2) |
-| `TEAM:SILENT_CHECKED` | human | `alert_id`, `check_result` | `check_result` là mã liệt kê |
+| `TEAM:SILENT` (có từ 24/12/2026, `service/team_contact.py`) | system `giam-sat-thoi-gian` | `alert_id`, `team_id`, `stage` (`chua_nhan` \| `dang_lam`), `minutes`, `last_heard_kind` (`nut_bam` \| `kenh_nhan_tin` \| `ban_truc_goi` \| null) | không ghi vị trí cuối của đội (quy tắc 2) |
+| `TEAM:SILENT_CHECKED` (có từ 24/12/2026) | human (bàn trực) | `team_id`, `check_result` (`lien_lac_duoc` \| `khong_lien_lac_duoc`), `alert_ids`, `role` | `check_result` là mã liệt kê; không có chữ tự do |
 | `FIELD:DEVICE_REVOKED` | human | `device_id`, `team_id` | — |
 | `FIELD:SECURITY` | system | mã lý do từ chối (chữ ký sai, máy đã thu hồi, số không đăng ký), băm nguồn | băm nguồn theo quy tắc 3, vì nguồn có thể là số điện thoại |
 

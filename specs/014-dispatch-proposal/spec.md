@@ -256,6 +256,9 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **Không có vị trí dùng được** (`NEED_INFO`): không vào phương án. Cảnh báo P1 quá hạn (I4) vẫn chạy.
 - **Không đội nào sẵn sàng**: phương án không có lệnh; mọi sự vụ đủ điều kiện nằm trong danh sách chưa có đội
   với lý do "thiếu đội"; mỗi P1 sinh cảnh báo; luồng không dừng chờ duyệt vì không có gì để duyệt.
+- **Đội vừa bị chỉ huy thu hồi lệnh** (F01 T058, 24/12/2026): không được đề xuất lại cho đúng sự vụ đó tới khi đội có tin hoặc
+  bàn trực ghi là đã gọi được; sự vụ khác thì đội vẫn được xét. Hết đội khác thì lý do là "thiếu đội". Người chỉ huy vẫn tự
+  đổi sang đội đó được. Thu hồi lệnh trong lúc bộ giải đang chạy thì phương án được giải lại trên số liệu mới.
 - **Bộ giải lỗi hoặc quá thời gian**: dùng phương án dự phòng, bắt đầu từ luật "đội gần nhất còn chỗ" rồi sửa theo cùng danh sách mục tiêu,
   mỗi đội một việc, giữ đúng thứ tự bậc (P1 trước P2), và nhãn ghi "phương án dự phòng".
 - **Hai phương án chờ duyệt cùng lúc**: sự vụ đã ở `PROPOSED` không vào phương án thứ hai. GĐ0 chưa giữ chỗ đội

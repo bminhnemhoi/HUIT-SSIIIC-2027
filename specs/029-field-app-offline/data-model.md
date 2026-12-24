@@ -106,8 +106,8 @@ ghi tọa độ.
 | `FIELD:ACTION` | `human` (người bấm) | `action_id`, `kind`, `channel`, `pressed_at_device`, `clock_skew_s`, `outcome` |
 | `FIELD:CONFLICT` | `system` | `conflict_id`, `action_ids`, trạng thái và đội lúc nhận |
 | `FIELD:CONFLICT_RESOLVED` | `human` | `conflict_id`, `status`, `reason` |
-| `TEAM:SILENT` | `system` | `alert_id`, `team_id`, `last_heard_kind`, số phút im lặng |
-| `TEAM:SILENT_CHECKED` | `human` | `alert_id`, `check_result` |
+| `TEAM:SILENT` (đã có, 24/12/2026) | `system` | `alert_id`, `team_id`, `stage`, `minutes`, `last_heard_kind` |
+| `TEAM:SILENT_CHECKED` (đã có, 24/12/2026) | `human` | `team_id`, `check_result`, `alert_ids`, `role` |
 | `FIELD:DEVICE_REVOKED` | `human` | `device_id`, `team_id` |
 | `FIELD:SECURITY` | `system` | lý do từ chối (chữ ký sai, máy đã thu hồi, số không đăng ký), băm của nguồn |
 
