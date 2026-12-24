@@ -13,6 +13,7 @@ Mọi đáp án ở đây lấy từ văn bản hay ranh giới chính thức, k
 | `real_addresses.py` | Đo tên xã trên tập địa chỉ thật |
 | `point_rules.py` | Đo các quy tắc dùng cho tọa độ (F08 research R-06) |
 | `hamlet_points.py` | Đo điểm thôn có gần nhà hơn tâm xã không (F08 research R-11) |
+| `search_order.py` | Đo số km² phải tìm tới khi gặp nhà, theo số nhà và từ tâm xã ra ngoài (F08 research R-12) |
 
 ## Chạy
 
@@ -29,6 +30,9 @@ uv run --with shapely python ../eval/geo/point_rules.py <ra.jsonl> <vnm_admin2.g
 
 # Tên thôn: đọc thẳng tệp bản đồ, khoảng hai phút
 uv run --with osmium --with shapely python ../eval/geo/hamlet_points.py <pbf> <vnm_admin2.geojson> --numbered
+
+# Tìm ở đâu trước: cần số công trình theo ô của cả nước (cột i, j, count), khoảng hai phút
+uv run --with shapely --with numpy python ../eval/geo/search_order.py <ra.jsonl> <vnm_admin2.geojson> <thư mục ô>
 ```
 
 ## Nguồn
@@ -37,6 +41,7 @@ uv run --with osmium --with shapely python ../eval/geo/hamlet_points.py <pbf> <v
 |---|---|---|---|
 | OpenStreetMap Việt Nam, [Geofabrik](https://download.geofabrik.de/asia/vietnam.html) | 22/12/2026 | ODbL 1.0, © OpenStreetMap contributors | md5 `aedfc6eebffdb9898b0316e0687ae9bf` |
 | Ranh giới xã [COD-AB](https://data.humdata.org/dataset/cod-ab-vnm), gốc Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam | 18/02/2026 | CC BY-IGO 3.0 | sha256 `230c68304457bfe014000aae4d1cc3279e42c1ae3399a7362c899c4b4805eb98` (`vnm_admin2.geojson`) |
+| Công trình trên ảnh vệ tinh, [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), 26 ô bản đồ của Việt Nam | 23/02/2026 | CDLA-Permissive-2.0 | không ghi |
 | Nghị quyết 1660/NQ-UBTVQH15 ngày 16/6/2025 | chép từ [hoatieu.vn](https://hoatieu.vn/phap-luat/nghi-quyet-1660-nq-ubtvqh15-2025-233546) ngày 23/12/2026, **chưa đối chiếu bản công báo** | văn bản pháp luật | trong repo |
 
 Tập địa chỉ thật là dữ liệu dẫn xuất của OpenStreetMap nên không để trong repo. Công cụ chỉ giữ tên xã, huyện, tỉnh và tọa độ;
@@ -64,6 +69,8 @@ Cần Thơ, Tây Ninh. Các tỉnh khác là nhóm giữ riêng; công cụ ch�
 | 23/12/2026 | Danh sách tên cũ (120 câu) | lần chạy đầu, trước `67a098ba` | **đúng 115 (95,8%)**, sai 1, không gắn xã 4 |
 | 24/12/2026 | Địa chỉ thật, cách chia hiện nay | `67a098ba`, lần cuối | **đúng 88,4%, có báo 4,5%, sai mà không báo 2,4%, không gắn xã 4,8%** |
 | 24/12/2026 | Địa chỉ có tên thôn, tỉnh giữ riêng, mở một lần sau khi chốt quy tắc và bán kính | `a4aba093` | **điểm thôn cách nhà 424 m, tâm xã 1.625 m; gần hơn ở 88% số thôn** |
+| 24/12/2026 | Thứ tự tìm, tỉnh giữ riêng, mở sau khi chốt công thức | `e5fb4ffd` | **tên xã mới 6,6 so với 20,4 km²; tên xã cũ 2,6 so với 4,0 km²; tên thôn không hơn vòng tròn, đã bỏ** |
+| 24/12/2026 | Thứ tự tìm, chạy lại để in thêm một dòng; công thức không đổi | `d19702b9` | các số như trên |
 
 Trước khi chọn quy tắc cho thôn, số gộp của cả nước (2.080 lượt nêu thôn, chưa tách tên và số) đã được xem một lần, nên nhóm giữ
 riêng của phép đo này cũng không hoàn toàn "chưa thấy".
@@ -113,10 +120,23 @@ hỏi. Trước lần đo cuối này nhóm giữ riêng đã bị mở ba lần
 Điểm thôn gần nhà hơn ở 88% số thôn (Wilson 95%: 78% tới 93%). Thôn chỉ có số không được dùng: ở tỉnh phát triển, điểm của chúng chỉ
 gần hơn ở 46% số thôn (123 thôn). Nhóm giữ riêng chỉ có 5 thôn đánh số, cả 5 đều gần hơn, nhưng quá ít để kết luận.
 
+**Tìm ở đâu trước, các tỉnh giữ riêng** [Đã đo: 24/12/2026, `e5fb4ffd`, xã bán kính trên 3 km, mỗi tên tính một lần]
+
+| | Tên xã mới (218 tên) | Tên xã cũ (643 tên) |
+|---|---|---|
+| Tìm từ tâm xã ra ngoài tới khi gặp nhà, trung vị (p90) | 20,4 km² (56,8) | 4,0 km² (19,4) |
+| Tìm theo số nhà, trung vị (p90) | **6,6 km²** (30,1) | **2,6 km²** (16,5) |
+| Tìm ít hơn ở | 72% số tên | 57% số tên |
+| Phần tìm trước | 3,7 km², chứa 39% nhà | 2,1 km², chứa 46% nhà |
+| Cả phần tìm tiếp | 11,9 km², chứa 68% nhà | 9,0 km², chứa 71% nhà |
+
+Công thức nhắm 50% và 90%, ở tỉnh phát triển đạt 48–52% và 84–86%, ở tỉnh giữ riêng thấp hơn hẳn. Một lý do là ở đó 22% tới 23% địa chỉ nằm ở ô không có công trình nào trên ảnh, so với 7% tới 10% ở tỉnh phát triển. Vì vậy giao diện chỉ được nói "khoảng
+3 trong 10 nhà nằm ngoài", không được gọi các phần này là xác suất.
+
 ## Giới hạn
 
 - Danh sách tên cũ là câu tổng hợp. Cách viết là mới, nhưng tên xã thì không: danh bạ của bộ giải có đủ các tên này. Không câu nào
   chứa nguyên một biến thể của `data/reference/admin_aliases.csv`.
 - Địa chỉ trên bản đồ do người vẽ ghi lúc bình thường, không phải tin nhắn lúc nguy cấp.
-- Các tập này đo tên xã và tên thôn. Chúng không nói gì về việc tìm ra căn nhà.
+- Các tập này đo tên xã và tên thôn. Phần "tìm ở đâu trước" đo diện tích phải đi qua, không đo thời gian.
 - Địa chỉ và điểm thôn cùng do người vẽ OpenStreetMap ghi, nên có thể khớp nhau hơn ngoài đời.
