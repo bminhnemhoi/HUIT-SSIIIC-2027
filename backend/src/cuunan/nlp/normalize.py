@@ -16,6 +16,7 @@ import unicodedata
 from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
 from datetime import datetime
+from typing import Any
 
 log = logging.getLogger(__name__)
 
@@ -85,6 +86,29 @@ TEENCODE: dict[str, str] = {
 }
 
 
+def whole_text(text: str) -> str:
+    """Bỏ nửa emoji (nửa cặp thay thế UTF-16, do ô nhập hay cổng tin cắt chữ giữa chừng); hai nửa đứng liền nhau thì
+    ghép lại. Python giữ được ký tự này nhưng không mã hóa UTF-8 được: nhật ký, kho bền và điểm dừng đều ném lỗi."""
+    try:
+        text.encode()
+    except UnicodeEncodeError:
+        return text.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+    return text
+
+
+def whole_data(value: Any) -> Any:
+    """``whole_text`` cho mọi chuỗi (cả khóa) của một giá trị dạng JSON."""
+    if isinstance(value, str):
+        return whole_text(value)
+    if isinstance(value, dict):
+        return {whole_data(k): whole_data(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [whole_data(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(whole_data(v) for v in value)
+    return value
+
+
 def strip_invisible(text: str) -> str:
     """Bỏ ký tự vô hình: định dạng Unicode Cf (dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm) và các ký tự máy bỏ qua
     khi hiển thị dù không thuộc Cf (bộ chọn biến thể U+FE0F của emoji, dấu nối tổ hợp U+034F, ký tự lấp chỗ U+3164…).
@@ -92,7 +116,7 @@ def strip_invisible(text: str) -> str:
     Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt") hay giữa các chữ số của SĐT
     ("0900\u034f000123"): từ bị tách đôi và quy tắc bỏ sót, SĐT không bị che mà lọt qua cả POL-003.
     """
-    return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
+    return _IGNORABLE.sub("", "".join(ch for ch in whole_text(text) if unicodedata.category(ch) != "Cf"))
 
 
 def to_nfc_clean(text: str) -> str:

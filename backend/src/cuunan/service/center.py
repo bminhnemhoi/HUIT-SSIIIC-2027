@@ -217,6 +217,8 @@ from cuunan.nlp.normalize import (
     strip_invisible,
     to_nfc_clean,
     tokens,
+    whole_data,
+    whole_text,
 )
 from cuunan.obs import Tracing, set_attrs
 from cuunan.obs.usage import collecting, root_cost_attrs
@@ -1497,6 +1499,7 @@ class CommandCenter:
 
         ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
         ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
+        text = whole_text(text)
         with self.store.lock:  # RLock: định tuyến và lưu tin là một bước, như ở nhánh gốc
             routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
             if routed is not None:
@@ -1875,6 +1878,8 @@ class CommandCenter:
 
         Gửi lặp cùng (kênh, khóa) và cùng nội dung: ``wait_for_first`` thì chờ và trả kết quả của lần đầu (đường đồng
         bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ)."""
+        # Nửa emoji không mã hóa được, không được làm mất tin
+        text, phone, address, idempotency_key = whole_data((text, phone, address, idempotency_key))
         if not strip_invisible(text).strip():
             if not images:
                 raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
