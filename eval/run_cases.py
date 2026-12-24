@@ -2,8 +2,9 @@
 
     backend/.venv/Scripts/python.exe eval/run_cases.py [--provider none|ollama] [--out eval/results/<thư mục>] [tệp ca…]
 
-Không nêu tệp thì chạy mọi tệp ca tiếp nhận trong bảng khai. In trước các lỗi đã biết còn phá bất biến an toàn kèm tính
-năng phải sửa, rồi tới ca hỏng và số đếm. Tệp ``cases.json`` chỉ có mã ca, mức và lý do, không có văn bản tin.
+Không nêu tệp thì chạy mọi tệp ca tiếp nhận trong bảng khai, trừ tập giữ riêng ``giu-rieng-*.yaml``. In trước các lỗi
+đã biết còn phá bất biến an toàn kèm tính năng phải sửa, rồi tới ca hỏng và số đếm. Tệp ``cases.json`` chỉ có mã ca, mức
+và lý do, không có văn bản tin.
 Mã thoát 0 khi mọi ca đạt (lỗi đã biết đang hỏng như ghi được tính là đạt, đếm riêng), 1 khi có ca hỏng.
 """
 
@@ -37,12 +38,18 @@ CASES = ROOT / "eval" / "cases"
 MANIFEST = CASES / "manifest.yaml"
 # Tệp ca có provider và bộ chấm riêng, không đi qua pipeline tiếp nhận
 OTHER_PIPELINES = frozenset({"viet-lai-bao-cao.yaml", "ly-do.yaml", "gop-trung.yaml"})
+# Tập giữ riêng chỉ được đo khi có người duyệt (eval/PROTOCOL.md mục 2): phải nêu đích danh tệp, không chạy theo mặc định
+HELD_OUT_PREFIX = "giu-rieng-"
 
 
 def default_files() -> list[Path]:
-    """Tệp ca của bộ chấm này: mọi dòng của bảng khai nằm ngay trong ``eval/cases/``, trừ tệp của đường ống khác. Dòng
-    ``../e2e/*.yaml`` là kịch bản đầu–cuối, chạy bằng ``eval/e2e_runner.py``."""
-    return [CASES / name for name in sorted(manifest()) if name not in OTHER_PIPELINES and "/" not in name]
+    """Tệp ca của bộ chấm này: mọi dòng của bảng khai nằm ngay trong ``eval/cases/``, trừ tệp của đường ống khác và tập
+    giữ riêng của F24. Dòng ``../e2e/*.yaml`` là kịch bản đầu–cuối, chạy bằng ``eval/e2e_runner.py``."""
+    return [
+        CASES / name
+        for name in sorted(manifest())
+        if name not in OTHER_PIPELINES and "/" not in name and not name.startswith(HELD_OUT_PREFIX)
+    ]
 
 
 def manifest() -> dict[str, dict[str, Any]]:

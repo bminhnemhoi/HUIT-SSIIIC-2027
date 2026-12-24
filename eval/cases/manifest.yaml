@@ -32,6 +32,16 @@
   owner: F18
   area: [Đắk Lắk]
   note: "không dùng để chỉnh luật hay quy tắc trích xuất; chưa có băm trong eval/FROZEN.md nên chưa được gọi là kết quả"
+- file: giu-rieng-01.yaml
+  role: giu-rieng
+  owner: F24
+  area: [Đắk Lắk]
+  note: "34 ca cho các xã ngoài S1 (T017); người chỉnh quy tắc hay lời nhắc không mở; băm ở eval/FROZEN.md"
+- file: giu-rieng-02.yaml
+  role: giu-rieng
+  owner: F24
+  area: [Đắk Lắk, Gia Lai]
+  note: "35 ca: 21 ca Gia Lai (Bình Định cũ), 14 ca Đắk Lắk ngoài S1, 10 ca nhiều tin (T018); người chỉnh quy tắc hay lời nhắc không mở; băm ở eval/FROZEN.md"
 # Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
 - file: ../e2e/01-ket-mai.yaml
   role: phat-trien

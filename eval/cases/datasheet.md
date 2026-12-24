@@ -88,6 +88,47 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
+## `giu-rieng-01.yaml`
+
+- **Mục đích**: Nửa đầu tập giữ riêng của F24 (T017): đo bước trích xuất, vị trí và xếp mức trên tin chưa ai dùng để chỉnh quy tắc.
+- **Nguồn và mẫu hình**: 34 ca, mỗi ca một tin, cho các xã Đắk Lắk ngoài mười xã của S1: 13 ca P1, 11 ca P2, 10 ca P3. Có tin không dấu, teencode, giọng Phú Yên, tiếng Anh, tọa độ, tên xã, huyện, tỉnh cũ, người thân ở xa, tin sai cài sẵn, tin cũ chép lại và tin nghe nguy cấp nhưng không phải.
+- **Cách sinh**: Một phiên AI (Claude Code, Opus 5.6) viết cả tin lẫn nhãn ngày 24/12/2026, theo `eval/HUONG-DAN-GAN-NHAN.md`. Phiên này không mở mã, kiểm thử, ghi chú hay lịch sử commit của phần chuẩn hóa, trích xuất, xếp mức, gộp và định vị, và không chạy bất kỳ phần nào trên các tin này. Đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`.
+- **Chỗ chưa mù hẳn**: tài liệu phiên này được đọc có nhắc vài điều về luật: `eval/README.md` tả một luật và tên một số ca phát triển, `eval/PROTOCOL.md` mục 7.1 nói có thêm từ vựng cấp cứu, `research.md` (R-04, R-05) và bảng hiện trạng của F06 nêu một số quy tắc và điểm yếu của bộ chuẩn hóa. Không ca nào được viết để nhắm vào các điều đó.
+- **Kiểm chống chép**: đếm chuỗi 5 từ liền nhau (bỏ dấu, chữ thường) trùng với S1, S3 và các tệp ca, kịch bản đầu–cuối có sẵn: 0 chuỗi trùng trên 2.823 chuỗi của hai tệp, sau khi viết lại các câu trùng. [Đã đo: script tạm chỉ in số đếm, 24/12/2026] S2 và S4 không được mở để so.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dạng `0900000xxx`; tên người chỉ dạng viết tắt như "anh Th.", hoặc gọi theo thứ như "bác Sáu".
+- **Trạng thái rà nhãn**: **Chưa có người thứ hai rà.** Cùng một phiên AI viết tin và gán nhãn, nên chưa có số đồng thuận (T020). Phiếu trống cho người thứ hai: `eval/cases/giu-rieng-phieu-nhan-2.csv`. Chỗ hướng dẫn còn để ngỏ ghi ở `metadata.ghi_chu` của từng ca.
+- **Vai trò trong đánh giá**: **`giu-rieng`**. Vai A cho phép đo đúng một lần, sau khi chốt luật (24/12/2026). Người chỉnh quy tắc hay lời nhắc không mở tệp này. `eval/run_cases.py` không chạy nó khi không nêu đích danh. Băm ở `eval/FROZEN.md`.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: AI viết nên cách nói có thể đều tay hơn tin thật; mỗi mức chỉ có 8 đến 15 ca nên khoảng tin cậy rộng. Nhãn mức là đúng một mức: hệ thống chuyển người duyệt (`CHO_NGUOI_DUYET`) thì ca tính là lệch, khi báo cáo phải đếm riêng. Tên thôn không kiểm hết với thực địa.
+
+---
+
+## `giu-rieng-02.yaml`
+
+- **Mục đích**: Nửa sau tập giữ riêng của F24 (T018): thêm tỉnh thứ hai, ca nhiều tin và nhóm dễ tổn thương ít gặp.
+- **Nguồn và mẫu hình**: 35 ca với 46 tin: 21 ca Gia Lai (phần Bình Định cũ), 14 ca Đắk Lắk ngoài S1; 15 ca P1, 12 ca P2, 8 ca P3. Mười ca nhiều tin, trong đó hai ca là hai hộ khác nhau. Nhóm ít gặp: thở oxy tại nhà, chạy thận, câm điếc, tự kỷ, liệt tứ chi, động kinh, song thai, sinh non, cụt chân, tâm thần, sa sút trí nhớ.
+- **Cách sinh**: Một phiên AI (Claude Code, Opus 5.6) viết cả tin lẫn nhãn ngày 24/12/2026, theo `eval/HUONG-DAN-GAN-NHAN.md`. Phiên này không mở mã, kiểm thử, ghi chú hay lịch sử commit của phần chuẩn hóa, trích xuất, xếp mức, gộp và định vị, và không chạy bất kỳ phần nào trên các tin này. Đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`.
+- **Chỗ chưa mù hẳn**: tài liệu phiên này được đọc có nhắc vài điều về luật: `eval/README.md` tả một luật và tên một số ca phát triển, `eval/PROTOCOL.md` mục 7.1 nói có thêm từ vựng cấp cứu, `research.md` (R-04, R-05) và bảng hiện trạng của F06 nêu một số quy tắc và điểm yếu của bộ chuẩn hóa. Không ca nào được viết để nhắm vào các điều đó.
+- **Kiểm chống chép**: đếm chuỗi 5 từ liền nhau (bỏ dấu, chữ thường) trùng với S1, S3 và các tệp ca, kịch bản đầu–cuối có sẵn: 0 chuỗi trùng trên 2.823 chuỗi của hai tệp, sau khi viết lại các câu trùng. [Đã đo: script tạm chỉ in số đếm, 24/12/2026] S2 và S4 không được mở để so.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
+- **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dạng `0900000xxx`; tên người chỉ dạng viết tắt như "anh Th.", hoặc gọi theo thứ như "bác Sáu".
+- **Trạng thái rà nhãn**: **Chưa có người thứ hai rà.** Cùng một phiên AI viết tin và gán nhãn, nên chưa có số đồng thuận (T020). Phiếu trống cho người thứ hai: `eval/cases/giu-rieng-phieu-nhan-2.csv`. Chỗ hướng dẫn còn để ngỏ ghi ở `metadata.ghi_chu` của từng ca.
+- **Vai trò trong đánh giá**: **`giu-rieng`**. Vai A cho phép đo đúng một lần, sau khi chốt luật (24/12/2026). Người chỉnh quy tắc hay lời nhắc không mở tệp này. `eval/run_cases.py` không chạy nó khi không nêu đích danh. Băm ở `eval/FROZEN.md`.
+- **Giấy phép**: CC BY 4.0.
+- **Giới hạn**: AI viết nên cách nói có thể đều tay hơn tin thật; mỗi mức chỉ có 8 đến 15 ca nên khoảng tin cậy rộng. Nhãn mức là đúng một mức: hệ thống chuyển người duyệt (`CHO_NGUOI_DUYET`) thì ca tính là lệch, khi báo cáo phải đếm riêng. Ở ca nhiều tin, `expect_priority` là mức của sự vụ sau tin cuối; nhãn từng tin ở `metadata.nhan_tung_tin`. Ca GR2-23 có hai giá trị khác nhau vì chỉ người trực được hạ P1.
+
+---
+
+## `giu-rieng-phieu-nhan-2.csv`
+
+- **Mục đích**: Phiếu trống cho người gán nhãn thứ hai (T020). Mỗi dòng một tin của hai tệp trên, không có nhãn đang dùng.
+- **Cách sinh**: `python eval/label_sheet.py phieu --cases eval/cases/giu-rieng-01.yaml eval/cases/giu-rieng-02.yaml --out eval/cases/giu-rieng-phieu-nhan-2.csv`. Cách điền: mục "Phiếu của tập giữ riêng" trong `eval/HUONG-DAN-GAN-NHAN.md`.
+- **Tổng hợp hay thật**, **dữ liệu cá nhân**, **giấy phép**: như hai tệp trên.
+- **Vai trò trong đánh giá**: chứa tin giữ riêng, nên người chỉnh quy tắc hay lời nhắc cũng không mở.
+
+---
+
 ## `manifest.yaml`
 
 - **Mục đích**: Bảng khai vai trò tập (`role`: `phat-trien`, `hieu-chuan`, `giu-rieng`), tính năng sở hữu (`owner`) và địa bàn (`area`) cho mọi tệp ca trong `eval/cases/` và `eval/e2e/` (F24 `T011`).

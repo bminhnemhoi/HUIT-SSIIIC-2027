@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from eval.freeze import FreezeError, record_freeze, verify  # noqa: E402
+from eval.freeze import FreezeError, load_frozen, record_freeze, verify  # noqa: E402
 
 
 def test_hash_match_allows_result_mode(tmp_path):
@@ -84,3 +85,12 @@ def test_protocol_change_marks_exploratory(tmp_path):
     # Chỉ số không bị sửa trong nhật ký thay đổi vẫn là ket-qua
     clean = verify(protocol, mode="ket-qua", frozen_path=ledger, root=tmp_path, metric="p1_recall")
     assert clean.effective_mode == "ket-qua"
+
+
+def test_held_out_case_files_match_the_ledger():
+    """Tập giữ riêng của F24 (T017, T018) đã đóng băng: sửa một ký tự là hỏng. Băm ghi theo nội dung xuống dòng LF."""
+    for name in ("giu-rieng-01.yaml", "giu-rieng-02.yaml"):
+        path = ROOT / "eval" / "cases" / name
+        assert verify(path, mode="ket-qua").matched, name
+        lf = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        assert load_frozen()[f"eval/cases/{name}"] == lf, name

@@ -46,6 +46,10 @@ Nếu thật sự không chọn được giữa hai mức, chọn mức cao hơn
 - **Không trùng:** hai hộ khác nhau, dù cùng thôn, cùng đường và cùng kiểu kêu cứu.
 - Không đủ căn cứ để nói là một hộ thì coi là không trùng và ghi vào `ghi_chu`.
 
+## Phiếu của tập giữ riêng
+
+Mở `eval/cases/giu-rieng-phieu-nhan-2.csv` bằng Excel, đọc từng tin và điền `muc` (`P1`, `P2` hoặc `P3`), `trung_voi` (chỉ khi mã có số sau dấu chấm: ghi mã tin trước của cùng ca nếu là cùng một hộ hay một vụ, ví dụ `GR2-20.1`), `tin_sai_hoac_cu` (`x` nếu là tin sai hoặc việc đã xong) và `ghi_chu` khi phân vân, theo đúng các mục ở trên. Làm một mình, không mở `giu-rieng-01.yaml`, `giu-rieng-02.yaml` hay `datasheet.md` vì ở đó có nhãn của người thứ nhất; xong thì lưu thành tệp CSV mới và gửi Vai A, không ghi đè phiếu trống.
+
 ## Sau khi nộp
 
 Người tổ chức chạy `eval/label_sheet.py so`. Lệnh tính Cohen's kappa cho `muc` và cho câu hỏi trùng hay không, rồi xuất các chỗ lệch để người thứ ba quyết. Nếu kappa dưới 0,6 `[Mục tiêu]`, đội sửa hướng dẫn này và gán lại trước khi đóng băng tập.
