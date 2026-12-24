@@ -69,6 +69,20 @@ nghĩa của danh mục mà không cần thiết.
 Google Flood Forecasting chỉ dùng nếu Vai A quyết đăng ký danh sách chờ (câu hỏi mở). Sản phẩm ngập từ ảnh vệ tinh
 (GFM, EMSR848) có sau khoảng 8 giờ, chỉ dùng để đối chứng sau sự kiện, không làm đầu vào p (đề án mục 5.6).
 
+**Chốt khi làm T013** (24/12/2026, Claude, Minh chưa rà), ở `data/tools/build_commune_risk.py`:
+
+- Khung 6 giờ nào giao với khoảng hiệu lực đều được tính, kể cả giao một phần. Còn đoạn nào của khoảng hiệu lực không có
+  số mưa thì cả xã là "chưa có dữ liệu": lấy các khung còn lại sẽ ra một mức thấp mà không ai biết là thiếu số.
+- Tập dự báo ghi ở khóa `mm_members` của từng khung (một số cho mỗi thành viên). Mỗi thành viên lấy khung lớn nhất của
+  chính nó rồi mới so với T_cao.
+- `data_time` của lớp là lúc bắt đầu khoảng hiệu lực. Phiên bản mang ngày lưu bảng mưa và tám ký tự băm nội dung, nên đổi số
+  thì phiên bản tự đổi.
+- Giấy phép nguồn mưa thật còn chờ (T029 của F10). Trong lúc chờ có bảng mưa do đội dựng,
+  `data/reference/rainfall_s1_tong_hop.json`, và lớp tính từ bảng đó, `commune_risk_s1_tong_hop.json`. Lớp dựng mang tên riêng
+  nên hệ thống không tự nạp; muốn xem thì đặt `CUUNAN_COMMUNE_RISK_FILE`. Công cụ từ chối ghi mưa dựng vào
+  `commune_risk_s1.json`, tên mà hệ thống tự nạp lúc khởi động: số dựng không được hiện lên bàn trực như lớp đã tính khi chưa có
+  người quyết.
+
 **Lý do**: F10 đã có việc lưu sẵn mưa theo xã; dùng lại tránh hai công cụ lấy cùng dữ liệu. Ghi rõ kiểu p để không trình
 bày một đường dốc tự đặt như xác suất thống kê.
 

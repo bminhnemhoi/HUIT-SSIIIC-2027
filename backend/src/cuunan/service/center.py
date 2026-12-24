@@ -3025,6 +3025,8 @@ class CommandCenter:
         phiên bản mà khác băm so với lần nạp trước trong nhật ký thì từ chối. Lớp minh họa không ghi gì (AC-F22-05)."""
         computed_path = self.settings.commune_risk_file or ref / "commune_risk_s1.json"
         path = computed_path if computed_path.exists() else ref / "commune_risk_static.json"
+        if path != computed_path and self.settings.commune_risk_file is not None:
+            log.warning("không thấy tệp lớp nguy cơ đã cấu hình: %s", computed_path)
         res = load_risk_layer(path, self.resolver.area.commune_radius_m.keys())
         snap = res.snapshot
         if path != computed_path or (snap is not None and snap.kind != "da_tinh"):

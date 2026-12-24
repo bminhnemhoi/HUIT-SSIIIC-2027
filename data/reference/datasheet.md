@@ -46,6 +46,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `commune_risk_s1_tong_hop.json`
+
+- **Mục đích**: Lớp nguy cơ đã tính (`kind = da_tinh`) để thử công thức, bước xếp mức và bản đồ trong lúc chờ nguồn mưa thật được duyệt (F22 `T013`, `T020`).
+- **Nguồn và mẫu hình**: Tính từ `rainfall_s1_tong_hop.json` và `commune_exposure_s1.csv`; tâm xã từ `communes.geojson` và `admin_aliases.csv`.
+- **Cách sinh**: `python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1_tong_hop.json`. Chạy lại thì ra đúng tệp đó.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp. Phiên bản bắt đầu bằng `tong-hop-`, câu ghi công nói rõ không phải số đo hay dự báo.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_commune_risk.py` kiểm tệp khớp công cụ và qua hợp đồng của bộ nạp.
+- **Vai trò trong đánh giá**: `phat-trien` — số đo với lớp này chỉ cho thấy cách công thức chạy, không nói gì về dự báo.
+- **Giấy phép**: CC BY 4.0 cho số của đội; tâm xã theo COD-AB, CC BY 3.0 IGO.
+- **Giới hạn**: Chỉ 11 xã của S1 có số, 91 xã còn lại ghi "chưa có dữ liệu". Hệ thống không tự nạp tệp này: phải đặt `CUUNAN_COMMUNE_RISK_FILE`.
+
+---
+
 ## `commune_risk_static.json`
 
 - **Mục đích**: Lớp nguy cơ cấp xã minh họa tĩnh (`kind = minh_hoa`) hiển thị trên bàn trực ở GĐ0/GĐ1 trước khi có dữ liệu quan trắc mưa/ngập thời gian thực (F22).
@@ -197,6 +211,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định; số đo trên địa chỉ thật ở `eval/geo/README.md`.
 - **Giấy phép**: CDLA-Permissive-2.0, nguyên văn ở `nha-theo-o.LICENSE.txt` cạnh tệp này; phân phối tệp số nhà thì phải kèm bản đó. Trưởng nhóm duyệt ngày 24/12/2026 và ghi vào ADR-0007.
 - **Giới hạn**: Có cả nhà kho, trường học, chuồng trại; thiếu nhà bị cây che. Trên địa chỉ thật ở xã rộng, 7% tới 10% (tỉnh phát triển) và 22% tới 23% (tỉnh giữ riêng) nằm ở ô không có công trình nào trên ảnh.
+
+## `rainfall_s1_tong_hop.json`
+
+- **Mục đích**: Bảng mưa 6 giờ theo xã để thử công cụ tính sẵn lớp nguy cơ (F22 `T013`) khi giấy phép nguồn mưa thật còn chờ duyệt (F10 `T029`).
+- **Nguồn và mẫu hình**: Số tròn do đội đặt tay cho sáu khung 6 giờ, từ 18:00 ngày 19/11/2025 tới 06:00 ngày 21/11/2025, chọn để công thức đi qua cả ba khoảng: dưới 25 mm, 25 đến 50 mm, từ 50 mm.
+- **Cách sinh**: Viết tay, theo dạng tệp mưa của F10 (`backend/src/cuunan/fusion/rain.py`).
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`). Không lấy từ trạm đo hay mô hình thời tiết nào.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_commune_risk.py` kiểm tệp đọc được bằng bộ nạp của F10 và luôn bị coi là số tổng hợp.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ là đầu vào của công cụ. Hệ thống không đọc tệp này lúc chạy.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Không dùng để nói về lượng mưa của trận lũ 11/2025. Bảng mưa thật (F10 `T032`) sẽ là `rainfall_s1.json`.
+
+---
 
 ## `teams.json`
 

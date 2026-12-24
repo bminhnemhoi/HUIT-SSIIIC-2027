@@ -423,17 +423,17 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F22-01 | Chưa | — | T010, T012, T013, T014 |
+| AC-F22-01 | Đạt | Cập nhật 24/12, với mưa do đội dựng (mưa thật chờ T029 của F10): `backend/tests/test_commune_risk.py::test_every_s1_commune_scored_with_version_and_time` | — |
 | AC-F22-02 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` | — |
 | AC-F22-03 | Chưa | — | T004, T005, T006, T007, T008 |
 | AC-F22-04 | Chưa | — | T005, T008, T009 |
 | AC-F22-05 | Chưa | — | T004, T007 |
 | AC-F22-06 | Một phần | Backend đủ: `backend/tests/test_commune_risk.py::test_snapshot_rejects_score_outside_unit_interval`, `backend/tests/test_commune_risk.py::test_snapshot_rejects_commune_outside_province`, `backend/tests/test_commune_risk.py::test_snapshot_requires_version_and_data_time`, `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing` (điểm đọc trả `tu_choi` kèm lý do, không vẽ một phần); còn thiếu dòng báo ở bàn trực (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T009 |
-| AC-F22-07 | Chưa | — | T010, T014 |
-| AC-F22-08 | Chưa | — | T010, T013, T014 |
-| AC-F22-09 | Một phần | Định nghĩa "đang mở" và đếm sự vụ mở theo tên xã đã có ở báo cáo tình hình `backend/src/cuunan/reports/sitrep.py:16-22`; chưa đếm theo mã xã, chưa loại sự vụ chỉ gồm tin chia sẻ lại | T010, T014 |
-| AC-F22-10 | Chưa | — | T010, T014 |
-| AC-F22-11 | Chưa | — | T010, T013 |
+| AC-F22-07 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_formula_clips_and_keeps_components`, `backend/tests/test_commune_risk.py::test_score_validator_checks_the_formula` | — |
+| AC-F22-08 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_uncovered_commune_in_built_layer_is_no_data`, `backend/tests/test_commune_risk.py::test_uncovered_commune_is_no_data_not_zero`, `backend/tests/test_commune_risk.py::test_no_data_commune_scores_by_water_trend`; điểm đọc trả bậc `chua_co_du_lieu`: `backend/tests/test_commune_risk.py::test_computed_layer_exposes_components` | — |
+| AC-F22-09 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_resolved_rejected_and_reshare_leave_one_open_case`, `backend/tests/test_commune_risk.py::test_open_count_excludes_closed_and_reshare` | — |
+| AC-F22-10 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_snapshot_load_writes_one_ledger_entry` (gồm khởi động lại), `backend/tests/test_commune_risk.py::test_same_version_with_other_content_is_refused_after_restart` | — |
+| AC-F22-11 | Một phần | Cập nhật 24/12, phần tính và phần ghi trong tệp đủ: `backend/tests/test_commune_risk.py::test_p_kind_marked_approx_without_ensemble`, `backend/tests/test_commune_risk.py::test_ensemble_p_is_the_share_of_members_over_threshold`; còn chữ "xấp xỉ" trên cửa sổ chi tiết | T021, T023 |
 | AC-F22-12 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_drop_never_lowers_p1` | — |
 | AC-F22-13 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_worsening_is_max_of_trend_and_commune_score`, `backend/tests/test_commune_risk.py::test_rising_water_keeps_its_own_r`; chênh U không quá 15 vì trọng số R là 0,15: `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion` | — |
 | AC-F22-14 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_never_touches_credibility_or_evidence` | — |

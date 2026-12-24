@@ -39,14 +39,22 @@ của `research.md`.
 
 ## 4. Tính sẵn lớp (GĐ1)
 
-Ở gốc repo, sau khi F10 đã có `data/reference/rainfall_s1.json`:
+Ở gốc repo. Hiện chỉ có bảng mưa do đội dựng; lệnh ghi `data/reference/commune_risk_s1_tong_hop.json`:
 
 ```bash
-python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1.json --exposure data/reference/commune_exposure_s1.csv --out data/reference/commune_risk_s1.json
+python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1_tong_hop.json
+```
+
+Khi F10 đã có `data/reference/rainfall_s1.json` thì lệnh ghi `data/reference/commune_risk_s1.json`, tệp mà hệ thống tự nạp:
+
+```bash
+python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1.json
 python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
 ```
 
-Công cụ chỉ dùng thư viện chuẩn và không gọi mạng; tên tham số chốt ở T013.
+Công cụ chỉ dùng thư viện chuẩn và không gọi mạng. Muốn bàn trực dùng lớp dựng (để xem cửa sổ chi tiết của lớp đã tính) thì đặt
+`CUUNAN_COMMUNE_RISK_FILE=data/reference/commune_risk_s1_tong_hop.json` trước khi chạy `cuunan-api`; không đặt thì bàn trực hiện
+lớp minh họa.
 
 ## 5. Mở bàn trực và kiểm tay
 
