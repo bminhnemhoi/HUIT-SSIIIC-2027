@@ -125,13 +125,12 @@ class ChannelGateway:
             return None
         images, voices, notes = self._sort_files(update)
         is_sms = channel == Channel.SMS
+        sender = _whole(update.sender_contact or "") or None
         result = center.accept(
             _message_text(update, bool(images), bool(voices), notes),
             channel,
-            phone=update.sender_contact if is_sms else None,
-            contact_ref=center.vault.store_account(channel.value, update.sender_contact)
-            if update.sender_contact and not is_sms
-            else None,
+            phone=sender if is_sms else None,
+            contact_ref=center.vault.store_account(channel.value, sender) if sender and not is_sms else None,
             source_ref=f"{channel.value}:{ref}",
             reported_location=update.pinned_location,
             images=images,
@@ -168,11 +167,15 @@ class ChannelGateway:
         return images, voices, notes
 
 
+def _whole(text: str) -> str:
+    """Bỏ nửa ký tự (nửa emoji) mà kho tin không ghi được."""
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+
+
 def _readable(text: str) -> str:
     """Chữ đọc được của tin, rỗng nếu không có. Nửa emoji do cổng SMS cắt tin, tin chỉ có ký tự vô hình hay tin quá dài thì
     kho tin không nhận: báo lỗi ở đây là con trỏ đứng yên và mọi tin sau trên kênh đó không bao giờ tới bàn trực."""
-    whole = text.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
-    cleaned = to_nfc_clean(whole)[:MAX_TEXT]
+    cleaned = to_nfc_clean(_whole(text))[:MAX_TEXT]
     return cleaned if cleaned.strip() else ""
 
 

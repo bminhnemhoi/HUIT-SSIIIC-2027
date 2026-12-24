@@ -516,3 +516,19 @@ def test_a_broken_photo_does_not_block_the_channel(center, photo):
     adapter = fake_telegram_adapter(server)
     receive(center, adapter)
     assert [m.text for m in messages(center, Channel.TELEGRAM) if m.text == HELP] == [HELP]
+
+
+def test_an_unreadable_sender_does_not_block_the_channel(center):
+    sms = FakeSmsGateway()
+    sms.receive("0900000124\ud83d", HELP + " 1")
+    sms.receive(PHONE, HELP)
+    receive(center, SmsAdapter(sms))
+    assert [m.text for m in messages(center, Channel.SMS)] == [HELP + " 1", HELP]
+
+
+def test_a_blank_message_does_not_block_zalo(center):
+    server = FakeZaloServer()
+    server.push_text("chat-1", "\n \u00a0")
+    server.push_text("chat-2", HELP)
+    poller(center, fake_zalo_adapter(server)).run(max_rounds=4)  # Zalo giao mỗi lượt một tin
+    assert [m.text for m in messages(center, Channel.ZALO)] == [HELP]
