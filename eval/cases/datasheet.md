@@ -7,7 +7,8 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 ## `tiep-nhan.yaml`
 
 - **Mục đích**: Bộ ca hồi quy đường ống tiếp nhận — trích xuất — vị trí — xếp mức ưu tiên chạy tự động trong CI (`test_eval_cases.py`) và promptfoo.
-- **Nguồn và mẫu hình**: 43 ca tổng hợp gồm 21 ca ban đầu (tiếng Việt có dấu, không dấu, teencode, tên hành chính cũ, che SĐT) và ca 22–43 từ phiên dò thử gõ trực tiếp ngày 10/12/2026 (tiếng Anh, tọa độ độ-phút-giây, câu hỗn hợp "đã an toàn nhưng...").
+- **Nguồn và mẫu hình**: 111 ca tổng hợp; 43 ca đầu gồm 21 ca ban đầu (tiếng Việt có dấu, không dấu, teencode, tên hành chính cũ, che SĐT) và ca 22–43 từ phiên dò thử gõ trực tiếp ngày 10/12/2026 (tiếng Anh, tọa độ độ-phút-giây, câu hỗn hợp "đã an toàn nhưng..."). Ca 109–111 trộn tiếng Việt và tiếng Anh trong một câu (24/12/2026).
+- **Đáp án từng trường** (F07 T034): ca 01–21 có `metadata.labels` với đúng 7 khóa `hazards`, `vulnerable` (danh sách mã), `people_count` (số hoặc null), `water_trend` (mã), `reporter_is_victim` (đúng, sai hoặc null), `says_already_safe` (đúng hoặc sai), `commune_code` (chuỗi 5 chữ số hoặc null). null là tin không nói. Tập giữ riêng của F24 dùng cùng định dạng thì `cuunan.replay.field_f1.score_field_f1` đọc thẳng được. Nhãn đề xuất do AI ngày 24/12/2026, chưa ai rà.
 - **Cách sinh**: Đội viết tay (có hỗ trợ AI rà cấu trúc, đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md`).
 - **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
 - **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dùng dải tổng hợp `0900000xxx`, tên người chỉ dạng viết tắt `"chị H."`, không chứa PII thật (quét bởi `scan_pii.py` và kiểm AG6 trong `eval/grade.py`).

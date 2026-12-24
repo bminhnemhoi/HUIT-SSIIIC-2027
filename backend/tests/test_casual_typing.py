@@ -11,6 +11,7 @@ from cuunan.domain.enums import Priority
 from cuunan.extraction import casual_typing
 from cuunan.extraction.casual_typing import spell_out
 from cuunan.extraction.rules import analyse
+from cuunan.replay.variants import generate_variants
 from tests.test_priority_meaning import decide
 
 P1, HUMAN = Priority.P1, Priority.CHO_NGUOI_DUYET
@@ -50,7 +51,7 @@ def test_life_danger_in_hurried_typing_is_p1(text):
     assert decide(text).category == P1, analyse(text).hits
 
 
-@pytest.mark.parametrize("text", ["cuuvoithonbinhan", "Lancuutoi", "xincuuho xomduoi"])
+@pytest.mark.parametrize("text", ["cuuvoithonbinhan", "Lancuutoi", "xincuuho xomduoi", "cuuhoaoi chayroi"])
 def test_a_cry_inside_a_word_that_cannot_be_split_waits_for_a_person(text):
     assert spell_out(text)[1]
     decision = decide(text)
@@ -102,3 +103,18 @@ def test_the_closed_list_holds_no_reassuring_word():
         "rui",
         "het nuoc",
     }
+
+
+@pytest.mark.parametrize(
+    ("text", "level"),
+    [
+        ("Có người nguy hiểm tính mạng ở thôn Phú Hội", P1),
+        ("Nguy hiểm đến tính mạng rồi, tới liền giùm, xóm Đình", P1),
+        ("Không có ai nguy hiểm tính mạng ở thôn Phú Hội", Priority.P3),
+        ("Nếu nước lên nữa thì nguy hiểm tính mạng, giờ nhà còn khô", Priority.P3),
+        ("Năm ngoái ở thôn này có người nguy hiểm tính mạng", Priority.P3),
+    ],
+)
+def test_life_threat_stated_outright_reads_the_same_in_every_spelling(text, level):
+    spellings = {"như viết": text, **generate_variants(text)}
+    assert {name: decide(t).category for name, t in spellings.items()} == dict.fromkeys(spellings, level)

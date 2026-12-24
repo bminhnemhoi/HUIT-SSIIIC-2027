@@ -42,7 +42,7 @@ _STRETCHED = re.compile(r"(\w)\1{2,}")
 # Cụm kêu cứu còn nằm trong chữ dính không tách được. Cụm chứ không phải một tiếng: "ketoan", "tracuu", "nguyencuu"
 # không phải tin kêu cứu.
 _CRY = re.compile(
-    r"c+u+(?:voi|giup|gium|toi|tui|em|nguoi|nha|ho(?!a)|chung)|(?:keu|xin)cuu|capcuu(?!duoc)|khancap"
+    r"c+u+(?:voi|giup|gium|toi|tui|em|nguoi|nha|ho|chung|thuong|mang)|(?:keu|xin)cuu|capcuu(?!duoc)|khancap"
     r"|nuoc(?:len|ngap|cuon|dang|toi|chay)|ngap(?:nha|toi|noc|mai|sau)|(?:toi|len)(?:noc|mai)(?!l|t)|bi(?:cuon|troi|ket|de|ngat|chim|dien)"
     r"|ket(?:nha|trong|tren|duoi|roi|mai)|ghe(?:lat|chim)|(?:lat|chim)(?:ghe|xuong)|(?:nha|tuong)sap|sap(?:nha|tuong)|duoinuoc|chetduoi"
     r"|sapsinh|vooi|khongtho|khotho"
