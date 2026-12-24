@@ -136,15 +136,20 @@ class OutboundWorker:
         self._on_failed = on_failed
         self._lock: AbstractContextManager[object] = lock if lock is not None else threading.RLock()
 
-    def run_once(self) -> int:
-        """Trả số tin kênh đã nhận trong lượt này."""
+    def run_once(self, may_send: Callable[[Channel], bool] = lambda _: True) -> int:
+        """Trả số tin kênh đã nhận trong lượt này. ``may_send`` hỏi lại ngay trước mỗi tin: hệ thống về OFFLINE giữa lượt
+        thì các tin còn lại nằm chờ, không tốn lượt thử."""
         with self._lock:
             picked = self._outbox.due(self._clock(), self._adapters.keys())
             for item in picked:
                 self._outbox.save(item.model_copy(update={"status": "dang_gui"}))
-        return sum(self._send(item) for item in picked)
+        return sum(self._send(item, may_send) for item in picked)
 
-    def _send(self, item: OutboundItem) -> bool:
+    def _send(self, item: OutboundItem, may_send: Callable[[Channel], bool]) -> bool:
+        if not may_send(item.message.channel):
+            with self._lock:
+                self._outbox.save(item.model_copy(update={"status": "cho_gui"}))
+            return False
         adapter = self._adapters[item.message.channel]
         try:
             outcome = adapter.send(item)
