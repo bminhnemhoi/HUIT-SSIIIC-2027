@@ -15,10 +15,7 @@ người cụ thể do trưởng nhóm (Vai A) phân.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US2] [GĐ0] [Vai E] [~1.5h] Viết kiểm thử … — backend/tests/test_replay_runner.py — DoD: …
-- [x] T003 [GĐ0] [Vai B] [~3h] Trình phát … — backend/src/cuunan/replay/runner.py — bằng chứng: backend/tests/test_replay.py::test_…
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - Mã việc tăng dần theo thứ tự trong tệp; không đánh lại số. Việc mới nối tiếp số lớn nhất (sau T054); T053 và T054 thêm ngày 24/12/2026.
 - `[USn]` chỉ ghi trong phase của User Story n. `[GĐ0]` là việc phải xong trước 16:00 ngày 11/12/2026.
@@ -266,7 +263,7 @@ Tuần 13–19/12: bộ chấm (US4), S2, S3, S4 (tạo ngày 17/12). Tuần 20�
 | AC-F04-15 | `backend/tests/test_replay_eval.py::test_scoring_uses_priority_at_arrival` | T022, T025 |
 | AC-F04-16 | `backend/tests/test_replay_eval.py::test_report_counts_true_cases_downgraded_as_suspected_false` | T023, T026 |
 | AC-F04-17 | `backend/tests/test_scenario_files.py::test_labels_have_household_id`; `backend/tests/test_scenario_files.py::test_one_phone_reports_for_two_households` (xfail strict) | T027, T030, T053, T054 |
-| AC-F04-18 | `backend/tests/test_scenario_files.py::test_held_out_scenarios_match_the_register`; `backend/tests/test_replay_frozen.py::test_scorer_refuses_when_a_held_out_file_differs_from_the_register`; `backend/tests/test_replay_frozen.py::test_command_stops_before_replaying_a_changed_held_out_set`; `backend/tests/test_scenario_files.py::test_s2_has_the_four_kinds_of_false_message` (xfail strict); `backend/tests/test_scenario_files.py::test_s2_labels_have_a_second_annotator_and_kappa` (xfail strict) | T028, T031, T032, T033, T054 |
+| AC-F04-18 | `backend/tests/test_scenario_files.py::test_held_out_scenarios_match_the_register`; `backend/tests/test_replay_rehearsal_api.py::test_a_held_out_scenario_cannot_be_started`; `backend/tests/test_replay_frozen.py::test_scorer_refuses_when_a_held_out_file_differs_from_the_register`; `backend/tests/test_replay_frozen.py::test_command_stops_before_replaying_a_changed_held_out_set`; `backend/tests/test_scenario_files.py::test_s2_has_the_four_kinds_of_false_message` (xfail strict); `backend/tests/test_scenario_files.py::test_s2_labels_have_a_second_annotator_and_kappa` (xfail strict) | T028, T031, T032, T033, T054 |
 | AC-F04-19 | `backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker`; `backend/tests/test_replay_runner.py::test_s1_replays_with_network_blocked`; `backend/tests/test_replay_runner.py::test_s3_replays_with_network_blocked` | T029, T031, T034, T035 |
 | AC-F04-20 | `backend/tests/test_replay_rehearsal.py::test_pause_resume_no_duplicate_no_loss`; `web/e2e/dien-tap.spec.ts` | T036, T042, T043, T049 |
 | AC-F04-21 | `backend/tests/test_replay_rehearsal.py::test_seek_forward_injects_skipped_messages_in_order` | T037, T044 |

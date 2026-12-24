@@ -11,7 +11,7 @@ Thiếu một trong hai thì trả 401. Mọi endpoint chạy cục bộ và kh�
 | Tham số | Kiểu | Mặc định | Ghi chú |
 |---|---|---|---|
 | `incident_id` | chuỗi, tùy chọn | — | Lọc theo sự vụ |
-| `limit` | số nguyên ≤ 5000 | 200 | Lấy `limit` bản ghi cuối |
+| `limit` | số nguyên từ 1 tới 5000 | 200 | Lấy `limit` bản ghi cuối; ngoài khoảng thì 422 |
 
 - **200**: mảng `DecisionLogEntry` dạng JSON, theo `seq` tăng dần.
 - Sau T004, mỗi phần tử có thêm `approver_id` và `inputs_hash`, có thể là `null`.

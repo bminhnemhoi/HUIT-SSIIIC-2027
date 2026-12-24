@@ -88,7 +88,8 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
 - **Lý do**: trường này chứng minh thứ được duyệt chính là thứ đã được đề xuất. Vì vậy nó phải bỏ ra các
   trường thay đổi lúc duyệt (`status`, `approver_id`). Lời diễn giải (`explanation`, F14 T032, thêm 24/12/2026) cũng bỏ
   ra: nó không phải đầu vào của quyết định và có thể được thay sau khi bản đề xuất đã ghi. Phương án lưu trước khi có
-  trường này vì vậy giữ nguyên băm.
+  trường này vì vậy giữ nguyên băm. Cờ `closures_changed` (F23) bật khi lớp chặn đường đổi lúc phương án còn chờ, nên
+  luôn băm với giá trị `false`; bản ghi duyệt mang `closures_changed` riêng khi cờ đã bật (sửa 24/12/2026).
 - **Phương án đã cân nhắc**:
   - Băm toàn bộ `DispatchPlan`: bản đề xuất và bản duyệt sẽ khác băm vì `status` đổi.
   - Lưu nguyên kế hoạch trong nhật ký: phình nhật ký, và kế hoạch đã có trong kho.

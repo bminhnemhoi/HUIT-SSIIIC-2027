@@ -182,7 +182,7 @@ nhóm (Vai A) phân sau.
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
 | AC-F26-01 | `backend/tests/test_api.py::test_actions_need_identity_and_role`; `backend/tests/test_rbac_matrix_gd0.py::test_enforced_cells_gd0` | T001 |
-| AC-F26-02 | `backend/tests/test_auth_scope.py::test_commander_other_commune_denied` | T016, T022 |
+| AC-F26-02 | `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`; `backend/tests/test_auth_scope_reports.py::test_a_draft_and_its_cap_carry_only_own_communes` | T016, T022 |
 | AC-F26-03 | `backend/tests/test_ledger_actors.py::test_human_actions_never_logged_as_system` | T005 |
 | AC-F26-04 | `backend/tests/test_rbac_matrix.py::test_every_cell`; `backend/tests/test_rbac_matrix_gd0.py::test_enforced_cells_gd0` | T001, T002, T003, T004 |
 | AC-F26-05 | `backend/tests/test_rbac_matrix.py::test_denial_message_names_roles` | T002, T003 |

@@ -7,10 +7,15 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from cuunan.domain.enums import Priority
+import pytest
+
+from cuunan.api.main import sitrep
+from cuunan.domain.enums import Channel, Priority
+from cuunan.domain.models import MODEL_TEXT_LABEL, SitRep, model_written_part
 from cuunan.reports import sitrep_numbers
 from tests.conftest import T0
 from tests.report_data import S, incident, twelve_p1_store
+from tests.test_center_flow import MSG_A
 
 OPEN_EXCLUDED = {S.RESOLVED, S.REJECTED}
 WITH_TEAM = {S.ASSIGNED, S.EN_ROUTE}
@@ -163,3 +168,72 @@ def test_manual_merge_is_counted_once():
     assert numbers["incidents_total"] == 1
     assert numbers["rejected"] == 0
     assert numbers["by_state"] == {"TRIAGED": 1}
+
+
+# --- dòng DIỄN TẬP (F17 T034, FR-016) --------------------------------------------------------------------------------
+DRILL = "DIỄN TẬP: không phải tình hình thật"
+REAL = {"cap_status": "Actual", "cap_sender": "ban-chi-huy.xa-hoa-thinh", "data_synthetic": False}
+
+
+@pytest.mark.parametrize(
+    ("change", "drill"),
+    [
+        ({}, True),  # tin gõ tay trên bàn trực thử, không nạp kịch bản nào
+        ({"cap_status": "Actual"}, True),  # quên đổi cấu hình: dữ liệu tổng hợp thì CAP vẫn Exercise
+        (REAL, False),
+    ],
+    ids=["du_lieu_thu", "du_lieu_thu_cau_hinh_Actual", "van_hanh_that"],
+)
+def test_drill_banner_only_in_drill_room(settings, clock, commander, change, drill):
+    """Bản xem, bản nháp, bản chỉ huy đã duyệt rồi xuất cùng một dòng đầu, và luôn đi cùng trạng thái của bản CAP."""
+    from cuunan.service import CommandCenter
+
+    center = CommandCenter(settings.model_copy(update=change), use_configured_client=False, clock=clock)
+    center.ingest(MSG_A, Channel.ZALO)
+    assert center.data_scenario is None
+    report = center.create_report(commander)
+    center.approve_report(report.report_id, report.fingerprint, commander)
+    exported = center.export_report(report.report_id, "sitrep", "cap_tren", commander)[1]
+    assert report.cap.status == ("Exercise" if drill else "Actual")
+    for text in (sitrep(center, commander)["text_vi"], report.text_vi, exported):
+        assert (text.splitlines()[0] == DRILL) is drill
+        assert text.count("DIỄN TẬP") == int(drill)
+    # Dòng này nằm trong phần chỉ huy ký
+    stored = center.get_report(report.report_id)
+    assert exported == stored.text_vi
+    assert SitRep.model_validate(stored.model_dump(mode="json")).fingerprint == report.fingerprint
+
+
+def test_drill_banner_while_a_scenario_plays_on_a_real_station(settings, clock, commander):
+    from cuunan.service import CommandCenter
+
+    center = CommandCenter(settings.model_copy(update=REAL), use_configured_client=False, clock=clock)
+    center.mark_replay("S1-dong-dak-lak-2025-11", running=True)
+    report = center.create_report(commander)
+    assert (report.text_vi.splitlines()[0], report.cap.status) == (DRILL, "Exercise")
+
+
+@pytest.mark.parametrize("body", [None, "1. Đã tiếp nhận các tin."], ids=["van_mau", "mo_hinh_viet_lai"])
+def test_no_template_or_rewrite_can_drop_the_drill_banner(body):
+    """Dòng do hệ thống ghi trước tiêu đề của mẫu, nên mẫu nào và phần thân nào cũng không bỏ được."""
+    from cuunan.reports import sitrep_text
+    from cuunan.reports.template import SitrepTemplate
+
+    bare = SitrepTemplate.model_validate(
+        {
+            "template_id": "mau-rieng",
+            "title": "TỜ TRÌNH — {area}",
+            "sections": [{"id": "mot", "text": "Đang mở {incidents_open} sự vụ."}],
+            "footer": "Hết.",
+        }
+    )
+    numbers = sitrep_numbers([], [], T0)
+    text = sitrep_text(
+        numbers, area="Xã A", template=bare, body=body, body_label=MODEL_TEXT_LABEL, drill=True
+    )
+    assert text.splitlines()[:2] == [DRILL, "TỜ TRÌNH — Xã A"]
+    assert "DIỄN TẬP" not in sitrep_text(
+        numbers, area="Xã A", template=bare, body=body, body_label=MODEL_TEXT_LABEL
+    )
+    if body is not None:
+        assert (model_written_part(text) or "").strip() == body  # dòng đầu không bị tính là văn của mô hình

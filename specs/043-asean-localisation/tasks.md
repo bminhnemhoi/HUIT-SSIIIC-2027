@@ -18,9 +18,7 @@ có mã nào của F43 ở commit 8f7b37a, nên không có việc `[x]`.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T020 [P] [US2] [GĐ2+] [Vai C] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -153,7 +151,7 @@ này xong.
 - [ ] T063 [P] [US3] [GĐ2+] [Vai E] [~2h] Viết kiểm thử (đỏ): tin trộn `vi-XA` và `en-XA` chạy cả hai bảng; hợp nhất lấy hợp; phủ định chỉ bỏ mã ở ngôn ngữ phát hiện mã đó; ngôn ngữ đã chọn của khóa liên lạc không đổi kết quả — backend/tests/locale/test_multi_language_rules.py — DoD: `test_mixed_language_message_all_tables_run`, `test_union_never_intersection`, `test_negation_only_in_detecting_language`, `test_contact_language_does_not_change_findings` đỏ
 - [ ] T064 [P] [US3] [GĐ2+] [Vai E] [~1.5h] Viết kiểm thử (đỏ): bản phát hành giả thiếu `extract.en-XA` thì tin của khóa liên lạc `en-XA` không gọi mô hình, đi bằng quy tắc, ghi `LOCALE:PROMPT_MISSING`; có thì dùng đúng lời nhắc — backend/tests/locale/test_prompt_language.py — DoD: `test_missing_prompt_skips_llm_and_logs`, `test_prompt_selected_by_contact_language` đỏ
 - [ ] T065 [P] [US3] [GĐ2+] [Vai E] [~1.5h] Viết kiểm thử (đỏ): cây `table` của gói `XA` giải tên cấp cơ sở và cấp một vào `commune_code`, `commune_name`, `province_name`; tên cũ ghi `old_admin_text`; không khớp thì `KHONG_RO` và hỏi lại — backend/tests/locale/test_admin_table.py — DoD: `test_admin_table_resolves_base_and_level1`, `test_former_name_resolved`, `test_no_match_asks_again` đỏ
-- [ ] T066 [P] [US3] [GĐ2+] [Vai E] [~2h] Viết kiểm thử (đỏ): số `+62`, `+66`, `+856` trong tin bị che với gói `VN`; mọi số mẫu cũ của `_PHONE` vẫn bị che; `phone_hash` của số Việt Nam không đổi; POL-003 dùng cùng hàm nhận diện — backend/tests/locale/test_phones.py — DoD: `test_foreign_number_redacted`, `test_vn_redaction_never_narrower`, `test_vn_phone_hash_unchanged`, `test_pol003_uses_shared_detector` đỏ
+- [ ] T066 [P] [US3] [GĐ2+] [Vai E] [~2h] Viết kiểm thử (đỏ): số `+62`, `+66`, `+856` trong tin bị che với gói `VN`; mọi số mẫu cũ của `_PHONE` vẫn bị che; `phone_hash` của số Việt Nam không đổi; POL-003 dùng cùng hàm nhận diện — backend/tests/locale/test_phones.py — DoD: `test_foreign_number_redacted`, `test_vn_redaction_never_narrower`, `test_vn_phone_hash_unchanged`, `test_pol003_uses_shared_detector` đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): đã viết phần số nước ngoài với bộ nhận dạng trong `nlp/normalize.py`; phần theo gói nước chờ T071, nên chưa tích — bằng chứng: backend/tests/locale/test_phones.py
 
 ### Cài đặt
 
@@ -161,7 +159,7 @@ này xong.
 - [ ] T068 [US3] [GĐ2+] [Vai C] [~3.5h] Chạy mọi ngôn ngữ, hợp nhất theo research.md R-07, `RuleFindings.languages_hit`; gói một ngôn ngữ chạy một lượt (thay đổi ở F07) — backend/src/cuunan/extraction/rules.py — DoD: T063, T062 xanh
 - [ ] T069 [US3] [GĐ2+] [Vai C] [~2.5h] Đọc thành phần `prompt` tên `extract` hay `extract.<thẻ>` của bản phát hành (F37); thiếu thì bỏ bước mô hình cho tin (thay đổi ở F07, F37, câu hỏi Q9) — backend/src/cuunan/extraction/service.py, backend/src/cuunan/locale/prompts.py — DoD: T064 xanh
 - [ ] T070 [US3] [GĐ2+] [Vai D] [~3.5h] Cây chung đọc `AdminUnit`, chỉ mục tên đã chuẩn hóa, tên khác, tên cũ; ghi vào các trường hiện có của `Location` — backend/src/cuunan/locale/admin_tree.py — DoD: T065 xanh
-- [ ] T071 [US3] [GĐ2+] [Vai B] [~3h] `find_phones` hợp mẫu trong nước và `PhoneNumberMatcher`; `redact_phones` và POL-003 dùng chung; `canonical_phone` theo `phone.canonical` (thay đổi ở F06, F18) — backend/src/cuunan/locale/phones.py, backend/src/cuunan/nlp/normalize.py, backend/src/cuunan/policy/rules/pol_003_cloud_pii.py — DoD: T066 xanh; `test_s1_decisions_identical_legacy_vs_pack` vẫn xanh
+- [ ] T071 [US3] [GĐ2+] [Vai B] [~3h] `find_phones` hợp mẫu trong nước và `PhoneNumberMatcher`; `redact_phones` và POL-003 dùng chung; `canonical_phone` theo `phone.canonical` (thay đổi ở F06, F18) — backend/src/cuunan/locale/phones.py, backend/src/cuunan/nlp/normalize.py, backend/src/cuunan/policy/rules/pol_003_cloud_pii.py — DoD: T066 xanh; `test_s1_decisions_identical_legacy_vs_pack` vẫn xanh — Cập nhật 24/12 (Claude, Minh chưa rà): mới làm phần số nước ngoài cho gói Việt Nam (`foreign_phones`), chưa có `find_phones`, `phone.canonical` và `phonenumbers` (phụ thuộc mới cần duyệt), nên chưa tích — bằng chứng: backend/tests/locale/test_phones.py
 
 ---
 

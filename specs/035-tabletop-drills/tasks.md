@@ -18,9 +18,7 @@ có mã nào của F35 ở commit dace1a6, nên không có việc `[x]`.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T020 [P] [US2] [GĐ2+] [Vai C] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -86,7 +84,7 @@ mang nhãn diễn tập, chỉ giữ bí danh.
 - [ ] T028 [US1] [GĐ2+] [Vai B] [~1.5h] Thuộc tính `kind` ∈ {`real`, `simulator`, `recording`} cho bộ nối kênh (bộ nối hiện có suy từ `simulated`); sổ bộ nối từ chối `real` khi `run_mode == drill` (thay đổi ở F05) — backend/src/cuunan/intake/channels/base.py — DoD: kiểm thử đăng ký bộ nối `real` ở chế độ diễn tập ném lỗi xanh; kiểm thử của F05 vẫn xanh
 - [ ] T029 [US1] [GĐ2+] [Vai B] [~1.5h] `guard.scan_real_adapters` với danh sách đóng `REAL_ADAPTER_VARS` và kiểm thư mục dữ liệu, chạy đầu tiên trong `cuunan-drill serve`, trước khi tạo kho hay nhật ký — backend/src/cuunan/drills/guard.py — DoD: T021 xanh
 - [ ] T030 [US1] [GĐ2+] [Vai B] [~2h] `cuunan-drill serve` theo thứ tự khởi động của contracts/drill-room.md mục 1 (guard, thư mục dữ liệu, sổ bộ nối chỉ giả lập và ghi lại, router, dịch vụ trích xuất của kịch bản), cổng `CUUNAN_DRILL_PORT` — backend/src/cuunan/drills/cli.py — DoD: T020, T022 xanh
-- [ ] T031 [US1] [GĐ2+] [Vai B] [~1.5h] Nhãn diễn tập ở bước xuất của phòng diễn tập: bản tin cảnh báo chuẩn ép `Exercise`, dòng "DIỄN TẬP: không phải tình hình thật" ở đầu báo cáo nhanh và thẻ nhiệm vụ, tới khi chủ F15, F17 đưa vào bước xuất chung (câu hỏi Q8) — backend/src/cuunan/drills/exports.py — DoD: T023 xanh
+- [ ] T031 [US1] [GĐ2+] [Vai B] [~1.5h] Nhãn diễn tập ở bước xuất của phòng diễn tập: bản tin cảnh báo chuẩn ép `Exercise`, dòng "DIỄN TẬP: không phải tình hình thật" ở đầu báo cáo nhanh và thẻ nhiệm vụ, tới khi chủ F15, F17 đưa vào bước xuất chung (câu hỏi Q8) — backend/src/cuunan/drills/exports.py — DoD: T023 xanh — Ghi chú 24/12 (Claude, Minh chưa rà): F17 đã ghi dòng này ở bước lập báo cáo chung (F17 T035), F15 đã ghi ở thẻ nhiệm vụ và tin gửi đội (F15 T036), nên T031 chỉ còn ép CAP `Exercise` và phần ghi nhật ký
 - [ ] T032 [US1] [GĐ2+] [Vai B] [~2h] Nhập danh sách học viên: bộ đọc CSV, mã đăng nhập một lần, băm theo cách của F26, điểm `POST /api/drill/sessions/{id}/roster`, bản ghi `DRILL:ROSTER_IMPORTED` — backend/src/cuunan/drills/roster.py, backend/src/cuunan/drills/api.py — DoD: T024 xanh
 - [ ] T033 [US1] [GĐ2+] [Vai D] [~1.5h] Thành phần `DrillBand` trong hệ thiết kế: màu riêng không trùng màu mức ưu tiên hay chế độ (thay đổi ở F41) — web/src/components/design/labels.tsx — DoD: `DrillBand` có trong trang mẫu của hệ thiết kế; tương phản chữ ≥ 4,5:1
 - [ ] T034 [US1] [GĐ2+] [Vai D] [~1.5h] Bố cục console và trang người dân đọc `/api/meta.run_mode`, hiện `DrillBand` kèm tên buổi ở trên cùng mọi trang — web/src/app/(console)/layout.tsx, web/src/components/console/drill-band.tsx — DoD: ca "drill band on every page" của T026 xanh

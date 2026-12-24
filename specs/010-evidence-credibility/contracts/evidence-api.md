@@ -77,6 +77,8 @@ GĐ0 giữ nguyên thân lệnh:
 - Chỉ gồm sự vụ mở có `verification` = `chua_xac_minh`. Thứ tự: mức, rồi `credibility` tăng dần, rồi `waiting_minutes`
   giảm dần.
 - `flags` chỉ trả cho `truc_xa`, `chi_huy`.
+- Đang bật đánh giá độc lập (F13 FR-015): ca chờ chính người xem đánh giá có `priority` và `credibility` là `null`, đứng
+  trên mọi ca khác và xếp theo giờ chờ.
 
 ## `GET /api/meta` (đã có, GĐ1 thêm)
 

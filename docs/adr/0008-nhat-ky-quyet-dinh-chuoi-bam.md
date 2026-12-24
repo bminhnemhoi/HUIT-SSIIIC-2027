@@ -75,9 +75,9 @@ dòng ghi GĐ2+.
 - **Đồng hồ (D8, phương án b của F02 T029).** Mọi nơi ghi trong `CommandCenter` truyền `at` lấy từ đồng hồ chung của
   trung tâm, là giờ kịch bản khi phát lại; cổng chính sách nhận cùng đồng hồ đó. `DecisionLedger` không có đồng hồ
   riêng. Sau lệnh làm mới dữ liệu demo, đồng hồ trở về giờ máy. Lệnh bắt đầu phát lại bị từ chối (409) khi chuỗi
-  đang dùng đã có bản ghi muộn hơn giờ gốc của kịch bản. Dòng sổ sách (`LEDGER:*`, `DEMO_RESET*`, `REPLAY:*`) không
-  được tính, nên chuỗi vẫn có chỗ lùi giờ: `LEDGER:CHUOI_MOI` mở chuỗi mới bằng giờ máy, các bản ghi phát lại sau
-  đó mang giờ kịch bản cũ hơn.
+  đang dùng đã có bản ghi muộn hơn giờ gốc của kịch bản. Dòng sổ sách (`LEDGER:*`, `DEMO_RESET*`, `REPLAY:*`, và các
+  dòng lúc khởi động `STORE:*`, `MODE:*`, `RISK_SNAPSHOT_*`) không được tính, nên chuỗi vẫn có chỗ lùi giờ:
+  `LEDGER:CHUOI_MOI` mở chuỗi mới bằng giờ máy, các bản ghi phát lại sau đó mang giờ kịch bản cũ hơn.
 - **Làm mới dữ liệu demo (PR #46).** Lệnh làm mới (POL-011) không sửa hay xóa bản ghi nào. Chuỗi cũ được cất nguyên
   vẹn vào `<state_dir>/ledger-archive/` (cả `.sqlite3` và bản `.jsonl`), bản ghi `DEMO_RESET` khép chuỗi đó, và chuỗi
   mới mở bằng `LEDGER:CHUOI_MOI` ghi băm cuối, số bản ghi và tên tệp của chuỗi cũ. Tệp lưu trữ đã có thì không bao

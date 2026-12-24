@@ -141,15 +141,27 @@ Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là ti
   Nhật ký ghi một dòng `AUTH:TU_CHOI` mang mã sự vụ và lý do `pham_vi_xa` hoặc `pham_vi_doi`. Có hai chỗ xét:
   - phụ thuộc `require(op)` với mọi điểm có `{incident_id}` trên đường dẫn;
   - `CommandCenter.check_role` với mọi thao tác dịch vụ nhận mã sự vụ, kể cả mã nằm trong thân yêu cầu (cập nhật đội,
-    hành động chờ người có thẩm quyền).
+    hành động chờ người có thẩm quyền, sự vụ bị gộp vào sự vụ khác, tin cần xem lại, cờ ảnh).
   Phạm vi xét với mọi thao tác chạm vào sự vụ, không theo cột `scope` ở mục 1, vì FR-012 nói mọi điểm vào dữ liệu sự vụ.
   Sự vụ chưa có mã xã, hoặc vị trí mang câu báo `doubt_vi` (F08 mục 10), hiện cho cán bộ mọi xã: chưa biết là xã nào thì không
   được để rơi (I6).
   Sự vụ không tồn tại vẫn trả 404.
 - **Danh sách** chỉ gồm sự vụ trong phạm vi:
-  - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`;
-  - luồng `/api/events`, với sự kiện của sự vụ, phương án và hành động chờ;
-  - ảnh `/api/media/{image_id}`, xét theo sự vụ của tin kèm ảnh.
+  - `GET /api/incidents`, `/api/reviews`, `/api/callback-queue`, `/api/image-flags`, `/api/policy/pending`,
+    `/api/needs-review`;
+  - luồng `/api/events`, với sự kiện của sự vụ, phương án, hành động chờ và vòng điểm danh;
+  - ảnh `/api/media/{image_id}`, xét theo sự vụ của tin kèm ảnh;
+  - hộp thư đi `/api/outbox` và `/api/outbox/delivery` (24/12/2026), xét theo sự vụ của mã phiếu.
+- **Báo cáo nhanh và CAP** (24/12/2026; trước đó đếm cả trạm chỉ huy, trong khi bản CAP mang tọa độ từng P1, P2):
+  - bản xem, bản nháp và bản CAP chỉ đếm sự vụ trong phạm vi của người lập; tiêu đề ghi tên các xã được đếm;
+  - báo cáo ghi `communes`. Xem, duyệt, tải, đối chiếu neo và tải bản do hàng chờ phát hành đòi mọi xã của báo cáo thuộc
+    tài khoản: 403 "Báo cáo này không thuộc xã bạn phụ trách" và `AUTH:TU_CHOI` lý do `pham_vi_xa` mang `report_id`. Báo cáo
+    không ghi xã (lập ở chế độ demo hoặc trước 24/12) coi là của cả trạm, tài khoản theo xã phải lập bản mới;
+  - `GET /api/reports/cap` chỉ trả bản đã duyệt của đúng tập xã của người gọi. Chỉ huy ký một yêu cầu xuất đang chờ thì bản
+    phát hành phủ đúng các xã của người yêu cầu;
+  - mỗi tập xã có một đợt CAP riêng, vì `Update` của CAP 1.2 thay hẳn bản nó trỏ tới;
+  - số đội trong báo cáo vẫn là của cả trạm, vì đội không gắn với xã. Sự vụ chưa rõ xã có trong báo cáo của mọi xã (I6),
+    nên cộng số của nhiều xã lại có thể đếm trùng.
 - **Điều động.**
   - Nút đề xuất chỉ đưa vào bộ giải các sự vụ trong phạm vi của người bấm.
   - Phương án chỉ hiện và chỉ được duyệt hay xem tuyến khi mọi sự vụ trong đó thuộc phạm vi. Duyệt một phần cũng trả
@@ -161,8 +173,7 @@ Chỉ áp ở chế độ đăng nhập. Ở chế độ demo, danh tính là ti
 | Điểm | Vì sao |
 |---|---|
 | Nhật ký (`/api/ledger*`) | kiểm chuỗi băm cần cả chuỗi; bản ghi không chứa dữ liệu cá nhân |
-| Báo cáo nhanh và CAP | số đếm của cả trạm chỉ huy |
-| Hộp thư đi | tin gắn mã phiếu chứ không gắn sự vụ, chỉ `chi_huy` và `quan_tri` xem |
+| Danh sách đội (`/api/teams`) | đội không có xã, chỉ có vị trí; bàn trực cần thấy đội của xã bên để đề nghị điều sang |
 | `/api/intake/failed` | tin chưa thành sự vụ nên chưa biết xã |
 
 - **Sổ hộ (F38) và vòng điểm danh (F32)** theo `commune_code` của hộ và của vòng, với mọi vai kể cả đội trưởng

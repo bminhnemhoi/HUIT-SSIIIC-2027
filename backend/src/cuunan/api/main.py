@@ -19,6 +19,7 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
+from cuunan.api.body_limit import BodyLimit
 from cuunan.api.checkins import router as checkins_router
 from cuunan.api.deps import (
     ActorDep,
@@ -26,6 +27,7 @@ from cuunan.api.deps import (
     OptionalActorDep,
     RehearsalDep,
     RunnerDep,
+    refuse_replay,
     require,
     session_ended,
 )
@@ -96,6 +98,7 @@ from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.policy.rules import pol_013_mode_change
+from cuunan.replay.frozen import is_held_out, playable_scenarios
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
@@ -111,7 +114,6 @@ from cuunan.service.center import (
     desk_only,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
-from cuunan.service.views import plan_view
 from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
@@ -274,6 +276,7 @@ class _ConfiguredCORS(CORSMiddleware):
         )
 
 
+app.add_middleware(BodyLimit)  # thêm trước CORS nên nằm trong: trả lời 413 vẫn có tiêu đề CORS cho form web
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
@@ -571,26 +574,7 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-# F21: thân yêu cầu lớn hơn mức này thì trả 413 và không tạo tin (chống lạm dụng) [Mục tiêu]. Form web chặn ảnh quá cỡ
-# trước, và nếu vẫn nhận 413 thì gửi lại phần chữ không kèm ảnh.
-MAX_MESSAGE_BODY = 40 * 1024 * 1024
-
-
-def _body_not_too_large(request: Request) -> None:
-    try:
-        size = int(request.headers.get("content-length", "0"))
-    except ValueError:
-        size = 0
-    if size > MAX_MESSAGE_BODY:
-        raise HTTPException(413, "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh")
-
-
-@app.post(
-    "/api/messages",
-    response_model=TicketReceiptOut,
-    status_code=201,
-    dependencies=[Depends(_body_not_too_large)],
-)
+@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -917,10 +901,10 @@ def policy_decide(
     return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
 
 
-@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("review.read", read=True))])
+@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])
 def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
-    media_type, content = center.pending_result(action_id)
+    media_type, content = center.pending_result(action_id, actor)
     return Response(content, media_type=media_type)
 
 
@@ -1118,7 +1102,7 @@ def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.pro
 def plans(center: CenterDep, viewer: OptionalActorDep) -> list[dict[str, Any]]:
     with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
         # F26 T022, T010: chỉ phương án mà mọi sự vụ thuộc phạm vi người xem
-        return [plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
+        return [center.plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
@@ -1160,7 +1144,7 @@ def ledger(
     center: CenterDep,
     viewer: OptionalActorDep,
     incident_id: str | None = None,
-    limit: int = Query(200, le=5000),
+    limit: int = Query(200, ge=1, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
@@ -1217,14 +1201,19 @@ def ledger_anchor_check(
 
 
 @app.get("/api/outbox", dependencies=[Depends(require("outbox.read", read=True))])
-def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
-    with center.store.lock:
-        return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
+def outbox(
+    center: CenterDep, viewer: OptionalActorDep, limit: int = Query(100, ge=1, le=1000)
+) -> list[dict[str, Any]]:
+    with center.store.lock:  # F26 FR-012: tin gửi cho người báo của sự vụ xã khác thì không hiện
+        tickets = center.store.tickets
+        mine = [m for m in center.store.outbox if center.sees(viewer, tickets.get(m.ticket_code))]
+        return [m.model_dump(mode="json") for m in mine[-limit:]]
 
 
 @app.get("/api/outbox/delivery", dependencies=[Depends(require("outbox.read", read=True))])
 def outbox_delivery(
     center: CenterDep,
+    viewer: OptionalActorDep,
     status: Annotated[
         OutboundStatus | None, Query(description="lọc theo trạng thái gửi, ví dụ chua_gui_duoc")
     ] = None,
@@ -1233,7 +1222,7 @@ def outbox_delivery(
     """F16 T038 (AC-F16-19): trạng thái gửi từng tin có kênh đẩy, để bàn trực thấy tin "chưa gửi được". Không có khóa
     liên lạc, số hay nội dung tin; nội dung xem ở ``/api/outbox``."""
     with center.store.lock:
-        rows = center.outbound.items()
+        rows = [r for r in center.outbound.items() if center.sees(viewer, r.incident_id)]
         counts = outbound_statuses(rows)
         picked = [r for r in rows if status is None or r.status == status][-limit:]
         return {
@@ -1257,22 +1246,24 @@ def outbox_delivery(
 
 
 @app.get("/api/reports/sitrep", dependencies=[Depends(require("report.view", read=True))])
-def sitrep(center: CenterDep) -> dict[str, Any]:
+def sitrep(center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
     """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
+        incidents, area = center.report_basis(center.report_communes(viewer))  # F26 FR-012: xã của tài khoản
         nums = sitrep_numbers(
-            list(center.store.incidents.values()),
+            incidents,
             list(center.store.teams.values()),
             center.now().astimezone(VN_TZ),  # người trực đọc "Thời điểm"; đồng hồ máy chủ chạy UTC
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     text = sitrep_text(
         nums,
-        area=", ".join(center.settings.operating_provinces),
+        area=area,
         anchor=anchor,
         mode=center.mode.value,  # F19: nhãn chế độ vận hành
         scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
         template=center.sitrep_template,  # F17 T024: cùng mẫu với bản nháp
+        drill=center.reports_are_drills,
     )
     return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
@@ -1339,14 +1330,28 @@ def export_report(
 # ------------------------------------------------------------------ trình phát lại
 @app.get("/api/replay", dependencies=[Depends(require("replay.read", read=True))])
 def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
-    return {**runner.status.__dict__, "available": list_scenarios(center.settings.data_dir)}
+    return {**runner.status.__dict__, "available": playable_scenarios(center.settings.data_dir)}
 
 
 @app.post("/api/replay/start")
 def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: RehearsalDep) -> dict[str, Any]:
     """Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
     ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
-    scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
+    name = body.scenario or center.settings.scenario
+    if name not in list_scenarios(center.settings.data_dir):  # chỉ tên trong danh mục, không phải đường dẫn
+        raise HTTPException(404, "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay")
+    if is_held_out(center.settings.data_dir, name):  # xét trước khi đọc tin
+        raise refuse_replay(
+            center,
+            actor,
+            "start",
+            "tap_giu_rieng",
+            "Kịch bản này thuộc tập giữ riêng, để dành cho một lần đo. Hãy chọn kịch bản khác",
+        )
+    try:
+        scenario = load_scenario(center.settings.data_dir, name)
+    except (ValueError, LookupError, TypeError, AttributeError):
+        raise HTTPException(422, f"Kịch bản {name} bị hỏng, không đọc được") from None
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
     except ReplayConflictError as exc:  # đang phát lại, hoặc lần trước chưa dừng hẳn

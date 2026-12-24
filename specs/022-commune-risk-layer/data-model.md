@@ -62,8 +62,10 @@ Sinh lúc đọc bởi `score_for()` (`backend/src/cuunan/triage/commune_risk.py
 
 ## 4. Tệp lớp
 
-`data/reference/commune_risk_static.json` (GĐ0) và `data/reference/commune_risk_s1.json` (GĐ1) cùng một dạng, là bản
-tuần tự hóa của `CommuneRiskSnapshot` không có `content_hash`. Ví dụ rút gọn của lớp minh họa (số là minh họa):
+`data/reference/commune_risk_static.json` (GĐ0) và `data/reference/commune_risk_s1.json` (GĐ1, từ mưa thật, chưa có vì chờ
+T029 của F10) cùng một dạng, là bản tuần tự hóa của `CommuneRiskSnapshot` không có `content_hash`.
+`data/reference/commune_risk_s1_tong_hop.json` cũng dạng đó, tính từ mưa do đội dựng, chỉ nạp khi đặt
+`CUUNAN_COMMUNE_RISK_FILE` (research R-04). Ví dụ rút gọn của lớp minh họa (số là minh họa):
 
 ```json
 {

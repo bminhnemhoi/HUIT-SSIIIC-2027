@@ -64,6 +64,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `approve` | list[str] | mã sự vụ được duyệt; còn lại về `TRIAGED` |
 | `note` | str | ghi chú của người chỉ huy, vào nhật ký |
 | `swaps` **(mới, GĐ1)** | dict[str, str] | mã sự vụ → mã đội thay thế; đội phải có thật, `SAN_SANG`, không bị giữ ở phương án `DE_XUAT` khác |
+| `seen_version` **(mới, 24/12/2026)** | str \| None | giá trị `version` của phương án người chỉ huy đang xem (`service/plan_version.py`); khác bản đang có thì 409; trống thì không kiểm |
 
 ## PlanExplanation (mới, GĐ1, T032: `models.py`, `dispatch/explain.py`)
 

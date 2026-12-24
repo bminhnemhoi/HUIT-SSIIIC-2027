@@ -78,6 +78,27 @@ def test_repeated_pending_accept_returns_first_receipt(center):
     assert center.run_once() is None
 
 
+def test_a_resend_after_a_failed_ledger_write_is_taken_as_a_new_message(center, monkeypatch):
+    """Ghi nhật ký hỏng lúc nhận tin: người gửi thấy lỗi và gửi lại cùng khóa. Trước đây lần gửi lại được trả "đã nhận" kèm
+    mã phiếu mà không ai xử lý tin, vì khóa đã được giữ chỗ trước khi ghi được nhật ký."""
+    commit = center.ledger._commit
+
+    def disk_full(entry) -> None:
+        if entry.action == "MSG:RECEIVED":
+            raise OSError(28, "No space left on device")
+        commit(entry)
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    with pytest.raises(OSError, match="No space"):
+        center.accept(MSG_A, Channel.ZALO, idempotency_key="zalo:1")
+    monkeypatch.undo()
+    again = center.accept(MSG_A, Channel.ZALO, idempotency_key="zalo:1")
+    done = center.run_once()
+    assert done is not None
+    assert done.msg_id == again.msg_id
+    assert center.ticket_status(again.ticket_code)["status_vi"] != "Đã nhận"
+
+
 def test_each_reporter_gets_ack_at_their_own_contact(center):
     first = center.accept(MSG_A, Channel.WEB, phone="0900000123")
     second = center.accept(MSG_A, Channel.SMS, phone="0900000124")
@@ -130,6 +151,21 @@ def test_failed_background_intake_retries_after_backoff(center, clock, monkeypat
     assert not center.failed_intake(operator)
 
 
+def test_retry_is_not_put_off_for_hours_when_the_clock_steps_back(center, clock, monkeypatch):
+    """Đồng hồ máy được chỉnh lùi hai giờ (đồng bộ giờ sau khi có mạng lại): lượt thử hẹn sau một giây không thành sau
+    hai giờ. Trong lúc đó tin chưa có sự vụ và chưa ở hàng nào người trực nhìn thấy."""
+    original = center.step_extract
+    monkeypatch.setattr(center, "step_extract", lambda *_: (_ for _ in ()).throw(RuntimeError("mô hình lỗi")))
+    receipt = center.accept(MSG_A, Channel.WEB)
+    assert center.run_once() is None
+    monkeypatch.setattr(center, "step_extract", original)
+    clock.advance(hours=-2)
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+    assert result.priority == "P1"
+
+
 def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, operator):
     existing = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
     calls = 0
@@ -180,6 +216,24 @@ def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, o
     center.tick()
     assert center.incident(existing.incident_id).state == IncidentState.STALE
     assert center.ledger.verify()
+
+
+def test_a_message_stays_visible_when_its_failure_cannot_be_recorded(center, clock, monkeypatch, operator):
+    """Đĩa đầy kéo dài: cả ba lượt lỗi, và bản ghi báo lỗi cũng không ghi được. Tin vẫn phải nằm ở "Cần xử lý tay": nó
+    không còn ở hàng nào khác, nên thiếu ở đó thì không ai biết có một lời kêu cứu đang chờ."""
+    receipt = center.accept(MSG_A, Channel.ZALO)
+
+    def disk_full(_entry) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    for _ in range(2):
+        assert center.run_once() is None
+        clock.advance(seconds=10)
+    with pytest.raises(OSError, match="No space"):
+        center.run_once()
+    monkeypatch.undo()
+    assert [f["msg_id"] for f in center.failed_intake(operator)] == [receipt.msg_id]
 
 
 def test_failed_intake_blocks_i5_only_for_its_incident(center, clock, monkeypatch):

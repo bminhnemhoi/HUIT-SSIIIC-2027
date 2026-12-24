@@ -91,3 +91,51 @@ def test_plan_records_estimated_travel_time_source(center, commander):
     assert "vung ngap" in source  # nói rõ chưa tính đường ngập
     assert "tinh san" not in source  # không tự nhận là ma trận tính sẵn
     assert all(a["eta_minutes"] > 0 for a in proposed[0].payload["assignments"])
+
+
+# Ba thay đổi có thể xảy ra giữa lúc người chỉ huy mở phương án và lúc bấm duyệt, mỗi cái do một người khác hoặc một tin
+# khác gây ra; cả ba làm lệnh đang xem (đội, số phút, số người) không còn đúng.
+def _moved(center, incident_id, operator):
+    loc = center.incident(incident_id).location
+    center.set_location(incident_id, loc.lat + 0.01, loc.lon, operator, "ghim lại theo lời gọi lại")
+
+
+def _closed_road(center, incident_id, operator):
+    ring = [[109.10, 13.05], [109.12, 13.05], [109.12, 13.07], [109.10, 13.07], [109.10, 13.05]]
+    center.add_closure(ring, "cầu tràn ngập", operator)
+
+
+def _more_people(center, incident_id, operator):
+    center.incident(incident_id).people_count = 40
+
+
+@pytest.mark.parametrize("change", [_moved, _closed_road, _more_people])
+def test_approval_of_a_plan_changed_since_it_was_shown_is_refused(center, commander, operator, change):
+    """Bản duyệt gửi kèm phiên bản đã xem: khác bản đang có thì 409, chưa giao ai; tải lại rồi duyệt được."""
+    iid, plan = _proposed(center, commander)
+    change(center, iid, operator)
+
+    stale = PlanDecision(approve=[iid], seen_version=plan["version"])
+    with pytest.raises(ValueError, match="phương án đã thay đổi"):
+        center.decide_plan(plan["plan_id"], stale, commander)
+    assert center.incident(iid).state == S.PROPOSED
+    assert center.store.plans[plan["plan_id"]].status == "DE_XUAT"
+    assert _sent(center, "DA_GIAO_DOI") == []
+
+    now_shown = center.plan_view(center.store.plans[plan["plan_id"]])
+    fresh = PlanDecision(approve=[iid], seen_version=now_shown["version"])
+    assert center.decide_plan(plan["plan_id"], fresh, commander)["status"] == "DA_DUYET"
+
+
+def test_rejection_and_old_clients_do_not_need_the_version(center, commander, operator):
+    """Trả lệnh về hàng chờ luôn được; bản web chưa gửi phiên bản vẫn duyệt như trước."""
+    iid, plan = _proposed(center, commander)
+    _moved(center, iid, operator)
+    back = PlanDecision(approve=[], note="xem lại vị trí", seen_version=plan["version"])
+    assert center.decide_plan(plan["plan_id"], back, commander)["status"] == "TU_CHOI"
+
+    again = center.propose_dispatch(commander)
+    _moved(center, iid, operator)
+    assert (
+        center.decide_plan(again["plan_id"], PlanDecision(approve=[iid]), commander)["status"] == "DA_DUYET"
+    )

@@ -580,3 +580,34 @@ def test_roof_mentioned_but_nobody_on_it(text):
 )
 def test_people_on_the_roof_stay_trapped(text):
     assert Hazard.MAC_KET in analyse(text).hazards
+
+
+def test_grouped_patterns_match_like_the_plain_alternation():
+    """``_rx`` hỏi ranh giới từ một lần cho cả nhóm; nhóm có nhánh không bắt đầu ở ranh giới từ thì phải giữ nguyên nghĩa."""
+    import re
+
+    from cuunan.extraction.rules import _rx
+
+    groups = [
+        (r"\bket\b", r"(?<!khong )\bsap (nha|cau)\b"),
+        (r"\bket\b|xe", r"\bsap\b"),  # nhánh "xe" khớp được giữa từ
+        (r"oxy", r"\bket\b"),
+        (r"\bmay [a|b]\b",),
+    ]
+    texts = [
+        "bi ket",
+        "biket xe",
+        "taxe",
+        "khong sap nha",
+        "sap nha",
+        "bioxy",
+        "may a",
+        "may | b",
+        "may b ket",
+    ]
+    for patterns in groups:
+        plain = re.compile("|".join(f"(?:{p})" for p in patterns))
+        for text in texts:
+            assert [m.span() for m in _rx(*patterns).finditer(text)] == [
+                m.span() for m in plain.finditer(text)
+            ]

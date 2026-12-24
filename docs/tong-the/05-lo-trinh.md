@@ -111,7 +111,7 @@ Ký hiệu cột GĐ: số đầu là giai đoạn bắt đầu; "0–1" nghĩa 
 | 1 | Gói đầy đủ của F01, F02, F18 (PR #17–#19) và 18 gói ở PR #20 (F04, F06–F14, F20–F25, F27, F28), do Minh viết và rà độc lập, là bản chính; Tiến rà chéo với bản F09, F11–F14 của mình và bổ sung chỗ thiếu thành commit trên PR #20. Spec F03, F15, F17, F19, F26 ở PR #7–#11 (Hiếu Ngô) | 10/12 (xong) |
 | 1, phần còn lại | F05, F16 (Tiến viết); plan và tasks của F03, F15, F17, F19, F26 sau khi duyệt spec | F05, F16 trước 12/12; còn lại tuần 13–19/12 |
 | 2 | Spec GĐ1 mới: F32, F38, F40, F41 | 13/12 → 20/12 |
-| 3 | Spec GĐ2+: F29–F31, F33–F37, F42, F43 (cần mở rộng công cụ kiểm để nhận nhãn GĐ2+) | Sau Chung kết |
+| 3 | Spec GĐ2+: F29–F31, F33–F37, F42, F43 | Đặc tả đã có trong `specs/`; chưa việc nào trong `tasks.md` được đánh dấu xong (24/12/2026) |
 | Mỗi lượt | `plan.md`, `tasks.md`, `/speckit-analyze` chéo các spec | Theo lượt |
 
 ## 4. "Xong 100%" nghĩa là gì

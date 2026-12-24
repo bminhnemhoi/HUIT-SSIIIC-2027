@@ -376,3 +376,22 @@ def test_only_the_storage_layer_imports_a_database_driver():
             ):
                 offenders.append(str(path.relative_to(SRC)))
     assert offenders == []
+
+
+def test_a_number_that_failed_to_reach_the_disk_is_written_at_the_next_try(tmp_path):
+    """Đĩa đầy đúng lúc cất số: bộ nối kênh giao lại tin và cất lại số. Số phải xuống đĩa ở lần đó, nếu không thì sau khi
+    khởi động lại không ai gọi được người báo tin."""
+    vault = SqliteVault(tmp_path / "vault.sqlite3", contact_key=b"k" * 32)
+    db = vault._db
+    assert db is not None
+    db.execute("PRAGMA query_only = ON")  # mọi lệnh ghi báo lỗi, như khi đĩa đầy
+    with pytest.raises(sqlite3.OperationalError):
+        vault.store("0900000123")
+    db.execute("PRAGMA query_only = OFF")
+    ref = vault.store("0900000123")
+    vault.close()
+    again = SqliteVault(tmp_path / "vault.sqlite3", contact_key=b"k" * 32)
+    try:
+        assert again.reveal(ref) == "0900000123"
+    finally:
+        again.close()

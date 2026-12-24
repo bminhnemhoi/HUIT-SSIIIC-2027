@@ -24,15 +24,22 @@ from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
 from cuunan.nlp.normalize import normalize_for_match, strip_invisible
 
-# "(?<!tung )\bnhoi mau": hai phép kiểm này không ăn ký tự nào nên đổi chỗ được mà không đổi nghĩa
-_LOOKBEHIND_THEN_WORD = re.compile(r"^((?:\(\?<[!=][^()]*\))+)\\b")
+_AT_WORD_EDGE = re.compile(r"(?:\(\?<[!=][^()|]*\))*\\b")
+
+
+def _starts_at_word_edge(pattern: str) -> bool:
+    """Mẫu chỉ khớp được từ một ranh giới từ. Còn dấu "|" ngoài mọi ngoặc thì coi là không: nhánh sau có thể khác."""
+    outer = re.sub(r"\\.|\[[^\]]*\]", "", pattern)
+    while (inner := re.sub(r"\([^()]*\)", "", outer)) != outer:
+        outer = inner
+    return "|" not in outer and _AT_WORD_EDGE.match(pattern) is not None
 
 
 def _rx(*patterns: str) -> re.Pattern[str]:
-    """Ghép các mẫu thành một. Đưa ``\\b`` lên đầu mỗi mẫu để ``re`` tự gộp: kiểm đầu từ MỘT lần cho mọi nhánh thay vì mỗi
-    nhánh một lần ở từng ký tự. Mẫu cấp cứu có hơn 60 nhánh mà tin dài phải đọc xong trong 50 ms (AC-F06-03)."""
-    word_first = (_LOOKBEHIND_THEN_WORD.sub(r"\\b\1", p) for p in patterns)
-    return re.compile("|".join(f"(?:{p})" for p in word_first))
+    """Gộp các mẫu thành một. Mẫu nào cũng bắt đầu ở ranh giới từ thì hỏi ranh giới một lần cho cả nhóm: kết quả như cũ,
+    nhưng không thử hàng chục mẫu ở giữa mỗi từ."""
+    body = "|".join(rf"(?:{p})" for p in patterns)
+    return re.compile(rf"\b(?:{body})" if all(map(_starts_at_word_edge, patterns)) else body)
 
 
 # Chủ ngữ là NGƯỜI (dạng gấp). "con" theo sau là tên con vật thì là loại từ ("con chó"), không phải con cái.

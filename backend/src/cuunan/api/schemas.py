@@ -21,7 +21,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import ReportedLocation, Strict
 from cuunan.extraction.image_models import FlagConclusion
-from cuunan.nlp.normalize import strip_invisible
+from cuunan.nlp.normalize import strip_invisible, whole_data
 
 
 class ImageIn(BaseModel):
@@ -86,7 +86,7 @@ class MessageIn(BaseModel):
                 raise ValueError("Giờ nhận do hệ thống đặt")
             if data.get("channel", "web") != "web":
                 raise ValueError("Form người dân chỉ gửi được qua kênh web")
-        return data
+        return whole_data(data)  # nửa emoji: nhận tin và bỏ ký tự hỏng, không trả 422
 
     @model_validator(mode="after")
     def _has_content(self) -> MessageIn:
@@ -106,6 +106,8 @@ class CallIn(BaseModel):
 
     text: str = Field(min_length=3, max_length=2000)
     phone: str | None = Field(default=None, max_length=20)
+
+    _whole = model_validator(mode="before")(whole_data)
 
     @field_validator("text")
     @classmethod

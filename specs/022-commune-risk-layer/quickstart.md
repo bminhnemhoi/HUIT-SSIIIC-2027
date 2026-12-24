@@ -34,19 +34,33 @@ CUUNAN_MODE=OFFLINE uv run --no-sync cuunan-replay --provider none --json
 ```
 
 GĐ0: chạy hai lần, lần hai sau khi tạm đổi tên `data/reference/commune_risk_static.json`; U, mức và số bản ghi nhật ký
-phải giống hệt (AC-F22-05). GĐ1: chạy với `CUUNAN_COMMUNE_RISK_IN_TRIAGE=true` và không có biến đó, ghi số vào bảng R-12
-của `research.md`.
+phải giống hệt (AC-F22-05).
+
+GĐ1: ở gốc repo, chạy lệnh dưới (khoảng nửa phút) rồi ghi số vào bảng R-12 của `research.md`. Lệnh phát lại S1 khi tắt lớp,
+khi bật lớp và khi mọi xã ở mức cao nhất; thoát mã 1 nếu lớp phá SC-003, SC-004 hay SC-005. Nó chỉ chạy trên S1.
+
+```bash
+backend/.venv/Scripts/python.exe -X utf8 eval/commune_risk_effect.py
+```
 
 ## 4. Tính sẵn lớp (GĐ1)
 
-Ở gốc repo, sau khi F10 đã có `data/reference/rainfall_s1.json`:
+Ở gốc repo. Hiện chỉ có bảng mưa do đội dựng; lệnh ghi `data/reference/commune_risk_s1_tong_hop.json`:
 
 ```bash
-python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1.json --exposure data/reference/commune_exposure_s1.csv --out data/reference/commune_risk_s1.json
+python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1_tong_hop.json
+```
+
+Khi F10 đã có `data/reference/rainfall_s1.json` thì lệnh ghi `data/reference/commune_risk_s1.json`, tệp mà hệ thống tự nạp:
+
+```bash
+python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1.json
 python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11
 ```
 
-Công cụ chỉ dùng thư viện chuẩn và không gọi mạng; tên tham số chốt ở T013.
+Công cụ chỉ dùng thư viện chuẩn và không gọi mạng. Muốn bàn trực dùng lớp dựng (để xem cửa sổ chi tiết của lớp đã tính) thì đặt
+`CUUNAN_COMMUNE_RISK_FILE=data/reference/commune_risk_s1_tong_hop.json` trước khi chạy `cuunan-api`; không đặt thì bàn trực hiện
+lớp minh họa.
 
 ## 5. Mở bàn trực và kiểm tay
 

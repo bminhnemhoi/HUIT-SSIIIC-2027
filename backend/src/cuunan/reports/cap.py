@@ -161,7 +161,11 @@ def build_cap(
         assert i.location.lat is not None
         assert i.location.lon is not None  # cap_incidents chỉ giữ sự vụ có tọa độ
         area = ET.SubElement(info, q("area"))
-        desc = f"{i.triage.category.value} · {i.location.commune_name or 'chưa rõ xã'} · {i.people_count or '?'} người · mã {i.ticket_code}"
+        # Mã sự vụ chứ không phải mã phiếu: mã phiếu mở được cổng tra cứu và nút trả lời của người dân (F36 mục 7)
+        desc = (
+            f"{i.triage.category.value} · {i.location.commune_name or 'chưa rõ xã'} · "
+            f"{i.people_count or '?'} người · sự vụ {i.incident_id}"
+        )
         ET.SubElement(area, q("areaDesc")).text = desc
         lat, lon, radius = round(i.location.lat, 5), round(i.location.lon, 5), _radius_km(i)
         # CAP 1.2: polygon trước circle

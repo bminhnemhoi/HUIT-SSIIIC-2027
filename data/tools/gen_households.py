@@ -11,12 +11,16 @@ bản demo có ví dụ: cụ bà nằm liệt nhà một tầng, ông cụ số
 
 Script cũng sinh ``building_cells.json``: lớp số nhà TỔNG HỢP theo ô lưới vuông 200 m (F38 T001, research R-05) cho tầng
 "vùng im lặng". Mỗi vùng ngập có vài cụm dân cư dựng theo hạt giống; mật độ giảm dần ra ruộng; ô có hộ trong sổ không ít
-nhà hơn số hộ đó. Lưới phải trùng ``backend/src/cuunan/geo/grid.py`` (kiểm thử đối chiếu). Số nhà là ``[Mục tiêu]`` cho dữ
+nhà hơn số hộ đó, và ô không có đất thì bỏ. Lưới phải trùng ``backend/src/cuunan/geo/grid.py`` (kiểm thử đối chiếu). Số nhà là ``[Mục tiêu]`` cho dữ
 liệu mẫu, không phải số đo; nhãn nguồn ``tong_hop``.
 
 ``initial_status`` là trạng thái ban đầu tại mốc gốc của kịch bản. Một số hộ "ở lại, an toàn" báo lúc 0,5 đến 5 giờ trước
 mốc gốc, nên hạn 6 giờ của họ rơi vào những giờ đầu của buổi phát lại và hộ chuyển sang "mất liên lạc" (AC-F12-19).
 Tỉ lệ cờ theo F38 research R-07, đều là ``[Mục tiêu]`` cho dữ liệu mẫu, không phải số đo.
+
+Vùng ngập minh họa của phường Hòa Hiệp lấn ra khỏi bờ, nên điểm sinh ngẫu nhiên có thể rơi xuống biển. Điểm nằm ngoài mọi
+xã của ``data/reference/communes.geojson`` được dời tới chỗ gần nhất trên đất của đúng xã (``onto_land``); mọi trường khác
+của hộ giữ nguyên, kể cả việc hộ ở trong hay ngoài vùng ngập.
 """
 
 from __future__ import annotations
@@ -31,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCENARIO = ROOT / "data" / "scenarios" / "S1-dong-dak-lak-2025-11"
 FLOOD = ROOT / "data" / "reference" / "flood_zones.geojson"
+COMMUNES = ROOT / "data" / "reference" / "communes.geojson"
 SEED = 20251119
 HOUSEHOLDS_IN_ZONE = {"S1-FZ-01": 20}  # xã Hòa Thịnh có nhiều hộ nhất vì là xã của tin mẫu; vùng khác: 8 hộ
 DEFAULT_IN_ZONE = 8
@@ -44,6 +49,10 @@ CELL_MARGIN = 2  # số vòng ô quanh hộp bao của vùng ngập: lớp ngậ
 VILLAGES_PER_ZONE = (3, 5)
 VILLAGE_PEAK = (35, 60)  # số nhà ở ô trung tâm cụm dân cư
 VILLAGE_RADIUS_M = (350.0, 650.0)
+LAND_STEP = 0.001  # độ, khoảng 110 m: bước dò điểm trên đất cho hộ rơi xuống biển
+SHORE_MARGIN = 0.0015  # độ, khoảng 160 m: điểm được chọn cách bờ và cách ranh xã ít nhất ngần này
+
+Polygon = list[list[list[float]]]  # vành ngoài rồi các lỗ, tọa độ [kinh độ, vĩ độ]
 
 
 def point_in_ring(lon: float, lat: float, ring: list[list[float]]) -> bool:
@@ -62,6 +71,52 @@ def in_any_zone(lon: float, lat: float, rings: list[list[list[float]]]) -> bool:
     return any(point_in_ring(lon, lat, r) for r in rings)
 
 
+def load_communes() -> dict[str, list[Polygon]]:
+    """Mã xã → các đa giác của xã."""
+    out: dict[str, list[Polygon]] = {}
+    for f in json.loads(COMMUNES.read_text(encoding="utf-8"))["features"]:
+        geom = f["geometry"]
+        polygons = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+        out[f["properties"]["commune_code"]] = polygons
+    return out
+
+
+def on_land(lon: float, lat: float, polygons: list[Polygon]) -> bool:
+    return any(
+        point_in_ring(lon, lat, p[0]) and not any(point_in_ring(lon, lat, hole) for hole in p[1:])
+        for p in polygons
+    )
+
+
+def onto_land(
+    lon: float,
+    lat: float,
+    commune: list[Polygon],
+    rings: list[list[list[float]]],
+    taken: set[tuple[float, float]],
+) -> tuple[float, float]:
+    """Điểm gần nhất trên đất của xã, cùng phía với điểm cũ so với vùng ngập và chưa hộ nào dùng. Không gieo ngẫu nhiên."""
+    in_flood = in_any_zone(lon, lat, rings)
+    ring_points = [p for polygon in commune for p in polygon[0]]
+    lon0, lat0 = min(p[0] for p in ring_points), min(p[1] for p in ring_points)
+    n_lon = math.ceil((max(p[0] for p in ring_points) - lon0) / LAND_STEP)
+    n_lat = math.ceil((max(p[1] for p in ring_points) - lat0) / LAND_STEP)
+    lattice = [
+        (round(lon0 + i * LAND_STEP, 5), round(lat0 + j * LAND_STEP, 5))
+        for i in range(n_lon + 1)
+        for j in range(n_lat + 1)
+    ]
+    shrink = math.cos(math.radians(lat))
+    lattice.sort(key=lambda p: (((p[0] - lon) * shrink) ** 2 + (p[1] - lat) ** 2, p))
+    m = SHORE_MARGIN
+    for x, y in lattice:
+        if (x, y) in taken or in_any_zone(x, y, rings) != in_flood:
+            continue
+        if all(on_land(x + dx, y + dy, commune) for dx, dy in ((0, 0), (m, 0), (-m, 0), (0, m), (0, -m))):
+            return x, y
+    raise ValueError(f"xã không có chỗ trên đất cho điểm {lat}, {lon}")
+
+
 def contact_key(n: int) -> str:
     """Khóa liên lạc đã băm của số giả 0900000xxx; số giả không ghi ra tệp."""
     return "ref-" + hashlib.sha256(f"0900000{n % 1000:03d}".encode()).hexdigest()[:16]
@@ -74,6 +129,8 @@ def main() -> None:
     ward_code = {c["admin_new"]: c["ward_code"] for c in scenario["communes"]}
     zones = json.loads(FLOOD.read_text(encoding="utf-8"))["features"]
     rings = [z["geometry"]["coordinates"][0] for z in zones]
+    communes = load_communes()
+    land = [p for polygons in communes.values() for p in polygons]
 
     households: list[dict] = []
     statuses: list[dict] = []
@@ -176,6 +233,13 @@ def main() -> None:
             lon, lat = random_point_near_outside(zone)
             add(zone, lon, lat, False)
 
+    # Dời sau khi mọi hộ đã sinh xong nên chuỗi số ngẫu nhiên, và cả các hộ khác, không đổi.
+    taken: set[tuple[float, float]] = set()
+    for hh in households:
+        if not on_land(hh["lon"], hh["lat"], land):
+            hh["lon"], hh["lat"] = onto_land(hh["lon"], hh["lat"], communes[hh["commune_code"]], rings, taken)
+            taken.add((hh["lon"], hh["lat"]))
+
     # Trạng thái ban đầu tại mốc gốc: bốn hộ dựng sẵn giữ "chưa rõ"; hộ khác chia theo tỉ lệ.
     for i, hh in enumerate(households):
         if i < len(demo):
@@ -213,10 +277,12 @@ def main() -> None:
     out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     json.loads(out.read_text(encoding="utf-8"))  # đọc lại được
     print(f"{out.relative_to(ROOT)}: {len(households)} hộ, {len(statuses)} trạng thái ban đầu")
-    write_building_cells(scenario, zones, households)
+    write_building_cells(scenario, zones, households, land)
 
 
-def write_building_cells(scenario: dict, zones: list[dict], households: list[dict]) -> None:
+def write_building_cells(
+    scenario: dict, zones: list[dict], households: list[dict], land: list[Polygon]
+) -> None:
     """Lớp số nhà theo ô (F38 T001): hạt giống riêng, để sổ hộ ở trên không đổi khi lớp này đổi."""
     rng = random.Random(SEED + 1)
     counts: dict[tuple[int, int], int] = {}
@@ -246,6 +312,8 @@ def write_building_cells(scenario: dict, zones: list[dict], households: list[dic
                 )
                 if n > 0:
                     counts[(i, j)] = max(counts.get((i, j), 0), n)
+    # Bỏ ô có tâm ngoài biển sau khi gieo xong, nên số nhà của các ô còn lại không đổi.
+    counts = {c: n for c, n in counts.items() if on_land((c[1] + 0.5) * DLON, (c[0] + 0.5) * DLAT, land)}
     for h in households:  # ô có hộ trong sổ có ít nhất ngần ấy nhà
         if h.get("lat") is not None and h.get("lon") is not None:
             cell = (math.floor(h["lat"] / DLAT), math.floor(h["lon"] / DLON))

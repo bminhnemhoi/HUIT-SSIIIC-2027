@@ -6,10 +6,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import Path
 
-from cuunan.replay.scenario import Scenario
+from cuunan.replay.scenario import Scenario, list_scenarios
 
 HELD_OUT = "giu_rieng"
 _ROW = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([0-9a-fA-F]{64})\s*\|")
@@ -29,6 +30,27 @@ def frozen_files(register: Path) -> dict[str, str]:
         return {}
     rows = (_ROW.match(line.strip()) for line in register.read_text(encoding="utf-8").splitlines())
     return {m.group(1): m.group(2).lower() for m in rows if m}
+
+
+def is_held_out(data_dir: Path, scenario_id: str) -> bool:
+    """Tập giữ riêng theo ``dataset_role`` hoặc có tên trong sổ, như ``require_frozen``. Không đọc tin hay nhãn.
+
+    ``scenario.json`` không đọc được thì coi là không phải: ``load_scenario`` vẫn từ chối kịch bản hỏng đó."""
+    try:
+        meta = json.loads(
+            (data_dir / "scenarios" / scenario_id / "scenario.json").read_text(encoding="utf-8")
+        )
+    except (OSError, ValueError):
+        meta = None
+    if isinstance(meta, dict) and meta.get("dataset_role") == HELD_OUT:
+        return True
+    prefix = f"data/scenarios/{scenario_id}/"
+    return any(name.startswith(prefix) for name in frozen_files(register_path(data_dir)))
+
+
+def playable_scenarios(data_dir: Path) -> list[str]:
+    """Kịch bản phát được ở màn Diễn tập: mọi kịch bản trừ tập giữ riêng, để dành cho một lần đo."""
+    return [name for name in list_scenarios(data_dir) if not is_held_out(data_dir, name)]
 
 
 def _sha256_lf(path: Path) -> str:
