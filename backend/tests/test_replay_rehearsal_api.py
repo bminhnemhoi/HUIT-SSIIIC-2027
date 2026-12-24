@@ -94,7 +94,7 @@ def test_the_drill_list_has_no_held_out_set_of_the_repo():
     from cuunan.replay.frozen import playable_scenarios
 
     names = playable_scenarios(get_settings().data_dir)
-    assert [n[:3] for n in names] == ["S1-", "S3-"]
+    assert [n[:3] for n in names] == ["S1-", "S3-", "S5-"]  # S2 và S4 để dành cho một lần đo
 
 
 def test_pause_resume_through_the_api(client, running):  # noqa: F811
