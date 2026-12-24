@@ -391,6 +391,7 @@ mục phiên âm trong bộ đệm của sự vụ đã đóng 30 ngày ở phi�
 | `PiiVault.so_that` | cá nhân | liên lạc lại người báo tin; gộp trùng theo số đã băm | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho dữ liệu cá nhân (PiiVault; bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, đội được giao (tra số có ghi nhật ký) | không |
 | `PlanDecision.approve` | không phải cá nhân |  |  |  |  |  |  |
 | `PlanDecision.note` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `PlanDecision.seen_version` | không phải cá nhân |  |  |  |  |  |  |
 | `PlanDecision.swaps` | không phải cá nhân |  |  |  |  |  |  |
 | `PlanExplanation.cited_ids` | không phải cá nhân |  |  |  |  |  |  |
 | `PlanExplanation.model_version` | không phải cá nhân |  |  |  |  |  |  |

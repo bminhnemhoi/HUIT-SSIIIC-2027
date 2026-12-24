@@ -111,7 +111,6 @@ from cuunan.service.center import (
     desk_only,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
-from cuunan.service.views import plan_view
 from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
@@ -1118,7 +1117,7 @@ def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.pro
 def plans(center: CenterDep, viewer: OptionalActorDep) -> list[dict[str, Any]]:
     with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
         # F26 T022, T010: chỉ phương án mà mọi sự vụ thuộc phạm vi người xem
-        return [plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
+        return [center.plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")

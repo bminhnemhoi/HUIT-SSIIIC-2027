@@ -244,6 +244,7 @@ from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
 from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
+from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
 from cuunan.service.views import incident_view, plan_view
@@ -325,6 +326,8 @@ class PlanDecision(BaseModel):
     # F14 T020 (AC-F14-03): incident_id → team_id, người chỉ huy đổi đội của lệnh trước khi duyệt. Chỉ cho lệnh được
     # duyệt; đội phải có thật, sẵn sàng, không bị giữ ở phương án khác còn chờ duyệt (contracts/dispatch-api.md).
     swaps: dict[str, str] = Field(default_factory=dict)
+    # Giá trị ``version`` của phương án mà người chỉ huy đang xem; khác bản đang có thì không duyệt (409). Trống: không kiểm.
+    seen_version: str | None = Field(default=None, max_length=64)
 
 
 # F11 T035: thứ tự mức khi vòng định kỳ chấm lại; chỉ nhận mức đứng sau mức hiện có.
@@ -5000,7 +5003,7 @@ class CommandCenter:
                 self._propose_requester.pop(thread, None)
                 self._propose_flood.pop(thread, None)
                 self._propose_matrix.pop(thread, None)
-            view = plan_view(self.store.plans[out["plan_id"]])
+            view = self.plan_view(self.store.plans[out["plan_id"]])
         return self._explain_by_model(view["plan_id"]) or view
 
     def _explain_template(
@@ -5083,11 +5086,11 @@ class CommandCenter:
                 at=now,
             )
             if reason is not None:
-                return plan_view(plan)
+                return self.plan_view(plan)
             plan = plan.model_copy(update={"explanation": explanation})
             self.store.plans[plan_id] = plan
-            self.store.emit("plan.proposed", now, plan_view(plan))
-            return plan_view(plan)
+            self.store.emit("plan.proposed", now, self.plan_view(plan))
+            return self.plan_view(plan)
 
     def _configured_router(self) -> Router | None:
         """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
@@ -5298,7 +5301,7 @@ class CommandCenter:
             at=now,
             inputs_hash=plan_inputs_hash(plan),
         )
-        self.store.emit("plan.proposed", now, plan_view(plan))
+        self.store.emit("plan.proposed", now, self.plan_view(plan))
         for a in plan.assignments:
             self._emit(self.incident(a.incident_id))
         for iid, team_id in reserved.items():
@@ -5515,9 +5518,11 @@ class CommandCenter:
             self.check_plan_scope("plan.decide", actor, plan)  # F26 T022, T010
             if plan_id in self._broken_plans and decision.approve:
                 raise ValueError(PLAN_BROKEN_VI)
+            if decision.approve and decision.seen_version not in {None, self._plan_version(plan)}:
+                raise ValueError(PLAN_CHANGED_VI)
             self._check_swaps(plan, decision)
             resume = {
-                **decision.model_dump(),
+                **decision.model_dump(exclude={"seen_version"}),
                 "actor_id": actor.actor_id,
                 "role": actor.role.value if actor.role else None,
             }
@@ -5537,7 +5542,14 @@ class CommandCenter:
         if not self._cards_have_a_sender:
             self.deliver_cards()
         with self.store.lock:
-            return plan_view(self.store.plans[plan_id])
+            return self.plan_view(self.store.plans[plan_id])
+
+    def _plan_version(self, plan: DispatchPlan) -> str:
+        return plan_version(plan, self.store.incidents)
+
+    def plan_view(self, plan: DispatchPlan) -> dict[str, Any]:
+        """Phương án cho màn hình, kèm ``version`` để bản duyệt nói đúng bản đã xem. Gọi trong khóa kho."""
+        return {**plan_view(plan), "version": self._plan_version(plan)}
 
     def _decided_at(self, plan_id: str) -> datetime | None:
         """Thời điểm phương án được quyết, theo nhật ký."""
@@ -5709,7 +5721,7 @@ class CommandCenter:
             self.store.cards[card.card_id] = card
             self.store.active_card_ids[card.incident_id] = card.card_id
             self._emit_card(card, approved_at)
-        self.store.emit("plan.decided", self.now(), plan_view(self.store.plans[plan_id]))
+        self.store.emit("plan.decided", self.now(), self.plan_view(self.store.plans[plan_id]))
 
     # ------------------------------------------------------------------ đội hiện trường
     def team_update(
