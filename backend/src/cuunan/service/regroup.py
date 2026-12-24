@@ -7,6 +7,7 @@ Gọi dưới khóa kho, từ ``CommandCenter.merge_incidents`` và ``CommandCen
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from cuunan.domain.enums import EvidenceType, Hazard, Priority, Vulnerable
@@ -79,6 +80,7 @@ def give_back(c: CommandCenter, origin: Incident, new: Incident, report_id: str)
     """Tách tin cuối của một sự vụ từng gộp tay vào ``origin``: điều đã biết về nhà đó, mã phiếu cũ và mức P1 của nó theo
     sang ``new``. Tin khác của nó còn ở ``origin`` thì chưa dời gì. Gọi trước khi ``new`` được xếp mức."""
     left = set(origin.report_ids)
+    safe: list[datetime] = []
     for was in list(c.store.incidents.values()):
         if (
             was.merged_into is None
@@ -93,9 +95,7 @@ def give_back(c: CommandCenter, origin: Incident, new: Incident, report_id: str)
         new.evidence = [*new.evidence, *(e for e in _spoken(was) if e.evidence_id in said)]
         origin.evidence = [e for e in origin.evidence if e.evidence_id not in said]
         if (safe_at := c._citizen_safe_at.get(src)) is not None:
-            c._citizen_safe_at.setdefault(dst, safe_at)
-            if c._citizen_safe_at.get(origin.incident_id) == safe_at:
-                del c._citizen_safe_at[origin.incident_id]
+            safe.append(safe_at)
         if (seen := c.store.last_seen.get(src)) is not None:
             c.store.last_seen[dst] = replace(seen, incident_id=dst)
             if c.store.last_seen.get(origin.incident_id) == replace(seen, incident_id=origin.incident_id):
@@ -106,30 +106,33 @@ def give_back(c: CommandCenter, origin: Incident, new: Incident, report_id: str)
             _widen(new, was)
             if was.triage is not None and was.triage.category == Priority.P1:
                 new.triage = was.triage.model_copy(update={"incident_id": dst})  # chỉ người hạ được P1 (I3)
-    _give_back_safe(c, origin, new)
+    _give_back_safe(c, origin, new, safe)
     origin.independent_sources = count_sources(origin)
     new.independent_sources = count_sources(new)
 
 
-def _give_back_safe(c: CommandCenter, origin: Incident, new: Incident) -> None:
-    """Lời báo an toàn gửi bằng mã phiếu nay thuộc ``new`` là của nhà đó, dù lúc gửi tin còn nằm ở ``origin``."""
+def _give_back_safe(c: CommandCenter, origin: Incident, new: Incident, before: list[datetime]) -> None:
+    """Lời báo an toàn gửi bằng mã phiếu nay thuộc ``new`` là của nhà đó, dù lúc gửi tin còn nằm ở ``origin``.
+    ``before``: cờ mà nhà đó đã có trước khi bị gộp. ``origin`` hết cờ (đã báo lại "còn nguy hiểm") thì không dựng lại."""
     codes = [code for code, iid in c.store.tickets.items() if _holder(c, c.incident(iid)) is new]
-    theirs = [e for e in origin.evidence if e.detail.endswith(tuple(f"mã phiếu {code})" for code in codes))]
-    origin.evidence = [e for e in origin.evidence if e not in theirs]
-    new.evidence = [*new.evidence, *theirs]
+    moved_ev = [e for e in origin.evidence if e.detail.endswith(tuple(f"mã phiếu {code})" for code in codes))]
+    origin.evidence = [e for e in origin.evidence if e not in moved_ev]
+    new.evidence = [*new.evidence, *moved_ev]
     flagged = c._citizen_safe_at.get(origin.incident_id)
-    said = [
-        e
-        for e in c.ledger.for_incident(origin.incident_id)
-        if e.action == "CITIZEN:REPLY" and e.payload.get("kind") == "an_toan" and flagged and e.at >= flagged
-    ]
-    moved = [e.at for e in said if e.actor_id in {f"dan:{code}" for code in codes}]
-    if not moved:
+    if flagged is None:
         return
-    c._citizen_safe_at.setdefault(new.incident_id, moved[0])
-    if moved[0] == flagged:  # cờ của ``origin`` do chính người vừa tách ra đặt
+    said = [
+        (e.at, e.actor_id.removeprefix("dan:") in codes)
+        for e in c.ledger.for_incident(origin.incident_id)
+        if e.action == "CITIZEN:REPLY" and e.payload.get("kind") == "an_toan" and e.at >= flagged
+    ]
+    theirs = sorted([*before, *(at for at, moved in said if moved)])
+    if not theirs:
+        return
+    c._citizen_safe_at.setdefault(new.incident_id, theirs[0])
+    if flagged in theirs:  # cờ của ``origin`` do chính nhà vừa tách ra đặt: chỉ còn lời báo của các tin ở lại
         del c._citizen_safe_at[origin.incident_id]
-        if stay := [e.at for e in said if e.at not in moved]:
+        if stay := [at for at, moved in said if not moved]:
             c._citizen_safe_at[origin.incident_id] = stay[0]
 
 
