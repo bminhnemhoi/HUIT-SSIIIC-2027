@@ -26,6 +26,7 @@ import { CLOSED_STATES } from "@/lib/vocab";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
 import { DEM_SCHEME, sharpDem, withSharpDem } from "./sharp-dem";
+import { steady } from "./steady-source";
 import { skipIdlePairs } from "./terrain-pairs";
 import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark, type SightPhoto } from "./landmarks";
 import { cloudPatched } from "./cloud-patch";
@@ -200,16 +201,17 @@ export function NationView() {
         const protocol = new pm.Protocol();
         ml.addProtocol("pmtiles", protocol.tile);
         const lite = drawsOnCpu();
-        const [water, roads, surface] = ["water", "roads", "be-mat"].map((f) => shareTiles(new pm.PMTiles(`${base}${VN_DATA}/${f}.pmtiles`)));
+        const open = (f: string) => new pm.PMTiles(steady(new pm.FetchSource(`${base}${VN_DATA}/${f}.pmtiles`)));
+        const [water, roads, surface] = ["water", "roads", "be-mat"].map((f) => shareTiles(open(f)));
         protocol.add(water);
         protocol.add(roads);
-        const seaTiles = createSeaTiles(new pm.PMTiles(`${base}${VN_DATA}/bien.pmtiles`), water, roads);
+        const seaTiles = createSeaTiles(open("bien"), water, roads);
         const sea = seaProtocol(seaTiles);
         dropSea = sea.dispose;
         ml.addProtocol(SEA_PROTOCOL, sea.load);
         const waves = lite ? null : createSeaLayer(ml, seaTiles, still);
-        const terrain = new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`);
-        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach-3.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
+        const terrain = open("terrain");
+        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, open("vach-3"), open("vien")));
         const style = withSea(nationStyle(list.communes, provincesOf(list.communes), base, sightList));
         const m = new ml.Map({
           container: box.current,
@@ -230,8 +232,8 @@ export function NationView() {
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "© OpenStreetMap" }), "bottom-left");
         const layer = createNationLayer(
           ml,
-          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain, roads, water, surface, coast: seaTiles.raw },
-          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, new pm.PMTiles(`${base}${VN_DATA}/anh-va-gan-2.pmtiles`)), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
+          { houses: open("houses"), terrain, roads, water, surface, coast: seaTiles.raw },
+          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, open("anh-va-gan-2")), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer, waves }, E2E_HOOKS);

@@ -5,10 +5,11 @@ const PATCH_Z = 16;
 
 /**
  * Lớp nhìn gần đọc thẳng ô ảnh vệ tinh, nên lớp vá trên bản đồ không che được mây ở đó. Ô nào có mây thì đổi địa
- * chỉ sang ô Sentinel-2 đã vá (data/tools/vn3d/va_may.py). Chưa tải được danh sách ô thì mọi thứ như cũ.
+ * chỉ sang ô Sentinel-2 đã vá (data/tools/vn3d/va_may.py); bộ vá bắt đầu từ mức 16, mức rộng hơn giữ ảnh gốc. Chưa tải được danh sách ô thì mọi thứ như cũ.
  */
 export function patchedUrl(url: TileUrl, own: () => ReadonlySet<string>): TileUrl {
   return (z, x, y) => {
+    if (z < PATCH_Z) return url(z, x, y);
     const k = 2 ** (z - PATCH_Z);
     return own().has(`${Math.floor(x / k)}/${Math.floor(y / k)}`) ? `/vn3d/anh-va/${z}/${x}/${y}` : url(z, x, y);
   };

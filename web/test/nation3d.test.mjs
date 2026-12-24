@@ -14,7 +14,8 @@ import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "..
 import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
 import { parseRocks, rockSpots } from "../src/components/nation3d/rocks.ts";
 import { enlarge, withSharpDem } from "../src/components/nation3d/sharp-dem.ts";
-import { landOf, seaOf, toneOf } from "../src/components/nation3d/tone-map.ts";
+import { createToneMap, landOf, seaOf, toneOf } from "../src/components/nation3d/tone-map.ts";
+import { steady } from "../src/components/nation3d/steady-source.ts";
 import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
 import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
 import { sheetPlace, standOn } from "../src/components/nation3d/ground-map.ts";
@@ -52,6 +53,8 @@ test("ô ảnh có mây đổi sang ô đã vá ở mọi mức, ô khác giữ 
   assert.equal(at(18, 403, 801), "/vn3d/anh-va/18/403/801");
   assert.equal(at(18, 404, 801), "esri/18/404/801");
   assert.equal(at(16, 101, 200), "esri/16/101/200");
+  // Bộ vá chỉ có từ mức 16: tấm màu xin mức 14, đổi địa chỉ thì nhận về ô rỗng và vách đá biến mất.
+  assert.equal(at(14, 25, 50), "esri/14/25/50");
 });
 
 test("mái: đỏ tươi thành đỏ gạch, ngói và tôn xanh giữ nguyên, sắc gần nhau ra màu gần nhau", () => {
@@ -511,4 +514,35 @@ test("ô thiếu số liệu mặt đất: phần lớn là biển thì tính l�
   const [sea, forest] = [[25, 90, 80], [62, 86, 56]];
   assert.deepEqual([...seaOf(tile(0.9, sea, forest)).subarray(0, 4)], [0, 0, 0, 255]);
   assert.equal(seaOf(tile(0.2, sea, forest)), null);
+});
+
+test("tấm màu: không tải được ảnh vệ tinh thì sườn núi vẫn hiện bằng màu rừng, tải lại không làm nó tắt", async (t) => {
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const asked = t.mock.method(globalThis, "fetch", () => Promise.reject(new Error("mất mạng")));
+  const tone = createToneMap(() => "http://anh.test/o", { getZxy: async () => undefined }, async () => new Uint8ClampedArray(256 * 256 * 4), () => {});
+  const c = { x: 13011.5 / 2 ** 14, y: 7250.5 / 2 ** 14 };
+  const shown = () => tone.uniforms.uToneOn.value.image.data[((7250 % 16) * 16 + (13011 % 16)) * 4];
+  const run = async (n) => { for (let i = 0; i < n; i++) { now += 100; tone.update({ copyTextureToTexture() {} }, c); await new Promise((r) => setImmediate(r)); } };
+  await run(150);
+  assert.equal(shown(), 255);
+  const before = asked.mock.callCount();
+  now += 16000;
+  for (let i = 0; i < 10; i++) { await run(1); assert.equal(shown(), 255); }
+  assert.ok(asked.mock.callCount() > before, "có xin lại ảnh");
+  tone.dispose();
+});
+
+test("nguồn dữ liệu: rớt một lần thì đọc lại, đã hủy thì thôi, hỏng hẳn thì báo lỗi", async () => {
+  const source = (bad) => { const s = { n: 0, getKey: () => "tep", getBytes: async () => { if (s.n++ < bad) throw new Error("rớt"); return { data: new ArrayBuffer(4) }; } }; return s; };
+  const once = source(1);
+  assert.equal((await steady(once, 0).getBytes(0, 4)).data.byteLength, 4);
+  assert.equal(once.n, 2);
+  assert.equal(steady(once, 0).getKey(), "tep");
+  const dead = source(99);
+  await assert.rejects(steady(dead, 0).getBytes(0, 4), /rớt/);
+  assert.equal(dead.n, 3);
+  const dropped = source(99);
+  await assert.rejects(steady(dropped, 0).getBytes(0, 4, AbortSignal.abort()));
+  assert.equal(dropped.n, 1);
 });

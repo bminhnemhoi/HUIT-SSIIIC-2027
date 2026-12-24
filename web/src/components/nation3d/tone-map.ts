@@ -128,16 +128,17 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
   onTex.magFilter = onTex.minFilter = LinearFilter;
   onTex.needsUpdate = true;
   let ticked = 0;
-  /** Mở dần các ô đã có màu; ô vừa đổi chủ tắt ngay. Trả về true khi còn ô đang mở. */
+  /** Mở dần các ô đã có màu; ô không tải được ảnh cũng mở, shader tự dùng màu rừng. Ô vừa đổi chủ tắt ngay. Trả về true khi còn ô đang mở. */
   const fade = (now: number) => {
     const step = Math.max(Math.round((Math.min(now - ticked, 100) / FADE_MS) * 255), 1);
     ticked = now;
     let [busy, touched] = [false, false];
     slots.forEach((s, i) => {
-      const want = s.state === "ready" && !waiting.length ? 255 : s.state === "ready" ? on[i * 4] : 0;
+      const known = s.state === "ready" || s.state === "failed";
+      const want = !known ? 0 : waiting.length ? on[i * 4] : 255;
       const next = want < on[i * 4] ? want : Math.min(on[i * 4] + step, want);
       if (next !== on[i * 4]) [on[i * 4], touched] = [next, true];
-      if (s.state === "ready" && next < 255) busy = true;
+      if (known && next < 255) busy = true;
     });
     if (touched) onTex.needsUpdate = true;
     return busy;
@@ -152,7 +153,8 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
   const put = (x: number, y: number, data: Uint8Array | null, to: number) => void waiting.push({ data: data ?? new Uint8Array(TEXEL * TEXEL * 4), to, at: new Vector2((x % SPAN) * TEXEL, (y % SPAN) * TEXEL) });
   const load = async (s: Slot, x: number, y: number) => {
     const key = `${x}/${y}`;
-    Object.assign(s, { key, state: "loading" });
+    // Tải lại ảnh cho chính ô này thì giữ nguyên hình đang hiện.
+    Object.assign(s, s.key === key ? { retryAt: Infinity } : { key, state: "loading" });
     loading++;
     try {
       const [photo, surf, lime] = await Promise.all([
