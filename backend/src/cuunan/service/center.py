@@ -6458,9 +6458,10 @@ class CommandCenter:
         assert role is not None  # require_image_role đã kiểm
         with self.store.lock:
             try:
-                self.images.flag(flag_id)
+                incident_id = self.images.flag(flag_id).incident_id
             except KeyError:
                 raise NotFoundError(flag_id) from None
+            self.check_scope("incident.review", actor, incident_id)  # F26 T022, T010
             flag = self.images.review_flag(
                 flag_id,
                 conclusion,

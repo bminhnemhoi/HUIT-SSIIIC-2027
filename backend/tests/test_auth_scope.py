@@ -19,8 +19,10 @@ from cuunan.auth.scope import UserScope
 from cuunan.config import Settings
 from cuunan.domain.enums import Channel, LocationResolution, Role
 from cuunan.domain.models import Incident, Location
+from cuunan.service.images import ImageUpload
 from tests.asgi_stream import read_stream
 from tests.conftest import T0
+from tests.intake_helpers import wait_for_images
 from tests.test_auth_login import (
     PASSWORD,
     ledger_actions,
@@ -29,6 +31,7 @@ from tests.test_auth_login import (
     make_account,
     write_accounts,
 )
+from tests.test_image_intake import jpeg_b64
 
 HOA_THINH = "22276"
 SON_THANH = "22250"
@@ -191,6 +194,20 @@ def test_merging_away_another_communes_incident_is_refused(scoped):
     assert center.incident(ids["son_thanh"]).model_dump() == before
     denial = ledger_actions(client)[-1]
     assert (denial.action, denial.incident_id) == ("AUTH:TU_CHOI", ids["son_thanh"])
+
+
+def test_reviewing_an_image_flag_of_another_commune_is_refused(scoped):
+    """Kết luận của người đóng cờ vĩnh viễn: người xã khác không thấy ảnh thì không được kết luận thay (FR-012)."""
+    client, _ = scoped
+    center = client.app.state.center  # pyright: ignore
+    sent = center.ingest(MSG_SON_THANH, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64(3))])
+    wait_for_images(client)
+    [flag] = center.images.flags(incident_id=sent.incident_id)
+    login(client, "truc-hoa-thinh")
+    r = client.post(f"/api/image-flags/{flag.flag_id}/review", json={"conclusion": "anh_cu_hoac_noi_khac"})
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == OUT_OF_SCOPE
+    assert center.images.flag(flag.flag_id).status == "mo"
 
 
 def test_callback_queue_shows_only_own_communes(scoped):
