@@ -530,7 +530,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 | AC-F13-17 | Một phần | `backend/src/cuunan/service/center.py:618-622` tự đẩy P1 thiếu đội sang `ESCALATED` (bản sửa thuộc F01). Chạy 15/12/2026 trên f730713 (PR #109, chưa gộp): `test_human_review.py::test_p1_without_team_stays_actionable_by_human` xanh, nhưng chưa chứng minh được đã đỏ trước bản sửa của F01 | T023 |
 | AC-F13-18 | Chưa | — | T024, T026, T027, T030 |
 | AC-F13-19 | Chưa | — | T025, T026, T028, T030 |
-| AC-F13-20 | Chưa | — | T025, T026, T029, T031 |
+| AC-F13-20 | Một phần | Phía máy chủ đã xong: `backend/tests/test_human_review.py::test_base_accuracy_absent_reports_unmeasured`, `backend/tests/test_base_accuracy.py`. Tệp số đo chưa có vì chưa chạy lần đo trên tập giữ riêng; màn hình chưa có ba bậc màu và câu phải kèm | T029, T031 |
 | AC-F13-21 | Chưa | — | T032, T034, T036, T037, T039 |
 | AC-F13-22 | Chưa | — | T032, T036, T039 |
 | AC-F13-23 | Chưa | — | T033, T035, T037, T038 |

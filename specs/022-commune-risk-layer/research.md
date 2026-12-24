@@ -69,6 +69,20 @@ nghĩa của danh mục mà không cần thiết.
 Google Flood Forecasting chỉ dùng nếu Vai A quyết đăng ký danh sách chờ (câu hỏi mở). Sản phẩm ngập từ ảnh vệ tinh
 (GFM, EMSR848) có sau khoảng 8 giờ, chỉ dùng để đối chứng sau sự kiện, không làm đầu vào p (đề án mục 5.6).
 
+**Chốt khi làm T013** (24/12/2026, Claude, Minh chưa rà), ở `data/tools/build_commune_risk.py`:
+
+- Khung 6 giờ nào giao với khoảng hiệu lực đều được tính, kể cả giao một phần. Còn đoạn nào của khoảng hiệu lực không có
+  số mưa thì cả xã là "chưa có dữ liệu": lấy các khung còn lại sẽ ra một mức thấp mà không ai biết là thiếu số.
+- Tập dự báo ghi ở khóa `mm_members` của từng khung (một số cho mỗi thành viên). Mỗi thành viên lấy khung lớn nhất của
+  chính nó rồi mới so với T_cao.
+- `data_time` của lớp là lúc bắt đầu khoảng hiệu lực. Phiên bản mang ngày lưu bảng mưa và tám ký tự băm nội dung, nên đổi số
+  thì phiên bản tự đổi.
+- Giấy phép nguồn mưa thật còn chờ (T029 của F10). Trong lúc chờ có bảng mưa do đội dựng,
+  `data/reference/rainfall_s1_tong_hop.json`, và lớp tính từ bảng đó, `commune_risk_s1_tong_hop.json`. Lớp dựng mang tên riêng
+  nên hệ thống không tự nạp; muốn xem thì đặt `CUUNAN_COMMUNE_RISK_FILE`. Công cụ từ chối ghi mưa dựng vào
+  `commune_risk_s1.json`, tên mà hệ thống tự nạp lúc khởi động: số dựng không được hiện lên bàn trực như lớp đã tính khi chưa có
+  người quyết.
+
 **Lý do**: F10 đã có việc lưu sẵn mưa theo xã; dùng lại tránh hai công cụ lấy cùng dữ liệu. Ghi rõ kiểu p để không trình
 bày một đường dốc tự đặt như xác suất thống kê.
 
@@ -175,10 +189,25 @@ giữa các tâm xã.
 
 ## R-12 Đo trước và sau trên S1
 
-**Quyết định**: Vai C chạy bộ phát lại S1 OFFLINE hai lần (lớp đã tính bật và tắt, cùng commit) và ghi bảng dưới. Không
-chạy khi máy thiếu bộ nhớ; ghi "chưa đo" thay vì đoán.
+**Quyết định**: phát lại S1 ở OFFLINE, chỉ quy tắc, lớp đã tính tắt rồi bật, cùng commit, và ghi bảng dưới. Không chạy khi
+máy thiếu bộ nhớ; ghi "chưa đo" thay vì đoán.
 
-| Lần đo | Commit | recall P1 theo sự vụ | Số ca P3 lên P2 | Số ca vào hàng chờ duyệt | Chênh U lớn nhất | Số hành động đề xuất thêm |
-|---|---|---|---|---|---|---|
-| Tắt lớp | chưa đo | chưa đo | — | chưa đo | — | — |
-| Bật lớp | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
+Lệnh: `backend/.venv/Scripts/python.exe -X utf8 eval/commune_risk_effect.py`, chạy ngày 24/12/2026 ở commit `2958f532`, 77 tin,
+59 sự vụ. S1 là tập phát triển, nhãn chưa có người rà, bảng mưa là số dựng: đây là số để kiểm cách công thức chạy, không phải
+kết quả của hệ thống.
+
+| Lần đo | Commit | recall P1 theo sự vụ | Đúng mức lúc tin đến | Số ca P3 lên P2 | Số ca chờ người duyệt | Chênh U lớn nhất | Số hành động đề xuất thêm |
+|---|---|---|---|---|---|---|---|
+| Tắt lớp | `2958f532` | 1,0 | 0,584 | — | 14 | — | — |
+| Bật lớp | `2958f532` | 1,0 | 0,571 | 3 | 17 | 13,6 | 0 |
+| Trần: mọi xã p = e = 1 | `2958f532` | 1,0 | 0,571 | 3 | 17 | 13,6 | 0 |
+
+- **Đạt điều cấm**: không ca nào rời P1, U không giảm lần nào và tăng nhiều nhất 13,6 điểm (dưới 15), năm tiêu chí kia, độ tin
+  cậy và luật tính mạng giữ nguyên ở mọi lần chấm. Dòng "Trần" không phụ thuộc số mưa: với bảng mưa khác, U trên S1 cũng không tăng quá mức này.
+- **Không thấy lợi trên S1**: 6 sự vụ đổi mức. Ba ca P3 lên P2, trong đó nhãn của hai ca là P3. Ba ca P2 chuyển sang chờ người
+  duyệt, nhãn là P2, P2 và P3. Đúng mức lúc tin đến giảm từ 0,584 xuống 0,571; đúng mức sau tin cuối giảm từ 0,532 xuống
+  0,494 (`cuunan-replay --provider none --json`, tắt lớp ở `097310a9`, bật lớp ở `737f74f4`). Người trực có thêm 3 ca phải xem.
+- **Điểm xã thường chạm trần**: 540 trong 680 lần chấm (gồm cả chấm lại định kỳ) có điểm xã đúng bằng 1, vì (1 + n) tăng
+  nhanh theo số sự vụ đang mở trong xã. Khi đã chạm trần, điểm không còn phân biệt được xã nặng với xã nhẹ. Công thức ở R-03
+  giữ nguyên trong lần này; có đổi dạng của n hay không là việc của Vai A.
+- Từ ba điểm trên, cờ `commune_risk_in_triage` **giữ tắt**. Bật cho buổi Chung kết hay không là quyết định của Vai A.

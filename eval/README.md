@@ -20,6 +20,7 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `metrics.py` | Bảng chỉ số có khoảng tin cậy và danh sách ca hỏng, nhóm an toàn đứng đầu |
 | `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
 | `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
+| `commune_risk_effect.py` | Điểm nguy cơ xã đổi gì ở bước xếp mức, chỉ chạy trên S1 (F22, bảng R-12) |
 | `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
 | `asr/manifest.yaml`, `asr/wer.py` | Nhận dạng giọng nói (F20): 30 kịch bản đọc tổng hợp do Claude Code viết, chờ rà, và bộ tính WER theo giọng Bắc, Trung, Nam. Chưa có đoạn ghi âm nào nên chưa có số đo |
 | `geo/` | Đo bước định vị: danh sách tên xã cũ giữ riêng, địa chỉ thật, quy tắc cho tọa độ (F08). Số đo và nguồn ở `geo/README.md` |
@@ -79,9 +80,13 @@ $PY eval/measure_once.py --rehearse --out <thư mục tạm>
 $PY eval/measure_once.py --out eval/results/<ngày>-do-mot-lan
 # Khi nhãn đã có người rà: chạy lại đúng commit đã đo, đầu ra từng tin phải trùng
 $PY eval/measure_once.py --verify eval/results/<ngày>-do-mot-lan
+# Độ chính xác nền cho màn đánh giá độc lập (F13): ghi eval/results/base_accuracy.json từ lần đo thật ở trên
+$PY eval/base_accuracy.py eval/results/<ngày>-do-mot-lan
 ```
 
 Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, có tệp `.env` ở gốc repo, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
+
+`base_accuracy.py` từ chối lượt chạy thử, nên số trên S1 không lên được bàn trực. Khi chưa có tệp, hoặc bộ luật đang chạy khác bộ luật lúc đo, bàn trực ghi "chưa đo".
 
 ## Rà nhãn bằng hai người (F24 US4)
 

@@ -10,8 +10,8 @@ báo ``stopping`` (màn Diễn tập hiện "chưa dừng xong").
 
 Phát lại bị từ chối trước khi đụng vào bất cứ gì khi bàn trực đã có tin, hoặc khi nhật ký hiện tại đã có bản ghi muộn
 hơn giờ gốc của kịch bản (F04 AC-F04-11): đồng hồ hệ thống lùi về giờ kịch bản thì thời điểm trong nhật ký sẽ lùi. Dòng
-sổ sách của chuỗi và của trình phát (``LEDGER:*``, ``DEMO_RESET*``, ``REPLAY:*``) không tính: chuỗi mới sau khi làm mới
-dữ liệu demo mở bằng ``LEDGER:CHUOI_MOI`` mang giờ máy.
+sổ sách của chuỗi, của trình phát và của lúc khởi động (``_BOOKKEEPING_PREFIXES``) không tính: chúng mang giờ máy, ví dụ
+``LEDGER:CHUOI_MOI`` mở chuỗi mới sau khi làm mới dữ liệu demo, hay ``RISK_SNAPSHOT_LOADED`` khi nạp lớp nguy cơ (F22).
 
 GĐ1 (F04 US6): tạm dừng và chạy tiếp (AC-F04-20), tua tới một mốc giờ kịch bản (AC-F04-21), đồng hồ chạy tiếp 1x sau
 tin cuối (AC-F04-22), độ trễ so với lịch (AC-F04-25). Lịch tính theo "giờ kịch bản đã phát": một mốc (giờ kịch bản,
@@ -58,7 +58,7 @@ POLL_S = 0.05
 
 
 # Dòng sổ sách không mang giờ của dữ liệu: không tính khi xét đồng hồ lùi (xem docstring của mô-đun).
-_BOOKKEEPING_PREFIXES = ("LEDGER:", "DEMO_RESET", "REPLAY:", "STORE:", "MODE:")
+_BOOKKEEPING_PREFIXES = ("LEDGER:", "DEMO_RESET", "REPLAY:", "STORE:", "MODE:", "RISK_SNAPSHOT_")
 
 
 @dataclass(frozen=True, slots=True)
