@@ -32,6 +32,7 @@ import {
   SrcAlphaFactor,
   UnsignedIntType,
   Vector3,
+  Vector2,
   Vector4,
   WebGLRenderTarget,
   ZeroFactor,
@@ -53,6 +54,7 @@ import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
 import { depthRangeOf, knowUnpack } from "./no-stall";
 import { primer } from "./primer";
+import { LANDMARK_FRAG, LANDMARK_SHADOW_VERT, LANDMARK_VERT, SHADOW_FRAG } from "./shaders";
 import { ROCK_FRAG, ROCK_KINDS, ROCK_M, ROCK_VERT, applyRock, parseRocks, rockSpots } from "./rocks";
 import { SLOPE_GLSL, createSlopeLayer } from "./slope-layer";
 import { TONE_GLSL, createToneMap } from "./tone-map";
@@ -247,12 +249,14 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const [toneNear, toneFar] = [{ value: new Vector4() }, { value: new Vector4() }];
   Object.assign(u, ground.maps, ground.at(), tone.uniforms, { uToneAt: toneNear });
 
-  const surfData = new Uint8Array((SURF * MASK) ** 2 * 4);
-  const surfTex = new DataTexture(surfData, SURF * MASK, SURF * MASK);
+  const surfTex = new DataTexture(new Uint8Array((SURF * MASK) ** 2 * 4), SURF * MASK, SURF * MASK);
   surfTex.wrapS = surfTex.wrapT = RepeatWrapping;
   surfTex.magFilter = surfTex.minFilter = LinearFilter;
   surfTex.needsUpdate = true;
   const surfOwner = new Array<string>(SURF * SURF).fill("");
+  // Chỉ chép mảnh vừa đổi lên card: chép lại nguyên tấm là 16 MB mỗi khi có ô mới.
+  const surfPiece = new DataTexture(new Uint8Array(MASK * MASK * 4), MASK, MASK);
+  const surfWaiting: { data: Uint8Array; at: Vector2 }[] = [];
   const surfAt = new Vector3();
 
   const flood = createFloodMask();
@@ -485,17 +489,17 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     const [i, j] = [t.x % SURF, t.y % SURF];
     if (surfOwner[j * SURF + i] === key) return;
     surfOwner[j * SURF + i] = key;
-    for (let r = 0; r < MASK; r++) {
-      let o = ((j * MASK + r) * SURF * MASK + i * MASK) * 4;
+    const data = new Uint8Array(MASK * MASK * 4);
+    for (let r = 0, o = 0; r < MASK; r++) {
       for (let c = 0; c < MASK; c++, o += 4) {
         const k = t.surf ? t.surf[((r >> 1) * 256 + (c >> 1)) * 4] : 0;
-        surfData[o] = t.wet ? t.wet[r * MASK + c] : 0;
-        surfData[o + 1] = k === LAND.field ? 255 : 0;
-        surfData[o + 2] = t.pond ? t.pond[(r >> 1) * 256 + (c >> 1)] : 0;
-        surfData[o + 3] = 255;
+        data[o] = t.wet ? t.wet[r * MASK + c] : 0;
+        data[o + 1] = k === LAND.field ? 255 : 0;
+        data[o + 2] = t.pond ? t.pond[(r >> 1) * 256 + (c >> 1)] : 0;
+        data[o + 3] = 255;
       }
     }
-    surfTex.needsUpdate = true;
+    surfWaiting.push({ data, at: new Vector2(i * MASK, j * MASK) });
   };
 
   // ---- Dựng một ô nhỏ ----
@@ -711,8 +715,11 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
 
   // Các chương trình vẽ dài, card mất hơn một giây mới liên kết xong. Cho biên dịch ở nền ngay từ lúc mở trang;
   // cảnh gần chỉ hiện khi xong, nên phóng vào lần đầu không đứng hình.
-  for (const [m, to] of [[roadMat, scene], [deckMat, scene], [deckCast, castScene]] as const) {
-    const blank = new Mesh(primer(new BufferGeometry(), false), m);
+  // Danh thắng (landmark-layer.ts) chỉ dựng khi bay tới gần: mồi trước hai chương trình cùng nội dung, three.js sẽ dùng lại.
+  const [markMat, markShade] = [mat(LANDMARK_VERT, LANDMARK_FRAG), mat(LANDMARK_SHADOW_VERT, SHADOW_FRAG)];
+  markShade.transparent = true;
+  for (const [m, to, normal] of [[roadMat, scene, false], [deckMat, scene, false], [deckCast, castScene, false], [markMat, scene, true], [markShade, scene, true]] as const) {
+    const blank = new Mesh(primer(new BufferGeometry(), normal), m);
     blank.visible = false;
     to.add(blank);
   }
@@ -970,7 +977,13 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       knowUnpack(renderer);
       if (compiled === "not") compile(renderer);
       if (zoom > SLOPE_ZOOM) {
-        tone.update(c);
+        tone.update(renderer, c);
+        const wet = surfWaiting.shift();
+        if (wet) {
+          surfPiece.image.data = wet.data;
+          renderer.copyTextureToTexture(surfPiece, surfTex, null, wet.at);
+          if (surfWaiting.length) repaint();
+        }
         tone.place(toneFar.value, { ...c, unit: 1 / (2 * Math.PI * EARTH_M * Math.cos(Math.atan(Math.sinh(Math.PI * (1 - 2 * c.y))))) });
         slopes.update(renderer, main, c, up, { ...origin, unit });
       }
@@ -1116,7 +1129,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       for (const t of [...kits, ...Object.values(sets)]) t.g.dispose();
       groundGeo.dispose();
       for (const p of passes) p.target.dispose();
-      for (const t of [surfTex, dry]) t.dispose();
+      for (const t of [surfTex, surfPiece, dry]) t.dispose();
       flood.dispose();
       roofs.dispose();
       slopes.dispose();

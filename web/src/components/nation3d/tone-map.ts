@@ -4,7 +4,7 @@
  * shader lùi về màu rừng theo vùng và độ cao. Ảnh chỉ đọc để hiển thị, không lưu lại.
  */
 import type { PMTiles } from "pmtiles";
-import { DataTexture, LinearFilter, RepeatWrapping, Vector4, type IUniform } from "three";
+import { DataTexture, LinearFilter, RepeatWrapping, Vector2, Vector4, type IUniform, type WebGLRenderer } from "three";
 import type { Frame } from "./ground-map";
 import { LAND } from "./near-tiles";
 import { onLimestone } from "./sharp-dem";
@@ -18,8 +18,9 @@ const SIDE = SPAN * TEXEL;
 /** Quá mức này (tính theo ô) không còn cây hay sườn nào cần màu. */
 const REACH = 6.6;
 const LOADING = 6;
-/** Chép cả tấm lên card tốn vài mili giây: gom các ô tới gần nhau vào một lượt. */
-const FLUSH_MS = 220;
+/** Chỉ chép các mảnh 64 × 64 vừa đổi, nhiều nhất từng này mảnh một lượt; gom lượt vì lần nào card cũng phải đổi bản tấm đang dùng. */
+const PIECES = 16;
+const FLUSH_MS = 260;
 /** Ô mới hiện màu dần trong chừng này (ms). */
 const FADE_MS = 900;
 
@@ -103,9 +104,9 @@ vec3 leafTone(vec2 p, float z) {
 type Slot = { key: string; state: "none" | "loading" | "ready" | "failed"; retryAt: number };
 
 export function createToneMap(url: ((z: number, x: number, y: number) => string) | undefined, surface: PMTiles, pixels: (b: Blob) => Promise<Uint8ClampedArray>, repaint: () => void) {
-  const [tone, land] = [new Uint8Array(SIDE * SIDE * 4), new Uint8Array(SIDE * SIDE * 4)];
-  const tex = [tone, land].map((d) => {
-    const t = new DataTexture(d, SIDE, SIDE);
+  const [tone, land] = [0, 1];
+  const tex = [tone, land].map(() => {
+    const t = new DataTexture(new Uint8Array(SIDE * SIDE * 4), SIDE, SIDE);
     t.wrapS = t.wrapT = RepeatWrapping;
     t.magFilter = t.minFilter = LinearFilter;
     t.needsUpdate = true;
@@ -123,7 +124,7 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
     ticked = now;
     let [busy, touched] = [false, false];
     slots.forEach((s, i) => {
-      const want = s.state === "ready" && !dirty ? 255 : s.state === "ready" ? on[i * 4] : 0;
+      const want = s.state === "ready" && !waiting.length ? 255 : s.state === "ready" ? on[i * 4] : 0;
       const next = want < on[i * 4] ? want : Math.min(on[i * 4] + step, want);
       if (next !== on[i * 4]) [on[i * 4], touched] = [next, true];
       if (s.state === "ready" && next < 255) busy = true;
@@ -133,25 +134,16 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
   };
   const slots = Array.from({ length: SPAN * SPAN }, (): Slot => ({ key: "", state: "none", retryAt: 0 }));
   const abort = new AbortController();
-  let [loading, dirty, flushed] = [0, false, 0];
+  let [loading, flushed] = [0, 0];
+  const waiting: { data: Uint8Array; to: number; at: Vector2 }[] = [];
+  const piece = new DataTexture(new Uint8Array(TEXEL * TEXEL * 4), TEXEL, TEXEL);
   let near = { x: NaN, y: NaN };
 
-  const put = (x: number, y: number, from: Uint8Array | null, to: Uint8Array) => {
-    const [i, j] = [(x % SPAN) * TEXEL, (y % SPAN) * TEXEL];
-    for (let r = 0; r < TEXEL; r++) {
-      const o = ((j + r) * SIDE + i) * 4;
-      if (from) to.set(from.subarray(r * TEXEL * 4, (r + 1) * TEXEL * 4), o);
-      else to.fill(0, o, o + TEXEL * 4);
-    }
-    dirty = true;
-  };
+  const put = (x: number, y: number, data: Uint8Array | null, to: number) => void waiting.push({ data: data ?? new Uint8Array(TEXEL * TEXEL * 4), to, at: new Vector2((x % SPAN) * TEXEL, (y % SPAN) * TEXEL) });
   const load = async (s: Slot, x: number, y: number) => {
     const key = `${x}/${y}`;
     Object.assign(s, { key, state: "loading" });
     loading++;
-    // Chỗ này vừa thuộc về một ô cách đây gần 40 km: xóa màu cũ trước.
-    put(x, y, null, tone);
-    put(x, y, null, land);
     try {
       const [photo, surf, lime] = await Promise.all([
         url ? fetch(url(HOUSE_Z, x, y), { signal: abort.signal, priority: "low" }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then(pixels).catch(() => null) : null,
@@ -160,8 +152,9 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
       ]);
       if (s.key !== key || abort.signal.aborted) return;
       on[((y % SPAN) * SPAN + (x % SPAN)) * 4 + 1] = lime ? 255 : 0;
-      if (photo) put(x, y, toneOf(photo), tone);
-      if (surf) put(x, y, landOf(surf), land);
+      // Thiếu dữ liệu thì ghi trống: chỗ này vừa thuộc về một ô cách đây gần 40 km.
+      put(x, y, photo && toneOf(photo), tone);
+      put(x, y, surf && landOf(surf), land);
       Object.assign(s, { state: photo || !url ? "ready" : "failed", retryAt: performance.now() + 15000 });
     } finally {
       loading--;
@@ -172,13 +165,16 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
   return {
     uniforms: { uTone: { value: tex[0] }, uLand: { value: tex[1] }, uToneOn: { value: onTex } } as Record<string, IUniform>,
     /** Xin các ô quanh `c` (Mercator 0–1), gần trước. */
-    update(c: { x: number; y: number }) {
+    update(renderer: WebGLRenderer, c: { x: number; y: number }) {
       const [cx, cy] = [c.x * N, c.y * N];
       const now = performance.now();
-      if (dirty && now - flushed > FLUSH_MS) {
-        for (const t of tex) t.needsUpdate = true;
-        [dirty, flushed] = [false, now];
-      } else if (dirty) repaint();
+      const due = waiting.length > 0 && now - flushed > FLUSH_MS;
+      if (due) flushed = now;
+      for (const w of due ? waiting.splice(0, PIECES) : []) {
+        piece.image.data = w.data;
+        renderer.copyTextureToTexture(piece, tex[w.to], null, w.at);
+      }
+      if (waiting.length) repaint();
       if (fade(now)) repaint();
       if (loading >= LOADING) return;
       near = { x: Math.floor(cx), y: Math.floor(cy) };
@@ -200,7 +196,7 @@ export function createToneMap(url: ((z: number, x: number, y: number) => string)
     stats: () => ({ loading, at: near, ready: slots.filter((s) => s.state === "ready").length }),
     dispose() {
       abort.abort();
-      for (const t of [...tex, onTex]) t.dispose();
+      for (const t of [...tex, onTex, piece]) t.dispose();
     },
   };
 }
