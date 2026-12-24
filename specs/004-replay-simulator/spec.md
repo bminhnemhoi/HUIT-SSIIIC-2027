@@ -202,10 +202,17 @@ issue #13 mục 8 (recall P1, số ca thật bị hạ mức vì nghi giả) ch�
 
 **Vai trò người dùng**: người gán nhãn (nội bộ, Vai E); người đánh giá (Vai C)
 
-Đội tạo thêm S2 Thái Nguyên 10/2025, S3 Yagi 9/2024, S4 TP.HCM 9/2026 theo quy trình tạo kịch bản của dự án. Nhãn
-vàng có thêm mã hộ để F09 đo được lỗi gộp nhầm hai hộ cùng thôn và để nối với sổ trạng thái hộ (issue #13 mục 6.1,
-chờ quyết). S2 là tập giữ riêng có tin sai cài sẵn, hai người gán nhãn độc lập và được đóng băng trước khi ai chỉnh
-quy tắc.
+Đội có thêm S2 lũ sau bão Yagi ở Bắc Bộ 9/2024, S3 lũ miền Trung 10/2025, S4 ngập Hà Nội 9/2025, tạo theo quy trình tạo
+kịch bản của dự án. Nhãn vàng có thêm mã hộ để F09 đo được lỗi gộp nhầm hai hộ cùng thôn. Mã hộ trong nhãn chưa nối với
+sổ trạng thái hộ (issue #13 mục 6.1, chờ quyết). S1 là tập phát triển, S3 là tập hiệu chuẩn, S2 và S4 là tập giữ riêng:
+được đóng băng và chỉ đo đúng một lần, sau lần chỉnh luật cuối cùng. S2 phải có tin sai cài sẵn và hai người gán nhãn độc
+lập.
+
+**Chất lượng nhãn đến ngày 24/12/2026**: nhãn của S1, S2, S3, S4 được gán với sự trợ giúp của AI và chưa có người thứ hai
+rà. Chưa có hệ số đồng thuận Cohen's kappa cho kịch bản nào.
+
+**Đã đổi so với bản 10/12/2026**: bản đó ghi S2 Thái Nguyên 10/2025, S3 Yagi 9/2024, S4 TP.HCM 9/2026 theo đề án D1. Ba
+kịch bản có thật trong kho khác về sự kiện; không tài liệu nào trong kho ghi lý do đổi (`research.md` R9).
 
 **Vì sao ưu tiên này**: số đo Chung kết chỉ có giá trị trên tập chưa dùng để chỉnh (issue #13 mục 8; hiến pháp
 nguyên tắc XI: tập đóng băng không được dùng để chỉnh lời nhắc).
@@ -220,10 +227,13 @@ nguyên tắc XI: tập đóng băng không được dùng để chỉnh lời n
    hoặc vị trí gần" (issue #13 mục 6.2); tin chung không gắn với hộ nào có mã hộ rỗng kèm ghi chú lý do.
 2. **AC-F04-18** — **Given** S2 dùng làm tập giữ riêng, **When** đóng băng, **Then** S2 có tin sai có chủ đích (tin
    cũ, chia sẻ lại, nhắn đồng loạt, khai khống), hai người gán nhãn độc lập với hệ số đồng thuận Cohen's kappa được
-   ghi, băm của tệp tin và tệp nhãn được ghi vào sổ đóng băng trước khi ai chỉnh quy tắc hay lời nhắc, và bộ chấm từ
-   chối chấm S2 khi băm lệch với sổ.
-3. **AC-F04-19** — **Given** bốn kịch bản S1 Đông Đắk Lắk 11/2025, S2 Thái Nguyên 10/2025, S3 Yagi 9/2024, S4 TP.HCM
-   9/2026, **When** kiểm, **Then** tổng cộng 300–1.000 tin có nhãn `[Mục tiêu]`, mỗi kịch bản qua bộ kiểm với 0 lỗi và
+   ghi, băm của tệp tin và tệp nhãn được ghi vào sổ đóng băng trước lần đo chính thức duy nhất, lần đo đó chạy sau thay
+   đổi luật cuối cùng, và bộ chấm từ chối chấm khi băm lệch với sổ. S4 cũng là tập giữ riêng và theo cùng cách đóng băng.
+   *(Bản 10/12/2026 đòi ghi băm "trước khi ai chỉnh quy tắc hay lời nhắc". Điều đó không xảy ra: S2 và S4 đã đo thăm dò
+   hai lần ngày 17/12/2026 và luật được chỉnh sau đó. Câu mới theo giao thức đánh giá Vai A duyệt ngày 24/12/2026,
+   mục 2.1.)*
+3. **AC-F04-19** — **Given** bốn kịch bản S1 Đông Đắk Lắk 11/2025, S2 Yagi Bắc Bộ 9/2024, S3 lũ miền Trung 10/2025, S4
+   ngập Hà Nội 9/2025, **When** kiểm, **Then** tổng cộng 300–1.000 tin có nhãn `[Mục tiêu]`, mỗi kịch bản qua bộ kiểm với 0 lỗi và
    trình phát chạy hết từng kịch bản khi không có mạng.
 
 ---
@@ -344,8 +354,9 @@ phần điều khiển này thuộc GĐ1. Ở thí điểm, phát lại vào kho
   hay không được tiêm (AC-F04-16)
 - **FR-017**: (GĐ1) Nhãn vàng PHẢI có mã hộ cạnh mã cụm trùng và mức khẩn thật; mỗi kịch bản PHẢI có ca hai hộ
   cùng thôn và ca một số điện thoại báo cho nhiều hộ (AC-F04-17)
-- **FR-018**: (GĐ1) Tập giữ riêng S2 PHẢI có tin sai có chủ đích, hai người gán nhãn độc lập có kappa, băm ghi vào sổ
-  đóng băng trước khi chỉnh; bộ chấm từ chối chấm khi băm lệch (AC-F04-18)
+- **FR-018**: (GĐ1) Tập giữ riêng S2 PHẢI có tin sai có chủ đích và hai người gán nhãn độc lập có kappa. Băm của S2 và S4
+  PHẢI có trong sổ đóng băng trước lần đo chính thức duy nhất; bộ chấm và lệnh phát lại PHẢI từ chối khi băm lệch hoặc khi
+  tập giữ riêng chưa có trong sổ (AC-F04-18)
 - **FR-019**: (GĐ1) Bộ kịch bản S1–S4 PHẢI có tổng 300–1.000 tin có nhãn `[Mục tiêu]` (AC-F04-19)
 - **FR-020**: (GĐ1) Trình phát PHẢI tạm dừng và chạy tiếp được mà không tiêm trùng hay bỏ tin (AC-F04-20)
 - **FR-021**: (GĐ1) Trình phát PHẢI tua tới một mốc giờ kịch bản bằng cách tiêm ngay mọi tin trước mốc theo thứ tự;
@@ -464,8 +475,8 @@ tổng hợp vào kho, nên ở thí điểm phải được giới hạn như m
 - **SC-005**: 0 lần hệ thống tự hạ P1 trong một lượt phát S1, sau khi lỗi xếp lại được sửa [Mục tiêu]
 - **SC-006**: (GĐ1) bộ chấm cho đúng đáp án đã biết trên 100% chỉ số của kịch bản kiểm thử dựng tay; chấm S1 xong
   ≤ 60 giây trên laptop demo [Mục tiêu]
-- **SC-007**: (GĐ1) S1–S4 có tổng 300–1.000 tin có nhãn, S2 có kappa được công bố và băm trong sổ đóng băng trước
-  lần chỉnh đầu tiên [Mục tiêu]
+- **SC-007**: (GĐ1) S1–S4 có tổng 300–1.000 tin có nhãn (đếm ngày 24/12/2026: 414 tin), S2 có kappa được công bố (chưa có)
+  và băm trong sổ đóng băng trước lần đo chính thức duy nhất [Mục tiêu]
 - **SC-008**: 0 số điện thoại hay email có dáng thật trong mọi kịch bản, theo bộ kiểm kịch bản [Mục tiêu]
 
 ## Phụ thuộc
@@ -479,7 +490,8 @@ tổng hợp vào kho, nên ở thí điểm phải được giới hạn như m
 - F02 — Nhật ký quyết định: thời điểm không lùi trong một lần phát (tiêu chí số 11 của F02); kiểm toán bất biến
   trên nhật ký sau phát S1 ở GĐ1 (tiêu chí số 16 của F02), bộ chấm dùng lại khi có.
 - F11 — Xếp ưu tiên: sửa lỗi xếp lại tự hạ P1; AC-F04-14 là thanh hồi quy trên S1.
-- F24 — Bộ khung đánh giá: dùng bộ chấm và tập giữ riêng S2; TTO, baseline người, pass^5 thuộc F24.
+- F24 — Bộ khung đánh giá: dùng bộ chấm và tập giữ riêng S2, S4; giữ giao thức đánh giá và sổ đóng băng (F04 chỉ đọc sổ);
+  TTO, baseline người, pass^5 thuộc F24.
 - F26 — Xác thực và phân quyền (PR #11): vai `chi_huy` hoặc `quan_tri` cho lệnh điều khiển phát lại (AC-F04-23).
 - F12 — Bàn trực: màn Diễn tập, nối lại luồng sự kiện sau khi máy chủ khởi động lại.
 - F15 — Thẻ nhiệm vụ cho đội (PR #8): thẻ sinh từ sự vụ phát lại phải mang nhãn diễn tập; F04 không gửi thẻ, việc
@@ -520,8 +532,9 @@ tổng hợp vào kho, nên ở thí điểm phải được giới hạn như m
   định 600x. Độ lệch ≤ 1 giây chỉ cam kết ở 60x (câu hỏi mở số 2).
 - S1 là tập phát triển: đã dùng để chỉnh quy tắc, nhãn do mô hình đề xuất, chưa có người rà (`datasheet.md` mục 8 và
   9; khai báo AI). Số trên S1 không được trình bày như kết quả.
-- S2 là kịch bản Thái Nguyên 10/2025 theo đề án D1, cộng các mẫu tin sai có chủ đích theo issue #13 mục 6.2; S3, S4
-  theo đề án. Thứ tự tạo có thể đổi nếu trưởng nhóm chọn khác.
+- Bản 10/12/2026 giả định S2 là Thái Nguyên 10/2025 theo đề án D1, cộng các mẫu tin sai có chủ đích theo issue #13 mục
+  6.2; S3, S4 theo đề án. Kịch bản tạo ngày 17/12/2026 khác: S2 Yagi Bắc Bộ 9/2024, S3 lũ miền Trung 10/2025, S4 ngập Hà
+  Nội 9/2025. Đề án D1 chưa sửa theo.
 - Spec F05 (cổng tiếp nhận) đang làm, chưa có trên kho chung; cổng hiện có trong mã là điểm tiêm duy nhất.
 - Người cụ thể cho từng vai do trưởng nhóm phân; tasks chỉ ghi vai.
 
@@ -536,17 +549,19 @@ Mỗi câu có giá trị mặc định để đội làm tiếp nếu chưa có
    trong 2 phút, S1 hết sau khoảng 3,5 phút); đo và báo độ trễ ở 600x trên laptop demo (T051); AC-F04-01 vẫn đo ở 60x.
 3. Tin phát lại mang kênh "Phát lại" thay vì Zalo, SMS, tổng đài (T010), làm đổi lời dẫn kịch bản demo 8 bước (#1).
    Mặc định: hiển thị "Phát lại (mô phỏng Zalo…)", giữ kênh gốc trong tệp kịch bản.
-4. S2 Thái Nguyên 10/2025 làm tập giữ riêng: ai là người gán nhãn thứ hai độc lập và ngày đóng băng. Mặc định (thống nhất
-   với F24 khi tích hợp ngày 10/12): Vai E sinh và gán lần một, Vai D gán lần hai (không chỉnh quy tắc), Vai A giải bất đồng; đóng băng trong tuần 20–26/12, trước mọi lần chỉnh quy tắc
+4. Tập giữ riêng S2: ai là người gán nhãn thứ hai độc lập và ngày đóng băng. **Trả lời một phần ngày 24/12/2026**: S2 và S4
+   đã đóng băng, chỉ đo đúng một lần sau lần chỉnh luật cuối; người gán nhãn thứ hai chưa có (T032). Mặc định của bản 10/12
+   (thống nhất với F24 khi tích hợp ngày 10/12): Vai E sinh và gán lần một, Vai D gán lần hai (không chỉnh quy tắc), Vai A giải bất đồng; đóng băng trong tuần 20–26/12, trước mọi lần chỉnh quy tắc
    cho Chung kết.
 5. Tạm dừng, tua, đồng hồ chạy tiếp sau khi phát xong và cờ làm nóng bộ đệm (đang khai mà không dùng) dời sang GĐ1.
    Mặc định: GĐ1; bảng giai đoạn chỉ đòi S1, 60–80 tin, 1x–600x ở GĐ0.
 6. Chỉ vai `quan_tri` được điều khiển phát lại và chỉ ở chế độ diễn tập (AC-F04-23, cần F26). Mặc định: có, làm ở
    GĐ1; GĐ0 máy chủ chỉ nghe ở máy cục bộ.
-7. Tổng cỡ bộ S1–S4 cho Chung kết (đề án ghi 300–1.000 tin). Mặc định: khoảng 300 tin (S2–S4 mỗi kịch bản khoảng 75
+7. Tổng cỡ bộ S1–S4 cho Chung kết (đề án ghi 300–1.000 tin). **Đã rõ**: 77 + 109 + 120 + 108 = 414 tin (đếm 24/12/2026). Mặc định: khoảng 300 tin (S2–S4 mỗi kịch bản khoảng 75
    tin) `[Mục tiêu]`.
 8. Trường nhãn "người quan sát gốc" cho F10 (đếm nguồn độc lập theo gốc, issue #13 mục 6.2). Mặc định: F10 chốt định
-   nghĩa trong GĐ1, F04 thêm trường vào nhãn S2–S4 khi sinh.
+   nghĩa trong GĐ1, F04 thêm trường vào nhãn S2–S4 khi sinh. *Hiện trạng 24/12/2026*: bộ kiểm nhận hai trường tùy chọn
+   `observer_id` và `source_kind`, nhưng chưa kịch bản nào có; S2, S4 đã đóng băng nên không thêm được nữa.
 9. Thanh kiểm AC-F04-14 (hệ thống không tự hạ P1 trên S1) chạy với xfail strict cho tới khi F11 sửa lỗi xếp lại.
    Mặc định: đồng ý; khi F11 sửa xong, xfail tự báo và được gỡ.
 
@@ -565,22 +580,22 @@ hạn mức), nên demo và lượt đo chạy OFFLINE (mục Hành vi theo ch�
 | AC-F04-01 | Đạt | `backend/tests/test_replay_runner.py::test_s1_order_and_schedule_at_60x_virtual_clock` (77 tin đúng thứ tự, chờ đúng độ lệch / 60 trên đồng hồ ảo); `backend/tests/test_replay_runner.py::test_injection_lateness_under_one_second` (thời gian thực, `max_lag_s` ≤ 1 giây) (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-02 | Đạt | `backend/tests/test_replay_runner.py::test_two_runs_yield_identical_raw_messages` (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-03 | Đạt | `backend/tests/test_replay_runner.py::test_s1_replays_with_network_blocked` (0 lần thử kết nối ra ngoài máy) (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
-| AC-F04-04 | Một phần | `backend/src/cuunan/replay/evaluate.py:114-138` xuất recall và precision P1, danh sách P1 bỏ sót, gộp trùng P/R/F1 theo cặp, F1 nhóm dễ tổn thương, độ chính xác xã; kiểm ở `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario`; thiếu F1 cho hiểm họa, số người, xu hướng nước, người báo là nạn nhân và khóa "tỷ lệ phân loại thiếu P1" | T021, T024 |
+| AC-F04-04 | Đạt | `backend/tests/test_replay_eval.py::test_report_has_per_field_f1_and_p1_undertriage`; `backend/tests/test_replay_eval.py::test_field_f1_known_answers_on_eight_messages` (sáu trường, tỷ lệ phân loại thiếu P1); `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-05 | Đạt | `backend/tests/test_replay_runner.py::test_injected_messages_use_replay_channel_and_gate` (kênh `replay`, kênh gốc ở `origin_channel`, tin phản hồi cũng mang `replay`); `backend/tests/test_replay_runner.py::test_injected_messages_pass_the_intake_gate`; `backend/src/cuunan/comms/delivery.py` không giao tin kênh `replay` (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-06 | Đạt | `backend/tests/test_replay_runner.py::test_field_text_is_injected_verbatim` (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-07 | Đạt | `backend/tests/test_replay_runner.py::test_s1_order_and_schedule_at_60x_virtual_clock` (giờ nhận từng tin bằng giờ gốc cộng độ lệch); `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario` (đồng hồ 18:40) (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-08 | Đạt | `backend/tests/test_replay_runner.py::test_bad_message_is_logged_and_run_continues` (đối chiếu 18/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-09 | Đạt | `backend/tests/test_api.py::test_second_replay_start_is_a_conflict` (409); `backend/src/cuunan/replay/runner.py:49-51`; `backend/src/cuunan/api/main.py:278-285` | — |
-| AC-F04-10 | Một phần | Có lệnh dừng nhưng chỉ chờ luồng cũ 5 giây rồi đặt "đã dừng", nên bấm lại tạo được luồng thứ hai: `backend/src/cuunan/replay/runner.py:57-61`; `start()` xóa cờ dừng dùng chung: `backend/src/cuunan/replay/runner.py:49-55` | T013, T014 |
-| AC-F04-11 | Một phần | Ở `f79e2cc`, `backend/src/cuunan/replay/runner.py` không kiểm kho đã dùng hay giờ gốc. Cập nhật 11/12 ở `1914888` (PR #61 `f77f49d`, commit `a590093`): từ chối khi kho đã có lượt cũ hoặc giờ gốc sớm hơn bản ghi mới nhất, lệnh dừng báo `stopping`; `test_replay_runner.py::test_start_refused_on_used_store_or_backward_clock`, `test_replay_runner.py::test_stop_answers_stopping_through_the_api` xanh (T014 xong). Kiểm thử nằm trên `feat/khung-du-an`, chưa có trên nhánh spec này nên ghi tên tệp trần; CI xanh ở `f77f49d` và `1914888`. Còn T013 chờ Vai A (kiểm thử cùng commit với mã) và màn Diễn tập (T015) | T013, T015 |
-| AC-F04-12 | Một phần | Tệp mô tả S1 có trạng thái rà nhãn `CHUA_RA_SOAT`: `data/scenarios/S1-dong-dak-lak-2025-11/scenario.json:18`, được nạp ở `backend/src/cuunan/replay/scenario.py:69-71`; bảng chỉ số không in ra: `backend/src/cuunan/replay/evaluate.py:114-138`, `backend/src/cuunan/replay/cli.py:42-45` | T016, T019 |
-| AC-F04-13 | Một phần | Bộ kiểm kịch bản chỉ dùng thư viện chuẩn; S1 cho "ĐẠT (0 lỗi, phân bố đạt)" khi chạy lại ngày 10/12/2026: `data/tools/check_scenario.py`; chưa có trong kiểm thử tự động và chưa có bước trong `.github/workflows/ci.yml` | T018, T020 |
+| AC-F04-10 | Đạt | `backend/tests/test_replay_runner.py::test_stop_then_start_never_runs_two_threads`; `backend/tests/test_replay_runner.py::test_stop_answers_stopping_through_the_api` (cờ dừng riêng cho từng lượt, không bao giờ hai luồng) (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F04-11 | Một phần | Phần máy chủ xong: `backend/tests/test_replay_runner.py::test_start_refused_on_used_store_or_backward_clock` (từ chối khi kho đã có lượt cũ hoặc giờ gốc sớm hơn bản ghi mới nhất), `backend/tests/test_replay_runner.py::test_stop_answers_stopping_through_the_api` (lệnh dừng báo chưa dừng xong); còn màn Diễn tập hiện lời từ chối (đối chiếu 24/12/2026, Claude, Minh chưa rà) | T015 |
+| AC-F04-12 | Đạt | `backend/tests/test_replay.py::test_report_states_dataset_role_and_label_review`; `backend/tests/test_replay.py::test_report_without_declared_role_counts_as_development_set`; `backend/src/cuunan/replay/evaluate.py` `dataset_header` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F04-13 | Đạt | `backend/tests/test_scenario_files.py::test_s1_passes_scenario_checker`; `.github/workflows/ci.yml` có bước chạy bộ kiểm cho mọi thư mục trong `data/scenarios/` (đối chiếu 24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F04-14 | Đạt | `backend/tests/test_replay.py::test_s1_replay_has_no_system_p1_downgrade` (đối chiếu 18/12/2026) | T017 |
 | AC-F04-15 | Đạt | `backend/tests/test_replay_eval.py::test_scoring_uses_priority_at_arrival`; `backend/src/cuunan/replay/runner.py` `Arrival`, `_snapshot` | T022, T025 |
 | AC-F04-16 | Đạt | `backend/tests/test_replay_eval.py::test_report_counts_true_cases_downgraded_as_suspected_false`; `backend/src/cuunan/replay/evaluate.py` `downgraded_as_suspect` | T023, T026 |
 | AC-F04-17 | Một phần | `backend/tests/test_scenario_files.py::test_labels_have_household_id` (mọi nhãn S1 và S3 có mã hộ, hai hộ cùng thôn hay phường khác mã, mã rỗng luôn kèm lý do); `data/tools/check_scenario.py` báo lỗi khi thiếu. Chưa có: ca một số điện thoại báo cho hai hộ (`backend/tests/test_scenario_files.py::test_one_phone_reports_for_two_households` là xfail strict) và mã hộ ở S2, S4 (0 trên 217 nhãn, hai tập đã đóng băng). Mã hộ do AI gán, chưa có người thứ hai rà (24/12/2026, Claude, Minh chưa rà) | T053, T054 |
-| AC-F04-18 | Chưa | — | T028, T031, T032, T033 |
-| AC-F04-19 | Chưa | — | T029, T034, T035 |
+| AC-F04-18 | Một phần | Có: S2 và S4 khớp sổ `eval/FROZEN.md` lập ngày 24/12/2026 (`backend/tests/test_scenario_files.py::test_held_out_scenarios_match_the_register`); lệnh phát lại và bộ chấm từ chối khi lệch sổ hoặc chưa có trong sổ (`backend/tests/test_replay_frozen.py::test_scorer_refuses_when_a_held_out_file_differs_from_the_register`, `backend/tests/test_replay_frozen.py::test_command_stops_before_replaying_a_changed_held_out_set`, `backend/tests/test_replay_frozen.py::test_unregistered_held_out_set_is_refused`); S2 có 8 tin sai. Chưa có: loại của từng tin sai nên chưa chứng minh đủ bốn loại (T031); người gán nhãn thứ hai và kappa (T032). Nhãn do AI gán, chưa có người thứ hai rà. Trước khi đóng băng, S2 và S4 đã đo thăm dò hai lần ngày 17/12/2026 (`eval/PROTOCOL.md` mục 7.1) và luật được chỉnh sau đó (24/12/2026, Claude, Minh chưa rà) | T031, T032, T054 |
+| AC-F04-19 | Một phần | Bốn kịch bản có mặt, 77 + 109 + 120 + 108 = 414 tin, bộ kiểm 0 lỗi ở cả bốn (`backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker`); S1 và S3 phát hết khi chặn mạng (`backend/tests/test_replay_runner.py::test_s1_replays_with_network_blocked`, `backend/tests/test_replay_runner.py::test_s3_replays_with_network_blocked`). Chưa có kiểm thử phát hết S2, S4 khi chặn mạng: hai tập này chỉ được chạy ở lần đo duy nhất (`eval/PROTOCOL.md` mục 2.1) (24/12/2026, Claude, Minh chưa rà) | T031, T035 |
 | AC-F04-20 | Đạt | `backend/tests/test_replay_rehearsal.py::test_pause_resume_no_duplicate_no_loss`; `backend/tests/test_replay_rehearsal_api.py::test_pause_resume_through_the_api` (màn Diễn tập T042, T049 là việc giao diện riêng) | T036, T043 |
 | AC-F04-21 | Đạt | `backend/tests/test_replay_rehearsal.py::test_seek_forward_injects_skipped_messages_in_order`; `backend/tests/test_replay_rehearsal_api.py::test_seek_forward_and_refuse_backward` | T037, T044 |
 | AC-F04-22 | Đạt | `backend/tests/test_replay_rehearsal.py::test_clock_keeps_running_after_end`; `backend/tests/test_replay_rehearsal.py::test_periodic_tick_sees_the_clock_after_the_end` (tác vụ I4 của F03 thấy đồng hồ chạy, thêm 18/12/2026) | T038, T045 |

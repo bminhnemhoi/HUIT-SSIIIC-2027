@@ -135,22 +135,25 @@ phát S1 là thanh kiểm "hệ thống không tự hạ P1".
 
 **Mục tiêu**: nhãn có mã hộ; S2 giữ riêng có tin sai cài sẵn, hai người gán nhãn, sổ đóng băng; tổng 300–1.000 tin.
 
+**Đổi ngày 24/12/2026**: S2, S3, S4 trong kho khác sự kiện ghi ở bản 10/12/2026; tên và đường dẫn dưới đây theo kịch bản
+có thật, bản cũ và lý do ở research.md R9. Nhãn của S1 đến S4 do AI gán, chưa có người thứ hai rà, chưa có kappa.
+
 **Kiểm thử độc lập**: kiểm tệp kịch bản và sổ đóng băng, không cần hệ thống chạy.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T027 [P] [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-17: mỗi nhãn có `household_id`; hai hộ cùng thôn khác mã; có ít nhất một số điện thoại báo cho từ hai hộ trở lên; tin chung có mã rỗng kèm ghi chú — backend/tests/test_scenario_files.py — DoD: test_labels_have_household_id đỏ trên S1 hiện tại — Cập nhật 24/12 (Claude, Minh chưa rà): kiểm thử chạy trên S1 và S3, đỏ trước khi nhãn có trường; ca một số điện thoại báo cho hai hộ chưa kịch bản nào có nên để xfail strict chờ T053; S2, S4 đã đóng băng nên không có trường (T054) — bằng chứng: backend/tests/test_scenario_files.py::test_labels_have_household_id, ::test_one_phone_reports_for_two_households (xfail strict)
-- [ ] T028 [US5] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử AC-F04-18: S2 có vai trò "giu_rieng", có tin sai đủ bốn loại, có kappa, băm tệp tin và tệp nhãn khớp sổ đóng băng; bộ chấm từ chối khi băm lệch — backend/tests/test_scenario_files.py — DoD: test_s2_is_frozen_and_reviewed đỏ (S2 chưa có)
-- [ ] T029 [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-19: S1–S4 có mặt, tổng số tin trong khoảng mục tiêu, mỗi thư mục qua bộ kiểm với 0 lỗi — backend/tests/test_scenario_files.py — DoD: test_s1_to_s4_sizes_and_checker đỏ (S2–S4 chưa có)
+- [x] T028 [US5] [GĐ1] [Vai E] [~1.5h] Viết kiểm thử AC-F04-18: S2 có vai trò "giu_rieng", có tin sai đủ bốn loại, có kappa, băm tệp tin và tệp nhãn khớp sổ đóng băng; bộ chấm từ chối khi băm lệch — backend/tests/test_scenario_files.py — DoD: test_s2_is_frozen_and_reviewed đỏ (S2 chưa có) — Cập nhật 24/12 (Claude, Minh chưa rà): kiểm vai trò, sổ đóng băng và số tin sai của S2, S4 mà không in tin; loại tin sai và kappa chưa có nên là hai xfail strict chờ T031, T032 (tên cũ test_s2_is_frozen_and_reviewed bỏ vì nhãn chưa ai rà) — bằng chứng: backend/tests/test_scenario_files.py::test_held_out_scenarios_match_the_register, ::test_s2_has_false_messages, ::test_s2_has_the_four_kinds_of_false_message và ::test_s2_labels_have_a_second_annotator_and_kappa (xfail strict); backend/tests/test_replay_frozen.py
+- [x] T029 [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F04-19: S1–S4 có mặt, tổng số tin trong khoảng mục tiêu, mỗi thư mục qua bộ kiểm với 0 lỗi — backend/tests/test_scenario_files.py — DoD: test_s1_to_s4_sizes_and_checker đỏ (S2–S4 chưa có) — Cập nhật 24/12 (Claude, Minh chưa rà): đếm được 77 + 109 + 120 + 108 = 414 tin, trong khoảng 300–1.000; bộ kiểm báo 0 lỗi ở cả bốn thư mục — bằng chứng: backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker
 
 ### Cài đặt
 
 - [x] T030 [US5] [GĐ1] [Vai E] [~3h] Thêm `household_id` vào nhãn S1 và vào bộ sinh, bộ kiểm kịch bản (thiếu trường thì báo lỗi); thêm vào S1 ca một số điện thoại báo cho nhiều hộ nếu chưa có — data/tools/check_scenario.py — DoD: T027 xanh trên S1; bộ kiểm S1 vẫn 0 lỗi — Cập nhật 24/12 (Claude, Minh chưa rà): mọi nhãn S1 (77) và S3 (120) có `household_id`, bộ kiểm báo lỗi khi thiếu, sai dạng, rỗng không lý do hay một sự vụ hai hộ; nhãn đã đóng băng thì cảnh báo kèm số đếm; ca một số điện thoại báo cho nhiều hộ tách sang T053 vì phải đổi tin của S1; mã hộ do AI gán, chưa có người rà — bằng chứng: backend/tests/test_scenario_files.py::test_labels_have_household_id, ::test_checker_reports_household_problems, ::test_frozen_labels_without_household_id_are_reported_not_hidden; data/tools/check_scenario.py `check_households`; thử làm hỏng 7 chỗ, cả 7 đều đỏ
-- [ ] T031 [US5] [GĐ1] [Vai E] [~4h] Sinh S2 Thái Nguyên 10/2025 theo quy trình tạo kịch bản, thêm tin sai có chủ đích (tin cũ, chia sẻ lại, nhắn đồng loạt, khai khống), vai trò "giu_rieng" — data/scenarios/S2-thai-nguyen-2025-10/messages.jsonl — DoD: bộ kiểm 0 lỗi; bảng dữ liệu ghi nguồn sự kiện và cách sinh
-- [ ] T032 [US5] [GĐ1] [Vai D] [~4h] Gán nhãn S2 lần hai độc lập (người thứ hai không xem nhãn lần một, không sinh S2 và không chỉnh quy tắc; Vai A giải bất đồng, theo câu hỏi 6 ở research.md của F24), tính Cohen's kappa cho mức khẩn và cụm trùng, giải bất đồng — data/scenarios/S2-thai-nguyen-2025-10/datasheet.md — DoD: kappa và cách giải bất đồng ghi trong bảng dữ liệu; trạng thái rà nhãn "DA_RA_SOAT"
-- [ ] T033 [US5] [GĐ1] [Vai C] [~2h] Sổ đóng băng ghi băm tệp tin và tệp nhãn của S2 trước lần chỉnh đầu tiên; bộ chấm từ chối chấm khi băm lệch — backend/src/cuunan/replay/evaluate.py — DoD: T028 xanh; sổ đóng băng có ngày ghi trước mọi commit chỉnh quy tắc sau đó
-- [ ] T034 [US5] [GĐ1] [Vai E] [~4h] Sinh S3 bão Yagi 9/2024 có nhãn đủ (gồm mã hộ) theo quy trình tạo kịch bản — data/scenarios/S3-yagi-2024-09/messages.jsonl — DoD: bộ kiểm 0 lỗi; trình phát chạy hết S3 khi không có mạng
-- [ ] T035 [US5] [GĐ1] [Vai E] [~4h] Sinh S4 mưa lớn TP.HCM 9/2026 có nhãn đủ (gồm mã hộ) theo quy trình tạo kịch bản — data/scenarios/S4-tp-hcm-2026-09/messages.jsonl — DoD: bộ kiểm 0 lỗi; T029 xanh
+- [ ] T031 [US5] [GĐ1] [Vai E] [~4h] Sinh S2 lũ sau bão Yagi 9/2024 (kế hoạch 10/12 là Thái Nguyên 10/2025, xem research.md R9) theo quy trình tạo kịch bản, thêm tin sai có chủ đích (tin cũ, chia sẻ lại, nhắn đồng loạt, khai khống), vai trò "giu_rieng" — data/scenarios/S2-yagi-bac-bo-2024-09/messages.jsonl — DoD: bộ kiểm 0 lỗi; bảng dữ liệu ghi nguồn sự kiện và cách sinh; test_s2_has_the_four_kinds_of_false_message bỏ xfail và xanh — Cập nhật 24/12 (Claude, Minh chưa rà): đã có S2 (109 tin, 74 sự vụ, tập giữ riêng, bộ kiểm 0 lỗi). Việc còn mở vì nhãn chỉ đánh dấu 8 tin sai mà không ghi loại, và tìm máy không thấy tin nhắn đồng loạt nào (0 cặp gần giống nhau), nên không chứng minh được đủ bốn loại; tệp đã đóng băng nên chờ T054
+- [ ] T032 [US5] [GĐ1] [Vai D] [~4h] Gán nhãn S2 lần hai độc lập (người thứ hai không xem nhãn lần một, không sinh S2 và không chỉnh quy tắc; Vai A giải bất đồng, theo câu hỏi 6 ở research.md của F24), tính Cohen's kappa cho mức khẩn và cụm trùng, giải bất đồng — data/scenarios/S2-yagi-bac-bo-2024-09/datasheet.md — DoD: kappa và cách giải bất đồng ghi trong bảng dữ liệu; trạng thái rà nhãn "DA_RA_SOAT"; test_s2_labels_have_a_second_annotator_and_kappa bỏ xfail và xanh — Cập nhật 24/12 (Claude, Minh chưa rà): chưa có người gán thứ hai và chưa có kappa; nhãn S1 đến S4 do AI gán. `scenario.json` nằm trong sổ đóng băng, nên khi đổi trạng thái rà nhãn hay ghi kappa phải thêm dòng mới vào sổ cùng lúc
+- [x] T033 [US5] [GĐ1] [Vai C] [~2h] Sổ đóng băng ghi băm tệp tin và tệp nhãn của S2, S4 (bản trước đòi ghi trước lần chỉnh đầu tiên; xem research.md R9); bộ chấm từ chối chấm khi băm lệch — backend/src/cuunan/replay/evaluate.py — DoD: T028 xanh; sổ đóng băng có ngày ghi trước mọi commit chỉnh quy tắc sau đó — Cập nhật 24/12 (Claude, Minh chưa rà): sổ là `eval/FROZEN.md` do F24 lập ngày 24/12/2026 (d44a9a20), có tin và nhãn của S2, S4; `cuunan-replay` dừng với mã 2 trước khi phát và bộ chấm ném lỗi khi tệp khác sổ. Sổ ghi sau hai lần đo thăm dò và các lần chỉnh luật ngày 17–19/12, không phải trước; tệp S2, S4 không đổi từ lúc tạo — bằng chứng: backend/tests/test_replay_frozen.py; backend/src/cuunan/replay/frozen.py; backend/tests/test_eval_frozen.py; thử làm hỏng 6 chỗ, cả 6 đều đỏ
+- [x] T034 [US5] [GĐ1] [Vai E] [~4h] Sinh S3 lũ miền Trung 10/2025 (kế hoạch 10/12 là bão Yagi 9/2024, xem research.md R9) có nhãn đủ (gồm mã hộ) theo quy trình tạo kịch bản — data/scenarios/S3-lu-mien-trung-2025-10/messages.jsonl — DoD: bộ kiểm 0 lỗi; trình phát chạy hết S3 khi không có mạng — Cập nhật 24/12 (Claude, Minh chưa rà): kịch bản có thật là lũ miền Trung 10/2025, 120 tin, vai trò hiệu chuẩn; nhãn có mã hộ từ T030, do AI gán, chưa có người thứ hai rà — bằng chứng: backend/tests/test_replay_runner.py::test_s3_replays_with_network_blocked; backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker; backend/tests/test_scenario_files.py::test_labels_have_household_id
+- [ ] T035 [US5] [GĐ1] [Vai E] [~4h] Sinh S4 ngập Hà Nội 9/2025 (kế hoạch 10/12 là mưa lớn TP.HCM 9/2026, xem research.md R9) có nhãn đủ (gồm mã hộ) theo quy trình tạo kịch bản — data/scenarios/S4-ngap-ha-noi-2025-09/messages.jsonl — DoD: bộ kiểm 0 lỗi; T029 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): đã có S4 (108 tin, 71 sự vụ, tập giữ riêng, bộ kiểm 0 lỗi, T029 xanh). Việc còn mở vì nhãn chưa có mã hộ và tệp đã đóng băng (chờ T054); việc phát hết S4 khi không có mạng chỉ được cho thấy ở lần đo duy nhất theo `eval/PROTOCOL.md` mục 2.1
 - [ ] T053 [US5] [GĐ1] [Vai E] [~2h] Thêm vào S1 và S3 ca một số điện thoại báo cho hai hộ khác nhau (tách từ T030; đếm ngày 24/12/2026: cả bốn kịch bản không có số nào như vậy) — data/scenarios/S1-dong-dak-lak-2025-11/messages.jsonl — DoD: test_one_phone_reports_for_two_households bỏ xfail và xanh; bộ kiểm 0 lỗi; bộ đệm mô hình của S1 đủ lại 77/77 hoặc theo số tin mới, các số đã công bố trên S1 được đo lại; Vai A đồng ý đổi tin của S1 trước khi làm
 - [ ] T054 [US5] [GĐ1] [Vai A] [~0.5h] Quyết cách bù phần S2 và S4 còn thiếu so với spec: không nhãn nào có `household_id`, tin sai không ghi loại. Hai tập đã đóng băng nên không sửa tại chỗ; chọn giữ nguyên và ghi giới hạn khi công bố số, hoặc sinh bản 2 có dòng mới trong sổ đóng băng — eval/PROTOCOL.md — DoD: quyết định ghi vào mục 7 của `eval/PROTOCOL.md` kèm ngày; AC-F04-17, AC-F04-18 của spec sửa theo
 
@@ -188,7 +191,7 @@ phát S1 là thanh kiểm "hệ thống không tự hạ P1".
 
 - [x] T050 [GĐ0] [Vai A] [~0.5h] Ghi phần dùng AI cho F04 (bản nháp spec, kiểm thử viết có AI hỗ trợ); ghi rõ không thêm phụ thuộc mới — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F04 kèm ngày — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F04 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T051 [GĐ0] [Vai E] [~1h] Chạy quickstart ba lần liên tiếp khi rút mạng trên laptop demo (mỗi lần khởi động lại máy chủ), ghi độ trễ lớn nhất ở 60x và ở tốc độ trình diễn đã chốt — specs/004-replay-simulator/quickstart.md — DoD: ba lần không lỗi; số đo của cả hai tốc độ ghi vào quickstart với nhãn `[Đã đo: ngày, máy]`
-- [ ] T052 [GĐ1] [Vai A] [~0.5h] Ghi phần dùng AI khi sinh và gán nhãn S2–S4 và người gán nhãn thứ hai (theo vai) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mỗi kịch bản mới có một dòng
+- [x] T052 [GĐ1] [Vai A] [~0.5h] Ghi phần dùng AI khi sinh và gán nhãn S2–S4 và người gán nhãn thứ hai (theo vai) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: mỗi kịch bản mới có một dòng — Cập nhật 24/12 (Claude, Minh chưa rà): S2, S3, S4 mỗi kịch bản đã có một dòng ở mục 3, ghi nhãn do AI đề xuất và chưa rà soát. Chưa có người gán nhãn thứ hai để ghi; khi T032 xong thì thêm vào cùng dòng — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md mục 3, ba dòng ngày 17/12/2026
 
 ---
 
@@ -212,18 +215,18 @@ giữ "Một phần"; không cắt T010, T013, T014, T016, T019.
 
 ### GĐ1 (13/12 → 07/01)
 
-Tuần 13–19/12: bộ chấm (US4). Tuần 20–26/12: mã hộ, S2 và sổ đóng băng (US5) trước mọi lần chỉnh quy tắc cho
-Chung kết. Tuần 27/12–02/01: S3, S4 và điều khiển diễn tập (US6). Tuần 03–07/01: giao diện và khai báo.
+Tuần 13–19/12: bộ chấm (US4), S2, S3, S4 (tạo ngày 17/12). Tuần 20–26/12: mã hộ, sổ đóng băng (US5). Tuần
+27/12–02/01: gán nhãn lần hai và điều khiển diễn tập (US6). Tuần 03–07/01: giao diện và khai báo.
 
 - T027 · Vai E · ~1h · kiểm thử mã hộ
 - T028 · Vai E · ~1.5h · kiểm thử S2 đóng băng
 - T029 · Vai E · ~1h · kiểm thử cỡ S1–S4
 - T030 · Vai E · ~3h · mã hộ trong nhãn S1, bộ sinh và bộ kiểm
-- T031 · Vai E · ~4h · sinh S2 có tin sai cài sẵn
+- T031 · Vai E · ~4h · S2 đủ bốn loại tin sai (chờ T054)
 - T032 · Vai D · ~4h · gán nhãn S2 lần hai và kappa
 - T033 · Vai C · ~2h · sổ đóng băng và từ chối khi băm lệch
-- T034 · Vai E · ~4h · sinh S3 Yagi
-- T035 · Vai E · ~4h · sinh S4 TP.HCM
+- T034 · Vai E · ~4h · sinh S3 lũ miền Trung
+- T035 · Vai E · ~4h · S4 ngập Hà Nội có mã hộ (chờ T054)
 - T036 · Vai E · ~1.5h · kiểm thử tạm dừng và chạy tiếp
 - T037 · Vai E · ~1.5h · kiểm thử tua tới
 - T038 · Vai E · ~1h · kiểm thử đồng hồ chạy tiếp sau khi phát xong
@@ -263,14 +266,14 @@ Chung kết. Tuần 27/12–02/01: S3, S4 và điều khiển diễn tập (US6)
 | AC-F04-15 | `backend/tests/test_replay_eval.py::test_scoring_uses_priority_at_arrival` | T022, T025 |
 | AC-F04-16 | `backend/tests/test_replay_eval.py::test_report_counts_true_cases_downgraded_as_suspected_false` | T023, T026 |
 | AC-F04-17 | `backend/tests/test_scenario_files.py::test_labels_have_household_id`; `backend/tests/test_scenario_files.py::test_one_phone_reports_for_two_households` (xfail strict) | T027, T030, T053, T054 |
-| AC-F04-18 | `backend/tests/test_scenario_files.py::test_s2_is_frozen_and_reviewed` | T028, T031, T032, T033 |
-| AC-F04-19 | `backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker` | T029, T034, T035 |
-| AC-F04-20 | `backend/tests/test_replay_runner.py::test_pause_resume_no_duplicate_no_loss`; `web/e2e/dien-tap.spec.ts` | T036, T042, T043, T049 |
-| AC-F04-21 | `backend/tests/test_replay_runner.py::test_seek_forward_injects_skipped_messages_in_order` | T037, T044 |
-| AC-F04-22 | `backend/tests/test_replay_runner.py::test_clock_keeps_running_after_end` | T038, T045 |
+| AC-F04-18 | `backend/tests/test_scenario_files.py::test_held_out_scenarios_match_the_register`; `backend/tests/test_replay_frozen.py::test_scorer_refuses_when_a_held_out_file_differs_from_the_register`; `backend/tests/test_replay_frozen.py::test_command_stops_before_replaying_a_changed_held_out_set`; `backend/tests/test_scenario_files.py::test_s2_has_the_four_kinds_of_false_message` (xfail strict); `backend/tests/test_scenario_files.py::test_s2_labels_have_a_second_annotator_and_kappa` (xfail strict) | T028, T031, T032, T033, T054 |
+| AC-F04-19 | `backend/tests/test_scenario_files.py::test_s1_to_s4_sizes_and_checker`; `backend/tests/test_replay_runner.py::test_s1_replays_with_network_blocked`; `backend/tests/test_replay_runner.py::test_s3_replays_with_network_blocked` | T029, T031, T034, T035 |
+| AC-F04-20 | `backend/tests/test_replay_rehearsal.py::test_pause_resume_no_duplicate_no_loss`; `web/e2e/dien-tap.spec.ts` | T036, T042, T043, T049 |
+| AC-F04-21 | `backend/tests/test_replay_rehearsal.py::test_seek_forward_injects_skipped_messages_in_order` | T037, T044 |
+| AC-F04-22 | `backend/tests/test_replay_rehearsal.py::test_clock_keeps_running_after_end` | T038, T045 |
 | AC-F04-23 | `backend/tests/test_replay_rehearsal_api.py::test_denied_control_is_logged` | T039, T046 |
-| AC-F04-24 | `backend/tests/test_replay_runner.py::test_new_session_archives_previous_ledger`; `web/e2e/dien-tap.spec.ts` | T040, T042, T047, T049 |
-| AC-F04-25 | `backend/tests/test_replay_runner.py::test_status_reports_max_lag_when_gate_is_slow` | T041, T048 |
+| AC-F04-24 | `backend/tests/test_replay_rehearsal.py::test_new_session_archives_previous_ledger`; `web/e2e/dien-tap.spec.ts` | T040, T042, T047, T049 |
+| AC-F04-25 | `backend/tests/test_replay_rehearsal.py::test_status_reports_max_lag_when_gate_is_slow` | T041, T048 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
@@ -280,7 +283,9 @@ Chung kết. Tuần 27/12–02/01: S3, S4 và điều khiển diễn tập (US6)
   chờ T014 chốt lời từ chối.
 - **User Story 3**: T017 phụ thuộc F11 (lỗi xếp lại tự hạ P1) để xanh; T019 không phụ thuộc gì.
 - **User Story 4**: T025 cần móc sau mỗi lần tiêm ở trình phát; dùng chung với F24 (bộ khung đánh giá).
-- **User Story 5**: T033 (sổ đóng băng) phải xong trước mọi lần chỉnh quy tắc hay lời nhắc dùng S2; T031 và T032 trước T033.
+- **User Story 5**: thứ tự dự kiến ngày 10/12 (T031, T032, rồi T033 trước mọi lần chỉnh quy tắc) không được giữ: S2 và S4
+  đã đo thăm dò hai lần ngày 17/12, luật được chỉnh sau đó, sổ đóng băng lập ngày 24/12, T032 chưa làm. Thứ tự đang dùng
+  là `eval/PROTOCOL.md` mục 2.1: chốt luật, rồi đo mỗi tập giữ riêng đúng một lần. T031 và T035 chờ T054.
 - **User Story 6**: T046 phụ thuộc F26 (PR #11) cho vai `quan_tri`; T047 phụ thuộc F02 (lưu trữ chuỗi nhật ký).
 - **Trong mỗi story**: kiểm thử (đỏ) → cài đặt → kiểm thử xanh → ghi bằng chứng và cập nhật mục Hiện trạng.
 
@@ -299,7 +304,8 @@ T039 (Vai B, test_api.py) và T042 (Vai D, dien-tap.spec.ts) song song; các ki�
 
 1. Làm hết khối "Trước 16:00 11/12" theo thứ tự ở mục Lịch theo mốc, mỗi việc ≤ 4h, commit nhỏ.
 2. Trước khi đóng băng: chạy quickstart (T051) trên laptop demo, khởi động lại máy chủ trước buổi demo.
-3. Sau 12/12: làm khối GĐ1 theo bốn tuần ở trên; S2 phải đóng băng trước khi ai chỉnh quy tắc cho Chung kết.
+3. Sau 12/12: làm khối GĐ1 theo bốn tuần ở trên. Tập giữ riêng S2, S4 đo đúng một lần sau lần chỉnh luật cuối
+   (`eval/PROTOCOL.md` mục 2.1).
 4. Mỗi lần tick `[x]`: ghi ` — bằng chứng: …` và cập nhật dòng tương ứng ở mục Hiện trạng của spec.
 
 ## Ghi chú (Notes)

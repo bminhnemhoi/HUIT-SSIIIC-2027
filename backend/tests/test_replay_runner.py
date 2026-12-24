@@ -22,6 +22,7 @@ from cuunan.config import get_settings
 from cuunan.domain.enums import ActorKind, Channel
 from cuunan.replay import list_scenarios, load_scenario
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
+from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
 from tests.conftest import Clock
 from tests.test_center_flow import MSG_A
@@ -321,6 +322,18 @@ def test_s1_replays_with_network_blocked(network_guard):
     center, attempts = _fresh_s1_run(network_guard)
     assert attempts == []
     assert len(center.store.messages) == 77
+
+
+def test_s3_replays_with_network_blocked(network_guard):
+    """F04 T034: S3 là tập hiệu chuẩn nên được phát trong kiểm thử; chỉ xem phát hết hay không, không chấm điểm."""
+    s = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
+    sc = load_scenario(s.data_dir, "S3-lu-mien-trung-2025-10")
+    assert sc.meta["dataset_role"] == "hieu_chuan"
+    center = CommandCenter(settings_for(s, sc), use_configured_client=False)
+    status = ReplayRunner(center).run_sync(sc)
+    assert status.errors == []
+    assert len(center.store.messages) == len(sc.messages) == 120
+    assert network_guard.take() == []
 
 
 @pytest.mark.skipif(not HAS_S1, reason="chưa có S1")
