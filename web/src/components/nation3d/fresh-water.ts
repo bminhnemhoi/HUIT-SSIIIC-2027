@@ -73,7 +73,9 @@ export const FRESH_GLSL = /* glsl */ `
 /** Từ độ đậm trong tấm phủ (sông 1, hồ 0,5) ra phần phủ và phần là hồ. */
 float freshCover(float a) { return min(a * 2.0, 1.0); }
 float lakeShare(float a) { return smoothstep(0.85, 0.6, a); }
-vec3 freshTone(vec3 tone, float broad, float mid) { return tone * (1.0 + (broad - 0.5) * 0.20 + (mid - 0.5) * 0.09); }
+/** Trung vị cả năm ra nâu ô liu, lẫn vào đất: sông phù sa (đỏ hơn lục) đẩy sáng và ấm, sông trong đẩy về xanh. Nâu hay xanh vẫn theo số đo. */
+vec3 clearOfLand(vec3 tone) { return tone * mix(vec3(0.96, 1.06, 1.18), vec3(1.25, 1.15, 1.10), smoothstep(-0.12, 0.08, tone.r - tone.g)); }
+vec3 freshTone(vec3 tone, float broad, float mid) { return clearOfLand(tone) * (1.0 + (broad - 0.5) * 0.20 + (mid - 0.5) * 0.09); }
 `;
 
 /** Mặt đất nhìn gần đã dùng gần hết số tấm ảnh card cho phép, nên nhận thẳng một mảng điểm màu quanh chỗ nhìn, nội suy như đọc từ tấm. */
