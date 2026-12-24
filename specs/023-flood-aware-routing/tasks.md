@@ -101,8 +101,8 @@ lớp chặn; sự vụ trong vùng ngập có điểm tiếp cận; không tớ
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử chi phí ca nô bằng đường chim bay ở tốc độ ca nô, không gọi bộ định tuyến đường bộ, route_source mat_nuoc — backend/tests/test_flood_routing.py — DoD: test_boat_cost_is_straight_line_not_road_graph đỏ trước T020
-- [ ] T019 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử thêm vùng chặn cắt đường bộ ngắn nhất thì thời gian đội đường bộ đổi (hoặc không tới được), thời gian ca nô giữ nguyên — backend/tests/test_flood_routing.py — DoD: test_road_closure_changes_road_eta_not_boat đỏ trước T020
+- [x] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử chi phí ca nô bằng đường chim bay ở tốc độ ca nô, không gọi bộ định tuyến đường bộ, route_source mat_nuoc — backend/tests/test_flood_routing.py — DoD: test_boat_cost_is_straight_line_not_road_graph đỏ trước T020 — Cập nhật 24/12 (Claude, Minh chưa rà): thời gian ca nô tỷ lệ với khoảng cách thẳng, bộ định tuyến đường bộ không được gọi lần nào; hệ số 1,4 còn giữ (T020 chờ chủ spec F14) nên nhãn tuyến nói rõ hệ số; không đỏ trước, thử cho ca nô hỏi bộ định tuyến và thử bỏ hệ số khỏi nhãn thì kiểm thử đỏ — bằng chứng: backend/tests/test_flood_routing.py::test_boat_cost_is_straight_line_not_road_graph
+- [x] T019 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử thêm vùng chặn cắt đường bộ ngắn nhất thì thời gian đội đường bộ đổi (hoặc không tới được), thời gian ca nô giữ nguyên — backend/tests/test_flood_routing.py — DoD: test_road_closure_changes_road_eta_not_boat đỏ trước T020 — Cập nhật 24/12 (Claude, Minh chưa rà): thêm vùng chặn thì đội xe đi lâu hơn hoặc không tới được, ca nô giữ nguyên thời gian; không đỏ trước, thử không chuyển vùng chặn cho bộ định tuyến và thử bỏ phép cấm cặp không tới được thì kiểm thử đỏ — bằng chứng: backend/tests/test_flood_routing.py::test_road_closure_changes_road_eta_not_boat
 
 ### Cài đặt
 
