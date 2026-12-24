@@ -79,20 +79,24 @@ vec2 toneUv(vec2 p) { return (uToneAt.xy + vec2(p.x, -p.y) * uToneAt.z) / ${SPAN
 float toneOn(vec2 p) { return smoothstep(0.1, 0.9, textureLod(uToneOn, toneUv(p), 0.0).r); }
 // Màu rừng khi ảnh không dùng được: Nam sáng hơn, càng lên cao càng sẫm và ngả lam.
 vec3 wildTone(float z) {
-  vec3 low = mix(vec3(0.215, 0.285, 0.145), vec3(0.185, 0.262, 0.150), smoothstep(12.0, 20.0, uToneAt.w));
-  return mix(low, vec3(0.165, 0.225, 0.150), smoothstep(700.0, 2300.0, z));
+  vec3 low = mix(vec3(0.240, 0.318, 0.165), vec3(0.215, 0.300, 0.172), smoothstep(12.0, 20.0, uToneAt.w));
+  return mix(low, vec3(0.200, 0.272, 0.172), smoothstep(700.0, 2300.0, z));
 }
+// Ảnh chụp qua hơi nước: rừng ngả xanh lam, không phải màu lá.
+float blueCast(vec4 tone) { return smoothstep(0.70, 0.86, tone.b / max(tone.g, 0.01)) * step(tone.r, tone.g); }
+// Sáng tối của cả sườn núi; climb: đất cao lên bao nhiêu khi đi về phía mặt trời. Nền rừng và cây xa dùng chung nên sống núi, khe núi vẫn rõ.
+float reliefOf(float climb) { return clamp(1.0 - climb * 0.55, 0.64, 1.14); }
 vec3 leafTone(vec2 p, float z) {
   vec4 t = textureLod(uTone, toneUv(p), 0.0);
   vec3 wild = wildTone(z);
   vec3 c = mix(wild, t.rgb, smoothstep(0.15, 0.6, t.a) * toneOn(p));
   float l = dot(c, vec3(0.30, 0.59, 0.11)), w = dot(wild, vec3(0.30, 0.59, 0.11));
-  float to = clamp(l, w * 0.84, w * 1.12);
+  float to = clamp(l, w * 1.06, w * 1.36);
   // Đất trống, ruộng chín quanh cây không được nhuộm vàng tán lá: giữ sáng tối của ảnh, sắc thì kéo về xanh rừng.
   float green = smoothstep(-0.02, 0.05, c.g - max(c.r, c.b));
   vec3 leaf = mix(wild * (to / w), c * (to / max(l, 0.01)), 0.25 + 0.4 * green);
   // Giữ trong khoảng sắc của rừng thật: không ngả vàng chanh, không xanh gắt.
-  return vec3(clamp(leaf.r, leaf.g * 0.72, leaf.g * 0.82), leaf.g, clamp(leaf.b, leaf.g * 0.54, leaf.g * 0.68));
+  return vec3(clamp(leaf.r, leaf.g * 0.66, leaf.g * 0.76), leaf.g, clamp(leaf.b, leaf.g * 0.48, leaf.g * 0.58));
 }
 `;
 

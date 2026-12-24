@@ -147,7 +147,7 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
   }
   // Càng xa càng trả lại màu ảnh vệ tinh, chỉ giữ bóng đổ, nên không lộ vòng ranh của vùng nhìn gần.
   float own = smoothstep(${MELT_M[1]}.0, ${MELT_M[0]}.0, length(uEye - vWorld));
-  float dim = mix(0.66, 1.0, sun) * mix(0.8, 1.0, open);
+  float dim = mix(0.76, 1.0, sun) * mix(0.86, 1.0, open);
   float cover = 1.0 - dim * (1.0 - own);
   gl_FragColor = vec4(haze(lit, vWorld) * own / max(cover, 0.001), alpha * cover);`;
 
@@ -167,14 +167,14 @@ const LAND_FRAG = swap(
   float bump = `,
 );
 /** Tán lá quanh ta luôn nhận ánh trời từ mọi phía: rừng rậm không được tối đen khi nhìn ngược nắng. */
-const LEAF_FRAG = swap(swap(swap(swap(TREE_FRAG, "flat varying vec3 vKind;", "flat varying vec3 vKind;\nflat varying vec3 vTone;"), ...LEAF_TINT), "  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`), "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá");
+const LEAF_FRAG = swap(swap(swap(swap(swap(TREE_FRAG, "flat varying vec3 vKind;", "flat varying vec3 vKind;\nflat varying vec3 vTone;"), ...LEAF_TINT), "  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`), "  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.72;\n  // Nắng xuyên lá"), "float sh = shade(p + n * 0.3);", "float sh = mix(0.55, 1.0, shade(p + n * 0.3));");
 /** Đường hiện dần cùng vùng nhìn gần; ngoài vùng đó ảnh vệ tinh đã có đường. */
 const NEAR_ROAD_FRAG = swap(swap(swap(ROAD_FRAG, "uniform float uSolid;", `${NEAR}\n${FLOOD_GLSL}\nuniform float uSolid;`), "  gl_FragColor = vec4(haze(lit, vWorld), a);", "  // Đường trong vùng ngập chìm dưới nước, chỉ còn vệt mờ; mặt cầu thì vẫn khô.\n  if (uSolid < 0.5) a *= 1.0 - 0.8 * floodAt(vWorld.xy);\n  gl_FragColor = vec4(haze(lit, vWorld), a);"), "if (a < 0.01) discard;", "float close = nearness(vWorld.xy);\n  a = uSolid > 0.5 ? step(0.05, close) : a * close;\n  if (a < 0.01) discard;");
 
 /** Mọi vật đứng trên mặt đất đang vẽ. Lan can, trụ và mặt cầu thì không: cầu giữ độ cao của chính nó. */
 const KIT_ON = swap(standOn(KIT_VERT, "aPos", "vec3"), "  vInfo = vec4(aPart, d,", "  // Móng kéo xuống tới đất ở phía thấp của sườn, nên nhà trên dốc không hở chân.\n  if (l.z < -0.05 && aPart < 7.5) vWorld.z = min(vWorld.z, groundAt(vWorld.xy, vWorld.z) - 0.3);\n  vInfo = vec4(aPart, d,");
 const FLORA_ON = standOn(FLORA_VERT, "aAt", "vec4");
-const TREE_ON = swap(swap(standOn(TREE_VERT, "aAt", "vec4"), "uniform float uLift;", `${TONE_GLSL}\nflat varying vec3 vTone;\nuniform float uLift;`), "  int k = int(", "  vTone = leafTone(aAtOn.xy, aAtOn.z);\n  int k = int(");
+const TREE_ON = swap(swap(standOn(TREE_VERT, "aAt", "vec4"), "uniform float uLift;", `${TONE_GLSL}\nflat varying vec3 vTone;\nuniform vec3 uSun;\nuniform float uLift;`), "  int k = int(", "  vTone = leafTone(aAtOn.xy, aAtOn.z);\n  vec2 toSun = normalize(uSun.xy) * 22.0;\n  vTone *= reliefOf((groundAt(aAtOn.xy + toSun, aAtOn.z) - groundAt(aAtOn.xy - toSun, aAtOn.z)) / 44.0);\n  int k = int(");
 const POLE_ON = standOn(SOLID_VERT, "aAt", "vec4");
 const lay = (src: string, lift: string) => swap(swap(src, "void main() {", `${GROUND_GLSL}\nvoid main() {`), "vWorld = position + vec3(0.0, 0.0, uLift);", `vWorld = vec3(position.xy, groundAt(position.xy, position.z) + ${lift}uLift);`);
 const GROUND_ON = lay(GROUND_VERT, "");
@@ -182,7 +182,7 @@ const GROUND_ON = lay(GROUND_VERT, "");
 const LAND_ON = swap(
   swap(
     // Mây, bóng mây trên ảnh không phải màu đất.
-    swap(swap(LAND_FRAG, "  vec3 ph = mix(w.rgb, k.rgb, k.a);", "  vec3 ph = mix(mix(w.rgb, k.rgb, k.a), leafTone(vWorld.xy, vWorld.z), lostPhoto(toneHere, landHere) * (1.0 - max(landHere.r, max(landHere.g, landHere.a))));"), "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
+    swap(swap(LAND_FRAG, "  vec3 ph = mix(w.rgb, k.rgb, k.a);", "  vec3 ph = mix(mix(w.rgb, k.rgb, k.a), leafTone(vWorld.xy, vWorld.z), max(lostPhoto(toneHere, landHere), blueCast(toneHere)) * (1.0 - max(landHere.r, max(landHere.g, landHere.a))));"), "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
     "  if (alpha < 0.004) discard;",
     `  vec4 toneHere = texture2D(uTone, toneUv(vWorld.xy)), landHere = texture2D(uLand, toneUv(vWorld.xy));
   float upHere = slopeNormal(vWorld.xy, vWorld.z, 12.0).z;

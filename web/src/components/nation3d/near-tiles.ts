@@ -134,12 +134,18 @@ export function treeShape(t: Sprout, high: number, radius: number, palms: number
 /** Thứ tự bớt cây khi lùi xa, 0–1: số nhỏ còn lại lâu nhất. `kind` là số đầu của `treeShape`. */
 export const thinRank = (kind: number) => ((kind % 1) * 13.7) % 1;
 
+/** Tán rừng dưới nắng sáng hơn màu gốc từng này lần; nền rừng trên sườn (slope-layer.ts) cũng theo số này nên cây và đất cùng một tông. */
+export const CANOPY_LIT = 1.12;
+
 /**
  * Nắng ấm chỉ đổi sáng tối của lá, không nhuộm vàng: sắc giữ theo tấm màu tại chỗ. Xa thì cả cây còn vài điểm ảnh, sáng tối cũng dồn về
  * màu sườn, không thành đốm đen hay đốm vàng chanh. Lớp gần và lớp xa dùng chung để không đổi màu khi chuyển.
  */
-export const LEAF_FAR_GLSL = `  float afar = smoothstep(900.0, 5000.0, length(uEye - vWorld)), toneL = dot(vTone, vec3(0.30, 0.59, 0.11));
-  lit = mix(lit, vTone / toneL * mix(dot(lit, vec3(0.30, 0.59, 0.11)), toneL * 1.08, afar * 0.65), leaf * mix(0.75, 1.0, afar));
+export const LEAF_FAR_GLSL = `  float afar = smoothstep(700.0, 3600.0, length(uEye - vWorld)), toneL = dot(vTone, vec3(0.30, 0.59, 0.11));
+  lit = mix(lit, vTone / toneL * mix(dot(lit, vec3(0.30, 0.59, 0.11)), toneL * ${CANOPY_LIT}, afar * 0.55), max(leaf, mix(0.35, 0.6, afar)) * mix(0.85, 1.0, afar));
+  // Tán hứng nắng: nén vùng sáng, để lá không ngả vàng chanh và cây trên vách không thành chấm sáng.
+  float litL = dot(lit, vec3(0.30, 0.59, 0.11)), top = toneL * 1.25;
+  lit *= min(1.0, (top + (litL - top) * 0.35) / max(litL, 0.001));
 `;
 /** Màu lá trong shader dùng chung, và bản thay: sáng tối lấy từ ảnh cây, sắc lấy từ tấm màu tại chỗ (tone-map.ts). */
-export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.3, 1.6) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;
+export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.35, 1.32) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;

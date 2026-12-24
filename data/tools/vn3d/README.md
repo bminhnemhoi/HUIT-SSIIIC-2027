@@ -22,7 +22,7 @@ python check.py                     # kiểm, khoảng 20 giây
 
 Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses.pmtiles`.
 
-## Vách đá vôi và địa hình ngoài biên giới (`vach-2.pmtiles`, `vien.pmtiles`)
+## Vách đá vôi và địa hình ngoài biên giới (`vach-3.pmtiles`, `vien.pmtiles`)
 
 ```bash
 python vien.py                      # địa hình phía Lào, Trung Quốc, z5-z12, khoảng 75 giây (cần fetch_dem.py đã tải khung common.RIM)

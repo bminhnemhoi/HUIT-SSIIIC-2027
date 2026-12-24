@@ -7,6 +7,7 @@ import { BufferAttribute, Camera, CustomBlending, DataArrayTexture, DynamicDrawU
 import { COMMON, DEPTH_VERT } from "../province3d/shaders";
 import { SHADE } from "../province3d/shade";
 import { GROUND_GLSL, type Frame, type GroundMap } from "./ground-map";
+import { CANOPY_LIT } from "./near-tiles";
 import { EARTH_M } from "./tiles";
 import { TONE_GLSL, type ToneMap } from "./tone-map";
 
@@ -53,7 +54,10 @@ float slopeCover(float up, vec4 tone, vec4 land) {
   float steep = smoothstep(0.93, 0.79, up);
   // Ảnh đen, mây hay bóng núi quá tối: không có gì để giữ, che cả chỗ thoải và đất rừng bằng phẳng.
   float lost = lostPhoto(tone, land) * max(smoothstep(0.985, 0.95, up), smoothstep(0.4, 0.8, land.b));
-  return max(steep, lost) * (1.0 - land.a) * (1.0 - land.g * 0.7);
+  // Đất rừng nhận màu tán, nhất là nơi ảnh ngả lam: cây đứng trên nền cùng tông thì không thành đốm.
+  float wild = 1.0 - max(land.r, max(land.g, land.a)), blue = blueCast(tone);
+  float wood = max(smoothstep(0.35, 0.75, land.b) * mix(0.42, 0.94, blue), wild * blue * 0.92);
+  return max(steep, max(lost, wood)) * (1.0 - land.a) * (1.0 - land.g * 0.7);
 }
 `;
 
@@ -147,27 +151,34 @@ void main() {
   gully *= smoothstep(0.08, 0.3, steep);
   // Đá lộ ở chỗ rất dốc; ngoài vùng đá vôi, sườn có rừng phải gần dựng đứng mới lộ; còn lại là cỏ, bụi bám sườn.
   float lime = textureLod(uToneOn, toneUv(p), 0.0).g;
-  float bare = smoothstep(0.24, 0.46, steep + (big - 0.5) * 0.22 - gully * 0.10 - land.b * mix(0.30, 0.11, lime) - (1.0 - lime) * 0.04);
+  float bare = smoothstep(0.24, 0.46, steep + (big - 0.5) * 0.22 - gully * 0.10 - land.b * mix(0.30, 0.08, lime) + lime * 0.09 - 0.04);
+  // Cây bụi bám khe và gờ đá: vách thật loang xanh, không trơn một mảng từ trên xuống.
+  vec2 wall = vec2(w.x > w.y ? p.y : p.x, vWorld.z);
+  float ledge = vnoise(wall / vec2(26.0, 11.0)) * 0.55 + vnoise(wall / vec2(8.0, 5.0) + 31.0) * 0.3 + vnoise(bent / 21.0) * 0.15 - gully * 0.22;
+  float cling = smoothstep(0.50, 0.62, ledge) * lime * f1;
+  bare *= 1.0 - 0.80 * cling;
   float soil = smoothstep(0.62, 0.80, big + gully * 0.35) * (1.0 - land.b * 0.8) * (1.0 - bare);
   vec3 turf = three(uRock, vWorld, 17.0, ${ROCK.grass}.0, w);
   vec3 stone = stoneAt(vWorld, w, here, f1, f2);
   // Đất dưới tán rừng nằm trong bóng cây: sáng như bãi cỏ thì sườn loang trắng giữa rừng.
-  vec3 grass = leafTone(p, vWorld.z) * mix(1.0, 0.80, land.b) * mix(vec3(1.0), vec3(dot(turf, vec3(0.667))), 0.7 * f2) * (0.86 + 0.28 * vnoise(p / 6.0) * f2 + 0.14 * (1.0 - f2));
+  vec3 grass = leafTone(p, vWorld.z) * mix(1.0, 0.94, land.b) * mix(vec3(1.0), vec3(dot(turf, vec3(0.667))), 0.7 * f2) * (0.86 + 0.28 * vnoise(p / 6.0) * f2 + 0.14 * (1.0 - f2));
   // Bụi và tán thấp: nơi không có số liệu cây (ngoài biên giới, sườn trống) cũng không trơn như nhựa.
   grass *= 1.0 + ((vnoise(p / 27.0) - 0.5) * 0.42 + (vnoise(p / 9.0) - 0.5) * 0.46 * (1.0 - 0.6 * f2)) * f1;
   // Sườn trống không có cây che bớt nắng thì cỏ dễ xanh gắt: bớt sắc.
-  grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.59, 0.11))), 0.24 - 0.14 * land.b);
+  grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.59, 0.11))), 0.18 - 0.10 * land.b);
   float wildly = f2 * (1.0 - bare) * (1.0 - soil) * (1.0 - 0.7 * land.r);
   vec3 leafy = vec3(0.0);
   if (wildly > 0.02) {
-    // Chỗ rất dốc thì hình chiếu bằng kéo bụi thành cột: tan dần. Hai cỡ xoay lệch nhau và uốn theo nhiễu để không lộ hàng lối.
-    wildly *= smoothstep(0.36, 0.20, steep);
+    // Hai cỡ xoay lệch nhau và uốn theo nhiễu để không lộ hàng lối.
+    float cliffy = smoothstep(0.20, 0.36, steep);
     float full = 0.30 + 0.85 * vnoise(p / 43.0);
     vec2 sway = p + (vec2(vnoise(p / 11.0), vnoise(p / 11.0 + 70.0)) - 0.5) * 9.0;
     vec3 s1 = shrub(mat2(0.80, 0.60, -0.60, 0.80) * sway, 6.7, full), s2 = shrub(mat2(0.28, -0.96, 0.96, 0.28) * sway, 3.1, full);
     s1.xy = mat2(0.80, -0.60, 0.60, 0.80) * s1.xy;
     s2.xy = mat2(0.28, 0.96, -0.96, 0.28) * s2.xy;
     leafy = s1.z > s2.z * 0.6 ? s1 : s2 * vec3(1.0, 1.0, 0.6);
+    // Trên vách, bụi chiếu theo mặt đứng.
+    if (cliffy > 0.01) leafy = mix(leafy, shrub(wall + (vec2(vnoise(wall / 7.0), vnoise(wall / 7.0 + 40.0)) - 0.5) * 6.0, 4.3, 0.95), cliffy);
     grass *= mix(1.0, 0.76 + 0.36 * leafy.z, wildly);
   }
   vec3 dirt = mix(vec3(0.40, 0.33, 0.25), here, 0.4) * mix(vec3(1.0), turf * 2.0, 0.6 * f2);
@@ -178,10 +189,12 @@ void main() {
   m = normalize(m + vec3(leafy.xy * 0.42, 0.0) * wildly);
   vec3 q = vec3((p - uToNear.xy) * uToNear.z, vWorld.z);
   // Nắng xiên sát mặt thì bóng cây kéo thành vệt dài: cho tan bớt.
-  float sh = mix(0.75, shade(q + n * 0.6), smoothstep(0.08, 0.40, dot(n, uSun)));
+  float sh = mix(0.75, mix(0.35, 1.0, shade(q + n * 0.6)), smoothstep(0.08, 0.40, dot(n, uSun)));
   vec3 lit = sunlit(col, m, sh, 1.18 - max(-gully, 0.0) * 0.5);
   // Sườn khuất nắng vẫn nhận ánh trời và ánh hắt từ sườn đối diện.
-  lit = max(lit, col * (0.74 + 0.10 * m.z));
+  lit = max(lit, col * (0.80 + 0.10 * m.z));
+  // Xa thì nền rừng về đúng độ sáng của tán cây xa.
+  lit = mix(lit, grass * ${CANOPY_LIT} * reliefOf(-dot(n.xy, normalize(uSun.xy)) / max(n.z, 0.2)), 0.75 * max(land.b, blueCast(tone)) * (1.0 - bare) * (1.0 - soil) * smoothstep(700.0, 3600.0, d));
   // Chỗ thoải hơn thì còn thấy ảnh vệ tinh bên dưới; xa thì nhường nhiều hơn.
   float a = cover * mix(mix(0.62, 0.80, smoothstep(24000.0, 9000.0, d)), 0.97, max(smoothstep(5200.0, 1800.0, d), lostPhoto(tone, land)));
   if (step1 > 0.01) {

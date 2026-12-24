@@ -1,9 +1,10 @@
-"""Vách núi đá vôi: độ cao dốc hơn trong các vùng của da_voi.py -> vach-2.pmtiles, ô terrarium PNG 256 px, chỉ z13 và z14.
+"""Vách núi đá vôi: độ cao dốc hơn trong các vùng của da_voi.py -> vach-3.pmtiles, ô terrarium PNG 256 px, chỉ z13 và z14.
 
   python vach.py [thư mục ra] [tây,nam,đông,bắc]     có khung thì chỉ dựng phần chạm khung để thử. Hai tiến trình con (đổi bằng biến VACH_PROCS), mỗi cái dưới 700 MB
 
-Số đo 30 m vuốt tròn vách đá. Ở đây mỗi điểm được so với chỗ thấp nhất và cao nhất quanh nó 90 m: nửa trên được đẩy lên, nửa dưới hạ xuống, nên sườn dựng đứng
-hơn mà đỉnh, chân và đường giữa sườn ở nguyên chỗ cũ; sườn phẳng đều và chỗ chênh ít không đổi. Quanh nhà và đường giữ nguyên số đo. Đây là hình minh họa.
+Số đo 30 m vuốt tròn vách đá. Ở đây mỗi điểm được so với chỗ thấp nhất và cao nhất quanh nó (ba lượt, vòng hẹp dần) rồi đổi độ cao theo CURVE: phần trên của ngọn
+giữ đúng độ dốc của số đo nên đỉnh vẫn nhọn hay tròn như cũ, lưng chừng dốc nhất, chân thoải ra. Vách dốc thêm là do lưng chừng và chân thu vào, không phải do đỉnh nở
+thành mặt bàn. Quanh nhà và đường giữ nguyên số đo. Đây là hình minh họa.
 Ngoài vùng, và ở rìa ô, giá trị trùng với terrain.pmtiles z12 nội suy song tuyến, đúng phép mà web dùng cho ô không có trong tệp này (sharp-dem.ts).
 """
 import gzip
@@ -38,11 +39,10 @@ from terrain import grid, half
 Z, BASE, BLOCK = 14, 12, 11
 PX = 2 * HALF / 2**Z / 256  # mét Mercator một điểm
 PAD = 64
-REACH = 90  # m thật
-RELIEF = (35, 90)  # chênh cao quanh điểm: dưới mức đầu không đổi, trên mức sau đổi hết
-POWER = 2.6
+# Mỗi lượt: bán kính (m thật); chênh cao quanh điểm, dưới mức đầu không đổi, trên mức sau đổi hết.
+PASSES = ((120, (35, 90)), (70, (30, 70)), (45, (30, 60)))
 FEATHER = 350  # m, mép vùng tan dần vào trong
-CLEAR = (14, 45)  # m, quanh nhà và tim đường
+CLEAR = (16, 110)  # m, quanh nhà và tim đường
 
 
 def ramp(x, a, b):
@@ -55,15 +55,35 @@ def disc(r):
     return x * x + y * y <= r * r
 
 
-def steepen(z, r):
-    """z: độ cao đã nội suy mịn; r: bán kính theo điểm."""
-    foot, s = disc(r), r * 0.45
-    lo = np.minimum(gaussian_filter(minimum_filter(z, footprint=foot), s), z)
-    hi = np.maximum(gaussian_filter(maximum_filter(z, footprint=foot), s), z)
-    rise = np.maximum(hi - lo, 0.01)
-    t = (z - lo) / rise
-    a, b = t**POWER, (1 - t) ** POWER
-    return z + (lo + rise * a / (a + b) - z) * ramp(rise, *RELIEF)
+def curve(foot=0.2, top=1.04):
+    """Độ cao mới theo độ cao cũ, cả hai 0-1. Độ dốc nhân với `foot` ở chân, `top` (không dưới 1) ở phần tư trên cùng; ở giữa vừa đủ để hai đầu đứng yên."""
+    x = np.linspace(0, 1, 513)
+    rise, fall = ramp(x, 0.15, 0.4), ramp(x, 0.5, 0.75)
+    ends = foot * (1 - rise) + top * fall
+    g = ends + (1 - ends.mean()) / (rise - fall).mean() * (rise - fall)
+    y = np.r_[0, np.cumsum(g[1:] + g[:-1])]
+    return x, y / y[-1]
+
+
+CURVE = curve()
+
+
+def around(z, r, pick):
+    """Thấp nhất hoặc cao nhất trong hình tròn bán kính r: ghép từ vài hình tròn nhỏ cho nhanh."""
+    s = z
+    for k in np.diff(np.linspace(0, r, -(-r // 4) + 1).round().astype(int)):
+        s = pick(s, footprint=disc(k))
+    return gaussian_filter(s, r * 0.7)
+
+
+def steepen(z, real):
+    """z: độ cao đã nội suy mịn; real: số mét thật một điểm."""
+    for reach, relief in PASSES:
+        r = max(round(reach / real), 3)
+        lo, hi = np.minimum(around(z, r, minimum_filter), z), np.maximum(around(z, r, maximum_filter), z)
+        rise = np.maximum(hi - lo, 0.01)
+        z = z + (lo + rise * np.interp((z - lo) / rise, *CURVE) - z) * ramp(rise, *relief)
+    return z
 
 
 def encode(v):
@@ -165,7 +185,7 @@ def bake(block):
     h = h[(h >= 0).all(1) & (h[:, 0] < shape[1]) & (h[:, 1] < shape[0])]
     spots[h[:, 1], h[:, 0]] = 1
     clear = ramp(distance_transform_edt(spots == 0) * real, *CLEAR) if spots.any() else 1.0
-    sharp = src + (steepen(src, max(round(REACH / real), 3)) - src) * clear
+    sharp = src + (steepen(src, real) - src) * clear
     # Biển và hồ phẳng ở nguồn: giữ phẳng.
     v = plain + (sharp - plain) * zone_w * (src > 0.05)
     cut = slice(PAD, -PAD)
@@ -193,7 +213,7 @@ def main(out, box=None):
     b = zone.bounds
     blocks = [(x, y) for y in range(int((HALF - b[3]) // size), int((HALF - b[1]) // size) + 1) for x in range(int((b[0] + HALF) // size), int((b[2] + HALF) // size) + 1)
               if zone.intersects(shapely.box(x * size - HALF, HALF - (y + 1) * size, (x + 1) * size - HALF, HALF - y * size))]
-    store, moved, t0 = TileStore(out / "vach-2.pmtiles"), [], time.time()
+    store, moved, t0 = TileStore(out / "vach-3.pmtiles"), [], time.time()
     with Pool(int(os.environ.get("VACH_PROCS", 2)), setup, (zone, roads_in(zone))) as pool:
         for k, (tiles, d) in enumerate(pool.imap(bake, blocks, 4)):
             for t in tiles:
