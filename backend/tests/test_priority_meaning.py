@@ -10,6 +10,7 @@ import pytest
 
 from cuunan.domain.enums import Channel, Hazard, LocationResolution, Priority, ResultSource, Vulnerable
 from cuunan.domain.models import ExtractedRequest, Incident, Location, TriageDecision
+from cuunan.extraction.closed import closing_covers
 from cuunan.extraction.rules import analyse
 from cuunan.triage import triage
 from cuunan.triage.scoring import P2_FLOORS
@@ -450,6 +451,8 @@ _IN_DANGER = [
     "Có người nguy hiểm tính mạng",
     "Nước đã vào trường, 20 học sinh còn trong lớp",
     "em be moi sinh, nuoc vao nha",
+    "em be moi sinh nuoc vao nha",
+    "ong em cut chan khong di duoc nuoc vo nha",
 ]
 
 
@@ -502,6 +505,77 @@ def test_an_unrelated_sentence_never_hides_a_danger(danger):
 )
 def test_one_person_out_does_not_close_the_whole_house(text):
     assert decide(text).category in (P1, HUMAN)
+
+
+@pytest.mark.parametrize(
+    ("text", "level"),
+    [
+        # hàng xóm đã đi, người trong tin thì chưa
+        ("2 người kẹt trên mái, hàng xóm đã lên thuyền hết rồi, không cần ghe nữa", P1),
+        # số người đã ra ít hơn số người đang kẹt
+        ("6 người trên mái, 4 người đã lên thuyền rồi, không cần ghe nữa", P1),
+        # hai dấu hiệu đã xong nhưng không rõ nói về ai
+        ("Xe khách bị lũ cuốn trôi. Đã lên bờ rồi, không cần ghe nữa", HUMAN),
+    ],
+)
+def test_two_closing_signs_are_not_enough_without_the_same_people(text, level):
+    assert decide(text).category == level
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Tin 3 người kẹt trên mái là chuyện hôm qua mà giờ vẫn còn kẹt",
+        "Vụ 5 người trên mái là chuyện hôm qua, tới giờ chưa ai tới cứu",
+    ],
+)
+def test_an_old_story_that_is_still_going_on_is_p1(text):
+    assert decide(text).category == P1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bà nằm liệt giữa vùng ngập, muốn tránh lũ ở trường mà không qua được",
+        "Bà em nằm liệt, nhà ngập, đang tính tránh lũ ở trường mà trường còn xa lắm",
+    ],
+)
+def test_a_shelter_nobody_reached_protects_nobody(text):
+    d = decide(text)
+    assert d.category == P1
+    assert "R_DIEM_TRANH_TRU" not in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bà con lưu ý nước lên, phòng trọ tụi em ngập rồi",
+        "Cảnh báo nước đang lên, nhà chị Ba dưới bến chưa dọn kịp",
+    ],
+)
+def test_a_warning_that_names_a_home_is_not_a_general_notice(text):
+    d = decide(text)
+    assert d.category == P2
+    assert "R_THONG_BAO_CHUNG" not in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    ("text", "in_danger"),
+    [
+        ("Có người bị cuốn rồi", True),
+        ("xe cho 20 nguoi bi cuon", True),
+        ("Có người bị cuốn vào trò chơi", False),
+        ("Nhiều người bị cuốn hút bởi phim này", False),
+    ],
+)
+def test_people_counted_and_swept_away_need_no_word_for_water(text, in_danger):
+    assert (decide(text).category == P1) is in_danger
+
+
+def test_what_neighbours_did_is_never_evidence_about_the_sender():
+    """Hàm được gọi cả khi nguy hiểm và câu báo xong nằm chung một vế, lúc đó không còn chốt nào khác về hàng xóm."""
+    assert not closing_covers("nhà em ở trên mái", "hàng xóm đã an toàn hết rồi", None)
+    assert closing_covers("nhà em ở trên mái", "cả nhà đã an toàn hết rồi", None)
 
 
 def test_the_same_person_out_of_danger_closes_the_case():

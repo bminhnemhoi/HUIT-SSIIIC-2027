@@ -214,15 +214,14 @@ def clauses_without_commas(raw: str, says_done: Callable[[str], bool]) -> list[s
     Không tìm thấy người nào đứng ngay trước câu báo xong thì trả nguyên vế: cùng một chủ ngữ."""
     words, t, at = _fold_by_word(raw)
     cuts: set[int] = set()
-    past = 0
-    for m in _WHO_THEN_DONE.finditer(t):
+    limit = len(words)
+    # từ cuối tin ngược lên: người đứng gần câu báo xong nhất là chủ ngữ, không phải "em bé" ở đầu tin
+    for m in reversed(list(_WHO_THEN_DONE.finditer(t))):
         k = at[m.start()]
-        if k < past:
-            continue
         end = next(
             (
                 e
-                for e in range(k + 2, min(k + 14, len(words)) + 1)
+                for e in range(k + 2, min(k + 14, limit) + 1)
                 if says_done(raw[words[k].start() : words[e - 1].end()])
             ),
             None,
@@ -230,10 +229,10 @@ def clauses_without_commas(raw: str, says_done: Callable[[str], bool]) -> list[s
         if end is None:
             continue
         for _ in range(_TRAILING):
-            if end < len(words) and normalize_for_match(words[end].group(0)) in ("roi", "het", "ca"):
+            if end < limit and normalize_for_match(words[end].group(0)) in ("roi", "het", "ca"):
                 end += 1
         cuts |= {k, end}
-        past = end
+        limit = k
     edges = [0, *(words[c].start() for c in sorted(cuts) if 0 < c < len(words)), len(raw)]
     return [p for a, b in itertools.pairwise(edges) if (p := raw[a:b]).strip()]
 
