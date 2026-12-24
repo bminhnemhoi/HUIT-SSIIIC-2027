@@ -455,6 +455,105 @@ def test_follow_up_bonus_never_merges():
     assert decision.target is None
 
 
+# --- F09 AC-F09-10: cờ phải dựa vào điều gì đó riêng về hộ, không phải điều nhà nào trong xã cũng có.
+YARD = "nuoc vo toi san roi, hai dua nho dang so lam, xin ghe"
+ROAD = "duong ngap roi, hai dua nho lanh run, xin ao am"
+
+
+def _default():
+    """Ngưỡng và cửa sổ như cấu hình mặc định."""
+    return Deduplicator(radius_m=800, window_min=1440, threshold=0.55, flag_window_min=7 * 1440)
+
+
+def test_common_group_alone_does_not_make_a_flag():
+    """Cùng xã, câu chữ hơi giống, nhà nào cũng có trẻ em: hai hộ khác nhau trong một trận lũ là như vậy."""
+    d = _default()
+    first = _seen(d, "a", YARD, vulnerable=[Vulnerable.TRE_EM])
+    assert d.decide(_req("b", vulnerable=[Vulnerable.TRE_EM]), ROAD, [first]).kind == MatchKind.MOI
+
+
+@pytest.mark.parametrize(
+    ("group", "people"),
+    [(Vulnerable.TRE_SO_SINH, None), (Vulnerable.TRE_EM, 7)],
+    ids=["nhom hiem", "so nguoi"],
+)
+def test_common_group_counts_beside_something_specific(group, people):
+    d = _default()
+    first = _seen(d, "a", YARD, people=people, vulnerable=[group])
+    assert d.decide(_req("b", people=people, vulnerable=[group]), ROAD, [first]).kind == MatchKind.CO
+
+
+def test_close_wording_is_still_flagged_with_a_common_group():
+    d = _default()
+    first = _seen(d, "a", YARD, vulnerable=[Vulnerable.TRE_EM])
+    text = "nuoc vo toi nha roi, may dua nho lanh, xin ao am"
+    assert d.decide(_req("b", vulnerable=[Vulnerable.TRE_EM]), text, [first]).kind == MatchKind.CO
+
+
+def test_bare_landmark_in_an_unknown_place_is_not_a_flag():
+    """Xã nào cũng có cầu, có chợ: "gần cầu" chỉ nói lên điều gì khi biết hai tin cùng một nơi."""
+    d = _default()
+    elderly = [Vulnerable.NGUOI_GIA]
+    here = _seen(d, "a", "nha ngoai gan cau, mai ton xanh, ngoai yeu lam", vulnerable=elderly)
+    text = "gan cau sat co ong cu song mot minh, may bua khong thay ra ngoai"
+    assert d.decide(_req("b", commune=None, vulnerable=elderly), text, [here]).kind == MatchKind.MOI
+    assert d.decide(_req("c", vulnerable=elderly), text, [here]).kind == MatchKind.CO
+
+
+@pytest.mark.parametrize("known", [None, "22276"], ids=["ca hai chua ro xa", "mot ben chua ro xa"])
+@pytest.mark.parametrize(
+    ("one", "two"),
+    [
+        (
+            "nhà gần cầu có bà cụ ở một mình, nước vô tới giường rồi, xin ghe chở giúp",
+            "gần cầu có ông cụ ở một mình, nước vô tới sân, xin ghe chở giúp với",
+        ),
+        (
+            "mẹ con em kẹt trên mái nhà, nước lên nhanh quá, xin ghe tới chở",
+            "hai mẹ con tui kẹt trên mái nhà, nước lên nhanh lắm, xin ghe chở với",
+        ),
+    ],
+    ids=["moc", "quan he"],
+)
+def test_what_every_commune_has_never_merges_two_unlocated_homes(one, two, known):
+    """ "Gần cầu", "mẹ con" ở xã nào cũng có. Chưa biết hai tin cùng nơi mà gộp là mất một hộ: để người trực hỏi lại."""
+    d = _default()
+    elderly = [Vulnerable.NGUOI_GIA]
+    first = _seen(d, "a", one, commune=known, vulnerable=elderly)
+    decision = d.decide(_req("b", commune=None, vulnerable=elderly), two, [first])
+    assert decision.kind == MatchKind.CO
+    assert decision.target is None
+
+
+def test_an_age_still_merges_two_unlocated_reports_of_one_home():
+    """Người thân ở xa hay quên nêu xã; "cụ 92 tuổi" cùng câu chữ thì vẫn là một nhà."""
+    d = _default()
+    first = _seen(d, "a", "cứu cụ ông 92 tuổi nằm một chỗ, nước mé giường, gần cầu", commune=None)
+    again = "nhờ cứu cụ ông 92 tuổi nằm một chỗ gần cầu, nước mé giường rồi"
+    assert d.decide(_req("b", commune=None), again, [first]).kind == MatchKind.GOP
+
+
+NOTICE = "khu nay nuoc dang len nhanh, don do len cao, sac day dien thoai, nhan vi tri cho nhom"
+
+
+@pytest.mark.parametrize(
+    ("text", "kw", "kind"),
+    [
+        (NOTICE, {}, MatchKind.MOI),
+        (NOTICE, {"people": 3}, MatchKind.CO),
+        ("nha em nuoc dang len nhanh, dang don do len cao, sac day dien thoai", {}, MatchKind.CO),
+    ],
+    ids=["thong bao ca vung", "co so nguoi", "noi nha minh"],
+)
+def test_follow_up_is_not_tied_to_an_area_notice(text, kw, kind):
+    """Thông báo cho cả vùng không kể về hộ nào, nên "đã an toàn" không thể là báo tiếp của nó."""
+    d = _default()
+    first = _seen(d, "a", text, **kw)
+    req = _req("b").model_copy(update={"says_already_safe": True})
+    safe = "nuoc len nhanh nen don do len cao roi, moi nguoi deu khoe"
+    assert d.decide(req, safe, [first]).kind == kind
+
+
 def test_flag_threshold_must_be_below_merge_threshold():
     with pytest.raises(ValueError, match="ngưỡng"):
         Deduplicator(radius_m=800, window_min=180, threshold=0.4, flag_threshold=0.5)
