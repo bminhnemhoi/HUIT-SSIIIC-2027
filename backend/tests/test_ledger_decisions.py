@@ -30,7 +30,7 @@ def _canonical_hash(obj: object) -> str:
 
 def _plan_inputs(center, plan_id: str) -> str:
     plan = center.store.plans[plan_id]
-    return _canonical_hash(plan.model_dump(mode="json", exclude={"status", "approver_id"}))
+    return _canonical_hash(plan.model_dump(mode="json", exclude={"status", "approver_id", "explanation"}))
 
 
 def _one(center, action: str, plan_id: str | None = None, incident_id: str | None = None):
