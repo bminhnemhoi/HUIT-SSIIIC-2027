@@ -409,6 +409,12 @@ export function NationView() {
   useEffect(() => {
     if (stage) layerRef.current?.setFlood(on.flood && drawn ? floodShapes(layerOf(drawn, "flood")?.data?.features ?? []) : []);
   }, [stage, drawn, on.flood]);
+  // Nước lũ nhìn gần cùng màu phù sa với sông: giữ viền sáng tới khi mặt đất nhìn gần tự vẽ viền. Lớp ngập dựng lại mỗi khi một trong các mục dưới đổi.
+  useEffect(() => {
+    if (!stage?.map.getLayer("tt-ngap-1")) return;
+    stage.map.setPaintProperty("tt-ngap-1", "line-opacity", ["interpolate", ["linear"], ["zoom"], 15.6, 1, 16.6, 0.35]);
+    stage.map.setPaintProperty("tt-ngap-1", "line-width", ["interpolate", ["linear"], ["zoom"], 13, 1, 15, 1.8]);
+  }, [stage, drawn, on, day]);
 
   // Phần vệ tinh chưa nhìn rõ phủ mờ theo đúng hình đất nước; lại gần thì tan đi, bảng bên trái nói thay.
   useEffect(() => {
