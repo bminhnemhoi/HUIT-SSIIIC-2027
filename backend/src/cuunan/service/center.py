@@ -2256,6 +2256,8 @@ class CommandCenter:
                 self.intake_queue.schedule_retry(replace(item, attempts=attempts), now)
                 return True
             log.error("tin %s lỗi sau %d lượt (%s): chuyển xử lý tay", item.msg_id, attempts, kind)
+            # Trước khi ghi nhật ký: nhật ký hỏng thì người trực vẫn phải thấy tin
+            self.intake_queue.failed[item.msg_id] = IntakeFailure(now, kind, attempts)
             self.ledger.append(
                 actor_kind=ActorKind.SYSTEM,
                 actor_id="cong-tiep-nhan",
@@ -2263,7 +2265,6 @@ class CommandCenter:
                 payload={"msg_id": item.msg_id, "error_type": kind, "attempts": attempts},
                 at=now,
             )
-            self.intake_queue.failed[item.msg_id] = IntakeFailure(now, kind, attempts)
             return False
 
     def resume_interrupted(self) -> int:

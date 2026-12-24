@@ -218,6 +218,24 @@ def test_repeated_background_failure_stays_visible(center, clock, monkeypatch, o
     assert center.ledger.verify()
 
 
+def test_a_message_stays_visible_when_its_failure_cannot_be_recorded(center, clock, monkeypatch, operator):
+    """Đĩa đầy kéo dài: cả ba lượt lỗi, và bản ghi báo lỗi cũng không ghi được. Tin vẫn phải nằm ở "Cần xử lý tay": nó
+    không còn ở hàng nào khác, nên thiếu ở đó thì không ai biết có một lời kêu cứu đang chờ."""
+    receipt = center.accept(MSG_A, Channel.ZALO)
+
+    def disk_full(_entry) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(center.ledger, "_commit", disk_full)
+    for _ in range(2):
+        assert center.run_once() is None
+        clock.advance(seconds=10)
+    with pytest.raises(OSError, match="No space"):
+        center.run_once()
+    monkeypatch.undo()
+    assert [f["msg_id"] for f in center.failed_intake(operator)] == [receipt.msg_id]
+
+
 def test_failed_intake_blocks_i5_only_for_its_incident(center, clock, monkeypatch):
     affected = center.ingest(RELATIVE_P2, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
     unrelated = center.ingest(
