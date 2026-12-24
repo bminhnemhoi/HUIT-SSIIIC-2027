@@ -14,8 +14,8 @@ const MIN_ZOOM = 11.5;
 const MOVE_ZOOM = 13.6;
 const MAX_Z = 15;
 const SHORE_PX = 1024;
-const KEEP = 90;
-const LOADING = 6;
+const KEEP = 160;
+const LOADING = 10;
 const BORN_S = 0.7;
 /** Đi xa gốc vân sóng hơn mức này (m) thì đặt gốc mới, để số thực 32 bit còn chính xác. */
 const ANCHOR_M = 25000;
@@ -48,7 +48,7 @@ export function createSeaLayer(ml: typeof import("maplibre-gl"), tiles: SeaTiles
     uFogFar: { value: 30000 },
     uClock: { value: 0 },
     uAnchor: { value: new Vector2() },
-    uReach: { value: 0 },
+    uShow: { value: 0 },
     uLift: { value: 0.6 },
     uRipple: { value: rippleTexture() },
   };
@@ -136,7 +136,7 @@ export function createSeaLayer(ml: typeof import("maplibre-gl"), tiles: SeaTiles
       eye4.set(0, 0, 1, 0).applyMatrix4(camera.projectionMatrixInverse);
       const eye = shared.uEye.value.set(eye4.x / eye4.w, eye4.y / eye4.w, eye4.z / eye4.w);
       shared.uFogFar.value = Math.max(26000, eye.z * 7);
-      shared.uReach.value = Math.min(Math.max(eye.z * 9, 6500), 40000) * Math.min((zoom - MIN_ZOOM) / 0.8, 1);
+      shared.uShow.value = Math.min((zoom - MIN_ZOOM) / 0.8, 1);
       shared.uLift.value = 0.5 + Math.max(eye.z, 0) * 0.0014;
       const now = performance.now();
       const frozen = still();
@@ -151,9 +151,6 @@ export function createSeaLayer(ml: typeof import("maplibre-gl"), tiles: SeaTiles
         const key = `${z}/${x}/${y}`;
         const size = 1 / 2 ** z / flat;
         const [west, north] = [(x / 2 ** z - c.x) / flat, (c.y - y / 2 ** z) / flat];
-        // Ô nằm ngoài tầm sóng thì khỏi tải.
-        const [dx, dy] = [Math.max(west - eye.x, 0, eye.x - west - size), Math.max(north - size - eye.y, 0, eye.y - north)];
-        if (Math.hypot(dx, dy, eye.z) > shared.uReach.value) continue;
         let t = all.get(key);
         if (t?.state === "loading" && t.retryAt && now > t.retryAt) {
           drop(t);

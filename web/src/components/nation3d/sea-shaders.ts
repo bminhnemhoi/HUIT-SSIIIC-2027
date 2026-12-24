@@ -26,7 +26,7 @@ Sea seaAt(vec2 uv) {
 const COLOR = /* glsl */ `
 vec3 seaBody(float kd) {
   float k = log(kd / 0.03) / log(100.0) * 5.0;
-  vec3 c = mix(vec3(0.070, 0.215, 0.345), vec3(0.080, 0.290, 0.375), smoothstep(0.0, 1.0, k));
+  vec3 c = mix(vec3(0.082, 0.245, 0.380), vec3(0.082, 0.292, 0.385), smoothstep(0.0, 1.0, k));
   c = mix(c, vec3(0.135, 0.350, 0.380), smoothstep(1.0, 2.0, k));
   c = mix(c, vec3(0.250, 0.415, 0.385), smoothstep(2.0, 3.0, k));
   c = mix(c, vec3(0.365, 0.430, 0.345), smoothstep(3.0, 4.0, k));
@@ -98,7 +98,7 @@ uniform vec3 uFog;
 uniform float uFogFar;
 uniform float uClock;
 uniform vec2 uAnchor; // gốc của vân sóng so với gốc cảnh, để sóng không trôi theo máy quay
-uniform float uReach;
+uniform float uShow;
 uniform float uBorn;
 uniform sampler2D uRipple; // độ dốc mặt sóng, xem sea-ripple.ts
 ${DATA}
@@ -120,7 +120,7 @@ vec2 ripple(vec2 q, float size, float turn, vec2 drift) {
 }
 void main() {
   float dist = length(uEye - vWorld);
-  float own = smoothstep(uReach, uReach * 0.45, dist) * uBorn;
+  float own = uShow * uBorn;
   Sea s = seaAt(vUv);
   float alpha = seaAlpha(s) * own;
   if (alpha < 0.004) discard;
@@ -172,6 +172,6 @@ void main() {
   }
   float haze = 1.0 - exp(-pow(dist / uFogFar, 1.6));
   float glow = pow(max(dot(-v, uSun), 0.0), 6.0);
-  lit = mix(lit, mix(uFog, vec3(1.0, 0.92, 0.78), glow * 0.5), clamp(haze, 0.0, 0.9));
+  lit = mix(lit, mix(uFog, vec3(1.0, 0.92, 0.78), glow * 0.5), clamp(haze, 0.0, 0.9) * 0.45);
   gl_FragColor = vec4(lit, alpha);
 }`;
