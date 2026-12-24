@@ -140,7 +140,10 @@ def write_scripted_report(
 ) -> int:
     """Diễn tập trọn kịch bản với người thao tác do máy bấm rồi ghi báo cáo (``cuunan-replay --report``)."""
     operator = ScriptedOperator(center)
-    operator.play(scenario, speed=speed, limit=limit)
+    try:
+        operator.play(scenario, speed=speed, limit=limit)
+    finally:
+        center.tracing.shutdown()
     report = live_report(center, operator.runner, scenario)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = to_json(report) if path.suffix == ".json" else to_markdown(report)
