@@ -19,6 +19,8 @@ _OPEN = set(IncidentState) - {S.RESOLVED, S.REJECTED}
 
 
 def sitrep_numbers(incidents: list[Incident], teams: list[Team], now: datetime) -> dict[str, Any]:
+    # Sự vụ đã gộp tay vào sự vụ khác không đếm: tin của nó đã nằm ở sự vụ giữ lại
+    incidents = [i for i in incidents if i.merged_into is None]
     open_ = [i for i in incidents if i.state in _OPEN]
     prio = Counter(i.triage.category.value for i in open_ if i.triage)
     by_commune = Counter(i.location.commune_name or "Chưa rõ vị trí" for i in open_)

@@ -148,3 +148,17 @@ def test_sitrep_endpoint_carries_mode_and_escalated(settings, monkeypatch):
         body = client.get("/api/reports/sitrep").json()
     assert body["numbers"]["p1_escalated"] == 0
     assert f"Chế độ vận hành: {settings.mode.value}" in body["text_vi"]
+
+
+def test_manual_merge_is_counted_once():
+    """Hai sự vụ gộp tay thành một: báo cáo gửi cấp trên không đếm tin hai lần, không ghi sự vụ bị gộp là "đã đóng"."""
+    kept, absorbed = incident(S.TRIAGED, Priority.P1), incident(S.REJECTED, Priority.P1)
+    kept.report_ids = [*kept.report_ids, *absorbed.report_ids]
+    absorbed.merged_into = kept.incident_id
+
+    numbers = sitrep_numbers([kept, absorbed], [], T0)
+
+    assert numbers["reports_total"] == len(kept.report_ids)
+    assert numbers["incidents_total"] == 1
+    assert numbers["rejected"] == 0
+    assert numbers["by_state"] == {"TRIAGED": 1}
