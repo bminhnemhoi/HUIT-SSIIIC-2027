@@ -4,7 +4,9 @@
 **Mã nguồn**: `backend/src/cuunan/api/main.py` (commit `f79e2cc`); kiểu ở web sinh bằng `pnpm gen:api`
 
 Mọi điểm đọc dưới đây không đòi danh tính ở GĐ0: máy demo chạy cục bộ, CORS chỉ cho `http://localhost:3000`
-(`main.py:56-61`). Việc có đòi danh tính hay không chờ F26 (T059). Không điểm đọc nào trả số điện thoại thô hay
+(`main.py:56-61`). Ở chế độ đăng nhập (F26, `CUUNAN_AUTH_MODE=login`),
+mọi điểm đọc và luồng sự kiện đòi cookie phiên, thiếu thì 401; luồng đang mở tự đóng khi phiên hết dùng được (T059).
+Không điểm đọc nào trả số điện thoại thô hay
 `contact_ref`.
 
 ## 1. Điểm đọc GĐ0 đã có, F12 dùng

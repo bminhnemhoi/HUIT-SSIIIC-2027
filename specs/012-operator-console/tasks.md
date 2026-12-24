@@ -234,7 +234,7 @@ mượt với 2.000 sự vụ mà P1 mới không bị chậm.
 - [ ] T056 [GĐ1] [Vai D] [~2h] Khả năng tiếp cận: hàng đợi không lồng nút trong listbox, tương phản chữ đạt mức AA, mức trên bản đồ có chữ chứ không chỉ có màu — web/src/components/console/queue.tsx, web/src/components/map/incident-map.tsx — DoD: công cụ kiểm khả năng tiếp cận của trình duyệt không còn lỗi nghiêm trọng; T062 xanh
 - [ ] T057 [GĐ1] [Vai D] [~1,5h] Nhãn vị trí "ngoài địa bàn, hỏi lại" và "vị trí ứng viên" trên bảng chi tiết, làm sau khi F08 và nhánh feat/goong-geo vào — web/src/components/console/incident-detail.tsx — DoD: hiện đúng nhãn với dữ liệu giả lập; trình duyệt không gọi dịch vụ ngoài
 - [ ] T058 [GĐ1] [Vai D] [~1h] Nhãn nguồn lớp ngập theo thuộc tính source của từng vùng (dữ liệu tổng hợp hoặc EMSR848) khi F10 thêm lớp thật — web/src/components/map/incident-map.tsx — DoD: chú giải và ô thông tin ghi đúng nguồn với cả hai loại vùng
-- [ ] T059 [GĐ1] [Vai B] [~1,5h] Danh tính trên luồng sự kiện và các điểm đọc nếu F26 chọn đòi danh tính — backend/src/cuunan/api/main.py, web/src/lib/events.tsx — DoD: luồng không có danh tính bị từ chối; bàn trực vẫn nối được
+- [ ] T059 [GĐ1] [Vai B] [~1,5h] Danh tính trên luồng sự kiện và các điểm đọc nếu F26 chọn đòi danh tính — backend/src/cuunan/api/main.py, web/src/lib/events.tsx — DoD: luồng không có danh tính bị từ chối; bàn trực vẫn nối được — Cập nhật 24/12 (Claude, Minh chưa rà): còn mở vì phần giao diện. F26 đã chọn đòi danh tính (đọc bằng cookie phiên ở chế độ đăng nhập); phần máy chủ xong: luồng và mọi điểm đọc không có phiên trả 401, luồng đang mở tự đóng khi đăng xuất hay hết hạn phiên (trước đó vẫn chuyển sự vụ mới), CORS cho gửi cookie kèm. Còn thiếu ở web/src/lib/events.tsx: mở `EventSource` với `withCredentials: true` và trang đăng nhập (F26 T024, Vai D) — bằng chứng phần máy chủ: backend/tests/test_auth_read_guard.py::test_the_event_stream_needs_a_session_in_login_mode, ::test_an_open_stream_ends_when_the_user_logs_out, ::test_an_open_stream_ends_when_the_session_expires
 - [x] T060 [GĐ1] [Vai A] [~0,5h] Khai báo AI cho phần mã GĐ1 của F12 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho các tệp mã GĐ1 — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md:29; commit trong PR #113, chưa gộp
 
 ---
@@ -370,7 +370,7 @@ phím tắt, khả năng tiếp cận và chịu tải (User Story 7) trước b
   - T029 và T030 chỉ đọc kết quả của F08 (T016, T017) và F10 (T006); F12 không sửa tệp của hai tính năng đó (bỏ hai
     việc trùng khi tích hợp ngày 10/12);
   - T057 chờ F08 và nhánh feat/goong-geo;
-  - T059 chờ câu trả lời của F26 về danh tính khi đọc;
+  - T059: F26 đã chọn đòi danh tính từ GĐ1; phần máy chủ xong 24/12, còn phần giao diện (cùng F26 T024);
   - T055 làm cùng người giữ F27.
 - GĐ1: T016 (khung giả lập) đứng trước T031, T039, T050, T061, T062, T064; User Story 5 chờ nhóm chốt #13 mục 11.
 - User Story 7: T066 sửa cùng tệp với T019 và T023 nên làm sau hai việc đó; T065 làm sau T020 và T021 (cùng tệp

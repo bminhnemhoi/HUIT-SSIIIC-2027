@@ -509,7 +509,7 @@ Công tắc đổi chế độ và việc tự hạ chế độ thuộc F19 (PR 
 - F22 — Lớp nguy cơ theo xã: lớp bổ sung trên bản đồ.
 - F23 — Tuyến tránh ngập (GĐ1): vẽ tuyến từ đội tới sự vụ.
 - F26 — Xác thực, phân quyền (PR #11): danh tính demo, phạm vi xã; quyết định các điểm đọc và luồng sự kiện có đòi danh
-  tính hay không (câu hỏi đang mở ở spec F26).
+  tính hay không (đã chọn: có, từ GĐ1, bằng cookie phiên).
 - F27 — Triển khai, CI: chạy kiểm thử trình duyệt trong CI; gói ngoại tuyến có tệp nền.
 - F05, F16 — Tiếp nhận, phản hồi người dân (đang làm, theo #2): vị trí do người dân tự gửi kèm độ chính xác (GĐ1).
 - F04 — Trình phát lại: kịch bản S1 và lệnh làm sạch kho.
@@ -567,9 +567,9 @@ Quy tắc chung của mục:
 - **Nguồn nền bản đồ (chờ Vai A xác nhận pháp lý)**: GĐ0 dùng bản cắt theo khung từ dữ liệu bản đồ mở, phục vụ từ máy
   demo, chỉ hiện trong vùng chi tiết và không vẽ ranh giới quốc gia, ranh giới biển, địa danh đảo của nền đó. Dùng nền của dịch vụ bản đồ
   trong nước qua máy chủ ở ONLINE là bước tiếp theo của nhánh tích hợp bản đồ, không làm ở F12.
-- **Danh tính khi đọc (câu hỏi đang mở ở F26)**: mặc định ở GĐ0 các điểm đọc và luồng sự kiện không đòi danh tính, vì đây là
-  máy demo cục bộ. Nếu F26 chọn đòi danh tính, luồng sự kiện phải mang danh tính theo cách trình duyệt cho phép. Việc
-  này nằm ở GĐ1 của F12, trừ khi Vai A kéo lên GĐ0.
+- **Danh tính khi đọc (F26 đã trả lời)**: ở chế độ demo các điểm đọc và luồng sự kiện không đòi danh tính, vì đây là máy
+  demo cục bộ. Ở chế độ đăng nhập thì đòi cookie phiên, kể cả luồng sự kiện. Phần máy chủ đã có; giao diện gửi cookie là
+  phần còn lại của T059.
 - **Tải nền bản đồ**: cần Internet và công cụ cắt nền một lần, làm tối 10/12, rồi chép sang USB (Vai E). Tệp nền không
   commit vào repo.
 - **Vai D đang gánh F08, F12, F13 ở GĐ0**: tasks của F12 đã giao phần máy chủ, phần nối lại luồng và bộ đếm cho Vai B,

@@ -20,7 +20,15 @@ from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
 from cuunan.api.checkins import router as checkins_router
-from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
+from cuunan.api.deps import (
+    ActorDep,
+    CenterDep,
+    OptionalActorDep,
+    RehearsalDep,
+    RunnerDep,
+    require,
+    session_ended,
+)
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
@@ -1422,6 +1430,9 @@ async def events(
 
     Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
     các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
+
+    Ở chế độ đăng nhập, luồng cần cookie phiên như mọi điểm đọc và tự đóng khi phiên hết dùng được (đăng xuất, hết hạn):
+    lần nối lại của trình duyệt sẽ nhận 401 (F12 T059).
     """
     store = center.store
     if since is None:
@@ -1441,7 +1452,7 @@ async def events(
                 if center.sees_event(viewer, ev.kind, ev.data):
                     yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
-            if await request.is_disconnected():
+            if await request.is_disconnected() or session_ended(request):
                 return
             batch = store.stream(seq, batch.boot_id)
 
