@@ -10,13 +10,15 @@ import threading
 import pytest
 
 from cuunan.dispatch import plan_dispatch
+from cuunan.dispatch.matrix import RoadPoint, RoadTable
 from cuunan.dispatch.proposal import solver_view
 from cuunan.dispatch.skills import load_skill_table
-from cuunan.domain.enums import EvidenceType, IncidentState, TeamStatus
+from cuunan.domain.enums import EvidenceType, IncidentState, TeamMode, TeamStatus
 from cuunan.domain.models import EvidenceItem, Incident
 from cuunan.service import center as center_module
 from tests.conftest import T0
 from tests.test_dispatch import TEAM, _inc
+from tests.test_dispatch_arrival import _dump, _problem
 from tests.test_dispatch_perf import SKILLS, _scene
 
 BASIC = EvidenceItem(type=EvidenceType.BAO_CAO_DOC_LAP, detail="tin tổng hợp", source="kiểm thử", at=T0)
@@ -189,12 +191,45 @@ def test_p1_in_review_never_holds_two_teams(desk, commander, monkeypatch):
     assert len({row["inc-xem-lai"] for row in rows}) == 1
 
 
-@pytest.mark.parametrize("seed", range(3))
+def _bare(inc: Incident) -> Incident:
+    """``solver_view`` mà trường nào nó không chép thì đọc vào là lỗi, thay vì âm thầm nhận giá trị mặc định."""
+    view = solver_view(inc)
+    for part in (view, view.location, view.triage):
+        assert part is not None
+        for name in set(part.__dict__) - part.model_fields_set:
+            del part.__dict__[name]
+    with pytest.raises(AttributeError):
+        _ = view.water_trend
+    return view
+
+
+@pytest.mark.parametrize("seed", range(40))
 def test_solver_reads_only_the_fields_that_are_compared(seed):
-    incidents, teams = _scene(seed, 30, 8)
-    skills = load_skill_table(SKILLS)
+    """Bộ giải đọc thêm một trường mà ``solver_view`` không chép thì ``still_fits`` không thấy trường đó đổi: phải đỏ ở
+    đây. Bài toán có kỹ năng, vùng ngập, đội từng báo không tới; đọc lỗi thì VROOM bị thay bằng phương án dự phòng."""
+    incs, teams, options = _problem(seed)
+    for k, inc in enumerate(incs):
+        inc.location.in_area = [None, True, False][k % 3]
+        inc.assigned_team_id = "doi-khac" if k % 7 == 6 else None
+    plan = plan_dispatch([_bare(i) for i in incs], teams, T0, **options)
+    assert _dump(plan) == _dump(plan_dispatch(incs, teams, T0, **options))
+    assert plan.solver_version == "none" or plan.solver == "vroom"
 
-    def dump(rows):
-        return plan_dispatch(rows, teams, T0, skills=skills).model_dump(exclude={"plan_id"})
 
-    assert dump([solver_view(i) for i in incidents]) == dump(incidents)
+def test_solver_view_of_a_large_queue_gives_the_same_plan():
+    incidents, teams = _scene(0, 30, 8)
+    table = load_skill_table(SKILLS)
+    plans = [
+        plan_dispatch(rows, teams, T0, skills=table, road=road)
+        for road in (None, _road(teams))
+        for rows in (incidents, [_bare(i) for i in incidents])
+    ]
+    assert _dump(plans[0]) == _dump(plans[1])
+    assert _dump(plans[2]) == _dump(plans[3])
+    assert plans[2].travel_time_source != plans[0].travel_time_source
+
+
+def _road(teams) -> RoadTable:
+    points = [RoadPoint(id=t.team_id, lat=t.lat, lon=t.lon) for t in teams]
+    seconds = [[60 * abs(a - b) for b in range(len(points))] for a in range(len(points))]
+    return RoadTable(version="thu", points=points, seconds=dict.fromkeys(TeamMode, seconds))
