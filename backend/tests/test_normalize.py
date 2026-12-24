@@ -1,4 +1,6 @@
+import json
 import unicodedata
+from pathlib import Path
 
 import pytest
 
@@ -385,6 +387,66 @@ def test_a_message_in_capitals_keeps_its_place_after_a_full_name():
     from cuunan.nlp.normalize import mask_for_external
 
     assert mask_for_external("NGUYỄN VĂN AN KẸT Ở THÔN 3") == "[TÊN] Ở THÔN 3"
+
+
+# --- Tên nhận ra nhờ khung câu (24/12/2026): tự xưng, danh xưng viết tắt, từ quan hệ, họ tên ba chữ không có "Văn", "Thị".
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("em tên Tuấn, nhà ngập", "em tên [TÊN], nhà ngập"),
+        ("em tên tuấn", "em tên [TÊN]"),
+        ("tên em là Hương", "tên em là [TÊN]"),
+        ("Tên: Tuấn, sdt [SĐT]", "Tên: [TÊN], sdt [SĐT]"),
+        ("tôi là Tuấn ở Hòa Thịnh", "tôi là [TÊN] ở Hòa Thịnh"),
+        ("em la Nguyễn Lan o thon 2", "em la [TÊN] o thon 2"),
+        ("c.Hoa kẹt, gọi a. Tuấn", "c.[TÊN] kẹt, gọi a. [TÊN]"),
+        ("cậu Minh đang ôm bé Na", "cậu [TÊN] đang ôm bé [TÊN]"),
+        ("cứu Trần Quốc Tuấn kẹt ở thôn 3", "cứu [TÊN] kẹt ở thôn 3"),
+        ("nhà Trần Quốc Tuấn có 5 người", "nhà [TÊN] có 5 người"),
+        ("thôn 3 Trần Quốc Tuấn kẹt", "thôn 3 [TÊN] kẹt"),
+        ("cuu Tran Quoc Tuan voi", "cuu [TÊN] voi"),
+    ],
+)
+def test_names_seen_only_by_the_frame_are_masked(text, masked):
+    from cuunan.nlp.normalize import mask_for_external
+
+    assert mask_for_external(text) == masked
+    assert mask_for_external(masked) == masked
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "đường Trần Quốc Tuấn ngập",
+        "đường Lê Lợi, Trần Hưng Đạo và Nguyễn Tất Thành ngập",
+        "kẹt ở 12 Trần Hưng Đạo",
+        "ngã tư Nguyễn Huệ - Trần Hưng Đạo",
+        "trường THPT Trần Quốc Tuấn, trường tiểu học Nguyễn Văn Trỗi",
+        "xã Nguyễn Huệ, phường Trần Hưng Đạo",
+        "thôn Lê Lợi, ấp Võ Thị Sáu",
+        "Hồ Sông Hinh xả lũ, TP. Hồ Chí Minh",
+        "tôi là Trưởng thôn Mỹ Xuân",
+        "em là người Hòa Thịnh",
+        "em tên là gì",
+        "khu B. Nước lên nhanh",
+        "có bé Trai 3 tuổi, mẹ bầu 8 tháng",
+    ],
+)
+def test_places_named_after_people_are_kept(text):
+    """Che nhầm tên đường, trường, xã, thôn thì mô hình không còn biết người cần cứu ở đâu."""
+    from cuunan.nlp.normalize import mask_for_external
+
+    assert mask_for_external(text) == text
+
+
+def test_scenario_messages_lose_nothing_to_the_name_frames():
+    """Đo trên S1 và S3 (dữ liệu tổng hợp, tập phát triển và hiệu chỉnh): không tin nào bị che thêm vì khung câu."""
+    from cuunan.policy.pii_patterns import framed_name_spans
+
+    root = Path(__file__).parents[2] / "data" / "scenarios"
+    for name in ("S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10"):
+        rows = (root / name / "messages.jsonl").read_text(encoding="utf-8").splitlines()
+        assert [r for r in rows if framed_name_spans(json.loads(r)["text"])] == []
 
 
 # --- F06 T026 (AC-F06-17): hợp đồng NormalizedText và validator.

@@ -114,6 +114,12 @@ def test_phone_written_with_letter_o_blocked(text):
         "bà lan kẹt trên mái",  # danh xưng có dấu, tên viết thường
         "Nguyễn Văn An kẹt ở thôn 3",  # họ tên đầy đủ, không danh xưng
         "[TÊN] và bà Lan kẹt trên mái",  # che sót một người
+        # khung câu, danh xưng viết tắt, từ quan hệ, họ tên không có đệm "Văn", "Thị"
+        "em tên Tuấn, nhà ngập",
+        "tôi là Tuấn",
+        "c.Hoa kẹt trên mái",
+        "cậu Minh đang ôm con",
+        "cứu Trần Quốc Tuấn với",
     ],
 )
 def test_honorific_with_name_blocked(text):
@@ -132,6 +138,7 @@ def test_honorific_with_name_blocked(text):
         "đưa ông [TÊN] giúp với",
         "cám ơn mấy anh [TÊN], gọi chị [SĐT] nhé",
         "đường Nguyễn Thị Minh Khai ngập",  # tên đường
+        "đường Trần Quốc Tuấn, xã Nguyễn Huệ, thôn Lê Lợi ngập",
     ],
 )
 def test_masked_names_and_kinship_words_allowed(text):

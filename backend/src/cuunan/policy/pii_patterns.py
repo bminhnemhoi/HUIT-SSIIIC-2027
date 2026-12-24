@@ -19,6 +19,7 @@ __all__ = [
     "PHONE",
     "SURNAMES",
     "SURNAMES_ASCII",
+    "framed_name_spans",
     "full_name_at",
     "has_coordinates",
     "has_full_name",
@@ -165,7 +166,8 @@ def full_name_at(words: list[str], i: int) -> bool:
     """``words[i:i+3]`` có phải họ tên đầy đủ "Nguyễn Văn A" / "lê thị hoa" / "nguyen van a" không.
 
     Dấu hiệu: họ phổ biến + tên đệm "Văn"/"Thị" + một từ nữa, trong cùng một vế. Bỏ qua khi đứng sau
-    từ chỉ đường/khu ("đường Nguyễn Thị Minh Khai", "khu đô thị") vì đó là địa danh, và "thị trấn".
+    từ chỉ đường, khu, trường, xã, thôn ("đường Nguyễn Thị Minh Khai", "trường Nguyễn Văn Trỗi", "khu đô thị") vì đó là
+    địa danh, và "thị trấn".
     """
     if i + 2 >= len(words):
         return False
@@ -179,7 +181,7 @@ def full_name_at(words: list[str], i: int) -> bool:
         return False
     if fold(sb) == "thi" and fold(_bare(c)) in {"tran", "xa"}:  # "thị trấn", "thị xã"
         return False
-    return not (i > 0 and _bare(words[i - 1]).lower() in _STREET_WORDS)
+    return not (i > 0 and _bare(words[i - 1]).lower() in _STREET_WORDS | _NAMED_AFTER)
 
 
 def has_full_name(text: str) -> bool:
@@ -191,3 +193,209 @@ def has_full_name(text: str) -> bool:
 def has_person_name(text: str) -> bool:
     """Tên người theo một trong hai dấu hiệu: danh xưng + tên, hoặc họ + tên đệm + tên."""
     return has_honorific_name(text) or has_full_name(text)
+
+
+# ------------------------------------------------------------------ tên nhận ra nhờ khung câu (POL-003)
+# Chỉ dùng cho văn bản gửi mô hình đám mây. POL-007 không dùng: câu hỏi địa chỉ thường chỉ có tên đường trần ("Trần Hưng
+# Đạo, Tuy Hòa"), chặn theo khung này thì không tra được địa chỉ nào như vậy.
+_WORD = re.compile(r"\w+")
+_SELF = frozenset(
+    {"tôi", "tui", "mình", "em", "con", "cháu", "anh", "chị", "cô", "chú", "bác", "toi", "minh", "chau"}
+)
+_KIN = frozenset({"cậu", "dượng", "mự", "bé", "thầy", "bố", "mẹ", "má", "vợ", "chồng", "bạn", "thằng"})
+# Từ chỉ loại địa danh hay công trình: tên người đứng sau là tên của nơi đó ("trường THPT Trần Quốc Tuấn"). Không có
+# "nhà", "gia đình", "cho": "nhà Trần Quốc Tuấn" là nhà của một người.
+_HAMLETS = frozenset(
+    {"thôn", "thon", "buôn", "buon", "ấp", "ap", "xóm", "xom", "tổ", "tdp", "kp", "khóm", "khu", "đội"}
+)
+_NAMED_AFTER = (_HAMLETS - {"đội"}) | frozenset(
+    {
+        "trường", "truong", "học", "thpt", "thcs", "ptth", "xã", "xa", "phường", "phuong", "làng", "cầu", "chợ", "viện",
+    }
+)  # fmt: skip
+_PLACE_TYPES = _STREET_WORDS | _NAMED_AFTER | frozenset(
+    {
+        "th", "mn", "non", "p", "bản", "vực", "huyện", "huyen", "quận", "tỉnh", "tp", "tx", "tt", "trấn", "chùa", "đền",
+        "miếu", "thờ", "đảo", "hồ", "đập", "kênh", "ga", "bến", "cảng", "tượng", "đài", "trạm", "lộ", "lô", "dãy",
+        "block", "tòa", "lớp",
+    }
+)  # fmt: skip
+_PLACE_PAIRS = frozenset({("ngã", "tư"), ("ngã", "ba"), ("nga", "tu"), ("nga", "ba"), ("công", "viên")})
+# Giới từ nơi chốn: "ở Trần Hưng Đạo" là con đường, không phải một người
+_AT = frozenset(
+    {"ở", "o", "tại", "tai", "gần", "gan", "trên", "dưới", "dọc", "ngoài", "qua", "đoạn", "tuyến", "ngay"}
+)
+# Sau "tôi là", "vợ", "bé"... mà gặp các từ này thì là chức vụ, quan hệ hay nơi chốn, không phải tên
+_NOT_A_NAME_HERE = _PLACE_TYPES | frozenset(
+    {
+        "nhà", "nha",
+        "trưởng", "phó", "chủ", "bí", "cán", "người", "bộ", "đội", "giáo", "hàng", "hội", "y", "việt", "là", "thật", "họ",
+        "đầy", "khác", "chưa", "trai", "gái", "nguoi", "ông", "bà", "anh", "chị", "em", "cô", "chú", "bác", "cậu", "mẹ", "bố", "vợ",
+    }
+)  # fmt: skip
+# "Hồ Sông Hinh", "Hồ Chí Minh", "Phan Rang Tháp Chàm": mở đầu bằng một họ nhưng là địa danh
+_PLACE_STARTS = {
+    "hồ": frozenset({"sông", "hòn", "thủy", "núi", "suối", "đồng", "chứa", "chí", "tây", "gươm"}),
+    "phan": frozenset({"rang", "thiết", "ri", "rí"}),
+}
+# Không dấu thì "duong", "ho", "do", "vo" còn là đường, hồ, đổ, vỡ
+_CLEAR_SURNAMES_ASCII = SURNAMES_ASCII - {"duong", "ho", "do", "vo"}
+# Chữ đầu câu viết hoa đứng trước họ tên ("Cứu Trần Quốc Tuấn"); chữ viết hoa khác là phần đầu của một địa danh
+_BEFORE_A_PERSON = frozenset(
+    {"cứu", "cuu", "nhà", "đình", "tìm", "tim", "có", "giúp", "gọi", "người", "báo", "cho"}
+)
+_MAX_NAME_WORDS = 4
+
+
+def framed_name_spans(text: str) -> list[tuple[int, int]]:
+    """Các đoạn là tên người theo khung câu, ngoài hai dấu hiệu của ``has_person_name``:
+
+    - tự xưng: "em tên Tuấn", "tên em là Hương", "tôi là Tuấn";
+    - danh xưng viết tắt: "c.Hoa", "a. Tuấn", "a Tuấn";
+    - từ chỉ quan hệ không có trong ``HONORIFICS``: "cậu Minh", "vợ Tuấn", "bé Na";
+    - họ phổ biến và ít nhất hai chữ viết hoa nữa: "Trần Quốc Tuấn".
+
+    Tên đứng sau từ chỉ nơi ("đường", "trường", "xã", "thôn"), sau số nhà, giới từ nơi chốn, hay trong dãy tên đường thì
+    bỏ qua. Không thấy được: "Nguyễn Lan" đứng trần, tên viết thường ngoài khung "tên", và tin viết hoa cả câu.
+    """
+    words = list(_WORD.finditer(text))
+    found: list[tuple[int, int]] = []
+    places: set[int] = (
+        set()
+    )  # chữ cuối của một họ tên đã nhận là địa danh, để xét tiếp dãy "đường Lê Lợi, Trần Phú"
+    i = 0
+    while i < len(words):
+        start = _framed_at(text, words, i, places)
+        if start is None:
+            i += 1
+            continue
+        end = _name_end(text, words, start)
+        found.append((words[start].start(), words[end - 1].end()))
+        i = end
+    return found
+
+
+def _low(words: list[re.Match[str]], i: int) -> str:
+    return words[i].group().lower() if 0 <= i < len(words) else ""
+
+
+def _spaced(text: str, words: list[re.Match[str]], i: int) -> bool:
+    """Từ ``i`` và từ sau nó chỉ cách nhau khoảng trắng."""
+    return i + 1 < len(words) and text[words[i].end() : words[i + 1].start()].isspace()
+
+
+def _named(text: str, words: list[re.Match[str]], i: int) -> bool:
+    """Như ``_spaced``, thêm dấu hai chấm của dòng khai "Tên: Tuấn"."""
+    return _spaced(text, words, i) or (
+        i + 1 < len(words) and text[words[i].end() : words[i + 1].start()].strip() == ":"
+    )
+
+
+def _shout(word: str) -> bool:
+    return len(word) > 1 and word.isupper()
+
+
+def _proper(words: list[re.Match[str]], i: int) -> bool:
+    """Từ viết hoa chữ đầu có thể là tên người."""
+    word = words[i].group()
+    return word[0].isupper() and word.isalpha() and word.lower() not in _NOT_A_NAME_HERE
+
+
+def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) -> int | None:
+    """Vị trí chữ đầu của tên nếu khung câu mở ở từ ``i``."""
+    word, low = words[i].group(), _low(words, i)
+    if words[i].start() > 0 and text[words[i].start() - 1] == "[":  # "[TÊN]", "[SĐT]"
+        return None
+    if (
+        low in {"tên", "ten"}
+        and _low(words, i - 1) not in _PLACE_TYPES
+        and _low(words, i - 2) not in _PLACE_TYPES
+    ):
+        j, own = i, _low(words, i - 1) in _SELF
+        if (
+            _spaced(text, words, j)
+            and _low(words, j + 1) in _SELF | {"bé"}
+            and _low(words, j + 2) in {"là", "la"}
+        ):
+            j, own = j + 1, True
+        if _spaced(text, words, j) and _low(words, j + 1) in {"là", "la"}:
+            j += 1
+        if _named(text, words, j):
+            after = words[j + 1].group()
+            if _proper(words, j + 1) and not (_shout(after) and _shout(word)):
+                return j + 1
+            plain = own and after.isalpha() and after.islower() and len(after) > 1
+            if plain and after not in _NOT_A_NAME_HERE | _NOT_A_NAME and fold(after) not in _NOT_A_NAME_ASCII:
+                return j + 1
+        return None
+    if low in _SELF and _low(words, i + 1) in {"là", "la"}:
+        ok = _spaced(text, words, i) and _spaced(text, words, i + 1) and _proper(words, i + 2)
+        ok = ok and not _shout(words[i + 2].group())
+        return i + 2 if ok and (_low(words, i + 2), _low(words, i + 3)) != ("công", "an") else None
+    if low in _KIN and _spaced(text, words, i):
+        return i + 1 if _proper(words, i + 1) and not _shout(words[i + 1].group()) else None
+    if low in {"a", "b", "c", "e", "o"} and i + 1 < len(words) and _short_title(text, words, i):
+        return i + 1
+    return i if _bare_full_name(text, words, i, places) else None
+
+
+def _short_title(text: str, words: list[re.Match[str]], i: int) -> bool:
+    """ "c.Hoa", "a. Tuấn", "a Tuấn". Chữ hoa kèm khoảng trắng thì không: "khu B. Nước lên" là hết câu."""
+    letter, gap = words[i].group(), text[words[i].end() : words[i + 1].start()]
+    allowed = {"."} if letter.isupper() else {".", ". "} | ({" "} if letter in {"a", "c"} else set())
+    before, name = _low(words, i - 1), words[i + 1].group()
+    if gap not in allowed or (i > 0 and text[words[i].start() - 1] in "./-"):
+        return False
+    return (
+        _proper(words, i + 1)
+        and len(name) > 1
+        and not _shout(name)
+        and not before[-1:].isdigit()
+        and (before not in _PLACE_TYPES)
+    )
+
+
+def _bare_full_name(text: str, words: list[re.Match[str]], i: int, places: set[int]) -> bool:
+    """Họ phổ biến và hai chữ viết hoa nữa, không đứng sau dấu hiệu của một địa danh."""
+    low = _low(words, i)
+    word = words[i].group()
+    if not word[0].isupper() or not (low in SURNAMES or (fold(low) == low and low in _CLEAR_SURNAMES_ASCII)):
+        return False
+    n = _run_end(text, words, i)
+    before = _low(words, i - 1)
+    gap = text[words[i - 1].end() : words[i].start()] if i > 0 else ""
+    in_list = i - 1 in places and gap.strip() in {",", "-", "\u2013", "/", ""}
+    joined = i - 2 in places and before in {"và", "với", "va", "voi"}
+    house_number = (
+        before[:1].isdigit() and _low(words, i - 2) not in _HAMLETS
+    )  # "thôn 3 Trần Quốc Tuấn" là người
+    named_place = (gap.isspace() or gap in {".", ". "}) and (
+        house_number or before in _PLACE_TYPES | _AT or (_low(words, i - 2), before) in _PLACE_PAIRS
+    )
+    inside = gap.isspace() and words[i - 1].group()[0].isupper() and before not in _BEFORE_A_PERSON
+    if in_list or joined or named_place or inside or _low(words, i + 1) in _PLACE_STARTS.get(low, ()):
+        places.add(n - 1)
+        return False
+    if n - i < 3 or not all(w.group().isalpha() for w in words[i:n]):
+        return False
+    # Viết hoa cả câu thì chữ hoa không còn là dấu hiệu; chỉ họ tên viết hoa ("cứu TRẦN QUỐC TUẤN với") thì còn
+    around = [w.group() for w in (*words[max(i - 1, 0) : i], *words[i + 3 : i + 4])]
+    return not (all(_shout(w.group()) for w in words[i : i + 3]) and any(map(_shout, around)))
+
+
+def _run_end(text: str, words: list[re.Match[str]], start: int) -> int:
+    """Hết dãy chữ viết hoa liền nhau từ ``start``; dừng ở chữ thứ sáu, đủ để biết dãy dài hơn một tên người."""
+    n = start + 1
+    while n < min(len(words), start + _MAX_NAME_WORDS + 2) and _spaced(text, words, n - 1):
+        if not words[n].group()[0].isupper():
+            break
+        n += 1
+    return n
+
+
+def _name_end(text: str, words: list[re.Match[str]], start: int) -> int:
+    """Chỉ số ngay sau chữ cuối của tên. Quá bốn chữ viết hoa liền nhau thì phần sau là địa danh: lấy ba chữ."""
+    n = _run_end(text, words, start)
+    if n - start <= _MAX_NAME_WORDS:
+        return n
+    return start + (3 if _low(words, start) in SURNAMES | SURNAMES_ASCII else 1)

@@ -469,6 +469,8 @@ def mask_for_external(text: str) -> str:
         i += 1
     for start, end in reversed(spans):
         s = s[:start] + NAME_MASK + s[end:]
+    for start, end in reversed(pii_patterns.framed_name_spans(s)):
+        s = s[:start] + NAME_MASK + s[end:]
     return s
 
 
