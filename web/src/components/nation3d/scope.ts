@@ -72,6 +72,12 @@ export function clipTo(h: Hazards, shapes: Shape[]): Hazards {
   };
 }
 
+/** Máy chủ chưa có bản 20 m thì trả tạm bản cả nước 160 m; vùng quan sát của hai bản khác cỡ ô nên phân biệt được cả khi không có ngập. */
+export const isFine = (h: Hazards | undefined): h is Hazards => {
+  const l = h && layerOf(h, "flood");
+  return !!l?.data && !!l.coverage?.features.length && l.coverage.features.every((f) => f.properties.resolution_m < 1000);
+};
+
 /** Bản để vẽ khi đang xem một nơi: trong khung gần dùng bản chi tiết, ngoài khung giữ bản cả nước để không trông như khô. */
 export function blend(nation: Hazards, near: Hazards, box: BBox4): Hazards {
   const [far, close] = [layerOf(nation, "flood"), layerOf(near, "flood")];
@@ -81,6 +87,54 @@ export function blend(nation: Hazards, near: Hazards, box: BBox4): Hazards {
       if (l.kind === "rain") return layerOf(near, "rain") ?? l;
       if (l.kind !== "flood" || !far?.data || !close?.data) return l;
       return { ...far, data: { ...far.data, features: [...keepFlood(far.data.features, (p) => !inBox(p, box)), ...close.data.features] } };
+    }),
+  };
+}
+
+/**
+ * Bản thô xếp theo ô 160 m, lại gần thành mép vuông mà nước thật không có. Vạt góc ô, chia nhỏ cạnh rồi đẩy nhẹ theo một trường trơn.
+ * Mép mới lệch mép cũ dưới nửa ô, tức nằm trong sai số của ảnh. Chỉ để vẽ; diện tích vẫn là số của nguồn.
+ */
+const CUT_M = 110;
+const STEP_M = 28;
+const SWAY_M = 34;
+export function softRing(ring: Ring): Ring {
+  const n = ring.length - 1;
+  if (n < 4) return ring;
+  const ky = 110_600;
+  const kx = 111_320 * Math.cos((ring[0][1] * Math.PI) / 180);
+  const out: Ring = [];
+  const line = (ax: number, ay: number, bx: number, by: number) => {
+    const k = Math.max(1, Math.round(Math.hypot((bx - ax) * kx, (by - ay) * ky) / STEP_M));
+    for (let q = 0; q < k; q++) {
+      const [x, y] = [(ax + ((bx - ax) * q) / k) * kx, (ay + ((by - ay) * q) / k) * ky];
+      // Trường đẩy chỉ phụ thuộc vị trí, nên hai mảng kề nhau vẫn khít.
+      const dx = Math.sin(y / 71 + Math.sin(x / 143) * 1.4) * 0.72 + Math.sin(y / 23 + x / 61) * 0.28;
+      const dy = Math.sin(x / 67 + Math.sin(y / 131) * 1.4) * 0.72 + Math.sin(x / 21 - y / 57) * 0.28;
+      out.push([(x + dx * SWAY_M) / kx, (y + dy * SWAY_M) / ky]);
+    }
+  };
+  const cuts = ring.slice(0, n).map((a, i) => {
+    const b = ring[i + 1];
+    const k = Math.min(CUT_M / (Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky) || 1), 0.34);
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k];
+  });
+  cuts.forEach(([ax, ay, bx, by], i) => {
+    const [cx, cy] = cuts[(i + 1) % n];
+    line(ax, ay, bx, by);
+    line(bx, by, cx, cy);
+  });
+  return [...out, out[0]];
+}
+/** Chỉ làm trong khung đang nhìn gần: ở xa không thấy khác, mà cả nước có hàng vạn mảng. */
+export function softened(h: Hazards, box: BBox4): Hazards {
+  return {
+    ...h,
+    layers: h.layers.map((l) => {
+      if (l.kind !== "flood" || !l.data) return l;
+      const soft = (p: Poly) => (inBox(p[0][0], box) ? p.map(softRing) : p);
+      const features = l.data.features.map((f) => (f.properties.resolution_m < 100 ? f : { ...f, geometry: { ...f.geometry, coordinates: (f.geometry.coordinates as Poly[]).map(soft) as typeof f.geometry.coordinates } }));
+      return { ...l, data: { ...l.data, features } };
     }),
   };
 }

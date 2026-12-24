@@ -92,3 +92,37 @@ export function palmShare(lat: number, ground: number, land: number): number {
   if (ground > 120 || land === LAND.mangrove) return 0;
   return lat < 11.2 ? 0.34 : lat < 16.5 ? 0.16 : 0.03;
 }
+
+export const rand = (a: number, b: number) => {
+  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** Số ô nhỏ trên một cạnh ô z14, và số điểm bề mặt trên một cạnh ô nhỏ. */
+export const SUB = 16;
+export const PX = 256 / SUB;
+
+export type Sprout = { /** Vị trí trong điểm ảnh, 0–1. */ fx: number; fy: number; s: number; size: number };
+/** Chỗ mọc của từng cây trong điểm ảnh (c, r) của ô nhỏ (cx, cy). Lớp gần và lớp xa cùng gọi hàm này nên một cây chỉ có một chỗ đứng. */
+export function sprouts(cx: number, cy: number, c: number, r: number, count: number, each: (t: Sprout) => void) {
+  const s0 = rand(cx * 31 + c, cy * 17 + r);
+  const n = Math.floor(count) + (s0 < count % 1 ? 1 : 0);
+  for (let q = 0; q < n; q++) {
+    const s = rand(s0 * 97 + q, c * 3 + r);
+    const size = rand(s * 91, r + c + q);
+    each({ fx: s, fy: rand(size, s * 53), s, size });
+  }
+}
+
+/** Loài và dáng một cây: mã loài cộng hạt, bán kính tán, chiều cao (m). */
+export function treeShape(t: Sprout, high: number, radius: number, palms: number): [number, number, number] {
+  const palm = high < 14 && rand(t.size * 7, t.s) < palms;
+  const h = palm ? Math.max(high * 0.9, 6) + t.size * 3.5 : high * (0.75 + t.size * 0.5);
+  return [(palm ? 3 : Math.floor(((t.s * 7.77) % 1) * 3)) + Math.min(t.s, 0.98), palm ? 2.6 : radius * (0.85 + t.size * 0.35), h];
+}
+
+/** Thứ tự bớt cây khi lùi xa, 0–1: số nhỏ còn lại lâu nhất. `kind` là số đầu của `treeShape`. */
+export const thinRank = (kind: number) => ((kind % 1) * 13.7) % 1;
+
+/** Cây nhìn từ xa sẫm và xanh hơn, cho khớp với tán cây trong ảnh vệ tinh. Lớp gần và lớp xa dùng chung để không đổi màu khi chuyển. */
+export const LEAF_FAR_GLSL = "  lit *= mix(vec3(1.0), vec3(0.52, 0.62, 0.58), smoothstep(500.0, 6000.0, length(uEye - vWorld)) * leaf);\n";
