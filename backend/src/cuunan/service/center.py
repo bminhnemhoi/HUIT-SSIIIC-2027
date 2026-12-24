@@ -2866,6 +2866,7 @@ class CommandCenter:
         elif inc.state == S.REJECTED and not req.says_already_safe:
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới mâu thuẫn với quyết định bác bỏ (I6)")
         elif inc.state == S.STALE and not req.says_already_safe:
+            inc.last_confirmed_at = self.now()  # như khi dân trả lời CON: I5 không đưa về STALE ngay nhịp sau
             self._walk(inc, [S.TRIAGED], SYSTEM, "có tin mới: còn nguy hiểm")
 
     def step_triage(self, incident_id: str, msg_id: str | None = None) -> dict[str, Any]:
@@ -4309,7 +4310,15 @@ class CommandCenter:
             absorbed.possible_duplicates = [
                 c for c in absorbed.possible_duplicates if c.incident_id != kept_id
             ]
-            floor = _higher_priority(kept.triage, absorbed.triage)
+            floor, own = _higher_priority(kept.triage, absorbed.triage), kept.triage
+            if (
+                floor is None
+                and own is not None
+                and own.category != Priority.P1
+                and own.decided_by != ActorKind.HUMAN
+            ):
+                # tin vừa dời sang làm điểm tụt (ví dụ "nước đang rút"): lệnh gộp không hạ mức của sự vụ giữ lại
+                floor = _higher_priority(self._score(kept, now)[0], own)
             if floor is not None:  # sàn mức do người gộp đặt: lần xếp lại dưới đây không hạ dưới mức này
                 kept.triage = floor.model_copy(
                     update={

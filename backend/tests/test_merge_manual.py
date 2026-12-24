@@ -6,7 +6,12 @@
 
 import pytest
 
-from cuunan.domain.enums import CallbackResult, Channel, Priority, SenderKind
+from cuunan.domain.enums import (
+    CallbackResult,
+    Channel,
+    Priority,
+    SenderKind,
+)
 from cuunan.domain.enums import IncidentState as S
 from cuunan.domain.state_machine import p1_overdue
 from cuunan.service import NotFoundError
@@ -311,3 +316,47 @@ def test_battery_answer_after_a_split_never_lands_on_the_other_home_of_the_same_
 
     assert other.incident_id not in center.store.last_seen
     assert center.store.last_seen[back["new"]["incident_id"]].battery_pct == 5
+
+
+def test_merging_never_lowers_the_kept_incident(center, operator):
+    """AC-F09-18: mức của sự vụ giữ lại không thấp hơn mức cao nhất của hai sự vụ. Tin "nước đang rút" của sự vụ bị gộp
+    làm điểm tụt xuống P3, tức là rời hàng điều động mà không ai quyết."""
+    kept, absorbed = (
+        center.incident(center.ingest(text, Channel.ZALO, phone=phone).incident_id)
+        for text, phone in (
+            (
+                "Nhà tôi ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, nước đang lên nhanh, vào nhà rồi, có 5 người và"
+                " 2 trẻ nhỏ, cần sơ tán",
+                "0900000104",
+            ),
+            (
+                "Nhà ở thôn Phú Thứ xã Hòa Đồng huyện Tây Hòa Phú Yên, nước đang rút rồi, cần xin mì gói",
+                "0900000105",
+            ),
+        )
+    )
+    assert (kept.triage.category, absorbed.triage.category) == (Priority.P2, Priority.P3)
+    center.merge_incidents(kept.incident_id, absorbed.incident_id, "cùng một nhà", operator)
+    assert kept.triage.category == Priority.P2
+    assert kept.state == S.TRIAGED
+
+
+def test_reopened_incident_does_not_go_stale_at_the_next_tick(center, clock, operator):
+    """Sự vụ giữ lại từng được gọi lại xác nhận 7 giờ trước rồi sang STALE. Gộp một sự vụ đang chờ vào thì nó về hàng chờ
+    và ở lại đó, không sang STALE lần nữa ngay nhịp sau."""
+    kept, _ = _two_relatives(center)
+    center.record_callback(kept.incident_id, CallbackResult.XAC_NHAN, "còn chờ", operator)
+    clock.advance(hours=7)
+    center.tick()
+    assert kept.state == S.STALE
+    fresh = center.ingest(
+        SECOND_HOME.replace("Phú Thứ", "Phú Diễn"),
+        Channel.ZALO,
+        sender_kind=SenderKind.NGUOI_THAN,
+        phone="0900000109",
+    )
+    center.merge_incidents(kept.incident_id, fresh.incident_id, "cùng một nhà", operator)
+    assert kept.state == S.TRIAGED
+    clock.advance(minutes=1)
+    center.tick()
+    assert kept.state == S.TRIAGED
