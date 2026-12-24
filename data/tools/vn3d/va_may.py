@@ -404,14 +404,14 @@ def gather(group):
 
 
 def quarters(v):
-    """Một ô z14 thành các ô z16 cho lớp nhìn gần, chỉ lấy ô phần lớn là chỗ vá."""
+    """Một ô z14 thành các ô z16 cho lớp nhìn gần, chỉ lấy ô có mây: chỗ vá đặc (đã trừ mép tan dần) gần trùng với mây."""
     from PIL import Image
 
     rgb = Image.fromarray(np.clip(v[..., :3], 0, 255).astype(np.uint8))
     out = []
     for j in range(4):
         for i in range(4):
-            if v[j * 64 : j * 64 + 64, i * 64 : i * 64 + 64, 3].mean() > 90:
+            if (v[j * 64 : j * 64 + 64, i * 64 : i * 64 + 64, 3] > 250).mean() > 0.03:
                 box = (i * 64, j * 64, i * 64 + 64, j * 64 + 64)
                 out.append(
                     (i, j, webp(np.asarray(rgb.resize((256, 256), Image.BICUBIC, box=box)), quality=84))
