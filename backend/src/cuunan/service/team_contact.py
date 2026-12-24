@@ -112,6 +112,8 @@ class TeamContactService:
             }
             held = sorted(incident_id for team, incident_id in self._held_off if team == team_id)
             about = {a.incident_id for a in open_alerts.values()} | set(held)
+            if about and not any(c.sees(actor, incident_id) for incident_id in about):
+                c.check_scope(CONTACT_OP, actor, min(about))  # việc của xã khác: 403 và một AUTH:TU_CHOI
             c.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -136,8 +138,10 @@ class TeamContactService:
                 "result": result,
                 "checked_at": now.isoformat(),
                 "alerts_closed": len(open_alerts) if result == "lien_lac_duoc" else 0,
-                # sự vụ mà đội lại được đề xuất, hoặc vẫn chưa được đề xuất vì chưa liên lạc được
-                "incidents_held_off": [] if result == "lien_lac_duoc" else held,
+                # sự vụ (người gọi được xem) mà đội vẫn chưa được đề xuất lại
+                "incidents_held_off": []
+                if result == "lien_lac_duoc"
+                else [incident_id for incident_id in held if c.sees(actor, incident_id)],
             }
 
     # ------------------------------------------------------------------ báo đội im lặng

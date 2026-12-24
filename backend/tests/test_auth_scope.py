@@ -240,6 +240,25 @@ def test_callback_queue_shows_only_own_communes(scoped):
     assert ids["son_thanh"] not in queued
 
 
+def test_a_call_to_a_team_is_recorded_by_the_desk_that_owns_the_case(scoped):
+    """F29 AC-F29-15: đội vừa bị thu hồi lệnh ở xã khác thì bàn trực xã này không cho đội đó được đề xuất lại."""
+    client, ids = scoped
+    center = client.app.state.center
+    team = next(iter(center.store.teams))
+    with center.store.lock:
+        center.team_contact.hold_off(team, ids["son_thanh"])
+    path, body = f"/api/teams/{team}/contact", {"result": "lien_lac_duoc"}
+    login(client, "truc-hoa-thinh")
+    r = client.post(path, json=body)
+    assert (r.status_code, r.json()["detail"]) == (403, OUT_OF_SCOPE)
+    assert center.team_contact.held_off() == {(team, ids["son_thanh"])}
+
+    with center.store.lock:  # đội còn dính một sự vụ của xã này: ghi được, và không lộ mã sự vụ của xã kia
+        center.team_contact.hold_off(team, ids["hoa_thinh"])
+    r = client.post(path, json={"result": "khong_lien_lac_duoc"})
+    assert (r.status_code, r.json()["incidents_held_off"]) == (200, [ids["hoa_thinh"]])
+
+
 def test_event_stream_skips_other_communes(scoped):
     client, ids = scoped
     login(client, "chi-huy-hoa-thinh")

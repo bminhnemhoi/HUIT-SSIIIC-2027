@@ -76,7 +76,8 @@ Máy chỉ báo, không đổi trạng thái, đội hay lệnh. Mỗi lệnh m�
 - `POST /api/teams/{team_id}/contact`, vai `truc_xa` hoặc `chi_huy`, thân `{"result": "lien_lac_duoc" | "khong_lien_lac_duoc"}`.
   - 200: `{"team_id", "result", "checked_at", "alerts_closed", "incidents_held_off"}`. Gọi được: đóng lần báo và đội lại được đề
     xuất. Không gọi được: lần báo còn mở kèm `check_result`, không báo lại.
-  - 403 `{"detail", "op": "team.contact"}`; 404: không có đội; 422: `result` lạ.
+  - 403 `{"detail", "op": "team.contact"}`: sai vai, hoặc đội chỉ dính sự vụ của xã khác (chế độ đăng nhập); 404: không có đội;
+    422: `result` lạ.
 
 Trên web: nhãn "Đội im lặng" ở sự vụ khi `team_silence` khác `null`, hai nút "Đã liên lạc được" và "Gọi chưa được", cạnh nút
 "Thu hồi lệnh" (mục 4) với người chỉ huy khi `stage` là `chua_nhan`.
