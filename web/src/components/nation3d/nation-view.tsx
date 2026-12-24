@@ -257,7 +257,7 @@ export function NationView() {
           setSpot(s);
           if (s) return setHouse(null);
           if (z >= HOUSE_MIN_ZOOM + 0.5) {
-            const h = layer.houseAt(at, 4);
+            const h = layer.houseAt(at, 4, e.point);
             setHouse(h);
             if (h) return;
           }

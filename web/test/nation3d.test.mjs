@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { patchedUrl } from "../src/components/nation3d/cloud-patch.ts";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
+import { houseOnRay } from "../src/components/nation3d/pick.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
 import { overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
@@ -271,4 +272,16 @@ test("nhà cao tầng ở xa: chỉ lấy các tòa cao, giữ đúng vị trí 
   t.paint();
   assert.deepEqual([...t.geometry.getAttribute("aTint").array], [77, 2, 2, 200]);
   assert.equal(farTowers(new Float32Array(3), new Float32Array([10, 10, 8, 0]), tint), null);
+});
+
+test("bấm lên tường tòa cao thì chọn tòa đó, không chọn nhà thấp phía sau; nhà ở sau điểm đất thì bỏ qua", () => {
+  const pos = [0, 100, 5, 0, 160, 5, 60, 100, 5];
+  const size = [30, 20, 80, 0.3, 10, 10, 6, 0, 10, 10, 6, 0];
+  const eye = [0, -100, 100];
+  const down = [0, 260 / Math.hypot(260, 95), -95 / Math.hypot(260, 95)];
+  const hit = houseOnRay(pos, size, 3, eye, down, 280);
+  assert.equal(hit.index, 0);
+  assert.ok(hit.t > 190 && hit.t < 205);
+  assert.equal(houseOnRay(pos, size, 3, eye, down, 150), null);
+  assert.equal(houseOnRay(pos, size, 3, eye, [0, 0, 1], 1000), null);
 });

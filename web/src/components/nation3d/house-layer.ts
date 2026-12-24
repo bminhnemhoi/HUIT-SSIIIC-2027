@@ -14,6 +14,7 @@ import { withoutLandmarks, type Landmark } from "./landmarks";
 import { farTreeMaterial, plantTile, treesToDraw, type Grove } from "./far-trees";
 import { createNearLayer } from "./near-layer";
 import { HOUSE_FRAG, HOUSE_LEAN_FRAG, HOUSE_LEAN_VERT, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
+import { houseOnRay } from "./pick";
 import { farTowerMaterial, farTowers } from "./towers";
 
 export const NATION_LAYER_ID = "nha-ca-nuoc";
@@ -43,7 +44,8 @@ export type NationLayer = CustomLayerInterface & {
   /** Vùng ngập để lớp nhìn gần vẽ thành mặt nước. */
   setFlood: (shapes: FloodShape[]) => void;
   /** Nhà gần một điểm nhất, trong vòng `reach` mét. */
-  houseAt: (lngLat: [number, number], reach: number) => { length: number; width: number; height: number; measured: boolean; at: [number, number] } | null;
+  /** `point`: chỗ bấm trên màn (điểm ảnh CSS), để chọn đúng tòa nhà đang thấy ở đó. */
+  houseAt: (lngLat: [number, number], reach: number, point?: { x: number; y: number }) => { length: number; width: number; height: number; measured: boolean; at: [number, number] } | null;
 };
 
 function template() {
@@ -490,8 +492,32 @@ export function createNationLayer(
       flood = shapes;
       near?.setFlood(shapes);
     },
-    houseAt([lng, lat], reach) {
+    houseAt([lng, lat], reach, point) {
       const p = ml.MercatorCoordinate.fromLngLat([lng, lat]);
+      const told = (t: Tile, h: HouseTile, i: number) => {
+        const at = new ml.MercatorCoordinate((t.x + h.x[i]) / N, (t.y + h.y[i]) / N).toLngLat();
+        return { length: h.length[i], width: h.width[i], height: h.height[i], measured: h.measured[i] === 1, at: [at.lng, at.lat] as [number, number] };
+      };
+      if (point && map) {
+        // Hệ mét của khung hình vừa vẽ: gốc ở tâm nhìn.
+        const { clientWidth: w, clientHeight: tall } = map.getCanvas();
+        const eye = u.uEye.value;
+        const dir = new Vector3((point.x / w) * 2 - 1, 1 - (point.y / tall) * 2, 0).applyMatrix4(camera.projectionMatrixInverse).sub(eye).normalize();
+        const mid = map.getCenter();
+        const c = ml.MercatorCoordinate.fromLngLat(mid, 0);
+        const flat = 1 / (2 * Math.PI * EARTH_M * Math.cos((mid.lat * Math.PI) / 180));
+        let limit = (Math.hypot((p.x - c.x) / flat - eye.x, (c.y - p.y) / flat - eye.y) + reach) / Math.max(Math.hypot(dir.x, dir.y), 1e-6);
+        let hit: { t: Tile; h: HouseTile; i: number } | null = null;
+        for (const t of tiles.values()) {
+          if (!t.data || !t.order || !t.house || !(t.house.visible || t.lean?.visible)) continue;
+          const e = t.house.matrix.elements;
+          const [k, x, y] = [e[0], e[12], e[13]];
+          const { aPos, aSize } = t.house.geometry.attributes;
+          const first = houseOnRay(aPos.array, aSize.array, t.n, [(eye.x - x) / k, (eye.y - y) / k, eye.z], [dir.x / k, dir.y / k, dir.z], limit);
+          if (first) [hit, limit] = [{ t, h: t.data, i: t.order[first.index] }, first.t];
+        }
+        if (hit) return told(hit.t, hit.h, hit.i);
+      }
       const t = tiles.get(`${Math.floor(p.x * N)}/${Math.floor(p.y * N)}`);
       if (!t?.data) return null;
       const h = t.data;
@@ -506,8 +532,7 @@ export function createNationLayer(
         if (d < gap) [best, gap] = [i, d];
       }
       if (best < 0) return null;
-      const at = new ml.MercatorCoordinate((t.x + h.x[best]) / N, (t.y + h.y[best]) / N).toLngLat();
-      return { length: h.length[best], width: h.width[best], height: h.height[best], measured: h.measured[best] === 1, at: [at.lng, at.lat] };
+      return told(t, h, best);
     },
   };
 }
