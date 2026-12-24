@@ -1,6 +1,6 @@
-# Tập kiểm: 44 cặp tin TỔNG HỢP (F09, AC-F09-02) viết ngày 24/12/2026 SAU khi chốt luật khóa hộ, để xem luật có chỉ đúng
-# với cặp đã thấy không. Commit trước khi chạy, chạy một lần, không chỉnh luật theo tập này. Nhãn đề xuất do AI, chưa rà;
-# người viết cặp cũng là người sửa luật. Khuôn và cách chạy như cap-ho.yaml: eval/household_pairs.py --cases.
+# Tập kiểm thứ nhất: 44 cặp tin TỔNG HỢP (F09, AC-F09-02) viết ngày 24/12/2026 sau khi có luật khóa hộ bản đầu, commit trước khi
+# chạy. Lần chạy đầu (199c9d75) gộp nhầm 8 trên 24 cặp hai hộ; kết quả đó làm bỏ phần luật dựa vào câu chữ, nên từ đây đây là
+# tập ĐÃ THẤY, như cap-ho.yaml. Nhãn đề xuất do AI, chưa rà. Chạy bằng eval/household_pairs.py --cases.
 - description: "KH-001 KHONG so_nha co_dau"
   vars:
     text_a: "Nhà em số 27 khu phố Long Thủy, phường Xuân Đài, sóng đánh sập bờ kè, nước tràn vô phòng khách"

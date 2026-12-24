@@ -195,14 +195,14 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
-## `cap-ho-kiem.yaml`: 44 cặp tin viết sau khi chốt luật (F09)
+## `cap-ho-kiem.yaml` (44 cặp) và `cap-ho-kiem-2.yaml` (30 cặp): tin viết sau khi có luật (F09)
 
 - **Mục đích:** xem luật chống gộp nhầm có chỉ đúng với các cặp của `cap-ho.yaml` không.
-- **Nguồn và mẫu hình:** 24 cặp hai hộ, 20 cặp một hộ, cùng khuôn với `cap-ho.yaml`, ở các xã và thôn khác, chuyện kể khác.
-- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026 sau khi chốt luật, commit trước khi chạy. Chạy một lần, không chỉnh luật theo kết quả.
+- **Nguồn và mẫu hình:** 24 và 16 cặp hai hộ, 20 và 14 cặp một hộ, cùng khuôn với `cap-ho.yaml`, ở các xã và thôn khác, chuyện kể khác.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, mỗi tệp commit trước khi chạy. Lần chạy đầu của tệp thứ nhất cho kết quả kém hơn tập phát triển nhiều và đã làm đổi luật, nên tệp đó từ đấy là tập đã thấy. Tệp thứ hai viết sau lần đổi cuối và chạy một lần.
 - **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người, số nhà là đặt ra; tên thôn, đường ghép tự do.
 - **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
 - **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
 - **Vai trò:** `phat-trien` trong bảng khai. Không phải tập giữ riêng: người viết cặp cũng là người sửa luật, nên biết luật tìm gì.
 - **Giấy phép:** cùng giấy phép với repo.
-- **Giới hạn:** nhỏ, một người viết. Không thay cho phép đo trên tập giữ riêng.
+- **Giới hạn:** nhỏ, một người viết, cặp hai hộ cố ý viết gần giống nhau. Không thay cho phép đo trên tập giữ riêng.
