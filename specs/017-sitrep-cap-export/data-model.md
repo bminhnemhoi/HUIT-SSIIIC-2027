@@ -45,6 +45,7 @@ Kiểm thử T001 đếm lại từng khóa bằng phép đếm viết riêng tr
 | `template_id` | `str` | Mã tệp mẫu đã dùng |
 | `mode` | `Literal["ONLINE", "DEGRADED", "OFFLINE"]` | Từ F19 |
 | `scenario_source` | `str \| None` | Tên kịch bản khi đang phát lại (F04) |
+| `communes` (24/12) | `list[str] \| None` | Mã các xã được đếm (F26 data-model mục 8); `None` là cả trạm chỉ huy. Không vào dấu vết: tiêu đề và bản CAP đã ghi tên xã, và bản lưu trước đó vẫn nạp được |
 | `ledger_anchor` | `{seq: int, hash: str} \| None` | Neo của F02 lúc tạo; `None` khi nhật ký rỗng |
 | `anchor_taken_at` | `datetime \| None` | Bắt buộc khi có neo |
 | `cap` | `CAPAlert` | Dựng cùng thời điểm |

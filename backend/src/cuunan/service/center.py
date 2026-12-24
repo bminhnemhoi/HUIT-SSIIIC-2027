@@ -37,6 +37,7 @@ from cuunan.auth.permissions import (
 from cuunan.auth.scope import (
     OUT_OF_SCOPE_CELL_VI,
     OUT_OF_SCOPE_HOUSEHOLD_VI,
+    OUT_OF_SCOPE_REPORT_VI,
     OUT_OF_SCOPE_VI,
     ScopeReason,
     UserScope,
@@ -236,6 +237,7 @@ from cuunan.reports import (
     sitrep_numbers,
     sitrep_text,
 )
+from cuunan.reports import scope as report_scope
 from cuunan.reports import service as report_service
 from cuunan.reports.rewrite import TextWriter, make_text_writer, model_label, rewrite_sitrep
 from cuunan.reports.service import ReportConflictError, ReportFormat
@@ -877,7 +879,7 @@ class CommandCenter:
         )
         self._judged: dict[str, _Judged] = {}  # kết luận phân xử, chờ ``step_fuse`` dùng dưới khóa
         # F17 R5: đợt CAP của phiên (bản đầu Alert, bản sau Update trỏ bản trước) và nguồn dữ liệu đang nạp
-        self._last_cap: CAPAlert | None = None
+        self._last_caps: dict[str, CAPAlert] = {}  # bản phát hành gần nhất theo phạm vi xã (reports/scope.py)
         self._cap_ids: set[str] = set()
         self._released_caps: set[str] = set()
         self._cap_status_reasons: dict[
@@ -1405,6 +1407,23 @@ class CommandCenter:
         )
         raise ScopeDeniedError(op, message_vi)
 
+    def report_communes(self, actor: Actor | None) -> list[str] | None:
+        """Các xã mà báo cáo của người này được đếm; ``None``: cả trạm chỉ huy (chế độ demo)."""
+        scope = self.scope_of(actor) if self.scope_of is not None and actor is not None else None
+        return None if scope is None else sorted(scope.communes)
+
+    def report_basis(self, communes: list[str] | None) -> tuple[list[Incident], str]:
+        """(Dưới khóa kho) Sự vụ được đếm và tên địa bàn ghi ở tiêu đề của một báo cáo."""
+        incidents = [i for i in self.store.incidents.values() if report_scope.covers(communes, i)]
+        return incidents, report_scope.area_vi(communes, self.resolver, self.settings.operating_provinces)
+
+    def _check_report_scope(
+        self, op: str, actor: Actor, communes: list[str] | None, ref: Mapping[str, str]
+    ) -> None:
+        """Báo cáo có xã ngoài phạm vi, hoặc của cả trạm, thì tài khoản theo xã không mở được."""
+        for code in ["*"] if communes is None else communes:  # "*" không là mã xã của tài khoản nào
+            self.check_commune_scope(op, actor, code, ref, OUT_OF_SCOPE_REPORT_VI)
+
     @staticmethod
     def _plan_incidents(plan: DispatchPlan) -> list[str]:
         ids = [a.incident_id for a in (*plan.assignments, *plan.support_assignments)]
@@ -1435,6 +1454,8 @@ class CommandCenter:
             and (item := self.store.pending.get(str(data.get("action_id")))) is not None
         ):
             return self.sees(actor, item.action.incident_id)
+        if kind == "report" and (report := self.store.reports.get(str(data.get("report_id")))) is not None:
+            return all(self.sees_commune(actor, code) for code in report.communes or ["*"])
         if kind == "checkin":  # như GET /api/checkins: chỉ bàn trực, và vòng của xã mình
             return self.checkin.visible_to(actor, str(data.get("round_id")))
         return True
@@ -3819,7 +3840,7 @@ class CommandCenter:
         action, payload = item.action, item.action.payload
         if action.action == "XUAT_BAO_CAO":
             extra = {"requested_by": item.requested_by, "pending_action_id": item.action_id}
-            xml, meta = self._release_cap(approver, extra)
+            xml, meta = self._release_cap(approver, extra, payload.get("communes"))
             return meta, ("application/xml", xml)
         if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
             inc = self.incident(action.incident_id)
@@ -3852,11 +3873,16 @@ class CommandCenter:
             return {"template_id": msg.template_id}, None
         raise ValueError(f"chưa có cách chạy hành động {action.action} từ hàng chờ")
 
-    def pending_result(self, action_id: str) -> tuple[str, str]:
+    def pending_result(self, action_id: str, actor: Actor) -> tuple[str, str]:
         """Tài liệu do một mục đã duyệt phát hành, dạng (media type, nội dung); không có thì ``NotFoundError``."""
         with self.store.lock:
             if action_id not in self._pending_docs:
                 raise NotFoundError(action_id)
+            item = self.store.pending.get(action_id)
+            released = self.store.reports.get(str(((item.result if item else None) or {}).get("report_id")))
+            if released is not None:
+                ref = {"report_id": released.report_id}
+                self._check_report_scope("report.view", actor, released.communes, ref)
             return self._pending_docs[action_id]
 
     # ------------------------------------------------------------------ duyệt của con người
@@ -5932,23 +5958,33 @@ class CommandCenter:
 
     # ------------------------------------------------------------------ báo cáo gửi ra ngoài
     # ------------------------------------------------------------------ báo cáo nhanh và CAP (F17)
-    def create_report(self, actor: Actor) -> SitRep:
+    def create_report(self, actor: Actor, communes: list[str] | None = None) -> SitRep:
         """Lập bản nháp báo cáo nhanh (contracts/report-api.md mục 1): ảnh chụp bảng số, văn, neo nhật ký và CAP.
 
         Bản CAP của nháp lấy vòng đời theo bản đã phát hành gần nhất (F17 R5). Trạng thái ``Actual`` xét với giả định
         "đã duyệt" vì bản nháp chỉ ra ngoài được sau khi chỉ huy duyệt đúng dấu vết này (POL-006); ba điều kiện còn lại
         (cấu hình, dữ liệu thật, không phát lại) xét ngay lúc lập. Ghi ``REPORT:NHAP`` chỉ với mã, dấu vết và neo.
+
+        Đếm các sự vụ trong xã của người lập (F26 FR-012). ``communes``: phạm vi của người đã yêu cầu xuất, khi chỉ huy
+        duyệt yêu cầu đó thay cho họ.
         """
         with self.store.lock:
             self.check_role("report.draft", actor, action_vi="lập báo cáo nhanh")
             # Đồng hồ máy chủ chạy UTC: bản ra ngoài ghi giờ Việt Nam (CAP 1.2 cũng cấm "+00:00")
             now = self.now().astimezone(VN_TZ)
-            incidents = list(self.store.incidents.values())
+            if communes is None:
+                communes = self.report_communes(actor)
+            incidents, area = self.report_basis(communes)
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)
             mode, scenario, boot = self.mode, self.data_scenario, self.store.boot_id
             cap, areas = self._draft_cap(
-                incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
+                incidents,
+                now,
+                approved=True,
+                note=report_service.cap_anchor_note(anchor, now),
+                area=area,
+                previous=self._last_caps.get(report_scope.series_key(communes)),
             )
         # Ngoài khóa kho: mô hình viết có thể mất cả phút, tin và lệnh khác không phải chờ
         rewrite = rewrite_sitrep(
@@ -5964,7 +6000,7 @@ class CommandCenter:
                 raise ValueError("Dữ liệu vừa được làm mới trong lúc lập báo cáo. Hãy lập lại báo cáo.")
             text = sitrep_text(
                 numbers,
-                area=", ".join(self.settings.operating_provinces),
+                area=area,
                 anchor=anchor,
                 mode=mode.value,
                 scenario=scenario,
@@ -5982,6 +6018,7 @@ class CommandCenter:
                 template_id=self.sitrep_template.template_id,
                 mode=mode.value,
                 scenario_source=scenario,
+                communes=communes,
                 ledger_anchor=anchor,
                 anchor_taken_at=now if anchor is not None else None,
                 cap=cap,
@@ -6021,9 +6058,17 @@ class CommandCenter:
         return None if decision.allowed else ("; ".join(decision.reasons_vi) or decision.verdict.value)
 
     def _draft_cap(
-        self, incidents: list[Incident], now: datetime, *, approved: bool, note: str | None = None
+        self,
+        incidents: list[Incident],
+        now: datetime,
+        *,
+        approved: bool,
+        note: str | None,
+        area: str,
+        previous: CAPAlert | None,
     ) -> tuple[CAPAlert, list[Incident]]:
-        """Dựng bản CAP cho một bản nháp và giữ mã của nó (mã không dùng lại trong phiên)."""
+        """Dựng bản CAP cho một bản nháp và giữ mã của nó (mã không dùng lại trong phiên). ``previous``: bản phát hành gần
+        nhất của cùng phạm vi, bản này thay nó."""
         identifier = self._cap_identifier(now)
         self._cap_ids.add(identifier)
         status, status_reason = cap_status_for(
@@ -6032,7 +6077,6 @@ class CommandCenter:
             replaying=self.replay_running,
             approved=approved,
         )
-        previous = self._last_cap
         msg_type: Literal["Alert", "Update"] = "Update" if previous is not None else "Alert"
         references = [previous.reference] if previous is not None else []
         sender = self.settings.cap_sender
@@ -6042,7 +6086,7 @@ class CommandCenter:
             sender=sender,
             identifier=identifier,
             now=now,
-            area_name=", ".join(self.settings.operating_provinces),
+            area_name=area,
             status=status,
             msg_type=msg_type,
             references=references,
@@ -6079,6 +6123,7 @@ class CommandCenter:
             report = self.get_report(report_id)
             if actor is not None:
                 self.check_role("report.view", actor, action_vi="đối chiếu neo nhật ký của báo cáo")
+                self._check_report_scope("report.view", actor, report.communes, {"report_id": report_id})
             anchor: Anchor | None = (
                 {"seq": report.ledger_anchor.seq, "hash": report.ledger_anchor.hash}
                 if report.ledger_anchor
@@ -6099,6 +6144,7 @@ class CommandCenter:
         with self.store.lock:
             report = self.get_report(report_id)
             self.check_role("report.view", actor, action_vi="xem báo cáo nhanh")
+            self._check_report_scope("report.view", actor, report.communes, {"report_id": report_id})
             return report
 
     def approve_report(self, report_id: str, fingerprint: str, actor: Actor) -> ReportApproval:
@@ -6110,6 +6156,7 @@ class CommandCenter:
         with self.store.lock:
             report = self.get_report(report_id)
             self.check_role("report.approve", actor, action_vi="duyệt báo cáo gửi ra ngoài")
+            self._check_report_scope("report.approve", actor, report.communes, {"report_id": report_id})
             if report.status == "da_duyet":
                 raise ReportConflictError(report_service.already_approved_vi(report))
             if fingerprint != report.fingerprint:
@@ -6178,6 +6225,7 @@ class CommandCenter:
                 )
             )
             self.check_role("report.view", actor, action_vi="tải báo cáo nhanh")
+            self._check_report_scope("report.view", actor, report.communes, {"report_id": report_id})
             content = report_service.body(report, fmt)
             filename = report_service.export_filename(report, fmt, audience)
             if audience != report_service.INTERNAL:
@@ -6228,11 +6276,14 @@ class CommandCenter:
         )
         if cap.identifier not in self._released_caps:
             self._released_caps.add(cap.identifier)
-            self._last_cap = cap
+            self._last_caps[report_scope.series_key(report.communes)] = cap
 
-    def latest_approved_report(self) -> SitRep | None:
+    def latest_approved_report(self, communes: list[str] | None = None) -> SitRep | None:
+        """Bản đã duyệt mới nhất của đúng phạm vi ``communes``."""
         with self.store.lock:
-            approved = [r for r in self.store.reports.values() if r.approval is not None]
+            approved = [
+                r for r in self.store.reports.values() if r.approval is not None and r.communes == communes
+            ]
             return max(approved, key=lambda r: (r.approval.approved_at, r.created_at), default=None)  # type: ignore[union-attr]
 
     def export_cap(self, actor: Actor) -> str:
@@ -6243,7 +6294,8 @@ class CommandCenter:
         duyệt, rồi bản ấy mới được phát hành (``REPORT:NHAP``, ``REPORT:DUYET``, ``REPORT:XUAT_CAP``).
         """
         with self.store.lock:
-            latest = self.latest_approved_report()
+            communes = self.report_communes(actor)
+            latest = self.latest_approved_report(communes)
             if latest is not None and latest.approval is not None:
                 request: dict[str, Any] = {
                     "audience": "cap_tren",
@@ -6258,6 +6310,7 @@ class CommandCenter:
                     "format": "CAP-1.2",
                     "report_id": None,
                     "approval_id": None,
+                    **({} if communes is None else {"communes": communes}),
                 }
             action = ProposedAction(
                 action="XUAT_BAO_CAO",
@@ -6274,11 +6327,14 @@ class CommandCenter:
             raise PolicyViolationError(decision, pending_action_id=self._ask_human(action, decision))
 
     def _release_cap(
-        self, approver: Actor, extra: dict[str, Any] | None = None
+        self, approver: Actor, extra: dict[str, Any] | None = None, communes: list[str] | None = None
     ) -> tuple[str, dict[str, Any]]:
-        """Phát hành CAP khi chỉ huy duyệt một yêu cầu xuất đang chờ: lập nháp, chỉ huy ký đúng dấu vết, rồi xuất."""
+        """Phát hành CAP khi chỉ huy duyệt một yêu cầu xuất đang chờ: lập nháp cho đúng các xã của người yêu cầu, chỉ huy ký
+        đúng dấu vết, rồi xuất."""
         with self.store.lock:
-            report = self.create_report(approver)
+            if communes is not None:
+                self._check_report_scope("report.approve", approver, communes, {})
+            report = self.create_report(approver, communes)
             self.approve_report(report.report_id, report.fingerprint, approver)
             _, xml, _ = self._export_report(report.report_id, "cap", "cap_tren", approver, extra)
             meta = {

@@ -493,6 +493,7 @@ mục phiên âm trong bộ đệm của sự vụ đã đóng 30 ngày ở phi�
 | `SitRep.anchor_taken_at` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRep.approval` | cá nhân | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `SitRep.cap` | không phải cá nhân |  |  |  |  |  |  |
+| `SitRep.communes` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRep.created_at` | không phải cá nhân |  |  |  |  |  |  |
 | `SitRep.created_by` | cá nhân | truy vết ai thao tác hoặc phê duyệt | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | chỉ huy, quản trị | không |
 | `SitRep.fingerprint` | không phải cá nhân |  |  |  |  |  |  |

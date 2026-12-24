@@ -1057,6 +1057,9 @@ class SitRep(Strict):
     template_id: str = Field(min_length=1)
     mode: Literal["ONLINE", "DEGRADED", "OFFLINE"]
     scenario_source: str | None = None
+    # Mã các xã được đếm (F26 FR-012); None: cả trạm chỉ huy. Không vào dấu vết: tiêu đề và bản CAP đã ghi tên xã, và bản
+    # lưu trước khi có trường này vẫn nạp được.
+    communes: list[str] | None = None
     ledger_anchor: LedgerAnchorRef | None = None
     anchor_taken_at: AwareDatetime | None = None
     cap: CAPAlert

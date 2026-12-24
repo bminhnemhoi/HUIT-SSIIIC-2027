@@ -904,7 +904,7 @@ def policy_decide(
 @app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])
 def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
-    media_type, content = center.pending_result(action_id)
+    media_type, content = center.pending_result(action_id, actor)
     return Response(content, media_type=media_type)
 
 
@@ -1201,14 +1201,19 @@ def ledger_anchor_check(
 
 
 @app.get("/api/outbox", dependencies=[Depends(require("outbox.read", read=True))])
-def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
-    with center.store.lock:
-        return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
+def outbox(
+    center: CenterDep, viewer: OptionalActorDep, limit: int = Query(100, le=1000)
+) -> list[dict[str, Any]]:
+    with center.store.lock:  # F26 FR-012: tin gửi cho người báo của sự vụ xã khác thì không hiện
+        tickets = center.store.tickets
+        mine = [m for m in center.store.outbox if center.sees(viewer, tickets.get(m.ticket_code))]
+        return [m.model_dump(mode="json") for m in mine[-limit:]]
 
 
 @app.get("/api/outbox/delivery", dependencies=[Depends(require("outbox.read", read=True))])
 def outbox_delivery(
     center: CenterDep,
+    viewer: OptionalActorDep,
     status: Annotated[
         OutboundStatus | None, Query(description="lọc theo trạng thái gửi, ví dụ chua_gui_duoc")
     ] = None,
@@ -1217,7 +1222,7 @@ def outbox_delivery(
     """F16 T038 (AC-F16-19): trạng thái gửi từng tin có kênh đẩy, để bàn trực thấy tin "chưa gửi được". Không có khóa
     liên lạc, số hay nội dung tin; nội dung xem ở ``/api/outbox``."""
     with center.store.lock:
-        rows = center.outbound.items()
+        rows = [r for r in center.outbound.items() if center.sees(viewer, r.incident_id)]
         counts = outbound_statuses(rows)
         picked = [r for r in rows if status is None or r.status == status][-limit:]
         return {
@@ -1241,18 +1246,19 @@ def outbox_delivery(
 
 
 @app.get("/api/reports/sitrep", dependencies=[Depends(require("report.view", read=True))])
-def sitrep(center: CenterDep) -> dict[str, Any]:
+def sitrep(center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
     """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
+        incidents, area = center.report_basis(center.report_communes(viewer))  # F26 FR-012: xã của tài khoản
         nums = sitrep_numbers(
-            list(center.store.incidents.values()),
+            incidents,
             list(center.store.teams.values()),
             center.now().astimezone(VN_TZ),  # người trực đọc "Thời điểm"; đồng hồ máy chủ chạy UTC
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     text = sitrep_text(
         nums,
-        area=", ".join(center.settings.operating_provinces),
+        area=area,
         anchor=anchor,
         mode=center.mode.value,  # F19: nhãn chế độ vận hành
         scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
