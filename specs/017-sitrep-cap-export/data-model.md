@@ -83,7 +83,7 @@ Bất biến: một `SitRep` không sửa được sau khi tạo; số liệu m�
 
 | Phần tử | Giá trị |
 |---|---|
-| `areaDesc` | "P1 · tên xã · N người · mã phiếu" như hiện nay (`reports/cap.py:87`); không tên người, không nguyên văn tin |
+| `areaDesc` | "P1 · tên xã · N người · sự vụ inc-…" (`reports/cap.py`); không tên người, không nguyên văn tin. Không có mã phiếu: mã này mở được `GET /api/tickets/{code}` và nút trả lời của người dân, nên không rời hệ thống (việc nhờ của F36, data-model mục 7) |
 | `circle` | "lat,lon r", `r` = `uncertainty_m(location) / 1000` km (F08-T016), 5 chữ số thập phân cho tọa độ |
 | `polygon` (GĐ1) | 33 cặp "lat,lon" (32 đỉnh, đỉnh đầu lặp ở cuối), đa giác đều ngoại tiếp vòng tròn: bán kính đỉnh = `r / cos(π/32)`; tính trên mặt phẳng tiếp xúc, đổi km sang độ theo vĩ độ |
 
