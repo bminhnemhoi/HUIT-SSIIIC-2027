@@ -14,8 +14,10 @@ Bản ghi nhật ký            ``kind``       ``system_value``                 
 
 Một lần sửa nhiều trường ghi nhiều bản ghi ``EDIT_FIELDS`` (mỗi trường một bản ghi), nên ra nhiều dòng nhãn: đúng một
 dòng cho mỗi bản ghi. Gộp tay đóng sự vụ bị gộp qua ``REVIEW->REJECTED``; bước đó là một phần của lệnh gộp, không phải
-người trực bác bỏ tin, nên không ra nhãn ``BAC_BO``. Nhãn mang phiên bản bộ quy tắc của bản ghi và phiên bản mô hình của lần máy đề xuất gần nhất
-trên cùng sự vụ. Lý do đã che (số điện thoại, tọa độ, tên); mã người là mã, không họ tên. Mọi dòng ở trạng thái
+người trực bác bỏ tin, nên không ra nhãn ``BAC_BO``. Duyệt mà giữ nguyên mức cũng ghi ``PRIORITY_OVERRIDE`` (``from``
+bằng ``to``) nhưng không sửa gì, nên không ra nhãn ``DOI_MUC``.
+
+Nhãn mang phiên bản bộ quy tắc của bản ghi và phiên bản mô hình của lần máy đề xuất gần nhất trên cùng sự vụ. Lý do đã che (số điện thoại, tọa độ, tên); mã người là mã, không họ tên. Mọi dòng ở trạng thái
 ``NHAN_VAN_HANH_CHUA_RA``: chưa ai rà, nên bộ đánh giá KHÔNG nạp tập này làm nhãn vàng của tập kiểm thử đóng băng
 (``reject_operating_labels``; ``load_scenario`` gọi nó). Tệp chỉ dùng nội bộ, không ra ngoài hệ thống (bất biến 6).
 
@@ -85,6 +87,8 @@ def _fields(e: DecisionLogEntry) -> tuple[Kind, str | None, Any, Any] | None:
     p = e.payload
     try:
         if e.action == "PRIORITY_OVERRIDE":
+            if p["from"] == p["to"]:  # duyệt mà giữ nguyên mức: người nhận quyết định, không phải lần sửa
+                return None
             return "DOI_MUC", None, p["from"], p["to"]
         if e.action == "STATE:REVIEW->REJECTED":
             return "BAC_BO", None, "REVIEW", "REJECTED"
