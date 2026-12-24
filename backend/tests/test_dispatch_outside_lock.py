@@ -142,6 +142,53 @@ def test_two_proposals_at_once_never_share_a_team(desk, commander, while_solving
     assert not set(_teams(first[0])) & set(_teams(second))
 
 
+def _press_together(desk, commander, monkeypatch) -> list[dict]:
+    """Hai người bấm "Đề xuất phương án" cùng lúc: cả hai giải xong trên cùng một bản chụp rồi mới lưu."""
+    real, both_solved, mine = center_module.solve, threading.Barrier(2), threading.local()
+
+    def solve(inputs, now):
+        out = real(inputs, now)
+        if not getattr(mine, "waited", False):  # lần giải lại trong khóa thì không chờ
+            mine.waited = True
+            both_solved.wait(30)
+        return out
+
+    monkeypatch.setattr(center_module, "solve", solve)
+    plans: list[dict] = []
+    threads = [
+        threading.Thread(target=lambda: plans.append(desk.propose_dispatch(commander))) for _ in range(2)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    monkeypatch.setattr(center_module, "solve", real)
+    assert len(plans) == 2
+    return plans
+
+
+def test_two_people_press_at_the_same_moment(desk, commander, monkeypatch):
+    one, two = _press_together(desk, commander, monkeypatch)
+    assert sorted([*_teams(one), *_teams(two)]) == ["inc-p1", "inc-p2"]
+    assert not set(_teams(one).values()) & set(_teams(two).values())
+
+
+def test_p1_in_review_never_holds_two_teams(desk, commander, monkeypatch):
+    """P1 chờ người xem lại đã có đội giữ trong một phương án còn mở: lần đề xuất sau giữ đúng đội đó cho nó, không lấy
+    thêm đội khác khỏi các sự vụ đang chờ."""
+    desk.store.teams["ca-no-3"] = TEAM.model_copy(update={"team_id": "ca-no-3", "lat": 12.93})
+    desk.store.teams["ca-no-4"] = TEAM.model_copy(update={"team_id": "ca-no-4", "lat": 12.92})
+    _load(desk, _inc("P1", 12.93, 109.27), "inc-xem-lai", IncidentState.REVIEW)
+    _press_together(desk, commander, monkeypatch)
+    _load(desk, _inc("P2", 12.93, 109.27), "inc-p2-moi")
+    third = desk.propose_dispatch(commander)
+    assert list(_teams(third)) == ["inc-p2-moi"]
+    assert third["held_for_review"] == ["inc-xem-lai"]
+    rows = [e.payload["held_for_review"] for e in desk.ledger if e.action == "PLAN:DE_XUAT"]
+    assert [list(row) for row in rows] == [["inc-xem-lai"]] * 3
+    assert len({row["inc-xem-lai"] for row in rows}) == 1
+
+
 @pytest.mark.parametrize("seed", range(3))
 def test_solver_reads_only_the_fields_that_are_compared(seed):
     incidents, teams = _scene(seed, 30, 8)

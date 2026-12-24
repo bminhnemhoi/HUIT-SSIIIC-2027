@@ -5122,9 +5122,11 @@ class CommandCenter:
             and self._routable(i, record=record)
             and self.sees(requester, i.incident_id)
         ]
+        kept = self._kept_teams()
         return ProposalInputs(
             ready=[solver_view(i) for i in asked if i.state != S.REVIEW],
-            held=[solver_view(i) for i in asked if i.state == S.REVIEW],
+            # P1 đã có đội giữ trong một phương án còn mở thì vẫn giữ đội đó, không lấy thêm đội thứ hai
+            held=[solver_view(i) for i in asked if i.state == S.REVIEW and i.incident_id not in kept],
             # F14 T021 (AC-F14-13): đội đang nằm trong một phương án DE_XUAT khác (lệnh hoặc giữ cho P1 chờ người xem lại)
             # được tính là bận, không phải bị gạt khỏi danh sách: sự vụ chỉ có đội đó trong tầm với mang lý do "thiếu đội".
             teams=mark_busy(self.store.teams.values(), self._reserved_teams()),
@@ -5155,7 +5157,10 @@ class CommandCenter:
         before = self._propose_solved.get(thread)
         # Có thay đổi trong lúc giải (hoặc gọi thẳng bước này) thì giải trên số liệu đang có, trong khóa.
         solved = before[1] if before and still_fits(before[0], inputs) else solve(inputs, now)
-        plan, reserved, waiting = solved.plan, solved.reserved, solved.waiting
+        plan, waiting = solved.plan, solved.waiting
+        reserved = {
+            iid: team_id for iid, team_id in self._kept_teams().items() if self.sees(requester, iid)
+        } | solved.reserved
         plan = plan.model_copy(
             update={
                 "unassigned": plan.unassigned + list(waiting),
@@ -5317,15 +5322,27 @@ class CommandCenter:
     def _road_table(self) -> RoadTable | None:
         return load_road_table(self.settings.data_dir / "reference" / "travel_time" / "travel_times.json")
 
+    def _open_plans(self) -> dict[str, DispatchPlan]:
+        """Phương án DE_XUAT còn chờ duyệt."""
+        found = {plan_id: self.store.plans.get(plan_id) for plan_id in self._plan_threads}
+        return {plan_id: p for plan_id, p in found.items() if p is not None and p.status == "DE_XUAT"}
+
+    def _kept_teams(self) -> dict[str, str]:
+        """P1 đang chờ người xem lại → đội mà một phương án còn mở đã giữ cho nó."""
+        return {
+            iid: team_id
+            for plan_id in self._open_plans()
+            for iid, team_id in self._still_held(plan_id).items()
+        }
+
     def _reserved_teams(self, exclude: str | None = None) -> dict[str, str]:
         """Đội đang được giữ: team_id → plan_id của phương án DE_XUAT còn chờ duyệt (F14 T021, AC-F14-13).
 
         Gồm đội của mọi lệnh trong phương án và đội giữ cho P1 đang chờ người xem lại. ``exclude``: bỏ một phương án
         (khi kiểm đổi đội trong chính phương án đó)."""
         out: dict[str, str] = {}
-        for plan_id in self._plan_threads:
-            plan = self.store.plans.get(plan_id)
-            if plan is None or plan.status != "DE_XUAT" or plan_id == exclude:
+        for plan_id, plan in self._open_plans().items():
+            if plan_id == exclude:
                 continue
             for a in [*plan.assignments, *plan.support_assignments]:  # F14 T027: đội hỗ trợ cũng được giữ
                 out.setdefault(a.team_id, plan_id)
