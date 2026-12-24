@@ -72,18 +72,28 @@ export function canopy(cover: number, height: number, area: number): { count: nu
 
 /** Quanh điểm này từng ấy điểm ảnh (khoảng 65 m) đều trống số đo mới coi là lỗ hổng của nguồn. */
 const HOLE = 3;
+/** Bản đồ đất ghi là rừng mà tán phủ dưới mức này thì số đo tán bị hỏng. */
+const SPARSE = 0.15;
 
 /**
  * Đất và cây tại một điểm ảnh của ô mặt đất 256x256 (RGBA). Nguồn chiều cao cây thủng theo dải ảnh và theo mây nhưng ghi số 0;
- * nơi bản đồ đất ghi là rừng mà cả vùng trống số đo thì trồng cây minh họa, khoảng trống nhỏ trong rừng thì giữ nguyên.
+ * nơi bản đồ đất ghi là rừng thì trồng cây minh họa: lỗ nhỏ (bóng mây, dải ảnh) theo cây quanh đó, cả vùng trống thì theo cỡ thường gặp.
  */
 export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: number; cover: number; height: number; guessed: boolean } {
   const k = (y * 256 + x) * 4;
   const land = px[k];
   const seen = { land, cover: px[k + 2] / 255, height: px[k + 1] * 0.2, guessed: false };
-  if (px[k + 2] > 0 || (land !== LAND.tree && land !== LAND.mangrove)) return seen;
+  if (seen.cover >= SPARSE || (land !== LAND.tree && land !== LAND.mangrove)) return seen;
+  let [n, cover, height] = [0, 0, 0];
   for (let r = Math.max(y - HOLE, 0); r <= Math.min(y + HOLE, 255); r++)
-    for (let c = Math.max(x - HOLE, 0); c <= Math.min(x + HOLE, 255); c++) if (px[(r * 256 + c) * 4 + 2] > 0) return seen;
+    for (let c = Math.max(x - HOLE, 0); c <= Math.min(x + HOLE, 255); c++) {
+      const q = (r * 256 + c) * 4;
+      if (px[q + 2] < SPARSE * 255) continue;
+      n++;
+      cover += px[q + 2] / 255;
+      height += px[q + 1] * 0.2;
+    }
+  if (n) return { land, cover: Math.max((cover / n) * 0.8, 0.35), height: height / n, guessed: true };
   return { land, cover: 0.55, height: land === LAND.mangrove ? 6 : 9, guessed: true };
 }
 
@@ -124,5 +134,12 @@ export function treeShape(t: Sprout, high: number, radius: number, palms: number
 /** Thứ tự bớt cây khi lùi xa, 0–1: số nhỏ còn lại lâu nhất. `kind` là số đầu của `treeShape`. */
 export const thinRank = (kind: number) => ((kind % 1) * 13.7) % 1;
 
-/** Cây nhìn từ xa sẫm và xanh hơn, cho khớp với tán cây trong ảnh vệ tinh. Lớp gần và lớp xa dùng chung để không đổi màu khi chuyển. */
-export const LEAF_FAR_GLSL = "  lit *= mix(vec3(1.0), vec3(0.52, 0.62, 0.58), smoothstep(500.0, 6000.0, length(uEye - vWorld)) * leaf);\n";
+/**
+ * Nắng ấm chỉ đổi sáng tối của lá, không nhuộm vàng: sắc giữ theo tấm màu tại chỗ. Xa thì cả cây còn vài điểm ảnh, sáng tối cũng dồn về
+ * màu sườn, không thành đốm đen hay đốm vàng chanh. Lớp gần và lớp xa dùng chung để không đổi màu khi chuyển.
+ */
+export const LEAF_FAR_GLSL = `  float afar = smoothstep(900.0, 5000.0, length(uEye - vWorld)), toneL = dot(vTone, vec3(0.30, 0.59, 0.11));
+  lit = mix(lit, vTone / toneL * mix(dot(lit, vec3(0.30, 0.59, 0.11)), toneL * 1.08, afar * 0.65), leaf * mix(0.75, 1.0, afar));
+`;
+/** Màu lá trong shader dùng chung, và bản thay: sáng tối lấy từ ảnh cây, sắc lấy từ tấm màu tại chỗ (tone-map.ts). */
+export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.3, 1.6) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;

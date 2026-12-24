@@ -4,7 +4,9 @@
  */
 import { CustomBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, OneFactor, ShaderMaterial, ZeroFactor, type IUniform } from "three";
 import { TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
-import { LEAF_FAR_GLSL, PX, SUB, LAND, canopy, palmShare, sprouts, surfaceAt, thinRank, treeShape } from "./near-tiles";
+import { GROUND_GLSL } from "./ground-map";
+import { TONE_GLSL } from "./tone-map";
+import { LEAF_FAR_GLSL, LEAF_TINT, PX, SUB, LAND, canopy, palmShare, sprouts, surfaceAt, thinRank, treeShape } from "./near-tiles";
 
 /** Nhiều nhất từng này cây một ô z14 (rộng khoảng 2,4 km). */
 const CAP = 14000;
@@ -22,10 +24,12 @@ const swap = (src: string, from: string, to: string) => {
 };
 
 const vert = [
-  ["attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt", "attribute vec4 aShape; // bán kính, cao, góc, phần cây ô này giữ được\nuniform float uBorn;\nuniform float uReach;"],
+  ["attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt", "attribute vec4 aShape; // bán kính, cao, góc, phần cây ô này giữ được\nuniform float uBorn;\nuniform float uReach;\nflat varying vec3 vTone;\n" + GROUND_GLSL + TONE_GLSL],
   [
     "  float sz = aShape.y / BODY[k].x;\n  float sx = clamp(aShape.x / BODY[k].y, sz * 0.75, sz * 1.45);",
     `  vec3 root = (modelMatrix * vec4(aAt.xyz, 1.0)).xyz;
+  root.z = groundAt(root.xy, root.z);
+  vTone = leafTone(root.xy, root.z);
   float far = distance(root, uEye);
   float rank = fract(seed * 13.7);
   float keep = min(clamp(${THIN_M}.0 / far * min(${SPARSE_M}.0 / far, 1.0), ${FLOOR}, 1.0), aShape.w);
@@ -44,6 +48,8 @@ const vert = [
 ].reduce((s, [a, b]) => swap(s, a, b), TREE_VERT);
 /** Ngoài tầm tấm bóng đổ: coi như nắng đều, bớt nhẹ cho khớp cây gần vốn che bóng nhau. */
 const frag = [
+  ["flat varying vec3 vKind;", "flat varying vec3 vKind;\nflat varying vec3 vTone;"],
+  LEAF_TINT,
   ["  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`],
   ["float sh = shade(p + n * 0.3);", "float sh = 0.82;"],
   ["  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá"],

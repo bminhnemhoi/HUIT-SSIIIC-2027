@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
 import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
+import { DEM_SCHEME, sharpDem, withSharpDem } from "./sharp-dem";
 import { skipIdlePairs } from "./terrain-pairs";
 import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark, type SightPhoto } from "./landmarks";
 import { VN_DATA, nationStyle } from "./nation-style";
@@ -201,9 +202,12 @@ export function NationView() {
         dropSea = sea.dispose;
         ml.addProtocol(SEA_PROTOCOL, sea.load);
         const waves = lite ? null : createSeaLayer(ml, seaTiles, still);
+        const terrain = new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`);
+        ml.addProtocol(DEM_SCHEME, sharpDem(terrain, new pm.PMTiles(`${base}${VN_DATA}/vach-2.pmtiles`), new pm.PMTiles(`${base}${VN_DATA}/vien.pmtiles`)));
+        const style = nationStyle(list.communes, provincesOf(list.communes), base, sightList);
         const m = new ml.Map({
           container: box.current,
-          style: nationStyle(list.communes, provincesOf(list.communes), base, sightList),
+          style: lite ? style : withSharpDem(style),
           bounds: [[VN[0], VN[1]], [VN[2], VN[3]]],
           fitBoundsOptions: { padding: padding() },
           minZoom: 2.5,
@@ -220,7 +224,7 @@ export function NationView() {
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "© OpenStreetMap" }), "bottom-left");
         const layer = createNationLayer(
           ml,
-          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`), roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water, surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
+          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain, roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water, surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
           { lite, landmarks: sightList, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;

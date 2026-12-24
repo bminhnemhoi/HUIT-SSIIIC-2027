@@ -10,6 +10,8 @@ SRC, OUT = ROOT / "src", ROOT / "out"
 RELEASE = "2026-12-16.0"
 # Khung tải (tây, nam, đông, bắc): đất liền và đảo ven bờ; Hoàng Sa; Trường Sa.
 BOXES = [(102.1, 8.3, 109.6, 23.45), (111.0, 15.6, 113.0, 17.2), (109.6, 6.8, 117.9, 11.6)]
+# Vành ngoài biên giới phía tây và bắc, chỉ dùng cho địa hình mức thấp: nhìn xa từ Lai Châu, Cao Bằng không lộ mép dữ liệu.
+RIM = [(100.1, 17.1, 102.15, 24.9), (102.1, 23.4, 109.9, 24.9)]
 R = 6378137.0
 HALF = math.pi * R
 

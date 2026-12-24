@@ -1,10 +1,10 @@
-"""Tải Copernicus DEM GLO-30 (kho AWS mở) cho các khung trong common.BOXES vào src/dem; ô biển không có tệp thì ghi vào khong-co.txt."""
+"""Tải Copernicus DEM GLO-30 (kho AWS mở) cho các khung trong common.BOXES và common.RIM vào src/dem; ô biển không có tệp thì ghi vào khong-co.txt."""
 import math
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from common import BOXES, SRC
+from common import BOXES, RIM, SRC
 
 D = SRC / "dem"
 D.mkdir(parents=True, exist_ok=True)
@@ -37,7 +37,7 @@ def cell(c):
 
 
 M = 0.09  # ô z12 rộng 0,088 độ có thể thò ra ngoài khung
-cells = sorted({(la, lo) for w, s, e, n in BOXES for la in range(math.floor(s - M), math.ceil(n + M)) for lo in range(math.floor(w - M), math.ceil(e + M))})
+cells = sorted({(la, lo) for w, s, e, n in BOXES + RIM for la in range(math.floor(s - M), math.ceil(n + M)) for lo in range(math.floor(w - M), math.ceil(e + M))})
 with ThreadPoolExecutor(6) as ex:
     missing |= {m for m in ex.map(cell, cells) if m}
 MISS.write_text("\n".join(sorted(missing)))

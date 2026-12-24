@@ -73,12 +73,12 @@ export const withoutSlopeSlabs = (h: HouseTile, side: number, z: (x: number, y: 
   });
 
 /**
- * Độ cao (m) trong ô terrarium 256 điểm. MapLibre đặt điểm thứ i đúng ở vị trí i/256 của ô, nên lấy mẫu theo đúng cách đó
- * để chân nhà trùng mặt đất đang vẽ.
+ * Độ cao (m) trong ô terrarium 256 điểm. Điểm thứ i là số đo ở TÂM ô vuông của nó, tức vị trí (i + 0,5)/256 của ô: tệp được dựng
+ * như vậy và MapLibre cũng vẽ như vậy. Đặt nhầm vào mép thì mọi vật lệch 18 m theo phương ngang, trên sườn dốc thành chìm hoặc lơ lửng.
  */
 export function demAt(px: Uint8ClampedArray, fx: number, fy: number): number {
-  const c = Math.min(Math.max(fx * 256, 0), 254.999);
-  const r = Math.min(Math.max(fy * 256, 0), 254.999);
+  const c = Math.min(Math.max(fx * 256 - 0.5, 0), 254.999);
+  const r = Math.min(Math.max(fy * 256 - 0.5, 0), 254.999);
   const [i, j] = [Math.floor(c), Math.floor(r)];
   const at = (a: number, b: number) => {
     const k = (b * 256 + a) * 4;

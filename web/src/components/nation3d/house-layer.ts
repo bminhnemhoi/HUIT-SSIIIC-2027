@@ -12,7 +12,9 @@ import type { FloodShape } from "./flood-mask";
 import { createLandmarkLayer } from "./landmark-layer";
 import { withoutLandmarks, type Landmark } from "./landmarks";
 import { farTreeMaterial, plantTile, treesToDraw, type Grove } from "./far-trees";
+import { createGroundMap } from "./ground-map";
 import { createNearLayer } from "./near-layer";
+import { drawnSign } from "./terrain-pairs";
 import { HOUSE_FRAG, HOUSE_VERT, SHADOW_FRAG, SHADOW_VERT } from "./shaders";
 
 export const NATION_LAYER_ID = "nha-ca-nuoc";
@@ -94,7 +96,10 @@ export function createNationLayer(
   const eye4 = new Vector4();
   const m = new Matrix4();
   const frustum = new Frustum();
+  const ground = createGroundMap();
   const u = {
+    ...ground.maps,
+    ...ground.at(),
     uEye: { value: new Vector3() },
     uSun: { value: new Vector3(...SUN).normalize() },
     uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
@@ -342,7 +347,7 @@ export function createNationLayer(
             const [res, ground] = await Promise.all([src.houses.getZxy(HOUSE_Z, x, y, abort.signal), demTile(x >> s, y >> s)]);
             return res ? housesOf(res.data as ArrayBuffer, x, y, ground) : null;
           };
-          near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, pixels }, opt.imageryUrl, () => map?.triggerRepaint());
+          near = createNearLayer({ roads: src.roads, water: src.water, surface: src.surface, houses, dem: demTile, pixels }, opt.imageryUrl, ground, () => map?.triggerRepaint());
           near.setFlood(flood);
           Object.assign(treeU, near.foliage);
           treeMat ??= farTreeMaterial(treeU);
@@ -355,6 +360,11 @@ export function createNationLayer(
         renderer = null;
         opt.onError?.(e);
       }
+    },
+    prerender(gl, o: CustomRenderMethodInput) {
+      if (!renderer || !map || map.getZoom() < HOUSE_MIN_ZOOM - AHEAD) return;
+      const c = ml.MercatorCoordinate.fromLngLat(map.getCenter(), 0);
+      ground.draw(gl as WebGL2RenderingContext, o, { x: c.x, y: c.y, unit: c.meterInMercatorCoordinateUnits() }, drawnSign(map.terrain));
     },
     render(_gl, o: CustomRenderMethodInput) {
       if (!renderer || !map) return;
@@ -385,6 +395,7 @@ export function createNationLayer(
       lastTick = now;
       let growing = Math.abs(reach - u.uReach.value) > reach * 0.01;
       treeU.uClock.value = ((now - started) / 1000) % 3600;
+      ground.place(u, { x: c.x, y: c.y, unit: flat });
       frustum.setFromProjectionMatrix(camera.projectionMatrix);
       renderer.resetState();
       const busy = near?.update(renderer, o.defaultProjectionData.mainMatrix as unknown as number[], c, up, z) ?? false;
@@ -444,6 +455,7 @@ export function createNationLayer(
       marks?.dispose();
       marks = null;
       treeMat?.dispose();
+      ground.dispose();
       houseMat.dispose();
       shadowMat.dispose();
       renderer?.dispose();
