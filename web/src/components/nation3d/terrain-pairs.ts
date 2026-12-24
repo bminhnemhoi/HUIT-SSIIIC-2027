@@ -9,6 +9,13 @@ type Manager = {
   _getTerrainCoordsForRegularTile: (id: { canonical: Canon }) => Record<string, unknown>;
 };
 
+/** Chữ ký của mặt đất đang vẽ: đổi khi có ô mới, ô cũ rời đi hoặc số đo vừa tải thêm. Rỗng khi MapLibre không còn các trường này. */
+export function drawnSign(terrain: unknown): string {
+  const tm = (terrain as { tileManager?: { _renderableTilesKeys?: string[]; _store?: { getState?: () => { terrain?: { demRevision?: number } } } } } | null | undefined)?.tileManager;
+  const revision = tm?._store?.getState?.().terrain?.demRevision;
+  return revision === undefined || !Array.isArray(tm?._renderableTilesKeys) ? "" : `${revision}:${tm._renderableTilesKeys.join()}`;
+}
+
 /** Hai ô trùng nhau, hoặc ô này nằm trong ô kia. */
 export const overlaps = (a: Canon, b: Canon) => {
   const [big, small] = a.z <= b.z ? [a, b] : [b, a];

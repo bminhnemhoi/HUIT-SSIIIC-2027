@@ -5,9 +5,7 @@
 import { NEAR, PROJECT } from "@/components/province3d/detail-shaders";
 import { SHADE } from "@/components/province3d/shade";
 import { COMMON, DEPTH_VERT } from "@/components/province3d/shaders";
-
-/** Khi ghép phiếu A (mặt đất đang vẽ): bỏ hằng này, đổi thành `import { GROUND_GLSL } from "./ground-map"`. Uniform đã có sẵn trong `u`. */
-const GROUND_GLSL = "float groundAt(vec2 p, float z) { return z; }\n";
+import { GROUND_GLSL } from "./ground-map";
 
 /** Chia một mặt thành ô cửa: bề rộng ô mong muốn theo kiểu 0 chung cư, 1 khách sạn, 2 vách kính, 3 băng ngang. */
 export const BAY_M = [4.2, 3.9, 3, 3.6] as const;

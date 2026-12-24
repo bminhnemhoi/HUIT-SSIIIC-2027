@@ -4,6 +4,7 @@
  */
 import { CustomBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, OneFactor, ShaderMaterial, ZeroFactor, type IUniform } from "three";
 import { TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
+import { GROUND_GLSL } from "./ground-map";
 import { LEAF_FAR_GLSL, PX, SUB, LAND, canopy, palmShare, sprouts, surfaceAt, thinRank, treeShape } from "./near-tiles";
 
 /** Nhiều nhất từng này cây một ô z14 (rộng khoảng 2,4 km). */
@@ -22,10 +23,11 @@ const swap = (src: string, from: string, to: string) => {
 };
 
 const vert = [
-  ["attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt", "attribute vec4 aShape; // bán kính, cao, góc, phần cây ô này giữ được\nuniform float uBorn;\nuniform float uReach;"],
+  ["attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt", "attribute vec4 aShape; // bán kính, cao, góc, phần cây ô này giữ được\nuniform float uBorn;\nuniform float uReach;\n" + GROUND_GLSL],
   [
     "  float sz = aShape.y / BODY[k].x;\n  float sx = clamp(aShape.x / BODY[k].y, sz * 0.75, sz * 1.45);",
     `  vec3 root = (modelMatrix * vec4(aAt.xyz, 1.0)).xyz;
+  root.z = groundAt(root.xy, root.z);
   float far = distance(root, uEye);
   float rank = fract(seed * 13.7);
   float keep = min(clamp(${THIN_M}.0 / far * min(${SPARSE_M}.0 / far, 1.0), ${FLOOR}, 1.0), aShape.w);

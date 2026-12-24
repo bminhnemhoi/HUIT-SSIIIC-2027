@@ -1,4 +1,5 @@
 import { TOWER_FOOT_M, TOWER_M } from "./towers-size";
+import { GROUND_GLSL } from "./ground-map";
 
 /** Nhà cả nước: một khối mẫu có mái dốc hoặc mái bằng, vẽ lặp theo từng ô. Đơn vị mét, x đông, y bắc, z lên. */
 const HEAD = /* glsl */ `
@@ -15,6 +16,9 @@ uniform float uGrow;
 uniform float uBorn; // tuổi của ô, 0–1
 uniform float uReach; // vùng có cảnh 3D (m), tính từ tâm nhìn
 uniform vec3 uNear; // vùng nhìn gần: tâm, bán kính
+${GROUND_GLSL}
+// Độ cao mặt đất đang vẽ tại một điểm của ô.
+float groundHere(vec2 p) { return groundAt((modelMatrix * vec4(p, 0.0, 1.0)).xy, aPos.z); }
 // Mỗi căn cao dần lên theo tuổi của ô, và thấp dần ở viền ngoài.
 float rising() {
   vec2 at = (modelMatrix * vec4(aPos, 1.0)).xy;
@@ -35,7 +39,10 @@ vec3 place(out vec3 l) {
   l = vec3(position.x * (aSize.x + over), position.y * (aSize.y + over * 2.0), 0.0);
   l.z = position.z < 0.5 ? -1.2 : aSize.z + (position.z > 1.5 ? rise() : -over * 0.3);
   float c = cos(aSize.w), s = sin(aSize.w);
-  return vec3(aPos.xy + vec2(l.x * c - l.y * s, l.x * s + l.y * c), aPos.z + l.z * rising());
+  vec2 at = aPos.xy + vec2(l.x * c - l.y * s, l.x * s + l.y * c);
+  float z = groundHere(aPos.xy) + l.z * rising();
+  // Móng kéo xuống tới đất ở phía thấp của sườn, nên nhà trên dốc không hở chân.
+  return vec3(at, position.z < 0.5 ? min(z, groundHere(at) - 0.3) : z);
 }
 // Kéo độ sâu nhẹ về phía mắt để chân nhà không chìm vào mặt đất đang vẽ thưa ở xa.
 vec4 clipPull(vec3 p, float more) {
@@ -170,7 +177,8 @@ void main() {
   vec3 l;
   vec3 p = place(l);
   float h = max(l.z, 0.0) * rising();
-  p = vec3(p.xy - uSun.xy / uSun.z * h, aPos.z + 0.25);
+  p.xy -= uSun.xy / uSun.z * h;
+  p.z = groundHere(p.xy) + 0.25;
   p = (modelMatrix * vec4(p, 1.0)).xyz;
   vDist = length(uEye - p);
   gl_Position = replaced() || rising() < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : clipPull(p, 0.2);

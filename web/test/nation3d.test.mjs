@@ -6,7 +6,9 @@ import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/co
 import { houseOnRay } from "../src/components/nation3d/pick.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
-import { overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
+import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
+import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
+import { sheetPlace, standOn } from "../src/components/nation3d/ground-map.ts";
 import { treesToDraw } from "../src/components/nation3d/far-trees.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
 import { baysOf, farTowers, isTower, towerShape } from "../src/components/nation3d/towers.ts";
@@ -70,8 +72,8 @@ test("độ cao: đúng điểm lưới thì trả đúng số, giữa hai đi�
   const px = new Uint8ClampedArray(256 * 256 * 4);
   const put = (i, j, m) => px.set([(m + 32768) >> 8, (m + 32768) & 255, 0, 255], (j * 256 + i) * 4);
   for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) put(i, j, i * 2);
-  assert.equal(demAt(px, 10 / 256, 3 / 256), 20);
-  assert.equal(demAt(px, 10.5 / 256, 3 / 256), 21);
+  assert.equal(demAt(px, 10.5 / 256, 3.5 / 256), 20);
+  assert.equal(demAt(px, 11 / 256, 3.5 / 256), 21);
 });
 
 test("ô quanh chỗ nhìn: gần tâm trước, không quá số cho phép, không ra ngoài khung", () => {
@@ -284,4 +286,61 @@ test("bấm lên tường tòa cao thì chọn tòa đó, không chọn nhà th�
   assert.ok(hit.t > 190 && hit.t < 205);
   assert.equal(houseOnRay(pos, size, 3, eye, down, 150), null);
   assert.equal(houseOnRay(pos, size, 3, eye, [0, 0, 1], 1000), null);
+});
+
+test("số đo độ cao nằm ở tâm điểm ảnh, đúng chỗ MapLibre vẽ", () => {
+  // Dốc đều 10 m mỗi điểm ảnh theo hướng đông: tâm điểm thứ i cao 10·i.
+  const px = new Uint8ClampedArray(256 * 256 * 4);
+  for (let r = 0; r < 256; r++)
+    for (let c = 0; c < 256; c++) {
+      const v = 32768 + c * 10;
+      px.set([v >> 8, v & 255, 0, 255], (r * 256 + c) * 4);
+    }
+  assert.equal(demAt(px, 100.5 / 256, 0.5), 1000);
+  assert.equal(demAt(px, 101 / 256, 0.5), 1005);
+  assert.equal(demAt(px, 0, 0), 0);
+  assert.ok(Math.abs(demAt(px, 1, 1) - 2550) < 0.02);
+});
+
+test("lưới đang vẽ: đúng đỉnh, đúng đường chéo, và phép đếm chân vật", () => {
+  // Một đỉnh ô vuông (1, 0) của lưới 128 cao 8 m, quanh đó bằng 0.
+  const at = (x, y) => (Math.abs(x - 64) < 1 && y < 1 ? 8 : 0);
+  assert.equal(meshHeight(at, 1 / 128, 0), 8);
+  assert.equal(meshHeight(at, 0.75 / 128, 0.25 / 128), 4);
+  assert.equal(meshHeight(at, 0.25 / 128, 0.75 / 128), 0);
+  const cover = { zooms: [14, 13], samplerPerTile: new Map([["0/14/3/5", () => 7], ["0/13/2/2", () => 9], ["0/13/3/3", null]]) };
+  assert.equal(drawnHeight(cover, 3.5 / 2 ** 14, 5.5 / 2 ** 14), 7);
+  assert.equal(drawnHeight(cover, 2.5 / 2 ** 13, 2.5 / 2 ** 13), 9);
+  assert.equal(drawnHeight(cover, 3.5 / 2 ** 13, 3.5 / 2 ** 13), null);
+  const f = footingOf([[0, 0, 5, 10], [1, 0, 13, 10], [2, 0, 10, 10], [3, 0, 10, 10]], (x) => (x === 3 ? null : 10), (_x, _y, z) => z);
+  assert.deepEqual([f.n, f.sunk, f.floating, f.unknown, f.max], [3, 1, 1, 1, 5]);
+});
+
+test("tấm độ cao: từ mét ra điểm ảnh, hàng đầu là phía nam, và lùi về số đo khi ngoài tấm", () => {
+  const unit = 1e-8;
+  const s = { x: 0.5, y: 0.4, half: 1024 * unit };
+  const place = sheetPlace(s, { x: 0.5, y: 0.4, unit });
+  const at = (x, y) => [place[0] + x * place[2], place[1] + y * place[2]].map((v) => Math.round(v * 1000) / 1000);
+  assert.deepEqual(at(0, 0), [1023.5, 1023.5]);
+  assert.deepEqual(at(100, 200), [1123.5, 1223.5]);
+  const sheet = { size: 2, data: [10, 20, 30, 40] };
+  assert.equal(sheetHeight(sheet, [0, 0, 1], 0.5, 0.5), 25);
+  assert.equal(sheetHeight(sheet, [0, 0, 1], 3, 0), null);
+  assert.equal(sheetHeight({ size: 2, data: [0, 20, 30, 40] }, [0, 0, 1], 0.5, 0.5), null);
+});
+
+test("shader đứng trên mặt đang vẽ: gốc của vật đổi hết sang độ cao mới, khai báo giữ nguyên", () => {
+  const out = standOn("attribute vec3 aPos; // gốc\nfloat f() { return aPos.z; }\nvoid main() {\n  g = aPos;\n}", "aPos", "vec3");
+  assert.match(out, /attribute vec3 aPos; \/\/ gốc\nvec3 aPosOn;/);
+  assert.match(out, /float f\(\) \{ return aPosOn\.z; \}/);
+  assert.match(out, /aPosOn = vec3\(aPos\.xy, groundAt\(aPos\.xy, aPos\.z\)\);\n {2}g = aPosOn;/);
+  assert.throws(() => standOn("void main() {}", "aAt", "vec4"), /không còn aAt/);
+});
+
+test("chữ ký mặt đất đổi khi có ô mới hoặc số đo mới, rỗng khi MapLibre đổi cấu trúc", () => {
+  const t = (rev, keys) => ({ tileManager: { _renderableTilesKeys: keys, _store: { getState: () => ({ terrain: { demRevision: rev } }) } } });
+  assert.equal(drawnSign(t(1, ["a", "b"])), drawnSign(t(1, ["a", "b"])));
+  assert.notEqual(drawnSign(t(1, ["a"])), drawnSign(t(2, ["a"])));
+  assert.notEqual(drawnSign(t(1, ["a"])), drawnSign(t(1, ["a", "b"])));
+  assert.equal(drawnSign({ tileManager: {} }), "");
 });
