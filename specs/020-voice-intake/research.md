@@ -92,7 +92,10 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
 ## R7. Số đọc bằng lời
 
 - **Quyết định**: `backend/src/cuunan/nlp/spoken_numbers.py` (mới) chỉ làm một việc: tìm dãy từ 9 tới 11 chữ số đọc liền
-  ("không chín không … sáu") và đổi thành chữ số, ngay trước `redact_phones` của F06, để số đọc bằng lời bị che như số viết.
+  ("không chín không … sáu") có dáng số điện thoại và đổi thành chữ số, ngay trước `redact_phones` của F06, để số đọc bằng
+  lời bị che như số viết. Chữ số nói liền trước hay sau số điện thoại ("… năm sáu, ba người") giữ nguyên. Dãy chín chữ số
+  bắt đầu bằng 3, 5, 7, 8, 9 được thêm số 0 ở đầu (bộ nhận dạng hay làm mất tiếng "không" đầu tiên). Chưa nhận cách đọc gộp
+  ("năm số không", "chín mươi").
   Số đếm và tuổi đọc bằng chữ ("tám mươi", "mười hai người") thuộc F06 (bước đổi số ghép bằng chữ của bộ chuẩn hóa).
 - **Lý do**: bộ nhận dạng thường viết số đọc liền thành chữ; `_PHONE` chỉ bắt chữ số (`backend/src/cuunan/nlp/normalize.py:14`)
   nên số sẽ lọt vào văn bản lưu và nội dung gửi ra ngoài.
