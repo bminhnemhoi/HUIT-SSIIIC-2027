@@ -11,6 +11,7 @@ from functools import cache
 from itertools import permutations, product
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from cuunan.dispatch import plan_dispatch, solver
@@ -183,6 +184,16 @@ def test_large_queue_uses_vroom_and_repeats():
     assert _dump(plan_dispatch(incs[::-1], teams[::-1], T0, skills=SKILLS)) == _dump(first)
 
 
+def test_equal_roads_get_different_fractions_below_one_second():
+    """Phần lẻ phá hòa của VROOM: khác nhau giữa các cặp điểm, mỗi phần nhỏ hơn một giây, tổng không tràn."""
+    durations = np.full((20, 20), 600, dtype=np.int64)
+    costs = solver._costs(durations, 20)
+    assert ((costs >= 600 * solver.TIE_SCALE) & (costs < 601 * solver.TIE_SCALE)).all()
+    assert len(np.unique(costs)) > 200
+    large = solver._costs(durations * 200, 5000)
+    assert int(large.max()) * 5000 <= solver.MAX_COST
+
+
 @cache
 def _flooded(code: str):
     suite = rc.load_suite(ROOT / "eval" / "routing" / "kich-ban-duong-ngap.yaml")
@@ -330,6 +341,13 @@ def test_search_never_ends_worse_than_the_start_and_is_nearly_always_optimal():
         assert got >= best
         missed += got != best
     assert missed <= 5
+
+
+def test_search_ends_only_where_no_move_helps():
+    for seed in range(150):
+        needs, crews, start = _small(seed)
+        board = _Board(needs, crews, improve(needs, crews, start))
+        assert not any(board.step(j) or board.one_for_two(j) for j in range(len(needs)))
 
 
 @pytest.mark.parametrize("seed", range(5))
