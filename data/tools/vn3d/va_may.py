@@ -286,7 +286,11 @@ def patch(base, sky):
     fine = base @ LUM
     cloudy = ~sea | (lum > 0.85) | (nd.uniform_filter((fine - nd.gaussian_filter(fine, 8)) ** 2, 41) > 3e-4)
     shore = nd.gaussian_filter(sea.astype(np.float32), 2)[..., None]
-    gone = nd.binary_dilation((lum > 0.62) & (sat < 0.17), iterations=20)
+    # Mây xám phủ cả vùng thì không sáng, nhưng lộ ra ở chỗ ảnh nền không có màu mà Sentinel-2 thấy cây, đất.
+    tinted = nd.uniform_filter((sky.max(2) - sky.min(2)) / np.maximum(sky.max(2), 0.03), 9) > 0.25
+    gone = nd.binary_dilation(
+        ((lum > 0.62) & (sat < 0.17)) | ((lum > 0.3) & (sat < 0.13) & tinted), iterations=20
+    )
     for _ in range(3):
         on = ~gone & (sky.max(2) > 0)
         if on.mean() < 0.03:
@@ -399,10 +403,25 @@ def gather(group):
     }
 
 
+def quarters(v):
+    """Một ô z14 thành các ô z16 cho lớp nhìn gần, chỉ lấy ô phần lớn là chỗ vá."""
+    from PIL import Image
+
+    rgb = Image.fromarray(np.clip(v[..., :3], 0, 255).astype(np.uint8))
+    out = []
+    for j in range(4):
+        for i in range(4):
+            if v[j * 64 : j * 64 + 64, i * 64 : i * 64 + 64, 3].mean() > 90:
+                box = (i * 64, j * 64, i * 64 + 64, j * 64 + 64)
+                out.append(
+                    (i, j, webp(np.asarray(rgb.resize((256, 256), Image.BICUBIC, box=box)), quality=84))
+                )
+    return out
+
+
 def pack():
     """Đóng ô: anh-va (z11-14, mép tan dần) phủ lên bản đồ; anh-va-gan (z16, đặc) thay ảnh cho lớp nhìn gần."""
 
-    from PIL import Image
     from pmtiles.tile import Compression, TileType
 
     todo = [f for f in frames() if (DIR / "khop" / f"{f['id']}.png").exists()]
@@ -414,21 +433,19 @@ def pack():
         "name": "Vá mây Sentinel-2",
     }
     close, store, near = TileStore(OUT / "anh-va-gan-2.pmtiles"), TileStore(OUT / "anh-va-2.pmtiles"), []
+    pool = ThreadPoolExecutor(6)
     for group in clusters(todo):
         level = gather(group)
-        for (x, y), v in level.items():
-            for j in range(4):
-                for i in range(4):
-                    if v[j * 64 : j * 64 + 64, i * 64 : i * 64 + 64, 3].mean() > 90:
-                        big = Image.fromarray(np.clip(v[..., :3], 0, 255).astype(np.uint8)).resize(
-                            (256, 256), Image.BICUBIC, box=(i * 64, j * 64, i * 64 + 64, j * 64 + 64)
-                        )
-                        close.add(16, x * 4 + i, y * 4 + j, webp(np.asarray(big), quality=84))
-                        near.append(f"{x * 4 + i}/{y * 4 + j}")
+        for (x, y), parts in zip(level, pool.map(quarters, level.values()), strict=True):
+            for i, j, data in parts:
+                close.add(16, x * 4 + i, y * 4 + j, data)
+                near.append(f"{x * 4 + i}/{y * 4 + j}")
         for z in range(Z, 10, -1):
-            for (x, y), v in level.items():
-                if v[..., 3].max() >= 4:
-                    store.add(z, x, y, webp(v, quality=88, exact=True))
+            shown = {k: v for k, v in level.items() if v[..., 3].max() >= 4}
+            for (x, y), data in zip(
+                shown, pool.map(lambda v: webp(v, quality=88, exact=True), shown.values()), strict=True
+            ):
+                store.add(z, x, y, data)
             up = defaultdict(lambda: np.zeros((256, 256, 4), np.float32))
             for (x, y), v in level.items():
                 flat = v.copy()
