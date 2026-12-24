@@ -51,8 +51,8 @@ float lostPhoto(vec4 tone, vec4 land) {
 }
 float slopeCover(float up, vec4 tone, vec4 land) {
   float steep = smoothstep(0.93, 0.79, up);
-  // Ảnh đen, mây hay bóng núi quá tối: không có gì để giữ, che cả chỗ thoải.
-  float lost = lostPhoto(tone, land) * smoothstep(0.985, 0.95, up);
+  // Ảnh đen, mây hay bóng núi quá tối: không có gì để giữ, che cả chỗ thoải và đất rừng bằng phẳng.
+  float lost = lostPhoto(tone, land) * max(smoothstep(0.985, 0.95, up), smoothstep(0.4, 0.8, land.b));
   return max(steep, lost) * (1.0 - land.a) * (1.0 - land.g * 0.7);
 }
 `;
@@ -104,6 +104,19 @@ ${SLOPE_GLSL}
 ${STONE_GLSL}
 uniform vec4 uToNear; // sang hệ mét của lớp nhìn gần, để đọc bóng đổ
 varying vec3 vWorld;
+// Bụi cây thấp, mỗi ô một bụi tròn: xy là hướng nghiêng của tán, z là độ nhô (0 ở kẽ giữa các bụi).
+vec3 shrub(vec2 p, float size, float full) {
+  vec2 q = p / size, base = floor(q - 0.5);
+  vec3 best = vec3(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec2 c = base + vec2(float(k & 1), float(k >> 1));
+    float h1 = hash(c), h2 = hash(c + 57.3);
+    vec2 e = (q - c - 0.5 - (vec2(h1, h2) - 0.5) * 0.5) / (0.40 + 0.25 * fract(h1 * 7.9));
+    float up = 1.0 - dot(e, e);
+    if (up > best.z && fract(h2 * 9.7) < full) best = vec3(e, up);
+  }
+  return vec3(best.xy, sqrt(best.z));
+}
 void main() {
   float d = length(uEye - vWorld);
   float melt = smoothstep(${SLOPE_MELT_M[1]}.0, ${SLOPE_MELT_M[0]}.0, d);
@@ -141,14 +154,23 @@ void main() {
   // Đất dưới tán rừng nằm trong bóng cây: sáng như bãi cỏ thì sườn loang trắng giữa rừng.
   vec3 grass = leafTone(p, vWorld.z) * mix(1.0, 0.80, land.b) * mix(vec3(1.0), vec3(dot(turf, vec3(0.667))), 0.7 * f2) * (0.86 + 0.28 * vnoise(p / 6.0) * f2 + 0.14 * (1.0 - f2));
   // Bụi và tán thấp: nơi không có số liệu cây (ngoài biên giới, sườn trống) cũng không trơn như nhựa.
-  grass *= 1.0 + ((vnoise(p / 27.0) - 0.5) * 0.42 + (vnoise(p / 9.0) - 0.5) * 0.46) * f1;
+  grass *= 1.0 + ((vnoise(p / 27.0) - 0.5) * 0.42 + (vnoise(p / 9.0) - 0.5) * 0.46 * (1.0 - 0.6 * f2)) * f1;
   // Sườn trống không có cây che bớt nắng thì cỏ dễ xanh gắt: bớt sắc.
   grass = mix(grass, vec3(dot(grass, vec3(0.30, 0.59, 0.11))), 0.24 - 0.14 * land.b);
+  float wildly = f2 * (1.0 - bare) * (1.0 - soil) * (1.0 - 0.7 * land.r);
+  vec3 leafy = vec3(0.0);
+  if (wildly > 0.02) {
+    float full = 0.45 + 0.75 * vnoise(p / 43.0);
+    vec3 s1 = shrub(p, 7.3, full), s2 = shrub(p + 31.0, 3.1, full);
+    leafy = s1.z > s2.z * 0.6 ? s1 : s2 * vec3(1.0, 1.0, 0.6);
+    grass *= mix(1.0, 0.66 + 0.52 * leafy.z, wildly);
+  }
   vec3 dirt = mix(vec3(0.40, 0.33, 0.25), here, 0.4) * mix(vec3(1.0), turf * 2.0, 0.6 * f2);
   vec3 col = mix(mix(grass, dirt, soil), stone, bare);
-  col *= 1.0 + gully * 0.55;
+  col *= 1.0 + gully * mix(0.55, 0.30, wildly);
   vec3 m = bend(n, three(uRockN, vWorld, 58.0, ${ROCK.cliff}.0, w), w, 0.75 * f1 * bare);
   m = bend(m, three(uRockN, vWorld, 11.0, ${ROCK.face}.0, w), w, 0.8 * f2 * mix(0.35, 1.0, bare));
+  m = normalize(m + vec3(leafy.xy * 0.55, 0.0) * wildly);
   vec3 q = vec3((p - uToNear.xy) * uToNear.z, vWorld.z);
   // Nắng xiên sát mặt thì bóng cây kéo thành vệt dài: cho tan bớt.
   float sh = mix(0.75, shade(q + n * 0.6), smoothstep(0.08, 0.40, dot(n, uSun)));

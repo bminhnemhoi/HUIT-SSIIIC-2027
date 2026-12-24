@@ -142,4 +142,4 @@ export const LEAF_FAR_GLSL = `  float afar = smoothstep(900.0, 5000.0, length(uE
   lit = mix(lit, vTone / toneL * mix(dot(lit, vec3(0.30, 0.59, 0.11)), toneL * 1.08, afar * 0.65), leaf * mix(0.75, 1.0, afar));
 `;
 /** Màu lá trong shader dùng chung, và bản thay: sáng tối lấy từ ảnh cây, sắc lấy từ tấm màu tại chỗ (tone-map.ts). */
-export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.3, 1.9) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;
+export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.3, 1.6) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;

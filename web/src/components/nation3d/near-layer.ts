@@ -181,7 +181,8 @@ const GROUND_ON = lay(GROUND_VERT, "");
 /** Chỗ dốc và ruộng bậc thang nhường cho lớp sườn núi vẽ bên dưới; sân xi măng chỉ có ở khu xây dựng, chỗ khác là đất đá. */
 const LAND_ON = swap(
   swap(
-    swap(LAND_FRAG, "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
+    // Mây, bóng mây trên ảnh không phải màu đất.
+    swap(swap(LAND_FRAG, "  vec3 ph = mix(w.rgb, k.rgb, k.a);", "  vec3 ph = mix(mix(w.rgb, k.rgb, k.a), leafTone(vWorld.xy, vWorld.z), lostPhoto(toneHere, landHere) * (1.0 - max(landHere.r, max(landHere.g, landHere.a))));"), "uniform sampler2D uSurf;", `${SLOPE_GLSL}\nuniform sampler2D uSurf;`),
     "  if (alpha < 0.004) discard;",
     `  vec4 toneHere = texture2D(uTone, toneUv(vWorld.xy)), landHere = texture2D(uLand, toneUv(vWorld.xy));
   float upHere = slopeNormal(vWorld.xy, vWorld.z, 12.0).z;
