@@ -1,7 +1,7 @@
 # So sánh phương án của hệ thống với luật "đội gần nhất" khi đường ngập
 
 > **Dữ liệu tổng hợp.** Mạng đường, vùng ngập, đội và sự vụ đều do máy sinh. Không có đường thật, đội thật hay người thật.
-> Mọi con số trong tệp này: [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+> Mọi con số trong tệp này: [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 Tệp do lệnh sinh ra, không sửa tay. Thiết kế phép so chốt trước khi có số: `specs/023-flood-aware-routing/research.md` mục R13.
 
@@ -11,11 +11,11 @@ uv run cuunan-routing-compare
 
 ## Đọc nhanh
 
-Trên 40 kịch bản rút ngẫu nhiên. [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+Trên 40 kịch bản rút ngẫu nhiên. [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
-- Số chính, p95 thời gian tới tận nơi có trần 240 phút: đội gần nhất 240,0 phút, phương án của hệ thống 162,2 phút. Chênh lệch -77,8 phút, khoảng tin cậy 95% từ -107,7 tới +0,0: khoảng này chứa 0 nên số chính chưa cho phép kết luận bên nào hơn.
-- Tới tận nơi: đội gần nhất 240 trên 264 sự vụ, trung bình có trần 68,5 phút; phương án của hệ thống 253 trên 264 sự vụ, trung bình có trần 51,5 phút.
-- Phương án của hệ thống chậm hơn đội gần nhất ở 48 sự vụ, danh sách ở cuối tệp.
+- Số chính, p95 thời gian tới tận nơi có trần 240 phút: đội gần nhất 240,0 phút, phương án của hệ thống 162,2 phút. Chênh lệch -77,8 phút, khoảng tin cậy 95% từ -112,0 tới +0,0: khoảng này chứa 0 nên số chính chưa cho phép kết luận bên nào hơn.
+- Tới tận nơi: đội gần nhất 240 trên 264 sự vụ, trung bình có trần 68,5 phút; phương án của hệ thống 253 trên 264 sự vụ, trung bình có trần 51,4 phút.
+- Phương án của hệ thống chậm hơn đội gần nhất ở 49 sự vụ, danh sách ở cuối tệp.
 
 ## Nguồn và phiên bản
 
@@ -25,13 +25,13 @@ Trên 40 kịch bản rút ngẫu nhiên. [Đã đo: 24/12/2026, commit 9337660a
 | Vùng ngập và đoạn đứt | `vung-chan-tong-hop.geojson`, dữ liệu tổng hợp | sha256 c846b96247ec |
 | Kịch bản | `kich-ban-duong-ngap.yaml`, 53 kịch bản, 301 sự vụ | duong-ngap-1, sha256 e5c400ef540d |
 | Bảng kỹ năng | `dispatch_skills.json` | skills-2026.12.19 |
-| Bộ giải | `plan_dispatch` | vroom pyvroom-1.15.2+gio-toi-1 |
+| Bộ giải | `plan_dispatch` | vroom pyvroom-1.15.2+gio-toi-2 |
 
 Tham số [Mục tiêu]: xe 20,0 km/h, ca nô 12,0 km/h trên đường thẳng × 1,4, 15 phút ở mỗi điểm, nhà cách đường còn đi được tối đa 1.000 m, trần 240 phút cho sự vụ chưa tới tận nơi.
 
 ## Kết quả chính: 40 kịch bản rút ngẫu nhiên
 
-[Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+[Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 264 sự vụ. 0 sự vụ không đội nào trong kịch bản tới tận nơi được dù chọn cách nào; các dòng có trần 240 phút tính trên 264 sự vụ còn lại.
 
@@ -42,43 +42,43 @@ Tham số [Mục tiêu]: xe 20,0 km/h, ca nô 12,0 km/h trên đường thẳng 
 | Giao cho đội không tới được | 8 | 0 | 8 | 0 |
 | Chưa giao đội nào | 14 | 16 | 10 | 11 |
 | p95 có trần 240 phút | 240,0 | 240,0 | 240,0 | 162,2 |
-| Trung bình có trần 240 phút | 68,5 | 62,0 | 58,7 | 51,5 |
-| p95 của sự vụ tới tận nơi (phút) | 144,6 | 142,0 | 124,6 | 133,0 |
-| Trung vị của sự vụ tới tận nơi (phút) | 35,3 | 33,8 | 30,4 | 29,9 |
+| Trung bình có trần 240 phút | 68,5 | 62,0 | 58,6 | 51,4 |
+| p95 của sự vụ tới tận nơi (phút) | 144,6 | 142,0 | 121,7 | 129,2 |
+| Trung vị của sự vụ tới tận nơi (phút) | 35,3 | 33,8 | 30,8 | 29,9 |
 
 Theo từng kịch bản (tổng số phút có trần): D ít hơn A ở 31 kịch bản, nhiều hơn A ở 2, bằng nhau ở 7.
 
 ### Phần hơn hoặc kém đến từ đâu
 
-Số âm ở hai chỉ số phút là nhanh hơn. Khoảng tin cậy lấy mẫu lại 2.000 lần theo kịch bản. [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+Số âm ở hai chỉ số phút là nhanh hơn. Khoảng tin cậy lấy mẫu lại 2.000 lần theo kịch bản. [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 | Chỉ số | So sánh | Chênh lệch | Khoảng tin cậy 95% | Đọc là |
 | --- | --- | --- | --- | --- |
-| p95 có trần (phút) | Tổng cộng: D so với A | -77,8 | -107,7 tới +0,0 | chưa kết luận được |
-| p95 có trần (phút) | Phần do tránh ngập: D so với C | -77,8 | -98,1 tới +0,0 | chưa kết luận được |
-| p95 có trần (phút) | Phần do bộ giải: D so với B | -77,8 | -97,6 tới +0,0 | chưa kết luận được |
-| Trung bình có trần (phút) | Tổng cộng: D so với A | -17,0 | -22,9 tới -11,7 | khác 0 |
+| p95 có trần (phút) | Tổng cộng: D so với A | -77,8 | -112,0 tới +0,0 | chưa kết luận được |
+| p95 có trần (phút) | Phần do tránh ngập: D so với C | -77,8 | -104,1 tới +0,0 | chưa kết luận được |
+| p95 có trần (phút) | Phần do bộ giải: D so với B | -77,8 | -97,7 tới +0,0 | chưa kết luận được |
+| Trung bình có trần (phút) | Tổng cộng: D so với A | -17,1 | -22,9 tới -11,7 | khác 0 |
 | Trung bình có trần (phút) | Phần do tránh ngập: D so với C | -7,2 | -11,5 tới -3,6 | khác 0 |
-| Trung bình có trần (phút) | Phần do bộ giải: D so với B | -10,5 | -15,3 tới -6,1 | khác 0 |
+| Trung bình có trần (phút) | Phần do bộ giải: D so với B | -10,6 | -15,4 tới -6,1 | khác 0 |
 | Tỷ lệ tới tận nơi (điểm %) | Tổng cộng: D so với A | +4,9 | +2,4 tới +7,6 | khác 0 |
 | Tỷ lệ tới tận nơi (điểm %) | Phần do tránh ngập: D so với C | +3,4 | +1,5 tới +5,9 | khác 0 |
 | Tỷ lệ tới tận nơi (điểm %) | Phần do bộ giải: D so với B | +3,0 | +0,4 tới +5,8 | khác 0 |
 
 ### Xem thêm, không nằm trong thiết kế ban đầu
 
-Hai phép này thêm vào sau khi thấy số lần đầu, nên chỉ để gợi ý chỗ cần cải tiến, không để kết luận. [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+Hai phép này thêm vào sau khi thấy số lần đầu, nên chỉ để gợi ý chỗ cần cải tiến, không để kết luận. [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 | Chỉ số | A. Đội gần nhất, đường thẳng | B. Đội gần nhất, tuyến tránh ngập | C. Bộ giải, tuyến bỏ qua vùng ngập | D. Bộ giải, tuyến tránh ngập |
 | --- | --- | --- | --- | --- |
 | P1: trung bình có trần (107 sự vụ) | 39,7 | 33,0 | 37,1 | 28,9 |
 | P1: p95 có trần | 103,2 | 85,0 | 111,0 | 78,8 |
-| P2: trung bình có trần (157 sự vụ) | 88,1 | 81,8 | 73,4 | 66,9 |
+| P2: trung bình có trần (157 sự vụ) | 88,1 | 81,8 | 73,3 | 66,8 |
 | P2: p95 có trần | 240,0 | 240,0 | 240,0 | 240,0 |
 | Sự vụ mà một đội không có lệnh nào tới được sớm hơn | 11 | 1 | 7 | 0 |
 
 ## Từng tình huống: 13 kịch bản dựng tay
 
-Nhóm này để xem hệ thống làm gì, không tính vào số chính. [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+Nhóm này để xem hệ thống làm gì, không tính vào số chính. [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 | Kịch bản | Tình huống | Sự vụ | A. Đội gần nhất | D. Phương án của hệ thống |
 | --- | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Nhóm này để xem hệ thống làm gì, không tính vào số chính. [Đã
 
 ## Ca mà phương án của hệ thống chậm hơn đội gần nhất
 
-51 trên 301 sự vụ: chậm hơn quá 0,5 phút, hoặc đội gần nhất tới tận nơi còn phương án của hệ thống thì không. [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+52 trên 301 sự vụ: chậm hơn quá 0,5 phút, hoặc đội gần nhất tới tận nơi còn phương án của hệ thống thì không. [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 | Sự vụ | Mức | A. Đội gần nhất | D. Phương án của hệ thống | Chậm hơn (phút) |
 | --- | --- | --- | --- | --- |
@@ -133,8 +133,9 @@ Nhóm này để xem hệ thống làm gì, không tính vào số chính. [Đã
 | R02/sv-4 | P2 | xe-4, 79,6 phút | ca-no-1, 181,8 phút | 102,3 |
 | R02/sv-6 | P2 | xe-3, 77,5 phút | xe-2, 85,5 phút | 8,0 |
 | R04/sv-2 | P2 | xe-3, 19,6 phút | xe-4, 33,4 phút | 13,8 |
-| R05/sv-2 | P2 | ca-no-1, 29,8 phút | ca-no-3, 47,7 phút | 18,0 |
-| R05/sv-4 | P2 | xe-3, 11,1 phút | ca-no-2, 63,9 phút | 52,8 |
+| R05/sv-1 | P2 | ca-no-3, 84,4 phút | ca-no-3, 115,9 phút | 31,4 |
+| R05/sv-2 | P2 | ca-no-1, 29,8 phút | ca-no-2, 57,3 phút | 27,5 |
+| R05/sv-4 | P2 | xe-3, 11,1 phút | ca-no-3, 50,8 phút | 39,7 |
 | R05/sv-6 | P1 | xe-1, 5,2 phút | ca-no-1, 21,1 phút | 15,8 |
 | R06/sv-2 | P2 | xe-3, 45,0 phút | ca-no-2, 52,9 phút | 7,9 |
 | R09/sv-3 | P1 | xe-4, 31,2 phút | ca-no-1, 33,5 phút | 2,4 |
@@ -180,7 +181,7 @@ Nhóm này để xem hệ thống làm gì, không tính vào số chính. [Đã
 
 ## Sự vụ không đội nào tới tận nơi được
 
-2 sự vụ, giống nhau với mọi cách chọn đội. [Đã đo: 24/12/2026, commit 9337660ae3d9, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
+2 sự vụ, giống nhau với mọi cách chọn đội. [Đã đo: 24/12/2026, commit 7059b0cab90e, kịch bản tổng hợp duong-ngap-1]. Không phải tập giữ riêng: hiệu quả ngoài thực địa vẫn là [Mục tiêu].
 
 | Sự vụ | A. Đội gần nhất | D. Phương án của hệ thống |
 | --- | --- | --- |
