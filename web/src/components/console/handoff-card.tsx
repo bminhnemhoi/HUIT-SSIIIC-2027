@@ -48,6 +48,8 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
   // Số gọi theo nơi đang chọn, không theo gợi ý: chọn nơi khác thì nút gọi phải đổi theo.
   const chosen = card.targets.find((t) => t.target === target);
   const call = chosen?.call ?? card.call;
+  // Lời dặn đã duyệt của nơi được gợi ý, ví dụ ca nhẹ thì báo trạm y tế xã (AC-F12-20).
+  const advice = card.targets.find((t) => t.target === card.target)?.note_vi;
   // Nơi đang chọn đã được chuyển rồi thì không bấm lại; chuyển thêm sang nơi khác vẫn được.
   const already = card.handed_over.some((h) => h.target === target);
 
@@ -75,6 +77,7 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
           <p className="text-xs text-ink-soft">Nơi nhận gợi ý</p>
           <p className="font-display text-ui-xl leading-tight [text-wrap:balance]">{card.target_name_vi}</p>
           <p className="num text-ui-xl tabular">{card.call}</p>
+          {advice && <p className="text-ui-sm leading-snug text-ink-soft [text-wrap:pretty]">{advice}</p>}
         </div>
       ) : (
         <p className="text-ui-md text-ink-soft">Chưa gợi ý nơi nhận. Chọn nơi nhận bên dưới.</p>
