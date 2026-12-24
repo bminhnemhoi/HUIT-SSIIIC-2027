@@ -3325,6 +3325,7 @@ class CommandCenter:
                 **_template_version(msg.template_id),
                 "body_vi": msg.body_vi,
                 "slots": sorted({"ticket", *slots}),
+                "ticket_code": msg.ticket_code,  # người nhận: tin chờ duyệt tới đúng người có mã này
                 "incident_state": inc.state.value,
             },
         )
@@ -3530,14 +3531,16 @@ class CommandCenter:
     def _ask_human(self, action: ProposedAction, decision: PolicyDecision) -> str:
         """Đưa hành động ``HOI_NGUOI`` vào hàng "Chờ người có thẩm quyền"; trả ``action_id`` (F18 T043, T044).
 
-        Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, và người yêu cầu thì trả lại mục đang chờ,
-        không thêm mục, không thêm bản ghi. Mục đã có quyết định thì yêu cầu mới mở mục mới.
+        Khóa chống lặp: cùng loại hành động, sự vụ, mẫu tin hoặc định dạng, người yêu cầu, và mã phiếu của người nhận (tin
+        gửi dân) thì trả lại mục đang chờ, không thêm mục, không thêm bản ghi. Mục đã có quyết định thì yêu cầu mới mở mục
+        mới.
         """
         self._expire_pending()  # mục cũ đã quá hạn không được trả lại cho yêu cầu mới
         target = action.payload.get("template_id") or action.payload.get("format")
-        key = json.dumps(
-            [action.action, action.incident_id, target, f"{action.actor_kind}:{action.actor_id}"]
-        )
+        parts = [action.action, action.incident_id, target, f"{action.actor_kind}:{action.actor_id}"]
+        if ticket := action.payload.get("ticket_code"):  # mỗi người báo một tin riêng, một mục riêng
+            parts.append(ticket)
+        key = json.dumps(parts)
         base = "pa-" + hashlib.sha256(key.encode()).hexdigest()[:16]
         same = [
             p
@@ -3682,10 +3685,24 @@ class CommandCenter:
             return meta, ("application/xml", xml)
         if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
             inc = self.incident(action.incident_id)
+            ticket = payload.get("ticket_code") or inc.ticket_code or ""
+            if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
+                inc = self.incident(now_at)
+            own = next(
+                (
+                    m
+                    for rid in inc.report_ids
+                    if (m := self.store.messages.get(rid)) is not None
+                    and self._receipt_for(rid).ticket_code == ticket
+                ),
+                None,
+            )
             msg = CitizenMessage(
-                ticket_code=inc.ticket_code or "",
-                contact_ref=_latest_contact(inc),
-                channel=inc.requests[0].channel if inc.requests else Channel.WEB,
+                ticket_code=ticket,
+                contact_ref=own.contact_ref
+                if own is not None
+                else None,  # không rõ chủ mã thì không gửi cho ai khác
+                channel=own.channel if own is not None else Channel.WEB,
                 template_id=payload["template_id"],
                 body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
             )

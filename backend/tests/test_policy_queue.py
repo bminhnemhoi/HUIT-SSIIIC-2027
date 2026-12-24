@@ -17,6 +17,7 @@ from cuunan.api import main as api
 from cuunan.auth.permissions import RoleDeniedError
 from cuunan.domain.enums import Channel, SenderKind
 from cuunan.policy import PolicyViolationError
+from cuunan.service import PlanDecision
 from tests.intake_helpers import submit
 from tests.test_center_flow import MSG_A
 
@@ -113,6 +114,37 @@ def test_message_outside_templates_waits_for_commander(center, commander, monkey
     outbox = [e for e in center.ledger if e.action == "OUTBOX"]
     assert len(outbox) == 1
     assert outbox[0].payload["pending_action_id"] == first.action_id
+
+
+def test_approved_message_goes_to_the_reporter_it_was_written_for(center, commander, monkeypatch):
+    """Hai người báo cùng một sự vụ, mẫu tin đang chờ duyệt lại câu chữ. Mỗi người có một mục riêng, và tin được duyệt tới
+    đúng người có mã phiếu trong câu; không ai nhận mã phiếu của người khác."""
+    from cuunan.policy.rules import pol_002_citizen_template
+
+    first = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000104")
+    second = center.ingest(MSG_A, Channel.SMS, sender_kind=SenderKind.NGUOI_THAN, phone="0900000105")
+    assert first.incident_id == second.incident_id
+    inc = center.incident(first.incident_id)
+    template = pol_002_citizen_template.CATALOGUE["DA_GIAO_DOI"]
+    unapproved = template.model_copy(update={"approved_by": None, "approved_on": None})
+    monkeypatch.setitem(pol_002_citizen_template.CATALOGUE, "DA_GIAO_DOI", unapproved)
+    plan = center.propose_dispatch(commander)
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[inc.incident_id]), commander)
+
+    waiting = [p for p in center.pending_actions() if p.action.payload.get("template_id") == "DA_GIAO_DOI"]
+    assert len(waiting) == 2
+    for item in waiting:
+        center.decide_pending(item.action_id, True, "câu chữ ổn", commander)
+
+    sent = [m for m in center.store.outbox if m.template_id == "DA_GIAO_DOI"]
+    assert len(sent) == 2
+    messages = center.store.messages
+    for receipt in (first, second):
+        [msg] = [m for m in sent if m.contact_ref == messages[receipt.msg_id].contact_ref]
+        own = center._receipt_for(receipt.msg_id).ticket_code
+        assert msg.ticket_code == own
+        assert own in msg.body_vi
+        assert msg.channel == messages[receipt.msg_id].channel
 
 
 # ------------------------------------------------------------------ F18 T056: thời hạn của hàng chờ (Vai A chốt 23/12/2026)
