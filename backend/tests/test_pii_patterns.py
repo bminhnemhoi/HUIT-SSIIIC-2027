@@ -1,5 +1,7 @@
 """Mẫu nhận diện dữ liệu cá nhân dùng chung (``policy/pii_patterns.py``, F18 T038): một chỗ đặt mẫu số, mã nội bộ không
-bị nhầm là số điện thoại, và số thật vẫn bị bắt dù đứng ngay sau chữ hay dấu gạch. Chỉ số tổng hợp 0900000xxx."""
+bị nhầm là số điện thoại, và số thật vẫn bị bắt dù đứng ngay sau chữ hay dấu gạch.
+
+Số điện thoại chỉ dùng dạng tổng hợp 0900000xxx; mã nội bộ chỉ dùng "0305723291" (mã đã gặp lỗi) hoặc cùng dạng đó."""
 
 from __future__ import annotations
 
@@ -8,25 +10,32 @@ import json
 import pytest
 
 from cuunan.domain.enums import ActorKind, Priority, ResultSource, Verdict
-from cuunan.domain.models import ProposedAction, TriageDecision
-from cuunan.policy.pii_patterns import has_phone_or_email
+from cuunan.domain.models import ProposedAction, TriageDecision, new_id
+from cuunan.policy.pii_patterns import has_phone_or_email, system_ids
 from cuunan.policy.rules.pol_003_cloud_pii import evaluate
 from cuunan.triage.rationale import gate_rationale
 
 
-# Mã do ``new_id`` sinh: tiền tố đóng và đúng 10 chữ số hệ 16. Mã toàn chữ số từng bị coi là SĐT.
+# Mã do ``new_id`` sinh: tiền tố đóng và đúng 10 chữ số hệ 16. Mã toàn chữ số từng bị coi là SĐT, nên một lý do đúng bị
+# bỏ. Cả mã chỉ có 9 chữ số đầu rồi tới một chữ cái cũng từng bị bắt.
 @pytest.mark.parametrize(
     "text",
     [
         "Bằng chứng: ev-0305723291",
         "Bằng chứng: ev-0305723291.",
-        "ev-030572329a, ev-0257382345 và inc-0905723291",
-        '{"id": "ev-0900572329", "incident_id": "inc-0305723291", "plan_id": "plan-0846234567"}',
-        "Tin msg-0305723291: nước ngập 1,5 m",
+        "ev-030572329a, ev-0200000123 và inc-0900000291",
+        '{"id": "ev-0900000329", "incident_id": "inc-0305723291", "plan_id": "plan-0840000123"}',
+        "(ev-8400000123; ev-0000000123)",
     ],
 )
 def test_generated_ids_made_of_digits_are_not_phones(text):
     assert not has_phone_or_email(text)
+
+
+def test_new_id_of_each_exempt_prefix_is_recognised():
+    """Bộ sinh mã đổi dáng thì ca này đỏ: khi đó mẫu miễn trừ phải đổi theo."""
+    ids = [new_id(prefix) for prefix in ("ev", "inc", "plan")]
+    assert system_ids(", ".join(ids)) == ids
 
 
 @pytest.mark.parametrize(
@@ -42,6 +51,7 @@ def test_generated_ids_made_of_digits_are_not_phones(text):
         "gọi inc-abc0900000123",
         "rev-0900000123",  # chữ khác tận cùng bằng "ev"
         "tel-ev-0900000123",
+        "msg-0900000123",  # tiền tố không nằm trong lời nhắc nào: người dân có thể viết như vậy
         "ev-0900 000 123",  # viết tách nhóm: không phải mã máy sinh
         "ev-0900.000.123",
         "ev-+84900000123",
@@ -50,7 +60,8 @@ def test_generated_ids_made_of_digits_are_not_phones(text):
         "ev-0900000123-0900000124",
         "ev-0305723291 0900000123",  # mã thật rồi tới số thật
         "ev-0305723291/0900000123",
-        "ev-0900\u200b000123 rồi 0900000124",
+        "ev-0900\u200b000123",  # mã máy sinh không có ký tự vô hình
+        "ev-0305723291@example.com",
         "inc-0305723291 a@example.com",
     ],
 )
@@ -110,3 +121,10 @@ def test_rationale_with_a_number_dressed_as_an_evidence_id_is_rejected():
     ev = "ev-0305723291"
     _, reason = gate_rationale(_decision([ev]), {ev}, _reply(f"{ev}; gọi ev-0900000123", [ev]))
     assert reason == "evidence_ids_invalid"
+
+
+def test_rationale_naming_its_own_incident_is_kept():
+    ev = "ev-0305723291"
+    text = f"inc-3f9a1c2b7d ở mức P2 vì nước dâng ({ev})"
+    _, reason = gate_rationale(_decision([ev]), {ev}, _reply(text, [ev]))
+    assert reason is None

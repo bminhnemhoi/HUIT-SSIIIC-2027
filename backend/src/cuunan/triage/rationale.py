@@ -22,7 +22,7 @@ from pydantic import Field, ValidationError, model_validator
 from cuunan.config import OperatingMode
 from cuunan.domain.enums import ResultSource
 from cuunan.domain.models import Incident, Strict, TriageDecision
-from cuunan.policy.pii_patterns import has_phone_or_email
+from cuunan.policy.pii_patterns import has_phone_or_email, system_ids
 from cuunan.reports.rewrite import TextWriter, call_with_timeout
 
 RATIONALE_PROMPT_VERSION = "triage-rationale-2026.12.19.1"
@@ -113,6 +113,9 @@ def gate_rationale(
     else:
         return fallback, "schema"
 
+    # Mã viết trong câu cũng phải là mã thật của sự vụ này, không chỉ mã ở ``cited_evidence_ids``
+    if not valid_ids.union({decision.incident_id}).issuperset(system_ids(rationale.text_vi)):
+        return fallback, "evidence_ids_invalid"
     if rationale.incident_id != decision.incident_id:
         return fallback, "incident_mismatch"
     if len(rationale.text_vi) > MAX_RATIONALE_CHARS:

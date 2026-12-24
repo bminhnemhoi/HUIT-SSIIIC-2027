@@ -26,6 +26,7 @@ __all__ = [
     "has_person_name",
     "has_phone_or_email",
     "name_follows",
+    "system_ids",
 ]
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
@@ -84,11 +85,26 @@ _WORD_EDGE = re.compile(r"^[^\w]+|[^\w]+$")
 _DIGIT_RUN = re.compile(r"(?<![\w.])\(?(?:\+|00)?(?:84|0)(?:[^\w\n]{0,3}\d){8}")
 
 
+# Mã do ``domain.models.new_id`` sinh và có mặt trong lời nhắc gửi mô hình: tiền tố, một gạch nối, đúng 10 chữ số hệ 16.
+# Mã toàn chữ số ("ev-0305723291") có dáng SĐT nhưng không phải SĐT. Chỉ miễn đúng dáng này: chữ hoa, khoảng trắng, dấu
+# chấm hay thêm một chữ số đều vẫn bị xét như SĐT. Số người dân viết trong tin đã bị che ở cổng tiếp nhận trước đó.
+_SYSTEM_ID = re.compile(r"(?<![\w-])(?:ev|inc|plan)-[0-9a-f]{10}(?![\w-])")
+
+
+def system_ids(text: str) -> list[str]:
+    """Các mã bằng chứng, sự vụ, phương án có trong văn bản, đúng dáng ``new_id`` sinh."""
+    return _SYSTEM_ID.findall(text)
+
+
 def has_phone_or_email(text: str) -> bool:
     """SĐT di động, máy bàn, dãy số kiểu SĐT hay email, kể cả khi bị chèn ký tự vô hình ("0900\u200b000123").
 
-    Dùng chung cho POL-003 (LLM đám mây) và POL-007 (dịch vụ bản đồ trực tuyến): một nơi duy nhất để siết."""
-    plain = strip_invisible(text)
+    Dùng chung cho POL-003 (LLM đám mây) và POL-007 (dịch vụ bản đồ trực tuyến): một nơi duy nhất để siết.
+    Mã nội bộ (``system_ids``) không tính là số. Bên nhận văn do mô hình viết phải tự đối chiếu mã với danh sách mã thật,
+    để "ev-" không thành lối đưa một số ra ngoài (xem ``gate_rationale``)."""
+    # Thay mã bằng một chữ cái, không xóa trắng: "ev-0305723291@example.com" vẫn còn dáng email. Làm trước khi bỏ ký tự
+    # vô hình: mã bị chèn ký tự lạ không phải mã máy sinh.
+    plain = strip_invisible(_SYSTEM_ID.sub("x", text))
     return any(rx.search(plain) for rx in (PHONE, LANDLINE, _DIGIT_RUN, EMAIL))
 
 
