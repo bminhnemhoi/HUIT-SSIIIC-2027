@@ -431,7 +431,8 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **SC-001**: Trong mọi ca kiểm thử thiếu đội, gồm ca có từ hai đến năm P2 nằm gần đội hơn, số P1 được giao
   bằng số P1 tối đa giao được khi chỉ xét riêng các P1; 0 ca P2 chiếm chỗ P1 [Mục tiêu].
 - **SC-002**: Phương án cho 10 sự vụ và 4 đội ra trong ≤ 10 giây; cho 200 sự vụ và 50 đội ra trong ≤ 10 giây ở
-  GĐ1 [Mục tiêu].
+  GĐ1 [Mục tiêu]. Đo ngày 24/12/2026: chưa đạt ở 200 sự vụ, 50 đội, trung vị 11,03 giây cho cả lệnh đề xuất, 22,59 giây khi
+  có P1 chờ người xem lại [Đã đo: `plan.md` mục "Số đo thời gian giải", T043].
 - **SC-003**: 0 lệnh giao đội được thực thi khi chưa có người vai trò `chi_huy` duyệt, qua toàn bộ kiểm thử và
   một lần phát lại kịch bản S1 có đề xuất [Mục tiêu].
 - **SC-004**: 0 lệnh được đề xuất cho sự vụ ngoài vùng hoạt động hoặc cách căn cứ đội quá 80 km [Mục tiêu].

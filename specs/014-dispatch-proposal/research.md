@@ -31,7 +31,8 @@ khẳng định về hàm mục tiêu của bộ giải dưới đây cần đư
 
 **Hệ quả**:
 - Ở quy mô 200 sự vụ, nhiều P2 có điểm 0 hoặc 1, nên thứ tự U giữa các P2 gần như mất. Điều này chấp nhận được, vì
-  an toàn chỉ cần thứ tự bậc. T043 đo lại.
+  an toàn chỉ cần thứ tự bậc. T043 đo lại ngày 24/12/2026: bộ giải nay giải theo từng bậc nên U không bị nén; trên bốn cảnh
+  200 sự vụ, 50 đội, mọi P1 đều có đội, U trung bình của P2 được giao là 45,1 đến 48,2, của P2 thiếu đội là 28,2 đến 35,3.
 - T044 ghi chú vào ADR-0004 rằng "priority = U" đã đổi thành "điểm theo bậc".
 
 ## Quyết định 2 — Chặn ngoài địa bàn và ngoài tầm với (AC-F14-06)

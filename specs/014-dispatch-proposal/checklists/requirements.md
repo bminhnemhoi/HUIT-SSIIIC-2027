@@ -32,7 +32,7 @@ Mọi ô để trống chờ người duyệt. Dưới mỗi mục là ghi chú 
 - [ ] CHK006 Mỗi yêu cầu chức năng FR-001…018 kiểm được và dẫn tới ít nhất một AC?
   - Tự rà: đạt; mỗi FR ghi AC trong ngoặc.
 - [ ] CHK007 Tiêu chí thành công đo được, không nêu công nghệ, con số chưa đo có `[Mục tiêu]`?
-  - Tự rà: đạt; SC-001…008 đều gắn `[Mục tiêu]`. SC-002 đổi sang `[Đã đo: …]` sau T043.
+  - Tự rà: đạt; SC-001…008 đều gắn `[Mục tiêu]`. T043 (24/12/2026) đo SC-002: chưa đạt ở 200 sự vụ, 50 đội, nên giữ `[Mục tiêu]` và ghi số đo bên cạnh.
 - [ ] CHK008 Trường hợp biên có tin không dấu, teencode, địa danh trước sáp nhập, vị trí mức xã, không đội nào rảnh,
   bộ giải lỗi, mất mạng giữa lúc duyệt, câu chèn lệnh trong tin người dân?
   - Tự rà: đạt; 11 trường hợp biên. Hai phương án chờ duyệt cùng lúc chỉ được giữ chỗ đội từ GĐ1 (AC-F14-13); GĐ0
