@@ -9,6 +9,7 @@ báo cáo đã duyệt; thiếu một điều thì ghi ``Exercise`` và nhật k
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -151,3 +152,17 @@ def test_replay_runner_marks_its_data(settings, commander):
     assert _export(center, commander).findtext(f"{Q}status") == "Exercise"
     entry = next(e for e in center.ledger if e.action == "REPORT:XUAT_CAP")
     assert "dữ liệu tổng hợp" in entry.payload["status_reason"]
+
+
+def test_times_in_the_outgoing_report_are_vietnam_time(center, commander, clock):
+    """Đồng hồ máy chủ chạy UTC. Bản gửi cấp trên ghi giờ Việt Nam, và CAP 1.2 không nhận "+00:00" cho giờ UTC."""
+    clock.t = datetime(2025, 11, 19, 18, 30, tzinfo=UTC)  # 01:30 ngày 20/11 ở Việt Nam
+    first = _export(center, commander)
+    assert first.findtext(f"{Q}sent") == "2025-11-20T01:30:00+07:00"
+    second = _export(center, commander)
+    assert second.findtext(f"{Q}references") == _ref(first)
+    report = center.create_report(commander)
+    assert "Thời điểm: 2025-11-20T01:30:00+07:00" in report.text_vi
+    center.approve_report(report.report_id, report.fingerprint, commander)
+    with pytest.raises(ValueError, match="đã được duyệt lúc 01:30"):
+        center.approve_report(report.report_id, report.fingerprint, commander)

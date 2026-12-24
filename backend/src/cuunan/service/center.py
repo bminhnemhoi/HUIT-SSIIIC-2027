@@ -5618,7 +5618,8 @@ class CommandCenter:
         """
         with self.store.lock:
             self.check_role("report.draft", actor, action_vi="lập báo cáo nhanh")
-            now = self.now()
+            # Đồng hồ máy chủ chạy UTC: bản ra ngoài ghi giờ Việt Nam (CAP 1.2 cũng cấm "+00:00")
+            now = self.now().astimezone(VN_TZ)
             incidents = list(self.store.incidents.values())
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)

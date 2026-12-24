@@ -14,6 +14,7 @@ from typing import Literal
 
 from cuunan.domain.models import SitRep
 from cuunan.reports.sitrep import Anchor, AnchorStatus
+from cuunan.store.media import VN_TZ
 
 ReportFormat = Literal["sitrep", "cap"]
 POLICY_FORMAT: dict[str, str] = {"sitrep": "sitrep", "cap": "CAP-1.2"}  # giá trị ``format`` gửi cổng POL-006
@@ -37,7 +38,8 @@ def new_approval_id() -> str:
 def already_approved_vi(report: SitRep) -> str:
     approval = report.approval
     assert approval is not None
-    return f"Bản này đã được duyệt lúc {approval.approved_at:%H:%M} bởi {approval.approver_id}."
+    at = approval.approved_at.astimezone(VN_TZ)
+    return f"Bản này đã được duyệt lúc {at:%H:%M} bởi {approval.approver_id}."
 
 
 def cap_anchor_note(anchor: Anchor | None, taken_at: datetime) -> str | None:
