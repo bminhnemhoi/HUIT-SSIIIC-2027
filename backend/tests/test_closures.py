@@ -12,12 +12,15 @@
 from __future__ import annotations
 
 import json
+import random
 from datetime import UTC, datetime
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
 from cuunan.domain.models import ClosureLayer, ClosurePolygon
+from cuunan.domain.planar import point_in_ring, project, segment_distance
 from cuunan.geo.area import OperatingArea
 from cuunan.geo.closures import (
     access_point,
@@ -131,6 +134,38 @@ def test_segment_crossing_detected_with_edge_tolerance():
     # Trong lỗ (đảo khô giữa vùng ngập), cách mép lỗ hơn dung sai: không giao.
     assert not crosses(layer, [(12.8895, 109.2495), (12.8905, 109.2505)])
     assert not crosses(_layer(), [west, east])
+
+
+def test_quick_check_agrees_with_checking_every_edge():
+    """Phép kiểm bỏ qua đoạn ở xa vùng (cho tuyến vài trăm điểm) phải ra đúng kết quả của phép kiểm hết mọi cạnh."""
+    ref = Path(__file__).resolve().parents[2] / "data" / "reference" / "flood_zones.geojson"
+    layer = layer_from_flood_geojson(json.loads(ref.read_text(encoding="utf-8")), "lop", created_at=AT)
+
+    def every_edge(line):
+        for poly in layer.polygons:
+            lat0 = poly.rings[0][0][1]
+            ring = [project(lat, lon, lat0) for lon, lat in poly.rings[0]]
+            pts = [project(lat, lon, lat0) for lat, lon in line]
+            if any(point_in_ring(p, ring) for p in pts):
+                return True
+            segs = list(pairwise(pts)) or [(pts[0], pts[0])]
+            if any(segment_distance(a, b, c, d) <= 5.0 for a, b in segs for c, d in pairwise(ring)):
+                return True
+        return False
+
+    rng = random.Random(23)
+    corners = [corner for poly in layer.polygons for corner in poly.rings[0]]
+    seen = set()
+    for k in range(400):  # điểm rải quanh đỉnh vùng: sát mép (vài mét), vừa, và xa
+        lon, lat = corners[int(rng.random() * len(corners))]
+        spread = (5e-5, 1e-3, 2e-2)[k % 3]
+        line = [
+            (lat + (rng.random() - 0.5) * spread, lon + (rng.random() - 0.5) * spread)
+            for _ in range(1 + k % 4)
+        ]
+        seen.add(every_edge(line))
+        assert crosses(layer, line) == every_edge(line), line
+    assert seen == {True, False}
 
 
 def test_containing_and_access_point():

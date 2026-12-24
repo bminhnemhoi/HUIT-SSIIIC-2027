@@ -46,6 +46,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `closures/vung-chan-tong-hop.geojson`
+
+- **Mục đích**: Vùng ngập và đoạn đường đứt riêng cho phép so sánh định tuyến (F23 T036). Tách khỏi `flood_zones.geojson` của S1 để bằng chứng không tự xác nhận chính nó (issue #13 mục 6.3).
+- **Nguồn và mẫu hình**: Do đội thiết kế trên một mạng đường giả: ba khúc sông tràn bờ, mỗi khúc phủ một cầu; năm cánh đồng ngập; sáu đoạn đường đứt; bốn vùng dựng riêng cho kịch bản dựng tay.
+- **Cách sinh**: `data/tools/build_routing_scenarios.py` (tất định, hạt giống 20261224), cùng lúc với mạng đường và kịch bản ở `eval/routing/`.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`), không phải vùng ngập thật dù tọa độ nằm trong tỉnh.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_routing_report.py` kiểm tệp sinh lại đúng từng byte và mọi vùng ghi nguồn `synthetic`.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng cho `cuunan-routing-compare`; sản phẩm không đọc tệp này.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Hình dạng đơn giản, không có độ sâu, không đổi theo giờ. Không dùng để nói về vùng ngập thật.
+
+---
+
 ## `communes-giap-ranh.geojson`
 
 - **Mục đích**: Ranh giới 47 xã của tỉnh khác nằm quanh địa bàn, để biết một tọa độ thuộc tỉnh bên hay ở ngoài biển (F08 FR-016): 3.299 km² đất tỉnh bên nằm lọt trong khung bao cũ của địa bàn.

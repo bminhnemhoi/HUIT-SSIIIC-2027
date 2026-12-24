@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from cuunan.dispatch.flood import FloodRouting
-from cuunan.dispatch.solver import ROUTED_MODES
+from cuunan.dispatch.solver import DETOUR, ROUTED_MODES
 from cuunan.domain.enums import TeamMode
 from cuunan.domain.models import DispatchPlan
 from cuunan.geo.coords import haversine_m
@@ -70,7 +70,8 @@ def _label(source: str, access: bool, crossing: bool) -> str:
     if source == "tranh_ngap":
         return "Tránh vùng ngập" + (f" · {EDGE_NOTE}" if access else "")
     if source == "mat_nuoc":
-        return "Ca nô theo đường thẳng trên mặt nước (ước lượng)"
+        factor = f"{DETOUR:.1f}".replace(".", ",")  # hệ số còn giữ (research.md R7) nên phải nói ra
+        return f"Ca nô theo đường thẳng trên mặt nước (ước lượng: khoảng cách thẳng × {factor})"
     note = "Ước lượng đường chim bay, chưa tránh vùng ngập"
     return note + (" · đường thẳng cắt vùng chặn, thời gian có thể sai" if crossing else "")
 

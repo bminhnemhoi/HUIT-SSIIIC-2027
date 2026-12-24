@@ -61,17 +61,29 @@ def _edges(rings: list[list[XY]]) -> list[tuple[XY, XY]]:
 
 
 def crosses(layer: ClosureLayer, line: Sequence[LatLon], tol_m: float = DEFAULT_TOLERANCE_M) -> bool:
-    """``line`` là đường gấp khúc ``[(vĩ độ, kinh độ), ...]`` (một điểm cũng được)."""
+    """``line`` là đường gấp khúc ``[(vĩ độ, kinh độ), ...]`` (một điểm cũng được).
+
+    Chỉ kiểm kỹ những đoạn có khung bao chạm khung bao của vùng (nới ``tol_m``): đoạn nằm ngoài khung đó không thể ở
+    trong vùng hay cách mép dưới ``tol_m``. Tuyến thật có vài trăm điểm, kiểm mọi đoạn với mọi cạnh thì quá chậm."""
     for poly in layer.polygons:
         lat0 = poly.rings[0][0][1]
         rings = _rings_xy(poly, lat0)
+        xs, ys = [x for x, _ in rings[0]], [y for _, y in rings[0]]
+        west, east, south, north = min(xs) - tol_m, max(xs) + tol_m, min(ys) - tol_m, max(ys) + tol_m
         pts = [project(lat, lon, lat0) for lat, lon in line]
-        if any(_inside(p, rings) for p in pts):
+        near = [
+            (a, b)
+            for a, b in list(itertools.pairwise(pts)) or [(pts[0], pts[0])]
+            if max(a[0], b[0]) >= west
+            and min(a[0], b[0]) <= east
+            and max(a[1], b[1]) >= south
+            and min(a[1], b[1]) <= north
+        ]
+        if any(_inside(a, rings) or _inside(b, rings) for a, b in near):
             return True
-        segs = list(itertools.pairwise(pts)) or [(pts[0], pts[0])]
-        for a, b in segs:
-            if any(segment_distance(a, b, c, d) <= tol_m for c, d in _edges(rings)):
-                return True
+        edges = _edges(rings) if near else []
+        if any(segment_distance(a, b, c, d) <= tol_m for a, b in near for c, d in edges):
+            return True
     return False
 
 

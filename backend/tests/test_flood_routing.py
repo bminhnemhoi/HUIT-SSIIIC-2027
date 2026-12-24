@@ -176,8 +176,11 @@ def test_route_avoids_flood_polygon():
 
 
 def test_incident_inside_polygon_stops_at_edge():
+    from itertools import pairwise
+
     from cuunan.dispatch.routes import build_routes
     from cuunan.geo.closures import containing, crosses
+    from cuunan.geo.coords import haversine_m
 
     layer = _layer(POCKET)
     inc = _p("P1", 13.00, 109.15)
@@ -189,6 +192,10 @@ def test_incident_inside_polygon_stops_at_edge():
     assert containing(layer, end_lat, end_lon) is None  # dừng ở mép, ngoài vùng ngập
     assert not crosses(layer, [(lat, lon) for lon, lat in route.coords])
     assert "chặng cuối cần đường thủy" in route.label_vi
+    # Thời gian tới nơi đúng bằng chiều dài tuyến tới mép chia tốc độ: chặng cuối không bị tính như đi xe.
+    line = [(lat, lon) for lon, lat in route.coords]
+    meters = sum(haversine_m(*p, *q) for p, q in pairwise(line))
+    assert a.eta_minutes == pytest.approx(meters / 1000 / 20.0 * 60, abs=0.2)  # 20 km/h
 
 
 def test_unreachable_p1_stays_p1_with_reason():
@@ -234,6 +241,66 @@ def test_boat_goes_on_water_and_keeps_its_estimate():
     assert a.route_source == "mat_nuoc"
     assert not a.access_point_only
     assert a.eta_minutes == plain.assignments[0].eta_minutes
+
+
+def test_boat_cost_is_straight_line_not_road_graph():
+    """T018, AC-F23-03: thời gian ca nô chỉ phụ thuộc khoảng cách chim bay và tốc độ ca nô; không hỏi bộ định tuyến
+    đường bộ. Hệ số 1,4 đang giữ (T020 chờ chủ spec F14), nên nhãn tuyến phải nói hệ số đó."""
+    from cuunan.dispatch.routes import build_routes
+    from cuunan.dispatch.solver import DETOUR, SPEED_KMH
+    from cuunan.geo.coords import haversine_m
+    from tests.fakes.grid_router import GridRouter
+
+    router = GridRouter()
+    layer = _layer(WALL, POCKET)  # đường thẳng cắt cả hai vùng, sự vụ nằm trong vùng ngập
+    etas = {}
+    for lon in (109.15, 109.25):
+        inc = _p("P1", 13.00, lon)
+        plan, flood = _solve([inc], [_boat()], layer, router=router)
+        [a] = plan.assignments
+        straight_m = haversine_m(*BASE, 13.00, lon)
+        assert a.route_source == "mat_nuoc"
+        assert a.eta_minutes == pytest.approx(
+            straight_m / 1000 * DETOUR / SPEED_KMH[TeamMode.CA_NO] * 60, abs=0.1
+        )
+        [route] = build_routes(plan, flood)
+        assert route.coords == ((BASE[1], BASE[0]), (lon, 13.00))  # đoạn thẳng, không theo lưới đường
+        assert route.length_m == round(straight_m)
+        assert "ước lượng: khoảng cách thẳng × 1,4" in route.label_vi
+        etas[lon] = a.eta_minutes
+    assert etas[109.25] == pytest.approx(2 * etas[109.15], rel=0.01)  # gấp đôi quãng thẳng, gấp đôi thời gian
+    assert router.calls == 0
+
+
+def test_road_closure_changes_road_eta_not_boat():
+    """T019, AC-F23-10: thêm vùng chặn cắt đường bộ ngắn nhất thì đội xe đổi giờ hoặc không tới được; ca nô thì không."""
+    from cuunan.domain.enums import UnassignedReason
+
+    def box(lon0, lat0, lon1, lat1):
+        return [[lon0, lat0], [lon1, lat0], [lon1, lat1], [lon0, lat1], [lon0, lat0]]
+
+    far = box(109.30, 13.20, 109.32, 13.22)  # lớp chặn có sẵn, không chạm đường nào
+    ring = [  # bốn dải ngập khép kín quanh sự vụ, sự vụ ở phần khô bên trong
+        box(109.12, 12.97, 109.13, 13.03),
+        box(109.17, 12.97, 109.18, 13.03),
+        box(109.12, 12.965, 109.18, 12.975),
+        box(109.12, 13.025, 109.18, 13.035),
+    ]
+    inc = _p("P1", 13.00, 109.15)
+
+    def order(team, *rings):
+        plan, _ = _solve([inc], [team], _layer(*rings))
+        return plan, (plan.assignments[0] if plan.assignments else None)
+
+    before, after = order(_road(), far)[1], order(_road(), far, WALL)[1]
+    assert before.route_source == after.route_source == "tranh_ngap"
+    assert after.eta_minutes > before.eta_minutes + 1.0
+    cut, none = order(_road(), far, *ring)
+    assert none is None
+    assert cut.unassigned_reasons[inc.incident_id] == UnassignedReason.KHONG_TOI_DUOC
+
+    boats = [order(_boat(), *rings)[1].eta_minutes for rings in ((far,), (far, WALL), (far, *ring))]
+    assert len(set(boats)) == 1
 
 
 def test_routed_road_team_takes_one_stop_per_plan():
