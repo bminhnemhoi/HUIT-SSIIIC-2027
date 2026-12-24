@@ -19,7 +19,8 @@ Sea seaAt(vec2 uv) {
   s.kd = 0.03 * pow(100.0, b.g);
   s.beach = b.r;
   s.own = b.b;
-  s.cover = uShoreAt.z > 0.0 ? texture2D(uShore, uShoreAt.xy + uv * uShoreAt.z).a : a.b;
+  // Bãi triều bản đồ ghi là đất nhưng quanh năm có nước: không có trong đa giác bờ, lấy theo ô số liệu.
+  s.cover = uShoreAt.z > 0.0 ? max(texture2D(uShore, uShoreAt.xy + uv * uShoreAt.z).a, a.b * smoothstep(20.0, 60.0, s.off)) : a.b;
   return s;
 }
 `;
@@ -68,7 +69,7 @@ vec3 seaColor(Sea s, vec2 uv) {
 }
 /** Ở bãi cát, nước loãng dần lên một dải cát ướt tự vẽ, vì ảnh chụp lệch đường bờ vài chục mét; bờ đá, kè thì nước vào sát. */
 float seaAlpha(Sea s) {
-  return max(s.cover, s.beach * smoothstep(-36.0, -15.0, s.off)) * s.own;
+  return max(s.cover, s.beach * smoothstep(-36.0, -15.0, s.off) * smoothstep(12.0, 4.0, s.off)) * s.own;
 }
 `;
 

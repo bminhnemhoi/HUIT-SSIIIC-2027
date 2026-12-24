@@ -62,7 +62,7 @@ export function createSeaTiles(sea: PMTiles, water: PMTiles) {
     let any = false;
     for (let i = 0; i < layer.length; i++) {
       const f = layer.feature(i);
-      if (f.type !== 3 || f.properties.class !== "ocean") continue;
+      if (f.type !== 3 || (f.properties.class !== "ocean" && f.properties.class !== "lagoon")) continue;
       any = true;
       for (const ring of f.loadGeometry()) {
         ring.forEach((p, j) => (j ? path.lineTo(p.x * k, p.y * k) : path.moveTo(p.x * k, p.y * k)));
