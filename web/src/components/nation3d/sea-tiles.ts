@@ -18,17 +18,19 @@ const KEEP = 120;
 const RIVER_Z = 8;
 /** Bề rộng chừa lại trên nước cho cầu trong ảnh chụp, theo hạng đường (m). */
 const BRIDGE_M = [30, 24, 16, 12, 10, 8];
+/** Xa hơn mức này cầu mảnh hơn nửa điểm ảnh. */
+const BRIDGE_Z = 12;
 /** Ô nền: đủ thô để một, hai ô phủ kín nơi vừa bay tới, đủ mịn để chừa bờ không quá 120 m. */
 const BASE_Z = 10;
 
 /** Thêm mặt nước vào kiểu bản đồ, ngay trên ảnh vệ tinh: ảnh mặt biển ghép từ nhiều ngày nên lệch màu, có chỗ gần như đen.
- * Hai nguồn đứng đầu danh sách để được tải trước ảnh vệ tinh; ô nền giữ màu biển trong lúc chờ ô mịn. */
+ * Ô nền đứng đầu danh sách để được tải trước ảnh vệ tinh, giữ màu biển trong lúc chờ; ô mịn tải sau ảnh. */
 export function withSea(style: StyleSpecification): StyleSpecification {
   const at = style.layers.findIndex((l) => l.id === "bong-nui");
   const tiles = (tail: string) => [`${SEA_PROTOCOL}://{z}/{x}/{y}${tail}`];
   return {
     ...style,
-    sources: { "bien-nen": { type: "raster", tiles: tiles("/nen"), tileSize: 256, maxzoom: BASE_Z }, bien: { type: "raster", tiles: tiles(""), tileSize: 256, maxzoom: 17 }, ...style.sources },
+    sources: { "bien-nen": { type: "raster", tiles: tiles("/nen"), tileSize: 256, maxzoom: BASE_Z }, ...style.sources, bien: { type: "raster", tiles: tiles(""), tileSize: 256, maxzoom: 17 } },
     layers: [
       ...style.layers.slice(0, at),
       { id: "bien-nen", type: "raster", source: "bien-nen", minzoom: BASE_Z, paint: { "raster-fade-duration": 0 } },
@@ -85,7 +87,7 @@ export function createSeaTiles(sea: PMTiles, water: PMTiles, roads: PMTiles) {
     const layer = await layerOf(water, key, "water");
     const path = layer && freshPath(layer, split(key)[0]);
     if (!path) return null;
-    const lines = await layerOf(roads, key, "roads");
+    const lines = split(key)[0] < BRIDGE_Z ? null : await layerOf(roads, key, "roads");
     const bridges: { path: Path2D; m: number }[] = [];
     for (let i = 0; i < (lines?.length ?? 0); i++) {
       const f = lines!.feature(i);

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, markBelt, netOf, palmShare, surfaceAt, roadRank, treeShape } from "../src/components/nation3d/near-tiles.ts";
-import { paintsWater, toneSpot } from "../src/components/nation3d/fresh-water.ts";
+import { PATCH_LENGTH, paintsWater, patchCorner, patchTone, toneSpot } from "../src/components/nation3d/fresh-water.ts";
 import { withSea } from "../src/components/nation3d/sea-tiles.ts";
+import { shareTiles } from "../src/components/nation3d/shared-tiles.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
 import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
@@ -174,11 +175,50 @@ test("màu sông: tô sông và hồ lớn, để yên hồ nhỏ và ao nuôi; 
   assert.deepEqual([["river", 0.1], ["lake", 1], ["lake", 9], ["pond", 5], ["pond", 80], ["salt_pond", 90], ["fishpond", 90], [undefined, 90]].map(([c, ha]) => paintsWater(c, ha)), [true, false, true, false, true, false, false, false]);
   const [u, v] = toneSpot((106 + 180) / 360, 0.5 - Math.asinh(Math.tan((8 * Math.PI) / 180)) / Math.PI / 2, 0);
   assert.ok(Math.abs(u - 0.5) < 1e-9 && Math.abs(v - 1) < 1e-9);
+  const g = { width: 480, height: 976, data: Uint8Array.from({ length: 480 * 976 * 4 }, (_, k) => (k % 4 ? 0 : (k / 4) % 480 % 256)) };
+  const c = { x: (106 + 180) / 360, y: 0.47 };
+  const corner = patchCorner(g, c);
+  const x = toneSpot(c.x, c.y, 0)[0] * 480 - 0.5 - corner[0];
+  assert.ok(x >= 1.5 && x <= 3.5, "chỗ nhìn nằm giữa mảng 6 điểm");
+  const to = new Float32Array(PATCH_LENGTH);
+  patchTone(g, corner, to);
+  assert.equal(Math.round(to[3 * 2] * 255), (corner[0] + 2) % 256);
 });
 
-test("mặt nước: tải trước ảnh vệ tinh, vẽ ngay trên ảnh; ô nền nằm dưới ô mịn", () => {
+test("ô dùng chung: xin một lần, mỗi nơi một bản chép, hủy khi không còn ai cần", async () => {
+  const asked = [];
+  let finish = () => {};
+  const p = shareTiles({ getZxy: (z, x, y, signal) => new Promise((ok, no) => {
+    asked.push(x);
+    signal.addEventListener("abort", () => no(new Error("hủy")));
+    finish = () => ok({ data: new Uint8Array([x]).buffer });
+  }) }, 2);
+  const get = (x, signal) => { const t = p.getZxy(1, x, 0, signal); finish(); return t; };
+  const both = [p.getZxy(1, 7, 0), p.getZxy(1, 7, 0)];
+  finish();
+  const [a, b] = await Promise.all(both);
+  assert.deepEqual([asked, new Uint8Array(a.data)[0], a.data === b.data], [[7], 7, false]);
+
+  const [one, two] = [new AbortController(), new AbortController()];
+  const [x, y] = [p.getZxy(1, 8, 0, one.signal), p.getZxy(1, 8, 0, two.signal)];
+  one.abort();
+  finish();
+  assert.equal(new Uint8Array((await y).data)[0], 8, "một nơi bỏ thì nơi kia vẫn nhận được");
+  await x;
+
+  const stop = new AbortController();
+  const gone = p.getZxy(1, 9, 0, stop.signal);
+  stop.abort();
+  await assert.rejects(gone);
+  await get(9);
+  assert.deepEqual(asked, [7, 8, 9, 9], "đã hủy thì lần sau xin lại");
+  await get(7);
+  assert.equal(asked.length, 5, "ô cũ nhất đã nhường chỗ");
+});
+
+test("mặt nước: ô nền tải trước ảnh vệ tinh, ô mịn tải sau; cả hai vẽ ngay trên ảnh, ô nền nằm dưới", () => {
   const style = withSea({ version: 8, sources: { anh: {} }, layers: [{ id: "anh" }, { id: "bong-nui" }, { id: "ten" }] });
-  assert.deepEqual(Object.keys(style.sources), ["bien-nen", "bien", "anh"]);
+  assert.deepEqual(Object.keys(style.sources), ["bien-nen", "anh", "bien"]);
   assert.deepEqual(style.layers.map((l) => l.id), ["anh", "bien-nen", "bien", "bong-nui", "ten"]);
 });
 

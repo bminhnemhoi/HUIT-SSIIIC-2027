@@ -33,6 +33,7 @@ import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { SightCard } from "./sight-card";
 import { createSeaLayer } from "./sea-layer";
 import { SEA_PROTOCOL, createSeaTiles, seaProtocol, withSea } from "./sea-tiles";
+import { shareTiles } from "./shared-tiles";
 import { blend, clipTo, isFine, paintUnseen, shapeAt, shapesOf, softened, type Shape } from "./scope";
 
 /** Khung mở đầu phải thấy trọn đất liền, Hoàng Sa và Trường Sa. */
@@ -193,11 +194,14 @@ export function NationView() {
           return;
         }
         ml.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
+        // Ô nước chờ dữ liệu cũng giữ suất tải; mặc định 16 suất thì ảnh vệ tinh phải đứng đợi.
+        ml.setMaxParallelImageRequests(48);
         const protocol = new pm.Protocol();
         ml.addProtocol("pmtiles", protocol.tile);
         const lite = drawsOnCpu();
-        const water = new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`);
-        const roads = new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`);
+        const [water, roads, surface] = ["water", "roads", "be-mat"].map((f) => shareTiles(new pm.PMTiles(`${base}${VN_DATA}/${f}.pmtiles`)));
+        protocol.add(water);
+        protocol.add(roads);
         const seaTiles = createSeaTiles(new pm.PMTiles(`${base}${VN_DATA}/bien.pmtiles`), water, roads);
         const sea = seaProtocol(seaTiles);
         dropSea = sea.dispose;
@@ -225,7 +229,7 @@ export function NationView() {
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "© OpenStreetMap" }), "bottom-left");
         const layer = createNationLayer(
           ml,
-          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain, roads, water, surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`), coast: seaTiles.raw },
+          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain, roads, water, surface, coast: seaTiles.raw },
           { lite, landmarks: sightList, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;

@@ -36,7 +36,6 @@ import {
   WebGLRenderTarget,
   ZeroFactor,
   type IUniform,
-  type Texture,
   type WebGLRenderer,
 } from "three";
 import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, NEAR, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "@/components/province3d/detail-shaders";
@@ -49,13 +48,12 @@ import { HALF_WIDTH, resample, roadSteps, roomBeside } from "@/components/provin
 import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
-import { FRESH_GLSL, freshPath, toneSheet, toneSpot } from "./fresh-water";
+import { FRESH_NEAR_GLSL, PATCH_LENGTH, freshPath, patchCorner, patchTone, toneGrid, toneSpot, type ToneGrid } from "./fresh-water";
 import { LEAF_FAR_GLSL, LEAF_TINT, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
 import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
 import { depthRangeOf, knowUnpack } from "./no-stall";
 import { primer } from "./primer";
-import { seaTexture } from "./sea-tiles";
 import { ROCK_FRAG, ROCK_KINDS, ROCK_M, ROCK_VERT, applyRock, parseRocks, rockSpots } from "./rocks";
 import { SLOPE_GLSL, createSlopeLayer } from "./slope-layer";
 import { TONE_GLSL, createToneMap } from "./tone-map";
@@ -142,7 +140,7 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
     vec3 sky = mix(vec3(0.86, 0.87, 0.85), vec3(0.42, 0.57, 0.74), clamp(r.z * 1.2, 0.0, 1.0));
     vec3 deep = mix(vec3(L) * vec3(0.92, 1.0, 0.98), ph, 0.75) * 0.82 + vec3(0.02, 0.035, 0.04);
     // Sông, hồ lớn lấy màu nước của vùng như ô nước phủ địa hình; ảnh chụp chỉ còn góp sáng tối nhẹ.
-    if (uFreshAt.z > 0.0) deep = mix(deep, mix(freshTone(uFreshAt.xy + vec2(vWorld.x, -vWorld.y) * uFreshAt.zw, vnoise(q / 620.0), vnoise(q / 90.0)), ph, 0.1), land.a);
+    if (uFreshAt.z > 0.0) deep = mix(deep, mix(freshTone(freshNear(vWorld.xy), vnoise(q / 620.0), vnoise(q / 90.0)), ph, 0.1), land.a);
     // Nước lũ đục phù sa, còn lờ mờ thấy bờ ruộng, sân bên dưới.
     deep = mix(deep, vec3(0.375, 0.290, 0.178) * (0.82 + 0.3 * vnoise(q / 140.0)) + (vec3(L) - 0.25) * 0.16, flood * 0.92);
     vec3 water = mix(deep * (0.72 + 0.28 * shade(vWorld + vec3(0.0, 0.0, 0.2))), sky, fres);
@@ -161,7 +159,7 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
 /** Mặt đất: sông hồ có gợn và phản chiếu trời, ruộng có luống. Chỗ chỉ biết là nước theo lưới 10 m thì giữ nguyên ảnh. */
 const LAND_FRAG = swap(
   swap(
-    swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FRESH_GLSL}\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
+    swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FRESH_NEAR_GLSL}\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
     "nearness(vWorld.xy) * have;",
     "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), max(smoothstep(0.3, 0.7, land.r), flood));",
   ),
@@ -263,14 +261,19 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   surfTex.needsUpdate = true;
   const surfOwner = new Array<string>(SURF * SURF).fill("");
   const surfAt = new Vector3();
-  /** Tấm màu nước theo vùng; `freshAt` bằng 0 khi chưa tải xong, lúc đó sông giữ màu ảnh. */
-  const freshMap: { value: Texture | null } = { value: null };
+  /** Màu nước theo vùng quanh chỗ nhìn; `freshAt` bằng 0 khi chưa tải xong, lúc đó sông giữ màu ảnh. */
+  const fresh = new Float32Array(PATCH_LENGTH);
   const freshAt = new Vector4();
-  const placeFresh = () => void (freshMap.value && freshAt.set(...toneSpot(origin.x, origin.y, unit)));
-  void toneSheet().then((img) => {
-    if (!img || abort.signal.aborted) return;
-    freshMap.value = seaTexture(img);
-    placeFresh();
+  let tones: ToneGrid | null = null;
+  const placeFresh = (c: Point) => {
+    if (!tones) return;
+    const corner = patchCorner(tones, c);
+    patchTone(tones, corner, fresh);
+    const [u0, v0, du, dv] = toneSpot(origin.x, origin.y, unit);
+    freshAt.set(u0 * tones.width - 0.5 - corner[0], v0 * tones.height - 0.5 - corner[1], du * tones.width, dv * tones.height);
+  };
+  void toneGrid().then((g) => {
+    tones = g;
     repaint();
   });
 
@@ -668,7 +671,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
   const [treeMat, treeCast] = [mat(TREE_ON, LEAF_FRAG), castMat(TREE_ON, TREE_CAST_FRAG)];
   treeMat.alphaToCoverage = true;
   Object.assign(treeMat, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
-  const groundMat = mat(GROUND_ON, LAND_ON, { ...roofUniforms, uSurf: { value: surfTex }, uSurfAt: { value: surfAt }, uFreshMap: freshMap, uFreshAt: { value: freshAt } });
+  const groundMat = mat(GROUND_ON, LAND_ON, { ...roofUniforms, uSurf: { value: surfTex }, uSurfAt: { value: surfAt }, uFresh: { value: fresh }, uFreshAt: { value: freshAt } });
   Object.assign(groundMat, { blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor });
   const [deckMat, deckCast] = [mat(ROAD_VERT, NEAR_ROAD_FRAG, { uSolid: { value: 1 } }), castMat(ROAD_VERT)];
   const roadMat = mat(ROAD_ON, NEAR_ROAD_FRAG, { uSolid: { value: 0 } });
@@ -978,7 +981,6 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
     side = 1 / N / unit;
     cell = side / SUB;
     surfAt.set(((origin.x * N) % SURF) / SURF, ((origin.y * N) % SURF) / SURF, 1 / side / SURF);
-    placeFresh();
     flood.reset();
     roofs.dispose();
     roofs = createRoofImagery(imageryUrl ?? (() => ""), origin, unit, imageryUrl != null);
@@ -1038,6 +1040,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       }
       scene.visible = true;
       flood.update(focus, origin, unit);
+      placeFresh(c);
       let busy = imageryUrl ? roofs.update(renderer, c, zoom) : false;
       const radius = Math.min(Math.max(far * 1.15, 620), NEAR_MAX_M) * Math.min((FAR_M - far) / 1200, 1);
 
@@ -1146,7 +1149,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
       for (const t of [...kits, ...Object.values(sets)]) t.g.dispose();
       groundGeo.dispose();
       for (const p of passes) p.target.dispose();
-      for (const t of [surfTex, dry, freshMap.value]) t?.dispose();
+      for (const t of [surfTex, dry]) t.dispose();
       flood.dispose();
       roofs.dispose();
       slopes.dispose();
