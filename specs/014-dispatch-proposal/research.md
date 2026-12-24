@@ -263,6 +263,22 @@ Từ đây trở xuống viết sau khi đã chốt phần trên.
   mới giao tổng cộng 1.073 lệnh, bộ giải cũ 1.096; mọi P1 đều có đội ở cả hai. Đúng thứ tự mục tiêu ở trên, nhưng người chỉ huy
   cần biết.
 
+**24/12/2026, bộ kịch bản mới, chạy một lần** (mã ở commit bf707681, báo cáo đầy đủ ở `eval/routing/BAO-CAO-GIO-TOI.md`, dữ liệu
+tổng hợp, 60 kịch bản, 149 P1 và 225 P2 tính vào số đo):
+
+- *Số chính:* thời gian tới nơi trung bình có trần của P1 là 27,5 phút, bộ giải cũ 30,3 phút: mới trừ cũ -2,8 phút, khoảng tin
+  cậy 95% từ -5,5 tới -0,7. Khoảng này nằm hẳn dưới 0, và số P1 tới tận nơi là 149, bộ giải cũ 148. Theo cách đọc đã chốt thì giữ
+  mục tiêu mới, và được nói "P1 được tới sớm hơn" trên dữ liệu tổng hợp này.
+- *Một phần số chính đến từ một sự vụ* chuyển từ mép nước sang tới tận nơi. Chỉ tính 148 P1 tới tận nơi ở cả hai bộ giải: -1,9
+  phút (-3,9 tới -0,4).
+- *So với luật đội gần nhất:* P1 -1,8 phút (-5,0 tới -0,2); p95 của P1 gần như bằng nhau, +0,3 phút (-14,1 tới +6,8).
+- *P2:* trung bình -2,0 phút (-5,6 tới +1,8), p95 +5,4 phút (-45,7 tới +45,0). Chưa đủ để nói P2 nhanh lên hay chậm đi.
+- *Ca chậm hơn quá 0,5 phút:* 28 sự vụ, trong đó 3 P1 (chậm nhất 20,3 phút, G50/sv-6). 41 sự vụ sớm hơn, trong đó 8 P1. Hai ca P2
+  xấu nhất: G50/sv-9 mất đội, G25/sv-3 từ 24,4 lên 194,3 phút, vì đội gần nó được giao cho P1.
+- *Tất định:* giải 5 lần, bộ giải mới không đổi phương án ở kịch bản nào; bộ giải cũ đổi ở 1 trên 60.
+
+Bộ kịch bản này đã được xem, nên không dùng làm bộ chưa xem cho lần chỉnh sau.
+
 ## Câu hỏi mở (chỉ đội quyết được; mỗi câu có giả định mặc định)
 
 1. Ai làm lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã. Đã chốt khi tích hợp ngày 10/12: F01 làm thao tác và điểm
