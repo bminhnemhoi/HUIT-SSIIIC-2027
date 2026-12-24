@@ -491,6 +491,26 @@ def _assert_no_proposal(view: dict) -> None:
     assert view["blind_pending"] is True
 
 
+def test_callback_queue_does_not_tell_the_level_before_the_own_assessment(blind_center, clock, operator):
+    """FR-015: danh sách cần gọi lại cũng là dữ liệu gửi tới bàn trực. Thứ tự cũng không được nói ra mức."""
+    center = blind_center
+    elsewhere = "nhà ở thôn Lạc Đạo xã Sơn Thành huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống"
+    plain = center.ingest(elsewhere, Channel.ZALO, phone="0900000302").incident_id
+    clock.advance(minutes=5)
+    first = center.ingest(BLIND_P1_A, Channel.ZALO, phone="0900000301").incident_id
+    clock.advance(minutes=5)
+    second = center.ingest(BLIND_P1_B, Channel.ZALO, phone="0900000303").incident_id
+
+    rows = center.callback_queue(operator)
+    assert [r["incident_id"] for r in rows] == [first, second, plain]  # chờ lâu trước, như hàng đợi chính
+    assert [(r["priority"], r["credibility"]) for r in rows[:2]] == [(None, None)] * 2
+    assert rows[2]["priority"] is not None
+
+    center.blind.assess(first, Priority.P2, operator)
+    seen = {r["incident_id"]: r["priority"] for r in center.callback_queue(operator)}
+    assert (seen[first], seen[second]) == ("P1", None)
+
+
 def test_blind_view_hides_system_proposal(blind_center, blind_api):
     center = blind_center
     hot, plain = _blind_pair(center)

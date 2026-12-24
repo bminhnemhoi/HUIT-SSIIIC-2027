@@ -4212,16 +4212,19 @@ class CommandCenter:
                 ):
                     continue
                 waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
+                # F13 FR-015: ca chờ người này đánh giá thì không nói mức, và lên đầu theo giờ chờ để thứ tự cũng không nói
+                hide = bool(self.blind.hides(inc, actor.actor_id))
                 rows.append(
                     (
-                        sort_key(inc)[0],
-                        inc.credibility,
+                        not hide,
+                        0 if hide else sort_key(inc)[0],
+                        0.0 if hide else inc.credibility,
                         -waiting,
                         inc.incident_id,
                         {
                             "incident_id": inc.incident_id,
-                            "priority": inc.triage.category.value if inc.triage else None,
-                            "credibility": inc.credibility,
+                            "priority": inc.triage.category.value if inc.triage and not hide else None,
+                            "credibility": None if hide else inc.credibility,
                             "waiting_minutes": waiting,
                             "verification": status.value,
                             "flags": sorted({f.kind.value for f in inc.source_flags}),
@@ -4230,7 +4233,7 @@ class CommandCenter:
                         },
                     )
                 )
-            return [row[-1] for row in sorted(rows, key=lambda r: r[:4])]
+            return [row[-1] for row in sorted(rows, key=lambda r: r[:-1])]
 
     def split_report(self, incident_id: str, report_id: str, reason: str, actor: Actor) -> dict[str, Any]:
         """Người trực tách một tin khỏi sự vụ sang sự vụ mới (F09 GĐ0, research.md R5).
