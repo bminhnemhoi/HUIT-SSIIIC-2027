@@ -6,10 +6,12 @@ Kiểm thử T006–T008, T015–T017 và US4 của ``specs/016-citizen-feedback
 import pytest
 
 from cuunan.comms.templates import CATALOGUE
+from cuunan.comms.wait_guidance import HIGH_GROUND_RULES
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, SenderKind
 from cuunan.domain.models import CitizenMessage
 from cuunan.service import NotFoundError, PlanDecision
 from cuunan.service.center import IngestResult
+from cuunan.triage.scoring import LIFE_RULES
 from tests.test_center_flow import MSG_A, MSG_B, RELATIVE_P2, RELATIVES
 
 S = IncidentState
@@ -302,6 +304,52 @@ def test_no_wait_guidance_without_life_threat(center):
     sent = _sent(center, r.incident_id)
     assert "TIEP_NHAN" in sent
     assert not {"HUONG_DAN_CHO", "HOI_PIN"} & set(sent)
+
+
+MEDICAL_ONLY = "Bố tôi 70 tuổi đau ngực khó thở, cần cấp cứu, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000131"
+LANDSLIDE_ONLY = "Sạt lở đất vùi nhà, 3 người ở trong, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000132"
+FLOOD_AND_MEDICAL = "Nước đang lên, 4 người mắc kẹt trên mái, có người bị thương cần cấp cứu, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000133"
+FLOOD_AND_LANDSLIDE = (
+    "Nước đang lên, 4 người mắc kẹt trong nhà, đất sạt lở sau nhà, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000134"
+)
+FLOOD_BELOW_A_RUMBLING_HILL = "Nước đang lên, 4 người mắc kẹt trong nhà, đồi sau nhà kêu ầm ầm, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000135"
+
+
+@pytest.mark.parametrize(
+    ("text", "rules", "guided"),
+    [
+        (MEDICAL_ONLY, {"R_TINH_MANG_CAP_CUU_Y_TE"}, False),
+        (LANDSLIDE_ONLY, {"R_TINH_MANG_SAT_LO"}, False),
+        (FLOOD_AND_MEDICAL, {"R_TINH_MANG_MAC_KET_NUOC_LEN", "R_TINH_MANG_CAP_CUU_Y_TE"}, True),
+        (FLOOD_AND_LANDSLIDE, {"R_TINH_MANG_MAC_KET_NUOC_LEN", "R_TINH_MANG_SAT_LO"}, False),
+        (FLOOD_BELOW_A_RUMBLING_HILL, {"R_TINH_MANG_MAC_KET_NUOC_LEN"}, False),
+    ],
+    ids=["cap_cuu", "sat_lo", "ngap_va_cap_cuu", "ngap_va_sat_lo", "ngap_duoi_doi_keu"],
+)
+def test_high_ground_advice_only_for_flood_without_landslide_signs(center, text, rules, guided):
+    """Vai A chốt 24/12/2026: "lên chỗ cao nhất" không gửi khi chỉ có sạt lở hay cấp cứu, cũng không gửi khi có dấu hiệu
+    sạt lở đi cùng ngập. Tin xác nhận mang mã phiếu và số 112 vẫn đi trong mọi trường hợp."""
+    r = center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert {hit for hit in inc.triage.rule_hits if hit.startswith("R_TINH_MANG")} == rules
+    sent = _sent(center, r.incident_id)
+    assert ("HUONG_DAN_CHO" in sent) is guided
+    assert sent[0] == "TIEP_NHAN"
+    [ack] = [m for m in center.store.outbox if m.template_id == "TIEP_NHAN"]
+    assert r.ticket_code in ack.body_vi
+    assert "gọi 112" in ack.body_vi
+    assert any(
+        i.message.template_id == "TIEP_NHAN" and i.status == "cho_gui" for i in center.outbound.items()
+    )
+
+
+def test_every_life_rule_is_sorted_for_the_high_ground_advice():
+    """Thêm luật tính mạng thì phải quyết định câu "lên chỗ cao nhất" có hợp với nó không; chưa quyết thì không gửi."""
+    assert {code for code, _, _ in LIFE_RULES} == HIGH_GROUND_RULES | {
+        "R_TINH_MANG_CAP_CUU_Y_TE",
+        "R_TINH_MANG_SAT_LO",
+    }
 
 
 def test_battery_question_goes_to_the_person_at_risk_only(center):

@@ -68,6 +68,7 @@ from cuunan.comms.outbound import ChannelAdapter, MemoryOutbox, OutboundItem, Ou
 from cuunan.comms.replies import CitizenReply, ReplyPrompt, ReplyRouter, RouteResult, last_seen_view
 from cuunan.comms.templates import CATALOGUE as TEMPLATE_CATALOGUE
 from cuunan.comms.templates import REPLY_ACK, TemplateError, render, sms_text
+from cuunan.comms.wait_guidance import advise_high_ground
 from cuunan.config import LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.explain import (
@@ -3382,8 +3383,8 @@ class CommandCenter:
 
     def _wait_guidance(self, inc: Incident, receipt: IntakeReceipt | None) -> None:
         """F16 US6 (AC-F16-20, AC-F16-22): sau tin xác nhận của sự vụ có luật nguy hiểm tính mạng kích hoạt, gửi câu
-        hướng dẫn trong lúc chờ đã duyệt rồi câu hỏi pin, mỗi câu một lần mỗi sự vụ (khóa chống lặp trong nhật ký, nên
-        vẫn đúng sau khi khởi động lại).
+        hướng dẫn trong lúc chờ đã duyệt (chỉ khi hợp với sự vụ, ``comms/wait_guidance.py``) rồi câu hỏi pin, mỗi câu một
+        lần mỗi sự vụ (khóa chống lặp trong nhật ký, nên vẫn đúng sau khi khởi động lại).
 
         Câu hỏi pin chỉ đi theo tin do chính người gặp nạn gửi qua kênh trả lời được: pin máy của người thân ở xa không
         phải "lần cuối thấy" của người đang kẹt. Người thân vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt.
@@ -3394,7 +3395,8 @@ class CommandCenter:
             return
         if inc.triage is None or not any(hit.startswith(_LIFE_RULE) for hit in inc.triage.rule_hits):
             return
-        self._send("HUONG_DAN_CHO", inc, once=f"f16-huong-dan-cho:{inc.incident_id}", receipt=receipt)
+        if advise_high_ground(inc):  # sạt lở, cấp cứu: không khuyên lên cao (Vai A chốt 24/12)
+            self._send("HUONG_DAN_CHO", inc, once=f"f16-huong-dan-cho:{inc.incident_id}", receipt=receipt)
         if receipt is None:
             return
         source = self.store.messages[receipt.msg_id]

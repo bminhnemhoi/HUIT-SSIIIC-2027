@@ -169,6 +169,31 @@ Giới hạn:
 - **Chỉ lỗi tạm thời.** Bộ nối giả lập chỉ lỗi tạm thời. Lỗi hẳn và bộ nối treo lâu không nằm trong phép đo này; lỗi hẳn
   có kiểm thử riêng ở `test_outbound_queue.py`.
 
+## R-12 Câu hướng dẫn lên cao gửi cho ca nào (24/12/2026)
+
+**Câu hỏi**: `HUONG_DAN_CHO` khuyên "hãy lên chỗ cao nhất an toàn". Trước 24/12 câu này đi theo mọi luật `R_TINH_MANG_*`, kể
+cả sạt lở (lên sườn đang trượt là đi vào chỗ nguy hiểm) và cấp cứu y tế (không giúp gì cho người đau ngực).
+
+**Quyết định của Vai A, 24/12/2026**: không gửi khi luật tính mạng kích hoạt chỉ là sạt lở hoặc cấp cứu. Câu chữ giữ nguyên.
+
+**Ca có nhiều dấu hiệu** (Claude chọn, Minh chưa rà), ở `backend/src/cuunan/comms/wait_guidance.py`:
+
+| Ca | Gửi | Lý do |
+|---|---|---|
+| Ngập, mắc kẹt trong nước | có | đúng tình huống câu được viết cho |
+| Ngập và cấp cứu | có | nước là mối nguy đang tới; câu nói "chỗ cao nhất an toàn", không bắt leo |
+| Ngập và sạt lở | không | leo lên chỗ cao là leo về phía sườn đang trượt |
+| Ngập và mới có dấu hiệu sắp sạt lở (đồi kêu, suối đục bất thường) | không | cùng lý do, dù luật sạt lở chưa kích hoạt |
+| Chỉ sạt lở, chỉ cấp cứu | không | quyết định của Vai A |
+
+Bộ trích xuất xếp cả "nhà sập", "tường nứt" vào `sat_lo`, nên nhà đang sập trong nước lên cũng không nhận câu này.
+
+**Vẫn gửi như cũ**: tin xác nhận `TIEP_NHAN` với mã phiếu và "Khẩn cấp gọi 112", và câu hỏi pin. Tin gửi người dân hiện chỉ
+nêu 112; không câu nào nêu 115, kể cả cho ca cấp cứu.
+
+**Còn mở**: `DA_GIAO_DOI` có đoạn "Ở nơi cao, giữ pin điện thoại" và đi cho mọi sự vụ được giao đội, không xét loại nguy hiểm.
+Lời đó có thể sai với ca sạt lở, nhà sập, và thừa với ca cấp cứu, ca xin nhu yếu phẩm. Câu đã duyệt nên chưa đổi, chờ Vai A.
+
 ## Câu hỏi chờ người khác trả lời
 
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định nếu chưa có |
