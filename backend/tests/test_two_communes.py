@@ -67,6 +67,8 @@ def test_one_commune_has_no_two_commune_note(center, text):
     [
         "Xã Hòa Phú an toàn rồi, xã Hòa Thịnh còn 2 người kẹt trên mái",
         "Xã Hòa Phú nước rút hết rồi, xã Hòa Thịnh thì còn ngập tới mái",
+        "Em ở xã Hòa Phú nước cũng ngập, xã Hòa Thịnh có 3 người kẹt trên mái",
+        "Đội ca nô xã Hòa Phú ơi, xã Hòa Thịnh cần giúp gấp",
         "Cả nhà em chạy từ xã Hòa Phú sang xã Hòa Thịnh rồi, giờ nước ngập ở đây luôn",
     ],
 )

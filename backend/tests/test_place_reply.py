@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from cuunan.domain.enums import Channel, LocationResolution
+from cuunan.domain.enums import CallbackResult, Channel, LocationResolution
 from cuunan.domain.enums import IncidentState as S
 from cuunan.fusion.place_reply import only_names_a_place
 from cuunan.service import ReviewDecision
@@ -251,3 +251,79 @@ def test_remembering_a_second_message_folds_its_text_only_once(center, monkeypat
     calls.clear()
     center.ingest("Nước lên nữa rồi, bà ngoại mệt lắm", Channel.SMS, phone=PHONE)
     assert len(calls) < 20
+
+
+# --- mỗi chốt chặn của câu trả lời chỉ nêu thôn có một ca: bỏ chốt nào thì ca đó phải đỏ
+
+
+@pytest.mark.parametrize(
+    "first",
+    [ROOF, "Tôi ở xã Hòa Mỹ, nhà ba mẹ tôi ở xã Hòa Thịnh, nước lên tới mái, 3 người kẹt trên mái"],
+    ids=["mot-xa", "hai-xa-con-ngo"],
+)
+def test_a_hamlet_of_another_commune_does_not_join(center, first):
+    """Tin nêu hai xã thì sự vụ mang câu báo còn ngờ, và chốt "khác xã" của bộ gộp không còn chặn."""
+    known = center.ingest(first, Channel.SMS, phone=PHONE)
+    assert center.incident(known.incident_id).location.commune_name == "Xã Hòa Thịnh"
+    other = center.ingest("Thôn Phú Nhiêu, xã Hòa Mỹ", Channel.SMS, phone=PHONE)
+    assert other.incident_id != known.incident_id
+    assert center.incident(known.incident_id).location.commune_name == "Xã Hòa Thịnh"
+
+
+def test_a_name_that_two_hamlets_of_the_commune_share_is_not_guessed(center):
+    """Xã Krông Pắc có hai thôn Tân Lập cách nhau vài km: chọn hộ một thôn là đưa đội tới sai chỗ."""
+    first = center.ingest(
+        "Cứu với, nước lên tới mái, 3 người kẹt trên mái, xã Krông Pắc, tỉnh Đắk Lắk",
+        Channel.SMS,
+        phone=PHONE,
+    )
+    inc = center.incident(first.incident_id)
+    assert inc.location.commune_code == "24490"
+    reply = center.ingest("thôn Tân Lập", Channel.SMS, phone=PHONE)
+    assert not reply.merged
+    assert inc.location.resolution == LocationResolution.XA
+
+
+def test_a_reply_does_not_reach_a_pinned_incident_of_the_same_phone(center):
+    """Hai sự vụ đang mở, một đã ghim ngay thôn đó: tên thôn trả lời cho sự vụ nào thì người trực hỏi lại."""
+    known = center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    pinned = center.ingest(
+        f"Nhà bác em 2 người cũng kẹt trên mái, {MY_DIEN[0]}, {MY_DIEN[1]}", Channel.SMS, phone=PHONE
+    )
+    assert pinned.incident_id != known.incident_id
+    reply = center.ingest("thon my dien", Channel.SMS, phone=PHONE)
+    assert not reply.merged
+
+
+def test_a_late_reply_is_flagged_not_joined(center, clock):
+    first = center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    clock.advance(minutes=center.settings.dedup_window_min + 5)
+    late = center.ingest("thon my dien", Channel.SMS, phone=PHONE)
+    assert late.incident_id != first.incident_id
+    # tin không được gộp thì không mượn xã của sự vụ kia: người trực thấy đúng điều người gửi nói
+    assert center.incident(late.incident_id).location.resolution == LocationResolution.KHONG_RO
+
+
+def test_an_old_closed_incident_does_not_stop_the_reply(center, operator):
+    old = center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    center.record_callback(old.incident_id, CallbackResult.DA_AN_TOAN, "gọi lại: đã an toàn", operator)
+    assert center.incident(old.incident_id).state == S.RESOLVED
+    now = center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    assert now.incident_id != old.incident_id
+    reply = center.ingest("thon my dien", Channel.SMS, phone=PHONE)
+    assert reply.incident_id == now.incident_id
+
+
+def test_a_place_only_text_that_carries_more_is_not_a_place_reply(center):
+    """Bộ trích xuất thấy người, nguy hiểm hay ảnh mà chữ không nói thì tin không chỉ là câu trả lời."""
+    from cuunan.fusion.place_reply import is_place_reply
+
+    first = center.ingest(ROOF, Channel.SMS, phone=PHONE)
+    inc = center.incident(first.incident_id)
+    known = inc.requests[0]
+    joined = center.ingest("thôn Mỹ Điền, xã Hòa Thịnh", Channel.SMS, phone=PHONE)
+    req = center.incident(joined.incident_id).requests[-1]
+    inc.location = known.location
+    assert is_place_reply(req, "thôn Mỹ Điền, xã Hòa Thịnh", inc)
+    for more in ({"people_count": 2}, {"contact_lost": True}, {"asks_for_help": True}):
+        assert not is_place_reply(req.model_copy(update=more), "thôn Mỹ Điền, xã Hòa Thịnh", inc)
