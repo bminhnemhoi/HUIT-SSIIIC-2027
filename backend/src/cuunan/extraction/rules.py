@@ -705,6 +705,7 @@ _FLOOR_UP = (
     r"(gac|lau(?! (lam|qua|roi|nay)\b)|san thuong|tang (2|hai|3|ba|tren|thuong)"
     r"|tra(?! (tan|bong|xuan|phong|hiep|my|tap|don|giang|leng|linh|vinh|cu|on|loi)\b))"
 )
+_FLOOR_WORD = re.compile(r"\b(?:gác|gac|lầu|lau|tầng|tang|thượng|thuong|tra)\b")
 _UPSTAIRS = re.compile(rf"\b(tren|len|o) {_FLOOR_UP}\b")
 _NOT_UPSTAIRS = re.compile(r"\btr[àảãáạ]\b|\blâu\b|\btặng\b")
 _BELONGINGS_UP = re.compile(
@@ -818,6 +819,7 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
             clean = _QUICKLY.sub(" qqq ", clean)
         t = normalize_for_match(clean)
+    unaccented = _plain_words(orig)
     t_hz = _LIFTED_THINGS.sub(" ", t)
     t_hz = _not_happening_now(_HEDGED.sub(" ", _NEGATED.sub(" ", _ASKED.sub(" ", t_hz))))
     hazards = [hz for hz, rx in HAZARD_PATTERNS.items() if rx.search(t_hz)]
@@ -845,14 +847,14 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _SLID_INTO_HOUSE.search(orig) and _STILL_INSIDE.search(t_hz):
         _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
-    collapsed = bool(_COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(_plain_words(orig)))
+    collapsed = bool(_COLLAPSE.search(orig) or _COLLAPSE_PLAIN.search(unaccented))
     slide = bool(_LANDSLIDE.search(t_hz))
     if collapsed:
         _add(hazards, Hazard.SAT_LO)
     if (slide and _BURIED.search(t_hz)) or ((slide or collapsed) and _SOMEONE_INSIDE.search(t_hz)):
         _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
     o_hz = _NOT_HURT.sub(" ", orig)
-    fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(_plain_words(orig))
+    fell_in = _INTO_DRAIN.search(o_hz) or _FELL_IN.search(orig) or _FELL_IN_PLAIN.search(unaccented)
     if _DROWNING.search(_ANIMAL_DROWNED.sub(" ", o_hz)) or (fell_in and _HAS_PERSON.search(t)):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz):
@@ -864,18 +866,18 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
         or _WENT_OUT.search(t_hz)
         or _SWEPT_NAMED.search(orig)
         or (
-            (_SANK.search(orig) or _SANK_PLAIN.search(_plain_words(orig)))
+            (_SANK.search(orig) or _SANK_PLAIN.search(unaccented))
             and _ABOARD.search(t)
             and not _NOBODY_ABOARD.search(t)
         )
     ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
-    if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(_plain_words(orig)):
+    if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(unaccented):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     plain = _plain_words(o_hz)
     if _MEDICAL_ACCENTED.search(o_hz) or _FAINTED_PLAIN.search(plain):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
-    if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(_plain_words(orig)):
+    if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(unaccented):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
     if _LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain):
@@ -909,6 +911,8 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
 
 
 def _sheltering_upstairs(orig: str) -> bool:
+    if not _FLOOR_WORD.search(orig):
+        return False
     t = _BELONGINGS_UP.sub(" ", normalize_for_match(_NOT_UPSTAIRS.sub(" qqq ", orig)))
     return bool(_FLOOD_WORD.search(t) and _UPSTAIRS.search(t)) and not _NOT_FLOODED.search(t)
 
