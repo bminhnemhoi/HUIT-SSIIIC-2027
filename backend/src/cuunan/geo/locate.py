@@ -39,6 +39,7 @@ from cuunan.geo.area import OperatingArea
 from cuunan.geo.boundaries import Commune
 from cuunan.geo.coords import find_coordinates, haversine_m
 from cuunan.geo.hamlets import HAMLET_RADIUS_M, Hamlet
+from cuunan.geo.two_places import two_commune_note
 from cuunan.nlp.hamlet import HamletToken, hamlet_tokens
 from cuunan.nlp.normalize import fold
 
@@ -109,9 +110,19 @@ def locate(
             point = sent
     if point is not None:
         return _at_point(point, raw, stated, area)
+    note = two_commune_note(text, stated, resolver)
     if stated is None:
-        return Location(raw_text=raw, resolution=R.KHONG_RO, confidence=0.0)
-    return _at_commune(text, raw, stated, resolver, conflict)
+        return Location(raw_text=raw, resolution=R.KHONG_RO, confidence=0.0, doubt_vi=note)
+    found = _at_commune(text, raw, stated, resolver, conflict)
+    if note is None:
+        return found
+    said = f"{found.doubt_vi} {note}" if found.doubt_vi else note
+    return found.model_copy(
+        update={
+            "doubt_vi": said[:DOUBT_MAX_CHARS],
+            "confidence": min(found.confidence, SPLIT_CONFIDENCE),
+        }
+    )
 
 
 def _stated_commune(text: str, hint: str | None, resolver: AdminResolver) -> AdminMatch | None:

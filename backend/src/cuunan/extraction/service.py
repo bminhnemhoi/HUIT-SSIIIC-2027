@@ -23,6 +23,7 @@ from cuunan.extraction.llm import JsonCache, LlmClient, LlmError, LlmFault, LlmF
 from cuunan.extraction.rules import RuleFindings, analyse
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.locate import locate
+from cuunan.geo.two_places import place_in_need
 from cuunan.nlp.address import address_hint
 from cuunan.nlp.normalize import NORMALISER_VERSION, mask_for_external
 from cuunan.obs.usage import cache_lookup, mark, model_call
@@ -260,6 +261,10 @@ class ExtractionService:
         mark(**{"cuunan.source": outcome.request.source.value})  # F25 T010: nhãn nguồn trên đoạn Trích xuất
         return outcome
 
+    def _address_in(self, text: str) -> str | None:
+        """Đoạn địa chỉ trong tin; tin nêu nhiều xã thì xã của người gặp nạn đứng trước đoạn đầu tiên."""
+        return place_in_need(text, self._resolver) or address_hint(text)
+
     def _extract(self, msg: RawMessage, *, rules_only: bool = False) -> ExtractionOutcome:
         rules = analyse(msg.text)
         mode = self._mode()
@@ -282,7 +287,7 @@ class ExtractionService:
             loc = locate(
                 _locate_text(msg),
                 self._resolver,
-                hint=msg.address_hint or hint or address_hint(msg.text),
+                hint=msg.address_hint or hint or self._address_in(msg.text),
                 reported=self._reported(msg),
             )
             data = {
@@ -312,7 +317,7 @@ class ExtractionService:
             loc = locate(
                 _locate_text(msg),
                 self._resolver,
-                hint=msg.address_hint or address_hint(msg.text),
+                hint=msg.address_hint or self._address_in(msg.text),
                 reported=self._reported(msg),
             )
             source, model = ResultSource.RULES, RULES_VERSION
@@ -391,7 +396,7 @@ class ExtractionService:
         loc = locate(
             _locate_text(msg),
             self._resolver,
-            hint=msg.address_hint or address_hint(msg.text),
+            hint=msg.address_hint or self._address_in(msg.text),
             reported=self._reported(msg),
         )
         return ExtractedRequest(

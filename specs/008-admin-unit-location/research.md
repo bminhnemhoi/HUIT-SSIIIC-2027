@@ -295,6 +295,10 @@ chính thức chứa điểm đó. Quy tắc chỉ được chỉnh trên 10 t�
 7. **Tên Tây Nguyên gõ liền hay thiếu dấu nháy được viết lại trước khi đọc** ("Cư Mgar", "Cưmgar", "EASUP", "Ban Mê Thuột",
    `geo/spelling.py`). Kiểm thử quét mọi tên của tỉnh (`test_geo_spelling.py`). Không áp dụng cho tên Việt, vì "hoaan" có thể là
    hai tên.
+8. **Tin nêu hai xã thì lấy xã của người gặp nạn và nói ra** — Cập nhật 24/12 (Claude, Minh chưa rà). "Tôi ở xã Hòa Mỹ, nhà
+   chị tôi ở xã Sơn Thành kẹt trên mái" trước đó ra Xã Hòa Mỹ, không một lời báo. Nay chọn xã nằm trong vế kể về người gặp
+   nạn (`geo/two_places.py`), độ tin cậy ≤ 0,5 và câu báo nêu cả hai xã; không đủ dấu hiệu thì giữ cách chọn cũ, vẫn báo. Tên
+   cũ và tên mới của một nơi ("Duy Tân, giờ là xã Thu Bồn") là một xã. Bằng chứng: `backend/tests/test_two_communes.py`.
 
 **Kết quả trên tỉnh phát triển** [Đã đo: 23/12/2026, 2.538 tên đơn vị từ 8.273 địa chỉ thật, thăm dò]:
 
