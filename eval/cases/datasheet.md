@@ -185,7 +185,7 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 - **Mục đích:** đo bước gộp có nhập nhầm hai hộ gần nhau thành một sự vụ không, và luật chống gộp nhầm làm mất bao nhiêu lần gộp đúng.
 - **Nguồn và mẫu hình:** mỗi cặp là hai tin từ hai số khác nhau, cách nhau 25 phút khi chạy. 52 cặp là hai hộ cùng thôn hay cùng đường, 51 cặp là một hộ được báo hai lần. Có số nhà, hẻm, ngõ, kiệt, lô; tên gọi theo thứ (Hai, Ba, Tư); tên trùng từ thường (Minh, Thành, Chi); vợ chồng; người thân ở xa; hàng xóm báo giúp; ô địa chỉ của biểu mẫu; ghim. Có tin có dấu, không dấu, chữ thường, viết hoa cả câu, teencode. Không chép câu nào từ kịch bản hay kiểm thử.
-- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, trước khi sửa luật khóa hộ. Số của luật cũ được ghi lại và commit trước khi sửa (`specs/009-dedup-clustering/research.md` R2c).
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026, trước khi sửa luật khóa hộ. Số của luật cũ được ghi lại và commit trước khi sửa (`specs/009-dedup-clustering/research.md` R2d).
 - **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người và số nhà là đặt ra; tên thôn, đường ghép tự do, không phải địa chỉ có thật.
 - **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
 - **Rà nhãn:** nhãn đề xuất do AI, chưa rà.

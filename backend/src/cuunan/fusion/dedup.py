@@ -26,9 +26,12 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     giống hệt nhau nhưng không nói gì về hộ. Chỉ tính lời của người gửi: nhãn máy ghi ("[Tin thoại không tải được]") và
     câu do nút bấm của biểu mẫu viết ra ("Mắc kẹt, không ra được") giống nhau ở mọi hộ (``cuunan.nlp.own_words``);
   * khóa hộ lấy từ cả nội dung lẫn ô địa chỉ của biểu mẫu;
-  * đủ điểm gộp mà chỉ nhờ cùng xã, cùng thôn, cùng nhóm người, còn lời người gửi quá ít để so → gắn cờ, không gộp: hai
-    nhà trong một thôn cùng bấm một nút là chuyện thường. Chưa rõ xã mà chỉ trùng tên thôn cũng vậy: xã nào cũng có
-    "thôn 3";
+  * đủ điểm gộp mà chỉ nhờ cùng xã, cùng thôn hay cùng mốc ("gần chợ"), cùng nhóm trẻ em, người già → gắn cờ, không gộp:
+    một thôn có hàng trăm hộ. Muốn gộp phải có thêm điều khớp trong lời kể: cùng số người, cùng nhóm hiếm hơn, hoặc
+    câu chữ giống từ SAME_STORY_SIM trở lên. Chưa rõ xã mà chỉ trùng tên thôn cũng vậy: xã nào cũng có
+    "thôn 3". Mốc ("gần cầu") và quan hệ ("mẹ con") cũng vậy: tên người hay tuổi mới đủ riêng để gộp khi chưa rõ nơi;
+  * điểm mà nhà nào cũng có không đủ để gắn cờ (``_flag_basis``): mốc khi chưa rõ hai tin cùng nơi, và nhóm trẻ em, người
+    già khi không có gì riêng hơn đi kèm;
   * hai bên cùng nêu tên người mà không tên nào khớp ("ông Tư" và "bà Năm"; so tên gọi, bỏ danh xưng), hoặc cùng nêu
     tuổi người cùng lứa mà không tuổi nào gần nhau ("bà cụ 80 tuổi" và "ông cụ 92 tuổi") → không tự gộp; đủ ngưỡng cờ
     thì gắn cờ ``KHAC_NGUOI`` (mâu thuẫn mềm, R2: có thể vẫn cùng hộ);
@@ -36,7 +39,8 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
   * tin đến sau cửa sổ gộp nhưng còn trong cửa sổ cờ (``flag_window_min``) → chỉ gắn cờ, không gộp dù đủ điểm: tin cũ
     đăng lại sau khi hộ đã được cứu là lúc người trực cần thấy sự vụ cũ nhất;
   * tin tự nói là báo tiếp ("hồi sáng có nhắn", "báo lại") hoặc báo đã xong, cùng xã với sự vụ → cộng FOLLOW_UP_WEIGHT,
-    chỉ để gắn cờ tới FOLLOW_UP_FLAGS sự vụ khớp nhất, không bao giờ đủ để tự gộp;
+    chỉ để gắn cờ tới FOLLOW_UP_FLAGS sự vụ khớp nhất, không bao giờ đủ để tự gộp. Sự vụ phải kể về một hộ: thông báo cho
+    cả vùng thì không có gì để báo tiếp;
   * giống theo nghĩa (``fusion/semantic.py``, khi bật) → cộng tới SEMANTIC_WEIGHT cho cặp cùng xã hoặc gần nhau, chỉ để
     gắn cờ tới SEMANTIC_FLAGS sự vụ khớp nhất. Hai nhà cạnh nhau tả cùng cảnh ngập là chuyện thường, nên giống nghĩa
     không bao giờ tự gộp.
@@ -54,7 +58,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
 
-from cuunan.domain.enums import IncidentState, LocationResolution
+from cuunan.domain.enums import IncidentState, LocationResolution, Vulnerable
 from cuunan.domain.models import PURGED_TEXT, ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
 from cuunan.fusion.house_number import house_conflict, house_keys, same_alley, same_house, same_street
@@ -119,6 +123,16 @@ COUNT_MISMATCH_PENALTY = 0.2
 # điểm, chỉ dùng để thấy hai tin nói về hai người khác nhau (cờ KHAC_NGUOI) hoặc cùng một người (bằng chứng R3).
 # ``nha:`` (số nhà) chỉ cộng khi hai tin còn cùng thôn, cùng đường hay cùng xã: xã nào cũng có nhà số 6.
 KEY_WEIGHTS = {"thon": 0.35, "nha": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.15, "hem": 0.15}
+SHARED_GROUP_WEIGHT = 0.1
+# Nhà nào cũng có: tự nó không cho thấy hai tin là một hộ
+_COMMON_GROUPS = frozenset({Vulnerable.TRE_EM, Vulnerable.NGUOI_GIA})
+# Khóa mà xã nào cũng gặp ("thôn 3", "gần cầu", "mẹ con"): chỉ là bằng chứng khi biết hai tin cùng nơi
+_ANYWHERE_KEYS = ("thon:", "moc:", "than:")
+# Khóa mà hàng xóm cũng có, kể cả khi đã biết cùng xã
+_NEIGHBOUR_KEYS = ("thon:", "moc:")
+SAME_STORY_SIM = (
+    0.2  # độ giống văn bản để hai tin chỉ chung thôn hay mốc được coi là kể cùng một chuyện [Mục tiêu]
+)
 # Loại khóa hộ → loại lý do ghi vào nhật ký
 _KEY_CODES = {
     "thon": R.CUNG_THON,
@@ -226,6 +240,20 @@ class MatchDecision:
     compared: int = 0  # số sự vụ đã so (cùng khối, cộng cùng số liên lạc): AC-F09-23
 
 
+# Loại lý do nói được điều gì riêng về hộ, để nhóm trẻ em, người già đi kèm mới có nghĩa
+_ABOUT_THE_HOME = frozenset(
+    {
+        R.GAN_NHAU,
+        R.CUNG_THON,
+        R.CUNG_SO_NHA,
+        R.CUNG_HEM,
+        R.CUNG_MOC,
+        R.CUNG_NGUOI_DUOC_NEU,
+        R.CUNG_TUOI,
+        R.CUNG_QUAN_HE,
+        R.CUNG_SO_NGUOI,
+    }
+)
 CONTACT_REASON = Reason("cùng số liên lạc (đã băm)", R.CUNG_SO_LIEN_LAC)
 NOT_SPECIFIC = Reason("chưa có chi tiết riêng nào cho thấy là cùng một nhà", R.THIEU_BANG_CHUNG)
 
@@ -530,20 +558,22 @@ class Deduplicator:
                     continue
                 vague = True
                 m = replace(m, score=self.threshold, reasons=(*m.reasons, NOT_SPECIFIC))
+            basis = m if vague else self._flag_basis(m, req, inc)
             kind = FlagKind.KHAC_NGUOI if soft else FlagKind.VUNG_BIEN
             reasons = (*m.reasons, soft) if soft else m.reasons
             # Hai câu bấm sẵn giống hệt nhau thì mô hình cũng không có gì để phân xử
             near = (
                 soft is None and not vague and late <= self.window and self._near(req.location, inc.location)
             )
-            if m.score >= self.flag_threshold:
+            if basis.score >= self.flag_threshold:
                 flags.append(FlagCandidate(m.incident_id, m.score, reasons, kind, adjudicable=near))
-            elif near and (raised := self._semantic_flag(m, new, inc)) is not None:
+            elif near and (raised := self._semantic_flag(basis, new, inc)) is not None:
                 semantics.append(raised)
             elif (
                 follow_up
                 and soft is None
                 and _same_commune(req.location, inc.location)
+                and self._about_a_home(inc)
                 and m.score + FOLLOW_UP_WEIGHT >= self.flag_threshold
             ):
                 score = round(m.score + FOLLOW_UP_WEIGHT, 3)
@@ -559,15 +589,61 @@ class Deduplicator:
         return MatchDecision(MatchKind.MOI, compared=compared)
 
     def _tells_household(self, req: ExtractedRequest, new: _Profile, inc: Incident) -> bool:
-        """Đủ điểm rồi, nhưng có gì riêng về hộ không: chung một khóa hẹp hơn thôn, hoặc đủ lời của người gửi để so."""
+        """Đủ điểm rồi, nhưng có gì riêng về hộ không: chung một khóa hẹp hơn thôn, hoặc hai bên kể cùng một chuyện."""
         prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
-        if shared_people(new.keys, prof.keys) or any(not k.startswith("thon:") for k in new.keys & prof.keys):
+        near = self._near(req.location, inc.location)
+        shared = _shared_plain_keys(new.keys, prof.keys)
+        _, address = _same_address(new.keys, prof.keys, near)
+        if (
+            shared_people(new.keys, prof.keys)
+            or address == "nha"
+            or any(not k.startswith(_NEIGHBOUR_KEYS if near else _ANYWHERE_KEYS) for k in shared)
+        ):
             return True
-        # Xã nào cũng có "thôn 3": chưa rõ xã thì trùng tên thôn chưa phải cùng chỗ
-        same_hamlet = any(_hamlet_match(x, y) for x in _hamlets(new.keys) for y in _hamlets(prof.keys))
-        if same_hamlet and not self._near(req.location, inc.location):
+        # Cùng hẻm, cùng đường cũng như cùng thôn: nhiều hộ
+        place_only = (
+            bool(shared or address) or _same_hamlet(new.keys, prof.keys) or same_street(new.keys, prof.keys)
+        )
+        if (place_only and not near) or not _enough_words(new.text_tokens, prof.text_tokens):
             return False
-        return _enough_words(new.text_tokens, prof.text_tokens)
+        # Một thôn có hàng trăm hộ, quanh một cái chợ cũng vậy: phải có thêm điều khớp trong lời kể
+        return (
+            not place_only
+            or bool(req.people_count and req.people_count == inc.people_count)
+            or bool(set(req.vulnerable) & set(inc.vulnerable) - _COMMON_GROUPS)
+            or jaccard(new.text_tokens, prof.text_tokens) >= SAME_STORY_SIM
+        )
+
+    def _flag_basis(self, m: MatchResult, req: ExtractedRequest, inc: Incident) -> MatchResult:
+        """Điểm để gắn cờ, bỏ phần mà nhà nào cũng có. Chỉ hạ khi phần còn lại dưới ngưỡng cờ; cặp vẫn đủ thì giữ nguyên
+        điểm cho người trực thấy."""
+        codes = {c for r in m.reasons if isinstance(r, Reason) for c in r.codes}
+        anywhere = 0.0
+        if R.CUNG_MOC in codes and not self._near(req.location, inc.location):
+            codes.discard(R.CUNG_MOC)
+            anywhere += KEY_WEIGHTS["moc"]
+        group = set(req.vulnerable) & set(inc.vulnerable)
+        if group and group <= _COMMON_GROUPS and not codes & _ABOUT_THE_HOME:
+            anywhere += SHARED_GROUP_WEIGHT
+        rest = round(max(m.score - anywhere, 0.0), 3)
+        return m if rest >= self.flag_threshold else replace(m, score=rest)
+
+    def _about_a_home(self, inc: Incident) -> bool:
+        """Sự vụ có kể về một hộ. Thông báo cho cả vùng ("bà con dọn đồ lên cao") thì không: không số người, không khóa hộ,
+        không ai xin cứu."""
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        return bool(
+            any(
+                not k.startswith("duong:") for k in prof.keys
+            )  # "đường Lê Lợi ngập" là tin chung, không phải một hộ
+            or prof.houses
+            or inc.people_count
+            or set(inc.vulnerable) - _COMMON_GROUPS
+            or any(
+                r.asks_for_help or r.contact_lost or r.reporter_is_victim or r.says_already_safe
+                for r in inc.requests
+            )
+        )
 
     def _same_block(self, req: ExtractedRequest, inc: Incident) -> bool:
         """Bước lọc rẻ trước khi chấm điểm (T045). Chỉ bỏ cặp chắc chắn không cùng chỗ hoặc ngoài cửa sổ cờ."""
@@ -810,7 +886,7 @@ class Deduplicator:
             reasons.append(Reason(GROUP_REASON, R.KHAC_PHAM_VI))
         vul = set(req.vulnerable) & set(inc.vulnerable)
         if vul:
-            score += 0.1
+            score += SHARED_GROUP_WEIGHT
             both = ", ".join(sorted(v.value for v in vul))
             reasons.append(Reason(f"cùng nhóm {both}", R.CUNG_NHOM_DE_TON_THUONG))
         result = MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))

@@ -157,11 +157,35 @@ def test_s1_flags_are_recorded():
     assert len(pairs) == len(rows)  # một bản ghi mỗi cặp
 
 
+def _flagged_pairs(center: CommandCenter, labels: dict) -> tuple[set[str], list[bool]]:
+    """(sự vụ mang cờ, mỗi cặp cờ có đúng là cùng sự vụ theo nhãn không)."""
+    src = {m.msg_id: m.source_ref for m in center.store.messages.values() if m.source_ref in labels}
+    gold: dict[str, set[str]] = {}
+    for mid, iid in center.store.msg_to_incident.items():
+        if mid in src:
+            gold.setdefault(iid, set()).add(labels[src[mid]]["incident_id"])
+    pairs = {
+        frozenset((i.incident_id, c.incident_id))
+        for i in center.store.incidents.values()
+        for c in i.possible_duplicates
+    }
+    return set().union(*pairs), [bool(set.intersection(*(gold.get(i, set()) for i in p))) for p in pairs]
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_flags_do_not_creep_up():
+    """Chốt mức đang đạt: kiểm thử mục tiêu 15% ở dưới còn xfail nên không kêu khi cờ sai tăng (20% lên 42%, 17/12)."""
+    center, out = _s1_rules_replay()
+    carrying, right = _flagged_pairs(center, out["labels"])
+    assert len(carrying) <= 15
+    assert sum(right) >= 2
+
+
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 @pytest.mark.xfail(
     strict=True,
-    reason="[Mục tiêu] AC-F09-10 chưa đạt: đo 16/12 (F09 T017) 12/59 sự vụ mang cờ (20%), mục tiêu ≤ 15%; "
-    "chỉnh luật cờ là việc Vai C (T011, T013, T037)",
+    reason="[Mục tiêu] AC-F09-10 chưa đạt: đo 24/12 15/59 sự vụ mang cờ (25%), mục tiêu ≤ 15%; hạ tiếp bằng ngưỡng cờ "
+    "thì S3 mất cờ đúng (research.md R4b)",
 )
 def test_s1_flag_rate_within_target():
     center, _ = _s1_rules_replay()

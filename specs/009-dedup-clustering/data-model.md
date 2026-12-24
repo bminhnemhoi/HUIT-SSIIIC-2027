@@ -97,6 +97,9 @@ Giữ công thức hiện có ở `backend/src/cuunan/fusion/dedup.py:148-194`. 
 
 Điểm được kẹp trong [0, 1] và làm tròn 3 chữ số.
 
+Đủ điểm chưa chắc đã gộp hay gắn cờ: phần điểm mà nhà nào cũng có (cùng thôn, cùng mốc, nhóm trẻ em và người già) phải đi kèm
+một điều riêng về hộ (research.md R2c).
+
 ## 4. Khóa hộ và mâu thuẫn
 
 | Loại khóa | Ví dụ | Mâu thuẫn khi hai tin có khóa khác nhau |
