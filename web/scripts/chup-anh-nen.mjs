@@ -29,7 +29,7 @@ try {
     await page.waitForFunction(() => window.__kairosVN?.map.getLayer("nha-ca-nuoc"), null, { timeout: 90000 });
     await page.addStyleTag({ content: `.canh-chieu > :not(.toan-canh), nav, header, .maplibregl-control-container, .maplibregl-marker, [data-sonner-toaster] { visibility: hidden !important; } .toan-canh { position: fixed !important; inset: 0 auto auto 0 !important; width: ${W}px !important; height: ${H}px !important; z-index: 99999; }` });
     const box = await page.evaluate(
-      async ({ W, H }) => {
+      async () => {
         const { map } = window.__kairosVN;
         // Bỏ địa hình (núi cao làm ảnh xô lệch) và mọi lớp trừ ảnh nét, trả ảnh về màu gốc.
         map.setTerrain(null);
@@ -43,7 +43,6 @@ try {
         const b = map.getCanvas().getBoundingClientRect();
         return [b.x, b.y, b.width, b.height];
       },
-      { W, H },
     );
     if (box[2] !== W || box[3] !== H) throw new Error(`khung bản đồ ${box}, cần ${W}x${H}`);
     for (const f of todo) {
