@@ -4,7 +4,7 @@ type TileUrl = (z: number, x: number, y: number) => string;
 const PATCH_Z = 16;
 
 /**
- * Lớp nhìn gần đọc thẳng ô ảnh vệ tinh, nên lớp vá trên bản đồ không che được mây ở đó. Ô nào phần lớn là mây thì đổi địa
+ * Lớp nhìn gần đọc thẳng ô ảnh vệ tinh, nên lớp vá trên bản đồ không che được mây ở đó. Ô nào có mây thì đổi địa
  * chỉ sang ô Sentinel-2 đã vá (data/tools/vn3d/va_may.py). Chưa tải được danh sách ô thì mọi thứ như cũ.
  */
 export function patchedUrl(url: TileUrl, own: () => ReadonlySet<string>): TileUrl {

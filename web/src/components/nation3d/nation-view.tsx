@@ -213,7 +213,7 @@ export function NationView() {
         const layer = createNationLayer(
           ml,
           { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`), roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water: new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`), surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
-          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, new pm.PMTiles(`${base}${VN_DATA}/anh-va-gan.pmtiles`)), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
+          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, new pm.PMTiles(`${base}${VN_DATA}/anh-va-gan-2.pmtiles`)), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer }, E2E_HOOKS);

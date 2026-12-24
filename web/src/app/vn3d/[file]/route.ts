@@ -8,7 +8,7 @@ import { join } from "node:path";
  */
 export const dynamic = "force-dynamic";
 
-const FILES = new Set(["houses.pmtiles", "roads.pmtiles", "water.pmtiles", "terrain.pmtiles", "communes.pmtiles", "communes.json", "be-mat.pmtiles", "diem.pmtiles", "anh-va.pmtiles", "anh-va-gan.pmtiles"]);
+const FILES = new Set(["houses.pmtiles", "roads.pmtiles", "water.pmtiles", "terrain.pmtiles", "communes.pmtiles", "communes.json", "be-mat.pmtiles", "diem.pmtiles", "anh-va-2.pmtiles", "anh-va-gan-2.pmtiles"]);
 const DIR = process.env.KAIROS_GEO_DIR ?? join(homedir(), "kairos-geo", "out");
 const MAX_BYTES = 16 * 1024 * 1024;
 

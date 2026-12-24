@@ -35,7 +35,7 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
       ...(imageryUrl && { "anh-xa": { type: "raster" as const, tiles: [imageryUrl("{z}", "{x}", "{y}")], tileSize: 256, maxzoom: SHARP_Z - 1, attribution: CREDIT } }),
       ...imagerySources("anh", SHARP_Z),
       // Chỗ ảnh Esri có mây hoặc bóng mây: ảnh Sentinel-2 không mây, mép tan dần (data/tools/vn3d/va_may.py).
-      ...(imageryUrl && { "anh-va": { type: "raster" as const, url: pm("anh-va"), tileSize: 256 } }),
+      ...(imageryUrl && { "anh-va": { type: "raster" as const, url: pm("anh-va-2"), tileSize: 256 } }),
       dem,
       "dem-bong": dem,
       xa: { type: "vector", url: pm("communes") },
