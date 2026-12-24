@@ -1,6 +1,6 @@
 """Vách núi đá vôi: độ cao dốc hơn trong các vùng của da_voi.py -> vach-2.pmtiles, ô terrarium PNG 256 px, chỉ z13 và z14.
 
-  python vach.py [thư mục ra] [tây,nam,đông,bắc]     có khung thì chỉ dựng phần chạm khung để thử. Hai tiến trình con, mỗi cái dưới 700 MB
+  python vach.py [thư mục ra] [tây,nam,đông,bắc]     có khung thì chỉ dựng phần chạm khung để thử. Hai tiến trình con (đổi bằng biến VACH_PROCS), mỗi cái dưới 700 MB
 
 Số đo 30 m vuốt tròn vách đá. Ở đây mỗi điểm được so với chỗ thấp nhất và cao nhất quanh nó 90 m: nửa trên được đẩy lên, nửa dưới hạ xuống, nên sườn dựng đứng
 hơn mà đỉnh, chân và đường giữa sườn ở nguyên chỗ cũ; sườn phẳng đều và chỗ chênh ít không đổi. Quanh nhà và đường giữ nguyên số đo. Đây là hình minh họa.
@@ -8,6 +8,7 @@ Ngoài vùng, và ở rìa ô, giá trị trùng với terrain.pmtiles z12 nội
 """
 import gzip
 import io
+import os
 import sys
 import time
 from collections import OrderedDict
@@ -193,7 +194,7 @@ def main(out, box=None):
     blocks = [(x, y) for y in range(int((HALF - b[3]) // size), int((HALF - b[1]) // size) + 1) for x in range(int((b[0] + HALF) // size), int((b[2] + HALF) // size) + 1)
               if zone.intersects(shapely.box(x * size - HALF, HALF - (y + 1) * size, (x + 1) * size - HALF, HALF - y * size))]
     store, moved, t0 = TileStore(out / "vach-2.pmtiles"), [], time.time()
-    with Pool(2, setup, (zone, roads_in(zone))) as pool:
+    with Pool(int(os.environ.get("VACH_PROCS", 2)), setup, (zone, roads_in(zone))) as pool:
         for k, (tiles, d) in enumerate(pool.imap(bake, blocks, 4)):
             for t in tiles:
                 store.add(*t)
