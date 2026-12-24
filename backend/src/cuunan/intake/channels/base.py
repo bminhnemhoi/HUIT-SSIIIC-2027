@@ -64,6 +64,8 @@ class ChannelUpdate(BaseModel):
         default=None, repr=False
     )  # số điện thoại (SMS) hoặc mã cuộc trò chuyện
     provider_time: AwareDatetime | None = None  # chỉ tham khảo, không thay giờ máy chủ
+    # Chỗ đọc tiếp của kênh sau cập nhật này, khi mã cập nhật không chỉ đúng một chỗ (cổng SMS giao lại cùng mã tin).
+    cursor: str | None = None
     # Kênh báo có tin nhưng không giao nội dung (Zalo Bot: message.unsupported.received với tài khoản được bảo vệ
     # như trẻ em, người khuyết tật, người không biết chữ). Vẫn cấp mã phiếu và gửi mẫu hướng dẫn.
     unsupported: bool = False
@@ -102,7 +104,7 @@ class ChannelAdapter(Protocol):
         ...
 
     def send(self, item: OutboundItem, recipient: str) -> SendOutcome:
-        """Gửi một tin đã qua POL-002. ``recipient`` chỉ sống trong bộ nhớ."""
+        """Gửi một tin đã qua POL-002. ``recipient`` chỉ sống trong bộ nhớ. Kênh bảo gửi chậm lại: ``RateLimitedError``."""
         ...
 
 

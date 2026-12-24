@@ -18,6 +18,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `channel_sim.json`
+
+- **Mục đích**: Kịch bản SMS hai chiều cho lệnh `python -m cuunan.intake.channels.sms_sim --demo` (F30 `T050`): một tin nhà mạng giao lại ba lần, một tin dài bị cắt ba phần, một câu trả lời "AN TOAN" bảy giờ sau.
+- **Nguồn và mẫu hình**: Do đội viết theo cách nhắn không dấu thường gặp; không lấy từ tin thật.
+- **Cách sinh**: Viết tay trong kho mã nguồn (Claude soạn ngày 24/12/2026, chờ đội rà).
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`); lệnh từ chối tệp không có cờ này.
+- **Quy ước dữ liệu cá nhân**: Không tên người; số điện thoại chỉ dạng `0900000xxx`, cổng giả lập từ chối số khác.
+- **Trạng thái rà nhãn**: Không có nhãn phân loại.
+- **Vai trò trong đánh giá**: `phat-trien`: chỉ để demo và kiểm thử, không dùng làm số đo đánh giá.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Ba tin, một xã; độ trễ 5 giây mỗi chiều là giả định, không phải số đo của nhà mạng.
+
+---
+
 ## `checkin_sim_replies.json`
 
 - **Mục đích**: Cung cấp tập câu trả lời tự do tổng hợp cho bộ giả lập đợt điểm danh an toàn (F32 `T002`) khi chạy demo ngoại tuyến.

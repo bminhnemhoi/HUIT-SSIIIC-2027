@@ -55,8 +55,15 @@ trường thử của nhà cung cấp (đánh dấu `real`, không chạy trong 
 
 ### Bản giả lập (`test_simulators_no_network_and_labelled`)
 
-Chặn mọi ổ cắm ra ngoài trong kiểm thử: bản giả lập không mở kết nối nào. Tin ra của bản giả lập có nhãn "mô phỏng" trong hộp thư đi;
-SMS mang tiền tố `[MO PHONG]`.
+Chặn mọi ổ cắm ra ngoài trong kiểm thử: bản giả lập không mở kết nối nào. Tin ra của bản giả lập có nhãn "mô phỏng" trong hộp thư đi.
+
+Cập nhật 24/12 (Claude, Minh chưa rà): nhãn nằm ở trường `simulated` của `GET /api/outbox/delivery` và của tin gốc, để màn hình ghi
+"mô phỏng"; chữ của SMS giữ đúng mẫu đã duyệt, không mang tiền tố `[MO PHONG]`, vì thêm tiền tố thì mẫu dài nhất vượt 160 ký tự. Đây là
+mặc định do người tích hợp chọn, chờ Vai A quyết.
+
+Công tắc: `CUUNAN_SMS_CHANNEL` = `auto` (mặc định: bản giả lập chạy khi `CUUNAN_MODE=OFFLINE` và dữ liệu là tổng hợp), `simulated` (bật ở mọi
+chế độ, từ chối khởi động khi `CUUNAN_DATA_SYNTHETIC=false`), `none`. Bản giả lập từ chối mọi số ngoài dải 0900000xxx, ở người gửi, người
+nhận và trong chữ của tin đến. Tin của kênh thật gửi hỏng không bao giờ chuyển sang bản giả lập.
 
 ## Báo cáo kiểm thử của bản thật
 

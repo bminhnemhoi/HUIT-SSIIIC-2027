@@ -74,15 +74,25 @@ uv run cuunan-api
 
 ## 4. Thử tay: SMS hai chiều giả lập (T050)
 
-Cùng API và bàn trực của mục 3.
+Không cần mục 3. Chạy trong `backend/`, cấu hình mặc định (`CUUNAN_MODE=OFFLINE`, `CUUNAN_SMS_CHANNEL=auto`). Mọi dòng lệnh in ra mang nhãn
+`[mô phỏng]`; chữ của SMS giữ đúng mẫu đã duyệt.
 
-1. `uv run python -m cuunan.intake.channels.fake_sms "CUU nha toi ngap toi mai" --from sdt-tong-hop-01`: lệnh in tin trả lời
-   `[MO PHONG] ...` không dấu, ≤ 160 ký tự, có mã phiếu và "112", trong ≤ 60 giây; hàng đợi có tin mới nhãn "SMS" và "mô phỏng".
-2. `uv run python -m cuunan.intake.channels.fake_sms "cuu voi nuoc ngap nha toi" --from sdt-tong-hop-02`: như bước 1 (tin tự do
-   không theo cú pháp vẫn vào cổng).
-3. `uv run python -m cuunan.intake.channels.fake_sms "TT nha toi ngap" --from sdt-tong-hop-03` (số chưa đăng ký cho đội nào): vẫn vào
-   hàng đợi như tin người dân, có mã phiếu.
-4. Gửi một tin dài với `--parts 3`: hàng đợi có một tin ghép đủ, không phải ba tin.
+Không cần máy chủ: `uv run python -m cuunan.intake.channels.sms_sim --demo` diễn kịch bản `data/reference/channel_sim.json` (tin giao lại
+ba lần, tin dài ba phần, "AN TOAN" sau bảy giờ) và in hai phía của cuộc trò chuyện.
+
+Với máy chủ đang chạy (`uv run cuunan-api` ở cửa sổ khác, cùng cấu hình):
+
+1. `uv run python -m cuunan.intake.channels.sms_sim "CUU nha toi ngap toi mai" --from 0900000121`: lệnh in tin trả lời không dấu, ≤ 160
+   ký tự, có mã phiếu và "112", trong ≤ 60 giây; hàng đợi có tin mới; `GET /api/outbox/delivery` ghi `simulated: true`.
+2. `uv run python -m cuunan.intake.channels.sms_sim "cuu voi nuoc ngap nha toi" --from 0900000122`: như bước 1 (tin tự do không theo cú
+   pháp vẫn vào cổng).
+3. `uv run python -m cuunan.intake.channels.sms_sim "TT nha toi ngap" --from 0900000123` (số chưa đăng ký cho đội nào): vẫn vào hàng đợi
+   như tin người dân, có mã phiếu.
+4. Gửi một tin dài với `--parts 3 --times 3`: hàng đợi có một tin ghép đủ, không phải ba hay chín tin.
+5. Số ngoài dải 0900000xxx: lệnh từ chối, mã thoát 2.
+
+Ngày 24/12 (Claude, Minh chưa rà) đã chạy `--demo` và các bước 1, 3, 4 với `cuunan-api` trên máy phát triển ở commit 96d0b1ec: tin trả lời
+đầu tiên in ra sau 1,4 đến 2,0 giây. Đó là thời gian của máy chủ và cổng giả lập, không gồm độ trễ của mạng di động.
 
 ## 5. Thử tay: ứng dụng nhỏ ở chế độ mô phỏng (T039)
 
@@ -115,7 +125,7 @@ Ghi kết quả cùng mã commit (`git rev-parse --short HEAD`). Ngưỡng nào 
 | Phép đo | Ngưỡng `[Mục tiêu]` | Kết quả | Nguồn | Commit |
 |---|---|---|---|---|
 | Đợt 2.000 tin có giới hạn tốc độ: số tin bị bỏ; P1 xong trước mức thấp hơn (SC-001) | 0 tin bỏ; đúng thứ tự | (điền khi chạy T058) | `tests/test_send_queue.py` | |
-| Mã phiếu tới người gửi SMS, phân vị 95 (SC-002) | ≤ 60 giây | | `tests/test_sms_twoway.py` | |
+| Mã phiếu tới người gửi SMS, phân vị 95 (SC-002) | ≤ 60 giây | chưa đo: cần nhà cung cấp SMS thật | `tests/test_sms_twoway.py` | |
 | Điểm nhận trả lời ở 100 sự kiện mỗi giây, phân vị 95 (SC-003) | ≤ 2 giây | (điền khi chạy T076) | `tests/test_webhook_load.py` | |
 | Tin chủ động đi bằng mẫu chưa duyệt hoặc lệch phiên bản (SC-004) | 0 | | toàn bộ kiểm thử và phát lại | |
 | Bộ kiểm thử hợp đồng: tỉ lệ ca đạt theo bộ nối (SC-005) | 100% với bản giả lập | | `tests/test_channel_contract.py`, `infra/channels/` | |

@@ -43,6 +43,14 @@ Cập nhật 19/12 (Claude, Minh chưa rà), bản bộ nhớ ở `backend/src/c
 - **Khóa.** Tiến trình gọi `MemoryOutbox` dưới khóa của kho, nên kho SQLite giữ hàng đợi qua lần tắt máy. Dòng đang gửi
   dở (`dang_gui`) về `cho_gui` khi nạp lại: có thể gửi lại một lần. Bản Postgres (T039) mới khóa được đúng một lần.
 
+Cập nhật 24/12 (Claude, Minh chưa rà), chi tiết ở `specs/030-zalo-oa-sms/contracts/send-routing.md` mục 2:
+
+- **Bước 1** lấy dòng theo mức hiện tại của sự vụ (P1 trước) rồi thứ tự vào hàng. **Bước 5**: ở OFFLINE tiến trình vẫn chạy với kênh không
+  cần Internet (SMS); tin của kênh khác nằm chờ.
+- **`chua_gui_duoc` có hai nghĩa.** Hết đường gửi, hoặc tin của sự vụ P1 đã chờ quá 10 phút `[Mục tiêu]` (`overdue`) và vẫn đang được thử.
+  Cả hai đều chỉ ghi một `OUTBOX:FAILED` cho mỗi tin.
+- **`da_thay`**: đã có tin trạng thái mới hơn cho cùng người báo và sự vụ.
+
 Cập nhật 22/12 (Claude, Minh chưa rà), bản Postgres ở `backend/src/cuunan/comms/pg_outbound.py`, bảng `citizen_outbox`
 của `infra/db/schema.sql`:
 
