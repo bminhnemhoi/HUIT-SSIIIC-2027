@@ -40,21 +40,42 @@ def strip_call_annotations(text: str) -> str:
 
 _TURN = re.compile(r"[ \t]*(TĐV|NG)\b[ \t]*(?:\([^)\n]*\))?[ \t]*:", re.IGNORECASE)
 _SENTENCE = re.compile(r"[^.?!…\n]+[.?!…]*\s*")
-# Câu hỏi có/không: "không" hoặc "chưa" ở cuối câu, có thể thêm tiếng thưa gọi
+# Câu hỏi có/không: "không" hoặc "chưa" ở cuối câu, có thể thêm tiếng thưa gọi hay một vế dặn ("…, chị nói rõ giúp em")
 _YES_NO = re.compile(
-    r"[\s,]{1,3}(không|chưa)(?:\s+(?:ạ|vậy|hả|ha|nghe|anh|chị|em|ông|bà|cô|chú|bác|cụ|con)){0,2}\s?[?.!…]*$"
+    r"[\s,]{1,3}(?:không|chưa)"
+    r"(?:\s+(?:ạ|vậy|hả|ha|nghe|nè|hen|ơi|mấy|anh|chị|em|ông|bà|cô|chú|bác|cụ|con)){0,3}"
+    r"(?:\s*,(?:(?!không|chưa)[^,.?!…]){1,40})?\s?[?.!…]*$"
 )
+_SUGGESTED = re.compile(r"\b(?:phải|đúng)$")  # "… phải không?", "… đúng không?"
 # Câu trả lời, sau khi bỏ tiếng thưa ("dạ", "anh ơi")
 _LEAD = re.compile(r"^(?:(?:dạ|à|alo|thưa|anh|chị|em|con|cô|chú|bác|ơi|thì|mà)\b[\s,.…]*)+")
 _NO = re.compile(
-    r"^(?:(?:không|hông|hổng|ko)\b(?! (?:biết|rõ|nghe))|(?:chưa|chẳng|hết|khỏi|đâu có|làm gì có)\b"
-    r"|có (?:ai|gì|bị)\b[^.?!]{0,20}\bđâu\b)"
+    r"^(?:(?:không|hông|hổng|nỏ|ko|chưa)\b(?! (?:biết|rõ|nghe))|hết\b(?! cả)"
+    r"|(?:chẳng|chả|khỏi|đâu có|mô có|làm (?:gì|chi) có)\b|có (?:đâu|mô)\b(?! đó)"
+    r"|có (?:ai|gì|chi|bị)\b[^.?!]{0,20}(?<!ở )\b(?:đâu|mô)\b)"
 )
-_YES = re.compile(r"^(?:có|rồi|phải|đúng|vâng|ừ|ừm|ờ|được)\b")
-_SOMEONE = re.compile(r"^(?:\d+|một|hai|ba|bốn|năm|sáu|bảy|tám) (?:người|đứa|cháu|em)\b")
+# "Không phải là không", "Không... à có": lời sau cùng là có. "Không, mà có bà già" thì vẫn là không.
+_YES_AFTER_NO = re.compile(
+    r"^(?:không|hông|hổng|đâu) phải (?:là )?(?:không|hông|hổng)\b"
+    r"|\b(?:à|ủa|quên|nhầm)\b[\s,.…]*(?:mà )?có(?=\s*(?:[.,!…]|$)| (?:một|hai|\d+) người)"
+)
+_YES = re.compile(r"^(?:có|rồi|phải|đúng|vâng|ừa?|ừm|ờ|được)\b")
+# Đáp bằng chính động từ của câu hỏi: "Bị kẹt không? – Dạ bị", "Tới cổ chưa? – Tới rồi"
+_ECHO = re.compile(
+    r"^(bị|tới|đến|lên|vô|vào)(?: (?:rồi|đó|nè|luôn|á|hết|anh|chị|em|cô|chú|bác|ơi|ạ))*\s*(?:[.,!…]|$)"
+)
+_SOMEONE = re.compile(
+    r"^(?:(?:\d+|một|hai|ba|bốn|năm|sáu|bảy|tám) (?:người|đứa|cháu|em)|(?:hết )?cả (?:nhà|gia đình|xóm))\b"
+)
 _ANYONE = re.compile(r"\b(?:ai|người nào)\b")
 _HOW_MANY = re.compile(r"\b(?:mấy|bao nhiêu)\b")
-_STILL_ALIVE = re.compile(r"\bcòn (thở|tỉnh)\b")
+_STILL_ALIVE = re.compile(
+    r"\b(?:còn|có) (thở|tỉnh)\b(?! (?:oxy|ô xy|máy|dốc|gấp|rít|mệt))|(?<!khó )(?<!ngộp )\b(thở|tỉnh)$"
+)
+_GET_OUT = re.compile(r"\b(?:ra|thoát)\b[^,.]{0,20}\bđược\b")
+# Chưa phải câu trả lời: im lặng, hỏi lại, nghe không ra
+_NO_ANSWER = re.compile(r"^\W*$|^[^.!…]*\?|\bkhông nghe\b|\bnói lại\b")
+_LESS = re.compile(r"^(?:mới|chỉ) (?:tới|đến|ngang|vô|lên)\b")  # "Nước tới cổ rồi hả? – Mới tới gối"
 # Hỏi tin lành ("đã an toàn chưa", "nước rút chưa"): chỉ tính khi người gọi xác nhận trọn vẹn, vì tin lành làm thấp mức
 _GOOD_NEWS = re.compile(
     r"\b(?:an toàn|ổn|khỏe|không sao|rút|nước (?:\w+ )?(?:giảm|xuống)|sơ tán|được cứu|cứu được|thoát|ra ngoài"
@@ -70,9 +91,16 @@ _EVERYDAY = re.compile(
 def _confirmed(question: str, answer: str, turn: str) -> bool | None:
     """Người gọi xác nhận (True), phủ định (False) hay chưa trả lời rõ (None) một câu hỏi của tổng đài viên."""
     said = _LEAD.sub("", answer.lower().strip())
-    if _NO.search(said):
+    after_no = _YES_AFTER_NO.search(said) is not None
+    if _NO.search(said) and not after_no:
         return False
-    yes = bool(_YES.search(said)) or (said.startswith("còn") and "còn" in question)
+    echo = _ECHO.search(said)
+    yes = (
+        after_no
+        or _YES.search(said) is not None
+        or (said.startswith("còn") and "còn" in question)
+        or (echo is not None and re.search(rf"\b{echo[1]}\b", question) is not None)
+    )
     if _GOOD_NEWS.search(question) and not _STILL_ALIVE.search(question):
         return True if yes and not _BUT.search(said) else None
     repeated = set(re.findall(r"\w+", _EVERYDAY.sub(" ", question))) & set(re.findall(r"\w+", said))
@@ -81,17 +109,25 @@ def _confirmed(question: str, answer: str, turn: str) -> bool | None:
 
 
 def _heard_question(sentence: str, answer: str, turn: str) -> str:
-    """Câu hỏi có/không của tổng đài viên sau khi đã nghe câu trả lời. Câu khác giữ nguyên."""
+    """Câu hỏi của tổng đài viên sau khi đã nghe câu trả lời; câu không phải câu hỏi thì giữ nguyên.
+
+    Câu nêu sẵn sự việc ("Nước tới cổ rồi hả?", "Mấy người bị thương?") được giữ, trừ khi người gọi phủ định hay chưa đáp."""
     asked = sentence.rstrip()
     m = _YES_NO.search(asked.lower())
-    if m is None:
+    if m is None and not asked.endswith("?"):
         return sentence
-    question = asked.lower()[: m.start()]
+    question = asked.lower()[: m.start() if m else None]
     said_yes = _confirmed(question, answer, turn)
+    if (m is None or _SUGGESTED.search(question)) and said_yes is None and not _GOOD_NEWS.search(question):
+        heard = answer.lower().strip()
+        said_yes = not (_NO_ANSWER.search(heard) or _LESS.search(_LEAD.sub("", heard)))
     if said_yes:
-        return f"{asked[: m.start()]}. "
-    if said_yes is False and (alive := _STILL_ALIVE.search(question)):
-        return "không còn thở. " if alive[1] == "thở" else "bất tỉnh. "
+        return f"{asked[: m.start()]}. " if m else sentence
+    if m and said_yes is False:
+        if alive := _STILL_ALIVE.search(question):
+            return "không còn thở. " if "thở" in alive.groups() else "bất tỉnh. "
+        if _GET_OUT.search(question):
+            return "không ra được. "
     return " "
 
 
@@ -112,7 +148,8 @@ def call_lines(text: str) -> list[tuple[Speaker, str]] | None:
 
 def read_turns(text: str) -> str:
     """Bản ghi có lượt "TĐV:": câu hỏi có/không chỉ được giữ, dưới dạng câu kể, khi lượt kế tiếp của người gọi xác nhận;
-    còn lại thì bỏ. Mọi câu khác và mọi lời người gọi giữ nguyên. Không có lượt tổng đài viên thì trả đúng chuỗi đầu vào.
+    câu hỏi nêu sẵn sự việc bị bỏ khi người gọi phủ định hay chưa đáp. Mọi câu khác và mọi lời người gọi giữ nguyên. Không
+    có lượt tổng đài viên thì trả đúng chuỗi đầu vào.
     """
     lines = unicodedata.normalize("NFC", text).split("\n")
     heads = [_TURN.match(line) for line in lines]

@@ -573,6 +573,9 @@ _NOT_CUU = re.compile(r"\bc(?:ưu|ừu|ửu|ữu|ựu)\b")
 _PREGNANT_PAIN = re.compile(r"(?<!khong )(?<!chua )(?<!het )\bdau bung\b")
 
 
+_NO_NGHE_TINH = re.compile(r"\bnỏ\b", re.IGNORECASE)  # tiếng "không" của Nghệ Tĩnh
+
+
 def _nfc_lower(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text)).lower()
 
@@ -694,6 +697,7 @@ def ages(t: str) -> list[int]:
 def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
+    text = _NO_NGHE_TINH.sub("không", unicodedata.normalize("NFC", text))
     t = normalize_for_match(text)
     orig = _nfc_lower(text)
     hazards, vulnerable = _scan(t, orig)

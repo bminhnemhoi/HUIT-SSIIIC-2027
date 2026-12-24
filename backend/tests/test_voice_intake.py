@@ -288,6 +288,94 @@ def test_good_news_in_a_question_needs_a_full_yes(answer, safe):
     assert rules.analyse(_call("Mọi người đã an toàn chưa?", answer)).says_already_safe is safe
 
 
+HURT, STUCK, WATER = "Có ai bị thương không?", "Có ai bị kẹt không?", "Nước tới cổ chưa?"
+
+
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [
+        # đáp có, ba miền
+        ("Có người bị thương không ạ?", "Ừa."),
+        ("Có bị kẹt trong nhà không?", "Dạ bị."),
+        ("Nước tới cổ chưa anh?", "Tới rồi."),
+        ("Có ai bị thương không cô ơi?", "Có á."),
+        ("Có ai bị thương không, chị nói rõ giúp em?", "Dạ có."),
+        ("Anh có thấy đường không, nước lên tới cổ chưa?", "Dạ rồi."),
+        (STUCK, "Hết cả nhà luôn."),
+        (STUCK, "Dạ cả nhà."),
+        (STUCK, "Có người kẹt ở đâu đó trong hẻm."),
+        # phủ định kép, đáp lại lời vừa đáp
+        (HURT, "Không phải không có đâu, có một người."),
+        (HURT, "Không... à có, một người."),
+        (STUCK, "Không, à mà có, bà ngoại còn trong nhà."),
+        (STUCK, "Không phải là không, có hai đứa nhỏ."),
+        # đáp không cho câu hỏi tin lành là báo nguy hiểm
+        ("Ông cụ có thở không?", "Dạ không."),
+        ("Ông cụ có thở được không?", "Dạ hổng."),
+        ("Ông cụ thở không?", "Nỏ."),
+        ("Ông cụ sao rồi anh?", "Ông nỏ còn thở."),
+        ("Bà có tỉnh không?", "Không."),
+        ("Nhà mình có ra ngoài được không?", "Dạ không."),
+        ("Anh có thoát ra được không?", "Không được."),
+        # câu hỏi nêu sẵn sự việc, người gọi nhận
+        ("Nước tới cổ rồi hả anh?", "Dạ."),
+        ("Nước tới cổ rồi hả anh?", "Dạ đúng rồi."),
+        ("Bị kẹt trong nhà phải không anh?", "Dạ."),
+        ("Anh đang mắc kẹt trên mái nhà à?", "Ừ."),
+        ("Ai bị thương vậy anh?", "Ông nội tui."),
+        ("Anh bị kẹt ở đâu?", "Dạ không biết chỗ này là đâu."),
+        ("Có mấy người bị kẹt?", "Ba, à nhầm, bốn người."),
+    ],
+)
+def test_a_clear_yes_to_a_danger_question_is_danger(question, answer):
+    assert rules.life_danger(_call(question, answer))
+
+
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [
+        (HURT, "Nỏ."),
+        (HURT, "Nỏ có ai bị thương mô."),
+        (HURT, "Có mô."),
+        (HURT, "Có đâu anh."),
+        (HURT, "Làm chi có."),
+        (HURT, "Chả có ai."),
+        ("Có ai bị thương không nè?", "Dạ hông."),
+        (WATER, "Chưa, mới tới mắt cá."),
+        (HURT, "Dạ không, mà có bà già ở chung."),
+        ("Bà có khó thở không?", "Dạ không."),
+        ("Ông có thở máy không?", "Dạ không."),
+        ("Anh ở tỉnh Đắk Lắk phải không?", "Dạ không."),
+        # câu hỏi nêu sẵn sự việc, người gọi phủ định, hỏi lại hay chưa đáp
+        ("Nước tới cổ rồi hả anh?", "Dạ không, mới tới đầu gối thôi."),
+        ("Nước tới cổ rồi hả anh?", "Mới tới đầu gối à."),
+        ("Nước tới cổ rồi hả anh?", ""),
+        ("Bao nhiêu người bị thương?", "Dạ không có ai."),
+        ("Bao nhiêu người bị thương?", "Alo, alo?"),
+        ("Bao nhiêu người bị thương?", "Tui không nghe rõ."),
+        ("Bị kẹt trong nhà phải không anh?", "Không phải, tui ở ngoài đường."),
+        ("Anh đang mắc kẹt trên mái nhà à?", "Không, tui đứng ở đường cái."),
+    ],
+)
+def test_a_question_alone_or_denied_is_never_danger(question, answer):
+    assert not rules.life_danger(_call(question, answer))
+
+
+@pytest.mark.parametrize(
+    "answer", ["Còn ông nội trong nhà.", "Chưa.", "Alo?", "Dạ rồi, mà ông nội còn trong nhà."]
+)
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Mọi người đã an toàn rồi hả anh?",
+        "Mọi người đã an toàn rồi phải không?",
+        "Mọi người đã an toàn chưa?",
+    ],
+)
+def test_good_news_the_operator_suggests_needs_a_full_yes(question, answer):
+    assert not rules.analyse(_call(question, answer)).says_already_safe
+
+
 def test_read_turns_keeps_everything_else():
     call = (
         "TĐV: Nhà mấy người? Có ai mắc kẹt không?\n[Tổng đài viên giữ máy]\nTĐV: Alo?\n"
