@@ -459,6 +459,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/search-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Search Area
+         * @description ``available=false`` kèm lý do khi không giúp được; lúc đó bàn trực dùng vòng tròn bất định như thường.
+         */
+        get: operations["incident_search_area_api_incidents__incident_id__search_area_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/households/review": {
         parameters: {
             query?: never;
@@ -3428,6 +3448,54 @@ export interface components {
          */
         Role: "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
         /**
+         * SearchAreaOut
+         * @description Vùng nên tìm trước của một sự vụ mới chỉ biết xã (F08 US8). ``geojson``: hai hình ``tim_truoc`` và ``tim_tiep``.
+         */
+        SearchAreaOut: {
+            /** Available */
+            available: boolean;
+            /** Why Not Vi */
+            why_not_vi?: string | null;
+            /** Clue */
+            clue?: ("xa_cu" | "xa_moi") | null;
+            /** Clue Vi */
+            clue_vi?: string | null;
+            /** Ask Vi */
+            ask_vi?: string | null;
+            /** Note Vi */
+            note_vi?: string | null;
+            /** First Km2 */
+            first_km2?: number | null;
+            /** Next Km2 */
+            next_km2?: number | null;
+            /** Places */
+            places?: components["schemas"]["SearchPlaceOut"][];
+            /** Geojson */
+            geojson?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * SearchPlaceOut
+         * @description Một cụm nhà nên tìm trước. ``share``: phần trọng số của cụm, để so các cụm với nhau, không phải xác suất đã kiểm.
+         */
+        SearchPlaceOut: {
+            /** Name Vi */
+            name_vi: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Plus Code */
+            plus_code: string;
+            /** Houses */
+            houses: number;
+            /** Area Km2 */
+            area_km2: number;
+            /** Share */
+            share: number;
+        };
+        /**
          * SenderKind
          * @enum {string}
          */
@@ -4746,6 +4814,40 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    incident_search_area_api_incidents__incident_id__search_area_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAreaOut"];
                 };
             };
             /** @description Validation Error */

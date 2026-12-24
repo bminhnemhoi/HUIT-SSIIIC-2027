@@ -274,6 +274,33 @@ thôn; `eval/geo/README.md`). Đội tìm một vòng 2 km thay vì cả xã.
 
 ---
 
+### User Story 8 — Chỉ biết xã thì chỉ ra nơi có nhà nên tìm trước [GĐ1] (Ưu tiên story: Trung bình)
+
+**Vai trò người dùng**: cán bộ trực ban xã; đội cứu hộ.
+
+Tin chỉ nêu tên xã thì bản đồ có một vòng rộng bằng cả xã, trong đó phần lớn là ruộng và rừng. Hệ thống chỉ ra các ô có nhà nên
+tìm trước, để đội có chỗ bắt đầu trong khi người trực gọi lại hỏi thêm.
+
+**Vì sao ưu tiên này**: trên địa chỉ thật ở các tỉnh giữ riêng, tin chỉ nêu xã mới thì tìm theo thứ tự này gặp nhà sau 6,6 km²,
+tìm từ tâm xã ra ngoài sau 20,4 km² (trung vị, 218 xã; `eval/geo/README.md`). Gọi lại hỏi vị trí vẫn là việc đầu tiên.
+
+**Kiểm thử độc lập**: gọi `GET /api/incidents/{incident_id}/search-area` với một tin tổng hợp, không cần mạng.
+
+**Kịch bản chấp nhận**:
+
+1. **AC-F08-31** (thêm 24/12/2026) — **Given** tin chỉ nêu tên xã, cũ hay mới, và xã có bán kính trên 3 km, **When** hỏi vùng nên
+   tìm trước, **Then** trả phần tìm trước và phần tìm tiếp gồm các ô 200 m có nhà, tối đa năm nơi kèm số nhà và Plus Code, câu
+   nên hỏi thêm, và câu nói rõ đây là gợi ý chưa xác minh kèm tỉ lệ nhà nằm ngoài vùng đã đo được. Xã cũ đã chia cho hai xã mới
+   thì tính cả hai phần.
+2. **AC-F08-32** (thêm 24/12/2026) — **Given** tin đã có tọa độ, đã có điểm của thôn, chưa biết xã, hoặc xã nhỏ, **When** hỏi vùng
+   nên tìm trước, **Then** không trả vùng nào và nói lý do bằng một câu.
+3. **AC-F08-33** (thêm 24/12/2026) — **Given** một sự vụ bất kỳ, **When** hỏi vùng nên tìm trước, **Then** vị trí, mức ưu tiên và
+   nhật ký của sự vụ không đổi.
+4. **AC-F08-34** (thêm 24/12/2026) — **Given** sự vụ có vùng nên tìm trước, **When** bàn trực mở sự vụ, **Then** bản đồ vẽ hai phần
+   khác nhau rõ, kèm nguyên văn câu báo giới hạn và nguồn số nhà.
+
+---
+
 ### Trường hợp biên (Edge Cases)
 
 - **Tin không dấu, teencode, tên huyện hay tỉnh trước 1/7/2025**: là trường hợp chính, không phải ngoại lệ
@@ -352,6 +379,9 @@ thôn; `eval/geo/README.md`). Đội tìm một vòng 2 km thay vì cả xã.
   người trực nói rõ các nơi có thể và điều cần hỏi; hệ thống KHÔNG ĐƯỢC im lặng chọn một nơi (AC-F08-26, AC-F08-27).
 - **FR-021**: Ở GĐ1, khi tin không có tọa độ và danh bạ có đúng một thôn CÓ TÊN trùng tên trong tin, trong các xã đã nêu,
   tọa độ PHẢI là điểm của thôn với bán kính 2.000 m; tên thôn chỉ có số KHÔNG ĐƯỢC dùng để đặt điểm (AC-F08-28 tới AC-F08-30).
+- **FR-022**: Ở GĐ1, khi tin mới chỉ biết xã, hệ thống PHẢI chỉ ra được các ô có nhà nên tìm trước theo thứ tự tất định, chạy không
+  cần mạng; vùng này KHÔNG ĐƯỢC đổi vị trí, mức ưu tiên hay đề xuất điều đội, và PHẢI kèm giới hạn đã đo (AC-F08-31 tới
+  AC-F08-34).
 - **FR-019**: Một ứng viên xã không đủ bằng chứng KHÔNG ĐƯỢC ghi vào `Location`: vị trí "không rõ" không mang mã xã,
   tên xã, tên tỉnh hay tên cũ, và tọa độ trong tin không được gắn kèm một xã đoán (AC-F08-06, AC-F08-12).
 
@@ -549,6 +579,10 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-28 | Đạt | `backend/tests/test_geo_hamlets.py::test_named_hamlet_moves_the_point_and_narrows_the_circle`, `::test_a_pin_still_beats_the_hamlet` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-29 | Đạt | `backend/tests/test_geo_hamlets.py::test_numbered_hamlet_keeps_the_commune_centre`, `::test_two_places_with_the_name_keep_the_commune_centre`, `::test_a_name_the_map_does_not_have_says_nothing` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-30 | Đạt | `backend/tests/test_geo_hamlets.py::test_hamlet_tells_which_half_of_a_split_commune` (24/12, Claude, Minh chưa rà) | — |
+| AC-F08-31 | Đạt | `backend/tests/test_search_area.py::test_api_returns_places_and_shapes`, `::test_first_part_is_a_small_piece_of_the_commune`, `::test_split_commune_searches_both_halves` (24/12, Claude, Minh chưa rà) | — |
+| AC-F08-32 | Đạt | `backend/tests/test_search_area.py::test_api_says_why_there_is_no_area`, `::test_small_commune_keeps_the_circle` (24/12, Claude, Minh chưa rà) | — |
+| AC-F08-33 | Đạt | `backend/tests/test_search_area.py::test_asking_changes_nothing` (24/12, Claude, Minh chưa rà) | — |
+| AC-F08-34 | Chưa | Máy chủ đã trả đủ dữ liệu để vẽ | T048 (Vai D) |
 
 Ghi chú đối chiếu:
 

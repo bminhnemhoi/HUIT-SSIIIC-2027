@@ -145,7 +145,25 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - [x] T040 [US7] [GĐ1] [Vai B] [~3h] Tra thôn trong các xã đã nêu và đặt điểm, bán kính, xã của phần chứa thôn — backend/src/cuunan/geo/hamlets.py, backend/src/cuunan/geo/locate.py — DoD: AC-F08-28 tới AC-F08-30 xanh; S1, S3 không đổi chỉ số nào — Cập nhật 24/12 (Claude, Minh chưa rà): S1, S3 phát lại không đổi chỉ số — bằng chứng: backend/tests/test_geo_hamlets.py
 - [x] T041 [US7] [GĐ1] [Vai C] [~2h] Đo khoảng cách từ nhà thật tới điểm thôn và tới tâm xã, chọn quy tắc trên tỉnh phát triển rồi mở tỉnh giữ riêng một lần — eval/geo/hamlet_points.py, eval/geo/README.md — DoD: bảng có cỡ mẫu, khoảng tin cậy, ngày mở — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: eval/geo/README.md
 
-## Phase 10: Hoàn thiện và việc xuyên suốt (Polish)
+## Phase 10: User Story 8 — Chỉ biết xã thì chỉ ra nơi có nhà nên tìm trước [GĐ1] (Ưu tiên story: Trung bình)
+
+**Mục tiêu**: tin chỉ nêu xã thì đội có chỗ bắt đầu, thay cho một vòng rộng bằng cả xã.
+
+**Kiểm thử độc lập**: gọi `GET /api/incidents/{incident_id}/search-area` với một tin tổng hợp, không cần mạng.
+
+### Kiểm thử (viết trước)
+
+- [x] T043 [P] [US8] [GĐ1] [Vai E] [~2h] Viết kiểm thử công thức, xã cũ bị chia, xã nhỏ, tệp hỏng và đầu nối — backend/tests/test_search_area.py — DoD: mỗi quy tắc bị làm hỏng thì có kiểm thử đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): viết sau mã, nên kiểm bằng cách cố ý làm hỏng tám chỗ (khoảng cách, phần chia, xã nhỏ, điểm thôn, xã bị chia, tọa độ, câu báo, ghi dữ liệu) thì kiểm thử đều đỏ — bằng chứng: backend/tests/test_search_area.py
+
+### Cài đặt
+
+- [x] T044 [P] [US8] [GĐ1] [Vai B] [~2h] Đếm công trình trên ảnh vệ tinh theo ô 200 m và xã — data/tools/build_house_counts.py, data/reference/nha-theo-o.csv — DoD: đủ 102 xã; mọi ô nằm trong xã của nó; trưởng nhóm duyệt giấy phép CDLA-Permissive-2.0 — Cập nhật 24/12 (Claude): tệp và công cụ đã xong; trưởng nhóm duyệt giấy phép ngày 24/12/2026, ghi ở ADR-0007 — bằng chứng: backend/tests/test_search_area.py
+- [x] T045 [US8] [GĐ1] [Vai B] [~3h] Tính trọng số từng ô, chia phần tìm trước và phần tìm tiếp, gom cụm và đặt tên nơi — backend/src/cuunan/geo/search_area.py — DoD: AC-F08-31, AC-F08-32 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_search_area.py
+- [x] T046 [US8] [GĐ1] [Vai B] [~1h] Đầu nối chỉ đọc cho bàn trực và đội — backend/src/cuunan/api/routes_search_area.py — DoD: AC-F08-33 xanh; quyền `incident.read` — Cập nhật 24/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_search_area.py
+- [x] T047 [US8] [GĐ1] [Vai C] [~3h] Đo số km² phải tìm tới khi gặp nhà thật, chọn thang trên tỉnh phát triển rồi mở tỉnh giữ riêng một lần — eval/geo/search_order.py, eval/geo/README.md — DoD: bảng có cỡ mẫu, ngày mở, cả chỗ không hơn vòng tròn — Cập nhật 24/12 (Claude, Minh chưa rà): xong; mở tỉnh giữ riêng rồi mới bỏ phần tên thôn — bằng chứng: eval/geo/README.md
+- [ ] T048 [US8] [GĐ1] [Vai D] [~2h] Bản đồ sự vụ vẽ `tim_truoc` và `tim_tiep`, danh sách nơi nên tìm, nguyên văn `note_vi` và nguồn số nhà — web/src/components/map/, web/src/components/console/ — DoD: AC-F08-34; tắt được lớp này; `pnpm lint && pnpm typecheck` sạch
+
+## Phase 11: Hoàn thiện và việc xuyên suốt (Polish)
 
 - [x] T030 [GĐ0] [Vai A] [~0.5h] Ghi lần dùng trợ lý AI cho spec, plan, tasks và mã GĐ0 của F08; xác nhận không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F08 ghi phạm vi trợ lý AI tham gia và người rà — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F08 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T031 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1 tới 5 ở chế độ OFFLINE trên laptop demo trước khi đóng băng mã — specs/008-admin-unit-location/quickstart.md — DoD: mọi lệnh cho kết quả đúng kỳ vọng ghi trong quickstart.md; lệch thì mở việc sửa hoặc sửa kỳ vọng kèm lý do
@@ -234,6 +252,12 @@ specs/001-domain-state-machine), chặn kiểm thử T006 nhưng không chặn c
 - T040 · Vai B · ~3h · đặt điểm theo tên thôn
 - T041 · Vai C · ~2h · đo điểm thôn so với tâm xã
 - T042 · Vai E · ~2h · kiểm thử tra tên thôn
+- T043 · Vai E · ~2h · kiểm thử vùng nên tìm trước
+- T044 · Vai B · ~2h · đếm nhà theo ô 200 m
+- T045 · Vai B · ~3h · tính vùng nên tìm trước
+- T046 · Vai B · ~1h · đầu nối vùng nên tìm trước
+- T047 · Vai C · ~3h · đo thứ tự tìm trên địa chỉ thật
+- T048 · Vai D · ~2h · bản đồ vẽ vùng nên tìm trước
 
 **01/01 tới 07/01: số đo cho Chung kết**
 
@@ -287,6 +311,10 @@ Mốc kiểm lúc 12:00 11/12:
 | AC-F08-28 | `backend/tests/test_geo_hamlets.py::test_named_hamlet_moves_the_point_and_narrows_the_circle`; `backend/tests/test_geo_hamlets.py::test_a_pin_still_beats_the_hamlet` | T039, T040 |
 | AC-F08-29 | `backend/tests/test_geo_hamlets.py::test_numbered_hamlet_keeps_the_commune_centre`; `backend/tests/test_geo_hamlets.py::test_two_places_with_the_name_keep_the_commune_centre` | T040, T041 |
 | AC-F08-30 | `backend/tests/test_geo_hamlets.py::test_hamlet_tells_which_half_of_a_split_commune` | T040 |
+| AC-F08-31 | `backend/tests/test_search_area.py::test_api_returns_places_and_shapes`; `backend/tests/test_search_area.py::test_first_part_is_a_small_piece_of_the_commune`; `backend/tests/test_search_area.py::test_split_commune_searches_both_halves` | T045, T046 |
+| AC-F08-32 | `backend/tests/test_search_area.py::test_api_says_why_there_is_no_area`; `backend/tests/test_search_area.py::test_small_commune_keeps_the_circle` | T045, T046 |
+| AC-F08-33 | `backend/tests/test_search_area.py::test_asking_changes_nothing` | T046 |
+| AC-F08-34 | `web/e2e/vung-tim.spec.ts` (viết cùng T048) | T048 |
 
 ## Ghi chú (Notes)
 

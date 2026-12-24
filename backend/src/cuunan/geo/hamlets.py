@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import math
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -75,6 +76,17 @@ class HamletMap:
                 ):
                     found.append(h)
         return found
+
+    def nearest(self, lat: float, lon: float, within_m: float) -> Hamlet | None:
+        """Thôn có tên gần điểm nhất, để gọi tên một chỗ trên bản đồ."""
+        around = [
+            (haversine_m(lat, lon, h.lat, h.lon), h.name, h)
+            for names in self._by_commune.values()
+            for places in names.values()
+            for h in places
+        ]
+        off, _, hamlet = min(around, key=lambda a: a[:2], default=(math.inf, "", None))
+        return hamlet if off <= within_m else None
 
 
 def _longest_name(words: Sequence[str], known: list[dict[str, list[Hamlet]]]) -> list[Hamlet]:
