@@ -14,32 +14,10 @@ from PIL import Image
 from pmtiles.reader import MmapSource, all_tiles
 from rasterio.features import rasterize
 from rasterio.transform import Affine
-from scipy.ndimage import label, maximum_filter
-from vach import PX, Base, Z, disc, house_spots, reader, smooth_source
+from scipy.ndimage import maximum_filter
+from vach import PX, Base, Z, crowns, house_spots, reader, smooth_source
 
 STEP = 1 / 8  # bước ghi độ cao của tệp (m)
-
-
-def slope(z, real):
-    gy, gx = np.gradient(z, real)
-    return np.degrees(np.arctan(np.hypot(gx, gy)))
-
-
-def crowns(z, src, inside, real):
-    """Từng ngọn cao trên 60 m: diện tích 20% cao nhất, phần dưới 10 độ trong đó, độ dốc lưng chừng (bách phân vị 75). Trả về theo số đo và theo tệp."""
-    q, out = round(250 / real), []
-    near, sl = disc(q), (slope(src, real), slope(z, real))
-    for i, j in np.argwhere((src == maximum_filter(src, 2 * round(200 / real) + 1)) & (inside > 0)):
-        if min(i, j) < q or max(i, j) >= 256 - q or src[i, j] - src[i - q : i + q + 1, j - q : j + q + 1][near].min() < 60:
-            continue
-        w, row = np.s_[i - q : i + q + 1, j - q : j + q + 1], []
-        for h, d in zip((src, z), sl, strict=True):
-            low, top = h[w][near].min(), h[i, j]
-            k = label((h[w] >= top - 0.2 * (top - low)) & near)[0]
-            crown, flank = k == k[q, q], near & (h[w] > low + 0.3 * (top - low)) & (h[w] < low + 0.7 * (top - low))
-            row += [crown.sum(), (d[w][crown] < 10).sum(), np.percentile(d[w][flank], 75) if flank.any() else 0]
-        out.append(row)
-    return np.array(out, "f8").reshape(-1, 6)
 
 
 def main(part, parts):
@@ -66,7 +44,10 @@ def main(part, parts):
             peak = (src == maximum_filter(src, 47)) & (inside > 0) & (src - src.min() > 60)
             peak[[0, -1]] = peak[:, [0, -1]] = False
             tops.append((v - src)[peak])
-            hills.append(crowns(v, src, inside, PX * np.cos(np.radians(lonlat(west, north)[1]))))
+            real = PX * np.cos(np.radians(lonlat(west, north)[1]))
+            # Cột cuối: tỉ lệ phẳng của chính ngọn đó trong terrain.pmtiles, vì ở mép vùng tệp phải trùng với nó.
+            h, flat = crowns(v, src, inside, real)[0], crowns(plain, src, inside, real)[0]
+            hills.append(np.c_[h, flat[:, 4] / flat[:, 3]])
             if (x >> 3, y >> 3) != block:
                 block = (x >> 3, y >> 3)
                 spots = house_spots(homes, *block).astype(int)
@@ -80,9 +61,9 @@ def main(part, parts):
     print(f"{len(houses)} nhà trong vùng: lệch 50% {np.median(houses):.2f} m, 99% {np.percentile(houses, 99):.2f} m, lớn nhất {houses.max():.2f} m")
     h = np.concatenate(hills)
     was, now = h[:, 1].sum() / h[:, 0].sum(), h[:, 4].sum() / h[:, 3].sum()
-    flatter = (h[:, 4] / h[:, 3] > h[:, 1] / h[:, 0] + 0.02).mean()
+    flatter = (h[:, 4] / h[:, 3] > np.maximum(h[:, 1] / h[:, 0], h[:, 6]) + 0.02).mean()
     print(f"{len(h)} ngọn: phẳng dưới 10 độ trong 20% cao nhất {was:.1%} -> {now:.1%}, {flatter:.1%} số ngọn phẳng thêm quá 2 điểm; lưng chừng dốc trung vị {np.median(h[:, 2]):.0f} -> {np.median(h[:, 5]):.0f} độ")
-    if now > was or flatter > 0.05 or far > STEP or abs(np.median(tops)) > 1 or np.percentile(houses, 99) > 1:
+    if now > was or flatter > 0.01 or far > STEP or abs(np.median(tops)) > 1 or np.percentile(houses, 99) > 1:
         sys.exit("CHƯA ĐẠT")
 
 

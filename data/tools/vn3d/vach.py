@@ -30,6 +30,7 @@ from rasterio.transform import Affine
 from scipy.ndimage import (
     distance_transform_edt,
     gaussian_filter,
+    label,
     map_coordinates,
     maximum_filter,
     minimum_filter,
@@ -38,7 +39,7 @@ from terrain import grid, half
 
 Z, BASE, BLOCK = 14, 12, 11
 PX = 2 * HALF / 2**Z / 256  # mét Mercator một điểm
-PAD = 64
+PAD = 128
 # Mỗi lượt: bán kính (m thật); chênh cao quanh điểm, dưới mức đầu không đổi, trên mức sau đổi hết.
 PASSES = ((120, (35, 90)), (70, (30, 70)), (45, (30, 60)))
 FEATHER = 350  # m, mép vùng tan dần vào trong
@@ -84,6 +85,42 @@ def steepen(z, real):
         rise = np.maximum(hi - lo, 0.01)
         z = z + (lo + rise * np.interp((z - lo) / rise, *CURVE) - z) * ramp(rise, *relief)
     return z
+
+
+def slope(z, real):
+    gy, gx = np.gradient(z, real)
+    return np.degrees(np.arctan(np.hypot(gx, gy)))
+
+
+def crowns(z, src, inside, real):
+    """Từng ngọn cao trên 60 m: diện tích 20% cao nhất, phần dưới 10 độ trong đó, độ dốc lưng chừng (bách phân vị 75). Trả về theo số đo và theo tệp."""
+    q, out, at = round(250 / real), [], []
+    near, sl = disc(q), (slope(src, real), slope(z, real))
+    for i, j in np.argwhere((src == maximum_filter(src, 2 * round(200 / real) + 1)) & (inside > 0)):
+        if min(i, j) < q or i >= z.shape[0] - q or j >= z.shape[1] - q or src[i, j] - src[i - q : i + q + 1, j - q : j + q + 1][near].min() < 60:
+            continue
+        w, row = np.s_[i - q : i + q + 1, j - q : j + q + 1], []
+        for h, d in zip((src, z), sl, strict=True):
+            low, top = h[w][near].min(), h[i, j]
+            k = label((h[w] >= top - 0.2 * (top - low)) & near)[0]
+            crown, flank = k == k[q, q], near & (h[w] > low + 0.3 * (top - low)) & (h[w] < low + 0.7 * (top - low))
+            row += [crown.sum(), (d[w][crown] < 10).sum(), np.percentile(d[w][flank], 75) if flank.any() else 0]
+        out.append(row)
+        at.append((i, j))
+    return np.array(out, "f8").reshape(-1, 6), np.array(at, int).reshape(-1, 2)
+
+
+def spare_flat(v, plain, src, inside, real):
+    """Ngọn nào sau khi pha quanh đường, nhà mà phần trên phẳng hơn số đo thì trả cả ngọn về `plain`, tan dần ra xung quanh."""
+    for _ in range(4):
+        h, at = crowns(v, src, inside, real)
+        worse = at[h[:, 4] / h[:, 3] > h[:, 1] / h[:, 0] + 0.015]
+        if not len(worse):
+            break
+        spot = np.ones(v.shape, "u1")
+        spot[tuple(worse.T)] = 0
+        v = plain + (v - plain) * ramp(distance_transform_edt(spot) * real, 260, 460)
+    return v
 
 
 def encode(v):
@@ -187,7 +224,8 @@ def bake(block):
     clear = ramp(distance_transform_edt(spots == 0) * real, *CLEAR) if spots.any() else 1.0
     sharp = src + (steepen(src, real) - src) * clear
     # Biển và hồ phẳng ở nguồn: giữ phẳng.
-    v = plain + (sharp - plain) * zone_w * (src > 0.05)
+    soft = zone_w * (src > 0.05)
+    v = spare_flat(plain + (sharp - plain) * soft, plain + (src - plain) * soft, src, inside, real)
     cut = slice(PAD, -PAD)
     moved = np.abs(v - plain)[cut, cut][inside[cut, cut] > 0][::97]
     v, touched = v[cut, cut], inside[cut, cut]
