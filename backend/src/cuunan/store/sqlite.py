@@ -162,7 +162,8 @@ class _Part:
 
     def diff(self) -> tuple[dict[Any, tuple[Any, str]], list[Any]]:
         """Các dòng phải ghi và các khóa phải xóa so với lần ghi cuối."""
-        live, saved = self.live(), self._saved
+        # Bản sao: vài bảng (dấu vân tay ảnh) được ghi thêm ngoài khóa kho, đổi cỡ giữa vòng lặp là hỏng cả lần ghi
+        live, saved = dict(self.live()), self._saved
         upserts: dict[Any, tuple[Any, str]] = {}
         for key, value in live.items():
             old = saved.get(key)

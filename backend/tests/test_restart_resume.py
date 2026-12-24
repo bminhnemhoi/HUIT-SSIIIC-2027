@@ -684,6 +684,26 @@ def test_a_ledger_entry_written_while_the_store_is_saved_does_not_lock_the_desk_
     assert restore_entry(center)["undone_from_seq"] == late[0].seq
 
 
+def test_a_save_survives_an_image_being_stored_by_another_thread(start, monkeypatch):
+    """Ảnh được lưu ngoài khóa kho và ghi vào bảng dấu vân tay đúng lúc kho đang chép bảng đó: lần ghi không được hỏng."""
+    center = start()
+    center.images._prints["img-a"] = (1, 2)
+    part = center.store._parts["image_prints"]  # type: ignore[attr-defined]
+    doc, seen = part._doc, []
+
+    def another_thread_adds_one(value: object) -> str:
+        if not seen:
+            seen.append(value)
+            center.images._prints["img-b"] = (3, 4)
+        return doc(value)
+
+    monkeypatch.setattr(part, "_doc", another_thread_adds_one)
+    with center.store.lock:
+        pass  # nhả khóa là ghi kho
+    assert seen
+    assert center.store.write_ok
+
+
 def test_household_links_survive_restart(start):
     """F38: liên kết hộ–sự vụ và trạng thái trước lần gắn còn nguyên sau khi tắt ngang; gỡ gắn vẫn khôi phục đúng."""
     from cuunan.domain.households import HouseholdState
