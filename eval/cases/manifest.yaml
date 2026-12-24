@@ -57,6 +57,11 @@
   owner: F11
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/priority_levels.py"
+- file: chiu-loi-go.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/robustness.py --cases"
 # Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
 - file: ../e2e/01-ket-mai.yaml
   role: phat-trien
