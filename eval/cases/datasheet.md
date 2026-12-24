@@ -192,3 +192,17 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Vai trò:** tập phát triển (`phat-trien`). Số đo trên tệp này là số phát triển.
 - **Giấy phép:** cùng giấy phép với repo.
 - **Giới hạn:** người viết cặp cũng là người sửa luật. Các cặp "hai hộ" cố ý viết gần giống nhau, khó hơn tin thật, nên tỉ lệ gộp nhầm ở đây không phải tỉ lệ ngoài đời. Vài cặp không có gì để phân biệt (hai nhà cùng thôn tả cùng cảnh ngập), người đọc cũng không chắc được.
+
+---
+
+## `cap-ho-kiem.yaml`: 44 cặp tin viết sau khi chốt luật (F09)
+
+- **Mục đích:** xem luật chống gộp nhầm có chỉ đúng với các cặp của `cap-ho.yaml` không.
+- **Nguồn và mẫu hình:** 24 cặp hai hộ, 20 cặp một hộ, cùng khuôn với `cap-ho.yaml`, ở các xã và thôn khác, chuyện kể khác.
+- **Cách sinh:** Claude Code (Opus 5.6) viết ngày 24/12/2026 sau khi chốt luật, commit trước khi chạy. Chạy một lần, không chỉnh luật theo kết quả.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn. Tên người, số nhà là đặt ra; tên thôn, đường ghép tự do.
+- **Dữ liệu cá nhân:** không có số điện thoại, không có họ tên đầy đủ.
+- **Rà nhãn:** nhãn đề xuất do AI, chưa rà.
+- **Vai trò:** `phat-trien` trong bảng khai. Không phải tập giữ riêng: người viết cặp cũng là người sửa luật, nên biết luật tìm gì.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** nhỏ, một người viết. Không thay cho phép đo trên tập giữ riêng.
