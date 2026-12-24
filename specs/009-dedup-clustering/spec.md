@@ -312,7 +312,8 @@ sai cấu trúc, hoặc không trả lời.
 - Số người lệch nhiều (2 người và 9 người): bị trừ điểm.
 - Tin từ một số khác đến sau cửa sổ gộp (24 giờ) nhưng trong cửa sổ cờ (7 ngày): không bao giờ tự gộp, chỉ gắn cờ kèm
   khoảng cách thời gian, để người trực nhận ra bài cũ đăng lại. Sau cửa sổ cờ: không so với sự vụ cũ.
-- Khởi động lại tiến trình ở GĐ0: hồ sơ so khớp và cờ trong bộ nhớ bị mất; GĐ1 dựng lại từ kho lưu bền.
+- Khởi động lại tiến trình: khi dùng kho trong bộ nhớ, hồ sơ so khớp và cờ bị mất; khi dùng kho lưu bền, cờ được giữ và
+  hồ sơ so khớp được dựng lại từ các tin.
 - GĐ1, mất mạng giữa lúc phân xử cặp biên hoặc mô hình trả sai cấu trúc: giữ cờ, không gộp, không chặn tin.
 
 ## Yêu cầu (Requirements) *(bắt buộc)*

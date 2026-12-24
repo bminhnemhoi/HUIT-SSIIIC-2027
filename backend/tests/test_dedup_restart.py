@@ -43,7 +43,10 @@ def _split_then_flagged(center: CommandCenter, operator) -> dict[str, str]:
     f1 = center.ingest(FLAG_A, Channel.ZALO, phone="0900000413")
     f2 = center.ingest(FLAG_B, Channel.ZALO, phone="0900000413")
     assert not f2.merged
-    m1 = center.ingest(MSG_OTHER_P1, Channel.ZALO, phone="0900000414")
+    # ô địa chỉ của biểu mẫu cũng là một phần của hồ sơ so khớp
+    m1 = center.ingest(
+        MSG_OTHER_P1, Channel.ZALO, phone="0900000414", address="nhà bà Bảy, thôn Phú Thứ, gần chợ"
+    )
     m2 = center.ingest(OTHER_HOUSE, Channel.ZALO, phone="0900000415")
     assert not m2.merged
     center.merge_incidents(m1.incident_id, m2.incident_id, "Tổng hợp: đã gọi lại, cùng nhà", operator)
