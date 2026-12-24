@@ -52,8 +52,10 @@ uv run cuunan-replay --json               # phát lại S1, in chỉ số (chỉ
 ```
 
 - Trước T040: hai tệp giữ chỗ `synthetic://S1/media/…` bị bỏ qua; chỉ số không đổi so với trước F21.
-- Sau T040: kịch bản phát lại có ảnh của T038 in thêm `image_flags` và `life_cases_downgraded_or_rejected_by_image`.
-  Giá trị phải bằng 0. Đây là tập phát triển, số này để kiểm hồi quy, không trình bày như kết quả.
+- Kịch bản có ảnh (T040, 24/12/2026): `uv run cuunan-replay --scenario S5-anh-kem-tin-2025-11 --provider none --json` in
+  thêm `image_flags` và `life_cases_downgraded_or_rejected_by_image`. `count` phải bằng 0. Con số này so hai lượt phát, một có
+  ảnh và một bỏ hết ảnh. S5 là tập phát triển, ảnh là hình vẽ: số này để kiểm hồi quy, không trình bày như kết quả.
+- Không có mô hình đọc ảnh (`CUUNAN_VISION_PROVIDER=none`, mặc định) thì mỗi ảnh đọc được mang thêm cờ `chua_mo_ta_duoc`.
 
 ## 4. Đo mô hình đọc ảnh và đánh giá (cần Ollama cục bộ)
 

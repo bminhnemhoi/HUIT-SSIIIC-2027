@@ -410,9 +410,10 @@ class ReplayRunner:
     def _send(self, scenario: Scenario, m) -> None:  # type: ignore[no-untyped-def]
         self._sim_now = scenario.at(m)
         self.status.scenario_time = self._sim_now.isoformat()
+        extra = {"images": m.images} if m.images else {}  # F21 T040: tin không có tệp ảnh thì gọi y như trước
         try:
             res = self.center.ingest(
-                m.text, m.channel, self._sim_now, sender_kind=m.sender_kind, source_ref=m.msg_id
+                m.text, m.channel, self._sim_now, sender_kind=m.sender_kind, source_ref=m.msg_id, **extra
             )
             self.center.tick()
         except Exception as exc:  # một tin lỗi không được làm dừng cả buổi diễn tập

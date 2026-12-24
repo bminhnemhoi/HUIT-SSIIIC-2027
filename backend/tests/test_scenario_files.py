@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import defaultdict
@@ -30,6 +31,7 @@ S1_DIR = SCENARIOS / "S1-dong-dak-lak-2025-11"
 S3_DIR = SCENARIOS / "S3-lu-mien-trung-2025-10"
 S2_DIR = SCENARIOS / "S2-yagi-bac-bo-2024-09"  # giữ riêng: chỉ đếm và băm
 S4_DIR = SCENARIOS / "S4-ngap-ha-noi-2025-09"  # giữ riêng: chỉ đếm và băm
+S5_DIR = SCENARIOS / "S5-anh-kem-tin-2025-11"  # phát triển, có ảnh (F21 T040)
 
 
 def _run_checker(folder: Path) -> subprocess.CompletedProcess[str]:
@@ -237,7 +239,7 @@ SIZES = {S1_DIR: 77, S2_DIR: 109, S3_DIR: 120, S4_DIR: 108}
 
 def test_s1_to_s4_sizes_and_checker():
     found = sorted(p.name for p in SCENARIOS.iterdir() if p.is_dir())
-    assert found == sorted(folder.name for folder in SIZES)
+    assert found == sorted(folder.name for folder in (*SIZES, S5_DIR))
     counted = {f.name: (_count(f, "messages.jsonl"), _count(f, "labels.jsonl")) for f in SIZES}
     assert counted == {f.name: (n, n) for f, n in SIZES.items()}
     assert 300 <= sum(SIZES.values()) <= 1000  # khoảng dự kiến của AC-F04-19 (tổng 414)
@@ -306,3 +308,59 @@ def test_s1_register_is_what_the_generator_writes(tmp_path, monkeypatch, capsys)
     gen.main()
     for name in ("households.json", "building_cells.json"):
         assert (out / name).read_text(encoding="utf-8") == (S1_DIR / name).read_text(encoding="utf-8"), name
+
+
+# --- S5 (F21 T040): tập phát triển có ảnh, không thuộc bốn kịch bản của AC-F04-19 --------------------------------------
+def test_s5_is_a_development_set_and_says_so():
+    meta = _meta(S5_DIR)
+    assert (meta["dataset_role"], meta["label_review_status"]) == ("phat_trien", "CHUA_RA_SOAT")
+    sheet = (S5_DIR / "datasheet.md").read_text(encoding="utf-8")
+    assert "Tập PHÁT TRIỂN" in sheet
+    assert "không bao giờ" in sheet
+    register = frozen_files(REPO / "eval" / "FROZEN.md")
+    assert [name for name in register if S5_DIR.name in name] == []
+    out = _run_checker(S5_DIR)
+    assert (out.returncode, "ĐẠT (0 lỗi, phân bố đạt)" in out.stdout) == (0, True), out.stdout[-2000:]
+
+
+def test_s5_text_files_are_what_the_builder_writes(tmp_path, monkeypatch):
+    path = REPO / "data" / "tools" / "build_s5.py"
+    spec = importlib.util.spec_from_file_location("build_s5", path)
+    assert spec is not None
+    assert spec.loader is not None
+    monkeypatch.syspath_prepend(str(path.parent))
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    folder = tmp_path / S5_DIR.name
+    shutil.copytree(S5_DIR, folder)
+    monkeypatch.setattr(builder, "OUT", folder)
+    builder.build(draw=False)
+    for name in ("messages.jsonl", "labels.jsonl", "image_labels.jsonl", "scenario.json", "datasheet.md"):
+        assert (folder / name).read_text("utf-8") == (S5_DIR / name).read_text("utf-8"), name
+
+
+SHA_X = hashlib.sha256(b"x").hexdigest()
+
+
+@pytest.mark.parametrize(
+    ("item", "problem"),
+    [
+        ({"kind": "image", "uri": "synthetic://S1/media/a.jpg"}, None),
+        ({"kind": "image", "uri": "images/a.png", "sha256": SHA_X}, None),
+        ({"kind": "image", "uri": "images/a.png", "sha256": "0" * 64}, "sha256"),
+        ({"kind": "image", "uri": "images/b.png", "sha256": SHA_X}, "không thấy ảnh"),
+        ({"kind": "image", "uri": "../ngoai.png", "sha256": SHA_X}, "trong thư mục kịch bản"),
+        ({"kind": "video", "uri": "images/a.png", "sha256": SHA_X}, "synthetic://"),
+        ({"kind": "image", "uri": ""}, "synthetic://"),
+    ],
+    ids=["giu_cho", "tep_that", "sai_bam", "thieu_tep", "ngoai_thu_muc", "video", "rong"],
+)
+def test_checker_accepts_only_pictures_with_the_declared_hash(tmp_path, item, problem):
+    folder = tmp_path / "S9"
+    (folder / "images").mkdir(parents=True)
+    (folder / "images" / "a.png").write_bytes(b"x")
+    (tmp_path / "ngoai.png").write_bytes(b"x")
+    errors: list[str] = []
+    _checker_module().check_media("S9-0001", item, folder, errors)
+    assert len(errors) == (0 if problem is None else 1)
+    assert problem is None or problem in errors[0]

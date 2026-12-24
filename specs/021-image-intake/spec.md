@@ -491,7 +491,7 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 | AC-F21-15 | Đạt | `backend/tests/test_api.py::test_flag_review_requires_role_and_logs_once` (cập nhật 24/12) | — |
 | AC-F21-16 | Một phần | Máy chủ đã đủ: `backend/tests/test_image_media.py::test_gps_metadata_moved_to_vault_as_suggestion`, `backend/tests/test_image_intake.py::test_place_written_in_the_image_is_only_a_hint` (cập nhật 24/12: bàn trực chưa hiện dòng gợi ý) | T033 |
 | AC-F21-17 | Chưa | — | T036, T038, T039 |
-| AC-F21-18 | Chưa | — | T037, T040 |
+| AC-F21-18 | Đạt | `backend/tests/test_replay.py::test_image_flags_never_downgrade_life_cases` (0 ca bị hạ hay bị loại vì ảnh trên kịch bản phát triển S5, mô tả ảnh viết sẵn; cập nhật 24/12) | — |
 
 Ghi chú đối chiếu:
 

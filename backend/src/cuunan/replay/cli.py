@@ -27,6 +27,7 @@ from cuunan.obs.usage import counting
 from cuunan.policy.engine import POLICY_VERSION
 from cuunan.replay.evaluate import evaluate, message_rows
 from cuunan.replay.frozen import FrozenMismatchError, require_frozen
+from cuunan.replay.image_report import image_block, temporary_media
 from cuunan.replay.runner import LATE_S, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_for
 from cuunan.service.center import CommandCenter
@@ -126,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             **(EPHEMERAL_STATE if s.store_backend == "sqlite" else {}),
         }
     )
+    settings = temporary_media(settings, scenario)
     center = CommandCenter(settings)
     runner = ReplayRunner(center)
     started, t0 = datetime.now(UTC), time.perf_counter()
@@ -142,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     duration_s = time.perf_counter() - t0
     report = evaluate(center, scenario, arrivals=runner.arrivals)  # mức chấm lúc tin đến (F04 T025)
     report["replay_errors"] = status.errors
+    report.update(image_block(center, scenario, runner.arrivals, limit=args.limit))  # F21 AC-F21-18
     # Chỉ lượt phát theo nhịp mới có lịch để so; lượt phát ngay không ghi số 0 như thể đã đo.
     if args.speed is not None:
         report["replay_lag"] = {
