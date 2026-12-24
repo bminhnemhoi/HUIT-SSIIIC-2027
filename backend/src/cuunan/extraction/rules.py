@@ -399,6 +399,7 @@ _RESHARE = _rx(
     r"\bai biet o dau\b",
     r"\bsuu tam\b",
 )
+_BOAT_WORD = r"(?:ghe|xuồng|thuyền|đò|ca\s*nô|thúng)"
 # Phủ định và giả định: "không ai bị thương", "lỡ đêm nay chuyển dạ" — không phải nguy hiểm hiện tại
 _SYMPTOM = (
     r"(thuong|chan thuong|chay mau|kho tho|ngat|bat tinh|sot|mac ket|ket|duoi nuoc|chet duoi|ngop( tho)?|me man|lo mo"
@@ -490,6 +491,40 @@ _HAS_PERSON = re.compile(rf"{_NOT_SUBJECT}\b{_PERSON}\b")
 _SWEPT_PERSON = _rx(
     rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi |da bi |vua bi )?cuon (troi|di|mat)\b",
     rf"\b(nuoc|lu|dong nuoc|dong lu)( \w+)? cuon (troi |di |mat )?{_PERSON}\b",
+)
+# Người bị trôi, bị cuốn, mất tích nói theo cách khác
+_SOMEONE = (
+    rf"({_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS}|\b(\d+|hai|ba|bon|nam|nhieu|may|mot) (nguoi|dua|chau|em|ba con)"
+    r"|\b(dua nho|con nho|dua be|ba chau|me con|cha con|ong chau|vo chong|ca nha|hanh khach))"
+)
+_DRIFTED = _rx(
+    rf"{_SOMEONE}( (vua|moi|da))* bi (nuoc |lu )?(troi|cuon)\b(?! cuon)",
+    rf"{_SOMEONE}( \w+){{0,3}} mat tich\b",
+    # xe đang chở người bị lũ cuốn
+    r"\b(xe|tau|do) (khach|buyt|do|o to|tai|dua ruoc|cap cuu)( \w+){0,4} (cuon|troi)\b",
+    # người đi giữa vùng lũ rồi không thấy đâu
+    rf"\b(khong|chua) (thay|tim thay|tim duoc|tim ra) {_PERSON}( \w+){{0,3}} (dau|ve)\b",
+    rf"\btim (khong|hoai khong|mai khong) (ra|thay|duoc) {_PERSON}\b",
+)
+# "bò" cùng dạng gấp với "bố": gõ có dấu thì bỏ hẳn, gõ không dấu chỉ bỏ "trau bo"
+_CATTLE, _CATTLE_PLAIN = re.compile(r"\b(con |trau )?bo\b"), re.compile(r"\btrau bo\b")
+_NO_ONE_MISSING = re.compile(r"\b(khong|chua)( co)? (ai|nguoi nao)( bi)? (mat tich|troi|cuon)\b")
+_WENT_OUT = re.compile(
+    rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS}( \w+){{0,2}} (cheo|boi|loi|chay|di) (ghe|xuong|thuyen|qua (cau|suoi|song|tran|ngam)"
+    r"|ra (song|suoi|dong))( \w+){0,8} (chua|khong) (thay )?(ve|quay lai|tro lai|toi)\b"
+)
+# "thằng Tí", "bé Na": một tiếng tên riêng đứng giữa danh xưng và "bị cuốn". "bè cá", "cầu gỗ" không phải người nên cần dấu.
+_NOT_A_NAME = r"(?!(?:nhà|xe|gà|vịt|heo|bò|chó|trâu|đồ|lúa|máy|con|cá|nha|heo|cho|trau|lua|may)\b)"
+_SWEPT_NAMED = re.compile(
+    rf"\b(?:thằng|bé|ông|bà|anh|chị|chú|bác|cô|cậu|dì)\s+{_NOT_A_NAME}\w+\s+(?:đã\s+|vừa\s+)?bị\s+(?:nước\s+|lũ\s+)?(?:cuốn|trôi)\b"
+    rf"|\b(?:thang|ong|anh|chi) {_NOT_A_NAME}\w+ (?:da |vua )?bi (?:nuoc |lu )?(?:cuon|troi)\b"
+)
+_SANK = re.compile(rf"\b{_BOAT_WORD}(?:\s+\w+){{0,4}}\s+chìm\b|\bchìm\s+{_BOAT_WORD}\b")
+_SANK_PLAIN = re.compile(r"\b(ghe|xuong|thuyen|ca ?no)( (bi|da|em|toi|tui|cua|nha))* chim\b")
+_NOBODY_ABOARD = re.compile(r"\b(khong|chua)( co)? (ai|nguoi)( nao)? (tren|o tren|trong)\b")
+# Ghe buộc ở bến chìm là mất của; phải thấy có người dưới nước hay trên ghe
+_ABOARD = re.compile(
+    r"\b(boi|bam|giua (song|dong|suoi)|cuu|(\d+|hai|ba|bon|nam|may|nhieu) (nguoi|chau|em|ba con)|me con|hanh khach)\b"
 )
 # Phủ định cho các mẫu chạy trên bản có dấu: "không ai bị đuối nước", "may không ai bị đè"
 _NOT_HURT = re.compile(
@@ -715,6 +750,17 @@ def _scan(t: str, orig: str) -> tuple[list[Hazard], list[Vulnerable]]:
     if _PINNED.search(o_hz) or _FELL_ON_PERSON.search(t_hz):
         _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
     if _SWEPT_PERSON.search(t_hz):
+        _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
+    if (
+        _DRIFTED.search(_NO_ONE_MISSING.sub(" ", (_CATTLE if "bò" in orig else _CATTLE_PLAIN).sub(" ", t_hz)))
+        or _WENT_OUT.search(t_hz)
+        or _SWEPT_NAMED.search(orig)
+        or (
+            (_SANK.search(orig) or _SANK_PLAIN.search(_plain_words(orig)))
+            and _ABOARD.search(t)
+            and not _NOBODY_ABOARD.search(t)
+        )
+    ):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if _CAPSIZED.search(orig) or _CAPSIZED_PLAIN.search(_plain_words(orig)):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)

@@ -446,3 +446,15 @@
   vars:
     text: "Có ai đang ở trên cây xăng không, còn xăng không, xã Hòa Thịnh"
     expect_not_priority: P1
+- description: "90 người tên riêng bị cuốn trôi"
+  vars:
+    text: "Thằng Tí bị cuốn trôi rồi mọi người ơi, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "91 ghe chìm, người đang bơi"
+  vars:
+    text: "Ghe chìm rồi, bà con đang bơi, xã Hòa Thịnh"
+    expect_priority: P1
+- description: "92 chốt chặn: trâu bò bị trôi không phải người"
+  vars:
+    text: "Trâu bò bị trôi hết, người không sao, xã Hòa Thịnh"
+    expect_not_priority: P1

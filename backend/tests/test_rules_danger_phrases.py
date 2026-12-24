@@ -328,3 +328,57 @@ def test_water_with_no_refuge_left_is_life_danger(text):
 )
 def test_high_places_and_water_words_that_are_not_people_in_danger(text):
     assert Hazard.MAC_KET not in analyse(text).hazards
+
+
+# ---- người bị cuốn, mất tích, ghe chìm nói theo cách khác
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Thằng Tí bị cuốn trôi rồi mọi người ơi",
+        "Bé Na bị nước cuốn rồi",
+        "Có đứa nhỏ bị trôi theo nước",
+        "Chồng em bị trôi mất rồi",
+        "chong em bi troi mat roi",
+        "Ghe chìm rồi, bà con đang bơi",
+        "Xuồng chìm giữa sông, 3 người đang bám can nhựa",
+        "Lũ quét qua làng, nhiều nhà bị cuốn, nhiều người mất tích",
+        "3 người mất tích sau lũ",
+        "Xe khách bị lũ cuốn trôi, trên xe 20 người",
+        "Không thấy con tôi đâu, nó qua cầu tràn từ chiều",
+        "Tìm không ra ba em, nước cuốn mất cái chòi rồi",
+        "Chồng em chèo ghe đi từ sáng chưa về, nước chảy xiết",
+        "Ông Tư chèo xuồng đi đặt lưới từ hôm qua chưa về",
+        "Ba mẹ con bị trôi theo dòng nước",
+    ],
+)
+def test_swept_away_and_missing_people_in_other_words(text):
+    f = analyse(text)
+    assert {Hazard.NUOC_DANG, Hazard.MAC_KET} <= set(f.hazards), f.hazards
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Con chó nhà em bị trôi theo nước",
+        "Xe máy của em bị trôi mất rồi",
+        "Đồ đạc trôi hết trơn",
+        "Con gà bị cuốn trôi",
+        "Ghe chìm rồi nhưng không có ai trên ghe",
+        "Không thấy đường đi, trời tối",
+        "Không thấy ai tới phát gạo",
+        "Tìm không ra tiệm thuốc nào mở",
+        "Chồng em đi làm chưa về",
+        "Không ai mất tích",
+        "Trâu bò bị trôi hết, người không sao",
+        "Bò nhà em bị trôi mất rồi",
+        "Cầu gỗ bị cuốn trôi rồi, không qua sông được",
+        "Bè cá của em bị cuốn trôi",
+        "Nhà em bị cuốn trôi hết đồ đạc",
+        "Xuồng em bị chìm hồi sáng",
+        "May không ai bị lũ cuốn",
+    ],
+)
+def test_lost_things_and_waiting_are_not_missing_people(text):
+    assert Hazard.MAC_KET not in analyse(text).hazards
