@@ -6,10 +6,13 @@ Hồ sơ so khớp không nằm trong kho: nó được dựng lại từ văn b
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
 from cuunan.domain.enums import Channel, IncidentState, SenderKind
 from cuunan.service import CommandCenter
+from tests.conftest import T0
 from tests.durable_tools import durable, kill
 from tests.test_center_flow import FLAG_A, FLAG_B, MSG_A, MSG_B, MSG_OTHER_P1
 
@@ -106,3 +109,17 @@ def test_decisions_after_a_restart_match_a_desk_that_never_stopped(desk, setting
     absorbed = again.incident(ids["absorbed"])
     assert absorbed.state == IncidentState.REJECTED
     assert ids["absorbed"] not in again.store.msg_to_incident.values()
+
+
+def test_store_reopens_after_the_clock_stepped_back(settings):
+    """Đồng hồ máy chủ được chỉnh lùi 2 giây ngay sau khi nhận tin: tắt rồi mở lại, sự vụ vẫn đọc được và còn ở hàng chờ."""
+    center = CommandCenter(
+        durable(settings), use_configured_client=False, clock=lambda: T0 - timedelta(seconds=2)
+    )
+    sent = center.ingest(
+        MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN, phone="0900000416", received_at=T0
+    )
+    kill(center)
+    again = CommandCenter(durable(settings), use_configured_client=False, clock=lambda: T0)
+    assert [row["incident_id"] for row in again.queue()] == [sent.incident_id]
+    kill(again)
