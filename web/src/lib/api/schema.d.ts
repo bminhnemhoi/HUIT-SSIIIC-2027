@@ -459,6 +459,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/search-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incident Search Area
+         * @description ``available=false`` kèm lý do khi không giúp được; lúc đó bàn trực dùng vòng tròn bất định như thường.
+         */
+        get: operations["incident_search_area_api_incidents__incident_id__search_area_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/households/review": {
         parameters: {
             query?: never;
@@ -978,6 +998,26 @@ export interface paths {
          * @description Đổi chế độ theo kiểu so rồi đặt: POL-013 trước (403), lệch ``from_mode`` thì 409 và ghi ``MODE:XUNG_DOT``.
          */
         post: operations["change_mode_api_mode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mode/simulate-outage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Outage
+         * @description Công tắc diễn tập mất mạng (F19 T022): chỉ với dữ liệu tổng hợp; hạ chế độ vẫn qua bộ theo dõi và POL-013.
+         */
+        post: operations["simulate_outage_api_mode_simulate_outage_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3408,6 +3448,54 @@ export interface components {
          */
         Role: "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
         /**
+         * SearchAreaOut
+         * @description Vùng nên tìm trước của một sự vụ mới chỉ biết xã (F08 US8). ``geojson``: hai hình ``tim_truoc`` và ``tim_tiep``.
+         */
+        SearchAreaOut: {
+            /** Available */
+            available: boolean;
+            /** Why Not Vi */
+            why_not_vi?: string | null;
+            /** Clue */
+            clue?: ("xa_cu" | "xa_moi") | null;
+            /** Clue Vi */
+            clue_vi?: string | null;
+            /** Ask Vi */
+            ask_vi?: string | null;
+            /** Note Vi */
+            note_vi?: string | null;
+            /** First Km2 */
+            first_km2?: number | null;
+            /** Next Km2 */
+            next_km2?: number | null;
+            /** Places */
+            places?: components["schemas"]["SearchPlaceOut"][];
+            /** Geojson */
+            geojson?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * SearchPlaceOut
+         * @description Một cụm nhà nên tìm trước. ``share``: phần trọng số của cụm, để so các cụm với nhau, không phải xác suất đã kiểm.
+         */
+        SearchPlaceOut: {
+            /** Name Vi */
+            name_vi: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Plus Code */
+            plus_code: string;
+            /** Houses */
+            houses: number;
+            /** Area Km2 */
+            area_km2: number;
+            /** Share */
+            share: number;
+        };
+        /**
          * SenderKind
          * @enum {string}
          */
@@ -3431,6 +3519,14 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /**
+         * SimulateOutageRequest
+         * @description Thân của ``POST /api/mode/simulate-outage`` (F19 T022).
+         */
+        SimulateOutageRequest: {
+            /** On */
+            on: boolean;
         };
         /** SimulatorIn */
         SimulatorIn: {
@@ -4731,6 +4827,40 @@ export interface operations {
             };
         };
     };
+    incident_search_area_api_incidents__incident_id__search_area_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchAreaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     review_api_households_review_get: {
         parameters: {
             query?: {
@@ -5730,6 +5860,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ModeChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_outage_api_mode_simulate_outage_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateOutageRequest"];
             };
         };
         responses: {

@@ -164,3 +164,17 @@ OpenStreetMap.
 | `osm_id` | mã đối tượng để tra ngược |
 
 Không có thôn chỉ có số, không có điểm mang đúng tên xã cũ hay mới. Thiếu tệp hay tệp hỏng thì định vị như khi chưa có danh bạ.
+
+## 12. Số nhà theo ô (T044, T045; số đo ở research.md R-12)
+
+`data/reference/nha-theo-o.csv`, do `data/tools/build_house_counts.py` dựng từ dấu chân công trình của Microsoft. Dòng đầu ghi
+nguồn, giấy phép và ngày của dữ liệu.
+
+| Cột | Ý nghĩa |
+|---|---|
+| `commune_code` | mã xã mới có ranh giới chứa công trình |
+| `row` | hàng của ô 200 m, cùng lưới với `backend/src/cuunan/geo/grid.py` |
+| `cells` | các ô có công trình trên hàng đó, mỗi ô là `bước:số công trình`; bước là số cột tính từ ô trước |
+
+Có 1.082.809 công trình ở 105.166 ô, đủ 102 xã. Công trình gồm cả nhà kho, trường học, chuồng trại. Thiếu tệp hay tệp hỏng thì không có
+vùng nên tìm trước, mọi thứ khác chạy như cũ.

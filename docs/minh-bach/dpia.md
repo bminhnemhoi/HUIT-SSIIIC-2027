@@ -212,7 +212,7 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `DuplicateCandidate.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `DuplicateCandidate.kind` | không phải cá nhân |  |  |  |  |  |  |
 | `DuplicateCandidate.msg_id` | không phải cá nhân |  |  |  |  |  |  |
-| `DuplicateCandidate.reasons` | không phải cá nhân |  |  |  |  |  |  |
+| `DuplicateCandidate.reasons` | cá nhân | vì sao hai sự vụ có thể là một hộ: nêu thôn, mốc gần nhà, tuổi, số người, ghép lại có thể nhận ra một hộ; không ghi tên người. Nhật ký chỉ ghi loại lý do (F02 T049) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `DuplicateCandidate.score` | không phải cá nhân |  |  |  |  |  |  |
 | `DuplicateCandidate.ticket_code` | cá nhân | mã theo dõi cho người dân tra trạng thái | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không |
 | `EvidenceItem.at` | không phải cá nhân |  |  |  |  |  |  |
@@ -431,6 +431,23 @@ hóa**: máy thí điểm phải bật mã hóa ổ đĩa. Dữ liệu bị xóa
 | `ReviewDecision.action` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.priority` | không phải cá nhân |  |  |  |  |  |  |
 | `ReviewDecision.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
+| `SearchAreaOut.ask_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.available` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.clue` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.clue_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.first_km2` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.geojson` | cá nhân nhạy cảm | vùng nên tìm người gặp nạn khi mới chỉ biết xã (xếp thận trọng) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu: phản hồi API, tính lại mỗi lần gọi | không áp dụng | bàn trực xã, chỉ huy, đội được giao | không |
+| `SearchAreaOut.next_km2` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.note_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchAreaOut.places` | cá nhân nhạy cảm | đối tượng con chứa trường cá nhân (xem dòng của lớp con) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu: phản hồi API, tính lại mỗi lần gọi | không áp dụng | bàn trực xã, chỉ huy, đội được giao | không |
+| `SearchAreaOut.why_not_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchPlaceOut.area_km2` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchPlaceOut.houses` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchPlaceOut.lat` | cá nhân nhạy cảm | nơi nên tìm người gặp nạn, gắn với sự vụ (xếp thận trọng: là ô có nhà, không phải vị trí của họ) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu: phản hồi API, tính lại mỗi lần gọi | không áp dụng | bàn trực xã, chỉ huy, đội được giao | không |
+| `SearchPlaceOut.lon` | cá nhân nhạy cảm | nơi nên tìm người gặp nạn, gắn với sự vụ (xếp thận trọng) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu: phản hồi API, tính lại mỗi lần gọi | không áp dụng | bàn trực xã, chỉ huy, đội được giao | không |
+| `SearchPlaceOut.name_vi` | không phải cá nhân |  |  |  |  |  |  |
+| `SearchPlaceOut.plus_code` | cá nhân nhạy cảm | nơi nên tìm người gặp nạn, gắn với sự vụ (xếp thận trọng) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu: phản hồi API, tính lại mỗi lần gọi | không áp dụng | bàn trực xã, chỉ huy, đội được giao | không |
+| `SearchPlaceOut.share` | không phải cá nhân |  |  |  |  |  |  |
 | `SessionOut.communes` | không phải cá nhân |  |  |  |  |  |  |
 | `SessionOut.display_name` | cá nhân | hiện tên người đang đăng nhập trên giao diện (F26 GĐ1) | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); kiểm soát ai được thao tác là yêu cầu phân quyền truy cập (Luật 91/2025/QH15 Điều 30 khoản 3), không phải cơ sở xử lý | tệp tài khoản `<state_dir>/accounts.json` trên máy trực (ngoài kho mã, không mã hóa: máy thí điểm phải bật mã hóa ổ đĩa); không vào nhật ký quyết định | tới khi quản trị xóa tài khoản [Mục tiêu] | chính cán bộ đó; quản trị | không |
 | `SessionOut.expires_at` | không phải cá nhân |  |  |  |  |  |  |

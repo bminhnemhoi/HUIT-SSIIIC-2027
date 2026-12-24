@@ -7,7 +7,7 @@ import { estimatedFromCommune, isOutOfArea } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
-import type { IncidentDetail as Detail, LedgerEntry, Meta } from "@/lib/api/types";
+import type { IncidentDetail as Detail, IncidentRequest, LedgerEntry, Meta } from "@/lib/api/types";
 import type { ActionTab } from "@/lib/permissions";
 import { CREDIBILITY_BAND_VI, credibilityBand, type CredibilityBand } from "@/lib/credibility";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
@@ -252,7 +252,7 @@ function DetailBody({
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-5 bg-secondary px-5 pt-4 pb-5">
             {tab === "ly-do" && <ReasonTab d={d} meta={meta} blindPending={blindPending} />}
             {tab === "bang-chung" && <EvidenceTab d={d} noLoc={noLoc} outOfArea={outOfArea} blindPending={blindPending} />}
-            {tab === "nhat-ky" && <LedgerTimeline entries={d.ledger} />}
+            {tab === "nhat-ky" && <LedgerTimeline entries={d.ledger} requests={d.requests} />}
           </div>
         )}
       </div>
@@ -606,7 +606,10 @@ function CriteriaSection({ d, meta }: { d: Detail; meta?: Meta }) {
 
 const ACTOR_ICON = { human: UserRoundCheckIcon, system: CogIcon, model: BotIcon } as const;
 
-function LedgerTimeline({ entries }: { entries: LedgerEntry[] }) {
+function LedgerTimeline({ entries, requests }: { entries: LedgerEntry[]; requests: IncidentRequest[] }) {
+  const mergeReasons = Object.fromEntries(
+    requests.flatMap((r) => (r.merge_reasons?.length ? [[r.report_id, r.merge_reasons]] : [])),
+  );
   return (
     <section>
       {entries.length === 0 ? (
@@ -614,7 +617,7 @@ function LedgerTimeline({ entries }: { entries: LedgerEntry[] }) {
       ) : (
         <ol className="relative space-y-2 border-l border-rule-strong/50 pl-4">
           {entries.map((e) => {
-            const { title, detail } = describeLedger(e);
+            const { title, detail } = describeLedger(e, mergeReasons);
             const Icon = ACTOR_ICON[e.actor_kind] ?? CogIcon;
             const human = e.actor_kind === "human";
             const policy = e.action.startsWith("POLICY:");

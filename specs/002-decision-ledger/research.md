@@ -322,8 +322,9 @@ ngày 10/12/2026. Bộ kiểm thử không được chạy vì máy thiếu bộ
   ký nhân đôi số bản ghi. Đề xuất cho F18: gộp `rule_ids` và `policy_version` của verdict cho phép vào
   `payload` của bản ghi hành động tương ứng (ví dụ `PLAN:DA_DUYET`). Việc này F18 quyết; F02 chỉ yêu cầu bản
   ghi chặn và hỏi người như hiện tại.
-- **Khóa hộ trong lý do gộp** (`backend/src/cuunan/service/center.py:281-288`): giữ ở GĐ0 và GĐ1 vì dữ liệu là
-  tổng hợp. Trước thí điểm, T049 rút gọn còn loại khóa trùng, không ghi giá trị.
+- **Khóa hộ trong lý do gộp** (`backend/src/cuunan/service/center.py:281-288`): giữ ở GĐ0 vì dữ liệu là
+  tổng hợp. Từ 24/12/2026 (T049) nhật ký chỉ ghi loại lý do, không ghi giá trị, cũng không ghi mã băm của giá trị: tên
+  thôn trong một xã chỉ vài chục, thử hết là đoán ra.
 - **Thời hạn lưu giữ**: ít nhất 12 tháng (giả định theo yêu cầu lưu nhật ký của Nghị định 53/2022/NĐ-CP, chờ
   Vai A xác nhận). Chính sách lưu giữ và đánh giá tác động thuộc F28.
 - **Tích hợp dịch vụ bản đồ và POL-007**: đang làm — nhánh feat/goong-geo. F02 chỉ ghi lại bản ghi chặn của luật

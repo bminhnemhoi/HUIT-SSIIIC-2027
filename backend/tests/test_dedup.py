@@ -9,6 +9,7 @@ from cuunan.domain.enums import Channel, Hazard, LocationResolution, ResultSourc
 from cuunan.domain.models import ExtractedRequest, Location
 from cuunan.fusion import Deduplicator, household_keys, merge_into, new_incident
 from cuunan.fusion.dedup import FlagKind, MatchKind
+from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
 from tests.conftest import T0
 
@@ -945,9 +946,8 @@ def test_neighbours_correct_pin_reopens_an_out_of_area_p1(center):
     assert b.priority == "P1"
 
 
-# --- Rà soát sau khi gộp #27 với #46: lý do gộp ghi vào nhật ký quyết định (không xóa được) từng chép tên người ở dạng
-# gấp ("cùng ong nguyen van tu, thon my xuan"); bộ che tên của nhật ký không bắt được chữ thường. Nay chỉ ghi "người được
-# nêu"; thôn, mốc, tuổi, quan hệ vẫn ghi.
+# --- Rà soát sau khi gộp #27 với #46: lý do gộp từng chép tên người ở dạng gấp ("cùng ong nguyen van tu, thon my xuan");
+# bộ che tên của nhật ký không bắt được chữ thường. Câu lý do chỉ ghi "người được nêu"; nhật ký chỉ ghi loại lý do.
 @pytest.mark.parametrize(
     "phones", [("0900000109", "0900000109"), ("0900000134", "0900000135")], ids=["R3", "diem"]
 )
@@ -965,10 +965,65 @@ def test_merge_reasons_in_the_ledger_carry_no_person_names(center, phones):
     assert b.merged
     assert b.incident_id == a.incident_id
     [merge] = [e for e in center.ledger if e.action == "MERGE"]
-    reasons = merge.payload["reasons"]
+    assert {"cung_nguoi_duoc_neu", "cung_thon"} <= set(merge.payload["reasons"])
+    [row] = [r for r in center.incident_detail(a.incident_id)["requests"] if r["merge_reasons"]]
+    assert row["report_id"] == merge.payload["msg_id"]
+    reasons = row["merge_reasons"]
     assert any("người được nêu" in r for r in reasons)
     assert any("thon my xuan" in r for r in reasons)
     assert not _names_in(reasons, "ong nguyen van tu", "nguyen van tu", "ong tu")
+
+
+# F02 T049, F09 T048 (FR-023): nhật ký không xóa được nên chỉ giữ loại lý do. Thôn, mốc, tuổi, số người ghép lại có thể
+# nhận ra một hộ, nên câu có các giá trị đó chỉ ở kho sự vụ.
+_HOUSEHOLD = "Nhà bà H. 85 tuổi thôn Mỹ Xuân, gần trường tiểu học, xã Hòa Thịnh, 7 người kẹt trên mái"
+
+
+@pytest.mark.parametrize(
+    "phones", [("0900000109", "0900000109"), ("0900000134", "0900000135")], ids=["R3", "diem"]
+)
+def test_merge_entry_has_no_household_key_values(center, phones):
+    a = center.ingest(_HOUSEHOLD + ", nước lên", Channel.WEB, phone=phones[0])
+    b = center.ingest(_HOUSEHOLD + ", chưa ai tới", Channel.ZALO, phone=phones[1])
+    assert b.incident_id == a.incident_id
+    [merge] = [e for e in center.ledger if e.action == "MERGE"]
+    assert {"cung_thon", "cung_moc", "cung_tuoi"} <= set(merge.payload["reasons"])
+    assert set(merge.payload) == {"msg_id", "score", "reasons"}
+    [row] = [r for r in center.incident_detail(a.incident_id)["requests"] if r["merge_reasons"]]
+    said = " | ".join(row["merge_reasons"])
+    assert "my xuan" in said
+    assert "85" in said
+
+
+def test_flag_entry_has_no_household_key_values(center):
+    phone = "0900000301"
+    a = center.ingest("Nhà em ở thôn Mỹ Xuân xã Hòa Thịnh, nước vào nhà", Channel.ZALO, phone=phone)
+    b = center.ingest("Nhà ở thôn Cảnh Phước xã Hòa Thịnh, nước vào nhà", Channel.ZALO, phone=phone)
+    assert b.incident_id != a.incident_id
+    [flag] = [e for e in center.ledger if e.action == "DEDUP_FLAG"]
+    assert flag.payload["reasons"] == ["cung_so_lien_lac", "khac_thon"]
+    [shown] = center.incident(b.incident_id).possible_duplicates
+    assert any("khác thôn (" in r and "my xuan" in r for r in shown.reasons)
+
+
+def test_an_uncoded_reason_never_reaches_the_ledger_as_text():
+    coded = Reason("cùng thon my xuan, 85", ReasonCode.CUNG_THON, ReasonCode.CUNG_TUOI)
+    assert ledger_codes([coded, "câu quên khai loại, thôn Mỹ Xuân", coded]) == [
+        "cung_thon",
+        "cung_tuoi",
+        "khac",
+    ]
+    with pytest.raises(TypeError):
+        Reason("câu quên khai loại")  # pyright: ignore[reportCallIssue]
+
+
+def test_split_report_forgets_why_it_was_merged(center, operator):
+    a = center.ingest(_HOUSEHOLD + ", nước lên", Channel.WEB, phone="0900000134")
+    b = center.ingest(_HOUSEHOLD + ", chưa ai tới", Channel.ZALO, phone="0900000135")
+    moved = center.incident(a.incident_id).report_ids[-1]
+    center.split_report(b.incident_id, moved, "hai nhà khác nhau", operator)
+    [row] = center.incident_detail(center.store.msg_to_incident[moved])["requests"]
+    assert row["merge_reasons"] == []
 
 
 def test_same_contact_given_name_match_reason_has_no_name():
