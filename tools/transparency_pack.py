@@ -1038,6 +1038,44 @@ def model_card_section_problems(text: str) -> list[str]:
     return problems
 
 
+_FINAL_CONFIG_RE = re.compile(r"(?m)^.*Cấu hình Chung kết.*$")
+_CARD_TEST_REF_RE = re.compile(r"`(backend/tests/[\w/]+\.py)::(test_\w+)`")
+
+
+def _env_values(path: Path) -> dict[str, str]:
+    pairs = (
+        ln.split("=", 1) for ln in path.read_text(encoding="utf-8").splitlines() if re.match(r"[A-Z_]+=", ln)
+    )
+    return {k: v.strip() for k, v in pairs}
+
+
+def model_card_repo_problems(text: str, root: Path = ROOT) -> list[str]:
+    """Thẻ mô hình phải khớp cấu hình Chung kết, sổ luật chính sách và các kiểm thử có thật trong kho (T025)."""
+    problems: list[str] = []
+    env = _env_values(root / "infra" / "offline" / "demo.env")
+    config = _FINAL_CONFIG_RE.search(text)
+    if config is None:
+        problems.append("THẺ MÔ HÌNH: thiếu dòng 'Cấu hình Chung kết'")
+    else:
+        for key in ("CUUNAN_MODE", "CUUNAN_LLM_PROVIDER"):
+            if f"`{key}={env.get(key)}`" not in config.group(0):
+                problems.append(f"THẺ MÔ HÌNH: Cấu hình Chung kết không khớp demo.env ({key}={env.get(key)})")
+    if f"`CUUNAN_OLLAMA_MODEL={env.get('CUUNAN_OLLAMA_MODEL')}`" not in text:
+        problems.append("THẺ MÔ HÌNH: không nêu đúng mô hình CUUNAN_OLLAMA_MODEL của demo.env")
+    rules = root / "backend" / "src" / "cuunan" / "policy" / "rules"
+    for path in sorted(rules.glob("pol_[0-9][0-9][0-9]_*.py")):
+        rule_id = f"POL-{path.name[4:7]}"
+        if rule_id not in text:
+            problems.append(f"THẺ MÔ HÌNH: thiếu luật chính sách {rule_id}")
+    for file, name in _CARD_TEST_REF_RE.findall(text):
+        test_file = root / file
+        if not test_file.is_file() or not re.search(
+            rf"^def {name}\(", test_file.read_text(encoding="utf-8"), re.MULTILINE
+        ):
+            problems.append(f"THẺ MÔ HÌNH: kiểm thử không có thật {file}::{name}")
+    return problems
+
+
 def model_card_problems(text: str, root: Path = ROOT) -> list[str]:
     """Kiểm bảng chỉ số của thẻ mô hình theo data-model.md mục 4 (mã thoát 6 khi lỗi)."""
     problems: list[str] = []
@@ -1669,7 +1707,7 @@ def cmd_check(inputs: DepsInputs, out: Path, only: str, src: Path, root: Path) -
             mc_text = card.read_text(encoding="utf-8")
             found_mc = model_card_problems(mc_text, root=eval_root)
             if only == "all":
-                found_mc += model_card_section_problems(mc_text)
+                found_mc += model_card_section_problems(mc_text) + model_card_repo_problems(mc_text)
         for message in found_mc:
             _say(message)
             codes.append(MODEL_CARD)

@@ -3,10 +3,9 @@
 Trang này liệt kê các hồ sơ chứng minh Kairos làm đúng điều nó nói, ở dạng người ngoài đội kiểm được. Spec đầy đủ là F28
 (`specs/028-transparency-pack/`). F28 thuộc GĐ1 (Chung kết 08/01/2027).
 
-Đối chiếu lại ngày 23/12/2026 trên `becbe71` (nhánh `feat/khung-du-an` sau #216, #217, #218; F28 T070). Bảng chỉ ghi
-"Đã có" khi tệp có thật trong repo; 26 đường dẫn của trang này đều có thật. Lệnh `tools/transparency_pack.py check` thoát 0
-khi socket bị chặn (`specs/028-transparency-pack/quickstart.md`, lần chạy lại ngày 23/12/2026). Bản trước của trang này (11/12/2026) còn xếp DPIA và thẻ mô hình vào "Để GĐ1"; DPIA vào repo ngày
-16/12/2026 qua PR #121, thẻ mô hình cùng ngày qua nhánh `feat/luan-f28-model-card`.
+Đối chiếu lại ngày 24/12/2026 trên nhánh `docs/nguon-goc-du-lieu` (Claude, Minh chưa rà). Bảng chỉ ghi "Đã có" khi tệp
+có thật trong repo. Kiểm cả gói bằng `tools/transparency_pack.py check`; phần phụ thuộc cần thêm
+giấy phép gói Node lấy từ `pnpm licenses` (`specs/028-transparency-pack/quickstart.md`).
 
 ## Đã có
 
@@ -16,7 +15,7 @@ khi socket bị chặn (`specs/028-transparency-pack/quickstart.md`, lần chạ
 | Bảng phụ thuộc và ánh xạ giấy phép | `phu-thuoc.md`, `phu-thuoc.json`, `giay-phep-anh-xa.json` | `tools/transparency_pack.py deps` sinh lại; `check --only deps` báo lệch. Kiểm thử: `backend/tests/test_transparency_pack.py::test_dependency_table_covers_lockfiles` | Vai A duyệt mọi ánh xạ và ngoại lệ ngày 23/12/2026 qua câu hỏi, chưa tự đọc tệp giấy phép (F28 T018); 0 gói chưa xác định, 31 gói cần duyệt đều có lý do. Job "giấy phép phụ thuộc" của CI kiểm bảng khớp tệp khóa (T017) |
 | Bộ kiểm giấy phép phụ thuộc | `tools/check_licenses.py`; job "giấy phép phụ thuộc (ADR-0007)" trong `.github/workflows/ci.yml` | CI chạy trên mọi pull request. Kiểm thử: `backend/tests/test_check_licenses.py` | Như bảng phụ thuộc |
 | Bảng phiên bản | `phien-ban.md` | `tools/transparency_pack.py versions` đọc nhật ký quyết định. Kiểm thử: `backend/tests/test_transparency_pack.py::test_versions_from_ledger_no_payload` | |
-| Thẻ mô hình | `the-mo-hinh.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_model_card_sections` | Số đo trên tập giữ riêng chờ F24 (F28 T026) |
+| Thẻ mô hình | `the-mo-hinh.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_model_card_sections`, `::test_model_card_matches_final_config_rules_and_tests` (khớp `infra/offline/demo.env`, sổ luật và kiểm thử có thật) | Vai A chưa duyệt (F28 T025). Số đo trên tập giữ riêng chờ F24 (F28 T026) |
 | Đánh giá tác động xử lý dữ liệu cá nhân (DPIA), bản nháp | `dpia.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_dpia_covers_every_contract_field`, `backend/tests/test_transparency_pack.py::test_dpia_outbound_channels_zero_real_pii` | Vai A chưa duyệt toàn bộ (F28 T034). Cột cơ sở pháp lý ghi Điều 19 khoản 1 điểm a hoặc c của Luật 91/2025/QH15 (Vai A duyệt cách ghi 23/12/2026); `check --only dpia` buộc mỗi ô nêu Điều có ở mục Căn cứ của `tu-phan-loai-ai.md` |
 | Hồ sơ tự phân loại AI, bản nháp | `tu-phan-loai-ai.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_self_classification_sections` | Vai A duyệt lập như rủi ro cao (23/12/2026). Bốn văn bản hướng dẫn mới đọc qua nguồn thứ cấp; phụ lục Quyết định 33/2026/QĐ-TTg chưa đọc |
 | Chính sách lưu giữ, bản nháp | `chinh-sach-luu-giu.md` | Kiểm thử: `backend/tests/test_transparency_pack.py::test_retention_policy_covers_data_classes` | Vai A duyệt năm thời hạn (30 ngày cho dữ liệu cá nhân, 12 tháng cho nhật ký và cho phản ánh); các thời hạn khác chưa duyệt. Thời hạn giữ `[Mục tiêu]` vì phần lớn loại dữ liệu chưa có cơ chế xóa theo hạn |

@@ -557,6 +557,33 @@ def test_model_card_sections():
     assert "phien-ban.md" in text
 
 
+def test_model_card_matches_final_config_rules_and_tests():
+    text = (ROOT / "docs" / "minh-bach" / "the-mo-hinh.md").read_text(encoding="utf-8")
+    assert tp.model_card_repo_problems(text) == []
+    # Ba lỗi an toàn biết ngày 10/12/2026 (AC-F28-10): mỗi lỗi có một dòng, nêu trạng thái và kiểm thử giữ lại.
+    for bug in ("tự hạ P1", "P1 kẹt sau khi leo thang", "hai P2 chiếm chỗ một P1"):
+        [line] = [ln for ln in text.splitlines() if bug in ln]
+        assert "Đã sửa" in line, bug
+        assert tp._CARD_TEST_REF_RE.search(line), bug
+
+
+def test_model_card_repo_problems_are_reported():
+    text = (ROOT / "docs" / "minh-bach" / "the-mo-hinh.md").read_text(encoding="utf-8")
+    cases = {
+        ("`CUUNAN_LLM_PROVIDER=none`", "`CUUNAN_LLM_PROVIDER=ollama`"): "CUUNAN_LLM_PROVIDER=none",
+        ("`CUUNAN_MODE=OFFLINE`", "`CUUNAN_MODE=ONLINE`"): "CUUNAN_MODE=OFFLINE",
+        ("`CUUNAN_OLLAMA_MODEL=qwen3:1.7b`", "`CUUNAN_OLLAMA_MODEL=gemma4:e4b`"): "CUUNAN_OLLAMA_MODEL",
+        ("Cấu hình Chung kết", "Cấu hình"): "Cấu hình Chung kết",
+        ("POL-024", "POL-011"): "POL-024",
+        ("::test_system_retriage_cannot_downgrade_p1`", "::test_khong_co`"): "::test_khong_co",
+    }
+    for (old, new), expected in cases.items():
+        assert old in text, old
+        problems = tp.model_card_repo_problems(text.replace(old, new))
+        assert len(problems) == 1, (new, problems)
+        assert expected in problems[0]
+
+
 # ------------------------------------------------------------------ tự phân loại AI, chính sách lưu giữ (T040, T033)
 SELF_CLASS = ROOT / "docs" / "minh-bach" / "tu-phan-loai-ai.md"
 RETENTION = ROOT / "docs" / "minh-bach" / "chinh-sach-luu-giu.md"
