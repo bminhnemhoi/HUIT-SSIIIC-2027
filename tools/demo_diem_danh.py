@@ -126,7 +126,10 @@ def http_sender(base: str) -> Send:
             req.add_header(key, value)
         try:
             with opener.open(req, timeout=60) as r:
-                return r.status, json.loads(r.read())
+                raw = r.read()
+                if r.headers.get_content_type() == "application/json":
+                    return r.status, json.loads(raw)
+                return r.status, raw.decode("utf-8")  # báo cáo sau diễn tập là Markdown
         except urllib.error.HTTPError as exc:
             try:
                 return exc.code, json.loads(exc.read())
@@ -166,7 +169,7 @@ class Desk:
         return out
 
 
-def _require_synthetic(desk: Desk) -> None:
+def require_synthetic(desk: Desk) -> None:
     text = str(desk.call("GET", "/api/reports/sitrep", COMMANDER).get("text_vi", ""))
     if text.split("\n", 1)[0].strip() != DRILL_LINE:
         raise RefusedError(
@@ -223,7 +226,7 @@ def run(
     sleep: Callable[[float], None] = time.sleep,
 ) -> Outcome | None:
     """Chạy trọn một đợt; ``None`` khi người dùng không duyệt (bản nháp đã hủy, không tin nào ra)."""
-    _require_synthetic(desk)
+    require_synthetic(desk)
     open_at = _play_until_open(desk, opts, say, sleep) if opts.from_start else None
 
     draft = desk.call(
@@ -369,7 +372,7 @@ def _report(out: Outcome, pre: dict[str, Any], say: Callable[[str], None]) -> No
     say("   Im lặng không phải là an toàn. Dữ liệu tổng hợp, câu trả lời do bộ giả lập sinh.")
 
 
-def _ask() -> bool:
+def ask_commander() -> bool:
     print("\n   Người chỉ huy: gõ DUYET rồi Enter để duyệt, phím khác để hủy.")
     try:
         return input("   > ").strip().upper() in {"DUYET", "DUYỆT"}
@@ -401,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         close=a.dong,
     )
     try:
-        out = run(Desk(http_sender(a.may_chu)), opts, confirm=(lambda: True) if a.duyet else _ask)
+        out = run(Desk(http_sender(a.may_chu)), opts, confirm=(lambda: True) if a.duyet else ask_commander)
     except RefusedError as exc:
         print(f"KHÔNG CHẠY: {exc}", file=sys.stderr)
         return 2

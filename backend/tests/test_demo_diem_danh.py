@@ -242,9 +242,11 @@ def test_http_sender_ignores_proxies_and_does_not_follow_redirects(monkeypatch):
                 self.send_header("Location", "http://192.0.2.1/toi")
                 self.end_headers()
                 return
+            markdown = self.path == "/bao-cao.md"
             self.send_response(200)
+            self.send_header("Content-Type", "text/markdown" if markdown else "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps({"ok": True}).encode())
+            self.wfile.write("# Báo cáo".encode() if markdown else json.dumps({"ok": True}).encode())
 
         def log_message(self, format: str, *args: Any) -> None:
             pass
@@ -257,7 +259,8 @@ def test_http_sender_ignores_proxies_and_does_not_follow_redirects(monkeypatch):
         send = demo.http_sender(f"http://127.0.0.1:{server.server_port}")
         assert send("GET", "/health", None, {}) == (200, {"ok": True})
         assert send("GET", "/di", None, {})[0] == 302
+        assert send("GET", "/bao-cao.md", None, {}) == (200, "# Báo cáo")
     finally:
         server.shutdown()
         server.server_close()
-    assert seen == ["/health", "/di"]
+    assert seen == ["/health", "/di", "/bao-cao.md"]
