@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import threading
 
 import pytest
 
@@ -17,7 +18,7 @@ from cuunan.config import OperatingMode
 from cuunan.domain.enums import Channel
 from cuunan.extraction.llm import LlmError
 from cuunan.nlp.normalize import PHONE
-from tests.test_center_flow import MSG_A, MSG_B
+from tests.test_center_flow import MSG_A, MSG_B, MSG_OTHER_P1
 
 
 class FakeWriter:
@@ -47,6 +48,15 @@ def _center(settings, clock, writer, *, mode=OperatingMode.ONLINE, enabled=True)
     return center
 
 
+def _in_another_thread(work) -> None:
+    """Chạy ``work`` ở luồng khác trong lúc mô hình viết; kẹt khóa kho thì thôi chờ và báo lỗi."""
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(timeout=5)
+    if thread.is_alive():
+        raise TimeoutError("khóa kho đang bị giữ")
+
+
 def _nhap(center):
     return next(e for e in center.ledger if e.action == "REPORT:NHAP")
 
@@ -55,6 +65,34 @@ def _valid_reply(user: str) -> str:
     """Viết lại bằng đúng các số của bản mẫu: lấy phần thân mẫu và đổi câu chữ, giữ số."""
     body = user.split("BẢN MẪU ĐÃ ĐIỀN:", 1)[1].strip()
     return body.replace("Tiếp nhận:", "Hệ thống đã tiếp nhận").replace("Lực lượng:", "Về lực lượng,")
+
+
+def test_new_message_is_handled_while_the_model_writes_the_report(settings, clock, operator):
+    """Mô hình viết báo cáo có thể mất cả phút: tin kêu cứu tới trong lúc đó không phải chờ. Bảng số vẫn là của lúc lập."""
+    arrived: list[str | None] = []
+
+    def reply(user: str) -> str:
+        _in_another_thread(lambda: arrived.append(center.ingest(MSG_OTHER_P1, Channel.ZALO).priority))
+        return _valid_reply(user)
+
+    center = _center(settings, clock, writer := FakeWriter(None))
+    before = center.create_report(operator).numbers
+    writer.reply = reply
+    report = center.create_report(operator)
+    assert arrived == ["P1"]
+    assert report.text_source == "mo_hinh"
+    assert report.numbers == before
+
+
+def test_report_is_dropped_when_the_demo_data_is_reset_meanwhile(settings, clock, operator, commander):
+    def reply(user: str) -> str:
+        _in_another_thread(lambda: center.reset_demo(commander))
+        return _valid_reply(user)
+
+    center = _center(settings, clock, FakeWriter(reply))
+    with pytest.raises(ValueError, match="làm mới"):
+        center.create_report(operator)
+    assert not center.store.reports
 
 
 def test_offline_uses_template(settings, clock, operator):

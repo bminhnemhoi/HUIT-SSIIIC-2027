@@ -5894,26 +5894,31 @@ class CommandCenter:
             incidents = list(self.store.incidents.values())
             numbers = sitrep_numbers(incidents, list(self.store.teams.values()), now)
             anchor = ledger_anchor(self.ledger)
-            rewrite = rewrite_sitrep(
-                numbers,
-                self.sitrep_template.render_body(numbers),
-                writer=self.text_writer,
-                mode=self.mode,
-                enabled=self.settings.sitrep_rewrite_enabled,
-                cloud_check=self._cloud_text_check,
+            mode, scenario, boot = self.mode, self.data_scenario, self.store.boot_id
+            cap, areas = self._draft_cap(
+                incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
             )
+        # Ngoài khóa kho: mô hình viết có thể mất cả phút, tin và lệnh khác không phải chờ
+        rewrite = rewrite_sitrep(
+            numbers,
+            self.sitrep_template.render_body(numbers),
+            writer=self.text_writer,
+            mode=mode,
+            enabled=self.settings.sitrep_rewrite_enabled,
+            cloud_check=self._cloud_text_check,
+        )
+        with self.store.lock:
+            if self.store.boot_id != boot:
+                raise ValueError("Dữ liệu vừa được làm mới trong lúc lập báo cáo. Hãy lập lại báo cáo.")
             text = sitrep_text(
                 numbers,
                 area=", ".join(self.settings.operating_provinces),
                 anchor=anchor,
-                mode=self.mode.value,
-                scenario=self.data_scenario,
+                mode=mode.value,
+                scenario=scenario,
                 template=self.sitrep_template,
                 body=rewrite.body,
                 body_label=model_label(rewrite.model) if rewrite.model else None,
-            )
-            cap, areas = self._draft_cap(
-                incidents, now, approved=True, note=report_service.cap_anchor_note(anchor, now)
             )
             report = SitRep.build(
                 report_id=report_service.new_report_id(),
@@ -5923,8 +5928,8 @@ class CommandCenter:
                 text_vi=text,
                 text_source="mo_hinh" if rewrite.body is not None else "mau",
                 template_id=self.sitrep_template.template_id,
-                mode=self.mode.value,
-                scenario_source=self.data_scenario,
+                mode=mode.value,
+                scenario_source=scenario,
                 ledger_anchor=anchor,
                 anchor_taken_at=now if anchor is not None else None,
                 cap=cap,
