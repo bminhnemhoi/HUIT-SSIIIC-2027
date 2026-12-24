@@ -37,7 +37,7 @@ from datetime import datetime
 from importlib.metadata import version as _pkg_version
 from typing import TYPE_CHECKING, Any, Literal
 
-from cuunan.dispatch.arrival import SERVICE_S, Crew, Need, improve
+from cuunan.dispatch.arrival import MAX_WORK, SERVICE_S, Crew, Need, improve
 from cuunan.dispatch.matrix import RoadTable, TravelTimes
 from cuunan.dispatch.skills import SkillTable
 from cuunan.domain.enums import LocationResolution, Priority, TeamMode, TeamStatus, UnassignedReason
@@ -683,7 +683,9 @@ def _solve_tier(
             )
         )
     orders: list[Assignment] = []
-    trips = improve(needs, crews, start(p, tier_jobs, legs, seconds))
+    # Bậc P1 được tìm kỹ gấp đôi: để sót một P1 nặng hơn để sót một P2.
+    budget = MAX_WORK if _tier(tier_jobs[0][1]) == 0 else MAX_WORK // 2
+    trips = improve(needs, crews, start(p, tier_jobs, legs, seconds), budget)
     for leg, trip in zip(legs, trips, strict=True):
         for j in trip:
             point, inc = tier_jobs[j]

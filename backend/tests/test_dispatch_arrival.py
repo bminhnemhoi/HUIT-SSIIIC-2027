@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cuunan.dispatch import arrival, plan_dispatch, solver
+from cuunan.dispatch import plan_dispatch, solver
 from cuunan.dispatch.arrival import CHAIN, MAX_WORK, SERVICE_S, Crew, Need, _Board, improve
 from cuunan.dispatch.flood import FloodRouting, Leg, prefetch_routes
 from cuunan.dispatch.skills import load_skill_table
@@ -416,13 +416,12 @@ def test_work_is_bounded_on_the_largest_queue(monkeypatch, equal):
 
 
 @pytest.mark.parametrize("budget", [0, 1, 40, 300])
-def test_running_out_of_work_still_gives_a_valid_plan(monkeypatch, budget):
+def test_running_out_of_work_still_gives_a_valid_plan(budget):
     """Hết phần việc giữa chừng: phương án vẫn đúng luật, không kém phương án khởi đầu, và không sự vụ nào chờ khi còn đội
     nhận thêm được nó."""
-    monkeypatch.setattr(arrival, "MAX_WORK", budget)
     for seed in range(150):
         needs, crews, start = _small(seed)
-        out = improve(needs, crews, start)
+        out = improve(needs, crews, start, budget)
         got, before = _score(needs, crews, out), _score(needs, crews, start)
         assert got is not None
         assert before is None or got <= before
@@ -436,8 +435,8 @@ def test_running_out_of_work_still_gives_a_valid_plan(monkeypatch, budget):
 def test_vroom_start_is_never_made_worse(monkeypatch, seed):
     real, seen = solver.improve, []
 
-    def spy(needs, crews, start):
-        out = real(needs, crews, start)
+    def spy(needs, crews, start, budget):
+        out = real(needs, crews, start, budget)
         seen.append((_Board(needs, crews, start).total(), _Board(needs, crews, out).total()))
         return out
 

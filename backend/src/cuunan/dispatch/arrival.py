@@ -66,7 +66,14 @@ class Crew:
 class _Board:
     """Phương án đang sửa: mỗi đội một nhóm sự vụ, kèm bảng giá của mọi bước một đội."""
 
-    def __init__(self, needs: Sequence[Need], crews: Sequence[Crew], start: Trips, work: int = 0) -> None:
+    def __init__(
+        self,
+        needs: Sequence[Need],
+        crews: Sequence[Crew],
+        start: Trips,
+        budget: int = MAX_WORK,
+        work: int = 0,
+    ) -> None:
         self.needs, self.crews = needs, crews
         n, base = len(needs), len(crews) + 1
         # Trọng số từng dòng, từ dưới lên: lớn hơn tổng lớn nhất của các dòng dưới.
@@ -86,7 +93,8 @@ class _Board:
             self.w_none + self.w_urgency * x.urgency + (base - 1) * self.by_id[j] for j, x in enumerate(needs)
         ]
         self.known: list[dict[Stops, tuple[int, Stops]]] = [{} for _ in crews]
-        self.work, self.limit = work, MAX_WORK
+        self.budget = self.limit = budget
+        self.work = work
         self.pinned = -1  # sự vụ không được dời trong lúc ``rescue`` sửa phần còn lại
         self.home = [-1] * n
         self.held: list[Stops] = [()] * len(crews)
@@ -289,14 +297,12 @@ class _Board:
             if pushes:
                 self.rescue()
             self.search(everyone=True)
-        self.limit = (
-            MAX_WORK // 2
-        )  # phần dưới chỉ gọt giờ tới, nên nhường phần việc còn lại cho P1 chưa ai tới
+        self.limit = self.budget // 2  # từ đây chỉ gọt giờ tới: nhường phần còn lại cho sự vụ chưa ai tới
         self.rescue(everyone=True)
         self.settle()
 
     def search(self, *, everyone: bool) -> None:
-        """Sửa tới khi không còn bước nào làm phương án tốt hơn, hoặc hết ``MAX_WORK``. ``everyone=False``: chỉ chuỗi bắt
+        """Sửa tới khi không còn bước nào làm phương án tốt hơn, hoặc hết phần việc. ``everyone=False``: chỉ chuỗi bắt
         đầu từ sự vụ chưa ai tới tận nơi."""
         moved = True
         while moved:
@@ -345,21 +351,23 @@ class _Board:
                     self.sorted = {}
 
     def settle(self) -> None:
-        """Hết ``MAX_WORK`` giữa chừng thì vẫn không để sự vụ nào chờ khi còn đội nhận thêm được nó. Mỗi vòng giao thêm
+        """Hết phần việc giữa chừng thì vẫn không để sự vụ nào chờ khi còn đội nhận thêm được nó. Mỗi vòng giao thêm
         được một sự vụ, nên bước này luôn dừng."""
         self.deepen(0)
         while any(self.step(j) for j, t in enumerate(self.home) if t < 0):
             pass
 
 
-def improve(needs: Sequence[Need], crews: Sequence[Crew], start: Trips) -> list[Stops]:
+def improve(
+    needs: Sequence[Need], crews: Sequence[Crew], start: Trips, budget: int = MAX_WORK
+) -> list[Stops]:
     """Các sự vụ của từng đội (cùng thứ tự với ``crews``), theo thứ tự ghé, sửa dần từ phương án khởi đầu ``start``.
 
-    Còn sự vụ chưa ai tới mà chưa hết ``MAX_WORK`` thì làm lại một lần từ phương án rỗng và lấy phương án tốt hơn."""
-    board = _Board(needs, crews, start)
+    Còn sự vụ chưa ai tới mà chưa hết phần việc ``budget`` thì làm lại một lần từ phương án rỗng và lấy phương án tốt hơn."""
+    board = _Board(needs, crews, start, budget)
     board.solve()
-    if board.left_out() and board.work < MAX_WORK:
-        other = _Board(needs, crews, [()] * len(crews), board.work)
+    if board.left_out() and board.work < budget:
+        other = _Board(needs, crews, [()] * len(crews), budget, board.work)
         other.solve()
         board = min(board, other, key=_Board.total)
     return [board.order(t) for t in range(len(crews))]
