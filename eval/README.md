@@ -9,6 +9,7 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `run_cases.py` | Chạy các tệp ca bằng một lệnh và ghi bản tóm tắt: lỗi đã biết còn phá bất biến an toàn in đầu tiên, lỗi đã biết đếm riêng |
 | `e2e/*.yaml`, `e2e_runner.py` | Mười kịch bản đầu–cuối (chuỗi tin, thao tác người mô phỏng, kỳ vọng cuối) và bộ chạy pass^k (F24 US7). Mỗi lượt một phiên mới, bộ đệm ở thư mục tạm; lượt có tin không do mô hình đọc thật bị loại và chạy bù. `--provider none` chỉ kiểm kịch bản, không phải pass^k của mô hình |
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
+| `image_eval.py` | Đo mô tả ảnh và ảnh đăng lại trên một tập ảnh có nhãn (F21): độ chính xác từng trường, độ chính xác và độ nhạy ảnh trùng, khoảng Wilson 95%, danh sách ca hỏng. Chưa có số đo với mô hình thật |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
 | `cases/ban-ghi-cuoc-goi.yaml` | 10 ca bản ghi cuộc gọi và tin thoại đã thành chữ (F20), tập phát triển: tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận. Một ca đang hỏng, chủ là F07 |

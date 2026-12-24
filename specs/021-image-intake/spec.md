@@ -490,7 +490,7 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 | AC-F21-14 | Một phần | Máy chủ đã trả ảnh, bản quan sát, câu cảnh báo và cờ, trang tra cứu mã phiếu không có ảnh: `backend/tests/test_api.py::test_image_upload_and_detail_view` (cập nhật 24/12: bàn trực chưa có khối Ảnh) | T031, T033 |
 | AC-F21-15 | Đạt | `backend/tests/test_api.py::test_flag_review_requires_role_and_logs_once` (cập nhật 24/12) | — |
 | AC-F21-16 | Một phần | Máy chủ đã đủ: `backend/tests/test_image_media.py::test_gps_metadata_moved_to_vault_as_suggestion`, `backend/tests/test_image_intake.py::test_place_written_in_the_image_is_only_a_hint` (cập nhật 24/12: bàn trực chưa hiện dòng gợi ý) | T033 |
-| AC-F21-17 | Chưa | — | T036, T038, T039 |
+| AC-F21-17 | Một phần | `backend/tests/test_image_eval.py::test_report_has_ci_and_heldout_label` (lệnh đánh giá chạy trên hình vẽ có đáp án; chưa có số đo nào trên ảnh thật; cập nhật 24/12) | T038: tập giữ riêng; T039: bảng chạy thật |
 | AC-F21-18 | Đạt | `backend/tests/test_replay.py::test_image_flags_never_downgrade_life_cases` (0 ca bị hạ hay bị loại vì ảnh trên kịch bản phát triển S5, mô tả ảnh viết sẵn; cập nhật 24/12) | — |
 
 Ghi chú đối chiếu:

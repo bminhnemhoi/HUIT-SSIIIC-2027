@@ -64,10 +64,19 @@ uv run cuunan-replay --provider ollama    # phát lại với LLM cục bộ
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # ở gốc repo; gồm eval/cases/image.yaml
 ```
 
-- Ca `mo-ta-anh-mai-nha` qua.
+- Ca `mai-nha-khong-nguoi` qua. Ca `mo-ta-anh-mai-nha` ghi "BỎ QUA" tới khi có ảnh của T005.
 - T003 ghi bộ nhớ đỉnh và thời gian mỗi ảnh vào research.md R-01.
-- Lệnh đánh giá tập giữ riêng (`eval/image_eval.py`, T039) chỉ chạy một lần cho mỗi phiên bản câu lệnh. Kết quả ghi rõ
-  "tập giữ riêng", kèm khoảng tin cậy 95%.
+- Lệnh đánh giá (`eval/image_eval.py`, T039), chạy ở gốc repo:
+
+  ```bash
+  # tập phát triển, không cần mô hình: chỉ đo ảnh trùng
+  backend/.venv/Scripts/python.exe eval/image_eval.py --labels data/scenarios/S5-anh-kem-tin-2025-11/image_labels.jsonl
+  # tập giữ riêng của T038, sau khi đóng băng và Vai A duyệt
+  backend/.venv/Scripts/python.exe eval/image_eval.py --labels eval/images/heldout/labels.jsonl --provider ollama --out <bảng.md>
+  ```
+
+  Bảng chỉ mang nhãn "tập giữ riêng" khi tệp nhãn khớp băm trong `eval/FROZEN.md`. Lệch băm thì lệnh dừng, không in số. Mỗi phiên
+  bản câu lệnh chỉ đo tập giữ riêng một lần. Mỗi số kèm khoảng Wilson 95%.
 
 ## 5. Xem trên bàn trực (ở OFFLINE)
 
