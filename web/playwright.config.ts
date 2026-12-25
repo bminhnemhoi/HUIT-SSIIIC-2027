@@ -41,8 +41,9 @@ export default defineConfig({
         "**/ca-nuoc-3d.spec.ts",
       ]
     : ["**/operator-console-mock.spec.ts", "**/household-review.spec.ts"],
-  // Các ca ở chế độ giả dùng CHUNG trạng thái của một máy chủ giả; chạy song song sẽ giẫm lên nhau.
-  workers: MOCK ? 1 : undefined,
+  // Mọi ca dùng CHUNG trạng thái của một máy chủ, giả hay thật: chín tệp xóa dữ liệu demo, ba tệp phát lại kịch bản. Chạy song song
+  // là chúng giẫm lên nhau.
+  workers: 1,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: 0,

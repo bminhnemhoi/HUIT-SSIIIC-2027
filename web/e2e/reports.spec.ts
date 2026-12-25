@@ -142,12 +142,12 @@ test("to in cua ban xem nhanh chi mang mot neo", async ({ page, request }) => {
   await expect(page.getByText(/^Bản nháp chưa được duyệt/)).toBeVisible();
   await page.emulateMedia({ media: "print" });
   const saved = await seqs();
+  expect(saved).toHaveLength(2); // thiếu một dòng là khối in mất neo
   expect(new Set(saved).size).toBe(1);
+  const reloaded = page.waitForResponse((r) => r.url().includes("/api/reports/sitrep") && r.ok()); // trang đã nhận tin mới
   await postMessage(request, { text: "Nhà 2 người ở thôn Phú Diễn xã Hòa Thịnh, nước vào nhà nửa mét", channel: "web" });
-  await expect
-    .poll(async () => (await ledger(request)).length, { timeout: 20_000 })
-    .toBeGreaterThan(saved[0] + 1);
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await reloaded;
+  await page.waitForTimeout(300); // để trang vẽ lại nếu nó (sai) vẽ theo dữ liệu mới
   expect(await seqs()).toEqual(saved);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
