@@ -233,7 +233,8 @@ def test_nonfinite_cost_is_unmeasured(output_tokens):
         pytest.param(_entry(as_of=None), id="thieu-ngay"),
         pytest.param(_entry(source=None), id="thieu-nguon"),
         pytest.param(_entry(source="khong phai duong dan"), id="nguon-sai"),
-        pytest.param(_entry(as_of=(date.today() + timedelta(days=1)).isoformat()), id="ngay-tuong-lai"),
+        # Tính lúc nạp tệp: để dư nhiều ngày, vì bộ kiểm thử chạy vắt qua nửa đêm thì "ngày mai" đã thành "hôm nay".
+        pytest.param(_entry(as_of=(date.today() + timedelta(days=30)).isoformat()), id="ngay-tuong-lai"),
         pytest.param(_entry(input_usd_per_mtok=-1), id="gia-am"),
         pytest.param(_entry(output_usd_per_mtok="0.5"), id="gia-la-chuoi"),
         pytest.param(_entry(model=LARGE), id="trung-mo-hinh"),
