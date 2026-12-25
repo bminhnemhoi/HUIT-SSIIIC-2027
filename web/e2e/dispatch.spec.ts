@@ -87,6 +87,15 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
     .toBe(false);
   const plan = await propose(page, request);
 
+  await test.step("F01 T011: thong bao noi P1 chua co doi, kem ma phieu", async () => {
+    const toasts = page.locator("[data-sonner-toast]").filter({ hasText: "P1 chưa có đội phù hợp" });
+    await expect(toasts.first()).toBeAttached();
+    const now = new Map((await get<Incident[]>(request, "/api/incidents")).map((i) => [i.incident_id, i.ticket_code]));
+    const codes = plan.unassigned.map((id) => now.get(id)!);
+    const text = await toasts.first().innerText();
+    expect(codes.some((c) => text.includes(c)), `Thông báo "${text}" không nêu mã phiếu nào chưa có đội`).toBe(true);
+  });
+
   await test.step("AC-F14-12: moi thoi gian la uoc tinh, noi ro cach tinh", async () => {
     const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" });
     await expect(orders.getByText("ước tính", { exact: true })).toHaveCount(plan.assignments.length);
@@ -223,4 +232,5 @@ test("ly do ngoai dia ban hien bang loi", async ({ page, request }) => {
   await propose(page, request);
   await expect(page.getByRole("heading", { name: "Chưa có đội phù hợp: 1 sự vụ" })).toBeVisible();
   await expect(page.getByText("· ngoài địa bàn, cần kiểm lại vị trí")).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // lượt hỏi cuối có thể còn dở khi ca đã xong
 });

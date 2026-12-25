@@ -29,6 +29,9 @@ export default defineConfig({
         "**/dispatch.spec.ts",
         "**/needs-review.spec.ts",
         "**/reports.spec.ts",
+        // Cần sổ hộ, ô im lặng và trình phát lại thật (F38, F15, F04).
+        "**/households.spec.ts",
+        "**/dien-tap.spec.ts",
         // Cần bằng chứng, đề xuất điều động, báo cáo và xếp mức thật (F41).
         "**/design-honesty.spec.ts",
         "**/design-print.spec.ts",
