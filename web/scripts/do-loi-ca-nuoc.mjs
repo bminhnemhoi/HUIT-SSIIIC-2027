@@ -40,7 +40,12 @@ if (todo.length) {
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, reducedMotion: "reduce" });
     // Chỉ soi hình nền: không lấy thiên tai, sự vụ của API.
-    await page.route(/:80\d\d\//, (r) => r.abort());
+    // Không dùng page.route: Playwright tắt bộ nhớ đệm khi có nó, ảnh vệ tinh phải tải lại nhiều lần và vùng gần dựng không kịp.
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      const api = (u) => /^https?:\/\/[^/]+:80\d\d\//.test(String(u?.url ?? u));
+      window.fetch = (u, o) => (api(u) ? Promise.reject(new TypeError("không lấy API khi soi hình")) : real(u, o));
+    });
     let noise = [];
     let tiles = 0;
     let bytes = 0;
@@ -77,13 +82,14 @@ if (todo.length) {
           const from = performance.now();
           let calm = 0;
           let s = layer.stats();
-          // Yên hẳn là: ảnh tải đủ, ô nhà tải xong, vùng gần không nới thêm, liền năm nhịp.
+          // Yên hẳn là: ảnh tải đủ, ô nhà tải xong, vùng gần đã dựng và không nới thêm, liền năm nhịp. Vùng gần chờ ảnh thì mọi số cũng đứng yên, nên phải hỏi riêng.
           let mark = "";
           while (performance.now() - from < wait && calm < 5) {
             await new Promise((ok) => setTimeout(ok, 300));
             s = layer.stats();
             const now = [s.tiles, s.houses, s.trees, s.near?.radius, s.near?.trees, s.near?.houses].join();
-            calm = map.areTilesLoaded() && s.loading === 0 && now === mark ? calm + 1 : 0;
+            const built = !s.near?.wanted || s.near.ready > 0;
+            calm = map.areTilesLoaded() && s.loading === 0 && built && now === mark ? calm + 1 : 0;
             mark = now;
           }
           const box = map.getCanvas().getBoundingClientRect();
