@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { patchedUrl } from "../src/components/nation3d/cloud-patch.ts";
+import { isPatch, patchedUrl } from "../src/components/nation3d/cloud-patch.ts";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
 import { canopy, lookOf, markBelt, netOf, palmShare, surfaceAt, roadRank, treeShape } from "../src/components/nation3d/near-tiles.ts";
 import { PATCH_LENGTH, paintsWater, patchCorner, patchTone, toneSpot } from "../src/components/nation3d/fresh-water.ts";
@@ -55,6 +55,8 @@ test("ô ảnh có mây đổi sang ô đã vá ở mọi mức, ô khác giữ 
   assert.equal(at(16, 101, 200), "esri/16/101/200");
   // Bộ vá chỉ có từ mức 16: tấm màu xin mức 14, đổi địa chỉ thì nhận về ô rỗng và vách đá biến mất.
   assert.equal(at(14, 25, 50), "esri/14/25/50");
+  // Màu mái chỉ đọc từ ảnh gốc.
+  assert.deepEqual([at(16, 100, 200), at(16, 101, 200)].map(isPatch), [true, false]);
 });
 
 test("mái: đỏ tươi thành đỏ gạch, ngói và tôn xanh giữ nguyên, sắc gần nhau ra màu gần nhau", () => {

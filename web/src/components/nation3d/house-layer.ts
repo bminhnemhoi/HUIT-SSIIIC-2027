@@ -6,6 +6,7 @@ import type { CustomLayerInterface, CustomRenderMethodInput, Map as MLMap } from
 import type { PMTiles } from "pmtiles";
 import { BufferAttribute, BufferGeometry, Camera, Color, DoubleSide, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, LessDepth, Matrix4, Mesh, Scene, ShaderMaterial, Sphere, Vector3, Vector4, WebGLRenderer, type IUniform } from "three";
 import { SKY, SUN } from "@/components/province3d/palette";
+import { isPatch } from "./cloud-patch";
 import { primer } from "./primer";
 import { DEM_Z, EARTH_M, HOUSE_Z, demAt, parseHouseTile, tilesAround, withoutSlopeSlabs, type HouseTile } from "./tiles";
 import type { FloodShape } from "./flood-mask";
@@ -280,12 +281,14 @@ export function createNationLayer(
     const k = 2 ** (TINT_Z - HOUSE_Z);
     const url = opt.imageryUrl;
     const imgs = await Promise.all(
-      Array.from({ length: k * k }, (_, i) =>
-        fetch(url(TINT_Z, t.x * k + (i % k), t.y * k + Math.floor(i / k)), { signal: abort.signal })
+      Array.from({ length: k * k }, (_, i) => {
+        const from = url(TINT_Z, t.x * k + (i % k), t.y * k + Math.floor(i / k));
+        if (isPatch(from)) return null;
+        return fetch(from, { signal: abort.signal })
           .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
           .then(pixels)
-          .catch(() => null),
-      ),
+          .catch(() => null);
+      }),
     );
     if (abort.signal.aborted || !tiles.has(t.key)) return;
     const a = house.geometry.getAttribute("aTint") as InstancedBufferAttribute;

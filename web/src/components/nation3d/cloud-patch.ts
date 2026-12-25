@@ -2,6 +2,10 @@ import type { PMTiles } from "pmtiles";
 
 type TileUrl = (z: number, x: number, y: number) => string;
 const PATCH_Z = 16;
+const PATCH_DIR = "/vn3d/anh-va/";
+
+/** Ô vá là Sentinel-2, mỗi điểm 10 m, to bằng cả căn nhà: đủ cho mặt đất nhưng không đọc được màu mái. */
+export const isPatch = (url: string) => url.startsWith(PATCH_DIR);
 
 /**
  * Lớp nhìn gần đọc thẳng ô ảnh vệ tinh, nên lớp vá trên bản đồ không che được mây ở đó. Ô nào có mây thì đổi địa
@@ -11,7 +15,7 @@ export function patchedUrl(url: TileUrl, own: () => ReadonlySet<string>): TileUr
   return (z, x, y) => {
     if (z < PATCH_Z) return url(z, x, y);
     const k = 2 ** (z - PATCH_Z);
-    return own().has(`${Math.floor(x / k)}/${Math.floor(y / k)}`) ? `/vn3d/anh-va/${z}/${x}/${y}` : url(z, x, y);
+    return own().has(`${Math.floor(x / k)}/${Math.floor(y / k)}`) ? `${PATCH_DIR}${z}/${x}/${y}` : url(z, x, y);
   };
 }
 
