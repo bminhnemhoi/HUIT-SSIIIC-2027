@@ -233,7 +233,7 @@ export function NationView() {
         const layer = createNationLayer(
           ml,
           { houses: open("houses"), terrain, roads, water, surface, coast: seaTiles.raw },
-          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, open("anh-va-gan-2")), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
+          { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, open("anh-va-gan-3")), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;
         detach = attachTestHook(window, "__kairosVN", { map: m, layer, waves }, E2E_HOOKS);

@@ -20,6 +20,8 @@ export type Meta3D = {
   baseBounds: [number, number, number, number];
   /** Khung có độ cao thật, rộng hơn ảnh nền để mặt biển và mũi đất phía xa không bị kéo giãn. */
   demBounds: [number, number, number, number];
+  /** Khung của va-may.webp: ảnh Sentinel-2 phủ lên chỗ ảnh vệ tinh nét có mây. */
+  patch: [number, number, number, number];
   exaggeration: number;
   routes: { short: Route3D; safe: Route3D };
   /** Khu có cây đo từ bản đồ chiều cao tán lá: tây, nam, đông, bắc (mét cục bộ). */

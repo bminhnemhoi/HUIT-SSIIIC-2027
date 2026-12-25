@@ -6,7 +6,7 @@ import { PMTiles, type Source } from "pmtiles";
 /** Ô ảnh Sentinel-2 vá chỗ mây, cho lớp nhìn gần: lớp này xin từng ô bằng địa chỉ riêng chứ không đọc PMTiles. */
 export const dynamic = "force-dynamic";
 
-const FILE = join(/* turbopackIgnore: true */ process.env.KAIROS_GEO_DIR ?? join(homedir(), "kairos-geo", "out"), "anh-va-gan-2.pmtiles");
+const FILE = join(/* turbopackIgnore: true */ process.env.KAIROS_GEO_DIR ?? join(homedir(), "kairos-geo", "out"), "anh-va-gan-3.pmtiles");
 const disk: Source = {
   getKey: () => FILE,
   async getBytes(offset, length) {

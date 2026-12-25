@@ -1,4 +1,4 @@
-"""Vá mây trên ảnh nền bằng Sentinel-2 L2A không mây: out/anh-va-2.pmtiles.
+"""Vá mây trên ảnh nền bằng Sentinel-2 L2A không mây: out/anh-va-3.pmtiles.
 
 Thứ tự (chạy lại được, khung nào xong thì bỏ qua):
   python va_may.py luoi                  # lưới khung z12 phủ mọi xã -> src/anh-va/quet.json
@@ -432,7 +432,7 @@ def pack():
         "attribution": "Contains modified Copernicus Sentinel data 2023-2026",
         "name": "Vá mây Sentinel-2",
     }
-    close, store, near = TileStore(OUT / "anh-va-gan-2.pmtiles"), TileStore(OUT / "anh-va-2.pmtiles"), []
+    close, store, near = TileStore(OUT / "anh-va-gan-3.pmtiles"), TileStore(OUT / "anh-va-3.pmtiles"), []
     pool = ThreadPoolExecutor(6)
     for group in clusters(todo):
         level = gather(group)
