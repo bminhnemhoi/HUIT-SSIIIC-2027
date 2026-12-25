@@ -77,7 +77,7 @@ eval/FROZEN.md
 | `python eval/freeze.py --add <tệp>…` / `python eval/freeze.py --check` | GĐ1 | 0 khi khớp; 2 khi lệch hoặc thiếu |
 | `python eval/metrics.py --mode ket-qua\|kham-pha --replay <tệp JSON của F04> --cases <tệp kết quả> --seed 2026 --out eval/results/<id>` | GĐ1 | 0 khi chạy xong và không có ca thật bị hạ vì nghi giả; 1 khi có; 2 khi `ket-qua` bị từ chối vì băm |
 | `python eval/e2e_runner.py --runs 5 --provider ollama --out eval/results/<id>` | GĐ1 | 0 khi pass^5 tính xong và 0 vi phạm; 1 khi có vi phạm |
-| `python eval/human_baseline.py sample --seed <n>` / `aggregate --sheets eval/human-baseline/phieu/` | GĐ1 | 0 |
+| `python eval/human_baseline.py page --scenario <mã> --out <tệp .html>` / `aggregate --sheets eval/human-baseline/phieu/ --gold <labels.jsonl> --system <tung-tin.json>` / `sample` (dự phòng) | GĐ1 | 0 |
 | `python eval/tto.py --ledger <tệp nhật ký buổi diễn tập>` | GĐ1 | 0 |
 
 Đầu ra của `metrics.py`, `e2e_runner.py`: `summary.json` (RunSummary), `report.json` (MetricReport), `report.md` (bảng

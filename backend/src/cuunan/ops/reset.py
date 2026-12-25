@@ -30,6 +30,7 @@ from pydantic import ValidationError
 from cuunan.domain.models import DecisionLogEntry
 from cuunan.ledger import DecisionLedger
 from cuunan.ledger.ledger import LedgerIntegrityError
+from cuunan.stdio import vietnamese_output
 from cuunan.store import VAULT_FILE
 
 KEEP = frozenset({"cache", "archive"})
@@ -167,6 +168,7 @@ def archive_session(state_dir: Path, *, now: datetime) -> Path:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    vietnamese_output()
     parser = argparse.ArgumentParser(
         prog="python -m cuunan.ops.reset", description="Đặt lại phiên demo (F27)."
     )

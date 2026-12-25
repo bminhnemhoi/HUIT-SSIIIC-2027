@@ -99,6 +99,12 @@ describe("làm mới dữ liệu demo (C4)", () => {
     assert.ok(d.lines.includes("trình phát lại đang chạy"));
   });
 
+  test("409 vì ổ đĩa hết chỗ: không bảo dừng phát lại khi không có gì đang phát", () => {
+    const detail =
+      "Không làm mới được dữ liệu demo: ổ đĩa chứa dữ liệu của bàn trực đã hết chỗ. Dữ liệu và nhật ký vẫn như trước. Xóa bớt tệp trên ổ đĩa đó rồi thử lại.";
+    assert.deepEqual(describeResetError(new ApiError(409, detail)), { title: "Chưa làm mới được dữ liệu demo", lines: [detail] });
+  });
+
   test("backend cũ chưa có lệnh (404/405): chỉ cách bắt đầu sạch bằng tay", () => {
     for (const status of [404, 405]) {
       const d = describeResetError(new ApiError(status, "Not Found"));

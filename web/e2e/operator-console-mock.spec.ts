@@ -211,6 +211,12 @@ test("ngoai dia ban", async ({ page, request }) => {
     .toBe(false);
   // Đếm vào "chưa có vị trí dùng được": tăng đúng một chỗ so với trước khi có sự vụ.
   await expect(label).toHaveCount(beforeCount + 1);
+  // F12 T057: mở phiếu thì nhãn nói phải hỏi lại, và khung vị trí dặn gọi xác minh trước khi điều động.
+  await page.locator('[data-id="inc-ngoai-dia-ban"]').getByRole("button").first().click();
+  const panel = page.getByRole("complementary", { name: "Phiếu sự vụ MOCKHN" });
+  await expect(panel.getByText("Ngoài địa bàn, hỏi lại")).toBeVisible();
+  await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
+  await expect(panel.getByText(/Gọi lại xác minh trước khi điều động/)).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 

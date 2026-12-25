@@ -104,3 +104,50 @@ test("can bo truc lap nhap, khong duyet duoc", async ({ page, request }) => {
   expect((await ledger(request)).some((e) => e.action === "REPORT:DUYET")).toBe(false);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("can bo truc thu tai CAP thi thay la chan chinh sach", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await postMessage(request, { text: FIRST, channel: "web" });
+  await openAs(page, "truc_xa");
+  await page.getByRole("button", { name: "Gửi thử để xem lá chắn chính sách" }).click();
+  const dialog = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  await dialog.getByRole("button", { name: /CAP/ }).last().click();
+  await expect(dialog.getByRole("alert")).toContainText("Lá chắn chính sách");
+  await expect(dialog.getByRole("alert")).toContainText(/chỉ huy|người có thẩm quyền/);
+  await expect(page.getByText("Đã tải tệp CAP 1.2 về máy")).toHaveCount(0);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("to in cua ban xem nhanh chi mang mot neo", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await postMessage(request, { text: FIRST, channel: "web" });
+  await openAs(page, "chi_huy");
+  await page.emulateMedia({ media: "print" });
+  /** Số thứ tự ở mọi dòng "Neo nhật ký" đang hiện: một dòng trong văn báo cáo, một dòng ở khối in. */
+  const seqs = async () =>
+    (await page.locator("main").innerText()).match(/Neo nhật ký: #\d+/g)?.map((x) => Number(x.split("#")[1])) ?? [];
+  await expect.poll(async () => (await seqs()).length).toBe(2);
+  const [first] = await seqs();
+
+  await postMessage(request, { text: "Nhà 5 người trên mái, thôn Phú Thứ xã Tây Hòa, nước vẫn lên, cứu với", channel: "web" });
+  // Có tin mới thì bản xem nhanh tự tải lại: số, văn và neo phải cùng một lần chụp.
+  await expect.poll(async () => (await seqs())[0], { timeout: 20_000 }).toBeGreaterThan(first);
+  const after = await seqs();
+  expect(after).toHaveLength(2);
+  expect(after[1], "Tờ in mang hai neo khác nhau").toBe(after[0]);
+
+  // Lưu nháp thì tờ in đứng yên, kể cả khi nhật ký có thêm bản ghi.
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("button", { name: "Lưu bản nháp" }).click();
+  await expect(page.getByText(/^Bản nháp chưa được duyệt/)).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  const saved = await seqs();
+  expect(saved).toHaveLength(2); // thiếu một dòng là khối in mất neo
+  expect(new Set(saved).size).toBe(1);
+  const reloaded = page.waitForResponse((r) => r.url().includes("/api/reports/sitrep") && r.ok()); // trang đã nhận tin mới
+  await postMessage(request, { text: "Nhà 2 người ở thôn Phú Diễn xã Hòa Thịnh, nước vào nhà nửa mét", channel: "web" });
+  await reloaded;
+  await page.waitForTimeout(300); // để trang vẽ lại nếu nó (sai) vẽ theo dữ liệu mới
+  expect(await seqs()).toEqual(saved);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});

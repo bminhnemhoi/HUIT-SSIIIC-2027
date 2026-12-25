@@ -33,6 +33,7 @@ from pydantic import AwareDatetime, Field, StringConstraints, TypeAdapter, field
 
 from cuunan.domain.enums import Role
 from cuunan.domain.models import Strict
+from cuunan.stdio import vietnamese_output
 
 # research R5: n=2**14, r=8, p=1 (khoảng 16 MB bộ nhớ mỗi lần băm) [Mục tiêu: dưới 0,5 giây trên laptop demo, chưa đo]
 SCRYPT_N = 2**14
@@ -175,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     Nhật ký ghi ``AUTH:TAI_KHOAN`` ở lần khởi động máy chủ kế tiếp, khi thay đổi có hiệu lực (xem đầu tệp)."""
     from cuunan.config import get_settings
 
+    vietnamese_output()
     parser = argparse.ArgumentParser(
         prog="cuunan-account", description="Quản lý tài khoản đăng nhập cục bộ (F26)"
     )

@@ -1,87 +1,127 @@
-# HUIT SSIIC 2026 — Project Context
+# Kairos
 
-Thư mục ngữ cảnh cuộc thi **Huit Smart Software And Information Systems Innovation Challenge 2026** (HUIT SSIIC 2026).
+> **Trợ lý AI giúp Ban Chỉ huy Phòng thủ dân sự cấp xã điều phối cứu nạn khi có thiên tai.**
+> AI đề xuất, con người quyết định, hệ thống ghi lại bằng chứng.
 
-## Dự án của đội: [Tên dự án]
+Khi lũ về, tin cầu cứu đổ dồn về xã trong một đêm: không dấu, viết tắt, dùng tên xã cũ, nhiều người báo cho cùng
+một nhà. Kairos đọc các tin đó, gộp tin trùng, xếp nhà nguy hiểm tính mạng lên trước, đề xuất đội nào đi đâu, và chờ người chỉ huy
+duyệt. Hệ thống chạy trọn trên một laptop khi mất Internet. Nó hỗ trợ tổng đài 112, 113, không thay thế.
 
-> **Trợ lý AI hỗ trợ điều phối cứu nạn thiên tai** cho Ban Chỉ huy Phòng thủ dân sự cấp xã và các đội cứu hộ. Hệ thống gom, gộp trùng, kiểm chứng, xếp ưu tiên và điều phối yêu cầu cứu nạn từ Zalo, SMS, web và tổng đài. Bản Vòng Loại (12/12/2026) có form web và trình phát lại kịch bản; Zalo, SMS và tổng đài mới ở mức thiết kế, chưa nối. **AI đề xuất, người chỉ huy quyết định.** *Tên sản phẩm chưa chốt; `[Tên dự án]` là chỗ trống để thay sau.*
+*Kairos is an offline-first decision-support system for commune-level disaster rescue desks in Viet Nam. It reads distress messages,
+merges duplicates, triages by published rules, and proposes team assignments; a human commander approves every order.*
 
-| File | Nội dung |
+![Bàn trực xã sau khi phát lại 77 tin của kịch bản S1](docs/anh/ban-truc.webp)
+
+*Bàn trực xã, chụp từ hệ thống thật sau khi phát lại kịch bản tổng hợp S1. Mọi tin, người và vùng ngập trong ảnh là dữ liệu tổng hợp.*
+
+| Đề xuất điều động, chờ chỉ huy duyệt từng lệnh | Trang cho người dân |
 |---|---|
-| [`docs/DE-AN-SAN-PHAM.md`](docs/DE-AN-SAN-PHAM.md) | **Đề án sản phẩm, tầm nhìn đầy đủ (đọc đầu tiên).** Nền tảng điều hành cứu nạn đa cấp với 7 mô-đun, kiến trúc C4, 14 agent, 8 đổi mới, chỉ tiêu kỹ thuật (NFR/SLO), mô hình kinh doanh, lộ trình 6 giai đoạn (GĐ0–GĐ5) |
-| [`reports/Nâng cấp Aegis cho SSIIC 2026.md`](reports/Nâng%20cấp%20Aegis%20cho%20SSIIC%202026.md) | **Bản mô tả dự án đầy đủ**, gồm 14 mục: bài toán, kiến trúc, Smart & Innovation, công nghệ, đánh giá, chi phí, pháp lý, kế hoạch 12/12 và 08/01, câu hỏi vấn đáp, 277 tài liệu tham khảo |
-| [`research_notes/Nâng cấp Aegis cho SSIIC 2026/`](research_notes/Nâng%20cấp%20Aegis%20cho%20SSIIC%202026/) | 6 ghi chú nghiên cứu gốc: Aegis và dự án thi, bối cảnh Việt Nam, sản phẩm quốc tế, mã nguồn mở, paper, dữ liệu/API/chi phí |
-| [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Hướng dẫn cho AI coding agent: kiến trúc, bất biến, chính sách giấy phép, stack |
-| [`docs/KHAI-BAO-SU-DUNG-AI.md`](docs/KHAI-BAO-SU-DUNG-AI.md) | Khai báo sử dụng AI và phụ thuộc, theo Điều 2.4 thể lệ |
-| `.claude/` | Hook (chặn file bí mật/PII, tự chạy ruff, quét PII trong dữ liệu), skill dự án, plugin khuyến nghị |
-| [`docs/FEATURES.md`](docs/FEATURES.md) · [`docs/adr/`](docs/adr/) · [`docs/kien-truc/`](docs/kien-truc/README.md) | Danh mục tính năng F01–F37 để chia spec, quyết định kiến trúc, tổng quan kiến trúc |
-| [`docs/nghien-cuu/dinh-vi-cuu-nan.md`](docs/nghien-cuu/dinh-vi-cuu-nan.md) | Nghiên cứu định vị người cần cứu: các cách định vị, Kairos làm gì, số đã đo, chỗ chưa được. Bản nháp, trưởng nhóm chưa rà |
-| [`docs/POLICY.md`](docs/POLICY.md) | Bộ luật policy-as-code POL-001…011, POL-013 và POL-024, cùng sổ đăng ký mã luật |
-| [`backend/`](backend/README.md) · [`web/`](web/README.md) · [`data/`](data/README.md) · [`eval/`](eval/) · [`infra/`](infra/README.md) | Mã nguồn: lõi xử lý Python, bàn trực xã Next.js, kịch bản tổng hợp, bộ ca đánh giá, Docker và schema CSDL |
+| ![Màn điều động](docs/anh/dieu-dong.webp) | <img src="docs/anh/cong-nguoi-dan.webp" alt="Trang gửi yêu cầu cứu hộ trên điện thoại" width="220"> |
 
-**Thiết lập máy cho thành viên mới:** chạy `pre-commit install`, sau đó mở repo bằng Claude Code và đồng ý cài các plugin được đề xuất.
+## Một tin đi qua hệ thống như thế nào
 
-## Chạy thử nhanh (máy dev, không cần mạng sau khi cài)
+```mermaid
+flowchart LR
+  A["Tin tới<br/>web, SMS, Zalo, Telegram"] --> B["Đọc tin<br/>quy tắc, thêm mô hình<br/>cục bộ nếu bật"]
+  B --> C["Định vị<br/>tên xã cũ sang mới"]
+  C --> D["Gộp trùng<br/>theo từng hộ"]
+  D --> E["Xếp mức<br/>P1, P2, P3<br/>hoặc chờ người"]
+  E --> F["Đề xuất đội<br/>bộ giải VROOM"]
+  F --> G{"Người chỉ huy<br/>duyệt"}
+  G --> H["Thẻ cho đội,<br/>tin cho người dân"]
+  H --> I["Báo cáo,<br/>bản tin CAP 1.2"]
+```
 
-Cần [uv](https://docs.astral.sh/uv/) và Node 24 với `corepack enable`. Không cần khóa API: mặc định hệ thống chạy OFFLINE bằng bộ trích xuất quy tắc.
+Ba điều hệ thống giữ chặt, mỗi điều có kiểm thử tự động:
+
+- **Máy không tự ra lệnh.** Mức ưu tiên do quy tắc công khai quyết, phân công do bộ giải tính, lệnh do người chỉ huy duyệt. Mô hình ngôn
+  ngữ chỉ đọc tin và viết lời giải thích.
+- **Chỉ con người được hạ mức P1.** Máy không chắc thì chuyển cho người, không đoán.
+- **Mọi quyết định nằm trong nhật ký nối chuỗi băm.** Sửa một dòng là phát hiện được, kể cả bằng công cụ độc lập
+  [`tools/verify_ledger.py`](tools/verify_ledger.py).
+
+## Chạy thử
+
+Cần [uv](https://docs.astral.sh/uv/) và Node 24 (`corepack enable`). Không cần khóa API, không cần mạng sau khi cài.
+
+```bash
+# Cửa sổ 1: máy chủ
+cd backend
+uv sync
+uv run cuunan-api            # http://127.0.0.1:8000, tài liệu API ở /docs
+
+# Cửa sổ 2: giao diện
+cd web
+pnpm install
+pnpm dev                     # http://localhost:3000
+```
+
+Ở góc phải thanh trên, chọn vai **Người chỉ huy** (vai mặc định là cán bộ trực, không được phát kịch bản). Mở **Diễn tập** (`/dien-tap`), chọn kịch bản S1, tốc độ 2000×, bấm **Bắt đầu phát**. Sau khoảng một phút, bàn trực có 59 sự vụ. Muốn gửi
+tin của mình thì vào `/gui-yeu-cau`.
+
+Nền bản đồ chi tiết không nằm trong Git. Thiếu thì bản đồ vẫn hiện ranh giới xã và vị trí sự vụ; cách tải ở [`web/README.md`](web/README.md).
+
+Kiểm thử và đo:
 
 ```bash
 cd backend
-uv sync                      # Python 3.12 + phụ thuộc
-uv run pytest -q             # kiểm thử, gồm thanh an toàn trên kịch bản S1 và 71 ca eval (tập phát triển)
-uv run cuunan-replay --json  # phát lại 77 tin của kịch bản S1, in chỉ số
-uv run cuunan-api            # API: http://127.0.0.1:8000/docs
-
-cd ../web                    # cửa sổ thứ hai
-pnpm install && pnpm dev     # bàn trực xã: http://localhost:3000
+uv run pytest -q             # hơn 8.400 ca, tự chặn mọi kết nối ra ngoài máy
+uv run cuunan-replay --json  # phát lại S1 và in chỉ số
 ```
 
-Bật LLM cục bộ: `ollama pull qwen3:1.7b` (giá trị mặc định của `CUUNAN_OLLAMA_MODEL`, mô hình đang dùng trên máy dev), rồi đặt `CUUNAN_LLM_PROVIDER=ollama` (xem `backend/env.example`). `gemma4:e4b` là mô hình đích của ADR-0006, chưa có trên máy dev đã kiểm (11/12); muốn thử thì kéo về rồi đặt `CUUNAN_OLLAMA_MODEL=gemma4:e4b`. Bản demo Vòng Loại không bật LLM. Chạy bằng Docker: `docker compose -f infra/docker-compose.yml --profile web up --build`. Lệnh đầy đủ ở `AGENTS.md` mục 8.
-Bản demo Vòng Loại chạy bằng `uv` và `pnpm`, không dùng Docker: xem [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md).
+## Đã đo được gì
 
-Bản đồ trực tuyến Goong (tùy chọn, mặc định tắt): đặt `CUUNAN_GEO_PROVIDER=goong` và `CUUNAN_GOONG_API_KEY` trong `backend/.env` (không commit), kiểm bằng `uv run cuunan-geo-check`. Hệ thống chỉ gọi Goong khi `CUUNAN_MODE=ONLINE`; demo 12/12 vẫn chạy OFFLINE. Hướng dẫn ở [`backend/README.md`](backend/README.md) mục "Cấu hình Goong (tùy chọn)", lý do và pháp lý ở [ADR-0009](docs/adr/0009-cong-dich-vu-ban-do-goong-tuy-chon.md).
-
-**Chỉ số hiện tại** (chỉ bộ quy tắc, không LLM, đo ngày 10/12/2026 trên S1). S1 là tập **đã dùng để chỉnh quy tắc**, nhãn **chưa được người rà soát**. Vì vậy đây là số đo trên tập phát triển, không phải kết quả đánh giá độc lập. Số để báo cáo phải đo trên kịch bản S2 giữ riêng.
+Kịch bản S1 (77 tin tổng hợp, bám trận lũ 19–21/11/2025 ở phía đông Đắk Lắk), chỉ dùng quy tắc, đo ngày 25/12/2026:
 
 | Chỉ số | Giá trị |
 |---|---|
-| Recall P1 theo sự vụ (không bỏ sót ca nguy hiểm tính mạng) | 1,00 |
-| Precision P1 theo sự vụ | 0,67 |
-| Gộp trùng theo cặp: precision / recall / F1 | 0,96 / 0,59 / 0,73 |
-| Đúng xã (trên các tin giải được vị trí) | 0,955 |
-| Nhận diện nhóm dễ tổn thương (F1) | 0,87 |
+| Sự vụ nguy hiểm tính mạng được xếp P1 (recall) | 1,00 |
+| Trong các sự vụ xếp P1, tỉ lệ đúng là P1 (precision) | 0,73 |
+| Gộp trùng theo cặp tin: precision / recall / F1 | 0,96 / 0,59 / 0,73 |
+| Đúng xã | 0,955 |
+| Nhận ra người già, trẻ nhỏ, người bệnh (F1) | 0,90 |
 
-## Tài liệu gốc trong thư mục
+**Đọc số này cho đúng.** S1 là tập đã dùng để viết quy tắc, và nhãn do AI đề xuất, chưa có người rà. Đây chưa phải độ chính xác ngoài đời.
+Khi thử 240 tin mới do hai mô hình AI viết riêng để làm khó hệ thống (không được xem quy tắc; nhãn cũng do AI đặt, chưa có người rà), quy tắc vẫn xếp thấp 23 trong 120 tin khẩn cấp và báo thừa
+17 trong 80 tin vô hại. Tập giữ riêng chính thức sẽ được chấm đúng một lần, sau khi khóa quy tắc: xem [`eval/PROTOCOL.md`](eval/PROTOCOL.md).
 
-| File | Ngày | Trạng thái |
-|---|---|---|
-| `TheLeCuocThi01_Final_03.12.2026.pdf` | Ký 25/11/2026 | ✅ **Thể lệ chính thức — nguồn chuẩn** |
-| `ThongBaoSo1_CuoithiSo1_03.12.2026.pdf` | 03/12/2026 | ⚠️ Thông báo kế hoạch (có mâu thuẫn ngày thi) |
-| `Thể lệ cuộc thi HUIT SSIIC 2026.pdf` | Không ngày ký | ❌ Bản nháp cũ, chỉ để đối chiếu |
+## Có gì trong kho mã
 
-## Đọc nhanh
-
-| File | Nội dung |
+| Thư mục | Nội dung |
 |---|---|
-| [`docs/HUIT-SSIIC-2026/00-CONTEXT.md`](docs/HUIT-SSIIC-2026/00-CONTEXT.md) | Tóm tắt ngữ cảnh + cảnh báo phiên bản |
-| [`docs/HUIT-SSIIC-2026/01-the-le-day-du.md`](docs/HUIT-SSIIC-2026/01-the-le-day-du.md) | Toàn văn thể lệ Final (12 điều) |
-| [`docs/HUIT-SSIIC-2026/02-du-lieu-cau-truc.json`](docs/HUIT-SSIIC-2026/02-du-lieu-cau-truc.json) | Dữ liệu có cấu trúc cho code/agent |
-| [`docs/HUIT-SSIIC-2026/03-goi-y-chuan-bi.md`](docs/HUIT-SSIIC-2026/03-goi-y-chuan-bi.md) | Checklist, khung slide, Q&A, đếm ngược |
-| [`docs/HUIT-SSIIC-2026/04-nguon-va-cap-nhat.md`](docs/HUIT-SSIIC-2026/04-nguon-va-cap-nhat.md) | So sánh phiên bản, mâu thuẫn, quy trình cập nhật |
-| [`docs/HUIT-SSIIC-2026/08-runbook-demo.md`](docs/HUIT-SSIIC-2026/08-runbook-demo.md) | Runbook demo 12/12: việc tối trước, lệnh khởi động, đường demo 2 phút, xử lý sự cố, giới hạn cần nói, dự phòng |
-| [`docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md`](docs/HUIT-SSIIC-2026/source/xac-nhan-btc-2026-12-08.md) | Email xác nhận của BTC (Vòng Loại 12/12, đăng ký không cần GVHD) |
-| [`docs/HUIT-SSIIC-2026/source/web-crawl-2026-12-08.md`](docs/HUIT-SSIIC-2026/source/web-crawl-2026-12-08.md) | Kết quả crawl web (form đăng ký, website Khoa, cuộc thi liên quan) |
-| `docs/HUIT-SSIIC-2026/source/` | Text trích xuất + diff giữa các bản |
+| [`backend/`](backend/README.md) | Lõi xử lý và API: Python 3.12, FastAPI, LangGraph, Pydantic, VROOM |
+| [`web/`](web/README.md) | Bàn trực, màn điều động, trang đội, trang người dân: Next.js, MapLibre |
+| [`data/`](data/README.md) | Năm kịch bản tổng hợp, danh bạ xã và thôn, công cụ sinh dữ liệu |
+| [`eval/`](eval/README.md) | Bộ ca đánh giá, giao thức đo, sổ đóng băng, kết quả |
+| [`specs/`](specs/README.md) | Đặc tả của từng tính năng: tiêu chí, việc, bằng chứng |
+| [`docs/`](docs/) | Kiến trúc, quyết định, hồ sơ minh bạch, tài liệu thi |
+| [`infra/`](infra/README.md) | Docker Compose, lược đồ Postgres, gói chạy ngoại tuyến |
 
-## Mốc quan trọng
+Mới vào dự án thì đọc theo thứ tự này:
 
-- **Đăng ký:** 01/12/2026 → **hết ngày 08/12/2026** — https://forms.gle/9jc5hbxnWng8gx969 *(form bắt buộc điền Tên đề tài + Giảng viên hướng dẫn)*
-- **Vòng Loại:** **Thứ Bảy 12/12/2026**, 07:30–11:30, Hội trường C ✅ *(BTC xác nhận bằng email 08/12/2026; Thông báo mục 1 ghi 13/12 là sai)*
-- **Chung kết & Trao giải:** **Thứ Sáu 08/01/2027**, 07:30–11:30, Hội trường C ⏳ *(Thông báo mục 1 ghi 17/01 — BTC chưa xác nhận)*
-- **Chưa có giảng viên hướng dẫn:** BTC xác nhận vẫn được đăng ký (email 08/12/2026)
-- **Liên hệ:** ThS. Vũ Văn Vinh — `vinhvv@huit.edu.vn` — Phòng B107
+1. [`docs/BAN-DO-MA.md`](docs/BAN-DO-MA.md): bản đồ mã nguồn, mỗi bước nằm ở tệp nào, muốn sửa gì thì mở đâu.
+2. [`docs/kien-truc/README.md`](docs/kien-truc/README.md): kiến trúc, máy trạng thái 16 trạng thái, các bất biến.
+3. [`AGENTS.md`](AGENTS.md): quy tắc làm việc trong kho mã, cho người và cho trợ lý AI.
+4. [`docs/adr/`](docs/adr/README.md): vì sao chọn từng công nghệ.
 
-## Nguyên tắc dữ liệu
+Muốn hiểu sâu một phần:
 
-- Nội dung quy định lấy từ **Thể lệ Final 25/11/2026**; phần phân tích/khuyến nghị được đánh dấu rõ.
-- Khi BTC phát hành văn bản mới, cập nhật theo `04-nguon-va-cap-nhat.md`.
+- [`docs/DE-AN-SAN-PHAM.md`](docs/DE-AN-SAN-PHAM.md): tầm nhìn sản phẩm; [`docs/FEATURES.md`](docs/FEATURES.md): danh mục tính năng.
+- [`docs/nghien-cuu/dinh-vi-cuu-nan.md`](docs/nghien-cuu/dinh-vi-cuu-nan.md): cách định vị người cần cứu, số đã đo, chỗ chưa làm được.
+- [`docs/POLICY.md`](docs/POLICY.md): các luật chặn việc máy không được tự làm.
+- [`docs/minh-bach/`](docs/minh-bach/README.md): dữ liệu cá nhân, thẻ mô hình, giấy phép, quy trình sự cố.
+
+## Chưa có, nói trước
+
+- Chưa thử với cán bộ xã, đội cứu hộ hay người dân thật. Dữ liệu là tổng hợp.
+- Bàn 113, tin SMS và một phần kênh nhắn tin là bản **mô phỏng**, trên màn hình có nhãn.
+- Tổng đài tự động gọi thoại, đồng bộ hai máy, ứng dụng cài trên điện thoại đội và bản cho nước khác mới có thiết kế.
+- Mô hình ngôn ngữ không bật trong bản Chung kết; hệ thống chạy bằng quy tắc.
+
+## Cuộc thi
+
+Sản phẩm dự thi **HUIT SSIIC 2026** (đề tài DT38, *Kairos: Autonomous Multi-Agent Crisis Command*). Chung kết ngày 08/01/2027.
+Thể lệ, mốc thời gian và liên hệ: [`docs/HUIT-SSIIC-2026/00-CONTEXT.md`](docs/HUIT-SSIIC-2026/00-CONTEXT.md). Dự án có dùng AI để viết mã và tài
+liệu; từng lần dùng được ghi ở [`docs/KHAI-BAO-SU-DUNG-AI.md`](docs/KHAI-BAO-SU-DUNG-AI.md).
+
+Thành viên mới: chạy `pre-commit install`, rồi đọc [`AGENTS.md`](AGENTS.md). Không đưa dữ liệu của người thật vào kho mã.

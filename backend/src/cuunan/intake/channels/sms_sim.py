@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from cuunan.config import EPHEMERAL_STATE, LlmProvider, OperatingMode, Settings, get_settings
 from cuunan.intake.channels.fake_sms import SMS_FOLDER, FakeSmsGateway, drop_sms, split_sms, spool_paths
+from cuunan.stdio import vietnamese_output
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -151,6 +152,7 @@ def _replies(outgoing: Path) -> list[tuple[str, str]]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    vietnamese_output()
     parser = argparse.ArgumentParser(
         prog="python -m cuunan.intake.channels.sms_sim", description="SMS hai chiều trên cổng giả lập (F30)."
     )

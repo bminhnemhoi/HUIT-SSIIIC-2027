@@ -109,7 +109,8 @@ tin); `cost` (`value` hoặc `"chưa đo"`); `exit_code`. Validator: tỷ lệ t
 
 ## HumanBaselineSheet (phiếu, CSV trong `eval/human-baseline/phieu/`)
 
-`pseudonym` (B01…), `request_id`, `opened_at`, `closed_at`, `priority`, `commune_code`, `cluster_id`, `note`. Không có họ
+`bi_danh` (NG-01…), `item_id`, `opened_at`, `closed_at`, `seconds` (đã trừ lúc nghỉ), `priority`, `commune_code` (mã xã hoặc
+`khong_ro`), `same_as` (mã một tin trước cùng vụ; cụm dựng bằng cách nối các cặp này), `false_or_stale` (`x`), `note`. Không có họ
 tên, không có số điện thoại; giờ là giờ máy của buổi đo.
 
 ## E2EScenario và E2ERun

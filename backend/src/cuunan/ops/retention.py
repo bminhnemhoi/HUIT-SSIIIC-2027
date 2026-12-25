@@ -24,6 +24,7 @@ from cuunan.ledger.ledger import LedgerIntegrityError
 from cuunan.nlp.normalize import looks_like_phone
 from cuunan.service.durable import StateMismatchError
 from cuunan.service.retention import Holdings, Plan, plan_of
+from cuunan.stdio import vietnamese_output
 from cuunan.store import STORE_FILE, VAULT_FILE, open_store, open_vault
 from cuunan.store.audio import AudioVault
 from cuunan.store.sqlite import StoreError
@@ -123,6 +124,7 @@ def main(
     settings: Settings | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> int:
+    vietnamese_output()
     parser = argparse.ArgumentParser(
         prog="cuunan-retention",
         description="Xóa dữ liệu theo hạn lưu (docs/minh-bach/chinh-sach-luu-giu.md). Mặc định chỉ chạy thử.",

@@ -754,6 +754,18 @@ def _vau_rows(sql: str, params: tuple[str, ...] = ()) -> list[dict]:
         return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
 
+def communes_around(codes: Iterable[str]) -> list[tuple[str, str, str]]:
+    """Mọi xã, phường hiện hành của các tỉnh có chứa những mã này: ``(mã, tên, tỉnh)``, xếp theo tỉnh rồi tên."""
+    units = _vau_rows(
+        "SELECT wardCode, ward, province FROM admin_units WHERE wardCode IS NOT NULL ORDER BY province, ward"
+    )
+    wanted = {str(c) for c in codes}
+    provinces = {u["province"] for u in units if str(u["wardCode"]) in wanted}
+    return [
+        (str(u["wardCode"]), str(u["ward"]), str(u["province"])) for u in units if u["province"] in provinces
+    ]
+
+
 @lru_cache(maxsize=1)
 def _converter_tables() -> Mapping[str, Any]:
     """Bảng đổi đơn vị cũ sang mới (2025) đi kèm thư viện."""
