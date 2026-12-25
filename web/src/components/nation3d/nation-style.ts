@@ -38,7 +38,7 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
       ...(imageryUrl && { "anh-va": { type: "raster" as const, url: pm("anh-va-3"), tileSize: 256 } }),
       dem,
       "dem-bong": dem,
-      xa: { type: "vector", url: pm("communes") },
+      xa: { type: "vector", url: pm("communes-2") },
       duong: { type: "vector", url: pm("roads") },
       nuoc: { type: "vector", url: pm("water") },
       "ten-tinh": { type: "geojson", data: points(provinces.map((p) => ({ name: shortName(p.name), at: p.at, rank: -p.houses }))) },

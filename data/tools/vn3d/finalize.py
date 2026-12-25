@@ -106,10 +106,10 @@ def main():
         "water.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề base)"},
         "terrain.pmtiles": {"name": "Copernicus DEM GLO-30", "url": "https://registry.opendata.aws/copernicus-dem/", "retrieved": "2026-12-22",
                             "license": "Licence for the use of Copernicus WorldDEM-30 (bắt buộc giữ câu ghi nguồn trong siêu dữ liệu tệp)"},
-        "communes.pmtiles": {"name": "thanglequoc/vietnamese-provinces-database @8b78ba51, hình gốc từ sapnhap.bando.com.vn", "retrieved": "2026-12-22",
+        "communes-2.pmtiles": {"name": "thanglequoc/vietnamese-provinces-database @8b78ba51, hình gốc từ sapnhap.bando.com.vn; đã bỏ hai hình đảo Poulo Wai khỏi An Giang", "retrieved": "2026-12-22",
                              "url": "https://github.com/thanglequoc/vietnamese-provinces-database", "license": "MIT (theo kho); điều khoản của trang gốc: chưa xác nhận", "status": status},
     }
-    src["communes.json"] = src["communes.pmtiles"]
+    src["communes.json"] = src["communes-2.pmtiles"]
     info = {}
     for n, s in src.items():
         p = out / n
