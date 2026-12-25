@@ -20,6 +20,7 @@ import yaml
 
 from cuunan.nlp.normalize import _PUNCT, NORMALISER_VERSION, fold, normalize_for_match
 from cuunan.nlp.schema import normalise
+from cuunan.stdio import vietnamese_output
 
 _SHA_RE = re.compile(r"(?im)^\s*sha256\s*:\s*([0-9a-f]{64})\s*$")
 
@@ -107,6 +108,7 @@ def evaluate_pairs(pair_file: Path, readme_path: Path | None = None) -> dict[str
 
 
 def main(argv: list[str] | None = None) -> int:
+    vietnamese_output()
     parser = argparse.ArgumentParser(description="Đo độ chính xác chuẩn hóa tiếng Việt (F06)")
     parser.add_argument("pairs", type=Path, help="Đường dẫn tệp YAML tập cặp chuẩn hóa")
     parser.add_argument("--readme", type=Path, default=None, help="Tệp README chứa sha256 đóng băng")
