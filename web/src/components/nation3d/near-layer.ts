@@ -1094,6 +1094,7 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
 
       const begun = performance.now();
       let count = 0;
+      let queued = false;
       for (const { cx, cy } of ring(focus, radius + cell)) {
         const k = cellKey(cx, cy);
         const have = built.get(k);
@@ -1107,7 +1108,12 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         const around = neighbours(cx, cy);
         const mid = cellMid(cx, cy);
         // Có ảnh rồi hẵng dựng, để nhà không đổi màu, đổi kiểu sau khi đã hiện.
-        if (!around || !roofs.survey(mid.x, mid.y, cell / 2 + 4, true)) continue;
+        // Chỉ ô gần tâm nhất còn thiếu được chen lên đầu hàng tải: ô nào cũng chen thì ô xa nhất, hỏi sau cùng, lại tải trước.
+        if (!around) continue;
+        if (!roofs.survey(mid.x, mid.y, cell / 2 + 4, !queued)) {
+          queued = true;
+          continue;
+        }
         built.set(k, buildCell(cx, cy, around));
         dirty = true;
       }
