@@ -99,6 +99,13 @@ test("Tắt trang giữa chừng rồi mở lại thì làm tiếp đúng chỗ;
   await expect(page.getByText("Tin 2 trên 3")).toBeVisible();
   await page.getByRole("button", { name: "Dừng và tải phiếu" }).click();
   await expect(page.getByText("Đã xử lý 1 trên 3 tin")).toBeVisible();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Tải phiếu", exact: true }).click();
+  const partial = await downloading;
+  expect(partial.suggestedFilename()).toBe("NG-01-moi-1-tin.csv"); // không lẫn với phiếu đã làm đủ
+  const lines = readFileSync(await partial.path(), "utf8").trimEnd().split("\r\n");
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toMatch(/^NG-01,T-1,/);
   await page.getByRole("button", { name: "Làm tiếp các tin còn lại" }).click();
   await expect(page.getByText("Tin 2 trên 3")).toBeVisible();
 });

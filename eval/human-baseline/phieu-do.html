@@ -134,7 +134,10 @@ const communes = new Map(D.communes.map(([code, name, province]) => [`${name}, $
 let s = null; // {practice, alias, at, answers, opened, elapsed}
 let since = null; // mốc bắt đầu đoạn đang chạy của đồng hồ; null khi đang dừng
 
-const key = (alias) => `phieu-do:${D.set}:${D.seed}:${alias}`;
+// Dấu của đúng bộ tin này: trang sinh lại với bộ tin khác thì không nối nhầm vào phần làm dở của bộ cũ
+const mark = D.items.reduce((h, item) => [...item.id].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, h), D.items.length);
+const key = (alias) => `phieu-do:${D.set}:${D.seed}:${mark}:${alias}`;
+const fileName = () => (s.answers.length < items().length ? `${s.alias}-moi-${s.answers.length}-tin.csv` : `${s.alias}.csv`);
 const items = () => (s.practice ? D.practice : D.items);
 const spent = () => s.elapsed + (since === null ? 0 : Date.now() - since);
 function save() {
@@ -224,7 +227,7 @@ function finish(all) {
     $("xong-loi").textContent = "Phần này không được lưu. Khi sẵn sàng, về trang đầu và bấm Bắt đầu.";
   } else {
     $("xong-ten").textContent = all ? "Đã xong, cảm ơn bạn" : "Đã dừng";
-    $("xong-loi").textContent = `Đã xử lý ${s.answers.length} trên ${items().length} tin. Bấm Tải phiếu rồi gửi tệp ${s.alias}.csv cho người tổ chức.`;
+    $("xong-loi").textContent = `Đã xử lý ${s.answers.length} trên ${items().length} tin. Bấm Tải phiếu rồi gửi tệp ${fileName()} cho người tổ chức.`;
   }
   $("nut-tai").hidden = s.practice; $("nut-ve-dau").hidden = !s.practice; $("nut-lam-not").hidden = s.practice || all;
   show("xong");
@@ -236,7 +239,7 @@ $("nut-tai").addEventListener("click", () => {
   const rows = s.answers.map((a) => COLUMNS.map((c) => cell(String(c === "bi_danh" ? s.alias : a[c]))).join(","));
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob(["\ufeff" + [COLUMNS.join(","), ...rows].join("\r\n") + "\r\n"], { type: "text/csv" }));
-  link.download = `${s.alias}.csv`;
+  link.download = fileName();
   link.click();
 });
 

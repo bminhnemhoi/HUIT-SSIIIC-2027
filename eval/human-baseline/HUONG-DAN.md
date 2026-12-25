@@ -21,7 +21,8 @@ Mục đích: biết một người đọc 100 tin kêu cứu bằng tay mất b
 
    Lệnh rút 100 tin theo hạt giống 2026 và xếp theo giờ đến. Trang không có nhãn hay kết quả của máy. Thư mục `ra/` không vào
    Git vì trang có tin của tập giữ riêng: ai chỉnh luật thì đừng mở.
-2. Tự làm phần **Làm thử** để biết trang chạy ra sao (5 tin của S1, tập phát triển).
+2. Tự làm phần **Làm thử** để biết trang chạy ra sao (5 tin của S1, tập phát triển). Muốn thử cả phần tính giờ thì dùng mã `NG-99`,
+   đừng dùng mã sẽ cấp cho người tham gia: trang nhớ phần làm dở theo mã.
 3. In phiếu đồng ý ở cuối trang này, mỗi người một bản.
 4. Chép `phieu-do.html` sang từng máy. Mở bằng Chrome hoặc Edge, bấm đúp là chạy.
 5. Cấp mã `NG-01`, `NG-02`… Bảng nối mã với tên do trưởng nhóm giữ **ngoài repo**.
@@ -33,7 +34,8 @@ Mục đích: biết một người đọc 100 tin kêu cứu bằng tay mất b
 3. Nhập mã bí danh, bấm **Bắt đầu**. Với mỗi tin: chọn mức, chọn xã (hoặc "không rõ"), chọn tin trước nếu cùng một vụ, bấm **Chốt**.
 4. Được mở bản đồ hay trang tra cứu địa giới. Không dùng trợ lý AI, không hỏi nhau.
 5. Cần nghỉ thì bấm **Tạm nghỉ**; đồng hồ dừng và chữ của tin được che.
-6. Xong, hoặc muốn thôi giữa chừng: bấm **Tải phiếu** và nộp tệp `NG-01.csv`. Làm dở vẫn dùng được; số tin đã làm ghi vào bảng.
+6. Xong thì bấm **Tải phiếu** và nộp tệp `NG-01.csv`. Muốn thôi giữa chừng: bấm **Dừng và tải phiếu**, rồi **Tải phiếu**; tệp mang tên dạng
+   `NG-01-moi-20-tin.csv` và vẫn dùng được. Có cả hai tệp của một người thì lệnh tổng hợp chỉ tính bản đủ. Đừng đổi tên tệp theo tên thật.
 
 Lỡ tắt trang thì mở lại, nhập đúng mã cũ là làm tiếp từ tin đang dở.
 

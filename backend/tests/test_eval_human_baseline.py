@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,6 +29,7 @@ from eval.human_baseline import (  # noqa: E402
     export_participant_sheet,
     guide_html,
     load_participant_sheet,
+    one_sheet_each,
     sample_requests,
     session_report,
     system_of,
@@ -352,6 +356,77 @@ def test_aggregate_command_prints_person_next_to_machine(tmp_path, capsys):
     assert "| NG-01 | 4 | 60.0; 81.0 | 75% (3/4) |" in table
     assert "| Máy, cùng những tin đó | 4 | — | 50% (2/4) |" in table
     assert json.loads(out.read_text(encoding="utf-8"))["session"]["participants"] == 1
+
+
+def test_a_sheet_downloaded_twice_counts_one_person_once(tmp_path):
+    """Tải phiếu lúc làm dở rồi tải lại khi xong: trình duyệt để hai tệp cạnh nhau, tên tệp không còn đúng mã."""
+    full = _filled(tmp_path / "NG-01 (1).csv")
+    done = load_participant_sheet(full).n_completed
+    lines = [ln for ln in full.read_text(encoding="utf-8-sig").splitlines() if ln]
+    (tmp_path / "NG-01.csv").write_text("\n".join(lines[:3]), encoding="utf-8")
+    sheets = one_sheet_each(load_participant_sheet(p) for p in sorted(tmp_path.glob("*.csv")))
+    assert [(s.participant_id, s.n_completed) for s in sheets] == [("NG-01", done)]
+    assert done > 2
+
+    changed = lines[1].replace(";P1;", ";P3;")
+    assert changed != lines[1]
+    (tmp_path / "NG-01.csv").write_text("\n".join([lines[0], changed]), encoding="utf-8")
+    with pytest.raises(ValueError, match="hai phiếu của NG-01 trả lời khác nhau"):
+        one_sheet_each(load_participant_sheet(p) for p in sorted(tmp_path.glob("*.csv")))
+
+
+def test_a_file_renamed_to_a_real_name_never_puts_that_name_in_the_results(tmp_path):
+    renamed = _filled(tmp_path / "Nguoi Tham Gia A.csv")
+    assert load_participant_sheet(renamed).participant_id == "NG-01"  # lấy từ cột bi_danh
+    plain = tmp_path / "Nguoi Tham Gia B.csv"
+    plain.write_text("item_id,priority\nA1,P1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="mã bí danh dạng NG-01"):
+        load_participant_sheet(plain)
+
+
+def test_the_excel_sheet_leaves_duplicates_unmeasured_and_keeps_arrival_order(tmp_path):
+    source, out = tmp_path / "tin.jsonl", tmp_path / "NG-04.csv"
+    ids = [f"M{i:02d}" for i in range(20)]
+    source.write_text("\n".join(json.dumps({"msg_id": i, "text": f"tin {i}"}) for i in ids), encoding="utf-8")
+    assert baseline_main(["sample", "--input", str(source), "--k", "12", "--out", str(out)]) == 0
+    with out.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    picked = [r["item_id"] for r in rows]
+    assert len(picked) == 12
+    assert picked == sorted(picked)  # theo giờ đến như trang, để phút chờ của tin P1 so được với nhau
+
+    with out.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows({**r, "priority": "P2", "seconds": "10"} for r in rows)
+    truth = truth_of([{"msg_id": i, "urgency": "P2", "incident_id": "CUNG-MOT-VU"} for i in ids])
+    person = session_report([load_participant_sheet(out)], truth)["people"][0]["person"]
+    assert person["level_agreement"]["value"] == 1.0
+    assert person["duplicate_recall"]["value"] is None  # phiếu không hỏi: "không đo", không phải 0%
+    assert person["cases_found"] is None
+
+
+def test_every_practice_message_has_its_commune_in_the_list():
+    """Buổi đo dùng kịch bản ngoài Đắk Lắk: tin làm thử vẫn là của S1, nên danh sách phải có cả xã của S1."""
+    page = build_page("S3-lu-mien-trung-2025-10", k=3)
+    data = json.loads(re.search(r'id="du-lieu">(.*?)</script>', page, re.S)[1])
+    listed = {code for code, *_ in data["communes"]}
+    scenario = load_scenario(get_settings().data_dir, "S1-dong-dak-lak-2025-11")
+    wanted = {scenario.labels[t["id"]].get("ward_code") for t in data["practice"]} - {None, ""}
+    assert wanted
+    assert wanted <= listed
+
+
+def test_help_survives_a_redirected_windows_console():
+    done = subprocess.run(
+        [sys.executable, str(ROOT / "eval/human_baseline.py"), "--help"],
+        capture_output=True,
+        env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
+    assert "buổi đo" in done.stdout.decode("utf-8")
 
 
 def test_wrong_level_in_a_sheet_is_reported_not_counted(tmp_path):

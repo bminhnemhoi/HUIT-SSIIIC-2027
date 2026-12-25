@@ -30,6 +30,8 @@ for _p in (str(ROOT), str(ROOT / "backend" / "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from cuunan.stdio import vietnamese_output  # noqa: E402
+
 from eval.metrics import percentile  # noqa: E402
 from eval.stats import cohen_kappa  # noqa: E402
 
@@ -40,6 +42,7 @@ PRACTICE = "S1-dong-dak-lak-2025-11"  # tập phát triển: làm thử không �
 UNKNOWN_COMMUNE = "khong_ro"
 VALID_PRIORITIES = frozenset({"P1", "P2", "P3"})
 OPERATING_LABEL = "NHAN_VAN_HANH_CHUA_RA"  # cùng giá trị với cuunan.replay.labels.LABEL_STATUS
+ALIAS = re.compile(r"NG-\d{2}")
 SHEET_COLUMNS = ("item_id", "text", "priority", "is_duplicate", "seconds", "note")
 
 
@@ -59,6 +62,7 @@ class ParticipantRow:
 class ParticipantSheet:
     participant_id: str
     rows: tuple[ParticipantRow, ...]
+    asks_cases: bool = True  # phiếu Excel dự phòng không có cột ``same_as``: không đo được cặp trùng
 
     @property
     def n_completed(self) -> int:
@@ -72,16 +76,21 @@ def sample_requests(
 
     Tuyệt đối loại bỏ nhãn vàng và đề xuất AI trước khi xuất cho người tham gia.
     """
+    rng = random.Random(seed)
+    chosen = in_file_order(items)
+    rng.shuffle(chosen)
+    return chosen[: min(k, len(chosen))]
+
+
+def in_file_order(items: Sequence[Mapping[str, Any]]) -> list[dict[str, str]]:
+    """Chỉ ``item_id`` và ``text`` của từng yêu cầu, giữ thứ tự trong tệp."""
     normalised: list[dict[str, str]] = []
     for idx, item in enumerate(items, start=1):
         vars_block = item.get("vars") if isinstance(item.get("vars"), Mapping) else {}
         item_id = str(item.get("item_id") or item.get("msg_id") or item.get("id") or f"ITEM-{idx:03d}")
         text = str(item.get("text") or vars_block.get("text") or "").strip()
         normalised.append({"item_id": item_id, "text": text})
-    rng = random.Random(seed)
-    chosen = list(normalised)
-    rng.shuffle(chosen)
-    return chosen[: min(k, len(chosen))]
+    return normalised
 
 
 def export_participant_sheet(rows: Sequence[Mapping[str, str]], out_path: Path) -> None:
@@ -122,13 +131,18 @@ def _parse_seconds(raw: Any) -> float | None:
 
 
 def load_participant_sheet(path: Path) -> ParticipantSheet:
-    """Đọc phiếu của một người tham gia (chỉ mang mã bí danh theo tên tệp), bỏ các dòng chưa điền."""
-    participant_id = path.stem
+    """Đọc phiếu của một người tham gia, bỏ các dòng chưa điền.
+
+    Mã người lấy từ cột ``bi_danh``; phiếu Excel không có cột đó thì lấy tên tệp. Mã không đúng dạng thì từ chối: tệp đổi tên theo
+    tên thật mà nhận thì tên thật đi thẳng vào tệp kết quả được commit."""
+    aliases: set[str] = set()
     completed: list[ParticipantRow] = []
     text = path.read_text(encoding="utf-8-sig")
     head = text.partition("\n")[0]
     delimiter = max(",;\t", key=head.count)  # Excel có thể lưu lại bằng dấu chấm phẩy
-    for raw in csv.DictReader(io.StringIO(text), delimiter=delimiter):
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    for raw in reader:
+        aliases.add(str(raw.get("bi_danh") or "").strip().upper())
         item_id = str(raw.get("item_id") or "").strip()
         prio = str(raw.get("priority") or "").strip().upper()
         if not item_id or not prio:
@@ -147,7 +161,25 @@ def load_participant_sheet(path: Path) -> ParticipantSheet:
                 false_or_stale=bool(str(raw.get("false_or_stale") or "").strip()),
             )
         )
-    return ParticipantSheet(participant_id=participant_id, rows=tuple(completed))
+    named = aliases - {""} or {path.stem.upper()}
+    if len(named) != 1 or not ALIAS.fullmatch(participant_id := next(iter(named))):
+        raise ValueError(f"{path.name}: cần đúng một mã bí danh dạng NG-01 (ở cột bi_danh, hoặc là tên tệp)")
+    return ParticipantSheet(
+        participant_id, tuple(completed), asks_cases="same_as" in (reader.fieldnames or ())
+    )
+
+
+def one_sheet_each(sheets: Iterable[ParticipantSheet]) -> list[ParticipantSheet]:
+    """Mỗi người một phiếu. Người tải phiếu lúc làm dở rồi tải lại khi xong thì giữ bản đủ; hai bản khác nhau thì dừng."""
+    kept: dict[str, ParticipantSheet] = {}
+    for sheet in sheets:
+        short, full = sorted((kept.get(sheet.participant_id, sheet), sheet), key=lambda s: s.n_completed)
+        if full.rows[: short.n_completed] != short.rows:
+            raise ValueError(
+                f"hai phiếu của {sheet.participant_id} trả lời khác nhau: bỏ bản sai rồi chạy lại"
+            )
+        kept[sheet.participant_id] = full
+    return list(kept.values())
 
 
 def _agreement_and_p1(
@@ -234,8 +266,10 @@ def cases_of(rows: Iterable[ParticipantRow]) -> dict[str, str]:
     return root
 
 
-def compare(said: Mapping[str, Judgement], truth: Mapping[str, Judgement]) -> dict[str, Any]:
-    """Đối chiếu trên những tin có ở cả hai bên. Mỗi tỷ lệ kèm tử số và mẫu số."""
+def compare(
+    said: Mapping[str, Judgement], truth: Mapping[str, Judgement], *, asks_cases: bool = True
+) -> dict[str, Any]:
+    """Đối chiếu trên những tin có ở cả hai bên. Mỗi tỷ lệ kèm tử số và mẫu số; phiếu không hỏi vụ trùng thì để trống."""
     ids = [i for i in said if i in truth]
 
     def rate(hits: Sequence[bool]) -> dict[str, Any]:
@@ -253,6 +287,12 @@ def compare(said: Mapping[str, Judgement], truth: Mapping[str, Judgement]) -> di
     }
     both = pairs["said"] & pairs["truth"]
     levels = ("P1", "P2", "P3")
+
+    def share(total: int) -> dict[str, Any]:
+        if not asks_cases:
+            return {"value": None, "hits": 0, "n": 0}
+        return {"value": round(len(both) / total, 4) if total else None, "hits": len(both), "n": total}
+
     return {
         "n": len(ids),
         "level_agreement": rate([said[i].level == truth[i].level for i in ids]),
@@ -263,17 +303,9 @@ def compare(said: Mapping[str, Judgement], truth: Mapping[str, Judgement]) -> di
         "p1_precision": rate([truth[i].level == "P1" for i in called]),
         "commune_accuracy": rate([said[i].commune == truth[i].commune for i in placed]),
         "commune_unknown": sum(said[i].commune == UNKNOWN_COMMUNE for i in placed),
-        "duplicate_precision": {
-            "value": round(len(both) / len(pairs["said"]), 4) if pairs["said"] else None,
-            "hits": len(both),
-            "n": len(pairs["said"]),
-        },
-        "duplicate_recall": {
-            "value": round(len(both) / len(pairs["truth"]), 4) if pairs["truth"] else None,
-            "hits": len(both),
-            "n": len(pairs["truth"]),
-        },
-        "cases_found": len({said[i].case for i in ids}),
+        "duplicate_precision": share(len(pairs["said"])),
+        "duplicate_recall": share(len(pairs["truth"])),
+        "cases_found": len({said[i].case for i in ids}) if asks_cases else None,
         "cases_true": len({truth[i].case for i in ids}),
     }
 
@@ -310,7 +342,7 @@ def session_report(
                 "seconds_median": round(percentile(secs, 0.5), 1) if secs else None,
                 "seconds_p90": round(percentile(secs, 0.9), 1) if secs else None,
                 "p1_wait": wait_for_p1(sheet.rows, truth),
-                "person": compare(said, truth),
+                "person": compare(said, truth, asks_cases=sheet.asks_cases),
                 "system": compare({i: system[i] for i in said if i in system}, truth) if system else None,
             }
         )
@@ -417,12 +449,14 @@ def build_page(scenario_id: str, *, k: int = 100, seed: int = 2026, practice: in
         return scenario, [r for r in rows if r["id"] in kept]
 
     scenario, chosen = items(scenario_id, k)
+    trial, practice_items = items(PRACTICE, practice)
     data = {
         "set": scenario_id,
         "seed": seed,
         "items": chosen,
-        "practice": items(PRACTICE, practice)[1],
-        "communes": communes_around(c["ward_code"] for c in scenario.meta["communes"]),
+        "practice": practice_items,
+        # cả xã của tin làm thử: thiếu thì người làm thử chỉ còn cách bấm "không rõ xã", và quen tay ở phần tính giờ
+        "communes": communes_around(c["ward_code"] for s in (scenario, trial) for c in s.meta["communes"]),
         "guide_html": guide_html(GUIDE.read_text(encoding="utf-8").replace("`ghi_chu`", "ô Ghi chú")),
     }
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
@@ -458,6 +492,7 @@ def _load_label_map(path: Path) -> dict[str, str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    vietnamese_output()  # trước khi đọc tham số: --help cũng in tiếng Việt
     parser = argparse.ArgumentParser(description="Công cụ buổi đo baseline người (F24 T033)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
@@ -482,8 +517,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_agg.add_argument("--out", type=Path, default=None, help="Ghi kết quả JSON ra tệp (tùy chọn)")
 
     args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     if args.cmd == "page":
         page = build_page(args.scenario, k=args.k, seed=args.seed)
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -493,13 +526,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0
     if args.cmd == "sample":
-        sampled = sample_requests(_load_items(args.input), k=args.k, seed=args.seed)
+        items = _load_items(args.input)
+        kept = {r["item_id"] for r in sample_requests(items, k=args.k, seed=args.seed)}
+        # theo thứ tự trong tệp (giờ đến) như trang ghi phiếu, nếu không thì phút chờ của tin P1 không so được
+        sampled = [r for r in in_file_order(items) if r["item_id"] in kept]
         export_participant_sheet(sampled, args.out)
         print(f"Đã xuất {len(sampled)} yêu cầu (seed={args.seed}) ra {args.out}")
         return 0
 
     sheet_files = sorted(args.sheets.glob("*.csv")) if args.sheets.is_dir() else [args.sheets]
-    sheets = [load_participant_sheet(p) for p in sheet_files]
+    sheets = one_sheet_each(load_participant_sheet(p) for p in sheet_files)
     gold = _load_label_map(args.gold) if args.gold else None
     system = _load_label_map(args.system) if args.system else None
     report = aggregate_sheets(sheets, gold=gold, system=system)
