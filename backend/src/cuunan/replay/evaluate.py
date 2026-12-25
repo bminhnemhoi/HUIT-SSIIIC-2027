@@ -348,7 +348,8 @@ def message_rows(
 
     Đầu vào của script chỉ số F24 (``eval/metrics.py``), nơi cần từng tin để lấy mẫu lại theo sự vụ. ``level`` là mức
     lúc tin đến (thiếu ảnh chụp thì là mức cuối); ``system_cluster`` là mã tin đầu tiên của sự vụ do hệ thống gộp
-    (mã sự vụ sinh ngẫu nhiên mỗi lượt nên không dùng); ``queue_rank`` là chỗ của sự vụ trong hàng đợi sau tin cuối.
+    (mã sự vụ sinh ngẫu nhiên mỗi lượt nên không dùng); ``queue_rank`` là chỗ của sự vụ trong hàng đợi sau tin cuối;
+    ``commune`` là mã xã máy đọc từ chính tin đó, để đặt cạnh xã người làm tay chọn (``eval/human_baseline.py``).
     """
     require_frozen(center.settings.data_dir, scenario)
     src_to_msg = {m.source_ref: m.msg_id for m in center.store.messages.values() if m.source_ref}
@@ -377,6 +378,8 @@ def message_rows(
                 "gold_incident": gold.get("incident_id") or m.msg_id,
                 "gold_urgency": gold.get("urgency"),
                 "gold_false_or_stale": bool(gold.get("is_false_or_stale")),
+                "gold_commune": gold.get("ward_code"),
+                "commune": (j.fields or {}).get("ward_code"),
                 "level": j.level,
                 "abstained": j.abstained,
                 "suspect": j.suspect,

@@ -1,0 +1,266 @@
+<!doctype html>
+<!-- Trang ghi phiếu cho buổi đo người làm tay (F24 T032). Đây là khuôn; `eval/human_baseline.py page` chèn tin vào và ghi ra
+     thư mục không commit. Trang chạy từ tệp trên máy, không gọi mạng (xem Content-Security-Policy). -->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Phiếu xử lý tin</title>
+<style>
+  :root { --ink:#1c2430; --mut:#56606e; --line:#cfd6de; --bg:#f5f6f8; --card:#fff; --act:#0b5cad; --bad:#a3212b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 system-ui, "Segoe UI", Arial, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:1.45rem; margin:0 0 .4em; } h2 { font-size:1.1rem; margin:1.3em 0 .3em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px; }
+  .cols { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:16px; }
+  @media (max-width:820px) { .cols { grid-template-columns:1fr; } }
+  .bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .bar .grow { flex:1; } .mut { color:var(--mut); } .bad { color:var(--bad); font-weight:600; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button.main { background:var(--act); border-color:var(--act); color:#fff; font-weight:600; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline:3px solid #ffb347; outline-offset:2px; }
+  input[type=text], input[type=search], textarea { width:100%; min-height:44px; padding:8px 10px; border:1px solid #8b95a3; border-radius:6px; background:#fff; }
+  fieldset { border:0; padding:0; margin:16px 0 0; } legend, .lb { font-weight:600; padding:0; margin-bottom:6px; display:block; }
+  .tin { font-size:1.25rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; }
+  .tin:focus { outline:none; } /* chỉ nhận tiêu điểm do mã đặt, để trình đọc màn hình đọc tin mới */
+  .muc { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .muc label { display:block; border:1px solid #8b95a3; border-radius:6px; padding:10px; cursor:pointer; background:#fff; }
+  .muc input { margin-right:6px; } .muc label:has(input:checked) { border-color:var(--act); box-shadow:inset 0 0 0 2px var(--act); }
+  .muc small { display:block; color:var(--mut); line-height:1.35; }
+  .truoc { max-height:52vh; overflow:auto; margin-top:8px; border-top:1px solid var(--line); }
+  .truoc label { display:flex; gap:8px; padding:8px 4px; border-bottom:1px solid var(--line); cursor:pointer; font-size:.95rem; line-height:1.4; }
+  .truoc label:has(input:checked) { background:#e7f0fb; }
+  .truoc b { white-space:nowrap; }
+  .check { display:flex; gap:8px; align-items:center; margin-top:8px; }
+  .check input { width:20px; height:20px; }
+  details { margin-top:16px; } summary { cursor:pointer; font-weight:600; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="mo-dau" class="card" hidden>
+    <h1>Phiếu xử lý tin kêu cứu</h1>
+    <p>Bạn đóng vai người trực ở xã, đọc từng tin rồi cho biết: tin khẩn tới mức nào, ở xã nào, có cùng một vụ với tin trước không.
+      Mọi tin đều là tin <b>tổng hợp</b>, không phải của người thật.</p>
+    <ul>
+      <li>Làm một mình. Được mở bản đồ hay trang tra cứu địa giới ở cửa sổ khác. Không dùng trợ lý AI, không hỏi người khác.</li>
+      <li>Trang tự ghi thời gian từng tin. Cần nghỉ thì bấm <b>Tạm nghỉ</b>: chữ của tin được che và đồng hồ dừng.</li>
+      <li>Chốt rồi thì không sửa lại được. Làm nhanh như khi trực thật, nhưng đừng đoán bừa.</li>
+      <li>Muốn dừng lúc nào cũng được: bấm <b>Dừng và tải phiếu</b>. Phần đã làm vẫn dùng được.</li>
+    </ul>
+    <div id="cach-cham"></div>
+    <div class="cols" style="margin-top:20px">
+      <div>
+        <label class="lb" for="bi-danh">Mã bí danh được cấp (NG-01, NG-02…)</label>
+        <input id="bi-danh" type="text" autocomplete="off" placeholder="NG-01">
+        <label class="check"><input id="dong-y" type="checkbox"> Tôi đã ký phiếu đồng ý tham gia</label>
+        <p id="loi-dau" class="bad" role="alert"></p>
+      </div>
+      <div class="bar" style="align-items:flex-end">
+        <button id="nut-thu" type="button">Làm thử <span id="so-thu"></span> tin (không tính giờ)</button>
+        <button id="nut-that" type="button" class="main">Bắt đầu <span id="so-that"></span> tin</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lam" hidden>
+    <div class="bar">
+      <strong id="tien-do" aria-live="polite"></strong><span class="grow"></span>
+      <button id="nut-nghi" type="button">Tạm nghỉ</button>
+      <button id="nut-dung" type="button">Dừng và tải phiếu</button>
+    </div>
+    <div class="cols">
+      <form id="phieu" class="card">
+        <div class="mut" id="nguon"></div>
+        <p class="tin" id="tin" tabindex="-1"></p>
+        <fieldset>
+          <legend>Mức khẩn (phím 1, 2, 3)</legend>
+          <div class="muc">
+            <label><input type="radio" name="muc" value="P1">P1<small>Nguy hiểm tính mạng ngay</small></label>
+            <label><input type="radio" name="muc" value="P2">P2<small>Cần giúp trong vài giờ</small></label>
+            <label><input type="radio" name="muc" value="P3">P3<small>Không khẩn cấp</small></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <label class="lb" for="xa">Xã, phường hiện nay (sau 1/7/2025)</label>
+          <input id="xa" type="text" list="ds-xa" autocomplete="off" placeholder="Gõ tên rồi chọn trong danh sách">
+          <datalist id="ds-xa"></datalist>
+          <label class="check"><input id="khong-ro-xa" type="checkbox"> Không rõ xã nào</label>
+        </fieldset>
+        <fieldset>
+          <label class="check"><input id="tin-sai" type="checkbox"> Tin sai, tin cũ, hoặc việc đã xong</label>
+          <label class="lb" for="ghi-chu" style="margin-top:12px">Ghi chú khi phân vân (không bắt buộc)</label>
+          <input id="ghi-chu" type="text" autocomplete="off">
+        </fieldset>
+        <p id="loi" class="bad" role="alert"></p>
+        <button class="main" type="submit">Chốt, sang tin sau</button>
+        <details><summary>Cách chấm</summary><div id="cach-cham-2"></div></details>
+      </form>
+      <div class="card">
+        <span class="lb" id="nhan-trung">Cùng một vụ với tin trước?</span>
+        <input id="loc" type="search" placeholder="Lọc các tin đã xử lý" aria-label="Lọc các tin đã xử lý">
+        <div class="truoc" id="truoc" role="radiogroup" aria-labelledby="nhan-trung"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="nghi" class="card" hidden>
+    <h1>Đang tạm nghỉ</h1>
+    <p>Đồng hồ đã dừng.</p>
+    <button id="nut-tiep" type="button" class="main">Làm tiếp</button>
+  </section>
+
+  <section id="xong" class="card" hidden>
+    <h1 id="xong-ten"></h1>
+    <p id="xong-loi"></p>
+    <div class="bar">
+      <button id="nut-tai" type="button" class="main">Tải phiếu</button>
+      <button id="nut-lam-not" type="button" hidden>Làm tiếp các tin còn lại</button>
+      <button id="nut-ve-dau" type="button" hidden>Về trang đầu</button>
+    </div>
+  </section>
+</main>
+<script type="application/json" id="du-lieu">__DU_LIEU__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("du-lieu").textContent);
+const $ = (id) => document.getElementById(id);
+const COLUMNS = ["bi_danh", "item_id", "opened_at", "closed_at", "seconds", "priority", "commune_code", "same_as", "false_or_stale", "note"];
+const communes = new Map(D.communes.map(([code, name, province]) => [`${name}, ${province}`, code]));
+let s = null; // {practice, alias, at, answers, opened, elapsed}
+let since = null; // mốc bắt đầu đoạn đang chạy của đồng hồ; null khi đang dừng
+
+const key = (alias) => `phieu-do:${D.set}:${D.seed}:${alias}`;
+const items = () => (s.practice ? D.practice : D.items);
+const spent = () => s.elapsed + (since === null ? 0 : Date.now() - since);
+function save() {
+  if (!s || s.practice) return;
+  try { localStorage.setItem(key(s.alias), JSON.stringify({ ...s, elapsed: spent() })); } catch { /* trình duyệt chặn lưu: vẫn làm được, chỉ không mở lại được */ }
+}
+function stored(alias) {
+  try { return JSON.parse(localStorage.getItem(key(alias))); } catch { return null; }
+}
+function show(id) {
+  for (const part of ["mo-dau", "lam", "nghi", "xong"]) $(part).hidden = part !== id;
+  window.scrollTo(0, 0);
+}
+function local(ms) { // giờ của máy, kèm múi giờ
+  const d = new Date(ms), z = -d.getTimezoneOffset(), two = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}${z < 0 ? "-" : "+"}${two(Math.abs(z) / 60 | 0)}:${two(Math.abs(z) % 60)}`;
+}
+
+function previous() {
+  const box = $("truoc"), picked = box.querySelector("input:checked")?.value ?? "";
+  const words = $("loc").value.toLocaleLowerCase("vi").split(/\s+/).filter(Boolean);
+  const row = (value, head, text) => {
+    const label = document.createElement("label"), radio = document.createElement("input"), body = document.createElement("span"), b = document.createElement("b");
+    Object.assign(radio, { type: "radio", name: "trung", value, checked: value === picked });
+    b.textContent = head;
+    body.append(b, text);
+    label.append(radio, body);
+    return label;
+  };
+  const done = s.answers.map((a, i) => ({ a, i, item: items()[i] })).reverse()
+    .filter(({ item, i }) => item.id === picked || words.every((w) => `${i + 1} ${item.tin}`.toLocaleLowerCase("vi").includes(w)));
+  box.replaceChildren(row("", "Không, tin này là vụ mới", ""), ...done.map(({ a, i, item }) => row(item.id, `Tin ${i + 1} (${a.priority}) `, item.tin)));
+}
+function open() {
+  const list = items(), item = list[s.at];
+  if (!item) return finish(true);
+  show("lam");
+  s.opened ??= Date.now();
+  since = Date.now();
+  $("tien-do").textContent = `${s.practice ? "Làm thử: tin" : "Tin"} ${s.at + 1} trên ${list.length}`;
+  $("nut-dung").textContent = s.practice ? "Thôi làm thử" : "Dừng và tải phiếu";
+  $("nguon").textContent = [item.gio, item.kenh, item.nguoi_gui].filter(Boolean).join(" · ");
+  $("tin").textContent = item.tin;
+  save();
+}
+function fresh() {
+  $("phieu").reset(); $("xa").disabled = false; $("loi").textContent = ""; $("loc").value = "";
+  $("truoc").replaceChildren(); previous();
+  $("tin").focus({ preventScroll: true });
+}
+function pause() { s.elapsed = spent(); since = null; save(); }
+
+$("phieu").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const level = document.querySelector("input[name=muc]:checked")?.value;
+  const unknown = $("khong-ro-xa").checked, code = communes.get($("xa").value.trim());
+  const missing = [];
+  if (!level) missing.push("chọn mức khẩn");
+  if (!unknown && !code) missing.push($("xa").value.trim() ? "chọn xã trong danh sách gợi ý" : "chọn xã hoặc đánh dấu không rõ xã");
+  if (missing.length) { $("loi").textContent = `Còn thiếu: ${missing.join("; ")}.`; return; }
+  const closed = Date.now();
+  s.answers.push({
+    item_id: items()[s.at].id, opened_at: local(s.opened), closed_at: local(closed), seconds: (spent() / 1000).toFixed(1), priority: level,
+    commune_code: unknown ? "khong_ro" : code, same_as: document.querySelector("input[name=trung]:checked")?.value ?? "",
+    false_or_stale: $("tin-sai").checked ? "x" : "", note: $("ghi-chu").value.trim(),
+  });
+  Object.assign(s, { at: s.at + 1, opened: null, elapsed: 0 });
+  since = null;
+  save();
+  if (s.at < items().length) { open(); fresh(); } else finish(true);
+});
+$("khong-ro-xa").addEventListener("change", (e) => { $("xa").disabled = e.target.checked; if (e.target.checked) $("xa").value = ""; });
+$("loc").addEventListener("input", previous);
+document.addEventListener("keydown", (e) => {
+  if ($("lam").hidden || e.ctrlKey || e.altKey || e.metaKey || !/^[123]$/.test(e.key)) return;
+  if (e.target.matches("input[type=text], input[type=search]")) return;
+  document.querySelector(`input[name=muc][value=P${e.key}]`).checked = true;
+});
+$("nut-nghi").addEventListener("click", () => { pause(); show("nghi"); });
+$("nut-tiep").addEventListener("click", open);
+$("nut-dung").addEventListener("click", () => { pause(); s.practice ? home() : finish(false); });
+
+function finish(all) {
+  since = null;
+  if (s.practice) {
+    $("xong-ten").textContent = "Xong phần làm thử";
+    $("xong-loi").textContent = "Phần này không được lưu. Khi sẵn sàng, về trang đầu và bấm Bắt đầu.";
+  } else {
+    $("xong-ten").textContent = all ? "Đã xong, cảm ơn bạn" : "Đã dừng";
+    $("xong-loi").textContent = `Đã xử lý ${s.answers.length} trên ${items().length} tin. Bấm Tải phiếu rồi gửi tệp ${s.alias}.csv cho người tổ chức.`;
+  }
+  $("nut-tai").hidden = s.practice; $("nut-ve-dau").hidden = !s.practice; $("nut-lam-not").hidden = s.practice || all;
+  show("xong");
+}
+$("nut-lam-not").addEventListener("click", open);
+$("nut-ve-dau").addEventListener("click", home);
+$("nut-tai").addEventListener("click", () => {
+  const cell = (v) => (/[",\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+  const rows = s.answers.map((a) => COLUMNS.map((c) => cell(String(c === "bi_danh" ? s.alias : a[c]))).join(","));
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff" + [COLUMNS.join(","), ...rows].join("\r\n") + "\r\n"], { type: "text/csv" }));
+  link.download = `${s.alias}.csv`;
+  link.click();
+});
+
+function home() { s = null; since = null; show("mo-dau"); }
+$("nut-thu").addEventListener("click", () => {
+  s = { practice: true, alias: "", at: 0, answers: [], opened: null, elapsed: 0 };
+  open(); fresh();
+});
+$("nut-that").addEventListener("click", () => {
+  const alias = $("bi-danh").value.trim().toUpperCase();
+  if (!/^NG-\d{2}$/.test(alias)) return void ($("loi-dau").textContent = "Mã bí danh có dạng NG-01. Không ghi tên thật.");
+  if (!$("dong-y").checked) return void ($("loi-dau").textContent = "Cần ký phiếu đồng ý trước khi bắt đầu.");
+  $("loi-dau").textContent = "";
+  s = stored(alias) ?? { practice: false, alias, at: 0, answers: [], opened: null, elapsed: 0 };
+  open();
+  if (s.at < items().length) fresh();
+});
+window.addEventListener("pagehide", save);
+document.addEventListener("visibilitychange", save);
+
+$("so-thu").textContent = D.practice.length; $("so-that").textContent = D.items.length;
+$("cach-cham").innerHTML = $("cach-cham-2").innerHTML = D.guide_html;
+$("ds-xa").append(...[...communes.keys()].map((name) => Object.assign(document.createElement("option"), { value: name })));
+show("mo-dau");
+</script>
+</body>
+</html>

@@ -398,8 +398,9 @@ phẩm không đổi sau lượt cắt bỏ.
 - **FR-015**: Chi phí chỉ được tính từ số token đo thật và bảng giá có ngày; thiếu thì ghi "chưa đo" (AC-F24-17).
 - **FR-016**: Mỗi lượt chạy PHẢI sinh bản tóm tắt có vai trò tập, thời điểm, phiên bản mã, bộ luật, mô hình, nhà cung cấp,
   chế độ, đếm theo nhãn nguồn và số ca đạt, hỏng (AC-F24-18).
-- **FR-017**: Buổi baseline người PHẢI theo giao thức: thứ tự ngẫu nhiên có hạt giống, không đề xuất của hệ thống, có văn
-  bản đồng ý, mã bí danh, bấm giờ từng yêu cầu (AC-F24-03, AC-F24-19).
+- **FR-017**: Buổi baseline người PHẢI theo giao thức: rút ngẫu nhiên có hạt giống, không đề xuất của hệ thống, có văn
+  bản đồng ý, mã bí danh, bấm giờ từng yêu cầu (AC-F24-03, AC-F24-19). Tin đưa ra theo giờ đến, không trộn (research.md R16,
+  chờ Vai A duyệt cùng T032).
 - **FR-018**: TTO PHẢI được tính từ nhật ký quyết định theo từng mức, gồm cả sự vụ chưa ai nhận (AC-F24-20).
 - **FR-019**: pass^5 PHẢI chạy với bộ đệm tắt, loại lượt không phải `live`, ghi điểm hỏng đầu tiên và đếm vi phạm chính
   sách từ nhật ký (AC-F24-04, AC-F24-21).
@@ -604,7 +605,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12", "24/12" được đối chi�
 | AC-F24-16 | Một phần | `backend/tests/test_eval_metrics.py::test_safety_metrics_first`; `backend/tests/test_eval_metrics.py::test_exit_nonzero_on_true_case_downgraded`; `backend/tests/test_eval_metrics.py::test_time_to_triage_from_ledger` (cập nhật 23/12, Claude, Minh chưa rà) | T022: chưa chạy trên tập giữ riêng |
 | AC-F24-17 | Đạt | `backend/tests/test_eval_metrics.py::test_cost_unmeasured_shows_chua_do` (đám mây nhân bảng giá có ngày, cục bộ 0 đồng kèm giây máy, thiếu số token ghi "chưa đo"); `backend/tests/test_eval_metrics.py::test_cost_reads_the_llm_usage_table_of_the_run` (cập nhật 24/12, Claude, Luân chưa rà) | — |
 | AC-F24-18 | Đạt | `backend/tests/test_eval_metrics.py::test_run_summary_fields`; `backend/tests/test_eval_cases.py::test_run_cases_counts_known_defects_apart`; `backend/tests/test_eval_e2e.py::test_command_writes_a_summary_without_message_text` | — |
-| AC-F24-19 | Một phần | Cập nhật 23/12: công cụ lấy mẫu và tổng hợp phiếu có kiểm thử: `backend/tests/test_eval_human_baseline.py::test_shuffle_seed_reproducible`, `backend/tests/test_eval_human_baseline.py::test_partial_sheet_counts_real_n`; chưa có buổi đo nào | T032, T034 |
+| AC-F24-19 | Một phần | Cập nhật 23/12: công cụ lấy mẫu và tổng hợp phiếu có kiểm thử: `backend/tests/test_eval_human_baseline.py::test_shuffle_seed_reproducible`, `backend/tests/test_eval_human_baseline.py::test_partial_sheet_counts_real_n`; cập nhật 25/12 (Claude, Minh chưa rà): có trang ghi phiếu tự bấm giờ, hỏi mức, xã, tin trùng (`web/e2e/phieu-do-nguoi.spec.ts`), và bảng đặt máy cạnh từng người trên đúng những tin người đó đã làm: `backend/tests/test_eval_human_baseline.py::test_page_shows_messages_in_arrival_order_and_no_answers`, `backend/tests/test_eval_human_baseline.py::test_session_report_scores_person_and_machine_on_the_same_messages`; chưa có buổi đo nào | T032, T034 |
 | AC-F24-20 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): TTO tính từ nhật ký do lệnh thật ghi và từ tệp xuất: `backend/tests/test_eval_human_baseline.py::test_tto_from_ledger`, `backend/tests/drills/test_ownership.py` (bản trước không tính duyệt phương án và đội bấm Nhận); chưa có số của buổi diễn tập có người hay của nhóm thủ công | T034 |
 | AC-F24-21 | Một phần | `backend/tests/test_eval_e2e.py::test_pass_k_requires_all_runs`; `backend/tests/test_eval_e2e.py::test_cached_or_rules_runs_excluded`; `backend/tests/test_eval_e2e.py::test_first_failure_point`; `backend/tests/test_eval_e2e.py::test_runner_uses_public_api_only`; `backend/tests/test_eval_e2e.py::test_runs_do_not_share_a_cache` (mô hình giả lập) | T039: chưa chạy với mô hình cục bộ thật; T036 |
 | AC-F24-22 | Một phần | `backend/tests/test_eval_baselines.py::test_fcfs_and_keyword_baselines`; `backend/tests/test_eval_baselines.py::test_missing_baseline_has_reason`; `backend/tests/test_eval_baselines.py::test_llm_baseline_unavailable` (cập nhật 23/12, Claude, Minh chưa rà) | T043; chưa chạy trên tập giữ riêng |

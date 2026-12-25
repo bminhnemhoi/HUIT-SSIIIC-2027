@@ -165,6 +165,18 @@ trong phiên này). Câu nào dựa trên lần chạy của phiên đối chi�
   định 100, đổi được bằng `PROMPTFOO_FAILED_TEST_EXIT_CODE`) phải được xác nhận ở lần chạy đầu (T005) và ghi vào biên bản.
 - **Lý do**: chưa chạy được trên máy dev; không ghi con số chưa thấy.
 
+## R16. Buổi đo người làm tay: trang ghi phiếu và thứ tự tin (25/12, Claude, Minh chưa duyệt)
+
+- **Quyết định**: người tham gia làm trên một trang HTML mở từ tệp (`eval/human-baseline/phieu-do.html`), không cần mạng; trang tự
+  ghi giờ mở, giờ chốt và số giây, trừ lúc nghỉ. 100 tin rút ngẫu nhiên theo hạt giống nhưng **đưa ra theo giờ đến**, không trộn.
+- **Lý do**: bản cũ bắt người tham gia tự gõ số giây từng tin và không hỏi xã hay cụm trùng, nên không đo được điều AC-F24-19 đòi.
+  Thứ tự: hướng dẫn gán nhãn bảo chấm theo "tin đó và các tin trước của cùng hộ", và máy cũng đọc theo giờ đến. Trộn thứ tự thì tin
+  cập nhật có thể tới trước tin gốc, người sẽ kém đi vì cách đo chứ không vì làm tay.
+- **Phương án đã cân nhắc**: Excel (giữ làm dự phòng: `sample`); trộn riêng cho từng người để bù mệt mỏi cuối buổi (bỏ vì lý do trên;
+  thay vào đó cho nghỉ bất cứ lúc nào và báo số giây theo trung vị, p90).
+- **Kéo theo**: dòng từng tin của trình phát lại có thêm `commune` và `gold_commune` (`replay/evaluate.py::message_rows`). Phải có
+  trước lần đo tập giữ riêng: tập đó chỉ chạy một lần, thiếu cột thì sau không so được vị trí giữa người và máy.
+
 ## Câu hỏi chỉ nhóm trả lời được (giả định mặc định đang dùng)
 
 1. Chỉ số độ phủ phụ thuộc sổ trạng thái hộ (issue #13 mục 6.1, đang chờ quyết). Mặc định: giữ chỗ "chưa đo".
