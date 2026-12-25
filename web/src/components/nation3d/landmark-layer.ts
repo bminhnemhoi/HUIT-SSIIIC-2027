@@ -9,6 +9,8 @@ const DROP_M = 40000;
 const FINE_M = 2600;
 /** Nhỏ hơn tỉ lệ này so với khoảng cách thì không đáng vẽ. */
 const TINY = 1 / 420;
+/** Cầu thấp nhìn từ vài cây số: lớp sóng kéo độ sâu về phía mắt nhiều hơn công trình nên lấn mất mặt cầu. Công trình đứng trên nước kéo hơn mặt sóng. */
+const OVER_WATER_VERT = LANDMARK_VERT.replace("clipPull(vWorld, 0.4)", "clipPull(vWorld, 4.0 + length(uEye - vWorld) * 0.0033)");
 
 type Item = { mark: Landmark; x: number; y: number; state: "none" | "loading" | "ready"; z: number; body: Mesh[]; shade: Mesh | null; retryAt: number };
 
@@ -16,6 +18,7 @@ export function createLandmarkLayer(marks: Landmark[], u: Record<string, IUnifor
   const abort = new AbortController();
   const scene = new Scene();
   const body = new ShaderMaterial({ vertexShader: LANDMARK_VERT, fragmentShader: LANDMARK_FRAG, uniforms: u, side: DoubleSide });
+  const overWater = new ShaderMaterial({ vertexShader: OVER_WATER_VERT, fragmentShader: LANDMARK_FRAG, uniforms: u, side: DoubleSide });
   const shade = new ShaderMaterial({ vertexShader: LANDMARK_SHADOW_VERT, fragmentShader: SHADOW_FRAG, uniforms: u, side: DoubleSide, transparent: true, depthWrite: true, depthFunc: LessDepth });
   const items: Item[] = marks.map((mark) => ({ mark, x: (mark.lon + 180) / 360, y: (1 - Math.asinh(Math.tan((mark.lat * Math.PI) / 180)) / Math.PI) / 2, state: "none", z: 0, body: [], shade: null, retryAt: 0 }));
 
@@ -46,7 +49,7 @@ export function createLandmarkLayer(marks: Landmark[], u: Record<string, IUnifor
         g.setIndex(new BufferAttribute(s.index, 1));
         return g;
       });
-      it.body = geos.map((g) => new Mesh(g, body));
+      it.body = geos.map((g) => new Mesh(g, it.mark.mat_0 === "dat" ? body : overWater));
       it.shade = new Mesh(geos.at(-1)!, shade);
       it.shade.renderOrder = 1;
       for (const m of [...it.body, it.shade]) {
@@ -99,6 +102,7 @@ export function createLandmarkLayer(marks: Landmark[], u: Record<string, IUnifor
       abort.abort();
       items.forEach(drop);
       body.dispose();
+      overWater.dispose();
       shade.dispose();
     },
   };

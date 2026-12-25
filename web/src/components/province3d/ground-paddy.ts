@@ -68,8 +68,8 @@ Paddy paddyAt(vec2 q, vec2 dx, vec2 dy, float px, vec3 toEye, float big, float m
   }
   // Mỗi thửa chín một độ; trong thửa cũng loang vàng, loang xanh.
   float ripe = clamp(0.30 + seed * 0.62 + (big - 0.5) * 0.55 + (mid - 0.5) * 0.20, 0.0, 1.0);
-  vec3 leaf = mix(vec3(0.33, 0.37, 0.14), vec3(0.60, 0.48, 0.20), ripe);
-  vec3 ear = mix(vec3(0.60, 0.54, 0.24), vec3(0.86, 0.64, 0.29), ripe);
+  vec3 leaf = mix(vec3(0.27, 0.35, 0.15), vec3(0.49, 0.45, 0.23), ripe);
+  vec3 ear = mix(vec3(0.50, 0.51, 0.26), vec3(0.70, 0.60, 0.34), ripe);
   vec3 rice = mix(leaf, ear, clamp(r.a * 1.15, 0.0, 1.0)) * mix(1.0, r.b * 2.35, clamp(1.35 - px * 1.1, 0.35, 1.0));
   // Sóng gió lướt trên mặt lúa.
   float wave = textureLod(uLand, vec3((q - vec2(5.2, 2.4) * uClock) / 210.0, 0.0), 3.5).a - 0.5;

@@ -18,7 +18,7 @@ from PIL import Image
 
 ZMIN, ZMAX, ROOT_Z = 5, 12, 8
 SEA = set((SRC / "dem" / "khong-co.txt").read_text().split()) if (SRC / "dem" / "khong-co.txt").exists() else set()
-cache, lock = OrderedDict(), threading.Lock()
+cache, lock, KEEP = OrderedDict(), threading.Lock(), 14
 
 
 def cell(lat, lon):
@@ -35,7 +35,7 @@ def cell(lat, lon):
         elif p.stem not in SEA:
             raise SystemExit(f"thiếu {p.name}: chạy fetch_dem.py cho xong (chỉ ô có trong khong-co.txt mới được coi là biển)")
         cache[lat, lon] = a
-        while len(cache) > 14:
+        while len(cache) > KEEP:
             cache.popitem(last=False)
         return a
 
@@ -72,6 +72,15 @@ def encode(v):
 
 
 ZERO = encode(np.zeros((256, 256), "f4"))
+
+
+def tile_lonlat(z, x, y):
+    """Kinh độ các cột, vĩ độ các hàng: tâm điểm ảnh của ô."""
+    size = 2 * HALF / 2**z
+    u = (np.arange(256) + 0.5) / 256 * size
+    return lonlat(-HALF + x * size + u, HALF - y * size - u)
+
+
 def half(a):
     return a.reshape(256, 2, 256, 2).mean((1, 3))
 
@@ -81,10 +90,7 @@ def sub(z, x, y, want, out):
     if (z, x, y) not in want:
         return None
     if z == ZMAX:
-        size = 2 * HALF / 2**z
-        u = (np.arange(256) + 0.5) / 256 * size
-        lon, lat = lonlat(-HALF + x * size + u, HALF - y * size - u)
-        v = sample(lon, lat)
+        v = sample(*tile_lonlat(z, x, y))
         v = v if v.any() else None
     else:
         v = join([sub(z + 1, 2 * x + i, 2 * y + j, want, out) for j in (0, 1) for i in (0, 1)])

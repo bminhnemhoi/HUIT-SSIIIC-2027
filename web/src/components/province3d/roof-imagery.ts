@@ -13,7 +13,7 @@ const FADE_STEP = 16;
 /** Ô mức 16 giữ trong bộ nhớ để đọc màu mái và chỗ có cây xanh: mỗi điểm khoảng 2,3 m, cả phường chỉ khoảng 200 ô. */
 const PX = 256;
 const SURVEY_Z = 16;
-const SURVEY_LOADING = 6;
+const SURVEY_LOADING = 12;
 
 type Slot = { key: string; state: "empty" | "loading" | "ready" | "failed"; bitmap?: ImageBitmap; retryAt: number };
 export type RoofLevel = ReturnType<typeof createLevel>;
@@ -90,7 +90,8 @@ export function createRoofImagery(url: (z: number, x: number, y: number) => stri
     while (probe && surveying < SURVEY_LOADING && queue.length) {
       const t = queue.shift()!;
       surveying++;
-      fetch(url(SURVEY_Z, t.x, t.y), { signal: abort.signal, priority: "low" })
+      // Nhà và cây chờ đúng ảnh này mới dựng, nên không xếp sau ảnh nền.
+      fetch(url(SURVEY_Z, t.x, t.y), { signal: abort.signal, priority: "high" })
         .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
         .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
         .then((bmp) => {

@@ -20,12 +20,14 @@ export type Meta3D = {
   baseBounds: [number, number, number, number];
   /** Khung có độ cao thật, rộng hơn ảnh nền để mặt biển và mũi đất phía xa không bị kéo giãn. */
   demBounds: [number, number, number, number];
+  /** Khung của va-may.webp: ảnh Sentinel-2 phủ lên chỗ ảnh vệ tinh nét có mây. */
+  patch: [number, number, number, number];
   exaggeration: number;
   routes: { short: Route3D; safe: Route3D };
   /** Khu có cây đo từ bản đồ chiều cao tán lá: tây, nam, đông, bắc (mét cục bộ). */
   detail: { bounds: [number, number, number, number]; trees: number };
   /** Khung vuông của bien-song.png: mép tây, mép bắc, cạnh (mét cục bộ). */
-  sea: { box: [number, number, number] };
+  sea: { box: [number, number, number]; /** Khung của bien-xa.png: chỉ có biển, thô hơn mà rộng hơn. */ far: [number, number, number] };
 };
 
 /** Mặt nước thường ngày theo bản đồ: hai số mỗi điểm (biển, sông hồ), 0–255. */
@@ -193,6 +195,8 @@ export type World3D = {
   houses: Houses;
   water: ImageData;
   sea: Sea;
+  /** Biển ngoài khung gần, một số mỗi điểm. */
+  seaFar: { size: number; r: Uint8Array };
   ground: { w: number; h: number; z: Float32Array };
   net: Net;
   trees: Trees;
@@ -207,13 +211,14 @@ export async function loadWorld(signal: AbortSignal): Promise<World3D> {
     return r;
   };
   const meta = (await (await get("meta.json")).json()) as Meta3D;
-  const [buf, treeBuf, net, water, g, sea] = await Promise.all([
+  const [buf, treeBuf, net, water, g, sea, seaFar] = await Promise.all([
     get("houses.bin").then((r) => r.arrayBuffer()),
     get("trees.bin").then((r) => r.arrayBuffer()),
     get("net.json").then((r) => r.json() as Promise<NetFile>),
     pixels(`${DATA_URL}/water.png`),
     pixels(`${DATA_URL}/ground.png`),
     pixels(`${DATA_URL}/bien-song.png`).then(parseSea),
+    pixels(`${DATA_URL}/bien-xa.png`).then((img) => ({ size: img.width, r: Uint8Array.from({ length: img.width * img.width }, (_, i) => img.data[i * 4]) })),
   ]);
   const size = g.width * g.height;
   const z = new Float32Array(size);
@@ -245,5 +250,5 @@ export async function loadWorld(signal: AbortSignal): Promise<World3D> {
   const ground = { w: g.width, h: g.height, z };
   const roads = parseNet(net);
   fillSpare(roads, (d, x, y) => spareAt({ meta, ground, free, water }, d, x, y));
-  return { meta, houses, water, sea, ground, net: roads, trees: parseTrees(treeBuf, meta), free };
+  return { meta, houses, water, sea, seaFar, ground, net: roads, trees: parseTrees(treeBuf, meta), free };
 }

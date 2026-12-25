@@ -70,26 +70,60 @@ export function canopy(cover: number, height: number, area: number): { count: nu
   return { count: Math.min((cover * area) / (Math.PI * radius * radius), 3), radius };
 }
 
+/** Đánh dấu trong kênh A của ô mặt đất: dải đất ngay sau bãi cát. */
+const BELT = 254;
+const BELT_M = [-75, -14] as const;
+/**
+ * Đánh dấu dải sau bãi cát trên ô mặt đất `px`. `sea`: ô số liệu biển 258 × 516 (cách đọc ở đầu data/tools/vn3d/bien.py), `at`: góc và
+ * cạnh của ô mặt đất trong ô đó. Bờ kè, cảng, bờ đá, trong sông có số đo bãi bằng 0 nên không dính.
+ */
+export function markBelt(px: Uint8ClampedArray, sea: ArrayLike<number>, at: readonly [number, number, number]): void {
+  for (let r = 0; r < 256; r++) {
+    const j = Math.floor((at[1] + ((r + 0.5) / 256) * at[2]) * 256) + 1;
+    for (let c = 0; c < 256; c++) {
+      const q = (j * 258 + Math.floor((at[0] + ((c + 0.5) / 256) * at[2]) * 256) + 1) * 4;
+      if (sea[q + 258 * 258 * 4] < 128) continue;
+      const off = 60 * Math.sinh(((sea[q] - 128) / 127) * 3.9778);
+      const k = (r * 256 + c) * 4;
+      if (off >= BELT_M[0] && off <= BELT_M[1] && px[k] !== LAND.built && px[k] !== LAND.water) px[k + 3] = BELT;
+    }
+  }
+}
+
 /** Quanh điểm này từng ấy điểm ảnh (khoảng 65 m) đều trống số đo mới coi là lỗ hổng của nguồn. */
 const HOLE = 3;
+/** Bản đồ đất ghi là rừng mà tán phủ dưới mức này thì số đo tán bị hỏng. */
+const SPARSE = 0.15;
 
 /**
  * Đất và cây tại một điểm ảnh của ô mặt đất 256x256 (RGBA). Nguồn chiều cao cây thủng theo dải ảnh và theo mây nhưng ghi số 0;
- * nơi bản đồ đất ghi là rừng mà cả vùng trống số đo thì trồng cây minh họa, khoảng trống nhỏ trong rừng thì giữ nguyên.
+ * nơi bản đồ đất ghi là rừng thì trồng cây minh họa: lỗ nhỏ (bóng mây, dải ảnh) theo cây quanh đó, cả vùng trống thì theo cỡ thường gặp.
  */
-export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: number; cover: number; height: number; guessed: boolean } {
+export function surfaceAt(px: ArrayLike<number>, x: number, y: number): { land: number; cover: number; height: number; guessed: boolean; belt: boolean } {
   const k = (y * 256 + x) * 4;
   const land = px[k];
-  const seen = { land, cover: px[k + 2] / 255, height: px[k + 1] * 0.2, guessed: false };
-  if (px[k + 2] > 0 || (land !== LAND.tree && land !== LAND.mangrove)) return seen;
+  const belt = px[k + 3] === BELT;
+  const seen = { land, cover: px[k + 2] / 255, height: px[k + 1] * 0.2, guessed: false, belt };
+  // Hàng dừa, phi lao sau bãi thưa quá nên số đo tán 10 m hay bỏ sót: trồng thưa để minh họa.
+  if (belt && seen.cover < 0.18) return { land, cover: 0.18, height: 8, guessed: true, belt };
+  if (seen.cover >= SPARSE || (land !== LAND.tree && land !== LAND.mangrove)) return seen;
+  let [n, cover, height] = [0, 0, 0];
   for (let r = Math.max(y - HOLE, 0); r <= Math.min(y + HOLE, 255); r++)
-    for (let c = Math.max(x - HOLE, 0); c <= Math.min(x + HOLE, 255); c++) if (px[(r * 256 + c) * 4 + 2] > 0) return seen;
-  return { land, cover: 0.55, height: land === LAND.mangrove ? 6 : 9, guessed: true };
+    for (let c = Math.max(x - HOLE, 0); c <= Math.min(x + HOLE, 255); c++) {
+      const q = (r * 256 + c) * 4;
+      if (px[q + 2] < SPARSE * 255) continue;
+      n++;
+      cover += px[q + 2] / 255;
+      height += px[q + 1] * 0.2;
+    }
+  if (n) return { land, cover: Math.max((cover / n) * 0.8, 0.35), height: height / n, guessed: true, belt };
+  return { land, cover: 0.55, height: land === LAND.mangrove ? 6 : 9, guessed: true, belt };
 }
 
-/** Phần dừa trong đám cây: nhiều ở đồng bằng phía nam và ven biển thấp, gần như không có trên núi và ngoài Bắc. */
-export function palmShare(lat: number, ground: number, land: number): number {
+/** Phần dừa trong đám cây: nhiều ở đồng bằng phía nam và ven biển thấp, gần như không có trên núi và ngoài Bắc. `belt`: ngay sau bãi cát. */
+export function palmShare(lat: number, ground: number, land: number, belt = false): number {
   if (ground > 120 || land === LAND.mangrove) return 0;
+  if (belt) return lat < 16.5 ? 0.8 : lat < 18.5 ? 0.35 : 0.05;
   return lat < 11.2 ? 0.34 : lat < 16.5 ? 0.16 : 0.03;
 }
 
@@ -114,15 +148,28 @@ export function sprouts(cx: number, cy: number, c: number, r: number, count: num
   }
 }
 
-/** Loài và dáng một cây: mã loài cộng hạt, bán kính tán, chiều cao (m). */
-export function treeShape(t: Sprout, high: number, radius: number, palms: number): [number, number, number] {
+/** Loài và dáng một cây: mã loài cộng hạt, bán kính tán, chiều cao (m). Sau bãi cát, cây không phải dừa là phi lao: cao, tán hẹp. */
+export function treeShape(t: Sprout, high: number, radius: number, palms: number, belt = false): [number, number, number] {
   const palm = high < 14 && rand(t.size * 7, t.s) < palms;
-  const h = palm ? Math.max(high * 0.9, 6) + t.size * 3.5 : high * (0.75 + t.size * 0.5);
-  return [(palm ? 3 : Math.floor(((t.s * 7.77) % 1) * 3)) + Math.min(t.s, 0.98), palm ? 2.6 : radius * (0.85 + t.size * 0.35), h];
+  const h = palm ? Math.max(high * 0.9, 6) + t.size * 3.5 : belt ? 9 + t.size * 5 : high * (0.75 + t.size * 0.5);
+  return [(palm ? 3 : Math.floor(((t.s * 7.77) % 1) * 3)) + Math.min(t.s, 0.98), palm ? 2.6 : belt ? h * 0.18 : radius * (0.85 + t.size * 0.35), h];
 }
 
 /** Thứ tự bớt cây khi lùi xa, 0–1: số nhỏ còn lại lâu nhất. `kind` là số đầu của `treeShape`. */
 export const thinRank = (kind: number) => ((kind % 1) * 13.7) % 1;
 
-/** Cây nhìn từ xa sẫm và xanh hơn, cho khớp với tán cây trong ảnh vệ tinh. Lớp gần và lớp xa dùng chung để không đổi màu khi chuyển. */
-export const LEAF_FAR_GLSL = "  lit *= mix(vec3(1.0), vec3(0.52, 0.62, 0.58), smoothstep(500.0, 6000.0, length(uEye - vWorld)) * leaf);\n";
+/** Tán rừng dưới nắng sáng hơn màu gốc từng này lần; nền rừng trên sườn (slope-layer.ts) cũng theo số này nên cây và đất cùng một tông. */
+export const CANOPY_LIT = 1.12;
+
+/**
+ * Nắng ấm chỉ đổi sáng tối của lá, không nhuộm vàng: sắc giữ theo tấm màu tại chỗ. Xa thì cả cây còn vài điểm ảnh, sáng tối cũng dồn về
+ * màu sườn, không thành đốm đen hay đốm vàng chanh. Lớp gần và lớp xa dùng chung để không đổi màu khi chuyển.
+ */
+export const LEAF_FAR_GLSL = `  float afar = smoothstep(700.0, 3600.0, length(uEye - vWorld)), toneL = dot(vTone, vec3(0.30, 0.59, 0.11));
+  lit = mix(lit, vTone / toneL * mix(dot(lit, vec3(0.30, 0.59, 0.11)), toneL * ${CANOPY_LIT}, afar * 0.55), max(leaf, mix(0.35, 0.6, afar)) * mix(0.85, 1.0, afar));
+  // Tán hứng nắng: nén vùng sáng, để lá không ngả vàng chanh và cây trên vách không thành chấm sáng.
+  float litL = dot(lit, vec3(0.30, 0.59, 0.11)), top = toneL * 1.25;
+  lit *= min(1.0, (top + (litL - top) * 0.35) / max(litL, 0.001));
+`;
+/** Màu lá trong shader dùng chung, và bản thay: sáng tối lấy từ ảnh cây, sắc lấy từ tấm màu tại chỗ (tone-map.ts). */
+export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.35, 1.32) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;

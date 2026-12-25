@@ -20,7 +20,18 @@ python finalize.py                  # communes.json, check-points.csv, manifest.
 python check.py                     # kiểm, khoảng 20 giây
 ```
 
-Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses.pmtiles`.
+Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses-2.pmtiles`. `tiles` bỏ các căn máy dò nhầm trên mặt sân, hồ bơi, đường băng theo OpenStreetMap (`san_bai.py`), nên cần có `src/osm` và `be-mat.pmtiles` trước.
+
+## Vách đá vôi và địa hình ngoài biên giới (`vach-3.pmtiles`, `vien.pmtiles`)
+
+```bash
+python vien.py                      # địa hình phía Lào, Trung Quốc, z5-z12, khoảng 75 giây (cần fetch_dem.py đã tải khung common.RIM)
+python da_voi.py                    # vùng đá vôi: ranh giới OSM có nguồn xác nhận, chỗ có hố trũng kín trong số đo 30 m
+python vach.py                      # làm dốc vách trong vùng đó, z13-z14, khoảng 5 phút, hai tiến trình (VACH_PROCS=1 để bớt bộ nhớ)
+python check_vach.py 0 10           # kiểm phần 0 trong 10 phần, mỗi phần khoảng 15 giây; chạy đủ 0..9
+```
+
+Vách là minh họa: `terrain.pmtiles` giữ nguyên số đo. Ngoài vùng đá vôi, và ngay tại nhà, đường, độ cao trùng số đo.
 
 ## Bề mặt đất và cây (`be-mat.pmtiles`)
 
@@ -40,11 +51,12 @@ Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi
 
 ## Điểm cứu hộ, ảnh thật, kiểm 1:1
 
-Cần có `src/stage` và `houses.pmtiles`, `roads.pmtiles` từ các bước trên.
+Cần có `src/stage` và `houses-2.pmtiles`, `roads.pmtiles` từ các bước trên.
 
 ```bash
 python diem.py tai                  # Overture Places, OSM (Geofabrik; Hoàng Sa và Trường Sa qua Overpass); có rồi thì bỏ qua
-python diem.py                      # diem.pmtiles, diem.json (khoảng 30 giây)
+python diem.py do                   # đo tỉ lệ điểm Overture đúng chỗ, trước và sau khi soát
+python diem.py                      # diem-2.pmtiles, diem.json (khoảng 30 giây)
 python anh_that.py                  # anh-that.json: siêu dữ liệu ảnh Wikimedia Commons, Panoramax; gọi lần lượt, có đệm
 python anh_that.py do-phu           # độ phủ ảnh tại 40 điểm -> src/anh/do-phu.json
 python check_dung_1_1.py            # do-dung.json; lần đầu đọc cột nguồn của Overture trên S3 nên lâu
@@ -54,3 +66,20 @@ python check_diem.py                # kiểm điểm và ảnh, khoảng 10 giâ
 - `diem`: chỉ là công trình có trong nguồn mở. Không được gọi là điểm sơ tán hay nơi an toàn; thiếu điểm không có nghĩa là ngoài thực tế không có. Tên có thể là tên xã cũ trước 1/7/2025.
 - `anh-that`: lọc theo chữ, chưa ai xem từng ảnh. Khi hiện phải kèm tác giả, giấy phép và liên kết trang gốc.
 - `do-dung`: lệch so với OpenStreetMap, không phải so với thực địa.
+
+## Mặt biển (`bien.pmtiles`)
+
+Cần có `src/stage/water.parquet`, `src/osm`, `src/loai-dat` từ các bước trên. Bản đồ dùng tệp này để tự vẽ biển thay ảnh chụp.
+
+```bash
+python bien.py tai                  # ETOPO 2022, Kd490 của NOAA, Natural Earth, rạn ở Hoàng Sa và Trường Sa; khoảng 0,7 GB
+python bien.py nen                  # lưới thô, đa giác bãi và kè: khoảng một phút
+python bien.py goc 0 2              # các ô gốc z9; chạy song song với "goc 1 2", mỗi tiến trình dưới 1,5 GB, đứt thì chạy lại
+python bien.py ghep                 # out/bien.pmtiles và out/manifest-bien.json
+```
+
+- Đầm, phá ven biển (`lagoon`) vẽ như biển nông, đục, còn lờ mờ thấy ảnh chụp. Bãi triều Cần Giờ OpenStreetMap ghi là đất, lấy theo lớp nước của WorldCover.
+- Dựng lại mà giữ bản cũ: đặt `BIEN_GOC=goc-2` (chép các ô không đổi sang trước khi `ghep`).
+- Cách ghi số vào điểm ảnh: đầu tệp `bien.py`. Đọc ô phải tắt chuyển đổi màu và nhân alpha.
+- Độ sâu (lưới khoảng 450 m) và độ đục (lưới 4 km, trung vị nhiều tháng) chỉ để tô màu. **Không dùng cho hàng hải hay tính ngập.**
+- Bãi cát: đa giác bãi trong OSM, cộng loại đất trống của ESA WorldCover sát bờ biển hở; riêng Hạ Long và Bái Tử Long chỉ nhận bãi trong OSM vì nơi đó nhiều đất lấn biển.

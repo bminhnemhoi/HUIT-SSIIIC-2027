@@ -1,12 +1,27 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isPatch, patchedUrl } from "../src/components/nation3d/cloud-patch.ts";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
-import { canopy, lookOf, netOf, palmShare, surfaceAt, roadRank } from "../src/components/nation3d/near-tiles.ts";
+import { canopy, lookOf, markBelt, netOf, palmShare, surfaceAt, roadRank, treeShape } from "../src/components/nation3d/near-tiles.ts";
+import { PATCH_LENGTH, paintsWater, patchCorner, patchTone, toneSpot } from "../src/components/nation3d/fresh-water.ts";
+import { withSea } from "../src/components/nation3d/sea-tiles.ts";
+import { shareTiles } from "../src/components/nation3d/shared-tiles.ts";
+import { houseOnRay } from "../src/components/nation3d/pick.ts";
 import { readPoint, shownFrom } from "../src/components/nation3d/points.ts";
+import { calmRoof } from "../src/components/nation3d/roof-tone.ts";
 import { blend, clipTo, isFine, shapeAt, shapesOf, softRing, softened } from "../src/components/nation3d/scope.ts";
-import { overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
+import { depthRangeOf } from "../src/components/nation3d/no-stall.ts";
+import { parseRocks, rockSpots } from "../src/components/nation3d/rocks.ts";
+import { enlarge, withSharpDem } from "../src/components/nation3d/sharp-dem.ts";
+import { createToneMap, landOf, seaOf, toneOf } from "../src/components/nation3d/tone-map.ts";
+import { steady } from "../src/components/nation3d/steady-source.ts";
+import { drawnSign, overlaps, skipIdlePairs } from "../src/components/nation3d/terrain-pairs.ts";
+import { drawnHeight, footingOf, meshHeight, sheetHeight } from "../src/components/nation3d/footing.ts";
+import { sheetPlace, standOn } from "../src/components/nation3d/ground-map.ts";
 import { treesToDraw } from "../src/components/nation3d/far-trees.ts";
 import { demAt, parseHouseTile, tilesAround } from "../src/components/nation3d/tiles.ts";
+import { baysOf, farTowers, isTower, towerShape } from "../src/components/nation3d/towers.ts";
 import { imageryTileSize } from "../src/components/province3d/map-style.ts";
 
 /** Ghi một ô nhà đúng định dạng ở đầu data/tools/vn3d/houses.py. */
@@ -31,6 +46,33 @@ function tile(list) {
   tail.forEach(([, h], j) => v.setUint16(start + 4 + tail.length * 4 + j * 2, h * 10, true));
   return v.buffer;
 }
+
+test("ô ảnh có mây đổi sang ô đã vá ở mọi mức, ô khác giữ nguyên", () => {
+  const at = patchedUrl((z, x, y) => `esri/${z}/${x}/${y}`, () => new Set(["100/200"]));
+  assert.equal(at(16, 100, 200), "/vn3d/anh-va/16/100/200");
+  assert.equal(at(18, 403, 801), "/vn3d/anh-va/18/403/801");
+  assert.equal(at(18, 404, 801), "esri/18/404/801");
+  assert.equal(at(16, 101, 200), "esri/16/101/200");
+  // Bộ vá chỉ có từ mức 16: tấm màu xin mức 14, đổi địa chỉ thì nhận về ô rỗng và vách đá biến mất.
+  assert.equal(at(14, 25, 50), "esri/14/25/50");
+  // Màu mái chỉ đọc từ ảnh gốc.
+  assert.deepEqual([at(16, 100, 200), at(16, 101, 200)].map(isPatch), [true, false]);
+});
+
+test("mái: đỏ tươi thành đỏ gạch, ngói và tôn xanh giữ nguyên, sắc gần nhau ra màu gần nhau", () => {
+  for (const hot of [[230, 30, 40], [235, 60, 95]]) {
+    const [r, g, b] = calmRoof(hot);
+    assert.ok(r > g && g > b, "ra sắc gạch, không ra hồng");
+    assert.ok(1 - b / r < 0.55 && r < hot[0] * 0.8);
+  }
+  for (const same of [[190, 100, 70], [150, 88, 66], [20, 90, 220], [90, 160, 190], [0, 0, 0]]) assert.deepEqual(calmRoof(same), same);
+  // Đi quanh vòng sắc, từ tím qua đỏ, ngói tới vàng rồi sang xanh: mỗi bước nhỏ chỉ đổi màu một ít.
+  const ring = (t) => [0, 8, 4].map((n) => { const k = (n + t * 12) % 12; return 220 * (0.5 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+  for (let i = 0; i < 1000; i++) {
+    const [a, b] = [calmRoof(ring(i / 1000)), calmRoof(ring((i + 1) / 1000))];
+    assert.ok(Math.max(...a.map((v, j) => Math.abs(v - b[j]))) < 6, `nhảy màu ở ${i}`);
+  }
+});
 
 test("mức nhìn theo độ phóng, và xã dưới tâm nhìn", () => {
   assert.deepEqual([5, 12, 17].map(levelOf), ["nation", "commune", "house"]);
@@ -59,8 +101,8 @@ test("độ cao: đúng điểm lưới thì trả đúng số, giữa hai đi�
   const px = new Uint8ClampedArray(256 * 256 * 4);
   const put = (i, j, m) => px.set([(m + 32768) >> 8, (m + 32768) & 255, 0, 255], (j * 256 + i) * 4);
   for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) put(i, j, i * 2);
-  assert.equal(demAt(px, 10 / 256, 3 / 256), 20);
-  assert.equal(demAt(px, 10.5 / 256, 3 / 256), 21);
+  assert.equal(demAt(px, 10.5 / 256, 3.5 / 256), 20);
+  assert.equal(demAt(px, 11 / 256, 3.5 / 256), 21);
 });
 
 test("ô quanh chỗ nhìn: gần tâm trước, không quá số cho phép, không ra ngoài khung", () => {
@@ -128,21 +170,96 @@ test("cây: theo tỉ lệ phủ tán, không có tán thì không có cây; mi�
   assert.equal(palmShare(10, 900, 1), 0);
 });
 
-test("cây: rừng bị thủng số đo thì trồng minh họa, khoảng trống nhỏ và ruộng thì không", () => {
+test("cây: rừng bị thủng số đo thì trồng minh họa, lỗ nhỏ theo cây quanh đó, ruộng thì không", () => {
   const tile = (land) => { const px = new Uint8Array(256 * 256 * 4); for (let i = 0; i < px.length; i += 4) px[i] = land; return px; };
   const forest = tile(1);
   assert.deepEqual([surfaceAt(forest, 0, 0).guessed, surfaceAt(forest, 255, 255).guessed], [true, true]);
   forest.set([1, 50, 200], (100 * 256 + 102) * 4);
-  assert.deepEqual(surfaceAt(forest, 100, 100), { land: 1, cover: 0, height: 0, guessed: false });
+  const hole = surfaceAt(forest, 100, 100);
+  assert.deepEqual([hole.height, hole.guessed, hole.cover > 0.5], [10, true, true]);
   assert.deepEqual([surfaceAt(forest, 102, 100).height, surfaceAt(forest, 102, 100).guessed], [10, false]);
   assert.equal(surfaceAt(forest, 110, 100).guessed, true);
   assert.equal(surfaceAt(tile(4), 100, 100).cover, 0);
+});
+
+test("cây ven bãi: chỉ ở dải 14–75 m sau bãi cát, không trên khu nhà; chỗ đã có rừng giữ số đo", () => {
+  const px = new Uint8ClampedArray(256 * 256 * 4).fill(255);
+  const sea = new Uint8Array(258 * 516 * 4);
+  const code = (m) => Math.round(128 + (127 * Math.asinh(m / 60)) / Math.asinh(1600 / 60));
+  for (let r = 0; r < 256; r++)
+    for (let c = 0; c < 256; c++) {
+      px.set([c === 40 ? 5 : 3, c === 41 ? 60 : 0, c === 41 ? 200 : 0], (r * 256 + c) * 4);
+      const q = ((r + 1) * 258 + c + 1) * 4;
+      sea[q] = code(c < 20 ? -40 : c < 30 ? -5 : c < 50 ? -40 : c < 60 ? -200 : 30);
+      sea[q + 258 * 258 * 4] = c < 20 ? 0 : 255;
+    }
+  markBelt(px, sea, [0, 0, 1]);
+  const at = [10, 25, 35, 40, 41, 55, 80].map((c) => surfaceAt(px, c, 100));
+  assert.deepEqual(at.map((s) => s.belt), [false, false, true, false, true, false, false]);
+  assert.deepEqual([at[2].cover, at[2].height, at[2].guessed], [0.18, 8, true]);
+  assert.deepEqual([at[4].height, at[4].guessed], [12, false]);
+  assert.deepEqual([palmShare(12, 3, 3, true), palmShare(17, 3, 3, true), palmShare(20, 3, 3, true)], [0.8, 0.35, 0.05]);
+  const [, wide, high] = treeShape({ fx: 0, fy: 0, s: 0.4, size: 0.5 }, 8, 2.4, 0, true);
+  assert.deepEqual([high, Math.round((wide / high) * 100)], [11.5, 18]);
+});
+
+test("màu sông: tô sông và hồ lớn, để yên hồ nhỏ và ao nuôi; tấm màu khớp khung", () => {
+  assert.deepEqual([["river", 0.1], ["lake", 1], ["lake", 9], ["pond", 5], ["pond", 80], ["salt_pond", 90], ["fishpond", 90], [undefined, 90]].map(([c, ha]) => paintsWater(c, ha)), [true, false, true, false, true, false, false, false]);
+  const [u, v] = toneSpot((106 + 180) / 360, 0.5 - Math.asinh(Math.tan((8 * Math.PI) / 180)) / Math.PI / 2, 0);
+  assert.ok(Math.abs(u - 0.5) < 1e-9 && Math.abs(v - 1) < 1e-9);
+  const g = { width: 480, height: 976, data: Uint8Array.from({ length: 960 * 976 * 4 }, (_, k) => (k % 4 === 1 ? ((k >> 2) % 960 < 480 ? 0 : 255) : k % 4 ? 0 : ((k >> 2) % 480) % 256)) };
+  const c = { x: (106 + 180) / 360, y: 0.47 };
+  const corner = patchCorner(g, c);
+  const x = toneSpot(c.x, c.y, 0)[0] * 480 - 0.5 - corner[0];
+  assert.ok(x >= 1.5 && x <= 3.5, "chỗ nhìn nằm giữa mảng 6 điểm");
+  const to = new Float32Array(PATCH_LENGTH);
+  patchTone(g, corner, to);
+  assert.equal(Math.round(to[3 * 2] * 255), (corner[0] + 2) % 256);
+  assert.deepEqual([to[1], to[PATCH_LENGTH / 2 + 1], to[PATCH_LENGTH / 2]], [0, 1, to[0]], "nửa đầu là sông, nửa sau là hồ");
+});
+
+test("ô dùng chung: xin một lần, mỗi nơi một bản chép, hủy khi không còn ai cần", async () => {
+  const asked = [];
+  let finish = () => {};
+  const p = shareTiles({ getZxy: (z, x, y, signal) => new Promise((ok, no) => {
+    asked.push(x);
+    signal.addEventListener("abort", () => no(new Error("hủy")));
+    finish = () => ok({ data: new Uint8Array([x]).buffer });
+  }) }, 2);
+  const get = (x, signal) => { const t = p.getZxy(1, x, 0, signal); finish(); return t; };
+  const both = [p.getZxy(1, 7, 0), p.getZxy(1, 7, 0)];
+  finish();
+  const [a, b] = await Promise.all(both);
+  assert.deepEqual([asked, new Uint8Array(a.data)[0], a.data === b.data], [[7], 7, false]);
+
+  const [one, two] = [new AbortController(), new AbortController()];
+  const [x, y] = [p.getZxy(1, 8, 0, one.signal), p.getZxy(1, 8, 0, two.signal)];
+  one.abort();
+  finish();
+  assert.equal(new Uint8Array((await y).data)[0], 8, "một nơi bỏ thì nơi kia vẫn nhận được");
+  await x;
+
+  const stop = new AbortController();
+  const gone = p.getZxy(1, 9, 0, stop.signal);
+  stop.abort();
+  await assert.rejects(gone);
+  await get(9);
+  assert.deepEqual(asked, [7, 8, 9, 9], "đã hủy thì lần sau xin lại");
+  await get(7);
+  assert.equal(asked.length, 5, "ô cũ nhất đã nhường chỗ");
+});
+
+test("mặt nước: ô nền tải trước ảnh vệ tinh, ô mịn tải sau; cả hai vẽ ngay trên ảnh, ô nền nằm dưới", () => {
+  const style = withSea({ version: 8, sources: { anh: {} }, layers: [{ id: "anh" }, { id: "bong-nui" }, { id: "ten" }] });
+  assert.deepEqual(Object.keys(style.sources), ["bien-nen", "anh", "bien"]);
+  assert.deepEqual(style.layers.map((l) => l.id), ["anh", "bien-nen", "bien", "bong-nui", "ten"]);
 });
 
 test("điểm cứu hộ: loại lạ thì bỏ, không tên thì lấy tên loại, loại gấp hiện từ xa", () => {
   assert.equal(readPoint({ loai: "la", ten: "X" }, [106, 10]), null);
   assert.deepEqual(readPoint({ loai: "ben_thuyen", nguon: "OSM" }, [106, 10]), { name: "Bến thuyền", kind: "Bến thuyền", source: "OpenStreetMap", at: [106, 10] });
   assert.equal(readPoint({ loai: "benh_vien", ten: " Bệnh viện A ", nguon: "OSM+Overture" }, [106, 10]).name, "Bệnh viện A");
+  assert.match(readPoint({ loai: "cho", ten: "Chợ B", nguon: "Overture" }, [106, 10]).source, /chưa đối chiếu vị trí/);
   assert.ok(shownFrom("benh_vien") < shownFrom("truong_hoc"));
 });
 
@@ -235,4 +352,200 @@ test("bản ngập mịn: bản cả nước máy chủ trả tạm thì không 
   const h = (m, status = "cached") => ({ layers: [{ kind: "flood", status, data: { features: [] }, coverage: { features: [{ properties: { resolution_m: m } }] } }] });
   assert.ok(isFine(h(200)));
   assert.ok(!isFine(h(1600)) && !isFine(undefined) && !isFine({ layers: [{ kind: "flood", status: "unavailable", data: null, coverage: null }] }));
+});
+
+test("nhà cao tầng: đế, các tầng và tum cộng đúng chiều cao dữ liệu, tầng cao hợp lý, có đủ bốn kiểu", () => {
+  const seen = new Set();
+  for (const height of [15, 18.3, 27, 44, 90, 204.6])
+    for (let id = 0; id < 256; id++) {
+      const s = towerShape(40, 18, height, id);
+      assert.ok(Math.abs(s.base + s.floors * s.storey + s.crown - height) < 1e-6);
+      assert.ok(s.storey > 2.6 && s.storey < 7.5, `cao ${height}: tầng ${s.storey}`);
+      seen.add(s.style);
+    }
+  assert.equal(seen.size, 4);
+  assert.equal(baysOf(40, 0), 10);
+  assert.equal(isTower(20, 4.2, 30), false);
+  assert.equal(isTower(20, 12, 14.9), false);
+});
+
+test("nhà cao tầng ở xa: chỉ lấy các tòa cao, giữ đúng vị trí và chép lại màu mái", () => {
+  const tint = new Uint8Array([1, 1, 1, 9, 2, 2, 2, 200]);
+  const t = farTowers(new Float32Array([0, 0, 0, 5, 6, 7]), new Float32Array([10, 10, 8, 0, 30, 20, 60, 1]), tint);
+  assert.equal(t.geometry.instanceCount, 1);
+  assert.deepEqual([...t.geometry.getAttribute("aPos").array], [5, 6, 7]);
+  tint[4] = 77;
+  t.paint();
+  assert.deepEqual([...t.geometry.getAttribute("aTint").array], [77, 2, 2, 200]);
+  assert.equal(farTowers(new Float32Array(3), new Float32Array([10, 10, 8, 0]), tint), null);
+});
+
+test("bấm lên tường tòa cao thì chọn tòa đó, không chọn nhà thấp phía sau; nhà ở sau điểm đất thì bỏ qua", () => {
+  const pos = [0, 100, 5, 0, 160, 5, 60, 100, 5];
+  const size = [30, 20, 80, 0.3, 10, 10, 6, 0, 10, 10, 6, 0];
+  const eye = [0, -100, 100];
+  const down = [0, 260 / Math.hypot(260, 95), -95 / Math.hypot(260, 95)];
+  const hit = houseOnRay(pos, size, 3, eye, down, 280);
+  assert.equal(hit.index, 0);
+  assert.ok(hit.t > 190 && hit.t < 205);
+  assert.equal(houseOnRay(pos, size, 3, eye, down, 150), null);
+  assert.equal(houseOnRay(pos, size, 3, eye, [0, 0, 1], 1000), null);
+});
+
+test("số đo độ cao nằm ở tâm điểm ảnh, đúng chỗ MapLibre vẽ", () => {
+  // Dốc đều 10 m mỗi điểm ảnh theo hướng đông: tâm điểm thứ i cao 10·i.
+  const px = new Uint8ClampedArray(256 * 256 * 4);
+  for (let r = 0; r < 256; r++)
+    for (let c = 0; c < 256; c++) {
+      const v = 32768 + c * 10;
+      px.set([v >> 8, v & 255, 0, 255], (r * 256 + c) * 4);
+    }
+  assert.equal(demAt(px, 100.5 / 256, 0.5), 1000);
+  assert.equal(demAt(px, 101 / 256, 0.5), 1005);
+  assert.equal(demAt(px, 0, 0), 0);
+  assert.ok(Math.abs(demAt(px, 1, 1) - 2550) < 0.02);
+});
+
+test("lưới đang vẽ: đúng đỉnh, đúng đường chéo, và phép đếm chân vật", () => {
+  // Một đỉnh ô vuông (1, 0) của lưới 128 cao 8 m, quanh đó bằng 0.
+  const at = (x, y) => (Math.abs(x - 64) < 1 && y < 1 ? 8 : 0);
+  assert.equal(meshHeight(at, 1 / 128, 0), 8);
+  assert.equal(meshHeight(at, 0.75 / 128, 0.25 / 128), 4);
+  assert.equal(meshHeight(at, 0.25 / 128, 0.75 / 128), 0);
+  const cover = { zooms: [14, 13], samplerPerTile: new Map([["0/14/3/5", () => 7], ["0/13/2/2", () => 9], ["0/13/3/3", null]]) };
+  assert.equal(drawnHeight(cover, 3.5 / 2 ** 14, 5.5 / 2 ** 14), 7);
+  assert.equal(drawnHeight(cover, 2.5 / 2 ** 13, 2.5 / 2 ** 13), 9);
+  assert.equal(drawnHeight(cover, 3.5 / 2 ** 13, 3.5 / 2 ** 13), null);
+  const f = footingOf([[0, 0, 5, 10], [1, 0, 13, 10], [2, 0, 10, 10], [3, 0, 10, 10]], (x) => (x === 3 ? null : 10), (_x, _y, z) => z);
+  assert.deepEqual([f.n, f.sunk, f.floating, f.unknown, f.max], [3, 1, 1, 1, 5]);
+});
+
+test("tấm độ cao: từ mét ra điểm ảnh, hàng đầu là phía nam, và lùi về số đo khi ngoài tấm", () => {
+  const unit = 1e-8;
+  const s = { x: 0.5, y: 0.4, half: 1024 * unit };
+  const place = sheetPlace(s, { x: 0.5, y: 0.4, unit });
+  const at = (x, y) => [place[0] + x * place[2], place[1] + y * place[2]].map((v) => Math.round(v * 1000) / 1000);
+  assert.deepEqual(at(0, 0), [1023.5, 1023.5]);
+  assert.deepEqual(at(100, 200), [1123.5, 1223.5]);
+  const sheet = { size: 2, data: [10, 20, 30, 40] };
+  assert.equal(sheetHeight(sheet, [0, 0, 1], 0.5, 0.5), 25);
+  assert.equal(sheetHeight(sheet, [0, 0, 1], 3, 0), null);
+  assert.equal(sheetHeight({ size: 2, data: [0, 20, 30, 40] }, [0, 0, 1], 0.5, 0.5), null);
+});
+
+test("shader đứng trên mặt đang vẽ: gốc của vật đổi hết sang độ cao mới, khai báo giữ nguyên", () => {
+  const out = standOn("attribute vec3 aPos; // gốc\nfloat f() { return aPos.z; }\nvoid main() {\n  g = aPos;\n}", "aPos", "vec3");
+  assert.match(out, /attribute vec3 aPos; \/\/ gốc\nvec3 aPosOn;/);
+  assert.match(out, /float f\(\) \{ return aPosOn\.z; \}/);
+  assert.match(out, /aPosOn = vec3\(aPos\.xy, groundAt\(aPos\.xy, aPos\.z\)\);\n {2}g = aPosOn;/);
+  assert.throws(() => standOn("void main() {}", "aAt", "vec4"), /không còn aAt/);
+});
+
+test("chữ ký mặt đất đổi khi có ô mới hoặc số đo mới, rỗng khi MapLibre đổi cấu trúc", () => {
+  const tile = { tileID: { canonical: { z: 13, x: 5, y: 6 } } };
+  const t = (rev, keys) => ({ tileManager: { _renderableTilesKeys: keys, _tiles: { a: tile }, _store: { getState: () => ({ terrain: { demRevision: rev } }) } } });
+  const sign = (rev, keys) => drawnSign(t(rev, keys)).sign;
+  assert.equal(sign(1, ["a", "b"]), sign(1, ["a", "b"]));
+  assert.notEqual(sign(1, ["a"]), sign(2, ["a"]));
+  assert.notEqual(sign(1, ["a"]), sign(1, ["a", "b"]));
+  assert.deepEqual(drawnSign(t(1, ["a", "b"])).tiles, [[13, 5, 6]]);
+  assert.deepEqual(drawnSign({ tileManager: {} }), { sign: "", tiles: [] });
+});
+
+test("tấm màu: điểm đen và mây không kéo lệch màu, điểm trống nhận màu chung", () => {
+  const px = new Uint8ClampedArray(256 * 256 * 4);
+  for (let i = 0; i < 65536; i++) px.set(i % 2 ? [60, 90, 50, 255] : [0, 0, 0, 255], i * 4);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) px.set([240, 240, 245, 255], (y * 256 + x) * 4);
+  const t = toneOf(px);
+  assert.deepEqual([...t.slice(4, 8)], [60, 90, 50, 127]);
+  assert.deepEqual([...t.slice(0, 4)], [60, 90, 50, 0]);
+  const land = landOf(new Uint8ClampedArray(256 * 256 * 4).fill(4));
+  assert.deepEqual([...land.slice(0, 4)], [255, 0, 0, 0]);
+});
+
+test("độ cao nội suy: mặt phẳng nghiêng giữ nguyên, hai ô cạnh nhau liền mép", () => {
+  // Điểm z12 thứ i nằm ở (i + 0,5); điểm z14 thứ j nằm ở (j + 0,5) / 4.
+  const plane = (c, r) => 3 * (c + 0.5) - 2 * (r + 0.5) + 100;
+  const [x, y] = [4 * 5 + 3, 4 * 7];
+  const a = enlarge(plane, 14, x, y);
+  const want = (i, j) => (3 * (x * 256 + i + 0.5)) / 4 - (2 * (y * 256 + j + 0.5)) / 4 + 100;
+  for (const [i, j] of [[0, 0], [255, 0], [0, 255], [255, 255], [97, 140]]) assert.ok(Math.abs(a[j * 256 + i] - want(i, j)) < 0.01);
+  const rough = (c, r) => ((c * 37 + r * 91) % 50) * 4;
+  const [l, r] = [enlarge(rough, 14, x, y), enlarge(rough, 14, x + 1, y)];
+  // Hai điểm sát mép cách nhau một phần tư ô gốc: không được nhảy quá một phần tư chênh cao lớn nhất.
+  for (let j = 0; j < 256; j++) assert.ok(Math.abs(l[j * 256 + 255] - r[j * 256]) <= 200 / 4 + 0.01);
+});
+
+test("mặt đất và bóng núi đọc cùng một nguồn độ cao, phủ cả phần ngoài biên giới", () => {
+  const old = { type: "raster-dem", url: "pmtiles:///vn3d/terrain.pmtiles" };
+  const { sources } = withSharpDem({ version: 8, layers: [], sources: { dem: old, "dem-bong": old, nuoc: { type: "vector" } } });
+  assert.deepEqual(sources["dem-bong"].tiles, sources.dem.tiles);
+  // Chỉ đọc terrain.pmtiles thì bóng núi cụt thành vạch sáng ở kinh độ 102,1 phía tây Lai Châu, Điện Biên.
+  assert.ok(sources["dem-bong"].bounds[0] < 101 && sources["dem-bong"].bounds[3] > 24);
+  assert.deepEqual([sources.dem.maxzoom, sources["dem-bong"].maxzoom], [14, 12]);
+  assert.deepEqual(sources.nuoc, { type: "vector" });
+});
+
+test("đá: đọc đúng ba mẫu, chỉ đặt nơi sườn dốc và ngay dưới vách, tránh nhà và đường", () => {
+  const f = readFileSync(new URL("../public/geo3d/vat-lieu/tang-da.bin", import.meta.url));
+  const kinds = parseRocks(f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength));
+  assert.equal(kinds.length, 3);
+  for (const k of kinds) {
+    assert.ok(Math.max(...k.position.array.map(Math.abs)) <= 1);
+    assert.ok(Math.max(...k.index.array) < k.position.count);
+  }
+  const free = () => true;
+  assert.equal(rockSpots(1, 1, 0, 0, 150, (x) => x * 0.2, free).length, 0);
+  // Vách ở x < 60 dốc 63 độ, từ đó ra là đất bằng: tảng lăn không đi quá chân vách 40 m.
+  const at = rockSpots(1, 1, 0, 0, 150, (x) => Math.max(60 - x, 0) * 2, free);
+  assert.ok(at.length > 0);
+  for (let i = 0; i < at.length; i += 4) assert.ok(at[i] < 100);
+  assert.equal(rockSpots(1, 1, 0, 0, 150, (x) => x * 2, () => false).length, 0);
+});
+
+test("dải độ sâu: chỉ hỏi card một lần, sau đó theo kịp mọi lần đặt lại", () => {
+  let [asked, real] = [0, [0, 0.99]];
+  const gl = { DEPTH_RANGE: 1, getParameter: () => (asked++, Float32Array.from(real)), depthRange: (a, b) => void (real = [a, b]) };
+  assert.ok(Math.abs(depthRangeOf(gl)[1] - 0.99) < 1e-6);
+  gl.depthRange(0, 1);
+  gl.depthRange(0, 0.98);
+  assert.deepEqual([[...depthRangeOf(gl)], real, asked], [[0, 0.98], [0, 0.98], 1]);
+});
+
+test("ô thiếu số liệu mặt đất: phần lớn là biển thì tính là nước, núi thì để trống", () => {
+  const tile = (part, a, b) => Uint8Array.from({ length: 64 * 64 * 4 }, (_, i) => [...(i < 64 * 64 * 4 * part ? a : b), 255][i % 4]);
+  const [sea, forest] = [[25, 90, 80], [62, 86, 56]];
+  assert.deepEqual([...seaOf(tile(0.9, sea, forest)).subarray(0, 4)], [0, 0, 0, 255]);
+  assert.equal(seaOf(tile(0.2, sea, forest)), null);
+});
+
+test("tấm màu: không tải được ảnh vệ tinh thì sườn núi vẫn hiện bằng màu rừng, tải lại không làm nó tắt", async (t) => {
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
+  const asked = t.mock.method(globalThis, "fetch", () => Promise.reject(new Error("mất mạng")));
+  const tone = createToneMap(() => "http://anh.test/o", { getZxy: async () => undefined }, async () => new Uint8ClampedArray(256 * 256 * 4), () => {});
+  const c = { x: 13011.5 / 2 ** 14, y: 7250.5 / 2 ** 14 };
+  const shown = () => tone.uniforms.uToneOn.value.image.data[((7250 % 16) * 16 + (13011 % 16)) * 4];
+  const run = async (n) => { for (let i = 0; i < n; i++) { now += 100; tone.update({ copyTextureToTexture() {} }, c); await new Promise((r) => setImmediate(r)); } };
+  await run(150);
+  assert.equal(shown(), 255);
+  const before = asked.mock.callCount();
+  now += 16000;
+  for (let i = 0; i < 10; i++) { await run(1); assert.equal(shown(), 255); }
+  assert.ok(asked.mock.callCount() > before, "có xin lại ảnh");
+  tone.dispose();
+});
+
+test("nguồn dữ liệu: rớt một lần thì đọc lại, đã hủy thì thôi, hỏng hẳn thì báo lỗi", async () => {
+  const source = (bad) => { const s = { n: 0, getKey: () => "tep", getBytes: async () => { if (s.n++ < bad) throw new Error("rớt"); return { data: new ArrayBuffer(4) }; } }; return s; };
+  const once = source(1);
+  assert.equal((await steady(once, 0).getBytes(0, 4)).data.byteLength, 4);
+  assert.equal(once.n, 2);
+  assert.equal(steady(once, 0).getKey(), "tep");
+  const dead = source(99);
+  await assert.rejects(steady(dead, 0).getBytes(0, 4), /rớt/);
+  assert.equal(dead.n, 3);
+  const dropped = source(99);
+  await assert.rejects(steady(dropped, 0).getBytes(0, 4, AbortSignal.abort()));
+  assert.equal(dropped.n, 1);
 });
