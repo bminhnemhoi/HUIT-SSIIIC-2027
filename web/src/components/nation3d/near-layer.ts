@@ -168,7 +168,10 @@ const LAND_FRAG = swap(
     "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), max(smoothstep(0.3, 0.7, land.r), flood));",
   ),
   "float bump = ",
-  `vec2 plot = floor(mat2(0.94, 0.34, -0.34, 0.94) * q / vec2(46.0, 27.0));
+  `// Khán đài, sân tennis sơn xanh: ảnh ngả lam mà dữ liệu không ghi là nước thì vẽ thành nền sơn, để nguyên màu ảnh trông như vũng nước.
+  float painted = blue * smoothstep(0.05, 0.10, L) * (1.0 - max(land.r, land.b));
+  col = mix(col, yard * mix(vec3(1.0), ph / max(L, 0.05), 0.4 * smoothstep(0.18, 0.34, L)), painted);
+  vec2 plot = floor(mat2(0.94, 0.34, -0.34, 0.94) * q / vec2(46.0, 27.0));
   float dir = floor(hash(plot) * 2.0) * 1.5708 + 0.35;
   float row = sin(dot(q, vec2(cos(dir), sin(dir))) * 7.4 + (mid - 0.5) * 1.5) * clamp(1.4 - px / 0.3, 0.0, 1.0);
   vec3 rice = mix(vec3(0.27, 0.36, 0.12), vec3(0.52, 0.55, 0.23), smoothstep(0.10, 0.44, L)) * mix(vec3(1.0), tLeafy, 0.9) * (1.0 + 0.17 * row);

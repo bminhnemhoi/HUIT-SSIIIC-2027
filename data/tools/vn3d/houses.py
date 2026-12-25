@@ -1,4 +1,4 @@
-"""Nhà: src/buildings/*.parquet -> houses.pmtiles (ô z14 nhị phân, z6-z13 bảng đếm).
+"""Nhà: src/buildings/*.parquet -> houses-2.pmtiles (ô z14 nhị phân, z6-z13 bảng đếm).
 
   python houses.py stage [số tệp...]   đọc từng tệp nguồn, tính hình chữ nhật, ghi src/stage/houses/*.npy (chạy lại thì bỏ qua tệp đã xong)
   python houses.py tiles [vùng] [thư mục ra]
@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 from common import HALF, OUT, SRC, TileStore, lonlat, merc, region_box, vn_tiles
+from san_bai import SanBai
 
 Z = 14
 N14 = 2**Z
@@ -24,6 +25,7 @@ SIZE = 2 * HALF / N14
 DT = np.dtype([("t", "<u4"), ("x", "<u2"), ("y", "<u2"), ("l", "<u2"), ("w", "<u2"), ("a", "<u2"), ("h", "<u2"), ("s", "u1"), ("r", "u1")])
 STAGE = SRC / "stage" / "houses"
 ISLES = 110.5  # kinh độ: phía đông là Hoàng Sa, Trường Sa
+TEN = "houses-2"  # đổi số khi dựng lại để trình duyệt không dùng bản cũ trong bộ nhớ đệm
 
 
 # Quanh hai cửa sông biên giới (Móng Cái, Hà Tiên) chỉ nhận nhà nằm hẳn trong ranh giới tỉnh, để không lấy nhà nước láng giềng.
@@ -171,7 +173,7 @@ def tiles(region, out):
     tx0, tx1, ty0, ty1 = int((x0 + HALF) // SIZE), int((x1 + HALF) // SIZE), int((HALF - y1) // SIZE), int((HALF - y0) // SIZE)
     files = [np.load(f, mmap_mode="r") for f in sorted(STAGE.glob("part-*.npy"))]
     keys = [np.array(f["t"]) for f in files]
-    store, total, meas = TileStore(out / "houses.pmtiles"), 0, 0
+    store, total, meas, san = TileStore(out / f"{TEN}.pmtiles"), 0, 0, SanBai()
     counts = {z: {} for z in range(6, 14)}
     # Mỗi lượt một cột ô x: các tệp đã xếp theo mã ô nên chỉ đọc đúng đoạn cần.
     for tx in range(tx0, tx1 + 1):
@@ -181,6 +183,9 @@ def tiles(region, out):
             continue
         r = np.concatenate(r)
         r = r[np.argsort(r["t"], kind="stable")]
+        r = r[san.giu(r, tx, SIZE)]
+        if not len(r):
+            continue
         t, start = np.unique(r["t"], return_index=True)
         for i, q in zip(t, np.split(r, start[1:]), strict=False):
             ty = int(i) % N14
@@ -200,7 +205,7 @@ def tiles(region, out):
     store.close(TileType.UNKNOWN, Compression.GZIP, box, 6, Z, {
         "name": "Nhà", "houses": total, "measured_height": meas, "format": __doc__,
         "attribution": "Overture Maps Foundation, OpenStreetMap contributors (ODbL), Microsoft, Google"})
-    print("nhà", total, "có chiều cao", meas)
+    print("nhà", total, "có chiều cao", meas, "bỏ vì nằm trên sân, hồ bơi, đường băng", san.bo)
 
 
 if __name__ == "__main__":

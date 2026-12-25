@@ -259,6 +259,7 @@ test("điểm cứu hộ: loại lạ thì bỏ, không tên thì lấy tên lo�
   assert.equal(readPoint({ loai: "la", ten: "X" }, [106, 10]), null);
   assert.deepEqual(readPoint({ loai: "ben_thuyen", nguon: "OSM" }, [106, 10]), { name: "Bến thuyền", kind: "Bến thuyền", source: "OpenStreetMap", at: [106, 10] });
   assert.equal(readPoint({ loai: "benh_vien", ten: " Bệnh viện A ", nguon: "OSM+Overture" }, [106, 10]).name, "Bệnh viện A");
+  assert.match(readPoint({ loai: "cho", ten: "Chợ B", nguon: "Overture" }, [106, 10]).source, /chưa đối chiếu vị trí/);
   assert.ok(shownFrom("benh_vien") < shownFrom("truong_hoc"));
 });
 

@@ -51,7 +51,7 @@ def houses():
         want += int(((tx >= tx0) & (tx <= tx1) & (ty >= ty0) & (ty <= ty1)).sum())
     n = dup = tall = meas = 0
     sizes, low = [], dict.fromkeys(range(6, 14), 0)
-    with (out / "houses.pmtiles").open("rb") as f:
+    with (out / "houses-2.pmtiles").open("rb") as f:
         for (z, _, _), b in all_tiles(MmapSource(f)):
             raw = gzip.decompress(b)
             if z < Z:
@@ -62,7 +62,8 @@ def houses():
             n, meas, tall = n + len(r), meas + int(r["s"].sum()), tall + int((r["h"] > 254).sum())
             key = r["x"].astype("u8") << 48 | r["y"].astype("u8") << 32 | r["l"].astype("u8") << 16 | r["w"]
             dup += len(r) - len(np.unique(key))
-    ok("nhà: số trong ô = số trong nguồn đã lọc", n == want, f"{n} / {want}, có chiều cao {meas}, cao trên 25,4 m {tall}")
+    # houses.py còn bỏ vài nghìn căn nằm trên mặt sân, hồ bơi, đường băng (san_bai.py).
+    ok("nhà: số trong ô = số trong nguồn đã lọc, trừ căn trên sân bãi", 0 <= want - n <= want * 1e-4, f"{n} / {want}, bỏ {want - n}, có chiều cao {meas}, cao trên 25,4 m {tall}")
     ok("nhà: không trùng (cùng tâm và kích thước)", dup == 0, f"{dup} bản ghi")
     ok("nhà: bảng đếm z6-z13 khớp", all(v == n for v in low.values()))
     print(f"    ô z14: {len(sizes)}, trung vị {np.median(sizes) / 1024:.1f} KB, 95% {np.percentile(sizes, 95) / 1024:.0f} KB, lớn nhất {max(sizes) / 1024:.0f} KB")
@@ -73,7 +74,7 @@ def raw_source():
     inside = vn_tiles(Z)[1]
     a, b = tile_range(region_box(region), Z)[:2], tile_range(region_box(region), Z)[2:]
     inside = inside[((inside >= a) & (inside <= b)).all(1)]
-    with (out / "houses.pmtiles").open("rb") as f:
+    with (out / "houses-2.pmtiles").open("rb") as f:
         rd = Reader(MmapSource(f))
         pick, got = [], []
         for x, y in np.random.default_rng(5).permutation(inside):
@@ -107,7 +108,7 @@ def dong_hoa():
     e = m["extent"]
     hx, hy = e[0] + u[:, 0] / 65535 * (e[2] - e[0]), e[1] + u[:, 1] / 65535 * (e[3] - e[1])
     got = []
-    with (out / "houses.pmtiles").open("rb") as f:
+    with (out / "houses-2.pmtiles").open("rb") as f:
         rd = Reader(MmapSource(f))
         X, Y = np.array(e)[[0, 2]] / k + ox, np.array(e)[[1, 3]] / k + oy
         for tx in range(int((X[0] + HALF) // SIZE), int((X[1] + HALF) // SIZE) + 1):

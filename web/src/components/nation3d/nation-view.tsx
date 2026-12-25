@@ -232,7 +232,7 @@ export function NationView() {
         m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "© OpenStreetMap" }), "bottom-left");
         const layer = createNationLayer(
           ml,
-          { houses: open("houses"), terrain, roads, water, surface, coast: seaTiles.raw },
+          { houses: open("houses-2"), terrain, roads, water, surface, coast: seaTiles.raw },
           { lite, landmarks: sightList, imageryUrl: lite || !imageryUrl ? undefined : cloudPatched(imageryUrl, open("anh-va-gan-3")), onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
         );
         layerRef.current = layer;

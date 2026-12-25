@@ -1,4 +1,4 @@
-"""Kiểm độ đúng 1:1 của houses.pmtiles và roads.pmtiles so với OpenStreetMap -> out/do-dung.json.  python check_dung_1_1.py
+"""Kiểm độ đúng 1:1 của houses-2.pmtiles và roads.pmtiles so với OpenStreetMap -> out/do-dung.json.  python check_dung_1_1.py
 
 34 tỉnh x 20 căn (mỗi căn trong tỉnh có cơ hội như nhau) và 34 tỉnh x 10 điểm đường, so với bản OSM ở src/osm (chạy `diem.py tai` trước).
 Overture lấy phần lớn nhà ở nơi có OSM và gần như toàn bộ đường TỪ OSM, nên so như vậy chỉ chứng minh đường ống của ta không làm lệch, không chứng minh
@@ -49,7 +49,7 @@ def o_trong_tinh(rd, g):
 
 def mau_nha(rng):
     out = []
-    with (OUT / "houses.pmtiles").open("rb") as f:
+    with (OUT / "houses-2.pmtiles").open("rb") as f:
         rd = Reader(MmapSource(f))
         for ma, ten, g in tinh():
             shapely.prepare(g)
@@ -306,7 +306,7 @@ def nha_quanh(g):
             for ty in range(int((HALF - y1[i] - 30) // SIZE), int((HALF - y0[i] + 30) // SIZE) + 1):
                 o[tx, ty].append(i)
     out = []
-    with (OUT / "houses.pmtiles").open("rb") as f:
+    with (OUT / "houses-2.pmtiles").open("rb") as f:
         rd = Reader(MmapSource(f))
         for (tx, ty), idx in o.items():
             if not (t := rd.get(14, tx, ty)):

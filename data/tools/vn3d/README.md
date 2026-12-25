@@ -20,7 +20,7 @@ python finalize.py                  # communes.json, check-points.csv, manifest.
 python check.py                     # kiểm, khoảng 20 giây
 ```
 
-Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses.pmtiles`.
+Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses-2.pmtiles`. `tiles` bỏ các căn máy dò nhầm trên mặt sân, hồ bơi, đường băng theo OpenStreetMap (`san_bai.py`), nên cần có `src/osm` và `be-mat.pmtiles` trước.
 
 ## Vách đá vôi và địa hình ngoài biên giới (`vach-3.pmtiles`, `vien.pmtiles`)
 
@@ -51,11 +51,12 @@ Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi
 
 ## Điểm cứu hộ, ảnh thật, kiểm 1:1
 
-Cần có `src/stage` và `houses.pmtiles`, `roads.pmtiles` từ các bước trên.
+Cần có `src/stage` và `houses-2.pmtiles`, `roads.pmtiles` từ các bước trên.
 
 ```bash
 python diem.py tai                  # Overture Places, OSM (Geofabrik; Hoàng Sa và Trường Sa qua Overpass); có rồi thì bỏ qua
-python diem.py                      # diem.pmtiles, diem.json (khoảng 30 giây)
+python diem.py do                   # đo tỉ lệ điểm Overture đúng chỗ, trước và sau khi soát
+python diem.py                      # diem-2.pmtiles, diem.json (khoảng 30 giây)
 python anh_that.py                  # anh-that.json: siêu dữ liệu ảnh Wikimedia Commons, Panoramax; gọi lần lượt, có đệm
 python anh_that.py do-phu           # độ phủ ảnh tại 40 điểm -> src/anh/do-phu.json
 python check_dung_1_1.py            # do-dung.json; lần đầu đọc cột nguồn của Overture trên S3 nên lâu

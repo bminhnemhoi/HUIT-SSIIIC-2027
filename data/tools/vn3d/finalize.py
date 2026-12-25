@@ -101,7 +101,7 @@ def main():
                     w.writerow([next(q["province"] for q in rows if q["province_code"] == p), f"{lo:.6f}", f"{la:.6f}", f"{r['l'] * 0.02:.2f}", f"{r['w'] * 0.02:.2f}", f"{math.degrees(r['a'] / 65536 * math.pi):.1f}"])
     overture = {"name": f"Overture Maps {RELEASE}", "url": "https://docs.overturemaps.org/attribution/", "retrieved": "2026-12-22"}
     src = {
-        "houses.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề buildings)"},
+        "houses-2.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề buildings)"},
         "roads.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề transportation)"},
         "water.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề base)"},
         "terrain.pmtiles": {"name": "Copernicus DEM GLO-30", "url": "https://registry.opendata.aws/copernicus-dem/", "retrieved": "2026-12-22",
