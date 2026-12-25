@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey 
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
-import { viewerKey } from "./incident-cache";
+import { readIncidents, viewerKey } from "./incident-cache";
 import { qk } from "./keys";
 import type { components } from "./schema";
 import type {
@@ -67,7 +67,7 @@ export function useIncidents() {
   const identity = useIdentity();
   return useQuery({
     queryKey: [...qk.incidents, ...viewerKey(identity)],
-    queryFn: ({ signal }) => api<IncidentView[]>("/api/incidents", { signal, identity }),
+    queryFn: ({ signal }) => readIncidents(() => api<IncidentView[]>("/api/incidents", { signal, identity })),
     refetchInterval: 20000,
   });
 }
