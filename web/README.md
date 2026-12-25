@@ -26,7 +26,7 @@ pnpm dev                     # http://localhost:3000
 Web phải chạy ở **cổng 3000**: CORS của backend chỉ cho phép `http://localhost:3000` và
 `http://127.0.0.1:3000`.
 
-Muốn có dữ liệu ngay: mở **Diễn tập** (`/dien-tap`), chọn `S1-dong-dak-lak-2025-11`, tốc độ 2000×, bấm
+Muốn có dữ liệu ngay: chọn vai **Người chỉ huy** ở góc phải thanh trên, mở **Diễn tập** (`/dien-tap`), chọn `S1-dong-dak-lak-2025-11`, tốc độ 2000×, bấm
 “Bắt đầu phát”. Hoặc gửi tin ở **Cổng người dân** (`/gui-yeu-cau`).
 
 ### Lệnh

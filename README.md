@@ -56,7 +56,7 @@ pnpm install
 pnpm dev                     # http://localhost:3000
 ```
 
-Mở **Diễn tập** (`/dien-tap`), chọn kịch bản S1, tốc độ 2000×, bấm **Bắt đầu phát**. Sau khoảng một phút, bàn trực có 59 sự vụ. Muốn gửi
+Ở góc phải thanh trên, chọn vai **Người chỉ huy** (vai mặc định là cán bộ trực, không được phát kịch bản). Mở **Diễn tập** (`/dien-tap`), chọn kịch bản S1, tốc độ 2000×, bấm **Bắt đầu phát**. Sau khoảng một phút, bàn trực có 59 sự vụ. Muốn gửi
 tin của mình thì vào `/gui-yeu-cau`.
 
 Nền bản đồ chi tiết không nằm trong Git. Thiếu thì bản đồ vẫn hiện ranh giới xã và vị trí sự vụ; cách tải ở [`web/README.md`](web/README.md).
@@ -82,7 +82,7 @@ Kịch bản S1 (77 tin tổng hợp, bám trận lũ 19–21/11/2025 ở phía 
 | Nhận ra người già, trẻ nhỏ, người bệnh (F1) | 0,90 |
 
 **Đọc số này cho đúng.** S1 là tập đã dùng để viết quy tắc, và nhãn do AI đề xuất, chưa có người rà. Đây chưa phải độ chính xác ngoài đời.
-Khi thử 240 tin mới viết riêng để làm khó hệ thống (người viết không xem quy tắc), quy tắc vẫn xếp thấp 23 trong 120 tin khẩn cấp và báo thừa
+Khi thử 240 tin mới do hai mô hình AI viết riêng để làm khó hệ thống (không được xem quy tắc; nhãn cũng do AI đặt, chưa có người rà), quy tắc vẫn xếp thấp 23 trong 120 tin khẩn cấp và báo thừa
 17 trong 80 tin vô hại. Tập giữ riêng chính thức sẽ được chấm đúng một lần, sau khi khóa quy tắc: xem [`eval/PROTOCOL.md`](eval/PROTOCOL.md).
 
 ## Có gì trong kho mã

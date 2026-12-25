@@ -124,4 +124,4 @@ Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/sc
 | Trình duyệt, máy chủ thật | `web/e2e/` | Chạy `cuunan-api` rồi `pnpm test:e2e` trong `web/` |
 | Diễn tập trọn buổi Chung kết | `web/e2e/final-rehearsal.spec.ts` | Như trên |
 
-Mỗi tiêu chí trong `specs/<tính năng>/spec.md` có một bảng Hiện trạng trỏ tới đúng ca kiểm thử chứng minh nó.
+Mỗi `specs/<tính năng>/spec.md` có bảng Hiện trạng: tiêu chí đã làm thì trỏ tới ca kiểm thử hoặc mã làm bằng chứng, chưa làm thì ghi "Chưa".
