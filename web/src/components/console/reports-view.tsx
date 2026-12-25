@@ -22,7 +22,7 @@ import type { ReportFull } from "@/lib/api/queries-reports";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
-import { previewPrintAnchor, printAnchorOf, type ReportPrintAnchor } from "@/lib/report-state";
+import { previewPrintAnchor, printAnchorOf } from "@/lib/report-state";
 import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { capConfirmCopy } from "./confirm-copy";
@@ -128,18 +128,12 @@ function SitrepSection() {
     toast.success("Đã tải tệp CAP 1.2 về máy");
   };
   const n = report?.numbers ?? q.data?.numbers;
-  // Bản in lấy neo từ dữ liệu báo cáo lúc TẠO (F41 T047); chưa lưu thì chốt neo của bản xem nhanh một lần, không đọc
-  // lại nhật ký lúc in: nhật ký có thêm bản ghi thì neo trên tờ in vẫn giữ nguyên.
-  const [previewAnchor, setPreviewAnchor] = useState<ReportPrintAnchor | null>(null);
-  if (!previewAnchor && q.data) {
-    const anchor = previewPrintAnchor(
-      (q.data as { anchor?: { seq: number; hash: string } | null }).anchor,
-      q.data.numbers.at,
-    );
-    // Chốt neo ngay trong lượt vẽ đầu có dữ liệu (mẫu "chỉnh trạng thái khi dữ liệu đổi" của React), không đợi effect.
-    if (anchor) setPreviewAnchor(anchor);
-  }
-  const printAnchor = report ? printAnchorOf(report) : previewAnchor;
+  // Bản in lấy neo từ dữ liệu báo cáo lúc TẠO (F41 T047), không đọc lại nhật ký lúc in. Bản đã lưu giữ nguyên neo của
+  // nó. Bản xem nhanh tự tải lại khi có tin mới, nên neo phải đi cùng lần tải đang hiện: chốt riêng neo thì tờ in mang
+  // hai neo khác nhau và số liệu mới đứng cạnh neo cũ.
+  const printAnchor = report
+    ? printAnchorOf(report)
+    : previewPrintAnchor((q.data as { anchor?: { seq: number; hash: string } | null } | undefined)?.anchor, q.data?.numbers.at);
   const big: [string, string, boolean][] = n
     ? [
         [String(n.reports_total), "tin đã nhận", false],
