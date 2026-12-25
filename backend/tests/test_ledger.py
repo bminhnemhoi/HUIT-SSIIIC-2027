@@ -187,6 +187,42 @@ def test_a_rotation_that_cannot_move_the_file_writes_nothing(tmp_path, monkeypat
     assert ledger.verify()
 
 
+@pytest.mark.parametrize("fails_at", [1, 2], ids=["dong-dau-chuoi-moi", "dong-khep-chuoi-cu"])
+def test_a_rotation_that_runs_out_of_space_puts_the_file_back(tmp_path, monkeypatch, fails_at):
+    """Hết chỗ sau khi tệp đã chuyển đi: tệp về chỗ cũ, không còn dòng ghi dở ở đâu, và vẫn ghi tiếp được."""
+    import errno
+
+    import cuunan.ledger.ledger as ledger_module
+
+    path, archive = tmp_path / "ledger.jsonl", tmp_path / "ledger-archive" / "ledger-1.jsonl"
+    ledger = DecisionLedger(path)
+    _fill(ledger, 2)
+    before, calls, write = path.read_text(encoding="utf-8"), [], ledger_module._write_lines
+
+    def full(target, entries, mode):
+        calls.append(target)
+        if len(calls) == fails_at:
+            with target.open(mode, encoding="utf-8") as fh:
+                fh.write('{"seq": 2, "at": "20')  # ghi được một nửa rồi hết chỗ
+            raise OSError(errno.ENOSPC, "No space left on device", str(target))
+        write(target, entries, mode)
+
+    with monkeypatch.context() as full_disk:
+        full_disk.setattr(ledger_module, "_write_lines", full)
+        with pytest.raises(OSError, match="No space left"):
+            ledger.rotate(
+                archive,
+                closing=_closing(),
+                actor_kind=ActorKind.SYSTEM,
+                actor_id="nhat-ky",
+                action="LEDGER:CHUOI_MOI",
+            )
+    assert path.read_text(encoding="utf-8") == before
+    assert not archive.exists()
+    _fill(ledger, 1)
+    assert len(DecisionLedger(path)) == 3
+
+
 # ------------------------------------------------------------------ F02 T003: băm cố định và trình kiểm tra quyết định của người
 GOLDEN_HASH = "ad470781c49f687d4070c822bcb1aad3668888b85540d32568ff3c50f19867a4"
 

@@ -7,14 +7,12 @@ ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do 
 
 from __future__ import annotations
 
-import errno
 import hashlib
 import importlib
 import itertools
 import json
 import logging
 import secrets
-import sqlite3
 import threading
 import time
 from collections import deque
@@ -212,6 +210,7 @@ from cuunan.intake.models import TICKET_ALPHABET, UNREADABLE_TEXT, IntakeReceipt
 from cuunan.intake.queue import IntakeFailure, IntakeItem, IntakeQueue
 from cuunan.ledger import CANONICAL_VERSION, DecisionLedger, inputs_hash
 from cuunan.ledger.redact import redact_free_text
+from cuunan.ledger.store import LEDGER_IO_ERRORS, is_disk_full
 from cuunan.modes import ConnectivityMonitor, ModeService, ModeState, http_probe
 from cuunan.nlp.normalize import (
     NORMALISER_VERSION,
@@ -421,13 +420,6 @@ DEMO_RESET_DISK_FULL_VI = (
     "Không làm mới được dữ liệu demo: ổ đĩa chứa dữ liệu của bàn trực đã hết chỗ."
     " Dữ liệu và nhật ký vẫn như trước. Xóa bớt tệp trên ổ đĩa đó rồi thử lại."
 )
-
-
-def _disk_full(exc: Exception) -> bool:
-    """Hết chỗ trên ổ đĩa, dù lỗi đến từ hệ điều hành hay từ SQLite."""
-    if isinstance(exc, sqlite3.Error):
-        return getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL
-    return isinstance(exc, OSError) and exc.errno == errno.ENOSPC
 
 
 class DemoResetFailedError(RuntimeError):
@@ -6565,17 +6557,20 @@ class CommandCenter:
                     },
                     at=self._base_clock(),
                 )
-            except (OSError, sqlite3.OperationalError) as exc:
+            except LEDGER_IO_ERRORS as exc:
                 log.warning("làm mới dữ liệu demo thất bại: không cất được nhật ký (%s)", type(exc).__name__)
-                self.ledger.append(
-                    actor_kind=actor.kind,
-                    actor_id=actor.actor_id,
-                    action="DEMO_RESET:THAT_BAI",
-                    payload={"role": role, "boot_id": old_boot, "error": type(exc).__name__},
-                    at=self.now(),
-                )
+                try:
+                    self.ledger.append(
+                        actor_kind=actor.kind,
+                        actor_id=actor.actor_id,
+                        action="DEMO_RESET:THAT_BAI",
+                        payload={"role": role, "boot_id": old_boot, "error": type(exc).__name__},
+                        at=self.now(),
+                    )
+                except LEDGER_IO_ERRORS as again:  # ổ còn đầy: người bấm vẫn phải nhận được câu nói rõ lý do
+                    log.error("không ghi được cả dòng DEMO_RESET:THAT_BAI (%s)", type(again).__name__)
                 raise DemoResetFailedError(
-                    DEMO_RESET_DISK_FULL_VI if _disk_full(exc) else DEMO_RESET_FAILED_VI
+                    DEMO_RESET_DISK_FULL_VI if is_disk_full(exc) else DEMO_RESET_FAILED_VI
                 ) from exc
             self._clock = self._base_clock
             self.simulated_outage = False  # diễn tập lại từ đầu thì không còn mạng giả

@@ -233,6 +233,108 @@ def test_a_reset_on_a_full_disk_says_so_and_leaves_no_empty_archive(
     assert center.ledger.verify()
 
 
+def _sqlite_full(tmp_path) -> Exception:
+    """Lỗi hết chỗ thật của SQLite (có ``sqlite_errorcode``), lấy từ một CSDL bị giới hạn số trang."""
+    import sqlite3
+
+    db = sqlite3.connect(tmp_path / "chat.db")
+    try:
+        db.execute("PRAGMA max_page_count = 2")
+        db.execute("CREATE TABLE t (x)")
+        db.execute("INSERT INTO t VALUES (?)", ("x" * 100_000,))
+    except sqlite3.OperationalError as exc:
+        return exc
+    finally:
+        db.close()
+    raise AssertionError("CSDL thử không đầy")
+
+
+# Từng chỗ cần đĩa khi cất nhật ký, theo thứ tự chạy
+_STEPS = ["gop-wal", "tep-luu-tru", "mo-kho-moi", "dong-dau-chuoi-moi", "dong-khep-chuoi-cu"]
+
+
+def _fail_at(monkeypatch, step: str, error: Exception) -> None:
+    from cuunan.ledger import ledger as ledger_module
+    from cuunan.ledger.store import SqliteLedgerStore
+
+    def boom(*_args, **_kwargs):
+        raise error
+
+    connect, insert = SqliteLedgerStore._connect, SqliteLedgerStore.insert
+    if step == "gop-wal":
+        monkeypatch.setattr(SqliteLedgerStore, "checkpoint", boom)
+    elif step == "tep-luu-tru":
+        monkeypatch.setattr(ledger_module, "_write_lines", boom)
+    elif step == "mo-kho-moi":
+        opened: list[str] = []
+
+        def first_fails(self):
+            opened.append(self.path.name)
+            return boom() if len(opened) == 1 else connect(self)
+
+        monkeypatch.setattr(SqliteLedgerStore, "_connect", first_fails)
+    else:
+        action = {"dong-dau-chuoi-moi": "LEDGER:CHUOI_MOI", "dong-khep-chuoi-cu": "DEMO_RESET"}[step]
+        monkeypatch.setattr(
+            SqliteLedgerStore, "insert", lambda self, e: boom() if e.action == action else insert(self, e)
+        )
+
+
+@pytest.mark.parametrize("step", _STEPS)
+def test_a_full_disk_at_any_step_leaves_the_desk_as_it_was(
+    settings, clock, commander, monkeypatch, tmp_path, step
+):
+    """Rà soát PR 270: hết chỗ lúc gộp WAL từng để kho nhật ký ở trạng thái đã đóng, bàn trực không nhận tin mới được nữa; hết chỗ ở
+    dòng đầu chuỗi mới thì máy nói "vẫn như trước" trong khi chuỗi cũ đã bị cất đi."""
+    from cuunan.service.center import DemoResetFailedError
+
+    persisted = settings.model_copy(update={"persist_ledger": True})
+    center = CommandCenter(persisted, use_configured_client=False, clock=clock)
+    center.ingest(MSG_A, Channel.WEB)
+    before = [e.hash for e in center.ledger]
+    with monkeypatch.context() as full_disk:
+        _fail_at(full_disk, step, _sqlite_full(tmp_path))
+        with pytest.raises(DemoResetFailedError, match="hết chỗ"):
+            center.reset_demo(commander)
+
+    assert [e.hash for e in center.ledger][: len(before)] == before
+    assert [e.action for e in center.ledger][len(before) :] == ["DEMO_RESET:THAT_BAI"]
+    folder = persisted.state_dir / "ledger-archive"
+    assert [p.name for p in folder.iterdir()] == []
+    assert center.ledger.verify()
+
+    center.ingest("Nước tới mái, thôn Mỹ Xuân xã Hòa Thịnh, 3 người trên mái nhà", Channel.WEB)
+    assert center.ledger.verify()  # đọc lại tệp kho: dòng mới nằm trên đĩa, không chỉ trong bộ nhớ
+    center.reset_demo(commander)
+    assert center.ledger.verify()
+    assert len(list(folder.glob("*.jsonl"))) == 1
+
+
+def test_a_disk_too_full_for_even_one_more_row_still_answers_why(
+    settings, clock, commander, monkeypatch, tmp_path
+):
+    """Dòng DEMO_RESET:THAT_BAI ghi vào chính ổ đang đầy: nó hỏng thì người bấm vẫn phải biết lý do."""
+    from cuunan.ledger.store import SqliteLedgerStore
+    from cuunan.service.center import DemoResetFailedError
+
+    persisted = settings.model_copy(update={"persist_ledger": True})
+    center = CommandCenter(persisted, use_configured_client=False, clock=clock)
+    center.ingest(MSG_A, Channel.WEB)
+    before = [e.hash for e in center.ledger]
+    error = _sqlite_full(tmp_path)
+
+    def full(self, entry):
+        raise error
+
+    with monkeypatch.context() as full_disk:
+        full_disk.setattr(SqliteLedgerStore, "insert", full)
+        with pytest.raises(DemoResetFailedError, match="hết chỗ"):
+            center.reset_demo(commander)
+    assert [e.hash for e in center.ledger] == before
+    center.ingest("Nước tới mái, thôn Mỹ Xuân xã Hòa Thịnh, 3 người trên mái nhà", Channel.WEB)
+    assert center.ledger.verify()
+
+
 # ------------------------------------------------------------------ qua HTTP
 @pytest.fixture
 def client(settings, monkeypatch):
