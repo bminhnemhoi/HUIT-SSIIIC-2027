@@ -32,7 +32,10 @@ Thân yêu cầu (`CitizenReplyIn`):
 | `STALE` | `an_toan` | Không đổi trạng thái; vào danh sách gọi lại với cờ người dân báo an toàn | `SE_GOI_LAI` | `false` |
 | `STALE` | `con_nguy_hiem` | `STALE → TRIAGED`, xếp lại ưu tiên | `DA_DUA_LAI_HANG_DOI` | `false` |
 | `RESOLVED` | `an_toan` | Không đổi | `DA_AN_TOAN_TRUOC` | `false` |
-| `RESOLVED` | `con_nguy_hiem` | Không đổi; GĐ1 đưa câu vào cổng như tin mới có liên kết sự vụ cũ | `DANG_XU_LY` | `false` |
+| `RESOLVED` | `con_nguy_hiem` | Sự vụ cũ không đổi; câu vào cổng như tin mới có mã phiếu cũ, mã cũ từ đó tra ra sự vụ mới (AC-F16-25, 25/12) | `DANG_XU_LY` | `false` |
+| `REJECTED` (không phải do gộp) | `con_nguy_hiem` | `REJECTED → TRIAGED`, xếp lại ưu tiên (I6, 25/12) | `DA_DUA_LAI_HANG_DOI` | `false` |
+| Có mã phiếu, sự vụ chưa lập xong | `an_toan` | Ghi `CITIZEN:REPLY`; thành cờ gọi lại khi lập xong (AC-F16-26, 25/12) | `SE_GOI_LAI` | `false` |
+| Có mã phiếu, sự vụ chưa lập xong | `con_nguy_hiem` | Ghi `CITIZEN:REPLY`; bỏ lời báo an toàn trước đó nếu có | `DANG_XU_LY` | `false` |
 | Trạng thái khác | `an_toan` | Không đổi; ghi `CITIZEN:REPLY`; GĐ1 thêm bằng chứng và đưa vào hàng chờ duyệt (AC-F16-14) | `SE_GOI_LAI` | `false` |
 | Trạng thái khác | `con_nguy_hiem` | Không đổi; ghi `CITIZEN:REPLY` | `DANG_XU_LY` | `false` |
 

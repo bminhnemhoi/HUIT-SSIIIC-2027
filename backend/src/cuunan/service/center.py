@@ -506,6 +506,28 @@ def make_degraded_local_client(s: Settings) -> LlmClient | None:
 _TEAM_BUSY_STATES = frozenset({S.ASSIGNED, S.EN_ROUTE, S.BLOCKED})
 # I4: từ đây P1 không còn chờ đội (``p1_overdue``), bàn trực gỡ nhãn quá hạn. Về lại hàng chờ là một lần chờ mới.
 _QUEUE_LEFT = frozenset({S.ASSIGNED, S.RESOLVED, S.REJECTED})
+# Tin lập từ câu "vẫn còn nguy hiểm" của một phiếu đã đóng (F16): nguồn của tin mang mã phiếu cũ, chữ của tin mở đầu bằng
+# lời dẫn này để bàn trực thấy vì sao có tin và tra được sự vụ cũ.
+CLOSED_TICKET_REF = "phieu-da-dong:"
+STILL_IN_DANGER_LEAD_VI = "[Trả lời theo mã phiếu {ticket}, sự vụ đã đóng: vẫn còn nguy hiểm]"
+_MESSAGE_MAX_CHARS = 10_000  # giới hạn chữ của ``RawMessage``
+
+
+def followed_ticket(source_ref: str | None) -> str | None:
+    """Mã phiếu đã đóng mà một tin nối tiếp; ``None``: tin thường."""
+    if source_ref is None or not source_ref.startswith(CLOSED_TICKET_REF):
+        return None
+    return source_ref.removeprefix(CLOSED_TICKET_REF)
+
+
+def citizen_words(msg: RawMessage) -> str:
+    """Chữ của người dân, bỏ lời dẫn của hệ thống: lời dẫn có dấu làm bộ đọc coi cả một tin không dấu là tin có dấu."""
+    ticket = followed_ticket(msg.source_ref)
+    if ticket is None:
+        return msg.text
+    return msg.text.removeprefix(STILL_IN_DANGER_LEAD_VI.format(ticket=ticket)).strip() or msg.text
+
+
 _REVOKED_CARD_SHOWN = timedelta(hours=24)  # [Mục tiêu] F15 contracts/task-card-api.md mục 2
 _CONTACT_VALID = timedelta(minutes=5)  # [Mục tiêu] F15 data-model mục 5: giao diện bỏ số khỏi màn sau hạn này
 _TEAM_ACTION_WRONG_STEP = "TEAM:SAI_BUOC"
@@ -945,6 +967,8 @@ class CommandCenter:
         # F16 x F01: người giữ mã phiếu báo "đã an toàn" (sự vụ → thời điểm báo). Không tự đóng sự vụ; danh sách gọi
         # lại hiện cờ này để người trực gọi xác nhận rồi đóng (quyết định của Vai A ngày 16/12/2026).
         self._citizen_safe_at: dict[str, datetime] = {}
+        # Báo "đã an toàn" khi tin còn chờ lập sự vụ (mã tin → thời điểm báo): gắn vào sự vụ lúc lập xong (``step_fuse``)
+        self._early_safe: dict[str, datetime] = {}
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
@@ -2438,6 +2462,8 @@ class CommandCenter:
         stopped = self.automation.stopped
         rules_only = stopped or self.voice.nothing_to_read(msg)
         full_text = msg.text
+        if (said := citizen_words(msg)) != full_text:
+            msg = msg.model_copy(update={"text": said})
         cap = self.voice.read_limit(msg_id)  # tin dài: chỉ phần đầu vào trích xuất (F05 AC-F05-09)
         if len(msg.text) > cap:
             msg = msg.model_copy(update={"text": msg.text[:cap]})
@@ -2670,6 +2696,11 @@ class CommandCenter:
         self._receipt_for(msg_id)
         receipt = self.intake_queue.link(msg_id, inc.incident_id, primary=is_new)
         self.store.tickets[receipt.ticket_code] = inc.incident_id
+        if (closed := followed_ticket(msg.source_ref)) is not None:
+            # Người dân chỉ biết mã cũ: từ nay mã đó tra ra sự vụ mới, câu trả lời sau cũng tới sự vụ mới
+            self.store.tickets[closed] = inc.incident_id
+        if (safe_at := self._early_safe.pop(msg_id, None)) is not None:
+            self._citizen_safe_at.setdefault(inc.incident_id, safe_at)
         inc.evidence = [*inc.evidence, *evidence_for_report(inc, req, self.flood, now)]
         self.checkin.link_incident(
             msg_id, inc.incident_id
@@ -6697,15 +6728,21 @@ class CommandCenter:
                 )
             return rows
 
+    def _waiting_message(self, norm: str) -> str | None:
+        """(Dưới khóa kho) Mã tin của một mã phiếu đã cấp mà tin chưa có sự vụ; ``None``: đã có sự vụ, hoặc mã lạ."""
+        if norm in self.store.tickets:
+            return None
+        if norm not in self.intake_queue.codes:
+            # Biên nhận chỉ sống trong phiên: tin dở của phiên trước còn mã ở nhật ký
+            for msg_id, logged in self._logged_ticket_codes().items():
+                if logged == norm and msg_id in self.store.messages:
+                    self._receipt_for(msg_id)
+        return self.intake_queue.codes.get(norm)
+
     def ticket_status(self, code: str) -> dict[str, Any]:
         with self.store.lock:
             norm = code.strip().upper()
-            if norm not in self.store.tickets and norm not in self.intake_queue.codes:
-                # Biên nhận chỉ sống trong phiên: tin dở của phiên trước còn mã ở nhật ký
-                for msg_id, logged in self._logged_ticket_codes().items():
-                    if logged == norm and msg_id in self.store.messages:
-                        self._receipt_for(msg_id)
-            if norm not in self.store.tickets and (msg_id := self.intake_queue.codes.get(norm)) is not None:
+            if (msg_id := self._waiting_message(norm)) is not None:
                 # Đã cấp biên nhận, tiến trình nền chưa lập sự vụ (F05 GĐ1): "Đã nhận"
                 return {
                     "ticket_code": norm,
@@ -6726,24 +6763,33 @@ class CommandCenter:
         """Người giữ mã phiếu trả lời "Tôi đã an toàn" / "Tôi vẫn còn nguy hiểm" (F16 GĐ0, contracts/ticket-http.md mục 2).
 
         Tác nhân là người, không có vai nội bộ (research.md R-03), nên không vượt được I1, I6 hay kiểm vai của F13.
-        Chỉ sự vụ ``STALE`` mới đổi trạng thái: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà
-        (spec mục Clarifications). Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
+        Báo an toàn không bao giờ tự đóng: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà (spec mục
+        Clarifications). Báo còn nguy hiểm thì sự vụ ``STALE`` hay đã bị bác bỏ (I6) về lại hàng chờ; sự vụ đã đóng không
+        mở lại được nên lời báo vào cổng như một tin mới. Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
         """
         with self.store.lock:
+            waiting = self._waiting_message(code.strip().upper())
+            if waiting is not None:
+                return self._reply_before_incident(code.strip().upper(), waiting, kind)
             norm, inc, merged_into = self._ticket_incident(code)
             actor = Actor(ActorKind.HUMAN, f"dan:{norm}", role=None)
             now = self.now()
             before = inc.state
-            if before == S.STALE and kind == "con_nguy_hiem":
+            follow_up: str | None = None
+            back = kind == "con_nguy_hiem" and before in (S.STALE, S.REJECTED)
+            if kind == "con_nguy_hiem":  # hai câu trái nhau: câu sau thắng (spec mục Trường hợp biên)
+                self._citizen_safe_at.pop(inc.incident_id, None)
+            if back:
                 # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
                 # STALE ngay ở nhịp tick kế tiếp. Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ
                 # thống chuyển theo lời báo; bản ghi CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
-                self._citizen_safe_at.pop(inc.incident_id, None)
                 inc.last_confirmed_at = now
                 self._walk(inc, [S.TRIAGED], SYSTEM, "người dân báo vẫn còn nguy hiểm")
                 ack = "DA_DUA_LAI_HANG_DOI"
             elif before == S.RESOLVED:
                 ack = "DA_AN_TOAN_TRUOC" if kind == "an_toan" else "DANG_XU_LY"
+                if kind == "con_nguy_hiem":
+                    follow_up = self._report_again(norm, inc)
             elif kind == "an_toan":
                 # Không tự đóng, kể cả khi STALE: ai biết mã phiếu cũng bấm được, và sự vụ đã gộp còn tin của người
                 # khác. Người trực gọi lại xác nhận rồi đóng qua kết quả gọi lại "đã an toàn" (F10).
@@ -6761,10 +6807,11 @@ class CommandCenter:
                     "state": before.value,
                     "ack": ack,
                     "via_merged_ticket": merged_into is not None,
+                    **({"follow_up_msg_id": follow_up} if follow_up else {}),
                 },
                 at=now,
             )
-            if before == S.STALE and kind == "con_nguy_hiem":
+            if back:
                 self._retriage(inc)
             elif inc.state != before:
                 self._emit(inc)
@@ -6774,6 +6821,65 @@ class CommandCenter:
                 "message_vi": REPLY_ACK[ack],
                 "closed": inc.state == S.RESOLVED and before != S.RESOLVED,
             }
+
+    def _reply_before_incident(
+        self, norm: str, msg_id: str, kind: Literal["an_toan", "con_nguy_hiem"]
+    ) -> dict[str, Any]:
+        """(Dưới khóa kho) Trả lời khi tin đã có mã phiếu mà sự vụ chưa lập xong (đang trích xuất, chờ thử lại hay chờ xử
+        lý tay). Lời báo an toàn chờ theo mã tin rồi thành cờ gọi lại của sự vụ; câu sau thắng."""
+        now = self.now()
+        if kind == "an_toan":
+            self._early_safe.setdefault(msg_id, now)
+        else:
+            self._early_safe.pop(msg_id, None)
+        ack = "SE_GOI_LAI" if kind == "an_toan" else "DANG_XU_LY"
+        self.ledger.append(
+            actor_kind=ActorKind.HUMAN,
+            actor_id=f"dan:{norm}",
+            action="CITIZEN:REPLY",
+            payload={
+                "kind": kind,
+                "state": S.RECEIVED.value,
+                "ack": ack,
+                "via_merged_ticket": False,
+                "msg_id": msg_id,
+            },
+            at=now,
+        )
+        return {
+            "ticket_code": norm,
+            "status_vi": PUBLIC_STATUS_VI[S.RECEIVED],
+            "message_vi": REPLY_ACK[ack],
+            "closed": False,
+        }
+
+    def _report_again(self, norm: str, inc: Incident) -> str:
+        """(Dưới khóa kho) "Vẫn còn nguy hiểm" cho một sự vụ đã đóng: gửi lại tin gốc của mã phiếu vào cổng như một tin
+        mới, mở đầu bằng mã phiếu cũ để bàn trực thấy liên hệ. Trả mã tin.
+
+        Bấm nhiều lần trong lúc tin mới còn chờ thì vẫn là một tin (khóa gửi lặp). Tin gốc nói đã an toàn thì dùng tin
+        khác của sự vụ, để lời dẫn và phần chữ không trái nhau; tin đã bị xóa theo hạn lưu thì chỉ còn lời dẫn."""
+        source = f"{CLOSED_TICKET_REF}{norm}"
+        safe = {r.report_id for r in inc.requests if r.says_already_safe}
+        reports = [m for r in inc.report_ids if r not in safe and (m := self.store.messages.get(r))]
+        mine = (
+            m for m in reports if m.source_ref == source or self._receipt_for(m.msg_id).ticket_code == norm
+        )
+        first = next(mine, None) or next(iter(reports), None)
+        lead = STILL_IN_DANGER_LEAD_VI.format(ticket=norm)
+        said = citizen_words(first).removeprefix(lead) if first else ""
+        receipt = self._enqueue(
+            f"{lead} {said}".strip()[:_MESSAGE_MAX_CHARS],
+            first.channel if first else Channel.WEB,
+            sender_kind=first.sender_kind if first else SenderKind.KHONG_RO,
+            reported_location=first.reported_location if first else None,
+            address=first.address_hint if first else None,
+            contact_ref=first.contact_ref if first else None,
+            source_ref=source,
+            idempotency_key=f"{source}:{inc.incident_id}",
+            simulated=first.simulated if first else False,
+        )
+        return receipt.msg_id
 
 
 __all__ = [

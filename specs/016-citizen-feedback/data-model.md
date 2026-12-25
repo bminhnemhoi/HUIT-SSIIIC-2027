@@ -130,7 +130,7 @@ Không bảng nào chứa số điện thoại thô.
 | Hành động | Khi nào | Payload | Mới? |
 |---|---|---|---|
 | `OUTBOX` | Mỗi tin vào hộp thư đi | `template_id`; GĐ1 thêm `template_version`, `channel` | Đã có; `template_version` có từ 19/12 (T051) |
-| `CITIZEN:REPLY` | Người dân trả lời theo mã phiếu | tác nhân `dan:<mã>`, `ack` (ví dụ `SE_GOI_LAI`) | Đã có |
+| `CITIZEN:REPLY` | Người dân trả lời theo mã phiếu | tác nhân `dan:<mã>`, `ack` (ví dụ `SE_GOI_LAI`); thêm 25/12: `follow_up_msg_id` khi câu thành tin mới, `msg_id` khi sự vụ chưa lập xong | Đã có |
 | `STATE:STALE->RESOLVED` | Cán bộ trực gọi lại, xác nhận an toàn | tác nhân là cán bộ trực | Đã có (dạng chung) |
 | `STATE:STALE->TRIAGED` | Người dân báo còn nguy hiểm | `reason = "người dân báo còn nguy hiểm"` | Đã có (dạng chung) |
 | `CITIZEN:REPLY` | Mọi câu trả lời không đổi trạng thái | `kind`, `incident_state`; không ghi nguyên văn | Mới, đề nghị chủ F02 thêm vào danh mục |

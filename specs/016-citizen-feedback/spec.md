@@ -147,6 +147,8 @@ cần trả lời được, để đội không chạy tới một nơi đã kh�
 2. **AC-F16-08** — **Given** sự vụ ở `STALE`, **When** người báo trả lời "vẫn còn nguy hiểm", **Then** sự vụ quay lại `TRIAGED` và vào lại hàng đợi với mức ưu tiên được xếp lại.
 3. **AC-F16-09** — **Given** một câu trả lời "an toàn" gửi kèm mã không có, hoặc tới sự vụ không ở `STALE`, **When** hệ thống xử lý, **Then** không sự vụ nào bị đóng; người dân nhận câu "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận" khi sự vụ đang được xử lý, hoặc "Không tìm thấy mã này" khi mã không có.
 4. **AC-F16-10** — **Given** người báo đã trả lời "an toàn" và cán bộ trực gọi lại xác nhận, **When** sự vụ sang `RESOLVED`, **Then** nhật ký có bản ghi lời báo với tác nhân là người dân theo mã phiếu và bản ghi chuyển trạng thái với tác nhân là cán bộ trực, và người báo nhận mẫu "đã ghi nhận bạn an toàn".
+5. **AC-F16-25** [GĐ1] — **Given** sự vụ đã `RESOLVED`, **When** người giữ mã phiếu trả lời "vẫn còn nguy hiểm", **Then** sự vụ cũ giữ nguyên, một tin mới (chữ của tin gốc, mở đầu bằng mã phiếu cũ) vào hàng tiếp nhận và được xếp mức như tin thường; mã phiếu cũ từ đó tra ra sự vụ mới; bấm nhiều lần vẫn là một tin.
+6. **AC-F16-26** [GĐ1] — **Given** tin đã có mã phiếu mà sự vụ chưa lập xong, **When** người giữ mã trả lời, **Then** câu trả lời được ghi nhận, không báo "không tìm thấy mã"; lời báo "an toàn" thành cờ gọi lại khi sự vụ lập xong; hai câu trái nhau thì câu sau thắng.
 
 ---
 
@@ -238,7 +240,9 @@ tra cứu mở công khai nên phải chặn người thử hàng loạt mã.
 - **Sự vụ bị tách** (F09): GĐ0 người báo tin bị tách nhận mã mới bằng mẫu xác nhận; GĐ1 mã đi theo tin nên không cần mã mới.
 - **Trả lời "an toàn" sau khi sự vụ đã `RESOLVED`**: không đổi gì, trả "Đã ghi nhận bạn an toàn trước đó".
 - **Trả lời "còn nguy hiểm" sau khi sự vụ đã `RESOLVED`**: sự vụ đã đóng không mở lại được (trạng thái cuối theo F01);
-  câu trả lời đi vào cổng như một tin mới và bàn trực thấy liên kết tới sự vụ cũ.
+  câu trả lời đi vào cổng như một tin mới và bàn trực thấy liên kết tới sự vụ cũ (AC-F16-25).
+- **Trả lời "còn nguy hiểm" sau khi sự vụ bị bác bỏ (`REJECTED`)**: sự vụ về lại hàng chờ, như khi có tin mới mâu thuẫn
+  với quyết định bác bỏ (I6).
 - **Hai câu trả lời trái nhau trong một phút** ("an toàn" rồi "còn nguy hiểm"): câu sau thắng nếu sự vụ chưa đóng; nếu
   đã đóng thì tạo tin mới như trên.
 - **Tin của sự vụ phát lại**: luôn kênh `replay`, không ra kênh thật (F04).
@@ -412,7 +416,7 @@ Cập nhật 22/12/2026 (T054, Claude, Minh chưa rà): đối chiếu lại cá
 | AC-F16-06 | Đạt | Tin của sự vụ phát lại chỉ nằm trong hộp thư đi, không giao cho bộ nối: `backend/tests/test_citizen_feedback.py::test_replay_messages_not_deliverable`; hàng đợi tin ra ghi sẵn `da_gui`: `backend/tests/test_outbound_queue.py::test_replay_messages_are_never_sent` (đối chiếu 22/12/2026) | — |
 | AC-F16-07 | Đạt | Mã viết thường hoặc có khoảng trắng vẫn ra đúng sự vụ; mã không có trả câu tiếng Việt: `backend/tests/test_api.py::test_ticket_lookup_normalises_and_404_vi` (đối chiếu 22/12/2026) | — |
 | AC-F16-08 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_danger_reply_requeues_stale` | T016, T020 |
-| AC-F16-09 | Một phần | Phía máy chủ: câu "an toàn" không đóng sự vụ nào, mã không có hoặc sự vụ không ở `STALE` thì người dân nhận câu trả về: `backend/tests/test_citizen_feedback.py::test_safe_reply_never_closes_active_incident`, `backend/tests/test_api.py::test_reply_endpoint_contract`; phía trang web: `web/e2e/citizen-reply.spec.ts` đã có trên nhánh tích hợp (đối chiếu 22/12/2026) | T019, T022: Vai D rà và đánh dấu |
+| AC-F16-09 | Đạt | Phía máy chủ: câu "an toàn" không đóng sự vụ nào, mã không có hoặc sự vụ không ở `STALE` thì người dân nhận câu trả về: `backend/tests/test_citizen_feedback.py::test_safe_reply_never_closes_active_incident`, `backend/tests/test_api.py::test_reply_endpoint_contract`; phía trang web: `web/e2e/citizen-reply.spec.ts` đã có trên nhánh tích hợp (đối chiếu 22/12/2026); Cập nhật 25/12 (Claude, Minh chưa rà): phía trang web, gồm câu báo lỗi có 112 khi mất mạng: `web/e2e/citizen-reply.spec.ts` | — |
 | AC-F16-10 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-11 | Đạt | `backend/tests/test_citizen_feedback.py::test_each_reporter_gets_own_message`; mã của từng người báo giữ qua khởi động lại: `backend/tests/test_restart_resume.py::test_reporters_keep_their_ticket_codes_after_a_restart` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-12 | Đạt | `backend/tests/test_reply_router.py::test_short_reply_routed_not_fused`; `backend/tests/test_reply_router.py::test_new_flood_report_is_not_a_short_reply` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
@@ -428,6 +432,8 @@ Cập nhật 22/12/2026 (T054, Claude, Minh chưa rà): đối chiếu lại cá
 | AC-F16-22 | Đạt | `backend/tests/test_citizen_feedback.py::test_battery_asked_at_most_once` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-23 | Đạt | Bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` có phiên bản và người duyệt; mẫu thiếu người duyệt thì POL-002 trả "hỏi người", hộp thư đi không có tin: `backend/tests/test_templates.py::test_unapproved_template_needs_human`; bản ghi `OUTBOX` có `template_version`: `test_approved_template_logs_id_and_version`; khác phiên bản đã duyệt: `backend/tests/policy/test_pol_002_citizen_template.py::test_message_from_another_template_version_needs_human` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-24 | Đạt | `backend/tests/test_ticket_ratelimit.py::test_ticket_bruteforce_locked` (T050, T053 của hieuhcod0904) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-25 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_citizen_feedback.py::test_still_in_danger_after_closing_opens_a_new_incident`, `backend/tests/test_citizen_feedback.py::test_pressing_still_in_danger_twice_makes_one_new_message`, `backend/tests/test_citizen_feedback.py::test_new_message_is_read_like_the_original`; trên trình duyệt với máy chủ thật: `web/e2e/citizen-reply.spec.ts` | — |
+| AC-F16-26 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_citizen_feedback.py::test_reply_before_the_incident_exists_is_kept`, `backend/tests/test_citizen_feedback.py::test_last_of_two_opposite_replies_wins`, `backend/tests/test_restart_resume.py::test_a_safe_reply_given_while_waiting_survives_a_restart` | — |
 
 Ghi chú đối chiếu:
 
