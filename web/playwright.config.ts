@@ -28,6 +28,7 @@ export default defineConfig({
         "**/final-rehearsal.spec.ts",
         "**/dispatch.spec.ts",
         "**/needs-review.spec.ts",
+        "**/citizen-reply-closed.spec.ts",
         "**/reports.spec.ts",
         // Cần bằng chứng, đề xuất điều động, báo cáo và xếp mức thật (F41).
         "**/design-honesty.spec.ts",
