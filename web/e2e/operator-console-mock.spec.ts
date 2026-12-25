@@ -329,6 +329,7 @@ test("the chuyen giao", async ({ page, request }) => {
 
   let card = await openCard();
   await expect(card.getByText("Cấp cứu 115", { exact: true })).toBeVisible();
+  await expect(card.getByText("Ca nhẹ báo trạm y tế xã.", { exact: false })).toBeVisible();
   await expect(card.getByRole("link", { name: "Gọi Cấp cứu 115, số 115" })).toHaveAttribute("href", "tel:115");
   await expect(card.getByText("Hệ thống không tự gọi.", { exact: false })).toBeVisible();
   await expect(card.getByRole("list", { name: "Đã chuyển giao" })).toHaveCount(0);

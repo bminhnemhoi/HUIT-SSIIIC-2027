@@ -16,17 +16,16 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from cuunan.domain.enums import IncidentState, LocationResolution
+from cuunan.domain.enums import IncidentState
 from cuunan.domain.households import SilenceCell
 from cuunan.domain.state_machine import Actor
 from cuunan.geo.grid import DLAT, DLON, Cell, cell_center, cell_id, cell_of, parse_cell_id
+from cuunan.geo.precision import PRECISE_MAX_M, is_precise
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
 
 BuildingsSource = Literal["tong_hop", "that"]
-# "Tin có vị trí": vị trí đến nhà hoặc tọa độ. Tin chỉ có tên thôn không nói được ô nào đã lên tiếng.
-_LOCATED = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA})
 _CLOSED = frozenset({IncidentState.RESOLVED, IncidentState.REJECTED})
 
 
@@ -110,7 +109,8 @@ class SilenceLayer:
                 loc = req.location
                 if req.report_id not in messages or loc.lat is None or loc.lon is None:
                     continue
-                if loc.resolution not in _LOCATED or not since < req.received_at <= now:
+                # Hỏi sai số, không hỏi nhãn: tin đặt tạm ở tâm xã không nói gì về ô chứa tâm xã (F38 T056)
+                if not is_precise(loc, PRECISE_MAX_M) or not since < req.received_at <= now:
                     continue
                 cell = cell_of(loc.lat, loc.lon)
                 counts[cell] = counts.get(cell, 0) + 1

@@ -148,6 +148,7 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 - [ ] T036 [US5] [GĐ1] [Vai C] [~2h] Chạy một lần đo F1 từng trường và độ chênh trên tập giữ riêng, ghi bảng kết quả có cột chỉ quy tắc — eval/results/f07-f1-tap-giu-rieng.md (mới) — DoD: bảng có F1 từng trường, độ chênh, danh sách ca đổi kết quả, tên mô hình, ngày, nhãn Đã đo — Cập nhật 25/12 (Claude, Minh chưa rà): đã có lệnh đo độ bền theo bốn cách gõ và số trên S1, S3, tập phát triển (research R-09); còn mở vì lần đo trên tập giữ riêng chỉ chạy một lần sau khi chốt luật, và cột mô hình cần Ollama — bằng chứng: eval/robustness.py, backend/tests/test_robustness.py
 - [x] T052 [US5] [GĐ1] [Vai B] [~4h] Đọc ca cấp cứu kể bằng lời thường ngày: cấp cứu y tế, người dưới nước, xe chìm, bị vùi, cháy có người; bỏ chuyện năm cũ và ca đã xong; dấu hiệu chưa rõ thì sang người trực — backend/src/cuunan/extraction/{medical,in_danger,settled}.py (mới), rules.py, scenes.py; eval/emergency_reading.py (mới), eval/cases/doc-cap-cuu.yaml (mới) — DoD: test_development_set_keeps_its_level, test_an_emergency_in_everyday_words_is_p1 xanh; tập viết mới chấm một lần có số trước và sau — Cập nhật 25/12 (Claude, Minh chưa rà): xong; số đo ở research R-10 — bằng chứng: backend/tests/test_everyday_emergencies.py
 - [x] T053 [US5] [GĐ1] [Vai B] [~3h] Người đọc thứ hai: bộ phân loại chữ chạy tại chỗ, chỉ được đưa tin P3 sang người trực, mặc định tắt — backend/src/cuunan/extraction/second_reader.py (mới), triage/scoring.py; eval/train_second_reader.py (mới) — DoD: test_an_alarm_only_ever_moves_p3_and_only_towards_a_person, test_stored_weights_come_from_the_declared_training_set xanh — Cập nhật 25/12 (Claude, Minh chưa rà): xong phần mã; bật ở Chung kết hay không chờ Vai A — bằng chứng: backend/tests/test_second_reader.py
+- [x] T054 [US5] [GĐ1] [Vai B] [~3h] Đọc số người kể theo quan hệ và cộng nhiều nhóm, vì bộ đề xuất đội giữ chỗ theo số này và chỉ giữ một chỗ khi chưa rõ — backend/src/cuunan/extraction/headcount.py (mới), rules.py — DoD: test_headcount.py đỏ trước, xanh sau; S1, S3, S5 không đổi mức nào — Cập nhật 25/12 (Claude, Minh chưa rà): xong; 23 ca đỏ trước khi viết; số đo ở research R-11 — bằng chứng: backend/tests/test_headcount.py
 
 ---
 
@@ -267,6 +268,7 @@ T014, T017, T010, T005 không được hoãn.
 | AC-F07-22 | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | T040, T046 |
 | AC-F07-23 | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level` | T052 |
 | AC-F07-24 | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` | T053 |
+| AC-F07-25 | `backend/tests/test_headcount.py::test_people_are_counted_as_said`; `backend/tests/test_headcount.py::test_a_count_nobody_gave_stays_unknown` | T054 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

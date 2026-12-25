@@ -55,3 +55,6 @@ Mong đợi: mỗi mục có lý do tiếng Việt và số lần thử; sự v�
 ```bash
 cd web && pnpm exec playwright test e2e/needs-review.spec.ts
 ```
+
+Các ca cần máy chủ trỏ vào mô hình giả do chính ca kiểm dựng; cách bật ghi ở đầu tệp. Ngày 25/12/2026 (Claude, Minh chưa
+rà): hai ca đạt ở OFFLINE. Ô lọc theo lý do chưa có trên màn hình nên chưa kiểm (T023, T026).

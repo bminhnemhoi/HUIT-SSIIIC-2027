@@ -141,6 +141,16 @@ class MemoryStore:
             self._events.append(ev)
             return ev
 
+    def drop_place_words(self, incident_id: str) -> None:
+        """Hết hạn giữ nội dung tin (F28): tên thôn và câu tả điểm rời khỏi các sự kiện còn trong bộ đệm."""
+        with self._events_lock:
+            for at, ev in enumerate(self._events):
+                place = ev.data.get("location")
+                if ev.data.get("incident_id") != incident_id or not isinstance(place, dict):
+                    continue
+                data = {**ev.data, "location": {**place, "hamlet": None, "place_note_vi": None}}
+                self._events[at] = Event(ev.seq, ev.kind, ev.at, data)
+
     def events_since(self, seq: int) -> list[Event]:
         with self._events_lock:
             return [e for e in self._events if e.seq > seq]

@@ -905,6 +905,7 @@ class CheckInService:
             confidence=0.9 if at_house else 0.5,
             uncertainty_m=(30.0 if at_house else 1000.0) if located else None,
             in_area=self._c.resolver.area.contains(lat, lon) if lat is not None and lon is not None else None,
+            hamlet_vi=h.thon[:80] or None,
         )
 
     def incidents_of_other_homes(self, msg_id: str) -> set[str]:

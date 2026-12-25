@@ -1,12 +1,13 @@
 # Runbook demo Chung kết 08/01/2027
 
-> Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
+> Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`, sửa theo lượt bấm thử ở `adfe03b3`. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
 >
 > - **Cách chạy [CHỜ VAI A CHỐT]:** một laptop có tên, chạy thẳng bằng `uv` và `pnpm`, OFFLINE, không Docker. Điện thoại qua mạng
 >   LAN chỉ là phần thêm. Laptop demo: `____________________`. Laptop dự phòng: `____________________`.
 > - **Chỉ chạy bộ quy tắc** (Vai A chọn ngày 24/12/2026, `infra/offline/README.md`). Mô hình ngôn ngữ trình diễn riêng, khi được hỏi.
-> - Người soạn chưa mở trình duyệt. Mọi bước trên màn hình lấy từ mã trong `web/src` và mang nhãn **(chưa bấm thử)**. Các lệnh và
->   API đã chạy thật một lần, kết quả ở mục 10. Bấm thử xong màn nào thì xóa nhãn của màn đó.
+> - Đường chính và các đường ngắn trên web đã được trình duyệt tự động bấm hết ngày 25/12, trên máy chủ thật ở chế độ OFFLINE
+>   (`web/e2e/final-rehearsal.spec.ts`; cách chạy ở mục 10). **Chưa có người nào bấm tay.** Chỗ nào còn nhãn **(chưa bấm thử)** thì máy
+>   cũng chưa bấm.
 > - Lệnh viết cho PowerShell trên Windows, chạy từ thư mục gốc repo.
 > - Nhãn [Mục tiêu]: con số mong muốn, chưa đo.
 
@@ -79,7 +80,7 @@ Mã đóng băng ngày 05/01. Sau đó chỉ sửa lỗi chặn demo.
 ## 3. Chạy trọn một lượt với mạng đã rút
 
 1. [ ] Tắt Wi-Fi, rút cáp, bật chế độ máy bay. Đóng trình duyệt, dừng cả ba cửa sổ lệnh.
-2. [ ] Khởi động theo mục 4, mở http://127.0.0.1:3000 bằng `Ctrl+F5`. Bản đồ phải có nền và nhãn tiếng Việt. **(chưa bấm thử)**
+2. [ ] Khởi động theo mục 4, mở http://127.0.0.1:3000 bằng `Ctrl+F5`. Bản đồ phải có nền và nhãn tiếng Việt.
 3. [ ] Đi trọn mục 5, bấm giờ. Trong lúc S1 đang phát, chạy ở cửa sổ 3:
 
    ```powershell
@@ -147,10 +148,10 @@ buoc tinh                                   # in được bảng là cửa sổ 
 **Làm ấm rồi làm sạch.** Lần đề xuất phương án đầu tiên sau khi khởi động từng mất 17 giây trên máy đang bận; các lần sau 2 tới 4
 giây. Vì vậy chạy thử một vòng trước khi ra sân khấu:
 
-1. Góc phải thanh trên, chọn vai **Người chỉ huy**. **(chưa bấm thử)**
-2. **Diễn tập** (`/dien-tap`): ô **Kịch bản** chọn `S1-dong-dak-lak-2025-11`, tốc độ **2000×**, bấm **Bắt đầu phát**, chờ 77/77. **(chưa bấm thử)**
-3. **Điều động** (`/dieu-dong`): bấm **Đề xuất phương án**, chờ có lệnh, không duyệt. **(chưa bấm thử)**
-4. **Diễn tập**: **Làm mới dữ liệu demo** → **Làm mới dữ liệu**. Bàn trực phải trống. **(chưa bấm thử)**
+1. Góc phải thanh trên, chọn vai **Người chỉ huy**.
+2. **Diễn tập** (`/dien-tap`): ô **Kịch bản** chọn `S1-dong-dak-lak-2025-11`, tốc độ **2000×**, bấm **Bắt đầu phát**, chờ 77/77.
+3. **Điều động** (`/dieu-dong`): bấm **Đề xuất phương án**, chờ có lệnh, không duyệt.
+4. **Diễn tập**: **Làm mới dữ liệu demo** → **Làm mới dữ liệu**. Bàn trực phải trống.
 5. Từ lúc này tới lúc phát, đừng bấm thao tác nào ghi nhật ký (đề xuất phương án, đổi mức, gọi lại). Lỡ bấm thì **Bắt đầu phát** báo 409
    "đồng hồ lùi": làm mới lần nữa.
 6. Mở sẵn: Diễn tập, Bàn trực, Điều động, Thẻ nhiệm vụ của đội, Báo cáo. Cửa sổ thứ hai hẹp khoảng 420 px, đặt bên phải, mở cổng người dân.
@@ -162,7 +163,7 @@ Phần máy chủ của cả đường này đã chạy liền một mạch hai 
 Mở lời: "Kairos giúp bàn trực cấp xã xử lý tin kêu cứu trong lũ. Hôm nay sản phẩm chạy trên một laptop, không có mạng, chỉ bằng bộ
 quy tắc. Mọi dữ liệu là tổng hợp."
 
-| Bước, giờ | Bấm gì **(chưa bấm thử)** | Hiện ra | Nói gì | Hỏng thì |
+| Bước, giờ | Bấm gì | Hiện ra | Nói gì | Hỏng thì |
 |---|---|---|---|---|
 | 1. 0:00 | Diễn tập (`/dien-tap`): S1, 2000×, **Bắt đầu phát** | Số tin đã phát chạy lên; hết 77 tin sau khoảng 65 giây | "77 tin tổng hợp, dựng theo diễn biến lũ phía đông Đắk Lắk tháng 11/2025. 36 giờ gói trong một phút." | Báo 409: làm mới dữ liệu demo, phát lại |
 | 2. 0:15 | Bàn trực (`/`): bấm một sự vụ P1, thẻ **Lý do** | Mức, luật đã kích hoạt, dòng "Bộ luật xếp mức, máy không tự quyết." | "Mức ưu tiên do luật đặt, không do mô hình ngôn ngữ. Mỗi mức kèm lý do. Chỉ con người được hạ P1." | Hàng đợi chưa kịp đầy: chờ vài giây, nói tiếp về bài toán |
@@ -184,7 +185,7 @@ quy tắc. Mọi dữ liệu là tổng hợp."
 
 | Tin | Kết quả | Nói gì |
 |---|---|---|
-| A. `nuoc len toi mai roi, nha co 3 nguoi va 1 em be 6 thang, xa Hoa My Dong, cuu voi` | P1, xã Hòa Mỹ; chi tiết ghi tên cũ Hòa Mỹ Đông | "Không dấu, tên xã cũ, vẫn ra đúng xã mới." |
+| A. `nuoc len toi mai roi, nha co 3 nguoi va 1 em be 6 thang, xa Hoa My Dong, cuu voi` | P1, 4 người, xã Hòa Mỹ; chi tiết ghi tên cũ Hòa Mỹ Đông | "Không dấu, tên xã cũ, vẫn ra đúng xã mới." |
 | B. `Nước lên tới mái rồi, thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt, cứu với` | P1 | "Luật nước tới mái và người không tự đi được." |
 | C. `cứu với nước lên nhanh quá có ông già 90 tuổi` | P1, thiếu vị trí | "Máy không đoán vị trí. Người trực gọi lại rồi ghim." |
 | D. `Nhà tôi không bị ngập, chỉ cần ít gạo, xã Hòa Mỹ` | P3 | "Không phải tin nào cũng là P1." |
@@ -192,7 +193,7 @@ quy tắc. Mọi dữ liệu là tổng hợp."
 | F. Địa chỉ ngoài tỉnh, xin nước uống | Chờ người duyệt, thiếu vị trí | "Ngoài địa bàn thì hỏi lại, không tự điều đội." |
 
 Tin của giám khảo bị xếp sai mức thì nói thẳng: "Bộ quy tắc còn sai với câu lạ. Vì vậy người trực luôn xem lại." Bấm **Đổi mức**, chọn mức
-đúng, ghi lý do. **(chưa bấm thử)** Đừng tự gõ tin chỉ có ý "hết thuốc": mức của câu này chưa được chốt.
+đúng, ghi lý do. Đừng tự gõ tin chỉ có ý "hết thuốc": mức của câu này chưa được chốt.
 
 ## 6. Đường ngắn cho phần hỏi đáp
 
@@ -201,7 +202,7 @@ trên màn Bàn trực. Lệnh chỉ nối tới máy này và từ chối chạ
 
 ### 6.1. Gộp và gắn cờ
 
-1. Cổng người dân, gửi lần lượt hai tin, cùng số `0900000121`: **(chưa bấm thử)**
+1. Cổng người dân, gửi lần lượt hai tin, cùng số `0900000121`:
    - `Nước ngập tới ngực, nhà 4 người và bà cụ 80 tuổi kẹt ở thôn Phú Hữu xã Hòa Thịnh, cứu với`
    - `Mẹ tôi 80 tuổi cùng 3 người nữa kẹt ở nhà thôn Phú Hữu xã Hòa Thịnh, nước tới ngực, gọi giúp`
 2. Bàn trực: một sự vụ P1, "2 tin gộp". Tra mã phiếu thứ hai vẫn ra trạng thái.
@@ -214,9 +215,9 @@ Hỏng thì: chỉ vào sự vụ "4 tin gộp" có sẵn của S1.
 
 ### 6.2. Phương án, duyệt và giờ tới nơi
 
-1. Điều động: chỉ cột phút tới nơi, "điểm 2/3" của đội đi nhiều nơi, mục "Chưa có đội phù hợp". **(chưa bấm thử)**
+1. Điều động: chỉ cột phút tới nơi, "điểm 2/3" của đội đi nhiều nơi, mục "Chưa có đội phù hợp".
 2. Đổi vai **Cán bộ trực xã**, bấm **Gửi thử để xem lá chắn chính sách**: bị chặn, câu "POL-004: Chỉ người chỉ huy mới được giao nhiệm vụ". Cần một
-   phương án đang chờ duyệt. **(chưa bấm thử)**
+   phương án đang chờ duyệt.
 
 Nói: "Bản trước chọn tổng quãng đường ngắn nhất. Bản này lo cho nhiều sự vụ có đội nhất, rồi chọn cách tới sớm nhất. Trên 60 kịch bản tổng hợp, P1 được tới sớm
 hơn trung bình 2,8 phút, khoảng tin cậy 95% từ 0,7 tới 5,5 phút." Nguồn: `eval/routing/BAO-CAO-GIO-TOI.md`, 24/12/2026, mã ở commit
@@ -250,7 +251,7 @@ Hỏng thì: đọc hai dòng trong nhật ký quyết định, mục đội im 
 3. `buoc ban-113 MÃ --viec sap_nha`: hệ thống trả lời việc này của 114, không gửi.
 
 Bản không cần máy chủ: `uv run --no-sync python -m cuunan.interop` trong `backend` (khoảng nửa phút).
-Trên web chỉ có tờ bàn giao để người trực tự gọi: nút **⋯** → **Chuyển 113, 114, 115**. **(chưa bấm thử)**
+Trên web chỉ có tờ bàn giao để người trực tự gọi: nút **⋯** → **Chuyển 113, 114, 115**.
 Nói: "Đây là bàn mô phỏng do đội dựng. 113 thật chưa nối và chưa biết việc này. Hệ thống không thay 112, 113, 114, 115."
 Hỏng thì: mở tờ bàn giao trên web.
 
@@ -298,7 +299,7 @@ Hỏng thì: đọc bảng kết quả ở mục này.
 
 ### 6.10. "Sửa nhật ký thì sao?"
 
-1. Báo cáo → **Kiểm tra chuỗi**. **(chưa bấm thử)**
+1. Báo cáo → **Kiểm tra chuỗi**.
 2. Kiểm độc lập, không dùng mã sản phẩm:
 
    ```powershell
@@ -312,7 +313,7 @@ Nói thêm: "Chuỗi giúp phát hiện sửa. Nó không ngăn người giữ m
 
 ### 6.11. Báo cáo gửi cấp trên và CAP
 
-Báo cáo: **Lưu bản nháp** → **Duyệt báo cáo** → **Xuất bản đã duyệt**, **Tải CAP 1.2**. Chưa duyệt thì tải CAP bị chặn (POL-006). **(chưa bấm thử)**
+Báo cáo: **Lưu bản nháp** → **Duyệt báo cáo** → **Xuất bản đã duyệt**, **Tải CAP 1.2**. Chưa duyệt thì tải CAP bị chặn (POL-006).
 Tệp CAP ghi `Exercise`. Đội tải tệp về máy, không gửi tới hệ thống nào.
 
 ### 6.12. Tin SMS giả lập (**chỉ có lệnh**)
@@ -364,7 +365,7 @@ Ngày 25/12 mới kiểm một phần: máy chủ chấp nhận trang ở địa
 
 - **Dữ liệu tổng hợp.** Tin, đội, hộ dân và số `0900000xxx` do đội soạn, có AI hỗ trợ. Không có dữ liệu người thật.
 - **S1 là tập phát triển**, nhãn chưa được người thứ hai rà. Số trên S1 không phải kết quả đánh giá độc lập. Kết quả tập giữ riêng: (điền sau lần đo một lần).
-- **Máy còn sai.** Trên S1, 9 trong 11 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; một phần ba số tin máy xếp P1 không
+- **Máy còn sai.** Trên S1, 8 trong 10 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; một phần ba số tin máy xếp P1 không
   phải P1 theo nhãn.
 - **Danh tính là danh tính demo**, chọn ở thanh trên. Chế độ đăng nhập có trong mã (`CUUNAN_AUTH_MODE=login`) nhưng demo không bật.
 - **Chưa có màn hình:** thu hồi lệnh, "Đã liên lạc được", bàn 113 mô phỏng, tổng quan tỉnh từ API, báo cáo sau buổi, nhãn, điểm danh.
@@ -379,7 +380,25 @@ Không nói: "AI quyết định", "chính xác 100%", "đã triển khai", "ch�
 giây trên một máy ảo Ubuntu. Lỗi khởi động trên Windows đã sửa ngày 24/12 và chỉ thử bằng Docker giả. Đừng dùng làm đường chính. Muốn dùng thì phải diễn
 đủ ba lượt trên laptop demo trước 05/01.
 
-## 10. Biên bản chạy thử phần máy chủ
+## 10. Biên bản chạy thử
+
+### Trên trình duyệt, 25/12/2026
+
+Chromium do Playwright điều khiển, máy phát triển, máy chủ thật, OFFLINE, chỉ bộ quy tắc, mọi yêu cầu ra ngoài `127.0.0.1` bị chặn.
+
+| Bộ | Kết quả |
+|---|---|
+| Đường chính (mục 5) | Đạt, 1 phút 24 giây; không có yêu cầu nào ra ngoài |
+| Đường ngắn 6.1, 6.2, 6.4, 6.10, 6.11 và **Đổi mức** | Đạt, 24 giây |
+| 21 bộ khác của bàn trực, cổng người dân, bản đồ, màn 3D | Không có ca hỏng ngoài dự kiến; hai bộ nữa tự bỏ qua trên máy chủ thật (chịu tải, cả nước 3D). Mười ca đánh dấu trước là chưa đạt: bảy ca bản đồ cả nước (F24), hai ca mức ưu tiên và một ca trang mẫu (F41) |
+
+Lượt này tìm ra một lỗi thật: làm mới dữ liệu rồi để bàn trực trống khoảng 30 giây thì **Bắt đầu phát** trả 409. Đã sửa trong cùng ngày. Nếu vẫn gặp 409
+trên sân khấu: **Làm mới dữ liệu demo** rồi bấm phát ngay.
+
+Cách chạy lại, từ thư mục `web/`, khi backend đang chạy ở cổng 8000 (bản dựng phải có `NEXT_PUBLIC_E2E=1`):
+`node_modules/.bin/playwright test e2e/final-rehearsal.spec.ts --workers=1`.
+
+### Phần máy chủ
 
 Ngày 25/12/2026, 01:43 tới 02:13, máy phát triển i5-12450HX 16 GB đang chạy việc khác (CPU gần đầy), cổng 8123, OFFLINE, chỉ bộ quy tắc, kho SQLite. Mã
 backend là `eadaf1a5`; các commit `51e2c167`, `f818ac66`, `0e337cf2` sau đó chỉ thêm lệnh diễn trong `tools/` và kiểm thử. Người chạy: Claude. **Máy lúc đó còn
@@ -408,7 +427,7 @@ nối mạng**, nên đây không thay cho lượt rút mạng.
 | `cuunan.interop`; `autonomy --hours 6 --per-hour 4` | Đúng kịch bản, 33 giây; "ĐẠT", 19 giây, 0 kết nối ra ngoài |
 | SMS giả lập | Thành sự vụ P1, hai tin trả lời |
 
-Số của S1 (`cuunan-replay --provider none --json`, commit `0e337cf2`, 25/12/2026, tập phát triển, nhãn chưa rà):
+Số của S1 (`cuunan-replay --provider none --json`, commit `adfe03b3`, 25/12/2026, tập phát triển, nhãn chưa rà):
 
 | Chỉ số | Giá trị |
 |---|---|
@@ -416,7 +435,7 @@ Số của S1 (`cuunan-replay --provider none --json`, commit `0e337cf2`, 25/12/
 | P1 khi tin đến: recall, precision | 1,0 và 0,667 |
 | P1 theo sự vụ: recall, precision | 1,0 và 0,727 |
 | Gộp theo cặp tin: precision, recall | 0,958 và 0,59 |
-| 25 tin trùng | 17 gộp, 2 gắn cờ, 6 sót; 11 cờ, 9 cờ thừa |
+| 25 tin trùng | 17 gộp, 2 gắn cờ, 6 sót; 10 cờ, 8 cờ thừa |
 | Nhóm dễ tổn thương, F1 | 0,896 |
 | Đúng xã | 0,955 |
 | Nhật ký | 632 bản ghi, hợp lệ |

@@ -10,6 +10,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 from cuunan.domain.enums import Hazard, Priority, TeamMode, Vulnerable
 from cuunan.domain.models import Assignment, Incident
 from cuunan.geo import pluscode
+from cuunan.geo.place_note import place_note_vi
 from cuunan.ledger.redact import redact_free_text
 
 
@@ -33,6 +34,8 @@ class TaskCard(BaseModel):
     address_new: str | None
     address_old: str | None
     raw_place_text: str | None
+    # F15 T037: điểm trên thẻ chỉ là tâm xã hay điểm của thôn thì nói thẳng, kèm tên thôn tin nêu; ``None`` khi điểm chính xác
+    place_note_vi: str | None = None
     people_count: int | None
     vulnerable: list[Vulnerable]
     hazards: list[Hazard]
@@ -81,6 +84,7 @@ _VERSIONED = (
     "plus_code",
     "address_new",
     "address_old",
+    "place_note_vi",
     "people_count",
     "vulnerable",
     "hazards",
@@ -102,6 +106,7 @@ def _incident_fields(inc: Incident, has_contact: bool | None) -> dict:
         "address_new": address or None,
         "address_old": redact_free_text(loc.old_admin_text) if loc.old_admin_text else None,
         "raw_place_text": redact_free_text(loc.raw_text) if loc.lat is None and loc.raw_text else None,
+        "place_note_vi": place_note_vi(loc),
         "people_count": inc.people_count,
         "vulnerable": list(inc.vulnerable),
         "hazards": list(inc.hazards),
@@ -169,6 +174,7 @@ def revoked_notice(card: TaskCard) -> TaskCard:
             "address_new": None,
             "address_old": None,
             "raw_place_text": None,
+            "place_note_vi": None,
             "rationale_vi": None,
             "people_count": None,
             "people_carried": None,

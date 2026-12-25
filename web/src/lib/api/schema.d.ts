@@ -4499,6 +4499,8 @@ export interface components {
             address_old: string | null;
             /** Raw Place Text */
             raw_place_text: string | null;
+            /** Place Note Vi */
+            place_note_vi?: string | null;
             /** People Count */
             people_count: number | null;
             /** Vulnerable */

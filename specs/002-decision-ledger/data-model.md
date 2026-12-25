@@ -141,7 +141,7 @@ hash      = sha256(canonical).hexdigest()
 | `HANDOVER` (có, F12) | human | `center.py`, hàm bàn giao sự vụ | `target`, `handed_over_by`, `role`, `table_version`, `suggested`, `note` (đã che) | — | — |
 | `TEAM:DA_TOI` (có, F15 GĐ1) | đội cứu hộ | `center.py`, hàm nhận nút bấm của đội | `team_id`, `arrived_at` | — | — |
 | `TEAM:BAO_MUON` (có, F29, 24/12/2026) | đội trưởng của đội đã bị rút lệnh | `service/team_presses.py` | `late_report_id`, `card_id`, `team_id`, `status`, `state` (của sự vụ lúc đó), `has_note`; không có chữ của ghi chú | — | — |
-| `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; không có nội dung tin | — | — |
+| `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; `follow_up_msg_id` (câu thành tin mới) và `msg_id` (sự vụ chưa lập xong) khi có, thêm 25/12; không có nội dung tin | — | — |
 | `OUTBOX:FAILED` (có, F16 GĐ1) | system `truyen-thong` | `comms/outbound.py`, `service/center.py` | `template_id`, `attempts`, `channel`; không ghi số, khóa liên lạc hay nội dung tin | — | — |
 | `CLOSURE:THEM`, `CLOSURE:GO` (có, F14) | human | `center.py`, hàm thêm và gỡ vùng cấm đường | `closure_id`, `closures_snapshot`, `reason_hash`, `pending_plans_flagged`; `CLOSURE:THEM` có thêm `vertices` | — | — |
 | `HOUSEHOLD:STATUS` (có, F12) | human; hết hạn thì system | `service/households.py` | mã hộ, trạng thái, `source`, `expires_at`, `incident_id`; không địa chỉ, không họ tên | — | — |

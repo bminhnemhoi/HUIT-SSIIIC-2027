@@ -22,6 +22,7 @@ from pydantic import Field, ValidationError, model_validator
 
 from cuunan.domain.enums import Hazard, Vulnerable
 from cuunan.domain.models import Incident, Strict
+from cuunan.geo.place_note import place_note_vi
 
 TargetCode = Literal["115", "114", "113", "UBND_XA"]
 
@@ -140,6 +141,9 @@ def summary_vi(inc: Incident, *, hide_proposal: bool = False) -> str:
         place += f"; tọa độ {loc.lat:.5f}, {loc.lon:.5f}"
     if loc.plus_code:
         place += f"; Plus Code {loc.plus_code}"
+    # F08 T050: tổng đài nghe tọa độ sẽ cho người tới đúng chỗ đó, nên phải nói khi điểm mới là tâm xã
+    if note := place_note_vi(loc):
+        place += f". LƯU Ý: {note.rstrip('.')}"
     people = f"{inc.people_count} người" if inc.people_count else "chưa rõ số người"
     if inc.vulnerable:
         people += " (có " + ", ".join(VULNERABLE_VI[v] for v in inc.vulnerable) + ")"

@@ -288,11 +288,11 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 | AC-F03-06 | Đạt | `backend/tests/test_state_machine.py::test_illegal_transition_rejected`; `backend/src/cuunan/domain/state_machine.py:61` | — |
 | AC-F03-07 | Đạt | `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` | — |
 | AC-F03-08 | Đạt | `backend/tests/test_needs_review.py::test_semantic_rejection_logged` | — |
-| AC-F03-09 | Một phần | `backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts` (API) | T023, T026: màn trên bàn trực (Vai D) |
+| AC-F03-09 | Đạt | `backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts` (API); Cập nhật 25/12 (Claude, Minh chưa rà): tin gốc đã che số, lý do và số lần thử trên bàn trực, với mô hình cục bộ giả trả lời hỏng: `web/e2e/needs-review.spec.ts` | — |
 | AC-F03-10 | Đạt | `backend/tests/test_restart_resume.py::test_apply_rerun_is_idempotent`; `backend/tests/test_restart_resume.py::test_running_the_apply_node_twice_changes_nothing` | — |
 | AC-F03-11 | Đạt | `backend/tests/test_dispatch_resume.py::test_concurrent_approvals_one_effective`; `backend/tests/test_dispatch_resume.py::test_second_decision_rejected_no_side_effect` | — |
 | AC-F03-12 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, sự vụ vẫn `PROPOSED`); `backend/tests/test_api.py::test_actions_need_identity_and_role` | — |
-| AC-F03-13 | Một phần | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API) | T023, T026: màn trên bàn trực (Vai D) |
+| AC-F03-13 | Một phần | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API); Cập nhật 25/12 (Claude, Minh chưa rà): lý do của từng tin đã hiện trên bàn trực: `web/e2e/needs-review.spec.ts` | T023, T026: ô lọc theo lý do trên bàn trực (Vai D) |
 | AC-F03-14 | Đạt | `backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor`; `backend/tests/test_needs_review.py::test_rerun_updates_the_incident_and_keeps_what_the_operator_set` | — |
 | AC-F03-15 | Đạt | `backend/tests/test_periodic_checks.py::test_periodic_tick_without_replay`; `backend/tests/test_restart_resume.py::test_periodic_tick_while_plan_waiting` | — |
 

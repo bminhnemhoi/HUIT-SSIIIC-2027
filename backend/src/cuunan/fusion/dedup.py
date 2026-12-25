@@ -80,6 +80,7 @@ from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
 from cuunan.fusion.semantic import SemanticMatcher, Signature
 from cuunan.geo.coords import haversine_m
+from cuunan.geo.place_note import at_commune_centre
 from cuunan.geo.precision import is_precise
 from cuunan.nlp.hamlet import hamlet_tokens
 from cuunan.nlp.normalize import fold, jaccard, normalize_for_match, tokens
@@ -1063,9 +1064,13 @@ def new_incident(req: ExtractedRequest) -> Incident:
 
 
 def _better_location(new: Location, cur: Location) -> bool:
-    """Vị trí trong địa bàn luôn thắng tọa độ ngoài địa bàn; còn lại: độ phân giải, rồi độ tin cậy."""
+    """Vị trí trong địa bàn luôn thắng tọa độ ngoài địa bàn; điểm có căn cứ thắng tâm xã; rồi độ phân giải, độ tin cậy.
+
+    Tâm xã xét trước nhãn: "nhà số 8 xã Hòa Thịnh" có nhãn mịn hơn "thôn Mỹ Điền", nhưng tọa độ của nó cách nhà vài cây số."""
     if new.lat is not None and cur.lat is not None and (new.in_area is False) != (cur.in_area is False):
         return cur.in_area is False
+    if new.lat is not None and cur.lat is not None and at_commune_centre(new) != at_commune_centre(cur):
+        return at_commune_centre(cur)
     return (_rank(new.resolution), -new.confidence) < (_rank(cur.resolution), -cur.confidence)
 
 

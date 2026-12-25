@@ -27,6 +27,7 @@ from cuunan.extraction.closed import (
     open_part,
     someone_still_in_danger,
 )
+from cuunan.extraction.headcount import stated_total
 from cuunan.extraction.in_danger import Danger, read_danger, without_aspect, without_place
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_crisis
@@ -1532,7 +1533,7 @@ def analyse(text: str) -> RuleFindings:
     )
     f.hits = [f"hazard:{h.value}" for h in hazards] + [f"vulnerable:{v.value}" for v in vulnerable]
 
-    f.people_count = max(people_counts(t), default=None)
+    f.people_count = max((*people_counts(t), stated_total(orig) or 0), default=0) or None
 
     f.water_trend = _water_trend(
         normalize_for_match(_TILL_MAI.sub(_drop_till_tomorrow, _TOMORROW.sub(" qqq ", orig)))

@@ -79,7 +79,13 @@ let households = initialHouseholds();
  * 115: ca kiểm chỉ xem thẻ, không xem bảng luật.
  */
 const TARGETS = [
-  { target: "115", name_vi: "Cấp cứu 115", call: "115", hazards: ["cap_cuu_y_te"], note_vi: "" },
+  {
+    target: "115",
+    name_vi: "Cấp cứu 115",
+    call: "115",
+    hazards: ["cap_cuu_y_te"],
+    note_vi: "Cấp cứu y tế cần xe hoặc chuyển viện. Ca nhẹ báo trạm y tế xã.",
+  },
   { target: "114", name_vi: "Cứu nạn, cứu hộ 114", call: "114", hazards: [], note_vi: "" },
   { target: "113", name_vi: "Công an 113", call: "113", hazards: [], note_vi: "" },
 ];

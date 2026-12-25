@@ -58,6 +58,9 @@ vài nghìn hộ mà không cần chỉ mục không gian của cơ sở dữ li
 
 **Lý do**: gắn sai làm một hộ đang kẹt bị coi là "đã có người lo" (#13: "nếu không chắc thì để người chọn").
 
+**Sửa 25/12/2026 (T056)**: "đến nhà hoặc tọa độ" nay là sai số không quá 100 m, không phải nhãn của tin. Tin "nhà số 12 xã Hòa Thịnh" có nhãn số
+nhà mà tọa độ là tâm xã, nên trước đây hộ ở cạnh trụ sở xã bị gắn thành "cần hỗ trợ", và ô chứa tâm xã mất cờ im lặng.
+
 ## R-05 Lớp số nhà cho tầng vùng
 
 **Câu hỏi**: lấy số nhà theo ô ở đâu?
@@ -98,6 +101,9 @@ biển. Script dời điểm của chúng tới chỗ gần nhất trên đất 
 **Quyết định**: hết hạn tính trong `CommandCenter.tick()` (đã chạy theo đồng hồ hệ thống, gồm giờ kịch bản khi phát lại),
 ghi sự kiện "hết hạn" chuyển "ở lại, an toàn" sang "mất liên lạc". Hàm đọc trạng thái cũng áp hạn khi đọc, để kết quả đúng
 cả khi `tick` chưa chạy.
+
+**Sửa 25/12/2026**: trạng thái ban đầu của kịch bản mang giờ kịch bản, nên sự kiện hết hạn của chúng chỉ được ghi khi kịch bản đã phát.
+Trước đó, bàn trực vừa làm mới ghi 32 dòng hết hạn theo giờ máy sau khoảng 30 giây, và trình phát từ chối phát (AC-F04-11).
 
 ## Câu hỏi chờ người khác trả lời
 

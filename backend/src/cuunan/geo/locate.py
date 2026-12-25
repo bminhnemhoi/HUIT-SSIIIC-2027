@@ -244,11 +244,12 @@ def _at_commune(
     xã dù tin có số nhà hay tên thôn, và độ tin cậy cùng bán kính phản ánh đúng điều đó."""
     codes = (stated.ward_code, *(code for code, _ in stated.also))
     hamlets = resolver.area.hamlets.find(text, codes) if resolver.area.hamlets is not None else []
+    named = hamlets_in(text, resolver)
     if len(hamlets) == 1:
-        return _at_hamlet(hamlets[0], raw, stated, resolver.area, conflict)
+        return _at_hamlet(hamlets[0], raw, stated, resolver.area, conflict, named)
     if _HOUSE_NO.search(fold(text)):
         resolution = R.SO_NHA
-    elif hamlets_in(text, resolver):
+    elif named:
         resolution = R.THON_TO
     else:
         resolution = R.XA
@@ -271,11 +272,18 @@ def _at_commune(
         uncertainty_m=round(resolver.area.radius_of(stated.ward_code)),
         in_area=resolver.area.contains(stated.lat, stated.lon),
         doubt_vi=" ".join(doubts)[:DOUBT_MAX_CHARS] or None,
+        hamlet_vi=_hamlets_vi([f"{h.marker} {h.name}" for h in named]),
+        commune_centre=True,
     )
 
 
 def _at_hamlet(
-    hamlet: Hamlet, raw: str, stated: AdminMatch, area: OperatingArea, conflict: str | None
+    hamlet: Hamlet,
+    raw: str,
+    stated: AdminMatch,
+    area: OperatingArea,
+    conflict: str | None,
+    named: list[HamletToken],
 ) -> Location:
     """Điểm của thôn có tên. Xã cũ bị chia thì xã là phần chứa thôn, và câu báo vẫn nêu cả hai phần."""
     names = {stated.ward_code: stated.ward, **dict(stated.also)}
@@ -299,7 +307,15 @@ def _at_hamlet(
         uncertainty_m=HAMLET_RADIUS_M,
         in_area=area.contains(hamlet.lat, hamlet.lon),
         doubt_vi=" ".join(d for d in (conflict, twin, split) if d is not None)[:DOUBT_MAX_CHARS] or None,
+        # danh bạ có khi chỉ ghi "Mỹ Điền": lấy từ chỉ loại người gửi dùng ("thôn", "xóm")
+        hamlet_vi=_hamlets_vi([f"{h.marker} {hamlet.name}" for h in named if h.matches(hamlet.name)])
+        or hamlet.name[:80],
     )
+
+
+def _hamlets_vi(names: list[str]) -> str | None:
+    """Viết thường từ chỉ loại ("thôn 2"); tin nêu nhiều thôn thì giữ đủ, theo thứ tự người gửi viết."""
+    return ", ".join(dict.fromkeys(n[:1].lower() + n[1:] for n in names if n))[:80] or None
 
 
 def _twin_note(stated: AdminMatch) -> str | None:

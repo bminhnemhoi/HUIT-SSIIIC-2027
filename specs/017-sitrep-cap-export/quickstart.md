@@ -87,8 +87,8 @@ Chạy các bước backend; API ở cổng 8765 với thư mục trạng thái 
 | 4 | `test_cap_schema.py` (lược đồ OASIS, T007 và T011), `test_cap_lifecycle.py`, `test_cap_structure.py`: 19 đạt |
 | 5 | Pytest: 5 đạt. `anchor-check` của bản đã duyệt trả `result: ok`, neo `#7` |
 | 6 | `test_sitrep_rewrite.py`, `test_sitrep_template.py`: 22 đạt |
-| 7 | Chưa chạy: `web/e2e/reports.spec.ts` chưa có (T029) |
+| 7 | Ngày 11/12 chưa có tệp. Ngày 25/12 (Claude, Minh chưa rà): `web/e2e/reports.spec.ts` hai ca đạt với máy chủ thật ở OFFLINE |
 
-Kết luận: bước 3 đến 6 đạt; bước 1 đạt; bước 2 và 7 còn phần giao diện, nên T031 và T032 chưa đánh dấu xong.
+Kết luận: bước 3 đến 6 đạt; bước 1 đạt; bước 7 đạt ngày 25/12, nên T032 xong. Bước 2 đòi rút cáp mạng thật, T031 còn mở.
 Lần chạy này cũng phát hiện tên kiểm thử của AC-F17-03 ghi sai ở plan.md, quickstart.md và tasks.md
 (`test_cap_export_requires_commander` chưa từng có trong mã); đã sửa thành `test_cap_export_is_for_the_commander_only`.

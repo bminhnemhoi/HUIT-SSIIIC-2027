@@ -303,11 +303,11 @@ Tính năng chỉ đọc kho và ghi nhật ký; trạng thái của một bản
 | AC-F17-09 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_report_approval.py::test_changed_numbers_need_reapproval` | — |
 | AC-F17-10 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_report_approval.py::test_one_ledger_entry_per_approval` | — |
 | AC-F17-11 | Đạt | `backend/tests/test_report_privacy.py::test_no_personal_data_in_sitrep_or_cap` (sau S1: không số điện thoại, họ tên, nguyên văn tin, mã phiếu); `backend/tests/test_cap_structure.py::test_cap_never_carries_a_ticket_code` | — |
-| AC-F17-12 | Một phần | `backend/src/cuunan/reports/cap.py:18,52` (bán kính theo mức phân giải, phạm vi hạn chế) | T018, T020 (GĐ0, cần F08-T016) |
+| AC-F17-12 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_cap_structure.py::test_cap_radius_from_location_uncertainty`, `backend/tests/test_cap_structure.py::test_cap_language_scope_status` | — |
 | AC-F17-13 | Chưa | — | T022, T023, T024 (GĐ1, cần mẫu thật) |
 | AC-F17-14 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_sitrep_rewrite.py::test_offline_uses_template` | — |
 | AC-F17-15 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_sitrep_rewrite.py::test_wrong_number_rejected` | — |
-| AC-F17-16 | Một phần | `backend/src/cuunan/ledger/ledger.py:58` (có mã băm đầu); `backend/src/cuunan/api/main.py:237` (chỉ trả mã này ở điểm kiểm chứng nhật ký) | T027, T028 (GĐ1, cùng F02-T032, F02-T039) |
+| AC-F17-16 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_report_anchor.py::test_report_prints_anchor_and_time` | — |
 | AC-F17-17 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_report_anchor.py::test_tampered_ledger_reports_first_bad_entry` | — |
 
 ### Đối chiếu chi tiết

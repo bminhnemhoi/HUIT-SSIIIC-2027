@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from cuunan.domain.models import Incident, RawMessage
+from cuunan.geo.place_note import place_note_vi
 from cuunan.nlp.normalize import replace_phones, strip_invisible
 from cuunan.nlp.schema import normalise
 
@@ -27,7 +28,7 @@ def enrich_detail(
 ) -> dict[str, Any]:
     """Thêm văn bản đã che của từng tin, ``evidence_ids``, ``ruleset_version``, ``model_version`` vào chi tiết.
 
-    ``show_text=False``: không thêm văn bản tin. Nguyên văn (kể cả địa chỉ) chỉ cho bàn trực (F15 FR-006, AC-F15-03).
+    ``show_text=False``: không thêm văn bản tin, kể cả tên thôn tin nêu. Nguyên văn (kể cả địa chỉ) chỉ cho bàn trực (F15 FR-006, AC-F15-03).
     """
     for row in view.get("requests", []):
         if not show_text:
@@ -35,6 +36,8 @@ def enrich_detail(
         msg = messages.get(row["report_id"])
         row["text"] = text = mask_phones(msg.text) if msg is not None else ""
         row["normalised"] = normalised_view(text) if text.strip() else None
+    if show_text:  # F08 T050
+        view["location"] |= {"hamlet": inc.location.hamlet_vi, "place_note_vi": place_note_vi(inc.location)}
     t = inc.triage
     view["evidence_ids"] = list(t.evidence_ids) if t else []
     view["ruleset_version"] = t.ruleset_version if t else None

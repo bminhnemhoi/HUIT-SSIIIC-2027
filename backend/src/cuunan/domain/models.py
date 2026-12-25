@@ -265,6 +265,10 @@ class Location(Strict):
     # F08 data-model mục 10: điều chưa chắc về vị trí, viết cho người trực: tin nêu một xã mà tọa độ ở xa xã đó, hoặc xã cũ
     # nay đã chia cho nhiều xã. Chỉ có tên xã và khoảng cách làm tròn, không có tọa độ.
     doubt_vi: str | None = Field(default=None, max_length=DOUBT_MAX_CHARS)
+    # F08 T050: ``resolution`` là tin nêu tới đâu, hai trường này nói tọa độ là gì. Tên thôn, khu phố tin nêu ("thôn 2"), và
+    # tọa độ có phải chỉ là tâm xã không (danh bạ chưa có điểm của thôn đó).
+    hamlet_vi: str | None = Field(default=None, max_length=80)
+    commune_centre: bool = False
 
     @model_validator(mode="after")
     def _semantic(self) -> Location:

@@ -158,12 +158,16 @@ def test_the_clock_keeps_running_after_an_early_stop(center, data_dir, monkeypat
 
 
 def test_ledger_times_never_go_back_while_people_work_during_a_replay(center, data_dir, make_runner):  # noqa: F811
-    """Đồng hồ thật, nhiều luồng: người trực đổi mức liên tục trong lúc tin đang vào; giờ trong nhật ký không lùi."""
-    sc = scenario(data_dir, list(range(0, 1200, 60)))
+    """Đồng hồ thật, nhiều luồng: người trực đổi mức liên tục trong lúc tin đang vào; giờ trong nhật ký không lùi.
+
+    Hai mươi tin dồn dập rồi một tin rất xa: máy chậm tới đâu vẫn có lúc thao tác rơi vào giữa hai tin."""
+    crowd = list(range(0, 1200, 60))
+    sc = scenario(data_dir, [*crowd, 1_000_000])
     runner = make_runner(time.monotonic)
     runner.start(sc, speed=1200, requested_by=CHI_HUY)
-    flips = 0
-    while runner.status.running:
+    flips = between = 0
+    while runner.status.running and between < 5:
+        between += runner.status.sent == len(crowd)
         with center.store.lock:
             ids = list(center.store.incidents)
         if ids:
@@ -171,7 +175,9 @@ def test_ledger_times_never_go_back_while_people_work_during_a_replay(center, da
             center.set_priority(ids[0], level, "đổi mức liên tục trong kiểm thử", CHI_HUY)
             flips += 1
         time.sleep(0.005)
-    assert not runner.status.errors
+    runner.stop(CHI_HUY)
+    assert wait_until(lambda: not runner.status.running)
+    assert (runner.status.sent, runner.status.errors) == (len(crowd), [])
     assert flips >= 5
     entries = list(center.ledger)
     first = next(i for i, e in enumerate(entries) if e.action == "REPLAY:BAT_DAU")

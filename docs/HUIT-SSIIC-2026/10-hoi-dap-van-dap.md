@@ -6,14 +6,14 @@ Chung kết HUIT SSIIC 2026 · 08/01/2027, 07:30–11:30, Hội trường C (the
 
 51 câu giám khảo có thể hỏi: câu 1–39 theo năm nhóm tiêu chí ở `03-goi-y-chuan-bi.md` mục 1 và nhóm câu khó, câu 40–51 về phần làm thêm sau Vòng Loại. Mỗi câu trả lời 2–4 câu, nói trong khoảng 30 giây. Dòng **Bằng chứng** chỉ tệp giám khảo mở được để kiểm.
 
-> **Cập nhật ngày 25/12/2026 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`. Số của ngày 10/12 và 11/12 chỉ
+> **Cập nhật ngày 25/12/2026 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`; số đo S1 và số ca kiểm thử cập nhật ở `adfe03b3`. Số của ngày 10/12 và 11/12 chỉ
 > còn giữ ở chỗ kể lại việc đã làm. Kết quả trên tập giữ riêng chưa có: chỗ nào cần thì ghi "(điền sau lần đo một lần)".
 
 ## Quy ước
 
 - **[Mục tiêu]**: chỉ tiêu hoặc ước tính chưa đo. **[S]**: nguồn thứ cấp, cần đối chiếu. **[nguồn, ngày]** đi sau số liệu bên ngoài.
-- **(S1, trong mẫu)**: số đo bằng `cuunan-replay --provider none --json` ngày 25/12/2026, commit `0e337cf2`, OFFLINE, chỉ bộ quy tắc, trên kịch bản tổng hợp S1 (77 tin, 52 sự vụ vàng). Nói số nào cũng nói kèm câu: *"Đây là số trong mẫu: S1 do đội tự làm, nhãn chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này. Số này cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa."*
-- **Kiểm thử**: ngày 25/12/2026, commit `0e337cf2`, thư mục `backend/tests` có 8.142 ca (`pytest --collect-only`, chỉ đếm, chưa phải số ca đạt). Số ca đạt lấy từ lần CI chạy trên bản chốt ngày 05/01. Đừng đọc số cũ 1.125.
+- **(S1, trong mẫu)**: số đo bằng `cuunan-replay --provider none --json` ngày 25/12/2026, commit `adfe03b3`, OFFLINE, chỉ bộ quy tắc, trên kịch bản tổng hợp S1 (77 tin, 52 sự vụ vàng). Nói số nào cũng nói kèm câu: *"Đây là số trong mẫu: S1 do đội tự làm, nhãn chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này. Số này cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa."*
+- **Kiểm thử**: ngày 25/12/2026, commit `adfe03b3`, thư mục `backend/tests` có 8.409 ca (`pytest --collect-only`, chỉ đếm, chưa phải số ca đạt). Số ca đạt lấy từ lần CI chạy trên bản chốt ngày 05/01. Đừng đọc số cũ 1.125.
 - **Đường dẫn:** tính từ gốc repo. "Đề án" là `docs/DE-AN-SAN-PHAM.md`; Bằng chứng trỏ vào đề án thay cho bản mô tả trong `reports/`, vì `reports/` và `research_notes/` mang tên dự án tham khảo ban đầu (đã khai báo, xem câu 36).
 - Tối 07/01 chạy lại `cuunan-replay` trên bản đã chốt (runbook mục 2). Số nào khác bảng dưới thì sửa tài liệu này trước giờ thi.
 
@@ -24,10 +24,10 @@ Chung kết HUIT SSIIC 2026 · 08/01/2027, 07:30–11:30, Hội trường C (the
 | Tin / sự vụ vàng / sự vụ hệ thống tạo | 77 / 52 / 59 | `messages`, `incidents_gold`, `incidents_system` | Gộp còn thiếu |
 | Recall P1 theo tin / theo sự vụ | 1,0 / 1,0 | `p1_recall`, `incident_p1_recall` | Không sót P1 nào trên S1 (theo nhãn: 22 tin P1, 14 sự vụ P1) |
 | Precision P1 theo tin / theo sự vụ | 0,667 / 0,727 | `p1_precision`, `incident_p1_precision` | Báo dư P1, có chủ ý |
-| Đúng mức ưu tiên | 0,675 | `urgency_accuracy` | 52/77 tin đúng mức; ca chuyển người tính là sai |
-| Tỷ lệ tin chuyển người duyệt | 0,169 | `abstained_rate` | 13/77 tin |
+| Đúng mức ưu tiên | 0,662 | `urgency_accuracy` | 51/77 tin đúng mức; ca chuyển người tính là sai |
+| Tỷ lệ tin chuyển người duyệt | 0,182 | `abstained_rate` | 14/77 tin |
 | Gộp trùng theo cặp P / R / F1 | 0,958 / 0,59 / 0,73 | `dedup_pairwise` | Ít gộp nhầm, sót nhiều cặp |
-| 25 tin trùng: gộp / gắn cờ / sót | 17 / 2 / 6 | `duplicate_handling` | 11 cờ, 9 cờ thừa |
+| 25 tin trùng: gộp / gắn cờ / sót | 17 / 2 / 6 | `duplicate_handling` | 10 cờ, 8 cờ thừa |
 | Đúng xã mới / tin giải được mã xã | 0,955 / 0,857 | `location_commune_accuracy`, `location_resolved_rate` | 0,955 tính trên 67 tin có nhãn xã |
 | Tin sai hoặc lỗi thời được gắn cờ | 0,714 | `stale_flag_recall` | Trên 7 tin có nhãn sai hoặc lỗi thời |
 | Nguồn trích xuất | `rules`: 77 | `extraction_sources` | Không dùng LLM |
@@ -151,7 +151,7 @@ Demo chạy trên một laptop với `CUUNAN_MODE=OFFLINE`; nền bản đồ PM
 
 ### 18. Kiểm thử bao nhiêu, kiểm những gì?
 
-Thư mục kiểm thử backend có 8.142 ca (đếm ngày 25/12/2026, commit `0e337cf2`); tất cả chạy dưới bộ chặn mạng, ca nào thử kết nối ra ngoài máy thì báo lỗi. Số ca đạt đọc từ lần CI trên bản chốt. Nhiều ca kiểm luật an toàn chứ không chỉ kiểm chạy được: hệ thống không hạ được P1, cán bộ trực không giao được đội, tin ngoài địa bàn không vào phương án, kể cả trên các chuỗi tin gộp và thao tác sinh ngẫu nhiên. Đội cũng cố ý làm hỏng mã để xem kiểm thử có đỏ không. Vài ca được đánh dấu "biết là chưa đạt", và nói thẳng: cờ nghi trùng trên S1 còn 25% sự vụ, mục tiêu 15%.
+Thư mục kiểm thử backend có 8.409 ca (đếm ngày 25/12/2026, commit `adfe03b3`); tất cả chạy dưới bộ chặn mạng, ca nào thử kết nối ra ngoài máy thì báo lỗi. Số ca đạt đọc từ lần CI trên bản chốt. Nhiều ca kiểm luật an toàn chứ không chỉ kiểm chạy được: hệ thống không hạ được P1, cán bộ trực không giao được đội, tin ngoài địa bàn không vào phương án, kể cả trên các chuỗi tin gộp và thao tác sinh ngẫu nhiên. Đội cũng cố ý làm hỏng mã để xem kiểm thử có đỏ không. Vài ca được đánh dấu "biết là chưa đạt", và nói thẳng: cờ nghi trùng trên S1 còn 25% sự vụ, mục tiêu 15%.
 
 **Bằng chứng:** `backend/tests/test_p1_floor.py::test_p1_never_drops_without_a_human_over_random_merge_and_operator_sequences`, `::test_p1_never_drops_without_a_human_over_all_orders_of_core_messages`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` và ca xfail của AC-F09-10 cùng tệp; `backend/tests/netguard.py` (cài trong `tests/conftest.py`); `.github/workflows/ci.yml` (ruff, pyright, pytest, web, phát lại S1, giấy phép, gitleaks).
 
@@ -247,7 +247,9 @@ Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, giải 
 
 Vì đó là số trong mẫu: S1 do đội tự làm, chỉ có 22 tin P1 thuộc 14 sự vụ P1, nhãn do AI đề xuất chưa có người rà, và bộ quy tắc được chỉnh trên chính tập này. Con số chỉ nói: trên S1, hệ thống không bỏ sót P1 nào. Để đo đúng, đội giữ riêng một số tập không ai được xem khi chỉnh luật, đóng băng mã băm từ 24/12, viết giao thức trước, và chỉ đo đúng một lần sau khi chốt luật. Kết quả: (điền sau lần đo một lần). Hai điểm yếu còn lại: nhãn chưa có người thứ hai, và tin vẫn là tổng hợp.
 
-**Bằng chứng:** `eval/PROTOCOL.md` mục 2 và 2.1; `eval/FROZEN.md`; `eval/measure_once.py`, `backend/tests/test_measure_once.py`, `backend/tests/test_eval_frozen.py`; trường `p1_recall`, `incident_p1_recall`; `docs/KHAI-BAO-SU-DUNG-AI.md` mục 3.
+Đã có một phép thử khắt khe hơn S1: 240 tin do hai mô hình AI viết mà không được xem luật, chấm đúng một lần ngày 25/12. Trên 120 ca cấp cứu, bộ quy tắc còn xếp 23 ca xuống P2 hoặc P3 (19%, khoảng tin cậy 95% từ 13% tới 27%); bản trước đó là 44 ca. Nói thẳng con số này khi được hỏi "tin lạ thì sao": đó là lý do người trực vẫn xem mọi tin.
+
+**Bằng chứng:** `eval/PROTOCOL.md` mục 2 và 2.1; `eval/FROZEN.md`; `eval/measure_once.py`, `backend/tests/test_measure_once.py`, `backend/tests/test_eval_frozen.py`; trường `p1_recall`, `incident_p1_recall`; `docs/KHAI-BAO-SU-DUNG-AI.md` mục 3; `specs/007-typed-extraction/research.md` R-10 (240 tin).
 
 ### 33. Precision P1 chỉ 0,667, thấp hơn recall nhiều. Vì sao chấp nhận?
 
@@ -255,9 +257,9 @@ Vì đó là số trong mẫu: S1 do đội tự làm, chỉ có 22 tin P1 thu�
 
 **Bằng chứng:** trường `p1_precision`, `incident_p1_precision`; `docs/adr/0003-llm-khong-quyet-dinh-uu-tien-dieu-dong.md` (mục "Tiêu cực và rủi ro"); `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility`. Số Vòng Loại đo ngày 10/12/2026 trên bản gộp `7756e52` + `9f1b288`.
 
-### 34. Đúng mức chỉ 0,675, gộp trùng recall 0,59. Vậy có dùng được không?
+### 34. Đúng mức chỉ 0,662, gộp trùng recall 0,59. Vậy có dùng được không?
 
-Hai số này chưa cao và đội nói thẳng. 0,675 là 52 trên 77 tin, tính cả 13 tin hệ thống chuyển cho người là sai; mức máy đề xuất chỉ là gợi ý có lý do để người trực xem. Gộp trùng chọn ít gộp nhầm: 23 trong 24 cặp máy gộp là đúng, nhưng chỉ bắt được 23 trong 39 cặp cùng sự vụ, nên 52 sự vụ thành 59. Hậu quả chủ yếu là vài thẻ thừa; có đúng một cặp gộp nhầm, là chỗ nguy hiểm hơn vì một hộ không còn thẻ riêng (S1, trong mẫu). Dùng được ở mức trợ lý cho người trực, chưa dùng được để chạy một mình.
+Hai số này chưa cao và đội nói thẳng. 0,662 là 51 trên 77 tin, tính cả 14 tin hệ thống chuyển cho người là sai; mức máy đề xuất chỉ là gợi ý có lý do để người trực xem. Gộp trùng chọn ít gộp nhầm: 23 trong 24 cặp máy gộp là đúng, nhưng chỉ bắt được 23 trong 39 cặp cùng sự vụ, nên 52 sự vụ thành 59. Hậu quả chủ yếu là vài thẻ thừa; có đúng một cặp gộp nhầm, là chỗ nguy hiểm hơn vì một hộ không còn thẻ riêng (S1, trong mẫu). Dùng được ở mức trợ lý cho người trực, chưa dùng được để chạy một mình.
 
 **Bằng chứng:** trường `urgency_accuracy`, `abstained_rate`, `dedup_pairwise`, `duplicate_handling`; `backend/src/cuunan/replay/evaluate.py`; `data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl` có 39 cặp tin cùng sự vụ; cặp gộp nhầm là S1-0020 và S1-0040 (báo cáo sau buổi ngày 25/12, runbook mục 6.5); `backend/tests/test_triage.py::test_cry_for_help_without_a_recognised_danger_is_never_auto_p2_or_p3`.
 

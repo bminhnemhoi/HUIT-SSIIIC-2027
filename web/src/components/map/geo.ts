@@ -3,7 +3,7 @@ import { inAreaFlag, uncertaintyMetres } from "@/lib/api/guards";
 import type { IncidentLocation, IncidentView, Priority, Team, TeamMode } from "@/lib/api/types";
 import { MAP_MAX_BOUNDS } from "@/lib/config";
 import { fmtMetres } from "@/lib/format";
-import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM } from "@/lib/vocab";
+import { CLOSED_STATES, OUT_OF_AREA_VI, RESOLUTION_RADIUS_KM, RESOLUTION_VI } from "@/lib/vocab";
 
 /**
  * Màu dấu trên bản đồ, đọc từ tệp token (src/design/tokens.json → tokens.ts). MapLibre nhận màu dạng chuỗi CSS nên
@@ -99,10 +99,21 @@ export interface LocationHintProps {
   /** Bán kính do backend gửi (`uncertainty_m`), không phải suy theo độ phân giải. */
   radius_known: boolean;
   out_of_area: boolean;
+  /** Điểm là của thôn trong danh bạ, không phải tâm xã (F08 T050). Vắng mặt: coi là tâm xã, như trước. */
+  at_hamlet?: boolean;
 }
 
 /** Từ bán kính này trở lên, vị trí là suy ra từ địa danh (thôn, xã), không phải tọa độ đo hay ghim tay. */
 export const ESTIMATED_FROM_M = 250;
+
+/**
+ * Độ chính xác bằng chữ (F08 T050). `resolution` chỉ nói tin nêu tới đâu: tin ghi "thôn 2" mà danh bạ chưa có điểm của thôn 2
+ * thì tọa độ là tâm xã, và chữ "cấp thôn" sẽ làm người đọc tưởng đó là đúng thôn.
+ */
+export function precisionVi(loc: IncidentLocation): string {
+  if (!loc.commune_centre || loc.resolution === "xa") return RESOLUTION_VI[loc.resolution];
+  return `tin nêu ${loc.hamlet ?? (loc.resolution === "so_nha" ? "số nhà" : "tên thôn")}, điểm mới là tâm xã`;
+}
 
 /** Vị trí ước lượng theo tâm xã/thôn: `uncertainty_m` của máy chủ từ ngưỡng `ESTIMATED_FROM_M` trở lên. */
 export function estimatedFromCommune(loc: IncidentLocation): boolean {
@@ -121,7 +132,7 @@ export function locationHintVi(p: LocationHintProps): string[] {
   if (!p.radius_known) lines.push("Vị trí ước lượng (vòng nét đứt)");
   else if (p.radius_m >= ESTIMATED_FROM_M) {
     // T034, AC-F12-14: tọa độ là tâm xã dù nhãn là thôn hay số nhà; nói thẳng cách xác định rồi mới nêu sai số.
-    lines.push("Đây là vị trí ước lượng theo tâm xã");
+    lines.push(p.at_hamlet ? "Đây là điểm của thôn trên bản đồ" : "Đây là vị trí ước lượng theo tâm xã");
     lines.push(`Sai số khoảng ${fmtMetres(p.radius_m)} (vòng nét đứt)`);
   } else lines.push(`Sai số vị trí khoảng ${fmtMetres(p.radius_m)}`);
   return lines;
@@ -159,6 +170,7 @@ export function incidentFeatures(incidents: IncidentView[]): {
         radius_m: ring?.radiusM ?? 0,
         radius_known: ring?.fromBackend ?? false,
         out_of_area: isOutOfArea(i.location),
+        at_hamlet: i.location.resolution === "thon_to" && i.location.commune_centre === false,
         assigned: ["ASSIGNED", "EN_ROUTE"].includes(i.state),
         rank: MARKER_RANK[key],
       },

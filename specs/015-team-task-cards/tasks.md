@@ -158,6 +158,7 @@ kênh nhắn tin thật.
 - [ ] T034 [GĐ1] [Vai D] [~2h] Viết kiểm thử trình duyệt trang hiện trường: đủ trường của thẻ, nút "Đã tới", nút "Xem số", danh sách hộ, nhãn "mô phỏng" — web/e2e/field-card.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
 - [x] T035 [GĐ2+] [Vai E] [~0.5h] Viết kiểm thử: khi `run_mode == drill` thẻ lắp ra có dòng đầu "DIỄN TẬP: không phải tình hình thật", cả bản cho kênh nhắn tin; khi vận hành thật không có dòng này — backend/tests/test_task_cards.py — DoD: test_drill_banner_only_in_drill_room đỏ — Cập nhật 24/12 (Claude, Minh chưa rà): đỏ trước khi có mã, xanh sau; repo chưa có `run_mode` nên kiểm theo `rehearsal_mode` (dữ liệu tổng hợp và CAP không `Actual`) — bằng chứng: backend/tests/test_task_cards.py
 - [x] T036 [GĐ2+] [Vai B] [~0.5h] Thêm dòng "DIỄN TẬP" ở bước lắp thẻ chung theo FR-014, đọc `run_mode` của F35 — backend/src/cuunan/cards/builder.py — DoD: T035 xanh; báo chủ F35 bỏ phần thẻ ở F35-T031 — Cập nhật 24/12 (Claude, Minh chưa rà): thẻ mang cờ `drill`, tin gửi đội trưởng qua kênh có dòng đầu; trang hiện trường đọc cờ này là việc của `web/`; đã ghi lời báo chủ F35 ở dòng F35-T031 — bằng chứng: backend/tests/test_task_cards.py, backend/tests/test_team_channel_adapter.py
+- [x] T037 [US1] [GĐ1] [Vai B] [~1h] Thẻ và tin gửi đội nói rõ tọa độ là tâm xã hay điểm của thôn, kèm tên thôn tin nêu — backend/src/cuunan/cards/builder.py, backend/src/cuunan/cards/channel.py — DoD: AC-F15-20 — Cập nhật 25/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_place_note.py
 
 ---
 
@@ -207,6 +208,7 @@ kênh nhắn tin thật.
 
 - T035 · Vai E · ~0.5h · kiểm thử dòng DIỄN TẬP trên thẻ
 - T036 · Vai B · ~0.5h · dòng DIỄN TẬP ở bước lắp thẻ
+- T037 · Vai B · ~1h · thẻ nói rõ điểm là tâm xã hay thôn
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -231,6 +233,7 @@ kênh nhắn tin thật.
 | AC-F15-17 | `backend/tests/test_team_channel.py::test_channel_down_flags_console` | T023, T024, T026 |
 | AC-F15-18 | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` | T027, T028 |
 | AC-F15-19 | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark` | T027, T028 |
+| AC-F15-20 | `backend/tests/test_place_note.py::test_the_team_reads_what_the_point_is_and_which_hamlet_was_named` | T037 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

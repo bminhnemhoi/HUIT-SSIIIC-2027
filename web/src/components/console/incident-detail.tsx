@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { memo, useId } from "react";
 import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
-import { estimatedFromCommune, isOutOfArea } from "@/components/map/geo";
+import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
@@ -20,7 +20,6 @@ import {
   HAZARD_VI,
   MISSING_VI,
   PRIORITY_LONG_VI,
-  RESOLUTION_VI,
   SENDER_VI,
   STATE_VI,
   VULNERABLE_VI,
@@ -426,7 +425,7 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
           <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-ui-sm">
             <dt className="text-ink-soft">Độ chính xác</dt>
             <dd>
-              {RESOLUTION_VI[loc.resolution]} · {fmtNum(loc.confidence)}
+              {precisionVi(loc)} · {fmtNum(loc.confidence)}
             </dd>
             {loc.plus_code && (
               <>
@@ -447,7 +446,9 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
             {estimatedFromCommune(loc) && (
               <>
                 <dt className="text-ink-soft">Cách xác định</dt>
-                <dd>Vị trí ước lượng theo tâm xã; vòng nét đứt trên bản đồ là khoảng có thể đang ở.</dd>
+                <dd>
+                  {loc.place_note_vi ?? "Vị trí ước lượng theo tâm xã."} Vòng nét đứt trên bản đồ là khoảng có thể đang ở.
+                </dd>
               </>
             )}
           </dl>

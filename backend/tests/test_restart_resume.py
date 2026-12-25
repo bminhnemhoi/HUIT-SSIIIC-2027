@@ -708,6 +708,18 @@ def test_ticket_of_an_unfinished_message_is_known_right_after_a_restart(start):
     assert center.ticket_status(receipt.ticket_code) == before
 
 
+def test_a_safe_reply_given_while_waiting_survives_a_restart(start, operator):
+    """F16 AC-F16-26: người dân báo an toàn khi tin còn chờ, máy chủ tắt rồi mở lại: sự vụ lập sau đó vẫn mang cờ."""
+    center = start()
+    receipt = center.accept(MSG_A, Channel.WEB)
+    center.citizen_reply(receipt.ticket_code, "an_toan")
+    center = start()
+    assert center.resume_interrupted() == 1
+    [iid] = center.store.incidents
+    [row] = [r for r in center.callback_queue(operator) if r["incident_id"] == iid]
+    assert row["citizen_reported_safe_at"] is not None
+
+
 def test_a_revoked_card_is_still_announced_after_a_restart(start, commander, team_lead):
     """Đội đang giữ thẻ, thẻ bị thu hồi rồi máy tắt trước lượt gửi: mở lại vẫn báo THU HỒI, đúng một lần."""
     center = start()

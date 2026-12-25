@@ -65,6 +65,7 @@ các nhãn khác (research.md R-04, R-07).
 | `uncertainty_m` | mới (T017) | số nguyên mét hoặc `null` (bảng 3) |
 | `precise` | mới (T017) | `true` khi tọa độ đủ chính xác để so khoảng cách với bán kính gộp |
 | `doubt_vi` | mới (23/12/2026) | câu báo người trực, hoặc `null` (mục 10) |
+| `hamlet`, `commune_centre`, `place_note_vi` | mới (25/12/2026) | tên thôn tin nêu; tọa độ chỉ là tâm xã; câu nói điểm là gì (mục 11) |
 
 Web (`web/src/lib/api/types.ts`, `IncidentLocation`) thêm ba khóa (T018 của F08); `RESOLUTION_RADIUS_KM` bị bỏ khi F12 vẽ theo `uncertainty_m` (T036 của F12, GĐ1).
 
@@ -180,3 +181,18 @@ nguồn, giấy phép và ngày của dữ liệu.
 
 Có 1.082.809 công trình ở 105.166 ô, đủ 102 xã. Công trình gồm cả nhà kho, trường học, chuồng trại. Thiếu tệp hay tệp hỏng thì không có
 vùng nên tìm trước, mọi thứ khác chạy như cũ.
+
+## 11. `Location.hamlet_vi`, `Location.commune_centre`: tọa độ là gì (mới, 25/12/2026; chủ F01 chưa rà)
+
+`resolution` nói tin nêu tới đâu. Tin ghi "thôn 2 xã Hòa Thịnh" có `resolution = thon_to` nhưng danh bạ không đặt điểm cho thôn đánh số
+(AC-F08-29), nên tọa độ là tâm xã, sai số cỡ cả xã.
+
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| `hamlet_vi` | `str \| None`, ≤ 80 ký tự | thôn, khu phố người gửi nêu, viết thường từ chỉ loại ("thôn 2"); nêu nhiều thì cách nhau bằng dấu phẩy. Trong API: chỉ có ở phiếu chi tiết của bàn trực, và ở sự vụ đã giao đội; chỗ khác là `null`. Xóa cùng nội dung tin (F28) |
+| `commune_centre` | `bool`, mặc định `False` | tọa độ chỉ là tâm xã |
+
+`geo/place_note.py::place_note_vi` sinh câu cho người đọc, chỉ khi bán kính từ 250 m:
+
+- Tâm xã: "Điểm này là tâm xã Hòa Thịnh, sai số khoảng 7 km, không phải chỗ người gặp nạn. Tin nêu: thôn 2."
+- Điểm của thôn: "Điểm này là vị trí thôn Mỹ Điền trên bản đồ, sai số khoảng 2 km."
