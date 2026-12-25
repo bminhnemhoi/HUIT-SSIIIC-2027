@@ -37,6 +37,8 @@ def _row(msg, order, gold_inc, gold, level, *, cluster=None, rank=0, suspect=Fal
         "gold_incident": gold_inc,
         "gold_urgency": gold,
         "gold_false_or_stale": false,
+        "gold_commune": None,
+        "commune": None,
         "level": level,
         "abstained": level == "CHO_NGUOI_DUYET",
         "suspect": suspect,
@@ -354,6 +356,9 @@ def test_replay_rows_carry_codes_not_text(tmp_path, capsys):
     replay = json.loads(out.read_text(encoding="utf-8"))
     assert [r["msg_id"] for r in replay["rows"]] == [f"S1-{i:04d}" for i in range(1, 7)]
     assert set(replay["rows"][0]) == set(NINE[0])
+    communes = {r[k] for r in replay["rows"] for k in ("gold_commune", "commune")} - {None}
+    assert communes  # mã đơn vị hành chính, không phải tên xã chép từ tin
+    assert all(c.isdigit() for c in communes)
     assert len(replay["run"]["files"]) == 3
     assert replay["run"]["limit"] == 6
     raw = out.read_text(encoding="utf-8")
