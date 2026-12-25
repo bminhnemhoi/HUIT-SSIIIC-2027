@@ -50,6 +50,11 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def sha256_lf(path: Path) -> str:
+    """SHA-256 sau khi đổi CRLF thành LF: cùng một tệp cho cùng một băm trên Windows và Linux."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def _rel_key(path: Path, root: Path) -> str:
     try:
         return path.resolve().relative_to(root.resolve()).as_posix()
@@ -135,7 +140,7 @@ def record_freeze(
     updated: dict[str, str] = {}
     for p in paths:
         key = _rel_key(p, root)
-        digest = sha256_file(p)
+        digest = sha256_lf(p)
         existing_rows[key] = (digest, today, approvers, note)
         updated[key] = digest
 
@@ -152,7 +157,7 @@ def record_freeze(
         for k, (digest, d, appr, nt) in sorted(existing_rows.items())
     ]
     frozen_path.parent.mkdir(parents=True, exist_ok=True)
-    frozen_path.write_text("\n".join(header + body) + "\n", encoding="utf-8")
+    frozen_path.write_text("\n".join(header + body) + "\n", encoding="utf-8", newline="\n")
     return updated
 
 
@@ -175,7 +180,7 @@ def verify(
         raise ValueError(f"mode không hợp lệ: {mode}")
     key = _rel_key(path, root)
     actual = sha256_file(path)
-    lf_actual = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    lf_actual = sha256_lf(path)
     entries = load_frozen(frozen_path, scenario_frozen=DEFAULT_SCENARIO_FROZEN if root == ROOT else None)
     expected = entries.get(key)
 

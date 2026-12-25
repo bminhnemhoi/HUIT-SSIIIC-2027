@@ -14,10 +14,10 @@ nghiệp vụ giữ mã tiếng Việt không dấu như quy ước của dự �
 | `base_time` | thời điểm ISO 8601 | có | phải có múi giờ, ví dụ `+07:00` | (có) |
 | `timezone` | chuỗi | có | `Asia/Ho_Chi_Minh` | (có) |
 | `seed` | số nguyên | có | hạt giống của bước sinh và mọi phần ngẫu nhiên sau này | (có) |
-| `label_review_status` | `CHUA_RA_SOAT` \| `DA_RA_SOAT` | có | S2 giữ riêng phải là `DA_RA_SOAT` trước khi đóng băng | (có) |
-| `dataset_role` | `phat_trien` \| `hieu_chuan` \| `giu_rieng` | không | thiếu thì coi là `phat_trien`; S1 ghi `phat_trien` | (mới, GĐ0) |
+| `label_review_status` | `CHUA_RA_SOAT` \| `DA_RA_SOAT` | có | Bản 10/12 đòi S2 là `DA_RA_SOAT` trước khi đóng băng. Ngày 24/12/2026 cả S1–S4 còn `CHUA_RA_SOAT`: nhãn gán với sự trợ giúp của AI, chưa có người thứ hai rà; S2, S4 đã đóng băng ở trạng thái đó | (có) |
+| `dataset_role` | `phat_trien` \| `hieu_chuan` \| `giu_rieng` | không | thiếu thì coi là `phat_trien`; S1 và S5 `phat_trien`, S3 `hieu_chuan`, S2 và S4 `giu_rieng` | (có) |
 | `message_count`, `incident_count`, `target_message_count` | số nguyên | có | bộ kiểm so với tệp tin | (có) |
-| `kappa` | số thực trong [−1, 1] | với `giu_rieng` | hai người gán nhãn độc lập | (mới, GĐ1) |
+| `kappa` | số thực trong [−1, 1] | với `giu_rieng` | hai người gán nhãn độc lập | chưa kịch bản nào có (T032) |
 
 ## 2. Tin kịch bản — một dòng của `messages.jsonl` (`ScenarioMessage` trong mã)
 
@@ -28,7 +28,7 @@ nghiệp vụ giữ mã tiếng Việt không dấu như quy ước của dự �
 | `channel` (tệp) → `origin_channel` (mã) | `zalo` \| `sms` \| `web` \| `hotline_transcript` \| `telegram` | kênh gốc mô phỏng; KHÔNG dùng làm kênh tiêm | (có trong tệp; tên trường trong mã mới, GĐ0) |
 | `sender_kind` | `SenderKind` | thuộc tập đã định | (có) |
 | `text` | chuỗi 1–4000 ký tự | chuyển nguyên văn; số điện thoại chỉ dạng 0900000xxx | (có) |
-| `attachments` | danh sách chuỗi | chỉ tên giữ chỗ; loader hiện bỏ qua | (có trong tệp) |
+| `attachments` | danh sách đối tượng | `kind` là `location`, `image`, `video` hoặc `audio`. Ảnh có tệp trong thư mục kịch bản (`uri` tương đối và `sha256`) được gửi kèm tin (F21 T040, `backend/src/cuunan/replay/attachments.py`); `synthetic://`, định vị, video và ghi âm được bỏ qua | (có, 24/12/2026) |
 
 **Ánh xạ sang `RawMessage`** khi tiêm (qua `CommandCenter.ingest`):
 
@@ -50,8 +50,8 @@ Trường đã có: `msg_id`, `incident_id` (mã cụm trùng), `is_duplicate_of
 
 | Trường mới | Kiểu | Ràng buộc | Giai đoạn |
 |---|---|---|---|
-| `household_id` | chuỗi hoặc rỗng | hai hộ khác nhau trong cùng thôn có hai mã khác nhau; tin chung không gắn hộ có mã rỗng kèm `notes` lý do; mọi tin cùng `incident_id` của một hộ có cùng mã | GĐ1 (T030) |
-| `false_kind` | `tin_cu` \| `chia_se_lai` \| `nhan_dong_loat` \| `khai_khong` \| rỗng | chỉ khi `is_false_or_stale = true`; S2 phải có đủ bốn loại | GĐ1 (T031) |
+| `household_id` | chuỗi hoặc rỗng | hai hộ khác nhau trong cùng thôn có hai mã khác nhau; tin chung không gắn hộ có mã rỗng kèm `notes` lý do; mọi tin cùng `incident_id` của một hộ có cùng mã. Dạng `S<n>-H-<3 số>`, khác mã của sổ hộ `S<n>-HH-<4 số>` và không trỏ tới sổ đó. Tin gộp hai hộ mang mã của hộ người báo | có ở S1, S3 (T030); S2, S4 không có (T054) |
+| `false_kind` | `tin_cu` \| `chia_se_lai` \| `nhan_dong_loat` \| `khai_khong` \| rỗng | chỉ khi `is_false_or_stale = true`; S2 phải có đủ bốn loại | chưa kịch bản nào có (T031) |
 
 Validator: mỗi tin có đúng một nhãn; nhãn `P1` phải có ít nhất một hiểm họa tính mạng; `is_duplicate_of` trỏ tới
 tin có cùng `incident_id`; tọa độ nằm trong vùng của xã cũ cộng nhiễu ≤ `jitter_km_max`.
@@ -92,11 +92,18 @@ Khóa hiện có giữ nguyên tên (xem `contracts/replay-cli.md`). Khóa mới
 | `scoring` | `"at_arrival"`; kèm `final_state` là bản số theo trạng thái cuối | GĐ1 (T025) |
 | `true_downgraded_as_suspect` | `{count, msg_ids}` | GĐ1 (T026) |
 | `unlabeled_msg_ids`, `not_injected_msg_ids` | danh sách mã tin | GĐ1 (T026) |
-| `frozen_hash_ok` | bool; `false` thì bộ chấm dừng với mã khác 0 cho tập `giu_rieng` | GĐ1 (T033) |
+| `frozen_hash_ok` | `true` khi tập giữ riêng khớp sổ, `null` khi kịch bản không phải tập giữ riêng. Không có giá trị `false`: lệch sổ thì không có bảng chỉ số, bộ chấm ném lỗi và lệnh trả mã `2` | (có, T033) |
 
 Validator: tỷ lệ nằm trong [0, 1]; chỉ chứa mã tin kịch bản và số, không chứa văn bản tin.
 
-## 6. Sổ đóng băng — `data/scenarios/frozen.json` (mới, GĐ1)
+## 6. Sổ đóng băng — `eval/FROZEN.md`
+
+Sổ do F24 giữ, `eval/freeze.py` ghi và kiểm; trình phát lại chỉ đọc (`backend/src/cuunan/replay/frozen.py`). Mỗi dòng của
+bảng có đường dẫn trong repo và SHA-256 tính sau khi đổi CRLF thành LF. Với S2 và S4, mọi tệp của thư mục trừ `*.md` phải
+có trong sổ và khớp; kịch bản có tên trong sổ bị kiểm kể cả khi `dataset_role` bị sửa. Đổi trạng thái rà nhãn hay ghi kappa
+vào `scenario.json` cũng làm đổi băm, nên phải thêm dòng mới vào sổ cùng lúc.
+
+Bản 10/12/2026 dự kiến một tệp JSON ở `data/scenarios/`; tệp đó không được tạo. Giữ lại mẫu cũ để đối chiếu:
 
 ```json
 {"S2-thai-nguyen-2025-10": {"messages_sha256": "<64 hex>", "labels_sha256": "<64 hex>",

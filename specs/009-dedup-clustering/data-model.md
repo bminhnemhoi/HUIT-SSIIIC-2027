@@ -87,7 +87,7 @@ Giữ công thức hiện có ở `backend/src/cuunan/fusion/dedup.py:148-194`. 
 |---|---|
 | Hai tọa độ chính xác trong bán kính | +0,25 |
 | Cùng xã (khi không có hai tọa độ chính xác) | +0,15 |
-| Mỗi loại khóa hộ chung | thôn +0,35; người +0,35; mốc +0,3; tuổi +0,3; quan hệ +0,15 |
+| Mỗi loại khóa hộ chung | thôn +0,35; số nhà +0,35 (chỉ khi còn cùng thôn, cùng đường hay cùng xã); người +0,35; mốc +0,3; tuổi +0,3; quan hệ +0,15; hẻm +0,15 |
 | Độ giống từ ngữ đã bỏ dấu > 0,12 | +0,6 × độ giống |
 | Cùng số người | +0,1 |
 | Số người lệch nhiều (chênh ≥ 3 và gấp ≥ 1,5 lần) | −0,2 |
@@ -97,12 +97,26 @@ Giữ công thức hiện có ở `backend/src/cuunan/fusion/dedup.py:148-194`. 
 
 Điểm được kẹp trong [0, 1] và làm tròn 3 chữ số.
 
+Đủ điểm chưa chắc đã gộp hay gắn cờ: phần điểm mà nhà nào cũng có (cùng thôn, cùng mốc, nhóm trẻ em và người già) phải đi kèm
+một điều riêng về hộ (research.md R2c). Hai số khác nhau, đủ điểm gộp, chỉ tự gộp khi có ít nhất một điều sau, không thì gắn cờ
+(research.md R2d, `Deduplicator._tells_household`):
+
+- cùng người được nêu, cùng số nhà, cùng tuổi, hoặc hai ghim chính xác cách nhau tối đa 100 m;
+- cùng nhóm dễ tổn thương hiếm hơn trẻ em và người già, hoặc cùng số người kèm cùng một nhóm bất kỳ;
+- một bài dài chép lại gần nguyên văn (độ giống từ 0,85 và từ 20 từ chung `[Mục tiêu]`);
+- hai trong năm điều: cùng mốc hay cùng hẻm; cùng số người; cùng quan hệ; tuổi cùng lứa lệch tối đa 2 năm; câu chép lại (độ giống
+  từ 0,85, hoặc từ 0,4 khi một bên là tin chia sẻ lại `[Mục tiêu]`).
+
 ## 4. Khóa hộ và mâu thuẫn
 
 | Loại khóa | Ví dụ | Mâu thuẫn khi hai tin có khóa khác nhau |
 |---|---|---|
 | `thon` | `thon my xuan`, `thon 3` | Chặn cứng nếu không khóa nào là tiền tố theo từ của khóa kia; thôn số khác số là chặn cứng. Hai khóa trùng tiền tố (`thon my xuan` và `thon my xuan hoa`, sinh ra vì tin không dấu viết "thon My Xuan, Hoa Thinh") là một khóa chung: cộng điểm và hiện trong lý do |
-| `nguoi` | `ba h`, `ong t`, `anh k` | Mâu thuẫn mềm nếu hai tin có khóa người mà không chung khóa nào |
+| `nha` | `14`, `27/4`, `lo b3`, `phong 5` | Mâu thuẫn mềm nếu hai tin nêu hai số khác nhau. "45" và "45a", số nhà và số lô thì chưa so được |
+| `hem` | `27` | Mâu thuẫn mềm nếu khác hẻm |
+| `duong` | `le loi` | Mâu thuẫn mềm nếu khác tên đường. Không cộng điểm |
+| `nguoi` | `ba h`, `ong t`, `anh k` | Mâu thuẫn mềm nếu hai tin có khóa người mà không chung khóa nào, trừ khi cùng số nhà |
+| `ten` | `ong tu`, `anh minh`, `ong ba lanh` | Như `nguoi`. Không cộng điểm; lý do không ghi tên (ADR-0008) |
 | `moc` | gần trường, cạnh chợ | Không |
 | `tuoi` | `85` | Không |
 | `than` | `ba ngoai`, `vo con` | Không |
@@ -129,6 +143,9 @@ FR-023: `reasons` trong nhật ký chỉ giữ loại lý do (`ReasonCode` ở `
 
 - **Tách (GĐ0)**: sự vụ gốc không đổi trạng thái. Sự vụ mới đi `RECEIVED → NORMALISED → CLUSTERED → UNCONFIRMED`,
   hoặc `RECEIVED → NORMALISED → NEED_INFO` khi tin không có vị trí, rồi qua bước xếp mức như tin mới.
-- **Gộp tay (GĐ1)**: sự vụ giữ lại không đổi trạng thái; mức của nó được nâng bằng mức cao nhất của hai sự vụ (một
-  lần đổi mức có bản ghi, tác nhân là người). Sự vụ bị gộp đi `TRIAGED → REVIEW → REJECTED` do người (R6).
+- **Gộp tay (GĐ1)**: sự vụ giữ lại không đổi trạng thái, trừ khi nó đang `STALE` hoặc chờ vị trí (`NEED_INFO`) mà tin
+  vừa dời sang mở lại được nó (như dòng "Mở lại" dưới đây); mức của nó được nâng bằng mức cao nhất của hai sự vụ (một
+  lần đổi mức có bản ghi, tác nhân là người), và lần xếp lại do gộp không hạ mức của chính nó. Sự vụ giữ lại nhận kết
+  quả gọi lại, xác nhận tại chỗ, lời báo an toàn và trường người trực đã sửa của sự vụ bị gộp. Sự vụ bị
+  gộp đi `TRIAGED → REVIEW → REJECTED` do người (R6).
 - **Mở lại (đã có)**: tin gộp vào sự vụ `REJECTED` hoặc `STALE` mà không nói đã an toàn thì sự vụ về `TRIAGED`.

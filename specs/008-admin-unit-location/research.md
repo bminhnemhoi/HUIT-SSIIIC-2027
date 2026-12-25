@@ -1,5 +1,7 @@
 # Nghiên cứu (Phase 0): F08 — Chuẩn hóa vị trí: đơn vị hành chính cũ sang mới
 
+Bản kể lại cho người chưa đọc mã, kèm so sánh với công trình đã công bố: [`docs/nghien-cuu/dinh-vi-cuu-nan.md`](../../docs/nghien-cuu/dinh-vi-cuu-nan.md).
+
 **Đối chiếu mã**: commit `f79e2cc`, ngày 10/12/2026. Mỗi mục theo dạng Quyết định / Lý do / Phương án đã cân nhắc.
 Số "thử trong phiên soạn spec" là kết quả gọi `locate()` trên 9 chuỗi tổng hợp bằng môi trường ảo sẵn có, không ghi
 tệp nào trong repo.
@@ -295,6 +297,15 @@ chính thức chứa điểm đó. Quy tắc chỉ được chỉnh trên 10 t�
 7. **Tên Tây Nguyên gõ liền hay thiếu dấu nháy được viết lại trước khi đọc** ("Cư Mgar", "Cưmgar", "EASUP", "Ban Mê Thuột",
    `geo/spelling.py`). Kiểm thử quét mọi tên của tỉnh (`test_geo_spelling.py`). Không áp dụng cho tên Việt, vì "hoaan" có thể là
    hai tên.
+8. **Tin nêu hai xã thì lấy xã của người gặp nạn và nói ra** — Cập nhật 24/12 (Claude, Minh chưa rà). "Tôi ở xã Hòa Mỹ, nhà
+   chị tôi ở xã Sơn Thành kẹt trên mái" trước đó ra Xã Hòa Mỹ, không một lời báo. Nay chọn xã nằm trong vế kể về người gặp
+   nạn (`geo/two_places.py`), độ tin cậy ≤ 0,5 và câu báo nêu cả hai xã; không đủ dấu hiệu thì giữ cách chọn cũ, vẫn báo. Tên
+   cũ và tên mới của một nơi ("Duy Tân, giờ là xã Thu Bồn") là một xã. Bằng chứng: `backend/tests/test_two_communes.py`.
+9. **Tên xã có ở hai nửa của tỉnh thì nêu cả hai nơi** — Cập nhật 24/12 (Claude, Minh chưa rà). Bản triển khai ưu tiên nửa Phú
+   Yên cũ. Sáu tên xã cũ chỉ nhờ ưu tiên đó mới chọn được (Ea Bar, Hòa An, Hòa Phong, Hòa Phú, Hòa Thắng, Hòa Thành), trước đây
+   không một lời báo. Vị trí gửi kèm thì phân xử được: trước đây người ở xã Hòa Thắng cũ của Buôn Ma Thuột gửi vị trí máy lại
+   bị bỏ vị trí đó và đặt vào Xã Phú Hòa 1, cách hơn 100 km. S1 và S3 không đổi số nào. Bằng chứng:
+   `backend/tests/test_geo_twin_names.py`.
 
 **Kết quả trên tỉnh phát triển** [Đã đo: 23/12/2026, 2.538 tên đơn vị từ 8.273 địa chỉ thật, thăm dò]:
 
@@ -341,6 +352,45 @@ OSM: địa chỉ bản đồ không giống tin nhắn lúc nguy cấp, và lu�
 
 **Giới hạn.** Địa chỉ và điểm thôn đều do người vẽ OpenStreetMap ghi, nên có thể khớp nhau hơn thực tế. Phát lại S1 và S3 không đổi
 chỉ số nào, nên hai kịch bản này chưa cho thấy lợi ích của danh bạ.
+
+## R-12. Tin chỉ nêu xã: tìm ở đâu trước
+
+**Câu hỏi.** Tin chỉ có tên xã thì vòng trên bản đồ rộng bằng cả xã (Xã Hòa Thịnh: 159 km²). Dùng số nhà theo ô có giúp đội gặp nhà
+người gọi sớm hơn so với đi từ tâm xã ra ngoài không?
+
+**Cách tính.** Mỗi ô 200 m có công trình trên ảnh vệ tinh được trọng số `số công trình^0,75 × exp(-khoảng cách tới tâm xã / thang)`.
+Thang là 1.500 m khi tin nêu tên xã cũ, 0,9 lần bán kính xã khi chỉ nêu xã mới. Đủ một nửa tổng trọng số là phần tìm trước, đủ chín
+phần mười là phần tìm tiếp. Số mũ và hai thang chọn trên 10 tỉnh phát triển.
+
+**Đo** [Đã đo: 24/12/2026, `eval/geo/search_order.py`, xã bán kính trên 3 km; diện tích phải tìm tới khi gặp ô có nhà thật, trung vị
+theo tên xã; ô không có công trình nào trên ảnh xếp cuối cùng]:
+
+| | Số tên | Từ tâm xã ra ngoài | Theo số nhà | Tìm ít hơn ở |
+|---|---|---|---|---|
+| Tên xã mới, tỉnh phát triển | 136 | 26,4 km² | 6,0 km² | 87% số tên |
+| Tên xã mới, tỉnh giữ riêng | 218 | **20,4 km²** | **6,6 km²** | **72% số tên** |
+| Tên xã cũ, tỉnh phát triển | 520 | 7,6 km² | 3,5 km² | 69% số tên |
+| Tên xã cũ, tỉnh giữ riêng | 643 | **4,0 km²** | **2,6 km²** | **57% số tên** |
+| Tên thôn, tỉnh phát triển | 41 | 1,4 km² | 1,1 km² | 68% số tên |
+| Tên thôn, tỉnh giữ riêng | 49 | 0,7 km² | 0,5 km² | 45% số tên |
+
+**Quyết định.**
+
+1. Dùng cho tin chỉ nêu tên xã, mới hay cũ. Lợi rõ nhất khi tin chỉ có tên xã mới, vì xã mới rộng và tâm của nó thường không phải
+   nơi đông dân.
+2. **Bỏ phần tên thôn sau khi mở tỉnh giữ riêng.** Bản đầu có dùng; ở tỉnh giữ riêng nó chỉ hơn ở 45% số thôn, tức không hơn vòng 2 km
+   của R-11.
+3. Không dùng ở xã bán kính tới 3 km, vì ở tỉnh phát triển nó không hơn vòng tròn (2,1 so với 2,2 km²). Ở tỉnh giữ riêng nó lại hơn với
+   tên xã mới (3,7 so với 8,6 km²); chưa đổi quyết định theo số này, vì đổi theo dữ liệu giữ riêng thì số đo không còn giá trị. Chỉ
+   1 trong 102 xã của Đắk Lắk thuộc loại này.
+4. Câu báo nói rõ khoảng 3 trong 10 nhà nằm ngoài cả hai phần. Ở tỉnh phát triển hai phần chứa 84% tới 86% nhà, nhưng ở tỉnh giữ riêng chỉ
+   68% tới 71%, nên lấy số thấp.
+
+**Phương án đã loại.** Gọi kết quả là xác suất: hai con số ở mục 4 cho thấy nó chưa được hiệu chuẩn qua các tỉnh. Dùng lớp ngập để
+thu hẹp vùng: lớp ngập trong repo là minh họa, và người gọi ở ngoài vùng ngập vẽ sẵn sẽ bị bỏ sót.
+
+**Giới hạn.** Địa chỉ thật trên OpenStreetMap thường ở nơi đông dân, nên số đo nghiêng về phía có lợi. Người ở rẫy, trên thuyền, trên
+đường không được tính. Ảnh vệ tinh thiếu nhà bị cây che và có cả nhà kho. Phép đo coi mọi nhà như nhau, không xét nhà nào ngập.
 
 ## Câu hỏi cho trưởng nhóm (giả định mặc định đang dùng)
 

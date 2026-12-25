@@ -73,7 +73,8 @@ cờ `--warm-cache` hiện không cần (và không có tác dụng, T047).
 | Digest | `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`, Ollama 0.40.21 |
 | Ngày làm nóng, máy | 11/12/2026, laptop demo (Vai E, PR #62, gộp ở `1914888`) |
 | Số mục trong tệp | 77 (77 lời gọi `live`, 0 lỗi, tổng 2 phút 17 giây) [Đã đo: PR #62] |
-| Thời gian một tin `live` [Đã đo: …] | (điền ở T020) |
+| Thời gian một tin `live` | 4.912 ms (tin của AC-F07-09) và 1.255 ms (tin có dấu), gửi qua form ngày 11/12/2026, cùng mô hình [Đã đo: `eval/results/2026-12-11-mo-hinh-cuc-bo.md`, bản mã `1914888`]. Khi làm nóng bộ đệm: 2 phút 17 giây cho 77 tin, trung bình khoảng 1,8 giây một tin (tính từ hàng trên) |
+| Bàn trực trong lúc mô hình trả lời | Hàng đợi trả lời chậm nhất 10 ms và 3 ms trong lúc hai tin đang xử lý [Đã đo: cùng tệp]. Đây là phép đo gián tiếp qua API, không phải bấm giờ trên màn hình. Tệp không ghi máy nào đã chạy, nên T020 chờ Vai E xác nhận đó là laptop demo hoặc chạy lại |
 
 **Phương án đã cân nhắc**: làm nóng bằng mô hình đám mây: vi phạm điều kiện chỉ dùng mô hình cục bộ cho demo OFFLINE và
 không trung thực về mô hình chạy trực tiếp.
@@ -128,8 +129,8 @@ tập phát triển. Cột bộ đệm đo cùng ngày ở commit `6815f6e` vớ
 
 [Đã đo: 23/12/2026; S1 là tập phát triển và bộ quy tắc đã được chỉnh trên S1, nên phép so này có lợi cho quy tắc. Cần đo
 trên tập giữ riêng trước khi kết luận chung.] Recall P1 bằng nhau. Kịch bản demo (`08-runbook-demo.md`) chạy
-`CUUNAN_LLM_PROVIDER=none`, còn gói ngoại tuyến `infra/offline/demo.env` đặt `ollama`; Vai A cần chọn một cấu hình cho
-Chung kết.
+`CUUNAN_LLM_PROVIDER=none`. Vai A chọn ngày 24/12/2026: Chung kết cũng chạy chỉ quy tắc, nên `infra/offline/demo.env` đã
+đổi sang `none`; mô hình được trình diễn riêng bằng `CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh`.
 
 ## R-08. Gọi mô hình ngoài khóa kho sự vụ
 
@@ -147,3 +148,125 @@ phát lại cùng lúc với tin trực tiếp. Kiểm thử T039 phải đo lu�
 đặt, phần tách khóa làm cùng chủ F03.
 
 **Phương án đã cân nhắc**: hàng đợi nền cho trích xuất: đổi thứ tự sự kiện của supervisor, để F03 quyết.
+
+## R-09. Tin gõ không dấu, viết tắt, dính chữ và cảnh nguy hiểm kể theo cách lạ (25/12/2026, Claude, Minh chưa rà)
+
+**Vấn đề**: P1 không được mất chỉ vì người dân gõ không dấu hoặc viết tắt. Khi đo thì thấy lỗi lớn hơn: nhiều cảnh nguy hiểm
+kể đủ dấu cũng thành P3, vì luật chỉ biết "mắc kẹt", "bị đè", "bị cuốn".
+
+**Quyết định**:
+
+1. `extraction/casual_typing.py`: trước khi dò luật, chữ tắt được viết lại và chữ dính được tách bằng một bộ từ đóng ("cuuvoi",
+   "nuoclen"). Cụm có lời kêu cứu mà không tách được theo đúng một cách thì người trực đọc (`R_KEU_CUU`). Tin lưu, địa chỉ
+   và bộ gộp trùng vẫn dùng nguyên văn.
+2. `extraction/scenes.py`: ba cảnh thành P1 kể cả khi không có từ "kẹt" hay "cuốn trôi": ghe lật có người bám, người bị cột,
+   tường, cây đè, người bị nước đưa về cống, đập, chân cầu.
+3. Lưới cuối (`half_told`): tin kể ghe chìm, vật nặng đổ, đất vùi hay nước cuốn **và** có người ở đó, mà không cảnh nào khớp, thì
+   sang người trực với mã `R_NGUY_HIEM_CHUA_RO`. Lưới này không tự dựng P1 và không bao giờ hạ P1.
+4. `eval/robustness.py` phát lại một kịch bản theo bốn cách gõ, liệt kê từng P1 đổi mức, thoát mã 1 nếu có P1 rơi xuống P2, P3 chỉ vì
+   cách gõ. Công cụ từ chối tập giữ riêng.
+
+**Lý do**: danh sách cách nói không bao giờ đủ. Mỗi lượt tin mới viết đều lộ thêm câu lọt, nên câu lạ cần một chỗ đến là người trực,
+như đã làm với "nguy hiểm tính mạng" (F11 R-15).
+
+**Số đo** (chỉ quy tắc, OFFLINE; "trước" là `b1923219`, "sau" là `7f9bdbf9`; tập phát triển và hiệu chuẩn, nhãn chưa rà, dùng để tìm
+lỗi, không dùng làm kết quả):
+
+`python eval/robustness.py --scenario <mã>`:
+
+| Kịch bản | Cách gõ | Tin thật sự đổi | P1 mất trước | P1 mất sau |
+|---|---|---|---|---|
+| S1 | bỏ dấu; teencode; cả hai | 57; 56; 57 trên 77 | 0; 0; 0 | 0; 0; 0 |
+| S1 | tên xã cũ | 1 trên 77 | không đo được | không đo được |
+| S3 | bỏ dấu; teencode; cả hai | 92; 89; 92 trên 120 | 1; 0; 1 (S3-0076) | 0; 0; 0 |
+| S3 | tên xã cũ | 0 trên 120 | không đo được | không đo được |
+
+`cuunan-replay`, cả hai lần: S1 recall P1 1,0, precision P1 0,667, đúng mức 0,675; S3 1,0, 0,761, 0,725. Không đổi.
+
+`python eval/priority_levels.py` (120 tin của F11, không dùng để chỉnh luật ở đây): đúng mức 95/120 cả hai lần. P1 đúng 27 rồi 28 trên
+30, P1 rơi xuống P3 từ 1 còn 0, thêm một P1 và một P2 sang người trực.
+
+`python eval/robustness.py --cases eval/cases/chiu-loi-go.yaml` (115 tin viết trước khi sửa luật, **sau đó dùng để sửa** nên số sau là
+lạc quan): P1 đúng 13/53 thành 53/53 khi viết đủ dấu, 12/53 thành 53/53 khi bỏ dấu; đúng mức 67/115 thành 109/115.
+
+**Số gần với thực tế hơn**: 24 tin viết sau khi lưới cuối đã có và chấm ngay lần đầu, chưa sửa gì (bản mã `9386f232`). Trong 12 tin
+nguy hiểm, 5 tin ra P1, 1 tin sang người trực, **6 tin vẫn rơi xuống P2, P3**; bản `b1923219` bỏ sót 9 trên 12. 12 tin vô hại đều đúng.
+Sáu câu đó nay đã được đọc (`backend/tests/test_scenes_half_told.py`), nhưng câu lạ kế tiếp vẫn có thể lọt.
+
+**Giới hạn**: tin và nhãn do một mô hình viết, không phải tin thật. Cách nói quá xa ("nón trôi mà không thấy người" có trong lưới, còn nhiều câu
+khác thì không) vẫn có thể thành P3. "Dép em rớt xuống kênh" vẫn thành P1 do một luật có từ trước. Tin dài 4.000 ký tự viết lặp cố ý
+các từ nặng mất 37 đến 75 ms, tùy tải máy, nên có thể vượt mức 50 ms của AC-F06-03; tin 4.000 ký tự của chính kiểm thử đó mất 24 đến 46 ms.
+
+**Phương án đã cân nhắc**: cho mô hình ngôn ngữ đọc lại các tin P3 (không chạy được khi tắt mô hình, và mô hình không được quyết mức);
+chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ đầy tin vô hại, người trực bỏ sót tin thật).
+
+## R-10. Ca cấp cứu kể bằng lời thường ngày và người đọc thứ hai (25/12/2026, Claude, Minh chưa rà)
+
+**Vấn đề**: người dân ít khi viết "cấp cứu". Họ viết "bố em méo miệng, tay phải nhấc không lên", "vợ em vỡ ối rồi". Với 58 câu như vậy, bản
+`dce46987` xếp phần lớn vào P3. Khi soát còn thấy một lỗi nặng hơn: dạng bỏ dấu của "nằm ngoài sân" và "năm ngoái" trùng nhau ("nam ngoai"), nên
+"Ông cụ nằm ngoài sân bất tỉnh" bị đọc thành chuyện năm ngoái và không được tính là cấp cứu.
+
+**Quyết định, phần quy tắc** (T052, `rules-2026.12.25.2`):
+
+1. `extraction/settled.py` cắt tin thành vế và bỏ các vế không nói về người đang nguy lúc này: chuyện năm trước, người đã khỏi, lời dặn phòng tránh,
+   xin tài liệu, con vật, máy móc, nói đùa, chuyện trong phim. Một người đã khỏi không che người khác còn nguy trong cùng tin.
+2. `extraction/medical.py` có hai tầng. Dấu hiệu rõ (đột quỵ, sốc phản vệ, rắn cắn, chuyển dạ, ngạt, bỏng, tự hại, máy thở mất điện) đủ thành
+   P1. Dấu hiệu nặng nhưng một mình chưa đủ (nói lẫn, tái mét, thở rít) thì đếm số **loại** khác nhau: hai loại trở lên, hoặc một loại kèm
+   hoàn cảnh nguy hiểm, là P1; chỉ một loại thì người trực đọc.
+3. `extraction/in_danger.py` đọc người dưới nước, xe trong nước có người, người bị vùi, tiếng kêu không rõ từ đâu, cháy có người và cháy chưa rõ có người.
+4. Bộ lọc sơ bộ chỉ để chạy nhanh. Kiểm thử tự sinh chuỗi từ chính từng mẫu và đòi mọi chuỗi phải lọt qua bộ lọc đứng trước nó; cách này đã bắt được bộ lọc
+   giấu "thắt ngực", "xuất huyết não", "lũ cuốn nhà".
+
+**Quyết định, phần người đọc thứ hai** (T053): mỗi lần đưa cho người viết mới, quy tắc vẫn sót một phần, vì danh sách từ không bao giờ đủ. Nên thêm một bộ đọc
+**sai theo kiểu khác**: hồi quy logistic trên n-gram ký tự và từ đã băm (65.536 ô, khoảng 25.000 ô khác 0, 118 KB), chỉ dùng numpy, chạy tại chỗ. Nó không
+được quyết mức. Việc duy nhất: khi quy tắc nói P3 mà nó nghi có người đang nguy thì tin sang người trực, mã `R_NGUOI_DOC_THU_HAI`. Bất biến 2 và 4 giữ
+nguyên. Mặc định tắt (`CUUNAN_SECOND_READER=false`) vì Vai A đã quyết Chung kết chạy chỉ quy tắc.
+
+**Số đo trên người viết mới** (`eval/cases/doc-cap-cuu-kiem.yaml`: 240 tin, hai mô hình AI khác nhau viết theo 12 kiểu người viết, không được xem luật; mã commit ở
+`941ee0b5` trước khi chấm; chấm đúng một lần, chưa ai đọc nội dung để sửa luật). "Bỏ sót" là ca cấp cứu ra P2 hoặc P3; khoảng tin cậy Wilson 95%:
+
+| Bản | Bỏ sót trên 120 ca cấp cứu | Vô hại (80) ra P1 | Vô hại sang người trực | Mơ hồ (40) còn ở P2, P3 |
+|---|---|---|---|---|
+| Khung `dce46987` | 44 (36,7%; 28,6–45,6) | 25 | 17 | 35 |
+| Quy tắc mới | 23 (19,2%; 13,1–27,1) | 17 | 26 | 28 |
+| Quy tắc mới và người đọc thứ hai | 10 (8,3%; 4,6–14,7) | 17 | 27 | 18 |
+
+So từng cặp trên 120 ca cấp cứu (McNemar chính xác): quy tắc mới cứu 23 ca và làm hỏng 2 ca (p = 0,00002); người đọc thứ hai cứu thêm 13 ca, không làm hỏng ca nào
+(p = 0,0002), đổi lại 1 tin vô hại và 10 tin mơ hồ vào hàng chờ. Trong 10 ca còn sót, 8 ca ở P2.
+
+Ba lượt viết trước đó cũng chấm một lần khi còn mới, rồi thành tập phát triển (`eval/cases/doc-cap-cuu.yaml`): quy tắc bắt đúng P1 từ 40 lên 51 trên 70, từ 66 lên 77 trên 90, từ
+64 lên 69 trên 90. Trên tập phát triển hiện nay: 249 trên 250 ca ra P1, 0 trên 170 tin vô hại ra P1; số này lạc quan vì luật đã sửa theo chính các tin đó.
+
+**Tải thêm cho người trực** trên S1 và S3 (197 tin, từng tin đọc riêng): quy tắc mới đưa thêm 3 tin sang người trực (27 thành 30), số P1 bắt được không đổi (51 trên 57).
+Nếu bật, người đọc thứ hai đưa thêm 8 trong 53 tin P3, trong đó 3 tin nhãn P1 hoặc P2.
+
+**Cách chọn cấu hình** (trước khi chấm tập kiểm): kiểm chứng chéo theo lượt người viết trên 420 tin phát triển, học hai lượt chấm lượt thứ ba: AUC 0,982; ở ngưỡng 0,6
+nghi đúng 239 trên 250 ca cấp cứu và nghi nhầm 16 trên 170 tin vô hại. Thêm S1, S3 vào tập học làm kém đi (AUC 0,968), nên không thêm.
+
+**Giới hạn**: tin và nhãn đều do AI viết, chưa có người chuyên môn rà. Người đọc thứ hai học từ tin của cùng một họ mô hình nên số đo với người thật chắc chắn thấp hơn.
+Quy tắc vẫn đưa 17 trên 80 tin vô hại lên P1. Điểm nghi không phải xác suất đã hiệu chuẩn nên không hiện ra màn hình.
+
+**Phương án đã cân nhắc**: để người đọc thứ hai soát cả tin P2 (thêm 30 trên 106 tin của S1, S3 vào hàng chờ, quá nhiều); cho nó nâng thẳng lên P1 (trái bất biến 2); dùng mô hình
+ngôn ngữ (cần máy khỏe hoặc mạng, chậm, khó lặp lại đúng kết quả). Ý tưởng hai người đọc độc lập, bất đồng thì chuyển người, lấy từ cách đọc phim X-quang tuyến vú hai người và từ
+"học cách từ chối" trong phân loại; ở đây một bên là luật đọc được, một bên là thống kê.
+
+## R-11. Đếm người kể theo quan hệ (T054, 25/12/2026)
+
+**Vì sao**: bộ đề xuất đội giữ chỗ trên xuồng theo số người; chưa rõ thì giữ một chỗ. Quy tắc cũ chỉ đọc "N người", nên "8 sinh viên trên
+gác" hay "3 mẹ con" đều thành chưa rõ.
+
+**Quyết định**: đọc số đứng trước nhóm quan hệ ("mẹ con", "ông bà", "vợ chồng", "chị em") và "đứa", "sinh viên"; cộng nhóm nối bằng "với", "và",
+"cùng" khi nhóm sau cũng nói số. "4 người với bé 9 tháng" giữ là 4, vì có thể đã tính bé. "Nhà có 2 cháu nhỏ" để trống, vì chưa nói mấy
+người lớn: một con số thiếu mà trông như đủ thì hại hơn chữ "chưa rõ". Chữ số viết không dấu mà có nghĩa khác ("bon", "sau", "nam") không
+được nhận.
+
+**Số đo trên các bộ dùng để viết luật** (không phải số giữ riêng), tin có nhãn số người:
+
+| Bộ | Đúng, trước → sau | Để trống | Đọc thiếu | Đọc thừa | F1 trường số người |
+|---|---|---|---|---|---|
+| S1 (64 tin) | 39 → 45 | 25 → 17 | 0 → 2 | 0 → 0 | 0,757 → 0,811 |
+| S3 (99 tin) | 56 → 72 | 42 → 27 | 1 → 0 | 0 → 0 | 0,718 → 0,842 |
+| S5 (18 tin) | 10 → 16 | 8 → 2 | 0 → 0 | 0 → 0 | 0,714 → 0,941 |
+
+Hai tin đọc thiếu ở S1 là cùng một nhà: "hai ông bà" được đếm, người em trai ở cùng nhà kể ở câu sau thì không. Không sự vụ nào của ba bộ đổi
+mức ưu tiên.

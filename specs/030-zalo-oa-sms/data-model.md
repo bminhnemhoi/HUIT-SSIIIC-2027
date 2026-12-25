@@ -128,6 +128,6 @@ create index on citizen_outbox (status, priority_rank, created_at);
 | Tệp | Nội dung |
 |---|---|
 | `data/reference/zbs-mau.toml` | Danh mục mẫu ZBS ban đầu: một dòng cho mỗi mẫu F16 cần gửi ngoài cửa sổ, trạng thái `draft` |
-| `data/reference/channel_sim.json` | Sự kiện tổng hợp cho ba bản giả lập (văn bản, vị trí, ảnh, tin thoại, gửi lại, lệch giờ, SMS chia phần) |
+| `data/reference/channel_sim.json` | Sự kiện tổng hợp cho ba bản giả lập (văn bản, vị trí, ảnh, tin thoại, gửi lại, lệch giờ, SMS chia phần). Ngày 24/12 mới có phần SMS |
 | `infra/channels/<kênh>-contract.json` | Báo cáo kiểm thử hợp đồng của bản thật: kênh, mã commit, ngày, ca đạt và không đạt |
 | `backend/tests/fixtures/zalo_oa/` | 5 sự kiện mẫu đã che từ môi trường thử (T002) |

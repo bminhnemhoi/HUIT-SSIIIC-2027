@@ -8,14 +8,16 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import random
 
+import httpx
 import pytest
 from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel, EvidenceType, Hazard, ResultSource
 from cuunan.extraction.image_models import ImageFlagKind, TriState, VisionFields, WaterLevel
-from cuunan.extraction.vision import FakeVisionClient, VisionError
+from cuunan.extraction.vision import FakeVisionClient, OllamaVisionClient, VisionError
 from cuunan.service import CommandCenter
 from cuunan.service.images import ImageUpload
 
@@ -183,6 +185,96 @@ def test_life_signal_only_in_image_flags_top_of_review(img_settings, clock):
     ) == before
 
 
+class ActsWhileDescribing(FakeVisionClient):
+    """Người trực thao tác đúng lúc mô hình đang mô tả ảnh (khóa kho đang nhả)."""
+
+    act = staticmethod(lambda: None)
+
+    def describe(self, image_bytes: bytes, mime: str) -> VisionFields:
+        self.act()
+        return super().describe(image_bytes, mime)
+
+
+ELSEWHERE = "Nhà tôi ở thôn Phú Lễ xã Hòa Thành thị xã Đông Hòa Phú Yên, nước đang lên ngoài sân."
+LIFE = ImageFlagKind.DAU_HIEU_TINH_MANG_TRONG_ANH
+
+
+def _shown(center: CommandCenter, incident_id: str) -> tuple[int, list[ImageFlagKind], int]:
+    """(cờ đang mở ở hàng đợi, cờ ở chi tiết sự vụ, bằng chứng ảnh) của sự vụ."""
+    kinds = [f["kind"] for row in center.images.view(incident_id) for f in row["flags"]]
+    photos = [e for e in center.incident(incident_id).evidence if e.type == EvidenceType.ANH]
+    return center.images.counts(incident_id)[1], kinds, len(photos)
+
+
+@pytest.mark.parametrize("when", ["while_described", "after"])
+def test_life_signal_follows_the_message_into_the_merged_incident(img_settings, clock, operator, when):
+    """AC-F21-05: dấu hiệu tính mạng trong ảnh phải hiện ở sự vụ đang xử lý, không nằm lại ở sự vụ đã gộp đi."""
+    client = ActsWhileDescribing([roof(people_visible=3)])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    kept = center.ingest(ELSEWHERE, Channel.ZALO).incident_id
+
+    def merge() -> None:
+        [other] = [i for i in center.store.incidents if i != kept]
+        center.merge_incidents(kept, other, "cùng một nhà", operator)
+
+    if when == "while_described":
+        client.act = merge
+    r = center.ingest(NO_TRAPPED, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    if when == "after":
+        merge()
+    assert center.store.msg_to_incident[r.msg_id] == kept
+    assert _shown(center, kept) == (1, [LIFE.value], 1)
+    assert [f.incident_id for f in center.images.flags()] == [kept]
+
+
+def test_life_signal_follows_the_message_when_it_is_split_off(img_settings, clock, operator):
+    client = ActsWhileDescribing([roof(people_visible=3)])
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    first = center.ingest(NO_TRAPPED, Channel.ZALO, phone="0900000123")
+    client.act = lambda: center.split_report(
+        first.incident_id, list(center.store.messages)[-1], "hai nhà khác nhau", operator
+    )
+    r = center.ingest(
+        NO_TRAPPED, Channel.ZALO, phone="0900000123", images=[ImageUpload("image/jpeg", jpeg_b64())]
+    )
+    new = center.store.msg_to_incident[r.msg_id]
+    assert new != first.incident_id
+    assert _shown(center, new) == (1, [LIFE.value], 1)
+    assert _shown(center, first.incident_id) == (0, [], 0)
+
+
+def test_the_web_gate_does_not_hold_the_store_lock_while_it_decodes_images(img_settings, clock, monkeypatch):
+    """Giải mã, xóa EXIF và ghi tới 10 ảnh mất nhiều giây: tin kêu cứu khác không phải chờ (FR-002, AC-F21-13)."""
+    center, _ = make(img_settings, clock, [roof()])
+    held: list[bool] = []
+    put = center.images.media.put
+
+    def watched(*args, **kwargs):
+        held.append(center.store.lock._is_owned())
+        return put(*args, **kwargs)
+
+    monkeypatch.setattr(center.images.media, "put", watched)
+    receipt = center.accept(AC_F21_04, Channel.WEB, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    assert held == [False]
+    result = center.run_once()
+    assert result is not None
+    assert result.msg_id == receipt.msg_id
+
+
+def test_a_message_is_queued_together_with_its_turn(center, monkeypatch):
+    """Số thứ tự và chỗ trong hàng đợi được cấp trong cùng một lần giữ khóa: tách ra thì tin sau chạy trước và chờ mãi một
+    tin chưa vào hàng."""
+    seen: list[bool] = []
+    push = center.intake_queue.push
+    monkeypatch.setattr(
+        type(center.intake_queue),
+        "push",
+        lambda q, item: seen.append(center.store.lock._is_owned()) or push(item),
+    )
+    center.accept(AC_F21_04, Channel.WEB)
+    assert seen == [True]
+
+
 def test_invalid_observation_retried_twice_then_needs_review(img_settings, clock):
     center, client = make(
         img_settings,
@@ -202,6 +294,69 @@ def test_invalid_observation_retried_twice_then_needs_review(img_settings, clock
     assert r.priority == "P1"  # vẫn xếp mức từ văn bản
     entry = [e for e in center.ledger if e.action == "IMAGE:FLAG"][-1]
     assert entry.payload["kind"] == "chua_mo_ta_duoc"
+
+
+def test_raw_broken_json_three_times_records_no_observation(img_settings, clock, settings, monkeypatch):
+    """AC-F21-06 với chữ thô mô hình trả về, qua đúng máy khách cục bộ: chữ thường, JSON tự mâu thuẫn, rồi JSON cụt.
+
+    Câu trả lời thứ tư hợp lệ không bao giờ được hỏi tới: tối đa hai lần thử lại."""
+    contradictory = roof().model_dump(mode="json") | {"people_visible": 0}
+    answers = [
+        "Xin lỗi, tôi không đọc được ảnh này.",
+        json.dumps(contradictory),
+        '{"water_level": "ngap_toi_mai", "people_visible": 2, "on_',
+        roof().model_dump_json(),
+    ]
+    asked: list[str] = []
+
+    def answer(url, json=None, timeout=None):
+        del json, timeout
+        asked.append(url)
+        body = {"message": {"content": answers[len(asked) - 1]}}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", answer)
+    client = OllamaVisionClient("http://127.0.0.1:11434", "gemma4:e4b")
+    center = CommandCenter(img_settings, use_configured_client=False, clock=clock, vision_client=client)
+    r = center.ingest(AC_F21_04, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())])
+    assert asked == ["http://127.0.0.1:11434/api/chat"] * 3
+    assert center.images.observations_for(r.incident_id) == []
+    assert [e for e in center.incident(r.incident_id).evidence if e.type == EvidenceType.ANH] == []
+    assert [e.action for e in center.ledger if e.action.startswith("IMAGE:")] == [
+        "IMAGE:RECEIVED",
+        "IMAGE:FLAG",
+    ]
+    (flag,) = center.images.flags(incident_id=r.incident_id)
+    assert flag.kind is ImageFlagKind.CHUA_MO_TA_DUOC
+    assert len(center.images.cache) == 0  # lần hỏng không được đệm: lần chạy sau thử lại được
+    plain = CommandCenter(settings, use_configured_client=False, clock=clock)
+    base = plain.ingest(AC_F21_04, Channel.ZALO)
+    assert snapshot(center, r.incident_id) == snapshot(plain, base.incident_id)
+
+
+def test_place_written_in_the_image_is_only_a_hint(img_settings, clock):
+    """AC-F21-16: vị trí trong EXIF không thành vị trí của sự vụ; bàn trực chỉ thấy dòng gợi ý, không thấy tọa độ."""
+    exif = Image.Exif()
+    gps = exif.get_ifd(0x8825)
+    gps[1], gps[2], gps[3], gps[4] = "N", (12.0, 53.0, 24.0), "E", (109.0, 15.0, 0.0)  # 12,89 B; 109,25 Đ
+    out = io.BytesIO()
+    Image.open(io.BytesIO(base64.b64decode(jpeg_b64(31)))).save(out, "JPEG", exif=exif.tobytes())
+    upload = ImageUpload("image/jpeg", base64.b64encode(out.getvalue()).decode("ascii"))
+    text = "cuu voi, 3 nguoi ket tren mai nha, nuoc len nhanh"
+    plain, _ = make(img_settings, clock, [])
+    base = plain.incident(plain.ingest(text, Channel.ZALO).incident_id)
+    center, _ = make(img_settings, clock, [roof()])
+    inc = center.incident(center.ingest(text, Channel.ZALO, images=[upload]).incident_id)
+    assert (inc.location, inc.state) == (base.location, base.state)
+    assert inc.location.lat is None
+    detail = center.incident_detail(inc.incident_id)
+    assert detail["images"][0]["geo_hint_vi"] == "vị trí ghi trong ảnh — gợi ý, cần hỏi lại"
+    (received,) = [e for e in center.ledger if e.action == "IMAGE:RECEIVED"]
+    assert received.payload["has_geo"] is True
+    shown = json.dumps(detail, ensure_ascii=False, default=str) + "".join(
+        e.model_dump_json() for e in center.ledger
+    )
+    assert not [s for s in ("12.89", "109.25", "pii://geo") if s in shown]
 
 
 def test_ledger_entries_have_no_image_bytes_or_scene(img_settings, clock):

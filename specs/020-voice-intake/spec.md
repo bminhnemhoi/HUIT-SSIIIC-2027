@@ -510,24 +510,24 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F20-01 | Chưa | — | T011, T018, T019, T021 |
-| AC-F20-02 | Chưa | — | T034, T036, T037, T038, T039, T040, T051, T052 |
-| AC-F20-03 | Chưa | — | T027, T031, T032, T033 |
-| AC-F20-04 | Một phần | Ánh xạ `hotline_transcript` sang kênh tổng đài (`backend/src/cuunan/replay/scenario.py:13-20`); trình phát gọi cổng tiếp nhận (`backend/src/cuunan/replay/runner.py:82-87`); cổng che số, lưu văn bản còn nguyên dòng đầu, ghi `MSG:RECEIVED` (`backend/src/cuunan/service/center.py:203-249`) và một bản ghi `EXTRACT` (`backend/src/cuunan/service/center.py:252-272`); `backend/tests/test_replay.py::test_s1_scenario_safety_bar` chạy cả S1 nhưng không kiểm riêng 8 bản ghi cuộc gọi | T004 |
-| AC-F20-05 | Chưa | — | T005, T008 |
-| AC-F20-06 | Một phần | Ca 16 của bộ ca tiếp nhận là bản ghi tổng đài người già nước tới giường, mong P1 (`eval/cases/tiep-nhan.yaml:92-97`), chạy trong `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case`; luật người già khi nước lên (`backend/src/cuunan/triage/scoring.py:99-105`); chưa có kiểm thử cho S1-0043, S1-0019, S1-0061 và cho 75 tin còn lại | T006, T008 |
-| AC-F20-07 | Chưa | — | T007 |
-| AC-F20-08 | Chưa | — | T012, T019, T026 |
-| AC-F20-09 | Một phần | Nghe lại đúng vai: `backend/tests/test_api_audio.py::test_audio_playback_roles`, `backend/tests/test_api_audio.py::test_each_voice_note_of_a_message_can_be_played` (24/12/2026, Claude, Minh chưa rà) | T013, T022: tải lên, bản phiên âm; T024: màn hình |
-| AC-F20-10 | Chưa | — | T014, T021 |
-| AC-F20-11 | Chưa | — | T015, T021 |
-| AC-F20-12 | Chưa | — | T016, T025 |
-| AC-F20-13 | Chưa | — | T016, T020 |
-| AC-F20-14 | Một phần | Số người lấy giá trị lớn nhất nên "Năm... à không, sáu người" ra 6 (`backend/src/cuunan/extraction/rules.py:288-293`); `backend/tests/test_rules_extractor.py::test_people_count` chỉ có câu một số; chưa có cờ, chưa hiện hai giá trị | T027, T031, T033 |
-| AC-F20-15 | Một phần | Tin có luật tính mạng mà không có vị trí vào `NEED_INFO` và giữ P1: `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1`, `backend/src/cuunan/service/center.py:274-306`; chưa có cờ đọc lại cho vị trí, chưa có 4 câu hỏi gọi lại | T028, T031, T033 |
-| AC-F20-16 | Chưa | — | T029, T032 |
-| AC-F20-17 | Chưa | — | T034, T035, T040 |
-| AC-F20-18 | Chưa | — | T034, T039 |
-| AC-F20-19 | Một phần | Âm thanh và khóa không vào nhật ký hay chi tiết sự vụ: `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound` (24/12/2026, Claude, Minh chưa rà) | T041, T044: phần gửi ra mô hình đám mây, sau T021 |
-| AC-F20-20 | Chưa | — | T042, T045 |
+| AC-F20-01 | Một phần | Với bộ nhận dạng giả: `backend/tests/test_voice_intake.py::test_offline_voice_note_yields_transcript_and_request` (24/12/2026, Claude, Minh chưa rà) | T019, T026, T050: bộ nhận dạng thật trên laptop đã rút mạng |
+| AC-F20-02 | Một phần | Bộ tính trên sáu đoạn đồ chơi: `backend/tests/test_asr_eval.py::test_wer_reported_per_accent_without_target` (24/12/2026, Claude, Minh chưa rà); chưa có số đo thật | T037, T038, T051, T052: ghi âm và bản chép; T040: chạy và báo cáo |
+| AC-F20-03 | Một phần | Phía máy chủ: `backend/tests/test_reread.py::test_low_confidence_people_count_is_flagged` (24/12/2026, Claude, Minh chưa rà) | T033: màn hình |
+| AC-F20-04 | Đạt | `backend/tests/test_voice_intake.py::test_s1_call_transcripts_each_yield_one_request` (kênh tổng đài và kênh phát lại) | — |
+| AC-F20-05 | Đạt | `backend/tests/test_voice_intake.py::test_call_annotations_do_not_create_medical_emergency`, `backend/tests/test_voice_intake.py::test_strip_call_annotations_closed_list` | — |
+| AC-F20-06 | Đạt | `backend/tests/test_voice_intake.py::test_annotation_strip_changes_only_two_s1_messages` | — |
+| AC-F20-07 | Đạt | `backend/tests/test_voice_intake.py::test_later_call_transcript_never_lowers_p1` | — |
+| AC-F20-08 | Một phần | Với bộ nhận dạng giả: `backend/tests/test_asr.py::test_offline_no_network_live_then_cached`, `backend/tests/test_asr.py::test_one_transcribe_entry_hash_only` (24/12/2026, Claude, Minh chưa rà) | T019, T026, T050: bộ nhận dạng thật trên laptop đã rút mạng |
+| AC-F20-09 | Một phần | Phía máy chủ: `backend/tests/test_api_audio.py::test_audio_playback_roles`, `backend/tests/test_api_audio.py::test_upload_gives_a_ticket_then_a_transcript` (24/12/2026, Claude, Minh chưa rà) | T024: màn hình |
+| AC-F20-10 | Đạt | `backend/tests/test_voice_intake.py::test_unrecognised_voice_note_is_kept_for_review`, `backend/tests/test_api_audio.py::test_unusable_upload_is_still_recorded` (24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F20-11 | Đạt | `backend/tests/test_voice_intake.py::test_low_asr_confidence_keeps_life_rule_and_p1` (24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F20-12 | Đạt | `eval/cases/ban-ghi-cuoc-goi.yaml` ca mien-trung-ten-cu; `backend/tests/test_voice_intake.py::test_call_transcript_cases` (24/12/2026, Claude, Minh chưa rà) | T025: đoạn ghi âm cho buổi trình diễn |
+| AC-F20-13 | Đạt | `eval/cases/ban-ghi-cuoc-goi.yaml` ca hoi-bi-thuong-dap-khong, hoi-bi-thuong-dap-chua, hoi-bi-thuong-dap-co; `backend/tests/test_voice_intake.py::test_operator_question_counts_only_when_confirmed` (24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F20-14 | Một phần | Phía máy chủ: `backend/tests/test_reread.py::test_self_correction_shows_both_values`, `backend/tests/test_reread.py::test_flag_never_changes_priority` (24/12/2026, Claude, Minh chưa rà) | T033: màn hình |
+| AC-F20-15 | Một phần | Phía máy chủ: `backend/tests/test_reread.py::test_noisy_location_flagged_not_guessed`; `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (24/12/2026, Claude, Minh chưa rà) | T033: màn hình |
+| AC-F20-16 | Đạt | `backend/tests/test_reread.py::test_reread_flag_cleared_only_by_human_edit`, `backend/tests/test_reread.py::test_removing_the_heard_danger_does_not_lower_p1` (24/12/2026, Claude, Minh chưa rà) | Nút bấm trên màn hình: T033 |
+| AC-F20-17 | Đạt | `backend/tests/test_asr_eval.py::test_missing_consent_excluded_and_counted`, `backend/tests/test_asr_eval.py::test_hash_mismatch_refuses_result`, `backend/tests/test_asr_eval.py::test_same_reader_in_both_splits_stops` (24/12/2026, Claude, Minh chưa rà; tập đồ chơi) | T035: mẫu văn bản đồng ý |
+| AC-F20-18 | Một phần | Dạng báo cáo: `backend/tests/test_asr_eval.py::test_wer_reported_per_accent_without_target`, `backend/tests/test_asr_eval.py::test_critical_field_error_and_ci` (24/12/2026, Claude, Minh chưa rà) | T040: báo cáo trên phần kiểm thật |
+| AC-F20-19 | Đạt | `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound`, `backend/tests/test_voice_privacy.py::test_only_the_masked_transcript_may_leave_online`, `backend/tests/test_voice_privacy.py::test_real_voice_never_reaches_a_cloud_model` (24/12/2026, Claude, Minh chưa rà) | — |
+| AC-F20-20 | Đạt | `backend/tests/test_voice_intake.py::test_spoken_phone_is_masked_everywhere`, `backend/tests/test_spoken_numbers.py::test_spoken_phone_is_masked` (24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F20-21 | Đạt | `backend/tests/test_voice_privacy.py::test_purge_requires_quan_tri_and_reason`, `backend/tests/test_voice_privacy.py::test_overdue_counts_from_closing_not_from_receiving` (24/12/2026, Claude, Minh chưa rà) | Màn hình: T024 |

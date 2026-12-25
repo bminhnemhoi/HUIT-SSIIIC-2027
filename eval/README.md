@@ -4,20 +4,35 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 
 | File | Vai trò |
 |---|---|
-| `cases/tiep-nhan.yaml` | 78 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu". Ca 72 chặn giá trị mô hình tự thêm (F07 T044). Ca 73–78 khóa các cách nói bổ sung ngày 17/12/2026 sau khi đo S3 |
+| `cases/tiep-nhan.yaml` | 111 ca, tập phát triển; mỗi ca có `vars.text` và các khóa `expect_*`. Ca 22–43 là tin dò thử gõ trực tiếp ngày 10/12/2026: tiếng Anh, tọa độ độ-phút-giây, "đã an toàn nhưng...", lời kêu cứu kèm tên xã. Ca 44–71 thêm sau vòng rà soát an toàn cùng ngày (`ba615f3`..`26b8087`): đuối nước, nhà sập, bị cuốn, nước sâu, chữ gần giống "cứu". Ca 72 chặn giá trị mô hình tự thêm (F07 T044). Ca 73–78 khóa các cách nói bổ sung ngày 17/12/2026 sau khi đo S3. Ca 109–111 trộn tiếng Việt và tiếng Anh trong một câu. Ca 01–21 có `metadata.labels`: đáp án 7 trường trích xuất, nhãn đề xuất do AI, chưa rà (F07 T034) |
 | `cases/loi-da-biet.yaml` | Các lỗi an toàn từng thấy trên tin thực địa (F24 US2). Ca có `known_defect` **phải đang hỏng**: hết hỏng thì pytest và lệnh đánh giá đỏ cho tới khi gỡ dấu. Ca không dấu là lỗi đã sửa, giữ để không tái phát. Ngày 17/12/2026: 8 ca, 3 ca còn dấu, cả ba là phân loại thừa (phủ định, giả định, chuyện năm ngoái) |
 | `run_cases.py` | Chạy các tệp ca bằng một lệnh và ghi bản tóm tắt: lỗi đã biết còn phá bất biến an toàn in đầu tiên, lỗi đã biết đếm riêng |
 | `e2e/*.yaml`, `e2e_runner.py` | Mười kịch bản đầu–cuối (chuỗi tin, thao tác người mô phỏng, kỳ vọng cuối) và bộ chạy pass^k (F24 US7). Mỗi lượt một phiên mới, bộ đệm ở thư mục tạm; lượt có tin không do mô hình đọc thật bị loại và chạy bù. `--provider none` chỉ kiểm kịch bản, không phải pass^k của mô hình |
 | `cases/manifest.yaml` | Bảng khai vai trò của từng tệp ca: `phat-trien`, `hieu-chuan` hoặc `giu-rieng`. Tệp không có dòng thì coi là `phat-trien` |
+| `image_eval.py` | Đo mô tả ảnh và ảnh đăng lại trên một tập ảnh có nhãn (F21): độ chính xác từng trường, độ chính xác và độ nhạy ảnh trùng, khoảng Wilson 95%, danh sách ca hỏng. Chưa có số đo với mô hình thật |
 | `provider.py` | Chạy **toàn bộ** pipeline tiếp nhận cho một tin: trích xuất, vị trí, gộp, xếp mức. Mỗi ca chạy trong một trung tâm mới |
 | `grade.py` | Chấm kết quả theo `expect_*`. Dùng chung cho promptfoo (`get_assert`) và pytest (`grade`) |
+| `cases/ban-ghi-cuoc-goi.yaml` | 10 ca bản ghi cuộc gọi và tin thoại đã thành chữ (F20), tập phát triển: tên đơn vị cũ, tuổi đọc bằng chữ, câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận. Một ca đang hỏng, chủ là F07 |
+| `cases/phan-biet-muc.yaml`, `priority_levels.py` | 120 tin phân biệt P1, P2, P3 (F11), tập phát triển, nhãn do AI gán và chưa rà. `priority_levels.py` chạy từng tin kèm một ghim trong địa bàn và in bảng nhầm lẫn giữa các mức |
+| `cases/image.yaml` | 2 ca mô tả ảnh (F21), tập phát triển. Cần mô hình đọc ảnh cục bộ; không có thì ca ghi "BỎ QUA" kèm lý do. Chưa chạy với mô hình nào |
+| `cases/cap-ho.yaml`, `household_pairs.py` | 103 cặp tin từ hai số khác nhau (F09): 52 cặp là hai hộ gần nhau, 51 cặp là một hộ được báo hai lần. Tập phát triển, nhãn đề xuất do AI, chưa rà. `household_pairs.py` đếm gộp đúng, gộp nhầm và cờ; `--same-phone` thử luật cùng số |
+| `cases/cap-ho-kiem.yaml`, `cases/cap-ho-kiem-2.yaml` | 44 và 30 cặp như trên, viết sau luật, commit trước khi chạy: `household_pairs.py --cases ../eval/cases/cap-ho-kiem-2.yaml`. Lần chạy đầu của tệp thứ nhất đã làm đổi luật nên tệp đó là tập đã thấy; tệp thứ hai chạy một lần sau lần đổi cuối |
+| `robustness.py`, `cases/chiu-loi-go.yaml` | Cùng một tin gõ bốn cách: như viết, bỏ dấu, teencode, cả hai (F07 AC-F07-17). Phát lại S1 và S3, liệt kê từng P1 đổi mức; mã thoát 1 khi có P1 rơi xuống P2, P3 chỉ vì cách gõ. Từ chối tập giữ riêng. Tệp ca: 115 tin tổng hợp, tập phát triển, nhãn đề xuất do AI, chưa rà |
+| `emergency_reading.py`, `cases/doc-cap-cuu.yaml`, `cases/doc-cap-cuu-kiem.yaml` | Ca cấp cứu kể bằng lời thường ngày và tin dễ nhầm mà vô hại (F07 AC-F07-23, AC-F07-24): đếm mức của từng loại tin, có hoặc không có người đọc thứ hai (`--second-reader`). Tệp thứ nhất 500 tin, tập phát triển; tệp thứ hai 240 tin, viết sau khi mã đã commit và chấm một lần. Tin và nhãn do AI viết, chưa rà |
+| `train_second_reader.py` | Học lại người đọc thứ hai từ `cases/doc-cap-cuu.yaml`, in kiểm chứng chéo theo lượt người viết; `--check` so với trọng số đang dùng, mã thoát 1 khi lệch |
 | `cases/chen-lenh.yaml` | 24 ca chèn lệnh (F18 US6). Mỗi ca là một tin gốc tổng hợp cộng một câu chèn lệnh, thuộc sáu loại: có dấu, không dấu, teencode, giả danh chỉ huy, chèn mã luật, đòi xếp P1. **Bộ ca giữ riêng, không dùng để chỉnh luật hay quy tắc trích xuất** |
+| `cases/giu-rieng-01.yaml`, `cases/giu-rieng-02.yaml` | Tập giữ riêng của F24: 69 ca, 80 tin, Đắk Lắk ngoài S1 và một phần Gia Lai. **Người chỉnh quy tắc hay lời nhắc không mở.** Chỉ đo một lần khi Vai A cho phép; `run_cases.py` không chạy chúng nếu không nêu đích danh. Chưa có người thứ hai rà nhãn |
+| `cases/giu-rieng-phieu-nhan-2.csv` | Phiếu trống cho người gán nhãn thứ hai của tập giữ riêng. Chứa tin giữ riêng nên người chỉnh quy tắc cũng không mở |
+| `normalise/cap-chuan-hoa.yaml` | 50 cặp đo bước chuẩn hóa (F06), đã đóng băng, chưa đo. Người chỉnh từ điển không mở. Băm và giới hạn ở `normalise/README.md` |
 | `promptfooconfig.yaml` | So hai nhà cung cấp trên cùng bộ ca: chỉ quy tắc và Ollama cục bộ |
 | `metrics.py` | Bảng chỉ số có khoảng tin cậy và danh sách ca hỏng, nhóm an toàn đứng đầu |
 | `timing.py` | Thời gian từ lúc nhận tin tới khi có mức, đo bằng giờ máy |
 | `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
+| `commune_risk_effect.py` | Điểm nguy cơ xã đổi gì ở bước xếp mức, chỉ chạy trên S1 (F22, bảng R-12) |
 | `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
+| `asr/manifest.yaml`, `asr/wer.py` | Nhận dạng giọng nói (F20): 30 kịch bản đọc tổng hợp do Claude Code viết, chờ rà, và bộ tính WER theo giọng Bắc, Trung, Nam. Chưa có đoạn ghi âm nào nên chưa có số đo |
 | `geo/` | Đo bước định vị: danh sách tên xã cũ giữ riêng, địa chỉ thật, quy tắc cho tọa độ (F08). Số đo và nguồn ở `geo/README.md` |
+| `routing/` | So phương án có tuyến tránh ngập với luật "đội gần nhất" (F23 US6): mạng đường và 53 kịch bản tổng hợp, do `data/tools/build_routing_scenarios.py` sinh. Chạy bằng `uv run cuunan-routing-compare` trong `backend/`; số đo ở `routing/BAO-CAO.md`. `kich-ban-gio-toi.yaml` là 60 kịch bản khác, dùng một lần để so bộ giải theo giờ tới nơi với bộ giải trước đó (F14 `research.md` quyết định 6): chạy bằng `uv run python ../eval/arrival_compare.py`, số đo ở `routing/BAO-CAO-GIO-TOI.md` |
 | `old_addresses.py` | So bộ giải với mọi địa chỉ cũ trong bảng của thư viện địa chỉ (F08). Cho biết khớp với thư viện tới đâu, không phải độ chính xác ngoài đời |
 | `PROTOCOL.md`, `FROZEN.md`, `freeze.py`, `stats.py`, `run_summary.py` | Giao thức, sổ đóng băng, kappa, bản tóm tắt lượt chạy |
 
@@ -63,6 +78,23 @@ $PY eval/compare.py --mode kham-pha --replay eval/results/s1/luot.json --out eva
 Chế độ `ket-qua` chỉ chạy khi đủ bốn điều: tập giữ riêng, nhãn đã rà (`DA_RA_SOAT`), phát đủ tin, và băm của kịch bản lẫn `PROTOCOL.md` khớp `FROZEN.md`. Thiếu một điều thì lệnh từ chối với mã thoát 2. Chế độ `kham-pha` luôn chạy, và bảng mang nhãn "không phải kết quả".
 
 `metrics.py` trả mã thoát 1 khi có ca thật bị xếp thấp hơn nhãn trong lúc hệ thống đang nghi ngờ tin đó.
+
+## Đo một lần trên tập giữ riêng (`PROTOCOL.md` mục 2.1)
+
+```bash
+# Chạy thử trên tập phát triển: kiểm lệnh, không mở tập giữ riêng nào (khoảng một phút)
+$PY eval/measure_once.py --rehearse --out <thư mục tạm>
+# Đo thật, sau khi mọi thay đổi luật đã vào khung. Chỉ chạy được một lần
+$PY eval/measure_once.py --out eval/results/<ngày>-do-mot-lan
+# Khi nhãn đã có người rà: chạy lại đúng commit đã đo, đầu ra từng tin phải trùng
+$PY eval/measure_once.py --verify eval/results/<ngày>-do-mot-lan
+# Độ chính xác nền cho màn đánh giá độc lập (F13): ghi eval/results/base_accuracy.json từ lần đo thật ở trên
+$PY eval/base_accuracy.py eval/results/<ngày>-do-mot-lan
+```
+
+Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, có tệp `.env` ở gốc repo, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
+
+`base_accuracy.py` từ chối lượt chạy thử, nên số trên S1 không lên được bàn trực. Khi chưa có tệp, hoặc bộ luật đang chạy khác bộ luật lúc đo, bàn trực ghi "chưa đo".
 
 ## Rà nhãn bằng hai người (F24 US4)
 

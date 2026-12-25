@@ -476,7 +476,27 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.5, 7, 0.9] as unknown as number,
           },
         });
-        // Nhãn hai quần đảo bằng HTML (không cần phông glyph), chỉ hiện ở tầm cả nước.
+        // Hoàng Sa, Trường Sa hiện ở mọi mức phóng: hình tỉnh ở trên mờ hết từ mức 8, hai lớp này thì không (F12 T032).
+        const islands: ["==", ["get", string], boolean] = ["==", ["get", "isArchipelago"], true];
+        m.addLayer({
+          id: "vn-islands-land",
+          type: "fill",
+          source: "vn-provinces",
+          filter: islands,
+          paint: { "fill-color": light ? TOKENS.light["map-land"] : TOKENS.dark["map-land"], "fill-opacity": 1 },
+        });
+        m.addLayer({
+          id: "vn-islands-line",
+          type: "line",
+          source: "vn-provinces",
+          filter: islands,
+          paint: {
+            "line-color": light ? TOKENS.light["map-boundary-line"] : TOKENS.dark["map-boundary-line"],
+            "line-opacity": 0.6,
+            "line-width": 0.9,
+          },
+        });
+        // Nhãn hai quần đảo bằng HTML (không cần phông glyph), hiện ở mọi mức phóng.
         for (const [lng, lat, text] of [
           [112.25, 16.55, "Quần đảo Hoàng Sa"],
           [114.4, 9.6, "Quần đảo Trường Sa"],
@@ -486,12 +506,6 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           el.textContent = text;
           islandLabels.push(new ml.Marker({ element: el }).setLngLat([lng, lat]).addTo(m));
         }
-        const syncIslands = () => {
-          const show = m.getZoom() < 7;
-          for (const mk of islandLabels) mk.getElement().dataset.show = String(show);
-        };
-        m.on("zoom", syncIslands);
-        syncIslands();
 
         // Ranh 102 xã Đắk Lắk (sau sáp nhập) làm "nét mực" của sa bàn: có hình đất cả khi thiếu tệp nền.
         m.addSource("communes", {

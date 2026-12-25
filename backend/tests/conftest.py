@@ -17,6 +17,7 @@ from cuunan.domain.enums import ActorKind, Role
 from cuunan.domain.state_machine import Actor
 from cuunan.ledger import DecisionLedger
 from cuunan.service import CommandCenter
+from cuunan.store import sqlite as sqlite_store
 from tests.netguard import NetworkGuard
 from tests.pilot_db import pilot_db  # noqa: F401  (fixture CSDL thí điểm, F02 US4)
 
@@ -100,6 +101,16 @@ def _no_outbound_network(network_guard: NetworkGuard) -> Iterator[None]:
     network_guard.check_after_test()
 
 
+@pytest.fixture(autouse=True)
+def _every_change_is_seen_by_the_cheap_check(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Kho bền tìm dòng đã đổi bằng cách so danh tính từng trường. Trong kiểm thử, mọi dòng còn được so bằng JSON ở mọi lần
+    ghi: mã nào sửa tại chỗ một đối tượng nằm trong sự vụ thì kiểm thử của nó báo hỏng ở đây."""
+    monkeypatch.setattr(sqlite_store, "RECHECK_PER_COMMIT", 1_000_000)
+    monkeypatch.setattr(sqlite_store._Part, "missed", 0)
+    yield
+    assert sqlite_store._Part.missed == 0, "có đối tượng bên trong bị sửa tại chỗ: hãy thay nó (model_copy)"
+
+
 class Clock:
     def __init__(self, t: datetime = T0) -> None:
         self.t = t
@@ -142,6 +153,8 @@ def settings(data_dir: Path, tmp_path: Path) -> Settings:
         goong_api_key=None,
         # F05: khóa HMAC tổng hợp của mã liên lạc, để kiểm thử chuyển sang ONLINE (bắt buộc có khóa) vẫn dựng được
         contact_key=SecretStr("khoa-lien-lac-kiem-thu"),
+        # F30: cổng SMS giả lập của máy chủ chạy hai luồng nền; test_sms_twoway.py và test_channel_runtime.py tự bật
+        sms_channel="none",
         geo_cache_path=None,
         routing_provider="haversine",
     )

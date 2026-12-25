@@ -22,6 +22,7 @@ from pydantic import Field, ValidationError, model_validator
 
 from cuunan.domain.enums import Hazard, Vulnerable
 from cuunan.domain.models import Incident, Strict
+from cuunan.geo.place_note import place_note_vi
 
 TargetCode = Literal["115", "114", "113", "UBND_XA"]
 
@@ -86,6 +87,15 @@ class HandoverTable(Strict):
         return None
 
 
+class HandoverRecord(Strict):
+    """Một lần cán bộ đã gọi nơi nhận và bấm "Đã chuyển"; đọc lại từ nhật ký, không lưu riêng."""
+
+    target: str  # mã trong bảng lúc ghi; bảng sau này có thể đã bỏ nơi đó
+    target_name_vi: str
+    handed_over_by: str
+    at: datetime
+
+
 class HandoverCard(Strict):
     """``data-model.md`` của F14, mục HandoverCard. ``target`` là ``None`` khi bảng không có nơi khớp nhu cầu."""
 
@@ -98,6 +108,8 @@ class HandoverCard(Strict):
     table_version: str
     handed_over_by: str | None = None
     at: datetime | None = None
+    # Mọi lần đã chuyển, cũ trước mới sau: người trực khác mở thẻ phải thấy 115 đã được gọi, để không gọi lại
+    handed_over: list[HandoverRecord] = Field(default_factory=list)
 
 
 def load_table(path: Path) -> HandoverTable:
@@ -129,6 +141,9 @@ def summary_vi(inc: Incident, *, hide_proposal: bool = False) -> str:
         place += f"; tọa độ {loc.lat:.5f}, {loc.lon:.5f}"
     if loc.plus_code:
         place += f"; Plus Code {loc.plus_code}"
+    # F08 T050: tổng đài nghe tọa độ sẽ cho người tới đúng chỗ đó, nên phải nói khi điểm mới là tâm xã
+    if note := place_note_vi(loc):
+        place += f". LƯU Ý: {note.rstrip('.')}"
     people = f"{inc.people_count} người" if inc.people_count else "chưa rõ số người"
     if inc.vulnerable:
         people += " (có " + ", ".join(VULNERABLE_VI[v] for v in inc.vulnerable) + ")"
@@ -156,4 +171,12 @@ def build_card(inc: Incident, table: HandoverTable, *, hide_proposal: bool = Fal
     )
 
 
-__all__ = ["HandoverCard", "HandoverTable", "HandoverTarget", "build_card", "load_table", "summary_vi"]
+__all__ = [
+    "HandoverCard",
+    "HandoverRecord",
+    "HandoverTable",
+    "HandoverTarget",
+    "build_card",
+    "load_table",
+    "summary_vi",
+]

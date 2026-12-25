@@ -439,25 +439,25 @@ kiểm; F06 chỉ cấp bước che chạy trước lời gọi đó.
 `normalize_for_match` và `analyse` trên các câu của spec. Chưa chạy lại bộ pytest (máy thiếu bộ nhớ). Lượt rà độc lập
 ngày 10/12/2026 đọc lại mọi tệp:dòng và kiểm thử dưới đây, chạy lại câu của các AC trên mã ở `backend/src`, chạy ca 03 của bộ
 ca tiếp nhận qua đường quy tắc (ra P1, trẻ sơ sinh, đúng mã xã) và kiểm bốn dạng số di động cho cùng một khóa liên lạc. Tổng:
-3 Đạt, 8 Một phần, 7 Chưa.
+3 Đạt, 8 Một phần, 7 Chưa. Đếm lại ngày 25/12/2026 sau khi cập nhật bảng: 14 Đạt, 3 Một phần, 1 Chưa.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F06-01 | Một phần | `backend/src/cuunan/nlp/normalize.py:61-73`; `backend/src/cuunan/extraction/rules.py:115-121`, `backend/src/cuunan/extraction/rules.py:168-172`, `backend/src/cuunan/extraction/rules.py:288-293`. Script ngoài repo: câu ví dụ cho 4 người, người già, nước dâng và mắc kẹt, nước đang lên, nhưng nhóm người già chỉ nhờ cụm "ba ngoai"; dạng so khớp vẫn là "80t". Chưa có kiểm thử cho câu này | T002, T008 |
-| AC-F06-02 | Chưa | — | T021, T022, T023, T024, T025 |
-| AC-F06-03 | Một phần | `backend/src/cuunan/nlp/normalize.py:9-12` chỉ dùng thư viện chuẩn, không vào ra; `backend/src/cuunan/nlp/normalize.py:53-73` thuần chuỗi. Script ngoài repo đo khoảng 0,02 ms mỗi tin cho dạng so khớp và 0,15 ms cho phân tích quy tắc trên máy dev. Chưa có kiểm thử thời gian hay chặn mạng | T010 |
+| AC-F06-01 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_feature_example_sentence` (dạng so khớp, và từ 25/12 cả kết quả phân tích: 4 người, người già, nước dâng, mắc kẹt, nước đang lên) | — |
+| AC-F06-02 | Chưa | — | T022, T025: tập 50 cặp đã đóng băng, chưa đo |
+| AC-F06-03 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_offline_normalise_each_message_under_50ms` có chặn mạng và đo từng tin (S1, bộ ca, một tin dài 4.000 ký tự). Chạy bốn lượt trên máy đang bận 100% CPU: hai lượt đạt, hai lượt vượt 50 ms (51,6 và 68,3 ms ở tin chậm nhất); chưa đo trên máy rảnh | T010 đã viết xong kiểm thử; còn đo lại trên laptop demo khi máy rảnh |
 | AC-F06-04 | Đạt | `backend/tests/test_normalize.py::test_teencode_expansion`; `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` (ca 03, teencode, trẻ 2 tháng, xã viết trơn); `backend/src/cuunan/nlp/normalize.py:19-50` | — |
-| AC-F06-05 | Chưa | — | T002, T003, T008 |
-| AC-F06-06 | Chưa | — | T002, T008 |
-| AC-F06-07 | Một phần | `backend/src/cuunan/extraction/rules.py:170-171`, `backend/src/cuunan/extraction/rules.py:288-293`; `backend/tests/test_rules_extractor.py::test_people_count` (số đơn "ba nguoi" ra 3). Script ngoài repo: "muoi hai nguoi" ra 2 | T004, T009 |
+| AC-F06-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_age_and_month_abbreviations`, `backend/tests/test_rules_extractor.py::test_elderly_from_age_abbreviation`, `backend/tests/test_rules_extractor.py::test_newborn_from_month_abbreviation` | — |
+| AC-F06-06 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_units_after_numbers_are_not_teencode` | — |
+| AC-F06-07 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_rules_extractor.py::test_compound_number_words_count`, `backend/tests/test_rules_extractor.py::test_people_count` | — |
 | AC-F06-08 | Đạt | `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings`; `backend/src/cuunan/nlp/normalize.py:53-58`; `backend/src/cuunan/extraction/rules.py:266-269` | — |
-| AC-F06-09 | Một phần | `backend/src/cuunan/nlp/normalize.py:53-63`: gấp chữ đã xử lý chữ hoa, dấu tổ hợp và bỏ biểu tượng; ký tự vô hình giữa chữ bị thay bằng khoảng trắng nên tách đôi từ. Chưa có kiểm thử | T010, T011, T012 |
+| AC-F06-09 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_rules_extractor.py::test_noisy_input_gives_same_findings`, `backend/tests/test_normalize.py::test_normaliser_error_falls_back_to_fold` | — |
 | AC-F06-10 | Đạt | `backend/tests/test_normalize.py::test_phone_redaction_formats`; `backend/tests/test_normalize.py::test_same_phone_same_ref_for_dedup`; `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`; `backend/src/cuunan/nlp/normalize.py:131-139`; `backend/src/cuunan/service/center.py:215-224` | — |
-| AC-F06-11 | Chưa | — | T013, T016 |
-| AC-F06-12 | Một phần | `backend/tests/test_normalize.py::test_numbers_that_are_not_phones_are_kept` (tuổi, số người, mực nước 1.5m); `backend/src/cuunan/nlp/normalize.py:14`. Tọa độ và Plus Code chưa có kiểm thử ở bước che | T014, T016 |
+| AC-F06-11 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_landline_letter_o_and_dotted_prefix_are_masked` | — |
+| AC-F06-12 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_numbers_that_are_not_phones_are_kept`, `backend/tests/test_normalize.py::test_coordinates_plus_codes_and_quantities_are_not_phones` | — |
 | AC-F06-13 | Đạt | Cập nhật 23/12: `backend/tests/test_normalize.py::test_names_masked_only_in_external_payload`, `backend/tests/test_extraction_service.py::test_cloud_payload_has_no_names` | — |
-| AC-F06-14 | Chưa | — | T021, T023, T024 |
-| AC-F06-15 | Chưa | — | T027, T032 |
-| AC-F06-16 | Một phần | `backend/src/cuunan/geo/locate.py:18-19`, `backend/src/cuunan/geo/locate.py:64-69`: nhận thôn và số nhà trên chữ đã gấp để đặt độ phân giải, không trả đoạn địa chỉ riêng | T028, T033 |
-| AC-F06-17 | Một phần | `backend/src/cuunan/service/center.py:215-225` lưu văn bản gốc chỉ thay số; `backend/src/cuunan/extraction/rules.py:267` tính dạng so khớp mỗi lần, không ghi đè; `backend/src/cuunan/service/views.py:47-67` chi tiết sự vụ không trả văn bản tin hay bản chuẩn hóa | T026, T030, T031, T035 |
-| AC-F06-18 | Một phần | `backend/src/cuunan/nlp/normalize.py:80-89` (tập từ và độ giống cho gộp trùng, dùng ở `backend/src/cuunan/fusion/dedup.py:175`); chưa có dấu vân tay; nguồn độc lập đang đếm theo số gửi ở `backend/src/cuunan/fusion/dedup.py:217` (F10 sửa) | T029, T034 |
+| AC-F06-14 | Một phần | `backend/tests/test_normalize_eval.py::test_frozen_set_hash_checked`; `backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version`; `backend/tests/test_normalize_pairs.py::test_pair_set_matches_the_frozen_hash_in_the_readme` (cập nhật 24/12, Claude, Minh chưa rà) | T025: chưa có lần đo nào trên tập |
+| AC-F06-15 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_keyword_restoration_with_ambiguity_guard` | — |
+| AC-F06-16 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_address_segment_keeps_old_admin_names`, `backend/tests/test_extraction_service.py::test_address_segment_is_the_hint_of_the_locate_step` (bỏ bước chuyển gợi ý thì kiểm thử sau đỏ) | — |
+| AC-F06-17 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): phần máy chủ xong: `backend/tests/test_api.py::test_incident_detail_shows_original_and_normalised`, `backend/tests/test_center_flow.py::test_extract_ledger_records_normaliser_version`; bàn trực hiện văn bản gốc nhưng chưa vẽ trường `normalised` (không có chỗ dùng nào trong `web/src`) | T026, T030, T031, T035 đã xong; phần vẽ trên bàn trực chưa có việc nào trong `tasks.md` |
+| AC-F06-18 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_fingerprint_same_text_variants` | — |

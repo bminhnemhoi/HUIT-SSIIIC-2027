@@ -153,6 +153,8 @@ Giống S1 (mục 6 trong datasheet của S1) và S2: cùng enum, cùng tiêu ch
 
 - `people_count`, `vulnerable`, `hazards`, `water_trend` theo **nội dung của chính tin đó**; vị trí theo **vị trí thật của sự vụ**.
 - `urgency` là mức của sự vụ lúc tin đến; tin sai hoặc lỗi thời quy ước là `P3`.
+- `household_id` (thêm 24/12/2026, F04 T030): mã hộ trong nhãn, `null` kèm lý do ở `notes` khi tin không gắn với đúng một hộ. Do AI
+  suy từ sự vụ và `notes`, **chưa có người rà**; không trỏ tới sổ hộ `households.json`. S2 và S4 đã đóng băng nên không có trường này.
 - `water_trend`: tin nói nước vừa vào hoặc vừa chạm tới đâu ("vô tới giường rồi", "mấp mé tra rồi") là `dang_len`; tin chỉ nêu
   mức nước ("ngang ngực") là `khong_ro`. S1 và S2 gán theo hướng này nhưng chưa thật nhất quán.
 - Thẻ `ten_cu` chỉ tính tên **huyện, quận, thành phố, tỉnh cũ**, không tính tên xã cũ. Nhiều xã, phường mới lấy lại tên huyện cũ

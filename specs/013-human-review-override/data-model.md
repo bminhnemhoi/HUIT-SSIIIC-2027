@@ -77,9 +77,9 @@ và không ghi bản ghi.
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
-| `kind` | `DOI_MUC`, `BAC_BO`, `SUA_TRUONG`, `TACH`, `GOP` | |
+| `kind` | `DOI_MUC`, `BAC_BO`, `SUA_TRUONG`, `TACH`, `GOP` | `DOI_MUC` chỉ khi mức thật sự đổi; duyệt giữ nguyên mức không ra nhãn (24/12/2026) |
 | `incident_id`, `ledger_seq` | chuỗi, số | trỏ về bản ghi nhật ký gốc |
-| `system_value`, `human_value` | chuỗi | |
+| `system_value`, `human_value` | chuỗi | `system_value` là giá trị của hệ thống, kể cả khi người sửa lần thứ hai; người đưa về đúng giá trị đó thì không ra nhãn (24/12/2026) |
 | `reason_masked` | chuỗi | đã che; không chứa chuỗi có dáng số điện thoại |
 | `actor_id` | chuỗi | mã, không họ tên |
 | `rules_version`, `model_version` | chuỗi | |
@@ -88,7 +88,8 @@ và không ghi bản ghi.
 [GĐ2+] F37 mở rộng `OverrideLabel` bằng các trường tùy chọn `field`, `source`, `node_id`, `origin_at`, `release_id`,
 `legal_basis`, `allowed_purposes`, `batch_id` và hai loại `KET_QUA_GOI_LAI`, `KET_QUA_THUC_DIA` (F37 research.md R-05,
 data-model.md mục 2.1, nhánh `spec/F37-governed-learning-loop`). Trạng thái đầu giữ `NHAN_VAN_HANH_CHUA_RA`. Kiểm thử
-GĐ1 của F13 không đổi.
+GĐ1 của F13 không đổi. Từ 24/12/2026 mã đã có `label_id`, `field`, `source`, `origin_at`, `legal_basis`,
+`allowed_purposes` và hai loại kết quả; `node_id`, `release_id`, `batch_id` chờ nút biên và bản phát hành (F37 T021).
 
 ### Trường mới của sự vụ (GĐ1)
 

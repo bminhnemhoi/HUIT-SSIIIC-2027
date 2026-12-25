@@ -11,14 +11,15 @@ data/
 │   ├── S1-dong-dak-lak-2025-11/   Đông Đắk Lắk (vùng Phú Yên cũ), lũ 19–21/11/2025
 │   │   ├── messages.jsonl         77 tin kêu cứu, sắp theo t_offset_s (giây từ mốc gốc)
 │   │   ├── labels.jsonl           nhãn vàng, khóa theo msg_id (định dạng skill + hazards, water_trend,
-│   │   │                          reporter_is_victim, ward_code, tags)
+│   │   │                          reporter_is_victim, ward_code, tags, household_id)
 │   │   ├── scenario.json          mốc thời gian gốc, seed, địa bàn, phiên bản gói, trạng thái rà soát
 │   │   └── datasheet.md           mục đích, nguồn mẫu hình, cách sinh, quy ước nhãn, phân bố, giới hạn
 │   ├── S2-yagi-bac-bo-2024-09/    lũ sau bão Yagi 9–11/9/2024 (Yên Bái, Bảo Yên, Hà Nội), 109 tin; tập GIỮ RIÊNG,
 │   │                              không dùng để chỉnh quy tắc; có households.json và reference/ riêng của địa bàn
 │   ├── S3-lu-mien-trung-2025-10/  lũ Huế, Đà Nẵng, Quảng Nam cũ, Quảng Ngãi 26/10–5/11/2025, 120 tin; tập HIỆU CHUẨN:
 │   │                              được dùng để chỉnh quy tắc và ngưỡng, không báo cáo như số giữ riêng
-│   └── S4-ngap-ha-noi-2025-09/    ngập đô thị Hà Nội sau bão Bualoi 30/9–1/10/2025, 108 tin; tập GIỮ RIÊNG
+│   ├── S4-ngap-ha-noi-2025-09/    ngập đô thị Hà Nội sau bão Bualoi 30/9–1/10/2025, 108 tin; tập GIỮ RIÊNG
+│   └── S5-anh-kem-tin-2025-11/    tin kèm ảnh trên địa bàn S1, 24 tin, 10 hình vẽ bằng mã; tập PHÁT TRIỂN (F21)
 ├── reference/
 │   ├── teams.json                 8 đội cứu hộ tổng hợp (id uuid4 tất định, ca_no hoặc duong_bo)
 │   ├── flood_zones.geojson        10 đa giác ngập minh họa (source = minh_hoa_tong_hop): bằng chứng hiện ra
@@ -29,6 +30,7 @@ data/
     ├── build_s2.py                sinh S2, tất định (seed 20240910); --check chạy bộ kiểm với địa bàn S2
     ├── build_s3.py                sinh S3, tất định (seed 20251027); --check còn tìm câu trùng với S1, S2
     ├── build_s4.py                sinh S4, tất định (seed 20250930)
+    ├── build_s5.py                sinh S5 và vẽ ảnh, tất định (seed 20251224); --draw vẽ lại ảnh
     └── check_scenario.py          kiểm tra định dạng, PII, thẻ, reference, phân bố; chỉ dùng thư viện chuẩn
 ```
 
@@ -39,7 +41,7 @@ Tên mới, mã xã và tâm đơn vị lấy từ gói `vietnamadminunits` (MIT
 - **Số điện thoại** chỉ có dạng `0900000xxx` (được viết `0900.000.xxx`). Mọi số khác bị `check_scenario.py` và hook `.claude/hooks/scan_pii.py` chặn.
 - **Email** chỉ dùng `@example.com`.
 - **Tên người** là cách gọi kèm chữ cái đầu: "ông T.", "anh Q.". Không có họ tên đầy đủ.
-- **Không có** đường dẫn mạng xã hội, ảnh hay video thật. Tệp đính kèm dùng đường dẫn giữ chỗ `synthetic://...`.
+- **Không có** đường dẫn mạng xã hội, ảnh hay video thật. Tệp đính kèm dùng đường dẫn giữ chỗ `synthetic://...`; riêng S5 có hình vẽ bằng mã, không có người.
 - **Tọa độ hộ dân** là tâm xã cũ cộng nhiễu ngẫu nhiên tối đa 1,5 km, không phải địa chỉ thật.
 - Dữ liệu thật của người dân, nếu sau này có, **không** được đặt trong `data/`.
 

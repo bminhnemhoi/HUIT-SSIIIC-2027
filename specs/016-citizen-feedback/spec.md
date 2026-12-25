@@ -79,6 +79,15 @@ Vai A trả lời qua phiên Claude ngày 19/12/2026; Claude ghi lại.
   (`sender_kind = nan_nhan`) qua kênh trả lời được. Người thân báo hộ vẫn nhận câu hướng dẫn để nhắn lại cho người đang kẹt, nhưng pin máy của họ không
   phải "lần cuối thấy" của người gặp nạn.
 
+### Phiên 2026-12-24
+
+Vai A trả lời qua phiên Claude tối 24/12/2026; Claude ghi lại.
+
+- H: Câu hướng dẫn trong lúc chờ khuyên "lên chỗ cao nhất an toàn". Người bị sạt lở hay cần cấp cứu có nhận câu đó không? →
+  Đ: Không gửi `HUONG_DAN_CHO` khi sự vụ chỉ có luật sạt lở hoặc cấp cứu. Câu chữ đã duyệt giữ nguyên, ca ngập vẫn nhận.
+
+Cách xử lý ca có nhiều dấu hiệu cùng lúc ở research R-12 (Claude chọn theo hướng an toàn, Minh chưa rà).
+
 ## Kịch bản người dùng và kiểm thử (User Scenarios & Testing) *(bắt buộc)*
 
 Vai trò: người dân, người thân báo hộ. Cán bộ trực bàn xã (`truc_xa`) chỉ thấy kết quả trên bàn trực. Mọi tin, mã phiếu
@@ -138,6 +147,8 @@ cần trả lời được, để đội không chạy tới một nơi đã kh�
 2. **AC-F16-08** — **Given** sự vụ ở `STALE`, **When** người báo trả lời "vẫn còn nguy hiểm", **Then** sự vụ quay lại `TRIAGED` và vào lại hàng đợi với mức ưu tiên được xếp lại.
 3. **AC-F16-09** — **Given** một câu trả lời "an toàn" gửi kèm mã không có, hoặc tới sự vụ không ở `STALE`, **When** hệ thống xử lý, **Then** không sự vụ nào bị đóng; người dân nhận câu "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận" khi sự vụ đang được xử lý, hoặc "Không tìm thấy mã này" khi mã không có.
 4. **AC-F16-10** — **Given** người báo đã trả lời "an toàn" và cán bộ trực gọi lại xác nhận, **When** sự vụ sang `RESOLVED`, **Then** nhật ký có bản ghi lời báo với tác nhân là người dân theo mã phiếu và bản ghi chuyển trạng thái với tác nhân là cán bộ trực, và người báo nhận mẫu "đã ghi nhận bạn an toàn".
+5. **AC-F16-25** [GĐ1] — **Given** sự vụ đã `RESOLVED`, **When** người giữ mã phiếu trả lời "vẫn còn nguy hiểm", **Then** sự vụ cũ giữ nguyên, một tin mới (chữ của tin gốc, mở đầu bằng mã phiếu cũ) vào hàng tiếp nhận và được xếp mức như tin thường; mã phiếu cũ từ đó tra ra sự vụ mới; bấm nhiều lần vẫn là một tin.
+6. **AC-F16-26** [GĐ1] — **Given** tin đã có mã phiếu mà sự vụ chưa lập xong, **When** người giữ mã trả lời, **Then** câu trả lời được ghi nhận, không báo "không tìm thấy mã"; lời báo "an toàn" thành cờ gọi lại khi sự vụ lập xong; hai câu trái nhau thì câu sau thắng.
 
 ---
 
@@ -195,7 +206,7 @@ Thời gian chờ đội có thể kéo dài nhiều giờ. Một câu hướng 
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F16-20** — **Given** sự vụ mới có dấu hiệu nguy hiểm tính mạng, **When** đã gửi tin xác nhận, **Then** người báo nhận mẫu hướng dẫn trong lúc chờ đã duyệt (lên chỗ cao, giữ pin, báo hiệu bằng vật sáng màu hoặc đèn), không có lời khuyên ngoài mẫu.
+1. **AC-F16-20** — **Given** sự vụ mới có luật tính mạng về ngập hay mắc kẹt và không có dấu hiệu sạt lở (đổi 24/12/2026, research R-12), **When** đã gửi tin xác nhận, **Then** người báo nhận mẫu hướng dẫn trong lúc chờ đã duyệt (lên chỗ cao, giữ pin, báo hiệu bằng vật sáng màu hoặc đèn), không có lời khuyên ngoài mẫu.
 2. **AC-F16-21** — **Given** hệ thống hỏi "pin điện thoại còn bao nhiêu phần trăm", **When** người báo trả lời "15%", **Then** sự vụ ghi "lần cuối thấy" gồm giờ, phần trăm pin và vị trí nếu có; bàn trực thấy cờ "pin yếu" khi pin ≤ 20% `[Mục tiêu]`; mức ưu tiên không đổi.
 3. **AC-F16-22** — **Given** người báo không trả lời câu hỏi pin, **When** quá 10 phút `[Mục tiêu]`, **Then** hệ thống không hỏi lại lần hai trong cùng sự vụ.
 
@@ -229,7 +240,9 @@ tra cứu mở công khai nên phải chặn người thử hàng loạt mã.
 - **Sự vụ bị tách** (F09): GĐ0 người báo tin bị tách nhận mã mới bằng mẫu xác nhận; GĐ1 mã đi theo tin nên không cần mã mới.
 - **Trả lời "an toàn" sau khi sự vụ đã `RESOLVED`**: không đổi gì, trả "Đã ghi nhận bạn an toàn trước đó".
 - **Trả lời "còn nguy hiểm" sau khi sự vụ đã `RESOLVED`**: sự vụ đã đóng không mở lại được (trạng thái cuối theo F01);
-  câu trả lời đi vào cổng như một tin mới và bàn trực thấy liên kết tới sự vụ cũ.
+  câu trả lời đi vào cổng như một tin mới và bàn trực thấy liên kết tới sự vụ cũ (AC-F16-25).
+- **Trả lời "còn nguy hiểm" sau khi sự vụ bị bác bỏ (`REJECTED`)**: sự vụ về lại hàng chờ, như khi có tin mới mâu thuẫn
+  với quyết định bác bỏ (I6).
 - **Hai câu trả lời trái nhau trong một phút** ("an toàn" rồi "còn nguy hiểm"): câu sau thắng nếu sự vụ chưa đóng; nếu
   đã đóng thì tạo tin mới như trên.
 - **Tin của sự vụ phát lại**: luôn kênh `replay`, không ra kênh thật (F04).
@@ -262,8 +275,8 @@ tra cứu mở công khai nên phải chặn người thử hàng loạt mã.
 - **FR-010** [GĐ1]: Tin ra PHẢI đi qua hàng đợi có thử lại, khóa chống gửi trùng theo người báo, sự vụ, mẫu và trạng thái;
   khi kênh chính lỗi hẳn PHẢI rơi về SMS nếu có số (AC-F16-17, AC-F16-19).
 - **FR-011** [GĐ1]: Bản tin cho SMS PHẢI là chữ không dấu, tối đa 160 ký tự, giữ mã phiếu và "112" (AC-F16-18).
-- **FR-012** [GĐ1]: Hệ thống PHẢI gửi mẫu hướng dẫn trong lúc chờ cho sự vụ có dấu hiệu nguy hiểm tính mạng, hỏi phần trăm
-  pin tối đa một lần mỗi sự vụ, và ghi "lần cuối thấy" (giờ, pin, vị trí nếu có) mà không đổi mức ưu tiên (AC-F16-20,
+- **FR-012** [GĐ1]: Hệ thống PHẢI gửi mẫu hướng dẫn trong lúc chờ cho sự vụ có luật tính mạng về ngập hay mắc kẹt, KHÔNG
+  gửi khi chỉ có sạt lở hay cấp cứu hoặc khi có dấu hiệu sạt lở (Vai A chốt 24/12/2026, research R-12); hỏi phần trăm pin tối đa một lần mỗi sự vụ, và ghi "lần cuối thấy" (giờ, pin, vị trí nếu có) mà không đổi mức ưu tiên (AC-F16-20,
   AC-F16-21, AC-F16-22).
 - **FR-013** [GĐ1]: Bộ mẫu tin PHẢI có mã mẫu, phiên bản và người duyệt; mẫu chưa duyệt thì cổng chính sách trả "hỏi người";
   nhật ký mỗi tin ghi mã và phiên bản mẫu (AC-F16-23).
@@ -403,7 +416,7 @@ Cập nhật 22/12/2026 (T054, Claude, Minh chưa rà): đối chiếu lại cá
 | AC-F16-06 | Đạt | Tin của sự vụ phát lại chỉ nằm trong hộp thư đi, không giao cho bộ nối: `backend/tests/test_citizen_feedback.py::test_replay_messages_not_deliverable`; hàng đợi tin ra ghi sẵn `da_gui`: `backend/tests/test_outbound_queue.py::test_replay_messages_are_never_sent` (đối chiếu 22/12/2026) | — |
 | AC-F16-07 | Đạt | Mã viết thường hoặc có khoảng trắng vẫn ra đúng sự vụ; mã không có trả câu tiếng Việt: `backend/tests/test_api.py::test_ticket_lookup_normalises_and_404_vi` (đối chiếu 22/12/2026) | — |
 | AC-F16-08 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_danger_reply_requeues_stale` | T016, T020 |
-| AC-F16-09 | Một phần | Phía máy chủ: câu "an toàn" không đóng sự vụ nào, mã không có hoặc sự vụ không ở `STALE` thì người dân nhận câu trả về: `backend/tests/test_citizen_feedback.py::test_safe_reply_never_closes_active_incident`, `backend/tests/test_api.py::test_reply_endpoint_contract`; phía trang web: `web/e2e/citizen-reply.spec.ts` đã có trên nhánh tích hợp (đối chiếu 22/12/2026) | T019, T022: Vai D rà và đánh dấu |
+| AC-F16-09 | Đạt | Phía máy chủ: câu "an toàn" không đóng sự vụ nào, mã không có hoặc sự vụ không ở `STALE` thì người dân nhận câu trả về: `backend/tests/test_citizen_feedback.py::test_safe_reply_never_closes_active_incident`, `backend/tests/test_api.py::test_reply_endpoint_contract`; phía trang web: `web/e2e/citizen-reply.spec.ts` đã có trên nhánh tích hợp (đối chiếu 22/12/2026); Cập nhật 25/12 (Claude, Minh chưa rà): phía trang web, gồm câu báo lỗi có 112 khi mất mạng: `web/e2e/citizen-reply.spec.ts` | — |
 | AC-F16-10 | Đạt | `backend/tests/test_citizen_feedback.py::test_citizen_safe_reply_on_stale_waits_for_callback` | T015, T020 |
 | AC-F16-11 | Đạt | `backend/tests/test_citizen_feedback.py::test_each_reporter_gets_own_message`; mã của từng người báo giữ qua khởi động lại: `backend/tests/test_restart_resume.py::test_reporters_keep_their_ticket_codes_after_a_restart` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-12 | Đạt | `backend/tests/test_reply_router.py::test_short_reply_routed_not_fused`; `backend/tests/test_reply_router.py::test_new_flood_report_is_not_a_short_reply` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
@@ -414,11 +427,13 @@ Cập nhật 22/12/2026 (T054, Claude, Minh chưa rà): đối chiếu lại cá
 | AC-F16-17 | Đạt | Bản bộ nhớ: thử lại có lùi, khóa chống gửi trùng, tới nơi đúng một lần (`backend/tests/test_outbound_queue.py::test_transient_failure_retried_once_delivered`); kho SQLite giữ hàng đợi qua lần tắt máy. Bản Postgres: tiến trình gửi dừng giữa chừng rồi chạy lại, mỗi tin tới nơi đúng một lần (`backend/tests/test_outbound_queue_pg.py::test_outbox_survives_restart_pg`); hai tiến trình không lấy cùng một dòng (`backend/tests/test_outbound_queue_pg.py::test_a_claim_is_atomic_and_skips_locked_rows_pg`). Đo SC-005: research.md R-11 (đối chiếu 22/12/2026, Claude, Minh chưa rà) | Tin vào hàng cùng giao dịch với lần đổi trạng thái của sự vụ: chờ kho sự vụ trên Postgres (F27) |
 | AC-F16-18 | Đạt | `backend/tests/test_templates.py::test_every_template_sms_fits_160_ascii`; bộ nối SMS gửi bản này (`test_fallback_to_sms_then_undelivered`). Cách làm bản SMS Vai A duyệt ngày 19/12/2026; bộ nạp bộ mẫu từ chối bản SMS khác câu đã duyệt | T035, T040 |
 | AC-F16-19 | Một phần | Rơi về SMS khi có số, `chua_gui_duoc` và `OUTBOX:FAILED` khi không (`backend/tests/test_outbound_queue.py::test_fallback_to_sms_then_undelivered`); bàn trực đọc `GET /api/outbox/delivery`. Còn giao diện hộp thư đi (T042) | T036, T038, T041, T042 |
-| AC-F16-20 | Đạt | `backend/tests/test_citizen_feedback.py::test_wait_guidance_after_ack_for_life_threat`; không có dấu hiệu thì không gửi: `test_no_wait_guidance_without_life_threat` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-20 | Đạt | `backend/tests/test_citizen_feedback.py::test_wait_guidance_after_ack_for_life_threat`; không có dấu hiệu thì không gửi: `test_no_wait_guidance_without_life_threat` (đối chiếu 19/12/2026, Claude, Minh chưa rà); sạt lở, cấp cứu: `test_high_ground_advice_only_for_flood_without_landslide_signs` (24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-21 | Một phần | Câu trả lời "15%" ghi "lần cuối thấy" (giờ, pin), giao diện sự vụ có `last_seen.low_battery` khi pin ≤ 20%, mức ưu tiên và điểm không đổi: `backend/tests/test_reply_router.py::test_battery_reply_sets_last_seen_not_priority`; giữ qua lần khởi động: `backend/tests/store/test_store_contract.py::test_last_seen_keeps_one_row_per_incident` (đối chiếu 19/12/2026, Claude, Minh chưa rà). Còn cờ "pin yếu" trên bàn trực (T048) và vị trí riêng của "lần cuối thấy" (nguồn ghim vị trí) | T048 |
 | AC-F16-22 | Đạt | `backend/tests/test_citizen_feedback.py::test_battery_asked_at_most_once` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-23 | Đạt | Bộ mẫu `data/reference/mau-tin-nguoi-dan.toml` có phiên bản và người duyệt; mẫu thiếu người duyệt thì POL-002 trả "hỏi người", hộp thư đi không có tin: `backend/tests/test_templates.py::test_unapproved_template_needs_human`; bản ghi `OUTBOX` có `template_version`: `test_approved_template_logs_id_and_version`; khác phiên bản đã duyệt: `backend/tests/policy/test_pol_002_citizen_template.py::test_message_from_another_template_version_needs_human` (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F16-24 | Đạt | `backend/tests/test_ticket_ratelimit.py::test_ticket_bruteforce_locked` (T050, T053 của hieuhcod0904) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F16-25 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_citizen_feedback.py::test_still_in_danger_after_closing_opens_a_new_incident`, `backend/tests/test_citizen_feedback.py::test_pressing_still_in_danger_twice_makes_one_new_message`, `backend/tests/test_citizen_feedback.py::test_new_message_is_read_like_the_original`; trên trình duyệt với máy chủ thật: `web/e2e/citizen-reply-closed.spec.ts` | — |
+| AC-F16-26 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_citizen_feedback.py::test_reply_before_the_incident_exists_is_kept`, `backend/tests/test_citizen_feedback.py::test_last_of_two_opposite_replies_wins`, `backend/tests/test_restart_resume.py::test_a_safe_reply_given_while_waiting_survives_a_restart` | — |
 
 Ghi chú đối chiếu:
 

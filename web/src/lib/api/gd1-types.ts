@@ -157,6 +157,14 @@ export interface HandoverTarget {
   note_vi: string;
 }
 
+/** Một lần đã chuyển, đọc lại từ nhật ký — `dispatch/handover.py:HandoverRecord`. */
+export interface HandoverRecord {
+  target: string;
+  target_name_vi: string;
+  handed_over_by: string;
+  at: string;
+}
+
 /** `GET/POST /api/incidents/{id}/handover` — `dispatch/handover.py:HandoverCard`. */
 export interface HandoverCard {
   incident_id: string;
@@ -169,7 +177,9 @@ export interface HandoverCard {
   /** Mọi nơi nhận đã duyệt, để người chọn nơi khác gợi ý. */
   targets: HandoverTarget[];
   table_version: string;
-  /** Chỉ có sau khi bấm "Đã chuyển". */
+  /** Chỉ có trong câu trả lời của lần bấm "Đã chuyển". */
   handed_over_by: string | null;
   at: string | null;
+  /** Mọi lần đã chuyển của sự vụ, cũ trước mới sau. */
+  handed_over: HandoverRecord[];
 }

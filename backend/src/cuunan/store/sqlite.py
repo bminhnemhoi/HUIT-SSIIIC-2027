@@ -6,8 +6,11 @@ biết mình đang dùng kho nào. Phần thêm vào là bản chép xuống đ�
 1. **Một lần giữ khóa kho là một giao dịch.** Khóa kho (``CommitLock``) chép mọi thay đổi xuống đĩa ngay trước khi nhả ở
    lớp ngoài cùng. Không chỗ ghi nào phải nhớ gọi "lưu", và tiến trình chết giữa một thao tác thì kho trên đĩa ở đúng
    trạng thái trước thao tác đó, không có trạng thái nửa chừng.
-2. **Phát hiện thay đổi bằng nội dung.** Đối tượng chỉ bị thay (``model_copy``) thì so danh tính; đối tượng bị sửa tại chỗ
-   (``Incident``, ``NeedsReviewItem``) thì so JSON. Đo trên S3: 1,6 ms cho 107 sự vụ.
+2. **Phát hiện thay đổi bằng nội dung.** Đối tượng chỉ bị thay (``model_copy``) thì so danh tính. Đối tượng bị gán trường
+   tại chỗ (``Incident``, ``NeedsReviewItem``) thì so danh tính của từng trường và từng phần tử của danh sách (``_shape``);
+   khác mới chép ra JSON để so. Vì vậy đối tượng nằm bên trong (vị trí, bằng chứng, yêu cầu) phải được thay, không sửa tại
+   chỗ. Mỗi lần ghi còn soát kỹ thêm ``RECHECK_PER_COMMIT`` dòng theo vòng, nên một chỗ lỡ sửa tại chỗ vẫn xuống đĩa sau
+   vài lần ghi; bộ kiểm thử soát mọi dòng ở mọi lần ghi và báo hỏng nếu ``_shape`` bỏ sót.
 3. **Không đoán.** Tệp có dòng không đọc được, hoặc tiến trình khác đang giữ tệp, thì báo ``StoreError`` lúc mở.
 
 Phần trạng thái phiên nằm ngoài các bảng chính (nguồn từng trường, phương án đang chờ, công tắc dừng tự động hóa…) được
@@ -26,10 +29,11 @@ import sqlite3
 import threading
 from collections.abc import Callable, Mapping
 from contextlib import suppress
+from operator import is_
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, NamedTuple, cast
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from cuunan.cards.builder import TaskCard
 from cuunan.comms.outbound import OutboundItem
@@ -43,9 +47,12 @@ from cuunan.domain.models import (
     NeedsReviewItem,
     PendingPolicyAction,
     RawMessage,
+    RereadFlag,
     SitRep,
     Team,
+    Transcript,
 )
+from cuunan.nlp.normalize import whole_data, whole_text
 from cuunan.store.memory import MemoryStore
 
 log = logging.getLogger(__name__)
@@ -61,6 +68,9 @@ CREATE TABLE IF NOT EXISTS state (
 ) STRICT;
 PRAGMA user_version = {SCHEMA_VERSION};
 """
+
+
+RECHECK_PER_COMMIT = 2  # số dòng mỗi phần được so bằng JSON ở mỗi lần ghi dù ``_shape`` nói không đổi
 
 
 class StoreError(RuntimeError):
@@ -114,8 +124,46 @@ class CommitLock:
         self._depth = state[1]
 
 
+def _shape(value: Any) -> list[Any] | None:
+    """Tham chiếu của mọi trường, danh sách và dict trải ra một lớp; ``None`` khi loại này phải so bằng JSON.
+
+    Giữ tham chiếu nên hai lần chụp giống nhau từng danh tính nghĩa là không trường nào bị gán lại và không danh sách nào đổi.
+    """
+    if type(value) is list:
+        return list(value)
+    if not isinstance(value, BaseModel):
+        return None
+    out: list[Any] = []
+    for field in value.__dict__.values():
+        kind = type(field)
+        if kind is list:
+            out.append(len(field))
+            out += field
+        elif kind is dict:
+            out.append(len(field))
+            out += field
+            out += field.values()
+        else:
+            out.append(field)
+    return out
+
+
+class _Row(NamedTuple):
+    """Một dòng ở lần ghi cuối."""
+
+    value: Any
+    doc: str
+    shape: list[Any] | None = None
+
+    def untouched(self, shape: list[Any] | None) -> bool:
+        old = self.shape
+        return old is not None and shape is not None and len(old) == len(shape) and all(map(is_, old, shape))
+
+
 class _Part:
     """Một phần được chép xuống đĩa: khóa → JSON của hợp đồng Pydantic."""
+
+    missed = 0  # số lần soát kỹ thấy một thay đổi mà ``_shape`` bỏ sót (cộng ở lớp, kiểm thử đọc)
 
     def __init__(
         self, name: str, kind: Any, live: Callable[[], Mapping[Any, Any]], *, mutable: bool, pair: bool
@@ -125,19 +173,20 @@ class _Part:
         self.mutable = mutable  # đối tượng bị sửa tại chỗ: danh tính không đổi mà nội dung đổi
         self._pair = pair  # khóa là cặp chuỗi
         self._type = TypeAdapter(kind)
-        self._saved: dict[Any, tuple[Any, str]] = {}  # khóa → (đối tượng, JSON) của lần ghi cuối
+        self._saved: dict[Any, _Row] = {}
+        self._turn = 0  # dòng kế tiếp được soát kỹ
         self.leftover = False
 
     @classmethod
     def left_over(cls, name: str, rows: list[tuple[str, str]]) -> _Part:
         """Phần của phiên đã bị xóa mà chưa bên nào đăng ký: lần ghi tới xóa hết dòng của nó."""
         part = cls(name, Any, dict, mutable=False, pair=False)
-        part._saved = {key: (None, doc) for key, doc in rows}
+        part._saved = {key: _Row(None, doc) for key, doc in rows}
         part.leftover = True
         return part
 
     def key_out(self, key: Any) -> str:
-        return json.dumps(list(key), ensure_ascii=False) if self._pair else str(key)
+        return whole_text(json.dumps(list(key), ensure_ascii=False) if self._pair else str(key))
 
     def _key_in(self, raw: str) -> Any:
         return tuple(json.loads(raw)) if self._pair else raw
@@ -153,26 +202,44 @@ class _Part:
                     f"kho bền có một dòng không đọc được ở phần {self.name} ({type(exc).__name__})"
                 ) from None
             out[key] = value
-            self._saved[key] = (value, doc)
+            self._saved[key] = _Row(value, doc, _shape(value) if self.mutable else None)
         return out
 
-    def diff(self) -> tuple[dict[Any, tuple[Any, str]], list[Any]]:
+    def diff(self) -> tuple[dict[Any, _Row], list[Any]]:
         """Các dòng phải ghi và các khóa phải xóa so với lần ghi cuối."""
-        live, saved = self.live(), self._saved
-        upserts: dict[Any, tuple[Any, str]] = {}
-        for key, value in live.items():
+        # Bản sao: vài bảng (dấu vân tay ảnh) được ghi thêm ngoài khóa kho, đổi cỡ giữa vòng lặp là hỏng cả lần ghi
+        live, saved = dict(self.live()), self._saved
+        upserts: dict[Any, _Row] = {}
+        due = range(self._turn, self._turn + RECHECK_PER_COMMIT)
+        for i, (key, value) in enumerate(live.items()):
             old = saved.get(key)
-            if old is not None and old[0] is value and not self.mutable:
+            same = old is not None and old.value is value
+            if same and not self.mutable:
                 continue
-            doc = self._type.dump_json(value).decode()
-            if old is None or old[1] != doc:
-                upserts[key] = (value, doc)
-            elif old[0] is not value:
-                saved[key] = (value, doc)  # đối tượng mới, nội dung như cũ
+            # Chụp trước khi chép ra JSON: ai đó sửa xen giữa thì lần ghi sau thấy khác
+            shape = _shape(value) if self.mutable else None
+            untouched = same and old is not None and old.untouched(shape)
+            if untouched and i not in due:
+                continue
+            row = _Row(value, self._doc(value), shape)
+            if old is None or old.doc != row.doc:
+                upserts[key] = row
+                if untouched:
+                    _Part.missed += 1
+                    log.error("phần %s có đối tượng bên trong bị sửa tại chỗ; vẫn được ghi", self.name)
+            else:
+                saved[key] = row  # nội dung như cũ
+        self._turn = due.stop if due.stop < len(live) else 0
         gone = [k for k in saved if k not in live] if len(saved) + len(upserts) != len(live) else []
         return upserts, gone
 
-    def mark_saved(self, upserts: dict[Any, tuple[Any, str]], gone: list[Any]) -> None:
+    def _doc(self, value: Any) -> str:
+        try:
+            return self._type.dump_json(value).decode()
+        except ValueError:  # nửa emoji: một dòng hỏng không được chặn mọi dòng khác
+            return json.dumps(whole_data(self._type.dump_python(value, mode="json")), ensure_ascii=False)
+
+    def mark_saved(self, upserts: dict[Any, _Row], gone: list[Any]) -> None:
         self._saved.update(upserts)
         for key in gone:
             del self._saved[key]
@@ -234,6 +301,8 @@ class SqliteStore(MemoryStore):
             ("citizen_replies", CitizenReply, False),  # F16 T032: câu trả lời ngắn của người dân
             ("last_seen", LastSeen, True),  # F16 T047: một dòng mỗi sự vụ, tin mới hơn ghi đè
             ("data_requests", DataSubjectRequest, True),  # F28 T073: phản ánh đổi trạng thái khi được xử lý
+            ("transcripts", Transcript, False),  # F20: bản phiên âm không sửa, chỉ thay khi phiên âm lại
+            ("reread_flags", list[RereadFlag], False),  # cờ đổi trạng thái thì thay cả danh sách
         ):
             table: dict[str, Any] = getattr(self, name)
             self.attach(name, kind, lambda t=table: t, table.update, mutable=mutable)
@@ -303,7 +372,7 @@ class SqliteStore(MemoryStore):
             changes = [c for c in changes if c[1] or c[2]]
             if changes:
                 self._write(changes)
-            if self._compact:  # vừa làm mới dữ liệu: không để bản cũ nằm lại trong tệp WAL
+            if self._compact:  # vừa làm mới hay xóa dữ liệu: không để bản cũ nằm lại trong tệp WAL
                 self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
                 self._compact = False
             self.write_ok = True
@@ -314,7 +383,7 @@ class SqliteStore(MemoryStore):
                 )
             self.write_ok = False
 
-    def _write(self, changes: list[tuple[_Part, dict[Any, tuple[Any, str]], list[Any]]]) -> None:
+    def _write(self, changes: list[tuple[_Part, dict[Any, _Row], list[Any]]]) -> None:
         db = self._db
         assert db is not None
         db.execute("BEGIN IMMEDIATE")
@@ -327,7 +396,7 @@ class SqliteStore(MemoryStore):
                 db.executemany(
                     "INSERT INTO state (part, key, doc) VALUES (?, ?, ?)"
                     " ON CONFLICT (part, key) DO UPDATE SET doc = excluded.doc",
-                    [(part.name, part.key_out(k), doc) for k, (_, doc) in upserts.items()],
+                    [(part.name, part.key_out(k), row.doc) for k, row in upserts.items()],
                 )
             db.execute("COMMIT")
         except BaseException:
@@ -336,6 +405,9 @@ class SqliteStore(MemoryStore):
             raise
         for part, upserts, gone in changes:
             part.mark_saved(upserts, gone)
+
+    def compact(self) -> None:
+        self._compact = True
 
     def reset(self, boot_id: str | None = None) -> str:
         with self.lock:

@@ -203,3 +203,98 @@ test.describe("Ghim điểm ngoài địa bàn (F13 GĐ1)", () => {
     expect(afterUi.location.lon).toBe(before.location.lon);
   });
 });
+
+/**
+ * Thao tác trong menu "⋯" và ghi chú của thẻ Gọi lại (F13 T019, T042, T048). Mọi tin là TỔNG HỢP.
+ */
+test.describe("Gọi lại, sửa thông tin, trả về hàng chờ xã", () => {
+  const CHI_HUY_HEADERS = { "X-Actor-Id": "chi-huy-demo", "X-Actor-Role": "chi_huy" };
+  interface Row {
+    state: string;
+    priority: string | null;
+    people_count: number | null;
+    vulnerable: string[];
+    requests: { text: string }[];
+  }
+  interface Entry {
+    action: string;
+    actor_id: string;
+    incident_id: string | null;
+    payload: Record<string, unknown>;
+  }
+
+  test("tin sai, sua thong tin, tra ve hang cho xa", async ({ page, request, context }) => {
+    const external = await blockExternal(page);
+    const text = "Kiểm thử thao tác: nước ngập tới ngực, 2 người kẹt trong nhà ở thôn Phú Diễn xã Hòa Xuân, Đắk Lắk";
+    const { incident_id: id } = await postMessage(request, { text }, { api: API });
+    const read = async () => {
+      const res = await request.get(`${API}/api/incidents/${id}`, { headers: CHI_HUY_HEADERS });
+      expect(res.ok(), `Đọc sự vụ thất bại: ${res.status()}`).toBeTruthy();
+      return (await res.json()) as Row;
+    };
+    const trail = async (action: string) => {
+      const res = await request.get(`${API}/api/ledger?limit=5000`, { headers: CHI_HUY_HEADERS });
+      return ((await res.json()) as Entry[]).filter((e) => e.incident_id === id && e.action === action);
+    };
+    const inMenu = async (on: Page, name: string) => {
+      await on.getByRole("button", { name: "Thao tác khác" }).click();
+      return on.getByRole("menuitem", { name });
+    };
+
+    const actions = await openIncidentAs(page, id, "truc_xa", "truc-xa-demo");
+    await test.step("AC-F13-12: chon Tin sai thi noi ro chuyen gi se xay ra", async () => {
+      await actions.getByRole("tab", { name: "Gọi lại" }).click();
+      const note = actions.getByText("Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.");
+      await expect(note).toHaveCount(0);
+      await actions.getByRole("radio", { name: "Tin sai" }).check({ force: true });
+      await expect(note).toBeVisible();
+      await actions.getByRole("tab", { name: "Gọi lại" }).click(); // đóng thẻ, không ghi gì
+    });
+
+    await test.step("AC-F13-25: sua so nguoi va nhom can uu tien, tin goc khong doi", async () => {
+      expect((await read()).people_count).toBe(2);
+      await (await inMenu(page, "Sửa thông tin")).click();
+      const save = actions.getByRole("button", { name: "Lưu thay đổi" });
+      await expect(actions.getByText("Tin gốc của người dân không bị sửa.")).toBeVisible();
+      await actions.getByLabel("Số người").fill("5");
+      await actions.getByRole("checkbox", { name: "Người già" }).check({ force: true });
+      await expect(save).toBeDisabled(); // chưa có lý do
+      await actions.getByLabel("Lý do sửa (bắt buộc)").fill("gọi lại: 5 người, có ông 80 tuổi");
+      await save.click();
+      await expect.poll(async () => (await read()).people_count, { timeout: 15_000 }).toBe(5);
+      const now = await read();
+      expect(now.vulnerable).toContain("nguoi_gia");
+      expect(now.requests.map((r) => r.text)).toEqual([text]);
+      // Mỗi trường sửa là một bản ghi: giá trị cũ, giá trị mới, lý do, người sửa.
+      const reason = "gọi lại: 5 người, có ông 80 tuổi";
+      expect((await trail("EDIT_FIELDS")).map((e) => [e.actor_id, e.payload])).toEqual([
+        ["truc-xa-demo", { field: "people_count", from: 2, to: 5, reason, role: "truc_xa" }],
+        ["truc-xa-demo", { field: "vulnerable", from: [], to: ["nguoi_gia"], reason, role: "truc_xa" }],
+      ]);
+    });
+
+    await test.step("AC-F13-24: chi nguoi chi huy tra ve hang cho xa", async () => {
+      const up = await request.post(`${API}/api/incidents/${id}/escalate`, {
+        headers: CHI_HUY_HEADERS,
+        data: { reason: "Kiểm thử: hết đội" },
+      });
+      expect(up.ok(), await up.text()).toBeTruthy();
+      // Chờ màn hình của cán bộ trực nhận trạng thái mới rồi mới mở menu: mở sớm thì "không thấy nút" luôn đúng.
+      await expect(page.getByRole("main").getByText("Đề nghị cấp trên", { exact: true }).first()).toBeVisible();
+      await expect(await inMenu(page, "Sửa thông tin")).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Trả về hàng chờ xã" })).toHaveCount(0);
+
+      const chief = await context.newPage();
+      await blockExternal(chief);
+      const his = await openIncidentAs(chief, id, "chi_huy", "chi-huy-demo");
+      await (await inMenu(chief, "Trả về hàng chờ xã")).click();
+      const back = his.getByRole("button", { name: "Trả về hàng chờ" });
+      await expect(back).toBeDisabled();
+      await his.getByLabel("Lý do (bắt buộc)").fill("Đội xã đã về, xã tự xử lý");
+      await back.click();
+      await expect.poll(async () => (await read()).state, { timeout: 15_000 }).toBe("TRIAGED");
+      expect((await trail("STATE:ESCALATED->TRIAGED")).map((e) => e.actor_id)).toEqual(["chi-huy-demo"]);
+    });
+    expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+  });
+});

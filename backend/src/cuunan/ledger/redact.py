@@ -4,8 +4,8 @@ Nhật ký chỉ ghi thêm và không xóa được: số điện thoại hay t�
 theo mọi bản xuất. Hàm che chạy TRƯỚC khi băm nên chuỗi băm vẫn hợp lệ. Hàm không bao giờ ném lỗi: lỗi bất ngờ thì thay
 cả chuỗi bằng ``[ĐÃ CHE]``, vì từ chối ghi một quyết định còn tệ hơn mất nội dung lý do.
 
-* Ký tự vô hình (``strip_invisible``) bị bỏ trước, rồi số di động (mẫu ``PHONE`` của ``cuunan.nlp.normalize``) và
-  số máy bàn (``LANDLINE``) → ``[SĐT]``.
+* Ký tự vô hình (``strip_invisible``) bị bỏ trước, rồi mọi dạng số điện thoại mà cổng tiếp nhận
+  nhận ra (``redact_phones``) → ``[SĐT]``.
 * Tọa độ thô (FR-010 của F02) → ``[TỌA ĐỘ]``: cặp số thập phân vĩ độ, kinh độ có ít nhất ba chữ số sau dấu thập phân
   (dấu chấm hoặc dấu phẩy kiểu Việt), cách nhau bằng dấu phẩy, chấm phẩy hoặc khoảng trắng, kể cả trong đường dẫn bản
   đồ ("?q=12.88912,109.25734", "@12.889,109.257,17z") và kèm "°", chữ bán cầu; và từng thành phần độ-phút-giây
@@ -16,8 +16,9 @@ cả chuỗi bằng ``[ĐÃ CHE]``, vì từ chối ghi một quyết định c�
   có dấu, nên "đi Bệnh viện", "cầu Đà Rằng", "có Lũ", "cũ Tân", "Chủ Tịch" không bị che như tên; từ không dấu ("ba",
   "di", "cau") vẫn tính là danh xưng, vì che thừa trong lý do không dấu an toàn hơn để lọt tên.
 
-Danh sách danh xưng của ``cuunan.policy.pii_patterns`` (nhánh ``feat/goong-geo``) nên thay danh sách dưới khi nhánh
-đó đã gộp, để cả hệ thống dùng một định nghĩa.
+Danh sách danh xưng dưới đây rộng hơn danh sách dùng chung ``HONORIFICS_VI`` của ``cuunan.policy.pii_patterns`` một từ
+("cậu") và nằm riêng vì gói ``policy`` nạp ``ledger``, nạp ngược lại sẽ thành vòng. ``tests/test_pii_patterns.py`` đỏ khi
+danh sách dùng chung có một danh xưng mà nhật ký không che.
 """
 
 from __future__ import annotations
@@ -26,12 +27,11 @@ import logging
 import re
 import unicodedata
 
-from cuunan.nlp.normalize import LANDLINE, PHONE, fold, is_title, strip_invisible
+from cuunan.nlp.normalize import PiiVault, fold, is_title, redact_phones, strip_invisible
 
 log = logging.getLogger(__name__)
 
 FREE_TEXT_KEYS = ("reason", "note", "resolution_note")
-PHONE_MASK = "[SĐT]"
 COORD_MASK = "[TỌA ĐỘ]"
 NAME_MASK = "[TÊN]"
 FAILED_MASK = "[ĐÃ CHE]"
@@ -94,8 +94,7 @@ def _redact(s: str) -> str:
     s = strip_invisible(s)
     s = _COORD_PAIR.sub(COORD_MASK, s)
     s = _COORD_DMS.sub(COORD_MASK, s)
-    s = PHONE.sub(PHONE_MASK, s)
-    s = LANDLINE.sub(PHONE_MASK, s)
+    s, _ = redact_phones(s, PiiVault())  # cùng bộ nhận số với cổng tiếp nhận; kho tạm, không giữ số nào
     return _redact_names(s)
 
 

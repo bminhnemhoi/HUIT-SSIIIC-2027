@@ -5,6 +5,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+from cuunan import RULESET_VERSION
 from cuunan.api import main as api
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, Role
 from cuunan.domain.models import DecisionLogEntry
@@ -491,6 +492,29 @@ def _assert_no_proposal(view: dict) -> None:
     assert view["blind_pending"] is True
 
 
+def test_callback_queue_does_not_tell_the_level_before_the_own_assessment(blind_center, clock, operator):
+    """FR-015: danh sách cần gọi lại cũng là dữ liệu gửi tới bàn trực. Thứ tự cũng không được nói ra mức."""
+    center = blind_center
+    elsewhere = "nhà ở thôn Lạc Đạo xã Sơn Thành huyện Tây Hòa Phú Yên, nước vào nhà, cần nước uống"
+    plain = center.ingest(elsewhere, Channel.ZALO, phone="0900000302").incident_id
+    clock.advance(minutes=5)
+    first = center.ingest(BLIND_P1_A, Channel.ZALO, phone="0900000301").incident_id
+    clock.advance(minutes=5)
+    second = center.ingest(BLIND_P1_B, Channel.ZALO, phone="0900000303").incident_id
+    center.incident(
+        second
+    ).credibility = 0.05  # độ tin cậy cũng là phần của máy: không được đẩy ca này lên trước
+
+    rows = center.callback_queue(operator)
+    assert [r["incident_id"] for r in rows] == [first, second, plain]  # chờ lâu trước, như hàng đợi chính
+    assert [(r["priority"], r["credibility"]) for r in rows[:2]] == [(None, None)] * 2
+    assert rows[2]["priority"] is not None
+
+    center.blind.assess(first, Priority.P2, operator)
+    seen = {r["incident_id"]: r["priority"] for r in center.callback_queue(operator)}
+    assert (seen[first], seen[second]) == ("P1", None)
+
+
 def test_blind_view_hides_system_proposal(blind_center, blind_api):
     center = blind_center
     hot, plain = _blind_pair(center)
@@ -649,9 +673,18 @@ def test_base_accuracy_absent_reports_unmeasured(blind_center, tmp_path):
 
     assert load_base_accuracy(broken) == base
     assert load_base_accuracy(tmp_path / "khong-co.json") == base
-    broken.write_text(json.dumps({"accuracy": 1.7, "measured_on": "2026-12-20", "n": 40}), encoding="utf-8")
+    good = {
+        "accuracy": 0.85,
+        "measured_on": "2026-12-20",
+        "n": 40,
+        "role": "giu_rieng",
+        "ruleset_version": RULESET_VERSION,
+        "provider": "none",
+        "notice_vi": "số dựng cho kiểm thử",
+    }
+    broken.write_text(json.dumps(good | {"accuracy": 1.7}), encoding="utf-8")
     assert load_base_accuracy(broken) == base  # số ngoài [0, 1] không phải số đo
-    broken.write_text(json.dumps({"accuracy": 0.85, "measured_on": "2026-12-20", "n": 40}), encoding="utf-8")
+    broken.write_text(json.dumps(good), encoding="utf-8")
     got = load_base_accuracy(broken)
     assert (got["measured"], got["accuracy"], got["measured_on"], got["n"]) == (True, 0.85, "2026-12-20", 40)
 
@@ -878,6 +911,23 @@ def test_labels_ignore_system_and_incomplete_rows(center):
     assert export_override_labels(list(center.ledger)) == []
 
 
+def test_keeping_the_level_is_not_a_correction_label(center, operator):
+    """Duyệt mà giữ nguyên mức vẫn ghi ``PRIORITY_OVERRIDE`` (người nhận quyết định), nhưng không phải lần sửa: máy và
+    người cùng một mức thì không có gì để học, đếm vào chỉ làm phồng số lần sửa (F35, F37)."""
+    from cuunan.replay.labels import export_override_labels
+
+    kept = center.ingest(NOT_P1, Channel.ZALO, phone="0900000931")
+    level = center.incident(kept.incident_id).triage.category
+    center.set_priority(kept.incident_id, level, "gọi lại: đúng như máy xếp", operator)
+    (entry,) = [e for e in center.ledger if e.action == "PRIORITY_OVERRIDE"]
+    assert entry.payload["from"] == entry.payload["to"] == level.value  # bản ghi vẫn có trong nhật ký
+    assert export_override_labels(center.ledger) == []
+
+    center.set_priority(kept.incident_id, Priority.P1, "gọi lại: nước lên nhanh", operator)
+    (label,) = export_override_labels(center.ledger)
+    assert (label.kind, label.system_value, label.human_value) == ("DOI_MUC", level.value, "P1")
+
+
 # --- F13 GĐ1 US6 (AC-F13-21..23): nút dừng toàn bộ tự động hóa. -----------------------------------------------------
 PHU_HIEP = (
     "cuu voi nuoc len toi noc roi, nha o thon Phu Hiep xa Hoa Thinh, co ba 85 tuoi liet. SDT 0900000321"
@@ -1083,11 +1133,19 @@ def test_blind_handover_card_hides_system_level(blind_center, operator):
     _write_table(center.settings)
     iid = center.ingest(MSG_A, Channel.WEB).incident_id
     recorded = center.record_handover(iid, "115", operator)
-    for card in (center.handover_card(iid, operator), recorded):
+    again = center.record_handover(iid, "115", operator)  # bấm lại cũng không được lộ (F12 T049)
+    for card in (center.handover_card(iid, operator), recorded, again):
         assert "P1" not in card["summary_vi"]
         assert "Độ tin cậy" not in card["summary_vi"]
     center.blind.assess(iid, Priority.P1, operator)
     assert "Mức: P1" in center.handover_card(iid, operator)["summary_vi"]
+
+
+def test_blind_on_site_response_hides_system_level(blind_center, operator):
+    """AC-F13-18: ghi xác nhận tại chỗ trả về chi tiết sự vụ; người chưa đánh giá không được thấy mức của máy ở đó."""
+    center = blind_center
+    iid = center.ingest(MSG_A, Channel.WEB).incident_id
+    assert center.record_on_site(iid, "to_truong", "đã thấy nước", operator)["priority"] is None
 
 
 def test_blind_escalation_response_hides_system_level(blind_center, commander):
@@ -1123,3 +1181,21 @@ def test_reason_phone_not_in_ledger(center, operator):
         assert "0900000123" not in entry.model_dump_json()
     [override] = _actions(center, a.incident_id, "PRIORITY_OVERRIDE")
     assert "người nhà báo an toàn" in override.payload["reason"]  # che số, không xóa cả câu
+
+
+def test_p1_is_not_lowered_when_the_ledger_cannot_record_it(center, commander, monkeypatch):
+    """AC-F01-24 cho lệnh đổi mức: nhật ký ghi lỗi (đĩa đầy) thì sự vụ vẫn P1, không có lần hạ mức nào thiếu bản ghi."""
+    iid = center.ingest(MSG_A, Channel.ZALO).incident_id
+    before = center.incident(iid).triage
+    assert before.category == Priority.P1
+
+    def disk_full(entry):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(center.ledger, "_commit", disk_full)
+        with pytest.raises(OSError, match="No space"):
+            center.set_priority(iid, Priority.P2, "người nhà báo đã an toàn", commander)
+    assert center.incident(iid).triage == before
+    center.set_priority(iid, Priority.P2, "người nhà báo đã an toàn", commander)
+    assert center.incident(iid).triage.category == Priority.P2

@@ -127,6 +127,9 @@ trong phiên này). Câu nào dựa trên lần chạy của phiên đối chi�
 - **Quyết định**: TTO của sự vụ = thời điểm bản ghi đầu tiên có `actor_kind == "human"` thuộc nhóm "nhận trách nhiệm"
   (duyệt sự vụ ở bàn trực, đội nhận nhiệm vụ) trừ thời điểm `MSG:RECEIVED` đầu tiên của sự vụ. Tên hành động cụ thể chốt ở
   T035 khi F13 và F15 ổn định; tạm thời dùng bản ghi duyệt của `review` và bản ghi đội nhận của `team_update`.
+- **Chốt tên hành động (24/12/2026, Claude, Minh chưa rà)**: duyệt ở bàn trực = `PRIORITY_OVERRIDE`, `BLIND_REVEAL` hoặc
+  `STATE:REVIEW->REJECTED`; duyệt phương án = `STATE:…->ASSIGNED`; đội bấm Nhận = `STATE:ASSIGNED->EN_ROUTE`. Gọi lại
+  không tính. Sự vụ có đoạn tạm dừng hay tua ở giữa thì ghi "không tính được". Mã: `backend/src/cuunan/drills/ownership.py`.
 - **Lý do**: đề án mục 1.4 định nghĩa TTO là "tới khi có người nhận trách nhiệm", không phải tới khi hệ thống xếp mức.
 
 ## R12. Chi phí
@@ -161,6 +164,18 @@ trong phiên này). Câu nào dựa trên lần chạy của phiên đối chi�
 - **Quyết định**: dựa vào mã thoát khác 0 của `promptfoo eval` khi có ca hỏng; giá trị cụ thể (tài liệu promptfoo nêu mặc
   định 100, đổi được bằng `PROMPTFOO_FAILED_TEST_EXIT_CODE`) phải được xác nhận ở lần chạy đầu (T005) và ghi vào biên bản.
 - **Lý do**: chưa chạy được trên máy dev; không ghi con số chưa thấy.
+
+## R16. Buổi đo người làm tay: trang ghi phiếu và thứ tự tin (25/12, Claude, Minh chưa duyệt)
+
+- **Quyết định**: người tham gia làm trên một trang HTML mở từ tệp (`eval/human-baseline/phieu-do.html`), không cần mạng; trang tự
+  ghi giờ mở, giờ chốt và số giây, trừ lúc nghỉ. 100 tin rút ngẫu nhiên theo hạt giống nhưng **đưa ra theo giờ đến**, không trộn.
+- **Lý do**: bản cũ bắt người tham gia tự gõ số giây từng tin và không hỏi xã hay cụm trùng, nên không đo được điều AC-F24-19 đòi.
+  Thứ tự: hướng dẫn gán nhãn bảo chấm theo "tin đó và các tin trước của cùng hộ", và máy cũng đọc theo giờ đến. Trộn thứ tự thì tin
+  cập nhật có thể tới trước tin gốc, người sẽ kém đi vì cách đo chứ không vì làm tay.
+- **Phương án đã cân nhắc**: Excel (giữ làm dự phòng: `sample`); trộn riêng cho từng người để bù mệt mỏi cuối buổi (bỏ vì lý do trên;
+  thay vào đó cho nghỉ bất cứ lúc nào và báo số giây theo trung vị, p90).
+- **Kéo theo**: dòng từng tin của trình phát lại có thêm `commune` và `gold_commune` (`replay/evaluate.py::message_rows`). Phải có
+  trước lần đo tập giữ riêng: tập đó chỉ chạy một lần, thiếu cột thì sau không so được vị trí giữa người và máy.
 
 ## Câu hỏi chỉ nhóm trả lời được (giả định mặc định đang dùng)
 

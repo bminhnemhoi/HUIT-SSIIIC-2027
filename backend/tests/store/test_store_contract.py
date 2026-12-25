@@ -17,10 +17,21 @@ from pydantic import BaseModel
 
 from cuunan.comms.replies import CitizenReply, LastSeen
 from cuunan.domain import models
-from cuunan.domain.enums import Channel, TeamMode
-from cuunan.domain.models import CitizenMessage, RawMessage, Team
+from cuunan.domain.enums import Channel, EvidenceType, ResultSource, SourceExclusion, TeamMode
+from cuunan.domain.models import (
+    CitizenMessage,
+    EvidenceItem,
+    Incident,
+    Location,
+    RawMessage,
+    RereadFlag,
+    Team,
+    Transcript,
+    TranscriptSegment,
+)
 from cuunan.service import CommandCenter
 from cuunan.store import MemoryStore
+from cuunan.store import sqlite as sqlite_store
 from cuunan.store.sqlite import SqliteStore, StoreError
 from cuunan.store.vault import SqliteVault
 from tests.durable_tools import durable, kill
@@ -169,6 +180,32 @@ def test_last_seen_keeps_one_row_per_incident(reopen):
     assert again.last_seen == {"sv-1": LastSeen("sv-1", AT.replace(minute=10), 12)}
 
 
+def test_transcript_and_reread_flags_survive(reopen):
+    """F20: bản phiên âm và cờ "đọc lại" còn sau khi mở lại, kể cả khi người trực vừa gỡ cờ; làm mới dữ liệu thì mất."""
+    said = TranscriptSegment(start_s=0, end_s=2, text="sáu người", confidence=0.4, speaker="nguoi_goi")
+    transcript = Transcript(
+        msg_id="m1",
+        duration_s=2,
+        segments=[said],
+        engine="fake",
+        model_version="fake@1",
+        params_version="p1",
+        source=ResultSource.LIVE,
+        synthetic=True,
+    )
+    flag = RereadFlag(field="people_count", reason="low_confidence", heard=["6"], chosen="6")
+    store = reopen()
+    with store.lock:
+        store.transcripts["m1"], store.reread_flags["m1"] = transcript, [flag]
+    with store.lock:
+        store.reread_flags["m1"] = [flag.model_copy(update={"status": "confirmed"})]
+    again = reopen()
+    assert again.transcripts == {"m1": transcript}
+    assert [f.status for f in again.reread_flags["m1"]] == ["confirmed"]
+    again.reset()
+    assert (again.transcripts, again.reread_flags) == ({}, {})
+
+
 def test_every_part_of_a_durable_center_has_a_complete_schema(settings, tmp_path):
     """Mọi phần mà bàn trực đăng ký vào kho SQLite có lược đồ Pydantic dựng xong (kiểu nhập chỉ khi kiểm kiểu thì không
     dựng được, và lần ghi đầu tiên có phần đó sẽ hỏng cả giao dịch)."""
@@ -289,6 +326,75 @@ def test_a_failed_write_is_reported_and_retried(reopen, monkeypatch):
     assert list(reopen().messages) == ["m1"]
 
 
+def incident(n: int) -> Incident:
+    return Incident(
+        incident_id=f"sv-{n}",
+        report_ids=[f"m{n}"],
+        location=Location(raw_text="thôn Phú Hữu"),
+        first_reported_at=AT,
+        last_update_at=AT,
+    )
+
+
+def _serialised(store: SqliteStore, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Tên phần của mỗi dòng được chép ra JSON từ lúc này."""
+    seen: list[str] = []
+    real = sqlite_store._Part._doc
+
+    def counted(part, value):
+        seen.append(part.name)
+        return real(part, value)
+
+    monkeypatch.setattr(sqlite_store._Part, "_doc", counted)
+    return seen
+
+
+def test_a_save_reads_only_the_incidents_that_changed(reopen, monkeypatch):
+    """Mỗi lần nhả khóa mà chép lại mọi sự vụ thì bàn trực chậm dần theo số sự vụ (đo 72 giờ: 85 ms mỗi lần ghi)."""
+    monkeypatch.setattr(sqlite_store, "RECHECK_PER_COMMIT", 0)
+    store = reopen()
+    with store.lock:
+        store.incidents.update({f"sv-{n}": incident(n) for n in range(200)})
+    seen = _serialised(store, monkeypatch)
+    with store.lock:
+        pass
+    assert seen == []
+    changed = store.incidents["sv-7"]
+    with store.lock:
+        changed.people_count = 4
+        changed.evidence = [
+            EvidenceItem(
+                evidence_id="ev-1", type=EvidenceType.VUNG_NGAP, detail="mưa", source="kiểm thử", at=AT
+            )
+        ]
+    with store.lock:
+        changed.evidence.append(changed.evidence[0].model_copy(update={"evidence_id": "ev-2"}))
+    with store.lock:
+        changed.excluded_reports["m9"] = SourceExclusion.TRUNG_CHU
+    assert seen == ["incidents"] * 3
+    again = reopen().incidents["sv-7"]
+    assert again == changed.model_copy(update={"requests": []})
+    assert (len(again.evidence), list(again.excluded_reports)) == (2, ["m9"])
+
+
+def test_a_nested_edit_that_the_cheap_check_cannot_see_still_reaches_the_disk(reopen, monkeypatch, caplog):
+    """Lưới an toàn: mã lỡ sửa thẳng một đối tượng bên trong thì vài lần ghi sau nó vẫn xuống đĩa, và nhật ký máy chủ có
+    dòng báo. Lần ghi đầu chưa chắc có: vì vậy bộ kiểm thử soát mọi dòng (conftest)."""
+    monkeypatch.setattr(sqlite_store, "RECHECK_PER_COMMIT", 2)
+    store = reopen()
+    with store.lock:
+        store.incidents.update({f"sv-{n}": incident(n) for n in range(5)})
+    store.incidents["sv-4"].location.raw_text = "thôn Mỹ Xuân"
+    for _ in range(4):
+        with store.lock:
+            pass
+    assert reopen().incidents["sv-4"].location.raw_text == "thôn Mỹ Xuân"
+    assert sqlite_store._Part.missed == 1
+    assert "sửa tại chỗ" in caplog.text
+    assert "Mỹ Xuân" not in caplog.text  # nội dung sự vụ không vào nhật ký máy chủ
+    monkeypatch.setattr(sqlite_store._Part, "missed", 0)
+
+
 def test_reset_leaves_no_old_text_on_disk(reopen, tmp_path):
     store = reopen()
     with store.lock:
@@ -343,3 +449,22 @@ def test_only_the_storage_layer_imports_a_database_driver():
             ):
                 offenders.append(str(path.relative_to(SRC)))
     assert offenders == []
+
+
+def test_a_number_that_failed_to_reach_the_disk_is_written_at_the_next_try(tmp_path):
+    """Đĩa đầy đúng lúc cất số: bộ nối kênh giao lại tin và cất lại số. Số phải xuống đĩa ở lần đó, nếu không thì sau khi
+    khởi động lại không ai gọi được người báo tin."""
+    vault = SqliteVault(tmp_path / "vault.sqlite3", contact_key=b"k" * 32)
+    db = vault._db
+    assert db is not None
+    db.execute("PRAGMA query_only = ON")  # mọi lệnh ghi báo lỗi, như khi đĩa đầy
+    with pytest.raises(sqlite3.OperationalError):
+        vault.store("0900000123")
+    db.execute("PRAGMA query_only = OFF")
+    ref = vault.store("0900000123")
+    vault.close()
+    again = SqliteVault(tmp_path / "vault.sqlite3", contact_key=b"k" * 32)
+    try:
+        assert again.reveal(ref) == "0900000123"
+    finally:
+        again.close()

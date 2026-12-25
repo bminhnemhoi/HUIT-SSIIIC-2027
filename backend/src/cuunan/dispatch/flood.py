@@ -26,7 +26,7 @@ import logging
 import threading
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from cuunan.dispatch.solver import DEFAULT_MAX_KM, DETOUR, ROUTED_MODES, _travel_s, _within, eligible
@@ -211,8 +211,25 @@ def prefetch_routes(
     )
 
 
+def drop_moved(flood: FloodRouting, teams: Iterable[Team], incidents: Iterable[Incident]) -> FloodRouting:
+    """Bỏ kết quả của mọi cặp có đội hay sự vụ đã đổi chỗ sau lúc hỏi bộ định tuyến (người trực sửa vị trí): tuyến đó dẫn
+    tới chỗ cũ. Cặp bị bỏ được tính như sự vụ tới sau lúc hỏi: ước lượng, có đếm."""
+    now = {t.team_id: (t.lat, t.lon) for t in teams} | {
+        i.incident_id: _point(i) for i in eligible(list(incidents))
+    }
+    moved = {k: at for k, at in now.items() if flood.points.get(k, at) != at}
+    if not moved:
+        return flood
+    return replace(
+        flood,
+        legs={pair: leg for pair, leg in flood.legs.items() if moved.keys().isdisjoint(pair)},
+        unreachable=frozenset(pair for pair in flood.unreachable if moved.keys().isdisjoint(pair)),
+        points=flood.points | moved,
+    )
+
+
 def _mode_of(teams: list[Team], team_id: str):
     return next(t.mode for t in teams if t.team_id == team_id)
 
 
-__all__ = ["BAD_ROUTES", "NOT_APPLIED", "NO_ANSWER", "FloodRouting", "Leg", "prefetch_routes"]
+__all__ = ["BAD_ROUTES", "NOT_APPLIED", "NO_ANSWER", "FloodRouting", "Leg", "drop_moved", "prefetch_routes"]

@@ -274,6 +274,8 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
+**Chạy quickstart ngày 24/12/2026 ở commit `9937839b`** (Claude, Minh chưa rà): bước 1 đạt (318 kiểm thử) [Đã đo: 24/12/2026]; bước 3 đạt, gồm thử tay với kho SQLite: tắt máy chủ khi phương án 20 lệnh đang chờ duyệt, mở lại vẫn chờ duyệt, duyệt xong mỗi sự vụ có đúng một bản ghi `PROPOSED → ASSIGNED`, 33 tin giao đội cho 20 sự vụ (mỗi người báo một tin, không lặp), chuỗi nhật ký hợp lệ; bước 4 đạt ở kiểm thử (76 kiểm thử của bước 3 và 4). Bước 2 cần buổi diễn tập rút mạng, chưa làm. Bước 5 không chạy được vì chưa có tệp `web/e2e/needs-review.spec.ts`.
+
 Đối chiếu bằng cách đọc mã, chạy lại bộ kiểm thử backend (229 bài qua) và phát lại kịch bản S1 trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
@@ -282,15 +284,15 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 | AC-F03-02 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_needs_review.py::test_p1_keeps_place_with_note` | — |
 | AC-F03-03 | Đạt | `backend/tests/test_restart_resume.py::test_resume_after_restart_side_effect_once`; `backend/tests/test_restart_resume.py::test_a_killed_process_is_resumed_by_the_next_one`; `backend/tests/test_restart_resume.py::test_restarts_during_s1_do_not_change_the_outcome`; cần `CUUNAN_STORE_BACKEND=sqlite` và `CUUNAN_CHECKPOINT_BACKEND=sqlite` | — |
 | AC-F03-04 | Chưa | — | T024, T025 đo ở buổi diễn tập rút mạng |
-| AC-F03-05 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` (tin thứ hai được gộp) | T001 |
+| AC-F03-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_supervisor_flow.py::test_unaccented_message_merges_into_existing` (tin không dấu vào sự vụ có sẵn, đúng một bản ghi `MERGE`) | — |
 | AC-F03-06 | Đạt | `backend/tests/test_state_machine.py::test_illegal_transition_rejected`; `backend/src/cuunan/domain/state_machine.py:61` | — |
 | AC-F03-07 | Đạt | `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` | — |
 | AC-F03-08 | Đạt | `backend/tests/test_needs_review.py::test_semantic_rejection_logged` | — |
-| AC-F03-09 | Một phần | `backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts` (API) | T023, T026: màn trên bàn trực (Vai D) |
+| AC-F03-09 | Đạt | `backend/tests/test_needs_review_api.py::test_list_shows_text_reason_attempts` (API); Cập nhật 25/12 (Claude, Minh chưa rà): tin gốc đã che số, lý do và số lần thử trên bàn trực, với mô hình cục bộ giả trả lời hỏng: `web/e2e/needs-review.spec.ts` | — |
 | AC-F03-10 | Đạt | `backend/tests/test_restart_resume.py::test_apply_rerun_is_idempotent`; `backend/tests/test_restart_resume.py::test_running_the_apply_node_twice_changes_nothing` | — |
 | AC-F03-11 | Đạt | `backend/tests/test_dispatch_resume.py::test_concurrent_approvals_one_effective`; `backend/tests/test_dispatch_resume.py::test_second_decision_rejected_no_side_effect` | — |
 | AC-F03-12 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, sự vụ vẫn `PROPOSED`); `backend/tests/test_api.py::test_actions_need_identity_and_role` | — |
-| AC-F03-13 | Một phần | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API) | T023, T026: màn trên bàn trực (Vai D) |
+| AC-F03-13 | Một phần | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API); Cập nhật 25/12 (Claude, Minh chưa rà): lý do của từng tin đã hiện trên bàn trực: `web/e2e/needs-review.spec.ts` | T023, T026: ô lọc theo lý do trên bàn trực (Vai D) |
 | AC-F03-14 | Đạt | `backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor`; `backend/tests/test_needs_review.py::test_rerun_updates_the_incident_and_keeps_what_the_operator_set` | — |
 | AC-F03-15 | Đạt | `backend/tests/test_periodic_checks.py::test_periodic_tick_without_replay`; `backend/tests/test_restart_resume.py::test_periodic_tick_while_plan_waiting` | — |
 

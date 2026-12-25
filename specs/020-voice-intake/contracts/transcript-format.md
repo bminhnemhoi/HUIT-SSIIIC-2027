@@ -41,7 +41,7 @@ Trả trong `requests[].transcript` của `GET /api/incidents/{incident_id}` (xe
 {
   "audio_available": true,
   "duration_s": 27.4,
-  "engine": "faster-whisper",
+  "engine": "faster_whisper",
   "model_version": "phowhisper-medium-ct2-int8@3f2a9c1",
   "source": "live",
   "synthetic": true,

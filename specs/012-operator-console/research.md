@@ -141,7 +141,8 @@ spec mục "Giả định" và không chặn GĐ0.
     chọn nơi nhận bằng tay từ danh mục.
 
   Thẻ hiện vị trí, số người, mức nguy hiểm, bằng chứng, độ tin cậy, kèm nút gọi (liên kết `tel:` mở trên điện thoại của
-  cán bộ). Lệnh "Đã chuyển" ghi một bản ghi `HANDOFF:GHI_NHAN`, có khóa idempotency theo (sự vụ, nơi nhận, mã người).
+  cán bộ). Lệnh "Đã chuyển" là lệnh của F14, ghi một bản ghi `HANDOVER`, có khóa idempotency theo (sự vụ,
+  nơi nhận).
 - **Lý do**: #13 mục 6.5; hệ thống không gửi gì ra ngoài nên không cần điểm dừng chờ duyệt.
 - **Đã loại**: gửi tự động tới tổng đài khẩn cấp. Việc này cần thỏa thuận liên thông (F36, GĐ2+) và là hành động có hậu
   quả.

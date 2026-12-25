@@ -22,6 +22,7 @@ from cuunan.intake.channels.attachments import (
     sniff,
 )
 from cuunan.intake.models import UNREADABLE_TEXT, IntakeReceipt
+from cuunan.nlp.normalize import to_nfc_clean
 from cuunan.service.images import ImageUpload
 from cuunan.store.audio import AUDIO_KEEP
 
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 ADAPTER_CHANNELS = frozenset({Channel.ZALO, Channel.TELEGRAM, Channel.SMS})
+MAX_TEXT = 10_000  # giới hạn của RawMessage.text
 _NOUN: dict[AttachmentKind, str] = {"image": "Ảnh", "voice": "Tin thoại", "file": "Tệp đính kèm"}
 
 
@@ -62,6 +64,8 @@ class ChannelUpdate(BaseModel):
         default=None, repr=False
     )  # số điện thoại (SMS) hoặc mã cuộc trò chuyện
     provider_time: AwareDatetime | None = None  # chỉ tham khảo, không thay giờ máy chủ
+    # Chỗ đọc tiếp của kênh sau cập nhật này, khi mã cập nhật không chỉ đúng một chỗ (cổng SMS giao lại cùng mã tin).
+    cursor: str | None = None
     # Kênh báo có tin nhưng không giao nội dung (Zalo Bot: message.unsupported.received với tài khoản được bảo vệ
     # như trẻ em, người khuyết tật, người không biết chữ). Vẫn cấp mã phiếu và gửi mẫu hướng dẫn.
     unsupported: bool = False
@@ -100,7 +104,7 @@ class ChannelAdapter(Protocol):
         ...
 
     def send(self, item: OutboundItem, recipient: str) -> SendOutcome:
-        """Gửi một tin đã qua POL-002. ``recipient`` chỉ sống trong bộ nhớ."""
+        """Gửi một tin đã qua POL-002. ``recipient`` chỉ sống trong bộ nhớ. Kênh bảo gửi chậm lại: ``RateLimitedError``."""
         ...
 
 
@@ -123,13 +127,12 @@ class ChannelGateway:
             return None
         images, voices, notes = self._sort_files(update)
         is_sms = channel == Channel.SMS
+        sender = _whole(update.sender_contact or "") or None
         result = center.accept(
             _message_text(update, bool(images), bool(voices), notes),
             channel,
-            phone=update.sender_contact if is_sms else None,
-            contact_ref=center.vault.store_account(channel.value, update.sender_contact)
-            if update.sender_contact and not is_sms
-            else None,
+            phone=sender if is_sms else None,
+            contact_ref=center.vault.store_account(channel.value, sender) if sender and not is_sms else None,
             source_ref=f"{channel.value}:{ref}",
             reported_location=update.pinned_location,
             images=images,
@@ -166,11 +169,23 @@ class ChannelGateway:
         return images, voices, notes
 
 
+def _whole(text: str) -> str:
+    """Bỏ nửa ký tự (nửa emoji) mà kho tin không ghi được."""
+    return text.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+
+
+def _readable(text: str) -> str:
+    """Chữ đọc được của tin, rỗng nếu không có. Nửa emoji do cổng SMS cắt tin, tin chỉ có ký tự vô hình hay tin quá dài thì
+    kho tin không nhận: báo lỗi ở đây là con trỏ đứng yên và mọi tin sau trên kênh đó không bao giờ tới bàn trực."""
+    cleaned = to_nfc_clean(_whole(text))[:MAX_TEXT]
+    return cleaned if cleaned.strip() else ""
+
+
 def _message_text(update: ChannelUpdate, images: bool, voices: bool, notes: list[str]) -> str:
     """Văn bản của tin. Tin không có chữ thì ghi nhãn của thứ được gửi, để bàn trực đọc được; tin chỉ có ảnh để trống,
     F21 ghi nhãn của nó."""
-    if update.text.strip():
-        return update.text
+    if said := _readable(update.text):
+        return said
     parts = [
         *(["[Vị trí ghim]"] if update.pinned_location is not None else []),
         *([label("voice")] if voices else []),

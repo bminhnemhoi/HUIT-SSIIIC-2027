@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
 from cuunan.domain.models import ILLUSTRATIVE_ZONE_RULE, Incident, TriageDecision, state_unlocked
 from cuunan.ledger import DecisionLedger
+from cuunan.nlp.normalize import strip_invisible
 
 S = IncidentState
 
@@ -26,7 +27,7 @@ ALLOWED: dict[IncidentState, frozenset[IncidentState]] = {
     S.TRIAGED: frozenset({S.REVIEW, S.PROPOSED, S.ESCALATED, S.STALE}),
     S.REVIEW: frozenset({S.TRIAGED, S.REJECTED}),
     S.PROPOSED: frozenset({S.ASSIGNED, S.TRIAGED}),
-    S.ASSIGNED: frozenset({S.EN_ROUTE}),
+    S.ASSIGNED: frozenset({S.EN_ROUTE, S.TRIAGED}),
     S.EN_ROUTE: frozenset({S.RESOLVED, S.BLOCKED}),
     S.BLOCKED: frozenset({S.TRIAGED}),
     # Đề nghị cấp trên hỗ trợ không phải ngõ cụt: có đội xã rảnh thì vẫn đề xuất, người dân đã an
@@ -76,6 +77,7 @@ ALLOWED_ACTORS: dict[tuple[IncidentState, IncidentState], frozenset[str | Role]]
     (S.ESCALATED, S.PROPOSED): _SYS,
     (S.ESCALATED, S.RESOLVED): _HUM,
     (S.ESCALATED, S.TRIAGED): _CMD,  # dòng 27 (T036): người chỉ huy trả sự vụ về hàng chờ xã
+    (S.ASSIGNED, S.TRIAGED): _CMD,  # dòng 28 (T058): người chỉ huy thu hồi lệnh giao đội, bắt buộc có lý do
 }
 _HUMAN_ROLES = frozenset(Role)
 
@@ -116,13 +118,21 @@ class TransitionError(ValueError):
     """Chuyển trạng thái không hợp lệ hoặc vi phạm bất biến."""
 
 
+def is_recall(src: IncidentState, dst: IncidentState) -> bool:
+    """Chuyển thu hồi lệnh giao đội: đội chưa bấm Nhận, sự vụ về hàng chờ điều động."""
+    return (src, dst) == (S.ASSIGNED, S.TRIAGED)
+
+
 def check_invariants(incident: Incident, to: IncidentState, actor: Actor) -> None:
-    """Ném TransitionError nếu việc chuyển sang ``to`` vi phạm bất biến I1, I2, I6."""
+    """Ném TransitionError nếu việc chuyển sang ``to`` vi phạm bất biến I1, I2, I6 (lý do của chuyển thu hồi: ``transition``)."""
     if to not in ALLOWED[incident.state]:
         raise TransitionError(f"không được chuyển {incident.state} → {to}")
     # I1: chỉ người chỉ huy đưa sự vụ vào ASSIGNED
     if to == S.ASSIGNED and not actor.is_commander:
         raise TransitionError("I1: chỉ người có vai trò chỉ huy mới phê duyệt giao đội")
+    # I1 (dòng 28): ai được giao đội thì người đó thu hồi; máy chỉ báo đội im lặng, không tự rút lệnh
+    if is_recall(incident.state, to) and not actor.is_commander:
+        raise TransitionError("I1: chỉ người có vai trò chỉ huy mới thu hồi lệnh giao đội")
     # I2: CONFIRMED chỉ khi có bằng chứng gọi lại thành công
     if to == S.CONFIRMED and not incident.has_successful_callback:
         raise TransitionError("I2: chỉ gọi lại xác nhận thành công mới được đặt CONFIRMED")
@@ -159,11 +169,14 @@ def transition(
     ``idempotency_key``: khóa chống lặp của nút có thể chạy lại (F02 D12), do bên gọi đặt trên bước cuối của nút.
     """
     check_invariants(incident, to, actor)
+    if is_recall(incident.state, to) and not strip_invisible(reason).strip():
+        raise TransitionError("I1: thu hồi lệnh giao đội phải ghi lý do")
     prev, prev_updated = incident.state, incident.last_update_at
     with state_unlocked():
         incident.state = to
         if at is not None:
-            incident.last_update_at = at
+            # đồng hồ máy chủ có thể bị chỉnh lùi: giờ cập nhật không lùi theo, nhật ký vẫn ghi đúng ``at``
+            incident.last_update_at = max(prev_updated, at)
     try:
         _record(incident, prev, to, actor, ledger, reason, at, idempotency_key)
     except BaseException:

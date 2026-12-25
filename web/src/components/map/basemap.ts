@@ -15,6 +15,12 @@ export const BASEMAP_ATTRIBUTION =
 const LABEL_LANG = "vi";
 
 /**
+ * Lớp của nền không được vẽ (F12 T032): ranh giới, tên biển, tên đảo và tên nước theo dữ liệu nước ngoài. Ranh tỉnh, hình
+ * và nhãn Hoàng Sa, Trường Sa do chính ta vẽ từ dữ liệu OCHA (incident-map.tsx).
+ */
+const FOREIGN_LAYER = /^boundaries|ocean|island|^places_country$/;
+
+/**
  * Kiểu bản đồ dựng hoàn toàn trong mã, mọi tài nguyên lấy từ cùng máy chủ web (không gọi Internet).
  * - Có tệp nền: kiểu Protomaps "dark" chỉnh sang than ấm của Kairos; có thêm phông glyph và sprite thì hiện nhãn tiếng Việt.
  * - Không có tệp nền: chỉ nền giấy; bản đồ vẽ thêm lưới kinh vĩ khi tải xong.
@@ -87,11 +93,13 @@ export function basemapStyle(
     sources: {
       protomaps: { type: "vector", url: `pmtiles://${origin}${TILES_URL}`, attribution: BASEMAP_ATTRIBUTION },
     },
-    layers: basemaps.layers(
-      "protomaps",
-      light ? kairosLightFlavor(basemaps) : kairosFlavor(basemaps),
-      files.labels ? { lang: LABEL_LANG } : undefined,
-    ) as LayerSpecification[],
+    layers: (
+      basemaps.layers(
+        "protomaps",
+        light ? kairosLightFlavor(basemaps) : kairosFlavor(basemaps),
+        files.labels ? { lang: LABEL_LANG } : undefined,
+      ) as LayerSpecification[]
+    ).filter((l) => !FOREIGN_LAYER.test(l.id)),
   };
   if (files.labels) {
     style.glyphs = `${origin}${BASEMAP_ASSETS}/fonts/{fontstack}/{range}.pbf`;

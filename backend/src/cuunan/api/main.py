@@ -19,19 +19,34 @@ from sse_starlette.sse import EventSourceResponse
 from starlette.types import ASGIApp
 
 from cuunan import RULESET_VERSION, __version__
+from cuunan.api.body_limit import BodyLimit
 from cuunan.api.checkins import router as checkins_router
-from cuunan.api.deps import ActorDep, CenterDep, OptionalActorDep, RehearsalDep, RunnerDep, require
+from cuunan.api.deps import (
+    ActorDep,
+    CenterDep,
+    OptionalActorDep,
+    RehearsalDep,
+    RunnerDep,
+    refuse_replay,
+    require,
+    session_ended,
+)
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_cards import router as cards_router
 from cuunan.api.routes_communes import router as communes_router
 from cuunan.api.routes_data_requests import router as data_requests_router
+from cuunan.api.routes_drill_report import router as drill_report_router
 from cuunan.api.routes_fields import router as fields_router
 from cuunan.api.routes_hazards import router as hazards_router
 from cuunan.api.routes_households import router as households_router
 from cuunan.api.routes_human_override import router as human_override_router
+from cuunan.api.routes_interop import handoff_refused
+from cuunan.api.routes_interop import router as interop_router
 from cuunan.api.routes_needs_review import router as needs_review_router
+from cuunan.api.routes_retention import router as retention_router
+from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
 from cuunan.api.schemas import (
     CallbackIn,
@@ -63,6 +78,7 @@ from cuunan.auth import RoleDeniedError
 from cuunan.auth.accounts import AccountBook
 from cuunan.auth.permissions import is_allowed
 from cuunan.auth.sessions import MSG_NEED_REAUTH, AuthService
+from cuunan.cards.channel_adapter import build_team_bot
 from cuunan.comms.data_requests import DataRequestReceipt
 from cuunan.comms.outbound import OutboundStatus
 from cuunan.comms.outbound import statuses as outbound_statuses
@@ -74,6 +90,7 @@ from cuunan.domain.enums import LocationResolution
 from cuunan.domain.models import PendingPolicyAction, ReportApproval, SitRep
 from cuunan.domain.state_machine import Actor
 from cuunan.extraction.image_models import FlagStatus, ImageFlagKind, WaterLevel
+from cuunan.extraction.second_reader import second_reader
 from cuunan.fusion.evidence import CREDIBILITY_WEIGHTS
 from cuunan.fusion.image_checks import IMAGE_RULES
 from cuunan.geo.closures import ClosureRejectedError
@@ -81,10 +98,12 @@ from cuunan.geo.online import GoongError
 from cuunan.geo.service import OPERATOR_ONLY_VI, GeoUnavailableError
 from cuunan.intake.channels.runtime import build_channels
 from cuunan.intake.worker import IntakeWorker
+from cuunan.interop.service import HandoffRefusedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.policy.rules import pol_013_mode_change
+from cuunan.replay.frozen import is_held_out, playable_scenarios
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
@@ -100,7 +119,7 @@ from cuunan.service.center import (
     desk_only,
 )
 from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
-from cuunan.service.views import plan_view
+from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
 log = logging.getLogger(__name__)
@@ -188,8 +207,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     intake = IntakeWorker(center)
     intake_task = asyncio.create_task(intake.run(), name="cuunan-intake")
     channels = build_channels(center)  # F05 T030: bot Zalo, Telegram; None khi chưa đặt khóa bot nào
-    if channels is not None:
-        channels.start()
+    team_bot = build_team_bot(center)  # F15 T025: gửi thẻ cho đội; None khi chưa bật kênh thật
+    runtimes = [r for r in (channels, team_bot) if r is not None]
+    for runtime in runtimes:
+        runtime.start()
     try:
         yield
     finally:
@@ -199,8 +220,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 with suppress(asyncio.CancelledError):
                     await task
         intake.stop()
-        if channels is not None:
-            await asyncio.to_thread(channels.stop)
+        for runtime in runtimes:
+            await asyncio.to_thread(runtime.stop)
         center.stop_background()
         try:
             await resuming
@@ -230,6 +251,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/meta"),
         ("GET", "/api/reference/flood-zones"),
         ("POST", "/api/messages"),
+        ("POST", "/api/messages/audio"),  # F20: tin thoại, như tin chữ
         ("GET", "/api/tickets/{code}"),
         ("POST", "/api/auth/login"),
         ("GET", "/docs"),
@@ -259,14 +281,19 @@ class _ConfiguredCORS(CORSMiddleware):
         )
 
 
+app.add_middleware(BodyLimit)  # thêm trước CORS nên nằm trong: trả lời 413 vẫn có tiêu đề CORS cho form web
 app.add_middleware(_ConfiguredCORS)
 app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
 app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(voice_router)  # F20: nghe lại và xóa tin thoại
+app.include_router(retention_router)  # F28: xóa dữ liệu theo hạn lưu
 app.include_router(communes_router)  # F12 T041
+app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
 app.include_router(checkins_router)  # F32
+app.include_router(interop_router)  # F36: bàn 113 mô phỏng
+app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc
 app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
 
 
@@ -317,6 +344,9 @@ async def _goong(_: Request, exc: GoongError) -> Response:
     # GoongError không chứa URL/khóa; vẫn chỉ trả mã + câu tiếng Việt
     body = {"detail": exc.message_vi, "code": exc.code}
     return Response(json.dumps(body, ensure_ascii=False), status_code=503, media_type="application/json")
+
+
+app.add_exception_handler(HandoffRefusedError, handoff_refused)  # F36: việc không thuộc 113
 
 
 @app.exception_handler(PermissionError)
@@ -447,6 +477,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         },
         # F25 T022 (contracts/health-tracing.md): không có địa chỉ đích hay khóa của dịch vụ truy vết.
         "tracing": center.tracing.health(),
+        "asr": center.asr.status(),  # F20: chưa bật thì có câu cho bàn trực; không có đường dẫn trên máy chủ
     }
 
 
@@ -519,6 +550,7 @@ def meta(center: CenterDep) -> dict[str, Any]:
             "abstain_below_extraction_confidence": s.abstain_below_extraction_confidence,
         },
         "triage_model_version": TRIAGE_MODEL_VERSION,
+        "second_reader": second_reader().version if s.second_reader else None,
         "conformal_version": center.conformal_version,  # F11 T028; null khi chưa có tệp ngưỡng
         "templates": APPROVED_TEMPLATES,
         # F21: bảng luật đối chiếu ảnh công khai (research.md R-07), mức nước và loại cờ ảnh
@@ -553,26 +585,7 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-# F21: thân yêu cầu lớn hơn mức này thì trả 413 và không tạo tin (chống lạm dụng) [Mục tiêu]. Form web chặn ảnh quá cỡ
-# trước, và nếu vẫn nhận 413 thì gửi lại phần chữ không kèm ảnh.
-MAX_MESSAGE_BODY = 40 * 1024 * 1024
-
-
-def _body_not_too_large(request: Request) -> None:
-    try:
-        size = int(request.headers.get("content-length", "0"))
-    except ValueError:
-        size = 0
-    if size > MAX_MESSAGE_BODY:
-        raise HTTPException(413, "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh")
-
-
-@app.post(
-    "/api/messages",
-    response_model=TicketReceiptOut,
-    status_code=201,
-    dependencies=[Depends(_body_not_too_large)],
-)
+@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -896,13 +909,15 @@ def policy_decide(
     actor: Annotated[Actor, Depends(require("policy.decide", enforce="service"))],
 ) -> dict[str, Any]:
     """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
-    return _pending_view(center.decide_pending(action_id, body.approve, body.note, actor))
+    item = center.decide_pending(action_id, body.approve, body.note, actor)
+    center.interop.pump()  # F36: thẻ vừa duyệt đi ngay, không đợi tick (30 giây)
+    return _pending_view(item)
 
 
-@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("review.read", read=True))])
+@app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])
 def policy_pending_result(action_id: str, center: CenterDep, actor: ActorDep) -> Response:
     """Tài liệu do một mục đã duyệt phát hành (ví dụ bản tin CAP), để người yêu cầu tải đúng bản người chỉ huy đã duyệt."""
-    media_type, content = center.pending_result(action_id)
+    media_type, content = center.pending_result(action_id, actor)
     return Response(content, media_type=media_type)
 
 
@@ -1100,7 +1115,7 @@ def propose(center: CenterDep, actor: Annotated[Actor, Depends(require("plan.pro
 def plans(center: CenterDep, viewer: OptionalActorDep) -> list[dict[str, Any]]:
     with center.store.lock:  # đề xuất mới thêm vào dict giữa lúc duyệt → RuntimeError (500)
         # F26 T022, T010: chỉ phương án mà mọi sự vụ thuộc phạm vi người xem
-        return [plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
+        return [center.plan_view(p) for p in center.store.plans.values() if center.sees_plan(viewer, p)]
 
 
 @app.post("/api/dispatch/{plan_id}/decision")
@@ -1142,7 +1157,7 @@ def ledger(
     center: CenterDep,
     viewer: OptionalActorDep,
     incident_id: str | None = None,
-    limit: int = Query(200, le=5000),
+    limit: int = Query(200, ge=1, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
@@ -1199,14 +1214,19 @@ def ledger_anchor_check(
 
 
 @app.get("/api/outbox", dependencies=[Depends(require("outbox.read", read=True))])
-def outbox(center: CenterDep, limit: int = Query(100, le=1000)) -> list[dict[str, Any]]:
-    with center.store.lock:
-        return [m.model_dump(mode="json") for m in center.store.outbox[-limit:]]
+def outbox(
+    center: CenterDep, viewer: OptionalActorDep, limit: int = Query(100, ge=1, le=1000)
+) -> list[dict[str, Any]]:
+    with center.store.lock:  # F26 FR-012: tin gửi cho người báo của sự vụ xã khác thì không hiện
+        tickets = center.store.tickets
+        mine = [m for m in center.store.outbox if center.sees(viewer, tickets.get(m.ticket_code))]
+        return [m.model_dump(mode="json") for m in mine[-limit:]]
 
 
 @app.get("/api/outbox/delivery", dependencies=[Depends(require("outbox.read", read=True))])
 def outbox_delivery(
     center: CenterDep,
+    viewer: OptionalActorDep,
     status: Annotated[
         OutboundStatus | None, Query(description="lọc theo trạng thái gửi, ví dụ chua_gui_duoc")
     ] = None,
@@ -1215,7 +1235,7 @@ def outbox_delivery(
     """F16 T038 (AC-F16-19): trạng thái gửi từng tin có kênh đẩy, để bàn trực thấy tin "chưa gửi được". Không có khóa
     liên lạc, số hay nội dung tin; nội dung xem ở ``/api/outbox``."""
     with center.store.lock:
-        rows = center.outbound.items()
+        rows = [r for r in center.outbound.items() if center.sees(viewer, r.incident_id)]
         counts = outbound_statuses(rows)
         picked = [r for r in rows if status is None or r.status == status][-limit:]
         return {
@@ -1239,20 +1259,24 @@ def outbox_delivery(
 
 
 @app.get("/api/reports/sitrep", dependencies=[Depends(require("report.view", read=True))])
-def sitrep(center: CenterDep) -> dict[str, Any]:
+def sitrep(center: CenterDep, viewer: OptionalActorDep) -> dict[str, Any]:
     """Bản xem nội bộ trên bàn trực (contracts mục 0), không phải bản xuất; bản gửi đi lập và duyệt ở /drafts."""
     with center.store.lock:  # mọi con số đếm trên cùng một trạng thái kho
+        incidents, area = center.report_basis(center.report_communes(viewer))  # F26 FR-012: xã của tài khoản
         nums = sitrep_numbers(
-            list(center.store.incidents.values()), list(center.store.teams.values()), center.now()
+            incidents,
+            list(center.store.teams.values()),
+            center.now().astimezone(VN_TZ),  # người trực đọc "Thời điểm"; đồng hồ máy chủ chạy UTC
         )
     anchor = ledger_anchor(center.ledger)  # AC-F02-15: neo đầu chuỗi in kèm báo cáo
     text = sitrep_text(
         nums,
-        area=", ".join(center.settings.operating_provinces),
+        area=area,
         anchor=anchor,
         mode=center.mode.value,  # F19: nhãn chế độ vận hành
         scenario=center.data_scenario,  # F04, R9: dữ liệu từ kịch bản phát lại, tới lần làm mới
         template=center.sitrep_template,  # F17 T024: cùng mẫu với bản nháp
+        drill=center.reports_are_drills,
     )
     return {"numbers": nums, "anchor": anchor, "text_vi": text}
 
@@ -1319,14 +1343,28 @@ def export_report(
 # ------------------------------------------------------------------ trình phát lại
 @app.get("/api/replay", dependencies=[Depends(require("replay.read", read=True))])
 def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
-    return {**runner.status.__dict__, "available": list_scenarios(center.settings.data_dir)}
+    return {**runner.status.__dict__, "available": playable_scenarios(center.settings.data_dir)}
 
 
 @app.post("/api/replay/start")
 def replay_start(body: ReplayIn, runner: RunnerDep, center: CenterDep, actor: RehearsalDep) -> dict[str, Any]:
     """Người xưng vai trò phải là chỉ huy hoặc quản trị (403 với vai trò khác); thiếu header thì nhật ký ghi
     ``khong-ro-danh-tinh``. Ghi ``REPLAY:BAT_DAU`` vào nhật ký."""
-    scenario = load_scenario(center.settings.data_dir, body.scenario or center.settings.scenario)
+    name = body.scenario or center.settings.scenario
+    if name not in list_scenarios(center.settings.data_dir):  # chỉ tên trong danh mục, không phải đường dẫn
+        raise HTTPException(404, "Không có kịch bản này; danh sách kịch bản có ở GET /api/replay")
+    if is_held_out(center.settings.data_dir, name):  # xét trước khi đọc tin
+        raise refuse_replay(
+            center,
+            actor,
+            "start",
+            "tap_giu_rieng",
+            "Kịch bản này thuộc tập giữ riêng, để dành cho một lần đo. Hãy chọn kịch bản khác",
+        )
+    try:
+        scenario = load_scenario(center.settings.data_dir, name)
+    except (ValueError, LookupError, TypeError, AttributeError):
+        raise HTTPException(422, f"Kịch bản {name} bị hỏng, không đọc được") from None
     try:
         runner.start(scenario, body.speed, body.limit, requested_by=actor)
     except ReplayConflictError as exc:  # đang phát lại, hoặc lần trước chưa dừng hẳn
@@ -1415,6 +1453,9 @@ async def events(
 
     Kết nối KHÔNG có ``since`` (F12 T015) bắt đầu từ số cuối, không phát lại lịch sử: giao diện đã tải trạng thái bằng
     các điểm đọc. ``since=0`` tường minh vẫn nhận cả bộ đệm.
+
+    Ở chế độ đăng nhập, luồng cần cookie phiên như mọi điểm đọc và tự đóng khi phiên hết dùng được (đăng xuất, hết hạn):
+    lần nối lại của trình duyệt sẽ nhận 401 (F12 T059).
     """
     store = center.store
     if since is None:
@@ -1434,7 +1475,7 @@ async def events(
                 if center.sees_event(viewer, ev.kind, ev.data):
                     yield _sse(ev.kind, ev.data, ev.seq)
             await asyncio.sleep(SSE_POLL_S)
-            if await request.is_disconnected():
+            if await request.is_disconnected() or session_ended(request):
                 return
             batch = store.stream(seq, batch.boot_id)
 

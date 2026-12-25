@@ -19,10 +19,7 @@ khỏi bị phá khi sửa bộ chuẩn hóa.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-- [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -146,8 +143,8 @@ T016 lên GĐ0 (đổi nhãn) chỉ khi T026 của specs/002-decision-ledger/tas
 
 ### Cài đặt
 
-- [ ] T022 [US5] [GĐ1] [Vai E] [~3h] Viết 50 cặp tổng hợp theo phân bố ở research.md R-03 và định dạng ở contracts/pair-set-format.md; Vai C không xem trước khi đóng băng — eval/normalise/cap-chuan-hoa.yaml — DoD: đủ 50 cặp, mỗi cặp có thẻ; hook quét dữ liệu cá nhân không báo; một người thứ hai rà nhãn
-- [ ] T023 [US5] [GĐ1] [Vai E] [~0.5h] Đóng băng tập: ghi băm SHA-256, ngày, vai người viết, số cặp — eval/normalise/README.md — DoD: băm trong README khớp tệp; T021 đọc đúng khối này
+- [ ] T022 [US5] [GĐ1] [Vai E] [~3h] Viết 50 cặp tổng hợp theo phân bố ở research.md R-03 và định dạng ở contracts/pair-set-format.md; Vai C không xem trước khi đóng băng — eval/normalise/cap-chuan-hoa.yaml — DoD: đủ 50 cặp, mỗi cặp có thẻ; hook quét dữ liệu cá nhân không báo; một người thứ hai rà nhãn — Ghi chú 24/12 (Claude, Minh chưa rà): đã đủ 50 cặp đúng định dạng (backend/tests/test_normalize_pairs.py::test_pair_set_follows_the_contract), còn thiếu người thứ hai rà nên để mở
+- [x] T023 [US5] [GĐ1] [Vai E] [~0.5h] Đóng băng tập: ghi băm SHA-256, ngày, vai người viết, số cặp — eval/normalise/README.md — DoD: băm trong README khớp tệp; T021 đọc đúng khối này — Cập nhật 24/12 (Claude, Minh chưa rà): đã ghi băm theo nội dung LF; lệnh đo nhận khối này trên một tệp thử và dừng khi băm sai, chưa chạy trên tập thật — bằng chứng: backend/tests/test_normalize_pairs.py::test_pair_set_matches_the_frozen_hash_in_the_readme
 - [x] T024 [US5] [GĐ1] [Vai C] [~2h] Bộ chấm độ chính xác cấp từ trên dạng so khớp (căn chỉnh chuỗi từ bằng thư viện chuẩn), độ đúng cụm từ khóa, lệnh dòng lệnh in báo cáo JSON — backend/src/cuunan/nlp/evaluate.py — DoD: T021 xanh; lệnh ở quickstart.md bước 4 chạy được — bằng chứng: backend/tests/test_normalize_eval.py::test_frozen_set_hash_checked, backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version, backend/tests/test_normalize_eval.py::test_word_accuracy_alignment; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T025 [US5] [GĐ1] [Vai C] [~1h] Chạy đo trên tập đã đóng băng, chép con số, phiên bản, băm và ca sai vào báo cáo với nhãn "đo trên tập tổng hợp"; dưới 90% thì ghi đúng số, không sửa tập — eval/normalise/README.md — DoD: AC-F06-02 có số đo thật kèm [Đã đo: eval/normalise]; spec mục Hiện trạng cập nhật
 
@@ -176,7 +173,7 @@ hóa; nhật ký có phiên bản bộ chuẩn hóa.
 - [x] T032 [US6] [GĐ1] [Vai C] [~3h] Từ điển đóng cụm từ khóa có dấu (nguy hiểm, nhóm dễ tổn thương, số lượng, xu hướng nước, cấp hành chính) với luật ngữ cảnh cho chữ nhập nhằng — backend/src/cuunan/nlp/keyphrases.py — DoD: T027 xanh; không cụm nào được khôi phục khi fold của cụm có dấu khác dạng so khớp của đoạn gốc — bằng chứng: backend/tests/test_normalize.py::test_keyword_restoration_with_ambiguity_guard; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T033 [US6] [GĐ1] [Vai C] [~2h] Tách đoạn địa chỉ (số nhà, thôn, buôn, ấp, tổ, xã, phường, huyện, tỉnh) và truyền làm hint cho bước vị trí khi không có địa chỉ do mô hình tách (phối hợp F08) — backend/src/cuunan/nlp/address.py — DoD: T028 xanh; backend/tests/test_geo.py và test_eval_cases.py vẫn xanh — bằng chứng: backend/tests/test_normalize.py::test_address_segment_keeps_old_admin_names; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T034 [US6] [GĐ1] [Vai C] [~1h] Hàm fingerprint theo research.md R-07, xuất qua cuunan.nlp để F10 dùng — backend/src/cuunan/nlp/normalize.py — DoD: T029 xanh; F10 nhận được hàm (ghi ở specs/010 khi có) — bằng chứng: backend/tests/test_normalize.py::test_fingerprint_same_text_variants; xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T035 [US6] [GĐ1] [Vai B] [~1.5h] Trả text và normalised trong requests[] của chi tiết sự vụ theo contracts/incident-detail-text.md; thêm normaliser_version vào payload EXTRACT trong service/center.py (phối hợp F12 vẽ giao diện) — backend/src/cuunan/service/views.py — DoD: T030 xanh; test_post_message_and_ticket và test_ledger_has_one_entry_per_transition vẫn xanh; pnpm gen:api chạy lại bởi Vai D Cập nhật 16/12 (Minh): phần không chờ T031 làm ở PR #123 (913b339): text đã che số trong requests[] của chi tiết, normaliser_version trong EXTRACT. Trường normalised chờ T031 (Vai C).
+- [x] T035 [US6] [GĐ1] [Vai B] [~1.5h] Trả text và normalised trong requests[] của chi tiết sự vụ theo contracts/incident-detail-text.md; thêm normaliser_version vào payload EXTRACT trong service/center.py (phối hợp F12 vẽ giao diện) — backend/src/cuunan/service/views.py — DoD: T030 xanh; test_post_message_and_ticket và test_ledger_has_one_entry_per_transition vẫn xanh; pnpm gen:api chạy lại bởi Vai D Cập nhật 16/12 (Minh): phần không chờ T031 làm ở PR #123 (913b339): text đã che số trong requests[] của chi tiết, normaliser_version trong EXTRACT. Trường normalised chờ T031 (Vai C). — Cập nhật 24/12 (Claude, Minh chưa rà): trường `normalised` đã có sau T031; bỏ trường này thì kiểm thử đỏ; kiểu TypeScript đã sinh lại — bằng chứng: `backend/tests/test_api.py::test_incident_detail_shows_original_and_normalised`
 
 **Điểm dừng**: cán bộ thấy văn bản gốc cạnh cụm đã hiểu; F08, F10 nhận đầu ra.
 
@@ -186,7 +183,7 @@ hóa; nhật ký có phiên bản bộ chuẩn hóa.
 
 - [x] T036 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI: dòng F06 (spec nháp soạn cùng AI, sửa bước số và đơn vị, số ghép bằng chữ ở GĐ0), ghi rõ không thêm phụ thuộc — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F06 với ngày, phạm vi, người rà (theo vai) — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F06 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [x] T037 [GĐ0] [Vai E] [~0.5h] Chạy quickstart OFFLINE sau T008, T009: kiểm thử F06, phát lại S1, so với số của T001 — specs/006-vi-text-normalise/quickstart.md — DoD: dòng "Sau sửa GĐ0" của bảng R-08 trong research.md có đủ bốn số và không số nào giảm; quickstart.md bước 3 cho mức P1 — Cập nhật 23/12 (Claude, Minh chưa rà): bốn số không giảm, tin ở bước 3 ra P1; chạy trên máy phát triển — bằng chứng: quickstart.md mục Lần chạy kiểm chứng; research.md R-08
-- [ ] T038 [GĐ1] [Vai C] [~0.5h] Cập nhật khai báo dùng AI cho phần GĐ1 (bộ chấm, từ điển cụm từ khóa, che tên, tập 50 cặp tổng hợp) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F06 GĐ1; không phụ thuộc mới
+- [x] T038 [GĐ1] [Vai C] [~0.5h] Cập nhật khai báo dùng AI cho phần GĐ1 (bộ chấm, từ điển cụm từ khóa, che tên, tập 50 cặp tổng hợp) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F06 GĐ1; không phụ thuộc mới — Cập nhật 24/12 (Claude, Minh chưa rà): có các dòng F06 GĐ1 và 50 cặp tổng hợp, không phụ thuộc mới — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md mục 2
 
 ---
 
@@ -257,7 +254,7 @@ Tuần 4 (03–07/01): khai báo và rà.
 | AC-F06-11 | `backend/tests/test_normalize.py::test_landline_letter_o_and_dotted_prefix_are_masked` | T013, T016 |
 | AC-F06-12 | `backend/tests/test_normalize.py::test_numbers_that_are_not_phones_are_kept`; `backend/tests/test_normalize.py::test_coordinates_plus_codes_and_quantities_are_not_phones` | T014, T016 |
 | AC-F06-13 | `backend/tests/test_normalize.py::test_names_masked_only_in_external_payload`; `backend/tests/test_extraction_service.py::test_cloud_payload_has_no_names` | T017, T018, T019, T020 |
-| AC-F06-14 | `backend/tests/test_normalize_eval.py::test_frozen_set_hash_checked`; `backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version` | T021, T023, T024 |
+| AC-F06-14 | `backend/tests/test_normalize_eval.py::test_frozen_set_hash_checked`; `backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version`; `backend/tests/test_normalize_pairs.py::test_pair_set_matches_the_frozen_hash_in_the_readme` | T021, T023, T024, T025 |
 | AC-F06-15 | `backend/tests/test_normalize.py::test_keyword_restoration_with_ambiguity_guard` | T027, T032 |
 | AC-F06-16 | `backend/tests/test_normalize.py::test_address_segment_keeps_old_admin_names` | T028, T033 |
 | AC-F06-17 | `backend/tests/test_normalize.py::test_normalized_text_contract_validators`; `backend/tests/test_api.py::test_incident_detail_shows_original_and_normalised`; `backend/tests/test_center_flow.py::test_extract_ledger_records_normaliser_version` | T026, T030, T031, T035 |

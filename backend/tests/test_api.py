@@ -882,7 +882,7 @@ def test_meta_exposes_triage_thresholds(settings, monkeypatch):
         "theta2": 35.0,
         "abstain_below_extraction_confidence": running.abstain_below_extraction_confidence,
     }
-    assert meta["triage_model_version"] == "mcda-v5"
+    assert meta["triage_model_version"] == "mcda-v8"
     assert meta["conformal_version"] is None  # F11 T028: chưa có tệp ngưỡng hiệu chuẩn
 
 
@@ -1026,3 +1026,11 @@ def test_false_history_flag_in_ledger_is_for_the_desk_only(client):
     assert seen(TRUC) == ["SOURCE_FLAG"]
     assert seen(CHI_HUY) == ["SOURCE_FLAG"]
     assert seen({"X-Actor-Id": "qt-1", "X-Actor-Role": "quan_tri"}) == []
+
+
+@pytest.mark.parametrize("limit", [0, -1, -500])
+@pytest.mark.parametrize("path", ["/api/ledger", "/api/outbox", "/api/outbox/delivery"])
+def test_a_list_limit_below_one_is_refused(client, path, limit):
+    """``danh_sach[-limit:]`` với số âm bỏ các dòng ĐẦU và trả phần còn lại, với 0 thì trả cả danh sách: đều sai ý người gọi."""
+    assert client.get(path, params={"limit": limit}, headers=CHI_HUY).status_code == 422
+    assert client.get(path, params={"limit": 1}, headers=CHI_HUY).status_code == 200

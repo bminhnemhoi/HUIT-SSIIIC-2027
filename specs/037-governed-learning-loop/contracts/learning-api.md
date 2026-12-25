@@ -43,6 +43,16 @@ chủ bằng `learning.release.revoke`; nút tự áp dụng nếu bản trướ
 | `GET /api/learning/batches/{id}/sample` | `learning.batch.review` | Các mục mẫu: văn bản đã che, giá trị máy, giá trị người, loại, trường; chỉ người đã nhận lô |
 | `POST /api/learning/batches/{id}/sample/{label_id}` | `learning.batch.review` | Thân `{verdict: "dung"\|"sai"\|"khong_ro", note}`; chấm mục cuối thì tính `wrong_rate` và đổi trạng thái lô |
 
+**Đang chạy từ 24/12/2026** (bản rút gọn, chưa có kho nhãn; mã ở `backend/src/cuunan/service/label_export.py`):
+
+| Điểm | Quyền | Kết quả |
+|---|---|---|
+| `GET /api/learning/labels/export` | `ledger.export` (chỉ huy, quản trị) | Tệp JSONL chỉ dùng nội bộ. Dòng đầu `kind = "summary"`, mỗi dòng sau là một nhãn theo thứ tự nhật ký. Mọi dòng, kể cả dòng đầu, có `status = NHAN_VAN_HANH_CHUA_RA`. Ghi đúng một `EXPORT` (`report = nhan_van_hanh`) |
+| `GET /api/learning/labels/stats` | `ledger.export` | Số lần sửa theo loại, trường, phiên bản quy tắc và nguồn; mỗi nhóm kèm số thứ tự bản ghi làm bằng chứng và một câu gợi ý nên xem lại gì. Không ghi nhật ký, không đổi quy tắc hay mức nào |
+
+Cả hai trả 409 khi chuỗi nhật ký đứt (không có tệp, không ghi `EXPORT`) hoặc khi người gọi còn ca chưa chốt ở chế độ đánh giá độc lập.
+Tài khoản theo xã chỉ nhận nhãn của sự vụ mình được xem. Chưa có tham số lọc, phân trang và độ trễ bộ chiếu.
+
 ## 3. Bản phát hành
 
 | Điểm | Thao tác | Kết quả |

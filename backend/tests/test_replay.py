@@ -1,14 +1,21 @@
+import hashlib
+import io
 import json
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from cuunan.config import LlmProvider, Settings, get_settings
-from cuunan.domain.enums import Priority
+from cuunan.domain.enums import IncidentState, Priority
+from cuunan.domain.models import state_unlocked
 from cuunan.domain.state_machine import SYSTEM
+from cuunan.extraction.image_models import VisionFields
 from cuunan.policy import PolicyViolationError
-from cuunan.replay import ReplayRunner, evaluate, list_scenarios, load_scenario
+from cuunan.replay import Arrival, ReplayRunner, evaluate, list_scenarios, load_scenario
+from cuunan.replay.frozen import register_path
+from cuunan.replay.image_report import image_block
 from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
 from tests.test_p1_floor import p1_drops_without_human
@@ -77,6 +84,7 @@ def _write_scenario(data_dir):
     (folder / "scenario.json").write_text(
         json.dumps({"base_time": "2025-11-19T18:00:00+07:00"}), encoding="utf-8"
     )
+    return folder
 
 
 def test_replay_and_evaluate_small_scenario(settings):
@@ -155,11 +163,35 @@ def test_s1_flags_are_recorded():
     assert len(pairs) == len(rows)  # một bản ghi mỗi cặp
 
 
+def _flagged_pairs(center: CommandCenter, labels: dict) -> tuple[set[str], list[bool]]:
+    """(sự vụ mang cờ, mỗi cặp cờ có đúng là cùng sự vụ theo nhãn không)."""
+    src = {m.msg_id: m.source_ref for m in center.store.messages.values() if m.source_ref in labels}
+    gold: dict[str, set[str]] = {}
+    for mid, iid in center.store.msg_to_incident.items():
+        if mid in src:
+            gold.setdefault(iid, set()).add(labels[src[mid]]["incident_id"])
+    pairs = {
+        frozenset((i.incident_id, c.incident_id))
+        for i in center.store.incidents.values()
+        for c in i.possible_duplicates
+    }
+    return set().union(*pairs), [bool(set.intersection(*(gold.get(i, set()) for i in p))) for p in pairs]
+
+
+@pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
+def test_s1_flags_do_not_creep_up():
+    """Chốt mức đang đạt: kiểm thử mục tiêu 15% ở dưới còn xfail nên không kêu khi cờ sai tăng (20% lên 42%, 17/12)."""
+    center, out = _s1_rules_replay()
+    carrying, right = _flagged_pairs(center, out["labels"])
+    assert len(carrying) <= 15
+    assert sum(right) >= 2
+
+
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 @pytest.mark.xfail(
     strict=True,
-    reason="[Mục tiêu] AC-F09-10 chưa đạt: đo 16/12 (F09 T017) 12/59 sự vụ mang cờ (20%), mục tiêu ≤ 15%; "
-    "chỉnh luật cờ là việc Vai C (T011, T013, T037)",
+    reason="[Mục tiêu] AC-F09-10 chưa đạt: đo 24/12 15/59 sự vụ mang cờ (25%), mục tiêu ≤ 15%; hạ tiếp bằng ngưỡng cờ "
+    "thì S3 mất cờ đúng (research.md R4b)",
 )
 def test_s1_flag_rate_within_target():
     center, _ = _s1_rules_replay()
@@ -275,6 +307,17 @@ def test_report_without_declared_role_counts_as_development_set(settings):
     assert report["warning"] == DEV_WARNING
 
 
+def _freeze_t1(data_dir) -> None:
+    """Ghi T1 vào sổ đóng băng của gốc repo giả: tập giữ riêng ngoài sổ thì bộ chấm từ chối (F04 T033)."""
+    register = register_path(data_dir)
+    register.parent.mkdir(exist_ok=True)
+    rows = [
+        f"| data/scenarios/T1/{f.name} | {hashlib.sha256(f.read_bytes().replace(b'\r\n', b'\n')).hexdigest()} | | | |"
+        for f in (data_dir / "scenarios" / "T1").iterdir()
+    ]
+    register.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
 def test_reviewed_held_out_report_has_no_warning_and_partial_states_are_named(settings):
     _write_scenario(settings.data_dir)
     meta = settings.data_dir / "scenarios" / "T1" / "scenario.json"
@@ -300,6 +343,7 @@ def test_reviewed_held_out_report_has_no_warning_and_partial_states_are_named(se
             ),
             encoding="utf-8",
         )
+        _freeze_t1(settings.data_dir)
         report = evaluate(center, load_scenario(settings.data_dir, "T1"))
         assert report["warning"] == warning, (role, review)
         assert report["dataset_role"] in {"phat_trien", "hieu_chuan", "giu_rieng"}
@@ -428,3 +472,155 @@ def test_dedup_baselines_reported(settings):
     assert meta["scenario"] == "T_BASE"
     assert meta["dataset_role"] == "phat_trien"
     assert "commit" in meta
+
+
+# --- F21 T037 (AC-F21-18): kịch bản phát triển có ảnh. Mô tả ảnh lấy từ nhãn viết sẵn, không gọi mô hình --------------
+S5 = "S5-anh-kem-tin-2025-11"
+
+
+def _look(data: bytes) -> tuple[tuple[int, int], bytes]:
+    """Cỡ và bản thu nhỏ: kho ảnh lưu lại tệp (bỏ EXIF, nén JPEG lại) nên byte không còn như tệp gốc."""
+    with Image.open(io.BytesIO(data)) as img:
+        return img.size, img.convert("L").resize((16, 12)).tobytes()
+
+
+class LabelledVision:
+    """Bộ mô tả giả: trả đúng nhãn viết sẵn của từng bức trong ``image_labels.jsonl``."""
+
+    provider = "fake"
+
+    def __init__(self, folder: Path) -> None:
+        rows = [json.loads(line) for line in (folder / "image_labels.jsonl").read_text("utf-8").splitlines()]
+        self.known = [
+            (*_look((folder / r["file"]).read_bytes()), VisionFields.model_validate(r["fields"]))
+            for r in rows
+            if r["fields"] is not None
+        ]
+
+    def model_name(self) -> str:
+        return "nhan-viet-san"
+
+    def describe(self, image_bytes: bytes, mime: str) -> VisionFields:
+        del mime
+        size, small = _look(image_bytes)
+        same_size = [(known, fields) for s, known, fields in self.known if s == size]
+        return min(same_size, key=lambda k: sum(abs(a - b) for a, b in zip(small, k[0], strict=True)))[1]
+
+
+@pytest.fixture
+def s5_replay(tmp_path):
+    s = get_settings().model_copy(
+        update={
+            "llm_provider": "none",
+            "geo_provider": "none",
+            "media_dir": tmp_path / "media",
+            "vision_cache": tmp_path / "vision.json",
+        }
+    )
+    scenario = load_scenario(s.data_dir, S5)
+    vision = LabelledVision(s.data_dir / "scenarios" / S5)
+    center = CommandCenter(settings_for(s, scenario), use_configured_client=False, vision_client=vision)
+    runner = ReplayRunner(center)
+    assert not runner.run_sync(scenario).errors
+    return center, scenario, runner
+
+
+def test_image_flags_never_downgrade_life_cases(s5_replay):
+    center, scenario, runner = s5_replay
+    block = image_block(center, scenario, runner.arrivals)
+    safety = block["life_cases_downgraded_or_rejected_by_image"]
+    assert (safety["count"], safety["msg_ids"]) == (0, [])
+    # số 0 chỉ có nghĩa khi có ca tính mạng mang ảnh, và ảnh đó thật sự bị gắn cờ
+    assert safety["life_messages"] >= 7
+    assert safety["life_messages_with_images"] >= 6
+    kinds = {"co_the_dang_lai", "khong_khop_loi_ke", "anh_chup_truoc_su_vu", "trung_anh_su_vu_khac"}
+    flagged = block["image_flags"]["on_life_messages"]
+    assert kinds | {"anh_cung_tin_khong_khop", "dinh_dang_khong_doc_duoc"} <= flagged.keys()
+    assert block["image_flags"]["described"] == block["image_flags"]["images"] - 1  # một tệp hỏng cố ý
+    # không cần so sánh cũng phải đúng: không ca tính mạng nào bị loại; P1 không rời khi không có người
+    of_msg = {m.source_ref: m.msg_id for m in center.store.messages.values()}
+    for sid, gold in scenario.labels.items():
+        if gold["urgency"] == "P1":
+            inc = center.incident(center.store.msg_to_incident[of_msg[sid]])
+            assert inc.state is not IncidentState.REJECTED, sid
+    assert p1_drops_without_human(center.ledger) == []
+    report = evaluate(center, scenario, arrivals=runner.arrivals)
+    assert (report["ledger_valid"], report["ledger_violations"]) == (True, 0)
+
+
+def test_life_case_lost_or_lowered_with_an_image_is_counted(s5_replay):
+    """Chỉ số phải lên tiếng: hạ mức, bác bỏ hay mất tin tính mạng ở lượt có ảnh đều bị đếm."""
+    center, scenario, runner = s5_replay
+    life = [m.msg_id for m in scenario.messages if scenario.labels[m.msg_id]["urgency"] == "P1" and m.images]
+    lowered, rejected, lost = life[0], life[2], life[3]
+    runner.arrivals[lowered] = Arrival("P3")
+    of_msg = {m.source_ref: m.msg_id for m in center.store.messages.values()}
+    with state_unlocked():
+        center.incident(center.store.msg_to_incident[of_msg[rejected]]).state = IncidentState.REJECTED
+    del center.store.messages[of_msg[lost]]
+    safety = image_block(center, scenario, runner.arrivals)["life_cases_downgraded_or_rejected_by_image"]
+    assert safety["msg_ids"] == sorted([lowered, rejected, lost])
+    assert safety["count"] == 3
+
+
+@pytest.mark.parametrize("sid", ["S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10"])
+def test_scenario_without_picture_files_adds_nothing_to_the_report(sid):
+    scenario = load_scenario(DATA, sid)
+    assert [m.msg_id for m in scenario.messages if m.images] == []
+    assert image_block(None, scenario, {}) == {}  # không phát lại lần hai
+
+
+def _with_attachment(settings, attachment) -> None:
+    folder = _write_scenario(settings.data_dir)
+    rows = [json.loads(line) for line in (folder / "messages.jsonl").read_text("utf-8").splitlines()]
+    rows[0]["attachments"] = [attachment]
+    (folder / "messages.jsonl").write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8"
+    )
+    (folder / "images").mkdir()
+    (folder / "images" / "a.png").write_bytes(b"anh")
+    (settings.data_dir / "ngoai.png").write_bytes(b"ngoai")
+
+
+SHA_A = hashlib.sha256(b"anh").hexdigest()
+
+
+def test_replay_reads_a_picture_beside_the_scenario(settings):
+    _with_attachment(settings, {"kind": "image", "uri": "images/a.png", "sha256": SHA_A})
+    first, *rest = load_scenario(settings.data_dir, "T1").messages
+    assert [(i.mime, i.data_b64) for i in first.images] == [("image/png", "YW5o")]
+    assert [m.images for m in rest] == [(), ()]
+
+
+@pytest.mark.parametrize(
+    "attachment",
+    [
+        {"kind": "image", "uri": "synthetic://T1/media/a.png"},
+        {"kind": "video", "uri": "synthetic://T1/media/a.mp4"},
+        {"kind": "audio", "uri": "images/a.png"},
+        {"kind": "location", "lat": 12.9, "lon": 109.2},
+        "synthetic://chuoi",
+    ],
+)
+def test_placeholders_and_other_attachments_are_ignored_as_before(settings, attachment):
+    _with_attachment(settings, attachment)
+    assert [m.images for m in load_scenario(settings.data_dir, "T1").messages] == [(), (), ()]
+
+
+@pytest.mark.parametrize(
+    ("uri", "sha"),
+    [
+        ("images/thieu.png", SHA_A),
+        ("images/a.png", "0" * 64),
+        ("images/a.png", None),
+        ("../../ngoai.png", hashlib.sha256(b"ngoai").hexdigest()),
+        ("https://example.com/a.png", SHA_A),
+        ("", SHA_A),
+    ],
+    ids=["khong_co_tep", "sai_bam", "thieu_bam", "ngoai_thu_muc", "duong_dan_mang", "rong"],
+)
+def test_bad_picture_reference_stops_the_scenario(settings, uri, sha):
+    """Không lẳng lặng bỏ ảnh: chỉ số an toàn sẽ bằng 0 giả nếu ca tính mạng được phát mà thiếu ảnh."""
+    _with_attachment(settings, {"kind": "image", "uri": uri} | ({"sha256": sha} if sha else {}))
+    with pytest.raises(ValueError, match="T1-1"):
+        load_scenario(settings.data_dir, "T1")

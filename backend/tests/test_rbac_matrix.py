@@ -9,6 +9,7 @@ một dòng ``POLICY:CHAN`` chứ không phải dòng từ chối vai.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -268,6 +269,7 @@ SPEC_MATRIX: dict[str, set[Role]] = {
     "incident.read": _ALL,
     "incident.review": _DESK,
     "incident.escalate": {Role.CHI_HUY},
+    "incident.recall": {Role.CHI_HUY},
     "plan.propose": _DESK,
     "plan.decide": {Role.CHI_HUY},
     "team.update": {Role.CHI_HUY, Role.DOI_TRUONG},
@@ -329,3 +331,19 @@ def test_permission_rows_present_today_match_the_spec_roles():
             assert perm.spec != "F26", missing
             continue
         assert set(perm.roles) == SPEC_MATRIX[op], op
+
+
+def test_every_permission_names_its_roles():
+    """Quyền kê từng vai. ``tuple(Role)`` hay một vòng lặp trên ``Role`` tự cấp quyền cho vai thêm sau này."""
+    import inspect
+
+    from cuunan.auth import permissions
+
+    source = inspect.getsource(permissions)
+    assert not re.search(r"\b(?:tuple|list|set|frozenset|sorted)\(\s*Role\s*\)|\bin Role\b|\*Role\b", source)
+    assert PERMISSIONS["incident.resolve"].roles == (
+        Role.TRUC_XA,
+        Role.CHI_HUY,
+        Role.DOI_TRUONG,
+        Role.QUAN_TRI,
+    )

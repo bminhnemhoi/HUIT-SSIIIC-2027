@@ -56,15 +56,28 @@ class SqliteVault(PiiVault):
 
     def _put(self, ref: str, value: str) -> None:
         with self._lock:
+            self._touch(ref)
             if self._data.get(ref) == value:
                 return
-            self._data[ref] = value
             if self._db is not None:
                 self._db.execute(
                     "INSERT INTO vault (ref, value) VALUES (?, ?)"
                     " ON CONFLICT (ref) DO UPDATE SET value = excluded.value",
                     (ref, value),
                 )
+            self._data[ref] = value  # sau khi ghi đĩa: ghi lỗi thì lần cất sau phải ghi lại
+
+    def _erase(self, refs: list[str]) -> None:
+        if self._db is None or not refs:
+            return
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            self._db.executemany("DELETE FROM vault WHERE ref = ?", [(r,) for r in refs])
+            self._db.execute("COMMIT")
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # không để số cũ nằm lại trong tệp WAL
 
     def close(self) -> None:
         with self._lock:

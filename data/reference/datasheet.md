@@ -18,6 +18,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `channel_sim.json`
+
+- **Mục đích**: Kịch bản SMS hai chiều cho lệnh `python -m cuunan.intake.channels.sms_sim --demo` (F30 `T050`): một tin nhà mạng giao lại ba lần, một tin dài bị cắt ba phần, một câu trả lời "AN TOAN" bảy giờ sau.
+- **Nguồn và mẫu hình**: Do đội viết theo cách nhắn không dấu thường gặp; không lấy từ tin thật.
+- **Cách sinh**: Viết tay trong kho mã nguồn (Claude soạn ngày 24/12/2026, chờ đội rà).
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`); lệnh từ chối tệp không có cờ này.
+- **Quy ước dữ liệu cá nhân**: Không tên người; số điện thoại chỉ dạng `0900000xxx`, cổng giả lập từ chối số khác.
+- **Trạng thái rà nhãn**: Không có nhãn phân loại.
+- **Vai trò trong đánh giá**: `phat-trien`: chỉ để demo và kiểm thử, không dùng làm số đo đánh giá.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Ba tin, một xã; độ trễ 5 giây mỗi chiều là giả định, không phải số đo của nhà mạng.
+
+---
+
 ## `checkin_sim_replies.json`
 
 - **Mục đích**: Cung cấp tập câu trả lời tự do tổng hợp cho bộ giả lập đợt điểm danh an toàn (F32 `T002`) khi chạy demo ngoại tuyến.
@@ -32,6 +46,34 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `commune_exposure_s1.csv`
+
+- **Mục đích**: Mức phơi nhiễm `e` của 11 xã S1, đầu vào của công cụ tính sẵn lớp nguy cơ theo xã (F22 `T012`, `T013`).
+- **Nguồn và mẫu hình**: Do AI đặt theo vị trí của xã so với sông Đà Rằng và vùng trũng ven biển (F22 research R-05). Không dùng `flood_zones.geojson` và không dùng số tin của S1, để lớp nguy cơ không tự xác nhận dữ liệu đã dựng.
+- **Cách sinh**: Viết tay; cột `basis` ghi lý do của từng mức.
+- **Tổng hợp hay thật**: Tổng hợp (`synthetic = 1` ở mọi dòng). Là giả định, không phải số đo.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Chưa có người rà mức. `backend/tests/test_commune_risk.py` kiểm đủ 11 xã, mã xã thuộc tỉnh, `e` trong [0, 1].
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng để dựng lớp nguy cơ thử, không dùng làm kết quả.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Một mức cho cả xã, không phân biệt thôn cao hay thấp. Thay bằng tỷ lệ diện tích xã trong vùng ngập lịch sử khi có dữ liệu ngập thật.
+
+---
+
+## `commune_risk_s1_tong_hop.json`
+
+- **Mục đích**: Lớp nguy cơ đã tính (`kind = da_tinh`) để thử công thức, bước xếp mức và bản đồ trong lúc chờ nguồn mưa thật được duyệt (F22 `T013`, `T020`).
+- **Nguồn và mẫu hình**: Tính từ `rainfall_s1_tong_hop.json` và `commune_exposure_s1.csv`; tâm xã từ `communes.geojson` và `admin_aliases.csv`.
+- **Cách sinh**: `python data/tools/build_commune_risk.py --rain data/reference/rainfall_s1_tong_hop.json`. Chạy lại thì ra đúng tệp đó.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp. Phiên bản bắt đầu bằng `tong-hop-`, câu ghi công nói rõ không phải số đo hay dự báo.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_commune_risk.py` kiểm tệp khớp công cụ và qua hợp đồng của bộ nạp.
+- **Vai trò trong đánh giá**: `phat-trien` — số đo với lớp này chỉ cho thấy cách công thức chạy, không nói gì về dự báo.
+- **Giấy phép**: CC BY 4.0 cho số của đội; tâm xã theo COD-AB, CC BY 3.0 IGO.
+- **Giới hạn**: Chỉ 11 xã của S1 có số, 91 xã còn lại ghi "chưa có dữ liệu". Hệ thống không tự nạp tệp này: phải đặt `CUUNAN_COMMUNE_RISK_FILE`.
+
+---
+
 ## `commune_risk_static.json`
 
 - **Mục đích**: Lớp nguy cơ cấp xã minh họa tĩnh (`kind = minh_hoa`) hiển thị trên bàn trực ở GĐ0/GĐ1 trước khi có dữ liệu quan trắc mưa/ngập thời gian thực (F22).
@@ -43,6 +85,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — lớp minh họa cho demo OFFLINE và kiểm thử tích hợp F22.
 - **Giấy phép**: CC BY 4.0.
 - **Giới hạn**: Chỉ mang tính minh họa cho 11 xã S1, không dùng cho quyết định ứng phó thiên tai thật.
+
+---
+
+## `closures/vung-chan-tong-hop.geojson`
+
+- **Mục đích**: Vùng ngập và đoạn đường đứt riêng cho phép so sánh định tuyến (F23 T036). Tách khỏi `flood_zones.geojson` của S1 để bằng chứng không tự xác nhận chính nó (issue #13 mục 6.3).
+- **Nguồn và mẫu hình**: Do đội thiết kế trên một mạng đường giả: ba khúc sông tràn bờ, mỗi khúc phủ một cầu; năm cánh đồng ngập; sáu đoạn đường đứt; bốn vùng dựng riêng cho kịch bản dựng tay.
+- **Cách sinh**: `data/tools/build_routing_scenarios.py` (tất định, hạt giống 20261224), cùng lúc với mạng đường và kịch bản ở `eval/routing/`.
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`), không phải vùng ngập thật dù tọa độ nằm trong tỉnh.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_routing_report.py` kiểm tệp sinh lại đúng từng byte và mọi vùng ghi nguồn `synthetic`.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng cho `cuunan-routing-compare`; sản phẩm không đọc tệp này.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Hình dạng đơn giản, không có độ sâu, không đổi theo giờ. Không dùng để nói về vùng ngập thật.
 
 ---
 
@@ -155,6 +211,46 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — dùng khi chạy sản phẩm và kiểm thử, không dùng làm số đo đánh giá.
 - **Giấy phép**: CC BY 4.0 (biên soạn của đội).
 - **Giới hạn**: Chỉ tiếng Việt; từ khóa trả lời theo phương ngữ (F16 Q5) chưa có. Đổi câu thì phải tăng `version` và để trống người duyệt cho tới khi Vai A duyệt lại.
+
+---
+
+## `national_forbidden_fields.txt`
+
+- **Mục đích**: Tên trường cấm của bản tổng quan gửi ra khỏi tỉnh (F33 T005, research R-14); mỗi dòng một khóa, dòng bắt đầu bằng `#` là chú thích.
+- **Nguồn và mẫu hình**: Bảy nhóm của R-14 (số điện thoại, tên người, địa chỉ, tọa độ, mã sự vụ, mã phiếu, văn bản tin), khóa lấy theo tên trường trong mã của dự án.
+- **Cách sinh**: Viết tay.
+- **Tổng hợp hay thật**: Không phải dữ liệu, chỉ là danh sách tên trường.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Chưa có người rà.
+- **Vai trò trong đánh giá**: Không dùng. `backend/tests/test_province_overview.py` lấy nó kiểm bản tổng quan theo xã.
+- **Giấy phép**: CC BY 4.0 (biên soạn của đội).
+- **Giới hạn**: Chỉ bắt được tên trường, không bắt được giá trị; bước quét giá trị và luật xuất chưa có (F33 T100).
+
+---
+
+## `nha-theo-o.csv` và `nha-theo-o.LICENSE.txt`
+
+- **Mục đích**: Số công trình ở mỗi ô 200 m: tin chỉ nêu xã thì chỉ ra nơi có nhà nên tìm trước (F08 T044, T045).
+- **Nguồn và mẫu hình**: Microsoft Building Footprints, bản ngày 23/02/2026, rút từ ảnh vệ tinh; ranh giới xã COD-AB. Nguồn và ngày ghi ở dòng đầu tệp.
+- **Cách sinh**: `data/tools/build_house_counts.py` (tất định): đếm tâm công trình theo ô và theo xã chứa nó.
+- **Tổng hợp hay thật**: Dữ liệu địa lý công khai có thật: 1.082.809 công trình ở 105.166 ô, đủ 102 xã.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; chỉ có số đếm theo ô, không có hình hay vị trí từng nhà.
+- **Trạng thái rà nhãn**: Chưa có người địa phương rà. `backend/tests/test_search_area.py` kiểm đủ xã và ô nằm trong xã của nó.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định; số đo trên địa chỉ thật ở `eval/geo/README.md`.
+- **Giấy phép**: CDLA-Permissive-2.0, nguyên văn ở `nha-theo-o.LICENSE.txt` cạnh tệp này; phân phối tệp số nhà thì phải kèm bản đó. Trưởng nhóm duyệt ngày 24/12/2026 và ghi vào ADR-0007.
+- **Giới hạn**: Có cả nhà kho, trường học, chuồng trại; thiếu nhà bị cây che. Trên địa chỉ thật ở xã rộng, 7% tới 10% (tỉnh phát triển) và 22% tới 23% (tỉnh giữ riêng) nằm ở ô không có công trình nào trên ảnh.
+
+## `rainfall_s1_tong_hop.json`
+
+- **Mục đích**: Bảng mưa 6 giờ theo xã để thử công cụ tính sẵn lớp nguy cơ (F22 `T013`) khi giấy phép nguồn mưa thật còn chờ duyệt (F10 `T029`).
+- **Nguồn và mẫu hình**: Số tròn do đội đặt tay cho sáu khung 6 giờ, từ 18:00 ngày 19/11/2025 tới 06:00 ngày 21/11/2025, chọn để công thức đi qua cả ba khoảng: dưới 25 mm, 25 đến 50 mm, từ 50 mm.
+- **Cách sinh**: Viết tay, theo dạng tệp mưa của F10 (`backend/src/cuunan/fusion/rain.py`).
+- **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`). Không lấy từ trạm đo hay mô hình thời tiết nào.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_commune_risk.py` kiểm tệp đọc được bằng bộ nạp của F10 và luôn bị coi là số tổng hợp.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ là đầu vào của công cụ. Hệ thống không đọc tệp này lúc chạy.
+- **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
+- **Giới hạn**: Không dùng để nói về lượng mưa của trận lũ 11/2025. Bảng mưa thật (F10 `T032`) sẽ là `rainfall_s1.json`.
 
 ---
 

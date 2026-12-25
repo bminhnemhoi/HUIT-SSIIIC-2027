@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from cuunan.domain.enums import ActorKind, Channel, Role
 from cuunan.domain.households import HouseholdState, StatusSource
 from cuunan.domain.models import ReportedLocation
@@ -39,6 +41,20 @@ def test_link_single_household_within_radius(center):
     assert entry.payload["incident_id"] == iid
     assert entry.payload["method"] == "khoang_cach"
     assert "lat" not in entry.payload  # không tọa độ thô trong nhật ký (AC-F02-10)
+
+
+@pytest.mark.parametrize("accuracy_m", [None, 4_000.0], ids=["so nha o tam xa", "may dinh vi sai 4 km"])
+def test_a_household_near_a_point_that_is_not_the_house_is_left_alone(center, accuracy_m):
+    """ "Nhà số 12 xã Hòa Thịnh" có nhãn số nhà nhưng tọa độ là tâm xã: hộ ở cạnh ủy ban xã không phải hộ đang kêu cứu."""
+    text = "Nhà số 12 xã Hòa Thịnh, nước lên tới cửa sổ rồi, nhà có ba người, cứu với"
+    where = accuracy_m and ReportedLocation(lat=BASE[0], lon=BASE[1], accuracy_m=accuracy_m, source="device")
+    iid = center.ingest(text, Channel.WEB, reported_location=where or None).incident_id
+    loc = center.incident(iid).location
+    load(center, hh("GAN-UB", at=(loc.lat, loc.lon)))
+    assert center.households.auto_link(iid) is None
+    assert center.households.current_state("GAN-UB") == S.CHUA_RO
+    # Người trực vẫn chọn tay được sau khi gọi hỏi
+    assert [c["household_id"] for c in center.households.candidates(iid, TRUC_ACTOR)] == ["GAN-UB"]
 
 
 def test_ambiguous_link_left_to_human(center):

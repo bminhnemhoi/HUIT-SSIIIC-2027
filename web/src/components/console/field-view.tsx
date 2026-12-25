@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { CheckCheckIcon, Loader2Icon, MapPinIcon, NavigationIcon, OctagonXIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { IncidentMap, type MapRoute } from "@/components/map/incident-map";
+import { precisionVi } from "@/components/map/geo";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SimulatedLabel } from "@/components/design/labels";
@@ -13,9 +14,10 @@ import { useActiveCardId, useCardHouseholds, useMarkHouseholdChecked } from "@/l
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
+import { newId } from "@/lib/new-id";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
-import { HAZARD_VI, RESOLUTION_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
+import { HAZARD_VI, TEAM_MODE_VI, TEAM_STATUS_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
 import { PriorityBadge } from "./marks";
@@ -295,7 +297,7 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
   const loc = inc.location;
   const vars = (status: TeamUpdateStatus) => ({
     teamId,
-    body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: crypto.randomUUID() },
+    body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: newId() },
   });
   const done = (status: TeamUpdateStatus) => {
     toast.success(ACTION_CONFIRMATION[status]);
@@ -356,7 +358,12 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
               ) : (
                 "chưa có tọa độ"
               )}
-              <span className="block text-xs">{RESOLUTION_VI[loc.resolution]}</span>
+              <span className="block text-xs">{precisionVi(loc)}</span>
+              {loc.place_note_vi && (
+                <span className="mt-1 block text-ui-sm" role="note">
+                  {loc.place_note_vi} Gọi bàn trực để hỏi đường.
+                </span>
+              )}
             </dd>
           </div>
         </dl>

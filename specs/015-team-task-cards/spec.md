@@ -56,6 +56,7 @@ thao tác "đã tới" vào bảng từ vựng GĐ1 của mình ([PR #8](https:/
 2. **AC-F15-04** — **Given** phương án chưa được duyệt hoặc Policy chặn, **When** có yêu cầu gửi thẻ, **Then** không thẻ nào được tạo và nhật ký ghi việc bị chặn.
 3. **AC-F15-05** — **Given** bước gửi bị chạy lại (khởi động lại, thử lại), **When** lệnh giống hệt đến lần hai, **Then** đội vẫn chỉ có một thẻ cho sự vụ đó.
 4. **AC-F15-06** — **Given** sự vụ được cập nhật sau khi thẻ đã gửi (đổi vị trí, thêm người dễ tổn thương), **When** cập nhật xảy ra, **Then** đội thấy thẻ được cập nhật và biết nội dung nào vừa đổi.
+5. **AC-F15-20** (thêm 25/12/2026) — **Given** tin nêu tên thôn nhưng tọa độ mới là tâm xã, **When** thẻ tới đội, **Then** thẻ và tin gửi đội có câu nói điểm đó là tâm xã, sai số bao nhiêu, tên thôn tin nêu; người trực ghim lại thì câu này mất và thẻ tăng phiên bản.
 
 ---
 
@@ -178,6 +179,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 - **FR-012**: Ở GĐ0 bốn thao tác PHẢI dùng được trên giao diện hiện trường; ở GĐ1 PHẢI dùng được qua kênh nhắn tin thật mà vẫn cùng một bộ quy tắc ở FR-004 và FR-005. (AC-F15-16, AC-F15-17)
 - **FR-013**: Đội được giao PHẢI đánh dấu được từng hộ là "đã kiểm tra"; dấu ghi người, thời điểm và hộ, chỉ đội đang được giao khu đó mới đánh dấu được, và nhật ký chỉ chứa mã tham chiếu. [GĐ1] (AC-F15-18, AC-F15-19)
 - **FR-014**: Khi chạy ở phòng diễn tập (F35), mọi thẻ PHẢI có dòng đầu "DIỄN TẬP: không phải tình hình thật" ở mọi nơi thẻ hiện ra; vận hành thật KHÔNG ĐƯỢC có dòng này. [GĐ2+]
+- **FR-015**: Khi tọa độ trên thẻ chỉ là tâm xã hoặc điểm của thôn, thẻ PHẢI nói rõ điều đó, kèm sai số, tên thôn tin nêu và lời nhắc gọi bàn trực hỏi đường. [GĐ1] (AC-F15-20)
 
 ### Trường của thẻ
 
@@ -187,6 +189,7 @@ Khi đội tới một khu có nhiều nhà, đội đánh dấu từng nhà đ�
 | Mức ưu tiên và lý do ngắn | `TriageDecision` | Đội thấy vì sao nhiệm vụ này gấp |
 | Tọa độ | `Location` | Hoặc "chưa có tọa độ" |
 | Plus Code đầy đủ | `Location` | Sinh từ tọa độ khi chưa có |
+| Điểm trên thẻ là gì | `Location` | Chỉ có khi tọa độ là tâm xã hay điểm của thôn; kèm sai số và tên thôn tin nêu |
 | Địa chỉ mới (sau 01/07/2025) và địa chỉ cũ người dân dùng | `Location` | Hiện cả hai khi có |
 | Số người, nhóm dễ tổn thương | `Incident` | Ví dụ người nằm liệt, trẻ sơ sinh |
 | Nguy hiểm đã biết | `Incident` và sổ bằng chứng | Ví dụ nước đang dâng, nằm trong vùng ngập |
@@ -317,7 +320,7 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F15-01 | Một phần | `backend/tests/test_task_cards.py::test_card_created_once_after_approval` (cập nhật 23/12, Claude, Minh chưa rà) | T023, T024: gửi thẻ qua kênh đội |
+| AC-F15-01 | Đạt | `backend/tests/test_task_cards.py::test_card_created_once_after_approval`; gửi qua kênh: `backend/tests/test_team_channel.py::test_card_reaches_the_team_after_approval` (đối chiếu 24/12, Claude, Minh chưa rà) | — |
 | AC-F15-02 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-03 | Đạt | `backend/tests/test_contact_assigned_team.py::test_other_team_cannot_see_contact`; `backend/tests/test_team_cards_api.py::test_other_team_is_refused_and_recorded`; `backend/tests/test_contact_visibility.py::test_other_team_never_sees_contact` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-04 | Đạt | `backend/tests/test_task_cards.py::test_no_card_when_blocked`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -332,20 +335,21 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F15-13 | Đạt | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (nhật ký không chứa số điện thoại) | — |
 | AC-F15-14 | Đạt | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route`; `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-15 | Đạt | `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F15-16 | Một phần | `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules` (24/12, Claude, Minh chưa rà): đạt với bản mô phỏng | T025 (kênh thật) |
+| AC-F15-16 | Đạt | `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules` (bản mô phỏng); `backend/tests/test_team_channel_adapter.py::test_channel_replies_use_same_rules` (bộ nối Telegram trên máy chủ Bot API giả, chưa thử với Telegram thật) (24/12, Claude, Minh chưa rà) | — |
 | AC-F15-17 | Một phần | `backend/tests/test_team_channel.py::test_channel_down_flags_console` (24/12, Claude, Minh chưa rà): máy chủ báo cờ cho bàn trực | T026 (hiện cờ, Vai D) |
 | AC-F15-18 | Một phần | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38 | T029 (nút "Đã kiểm tra" trên thẻ, Vai D) |
 | AC-F15-19 | Đạt | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
+| AC-F15-20 | Đạt | `backend/tests/test_place_note.py::test_the_team_reads_what_the_point_is_and_which_hamlet_was_named`, `::test_a_pin_from_the_desk_takes_the_note_off_the_card` (25/12, Claude, Minh chưa rà) | — |
 
 ### Đối chiếu chi tiết
 
 | Đã có | Còn thiếu so với tiêu chí chấp nhận |
 |---|---|
-| Sau khi chỉ huy duyệt, sự vụ sang `ASSIGNED`, đội chuyển sang "đang làm nhiệm vụ", người dân nhận tin báo đội đã được phân công | **Chưa có "thẻ nhiệm vụ" như một đối tượng riêng gửi cho đội.** Đội chưa nhận được tọa độ, Plus Code, địa chỉ cũ và mới, nhóm dễ tổn thương, tuyến hay liên lạc |
-| Ba nút cập nhật của đội: Nhận → `EN_ROUTE`; Đã đưa ra an toàn → `RESOLVED`; Không tiếp cận được → `BLOCKED` rồi về `TRIAGED` để phân công lại. Mỗi thao tác có bản ghi nhật ký; chỉ đội trưởng hoặc chỉ huy được bấm | **Chưa có nút và sự kiện "Đã tới"** |
+| Sau khi chỉ huy duyệt, sự vụ sang `ASSIGNED`, đội chuyển sang "đang làm nhiệm vụ", người dân nhận tin báo đội đã được phân công | Đã có thẻ nhiệm vụ (T004 đến T007): tọa độ, Plus Code, địa chỉ mới và cũ, nhóm dễ tổn thương, có số liên lạc hay không. Trang hiện trường chưa hiện đủ trường (T008) |
+| Bốn nút của đội: Nhận → `EN_ROUTE`; Đã tới ghi `arrived_at`, không đổi trạng thái; Đã đưa ra an toàn → `RESOLVED`; Không tiếp cận được → `BLOCKED` rồi về `TRIAGED` để phân công lại. Mỗi thao tác có bản ghi nhật ký; chỉ đội trưởng hoặc chỉ huy được bấm | — |
 | Kiểm tra sự vụ có đúng đang giao cho đội được nêu | Đã có từ F26 T010 ở chế độ đăng nhập: đội lấy từ tài khoản. Ở chế độ demo đội là do người gọi tự khai |
-| Plus Code đọc được khi người dân gửi mã vào; có sẵn hàm mã hóa tọa độ thành Plus Code (`backend/src/cuunan/geo/pluscode.py`); trường `plus_code` có trong `Location` | Hàm mã hóa chưa được dùng để đưa Plus Code lên thẻ; dữ liệu sự vụ trả về cho giao diện chưa có Plus Code |
+| Plus Code đọc được khi người dân gửi mã vào; thẻ có Plus Code sinh từ tọa độ (`backend/src/cuunan/geo/pluscode.py`, T004) | — |
 | Số điện thoại nằm ở kho riêng, mọi nơi chỉ thấy `contact_ref`; giao diện chỉ biết "có liên lạc hay không" | Máy chủ đã có `GET /api/cards/{card_id}/contact` (T018, 23/12/2026); còn nút "Xem số" trên trang hiện trường (T020) |
-| Trang "Hiện trường" trên giao diện web có nút Nhận, báo an toàn, không tiếp cận được | Chưa có khóa idempotency khi gửi thẻ; chưa gửi qua kênh nhắn tin (phụ thuộc F05) |
+| Trang "Hiện trường" trên giao diện web có nút Nhận, Đã tới, báo an toàn, không tiếp cận được; thẻ có khóa chống lặp (T002, T005); gửi được qua bot Telegram của đội (T025, tắt mặc định) | Bàn trực chưa hiện cờ "đội chưa nhận qua kênh nhắn tin" và nhãn "mô phỏng" (T026) |
 
 **Phát hiện chéo cho F16 (Tiến).** Mẫu tin gửi người dân lúc giao đội đang hứa "dự kiến tới trong khoảng N phút" ngay khi đội được phân công, trước khi đội bấm Nhận. Hiến pháp nguyên tắc XII quy định tin gửi người dân "không hứa giờ đến khi đội chưa lên đường". F15 quy định thời điểm (FR-010); nội dung mẫu thuộc F16.

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
+import pytest
+import yaml
+
+from cuunan.domain.enums import Hazard, Vulnerable, WaterTrend
 from cuunan.replay.field_f1 import (
     EXTRACTION_FIELDS,
     compare_variants,
@@ -122,3 +126,25 @@ def test_variants_are_deterministic():
     )
     # Bản tên xã cũ đổi về huyện Tây Hòa, Phú Yên
     assert "Tây Hòa" in first["old_admin"] or "Phú Yên" in first["old_admin"]
+
+
+def test_the_first_21_development_cases_carry_an_answer_for_all_seven_fields():
+    """F07 T034: đáp án từng trường của ca 01–21 đủ 7 trường, đúng mã, và không trái với các khóa ``expect_*`` của ca."""
+    path = Path(__file__).resolve().parents[2] / "eval" / "cases" / "tiep-nhan.yaml"
+    cases = yaml.safe_load(path.read_text(encoding="utf-8"))[:21]
+    assert [c["description"][:2] for c in cases] == [f"{n:02d}" for n in range(1, 22)]
+    for case in cases:
+        name, asked, answer = case["description"], case["vars"], case["metadata"]["labels"]
+        assert set(answer) == set(EXTRACTION_FIELDS), name
+        assert set(answer["hazards"]) <= set(Hazard), name
+        assert set(answer["vulnerable"]) <= set(Vulnerable), name
+        assert answer["water_trend"] in set(WaterTrend), name
+        assert set(asked.get("expect_hazards", [])) <= set(answer["hazards"]), name
+        assert not set(asked.get("expect_no_hazards", [])) & set(answer["hazards"]), name
+        assert set(asked.get("expect_vulnerable", [])) <= set(answer["vulnerable"]), name
+        if "expect_commune_code" in asked:
+            assert answer["commune_code"] == asked["expect_commune_code"], name
+        flags = asked.get("expect_flags", {})
+        assert flags.get("says_already_safe", answer["says_already_safe"]) == answer["says_already_safe"], (
+            name
+        )

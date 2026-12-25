@@ -19,10 +19,7 @@ Việc đã có trong mã ở commit f79e2cc đánh `[x]` kèm bằng chứng l�
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-- [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -187,7 +184,7 @@ bao giờ đổi mức; OFFLINE và DEGRADED không gọi mô hình.
 
 - [x] T036 [GĐ0] [Vai C] [~0.5h] Khai báo AI cho F11 GĐ0: bản nháp spec, plan, tasks và mã θ1 có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F11 ghi công cụ, phần việc, người rà — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F11 ở mục 2.1 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [x] T037 [GĐ0] [Vai E] [~0.5h] Chạy quickstart.md bước 1, 2, 5 trên máy đủ bộ nhớ ở OFFLINE, sửa cột Hiện trạng của spec theo kết quả thật — specs/011-triage-scoring/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/011-triage-scoring báo 0 lỗi — Cập nhật 23/12 (Claude, Minh chưa rà): chạy lại sau khi khối θ1, θ2 đã gộp; bảng Hiện trạng đối chiếu lại; chạy trên máy phát triển — bằng chứng: quickstart.md mục Lần chạy kiểm chứng ngày 23/12/2026
-- [ ] T038 [GĐ1] [Vai C] [~0.5h] Khai báo AI cho phần GĐ1 của F11 (bước viết lý do, hiệu chuẩn, độ nhạy); nếu có thư viện ngoài thì ghi tên, giấy phép, lý do — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho phần GĐ1; tools/check_licenses.py sạch
+- [x] T038 [GĐ1] [Vai C] [~0.5h] Khai báo AI cho phần GĐ1 của F11 (bước viết lý do, hiệu chuẩn, độ nhạy); nếu có thư viện ngoài thì ghi tên, giấy phép, lý do — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho phần GĐ1; tools/check_licenses.py sạch — Cập nhật 24/12 (Claude, Minh chưa rà): dòng khai báo có bước viết lý do, ngưỡng hiệu chuẩn và công cụ độ nhạy; phần này không thêm thư viện; tools/check_licenses.py python: 91 gói, 0 bị cấm — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md mục 2 (dòng F11 T020, T028, T031)
 
 ---
 
@@ -242,7 +239,7 @@ nháp; việc bị cắt theo thứ tự ở trên sẽ thêm vào đầu tuần
 
 | AC-ID | Kiểm thử | Task |
 |---|---|---|
-| AC-F11-01 | `backend/tests/test_triage.py::test_life_rules_set_p1_floor`, `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` (ca 01) (đã có); `backend/tests/test_triage.py::test_newborn_roof_night_is_p1_with_six_criteria` (sẽ viết) | T002, T004, T007 |
+| AC-F11-01 | `backend/tests/test_triage.py::test_life_rules_set_p1_floor`, `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` (ca 01) (đã có); `backend/tests/test_triage.py::test_newborn_roof_night_is_p1_with_six_criteria` (sẽ viết), `backend/tests/test_life_threat_stated.py::test_a_direct_statement_that_a_life_is_in_danger_is_p1_with_a_reason` (đã có) | T002, T004, T007 |
 | AC-F11-02 | `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings` (đã có, chỉ mức trường); `backend/tests/test_triage.py::test_diacritics_do_not_change_urgency_or_category` (sẽ viết) | T005 |
 | AC-F11-03 | `backend/tests/test_triage.py::test_high_urgency_without_life_rule_abstains`, `backend/tests/test_center_flow.py::test_high_urgency_message_goes_to_review` (sẽ viết) | T011, T015 |
 | AC-F11-04 | `backend/tests/test_triage_rationale.py::test_invalid_evidence_ids_fall_back_to_template` (sẽ viết); `eval/cases/ly-do.yaml` | T018, T020, T021 |

@@ -40,6 +40,18 @@ def _a(action: str, who: dict, incident_id: str | None = "inc-1", **payload) -> 
     return ProposedAction(action=action, incident_id=incident_id, payload=payload, **who)
 
 
+# F36: thân thẻ gửi bàn 113 mô phỏng, đúng bảy trường được phép
+CARD_BODY = {
+    "incident_id": "inc-1",
+    "security_kind": "trom_cuop",
+    "priority": "P2",
+    "people_count": 3,
+    "location": {"lat": 12.9, "lon": 109.1, "resolution": "THON_TO", "uncertainty_m": 142.0},
+    "commune_name": "Xã Hòa Thịnh",
+    "first_report_at": "2025-11-19T08:00:00+07:00",
+}
+
+
 # (mã luật) -> danh sách (mô tả, hành động, kết luận mong đợi của luật đó)
 CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
     "POL-001": [
@@ -71,6 +83,7 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
     "POL-003": [
         ("đã che", _a("GOI_LLM_DAM_MAY", SYS, None, text="Nhà bà [SĐT] ở thôn Mỹ Xuân"), ALLOW),
         ("còn số điện thoại", _a("GOI_LLM_DAM_MAY", SYS, None, text="gọi 0900000123"), BLOCK),
+        ("còn tên người", _a("GOI_LLM_DAM_MAY", SYS, None, text="Nhà bà Lan ở thôn Mỹ Xuân"), BLOCK),
     ],
     "POL-004": [
         (
@@ -281,6 +294,48 @@ CASES: dict[str, list[tuple[str, ProposedAction, Verdict]]] = {
                 to_mode="OFFLINE",
                 direction="ha",
                 reason="mất mạng",
+            ),
+            BLOCK,
+        ),
+    ],
+    "POL-019": [
+        (
+            "người chỉ huy đã duyệt thẻ gửi bàn mô phỏng",
+            _a(
+                "GUI_DOI_TAC",
+                CHI_HUY,
+                handoff_id="hf-1",
+                adapter_kind="simulator",
+                doc_status="Exercise",
+                body=CARD_BODY,
+                approver_id="chi-huy-a",
+                approver_role="chi_huy",
+            ),
+            ALLOW,
+        ),
+        (
+            "cán bộ trực đề xuất, chưa ai duyệt",
+            _a(
+                "GUI_DOI_TAC",
+                TRUC,
+                handoff_id="hf-1",
+                adapter_kind="simulator",
+                doc_status="Exercise",
+                body=CARD_BODY,
+            ),
+            ASK,
+        ),
+        (
+            "thẻ có trường ngoài danh sách",
+            _a(
+                "GUI_DOI_TAC",
+                CHI_HUY,
+                handoff_id="hf-1",
+                adapter_kind="simulator",
+                doc_status="Exercise",
+                body=CARD_BODY | {"ticket_code": "MA-THU"},
+                approver_id="chi-huy-a",
+                approver_role="chi_huy",
             ),
             BLOCK,
         ),

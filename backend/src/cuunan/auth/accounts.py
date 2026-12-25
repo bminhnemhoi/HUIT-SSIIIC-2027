@@ -33,6 +33,7 @@ from pydantic import AwareDatetime, Field, StringConstraints, TypeAdapter, field
 
 from cuunan.domain.enums import Role
 from cuunan.domain.models import Strict
+from cuunan.stdio import vietnamese_output
 
 # research R5: n=2**14, r=8, p=1 (khoảng 16 MB bộ nhớ mỗi lần băm) [Mục tiêu: dưới 0,5 giây trên laptop demo, chưa đo]
 SCRYPT_N = 2**14
@@ -93,6 +94,8 @@ class Account(Strict):
     roles: list[Role] = Field(min_length=1)
     communes: list[str] = Field(min_length=1)
     team_id: str | None = None
+    # Mã người dùng Telegram của đội trưởng (F15 T025): gửi thẻ và nhận nút bấm. Không vào nhật ký, không ra API.
+    telegram_id: str | None = Field(default=None, pattern=r"^\d{1,20}$", repr=False)
     password_hash: str = Field(pattern=r"^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$")
     is_demo: bool = False
     disabled: bool = False
@@ -173,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     Nhật ký ghi ``AUTH:TAI_KHOAN`` ở lần khởi động máy chủ kế tiếp, khi thay đổi có hiệu lực (xem đầu tệp)."""
     from cuunan.config import get_settings
 
+    vietnamese_output()
     parser = argparse.ArgumentParser(
         prog="cuunan-account", description="Quản lý tài khoản đăng nhập cục bộ (F26)"
     )
@@ -185,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         "--commune", action="append", required=True, help="mã xã phụ trách, lặp lại nếu nhiều xã"
     )
     add.add_argument("--team-id", default=None)
+    add.add_argument("--telegram-id", default=None, help="mã người dùng Telegram của đội trưởng (F15)")
     add.add_argument("--demo", action="store_true", help="tài khoản demo: bị chặn khi vận hành thật")
     add.add_argument("--by", required=True, help="mã người quản trị chạy lệnh; nhật ký ghi tên này")
     add.add_argument("--password-stdin", action="store_true", help="đọc mật khẩu từ một dòng ở đầu vào chuẩn")
@@ -200,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         roles=[Role(r) for r in args.role],
         communes=args.commune,
         team_id=args.team_id,
+        telegram_id=args.telegram_id,
         password_hash=hash_password(password),
         is_demo=args.demo,
         updated_by=args.by,

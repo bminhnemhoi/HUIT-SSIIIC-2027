@@ -300,15 +300,17 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
+**Chạy quickstart GĐ1 ngày 24/12/2026 ở commit `9937839b`** (Claude, Minh chưa rà), ở mức API trên máy chủ thật: bước 4 đạt (đổi OFFLINE sang DEGRADED, một bản ghi `MODE:DOI`); bước 5 đạt (403, chế độ giữ nguyên, `POLICY:CHAN` của POL-013); bước 6 đạt (một 200, một 409, có `MODE:XUNG_DOT`); bước 7 đạt phần máy chủ (dò lỗi ba lần thì về OFFLINE, tắt mô phỏng thì không tự nâng, sau khoảng ổn định mới đề nghị nâng; đo với nhịp dò 1 giây và khoảng ổn định 1 phút). Chuỗi nhật ký hợp lệ sau mỗi bước. Chưa kiểm trên màn hình: nhãn đổi trong 2 giây; màn Diễn tập chưa có công tắc mô phỏng.
+
 Đối chiếu bằng cách đọc mã, chạy 229 bài kiểm thử backend và phát lại S1 ở OFFLINE trên `feat/khung-du-an`. Cột "Việc còn lại" trỏ tới mã việc trong `tasks.md`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F19-01 | Một phần | `backend/tests/test_replay.py::test_s1_scenario_safety_bar`; `backend/tests/conftest.py:79` | T001: chạy S1 dưới fixture chặn kết nối ra ngoài |
+| AC-F19-01 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_offline_s1.py::test_s1_offline_no_network` (S1 trọn, mọi kết nối ra ngoài bị chặn; lượt rút mạng thật là F27 T033) | — |
 | AC-F19-02 | Chưa | `backend/src/cuunan/replay/cli.py:30` (có tùy chọn làm nóng bộ đệm) | T004, T005: kiểm thử mô hình cục bộ và đo trên laptop demo |
 | AC-F19-03 | Đạt | `backend/tests/test_mode_monitor.py::test_three_failures_downgrade_to_offline`; `backend/tests/test_mode_monitor.py::test_a_probe_that_raises_counts_as_a_failure` (ba lần lỗi liên tiếp thì hạ về OFFLINE, nhật ký `MODE:DOI` loại `tu_dong`, tác nhân `system:mode-monitor`) | — |
-| AC-F19-04 | Một phần | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:171` | T001: kiểm thử cả S1 với kết nối ra ngoài bị chặn |
-| AC-F19-05 | Một phần | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | T002: khóa việc rơi về bộ quy tắc và bản ghi EXTRACT có lý do; rơi về mô hình cục bộ ở T024 (GĐ1) |
+| AC-F19-04 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_offline_s1.py::test_offline_opens_no_external_connection`, `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` | — |
+| AC-F19-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_cloud_failure.py::test_cloud_failure_mid_run_keeps_message` | — |
 | AC-F19-06 | Một phần | `backend/tests/test_mode_api.py::test_commander_changes_mode_with_exactly_one_ledger_entry`; `backend/tests/test_mode_state.py::test_a_change_logs_one_entry_with_the_masked_reason_and_emits_one_event` (nhật ký một bản ghi, sự kiện `mode.changed`) | T010, T017: công tắc và nhãn chế độ cập nhật ≤ 2 giây trên giao diện (Vai D) |
 | AC-F19-07 | Đạt | `backend/tests/policy/test_pol_013_mode_change.py::test_direction_matrix`; `backend/tests/test_mode_api.py::test_desk_officer_cannot_raise_the_mode`; `backend/tests/test_mode_api.py::test_team_lead_cannot_change_the_mode`; `backend/tests/test_mode_state.py::test_refused_change_is_logged_by_the_gate_and_changes_nothing` | — |
 | AC-F19-08 | Đạt | `backend/tests/test_mode_inflight.py::test_switch_to_offline_keeps_pending`; `backend/tests/test_mode_inflight.py::test_no_new_cloud_call_leaves_after_the_switch`; `backend/tests/test_mode_inflight.py::test_reports_follow_the_running_mode` | — |
@@ -316,7 +318,7 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 | AC-F19-10 | Đạt | `backend/tests/test_restart_resume.py::test_mode_returns_to_the_configured_one_after_restart`; `backend/tests/test_mode_state.py::test_startup_writes_exactly_one_startup_entry_and_a_restart_returns_to_config` | — |
 | AC-F19-11 | Đạt | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/src/cuunan/extraction/service.py:191` | — |
 | AC-F19-12 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached` | — |
-| AC-F19-13 | Chưa | — | T003 |
+| AC-F19-13 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_unaccented.py::test_unaccented_old_commune_offline_not_dropped` | — |
 | AC-F19-14 | Một phần | `backend/tests/test_mode_monitor.py::test_flapping_no_oscillation_no_auto_upgrade`; `backend/tests/test_mode_monitor.py::test_suggestion_is_withdrawn_when_the_network_drops_again_and_cleared_by_a_change`; `backend/tests/test_mode_monitor.py::test_mode_view_shows_the_suggestion` (không đổi liên tục, không tự nâng, chỉ đề nghị nâng sau khoảng ổn định) | T019, T021: banner đề nghị và nút người xác nhận nâng trên giao diện (Vai D) |
 | AC-F19-15 | Chưa | — | T019, T021 (GĐ1) |
 | AC-F19-16 | Đạt | `backend/tests/test_mode_degraded.py::test_degraded_routes_by_length`; `backend/tests/test_mode_degraded.py::test_degraded_long_message_without_local_model_uses_rules`; `backend/tests/test_mode_degraded.py::test_a_local_client_that_runs_remotely_is_not_local`; ngưỡng 280 có số đo ở research.md R6 (18/12/2026) | T023, T024 (GĐ1) |

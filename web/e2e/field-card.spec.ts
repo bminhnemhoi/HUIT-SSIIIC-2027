@@ -9,6 +9,8 @@ test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ 
   const health = await request.get(`${api}/health`);
   expect(health.ok()).toBeTruthy();
   expect((await health.json()).mode).toBe("OFFLINE");
+  // Bắt đầu từ máy chủ sạch: sự vụ P1 của các ca chạy trước có thể đã dùng hết đội.
+  expect((await request.post(`${api}/api/demo/reset`, { headers: commander })).ok()).toBeTruthy();
   const external: string[] = [];
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());

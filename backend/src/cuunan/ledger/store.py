@@ -11,8 +11,10 @@ Giới hạn đã ghi ở mục Giả định của spec: ai giữ tệp vẫn `
 
 from __future__ import annotations
 
+import errno
 import json
 import sqlite3
+from contextlib import suppress
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
@@ -76,8 +78,6 @@ class LedgerStore(Protocol):
 
     def lines(self) -> list[str]: ...
 
-    def is_empty(self) -> bool: ...
-
     def insert(self, entry: DecisionLogEntry) -> None: ...
 
     def first_column_mismatch(self) -> int | None: ...
@@ -89,26 +89,54 @@ def is_store_path(path: Path) -> bool:
     return path.suffix in {".sqlite3", ".sqlite", ".db"}
 
 
+# Lỗi đọc ghi nhật ký mà bên gọi có thể gặp; mã nghiệp vụ không nhập ``sqlite3`` (ADR-0005)
+LEDGER_IO_ERRORS: tuple[type[Exception], ...] = (OSError, sqlite3.Error)
+
+
+def is_disk_full(exc: BaseException) -> bool:
+    """Hết chỗ trên ổ đĩa, dù lỗi đến từ hệ điều hành hay từ SQLite."""
+    if isinstance(exc, sqlite3.Error):
+        return getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL
+    return isinstance(exc, OSError) and exc.errno == errno.ENOSPC
+
+
+def discard_wal(path: Path) -> None:
+    """Bỏ tệp WAL và tệp chỉ mục còn sót cạnh một kho đã đóng."""
+    for suffix in ("-wal", "-shm"):
+        path.with_name(path.name + suffix).unlink(missing_ok=True)
+
+
 class SqliteLedgerStore:
     """Một kết nối, dùng dưới khóa của ``DecisionLedger`` (kể cả từ luồng của máy chủ web)."""
 
     shared = False  # một tiến trình giữ tệp
 
-    def __init__(self, path: Path, *, sync: SyncMode = "NORMAL") -> None:
+    def __init__(self, path: Path, *, sync: SyncMode = "NORMAL", lazy: bool = False) -> None:
+        """``lazy``: mở tệp ở lần dùng đầu tiên thay vì ngay lúc này."""
         self.path = path
-        path.parent.mkdir(parents=True, exist_ok=True)
+        self._sync: SyncMode = sync
+        self._closed = False
+        self._db: sqlite3.Connection | None = None if lazy else self._connect()
+
+    def _connect(self) -> sqlite3.Connection:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         # isolation_level=None: mỗi câu lệnh tự xác nhận; ghi một dòng là một giao dịch (AC-F02-06).
-        self._db: sqlite3.Connection | None = sqlite3.connect(
-            path, isolation_level=None, check_same_thread=False
-        )
-        self._db.execute("PRAGMA journal_mode=WAL")
-        self._db.execute("PRAGMA synchronous=FULL" if sync == "FULL" else "PRAGMA synchronous=NORMAL")
-        self._db.executescript(SCHEMA)
+        db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
+        try:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=FULL" if self._sync == "FULL" else "PRAGMA synchronous=NORMAL")
+            db.executescript(SCHEMA)
+        except BaseException:
+            db.close()  # nhả tệp: mở dở mà giữ khóa thì không chuyển hay xóa tệp được
+            raise
+        return db
 
     @property
     def db(self) -> sqlite3.Connection:
-        if self._db is None:
+        if self._closed:
             raise RuntimeError("kho nhật ký đã đóng")
+        if self._db is None:
+            self._db = self._connect()
         return self._db
 
     def rows(self) -> list[tuple[Any, ...]]:
@@ -117,9 +145,6 @@ class SqliteLedgerStore:
 
     def lines(self) -> list[str]:
         return [row[-1] for row in self.rows()]
-
-    def is_empty(self) -> bool:
-        return self.db.execute("SELECT 1 FROM decision_log LIMIT 1").fetchone() is None
 
     def insert(self, entry: DecisionLogEntry) -> None:
         self.db.execute(
@@ -139,15 +164,25 @@ class SqliteLedgerStore:
                 return i
         return None
 
+    def checkpoint(self) -> None:
+        """Gộp WAL vào tệp chính; lỗi (hết chỗ) thì kho vẫn mở và không mất dòng nào."""
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
     def close(self) -> None:
         """Gộp WAL vào tệp chính rồi đóng, để tệp kho chuyển đi được nguyên vẹn (xoay chuỗi)."""
+        self._closed = True
         if self._db is None:
             return
+        db, self._db = self._db, None
         try:
-            self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         finally:
-            self._db.close()
-            self._db = None
+            db.close()
+
+    def close_quietly(self) -> None:
+        """Đóng khi không còn làm gì được với lỗi gộp WAL; dòng đã ghi vẫn nằm trong WAL cạnh tệp kho."""
+        with suppress(sqlite3.Error):
+            self.close()
 
 
 def _columns(raw: dict[str, Any]) -> tuple[Any, ...]:

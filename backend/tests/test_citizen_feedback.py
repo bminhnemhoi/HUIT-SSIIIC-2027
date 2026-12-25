@@ -6,10 +6,12 @@ Kiểm thử T006–T008, T015–T017 và US4 của ``specs/016-citizen-feedback
 import pytest
 
 from cuunan.comms.templates import CATALOGUE
+from cuunan.comms.wait_guidance import HIGH_GROUND_RULES
 from cuunan.domain.enums import ActorKind, CallbackResult, Channel, IncidentState, Priority, SenderKind
 from cuunan.domain.models import CitizenMessage
-from cuunan.service import NotFoundError, PlanDecision
+from cuunan.service import NotFoundError, PlanDecision, ReviewDecision
 from cuunan.service.center import IngestResult
+from cuunan.triage.scoring import LIFE_RULES
 from tests.test_center_flow import MSG_A, MSG_B, RELATIVE_P2, RELATIVES
 
 S = IncidentState
@@ -161,6 +163,128 @@ def test_reply_after_resolved_does_not_reopen(center, clock, operator):
     assert center.incident(iid).state == S.RESOLVED
 
 
+def _said_safe(center, operator) -> set[str]:
+    """Sự vụ mang cờ "người dân báo an toàn" trong danh sách gọi lại."""
+    return {r["incident_id"] for r in center.callback_queue(operator) if r["citizen_reported_safe_at"]}
+
+
+def _drain(center) -> None:
+    while len(center.intake_queue):
+        center.run_once()
+
+
+def _closed(center, clock, operator) -> tuple[str, str]:
+    iid, ticket = _stale(center, clock)
+    center.record_callback(iid, CallbackResult.DA_AN_TOAN, "gọi lại: đã an toàn", operator)
+    assert center.incident(iid).state == S.RESOLVED
+    return iid, ticket
+
+
+def test_still_in_danger_after_closing_opens_a_new_incident(center, clock, operator):
+    """Mục Trường hợp biên của đặc tả: sự vụ đã đóng không mở lại được, nên câu "vẫn còn nguy hiểm" vào cổng như một tin
+    mới có mã phiếu cũ; người dân không bị trả lời "đang xử lý" trong khi không ai thấy gì."""
+    old_id, ticket = _closed(center, clock, operator)
+    old_text = center.store.messages[center.incident(old_id).report_ids[0]].text
+    center.citizen_reply(ticket, "con_nguy_hiem")
+    _drain(center)
+    [new_id] = set(center.store.incidents) - {old_id}
+    new = center.incident(new_id)
+    assert center.incident(old_id).state == S.RESOLVED
+    assert new.state == S.TRIAGED
+    assert new.location.commune_code == center.incident(old_id).location.commune_code
+    [msg] = [center.store.messages[r] for r in new.report_ids]
+    assert ticket in msg.text
+    assert msg.text.endswith(old_text)  # bàn trực thấy mã phiếu cũ và tin gốc
+    # Người dân chỉ biết mã cũ: tra mã đó từ nay ra sự vụ mới, câu trả lời sau cũng tới sự vụ mới
+    assert center.ticket_status(ticket)["status_vi"] != "Đã an toàn"
+    center.citizen_reply(ticket, "an_toan")
+    assert new_id in _said_safe(center, operator)
+    assert center.ledger.verify()
+
+
+UNACCENTED = "Chong toi lo buoi loc mau, nam la ngop, nha o thon Phu Thu xa Tay Hoa"
+
+
+def test_new_message_is_read_like_the_original(center, operator):
+    """Lời dẫn là chữ của hệ thống: tin gốc không dấu phải được đọc như lúc người dân gửi, không lẫn dấu của lời dẫn."""
+    r = center.ingest(UNACCENTED, Channel.ZALO, sender_kind=SenderKind.NGUOI_THAN)
+    old = center.incident(r.incident_id)
+    center.record_callback(r.incident_id, CallbackResult.DA_AN_TOAN, "gọi lại: đã an toàn", operator)
+    center.citizen_reply(r.ticket_code, "con_nguy_hiem")
+    _drain(center)
+    new = center.incident(center.store.tickets[r.ticket_code])
+    assert new.incident_id != old.incident_id
+    assert old.vulnerable
+    assert (new.vulnerable, new.hazards, new.people_count) == (old.vulnerable, old.hazards, old.people_count)
+    assert new.triage.category == old.triage.category
+
+
+def test_pressing_still_in_danger_twice_makes_one_new_message(center, clock, operator):
+    old_id, ticket = _closed(center, clock, operator)
+    before = len(center.store.messages)
+    for _ in range(3):
+        center.citizen_reply(ticket, "con_nguy_hiem")
+    _drain(center)
+    center.citizen_reply(ticket, "con_nguy_hiem")  # sự vụ mới đang mở: không thêm tin nào nữa
+    _drain(center)
+    assert len(center.store.messages) == before + 1
+    assert len(center.store.incidents) == 2
+    assert center.incident(old_id).state == S.RESOLVED
+
+
+def test_still_in_danger_again_after_the_second_incident_closes(center, clock, operator):
+    _, ticket = _closed(center, clock, operator)
+    center.citizen_reply(ticket, "con_nguy_hiem")
+    _drain(center)
+    second = center.store.tickets[ticket]
+    center.record_callback(second, CallbackResult.DA_AN_TOAN, "gọi lại: đã an toàn", operator)
+    center.citizen_reply(ticket, "con_nguy_hiem")
+    _drain(center)
+    third = center.incident(center.store.tickets[ticket])
+    assert third.incident_id != second
+    assert third.state == S.TRIAGED
+    assert center.store.messages[third.report_ids[0]].text.count(ticket) == 1  # không chồng lời dẫn
+
+
+def test_still_in_danger_reopens_a_rejected_incident(center, operator, commander):
+    """I6: người bác bỏ một sự vụ, tin mới nói còn nguy hiểm thì mở lại; nút trên trang tra mã cũng là tin mới."""
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    center.record_callback(r.incident_id, CallbackResult.SAI_THONG_TIN, "không có ai kẹt", operator)
+    center.review(r.incident_id, ReviewDecision(action="bac_bo", reason="gọi lại: tin sai"), commander)
+    assert center.incident(r.incident_id).state == S.REJECTED
+    out = center.citizen_reply(r.ticket_code, "con_nguy_hiem")
+    assert center.incident(r.incident_id).state == S.TRIAGED
+    assert out["message_vi"].startswith("Đã ghi nhận bạn vẫn còn nguy hiểm")
+
+
+@pytest.mark.parametrize(
+    ("kinds", "flagged"),
+    [(["an_toan"], True), (["con_nguy_hiem"], False), (["an_toan", "con_nguy_hiem"], False)],
+)
+def test_reply_before_the_incident_exists_is_kept(center, operator, kinds, flagged):
+    """Mã phiếu có ngay lúc nhận tin, sự vụ thì phải chờ trích xuất: bấm trả lời trong khoảng đó không được mất."""
+    receipt = center.accept(MSG_A, Channel.WEB)
+    for kind in kinds:
+        out = center.citizen_reply(receipt.ticket_code.lower(), kind)
+        assert out["status_vi"] == center.ticket_status(receipt.ticket_code)["status_vi"]
+        assert out["closed"] is False
+    replies = [e for e in center.ledger if e.action == "CITIZEN:REPLY"]
+    assert [e.payload["kind"] for e in replies] == kinds
+    assert {e.actor_id for e in replies} == {f"dan:{receipt.ticket_code}"}
+    _drain(center)
+    [iid] = center.store.incidents
+    assert (iid in _said_safe(center, operator)) is flagged
+
+
+def test_last_of_two_opposite_replies_wins(center, operator):
+    """Trường hợp biên của đặc tả: "an toàn" rồi "còn nguy hiểm" thì câu sau thắng khi sự vụ chưa đóng."""
+    r = center.ingest(MSG_A, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    center.citizen_reply(r.ticket_code, "an_toan")
+    assert _said_safe(center, operator) == {r.incident_id}
+    center.citizen_reply(r.ticket_code, "con_nguy_hiem")
+    assert _said_safe(center, operator) == set()
+
+
 # --- US4: tin theo từng người báo và mỗi lần chuyển trạng thái -----------------------------------------------------
 
 
@@ -302,6 +426,55 @@ def test_no_wait_guidance_without_life_threat(center):
     sent = _sent(center, r.incident_id)
     assert "TIEP_NHAN" in sent
     assert not {"HUONG_DAN_CHO", "HOI_PIN"} & set(sent)
+
+
+MEDICAL_ONLY = "Bố tôi 70 tuổi đau ngực khó thở, cần cấp cứu, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000131"
+LANDSLIDE_ONLY = "Sạt lở đất vùi nhà, 3 người ở trong, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000132"
+FLOOD_AND_MEDICAL = "Nước đang lên, 4 người mắc kẹt trên mái, có người bị thương cần cấp cứu, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000133"
+FLOOD_AND_LANDSLIDE = (
+    "Nước đang lên, 4 người mắc kẹt trong nhà, đất sạt lở sau nhà, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000134"
+)
+FLOOD_BELOW_A_RUMBLING_HILL = "Nước đang lên, 4 người mắc kẹt trong nhà, đồi sau nhà kêu ầm ầm, thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000135"
+LIFE_DANGER_ONLY = "Có người nguy hiểm tính mạng ở thôn Mỹ Xuân xã Hòa Thịnh. SĐT 0900000136"
+
+
+@pytest.mark.parametrize(
+    ("text", "rules", "guided"),
+    [
+        (MEDICAL_ONLY, {"R_TINH_MANG_CAP_CUU_Y_TE"}, False),
+        (LANDSLIDE_ONLY, {"R_TINH_MANG_SAT_LO"}, False),
+        (FLOOD_AND_MEDICAL, {"R_TINH_MANG_MAC_KET_NUOC_LEN", "R_TINH_MANG_CAP_CUU_Y_TE"}, True),
+        (FLOOD_AND_LANDSLIDE, {"R_TINH_MANG_MAC_KET_NUOC_LEN", "R_TINH_MANG_SAT_LO"}, False),
+        (FLOOD_BELOW_A_RUMBLING_HILL, {"R_TINH_MANG_MAC_KET_NUOC_LEN"}, False),
+        (LIFE_DANGER_ONLY, {"R_TINH_MANG_NOI_THANG"}, False),
+    ],
+    ids=["cap_cuu", "sat_lo", "ngap_va_cap_cuu", "ngap_va_sat_lo", "ngap_duoi_doi_keu", "noi_thang"],
+)
+def test_high_ground_advice_only_for_flood_without_landslide_signs(center, text, rules, guided):
+    """Vai A chốt 24/12/2026: "lên chỗ cao nhất" không gửi khi chỉ có sạt lở hay cấp cứu, cũng không gửi khi có dấu hiệu
+    sạt lở đi cùng ngập. Tin xác nhận mang mã phiếu và số 112 vẫn đi trong mọi trường hợp."""
+    r = center.ingest(text, Channel.ZALO, sender_kind=SenderKind.NAN_NHAN)
+    inc = center.incident(r.incident_id)
+    assert inc.triage is not None
+    assert {hit for hit in inc.triage.rule_hits if hit.startswith("R_TINH_MANG")} == rules
+    sent = _sent(center, r.incident_id)
+    assert ("HUONG_DAN_CHO" in sent) is guided
+    assert sent[0] == "TIEP_NHAN"
+    [ack] = [m for m in center.store.outbox if m.template_id == "TIEP_NHAN"]
+    assert r.ticket_code in ack.body_vi
+    assert "gọi 112" in ack.body_vi
+    assert any(
+        i.message.template_id == "TIEP_NHAN" and i.status == "cho_gui" for i in center.outbound.items()
+    )
+
+
+def test_every_life_rule_is_sorted_for_the_high_ground_advice():
+    """Thêm luật tính mạng thì phải quyết định câu "lên chỗ cao nhất" có hợp với nó không; chưa quyết thì không gửi."""
+    assert {code for code, _, _ in LIFE_RULES} == HIGH_GROUND_RULES | {
+        "R_TINH_MANG_CAP_CUU_Y_TE",
+        "R_TINH_MANG_SAT_LO",
+        "R_TINH_MANG_NOI_THANG",  # chưa biết là nước, đất hay bệnh
+    }
 
 
 def test_battery_question_goes_to_the_person_at_risk_only(center):

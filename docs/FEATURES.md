@@ -204,7 +204,7 @@ nhãn `[Mục tiêu]` là ngưỡng kiểm thử do đội đặt.
 |---|---|
 | Mô-đun, thư mục | M2 (dùng chung cho mọi mô-đun); `backend/src/cuunan/domain/` (`enums`, `models`, `state_machine`) |
 | Vai trò | Gián tiếp: mọi vai trò. Trực tiếp: lập trình viên của cả bốn nhóm |
-| Mô tả | Định nghĩa enum nghiệp vụ, 15 hợp đồng Pydantic v2 có validator ngữ nghĩa, mô hình `Incident`, máy trạng thái 16 trạng thái với bảng 27 chuyển hợp lệ (24 trước PR #46, 26 ở GĐ0, 27 sau F01 T036), hàm `transition()` kiểm bất biến và ghi đúng một bản ghi nhật ký, các hàm kiểm I4 và I5 theo thời gian |
+| Mô tả | Định nghĩa enum nghiệp vụ, 15 hợp đồng Pydantic v2 có validator ngữ nghĩa, mô hình `Incident`, máy trạng thái 16 trạng thái với bảng 28 chuyển hợp lệ (24 trước PR #46, 26 ở GĐ0, 27 sau F01 T036, 28 sau F01 T058), hàm `transition()` kiểm bất biến và ghi đúng một bản ghi nhật ký, các hàm kiểm I4 và I5 theo thời gian |
 | Hợp đồng dữ liệu | Cả 15 hợp đồng |
 | Bất biến | I1–I7; AG1, AG4, AG5 |
 | Phụ thuộc | Không |

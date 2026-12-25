@@ -410,7 +410,7 @@
   }
 }
 
-/* Nhãn hai quần đảo ở tầm cả nước của bản đồ bàn trực. */
+/* Nhãn hai quần đảo trên bản đồ bàn trực. */
 .vn-isl-label {
   pointer-events: none;
   font-family: var(--font-display);
@@ -418,10 +418,6 @@
   color: var(--ink-soft);
   white-space: nowrap;
   text-shadow: 0 0 6px var(--background);
-  transition: opacity 200ms ease-out;
-}
-.vn-isl-label[data-show="false"] {
-  opacity: 0;
 }
 
 /* Bản in (F41 T041/T047, AC-F41-21): nền trắng chữ đen ở cả hai chủ đề, ẩn điều khiển, neo nhật ký do PrintMeta in. */

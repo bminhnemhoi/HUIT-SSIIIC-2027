@@ -25,6 +25,7 @@ from cuunan.fusion.evidence import (
     W_HAZARD,
     VerificationStatus,
     count_independent_sources,
+    count_sources,
     latest_informative_callback,
     refresh_zone_evidence,
     sync_rain_evidence,
@@ -32,7 +33,8 @@ from cuunan.fusion.evidence import (
 )
 from cuunan.fusion.rain import RainCache
 from cuunan.geo import FloodLayer
-from cuunan.service import CommandCenter
+from cuunan.service import CommandCenter, PlanDecision
+from cuunan.service.center import _evidence_of_report
 from tests.conftest import T0
 from tests.test_dedup import _req
 from tests.test_triage import _inc
@@ -287,6 +289,100 @@ def test_on_site_confirmation_counts_direct_not_confirmed(center, operator):
     assert center.incident(r.incident_id).independent_sources >= sources + 1
 
 
+def test_team_report_counts_as_direct_source_not_confirmation(center, operator):
+    """AC-F10-18, T037: cán bộ ghi báo cáo của đội ở hiện trường; thêm một nguồn trực tiếp, không xác minh."""
+    r = center.ingest(
+        "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt",
+        Channel.ZALO,
+    )
+    before = center.incident(r.incident_id)
+    sources, state = before.independent_sources, before.state
+    center.record_on_site(r.incident_id, "doi_cuu_ho", "đội đã tới, thấy 2 người trên mái", operator)
+    inc = center.incident(r.incident_id)
+    assert [e.type for e in inc.evidence].count(EvidenceType.DOI_HIEN_TRUONG) == 1
+    assert EvidenceType.NGUOI_TAI_CHO not in [e.type for e in inc.evidence]
+    assert inc.independent_sources == sources + 1
+    assert verification_status(inc) == V.CHUA_XAC_MINH
+    assert inc.state == state
+    assert not inc.has_successful_callback
+
+
+def _on_the_roof(center):
+    return center.ingest(
+        "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh, có bà 85 tuổi nằm liệt", Channel.ZALO
+    ).incident_id
+
+
+def test_one_team_is_one_source_whoever_writes_it_down(center, operator, commander):
+    """AC-F10-18: hai cán bộ cùng nghe một đội báo về qua bộ đàm rồi mỗi người ghi một lần. Vẫn là một đội, một nguồn; tổ
+    trưởng là người khác nên là nguồn thứ hai."""
+    iid = _on_the_roof(center)
+    sources = center.incident(iid).independent_sources
+    center.record_on_site(iid, "doi_cuu_ho", "thấy hai người trên mái", operator)
+    center.record_on_site(iid, "doi_cuu_ho", "đội nhắc lại", commander)
+    assert center.incident(iid).independent_sources == sources + 1
+    center.record_on_site(iid, "to_truong", "đúng nhà bà Tư", commander)
+    assert center.incident(iid).independent_sources == sources + 2
+
+
+def test_notes_of_the_desk_are_masked_in_the_evidence_book(center, operator):
+    """AC-F12-11: số điện thoại cán bộ gõ trong ghi chú không hiện ở sổ bằng chứng (mọi người xem sự vụ đều thấy sổ)."""
+    iid = _on_the_roof(center)
+    center.record_on_site(iid, "to_truong", "nước tới mái, gọi 0900000188", operator)
+    center.record_callback(iid, CallbackResult.CHUA_LIEN_LAC_DUOC, "không bắt máy, thử 0900000177", operator)
+    shown = json.dumps(center.incident_detail(iid, operator.actor_id), ensure_ascii=False, default=str)
+    assert "0900000188" not in shown
+    assert "0900000177" not in shown
+    details = [e.detail for e in center.incident(iid).evidence]
+    assert any("nước tới mái" in d for d in details)  # phần còn lại của ghi chú giữ nguyên
+    assert any("không bắt máy" in d for d in details)
+
+
+def test_the_team_button_safe_is_a_field_report(center, operator, commander, team_lead):
+    """T042: đội bấm "Đã đưa ra an toàn" trên thẻ (F15) là lời của người đã thấy tận nơi: một bằng chứng của đội, một nguồn
+    trực tiếp, không phải lần xác minh. "Đã tới" chỉ nói đội đang ở đâu, chưa nói gì về người gặp nạn."""
+    iid = _on_the_roof(center)
+    sources = center.incident(iid).independent_sources
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
+    team = center.incident(iid).assigned_team_id
+    center.team_update(team, iid, "nhan", team_lead)
+    center.team_update(team, iid, "da_toi", team_lead)
+    assert EvidenceType.DOI_HIEN_TRUONG not in [e.type for e in center.incident(iid).evidence]
+    before = center.incident(iid).credibility
+
+    center.team_update(team, iid, "da_an_toan", team_lead, "2 người, gọi 0900000166 báo người nhà")
+
+    inc = center.incident(iid)
+    [report] = [e for e in inc.evidence if e.type == EvidenceType.DOI_HIEN_TRUONG]
+    assert "an toàn" in report.detail
+    assert "0900000166" not in report.detail
+    assert inc.state.value == "RESOLVED"
+    assert inc.independent_sources == sources + 1
+    assert inc.credibility > before
+    assert verification_status(inc) == V.CHUA_XAC_MINH
+    assert not inc.has_successful_callback
+    # cán bộ ghi lại lời của chính đội đó: vẫn một nguồn
+    center.record_on_site(iid, "doi_cuu_ho", "đội báo xong việc", operator)
+    assert center.incident(iid).independent_sources == sources + 1
+
+
+def test_a_team_that_could_not_reach_the_place_confirms_nothing(center, commander, team_lead):
+    """Đội không vào được thì chưa thấy ai: ghi chú có thể là "nhà không có ai". Không tự cộng nguồn, không tăng C; cán bộ
+    đọc ghi chú rồi tự ghi báo cáo hiện trường nếu đúng."""
+    iid = _on_the_roof(center)
+    before = center.incident(iid)
+    sources, c = before.independent_sources, before.credibility
+    plan = center.propose_dispatch()
+    center.decide_plan(plan["plan_id"], PlanDecision(approve=[iid]), commander)
+    team = center.incident(iid).assigned_team_id
+    center.team_update(team, iid, "nhan", team_lead)
+    center.team_update(team, iid, "khong_tiep_can", team_lead, "tới nơi, nhà không có ai")
+    inc = center.incident(iid)
+    assert EvidenceType.DOI_HIEN_TRUONG not in [e.type for e in inc.evidence]
+    assert (inc.independent_sources, inc.credibility) == (sources, c)
+
+
 # --- F10 T026 (AC-F10-16, US6): lớp ngập quan trắc lưu sẵn có nguồn cấp, thời điểm ảnh, vùng phủ. Vai B viết thay Vai E.
 OBS_RING = [[109.2, 12.8], [109.3, 12.8], [109.3, 12.95], [109.2, 12.95], [109.2, 12.8]]
 INSIDE = (12.89, 109.25)  # trong đa giác OBS_RING
@@ -343,6 +439,15 @@ def test_observed_flood_layer_evidence_names_cached_source(tmp_path):
     assert "bản lưu" in zone.source
     assert "Copernicus EMS" in zone.source
     assert "20/11/2025 22:36" in zone.source  # thời điểm ảnh, không phải thời điểm nạp
+    path = _observed_file(tmp_path, coverage=OBS_RING, name="utc.geojson")
+    text = path.read_text(encoding="utf-8").replace("2025-11-20T22:36:00+07:00", "2025-11-20T15:36:00+00:00")
+    path.write_text(text, encoding="utf-8")
+    [zone] = [
+        e
+        for e in evidence_for_report(inc, req, FloodLayer.load(path), T0)
+        if e.type == EvidenceType.VUNG_NGAP
+    ]
+    assert "20/11/2025 22:36" in zone.source  # tệp ghi giờ UTC, người trực vẫn đọc giờ Việt Nam
     assert "Copernicus Emergency Management Service" in zone.detail  # câu ghi công
     assert zone.weight == pytest.approx(W_HAZARD)
     _, parts = credibility(inc.model_copy(update={"evidence": ev}))
@@ -593,3 +698,47 @@ def test_center_keeps_rain_evidence_right_through_intake_and_pin(settings, clock
     assert [e.active for e in _mua(wet.incident(incident_id))] == [True]
     wet.ingest(text + " nhanh lên", Channel.ZALO)
     assert sum(e.active for i in wet._open_incidents() for e in _mua(i)) == len(wet._open_incidents())
+
+
+# --- F38 T022, issue #210 (chủ F10 chọn A, 24/12/2026): sổ hộ của xã không phải người báo tin
+
+
+def _register_req(rid="kiem-tra-1"):
+    req = _req(rid, lat=12.89, lon=109.25)
+    loc = req.location.model_copy(update={"raw_text": "Hộ H-0001, thôn Thử (theo sổ hộ)"})
+    return req.model_copy(update={"channel": Channel.RA_SOAT, "location": loc})
+
+
+def test_household_review_evidence_is_not_an_independent_report():
+    req = _register_req()
+    inc = new_incident(req)
+    inc.evidence = evidence_for_report(inc, req, FloodLayer([], "rong"), T0)
+    types = [e.type for e in inc.evidence]
+    assert EvidenceType.BAO_CAO_DOC_LAP not in types
+    [ev] = [e for e in inc.evidence if e.type == EvidenceType.HO_SO_HO]
+    assert "Hộ H-0001" in ev.detail
+    assert "thôn Thử" not in ev.detail  # chỉ mã hộ, không chép phần còn lại của sổ
+    assert ev.weight == 0.0
+    assert count_sources(inc) == 0
+    assert count_independent_sources([req]) == 0
+    assert _evidence_of_report(ev, req.report_id)  # tách tin thì bằng chứng đi theo tin
+
+
+def test_area_survey_evidence_does_not_claim_the_household_register():
+    req = _register_req("khao-sat-1")
+    loc = req.location.model_copy(update={"raw_text": "Ô lưới g200:1:2 (khảo sát vùng im lặng)"})
+    req = req.model_copy(update={"location": loc})
+    inc = new_incident(req)
+    [ev] = [
+        e
+        for e in evidence_for_report(inc, req, FloodLayer([], "rong"), T0)
+        if e.type == EvidenceType.HO_SO_HO
+    ]
+    assert "Ô lưới g200:1:2" in ev.detail
+    assert "sổ hộ" not in ev.detail
+    assert "sổ hộ" not in ev.source
+
+
+def test_register_entry_adds_no_source_to_a_citizen_report():
+    citizen = _req("r1", contact="so-a")
+    assert count_independent_sources([_register_req(), citizen]) == 1

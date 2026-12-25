@@ -116,7 +116,16 @@ hộ biến mất khỏi hàng đợi", nên precision gộp được ưu tiên 
    không ra được" từ nút của biểu mẫu, "[Tin thoại không tải được]" từ kênh nhắn tin), hoặc cùng một câu tự viết với
    hai thôn khác nhau ở ô địa chỉ, **When** gộp, **Then** hai tin thành hai sự vụ riêng; một số báo hai nhà ở hai
    thôn qua ô địa chỉ thì có thêm cờ "có thể trùng".
-5. **AC-F09-10** — **Given** phát lại toàn bộ kịch bản S1 (tập phát triển, nhãn chưa rà) bằng bộ quy tắc, **When**
+5. **AC-F09-25** — **Given** hai số khác nhau báo hai nhà trong cùng một thôn (hoặc cùng gần một cái chợ), nhà nào
+   cũng có người già, nhưng kể hai chuyện khác nhau, **When** gộp, **Then** hai tin thành hai sự vụ riêng kèm cờ "có
+   thể trùng"; chưa rõ hai tin cùng nơi mà chỉ chung "gần cầu" hay "mẹ con" cũng vậy; còn hai người kể về cùng một
+   người trong thôn đó ("mẹ già nằm một chỗ") thì vẫn gộp. Cặp chỉ chung xã và cùng có trẻ em hay người già thì không gắn cờ.
+6. **AC-F09-26** — **Given** hai tin cùng thôn hay cùng đường, câu chữ gần như nhau, **When** hai tin nêu hai số nhà (hẻm,
+   lô, phòng) khác nhau hoặc hai người khác nhau, kể cả tên trùng từ thường ("ông Ba", "anh Minh") và chữ thường ("ông tư"),
+   **Then** hai tin thành hai sự vụ kèm cờ có lý do "khác số nhà" hay "khác người được nêu", không ghi tên người; một số điện
+   thoại báo nhà số 6 rồi nhà số 14 cũng vậy; còn tin nói rõ là sửa địa chỉ thì vẫn cập nhật sự vụ cũ. Hai số khác nhau chỉ
+   chung thôn và cùng tả cảnh ngập thì gắn cờ, dù câu chữ giống nhau tới đâu.
+7. **AC-F09-10** — **Given** phát lại toàn bộ kịch bản S1 (tập phát triển, nhãn chưa rà) bằng bộ quy tắc, **When**
    đo gộp theo cặp, **Then** precision gộp không thấp hơn 0,958 (mức đo trước khi sửa), bốn tin "giống nhưng
    không được gộp" S1-0053, S1-0064, S1-0072, S1-0074 không bị gộp vào sự vụ của hộ khác, và số sự vụ mang cờ "có
    thể trùng" không quá 15% số sự vụ [Mục tiêu].
@@ -312,7 +321,8 @@ sai cấu trúc, hoặc không trả lời.
 - Số người lệch nhiều (2 người và 9 người): bị trừ điểm.
 - Tin từ một số khác đến sau cửa sổ gộp (24 giờ) nhưng trong cửa sổ cờ (7 ngày): không bao giờ tự gộp, chỉ gắn cờ kèm
   khoảng cách thời gian, để người trực nhận ra bài cũ đăng lại. Sau cửa sổ cờ: không so với sự vụ cũ.
-- Khởi động lại tiến trình ở GĐ0: hồ sơ so khớp và cờ trong bộ nhớ bị mất; GĐ1 dựng lại từ kho lưu bền.
+- Khởi động lại tiến trình: khi dùng kho trong bộ nhớ, hồ sơ so khớp và cờ bị mất; khi dùng kho lưu bền, cờ được giữ và
+  hồ sơ so khớp được dựng lại từ các tin.
 - GĐ1, mất mạng giữa lúc phân xử cặp biên hoặc mô hình trả sai cấu trúc: giữ cờ, không gộp, không chặn tin.
 
 ## Yêu cầu (Requirements) *(bắt buộc)*
@@ -322,17 +332,18 @@ sai cấu trúc, hoặc không trả lời.
 - **FR-001**: Hệ thống PHẢI gộp tin mới vào sự vụ đang mở khi điểm gộp đạt ngưỡng gộp và không có mâu thuẫn khóa
   hộ, và PHẢI giữ tin gốc trong danh sách tin của sự vụ (AC-F09-01, AC-F09-05).
 - **FR-002**: Điểm gộp PHẢI tính từ tín hiệu không phụ thuộc văn phong hay dấu: vị trí (cùng xã; khoảng cách khi
-  cả hai có tọa độ chính xác), khóa hộ có loại (thôn, người được nêu, mốc gần nhà, tuổi, quan hệ), độ giống văn
+  cả hai có tọa độ chính xác), khóa hộ có loại (thôn, số nhà, người được nêu, mốc gần nhà, tuổi, quan hệ), độ giống văn
   bản đã bỏ dấu, số người, nhóm dễ tổn thương. Trọng số và ngưỡng PHẢI công khai, đặt tay ở GĐ0 (AC-F09-05,
   AC-F09-20). Độ giống văn bản chỉ tính lời của người gửi, không tính nhãn máy ghi và câu do nút bấm viết; khóa hộ
-  đọc cả ô địa chỉ của biểu mẫu. Đủ điểm mà không có khóa nào hẹp hơn thôn và quá ít lời để so thì gắn cờ, không gộp
-  (AC-F09-24).
+  đọc cả ô địa chỉ của biểu mẫu. Đủ điểm mà không có khóa nào hẹp hơn thôn hay mốc thì phải có thêm điều riêng của hộ mới
+  gộp, không thì gắn cờ; độ giống văn bản tự nó không đủ (AC-F09-24, AC-F09-25, AC-F09-26).
 - **FR-003**: Hệ thống KHÔNG ĐƯỢC gộp hai tin thuộc hai xã khác nhau đã giải được, hai tin có tọa độ chính xác xa
   hơn bán kính gộp, hoặc hai tin nêu hai thôn khác nhau. Tên thôn viết dài ngắn khác nhau nhưng trùng phần đầu
   được coi là cùng thôn (AC-F09-09). Câu trả lời điểm danh mang sẵn mã hộ: KHÔNG ĐƯỢC gộp vào sự vụ chỉ có câu trả lời
   của hộ khác, dù hai câu giống hệt nhau (`backend/tests/test_checkin_replies.py`).
-- **FR-004**: Khi hai tin nêu hai người khác nhau trong cùng thôn (ví dụ "ông T." và "anh K."), hệ thống KHÔNG ĐƯỢC
-  tự gộp; cặp được đưa về vùng biên (AC-F09-02, AC-F09-08).
+- **FR-004**: Khi hai tin nêu hai người khác nhau trong cùng thôn (ví dụ "ông T." và "anh K."), hoặc hai số nhà khác nhau, hệ
+  thống KHÔNG ĐƯỢC tự gộp; cặp được đưa về vùng biên (AC-F09-02, AC-F09-08, AC-F09-26). Hai tên ở cùng một số nhà không phải
+  mâu thuẫn.
 - **FR-005**: Số liên lạc chung KHÔNG ĐƯỢC tự nó là lý do gộp. Tin cùng số chỉ được tự gộp khi chung khóa hộ mà
   không mâu thuẫn hộ hay vị trí, hoặc khi hai tọa độ chính xác nằm trong bán kính gộp (issue #13 mục 6.2). Ngoại lệ:
   tin cập nhật không nêu khóa hộ, vị trí không mâu thuẫn, được gộp khi số đó có đúng một sự vụ còn mở. Các trường
@@ -559,29 +570,31 @@ trạng thái trung tâm và sinh đúng một bản ghi (I7).
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F09-01 | Một phần | Chấm gộp theo khóa hộ, xã, văn bản: `backend/src/cuunan/fusion/dedup.py:148-194`; nối vào luồng ở `backend/src/cuunan/service/center.py:274-306`. Kiểm thử chỉ có hai tin: `backend/tests/test_dedup.py::test_relatives_reporting_same_household_merge`, `backend/tests/test_center_flow.py::test_full_rescue_flow`; phiên đối chiếu độc lập tự chạy ba tin từ ba số về nhà bà H. và được một sự vụ ba tin, nhưng repo chưa có kiểm thử ba tin | T005 |
-| AC-F09-02 | Một phần | Đo precision, recall gộp theo cặp: `backend/src/cuunan/replay/evaluate.py:78-89`, `backend/tests/test_replay.py::test_replay_and_evaluate_small_scenario` (kịch bản ba tin). Không có luật khóa mâu thuẫn: `backend/src/cuunan/fusion/dedup.py:169-174` chỉ cộng điểm khóa chung, nên hai hộ cùng thôn bị gộp (đã tái hiện). Chưa có tập nhãn cụm của GĐ1 | T009, T011, T036, T038 |
-| AC-F09-03 | Một phần | Mã và API xong (cập nhật 17/12): tin sang sự vụ mới có `split_from`, lịch sử gộp giữ nguyên, nhật ký một bản ghi `SPLIT`: `backend/tests/test_center_flow.py::test_split_moves_report_keeps_merge_history`; lời gọi API: `backend/tests/test_api.py` (T020, T024) | T025 (nút "Tách khỏi sự vụ" trên giao diện, Vai D) |
-| AC-F09-04 | Chưa | — | T014, T016, T017 |
-| AC-F09-05 | Một phần | `backend/tests/test_center_flow.py::test_full_rescue_flow` gộp đúng hai tin của kịch bản (tin sau không dấu, dùng tên huyện cũ) vào cùng sự vụ, nhưng không kiểm lý do gộp. Khóa thôn của hai tin không khớp: `backend/src/cuunan/fusion/dedup.py:86-95` lấy tối đa ba từ viết hoa sau "thôn" và bỏ qua dấu phẩy, nên tin có dấu sinh `thon:thon my xuan` còn tin không dấu sinh `thon:thon my xuan hoa`; khóa chung duy nhất là `tuoi:85`, nên lý do gộp không nêu "thôn Mỹ Xuân" (kiểm lại ngày 10/12 bằng cách chạy riêng `household_keys` trên hai tin). `backend/tests/test_dedup.py::test_relatives_reporting_same_household_merge` chỉ đạt vì cả hai tin của nó đều sinh `thon my xuan hoa` | T004 |
-| AC-F09-06 | Một phần | Mở lại `REJECTED → TRIAGED` khi tin gộp vào không nói đã an toàn: `backend/src/cuunan/service/center.py:308-315`; bản ghi `MERGE` có điểm và lý do: `backend/src/cuunan/service/center.py:281-288`; chưa có kiểm thử cho cả hai | T006, T008 |
-| AC-F09-07 | Một phần | Gộp hợp nhóm dễ tổn thương, loại nguy hiểm, lấy số người lớn hơn: `backend/src/cuunan/fusion/dedup.py:211-214`; nhưng xu hướng nước bị tin mới ghi đè (`backend/src/cuunan/fusion/dedup.py:215-216`) và xếp lại mức thay quyết định cũ của hệ thống (`backend/src/cuunan/service/center.py:322-342`), nên P1 có thể tự rơi xuống (lỗi đã biết: F01 sửa ở T022, T023 của spec F01 (PR riêng của Minh, nhánh spec/F01-domain-state-machine); F11 kiểm lại) | T007 |
-| AC-F09-08 | Chưa | — | T009, T011 |
-| AC-F09-09 | Chưa | — | T009, T011 |
-| AC-F09-10 | Một phần | Chỉ số gộp theo cặp có ở `backend/src/cuunan/replay/evaluate.py:78-89` và `backend/src/cuunan/replay/evaluate.py:130`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` chỉ chặn recall P1, không chặn chỉ số gộp | T010, T011 |
+| AC-F09-01 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_center_flow.py::test_three_relatives_three_phones_one_incident` | — |
+| AC-F09-02 | Một phần | Cập nhật 24/12 (Claude, Minh chưa rà): hai hộ cùng thôn không tự gộp khi khác số nhà, khác người hay chỉ chung cảnh ngập: `backend/tests/test_household_pairs.py`; 42 xuống 3 trên 52 cặp phát triển, 14 xuống 0 trên 16 cặp viết sau (research.md R2d). Chưa đo precision, recall trên tập giữ riêng của GĐ1 | T038, T055 |
+| AC-F09-03 | Đạt | Mã và API xong (cập nhật 17/12): tin sang sự vụ mới có `split_from`, lịch sử gộp giữ nguyên, nhật ký một bản ghi `SPLIT`: `backend/tests/test_center_flow.py::test_split_moves_report_keeps_merge_history`; lời gọi API: `backend/tests/test_api.py` (T020, T024); Cập nhật 25/12 (Claude, Minh chưa rà): nút "Tách tin ra" trong menu thao tác, chọn tin và ghi lý do, trên máy chủ thật: `web/e2e/final-rehearsal.spec.ts`, bước "gop tay roi tach ra" | — |
+| AC-F09-04 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): máy chủ không gộp cặp ở vùng biên và gắn cờ hai chiều: `backend/tests/test_center_flow.py::test_offline_border_pair_flagged_not_merged`, `backend/tests/test_center_flow.py::test_flag_visible_and_changes_nothing`; bàn trực chưa hiện nhãn, chỉ có dòng "Nghi trùng, chưa gộp" trong nhật ký | T015, T018 (nhãn "có thể trùng" trên màn hình, Vai D) |
+| AC-F09-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_center_flow.py::test_unaccented_old_district_merge_names_hamlet` (lý do gộp nêu "thon my xuan") | — |
+| AC-F09-06 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_center_flow.py::test_merge_into_rejected_reopens_with_one_merge_record` | — |
+| AC-F09-07 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_center_flow.py::test_merge_with_falling_water_keeps_p1`, `backend/tests/test_dedup.py::test_merge_keeps_best_location_and_union_of_groups` | — |
+| AC-F09-08 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_dedup.py::test_two_named_people_same_hamlet_flagged_not_merged`, `backend/tests/test_household_pairs.py::test_two_named_neighbours_are_flagged_without_their_names` (lý do ghi "khác người được nêu", không ghi tên hai người, theo AC-F09-26) | — |
+| AC-F09-09 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_dedup.py::test_different_hamlets_same_commune_never_merge`, `backend/tests/test_dedup.py::test_hamlet_prefix_variants_still_match` | — |
+| AC-F09-10 | Một phần | Cập nhật 24/12: precision gộp và bốn tin "giống nhưng không được gộp" đạt: `backend/tests/test_replay.py::test_s1_dedup_precision_guard`; tỉ lệ cờ CHƯA ĐẠT: 15/59 sự vụ (25%, mục tiêu tối đa 15%), `backend/tests/test_replay.py::test_s1_flag_rate_within_target` còn xfail; mức hiện tại được chốt ở `backend/tests/test_replay.py::test_s1_flags_do_not_creep_up` | T017 (tỉ lệ cờ, research.md R4b) |
 | AC-F09-11 | Đạt | `backend/tests/test_dedup.py::test_same_contact_different_household_flagged`, `backend/tests/test_dedup.py::test_same_contact_no_shared_key_flagged` | T012, T013 |
 | AC-F09-12 | Đạt | Luật cũ (cùng số liên lạc luôn gộp với điểm 1,0) đã bỏ ở T013. Tin cập nhật chỉ gộp khi số đó có đúng một sự vụ còn mở: `backend/tests/test_dedup.py::test_same_contact_update_merges_single_open`; cùng số nhưng khác xã thì gắn cờ, không gộp: `backend/tests/test_dedup.py::test_same_contact_different_commune_flagged_not_merged` | T012, T013 |
 | AC-F09-13 | Đạt | `backend/tests/test_dedup.py::test_same_contact_two_open_incidents_flags_all` | T012, T013 |
-| AC-F09-14 | Chưa | — | T014, T015, T017, T018 |
+| AC-F09-14 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): phía máy chủ xong: `backend/tests/test_center_flow.py::test_flag_visible_and_changes_nothing`; `/api/incidents` trả `possible_duplicates` | T015, T018 (nhãn trên màn hình, Vai D) |
 | AC-F09-15 | Đạt | Cập nhật 17/12: sự vụ gốc giữ P1 khi tin mang dấu hiệu tính mạng bị tách, người báo tin bị tách nhận mã phiếu mới: `backend/tests/test_center_flow.py::test_split_keeps_p1_on_origin_and_sends_new_ticket` | — |
 | AC-F09-16 | Đạt | Cập nhật 17/12: tin mới chỉ giống tin đã tách vào sự vụ mới, không gộp lại: `backend/tests/test_center_flow.py::test_split_prevents_remerge_and_reflag`; cặp vùng biên gộp tay rồi tách không bị gắn cờ lại: `backend/tests/test_center_flow.py::test_split_border_pair_is_not_flagged_again` (#160) | — |
-| AC-F09-17 | Chưa | — | T019, T020, T024 |
-| AC-F09-18 | Một phần | Backend đủ: `backend/tests/test_merge_manual.py::test_manual_merge_keeps_highest_priority_and_is_reversible` (cờ có thể trùng, dời tin, mức cao nhất, đóng `REVIEW → REJECTED` do chính người gộp, mã phiếu cũ tra ra sự vụ giữ lại, một bản ghi `MANUAL_MERGE`, tách đảo ngược được), `backend/tests/test_merge_manual.py::test_manual_merge_rejects_dispatching_or_wrong_role`, `backend/tests/test_api.py::test_merge_api_codes`; còn thiếu nút "Gộp vào sự vụ này" ở giao diện (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T031 |
+| AC-F09-17 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_api.py::test_split_requires_desk_or_commander_role`, `backend/tests/test_center_flow.py::test_split_rejects_invalid_requests` | — |
+| AC-F09-18 | Một phần | Backend đủ: `backend/tests/test_merge_manual.py::test_manual_merge_keeps_highest_priority_and_is_reversible` (cờ có thể trùng, dời tin, mức cao nhất, đóng `REVIEW → REJECTED` do chính người gộp, mã phiếu cũ tra ra sự vụ giữ lại, một bản ghi `MANUAL_MERGE`, tách đảo ngược được), `backend/tests/test_merge_manual.py::test_manual_merge_rejects_dispatching_or_wrong_role`, `backend/tests/test_api.py::test_merge_api_codes`; còn thiếu nút "Gộp vào sự vụ này" ở giao diện (đối chiếu 19/12/2026, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): gộp tay trên bàn trực chạy được qua menu "Gộp sự vụ khác vào đây": `web/e2e/final-rehearsal.spec.ts`; chưa có lối bấm từ nhãn "có thể trùng" vì nhãn chưa có | T018, T031 (Vai D) |
 | AC-F09-19 | Một phần | Precision, recall, F1 gộp theo cặp, tỉ lệ giảm hàng đợi, số cờ và hai cách làm cơ sở có trong báo cáo (cập nhật 23/12): `backend/tests/test_replay.py::test_dedup_baselines_reported`; chưa có kịch bản giữ riêng hay hệ số đồng thuận | T032, T038 |
 | AC-F09-20 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_diacritics_invariance` (20 cặp tổng hợp, có dấu và không dấu kèm teencode) | — |
 | AC-F09-21 | Một phần | Cập nhật 23/12, với bộ nhúng giả lập: `backend/tests/test_dedup.py::test_semantic_pair_reaches_border`, `test_semantic_never_passes_a_hard_veto`. Tính năng tắt mặc định | T038 (chạy với bge-m3 thật và hiệu chuẩn mức nền trước khi bật) |
 | AC-F09-22 | Đạt | Cập nhật 23/12 lần hai, với mô hình giả lập: `backend/tests/test_adjudicate.py::test_a_valid_same_household_verdict_only_suggests` (cả khi ép `gop` vào cấu hình), `backend/tests/test_adjudicate.py::test_the_merge_setting_no_longer_exists`, `backend/tests/test_adjudicate.py::test_invalid_verdict_keeps_flag`, `backend/tests/test_adjudicate.py::test_offline_never_calls_model`, `backend/tests/test_adjudicate.py::test_hard_veto_never_sent`; bộ ca `eval/cases/gop-trung.yaml`. Tính năng tắt mặc định; chưa chạy với mô hình của laptop demo | Đo trên S2 (T038) trước khi bật `goi_y` ở buổi demo |
 | AC-F09-24 | Đạt | Cập nhật 24/12 (Claude, Minh chưa rà): `backend/tests/test_own_words.py` | — |
+| AC-F09-25 | Đạt | Cập nhật 24/12: `backend/tests/test_dedup.py::test_neighbours_with_different_stories_stay_two_incidents`, `backend/tests/test_dedup.py::test_what_every_commune_has_never_merges_two_unlocated_homes`, `backend/tests/test_dedup.py::test_common_group_alone_does_not_make_a_flag` | — |
+| AC-F09-26 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_household_pairs.py`, `backend/tests/test_house_number.py`, `backend/tests/test_named_people.py`; bốn mã lý do mới đã có nhãn tiếng Việt ở `web/src/lib/vocab.ts` (e3f40d2b) | — |
 | AC-F09-23 | Đạt | Cập nhật 23/12: `backend/tests/test_dedup.py::test_blocking_2000_open_under_50ms`, `test_blocking_keeps_every_incident_of_the_same_contact`, `test_blocking_cannot_drop_what_has_no_place` | — |
 
 Ghi chú đối chiếu:

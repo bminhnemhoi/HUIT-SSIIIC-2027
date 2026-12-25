@@ -25,8 +25,10 @@ from cuunan.domain.models import (
     NeedsReviewItem,
     PendingPolicyAction,
     RawMessage,
+    RereadFlag,
     SitRep,
     Team,
+    Transcript,
 )
 
 if TYPE_CHECKING:
@@ -72,6 +74,8 @@ class MemoryStore:
     reports: dict[str, SitRep] = field(default_factory=dict)  # báo cáo nhanh: nháp và bản đã duyệt (F17 T012)
     # F32: đợt điểm danh theo mã đợt (CheckInRound). Ở kho để bộ nạp ngữ cảnh của POL-012 đọc người duyệt từ đây.
     checkin_rounds: dict[str, Any] = field(default_factory=dict)
+    # F36: thẻ gửi bàn 113 mô phỏng (PartnerHandoff). Ở kho để bộ nạp ngữ cảnh của POL-019 đọc nội dung và người duyệt.
+    partner_handoffs: dict[str, Any] = field(default_factory=dict)
     cards: dict[str, TaskCard] = field(default_factory=dict)
     active_card_ids: dict[str, str] = field(default_factory=dict)
     tickets: dict[str, str] = field(default_factory=dict)  # ticket_code → incident_id
@@ -83,6 +87,9 @@ class MemoryStore:
     last_seen: dict[str, LastSeen] = field(default_factory=dict)
     # F28 T073: phản ánh của người có dữ liệu bị xử lý (contracts/kenh-phan-anh.md mục 2)
     data_requests: dict[str, DataSubjectRequest] = field(default_factory=dict)
+    # F20: bản phiên âm của tin thoại và cờ "đọc lại" theo msg_id; bản ghi cuộc gọi dạng chữ có cờ mà không có phiên âm
+    transcripts: dict[str, Transcript] = field(default_factory=dict)
+    reread_flags: dict[str, list[RereadFlag]] = field(default_factory=dict)
     alerts_sent: set[str] = field(default_factory=set)
     # F05 T012 (AC-F05-02, AC-F05-05): (kênh, khóa idempotency) → (msg_id của lần nhận đầu, băm nội dung của nó); kết
     # quả của lần đó theo msg_id, để lần lặp trả lại đúng mã phiếu. Khóa gồm cả kênh: cùng update_id ở hai kênh là
@@ -134,6 +141,16 @@ class MemoryStore:
             self._events.append(ev)
             return ev
 
+    def drop_place_words(self, incident_id: str) -> None:
+        """Hết hạn giữ nội dung tin (F28): tên thôn và câu tả điểm rời khỏi các sự kiện còn trong bộ đệm."""
+        with self._events_lock:
+            for at, ev in enumerate(self._events):
+                place = ev.data.get("location")
+                if ev.data.get("incident_id") != incident_id or not isinstance(place, dict):
+                    continue
+                data = {**ev.data, "location": {**place, "hamlet": None, "place_note_vi": None}}
+                self._events[at] = Event(ev.seq, ev.kind, ev.at, data)
+
     def events_since(self, seq: int) -> list[Event]:
         with self._events_lock:
             return [e for e in self._events if e.seq > seq]
@@ -171,6 +188,8 @@ class MemoryStore:
                 self.plans,
                 self.routes,
                 self.pending,
+                self.checkin_rounds,
+                self.partner_handoffs,
                 self.needs_review,
                 self.reports,
                 self.cards,
@@ -181,6 +200,8 @@ class MemoryStore:
                 self.citizen_replies,
                 self.last_seen,
                 self.data_requests,
+                self.transcripts,
+                self.reread_flags,
             ):
                 table.clear()
             self.outbox.clear()
@@ -191,6 +212,9 @@ class MemoryStore:
                 self._floor = self._seq
                 self.boot_id = boot_id or new_boot_id()
                 return self.boot_id
+
+    def compact(self) -> None:
+        """Lần ghi tới không để bản cũ của dòng vừa xóa nằm lại trên đĩa. Kho bộ nhớ không làm gì."""
 
     @property
     def last_seq(self) -> int:

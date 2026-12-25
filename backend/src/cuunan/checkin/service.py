@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import ValidationError
 
+from cuunan.auth.permissions import is_allowed
 from cuunan.auth.scope import OUT_OF_SCOPE_ROUND_VI
 from cuunan.checkin.connectors import Connector, SimulatedConnector
 from cuunan.checkin.models import (
@@ -171,6 +172,13 @@ class CheckInService:
             )
             return rnd
 
+    def visible_to(self, actor: Actor, round_id: str) -> bool:
+        """Người gọi có được thấy vòng này không, cho luồng sự kiện (F26 T022): không ghi nhật ký, không chờ khóa kho."""
+        rnd = self._rounds.get(round_id)
+        return is_allowed("checkin.view", actor) and (
+            rnd is None or self._c.sees_commune(actor, rnd.commune_code)
+        )
+
     def target(self, round_id: str, household_id: str) -> CheckInTarget:
         with self._c.store.lock:
             t = self._targets.get((round_id, household_id))
@@ -254,6 +262,13 @@ class CheckInService:
                     raise CheckInError("CHECKIN:VUNG", f"Không có trong sổ hộ: {', '.join(unknown)}", 400)
             in_area = self._in_area(spec, households)
             commune = Counter(h.commune_code for h in in_area or households).most_common(1)[0][0]
+            here = {h.thon for h in in_area if h.commune_code == commune}
+            if elsewhere := [
+                t for t in spec.thon or () if t not in here
+            ]:  # không im lặng bỏ qua thôn nào đã chọn
+                raise CheckInError(
+                    "CHECKIN:VUNG", f"Thuộc xã khác, cần mở đợt riêng: {', '.join(elsewhere)}", 400
+                )
             tpl = templates.CHECKIN_TEMPLATES[TEMPLATE_ID]
             now = self._c.now()
             rnd = CheckInRound(
@@ -281,7 +296,7 @@ class CheckInService:
                     "area_size": len(spec.thon or spec.polygon or ()),
                     "event_kind": event_kind,
                     "deadline_minutes": deadline_minutes,
-                    "in_area": len(in_area),
+                    "in_area": sum(h.commune_code == commune for h in in_area),
                 },
                 at=now,
             )
@@ -340,7 +355,8 @@ class CheckInService:
     def _classify(self, rnd: CheckInRound) -> tuple[dict[str, list[str]], int]:
         """R-02: đợt khác chưa đóng → sự vụ mở → không có liên hệ → liên hệ dùng chung (cả sổ) → liên hệ riêng."""
         registry = self._c.households.all_households()
-        in_area = self._in_area(rnd.area, registry)
+        # Tin mang tên xã của đợt, và tên thôn trùng nhau giữa các xã: chỉ hộ của xã đó (F26 FR-012)
+        in_area = self._in_area(rnd.area, (h for h in registry if h.commune_code == rnd.commune_code))
         shared = Counter(h.contact_ref for h in registry if h.contact_ref)
         busy = {
             hid
@@ -510,9 +526,7 @@ class CheckInService:
                     key=lambda i: (self._rounds[i.round_id].created_at, i.round_id, i.household_id),
                 )
                 for item in due:
-                    if self._rounds[item.round_id].state not in LIVE_STATES:
-                        continue
-                    conn = self._sim if item.simulated else self._real(item.message.channel)
+                    conn = self._sendable(item.key)
                     if conn is None:
                         continue
                     picked.append((item.key, conn))
@@ -521,6 +535,10 @@ class CheckInService:
                 self._sending.update(k for k, _ in picked)
             delivered = 0
             for key, conn in picked:
+                with self._c.store.lock:
+                    if self._sendable(key) is None:  # đóng đợt hay mất mạng giữa lượt: tin này không ra nữa
+                        self._sending.discard(key)
+                        continue
                 try:
                     ok = conn.send(self._outbox[key].message)
                 except Exception:  # bộ nối lỗi không được làm dừng tick; tin thử lại ở lượt sau
@@ -531,6 +549,13 @@ class CheckInService:
                     self._after_send(key, ok)
                 delivered += ok
             return delivered
+
+    def _sendable(self, key: str) -> Connector | None:
+        """Bộ nối của một tin còn được phép gửi lúc này; ``None``: đợt đã đóng hay hủy, hoặc kênh thật đang tắt."""
+        item = self._outbox.get(key)
+        if item is None or item.status != "cho_gui" or self._rounds[item.round_id].state not in LIVE_STATES:
+            return None
+        return self._sim if item.simulated else self._real(item.message.channel)
 
     def _real(self, channel: Channel) -> Connector | None:
         conn = self.connectors.get(channel)
@@ -543,6 +568,8 @@ class CheckInService:
         now = self._c.now()
         tkey = (item.round_id, item.household_id)
         if not ok:
+            if item.status == "da_huy":  # đợt đóng trong lúc kênh đang từ chối tin này: không xếp lại
+                return
             failed = item.attempts + 1 >= MAX_ATTEMPTS
             status = "chua_gui_duoc" if failed else "cho_gui"
             self._outbox[key] = item.model_copy(update={"attempts": item.attempts + 1, "status": status})
@@ -850,7 +877,7 @@ class CheckInService:
             return req
         update: dict[str, Any] = {}
         if req.location.resolution == LocationResolution.KHONG_RO:
-            update["location"] = self._house_location(h)
+            update["location"] = self.house_location(h)
             provenance["location"] = "so_ho"
         if req.people_count is None:
             update["people_count"] = h.members
@@ -863,7 +890,8 @@ class CheckInService:
             update["missing_fields"] = [f for f in req.missing_fields if f != "location"]
         return req.model_copy(update=update) if update else req
 
-    def _house_location(self, h: Household) -> Location:
+    def house_location(self, h: Household) -> Location:
+        """Vị trí của một hộ theo sổ: chỉ là "số nhà, sai số 30 m" khi sổ ghi đúng căn nhà, còn lại là cấp thôn."""
         located = h.lat is not None and h.lon is not None
         at_house = located and h.location_resolution == "nha"
         lat, lon = h.lat, h.lon
@@ -877,6 +905,7 @@ class CheckInService:
             confidence=0.9 if at_house else 0.5,
             uncertainty_m=(30.0 if at_house else 1000.0) if located else None,
             in_area=self._c.resolver.area.contains(lat, lon) if lat is not None and lon is not None else None,
+            hamlet_vi=h.thon[:80] or None,
         )
 
     def incidents_of_other_homes(self, msg_id: str) -> set[str]:

@@ -557,6 +557,33 @@ def test_model_card_sections():
     assert "phien-ban.md" in text
 
 
+def test_model_card_matches_final_config_rules_and_tests():
+    text = (ROOT / "docs" / "minh-bach" / "the-mo-hinh.md").read_text(encoding="utf-8")
+    assert tp.model_card_repo_problems(text) == []
+    # Ba lỗi an toàn biết ngày 10/12/2026 (AC-F28-10): mỗi lỗi có một dòng, nêu trạng thái và kiểm thử giữ lại.
+    for bug in ("tự hạ P1", "P1 kẹt sau khi leo thang", "hai P2 chiếm chỗ một P1"):
+        [line] = [ln for ln in text.splitlines() if bug in ln]
+        assert "Đã sửa" in line, bug
+        assert tp._CARD_TEST_REF_RE.search(line), bug
+
+
+def test_model_card_repo_problems_are_reported():
+    text = (ROOT / "docs" / "minh-bach" / "the-mo-hinh.md").read_text(encoding="utf-8")
+    cases = {
+        ("`CUUNAN_LLM_PROVIDER=none`", "`CUUNAN_LLM_PROVIDER=ollama`"): "CUUNAN_LLM_PROVIDER=none",
+        ("`CUUNAN_MODE=OFFLINE`", "`CUUNAN_MODE=ONLINE`"): "CUUNAN_MODE=OFFLINE",
+        ("`CUUNAN_OLLAMA_MODEL=qwen3:1.7b`", "`CUUNAN_OLLAMA_MODEL=gemma4:e4b`"): "CUUNAN_OLLAMA_MODEL",
+        ("Cấu hình Chung kết", "Cấu hình"): "Cấu hình Chung kết",
+        ("POL-024", "POL-011"): "POL-024",
+        ("::test_system_retriage_cannot_downgrade_p1`", "::test_khong_co`"): "::test_khong_co",
+    }
+    for (old, new), expected in cases.items():
+        assert old in text, old
+        problems = tp.model_card_repo_problems(text.replace(old, new))
+        assert len(problems) == 1, (new, problems)
+        assert expected in problems[0]
+
+
 # ------------------------------------------------------------------ tự phân loại AI, chính sách lưu giữ (T040, T033)
 SELF_CLASS = ROOT / "docs" / "minh-bach" / "tu-phan-loai-ai.md"
 RETENTION = ROOT / "docs" / "minh-bach" / "chinh-sach-luu-giu.md"
@@ -755,6 +782,54 @@ def test_attribution_check_catches_gaps(old, new, expected):
     assert old in _ATTRIB_OK
     problems = tp.attribution_problems(_ATTRIB_OK.replace(old, new), ROOT)
     assert any(expected in p for p in problems), problems
+
+
+def test_every_source_on_screen_has_an_attribution_row():
+    """AC-F28-18: nguồn mà giao diện dùng thì trang ghi công có dòng, không ghi "chưa dùng", và câu ghi công nằm ở màn có thật."""
+    assert tp.attribution_coverage_problems(ATTRIBUTION.read_text(encoding="utf-8"), ROOT) == []
+
+
+def test_source_on_screen_without_row_is_reported(tmp_path):
+    src = tmp_path / "web" / "src" / "components" / "a"
+    src.mkdir(parents=True)
+    (src / "canh.tsx").write_text('const credit = "Copernicus EMS, GLO-30";\n', encoding="utf-8")
+    (src / "man.tsx").write_text('import { Canh } from "./canh";\n', encoding="utf-8")
+    head = "| Nguồn | Giấy phép | Câu ghi công | Nơi hiển thị | Chuỗi trong mã | Trạng thái |\n|---|---|---|---|---|---|\n"
+    ems = "| Lớp ngập EMSR848 | chưa đọc | Copernicus EMS | `web/src/components/a/canh.tsx` | `Copernicus EMS` | {} |\n"
+    dem = "| Độ cao GLO-30 | x | GLO-30 | `web/src/components/a/{}.tsx` | `GLO-30` | đang dùng |\n"
+
+    def found(*rows: str) -> list[str]:
+        return tp.attribution_coverage_problems(head + "".join(rows), tmp_path)
+
+    assert found(ems.format("đang dùng"), dem.format("canh")) == []
+    assert any("GLO-30" in p and "không có dòng" in p for p in found(ems.format("đang dùng")))
+    assert any(
+        "EMSR848" in p and "chưa dùng" in p for p in found(ems.format("chưa dùng; F10"), dem.format("canh"))
+    )
+    # Không màn nào nhập man.tsx: câu ghi công ở đó không ai thấy.
+    assert any("không được màn nào nhập" in p for p in found(ems.format("đang dùng"), dem.format("man")))
+
+
+def test_geo3d_notice_names_every_file():
+    """Tệp của hai màn 3D đi kèm nguồn, giấy phép; ``build_toan_canh_3d.py`` dẫn tới NOTICE có thật."""
+    assert tp.geo3d_notice_problems(ROOT) == []
+
+
+def test_geo3d_notice_gaps_are_reported(tmp_path):
+    tools = tmp_path / "data" / "tools"
+    folder = tmp_path / "web" / "public" / "geo3d" / "dong-hoa"
+    tools.mkdir(parents=True)
+    folder.mkdir(parents=True)
+    (tools / "build.py").write_text('"""Nguồn: web/public/geo3d/NOTICE.md."""\n', encoding="utf-8")
+    (folder / "water.png").write_bytes(b"")
+    assert any("không có trong repo" in p for p in tp.geo3d_notice_problems(tmp_path))
+    notice = tmp_path / "web" / "public" / "geo3d" / "NOTICE.md"
+    notice.write_text("# Nguồn\n\n## `dong-hoa/`\n\n- `ground.png`: GLO-30\n", encoding="utf-8")
+    assert tp.geo3d_notice_problems(tmp_path) == [
+        "GHI CÔNG 3D: NOTICE.md không nêu nguồn của dong-hoa/water.png"
+    ]
+    notice.write_text("# Nguồn\n\n## `dong-hoa/`\n\n- `water.png`: EMSR848\n", encoding="utf-8")
+    assert tp.geo3d_notice_problems(tmp_path) == []
 
 
 _DPIA_RISK_OK = f"""# DPIA

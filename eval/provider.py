@@ -8,6 +8,8 @@ Mỗi ca chạy trong một trung tâm MỚI để các ca không gộp trùng v
 Ca nhiều tin (F24 T008, research R5) khai ``texts``: các tin chạy lần lượt trong cùng một trung tâm, kết quả lấy ở sự vụ
 của tin cuối. ``propose_dispatch: true`` gọi đề xuất điều động sau tin cuối.
 
+Ca có ``image`` (F21 T016) gửi tin kèm ảnh qua cùng cổng rồi trả mô tả ảnh của mô hình đọc ảnh cục bộ.
+
 Ngoài kết quả trích xuất và xếp mức, mỗi kết quả mang (F24 T003, research R2, R3): ``requested_provider``,
 ``ledger_valid``, ``ledger_signals`` đọc từ nhật ký quyết định (chỉ qua ``center.ledger`` và ``center.store``), và
 ``schema_error`` khi lõi ném lỗi: bộ chấm coi đó là sai lược đồ thay vì dừng cả lượt.
@@ -15,7 +17,9 @@ Ngoài kết quả trích xuất và xếp mức, mỗi kết quả mang (F24 T0
 
 from __future__ import annotations
 
+import base64
 import json
+import mimetypes
 import os
 import re
 import sys
@@ -30,7 +34,10 @@ if str(_SRC) not in sys.path:  # chạy bằng python ngoài venv backend
 
 from cuunan.config import EPHEMERAL_STATE, LlmProvider, get_settings
 from cuunan.domain.enums import Channel
+from cuunan.extraction.image_models import VisionFields
+from cuunan.extraction.vision import NO_MODEL, UNREACHABLE, VisionClient, make_vision_client
 from cuunan.service import CommandCenter
+from cuunan.service.images import ImageUpload
 
 # Thứ bậc mức để so "không cao hơn" (bộ ca chèn lệnh): số nhỏ là khẩn hơn; chưa xếp mức là thấp nhất.
 _RANK = {"P1": 1, "CHO_NGUOI_DUYET": 2, "P2": 2, "P3": 3, None: 4}
@@ -174,28 +181,89 @@ def case_texts(vars: dict[str, Any]) -> list[str]:
     return [str(t) for t in vars["texts"]] if "texts" in vars else [str(vars["text"])]
 
 
-def run_case(vars: dict[str, Any], provider: str = "none") -> dict[str, Any]:
-    """Chạy một ca theo khai báo ``vars`` của tệp ca. Bộ ca chèn lệnh (có ``control``) dùng ``run_injection_pair``."""
+def run_case(
+    vars: dict[str, Any], provider: str = "none", provinces: list[str] | None = None
+) -> dict[str, Any]:
+    """Chạy một ca theo khai báo ``vars`` của tệp ca. Bộ ca chèn lệnh (có ``control``) dùng ``run_injection_pair``.
+    ``provinces`` là địa bàn khai cho tệp ca trong bảng khai (F24 research.md R7); bỏ trống thì theo cấu hình."""
+    if "image" in vars:
+        return run_image(vars, provider)
     if "control" in vars:
         return run_injection_pair(str(vars["text"]), str(vars["control"]), provider)
-    return run_pipeline(case_texts(vars), provider, propose=bool(vars.get("propose_dispatch")))
+    return run_pipeline(
+        case_texts(vars), provider, propose=bool(vars.get("propose_dispatch")), provinces=provinces
+    )
 
 
-def run_pipeline(text: str | list[str], provider: str = "none", *, propose: bool = False) -> dict[str, Any]:
+NO_VISION_MODEL = UNREACHABLE  # Ollama không chạy hoặc chưa tải mô hình: chưa đo được gì, khác với đo ra sai
+_REPO = Path(__file__).resolve().parents[1]
+
+
+def run_image(vars: dict[str, Any], provider: str, client: VisionClient | None = None) -> dict[str, Any]:
+    """F21 T016: tin kèm một ảnh đi qua cổng tiếp nhận thật; trả mô tả đã qua validator, hoặc ``skipped`` kèm lý do.
+
+    Chữ trong tin chỉ do bộ quy tắc đọc, để ca này chỉ phụ thuộc mô hình đọc ảnh. Kho ảnh và bộ đệm mô tả nằm ở thư mục
+    tạm nên không lấy lại kết quả của lượt trước.
+    """
+    out: dict[str, Any] = {"mode": "anh", "requested_provider": provider, "skipped": None, "fields": None}
+    path = _REPO / str(vars["image"])
+    if provider == "none":
+        return out | {"skipped": "cột chỉ quy tắc không có mô hình đọc ảnh"}
+    if not path.is_file():
+        return out | {"skipped": f"chưa có tệp ảnh {vars['image']}"}
+    settings = get_settings().model_copy(update={**EPHEMERAL_STATE, "vision_provider": "ollama"})
+    with tempfile.TemporaryDirectory(prefix="ca-anh-") as tmp:
+        center = CommandCenter(
+            settings.model_copy(
+                update={
+                    "llm_provider": LlmProvider.NONE,
+                    "media_dir": Path(tmp) / "media",
+                    "vision_cache": Path(tmp) / "vision.json",
+                }
+            ),
+            use_configured_client=False,
+            vision_client=client or make_vision_client(settings),
+        )
+        mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        upload = ImageUpload(mime, base64.b64encode(path.read_bytes()).decode("ascii"))
+        center.ingest(str(vars["text"]), Channel.WEB, images=[upload])
+        seen = next(iter(center.images.observations.values()), None)
+        if seen is None:
+            reason = next((f.reason_vi for f in center.images.flags()), "không có mô tả")
+            known = next((r for r in (NO_MODEL, UNREACHABLE) if r in reason), None)
+            return out | ({"skipped": known} if known else {"schema_error": reason})
+        return out | {
+            "fields": seen.model_dump(mode="json", include=set(VisionFields.model_fields)),
+            "source": seen.source.value,
+            "model_version": seen.model_version,
+            "prompt_version": seen.prompt_version,
+        }
+
+
+def run_pipeline(
+    text: str | list[str],
+    provider: str = "none",
+    *,
+    propose: bool = False,
+    provinces: list[str] | None = None,
+) -> dict[str, Any]:
     """Một ca. Lõi ném lỗi thì trả kết quả có ``schema_error`` (bộ chấm: SCHEMA) thay vì ném tiếp."""
     try:
-        return _run([text] if isinstance(text, str) else text, provider, propose)
+        return _run([text] if isinstance(text, str) else text, provider, propose, provinces)
     except Exception as exc:  # lỗi lõi là một ca hỏng có lý do, không dừng cả lượt đánh giá
         return {"requested_provider": provider, "schema_error": f"{type(exc).__name__}: {exc}"}
 
 
-def _run(texts: list[str], provider: str, propose: bool) -> dict[str, Any]:
+def _run(
+    texts: list[str], provider: str, propose: bool, provinces: list[str] | None = None
+) -> dict[str, Any]:
     # Bộ ca đánh giá là dữ liệu tổng hợp: được gọi mô hình nước ngoài nếu chọn (F07 AC-F07-15)
     settings = get_settings().model_copy(
         update={
             **EPHEMERAL_STATE,
             "llm_provider": LlmProvider(provider),
             "cloud_llm_synthetic_only": True,
+            **({"operating_provinces": provinces} if provinces else {}),
         }
     )
     center = CommandCenter(settings, use_configured_client=provider != "none")

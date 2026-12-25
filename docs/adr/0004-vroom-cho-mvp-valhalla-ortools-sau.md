@@ -103,6 +103,10 @@ những gì hệ thống làm.
    `closures_snapshot = <layer_id>@<băm>`. Kỹ năng và phương tiện đi vào VROOM bằng `skills` theo bảng ánh xạ
    `data/reference/dispatch_skills.json` khi bảng đã được Vai A duyệt (F14 T025, T026).
 
+Bổ sung ngày 24/12/2026, chưa có người duyệt: VROOM chỉ còn cho phương án khởi đầu của mỗi tầng. Phương án cuối do bước
+sửa ở `backend/src/cuunan/dispatch/arrival.py` quyết, theo danh sách mục tiêu có thứ tự ở
+`specs/014-dispatch-proposal/research.md` quyết định 6: ít sự vụ bị bỏ lại trước, giờ tới sớm sau.
+
 ## Bằng chứng và tham khảo
 
 - [VROOM API.md](https://github.com/VROOM-Project/vroom/blob/master/docs/API.md);

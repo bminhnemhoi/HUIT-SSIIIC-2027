@@ -44,7 +44,7 @@ có bộ kiểm bản sao số, chưa có bản sao số xã Hòa Thịnh. Sau k
 uv run python - <<'PY'
 from pathlib import Path
 from cuunan.config import Settings
-print("gói diễn tập:", Path("src/cuunan/drills/scoring.py").exists())
+print("gói diễn tập:", Path("src/cuunan/drills/report.py").exists())
 print("chế độ chạy:", "run_mode" in Settings.model_fields)
 print("bộ kiểm bản sao số:", Path("../data/tools/check_twin.py").exists())
 print("bản sao số xã Hòa Thịnh:", Path("../data/twins/22276/twin.json").exists())
@@ -124,6 +124,15 @@ Dừng mọi tiến trình bằng Ctrl-C khi thử xong; xóa `backend/.state/dr
 
 ## 7. Thử tay: kết thúc, công bố, báo cáo (User Story 3, 4)
 
+Bản rút gọn chạy được từ 24/12/2026, khi chưa có phòng diễn tập (contracts/scoring.md mục 10). Trên API: phát một kịch bản, thao tác trên
+bàn trực, dừng phát, rồi mở `GET /api/drill/reports/latest.md` với vai chỉ huy. Không có người thao tác thì chạy trong `backend/`:
+
+```bash
+uv run cuunan-replay --scenario S1-dong-dak-lak-2025-11 --provider none --report bao-cao-s1.md   # thao tác do kịch bản máy bấm
+```
+
+Các bước dưới đây cần phòng diễn tập riêng.
+
 1. Trong buổi, danh sách lỗi trên màn người huấn luyện bị che; mọi tin kịch bản có nhãn nguồn "kịch bản diễn tập" giống nhau (AC-F35-23).
 2. Kết thúc buổi trước khi hết dòng thời gian: báo cáo có câu "Buổi chưa hoàn tất: dừng ở giờ kịch bản …" (AC-F35-20). Chạy một buổi mới
    tới hết để có buổi `ket_thuc`.
@@ -161,8 +170,8 @@ duyệt".
 | Chỉ số | Mục tiêu | Kết quả | Ngày, mã commit, máy, cỡ mẫu |
 |---|---|---|---|
 | SC-001 tin, lệnh, bản tin tới bộ nối thật | 0 [Mục tiêu] | chưa đo | |
-| SC-002 thời gian có báo cáo của buổi 60 sự kiện | ≤ 60 giây [Mục tiêu] | chưa đo | |
-| SC-002 thời gian có báo cáo của buổi 2.000 sự kiện | ghi số đo, không đặt ngưỡng | chưa đo | |
+| SC-002 thời gian có báo cáo của buổi 60 sự kiện | ≤ 60 giây [Mục tiêu] | 0,01 giây | 24/12/2026, 435586ec, máy phát triển Windows 11 (12 luồng), 463 bản ghi nhật ký, giữa của 3 lần, `uv run python -m tests.drills.test_scoring_perf` |
+| SC-002 thời gian có báo cáo của buổi 2.000 sự kiện | ghi số đo, không đặt ngưỡng | 0,84 giây (0,82–1,20) | 24/12/2026, 435586ec, máy phát triển Windows 11 (12 luồng), buổi mẫu 60 tin lặp lại, 15.407 bản ghi nhật ký, giữa của 3 lần, cùng lệnh |
 | SC-003 chỉ số khớp phép tính độc lập | 100% [Mục tiêu] | chưa đo | |
 | SC-004 câu khẳng định hiệu quả trong báo cáo, học liệu đã xuất | 0 [Mục tiêu] | chưa đo | |
 | SC-005 bản ghi có họ tên, số điện thoại, vị trí hộ trong bản sao số và báo cáo đã xuất | 0 [Mục tiêu] | chưa đo | |

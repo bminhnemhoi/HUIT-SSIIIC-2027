@@ -13,8 +13,10 @@ import pytest
 
 from cuunan.config import get_settings
 from cuunan.domain.enums import Channel
+from cuunan.extraction.asr import AsrCache, Recogniser
 from cuunan.replay import ReplayRunner, list_scenarios, load_scenario
 from cuunan.service import CommandCenter
+from tests.asr_tools import FakeAsrEngine, said, send, tone
 from tests.durable_tools import durable
 from tests.test_center_flow import MSG_A
 
@@ -91,16 +93,28 @@ def test_reset_deletes_the_phone_vault_and_archives_the_rest(settings, capsys):
     s = durable(settings)
     center = CommandCenter(s, use_configured_client=False)
     center.ingest(MSG_A, Channel.ZALO)  # có số 0900000123
+    audio = tone(1)
+    center.asr = Recogniser(
+        FakeAsrEngine({audio: said("gọi 0900000123")}), AsrCache(s.state_dir / "asr_cache.json")
+    )
+    send(center, audio)
     center.close()
+    (s.state_dir / "asr_cache.part").write_text("gọi 0900000123", encoding="utf-8")  # ghi dở lúc đĩa đầy
     assert b"0900000123" in (s.state_dir / "vault.sqlite").read_bytes()
+    assert "0900000123" in (s.state_dir / "asr_cache.json").read_text(encoding="utf-8")
     assert main(["--state-dir", str(s.state_dir)]) == 2
-    assert "Sẽ xóa hẳn, không lưu trữ (dữ liệu cá nhân): vault.sqlite" in capsys.readouterr().out
+    listed = (
+        "Sẽ xóa hẳn, không lưu trữ (dữ liệu cá nhân): asr_cache.json, asr_cache.part, audio, vault.sqlite"
+    )
+    assert listed in capsys.readouterr().out
 
     assert main(["--state-dir", str(s.state_dir), "--yes"]) == 0
     [archive] = list((s.state_dir / "archive").iterdir())
     kept = {p.name for p in archive.iterdir()}
     assert {"store.sqlite", "ledger.sqlite3", "checkpoints.sqlite"} <= kept
-    assert all(b"0900000123" not in p.read_bytes() for p in s.state_dir.rglob("*") if p.is_file())
+    left = [p.read_bytes() for p in s.state_dir.rglob("*") if p.is_file()]
+    assert all(b"0900000123" not in data for data in left)
+    assert audio not in left, "tin thoại nhận ra được người nói, không vào kho lưu trữ (F20)"
     assert not list(s.state_dir.rglob("vault.sqlite*"))
 
     center = CommandCenter(s, use_configured_client=False)

@@ -62,6 +62,8 @@ class StoreContext:
                 return {"plan_status": self._plan_status(action, inc)}
             case "XUAT_BAO_CAO" if p.get("report") != "nhat_ky_quyet_dinh":
                 return {"approved_report": self._approved_report(p.get("report_id"))}
+            case "GUI_DOI_TAC":
+                return self._partner_handoff(action)
             case _:
                 return {}
 
@@ -74,6 +76,17 @@ class StoreContext:
             "round_state": rnd.state,
             "approver_id": rnd.approved_by,
             "approver_role": rnd.approved_role.value if rnd.approved_role else None,
+        }
+
+    def _partner_handoff(self, action: ProposedAction) -> dict[str, Any]:
+        """F36 POL-019: nội dung thẻ và người duyệt lấy từ thẻ trong kho; không có thẻ của sự vụ đó thì đóng."""
+        h = self._store.partner_handoffs.get(str(action.payload.get("handoff_id") or ""))
+        if h is None or h.incident_id != action.incident_id:
+            return {"body": None, "approver_id": None, "approver_role": None}
+        return {
+            "body": h.body.model_dump(mode="json"),
+            "approver_id": h.approved_by,
+            "approver_role": h.approved_role.value if h.approved_role else None,
         }
 
     def _approved_report(self, report_id: object) -> dict[str, str] | None:

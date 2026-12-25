@@ -16,10 +16,7 @@ Việc đã xong được ghi `[x]` kèm bằng chứng đọc từ mã ở comm
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện xong kiểm được
-- [x] T001 [US1] [GĐ0] [Vai C] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp hoặc tên kiểm thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá; D frontend, GIS và
 định tuyến; E dữ liệu, QA, trình phát lại. Người cụ thể do Vai A phân.
@@ -85,8 +82,8 @@ làm mất P1 (lỗi an toàn, làm đầu tiên).
 
 - [x] T017 [US2] [GĐ0] [Vai C] [~1.5h] Hợp nhất kết quả mô hình với quy tắc theo chiều an toàn cho cờ đã an toàn, cờ chia sẻ lại, xu hướng nước, số người và trả danh sách bất đồng — backend/src/cuunan/extraction/service.py — DoD: T014 xanh; T016 và backend/tests/test_replay.py::test_s1_scenario_safety_bar vẫn xanh; đúng bảng R-01 của research.md; chỉ sửa khối data hoặc thêm hàm hợp nhất riêng, không đụng lời gọi locate() mà nhánh feat/goong-geo (đang làm) cũng sửa — bằng chứng: backend/src/cuunan/extraction/service.py thêm hàm hợp nhất riêng theo bảng R-01, không đụng lời gọi `locate()`; T014, T016 (test_field_message_live_with_safety_net) và test_s1_scenario_safety_bar xanh trên `1914888`; commit 6c68fb8 (c139dec bổ sung ca người viết đang kẹt); PR #27, đã gộp `ece166c`
 - [x] T018 [US2] [GĐ0] [Vai B] [~0.5h] Ghi bất đồng giữa mô hình và quy tắc vào payload bản ghi EXTRACT — backend/src/cuunan/service/center.py — DoD: T014 kiểm thêm khóa disagreements trong payload; test_ledger_has_one_entry_per_transition vẫn xanh; payload không có văn bản tin — Cập nhật 16/12 (Minh): đã có ở commit 3b14200 trên `feat/khung-du-an` (khóa `disagreements` trong payload EXTRACT, kiểm ở `tests/test_extraction_service.py`); chưa vào `main`, nên chưa đánh dấu. Vai A xác nhận khi gộp — bằng chứng: backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T019 [US2] [GĐ0] [Vai E] [~1h] Chạy 21 ca bộ ca tiếp nhận bằng mô hình ghim trên laptop demo và lưu tệp kết quả — eval/results/2026-12-11-mo-hinh-cuc-bo.md (mới) — DoD: tệp có tên mô hình, ngày, số ca đạt bộ chấm, danh sách ca hỏng hoặc rơi về rules, câu "Số trên tập phát triển; không dùng làm kết quả"
-- [ ] T020 [US2] [GĐ0] [Vai E] [~0.5h] Diễn tập 2 tin gõ trực tiếp trên laptop demo bằng mô hình ghim, ghi thời gian từng tin và thời gian bàn trực đứng — specs/007-typed-extraction/quickstart.md — DoD: tin của AC-F07-09 ra nhãn live và P1; thời gian trả lời và thời gian bàn trực đứng ghi vào bảng R-04 với nhãn Đã đo; báo Vai A để chốt mô hình nếu bàn trực đứng quá lâu
+- [x] T019 [US2] [GĐ0] [Vai E] [~1h] Chạy 21 ca bộ ca tiếp nhận bằng mô hình ghim trên laptop demo và lưu tệp kết quả — eval/results/2026-12-11-mo-hinh-cuc-bo.md (mới) — DoD: tệp có tên mô hình, ngày, số ca đạt bộ chấm, danh sách ca hỏng hoặc rơi về rules, câu "Số trên tập phát triển; không dùng làm kết quả" — Cập nhật 24/12 (Claude, Minh chưa rà): tệp kết quả có tên và digest mô hình, ngày, 16/21 ca đạt, năm ca hỏng và câu bắt buộc; bản ghi không nêu đó có phải laptop demo không (AC-F07-12 còn mở) — bằng chứng: eval/results/2026-12-11-mo-hinh-cuc-bo.md
+- [ ] T020 [US2] [GĐ0] [Vai E] [~0.5h] Diễn tập 2 tin gõ trực tiếp trên laptop demo bằng mô hình ghim, ghi thời gian từng tin và thời gian bàn trực đứng — specs/007-typed-extraction/quickstart.md — DoD: tin của AC-F07-09 ra nhãn live và P1; thời gian trả lời và thời gian bàn trực đứng ghi vào bảng R-04 với nhãn Đã đo; báo Vai A để chốt mô hình nếu bàn trực đứng quá lâu — Cập nhật 25/12 (Claude, Minh chưa rà): đã chép số đo ngày 11/12 vào bảng R-04 (4.912 ms và 1.255 ms, hai tin đều `live`, P1; hàng đợi trả lời chậm nhất 10 ms); còn mở vì tệp kết quả không ghi máy chạy và thời gian bàn trực đứng chỉ đo gián tiếp — bằng chứng: eval/results/2026-12-11-mo-hinh-cuc-bo.md
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
@@ -118,17 +115,18 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T024 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-03 nội dung gửi đi không chứa họ tên và số điện thoại, bắt ở lớp vận chuyển giả lập — backend/tests/test_llm_providers.py — DoD: test_cloud_payload_has_no_name_or_phone đỏ cho tới khi có T027 Cập nhật 16/12 (Minh): chưa làm, chờ bộ che tên F06 T019/T020; trong lúc chờ, PR #128 chặn nhà cung cấp nước ngoài khi chưa khai báo dữ liệu tổng hợp.
+- [x] T024 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-03 nội dung gửi đi không chứa họ tên và số điện thoại, bắt ở lớp vận chuyển giả lập — backend/tests/test_llm_providers.py — DoD: test_cloud_payload_has_no_name_or_phone đỏ cho tới khi có T027 Cập nhật 16/12 (Minh): chưa làm, chờ bộ che tên F06 T019/T020; trong lúc chờ, PR #128 chặn nhà cung cấp nước ngoài khi chưa khai báo dữ liệu tổng hợp. — Cập nhật 24/12 (Claude, Minh chưa rà): bắt ở `httpx.post` giả với hai máy khách (tương thích OpenAI, Ollama mang nhãn `:cloud`), gồm cả lần thử lại và lần chuyển lên mô hình lớn; mã đã có từ F06 T020 nên thử làm hỏng bốn kiểu (không che, gửi bản chưa che sau khi qua luật, luật xét bản khác bản gửi, che cả mô hình cục bộ), kiểm thử đỏ cả bốn — bằng chứng: backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone
 - [x] T025 [US4] [GĐ1] [Vai B] [~1h] Viết kiểm thử AC-F07-15 nhà cung cấp tương thích OpenAI đi qua che, POL-003, OFFLINE, bộ đệm và chỉ tạo khi có cờ dữ liệu tổng hợp — backend/tests/test_llm_providers.py — DoD: test_openai_compatible_requires_synthetic_flag, test_openai_compatible_blocked_offline, test_cloud_parse_error_falls_back_to_rules đỏ — bằng chứng: làm ở PR #128, đỏ ở 4d9c5e7. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T026 [US4] [GĐ1] [Vai B] [~0.5h] Viết kiểm thử AC-F07-16 địa chỉ máy chủ không phải máy hay mạng nội bộ bị coi là nước ngoài — backend/tests/test_llm_providers.py — DoD: test_non_local_endpoint_treated_as_foreign đỏ — bằng chứng: làm ở PR #128. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 
 ### Cài đặt
 
-- [ ] T027 [US4] [GĐ1] [Vai B] [~1.5h] Gọi bộ che họ tên của F06 trước lời gọi ra nước ngoài và trước POL-003 — backend/src/cuunan/extraction/service.py — DoD: T024 xanh; phụ thuộc bộ che tên của F06 (User Story 4 của spec F06)
+- [x] T027 [US4] [GĐ1] [Vai B] [~1.5h] Gọi bộ che họ tên của F06 trước lời gọi ra nước ngoài và trước POL-003 — backend/src/cuunan/extraction/service.py — DoD: T024 xanh; phụ thuộc bộ che tên của F06 (User Story 4 của spec F06) — Cập nhật 24/12 (Claude, Minh chưa rà): `_call` đã gọi `mask_for_external` trước POL-003 và trước khi tính khóa bộ đệm từ F06 T020 (#178); hôm nay thêm bằng chứng và POL-003 chặn cả bản che sót tên (F18 T038) — bằng chứng: backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone, backend/tests/test_llm_providers.py::test_local_model_receives_the_unmasked_name
 - [x] T028 [US4] [GĐ1] [Vai B] [~3h] Thêm client tương thích OpenAI bằng httpx với đầu ra có cấu trúc, mặc định tắt, chỉ tạo khi có cờ dữ liệu tổng hợp — backend/src/cuunan/extraction/llm.py — DoD: T025 phần nhà cung cấp xanh; thêm cấu hình ở backend/src/cuunan/config.py; không thêm gói mới — bằng chứng: client tương thích OpenAI đã có từ trước; PR #128 thêm cờ cloud_llm_synthetic_only. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T029 [US4] [GĐ1] [Vai B] [~1h] Phân loại nhà cung cấp cục bộ theo địa chỉ máy chủ thay vì theo tên — backend/src/cuunan/extraction/service.py — DoD: T026 xanh; test_cloud_llm_not_called_offline vẫn xanh — bằng chứng: làm ở PR #128 (theo client.cloud); test_cloud_llm_not_called_offline vẫn xanh. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T030 [US4] [GĐ1] [Vai B] [~0.5h] Bắt lỗi phân tích đầu ra của client đám mây để rơi về quy tắc thay vì văng lỗi — backend/src/cuunan/extraction/llm.py — DoD: test_cloud_parse_error_falls_back_to_rules (viết ở T025) xanh — bằng chứng: đã có trong mã; PR #128 khóa bằng test_cloud_parse_error_falls_back_to_rules. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
-- [ ] T031 [US4] [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo AI cho nhà cung cấp mới, điều kiện chỉ dữ liệu tổng hợp và thỏa thuận xử lý dữ liệu — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 GĐ1, ghi rõ không thêm gói mới
+- [x] T031 [US4] [GĐ1] [Vai A] [~0.5h] Cập nhật khai báo AI cho nhà cung cấp mới, điều kiện chỉ dữ liệu tổng hợp và thỏa thuận xử lý dữ liệu — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F07 GĐ1, ghi rõ không thêm gói mới — Cập nhật 25/12 (Claude, Minh chưa rà): thêm dòng "F07 GĐ1" ở mục khai báo theo tính năng và sửa điều kiện bật ở mục 4.1; ghi rõ chưa có thỏa thuận xử lý dữ liệu nào và không thêm gói mới — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
+- [ ] T051 [US4] [GĐ1] [Vai B] [~2h] Che nốt tên người không có dấu hiệu nào quanh nó: hai chữ đứng trần ("Nguyễn Lan"), viết thường ngoài khung "tên", tin viết hoa cả câu — backend/src/cuunan/policy/pii_patterns.py — DoD: bộ câu có tên và bộ câu chỉ có địa danh (đường, trường, xã, thôn mang tên người) đều đạt; số tin S1, S3 bị che thêm được đo và ghi lại
 
 ---
 
@@ -145,9 +143,12 @@ Không có việc cài đặt ở GĐ0: hành vi đã có trong mã (`backend/sr
 ### Cài đặt
 
 - [x] T033 [US5] [GĐ1] [Vai C] [~2h] Viết bộ tính F1 từng trường và độ chênh, có cột mô hình và cột chỉ quy tắc — backend/src/cuunan/replay/field_f1.py (mới) — DoD: test_field_f1_known_answers và test_variant_gap_reported xanh — bằng chứng: 6ea4b0cf, #180; test_field_f1_known_answers, test_variant_gap_reported
-- [ ] T034 [US5] [GĐ1] [Vai E] [~3h] Gán đáp án từng trường cho 21 ca phát triển và gửi định dạng nhãn cho tập giữ riêng của F24 — eval/cases/tiep-nhan.yaml — DoD: mỗi ca có đáp án cho 7 trường; người gán thứ hai rà ít nhất 5 ca
+- [ ] T034 [US5] [GĐ1] [Vai E] [~3h] Gán đáp án từng trường cho 21 ca phát triển và gửi định dạng nhãn cho tập giữ riêng của F24 — eval/cases/tiep-nhan.yaml — DoD: mỗi ca có đáp án cho 7 trường; người gán thứ hai rà ít nhất 5 ca — Cập nhật 24/12 (Claude, Minh chưa rà): còn mở; ca 01–21 đã có đáp án 7 trường do AI đề xuất và định dạng nhãn đã ghi, còn thiếu người gán thứ hai rà ít nhất 5 ca (nên đọc trước 04, 08, 12, 14, 15) — bằng chứng: eval/cases/tiep-nhan.yaml, eval/cases/datasheet.md, backend/tests/test_field_f1.py
 - [x] T035 [US5] [GĐ1] [Vai E] [~2h] Viết bộ sinh bản biến đổi tất định (bỏ dấu, teencode, tên xã cũ) cho tập giữ riêng — backend/src/cuunan/replay/variants.py (mới) — DoD: test_variants_are_deterministic xanh — bằng chứng: 6ea4b0cf, #180; test_variants_are_deterministic
-- [ ] T036 [US5] [GĐ1] [Vai C] [~2h] Chạy một lần đo F1 từng trường và độ chênh trên tập giữ riêng, ghi bảng kết quả có cột chỉ quy tắc — eval/results/f07-f1-tap-giu-rieng.md (mới) — DoD: bảng có F1 từng trường, độ chênh, danh sách ca đổi kết quả, tên mô hình, ngày, nhãn Đã đo
+- [ ] T036 [US5] [GĐ1] [Vai C] [~2h] Chạy một lần đo F1 từng trường và độ chênh trên tập giữ riêng, ghi bảng kết quả có cột chỉ quy tắc — eval/results/f07-f1-tap-giu-rieng.md (mới) — DoD: bảng có F1 từng trường, độ chênh, danh sách ca đổi kết quả, tên mô hình, ngày, nhãn Đã đo — Cập nhật 25/12 (Claude, Minh chưa rà): đã có lệnh đo độ bền theo bốn cách gõ và số trên S1, S3, tập phát triển (research R-09); còn mở vì lần đo trên tập giữ riêng chỉ chạy một lần sau khi chốt luật, và cột mô hình cần Ollama — bằng chứng: eval/robustness.py, backend/tests/test_robustness.py
+- [x] T052 [US5] [GĐ1] [Vai B] [~4h] Đọc ca cấp cứu kể bằng lời thường ngày: cấp cứu y tế, người dưới nước, xe chìm, bị vùi, cháy có người; bỏ chuyện năm cũ và ca đã xong; dấu hiệu chưa rõ thì sang người trực — backend/src/cuunan/extraction/{medical,in_danger,settled}.py (mới), rules.py, scenes.py; eval/emergency_reading.py (mới), eval/cases/doc-cap-cuu.yaml (mới) — DoD: test_development_set_keeps_its_level, test_an_emergency_in_everyday_words_is_p1 xanh; tập viết mới chấm một lần có số trước và sau — Cập nhật 25/12 (Claude, Minh chưa rà): xong; số đo ở research R-10 — bằng chứng: backend/tests/test_everyday_emergencies.py
+- [x] T053 [US5] [GĐ1] [Vai B] [~3h] Người đọc thứ hai: bộ phân loại chữ chạy tại chỗ, chỉ được đưa tin P3 sang người trực, mặc định tắt — backend/src/cuunan/extraction/second_reader.py (mới), triage/scoring.py; eval/train_second_reader.py (mới) — DoD: test_an_alarm_only_ever_moves_p3_and_only_towards_a_person, test_stored_weights_come_from_the_declared_training_set xanh — Cập nhật 25/12 (Claude, Minh chưa rà): xong phần mã; bật ở Chung kết hay không chờ Vai A — bằng chứng: backend/tests/test_second_reader.py
+- [x] T054 [US5] [GĐ1] [Vai B] [~3h] Đọc số người kể theo quan hệ và cộng nhiều nhóm, vì bộ đề xuất đội giữ chỗ theo số này và chỉ giữ một chỗ khi chưa rõ — backend/src/cuunan/extraction/headcount.py (mới), rules.py — DoD: test_headcount.py đỏ trước, xanh sau; S1, S3, S5 không đổi mức nào — Cập nhật 25/12 (Claude, Minh chưa rà): xong; 23 ca đỏ trước khi viết; số đo ở research R-11 — bằng chứng: backend/tests/test_headcount.py
 
 ---
 
@@ -237,6 +238,7 @@ T014, T017, T010, T005 không được hoãn.
 - T045 · Vai D · ~2h · hiện nguồn gốc trên bàn trực
 - T046 · Vai C · ~1h · bỏ gợi ý địa chỉ không có căn cứ
 - T047 · Vai E · ~0.5h · sửa cờ làm nóng bộ đệm
+- T051 · Vai B · ~2h · che nốt tên không có dấu hiệu
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -244,7 +246,7 @@ T014, T017, T010, T005 không được hoãn.
 |---|---|---|
 | AC-F07-01 | `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms`; `backend/tests/test_extraction_service.py::test_live_then_cached` | T002, T005, T010 |
 | AC-F07-02 | `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules` | T012, T015, T041 |
-| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone` | T024, T027 |
+| AC-F07-03 | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/test_normalize.py::test_names_seen_only_by_the_frame_are_masked` | T024, T027, T051 |
 | AC-F07-04 | `backend/tests/test_field_f1.py::test_field_f1_known_answers` | T032, T033, T034, T036 |
 | AC-F07-05 | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline` | T001, T005, T010 |
 | AC-F07-06 | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema` | T003, T007 |
@@ -264,6 +266,9 @@ T014, T017, T010, T005 không được hoãn.
 | AC-F07-20 | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` | T020, T039, T043 |
 | AC-F07-21 | `backend/tests/test_extraction_service.py::test_model_only_value_flagged`; `web/e2e/smoke.spec.ts` | T040, T044, T045 |
 | AC-F07-22 | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | T040, T046 |
+| AC-F07-23 | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level` | T052 |
+| AC-F07-24 | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` | T053 |
+| AC-F07-25 | `backend/tests/test_headcount.py::test_people_are_counted_as_said`; `backend/tests/test_headcount.py::test_a_count_nobody_gave_stays_unknown` | T054 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

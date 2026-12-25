@@ -5,6 +5,11 @@
 Hợp đồng do dự án đặt khi tổng đài 113 hợp nhất chưa công bố chuẩn kết nối (research.md R-01). Bản giả lập 113 và mọi đối tác nhận thẻ
 dùng hợp đồng này; khi 113 công bố chuẩn, bộ nối thật của 113 chuyển đổi từ hợp đồng này.
 
+**Bản chạy 24/12/2026**: thân thẻ chỉ có bảy khóa `incident_id`, `security_kind`, `priority`, `people_count`, `location`, `commune_name`,
+`first_report_at`, theo quyết định phạm vi của Vai A (spec.md mục "Bản chạy 24/12/2026"). Lược đồ đang dùng là
+`docs/lien-thong/handoff-v1.schema.json`, sinh từ mã bằng `uv run python -m cuunan.interop --schema`. Khóa chống trùng và mã băm đi bên ngoài thân
+thẻ. Các mục dưới đây là hợp đồng đầy đủ, chưa làm: phần bì (`schema`, `handoff_id`, `sent_at`, `sender`, `callback`), gói, đường truyền, đồ thị.
+
 ## 1. Thân thẻ (`application/vnd.cuunan.handoff+json`)
 
 Khóa bắt buộc luôn có; khóa tùy chọn chỉ có khi tên trường nằm trong `PartnerProfile.field_names` (data-model.md mục 6). Lược đồ JSON đặt

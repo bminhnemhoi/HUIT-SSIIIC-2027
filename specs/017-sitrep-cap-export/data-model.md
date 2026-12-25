@@ -8,7 +8,8 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 ## 1. Bảng số `SitRepNumbers`
 
 Giữ đúng các khóa mà `sitrep_numbers` trả hôm nay (`backend/src/cuunan/reports/sitrep.py:19-51`) để màn báo cáo không
-đổi. "Đang mở" là mọi trạng thái trừ `RESOLVED`, `REJECTED`.
+đổi. "Đang mở" là mọi trạng thái trừ `RESOLVED`, `REJECTED`. Sự vụ đã gộp tay vào sự vụ khác (`merged_into`, F09) không
+được đếm ở khóa nào: tin của nó đã nằm ở sự vụ giữ lại.
 
 | Khóa | Định nghĩa (truy vấn kho) | Ghi chú |
 |---|---|---|
@@ -44,6 +45,7 @@ Kiểm thử T001 đếm lại từng khóa bằng phép đếm viết riêng tr
 | `template_id` | `str` | Mã tệp mẫu đã dùng |
 | `mode` | `Literal["ONLINE", "DEGRADED", "OFFLINE"]` | Từ F19 |
 | `scenario_source` | `str \| None` | Tên kịch bản khi đang phát lại (F04) |
+| `communes` (24/12) | `list[str] \| None` | Mã các xã được đếm (F26 data-model mục 8); `None` là cả trạm chỉ huy. Không vào dấu vết: tiêu đề và bản CAP đã ghi tên xã, và bản lưu trước đó vẫn nạp được |
 | `ledger_anchor` | `{seq: int, hash: str} \| None` | Neo của F02 lúc tạo; `None` khi nhật ký rỗng |
 | `anchor_taken_at` | `datetime \| None` | Bắt buộc khi có neo |
 | `cap` | `CAPAlert` | Dựng cùng thời điểm |
@@ -82,7 +84,7 @@ Bất biến: một `SitRep` không sửa được sau khi tạo; số liệu m�
 
 | Phần tử | Giá trị |
 |---|---|
-| `areaDesc` | "P1 · tên xã · N người · mã phiếu" như hiện nay (`reports/cap.py:87`); không tên người, không nguyên văn tin |
+| `areaDesc` | "P1 · tên xã · N người · sự vụ inc-…" (`reports/cap.py`); không tên người, không nguyên văn tin. Không có mã phiếu: mã này mở được `GET /api/tickets/{code}` và nút trả lời của người dân, nên không rời hệ thống (việc nhờ của F36, data-model mục 7) |
 | `circle` | "lat,lon r", `r` = `uncertainty_m(location) / 1000` km (F08-T016), 5 chữ số thập phân cho tọa độ |
 | `polygon` (GĐ1) | 33 cặp "lat,lon" (32 đỉnh, đỉnh đầu lặp ở cuối), đa giác đều ngoại tiếp vòng tròn: bán kính đỉnh = `r / cos(π/32)`; tính trên mặt phẳng tiếp xúc, đổi km sang độ theo vĩ độ |
 

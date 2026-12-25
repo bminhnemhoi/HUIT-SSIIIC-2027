@@ -189,6 +189,8 @@ test("Ghim vị trí: tìm ứng viên vị trí ở chế độ cục bộ, ng�
   await page.screenshot({ path: "test-results/ghim-ung-vien.png" });
   await first.getByRole("button", { name: "Xác nhận vị trí" }).click();
   await expect(page.getByText("Đã đặt vị trí theo gợi ý").first()).toBeVisible();
+  // F12 T057: nhãn cho biết vị trí này do người chọn từ ứng viên, không phải máy tự đặt.
+  await expect(page.getByText("Vị trí ứng viên", { exact: true })).toBeVisible();
   // Nhật ký của sự vụ (tab "Nhật ký" của thẻ chi tiết) ghi cả lần tìm ứng viên và lần đặt vị trí theo gợi ý.
   await page.getByRole("tab", { name: /^Nhật ký/ }).click();
   await expect(page.getByText("Đặt vị trí theo gợi ý địa chỉ").first()).toBeVisible();

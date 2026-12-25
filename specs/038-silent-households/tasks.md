@@ -18,9 +18,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 ## Định dạng dòng việc
 
-```text
-- [x] T013 [P] [US2] [GĐ1] [Vai E] [~1h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_review.py::test_review_order_matches_issue_13 (xanh ngay; cố ý đảo hai khóa đầu của thứ tự thì đỏ)
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, hoặc chỉ thêm hàm kiểm thử mới vào cùng tệp).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -31,7 +29,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 **Mục đích**: dữ liệu mẫu và các ngưỡng phải có trước mọi kiểm thử.
 
-- [x] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_s1_building_layer_matches_grid (`data/tools/gen_households.py` sinh thêm `building_cells.json`: 3.273 ô, hạt giống riêng nên `households.json` không đổi; các hộ dựng sẵn ở #6 đã có từ F12 T045)
+- [x] T001 [GĐ1] [Vai E] [~2h] Script sinh sổ hộ mẫu S1 và lớp số nhà theo ô, hạt giống cố định, theo research.md R-07; có các hộ dựng sẵn cho kịch bản ở #6 (cụ bà nằm liệt nhà một tầng, ông cụ sống một mình, nhà có trẻ sơ sinh) — data/tools/gen_households.py — DoD: chạy hai lần ra hai tệp giống hệt; `households.json`, `building_cells.json` nằm trong thư mục S1; hook dữ liệu cá nhân của repo không báo — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_s1_building_layer_matches_grid (`data/tools/gen_households.py` sinh thêm `building_cells.json`: 3.273 ô, hạt giống riêng nên `households.json` không đổi; các hộ dựng sẵn ở #6 đã có từ F12 T045) — Cập nhật 24/12 (Claude, Minh chưa rà): sáu hộ của phường Hòa Hiệp (S1-HH-0085, 0088, 0092, 0094, 0095, 0096) nằm ngoài biển được dời lên đất của phường, mọi trường khác giữ nguyên; bỏ 66 ô số nhà ngoài biển, còn 3.208 ô — bằng chứng: backend/tests/test_scenario_files.py::test_s1_register_has_no_household_at_sea
 - [ ] T002 [GĐ1] [Vai A] [~0.5h] Chốt câu hỏi Q1 (phương án A hay B), Q2 (hạn, bán kính, ngưỡng) và Q4 (loại lưới) ở research.md, ghi người chốt và ngày — specs/038-silent-households/research.md — DoD: ba câu có câu trả lời hoặc ghi rõ "giữ mặc định"
 
 ---
@@ -106,7 +104,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 ### Cài đặt
 
 - [x] T021 [US3] [GĐ1] [Vai B] [~3h] `create_check_incident` theo contracts/check-incident.md: tách nhánh tạo sự vụ mới của `step_fuse` thành hàm dùng chung, dựng yêu cầu từ hộ rồi gọi hàm đó (không qua gộp trùng), gắn bằng chứng hồ sơ hộ, liên kết `kiem_tra`, không gửi tin cho người dân; điểm `POST /api/households/{id}/check` — backend/src/cuunan/households/checks.py — DoD: T017, T018, T019 xanh; toàn bộ pytest xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_check.py::test_check_incident_goes_through_gates (mã ở `CommandCenter.create_check_incident`, `backend/src/cuunan/service/center.py`, để mô-đun sổ hộ không có đường tạo sự vụ; bằng chứng "hồ sơ hộ" riêng chờ T022 vì cần loại bằng chứng mới)
-- [ ] T022 [US3] [GĐ1] [Vai B] [~1h] Sau khi chủ F01 và chủ F10 đồng ý (research.md Q3): thêm kênh `ra_soat` và loại bằng chứng hồ sơ hộ, bỏ cách nhận diện tạm qua bảng liên kết — backend/src/cuunan/domain/enums.py — DoD: kiểm thử của F01, F10 vẫn xanh; T018 xanh với kênh mới — Cập nhật 22/12 (Claude, Minh chưa rà): xong nửa kênh. Chủ F01 đồng ý ngày 22/12/2026; `Channel.RA_SOAT` có ở lõi miền, `infra/db/schema.sql`, hai tệp kiểu của web và nhãn "Rà soát hộ" (f8d598b, đỏ trước ở 6bac08f); sự vụ kiểm tra hộ và khảo sát ô mang kênh này, không bao giờ được gửi tin. Bảng liên kết vẫn trỏ sự vụ về hộ (cần cho nhãn và lịch sử hộ). Còn lại: loại bằng chứng hồ sơ hộ, chờ chủ F10 trả lời #210 trước 24/12
+- [x] T022 [US3] [GĐ1] [Vai B] [~1h] Sau khi chủ F01 và chủ F10 đồng ý (research.md Q3): thêm kênh `ra_soat` và loại bằng chứng hồ sơ hộ, bỏ cách nhận diện tạm qua bảng liên kết — backend/src/cuunan/domain/enums.py — DoD: kiểm thử của F01, F10 vẫn xanh; T018 xanh với kênh mới — Cập nhật 22/12 (Claude, Minh chưa rà): xong nửa kênh. Chủ F01 đồng ý ngày 22/12/2026; `Channel.RA_SOAT` có ở lõi miền, `infra/db/schema.sql`, hai tệp kiểu của web và nhãn "Rà soát hộ" (f8d598b, đỏ trước ở 6bac08f); sự vụ kiểm tra hộ và khảo sát ô mang kênh này, không bao giờ được gửi tin. Bảng liên kết vẫn trỏ sự vụ về hộ (cần cho nhãn và lịch sử hộ). Còn lại: loại bằng chứng hồ sơ hộ, chờ chủ F10 trả lời #210 trước 24/12 — Cập nhật 24/12 (Claude, Minh chưa rà): nửa còn lại xong ở #252: loại bằng chứng `HO_SO_HO`, Vai A duyệt ngày 24/12/2026; đổi loại này thành tin báo độc lập thì kiểm thử đỏ — bằng chứng: `backend/tests/test_evidence.py::test_household_review_evidence_is_not_an_independent_report`
 - [x] T023 [US3] [GĐ1] [Vai B] [~1.5h] Bộ nghe sau mỗi lần đổi trạng thái sự vụ: cập nhật hộ gắn kèm khi sự vụ đóng hoặc bị chặn; bỏ qua hộ đã `da_kiem_tra` cùng sự vụ (AC-F38-28) — backend/src/cuunan/households/sync.py — DoD: T020 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_check.py::test_check_resolution_updates_household (bộ nghe là `HouseholdService.on_incident_closed`, gọi từ `_walk` khi sự vụ sang `RESOLVED` hoặc `REJECTED`)
 - [x] T055 [US3] [GĐ1] [Vai B] [~2h] `record_status` nhận nguồn `doi_danh_dau` từ F15: chỉ `doi_truong` của đội được giao sự vụ chứa hộ, khác thì từ chối và ghi lý do; không ghi lần hai khi sự kiện mới nhất đã là `da_kiem_tra` cùng sự vụ (contracts/check-incident.md mục "Hai đường cùng nguồn `doi_danh_dau`"); chờ F15-T028 gọi qua hàm này — backend/src/cuunan/households/status.py — DoD: T054 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark, backend/tests/test_households_card_check.py::test_record_status_keys_team_check_by_household_and_incident (hàm `HouseholdService.mark_checked_by_team`; từ chối ghi `AUTH:TU_CHOI` lý do `pham_vi_doi`)
 
@@ -195,6 +193,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 - [x] T042 [US7] [GĐ1] [Vai B] [~2h] Gắn hộ theo research.md R-04 dùng chỉ mục lưới; gọi khi sự vụ mới có vị trí và khi cán bộ ghim lại vị trí — backend/src/cuunan/households/linking.py — DoD: T039 xanh; phần tự động của T040 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_link.py::test_link_single_household_within_radius, backend/tests/test_households_link.py::test_repin_links_household, backend/tests/test_households_link.py::test_manual_merge_moves_household_link (mã trong `backend/src/cuunan/service/households.py`)
 - [x] T043 [US7] [GĐ1] [Vai B] [~1h] Điểm ứng viên, gắn tay, gỡ gắn — backend/src/cuunan/api/households.py — DoD: T040, T041 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_link.py::test_ambiguous_link_left_to_human, backend/tests/test_households_link.py::test_unlink_restores_previous_state (điểm ở `backend/src/cuunan/api/routes_households.py`)
 - [ ] T044 [US7] [GĐ1] [Vai D] [~1.5h] Hộp chọn hộ trong chi tiết sự vụ khi gắn không chắc, kèm khoảng cách (phối hợp chủ F12, F13) — web/src/components/console/incident-detail.tsx — DoD: kiểm thử giao diện chọn được hộ và thấy nhãn đã gắn; `pnpm lint && pnpm typecheck` sạch
+- [x] T056 [US7] [GĐ1] [Vai B] [~1h] Gắn hộ tự động và ô im lặng xét sai số của tọa độ thay cho nhãn số nhà — backend/src/cuunan/service/households.py, backend/src/cuunan/service/silence.py — DoD: AC-F38-30 đỏ trước, xanh sau — Cập nhật 25/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_households_link.py, backend/tests/test_households_silence.py
 
 **Điểm dừng**: User Story 7 kiểm được độc lập.
 
@@ -225,7 +224,7 @@ có mã nào của F38 ở commit c100e01, nên không có việc `[x]`.
 
 - [x] T050 [GĐ1] [Vai E] [~1h] Đo SC-005 trên 2.000 hộ và 500 ô tổng hợp: hàng rà soát, độ phủ, tầng vùng ≤ 1 giây trên laptop demo — backend/tests/test_households_perf.py — DoD: test_review_coverage_silence_under_1s xanh hoặc số đo thật ghi vào research.md kèm commit — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_perf.py::test_review_coverage_silence_under_1s (số đo ở research.md mục "Số đo")
 - [x] T051 [GĐ1] [Vai E] [~1h] Kịch bản demo S1 có sổ hộ: phát lại, ghi thứ tự hàng rà soát và độ phủ theo mốc giờ, kiểm SC-006 — specs/038-silent-households/quickstart.md — DoD: bảng kết quả trong quickstart.md bước 4 có commit; số chưa đạt ghi rõ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_s1_replay.py::test_s1_lost_household_tops_review_before_any_report (bảng ở quickstart.md bước 4; SC-006 chưa đạt, ghi rõ)
-- [ ] T052 [GĐ1] [Vai A] [~1h] Ghi căn cứ xử lý cờ sức khỏe và hoàn cảnh của hộ cho giai đoạn dùng danh sách thật (câu hỏi Q5), vào danh sách câu hỏi mở của dự án — docs/tong-the/07-cau-hoi-mo.md — DoD: có mục F38 với điều kiện mở khóa
+- [x] T052 [GĐ1] [Vai A] [~1h] Ghi căn cứ xử lý cờ sức khỏe và hoàn cảnh của hộ cho giai đoạn dùng danh sách thật (câu hỏi Q5), vào danh sách câu hỏi mở của dự án — docs/tong-the/07-cau-hoi-mo.md — DoD: có mục F38 với điều kiện mở khóa — Cập nhật 24/12 (Claude, Minh chưa rà): đã có Q11 và mục F38 với năm điều kiện mở khóa; căn cứ pháp lý là đề xuất, chờ Vai A trả lời ở Q11 — bằng chứng: docs/tong-the/07-cau-hoi-mo.md
 - [x] T053 [GĐ1] [Vai B] [~0.5h] Khai báo AI cho F38 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F38; không thêm phụ thuộc mới — Cập nhật 19/12 (Claude, Minh chưa rà): hai dòng F38 ngày 18/12/2026 (nhánh `feat/f38-so-ho`, `feat/f38-kiem-tra`), cả hai ghi "Không thêm phụ thuộc" — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
 
 ---
@@ -268,6 +267,7 @@ Tuần 2 (20–26/12): hàng rà soát, sự vụ kiểm tra, hạn hiệu lực
 - T023 · Vai B · ~1.5h · bộ nghe đổi trạng thái
 - T054 · Vai E · ~1.5h · kiểm thử đường ghi của F15 (đỏ)
 - T055 · Vai B · ~2h · `record_status` nhận nguồn `doi_danh_dau` từ F15
+- T056 · Vai B · ~1h · gắn hộ và ô im lặng xét sai số của tọa độ
 - T024 · Vai E · ~0.5h · kiểm thử hết hạn (đỏ)
 - T025 · Vai E · ~1h · kiểm thử theo sự vụ (đỏ)
 - T026 · Vai E · ~0.5h · kiểm thử đã sơ tán, đóng đợt (đỏ)
@@ -339,6 +339,7 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 | AC-F38-27 | `backend/tests/test_households_card_check.py::test_only_assigned_team_leader_can_mark` | T054, T055 |
 | AC-F38-28 | `backend/tests/test_households_card_check.py::test_repeat_mark_adds_no_second_event`, `backend/tests/test_households_check.py::test_close_after_card_mark_adds_no_second_event`, `backend/tests/test_households_sync.py::test_close_keeps_card_checked_state` | T020, T023, T025, T054, T055 |
 | AC-F38-29 | `backend/tests/test_households_sync.py::test_rejected_incident_keeps_card_checked_state` | T025, T028 |
+| AC-F38-30 | `backend/tests/test_households_link.py::test_a_household_near_a_point_that_is_not_the_house_is_left_alone`; `backend/tests/test_households_silence.py::test_a_message_placed_at_the_commune_centre_does_not_end_the_silence` | T056 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

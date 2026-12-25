@@ -68,7 +68,11 @@ def nearest_team_with_room(
 @contextmanager
 def nearest_team() -> Iterator[None]:
     """Thay bộ giải định tuyến bằng "đội gần nhất còn chỗ"; tầm với và sức chứa giữ nguyên."""
-    with patch.object(solver, "_solve_vroom", nearest_team_with_room):
+
+    def orders(p: solver._Problem, _start: Any) -> list[Assignment]:
+        return nearest_team_with_room(p.jobs, p.teams, p.screened.reach, p.travel, p.single)
+
+    with patch.object(solver, "_main_orders", orders):  # cả phương án khởi đầu lẫn bước sửa theo giờ tới nơi
         yield
 
 
@@ -131,7 +135,8 @@ def _dispatch(center: CommandCenter, rows: list[dict[str, Any]]) -> dict[str, di
     plan = center.store.plans[center.propose_dispatch()["plan_id"]]
     eta = {a.incident_id: a.eta_minutes for a in plan.assignments}
     out: dict[str, dict[str, Any]] = {}
-    for iid in [*eta, *plan.unassigned]:
+    # Sự vụ chờ người xem lại mà phương án giữ sẵn đội cũng đang chưa có đội: bỏ sót nó thì hai phương án lệch tập sự vụ.
+    for iid in [*eta, *plan.unassigned, *plan.held_for_review]:
         triage = center.store.incidents[iid].triage
         if iid in name and triage is not None:
             out[str(name[iid])] = {"level": triage.category.value, "eta_minutes": eta.get(iid)}

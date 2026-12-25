@@ -4,12 +4,9 @@ Thư mục này là **lớp trên cùng của bộ Spec Kit**: nó mô tả sả
 được đặc tả ở `specs/NNN-ten-ngan/` (một thư mục cho một `Fxx`). Mọi spec tính năng dẫn chiếu về đây thay
 vì nhắc lại bối cảnh.
 
-> Tên sản phẩm: đội đề xuất đặt là **Aegis** (quyết định của Tiến, 10/12/2026). Việc đổi tên phải qua pull
-> request sửa hiến pháp theo mục *Quản trị*, vì hiến pháp nguyên tắc X và `tools/check_specs.py` đang cấm
-> chữ này. Cho tới khi PR đó được duyệt, mọi tài liệu giữ nguyên placeholder `[Tên dự án]`.
->
-> Cập nhật 17/12/2026: chưa có PR sửa hiến pháp nào được duyệt. `AGENTS.md` mục 2 vẫn cấm dùng chữ này trong tên sản
-> phẩm, tên mô-đun và giao diện; đề xuất trên chỉ là ghi chép, không áp dụng.
+> Tên sản phẩm là **Kairos** (Vai A duyệt ngày 22/12/2026, `AGENTS.md` mục 1). Tài liệu cũ còn ghi `[Tên dự án]` thì hiểu
+> là Kairos. Hiến pháp vẫn giữ `[Tên dự án]` cho tới khi có pull request sửa theo mục *Quản trị*. Đề xuất tên ngày 10/12/2026
+> trong `08-de-xuat-sua-hien-phap.md` không được dùng.
 
 ## Thứ tự đọc
 
@@ -22,7 +19,7 @@ vì nhắc lại bối cảnh.
 | [05-lo-trinh.md](05-lo-trinh.md) | Sáu giai đoạn GĐ0–GĐ5, danh mục đủ 43 tính năng theo mô-đun, định nghĩa "xong 100%" | Cả đội |
 | [06-phan-cong.md](06-phan-cong.md) | Ai phụ trách tính năng nào, việc trước giờ đóng băng mã, hồ sơ Vòng Loại | Cả đội |
 | [07-cau-hoi-mo.md](07-cau-hoi-mo.md) | Câu hỏi còn mở và điều kiện mở khóa từng phần GĐ2+ | Trưởng nhóm, Tiến |
-| [08-de-xuat-sua-hien-phap.md](08-de-xuat-sua-hien-phap.md) | Nháp PR sửa hiến pháp: tên Aegis, luật kết nối kèm giả lập, nhãn GĐ2+ | Trưởng nhóm, cả đội |
+| [08-de-xuat-sua-hien-phap.md](08-de-xuat-sua-hien-phap.md) | Nháp PR sửa hiến pháp: tên sản phẩm (đề xuất không dùng nữa), luật kết nối kèm giả lập, nhãn GĐ2+ | Trưởng nhóm, cả đội |
 
 ## Quan hệ với các tài liệu khác
 

@@ -200,6 +200,32 @@ def test_run_cases_default_files_are_case_files():
     assert "viet-lai-bao-cao.yaml" not in {f.name for f in files}
 
 
+def test_run_cases_never_runs_the_held_out_set_by_default():
+    """Tập giữ riêng của F24 chỉ được đo một lần có duyệt: chạy lệnh không tham số không được đụng tới nó."""
+    held_out = {name for name in run_cases.manifest() if name.startswith("giu-rieng-")}
+    assert held_out >= {"giu-rieng-01.yaml", "giu-rieng-02.yaml"}
+    assert not held_out & {f.name for f in run_cases.default_files()}
+
+
+def test_run_cases_uses_the_area_declared_for_the_file(tmp_path, monkeypatch):
+    """Địa bàn khai trong bảng khai phải tới cấu hình của phiên chạy (research.md R7). Trung tâm giả, không trích xuất."""
+    seen = []
+
+    def center(settings, **_):
+        seen.append(settings.operating_provinces)
+        raise RuntimeError("dừng ở đây")
+
+    monkeypatch.setattr(run_cases.provider, "CommandCenter", center)
+    monkeypatch.setattr(run_cases, "manifest", lambda: {"hai-tinh.yaml": {"area": ["Đắk Lắk", "Gia Lai"]}})
+    for name in ("hai-tinh.yaml", "khong-khai.yaml"):
+        path = tmp_path / name
+        path.write_text(
+            '- description: "X-01"\n  vars: { text: "a", expect_priority: P3 }\n', encoding="utf-8"
+        )
+        assert run_cases.run_file(path)[0]["reasons"][0]["code"] == "SCHEMA"
+    assert seen == [["Đắk Lắk", "Gia Lai"], ["Đắk Lắk"]]
+
+
 def test_run_cases_puts_unfixed_safety_defects_first():
     def row(case: str, code: str, violation: bool) -> dict:  # type: ignore[type-arg]
         mark = {"code": f"KNOWN_DEFECT({code})", "message_vi": "ghi chú"}

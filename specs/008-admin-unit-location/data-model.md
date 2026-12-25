@@ -65,6 +65,7 @@ các nhãn khác (research.md R-04, R-07).
 | `uncertainty_m` | mới (T017) | số nguyên mét hoặc `null` (bảng 3) |
 | `precise` | mới (T017) | `true` khi tọa độ đủ chính xác để so khoảng cách với bán kính gộp |
 | `doubt_vi` | mới (23/12/2026) | câu báo người trực, hoặc `null` (mục 10) |
+| `hamlet`, `commune_centre`, `place_note_vi` | mới (25/12/2026) | tên thôn tin nêu; tọa độ chỉ là tâm xã; câu nói điểm là gì (mục 11) |
 
 Web (`web/src/lib/api/types.ts`, `IncidentLocation`) thêm ba khóa (T018 của F08); `RESOLUTION_RADIUS_KM` bị bỏ khi F12 vẽ theo `uncertainty_m` (T036 của F12, GĐ1).
 
@@ -138,7 +139,7 @@ này thay cho 50 m mặc định.
 
 ## 10. `Location.doubt_vi`: điều chưa chắc về vị trí (mới, 23/12/2026; chủ F01 chưa rà)
 
-Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Bốn tình huống:
+Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Sáu tình huống:
 
 | Tình huống | Vị trí được giữ | Câu báo |
 |---|---|---|
@@ -146,6 +147,8 @@ Một câu tiếng Việt cho người trực, sinh bằng quy tắc. Bốn tìn
 | Máy gửi tin ở xa xã nêu trong tin như trên | xã nêu trong tin, `confidence` ≤ 0,3 | "Máy gửi tin ở Xã B, cách Xã A (xã nêu trong tin) khoảng N km: tạm lấy xã trong tin, gọi lại để hỏi chỗ cần cứu." |
 | Plus Code ngắn chỉ ra chỗ ngoài tầm xã | xã nêu trong tin, `confidence` ≤ 0,3 | "Mã Plus Code trong tin chỉ ra chỗ ngoài tầm Xã A: không dùng mã, gọi lại hỏi vị trí." |
 | Xã cũ nêu trong tin đã bị chia cho nhiều xã mới, và không có tọa độ | xã đang chứa tâm xã cũ, `confidence` ≤ 0,5 | "Xã Hòa Trị cũ nay chia cho Xã Phú Hòa 2 và Phường Tuy Hòa: hỏi tên thôn để biết xã nào." |
+| Tin nêu hai xã khác tên | xã của người gặp nạn, `confidence` ≤ 0,5 | "Tin nêu Xã A và Xã B: tạm lấy Xã A, gọi lại để hỏi chỗ cần cứu." |
+| Tên xã có ở hai nửa của tỉnh, mà nơi được chọn chỉ hơn nhờ địa bàn ưu tiên (`area_hint_old_provinces`), và không có tọa độ | nơi thuộc địa bàn ưu tiên, `confidence` ≤ 0,5 | "Hai nơi cùng tên: Xã Hòa Thắng, Huyện Phú Hòa cũ, nay là Xã Phú Hòa 1; và Xã Hòa Thắng, Thành phố Buôn Ma Thuột cũ, nay là Phường Tân Lập. Đang lấy nơi đầu theo địa bàn trực: hỏi huyện cũ." |
 
 Vị trí mang câu báo thì: hiện cho cán bộ của mọi xã (F26 R7, vì chưa biết là xã nào); không chặn gộp trùng vì khác xã (F09);
 câu báo là một dòng của lý do xếp mức, nên đi theo thẻ nhiệm vụ của đội (`TaskCard.rationale_vi`). Người trực ghim lại thì
@@ -164,3 +167,32 @@ OpenStreetMap.
 | `osm_id` | mã đối tượng để tra ngược |
 
 Không có thôn chỉ có số, không có điểm mang đúng tên xã cũ hay mới. Thiếu tệp hay tệp hỏng thì định vị như khi chưa có danh bạ.
+
+## 12. Số nhà theo ô (T044, T045; số đo ở research.md R-12)
+
+`data/reference/nha-theo-o.csv`, do `data/tools/build_house_counts.py` dựng từ dấu chân công trình của Microsoft. Dòng đầu ghi
+nguồn, giấy phép và ngày của dữ liệu.
+
+| Cột | Ý nghĩa |
+|---|---|
+| `commune_code` | mã xã mới có ranh giới chứa công trình |
+| `row` | hàng của ô 200 m, cùng lưới với `backend/src/cuunan/geo/grid.py` |
+| `cells` | các ô có công trình trên hàng đó, mỗi ô là `bước:số công trình`; bước là số cột tính từ ô trước |
+
+Có 1.082.809 công trình ở 105.166 ô, đủ 102 xã. Công trình gồm cả nhà kho, trường học, chuồng trại. Thiếu tệp hay tệp hỏng thì không có
+vùng nên tìm trước, mọi thứ khác chạy như cũ.
+
+## 11. `Location.hamlet_vi`, `Location.commune_centre`: tọa độ là gì (mới, 25/12/2026; chủ F01 chưa rà)
+
+`resolution` nói tin nêu tới đâu. Tin ghi "thôn 2 xã Hòa Thịnh" có `resolution = thon_to` nhưng danh bạ không đặt điểm cho thôn đánh số
+(AC-F08-29), nên tọa độ là tâm xã, sai số cỡ cả xã.
+
+| Trường | Kiểu | Ý nghĩa |
+|---|---|---|
+| `hamlet_vi` | `str \| None`, ≤ 80 ký tự | thôn, khu phố người gửi nêu, viết thường từ chỉ loại ("thôn 2"); nêu nhiều thì cách nhau bằng dấu phẩy. Trong API: chỉ có ở phiếu chi tiết của bàn trực, và ở sự vụ đã giao đội; chỗ khác là `null`. Xóa cùng nội dung tin (F28) |
+| `commune_centre` | `bool`, mặc định `False` | tọa độ chỉ là tâm xã |
+
+`geo/place_note.py::place_note_vi` sinh câu cho người đọc, chỉ khi bán kính từ 250 m:
+
+- Tâm xã: "Điểm này là tâm xã Hòa Thịnh, sai số khoảng 7 km, không phải chỗ người gặp nạn. Tin nêu: thôn 2."
+- Điểm của thôn: "Điểm này là vị trí thôn Mỹ Điền trên bản đồ, sai số khoảng 2 km."

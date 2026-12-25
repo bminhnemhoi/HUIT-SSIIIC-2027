@@ -13,7 +13,14 @@ import re
 import secrets
 import threading
 import unicodedata
+from collections.abc import Callable, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import datetime
+from typing import Any
+
+from cuunan.nlp.spoken_numbers import digits_from_speech
 
 log = logging.getLogger(__name__)
 
@@ -23,11 +30,11 @@ NORMALISER_VERSION = "vi-norm-2026.12.11"
 # Dấu ngăn giữa các chữ số của SĐT: khoảng trắng, ".", "-", chữ nổi trống U+2800 (nhìn như dấu cách) và khung phím số
 # U+20E3 của emoji "0️⃣9️⃣…" (chữ số + U+FE0F + U+20E3; U+FE0F đã bị ``strip_invisible`` bỏ trước đó).
 PHONE_SEP = r"[\s.\-\u2800\u20e3]"
-# Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", "." hay "," có
+# Khoảng giữa hai chữ số của một SĐT: tối đa ba khoảng trắng (kể cả chữ nổi trống), hoặc một dấu "-", ".", "," hay "_" có
 # khoảng trắng hai bên ("0900 - 000 - 125", "0900  000 126", "0900,000,123"), dấu ")" đóng đầu số ("(090) 0000123",
 # "(+84) 900000123", gộp từ #16), hoặc khung phím số của emoji. Không nhận
 # "/" và ":" để ngày giờ ("05/11/2025 09:30") không thành SĐT liên lạc; POL-003 vẫn chặn các dạng đó trước LLM đám mây.
-PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3}|\)[\s\u2800]{0,3})"
+PHONE_GAP = r"(?:[\s\u2800]{0,3}[-.,_][\s\u2800]{0,3}|[\s\u2800\u20e3]{1,3}|\)[\s\u2800]{0,3})"
 # Chữ số trong SĐT: chấp nhận chữ O/o gõ nhầm thay số 0 khi đứng cạnh chữ số hoặc O/o khác ("O900000123", "09OO000123"),
 # không bắt chữ "o" đứng riêng của tiếng Việt. Ranh giới đầu (?<!\d)(?<!\d\.) cho phép số dính sau chữ ("sdt0900000123",
 # "gọi0900000123") hay sau viết tắt có dấu chấm ("lh.0900000123") nhưng không đụng phần thập phân dài của tọa độ
@@ -39,6 +46,21 @@ _PHONE_DIGIT = r"(?:\d|(?<=[\dOo])[Oo]|[Oo](?=[\dOo]))"
 _PHONE_HEAD = rf"(?:\(?(?:\+|00)?84\)?(?:{PHONE_GAP}?\([0Oo]\))?|\(?0|{_LETTER_O_HEAD}){PHONE_GAP}?"
 PHONE = re.compile(rf"{_PHONE_BOUNDARY}{_PHONE_HEAD}[35789](?:{PHONE_GAP}?{_PHONE_DIGIT}){{8}}\u20e3?(?!\d)")
 _PHONE = PHONE  # tên cũ
+# Số di động gõ thiếu số 0 đầu ("900000123", "900 000 123"). Chín chữ số cũng có thể là số tiền hay mã khác, nên cổng tiếp
+# nhận chỉ nhận khi có chữ báo số điện thoại đứng trước; POL-003 chặn cả khi không có chữ đó.
+_CUT = r"[ .\-_]?"
+NINE_DIGITS = (
+    rf"(?=[35789])(?:\d{{3}}{_CUT}\d{{3}}{_CUT}\d{{3}}|\d{{2}}{_CUT}\d{{3}}{_CUT}(?:\d{{4}}|\d{{2}}{_CUT}\d{{2}}))"
+    rf"(?!{_CUT}\d)(?!\s*(?:đồng|dong|vnd|đ|d)\b)"
+)
+_LABELLED_NINE = re.compile(
+    r"(?<!\w)(?:sđt|sdt|đt|dt|(?:điện|dien)\s(?:thoại|thoai)|phone|tel|hotline|zalo|lh|(?:liên|lien)\s(?:hệ|he|lạc|lac)"
+    r"|gọi|goi|alo|số|so)(?:[\s:.\-]{1,3}(?:là|la|số|so|cho|qua|của|cua|em|tôi|toi|mình|minh|nhà|nha)){0,3}[\s:.\-]{1,3}"
+    rf"(?P<number>{NINE_DIGITS})",
+    re.IGNORECASE,
+)
+# Chữ số ngoài 0-9 (toàn khổ "０９", Ả Rập "٠٩"): đổi từng ký tự một nên vị trí trong văn bản không đổi
+_OTHER_DIGIT = re.compile(r"[^\D0-9]")
 # Ký tự máy bỏ qua khi hiển thị (Default_Ignorable_Code_Point) mà KHÔNG thuộc Cf: dấu nối tổ hợp U+034F, ký tự lấp chỗ
 # tiếng Hàn, nguyên âm câm tiếng Khmer, bộ chọn biến thể (tiếng Mông Cổ, emoji, khối bổ sung) và các mã còn trống trong
 # cùng dải. Không có dấu thanh tiếng Việt nào ở đây: U+0300, U+0301, U+0303, U+0309, U+0323 vẫn giữ.
@@ -83,6 +105,45 @@ TEENCODE: dict[str, str] = {
 }
 
 
+def whole_text(text: str) -> str:
+    """Bỏ nửa emoji (nửa cặp thay thế UTF-16, do ô nhập hay cổng tin cắt chữ giữa chừng); hai nửa đứng liền nhau thì
+    ghép lại. Python giữ được ký tự này nhưng không mã hóa UTF-8 được: nhật ký, kho bền và điểm dừng đều ném lỗi."""
+    try:
+        text.encode()
+    except UnicodeEncodeError:
+        return text.encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+    return text
+
+
+def whole_data(value: Any) -> Any:
+    """``whole_text`` cho mọi chuỗi (cả khóa) của một giá trị dạng JSON."""
+    if isinstance(value, str):
+        return whole_text(value)
+    if isinstance(value, dict):
+        return {whole_data(k): whole_data(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [whole_data(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(whole_data(v) for v in value)
+    return value
+
+
+class _WithoutCategory(dict[int, int | None]):
+    """Bảng cho ``str.translate``: bỏ các ký tự thuộc một nhóm Unicode. Mỗi ký tự chỉ hỏi ``unicodedata`` một lần."""
+
+    def __init__(self, category: str) -> None:
+        super().__init__()
+        self._category = category
+
+    def __missing__(self, code: int) -> int | None:
+        kept = None if unicodedata.category(chr(code)) == self._category else code
+        self[code] = kept
+        return kept
+
+
+_NO_FORMAT = _WithoutCategory("Cf")
+
+
 def strip_invisible(text: str) -> str:
     """Bỏ ký tự vô hình: định dạng Unicode Cf (dấu cách độ rộng 0, ZWJ, BOM, gạch nối mềm) và các ký tự máy bỏ qua
     khi hiển thị dù không thuộc Cf (bộ chọn biến thể U+FE0F của emoji, dấu nối tổ hợp U+034F, ký tự lấp chỗ U+3164…).
@@ -90,7 +151,7 @@ def strip_invisible(text: str) -> str:
     Dán từ Zalo hay Facebook hay kèm các ký tự này giữa một từ ("k\u200bẹt") hay giữa các chữ số của SĐT
     ("0900\u034f000123"): từ bị tách đôi và quy tắc bỏ sót, SĐT không bị che mà lọt qua cả POL-003.
     """
-    return _IGNORABLE.sub("", "".join(ch for ch in text if unicodedata.category(ch) != "Cf"))
+    return _IGNORABLE.sub("", whole_text(text).translate(_NO_FORMAT))
 
 
 def to_nfc_clean(text: str) -> str:
@@ -98,11 +159,19 @@ def to_nfc_clean(text: str) -> str:
     return unicodedata.normalize("NFC", strip_invisible(text))
 
 
+def _without_marks(decomposed: str) -> str:
+    """Bỏ dấu thanh, dấu mũ (loại Mn). Chỉ tra loại của các ký tự KHÁC NHAU (vài chục) thay vì từng ký tự: hàm này chạy
+    nhiều lượt trên mỗi tin, và tin dài phải xong trong 50 ms (AC-F06-03)."""
+    for ch in set(decomposed):
+        if unicodedata.category(ch) == "Mn":
+            decomposed = decomposed.replace(ch, "")
+    return decomposed
+
+
 def fold(text: str) -> str:
     """Chữ thường, bỏ dấu, bỏ ký tự vô hình, đ→d, gộp khoảng trắng. Dùng cho so khớp, không để hiển thị."""
     text = to_nfc_clean(text).replace("Đ", "D").replace("đ", "d")
-    decomposed = unicodedata.normalize("NFD", text)
-    no_marks = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    no_marks = _without_marks(unicodedata.normalize("NFD", text))
     return _SPACE.sub(" ", no_marks.lower()).strip()
 
 
@@ -182,12 +251,39 @@ def fold_words(text: str) -> str:
     return " ".join(_NON_WORD.sub(" ", fold(text)).split())
 
 
+# Một lần đọc tin gấp đi gấp lại cùng một đoạn hơn mười lần. Bộ nhớ này chỉ sống trong một lần đọc rồi bỏ: không giữ nội dung
+# tin của dân trong tiến trình.
+_FOLDED: ContextVar[dict[str, str] | None] = ContextVar("folded_texts", default=None)
+
+
+@contextmanager
+def folding_each_text_once() -> Iterator[None]:
+    """Trong khối ``with``, ``normalize_for_match`` gấp mỗi đoạn văn bản đúng một lần. Lồng nhau thì dùng chung khối ngoài."""
+    if _FOLDED.get() is not None:
+        yield
+        return
+    token = _FOLDED.set({})
+    try:
+        yield
+    finally:
+        _FOLDED.reset(token)
+
+
 def normalize_for_match(text: str) -> str:
     """Dạng so khớp cho bộ quy tắc: gấp → số và đơn vị → bỏ dấu câu (giữ số thập phân) → giải teencode → số bằng chữ.
 
     Bước số chạy trước teencode. Lỗi bất ngờ ở các bước mới rơi về đường cũ (gấp + giải teencode) và chỉ ghi cảnh báo
     loại lỗi, không ghi văn bản tin (FR-005).
     """
+    known = _FOLDED.get()
+    if known is None:
+        return _fold_for_match(text)
+    if text not in known:
+        known[text] = _fold_for_match(text)
+    return known[text]
+
+
+def _fold_for_match(text: str) -> str:
     folded = fold(text)
     try:
         return _number_words(expand_teencode(_numbers_and_units(folded)))
@@ -267,6 +363,10 @@ class PiiVault:
     def __init__(self, salt: bytes | None = None, *, contact_key: bytes | None = None) -> None:
         self._data: dict[str, str] = {}
         self._lock = threading.Lock()
+        # Lúc cất gần nhất của từng khóa trong lần chạy này: bộ nối kênh cất khóa trước khi tin vào kho, nên ``remove``
+        # không xóa khóa vừa cất. ``clock`` do bàn trực đặt (giờ kịch bản khi phát lại); ``None`` thì không ghi.
+        self.clock: Callable[[], datetime] | None = None
+        self._put_at: dict[str, datetime] = {}
         # Muối của băm vị trí (F02 D7): của nơi triển khai (CUUNAN_LEDGER_SALT) hoặc ngẫu nhiên cho phiên này.
         self._salt = salt or secrets.token_bytes(16)
         self._contact_key = contact_key or secrets.token_bytes(32)
@@ -288,12 +388,41 @@ class PiiVault:
 
     def store(self, phone: str) -> str:
         ref = f"pii://contact/{phone_hash(phone, self._contact_key)}"
-        self._put(ref, canonical_phone(phone))
+        abroad = foreign_phones(phone)  # giữ dấu "+", nếu không thì không gọi lại được từ Việt Nam
+        self._put(ref, abroad[0][2] if abroad else canonical_phone(phone))
         return ref
 
     def _put(self, ref: str, value: str) -> None:
         with self._lock:
+            self._touch(ref)
             self._data[ref] = value
+
+    def _touch(self, ref: str) -> None:
+        if self.clock is not None:
+            self._put_at[ref] = self.clock()
+
+    def refs(self) -> list[str]:
+        """Mọi khóa đang có giá trị (không trả giá trị)."""
+        with self._lock:
+            return list(self._data)
+
+    def remove(self, refs: Iterable[str], *, put_before: datetime) -> list[str]:
+        """Xóa giá trị theo hạn lưu; trả các khóa vừa xóa. Khóa được cất từ ``put_before`` trở đi thì giữ: có thể nó thuộc
+        một tin đang vào."""
+        with self._lock:
+            gone = [
+                r
+                for r in refs
+                if r in self._data and ((at := self._put_at.get(r)) is None or at < put_before)
+            ]
+            self._erase(gone)
+            for ref in gone:
+                del self._data[ref]
+                self._put_at.pop(ref, None)
+            return gone
+
+    def _erase(self, refs: list[str]) -> None:
+        """Xóa ở bản bền, trước khi quên trong bộ nhớ. Bản bộ nhớ không có gì để xóa."""
 
     def close(self) -> None:
         """Nhả tệp của kho (bản bền). Bản bộ nhớ không có gì để nhả."""
@@ -341,16 +470,35 @@ class PiiVault:
         return len(self._data)
 
 
+def ascii_digits(text: str) -> str:
+    """Chữ số toàn khổ hay của hệ chữ khác thành 0-9, từng ký tự một."""
+    return _OTHER_DIGIT.sub(lambda m: str(int(m.group())), text)
+
+
 def redact_phones(text: str, vault: PiiVault) -> tuple[str, list[str]]:
-    """Thay mọi SĐT (di động và máy bàn) trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng."""
+    """Thay mọi SĐT (di động, máy bàn, số nước ngoài có "+" hay "00") trong văn bản bằng ``[SĐT]`` và trả về danh sách contact_ref tương ứng.
+
+    Kể cả số đọc bằng chữ, chữ số toàn khổ và số thiếu số 0 đầu có chữ báo ("sdt 900000123")."""
     refs: list[str] = []
 
     def _sub(m: re.Match[str]) -> str:
         refs.append(vault.store(m.group()))
         return "[SĐT]"
 
+    def _sub_nine(m: re.Match[str]) -> str:
+        refs.append(vault.store("0" + re.sub(r"\D", "", m["number"])))
+        return text[m.start() : m.start("number")] + "[SĐT]"
+
+    text = ascii_digits(digits_from_speech(text))
+    # Số nước ngoài che trước, nếu không một đoạn giữa của nó bị đọc thành số trong nước; khóa của nó xếp sau cùng.
+    abroad = foreign_phones(text)
+    for start, end, _ in reversed(abroad):
+        text = text[:start] + "[SĐT]" + text[end:]
     # Di động trước, máy bàn sau (đầu số không chồng nhau): contact_ref đầu tiên là số di động nếu tin có cả hai.
-    return LANDLINE.sub(_sub, PHONE.sub(_sub, text)), refs
+    text = PHONE.sub(_sub, text)
+    text = _LABELLED_NINE.sub(_sub_nine, text)
+    text = LANDLINE.sub(_sub, text)
+    return text, refs + [vault.store(number) for _, _, number in abroad]
 
 
 # Số máy bàn "0 2x", 10–11 chữ số kể cả mã vùng (0257 3823 456, (0257) 3823-456, 024.3825.1234, +84 24 3825 1234).
@@ -363,6 +511,79 @@ LANDLINE = re.compile(
     rf"|{_PHONE_HEAD}2\d(?:{PHONE_GAP}?{_PHONE_DIGIT}){{7,8}}"
     rf")\u20e3?(?!\d)"
 )
+
+
+# ------------------------------------------------------------------ số nước ngoài (F43 AC-F43-17, phần của gói VN)
+# Chỉ nhận khi có "+" hay "00" và mã nước thật khác 84 đứng trước, nên không đụng số trong nước. Trước "00" không được là
+# chữ số, dấu thập phân hay giờ ("17:00 20-11-2025", "17h00 …"). Mã nước theo E.164, các chữ số của mã viết liền nhau.
+_COUNTRY = (
+    r"(?:1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[126]|9[0-58]"
+    r"|2[1-689]\d|3[578]\d|42\d|5[09]\d|6[789]\d|8[0578]\d|9[679]\d)"
+)
+_FOREIGN_HEAD = re.compile(rf"\(?(?:(?<!\d)\+|(?<!\d)(?<!\d[.,:hHgG])00){PHONE_GAP}?(?P<cc>{_COUNTRY})")
+_NEXT_GROUP = re.compile(rf"(?P<gap>(?:{PHONE_GAP})?)\(?(?P<digits>\d+)")
+# Số chữ số sau mã nước (không kể số 0 trung kế), cho các nước hay có người thân của người gặp nạn. Biết độ dài thì con số
+# đứng ngay sau ("+65 9000 0001 5 người kẹt") không bị nuốt. Nước không có ở đây dùng khoảng rộng.
+_NATIONAL_DIGITS = {
+    "1": (10, 10), "7": (10, 10), "33": (9, 9), "44": (9, 10), "48": (9, 9), "60": (8, 10), "61": (9, 9), "62": (9, 12),
+    "63": (8, 10), "65": (8, 8), "66": (8, 9), "81": (9, 10), "82": (8, 10), "86": (10, 11), "95": (8, 10), "420": (9, 9),
+    "670": (7, 8), "673": (7, 7), "852": (8, 8), "853": (8, 8), "855": (8, 9), "856": (8, 10), "886": (8, 9),
+}  # fmt: skip
+_MONEY = re.compile(r"(?:[.,]000){2,}$")
+_CURRENCY = re.compile(r"\s*(?:đồng|dong|vnđ|vnd|đ|d)\b", re.IGNORECASE)
+_DECIMAL = re.compile(r"[+-]?\d{1,3}[.,]\d{3,}(?!\d)")
+_DECIMAL_PAIR = re.compile(rf"(?<![\d.,]){_DECIMAL.pattern}(?:\s*[,;]\s*|\s+){_DECIMAL.pattern}")
+
+
+def foreign_phones(text: str) -> list[tuple[int, int, str]]:
+    """Các số điện thoại nước ngoài: (đầu, cuối, dạng E.164 để gọi lại)."""
+    pairs = [m.span() for m in _DECIMAL_PAIR.finditer(text)]  # cặp tọa độ có dấu "+"
+    found: list[tuple[int, int, str]] = []
+    at = 0
+    while head := _FOREIGN_HEAD.search(text, at):
+        at = head.end()
+        if any(a <= head.end() <= b for a, b in pairs):
+            continue
+        end, national = _national_number(text, head)
+        if national and not _MONEY.search(text[head.start() : end]) and not _CURRENCY.match(text, end):
+            found.append((head.start(), end, f"+{head['cc']}{national}"))
+            at = end
+    return found
+
+
+def _national_number(text: str, head: re.Match[str]) -> tuple[int, str]:
+    """(Chỗ kết thúc, các chữ số sau mã nước); không đủ dáng một số điện thoại thì chữ số là chuỗi rỗng."""
+    cc = head["cc"]
+    shortest, longest = _NATIONAL_DIGITS.get(cc, (8, 13) if len(cc) == 2 else (7, 12))
+    end, digits = head.end(), ""
+    while group := _NEXT_GROUP.match(text, end):
+        enough = len(digits) >= shortest
+        spaced = any(ch.isspace() or ch == "," for ch in group["gap"])
+        if enough and spaced and (len(group["digits"]) < 3 or _starts_a_local_phone(text, group)):
+            break
+        longer = (digits + group["digits"]).removeprefix("0")  # "+66 080 …", "+44 (0)7700 …"
+        if len(longer) > longest and enough:
+            break
+        end, digits = group.end(), longer
+    # Gõ thừa vài chữ số vẫn che; dài hơn số dài nhất của E.164 thì là mã khác
+    fits = (
+        shortest <= len(digits) <= 15 - len(cc)
+        and digits[0] != "0"
+        and (cc != "1" or digits[0] in "23456789")
+    )
+    return end, digits if fits else ""
+
+
+def _starts_a_local_phone(text: str, group: re.Match[str]) -> bool:
+    at = group.start("digits")
+    return any(rx.match(text, at) is not None for rx in (PHONE, LANDLINE))
+
+
+def replace_phones(text: str, mark: str) -> str:
+    """Thay mọi số điện thoại, trong và ngoài nước, bằng ``mark``; không cất số nào."""
+    for start, end, _ in reversed(foreign_phones(text)):
+        text = text[:start] + mark + text[end:]
+    return LANDLINE.sub(mark, PHONE.sub(mark, text))
 
 
 # ------------------------------------------------------------------ che tên cho bản gửi ra ngoài (F06 T019, AC-F06-13)
@@ -385,6 +606,26 @@ def mask_for_external(text: str) -> str:
     words = list(_WORD_TOKEN.finditer(s))
     word_strs = [m.group() for m in words]
     spans: list[tuple[int, int]] = []
+
+    def full_name(k: int) -> bool:
+        spaced = k + 2 < len(words) and all(
+            s[words[n].end() : words[n + 1].start()].isspace() for n in (k, k + 1)
+        )
+        return spaced and pii_patterns.full_name_at(word_strs, k)
+
+    def name_end(k: int) -> int:
+        """Chỉ số ngay sau từ cuối của tên bắt đầu ở ``k``: che hết tên, không để lại tên riêng sau họ và đệm."""
+        full = full_name(k)
+        n = k + (3 if full else 1)
+        # Họ tên đủ được dài thêm một từ ("Nguyễn Thị Lan Anh Thư"); tin viết hoa cả câu thì không, để khỏi che lan
+        limit = _MAX_NAME_WORDS + (full and not word_strs[k].isupper())
+        while n < len(words) and n - k < limit:
+            gap = s[words[n - 1].end() : words[n].start()]
+            if gap not in {"'", "\u2019"} and not (gap.isspace() and word_strs[n][0].isupper()):
+                break
+            n += 1
+        return n
+
     i = 0
     while i < len(words):
         w = words[i]
@@ -399,14 +640,7 @@ def mask_for_external(text: str) -> str:
                 and s[words[j - 1].end() : words[j].start()].isspace()
                 and pii_patterns.name_follows(w.group(), words[j].group())
             ):
-                j += 1
-                while (
-                    j < len(words)
-                    and j - i <= _MAX_NAME_WORDS
-                    and s[words[j - 1].end() : words[j].start()].isspace()
-                    and words[j].group()[0].isupper()
-                ):
-                    j += 1
+                j = name_end(j)
                 span_end = words[j - 1].end()
                 # Tên viết tắt một chữ cái kèm dấu chấm ("chi H."): gộp cả dấu chấm vào "[TÊN]"
                 if len(words[j - 1].group()) == 1 and span_end < len(s) and s[span_end] == ".":
@@ -414,24 +648,15 @@ def mask_for_external(text: str) -> str:
                 spans.append((w.start(), span_end))
                 i = j
                 continue
-        if (
-            i + 2 < len(words)
-            and s[words[i].end() : words[i + 1].start()].isspace()
-            and s[words[i + 1].end() : words[i + 2].start()].isspace()
-            and pii_patterns.full_name_at(word_strs, i)
-        ):
-            end_idx = i + 3
-            if (
-                end_idx < len(words)
-                and s[words[end_idx - 1].end() : words[end_idx].start()].isspace()
-                and words[end_idx].group()[0].isupper()
-            ):
-                end_idx += 1
+        if full_name(i):
+            end_idx = name_end(i)
             spans.append((w.start(), words[end_idx - 1].end()))
             i = end_idx
             continue
         i += 1
     for start, end in reversed(spans):
+        s = s[:start] + NAME_MASK + s[end:]
+    for start, end in reversed(pii_patterns.framed_name_spans(s)):
         s = s[:start] + NAME_MASK + s[end:]
     return s
 
@@ -447,6 +672,6 @@ def fingerprint(text: str) -> str:
     tay; khác số người hay tên thôn cho dấu vân tay khác nhau. F06 chỉ tính dấu vân tay; F10 dùng để đếm nguồn.
     """
     cleaned = _PHONE_TAG.sub(" ", to_nfc_clean(text))
-    cleaned = LANDLINE.sub(" ", PHONE.sub(" ", cleaned))
+    cleaned = replace_phones(cleaned, " ")
     norm = " ".join(normalize_for_match(cleaned).split())
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16]

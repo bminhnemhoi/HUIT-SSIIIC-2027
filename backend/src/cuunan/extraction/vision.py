@@ -42,6 +42,7 @@ log = logging.getLogger(__name__)
 
 MAX_SIDE = 1024  # [Mục tiêu] cạnh dài của ảnh gửi cho mô hình; ảnh lưu trong kho giữ cỡ gốc
 NO_MODEL = "không có mô hình đọc ảnh trên máy"
+UNREACHABLE = "không gọi được mô hình đọc ảnh"
 
 VISION_SYSTEM_PROMPT = f"""Bạn mô tả ảnh người dân gửi kèm tin kêu cứu trong mưa lũ ở Việt Nam ({VISION_PROMPT_VERSION}).
 Chỉ trả JSON đúng lược đồ. Quy tắc:
@@ -113,7 +114,7 @@ class OllamaVisionClient:
         except httpx.TimeoutException as exc:
             raise VisionError("quá thời gian") from exc
         except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
-            raise VisionError("không gọi được mô hình đọc ảnh") from exc
+            raise VisionError(UNREACHABLE) from exc
         try:
             return VisionFields.model_validate_json(content)
         except ValidationError as exc:

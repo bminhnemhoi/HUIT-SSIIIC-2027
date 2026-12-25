@@ -5,7 +5,7 @@
 | `docker-compose.yml` | Chạy API, web (profile `web`), Ollama (profile `ollama`, ảnh ghim SHA-256). Không đòi biến bí mật nào |
 | `docker-compose.pilot.yml` | Postgres thí điểm GĐ1 (profile `pilot`), tệp riêng vì đòi `CUUNAN_DB_PASSWORD` |
 | `docker-compose.observability.yml` | Langfuse tự lưu trữ (profile `observability`), chạy riêng khỏi bàn trực |
-| `offline/demo.env` | Cấu hình gói demo ngoại tuyến, không bí mật: OFFLINE, Ollama trong vùng chứa, `COMPOSE_PROFILES=web,ollama` |
+| `offline/demo.env` | Cấu hình gói demo ngoại tuyến, không bí mật: OFFLINE, chỉ bộ quy tắc, `COMPOSE_PROFILES=web` |
 | `../backend/Dockerfile` | Ảnh API: Python 3.12 + uv, chạy bằng người dùng không phải root, có healthcheck |
 | `db/Dockerfile` | PostgreSQL 17 + pgvector (ảnh `pgvector/pgvector:pg17`) + PostGIS 3 từ kho PGDG |
 | `db/require-password.sh` | Chặn CSDL thí điểm khởi động khi chưa đặt mật khẩu, rồi chuyển cho entrypoint gốc của postgres |
@@ -17,7 +17,7 @@
 # từ thư mục gốc repo
 docker compose -f infra/docker-compose.yml up --build                  # chỉ API, cổng 127.0.0.1:8000
 docker compose -f infra/docker-compose.yml --profile web up --build     # thêm bàn trực web, cổng 3000
-docker compose --env-file infra/offline/demo.env -f infra/docker-compose.yml up -d     # gói demo: API + web + Ollama, OFFLINE
+docker compose --env-file infra/offline/demo.env -f infra/docker-compose.yml up -d     # gói demo: API + web, chỉ bộ quy tắc, OFFLINE
 docker compose -f infra/docker-compose.yml config -q                    # chỉ kiểm cú pháp, không cần Docker daemon
 # CSDL thí điểm (GĐ1): đặt CUUNAN_DB_PASSWORD trong infra/.env trước, thiếu thì lệnh dừng và nêu tên biến
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.pilot.yml --profile pilot up -d db
@@ -36,7 +36,7 @@ kiểm các điểm bên dưới: bộ đệm LLM, nền bản đồ cho web, m�
 127.0.0.1, `offline/demo.env` không bí mật. Các kiểm thử này chỉ đọc tệp, chạy `sh` và `docker compose config`; **chưa
 build hay chạy ảnh nào** trên máy dựng khung vì Docker daemon không bật.
 
-- **LLM cục bộ:** mặc định API gọi Ollama chạy trực tiếp trên máy demo (`host.docker.internal:11434`) để dùng GPU. Muốn chạy Ollama trong container thì thêm `--profile ollama` và đặt `CUUNAN_OLLAMA_URL=http://ollama:11434` (`offline/demo.env` đặt sẵn cả hai). Ảnh `ollama/ollama` ghim SHA-256 của thẻ `0.40.21`. Khi đổi phiên bản, cập nhật mã băm, kéo lại mô hình và làm nóng lại bộ đệm.
+- **LLM cục bộ:** mặc định API gọi Ollama chạy trực tiếp trên máy demo (`host.docker.internal:11434`) để dùng GPU. Muốn chạy Ollama trong container thì thêm `--profile ollama` và đặt `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_URL=http://ollama:11434` (`offline/demo.env` đặt sẵn địa chỉ này, không bật mô hình). Ảnh `ollama/ollama` ghim SHA-256 của thẻ `0.40.21`. Khi đổi phiên bản, cập nhật mã băm, kéo lại mô hình và làm nóng lại bộ đệm.
 - **Không có LLM** (`CUUNAN_LLM_PROVIDER=none`, mặc định): hệ thống dùng bộ trích xuất quy tắc. Mọi kết quả trên giao diện mang nhãn `rules`.
 - **Bộ đệm LLM trong ảnh API:** kết quả mới ghi vào `CUUNAN_LLM_CACHE_PATH=/state/cache/llm_cache.json`, nằm trong vùng lưu `api-state` nên còn sau khi tạo lại container. Bộ đệm đã làm nóng (`data/cache/llm_cache.json`) được chép vào ảnh lúc build và nạp làm **hạt chỉ đọc** từ `CUUNAN_LLM_CACHE_SEED_PATH=/data/cache/llm_cache.json`; `/data` thuộc root, không bao giờ bị ghi. Tệp bộ đệm hỏng hay mục sai lược đồ được coi là chưa có, kèm một cảnh báo; không ghi được bộ đệm thì tin vẫn được nhận (201) và kết quả dùng từ bộ nhớ.
 - **Nền bản đồ cho web:** ảnh web không chứa nền bản đồ (`web/.dockerignore`). Dịch vụ `web` gắn `web/public/tiles` và `web/public/basemaps-assets` của máy chủ vào `/app/public/`, chỉ đọc. Tạo hai thư mục này trước bằng `node scripts/fetch-tiles.mjs --run --assets` (xem `web/README.md`); thiếu thì bản đồ dùng nền giấy có lưới. Thêm tệp khi dịch vụ đang chạy thì phải khởi động lại `web`. Kiểm: `GET http://127.0.0.1:3000/basemap-status` trả `{"tiles":true,"labels":true}`.

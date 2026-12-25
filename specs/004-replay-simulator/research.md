@@ -96,3 +96,30 @@ bộ kiểm thử (máy thiếu bộ nhớ), chỉ chạy `data/tools/check_scen
 - **Cờ `--warm-cache`** (khai mà không dùng, `backend/src/cuunan/replay/cli.py:30`): bộ đệm đã được ghi khi chạy
   `cuunan-replay --provider ollama`; quickstart dùng lệnh đó. GĐ1 hoặc bỏ cờ, hoặc nối cờ với lệnh trên.
 - **Kiểm vai `quan_tri`**: API hiện chỉ nghe ở máy cục bộ khi demo; F26 (PR #11) cung cấp vai.
+
+## R9. Bộ kịch bản có thật khác bản 10/12 (thêm ngày 24/12/2026)
+
+Đếm ở commit 50a9fbf4 bằng cách đọc tệp; với S2 và S4 chỉ lấy số đếm, tên trường và băm.
+
+| Mã | Bản 10/12/2026 (theo đề án D1) | Có trong kho | Vai trò | Tin / sự vụ vàng |
+|---|---|---|---|---|
+| S1 | Đông Đắk Lắk 11/2025 | `S1-dong-dak-lak-2025-11` | phát triển | 77 / 52 |
+| S2 | Thái Nguyên 10/2025, giữ riêng | `S2-yagi-bac-bo-2024-09`: lũ sau bão Yagi 9–11/9/2024 | giữ riêng | 109 / 74 |
+| S3 | Bão Yagi 9/2024 | `S3-lu-mien-trung-2025-10`: lũ miền Trung 26/10–5/11/2025 | hiệu chuẩn | 120 / 79 |
+| S4 | Mưa lớn TP.HCM 9/2026 | `S4-ngap-ha-noi-2025-09`: ngập Hà Nội 30/9–1/10/2025 | giữ riêng | 108 / 71 |
+
+- **Lý do đổi**: không tài liệu hay commit nào trong kho ghi lý do. Spec này chỉ chép lại cái đang có. Đề án
+  (`docs/DE-AN-SAN-PHAM.md`, trình phát lại và D1) cùng spec F09, F12, F35 còn ghi tên cũ.
+- **Nhãn**: nhãn của S1 đến S4 được gán với sự trợ giúp của AI và chưa có người thứ hai rà; chưa có kappa.
+- **Thứ tự đóng băng**: bản 10/12 đòi ghi băm trước khi ai chỉnh quy tắc. Điều đó không xảy ra. S2 và S4 đã đo thăm dò hai
+  lần ngày 17/12 (`eval/PROTOCOL.md` mục 7.1), luật được chỉnh ngày 17/12 và 19/12, sổ `eval/FROZEN.md` lập ngày 24/12. Điều
+  kiểm được từ lịch sử git: tệp S2 và S4 không đổi từ commit tạo ra chúng (b2df38e2, 8df60f96). Vì vậy AC-F04-18 nay theo
+  giao thức Vai A duyệt ngày 24/12: chốt luật rồi đo mỗi tập giữ riêng đúng một lần.
+- **Mã hộ**: không kịch bản nào có `household_id` trước ngày 24/12. S1 và S3 đã thêm (T030); S2 và S4 đóng băng nên không
+  thêm.
+- **Bốn loại tin sai ở S2**: nhãn đánh dấu 8 tin sai, không ghi loại. Tìm bằng máy không có cặp tin nào gần giống nhau (độ
+  trùng từ ≥ 0,8), nên không có dấu hiệu của tin nhắn đồng loạt. Không kết luận được ba loại kia nếu không đọc tin.
+- **Một số điện thoại báo cho hai hộ**: 0 trường hợp ở cả bốn kịch bản. Thêm vào S1 thì đổi tin, làm bộ đệm mô hình 77/77 và
+  các số đã công bố trên S1 không còn khớp, nên tách thành T053 chờ Vai A.
+- **Phương án đã cân nhắc**: sửa S2, S4 tại chỗ để đủ trường: bị loại vì phá băm đã đăng ký. Bỏ các yêu cầu còn thiếu khỏi
+  spec: bị loại vì che mất phần chưa làm; để `xfail(strict=True)` trỏ tới T031, T032, T053 và ghi T054 cho Vai A quyết.

@@ -9,6 +9,7 @@ import json
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -150,7 +151,7 @@ def test_ablation_keeps_product_config():
         roots = (ROOT / "data", ROOT / "eval", ROOT / "backend" / ".state")
         return {p for r in roots if r.exists() for p in r.rglob("*") if "__pycache__" not in p.parts}
 
-    before = (get_settings().model_dump(), center_module.credibility, solver._solve_vroom, files())
+    before = (get_settings().model_dump(), center_module.credibility, solver._main_orders, files())
     short = load_scenario(get_settings().data_dir, S1)
     short.messages = short.messages[:12]
     full = ablations.run_variant(short)
@@ -158,7 +159,7 @@ def test_ablation_keeps_product_config():
         if v.reason is None:
             other = ablations.run_variant(short, v.change)
             assert [r["msg_id"] for r in other.rows] == [r["msg_id"] for r in full.rows]
-    after = (get_settings().model_dump(), center_module.credibility, solver._solve_vroom, files())
+    after = (get_settings().model_dump(), center_module.credibility, solver._main_orders, files())
     assert after == before
 
 
@@ -263,3 +264,27 @@ def test_relative_paths_start_at_the_repo_root(tmp_path, monkeypatch):
     s = Settings(flood_layer_file=Path("data/reference/flood_zones.geojson"))
     assert s.flood_layer_file is not None
     assert s.flood_layer_file.is_file()
+
+
+def test_an_incident_whose_team_is_held_for_review_still_counts_as_waiting():
+    """S3 có một sự vụ P1 chờ người xem lại mà phương án giữ sẵn đội: thiếu nó thì hai phương án lệch tập sự vụ và bảng so
+    sánh dừng giữa chừng (thấy khi chạy thử lệnh đo một lần, 24/12/2026)."""
+    messages = {k: SimpleNamespace(msg_id=k, source_ref=f"S-{k}") for k in ("m1", "m2", "m3")}
+    incidents = {
+        f"i-{k}": SimpleNamespace(triage=SimpleNamespace(category=SimpleNamespace(value="P1")))
+        for k in messages
+    }
+    plan = SimpleNamespace(
+        assignments=[SimpleNamespace(incident_id="i-m1", eta_minutes=12.0)],
+        unassigned=["i-m2"],
+        held_for_review=["i-m3"],
+    )
+    store = SimpleNamespace(
+        messages=messages,
+        msg_to_incident={k: f"i-{k}" for k in messages},
+        plans={"p": plan},
+        incidents=incidents,
+    )
+    center = SimpleNamespace(store=store, propose_dispatch=lambda: {"plan_id": "p"})
+    got = ablations._dispatch(center, [{"system_cluster": f"S-{k}"} for k in messages])  # pyright: ignore[reportArgumentType]
+    assert {k: v["eta_minutes"] for k, v in got.items()} == {"S-m1": 12.0, "S-m2": None, "S-m3": None}

@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cuunan.auth.permissions import DENIAL_ACTION
-from cuunan.domain.enums import ActorKind, IncidentState, LocationResolution, Role
+from cuunan.domain.enums import ActorKind, IncidentState, Role
 from cuunan.domain.households import (
     CONTACT_SOURCES,
     KNOWN_STATES,
@@ -46,6 +46,8 @@ from cuunan.domain.state_machine import Actor
 from cuunan.geo import pluscode
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.grid import Cell, cell_of, cells_within
+from cuunan.geo.precision import is_precise
+from cuunan.ledger.redact import redact_free_text
 from cuunan.service.center import NotFoundError, TeamActionError
 
 if TYPE_CHECKING:
@@ -68,8 +70,6 @@ BULK_MAX = 1000
 LINK_RADIUS_M = 100.0  # [Mục tiêu] F38 R-04: bán kính gắn sự vụ với hộ (Q2, chờ Vai A hỏi cán bộ xã)
 CANDIDATE_RADIUS_M = 1_000.0  # hộ gần nhất đưa người chọn khi không gắn chắc được
 MAX_CANDIDATES = 5
-# Độ phân giải đủ gần để gắn theo khoảng cách (R-04: "đến nhà hoặc tọa độ")
-_LINKABLE = frozenset({LocationResolution.TOA_DO, LocationResolution.SO_NHA})
 _CLOSED_INCIDENT = frozenset({IncidentState.RESOLVED, IncidentState.REJECTED})
 _TEAM_ON_TASK = frozenset({IncidentState.ASSIGNED, IncidentState.EN_ROUTE})
 SYSTEM_ACTOR_ID = "he-thong"
@@ -81,12 +81,15 @@ _FLAG_LABELS = (
 )
 
 
+SEEDED = "ban-dau-"  # mã sự kiện của trạng thái ban đầu nạp từ kịch bản
+
+
 def load_registry_file(path: Path) -> tuple[list[Household], list[HouseholdStatus]]:
     """Đọc ``households.json`` của kịch bản: ``households`` và ``initial_status`` (tùy chọn). Dữ liệu sai thì ném lỗi."""
     raw: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     households = [Household.model_validate(h) for h in raw.get("households", [])]
     statuses = [
-        HouseholdStatus.model_validate({"event_id": f"ban-dau-{i:04d}", **s})
+        HouseholdStatus.model_validate({"event_id": f"{SEEDED}{i:04d}", **s})
         for i, s in enumerate(raw.get("initial_status", []), start=1)
     ]
     return households, statuses
@@ -241,6 +244,8 @@ class HouseholdService:
                 episode_id=self.episode.episode_id,
             )
             self._store_event(st)
+            if state not in REVIEW_STATES:
+                self._close_requests(household_id)
             payload: dict[str, Any] = {
                 "household_id": household_id,
                 "state": state.value,
@@ -429,14 +434,19 @@ class HouseholdService:
         """Ghi sự kiện "hết hạn" cho mỗi hộ có "ở lại, an toàn" đã tới hạn (R-08). Gọi từ ``CommandCenter.tick``.
 
         Sự kiện mang đúng thời điểm hết hạn, nguồn ``het_han``, người ghi ``he-thong``; hộ sang "mất liên lạc". Đọc
-        trạng thái thì hạn đã được áp từ trước, nên sự kiện này chỉ làm lịch sử và nhật ký đầy đủ, không đổi kết quả."""
+        trạng thái thì hạn đã được áp từ trước, nên sự kiện này chỉ làm lịch sử và nhật ký đầy đủ, không đổi kết quả.
+
+        Trạng thái ban đầu của kịch bản mang giờ kịch bản, nên chỉ ghi hết hạn khi kịch bản đã được phát. Ghi theo giờ máy
+        lúc bàn trực còn trống thì nhật ký có dòng muộn hơn giờ gốc, và trình phát từ chối phát (F04 AC-F04-11)."""
         with self._c.store.lock:
             now = now or self._c.now()
             written: list[HouseholdStatus] = []
+            played = self._c.data_scenario is not None
             for hid in sorted(self._households):
                 latest = self._latest(hid)
                 if (
                     latest is not None
+                    and (played or not latest.event_id.startswith(SEEDED))
                     and latest.state == HouseholdState.O_LAI_AN_TOAN
                     and latest.expires_at is not None
                     and now >= latest.expires_at
@@ -464,6 +474,7 @@ class HouseholdService:
                 update={"closed_at": now, "closed_by": actor.actor_id}
             )
             new = self._open_episode(old.number + 1)
+            self._requests.clear()  # đề nghị thuộc đợt vừa đóng; đợt mới có đề nghị mới
             self._c.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -520,8 +531,10 @@ class HouseholdService:
     def request_check(self, household_id: str, actor: Actor, note: str = "") -> tuple[CheckRequest, bool]:
         """Ghi một đề nghị chờ người chỉ huy. Trả (đề nghị, mới tạo?); hộ đã có đề nghị đang chờ thì trả đề nghị đó.
 
-        Không tạo sự vụ, không đổi trạng thái hộ, không gửi gì ra ngoài. Giao nhiệm vụ thật là việc của F14: chỉ
-        ``chi_huy`` giao được, qua POL-004.
+        Không tạo sự vụ, không đổi trạng thái hộ, không gửi gì ra ngoài. Người chỉ huy đồng ý bằng nút "Đi kiểm tra" (F38,
+        ``create_check_incident``); từ đó giao nhiệm vụ là việc của F14: chỉ ``chi_huy`` giao được, qua POL-004. Đề nghị hết
+        việc khi hộ có sự vụ hoặc đã rõ tình trạng (``_close_requests``), nên hộ mất liên lạc lại thì đề nghị lại được.
+        Hộ đã rõ tình trạng hoặc đang có sự vụ mở: ``ValueError``, vì đề nghị đó không ai cần quyết.
         """
         with self._c.store.lock:
             self._c.check_role("household.check_request", actor, None, "đề nghị cử người kiểm tra")
@@ -529,6 +542,18 @@ class HouseholdService:
             for existing in self._requests.values():
                 if existing.household_id == household_id:
                     return existing, False
+            if (iid := self._open_incident_of(household_id)) is not None:
+                raise ValueError(
+                    f"Hộ {household_id} đang gắn với sự vụ {iid} chưa đóng: theo dõi ở sự vụ đó, không cần đề nghị thêm."
+                )
+            if self._effective(household_id, self._c.now()) not in REVIEW_STATES:
+                raise ValueError(
+                    f"Hộ {household_id} đã rõ tình trạng, không còn trong hàng rà soát. Nếu chưa chắc, ghi lại tình trạng "
+                    "của hộ rồi đề nghị."
+                )
+            note = redact_free_text(
+                note
+            )  # người chỉ huy đọc lại ghi chú này: không giữ số điện thoại, tên người
             req = CheckRequest(
                 household_id=household_id,
                 requested_by=actor.actor_id,
@@ -554,6 +579,40 @@ class HouseholdService:
     def pending_requests(self) -> list[CheckRequest]:
         with self._c.store.lock:
             return list(self._requests.values())
+
+    def _close_requests(self, household_id: str) -> None:
+        """Đề nghị của hộ hết việc. Không ghi thêm vào nhật ký: sự kiện làm nó hết việc đã có bản ghi riêng."""
+        for rid in [r.request_id for r in self._requests.values() if r.household_id == household_id]:
+            del self._requests[rid]
+
+    def waiting_checks(self, actor: Actor) -> list[dict[str, Any]]:
+        """``GET /api/households/check-requests``: đề nghị đang chờ người chỉ huy, theo thứ tự của hàng rà soát; ai đề nghị,
+        lúc nào, vì sao, và lý do hộ nằm trong hàng. Chỉ hộ thuộc xã của người xem (F26 FR-012)."""
+        self._c.check_role("household.view", actor)
+        with self._c.store.lock:
+            now = self._c.now()
+            by_household = {r.household_id: r for r in self._requests.values()}
+            homes = [self._households[hid] for hid in by_household if hid in self._households]
+            out: list[dict[str, Any]] = []
+            for h in sorted(homes, key=self._order_key):
+                if not self._c.sees_commune(actor, h.commune_code):
+                    continue
+                req = by_household[h.household_id]
+                row = self._row(h, self._effective(h.household_id, now), now, req.request_id)
+                about = row.model_dump(
+                    mode="json",
+                    include={
+                        "commune_code",
+                        "thon",
+                        "members",
+                        "flags",
+                        "state",
+                        "silent_minutes",
+                        "reason_vi",
+                    },
+                )
+                out.append({**req.model_dump(mode="json"), **about})
+            return out
 
     # ------------------------------------------------------------------ bàn trực ghi tình trạng (F38 US8)
     def open_incidents(self, household_id: str) -> list[str]:
@@ -738,7 +797,9 @@ class HouseholdService:
             return lk
 
     def auto_link(self, incident_id: str) -> HouseholdLink | None:
-        """Gắn tự động khi sự vụ có vị trí đến nhà hoặc tọa độ: chỉ khi đúng MỘT hộ trong bán kính (R-04, AC-F38-20).
+        """Gắn tự động khi tọa độ của sự vụ đúng tới bán kính gắn: chỉ khi đúng MỘT hộ trong bán kính (R-04, AC-F38-20).
+
+        Hỏi bán kính sai số, không hỏi nhãn: tin "số nhà 12 xã Hòa Thịnh" có nhãn số nhà mà tọa độ mới là tâm xã (F38 T056).
 
         Không có hộ, hoặc có hai hộ trở lên, thì không gắn: bàn trực chọn trong danh sách ứng viên (AC-F38-21). Sự vụ đã
         có liên kết thì không gắn thêm."""
@@ -747,7 +808,9 @@ class HouseholdService:
             if inc is None or inc.state in _CLOSED_INCIDENT or self.links_for(incident_id):
                 return None
             loc = inc.location
-            if loc.lat is None or loc.lon is None or loc.resolution not in _LINKABLE or loc.in_area is False:
+            if loc.lat is None or loc.lon is None or loc.in_area is False:
+                return None
+            if not is_precise(loc, LINK_RADIUS_M):
                 return None
             near = self.nearby(loc.lat, loc.lon, LINK_RADIUS_M)
             if len(near) != 1:

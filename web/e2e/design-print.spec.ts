@@ -118,6 +118,12 @@ test("print is light with log anchor", async ({ page, request }, testInfo) => {
   }
   await expect(page.getByRole("button", { name: "Tải CAP 1.2" }), "nút tải CAP phải ẩn khi in").toBeHidden();
 
+  // Bản xem nhanh tự tải lại khi có tin mới nên neo của nó đi theo (reports.spec.ts). Bản đã lưu mới là bản đứng yên.
+  await page.emulateMedia({ media: "screen" }); // tờ in không có nút
+  await page.getByRole("button", { name: "Lưu bản nháp" }).click();
+  await expect(page.getByText(/^Bản nháp chưa được duyệt/)).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+
   // Khối in: số thứ tự và mã băm của bản ghi neo, lấy từ dữ liệu báo cáo lúc tạo (không tính lại lúc in).
   const anchor = await readAnchor(page);
   expect(anchor, "khối in phải có dòng neo nhật ký").not.toBeNull();
@@ -129,12 +135,14 @@ test("print is light with log anchor", async ({ page, request }, testInfo) => {
   expect(printedAt!, `dòng thời điểm in thiếu mốc giờ: "${printedAt}"`).toMatch(/\d{1,2}:\d{2}/);
 
   // Thêm một bản ghi nhật ký giữa lúc tạo báo cáo và lúc in: neo trên bản in KHÔNG đổi.
+  const reloaded = page.waitForResponse((r) => r.url().includes("/api/reports/sitrep") && r.ok()); // trang đã nhận tin mới
   const more = await request.post(`${API}/api/messages`, {
     data: {
       text: "Kiểm thử bản in, bản ghi thêm: nước đang lên nhanh, 2 người kẹt trong nhà ở xã Xuân Phước, huyện Đồng Xuân",
     },
   });
   expect(more.status(), `POST /api/messages: ${await more.text()}`).toBe(201);
+  await reloaded;
   await page.emulateMedia({ media: "print" });
   const after = await readAnchor(page);
   expect(after, "sau khi thêm bản ghi, khối in vẫn phải có neo nhật ký").not.toBeNull();

@@ -16,6 +16,8 @@ dependencies = [
   "langgraph-checkpoint-sqlite>=3.0",
   "vietnamadminunits>=1.0.4",  # MIT — địa chỉ 63→34 tỉnh, ward_code, tọa độ tâm xã
   "pyvroom>=1.14",             # BSD-2 — bộ giải phân công VROOM
+  "numpy>=2.5",                # BSD-3-Clause — ma trận thời gian của VROOM, lưới ngập và mưa
+  "shapely>=2.2",              # BSD-3-Clause, bản cài kèm GEOS (LGPL-2.1, nối động) — cắt và gộp đa giác lớp thiên tai
   "pillow>=11",                # MIT-CMU — F21: đọc ảnh JPEG, PNG, WebP; xóa EXIF; GPS và giờ chụp
 ]
 
@@ -37,6 +39,8 @@ cuunan-api = "cuunan.api.main:run"
 cuunan-replay = "cuunan.replay.cli:main"
 cuunan-geo-check = "cuunan.geo.cli:main"
 cuunan-account = "cuunan.auth.accounts:main"
+cuunan-retention = "cuunan.ops.retention:main"
+cuunan-routing-compare = "cuunan.replay.routing_compare:main"
 
 [dependency-groups]
 dev = [
@@ -81,6 +85,7 @@ addopts = "-q --strict-markers"
 markers = [
   "llm: cần LLM thật (Ollama hoặc đám mây); bỏ qua mặc định trong CI",
   "perf: đo thời gian (in trung vị và p95); ngưỡng là [Mục tiêu], chạy trong bộ mặc định",
+  "slow: lượt đo dài, mặc định bỏ qua; mỗi ca nêu biến môi trường để bật",
 ]
 
 [tool.pyright]

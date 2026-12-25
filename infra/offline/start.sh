@@ -17,17 +17,35 @@ cd "$BUNDLE" || { echo "Không mở được thư mục gói $BUNDLE"; exit 2; }
 T0=$(date +%s)
 fail() { echo "$1"; exit 1; }
 COMPOSE=(docker compose -f infra/docker-compose.yml -f infra/offline/compose.offline.yml --env-file infra/offline/demo.env)
-PY="$(command -v python3 || command -v python || true)"
+# Chỉ nhận Python đã chạy thử được: python3 trên Windows mới cài có thể chỉ là lối tắt Microsoft Store, in "Python was not
+# found" rồi thoát. Lệnh kiểm gói cần từ 3.12.
+PY=""
+for p in python3 python; do
+  [ "$("$p" -c 'import sys; print(sys.version_info >= (3, 12))' 2> /dev/null | tr -d '\r')" != "True" ] || { PY="$p"; break; }
+done
+# Mặc định chỉ bộ quy tắc (demo.env). Trình diễn mô hình riêng: CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh
+PROVIDER="${CUUNAN_LLM_PROVIDER:-$(sed -n 's/^CUUNAN_LLM_PROVIDER=//p' infra/offline/demo.env | tr -d '\r' | head -1)}"
+WITH_MODEL=0
+[ "$PROVIDER" = "ollama" ] && WITH_MODEL=1
+if [ "$WITH_MODEL" -eq 1 ] && [ ! -f images/ollama.tar ]; then
+  fail "Gói này chỉ có bộ quy tắc, không có mô hình. Bỏ biến CUUNAN_LLM_PROVIDER rồi chạy lại."
+fi
 
 # Bước 1
 docker info > /dev/null 2>&1 || fail "Trình chạy vùng chứa chưa bật. Mở Docker Desktop rồi chạy lại."
 
-# Bước 2: toàn vẹn gói
-if [ -n "$PY" ] && [ -f tools/check_offline_bundle.py ] && [ -f manifest.json ]; then
-  OUT="$("$PY" tools/check_offline_bundle.py . 2>&1)" || fail "Gói hỏng: $OUT. Chép lại từ USB."
+# Bước 2: toàn vẹn gói. Máy không có Python dùng được thì đối chiếu SHA256SUMS.
+damaged() { fail "Gói hỏng: $1. Chép lại từ USB."; }
+for f in manifest.json SHA256SUMS; do [ -f "$f" ] || damaged "$f"; done
+if [ -n "$PY" ] && [ -f tools/check_offline_bundle.py ]; then
+  OUT="$("$PY" tools/check_offline_bundle.py . 2>&1 | tr -d '\r')" || damaged "$OUT"
 else
-  BAD="$(sha256sum -c SHA256SUMS --quiet 2>&1 | head -1 | cut -d: -f1)"
-  [ -z "$BAD" ] || fail "Gói hỏng: $BAD. Chép lại từ USB."
+  command -v sha256sum > /dev/null || fail "Máy không có Python 3.12 lẫn sha256sum nên không kiểm được gói."
+  # Danh sách bị cắt cụt vẫn khớp hết các dòng còn lại, nên tệp quyết định phải có tên trong đó.
+  for f in manifest.json infra/docker-compose.yml infra/offline/*.* images/*.tar models/*.tar; do
+    [ ! -f "$f" ] || grep -qE "^[0-9a-f]{64} [ *]$f"$'\r?$' SHA256SUMS || damaged "$f"
+  done
+  BAD="$(sha256sum -c --quiet --strict SHA256SUMS 2> /dev/null)" || damaged "$(f="${BAD%%:*}"; echo "${f:-SHA256SUMS}")"
 fi
 
 # Bước 3: chỗ trống
@@ -35,31 +53,35 @@ NEED_KB=$(($(du -sk images models 2> /dev/null | awk '{s+=$1} END {print s+0}') 
 FREE_KB=$(df -Pk . | awk 'NR==2 {print $4}')
 [ "$FREE_KB" -ge "$NEED_KB" ] || fail "Thiếu $(((NEED_KB - FREE_KB) / 1048576 + 1)) GB trên ổ đĩa."
 
-# Bước 4: cổng
-for p in 8000 3000 11434; do
+# Bước 4: cổng (cổng 11434 của ollama chỉ cần khi trình diễn mô hình)
+PORTS=(8000 3000)
+[ "$WITH_MODEL" -eq 1 ] && PORTS+=(11434)
+for p in "${PORTS[@]}"; do
   if (exec 3<> "/dev/tcp/127.0.0.1/$p") 2> /dev/null; then fail "Cổng $p đang bận."; fi
 done
 
-# Bước 5: nạp ảnh còn thiếu và mô hình
-for tar in images/*.tar; do
-  [ -f "$tar" ] || continue
-  name="$(basename "$tar" .tar)"
+# Bước 5: nạp ảnh còn thiếu hoặc khác bản trong gói. Ghim: mã ảnh sau khi nạp phải khớp trường pinned trong manifest.json.
+# Đọc bằng grep để không phụ thuộc Python; trong mỗi mục, build-bundle.sh ghi "path" trước "pinned".
+pin_of() { grep -oE '"(path|pinned)": *"[^"]*"' manifest.json | grep -A1 -F "\"$1\"" | sed -n 's/^"pinned": *"\(.*\)"$/\1/p'; }
+image_id() { docker image inspect -f '{{.Id}}' "$1" 2> /dev/null | tr -d '\r'; }
+IMAGES=(cuunan-api cuunan-web)
+[ "$WITH_MODEL" -eq 1 ] && IMAGES+=(ollama)
+for name in "${IMAGES[@]}"; do [ -n "$(pin_of "images/$name.tar")" ] || damaged "manifest.json thiếu mã ghim của images/$name.tar"; done
+for name in "${IMAGES[@]}"; do
+  tar="images/$name.tar"
+  pin="$(pin_of "$tar")"
   case "$name" in
-    ollama) ref="$(sed -n 's/.*image: *\(ollama\/ollama[^ ]*\).*/\1/p' infra/offline/compose.offline.yml | head -1)" ;;
+    ollama) ref="$(sed -n 's/.*image: *\(ollama\/ollama[^ ]*\).*/\1/p' infra/offline/compose.offline.yml | tr -d '\r' | head -1)" ;;
     *) ref="$name:latest" ;;
   esac
-  docker image inspect "$ref" > /dev/null 2>&1 || { echo "Nạp ảnh $name"; docker load -q -i "$tar" > /dev/null || fail "Không nạp được $tar."; }
+  [ "$(image_id "$ref")" != "$pin" ] || continue
+  echo "Nạp ảnh $name"
+  docker load -q -i "$tar" > /dev/null || fail "Không nạp được $tar."
+  id="$(image_id "$ref")"
+  [ "$id" = "$pin" ] || fail "Ảnh $ref không khớp bảng kê (có ${id:-không có ảnh}, cần $pin). Xem mục Lỗi mã ghim trong infra/offline/README.md."
 done
-# Ghim: ID ảnh đã nạp phải khớp trường pinned trong manifest.json
-if [ -n "$PY" ] && [ -f manifest.json ]; then
-  while IFS=' ' read -r tarname pin; do
-    case "$tarname" in ollama) ref="ollama/ollama:0.40.21" ;; *) ref="$tarname:latest" ;; esac
-    id="$(docker image inspect -f '{{.Id}}' "$ref" 2> /dev/null)"
-    [ "$id" = "$pin" ] || fail "Ảnh $ref không khớp bảng kê (có $id, cần $pin). Xóa ảnh đó rồi chạy lại."
-  done < <("$PY" -c "import json;[print(i['path'].split('/')[-1][:-4], i['pinned']) for i in json.load(open('manifest.json',encoding='utf-8'))['items'] if i['kind']=='image']")
-fi
 PROFILES="web"
-if [ -f images/ollama.tar ]; then
+if [ "$WITH_MODEL" -eq 1 ]; then
   PROFILES="web,ollama"
   if [ -f models/ollama-models.tar ]; then
     EMPTY="$(COMPOSE_PROFILES=ollama "${COMPOSE[@]}" run --rm --no-deps --entrypoint sh ollama -c 'ls -A /root/.ollama | head -1' 2> /dev/null)"

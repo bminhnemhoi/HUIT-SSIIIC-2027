@@ -75,7 +75,8 @@ export type EvidenceType =
   | "nhat_quan_noi_tai"
   | "anh"
   | "doi_hien_truong"
-  | "mau_thuan";
+  | "mau_thuan"
+  | "ho_so_ho";
 export type ActorKind = "human" | "system" | "model";
 export type Role = "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
 export type TeamMode = "duong_bo" | "ca_no" | "di_bo";
@@ -103,6 +104,12 @@ export interface IncidentLocation {
   plus_code?: string | null;
   /** F08 T018: tọa độ đủ chính xác để chỉ đường (không phải tâm xã). Backend cũ không gửi. */
   precise?: boolean | null;
+  /** F08 T050: thôn, khu phố tin nêu ("thôn 2"); `resolution` là tin nêu tới đâu, không phải tọa độ đúng tới đâu. */
+  hamlet?: string | null;
+  /** F08 T050: tọa độ chỉ là tâm xã, kể cả khi nhãn là thôn hay số nhà. */
+  commune_centre?: boolean;
+  /** F08 T050: câu nói điểm trên bản đồ là gì; `null` khi điểm là tọa độ đo hoặc ghim. */
+  place_note_vi?: string | null;
 }
 
 /** Mức của con người trong đánh giá độc lập (F13); `CHO_NGUOI_DUYET` không phải một mức. */

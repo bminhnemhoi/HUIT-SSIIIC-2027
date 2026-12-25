@@ -352,6 +352,7 @@ ACTOR_TABLE: dict[tuple[IncidentState, IncidentState], set] = {
     (S.ESCALATED, S.PROPOSED): {_SYS},
     (S.ESCALATED, S.RESOLVED): {_ANY},
     (S.ESCALATED, S.TRIAGED): _CMD,  # T036 (D3, bảng 2.1b): người chỉ huy trả sự vụ về hàng chờ xã
+    (S.ASSIGNED, S.TRIAGED): _CMD,  # T058 (bảng 2.1b): người chỉ huy thu hồi lệnh giao đội, có lý do
 }
 ACTOR_FORMS = {
     "he-thong": SYSTEM,
@@ -435,6 +436,38 @@ def test_escalated_has_human_exits():
     assert [e.action for e in ledger] == ["STATE:ESCALATED->TRIAGED", "STATE:ESCALATED->RESOLVED"]
 
 
+# ------------------------------------------------------------------ F01 T055: thu hồi lệnh giao đội (AC-F01-30)
+def test_commander_revokes_assignment_with_reason():
+    """Chỉ người chỉ huy, có lý do: ASSIGNED → TRIAGED với đúng một bản ghi. Mọi trường hợp khác bị từ chối với mã I1,
+    không bản ghi, sự vụ giữ nguyên. Đội đã bấm Nhận (EN_ROUTE) thì không thu hồi được bằng chuyển này."""
+    commander = Actor(ActorKind.HUMAN, "chi-huy-a", Role.CHI_HUY)
+    inc, ledger = _inc(S.ASSIGNED), DecisionLedger()
+    for form, actor in ACTOR_FORMS.items():
+        if form == "chi_huy":
+            continue
+        with pytest.raises(TransitionError, match=r"^I1: "):
+            transition(inc, S.TRIAGED, actor=actor, ledger=ledger, reason="đội im lặng")
+    for blank in ("", "   ", "\u200b\u200b", "\u2060 \ufeff"):
+        with pytest.raises(TransitionError, match=r"^I1: .*lý do"):
+            transition(inc, S.TRIAGED, actor=commander, ledger=ledger, reason=blank)
+    assert (inc.state, len(ledger)) == (S.ASSIGNED, 0)
+
+    transition(inc, S.TRIAGED, actor=commander, ledger=ledger, reason="gọi đội ba lần không ai nghe")
+    [entry] = list(ledger)
+    assert inc.state == S.TRIAGED
+    assert (entry.action, entry.actor_id, entry.approver_id) == (
+        "STATE:ASSIGNED->TRIAGED",
+        "chi-huy-a",
+        "chi-huy-a",
+    )
+    assert entry.payload == {"reason": "gọi đội ba lần không ai nghe", "role": "chi_huy"}
+
+    moving = _inc(S.EN_ROUTE)
+    with pytest.raises(TransitionError, match="không được chuyển"):
+        transition(moving, S.TRIAGED, actor=commander, ledger=ledger, reason="đội im lặng")
+    assert (moving.state, len(ledger)) == (S.EN_ROUTE, 1)
+
+
 def test_keep_p1_floor_unit():
     """F01 T020 (AC-F01-14, data-model mục 2.4): sàn P1 là hàm thuần của lõi miền, ra ``(quyết định, có giữ không)``."""
     from cuunan.domain.state_machine import P1_HOLD_VI, keep_p1_floor
@@ -496,3 +529,12 @@ def test_keep_p1_floor_rejects_an_invalid_copy():
     assert kept is True
     assert len(held.rationale_vi) <= 800
     TriageDecision.model_validate(held.model_dump())
+
+
+def test_a_clock_that_steps_back_keeps_the_incident_valid():
+    """Máy chủ chỉnh giờ lùi giữa lúc nhận tin và lúc xử lý: sự vụ vẫn hợp lệ, nhật ký vẫn ghi giờ thật của đồng hồ."""
+    inc, ledger = _inc(), DecisionLedger()
+    transition(inc, S.TRIAGED, actor=SYSTEM, ledger=ledger, reason="xếp mức", at=T0 - timedelta(seconds=2))
+    assert inc.last_update_at == T0
+    Incident.model_validate(inc.model_dump())
+    assert ledger.last().at == T0 - timedelta(seconds=2)

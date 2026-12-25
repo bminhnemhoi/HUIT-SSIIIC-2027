@@ -35,7 +35,8 @@ CREATE TYPE incident_state AS ENUM (
 );
 CREATE TYPE evidence_type AS ENUM (
   'bao_cao_doc_lap', 'vung_ngap', 'mua', 'goi_lai', 'nhat_quan_noi_tai', 'anh', 'doi_hien_truong', 'mau_thuan',
-  'nguoi_tai_cho'
+  'nguoi_tai_cho',
+  'ho_so_ho'
 );
 CREATE TYPE callback_result AS ENUM ('xac_nhan', 'da_an_toan', 'chua_lien_lac_duoc', 'sai_thong_tin');
 CREATE TYPE team_mode AS ENUM ('duong_bo', 'ca_no', 'di_bo');
@@ -477,7 +478,7 @@ CREATE TABLE citizen_outbox (
   template_id      text NOT NULL CHECK (template_id ~ '^[A-Z][A-Z0-9_]*$'),
   template_version integer CHECK (template_version >= 1),
   body_vi          text NOT NULL CHECK (length(body_vi) <= 500),
-  status           text NOT NULL CHECK (status IN ('cho_gui', 'dang_gui', 'da_gui', 'chua_gui_duoc')),
+  status           text NOT NULL CHECK (status IN ('cho_gui', 'dang_gui', 'da_gui', 'chua_gui_duoc', 'da_thay')),
   attempts         smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
   next_attempt_at  timestamptz NOT NULL,
   claimed_at       timestamptz,                                        -- giờ một tiến trình gửi giữ dòng

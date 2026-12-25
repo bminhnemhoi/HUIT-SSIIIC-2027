@@ -92,7 +92,10 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
 ## R7. Số đọc bằng lời
 
 - **Quyết định**: `backend/src/cuunan/nlp/spoken_numbers.py` (mới) chỉ làm một việc: tìm dãy từ 9 tới 11 chữ số đọc liền
-  ("không chín không … sáu") và đổi thành chữ số, ngay trước `redact_phones` của F06, để số đọc bằng lời bị che như số viết.
+  ("không chín không … sáu") có dáng số điện thoại và đổi thành chữ số, ngay trước `redact_phones` của F06, để số đọc bằng
+  lời bị che như số viết. Chữ số nói liền trước hay sau số điện thoại ("… năm sáu, ba người") giữ nguyên. Dãy chín chữ số
+  bắt đầu bằng 3, 5, 7, 8, 9 được thêm số 0 ở đầu (bộ nhận dạng hay làm mất tiếng "không" đầu tiên). Chưa nhận cách đọc gộp
+  ("năm số không", "chín mươi").
   Số đếm và tuổi đọc bằng chữ ("tám mươi", "mười hai người") thuộc F06 (bước đổi số ghép bằng chữ của bộ chuẩn hóa).
 - **Lý do**: bộ nhận dạng thường viết số đọc liền thành chữ; `_PHONE` chỉ bắt chữ số (`backend/src/cuunan/nlp/normalize.py:14`)
   nên số sẽ lọt vào văn bản lưu và nội dung gửi ra ngoài.
@@ -137,7 +140,12 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
   lượt. Câu hỏi của tổng đài viên (kết thúc bằng "không?", "chưa?") chỉ được ghép với lượt kế tiếp của người gọi: người gọi
   đáp khẳng định ("có", "dạ có", hoặc nhắc lại từ nguy hiểm) thì giữ; đáp phủ định ("không", "chưa", "dạ không") thì bỏ từ
   nguy hiểm của câu hỏi. Mọi câu khác của tổng đài viên giữ nguyên. Tin thoại một người nói (tin nhắn thoại) không qua bước
-  này.
+  này. Hai chỗ chặt hơn vì an toàn: câu hỏi tin lành ("đã an toàn chưa?", "nước rút chưa?") chỉ được tính khi người gọi xác
+  nhận trọn vẹn, không kèm "mà", "còn", "chưa"; và đáp "không" cho "còn thở không?", "còn tỉnh không?" được đọc là báo ngừng
+  thở, bất tỉnh. Bổ sung sau rà soát ngày 24/12/2026 (Claude, Minh chưa rà): câu hỏi nêu sẵn sự việc ("Nước tới cổ rồi hả?",
+  "Mấy người bị thương?", "… phải không?") bị bỏ khi người gọi phủ định, hỏi lại hay chưa đáp; đáp "không" cho "có thở không?",
+  "có tỉnh không?", "ra ngoài được không?" cũng là báo nguy hiểm; nhận thêm "nỏ", "ừa", "có mô", phủ định kép và lời tự sửa
+  ("Không... à có"). Chỉ đáp "Dạ" cho câu "có … không?" thì vẫn coi là chưa trả lời rõ.
 - **Lý do**: sửa hai ca gắn thừa S1-0030 và S1-0046 (đọc thử ngoài kho mã) mà không mất thông tin khi người gọi chỉ đáp "Có".
 - **Phương án đã cân nhắc**: tách người nói tự động trên âm thanh một kênh: chưa đủ tin cậy với cuộc gọi nhiễu; GĐ2+.
 

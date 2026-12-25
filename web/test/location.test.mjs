@@ -2,7 +2,7 @@
 // `location.in_area`, và vẫn chạy đúng với backend cũ chưa gửi hai trường này. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { incidentFeatures, isOutOfArea, locationHintVi, locationRing } from "@/components/map/geo";
+import { incidentFeatures, isOutOfArea, locationHintVi, locationRing, precisionVi } from "@/components/map/geo";
 import { inAreaFlag, uncertaintyMetres } from "@/lib/api/guards";
 import { fmtMetres } from "@/lib/format";
 import { OUT_OF_AREA_VI } from "@/lib/vocab";
@@ -143,6 +143,21 @@ describe("vòng sai số vị trí", () => {
       OUT_OF_AREA_VI,
       "Sai số vị trí khoảng 50 m",
     ]);
+  });
+
+  test("nhãn thôn không che điểm tâm xã; điểm của thôn không bị gọi là tâm xã (F08 T050)", () => {
+    const at = (over) => incident({ resolution: "thon_to", uncertainty_m: 7118, ...over }).location;
+    assert.equal(precisionVi(at({ commune_centre: true, hamlet: "thôn 2" })), "tin nêu thôn 2, điểm mới là tâm xã");
+    assert.equal(precisionVi(at({ resolution: "so_nha", commune_centre: true, hamlet: null })), "tin nêu số nhà, điểm mới là tâm xã");
+    assert.equal(precisionVi(at({ commune_centre: true, hamlet: null })), "tin nêu tên thôn, điểm mới là tâm xã");
+    assert.equal(precisionVi(at({ commune_centre: false, hamlet: "thôn Mỹ Điền", uncertainty_m: 2000 })), "cấp thôn/tổ (ước lượng)");
+    assert.equal(precisionVi(at({ resolution: "xa", commune_centre: true })), "cấp xã (ước lượng)");
+    const hint = (over) => locationHintVi(incidentFeatures([incident({ resolution: "thon_to", ...over })]).points.features[0].properties);
+    assert.deepEqual(hint({ uncertainty_m: 2000, commune_centre: false }), [
+      "Đây là điểm của thôn trên bản đồ",
+      "Sai số khoảng 2 km (vòng nét đứt)",
+    ]);
+    assert.equal(hint({ uncertainty_m: 7118, commune_centre: true })[0], "Đây là vị trí ước lượng theo tâm xã");
   });
 
   test("định dạng khoảng cách kiểu Việt Nam", () => {

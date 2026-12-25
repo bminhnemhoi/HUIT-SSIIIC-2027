@@ -93,24 +93,29 @@ LIVE = {
 }
 
 
-PENDING = {"XIN_NHAN_CHU", "KHONG_DOC_DUOC"}  # F05 T032: có trong tệp, chờ Vai A duyệt câu chữ
+# F05 T032: Vai A duyệt câu chữ ngày 24/12/2026
+UNREAD = {
+    "XIN_NHAN_CHU": (
+        "Mã {ticket}: hệ thống chưa nghe được tin thoại. Vui lòng nhắn chữ: thôn/xóm, tên xã và số người cần giúp."
+    ),
+    "KHONG_DOC_DUOC": (
+        "Mã {ticket}: hệ thống không đọc được tin của bạn. Nhờ người bên cạnh nhắn giúp: thôn/xóm, tên xã và số người "
+        "cần giúp."
+    ),
+}
 # F28 T073: Vai A duyệt câu chữ ngày 23/12/2026 (bản 2, không hứa gọi lại qua số vì form web không bắt buộc số)
 COMPLAINT_ACK = {"PHAN_ANH_DA_NHAN"}
 
 
 def test_catalogue_file_holds_every_template_with_an_approver():
-    """Câu chữ là dữ liệu: mười mẫu đang chạy và hai mẫu US6, mỗi mẫu có phiên bản, người duyệt và ngày duyệt.
-
-    Mẫu chờ duyệt nằm trong tệp nhưng chưa có người duyệt, nên cổng POL-002 không cho đi; mẫu xác nhận phản ánh của F28
-    T073 được Vai A duyệt ngày 23/12/2026.
-    """
+    """Câu chữ là dữ liệu: mười mẫu đang chạy, hai mẫu US6, mẫu xác nhận phản ánh (F28 T073) và hai mẫu cho tin chưa nghe,
+    chưa đọc được (F05 T032); mỗi mẫu có phiên bản, người duyệt và ngày duyệt."""
     catalogue = load_catalogue(CATALOGUE_PATH)
-    assert set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"} | COMPLAINT_ACK | PENDING
+    assert (
+        set(catalogue) == set(CATALOGUE) == LIVE | {"HUONG_DAN_CHO", "HOI_PIN"} | COMPLAINT_ACK | set(UNREAD)
+    )
     for tpl in catalogue.values():
         assert tpl.version >= 1
-        if tpl.id in PENDING:
-            assert (tpl.approved_by, tpl.approved_on) == (None, None)
-            continue
         assert tpl.approved_by == "vai_a"
         assert tpl.approved_on is not None
     assert catalogue["DOI_DANG_DEN_ETA"].allowed_states == (IncidentState.EN_ROUTE,)
@@ -129,6 +134,16 @@ def test_complaint_ack_carries_the_wording_vai_a_approved():
         "Giu ma nay khi lien he lai."
     )
     assert "qua so" not in tpl.sms
+
+
+def test_unread_templates_carry_the_wording_vai_a_approved():
+    """F05 T032: hai câu Vai A duyệt nguyên văn ngày 24/12/2026. Đổi câu thì tăng ``version`` và để trống người duyệt."""
+    catalogue = load_catalogue(CATALOGUE_PATH)
+    for name, wording in UNREAD.items():
+        tpl = catalogue[name]
+        assert (tpl.version, tpl.approved_by, tpl.approved_on) == (1, "vai_a", date(2026, 12, 24))
+        assert tpl.body_vi == wording
+        assert (tpl.slots, tpl.allowed_states) == (("ticket",), ())
 
 
 GOOD = """

@@ -15,10 +15,7 @@ trưởng nhóm (Vai A) phân.
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~0.5h] Viết kiểm thử … — backend/tests/test_deploy_smoke.py — DoD: …
-- [x] T005 [GĐ0] [Vai B] [~1.5h] Bộ kiểm giấy phép … — tools/check_licenses.py — bằng chứng: backend/tests/test_check_licenses.py::test_classify
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - Mã việc tăng dần theo thứ tự trong tệp; không đánh lại số. Việc mới nối tiếp số lớn nhất (sau T071).
 - `[USn]` chỉ ghi trong phase của User Story n. `[GĐ0]` là việc phải xong trước 16:00 ngày 11/12/2026.
@@ -88,7 +85,7 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 
 - [x] T021 [US2] [GĐ0] [Vai B] [~0.5h] Sửa bước phát lại S1 trong CI để lệnh phát lại thoát 1 thì bước đỏ (đặt shell: bash cho job backend hoặc set -o pipefail trong bước), rồi đẩy một nhánh nháp làm lệnh phát lại lỗi để thấy bước đỏ, xóa nhánh — .github/workflows/ci.yml — DoD: test_ci_pipelines_fail_on_first_error xanh; lượt CI trên nhánh nháp đỏ ở bước "Chỉ số phát lại S1"; lượt CI thường vẫn xanh. Cập nhật 11/12 ở 1914888: PR #54 (9d17e6f) đặt shell: bash cho bước phát lại (.github/workflows/ci.yml:42), nhưng chưa có test_ci_pipelines_fail_on_first_error và chưa có ghi chép lượt CI đỏ trên nhánh nháp, nên chưa đạt DoD. Cập nhật 11/12 (Hiếu Nguyễn): PR #68 thêm test_ci_pipelines_fail_on_first_error (và shell: bash cho hai bước có đường ống còn thiếu: Node giấy phép, tải gitleaks); lượt CI nhánh nháp đỏ đúng ở bước "Chỉ số phát lại S1" (run 48721188658, exit code 2, PR #69 đã đóng, nhánh đã xóa); lượt CI thường của #68 xanh 4/4. Đánh [x] khi #68 gộp — Cập nhật 19/12 (Claude, Minh chưa rà): đối chiếu ngày 19/12: kiểm thử có trên khung và xanh; lượt CI 48721188658 trên nhánh nháp `test/hieu-nguyen-ci-do-thu` kết thúc failure đúng ở bước "Chỉ số phát lại S1 (chỉ quy tắc, không LLM)" (xem bằng `gh run view`); CI thường vẫn xanh, ví dụ cả 9 kiểm tra của PR #187 — bằng chứng: backend/tests/test_infra_config.py::test_ci_pipelines_fail_on_first_error; .github/workflows/ci.yml
 - [ ] T022 [US2] [GĐ0] [Vai A] [~0.5h] Tạo .github/required-checks.txt với tên bốn job đã chạy trên CI (backend, licenses, web, secrets); bật bảo vệ nhánh hoặc ruleset cho feat/khung-du-an (nhánh mọi PR của lát cắt GĐ0 nhắm tới): bắt buộc bốn job, một người duyệt khác tác giả, cấm đẩy thẳng, quản trị kho chỉ vượt khi khẩn cấp và ghi lý do trong PR; main chỉ bật bước bắt buộc sau khi PR #5 đã gộp vào du-an/mo-ta-va-harness (main chưa có ci.yml); ghi lệnh kiểm vào quickstart — .github/required-checks.txt (mới), specs/027-deploy-ci/quickstart.md — DoD: test_required_checks_match_ci_jobs xanh; `gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection` liệt kê đủ bốn bước; một PR thử vào feat/khung-du-an có bước đỏ hiện không gộp được. Cập nhật 11/12: .github/required-checks.txt và test_required_checks_match_ci_jobs (test_infra_config.py:216) đã gộp ở PR #61 (aaff544), nhưng gh api .../branches/feat%2Fkhung-du-an/protection vẫn trả "Branch not protected", nên chưa đạt DoD
-- [ ] T023 [US2] [GĐ1] [Vai B] [~0.5h] Sau khi nhánh feat/goong-geo được gộp: viết kiểm thử khẳng định .gitleaks.toml có useDefault và luật khóa Goong, job secrets chạy ở gốc kho không ghi đè cấu hình; thử một nhánh nháp có khóa dạng thật trong backend/env.example làm CI đỏ rồi xóa nhánh — backend/tests/test_infra_config.py, .github/workflows/ci.yml — DoD: test_secret_scan_uses_repo_config xanh; lượt CI đỏ có mã luật goong-api-key-env; thêm --config .gitleaks.toml vào lệnh nếu nhật ký job cho thấy không nạp. Lý do GĐ1: phụ thuộc thời điểm gộp nhánh tích hợp bản đồ, phần đó chỉ chạy ONLINE và tắt trong demo 12/12
+- [ ] T023 [US2] [GĐ1] [Vai B] [~0.5h] Sau khi nhánh feat/goong-geo được gộp: viết kiểm thử khẳng định .gitleaks.toml có useDefault và luật khóa Goong, job secrets chạy ở gốc kho không ghi đè cấu hình; thử một nhánh nháp có khóa dạng thật trong backend/env.example làm CI đỏ rồi xóa nhánh — backend/tests/test_infra_config.py, .github/workflows/ci.yml — DoD: test_secret_scan_uses_repo_config xanh; lượt CI đỏ có mã luật goong-api-key-env; thêm --config .gitleaks.toml vào lệnh nếu nhật ký job cho thấy không nạp. Lý do GĐ1: phụ thuộc thời điểm gộp nhánh tích hợp bản đồ, phần đó chỉ chạy ONLINE và tắt trong demo 12/12 — Cập nhật 24/12 (Claude, Minh chưa rà): đã có test_secret_scan_uses_repo_config và ca chạy đúng gitleaks 8.30.1 trên một kho tạm có khóa giả trong backend/env.example (thoát 1, mã luật goong-api-key-env); còn lượt CI đỏ trên nhánh nháp, cần người đẩy nhánh đó — bằng chứng: backend/tests/test_infra_config.py
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
@@ -128,7 +125,7 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 ### Cài đặt
 
 - [x] T042 [US4] [GĐ1] [Vai E] [~2h] Lệnh kiểm gói bằng thư viện chuẩn theo data-model.md mục 2 và lệnh dựng gói ghi manifest.json theo contracts/bundle-manifest.schema.json — tools/check_offline_bundle.py (mới), infra/offline/build-bundle.sh — DoD: T040 xanh; thông điệp tiếng Việt có dấu — bằng chứng: tools/check_offline_bundle.py đọc và kiểm manifest; build-bundle.sh ghi manifest.json và tự kiểm gói vừa dựng (gói 808 mục qua). PR #89, đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
-- [ ] T043 [US4] [GĐ1] [Vai E] [~0.5h] Lệnh khởi động gọi lệnh kiểm gói trước khi nạp (dùng sha256sum khi máy không có Python) — infra/offline/start.sh — DoD: sửa một byte trong images/cuunan-web.tar thì start.sh dừng và nêu đúng tệp — Cập nhật 11/12 (Hiếu Nguyễn): chờ infra/offline/start.sh của T015; lệnh kiểm gói đã sẵn để tích hợp tại PR #89, chưa gộp.
+- [x] T043 [US4] [GĐ1] [Vai E] [~0.5h] Lệnh khởi động gọi lệnh kiểm gói trước khi nạp (dùng sha256sum khi máy không có Python) — infra/offline/start.sh — DoD: sửa một byte trong images/cuunan-web.tar thì start.sh dừng và nêu đúng tệp — Cập nhật 11/12 (Hiếu Nguyễn): chờ infra/offline/start.sh của T015; lệnh kiểm gói đã sẵn để tích hợp tại PR #89, chưa gộp. — Cập nhật 24/12 (Claude, Minh chưa rà): đổi một byte trong images/cuunan-web.tar thì start.sh dừng, nêu đúng tệp, chưa nạp và chưa bật gì, cả khi có Python lẫn khi chỉ có sha256sum; sửa thêm lỗi trên Windows khiến gói tốt bị báo sai mã ghim — bằng chứng: backend/tests/test_offline_start.py
 - [x] T044 [US4] [GĐ1] [Vai B] [~2h] Ghim mọi ảnh nền và ảnh dịch vụ theo digest; sinh bảng giấy phép ảnh nền và dịch vụ hạ tầng — infra/docker-compose.yml, backend/Dockerfile, web/Dockerfile, infra/db/Dockerfile, infra/README.md — DoD: T041 xanh; dựng lại gói hai lần cho cùng digest ảnh nền Cập nhật 16/12 (Minh): đã làm ở PR #89 của Hiếu (68586e2; digest khớp registry ngày 16/12); chờ gộp, Vai B không làm trùng. | Cập nhật 11/12 (Hiếu Nguyễn): đã ghim ảnh theo digest, có bảng giấy phép và ca kiểm ảnh/mô hình trong manifest; chưa dựng lại gói hai lượt. PR #89, chưa gộp — bằng chứng: backend/tests/test_infra_config.py::test_image_license_table_complete, backend/tests/test_infra_config.py::test_images_pinned_by_digest; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [ ] T045 [US4] [GĐ1] [Vai A] [~0.5h] Duyệt bảng giấy phép ảnh và dịch vụ (PostGIS GPL chạy như dịch vụ tách rời, Ollama MIT, thành phần của hồ sơ quan sát) — infra/README.md — DoD: bảng ghi người duyệt (vai) và ngày; không thành phần nhóm cấm nhúng vào mã sản phẩm
 
@@ -173,8 +170,8 @@ của kho sau khi nhánh tích hợp bản đồ được gộp.
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T070 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho bản nháp spec F27 và mã GĐ0 có AI hỗ trợ (kiểm thử cấu hình, bộ đệm, đặt lại, lệnh gói); ghi thẻ ghim ảnh ollama vào bảng phụ thuộc hạ tầng — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/027-deploy-ci và các tệp mới của T010–T032
-- [ ] T071 [GĐ1] [Vai A] [~0.5h] Khai báo AI và phụ thuộc cho phần GĐ1 (lệnh kiểm gói, hồ sơ quan sát, job eval, job pilot-db) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho từng tệp mới GĐ1 và giấy phép từng thành phần hồ sơ quan sát
+- [x] T070 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho bản nháp spec F27 và mã GĐ0 có AI hỗ trợ (kiểm thử cấu hình, bộ đệm, đặt lại, lệnh gói); ghi thẻ ghim ảnh ollama vào bảng phụ thuộc hạ tầng — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho specs/027-deploy-ci và các tệp mới của T010–T032 — Cập nhật 24/12 (Claude, Minh chưa rà): dòng F27 ở mục 2.1 nêu từng tệp mới của T010–T032, ảnh ollama ghim ở mục 4; công cụ AI của PR #79, #89 còn chờ tác giả điền — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
+- [x] T071 [GĐ1] [Vai A] [~0.5h] Khai báo AI và phụ thuộc cho phần GĐ1 (lệnh kiểm gói, hồ sơ quan sát, job eval, job pilot-db) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho từng tệp mới GĐ1 và giấy phép từng thành phần hồ sơ quan sát — Cập nhật 24/12 (Claude, Minh chưa rà): dòng F27 ở mục 2.1 nêu tệp mới GĐ1, mục 4 có Langfuse và bốn dịch vụ đi kèm với phiên bản, giấy phép; công cụ AI của PR #89 còn chờ tác giả điền — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md
 
 ---
 
@@ -233,23 +230,23 @@ giờ, T013, T014, T031, T032 được chuyển GĐ1 kế tiếp. Không cắt T
 | AC-F27-01 | `web/e2e/smoke.spec.ts` (chạy trên bàn trực của gói, chặn mạng ngoài); `backend/tests/test_infra_config.py::test_images_pinned` (sẽ viết); biên bản diễn tập ở quickstart mục 4 | T015, T016, T017 |
 | AC-F27-02 | `backend/tests/test_check_licenses.py::test_classify`; `backend/tests/test_check_licenses.py::test_main_exit_code_python_forbidden`, `backend/tests/test_infra_config.py::test_ci_pipelines_fail_on_first_error` (sẽ viết) | T020, T021, T022 |
 | AC-F27-03 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs` (sẽ viết); biên bản ba lượt ở quickstart mục 5 | T030, T033 |
-| AC-F27-04 | `backend/tests/test_infra_config.py::test_default_start_needs_no_secret`, `backend/tests/test_infra_config.py::test_ports_bound_to_loopback` (sẽ viết) | T010, T013 |
-| AC-F27-05 | `backend/tests/test_llm_cache.py::test_post_message_survives_unwritable_cache`, `backend/tests/test_llm_cache.py::test_cache_seeds_from_readonly_copy` (sẽ viết); `backend/tests/test_extraction_service.py::test_live_then_cached` | T011, T014 |
+| AC-F27-04 | `backend/tests/test_infra_config.py::test_default_start_needs_no_secret`, `backend/tests/test_infra_config.py::test_ports_bound_to_loopback` | T010, T013 |
+| AC-F27-05 | `backend/tests/test_llm_cache.py::test_post_message_survives_unwritable_cache`, `backend/tests/test_llm_cache.py::test_cache_seeds_from_readonly_copy`; `backend/tests/test_extraction_service.py::test_live_then_cached` | T011, T014 |
 | AC-F27-06 | `backend/tests/test_infra_config.py::test_web_serves_basemap_from_bundle` (sẽ viết); `web/e2e/smoke.spec.ts` | T010, T013, T016 |
 | AC-F27-07 | `backend/tests/test_deploy_smoke.py::test_field_message_after_replay_reaches_queue_offline` (sẽ viết) | T012, T017 |
-| AC-F27-08 | `backend/tests/test_check_licenses.py::test_main_exit_code_node_forbidden`, `backend/tests/test_check_licenses.py::test_main_ok_and_review` (sẽ viết) | T020 |
+| AC-F27-08 | `backend/tests/test_check_licenses.py::test_main_exit_code_node_forbidden`, `backend/tests/test_check_licenses.py::test_main_ok_and_review` | T020 |
 | AC-F27-09 | `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` (sẽ viết) | T020, T022 |
-| AC-F27-10 | `backend/tests/test_infra_config.py::test_secret_scan_uses_repo_config` (sẽ viết) | T023 |
-| AC-F27-11 | `backend/tests/test_reset_state.py::test_reset_archives_session_and_keeps_cache`, `backend/tests/test_reset_state.py::test_reset_requires_confirmation` (sẽ viết) | T031, T032 |
-| AC-F27-12 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs`, `backend/tests/test_e2e_slice.py::test_gd0_slice_no_p1_stuck` (sẽ viết) | T030 |
-| AC-F27-13 | `backend/tests/test_offline_bundle.py::test_missing_item_is_named`, `backend/tests/test_offline_bundle.py::test_cache_model_mismatch_rejected` (sẽ viết) | T040, T042, T043 |
-| AC-F27-14 | `backend/tests/test_offline_bundle.py::test_secret_and_state_files_rejected`, `backend/tests/test_offline_bundle.py::test_real_looking_phone_rejected` (sẽ viết) | T040, T042 |
+| AC-F27-10 | `backend/tests/test_infra_config.py::test_secret_scan_uses_repo_config`, `backend/tests/test_infra_config.py::test_goong_key_in_env_example_turns_the_scan_red` | T023 |
+| AC-F27-11 | `backend/tests/test_reset_state.py::test_reset_archives_session_and_keeps_cache`, `backend/tests/test_reset_state.py::test_reset_requires_confirmation` | T031, T032 |
+| AC-F27-12 | `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs`, `backend/tests/test_e2e_slice.py::test_gd0_slice_no_p1_stuck` | T030 |
+| AC-F27-13 | `backend/tests/test_offline_bundle.py::test_missing_item_is_named`, `backend/tests/test_offline_bundle.py::test_cache_model_mismatch_rejected`, `backend/tests/test_offline_start.py::test_one_changed_byte_stops_and_names_the_file`, `backend/tests/test_offline_start.py::test_wrong_image_pin_stops` | T040, T042, T043 |
+| AC-F27-14 | `backend/tests/test_offline_bundle.py::test_secret_and_state_files_rejected`, `backend/tests/test_offline_bundle.py::test_real_looking_phone_rejected` | T040, T042 |
 | AC-F27-15 | `backend/tests/test_infra_config.py::test_images_pinned_by_digest`, `backend/tests/test_infra_config.py::test_image_license_table_complete` (sẽ viết) | T041, T044, T045 |
 | AC-F27-16 | `eval/cases/tiep-nhan.yaml#02`; `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` | T051, T053 |
 | AC-F27-17 | `web/e2e/smoke.spec.ts` (job do F12 thêm, F27 đặt bắt buộc) | T054 |
-| AC-F27-18 | `backend/tests/test_check_licenses.py::test_classify_boost_and_free_text` (sẽ viết) | T050, T052 |
-| AC-F27-19 | `backend/tests/test_infra_config.py::test_observability_profile_local_and_licensed` (sẽ viết) | T060, T062 |
-| AC-F27-20 | `backend/tests/test_schema_sql.py::test_schema_applies_on_real_db` (sẽ viết); `backend/tests/test_schema_sql.py::test_ledger_is_append_only_in_sql` | T061, T063 |
+| AC-F27-18 | `backend/tests/test_check_licenses.py::test_classify_boost_and_free_text` | T050, T052 |
+| AC-F27-19 | `backend/tests/test_infra_config.py::test_observability_profile_local_and_licensed` | T060, T062 |
+| AC-F27-20 | `backend/tests/test_f27_pilot_db.py::test_schema_applies_on_real_db`; `backend/tests/test_schema_sql.py::test_ledger_is_append_only_in_sql` | T061, T063 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 

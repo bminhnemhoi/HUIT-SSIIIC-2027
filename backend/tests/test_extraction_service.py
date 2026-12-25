@@ -658,6 +658,106 @@ def test_rule_danger_keeps_p1_next_to_an_invented_one(settings):
     assert "R_CHI_DO_MO_HINH" not in inc.triage.rule_hits
 
 
+# --- F18 T062: số người chỉ do mô hình nói ra -------------------------------------------------------------------------------
+QUIET = "nuoc vo san nha em, duong con di duoc, o xa hoa thinh"
+SIX = LlmFields(
+    reporter_is_victim=None,
+    people_count=6,
+    vulnerable=[],
+    hazards=[Hazard.NUOC_DANG],
+    water_trend=WaterTrend.KHONG_RO,
+    says_already_safe=False,
+    address_text=None,
+    confidence=0.9,
+)
+
+
+def test_a_head_count_only_the_model_claims_waits_for_a_human(settings):
+    alone = CommandCenter(settings, client=FakeLlm(SIX.model_copy(update={"people_count": None})))
+    # thêm dấu chấm than để không trúng kết quả mô hình đã lưu của câu dưới
+    plain = alone.incident(alone.ingest(f"{QUIET}!", Channel.ZALO).incident_id)
+    assert plain.triage is not None
+    assert plain.triage.category in {Priority.P2, Priority.P3}  # không có số bịa thì máy tự xếp được
+
+    center = _center_with(settings, SIX)
+    inc = center.incident(center.ingest(QUIET, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert inc.triage.abstained
+    assert "R_CHI_DO_MO_HINH" in inc.triage.rule_hits
+    assert "6 người" in inc.triage.rationale_vi
+    assert "gọi lại" in inc.triage.rationale_vi
+    assert inc.triage.criteria["N"] == plain.triage.criteria["N"]  # số bịa không vào điểm U
+    payload = next(e for e in center.ledger if e.action == "EXTRACT").payload
+    assert payload["model_only"] == ["people_count:6"]
+
+
+@pytest.mark.parametrize(
+    ("text", "flagged"),
+    [
+        ("nha so 5 thon 3, ong 80 tuoi, nuoc vo san 2 met", True),  # số nhà, thôn, tuổi, mét không đếm người
+        ("Ba em đứng ngoài sân coi nước", True),  # "ba em" là cha em
+        ("Nhà em bảy mạng ở trong xóm, nước vô sân", False),
+        ("Hai vợ chồng em với mấy đứa nhỏ, nước vô sân", False),
+        ("Bốn anh em tụi em đứng coi nước, nước vô sân", False),
+        ("còn 6 đang đứng ngoài sân coi nước", False),
+        ("six of us here, water in the yard", False),
+    ],
+)
+def test_only_a_number_that_counts_people_is_ground_for_a_head_count(settings, text, flagged):
+    out = ExtractionService(settings, RESOLVER, FakeLlm(SIX), JsonCache(None)).extract(_msg(text))
+    assert ("people_count:6" in out.model_only) is flagged
+
+
+def test_an_all_clear_with_a_claimed_head_count_is_read_by_a_human_too(settings):
+    text = "Nha em da an toan roi, cam on moi nguoi, xa hoa thinh"
+    center = _center_with(
+        settings, SIX.model_copy(update={"hazards": [Hazard.KHAC], "says_already_safe": True})
+    )
+    inc = center.incident(center.ingest(text, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.requests[0].says_already_safe
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+
+
+def test_a_claimed_head_count_never_delays_or_lowers_a_p1(settings):
+    text = "ca nha ket tren mai, nuoc dang len, xa hoa thinh"
+    claimed = _center_with(settings, SIX)
+    inc = claimed.incident(claimed.ingest(text, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert claimed._model_only[inc.report_ids[0]] == ("people_count:6",)
+    assert inc.triage.category == Priority.P1
+    assert "R_CHI_DO_MO_HINH" not in inc.triage.rule_hits
+    as_before = triage(
+        inc, claimed.now(), abstain_below_confidence=settings.abstain_below_extraction_confidence
+    )
+    assert inc.triage.urgency >= as_before.urgency  # không tụt xuống sau các ca P1 khác
+    assert "hỏi lại khi gọi" in inc.triage.rationale_vi
+
+
+def test_a_landslide_p1_that_rests_on_the_claimed_head_count_stays_p1(settings):
+    fields = SIX.model_copy(update={"hazards": [Hazard.SAT_LO]})
+    center = _center_with(settings, fields)
+    inc = center.incident(center.ingest("sat lo sau nha o xa hoa thinh", Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P1
+
+
+def test_a_human_who_corrects_the_head_count_ends_the_wait(settings, operator):
+    center = _center_with(settings, SIX)
+    iid = center.ingest(QUIET, Channel.ZALO).incident_id
+    center.fields.edit(iid, operator, "gọi lại: nhà có bốn người", people_count=4)
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category in {Priority.P2, Priority.P3}
+
+
+def test_rules_alone_never_carry_a_claimed_head_count(settings):
+    out = ExtractionService(settings, RESOLVER, None, JsonCache(None)).extract(_msg(QUIET))
+    assert out.request.people_count is None
+    assert out.model_only == ()
+
+
 def test_a_human_who_confirms_the_group_makes_it_count(settings, operator):
     """Người trực gọi lại, xác nhận có trẻ sơ sinh: từ đó là giá trị của người và luật tính mạng áp dụng như thường."""
     center = _center_with(settings, INVENTED)
@@ -720,3 +820,58 @@ def test_ungrounded_address_hint_dropped(settings):
         .extract(_msg(text))
         .address_hint_dropped
     )
+
+
+def test_address_segment_is_the_hint_of_the_locate_step(settings, monkeypatch):
+    """AC-F06-16: đoạn địa chỉ tách từ tin (tên đơn vị cũ giữ nguyên) tới bước vị trí làm gợi ý khi không có mô hình."""
+    from cuunan.extraction import service as service_mod
+
+    hints = []
+    real = service_mod.locate
+
+    def spy(text, resolver, *, hint=None, **kwargs):
+        hints.append(hint)
+        return real(text, resolver, hint=hint, **kwargs)
+
+    monkeypatch.setattr(service_mod, "locate", spy)
+    ExtractionService(settings, RESOLVER).extract(
+        _msg("nha e o thon 3 xa hoa dong huyen tay hoa, nuoc dang len")
+    )
+    assert hints == ["thon 3 xa hoa dong huyen tay hoa"]
+
+
+def test_flags_read_by_the_rules_reach_the_request_with_and_without_a_model(settings, tmp_path):
+    """Thiếu một cờ ở một đường thì luật tính mạng hoặc sàn P2 dựa vào cờ đó im lặng không chạy trên đường ấy."""
+    where = ", xã Hòa Thịnh, huyện Tây Hòa, Phú Yên"
+    cases = {
+        "life_threat_stated": "Có người nguy hiểm tính mạng",
+        "life_threat_unclear": "Nghe nói có người nguy hiểm tính mạng",
+        "needs_care": "Mẹ em hết thuốc huyết áp mấy hôm, cần bác sĩ khám",
+        "needs_moving": "Xin đưa bà ngoại em đi trước khi nước lên",
+        "cut_off": "Nhà em 4 người, nước bao quanh nhà, không ra được",
+        "at_shelter": "Trường tiểu học đang có 40 người tránh lũ, thiếu mì",
+        "general_notice": "Thông báo: đường vào thôn ngập, bà con đi vòng",
+        "told_as_over": "Bài 6 người trên mái là chuyện hôm 27, xong lâu rồi",
+    }
+    offline = ExtractionService(settings, RESOLVER, None, JsonCache(tmp_path / "a.json"))
+    live = ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), JsonCache(tmp_path / "b.json"))
+    wrong = FakeLlm(FIELDS.model_copy(update={"confidence": 9.0}))
+    blocked = ExtractionService(settings, RESOLVER, wrong, JsonCache(tmp_path / "c.json"))
+    for name, text in cases.items():
+        for path, svc in {"quy tắc": offline, "mô hình": live, "bộ đệm": live, "bị chặn": blocked}.items():
+            assert getattr(svc.extract(_msg(text + where)).request, name), (name, path)
+
+
+def test_floors_read_by_the_rules_reach_the_request_with_and_without_a_model(settings, tmp_path):
+    """Mô hình không có hai trường này: quy tắc đọc và đường nào (quy tắc, mô hình, bộ đệm, đầu ra bị chặn) cũng phải mang
+    theo."""
+    signs = _msg("Vết nứt dài trên đồi sau nhà em, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên")
+    upstairs = _msg("Cả nhà em ở trên lầu, dưới nhà ngập nửa mét, xã Hòa Thịnh, huyện Tây Hòa, Phú Yên")
+    offline = ExtractionService(settings, RESOLVER, None, JsonCache(tmp_path / "a.json"))
+    live = ExtractionService(settings, RESOLVER, FakeLlm(FIELDS), JsonCache(tmp_path / "b.json"))
+    wrong = FakeLlm(FIELDS.model_copy(update={"confidence": 9.0}))  # validator chặn, quay về quy tắc
+    blocked = ExtractionService(settings, RESOLVER, wrong, JsonCache(tmp_path / "c.json"))
+    for svc in (offline, live, live, blocked):  # lần hai của ``live`` đọc từ bộ đệm
+        assert svc.extract(signs).request.landslide_signs
+        assert svc.extract(upstairs).request.sheltering_upstairs
+        assert not svc.extract(upstairs).request.landslide_signs

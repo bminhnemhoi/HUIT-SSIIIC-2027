@@ -51,3 +51,22 @@ test("Tra mã thật, bấm 'Tôi vẫn còn nguy hiểm' thì đọc được c
   await expect(page.getByRole("status")).toContainText(/gọi lại|Cán bộ/i);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("Mất mạng lúc bấm trả lời thì hiện câu báo lỗi có số 112", async ({ page, request }) => {
+  const posted = await request.post(`${API}/api/messages`, {
+    data: { text: "Kiểm thử trả lời khi mất mạng: nước lên tới mái, 2 người kẹt trên nóc nhà ở thôn 4 xã Hòa Thịnh", channel: "web" },
+  });
+  expect(posted.ok()).toBeTruthy();
+  const { ticket_code: ticket } = (await posted.json()) as { ticket_code: string };
+  await page.goto("/gui-yeu-cau");
+  await page.getByRole("tab", { name: "Tra mã phiếu" }).click();
+  await page.getByRole("textbox", { name: "Mã phiếu" }).fill(ticket);
+  await page.getByRole("button", { name: "Tra cứu" }).click();
+  const danger = page.getByRole("button", { name: "Tôi vẫn còn nguy hiểm" });
+  await expect(danger).toBeVisible();
+  await page.route((url) => url.pathname.endsWith("/reply"), (route) => route.abort("internetdisconnected"));
+  await danger.click();
+  await expect(page.getByRole("alert").filter({ hasText: "112" })).toHaveText(
+    "Không gửi được câu trả lời. Hãy gọi 112 nếu khẩn cấp.",
+  );
+});

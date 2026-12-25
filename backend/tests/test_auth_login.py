@@ -12,8 +12,10 @@ from __future__ import annotations
 import io
 import json
 import secrets
+import threading
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -21,6 +23,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from cuunan.api import main as api
+from cuunan.auth import sessions
 from cuunan.auth.accounts import Account, AccountBook, hash_password, verify_password
 from cuunan.auth.accounts import main as accounts_cli
 from cuunan.config import Settings
@@ -95,6 +98,24 @@ def login(client: TestClient, user_id: str, password: str = PASSWORD, role: str 
 
 def ledger_actions(client: TestClient) -> list:
     return list(client.app.state.center.ledger)  # pyright: ignore
+
+
+def test_a_logged_out_cookie_does_not_come_back_in_another_spelling(client: TestClient):
+    """Base64 đọc được nhiều cách viết của cùng một chuỗi byte: bản sao cookie thêm dấu ``=`` hay đổi vài bit thừa ở cuối vẫn
+    đúng chữ ký, nên phải bị từ chối như chính cookie đã đăng xuất."""
+    cookie = login(client, "truc-xa-a").cookies["cuunan_phien"]
+    body, _, signature = cookie.partition(".")
+    assert client.post("/api/auth/logout").status_code == 204
+    client.cookies.clear()
+    for copy in (
+        cookie,
+        cookie + "=",
+        cookie + "====",
+        f"{body}=.{signature}",
+        cookie[:-1] + chr(ord(cookie[-1]) + 1),
+    ):
+        r = client.get("/api/auth/me", headers={"Cookie": f"cuunan_phien={copy}"})
+        assert r.status_code == 401, copy[-6:]
 
 
 # ------------------------------------------------------------------ mật khẩu lưu dạng băm có muối (FR-014)
@@ -229,6 +250,38 @@ def test_repeated_failures_lock_the_account_and_are_logged(client: TestClient):
     assert "sai-mat-khau" not in dumped
     # Tài khoản khác không bị ảnh hưởng.
     assert login(client, "chi-huy-a").status_code == 200
+
+
+def test_guesses_sent_together_do_not_get_past_the_lock(client: TestClient, monkeypatch):
+    """Kiểm mật khẩu mất vài chục mili giây: cả chùm lượt đoán qua chỗ hỏi "đang khóa?" trước khi lượt sai nào được đếm."""
+    auth = client.app.state.auth  # pyright: ignore[reportAttributeAccessIssue]
+    guesses = [f"doan-{i}" for i in range(7)] + [PASSWORD]
+    together, wrong_done = threading.Barrier(len(guesses), timeout=10), threading.Event()
+    real = sessions.verify_password
+
+    def slow(password: str, hashed: str) -> bool:
+        together.wait()
+        if password == PASSWORD:
+            assert wrong_done.wait(10)
+        return real(password, hashed)
+
+    monkeypatch.setattr(sessions, "verify_password", slow)
+
+    def guess(password: str) -> int:
+        try:
+            auth.login("truc-xa-a", password, None)
+        except sessions.AuthError as exc:
+            return exc.status
+        return 200
+
+    with ThreadPoolExecutor(len(guesses)) as pool:
+        running = [pool.submit(guess, p) for p in guesses]
+        wrong = [f.result(20) for f in running[:-1]]
+        wrong_done.set()
+        assert running[-1].result(20) == 423  # đúng mật khẩu, nhưng tài khoản đã khóa: không nói là đúng
+    assert sorted(wrong) == [401] * 3 + [423] * 4
+    rows = [e.action for e in ledger_actions(client)]
+    assert (rows.count("AUTH:DANG_NHAP_SAI"), rows.count("AUTH:KHOA_TAM")) == (3, 1)
 
 
 # ------------------------------------------------------------------ danh tính demo khi vận hành thật (FR-009)

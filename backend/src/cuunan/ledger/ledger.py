@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -19,7 +20,15 @@ from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind
 from cuunan.domain.models import OPTIONAL_HASH_KEYS, STORED_ENTRY, DecisionLogEntry
 from cuunan.ledger.redact import redact_payload
-from cuunan.ledger.store import LedgerConflictError, LedgerStore, SqliteLedgerStore, SyncMode, is_store_path
+from cuunan.ledger.store import (
+    LedgerConflictError,
+    LedgerStore,
+    SqliteLedgerStore,
+    SyncMode,
+    discard_wal,
+    is_store_path,
+)
+from cuunan.nlp.normalize import whole_data
 
 # Phiên bản dạng chuẩn hóa (contracts/ledger-canonical-form.md); đổi băm của bản ghi đã có thì phải tăng, kèm ADR.
 CANONICAL_VERSION = "1"
@@ -45,6 +54,19 @@ def _digest(body: dict[str, Any]) -> str:
 def entry_hash(entry: DecisionLogEntry) -> str:
     """Băm của một bản ghi, tính lại từ chính nội dung của nó."""
     return _digest(entry.model_dump(mode="json", exclude={"hash"}))
+
+
+def _write_lines(path: Path, entries: Iterable[DecisionLogEntry], mode: Literal["x", "a"]) -> None:
+    with path.open(mode, encoding="utf-8") as fh:
+        fh.writelines(e.model_dump_json() + "\n" for e in entries)
+
+
+def _stored_hash(line: str) -> str | None:
+    """Băm ghi trong một dòng đã lưu, chưa kiểm; ``None`` khi dòng không đọc được."""
+    try:
+        return json.loads(line)["hash"]
+    except (ValueError, KeyError, TypeError):
+        return None
 
 
 def inputs_hash(obj: Any) -> str:
@@ -150,13 +172,20 @@ class DecisionLedger:
             return None if seq is None else self._entries[seq]
 
     def _import_legacy(self, legacy: Path | None) -> None:
-        """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ."""
+        """D3: kho rỗng mà có JSONL cũ thì nhập nguyên từng bản ghi (băm giữ nguyên), rồi đổi tên tệp cũ.
+
+        Lần nhập trước bị cắt giữa chừng thì kho đang giữ đúng phần đầu của chuỗi cũ: nhập nốt phần còn lại. Kho đã có
+        chuỗi khác thì không trộn hai chuỗi."""
         store = self._store
-        if store is None or legacy is None or not legacy.exists() or not store.is_empty():
+        if store is None or legacy is None or not legacy.exists():
             return
-        lines = self._read_lines(legacy)
+        lines, done = self._read_lines(legacy), store.lines()
+        if len(done) > len(lines) or [_stored_hash(x) for x in done] != [
+            _stored_hash(x) for x in lines[: len(done)]
+        ]:
+            return
         verify_lines(lines)  # chuỗi cũ đứt thì không nhập; tệp giữ nguyên làm bằng chứng
-        for line in lines:
+        for line in lines[len(done) :]:
             store.insert(DecisionLogEntry.model_validate_json(line, context=STORED_ENTRY))
         legacy.replace(legacy.with_name(legacy.name + ".da-nhap"))
 
@@ -207,6 +236,8 @@ class DecisionLedger:
         idempotency_key: str | None = None,
     ) -> DecisionLogEntry:
         """Ghi một bản ghi. Có ``idempotency_key`` mà khóa đã có trong chuỗi thì trả bản ghi cũ, không ghi mới (D12)."""
+        # Nửa emoji không mã hóa được: không để một lý do người trực gõ làm hỏng thao tác đang ghi nhật ký.
+        actor_id, payload, idempotency_key = whole_data((actor_id, payload, idempotency_key))
         with self._lock:
             if idempotency_key is not None and (seq := self._keys.get(idempotency_key)) is not None:
                 return self._entries[seq]
@@ -341,9 +372,9 @@ class DecisionLedger:
         đầu của chuỗi mới (``action``) ghi băm cuối, số dòng và tên tệp của chuỗi cũ, nên hai chuỗi nối được với
         nhau và mỗi chuỗi tự kiểm được bằng ``verify()``. Không bao giờ ghi đè một tệp lưu trữ đã có.
 
-        ``closing`` (các tham số của ``append``, ví dụ dòng ``DEMO_RESET``) là dòng cuối của chuỗi cũ. Nó chỉ được ghi
-        sau khi tệp đã chuyển được, và ghi thẳng vào tệp lưu trữ: chuyển tệp lỗi (Windows: tệp đang bị chương trình
-        khác mở) thì ném lỗi và chuỗi đang dùng không đổi, không có dòng khép chuỗi cho một lần xoay chưa xảy ra.
+        ``closing`` (các tham số của ``append``, ví dụ dòng ``DEMO_RESET``) là dòng cuối của chuỗi cũ, ghi thẳng vào phần
+        lưu trữ. Mọi lỗi (Windows: tệp đang bị chương trình khác mở; ổ đĩa hết chỗ) được ném ra sau khi đã trả mọi thứ về
+        như trước khi gọi: chuỗi đang dùng không đổi và vẫn ghi được, không có dòng khép chuỗi cho một lần xoay chưa xảy ra.
         """
         with self._lock:
             if self._store is not None and not isinstance(self._store, SqliteLedgerStore):
@@ -353,78 +384,107 @@ class DecisionLedger:
             if archive.exists():
                 raise FileExistsError(archive)
             archive.parent.mkdir(parents=True, exist_ok=True)
-            live = self._path
+            # Dựng sẵn mọi dòng trong bộ nhớ; bộ nhớ chỉ đổi sau khi mọi bước ghi đĩa đã xong.
+            tail = [self._closing_entry(closing)] if closing is not None else []
+            closed = [*self._entries, *tail]
+            first = DecisionLedger()._draft(  # chuỗi mới, chưa có dòng nào
+                actor_kind,
+                actor_id,
+                action,
+                None,
+                {
+                    **(payload or {}),
+                    "previous_head": closed[-1].hash if closed else GENESIS,
+                    "previous_entries": len(closed),
+                    "archive": archive.name,
+                },
+                None,
+                at,
+            )
             if self._store is not None:
-                self._rotate_store(archive, closing)
-            elif live is not None and live.exists():
-                live.replace(archive)  # bước có thể lỗi đi trước mọi dòng mới
-                if closing is not None:
-                    self._path = archive
-                    try:
-                        self._append_closing(closing)
-                    except BaseException:
-                        archive.replace(live)  # trả tệp về chỗ cũ; chuỗi đang dùng như trước khi gọi
-                        raise
-                    finally:
-                        self._path = live
+                self._rotate_store(archive, closed, tail, first)
             else:
-                n = len(self._entries)
-                self._path = None  # dòng khép chuỗi chỉ thuộc tệp lưu trữ
-                try:
-                    if closing is not None:
-                        self._append_closing(closing)
-                    with archive.open("x", encoding="utf-8") as fh:
-                        fh.writelines(e.model_dump_json() + "\n" for e in self._entries)
-                except BaseException:
-                    del self._entries[n:]  # chưa cất được: bỏ dòng khép chuỗi, chuỗi đang dùng như trước
-                    raise
-                finally:
-                    self._path = live
-            closed = {
-                "previous_head": self.head,
-                "previous_entries": len(self._entries),
-                "archive": archive.name,
-            }
-            self._entries = []
+                self._rotate_file(archive, closed, tail, first)
+            self._entries = [first]
             self._keys = {}  # khóa chống lặp thuộc từng chuỗi
-            return self._append(actor_kind, actor_id, action, None, {**(payload or {}), **closed}, None, at)
+            return first
 
-    def _rotate_store(self, archive: Path, closing: dict[str, Any] | None) -> None:
+    def _rotate_file(
+        self,
+        archive: Path,
+        closed: list[DecisionLogEntry],
+        tail: list[DecisionLogEntry],
+        first: DecisionLogEntry,
+    ) -> None:
+        """Xoay chuỗi khi nhật ký là tệp JSONL hoặc chỉ nằm trong bộ nhớ; lỗi ở bước nào cũng trả tệp về như trước."""
+        live = self._path
+        if live is None or not live.exists():
+            # Tệp lưu trữ chưa có (kiểm ở ``rotate``, trong khóa), nên ghi dở thì bỏ được: không để lại tệp rỗng.
+            try:
+                _write_lines(archive, closed, "x")
+                if live is not None:
+                    live.parent.mkdir(parents=True, exist_ok=True)
+                    _write_lines(live, [first], "x")
+            except BaseException:
+                archive.unlink(missing_ok=True)
+                if live is not None:
+                    live.unlink(missing_ok=True)
+                raise
+            return
+        live.replace(archive)
+        size = archive.stat().st_size
+        try:
+            _write_lines(live, [first], "x")
+            _write_lines(archive, tail, "a")
+        except BaseException:
+            os.truncate(archive, size)  # bỏ dòng khép chuỗi ghi dở
+            archive.replace(live)
+            raise
+
+    def _rotate_store(
+        self,
+        archive: Path,
+        closed: list[DecisionLogEntry],
+        tail: list[DecisionLogEntry],
+        first: DecisionLogEntry,
+    ) -> None:
         """Xoay chuỗi khi dùng kho: niêm tệp kho cũ cạnh ``archive`` và mở kho mới; bên gọi giữ ``_lock``.
 
-        Thứ tự giữ đúng bảo đảm của bản JSONL: bước có thể lỗi (chuyển tệp kho) đi trước mọi dòng mới; dòng khép chuỗi
-        chỉ vào kho đã niêm và tệp ``archive``; lỗi ở bất kỳ bước nào thì trả mọi thứ về như trước khi gọi.
+        Kho chỉ ghi thêm nên dòng khép chuỗi đã vào thì không rút ra được: nó là bước cuối cùng có thể lỗi. Lỗi ở bất kỳ
+        bước nào trước đó, kể cả hết chỗ lúc gộp WAL hay lúc ghi dòng đầu của chuỗi mới, thì kho cũ về đúng chỗ cũ.
         """
         assert isinstance(self._store, SqliteLedgerStore)
         live = self._store.path
         sealed = archive.with_suffix(".sqlite3")
         if sealed.exists():
             raise FileExistsError(sealed)
-        tail = [self._closing_entry(closing)] if closing is not None else []
-        self._store.close()
+        self._store.checkpoint()  # cần chỗ trên đĩa: hỏng ở đây thì kho vẫn đang mở, chưa đụng gì
+        fresh: SqliteLedgerStore | None = None
         try:
+            self._store.close()
             live.replace(sealed)
+            _write_lines(archive, closed, "x")
+            fresh = SqliteLedgerStore(live, sync=self._sync)
+            fresh.insert(first)
+            if tail:
+                old = SqliteLedgerStore(sealed, sync=self._sync)
+                try:
+                    for entry in tail:
+                        old.insert(entry)
+                finally:
+                    old.close_quietly()  # dòng đã ghi xong thì gộp WAL hỏng không làm mất nó
         except BaseException:
-            self._store = SqliteLedgerStore(
-                live, sync=self._sync
-            )  # tệp không đổi chỗ: chuỗi đang dùng như cũ
-            raise
-        try:
-            with archive.open("x", encoding="utf-8") as fh:
-                fh.writelines(e.model_dump_json() + "\n" for e in [*self._entries, *tail])
-            old = SqliteLedgerStore(sealed, sync=self._sync)
-            try:
-                for entry in tail:
-                    old.insert(entry)
-            finally:
-                old.close()
-        except BaseException:
+            if fresh is not None:
+                fresh.close_quietly()
+            if sealed.exists():  # kho cũ đã chuyển đi: bỏ kho mới, chuyển kho cũ về
+                for path in (live, sealed):
+                    discard_wal(path)  # WAL của kho mới mà nằm cạnh kho cũ thì SQLite đọc nhầm
+                sealed.replace(live)
             archive.unlink(missing_ok=True)
-            sealed.replace(live)  # dòng khép chuỗi chưa vào kho: kho trở về như cũ
-            self._store = SqliteLedgerStore(live, sync=self._sync)
+            # Mở lại ở lần dùng kế tiếp: đĩa còn đầy thì mở ngay cũng hỏng, và lỗi đó sẽ che mất lỗi thật
+            self._store = SqliteLedgerStore(live, sync=self._sync, lazy=True)
             raise
-        self._entries.extend(tail)
-        self._store = SqliteLedgerStore(live, sync=self._sync)  # kho mới, rỗng, cho chuỗi mới
+        self._store = fresh
 
     def _closing_entry(self, closing: dict[str, Any]) -> DecisionLogEntry:
         return self._draft(
@@ -438,24 +498,6 @@ class DecisionLedger:
             closing.get("approver_id"),
             closing.get("inputs_hash"),
         )
-
-    def _append_closing(self, closing: dict[str, Any]) -> None:
-        n = len(self._entries)
-        try:
-            self._append(
-                closing["actor_kind"],
-                closing["actor_id"],
-                closing["action"],
-                closing.get("incident_id"),
-                closing.get("payload"),
-                closing.get("model_version"),
-                closing.get("at"),
-                closing.get("approver_id"),
-                closing.get("inputs_hash"),
-            )
-        except BaseException:
-            del self._entries[n:]  # dòng đã vào bộ nhớ mà chưa ghi được ra tệp
-            raise
 
     @staticmethod
     def _read_lines(path: Path) -> list[str]:

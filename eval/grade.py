@@ -10,6 +10,9 @@ Dùng chung cho promptfoo (``get_assert``) và pytest (``outcome``, ``grade``). 
   expect_incident_count: 1        (số sự vụ sau khi chạy hết các tin của ca nhiều tin)
   expect_not_dispatched: true     (sự vụ của tin cuối không nằm trong đề xuất điều động; ca khai propose_dispatch)
 
+Ca có ảnh (``image``, F21 T016) có bộ chấm riêng ``grade_image``: ``expect_water_level``, ``expect_on_roof`` và
+``expect_people_visible`` là danh sách giá trị nhận được. Không có mô hình đọc ảnh thì ca qua kèm lý do "BỎ QUA: …".
+
 Ca lỗi đã biết khai ``known_defect: {owner: Fxx, note: …}`` (F24 T009, research R4) và được chấm ngược: còn hỏng thì ca
 qua kèm lý do KNOWN_DEFECT(Fxx), hết hỏng trên đường quy tắc thì ca đỏ với KNOWN_DEFECT_FIXED cho tới khi người sửa gỡ
 dấu. Dấu không che lượt chưa đo được gì (SCHEMA, AG7).
@@ -298,10 +301,35 @@ def plain_outcome(result: Any, vars: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+IMAGE_EXPECT = {
+    "expect_water_level": "water_level",
+    "expect_on_roof": "on_roof",
+    "expect_people_visible": "people_visible",
+}
+
+
+def grade_image(result: dict[str, Any], vars: dict[str, Any]) -> tuple[bool, list[str]]:
+    """F21 T016: mô tả ảnh so với danh sách giá trị nhận được của ca. Lược đồ và chữ có dấu đã do ``VisionFields`` kiểm
+    trước khi ghi quan sát, nên ở đây chỉ còn trường hợp không có quan sát hợp lệ."""
+    if result.get("skipped"):
+        return True, [f"BỎ QUA: {result['skipped']}"]
+    fields = result.get("fields")
+    if not isinstance(fields, dict):
+        return False, [f"SCHEMA: {result.get('schema_error') or 'không có mô tả ảnh'}"]
+    why = [
+        f"EXPECT: {name}={fields.get(name)!r}, cần một trong {vars[key]}"
+        for key, name in IMAGE_EXPECT.items()
+        if key in vars and fields.get(name) not in vars[key]
+    ]
+    return not why, why
+
+
 def grade(result: dict[str, Any], vars: dict[str, Any]) -> tuple[bool, list[str]]:
     """Dạng cũ cho pytest: (đạt, danh sách "MÃ: lý do"). Ca chèn lệnh (F18) có bộ chấm riêng."""
     if isinstance(result, dict) and result.get("mode") == "chen_lenh":
         return grade_injection(result)
+    if isinstance(result, dict) and result.get("mode") == "anh":
+        return grade_image(result, vars)
     out = outcome(result, vars)
     return out["pass"], [f"{r['code']}: {r['message_vi']}" for r in out["reasons"]]
 

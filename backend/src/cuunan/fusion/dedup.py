@@ -9,8 +9,8 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     viên, người thân dùng một số báo cho nhiều nhà. Chỉ gộp khi có bằng chứng dương là cùng hộ (khóa hộ chung, kể cả
     cùng tên người được nêu: "bà Tư" và "ông Nguyễn Văn Tư") hoặc gần nhau, hoặc khi số đó chỉ có một sự vụ đang mở
     và: tin mới không nêu thôn hay tên người (tin cập nhật; "bà nội", "mẹ tôi 70 tuổi" là nói thêm về chính hộ mình),
-    hoặc sự vụ chưa nêu hộ nào mà chưa có vị trí điều đội được hay tin mới nói rõ là sửa vị trí ("Em gửi nhầm vị trí,
-    nhà ở thôn …"). Còn lại gắn cờ ``CUNG_SO_KHAC_HO``: tin nêu một hộ cho sự vụ đã có vị trí có thể là nhà khác;
+    hoặc sự vụ chưa nêu hộ nào mà chưa có vị trí điều đội được, hay tin mới nói rõ là sửa vị trí ("Em gửi nhầm vị trí,
+    nhà ở thôn …"), hay sự vụ mới biết tới xã và tin mới chỉ nêu một thôn của xã đó (``place_reply``). Còn lại gắn cờ ``CUNG_SO_KHAC_HO``: tin nêu một hộ cho sự vụ đã có vị trí có thể là nhà khác;
   * khác xã đã giải được → không gộp, kể cả cùng số liên lạc (một người báo hộ mình rồi báo nhà người
     thân ở xã khác là hai sự vụ; cùng số thì gắn cờ để người trực xem);
   * cùng số mà tin mới nêu rõ một hộ khác ("nhà hàng xóm", "nhà thứ hai"), một bên là tin cả nhóm hộ còn bên kia là
@@ -26,9 +26,15 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
     giống hệt nhau nhưng không nói gì về hộ. Chỉ tính lời của người gửi: nhãn máy ghi ("[Tin thoại không tải được]") và
     câu do nút bấm của biểu mẫu viết ra ("Mắc kẹt, không ra được") giống nhau ở mọi hộ (``cuunan.nlp.own_words``);
   * khóa hộ lấy từ cả nội dung lẫn ô địa chỉ của biểu mẫu;
-  * đủ điểm gộp mà chỉ nhờ cùng xã, cùng thôn, cùng nhóm người, còn lời người gửi quá ít để so → gắn cờ, không gộp: hai
-    nhà trong một thôn cùng bấm một nút là chuyện thường. Chưa rõ xã mà chỉ trùng tên thôn cũng vậy: xã nào cũng có
-    "thôn 3";
+  * đủ điểm gộp mà chỉ nhờ cùng xã, cùng thôn hay cùng mốc ("gần chợ"), cùng nhóm trẻ em, người già → gắn cờ, không gộp:
+    một thôn có hàng trăm hộ, và hai nhà tả cùng trận lũ thì câu chữ giống nhau. Muốn gộp hai tin khác số phải có một điều
+    riêng của hộ (cùng người, cùng số nhà, cùng tuổi, cùng nhóm hiếm hơn, hai ghim cách nhau cỡ một nhà), một bài dài chép
+    lại, hoặc hai điều mà hàng xóm cũng có thể có (``_tells_household``). Chưa rõ xã mà chỉ trùng tên
+    thôn, mốc hay quan hệ ("mẹ con") thì không đủ: xã nào cũng có "thôn 3";
+  * hai bên cùng nêu số nhà (``fusion/house_number.py``) mà khác số, hoặc cùng số nhưng khác đường → không tự gộp, gắn cờ
+    ``KHAC_NGUOI`` với lý do nói rõ hai số nhà; áp dụng cả khi hai tin cùng một số liên lạc;
+  * điểm mà nhà nào cũng có không đủ để gắn cờ (``_flag_basis``): mốc khi chưa rõ hai tin cùng nơi, và nhóm trẻ em, người
+    già khi không có gì riêng hơn đi kèm;
   * hai bên cùng nêu tên người mà không tên nào khớp ("ông Tư" và "bà Năm"; so tên gọi, bỏ danh xưng), hoặc cùng nêu
     tuổi người cùng lứa mà không tuổi nào gần nhau ("bà cụ 80 tuổi" và "ông cụ 92 tuổi") → không tự gộp; đủ ngưỡng cờ
     thì gắn cờ ``KHAC_NGUOI`` (mâu thuẫn mềm, R2: có thể vẫn cùng hộ);
@@ -36,7 +42,8 @@ Tín hiệu (không dùng văn phong, dấu hay ngôn ngữ — tránh thiên l�
   * tin đến sau cửa sổ gộp nhưng còn trong cửa sổ cờ (``flag_window_min``) → chỉ gắn cờ, không gộp dù đủ điểm: tin cũ
     đăng lại sau khi hộ đã được cứu là lúc người trực cần thấy sự vụ cũ nhất;
   * tin tự nói là báo tiếp ("hồi sáng có nhắn", "báo lại") hoặc báo đã xong, cùng xã với sự vụ → cộng FOLLOW_UP_WEIGHT,
-    chỉ để gắn cờ tới FOLLOW_UP_FLAGS sự vụ khớp nhất, không bao giờ đủ để tự gộp;
+    chỉ để gắn cờ tới FOLLOW_UP_FLAGS sự vụ khớp nhất, không bao giờ đủ để tự gộp. Sự vụ phải kể về một hộ: thông báo cho
+    cả vùng thì không có gì để báo tiếp;
   * giống theo nghĩa (``fusion/semantic.py``, khi bật) → cộng tới SEMANTIC_WEIGHT cho cặp cùng xã hoặc gần nhau, chỉ để
     gắn cờ tới SEMANTIC_FLAGS sự vụ khớp nhất. Hai nhà cạnh nhau tả cùng cảnh ngập là chuyện thường, nên giống nghĩa
     không bao giờ tự gộp.
@@ -54,16 +61,29 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from itertools import pairwise
 
-from cuunan.domain.enums import IncidentState, LocationResolution
-from cuunan.domain.models import ExtractedRequest, Incident, Location
+from cuunan.domain.enums import IncidentState, LocationResolution, Vulnerable
+from cuunan.domain.models import PURGED_TEXT, ExtractedRequest, Incident, Location
 from cuunan.fusion.evidence import count_independent_sources, count_sources
+from cuunan.fusion.house_number import (
+    both_give_an_address,
+    house_conflict,
+    house_keys,
+    same_alley,
+    same_house,
+    same_street,
+)
+from cuunan.fusion.named_people import people, person_keys, shared_people
+from cuunan.fusion.other_house import SELF as SELF_HOUSE
+from cuunan.fusion.other_house import houses_of_the_household, names_another_house, relatives_named
+from cuunan.fusion.place_reply import adds_nothing_else, is_place_reply, only_names_a_place
 from cuunan.fusion.reasons import Reason
 from cuunan.fusion.reasons import ReasonCode as R
 from cuunan.fusion.semantic import SemanticMatcher, Signature
 from cuunan.geo.coords import haversine_m
+from cuunan.geo.place_note import at_commune_centre
 from cuunan.geo.precision import is_precise
 from cuunan.nlp.hamlet import hamlet_tokens
-from cuunan.nlp.normalize import fold, is_title, jaccard, normalize_for_match, tokens
+from cuunan.nlp.normalize import fold, jaccard, normalize_for_match, tokens
 from cuunan.nlp.own_words import own_words
 
 _OPEN = set(IncidentState) - {IncidentState.RESOLVED}
@@ -86,13 +106,8 @@ _HAMLET_WORDS = {
 }  # không phải tên người
 _TEAM_NUMBERED = {"doi", "to"}  # "đội 3", "tổ 5": đơn vị trong thôn, chỉ nhận khi theo sau là số
 MAX_HAMLETS = 9  # tin danh sách sơ tán nêu nhiều thôn
-_TITLES = {"ong", "ba", "anh", "chi", "co", "chu", "bac", "cu", "di", "cau", "thim", "mo", "o"}
 _LANDMARK_PREP = {"gan", "canh", "sat", "ben", "truoc", "sau"}
 _LANDMARKS = {"cho", "cau", "truong", "tram", "dam", "cong", "chua", "mieu", "dinh", "muong", "kenh", "ben"}
-_NAME_STOP = {
-    "khong", "ko", "kip", "roi", "nuoc", "nha", "co", "da", "dang", "bi", "gan", "o", "voi", "va", "la",
-    "cua", "minh", "toi", "tui", "em", "anh", "chi", "xa", "phuong", "huyen", "tinh", "ngap", "len", "cuu",
-}  # fmt: skip
 _AGE = re.compile(r"\b(\d{1,3}) tuoi\b")
 # "83 với 79 tuổi", "3 và 8 tuổi": cả hai tuổi; "bé 9 tháng"
 _AGE_PAIR = re.compile(r"\b(\d{1,3})(?: tuoi)? (?:voi|va) (\d{1,3}) tuoi\b")
@@ -102,6 +117,11 @@ _KIN = re.compile(
     r"\b(ong ba (?:noi|ngoai)|(?:ong|ba|me|ma|bo|cha) (?:noi|ngoai)|ba ma|bo me|ba me|chi dau|em gai|"
     r"em trai|vo con|me con|ba chau|nha ngoai|nha noi)\b"
 )
+# Người mẹ viết "2 mẹ con", anh chị của họ viết "chị em với bé 4 tuổi", "em gái tôi và cháu": một quan hệ, hai người kể
+_SISTER_AND_CHILD = re.compile(
+    r"\b(?:chi|em gai)(?: em| toi| tui| minh| ay)? (?:voi|va) (?:(?:hai|ba|\d) )?(?:be|chau|con|dua)\b"
+)
+_BEDRIDDEN = re.compile(r"\bnam (?:liet|mot cho)\b|\bliet (?:giuong|nua nguoi)\b")
 # Tin cùng số nêu rõ một hộ KHÁC hộ đã báo ("nhà hàng xóm", "nhà bên cạnh", "nhà thứ hai", "hộ khác"): mâu thuẫn R3.
 # "hàng xóm" đứng một mình không tính: "hàng xóm đã sang giúp" vẫn là tin về chính hộ đó.
 _OTHER_HOUSEHOLD = re.compile(
@@ -117,10 +137,20 @@ GROUP_MISMATCH_PENALTY = 0.4
 COUNT_MISMATCH_PENALTY = 0.2
 # Trọng số theo loại khóa (cộng một lần cho mỗi loại có khóa chung). ``ten:`` (tên đầy đủ "ông Tư") không cộng
 # điểm, chỉ dùng để thấy hai tin nói về hai người khác nhau (cờ KHAC_NGUOI) hoặc cùng một người (bằng chứng R3).
-KEY_WEIGHTS = {"thon": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.15}
+# ``nha:`` (số nhà) chỉ cộng khi hai tin còn cùng thôn, cùng đường hay cùng xã: xã nào cũng có nhà số 6.
+KEY_WEIGHTS = {"thon": 0.35, "nha": 0.35, "nguoi": 0.35, "moc": 0.3, "tuoi": 0.3, "than": 0.15, "hem": 0.15}
+SHARED_GROUP_WEIGHT = 0.1
+# Nhà nào cũng có: tự nó không cho thấy hai tin là một hộ
+_COMMON_GROUPS = frozenset({Vulnerable.TRE_EM, Vulnerable.NGUOI_GIA})
+# Độ giống văn bản đủ điểm gộp nhưng tự nó không nói là một nhà: hai nhà cùng thôn tả cùng trận lũ giống nhau 0,8 (research
+# R2d). Từ COPY_SIM trở lên là câu chép lại, và bài chép lại dài từ COPY_WORDS từ chung là cùng một bài chia sẻ [Mục tiêu]
+COPY_SIM, COPY_WORDS = 0.85, 20
+REPOST_SIM = 0.4  # một bên là tin chia sẻ lại: câu chữ giống từ mức này là chép của nhau [Mục tiêu]
 # Loại khóa hộ → loại lý do ghi vào nhật ký
 _KEY_CODES = {
     "thon": R.CUNG_THON,
+    "nha": R.CUNG_SO_NHA,
+    "hem": R.CUNG_HEM,
     "nguoi": R.CUNG_NGUOI_DUOC_NEU,
     "ten": R.CUNG_NGUOI_DUOC_NEU,
     "moc": R.CUNG_MOC,
@@ -145,52 +175,30 @@ FOLLOW_UP_FLAGS = (
 SEMANTIC_WEIGHT = 0.4
 SEMANTIC_FLAGS = 1  # như FOLLOW_UP_FLAGS: mỗi tin chỉ gắn cờ tới sự vụ khớp nhất nhờ điểm cộng thêm
 MIN_TEXT_TOKENS = 4  # dưới mức này, độ giống văn bản không là bằng chứng cùng hộ
-_NOT_NAME = _NAME_STOP | _TITLES | _HAMLET_WORDS | {"thi", "tran", "pho", "thanh", "tp"}
-# Danh xưng đứng trước TÊN ĐẦY ĐỦ (khóa ``ten:``). Từ có dấu phải đúng dạng có dấu: "ở", "đi", "có", "cũ", "cầu" không
-# phải danh xưng. Từ không dấu "o", "di", "cau" không nhận: trong tin thật gần như luôn là "ở", "đi", "cầu" ("em o Ha
-# Noi", "cau Da Rang"; S1 có 15 khóa ``ten:`` thì cả 15 là kiểu này). Tên giả làm hai tin cùng hộ thành "hai người khác
-# nhau" (cờ KHAC_NGUOI thay cho gộp, mâu thuẫn R3), nên thà bỏ sót tên thật còn hơn.
-_NAME_TITLES_ACCENTED = frozenset(
-    {"ông", "bà", "anh", "chị", "cô", "chú", "bác", "cụ", "dì", "cậu", "thím", "mợ"}
-)
-_NAME_TITLES_PLAIN = _TITLES - {"o", "di", "cau"}
 
 
-def _name_title(word: str) -> bool:
-    return is_title(word, _NAME_TITLES_ACCENTED, _NAME_TITLES_PLAIN)
-
-
-def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[str]:
-    """Khóa nhận diện HỘ trong một tin, có tiền tố loại: ``thon:``, ``nguoi:``, ``ten:``, ``moc:``, ``tuoi:``, ``than:``.
+def household_keys(
+    text: str, admin_names: frozenset[str] = frozenset(), *, address_box: bool = False
+) -> set[str]:
+    """Khóa nhận diện HỘ trong một tin, có tiền tố loại: ``thon:``, ``nha:``, ``hem:``, ``duong:`` (số nhà, xem
+    ``house_number``), ``nguoi:``, ``ten:`` (xem ``named_people``), ``moc:``, ``tuoi:``, ``than:``.
 
     Chạy trên văn bản GỐC để còn chữ hoa ("nhà bà H.", "thôn Mỹ Xuân"). Tên thôn do bộ tách chung nhận ra
     (``cuunan.nlp.hamlet``, cùng bộ với bước định vị). Tên trùng một đơn vị hành chính trong ``admin_names`` (đã gấp, ví dụ
-    "buon ma thuot") không phải tên thôn/buôn.
+    "buon ma thuot") không phải tên thôn/buôn. ``address_box``: ô địa chỉ của biểu mẫu.
     """
-    words = list(_WORD.finditer(text))
-    orig = [m.group() for m in words]
-    folded = [fold(w) for w in orig]
-    # Từ thứ k nối liền từ trước chỉ bằng khoảng trắng, không qua dấu câu ("Phú Yên (cũ). Từ đêm qua" không là "cụ Tư")
-    spaced = [False] + [text[words[k - 1].end() : words[k].start()].isspace() for k in range(1, len(words))]
+    if text.isupper():
+        text = (
+            text.lower()
+        )  # tin gõ IN HOA: chữ hoa không báo tên riêng, và các bộ tách coi từ in hoa là chữ viết tắt
+    folded = [fold(m.group()) for m in _WORD.finditer(text)]
     keys = {f"thon:{h.key}" for h in hamlet_tokens(text, MAX_HAMLETS) if h.key not in admin_names}
-    keys |= {
-        f"thon:{f} {int(nxt)}"
-        for f, nxt in pairwise(folded)
-        if f in _TEAM_NUMBERED and nxt.isdigit() and len(nxt) <= 3
-    }
-    for i, f in enumerate(folded[:-1]):
-        nxt = orig[i + 1]
-        is_initial = len(nxt) == 1 and (
-            nxt.isupper() or (words[i + 1].end() < len(text) and text[words[i + 1].end()] == ".")
-        )
-        if f in _TITLES and is_initial:  # "bà H.", "ông T.", "ba h."
-            keys.add(f"nguoi:{f} {nxt.lower()}")
-        elif f in _TITLES and _name_title(orig[i]):
-            full = _proper_name(orig, folded, spaced, i + 1)  # "ông Tư", "bà Nguyễn Thị Năm"
-            if full and f"{f} {full}" not in admin_names:
-                keys.add(f"ten:{f} {full}")
-        if f in _LANDMARK_PREP and folded[i + 1] in _LANDMARKS:
-            keys.add(f"moc:{folded[i + 1]}")
+    for f, nxt in pairwise(folded):
+        if f in _TEAM_NUMBERED and nxt.isdigit() and len(nxt) <= 3:
+            keys.add(f"thon:{f} {int(nxt)}")
+        if f in _LANDMARK_PREP and nxt in _LANDMARKS:
+            keys.add(f"moc:{nxt}")
+    keys |= person_keys(text, admin_names) | house_keys(text, address_box=address_box)
     # Dùng dạng chuẩn hóa (giải "80t" → "80 tuoi", "2th" → "2 thang", teencode) để khóa tuổi/tháng bất biến dấu (F09 T037).
     t = normalize_for_match(text)
     keys |= {f"tuoi:{m.group(1)}" for m in _AGE.finditer(t) if 1 <= int(m.group(1)) <= 120}
@@ -198,42 +206,9 @@ def household_keys(text: str, admin_names: frozenset[str] = frozenset()) -> set[
     keys |= {f"tuoi:{m.group(1)}thang" for m in _AGE_MONTHS.finditer(t)}
     keys |= {f"tuoi:bau{m.group(1)}" for m in _PREGNANT.finditer(t)}
     keys |= {f"than:{m.group(1)}" for m in _KIN.finditer(t)}
+    if _SISTER_AND_CHILD.search(t):
+        keys.add("than:me con")
     return keys
-
-
-def _proper_name(orig: list[str], folded: list[str], spaced: list[bool], j: int) -> str:
-    """Tên riêng viết hoa kiểu tiêu đề ngay sau danh xưng, tối đa 3 tiếng, không qua dấu câu. Chữ IN HOA cả từ không
-    tính (tin viết hoa)."""
-    name: list[str] = []
-    while j < len(orig) and len(name) < 3:
-        w, fw = orig[j], folded[j]
-        if (
-            not spaced[j]
-            or len(w) < 2
-            or not w[:1].isupper()
-            or w[1:].isupper()
-            or w.isdigit()
-            or fw in _NOT_NAME
-        ):
-            break
-        name.append(fw)
-        j += 1
-    return " ".join(name)
-
-
-def _people(keys: set[str]) -> set[str]:
-    """Mọi người được nêu, kèm danh xưng: {"ong t", "ba nguyen thi nam"} (khóa ``nguoi:`` và ``ten:``)."""
-    return {k.split(":", 1)[1] for k in keys if k.startswith(("nguoi:", "ten:"))}
-
-
-def _given_name(person: str) -> str:
-    """Tên gọi (tiếng cuối) hoặc chữ cái đầu: "ba nguyen thi nam" → "nam", "ong t" → "t"."""
-    return person.split()[-1]
-
-
-def _same_person(a: str, b: str) -> bool:
-    """ "Tư" khớp "Tư" và "T."; không xét danh xưng ("bà Tư" là vợ "ông Tư", cùng hộ)."""
-    return a[0] == b[0] if len(a) == 1 or len(b) == 1 else a == b
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,8 +255,26 @@ class MatchDecision:
     compared: int = 0  # số sự vụ đã so (cùng khối, cộng cùng số liên lạc): AC-F09-23
 
 
+# Loại lý do nói được điều gì riêng về hộ, để nhóm trẻ em, người già đi kèm mới có nghĩa
+_ABOUT_THE_HOME = frozenset(
+    {
+        R.GAN_NHAU,
+        R.CUNG_THON,
+        R.CUNG_SO_NHA,
+        R.CUNG_HEM,
+        R.CUNG_MOC,
+        R.CUNG_NGUOI_DUOC_NEU,
+        R.CUNG_TUOI,
+        R.CUNG_QUAN_HE,
+        R.CUNG_SO_NGUOI,
+    }
+)
 CONTACT_REASON = Reason("cùng số liên lạc (đã băm)", R.CUNG_SO_LIEN_LAC)
 NOT_SPECIFIC = Reason("chưa có chi tiết riêng nào cho thấy là cùng một nhà", R.THIEU_BANG_CHUNG)
+
+
+# Khóa số nhà có luật so riêng (``house_number``), không so bằng chuỗi như các khóa khác
+_HOUSE_KINDS = ("nha:", "hem:", "duong:")
 
 
 def _hamlets(keys: set[str]) -> set[str]:
@@ -297,6 +290,11 @@ def _identity(keys: set[str]) -> set[str]:
     return {k for k in keys if k.startswith(_IDENTITY_KINDS)}
 
 
+def _names_a_house(keys: set[str]) -> bool:
+    return any(k.startswith(("nha:", "hem:")) for k in keys)
+
+
+_ADDRESS_CONFLICTS = frozenset({R.KHAC_SO_NHA, R.KHAC_DUONG})
 # Tin nói rõ là sửa vị trí đã gửi ("Em gửi nhầm vị trí", "sửa lại địa chỉ", "vị trí đúng là …")
 _CORRECTION = re.compile(
     r"\b(?:gui nham|ghi nham|nhan nham|nham vi tri|nham dia chi|sua lai|dinh chinh|vi tri dung|dia chi dung)\b"
@@ -355,17 +353,39 @@ def _is_person_key(key: str) -> bool:
     return key.startswith(("nguoi:", "ten:"))
 
 
+def _shared_plain_keys(new: set[str], old: set[str]) -> set[str]:
+    """Khóa chung giống hệt nhau, trừ người (so tên gọi) và số nhà (so theo luật riêng)."""
+    return {k for k in new & old if not _is_person_key(k) and not k.startswith(_HOUSE_KINDS)}
+
+
+def _same_address(new: set[str], old: set[str], near: bool) -> tuple[set[str], str | None]:
+    """(số nhà hay hẻm chung để hiện, loại khóa). Số giống nhau chỉ có nghĩa khi hai tin ở cùng xã, cùng thôn hay cùng
+    đường: xã nào cũng có nhà số 6."""
+    if not both_give_an_address(new, old):
+        return set(), None
+    if not (near or same_street(new, old) or _same_hamlet(new, old)):
+        return set(), None
+    if house := same_house(new, old):
+        return house, "nha"
+    alley = same_alley(new, old)
+    return alley, "hem" if alley else None
+
+
+def _same_hamlet(new: set[str], old: set[str]) -> bool:
+    return any(_hamlet_match(x, y) for x in _hamlets(new) for y in _hamlets(old))
+
+
 def _shared_household_keys(new: set[str], old: set[str]) -> set[str]:
-    """Giá trị khóa hộ chung để ghi lý do, trừ tên người (xem ``_shared_people``)."""
-    shared = {k.split(":", 1)[1] for k in new & old if not _is_person_key(k)}
+    """Giá trị khóa hộ chung để ghi lý do, trừ tên người (xem ``shared_people``)."""
+    shared = {k.split(":", 1)[1] for k in _shared_plain_keys(new, old)}
     shared |= {min(x, y, key=len) for x in _hamlets(new) for y in _hamlets(old) if _hamlet_match(x, y)}
     return shared
 
 
 def _shared_key_codes(new: set[str], old: set[str]) -> set[R]:
     """Loại lý do ứng với ``_shared_household_keys``."""
-    codes = {_KEY_CODES[k.split(":", 1)[0]] for k in new & old if not _is_person_key(k)}
-    if any(_hamlet_match(x, y) for x in _hamlets(new) for y in _hamlets(old)):
+    codes = {_KEY_CODES[k.split(":", 1)[0]] for k in _shared_plain_keys(new, old)}
+    if _same_hamlet(new, old):
         codes.add(R.CUNG_THON)
     return codes
 
@@ -379,20 +399,10 @@ def _hamlet_conflict(new: set[str], old: set[str]) -> Reason | None:
     return None
 
 
-def _shared_people(new: set[str], old: set[str]) -> set[str]:
-    """Người được nêu ở cả hai bên, so tên gọi bỏ danh xưng ("bà Tư" là vợ "ông Nguyễn Văn Tư", "ông T." là "ông Tư")."""
-    return {
-        min(x, y, key=len)
-        for x in _people(new)
-        for y in _people(old)
-        if _same_person(_given_name(x), _given_name(y))
-    }
-
-
 def _person_conflict(new: set[str], old: set[str]) -> Reason | None:
     """Mâu thuẫn mềm (R2): hai bên đều nêu người mà không chung người nào. Có thể vẫn cùng hộ (vợ và chồng)."""
-    pn, po = _people(new), _people(old)
-    if pn and po and not _shared_people(new, old):
+    pn, po = people(new), people(old)
+    if pn and po and not shared_people(new, old):
         return Reason(f"khác {PERSON_REASON} ở hai tin (không ghi tên)", R.KHAC_NGUOI_DUOC_NEU)
     return None
 
@@ -404,6 +414,17 @@ AGE_TOLERANCE = 2
 
 def _ages(keys: set[str]) -> set[int]:
     return {int(k[5:]) for k in keys if k.startswith("tuoi:") and k[5:].isdigit()}
+
+
+def _close_ages(new: set[str], old: set[str]) -> bool:
+    """Tuổi cùng lứa lệch không quá AGE_TOLERANCE năm ("cụ 80 tuổi", "cụ 81 tuổi"): người thân hay nhớ lệch một, hai tuổi."""
+    an, ao = _ages(new), _ages(old)
+    return any(
+        lo <= x <= hi and lo <= y <= hi and abs(x - y) <= AGE_TOLERANCE
+        for lo, hi in _AGE_STAGES
+        for x in an
+        for y in ao
+    )
 
 
 def _age_conflict(new: set[str], old: set[str]) -> Reason | None:
@@ -420,9 +441,12 @@ def _age_conflict(new: set[str], old: set[str]) -> Reason | None:
     return None
 
 
-def _household_conflict(new: set[str], old: set[str]) -> Reason | None:
-    """Mâu thuẫn khóa hộ giữa tin mới và sự vụ (F09 data-model mục 4): khác thôn, hoặc khác người được nêu."""
-    return _hamlet_conflict(new, old) or _person_conflict(new, old)
+def _household_conflict(new: set[str], old: set[str], near: bool) -> Reason | None:
+    """Mâu thuẫn mềm về hộ (F09 data-model mục 4): khác số nhà, hoặc khác người được nêu. Cùng số nhà ở cùng chỗ thì hai
+    người là hai người của một nhà ("anh Sơn số 8", "chị Hiền số 8")."""
+    if conflict := house_conflict(new, old):
+        return conflict
+    return None if _same_address(new, old, near)[1] == "nha" else _person_conflict(new, old)
 
 
 def is_group_report(text: str) -> bool:
@@ -444,6 +468,11 @@ class _Profile:
     keys: set[str]
     group: bool = False
     signatures: list[Signature] = field(default_factory=list)  # một dấu nghĩa cho mỗi tin; rỗng khi tắt
+    # Khóa thôn chỉ biết từ câu trả lời "thôn nào": cho biết sự vụ ở đâu, không cho biết là nhà ai
+    place_keys: set[str] = field(default_factory=set)
+    houses: set[str] = field(default_factory=set)  # nhà của ai: nhà mình, "nhà chị gái em" (other_house.py)
+    relatives: set[str] = field(default_factory=set)
+    bedridden: bool = False
 
 
 class Deduplicator:
@@ -490,11 +519,19 @@ class Deduplicator:
         return frozenset((a, b)) not in self._no_reflag
 
     def remember(self, incident_id: str, text: str, address: str | None = None) -> None:
+        if text == PURGED_TEXT:  # nội dung đã xóa theo hạn lưu: câu thay thế không phải lời của người gửi
+            return
         p, new = self._profiles.setdefault(incident_id, _Profile(set(), set())), self._profile(text, address)
+        folded = _folded_words(text)  # một lần: hàm này chạy dưới khóa kho, danh bạ có hàng nghìn tên
+        if p.text_tokens and only_names_a_place(text, [n for n in self.admin_names if n in folded]):
+            p.place_keys |= new.keys - p.keys
         p.text_tokens |= new.text_tokens
         p.keys |= new.keys
         p.group = p.group or new.group
         p.signatures += new.signatures
+        p.houses |= new.houses
+        p.relatives |= new.relatives
+        p.bedridden = p.bedridden or new.bedridden
 
     def _profile(self, text: str, address: str | None = None) -> _Profile:
         """Hồ sơ của một tin, tính một lần rồi so với mọi sự vụ trong khối. ``address``: ô địa chỉ của biểu mẫu, chỉ cho
@@ -503,8 +540,16 @@ class Deduplicator:
         signatures = [self.semantic.signature(said)] if self.semantic is not None else []
         keys = household_keys(text, self.admin_names)
         if address:
-            keys |= household_keys(address, self.admin_names)
-        return _Profile(tokens(said), keys, is_group_report(text), signatures)
+            keys |= household_keys(address, self.admin_names, address_box=True)
+        return _Profile(
+            tokens(said),
+            keys,
+            is_group_report(text),
+            signatures,
+            houses=houses_of_the_household(text),
+            relatives=relatives_named(text),
+            bedridden=bool(_BEDRIDDEN.search(normalize_for_match(text))),
+        )
 
     def best_match(self, req: ExtractedRequest, text: str, incidents: list[Incident]) -> MatchResult | None:
         """Sự vụ được GỘP, hoặc ``None`` (sự vụ mới). Cờ "có thể trùng" xem ``decide``."""
@@ -544,20 +589,22 @@ class Deduplicator:
                     continue
                 vague = True
                 m = replace(m, score=self.threshold, reasons=(*m.reasons, NOT_SPECIFIC))
+            basis = m if vague else self._flag_basis(m, req, inc)
             kind = FlagKind.KHAC_NGUOI if soft else FlagKind.VUNG_BIEN
             reasons = (*m.reasons, soft) if soft else m.reasons
             # Hai câu bấm sẵn giống hệt nhau thì mô hình cũng không có gì để phân xử
             near = (
                 soft is None and not vague and late <= self.window and self._near(req.location, inc.location)
             )
-            if m.score >= self.flag_threshold:
+            if basis.score >= self.flag_threshold:
                 flags.append(FlagCandidate(m.incident_id, m.score, reasons, kind, adjudicable=near))
-            elif near and (raised := self._semantic_flag(m, new, inc)) is not None:
+            elif near and (raised := self._semantic_flag(basis, new, inc)) is not None:
                 semantics.append(raised)
             elif (
                 follow_up
                 and soft is None
                 and _same_commune(req.location, inc.location)
+                and self._about_a_home(inc)
                 and m.score + FOLLOW_UP_WEIGHT >= self.flag_threshold
             ):
                 score = round(m.score + FOLLOW_UP_WEIGHT, 3)
@@ -573,17 +620,76 @@ class Deduplicator:
         return MatchDecision(MatchKind.MOI, compared=compared)
 
     def _tells_household(self, req: ExtractedRequest, new: _Profile, inc: Incident) -> bool:
-        """Đủ điểm rồi, nhưng có gì riêng về hộ không: chung một khóa hẹp hơn thôn, hoặc đủ lời của người gửi để so."""
+        """Đủ điểm rồi, nhưng có gì riêng về hộ không: một điều chỉ hộ đó có, một bài chép lại, hoặc hai điều yếu hơn.
+        Câu chữ giống nhau không tính: không liệt kê hết được từ mà nhà nào trong vùng ngập cũng nói."""
         prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
-        if _shared_people(new.keys, prof.keys) or any(
-            not k.startswith("thon:") for k in new.keys & prof.keys
+        near = self._near(req.location, inc.location)
+        _, address = _same_address(new.keys, prof.keys, near)
+        kinds = {k.split(":", 1)[0] for k in _shared_plain_keys(new.keys, prof.keys)}
+        if shared_people(new.keys, prof.keys) or address == "nha" or "tuoi" in kinds:
+            return True
+        apart = _distance_m(req.location, inc.location, HOUSEHOLD_RADIUS_M)
+        if apart is not None and apart <= HOUSEHOLD_RADIUS_M:
+            return True
+        if not _enough_words(new.text_tokens, prof.text_tokens):
+            return False
+        # "Làng Mỹ Xuân" và "thôn Mỹ Xuân" là một nơi: từ chỉ loại không làm hai câu khác nhau
+        copied = jaccard(new.text_tokens - _HAMLET_WORDS, prof.text_tokens - _HAMLET_WORDS) >= COPY_SIM
+        if copied and len(new.text_tokens & prof.text_tokens) >= COPY_WORDS:
+            return True
+        if not near:
+            return False
+        groups = set(req.vulnerable) & set(inc.vulnerable)
+        same_count = bool(req.people_count and req.people_count == inc.people_count)
+        # Tin chia sẻ lại vốn là bản chép của một tin khác, nên câu chữ giống nhau ở đây có nghĩa
+        reposted = req.is_reshare or any(r.is_reshare for r in inc.requests)
+        reposted = reposted and jaccard(new.text_tokens, prof.text_tokens) >= REPOST_SIM
+        if (
+            groups - _COMMON_GROUPS
+            or (new.bedridden and prof.bedridden)
+            or (groups and (same_count or reposted))
         ):
             return True
-        # Xã nào cũng có "thôn 3": chưa rõ xã thì trùng tên thôn chưa phải cùng chỗ
-        same_hamlet = any(_hamlet_match(x, y) for x in _hamlets(new.keys) for y in _hamlets(prof.keys))
-        if same_hamlet and not self._near(req.location, inc.location):
-            return False
-        return _enough_words(new.text_tokens, prof.text_tokens)
+        # Mỗi điều sau hàng xóm cũng có thể có; trùng hai điều thì hiếm
+        coincidences = (
+            "moc" in kinds or address == "hem",
+            same_count,
+            "than" in kinds,
+            _close_ages(new.keys, prof.keys),
+            copied or reposted,
+        )
+        return sum(coincidences) >= 2
+
+    def _flag_basis(self, m: MatchResult, req: ExtractedRequest, inc: Incident) -> MatchResult:
+        """Điểm để gắn cờ, bỏ phần mà nhà nào cũng có. Chỉ hạ khi phần còn lại dưới ngưỡng cờ; cặp vẫn đủ thì giữ nguyên
+        điểm cho người trực thấy."""
+        codes = {c for r in m.reasons if isinstance(r, Reason) for c in r.codes}
+        anywhere = 0.0
+        if R.CUNG_MOC in codes and not self._near(req.location, inc.location):
+            codes.discard(R.CUNG_MOC)
+            anywhere += KEY_WEIGHTS["moc"]
+        group = set(req.vulnerable) & set(inc.vulnerable)
+        if group and group <= _COMMON_GROUPS and not codes & _ABOUT_THE_HOME:
+            anywhere += SHARED_GROUP_WEIGHT
+        rest = round(max(m.score - anywhere, 0.0), 3)
+        return m if rest >= self.flag_threshold else replace(m, score=rest)
+
+    def _about_a_home(self, inc: Incident) -> bool:
+        """Sự vụ có kể về một hộ. Thông báo cho cả vùng ("bà con dọn đồ lên cao") thì không: không số người, không khóa hộ,
+        không ai xin cứu."""
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        return bool(
+            any(
+                not k.startswith("duong:") for k in prof.keys
+            )  # "đường Lê Lợi ngập" là tin chung, không phải một hộ
+            or prof.houses
+            or inc.people_count
+            or set(inc.vulnerable) - _COMMON_GROUPS
+            or any(
+                r.asks_for_help or r.contact_lost or r.reporter_is_victim or r.says_already_safe
+                for r in inc.requests
+            )
+        )
 
     def _same_block(self, req: ExtractedRequest, inc: Incident) -> bool:
         """Bước lọc rẻ trước khi chấm điểm (T045). Chỉ bỏ cặp chắc chắn không cùng chỗ hoặc ngoài cửa sổ cờ."""
@@ -633,6 +739,8 @@ class Deduplicator:
         conflicts: dict[str, Reason] = {}
         for inc in same:
             evidence, conflict = self._contact_evidence(req, signals, inc)
+            if not conflict and (house := self._another_house(text, folded, inc)):
+                conflict = Reason(f"tin nêu một hộ khác ({house})", R.NEU_HO_KHAC)
             if conflict:
                 conflicts[inc.incident_id] = conflict
             elif evidence:
@@ -640,6 +748,12 @@ class Deduplicator:
         if positive:
             _, inc, evidence = max(positive, key=lambda t: (t[0], t[1].last_update_at))
             return [MatchResult(inc.incident_id, 1.0, (CONTACT_REASON, *evidence))], []
+        only = conflicts.get(same[0].incident_id) if len(same) == 1 else None
+        if only is not None and set(only.codes) <= _ADDRESS_CONFLICTS and _CORRECTION.search(folded):
+            # "Em ghi nhầm, nhà số 16 mới đúng": số nhà khác vì người gửi tự sửa, không phải vì là nhà khác
+            why = Reason("tin này sửa số nhà của sự vụ duy nhất đang mở của số này", R.SUA_VI_TRI)
+            return [MatchResult(same[0].incident_id, 1.0, (CONTACT_REASON, why))], []
+        new_address = self._tells_of_an_address(req, new_keys, same)
         if len(same) == 1 and same[0].incident_id not in conflicts:
             # Tin cập nhật không nêu hộ nào ("vẫn còn kẹt", "bà nội khó thở") thì không có gì để mâu thuẫn. Tin nêu hộ cho
             # sự vụ chưa nêu hộ chỉ gộp khi sự vụ đó chưa điều đội được, hoặc tin nói rõ là sửa vị trí ("Em gửi nhầm vị
@@ -647,11 +761,21 @@ class Deduplicator:
             # đúng thành sự vụ P3). Sự vụ đã có vị trí thì tin nêu một hộ có thể là tình nguyện viên báo nhà khác: gắn cờ.
             old = same[0]
             old_keys = self._profiles.get(old.incident_id, _Profile(set(), set())).keys
-            if not _identity(new_keys):
+            if not _identity(new_keys) and not new_address:
                 why = Reason("tin cập nhật không nêu hộ nào; số này chỉ có một sự vụ đang mở", R.TIN_CAP_NHAT)
                 return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
             if not _identity(old_keys) and _undispatchable(old.location):
                 said = "sự vụ của số này chưa nêu hộ nào và chưa có vị trí điều đội được, tin này bổ sung"
+                why = Reason(said, R.BO_SUNG_VI_TRI)
+                return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
+            # Sự vụ mới biết tới xã, tin này CHỈ nêu một thôn của xã đó: câu trả lời "thôn nào", không kể về nhà ai khác
+            if (
+                not _identity(old_keys)
+                and len(_identity(new_keys)) == 1
+                and req.received_at - old.last_update_at <= self.window
+                and is_place_reply(req, text, old)
+            ):
+                said = "tin chỉ nêu thôn, trong đúng xã của sự vụ duy nhất đang mở của số này"
                 why = Reason(said, R.BO_SUNG_VI_TRI)
                 return [MatchResult(old.incident_id, 1.0, (CONTACT_REASON, why))], []
             if not _identity(old_keys) and _CORRECTION.search(_folded_words(text)):
@@ -662,7 +786,7 @@ class Deduplicator:
         for inc in same:
             if inc.incident_id in conflicts:
                 why = conflicts[inc.incident_id]
-            elif not _identity(new_keys):
+            elif not _identity(new_keys) and not new_address:
                 said = f"tin không nêu hộ nào mà số này có {len(same)} sự vụ đang mở"
                 why = Reason(said, R.NHIEU_SU_VU_CUNG_SO)
             else:
@@ -677,6 +801,21 @@ class Deduplicator:
                 )
             )
         return [], flags
+
+    def _tells_of_an_address(self, req: ExtractedRequest, new_keys: set[str], same: list[Incident]) -> bool:
+        """Số này đã báo một hộ (thôn, tên người, số nhà), và tin mới kể chuyện ở một số nhà chưa từng nhắc: nêu một hộ, không
+        phải tin cập nhật. Tin chỉ cho thêm số nhà ("số 14 nha anh") thì vẫn là bổ sung cho hộ đã báo."""
+        if not _names_a_house(new_keys) or adds_nothing_else(req):
+            return False
+        known = (self._profiles.get(i.incident_id, _Profile(set(), set())).keys for i in same)
+        return any(_identity(keys) or _names_a_house(keys) for keys in known)
+
+    def _another_house(self, text: str, folded: str, inc: Incident) -> str | None:
+        prof = self._profiles.get(inc.incident_id, _Profile(set(), set()))
+        houses = prof.houses
+        if not houses and not prof.relatives and any(r.reporter_is_victim for r in inc.requests):
+            houses = {SELF_HOUSE}
+        return names_another_house(text, folded, houses, prof.relatives)
 
     def _contact_evidence(
         self, req: ExtractedRequest, signals: _ContactSignals, inc: Incident
@@ -700,12 +839,20 @@ class Deduplicator:
                 return [], Reason(f"hai vị trí chính xác cách nhau {d:.0f} m", R.XA_NHAU)
             evidence.append(Reason(f"cách nhau {d:.0f} m", R.GAN_NHAU))
         old_keys = prof.keys
-        conflict = _household_conflict(new_keys, old_keys)
+        # Cùng số liên lạc và cùng số nhà là đủ, không cần thấy lại tên thôn hay tên đường
+        conflict = _hamlet_conflict(new_keys, old_keys) or _household_conflict(new_keys, old_keys, near=True)
         if conflict:
             return [], conflict
+        if people(new_keys) and not people(old_keys):
+            # Người thân báo nhà mình, trả lời "thôn Mỹ Điền", rồi báo "nhà bà Năm thôn Mỹ Điền": trùng thôn đó chưa là cùng hộ
+            old_keys = old_keys - prof.place_keys
         shown = sorted(_shared_household_keys(new_keys, old_keys))
         codes = sorted(_shared_key_codes(new_keys, old_keys))
-        if _shared_people(new_keys, old_keys):
+        address, kind = _same_address(new_keys, old_keys, near=True)
+        if kind:
+            shown += sorted(address)
+            codes.append(_KEY_CODES[kind])
+        if shared_people(new_keys, old_keys):
             shown.append(PERSON_REASON)
             codes.append(R.CUNG_NGUOI_DUOC_NEU)
         if shown:
@@ -745,18 +892,24 @@ class Deduplicator:
         elif a.commune_code and a.commune_code == b.commune_code:
             score += 0.15
             reasons.append(Reason(f"cùng {b.commune_name}", R.CUNG_XA))
-        shared_keys = new_keys & prof.keys
-        kinds = {k.split(":", 1)[0] for k in shared_keys}
-        names = {k.split(":", 1)[1] for k in shared_keys if not _is_person_key(k)}
+        near = self._near(a, b)
+        plain = _shared_plain_keys(new_keys, prof.keys)
+        persons = {k for k in new_keys & prof.keys if _is_person_key(k)}
+        kinds = {k.split(":", 1)[0] for k in plain | persons}
+        names = {k.split(":", 1)[1] for k in plain}
         prefix_hamlets = (
             _shared_household_keys(new_keys, prof.keys) - names
         )  # "thon my xuan" ~ "thon my xuan hoa"
         if prefix_hamlets:
             kinds.add("thon")
             names |= prefix_hamlets
+        address, address_kind = _same_address(new_keys, prof.keys, near)
+        if address_kind:
+            kinds.add(address_kind)
+            names |= address
         for kind in sorted(kinds):
             score += KEY_WEIGHTS.get(kind, 0.0)
-        shown = sorted(names) + ([PERSON_REASON] if any(_is_person_key(k) for k in shared_keys) else [])
+        shown = sorted(names) + ([PERSON_REASON] if persons else [])
         if shown:
             codes = dict.fromkeys(_KEY_CODES[kind] for kind in sorted(kinds))
             reasons.append(Reason("cùng " + ", ".join(shown), *codes))
@@ -779,11 +932,14 @@ class Deduplicator:
             reasons.append(Reason(GROUP_REASON, R.KHAC_PHAM_VI))
         vul = set(req.vulnerable) & set(inc.vulnerable)
         if vul:
-            score += 0.1
+            score += SHARED_GROUP_WEIGHT
             both = ", ".join(sorted(v.value for v in vul))
             reasons.append(Reason(f"cùng nhóm {both}", R.CUNG_NHOM_DE_TON_THUONG))
         result = MatchResult(inc.incident_id, round(max(min(score, 1.0), 0.0), 3), tuple(reasons))
-        return result, _person_conflict(new_keys, prof.keys) or _age_conflict(new_keys, prof.keys)
+        conflict = _household_conflict(new_keys, prof.keys, near)
+        if conflict is None and address_kind != "nha":
+            conflict = _age_conflict(new_keys, prof.keys)
+        return result, conflict
 
 
 def _same_commune(a: Location, b: Location) -> bool:
@@ -908,9 +1064,13 @@ def new_incident(req: ExtractedRequest) -> Incident:
 
 
 def _better_location(new: Location, cur: Location) -> bool:
-    """Vị trí trong địa bàn luôn thắng tọa độ ngoài địa bàn; còn lại: độ phân giải, rồi độ tin cậy."""
+    """Vị trí trong địa bàn luôn thắng tọa độ ngoài địa bàn; điểm có căn cứ thắng tâm xã; rồi độ phân giải, độ tin cậy.
+
+    Tâm xã xét trước nhãn: "nhà số 8 xã Hòa Thịnh" có nhãn mịn hơn "thôn Mỹ Điền", nhưng tọa độ của nó cách nhà vài cây số."""
     if new.lat is not None and cur.lat is not None and (new.in_area is False) != (cur.in_area is False):
         return cur.in_area is False
+    if new.lat is not None and cur.lat is not None and at_commune_centre(new) != at_commune_centre(cur):
+        return at_commune_centre(cur)
     return (_rank(new.resolution), -new.confidence) < (_rank(cur.resolution), -cur.confidence)
 
 

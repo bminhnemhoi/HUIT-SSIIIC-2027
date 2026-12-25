@@ -9,6 +9,7 @@ mang giờ máy, nên nếu tính dòng đó thì mọi lượt phát S1 sau m�
 from __future__ import annotations
 
 import json
+import shutil
 import socket
 import threading
 import time
@@ -18,10 +19,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
-from cuunan.config import get_settings
+from cuunan.config import Settings, get_settings
 from cuunan.domain.enums import ActorKind, Channel
+from cuunan.domain.households import HouseholdState
 from cuunan.replay import list_scenarios, load_scenario
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
+from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
 from tests.conftest import Clock
 from tests.test_center_flow import MSG_A
@@ -140,10 +143,50 @@ def test_start_refused_on_used_store_or_backward_clock(settings, data_dir):
 def test_bookkeeping_lines_do_not_count_as_a_backward_clock(center, data_dir):
     sc = scenario(data_dir, [0])
     late = sc.base_time + timedelta(days=400)
-    for action in ("LEDGER:CHUOI_MOI", "DEMO_RESET", "DEMO_RESET:THAT_BAI", "REPLAY:BAT_DAU", "REPLAY:DUNG"):
+    for action in (
+        "LEDGER:CHUOI_MOI",
+        "DEMO_RESET",
+        "DEMO_RESET:THAT_BAI",
+        "REPLAY:BAT_DAU",
+        "REPLAY:DUNG",
+        "AUTH:DANG_NHAP_SAI",
+    ):
         center.ledger.append(actor_kind=ActorKind.SYSTEM, actor_id="t", action=action, at=late)
     status = ReplayRunner(center).run_sync(sc)
     assert (status.sent, status.errors) == (1, [])
+
+
+def test_a_desk_left_idle_after_the_reset_can_still_start_the_replay(settings, data_dir):
+    """Buổi diễn: làm mới dữ liệu lúc khởi động, vài phút sau mới bấm phát.
+
+    Sổ hộ mẫu ghi "ở lại, an toàn" tới tối 19/11/2025. Tính theo giờ máy thì chúng hết hạn từ lâu, và lượt canh giờ đã ghi
+    32 dòng ``HOUSEHOLD:STATUS`` mang giờ hôm nay, nên nút Bắt đầu phát trả 409."""
+    sc = scenario(data_dir, [0])
+    register = data_dir / "scenarios" / settings.scenario / "households.json"
+    register.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(Settings(_env_file=None).data_dir / "scenarios" / settings.scenario / register.name, register)
+    wall = Clock(sc.base_time + timedelta(days=400))
+    center = CommandCenter(settings, use_configured_client=False, clock=wall)
+    runner = ReplayRunner(center)
+    runner.reset_demo(CHI_HUY)
+    wall.advance(minutes=10)
+    center.tick()
+    assert [e.action for e in center.ledger] == ["LEDGER:CHUOI_MOI"]
+    states = {center.households.current_state(h.household_id) for h in center.households.all_households()}
+    assert HouseholdState.MAT_LIEN_LAC in states, "đọc trạng thái thì hạn vẫn được áp"
+    assert HouseholdState.O_LAI_AN_TOAN not in states
+
+    status = runner.run_sync(sc)
+    assert (status.sent, status.errors) == (1, [])
+    center.set_clock(
+        lambda: sc.base_time + timedelta(hours=12)
+    )  # giờ kịch bản đi qua các hạn đó: nay mới ghi
+    center.tick()
+    expired = [
+        e for e in center.ledger if e.action == "HOUSEHOLD:STATUS" and e.payload["source"] == "het_han"
+    ]
+    assert expired
+    assert center.ledger.verify()
 
 
 @pytest.mark.parametrize(
@@ -321,6 +364,18 @@ def test_s1_replays_with_network_blocked(network_guard):
     center, attempts = _fresh_s1_run(network_guard)
     assert attempts == []
     assert len(center.store.messages) == 77
+
+
+def test_s3_replays_with_network_blocked(network_guard):
+    """F04 T034: S3 là tập hiệu chuẩn nên được phát trong kiểm thử; chỉ xem phát hết hay không, không chấm điểm."""
+    s = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
+    sc = load_scenario(s.data_dir, "S3-lu-mien-trung-2025-10")
+    assert sc.meta["dataset_role"] == "hieu_chuan"
+    center = CommandCenter(settings_for(s, sc), use_configured_client=False)
+    status = ReplayRunner(center).run_sync(sc)
+    assert status.errors == []
+    assert len(center.store.messages) == len(sc.messages) == 120
+    assert network_guard.take() == []
 
 
 @pytest.mark.skipif(not HAS_S1, reason="chưa có S1")

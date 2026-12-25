@@ -87,6 +87,7 @@ class MediaStore:
         self._max_bytes = max_bytes
         self._described = described
         self._lock = threading.Lock()  # chỉ cho việc ghi tệp; không liên quan khóa kho sự vụ
+        self._put_at: dict[str, datetime] = {}  # tệp → giờ nhận của tin mang nó gần nhất trong lần chạy này
 
     def path_of(self, image: StoredImage | str) -> Path:
         ref = image.stored_ref if isinstance(image, StoredImage) else image
@@ -111,7 +112,7 @@ class MediaStore:
         clean, fmt, (width, height), captured_at, invalid, gps = decoded
         mime_ok, ext = _FORMATS[fmt]
         geo_ref = self._vault.store_geo(*gps) if gps is not None else None
-        sha, ref, duplicate = self._write(clean, ext)
+        sha, ref, duplicate = self._write(clean, ext, received_at)
         oversized = len(raw) > self._max_bytes
         return StoredImage(
             image_id=_new_id(),
@@ -136,7 +137,7 @@ class MediaStore:
     ) -> StoredImage:
         # Không đọc được thì không xóa được EXIF: giữ nguyên byte làm tệp đính kèm (.bin), không đưa cho AI, không trả
         # qua điểm đọc ảnh (F21 T032).
-        sha, ref, duplicate = self._write(raw, "bin")
+        sha, ref, duplicate = self._write(raw, "bin", received_at)
         return StoredImage(
             image_id=_new_id(),
             msg_id=msg_id,
@@ -157,11 +158,22 @@ class MediaStore:
             duplicate=duplicate,
         )
 
-    def _write(self, data: bytes, ext: str) -> tuple[str, str, bool]:
+    def remove(self, ref: str, *, put_before: datetime) -> bool:
+        """Xóa tệp ảnh theo hạn lưu; ``False`` khi không có tệp, hoặc ảnh vừa được gửi lại từ ``put_before`` trở đi (tệp
+        được ghi trước khi tin mang nó vào kho)."""
+        path = self.path_of(ref)
+        with self._lock:
+            if ((at := self._put_at.get(ref)) is not None and at >= put_before) or not path.exists():
+                return False
+            path.unlink()
+            return True
+
+    def _write(self, data: bytes, ext: str, received_at: datetime) -> tuple[str, str, bool]:
         sha = hashlib.sha256(data).hexdigest()
         ref = f"{sha}.{ext}"
         path = self.root / ref
         with self._lock:
+            self._put_at[ref] = received_at
             if path.exists():
                 return sha, ref, True
             self.root.mkdir(parents=True, exist_ok=True)

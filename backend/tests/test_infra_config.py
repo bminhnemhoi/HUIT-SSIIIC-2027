@@ -4,6 +4,7 @@
 - AC-F27-01: không ảnh nào thẻ ``latest`` hay thiếu thẻ (gói ngoại tuyến phải tái lập được).
 - AC-F27-05: ảnh API ghi bộ đệm LLM vào vùng ghi được ``/state/cache``, hạt chỉ đọc ở ``/data/cache``.
 - AC-F27-06: bàn trực phục vụ nền bản đồ và phông từ thư mục của gói, gắn chỉ đọc.
+- AC-F27-10: bước quét bí mật dùng cấu hình của kho (luật mặc định cộng luật khóa Goong), không bị ghi đè.
 - AC-F27-09: danh sách bước CI bắt buộc nằm trong kho và khớp tên job của ``ci.yml``.
 
 Các ca cần ``docker compose`` (chỉ chạy ``config``, không cần Docker daemon) tự bỏ qua khi máy không có.
@@ -11,11 +12,13 @@ Các ca cần ``docker compose`` (chỉ chạy ``config``, không cần Docker d
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -32,6 +35,7 @@ API_DOCKERFILE = ROOT / "backend" / "Dockerfile"
 WEB_DOCKERFILE = ROOT / "web" / "Dockerfile"
 DOCKERFILES = [API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"]
 CI = ROOT / ".github" / "workflows" / "ci.yml"
+GITLEAKS = ROOT / ".gitleaks.toml"
 REQUIRED_CHECKS = ROOT / ".github" / "required-checks.txt"
 GD0_REQUIRED_JOBS = ("backend", "licenses", "web", "secrets")  # contracts/ci-required-checks.md của F27
 
@@ -92,11 +96,11 @@ def test_demo_env_is_offline_and_has_no_secret():
     assert len(env) == len(pairs), "biến lặp lại"
     assert not [k for k in env if re.search(r"KEY|TOKEN|SECRET|PASSWORD", k)]
     assert env["CUUNAN_MODE"] == "OFFLINE"
-    assert env["CUUNAN_LLM_PROVIDER"] == "ollama"
+    assert env["CUUNAN_LLM_PROVIDER"] == "none"  # Chung kết chỉ quy tắc (Vai A, 24/12/2026)
     assert _this_machine(env["CUUNAN_OLLAMA_URL"])  # OFFLINE chỉ gọi mô hình trên chính máy này
     assert env["CUUNAN_OLLAMA_URL"] == "http://ollama:11434"  # tên dịch vụ trong vùng chứa
     profiles = env["COMPOSE_PROFILES"].split(",")
-    assert set(profiles) == {"web", "ollama"}
+    assert set(profiles) == {"web"}
     assert set(profiles) <= {p for svc in _services(COMPOSE).values() for p in svc.get("profiles", [])}
 
 
@@ -139,17 +143,27 @@ def test_pilot_db_needs_password_only_when_its_file_is_used(docker_compose, tmp_
     assert plain.returncode == 0, plain.stderr
 
 
-def test_demo_env_starts_web_and_ollama_offline(docker_compose):
-    out = _compose_config(docker_compose, DEMO_ENV, "-f", str(COMPOSE), "config", "--format", "json")
+@pytest.mark.parametrize(
+    ("shell", "provider", "running"),
+    [
+        ({}, "none", {"api", "web"}),
+        (
+            {"CUUNAN_LLM_PROVIDER": "ollama", "COMPOSE_PROFILES": "web,ollama"},
+            "ollama",
+            {"api", "web", "ollama"},
+        ),
+    ],
+    ids=["chung-ket", "trinh-dien-mo-hinh"],
+)
+def test_demo_env_starts_rules_only_and_model_on_request(docker_compose, shell, provider, running):
+    env = _clean_env(**shell)
+    out = _compose_config(docker_compose, DEMO_ENV, "-f", str(COMPOSE), "config", "--format", "json", env=env)
     assert out.returncode == 0, out.stderr
     services = json.loads(out.stdout)["services"]
-    assert set(services) == {"api", "web", "ollama"}
+    assert set(services) == running
     api = services["api"]["environment"]
-    assert (api["CUUNAN_MODE"], api["CUUNAN_LLM_PROVIDER"], api["CUUNAN_OLLAMA_URL"]) == (
-        "OFFLINE",
-        "ollama",
-        "http://ollama:11434",
-    )
+    assert (api["CUUNAN_MODE"], api["CUUNAN_LLM_PROVIDER"]) == ("OFFLINE", provider)
+    assert api["CUUNAN_OLLAMA_URL"] == "http://ollama:11434"
 
 
 # ------------------------------------------------------------------ AC-F27-01: ảnh ghim thẻ
@@ -257,6 +271,56 @@ def test_required_checks_match_ci_jobs():
     assert len(lines) == len(set(lines)), "tên lặp lại"
     assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
     assert {jobs[j]["name"] for j in GD0_REQUIRED_JOBS} <= set(lines)
+
+
+# ------------------------------------------------------------------ AC-F27-10: quét bí mật
+def _fake_goong_line() -> str:
+    """Dòng có khóa giả đúng dạng thật; ghép lúc chạy để chính bước quét của kho không báo động tệp này."""
+    return "CUUNAN_GOONG_" + "API_KEY=" + hashlib.sha256(b"khoa gia").hexdigest()[:40]
+
+
+def test_secret_scan_uses_repo_config():
+    config = tomllib.loads(GITLEAKS.read_text(encoding="utf-8"))
+    assert config["extend"] == {"useDefault": True}  # giữ mọi luật mặc định, không tắt luật nào
+    rules = {rule["id"]: rule for rule in config["rules"]}
+    assert re.search(rules["goong-api-key-env"]["regex"], _fake_goong_line())
+    # Chỉ miễn đúng khóa giả của kiểm thử; miễn theo đường dẫn thì khóa thật dán vào env.example sẽ lọt.
+    assert [set(a) for a in config["allowlists"]] == [{"description", "regexes"}]
+    job = _yaml(CI)["jobs"]["secrets"]
+    checkout, scan = job["steps"]
+    assert checkout["with"] == {"fetch-depth": 0}  # quét cả lịch sử, lấy mã về đúng gốc nơi có .gitleaks.toml
+    assert "defaults" not in job
+    assert "working-directory" not in scan
+    command = next(line for line in scan["run"].splitlines() if '/gitleaks" ' in line)
+    assert command.split()[1:3] == ["git", "."]
+    text = json.dumps([job, _yaml(CI).get("env")])
+    assert not re.search(
+        r"--config|\s-c\s|GITLEAKS_CONFIG|--exit-code|--baseline-path|continue-on-error", text
+    )
+
+
+def test_goong_key_in_env_example_turns_the_scan_red(tmp_path):
+    """Đúng lệnh và cấu hình của bước CI, chạy trên một kho tạm có khóa giả đúng dạng thật trong backend/env.example."""
+    gitleaks = shutil.which("gitleaks")
+    if gitleaks is None:
+        pytest.skip("không có gitleaks trên PATH")
+    shutil.copy(GITLEAKS, tmp_path)
+    example = tmp_path / "backend" / "env.example"
+    example.parent.mkdir()
+    report = tmp_path.parent / "gitleaks.json"
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=thu", "-c", "user.email=thu@example.invalid"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GITLEAKS_")}
+    codes = []
+    for text in ("CUUNAN_GOONG_API_KEY=\n", _fake_goong_line() + "\n"):
+        example.write_text(text, encoding="utf-8")
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-q", "--no-verify", "-m", "thu"], check=True)
+        scan = [gitleaks, "git", ".", "--redact", "--report-path", str(report)]
+        codes.append(subprocess.run(scan, cwd=tmp_path, env=env, capture_output=True, check=False).returncode)
+    assert codes == [0, 1]
+    found = json.loads(report.read_text(encoding="utf-8"))
+    assert {(f["RuleID"], f["File"]) for f in found} == {("goong-api-key-env", "backend/env.example")}
 
 
 # ------------------------------------------------------------------ AC-F27-02: lệnh lỗi thì bước CI đỏ

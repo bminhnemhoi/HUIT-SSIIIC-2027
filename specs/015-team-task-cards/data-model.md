@@ -22,6 +22,7 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 | `address_new` | `str \| None` | `Location.commune_name`, `Location.province_name` | |
 | `address_old` | `str \| None` | `Location.old_admin_text` | Nguyên văn người dân dùng |
 | `raw_place_text` | `str \| None` | `Location.raw_text` đã che số điện thoại | Dùng khi chưa có tọa độ |
+| `place_note_vi` (25/12) | `str \| None` | `geo/place_note.py::place_note_vi` | Có khi tọa độ là tâm xã hay điểm của thôn (FR-015); xóa cùng nội dung tin và trên bản thu hồi |
 | `people_count` | `int \| None` | `Incident` | |
 | `vulnerable`, `hazards` | `list[str]` | `Incident` | Giá trị của `Vulnerable`, `Hazard` |
 | `mode` | `TeamMode` | `Assignment.mode` | `duong_bo`, `ca_no`, `di_bo` |
@@ -30,6 +31,7 @@ Mọi hợp đồng mới là Pydantic v2 strict (`extra="forbid"`), thời gian
 | `approver_id` | `str` | `DispatchPlan.approver_id` | |
 | `people_carried` (F14 T027) | `int \| None` | `Assignment.people_carried` của lệnh chính | Chỉ có khi sự vụ được tách cho nhiều đội |
 | `support_teams` (F14 T027) | `list[tuple[str, int \| None]]` | `DispatchPlan.support_assignments` của cùng sự vụ: (mã đội, số người đội đó chở) | GĐ1 đội hỗ trợ không có thẻ riêng; thẻ của đội chính ghi để đội trưởng phối hợp (Vai A duyệt 18/12/2026) |
+| `drill` (24/12) | `bool`, mặc định `False` | `CommandCenter.rehearsal_mode` lúc sinh thẻ: dữ liệu tổng hợp VÀ CAP không ở `Actual` | `True` thì giao diện và tin gửi đội có dòng đầu "DIỄN TẬP: không phải tình hình thật" (FR-014). Chặt hơn báo cáo nhanh: lệnh thật bị coi là tập là hại nhất, nên không chắc thì không ghi |
 | `approved_at` | `datetime` | thời điểm của bản ghi `PLAN:DA_DUYET` | |
 | `households` | `list[str]` | mã hộ F38 liên kết với sự vụ | Rỗng khi F38 chưa có |
 | `changed_fields` | `list[str]` | so với phiên bản trước | Rỗng ở `version = 1` |
@@ -48,7 +50,7 @@ dựng thẻ không đoán tọa độ hay địa chỉ.
 | `incident_id` | `str` | |
 | `status` | `Literal["nhan", "da_toi", "da_an_toan", "khong_tiep_can"]` | `da_toi` mới |
 | `note` | `str` | Tối đa 300 ký tự; bắt buộc không rỗng với `khong_tiep_can` từ GĐ1 |
-| `client_action_id` | `str \| None` | Mới; trùng trong 3 giây [Mục tiêu] thì coi là chạm đúp, trả kết quả lần trước |
+| `client_action_id` | `str \| None` | Mới; trùng thì coi là chạm đúp hay gửi lại, trả lời là đã ghi. Từ 24/12/2026 không giới hạn 3 giây; kho giữ mã băm của 2.000 lần bấm gần nhất |
 
 Thao tác hợp lệ theo trạng thái sự vụ:
 
@@ -69,7 +71,7 @@ Sai trạng thái: 409, thông báo tiếng Việt theo contracts/task-card-api.
 
 Sửa `Incident` là sửa hợp đồng: kiểm thử hợp đồng sửa trong cùng thay đổi (nguyên tắc II). Bảng chuyển của F01 không đổi.
 
-Trường quan trọng để tăng `version` của thẻ: `lat`, `lon`, `plus_code`, `address_new`, `address_old`, `people_count`,
+Trường quan trọng để tăng `version` của thẻ: `lat`, `lon`, `plus_code`, `address_new`, `address_old`, `place_note_vi`, `people_count`,
 `vulnerable`, `hazards`, `households`.
 
 ## 4. Bản ghi nhật ký (F02)
@@ -113,7 +115,8 @@ link(sender_ref: str) -> TeamLink(user_id, team_id) | None    # tài khoản đ�
 
 Nút bấm từ kênh đi qua `CommandCenter.team_channel_reply`, cùng hàm thao tác đội. Bản mô phỏng giữ 200 tin gần nhất trong
 bộ nhớ và trả `simulated = True`. Bộ chuyển đổi kênh thật ánh xạ `sender_ref` sang tài khoản
-đội trưởng qua bảng liên kết của F26; chỉ chạy ở ONLINE, OFFLINE thì trả `delivered = False` mà không gọi ra ngoài.
+đội trưởng qua trường `telegram_id` của tài khoản F26; chỉ chạy ở ONLINE, chế độ khác thì trả `delivered = False` mà
+không gọi ra ngoài (T025, `backend/src/cuunan/cards/channel_adapter.py`).
 
 ## 8. Dấu "đã kiểm tra" sang sổ hộ của F38 (GĐ1)
 

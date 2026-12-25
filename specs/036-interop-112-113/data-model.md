@@ -205,6 +205,14 @@ Thân thẻ trung lập gửi đối tác; định nghĩa đầy đủ, lược 
 `PartnerHandoffStatus`: `status` ∈ {`da_nhan`, `da_dieu_luc_luong`, `da_dong`, `tu_choi`}, `at` (giờ của đối tác), `received_at` (giờ máy
 chủ), `note_code` (mã ngắn trong danh sách đóng, không văn bản tự do).
 
+**Bản chạy 24/12/2026** (`backend/src/cuunan/interop/models.py`): `HandoffBody` có bảy trường `incident_id`, `security_kind`, `priority`,
+`people_count`, `location` (`lat`, `lon`, `resolution`, `uncertainty_m`), `commune_name`, `first_report_at`. `PartnerHandoff` giữ `handoff_id`,
+`incident_id`, `partner_id`, `card_version`, `idempotency_key`, `body`, `proposed_*`, `approved_*`, `statuses`, `simulated`, và thêm `action_id` (mục ở
+hàng chờ của F18), `attempts`, `next_attempt_at`, `last_error`, `receipt`, `replaced_by`. Bỏ `profile_version`, `includes_contact`, `contact_ref`,
+`sensitive_ack`, `rejected_*`: không có hồ sơ đối tác, không gửi số liên lạc, và lần từ chối nằm ở hàng chờ. Trạng thái lưu là `cho_duyet`,
+`da_duyet`, `da_gui`, `that_bai`; "từ chối duyệt" và "hết hạn" đọc từ hàng chờ, "đang gửi" là `da_duyet` đã thử ít nhất một lần.
+`data_drift` là danh sách tên trường đã đổi. `simulated` luôn là `true`, không dựng được giá trị khác.
+
 ### 2.11 `InteropDelivery` (một dòng hộp thư đi liên thông)
 
 | Trường | Kiểu | Ràng buộc |
@@ -284,7 +292,7 @@ Hai cột cuối tách hai khái niệm: "Chủ spec" là người giữ spec c�
 | Luật gọi mô hình đám mây POL-003 (việc nhờ F18) | thêm một dòng: `GOI_LLM_DAM_MAY` với `intake_channel` ∈ {`doi_tac`, `ban_do_tinh_nguyen`} và không `cloud_extraction_allowed` thì `CHAN` (tin rơi về trích xuất bằng quy tắc hoặc mô hình cục bộ, vẫn vào hàng bình thường); bộ nạp đặt `intake_channel` từ kênh của tin và `cloud_extraction_allowed` từ `DataSharingAgreement.allow_cloud_extraction` của đối tác (luôn `false` với `ban_do_tinh_nguyen`, vì nguồn bản đồ không có thỏa thuận chia sẻ). Lý do: POL-003 hiện chỉ che số điện thoại và email, nên họ tên, địa chỉ do cơ quan khác chuyển tới vẫn có thể tới mô hình đám mây. Trong lúc F18 chưa đồng ý, dòng này là giả định của F36 | F18 (Minh Ngô) | Minh Ngô |
 | Danh mục bản ghi | các loại `INTEROP:*` ở mục 7; chuỗi `interop` của sổ lời gọi dùng hàm băm của F02; bản ghi neo | F02 (Minh Ngô) | Minh Ngô |
 | Bảng quyền | chủ thể loại đối tác; thao tác `interop.*` (research.md R-08); `chi_huy_tinh` được kích hoạt hồ sơ, khóa đối tác và khóa ký khi máy chủ ở tỉnh (thêm `chi_huy_tinh` nếu F33 chưa thêm) | F26 (Hiếu Ngô) | Hiếu Ngô |
-| Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ | F17 (Hiếu Ngô) | Minh Ngô |
+| Bản CAP gửi ra ngoài (việc nhờ F17) | bỏ mã phiếu (`ticket_code`) khỏi `areaDesc` của bản CAP gửi ra ngoài (mã phiếu là khóa tra cứu công khai `GET /api/tickets/{code}`), hoặc thêm một bản CAP cho đối tác theo mức làm tròn của hồ sơ; F36 chặn theo POL-019 dòng 6 trong lúc chờ. Đã làm ngày 24/12: `areaDesc` ghi mã sự vụ thay mã phiếu (`backend/tests/test_cap_structure.py::test_cap_never_carries_a_ticket_code`) | F17 (Hiếu Ngô) | Minh Ngô |
 | Cổng tiếp nhận (việc nhờ F05) | `received_at` luôn là giờ máy chủ; thêm `source_time` cho giờ của nguồn; thêm `process_rank = 2` cho nhập hàng loạt để hàng chờ `(process_rank, received_at)` luôn xử lý tin trực tiếp trước dòng nhập; có thể cho dòng bản đồ chỉ dùng bộ trích xuất quy tắc, không gọi mô hình; khai báo hai kênh mới và F36 trong mục Phụ thuộc | F05 (Tiến) | Hiếu Nguyễn |
 | Lược đồ CAP | một bản `CAP-v1.2.xsd` trong `backend/src/cuunan/interop/schemas/oasis/` dùng chung cho kiểm thử của F17; F36-T019 gỡ bản chép của F17 ở `backend/tests/data/cap/` | F17 (Hiếu Ngô) | Minh Ngô |
 | Hàng chờ duyệt của chỉ huy | thẻ chuyển giao chờ duyệt hiện cạnh đề xuất điều động | F14 (Tiến) | Minh Ngô |
@@ -348,6 +356,9 @@ Khóa mở rộng quyền đọc, nên đi qua cùng cổng hai người như h�
 ```
 
 Đề xuất lại sau `that_bai` hay khi `data_drift` tạo thẻ mới với `card_version` tăng.
+
+Bản chạy 24/12/2026: `card_version` chỉ tăng khi nội dung thẻ đổi. Đề xuất lại đúng nội dung cũ sau `that_bai` thì vẫn phải duyệt lại, nhưng dùng
+lại khóa chống trùng, vì có thể bàn kia đã nhận mà trả lời không về; như vậy bàn kia không có hai thẻ giống nhau.
 
 ### 5.3 Việc gửi liên thông
 
@@ -418,6 +429,12 @@ luật (kiểm `field_names`) và cho bảng trường của mẫu thỏa thuậ
 | `INTEROP:VOLUNTEER_IMPORTED` | người nhập | `import_id`, `source_id`, `file_sha256`, các số đếm | xong một lần nhập |
 | `INTEROP:REFERRAL_RECEIVED` | `partner` | `partner_id`, `partner_ref`, `msg_id`, `ticket_code` | nhận ca chuyển về |
 | `AUTH:TU_CHOI` (bản ghi do F26 sở hữu, F36 không định nghĩa lại) | `partner` | theo F26: `op`, `required_roles`, `reason`; phần F36 xin thêm (giả định, việc nhờ F26 ở mục 3): `required_scope`, và `reason` thêm `pham_vi`, `vung`, `truong`, `xac_thuc`, `ho_so` | đối tác bị từ chối |
+
+**Bản chạy 24/12/2026** ghi bảy loại `INTEROP:HANDOFF_PROPOSED`, `INTEROP:HANDOFF_APPROVED`, `INTEROP:DELIVERY_ATTEMPT`, `INTEROP:DELIVERY_FAILED`,
+`INTEROP:HANDOFF_SENT`, `INTEROP:HANDOFF_ACK`, `INTEROP:HANDOFF_STATUS`, và thêm `INTEROP:SIM_MODE` (`human`; `partner_id`, `mode`, `simulated`) khi
+người chỉ huy hay quản trị đổi kiểu hỏng của bàn mô phỏng. Khác bảng trên: mọi bản ghi có `simulated: true` và `handoff_id`, không có
+`delivery_id`; trạng thái của bàn kia do tác nhân hệ thống `interop` ghi (chưa có `ActorKind.partner`), giờ của bàn kia ở khóa `partner_at`; lần từ
+chối là `POLICY_QUEUE:TU_CHOI` của F18.
 
 ## 8. Cấu hình và tệp dữ liệu
 

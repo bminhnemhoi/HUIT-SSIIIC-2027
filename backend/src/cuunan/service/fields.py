@@ -1,5 +1,8 @@
 """F13 sửa trường trên sự vụ (GĐ1, AC-F13-25, FR-021): số người, nhóm dễ tổn thương, loại nguy hiểm.
 
+Trường nghe không chắc của F20 (cờ "đọc lại") chỉ được gỡ cờ ở đây hoặc khi ghim vị trí: sửa giá trị, hoặc xác nhận giá trị
+đang có sau khi đọc lại với người gọi (``confirmed``). Xác nhận cũng là một ``EDIT_FIELDS``, với ``from`` bằng ``to``.
+
 Người sửa GIÁ TRỊ TRÊN SỰ VỤ; tin gốc và các ``ExtractedRequest`` không đổi (bằng chứng ban đầu còn nguyên). Mỗi trường
 đổi ghi đúng một bản ghi ``EDIT_FIELDS`` {field, from, to, reason} do người đó ký, rồi sự vụ xếp lại bằng ``_retriage``:
 nhánh giữ P1 và nhánh giữ quyết định của người nằm sẵn ở đó, nên việc sửa không bao giờ hạ P1 (bất biến 4, I3). Lý do
@@ -11,9 +14,11 @@ khi đó nhóm và nguy hiểm tính từ các tin ấy chứ không từ giá t
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import TYPE_CHECKING, Any
 
 from cuunan.domain.enums import ActorKind, Hazard, IncidentState, Vulnerable
+from cuunan.domain.models import RereadField
 from cuunan.domain.state_machine import Actor
 from cuunan.nlp.normalize import strip_invisible
 
@@ -22,6 +27,15 @@ if TYPE_CHECKING:
 
 OP = "incident.edit_fields"
 MAX_PEOPLE = 500  # cùng ngưỡng với ``ExtractedRequest.people_count``
+# Cờ "đọc lại" → trường của sự vụ ghi vào nhật ký, để chạy lại tin (F03) giữ giá trị người trực đã sửa hay xác nhận. Phiếu
+# không giữ tuổi, chỉ giữ nhóm suy ra từ tuổi. Vị trí chỉ ghi mã xã: nhật ký không giữ tọa độ hay địa chỉ.
+_FIELD_OF: dict[RereadField, str] = {
+    "people_count": "people_count",
+    "location": "location",
+    "hazard": "hazards",
+    "vulnerable": "vulnerable",
+    "age": "vulnerable",
+}
 CLOSED = frozenset({IncidentState.RESOLVED, IncidentState.REJECTED})
 
 
@@ -42,8 +56,11 @@ class FieldEditService:
         people_count: int | None = None,
         vulnerable: list[Vulnerable] | None = None,
         hazards: list[Hazard] | None = None,
+        confirmed: Collection[RereadField] = (),
     ) -> dict[str, Any]:
-        """Đặt lại các trường được nêu (``None`` là không đụng tới); ``vulnerable`` và ``hazards`` thay cả danh sách."""
+        """Đặt lại các trường được nêu (``None`` là không đụng tới); ``vulnerable`` và ``hazards`` thay cả danh sách.
+
+        ``confirmed``: trường có cờ "đọc lại" mà người trực đã đọc lại với người gọi và thấy đúng (F20 AC-F20-16)."""
         c = self._c
         with c.store.lock:
             inc = c.incident(incident_id)
@@ -62,14 +79,25 @@ class FieldEditService:
             if hazards is not None:
                 wanted["hazards"] = _unique(hazards)
             changes = {k: (getattr(inc, k), v) for k, v in wanted.items() if getattr(inc, k) != v}
-            if not changes:
+            edited: set[RereadField] = {flag for flag, field in _FIELD_OF.items() if field in changes}
+            confirmed = [f for f in dict.fromkeys(confirmed) if f not in edited]
+            if closed := set(confirmed) - c.voice.open_flags(inc):
+                raise ValueError(f"trường không có cờ đọc lại đang mở: {', '.join(sorted(closed))}")
+            if not changes and not confirmed:
                 raise ValueError("không có trường nào thay đổi")
 
             for field, (_, new) in changes.items():
                 setattr(inc, field, new)
                 if isinstance(new, list):
                     c.confirm_claims(inc, field, new)
-            for field, (old, new) in changes.items():
+            said: list[tuple[str, Any, Any, RereadField | None]] = [
+                (field, _plain(old), _plain(new), None) for field, (old, new) in changes.items()
+            ]
+            for flag in confirmed:
+                field = _FIELD_OF[flag]
+                same = _plain(getattr(inc, field)) if field != "location" else inc.location.commune_code
+                said.append((field, same, same, flag))
+            for field, old, new, flag in said:
                 c.ledger.append(
                     actor_kind=ActorKind.HUMAN,
                     actor_id=actor.actor_id,
@@ -77,13 +105,16 @@ class FieldEditService:
                     incident_id=incident_id,
                     payload={
                         "field": field,
-                        "from": _plain(old),
-                        "to": _plain(new),
+                        "from": old,
+                        "to": new,
                         "reason": reason,
                         "role": actor.role.value if actor.role else None,
+                        **({"confirmed": flag} if flag else {}),
                     },
                     at=c.now(),
                 )
+            c.voice.settle_flags(inc, edited, "corrected")
+            c.voice.settle_flags(inc, confirmed, "confirmed")
             c._retriage(inc)
             return c._view(inc, detail=True, viewer=actor.actor_id)
 

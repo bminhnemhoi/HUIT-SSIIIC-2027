@@ -1,4 +1,4 @@
-"""Căn cứ trong tin cho giá trị chỉ do mô hình đọc ra (F07 AC-F07-21, AC-F07-22).
+"""Căn cứ trong tin cho giá trị chỉ do mô hình đọc ra (F07 AC-F07-21, AC-F07-22; F18 T062).
 
 Lời nhắc yêu cầu mô hình chỉ trích điều tin NÓI RA, nhưng mô hình nhỏ vẫn bịa: ``qwen3:1.7b`` gắn "trẻ sơ sinh" cho 76/77
 tin S1, kể cả tin không nhắc trẻ con. Ở đây mỗi nhóm có một bộ từ RỘNG, rộng hơn nhiều bộ từ của luật: tin không có từ
@@ -68,6 +68,21 @@ _ANCHORS: dict[str, re.Pattern[str]] = {
         r"lien lac|goi|dien|may|song|nghe|pin|tin|tin tuc|phone|contact|call\w*|reach\w*|answer\w*"
     ),
 }
+# Số người: một con số đếm người, bằng chữ số hay bằng chữ, hoặc cách gọi đã là một nhóm ("vợ chồng", "mẹ con"). Số nhà,
+# số thôn, tuổi, giờ, mét không phải số người. "Ba em" là cha em nên "ba", "năm" chỉ tính khi đứng trước từ đếm người.
+_NUMBER = r"(?:\d{1,3}|mot|hai|ba|bon|tu|nam|sau|bay|tam|chin|muoi|chuc|tram|vai|may|nhieu)"
+_COUNTED = r"(?:nguoi|mang|dua|khach|hanh khach|hoc sinh|cong nhan|nhan khau|khau|thanh vien|be|tre|cu|me con|cha con|bo con|ba chau|ong chau|anh em|chi em)"
+_NOT_A_COUNT = (
+    r"(?<!thon )(?<!xom )(?<!ap )(?<!to )(?<!khu )(?<!pho )(?<!kp )(?<!so )(?<!duong )(?<!hem )(?<!ngo )(?<!kiet )(?<!quan )(?<!phuong )"
+    r"(?<!km )(?<!tang )(?<!lau )(?<!ngay )(?<!luc )(?<!thang )(?<!cap )(?<!gio )(?<!nam )(?<!den )"
+)
+_UNIT = r"(?:tuoi|thang|tuan|ngay|gio|phut|tieng|h|met|m|cm|km|cay|lit|kg|ky|do|trieu|nghin|ngan|dong|k|can|phong|tang|lan|con|bao|thung|goi|chiec|cai|xe|ghe)"
+_PEOPLE_COUNTED = re.compile(
+    rf"\b{_NUMBER}(?: \w+)? {_COUNTED}\b|\b(?:mot|hai|bon|sau|bay|tam|chin|muoi|vai|may) (?:em|con|chau|ong|ba|anh|chi|co|chu)\b"
+    rf"|{_NOT_A_COUNT}(?<![\d.,/])\b\d{{1,3}}\b(?![.,/]?\d)(?! {_UNIT}\b)"
+    r"|\b(?:vo chong|me con|cha con|bo con|ong ba|ba me|bo me|cha me|ba chau|ong chau|ca hai|ca ba|mot minh)\b"
+    r"|\b(?:two|three|four|five|six|seven|eight|nine|ten|dozen|couple|both of|alone)\b"
+)
 _BIRTH = re.compile(r"\bđẻ\b")  # dạng gấp trùng "để": chỉ nhận khi gõ có dấu
 
 
@@ -78,8 +93,13 @@ def ungrounded(
     contact_lost: bool,
     rules: RuleFindings,
     text: str,
+    *,
+    people_count: int | None = None,
 ) -> tuple[str, ...]:
-    """Các giá trị ``trường:giá trị`` của mô hình mà luật không thấy VÀ tin không có từ nào làm căn cứ."""
+    """Các giá trị ``trường:giá trị`` của mô hình mà luật không thấy VÀ tin không có từ nào làm căn cứ.
+
+    ``people_count`` (F18 T062): luật không đếm được ai mà tin cũng không có con số nào đếm người thì số đó do mô hình nghĩ
+    ra. Số 1 không đánh dấu: người gửi tự nhắn "tôi đang kẹt" là một người."""
     claims = [f"vulnerable:{v}" for v in vulnerable if v not in rules.vulnerable]
     claims += [f"hazards:{h}" for h in hazards if h not in rules.hazards]
     if water_trend != rules.water_trend:
@@ -96,6 +116,8 @@ def ungrounded(
         if birth and claim in {f"vulnerable:{Vulnerable.TRE_SO_SINH}", f"vulnerable:{Vulnerable.THAI_PHU}"}:
             continue
         out.append(claim)
+    if (people_count or 0) > 1 and rules.people_count is None and not _PEOPLE_COUNTED.search(folded):
+        out.append(f"people_count:{people_count}")
     return tuple(out)
 
 

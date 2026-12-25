@@ -199,7 +199,7 @@ cần giao diện.
 **Vai trò người dùng**: người chỉ huy (`chi_huy`) đọc vì sao đội này đi sự vụ này
 
 Bên cạnh bảng lệnh có vài câu giải thích, chẳng hạn: "Đội ca nô số 1 được đề xuất cho sự vụ P1 ở thôn Mỹ
-Xuân vì gần nhất trong các đội có phương tiện đường thủy; hai sự vụ P2 chưa có đội vì chỉ còn một đội". Câu
+Xuân vì tới sớm nhất trong các đội có phương tiện đường thủy đang rảnh; hai sự vụ P2 chưa có đội vì chỉ còn một đội". Câu
 chữ do mô hình ngôn ngữ viết khi có, nhưng nó chỉ diễn giải: không đổi được lệnh nào.
 
 **Vì sao ưu tiên này**: giúp người chỉ huy duyệt nhanh và đúng hơn. Đây không phải điều kiện an toàn, nên ưu
@@ -256,8 +256,11 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **Không có vị trí dùng được** (`NEED_INFO`): không vào phương án. Cảnh báo P1 quá hạn (I4) vẫn chạy.
 - **Không đội nào sẵn sàng**: phương án không có lệnh; mọi sự vụ đủ điều kiện nằm trong danh sách chưa có đội
   với lý do "thiếu đội"; mỗi P1 sinh cảnh báo; luồng không dừng chờ duyệt vì không có gì để duyệt.
-- **Bộ giải lỗi hoặc quá thời gian**: dùng phương án dự phòng "đội gần nhất còn chỗ", giữ đúng thứ tự bậc (P1
-  trước P2), và nhãn ghi "phương án dự phòng".
+- **Đội vừa bị chỉ huy thu hồi lệnh** (F01 T058, 24/12/2026): không được đề xuất lại cho đúng sự vụ đó tới khi đội có tin hoặc
+  bàn trực ghi là đã gọi được; sự vụ khác thì đội vẫn được xét. Hết đội khác thì lý do là "thiếu đội". Người chỉ huy vẫn tự
+  đổi sang đội đó được. Thu hồi lệnh trong lúc bộ giải đang chạy thì phương án được giải lại trên số liệu mới.
+- **Bộ giải lỗi hoặc quá thời gian**: dùng phương án dự phòng, bắt đầu từ luật "đội gần nhất còn chỗ" rồi sửa theo cùng danh sách mục tiêu,
+  mỗi đội một việc, giữ đúng thứ tự bậc (P1 trước P2), và nhãn ghi "phương án dự phòng".
 - **Hai phương án chờ duyệt cùng lúc**: sự vụ đã ở `PROPOSED` không vào phương án thứ hai. GĐ0 chưa giữ chỗ đội
   giữa hai phương án, nên quy trình demo chỉ để một phương án chờ duyệt mỗi lúc. GĐ1 thêm việc giữ chỗ đội
   (AC-F14-13).
@@ -376,7 +379,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 | AG3 | Giao đội và tin "đã giao đội" chỉ xảy ra sau điểm dừng chờ duyệt và qua luật POL-004, POL-002 | AC-F14-02, AC-F14-11 |
 | AG4 | Điều động không đổi mức ưu tiên của sự vụ; độ tin cậy không hạ bậc P1 | AC-F14-08 |
 | AG5 | Mọi chuyển trạng thái của điều động đi qua máy trạng thái; không gán thẳng | AC-F14-02, AC-F14-19 |
-| AG6 | Phương án chỉ chứa mã sự vụ và mã đội; lời diễn giải gửi ra mô hình đám mây không chứa dữ liệu cá nhân | AC-F14-17 |
+| AG6 | Phương án chỉ chứa mã sự vụ, mã đội và lời diễn giải không có định danh; lời nhắc gửi ra mô hình đám mây không chứa dữ liệu cá nhân | AC-F14-17 |
 | AG7 | Bộ giải và thời gian di chuyển chạy cục bộ ở OFFLINE; nhãn nguồn hiển thị | AC-F14-12, AC-F14-16, AC-F14-18 |
 | AG8 | Thời gian tới nơi ghi "ước tính"; nguồn thời gian di chuyển ghi đúng; ngưỡng chưa đo có [Mục tiêu] | AC-F14-01, AC-F14-12 |
 
@@ -420,6 +423,7 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 | Số người, nhóm dễ tổn thương (người già, trẻ sơ sinh, người bệnh) | Có; tình trạng sức khỏe là dữ liệu nhạy cảm | Kho sự vụ | Bàn trực, người chỉ huy, đội được giao | Không; lời diễn giải gửi mô hình đám mây (GĐ1) chỉ dùng nhãn nhóm, không dùng tên |
 | Số liên lạc của người báo | Có | Kho dữ liệu cá nhân, tham chiếu bằng `contact_ref` | Bàn trực và đội được giao (F15) | Không; phương án điều động không chứa trường này |
 | Mã sự vụ, mã đội, thời gian tới nơi | Không | Phương án, nhật ký | Mọi người dùng có vai trò | Không |
+| Lời diễn giải của phương án (tên xã, số người, mức của vài sự vụ) | Có (thông tin của một vụ việc, không có tên hay số liên lạc) | Kho phương án; không vào nhật ký | Người xem được phương án | Không; lời nhắc gửi mô hình chỉ có mã, mức, số người, phút và lý do |
 | Mã người yêu cầu và người duyệt | Có (định danh cán bộ) | Nhật ký | Người chỉ huy, quản trị viên | Không |
 | Vị trí căn cứ đội | Không (dữ liệu tổng hợp ở GĐ0) | Dữ liệu tham chiếu | Mọi người dùng có vai trò | Không |
 
@@ -430,7 +434,9 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 - **SC-001**: Trong mọi ca kiểm thử thiếu đội, gồm ca có từ hai đến năm P2 nằm gần đội hơn, số P1 được giao
   bằng số P1 tối đa giao được khi chỉ xét riêng các P1; 0 ca P2 chiếm chỗ P1 [Mục tiêu].
 - **SC-002**: Phương án cho 10 sự vụ và 4 đội ra trong ≤ 10 giây; cho 200 sự vụ và 50 đội ra trong ≤ 10 giây ở
-  GĐ1 [Mục tiêu].
+  GĐ1 [Mục tiêu]. Đo ngày 24/12/2026 trên máy phát triển, 200 sự vụ, 50 đội, 5 cảnh tổng hợp: cả lệnh đề xuất mất trung vị
+  4,15 giây, lâu nhất 5,77 giây; khi có P1 chờ người xem lại là 4,64 và 5,60 giây [Đã đo: `plan.md` mục "Số đo thời gian
+  giải"]. Chưa đo trên laptop demo.
 - **SC-003**: 0 lệnh giao đội được thực thi khi chưa có người vai trò `chi_huy` duyệt, qua toàn bộ kiểm thử và
   một lần phát lại kịch bản S1 có đề xuất [Mục tiêu].
 - **SC-004**: 0 lệnh được đề xuất cho sự vụ ngoài vùng hoạt động hoặc cách căn cứ đội quá 80 km [Mục tiêu].
@@ -518,30 +524,30 @@ xuất lại; mở một sự vụ cấp cứu y tế và đọc thẻ chuyển 
 
 ## Hiện trạng (đối chiếu mã ngày 23/12/2026, commit 6815f6e)
 
-Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
+Chỉ các dòng ghi "cập nhật 22/12", "23/12", "24/12" được đối chiếu lại gần đây; các dòng khác giữ kết quả của lần 10/12/2026, `f79e2cc`.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
-| AC-F14-01 | Đạt | `backend/tests/test_dispatch.py::test_ten_incidents_four_teams_p1_first_within_budget`; `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F14-01 | Đạt | `backend/tests/test_dispatch.py::test_ten_incidents_four_teams_p1_first_within_budget`; `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà); `backend/tests/test_dispatch_arrival.py::test_p1_orders_do_not_depend_on_p2` (cập nhật 24/12, Claude, Minh chưa rà) | — |
 | AC-F14-02 | Đạt | `backend/tests/test_dispatch_approval.py::test_blocked_approval_has_no_side_effect`; `backend/tests/test_state_machine.py::test_i1_only_commander_assigns`; `backend/tests/test_center_flow.py::test_full_rescue_flow` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F14-03 | Một phần | `backend/tests/test_dispatch_edit.py::test_commander_swaps_team_then_approves` (cập nhật 23/12, Claude, Minh chưa rà) | T019: chưa có kiểm thử trình duyệt; màn đổi đội đã có mã (`web/src/components/console/team-swap.tsx`) |
-| AC-F14-04 | Một phần | `backend/tests/test_dispatch_area.py::test_p1_without_team_listed_with_reason`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nhìn trên bàn trực |
+| AC-F14-03 | Đạt | `backend/tests/test_dispatch_edit.py::test_commander_swaps_team_then_approves` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): đổi đội trên màn hình rồi duyệt, chỉ lệnh được duyệt chạy, nhật ký giữ cả bản đề xuất lẫn bản đã sửa: `web/e2e/dispatch.spec.ts`, ca "doi doi roi duyet" | — |
+| AC-F14-04 | Đạt | `backend/tests/test_dispatch_area.py::test_p1_without_team_listed_with_reason`; `backend/tests/test_center_flow.py::test_p1_without_team_stays_triaged_with_one_alert` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): danh sách chưa có đội và cảnh báo P1 trên màn hình sau khi phát S1: `web/e2e/dispatch.spec.ts` | — |
 | AC-F14-05 | Đạt | `backend/tests/test_dispatch.py::test_many_p2_never_outweigh_one_p1` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F14-06 | Một phần | `backend/tests/test_dispatch_area.py::test_out_of_area_incident_never_assigned`; `backend/tests/test_dispatch_area.py::test_beyond_reach_incident_never_assigned` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nhìn trên bàn trực |
+| AC-F14-06 | Đạt | `backend/tests/test_dispatch_area.py::test_out_of_area_incident_never_assigned`; `backend/tests/test_dispatch_area.py::test_beyond_reach_incident_never_assigned` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): màn hình hiện lý do bằng lời: `web/e2e/dispatch.spec.ts`, ca "ly do ngoai dia ban hien bang loi" (đổi mã lý do trên đường về, vì máy chủ từ chối ghim ngoài địa bàn ngay từ đầu) | — |
 | AC-F14-07 | Đạt | `backend/tests/test_center_flow.py::test_field_input_p1_gets_the_only_team` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F14-08 | Đạt | `backend/tests/test_dispatch.py::test_low_credibility_p1_still_first` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F14-09 | Đạt | Đối chiếu lại trên `feat/khung-du-an` commit 756a361 (PR #46): đội chỉ về sẵn sàng khi không còn sự vụ `ASSIGNED`, `EN_ROUTE`, `BLOCKED` mang mã đội (`_TEAM_BUSY_STATES`, `_team_tasks` trong `backend/src/cuunan/service/center.py`, commit 20fa3e5); `test_team_busy.py::test_team_stays_busy_until_its_last_task_is_done` (đội xong việc thứ nhất vẫn đang làm nhiệm vụ, phương án mới không có đội đó), `test_team_busy.py::test_unreachable_task_frees_the_team_only_when_nothing_else_is_assigned` (việc trả về hàng chờ); `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội một việc vẫn rảnh lại) | — |
-| AC-F14-10 | Một phần | `backend/tests/test_dispatch_area.py::test_over_capacity_flagged_not_truncated` (cập nhật 23/12, Claude, Minh chưa rà) | T014: nhìn trên bàn trực |
+| AC-F14-10 | Đạt | `backend/tests/test_dispatch_area.py::test_over_capacity_flagged_not_truncated` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): 60 người, đủ năm đội ca nô vẫn thiếu chỗ, màn hình cảnh báo trước khi duyệt: `web/e2e/dispatch.spec.ts`, ca "vuot suc cho" | — |
 | AC-F14-11 | Đạt | `backend/tests/test_dispatch_approval.py::test_plan_decided_twice_assigns_once` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F14-12 | Một phần | `backend/tests/test_dispatch_approval.py::test_plan_records_estimated_travel_time_source`; câu trên màn điều động dựng từ phương án: `web/src/lib/vocab.ts` (`etaBasisVi`), `web/test/eta-basis.test.mjs` (cập nhật 23/12, Claude, Minh chưa rà) | T017: nhìn trên bàn trực |
+| AC-F14-12 | Đạt | `backend/tests/test_dispatch_approval.py::test_plan_records_estimated_travel_time_source`; câu trên màn điều động dựng từ phương án: `web/src/lib/vocab.ts` (`etaBasisVi`), `web/test/eta-basis.test.mjs` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): `web/e2e/dispatch.spec.ts`, ca "nhan thoi gian, thieu doi, leo thang va chuyen giao" | — |
 | AC-F14-13 | Đạt | `backend/tests/test_dispatch_edit.py::test_swap_to_busy_or_reserved_team_rejected`; `backend/tests/test_dispatch_edit.py::test_reserved_team_not_reproposed` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F14-14 | Đạt | `backend/tests/test_dispatch_skills.py::test_deep_water_needs_boat`, `backend/tests/test_dispatch_skills.py::test_landslide_needs_landslide_skill`, `backend/tests/test_dispatch_skills.py::test_newborn_prefers_first_aid_team`, `backend/tests/test_dispatch_skills.py::test_no_skilled_team_means_lack_of_skill`, `backend/tests/test_dispatch_skills.py::test_center_uses_the_approved_table_and_logs_its_version`; bảng `data/reference/dispatch_skills.json` Vai A duyệt 19/12/2026 nên bộ giải dùng (`backend/tests/test_dispatch_skills.py::test_shipped_table_is_approved_and_uses_known_skills`) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
 | AC-F14-15 | Đạt | `backend/tests/test_dispatch_skills.py::test_large_household_split_across_teams`, `backend/tests/test_dispatch_split.py` | T023, T027 |
 | AC-F14-16 | Một phần | `backend/tests/test_dispatch_matrix.py::test_road_table_used_and_versioned`; `backend/tests/test_dispatch_matrix.py::test_missing_point_falls_back_to_estimate` (cập nhật 23/12, Claude, Minh chưa rà) | T028: chưa có bảng thời gian theo đường của S1 |
-| AC-F14-17 | Chưa | — | T030, T031, T032, T034 |
-| AC-F14-18 | Chưa | — | T030, T033 |
-| AC-F14-19 | Một phần | `backend/tests/test_escalation.py::test_commander_escalates_and_returns_the_incident_to_the_commune_queue`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` (cập nhật 23/12, Claude, Minh chưa rà) | T040: màn điều động đã có mã (`e711de4`), chưa có kiểm thử trình duyệt |
-| AC-F14-20 | Một phần | `backend/tests/test_dispatch_handover.py::test_handover_card_never_auto_calls` (cập nhật 23/12, Claude, Minh chưa rà) | T038: duyệt bảng nơi chuyển; T040: thẻ đã có mã (`e711de4`), chưa có kiểm thử trình duyệt |
+| AC-F14-17 | Một phần | `backend/tests/test_dispatch_explain.py::test_explanation_cannot_change_assignments`; `backend/tests/test_dispatch_explain.py::test_center_keeps_the_orders_when_the_model_reply_is_broken`; `eval/cases/dien-giai-dieu-dong.yaml#bia-doi` (cập nhật 24/12, Claude, Minh chưa rà) | T034: bàn trực chưa hiện lời và nhãn nguồn |
+| AC-F14-18 | Đạt | `backend/tests/test_dispatch_explain.py::test_offline_uses_rules_template`; `backend/tests/test_dispatch_explain.py::test_slow_or_failing_model_falls_back_to_the_template` (cập nhật 24/12, Claude, Minh chưa rà) | — |
+| AC-F14-19 | Đạt | `backend/tests/test_escalation.py::test_commander_escalates_and_returns_the_incident_to_the_commune_queue`; `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): người chỉ huy bấm chuyển lên cấp trên, nhật ký một bản ghi mang mã người đó: `web/e2e/dispatch.spec.ts` | — |
+| AC-F14-20 | Đạt | `backend/tests/test_dispatch_handover.py::test_handover_card_never_auto_calls` (cập nhật 23/12, Claude, Minh chưa rà); Cập nhật 25/12 (Claude, Minh chưa rà): mở thẻ từ màn điều động, có nút gọi, máy không tự gọi, bấm "Đã chuyển" thì ghi nhật ký và sự vụ vẫn được theo dõi: `web/e2e/dispatch.spec.ts` | — |
 
 Ghi chú đối chiếu (đọc mã và kiểm thử ở commit f79e2cc; không chạy bộ kiểm thử trên máy này):
 
@@ -562,7 +568,7 @@ Ghi chú đối chiếu (đọc mã và kiểm thử ở commit f79e2cc; không 
   (`backend/src/cuunan/dispatch/solver.py:94`). Nhãn của S1 có sự vụ 25, 40, 47 và 60 người
   (`data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl`), còn đội lớn nhất chở 20 người
   (`data/reference/teams.json`).
-- AC-F14-13 đến AC-F14-15, AC-F14-17 đến AC-F14-20 "Chưa": chưa có mã. Bộ giải chưa truyền kỹ năng cho đội và
+- AC-F14-13 đến AC-F14-15, AC-F14-17 đến AC-F14-20 "Chưa" (ở f79e2cc): chưa có mã. Bộ giải chưa truyền kỹ năng cho đội và
   việc (`backend/src/cuunan/dispatch/solver.py:87-104`). Bảng chuyển trạng thái chỉ cho `ESCALATED` sang
   `ASSIGNED` (`backend/src/cuunan/domain/state_machine.py:32`).
 - Sự vụ ở `ESCALATED` thoát khỏi cảnh báo quá hạn: `p1_overdue` bỏ qua `ESCALATED`

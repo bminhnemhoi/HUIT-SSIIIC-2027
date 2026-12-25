@@ -12,10 +12,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable
+from datetime import timedelta
 
 import pytest
 
-from cuunan.comms.outbound import OutboundItem, OutboundWorker, SendOutcome
+from cuunan.comms.outbound import BACKOFF, OutboundItem, OutboundWorker, SendOutcome
 from cuunan.comms.pg_outbound import CLAIM_LEASE, PgOutbox
 from cuunan.comms.templates import render
 from cuunan.domain.enums import Channel
@@ -209,3 +210,86 @@ def test_retry_and_fallback_state_round_trips_pg(pilot_db):
             con.run("DELETE FROM cuunan.citizen_outbox")
     finally:
         con.close()
+
+
+def test_p1_is_claimed_first_and_the_limit_holds_pg(pilot_db):
+    """F30 T062: hạng của sự vụ do tiến trình gửi đưa vào quyết định dòng nào được giữ trước; cùng hạng thì theo thứ tự
+    vào hàng; sự vụ không có trong bảng hạng đi sau."""
+    outbox = PgOutbox(pilot_db.url, batch=5)
+    for item in _rows(6):
+        assert outbox.add(item)
+    ranks = {"inc-4": 0, "inc-1": 2, "inc-5": 0}
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO], ranks=ranks, limit=1)] == ["out-4"]
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO], ranks=ranks)] == [
+        "out-5",
+        "out-1",
+        "out-0",
+        "out-2",
+        "out-3",
+    ]
+    outbox.close()
+
+
+def test_rows_are_not_stuck_when_the_clock_steps_back_pg(pilot_db):
+    """Đồng hồ lùi 3 giờ: dòng hẹn thử lại, dòng bị kênh bảo chờ và dòng đang giữ dở đều được lấy lại; hẹn còn đúng hạn
+    thì vẫn chờ."""
+    outbox = PgOutbox(pilot_db.url)
+    retry, refused, held, waiting = _rows(4)
+    for item in (retry, refused, held, waiting):
+        assert outbox.add(item)
+    now = T0 + timedelta(hours=3)
+    assert len(outbox.due(now, [Channel.ZALO])) == 4
+    outbox.save(retry.model_copy(update={"attempts": 1, "next_attempt_at": now + BACKOFF[0]}))
+    outbox.save(refused.model_copy(update={"refused": 4, "next_attempt_at": now + timedelta(seconds=65)}))
+    outbox.save(waiting.model_copy(update={"attempts": 4, "next_attempt_at": T0 + BACKOFF[3]}))
+    assert [i.item_id for i in outbox.due(now + timedelta(seconds=1), [Channel.ZALO])] == ["out-3"]
+    outbox.save(waiting.model_copy(update={"attempts": 4, "next_attempt_at": T0 + BACKOFF[3]}))
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["out-0", "out-1", "out-2"]
+    outbox.close()
+
+
+def test_newer_status_follows_the_same_rule_pg(pilot_db):
+    """F30 T063: cùng luật thay tin với bản bộ nhớ, và trạng thái "đã thay" ghi được vào bảng."""
+    outbox = PgOutbox(pilot_db.url)
+    base = _rows(1)[0]
+
+    def item(key: str, template: str, **update: object) -> OutboundItem:
+        message = base.message.model_copy(update={"template_id": template})
+        return base.model_copy(
+            update={
+                "item_id": key,
+                "idempotency_key": key,
+                "message": message,
+                "incident_id": "inc-9",
+                **update,
+            }
+        )
+
+    old, ticket = item("den", "DOI_DANG_DEN"), item("phieu", "TIEP_NHAN")
+    other = item("khac", "XAC_NHAN_AN_TOAN", incident_id="inc-8")
+    safe = item("an-toan", "XAC_NHAN_AN_TOAN")
+    for row in (old, ticket, other, safe):
+        assert outbox.add(row)
+    newer = outbox.newer_status(old, [Channel.ZALO])
+    assert newer is not None
+    assert newer.item_id == "an-toan"
+    assert outbox.newer_status(ticket, [Channel.ZALO]) is None
+    assert outbox.newer_status(other, [Channel.ZALO]) is None
+    assert outbox.newer_status(old, [Channel.SMS]) is None  # tin mới nằm ở kênh không có bộ nối
+    outbox.save(old.model_copy(update={"status": "da_thay", "superseded_by": "an-toan"}))
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["phieu", "khac", "an-toan"]
+    outbox.close()
+
+
+def test_overdue_rows_are_marked_once_and_still_claimed_pg(pilot_db):
+    """Tin của sự vụ P1 chờ quá lâu: đổi trạng thái đúng một lần, vẫn được lấy để gửi tiếp."""
+    outbox = PgOutbox(pilot_db.url)
+    for item in _rows(3):
+        assert outbox.add(item)
+    late = outbox.mark_overdue(T0, ["inc-1"], [Channel.ZALO])
+    assert [(i.item_id, i.status, i.overdue) for i in late] == [("out-1", "chua_gui_duoc", True)]
+    assert outbox.mark_overdue(T0, ["inc-1"], [Channel.ZALO]) == []
+    assert outbox.mark_overdue(T0 - timedelta(minutes=1), ["inc-0"], [Channel.ZALO]) == []
+    assert outbox.mark_overdue(T0, ["inc-0"], [Channel.SMS]) == []
+    assert [i.item_id for i in outbox.due(T0, [Channel.ZALO])] == ["out-0", "out-1", "out-2"]
+    outbox.close()

@@ -182,7 +182,7 @@ def test_queued_export_signs_a_report(center, operator, commander):
     assert report.status == "da_duyet"
     assert report.approval is not None
     assert report.approval.approver_id == commander.actor_id
-    _media, body = center.pending_result(action_id)
+    _media, body = center.pending_result(action_id, operator)
     assert body == report.cap.xml
 
 

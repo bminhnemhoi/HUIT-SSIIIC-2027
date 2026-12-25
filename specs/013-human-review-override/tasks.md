@@ -19,9 +19,7 @@ Việc đã có trong mã ở commit f79e2cc nằm ở Phase 2.
 
 ## Định dạng dòng việc
 
-```text
-- [x] T001 [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong).
 - Vai theo báo cáo mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -94,7 +92,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 ### Cài đặt
 
 - [x] T018 [US2] [GĐ0] [Vai B] [~0.5h] Kiểm lý do không rỗng sau khi cắt khoảng trắng trong review và set_priority, đặt sau lời gọi cổng để lý do hạ P1 vẫn trả 403 có mã POL-001; set_priority sang đúng mức hiện tại trả 409 — backend/src/cuunan/service/center.py — DoD: T015 xanh; T007 và test_center_flow.py vẫn xanh; không đổi lược đồ API — bằng chứng: backend/tests/test_human_review.py::test_review_blank_reason_refused, backend/tests/test_human_review.py::test_set_same_priority_refused, backend/tests/test_human_review.py::test_downgrade_p1_without_reason_is_refused; commit 5ec3a2f, PR #109, chưa gộp
-- [ ] T019 [US2] [GĐ1] [Vai D] [~0.5h] Ghi chú cạnh lựa chọn "Sai thông tin" ở thẻ Gọi lại: "sự vụ sẽ vào hàng chờ duyệt để bác bỏ" — web/src/components/console/incident-actions.tsx — DoD: web/e2e/human-review.spec.ts có ca kiểm ghi chú; lint, typecheck sạch
+- [x] T019 [US2] [GĐ1] [Vai D] [~0.5h] Ghi chú cạnh lựa chọn "Sai thông tin" ở thẻ Gọi lại: "sự vụ sẽ vào hàng chờ duyệt để bác bỏ" — web/src/components/console/incident-actions.tsx — DoD: web/e2e/human-review.spec.ts có ca kiểm ghi chú; lint, typecheck sạch — Cập nhật 25/12 (Claude, Minh chưa rà) — bằng chứng: `web/e2e/human-review.spec.ts`, ca "tin sai, sua thong tin, tra ve hang cho xa"; hiện ghi chú ở lựa chọn khác thì ca đỏ (lượt chèn lỗi cố ý ngày 25/12, không commit)
 
 **Điểm dừng**: User Story 2 chạy được và kiểm được độc lập.
 
@@ -149,9 +147,9 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 - [x] T027 [US5] [GĐ1] [Vai B] [~3h] Hàm chọn ca có thể là P1 và che đề xuất ở incident_view, nhật ký chi tiết, SSE và payload interrupt() khi bật chế độ — backend/src/cuunan/service/blind.py (mới), backend/src/cuunan/service/views.py, backend/src/cuunan/graph/pipelines.py — DoD: T024 xanh; tắt chế độ thì đầu ra giống hệt hiện tại — bằng chứng: backend/tests/test_human_review.py::test_blind_view_hides_system_proposal, backend/tests/test_human_review.py::test_blind_stream_hides_system_proposal, backend/tests/test_human_review.py::test_blind_mode_off_output_unchanged; commit 91fa6b8, PR #109, chưa gộp
 - [x] T028 [US5] [GĐ1] [Vai B] [~2h] Lệnh ghi mức độc lập và bản ghi BLIND_ASSESSMENT; điểm cuối thống kê bất đồng tổng hợp — backend/src/cuunan/api/main.py, backend/src/cuunan/service/blind.py — DoD: test_blind_assessment_logged_and_disagreement_counted xanh; pnpm gen:api sinh lại kiểu — bằng chứng: backend/tests/test_human_review.py::test_blind_assessment_logged_and_disagreement_counted; commit 91fa6b8, PR #109, chưa gộp
-- [ ] T029 [US5] [GĐ1] [Vai C] [~2h] Xuất độ chính xác nền từ bộ đánh giá trên tập giữ riêng của F24 thành tệp có ngày đo và cỡ mẫu; máy chủ đọc tệp này — eval/results/base_accuracy.json (mới), backend/src/cuunan/service/blind.py — DoD: test_base_accuracy_absent_reports_unmeasured xanh; không dùng số đo trên S1
+- [ ] T029 [US5] [GĐ1] [Vai C] [~2h] Xuất độ chính xác nền từ bộ đánh giá trên tập giữ riêng của F24 thành tệp có ngày đo và cỡ mẫu; máy chủ đọc tệp này — eval/results/base_accuracy.json (mới), backend/src/cuunan/service/blind.py — DoD: test_base_accuracy_absent_reports_unmeasured xanh; không dùng số đo trên S1 — Cập nhật 24/12 (Claude, Minh chưa rà): đã có lệnh xuất (eval/base_accuracy.py) và máy chủ chỉ nhận số của tập giữ riêng, đúng bộ luật và mô hình đang chạy; còn mở vì tệp số chỉ có sau lần đo một lần trên tập giữ riêng (eval/PROTOCOL.md mục 2.1), lần đó chưa chạy nên bàn trực đang ghi "chưa đo" — bằng chứng: backend/tests/test_base_accuracy.py
 - [x] T030 [US5] [GĐ1] [Vai D] [~4h] Giao diện đánh giá độc lập: nhóm đầu hàng đợi, chọn mức trước, hiện đề xuất sau, tô nổi bất đồng, bắt lý do khi giữ mức thấp hơn P1 của máy — web/src/components/console/blind-assessment.tsx (mới), web/src/components/console/queue.tsx — DoD: phần giao diện của T026 xanh; lint, typecheck sạch — bằng chứng: 19/12/2026, T026 xanh, lint 0 lỗi, typecheck sạch; commit ce60dac, nhánh feat/giao-dien-chung-ket, chưa gộp
-- [ ] T031 [US5] [GĐ1] [Vai D] [~1.5h] Màu độ tin cậy ba bậc và dòng "Độ chính xác nền trên tập đánh giá" hoặc "chưa đo" — web/src/components/console/incident-detail.tsx — DoD: phần độ chính xác nền của T026 xanh
+- [x] T031 [US5] [GĐ1] [Vai D] [~1.5h] Màu độ tin cậy ba bậc và dòng "Độ chính xác nền trên tập đánh giá" hoặc "chưa đo" — web/src/components/console/incident-detail.tsx — DoD: phần độ chính xác nền của T026 xanh — Cập nhật 24/12 (Claude, Minh chưa rà): máy chủ gửi thêm `base_accuracy.notice_vi`; màn hình phải hiện câu này cạnh con số (eval/PROTOCOL.md mục 2.1 điều 3) — Cập nhật 24/12 (Claude, Minh chưa rà): ba bậc luôn kèm chữ, dòng "chưa đo" hiện khi chưa có số; câu `notice_vi` cạnh con số chưa hiện, để cùng lúc đưa kết quả tập giữ riêng vào (Vai D) — bằng chứng: web/src/components/console/incident-detail.tsx, web/test/credibility.test.mjs, web/e2e/blind-first.spec.ts
 - [x] T056 [US5] [GĐ1] [Vai B] [~2h] Bật, tắt đánh giá độc lập lúc đang chạy, chỉ áp cho sự vụ tạo sau khi bật — backend/src/cuunan/service/blind.py, backend/src/cuunan/api/routes_blind.py, backend/src/cuunan/auth/permissions.py — DoD: tests/test_blind_switch.py xanh; đầu ra khi chưa từng bật giống hệt trước — bằng chứng: backend/tests/test_blind_switch.py::test_incident_created_before_switch_stays_visible, backend/tests/test_blind_switch.py::test_mode_change_refused_for_other_roles, backend/tests/test_blind_switch.py::test_mode_never_on_output_unchanged (18 ca xanh, uv run pytest -q tests/test_blind_switch.py thoát 0); commit f730713, PR #109, chưa gộp; đỏ ở af4888f
 
 **Điểm dừng**: User Story 5 chạy được và kiểm được độc lập.
@@ -195,7 +193,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 ### Cài đặt
 
 - [x] T041 [US7] [GĐ1] [Vai B] [~0.5h] Dùng thao tác trả về hàng chờ và đóng ESCALATED của F01 (T037, T038) cho AC-F13-24; chỉ bổ sung lý do bắt buộc nếu F01 chưa có, không viết lệnh thứ hai — backend/src/cuunan/service/center.py — DoD: T040 xanh trên mã của F01; center.py không có hàm trả về hàng chờ thứ hai — bằng chứng: backend/tests/test_human_review.py::test_commander_returns_escalated_to_commune_queue, backend/tests/test_human_review.py::test_operator_cannot_return_escalated; commit 11bc860, PR #109, chưa gộp
-- [ ] T042 [US7] [GĐ1] [Vai D] [~1h] Nút "Trả về hàng chờ xã" có ô lý do trên sự vụ ESCALATED, chỉ hiện với chi_huy — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5
+- [x] T042 [US7] [GĐ1] [Vai D] [~1h] Nút "Trả về hàng chờ xã" có ô lý do trên sự vụ ESCALATED, chỉ hiện với chi_huy — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5 — Cập nhật 25/12 (Claude, Minh chưa rà) — bằng chứng: `web/e2e/human-review.spec.ts`, ca "tin sai, sua thong tin, tra ve hang cho xa": người chỉ huy trả về kèm lý do, cán bộ trực không thấy nút; mở nút cho cán bộ trực thì ca đỏ (lượt chèn lỗi cố ý ngày 25/12, không commit)
 
 **Điểm dừng**: User Story 7 chạy được và kiểm được độc lập.
 
@@ -217,7 +215,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 - [x] T045 [US8] [GĐ1] [Vai B] [~3h] Lệnh sửa trường số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ (không sửa tin gốc), bản ghi EDIT_FIELDS, xếp lại có giữ sàn P1 — backend/src/cuunan/service/center.py, backend/src/cuunan/api/main.py — DoD: T043 xanh — bằng chứng: backend/tests/test_human_review.py::test_edit_fields_logged_and_p1_kept; commit cdbea87, PR #109, chưa gộp
 - [x] T046 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-26 vào lệnh tách của F09 (T023, T024); chỉ bổ sung phần F13 còn thiếu, không viết lệnh tách thứ hai — backend/src/cuunan/service/center.py — DoD: test_split_creates_new_ticket_and_blocks_auto_remerge xanh; test_dedup.py vẫn xanh — bằng chứng: PR #125; lệnh tách của F09 đã đủ AC-F13-26, không thêm lệnh. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T047 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-27 vào lệnh gộp tay của F09 (T029, T030) theo cách đóng sự vụ bị gộp mà F09 T028 chốt; không viết lệnh gộp thứ hai — backend/src/cuunan/service/center.py — DoD: test_merge_keeps_higher_priority_and_old_ticket xanh Cập nhật 16/12 (Minh): PR #125 thêm Incident.merged_into theo data-model F13; đường đóng theo R6, chờ F09 T028. — Cập nhật 19/12 (Minh duyệt; Claude ghi) — bằng chứng: `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket`; đường đóng theo F09 R6 đã xác nhận 19/12/2026
-- [ ] T048 [US8] [GĐ1] [Vai D] [~1.5h] Giao diện sửa trường có ô lý do và lời nhắc dữ liệu cá nhân; nút tách và nút gộp dùng của F09 (T025, T031), không làm nút thứ hai — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5
+- [x] T048 [US8] [GĐ1] [Vai D] [~1.5h] Giao diện sửa trường có ô lý do và lời nhắc dữ liệu cá nhân; nút tách và nút gộp dùng của F09 (T025, T031), không làm nút thứ hai — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5 — Cập nhật 25/12 (Claude, Minh chưa rà) — bằng chứng: `web/e2e/human-review.spec.ts`, ca "tin sai, sua thong tin, tra ve hang cho xa": sửa số người và nhóm dễ tổn thương, nhật ký đủ giá trị cũ, mới, lý do; bỏ một trường khỏi lời gọi thì ca đỏ. Tách và gộp: `web/e2e/final-rehearsal.spec.ts`, làm hỏng nút xác nhận của từng biểu mẫu thì ca đỏ (lượt chèn lỗi cố ý ngày 25/12, không commit)
 
 **Điểm dừng**: User Story 8 chạy được và kiểm được độc lập.
 
@@ -245,7 +243,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 
 - [x] T051 [GĐ0] [Vai A] [~0.5h] Khai báo AI cho F13 GĐ0: bản nháp spec, plan, tasks và kiểm thử có AI hỗ trợ — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F13 ghi công cụ, phần việc, người rà — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md:30; commit trong PR #113, chưa gộp
 - [x] T052 [GĐ0] [Vai D] [~0.5h] Chạy quickstart.md bước 1–4 trên máy đủ bộ nhớ, sửa cột Hiện trạng của spec theo kết quả thật — specs/013-human-review-override/quickstart.md — DoD: Hiện trạng ghi commit mới; python tools/check_specs.py --strict specs/013-human-review-override báo 0 lỗi — bằng chứng: specs/013-human-review-override/spec.md mục Hiện trạng (15/12/2026, backend f730713, web 959ccdb), python tools/check_specs.py --strict specs/013-human-review-override 0 lỗi, quickstart bước 1–4 đạt (1829 passed, 20 skipped, 8 xfailed; replay JSON ledger_valid true, ledger_violations 0; ba curl trả 403/200/403; e2e human-review 4 passed); commit trong PR #113, chưa gộp
-- [ ] T053 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho phần GĐ1 của F13 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho đánh giá độc lập, nút dừng, tách, gộp
+- [x] T053 [GĐ1] [Vai A] [~0.5h] Khai báo AI cho phần GĐ1 của F13 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho đánh giá độc lập, nút dừng, tách, gộp — Cập nhật 24/12 (Claude, Minh chưa rà): có dòng cho đánh giá độc lập, nút dừng, tách và gộp — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md mục 2
 - [ ] T054 [GĐ1] [Vai C] [~1.5h] Buổi diễn tập đo SC-004…SC-007 với gợi ý sai cài sẵn; ghi số đo kèm cỡ mẫu, đổi [Mục tiêu] thành [Đã đo: …] khi có — specs/013-human-review-override/quickstart.md — DoD: bảng số đo có ngày, cỡ mẫu, người đo; không công bố số chưa đo
 - [ ] T055 [GĐ1] [Vai D] [~0.5h] Chạy lại quickstart.md đầy đủ trước đóng băng Chung kết và cập nhật Hiện trạng — specs/013-human-review-override/quickstart.md — DoD: mọi AC của GĐ1 có trạng thái kèm bằng chứng; linter 0 lỗi
 
@@ -347,7 +345,7 @@ T021 và T022 là phần hiển thị, vì thông báo 409 của máy chủ (F01
 | AC-F13-17 | `backend/tests/test_human_review.py::test_p1_without_team_stays_actionable_by_human` (sẽ viết, chờ F01) | T023 |
 | AC-F13-18 | `backend/tests/test_human_review.py::test_blind_view_hides_system_proposal`, `backend/tests/test_human_review.py::test_blind_stream_hides_system_proposal` (sẽ viết); `web/e2e/blind-first.spec.ts` | T024, T026, T027, T030 |
 | AC-F13-19 | `backend/tests/test_human_review.py::test_blind_assessment_logged_and_disagreement_counted` (sẽ viết); `web/e2e/blind-first.spec.ts` | T025, T026, T028, T030 |
-| AC-F13-20 | `backend/tests/test_human_review.py::test_base_accuracy_absent_reports_unmeasured` (sẽ viết); `web/e2e/blind-first.spec.ts` | T025, T026, T029, T031 |
+| AC-F13-20 | `backend/tests/test_human_review.py::test_base_accuracy_absent_reports_unmeasured`, `backend/tests/test_base_accuracy.py`; `web/e2e/blind-first.spec.ts` | T025, T026, T029, T031 |
 | AC-F13-21 | `backend/tests/test_human_review.py::test_kill_switch_stops_llm_and_proposals` (sẽ viết); `web/e2e/kill-switch.spec.ts` | T032, T034, T036, T037, T039 |
 | AC-F13-22 | `backend/tests/test_human_review.py::test_kill_switch_keeps_intake` (sẽ viết) | T032, T036, T039 |
 | AC-F13-23 | `backend/tests/test_human_review.py::test_only_commander_resumes_automation` (sẽ viết) | T033, T035, T037, T038 |
@@ -355,7 +353,7 @@ T021 và T022 là phần hiển thị, vì thông báo 409 của máy chủ (F01
 | AC-F13-25 | `backend/tests/test_human_review.py::test_edit_fields_logged_and_p1_kept` (sẽ viết) | T043, T045, T048 |
 | AC-F13-26 | `backend/tests/test_human_review.py::test_split_creates_new_ticket_and_blocks_auto_remerge` (sẽ viết) | T044, T046, T048 |
 | AC-F13-27 | `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket` (sẽ viết) | T044, T047, T048 |
-| AC-F13-28 | `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen` (sẽ viết) | T049, T050 |
+| AC-F13-28 | `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen`; `backend/tests/test_label_export.py::test_export_writes_one_record_and_changes_nothing_else` | T049, T050 |
 | AC-F13-29 | `backend/tests/test_blind_switch.py::test_incident_created_before_switch_stays_visible`, `backend/tests/test_blind_switch.py::test_incident_created_after_switch_is_masked_everywhere`, `backend/tests/test_blind_switch.py::test_mode_change_refused_for_other_roles`, `backend/tests/test_blind_switch.py::test_blank_or_invisible_reason_is_refused`, `backend/tests/test_blind_switch.py::test_commander_turns_mode_on_and_it_is_logged_and_announced`, `backend/tests/test_blind_switch.py::test_off_reveals_everything_and_keeps_records_and_stats` | T056 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)

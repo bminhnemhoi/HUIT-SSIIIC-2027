@@ -10,8 +10,9 @@ báo ``stopping`` (màn Diễn tập hiện "chưa dừng xong").
 
 Phát lại bị từ chối trước khi đụng vào bất cứ gì khi bàn trực đã có tin, hoặc khi nhật ký hiện tại đã có bản ghi muộn
 hơn giờ gốc của kịch bản (F04 AC-F04-11): đồng hồ hệ thống lùi về giờ kịch bản thì thời điểm trong nhật ký sẽ lùi. Dòng
-sổ sách của chuỗi và của trình phát (``LEDGER:*``, ``DEMO_RESET*``, ``REPLAY:*``) không tính: chuỗi mới sau khi làm mới
-dữ liệu demo mở bằng ``LEDGER:CHUOI_MOI`` mang giờ máy.
+sổ sách của chuỗi, của trình phát, của lúc khởi động và của đăng nhập (``_BOOKKEEPING_PREFIXES``) không tính: chúng mang
+giờ máy, ví dụ ``LEDGER:CHUOI_MOI`` mở chuỗi mới sau khi làm mới dữ liệu demo, ``RISK_SNAPSHOT_LOADED`` khi nạp lớp nguy
+cơ (F22), hay ``AUTH:DANG_NHAP_SAI`` khi ai đó gõ sai mật khẩu trước buổi diễn.
 
 GĐ1 (F04 US6): tạm dừng và chạy tiếp (AC-F04-20), tua tới một mốc giờ kịch bản (AC-F04-21), đồng hồ chạy tiếp 1x sau
 tin cuối (AC-F04-22), độ trễ so với lịch (AC-F04-25). Lịch tính theo "giờ kịch bản đã phát": một mốc (giờ kịch bản,
@@ -19,6 +20,11 @@ thời điểm thực) đặt lại mỗi lần bắt đầu, chạy tiếp hay 
 (``monotonic``) và hàm chờ (``wait(cờ dừng, giây) -> đã dừng``) truyền vào được để kiểm thử không phải ngủ theo nhịp
 kịch bản (F04 T011): hàm chờ giả tiến đồng hồ ảo thay vì ngủ. Mặc định chờ trên sự kiện đánh thức của trình phát, nên
 lệnh dừng, tạm dừng và tua cắt ngang được lúc chờ.
+
+Giữa hai tin, đồng hồ hệ thống cũng chạy theo lịch (24/12/2026): thao tác của người giữa hai tin mang giờ kịch bản ở
+giữa hai tin đó, không phải giờ của tin vừa tiêm. Đồng hồ không bao giờ vượt giờ của tin chưa tiêm và không bao giờ
+lùi; trong lúc một tin đang được xử lý thì đứng ở giờ của tin đó, nên kết quả xử lý tin không phụ thuộc máy nhanh hay
+chậm. Dừng sớm cũng như phát hết: đồng hồ chạy tiếp 1x. ``run_sync`` không có lịch, đồng hồ chỉ nhảy theo tin như cũ.
 """
 
 from __future__ import annotations
@@ -58,7 +64,7 @@ POLL_S = 0.05
 
 
 # Dòng sổ sách không mang giờ của dữ liệu: không tính khi xét đồng hồ lùi (xem docstring của mô-đun).
-_BOOKKEEPING_PREFIXES = ("LEDGER:", "DEMO_RESET", "REPLAY:", "STORE:", "MODE:")
+_BOOKKEEPING_PREFIXES = ("LEDGER:", "DEMO_RESET", "REPLAY:", "STORE:", "MODE:", "RISK_SNAPSHOT_", "AUTH:")
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,8 +104,11 @@ class ReplayRunner:
         self._anchor_t = 0.0  # thời điểm thực của mốc
         self._paused = False
         self._seek_offset: float | None = None  # tua: tiêm ngay mọi tin tới mốc này
-        # (giờ kịch bản cuối, thời điểm thực) sau khi phát xong
+        # (giờ kịch bản cuối, thời điểm thực) sau khi phát xong hay dừng sớm
         self._ended_at: tuple[datetime, float] | None = None
+        # Giờ của tin đang xử lý hoặc tin kế tiếp chưa tiêm: đồng hồ không được vượt
+        self._next_at: datetime | None = None
+        self._shown: datetime | None = None  # giờ muộn nhất đã trả ra: đồng hồ không lùi
         self._base_time = datetime.now(UTC)  # giờ gốc của kịch bản đang phát; đặt lại ở mỗi lượt
         self._seek_target = self._base_time
         self._seek_from = 0
@@ -112,18 +121,35 @@ class ReplayRunner:
         return self.status.running or (self._thread is not None and self._thread.is_alive())
 
     def _clock(self) -> datetime:
+        with self._sched:
+            now = self._clock_locked()
+            if self.status.speed > 0:
+                self._shown = now
+            return now
+
+    def _clock_locked(self) -> datetime:
         assert self._sim_now is not None
         if self._ended_at is not None:  # AC-F04-22: sau tin cuối, chạy tiếp 1x từ giờ kịch bản cuối
             last, t_end = self._ended_at
             return last + timedelta(seconds=max(self._mono() - t_end, 0.0))
-        return self._sim_now
+        if self.status.speed <= 0:  # ``run_sync``: không có lịch
+            return self._sim_now
+        now = max(self._sim_now, self._shown or self._sim_now)
+        # Đang tiêm bù khi tua thì chưa nhảy tới mốc: tin trước mốc còn phải vào theo đúng giờ của nó
+        if self._seek_offset is not None or self._next_at is None:
+            return now
+        planned = self._base_time + timedelta(seconds=self._offset_locked())
+        return max(now, min(planned, self._next_at))
 
     def _offset_now(self) -> float:
         """Giờ kịch bản theo lịch (giây từ giờ gốc). Đứng yên khi tạm dừng."""
         with self._sched:
-            if self._paused or self.status.speed <= 0:
-                return self._anchor_offset
-            return self._anchor_offset + (self._mono() - self._anchor_t) * self.status.speed
+            return self._offset_locked()
+
+    def _offset_locked(self) -> float:
+        if self._paused or self.status.speed <= 0:
+            return self._anchor_offset
+        return self._anchor_offset + (self._mono() - self._anchor_t) * self.status.speed
 
     def _set_anchor(self, offset: float) -> None:
         with self._sched:
@@ -257,8 +283,9 @@ class ReplayRunner:
                 )
             boot_id = self.center.reset_demo(requested_by)
             self.status = ReplayStatus()
-            self._sim_now = None
-            self._ended_at = None
+            with self._sched:
+                self._sim_now = self._shown = self._next_at = None
+                self._ended_at = None
             return boot_id
 
     def _record(self, action: str, actor: Actor | None) -> None:
@@ -287,10 +314,9 @@ class ReplayRunner:
                 "Bấm “Làm mới dữ liệu demo” rồi phát lại, để tin của kịch bản không bị gộp vào sự vụ cũ."
             )
         self._refuse_backward_clock(scenario)
-        self._sim_now = scenario.base_time
-        self._base_time = scenario.base_time
-        self._ended_at = None
         with self._sched:
+            self._sim_now = self._base_time = scenario.base_time
+            self._shown = self._next_at = self._ended_at = None
             self._paused, self._seek_offset = False, None
             self._anchor_offset, self._anchor_t = 0.0, self._mono()
         self.arrivals = {}
@@ -328,6 +354,7 @@ class ReplayRunner:
         while i < len(msgs) and not stop.is_set():  # kiểm cờ dừng trước mỗi tin, kể cả khi không phải chờ
             m = msgs[i]
             with self._sched:
+                self._next_at = scenario.at(m)
                 seek = self._seek_offset
             if seek is not None and m.t_offset_s <= seek:
                 self._send(scenario, m)  # tua: tiêm ngay, theo thứ tự; không tính vào độ trễ
@@ -350,8 +377,8 @@ class ReplayRunner:
             pending_seek = self._seek_offset is not None
         if pending_seek and not stop.is_set():
             self._finish_seek(scenario)  # tua quá tin cuối
-        if not stop.is_set() and i >= len(msgs):
-            self._ended_at = (self._sim_now or scenario.base_time, self._mono())
+        with self._sched:  # phát hết hay dừng sớm: đồng hồ chạy tiếp 1x từ giờ đang chỉ
+            self._ended_at = (self._clock_locked(), self._mono())
         self.status.running = False
         self.status.stopping = False
         self.status.paused = False
@@ -363,8 +390,8 @@ class ReplayRunner:
         with self._sched:
             target, by, start = self._seek_target, self._seek_by, self._seek_from
             self._seek_offset = None
-        if self._sim_now is None or target > self._sim_now:
-            self._sim_now = target
+            if self._sim_now is None or target > self._sim_now:
+                self._sim_now = target
         self.status.scenario_time = self._sim_now.isoformat() if self._sim_now else None
         who = by or SYSTEM
         self.center.ledger.append(
@@ -408,11 +435,14 @@ class ReplayRunner:
             )
 
     def _send(self, scenario: Scenario, m) -> None:  # type: ignore[no-untyped-def]
-        self._sim_now = scenario.at(m)
-        self.status.scenario_time = self._sim_now.isoformat()
+        at = scenario.at(m)
+        with self._sched:
+            self._sim_now = at
+        self.status.scenario_time = at.isoformat()
+        extra = {"images": m.images} if m.images else {}  # F21 T040: tin không có tệp ảnh thì gọi y như trước
         try:
             res = self.center.ingest(
-                m.text, m.channel, self._sim_now, sender_kind=m.sender_kind, source_ref=m.msg_id
+                m.text, m.channel, at, sender_kind=m.sender_kind, source_ref=m.msg_id, **extra
             )
             self.center.tick()
         except Exception as exc:  # một tin lỗi không được làm dừng cả buổi diễn tập

@@ -113,6 +113,8 @@ class AdminMatch:
     score: float  # bằng chứng trong văn bản; < 2 nghĩa là chưa đủ tin
     # Xã cũ bị chia: (mã, tên) các xã mới KHÁC cũng nhận một phần của nó. ``ward`` khi đó chỉ là một khả năng.
     also: tuple[tuple[str, str], ...] = ()
+    hinted: bool = False  # được cộng điểm vì thuộc địa bàn ưu tiên (``area_hint``)
+    twin: AdminMatch | None = None  # xã trùng tên ở nơi khác, thua chỉ vì không thuộc địa bàn ưu tiên
 
 
 # Tên xã trùng từ thông dụng: chỉ nhận khi có tiền tố loại đơn vị ("xã Hòa Bình"), không nhận tên trơn.
@@ -128,6 +130,7 @@ OTHER_DISTRICT_PENALTY = 1.0  # câu nêu một huyện khác: người dân hay
 OTHER_DISTRICT_TYPED_PENALTY = 1.5  # "Thành phố Nha Trang" viết đủ chữ chỉ cấp huyện
 OTHER_TYPE_PENALTY = 1.0  # "phường Phước Tân" mà trong danh bạ chỉ có "xã Phước Tân"
 DOUBT_PENALTY = 1.0  # tên nằm trong tên đường, hoặc lệch dấu người gửi gõ, mà không có tên nào khác khớp hơn
+HINT_BONUS = 0.5  # xã thuộc địa bàn ưu tiên (``area_hint``): chỉ đủ phá hòa giữa hai xã trùng tên
 
 
 @dataclass(frozen=True, slots=True)
@@ -401,12 +404,9 @@ class AdminResolver:
             or reading.after_a_place(base)
         )
 
-    def _gazetteer_match(self, reading: Reading) -> tuple[AdminMatch | None, float]:
-        """Xã khớp nhất trong danh bạ và mức điểm mà ứng viên của thư viện phải vượt.
-
-        Hòa điểm giữa hai xã ("Tân Thành, Lâm Đồng": tên xã mới, cũng là tên một xã cũ cách đó 114 km) thì trả ``None``
-        kèm mức điểm của trận hòa: thư viện chọn một trong hai mà không có thêm bằng chứng, nên không được quyền phá hòa.
-        """
+    def _named(self, reading: Reading) -> list[tuple[str, AdminMatch]]:
+        """Mọi mục danh bạ có tên trong câu, kèm tên trơn đã khớp, khớp nhất đứng trước. Một xã mới có thể có hai mục (tên
+        cũ và tên mới), một tên có thể thuộc hai xã."""
         hits: list[_Hit] = []
         for pl in self._places:
             needle = next((n for n in pl.needles if pl.accepts(n, reading)), None)
@@ -419,7 +419,7 @@ class AdminResolver:
         ]
         named = [h.place for h in hits]
         hits = [h for h in hits if h.typed or not self._means_district(h.place.base, reading, named)]
-        best: dict[str, AdminMatch] = {}
+        out: list[tuple[str, AdminMatch]] = []
         for h in _drop_nested(hits, reading):
             pl = h.place
             score = (
@@ -427,19 +427,47 @@ class AdminResolver:
                 + 0.5 * h.typed
                 + 1.0 * (pl.old_district is not None and bool(pl.districts & reading.districts.keys()))
                 + 1.0 * any(f" {p} " in reading.padded for p in pl.provinces)
-                + 0.5 * bool(pl.area & self._hint)
+                + HINT_BONUS * (hinted := bool(pl.area & self._hint))
                 - h.contradicted(reading)
                 - DOUBT_PENALTY * h.doubtful(reading)
             )
-            code = pl.match.ward_code
-            if code not in best or score > best[code].score:
-                best[code] = replace(pl.match, score=score)
-        ranked = sorted(best.values(), key=lambda m: m.score, reverse=True)
+            out.append((pl.base, replace(pl.match, score=score, hinted=hinted)))
+        return sorted(out, key=lambda named: named[1].score, reverse=True)
+
+    def communes_named(self, text: str) -> list[tuple[str, AdminMatch]]:
+        """(tên trơn đã gấp, xã) của mọi xã mà tin nêu tên, khớp nhất đứng trước."""
+        reading = read(
+            self._respell(text),
+            districts=self._districts,
+            provinces=self._province_names,
+            gone=self._gone_provinces,
+        )
+        return [(base, m) for base, m in self._named(reading) if m.score >= 2]
+
+    def _gazetteer_match(self, reading: Reading) -> tuple[AdminMatch | None, float]:
+        """Xã khớp nhất trong danh bạ và mức điểm mà ứng viên của thư viện phải vượt.
+
+        Hòa điểm giữa hai xã ("Tân Thành, Lâm Đồng": tên xã mới, cũng là tên một xã cũ cách đó 114 km) thì trả ``None``
+        kèm mức điểm của trận hòa: thư viện chọn một trong hai mà không có thêm bằng chứng, nên không được quyền phá hòa.
+        """
+        best: dict[str, tuple[str, AdminMatch]] = {}
+        for base, match in self._named(reading):
+            best.setdefault(match.ward_code, (base, match))
+        ranked = list(best.values())
         if not ranked:
             return None, 0.0
-        if len(ranked) > 1 and ranked[0].score == ranked[1].score:
-            return None, ranked[0].score  # trùng tên, không đủ bằng chứng phân xử → không đoán
-        return ranked[0], ranked[0].score
+        name, top = ranked[0]
+        if len(ranked) > 1 and top.score == ranked[1][1].score:
+            return None, top.score  # trùng tên, không đủ bằng chứng phân xử → không đoán
+        twin = next(
+            (
+                m
+                for base, m in ranked[1:]
+                if base == name and top.hinted and not m.hinted and m.score + HINT_BONUS >= top.score
+            ),
+            None,
+        )
+        return replace(top, twin=twin), top.score
 
     def _names_ward(self, base: str, ward_type: str | None, reading: Reading) -> bool:
         """Câu có nêu tên này như tên xã không: có chữ chỉ loại đơn vị, hoặc tên trơn không phải tên tỉnh, huyện."""
@@ -724,6 +752,18 @@ def _vau_rows(sql: str, params: tuple[str, ...] = ()) -> list[dict]:
     with sqlite3.connect(uri, uri=True) as conn:
         conn.row_factory = sqlite3.Row
         return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def communes_around(codes: Iterable[str]) -> list[tuple[str, str, str]]:
+    """Mọi xã, phường hiện hành của các tỉnh có chứa những mã này: ``(mã, tên, tỉnh)``, xếp theo tỉnh rồi tên."""
+    units = _vau_rows(
+        "SELECT wardCode, ward, province FROM admin_units WHERE wardCode IS NOT NULL ORDER BY province, ward"
+    )
+    wanted = {str(c) for c in codes}
+    provinces = {u["province"] for u in units if str(u["wardCode"]) in wanted}
+    return [
+        (str(u["wardCode"]), str(u["ward"]), str(u["province"])) for u in units if u["province"] in provinces
+    ]
 
 
 @lru_cache(maxsize=1)

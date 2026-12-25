@@ -24,9 +24,28 @@ Chép cả thư mục gói ra máy demo, bật Docker Desktop, rồi:
 bash infra/offline/start.sh            # chạy từ thư mục gói
 ```
 
-Lệnh kiểm gói, chỗ trống và cổng 8000, 3000, 11434; nạp ảnh còn thiếu; khởi động không dựng, không kéo ảnh; chờ
+Bản Chung kết chạy chỉ bộ quy tắc (Vai A chọn ngày 24/12/2026). Gói có kèm mô hình thì trình diễn mô hình riêng bằng:
+
+```bash
+CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh
+```
+
+Máy demo không cần Python: lệnh dùng `tools/check_offline_bundle.py` khi có Python từ 3.12 chạy được, nếu không thì dùng
+`sha256sum` có sẵn trong Git Bash. Lối tắt `python3` của Microsoft Store không được tính là Python.
+
+Lệnh kiểm gói, chỗ trống, cổng 8000 và 3000 (thêm 11434 khi bật mô hình); nạp ảnh còn thiếu hoặc khác bản trong gói; khởi động không dựng, không kéo ảnh; chờ
 `/health` (OFFLINE, sổ cái hợp lệ) và `/basemap-status` (nền và nhãn), rồi in "SẴN SÀNG sau mm:ss".
 Đặt lại phiên demo: `bash infra/offline/reset.sh`.
+
+## Lỗi mã ghim
+
+`start.sh` dừng với câu "Ảnh … không khớp bảng kê" khi mã ảnh sau khi nạp khác trường `pinned` trong `manifest.json`.
+Kiểm theo thứ tự:
+
+1. Gói bị sửa sau khi dựng, hoặc trộn tệp của hai lần dựng: chép lại nguyên gói từ USB.
+2. Docker của máy dựng gói và của máy demo dùng hai kiểu kho ảnh khác nhau (kho containerd và kho cũ tính mã ảnh theo hai
+   cách). Chạy `docker info -f '{{.DriverStatus}}'` trên cả hai máy; chỉ một máy có chữ `containerd` thì đổi cho giống nhau
+   trong Docker Desktop (Settings, General) rồi dựng lại gói. [Chưa thử: đội chưa gặp ca này]
 
 ## Số đo
 
@@ -38,4 +57,7 @@ Lệnh kiểm gói, chỗ trống và cổng 8000, 3000, 11434; nạp ảnh còn
 Lưu ý: trên máy dùng Docker trong VM qua SSH, cổng và thư mục gắn nằm trong VM, nên hãy chạy `start.sh` ngay trong VM.
 Bộ đệm và vùng lưu mô hình đi qua `docker cp`, nên `build-bundle.sh` chạy được cả khi Docker nằm ở máy khác.
 Ảnh ollama trong gói mang thẻ thường (`docker load` không giữ digest); `compose.offline.yml` dùng thẻ đó và `start.sh` đối chiếu ID ảnh với `manifest.json`.
+Các lượt đo 11/12 chạy trên Ubuntu. Trước ngày 24/12, `start.sh` trên Windows có Python luôn dừng ở bước đối chiếu mã ghim vì
+Python in thêm ký tự xuống dòng kiểu Windows. Đã sửa và kiểm bằng docker giả (`backend/tests/test_offline_start.py`); chưa chạy
+với Docker Desktop thật.
 Chưa đo: diễn tập T017 trên máy thứ hai thật có Docker Desktop, bấm giờ tới khi bàn trực có hàng đợi và phát S1.

@@ -280,6 +280,43 @@ def test_imported_packages_are_declared() -> None:
     assert undeclared_imports(_declaration(), SRC) == []
 
 
+# Nhập trực tiếp nhưng vào qua gói khác: gói cha nêu ở dòng "gián tiếp" của mục 4. Thêm gói ở đây phải có lý do.
+VIA_ANOTHER_PACKAGE = {
+    "geographiclib",
+    "langchain-core",
+    "langsmith",
+    "opentelemetry-api",
+    "opentelemetry-proto",
+    "requests",
+    "starlette",
+    "zstandard",
+}
+
+
+def test_direct_imports_are_listed_in_pyproject() -> None:
+    """Gói mã nhập trực tiếp phải nằm trong ``pyproject.toml``: gói cha bỏ nó đi thì mã không hỏng bất ngờ."""
+    listed = direct_dependencies(ROOT / "backend" / "pyproject.toml", ROOT / "web" / "package.json")
+    imported = {package_of(m) for m in _imports(SRC)}
+    assert imported - set(listed) == VIA_ANOTHER_PACKAGE
+
+
+def test_declared_license_matches_dependency_table() -> None:
+    """Giấy phép ghi ở mục 4 phải là giấy phép của bản trong tệp khóa (bảng ``phu-thuoc.json`` sinh tự động)."""
+    rows = json.loads((ROOT / "docs" / "minh-bach" / "phu-thuoc.json").read_text(encoding="utf-8"))["dong"]
+    spdx = {normalise(r["ten"]): r["spdx"] for r in rows if r["he_sinh_thai"] == "python"}
+    problems = []
+    checked = 0
+    for cells in dependency_rows(_declaration()):
+        for name in row_names([cells[0].split("(")[0], *cells[1:]]) & set(spdx):
+            if cells[2].startswith("Theo điều khoản"):  # dòng của dịch vụ, không phải của gói
+                continue
+            checked += 1
+            if spdx[name].split(" ")[0] not in cells[2]:
+                problems.append(f"{name}: khai {cells[2]!r}, bản trong tệp khóa là {spdx[name]}")
+    assert problems == []
+    assert checked >= 20
+
+
 def test_declared_usage_matches_imports() -> None:
     assert usage_mismatches(_declaration(), ROOT, _lock_names()) == []
 

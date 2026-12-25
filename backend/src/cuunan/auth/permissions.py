@@ -90,6 +90,8 @@ PERMISSIONS: dict[str, Permission] = {
         # F20: giọng nói nhận ra được người nói. Quản trị xóa theo hạn lưu nhưng không nghe (contracts/voice-intake-api.md).
         Permission("voice.listen", _DESK, "nghe âm thanh gốc", "F20", "xa_minh"),
         Permission("voice.purge", (Role.QUAN_TRI,), "xóa âm thanh gốc", "F20", "xa_minh"),
+        # F28: chạy thử và xóa dữ liệu quá hạn lưu trên toàn hệ thống (service/retention.py), cùng vai với xóa âm thanh.
+        Permission("retention.run", (Role.QUAN_TRI,), "xóa dữ liệu theo hạn lưu", "F28"),
         # F12 GĐ1: sổ hộ có dữ liệu nhạy cảm (người già, khuyết tật, sống một mình) nên đọc cũng cần vai; đề nghị cử
         # người chỉ là đề nghị chờ chi_huy (giao nhiệm vụ thật còn qua POL-004).
         Permission("household.view", _DESK, "xem hàng rà soát hộ", "F12"),
@@ -126,13 +128,19 @@ PERMISSIONS: dict[str, Permission] = {
         Permission("checkin.cancel", (Role.CHI_HUY,), "hủy đợt điểm danh", "F32"),
         Permission("checkin.close", (Role.CHI_HUY,), "đóng đợt điểm danh", "F32"),
         Permission("checkin.simulator", _DESK, "bật bộ giả lập trả lời", "F32"),
+        # F36: bàn trực xem trước và đề xuất gửi thẻ; duyệt là ``policy.decide`` (chỉ người chỉ huy), không có dòng riêng
+        Permission("interop.send.propose", _DESK, "đề xuất gửi thẻ tới bàn 113 mô phỏng", "F36"),
+        Permission("interop.simulator", _COMMANDER_ADMIN, "bật kiểu hỏng của bàn 113 mô phỏng", "F36"),
         # Xuất toàn bộ nhật ký quyết định (F02 T035, research.md D9). Bản ra ngoài còn cần chỉ huy ký qua POL-006.
         Permission("ledger.export", (Role.CHI_HUY, Role.QUAN_TRI), "xuất nhật ký quyết định", "F02"),
         # Leo thang và rút leo thang là quyết định của người chỉ huy (I4, bảng chuyển dòng 19 và 27); đóng sự vụ đã leo
         # thang khi người dân đã an toàn thì người nào của bàn trực, đội hay quản trị cũng làm được (dòng 26).
         Permission("incident.escalate", (Role.CHI_HUY,), "đề nghị cấp trên hỗ trợ", "F01", "xa_minh"),
         Permission("incident.return_to_queue", (Role.CHI_HUY,), "trả sự vụ về hàng chờ xã", "F01"),
-        Permission("incident.resolve", tuple(Role), "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
+        Permission("incident.recall", (Role.CHI_HUY,), "thu hồi lệnh giao đội", "F01", "xa_minh"),
+        # Bàn trực ghi kết quả gọi một đội im lặng (F29 AC-F29-15): gọi được thì đội lại được đề xuất
+        Permission("team.contact", _DESK, "ghi kết quả gọi đội", "F29"),
+        Permission("incident.resolve", _ALL, "đóng sự vụ đã đề nghị cấp trên hỗ trợ", "F01"),
         # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3): mọi vai xem, chỉ chỉ huy quyết.
         # Thẻ chuyển giao cho 115, 114, 113, UBND xã (F14 FR-018): bàn trực xem gợi ý và bấm "Đã chuyển".
         Permission("incident.handover", _DESK, "chuyển giao sự vụ cho nơi tiếp nhận", "F14"),

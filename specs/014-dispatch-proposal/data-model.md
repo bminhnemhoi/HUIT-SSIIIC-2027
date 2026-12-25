@@ -12,7 +12,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 |---|---|---|---|
 | `plan_id` | str | mặc định `plan-xxxxxxxxxx` | |
 | `solver` | `"vroom"` \| `"greedy"` | | `greedy` = phương án dự phòng, nhãn "phương án dự phòng" trên giao diện |
-| `solver_version` | str | | ví dụ `pyvroom-x.y.z` |
+| `solver_version` | str | | ví dụ `pyvroom-x.y.z+gio-toi-2`: phiên bản VROOM, rồi phiên bản bước sửa theo giờ tới nơi (research.md, quyết định 6) |
 | `objective` | Literal | | GĐ0 đổi ý nghĩa thành "ưu tiên theo bậc" (research.md, quyết định 1); giá trị chuỗi có thể giữ để không vỡ hợp đồng |
 | `closures_snapshot` | str | | GĐ0: mang ghi chú nguồn thời gian (`MATRIX_NOTE`); GĐ1: phiên bản lớp ngập (F23) |
 | `assignments` | list[`Assignment`] | | |
@@ -20,7 +20,7 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `unassigned` | list[str] | | mã sự vụ chưa có đội |
 | `unassigned_reasons` **(mới, GĐ0)** | dict[str, `UnassignedReason`] | khóa trùng đúng tập `unassigned` | lý do cho từng sự vụ |
 | `travel_time_source` **(mới, GĐ1)** | str | không rỗng | ví dụ `uoc-luong-duong-chim-bay-x1.4`, `bang-theo-duong:s1-2026.12` |
-| `explanation` **(mới, GĐ1)** | `PlanExplanation` \| None | | |
+| `explanation` **(mới, GĐ1, T032)** | `PlanExplanation` \| None | không tham gia băm đề xuất và duyệt, không vào nhật ký | có ngay khi phương án ra; `None` chỉ khi viết lời bị lỗi |
 | `status` | `DE_XUAT` \| `DA_DUYET` \| `TU_CHOI` | | |
 | `approver_id` | str \| None | bắt buộc khi khác `DE_XUAT` (đã có) | |
 | `created_at` | datetime | | |
@@ -64,14 +64,24 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `approve` | list[str] | mã sự vụ được duyệt; còn lại về `TRIAGED` |
 | `note` | str | ghi chú của người chỉ huy, vào nhật ký |
 | `swaps` **(mới, GĐ1)** | dict[str, str] | mã sự vụ → mã đội thay thế; đội phải có thật, `SAN_SANG`, không bị giữ ở phương án `DE_XUAT` khác |
+| `seen_version` **(mới, 24/12/2026)** | str \| None | giá trị `version` của phương án người chỉ huy đang xem (`service/plan_version.py`); khác bản đang có thì 409; trống thì không kiểm |
 
-## PlanExplanation (mới, GĐ1)
+## PlanExplanation (mới, GĐ1, T032: `models.py`, `dispatch/explain.py`)
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
-| `text_vi` | str | ≤ 800 ký tự, tiếng Việt có dấu |
+| `text_vi` | str | 1 đến 800 ký tự, tiếng Việt có dấu; câu theo mẫu không quá 600 |
 | `source` | `live` \| `cached` \| `rules` | hiển thị trên giao diện |
-| `cited_ids` | list[str] | mỗi mã phải có trong `assignments` hoặc `unassigned` của phương án; sai thì thay bằng mẫu |
+| `model_version` | str | `template` cho câu theo mẫu, tên mô hình cho lời do mô hình viết |
+| `cited_ids` | list[str] | mỗi mã phải có trong `assignments`, `support_assignments`, `unassigned` hoặc `held_for_review` (và đội đang giữ) của phương án; sai thì thay bằng mẫu |
+
+Mã được đối chiếu lúc sinh lời, không phải bằng validator của `DispatchPlan`: người chỉ huy đổi đội hoặc chỉ duyệt một phần
+thì lời của bản đề xuất được giữ, mở đầu bằng "Lời của bản máy đề xuất, trước khi người chỉ huy sửa:". Còn sự vụ P1, P2
+chưa có đội mà phương án không xét (chưa rõ vị trí, chờ xem lại, ở phương án khác) thì lời theo mẫu nói rõ là chưa kể. Khi đang đánh giá độc lập (F13), lời không nêu mức ưu tiên và không hỏi mô hình.
+
+Lời của mô hình chỉ được ghép từ mã, số, P1, P2, lý do có sẵn và các từ trong `ALLOWED_WORDS`; mỗi câu nói về một sự vụ, số
+phút và số người phải của chính sự vụ đó, số đếm phải đúng thứ được đếm. Phương án có cảnh báo (thiếu chỗ, vùng ngập, sự vụ
+chưa kể) thì không hỏi mô hình, vì lời của mô hình sẽ làm mất cảnh báo.
 
 ## HandoverCard (mới, GĐ1)
 
@@ -80,8 +90,9 @@ Trường đánh dấu **(mới)** là trường F14 thêm; giai đoạn ghi tro
 | `incident_id` | str | sự vụ có thật |
 | `target` | `115` \| `114` \| `113` \| `UBND_XA` | thuộc bảng chuyển đúng nơi đã duyệt (`data/reference/handover_targets.json`) |
 | `summary_vi` | str | vị trí, số người, mức nguy hiểm, bằng chứng, độ tin cậy; không chứa số điện thoại người báo |
-| `handed_over_by` | str \| None | mã người bấm "Đã chuyển" |
-| `at` | datetime \| None | |
+| `handed_over_by` | str \| None | mã người bấm "Đã chuyển"; chỉ có trong câu trả lời của chính lần bấm đó |
+| `at` | datetime \| None | như trên |
+| `handed_over` | list[HandoverRecord] | mọi lần đã chuyển của sự vụ (`target`, `target_name_vi`, `handed_over_by`, `at`), đọc từ nhật ký, cũ trước mới sau. Người trực khác mở thẻ thấy 115 đã được gọi nên không gọi lại (25/12/2026) |
 
 ## Cấu hình (`backend/src/cuunan/config.py`)
 

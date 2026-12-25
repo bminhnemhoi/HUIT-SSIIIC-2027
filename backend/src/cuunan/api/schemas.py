@@ -21,7 +21,7 @@ from cuunan.domain.enums import (
 )
 from cuunan.domain.models import ReportedLocation, Strict
 from cuunan.extraction.image_models import FlagConclusion
-from cuunan.nlp.normalize import strip_invisible
+from cuunan.nlp.normalize import strip_invisible, whole_data
 
 
 class ImageIn(BaseModel):
@@ -86,7 +86,7 @@ class MessageIn(BaseModel):
                 raise ValueError("Giờ nhận do hệ thống đặt")
             if data.get("channel", "web") != "web":
                 raise ValueError("Form người dân chỉ gửi được qua kênh web")
-        return data
+        return whole_data(data)  # nửa emoji: nhận tin và bỏ ký tự hỏng, không trả 422
 
     @model_validator(mode="after")
     def _has_content(self) -> MessageIn:
@@ -106,6 +106,8 @@ class CallIn(BaseModel):
 
     text: str = Field(min_length=3, max_length=2000)
     phone: str | None = Field(default=None, max_length=20)
+
+    _whole = model_validator(mode="before")(whole_data)
 
     @field_validator("text")
     @classmethod
@@ -155,6 +157,15 @@ class TicketReceiptOut(Strict):
     automated: Literal[True] = True
 
 
+class VoiceTicketOut(TicketReceiptOut):
+    """Biên nhận tin thoại (F20): như tin chữ, thêm tình trạng phiên âm."""
+
+    transcript_status: Literal["dang_xu_ly", "xong", "giu_cho"]
+    ask_text_vi: str | None = Field(
+        default=None, description="Có khi máy chưa nghe được: câu đã duyệt xin người gửi nhắn chữ"
+    )
+
+
 class PriorityIn(BaseModel):
     priority: Priority
     reason: str = Field(min_length=3, max_length=500)
@@ -195,9 +206,10 @@ class CallbackIn(BaseModel):
 
 
 class OnSiteIn(BaseModel):
-    """Xác nhận của người tại chỗ (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác minh, không chuyển trạng thái."""
+    """Xác nhận của người tại chỗ hay báo cáo của đội ở hiện trường (F10 GĐ1): một nguồn trực tiếp, không đổi nhãn xác
+    minh, không chuyển trạng thái."""
 
-    who_role: Literal["to_truong", "truong_thon"]
+    who_role: Literal["to_truong", "truong_thon", "doi_cuu_ho"]
     note: str = Field(default="", max_length=500)
 
 
@@ -330,6 +342,33 @@ class LoginRequest(Strict):
     role: Role | None = None
 
 
+class SearchPlaceOut(Strict):
+    """Một cụm nhà nên tìm trước. ``share``: phần trọng số của cụm, để so các cụm với nhau, không phải xác suất đã kiểm."""
+
+    name_vi: str
+    lat: float
+    lon: float
+    plus_code: str  # đọc được qua điện thoại cho đội
+    houses: int
+    area_km2: float
+    share: float
+
+
+class SearchAreaOut(Strict):
+    """Vùng nên tìm trước của một sự vụ mới chỉ biết xã (F08 US8). ``geojson``: hai hình ``tim_truoc`` và ``tim_tiep``."""
+
+    available: bool
+    why_not_vi: str | None = None
+    clue: Literal["xa_cu", "xa_moi"] | None = None
+    clue_vi: str | None = None
+    ask_vi: str | None = None
+    note_vi: str | None = None
+    first_km2: float | None = None
+    next_km2: float | None = None
+    places: list[SearchPlaceOut] = Field(default_factory=list)
+    geojson: dict[str, Any] | None = None
+
+
 class SessionOut(BaseModel):
     """Phiên vừa mở hay đang mở. ``display_name`` chỉ có ở ``GET /api/auth/me`` (giao diện), không vào nhật ký."""
 
@@ -417,6 +456,39 @@ class VoiceOverdueOut(Strict):
     msg_id: str
     incident_id: str | None
     due_at: datetime
+
+
+class RetentionCounts(Strict):
+    """Số mục tới hạn xóa theo loại (``docs/minh-bach/chinh-sach-luu-giu.md``)."""
+
+    messages: int
+    incidents: int
+    images: int
+    audio: int
+    contacts: int
+    data_requests: int
+    ledger_archives: int
+
+
+class RetentionNotes(Strict):
+    """Thứ quá hạn hay chưa rõ hạn mà hệ thống không tự xóa, để người quản trị xem."""
+
+    messages_without_incident: int
+    live_ledger_entries: int
+    unlinked_contacts: int
+    unlinked_images: int
+    archived_sessions: int
+    unreadable_archives: int
+
+
+class RetentionOut(Strict):
+    """Kế hoạch xóa theo hạn lưu, hoặc kết quả một lần xóa (``applied``). Chỉ có số đếm, không có mã tin hay nội dung."""
+
+    at: datetime
+    applied: bool
+    due: RetentionCounts
+    files_left: int  # tệp chưa xóa được vì chương trình khác đang mở; lần chạy sau thử lại
+    notes: RetentionNotes
 
 
 class ContactReveal(Strict):

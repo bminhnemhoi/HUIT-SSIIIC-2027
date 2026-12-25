@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -216,6 +217,27 @@ def test_pressing_handed_over_twice_for_the_same_target_logs_once(center, settin
     assert center.ledger.verify()
 
 
+def test_another_operator_sees_who_was_called_already(center, settings, clock, operator, commander):
+    """Mở lại thẻ, hay người khác mở thẻ, phải thấy 115 đã được gọi lúc nào: không thì 115 nhận hai cuộc cho một ca."""
+    _write_table(settings)
+    iid = _ingest(center, MEDICAL)
+    assert center.handover_card(iid, commander)["handed_over"] == []
+    called_at = clock.t.isoformat()
+    first = center.record_handover(iid, "115", operator)
+    clock.advance(minutes=3)
+    center.record_handover(iid, "114", commander)
+
+    card = center.handover_card(iid, commander)
+    assert [(h["target"], h["handed_over_by"]) for h in card["handed_over"]] == [
+        ("115", operator.actor_id),
+        ("114", commander.actor_id),
+    ]
+    assert card["handed_over"][0]["at"] == called_at
+    assert card["handed_over"][0]["target_name_vi"] == card["targets"][0]["name_vi"]
+    assert first["handed_over"] == card["handed_over"][:1]  # câu trả lời của lần bấm đã kể cả chính nó
+    assert center.record_handover(iid, "115", commander)["handed_over"] == card["handed_over"]
+
+
 def test_handover_keeps_the_priority(center, settings, operator):
     _write_table(settings)
     iid = _ingest(center, MEDICAL)
@@ -245,10 +267,38 @@ def test_a_machine_cannot_record_a_handover(center, settings, kind):
 def test_shipped_table_is_approved_and_lists_the_emergency_numbers():
     """Bảng ``data/reference/handover_targets.json`` được Vai A duyệt ngày 19/12/2026 nên nạp được (không bị từ chối vì
     chưa duyệt), và có đủ ba số khẩn cấp quốc gia mà thẻ chuyển giao gợi ý."""
-    from pathlib import Path
-
     from cuunan.dispatch.handover import load_table
 
     table = load_table(Path(__file__).resolve().parents[2] / "data" / "reference" / "handover_targets.json")
     assert (table.approved_by, str(table.approved_on)) == ("vai_a", "2026-12-19")
     assert {"113", "114", "115"} <= {t.call for t in table.targets}
+
+
+def test_medical_message_of_the_acceptance_criterion_with_the_shipped_table(center, settings, operator):
+    """AC-F12-20 với đúng tin trong tiêu chí và bảng đang dùng: gợi ý 115, có lời dặn ca nhẹ báo trạm y tế xã; bấm "Đã
+    chuyển" để lại đúng một bản ghi mang mã người bấm, mức không đổi, hộp thư đi không thêm gì."""
+    shipped = Path(__file__).resolve().parents[2] / "data" / "reference" / "handover_targets.json"
+    _write_table(settings, json.loads(shipped.read_text(encoding="utf-8")))
+    iid = _ingest(center, "ba e kho tho lam, can xe cap cuu gap o thon 2 Hoa Thinh")
+    before, outbox = center.incident(iid).triage, len(center.store.outbox)
+
+    card = center.handover_card(iid, operator)
+    assert (card["target"], card["call"]) == ("115", "115")
+    [suggested] = [t for t in card["targets"] if t["target"] == card["target"]]
+    assert "trạm y tế xã" in suggested["note_vi"]
+    for part in (
+        "Vị trí: ",
+        "Hòa Thịnh",
+        "Số người: ",
+        "Mức: ",
+        "cấp cứu y tế",
+        "Bằng chứng: ",
+        "Độ tin cậy: ",
+    ):
+        assert part in card["summary_vi"], part
+
+    center.record_handover(iid, "115", operator)
+    [entry] = [e for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"]
+    assert (entry.actor_kind, entry.actor_id) == (ActorKind.HUMAN, operator.actor_id)
+    assert center.incident(iid).triage == before
+    assert len(center.store.outbox) == outbox

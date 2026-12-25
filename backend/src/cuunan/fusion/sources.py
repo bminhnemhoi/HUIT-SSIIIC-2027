@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from datetime import timedelta
 
-from cuunan.domain.enums import EvidenceType, SenderKind
+from cuunan.domain.enums import Channel, EvidenceType, SenderKind
 from cuunan.domain.models import (
     EvidenceItem,
     ExtractedRequest,
@@ -21,11 +21,12 @@ from cuunan.domain.models import (
     SourceExclusion,
     SourceTally,
 )
-from cuunan.nlp.normalize import LANDLINE, PHONE, fingerprint, normalize_for_match, to_nfc_clean
+from cuunan.nlp.normalize import fingerprint, normalize_for_match, replace_phones, to_nfc_clean
 from cuunan.nlp.own_words import own_words
 
 # Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
 DIRECT_OBSERVER_TYPES = frozenset({EvidenceType.NGUOI_TAI_CHO, EvidenceType.DOI_HIEN_TRUONG})
+RECORDED_BY_VI = " (ghi bởi "  # ngăn người quan sát với cán bộ ghi lại trong ``source``
 # Chỉ có người thân ở xa thì thành phần nguồn không vượt mức của hai nguồn (AC-F10-12)
 RELATIVE_ONLY_CAP = 0.6
 # Tin ngắn hơn chừng này từ không lấy dấu vân tay: "cứu với" của ba hộ khác nhau không phải một người hay một đợt dựng
@@ -37,7 +38,7 @@ def text_fingerprint(text: str) -> str | None:
 
     Chỉ lấy lời của người gửi (``own_words``), bỏ số điện thoại: ba hộ cùng bấm các nút của biểu mẫu không phải một đợt
     tin dựng sẵn."""
-    words = LANDLINE.sub(" ", PHONE.sub(" ", own_words(to_nfc_clean(text))))
+    words = replace_phones(own_words(to_nfc_clean(text)), " ")
     if len(normalize_for_match(words).split()) < MIN_FINGERPRINT_WORDS:
         return None
     return fingerprint(words)
@@ -51,9 +52,14 @@ def _is_relative(req: ExtractedRequest) -> bool:
 
 
 def _observers(requests: Iterable[ExtractedRequest]) -> list[list[ExtractedRequest]]:
-    """Nhóm các tin theo người quan sát: nối qua số liên lạc, dấu vân tay văn bản hoặc ảnh (hợp nhất bắc cầu)."""
+    """Nhóm các tin theo người quan sát: nối qua số liên lạc, dấu vân tay văn bản hoặc ảnh (hợp nhất bắc cầu).
+
+    Mục mở từ sổ hộ (kênh ``ra_soat``) không phải người quan sát nên không vào nhóm nào (issue #210).
+    """
     groups: list[tuple[set[str], list[ExtractedRequest]]] = []
     for r in requests:
+        if r.channel == Channel.RA_SOAT:
+            continue
         keys = {f"so:{r.contact_ref}" if r.contact_ref else f"tin:{r.report_id}"}
         if r.text_fingerprint:
             keys.add(f"chu:{r.text_fingerprint}")
@@ -110,9 +116,15 @@ def tally_sources(inc: Incident) -> SourceTally:
 
 
 def count_direct_observers(evidence: Iterable[EvidenceItem]) -> int:
-    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source``: một người xác nhận
-    nhiều lần vẫn là một nguồn."""
-    return len({e.source for e in evidence if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative})
+    """Số người khác nhau xác nhận tại hiện trường (người tại chỗ, đội), khóa theo ``source`` bỏ phần người ghi: một
+    người xác nhận nhiều lần, hay hai cán bộ cùng ghi lời của một đội, vẫn là một nguồn."""
+    return len(
+        {
+            e.source.partition(RECORDED_BY_VI)[0]
+            for e in evidence
+            if e.type in DIRECT_OBSERVER_TYPES and not e.illustrative
+        }
+    )
 
 
 def burst_report_ids(

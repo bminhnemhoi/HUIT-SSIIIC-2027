@@ -181,6 +181,23 @@ class Settings(BaseSettings):
         default=10, ge=1
     )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
+    # --- Tin thoại (F20): phiên âm trên máy này, không gửi âm thanh đi đâu. faster-whisper là gói cài riêng; thiếu gói
+    # hay thiếu mô hình thì hệ thống vẫn chạy, tin thoại được giữ và chờ người nghe.
+    asr_engine: Literal["none", "faster_whisper"] = "none"
+    asr_model_dir: Path | None = None  # thư mục mô hình CTranslate2 có sẵn trên đĩa; không tải gì qua mạng
+    asr_compute_type: str = "int8"
+    # Có chữ của người dân. Trống: kho bền dùng <state_dir>/asr_cache.json, kho trong bộ nhớ không ghi ra đĩa
+    asr_cache_path: Path | None = None
+    asr_max_seconds: float = Field(default=120, gt=0, le=120)  # [Mục tiêu]
+    asr_max_bytes: int = Field(
+        default=10_000_000, gt=0
+    )  # [Mục tiêu]; lớn hơn thì giữ âm thanh, chờ người nghe
+    # Nghe một tin lâu hơn mức này là bộ nhận dạng treo: tin đó và các tin sau chờ người nghe. [Mục tiêu]
+    asr_timeout_s: float = Field(default=300, gt=0)
+    # Đoạn có độ tin cậy dưới ngưỡng này thì trường đọc từ nó mang cờ "đọc lại". [Mục tiêu], chọn lại trên phần chọn của
+    # tập ghi âm (F20 research R4). Chỉ gắn cờ, không bao giờ đổi mức.
+    asr_reread_below: float = Field(default=0.6, ge=0, le=1)
+
     # --- Địa bàn hoạt động: kết quả giải địa chỉ ngoài các tỉnh này bị loại (tránh khớp bậy)
     operating_provinces: list[str] = Field(default_factory=lambda: ["Đắk Lắk"])
     # Gợi ý địa bàn: tỉnh CŨ ưu tiên khi tên xã trơn trùng giữa hai vùng của tỉnh mới
@@ -207,27 +224,41 @@ class Settings(BaseSettings):
     dedup_adjudication: Literal["tat", "goi_y"] = "tat"
 
     # --- Triage
+    # F07 T053: bộ phân loại chữ nhỏ, chạy tại chỗ, soát lại các tin quy tắc xếp P3. Nghi có người đang nguy thì đưa tin
+    # sang người trực; không đặt hay hạ mức nào. Tắt cho tới khi Vai A quyết bật (Chung kết chạy chỉ quy tắc, 24/12/2026).
+    second_reader: bool = False
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa
     # commune_risk_static.json, lớp này chỉ để vẽ). Điểm xã vào bộ chấm chỉ khi bật cờ; tắt cho tới khi phần chia tầng
-    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029).
+    # P1 của F14 đã gộp và Vai A quyết (F22 T019, T029). Lớp tính từ mưa dựng không tự nạp: muốn xem thì trỏ tới
+    # data/reference/commune_risk_s1_tong_hop.json (F22 T013).
     commune_risk_file: Path | None = None
     commune_risk_in_triage: bool = False
     triage_theta1: float = TRIAGE_THETA1_DEFAULT  # phải thỏa 0 ≤ θ2 < θ1 ≤ 100 (_triage_thresholds_in_order)
     triage_theta2: float = TRIAGE_THETA2_DEFAULT
     p1_escalation_minutes: int = 30  # bất biến I4; Vai A chốt 30 phút ngày 19/12/2026 (F01 research R-07)
     stale_after_hours: float = 6.0  # bất biến I5
+    # Báo đội im lặng (F29 AC-F29-03; Vai A quyết 24/12/2026, hai mốc là [Mục tiêu]): chưa bấm Nhận sau chừng này phút
+    # từ lúc giao; đã bấm Nhận mà chừng này phút không có tin. Máy chỉ báo, không đổi trạng thái hay lệnh.
+    team_accept_minutes: int = Field(default=10, ge=1)
+    team_silence_minutes: int = Field(default=30, ge=1)
     # Chu kỳ API kiểm I4, I5 (cả khi không phát lại); 0 là tắt (F03 T019)
     tick_interval_s: float = Field(default=30.0, ge=0)
 
     # F15 US5: kênh nhắn tin gửi thẻ cho đội. Bản mô phỏng không gửi đi đâu và chỉ bật khi dữ liệu là tổng hợp: với dữ
-    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. Bộ nối kênh thật là F15 T025.
-    team_channel: Literal["none", "simulated"] = "simulated"
+    # liệu thật, cờ "đã nhận" của nó sẽ báo sai cho bàn trực. ``telegram`` (T025): bot thật, chỉ chạy ở ONLINE. Thẻ mang tọa
+    # độ và nhóm dễ tổn thương của người gặp nạn ra máy chủ nước ngoài: chỉ bật khi đã được duyệt (F28).
+    team_channel: Literal["none", "simulated", "telegram"] = "simulated"
+    team_telegram_bot_token: SecretStr | None = None  # bot riêng của đội, không dùng chung với bot nhận tin
 
     # F05 US4: khóa bot nhận tin của người dân, chỉ đặt trong backend/.env. Có khóa nào thì chạy bot đó khi có mạng;
     # không có khóa thì không có kết nối nào. Bot thật nhận dữ liệu của người thật: chỉ bật khi đã được duyệt (F28).
     zalo_bot_token: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
+    # F30 US4: cổng SMS. ``auto``: chạy bản giả lập khi mode=OFFLINE và dữ liệu là tổng hợp; ``simulated``: người vận hành
+    # bật bản giả lập ở mọi chế độ; ``none``: tắt. Bản giả lập không gửi đi đâu, nên không bao giờ chạy với dữ liệu thật.
+    # Chưa có cổng thật; khi có thì là một giá trị khác của chính mục này, nên hai cổng không chạy cùng lúc.
+    sms_channel: Literal["auto", "none", "simulated"] = "auto"
 
     # --- Điều động (F14, AC-F14-06): không đề xuất đội có căn cứ cách sự vụ quá ngưỡng này, đường chim bay (km).
     # 80 km là giá trị đội đặt [Mục tiêu], cấu hình theo địa bàn: lớn hơn khoảng cách xa nhất giữa một tọa độ S1 và một
@@ -356,13 +387,15 @@ class Settings(BaseSettings):
             )
         return self
 
-    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir", mode="before")
+    @field_validator(
+        "flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir", mode="before"
+    )
     @classmethod
     def _blank_is_unset(cls, v: object) -> object:
         """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("flood_layer_file", "rainfall_file", "area_reference_dir")
+    @field_validator("flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir")
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:
         """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""
@@ -445,6 +478,41 @@ class Settings(BaseSettings):
                 "CUUNAN_STORE_BACKEND=sqlite cần kèm CUUNAN_CHECKPOINT_BACKEND=sqlite và CUUNAN_PERSIST_LEDGER=true"
             )
         return self
+
+    @model_validator(mode="after")
+    def _team_bot_is_its_own(self) -> Settings:
+        """F15 T025: kênh thật của đội cần khóa riêng và đăng nhập, vì người duyệt ở chế độ demo là do người gọi tự khai."""
+        if self.team_channel != "telegram":
+            return self
+        token = (
+            self.team_telegram_bot_token.get_secret_value().strip() if self.team_telegram_bot_token else ""
+        )
+        if not token:
+            raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_TEAM_TELEGRAM_BOT_TOKEN")
+        if self.telegram_bot_token and token == self.telegram_bot_token.get_secret_value().strip():
+            raise ValueError(
+                "CUUNAN_TEAM_TELEGRAM_BOT_TOKEN phải khác CUUNAN_TELEGRAM_BOT_TOKEN: hai nơi cùng lấy tin của một bot thì "
+                "mất tin của người dân"
+            )
+        if self.auth_mode != "login":
+            raise ValueError("CUUNAN_TEAM_CHANNEL=telegram cần CUUNAN_AUTH_MODE=login")
+        return self
+
+    @model_validator(mode="after")
+    def _simulated_sms_needs_synthetic_data(self) -> Settings:
+        if self.sms_channel == "simulated" and not self.data_synthetic:
+            raise ValueError(
+                "CUUNAN_SMS_CHANNEL=simulated chỉ dùng với dữ liệu tổng hợp (CUUNAN_DATA_SYNTHETIC=true): cổng giả lập "
+                "không gửi tin tới ai"
+            )
+        return self
+
+    @property
+    def sms_simulated(self) -> bool:
+        """Có chạy cổng SMS giả lập không (F30 T050)."""
+        if self.sms_channel == "auto":
+            return self.mode == OperatingMode.OFFLINE and self.data_synthetic
+        return self.sms_channel == "simulated" and self.data_synthetic
 
     @model_validator(mode="after")
     def _triage_thresholds_in_order(self) -> Settings:

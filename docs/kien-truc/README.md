@@ -1,7 +1,7 @@
-# Kiến trúc [Tên dự án]: tổng quan cho lập trình viên
+# Kiến trúc Kairos: tổng quan cho lập trình viên
 
 Tài liệu này tóm tắt kiến trúc ở mức đủ để viết mã và viết spec cho GĐ0 (Vòng Loại 12/12/2026) và GĐ1
-(Chung kết 08/01/2027). Kiến trúc đầy đủ, đa cấp và đa thuê bao ở đề án `docs/DE-AN-SAN-PHAM.md` mục 4–5
+(Chung kết 08/01/2027). Muốn biết từng bước nằm ở tệp nào thì xem [`docs/BAN-DO-MA.md`](../BAN-DO-MA.md). Kiến trúc đầy đủ, đa cấp và đa thuê bao ở đề án `docs/DE-AN-SAN-PHAM.md` mục 4–5
 và báo cáo `reports/Nâng cấp Aegis cho SSIIC 2026.md` mục 5. Nguyên tắc bắt buộc ở hiến pháp
 `.specify/memory/constitution.md`; lý do từng lựa chọn ở `docs/adr/`; danh mục tính năng ở
 `docs/FEATURES.md`.
@@ -22,8 +22,8 @@ flowchart TB
   CH["Người chỉ huy<br/>Ban Chỉ huy PTDS xã"]
   DOI["Đội cứu hộ"]
   DEMO["Người điều khiển demo,<br/>người đánh giá"]
-  SYS["[Tên dự án]<br/>trợ lý điều phối cứu nạn cấp xã"]
-  BOT["Telegram, Zalo Bot<br/>long polling<br/>(chưa nối ở bản 12/12)"]
+  SYS["Kairos<br/>trợ lý điều phối cứu nạn cấp xã"]
+  BOT["Telegram, Zalo Bot, SMS<br/>mặc định tắt;<br/>diễn tập dùng bản giả lập"]
   LLMC["LLM đám mây<br/>chỉ nhận văn bản đã che PII"]
   ENV["Dữ liệu môi trường lưu sẵn<br/>Copernicus EMS, Open-Meteo"]
   GEO["Dữ liệu địa lý mở<br/>OSM, PMTiles, đơn vị hành chính"]
@@ -50,7 +50,7 @@ liệu mạng xã hội; không tự kích hoạt cảnh báo đại chúng (ch�
 flowchart LR
   subgraph KENH["Kênh vào"]
     FORM["Form web công dân<br/>web/"]
-    BOTW["Worker bot long polling<br/>api/ (chưa có)"]
+    BOTW["Bộ nối kênh<br/>intake/channels/, cards/, comms/"]
     RP["Trình phát lại<br/>replay/"]
   end
   subgraph BE["Backend Python, gói cuunan"]
@@ -65,18 +65,18 @@ flowchart LR
     STORE["Repository<br/>store/"]
   end
   subgraph LUU["Lưu trữ cục bộ"]
-    DB[("GĐ0: kho trong bộ nhớ,<br/>nhật ký JSONL tùy chọn;<br/>SQLite, Postgres từ GĐ1")]
+    DB[("SQLite trên máy trực;<br/>bộ nhớ cho kiểm thử, phát lại;<br/>Postgres cho thí điểm")]
     PII[("Kho PII tách riêng")]
     REF[("data/: kịch bản, ánh xạ hành chính,<br/>vùng ngập tổng hợp, bộ đệm LLM")]
   end
   subgraph MH["Mô hình và công cụ"]
-    OLL["Ollama cục bộ, OFFLINE<br/>máy dev: qwen3:1.7b;<br/>đích: gemma4:e4b"]
+    OLL["Ollama cục bộ, tùy chọn<br/>qwen3:1.7b;<br/>Chung kết chỉ dùng quy tắc"]
     CLOUD["LLM đám mây<br/>ONLINE"]
-    VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4;<br/>tránh vùng ngập từ GĐ1"]
+    VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4,<br/>cộng phần vòng tránh ngập"]
   end
   WEB["Bàn trực xã<br/>web/: Next.js, shadcn/ui,<br/>MapLibre GL, PMTiles"]
   EVAL["eval/: promptfoo,<br/>tập phát triển, chỉ số"]
-  LF["Langfuse<br/>từ GĐ1"]
+  LF["Vết OpenTelemetry<br/>obs/, mặc định tắt"]
   FORM --> API
   BOTW --> API
   RP --> API
@@ -104,26 +104,26 @@ flowchart LR
 ### Bản đồ mô-đun sang thư mục mã
 
 Gói backend là `cuunan` ở `backend/src/cuunan/` (Python 3.12, uv). Cột "Vào → ra" dùng tên 15 hợp đồng
-dữ liệu định nghĩa ở `domain/models.py`. Trong mã hiện tại, vai trò `VerifiedIncident` do mô hình `Incident` đảm nhận; `SitRep` và `CAPAlert`
-chưa có trong mã và sẽ được thêm khi làm F17.
+dữ liệu định nghĩa ở `domain/models.py`. Trong mã, vai trò `VerifiedIncident` do mô hình `Incident` đảm nhận. Bảng dưới
+nêu các gói của luồng chính; danh sách đủ mọi gói ở `docs/BAN-DO-MA.md` mục 3.
 
 | Thư mục | Trách nhiệm | Vào → ra | Mô-đun đề án | Tính năng | ADR |
 |---|---|---|---|---|---|
 | `domain/` | Enum, 15 hợp đồng có validator ngữ nghĩa, `Incident`, máy trạng thái, I1–I7 | Không (thư viện dùng chung) | M2, M7 | F01 | 0001 |
 | `nlp/` | Chuẩn hóa tiếng Việt: NFC, teencode, không dấu, số | `RawMessage` → văn bản chuẩn hóa | M2 | F06 | — |
 | `extraction/` | Trích xuất có kiểu, cổng mô hình, che PII, bộ đệm, nhãn nguồn; ASR và ảnh từ GĐ1 | `RawMessage` → `ExtractedRequest` | M1, M2 | F07, F19, F20, F21 | 0003, 0006 |
-| `geo/` | Đơn vị hành chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập. Mỗi tọa độ mang `uncertainty_m` (bán kính trung thực: GPS hay link 50 m, Plus Code 15 m, ghim của người trực 30 m, tâm xã thì cỡ cả xã dù nhãn là thôn hay số nhà) và `in_area` (có trong địa bàn không, theo hợp các khung bao huyện cũ của tỉnh, `geo/area.py`). Mã Plus Code ngắn giải ra xa xã người dân nêu thì không dùng (`tests/test_location_area.py`). Tọa độ trong tin đọc được dạng thập phân, độ-phút-giây (`12°53'22.6"N 109°15'25.2"E`) và dấu phẩy thập phân (`12,8896 109,2570`) | văn bản địa chỉ → `Location` | M2 | F08, F23 | 0004 |
+| `geo/` | Đơn vị hành chính cũ sang mới, geocode, Plus Code, đa giác xã và vùng ngập. Mỗi tọa độ mang `uncertainty_m` (bán kính trung thực: GPS hay link 50 m, Plus Code 15 m, ghim của người trực 30 m, tâm xã thì cỡ cả xã dù nhãn là thôn hay số nhà) và `in_area` (có trong địa bàn không, theo hợp các khung bao huyện cũ của tỉnh, `geo/area.py`). Mã Plus Code ngắn giải ra xa xã người dân nêu thì không dùng (`tests/test_location_area.py`). Tọa độ trong tin đọc được dạng thập phân, độ-phút-giây (`12°53'22.6"N 109°15'25.2"E`) và dấu phẩy thập phân (`12,8896 109,2570`). Các cách định vị, số đo và chỗ chưa được: [nghiên cứu định vị](../nghien-cuu/dinh-vi-cuu-nan.md) | văn bản địa chỉ → `Location` | M2 | F08, F23 | 0004 |
 | `fusion/` | Gộp trùng, gộp cụm, sổ bằng chứng, điểm tin cậy C. Bằng chứng từ dữ liệu minh họa mang cờ `illustrative` và có trọng số 0 trong C: không phải nguồn độc lập, không phải xác nhận. Lớp ngập demo (`source = minh_hoa_tong_hop`) hiện là "Vùng ngập minh họa (dữ liệu tổng hợp)" (`tests/test_evidence.py`). Gộp trùng trả điểm và lý do; lý do vào nhật ký nên không ghi tên người ("cùng người được nêu"). Cùng số liên lạc tự nó không là lý do gộp (luật R3): gộp khi có bằng chứng dương là cùng hộ (thôn, tên gọi, mốc, tuổi, quan hệ chung; hai ghim chính xác cách nhau trong cỡ một hộ, 100 m), khi số đó chỉ có một sự vụ đang mở và tin mới không nêu thôn hay tên người (tin cập nhật, kể cả "bà nội vẫn còn kẹt"), hoặc khi sự vụ chưa nêu hộ mà chưa điều đội được hay tin mới nói rõ là sửa vị trí. Tin nêu một hộ khác ("nhà hàng xóm", "nhà thứ hai"), tin cả nhóm hộ, hai ghim xa nhau thì gắn cờ `CUNG_SO_KHAC_HO`. Khác xã thì không gộp, kể cả cùng số; khác thôn thì không gộp, không cờ (so tên thôn, bỏ chữ chỉ loại đơn vị: "làng Mỹ Xuân" là "thôn Mỹ Xuân"; "tổ 5" không so với thôn có tên). Hai bên nêu tên người khác nhau ("ông Tư", "bà Năm") hoặc tuổi người cùng lứa lệch nhau thì không tự gộp mà gắn cờ `KHAC_NGUOI`; điểm từ ngưỡng cờ (`CUUNAN_DEDUP_FLAG_THRESHOLD`, 0,35) tới dưới ngưỡng gộp thì gắn cờ `VUNG_BIEN`. Cờ đã tính nhưng chưa lưu, nên hai tin bị gắn cờ hiện là hai sự vụ (F09 T003, T017). Chỉ tọa độ thật (`toa_do`) trong địa bàn là bằng chứng khoảng cách: số nhà mang tọa độ tâm xã và ghim ngoài địa bàn thì không. Ô SĐT không có dáng số ("không có") không thành `contact_ref`; độ giống văn bản chỉ tính khi mỗi bên có ít nhất 4 từ phân biệt hộ ("cứu với" thì không); tên đơn vị hành chính ("Buôn Ma Thuột") không là tên thôn. Tin chia sẻ lại không tính là nguồn độc lập trong C (`tests/test_dedup.py`, `tests/test_evidence.py`) | `ExtractedRequest[]` → `VerifiedIncident`, `EvidenceItem` | M2 | F09, F10, F21 | 0003 |
 | `triage/` | Luật `R_TINH_MANG_*`, điểm U, A, sàn P1, từ chối, lý do. Vùng ngập minh họa vẫn là dấu hiệu ở trong vùng nước cho sàn P1 (thà xếp thừa còn hơn bỏ sót); luật nào chỉ đứng được nhờ nó thì quyết định mang thêm `R_VUNG_NGAP_MINH_HOA` và lý do ghi cần gọi lại xác minh. Lời kêu cứu (`asks_for_help`: "cứu với", "SOS", "khẩn cấp", "help") mà không có luật tính mạng thì `CHO_NGUOI_DUYET` kèm `R_KEU_CUU` và lý do cần gọi lại, không bao giờ tự xếp P2/P3. Tin "đã an toàn" mà vế sau "nhưng"/"riêng" còn nguy hiểm (`partly_safe`) vẫn được luật tính mạng đọc và mang `R_BAO_DA_AN_TOAN` để người trực thấy câu mâu thuẫn | `VerifiedIncident` → `TriageDecision` | M2 | F11, F22 | 0003 |
-| `dispatch/` | Bài toán VROOM giải theo tầng mức: P1 trước với mọi đội rảnh, P2 sau và chỉ dùng phần đội còn lại (sức chứa, số việc, ETA tính tiếp sau P1), nên P2 không bao giờ chiếm chỗ hay làm chậm P1 (`tests/test_dispatch.py`); phương án cắt giảm; thẻ nhiệm vụ. Một đội nhận tới 3 việc và chỉ rảnh lại khi không còn việc ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` (`tests/test_team_busy.py`) | `VerifiedIncident`, `TriageDecision`, `Team` → `DispatchPlan`, `Assignment` | M2, M4 | F14, F15, F23 | 0004 |
+| `dispatch/` | Bài toán VROOM giải theo tầng mức: P1 trước với mọi đội rảnh, P2 sau và chỉ dùng phần đội còn lại (sức chứa, số việc, ETA tính tiếp sau P1), nên P2 không bao giờ chiếm chỗ hay làm chậm P1 (`tests/test_dispatch.py`); VROOM cho phương án khởi đầu, `arrival.py` sửa để ít sự vụ bị bỏ lại rồi tới sớm (F14 `research.md` quyết định 6); phương án cắt giảm; thẻ nhiệm vụ. Một đội nhận tới 3 việc và chỉ rảnh lại khi không còn việc ở `ASSIGNED`, `EN_ROUTE` hoặc `BLOCKED` (`tests/test_team_busy.py`) | `VerifiedIncident`, `TriageDecision`, `Team` → `DispatchPlan`, `Assignment` | M2, M4 | F14, F15, F23 | 0004 |
 | `policy/` | Policy Guardian, bộ luật có phiên bản | `ProposedAction` → `PolicyVerdict` | M7 | F18 | 0001 |
 | `ledger/` | Nhật ký chỉ ghi thêm, chuỗi băm, `verify()` | → `DecisionLogEntry` | M7 | F02 | 0008 |
 | `obs/` | Truy vết OpenTelemetry tùy chọn, mặc định tắt: gốc "Tiếp nhận tin" với bốn đoạn nút và tổng chi phí của tin; đoạn gọi mô hình có token và chi phí theo bảng giá có ngày (`data/reference/llm_pricing.json`); nút luồng duyệt và điều động có cờ dừng chờ người, chạy lại, vai người quyết. Mọi thuộc tính qua danh sách cho phép và bộ lọc dữ liệu cá nhân (`obs/scrub.py`); bộ gửi có rào chắn chỉ tới máy cục bộ, hoặc máy trong danh sách cho phép khi không ở OFFLINE; lỗi gửi không chạm tới xử lý tin và không ghi gì vào nhật ký quyết định; bảng `llm_usage` của lượt phát lại cho F24 | đoạn từ `graph/`, `extraction/`, `service/` → OTLP; `llm_usage` | M7 | F25 | 0002, 0007 |
 | `reports/` | Sitrep tiếng Việt, CAP 1.2 XML | kho → `SitRep`, `CAPAlert` | M6 | F17 | 0003 |
 | `graph/` | `StateGraph`, cạnh điều kiện tất định, checkpointer, `interrupt()`, tác vụ định kỳ I4 và I5 | điều phối mọi bước | M2 | F03, F25 | 0001, 0002 |
-| `store/` | Giao diện repository: tin gốc, PII, sự vụ, đội, nhật ký; GĐ0 chỉ có bản bộ nhớ (`memory.py`), SQLite và Postgres từ GĐ1 | — | M2, M7 | F03, F05 | 0005 |
+| `store/` | Giao diện repository: tin gốc, PII, sự vụ, đội, nhật ký; bản bộ nhớ (`memory.py`), bản SQLite (`sqlite.py`), Postgres cho thí điểm | — | M2, M7 | F03, F05 | 0005 |
 | `replay/` | Trình phát lại kịch bản JSONL, đồng hồ 1x–600x | tệp kịch bản → `RawMessage` | M5 | F04 | — |
-| `api/` | FastAPI REST + SSE, form công dân, worker bot (chưa có ở GĐ0), phê duyệt, tra cứu mã phiếu. Dữ liệu vào sai trả 422 với lý do tiếng Việt và không lặp lại giá trị đã gửi (tin có thể chứa SĐT) | `CitizenMessage` ra kênh | M1, M3 | F05, F12, F13, F16, F26 | 0002 |
+| `api/` | FastAPI REST + SSE, form công dân, phê duyệt, tra cứu mã phiếu. Dữ liệu vào sai trả 422 với lý do tiếng Việt và không lặp lại giá trị đã gửi (tin có thể chứa SĐT) | `CitizenMessage` ra kênh | M1, M3 | F05, F12, F13, F16, F26 | 0002 |
 | `service/` | Lớp dịch vụ ứng dụng `CommandCenter`: tiếp nhận, duyệt, quyết định phương án; mặt tiền mà `api/` gọi vào supervisor | lệnh từ `api/` → `graph/` | M2, M3 | F03, F13, F14 | 0001 |
 | `comms/` | Mẫu tin đã duyệt cho người dân và đội, chân tin tự động | → `CitizenMessage` | M1 | F16, F18 | — |
 | `config.py` | Chế độ vận hành, ngưỡng θ1, θ2, thời hạn T (I4), X (I5) | — | — | F19 | 0006 |
@@ -248,6 +248,7 @@ stateDiagram-v2
   PROPOSED --> ASSIGNED: chỉ huy phê duyệt
   PROPOSED --> TRIAGED: chỉ huy từ chối phương án
   ASSIGNED --> EN_ROUTE: đội bấm Nhận
+  ASSIGNED --> TRIAGED: chỉ huy thu hồi lệnh, có lý do
   EN_ROUTE --> RESOLVED: đội báo đã an toàn
   EN_ROUTE --> BLOCKED: không tiếp cận được
   BLOCKED --> TRIAGED: phân công lại
@@ -266,7 +267,7 @@ stateDiagram-v2
 
 ### Danh sách chuyển hợp lệ
 
-Hai mươi bảy chuyển giữa các trạng thái, khớp bảng `ALLOWED_ACTORS` trong `domain/state_machine.py` (cột tác nhân cũng lấy từ bảng đó; `backend/tests/test_architecture_doc.py` kiểm cả hai). Mọi chuyển
+Hai mươi tám chuyển giữa các trạng thái, khớp bảng `ALLOWED_ACTORS` trong `domain/state_machine.py` (cột tác nhân cũng lấy từ bảng đó; `backend/tests/test_architecture_doc.py` kiểm cả hai). Mọi chuyển
 khác bị `transition()` từ chối và không sinh bản ghi nhật ký. `RESOLVED` là trạng thái kết thúc;
 `REJECTED` là trạng thái đóng nhưng mở lại được khi có tin mới mâu thuẫn (I6). Giữ P1 khi xếp lại mức (AC-F01-14,
 AC-F18-06) không phải một chuyển: sự vụ ở nguyên trạng thái (dòng `TRIAGED → TRIAGED (không đổi)` trong bảng chuyển
@@ -301,6 +302,7 @@ của spec F18), nên bảng dưới không có dòng cho nó; xem I3 ở mục 
 | 25 | `ESCALATED` | `PROPOSED` | Đang chờ cấp trên thì có đội xã rảnh: solver đề xuất như sự vụ ở hàng chờ | Hệ thống | — |
 | 26 | `ESCALATED` | `RESOLVED` | Người dân đã an toàn (gọi lại) hoặc cấp trên báo đã cứu | Người | — |
 | 27 | `ESCALATED` | `TRIAGED` | Chỉ huy trả sự vụ về hàng chờ xã, có lý do: `POST /api/incidents/{incident_id}/return-to-queue` gọi `CommandCenter.return_to_queue()` | Người, vai trò `chi_huy` | I4 |
+| 28 | `ASSIGNED` | `TRIAGED` | Chỉ huy thu hồi lệnh của đội chưa bấm "Nhận", có lý do: `POST /api/incidents/{incident_id}/recall` gọi `RecallService.recall()` (`service/recall.py`). Hệ thống chỉ báo đội im lặng, không tự thu hồi. Đội đã bấm "Nhận" thì đi dòng 17 và 18 | Người, vai trò `chi_huy` | I1 |
 
 ### Trạng thái phương án điều động
 
@@ -356,12 +358,12 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
 
 ## 8. Lưu trữ và checkpoint
 
-- Mã nghiệp vụ chỉ dùng giao diện repository trong `store/`. GĐ0 chỉ có bản bộ nhớ, dùng cho kiểm thử, phát lại và
-  demo: tắt tiến trình là mất dữ liệu. Bản SQLite là việc GĐ1; thí điểm chuyển sang Postgres + PostGIS + pgvector
-  (ADR-0005).
+- Mã nghiệp vụ chỉ dùng giao diện repository trong `store/`. Bản bộ nhớ dùng cho kiểm thử, phát lại và đánh
+  giá; bản SQLite dùng cho máy trực, tắt máy mở lại dữ liệu còn nguyên; thí điểm chuyển sang Postgres + PostGIS +
+  pgvector (ADR-0005).
 - Tin gốc (`REPORT`) tách khỏi sự vụ (`INCIDENT`); dữ liệu cá nhân nằm ở kho riêng, các bước AI chỉ thấy
   `contact_ref`.
-- Kho bộ nhớ GĐ0 có một khóa. Mọi lệnh ghi giữ khóa; mọi API đọc kho cũng dựng bản chụp dưới khóa, nên không
+- Kho có một khóa. Mọi lệnh ghi giữ khóa; mọi API đọc kho cũng dựng bản chụp dưới khóa, nên không
   thấy sự vụ sửa dở và không lỗi khi luồng khác thêm phần tử. Riêng `/health` không chờ khóa.
 - Tiếp nhận tin không giữ khóa trong lúc trích xuất. Đồ thị `intake` dừng sau nút `extract` (quy tắc, rồi LLM tới
   `llm_timeout_s`); nút này chạy ngoài khóa và không ghi gì vào kho. Phần `fuse → triage → notify` (cùng dòng
@@ -369,8 +371,8 @@ trích xuất; dùng mô hình cục bộ cho phần vượt trần. Bất biế
   lượt. Nếu một tin trước trích xuất quá 6 lần `llm_timeout_s`, tin sau thôi chờ nó và hệ thống ghi cảnh báo. Nếu
   dữ liệu demo được làm mới giữa chừng, tin bị bỏ và API trả 409.
 - Lệnh của người qua API mang danh tính demo (`X-Actor-Id`, `X-Actor-Role`) và được ghi nhật ký. Bắt đầu
-  phát lại: người xưng vai trò phải là `chi_huy` hoặc `quan_tri`; thiếu header (bản web GĐ0 chưa gửi trên nút
-  phát lại) vẫn được và nhật ký ghi `khong-ro-danh-tinh`. Dừng phát lại không bao giờ bị từ chối vì danh tính
+  phát lại: người xưng vai trò phải là `chi_huy` hoặc `quan_tri`; thiếu header
+  vẫn được và nhật ký ghi `khong-ro-danh-tinh`. Dừng phát lại không bao giờ bị từ chối vì danh tính
   (hướng an toàn). Xuất CAP cần `chi_huy` (POL-006).
 - Mỗi lúc chỉ một buổi phát lại (một khóa điều khiển, cờ dừng riêng cho mỗi lần chạy), và phát lại cần bàn trực
   trống. Làm mới dữ liệu demo (`POST /api/demo/reset`, POL-011, hợp đồng C4) xóa dữ liệu vận hành trong bộ nhớ,

@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any, Literal, TypedDict
 
 from cuunan.domain.enums import IncidentState, Priority
-from cuunan.domain.models import Incident, Team
+from cuunan.domain.models import DRILL_LINE_VI, Incident, Team
 from cuunan.ledger import DecisionLedger, LedgerIntegrityError
 from cuunan.reports.template import VULNERABLE_VI, SitrepTemplate, default_template
 
@@ -19,6 +19,8 @@ _OPEN = set(IncidentState) - {S.RESOLVED, S.REJECTED}
 
 
 def sitrep_numbers(incidents: list[Incident], teams: list[Team], now: datetime) -> dict[str, Any]:
+    # Sự vụ đã gộp tay vào sự vụ khác không đếm: tin của nó đã nằm ở sự vụ giữ lại
+    incidents = [i for i in incidents if i.merged_into is None]
     open_ = [i for i in incidents if i.state in _OPEN]
     prio = Counter(i.triage.category.value for i in open_ if i.triage)
     by_commune = Counter(i.location.commune_name or "Chưa rõ vị trí" for i in open_)
@@ -111,15 +113,18 @@ def sitrep_text(
     template: SitrepTemplate | None = None,
     body: str | None = None,
     body_label: str | None = None,
+    drill: bool = False,
 ) -> str:
     """Văn báo cáo nhanh điền từ bảng số theo tệp mô tả mẫu (F17 T024); không truyền thì dùng mẫu tám mục của đội.
 
     ``mode``: chế độ vận hành (F19); ``scenario``: kịch bản đã nạp dữ liệu, ghi rõ không phải tình hình thật (F04, R9).
     Phần đầu (thời điểm, chế độ, nguồn) và neo nhật ký do hệ thống ghi; mẫu không bỏ được các dòng này.
+    ``drill``: số liệu là dữ liệu thử, ghi ``DRILL_LINE_VI`` lên dòng đầu, trước cả tiêu đề của mẫu (FR-016).
     ``body``: phần thân đã viết lại và qua bộ kiểm số (reports/rewrite.py), thay các mục của mẫu; đi kèm ``body_label``.
     """
     tpl = template or default_template()
-    lines = [tpl.render_title(area), f"Thời điểm: {n['at']}"]
+    lines = [DRILL_LINE_VI] if drill else []
+    lines += [tpl.render_title(area), f"Thời điểm: {n['at']}"]
     if mode is not None:
         lines.append(f"Chế độ vận hành: {mode}")
     if scenario is not None:  # F04, R9: báo cáo lập trong lúc phát lại không được trông như tình hình thật

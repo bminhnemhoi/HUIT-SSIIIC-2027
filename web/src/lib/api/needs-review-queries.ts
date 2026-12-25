@@ -17,7 +17,16 @@ export const NEEDS_REVIEW_READ_ROLES: readonly Role[] = ["truc_xa", "chi_huy", "
 /** Vai được chạy lại một tin (`needs_review.rerun`). */
 export const NEEDS_REVIEW_RERUN_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
 
-export type NeedsReviewReason = "sai_cau_truc" | "sai_nghia" | "het_thoi_gian" | "loi_mo_hinh" | "diem_luu_hong";
+export type NeedsReviewReason =
+  | "sai_cau_truc"
+  | "sai_nghia"
+  | "het_thoi_gian"
+  | "loi_mo_hinh"
+  | "diem_luu_hong"
+  | "chua_bat_nhan_dang"
+  | "khong_nghe_ra"
+  | "tin_thoai_qua_lon"
+  | "khong_co_am_thanh";
 
 /** Một mục của hàng rà soát — `service/needs_review.py:NeedsReviewService._row`. Không có số điện thoại thô. */
 export interface NeedsReviewItem {

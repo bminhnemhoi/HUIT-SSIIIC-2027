@@ -13,7 +13,7 @@ def criteria(i: Incident, now: datetime) -> dict[str, float]: ...   # khóa L, V
 def actionability(i: Incident) -> float: ...                         # 0–1, không vào U
 def sort_key(i: Incident) -> tuple[int, float]: ...                  # P1, CHO_NGUOI_DUYET, P2, P3; U giảm dần; chưa chấm xếp cuối
 WEIGHTS: dict[str, float]          # tổng bằng 1
-LIFE_RULES: tuple[LifeRule, ...]   # 7 luật, mã bắt đầu R_TINH_MANG_
+LIFE_RULES: tuple[LifeRule, ...]   # 8 luật, mã bắt đầu R_TINH_MANG_
 TRIAGE_MODEL_VERSION = "mcda-v2"
 ```
 
@@ -40,7 +40,7 @@ def triage(
     theta2: float = 40.0,      # (mới) thay P2_MIN_U
     unsupported: Mapping[str, Collection[str]] | None = None,  # (GĐ1, F07 T044) mã tin → giá trị chỉ do mô hình
 ) -> TriageDecision: ...
-TRIAGE_MODEL_VERSION = "mcda-v5"
+TRIAGE_MODEL_VERSION = "mcda-v8"
 ```
 
 - Tiền điều kiện: `0 <= theta2 < theta1 <= 100`; sai thì `ValueError` với thông báo tiếng Việt.
@@ -49,6 +49,9 @@ TRIAGE_MODEL_VERSION = "mcda-v5"
     `abstained = true`, `rule_hits` có `R_U_VUOT_NGUONG`, lý do có cụm "xem xét P1" (AC-F11-03);
   - luật tính mạng chỉ kích hoạt khi tính cả giá trị trong `unsupported` → `category = CHO_NGUOI_DUYET`, `abstained = true`,
     `rule_hits` có `R_CHI_DO_MO_HINH`, không có mã `R_TINH_MANG_*`; không truyền `unsupported` thì kết quả như cũ (F07 T044);
+  - không có luật tính mạng và số người của sự vụ chỉ có trong `unsupported` (`people_count:<n>`) → `category = CHO_NGUOI_DUYET`,
+    `rule_hits` có `R_CHI_DO_MO_HINH`, tiêu chí N không tính số đó; đã có luật tính mạng thì mức và U như khi không truyền
+    (F18 T062);
   - U ≥ θ2 → P2, ngược lại P3, ở nhánh cuối (AC-F11-08);
   - P1 và C < 0,25 → lý do có cụm "xác minh song song" (AC-F11-05);
   - mức, U và `rule_hits` không phụ thuộc văn bản tự do; hai tin cùng giá trị trường cho kết quả giống hệt (AC-F11-02).

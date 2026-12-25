@@ -13,7 +13,8 @@ Thân yêu cầu `TeamAction` (data-model.md mục 2).
 | Mã | Khi nào | Thân trả về |
 |---|---|---|
 | 200 | hợp lệ | `incident_view(detail=True)` như hiện nay, thêm `arrived_at` |
-| 200 | chạm đúp (`client_action_id` trùng trong 3 giây) | kết quả lần trước; không thêm bản ghi |
+| 200 | gửi lại cùng `client_action_id` cho cùng nút (từ 24/12/2026 không giới hạn 3 giây, giữ qua lần khởi động lại) | đã ghi; không thêm bản ghi. Đội còn việc: số liệu sự vụ lúc trả lời. Sự vụ đã ra khỏi phạm vi của đội: chỉ `incident_id`, `ticket_code`, `state` |
+| 409 | `TEAM:BAO_MUON`: lệnh của đội đã bị rút (từ 24/12/2026) | sự vụ không đổi; lần bấm được giữ và báo bàn trực (`specs/001-domain-state-machine/contracts/http-state-surface.md` mục 6) |
 | 403 | không phải đội trưởng của đúng đội và không phải `chi_huy` | `{"code": "TEAM:KHONG_DUNG_DOI", "message_vi": "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần."}` |
 | 409 | thao tác không hợp lệ với trạng thái sự vụ | `{"code": "TEAM:SAI_BUOC", "message_vi": …}` theo bảng dưới |
 | 422 | `khong_tiep_can` thiếu ghi chú (GĐ1) | `{"code": "TEAM:THIEU_GHI_CHU", "message_vi": "Ghi ngắn lý do không tiếp cận được để bàn trực phân công lại."}` |
@@ -74,7 +75,8 @@ Chữ ký ở data-model.md mục 7. Yêu cầu:
 1. `send_card` chỉ gọi sau khi thẻ `hieu_luc` đã lưu và bản ghi `CARD:TAO` đã ghi; thất bại thì đặt
    `channel_delivered = False`, không thử lại vô hạn (tối đa 3 lần cách nhau 30 giây [Mục tiêu]).
 2. Nội dung gửi qua kênh: mã phiếu, mức ưu tiên, tọa độ, Plus Code, địa chỉ, số người, nhóm dễ tổn thương, nguy hiểm,
-   phương tiện, đường dẫn tới thẻ. Không có số điện thoại, không có địa chỉ thô ngoài trường địa chỉ của thẻ.
+   phương tiện, đường dẫn tới thẻ. Không có số điện thoại, không có địa chỉ thô ngoài trường địa chỉ của thẻ. Tọa độ chỉ là tâm xã hay
+   điểm của thôn thì có dòng "LƯU Ý" nói điều đó, kèm tên thôn tin nêu (FR-015).
 3. Nút bấm trên kênh đi qua `CommandCenter.team_channel_reply(card_id, status, sender_ref, note)`: gọi đúng hàm thao tác
    đội ở mục 1 với danh tính ánh xạ từ `sender_ref`. Không ánh xạ được thì bỏ qua và ghi `AUTH:TU_CHOI`
    (`chi_tiet = chua_lien_ket`, mã người gửi đã băm có khóa). Nút trên tin của thẻ đã thu hồi bị từ chối, kể cả khi sự vụ
@@ -85,3 +87,12 @@ Chữ ký ở data-model.md mục 7. Yêu cầu:
    (`channel_version`), kể cả khi phiên bản mới nhất chưa tới.
 6. Kênh được gọi ngoài khóa kho; kênh chậm hay hỏng không giữ bàn trực và không làm hỏng việc duyệt điều động. Sự kiện
    `card.upserted` mang `channel_delivered` và `channel_simulated`.
+7. Kênh thật (T025) là một bot Telegram riêng, bật bằng `CUUNAN_TEAM_CHANNEL=telegram`. Máy chủ từ chối khởi động khi thiếu
+   khóa bot, khi khóa trùng với bot nhận tin của người dân, hoặc khi chưa bật đăng nhập. Bot chỉ gọi ra ngoài ở ONLINE;
+   ở DEGRADED cũng không gọi, chặt hơn dòng DEGRADED của spec (Vai A chọn có nới hay không).
+8. Người nhận là các đội trưởng có `telegram_id` trong tài khoản F26 còn dùng được. Telegram nhận tin cho một người là
+   `channel_delivered = True`; cờ này không có nghĩa là người đó đã đọc.
+9. Dữ liệu tổng hợp thì tin mở đầu bằng "DIỄN TẬP: không phải tình hình thật".
+10. "Không tiếp cận được": bot hỏi lý do, đội trưởng trả lời đúng câu hỏi đó thì thao tác mới được ghi. Chữ hay ảnh gửi ở
+    chỗ khác không đổi gì, và bot nói rõ là bàn trực không đọc.
+11. Mỗi lần bấm có lời báo lại: đã ghi, hay lý do bị từ chối. Người chưa liên kết không được trả lời.

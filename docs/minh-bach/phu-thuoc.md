@@ -2,7 +2,7 @@
 
 > Sinh bằng `uv run --project backend python tools/transparency_pack.py deps`; không sửa tay. Kiểm lệch bằng lệnh `check` (F28).
 
-- Tệp khóa Python: `backend/uv.lock`, SHA-256 `d71a4e7d6a31b14e0e08b6262954e1236bd8893332ee4d89efeb41bd900176b7`
+- Tệp khóa Python: `backend/uv.lock`, SHA-256 `2903110c015f975bd9abe9c4f553916c56e074d0ccd3cf5bac980609793738cc`
 - Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `ba33e66f60ab1b821f105ff4a6930488e645155b0fbe1232744ae400c51f0df7`
 - Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 31, chưa xác định 0.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
@@ -51,7 +51,7 @@
 | langgraph-sdk | 0.4.14 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | langsmith | 0.16.10 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | nodeenv | 1.12.0 | phat-trien | không | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
-| numpy | 2.5.5 | san-pham | không | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | siêu dữ liệu | cho-phep |  |  |  |
+| numpy | 2.5.5 | san-pham | có | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-api | 1.46.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-exporter-http-transport | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-exporter-otlp-common | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
@@ -83,7 +83,7 @@
 | requests-toolbelt | 1.0.0 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | ruff | 0.17.6 | phat-trien | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | scramp | 1.5.0 | tuy-chon | không | MIT-0 | siêu dữ liệu | cho-phep |  |  |  |
-| shapely | 2.2.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
+| shapely | 2.2.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | sniffio | 1.3.1 | san-pham | không | MIT OR Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | sqlite-vec | 0.1.9 | san-pham | không | MIT OR Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | sse-starlette | 3.7.1 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |

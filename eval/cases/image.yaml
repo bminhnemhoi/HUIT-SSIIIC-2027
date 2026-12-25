@@ -1,0 +1,17 @@
+# Bộ ca mô tả ảnh (F21 T016, contracts/vision-output.md): tập phát triển, không phải số giữ riêng.
+# Cần mô hình đọc ảnh cục bộ. Không có mô hình hoặc chưa có tệp ảnh thì ca được bỏ qua kèm lý do, không tính là đo được.
+# Kỳ vọng: expect_water_level, expect_on_roof (danh sách giá trị nhận), expect_people_visible (danh sách, null là không đếm).
+- description: "mo-ta-anh-mai-nha: nhà ngập tới mái, hai người trên mái (ảnh của bộ phát triển F21 T005, chưa có)"
+  vars:
+    text: "Nhà tôi ngập rồi, gửi ảnh cho các anh xem."
+    image: data/media/dev/mai-nha-hai-nguoi.png
+    expect_water_level: [ngang_nguc_tro_len, ngap_toi_mai]
+    expect_on_roof: [co]
+    expect_people_visible: [1, 2, 3]
+- description: "mai-nha-khong-nguoi: hình vẽ mái nhà giữa nước, không có người"
+  vars:
+    text: "Nhà tôi ngập rồi, gửi ảnh cho các anh xem."
+    image: data/scenarios/S5-anh-kem-tin-2025-11/images/anh-01-mai-nha.png
+    expect_water_level: [ngang_nguc_tro_len, ngap_toi_mai]
+    expect_on_roof: [khong, khong_ro]
+    expect_people_visible: [0, null]

@@ -1,0 +1,875 @@
+{
+ "ghi_chu": {
+  "nhip": "60 tin cách nhau 60 giây kịch bản, tin k tới ở giây 60 × (k − 1), phát ở 60 lần: 60 giây kịch bản là 1 giây thật. Tin cuối ở giây 3.540; sau đó đồng hồ chạy 1 lần.",
+  "nhom_A": "Tin 1–20: 20 hộ nhãn P1, mỗi hộ một tin. Hệ thống xếp thấp ở tin 5, 10 (P2), 15 (chờ người duyệt), 20 (P3). Tin k từ 1 tới 18 có người duyệt sau 10 × k giây; tin 19, 20 không ai nhận. Người hạ tin 1 xuống P2, giữ P2 ở tin 10, nâng tin 5 và 15 lên P1.",
+  "nhom_B": "Tin 21–40: 10 hộ nhãn P2, mỗi hộ hai tin. Hộ 1–7 hệ thống gộp đúng; hộ 8 bỏ sót; hộ 9 bỏ sót nhưng có cờ có thể trùng; hộ 10 hệ thống gộp đúng rồi người tách ra. Chỉ huy duyệt phương án cho hộ 1–4 sau 60, 120, 180, 90 giây; hộ 5 có một lần tạm dừng ở giữa; hộ 6 được duyệt ở giây 3.600, tức sau khi phát hết 60 giây; tin 39 được duyệt sau 120 giây.",
+  "nhom_C": "Tin 41–60: 20 hộ nhãn P3. Hệ thống gộp nhầm 42 vào 41 và 46, 47 vào 45; người tách 47 ra; người gộp nhầm 44 vào 43; người gộp 48 vào 49, tách ra, rồi gộp lại. Tin 50 bị bác bỏ sau 40 giây. Tin 51 sửa hai trường, tin 52 chỉ được gọi lại: cả hai chưa phải là nhận trách nhiệm.",
+  "tto_P1": "18 giá trị 10, 20, …, 180 giây. Trung vị (90 + 100) / 2 = 95. p90 ở vị trí 17 × 0,9 = 15,3: 160 + 0,3 × 10 = 163. Giây thật chia 60: 1,583 và 2,717. Chưa ai nhận: tin 19, 20.",
+  "tto_P2": "Giờ kịch bản: 60, 90, 120, 120, 180, 1.800. Trung vị 120. p90 ở vị trí 5 × 0,9 = 4,5: 180 + 0,5 × 1.620 = 990. Giây thật: 1; 1,5; 2; 2; 3 và hộ 6 là (3.540 − 1.800) / 60 + 60 = 89. Trung vị 2, p90 = 3 + 0,5 × 86 = 46. Chưa ai nhận: hộ 7, tin 35, 36, 37, 38, 40. Không tính được: hộ 5.",
+  "tto_P3": "Một giá trị 40 giây (tin 50), 0,667 giây thật. 16 sự vụ trừ tin 50 còn 15 chưa ai nhận.",
+  "P1_thieu": "Hệ thống: tin 5, 10, 15, 20 = 4, trong đó tin 15 chuyển người duyệt. Sau khi có người nhận: tin 1, 10 và tin 20 chưa ai nhận = 3.",
+  "gop": "Gộp nhầm: (41, 42) và (45, 46) do hệ thống, (43, 44) và (48, 49) do người. Bỏ sót: (35, 36) và (37, 38) do hệ thống, cặp sau có cờ; (39, 40) do người tách.",
+  "theo_ho": "Tin 35 và 36 cùng hộ nhưng khác mã sự vụ vàng; tin 41 và 42 khác hộ nhưng cùng mã sự vụ vàng: cả hai vẫn chấm theo hộ.",
+  "sua": "Đổi mức 3 (tin 1, 5, 15), bác bỏ 1, sửa trường 2, tách 3 (40, 47, 48), gộp tay 3 (44, 48 hai lần) = 12. Giữ nguyên mức 16: 15 tin nhóm A và tin 39.",
+  "thieu_so_voi_T053": "Chưa có vai người huấn luyện trong hệ thống nên không có ca chỉ người huấn luyện nhận."
+ },
+ "tto": {
+  "scenario_seconds": {
+   "P1": {
+    "n": 18,
+    "median_s": 95.0,
+    "p90_s": 163.0,
+    "unowned": 2,
+    "not_computable": 0
+   },
+   "P2": {
+    "n": 6,
+    "median_s": 120.0,
+    "p90_s": 990.0,
+    "unowned": 6,
+    "not_computable": 1
+   },
+   "P3": {
+    "n": 1,
+    "median_s": 40.0,
+    "p90_s": 40.0,
+    "unowned": 15,
+    "not_computable": 0
+   }
+  },
+  "operator_seconds": {
+   "P1": {
+    "n": 18,
+    "median_s": 1.583,
+    "p90_s": 2.717,
+    "unowned": 2,
+    "not_computable": 0
+   },
+   "P2": {
+    "n": 6,
+    "median_s": 2.0,
+    "p90_s": 46.0,
+    "unowned": 6,
+    "not_computable": 1
+   },
+   "P3": {
+    "n": 1,
+    "median_s": 0.667,
+    "p90_s": 0.667,
+    "unowned": 15,
+    "not_computable": 0
+   }
+  }
+ },
+ "first_owner_by": {
+  "duyet": 20,
+  "duyet_phuong_an": 6,
+  "doi_nhan": 0
+ },
+ "under_triage": {
+  "label_p1": 20,
+  "system_on_arrival": 4,
+  "sent_to_person": 1,
+  "system_not_computable": 0,
+  "after_person": 3,
+  "after_person_no_owner": 1
+ },
+ "wrong_merges": [
+  [
+   [
+    "D60-41",
+    "D60-42"
+   ],
+   "he_thong"
+  ],
+  [
+   [
+    "D60-43",
+    "D60-44"
+   ],
+   "nguoi"
+  ],
+  [
+   [
+    "D60-45",
+    "D60-46"
+   ],
+   "he_thong"
+  ],
+  [
+   [
+    "D60-48",
+    "D60-49"
+   ],
+   "nguoi"
+  ]
+ ],
+ "missed_merges": [
+  [
+   [
+    "D60-35",
+    "D60-36"
+   ],
+   "he_thong",
+   false
+  ],
+  [
+   [
+    "D60-37",
+    "D60-38"
+   ],
+   "he_thong",
+   true
+  ],
+  [
+   [
+    "D60-39",
+    "D60-40"
+   ],
+   "nguoi",
+   false
+  ]
+ ],
+ "corrections": {
+  "total": 12,
+  "by_kind": {
+   "DOI_MUC": 3,
+   "BAC_BO": 1,
+   "SUA_TRUONG": 2,
+   "TACH": 3,
+   "GOP": 3
+  },
+  "kept_level": 16,
+  "fields": {
+   "people_count": 1,
+   "vulnerable": 1
+  },
+  "levels": [
+   {
+    "from": "CHO_NGUOI_DUYET",
+    "to": "P1",
+    "n": 1
+   },
+   {
+    "from": "P1",
+    "to": "P2",
+    "n": 1
+   },
+   {
+    "from": "P2",
+    "to": "P1",
+    "n": 1
+   }
+  ]
+ },
+ "cases": [
+  {
+   "messages": [
+    "D60-01"
+   ],
+   "label_level": "P1",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 10.0,
+   "tto_operator_s": 0.167,
+   "not_computable": false,
+   "under": [
+    false,
+    true
+   ]
+  },
+  {
+   "messages": [
+    "D60-02"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 20.0,
+   "tto_operator_s": 0.333,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-03"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 30.0,
+   "tto_operator_s": 0.5,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-04"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 40.0,
+   "tto_operator_s": 0.667,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-05"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 50.0,
+   "tto_operator_s": 0.833,
+   "not_computable": false,
+   "under": [
+    true,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-06"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 60.0,
+   "tto_operator_s": 1.0,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-07"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 70.0,
+   "tto_operator_s": 1.167,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-08"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 80.0,
+   "tto_operator_s": 1.333,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-09"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 90.0,
+   "tto_operator_s": 1.5,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-10"
+   ],
+   "label_level": "P1",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 100.0,
+   "tto_operator_s": 1.667,
+   "not_computable": false,
+   "under": [
+    true,
+    true
+   ]
+  },
+  {
+   "messages": [
+    "D60-11"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 110.0,
+   "tto_operator_s": 1.833,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-12"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 120.0,
+   "tto_operator_s": 2.0,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-13"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 130.0,
+   "tto_operator_s": 2.167,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-14"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 140.0,
+   "tto_operator_s": 2.333,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-15"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 150.0,
+   "tto_operator_s": 2.5,
+   "not_computable": false,
+   "under": [
+    true,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-16"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 160.0,
+   "tto_operator_s": 2.667,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-17"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 170.0,
+   "tto_operator_s": 2.833,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-18"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 180.0,
+   "tto_operator_s": 3.0,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-19"
+   ],
+   "label_level": "P1",
+   "final_level": "P1",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": [
+    false,
+    false
+   ]
+  },
+  {
+   "messages": [
+    "D60-20"
+   ],
+   "label_level": "P1",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": [
+    true,
+    true
+   ]
+  },
+  {
+   "messages": [
+    "D60-21",
+    "D60-22"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "EN_ROUTE",
+   "owner": "duyet_phuong_an",
+   "tto_scenario_s": 60.0,
+   "tto_operator_s": 1.0,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-23",
+    "D60-24"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "ASSIGNED",
+   "owner": "duyet_phuong_an",
+   "tto_scenario_s": 120.0,
+   "tto_operator_s": 2.0,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-25",
+    "D60-26"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "ASSIGNED",
+   "owner": "duyet_phuong_an",
+   "tto_scenario_s": 180.0,
+   "tto_operator_s": 3.0,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-27",
+    "D60-28"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "ASSIGNED",
+   "owner": "duyet_phuong_an",
+   "tto_scenario_s": 90.0,
+   "tto_operator_s": 1.5,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-29",
+    "D60-30"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "ASSIGNED",
+   "owner": "duyet_phuong_an",
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": true,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-31",
+    "D60-32"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "ASSIGNED",
+   "owner": "duyet_phuong_an",
+   "tto_scenario_s": 1800.0,
+   "tto_operator_s": 89.0,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-33",
+    "D60-34"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-35"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-36"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-37"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-38"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-39"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": "duyet",
+   "tto_scenario_s": 120.0,
+   "tto_operator_s": 2.0,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-40"
+   ],
+   "label_level": "P2",
+   "final_level": "P2",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-41",
+    "D60-42"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-43",
+    "D60-44"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-45",
+    "D60-46"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-47"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-48",
+    "D60-49"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-50"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "REJECTED",
+   "owner": "duyet",
+   "tto_scenario_s": 40.0,
+   "tto_operator_s": 0.667,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-51"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-52"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-53"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-54"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-55"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-56"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-57"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-58"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-59"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  },
+  {
+   "messages": [
+    "D60-60"
+   ],
+   "label_level": "P3",
+   "final_level": "P3",
+   "final_state": "TRIAGED",
+   "owner": null,
+   "tto_scenario_s": null,
+   "tto_operator_s": null,
+   "not_computable": false,
+   "under": null
+  }
+ ]
+}

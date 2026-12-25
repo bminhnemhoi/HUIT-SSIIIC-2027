@@ -35,7 +35,10 @@ export function resetDemo(identity: Identity): Promise<DemoResetOut> {
 
 export function describeResetError(err: unknown): { title: string; lines: string[] } {
   if (err instanceof ApiError && err.status === 409) {
-    return { title: "Đang phát lại kịch bản", lines: ["Dừng phát lại rồi làm mới dữ liệu demo.", err.detail] };
+    // Máy chủ trả 409 cho hai chuyện khác nhau: đang phát lại, hoặc không cất được nhật ký (ổ đĩa hết chỗ, tệp đang bị mở).
+    return /phát lại/i.test(err.detail)
+      ? { title: "Đang phát lại kịch bản", lines: ["Dừng phát lại rồi làm mới dữ liệu demo.", err.detail] }
+      : { title: "Chưa làm mới được dữ liệu demo", lines: [err.detail] };
   }
   if (err instanceof ApiError && (err.status === 404 || err.status === 405)) {
     return {

@@ -38,7 +38,7 @@ CloseReason       = het_han | chi_huy_dong
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
 | `round_id` | `str` | Dạng `DD` + 6 ký tự trong bảng chữ cái mã phiếu (không 0, O, 1, I) |
-| `commune_code` | `str` | |
+| `commune_code` | `str` | Đợt chỉ nhắn hộ của xã này, kể cả khi tên thôn trùng với xã khác hay vùng vẽ lấn sang xã bên; chọn thôn của hai xã thì báo lỗi `CHECKIN:VUNG` |
 | `area` | `AreaSpec` | Không đổi sau khi rời `nhap` (validator khi chuyển trạng thái) |
 | `event_kind` | `EventKind` | Chỉ giá trị đã duyệt (AC-F32-10) |
 | `template_id`, `template_version` | `str` | Mẫu `DIEM_DANH` trong bộ mẫu của F16 |

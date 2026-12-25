@@ -70,7 +70,8 @@ hash      = sha256(canonical).hexdigest()
 | `action` | Tác nhân | Nơi ghi | `payload` (sau thay đổi) | `approver_id` | `inputs_hash` |
 |---|---|---|---|---|---|
 | `MSG:RECEIVED` | system `cong-tiep-nhan` | `backend/src/cuunan/service/center.py:226-237` | `msg_id`, `channel`, `source_ref`, `pii_masked` (số lượng) | — | — |
-| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version`, `location_doubt` (chỉ có khi vị trí mang câu báo, F08 mục 10; không chép câu) | — | — |
+| `EXTRACT` | model `intake` hoặc system | `center.py:257-271` | `msg_id`, `source` (`live`/`cached`/`rules`), `confidence`, `missing`, `llm_error`, `escalated`, `attempts` (số lần gọi mô hình), `needs_review`, `disagreements`, `provenance` (tên trường → nguồn), `model_only` (mã giá trị), `address_hint_dropped`, `normaliser_version`, `location_doubt` (chỉ có khi vị trí mang câu báo, F08 mục 10; không chép câu), `capped_by_transcript` và `reread_fields` (tên trường; F20, chỉ có với tin thoại nghe không chắc) | — | — |
+| `TRANSCRIBE` (có, F20 T021) | model `nhan-dang-giong-noi`; system khi chưa bật nhận dạng | `backend/src/cuunan/service/voice.py` (`transcribe`) | `msg_id`, `audio_sha256_16`, `duration_s`, `segments`, `unclear_segments`, `min_confidence`, `mean_confidence`, `engine`, `model_version`, `params_version`, `source`, `placeholder`, `reason` (chỉ khi chưa nghe được); không có âm thanh hay chữ nào của người gọi | — | — |
 | `EXTRACT:LOAI` | system `validator` | `backend/src/cuunan/service/center.py` (`_record_extraction`) | `msg_id`, `reason` (`sai_cau_truc` hoặc `sai_nghia`), `attempt` (số thứ tự lượt gọi); không có đầu ra của mô hình | — | — |
 | `NEEDS_REVIEW:THEM` | system `supervisor` | `backend/src/cuunan/service/needs_review.py` (`flag`) | `item_id`, `msg_id`, `reason`, `attempts` (số lần thử lại) | — | — |
 | `NEEDS_REVIEW:CHAY_LAI` | human | `backend/src/cuunan/service/needs_review.py` (`rerun`) | `item_id`, `msg_id`, `new_item_id` (có khi vẫn hỏng), `role` | — | — |
@@ -81,11 +82,11 @@ hash      = sha256(canonical).hexdigest()
 | `PRIORITY_OVERRIDE` | human | `center.py:504-516` | `from`, `to`, `reason` (đã che), `role` | bắt buộc | băm của `TriageDecision` bị ghi đè |
 | `CALLBACK` | human | `center.py:536-543` | `result`, `note` (đã che) | — | — |
 | `SET_LOCATION` | human | `center.py:587-594` | `from`, `to`, `commune_from` (mã xã trước khi ghim, từ 23/12/2026, F08 T028), `commune_code`, `loc_hash` (D7), `source` (`ghim` hoặc `goi_y_dia_chi`), `provider` (chỉ khi chọn gợi ý địa chỉ: `local` hoặc `goong`; gộp #16 ngày 18/12/2026, không ghi nhãn hay mã địa điểm vì tra ngược ra tọa độ). Trước thay đổi là `lat`, `lon`, `from` | — | — |
-| `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix` | — | băm kế hoạch (D4) |
-| `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
+| `PLAN:DE_XUAT` | system `dieu-dong` | `center.py:626-640` | `plan_id`, `requested_by`, `solver`, `solver_version`, `assignments`, `unassigned`, `matrix`, `explanation_hash` (SHA-256 của lời diễn giải lúc đề xuất, không ghi văn) | — | băm kế hoạch (D4) |
+| `PLAN:DA_DUYET`, `PLAN:TU_CHOI` | human | `center.py:716-722` | `plan_id`, `approved`, `note` (đã che), `closures_changed` (chỉ khi lớp chặn đường đã đổi sau lúc lập phương án), `explanation_hash` (lời diễn giải đang hiện lúc người chỉ huy quyết) | bắt buộc | cùng giá trị với `PLAN:DE_XUAT` |
 | `POLICY:CHAN`, `POLICY:HOI_NGUOI` | system `policy-guardian` | `backend/src/cuunan/policy/engine.py:68-80` | `policy_version`, `requested`, `by`, `rules` | — | — |
 | `ALERT:P1_QUA_HAN` | system `giam-sat-thoi-gian` | `center.py:766-773` | `minutes` | — | — |
-| `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq` | bắt buộc | băm `{from_seq, to_seq, head}` |
+| `EXPORT` (mới, GĐ1) | human | `backend/src/cuunan/api/main.py` (T035) | `audience` (`noi_bo`/`ben_ngoai`), `entries`, `head`, `to_seq`. Xuất nhãn vận hành (F37, `service/label_export.py`) ghi thêm `report` = `nhan_van_hanh`, `labels` (số nhãn), `rules_version`, `sha256` của tệp; `audience` luôn là `noi_bo` | bắt buộc | băm `{from_seq, to_seq, head}` |
 | `ALERT:P1_CHO_DUYET` (có, PR #46) | system `dieu-dong` | `center.py`, hàm `_alert_p1_waiting_review` | `plan_id`, `reserved_team_id` | — | — |
 | `ALERT:P1_KHONG_DU_DOI` (có, PR #46) | system `dieu-dong` | `center.py`, hàm `_alert_p1_no_team` | `plan_id`, `state` (trạng thái sự vụ, không đổi) | — | — |
 | `REPORT:XUAT_CAP` (có, PR #46) | human, qua POL-006 | `center.py`, hàm `export_cap` | `audience` (`cap_tren`), `format`, `identifier`, `status`, `role`, `policy` (mã luật đã xét), `incident_ids`, `sha256` của tệp đã phát hành | — (T004 quyết có đưa vào tập D5 không) | — |
@@ -121,14 +122,15 @@ hash      = sha256(canonical).hexdigest()
 | `MSG:FLAGGED_FLOOD` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_flag_flood` | `msg_id`, `count` (số tin trong cửa sổ), `window_s`, `deferred` (tin được xếp sau tin thường); không ghi mã liên lạc | — | — |
 | `MSG:PROCESS_FAILED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `center.py`, hàm `_intake_failed` | `msg_id`, `error_type` (tên lớp lỗi, không ghi chuỗi lỗi vì có thể chứa chữ trong tin), `attempts`; tin vào hàng "Cần xử lý tay" | — | — |
 | `MSG:ATTACHMENT_REJECTED` (có, F05 GĐ1) | system `cong-tiep-nhan` | `intake/channels/base.py`, hàm `ChannelGateway.accept` | `msg_id`, `channel`, `files` (nhãn từng tệp không nhận, ví dụ `[Ảnh quá lớn, không nhận được]`); không ghi tên tệp hay nội dung | — | — |
-| `MSG:CHANNEL_ERROR` (có, F05 GĐ1) | system `cong-tiep-nhan` | `intake/channels/poller.py`, hàm `_record_error` | `channel`, `error_type` (tên lớp lỗi), `consecutive_failures`, `simulated`; ghi một lần ở lỗi liên tiếp thứ ba, không ghi chuỗi lỗi | — | — |
+| `MSG:CHANNEL_ERROR` (có, F05 GĐ1) | system `cong-tiep-nhan`; `kenh-doi` khi là bot của đội (F15 T025) | `intake/channels/poller.py`, hàm `_record_error` | `channel`, `error_type` (tên lớp lỗi), `consecutive_failures`, `simulated`; ghi một lần ở lỗi liên tiếp thứ ba, không ghi chuỗi lỗi | — | — |
 | `CALL:ENTERED` (có, F05 GĐ1) | human `truc_xa` | `center.py`, hàm `accept_call` | `msg_id`, `ticket_code`; số người gọi chỉ vào kho dữ liệu cá nhân | — | — |
 | `DSR:RECEIVED` (có, F28 T073) | system `cong-tiep-nhan` | `center.py`, hàm `_route_data_request` | `request_id`, `ticket_code`, `channel`, `pii_masked`, `has_related_ticket`, `ack_template`; không ghi chữ tin, số hay khóa liên lạc | — | — |
 | `DSR:RESPONDED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `respond_data_request` | `request_id`, `kind`, `done_due_at`, `late` | — | — |
 | `DSR:CONTACT_REVEALED` (có, F28 T073) | human `chi_huy` | `center.py`, hàm `data_request_contact` | `request_id`; không ghi số | — | — |
 | `DSR:CLOSED` (có, F28 T073) | human `chi_huy` hoặc `quan_tri` | `center.py`, hàm `close_data_request` | `request_id`, `outcome`, `late`; ghi chú chỉ ở kho, đã che số | — | — |
 | `AUDIO_PURGED` (có, F20 T046) | human `quan_tri` | `service/voice.py`, hàm `purge` | `msg_id`, `role`, `audio_sha256_16`, `reason`, `note` (đã che số); không có âm thanh | — | — |
-| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`; một bản ghi cho mỗi trường | — | — |
+| `RETENTION:PURGED` (có, F28) | human `quan_tri` | `service/retention.py`, hàm `apply` | `role` và số mục tới hạn ngay trước khi xóa: `messages`, `incidents`, `images`, `audio`, `contacts`, `data_requests`, `ledger_archives`; `live_ledger_entries` là số bản ghi quá 12 tháng còn trong chuỗi đang dùng. Không có mã tin, khóa hay nội dung. Mỗi lần chạy lệnh xóa đúng một bản ghi, kể cả khi không có gì tới hạn | — | — |
+| `EDIT_FIELDS` (có, F13 GĐ1) | human | `service/fields.py`, hàm `edit` | `field`, `from`, `to`, `reason` (đã che), `role`, `confirmed` (tên cờ, chỉ khi người trực xác nhận một trường có cờ "đọc lại" của F20: `from` bằng `to`, vị trí chỉ ghi mã xã); một bản ghi cho mỗi trường | — | — |
 | `AUTOMATION_STOP`, `AUTOMATION_RESUME` (có, F13 GĐ1) | human `chi_huy` | `service/automation.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_MODE_ON`, `BLIND_MODE_OFF` (có, F13 GĐ1) | human | `service/blind.py` | `reason` (đã che), `role` | — | — |
 | `BLIND_ASSESSMENT` (có, F13 GĐ1) | human | `service/blind.py`, ghi trước khi đề xuất rời máy chủ | `independent` (mức người tự chấm), `role` | — | — |
@@ -138,7 +140,8 @@ hash      = sha256(canonical).hexdigest()
 | `MODE:MO_PHONG` (có, F19 GĐ1) | human | `center.py`, `set_simulated_outage` | `on` | — | — |
 | `HANDOVER` (có, F12) | human | `center.py`, hàm bàn giao sự vụ | `target`, `handed_over_by`, `role`, `table_version`, `suggested`, `note` (đã che) | — | — |
 | `TEAM:DA_TOI` (có, F15 GĐ1) | đội cứu hộ | `center.py`, hàm nhận nút bấm của đội | `team_id`, `arrived_at` | — | — |
-| `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; không có nội dung tin | — | — |
+| `TEAM:BAO_MUON` (có, F29, 24/12/2026) | đội trưởng của đội đã bị rút lệnh | `service/team_presses.py` | `late_report_id`, `card_id`, `team_id`, `status`, `state` (của sự vụ lúc đó), `has_note`; không có chữ của ghi chú | — | — |
+| `CITIZEN:REPLY` (có, F16 GĐ1) | người dân qua mã phiếu | `center.py`, hàm nhận phản hồi của người dân | `kind`, `state`, `ack`, `via_merged_ticket`; `follow_up_msg_id` (câu thành tin mới) và `msg_id` (sự vụ chưa lập xong) khi có, thêm 25/12; không có nội dung tin | — | — |
 | `OUTBOX:FAILED` (có, F16 GĐ1) | system `truyen-thong` | `comms/outbound.py`, `service/center.py` | `template_id`, `attempts`, `channel`; không ghi số, khóa liên lạc hay nội dung tin | — | — |
 | `CLOSURE:THEM`, `CLOSURE:GO` (có, F14) | human | `center.py`, hàm thêm và gỡ vùng cấm đường | `closure_id`, `closures_snapshot`, `reason_hash`, `pending_plans_flagged`; `CLOSURE:THEM` có thêm `vertices` | — | — |
 | `HOUSEHOLD:STATUS` (có, F12) | human; hết hạn thì system | `service/households.py` | mã hộ, trạng thái, `source`, `expires_at`, `incident_id`; không địa chỉ, không họ tên | — | — |
@@ -160,9 +163,10 @@ hash      = sha256(canonical).hexdigest()
 | `IMAGE:FLAG_REVIEWED` (có, F21) | human | `service/images.py` | `flag_id`, `conclusion`, `note_sha256`, `role` | — | — |
 | `RISK_SNAPSHOT_LOADED`, `RISK_SNAPSHOT_REJECTED` (có, F22) | system `risk_layer` | `center.py`, hàm nạp lớp nguy cơ theo xã | bản nạp được: `version`, số xã, `source`, `license`; bản bị từ chối: `version`, `reason` | — | — |
 | `REPLAY:TUA` (có, F04) | người bấm | `replay/runner.py` | `scenario_id`, `to`, `injected`, `role` | — | — |
-| `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `get_rehearsal_operator` | `command`, `role` | — | — |
+| `REPLAY:TU_CHOI` (có, F04) | người bị từ chối | `backend/src/cuunan/api/deps.py`, hàm `refuse_replay` | `command`, `role`, `reason` | — | — |
 | `GEO:CANDIDATES` (có, #16 Goong, gộp 18/12/2026) | human (người yêu cầu) | `backend/src/cuunan/service/center.py`, hàm `location_candidates` | `kind`, `requested_by`, `service`, `provider`, `sources`, `query_sha256` (băm truy vấn, không ghi truy vấn), `result_count`, `live_calls`, `cache_hits` | — | — |
 | `RATIONALE_FALLBACK` (có, F11 US3) | system `triage-rationale` | `backend/src/cuunan/service/center.py`, hàm `enrich_rationale` | `reason`, `model_version`; không chứa văn bản do mô hình viết | — | — |
+| `PLAN_EXPLANATION` (có, F14 T032) | system `dieu-dong-dien-giai` | `backend/src/cuunan/service/center.py`, hàm `_explain_by_model` | `plan_id`, `source`, `model_version`, `reason`, `explanation_hash`; chỉ ghi khi có hỏi mô hình, không chứa văn diễn giải | — | — |
 
 Sáu dòng `AUTH:TU_CHOI`, `POLICY_QUEUE:*`, `REPORT:NHAP`, `REPORT:DUYET`, `REPORT:SITREP` ghi bổ sung ngày 11/12/2026 (F02 T051): mã đã ghi các tên này trước khi chúng vào mục 3. Kiểm thử hợp đồng danh mục `backend/tests/test_ledger_catalogue.py` (nhánh `feat/f01-regression-locks`, PR #91) liệt kê cùng tập tên và đỏ khi một lần phát lại S1 hay một lượt thao tác tay ghi ra tên không có ở mục 3 hay mục 3.4.
 
@@ -249,8 +253,8 @@ của chủ F02" là điều kiện để bản ghi được nhận; dòng ghi *
 | `FIELD:ACTION` | human (người bấm) | `action_id`, `kind`, `channel`, `pressed_at_device`, `clock_skew_s`, `outcome` | `at` là giờ máy chủ nhận (quy tắc 6); gửi lại cùng `action_id` không sinh bản ghi thứ hai |
 | `FIELD:CONFLICT` | system | `conflict_id`, `action_ids`, trạng thái và `team_id` lúc nhận | — |
 | `FIELD:CONFLICT_RESOLVED` | human | `conflict_id`, `status`, `reason` | `reason` qua bộ che |
-| `TEAM:SILENT` | system | `alert_id`, `team_id`, `last_heard_kind`, số phút im lặng | không ghi vị trí cuối của đội (quy tắc 2) |
-| `TEAM:SILENT_CHECKED` | human | `alert_id`, `check_result` | `check_result` là mã liệt kê |
+| `TEAM:SILENT` (có từ 24/12/2026, `service/team_contact.py`) | system `giam-sat-thoi-gian` | `alert_id`, `team_id`, `stage` (`chua_nhan` \| `dang_lam`), `minutes`, `last_heard_kind` (`nut_bam` \| `kenh_nhan_tin` \| `ban_truc_goi` \| null) | không ghi vị trí cuối của đội (quy tắc 2) |
+| `TEAM:SILENT_CHECKED` (có từ 24/12/2026) | human (bàn trực) | `team_id`, `check_result` (`lien_lac_duoc` \| `khong_lien_lac_duoc`), `alert_ids`, `role` | `check_result` là mã liệt kê; không có chữ tự do |
 | `FIELD:DEVICE_REVOKED` | human | `device_id`, `team_id` | — |
 | `FIELD:SECURITY` | system | mã lý do từ chối (chữ ký sai, máy đã thu hồi, số không đăng ký), băm nguồn | băm nguồn theo quy tắc 3, vì nguồn có thể là số điện thoại |
 
@@ -369,6 +373,11 @@ Cột "Tác nhân" của đề nghị ghi vai (`quan_tri`, `chi_huy`); ở đây
 | `INTEROP:VOLUNTEER_SOURCE_SET` | human | `source_id`, `reliability`, `terms_sha256` | — |
 | `INTEROP:VOLUNTEER_IMPORTED` | human | `import_id`, `source_id`, `file_sha256`, các số đếm | không ghi dòng nào của tệp nhập |
 | `INTEROP:REFERRAL_RECEIVED` | `partner` | `partner_id`, `partner_ref`, `msg_id`, `ticket_code` | `partner_ref` có thể chứa số thì ghi băm có khóa (quy tắc 3) |
+
+Từ 24/12/2026 mã đã ghi tám loại, cho một bàn 113 mô phỏng trong tiến trình (F36 spec.md mục "Bản chạy 24/12/2026"): `INTEROP:HANDOFF_PROPOSED`,
+`INTEROP:HANDOFF_APPROVED`, `INTEROP:DELIVERY_ATTEMPT`, `INTEROP:DELIVERY_FAILED`, `INTEROP:HANDOFF_SENT`, `INTEROP:HANDOFF_ACK`,
+`INTEROP:HANDOFF_STATUS`, và loại mới `INTEROP:SIM_MODE` (human; `partner_id`, `mode`, `simulated`). Mọi bản ghi có `simulated: true`; hai loại mà bảng
+trên ghi tác nhân `partner` tạm do hệ thống `interop` ghi, vì `ActorKind.PARTNER` chưa có.
 
 `AUTH:TU_CHOI` với tác nhân `partner` là bản ghi của F26; F02 không đặt thêm loại nào cho nó, chỉ nhắc điều kiện
 của quy tắc 9.

@@ -3,19 +3,28 @@
 from __future__ import annotations
 
 import hashlib
+import threading
+import time
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from cuunan.domain.enums import IncidentState
+from cuunan.config import OperatingMode
+from cuunan.domain.enums import Channel, IncidentState, Priority, ResultSource
 from cuunan.domain.models import state_unlocked
+from cuunan.extraction.asr import AsrCache
+from cuunan.fusion.adjudicate import Adjudication
 from cuunan.service import CommandCenter
 from cuunan.service.voice import VoiceKeptError
 from cuunan.store.audio import AudioPurgedError
+from tests.asr_tools import HELP_VOICE, drain, said, send, tone, use_fake
 from tests.durable_tools import durable, kill
 from tests.test_api import CHI_HUY, DOI, QUAN_TRI, TRUC, client
 from tests.test_api_audio import AAC, OGG, send_voice
+from tests.test_center_flow import BORDER_FIRST, BORDER_SECOND
 from tests.test_data_requests import admin
+from tests.test_extraction_service import FIELDS, FakeLlm
 
 __all__ = ["admin", "client"]
 
@@ -45,6 +54,107 @@ def test_audio_never_in_ledger_or_outbound(client):
         assert ref not in text
         assert "OggS" not in text
     assert '"has_audio":true' in ledger
+
+
+class CloudLlm(FakeLlm):
+    """Mô hình đám mây giả: ghi lại đúng những gì sẽ ra khỏi máy."""
+
+    provider = "anthropic"
+    cloud = True
+
+    def __init__(self) -> None:
+        super().__init__(FIELDS)
+        self.sent: list[str] = []
+
+    def extract(self, text, *, large=False):
+        self.sent.append(text)
+        return super().extract(text, large=large)
+
+
+CALL = said("Alo tui là bà Lan, số không chín không không không không không một hai ba", HELP_VOICE)
+
+
+def test_only_the_masked_transcript_may_leave_online(settings, clock, monkeypatch):
+    """AC-F20-19: ONLINE, dữ liệu khai báo tổng hợp: chữ đã che số và tên đi qua POL-003; không có âm thanh hay khóa."""
+    llm = CloudLlm()
+    online = settings.model_copy(update={"mode": OperatingMode.ONLINE})
+    center = CommandCenter(online, client=llm, clock=clock)
+    use_fake(center, {tone(1): CALL})
+    asked: list[str] = []
+    check = center.policy.check
+
+    def spy(action):
+        if action.action == "GOI_LLM_DAM_MAY":
+            asked.append(action.payload["text"])
+        return check(action)
+
+    monkeypatch.setattr(center.policy, "check", spy)
+    msg_id = send(center, tone(1))
+    (sent,) = llm.sent
+    assert asked == [sent]
+    assert "xã Hòa Thịnh" in sent
+    for secret in ("Lan", "0900000123", "một hai ba", "pii://", "RIFF"):
+        assert secret not in sent
+    ledger = "".join(e.model_dump_json() for e in center.ledger)
+    for secret in ("Mỹ Xuân", "0900000123", center.store.messages[msg_id].attachments[0], "RIFF"):
+        assert secret not in ledger
+
+
+def test_real_voice_never_reaches_a_cloud_model(settings, clock):
+    """FR-017: dữ liệu không khai báo tổng hợp thì bản phiên âm ở lại máy, cả khi ONLINE; tin chữ vẫn như cũ."""
+    llm = CloudLlm()
+    real = settings.model_copy(update={"mode": OperatingMode.ONLINE, "data_synthetic": False})
+    center = CommandCenter(real, client=llm, clock=clock)
+    use_fake(center, {tone(2): CALL})
+    msg_id = send(center, tone(2))
+    assert llm.sent == []
+    assert center.store.transcripts[msg_id].synthetic is False
+    inc = center.incident(center.store.msg_to_incident[msg_id])
+    assert inc.requests[0].source == ResultSource.RULES
+    assert inc.triage.category == Priority.P1
+    center.ingest("nha o xa Hoa Thinh, nuoc vo san, 3 nguoi", Channel.WEB)
+    assert len(llm.sent) == 1
+
+
+@pytest.mark.parametrize("synthetic", [True, False])
+def test_real_voice_is_not_judged_by_a_cloud_model(settings, clock, monkeypatch, synthetic):
+    """FR-017 ở bước phân xử cặp tin: cặp có một tin thoại thật thì không cặp nào ra khỏi máy."""
+    judged: list[tuple[str, str]] = []
+
+    def judge(first, second, **_):
+        judged.append((first, second))
+        return Adjudication(None, "timeout")
+
+    monkeypatch.setattr("cuunan.service.center.adjudicate_pair", judge)
+    online = settings.model_copy(
+        update={"mode": OperatingMode.ONLINE, "data_synthetic": synthetic, "dedup_adjudication": "goi_y"}
+    )
+    center = CommandCenter(online, use_configured_client=False, clock=clock)
+    center._pair_writer = SimpleNamespace(cloud=True, model="gia")  # pyright: ignore[reportAttributeAccessIssue]
+    use_fake(center, {tone(5): said(BORDER_FIRST)})
+    send(center, tone(5), phone="0900000301")
+    clock.advance(minutes=30)
+    center.ingest(BORDER_SECOND, Channel.ZALO, phone="0900000302")
+    assert len(judged) == (1 if synthetic else 0)
+
+
+def test_placeholder_is_never_sent_to_any_model(settings, clock):
+    """Chưa nghe được thì không có gì để hỏi: mô hình chỉ có thể nghĩ ra lời người gọi."""
+    llm = CloudLlm()
+    online = settings.model_copy(update={"mode": OperatingMode.ONLINE})
+    center = CommandCenter(online, client=llm, clock=clock)
+    send(center, tone(3))
+    center.ingest_audio(b"", "audio/wav", too_large=True)
+    drain(center)
+    assert llm.sent == []
+
+
+def test_a_new_session_forgets_what_was_heard(center, commander):
+    use_fake(center, {tone(4): CALL}, AsrCache())
+    send(center, tone(4))
+    assert center.asr.status()["cache_entries"] == 1
+    center.reset_demo(commander)
+    assert center.asr.status()["cache_entries"] == 0
 
 
 def test_purge_requires_quan_tri_and_reason(client):
@@ -149,3 +259,19 @@ def test_purge_survives_restart(settings, clock, admin):
     with pytest.raises(AudioPurgedError):
         second.audio.get(ref)
     assert second.voice.purge(msg_id, "rut_dong_y", None, admin) is False
+
+
+def test_words_heard_while_the_audio_is_being_purged_are_not_cached(center, admin):
+    """Người gửi rút đồng ý lúc máy đang nghe: bản phiên âm chưa che số không được ở lại bộ đệm."""
+    engine = use_fake(center, {tone(6): CALL})
+    engine.gate = threading.Event()
+    msg_id = center.ingest_audio(tone(6), "audio/wav").receipt.msg_id
+    listening = threading.Thread(target=drain, args=(center,))
+    listening.start()
+    while not engine.calls:
+        time.sleep(0.01)
+    assert center.voice.purge(msg_id, "rut_dong_y", None, admin) is True
+    engine.gate.set()
+    listening.join(20)
+    assert center.store.transcripts[msg_id].text, "chữ của tin được giữ, đã che số"
+    assert center.asr.status()["cache_entries"] == 0

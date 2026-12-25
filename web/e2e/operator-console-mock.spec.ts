@@ -211,6 +211,12 @@ test("ngoai dia ban", async ({ page, request }) => {
     .toBe(false);
   // Đếm vào "chưa có vị trí dùng được": tăng đúng một chỗ so với trước khi có sự vụ.
   await expect(label).toHaveCount(beforeCount + 1);
+  // F12 T057: mở phiếu thì nhãn nói phải hỏi lại, và khung vị trí dặn gọi xác minh trước khi điều động.
+  await page.locator('[data-id="inc-ngoai-dia-ban"]').getByRole("button").first().click();
+  const panel = page.getByRole("complementary", { name: "Phiếu sự vụ MOCKHN" });
+  await expect(panel.getByText("Ngoài địa bàn, hỏi lại")).toBeVisible();
+  await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
+  await expect(panel.getByText(/Gọi lại xác minh trước khi điều động/)).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -312,5 +318,42 @@ test("phim tat", async ({ page, request }) => {
   await page.keyboard.press("Escape");
   await expect(help).toBeHidden();
   await expect(firstRow).toBeFocused();
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("the chuyen giao", async ({ page, request }) => {
+  // AC-F12-20: gợi ý nơi nhận, người trực tự gọi rồi bấm; hệ thống không gọi thay và không đổi mức.
+  await mockRestart(request, [makeIncident("inc-chuyen-1", "CHG1", { priority: "P1" })]);
+  const external = await blockExternal(page);
+  await page.goto("/?id=inc-chuyen-1");
+  const panel = page.getByRole("complementary", { name: /Phiếu sự vụ/ });
+  const openCard = async () => {
+    await panel.getByRole("button", { name: "Thao tác khác" }).click();
+    await page.getByRole("menuitem", { name: "Chuyển 113, 114, 115" }).click();
+    return panel.getByRole("region", { name: "Chuyển 113, 114, 115" });
+  };
+
+  let card = await openCard();
+  await expect(card.getByText("Cấp cứu 115", { exact: true })).toBeVisible();
+  await expect(card.getByText("Ca nhẹ báo trạm y tế xã.", { exact: false })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Gọi Cấp cứu 115, số 115" })).toHaveAttribute("href", "tel:115");
+  await expect(card.getByText("Hệ thống không tự gọi.", { exact: false })).toBeVisible();
+  await expect(card.getByRole("list", { name: "Đã chuyển giao" })).toHaveCount(0);
+
+  // Chọn nơi khác thì số gọi đổi theo.
+  await card.getByLabel("Nơi nhận").selectOption("114");
+  await expect(card.getByRole("link", { name: "Gọi Cứu nạn, cứu hộ 114, số 114" })).toHaveAttribute("href", "tel:114");
+  await card.getByLabel("Nơi nhận").selectOption("115");
+  await card.getByRole("button", { name: "Đã chuyển" }).click();
+  await expect(page.getByText("Đã ghi nhận chuyển giao")).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  // Mở lại (hay người trực khác mở): thấy 115 đã được gọi, không bấm lại được, vẫn chuyển thêm nơi khác được.
+  card = await openCard();
+  await expect(card.getByRole("list", { name: "Đã chuyển giao" })).toContainText(/Đã chuyển Cấp cứu 115 lúc \d{2}:\d{2}/);
+  await expect(card.getByRole("button", { name: "Đã ghi nhận" })).toBeDisabled();
+  await card.getByLabel("Nơi nhận").selectOption("114");
+  await expect(card.getByRole("button", { name: "Đã chuyển" })).toBeEnabled();
+  await expect(panel.getByText("P1", { exact: true }).first()).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

@@ -214,6 +214,16 @@ giảm khi tin không dấu hoặc teencode.
 2. **AC-F07-17** — **Given** tập giữ riêng và bản biến đổi của chính tập đó (bỏ dấu, thay teencode, đổi tên xã mới sang tên
    cũ), **When** đo F1 từng trường trên cả hai, **Then** bảng báo cáo chênh lệch cho từng trường, mục tiêu chênh lệch trung
    bình ≤ 5 điểm `[Mục tiêu]`, kèm danh sách ca đổi kết quả.
+3. **AC-F07-23** — **Given** bộ tin phát triển `eval/cases/doc-cap-cuu.yaml` kể ca cấp cứu bằng lời thường ngày và tin dễ nhầm mà
+   vô hại, không dùng mô hình ngôn ngữ, **When** mỗi tin được đọc một mình, **Then** không ca cấp cứu nào ra P2 hay P3, không tin
+   vô hại nào ra P1; chuyện của năm trước, đợt trước không bị đọc thành ca đang xảy ra, và "nằm ngoài sân" không bị đọc thành
+   "năm ngoái".
+4. **AC-F07-24** — **Given** người đọc thứ hai được bật và một tin mà quy tắc xếp P3, **When** người đọc thứ hai nghi có người đang
+   nguy, **Then** tin sang "Cần người xem" với mã `R_NGUOI_DOC_THU_HAI` và lý do tiếng Việt; tin đã là P1, P2 hay "Cần người
+   xem" giữ nguyên mọi trường của quyết định; mặc định tắt, không gọi mạng, cùng một tin luôn cho cùng một điểm.
+5. **AC-F07-25** — **Given** tin kể số người theo quan hệ ("2 mẹ con", "hai ông bà", "8 đứa") hoặc cộng nhiều nhóm có nói số ("3 người
+   và 1 em bé"), không dùng mô hình ngôn ngữ, **When** đọc tin, **Then** số người là tổng người gửi nói; tin chỉ nhắc một phần
+   ("nhà có 2 cháu nhỏ") hoặc không nói số thì số người để trống; phần kể lại người đã tính ("trong đó có") không cộng thêm.
 
 ---
 
@@ -320,6 +330,12 @@ treo bàn trực, mô hình tự thêm nhóm dễ tổn thương không có tron
   dấu; đoạn địa chỉ không có căn cứ trong tin bị bỏ trước khi định vị (AC-F07-21, AC-F07-22).
 - **FR-016**: Hệ thống PHẢI chạy được bộ ca tiếp nhận bằng mô hình cục bộ và (GĐ1) tính F1 từng trường cùng độ chênh khi
   biến đổi tin, ghi rõ vai trò tập dữ liệu (AC-F07-12, AC-F07-04, AC-F07-17).
+- **FR-017**: Bộ quy tắc PHẢI đọc được ca cấp cứu, người dưới nước, người bị vùi, xe chìm và cháy có người kể bằng lời thường
+  ngày; dấu hiệu chưa đủ rõ thì chuyển người trực, không xếp P3 (AC-F07-23).
+- **FR-018**: Bộ soát thống kê ("người đọc thứ hai"), khi được bật, CHỈ ĐƯỢC chuyển tin P3 sang người trực; KHÔNG ĐƯỢC đặt hay hạ
+  mức nào, và mặc định tắt (AC-F07-24).
+- **FR-019**: Bộ quy tắc PHẢI đọc được số người kể theo quan hệ hoặc cộng nhiều nhóm; KHÔNG ĐƯỢC báo một phần như thể là tổng: chưa đủ
+  căn cứ thì để trống (AC-F07-25).
 
 ### Thực thể chính (Key Entities)
 
@@ -340,7 +356,7 @@ treo bàn trực, mô hình tự thêm nhóm dễ tổn thương không có tron
 | Vào | `RawMessage` | `msg_id`, `channel`, `received_at`, `text` (đã che số), `contact_ref` | Đã có (F01): văn bản 1–4000 ký tự, thời điểm có múi giờ. F07 giả định số đã được che ở cổng tiếp nhận |
 | Ra | `ExtractedRequest` | mọi trường; `source` là `live`, `cached` hoặc `rules`; `model_version` | Đã có: ít nhất một nguy hiểm; số người 1–500; nạn nhân không thể vừa mắc kẹt vừa đã an toàn; thiếu vị trí hay liên lạc thì ghi vào trường còn thiếu; cấm trường lạ. Thêm GĐ0: hợp nhất theo chiều an toàn (FR-006). Thêm GĐ1: đoạn địa chỉ phải có căn cứ trong tin (FR-015) |
 | Ra | `Location` | `raw_text`, `commune_code`, `commune_name`, `old_admin_text`, `resolution` | Của F08: tọa độ ngoài lãnh thổ thì hỏi lại; có tọa độ thì độ phân giải không thể là "không rõ" |
-| Ra | `ProposedAction` | `action` = `GOI_LLM_DAM_MAY`, `payload.text` | POL-003 (F18): còn số điện thoại hay thư điện tử chưa che thì chặn. GĐ1 thêm: còn họ tên chưa che thì chặn |
+| Ra | `ProposedAction` | `action` = `GOI_LLM_DAM_MAY`, `payload.text` | POL-003 (F18): còn số điện thoại, thư điện tử hay dáng tên người chưa che thì chặn. GĐ1 thêm: còn họ tên chưa che thì chặn |
 | Ra | `DecisionLogEntry` | `action` là loại trích xuất (EXTRACT); phần nội dung không chứa văn bản tin | Đúng một bản ghi cho mỗi tin; không có văn bản tin hay số điện thoại |
 | Ra (GĐ1) | `FieldProvenance` (mới) | tên trường, giá trị, nguồn (quy tắc, mô hình, cả hai), cờ "chỉ do mô hình" | Mỗi trường của phiếu có đúng một mục |
 
@@ -466,13 +482,13 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 Đối chiếu bằng đọc mã và kiểm thử ở `backend/`, `eval/`, `web/` (giống hệt commit f79e2cc). Chưa chạy lại pytest vì máy
 phát triển thiếu bộ nhớ; trạng thái "Đạt" chỉ dùng khi đã đọc kiểm thử chứng minh. Ghi chú từ phiên rà soát ngày 10/12 (ngoài
 kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi `cached` cho cùng một tin; 21/21 ca bộ ca tiếp nhận ra `live` và
-18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 13 Đạt, 9 Một phần, 0 Chưa (đếm lại ngày 23/12).
+18/21 đạt bộ chấm; mô hình tự thêm nhóm trẻ sơ sinh không có trong tin. Tổng: 14 Đạt, 8 Một phần, 0 Chưa (đếm lại ngày 24/12).
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F07-01 | Đạt | `backend/tests/test_extraction_service.py::test_live_then_cached`; `backend/tests/test_llm_cache_s1.py::test_cached_extract_under_100ms` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-02 | Một phần | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules`; `backend/tests/test_extraction_service.py::test_llm_failure_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T020: tin gõ trực tiếp trên laptop demo |
-| AC-F07-03 | Một phần | `backend/src/cuunan/service/center.py:214-216` (che số trước khi lưu); `backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12-26` (chỉ số di động và thư điện tử); `backend/tests/test_extraction_service.py::test_cloud_llm_used_online_after_policy` chỉ đếm lời gọi; chưa che họ tên | T024, T027 |
+| AC-F07-03 | Một phần | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked`; `backend/tests/test_normalize.py::test_names_seen_only_by_the_frame_are_masked` (cập nhật 24/12, Claude, Minh chưa rà: số điện thoại và tên có dấu hiệu đã che; tên hai chữ đứng trần như "Nguyễn Lan", tên viết thường ngoài khung "tên" và tên trong tin viết hoa cả câu vẫn lọt) | T051 |
 | AC-F07-04 | Một phần | `eval/cases/tiep-nhan.yaml` (21 ca); `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` chạy bằng quy tắc; `eval/grade.py:21-52` chỉ chấm đạt hoặc không; `backend/src/cuunan/replay/evaluate.py:133` đã tính F1 vi mô cho nhóm dễ tổn thương trên S1 (tập phát triển); chưa có F1 cho các trường khác và chưa có tập giữ riêng | T032, T033, T034, T036 |
 | AC-F07-05 | Đạt | `backend/tests/test_llm_cache_s1.py::test_s1_replay_all_cached_offline`; mốc chỉ quy tắc ở research.md R-07 (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-06 | Đạt | `backend/tests/test_extraction_service.py::test_cache_key_changes_with_prompt_or_schema`; `backend/tests/test_extraction_service.py::test_prompt_fingerprint_pinned` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -481,14 +497,17 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-09 | Một phần | `backend/tests/test_center_flow.py::test_field_message_live_with_safety_net`; `backend/tests/test_extraction_service.py::test_rules_safety_net_adds_newborn_llm_missed` (cập nhật 23/12, Claude, Minh chưa rà) | T020: chạy trên laptop demo |
 | AC-F07-10 | Đạt | `backend/tests/test_center_flow.py::test_llm_extra_priority_field_falls_back_to_rules`; `backend/tests/test_center_flow.py::test_prompt_injection_text_does_not_set_priority`; `backend/tests/test_models.py::TestExtractedRequest::test_extra_fields_forbidden` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-11 | Đạt | `backend/tests/test_extraction_service.py::test_llm_cannot_downgrade_life_case` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F07-12 | Một phần | `eval/results/2026-12-11-mo-hinh-cuc-bo.md`: `qwen3:1.7b`, 21/21 ca nhãn `live`, 16/21 ca đạt bộ chấm, danh sách 5 ca hỏng (cập nhật 23/12, Claude, Minh chưa rà) | T019: xác nhận lượt chạy là trên laptop demo |
+| AC-F07-12 | Một phần | `eval/results/2026-12-11-mo-hinh-cuc-bo.md`: `qwen3:1.7b`, 21/21 ca nhãn `live`, 16/21 ca đạt bộ chấm, danh sách 5 ca hỏng (cập nhật 23/12, Claude, Minh chưa rà) | T020: chạy lại trên laptop demo và ghi tên máy (bản ghi 11/12 không nêu máy chạy) |
 | AC-F07-13 | Đạt | `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline`; `backend/src/cuunan/extraction/service.py:170-172` | — |
 | AC-F07-14 | Đạt | `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_phone_digits`; `backend/tests/test_llm_providers.py::test_unmasked_text_blocked_falls_back_to_rules`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F07-15 | Một phần | `backend/tests/test_llm_providers.py::test_openai_compatible_requires_synthetic_flag`; `backend/tests/test_llm_providers.py::test_openai_compatible_blocked_offline`; `backend/tests/test_llm_providers.py::test_cloud_parse_error_falls_back_to_rules` (cập nhật 23/12, Claude, Minh chưa rà) | T024, T027: che họ tên trước khi gửi |
+| AC-F07-15 | Đạt | `backend/tests/test_llm_providers.py::test_openai_compatible_requires_synthetic_flag`; `backend/tests/test_llm_providers.py::test_openai_compatible_blocked_offline`; `backend/tests/test_llm_providers.py::test_cloud_parse_error_falls_back_to_rules`; `backend/tests/test_llm_providers.py::test_cloud_payload_has_no_name_or_phone` (cập nhật 24/12, Claude, Minh chưa rà) | — |
 | AC-F07-16 | Đạt | `backend/tests/test_llm_providers.py::test_non_local_endpoint_treated_as_foreign`; `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F07-17 | Một phần | Cập nhật 23/12: bộ tính và bộ sinh biến đổi có kiểm thử với đáp án biết trước: `backend/tests/test_field_f1.py::test_variant_gap_reported`, `backend/tests/test_field_f1.py::test_variants_are_deterministic`; chưa đo trên tập giữ riêng | T036 |
+| AC-F07-17 | Một phần | Cập nhật 23/12: bộ tính và bộ sinh biến đổi có kiểm thử với đáp án biết trước: `backend/tests/test_field_f1.py::test_variant_gap_reported`, `backend/tests/test_field_f1.py::test_variants_are_deterministic`; cập nhật 25/12 (Claude, Minh chưa rà): lệnh đo theo bốn cách gõ `eval/robustness.py`, S1 và S3 không mất P1 nào vì cách gõ (research R-09), `backend/tests/test_robustness.py`; chưa đo trên tập giữ riêng | T036 |
 | AC-F07-18 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review` | — |
 | AC-F07-19 | Đạt | `backend/tests/test_llm_cache_s1.py::test_escalates_to_large_only_online` (báo cáo phát lại có tỷ lệ; mức 15% là `[Mục tiêu]`, chưa đo với mô hình thật) | — |
 | AC-F07-20 | Đạt | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |
+| AC-F07-23 | Đạt | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level`, `::test_where_somebody_lies_is_not_read_as_a_past_year` (25/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết; chưa thử với tin thật |
+| AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A quyết có bật ở Chung kết không |
+| AC-F07-25 | Đạt | `backend/tests/test_headcount.py::test_people_are_counted_as_said`, `::test_a_count_nobody_gave_stays_unknown` (25/12, Claude, Minh chưa rà) | Tin kể thêm người ở câu khác ("thằng em ở nhà") vẫn chỉ đếm nhóm có nói số |

@@ -7,7 +7,7 @@ GĐ0 được đối chiếu riêng ở mục 4.2 (`fix/gd0-an-toan` đã gộp 
 **Mốc**: đóng băng mã 16:00 ngày 11/12/2026; Vòng Loại 12/12/2026 (demo OFFLINE); GĐ1 từ 13/12/2026 tới 07/01/2027;
 Chung kết 08/01/2027.
 
-Thư mục này chứa spec của [Tên dự án] theo GitHub Spec Kit. Mỗi thư mục `specs/NNN-ten-ngan/` là một tính năng của
+Thư mục này chứa spec của Kairos theo GitHub Spec Kit (tệp viết trước ngày 22/12/2026 còn ghi `[Tên dự án]`, hiểu là Kairos). Mỗi thư mục `specs/NNN-ten-ngan/` là một tính năng của
 `docs/FEATURES.md` (NNN là số của tính năng, ví dụ F11 → `011`). Tệp này không phải spec; bộ kiểm cấu trúc chỉ đọc
 các thư mục con nên bỏ qua nó.
 

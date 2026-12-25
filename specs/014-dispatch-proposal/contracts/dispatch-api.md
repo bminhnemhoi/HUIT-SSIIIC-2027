@@ -19,7 +19,7 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
 {
   "plan_id": "plan-0a1b2c3d4e",
   "solver": "vroom",
-  "solver_version": "pyvroom-x.y.z",
+  "solver_version": "pyvroom-x.y.z+gio-toi-2",
   "closures_snapshot": "uoc-luong-duong-chim-bay-x1.4 (chua co OSRM/vung ngap)",
   "assignments": [
     {"incident_id": "inc-1111111111", "team_id": "doi-ca-no-1", "mode": "ca_no", "eta_minutes": 18.0,
@@ -28,6 +28,8 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
   "support_assignments": [],
   "unassigned": ["inc-2222222222", "inc-3333333333"],
   "unassigned_reasons": {"inc-2222222222": "THIEU_DOI", "inc-3333333333": "NGOAI_DIA_BAN"},
+  "explanation": {"text_vi": "Máy đề xuất 1 lệnh cho 1 đội: 1 sự vụ P1. …", "source": "rules",
+                  "model_version": "template", "cited_ids": ["inc-1111111111", "doi-ca-no-1"]},
   "status": "DE_XUAT",
   "approver_id": null,
   "created_at": "2025-11-19T21:00:00+07:00"
@@ -42,8 +44,8 @@ Lập phương án ở `DE_XUAT` và dừng luồng điều động ở điểm 
 
 ## GET `/api/dispatch/plans` (đã có)
 
-Danh sách mọi phương án (`plan_view`). GĐ0 không đòi danh tính; phương án chỉ chứa mã sự vụ và mã đội. F26 thêm kiểm
-danh tính.
+Danh sách mọi phương án (`plan_view`). GĐ0 không đòi danh tính; phương án chứa mã sự vụ, mã đội và lời
+diễn giải (tên xã, số người; không có tên người, số điện thoại, tọa độ). F26 thêm kiểm danh tính.
 
 ## POST `/api/dispatch/{plan_id}/decision` (đã có, GĐ1 mở rộng)
 
@@ -55,6 +57,11 @@ danh tính.
 ```
 
   GĐ1 thêm `"swaps": {"inc-1111111111": "doi-ca-no-2"}`.
+
+  Thêm 24/12/2026: `"seen_version"` (tùy chọn) là giá trị `version` của phương án đang hiện trên màn hình. `version` có
+  trong mọi biểu diễn phương án (`propose`, `plans`, sự kiện `plan.proposed`, `plan.decided`) và đổi khi lớp chặn đường
+  đổi, khi sự vụ của một lệnh được ghim lại, đổi số người hoặc rời trạng thái chờ duyệt; không đổi khi chỉ đổi lời diễn
+  giải. Không gửi thì không kiểm: bản web hiện tại chưa gửi, nên người chỉ huy vẫn chỉ thấy cờ `closures_changed`.
 - **Kiểm tra theo thứ tự**:
   1. Phương án có thật, nếu không trả 404.
   2. Phương án còn `DE_XUAT` và luồng còn chờ, nếu không trả 409 "kế hoạch không còn chờ duyệt".
@@ -62,6 +69,9 @@ danh tính.
   4. GĐ1: mỗi đội trong `swaps` có thật, `SAN_SANG`, không bị giữ ở phương án khác, nếu không trả 409 kèm lý do tiếng
      Việt. Đổi đội cho sự vụ đã tách cho nhiều đội (có lệnh trong `support_assignments`), hoặc đổi sang đội đang là
      đội hỗ trợ của một lệnh được duyệt trong cùng phương án, cũng trả 409 (T027, Vai A duyệt 18/12/2026).
+  5. Có `seen_version`, có lệnh được duyệt, mà phương án đã đổi từ lúc xem: 409 kèm lý do; phương án vẫn chờ, không đội
+     nào được giao. Tải lại phương án rồi quyết (ở chế độ đăng nhập phải xác thực lại). Trả hết lệnh về hàng chờ
+     (`approve` rỗng) thì không kiểm. Bước này chạy trước bước 4.
 - **200**: `DispatchPlan` với `status` là `DA_DUYET` (có ít nhất một lệnh được duyệt) hoặc `TU_CHOI`, kèm
   `approver_id`.
 - **Tác dụng**:
@@ -78,8 +88,8 @@ danh tính.
 | Phương thức, đường dẫn | Vai trò | Kết quả |
 |---|---|---|
 | POST `/api/incidents/{incident_id}/escalate` | `chi_huy` | `TRIAGED` sang `ESCALATED`; vai trò khác hoặc hệ thống: 403 |
-| GET `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | `HandoverCard` gợi ý; không gọi ra ngoài |
-| POST `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | ghi `HANDOVER` khi người bấm "Đã chuyển"; hệ thống không tự gọi |
+| GET `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | `HandoverCard` gợi ý, kèm `handed_over`: những nơi đã được gọi, ai bấm, lúc nào (đọc từ nhật ký); không gọi ra ngoài |
+| POST `/api/incidents/{incident_id}/handover` | `truc_xa`, `chi_huy` | ghi `HANDOVER` khi người bấm "Đã chuyển"; hệ thống không tự gọi; trả lại thẻ với `handed_over` đã có nơi vừa ghi, để ca trực sau không gọi lại lần nữa |
 
 Lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã do F13 định nghĩa; F14 chỉ bảo đảm sự vụ đó vào lần đề xuất kế tiếp.
 Tên đường dẫn GĐ1 chốt khi làm T037 và T039, rồi sinh lại kiểu bằng `pnpm gen:api`.

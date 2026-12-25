@@ -16,10 +16,7 @@ Kiểm thử ghi "khóa hành vi" là kiểm thử cho hành vi đã đúng tron
 
 ## Định dạng dòng việc
 
-```text
-- [ ] T012 [P] [US1] [GĐ0] [Vai C] [~2h] Mô tả — đường/dẫn — DoD: điều kiện kiểm được
-- [x] T001 [US1] [GĐ0] [Vai B] [~1h] Mô tả — đường/dẫn — bằng chứng: tệp::tên_kiểm_thử
-```
+Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số giờ, mô tả, đường dẫn, DoD. Dòng mẫu ở `specs/README.md`.
 
 - `[P]`: chạy song song được (khác tệp, không phụ thuộc việc chưa xong).
 - Vai theo báo cáo dự án mục 13: A trưởng nhóm, sản phẩm, pháp lý; B backend và điều phối; C AI/NLP và đánh giá;
@@ -86,7 +83,7 @@ lớp chặn; sự vụ trong vùng ngập có điểm tiếp cận; không tớ
 ### Cài đặt
 
 - [ ] T013 [US2] [GĐ1] [Vai D] [~3h] Lời gọi dịch vụ định tuyến: /route với exclude_polygons từ lớp chặn, thời hạn theo cấu hình, giải mã polyline6, lỗi và quá hạn thành ngoại lệ có kiểu — backend/src/cuunan/geo/valhalla.py (mới) — DoD: kiểm thử với bộ định tuyến giả lập xanh; không gọi địa chỉ ngoài CUUNAN_ROUTER_URL; tra tài liệu hiện hành bằng context7 trước khi viết
-- [ ] T014 [US2] [GĐ1] [Vai D] [~4h] Nguồn thời gian FloodAwareMatrix trên cổng RoutingMatrix: chỉ tính các ô bộ giải cần, chụp dữ liệu dưới store.lock rồi gọi ngoài khóa, kiểm lại mọi tuyến bằng ClosureLayer.crosses trước khi nhận — backend/src/cuunan/geo/matrix.py — DoD: T009 xanh; không có lời gọi mạng trong lúc giữ store.lock
+- [x] T014 [US2] [GĐ1] [Vai D] [~4h] Nguồn thời gian FloodAwareMatrix trên cổng RoutingMatrix: chỉ tính các ô bộ giải cần, chụp dữ liệu dưới store.lock rồi gọi ngoài khóa, kiểm lại mọi tuyến bằng ClosureLayer.crosses trước khi nhận — backend/src/cuunan/geo/matrix.py — DoD: T009 xanh; không có lời gọi mạng trong lúc giữ store.lock — Cập nhật 24/12 (Claude, Minh chưa rà): nguồn thời gian nằm ở dispatch/flood.py, không ở geo/matrix.py như tên tệp trong việc này; mọi tuyến được kiểm lại bằng crosses(), không gọi bộ định tuyến khi giữ khóa kho — bằng chứng: backend/tests/test_flood_routing.py::test_route_avoids_flood_polygon; backend/tests/test_routes_api.py::test_router_is_never_called_under_store_lock
 - [x] T015 [US2] [GĐ1] [Vai B] [~4h] Bộ giải chọn nguồn thời gian theo phương tiện, gán route_ref là mã tham chiếu, route_source và closures_snapshot dạng layer_id@content_hash; lưu hình học vào kho tuyến — backend/src/cuunan/dispatch/solver.py — DoD: T010, T012 xanh; backend/src/cuunan/dispatch/routes.py (mới) có RouteGeometry và kho tuyến; bài hồi quy S1 của nhánh tích hợp vẫn xanh khi CUUNAN_ROUTER=none — bằng chứng: backend/tests/test_flood_routing.py::test_field_input_location_routed_at_hamlet_resolution, backend/tests/test_flood_routing.py::test_resolve_records_new_closures_snapshot, backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T016 [US2] [GĐ1] [Vai B] [~3h] Hợp đồng: trường mới của Assignment và DispatchPlan có giá trị mặc định và validator; sửa chú thích route_ref; PLAN:DE_XUAT ghi closures_snapshot, route_ref, route_source, geometry_hash và không ghi tọa độ — backend/src/cuunan/domain/models.py — DoD: test_assignment_route_fields_validated xanh; backend/src/cuunan/service/center.py ghi nhật ký theo data-model.md mục 6; `pnpm gen:api` sinh lại web/src/lib/api/types.ts — bằng chứng: backend/tests/test_flood_routing.py::test_assignment_route_fields_validated (43493df); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T017 [US2] [GĐ1] [Vai B] [~3h] Điểm tiếp cận và không tới được: access_point_only, thời gian chỉ tính chặng đường bộ; cặp không có tuyến đánh dấu không tới được, không thay bằng ước lượng; lý do "không đội nào tới được" thêm vào bảng lý do chưa có đội của F14 — backend/src/cuunan/dispatch/solver.py — DoD: T011 xanh; P1 không đội tới được sinh cảnh báo thiếu đội của F14 và ở lại TRIAGED (dựa vào bản sửa GĐ0 của F01 thôi tự sang ESCALATED; chưa gộp thì báo Vai A, không tự sửa center.py) — bằng chứng: backend/tests/test_flood_routing.py::test_incident_inside_polygon_stops_at_edge, backend/tests/test_flood_routing.py::test_unreachable_p1_stays_p1_with_reason; xanh trên CI của feat/khung-du-an ở 9a32c5b
@@ -101,8 +98,8 @@ lớp chặn; sự vụ trong vùng ngập có điểm tiếp cận; không tớ
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử chi phí ca nô bằng đường chim bay ở tốc độ ca nô, không gọi bộ định tuyến đường bộ, route_source mat_nuoc — backend/tests/test_flood_routing.py — DoD: test_boat_cost_is_straight_line_not_road_graph đỏ trước T020
-- [ ] T019 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử thêm vùng chặn cắt đường bộ ngắn nhất thì thời gian đội đường bộ đổi (hoặc không tới được), thời gian ca nô giữ nguyên — backend/tests/test_flood_routing.py — DoD: test_road_closure_changes_road_eta_not_boat đỏ trước T020
+- [x] T018 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử chi phí ca nô bằng đường chim bay ở tốc độ ca nô, không gọi bộ định tuyến đường bộ, route_source mat_nuoc — backend/tests/test_flood_routing.py — DoD: test_boat_cost_is_straight_line_not_road_graph đỏ trước T020 — Cập nhật 24/12 (Claude, Minh chưa rà): thời gian ca nô tỷ lệ với khoảng cách thẳng, bộ định tuyến đường bộ không được gọi lần nào; hệ số 1,4 còn giữ (T020 chờ chủ spec F14) nên nhãn tuyến nói rõ hệ số; không đỏ trước, thử cho ca nô hỏi bộ định tuyến và thử bỏ hệ số khỏi nhãn thì kiểm thử đỏ — bằng chứng: backend/tests/test_flood_routing.py::test_boat_cost_is_straight_line_not_road_graph
+- [x] T019 [P] [US3] [GĐ1] [Vai E] [~1h] Kiểm thử thêm vùng chặn cắt đường bộ ngắn nhất thì thời gian đội đường bộ đổi (hoặc không tới được), thời gian ca nô giữ nguyên — backend/tests/test_flood_routing.py — DoD: test_road_closure_changes_road_eta_not_boat đỏ trước T020 — Cập nhật 24/12 (Claude, Minh chưa rà): thêm vùng chặn thì đội xe đi lâu hơn hoặc không tới được, ca nô giữ nguyên thời gian; không đỏ trước, thử không chuyển vùng chặn cho bộ định tuyến và thử bỏ phép cấm cặp không tới được thì kiểm thử đỏ — bằng chứng: backend/tests/test_flood_routing.py::test_road_closure_changes_road_eta_not_boat
 
 ### Cài đặt
 
@@ -161,23 +158,24 @@ nhật ký không chứa tọa độ.
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T033 [P] [US6] [GĐ1] [Vai C] [~1.5h] Kiểm thử báo cáo có p95 thời gian tiếp cận của cả hai phương án, cả hai đo trên tuyến tránh ngập của đúng đội được chọn — backend/tests/test_routing_report.py (mới) — DoD: test_report_has_p95_for_both_policies đỏ trước T035; chạy trên bộ định tuyến giả lập
-- [ ] T034 [P] [US6] [GĐ1] [Vai C] [~1h] Kiểm thử báo cáo ghi nguồn và phiên bản mạng đường và lớp vùng ngập (ghi rõ dữ liệu tổng hợp), số sự vụ không tới được mỗi phương án, danh sách ca chậm hơn, nhãn [Mục tiêu] cho số chưa đo trên tập giữ riêng — backend/tests/test_routing_report.py — DoD: test_report_states_sources_unreachable_and_labels đỏ trước T035
+- [x] T033 [P] [US6] [GĐ1] [Vai C] [~1.5h] Kiểm thử báo cáo có p95 thời gian tiếp cận của cả hai phương án, cả hai đo trên tuyến tránh ngập của đúng đội được chọn — backend/tests/test_routing_report.py (mới) — DoD: test_report_has_p95_for_both_policies đỏ trước T035; chạy trên bộ định tuyến giả lập — Cập nhật 24/12 (Claude, Minh chưa rà): báo cáo có p95 của cả hai phương án, đo trên tuyến tránh ngập của đúng đội được chọn — bằng chứng: backend/tests/test_routing_report.py::test_report_has_p95_for_both_policies
+- [x] T034 [P] [US6] [GĐ1] [Vai C] [~1h] Kiểm thử báo cáo ghi nguồn và phiên bản mạng đường và lớp vùng ngập (ghi rõ dữ liệu tổng hợp), số sự vụ không tới được mỗi phương án, danh sách ca chậm hơn, nhãn [Mục tiêu] cho số chưa đo trên tập giữ riêng — backend/tests/test_routing_report.py — DoD: test_report_states_sources_unreachable_and_labels đỏ trước T035 — Cập nhật 24/12 (Claude, Minh chưa rà): báo cáo ghi nguồn, phiên bản, số sự vụ không tới được, ca chậm hơn và nhãn — bằng chứng: backend/tests/test_routing_report.py::test_report_states_sources_unreachable_and_labels
 
 ### Cài đặt
 
-- [ ] T035 [US6] [GĐ1] [Vai C] [~4h] Lệnh cuunan-routing-compare: chạy bộ giải có tuyến tránh ngập và luật đội gần nhất theo đường chim bay trên từng kịch bản, đo cả hai trên tuyến tránh ngập, tính p95, số không tới được, khoảng tin cậy bootstrap nếu đủ ca; xuất bảng Markdown — backend/src/cuunan/replay/routing_compare.py (mới) — DoD: T033, T034 xanh; backend/pyproject.toml có script mới; phương pháp theo research.md R9
-- [ ] T036 [US6] [GĐ1] [Vai E] [~3h] Ít nhất 10 kịch bản đường ngập mẫu tổng hợp (đội, sự vụ, đa giác riêng cho định tuyến, có ca P1 không tới được và ca sự vụ trong vùng ngập) — eval/routing/kich-ban-duong-ngap.yaml (mới) — DoD: data/reference/closures/ (mới) có đa giác tổng hợp ghi nguồn; không dùng lớp vùng ngập S1 làm bằng chứng; qua hook kiểm số điện thoại và email
+- [x] T035 [US6] [GĐ1] [Vai C] [~4h] Lệnh cuunan-routing-compare: chạy bộ giải có tuyến tránh ngập và luật đội gần nhất theo đường chim bay trên từng kịch bản, đo cả hai trên tuyến tránh ngập, tính p95, số không tới được, khoảng tin cậy bootstrap nếu đủ ca; xuất bảng Markdown — backend/src/cuunan/replay/routing_compare.py (mới) — DoD: T033, T034 xanh; backend/pyproject.toml có script mới; phương pháp theo research.md R9 — Cập nhật 24/12 (Claude, Minh chưa rà): lệnh chạy được trên 53 kịch bản tổng hợp; số chính p95 chưa kết luận được — bằng chứng: eval/routing/BAO-CAO.md
+- [x] T036 [US6] [GĐ1] [Vai E] [~3h] Ít nhất 10 kịch bản đường ngập mẫu tổng hợp (đội, sự vụ, đa giác riêng cho định tuyến, có ca P1 không tới được và ca sự vụ trong vùng ngập) — eval/routing/kich-ban-duong-ngap.yaml (mới) — DoD: data/reference/closures/ (mới) có đa giác tổng hợp ghi nguồn; không dùng lớp vùng ngập S1 làm bằng chứng; qua hook kiểm số điện thoại và email — Cập nhật 24/12 (Claude, Minh chưa rà): 53 kịch bản tổng hợp (13 dựng tay, 40 rút ngẫu nhiên), đa giác riêng ghi nguồn, không lấy từ S1 — bằng chứng: backend/tests/test_routing_report.py::test_scenario_file_covers_the_required_situations
 
 ---
 
 ## Phase 9: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T037 [P] [GĐ1] [Vai E] [~2h] Kiểm thử với dịch vụ định tuyến thật trên ô đã dựng: tuyến tránh một đa giác tổng hợp, kiểm lại bằng phép giao; tự bỏ qua khi dịch vụ vắng — backend/tests/test_routing_engine_live.py (mới) — DoD: xanh trên laptop demo khi bật profile routing; bỏ qua (không đỏ) trên CI
-- [ ] T038 [P] [GĐ1] [Vai B] [~2h] Đo thời gian lập phương án có tuyến cho khoảng 60 sự vụ và 8 đội, bộ định tuyến giả lập có độ trễ — backend/tests/test_routing_perf.py (mới) — DoD: số đo ghi vào plan.md; chỉ bỏ nhãn [Mục tiêu] của SC-003 khi đã đo trên laptop demo
+- [ ] T037 [P] [GĐ1] [Vai E] [~2h] Kiểm thử với dịch vụ định tuyến thật trên ô đã dựng: tuyến tránh một đa giác tổng hợp, kiểm lại bằng phép giao; tự bỏ qua khi dịch vụ vắng — backend/tests/test_routing_engine_live.py (mới) — DoD: xanh trên laptop demo khi bật profile routing; bỏ qua (không đỏ) trên CI — Cập nhật 24/12 (Claude, Minh chưa rà): đã viết và tự bỏ qua khi vắng dịch vụ; chưa chạy lần nào với dịch vụ thật nên chưa đánh dấu xong — bằng chứng: backend/tests/test_routing_engine_live.py
+- [x] T038 [P] [GĐ1] [Vai B] [~2h] Đo thời gian lập phương án có tuyến cho khoảng 60 sự vụ và 8 đội, bộ định tuyến giả lập có độ trễ — backend/tests/test_routing_perf.py (mới) — DoD: số đo ghi vào plan.md; chỉ bỏ nhãn [Mục tiêu] của SC-003 khi đã đo trên laptop demo — Cập nhật 24/12 (Claude, Minh chưa rà): đo ở máy phát triển, ghi vào plan.md; SC-003 giữ nhãn [Mục tiêu] tới khi đo trên laptop demo — bằng chứng: backend/tests/test_routing_perf.py
 - [ ] T039 [GĐ1] [Vai D] [~0.5h] Ghi chú vào ADR-0004: tuyến tránh ngập tính sẵn dời từ GĐ0 sang GĐ1; kết quả spike exclude_polygons; ca nô theo đường chim bay — docs/adr/0004-vroom-cho-mvp-valhalla-ortools-sau.md — DoD: Vai A duyệt
 - [ ] T040 [GĐ1] [Vai A] [~0.5h] Khai báo dùng AI cho phần mã GĐ1 của F23 và nguồn ngoài sản phẩm (dịch vụ Valhalla MIT, dữ liệu OSM ODbL) — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho mã định tuyến, dịch vụ và dữ liệu đường kèm giấy phép
-- [ ] T041 [GĐ1] [Vai E] [~1h] Chạy kiểm chứng quickstart phần B ở chế độ OFFLINE và cập nhật mục Hiện trạng của spec — specs/023-flood-aware-routing/quickstart.md — DoD: các bước B cho kết quả mong đợi; Hiện trạng ghi kiểm thử đã xanh và số đo có [Đã đo: …]
+- [ ] T041 [GĐ1] [Vai E] [~1h] Chạy kiểm chứng quickstart phần B ở chế độ OFFLINE và cập nhật mục Hiện trạng của spec — specs/023-flood-aware-routing/quickstart.md — DoD: các bước B cho kết quả mong đợi; Hiện trạng ghi kiểm thử đã xanh và số đo có [Đã đo: …] — Cập nhật 24/12 (Claude, Minh chưa rà): đã chạy B2, B3 (bỏ qua vì vắng dịch vụ) và B6 trên máy phát triển, cập nhật Hiện trạng; còn B1, B4, B5 trên laptop demo với dịch vụ thật và rút mạng — bằng chứng: specs/023-flood-aware-routing/quickstart.md
+- [x] T044 [GĐ1] [Vai B] [~2h] Bộ giải trả cùng một phương án khi có hai phương án cùng tổng chi phí (thêm ngày 24/12, thấy khi chạy T035; chung với F14 FR-002) — backend/src/cuunan/dispatch/solver.py — DoD: giải 40 lần kịch bản R14, R22, R25, R28, R34 của eval/routing/kich-ban-duong-ngap.yaml ra cùng đội; kiểm thử đỏ trước khi sửa — Cập nhật 24/12 (Claude, Minh chưa rà): giải 40 lần mỗi kịch bản ra đúng một phương án; cùng phép thử trên bộ giải cũ (b6561bab) ra hai phương án ở R14 và R22 — bằng chứng: `backend/tests/test_dispatch_arrival.py::test_scenarios_that_used_to_flip_give_one_plan`
 
 ---
 
@@ -201,7 +199,7 @@ Việc chuyển từ GĐ0 sang GĐ1 và lý do:
   bộ định tuyến, lớp vùng ngập là dữ liệu tổng hợp quanh tâm xã nên "tránh" không mang nghĩa thật. Giờ của Vai D trước
   đóng băng dành cho nền bản đồ.
 
-Tổng 40 việc, 86,5 giờ: Vai B 30h, Vai D 27,5h, Vai E 22h, Vai C 6,5h, Vai A 0,5h. Ước lượng này khoảng 10,8
+Tổng 41 việc, 88,5 giờ: Vai B 32h, Vai D 27,5h, Vai E 22h, Vai C 6,5h, Vai A 0,5h. Ước lượng này khoảng 11,1
 ngày-người, vượt cỡ L (4–6) của danh mục; trưởng nhóm quyết (câu hỏi số 1 ở `checklists/requirements.md`).
 Theo báo cáo dự án mục 10.2, tuần 2 (20–26/12) là tuần định tuyến tránh ngập.
 
@@ -252,6 +250,7 @@ Tuần 4 (03–07/01), đo và hoàn thiện:
 - T039 · Vai D · ~0.5h · ghi chú ADR-0004
 - T040 · Vai A · ~0.5h · khai báo AI GĐ1
 - T041 · Vai E · ~1h · quickstart OFFLINE, cập nhật Hiện trạng
+- T044 · Vai B · ~2h · bộ giải trả cùng phương án khi chi phí bằng nhau
 
 Nếu trễ, cắt theo thứ tự: T028 (gợi ý từ nút của đội), rồi T027 (vẽ trên bản đồ; vùng chặn vẫn thêm được qua API),
 rồi T038 (giữ nhãn [Mục tiêu] cho SC-003). Không cắt T009, T011, T015, T017, T029, T033, T042, T043: đó là phần an toàn và phần
@@ -270,7 +269,7 @@ tuyến giả lập và dùng tuyến tính sẵn có nhãn `cached` cho kịch 
 | AC-F23-06 | `backend/tests/test_flood_routing.py::test_incident_inside_polygon_stops_at_edge` | T008, T011, T017 |
 | AC-F23-07 | `backend/tests/test_flood_routing.py::test_unreachable_p1_stays_p1_with_reason` | T011, T017 |
 | AC-F23-08 | `backend/tests/test_flood_routing.py::test_field_input_location_routed_at_hamlet_resolution` | T012, T015 |
-| AC-F23-09 | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm` | T012, T015 |
+| AC-F23-09 | `backend/tests/test_flood_routing.py::test_routes_deterministic_without_llm`; `backend/tests/test_dispatch_arrival.py::test_scenarios_that_used_to_flip_give_one_plan` | T012, T015, T044 |
 | AC-F23-10 | `backend/tests/test_flood_routing.py::test_road_closure_changes_road_eta_not_boat` | T019, T020 |
 | AC-F23-11 | `backend/tests/test_closures_api.py::test_drawn_closure_new_version_one_ledger_entry`; `backend/tests/test_closures_api.py::test_pending_plan_flagged_not_recomputed`; `backend/tests/test_closures_api.py::test_drawn_closures_survive_restart`; `web/e2e/routes.spec.ts` | T021, T023, T024, T027, T028, T042, T043 |
 | AC-F23-12 | `backend/tests/test_routes_api.py::test_ledger_has_route_ref_not_coordinates`; `backend/tests/test_routes_api.py::test_no_route_reaches_team_before_approval`; `web/e2e/routes.spec.ts` | T022, T023, T025, T026 |
