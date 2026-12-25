@@ -110,6 +110,7 @@ Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/sc
 - `data/scenarios/`: năm kịch bản tổng hợp. S1 và S5 để phát triển, S3 để hiệu chuẩn, S2 và S4 giữ riêng.
 - `data/reference/`: danh bạ xã, thôn, đội, vùng ngập minh họa, mẫu tin. `data/tools/`: công cụ sinh ra chúng.
 - `eval/PROTOCOL.md`: cách đo chính thức. `eval/FROZEN.md`: băm của các tập giữ riêng. `eval/measure_once.py`: lần đo duy nhất.
+- `eval/human-baseline/HUONG-DAN.md`: cách tổ chức buổi đo người làm tay; `eval/human_baseline.py`: sinh trang ghi phiếu và so người với máy.
 - `tools/check_specs.py`: kiểm đặc tả. `tools/verify_ledger.py`: kiểm nhật ký không cần mã sản phẩm. `tools/check_licenses.py`: chặn giấy phép
   không hợp lệ. `tools/demo_buoc.py`: diễn các bước chưa có nút trên màn hình.
 - `infra/`: Docker Compose, `infra/db/schema.sql`, gói chạy ngoại tuyến.
