@@ -129,3 +129,14 @@ Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b3096ef` (PR #91, c
 | 7 | Không chạy tay; kiểm bằng `test_team_busy.py` ở bước 1 |
 
 Còn mở: T014, T017 (màn "Điều động", Vai D); khai báo AI (T041).
+
+## Lần chạy ngày 25/12/2026, phần màn hình (T019, T042)
+
+Máy chủ thật ở `CUUNAN_MODE=OFFLINE`, không mô hình; bản dựng web chạy trong Chromium do Playwright điều khiển, mọi yêu cầu ra ngoài máy bị chặn. Không rút cáp mạng thật, chưa có người bấm tay.
+
+| Bước | Kết quả |
+|---|---|
+| 3 | `/health` trả `mode: OFFLINE`; màn "Điều động" mở và đề xuất được |
+| 4 | Sau khi phát S1: danh sách chưa có đội hiện mã phiếu kèm lý do bằng lời, cảnh báo P1 nêu đủ mã. Lý do "ngoài địa bàn" kiểm bằng cách đổi mã trên đường về, vì máy chủ từ chối ghim ngoài địa bàn từ đầu |
+| 5 | Mọi thời gian ghi "ước tính"; mục "Cách tính thời gian" ghi đường chim bay × 1,4, chưa tính đường ngập; không còn "ma trận tính sẵn" |
+| GĐ1 | Đổi đội rồi duyệt một trong hai lệnh; leo thang; chuyển giao 114: `web/e2e/dispatch.spec.ts`, bốn ca đạt. Lời diễn giải chưa hiện trên màn hình (T034) |

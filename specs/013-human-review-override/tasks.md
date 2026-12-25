@@ -92,7 +92,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 ### Cài đặt
 
 - [x] T018 [US2] [GĐ0] [Vai B] [~0.5h] Kiểm lý do không rỗng sau khi cắt khoảng trắng trong review và set_priority, đặt sau lời gọi cổng để lý do hạ P1 vẫn trả 403 có mã POL-001; set_priority sang đúng mức hiện tại trả 409 — backend/src/cuunan/service/center.py — DoD: T015 xanh; T007 và test_center_flow.py vẫn xanh; không đổi lược đồ API — bằng chứng: backend/tests/test_human_review.py::test_review_blank_reason_refused, backend/tests/test_human_review.py::test_set_same_priority_refused, backend/tests/test_human_review.py::test_downgrade_p1_without_reason_is_refused; commit 5ec3a2f, PR #109, chưa gộp
-- [ ] T019 [US2] [GĐ1] [Vai D] [~0.5h] Ghi chú cạnh lựa chọn "Sai thông tin" ở thẻ Gọi lại: "sự vụ sẽ vào hàng chờ duyệt để bác bỏ" — web/src/components/console/incident-actions.tsx — DoD: web/e2e/human-review.spec.ts có ca kiểm ghi chú; lint, typecheck sạch
+- [x] T019 [US2] [GĐ1] [Vai D] [~0.5h] Ghi chú cạnh lựa chọn "Sai thông tin" ở thẻ Gọi lại: "sự vụ sẽ vào hàng chờ duyệt để bác bỏ" — web/src/components/console/incident-actions.tsx — DoD: web/e2e/human-review.spec.ts có ca kiểm ghi chú; lint, typecheck sạch — Cập nhật 25/12 (Claude, Minh chưa rà) — bằng chứng: `web/e2e/human-review.spec.ts`, ca "tin sai, sua thong tin, tra ve hang cho xa"; hiện ghi chú ở lựa chọn khác thì ca đỏ (lượt chèn lỗi cố ý ngày 25/12, không commit)
 
 **Điểm dừng**: User Story 2 chạy được và kiểm được độc lập.
 
@@ -193,7 +193,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 ### Cài đặt
 
 - [x] T041 [US7] [GĐ1] [Vai B] [~0.5h] Dùng thao tác trả về hàng chờ và đóng ESCALATED của F01 (T037, T038) cho AC-F13-24; chỉ bổ sung lý do bắt buộc nếu F01 chưa có, không viết lệnh thứ hai — backend/src/cuunan/service/center.py — DoD: T040 xanh trên mã của F01; center.py không có hàm trả về hàng chờ thứ hai — bằng chứng: backend/tests/test_human_review.py::test_commander_returns_escalated_to_commune_queue, backend/tests/test_human_review.py::test_operator_cannot_return_escalated; commit 11bc860, PR #109, chưa gộp
-- [ ] T042 [US7] [GĐ1] [Vai D] [~1h] Nút "Trả về hàng chờ xã" có ô lý do trên sự vụ ESCALATED, chỉ hiện với chi_huy — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5
+- [x] T042 [US7] [GĐ1] [Vai D] [~1h] Nút "Trả về hàng chờ xã" có ô lý do trên sự vụ ESCALATED, chỉ hiện với chi_huy — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5 — Cập nhật 25/12 (Claude, Minh chưa rà) — bằng chứng: `web/e2e/human-review.spec.ts`, ca "tin sai, sua thong tin, tra ve hang cho xa": người chỉ huy trả về kèm lý do, cán bộ trực không thấy nút; mở nút cho cán bộ trực thì ca đỏ (lượt chèn lỗi cố ý ngày 25/12, không commit)
 
 **Điểm dừng**: User Story 7 chạy được và kiểm được độc lập.
 
@@ -215,7 +215,7 @@ tin vào được hàng chờ duyệt để bác bỏ.
 - [x] T045 [US8] [GĐ1] [Vai B] [~3h] Lệnh sửa trường số người, nhóm dễ tổn thương, loại nguy hiểm trên sự vụ (không sửa tin gốc), bản ghi EDIT_FIELDS, xếp lại có giữ sàn P1 — backend/src/cuunan/service/center.py, backend/src/cuunan/api/main.py — DoD: T043 xanh — bằng chứng: backend/tests/test_human_review.py::test_edit_fields_logged_and_p1_kept; commit cdbea87, PR #109, chưa gộp
 - [x] T046 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-26 vào lệnh tách của F09 (T023, T024); chỉ bổ sung phần F13 còn thiếu, không viết lệnh tách thứ hai — backend/src/cuunan/service/center.py — DoD: test_split_creates_new_ticket_and_blocks_auto_remerge xanh; test_dedup.py vẫn xanh — bằng chứng: PR #125; lệnh tách của F09 đã đủ AC-F13-26, không thêm lệnh. Đã gộp vào feat/khung-du-an ở PR #137 (đối chiếu 17/12/2026).
 - [x] T047 [US8] [GĐ1] [Vai B] [~0.5h] Nối AC-F13-27 vào lệnh gộp tay của F09 (T029, T030) theo cách đóng sự vụ bị gộp mà F09 T028 chốt; không viết lệnh gộp thứ hai — backend/src/cuunan/service/center.py — DoD: test_merge_keeps_higher_priority_and_old_ticket xanh Cập nhật 16/12 (Minh): PR #125 thêm Incident.merged_into theo data-model F13; đường đóng theo R6, chờ F09 T028. — Cập nhật 19/12 (Minh duyệt; Claude ghi) — bằng chứng: `backend/tests/test_human_review.py::test_merge_keeps_higher_priority_and_old_ticket`; đường đóng theo F09 R6 đã xác nhận 19/12/2026
-- [ ] T048 [US8] [GĐ1] [Vai D] [~1.5h] Giao diện sửa trường có ô lý do và lời nhắc dữ liệu cá nhân; nút tách và nút gộp dùng của F09 (T025, T031), không làm nút thứ hai — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5
+- [x] T048 [US8] [GĐ1] [Vai D] [~1.5h] Giao diện sửa trường có ô lý do và lời nhắc dữ liệu cá nhân; nút tách và nút gộp dùng của F09 (T025, T031), không làm nút thứ hai — web/src/components/console/incident-actions.tsx — DoD: lint, typecheck sạch; kiểm tay theo quickstart.md bước 5 — Cập nhật 25/12 (Claude, Minh chưa rà) — bằng chứng: `web/e2e/human-review.spec.ts`, ca "tin sai, sua thong tin, tra ve hang cho xa": sửa số người và nhóm dễ tổn thương, nhật ký đủ giá trị cũ, mới, lý do; bỏ một trường khỏi lời gọi thì ca đỏ. Tách và gộp: `web/e2e/final-rehearsal.spec.ts`, làm hỏng nút xác nhận của từng biểu mẫu thì ca đỏ (lượt chèn lỗi cố ý ngày 25/12, không commit)
 
 **Điểm dừng**: User Story 8 chạy được và kiểm được độc lập.
 
