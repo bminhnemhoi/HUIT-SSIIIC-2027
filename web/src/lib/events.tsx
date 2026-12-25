@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
-import { mergeIncident } from "@/lib/api/incident-cache";
+import { mergeIncident, noteLiveIncidents } from "@/lib/api/incident-cache";
 import { qk } from "@/lib/api/keys";
 import type { IncidentView } from "@/lib/api/types";
 import { API_BASE } from "@/lib/config";
@@ -42,10 +42,12 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         open: (since) =>
           new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`, { withCredentials }),
         invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
-        upsertIncidents: (views) =>
+        upsertIncidents: (views) => {
+          noteLiveIncidents(views);
           qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) =>
             views.reduce<IncidentView[] | undefined>((rows, view) => mergeIncident(rows, view), old),
-          ),
+          );
+        },
         findIncident: (id) => {
           for (const [, rows] of qc.getQueriesData<IncidentView[]>({ queryKey: qk.incidents })) {
             const hit = rows?.find((x) => x.incident_id === id);

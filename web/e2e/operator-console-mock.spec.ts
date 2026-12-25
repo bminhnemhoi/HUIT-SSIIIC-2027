@@ -220,6 +220,38 @@ test("ngoai dia ban", async ({ page, request }) => {
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+test("su vu moi toi luc dang doc lai danh sach", async ({ page, request }) => {
+  await blockExternal(page);
+  // Giữ câu trả lời của mọi lần đọc danh sách: máy chủ đã chốt nội dung, nhưng trang nhận trễ, như khi mạng chậm.
+  let held = 0;
+  let release = () => {};
+  const gate = new Promise<void>((done) => (release = done));
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+  await waitMapSettled(page);
+  await page.route("**/api/incidents", async (route) => {
+    const answer = await route.fetch();
+    held += 1;
+    await gate;
+    await route.fulfill({ response: answer });
+  });
+  // Có phương án mới thì trang đọc lại danh sách.
+  await mockEmit(request, "plan.proposed", {});
+  await expect.poll(() => held, { message: "Chờ trang đọc lại danh sách" }).toBeGreaterThan(0);
+
+  const row = page.locator('[data-id="inc-den-giua-chung"]');
+  await mockEmit(request, "incident.upserted", makeIncident("inc-den-giua-chung", "MOCKGIUA", { location: locationAt("Hòa Thịnh") }));
+  await expect(row).toBeVisible();
+
+  // Danh sách cũ về sau không được xóa sự vụ vừa tới.
+  const late = page.waitForResponse("**/api/incidents");
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(500);
+  await expect(row).toBeVisible({ timeout: 1_000 });
+});
+
 test("loc nhieu xa", async ({ page, request }) => {
   const external = await blockExternal(page);
   await page.goto("/");
