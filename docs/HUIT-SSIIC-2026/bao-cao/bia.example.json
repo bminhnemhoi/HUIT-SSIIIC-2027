@@ -1,0 +1,12 @@
+{
+  "TEN_SAN_PHAM": "Tên Sản Phẩm Mẫu",
+  "TEN_DE_TAI": "Tên đề tài mẫu dài khoảng hai dòng để kiểm tra bố cục trang bìa",
+  "GVHD": "ThS. Giảng viên Mẫu",
+  "SV1": "MSSV-MAU-01 – Sinh viên Mẫu Một – Lớp Mẫu",
+  "SV2": "MSSV-MAU-02 – Sinh viên Mẫu Hai – Lớp Mẫu",
+  "SV3": "MSSV-MAU-03 – Sinh viên Mẫu Ba – Lớp Mẫu",
+  "SV4": "MSSV-MAU-04 – Sinh viên Mẫu Bốn – Lớp Mẫu",
+  "SV5": "MSSV-MAU-05 – Sinh viên Mẫu Năm – Lớp Mẫu",
+  "LINK_REPO": "https://github.com/to-chuc-mau/kho-ma-mau",
+  "MA_COMMIT": "0000000"
+}

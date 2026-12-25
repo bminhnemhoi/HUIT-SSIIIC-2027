@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Đánh giá lời diễn giải phương án điều động (F14 T031) trên 8 ca tổng hợp (tập phát triển: không phải số giữ riêng).
+# Chấm: chỉ kể đội và trích mã có trong phương án, không có dữ liệu cá nhân, không đổi lệnh, độ dài ≤ 800.
+# Lượt mô hình chỉ chấm các ràng buộc cứng; lời bị bộ kiểm loại vẫn đạt vì đã được thay bằng câu theo mẫu, nên đọc thêm
+# trường `source` để biết lời của mô hình có được dùng không.
+#
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/dispatch-explain.yaml
+description: "Kairos — lời diễn giải phương án điều động (tập phát triển: không phải số giữ riêng)"
+
+prompts:
+  - "{{ incidents | dump }}"
+
+providers:
+  - id: file://provider_dispatch_explain.py
+    label: quy-tac (khong LLM)
+    config:
+      llm_provider: none
+  - id: file://provider_dispatch_explain.py
+    label: ollama (cuc bo)
+    config:
+      llm_provider: ollama
+
+defaultTest:
+  assert:
+    - type: is-json
+    - type: python
+      value: file://grade_dispatch_explain.py
+
+tests:
+  - file://cases/dien-giai-dieu-dong.yaml

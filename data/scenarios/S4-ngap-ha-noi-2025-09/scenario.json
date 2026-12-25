@@ -1,0 +1,423 @@
+{
+ "scenario_id": "S4-ngap-ha-noi-2025-09",
+ "title": "Mưa kỷ lục gây ngập đô thị ở Hà Nội, 29/9–1/10/2025",
+ "synthetic": true,
+ "base_time": "2025-09-29T20:00:00+07:00",
+ "timezone": "Asia/Ho_Chi_Minh",
+ "duration_s": 165600,
+ "end_time": "2025-10-01T18:00:00+07:00",
+ "message_count": 108,
+ "incident_count": 71,
+ "target_message_count": [
+  100,
+  110
+ ],
+ "seed": 20250930,
+ "jitter_km_max": 1.0,
+ "jitter_seed": 20250931,
+ "label_review_status": "CHUA_RA_SOAT",
+ "dataset_role": "giu_rieng",
+ "communes": [
+  {
+   "admin_old": "phường Ô Chợ Dừa, quận Đống Đa, thành phố Hà Nội",
+   "old_ward_code": "00190",
+   "admin_new": "phường Ô Chợ Dừa, thành phố Hà Nội",
+   "ward_code": "00190",
+   "old_centroid": [
+    21.020054,
+    105.824627
+   ],
+   "new_centroid": [
+    21.0243,
+    105.826
+   ]
+  },
+  {
+   "admin_old": "phường Kim Liên, quận Đống Đa, thành phố Hà Nội",
+   "old_ward_code": "00229",
+   "admin_new": "phường Kim Liên, thành phố Hà Nội",
+   "ward_code": "00229",
+   "old_centroid": [
+    21.006694,
+    105.835635
+   ],
+   "new_centroid": [
+    21.0057,
+    105.832
+   ]
+  },
+  {
+   "admin_old": "phường Láng Thượng, quận Đống Đa, thành phố Hà Nội",
+   "old_ward_code": "00187",
+   "admin_new": "phường Láng, thành phố Hà Nội",
+   "ward_code": "00199",
+   "old_centroid": [
+    21.022002,
+    105.80408
+   ],
+   "new_centroid": [
+    21.0211,
+    105.806
+   ]
+  },
+  {
+   "admin_old": "phường Thịnh Quang, quận Đống Đa, thành phố Hà Nội",
+   "old_ward_code": "00235",
+   "admin_new": "phường Đống Đa, thành phố Hà Nội",
+   "ward_code": "00235",
+   "old_centroid": [
+    21.008365,
+    105.818022
+   ],
+   "new_centroid": [
+    21.0119,
+    105.822
+   ]
+  },
+  {
+   "admin_old": "phường Nhân Chính, quận Thanh Xuân, thành phố Hà Nội",
+   "old_ward_code": "00343",
+   "admin_new": "phường Thanh Xuân, thành phố Hà Nội",
+   "ward_code": "00367",
+   "old_centroid": [
+    21.004615,
+    105.80408
+   ],
+   "new_centroid": [
+    20.9995,
+    105.805
+   ]
+  },
+  {
+   "admin_old": "phường Thanh Xuân Trung, quận Thanh Xuân, thành phố Hà Nội",
+   "old_ward_code": "00355",
+   "admin_new": "phường Thanh Xuân, thành phố Hà Nội",
+   "ward_code": "00367",
+   "old_centroid": [
+    20.995921,
+    105.80408
+   ],
+   "new_centroid": [
+    20.9995,
+    105.805
+   ]
+  },
+  {
+   "admin_old": "phường Khương Đình, quận Thanh Xuân, thành phố Hà Nội",
+   "old_ward_code": "00364",
+   "admin_new": "phường Khương Đình, thành phố Hà Nội",
+   "ward_code": "00364",
+   "old_centroid": [
+    20.988736,
+    105.818756
+   ],
+   "new_centroid": [
+    20.991,
+    105.815
+   ]
+  },
+  {
+   "admin_old": "phường Yên Hòa, quận Cầu Giấy, thành phố Hà Nội",
+   "old_ward_code": "00172",
+   "admin_new": "phường Yên Hòa, thành phố Hà Nội",
+   "ward_code": "00175",
+   "old_centroid": [
+    21.021804,
+    105.790872
+   ],
+   "new_centroid": [
+    21.0139,
+    105.796
+   ]
+  },
+  {
+   "admin_old": "phường Dịch Vọng Hậu, quận Cầu Giấy, thành phố Hà Nội",
+   "old_ward_code": "00167",
+   "admin_new": "phường Cầu Giấy, thành phố Hà Nội",
+   "ward_code": "00166",
+   "old_centroid": [
+    21.033953,
+    105.785002
+   ],
+   "new_centroid": [
+    21.0309,
+    105.788
+   ]
+  },
+  {
+   "admin_old": "phường Mỹ Đình 2, quận Nam Từ Liêm, thành phố Hà Nội",
+   "old_ward_code": "00626",
+   "admin_new": "phường Từ Liêm, thành phố Hà Nội",
+   "ward_code": "00592",
+   "old_centroid": [
+    21.027957,
+    105.771796
+   ],
+   "new_centroid": [
+    21.0204,
+    105.771
+   ]
+  },
+  {
+   "admin_old": "phường Đức Thắng, quận Bắc Từ Liêm, thành phố Hà Nội",
+   "old_ward_code": "00602",
+   "admin_new": "phường Đông Ngạc, thành phố Hà Nội",
+   "ward_code": "00602",
+   "old_centroid": [
+    21.079849,
+    105.774731
+   ],
+   "new_centroid": [
+    21.075,
+    105.776
+   ]
+  },
+  {
+   "admin_old": "phường Phú Thượng, quận Tây Hồ, thành phố Hà Nội",
+   "old_ward_code": "00091",
+   "admin_new": "phường Phú Thượng, thành phố Hà Nội",
+   "ward_code": "00091",
+   "old_centroid": [
+    21.083891,
+    105.808482
+   ],
+   "new_centroid": [
+    21.086,
+    105.802
+   ]
+  },
+  {
+   "admin_old": "phường Thụy Khuê, quận Tây Hồ, thành phố Hà Nội",
+   "old_ward_code": "00112",
+   "admin_new": "phường Tây Hồ, thành phố Hà Nội",
+   "ward_code": "00103",
+   "old_centroid": [
+    21.046133,
+    105.824627
+   ],
+   "new_centroid": [
+    21.058,
+    105.82
+   ]
+  },
+  {
+   "admin_old": "phường Bưởi, quận Tây Hồ, thành phố Hà Nội",
+   "old_ward_code": "00109",
+   "admin_new": "phường Tây Hồ, thành phố Hà Nội",
+   "ward_code": "00103",
+   "old_centroid": [
+    21.053044,
+    105.812885
+   ],
+   "new_centroid": [
+    21.058,
+    105.82
+   ]
+  },
+  {
+   "admin_old": "phường Liễu Giai, quận Ba Đình, thành phố Hà Nội",
+   "old_ward_code": "00008",
+   "admin_new": "phường Ngọc Hà, thành phố Hà Nội",
+   "ward_code": "00008",
+   "old_centroid": [
+    21.037997,
+    105.818756
+   ],
+   "new_centroid": [
+    21.0381,
+    105.816
+   ]
+  },
+  {
+   "admin_old": "xã Tân Triều, huyện Thanh Trì, thành phố Hà Nội",
+   "old_ward_code": "00643",
+   "admin_new": "phường Thanh Liệt, thành phố Hà Nội",
+   "ward_code": "00643",
+   "old_centroid": [
+    20.971205,
+    105.801053
+   ],
+   "new_centroid": [
+    20.9645,
+    105.809
+   ]
+  },
+  {
+   "admin_old": "phường Phúc La, quận Hà Đông, thành phố Hà Nội",
+   "old_ward_code": "09553",
+   "admin_new": "phường Hà Đông, thành phố Hà Nội",
+   "ward_code": "09556",
+   "old_centroid": [
+    20.965432,
+    105.789405
+   ],
+   "new_centroid": [
+    20.9734,
+    105.778
+   ]
+  },
+  {
+   "admin_old": "phường Bách Khoa, quận Hai Bà Trưng, thành phố Hà Nội",
+   "old_ward_code": "00277",
+   "admin_new": "phường Bạch Mai, thành phố Hà Nội",
+   "ward_code": "00292",
+   "old_centroid": [
+    21.004269,
+    105.84591
+   ],
+   "new_centroid": [
+    21.0022,
+    105.852
+   ]
+  },
+  {
+   "admin_old": "phường Đồng Nhân, quận Hai Bà Trưng, thành phố Hà Nội",
+   "old_ward_code": "00259",
+   "admin_new": "phường Hai Bà Trưng, thành phố Hà Nội",
+   "ward_code": "00256",
+   "old_centroid": [
+    21.011042,
+    105.857273
+   ],
+   "new_centroid": [
+    21.0136,
+    105.852
+   ]
+  },
+  {
+   "admin_old": "phường Vĩnh Tuy, quận Hai Bà Trưng, thành phố Hà Nội",
+   "old_ward_code": "00283",
+   "admin_new": "phường Vĩnh Tuy, thành phố Hà Nội",
+   "ward_code": "00283",
+   "old_centroid": [
+    20.998485,
+    105.868664
+   ],
+   "new_centroid": [
+    20.998,
+    105.867
+   ]
+  },
+  {
+   "admin_old": "phường Hoàng Liệt, quận Hoàng Mai, thành phố Hà Nội",
+   "old_ward_code": "00337",
+   "admin_new": "phường Hoàng Liệt, thành phố Hà Nội",
+   "ward_code": "00337",
+   "old_centroid": [
+    20.962532,
+    105.839913
+   ],
+   "new_centroid": [
+    20.9615,
+    105.832
+   ]
+  },
+  {
+   "admin_old": "phường Đại Kim, quận Hoàng Mai, thành phố Hà Nội",
+   "old_ward_code": "00316",
+   "admin_new": "phường Định Công, thành phố Hà Nội",
+   "ward_code": "00316",
+   "old_centroid": [
+    20.973969,
+    105.821691
+   ],
+   "new_centroid": [
+    20.9769,
+    105.825
+   ]
+  },
+  {
+   "admin_old": "phường Tân Mai, quận Hoàng Mai, thành phố Hà Nội",
+   "old_ward_code": "00319",
+   "admin_new": "phường Tương Mai, thành phố Hà Nội",
+   "ward_code": "00322",
+   "old_centroid": [
+    20.983687,
+    105.848156
+   ],
+   "new_centroid": [
+    20.9893,
+    105.854
+   ]
+  },
+  {
+   "admin_old": "xã An Khánh, huyện Hoài Đức, thành phố Hà Nội",
+   "old_ward_code": "09877",
+   "admin_new": "xã An Khánh, thành phố Hà Nội",
+   "ward_code": "09877",
+   "old_centroid": [
+    20.999471,
+    105.720448
+   ],
+   "new_centroid": [
+    20.9876,
+    105.708
+   ]
+  }
+ ],
+ "files": {
+  "messages": "messages.jsonl",
+  "labels": "labels.jsonl",
+  "datasheet": "datasheet.md",
+  "households": "households.json"
+ },
+ "reference": {
+  "teams": "reference/teams.json",
+  "flood_zones": "reference/flood_zones.geojson",
+  "admin_aliases": "reference/admin_aliases.csv"
+ },
+ "check": {
+  "bbox": [
+   20.9,
+   21.13,
+   105.66,
+   105.92
+  ],
+  "old_name_patterns": [
+   "\\b(?:quan|q\\.|huyen|h\\.)\\s*(?:(?:dong da|cau giay|ba dinh|hoan kiem|hai ba trung|tay ho|hoang mai|ha dong|long bien|thanh tri|hoai duc)|thanh xuan)\\b",
+   "\\b(?:nam|bac) tu liem\\b",
+   "(?<!phuong )(?<!p\\. )(?<!xa )(?<!duong )(?<!pho )(?<!cau )\\b(?:dong da|cau giay|ba dinh|hoan kiem|hai ba trung|tay ho|hoang mai|ha dong|long bien|thanh tri|hoai duc)\\b",
+   "(?<!phuong )(?<!p\\. )\\bthanh xuan\\b(?! (?:bac|nam|trung)\\b)"
+  ],
+  "phases": [
+   [
+    "Đêm 29/9 – sáng 30/9, 20:00–08:00 (mưa suốt đêm)",
+    0,
+    43200
+   ],
+   [
+    "Sáng 30/9, 08:00–11:30 (nhiều tuyến bắt đầu ngập)",
+    43200,
+    55800
+   ],
+   [
+    "Trưa và chiều 30/9, 11:30–17:30 (mưa to tập trung, 82 điểm ngập)",
+    55800,
+    77400
+   ],
+   [
+    "Tối 30/9, 17:30–24:00 (giờ tan tầm, kẹt trên đường)",
+    77400,
+    100800
+   ],
+   [
+    "Ngày 1/10, 00:00–18:00 (nước rút dần, dọn dẹp)",
+    100800,
+    165601
+   ]
+  ]
+ },
+ "suggested_env": {
+  "CUUNAN_SCENARIO": "S4-ngap-ha-noi-2025-09",
+  "CUUNAN_OPERATING_PROVINCES": [
+   "Hà Nội"
+  ],
+  "CUUNAN_AREA_HINT_OLD_PROVINCES": [
+   "Hà Nội"
+  ],
+  "CUUNAN_FLOOD_LAYER_FILE": "data/scenarios/S4-ngap-ha-noi-2025-09/reference/flood_zones.geojson"
+ },
+ "generator": "data/tools/build_s4.py",
+ "vietnamadminunits_version": "1.0.4",
+ "license": "CC BY 4.0"
+}

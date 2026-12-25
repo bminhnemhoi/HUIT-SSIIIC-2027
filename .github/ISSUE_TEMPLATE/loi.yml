@@ -1,0 +1,24 @@
+name: Lỗi
+description: Hệ thống làm sai (xếp mức, gộp trùng, vị trí, giao diện…)
+labels: ["bug"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Tái hiện
+      description: "Tin đầu vào (dữ liệu TỔNG HỢP, SĐT dạng 0900000xxx), lệnh đã chạy, hoặc mã tin trong kịch bản S1."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Mong đợi và thực tế
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Mức nghiêm trọng
+      options: ["Bỏ sót P1 / an toàn tính mạng", "Sai quyết định khác", "Giao diện / tiện dụng", "Khác"]
+    validations:
+      required: true

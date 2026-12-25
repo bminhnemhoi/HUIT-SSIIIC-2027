@@ -14,3 +14,20 @@ docs/HUIT-SSIIC-2026/07-email-btc-ten-de-tai.md
 __pycache__/
 .venv/
 node_modules/
+
+# backend runtime state (checkpoints, ledger, local caches)
+backend/.state/
+# F24: trang ghi phiếu của buổi đo có tin của tập giữ riêng, sinh lại bằng eval/human_baseline.py page
+eval/human-baseline/ra/
+# F21: ảnh người dân gửi (đã xóa EXIF), không bao giờ commit
+backend/.data/
+# tệp tạm khi ghi bộ đệm LLM (JsonCache ghi qua tệp tạm rồi đổi tên; tắt máy giữa chừng có thể để lại)
+data/cache/.*.tmp
+data/cache/*.corrupt
+data/cache/*.corrupt.*
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ruff_cache/

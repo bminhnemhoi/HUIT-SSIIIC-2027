@@ -1,0 +1,381 @@
+{
+ "scenario_id": "S2-yagi-bac-bo-2024-09",
+ "title": "Lũ sau bão Yagi: Yên Bái, Bảo Yên, Hà Nội, 9–11/9/2024",
+ "synthetic": true,
+ "base_time": "2024-09-09T06:00:00+07:00",
+ "timezone": "Asia/Ho_Chi_Minh",
+ "duration_s": 230400,
+ "end_time": "2024-09-11T22:00:00+07:00",
+ "message_count": 109,
+ "incident_count": 74,
+ "target_message_count": [
+  100,
+  120
+ ],
+ "seed": 20240910,
+ "jitter_km_max": 1.5,
+ "jitter_seed": 20240911,
+ "label_review_status": "CHUA_RA_SOAT",
+ "dataset_role": "giu_rieng",
+ "communes": [
+  {
+   "admin_old": "phường Hồng Hà, thành phố Yên Bái, tỉnh Yên Bái",
+   "old_ward_code": "04264",
+   "admin_new": "phường Yên Bái, tỉnh Lào Cai",
+   "ward_code": "04252",
+   "old_centroid": [
+    21.697692,
+    104.87611
+   ],
+   "new_centroid": [
+    21.719,
+    104.896
+   ]
+  },
+  {
+   "admin_old": "phường Nguyễn Thái Học, thành phố Yên Bái, tỉnh Yên Bái",
+   "old_ward_code": "04258",
+   "admin_new": "phường Yên Bái, tỉnh Lào Cai",
+   "ward_code": "04252",
+   "old_centroid": [
+    21.710686,
+    104.877368
+   ],
+   "new_centroid": [
+    21.719,
+    104.896
+   ]
+  },
+  {
+   "admin_old": "phường Yên Ninh, thành phố Yên Bái, tỉnh Yên Bái",
+   "old_ward_code": "04252",
+   "admin_new": "phường Yên Bái, tỉnh Lào Cai",
+   "ward_code": "04252",
+   "old_centroid": [
+    21.707133,
+    104.872048
+   ],
+   "new_centroid": [
+    21.719,
+    104.896
+   ]
+  },
+  {
+   "admin_old": "phường Hợp Minh, thành phố Yên Bái, tỉnh Yên Bái",
+   "old_ward_code": "04546",
+   "admin_new": "phường Âu Lâu, tỉnh Lào Cai",
+   "ward_code": "04543",
+   "old_centroid": [
+    21.685803,
+    104.862975
+   ],
+   "new_centroid": [
+    21.6592,
+    104.909
+   ]
+  },
+  {
+   "admin_old": "xã Giới Phiên, thành phố Yên Bái, tỉnh Yên Bái",
+   "old_ward_code": "04543",
+   "admin_new": "phường Âu Lâu, tỉnh Lào Cai",
+   "ward_code": "04543",
+   "old_centroid": [
+    21.692131,
+    104.889247
+   ],
+   "new_centroid": [
+    21.6592,
+    104.909
+   ]
+  },
+  {
+   "admin_old": "xã Âu Lâu, thành phố Yên Bái, tỉnh Yên Bái",
+   "old_ward_code": "04540",
+   "admin_new": "phường Âu Lâu, tỉnh Lào Cai",
+   "ward_code": "04543",
+   "old_centroid": [
+    21.70105,
+    104.838262
+   ],
+   "new_centroid": [
+    21.6592,
+    104.909
+   ]
+  },
+  {
+   "admin_old": "thị trấn Cổ Phúc, huyện Trấn Yên, tỉnh Yên Bái",
+   "old_ward_code": "04498",
+   "admin_new": "xã Trấn Yên, tỉnh Lào Cai",
+   "ward_code": "04498",
+   "old_centroid": [
+    21.762505,
+    104.819197
+   ],
+   "new_centroid": [
+    21.8103,
+    104.816
+   ]
+  },
+  {
+   "admin_old": "xã Báo Đáp, huyện Trấn Yên, tỉnh Yên Bái",
+   "old_ward_code": "04504",
+   "admin_new": "xã Trấn Yên, tỉnh Lào Cai",
+   "ward_code": "04498",
+   "old_centroid": [
+    21.822292,
+    104.769596
+   ],
+   "new_centroid": [
+    21.8103,
+    104.816
+   ]
+  },
+  {
+   "admin_old": "thị trấn Mậu A, huyện Văn Yên, tỉnh Yên Bái",
+   "old_ward_code": "04375",
+   "admin_new": "xã Mậu A, tỉnh Lào Cai",
+   "ward_code": "04375",
+   "old_centroid": [
+    21.878379,
+    104.696683
+   ],
+   "new_centroid": [
+    21.8958,
+    104.701
+   ]
+  },
+  {
+   "admin_old": "xã Yên Hợp, huyện Văn Yên, tỉnh Yên Bái",
+   "old_ward_code": "04426",
+   "admin_new": "xã Xuân Ái, tỉnh Lào Cai",
+   "ward_code": "04441",
+   "old_centroid": [
+    21.851925,
+    104.699599
+   ],
+   "new_centroid": [
+    21.8067,
+    104.697
+   ]
+  },
+  {
+   "admin_old": "thị trấn Phố Ràng, huyện Bảo Yên, tỉnh Lào Cai",
+   "old_ward_code": "02947",
+   "admin_new": "xã Bảo Yên, tỉnh Lào Cai",
+   "ward_code": "02947",
+   "old_centroid": [
+    22.244578,
+    104.478153
+   ],
+   "new_centroid": [
+    22.2155,
+    104.491
+   ]
+  },
+  {
+   "admin_old": "xã Phúc Khánh, huyện Bảo Yên, tỉnh Lào Cai",
+   "old_ward_code": "02998",
+   "admin_new": "xã Phúc Khánh, tỉnh Lào Cai",
+   "ward_code": "02998",
+   "old_centroid": [
+    22.115439,
+    104.553874
+   ],
+   "new_centroid": [
+    22.1694,
+    104.559
+   ]
+  },
+  {
+   "admin_old": "xã Việt Tiến, huyện Bảo Yên, tỉnh Lào Cai",
+   "old_ward_code": "02983",
+   "admin_new": "xã Phúc Khánh, tỉnh Lào Cai",
+   "ward_code": "02998",
+   "old_centroid": [
+    22.197742,
+    104.593206
+   ],
+   "new_centroid": [
+    22.1694,
+    104.559
+   ]
+  },
+  {
+   "admin_old": "xã Xuân Thượng, huyện Bảo Yên, tỉnh Lào Cai",
+   "old_ward_code": "02980",
+   "admin_new": "xã Bảo Yên, tỉnh Lào Cai",
+   "ward_code": "02947",
+   "old_centroid": [
+    22.234004,
+    104.530572
+   ],
+   "new_centroid": [
+    22.2155,
+    104.491
+   ]
+  },
+  {
+   "admin_old": "xã Bảo Hà, huyện Bảo Yên, tỉnh Lào Cai",
+   "old_ward_code": "02989",
+   "admin_new": "xã Bảo Hà, tỉnh Lào Cai",
+   "ward_code": "02989",
+   "old_centroid": [
+    22.202114,
+    104.367553
+   ],
+   "new_centroid": [
+    22.205,
+    104.326
+   ]
+  },
+  {
+   "admin_old": "phường Phúc Tân, quận Hoàn Kiếm, thành phố Hà Nội",
+   "old_ward_code": "00037",
+   "admin_new": "phường Hồng Hà, thành phố Hà Nội",
+   "ward_code": "00097",
+   "old_centroid": [
+    21.037267,
+    105.856919
+   ],
+   "new_centroid": [
+    21.0567,
+    105.845
+   ]
+  },
+  {
+   "admin_old": "phường Chương Dương, quận Hoàn Kiếm, thành phố Hà Nội",
+   "old_ward_code": "00067",
+   "admin_new": "phường Hồng Hà, thành phố Hà Nội",
+   "ward_code": "00097",
+   "old_centroid": [
+    21.02654,
+    105.86216
+   ],
+   "new_centroid": [
+    21.0567,
+    105.845
+   ]
+  },
+  {
+   "admin_old": "xã Trung Giã, huyện Sóc Sơn, thành phố Hà Nội",
+   "old_ward_code": "00391",
+   "admin_new": "xã Trung Giã, thành phố Hà Nội",
+   "ward_code": "00385",
+   "old_centroid": [
+    21.31534,
+    105.873068
+   ],
+   "new_centroid": [
+    21.3318,
+    105.831
+   ]
+  },
+  {
+   "admin_old": "xã Tân Hưng, huyện Sóc Sơn, thành phố Hà Nội",
+   "old_ward_code": "00394",
+   "admin_new": "xã Đa Phúc, thành phố Hà Nội",
+   "ward_code": "00430",
+   "old_centroid": [
+    21.295125,
+    105.902432
+   ],
+   "new_centroid": [
+    21.2506,
+    105.901
+   ]
+  },
+  {
+   "admin_old": "xã Việt Long, huyện Sóc Sơn, thành phố Hà Nội",
+   "old_ward_code": "00421",
+   "admin_new": "xã Đa Phúc, thành phố Hà Nội",
+   "ward_code": "00430",
+   "old_centroid": [
+    21.24707,
+    105.920053
+   ],
+   "new_centroid": [
+    21.2506,
+    105.901
+   ]
+  },
+  {
+   "admin_old": "xã Xuân Giang, huyện Sóc Sơn, thành phố Hà Nội",
+   "old_ward_code": "00424",
+   "admin_new": "xã Đa Phúc, thành phố Hà Nội",
+   "ward_code": "00430",
+   "old_centroid": [
+    21.249332,
+    105.896559
+   ],
+   "new_centroid": [
+    21.2506,
+    105.901
+   ]
+  }
+ ],
+ "files": {
+  "messages": "messages.jsonl",
+  "labels": "labels.jsonl",
+  "datasheet": "datasheet.md",
+  "households": "households.json"
+ },
+ "reference": {
+  "teams": "reference/teams.json",
+  "flood_zones": "reference/flood_zones.geojson",
+  "admin_aliases": "reference/admin_aliases.csv"
+ },
+ "check": {
+  "bbox": [
+   20.9,
+   22.5,
+   104.1,
+   106.1
+  ],
+  "old_name_patterns": [
+   "(?<!phuong )(?<!p\\. )\\byen bai\\b",
+   "(?<!xa )\\b(?:bao yen|van yen|tran yen|soc son)\\b",
+   "(?<!phuong )\\bhoan kiem\\b"
+  ],
+  "phases": [
+   [
+    "Ngày 9/9, 06:00–18:00 (nước sông bắt đầu lên)",
+    0,
+    43200
+   ],
+   [
+    "Đêm 9–10/9, 18:00–05:00 (nước lên nhanh, mất điện)",
+    43200,
+    82800
+   ],
+   [
+    "Sáng 10/9, 05:00–12:00 (lũ quét, sạt lở ở vùng Bảo Yên cũ)",
+    82800,
+    108000
+   ],
+   [
+    "Chiều và tối 10/9, 12:00–24:00 (đỉnh lũ sông Thao 17:00)",
+    108000,
+    151200
+   ],
+   [
+    "Ngày 11/9, 00:00–22:00 (Yên Bái rút, Hà Nội sơ tán)",
+    151200,
+    230401
+   ]
+  ]
+ },
+ "suggested_env": {
+  "CUUNAN_SCENARIO": "S2-yagi-bac-bo-2024-09",
+  "CUUNAN_OPERATING_PROVINCES": [
+   "Lào Cai",
+   "Hà Nội"
+  ],
+  "CUUNAN_AREA_HINT_OLD_PROVINCES": [
+   "Yên Bái"
+  ],
+  "CUUNAN_FLOOD_LAYER_FILE": "data/scenarios/S2-yagi-bac-bo-2024-09/reference/flood_zones.geojson"
+ },
+ "generator": "data/tools/build_s2.py",
+ "vietnamadminunits_version": "1.0.4",
+ "license": "CC BY 4.0"
+}

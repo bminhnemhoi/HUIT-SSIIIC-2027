@@ -1,0 +1,334 @@
+# CI: chạy trên mọi pull request và nhánh chính. Mọi bước phải chạy được KHÔNG cần khóa API
+# (demo OFFLINE, bất biến 7): kiểm thử dùng bộ trích xuất quy tắc, không gọi LLM.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (ruff, pyright, pytest, replay S1)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Lint (backend, eval, tools)
+        run: |
+          uv run ruff check . ../eval ../tools
+          uv run ruff format --check . ../eval ../tools
+      - name: Kiểu (pyright)
+        run: uv run pyright src
+      # F04 T020 (AC-F04-13): mọi thư mục kịch bản qua bộ kiểm (định dạng, chỉ PII tổng hợp, một nhãn mỗi tin, phân bố).
+      # Bộ kiểm chỉ dùng thư viện chuẩn nên chạy bằng python3 của máy, không cần môi trường uv.
+      - name: Bộ kiểm kịch bản (mọi thư mục trong data/scenarios)
+        shell: bash
+        run: |
+          status=0
+          for d in ../data/scenarios/*/; do
+            [ -f "${d}messages.jsonl" ] || continue
+            echo "::group::${d}"
+            python3 ../data/tools/check_scenario.py "$d" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Kiểm thử (gồm thanh an toàn trên kịch bản S1)
+        run: uv run pytest -q -rs --cov=cuunan --cov-report=term-missing:skip-covered
+      - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
+        shell: bash
+        run: uv run cuunan-replay --provider none --json | tee replay-s1.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-s1
+          path: backend/replay-s1.json
+
+  pilot-db:
+    # F02 T044 (US4): kho nhật ký trên CSDL thí điểm. Dựng đúng ảnh infra/db (Postgres 17 + PostGIS + pgvector), nạp
+    # infra/db/schema.sql, rồi chạy kiểm thử bằng tài khoản ứng dụng cuunan_app_login. Mật khẩu sinh ngẫu nhiên mỗi lần
+    # chạy và được che trong nhật ký CI.
+    name: kho nhật ký thí điểm (Postgres)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen --extra pilot
+      - name: Dựng CSDL thí điểm và nạp lược đồ
+        shell: bash
+        run: |
+          set -euo pipefail
+          ADMIN_PW=$(openssl rand -hex 16)
+          APP_PW=$(openssl rand -hex 16)
+          echo "::add-mask::$ADMIN_PW"
+          echo "::add-mask::$APP_PW"
+          docker build -t cuunan-db ../infra/db
+          docker run -d --name db -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_DB=cuunan -e POSTGRES_USER=cuunan -e POSTGRES_PASSWORD="$ADMIN_PW" \
+            -v "$PWD/../infra/db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro" cuunan-db
+          # Lược đồ nạp xong (máy chủ khởi động lại, nghe TCP) thì pg_isready qua 127.0.0.1 mới trả lời
+          for _ in $(seq 1 90); do
+            docker exec db pg_isready -h 127.0.0.1 -U cuunan -d cuunan > /dev/null 2>&1 && break
+            sleep 2
+          done
+          docker exec db pg_isready -h 127.0.0.1 -U cuunan -d cuunan
+          docker exec db psql -v ON_ERROR_STOP=1 -U cuunan -d cuunan \
+            -c "ALTER ROLE cuunan_app_login PASSWORD '$APP_PW'"
+          echo "CUUNAN_DB_URL=postgresql://cuunan_app_login:$APP_PW@127.0.0.1:5432/cuunan" >> "$GITHUB_ENV"
+          echo "CUUNAN_DB_ADMIN_URL=postgresql://cuunan:$ADMIN_PW@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+      - name: Kiểm thử kho thí điểm (AC-F02-17, AC-F02-18; hàng đợi tin ra F16 T037)
+        env:
+          CUUNAN_REQUIRE_PILOT: "1"
+        run: >-
+          uv run pytest -q -o addopts= -rs tests/test_pilot_audit_log.py tests/test_ledger_store.py tests/test_ledger.py
+          tests/test_schema_sql.py tests/test_outbound_queue_pg.py
+      - name: Nhật ký CSDL khi lỗi
+        if: failure()
+        shell: bash
+        run: docker logs db 2>&1 | tail -n 80
+
+  licenses:
+    name: giấy phép phụ thuộc (ADR-0007)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      # --all-extras: check_licenses.py đọc giấy phép từ gói đã cài, nên nhóm tùy chọn (cloud, pilot) phải được cài thì
+      # mới được kiểm; trước đây chúng bị bỏ qua mà không báo.
+      - run: uv sync --frozen --project backend --all-extras
+      - name: Python — chỉ phụ thuộc sản phẩm (kể cả nhóm tùy chọn)
+        run: |
+          uv export --project backend --no-dev --all-extras --frozen --no-hashes --no-emit-project > "$RUNNER_TEMP/req.txt"
+          uv run --project backend python tools/check_licenses.py python --only "$RUNNER_TEMP/req.txt"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      # Chạy TRONG web/ để corepack đọc đúng "packageManager" của web/package.json
+      - name: Node — chỉ phụ thuộc sản phẩm
+        if: hashFiles('web/pnpm-lock.yaml') != ''
+        working-directory: web
+        shell: bash  # pipefail: pnpm lỗi thì bước đỏ, không để bộ kiểm đọc JSON rỗng
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm licenses list --prod --json | python3 ../tools/check_licenses.py node
+      # F28 T017: bảng phụ thuộc đã cam kết (docs/minh-bach/phu-thuoc.md, phu-thuoc.json) phải khớp hai tệp khóa và giấy
+      # phép đã cài. Gói cần duyệt hay chưa xác định ở nhóm sản phẩm phải có lý do đã ký trong giay-phep-anh-xa.json.
+      # Lệch thì thoát 5, in tên gói và lệnh sinh lại; thiếu lý do thì thoát 2. Bảng có cả gói phát triển nên danh sách
+      # giấy phép Node lấy đủ, không --prod. Gói chỉ có trên một số nền tảng lấy giấy phép từ bảng ánh xạ (research.md R3),
+      # nên máy Linux của CI và máy Windows sinh cùng một bảng.
+      - name: Bảng phụ thuộc của gói minh bạch (F28)
+        if: hashFiles('web/pnpm-lock.yaml') != ''
+        shell: bash
+        run: |
+          (cd web && pnpm licenses list --json > "$RUNNER_TEMP/node-licenses.json")
+          uv run --frozen --all-extras --project backend python tools/transparency_pack.py check --only deps --node-licenses "$RUNNER_TEMP/node-licenses.json"
+
+  specs:
+    name: cấu trúc spec (Spec Kit, FEATURES.md mục 5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Chỉ thư viện chuẩn: không cần cài phụ thuộc. Không có spec nào thì vẫn qua.
+      - name: Kiểm tra cấu trúc spec
+        run: python tools/check_specs.py
+
+  web:
+    name: web (lint, typecheck, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      # F41 T022: tệp token sinh ra phải khớp nguồn. Ba bộ kiểm còn lại của design:check chưa sạch nên chưa bật ở đây.
+      - run: pnpm tokens --check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    name: web e2e (Playwright, máy chủ giả)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Máy chủ API giả (web/e2e/mock-api/server.mjs): không cần backend thật, không cần mạng ngoài.
+      E2E_MOCK: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+        env:
+          # NEXT_PUBLIC_* được Next.js chốt lúc build; bản build dùng cho e2e phải bật móc kiểm thử.
+          NEXT_PUBLIC_E2E: "1"
+      # playwright.config.ts loại các tệp cần backend thật khỏi lượt chạy này (và giữ operator-console-mock.spec.ts).
+      - name: Kiểm thử trình duyệt
+        run: pnpm test:e2e
+      # Với máy chủ giả, ca bị bỏ qua là lỗi (mục tiêu 0); số ca ghi vào tóm tắt của lần chạy.
+      - name: Số ca bỏ qua phải bằng 0
+        if: ${{ !cancelled() }}
+        run: node e2e/report-skips.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+          if-no-files-found: ignore
+
+  eval:
+    name: đánh giá trích xuất (quy tắc)
+    runs-on: ubuntu-latest
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: '1'
+      PROMPTFOO_DISABLE_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Xác định phạm vi đánh giá
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=true
+          if [[ -n "$BASE_SHA" ]]; then
+            if git diff --quiet "$BASE_SHA"...HEAD -- backend/src/cuunan/extraction/ eval/; then
+              changed=false
+            else
+              status=$?
+              if (( status != 1 )); then exit "$status"; fi
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [[ "$changed" == false ]]; then
+            echo "Bỏ qua đánh giá vì không đổi mã trích xuất hoặc bộ ca."
+          fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v5
+        if: steps.scope.outputs.changed == 'true'
+        with:
+          node-version: 24
+      - name: Chạy bộ ca đánh giá
+        if: steps.scope.outputs.changed == 'true'
+        run: |
+          uv sync --frozen --project backend
+          export PROMPTFOO_PYTHON="$PWD/backend/.venv/bin/python"
+          npx --yes promptfoo@0.127.0 eval --no-cache --no-table -c eval/promptfooconfig.ci.yaml -o eval-ci.json
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.changed == 'true'
+        with:
+          name: eval-ci
+          path: eval-ci.json
+
+  pilot-db-schema:
+    # F27 (#89): kiểm lược đồ thật bằng tests/test_f27_pilot_db.py, tách khỏi job pilot-db của F02 (kho nhật ký).
+    name: lược đồ CSDL thí điểm (PostGIS và pgvector)
+    runs-on: ubuntu-latest
+    env:
+      PILOT_CONTAINER: cuunan-pilot-test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Chuẩn bị psql
+        run: |
+          if ! command -v psql > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Khởi động CSDL tạm
+        shell: bash
+        run: |
+          docker build -t cuunan-pilot-test infra/db
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_PASSWORD
+          docker run --detach --rm --name "$PILOT_CONTAINER" \
+            --publish 127.0.0.1::5432 --env POSTGRES_PASSWORD \
+            --env POSTGRES_DB=cuunan_test --env POSTGRES_USER=cuunan_test cuunan-pilot-test
+          endpoint="$(docker port "$PILOT_CONTAINER" 5432/tcp)"
+          port="${endpoint##*:}"
+          for attempt in {1..30}; do
+            if PGPASSWORD="$POSTGRES_PASSWORD" psql -X -w -h 127.0.0.1 -p "$port" \
+              -U cuunan_test -d cuunan_test -c 'SELECT 1' >/dev/null 2>&1; then
+              echo "CUUNAN_TEST_DB_URL=postgresql://cuunan_test:$POSTGRES_PASSWORD@127.0.0.1:$port/cuunan_test" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "CSDL thử nghiệm chưa nhận kết nối sau 60 giây."
+          exit 1
+      - name: Nạp và kiểm lược đồ thật
+        working-directory: backend
+        run: |
+          : "${CUUNAN_TEST_DB_URL:?CSDL thử nghiệm chưa sẵn sàng}"
+          uv sync --frozen
+          uv run pytest -q tests/test_f27_pilot_db.py
+      - name: Dừng CSDL tạm
+        if: always()
+        run: |
+          if docker container inspect "$PILOT_CONTAINER" >/dev/null 2>&1; then
+            docker stop "$PILOT_CONTAINER"
+          fi
+
+  secrets:
+    name: quét bí mật (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Dùng bản phát hành chính thức (MIT) thay cho action cần giấy phép khi repo thuộc tổ chức
+      - name: gitleaks v8.30.1
+        shell: bash  # pipefail: tải lỗi thì bước đỏ ngay ở curl
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz             | tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --redact --verbose

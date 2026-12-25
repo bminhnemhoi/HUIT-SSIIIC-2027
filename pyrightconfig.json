@@ -1,0 +1,13 @@
+{
+  "include": ["backend/src", "backend/tests", "data/tools"],
+  "exclude": ["**/node_modules", "**/.venv", "web"],
+  "venvPath": "backend",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "standard",
+  "executionEnvironments": [
+    { "root": "backend/src" },
+    { "root": "backend/tests", "extraPaths": ["backend/src"] },
+    { "root": "data/tools" }
+  ]
+}

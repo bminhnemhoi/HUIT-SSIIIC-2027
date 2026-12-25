@@ -1,0 +1,40 @@
+name: Tính năng / spec
+description: Một tính năng trong docs/FEATURES.md cần đặc tả bằng Spec Kit
+labels: ["spec"]
+body:
+  - type: input
+    id: feature
+    attributes:
+      label: Mã tính năng
+      description: "Ví dụ F09 — Gộp trùng và gộp cụm (docs/FEATURES.md)"
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Giai đoạn
+      options: ["GĐ0 — Vòng Loại 12/12/2026", "GĐ1 — Chung kết 08/01/2027", "GĐ2+ — sau cuộc thi"]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Người dùng nào, vấn đề gì
+      description: Viết theo người trực xã / chỉ huy / đội hiện trường / người dân. Không viết giải pháp ở đây.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Tiêu chí chấp nhận (đo được)
+      description: Mỗi dòng một tiêu chí kiểm được bằng pytest, promptfoo hoặc phát lại S1.
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Bất biến liên quan (AGENTS.md §4)
+      options:
+        - label: Tính năng có gọi LLM (cần schema + validator + ca promptfoo)
+        - label: Tính năng có tác dụng phụ ra ngoài (cần interrupt() + policy)
+        - label: Tính năng chạm dữ liệu cá nhân (cần tách PII)

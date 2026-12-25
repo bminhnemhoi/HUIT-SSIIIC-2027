@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+test-results
+playwright-report
+blob-report
+public/tiles/*.pmtiles
+public/basemaps-assets
+public/vendor
+tmp-tiles
+.env*
+*.tsbuildinfo
+next-env.d.ts
+Dockerfile
+.dockerignore

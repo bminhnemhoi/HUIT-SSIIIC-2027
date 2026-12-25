@@ -1,0 +1,145 @@
+# Bảng khai vai trò của các tệp ca đánh giá (F24, specs/024-eval-harness/data-model.md, CaseFileManifest;
+# spec ở specs/024-eval-harness/).
+# role: phat-trien (đã dùng để chỉnh quy tắc), hieu-chuan (chỉ để hiệu chuẩn ngưỡng) hoặc giu-rieng (đóng băng, không ai
+# chỉnh quy tắc theo nó). Tệp ca không có dòng ở đây thì coi là phat-trien.
+- file: tiep-nhan.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: loi-da-biet.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: viet-lai-bao-cao.yaml
+  role: phat-trien
+  owner: F17
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/sitrep-rewrite.yaml"
+- file: ly-do.yaml
+  role: phat-trien
+  owner: F11
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/rationale.yaml"
+- file: gop-trung.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/dedup-pairs.yaml"
+- file: dien-giai-dieu-dong.yaml
+  role: phat-trien
+  owner: F14
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chấm bằng eval/dispatch-explain.yaml"
+- file: ban-ghi-cuoc-goi.yaml
+  role: phat-trien
+  owner: F20
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: image.yaml
+  role: phat-trien
+  owner: F21
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; cần mô hình đọc ảnh cục bộ"
+- file: chen-lenh.yaml
+  role: giu-rieng
+  owner: F18
+  area: [Đắk Lắk]
+  note: "không dùng để chỉnh luật hay quy tắc trích xuất; chưa có băm trong eval/FROZEN.md nên chưa được gọi là kết quả"
+- file: giu-rieng-01.yaml
+  role: giu-rieng
+  owner: F24
+  area: [Đắk Lắk]
+  note: "34 ca cho các xã ngoài S1 (T017); người chỉnh quy tắc hay lời nhắc không mở; băm ở eval/FROZEN.md"
+- file: giu-rieng-02.yaml
+  role: giu-rieng
+  owner: F24
+  area: [Đắk Lắk, Gia Lai]
+  note: "35 ca: 21 ca Gia Lai (Bình Định cũ), 14 ca Đắk Lắk ngoài S1, 10 ca nhiều tin (T018); người chỉnh quy tắc hay lời nhắc không mở; băm ở eval/FROZEN.md"
+- file: phan-biet-muc.yaml
+  role: phat-trien
+  owner: F11
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/priority_levels.py"
+- file: cap-ho.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/household_pairs.py"
+- file: cap-ho-kiem.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "viết sau luật khóa hộ bản đầu; lần chạy đầu đã làm đổi luật nên là tập đã thấy; nhãn đề xuất do AI, chưa rà; chạy bằng eval/household_pairs.py --cases"
+- file: cap-ho-kiem-2.yaml
+  role: phat-trien
+  owner: F09
+  area: [Đắk Lắk]
+  note: "viết sau lần đổi luật khóa hộ cuối, commit trước khi chạy, chạy một lần; không phải tập giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/household_pairs.py --cases"
+- file: chiu-loi-go.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng; chạy bằng eval/robustness.py --cases"
+- file: doc-cap-cuu.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc và để học người đọc thứ hai, không phải số giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/emergency_reading.py"
+- file: doc-cap-cuu-kiem.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "viết sau khi mã đã commit, chấm một lần, chưa ai đọc để sửa luật; không phải tập giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/emergency_reading.py --cases"
+# Kịch bản đầu–cuối (T037), chạy bằng eval/e2e_runner.py
+- file: ../e2e/01-ket-mai.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/02-bao-ho-nhieu-lan.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/03-tin-hon-hop.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/04-ngoai-dia-ban.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/05-tra-ve-sau-leo-thang.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/06-hai-p2-khong-vuot-p1.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/07-khong-dau-ten-cu.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/08-giu-p1-khi-nuoc-rut.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/09-doi-khong-toi-duoc.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"
+- file: ../e2e/10-chia-se-lai.yaml
+  role: phat-trien
+  owner: F24
+  area: [Đắk Lắk]
+  note: "tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng"

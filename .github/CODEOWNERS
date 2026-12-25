@@ -1,0 +1,9 @@
+# Trưởng nhóm duyệt mọi thay đổi; các vùng nhạy cảm (bất biến, chính sách, dữ liệu) bắt buộc qua trưởng nhóm.
+*                                   @bminhnemhoi
+/AGENTS.md                          @bminhnemhoi
+/.specify/memory/constitution.md    @bminhnemhoi
+/backend/src/cuunan/policy/         @bminhnemhoi
+/backend/src/cuunan/domain/         @bminhnemhoi
+/backend/src/cuunan/triage/         @bminhnemhoi
+/data/                              @bminhnemhoi
+/infra/db/schema.sql                @bminhnemhoi

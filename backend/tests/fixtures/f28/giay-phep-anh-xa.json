@@ -1,0 +1,7 @@
+{
+  "anh_xa": [
+    {"chuoi": "MIT License", "spdx": "MIT", "vai_duyet": "Vai A", "ngay_duyet": "16/12/2026"},
+    {"goi": "goi-chi-linux", "phien_ban": "0.2.0", "spdx": "MIT", "vai_duyet": "Vai A", "ngay_duyet": "16/12/2026", "ghi_chu": "gói chỉ có trên Linux; đọc tệp LICENSE của bản phát hành"}
+  ],
+  "ngoai_le": []
+}

@@ -1,0 +1,440 @@
+/**
+ * Kiểu dữ liệu phía giao diện.
+ *
+ * - Thân yêu cầu (request body) lấy từ OpenAPI sinh tự động (`schema.d.ts`, chạy `pnpm gen:api`).
+ * - Phản hồi của các endpoint trả `dict[str, Any]` (incident_view, plan_view, health, ...) không có
+ *   schema trong OpenAPI, nên được viết tay ở đây theo `backend/src/cuunan/service/views.py`,
+ *   `domain/models.py` và `domain/enums.py`. Khi backend đổi, cập nhật file này.
+ */
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+
+export type MessageIn = Schemas["MessageIn"];
+export type TicketReceipt = Schemas["TicketReceiptOut"];
+export type PriorityIn = Schemas["PriorityIn"];
+export type CallbackIn = Schemas["CallbackIn"];
+export type LocationIn = Schemas["LocationIn"];
+export type TeamUpdateIn = Schemas["TeamUpdateIn"];
+export type ReplayIn = Schemas["ReplayIn"];
+export type ReviewDecision = Schemas["ReviewDecision"];
+export type PlanDecision = Schemas["PlanDecision"];
+
+/* Vị trí trực tuyến (Goong) và danh bạ địa danh cục bộ: các endpoint này có schema trong OpenAPI. */
+export type GeoCandidate = Schemas["GeoCandidateOut"];
+export type GeoSuggestion = Schemas["SuggestionOut"];
+export type GeoSuggest = Schemas["GeoSuggestOut"];
+export type GeoStatus = Schemas["GeoStatusOut"];
+export type LocationCandidates = Schemas["LocationCandidatesOut"];
+/** Nguồn của một kết quả vị trí: danh bạ cục bộ, bộ đệm đã lưu, hay gọi trực tiếp nhà cung cấp. */
+export type GeoSource = GeoCandidate["source"];
+
+export type Priority = Schemas["Priority"];
+/** Kênh tin. Không còn trong OpenAPI vì cổng HTTP chỉ nhận "web"; giữ đủ giá trị cho dữ liệu sự vụ (domain/enums.py). */
+export type Channel = "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay" | "ra_soat";
+export type SenderKind = Schemas["SenderKind"];
+export type CallbackResult = Schemas["CallbackResult"];
+export type TeamUpdateStatus = TeamUpdateIn["status"];
+export type ReviewAction = ReviewDecision["action"];
+
+export type IncidentState =
+  | "RECEIVED"
+  | "NORMALISED"
+  | "NEED_INFO"
+  | "CLUSTERED"
+  | "UNCONFIRMED"
+  | "CONFIRMED"
+  | "TRIAGED"
+  | "REVIEW"
+  | "PROPOSED"
+  | "ASSIGNED"
+  | "EN_ROUTE"
+  | "BLOCKED"
+  | "ESCALATED"
+  | "STALE"
+  | "REJECTED"
+  | "RESOLVED";
+
+export type ResultSource = "live" | "cached" | "rules";
+export type LocationResolution = "toa_do" | "so_nha" | "thon_to" | "xa" | "khong_ro";
+export type Hazard = "nuoc_dang" | "mac_ket" | "sat_lo" | "cap_cuu_y_te" | "thieu_nhu_yeu_pham" | "khac";
+export type Vulnerable =
+  | "tre_so_sinh"
+  | "tre_em"
+  | "nguoi_gia"
+  | "thai_phu"
+  | "khuyet_tat"
+  | "benh_nen"
+  | "nam_liet";
+export type WaterTrend = "dang_len" | "dung" | "dang_rut" | "khong_ro";
+export type EvidenceType =
+  | "bao_cao_doc_lap"
+  | "vung_ngap"
+  | "mua"
+  | "goi_lai"
+  | "nhat_quan_noi_tai"
+  | "anh"
+  | "doi_hien_truong"
+  | "mau_thuan"
+  | "ho_so_ho";
+export type ActorKind = "human" | "system" | "model";
+export type Role = "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
+export type TeamMode = "duong_bo" | "ca_no" | "di_bo";
+export type TeamStatus = "san_sang" | "dang_lam_nhiem_vu" | "nghi";
+export type Verdict = "CHO_PHEP" | "HOI_NGUOI" | "CHAN";
+
+export interface IncidentLocation {
+  lat: number | null;
+  lon: number | null;
+  resolution: LocationResolution;
+  confidence: number;
+  commune: string | null;
+  commune_code: string | null;
+  province: string | null;
+  old_admin: string | null;
+  /**
+   * Hợp đồng C2: bán kính (mét) của vùng người dân có thể đang ở, tính trung thực theo nguồn tọa độ (tọa độ là tâm
+   * xã thì cỡ xã, dù nhãn là thôn hay số nhà; GPS/link khoảng 50; Plus Code đầy đủ khoảng 15; ghim khoảng 30).
+   * Backend cũ không gửi. Luôn đọc qua `uncertaintyMetres()` (lib/api/guards.ts).
+   */
+  uncertainty_m?: number | null;
+  /** Hợp đồng C2: `false` khi tọa độ nằm ngoài tỉnh Đắk Lắk. Backend cũ không gửi. Đọc qua `inAreaFlag()`. */
+  in_area?: boolean | null;
+  /** F08 T018: Plus Code của tọa độ, chỉ có khi tọa độ đến từ GPS, link bản đồ hay chính Plus Code. Backend cũ không gửi. */
+  plus_code?: string | null;
+  /** F08 T018: tọa độ đủ chính xác để chỉ đường (không phải tâm xã). Backend cũ không gửi. */
+  precise?: boolean | null;
+  /** F08 T050: thôn, khu phố tin nêu ("thôn 2"); `resolution` là tin nêu tới đâu, không phải tọa độ đúng tới đâu. */
+  hamlet?: string | null;
+  /** F08 T050: tọa độ chỉ là tâm xã, kể cả khi nhãn là thôn hay số nhà. */
+  commune_centre?: boolean;
+  /** F08 T050: câu nói điểm trên bản đồ là gì; `null` khi điểm là tọa độ đo hoặc ghim. */
+  place_note_vi?: string | null;
+}
+
+/** Mức của con người trong đánh giá độc lập (F13); `CHO_NGUOI_DUYET` không phải một mức. */
+export type BlindLevel = "P1" | "P2" | "P3";
+
+/**
+ * Độ chính xác nền (`eval/results/base_accuracy.json`). Khi chưa đo, backend không gửi con số nào (AC-F13-20).
+ * Xem `service/blind.py:load_base_accuracy`.
+ */
+export type BaseAccuracy =
+  | { measured: false; label_vi: string }
+  | { measured: true; accuracy: number; measured_on: string; n: number };
+
+/**
+ * Khối `blind` trong chi tiết sự vụ, chỉ có khi người xem đã đánh giá độc lập (F13 T).
+ * Xem `service/blind.py:BlindService.decorate`.
+ */
+export interface IncidentBlind {
+  independent: BlindLevel;
+  /** Đề xuất của máy, chỉ hiện sau khi người đã chọn mức của mình. */
+  system_proposal: BlindLevel | null;
+  final: BlindLevel | null;
+  /** `null` khi máy chưa có đề xuất để so. */
+  agree: boolean | null;
+  base_accuracy: BaseAccuracy;
+}
+
+/** `incident_view(i)`: một dòng hàng đợi, cũng là dữ liệu của sự kiện SSE `incident.upserted`. */
+export interface IncidentView {
+  incident_id: string;
+  ticket_code: string | null;
+  state: IncidentState;
+  priority: Priority | null;
+  urgency: number | null;
+  credibility: number;
+  actionability: number | null;
+  abstained: boolean | null;
+  decided_by: ActorKind | null;
+  rule_hits: string[];
+  rationale_vi: string | null;
+  location: IncidentLocation;
+  people_count: number | null;
+  vulnerable: Vulnerable[];
+  hazards: Hazard[];
+  water_trend: WaterTrend;
+  reports: number;
+  independent_sources: number;
+  result_sources: ResultSource[];
+  assigned_team_id: string | null;
+  /** F14 T027: đội hỗ trợ đã được duyệt đi cùng đội chính. Backend cũ không gửi. */
+  support_team_ids?: string[];
+  arrived_at?: string | null;
+  first_reported_at: string;
+  last_update_at: string;
+  /**
+   * F13 đánh giá độc lập: `true` khi chế độ đang bật và người xem chưa chọn mức, nên mức/điểm/lý do của máy bị che.
+   * Backend cũ không gửi.
+   */
+  blind_pending?: boolean;
+}
+
+export interface EvidenceItem {
+  evidence_id: string;
+  type: EvidenceType;
+  detail: string;
+  source: string;
+  at: string;
+  callback_result: CallbackResult | null;
+  weight: number;
+  /** Bằng chứng minh họa/tổng hợp (ví dụ lớp ngập demo): hiện để giải thích, không tính vào điểm tin cậy. */
+  illustrative?: boolean;
+}
+
+/** Một tin đã gộp vào sự vụ (bản trích xuất, không chứa SĐT). */
+export interface IncidentRequest {
+  report_id: string;
+  channel: Channel;
+  received_at: string;
+  sender_kind: SenderKind;
+  people_count: number | null;
+  vulnerable: Vulnerable[];
+  hazards: Hazard[];
+  says_already_safe: boolean;
+  missing_fields: string[];
+  extraction_confidence: number;
+  source: ResultSource;
+  model_version: string;
+  has_contact: boolean;
+  /** F05: tin từ máy chủ bot hay cổng SMS giả lập, hiện nhãn "mô phỏng". Danh sách và backend cũ không gửi. */
+  simulated?: boolean;
+  /** F05: tin có tệp thoại đính kèm. */
+  has_voice?: boolean;
+  /** F09: vì sao tin này được gộp vào sự vụ, câu đầy đủ. Rỗng với tin đầu tiên; nhật ký chỉ ghi loại lý do. */
+  merge_reasons?: string[];
+  /** F20: số tin thoại của tin, nghe lại qua `GET /api/messages/{msg_id}/audio?index=0…`. */
+  voice_count?: number;
+  /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
+  text?: string | null;
+}
+
+export interface LedgerEntry {
+  seq: number;
+  at: string;
+  actor_kind: ActorKind;
+  actor_id: string;
+  action: string;
+  incident_id: string | null;
+  payload: Record<string, unknown>;
+  ruleset_version: string;
+  model_version: string | null;
+  /** Người chịu trách nhiệm quyết định của người (F02 D5); `null` ở bản ghi của hệ thống. */
+  approver_id?: string | null;
+  /** SHA-256 dạng chuẩn hóa của đầu vào quyết định: kế hoạch được duyệt, mức bị ghi đè (F02 D4). */
+  inputs_hash?: string | null;
+  /** Khóa chống lặp của nút áp dụng có thể chạy lại (F02 D12). */
+  idempotency_key?: string | null;
+  prev_hash: string;
+  hash: string;
+}
+
+/** `GET /api/incidents/{id}`: `incident_view(detail=True)` + nhật ký + cờ chờ duyệt. */
+export interface IncidentDetail extends IncidentView {
+  criteria: Record<string, number>;
+  evidence: EvidenceItem[];
+  requests: IncidentRequest[];
+  override_reason: string | null;
+  ledger: LedgerEntry[];
+  pending_review: boolean;
+  /** Bằng chứng mà quyết định xếp mức trích trong lý do (F12 T026). Backend cũ không gửi; đọc qua lib/provenance.ts. */
+  evidence_ids?: string[];
+  /** Phiên bản bộ luật và mô hình của quyết định (F12 T026). Backend cũ không gửi. */
+  ruleset_version?: string | null;
+  model_version?: string | null;
+  /** Khối đánh giá độc lập (F13), chỉ có khi người xem đã chọn mức. Backend cũ không gửi. */
+  blind?: IncidentBlind | null;
+}
+
+export interface Team {
+  team_id: string;
+  name: string;
+  mode: TeamMode;
+  capacity: number;
+  skills: string[];
+  lat: number;
+  lon: number;
+  status: TeamStatus;
+  synthetic: boolean;
+}
+
+export interface Assignment {
+  incident_id: string;
+  team_id: string;
+  mode: TeamMode;
+  eta_minutes: number;
+  /** F23: mã tham chiếu `route:<plan_id>:<incident_id>:<team_id>` tới kho tuyến; không chứa hình học. */
+  route_ref: string | null;
+  /** F23: nguồn thời gian của lệnh. Backend cũ không gửi (coi như `uoc_luong`). */
+  route_source?: "tranh_ngap" | "uoc_luong" | "mat_nuoc" | "bang_luu_san";
+  /** F23: sự vụ trong vùng ngập, tuyến đường bộ dừng ở mép. */
+  access_point_only?: boolean;
+  /** F23: ước lượng mà đường thẳng cắt vùng chặn: thời gian có thể sai. */
+  crosses_closure?: boolean;
+  /** Số người thật của sự vụ, không cắt (F14 data-model, GĐ0). Backend cũ không gửi. */
+  people_total?: number | null;
+  /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */
+  capacity_warning?: string | null;
+  /** F14 T027: số người đội của lệnh này chở khi sự vụ được tách cho nhiều đội; null: đội nhận cả sự vụ. */
+  people_carried?: number | null;
+}
+
+/** Lý do sự vụ chưa có đội (F14 data-model `UnassignedReason`); `THIEU_KY_NANG` từ GĐ1. */
+export type UnassignedReason = "THIEU_DOI" | "NGOAI_DIA_BAN" | "NGOAI_TAM_VOI" | "THIEU_KY_NANG";
+
+export interface DispatchPlan {
+  plan_id: string;
+  solver: "vroom" | "greedy";
+  solver_version: string;
+  objective: string;
+  closures_snapshot: string;
+  /** F23: số cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời. Backend cũ không gửi. */
+  fallback_pairs?: number;
+  /** F23 T024: lớp chặn đường đổi sau khi lập phương án; người chỉ huy nên đề xuất lại. Backend cũ không gửi. */
+  closures_changed?: boolean;
+  /** F14 T029, F23: nguồn thời gian, ví dụ `tranh-ngap:<bộ định tuyến>` hay `uoc-luong-duong-chim-bay-x1.4`. */
+  travel_time_source?: string;
+  assignments: Assignment[];
+  /** F14 T027 (AC-F14-15): lệnh của đội hỗ trợ cho sự vụ đông hơn sức chứa đội chính. Backend cũ không gửi. */
+  support_assignments?: Assignment[];
+  unassigned: string[];
+  /** Lý do cho từng sự vụ trong `unassigned`, cùng tập khóa (F14 T013, GĐ0). Backend cũ không gửi. */
+  unassigned_reasons?: Record<string, UnassignedReason>;
+  /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
+  held_for_review?: string[];
+  /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
+  status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI" | "KHONG_CO_LENH";
+  approver_id: string | null;
+  created_at: string;
+}
+
+export interface Health {
+  status: string;
+  version: string;
+  mode: "ONLINE" | "DEGRADED" | "OFFLINE" | string;
+  llm_provider: string;
+  llm_cache_entries: number;
+  incidents: number;
+  /** Mọi tin đã nhận từ đầu phiên, kể cả tin đã gộp (F12 T018). Backend cũ không gửi. */
+  messages?: number;
+  teams: number;
+  ledger_entries: number;
+  ledger_valid: boolean;
+  /** Số thứ tự sự kiện cuối, như trong `stream.hello` (hợp đồng C1). Backend cũ không gửi. */
+  last_seq?: number;
+  flood_layer: string;
+  /** Đồng hồ hệ thống; là giờ kịch bản khi đang phát lại. */
+  now?: string;
+  /** Phiên backend (hợp đồng C1): đổi khi backend khởi động lại hoặc làm mới dữ liệu demo. */
+  boot_id?: string;
+  /** Dịch vụ địa chỉ (không bao giờ chứa khóa). Backend cũ không có khối này. */
+  geo?: HealthGeo;
+}
+
+/** Khối `geo` của `/health`: tóm tắt của `GET /api/geo/status`, làm mới cùng nhịp với `/health`. */
+export interface HealthGeo {
+  provider: GeoStatus["provider"];
+  active: boolean;
+  reason: string;
+  quota_remaining: number | null;
+  calls_today: number;
+  cache_entries: number;
+}
+
+export interface Meta {
+  ruleset_version: string;
+  policy_version: string;
+  states: IncidentState[];
+  priorities: Priority[];
+  hazards: Hazard[];
+  vulnerable: Vulnerable[];
+  roles: Role[];
+  callback_results: CallbackResult[];
+  urgency_weights: Record<string, number>;
+  criteria_vi: Record<string, string>;
+  templates: Record<string, string>;
+}
+
+export interface ReplayStatus {
+  scenario_id: string | null;
+  running: boolean;
+  sent: number;
+  total: number;
+  speed: number;
+  scenario_time: string | null;
+  errors: string[];
+  available?: string[];
+  /** F04 T014: đã nhận lệnh dừng nhưng luồng phát còn xử lý nốt một tin. Backend cũ không gửi. */
+  stopping?: boolean;
+}
+
+export interface SitrepNumbers {
+  at: string;
+  incidents_total: number;
+  incidents_open: number;
+  resolved: number;
+  rejected: number;
+  reports_total: number;
+  by_priority: Partial<Record<Priority, number>>;
+  by_state: Partial<Record<IncidentState, number>>;
+  by_commune: Record<string, number>;
+  people_waiting_known: number;
+  vulnerable: Partial<Record<Vulnerable, number>>;
+  p1_unassigned: number;
+  oldest_p1_wait_min: number;
+  need_location: number;
+  escalated: number;
+  teams_total: number;
+  teams_busy: number;
+}
+
+export interface Sitrep {
+  numbers: SitrepNumbers;
+  text_vi: string;
+}
+
+export interface OutboxMessage {
+  ticket_code: string;
+  contact_ref: string | null;
+  channel: Channel;
+  template_id: string;
+  body_vi: string;
+  automated: true;
+  /** Chỉ có trong sự kiện SSE `outbox`. */
+  incident_id?: string;
+}
+
+export interface LedgerVerify {
+  valid: boolean;
+  entries?: number;
+  head?: string;
+  error?: string;
+  /** Số thứ tự đứt đầu tiên khi `valid` là `false` (F02 T015, contracts/ledger-api.md mục 2). */
+  broken_seq?: number;
+  reason?: "seq_gap" | "prev_mismatch" | "hash_mismatch" | "column_mismatch" | "parse_error";
+}
+
+export interface TicketStatus {
+  ticket_code: string;
+  status_vi: string;
+  updated_at: string;
+}
+
+/** Trả lời của người báo theo mã phiếu (F16, POST /api/tickets/{code}/reply). */
+export interface CitizenReplyOut {
+  ticket_code: string;
+  status_vi: string;
+  message_vi: string;
+  closed: boolean;
+}
+export type CitizenReplyKind = "an_toan" | "con_nguy_hiem";
+
+export interface FloodZoneProps {
+  zone_id: string;
+  source: string;
+  depth_class: string;
+  old_unit?: string;
+  new_unit?: string;
+  note?: string;
+}

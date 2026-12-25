@@ -1,0 +1,553 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./tokens.css";
+
+/* F41 T044: biến thể dark theo lớp cho Tailwind (html.dark do đoạn mã chặn trong layout đặt trước lần vẽ đầu). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Kairos, hệ thị giác "sổ sách" (nguồn chuẩn: DESIGN.md).
+ * - Tối "phòng trực đêm" là MẶC ĐỊNH của bàn trực: than ấm, chữ kem, một màu nhấn mực tím.
+ * - Sáng "sổ sách": <html data-theme="light">, hoặc trang người dân khi máy để chế độ sáng (.theme-auto).
+ * - Đỏ / hổ phách / cam / xám DÀNH RIÊNG cho mức ưu tiên. Nút chính là mực tím, không lẫn với cảnh báo.
+ * - Ba chất liệu, mỗi loại một vai: kính khói (thẻ nổi trên bản đồ), mặt nhám (điều khiển), giấy (thứ để quyết định).
+ * Tương phản chữ ≥ 4.5:1 trên mọi nền.
+ */
+
+@theme inline {
+  /* Nút gọi 112: đỏ đậm cố định cả hai chế độ, chữ trắng tương phản 6.9:1 (F41 token emergency). */
+  --color-emergency: var(--emergency);
+  /* Cấp độ rủi ro thiên tai theo QĐ 18/2021: 1 xanh dương nhạt, 2 vàng nhạt, 3 da cam, 4 đỏ, 5 tím.
+     Cấp 4 ngả đỏ thẫm để tách khỏi đỏ P1 (#e0574f). */
+  --color-risk-1: var(--risk-1);
+  --color-risk-2: var(--risk-2);
+  --color-risk-3: var(--risk-3);
+  --color-risk-4: var(--risk-4);
+  --color-risk-5: var(--risk-5);
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", Arial, sans-serif;
+  /* H-07: một họ phông không chân cho cả ứng dụng. Giữ tên biến cũ để mã cũ không vỡ. */
+  --font-display: var(--font-sans);
+  --font-mono: var(--font-sans);
+  --font-heading: var(--font-display);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-panel: var(--panel);
+  --color-sheet: var(--sheet);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
+  --color-chrome-muted: var(--chrome-muted);
+  --color-select: var(--select);
+  --color-on-solid: var(--on-solid);
+  /* Màu cố định hai chế độ của atlas, trang người dân, dải diễn tập và lớp phủ hộp thoại
+     (tokens.json nhóm atlas/public/replay/overlay, F41 T019). */
+  --color-atlas-risk-ink: var(--atlas-risk-ink);
+  --color-atlas-badge-white: var(--atlas-badge-white);
+  --color-public-emergency-ink: var(--public-emergency-ink);
+  --color-replay-banner-ink: var(--replay-banner-ink);
+  --color-overlay-scrim: var(--overlay-scrim);
+
+  --color-p1: var(--p1);
+  --color-p1-ink: var(--p1-ink);
+  --color-p1-soft: var(--p1-soft);
+  --color-p1-solid: var(--p1-solid);
+  --color-review: var(--review);
+  --color-review-ink: var(--review-ink);
+  --color-review-soft: var(--review-soft);
+  --color-p2: var(--p2);
+  --color-p2-ink: var(--p2-ink);
+  --color-p2-soft: var(--p2-soft);
+  --color-p2-solid: var(--p2-solid);
+  --color-p3: var(--p3);
+  --color-p3-ink: var(--p3-ink);
+  --color-p3-soft: var(--p3-soft);
+  --color-p3-solid: var(--p3-solid);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-soft: var(--ok-soft);
+
+  /* Vòng tiêu điểm theo chủ đề (F41 T036): màu theo token, dày 2 px, lệch 2 px. */
+  --color-focus-ring: var(--focus-ring);
+  --shadow-focus: 0 0 0 2px var(--focus-ring);
+
+  /* Thang chữ và chuyển động: cùng tên biến tokens.css sinh ra (tokens.json → pnpm tokens). */
+  --text-ui-xs: var(--text-ui-xs);
+  --text-ui-sm: var(--text-ui-sm);
+  --text-ui-base: var(--text-ui-base);
+  --text-ui-md: var(--text-ui-md);
+  --text-ui-lg: var(--text-ui-lg);
+  --text-ui-xl: var(--text-ui-xl);
+  --text-ui-2xl: var(--text-ui-2xl);
+  --text-ui-3xl: var(--text-ui-3xl);
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --duration-fast: var(--duration-fast);
+  --duration-base: var(--duration-base);
+  --duration-slow: var(--duration-slow);
+  --duration-theme: var(--duration-theme);
+  /* Tên tiện ích Tailwind: duration-fast/base/slow/theme lấy theo nhóm transition-duration (F41 T061). */
+  --transition-duration-fast: var(--duration-fast);
+  --transition-duration-base: var(--duration-base);
+  --transition-duration-slow: var(--duration-slow);
+  --transition-duration-theme: var(--duration-theme);
+
+  /* H-06: toàn ứng dụng chỉ có ba bậc bo góc. Mọi lớp rounded-sm…4xl cũ (kể cả của shadcn) gom về bậc nút 8 px;
+   * góc khung 18 px chỉ dùng khi gọi rõ rounded-*-frame (góc thả tự do trên bản đồ). */
+  --radius-sm: var(--radius-control);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-control);
+  --radius-3xl: var(--radius-control);
+  --radius-4xl: var(--radius-control);
+  --radius-frame: var(--radius-frame);
+  /* H-07: một kiểu bóng mềm duy nhất, chỉ cho khối nổi trên bản đồ và hộp nổi. */
+  --shadow-float: var(--shadow-float);
+  --radius-control: var(--radius-control);
+}
+
+/* ---------- Tối "phòng trực đêm" (mặc định) ----------
+ * Màu và vật liệu của cả ba chế độ đã do tokens.css sinh ra (tokens.json → pnpm tokens).
+ * Ở đây chỉ còn bí danh, vân giấy (tệp ảnh, không phải token màu) và color-scheme.
+ */
+:root {
+  --card-foreground: var(--ink);
+  --popover-foreground: var(--ink);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--ink-soft);
+  --accent-foreground: var(--ink);
+  --border: var(--rule);
+  --radius: var(--radius-lg);
+
+  /* Độ trong của vật liệu: phần trăm đứng ở đây, màu đục lấy từ token `material.*`. */
+  --glass-tint: color-mix(in srgb, var(--glass-base) 90%, transparent);
+  --glass-edge: color-mix(in srgb, var(--glass-edge-base) 8%, transparent);
+  --glass-sheen: color-mix(in srgb, var(--highlight-white) 4%, transparent);
+  --chrome-highlight: color-mix(in srgb, var(--highlight-white) 5%, transparent);
+  --paper-highlight: color-mix(in srgb, var(--highlight-white) 7%, transparent);
+  --vignette: color-mix(in srgb, var(--vignette-base) 35%, transparent);
+
+  --grain: url("/decor/paper-grain-dark.png");
+  color-scheme: dark;
+}
+
+/* ---------- Sáng "sổ sách" ---------- */
+:root[data-theme="light"],
+.theme-light {
+  --glass-tint: color-mix(in srgb, var(--glass-base) 93%, transparent);
+  --glass-edge: color-mix(in srgb, var(--glass-edge-base) 10%, transparent);
+  --grain: url("/decor/paper-grain-light.png");
+  color-scheme: light;
+}
+
+/* Trang người dân: theo chế độ của máy (sáng thì dùng "sổ sách"). */
+@media (prefers-color-scheme: light) {
+  .theme-auto {
+    --glass-tint: color-mix(in srgb, var(--glass-base) 93%, transparent);
+    --glass-edge: color-mix(in srgb, var(--glass-edge-base) 10%, transparent);
+    --grain: url("/decor/paper-grain-light.png");
+    color-scheme: light;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+    /* Màu đặc ngay từ đầu: transition-colors chuyển cả outline-color, để màu nhạt thì vòng tiêu điểm mờ lúc mới hiện. */
+    outline-color: var(--focus-ring);
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 35%, transparent);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  input,
+  textarea {
+    caret-color: var(--primary);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  table,
+  time,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-strong) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* F41 T061: tắt hoạt ảnh trang trí, chuyển trạng thái tối đa 150 ms (token nhanh 120 ms). */
+      animation: none !important;
+      transition-duration: var(--duration-fast) !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* F41 T038: tương phản cưỡng bức — nhãn mức dùng màu hệ thống, P1 viền dày; nhãn nguồn và chế độ giữ viền. */
+@media (forced-colors: active) {
+  [data-design-component="priority"] {
+    forced-color-adjust: none;
+    color: CanvasText !important;
+    background: Canvas !important;
+    border-color: CanvasText !important;
+  }
+  [data-design-component="priority"][data-level="P1"] {
+    border-width: 2px !important;
+    font-weight: 700;
+  }
+  [data-design-component="source"],
+  [data-design-component="mode"] {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText !important;
+    color: CanvasText !important;
+    background: Canvas !important;
+  }
+}
+
+/* F41 T063: chữ Việt có dấu chồng (Ặ, Ẫ, Ỷ, Ỗ) cần dòng cao tối thiểu 1,3; địa danh xuống dòng theo từ,
+ * chỉ ngắt giữa chữ khi từ dài hơn khung. Để trong @layer base nên lớp leading-* của từng khối vẫn thắng. */
+@layer base {
+  /* Đặt trên gốc để mọi khối thừa hưởng; lớp leading-* của từng khối vẫn thắng vì nằm ở tầng utilities. */
+  html[lang="vi"] {
+    line-height: 1.5;
+    word-break: normal;
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+}
+
+/* ---------- Chất liệu ---------- */
+@layer components {
+  /* H-06 (tối giản): không kính mờ, vân giấy, bóng đổ, mép xé hay chuyển màu. Các lớp chất liệu cũ vẫn giữ tên để
+   * mã cũ không vỡ, nhưng đều thành mặt phẳng: nền panel, viền mảnh. */
+  .glass,
+  .chrome-surface,
+  .paper {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+  }
+  .paper-stack {
+    box-shadow: none;
+  }
+  .map-vignette {
+    background: none;
+  }
+  .desk-surface {
+    background-color: var(--background);
+  }
+  .tear {
+    height: 1px;
+    background: var(--rule);
+  }
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .num {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.015em;
+    line-height: 1;
+  }
+}
+
+/* Tia quét radar quanh sự vụ đang chọn: khoảnh khắc chuyển động duy nhất của bàn trực. */
+@keyframes radar-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ping-ring {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+@keyframes stamp-in {
+  0% {
+    transform: scale(1.6) rotate(-14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.94) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+}
+@keyframes stamp-check {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fill-in {
+  from {
+    fill-opacity: 0;
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+
+/* Danh sách cụm bật ra từ góc nút bản đồ; nội dung tab hiện nhẹ khi đổi tab. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.spot-pop {
+  transform-origin: top right;
+  animation: pop-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.legend-pop {
+  transform-origin: bottom left;
+  animation: pop-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.tab-panel {
+  animation: rise-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+/* Phản hồi nhấn: mọi nút co nhẹ khi bấm, nhả ra thì bật lại nhanh. */
+@layer base {
+  button:not(:disabled),
+  a[role="button"],
+  [role="tab"] {
+    transition-property: scale, background-color, color, box-shadow, border-color, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  button:not(:disabled):active,
+  a[role="button"]:active {
+    scale: 0.97;
+  }
+}
+
+/* Nhãn hai quần đảo trên bản đồ bàn trực. */
+.vn-isl-label {
+  pointer-events: none;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-shadow: 0 0 6px var(--background);
+}
+
+/* Bản in (F41 T041/T047, AC-F41-21): nền trắng chữ đen ở cả hai chủ đề, ẩn điều khiển, neo nhật ký do PrintMeta in. */
+@media print {
+  :root,
+  :root[data-theme="light"],
+  .theme-light,
+  .theme-auto {
+    --background: white;
+    --panel: white;
+    --card: white;
+    --sheet: white;
+    --popover: white;
+    --foreground: black;
+    --ink: black;
+    --ink-soft: black;
+    --ink-faint: black;
+    --chrome-foreground: black;
+    --rule: black;
+    --rule-strong: black;
+    --border: black;
+    --input: black;
+    --secondary: white;
+    --muted: white;
+    --select: white;
+    --accent: white;
+    --primary: black;
+    --primary-foreground: white;
+    --ring: black;
+    --on-solid: white;
+    --p1: black;
+    --p1-ink: black;
+    --p1-solid: black;
+    --p1-soft: white;
+    --p2: black;
+    --p2-ink: black;
+    --p2-solid: black;
+    --p2-soft: white;
+    --p3: black;
+    --p3-ink: black;
+    --p3-soft: white;
+    --review: black;
+    --review-ink: black;
+    --review-soft: white;
+    --ok: black;
+    --ok-ink: black;
+    --ok-soft: white;
+    --destructive: black;
+    --overlay-scrim: transparent;
+    --shadow-float: none;
+    color-scheme: light;
+  }
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+  }
+  main {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  nav[aria-label="Màn hình"],
+  header,
+  [role="group"][aria-label="Trạng thái hệ thống"],
+  [role="tablist"],
+  button,
+  select,
+  input,
+  textarea,
+  canvas,
+  .maplibregl-map,
+  [role="dialog"],
+  [role="alertdialog"],
+  .print\:hidden {
+    display: none !important;
+  }
+  a {
+    color: black !important;
+    text-decoration: none !important;
+  }
+  pre,
+  p,
+  li,
+  dd,
+  dt {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Trình chiếu: chỉ còn cảnh, dòng ghi công và nhãn dữ liệu diễn tập. */
+html[data-trinh-chieu] .fixed:not(.canh-chieu),
+html[data-trinh-chieu] .toaster { display: none; }
+html[data-trinh-chieu] .canh-chieu { left: 0; }
+
+/* Thông báo ngắn: rơi xuống nhanh rồi hãm êm; biểu tượng bật ra sau nửa nhịp. */
+[data-sonner-toaster].toaster { font-family: inherit; }
+/* Màn hẹp: nằm dưới dải trạng thái; màn có bản đồ thì dưới cả thanh nút và dòng nguồn. */
+@media (max-width: 1180px) {
+  html [data-sonner-toaster].toaster[data-y-position="top"] { top: 56px; }
+}
+@media (max-width: 860px) {
+  html:has(.toan-canh, .desk-map) [data-sonner-toaster].toaster[data-y-position="top"] { top: 144px; }
+}
+[data-sonner-toaster] [data-sonner-toast] {
+  transition: transform 420ms var(--ease-out), opacity var(--duration-slow) var(--ease-out);
+}
+[data-sonner-toast][data-mounted="true"] .toast-disc {
+  animation: toast-pop 360ms var(--ease-out) 90ms backwards;
+}
+[data-sonner-toast][data-mounted="true"] .toast-disc-alert {
+  animation: toast-pop 360ms var(--ease-out) 90ms backwards, toast-ring 900ms var(--ease-out) 380ms 2;
+}
+@keyframes toast-pop {
+  from { transform: scale(0.4) rotate(-30deg); opacity: 0; }
+}
+@keyframes toast-ring {
+  from { box-shadow: 0 0 0 0 var(--destructive); }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast], [data-sonner-toast] .toast-disc { animation: none !important; transition: none; }
+}

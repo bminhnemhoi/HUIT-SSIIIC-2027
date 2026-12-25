@@ -1,0 +1,1474 @@
+{
+ "b427b4d483f34cd6df2193a923fca170af3b0819e612111155a41ac6bd2bf6e0": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 5,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 2 xã Hòa Thịnh",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "5ba6d4f125c265e31127e7ec5f4af329f80d801f5a9a63435b9384c3cd4bd085": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Thắng, Phú Hòa cũ",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "a23359c02871b9c7813f355e3f31270f646efe6966f4352f1599569669d23dbc": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dung",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Phuong Phu Lam",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "974e77f28cb7389717ef2ff02763348457648bb9d397e6a6089e4fb758c0031a": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "nhà_ở_xã_Hòa_Mỹ_Đông",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "32e2043bd9c59d373c9984f2783365e34cd8bdfeef37326da22671a517067b44": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Xuân Phước",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "c9d90e115f990c944159581725eca8299523f9da4e1ffef9d60d1e7518624e33": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hoa Thinh gan cho",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "08c42c98ec9981ae3779bb1a94692e73e1bd6563e1bb284fa79b36115b007d88": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hoa Hiệp Trung, khu phố 4",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "743d2c2f22f6fe1c00d14e4b076a67006832090d1037f3315b5e1c8078a20b9b": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Hòa An, huyện Phú Hòa",
+   "confidence": 0.95
+  },
+  "model": "qwen3:1.7b"
+ },
+ "61fd153cedcdbc48d03df00791514607e5bb74d4595c960556eb2437cd28263a": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 6,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Khu phố 1, phường Phú Lâm",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "402e9043e46031927694eee3f6e128a2ced196eab3762cdbe25e1c4b551566e2": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "nguồn",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "45a6148889000b3c3a8e00ba0a243b5f10e5448e6a772b3de15e018e7999a881": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 6,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 2 Hòa Thịnh",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "21dca05126db30c057edbed0e2d9fee6841c04564866709f02af540e64b207dd": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Sơn Thành Đông",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "a3f5cf9a1d8f341e29e22e47b83fff650142ead90fffe5615816b4459ea0e405": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Tây Hòa, Hòa Thịnh, huyện Tây Hòa, tỉnh Bình Phước",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "6b02509ff6772865118101461921178d77ff9bdb1709e654b732fbeaeb50fd67": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dung",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Nha toi gan dam O Loan",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "6f272339923941f9eca50c577fab185ccf8690fd2bd2a07aab39b98b46a894ef": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Xã Hòa Thắng",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "da4f1d6d195b3a51e2739bbacd55a67063b9565b1a6167ef4627acca821b3916": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "KP4 Hoa Hiep Trung, tx Dong Hoa, Phu Yen",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "ae158b8688afc4e369e69e5d778a4bcdbfb8b758b3a5408742939bcc1e9b06a5": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Mỹ Đông",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "50332476689c5e216800b21b4628ed75cd7af6a1a50528e5828b0817ae74e8e0": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 5,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Ky Lo len qua troi",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "f2e19fd5111ab2d8219830a677fa36bb4d579bf2631356c6bea598a2ee3e037f": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Mỹ Đông, xóm... gần trường tiểu học...",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "feb2320efd395fa4732c7ebad42fd2aa75ed832e536594965022d3711ffb6899": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 5 Hòa Thịnh",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "1953a4ca30cad39f206d522d16a56c9d9f1b942d3a045931ccf6fa5628670cdb": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Thịnh",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "f4b42b461cc3a628ce568ab845e42ba7359024d42989f810256ab4b91d1a622a": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 6,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thị trấn La Hai, huyện Đồng Xuân",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "fff93d9964c58ce6b80e8209df26c9fb9d1c2f518afcdd018f2c2f884045cf2c": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Mỹ",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "2b01823c1222f01fc5ca2e77cd2e5bd113429d17b8dec79ac853efd7a6b775bb": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "khu_phố_2_thị_trấn_La_Hai",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "ebf5d887b36c32ddefb8de6a03a00377d4de34ccb301720970bb1bea3fd92ea0": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa An (giờ là phường Tuy Hòa)",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "0580c3ff1f2a1070e336dda4102ade00e8f070af79eb322f2a6d37524c8ce982": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": true,
+   "is_reshare": false,
+   "address_text": "Phú... (mất tín hiệu)",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "8115ab143e5353a394b1c6bcbc7616ab4fb39b6baa199647612e5f34b0554030": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "thieu_nhu_yeu_pham"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thon 1 hoa thinh, nha mai ton xanh canh tram bom",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "110ebaf2495e9de9dbd2e871c641fce878ae6bf4530a13ee91b55fa772d2b63a": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "H.Phu Hoa",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "c294ce2772abc9ee3a7ca4b4f966e3b3ad9cb448574fc5e045f0c7f91ae12282": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Mỹ Đông",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "9cdaaed4fbe72e2c356ad5440becc9589e131c6e080dae58e1e5949ba43c584d": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dung",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Xu Phuc",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "42bcfc1a5fd9db98df94b3d48a3d7b95ed6ec6d0773c7e570bc470aba80925ce": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 7,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Thôn 2 xa Son Ha, Son Hoa",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "45ab3bdd2ace8ff7098a28b140e42ec478604f2f964bf3906f8becd42d47c9d5": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 6,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "kp1, phu, lam tp tuy hoa, dang o tang 2",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "36cfb771552ad8cc408fb6bc221a6dff9a8da23143b7ea92ae1ecd2b5bc15d95": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "kp2 hoa hiep trung",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "a56ce0a0e1cdfd74e11e42128980c85bcabe24c6a5e798419a354245cb5ab819": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã An Hiệp, sát đầm Ô Loan",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "4fc31a32483f3fc73f7aba743076c15c9c5a4f95c825e9dda41d632b9686973b": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Nha minh",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "a7ffb88ca6cfb81a7c5860fdc843e301c126650800d5ed42cf8ff0d9df71a507": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Khu phố 6 Hòa Hiệp Trung, nhà 2 vợ chồng với ba tui 78 tuổi",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "19ae1262d037ea74e0a82e4468c4d27a378b0479dc7d4457ad0176357c8f758f": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "KP5 Phú Lâm",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "518764d83306bcdf331a74a0ba5262bd1ce1434382baf1dce3ead0a5859fb747": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thon 2 xa Hoa Thinh, h. Tay Hoa, P.Yen (cu)",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "2d1760ea0a2f4d072a0fe999d278e6268414bb7ab528afd8400618dc3cd0341a": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "khu_pho_5_phu_lam",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "4870b39a0907ed28d1213ba35829c87de41021799e21dd0ff094d7fa13202576": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 5, xã Hòa Thịnh, huyện Tây Hòa",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "4cf521080dac0b7ad485a39ff1b711fd83d016cef336a20dd4d1d57bf444afe0": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "phu_yen",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "1cd3c570ba378bfa3e6ec0ba2575955838eaaadd80a2545d384d45805b355994": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "sat_lo",
+    "sat_lo"
+   ],
+   "water_trend": "dung",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xóm boi, huyện ...",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "337db4cac42b0c438ac28584e92964e123311738f260fc0f1d70d729b259e375": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 3... hòa thịnh... gần nhà ông giáo",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "5329a5de307653e278a0e1750e9764afab6a58a41b91ac21911e6332cd1cf3fa": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "thieu_nhu_yeu_pham"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": true,
+   "is_reshare": true,
+   "address_text": "ong ba ngoai e o hoa my dong tay hoa phu yen",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "3f3246e4d8b6ffef2e9f484ecd3e6f6792c6f14233ddc992b4be5771f615c3af": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 60,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "sat_lo",
+    "nuoc_dang"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 3 xã Xuân Phước",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "9a07375890e0f7d374bb3a1a973fe5538f7a6b5238d11ddc5ec28f9981fd3d78": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã An Hiệp",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "1c27e20b5a0f7c75071a8856cc9cae8e056f5efe19f50e6e1477a67dd09510c0": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "khu_phố_2,thị_trấn_La_Hai,huyện_Dong_Xuan,Phú_Yên (cũ)",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "19298706585f290ae61249789364f141cd84bb075a71e9f75971cb193729455d": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 40,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Sơn Thành Đông",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "cd1f02e754383b21f232b08408790ca4a9232067767dacf9db484a41a34b6e87": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 47,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 1 và thôn 2 xã Hòa Thịnh",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "8577049be5c3bba8b5e2dd8b8ba0f8f9876475670ee20442bfee8a68517db580": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Thịnh",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "f28e47b4ec08d24ad3999932837730d881b1acd4b0c347bac10285b022676158": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa An",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "f590155e92d2e1ad43c99ac894c31808106dad7fa544768950c0ba5c04b7b174": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "vung ha du",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "c650b3d2956756de111f73d136d91642a4624c54321e41a6120a6649c2699908": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Hòa An",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "fbef3851349fc65331a60e444dc073327c77f6f7df11432ab61c339fdcecf231": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "khu_pho_6_phu_lam",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "1152ca868011a6452fb92a3db48cb84b87027d94446b4322f31f03869a8074c2": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "cầu sắt, nhà ông cụ ở một mình",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "6c14295d95998e2187219ea1d1d9084b88c0695fde38a5429d9c1308e695f196": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "mac_ket"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "gần chợ xã Hòa Thịnh (Tây Hòa, Phú Yên cũ), nay là xã Hòa Thịnh, tỉnh Đắk Lắk",
+   "confidence": 0.85
+  },
+  "model": "qwen3:1.7b"
+ },
+ "8e2000ac5b549d524f58a04c3f1309e1504de9f4793d26b3b57b280c0ebc69ea": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 5,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Thắng",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "ac2ad79a72910ebaf30e1423ebacc6f0d8dd707f3f568b6bba89d3a74fd5fcb3": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 5,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Sơn Thành Đông",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "18a9a3f7e772138e6617e9906ae84a433127377c1ab54ef580b3fa3818c2c717": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 6,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Hòa Thắng",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "1c1f28f76051178d445b4981b0ee095d4186b1db14b7c780c842137012144e68": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "trường_học",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "10e41bd4f2a842eaf85ed770bec6b911ad6536229ec82a69212af577cb60f17b": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 1 xã Sơn Hà, Sơn Hòa",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "f48703304404af79d60298cf02122a069d35a8782df6ab44d1aea53a2c71538b": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": true,
+   "address_text": "mai_nha",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "44fd67db00b20ed006fd60981394987a06cb67778317946aa9fb6e8bac255130": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Hòa An, huyện Phú Hòa",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "cd4fc6fe5b5efe53857e0600518ecafc3cdee1dad580b218aedc9552bdcfa726": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn 3",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "defd880435ebd853b2648e86cd51facc9c9ada8675bf10263001bfb8c9077634": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 3,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thon 4 hoa thinh dang",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "6900c1b0dd63536fc9b9f705453aef69b600bd59e1c4b50c972b3ef9a2faa742": {
+  "fields": {
+   "reporter_is_victim": true,
+   "people_count": 1,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "mac_ket"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Mỹ Đông",
+   "confidence": 0.95
+  },
+  "model": "qwen3:1.7b"
+ },
+ "6220a558eb5ba51aef2eae910b9948b14ab09d0ee936d93b4719682406295d38": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Hòa Hiệp Trung khu phố 1",
+   "confidence": 0.7
+  },
+  "model": "qwen3:1.7b"
+ },
+ "97225ad2eb0a144dbdcf0c989ee8c594c4c592580afd1c7b31e65e6f9210858f": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": true,
+   "address_text": "Hòa Thịnh",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "2c8da32533d89ad41a7bbcf9e01d0f2cb8cb73aa57ad406df3095a7792b5932a": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 5,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Khu phố 2 Phú Lâm",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "b5f4d1cc5da1970d42a4bd931c03b6c036780b33fc1ffddbf4808a2a77e9815d": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "sat_lo"
+   ],
+   "water_trend": "dang_rut",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Khu phố 4 La Hai",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "d38ea981f35dc95d808427483b2c390cc1f0793c7f0fdb9d5d9c0a04b7cbde82": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "thieu_nhu_yeu_pham"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "hoa my dong tay hoa phu yen",
+   "confidence": 0.75
+  },
+  "model": "qwen3:1.7b"
+ },
+ "3feb46d42768d5f147b01ef26cf62e26a6b29c4b577cdf1001e390b79a73b14a": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": null,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "phu_lam",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "e0e8a0c970a897793aabbf26b80f0ce8600dcae9b6f16f506f95dc52ad0d0f92": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 4,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Xuân Phước",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "c2dca3e89de27bc217760304db4ffbfe4fde2837c44b2bac956431c1844ec845": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 2,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Thon 3 nuoc lai len",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "45cbc124c2acde784c2f8d29b2ae40529088578bec41c72b9f5e1b2f0b1e1fbf": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 5,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "Thôn La Hai, Xã Dong Xuan, Huyện Dong Xuan, Tỉnh Thanh Hóa",
+   "confidence": 0.5
+  },
+  "model": "qwen3:1.7b"
+ },
+ "5c89ea6657556e71c61d176099520bcf02f40151ff485dddd7159276890afe0d": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 25,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "khac"
+   ],
+   "water_trend": "khong_ro",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "thôn Hòa An (nay thuộc P. Tuy Hòa)",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ },
+ "a2183f2f390eabd85da8b148fd1fcef4fe911b87e8ad47996c6a39877dad93a4": {
+  "fields": {
+   "reporter_is_victim": null,
+   "people_count": 20,
+   "vulnerable": [
+    "tre_so_sinh"
+   ],
+   "hazards": [
+    "nuoc_dang",
+    "thieu_nhu_yeu_pham"
+   ],
+   "water_trend": "dang_len",
+   "says_already_safe": false,
+   "contact_lost": false,
+   "is_reshare": false,
+   "address_text": "xã Hòa Thắng",
+   "confidence": 0.8
+  },
+  "model": "qwen3:1.7b"
+ }
+}

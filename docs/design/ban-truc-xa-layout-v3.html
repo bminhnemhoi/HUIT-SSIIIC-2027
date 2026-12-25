@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bàn trực xã</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5.3.1/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/lora@5.3.1/wght.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/lora@5.3.1/wght-italic.css">
+<style>
+/* Màu lấy từ giao diện hiện tại.
+   Luật bo góc, có ba bậc:
+   1. Khối dính mép màn hình: cạnh dính thì vuông, chỉ góc thả tự do trên bản đồ mới bo (--r-khung)
+   2. Thứ bấm được, nhập được: bo nhẹ (--r-nut). Nút nối liền nhau thì chỉ bo hai đầu ngoài
+   3. Điểm, nhãn, trạng thái: tròn hẳn (--r-tron). Riêng đội cứu hộ là ô vuông, để khác người kêu cứu */
+:root{
+  --panel:#181613; --raise:#292520; --hair:#332f29; --edge:#4a453c;
+  --text:#ede7da; --dim:#a59e90; --tim:#a9a4f0; --tim-nen:#2d2a3c;
+  --p1:#e0574f; --p1-chu:#f29a92; --p2:#db7535; --p3:#948d80; --cho:#d9a92e; --ok:#5dc39a;
+  --map:#211e1a; --rung:#23281f; --nuoc:#1d2c37; --duong:#35312a; --ranh:#6e695e; --ngap:#6d9db5;
+  --rail:56px; --trai:348px; --phai:400px; --pad:20px;
+  --r-khung:18px; --r-nut:8px; --r-tron:999px;
+  --serif:"Lora Variable",Lora,Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--map);color:var(--text);font:400 14px/1.45 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0}
+button{cursor:pointer;text-align:left}
+h1,h2,p,ol,ul{margin:0;padding:0;font-weight:inherit;font-size:inherit;list-style:none}
+b{font-weight:600}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+svg.g{width:11px;height:11px;display:block;flex:none;overflow:visible}
+.dim{color:var(--dim)} .sm{font-size:13px} .serif{font-family:var(--serif)} .num{font-variant-numeric:lining-nums tabular-nums}
+:focus-visible{outline:2px solid var(--tim);outline-offset:2px}
+.tabs :focus-visible,.status :focus-visible,.ctl :focus-visible,.row:focus-visible,input:focus-visible{outline-offset:-2px}
+button{transition:background-color .12s,color .12s}
+[hidden]{display:none!important}
+.c1{color:var(--p1)}.c2{color:var(--p2)}.c3{color:var(--p3)}.c0{color:var(--cho)}
+
+/* ===== KHUNG: bản đồ phủ hết, ba khối dính mép, cao vừa đủ nội dung ===== */
+.app{position:relative;height:100dvh;overflow:clip}
+.map{position:absolute;inset:0 0 0 var(--rail);overflow:hidden;touch-action:none;cursor:grab}
+.map.drag{cursor:grabbing}.map.pin{cursor:crosshair}
+.rail{position:absolute;inset:0 auto 0 0;width:var(--rail);background:var(--panel);border-right:1px solid var(--hair);display:flex;flex-direction:column;align-items:center;padding:10px 0;z-index:4}
+.left{position:absolute;left:var(--rail);top:0;width:var(--trai);max-height:calc(100% - 44px)}
+.right{position:absolute;right:0;top:0;width:var(--phai);max-height:calc(100% - 56px)}
+.sheet{background:var(--panel);display:flex;flex-direction:column;z-index:3}
+.left.sheet{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);border-bottom-right-radius:var(--r-khung)}
+.right.sheet{border-left:1px solid var(--hair);border-bottom:1px solid var(--hair);border-bottom-left-radius:var(--r-khung)}
+.app.wide .left,.app.wide #detail{display:none}
+
+/* ===== Thanh icon ===== */
+.rail .logo{width:36px;height:36px;border:1px solid var(--edge);display:grid;place-items:center;font:500 17px var(--serif);margin-bottom:14px;border-radius:var(--r-tron)}
+.rail button{position:relative;width:40px;height:40px;display:grid;place-items:center;color:var(--dim);margin:2px 0;border-radius:var(--r-nut)}
+.rail button:hover{color:var(--text);background:var(--raise)}
+.rail [aria-current]{background:var(--text);color:var(--panel)}
+.rail [aria-current]:hover{background:var(--text);color:var(--panel)}
+.rail hr{width:24px;border:0;border-top:1px solid var(--edge);margin:10px 0}
+.rail .grow{flex:1}
+.rail button::after{content:attr(aria-label);position:absolute;left:calc(100% + 8px);top:6px;padding:4px 10px;background:var(--text);color:var(--panel);font-size:13px;white-space:nowrap;opacity:0;pointer-events:none;border-radius:var(--r-nut)}
+.rail button:hover::after,.rail button:focus-visible::after{opacity:1}
+
+/* ===== Trái: ca trực và hàng đợi gộp một ===== */
+.hello{padding:18px var(--pad) 14px;font:500 22px/1.25 var(--serif)}
+.hello i{color:var(--tim)}
+.tools{flex:none;display:flex;align-items:center;height:40px;padding:0 8px 0 var(--pad);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);gap:4px}
+.chip{display:flex;align-items:center;gap:7px;height:28px;padding:0 10px;margin-left:-10px;border-radius:var(--r-tron)}
+.chip+.chip{margin-left:0}
+.chip:hover{background:var(--raise)}
+.chip[aria-pressed=true]{background:var(--tim-nen)}
+.tools>.ico:last-child{margin-left:auto}
+.ico{width:32px;height:32px;display:grid;place-items:center;color:var(--dim);border-radius:var(--r-tron)} .ico:hover{color:var(--text);background:var(--raise)} .ico svg.i{width:17px;height:17px}
+.tools input{flex:1;min-width:0;height:100%;outline:0}
+input::placeholder{color:var(--dim);opacity:1}
+.list{overflow:auto;min-height:0;padding:8px}
+.row{display:grid;grid-template-columns:11px minmax(0,1fr) auto;align-items:center;gap:1px 14px;width:100%;padding:10px 12px 11px;border-radius:var(--r-nut)}
+.row:hover,.row.hov{background:#211e1a}
+.row.on{background:var(--tim-nen)}
+.row b{font-size:15px}
+.row .sub{grid-column:2;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.on .sub{color:#c9c3d6}
+.row .t{grid-column:3;grid-row:1/3;text-align:right;color:var(--dim);font-size:13px}
+.row .t span{font:500 23px/1 var(--serif);color:var(--text);margin-right:4px}
+.row.hot .t,.row.hot .t span{color:var(--p1-chu)}
+.row svg.g{grid-row:1/3}
+.empty{padding:10px 12px;color:var(--dim)}
+.stats{display:flex;justify-content:space-between;padding:10px var(--pad) 11px;border-top:1px solid var(--hair);color:var(--dim);font-size:13px}
+.stats b{color:var(--text)} .stats button:hover,.stats [aria-pressed=true]{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+
+/* ===== Phải: trạng thái máy, rồi chi tiết sự vụ ===== */
+.status{display:flex;align-items:stretch;height:44px;flex:none;font-size:13px;white-space:nowrap}
+.status>*{display:flex;align-items:center;gap:7px;padding:0 11px}
+.status>*+*{border-left:1px solid var(--hair)}
+.status .dot{width:8px;height:8px;background:var(--cho);border-radius:var(--r-tron)}
+.status svg.i{width:16px;height:16px}
+.status .me{margin-left:auto;font-weight:600}
+.status .me:hover{background:var(--raise)}
+.drop{position:absolute;right:0;top:44px;width:232px;background:var(--raise);z-index:5;padding:6px;border-bottom-left-radius:var(--r-khung)}
+.drop button{display:block;width:100%;padding:9px 12px;font-size:13px;border-radius:var(--r-nut)}.drop button:hover{background:var(--tim-nen)}
+#detail{display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--hair)}
+.scroll{overflow:auto;min-height:0}
+.meta{display:flex;align-items:center;gap:12px;padding:14px 10px 0 var(--pad);font-size:13px;color:var(--dim)}
+.meta .wait{margin-left:auto;color:var(--p1-chu)} .meta .wait.calm{color:var(--dim)}
+.lv{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px 0 8px;font-size:12.5px;font-weight:600;color:#1a0d0a;border-radius:var(--r-tron)}
+.lv.b1{background:var(--p1)}.lv.b2{background:var(--p2)}.lv.b3{background:var(--p3)}.lv.b0{background:var(--cho)}
+.lv svg.g{width:9px;height:9px}
+.name{padding:10px var(--pad) 0}
+.name h2{font:500 28px/1.2 var(--serif)}
+.who{display:flex;align-items:center;gap:16px;padding:14px var(--pad) 18px}
+.who .big{font:500 46px/1 var(--serif)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--hair);flex:none}
+.tabs button{height:42px;text-align:center;color:var(--dim)}
+.tabs button+button{border-left:1px solid var(--hair)}
+.tabs button:hover{color:var(--text);background:#201d19}
+.tabs [aria-expanded=true]{background:var(--raise);color:var(--text);font-weight:600}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px var(--pad) 18px;border-top:1px solid var(--hair);flex:none}
+.acts button{height:42px;text-align:center;font-weight:600;background:var(--raise);border-radius:var(--r-nut)}
+.acts button:hover{background:#36312a}
+.acts .go{background:var(--tim);color:#17142b}.acts .go:hover{background:#bcb8f6}
+.acts [aria-expanded=true],.acts .go[aria-expanded=true]{background:var(--tim-nen);color:var(--tim)}   /* form đang mở thì nhường màu chính cho nút Ghi kết quả */
+.body{background:var(--raise);padding:16px var(--pad) 18px}
+.crit{display:grid;grid-template-columns:minmax(0,1fr) 84px 26px 58px;gap:8px 12px;align-items:center}
+.crit .r{text-align:right}
+.meter{height:6px;background:#454037;border-radius:var(--r-tron)}.meter i{display:block;height:100%;background:var(--text);border-radius:inherit}
+.line{display:flex;justify-content:space-between;gap:12px}
+.form{border-top:1px solid var(--hair);padding:16px var(--pad) 2px}.form+.acts{border-top:0}
+.opts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:10px 0 12px}
+.opts button{height:40px;border:1px solid var(--edge);text-align:center;font-size:13px;white-space:nowrap}
+.opts button+button{border-left:0}
+.opts button:first-child,.send input{border-radius:var(--r-nut) 0 0 var(--r-nut)}
+.opts button:last-child,.send button{border-radius:0 var(--r-nut) var(--r-nut) 0}
+.opts button:hover{background:var(--raise)}
+.opts [aria-pressed=true]{background:var(--text);color:var(--panel);border-color:var(--text);font-weight:600}
+.send{display:flex}
+.send input{flex:1;min-width:0;height:40px;background:var(--raise);padding:0 12px;outline:0}
+.send input:focus{box-shadow:inset 0 0 0 1px var(--tim)}
+.send button{height:40px;padding:0 16px;background:var(--tim);color:#17142b;font-weight:600}
+.send button:disabled{background:#3a3648;color:#8f89a8;cursor:default}
+
+/* ===== Bản đồ ===== */
+.map svg.geo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.geo path,.geo rect{vector-effect:non-scaling-stroke}
+.mk{position:absolute;left:0;top:0;z-index:1;border-radius:var(--r-tron)}
+.mk .lv{display:flex;height:26px;padding:0 10px 0 9px;box-shadow:0 0 0 2px var(--map)}
+.mk.on{z-index:3}.mk.hov{z-index:2}
+.mk.on::before,.mk.hov::before,.mk.giao::before{content:"";position:absolute;inset:-5px;border:2px solid var(--text);border-radius:inherit}
+.mk.hov:not(.on)::before{border-width:1.5px;border-color:var(--dim)}
+.mk.giao:not(.on)::before{border-color:var(--tim)}
+.err{position:absolute;left:0;top:0;border:1.5px dashed var(--text);background:rgba(237,231,218,.05);border-radius:50%;pointer-events:none}
+.team{position:absolute;left:0;top:0;width:16px;height:16px;background:var(--text);border:3px solid var(--map);outline:1.5px solid var(--text);pointer-events:none}
+.info{position:absolute;left:12px;bottom:9px;display:flex;align-items:flex-end;gap:16px;font-size:11.5px;color:var(--dim);pointer-events:none}
+.scale{border:1.5px solid var(--dim);border-top:0;padding:0 6px 2px;color:var(--text)}
+.ctl{position:absolute;right:0;bottom:0;display:flex;height:40px;background:var(--panel);border-top:1px solid var(--hair);border-left:1px solid var(--hair);border-top-left-radius:var(--r-khung);z-index:4;font-size:13px}
+.ctl button{min-width:40px;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--text)}
+.ctl button:first-child{border-top-left-radius:calc(var(--r-khung) - 1px)}
+.ctl button+button{border-left:1px solid var(--hair)}
+.ctl button:hover,.ctl [aria-expanded=true],.ctl [aria-pressed=true]{background:var(--raise)}
+.ctl svg.i{width:16px;height:16px} .ctl kbd{font:600 11px "Be Vietnam Pro",sans-serif;color:var(--dim)}
+.legend{position:absolute;right:0;bottom:40px;width:var(--phai);background:var(--panel);border-top:1px solid var(--hair);border-left:1px solid var(--hair);padding:16px var(--pad);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto);grid-auto-flow:column;gap:9px 16px;font-size:13px;z-index:5;border-top-left-radius:var(--r-khung)}
+.app:has(.legend:not([hidden])) .ctl{border-top-left-radius:0}
+.legend li{display:flex;align-items:center;gap:10px}
+.legend .k{width:16px;display:grid;place-items:center;flex:none}
+.legend .sq{width:13px;height:13px}
+.say{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);padding:9px 16px;background:var(--text);color:var(--panel);font-weight:600;font-size:13px;z-index:6;white-space:nowrap;border-radius:var(--r-tron)}
+
+/* ===== Máy tính nhỏ và điện thoại ===== */
+@media (max-width:1180px){:root{--trai:300px;--phai:372px}.hello{font-size:19px}.status>*{padding:0 9px}}
+@media (max-width:860px){
+  :root{--phai:100%;--trai:100%}
+  .rail{inset:auto 0 0 0;width:auto;height:52px;flex-direction:row;justify-content:space-between;padding:0 8px;border-right:0;border-top:1px solid var(--hair)}
+  .rail .logo,.rail hr,.rail .grow,.rail .less{display:none}
+  .map{inset:44px 0 52px 0}
+  .left.sheet{left:0;top:auto;bottom:52px;max-height:46dvh;border-radius:var(--r-khung) var(--r-khung) 0 0;border-bottom:0;border-top:1px solid var(--hair)}
+  .right.sheet{border:0;border-radius:0;max-height:none}
+  #detail{position:fixed;left:0;right:0;bottom:52px;background:var(--panel);max-height:62dvh;z-index:5;border-radius:var(--r-khung) var(--r-khung) 0 0}
+  .ctl{bottom:auto;top:44px;border-radius:0 0 0 var(--r-khung)}.ctl button:first-child{border-radius:0 0 0 var(--r-khung)}.ctl .less{display:none}.legend{bottom:auto;top:84px;border-radius:0 0 var(--r-khung) var(--r-khung)}
+  .info{bottom:auto;top:10px;flex-direction:column;align-items:flex-start;gap:6px;max-width:190px;font-size:10.5px;line-height:1.35}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="radar" viewBox="0 0 24 24"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" /> <path d="M4 6h.01" /> <path d="M2.29 9.62a10 10 0 1 0 19.02-1.27" /> <path d="M16.24 7.76a6 6 0 1 0-8.01 8.91" /> <path d="M12 18h.01" /> <path d="M17.99 11.66a6 6 0 0 1-2.22 5.01" /> <circle cx="12" cy="12" r="2" /> <path d="m13.41 10.59 5.66-5.66" /></symbol>
+<symbol id="route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol>
+<symbol id="users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0" /> <circle cx="10" cy="8" r="5" /> <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" /></symbol>
+<symbol id="file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></symbol>
+<symbol id="hexagon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16" /></symbol>
+<symbol id="megaphone" viewBox="0 0 24 24"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /> <path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /> <path d="M8 6v8" /></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+<symbol id="keyboard" viewBox="0 0 24 24"><path d="M10 8h.01" /> <path d="M12 12h.01" /> <path d="M14 8h.01" /> <path d="M16 12h.01" /> <path d="M18 8h.01" /> <path d="M6 8h.01" /> <path d="M7 16h10" /> <path d="M8 12h.01" /> <rect width="20" height="16" x="2" y="4" rx="2" /></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+<symbol id="g1" viewBox="0 0 10 10"><path d="M5 .6 9.8 9.4H.2Z" fill="currentColor"/></symbol>
+<symbol id="g2" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.4" fill="currentColor"/></symbol>
+<symbol id="g3" viewBox="0 0 10 10"><circle cx="5" cy="5" r="3.7" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+<symbol id="g0" viewBox="0 0 10 10"><path d="M5 0 10 5 5 10 0 5Z" fill="currentColor"/></symbol>
+</defs></svg>
+
+<div class="app" id="app">
+  <main class="map" id="map" aria-label="Bản đồ">
+    <svg class="geo" aria-hidden="true"><g id="geo">
+      <path d="M806 1033L806 1039L810 1045L817 1048L822 1048L829 1049L833 1054L834 1062L830 1072L831 1083L835 1087L838 1088L858 1087L863 1091L863 1096L858 1102L855 1107L1005 1107L1004 1104L999 1100L997 1099L986 1100L968 1095L958 1082L946 1078L941 1073L939 1068L937 1067L914 1068L906 1066L902 1060L903 1055L917 1038L917 1031L912 1028L900 1026L874 1014L864 1013L858 1016L854 1021L848 1027L841 1027L833 1024L829 1024L823 1026L811 1027L808 1029ZM443 495L432 494L418 497L372 514L329 553L292 571L283 579L283 581L283 592L294 603L299 614L301 650L298 658L285 669L279 679L263 695L262 698L263 709L263 719L255 724L249 725L243 728L239 738L233 743L221 744L217 746L208 764L195 779L188 782L178 782L174 784L173 786L173 790L180 803L191 813L196 821L198 834L202 841L204 852L211 867L212 873L217 885L220 897L226 906L231 919L235 922L245 919L275 919L285 914L298 900L303 899L311 899L327 899L334 895L340 890L345 889L362 890L367 893L373 903L376 912L380 916L389 916L401 913L415 912L426 909L433 903L437 889L443 884L451 884L457 887L471 889L475 892L482 900L487 903L492 903L496 905L505 905L514 897L529 878L530 868L528 860L528 854L523 842L523 827L517 810L505 798L501 788L501 783L506 770L505 765L502 761L492 758L485 752L480 741L466 724L462 711L461 693L463 681L470 670L482 655L484 646L475 627L470 607L470 592L465 569L465 555L468 546L467 520L463 512L455 506L447 497ZM786 492L780 492L777 493L771 499L760 516L756 528L757 536L763 548L770 553L776 556L789 555L811 544L815 538L812 526L801 512L798 500L793 495ZM845 387L843 390L841 399L836 407L832 416L835 423L841 431L847 442L847 454L846 455L847 470L858 490L862 492L866 492L869 491L872 487L874 477L869 467L864 449L863 432L854 396L851 389L849 387Z" fill="var(--rung)" fill-rule="evenodd"/>
+      <path d="M760 1060L760 1078L770 1078L774 1063L764 1064L763 1060ZM988 1025L988 1027L998 1028L1011 1033L1011 1030L1006 1026L999 1014L998 1014L998 1024ZM875 986L879 986L885 980L912 982L923 981L923 979L905 979L899 977L885 977L875 980ZM0 864L7 859L14 851L26 848L46 837L60 822L73 813L74 809L76 784L79 781L88 781L94 788L101 789L104 799L105 808L107 809L109 826L128 858L133 862L138 865L146 864L164 855L173 845L186 839L196 839L201 841L199 833L182 830L173 835L158 849L151 853L134 854L129 850L111 812L110 801L112 789L109 780L103 770L93 764L89 764L80 767L65 780L52 814L40 829L28 839L17 844L9 845L4 850L0 850ZM285 313L279 313L272 319L266 319L264 327L259 332L259 336L261 336L263 332L267 332L273 323L285 316ZM676 280L676 282L680 285L680 304L685 307L688 311L688 313L694 313L694 303L697 301L697 292L694 292L684 282ZM226 229L226 238L223 240L224 243L228 248L236 248L237 243L234 242L234 234L236 231ZM1029 100L909 101L908 104L903 106L902 109L895 109L888 106L878 113L874 116L872 130L863 134L859 142L859 167L867 195L879 225L887 232L887 236L895 247L895 254L889 255L882 267L879 268L878 275L870 289L867 306L865 308L860 308L860 323L857 333L857 343L855 350L857 399L863 423L868 434L868 441L869 442L869 445L873 449L884 477L913 523L958 583L980 609L980 616L975 621L968 623L963 623L952 629L946 633L941 641L919 641L919 643L926 643L930 645L931 653L924 655L917 660L901 675L900 682L898 683L884 699L876 698L876 689L879 682L879 674L882 670L882 661L878 661L875 686L870 692L870 704L868 712L847 730L846 734L839 734L838 730L829 730L826 732L813 752L815 758L815 765L782 791L778 798L772 798L758 808L734 819L710 838L703 847L702 851L694 851L685 854L649 856L625 866L611 866L572 887L565 887L560 889L556 889L553 892L547 892L521 900L517 903L509 905L498 905L493 901L486 899L470 903L460 909L448 929L429 940L413 946L410 951L410 958L406 958L399 965L393 965L392 968L391 978L384 981L360 981L351 975L343 972L333 972L315 963L273 961L258 954L230 948L218 936L209 918L206 909L206 899L210 893L210 885L207 879L205 865L203 864L203 852L201 852L198 899L208 944L214 954L223 962L238 965L260 977L276 980L293 978L313 979L354 998L380 1003L382 1002L383 998L396 995L403 992L406 989L409 989L409 985L416 978L425 973L441 958L442 951L452 951L471 919L478 912L496 911L524 925L531 926L532 929L534 929L540 922L556 919L558 917L562 917L589 901L611 899L631 882L638 879L651 879L671 885L693 887L697 883L705 883L706 881L713 881L716 884L719 884L741 874L744 871L744 867L757 859L764 849L771 848L779 841L790 837L791 830L796 830L801 826L815 802L819 799L822 799L832 793L848 791L848 787L856 778L863 778L864 785L866 785L869 778L869 765L878 763L894 743L909 740L912 722L919 721L921 719L922 702L925 701L925 700L943 680L957 670L958 666L968 664L972 659L975 659L979 655L988 655L993 660L993 663L1001 680L1007 680L1008 675L1016 675L1024 692L1026 692L1029 697ZM659 864L666 862L681 864L693 863L694 881L685 880L660 872ZM801 808L801 815L791 823L790 828L787 828L780 836L761 842L751 856L742 859L732 869L725 869L723 867L716 869L705 869L705 861L715 857L726 849L736 831L774 814L780 809L788 809L791 807ZM865 738L866 746L863 750L863 754L860 755L857 766L852 771L850 777L849 779L842 779L829 788L818 789L817 780L829 764L832 756L834 755L838 747L849 738ZM907 705L908 713L904 719L893 728L886 728L885 719L895 707L899 705ZM920 282L929 283L928 303L919 303L916 301L918 283ZM905 0L1030 0L1030 101L905 101Z" fill="var(--nuoc)" fill-rule="evenodd"/>
+      <rect x="335" y="581" width="365" height="374" fill="var(--ngap)" fill-opacity=".11" stroke="var(--ngap)" stroke-opacity=".75" stroke-width="1.25"/>
+      <path d="M842 866L824 868L816 871M802 988L809 980L808 967M966 620L949 627L939 634M1024 716L999 716M927 603L902 613M590 777L606 780L615 787M864 509L860 505L847 476M604 848L615 843L623 834L650 819M233 177L238 190L250 201L253 206L254 219L254 232L248 248L246 261L240 266M950 740L939 748L930 766L926 770L921 772M493 585L494 600L513 622L523 631L541 636L552 646L574 656M763 154L762 157L774 194L776 196M930 615L904 623M909 813L861 752M0 1067L29 1047L65 1034L85 1033L136 1018M402 918L409 915L419 916L427 912L432 913L437 907L437 899L440 896L446 893L453 894L461 890L472 893L482 892L499 901M573 226L570 230L552 228L533 232L527 234L511 260L506 275L502 279L494 278L470 254M928 602L925 594L914 580M839 663L869 660M905 1037L909 1046L957 1075L981 1095L993 1107L994 1106M581 665L598 718L601 724M850 293L850 288L842 275L838 263L837 250L833 240L836 234L836 225L825 204L825 201M807 683L832 665L836 664M848 122L848 119L840 106L833 100L825 98M769 600L786 647M1029 981L1011 983L1003 979L997 981M0 507L4 511L14 508L17 499L30 499L35 504L41 505L44 501L42 495L44 490L57 482L60 482L72 470L71 465L73 462L73 458L71 452L78 435L80 423L88 419L94 418L100 413L106 412L124 400L134 402L144 392L148 379L164 369L177 355L192 349L206 346L227 349L231 347L243 346L254 347L258 344M909 815L890 831L864 834L861 837L861 858L859 861L854 862M601 725L591 738L588 751M503 785L521 780L531 779L569 784M543 958L550 977L556 986L557 1004M914 298L920 302L924 306L929 305L929 301L927 296L927 289L929 283L925 281L919 283L918 286L918 293L914 297M1016 1043L1014 1036L1014 1024L1010 1017M1016 1043L1018 1022L1011 1016M581 664L587 662L596 663L611 676L616 676M721 697L720 690L707 660L707 651M727 594L727 521L730 498L736 472L769 372L772 341L771 323M578 1080L571 1078L561 1078L551 1073L532 1071L527 1061L524 1044L521 1038M930 815L950 750L951 740M605 1080L613 1107M651 819L670 804L696 771M132 35L137 40L140 46L145 46L148 48L150 53L149 56L156 57L169 75L174 79M720 1047L721 1050L720 1054L703 1060M747 205L734 212L727 212L720 209L715 204L714 196L711 194L697 192L691 188L684 196L676 197L672 201L672 205L668 213L653 212L641 220L635 219L631 215L628 215L612 221L599 221M753 561L744 533L745 498L753 487L776 477L795 459M777 196L789 192L802 191L807 195L811 195L824 200M696 950L696 926M576 576L581 547L585 546L590 548L598 547L601 550L598 568L604 577M750 730L761 723L770 706L805 683M670 628L669 630L667 639L657 650L655 664M208 849L209 875L217 897L223 924L233 938L243 941M723 561L711 557L697 555L695 553L688 554L665 542L658 536L641 509L639 502L640 498L633 488L631 488L623 480L611 474L582 450L569 443L559 429L545 432L542 432M459 985L483 979L504 968M246 943L253 948L273 957L292 957L312 953L332 952M404 950L402 919M601 850L601 864L594 869L581 873M984 954L944 961L934 959L912 959L882 965L868 971M865 307L869 288L886 258M839 327L841 355L831 365L835 425L845 445L858 452M538 958L531 959L506 968M907 632L933 624M816 324L819 367L819 406L817 415M896 537L921 572M949 593L930 568M567 1087L559 1088L546 1083L538 1091L534 1091L528 1088L507 1088L504 1090L482 1090L480 1086L474 1084L452 1086M720 709L720 715L717 720L717 724L725 740L725 743L730 746M999 716L978 733L970 749M872 660L875 666L875 670L870 675L861 680L858 684L850 686L845 683L837 683L816 694M348 374L343 377L338 377L293 343L259 344M637 1007L648 1007L655 1015L661 1018L675 1031L678 1031L681 1037L690 1040L693 1044L700 1045L702 1059M648 602L644 603L636 593L621 595L612 592L607 585M258 343L253 328L250 292L247 283L239 267M829 511L836 511L841 515L858 547M603 724L610 720L615 722L620 721L621 720L621 713L627 713M865 469L880 498M970 750L976 753L987 770M930 820L962 897M859 611L856 603L844 586M524 842L533 839L560 834L569 836M93 756L58 765L51 765L39 760L36 752L37 729L33 719L26 713L0 713M785 648L733 648M408 296L412 297L415 295L424 295L430 297L432 295L446 295L453 297L456 294L459 294M865 970L845 936M816 696L836 720M809 966L816 968L832 980L841 980L864 971M775 198L761 204L751 204M847 476L829 441L826 432L817 416M816 416L806 422L802 426L801 444L796 458M789 648L810 647L829 642L849 652M995 1105L987 1092L970 1076L892 1008M912 523L955 581L978 609L986 614L990 624M19 218L21 209L25 199L23 190L24 178L17 165L17 159L22 152L22 140L24 134L19 116L28 107L28 101L19 94L18 93L20 88L17 83L7 74L5 69M738 175L738 179L746 196L748 204M690 966L670 965L663 963M412 381L383 386L377 386L374 384M841 926L811 873M610 732L620 729L634 728L641 722M871 465L887 493M585 787L587 789L611 796M133 1107L128 1092L128 1082L131 1077L133 1049L136 1033L137 1019M451 1086L433 1079L425 1073M611 1025L600 1025L593 1019L578 1017L566 1010M656 666L662 682L661 700L657 709M238 266L220 241L206 230L202 228L197 228L173 237L168 237L144 232L122 222L114 221L105 223L84 235L73 238L55 226L19 219M675 660L673 652L675 641L672 635L671 628M789 823L811 872M805 682L796 670L788 649M839 326L844 319L850 313L849 302M899 256L900 252L892 245L885 235L885 232L877 225L868 202L858 168L858 141M809 495L808 489L800 475L796 460M203 833L199 829L190 829L176 814L166 813L111 748L102 752M758 144L730 67M929 566L927 561L903 530M937 562L957 591M809 497L809 512L819 526L831 551M831 551L824 556L803 554L788 561L773 562L767 560L763 562L756 562M645 990L653 981L663 963M748 205L771 312M910 525L912 530L936 561M886 541L913 578M892 1006L897 1003L932 995L940 995L951 998M810 873L799 878L796 880L787 899L768 919L714 955L709 967L692 966M792 998L788 996L785 991L761 990L758 993L751 993L740 998L730 998L728 1007L729 1012L720 1024L720 1035M909 640L935 638L937 636M401 918L392 917L381 921L374 921L371 917L372 909L369 901L359 897L340 902M844 131L844 142L832 166L832 192L826 200M995 980L985 954M663 963L657 958L651 968L625 988L620 996M953 998L994 981M1004 998L1010 995L1022 995L1029 988M958 591L972 611L970 614L967 615M990 851L976 844L968 836L966 831L966 823L988 783L987 772M461 268L462 289L460 294M730 168L730 165L724 158L696 129L684 114L673 98L652 56L651 55M412 380L408 373L397 374L386 381M676 752L677 746L680 740L680 723M1025 717L998 768L991 771L988 771M332 904L320 906L312 904L306 909L301 909L289 918L278 933L255 942L247 941M871 636L863 612M814 695L807 702L794 721L786 730L773 740L768 746L759 748M890 56L899 92L900 94L906 94L906 103L902 104L900 108L891 106L882 111L875 117L871 124L870 132L867 134M514 1028L507 1018L512 1009L512 998L510 984L505 968M620 676L655 665M730 561L752 562M921 800L919 792L921 780L920 773M621 1027L635 1032L662 1061L675 1070L682 1069L691 1064L702 1061M413 381L427 379L441 371L446 363M909 641L897 647L882 660M521 84L509 55L507 35M1029 731L982 815M492 576L493 566L469 538L472 520L464 510M671 627L670 620L667 611L650 602M709 969L715 972L725 968L795 966M441 994L391 1031M806 293L776 199M448 358L445 331L460 295M647 951L631 942L565 933M908 515L904 512L879 471L863 428L856 400L853 354L862 317M755 563L764 588L762 592M660 951L665 942L667 918M939 598L922 573M720 761L727 760L745 750L748 750M550 887L539 890L529 890L515 900L503 902M365 296L363 293L362 284L357 282L350 264L345 261L345 258L353 255L353 250L359 242L369 239L369 232L371 227L382 215L385 202L384 196L388 192L395 188L400 184L417 156L420 134L417 131L417 115L419 108L418 102L414 96L416 87L414 83L415 75M896 680L880 697L867 697L838 720M995 633L1029 702M867 972L878 991L891 1007M620 677L626 695L627 705L631 711M579 1080L590 1076L604 1080M138 1018L204 1001L220 994L228 983L243 975L246 975L262 995L353 1028L363 1028L377 1037L384 1036L391 1031M920 771L919 757L924 719M635 651L627 651L622 654L621 658L613 669L617 675M391 1031L409 1055L407 1061L410 1063M576 585L577 641L575 656M1015 940L985 953M967 907L985 953M493 585L492 576M576 576L576 585M604 577L607 585M663 963L660 951M340 902L332 904" fill="none" stroke="var(--duong)" stroke-width="1.4"/>
+      <path d="M353 379L354 393L357 400L365 406L369 413L375 420L431 419L439 382M187 89L193 99L192 110L210 139L229 151L230 160L227 164L233 173L238 172L243 174L248 177L246 184L251 187L254 195L260 199L261 203L264 207L261 220L265 222L269 225L273 236L273 244L276 250L281 253L285 253L290 256L290 264L293 266L293 270L289 278L290 283L296 286L297 292L303 297L311 298L310 308L312 312L319 317L319 323L323 324M339 691L349 700L349 705L351 708L359 708L366 710L380 711L382 714L386 724L398 725L402 722L410 726L412 729L417 740L426 738L428 733L432 730L435 732L440 732L443 740L450 747L452 755L457 760L497 775L501 775L503 772L512 772L517 765L531 765L583 756L595 756L596 752M267 463L273 469L282 470L284 467L286 461L291 459L295 453L296 433L301 428L301 423L308 420L308 411L313 407L323 409L326 404L331 402L337 401L341 396L344 386L353 378M451 937L451 934L455 929L459 919L467 909L476 904L490 903L499 905L518 915L547 917L583 898L607 889L625 875L634 872L642 872L674 882L696 882M809 784L824 804L829 821L839 829L839 842L842 849L841 855L848 857L849 859L849 863L846 866L847 906L854 908L854 914M795 323L788 323L780 319L768 316L764 313L756 313L752 311L744 310L718 323L712 328L706 328L701 307L690 307L685 305L680 311L679 341L669 345L673 355L673 360L660 372L654 374L650 379L639 382L633 382L627 375L617 370L608 369L604 367L600 368L593 373L585 377L577 379L567 379L555 372L545 358L536 349L503 332L489 332L478 326L470 325L455 334L452 362L445 376L440 382M764 1107L763 1094L757 1088L754 1082L756 1078L762 1071L763 1063L759 1059L757 1059L753 1063L740 1060L739 1052L733 1046L733 1041L730 1037M451 939L451 949L449 950M489 1046L508 1044L512 1041L512 1035L524 1030L535 1029L540 1032L551 1031L560 1037L567 1038M639 1107L635 1090L632 1068L630 1064L623 1063L621 1061L621 1057L619 1055L613 1055L608 1059L605 1059L604 1048L601 1046L591 1047L582 1042L569 1045L568 1039M323 323L326 322L339 323L343 321L349 321L357 323L364 316L365 305L374 293L383 296L395 296L402 294L406 290L413 291L422 283L432 283L437 277L442 276L449 271L452 271L465 257L465 253L468 248L467 243L472 224L478 220L482 213L499 212L510 204L520 194L518 177L519 171L521 167L521 160M730 1037L724 1038L717 1041L709 1030L708 1020L703 1018L697 1024L695 1024L686 1017L675 1011L653 996L648 998L642 995L632 1001L610 1000L608 998L608 993L604 991L590 991L588 996L572 994L566 996L563 999L564 1005L561 1008L560 1020L561 1027L568 1035L568 1038M522 159L530 156L541 168L546 186L551 194L549 206L555 211L562 211L564 213L571 214L576 221M438 1071L433 1068L426 1068L419 1066L416 1068L408 1068L403 1073L402 1077L407 1083L405 1096L415 1107M738 703L729 707L726 700M738 703L738 698L734 684L727 642L723 603L724 599M738 703L740 706L745 731L759 765L785 818M196 561L200 557L200 552L206 549L204 526L202 524L197 524L194 522L204 503L203 484L198 475L197 467L199 465L204 465L211 460L228 460L240 462L250 460L253 463L263 462L266 462M699 709L690 710L688 714L681 714L677 720L665 726L657 723L608 754L597 751M339 673L343 670L343 660L341 658L343 651L339 646L339 629L354 613L348 596L349 590L345 584M430 958L428 959L428 964L425 968L406 975L392 978L375 990L365 993L355 993L337 980L318 974L280 978L257 968L246 966L231 950L223 947L216 940L203 912L199 897L204 875L204 846L203 839L197 835L184 833L173 839L165 848L155 856L150 858L141 858L134 856L123 844L106 809L104 789L100 780L92 772M682 576L683 567L680 562L676 553L669 552L665 549L647 550L631 540L614 535L611 529L606 527L599 521L584 524L582 521L582 516L578 506L577 496L573 488L574 483L570 480L570 476L561 471L558 471L546 476L537 478L531 477L523 468L523 463L520 456L519 446L511 439L508 434L501 431L479 415L440 382M785 818L770 832L760 837L708 871L704 875M785 818L791 813L791 805L802 797L808 784M521 159L520 137L523 117L530 111L530 107L525 95M909 519L869 548L857 554L846 558L823 575L793 602L787 601L785 595L775 595L768 593L761 599L757 598L753 603L750 603L742 600L740 594M194 561L173 556L165 544L158 540L153 544L139 547L130 552L125 559L124 569L118 570L113 567L95 568L86 579L84 579L74 571L56 567L53 553L50 550L45 548L37 542L32 543L26 540L19 538L15 539L11 534L6 534L0 530M739 594L735 599L724 599M863 137L857 132L841 124L836 117L829 114L814 114L771 128L760 150L750 162L743 162L736 166L733 173L718 186L711 186L710 183L699 184L688 181L675 188L671 188L659 183L648 174L641 174L622 193L613 194L610 197L608 215L584 218L578 221M828 290L825 290L819 285L813 288L813 293L801 303L800 313L796 317L796 323M442 949L445 940L450 938M695 589L688 588L684 586L682 583M6 854L13 849L35 839L43 832L55 820L57 816L64 795L73 780L82 772L92 772M439 1071L450 1058L460 1051L471 1052L474 1055L477 1055L479 1052L484 1051L488 1047M993 629L947 648L944 651L943 660L940 666L929 677L921 689L909 696L899 700L886 709L875 721L865 730L863 743L857 749L845 750L837 756L826 759L811 777L809 783M703 587L707 585L721 590L724 599M703 709L704 708L707 710L710 710L720 701L726 700M988 878L994 854L1002 849L1011 833L1015 829M92 772L97 759L95 747L85 740L82 739L82 734L78 728L85 714L90 710L93 705L91 690L97 689L101 684L99 674L103 669L104 664L103 654L111 651L113 655L118 655L118 651L124 643L132 641L144 642L149 631L149 624L158 618L164 619L170 623L175 623L180 621L184 610L184 603L180 598L180 589L184 583L195 581L195 562M796 1010L797 1001L799 998L799 994L796 989L801 981L802 971L793 947L808 941L813 946L815 946L821 939L826 936L845 930L849 931M864 313L859 308L857 301L854 298L848 297L834 284L832 284M4 405L6 404L6 397L14 392L25 392L35 403L30 423L19 422L11 429L0 430M988 879L988 884L984 889L958 907L950 916L934 916L931 918L930 924L926 924L921 927L916 927L907 923L897 924L893 927L892 935L890 939L888 939L880 935L857 937L850 932M850 930L849 916L853 915M451 958L450 973L453 981L453 986L445 994L444 997L447 1003L454 1005L454 1011L459 1020L459 1025L453 1031L457 1035L478 1039L488 1046M788 1107L780 1064L780 1058L795 1044L794 1038L786 1033L785 1014L787 1012L795 1011M1029 837L1027 839L1023 839L1018 831L1016 829M323 325L328 335L330 355L342 369L350 368L353 372L353 377M334 578L330 578L322 574L317 569L317 561L314 553L297 534L297 522L291 517L285 508L287 502L283 495L283 490L279 486L272 474L267 470L265 464M989 879L1000 883L1005 896L1009 898L1011 912L1021 913L1023 915L1023 923L1019 944L1022 946L1029 946M696 882L704 875M449 950L451 958M699 709L703 709M345 584L334 578M430 958L442 949M682 576L682 583M695 589L703 587" fill="none" stroke="var(--ranh)" stroke-width="1.2"/>
+    </g></svg>
+    <span class="team" id="team" title="Đội cứu hộ"></span>
+    <div class="err" id="err" hidden></div>
+    <div id="marks"></div>
+    <div class="info"><span class="scale num" id="scale">3 km</span><span>Ngập: mô phỏng | Protomaps, © OpenStreetMap contributors</span></div>
+    <div class="say" id="say" role="status" hidden></div>
+  </main>
+
+  <nav class="rail" aria-label="Màn hình">
+    <span class="logo">K</span>
+    <button aria-current="page" aria-label="Bàn trực"><svg class="i"><use href="#radar"/></svg></button>
+    <button data-soon aria-label="Tuyến đi"><svg class="i"><use href="#route"/></svg></button>
+    <button data-soon aria-label="Đội cứu hộ"><svg class="i"><use href="#users-round"/></svg></button>
+    <button data-soon aria-label="Báo cáo"><svg class="i"><use href="#file-text"/></svg></button>
+    <button data-soon aria-label="Nhật ký"><svg class="i"><use href="#history"/></svg></button>
+    <hr>
+    <button class="less" data-soon aria-label="Trang công khai"><svg class="i"><use href="#globe"/></svg></button>
+    <button class="less" data-soon aria-label="Mục khác"><svg class="i"><use href="#hexagon"/></svg></button>
+    <span class="grow"></span>
+    <button class="less" id="keys" aria-label="Phím tắt: ↑ ↓ chọn, Enter mở, Esc đóng, M mở rộng"><svg class="i"><use href="#keyboard"/></svg></button>
+    <button data-soon aria-label="Phát thông báo"><svg class="i"><use href="#megaphone"/></svg></button>
+    <button class="less" data-soon aria-label="Sáng, tối"><svg class="i"><use href="#sun"/></svg></button>
+  </nav>
+
+  <section class="left sheet" id="left" aria-label="Hàng đợi"></section>
+
+  <aside class="right sheet" aria-label="Sự vụ đang chọn">
+    <div class="status">
+      <span><i class="dot"></i><b>Offline</b></span>
+      <span class="dim"><svg class="i" style="color:var(--ok)"><use href="#shield-check"/></svg><span><b style="color:var(--text)">0</b> nhật ký</span></span>
+      <span class="num" id="clock">01:24</span>
+      <button class="me" id="me" aria-expanded="false">Cán bộ trực xã<svg class="i"><use href="#chevron-down"/></svg></button>
+    </div>
+    <div class="drop" id="drop" hidden><button id="busy">Thử với 10 sự vụ (bản mẫu)</button></div>
+    <div id="detail" hidden></div>
+  </aside>
+
+  <div class="ctl">
+    <button id="zin" aria-label="Phóng to"><svg class="i"><use href="#plus"/></svg></button>
+    <button id="zout" aria-label="Thu nhỏ"><svg class="i"><use href="#minus"/></svg></button>
+    <button id="wide" class="less" aria-pressed="false"><svg class="i"><use href="#maximize"/></svg>Mở rộng <kbd>M</kbd></button>
+    <button id="lg" aria-expanded="false" aria-controls="legend">Chú giải</button>
+  </div>
+  <ul class="legend" id="legend" hidden>
+    <li><span class="k"><svg class="g c1"><use href="#g1"/></svg></span>P1</li>
+    <li><span class="k"><svg class="g c2"><use href="#g2"/></svg></span>P2</li>
+    <li><span class="k"><svg class="g c3"><use href="#g3"/></svg></span>P3</li>
+    <li><span class="k"><svg class="g c0"><use href="#g0"/></svg></span>Chờ duyệt</li>
+    <li><span class="k"><i class="sq" style="border:2px solid var(--tim);border-radius:50%"></i></span>Đã giao đội</li>
+    <li><span class="k"><i class="sq" style="width:8px;height:8px;background:var(--text);outline:1.5px solid var(--text);outline-offset:2px"></i></span>Đội cứu hộ</li>
+    <li><span class="k"><i class="sq" style="width:16px;height:16px;border-radius:50%;background:var(--text);color:var(--panel);text-align:center;font-style:normal;font-size:10px;line-height:16px;font-weight:600">9</i></span>Nhóm sự vụ</li>
+    <li><span class="k"><i class="sq" style="border:1.5px dashed var(--text);border-radius:50%"></i></span>Vị trí ước lượng</li>
+    <li><span class="k"><i class="sq" style="background:#6d9db533;border:1px solid var(--ngap)"></i></span>Vùng ngập, mô phỏng</li>
+  </ul>
+</div>
+
+<script>
+/* ===== Dữ liệu: thay bằng API của bạn. lv 0 = chờ người duyệt. x, y theo nền bản đồ mẫu ===== */
+const REAL=[
+ {id:'MOCK02',lv:1,name:'Hòa Thịnh',old:'Hòa Thịnh, Tây Hòa, Phú Yên',people:3,state:'nước dâng',need:'Cần thuốc cho người già ở thôn 4',wait:188,x:517,y:694,
+  rule:'R-TINH-MANG-01',why:'P1, nguy hiểm tính mạng',score:'0,8',crit:[['Nguy cơ tính mạng',0,.9],['Thời gian chờ',0,.6]]},
+ {id:'MOCK01',lv:2,name:'Hòa Thịnh',old:'Hòa Thịnh, Tây Hòa, Phú Yên',people:3,state:'nước dâng',wait:184,x:481,y:730}
+];
+/* Số liệu bịa, chỉ để thử lúc đông việc */
+const BUSY=[[1,4,'Cần thuốc cho người già',3,188,517,694],[1,2,'Kẹt trên mái nhà',5,70,430,640],[1,7,'Sản phụ cần đi viện',2,35,610,850],[0,5,'Tin chưa rõ, cần người đọc',1,20,560,770],
+ [2,1,'Nước vào nhà',4,125,470,752],[2,4,'Hết nước uống',6,100,585,650],[2,3,'Cần xuồng sơ tán',3,50,650,745],[2,6,'Nhà tốc mái',4,22,400,815],[3,5,'Xin áo phao',8,75,500,860],[3,3,'Mất điện',5,12,372,705]]
+ .map((r,i)=>({id:'THU'+String(i+1).padStart(2,'0'),lv:r[0],name:'Hòa Thịnh, thôn '+r[1],old:'Hòa Thịnh, Tây Hòa, Phú Yên',need:r[2],people:r[3],wait:r[4],x:r[5],y:r[6]}));
+
+const $=s=>document.querySelector(s), LV={0:'Chờ duyệt',1:'P1',2:'P2',3:'P3'}, RANK={1:0,0:1,2:2,3:3};
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n;};
+const btn=(c,x,f)=>{const n=el('button',c,x);n.type='button';n.onclick=f;return n;};
+const use=(id,c)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');s.setAttribute('class',c);s.setAttribute('aria-hidden','true');u.setAttribute('href','#'+id);s.append(u);return s;};
+const tag=lv=>{const n=el('span','lv b'+lv);n.append(use('g'+lv,'g'),LV[lv]);return n;};
+const t0=Date.now(), mins=i=>i.wait+Math.floor((Date.now()-t0)/6e4);
+const long=i=>{const m=mins(i),h=Math.floor(m/60);return h?`chờ ${h} g ${String(m%60).padStart(2,'0')} ph`:`chờ ${m} ph`;};
+const short=i=>{const m=mins(i);return m>=60?[Math.floor(m/60),'giờ']:[m,'phút'];};
+const hhmm=()=>new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',hour12:false});
+const copy=a=>a.map(i=>({status:'Đã xếp mức',log:[],...i}));
+
+const S={items:copy(REAL),busy:false,sel:'MOCK02',tab:null,act:null,ans:null,note:'',lv:null,show:'open',q:null,pin:false};
+const get=id=>S.items.find(i=>i.id===id);
+const open_=()=>S.items.filter(i=>!i.safe);
+const rows=()=>S.items.filter(i=>S.show==='all'||(S.show==='safe')===!!i.safe).filter(i=>S.lv==null||i.lv===S.lv)
+  .filter(i=>!S.q||[i.id,i.name,i.old,i.need].join(' ').toLowerCase().includes(S.q.toLowerCase())).sort((a,b)=>RANK[a.lv]-RANK[b.lv]||mins(b)-mins(a));
+
+/* ===== Trái ===== */
+function left(){hold($('#left'),left_);}
+function left_(){
+  const L=$('#left'), keep=L.querySelector('.list')?.scrollTop||0, all=open_(), hot=all.filter(i=>i.lv===1).length;
+  const h=el('h1','hello'); if(hot){h.append(`${hot} nơi cần cứu `,el('i','','ngay lúc này'));}else h.append('Không còn nơi cần cứu ngay');
+  const t=el('div','tools');
+  if(S.q==null){
+    [1,0,2,3].forEach(lv=>{const n=all.filter(i=>i.lv===lv).length; if(!n)return;            /* mức nào có 0 sự vụ thì không hiện */
+      const c=btn('chip',null,()=>{S.lv=S.lv===lv?null:lv;draw();}); c.setAttribute('aria-pressed',S.lv===lv); c.title=LV[lv]; c.append(use('g'+lv,'g c'+lv)); if(lv||all.length<4)c.append(el('b','',LV[lv])); c.append(el('span','dim num',n)); t.append(c);});
+    const f=btn('ico',null,()=>{S.q='';draw();$('#q').focus();}); f.setAttribute('aria-label','Tìm'); f.append(use('search','i')); t.append(f);
+  }else{
+    const q=el('input'); q.id='q'; q.placeholder='Tìm mã, xã, tên cũ'; q.setAttribute('aria-label',q.placeholder); q.value=S.q; q.oninput=()=>{S.q=q.value;fill(ol);marks();place();};
+    const x=btn('ico',null,()=>{S.q=null;draw();}); x.setAttribute('aria-label','Đóng tìm'); x.append(use('x','i')); t.append(q,x);
+  }
+  const ol=el('ol','list'); fill(ol);
+  const st=el('div','stats'), n=(a,b)=>{const s=el('span');s.append(el('b','num',a),' '+b);return s;};
+  const done=btn('',null,()=>{S.show=S.show==='safe'?'open':'safe';S.lv=null;draw();}); done.setAttribute('aria-pressed',S.show==='safe');   /* bấm để xem riêng các nơi đã an toàn */
+  done.append(...(S.show==='safe'?['Về đang mở']:n(S.items.filter(i=>i.safe).length,'đã an toàn').childNodes));
+  st.append(n(S.items.length,'tin nhận'),n('0/1','đội đang đi'),done);
+  L.replaceChildren(h,t,ol,st); ol.scrollTop=keep;
+}
+function fill(ol){
+  const a=rows(); if(!a.length) return ol.replaceChildren(el('li','empty',S.q?'Không thấy sự vụ nào khớp.':'Không có sự vụ nào ở mục này.'));
+  ol.replaceChildren(...a.map(i=>{const li=el('li'),r=btn('row'+(i.id===S.sel?' on':'')+(i.lv===1&&!i.safe?' hot':''),null,()=>pick(i.id)); r.dataset.id=i.id; r.onmouseenter=()=>hover(i.id,1); r.onmouseleave=()=>hover(i.id,0);
+    const [v,u]=short(i), t=el('span','t num'); t.append(el('span','',v),u);
+    r.append(use('g'+i.lv,'g c'+i.lv),el('b','',i.name),el('span','sub',[`${i.people} người`,i.need?i.need.replace(/ ở thôn.*/,'').replace(/^./,c=>c.toLowerCase()):i.state].join(', ')),t); li.append(r); return li;}));
+}
+
+/* ===== Phải ===== */
+function right(){hold($('#detail'),right_);}
+function right_(){
+  const D=$('#detail'), i=get(S.sel); D.hidden=!i; if(!i) return D.replaceChildren();
+  const m=el('div','meta'), x=btn('ico',null,close); x.setAttribute('aria-label','Đóng chi tiết'); x.append(use('x','i'));
+  m.append(tag(i.lv),el('span','',i.status),el('span','wait num'+(i.lv===1?'':' calm'),long(i)),x);
+  const nm=el('div','name'); nm.append(el('h2','',i.name),el('p','dim sm',`${i.id}, tên cũ ${i.old}`));
+  const w=el('div','who'), wt=el('div'); wt.append(el('b','',i.state?`người cần cứu, ${i.state}`:'người cần cứu')); if(i.need) wt.append(el('p','',i.need)); w.append(el('span','big num',i.people),wt);
+  const tabs=el('div','tabs'); [['why','Lý do'],['src','Bằng chứng 1'],['log',`Nhật ký ${i.log.length}`]].forEach(([k,l])=>{const b=btn('',l,()=>{S.tab=S.tab===k?null:k;S.act=null;stopPin();right();}); b.setAttribute('aria-expanded',S.tab===k); tabs.append(b);});
+  const sc=el('div','scroll'); sc.append(m,nm,w,tabs); if(S.tab){const b=el('div','body sm'); b.append(...pane(i)); sc.append(b);}
+  const acts=el('div','acts'), go=(k,l,c,f)=>{const b=btn(c,l,f||(()=>{S.act=S.act===k?null:k;S.ans=null;S.tab=null;stopPin();right();})); b.setAttribute('aria-expanded',S.act===k); acts.append(b);};
+  go('call','Gọi lại','go'); go('pin','Ghim vị trí','',()=>{S.act='pin';S.tab=null;S.pin=true;$('#map').classList.add('pin');right();say('Bấm lên bản đồ để ghim vị trí. Esc để bỏ.',1);}); go('lv','Đổi mức','');
+  const f=S.act==='call'?call(i):S.act==='lv'?level(i):null;
+  D.replaceChildren(...[sc,f,acts].filter(Boolean));
+}
+function pane(i){
+  if(S.tab==='src') return [el('p','',i.need?`“${i.need}”`:`${i.people} người, ${i.state}`),el('p','dim','Tin tổng hợp, '+i.id)];
+  if(S.tab==='log') return i.log.length?i.log.map(l=>el('p','num',l)):[el('p','dim','Chưa có thao tác nào.')];
+  if(!i.crit) return [el('p','dim','Bộ luật xếp mức, máy không tự quyết.')];
+  const top=el('div','line'); top.append(el('b','',i.why),el('span','num',`${i.score}/100`)); top.style.marginBottom='12px';
+  const g=el('div','crit'); g.append(el('span','dim','Tiêu chí'),el('span','dim','Giá trị'),el('span'),el('span','dim r','Trọng số'));
+  i.crit.forEach(([n,w,v])=>{const b=el('div','meter'),f=el('i');f.style.width=v*100+'%';b.append(f);g.append(el('span','',n),b,el('span','num',String(v).replace('.',',')),el('span','num r','×'+w));});
+  const p=el('p','dim',`Luật ${i.rule}, máy không tự quyết mức.`); p.style.marginTop='12px'; return [top,g,p];
+}
+function call(i){
+  const f=el('div','form'), o=el('div','opts'), s=el('div','send');
+  ['Còn nguy hiểm','Đã an toàn','Không nghe máy'].forEach(x=>{const b=btn('',x,()=>{S.ans=x;right();}); b.setAttribute('aria-pressed',S.ans===x); o.append(b);});
+  const n=el('input'); n.placeholder='Ghi chú, không ghi số điện thoại'; n.setAttribute('aria-label',n.placeholder); n.value=S.note; n.oninput=()=>S.note=n.value;
+  const g=btn('','Ghi kết quả',()=>{i.log.push(`${hhmm()} gọi lại: ${S.ans.toLowerCase()}${S.note?', '+S.note:''}`); if(S.ans==='Còn nguy hiểm')i.status='Đã xác minh'; if(S.ans==='Đã an toàn'){i.status='Đã an toàn';i.safe=true;} say(`Đã ghi: ${S.ans.toLowerCase()}`); S.ans=null;S.note='';S.act=null; draw();}); g.disabled=!S.ans; s.append(n,g);
+  f.append(el('p','sm dim','“Còn nguy hiểm” sẽ chuyển sự vụ sang Đã xác minh.'),o,s); return f;
+}
+function level(i){
+  const f=el('div','form'), o=el('div','opts'); o.style.margin='10px 0 0';
+  [1,2,3].forEach(n=>{const b=btn('','P'+n,()=>{if(n!==i.lv){i.log.push(`${hhmm()} đổi ${LV[i.lv]} sang P${n}`);i.lv=n;} S.act=null;draw();}); b.setAttribute('aria-pressed',n===i.lv); o.append(b);});
+  f.append(el('p','sm dim','Chọn mức mới'),o); return f;
+}
+function draw(){left();right();marks();place();}
+/* vẽ lại xong thì trả focus về đúng nút đang đứng, để dùng được bằng bàn phím */
+const key=n=>n.dataset.id||n.placeholder||n.getAttribute('aria-label')||n.textContent.replace(/ \d+$/,'');
+function hold(box,f){const a=document.activeElement,k=box.contains(a)?key(a):null;f();if(k)[...box.querySelectorAll('button,input')].find(n=>key(n)===k)?.focus({preventScroll:true});}
+function pick(id){S.sel=id;S.act=S.tab=S.ans=null;S.note='';stopPin();draw();reveal(get(id));}
+function close(){const id=S.sel;S.sel=null;S.act=S.tab=null;stopPin();draw();$(`.row[data-id="${id}"]`)?.focus();}
+
+/* rê vào dòng thì sáng điểm trên bản đồ, và ngược lại */
+function hover(id,v){document.querySelectorAll(`.row[data-id="${id}"],.mk[data-id="${id}"]`).forEach(n=>n.classList.toggle('hov',!!v));}
+
+/* ===== Bản đồ mẫu: thay bằng MapLibre của bạn ===== */
+const V={k:1,x:0,y:0},B={x:0,y:100,w:1030,h:1008},M=$('#map'),box=()=>M.getBoundingClientRect();
+const px=(x,y)=>[(x-V.x)*V.k,(y-V.y)*V.k];
+/* vùng trống giữa hai khối, để sự vụ luôn rơi vào chỗ nhìn thấy */
+function free(){const r=box(),n=innerWidth<=860; if(n)return{l:0,r:r.width,t:40,b:r.height*.5}; const w=$('#app').classList.contains('wide'); return{l:w?0:$('#left').offsetWidth,r:r.width-(w||!S.sel?0:$('#detail').offsetWidth),t:44,b:r.height-44};}
+function clamp(){const r=box(),m=Math.max(r.width/B.w,r.height/B.h);V.k=Math.min(8,Math.max(m,V.k));V.x=Math.min(B.x+B.w-r.width/V.k,Math.max(B.x,V.x));V.y=Math.min(B.y+B.h-r.height/V.k,Math.max(B.y,V.y));}
+function center(x,y){clamp();const f=free();V.x=x-(f.l+f.r)/2/V.k;V.y=y-(f.t+f.b)/2/V.k;clamp();}
+function reveal(i){const f=free(),[x,y]=px(i.x,i.y);if(x<f.l+50||x>f.r-50||y<f.t+30||y>f.b-30){center(i.x,i.y);place();}}
+function zoom(f,cx,cy){const r=box(),q=free();cx??=(q.l+q.r)/2;cy??=r.height/2;const gx=V.x+cx/V.k,gy=V.y+cy/V.k;V.k*=f;clamp();V.x=gx-cx/V.k;V.y=gy-cy/V.k;clamp();place();}
+function marks(){$('#marks').replaceChildren(...rows().map(i=>{const b=btn('mk'+(i.id===S.sel?' on':'')+(i.team?' giao':''),null,()=>pick(i.id));b.onmouseenter=()=>hover(i.id,1);b.onmouseleave=()=>hover(i.id,0);b.dataset.id=i.id;b.title=`${i.name}, ${i.people} người`;b.setAttribute('aria-label',`${LV[i.lv]}, ${b.title}`);const t=tag(i.lv);if(!i.lv)t.lastChild.textContent='?';b.append(t);return b;}));}
+function place(){
+  $('#geo').setAttribute('transform',`scale(${V.k}) translate(${-V.x} ${-V.y})`);
+  const at=(n,x,y,c)=>{const [a,b]=px(x,y);n.style.transform=`translate(${Math.round(a)}px,${Math.round(b)}px) translate(-50%,-50%)`;};
+  document.querySelectorAll('.mk').forEach(n=>{const i=get(n.dataset.id);at(n,i.x,i.y);}); at($('#team'),545,742);
+  const i=get(S.sel),e=$('#err');e.hidden=!i||i.pinned; if(!e.hidden){const w=2*(i.err||.8)*33.2*V.k;e.style.width=e.style.height=w+'px';at(e,i.x,i.y);}   /* bán kính sai số theo km, phóng to thì vòng to theo */
+  const km=[1,2,3,5,10].find(n=>n*33.2*V.k>=70)||10;$('#scale').textContent=km+' km';$('#scale').style.width=km*33.2*V.k+'px';
+}
+let d=null;
+M.onpointerdown=e=>{if(e.target.closest('button'))return;d={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y};M.setPointerCapture(e.pointerId);};
+M.onpointermove=e=>{if(!d)return;const a=e.clientX-d.x,b=e.clientY-d.y;if(Math.hypot(a,b)>4){d.mv=1;M.classList.add('drag');}if(d.mv){V.x=d.vx-a/V.k;V.y=d.vy-b/V.k;clamp();place();}};
+M.onpointerup=e=>{M.classList.remove('drag');if(d&&!d.mv&&S.pin){const r=box(),i=get(S.sel);i.x=V.x+(e.clientX-r.left)/V.k;i.y=V.y+(e.clientY-r.top)/V.k;i.pinned=true;i.log.push(`${hhmm()} ghim lại vị trí`);stopPin();S.act=null;draw();say('Đã ghim vị trí');}d=null;};
+M.addEventListener('wheel',e=>{e.preventDefault();const r=box();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+$('#zin').onclick=()=>zoom(1.5);$('#zout').onclick=()=>zoom(1/1.5);
+
+/* ===== Nút, phím ===== */
+function stopPin(){if(!S.pin)return;S.pin=false;M.classList.remove('pin');$('#say').hidden=true;}
+let sT;function say(t,stay){const n=$('#say');n.textContent=t;n.hidden=false;clearTimeout(sT);if(!stay)sT=setTimeout(()=>n.hidden=true,2400);}
+const flip=(b,p)=>{p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden);};
+$('#lg').onclick=()=>flip($('#lg'),$('#legend'));$('#me').onclick=()=>flip($('#me'),$('#drop'));
+$('#busy').onclick=()=>{S.busy=!S.busy;S.items=copy(S.busy?BUSY:REAL);S.sel=S.items[0].id;S.lv=S.q=null;S.show='open';S.tab=S.act=null;$('#busy').textContent=S.busy?'Về 2 sự vụ thật':'Thử với 10 sự vụ (bản mẫu)';flip($('#me'),$('#drop'));draw();};
+function wide(){$('#wide').setAttribute('aria-pressed',$('#app').classList.toggle('wide'));}
+$('#wide').onclick=wide;
+document.querySelectorAll('[data-soon]').forEach(b=>b.onclick=()=>say('Màn này chưa dựng trong bản mẫu'));
+document.addEventListener('pointerdown',e=>{if(!$('#drop').hidden&&!e.target.closest('#drop,#me'))flip($('#me'),$('#drop'));});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(S.pin){S.act=null;stopPin();return right();}if(S.q!=null){S.q=null;return draw();}if(S.act||S.tab){S.act=S.tab=null;return right();}if(S.sel)return close();}
+  if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key.toLowerCase()==='m')return wide();
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const a=rows(),n=a.findIndex(i=>i.id===S.sel)+(e.key==='ArrowDown'?1:-1),i=a[Math.max(0,Math.min(a.length-1,n))];if(i){pick(i.id);$('.row.on')?.focus();}}
+});
+let sz=box();new ResizeObserver(()=>{const n=box(),x=V.x+sz.width/V.k/2,y=V.y+sz.height/V.k/2;sz=n;clamp();V.x=x-n.width/V.k/2;V.y=y-n.height/V.k/2;clamp();place();if(S.sel)reveal(get(S.sel));}).observe(M);
+const tick=()=>$('#clock').textContent=hhmm();tick();setInterval(()=>{tick();if(!document.activeElement?.matches('input,select'))draw();},6e4);
+if(innerWidth<=860)S.sel=null;
+draw();center(517,755);place();
+</script>
+</body>
+</html>
