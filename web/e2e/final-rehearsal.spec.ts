@@ -287,6 +287,8 @@ test("cac duong ngan cua phan hoi dap", async ({ page, request, context }, testI
       await actions.getByRole("button", { name: "Đổi mức" }).click();
       if (confirm) await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: confirm }).click();
       await expect.poll(priority, { timeout: 15_000 }).toBe(to);
+      // Lưu xong biểu mẫu mới tự đóng; bấm thẻ trước lúc đó là đóng nó lại
+      await expect(actions.getByRole("group", { name: "Mức mới" })).toHaveCount(0);
     }
   });
 
