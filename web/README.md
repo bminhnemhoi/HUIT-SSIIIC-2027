@@ -1,4 +1,4 @@
-# web: Bàn điều hành xã của [Tên dự án]
+# web: Bàn điều hành xã của Kairos
 
 Giao diện cho cán bộ trực xã, người chỉ huy, đội cứu hộ và người dân. **AI đề xuất, con người quyết định,
 hệ thống chứng minh.** Mọi thao tác ghi (đổi mức, bác bỏ, phê duyệt điều động) do người thực hiện, đi qua
@@ -50,7 +50,7 @@ Lần đầu chạy Playwright: `pnpm exec playwright install chromium`.
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE` | `http://127.0.0.1:8000` | Địa chỉ API mà **trình duyệt** gọi tới. Được nhúng vào mã lúc build. |
 | `NEXT_PUBLIC_E2E` | tắt | Đặt `1` để bản đồ gắn móc kiểm thử `window.__cuunanMap` cho Playwright (F12 T002). Không đặt cho bản demo hay bản thật. `playwright.config.ts` đã đặt sẵn cho máy chủ dev của nó. |
-| `NEXT_PUBLIC_TEN_SAN_PHAM` | `[Tên dự án]` | Tên sản phẩm trên thanh tiêu đề, cổng người dân và tiêu đề tab. Được nhúng vào mã lúc build; tối đa 40 ký tự. Mã nguồn giữ chỗ giữ tên, máy demo đặt tên khi build, ví dụ `NEXT_PUBLIC_TEN_SAN_PHAM="Tên" pnpm build`. |
+| `NEXT_PUBLIC_TEN_SAN_PHAM` | `Kairos` | Tên sản phẩm trên thanh tiêu đề, cổng người dân và tiêu đề tab. Được nhúng vào mã lúc build; tối đa 40 ký tự. Không đặt thì dùng tên mặc định. |
 
 Đặt trong `web/.env.local` (không commit) hoặc biến môi trường của shell trước khi `pnpm dev`/`pnpm build`.
 
@@ -87,12 +87,12 @@ node scripts/fetch-tiles.mjs --run --date=20261209   # chọn ngày bản dựng
 Danh sách ngày còn tải được: `https://build-metadata.protomaps.dev/builds.json`. Lần tải đầu mất vài phút (mạng
 chậm khoảng 7 phút); làm một lần trước buổi demo, rồi chép `public/tiles/` và `public/basemaps-assets/` ra USB.
 
-**Khóa khung nhìn.** Bản đồ đặt `maxBounds` bằng `MAP_MAX_BOUNDS` (`src/lib/config.ts`, trùng khung cắt nền) và
-`minZoom` 7. Kéo, thu nhỏ hay chọn sự vụ ở đâu thì khung nhìn vẫn nằm trong khung này (MapLibre tự phóng to nếu
-cần), nên vùng biển xa như **Hoàng Sa, Trường Sa không bao giờ hiện ra** với nhãn thiếu hoặc nhãn nước ngoài, và
-không có ô nền trống. Sự vụ có tọa độ ngoài khung không vẽ được: bản đồ báo số lượng để người trực xác minh ở
-hàng đợi (nhãn “Ngoài địa bàn — cần xác minh”). `pnpm test` kiểm khung bao trọn tỉnh với lề nhỏ, không chạm hai quần đảo, chứa mọi đội, vùng ngập và
-tọa độ của kịch bản S1, và khớp với khung cắt của script.
+**Khung nhìn.** Bản đồ mở ra tới cả nước (`VN_VIEW_BOUNDS`, `VN_MIN_ZOOM` trong `src/lib/config.ts`), và **quần đảo Hoàng Sa,
+quần đảo Trường Sa luôn hiện, có nhãn tiếng Việt, ở mọi mức phóng**. Ranh giới tỉnh và hai quần đảo lấy từ bộ COD-AB Việt Nam của
+OCHA, Cục Thống kê (CC BY-IGO 3.0), không dùng ranh giới, nhãn biển hay nhãn đảo của nền nước ngoài. Nền chi tiết chỉ có trong vùng cắt
+(`MAP_MAX_BOUNDS`, trùng khung của script tải nền). Sự vụ có tọa độ ngoài vùng này không được vẽ thành ghim: bản đồ báo số lượng để người
+trực xác minh ở hàng đợi (nhãn “Ngoài địa bàn — cần xác minh”). Kiểm bằng ca "khung ca nuoc" ở `e2e/offline-map.spec.ts` và
+`test/basemap.test.mjs`.
 
 Khi bản đồ khởi động, web hỏi route cục bộ `GET /basemap-status` (kiểm tra tệp trong `public/`, không gây lỗi 404
 trên trình duyệt):
@@ -176,6 +176,7 @@ lý do, với vai trò khác; “Dừng” mở cho mọi vai trò vì dừng l�
 | `/doi` | Hiện trường (mô phỏng ứng dụng đội, dùng tốt trên điện thoại); “Đã an toàn” phải xác nhận | F15 | `POST /api/teams/{team_id}/status` |
 | `/bao-cao` | Sitrep, tải CAP 1.2 (chỉ người chỉ huy), hộp thư đi “Tin tự động”, nhật ký và kiểm tra chuỗi băm | F17, F16, F02 | `GET /api/reports/sitrep`, `/api/reports/cap` (có danh tính; backend chưa có thì `/api/reports/cap.xml`), `/api/outbox`, `/api/ledger`, `/api/ledger/verify` |
 | `/dien-tap` | Điều khiển trình phát lại kịch bản, làm mới dữ liệu demo (chỉ người chỉ huy) | F04 | `GET /api/replay`, `POST /api/replay/start`, `/api/replay/stop`, `/api/demo/reset` |
+| `/tinh`, `/ca-nuoc`, `/toan-canh`, `/toan-canh/ca-nuoc`, `/sa-ban-3d` | Tổng quan tỉnh, bản đồ cả nước, các màn 3D; số liệu minh họa có nhãn trên màn hình | F33, F40, F41 | Tệp dựng sẵn trong `public/`; lớp thiên tai từ `GET /api/hazards` |
 | `/gui-yeu-cau` | Cổng người dân: gửi yêu cầu (kèm ô địa chỉ có gợi ý), tra cứu mã theo dõi | F05, F16 | `POST /api/messages`, `GET /api/geo/suggest?live=false`, `GET /api/tickets/{code}` |
 
 Thanh trạng thái (mọi màn nội bộ): chế độ vận hành, nhà cung cấp mô hình, dịch vụ địa chỉ (`/health` và

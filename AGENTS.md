@@ -4,15 +4,16 @@
 
 ## 1. Dự án là gì
 
-**[Tên dự án]** là trợ lý AI hỗ trợ ra quyết định cho **Ban Chỉ huy Phòng thủ dân sự cấp xã** và các đội cứu hộ. Hệ thống gom, gộp trùng, kiểm chứng, xếp ưu tiên và điều phối yêu cầu cứu nạn đến từ Zalo, SMS, web và tổng đài. **AI đề xuất, người chỉ huy quyết định.** Hệ thống bổ sung cho tổng đài 112 và tổng đài 113 hợp nhất, không thay thế chúng.
+**Kairos** là trợ lý AI hỗ trợ ra quyết định cho **Ban Chỉ huy Phòng thủ dân sự cấp xã** và các đội cứu hộ. Hệ thống gom, gộp trùng, kiểm chứng, xếp ưu tiên và điều phối yêu cầu cứu nạn đến từ Zalo, SMS, web và tổng đài. **AI đề xuất, người chỉ huy quyết định.** Hệ thống bổ sung cho tổng đài 112 và tổng đài 113 hợp nhất, không thay thế chúng.
 
 - Cuộc thi: HUIT SSIIC 2026. Vòng Loại diễn ra **12/12/2026**, Chung kết dự kiến **08/01/2027**. Thể lệ và bối cảnh cuộc thi: `docs/HUIT-SSIIC-2026/00-CONTEXT.md`.
+- Bản đồ mã nguồn, mỗi bước nằm ở tệp nào: `docs/BAN-DO-MA.md`. Mở trang này trước khi tìm mã.
 - Bản mô tả dự án đầy đủ là nguồn sự thật cho thiết kế: `reports/Nâng cấp Aegis cho SSIIC 2026.md`.
   - Kiến trúc: mục 5.
   - Schema: mục 5.4.
   - Phạm vi demo 12/12: mục 10.1.
 - Ghi chú nghiên cứu gốc nằm ở `research_notes/Nâng cấp Aegis cho SSIIC 2026/`, gồm 01 đến 06.
-- Tên sản phẩm là **Kairos** (đề xuất trong #198, Vai A duyệt ngày 22/12/2026; trùng tên đề tài đã đăng ký). Tài liệu cũ còn ghi `[Tên dự án]` thì hiểu là Kairos; mã, giao diện và chữ gửi ra ngoài dùng Kairos. Không tự đặt tên khác.
+- Tên sản phẩm là **Kairos** (đề xuất trong #198, Vai A duyệt ngày 22/12/2026; trùng tên đề tài đã đăng ký). Hiến pháp, mẫu Spec Kit và tài liệu cũ còn ghi `[Tên dự án]` thì hiểu là Kairos; mã, giao diện và chữ gửi ra ngoài dùng Kairos. Không tự đặt tên khác.
 
 ## 2. Quy tắc bắt buộc về tính nguyên gốc
 
@@ -59,63 +60,43 @@ Kênh (Zalo Bot / web form / SMS / bản ghi tổng đài / trình phát lại)
 - **Dữ liệu CC BY-NC-SA** (CrisisMMD, HumAID, CrisisBench, MEDIC) chỉ được nằm trong `eval/`, không đưa vào sản phẩm.
 - Khi thêm một phụ thuộc mới, ghi tên, giấy phép và lý do vào phần "Phụ thuộc" của `docs/KHAI-BAO-SU-DUNG-AI.md`. Bảng danh sách không dùng nằm ở mục 7.5 của bản mô tả.
 
-## 6. Stack đã chọn cho MVP 12/12 (mục 7 của bản mô tả)
+## 6. Stack
 
-| Lớp | Công cụ |
+| Lớp | Công cụ đang dùng |
 |---|---|
-| Điều phối | LangGraph 1.3 (`StateGraph`, `interrupt()`, checkpointer SQLite, sau đó Postgres) |
+| Điều phối | LangGraph 1.3 (`StateGraph`, `interrupt()`, điểm lưu trong bộ nhớ hoặc SQLite) |
 | Schema | Pydantic v2 |
 | Backend | Python 3.12, FastAPI, SSE |
-| Cơ sở dữ liệu | Postgres + PostGIS + pgvector; SQLite chấp nhận được cho bản demo nhanh |
-| Frontend | Next.js + shadcn/ui |
+| Cơ sở dữ liệu | SQLite trên máy trực; bộ nhớ cho kiểm thử và phát lại; Postgres + PostGIS + pgvector cho thí điểm (ADR-0005) |
+| Frontend | Next.js 16 + shadcn/ui |
 | Bản đồ | MapLibre GL + PMTiles cục bộ |
-| Địa chỉ | `vietnamadminunits` (MIT) + `thanglequoc/vietnamese-provinces-database` (MIT) |
+| Địa chỉ | `vietnamadminunits` (MIT) + bảng bí danh và danh bạ thôn trong `data/reference/` |
 | Bản đồ trực tuyến (tùy chọn) | Goong REST API V2 sau cổng `geo/`: thôn/xóm, địa giới cũ → mới, ma trận ô tô cho đội đường bộ. Chỉ khi `CUUNAN_MODE=ONLINE` và đã bật; mặc định tắt. Là dịch vụ, không thêm thư viện, gọi bằng `httpx` (ADR-0009) |
-| Định tuyến | VROOM (pyvroom) trên ma trận OSRM tính sẵn; Valhalla `exclude_polygons` để dành cho Chung kết |
-| LLM offline | Ollama `gemma4:e4b` (máy dev hiện dùng `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`) |
-| LLM online | Mô hình nhỏ chạy trước, khoảng 15% ca khó chuyển lên mô hình lớn |
-| Nhúng | bge-m3 |
-| Giọng nói (Chung kết) | faster-whisper (whisper-large-v3-turbo) hoặc PhoWhisper |
-| Kiểm thử | pytest + promptfoo (khoảng 20 ca từ ngày đầu) + Playwright |
-| Truy vết | Langfuse |
+| Phân công đội | VROOM (pyvroom), thời gian đi ước lượng đường chim bay × 1,4, có phần tránh vùng ngập (ADR-0004) |
+| LLM cục bộ (tùy chọn) | Ollama `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`. Bản Chung kết chạy bằng quy tắc, không bật mô hình |
+| LLM đám mây (tùy chọn) | Chỉ khi ONLINE, văn bản đã che PII, qua POL-003 |
+| Giọng nói (tùy chọn) | faster-whisper cài riêng, mô hình để sẵn trên máy (`backend/env.example`, F20); chưa đo với giọng thật |
+| Kiểm thử | pytest, promptfoo, Playwright |
+| Truy vết | OpenTelemetry, gửi tới Langfuse cục bộ khi bật; mặc định tắt |
 
 ## 7. Thư mục
 
 ```
-backend/                  Python 3.12, quản lý bằng uv (pyproject.toml, uv.lock)
-  src/cuunan/
-    domain/               enum, model Pydantic, máy trạng thái 16 trạng thái (bất biến I1–I7)
-    nlp/                  chuẩn hóa tiếng Việt, bỏ dấu, teencode, che PII
-    extraction/           trích xuất: quy tắc (luôn có) + LLM theo schema (Ollama / đám mây) + bộ đệm
-    geo/                  giải địa chỉ cũ → mới (vietnamadminunits + gazetteer), Plus Code, tọa độ
-      online/             máy khách Goong REST V2 (tùy chọn); lỗi và log không bao giờ chứa khóa
-      service.py          GeoService: danh bạ cục bộ + bộ đệm + Goong sau cổng chế độ, hạn mức, ngắt mạch, POL-007
-      cache.py            bộ đệm kết quả lúc chạy (backend/.state/geo_cache.json, không commit)
-      matrix.py           ma trận thời gian di chuyển: đường chim bay (mặc định) hoặc Goong cho đội đường bộ
-    fusion/               gộp trùng minh bạch (khóa hộ, khoảng cách, thời gian, văn bản)
-    triage/               luật tính mạng (sàn P1) + điểm đa tiêu chí + từ chối → người duyệt
-    dispatch/             đề xuất phân công bằng VROOM (pyvroom); fallback tham lam
-    policy/               policy-as-code POL-001…011, POL-013 và POL-024 (rules/ + engine.py; sổ mã luật ở docs/POLICY.md)
-    modes/                chế độ vận hành lúc chạy (ModeState, ModeService đổi chế độ qua POL-013)
-    ledger/               nhật ký quyết định chuỗi băm SHA-256
-    graph/                3 đồ thị LangGraph: tiếp nhận, duyệt, điều động (interrupt())
-    service/              CommandCenter: điều phối các bước, nạp đội và vùng ngập
-    store/                kho trong bộ nhớ (GĐ0); Postgres ở GĐ1 theo infra/db/schema.sql
-    comms/, reports/      mẫu tin đã duyệt cho người dân; sitrep + CAP 1.2
-    api/                  FastAPI + SSE (cuunan-api)
-    replay/               trình phát lại kịch bản và đo chỉ số (cuunan-replay)
-  tests/                  pytest; tests/policy/ cho từng luật
-  env.example             mẫu biến môi trường CUUNAN_*
-web/                      Next.js + shadcn/ui + MapLibre (bàn trực xã)
-data/                     kịch bản tổng hợp (scenarios/S1-…), dữ liệu tham chiếu (reference/), script sinh (tools/)
-eval/                     promptfoo: provider.py, grade.py, cases/ (dùng chung với pytest)
-infra/                    docker-compose (profile web, ollama, pilot), schema Postgres/PostGIS/pgvector
-tools/                    script tiện ích của repo (check_licenses.py)
-docs/                     FEATURES.md, adr/, kien-truc/, POLICY.md, khai báo AI, thể lệ
-.specify/                 Spec Kit: hiến pháp dự án, mẫu; specs/NNN-…/ sinh ra khi chạy /speckit-specify
+backend/                  lõi xử lý và API, gói `cuunan` (Python 3.12, uv); kiểm thử ở tests/
+web/                      Next.js: bàn trực, điều động, đội, báo cáo, trang người dân; e2e/ là kiểm thử trình duyệt
+data/                     kịch bản tổng hợp (scenarios/), dữ liệu tham chiếu (reference/), công cụ sinh (tools/)
+eval/                     bộ ca đánh giá, giao thức đo, sổ đóng băng, kết quả
+specs/                    đặc tả Spec Kit, mỗi tính năng một thư mục
+infra/                    docker-compose, lược đồ Postgres, gói chạy ngoại tuyến
+tools/                    kiểm giấy phép, kiểm spec, kiểm nhật ký, lệnh diễn demo
+docs/                     BAN-DO-MA.md, FEATURES.md, POLICY.md, adr/, kien-truc/, minh-bach/, khai báo AI, tài liệu thi
+.specify/                 hiến pháp dự án và mẫu Spec Kit
 .github/                  CI, mẫu issue/PR, CODEOWNERS, Dependabot
 reports/, research_notes/ bản mô tả dự án và nghiên cứu (chỉ đọc, sửa có chủ đích)
 ```
+
+Từng gói trong `backend/src/cuunan/`, từng màn của `web/` và bảng "muốn sửa gì thì mở đâu" ở `docs/BAN-DO-MA.md`.
+`backend/tests/test_code_map.py` bắt buộc trang đó khớp cây mã: thêm gói hay màn thì thêm dòng.
 
 ## 8. Lệnh
 
