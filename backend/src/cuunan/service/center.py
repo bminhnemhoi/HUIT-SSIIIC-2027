@@ -7,12 +7,14 @@ ngoài đều qua ``PolicyEngine`` (bất biến 3). Thứ tự các bước do 
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import importlib
 import itertools
 import json
 import logging
 import secrets
+import sqlite3
 import threading
 import time
 from collections import deque
@@ -413,6 +415,19 @@ DEMO_RESET_FAILED_VI = (
     "Không làm mới được dữ liệu demo: không cất được tệp nhật ký (có thể đang bị chương trình khác mở)."
     " Dữ liệu và nhật ký vẫn như trước. Đóng chương trình đang mở tệp nhật ký rồi thử lại."
 )
+
+
+DEMO_RESET_DISK_FULL_VI = (
+    "Không làm mới được dữ liệu demo: ổ đĩa chứa dữ liệu của bàn trực đã hết chỗ."
+    " Dữ liệu và nhật ký vẫn như trước. Xóa bớt tệp trên ổ đĩa đó rồi thử lại."
+)
+
+
+def _disk_full(exc: Exception) -> bool:
+    """Hết chỗ trên ổ đĩa, dù lỗi đến từ hệ điều hành hay từ SQLite."""
+    if isinstance(exc, sqlite3.Error):
+        return getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL
+    return isinstance(exc, OSError) and exc.errno == errno.ENOSPC
 
 
 class DemoResetFailedError(RuntimeError):
@@ -6550,7 +6565,7 @@ class CommandCenter:
                     },
                     at=self._base_clock(),
                 )
-            except OSError as exc:
+            except (OSError, sqlite3.OperationalError) as exc:
                 log.warning("làm mới dữ liệu demo thất bại: không cất được nhật ký (%s)", type(exc).__name__)
                 self.ledger.append(
                     actor_kind=actor.kind,
@@ -6559,7 +6574,9 @@ class CommandCenter:
                     payload={"role": role, "boot_id": old_boot, "error": type(exc).__name__},
                     at=self.now(),
                 )
-                raise DemoResetFailedError(DEMO_RESET_FAILED_VI) from exc
+                raise DemoResetFailedError(
+                    DEMO_RESET_DISK_FULL_VI if _disk_full(exc) else DEMO_RESET_FAILED_VI
+                ) from exc
             self._clock = self._base_clock
             self.simulated_outage = False  # diễn tập lại từ đầu thì không còn mạng giả
             self.store.reset(boot_id)

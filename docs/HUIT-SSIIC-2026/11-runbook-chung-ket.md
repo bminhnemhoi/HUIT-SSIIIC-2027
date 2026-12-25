@@ -73,9 +73,11 @@ Mã đóng băng ngày 05/01. Sau đó chỉ sửa lỗi chặn demo.
    `git bundle create` của repo, tài liệu này.
 7. [ ] Quay lại video dự phòng đúng đường ở mục 5, đặt tên `demo-du-phong-08-01.webm`. Video 12/12 là giao diện cũ, chỉ dùng khi
    không còn cách nào khác.
-8. [ ] Máy: cắm sạc, tắt ngủ, tạm dừng Windows Update, bật "Không làm phiền", thoát mọi ứng dụng nhắn tin. Tỉ lệ màn hình 100%, thử
+8. [ ] Ổ đĩa còn chỗ: `Get-PSDrive C, D` phải còn ít nhất 5 GB ở cả ổ hệ thống lẫn ổ chứa repo. Ngày 25/12 ổ C của máy phát triển
+   đầy, và nút làm mới dữ liệu demo bị từ chối cho tới khi dọn chỗ.
+9. [ ] Máy: cắm sạc, tắt ngủ, tạm dừng Windows Update, bật "Không làm phiền", thoát mọi ứng dụng nhắn tin. Tỉ lệ màn hình 100%, thử
    với máy chiếu. Hồ sơ trình duyệt sạch.
-9. [ ] In thẻ nhắc nhanh, mục 7 và phiếu hỏi đáp.
+10. [ ] In thẻ nhắc nhanh, mục 7 và phiếu hỏi đáp.
 
 ## 3. Chạy trọn một lượt với mạng đã rút
 
@@ -330,6 +332,7 @@ cửa sổ mới đã đặt **cùng các biến** như cửa sổ 1. Tin hiện
 | Thanh trên báo mất luồng quá 5 giây, hoặc backend đứng | Cửa sổ 1: `Ctrl+C`, chạy lại. Sự vụ, tin, phương án chờ duyệt và giờ kịch bản còn nguyên; lượt phát đang dở không tự chạy tiếp | Video |
 | **Bắt đầu phát** báo 409 | Đọc câu báo. "Đang có … sự vụ" hoặc "đồng hồ lùi": làm mới dữ liệu demo | Tắt backend, `uv run --no-sync python -m cuunan.ops.reset --yes` (cùng biến như cửa sổ 1), chạy lại |
 | Làm mới báo "Đang phát lại kịch bản" | Bấm **Dừng**, chờ hai giây, làm mới lại | Như trên |
+| Làm mới báo "ổ đĩa … đã hết chỗ" | Xóa bớt tệp trên ổ đó (thùng rác, video cũ), bấm làm mới lại; không phải khởi động lại | Đặt `CUUNAN_STATE_DIR` sang ổ khác, chạy lại cửa sổ 1 |
 | Nút bị khóa, "Không có quyền" | Xem lại vai ở góc phải thanh trên | — |
 | "Phương án không có lệnh nào" | Có phương án khác đang chờ duyệt hoặc hết đội phù hợp. Duyệt hay từ chối phương án cũ | "Máy không bịa ra đội." |
 | Đề xuất phương án quá 10 giây | Chờ, nói tiếp về cách duyệt. Lần đầu sau khởi động chậm hơn | Ảnh chụp phương án |

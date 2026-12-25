@@ -388,6 +388,7 @@ class DecisionLedger:
             else:
                 n = len(self._entries)
                 self._path = None  # dòng khép chuỗi chỉ thuộc tệp lưu trữ
+                # Tệp này chưa có (kiểm ở trên, trong khóa), nên ghi dở thì bỏ được: không để lại tệp lưu trữ rỗng.
                 try:
                     if closing is not None:
                         self._append_closing(closing)
@@ -395,6 +396,7 @@ class DecisionLedger:
                         fh.writelines(e.model_dump_json() + "\n" for e in self._entries)
                 except BaseException:
                     del self._entries[n:]  # chưa cất được: bỏ dòng khép chuỗi, chuỗi đang dùng như trước
+                    archive.unlink(missing_ok=True)
                     raise
                 finally:
                     self._path = live
