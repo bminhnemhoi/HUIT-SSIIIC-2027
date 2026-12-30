@@ -62,6 +62,27 @@ thử, xanh 3/3 lần khi máy rảnh. Máy chủ luôn ghi đúng; chỉ lời 
 - **Ca liên quan:** `households.spec.ts` 4/4 và `field-card.spec.ts` 2/2 với máy chủ thật; `household-review.spec.ts` và
   `field-card.spec.ts` 2/2 với máy chủ giả; `pnpm lint` 0 lỗi, `tsc` đạt. Không đổi mã backend nên không chạy lại pytest.
 
+## Câu trả lời về muộn ở các biểu mẫu cứu hộ (F09, F12, F13, F14, F38), đã sửa
+
+Đã rà mọi chỗ gọi `mutate()` trong `web/src`. Phiếu chi tiết dựng lại theo từng sự vụ, nên người trực bấm gửi rồi sang sự vụ khác
+là biểu mẫu rời màn khi máy chủ chưa trả lời. Tìm thấy bốn lỗi; dữ liệu máy chủ ghi vẫn đúng ở cả bốn:
+
+1. **Mất lời xác nhận:** gọi lại, ghim vị trí, sửa thông tin, chuyển giao, gộp, tách, trả về hàng chờ, chọn mức độc lập, gỡ hộ.
+2. **Đóng nhầm biểu mẫu của sự vụ kế tiếp:** đổi mức và duyệt. Ghi chú người trực đang gõ ở sự vụ sau bị mất.
+3. **Bị từ chối mà không báo:** máy chủ từ chối sau khi biểu mẫu đã rời màn thì màn hình không hiện gì, người trực dễ tưởng đã ghi.
+4. **Hai hộ liên tiếp:** đề nghị kiểm tra hộ thứ hai khi hộ thứ nhất chưa xong thì mất một lời xác nhận.
+
+**Sửa:** hàm chung `web/src/lib/late-reply.ts`. Lời xác nhận luôn hiện; chỉ đóng biểu mẫu khi nó còn trên màn; bị từ chối khi
+biểu mẫu đã rời màn thì hiện "Chưa ghi được" kèm lý do.
+
+**Kiểm thử:** `web/e2e/late-reply.spec.ts`, 13 ca. Trên mã cũ (`5d9e7859`) đỏ 13/13, trên mã mới đạt 13/13. Các bộ liên quan với máy
+chủ thật: `human-review` 5/5, `blind-first` 1/1, `dispatch` 4/4, `households` 4/4, `field-card` 2/2; với máy chủ giả: `household-review` 1/1, `operator-console-mock` 8/8. `pnpm test` 786 đạt, 0 hỏng, 2 ca ghi sẵn "todo"; `pnpm lint` 0 lỗi; `pnpm typecheck` đạt. Không đổi backend.
+
+**Sửa theo cùng cơ chế, chưa có ca riêng:** chuyển lên cấp trên, vị trí theo gợi ý, chốt mức cuối, dán nhiều mã hộ, đọc lại tin.
+
+**Đã xem, không đổi:** đề xuất phương án, công tắc tự động hóa, nhập cuộc gọi, phát lại, báo cáo, khảo sát trên bản đồ và nút "Đã kiểm
+tra" trên thẻ đội. Dữ liệu mới về không gỡ các phần này; chỉ mất lời báo nếu người dùng tự rời trang khi đang gửi.
+
 ## Điểm cần biết, chưa đổi
 
 - Hộ rời hàng rà soát ngay khi được gắn vào sự vụ, trước cả khi đội đánh dấu. Vì vậy câu "hàng rà soát không còn hộ đó" ở bước
