@@ -107,7 +107,7 @@ Mọi bước chạy trong một bản chép sạch của commit đang đứng, 
 
 Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, kết quả đo thật không nằm ngay trong `eval/results/`, hoặc đã có một lần đo. Nó tìm lần đo trước ở cây này, ở `eval/results/` của mọi cây làm việc trong `git worktree list` và trong lịch sử của mọi nhánh. Bản sao kho ở máy khác mà chưa đẩy lên thì không thấy được. Thư mục kết quả chỉ có mã tin, mã ca, mức, mức mong đợi và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
 
-`README.md` của kết quả là bản để trích. Nó ghi đạt hay không đạt từng ngưỡng của giao thức, các đường cơ sở, số ca P1 bị xếp thấp trong hai tệp ca, và ở đầu trang: điều kiện dừng công bố, các lần đo hỏng trước đó, phần chưa trọn. Tin làm hệ thống ném lỗi được tính là chưa xếp mức, không bỏ ra khỏi tỷ lệ.
+`README.md` của kết quả là bản để trích. Nó ghi đạt hay không đạt từng ngưỡng của giao thức, các đường cơ sở, số ca P1 bị xếp thấp và số ca chuyển người trong hai tệp ca, và ở đầu trang: điều kiện dừng công bố, các lần đo hỏng trước đó, phần chưa trọn. Tin làm hệ thống ném lỗi được tính là chưa xếp mức, không bỏ ra khỏi tỷ lệ; khi đó phần bỏ bớt từng thành phần không có số, còn các đường cơ sở vẫn có. Bước cặp chuẩn hóa hỏng thì cũng chỉ thành một dòng chưa trọn.
 
 `--verify` so mức của từng tin, từng ca và từng cặp chuẩn hóa. Nó không so `so-sanh.md`: ba dòng điều đội ở đó (`p1_served_rate`, `p1_within_60_min`, `p1_eta_median_min`) đổi giữa hai lượt, vì khi hai phương án ngang nhau thì mã sự vụ, vốn ngẫu nhiên, quyết định. Hai lượt chạy thử ngày 31/12 trên S3 lệch nhau 9,4 điểm phần trăm ở hàng "Đội gần nhất còn chỗ thay bộ giải", đủ để đổi dấu so sánh. Không kết luận từ ba số này của một lượt.
 

@@ -35,7 +35,7 @@ import threading
 import traceback
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, wait
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import product
@@ -349,6 +349,13 @@ def with_lost_messages(body: dict[str, Any], scenario: Path) -> dict[str, Any]:
     }
 
 
+# compare.py chưa có cờ bỏ phần cắt bỏ, chỉ có tham số của hàm
+BASELINES_ONLY = (
+    "import sys; from functools import partial; from eval import compare;"
+    "compare.build_comparison = partial(compare.build_comparison, variants=False); sys.exit(compare.main())"
+)
+
+
 def measure_scenario(scenario: str, out: Path, setup: Setup, root: Path) -> None:
     folder = out / setup.folder / scenario
     folder.mkdir(parents=True)
@@ -368,7 +375,11 @@ def measure_scenario(scenario: str, out: Path, setup: Setup, root: Path) -> None
     try:  # bảng so sánh là phần phụ: hỏng thì ghi lý do, không bỏ chỉ số chính đã xong
         run_step(["eval/compare.py", *common], setup, root, ok=frozenset({0}))
     except StepError as exc:
-        _write(folder / "so-sanh.json", {"reason": str(exc)})
+        # Phần cắt bỏ chạy lại cả hệ thống nên hỏng theo một tin lỗi; các đường cơ sở thì không, H5 cần chúng
+        with suppress(StepError):
+            run_step(["-c", BASELINES_ONLY, *common], setup, root, ok=frozenset({0}))
+        table = folder / "so-sanh.json"
+        _write(table, (_read(table) if table.is_file() else {}) | {"reason": str(exc)})
 
 
 def _levels(value: Any) -> list[str]:
@@ -483,8 +494,10 @@ def gaps(plan: Plan, out: Path) -> list[str]:
             found.append(
                 f"{s}, {u.label}: {len(errors)} tin làm hệ thống ném lỗi ({kinds}); tin không vào được thì tính là chưa xếp mức"
             )
-        if reason := _read(folder / "so-sanh.json").get("reason"):
-            found.append(f"{s}, {u.label}: không có bảng so sánh ({reason})")
+        compared = _read(folder / "so-sanh.json")
+        if reason := compared.get("reason"):
+            lost = "phần bỏ bớt từng thành phần" if "columns" in compared else "bảng so sánh"
+            found.append(f"{s}, {u.label}: không có {lost} ({reason})")
     if reason := _read(out / f"{Path(plan.pairs).stem}.json").get("reason"):
         found.append(f"{plan.pairs}: chưa chấm được ({reason})")
     return found

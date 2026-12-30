@@ -37,6 +37,7 @@ def fake_measure(
     ident: str | None = COMMIT[:12],
     errors=(),
     compare=None,
+    baselines=False,
     pairs=None,
 ):
     """Ghi đúng hình dạng tệp của các bước thật, không mở tập nào. ``boom``: các kế hoạch bị hỏng giữa chừng."""
@@ -62,9 +63,10 @@ def fake_measure(
                     {"label_vi": "B3 Mô hình phân loại", "reason": "chưa huấn luyện"},
                 ]
                 broken = compare is not None and plan is not mo.REHEARSAL
+                compared = {"columns": columns} if baselines or not broken else {}
                 mo._write(
                     out / u.folder / s / "so-sanh.json",
-                    {"reason": compare} if broken else {"columns": columns},
+                    compared | ({"reason": compare} if broken else {}),
                 )
             summary = {
                 "git_commit": ident,
@@ -291,7 +293,7 @@ def test_the_measured_final_setup_is_the_one_on_stage():
     assert {u.second_reader for u in mo.SETUPS} == {True, False}
 
 
-def fake_step(seen=None, *, replay_errors=(), broken=None):
+def fake_step(seen=None, *, broken=None, **replay):
     """Bước giả ghi đúng tệp mà bước thật ghi. ``broken``: công cụ dừng bằng ngoại lệ, không ghi gì."""
 
     def step(args, setup, root, *, ok=mo.MEASURED, stdout: Any = None):
@@ -307,8 +309,9 @@ def fake_step(seen=None, *, replay_errors=(), broken=None):
             return 0
         if "--rows" in args:
             rows = Path(args[args.index("--rows") + 1])
-            mo._write(rows, {"replay_errors": list(replay_errors), "rows": []})
-            return int(bool(replay_errors))
+            body = {"replay_errors": [], "rows": []} | replay
+            mo._write(rows, body)
+            return int(bool(body["replay_errors"]))
         out = Path(args[args.index("--out") + 1])
         for name in ("report.json", "so-sanh.json", "summary.json"):
             mo._write(out / name, {})
@@ -445,9 +448,10 @@ def test_a_message_that_breaks_the_pipeline_is_counted_not_hidden(monkeypatch, t
     [
         ({"errors": ["B-2: RuntimeError"]}, "1 tin làm hệ thống ném lỗi (RuntimeError)"),
         ({"compare": "eval/compare.py: mã thoát 1 (RuntimeError)"}, "không có bảng so sánh"),
+        ({"compare": "mã thoát 1", "baselines": True}, "không có phần bỏ bớt từng thành phần (mã thoát 1)"),
         ({"pairs": "mã thoát 1 (KeyError)"}, "cap-chuan-hoa.yaml: chưa chấm được (mã thoát 1 (KeyError))"),
     ],
-    ids=["tin-loi", "so-sanh-hong", "cap-hong"],
+    ids=["tin-loi", "so-sanh-hong", "cat-bo-hong", "cap-hong"],
 )
 def test_a_partial_fault_keeps_the_measured_numbers_and_is_published(
     ready, monkeypatch, tmp_path, trouble, said
@@ -458,6 +462,7 @@ def test_a_partial_fault_keeps_the_measured_numbers_and_is_published(
     assert said in text
     assert "B-2" not in text  # mã tin sai không hiện ra màn hình
     assert "50,0%" in text
+    assert ("| B1 Thứ tự đến |" in text) is ("compare" not in trouble or "baselines" in trouble)
     assert ("Chuẩn hóa 50 cặp" in text) is ("pairs" not in trouble)
     monkeypatch.setattr(mo, "gaps", lambda plan, out: ["hỏng"])
     with pytest.raises(mo.StepError, match="hỏng"):  # chạy thử mà chưa trọn thì phải sửa trước khi đo
@@ -465,11 +470,36 @@ def test_a_partial_fault_keeps_the_measured_numbers_and_is_published(
 
 
 def test_a_broken_comparison_does_not_undo_the_main_numbers(monkeypatch, tmp_path):
-    monkeypatch.setattr(mo, "run_step", fake_step(broken="compare.py"))
+    def broken(args, *rest, **kw):
+        if args[0] in ("-c", "eval/compare.py"):
+            raise mo.StepError("mã thoát 1 (RuntimeError)")
+        return fake_step()(args, *rest, **kw)
+
+    monkeypatch.setattr(mo, "run_step", broken)
     mo.measure_scenario("S1", tmp_path, mo.FINAL, tmp_path)
     folder = tmp_path / mo.FINAL.folder / "S1"
     assert (folder / "report.json").is_file()
-    assert "RuntimeError" in mo._read(folder / "so-sanh.json")["reason"]
+    assert mo._read(folder / "so-sanh.json") == {"reason": "mã thoát 1 (RuntimeError)"}
+
+
+def test_the_baselines_survive_a_message_that_breaks_the_ablations(monkeypatch, tmp_path):
+    """Phần cắt bỏ phát lại cả kịch bản nên một tin lỗi là mất cả bảng; đường cơ sở không đi qua hệ thống (H5 cần chúng)."""
+    scenario, real = "S1-dong-dak-lak-2025-11", mo.run_step
+
+    def step(args, *rest, **kw):
+        if args[0] == "eval/compare.py":
+            raise mo.StepError("mã thoát 1 (RuntimeError)")
+        if args[0] == "-c":
+            return real(args, *rest, **kw)
+        return fake_step(scenario=scenario, rows=rows)(args, *rest, **kw)
+
+    rows = [{"msg_id": "A", "order": 0, "gold_incident": "I", "gold_urgency": "P1", "level": "P1"}]
+    monkeypatch.setattr(mo, "run_step", step)
+    mo.measure_scenario(scenario, tmp_path, mo.FINAL, ROOT)
+    body = mo._read(tmp_path / mo.FINAL.folder / scenario / "so-sanh.json")
+    assert body["reason"] == "mã thoát 1 (RuntimeError)"
+    assert {c["key"] for c in body["columns"] if "metrics" in c} == {"he-thong", "thu-tu-den", "tu-khoa"}
+    assert all("reason" in a for a in body["ablations"])
 
 
 def test_pairs_keep_only_the_ids_of_the_wrong_ones(tmp_path):
