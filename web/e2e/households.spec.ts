@@ -48,6 +48,22 @@ async function householdsOf(request: APIRequestContext): Promise<HouseholdFeatur
   return ((await res.json()) as { features: HouseholdFeature[] }).features;
 }
 
+/** Lời xác nhận nổi; tìm riêng ở đây vì nội dung trang có thể chứa cùng câu chữ. */
+const toast = (page: Page, text: string) => page.locator("[data-sonner-toast]").filter({ hasText: text });
+
+/**
+ * Giữ câu trả lời của một đường dẫn cho tới khi biểu mẫu vừa gửi đã rời màn. Dữ liệu mới về trước câu trả lời là chuyện thường
+ * khi máy bận hoặc mạng chậm; người trực vẫn phải thấy lời xác nhận.
+ */
+async function holdUntil(page: Page, url: string, method: string, formGone: () => Promise<void>): Promise<void> {
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    const response = await route.fetch();
+    await formGone();
+    await route.fulfill({ response }).catch(() => undefined); // trang có thể đã hủy yêu cầu cùng với biểu mẫu
+  });
+}
+
 /** Khoảng cách gần đúng giữa hai điểm (m); đủ cho vài trăm mét. */
 function metres(a: [number, number], b: [number, number]): number {
   const k = Math.cos((a[1] * Math.PI) / 180);
@@ -205,8 +221,9 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   const row = group.locator("label").filter({ hasText: near[0].household_id });
   await expect(row).toContainText(`${Math.round(near[0].distance_m)} m`);
   await row.click();
+  await holdUntil(page, "**/api/incidents/*/household-candidates", "GET", () => expect(group).toHaveCount(0));
   await button.click();
-  await expect(page.getByText(`Đã gắn hộ ${near[0].household_id}`).first()).toBeVisible();
+  await expect(toast(page, `Đã gắn hộ ${near[0].household_id}`)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hộ gắn với sự vụ" })).toBeVisible();
   await expect(group).toHaveCount(0);
 
@@ -218,6 +235,14 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   expect(detail.location.plus_code).toMatch(/^[2-9A-Z]{8}\+[2-9A-Z]{2,}$/);
   await expect(page.getByText(detail.location.plus_code, { exact: true })).toBeVisible();
   expect(detail.household_links).toMatchObject([{ household_id: near[0].household_id, method: "nguoi_chon" }]);
+
+  await page.unroute("**/api/incidents/*/household-candidates");
+  await page.getByRole("button", { name: "Gỡ gắn" }).click();
+  await page.getByLabel("Lý do gỡ gắn").fill("Chọn nhầm hộ (TỔNG HỢP)");
+  await page.locator("form").filter({ has: page.getByLabel("Lý do gỡ gắn") }).getByRole("button", { name: /Gỡ/ }).click();
+  await expect(toast(page, "Đã gỡ gắn hộ")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hộ gắn với sự vụ" })).toHaveCount(0);
+  await expect(group).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -240,8 +265,9 @@ test("ghi tinh trang mot ho thi ho roi hang ra soat", async ({ page, request }) 
   const save = row.locator("form").getByRole("button", { name: "Ghi tình trạng" });
   await expect(save).toBeDisabled(); // chưa chọn thì chưa ghi được
   await row.getByRole("radio", { name: "Đã sơ tán" }).check();
+  await holdUntil(page, "**/api/households/coverage*", "GET", () => expect(row).toHaveCount(0));
   await save.click();
-  await expect(page.getByText("Đã ghi tình trạng hộ")).toBeVisible();
+  await expect(toast(page, "Đã ghi tình trạng hộ")).toBeVisible();
   await expect(card.getByRole("listitem").filter({ hasText: target })).toHaveCount(0);
 
   const after = await review();

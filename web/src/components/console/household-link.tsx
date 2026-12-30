@@ -113,14 +113,13 @@ function CandidatePicker({ incidentId }: { incidentId: string }) {
     e.preventDefault();
     const pick = q.data?.find((c) => c.household_id === chosen);
     if (!pick) return;
-    link.mutate(
-      { incidentId, householdId: pick.household_id },
-      {
-        onSuccess: () => {
-          toast.success(`Đã gắn hộ ${pick.household_id}`);
-          setChosen("");
-        },
+    // Không dùng onSuccess của mutate: gắn xong thì hộp chọn này bị gỡ khỏi màn và lời gọi đó có thể không chạy.
+    link.mutateAsync({ incidentId, householdId: pick.household_id }).then(
+      () => {
+        toast.success(`Đã gắn hộ ${pick.household_id}`);
+        setChosen("");
       },
+      () => undefined, // lỗi hiện qua link.error
     );
   };
 

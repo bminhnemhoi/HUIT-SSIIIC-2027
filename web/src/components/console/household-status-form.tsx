@@ -37,14 +37,13 @@ export function HouseholdStatusForm({ householdId, onDone }: { householdId: stri
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!state) return;
-    m.mutate(
-      { householdId, state, note: note.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã ghi tình trạng hộ");
-          onDone();
-        },
+    // Không dùng onSuccess của mutate: hộ ghi xong rời hàng, biểu mẫu bị gỡ trước khi tải lại xong thì lời gọi đó không chạy.
+    m.mutateAsync({ householdId, state, note: note.trim() }).then(
+      () => {
+        toast.success("Đã ghi tình trạng hộ");
+        onDone();
       },
+      () => undefined, // lỗi hiện qua m.error
     );
   };
 

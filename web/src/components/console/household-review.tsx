@@ -188,7 +188,8 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
               onToggleStatus={() =>
                 setForm(form?.kind === "row" && form.id === r.household_id ? null : { kind: "row", id: r.household_id })
               }
-              onStatusDone={() => setForm(null)}
+              // Câu trả lời có thể về sau khi người trực đã mở biểu mẫu của hộ khác: chỉ đóng đúng biểu mẫu vừa gửi.
+              onStatusDone={() => setForm((f) => (f?.kind === "row" && f.id === r.household_id ? null : f))}
             />
           ))}
         {total > rows.length && rows.length > 0 && (
