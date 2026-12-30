@@ -96,16 +96,25 @@ máy chủ trả `CHAN`, ca đơn vị giả lập sai phán quyết của vai `
   `pnpm lint` 0 lỗi; `pnpm typecheck` đạt.
 - **Còn nên làm:** một người trong đội tự bấm lại một lần với vai cán bộ trực xã (màn Báo cáo, "Gửi thử để xem lá chắn chính sách").
 
-## F18 T042: kiểm thử hàng "Chờ người có thẩm quyền", đã viết; bảng trên màn hình chưa có
+## F18 T042 và T045: hàng "Chờ người có thẩm quyền", đạt
 
-- **Đạt với máy chủ thật:** `truc_xa` tải CAP thì thấy thông báo chính sách và yêu cầu vào hàng chờ kèm POL-006. Người yêu cầu không
-  tự duyệt được (403). Người chỉ huy duyệt thì bản tin phát hành đúng một lần; từ chối thì không có tệp và không duyệt lại được (409).
-- **Chưa đạt:** `chi_huy` chưa thấy và chưa duyệt được trên màn hình, vì giao diện chưa có bảng này. Đó là T045 của Vai D, không phải
-  lỗi hồi quy. Ca kiểm đã viết, đỏ đúng tại chỗ tìm bảng, đánh dấu `test.fail` để bộ kiểm thử không hỏng; có bảng thì ca này tự nhắc bỏ
-  dấu. AC-F18-19 giữ "Một phần".
-- **Ca bảng giả định:** vùng tên "Chờ người có thẩm quyền" hiện sẵn ở bàn trực (`/`), có nút "Duyệt" và "Từ chối". Đặc tả chưa nói bảng
-  nằm ở đâu, nên người làm T045 cần chốt; đặt chỗ khác thì sửa ca theo.
-- **Kết quả:** `policy.spec.ts` 3 ca đúng mong đợi (2 xanh, 1 đỏ có chủ đích). Không thấy lỗi máy chủ nên không sửa mã sản phẩm.
+T042 (`7f706f6c`) viết kiểm thử trước, ca bảng trên màn hình đỏ vì chưa có bảng. T045 (`7887edf4`) làm bảng, ca đó xanh.
+
+- **Người chỉ huy** thấy việc đang chờ ở bàn trực (`/`), dưới hàng đợi sự vụ: loại việc, mã luật, lý do, người yêu cầu, giờ hết hạn. Nút
+  "Duyệt" và "Từ chối" luôn mở hộp xác nhận, có ô ghi chú. Duyệt thì bản tin phát hành đúng một lần; từ chối thì không có tệp.
+- **Vai khác** thấy trạng thái, không có nút quyết. Người yêu cầu thấy kết quả và ghi chú của yêu cầu mình trong 30 phút, không phải
+  tải lại trang.
+- **Hai người cùng quyết:** người bấm sau thấy lỗi "không còn chờ quyết định" trong hộp, không có gì được phát hành.
+- **Màn hẹp:** bảng gọn thành một dòng ở chân, bấm vào mới mở. Bản đầu đè lên hàng đợi ở bề ngang 390 px, đã sửa và có ca kiểm.
+- **Kết quả:** `policy.spec.ts` 6/6 trên cả `next dev` lẫn bản build. Với máy chủ thật: `reports` 5/5, `human-review` 5/5,
+  `blind-first` 1/1, `operator-console` 5/5, `households` 4/4, `late-reply` 13/13, `design-honesty` 2/2 trên bản build; với máy chủ giả:
+  `household-review` 1/1, `operator-console-mock` 8/8. `pnpm test` 793 đạt, 0 hỏng, 2 ca ghi sẵn "todo"; `pnpm lint` 0 lỗi;
+  `pnpm typecheck` và `pnpm build` đạt; `test_policy_queue.py` 9 đạt.
+- **Thiếu ở API:** mục `GUI_TIN_DAN` không trả nguyên văn tin sẽ gửi, nên người chỉ huy duyệt mà chưa đọc được tin. Bảng nói rõ điều này.
+  Cần thêm trường nội dung vào `GET /api/policy/pending`.
+- **Lỗi có sẵn, chưa sửa:** `dispatch-view.tsx:651` đặt `<details>` trong `<p>`. Với `next dev`, lớp phủ báo lỗi gửi thêm một POST và làm
+  ca "consequential actions confirm" của `design-honesty` đỏ; trên bản build ca này xanh.
+- **Chưa thử trên trình duyệt:** duyệt `GUI_TIN_DAN` và `GUI_DOI_TAC`; các ca chỉ dùng xuất CAP.
 
 ## Điểm cần biết, chưa đổi
 
