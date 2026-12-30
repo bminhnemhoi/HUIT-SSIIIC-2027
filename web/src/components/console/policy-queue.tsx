@@ -158,8 +158,9 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
       await m.mutateAsync({ id: item.action_id, approve, note: note.trim() });
       toast.success(approve ? copy.done : "Đã từ chối yêu cầu");
     } catch (err) {
-      // Người khác vừa quyết, hoặc mục vừa hết hạn: dòng này biến mất, nên phải nói ngoài hộp thoại.
-      if (!(err instanceof ApiError && err.status === 409)) throw err;
+      // Người khác vừa quyết, hoặc mục vừa hết hạn: dòng này biến mất, nên phải nói ngoài hộp thoại. Các 409 khác (dữ liệu
+      // sự vụ đã đổi, việc phải gọi 115 thay vì 113) thì mục VẪN chờ: để hộp thoại hiện nguyên câu của máy chủ.
+      if (!(err instanceof ApiError && err.status === 409 && /không còn chờ/i.test(err.detail))) throw err;
       toast.warning("Việc này không còn chờ quyết", { description: "Có người vừa quyết hoặc yêu cầu đã hết hạn." });
     }
   };

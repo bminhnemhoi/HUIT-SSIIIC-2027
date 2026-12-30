@@ -1,5 +1,5 @@
 import { API_BASE } from "@/lib/config";
-import { NetworkError, toApiError, type Identity } from "./client";
+import { NetworkError, requestCredentials, toApiError, type Identity } from "./client";
 
 /** Tệp tải từ API: đọc nguyên văn để không diễn giải nội dung (JSON từng dòng không phải JSON), kèm tên máy chủ đặt. */
 export interface ApiFile {
@@ -17,6 +17,7 @@ export async function fetchFile(path: string, identity: Identity, signal?: Abort
   try {
     res = await fetch(`${API_BASE}${path}`, {
       headers: { "X-Actor-Id": identity.actorId, "X-Actor-Role": identity.role },
+      credentials: await requestCredentials(),
       signal,
       cache: "no-store",
     });

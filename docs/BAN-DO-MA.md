@@ -99,6 +99,10 @@ các tệp giữ riêng (`eval/cases/giu-rieng-*`, nhãn của S2 và S4).
 | Toàn cảnh 3D | `/toan-canh`, `/toan-canh/ca-nuoc` | `web/src/components/province3d/province-3d-view.tsx`, `web/src/components/nation3d/nation-view.tsx` |
 | Bản đồ cả nước | `/ca-nuoc` | `web/src/components/vnmap/national-map.tsx` |
 | Sa bàn 3D | `/sa-ban-3d` | `web/src/components/map3d/sa-ban-3d.tsx` |
+| Điểm danh an toàn | `/diem-danh` | `web/src/components/console/checkin-view.tsx` |
+| Bàn 113 mô phỏng | `/ban-113` | `web/src/components/console/desk-113-view.tsx` |
+| Phản ánh về dữ liệu cá nhân | `/phan-anh` | `web/src/components/console/data-requests-view.tsx` |
+| Đăng nhập | `/dang-nhap` | `web/src/components/auth/login-form.tsx` |
 | Người dân | `/gui-yeu-cau` | `web/src/components/citizen-portal.tsx` |
 
 Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/schema.d.ts` (kiểu sinh từ máy chủ, không sửa tay),

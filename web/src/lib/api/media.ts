@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/config";
 import { useIdentity } from "@/lib/identity";
-import { api, NetworkError, toApiError, type Identity } from "./client";
+import { api, NetworkError, requestCredentials, toApiError, type Identity } from "./client";
 import { viewerKey } from "./incident-cache";
 import { qk } from "./keys";
 import type { components } from "./schema";
@@ -12,6 +12,7 @@ async function mediaBlob(path: string, identity: Identity, signal?: AbortSignal)
   try {
     res = await fetch(`${API_BASE}${path}`, {
       headers: { "X-Actor-Id": identity.actorId, "X-Actor-Role": identity.role },
+      credentials: await requestCredentials(),
       cache: "no-store",
       signal,
     });

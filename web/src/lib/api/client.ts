@@ -107,17 +107,33 @@ export async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, text || res.statusText);
 }
 
-export async function api<T>(
-  path: string,
-  opts: {
-    method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-    body?: unknown;
-    identity?: Identity | null;
-    signal?: AbortSignal;
-    headers?: Record<string, string>;
-  } = {},
-  retried = false,
-): Promise<T> {
+interface ApiOptions {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  identity?: Identity | null;
+  signal?: AbortSignal;
+  headers?: Record<string, string>;
+}
+
+/** Các lệnh ghi chưa có trả lời, theo nội dung. */
+const inFlight = new Map<string, Promise<unknown>>();
+
+/**
+ * Gọi API. Hai lệnh ghi giống hệt nhau khi lệnh đầu chưa có trả lời là một lần bấm đúp: chỉ gửi một, cả hai chỗ gọi nhận cùng
+ * kết quả. Khóa nút bằng `isPending` không đủ, vì React vẽ lại sau cú bấm thứ hai.
+ */
+export function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
+  const method = opts.method ?? "GET";
+  if (method === "GET") return call<T>(path, opts);
+  const key = JSON.stringify([method, path, opts.body ?? null, opts.identity ?? null]);
+  const same = inFlight.get(key);
+  if (same) return same as Promise<T>;
+  const sent = call<T>(path, opts).finally(() => inFlight.delete(key));
+  inFlight.set(key, sent);
+  return sent;
+}
+
+async function call<T>(path: string, opts: ApiOptions, retried = false): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   Object.assign(headers, opts.headers);
@@ -141,7 +157,7 @@ export async function api<T>(
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     throw new NetworkError();
   }
-  if (res.status === 401 && gate && !retried && (await gate.unauthorized(method, opts.signal))) return api<T>(path, opts, true);
+  if (res.status === 401 && gate && !retried && (await gate.unauthorized(method, opts.signal))) return call<T>(path, opts, true);
   if (!res.ok) throw await toApiError(res);
   const type = res.headers.get("content-type") ?? "";
   return (type.includes("json") ? await res.json() : await res.text()) as T;

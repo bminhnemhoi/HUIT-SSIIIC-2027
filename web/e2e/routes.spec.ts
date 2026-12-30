@@ -195,7 +195,7 @@ test("ve vung chan tu lien ket: bat buoc ly do, phien ban moi, phuong an cho duy
     await page.getByRole("button", { name: "Hoàn tác" }).click();
     await expect(page.getByRole("button", { name: /^Đỉnh \d/ })).toHaveCount(3);
     await clickAt(page, [109.19, 13.055]);
-    await page.getByRole("button", { name: "Đóng vòng" }).click();
+    await page.getByRole("button", { name: "Đóng vòng", exact: true }).click();
     await expect(page.getByRole("region", { name: "Vẽ vùng" }).getByRole("status")).toContainText("km², 4 đỉnh");
     const vertex = await page.getByRole("button", { name: /^Đỉnh 3 / }).boundingBox();
     await page.mouse.move(vertex!.x + vertex!.width / 2, vertex!.y + vertex!.height / 2);
@@ -277,7 +277,7 @@ test("khong dung chuot van ve duoc vung chan: go toa do", async ({ page, request
     await add.fill(c);
     await add.press("Enter");
   }
-  await page.getByRole("button", { name: "Đóng vòng" }).press("Enter");
+  await page.getByRole("button", { name: "Đóng vòng", exact: true }).press("Enter");
   await page.getByLabel("Lý do chặn đường").fill("Sạt lở chắn ngang đường");
   await page.getByRole("button", { name: "Lưu vùng chặn" }).press("Enter");
   await expect(page.getByText("Đã lưu vùng chặn đường.")).toBeVisible();

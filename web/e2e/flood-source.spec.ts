@@ -43,6 +43,9 @@ for (const { name, zones, legend } of [
       }),
     );
     await page.goto("/");
+    // Khung nhìn mặc định theo sự vụ đang mở, có thể để vùng thử nằm ngoài mép: đưa bản đồ tới hai vùng này.
+    await page.waitForFunction(() => (window as unknown as Win).__cuunanMap?.loaded(), undefined, { timeout: 45_000 });
+    await page.evaluate(() => (window as unknown as Win).__cuunanMap!.jumpTo({ center: [109.02, 12.85], zoom: 11 }));
     await expect
       .poll(
         () =>
@@ -73,7 +76,7 @@ for (const { name, zones, legend } of [
       await page.mouse.move(p.x - 6, p.y);
       await page.mouse.move(p.x, p.y);
       const want = z === REAL ? "Copernicus EMSR848" : "dữ liệu tổng hợp";
-      await expect(page.locator(".maplibregl-popup")).toHaveText(`Vùng ngập · 1–2 m · ${want}`);
+      await expect(page.locator(".maplibregl-popup")).toHaveText(`Vùng ngập · sâu 1–2 m · ${want}`);
     }
   });
 }

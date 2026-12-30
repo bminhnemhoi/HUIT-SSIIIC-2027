@@ -180,7 +180,7 @@ test("phan anh ve du lieu ca nhan: nguoi dan gui, chi huy tra loi roi dong", asy
 
   await page.goto("/gui-yeu-cau");
   await page.getByRole("tab", { name: "Tra mã phiếu" }).click();
-  await page.getByLabel("Mã phiếu").fill("MOCK01");
+  await page.getByRole("textbox", { name: "Mã phiếu" }).fill("MOCK01");
   await page.getByRole("button", { name: "Tra cứu" }).click();
   await expect(page.getByText("Cập nhật lúc")).toBeVisible();
   await page.getByText("Phản ánh về dữ liệu của tôi").click();
