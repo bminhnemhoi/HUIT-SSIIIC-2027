@@ -5579,7 +5579,10 @@ class CommandCenter:
         }
 
     def _road_table(self) -> RoadTable | None:
-        return load_road_table(self.settings.data_dir / "reference" / "travel_time" / "travel_times.json")
+        """Bảng của địa bàn đang chạy. Kịch bản có thư mục tham chiếu riêng không mượn bảng của Đắk Lắk: bảng đó không phủ
+        điểm nào ở tỉnh khác mà vẫn làm phương án mang nhãn "theo đường"."""
+        area = self.settings.area_reference_dir or self.settings.data_dir / "reference"
+        return load_road_table(area / "travel_time" / "travel_times.json")
 
     def _open_plans(self) -> dict[str, DispatchPlan]:
         """Phương án DE_XUAT còn chờ duyệt."""

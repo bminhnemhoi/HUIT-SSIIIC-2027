@@ -47,13 +47,17 @@ def build(router_folder: Path, points: list[dict[str, str | float]]) -> tuple[Ro
     version = ""
     for mode in (TeamMode.DUONG_BO, TeamMode.DI_BO):
         router = LocalRoadRouter(router_folder, mode=mode, timeout_s=60.0)
-        version = router.name.removeprefix("local:")
         rows = []
         for i, a in enumerate(places):
             row = []
             for j, b in enumerate(places):
+                if i == j:
+                    row.append(0)
+                    continue
                 try:
-                    row.append(0 if i == j else round(router.route(a, b, exclude=()).seconds))
+                    route = router.route(a, b, exclude=())
+                    version = route.source.removeprefix("local:")  # chỉ vùng chứa các điểm này
+                    row.append(round(route.seconds))
                 except RouteNotFoundError as e:
                     failed.append(f"{mode.value}: {points[i]['id']} tới {points[j]['id']}: {e}")
                     row.append(0)

@@ -1,0 +1,25 @@
+# Bảng thời gian đi theo đường cho S1
+
+`travel_times.json`, phiên bản `s1-dak-lak-osm-2026-12-22`: số giây giữa mọi cặp trong 50 điểm (8 căn cứ đội trong
+`data/reference/teams.json`, 42 tọa độ trong nhãn của kịch bản S1), cho đội đi đường bộ và đội đi bộ (F14 T028).
+`backend/src/cuunan/dispatch/matrix.py` đọc bảng.
+
+**Khi nào được dùng:** lúc không bật bộ tìm đường (`CUUNAN_ROUTER=none`). Có tuyến tránh ngập thì bảng bị bỏ qua, vì bảng
+**chưa tránh vùng ngập**; phương án dùng bảng luôn ghi "chưa tránh vùng ngập". Bảng chỉ đúng với tọa độ có trong bảng (sai lệch tối
+đa 50 m); điểm khác vẫn ước lượng, và nhãn nguồn đếm số điểm đó. Ca nô không có trong bảng vì không đi đường bộ. Kịch bản có thư mục
+tham chiếu riêng (S3) không mượn bảng này.
+
+## Nguồn và giấy phép
+
+- Tính từ `data/reference/road_graph/dak-lak.npz`: OpenStreetMap, dữ liệu ngày 22/12/2026, **© OpenStreetMap contributors**, Open
+  Database License (ODbL) 1.0. Bảng là dữ liệu dẫn xuất nên giữ ODbL.
+- Căn cứ đội và tọa độ sự vụ là **dữ liệu tổng hợp** của đội. Tốc độ theo loại đường là **giả định** (xem README của mạng đường).
+
+## Dựng lại
+
+```bash
+cd backend && uv run python ../data/tools/build_travel_times.py
+```
+
+Chạy lại mỗi khi đổi mạng đường, `teams.json`, nhãn S1 hoặc bảng tốc độ. Công cụ dừng và nêu tên cặp nếu có cặp không có đường.
+`backend/tests/test_road_data.py` kiểm bảng phủ đủ điểm và khớp mạng đường.

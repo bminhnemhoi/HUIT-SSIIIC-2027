@@ -88,7 +88,7 @@ def main() -> None:
     before = _mb()
     router = LocalRoadRouter(base.data_dir / "reference" / "road_graph", timeout_s=60.0)
     t0 = time.perf_counter()
-    router.route(bases[0], places[0], exclude=())
+    router.route(bases[0], bases[-1], exclude=())
     load_s, after = time.perf_counter() - t0, _mb()
 
     est, road, ratio, longer = [], [], [], []
