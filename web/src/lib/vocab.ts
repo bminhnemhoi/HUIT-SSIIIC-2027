@@ -252,6 +252,10 @@ export const ETA_SERVICE_MIN = 15;
  * trả `null` để giao diện hiện nguyên mã, không đoán.
  */
 export function etaBasisVi(snapshot: string, travelSource = ""): string | null {
+  const stops =
+    `Đội nhận nhiều điểm thì ETA của điểm sau đã cộng các chặng trước và ${ETA_SERVICE_MIN} phút xử lý ở mỗi điểm ` +
+    "trước đó (thứ tự điểm ghi cạnh ETA). Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã, không phải tới chỗ " +
+    "người cần cứu.";
   // F14 T028, F23 (ADR-0010): đội đường bộ đi theo đường OpenStreetMap lưu trên máy; phương tiện khác vẫn ước tính.
   const avoids = travelSource.startsWith("tranh-ngap:local:");
   if (avoids || snapshot.startsWith("bang-theo-duong:")) {
@@ -259,7 +263,8 @@ export function etaBasisVi(snapshot: string, travelSource = ""): string | null {
       "Đội đường bộ: theo đường thật trên bản đồ OpenStreetMap lưu trong máy, tốc độ giả định theo loại đường" +
       (avoids ? ", tránh vùng ngập đang có. " : ". Chưa tính đường ngập hay đường bị chia cắt. ") +
       `Ca nô: ước tính theo đường chim bay × 1,4 với ${ETA_SPEED_KMH.ca_no} km/h. ` +
-      "Nơi không có dữ liệu đường cũng ước tính như vậy. Bản đồ có thể thiếu đường hỏng, cầu yếu."
+      "Nơi không có dữ liệu đường cũng ước tính như vậy. Bản đồ có thể thiếu đường hỏng, cầu yếu. " +
+      stops
     );
   }
   const m = /duong-chim-bay-x(\d+(?:\.\d+)?)/.exec(snapshot);
@@ -270,9 +275,7 @@ export function etaBasisVi(snapshot: string, travelSource = ""): string | null {
   return (
     `Ước tính theo đường chim bay × ${fmtNum(Number(m[1]), 1)} (bù cho đường vòng) với tốc độ giả định: ${speeds}; ` +
     "chưa tính đường ngập hay đường bị chia cắt. " +
-    `Đội nhận nhiều điểm thì ETA của điểm sau đã cộng các chặng trước và ${ETA_SERVICE_MIN} phút xử lý ở mỗi điểm ` +
-    "trước đó (thứ tự điểm ghi cạnh ETA). Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã, không phải tới chỗ " +
-    "người cần cứu."
+    stops
   );
 }
 

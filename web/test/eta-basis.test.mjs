@@ -59,7 +59,11 @@ describe("cách tính ETA", () => {
     const avoids = etaBasisVi("S1@0123456789ab", "tranh-ngap:local:dak-lak-osm-2026-12-22+uoc-luong(2 cap)") ?? "";
     assert.match(avoids, /tránh vùng ngập đang có/);
     assert.doesNotMatch(avoids, /Chưa tính đường ngập/);
-    for (const text of [table, avoids]) assert.doesNotMatch(text, /bang-theo-duong|dak-lak-osm|tranh-ngap|ca_no/);
+    for (const text of [table, avoids]) {
+      assert.doesNotMatch(text, /bang-theo-duong|dak-lak-osm|tranh-ngap|ca_no/);
+      assert.match(text, new RegExp(`cộng các chặng trước và ${ETA_SERVICE_MIN} phút xử lý`));
+      assert.match(text, /ETA tính tới tâm xã/);
+    }
   });
 
   test("mã lạ (backend đổi cách tính) thì không đoán: trả null để giao diện hiện nguyên mã", () => {
