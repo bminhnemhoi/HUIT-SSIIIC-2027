@@ -9,6 +9,7 @@
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
@@ -26,7 +27,7 @@ const receipts = new Map();
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
 
 const nowIso = () => new Date().toISOString();
@@ -144,6 +145,7 @@ function emit(event, data) {
 function resetState() {
   plans.clear();
   resetGd1();
+  resetBanDo();
   resetLoad();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
@@ -456,6 +458,7 @@ const server = createServer(async (req, res) => {
     return json(res, 201, receipt);
   }
 
+  if (await handleBanDo(req, res, url, { nowIso, emit, incidents }, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;

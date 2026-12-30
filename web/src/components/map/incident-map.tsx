@@ -14,6 +14,7 @@ import {
   useSurveySilenceCell,
   type SilenceCellProps,
 } from "@/lib/api/queries-households";
+import { useCommuneRisk } from "@/lib/api/queries-ban-do";
 import { useLightTheme } from "@/lib/console-theme";
 import { householdStateVi } from "@/lib/household-state";
 import { useIdentity } from "@/lib/identity";
@@ -21,6 +22,7 @@ import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
 import { DEPTH_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
+import { riskRejectedVi } from "@/lib/vocab-ban-do";
 import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
 import { SaBanPanel, useSaBan3D } from "@/components/map3d/sa-ban-3d";
@@ -64,6 +66,7 @@ import {
   parsePinImage,
 } from "./incident-layers";
 import { LegendList, MapLegend, type OverlayLegend } from "./map-legend";
+import { RiskLegend, RiskOverlay } from "./risk-overlay";
 import {
   HH_ALONE_LAYER,
   HH_ALONE_SOURCE,
@@ -85,6 +88,16 @@ import {
   splitHouseholds,
 } from "./silence-layers";
 import { SpotList } from "./spot-list";
+
+/** Thứ nằm trên lớp nguy cơ: bấm trúng chúng thì không mở cửa sổ chi tiết của xã. */
+const ABOVE_RISK = [
+  ...CLICKABLE_LAYERS_DETACHED,
+  "teams",
+  HH_CLUSTER_LAYER,
+  HH_POINT_LAYER,
+  HH_ALONE_LAYER,
+  SILENCE_FILL_LAYER,
+] as const;
 
 /** Ranh xã cục bộ trong web/public (không gọi Internet). */
 const COMMUNES_URL = "/geo/dak-lak-communes.geojson";
@@ -215,6 +228,11 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   const households = useHouseholdMap(showHouseholds);
   const silence = useSilenceCells(showSilence);
   const survey = useSurveySilenceCell();
+  // Lớp nguy cơ theo xã (F22): chỉ ở bàn trực, mặc định bật (specs/022 FR-002). Tắt thì không đọc lại nữa.
+  const [showRisk, setShowRisk] = useState(true);
+  const risk = useCommuneRisk(Boolean(props.deskControls) && showRisk);
+  /** Cửa sổ chi tiết của một xã đang mở: chú thích vùng ngập khi rê chuột không được đè lên nó. */
+  const detailOpen = useRef(false);
   const identity = useIdentity();
   // Trình xử lý bản đồ đăng ký một lần nên đọc vai và hàm gửi qua ref.
   const surveyRef = useRef(survey);
@@ -728,6 +746,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           if (live.current.pinMode || quiet() || m.queryRenderedFeatures(e.point, { layers: [...clickable, "teams"] }).length) {
             return;
           }
+          if (detailOpen.current) return;
           const f = e.features?.[0];
           if (!f) return;
           const p = f.properties as { depth_class: string; source?: unknown };
@@ -914,6 +933,16 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   }, [light]);
 
   const deskControls = Boolean(props.deskControls);
+  // Không có tệp lớp thì chú giải không có mục này, và cũng không phải lỗi.
+  const hasRisk = risk.isError || (risk.data !== undefined && risk.data.layer.status !== "khong_co");
+  const riskBusy = useCallback(
+    () => live.current.pinMode || Boolean(live.current.areaDraw) || mode3dRef.current || sandboxOpenRef.current,
+    [],
+  );
+  const onRiskDetail = useCallback((open: boolean) => {
+    detailOpen.current = open;
+    if (open) popupRef.current?.remove();
+  }, []);
   const all = useMemo(() => incidentFeatures(incidents), [incidents]);
   // Bàn trực: sự vụ đang chọn tách khỏi nguồn gom cụm (vẽ riêng ở SELECTED_SOURCE), và chỉ nó có vòng sai số.
   // Gom cụm lại 2 000 điểm tốn thời gian: bấm J/K liên tiếp thì chờ người trực dừng rồi mới tách sự vụ ra khỏi cụm.
@@ -1210,6 +1239,11 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             {unplaced} sự vụ chưa có vị trí dùng được, chỉ xem ở hàng đợi.
           </p>
         )}
+        {!pinMode && !sandboxOpen && risk.data?.layer.status === "tu_choi" && (
+          <p className={cn(note, "pointer-events-auto rounded-control px-3 py-2 text-xs text-ink")}>
+            {riskRejectedVi(risk.data.layer)}
+          </p>
+        )}
         {error && (
           <p className={cn(note, "pointer-events-auto rounded-control px-3 py-2 text-xs text-p1-ink")}>
             Lỗi bản đồ: {error}
@@ -1217,6 +1251,17 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         )}
       </div>
 
+      {deskControls && (
+        <RiskOverlay
+          map={mapObj}
+          lib={libObj}
+          data={risk.data}
+          on={showRisk}
+          covered={ABOVE_RISK}
+          busy={riskBusy}
+          onDetail={onRiskDetail}
+        />
+      )}
       {props.areaDraw && <AreaDrawLayer map={mapObj} lib={libObj} draw={props.areaDraw} />}
 
       {spot && spotItems.length > 0 && (
@@ -1242,7 +1287,12 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
               style={inset.right > 100 ? { right: inset.right } : undefined}
               className="legend-pop absolute right-0 bottom-10 z-10 max-h-[calc(100%-3rem)] w-[400px] max-w-full overflow-y-auto rounded-tl-frame border-t border-l border-rule bg-panel px-5 py-4 text-xs text-ink shadow-float max-[860px]:top-10 max-[860px]:bottom-auto max-[860px]:rounded-tl-none max-[860px]:rounded-bl-frame max-[860px]:border-t-0 max-[860px]:border-b"
             >
-              <LegendList overlay={overlay} />
+              <LegendList
+                overlay={overlay}
+                layers={
+                  hasRisk && <RiskLegend data={risk.data} failed={risk.isError} on={showRisk} onToggle={setShowRisk} />
+                }
+              />
             </div>
           )}
           <div

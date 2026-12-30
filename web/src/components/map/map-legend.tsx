@@ -1,11 +1,12 @@
 import { cn } from "@/lib/utils";
 import { ChevronUpIcon, SailboatIcon } from "lucide-react";
-import { type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { PriorityGlyph } from "@/components/console/marks";
 import type { Priority } from "@/lib/api/types";
 import { householdStateVi } from "@/lib/household-state";
 import { DEPTH_VI } from "@/lib/vocab";
 import { MAP_COLORS } from "./geo";
+import { LayerSwitch } from "./layer-switch";
 import { type ChoiceStorage, createLegendChoiceStore, legendBottomPx, legendOpen } from "./legend-state";
 import { HOUSEHOLD_STATES, type HouseholdShape, householdShape } from "./silence-layers";
 
@@ -43,53 +44,6 @@ export interface OverlayLegend {
   silenceNote: string;
 }
 
-/** Công tắc lớp: cả hàng bấm được, cao 40 px; trạng thái nói bằng chữ và hình, không chỉ màu. */
-function LayerSwitch({
-  label,
-  on,
-  note,
-  onChange,
-  children,
-}: {
-  label: string;
-  on: boolean;
-  note: string;
-  onChange: (on: boolean) => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        onClick={() => onChange(!on)}
-        className="flex min-h-10 w-full items-center gap-2 rounded-control px-2 py-1 text-left text-ink transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {children}
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{label}</span>
-          <span className="block text-xs text-ink-soft">{note}</span>
-        </span>
-        <span
-          className={cn(
-            "relative h-5 w-9 shrink-0 rounded-full border transition-colors",
-            on ? "border-ink bg-ink" : "border-rule-strong bg-secondary",
-          )}
-          aria-hidden
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 left-0.5 size-3.5 rounded-full transition-transform",
-              on ? "translate-x-4 bg-panel" : "bg-ink-soft",
-            )}
-          />
-        </span>
-      </button>
-    </li>
-  );
-}
-
 /** Hình trạng thái hộ trong chú giải, cùng bảng hình với điểm trên bản đồ. */
 function HouseholdGlyph({ shape, className }: { shape: HouseholdShape; className?: string }) {
   return (
@@ -120,10 +74,12 @@ export function MapLegend({
   mapBox,
   ready,
   overlay,
+  layers,
 }: {
   mapBox: RefObject<HTMLDivElement | null>;
   ready: boolean;
   overlay?: OverlayLegend;
+  layers?: ReactNode;
 }) {
   const panelId = useId();
   const choice = useSyncExternalStore(legendChoice.subscribe, legendChoice.get, () => null);
@@ -172,7 +128,7 @@ export function MapLegend({
         hidden={!open}
         className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-frame px-3.5 py-3"
       >
-        <LegendList overlay={overlay} />
+        <LegendList overlay={overlay} layers={layers} />
       </div>
     </div>
   );
@@ -187,12 +143,25 @@ const LEVELS: { priority: Priority; text: string }[] = [
 const ROW = "flex items-center gap-2.5";
 
 /** Nội dung chú giải (đủ các mục), dùng chung cho chú giải nổi và bảng chú giải ở thanh nút của Bàn trực. */
-export function LegendList({ overlay }: { overlay?: OverlayLegend }) {
+export function LegendList({
+  overlay,
+  layers,
+}: {
+  overlay?: OverlayLegend;
+  /** Mục `<li>` của các lớp vẽ bằng thành phần riêng (nguy cơ theo xã…), đứng trước hai lớp F38. */
+  layers?: ReactNode;
+}) {
   return (
     <div className="space-y-3 text-ui-sm">
-      {overlay && (
+      {layers && (
         <div>
           <p className="mb-2 font-semibold">Lớp dữ liệu</p>
+          <ul className="space-y-1">{layers}</ul>
+        </div>
+      )}
+      {overlay && (
+        <div>
+          {!layers && <p className="mb-2 font-semibold">Lớp dữ liệu</p>}
           <ul className="space-y-1">
             <LayerSwitch
               label="Hộ dân"
