@@ -32,6 +32,8 @@ from cuunan.api.deps import (
     session_ended,
 )
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
+from cuunan.api.routes_attachments import router as attachments_router
+from cuunan.api.routes_attachments import staged_uploads
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_cards import router as cards_router
@@ -101,6 +103,7 @@ from cuunan.intake.worker import IntakeWorker
 from cuunan.interop.service import HandoffRefusedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
+from cuunan.nlp.normalize import strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.policy.rules import pol_013_mode_change
 from cuunan.replay.frozen import is_held_out, playable_scenarios
@@ -252,6 +255,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/reference/flood-zones"),
         ("POST", "/api/messages"),
         ("POST", "/api/messages/audio"),  # F20: tin thoại, như tin chữ
+        ("POST", "/api/attachments"),  # F05 T038: ảnh của form người dân, tải lên trước khi gửi tin
         ("GET", "/api/tickets/{code}"),
         ("POST", "/api/auth/login"),
         ("GET", "/docs"),
@@ -287,6 +291,7 @@ app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
 app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(voice_router)  # F20: nghe lại và xóa tin thoại
+app.include_router(attachments_router)  # F05 T038: ảnh tải lên trước khi gửi tin
 app.include_router(retention_router)  # F28: xóa dữ liệu theo hạn lưu
 app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
@@ -599,12 +604,16 @@ def post_message(
         ),
     ] = None,
 ) -> TicketReceiptOut:
+    images = [ImageUpload(i.mime, i.data_b64) for i in body.images]
+    images += staged_uploads(center.images.staged, body.attachment_ids)
+    if not images and not strip_invisible(body.text).strip():
+        raise HTTPException(422, "Ảnh đã hết hạn giữ tạm. Hãy chọn lại ảnh hoặc nhắn vài chữ")
     receipt = center.accept(
         body.text,
         enums.Channel.WEB,
         sender_kind=body.sender_kind,
         phone=body.phone,
-        images=[ImageUpload(i.mime, i.data_b64) for i in body.images],
+        images=images,
         reported_location=body.location.to_reported() if body.location else None,  # nút "Gửi vị trí" (T037)
         # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
         idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
@@ -615,7 +624,7 @@ def post_message(
     if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
         return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
-    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
+    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi, images_received=len(images))
 
 
 @app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)
