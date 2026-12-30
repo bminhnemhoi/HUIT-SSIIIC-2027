@@ -73,7 +73,23 @@ có 3 xfail sẵn. `check_scenario` đạt với 0 lỗi, gồm đối chiếu �
 Playwright mở chi tiết sự vụ chứa S1-0022 trên bàn trực. Màn hình hiển thị P1, tin tổng đài, sạt lở và 6 người.
 Mục "Bằng chứng" không có cấp cứu y tế. Trình duyệt chặn yêu cầu ra ngoài máy và ghi nhận 0 yêu cầu như vậy.
 
-T010 còn lượt diễn tập rút mạng thật.
+### Kết quả chạy lại ngày 30/12/2026
+
+Chạy trên máy phát triển Windows ở `CUUNAN_MODE=OFFLINE`, gốc `bccde856`. Máy **vẫn nối mạng**: đây không phải lượt rút mạng thật
+và không phải máy thi. Số trên S1 là số của tập phát triển, nhãn chưa rà.
+
+| Kết quả | `ee1a8cb` (11/12) | `bccde856` (30/12) |
+|---|---|---|
+| Phát lại S1 | 77 tin, 59 sự vụ, 0 lỗi | 77 tin, 59 sự vụ, 0 lỗi |
+| `p1_recall` | 1,0 | 1,0, không giảm |
+| Nhật ký | 568 bản ghi, chuỗi băm hợp lệ | 632 bản ghi, chuỗi băm hợp lệ |
+| S1-0022 | P1 | P1 |
+| S1-0046 | P3 | P3, không tái hiện P1 giả |
+
+`check_scenario` đạt với 0 lỗi. `check_specs --strict` đạt 0 lỗi và 0 cảnh báo cho F20. Số kiểm thử backend và các bước còn chờ
+nằm ở [báo cáo ngày 30/12](../../docs/HUIT-SSIIC-2026/claude-3-ket-qua.md).
+
+T010 còn lượt diễn tập rút mạng thật trên máy thi.
 
 ## 2. GĐ1: tin thoại trên laptop demo đã rút mạng
 
@@ -97,6 +113,21 @@ Kiểm bằng tay (đúng diễn tập T050):
 4. Đổi vai sang `doi_truong`: nút nghe lại bị từ chối có lý do.
 5. Tải tệp chỉ có tiếng mưa: tin vẫn có trong hàng "Cần người xem" với văn bản giữ chỗ.
 6. `GET /api/ledger`: có `TRANSCRIBE` chỉ với mã băm và số; không có văn bản hay âm thanh.
+
+Ghi đoạn demo (T025, cần người đọc và bản ký đồng ý thật):
+
+1. Vai A duyệt `eval/asr/DONG-Y.md`, nhận bản ký rồi mới cấp `consent_ref`.
+2. Chọn 3 đến 5 dòng trong `demo_scripts` của `eval/asr/manifest.yaml`. Người đọc giọng Trung đọc đúng từng chữ, ghi WAV một
+   kênh, 16 bit, ở chỗ yên tĩnh.
+3. Ghi tiếng mưa riêng, cùng tần số lấy mẫu (tự ghi, hoặc nguồn có giấy phép cho phép dùng). Trộn theo `target_snr_db`; thư mục
+   `CUUNAN_ASR_EVAL_DIR` phải nằm ngoài kho mã:
+
+   ```bash
+   uv run python ../eval/asr/mix_noise.py --speech sach.wav --noise mua.wav --snr 15 --clip-id trung-01-mua-01
+   ```
+
+4. Nghe lại bản đã trộn. Chép `sha256`, `duration_s`, `snr_db` mà lệnh in ra vào một dòng của `clips`, thêm `consent_ref` thật và
+   `reference` chép từ chính đoạn đó.
 
 Đo WER (trong `backend/`, để dùng PyYAML của nhóm dev; sau khi Vai A duyệt bảng khai):
 

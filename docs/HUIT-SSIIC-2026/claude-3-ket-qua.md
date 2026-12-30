@@ -1,0 +1,77 @@
+# Claude 3 · F20 T010 và T025 · 30/12/2026
+
+Nhánh `hieuhcod0904/kairos-claude-3`, gốc `bccde856`. Chạy trên máy phát triển Windows, `CUUNAN_MODE=OFFLINE`, chỉ dữ liệu tổng hợp.
+Máy vẫn nối mạng. Không chạy S2, S4. Không cần API nên không mở cổng 8103.
+
+## Kết luận
+
+| Việc | Trạng thái | Còn chờ |
+|---|---|---|
+| T010 | Các bước tự động của quickstart mục 1 đạt. **Chưa đánh dấu xong** | Lượt rút mạng thật trên máy thi |
+| T025 | Xong phần 10 kịch bản và mức tiếng mưa. **Chưa đánh dấu xong** | 3 đến 5 đoạn ghi âm, bản ký đồng ý, mã băm |
+| T035 | Có bản nháp `eval/asr/DONG-Y.md`. **Chưa đánh dấu xong** | Vai A duyệt, điền hạn lưu (T047) và người liên hệ |
+
+Chưa có đoạn ghi âm, `consent_ref` hay số đo WER nào. `clips` trong bảng khai vẫn trống.
+
+## T010: lệnh và số đo
+
+| Lệnh (trong `backend/`, trừ hai lệnh `python` ở gốc kho) | Kết quả |
+|---|---|
+| `pytest`, toàn bộ, theo thứ tự mặc định, chia 6 phần song song, phần đo thời gian chạy riêng sau cùng | 8.394 đạt, 0 lỗi, 53 bỏ qua, 13 xfail; 407 giây |
+| Riêng sáu tệp kiểm thử F20 (`test_voice_intake`, `test_voice_privacy`, `test_asr`, `test_asr_eval`, `test_asr_mix_noise`, `test_api_audio`) | 232 đạt, 0 lỗi, 1 xfail |
+| `cuunan-replay --json` | 77 tin, 59 sự vụ, 0 lỗi, `ledger_valid` là `true`, 632 bản ghi |
+| `python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11` | Đạt, 0 lỗi |
+| `python tools/check_specs.py --strict specs/020-voice-intake` | 0 lỗi, 0 cảnh báo |
+
+`p1_recall` là 1,0, bằng mốc 1,0 ghi ngày 11/12 và trên ngưỡng 0,9. S1-0022 là P1. S1-0046 là P3, không tái hiện P1 giả nên không cần
+cảnh báo người điều khiển demo. Đây là số trên tập phát triển, nhãn chưa rà (`CHUA_RA_SOAT`), không dùng làm kết quả công bố.
+
+Trong 53 ca bỏ qua, 30 ca cần Postgres và 17 ca của `test_offline_start.py` cần cổng 8000 và 3000 trống. Lúc chạy, demo đang dùng hai
+cổng này. Ở lượt chạy trước đó trong ngày, hai cổng trống nên 17 ca này đã chạy và đạt. Sáu ca còn lại cần `gitleaks`, Ollama, dịch vụ
+định tuyến hoặc phải bật bằng biến môi trường.
+
+Không làm bước "Xem bằng mắt" của mục 1 vì hướng dẫn dùng cổng 8000 và 3000.
+
+## T025: đối chiếu kịch bản
+
+30 kịch bản của T036 đã có 10 bài giọng Trung, KB-01 đến KB-10. Cả 10 có đúng một cặp xã, huyện cũ khớp
+`data/reference/admin_aliases.csv` và viết số bằng chữ. Phần thiếu là tiếng mưa. Vì vậy không viết thêm lời đọc, chỉ thêm `demo_scripts` vào
+`eval/asr/manifest.yaml`: 10 dòng, mỗi dòng có `noise: mua` và mức định trộn 10, 15 hoặc 20 dB. Mức này là đề xuất, không phải số đo.
+
+Cho bộ nhận dạng giả trả đúng từng chữ của 10 kịch bản, bộ quy tắc ra đúng số người và đúng xã mới ở cả 10. Kết quả này chỉ kiểm
+kịch bản và phần sau nhận dạng, không nói gì về nhận dạng giọng thật.
+
+Hai chỗ người rà nên xem, chưa sửa vì là luật trích xuất, ngoài phạm vi:
+
+- KB-07, cây đổ đè sập mái, bị gắn thêm `sat_lo`. Mức vẫn là P1.
+- KB-10, lỡ buổi chạy thận và thở mệt, không có `cap_cuu_y_te`. Mức vẫn là P1 vì `mac_ket`.
+
+## Công cụ ghi âm
+
+`eval/asr/mix_noise.py` trộn tiếng nền ở SNR định trước, chỉ dùng thư viện chuẩn. Lệnh từ chối ghi vào kho mã, không ghi đè đoạn đã có,
+không sinh `consent_ref`. Đã thử với nốt nhạc và nhiễu ngẫu nhiên, chưa thử với giọng người. Các bước ghi nằm ở mục 2 của
+`specs/020-voice-intake/quickstart.md`.
+
+## Vấn đề có sẵn, cần Codex xử lý
+
+`tests/test_channel_contract.py::test_simulators_no_network_and_labelled` có 3 ca lỗi `KeyError: 'items'` khi chạy ngay sau
+`tests/test_auth_reauth.py`. Tệp đăng nhập để lại `app.state.auth`, còn ca này chỉ thay `app.state.center` nên nhận 401. Cả hai tệp giống
+hệt `bccde856`. Lượt đầu chia tệp xen kẽ nên gặp lỗi. Theo thứ tự mặc định thì không: chạy liền 13 tệp từ `test_auth_scope_reports.py`
+tới `test_channel_contract.py`, 257 ca đạt.
+
+Tái hiện: `uv run pytest -q tests/test_auth_reauth.py tests/test_channel_contract.py`. Đề xuất: trong ca đó, đặt thêm
+`monkeypatch.setattr(main.app.state, "auth", None, raising=False)`. Chưa thử cách sửa này.
+
+## Việc F20 còn mở
+
+`tasks.md` của F20 còn 14 việc mở. Con số 29 là tổng của bảy nhóm F05, F15, F16, F20, F25, F27, F32.
+
+| Cần gì | Việc |
+|---|---|
+| Người đọc và bản ký đồng ý | T025, T037, T038; sau đó T051, T052 |
+| Vai A quyết | T035 (duyệt), T047 (hạn lưu), T049 (giấy phép) |
+| Máy thi, mô hình thật | T010, T019, T026, T050 |
+| Chờ việc trên xong | T040 (sau ghi âm và chép chuẩn), T048 (sau T049) |
+
+Đề nghị Codex khi tích hợp: ghi cập nhật vào dòng T010, T025, T035 của `tasks.md`; thêm `demo_scripts` vào
+`contracts/asr-eval-set.md`; thêm `mix_noise.py` và `DONG-Y.md` vào `eval/README.md`. Ba tệp này ngoài phạm vi được giao.
