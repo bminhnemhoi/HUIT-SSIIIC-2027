@@ -367,6 +367,11 @@ export interface ReplayStatus {
   available?: string[];
   /** F04 T014: đã nhận lệnh dừng nhưng luồng phát còn xử lý nốt một tin. Backend cũ không gửi. */
   stopping?: boolean;
+  /** F04 T049: đang tạm dừng; giây trễ lớn nhất so với lịch; số tin trễ quá 1 giây; giờ kịch bản đang chạy. */
+  paused?: boolean;
+  max_lag_s?: number;
+  late_count?: number;
+  clock_now?: string | null;
 }
 
 export interface SitrepNumbers {
