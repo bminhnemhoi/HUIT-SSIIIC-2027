@@ -347,7 +347,8 @@ Khoảng 2 giây sau vết hiện ở đầu trang: Tiếp nhận tin, Trích xu
 sổ lệnh để dừng; dữ liệu của lượt đó bị xóa.
 
 Lời nói: "Đây là trang xem dự phòng trên máy này, mô hình trong vết là giả lập. Vết chỉ có mã, thời gian và mức, không có
-số điện thoại hay chữ của người dân." Trang không lên thì mở `hinh/f25-vet-du-phong.webm`, nói rõ là ghi hình trước.
+số điện thoại hay chữ của người dân." Trang không lên thì mở `hinh/f25-vet-du-phong.webm`,
+nói rõ là ghi hình trước, với mô hình `qwen3:1.7b` thật và trang xem dự phòng, không phải Langfuse.
 
 ## 7. Sự cố và cách lui
 

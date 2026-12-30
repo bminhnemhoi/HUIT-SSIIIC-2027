@@ -187,7 +187,14 @@ Trả lời Q3 trên cấu hình đã đo: máy 4 GiB không chạy nổi Langfu
 
 **Quyết định Q3, 11/12/2026 (Hiếu Nguyễn):** demo Chung kết chạy Langfuse đầy đủ trên máy từ 8 GiB RAM trở lên. Trước Chung kết phải đo lại T003 trên chính máy đó, với cùng kịch bản và cùng mô hình. Nếu số đo vẫn cạn RAM hoặc rơi vết thì dùng Jaeger. Máy 4 GiB không dùng Langfuse.
 
-**T003, 30/12/2026, chưa đủ để đóng:** [Đã đo: 30/12/2026, máy Windows 16 GiB, i5-12500H, `uv run python -m tests.obs_loopback api`, 20 tin, mô hình giả lập, bộ nhận OTLP loopback] API dùng tối đa 187 MiB RAM, 20/20 vết tới. Máy này không có Ollama, Langfuse hay Jaeger, nên Q3 chưa được đo lại. Chi tiết ở `docs/HUIT-SSIIC-2026/claude-4-ket-qua.md`.
+**T003, 30/12/2026:** [Đã đo: 30/12/2026, máy Windows 16 GiB, i5-12500H, RTX 3050 4 GiB; Ollama 0.40.26 với `qwen3:1.7b` trên GPU; 20 tin qua `POST /api/messages`, OFFLINE, bộ đệm rỗng; `uv run python -m tests.obs_loopback api`]
+
+| Lượt | RAM trống của máy: đầu, thấp nhất | Trình xem: RAM | Ollama: RAM, VRAM | API: RAM | Vết tới | Tin tới vết, trung vị |
+|---|---|---|---|---|---|---|
+| Langfuse 4.97.0 (VM 4 GiB) + Ollama + API | 1.510, 82 MiB | VM 2.482 MiB | 985, 1.999 MiB | 187 MiB | 20/20 | 4,0 giây |
+| Jaeger 2.23.0 (bản Windows) + Ollama + API | 7.837, 7.353 MiB | 66 MiB | 854, 2.001 MiB | 187 MiB | 20/20 | 2,0 giây |
+
+Máy đang chạy cả các phiên làm việc khác và hai lượt không cùng tải nền. Langfuse không rơi vết nhưng RAM cạn, nên theo quyết định Q3 ở trên thì đề xuất Jaeger. Chưa xác nhận máy này là laptop demo. Chi tiết ở `docs/HUIT-SSIIC-2026/claude-4-ket-qua.md`.
 
 ## R9. Đo chi phí của truy vết
 
