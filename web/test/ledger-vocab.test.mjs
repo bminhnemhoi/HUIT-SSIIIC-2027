@@ -106,6 +106,19 @@ describe("ghim vị trí trong nhật ký không hiện tọa độ", () => {
   });
 });
 
+// F08 T034 (theo D7 và quyết định Vai A 22/12/2026): tọa độ ngoài địa bàn KHÔNG bị bỏ; sự vụ chờ hỏi lại và lý do nằm ở bản
+// ghi chuyển trạng thái, không có cờ `out_of_area` ở `EXTRACT`.
+describe("vị trí ngoài địa bàn trong nhật ký", () => {
+  test("nêu lý do bằng câu của máy chủ, không hiện tọa độ, không nói đã bỏ tọa độ", () => {
+    const py = readFileSync(new URL("../../backend/src/cuunan/domain/models.py", import.meta.url), "utf8");
+    const reason = /^OUT_OF_AREA_VI = "([^"]+)"/m.exec(py)[1];
+    const d = describeLedger(entry("STATE:NORMALISED->NEED_INFO", { reason }));
+    assert.equal(d.title, "Đã chuẩn hóa → Thiếu thông tin");
+    assert.equal(d.detail, "Vị trí ngoài địa bàn — cần xác minh");
+    assert.doesNotMatch(`${d.title} ${d.detail}`, /\d+\.\d+|đã bị bỏ/);
+  });
+});
+
 // Danh mục hành động của nhật ký nằm ở kiểm thử backend (mọi chỗ ghi nhật ký phải có tên ở đó). Bàn 113 mô phỏng, đội im
 // lặng và tình trạng kênh dùng tiền tố giữ chỗ nên đọc thẳng từ mã.
 describe("mọi loại bản ghi backend ghi ra đều có tên tiếng Việt", () => {
