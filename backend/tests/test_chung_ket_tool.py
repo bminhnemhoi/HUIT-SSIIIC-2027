@@ -94,7 +94,7 @@ def test_a_settings_file_of_the_machine_is_reported_not_opened(tmp_path, capsys)
 
 
 def test_a_busy_port_stops_before_the_server_starts(monkeypatch, capsys):
-    monkeypatch.setattr(chung_ket, "port_problem", lambda *_: "ĐANG BẬN: đóng máy chủ cũ rồi chạy lại")
+    monkeypatch.setattr(chung_ket, "port_problem", lambda *_: chung_ket.BUSY)
     monkeypatch.setattr(api, "run", lambda: pytest.fail("không được bật máy chủ"))
     assert chung_ket.main([]) == 1
     assert "ĐANG BẬN" in capsys.readouterr().out
@@ -123,8 +123,9 @@ def test_port_check_sees_every_way_a_port_is_taken(host, listening):
         if listening:
             s.listen()
         port = s.getsockname()[1]
-        assert "ĐANG BẬN" in (real_port_problem(port) or "")
+        assert real_port_problem(port) == chung_ket.BUSY
     assert real_port_problem(port) is None
+    assert "không mở được ở 192.0.2.1" in (real_port_problem(port, "192.0.2.1") or "")  # địa chỉ của máy khác
 
 
 def test_a_port_reserved_by_windows_is_not_called_busy(monkeypatch):

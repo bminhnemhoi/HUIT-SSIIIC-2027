@@ -16,6 +16,7 @@ Khi chạy thật, chỉ cổng đang bận mới làm lệnh dừng. Các mục
 from __future__ import annotations
 
 import argparse
+import errno
 import http.client
 import os
 import shutil
@@ -39,6 +40,7 @@ DURABLE = {
 # Nơi nghe và nơi ghi, không đổi cách xếp mức: runbook mục 7 (đổi ổ khi đầy) và mục 8 (điện thoại qua mạng LAN) đặt các biến này
 KEPT = ("CUUNAN_API_HOST", "CUUNAN_API_PORT", "CUUNAN_CORS_ORIGINS", "CUUNAN_STATE_DIR")
 WEB_PORT = 3000
+BUSY = "ĐANG BẬN: đóng máy chủ cũ rồi chạy lại"
 NEED_FREE_GB = 5
 # Tệp đi vào bản dựng của web
 WEB_SOURCES = ("web/src", "web/public", "web/package.json", "web/pnpm-lock.yaml", "web/next.config.ts")
@@ -79,11 +81,11 @@ def port_problem(port: int, host: str = "127.0.0.1") -> str | None:
             s.bind((host, port))
         except PermissionError:
             return f"bị hệ điều hành giữ riêng (xem: netsh interface ipv4 show excludedportrange protocol=tcp), không mở được ở {host}"
-        except OSError:
-            return "ĐANG BẬN: đóng máy chủ cũ rồi chạy lại"
+        except OSError as exc:  # ngoài cổng bận còn có địa chỉ không thuộc máy này
+            return BUSY if exc.errno == errno.EADDRINUSE else f"không mở được ở {host}: {exc.strerror}"
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(0.5)
-        return None if s.connect_ex(("127.0.0.1", port)) else "ĐANG BẬN: đóng máy chủ cũ rồi chạy lại"
+        return None if s.connect_ex(("127.0.0.1", port)) else BUSY
 
 
 def our_web_answers() -> bool:
