@@ -46,25 +46,42 @@ export async function photo(
   return { name: `${label}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") };
 }
 
-/** Chèn EXIF có giờ chụp (và chiều ảnh) vào một ảnh JPEG, như máy điện thoại ghi. */
-export function withCaptureTime(file: UploadFile, taken: Date, orientation = 1): UploadFile {
+/** Chèn EXIF có giờ chụp (và chiều ảnh, tọa độ nơi chụp) vào một ảnh JPEG, như máy điện thoại ghi. */
+export function withCaptureTime(file: UploadFile, taken: Date, orientation = 1, place?: { lat: number; lon: number }): UploadFile {
   const two = (n: number) => String(n).padStart(2, "0");
   const stamp = `${taken.getFullYear()}:${two(taken.getMonth() + 1)}:${two(taken.getDate())} ${two(taken.getHours())}:${two(taken.getMinutes())}:${two(taken.getSeconds())}\0`;
-  const tiff = Buffer.alloc(8 + 2 + 24 + 4 + 2 + 12 + 4 + 20);
+  const count = place ? 3 : 2;
+  const exifAt = 8 + 2 + 12 * count + 4;
+  const stampAt = exifAt + 2 + 12 + 4;
+  const gpsAt = stampAt + 20;
+  const degreesAt = gpsAt + 2 + 12 * 4 + 4;
+  const tiff = Buffer.alloc(place ? degreesAt + 48 : gpsAt);
   tiff.write("II*\0", 0, "latin1");
   tiff.writeUInt32LE(8, 4);
-  tiff.writeUInt16LE(2, 8);
-  const entry = (at: number, tag: number, type: number, count: number, value: number) => {
+  const entry = (at: number, tag: number, type: number, n: number, value: number) => {
     tiff.writeUInt16LE(tag, at);
     tiff.writeUInt16LE(type, at + 2);
-    tiff.writeUInt32LE(count, at + 4);
+    tiff.writeUInt32LE(n, at + 4);
     tiff.writeUInt32LE(value, at + 8);
   };
+  tiff.writeUInt16LE(count, 8);
   entry(10, 0x0112, 3, 1, orientation);
-  entry(22, 0x8769, 4, 1, 38); // trỏ tới IFD Exif
-  tiff.writeUInt16LE(1, 38);
-  entry(40, 0x9003, 2, 20, 56); // DateTimeOriginal
-  tiff.write(stamp, 56, "latin1");
+  entry(22, 0x8769, 4, 1, exifAt);
+  tiff.writeUInt16LE(1, exifAt);
+  entry(exifAt + 2, 0x9003, 2, 20, stampAt); // DateTimeOriginal
+  tiff.write(stamp, stampAt, "latin1");
+  if (place) {
+    entry(34, 0x8825, 4, 1, gpsAt);
+    tiff.writeUInt16LE(4, gpsAt);
+    entry(gpsAt + 2, 1, 2, 2, "N".charCodeAt(0));
+    entry(gpsAt + 14, 2, 5, 3, degreesAt);
+    entry(gpsAt + 26, 3, 2, 2, "E".charCodeAt(0));
+    entry(gpsAt + 38, 4, 5, 3, degreesAt + 24);
+    [place.lat, place.lon].forEach((degrees, i) => {
+      // Độ thập phân ghi ở phần "độ"; phút và giây bằng 0
+      [Math.round(degrees * 1e6), 1e6, 0, 1, 0, 1].forEach((n, j) => tiff.writeUInt32LE(n, degreesAt + i * 24 + j * 4));
+    });
+  }
   const body = Buffer.concat([Buffer.from("Exif\0\0", "latin1"), tiff]);
   const head = Buffer.from([0xff, 0xd8, 0xff, 0xe1, (body.length + 2) >> 8, (body.length + 2) & 255]);
   return { ...file, buffer: Buffer.concat([head, body, file.buffer.subarray(2)]) };
