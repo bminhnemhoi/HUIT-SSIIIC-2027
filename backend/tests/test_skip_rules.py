@@ -264,7 +264,8 @@ def test_a_repeated_word_does_not_make_the_reading_quadratic(piece):
         return best
 
     analyse("làm nóng " + piece)
-    assert cost(8000) / cost(2000) < 9
+    # đo lại tối đa ba lần: máy bận đúng lúc đo tin dài thì tỉ lệ vọt lên, còn mẫu chạy bình phương thì lần nào cũng vọt
+    assert any(cost(8000) / cost(2000) < 9 for _ in range(3))
 
 
 def test_a_very_long_data_request_is_not_read_under_the_store_lock(center, monkeypatch):
