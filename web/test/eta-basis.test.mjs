@@ -50,6 +50,18 @@ describe("cách tính ETA", () => {
     assert.deepEqual(backend, ETA_SPEED_KMH);
   });
 
+  test("thời gian theo đường lưu sẵn: nói là đường thật, tốc độ giả định, và có tránh vùng ngập hay không", () => {
+    const table = etaBasisVi("bang-theo-duong:s1-dak-lak-osm-2026-12-22+uoc-luong(ca_no) (chua tranh vung ngap)") ?? "";
+    assert.match(table, /OpenStreetMap/);
+    assert.match(table, /tốc độ giả định/);
+    assert.match(table, /Chưa tính đường ngập/);
+    assert.match(table, new RegExp(`Ca nô: ước tính .* ${ETA_SPEED_KMH.ca_no} km/h`));
+    const avoids = etaBasisVi("S1@0123456789ab", "tranh-ngap:local:dak-lak-osm-2026-12-22+uoc-luong(2 cap)") ?? "";
+    assert.match(avoids, /tránh vùng ngập đang có/);
+    assert.doesNotMatch(avoids, /Chưa tính đường ngập/);
+    for (const text of [table, avoids]) assert.doesNotMatch(text, /bang-theo-duong|dak-lak-osm|tranh-ngap|ca_no/);
+  });
+
   test("mã lạ (backend đổi cách tính) thì không đoán: trả null để giao diện hiện nguyên mã", () => {
     assert.equal(etaBasisVi("osrm-2026-12-01"), null);
     assert.equal(etaBasisVi(""), null);
