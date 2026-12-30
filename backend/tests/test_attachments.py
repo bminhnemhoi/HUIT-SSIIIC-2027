@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 from collections.abc import Iterator
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.api import routes_attachments
+from cuunan.service.center import CommandCenter
 from cuunan.store.staged import StagedImages
 from tests.test_image_intake import jpeg_b64
 
@@ -171,3 +173,22 @@ def test_uploading_the_same_photo_again_keeps_it_longer():
     assert staged.put(b"a", "image/jpeg") == key
     now[0] = 100
     assert staged.get(key) is not None
+
+
+def test_an_unsent_photo_leaves_memory_even_when_nobody_uploads_again(settings):
+    """Ảnh gốc còn EXIF có vị trí: máy chủ vắng khách cũng phải bỏ đúng hạn, không đợi lần tải lên kế tiếp."""
+    now = [0.0]
+    desk = CommandCenter(settings)
+    desk.images.staged = staged = StagedImages(ttl_s=60, clock=lambda: now[0])
+    staged.put(b"a", "image/jpeg")
+
+    async def some_beats() -> None:
+        task = asyncio.create_task(api._probe_forever(desk, 0.01))
+        await asyncio.sleep(0.2)
+        task.cancel()
+
+    asyncio.run(some_beats())
+    assert len(staged._items) == 1  # chưa tới hạn
+    now[0] = 60
+    asyncio.run(some_beats())
+    assert not staged._items

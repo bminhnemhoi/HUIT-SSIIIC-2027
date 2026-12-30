@@ -54,6 +54,11 @@ class StagedImages:
             self._drop_expired()
             return self._items.get(key)
 
+    def drop_expired(self) -> None:
+        """Gọi định kỳ: ảnh gốc còn vị trí nên phải bỏ đúng hạn cả khi không ai tải thêm ảnh nào."""
+        with self._lock:
+            self._drop_expired()
+
     def _size(self) -> int:
         return sum(len(s.data) for s in self._items.values())
 

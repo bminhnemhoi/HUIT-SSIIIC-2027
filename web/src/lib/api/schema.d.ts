@@ -3746,6 +3746,28 @@ export interface components {
             location?: components["schemas"]["DeviceLocationIn"] | null;
         };
         /**
+         * MessageReceiptOut
+         * @description Biên nhận tin chữ: chỉ cổng này nhận ảnh kèm nên chỉ biên nhận này đếm ảnh (F05 T038).
+         */
+        MessageReceiptOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Ack Vi */
+            ack_vi: string;
+            /**
+             * Automated
+             * @default true
+             * @constant
+             */
+            automated: true;
+            /**
+             * Images Received
+             * @description Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa
+             * @default 0
+             */
+            images_received: number;
+        };
+        /**
          * ModeChangeRequest
          * @description Thân của ``POST /api/mode``. Người đổi lấy từ danh tính của lời gọi, không lấy từ thân.
          */
@@ -4630,12 +4652,6 @@ export interface components {
              * @constant
              */
             automated: true;
-            /**
-             * Images Received
-             * @description Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa
-             * @default 0
-             */
-            images_received: number;
         };
         /** UnlinkIn */
         UnlinkIn: {
@@ -4705,12 +4721,6 @@ export interface components {
              * @constant
              */
             automated: true;
-            /**
-             * Images Received
-             * @description Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa
-             * @default 0
-             */
-            images_received: number;
             /**
              * Transcript Status
              * @enum {string}
@@ -7457,7 +7467,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TicketReceiptOut"];
+                    "application/json": components["schemas"]["MessageReceiptOut"];
                 };
             };
             /** @description Validation Error */

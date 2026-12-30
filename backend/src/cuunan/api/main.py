@@ -64,6 +64,7 @@ from cuunan.api.schemas import (
     LocationIn,
     MergeIncidentsIn,
     MessageIn,
+    MessageReceiptOut,
     OnSiteIn,
     PendingDecisionIn,
     PriorityIn,
@@ -147,6 +148,7 @@ async def _probe_forever(center: CommandCenter, interval_s: float) -> None:
     """F19 US4: một nhịp dò kết nối mỗi ``interval_s`` giây, ở luồng riêng vì lời dò chờ mạng tới hết giờ."""
     while True:
         await asyncio.sleep(interval_s)
+        center.images.staged.drop_expired()  # F05 T038: nhịp này luôn chạy, kể cả khi chưa có bộ dò kết nối
         monitor = center.monitor
         if monitor is None:
             continue
@@ -590,7 +592,7 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
+@app.post("/api/messages", response_model=MessageReceiptOut, status_code=201)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -603,7 +605,7 @@ def post_message(
             description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
         ),
     ] = None,
-) -> TicketReceiptOut:
+) -> MessageReceiptOut:
     images = [ImageUpload(i.mime, i.data_b64) for i in body.images]
     images += staged_uploads(center.images.staged, body.attachment_ids)
     if not images and not strip_invisible(body.text).strip():
@@ -622,9 +624,9 @@ def post_message(
     if isinstance(receipt, RouteResult):
         raise RuntimeError("cổng web không định tuyến câu trả lời bot")
     if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
-        return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
+        return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
-    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi, images_received=len(images))
+    return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi, images_received=len(images))
 
 
 @app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)

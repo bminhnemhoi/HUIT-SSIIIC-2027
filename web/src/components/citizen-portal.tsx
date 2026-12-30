@@ -9,7 +9,7 @@ import type { CitizenVoice } from "@/components/citizen-voice";
 import { composeAddress } from "@/lib/address";
 import { ApiError, NetworkError } from "@/lib/api/client";
 import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
-import type { CitizenReplyKind, SenderKind, TicketReceipt } from "@/lib/api/types";
+import type { CitizenReplyKind, MessageReceipt, SenderKind, TicketReceipt } from "@/lib/api/types";
 import type { VoiceRecording } from "@/lib/api/voice-note";
 import { fmtFull } from "@/lib/format";
 import { newId } from "@/lib/new-id";
@@ -244,7 +244,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           address: address.trim().slice(0, 200) || null,
           ...(place ? { location: place } : {}),
         };
-        let receipt: TicketReceipt;
+        let receipt: MessageReceipt;
         try {
           const body = attachment_ids.length ? { ...words, attachment_ids } : words;
           receipt = await send.mutateAsync({ body, idempotencyKey });

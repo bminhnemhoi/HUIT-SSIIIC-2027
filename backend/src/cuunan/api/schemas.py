@@ -168,6 +168,11 @@ class TicketReceiptOut(Strict):
     ticket_code: str
     ack_vi: str
     automated: Literal[True] = True
+
+
+class MessageReceiptOut(TicketReceiptOut):
+    """Biên nhận tin chữ: chỉ cổng này nhận ảnh kèm nên chỉ biên nhận này đếm ảnh (F05 T038)."""
+
     images_received: int = Field(
         default=0, ge=0, description="Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa"
     )
