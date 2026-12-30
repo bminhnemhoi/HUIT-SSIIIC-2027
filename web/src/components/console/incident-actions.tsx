@@ -78,7 +78,7 @@ export const LABEL = "mb-2 block text-ui-sm font-medium text-ink-soft";
  * Nút nối liền nhau dạng radio (chọn một): chỉ bo hai đầu ngoài, chỗ nối để vuông. `cols` = 2 xếp lưới 2×2 (bốn
  * lựa chọn trong khối 372–400 px), khi đó bo bốn góc ngoài của lưới.
  */
-function Segmented<T extends string>({
+export function Segmented<T extends string>({
   name,
   legend,
   options,

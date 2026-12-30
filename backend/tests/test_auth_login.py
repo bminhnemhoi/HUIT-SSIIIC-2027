@@ -310,6 +310,14 @@ def test_the_server_refuses_to_start_with_demo_identity_during_actual_operation(
         pass
 
 
+def test_meta_tells_the_page_which_mode_the_server_runs(client: TestClient, settings: Settings, monkeypatch):
+    """F26 T024: trang web hỏi ở đây rồi mới quyết định có gửi cookie; phải đọc được khi chưa đăng nhập."""
+    assert client.get("/api/meta").json()["auth_mode"] == "login"
+    monkeypatch.setattr(api, "get_settings", lambda: settings)
+    with TestClient(api.app) as demo:
+        assert demo.get("/api/meta").json()["auth_mode"] == "demo"
+
+
 def test_auth_routes_do_not_exist_in_demo_mode(settings: Settings, monkeypatch):
     monkeypatch.setattr(api, "get_settings", lambda: settings)
     with TestClient(api.app) as c:

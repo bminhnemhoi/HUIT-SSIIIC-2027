@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { reauthHeaders } from "@/lib/auth";
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
@@ -290,8 +291,13 @@ export function useDecidePlan() {
   const identity = useIdentity();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ planId, body }: { planId: string; body: PlanDecision }) =>
-      api<DispatchPlan>(`/api/dispatch/${encodeURIComponent(planId)}/decision`, { method: "POST", body, identity }),
+    mutationFn: async ({ planId, body }: { planId: string; body: PlanDecision }) =>
+      api<DispatchPlan>(`/api/dispatch/${encodeURIComponent(planId)}/decision`, {
+        method: "POST",
+        body,
+        identity,
+        headers: await reauthHeaders(planId), // chế độ đăng nhập: hỏi lại mật khẩu trước khi duyệt (F26 FR-013)
+      }),
     onSettled: () => invalidate(qk.plans, qk.teams, ...AFTER_INCIDENT_CHANGE),
   });
 }

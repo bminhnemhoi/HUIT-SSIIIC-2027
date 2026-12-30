@@ -238,6 +238,18 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       schedule(qk.automation, qk.ledger);
     });
+    // F32 T044: có câu trả lời, hay một đợt điểm danh vừa đổi trạng thái (AC-F32-20).
+    source.addEventListener("checkin", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(qk.checkins, ["households"], qk.ledger);
+    });
+    // F36: thẻ gửi bàn 113 mô phỏng vừa đổi trạng thái, hoặc bàn đó vừa trả lời.
+    for (const name of ["handoff.state", "handoff.status"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(qk.interop);
+      });
+    }
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);
       const data = parse<{ kind?: string; incident_id?: string; message_vi?: string }>(e);

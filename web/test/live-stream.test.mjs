@@ -357,6 +357,25 @@ describe("gộp cập nhật sự vụ theo khung hình (F12 T066)", () => {
   });
 });
 
+test("câu trả lời điểm danh và thẻ gửi 113 mô phỏng làm mới đúng màn của chúng", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 0));
+  h.invalidated.length = 0;
+  h.src.emit("checkin", { round_id: "dd-1", counts: {} }, 1);
+  mock.timers.tick(400);
+  assert.ok(h.invalidated.includes(JSON.stringify(qk.checkins)), "số đếm đọc lại trong nhịp gộp 0,4 giây (AC-F32-20)");
+  assert.ok(!h.invalidated.includes(JSON.stringify(qk.interop)));
+  h.src.emit("handoff.state", { handoff_id: "hf-1" }, 2);
+  h.src.emit("handoff.status", { handoff_id: "hf-1" }, 3);
+  mock.timers.tick(400);
+  assert.equal(h.invalidated.filter((k) => k === JSON.stringify(qk.interop)).length, 1, "hai sự kiện liền nhau chỉ đọc lại một lần");
+  h.src.fail();
+  mock.timers.tick(3000);
+  assert.equal(h.src.since, 3, "nối lại từ sau sự kiện cuối cùng, kể cả ba loại này");
+  h.stop();
+});
+
 test("dừng: đóng kết nối và không nối lại", () => {
   const h = harness();
   const s = h.src;

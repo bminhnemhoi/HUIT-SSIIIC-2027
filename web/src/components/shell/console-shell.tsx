@@ -6,7 +6,6 @@ import {
   CircleAlertIcon,
   FileTextIcon,
   GlobeIcon,
-  HexagonIcon,
   HistoryIcon,
   KeyboardIcon,
   MapPinnedIcon,
@@ -28,7 +27,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
 import type { GeoStatus, Health, Role } from "@/lib/api/types";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { AutomationSwitch } from "@/components/console/automation-switch";
+import { MoreMenu } from "@/components/shell/more-menu";
+import { useAuth } from "@/lib/auth";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -44,7 +46,6 @@ const NAV: NavItem[] = [
   { href: "/dien-tap", label: "Diễn tập và phát lại", short: "Diễn tập", icon: HistoryIcon, mobile: true },
   { href: "/toan-canh", label: "Toàn cảnh 3D Đông Hòa", short: "Toàn cảnh", icon: BoxIcon },
   { href: "/ca-nuoc", label: "Atlas cả nước (mô phỏng)", short: "Cả nước", icon: GlobeIcon },
-  { href: "/tinh", label: "Trung tâm tỉnh (mô phỏng)", short: "Tỉnh", icon: HexagonIcon },
 ];
 
 /** Từ 860 px trở xuống thanh icon nằm ở đáy (H-05). Giữ đúng một mốc cho cả khung và Bàn trực. */
@@ -62,7 +63,10 @@ const CONTEXT: Record<string, string> = {
   "/dien-tap": "Diễn tập",
   "/toan-canh": "Toàn cảnh 3D",
   "/ca-nuoc": "Toàn quốc",
-  "/tinh": "Trung tâm tỉnh",
+  "/tinh": "Tổng quan theo xã",
+  "/diem-danh": "Điểm danh an toàn",
+  "/ban-113": "Bàn 113 (mô phỏng)",
+  "/phan-anh": "Phản ánh về dữ liệu cá nhân",
 };
 
 /** Chế độ sáng/tối của bàn trực: đọc thẳng thuộc tính mà script đầu trang đặt trước khi vẽ. */
@@ -223,6 +227,7 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
         {NAV.slice(5).map((n) => (
           <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
         ))}
+        <MoreMenu side="right" className={RAIL_BUTTON} />
       </div>
       <div className="mt-auto flex flex-col items-center gap-1">
         {onKeys && (
@@ -263,7 +268,7 @@ function BottomNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Màn hình"
-      className="fixed inset-x-0 bottom-0 z-40 grid h-13 grid-cols-5 gap-1 border-t border-rule bg-panel px-2 pt-0.5 pb-1 min-[861px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid h-13 auto-cols-fr grid-flow-col gap-1 border-t border-rule bg-panel px-2 pt-0.5 pb-1 min-[861px]:hidden"
     >
       {NAV.filter((n) => n.mobile).map((n) => {
         const Icon = n.icon;
@@ -283,6 +288,12 @@ function BottomNav({ pathname }: { pathname: string }) {
           </Link>
         );
       })}
+      <MoreMenu
+        side="top"
+        className="flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium text-ink-soft transition-colors"
+      >
+        Khác
+      </MoreMenu>
     </nav>
   );
 }
@@ -378,6 +389,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
   const replay = useReplay();
   const { status } = useEventStream();
   const identity = useIdentity();
+  const { session } = useAuth();
   const automation = useAutomation();
   const h = health.data;
   const apiDown = health.isError;
@@ -442,7 +454,9 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
     </>
   );
 
-  const account = (
+  const account = session ? (
+    <AccountMenu session={session} className={strip ? "ml-auto h-full pr-1.5 pl-2" : "chrome-surface h-9 rounded-full px-3"} />
+  ) : (
     <Select value={identity.role} onValueChange={(v) => setIdentity(v as Role)}>
       <SelectTrigger
         size="sm"
@@ -506,7 +520,7 @@ export const DOCK_LEFT_WIDE =
 export const DOCK_SHEET = "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame border-t";
 
 /** Các màn có bản đồ phủ kín: tự dựng cột phải (có dải trạng thái) như Bàn trực. */
-const MAP_ROUTES = ["/", "/dieu-dong", "/doi", "/tinh"];
+const MAP_ROUTES = ["/", "/dieu-dong", "/doi", "/tinh", "/diem-danh"];
 
 /** Màn không có bản đồ: dải trạng thái dính mép trên phải; tên màn chỉ cho trình đọc màn hình. */
 function TopBar({ pathname }: { pathname: string }) {

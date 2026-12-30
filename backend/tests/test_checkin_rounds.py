@@ -216,6 +216,37 @@ def test_round_never_reaches_another_commune(center, checkin_template, area):
     assert queued == 3
 
 
+def test_same_hamlet_name_goes_to_the_commune_the_officer_chose(center, checkin_template):
+    """ "Thôn 1" có ở hai xã: người soạn nêu xã thì đợt thuộc đúng xã đó, dù xã kia đông hộ hơn."""
+    center.households.load([*homes(3), *homes(2, prefix="K", commune_code="22240")])
+    rnd = center.checkin.draft(THON1, "mua_lu", 60, TRUC_ACTOR, commune_code="22240")
+    assert rnd.commune_code == "22240"
+    pv = center.checkin.preview(rnd.round_id)
+    assert pv.recipients == ["K-0000", "K-0001"]
+    assert pv.other_commune == 0
+    with pytest.raises(CheckInError, match="không có hộ nào ở xã đã chọn"):
+        center.checkin.draft(THON1, "mua_lu", 60, TRUC_ACTOR, commune_code="99999")
+
+
+def test_a_drawn_area_says_how_many_homes_of_other_communes_it_leaves_out(center, checkin_template):
+    rid = opened(
+        center,
+        [*homes(3), *homes(2, prefix="K", commune_code="22240")],
+        AreaSpec(kind="polygon", polygon=SQUARE),
+    )
+    pv = center.checkin.preview(rid)
+    assert (pv.in_area, pv.other_commune) == (3, 2)
+
+
+def test_hamlet_list_counts_homes_per_commune(center):
+    center.households.load(
+        [*homes(3), *homes(1, prefix="T", thon="Thôn 2"), *homes(2, prefix="K", commune_code="22240")]
+    )
+    rows = [(r.commune_code, r.thon, r.households) for r in center.checkin.areas(TRUC_ACTOR)]
+    assert sorted(rows) == [("22240", "Thôn 1", 2), ("22276", "Thôn 1", 3), ("22276", "Thôn 2", 1)]
+    assert all(r.commune_name for r in center.checkin.areas(TRUC_ACTOR))
+
+
 def test_draft_rejects_unknown_kind_and_empty_registry(center):
     """AC-F32-10 vế 2: loại sự kiện ngoài danh sách bị từ chối khi lưu nháp; sổ hộ trống thì không mở được đợt."""
     with pytest.raises(CheckInError, match="Chưa có sổ hộ") as empty:

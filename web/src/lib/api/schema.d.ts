@@ -945,6 +945,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/checkins/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Areas
+         * @description Các thôn có trong sổ hộ của người xem, để chọn nơi điểm danh. Phải đứng trước ``{round_id}``.
+         */
+        get: operations["areas_api_checkins_areas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checkins/{round_id}": {
         parameters: {
             query?: never;
@@ -2793,10 +2813,29 @@ export interface components {
          * @enum {string}
          */
         Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay" | "ra_soat";
+        /**
+         * CheckInArea
+         * @description Một thôn của sổ hộ, để người soạn chọn vùng điểm danh. Chỉ tên đơn vị và số hộ.
+         */
+        CheckInArea: {
+            /** Commune Code */
+            commune_code: string;
+            /** Commune Name */
+            commune_name: string;
+            /** Thon */
+            thon: string;
+            /** Households */
+            households: number;
+        };
         /** CheckInPreview */
         CheckInPreview: {
             /** In Area */
             in_area: number;
+            /**
+             * Other Commune
+             * @default 0
+             */
+            other_commune: number;
             /** Recipients */
             recipients: string[];
             /** Shared Contact */
@@ -3127,6 +3166,8 @@ export interface components {
             event_kind: string;
             /** Deadline Minutes */
             deadline_minutes: number;
+            /** Commune Code */
+            commune_code?: string | null;
         };
         /** EditFieldsIn */
         EditFieldsIn: {
@@ -6482,6 +6523,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckInRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    areas_api_checkins_areas_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInArea"][];
                 };
             };
             /** @description Validation Error */
