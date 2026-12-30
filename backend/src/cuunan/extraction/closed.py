@@ -42,6 +42,10 @@ _OLD = re.compile(
 _DRILL = re.compile(
     r"\bdiễn\s+tập\b|\bdien tap\b|\bgiả\s+định\b|\btin\s+(?:thử|test)\b|\btập\s+huấn\b|\bkịch\s+bản\s+(?:tập|diễn)\b"
 )
+# "Đang diễn tập thì có người bất tỉnh": chuyện xảy ra giữa buổi tập là chuyện thật
+_DURING_DRILL = re.compile(
+    r"\b(?:đang|giữa|lúc|dang|giua|luc)(?: \w+)? (?:diễn tập|dien tap|tập huấn)(?: \w+){0,3} (?:thì|thi|mà)\b"
+)
 _REAL = re.compile(
     r"(?<!có )(?<!phải )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
 )
@@ -110,7 +114,7 @@ def open_part(orig: str) -> str:
     kept: list[str] = []
     drill = False
     for k, raw in enumerate(parts):
-        if _DRILL.search(raw) and not _REAL.search(orig):
+        if _DRILL.search(raw) and not _REAL.search(orig) and not _DURING_DRILL.search(raw):
             drill = drill or k == 0  # "Diễn tập: ..." ở đầu tin là nói về cả tin
             continue
         t = normalize_for_match(raw)

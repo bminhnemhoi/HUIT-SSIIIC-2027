@@ -69,6 +69,8 @@ _ALWAYS = re.compile(
     r"|(khong|het|chang) (bat duoc |thay |con )mach|ep tim|ho hap nhan tao|ha hoi thoi ngat|xuat huyet nao|nhiem trung (mau|huyet)"
     r"|(nguoi|tay chan|minh|toan than)( \w+){0,2} (lanh (ngat|toat|tanh)|tim tai|tim ngat|tim lai)|moi( \w+)? (nhot|trang bech)|khong con run"
     r"|(nam|nga|guc) guc( \w+){0,3} khong|guc (xuong|tai cho)|mi mat( \w+){0,3} sup|(veo|lay|goi|keu|lac|danh|cau)( \w+){0,4} khong (u hu|hu he|ho he|u e|cua quay|mo mat|nhuc nhich|phan ung|biet gi|he hay)|khong mo (duoc )?mat"
+    r"|(mieng|ham)( \w+)? (khong|kho)( the)? (ha|mo|khep)\b|(khong|kho)( the)? (ha|mo)( duoc)? (mieng|ham)|ham (bi )?cung( roi| lai| ngac| do|$)"
+    r"|(?<!tiem )(?<!chich )(?<!mui )(?<!ngua )(?<!phong )uon van (roi|nang)|nghi( \w+)? uon van|(te|nga)( \w+){0,2} nam (im|bat dong)|co cung( \w+)? khong (cui|gap|quay)"
     r"|(doi|dinh|sap|muon|tinh|dang)( \w+)? nhay (xuong|cau|song|lau|gieng))\b"
 )
 _ALWAYS_ACCENTED = re.compile(
@@ -180,7 +182,9 @@ _BITTEN = re.compile(
 
 # ---- dấu hiệu cộng dồn. Loại nặng: đi kèm bất kỳ loại nào khác là đủ
 _SERIOUS: dict[str, re.Pattern[str]] = {
-    "nguc": re.compile(r"\b(dau|that|nang|bop|de|om)( \w+)? (that )?nguc\b(?! xuong)"),
+    "nguc": re.compile(
+        r"\b(dau|that|nang|bop|de|om|tuc cho|dau cho)( \w+)? (that )?nguc\b(?! xuong)|\bnguc( \w+)? dau\b"
+    ),
     "lu_lan": re.compile(
         r"\btra loi( \w+)? (lung tung|lan lon|linh tinh|khong ra)|\bhoi gi( cung)?( \w+)? (u|um|o)\b|\bhoi (thi |gi |cung |ma )*(khong biet (gi|dang o dau|minh la ai)|khong( thay| con)? (thua|dap|tra loi|noi))"
         r"|\bkhong biet gi (het|nua|ca|roi)\b|\bnoi( chuyen)?( cu)? (nham|sang|lan|lam nham|bay ba)\b|\b(lo do|lu du|lu lan|lo ngo|mat dai|ngu ga|li bi|u o|nua tinh nua me)\b|\bkhong (nhan ra|con tinh tao|tinh tao)\b"
@@ -190,7 +194,7 @@ _SERIOUS: dict[str, re.Pattern[str]] = {
         r"\btho( \w+){0,2} (hut hoi|khe|rit|phi pho|nong|gap|ngap|nhanh|doc|hat|kho|yeu|khong)\b|\b(hut hoi|kho khe|ngop tho|nghet tho|hong hoc|ngoi (chom )?(toi truoc |moi )?tho)\b|\btho khong\b"
     ),
     "ngat": re.compile(
-        r"\bxiu\b|\b(nga|guc)( \w+)? (quy|guc|xuong bat|qua mot ben)\b|\bguc( \w+)? (xuong|ngoai|giua|tren|ngay|trong)\b|\bcai nga\b"
+        r"\bxiu\b|\bnam guc\b(?! (mat|dau) (khoc|ngu))|\b(nga|guc)( \w+)? (quy|guc|xuong bat|qua mot ben)\b|\bguc( \w+)? (xuong|ngoai|giua|tren|ngay|trong)\b|\bcai nga\b"
     ),
     "co_rut": re.compile(r"\bco (rut|quap|that|giat)\b"),
     "nuot_noi": re.compile(
@@ -274,11 +278,13 @@ def without_denied_flood(t: str) -> str:
 
 # "Cần Thơ ngập" gấp thành "thở ngạt", "nước có rút" thành "co rút"
 _SOUNDS_LIKE_SIGN = re.compile(
-    r"\b(?:cần thơ|phú thọ|có (?:rút|thật|thắt|quắp)|thuyền thúng|thúng|đứt (?:dây|neo|cáp|xích)|trôi mất|chỗ|cho)\b"
+    r"\b(?:cần thơ|phú thọ|có thật|(?<!tay )(?<!chân )(?<!ngực )(?<!người )(?<!ngực ba )(?<!ngực mẹ )(?<!ngực ông )(?<!ngực bà )(?<!ngực em )có (?:rút|thắt|quắp)"
+    r"|thuyền thúng|thúng|đứt (?:dây|neo|cáp|xích)|trôi mất|(?<!gục tại )(?<!tức )(?<!đau )chỗ|cho)\b"
 )
 # "Gọi trạm không thấy trả lời": không phải người bệnh lơ mơ
 _NO_ANSWER = re.compile(
-    r"\b(?:goi|nhan)(?: \w+){0,2} (?:xa|phuong|tram|ubnd|uy ban|cong an|11[2345]|tong dai|benh vien|doi|so)(?: \w+){0,4}? khong(?: (?:thay|ai|co ai))* (?:tra loi|bat may|nghe)\b"
+    # "ông xã", "bà xã" là chồng, vợ; "anh đội trưởng", "con đội mũ" là người
+    r"\b(?:goi|nhan)(?: \w+){0,2} (?:(?<!ong )(?<!ba )xa|phuong|tram|ubnd|uy ban|cong an|11[2345]|tong dai|benh vien|doi(?! (?:truong|mu|non))|so)(?: \w+){0,4}? khong(?: (?:thay|ai|co ai))* (?:tra loi|bat may|nghe)\b"
 )
 
 
@@ -386,7 +392,7 @@ _WEAKENING_ACCENTED = re.compile(
     r"\b(?:người|rã|mệt)\s+lả\b|\bmới (?:hé|mở)(?: được| đc)? mắt\b|\bxiêu vẹo\b|\bmệt\b|\bnôn\b|\bói\b|\bphù\b|\bchoáng\b|\bchóng mặt\b|\bhoa mắt\b|\bxây xẩm\b|\bbủn rủn\b|\btức ngực\b|\bđau đầu\b|\bnhức đầu\b|\btê\s+(?:tay|chân|rần|hai)\b|\b(?:tay|chân)(?:\s+(?:tay|chân))?\s+(?:bị\s+)?tê\b|\bmắt\s+mờ\b|\bmờ\s+mắt\b|\brun\s+(?:tay|rẩy)\b|\bvã mồ hôi\b|\bhồi hộp\b"
 )
 _WEAKENING_PLAIN = re.compile(
-    r"\b((nguoi|ca nguoi) la (di|ra|lai)|(dung|ngoi) day la (xieu|te|loang choang)|moi (he|mo)( duoc)? mat|chong mat|choang|hoa mat|xay xam|bun run|tuc nguc|dau dau|nhuc dau|te (tay|chan|ran)|run tay|va mo hoi|non oi|oi mua|(non|oi) (ra|hoai|nhieu|lien tuc)|phu (chan|ne|thung)|met (qua|lam|moi|la|nhieu)|(nguoi|hoi|rat|dang|thay|keu|than) met)\b"
+    r"\b((nguoi|ca nguoi) la (di|ra|lai)|(dung|ngoi) day la (xieu|te|loang choang)|moi (he|mo)( duoc)? mat|chong mat|choang|hoa mat|xay xam|bun run|tuc nguc|dau dau|nhuc dau|te (tay|chan|ran)|mat mo|mo mat|run tay|va mo hoi|non oi|oi mua|(non|oi) (ra|hoai|nhieu|lien tuc)|phu (chan|ne|thung)|met (qua|lam|moi|la|nhieu)|(nguoi|hoi|rat|dang|thay|keu|than) met)\b|^met$|\bnoi kho$"
 )
 
 
@@ -395,7 +401,7 @@ _SIGN = r"(?:mệt(?: mỏi)?|nôn|ói|phù|choáng|chóng mặt|hoa mắt|xây 
 _NO_SIGN = re.compile(
     rf"\b(?:không|chưa|chẳng|hết|ko|k|hổng|hông)(?: (?:bị|có|còn|hề|thấy|ai|hay|cảm thấy))* {_SIGN}\b(?:(?: hay| hoặc| với| và)? {_SIGN}\b)*"
     r"|\bphù (?:mỹ|cát|yên|cừ|sa|hợp|ninh|lưu|du|đổng|hộ|vân|đăng|lãng|dung|khê|liễn|linh|lỗ|tân|lộc)\b|\bnôn nóng\b|\bhồi hộp (?:chờ|đợi|theo|quá)\b"
-    r"|\b(?:chạy|dọn|đi mua|thức|canh)\b(?:\s+\w+){0,6}\s+mệt\b|\b(?:nhức|đau) đầu nhẹ\b"
+    r"|\b(?:chạy|dọn|đi mua|thức|canh)\b(?:\s+(?!giờ\b)\w+){0,6}\s+mệt\b|\b(?:nhức|đau) đầu nhẹ\b"
 )
 _NO_SIGN_PLAIN = re.compile(
     r"\b(khong|chua|chang|het)( (bi|co|con|he|thay|ai|hay))* (met( moi)?|choang|hoa mat|te|run|nhuc dau|dau dau|chong mat|kho tho|dau nguc|trieu chung)\b"
@@ -409,7 +415,7 @@ def shows_symptoms(open_text: str) -> bool:
         said = _NO_SIGN_PLAIN.sub(
             " ", _DENIED_SIGN.sub(" ", _people(Clause(raw, normalize_for_match(raw), c.end)))
         )
-        if _ANY_SERIOUS.search(said) or _SPEECH.search(raw):
+        if _ANY_SERIOUS.search(said) or _SPEECH.search(raw) or _SIDE.search(said) or _FACE.search(said):
             return True
         if _WEAKENING_ACCENTED.search(raw) if c.marked else _WEAKENING_PLAIN.search(said):
             return True

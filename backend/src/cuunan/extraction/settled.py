@@ -4,6 +4,9 @@ Từ cấp cứu hay nằm trong những câu vô hại: "tháng trước ba em 
 nhà em bị rắn cắn". Phần này bỏ đúng vế đó và giữ mọi vế còn lại, nên "ba em khỏe rồi, còn mẹ em khó thở" vẫn đọc ra người mẹ.
 
 Nguyên tắc: chỉ bỏ khi câu nói rõ. Không chắc thì giữ, vì bỏ nhầm là mất một ca cấp cứu.
+
+Lưới dưới các luật bỏ: ``doubtful`` trả lại các vế bị bỏ vì một lý do YẾU (câu có chữ của lời tuyên truyền, lời đùa, con vật gõ không
+dấu). ``rules.analyse`` dò lại dấu hiệu nặng trên đúng các vế đó; thấy thì tin sang người trực, không im lặng thành P3.
 """
 
 from __future__ import annotations
@@ -11,6 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 
 from cuunan.extraction.drugs import OTHER_NAMES, VITAL_NAMES
 from cuunan.nlp.normalize import normalize_for_match
@@ -78,7 +82,7 @@ _NOT_FINE = re.compile(
     r"\b(khong|chua|chang|ko|k)( (con|duoc|he|thay|may|that))* (khoe|on|binh thuong)\b|\b(noi|bao|keu|tuong|nghi|cu)( \w+)? (la )?(khong sao|on|khoe)\b"
 )
 _STILL_BAD = re.compile(
-    r"\b(van|con|cu|lai|moi luc)( \w+){0,2} (chay mau|chay|ra mau|dau|kho|sot|lo mo|lo do|li bi|lu du|me|co giat|giat|non|oi|sung|tim|yeu|met|run)\b(?! (nhay|choi|tot|ngon))|\bkhong (cam|ngung|dung)( duoc)?\b"
+    r"\b(van|con|cu|lai|moi luc)( \w+){0,2} (chay mau|chay|ra mau|dau|kho|sot|xiu|ngat|lo mo|lo do|li bi|lu du|me|co giat|giat|non|oi|sung|tim|yeu|met|run)\b(?! (nhay|choi|tot|ngon))|\bkhong (cam|ngung|dung)( duoc)?\b"
     r"|\b(nang (hon|them|len)|tro nang|tro lai nang|xau (hon|di))\b"
 )
 # Vế "ổn" nói về nhà, nước, đường sá thì không phải người bệnh đã ổn
@@ -87,8 +91,14 @@ _ABOUT_PLACE = re.compile(
 )
 # ---- hỏi để tuyên truyền, làm bài, in tờ rơi
 _EDUCATION = re.compile(
-    r"\b((chia se|dang)( \w+)? (de|cho)( \w+){0,3} biet|dau hieu( \w+){1,4} la gi|phong khi can|muon biet de|to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|dien tap|lop( \w+)? (hoc|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)|phat (them |lai )?(loa|cau))\b"
+    r"\b(muon biet de|to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|lop( \w+)? (hoc(?! \w+ (truong|sap|do))|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)|phat (them |lai )?(loa|cau))\b"
 )
+# "Chia sẻ để mọi người biết", "phòng khi cần", "dấu hiệu này là gì": hay đứng ngay trong tin có người bệnh thật, nên chỉ bỏ vế
+# không nhắc ai cụ thể. Câu hỏi dấu hiệu thì chỉ bỏ đúng vế hỏi, phần sau là lời kể.
+_SHARING = re.compile(r"\b((chia se|dang)( \w+)? (de|cho)( \w+){0,3} biet|phong khi can)\b")
+_WHAT_SIGN = re.compile(r"\bdau hieu( \w+){1,4} la gi\b")
+# "Đang diễn tập": cả tin. "Không phải diễn tập đâu, có người bất tỉnh": không
+_DRILL_WORDS = re.compile(r"(?<!khong phai )(?<!khong phai la )(?<!chang phai )\bdien tap\b")
 # "Nếu người bị nạn không thở thì hô hấp nhân tạo": lời chỉ dẫn, chưa có ai bị
 _IF_SOMEBODY = re.compile(r"\b(neu|khi|gap)( (co|gap|thay))? (nguoi|ai|nan nhan)( \w+){1,8} thi\b")
 _FOR_REAL = re.compile(r"(?<!ai bị )(?<!không bị )(?<!không phải )\b(?:thật|thiệt)\b(?! (?:là|ra|sự))")
@@ -111,6 +121,12 @@ _DOG = re.compile(r"\bchó\b")  # "gọi cho em" gõ không dấu cũng thành "
 _ANIMAL_ATTACKS = re.compile(
     r"\bbi (con |may con )?(cho|meo|trau|bo|heo|lon)\b|\b(can|cao|huc|da|dop|tap|duoi) (\w+ )?(em|toi|tui|con|chau|be|nguoi|vao|trung|chan|tay|ong|ba)\b"
 )
+_FOR_ANIMAL = re.compile(r"\b(cho|cua)( \w+)? $")
+_OUR_ANIMAL = re.compile(r"\bcon (cho|bo|meo|heo|trau|ga|vit) (cua )?nha\b")
+# "Dắt con bò đi tránh lũ ba em ngất xỉu": con vật chỉ là việc đang làm
+_WITH_ANIMAL = re.compile(
+    r"\b(dat|giu|lua|duoi|keo|cuu|nhot|bat|cuoi|om|buoc|vot|cho|di tim|tim)( \w+){0,2} (con|dan|bay|cho|bo|trau|heo|ga|vit|meo)\b"
+)
 _MACHINE = re.compile(
     r"\b(may (giat|bom|phat|no|tinh|cay|say|lanh)|tu lanh|quat|dien thoai|laptop|wifi|xe may)\b"
 )
@@ -120,15 +136,20 @@ _THOUGHT_FINE = re.compile(r"\b(?:còn|vẫn|ổn|khỏe|đủ|bình thường|k
 _TURNS_OUT = re.compile(r"\b(te ra|hoa ra|thi ra|ai de|ai ngo|ai dau|hoa ra la)\b")
 _LIKE = re.compile(r"\bnhu( la)?( \w+)? (len con|bi|sap)( \w+){1,3}")
 _FIGURE = re.compile(
-    r"\b(?:muốn|muon) (?:lên cơn |len con )(?:đau tim|dau tim|đột quỵ|dot quy)\b|\bnh[àa](?: \w+)? b[ịi] ng[ắa]t\b(?= (?:từ|tu|điện|dien))|\btrên phim\b[^.!?\n]*"
-    r"|\bco giat(?: tay)?\b(?=[^.!?\n]*\b(?:phoi|may giat)\b)|"
-    r"\bnhư thể(?: \w+){1,9}|\b(?:xem|coi) lại (?:clip|video|phim)\b[^.!?\n]*|\b(?:gửi|nhắn|bấm) bậy\b[^.!?\n]*|"
+    r"\bnh[àa](?: \w+)? b[ịi] ng[ắa]t\b(?= (?:từ|tu|điện|dien))|\btrên phim (?:hay |cũng |thường )?(?:có|kể|chiếu) (?:ông|bà|người|cảnh|anh|chị|cô|chú|thằng|nhân vật|mấy|đoạn)\b[^.!?\n]*"
+    # "có giặt tay" gõ không dấu, không phải "co giật tay": phải có cả chuyện phơi hay máy giặt, và không ai bị điện giật
+    r"|\bco giat (?:tay(?! chan)|do|ao|quan ao|chan men)\b(?=[^.!?\n]*\b(?:phoi|may giat)\b)(?![^.!?\n]*\b(?:dien|cham|cuu)\b)|"
+    r"\bnhư thể (?:tui|tôi|mình|em|anh|chị|trời|ai|cả nhà)\b(?: \w+){1,9}"
+    r"|\b(?:xem|coi) lại (?:clip|video|phim)\b(?=[^.!?\n]*\b(?:năm (?:ngoái|kia|trước|xưa|\d+)|(?:hồi|đợt|trận|lũ|bão) (?:trước|xưa|năm)|rớt nước mắt)\b)[^.!?\n]*"
+    r"|(?<!không phải )(?<!không )\b(?:gửi|nhắn|bấm) bậy (?:câu|tin|chữ|lung tung|mấy|cái)\b[^,.;!?\n]*|"
     r"\b(?:muốn|muon) (?:ngất |ngat )?(?:xỉu|xiu|ngất|ngat)(?: (?:luôn|ngang|ngửa|luon|ngua|trời|troi|quá trời|đây))+\b"
     r"|\b(?:nóng|buồn|chán|thơm|ngon|cười|mắc cười|rét|cắn|ngứa|buồn ngủ|nong|buon|chan|cuoi|ret|ngua) (?:muốn |muon )?(?:chết|chet)(?: (?:đi|được|mất|luôn|di|duoc|mat|luon))*\b"
     r"|\b(?:đói|xót|buồn cười|thèm|nóng|doi|them|nong) (?:muốn )?(?:xỉu|xiu)\b"
     r"|\b(?:giá|tăng|đắt|đông|kẹt xe|gia|tang|dat|dong|ket xe)\b(?: \w+){0,6} (?:nghẹt|ngộp|nghet|ngop) (?:thở|tho)\b"
     r"|\b(?:đau|dau) tim (?:luôn|luon|vì|vi)\b"
 )
+# "Nhìn giá mà em muốn lên cơn đau tim"; "ba em muốn lên cơn đau tim" thì là người bệnh
+_HEART_JOKE = re.compile(r"\b(?:muốn|muon) (?:lên cơn |len con )(?:đau tim|dau tim|đột quỵ|dot quy)\b")
 # "Nước ngoài đường tới ngực nhưng nhà em nền cao, chưa vô giọt nào"
 _HOUSE_DRY = re.compile(
     r"\b(chua|khong)( \w+)? (vo|vao)( \w+)? (giot|nha|toi nha|san|trong nha)\b|\bnha( \w+){0,4} (kho rao|kho queo|con kho|khong ngap|chua ngap)\b"
@@ -138,8 +159,11 @@ _DEEP_ROAD = re.compile(
 )
 # Chuyện trong phim, trên ti vi, trong bài tập, trong sổ sách: cả câu không phải lời báo nạn
 _FICTION = re.compile(
-    r"\b(?:xem|coi|đọc|doc) (?:phim|ti vi|tivi|truyện|truyen|báo|thời sự|thoi su)(?: \w+){0,2} (?:thấy|thay|có|co)\b|\bphim\b(?: \w+){0,5} (?:có đoạn|có cảnh|kể|co doan|co canh|ke)\b"
-    r"|\b(?:tiểu thuyết|bài tập|bài văn|số liệu (?:cũ|này)|làm hồ sơ|bổ sung (?:sổ|hồ sơ)|tổng kết|báo cáo (?:bổ sung|tổng hợp)|tieu thuyet|bai tap|so lieu (?:cu|nay)|lam ho so|bo sung so|tong ket|bao cao (?:bo sung|tong hop))\b"
+    r"\b(?:(?:xem|coi) phim|(?:xem|coi|đọc|doc) (?:ti vi|tivi|truyện|truyen|báo|thời sự|thoi su))(?: (?!(?:thì|thi|mà|ma|ba|má|mẹ|me|bố|bo|ông|ong|bà|con|cháu|bé|be|chồng|vợ)\b)\w+){0,2} (?:thấy|thay|có|co)\b"
+    r"(?! (?:ba|má|mẹ|me|bố|bo|ông|ong|bà|con|cháu|chau|bé|be|chồng|chong|vợ|em)\b(?! con))|\bphim\b(?: \w+){0,5} (?:có đoạn|có cảnh|kể|co doan|co canh|ke)\b"
+)
+_PAPERWORK = re.compile(
+    r"\b(?:tiểu thuyết|bài tập|bài văn|số liệu (?:cũ|này)|làm hồ sơ|bổ sung (?:sổ|hồ sơ)|tổng kết|báo cáo (?:bổ sung|tổng hợp)|tieu thuyet|bai tap|so lieu (?:cu|nay)|lam ho so|bo sung so|tong ket|bao cao (?:bo sung|tong hop))\b"
 )
 # "Nếu nước dâng tới mái thì gọi số nào": gõ có dấu nên không lẫn với "nếu ... đang"
 # "Nếu không ai tới thì bà cụ chết mất" thì là lời kêu cứu, giữ nguyên
@@ -246,6 +270,27 @@ def _past(c: Clause) -> bool:
     return False
 
 
+# Người nhà của chính người gửi: "mẹ em", "ba tôi", "nhà em", "bé nhà em"
+_OWN = re.compile(
+    r"\b(ong|ba|bo|me|ma|cha|vo|chong|chu|bac|co|cau|di|con|chau|be|anh|chi|noi|ngoai|nha)( (noi|ngoai|gai|trai|ut|hai|nha|ba|tu))? (toi|em|tui|minh|chau)\b"
+)
+_OWN_ACCENTED = re.compile(
+    r"\b(?:ông|bà|ba|bố|bo|mẹ|má|mạ|cha|tía|vợ|chồng|chú|bác|cô|cậu|dì|con|cháu|bé|anh|chị|nội|ngoại|nhà)(?: (?:nội|ngoại|gái|trai|út|hai|nhà|ba|tư))? (?:tôi|em|tui|mình|cháu)\b"
+)
+_DAYS_AGO = re.compile(r"\b(tuan|ngay|hom|bua) (truoc|roi|vua roi)\b")
+
+
+def _since_then(i: int, said: Sequence[Clause]) -> bool:
+    """ "Ba hết thuốc chống đông tuần trước, giờ tê chân": hết từ tuần trước tới giờ, không phải chuyện đã xong."""
+    c = said[i]
+    return bool(
+        i + 1 < len(said)
+        and _DAYS_AGO.search(c.said)
+        and _RUN_OUT.search(c.said)
+        and _NOW_AGAIN.search(said[i + 1].said)
+    )
+
+
 _SENTENCES = re.compile(r"((?<=[.!?\n])\s+)")
 
 
@@ -258,17 +303,45 @@ def _mentions_past(text: str) -> bool:
     )
 
 
+_SOMEONE_THERE = re.compile(
+    r"\b(co|\d+|mot|may) nguoi\b|\bco tai nan\b|\bnguoi (gay|ngat|xiu|nam|chet|bat tinh)\b"
+)
+
+
+def _own(c: Clause) -> bool:
+    return bool(_OWN_ACCENTED.search(c.raw) if c.marked else _OWN.search(c.said))
+
+
+def _unless_a_patient(m: re.Match[str]) -> str:
+    before = Clause(m.string[max(0, m.start() - 24) : m.start()], "", "")
+    said = Clause(before.raw, normalize_for_match(before.raw), "")
+    return m.group() if _own(said) else " qqq "
+
+
+def _without_story(sentence: str) -> str:
+    """Bỏ từ vế "đọc báo thấy..." trở đi, dừng ở vế nói về nhà mình: "đọc báo thấy có đoàn cứu trợ, mẹ em hết insulin"."""
+    out: list[str] = []
+    in_story = False
+    for c in clauses(sentence):
+        in_story = bool(_FICTION.search(c.raw)) or (in_story and not _own(c))
+        out.append(("qqq" if in_story else c.raw) + (c.end or " "))
+    return " ".join(out)
+
+
 def without_long_ago(orig: str) -> str:
     """Bỏ vế kể chuyện năm trước, đợt trước, và lời nói quá, trước khi dò MỌI dấu hiệu nguy hiểm."""
-    text = _WHAT_IF.sub(" qqq ", _FIGURE.sub(" qqq ", orig))
-    if _FICTION.search(text) and not _CALLING.search(normalize_for_match(text)):
-        text = "".join(" qqq. " if _FICTION.search(s) else s for s in _SENTENCES.split(text))
+    text = _WHAT_IF.sub(" qqq ", _FIGURE.sub(" qqq ", _HEART_JOKE.sub(_unless_a_patient, orig)))
+    if (_FICTION.search(text) or _PAPERWORK.search(text)) and not _CALLING.search(normalize_for_match(text)):
+        text = "".join(
+            " qqq. " if _PAPERWORK.search(s) else _without_story(s) if _FICTION.search(s) else s
+            for s in _SENTENCES.split(text)
+        )
     if _HOUSE_DRY.search(normalize_for_match(text)):
         text = _DEEP_ROAD.sub(" qqq ", text)
     if not _mentions_past(text):
         return text
     said = clauses(text)
-    past = [_past(c) for c in said]
+    past = [_past(c) and not _since_then(i, said) for i, c in enumerate(said)]
     if not any(past):
         return text
     if not _CALLING.search(normalize_for_match(text)):
@@ -295,6 +368,27 @@ def _who(c: Clause) -> set[str]:
     return {w for w in words if w}
 
 
+# Một người cụ thể đi liền một dấu hiệu nặng trong cùng vế. "Bà con", "em" trong "nhà em", "của ba em" thì không phải người bệnh
+_SIGNS = (
+    r"(?:bat tinh|kho tho|ngop tho|ngung tho|khong tho|co giat|len con|ngat|xiu|hon me|dot quy|tai bien|nhoi mau|xuat huyet|meo mieng|tim (?:tai|moi|nguoi)|tai met"
+    r"|chay mau|mat mau|nguy kich|lo mo|li bi|guc|nam im|bat dong|duoi nuoc|dien giat|giat dien|bi giat|liet|gay (?:chan|tay|co|xuong)|ran can|ngo doc|nuoc cuon)"
+)
+_GAP = r"(?: (?!(?:khong|chua|het|neu|nho|so|tranh|chang)\b)\w+){0,4}"
+_HURT = re.compile(
+    rf"\b(?<!nha )(?<!cua )(?:ong|ba(?! con)|bo|me|ma|cha|vo|chong|chu|bac|con|chau|be|anh|em|noi|ngoai|dua|cu|(?:co|thay|\d+|mot|hai|may) nguoi|nguoi (?:nha|gia|em)){_GAP} {_SIGNS}\b"
+)
+_HURT_ACCENTED = re.compile(
+    r"\b(?<!nhà )(?<!của )(?:ông|bà(?! con)|bố|mẹ|má|mạ|cha|ba|tía|vợ|chồng|chú|bác|cô|cậu|dì|con|cháu|bé|anh|chị|em|nội|ngoại|đứa|cụ|bạn|(?:có|thấy|\d+|một|hai|mấy) người|người (?:nhà|già|em))\b"
+)
+
+
+def _hurt(c: Clause, said: str | None = None) -> bool:
+    """Vế này (hay phần đầu ``said`` của nó) kể một người cụ thể đang có dấu hiệu nặng."""
+    if not _HURT.search(c.said if said is None else said):
+        return False
+    return not c.marked or bool(_HURT_ACCENTED.search(c.raw))
+
+
 def _fine(c: Clause) -> bool:
     return bool(_FINE.search(_NOT_FINE.sub(" qqq ", c.said)))
 
@@ -304,7 +398,18 @@ def _about_animal(c: Clause) -> bool:
         said = normalize_for_match(_CON_CHO.sub(" qqq ", c.raw))
     else:
         said = _CON_CHO_PLAIN.sub(" qqq ", c.said)
-    return bool((_ANIMAL.search(said) or _DOG.search(c.raw)) and not _ANIMAL_ATTACKS.search(c.said))
+    if not (_ANIMAL.search(said) or _DOG.search(c.raw)) or _ANIMAL_ATTACKS.search(c.said):
+        return False
+    if _WITH_ANIMAL.search(said) and _hurt(c):
+        return False
+    lost = _RUN_OUT.search(said)  # "mẹ hết insulin mà nhà còn mỗi con chó"
+    animal = _ANIMAL.search(said)
+    return not (
+        lost
+        and animal
+        and lost.end() < animal.start()
+        and not _FOR_ANIMAL.search(said[: animal.start()] + " ")
+    )
 
 
 def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool], still_bad_from: int) -> bool:
@@ -327,37 +432,62 @@ def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool], still
     return False
 
 
-def _settled(
+class _Why(StrEnum):
+    """Vì sao một vế không nói về người đang nguy hiểm."""
+
+    CHAC = "chac"  # chuyện cũ, đã ổn, câu "nếu ai...", con vật gõ có dấu
+    YEU = "yeu"  # có thể đọc sai: câu mang chữ của lời tuyên truyền, lời đùa, "con bo me"
+
+
+def _why_settled(
     i: int,
     said: Sequence[Clause],
     fine: Sequence[bool],
     *,
     still_bad_from: int,
     teaching: bool,
+    sharing: bool,
     long_ago: bool,
     joking: bool,
     keep_recovered: bool,
-) -> bool:
+) -> _Why | None:
     c = said[i]
-    if (long_ago and _past(c)) or _IF_SOMEBODY.search(c.said):
-        return True
+    if (long_ago and _past(c) and not _since_then(i, said)) or _IF_SOMEBODY.search(c.said):
+        return _Why.CHAC
     if fine[i] and not keep_recovered and not _STILL_BAD.search(c.said):
-        return True
-    if _NOBODY.search(c.said):
-        return True
-    if (
-        _THOUGHT.search(c.said)
-        and not _THOUGHT_FINE.search(c.raw)
-        and any(_TURNS_OUT.search(d.said) for d in said[i : i + 3])
-    ):
-        return True
+        return _Why.CHAC
+    nobody = _NOBODY.search(c.said)
+    if nobody:  # "bà bất tỉnh mà nhà không có ai", "hết insulin mà không có ai": không có ai GIÚP
+        first = c.said[: nobody.start()]
+        if not (_hurt(c, first) or _RUN_OUT.search(first)):
+            return _Why.CHAC
     if teaching and not _SOMEBODY_HAS_IT.search(_ADDRESSING.sub(" ", c.said)):
-        return True
+        return _Why.CHAC if _DRILL_WORDS.match(said[0].said) else _Why.YEU
+    if (sharing or _WHAT_SIGN.search(c.said)) and not (
+        _hurt(c) or _own(c) or _SOMEONE_THERE.search(c.said) or _RUN_OUT.search(c.said)
+    ):
+        return _Why.YEU
     if _about_animal(c):
-        return True
+        return _Why.CHAC if c.marked or _OUR_ANIMAL.search(c.said) else _Why.YEU
     if joking and _JOKE.search(c.raw) and not _who(c):
-        return True
-    return not keep_recovered and _recovered_later(i, said, fine, still_bad_from)
+        return _Why.YEU
+    if not keep_recovered and _recovered_later(i, said, fine, still_bad_from):
+        return _Why.CHAC
+    return None
+
+
+def _without_thought(i: int, said: Sequence[Clause]) -> str:
+    """Cắt đúng đoạn "tưởng ... ai dè": "mẹ khó thở tưởng bị cảm ai dè nặng quá" còn "mẹ khó thở ... ai dè nặng quá"."""
+    c = said[i]
+    m = _THOUGHT.search(c.said)
+    if not m or _THOUGHT_FINE.search(c.raw) or not any(_TURNS_OUT.search(d.said) for d in said[i : i + 3]):
+        return c.raw
+    end = _TURNS_OUT.search(c.said, m.end())
+    words = c.raw.split()
+    if len(words) != len(c.said.split()):
+        return c.raw if _hurt(c) else "qqq"
+    stop = len(c.said[: end.start()].split()) if end else len(words)
+    return " ".join([*words[: len(c.said[: m.start()].split())], "qqq", *words[stop:]])
 
 
 # Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này
@@ -372,36 +502,59 @@ def without_settled(orig: str, *, keep_recovered: bool = False) -> str:
 
     ``keep_recovered``: giữ các vế về người đã đỡ. Dùng cho chuyện hết thuốc: "vẫn khỏe", "vẫn tỉnh táo" không làm có thuốc trở lại.
     """
+    return _split(orig, keep_recovered=keep_recovered)[0]
+
+
+def doubtful(orig: str) -> bool:
+    """``without_settled`` có bỏ vì lý do yếu một vế kể người cụ thể đang có dấu hiệu nặng không."""
+    return any(_hurt(c) for c in _split(orig, keep_recovered=False)[1])
+
+
+def _split(orig: str, *, keep_recovered: bool) -> tuple[str, list[Clause]]:
+    """Phần còn mở, và các vế bị bỏ vì lý do yếu."""
     text = without_prevention(orig)
     if text == orig and not (_MAYBE_SETTLED.search(normalize_for_match(orig)) or _JOKE.search(orig)):
-        return orig
+        return orig, []
     said = clauses(text)
-    teaching = any(_EDUCATION.search(c.said) for c in said) and not _FOR_REAL.search(text)
+    teaching = any(_EDUCATION.search(c.said) or _DRILL_WORDS.search(c.said) for c in said) and not (
+        _FOR_REAL.search(text)
+    )
+    sharing = any(_SHARING.search(c.said) for c in said)
     fine = [_fine(c) for c in said]
     joking = bool(_JOKE.search(orig))
     joked = joking or bool(_JOKE.search(text))
     long_ago = _mentions_past(text)
     still_bad_from = max((i for i, c in enumerate(said) if _STILL_BAD.search(c.said)), default=-1)
+    calling = bool(_CALLING.search(normalize_for_match(text)))
     kept: list[str] = []
+    weak: list[Clause] = []
     dropped = text != orig
     for i, c in enumerate(said):
-        if _settled(
+        why = _why_settled(
             i,
             said,
             fine,
             still_bad_from=still_bad_from,
             teaching=teaching,
+            sharing=sharing,
             long_ago=long_ago,
             joking=joked,
             keep_recovered=keep_recovered,
-        ) or (joking and (_MACHINE.search(c.said) or not _who(c))):
+        )
+        if why is None and joking and (_MACHINE.search(c.said) or not _who(c)):
+            why = _Why.YEU
+        if why is not None:
             dropped = True
             kept.append("qqq" + (c.end or " "))
+            if why is _Why.YEU:
+                weak.append(c)
             continue
-        raw = c.raw
+        raw = _without_thought(i, said)
+        if raw != c.raw and calling:  # "nghe nói có người bất tỉnh, ai ngờ là bác Ba, cứu với"
+            weak.append(c)
         if _MACHINE.search(c.said):
             raw = re.sub(r"\s(?:như|nhu)\s(?:lên|len)\s(?:cơn|con)\s.*$", " qqq", raw)
-        if _RECORD.search(c.said):
+        if raw == c.raw and _RECORD.search(c.said):
             words = raw.split()
             folded = [normalize_for_match(w) for w in words]
             if len(folded) == len(c.said.split()):  # mỗi chữ gấp thành đúng một chữ: cắt theo vị trí
@@ -411,7 +564,7 @@ def without_settled(orig: str, *, keep_recovered: bool = False) -> str:
                 raw = " ".join([*words[:start], "qqq", *words[start + len(m.group().split()) :]])
         dropped = dropped or raw != c.raw
         kept.append(raw + (c.end or " "))
-    return " ".join(kept) if dropped else orig
+    return (" ".join(kept) if dropped else orig), weak
 
 
 __all__ = [
@@ -419,6 +572,7 @@ __all__ = [
     "PREVENTED",
     "Clause",
     "clauses",
+    "doubtful",
     "lying_outside",
     "without_long_ago",
     "without_prevention",

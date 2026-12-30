@@ -47,6 +47,7 @@ from cuunan.extraction.scenes import PERSON as _PERSON
 from cuunan.extraction.scenes import PERSON_MODS as _PERSON_MODS
 from cuunan.extraction.settled import (
     NOT_A_PLACE,
+    doubtful,
     lying_outside,
     without_long_ago,
     without_prevention,
@@ -200,7 +201,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\b(lo mo|me man|me sang(?! (nha|ben|truong|tram|cho|o|nay|som|gio|day|do|kia)\b)|hon me|li bi|am u)\b",
         r"\b(lay|goi) (hoai |mai )?khong (tinh|day)\b",
         r"\bnong ham hap\b",
-        r"\b(ngat|bat tinh|(?<!chong )(?!(?<=thuoc )co giat (?:cua|cho) )co giat|lim)\b",
+        r"\b(ngat|bat tinh|(?<!thuoc chong )(?<!vien chong )(?<!uong chong )(?<!tri chong )(?<!ngua chong )(?!(?<=thuoc )co giat (?:cua|cho) )co giat|lim)\b",
         # cách nói thường ngày về thở, tim, não, sinh nở, ngộ độc (chỉ các cụm mà dạng gấp không mơ hồ)
         r"\bkhong tho( (duoc|noi|nua|ra)\b|$)",
         r"\btho het noi\b",
@@ -642,6 +643,13 @@ _SWEPT_NAMED = re.compile(
     r"|\b(?:chú|bác|cô|cậu|dì|cụ|mợ|thím|dượng|ngoại|nội|mệ)\s+(?:đã\s+|vừa\s+)?bị\s+(?:(?:nước\s+|lũ\s+)?(?:cuốn|trôi)|(?:nước|lũ)\s+(?:kéo|hút))\b"
     rf"|\b(?:thang|ong|anh|chi) {_NOT_A_NAME}\w+ (?:da |vua )?bi (?:nuoc |lu )?(?:cuon|troi)\b"
 )
+# "Con em trôi mất rồi", "mẹ trôi rồi, chưa tìm thấy": người, không cần chữ "bị". Người phải đứng đầu vế: "xe con em trôi mất
+# rồi", "thuốc của mẹ trôi mất rồi" là đồ đạc.
+_KIN_ADRIFT = re.compile(
+    r"(?:^|[.,;:!?…\n]\s*|\b(?:cứu|thấy|ơi|và|giờ|nãy|qua|nay|có)\s+)(?:(?:ông|bà|ba|bố|mẹ|má|mạ|cha|tía|vợ|chồng|con|cháu|bé|em|chú|bác|cô|cậu|dì|nội|ngoại|thằng (?:bé|nhỏ|cu)|(?:\d+|hai|ba|mấy) (?:người|đứa|cháu|mẹ con|bà cháu))"
+    r"(?:\s+(?:nội|ngoại|gái|trai|út|hai|ba|tư|nhỏ|tôi|em|tui|mình|cháu|con|nhà)){0,3})\s+(?:(?:đang|đã|vừa|mới|bị|lại)\s+)*trôi\s+(?:mất|rồi|đi|luôn|xa|tuốt|theo|xuống|ra)\b"
+    r"|(?:^|[.,;:!?\n]\s*)(?:con|me|bo|chong|vo) (?:em|toi|tui|minh|gai em|trai em) (?:bi |da |dang )?troi (?:mat|di|luon|theo) (?:roi|nuoc|song|lu)\b"
+)
 _SANK = re.compile(rf"\b{_BOAT_WORD}(?:\s+\w+){{0,4}}\s+chìm\b|\bchìm\s+{_BOAT_WORD}\b")
 _SANK_PLAIN = re.compile(r"\b(ghe|xuong|thuyen|ca ?no)( (bi|da|em|toi|tui|cua|nha))* chim\b")
 _NOBODY_ABOARD = re.compile(r"\b(khong|chua)( co)? (ai|nguoi)( nao)? (tren|o tren|trong)\b")
@@ -711,7 +719,7 @@ _ON_A_ROPE = re.compile(
     r"\b(?:bám|nắm|níu|giữ)\s+(?:được\s+|vào\s+|chặt\s+|lấy\s+|sợi\s+)*dây\b|\b(?:bam|nam|niu)\s+(?:vao\s+|duoc\s+)?day\b.*\btuot\s+tay\b"
 )
 _LOSING_GRIP = re.compile(r"\b(tuot|moi|ra roi) tay\b")
-_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+_ACCENTED_WORD = re.compile(r"(?<!\w)[0-9A-Za-z_]*[^\W\x00-\x7f]\w*")
 
 
 # Bệnh tim: dạng gấp "tim" cũng là "tìm" ("đang tìm hai cháu", "tìm ghe") và "tím" ("tím tái"), nên có dấu thì đọc đúng
@@ -1010,6 +1018,7 @@ _FOUND_ALIVE = re.compile(
 _NO_THEN_THERE_IS = re.compile(
     r"\b(không|khong|hông|hong|hổng|ko|kg|k)(\s*[,.;:?!…]+\s*)(?=(?:có|co)\b)", re.IGNORECASE
 )
+_BLANKS = re.compile(r"[^\S\n]+")
 _NO_NGHE_TINH = re.compile(r"\bnỏ\b", re.IGNORECASE)  # tiếng "không" của Nghệ Tĩnh
 
 
@@ -1041,6 +1050,9 @@ def _at_last_stand(t: str, orig: str) -> bool:
 
 def _named_person_swept(orig: str, t_hz: str) -> bool:
     """ "Thằng Tí bị cuốn", "cô bị nước cuốn"; "chị Lan bị cuốn vào bộ phim", "anh Tuấn bị trôi mất chiếc xe" thì không."""
+    for m in _KIN_ADRIFT.finditer(orig):
+        if _NOT_LOST_THING.match(f" {normalize_for_match(orig[m.end() : m.end() + 40])}"):
+            return True
     for m in _SWEPT_NAMED.finditer(orig):
         after = f" {normalize_for_match(orig[m.end() : m.end() + 40])}"
         in_water = m.group().endswith("trôi") or after.startswith((" troi", " di", " mat"))
@@ -1518,6 +1530,7 @@ def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
 def analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
+    text = _BLANKS.sub(" ", text)  # hai dấu cách, dấu cách cứng: nhiều mẫu chỉ nhận đúng một dấu cách
     text, unread_glued = spell_out(unicodedata.normalize("NFC", text))
     text = lying_outside(_NO_NGHE_TINH.sub("không", text))
     text = _NO_THEN_THERE_IS.sub(r"\1 qqq\2", text)
@@ -1612,6 +1625,15 @@ def analyse(text: str) -> RuleFindings:
     ):
         f.life_threat_unclear = True
         f.hits.append("y_te:chua_ro")
+    if (
+        not (f.life_threat_stated or f.life_threat_unclear or f.says_already_safe or f.told_as_over)
+        and not _is_p1(f.hazards)
+        and seen.text != orig
+        and doubtful(_without_figures(orig))
+    ):
+        # luật bỏ vế đã gạt một người có dấu hiệu nặng mà lý do bỏ không chắc: để người trực đọc
+        f.life_threat_unclear = True
+        f.hits.append("bo_qua:khong_chac")
     if not f.hazards:
         f.hazards.append(Hazard.KHAC)
     return f
