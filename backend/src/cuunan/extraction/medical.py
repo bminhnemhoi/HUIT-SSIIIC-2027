@@ -65,14 +65,14 @@ _ALWAYS = re.compile(
     r"|(dau|chan|mong|tay) (cua )?(em be|dua be|be|con|chau|thai)( \w+)? (ra|tho|loi|chui|lo)( ra)?( ngoai)?( roi)?|(em be|dua be|be|con) (sap|dang|gan) (ra|chui ra|lot long)( roi)?$"
     r"|(em be|dua be|be)( \w+){0,2} (tho|loi|chui) (dau|chan) ra|nhau( thai)? (chua|khong) (ra|bong)"
     r"|thai( \w+){0,3} (khong|het|ngung|it) (dap|may|cu dong)|sa day ron|san giat|tien san giat"
-    r"|dung (mat|trong)|tron trung|mat( \w+)? (tron nguoc|dung trong|trong nguoc)|co cung|giat (dung dung|lien tuc|tung con|ca nguoi)|cung (ham|do|do ca nguoi)|uon van"
+    r"|dung (mat|trong)|tron trung|mat( \w+)? (tron nguoc|dung trong|trong nguoc)|giat (dung dung|lien tuc|tung con|ca nguoi)|cung (ham|do|do ca nguoi)|uon van"
     r"|(khong|het|chang) (bat duoc |thay |con )mach|ep tim|ho hap nhan tao|ha hoi thoi ngat|xuat huyet nao|nhiem trung (mau|huyet)"
     r"|(nguoi|tay chan|minh|toan than)( \w+){0,2} (lanh (ngat|toat|tanh)|tim tai|tim ngat|tim lai)|moi( \w+)? (nhot|trang bech)|khong con run"
     r"|(veo|lay|goi|keu|lac|danh|cau)( \w+){0,4} khong (mo mat|nhuc nhich|phan ung|biet gi|he hay)|khong mo (duoc )?mat"
     r"|(doi|dinh|sap|muon|tinh|dang)( \w+)? nhay (xuong|cau|song|lau|gieng))\b"
 )
 _ALWAYS_ACCENTED = re.compile(
-    r"\b(?:sắp|đang|chuẩn bị|mới|vừa|muốn)\s+(?:đẻ|đẻ rớt|đẻ rơi)\b|\bđẻ\s+(?:rớt|rơi)\b|\brặn\b|\b(?:mắc|kẹt|nghẹn|vướng)(?:\s+\w+){0,3}\s+(?:cổ|họng)\b(?!\s+áo)|\bhóc\b(?!\s+búa)"
+    r"\bcổ\s+(?:bị\s+|gáy\s+)?cứng\b|\bcứng\s+cổ\b|^co (?:bi |gay )?cung(?: (?:do|ngac|lai|roi|lam|qua))?$|\b(?:sắp|đang|chuẩn bị|mới|vừa|muốn)\s+(?:đẻ|đẻ rớt|đẻ rơi)\b|\bđẻ\s+(?:rớt|rơi)\b|\brặn\b|\b(?:mắc|kẹt|nghẹn|vướng)(?:\s+\w+){0,3}\s+(?:cổ|họng)\b(?!\s+áo)|\bhóc\b(?!\s+búa)"
     r"|\bsặc\s+(?:sữa|cháo|bột|nước)\b|\btreo cổ\b|\b(?:cắt|rạch|cứa)\s+(?:cổ )?(?:tay|mạch)(?:\s+\w+){0,3}\s+(?:tự tử|tự sát|tự vẫn|chết)\b|\bnhảy\s+(?:cầu|sông|lầu|giếng)\b"
     r"|\b(?:uống|nuốt)(?:\s+\w+){0,5}\s+(?:tự tử|tự sát|tự vẫn|quá liều)\b|\b(?:tự tử|tự sát|tự vẫn)(?:\s+\w+){0,4}\s+(?:máu|thuốc|bất|cứu|rồi)\b"
     r"|\bbị\s+(?:đâm|chém|bắn)\b|\bnói\s+(?:sảng|nhảm)\b|\b(?:mặt|môi|người)\s+(?:\w+\s+){0,2}tím\b|\btím\s+(?:tái|ngắt|lại|lịm|đen|mặt|rịm|môi)\b|\btrợn\s+(?:mắt|trừng|ngược)\b|\b[sx]ùi\s+bọt\b"
@@ -91,7 +91,7 @@ _FACE = re.compile(
     r"|\bnuoc (mieng|dai|bot)( \w+){0,2} (chay|trao)\b"
 )
 _SPEECH = re.compile(
-    r"\bnói(?:\s+chuyện)?(?:\s+cứ)?\s+(?:đớ|ngọng|líu|lắp|không rõ|không ra|không được|không thành)\b|\b(?:đớ|líu|cứng)\s+lưỡi\b|\bú ớ\b|\bấp úng\b"
+    r"\bnói(?:\s+chuyện)?(?:\s+cứ)?\s+(?:đớ|ngọng|líu|lắp|khó|không rõ|không ra|không được|không thành)\b|\b(?:đớ|líu|cứng)\s+lưỡi\b|\bú ớ\b|\bấp úng\b"
     r"|\bnoi (?:ngong|liu|lap|khong ro|khong ra|khong thanh|khong duoc)\b|\bcung luoi\b|\bu o khong\b|\bkhông (?:nói được|ra câu|tròn câu)\b|\bkhong (?:ra|tron) cau\b"
 )
 _SIDE = re.compile(
@@ -263,12 +263,20 @@ def without_denied_flood(t: str) -> str:
     )
 
 
+# "Cần Thơ ngập" gấp thành "thở ngạt", "nước có rút" thành "co rút"
+_SOUNDS_LIKE_SIGN = re.compile(r"\b(?:cần thơ|phú thọ|có (?:rút|thật|thắt|quắp))\b")
+# "Gọi trạm không thấy trả lời": không phải người bệnh lơ mơ
+_NO_ANSWER = re.compile(
+    r"\b(?:goi|nhan)(?: \w+){0,2} (?:xa|phuong|tram|ubnd|uy ban|cong an|11[2345]|tong dai|benh vien|doi|so)(?: \w+){0,4}? khong(?: (?:thay|ai|co ai))* (?:tra loi|bat may|nghe)\b"
+)
+
+
 def _people(c: Clause) -> str:
     """Dạng gấp của vế, danh xưng gõ có dấu ("cô", "dì", "cụ") đổi thành "người", tên "Bi" không đọc là "bị"; bỏ đồ đạc của ai đó."""
     if not c.marked:
-        return BELONGINGS.sub(" qqq ", c.said)
-    raw = _NAMED_BI.sub("qqq", _KIN_ACCENTED.sub("người", c.raw))
-    return BELONGINGS.sub(" qqq ", normalize_for_match(raw))
+        return _NO_ANSWER.sub(" qqq ", BELONGINGS.sub(" qqq ", c.said))
+    raw = _NAMED_BI.sub("qqq", _KIN_ACCENTED.sub("người", _SOUNDS_LIKE_SIGN.sub("qqq", c.raw)))
+    return _NO_ANSWER.sub(" qqq ", BELONGINGS.sub(" qqq ", normalize_for_match(raw)))
 
 
 _DENIED_SIGN = re.compile(
@@ -352,6 +360,42 @@ def read_medical(open_text: str) -> Medical:
     return Medical.CHUA_RO if Medical.CHUA_RO in levels else Medical.KHONG
 
 
+# Dấu hiệu nhẹ hơn cấp cứu, đủ để biết người bệnh mạn tính đang trở nặng khi hết thuốc. "Mệt" gấp trùng "mét", "ói" trùng
+# "ơi", "phù" trùng "Phú": gõ có dấu thì đọc trên bản gốc.
+_WEAKENING_ACCENTED = re.compile(
+    r"\bmệt\b|\bnôn\b|\bói\b|\bphù\b|\bchoáng\b|\bchóng mặt\b|\bhoa mắt\b|\bxây xẩm\b|\bbủn rủn\b|\btức ngực\b|\bđau đầu\b|\bnhức đầu\b|\btê\s+(?:tay|chân|rần|hai)\b|\b(?:tay|chân)(?:\s+(?:tay|chân))?\s+(?:bị\s+)?tê\b|\bmắt\s+mờ\b|\bmờ\s+mắt\b|\brun\s+(?:tay|rẩy)\b|\bvã mồ hôi\b|\bhồi hộp\b"
+)
+_WEAKENING_PLAIN = re.compile(
+    r"\b(chong mat|choang|hoa mat|xay xam|bun run|tuc nguc|dau dau|nhuc dau|te (tay|chan|ran)|run tay|va mo hoi|non oi|oi mua|(non|oi) (ra|hoai|nhieu|lien tuc)|phu (chan|ne|thung)|met (qua|lam|moi|la|nhieu)|(nguoi|hoi|rat|dang|thay|keu|than) met)\b"
+)
+
+
+# Lời khai KHÔNG có dấu hiệu nào, và chữ trùng: "Phù Mỹ", "phù sa", "nôn nóng", "hồi hộp chờ"
+_SIGN = r"(?:mệt(?: mỏi)?|nôn|ói|phù|choáng|chóng mặt|hoa mắt|xây xẩm|tức ngực|đau ngực|khó thở|đau đầu|nhức đầu|đau|tê(?: tay)?(?: chân)?|run(?: tay)?|vã mồ hôi|co giật|triệu chứng)"
+_NO_SIGN = re.compile(
+    rf"\b(?:không|chưa|chẳng|hết|ko|k|hổng|hông)(?: (?:bị|có|còn|hề|thấy|ai|hay|cảm thấy))* {_SIGN}\b(?:(?: hay| hoặc| với| và)? {_SIGN}\b)*"
+    r"|\bphù (?:mỹ|cát|yên|cừ|sa|hợp|ninh|lưu|du|đổng|hộ|vân|đăng|lãng|dung|khê|liễn|linh|lỗ|tân|lộc)\b|\bnôn nóng\b|\bhồi hộp (?:chờ|đợi|theo|quá)\b"
+    r"|\b(?:chạy|dọn|đi mua|thức|canh)\b(?:\s+\w+){0,6}\s+mệt\b|\b(?:nhức|đau) đầu nhẹ\b"
+)
+_NO_SIGN_PLAIN = re.compile(
+    r"\b(khong|chua|chang|het)( (bi|co|con|he|thay|ai|hay))* (met( moi)?|choang|hoa mat|te|run|nhuc dau|dau dau|chong mat|kho tho|dau nguc|trieu chung)\b"
+)
+
+
+def shows_symptoms(open_text: str) -> bool:
+    """Người bệnh đang có dấu hiệu trở nặng, dù chưa đủ để tự nó là cấp cứu. Dùng cho ca hết thuốc (``medicine.py``)."""
+    for c in clauses(open_text):
+        raw = _NO_SIGN.sub(" qqq ", c.raw)
+        said = _NO_SIGN_PLAIN.sub(
+            " ", _DENIED_SIGN.sub(" ", _people(Clause(raw, normalize_for_match(raw), c.end)))
+        )
+        if _ANY_SERIOUS.search(said) or _SPEECH.search(raw):
+            return True
+        if _WEAKENING_ACCENTED.search(raw) if c.marked else _WEAKENING_PLAIN.search(said):
+            return True
+    return False
+
+
 def something_happened(open_text: str) -> bool:
     """Có người "bị" một chuyện, hay "không khỏe", mà không luật nào đọc ra. Chỉ gọi khi tin chưa có dấu hiệu nào khác."""
     parts = clauses(open_text)
@@ -365,4 +409,4 @@ def something_happened(open_text: str) -> bool:
     return any((_HAPPENED.search(t) or _UNWELL.search(t)) and not _CHRONIC.search(t) for t in said)
 
 
-__all__ = ["Medical", "read_medical", "something_happened", "without_denied_flood"]
+__all__ = ["Medical", "read_medical", "shows_symptoms", "something_happened", "without_denied_flood"]

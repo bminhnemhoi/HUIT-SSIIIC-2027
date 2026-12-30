@@ -14,6 +14,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 
 from cuunan.domain.enums import Vulnerable
+from cuunan.extraction.drugs import OTHER_NAMES, VITAL_NAMES
 from cuunan.nlp.normalize import normalize_for_match
 
 
@@ -28,24 +29,25 @@ _ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
 _SENTENCE = re.compile(r"[.;!?…]+(?=\s|$)|\n+")
 # Từ có dấu mà dạng gấp trùng với từ cần dò
 _NOT_MEDICINE = re.compile(
-    r"\bthuộc\b|\bthuốc\s+(?:lá|lào|nổ|nhuộm|trừ|diệt|sâu|chuột|tẩy|khử)\b"
-    r"|\bthuoc\s+(?:la|no|nhuom|tru|diet|sau|chuot|tay|khu)\b(?!\s+(?:khuan|vuc))"
+    r"\bthuộc\b|\bhết\s+thuốc\s+chữa\b(?!\s+(?:bệnh|cho|trị|tim))|\bthuốc\s+(?:lá|lào|nổ|nhuộm|trừ|diệt|sâu|chuột|tẩy|khử|xịt\s+(?:muỗi|côn\s+trùng|ruồi|kiến|gián))\b"
+    r"|\bthuoc\s+(?:la|no|nhuom|tru|diet|sau|chuot|tay|khu|xit\s+(?:muoi|con\s+trung|ruoi|kien|gian))\b(?!\s+(?:khuan|vuc))"
 )
 _NOT_FEVER = re.compile(
     r"\bsót\b|\bsọt\b|\bsốt\s+(?:ruột|đất|giá|vé|cà|me)\b|\b(?:nước|cơn)\s+sốt\s+(?:cà|giá|đất)\b"
 )
 _MEDICINE = (
-    r"(thuoc(?! (xa|phuong|huyen|thi|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve|doi|nhom)\b)|insulin"
-    r"|khang sinh|(lo|binh|ong|chai) xit|oresol|bong bang|bang gac|dich truyen|dich loc)"
+    r"(thuoc(?! (xa|phuong|huyen|thi (xa|tran)|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve|doi|nhom)\b)|insulin"
+    rf"|khang sinh|(lo|binh|ong|chai) xit|oresol|bong bang|bang gac|dich truyen|dich loc|{VITAL_NAMES}|{OTHER_NAMES})"
 )
-_AMOUNT = r"(\d+|mot|hai|ba|bon|nam|vai|may|it|nua|duoc|du|dung|chung)"
+_AMOUNT = r"(\d+|mot|hai|ba|bon|nam|vai|may|it|nua|duoc|du(?= (\d+|mot|hai|ba|bon|nam|may|vai|den|toi|mai|hom|trong)\b)|dung|chung)"
 # "không cần thuốc", "chưa hết thuốc", "có thuốc rồi": không thiếu
 _NOT_SHORT = re.compile(
-    r"\b(khong|chua|khoi|chang) (can|thieu|het|phai xin)\b|\b(co|du|con nhieu|con du) (thuoc|insulin)( men)? (roi|ca|het|dung)\b"
+    r"\b(khong|chua|khoi|chang)( co)?( ai)? (can|thieu|het|phai xin)\b|\bai (can|thieu)\b(?=( \w+){1,8} (thi|cu) )|\b(co|du|con nhieu|con du) (thuoc|insulin)( men)? (roi|ca|het|dung)\b"
 )
+# Lời xin, lời nói còn ít. Lời báo hết, mất, hỏng, để quên do ``medicine.py`` đọc.
 _SHORT_OF_MEDICINE = re.compile(
-    rf"\b(het|can|thieu|xin|khong con|khong co|khong du|chua co|con it|con {_AMOUNT}|troi|uot|hu|mat|quen)( \w+){{0,4}} {_MEDICINE}\b"
-    rf"|\b{_MEDICINE}( \w+){{0,6}} (het|uot|troi|mat|hu|hong|con {_AMOUNT}|chi {_AMOUNT}|bo quen|de quen|khong con|khong co|khong mua)\b"
+    rf"\b(can|thieu|xin|khong du|con it|con {_AMOUNT})( \w+){{0,4}} {_MEDICINE}\b"
+    rf"|\b{_MEDICINE}( \w+){{0,6}} (con {_AMOUNT}|chi {_AMOUNT}|khong mua)\b"
 )
 # Thuốc thông thường nằm trong danh sách xin tiếp tế ("cần đèn sạc với thuốc cảm") mà không nói ai ốm thì là đồ dùng. "Hết",
 # "thiếu" thuốc thì vẫn là cần thuốc: có người đang dùng.

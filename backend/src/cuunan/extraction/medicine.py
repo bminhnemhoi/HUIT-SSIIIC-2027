@@ -1,0 +1,678 @@
+"""Hết thuốc: khi nào là cấp cứu, khi nào là cần thuốc trong vài giờ (F07 T055, Vai A quyết ngày 25/12 và 30/12/2026).
+
+``LIFE`` (P1): đã hết một thứ mà thiếu nó vài giờ tới vài ngày là nguy tới tính mạng (insulin và thuốc chích tiểu đường, thuốc hen,
+động kinh, tim, chống đông, chống thải ghép, dịch lọc, ôxy); lỡ buổi chạy thận; hoặc hết thuốc điều trị bệnh mạn tính mà người bệnh
+ĐANG có triệu chứng. Riêng ôxy thì sắp hết cũng là cấp cứu, vì hết bình là hết thở.
+``SHORT`` (P2): hết thuốc khác, sắp hết, để quên ở chỗ còn quay lại lấy được, trạm hay nhà thuốc hết hàng.
+
+Cách đọc: đổi các chữ mà bỏ dấu là lẫn nhau ("còn" và "con", "cạn" và "cần", "chợ" và "cho") thành ký hiệu riêng TRƯỚC khi bỏ dấu,
+gắn nhãn từng tên thuốc và từng chữ báo hết, rồi hỏi: chữ "hết" này nói về thuốc nào, của ai, sau đó đã có người đưa tới chưa.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from enum import IntEnum
+
+from cuunan.extraction.drugs import COMMON, HEART_OR_PRESSURE, INSULIN, LONG_TERM, OTHER_NAMES, VITAL_NAMES
+from cuunan.extraction.medical import shows_symptoms
+from cuunan.nlp.normalize import normalize_for_match
+
+
+class Supply(IntEnum):
+    NONE = 0
+    SHORT = 1
+    LIFE = 2
+
+
+_MAYBE = re.compile(
+    rf"\b(?:thuoc|dich loc|dich tham phan|tui dich|xit|hit|inhaler|meds?|medicines?|medication|pills|ox[yi]\w*|o x[yi]|o2|duong khi|chay than|loc (?:mau|than|mang bung)|tham phan|{VITAL_NAMES}|{OTHER_NAMES})\b"
+)
+
+# ---- chữ có dấu mà bỏ dấu là lẫn với chữ khác: đổi trước khi gấp
+_KIN = "mẹ má mạ mệ bầm bà ông bố tía vợ chồng cháu bé chị cô chú bác dì cụ cậu mợ thím dượng nội ngoại ổng bả ảnh nó"
+_SWAP = {
+    "còn": "qcon", "cạn": "hết", "chợ": "qcho", "mát": "qmat", "tìm": "qkiem", "tím": "qtim", "hẹn": "qhen", "sập": "qsap", "đã": "qda",
+    "hỏng": "hư", "hét": "qqq", "trời": "qqq", "thuộc": "qqq", "họng": "qqq", "chữa": "qchua", "sợ": "qso", "lỡ": "qlo", "họp": "qhop",
+    "gan": "qgan", "cá": "qca", "áo": "qao", "gà": "qga", "cỏ": "qgrass", "đồ": "qdo", "dữ": "qdu", "dự": "qdu", "lào": "qlao", "nhớ": "qnho", "dư": "nhieu", "chó": "qdog", "tôi": "qai", "túi": "qtui", "một": "1", "chỉ": "qchi",
+    "mà": "qma", "cứ": "qcu", "cũ": "qcu", "nói": "qnoi", "nơi": "qnoi", "ngoài": "qngoai", "vô": "vào", "vỡ": "hư", "bể": "hư", "bò": "qbo", "òi": "rồi", "rùi": "rồi", "hk": "không", "hok": "không", "hem": "không", "hông": "không",
+    "hổng": "không", "nỏ": "không", "chẳng": "không", "chả": "không", "ôxy": "oxy", "ôxi": "oxy", "oxi": "oxy", "o2": "oxy",
+    "asthma": "suyễn", "diabetic": "tiểu đường", "oxygen": "oxy", "thận": "qthan",
+    **dict.fromkeys(_KIN.split(), "qai"),
+}  # fmt: skip
+_WORD = re.compile(r"\w+")
+_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(rx), to)
+    for rx, to in (
+        (r"\bô x[yi]\b|\bo x[yi]\b", "oxy"),
+        (r"\brunning out of\b", "sắp hết"),
+        (r"\b(?:ran |run )?out of(?: (?:his|her|my|the))?\b|\bno more\b", "hết"),
+        (r"\b(?:without|has no|have no)(?: (?:his|her|my|the))?\b", "không có"),
+        (r"\bheart (?:meds?|medicines?|medication|pills)\b", "thuốc tim"),
+        (r"\b(?:seizure|epilepsy) (?:meds?|medicines?|medication|pills)\b", "thuốc động kinh"),
+        (r"\b(?:meds?|medicines?|medication|pills)\b", "thuốc"),
+        (r"\bdạ dày\b", "da day"),
+        (r"\bdạ\b", "qqq"),
+    )
+)
+# Tin gõ không dấu: đoán theo chữ đứng cạnh
+_PLAIN: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(rx), to)
+    for rx, to in (
+        (r"\b(?:khong|chang|cha) con\b(?! (?:em|toi|tui|minh|trai|gai|nho)\b)", "khong qcon"),
+        (
+            r"\bcon (?=(?:\d+(?! tuoi)|mot|hai|may|vai|it|nhieu|day|du|nguyen|khoang|chung|co|duoc|dung|xai|lai|nua|chut|thuoc)\b)",
+            "qcon ",
+        ),
+        (r"\b(ai|van|chi) con\b", r"\1 qcon"),
+        (r"\bcan (?=(?:kiet|sach|roi|queo|ro)\b)|\bcan$", "het "),
+        (r"\b(so|lo) (?=(?:het|hu)\b)", "qso "),
+        (r"\blo (?=(?:lich|buoi|\d+|may|chay|loc)\b)", "qlo "),
+        (
+            r"\b((?:thuoc|benh|suy|van|mo|bi|co|yeu|dau|that|tro|tri|chua)(?: (?:tro|uong|tri|chua|benh))?) tim\b(?! (?:mua|khong|hoai|khap|giup|duoc|thay|nguoi|o|xu ly|rua|nhuom)\b)",
+            r"\1 qheart",
+        ),
+        (r"\btim (?=(?:mach|bam sinh)\b)", "qheart "),
+        (
+            r"\b(benh|len con|bi|con|me|ma|ba|ong|be|chau|noi|ngoai|em|toi|xit|con em|dot) hen\b(?! (?:gap|mai|chieu|nhau|voi|lai|toi|ngay|gio|luc|sang|tuan)\b)",
+            r"\1 suyen",
+        ),
+        (r"\bhen (?=(?:suyen|nang|phe quan|man)\b)|\b(?<=thuoc )hen\b", "suyen "),
+        (r"\bao (?=(?:ca|tom)\b)|\bho ca\b", "qca "),
+        (r"\bco (?=cung het\b)", "qgrass "),
+        (r"\bga (?=bi\b)", "qga "),
+        (r"\bchay than\b", "chay qthan"),
+        (r"\bloc than\b", "loc qthan"),
+        (r"\b(suy|benh|ghep) than\b", r"\1 qthan"),
+    )
+)
+
+_BREAK = re.compile(r"[^\w\s/%]+|\n+|\s(?=(?:nhưng|nhung|chứ)\s)")
+_SENTENCE_END = re.compile(r"[.!?…\n]")
+_SOMEONE = (
+    r"(?:qai|em|me|ma|ong(?! (?:nao|xit|thuoc|cuoi|D[A-Z])\b)|noi|ngoai(?! (?:cho|duong|san|pho|xa|huyen)\b)|bo|cha|tia|vo(?= (?:em|toi|tui|chong|minh)\b)|chong|chau|be|cu|toi|tui|minh|anh|chi"
+    r"|ba(?! (?:ngay|bua|hom|lan|vien|lo|ong|con)\b)"
+    r"|con(?: (?:em|toi|tui|minh|gai|trai|nho|be))|thang (?:be|nho|cu)|benh nhan)"
+)
+
+# ---- nhãn thuốc. Thứ tự quan trọng: thứ không phải thuốc chữa bệnh, rồi nơi cung cấp, rồi tên dài trước tên ngắn
+_OF = r"(?: (?:chong|qchua|chua|tri|dieu tri|benh|cat|con|uong|ngua|phong|du phong|dac tri|tro|xit|phun|hang ngay|cho|cua|nguoi|suy))*"
+_BUGS = r"(?:muoi|con trung|ruoi|kien|gian|phong|mui|hong|qqq|toc|thom|khu)"
+_NOT_DRUG = re.compile(
+    r"\bthuoc tim (?:xu ly|rua|khu)\b|\bthuoc (?:la|qlao|re|no(?! (?:het|troi|uot|mat|hu)\b)|nhuom|tru sau|tru|diet|sau|chuot|tay|khu|thu y|qtim|qga|nao (?:qchua|tri)|qqq)\b"
+    rf"|\b(?:thuoc )?(?:xit|duoi|diet) {_BUGS}\b|\boxy gia\b|\bthuoc (?:qchua|tri cai)\b(?! benh)|\bthuoc chua$|\bdieu thuoc\b"
+)
+_PLACE = re.compile(
+    r"\b(?:tram(?: (?:y te|xa|qqq|phuong|ap|huyen))*|trung tam y te(?: huyen)?|phong kham|benh (?:xa|vien)|tu thuoc|pharmacity|long chau|(?:nha|tiem|hieu|quay|kho|cua hang) thuoc|kho)\b"
+)
+_TAGS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(rf"\b(?:{rx})\b"), f" {tag} ")
+    for rx, tag in (
+        (r"may (?:(?:tao|tho|loc) )?oxy", "DM"),
+        (r"(?:(?:binh|chai|khi|ong|tho) )*(?:oxy|duong khi)", "DO"),
+        (
+            rf"(?:(?:lo|ong|but|cay|vi|hop|thuoc|vien|binh) )*(?:{VITAL_NAMES}|foster)(?: (?:{INSULIN}))*",
+            "DV",
+        ),
+        (rf"thuoc{_OF} (?:dong kinh|co giat|giat kinh phong|kinh phong)", "DV"),
+        (rf"thuoc{_OF} (?:qheart(?: mach)?|mach vanh|(?:roi )?loan nhip|rung nhi|dau that nguc)", "DV"),
+        (
+            r"thuoc (?:chong|khang) dong(?: mau)?|thuoc loang mau|thuoc (?:chong|ngua) (?:thai ghep|dao thai)",
+            "DV",
+        ),
+        (
+            r"(?:q?tui )?dich (?:loc|tham phan)(?: (?:mang bung|phuc mac|mau))?|thuoc loc (?:mang )?(?:bung|mau)|q?tui dich",
+            "DV",
+        ),
+        (rf"thuoc{_OF} (?:suyen(?: suyen)?|gian phe quan)", "DV"),
+        (r"(?:thuoc |ong |binh |lo |chai |cay )*(?:xit|hit)(?: cat con)? (?:suyen|phoi|copd)", "DV"),
+        (
+            r"(?:thuoc|but|ong|mui|cay)(?: (?:tiem|chich|but))+(?: \w+)? tieu duong|thuoc tieu duong (?:tiem|chich)|but (?:tiem|chich)",
+            "DV",
+        ),
+        (r"thuoc (?:tiem|chich)", "DT"),
+        (
+            r"(?:(?:thuoc|binh|ong|lo|chai|cay|hop) )+(?:xit|hit)|inhaler|thuoc khi dung|(?<=\bhet )(?:xit|hit)|xit(?= het (?:ong|binh|lo|cay)\b)",
+            "DP",
+        ),
+        (
+            r"thuoc(?: (?:uong|vien|tri|benh|dieu tri|ha))* (?:(?:cao |tang )?huyet ap|(?:cao|len|mo) mau|tang xong|tieu duong|dai thao duong|loi tieu|tuyen giap|lao|tam than|tram cam|parkinson|hiv|viem gan|corticoid)"
+            rf"|{LONG_TERM}",
+            "DL",
+        ),
+        (
+            r"thuoc(?: (?:tri|boi|uong|benh))* (?:cam|ho|bo|giam dau|ha sot|sot|nho \w+|muoi|dau \w+|tieu chay|khang (?:sinh|viem)|ngoai da|boi|xuc mieng|say \w+|ngu|bao tu|da day|trao nguoc|xuong khop|khop|gout|gut|viem \w+|xoang|nhuc \w+|ngua|tranh thai|so (?:giun|mui)|di ung|ghe|sat trung|rang|mat)"
+            rf"|{COMMON}",
+            "DC",
+        ),
+        (rf"thuoc(?: (?:men|uong|vien|hang ngay|thang|dieu tri))*|{HEART_OR_PRESSURE}", "DU"),
+        (r"(?:chay|loc) qthan|loc mau|loc mang bung|tham phan(?: phuc mac)?", "LOC"),
+    )
+)
+
+# ---- chữ "hết" không phải hết thuốc
+_IF = re.compile(
+    r"\bkhong ai(?: \w+){0,2} het(?: \w+){1,3} het\b|\bba con het(?: \w+){1,4} (?:qcu|cu|thi)\b|\bhet(?: roi)? chua(?: (?:a|anh|chi|em|vay|the|nhi|ha|con|may \w+))?$|\bphat(?: (?!(?:qma|ma|nha|qai|em|roi)\b)\w+){0,8}? het\b|\b(?:neu|khi nao|bao gio|luc nao|phong khi|(?<!tu )khi|ai|(?:ba con|nguoi|nha|benh nhan) nao|qlo ma|dien tap|gia dinh)(?: (?!qkiem)\w+){0,3}? (?:het|khong qcon|bo quen|de quen)\b"
+)
+_NOT_GONE = re.compile(
+    r"\b(?:chua|khong)(?: (?:bi|he|phai|dung))* het\b"
+    r"|\b(?:keo|dung|tuong|tranh|qnho|nho dung)(?: (?!qkiem)\w+){0,3}? (?:het|bo quen|de quen|quen)\b"
+    r"|\b(?:khong|chua)(?: (?:bi|he|co|phai))+ (?:uot|hu|mat|troi|cuon|vo)\b"
+    r"|\bhet (?:han|suat|san xuat|bao nhieu|tien|met|qheart|hoi hop|kho khe|phai|can|hon|sot|ho|dau|gio lam|mua|qhop|lanh|benh|co giat|qlo|qso|qtim|lo$|lo roi|chua$|xom|thon|ap|dien thoai|\d+ (?:ngan|nghin|k|tram|dong|trieu|cu)|cu|lieu|pin|chay)\b"
+    r"|\b(?:mua|phat|tang|giao|cat|goi|theo|qtui|ban|chuan bi|don|gom|chay|tra|gac|xong|(?:qai|ba|me|ma|ong|noi|ngoai|em) uong|ngap|cua|du|on|khoe|sao|gi|sung|tiem|dep|khong|nao|vay|rut|dong cua) het\b(?! (?:insulin|oxy))"
+    r"|\bhet (?:mua|qhop)\b|\buong het\b(?= (?!roi|tu)\w)"
+)
+_WILL_BE = re.compile(
+    rf"\b(?:qso|lo ngai|so)(?: (?!(?:qma|nen|roi|vi)\b)\w+){{0,7}}? (?:het|hu|mat|troi|uot)\b(?! (?:roi|sach|tu|tron|\d))|\b(?:sap|gan|sat|se|chac|co le)(?: (?:bi|la|con|{_SOMEONE}|D[A-Z]))*? (?:het|hu|mat|troi|uot)\b"
+    rf"|\bnua(?: (?:la|thi|moi|se))* het\b|\b(?:mai|mot|tuan sau|cuoi tuan(?: nay)?|toi nay|hom nay)(?: (?:la|thi|se|moi|{_SOMEONE}))+? het\b|\bhet (?:mot|1) nua\b"
+)
+# ---- báo hết, mất, hỏng, để quên
+_VERY = r"(?: (?:sach|ca|nhan|tron|trui|rao|bach|nhen|veo|mat|luon|tieu|troi|kiet|queo|tron trui|ro|hoi|sach bach|trong))*"
+_GONE = re.compile(
+    rf"\bhet{_VERY}\b|\bkhong qcon\b(?! (?:can|phai|qso)\b)|\bqcon (?:co )?dau\b|\bqcon(?: dung)? 0\b|\bdut(?= (?:thuoc|D[A-Z]))|\bxit khong ra\b(?: (?:gi|hoi|thuoc))?"
+    r"|\bcuoi(?: cung)?(?: (?:qda|da|vua|moi|cung))* (?:dung|xai|uong|chich|tiem|xit)\b"
+    rf"|\b(?:(?:bi|lam|danh|nuoc|lu|lut) )*(?:cuon|troi|that lac|bay dau)(?! (?:vao|vo|toi|den)\b){_VERY}(?: (?:het|roi))?\b"
+    rf"|\b(?:(?:bi|lam|danh|rot|roi) )+(?:mat|uot|hu|vo|xuong (?:nuoc|song)){_VERY}(?: (?:het|roi|xuong (?:nuoc|song)))*\b"
+    rf"|\b(?:uot|hu|vo|be)(?: (?:nhep|mat|luon|sach|tieu))* (?:het|roi|sach|ca|tron){_VERY}\b|\bmat(?: (?:tieu|luon|sach|het|roi|ca))+\b"
+    rf"|\bmat(?: (?:boc|bich|hop|tui|lo|bao|goi|may|cay|ong|binh|tu))*(?= (?:D[A-Z]|PLACE))"
+)
+_MISSING = re.compile(r"\b(?:khong|chua) co\b(?! (?:dung|gi|ca|benh|trieu|ai|xe|ghe|xuong|dien|nuoc|gao))")
+_LEFT_BEHIND = re.compile(
+    r"\b(?:bo|de) (?:quen|lai)\b|\bquen(?: (?:mang|dem|lay|cam))?(?: theo)?\b(?= (?:D[A-Z]|theo|o))"
+)
+_WENT_BACK = re.compile(
+    r"\bai(?: \w+){0,3} (?:lay|dem|mang|cho)\b|\b(?:qua|ghe|ve|quay lai) lay\b|\blay (?:gium|dum|giup|ho)\b"
+)
+_CANNOT_GO_BACK = re.compile(r"\b(?:ngap|ket|lut|lu|so tan|co lap|ma (?:xit|uong|chich|tiem|dung))\b")
+
+# ---- vật khác đứng ngay trước "hết": hết thứ đó, không phải hết thuốc
+_THINGS = frozenset(
+    [
+        "gao",
+        "mi",
+        "nuoc",
+        "dien",
+        "pin",
+        "tien",
+        "xang",
+        "gas",
+        "cam",
+        "an",
+        "ruong",
+        "lua",
+        "ngap",
+        "du",
+        "cua",
+        "on",
+        "khoe",
+        "sao",
+        "gi",
+        "sung",
+        "sua",
+        "nen",
+        "com",
+        "rau",
+        "xuong",
+        "ghe",
+        "duong",
+        "nong",
+        "hang",
+        "han",
+        "tho",
+        "met",
+        "uong",
+        "ta",
+        "bim",
+        "qao",
+        "quan",
+        "chan",
+        "men",
+        "dac",
+        "hong",
+        "rom",
+        "chay",
+        "qgrass",
+        "qdo",
+        "rut",
+    ]
+)
+_ADVERBS = frozenset(["cung", "deu", "thi", "da", "qda", "lai", "bi", "vua", "moi", "da", "luon"])
+_STOPS = frozenset(
+    [
+        "ai",
+        "nguoi",
+        "gao",
+        "mi",
+        "nuoc",
+        "dien",
+        "pin",
+        "tien",
+        "xang",
+        "gas",
+        "qdo",
+        "nen",
+        "vi",
+        "thi",
+        "ma",
+        "qma",
+        "ra",
+        "lay",
+        "mua",
+        "qcon",
+        "qda",
+        "qkiem",
+        "cam",
+        "rau",
+        "sua",
+        "cho",
+        "hang",
+    ]
+)
+_STILL_HAS = frozenset(["qcon", "van", "du", "day", "nhieu", "nguyen", "thua", "kho"])
+_BARE_AFTER = re.compile(
+    r"^(?:$|(?:roi|tu|hom|toi|may|luc|hoi|ma|qma|co|\d+|sang|trua|chieu|dem|khuya|bua|ngay|nay|a|qua|huhu|hai|ai|nha|o|cach|va|giup|cuu|thi|binh|ong|lo|vien|cay|but|vi|hop|tui|cai|dau|nao|sach|don|may)\b)"
+)
+_LIST_REST = re.compile(r"^(?:(?:voi|va|ca|lan|nua|luon)\b ?)*(?:$|(?:tu|hom|sang|\d+) )")
+
+# ---- đã có người đưa tới, đã mua được
+_GIVEN = re.compile(
+    r"\b(?<!khan )(?<!nguy )(?<!chua )(?<!khong )(?<!\bai )(?:dua|mang|cap|phat|chuyen|dem|cho|giao|tiep te)(?! (?:qai|em|me|ma|ong|noi|ngoai|be|chau|vo|chong|bo|ba)\b)(?: (?:D[A-Z]|qua|toi|den|len|vo|vao|cho|nha|duoc|em|moi|xuong|du|binh|them|hop)){0,5} roi\b"
+    r"|\b(?<!chua )(?<!khong )duoc(?: \w+){0,2} (?:dua|mang|cap|phat|cho|dem|giao)(?: (?:D[A-Z]|toi|vo|vao|qua))+"
+    r"|\b(?:qda|da|moi|vua)(?: (?:duoc|moi|vua))? (?:nhan|lanh)(?: (?:du|duoc|them|\d+))*(?: D[A-Z]| \w+ D[A-Z]| roi|$)"
+    r"|\b(?<!chua )(?<!khong )(?:mua|xin|nhan|kiem|qkiem|lanh) (?:duoc|du)(?: D[A-Z])?(?: \w+){0,2}? (?:roi|$)|\b(?<!chua )(?<!khong )(?:mua|xin|nhan|kiem|qkiem|lanh) duoc(?: roi)?$"
+    r"|\b(?:nay|gio)(?: thi)? co(?: D[A-Z])?(?: lai)? roi\b|\b(?<!khong )(?<!chua )co D[A-Z](?: \w+)? roi\b|\bco nguoi (?:dem|dua|mang|cho)(?: \w+){0,2} roi\b"
+)
+_NOT_YET = re.compile(r"\b(?:khong|chua|KO|ai|nho|neu|de|mai|hay|di dau)\b")
+_GOODS = re.compile(r"\b(?:gao|mi|nuoc uong|do an|com|banh|sua|chan|men|quan)\b")
+_ENOUGH = re.compile(
+    r"\bD[A-Z](?: \w+){0,6}? (?:qcon|van)(?: \w+){0,2} (?:nhieu|day|du|nguyen|ca thang)\b|\bD[A-Z](?: \w+){0,3} du\b"
+)
+
+# ---- bệnh, đọc trên cả tin: "đặt stent năm ngoái" vẫn là người đang phải uống thuốc
+_BREATHING = re.compile(r"\b(?:suyen|copd|phe quan|tac nghen|(?:benh|xo|xit) phoi|phoi man)\b")
+_VITAL_ILLNESS = re.compile(
+    r"\b(?:dong kinh|kinh phong|(?:benh|bi|suy|van|mo|yeu|dau|that|thong|co) qheart|qheart (?:mach|bam sinh)|stent|mach vanh|nhoi mau|loan nhip|rung nhi|van hai la|(?:hep|ho|thay) van"
+    r"|ghep (?:qthan|qgan|gan)|suy (?:qthan|than)|LOC|(?:qthan|than) man|benh qthan|tac mach|(?:tiem|chich|xai|dung|uong)(?: \w+)? DV|(?:tuyp|tip|typ|type|loai) (?:1|mot))\b"
+)
+_DIABETES = re.compile(r"\b(?:tieu duong|dai thao duong|duong huyet|DV|(?:tuyp|tip|typ|type) (?:1|2))\b")
+_LONG_TERM_ILLNESS = re.compile(
+    r"\b(?:benh nen|tieu duong|dai thao duong|huyet ap|cao mau|len mau|tang xong|suy \w+|xo gan|ung thu|tai bien|dot quy|tuyen giap|basedow|hiv|lupus|nhuoc co|parkinson|thuong qthan|hemophilia|mau kho dong|benh man tinh|benh phoi)\b"
+)
+
+# ---- ôxy, chạy thận, mũi tiêm
+_NEEDS_OXYGEN = re.compile(
+    r"(?<!khong )(?<!\bai )(?<!khoi )(?<!chua )(?<!doan )(?<!xa )(?<!PLACE )\bcan(?: (?:gap|them|xin|mot|1))* DO\b(?! q?du (?:phong|tru))"
+)
+_LITTLE_OXYGEN = re.compile(
+    r"\b(?:DO|binh)\b.*\bqcon(?: \w+){0,3} (?:\d+|mot|vai|may|it|nua)(?: \w+)? (?:tieng|gio|phut|vach)\b|\bsap (?:het|can)(?: \w+){0,2} DO\b|\bDO(?: \w+){0,7} (?:sap|gan) (?:het|can)\b"
+)
+_MACHINE_DOWN = re.compile(
+    r"\bDM(?: \w+){0,4} (?:hu|tat|ngung|chay (?!duoc|tot|on)|khong (?:chay|len|hoat dong))|\bDM(?: \w+){0,2} (?:hu|tat|ngung)$"
+)
+_NOT_A_PATIENT = re.compile(r"\b(?:qca|ao|tom|ho ca|tho lan|ban|si|mini|gia re)\b")
+_IN_RESERVE = re.compile(r"\bq?du (?:phong|tru)\b")
+# "còn xài được 1 tuần nữa", "chỉ còn 4 hôm": chưa hết nhưng phải lo trước
+_RUNNING_LOW = re.compile(
+    r"\bqcon(?: (?!(?:nhieu|day|nguyen|hon)\b)\w+){0,4}? (?:1|2|3|4|5|6|7|\d ?\d?|may|vai|nua)(?: \w+)? ?(?:ngay|bua|hom|tuan|lan|vien|ong|lieu|mui|nhat|vi|lo|binh)\b"
+)
+_MISSED_DIALYSIS = re.compile(
+    r"\bLOC(?: [\w,]+){0,14}? (?:qlo|tre|bo lo|tre lich)(?: (?:mat|lich|hen))?(?: (?:\d+|mot|may))? (?:buoi|lan|bua|ngay|hom|lich|cu|ca)\b"
+    r"|\bLOC(?: [\w,]+){0,14}? (?:khong|chua)(?: \w+){0,4}? (?:di (?:duoc|vien|dau)|duoc(?: (?:chay|loc|di))?|co (?:xe|ghe|xuong)|chay|loc|LOC)\b"
+    r"|\bLOC(?: [\w,]+){0,10}? ket duong\b|\bLOC(?: \w+){0,4} (?:dong cua|ngung hoat dong|bi ngap)\b"
+    r"|\b(?:qlo|tre|bo|bo lo|qua)(?: (?:lich|buoi|ca|cu|hen|lan|ngay|bua|ky|dot|mat|\d+|may))* LOC\b"
+    r"|\b(?:khong|chua)(?: (?:di|duoc|the|den|toi|ra|kip|dua|cho|co|vien|ai))* LOC\b|\b\d+ (?:ngay|bua|hom)(?: (?:nay|roi))? (?:chua|khong)(?: duoc)? (?:LOC|loc|chay)\b"
+)
+_DIALYSIS_FINE = re.compile(r"\b(?:tuan sau|van|deu|binh thuong|xong)\b")
+_MISSED_SHOT = re.compile(
+    r"\b(?:khong|chua)(?: (?:duoc|co|the|ai))* (?:tiem|chich)(?: DV)?\b(?! (?:ngua|thuoc|nua))"
+)
+
+
+@dataclass
+class _Clause:
+    said: str  # dạng gấp đã gắn nhãn
+    sentence: int
+    supplier: bool = False  # chủ ngữ là trạm, nhà thuốc
+
+
+def _canonical(text: str) -> str:
+    """Đổi các chữ dễ lẫn thành ký hiệu riêng. Chưa bỏ dấu, chưa cắt vế."""
+    for rx, to in _PHRASES:
+        text = rx.sub(to, text)
+    words = _WORD.findall(text)
+    marked = len(_ACCENTED_WORD.findall(text)) >= max(2, len(words) // 4)
+
+    def swap(m: re.Match[str]) -> str:
+        w = m.group()
+        if marked and w in ("tim", "hen", "lo"):  # gõ có dấu nên đúng là "tim", "hen", "lo"
+            return {"tim": "qheart", "hen": "suyễn", "lo": "qso"}[w]
+        return _SWAP.get(w, w)
+
+    text = _WORD.sub(swap, text)
+    return text if marked else _guess(text)
+
+
+def _guess(text: str) -> str:
+    parts = re.split(r"([^\w\s]+|\n+)", text)
+    for i in range(0, len(parts), 2):
+        if parts[i].strip():
+            said = normalize_for_match(parts[i])
+            for rx, to in _PLAIN:
+                said = rx.sub(to, said)
+            parts[i] = f" {said} "
+    return "".join(parts)
+
+
+def _tagged(said: str) -> str:
+    said = _PLACE.sub(" PLACE ", _NOT_DRUG.sub(" qqq ", said))
+    for rx, tag in _TAGS:
+        said = rx.sub(tag, said)
+    return " ".join(said.split())
+
+
+def _clauses(text: str) -> list[_Clause]:
+    out: list[_Clause] = []
+    sentence, at = 0, 0
+    canonical = _canonical(text)
+    for m in [*_BREAK.finditer(canonical), None]:
+        piece = canonical[at : m.start() if m else len(canonical)]
+        if piece.strip():
+            out.append(_Clause(_tagged(normalize_for_match(piece)), sentence))
+        if m:
+            at = m.end()
+            sentence += bool(_SENTENCE_END.search(m.group()))
+    return out
+
+
+def _with_losses(said: str) -> str:
+    """Gắn nhãn chữ báo hết: ``HET`` (hết, mất, hỏng), ``KO`` (không có), ``QUEN`` (để quên), ``SAP`` (sắp hết, sợ hết)."""
+    said = _IF.sub(" qqq ", said)
+    said = _WILL_BE.sub(lambda m: " ".join([*re.findall(r"D[A-Z]", m.group()), "SAP"]), said)
+    said = _NOT_GONE.sub(" qqq ", said)
+    said = _GONE.sub(" HET ", said)
+    said = _LEFT_BEHIND.sub(" QUEN ", said)
+    return " ".join(_MISSING.sub(" KO ", said).split())
+
+
+def _is_drug(w: str) -> bool:
+    return len(w) == 2 and w[0] == "D" and w[1].isupper()
+
+
+def _objects(words: list[str], i: int) -> list[str]:
+    """Chữ báo hết ở vị trí ``i`` nói về thuốc nào trong cùng vế: "hết <thuốc> với <thuốc>" hoặc "<thuốc> của mẹ hết"."""
+    found: list[str] = []
+    j = i + 1
+    while j < len(words) and j <= i + 6:
+        w = words[j]
+        if _is_drug(w):
+            if _still_there(words, j):
+                break
+            found.append(w)
+            i, j = j, j + 1  # đọc tiếp danh sách
+            continue
+        if w in _STOPS or (found and w not in ("voi", "va", "lan", "ca", "hay", "luon", "qqq")):
+            break
+        j += 1
+    return found
+
+
+def _still_there(words: list[str], j: int) -> bool:
+    """ "<thuốc> của nội vẫn khô", "<thuốc> thì còn đủ": thuốc đó không hết."""
+    for w in words[j + 1 : j + 6]:
+        if w in _STILL_HAS:
+            return True
+        if w in ("roi", "ai", "co", "cho", "HET", "KO"):
+            return False
+    return False
+
+
+def _something_else(words: list[str], i: int) -> bool:
+    """Chữ đứng ngay trước "hết" (bỏ qua "cũng", "đều") là gạo, nước, điện..."""
+    k = i - 1
+    while k >= 0 and words[k] in _ADVERBS:
+        k -= 1
+    return k >= 0 and words[k] in _THINGS
+
+
+def _objects_before(words: list[str], i: int) -> list[str]:
+    if _something_else(words, i):
+        return []
+    found: list[str] = []
+    for j in range(i - 1, max(-1, i - 11), -1):
+        if _is_drug(words[j]):
+            found.append(words[j])
+            if j and words[j - 1] in ("voi", "va", "lan"):
+                continue
+            if j and _is_drug(words[j - 1]):
+                continue
+            break
+        if words[j] in _STILL_HAS or words[j] in ("HET", "KO"):
+            break
+        if found and words[j] not in ("voi", "va", "lan"):
+            break
+    return found
+
+
+_SOME_DRUG = "DC"
+
+
+@dataclass
+class _Loss:
+    drug: str
+    at: int
+    how: str  # HET, KO, QUEN, SAP; RE là hết bình dự phòng, chưa ai đang thở bằng bình đó
+    supplier: bool
+
+
+_ANIMALS = re.compile(r"\b(?:thu y|qga|(?:con|dan) (?:meo|qdog|heo|lon|qbo|trau|vit|qga))\b")
+_NOT_REAL = re.compile(r"\b(?:(?:tren|coi|xem) phim|tin gia|tin don|doc bao|(?:anh|hinh)(?: \w+){0,2} qcu)\b")
+_PATIENT = re.compile(
+    r"\b(?:qai|me|ba (?:em|toi|tui|minh)|ong|noi|ngoai|(?:con|vo|chong|em) (?:em|toi|tui|gai|trai)|benh nhan)\b"
+)
+
+
+def _of_supplier(words: list[str], i: int, clause: _Clause) -> bool:
+    before, after = " ".join(words[:i]), " ".join(words[i:])
+    if re.search(r"\b(?:o|tai|trong|ngoai) PLACE\b", after):
+        return True
+    if "PLACE" in words[:i]:
+        return not _PATIENT.search(before.rsplit("PLACE", 1)[1])
+    return clause.supplier and not re.search(rf"\b(?:{_SOMEONE}|nha)\b", before)
+
+
+def _last_named(clauses: list[_Clause], n: int, *, of_other: bool) -> list[str]:
+    """Thuốc được nhắc gần nhất trước vế ``n``: "xin insulin cho ba em, nhà hết từ hôm qua rồi"."""
+    for k in range(n - 1, max(-1, n - 4), -1):
+        words = clauses[k].said.split()
+        drugs = [w for w in words if _is_drug(w)]
+        if drugs:
+            return [] if _ENOUGH.search(clauses[k].said) and not of_other else drugs[-1:]
+    return []
+
+
+def _named_before(clauses: list[_Clause], n: int, words: list[str], i: int) -> bool:
+    """Trước chữ báo hết đã nhắc tới một thứ thuốc mà chưa nói là còn."""
+    if any(_is_drug(w) for w in words[:i]):
+        return False  # cùng vế mà không nối được thì chữ "hết" nói chuyện khác
+    return any(
+        any(_is_drug(w) for w in c.said.split()) and not re.search(r"\bqcon\b|\bdu\b|\bqqq\b", c.said)
+        for c in clauses[:n]
+    )
+
+
+def _losses(clauses: list[_Clause]) -> list[_Loss]:
+    lost: list[_Loss] = []
+    for n, c in enumerate(clauses):
+        before = clauses[n - 1] if n else None
+        if before and not c.supplier:
+            c.supplier = before.said.startswith("PLACE") or before.supplier
+            if re.search(rf"\b(?:{_SOMEONE}|nha)\b", c.said):
+                c.supplier = False
+        said = _with_losses(c.said)
+        words = said.split()
+        marks = [i for i, w in enumerate(words) if w in ("HET", "KO", "QUEN", "SAP")]
+        for i in marks:
+            drugs = _objects(words, i) or _objects_before(words, i)
+            if drugs and i and _is_drug(words[i - 1]):
+                drugs = [*drugs, words[i - 1]]
+            rest = " ".join(words[i + 1 :])
+            named = bool(drugs)
+            if (
+                not named
+                and words[i] in ("HET", "SAP")
+                and not _something_else(words, i)
+                and _BARE_AFTER.match(rest)
+            ):
+                same = [w for w in words[:i] if _is_drug(w)]
+                drugs = same[-1:] or _last_named(clauses, n, of_other=words[0] == "cua")
+            elif (
+                named
+                and before
+                and before.sentence == c.sentence
+                and _is_list(before.said)
+                and _is_drug(words[0])
+            ):
+                drugs = [*drugs, *(w for w in before.said.split() if _is_drug(w))]
+            if (
+                not drugs
+                and not _something_else(words, i)
+                and words[i] != "KO"
+                and _named_before(clauses, n, words, i)
+            ):
+                drugs = [
+                    _SOME_DRUG
+                ]  # có báo hết mà không chắc hết gì: ít nhất phải có người xem trong vài giờ
+            supplier = _of_supplier(words, i, c)
+            c.supplier = c.supplier or supplier
+            lost.extend(_Loss(d, n, words[i], supplier) for d in dict.fromkeys(drugs))
+        if (
+            not marks
+            and before
+            and before.sentence == c.sentence
+            and _is_list(c.said)
+            and lost
+            and lost[-1].at == n - 1
+        ):
+            lost.extend(_Loss(w, n, lost[-1].how, lost[-1].supplier) for w in words if _is_drug(w))
+        at = _given_at(said)
+        if at >= 0:
+            given = {w for w in words if _is_drug(w)} - {x.drug for x in lost if x.at == n}
+            still = any(said.rfind(w) > at for w in ("HET", "KO"))
+            lost = [
+                x
+                for x in lost
+                if (still and x.at == n) or (given and x.drug not in given and "DU" not in given)
+            ]
+    return lost
+
+
+def _given_at(said: str) -> int:
+    """Vị trí lời "đã có người đưa tới", -1 nếu không có. "Không ra tiệm mua được" thì chưa có."""
+    if _GOODS.search(said):
+        return -1
+    for m in _GIVEN.finditer(said):
+        if not _NOT_YET.search(" ".join(said[: m.start()].split()[-6:])):
+            return m.start()
+    return -1
+
+
+def _is_list(said: str) -> bool:
+    words = said.split()
+    drugs = [w for w in words if _is_drug(w)]
+    rest = " ".join(w for w in words if not _is_drug(w))
+    return (
+        bool(drugs)
+        and _is_drug(next((w for w in words if w not in ("voi", "va", "ca", "lan")), ""))
+        and bool(_LIST_REST.match(rest))
+    )
+
+
+def _severity(x: _Loss, whole: str, stuck: bool, covered: bool, weakening: bool) -> Supply:
+    if x.drug == "DO":
+        return Supply.SHORT if x.supplier or x.how == "RE" else Supply.LIFE
+    if x.drug == "DM" or x.supplier or x.how == "SAP" or x.drug == "DC" or (x.how == "QUEN" and not stuck):
+        return Supply.SHORT
+    breathing = bool(_BREATHING.search(whole))
+    if (
+        x.drug == "DV"
+        or (x.drug == "DP" and breathing)
+        or (x.drug == "DT" and _DIABETES.search(whole))
+        or (x.drug in ("DU", "DT") and not covered and (breathing or _VITAL_ILLNESS.search(whole)))
+    ):
+        return Supply.LIFE
+    long_term = x.drug == "DL" or bool(_LONG_TERM_ILLNESS.search(whole) or _VITAL_ILLNESS.search(whole))
+    return Supply.LIFE if long_term and weakening else Supply.SHORT
+
+
+def _oxygen(clauses: list[_Clause]) -> bool:
+    """Đang cần ôxy, bình sắp cạn, máy tạo ôxy hỏng. Hết hẳn thì ``_losses`` đã đọc."""
+    here = any("DO" in c.said.split() for c in clauses)
+    for c in clauses:
+        if (
+            c.supplier
+            or c.said.startswith("PLACE")
+            or _NOT_A_PATIENT.search(c.said)
+            or _IN_RESERVE.search(c.said)
+        ):
+            continue
+        if _NEEDS_OXYGEN.search(c.said) or _MACHINE_DOWN.search(c.said):
+            return True
+        if here and _LITTLE_OXYGEN.search(c.said) and "DV" not in c.said:
+            return True
+    return False
+
+
+def _missed_treatment(clauses: list[_Clause], whole: str) -> bool:
+    if "LOC" in whole:
+        joined = " , ".join(c.said for c in clauses)
+        m = _MISSED_DIALYSIS.search(joined)
+        if m and not _DIALYSIS_FINE.search(m.group()) and "tuan sau" not in joined:
+            return True
+    return "DV" in whole and any(_MISSED_SHOT.search(c.said) for c in clauses)
+
+
+def read_supply(open_text: str, whole_text: str | None = None) -> Supply:
+    """``open_text``: phần còn mở của tin (``settled.without_settled``), bản NFC chữ thường. ``whole_text``: cả tin, chỉ để biết
+    người bệnh bị gì ("đặt stent năm ngoái"); không đọc chuyện hết thuốc ở đó."""
+    if not _MAYBE.search(normalize_for_match(open_text)):
+        return Supply.NONE
+    clauses = _clauses(open_text)
+    whole = " , ".join(c.said for c in clauses)
+    if whole_text is not None and whole_text != open_text:
+        whole = " , ".join((whole, *(c.said for c in _clauses(whole_text))))
+    lost = _losses(clauses)
+    if _oxygen(clauses) or _missed_treatment(clauses, whole):
+        return Supply.LIFE
+    lost = [x for x in lost if x.drug != "DO" or not _NOT_A_PATIENT.search(clauses[x.at].said)]
+    for x in lost:
+        if x.drug == "DO" and _IN_RESERVE.search(clauses[x.at].said):
+            x.how = "RE"
+    if _NOT_REAL.search(whole) or (_ANIMALS.search(whole) and not _PATIENT.search(whole)):
+        return Supply.NONE
+    if not lost:
+        return Supply.SHORT if _running_low(clauses) else Supply.NONE
+    stuck = bool(_CANNOT_GO_BACK.search(whole)) and not _WENT_BACK.search(whole)
+    covered = bool(_ENOUGH.search(whole))
+    weakening = shows_symptoms(open_text)
+    return _worst(_severity(x, whole, stuck, covered, weakening) for x in lost)
+
+
+def _running_low(clauses: list[_Clause]) -> bool:
+    named = False
+    for c in clauses:
+        named = named or any(_is_drug(w) and w != "DC" for w in c.said.split())
+        if named and "PLACE" not in c.said and _RUNNING_LOW.search(c.said):
+            return True
+        if "PLACE" in c.said and "DO" in c.said and re.search(r"\bcan\b", c.said):
+            return True
+    return False
+
+
+def _worst(levels: Iterable[Supply]) -> Supply:
+    return max(levels, default=Supply.NONE)
+
+
+__all__ = ["Supply", "read_supply"]

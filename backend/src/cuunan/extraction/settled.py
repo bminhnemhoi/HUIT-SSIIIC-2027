@@ -12,6 +12,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from cuunan.extraction.drugs import OTHER_NAMES, VITAL_NAMES
 from cuunan.nlp.normalize import normalize_for_match
 
 _CLAUSE = re.compile(r"([.,;:!?…()\n]+|\s(?=(?:nhưng|nhung|còn thì|con thi|chứ|chu khong)\s))")
@@ -27,6 +28,7 @@ PREVENTED = re.compile(
     r"\b(?:(?<!trong )(?<!căn )(?<!can )(?<!ở )(?<!o )(?:phòng|phong)(?: (?:tránh|ngừa|chống|tranh|ngua|chong))?|đề phòng|de phong"
     r"|tránh|tranh|kẻo|keo|ngừa|ngua|khỏi|khoi|dễ|de|cách xử lý|cach xu ly|cách nhận biết|cach nhan biet|sơ cứu|so cuu|tiêm|tiem|chích|chich|mũi|mui)"
     rf"(?: (?:bị|bi))? {_ACCIDENT}\b(?! (?:rồi|roi|hết|nặng|nang)\b)"
+    r"|\bsợ (?:để )?lâu(?: ngày| quá)?(?: \w+){0,2} (?:đột quỵ|tai biến|nhồi máu)\b"
     r"|\b(?:sợ|so)(?: (?:bị|bi))? (?:rắn cắn|ran can|điện giật|dien giat|đuối nước|duoi nuoc)\b(?! (?:rồi|roi)\b)"
 )
 # "Không có ai bị giật hay bị gì hết", "hiện không có ca nào"
@@ -43,6 +45,11 @@ _LONG_AGO = re.compile(
 )
 # Gõ có dấu thì "năm ngoái" phải có chữ "năm": "ông cụ nằm ngoài sân" không phải chuyện cũ
 _A_YEAR = re.compile(r"\bnam (ngoai|kia|truoc|roi)\b")
+# "Hết insulin TỪ tuần trước", "từ 2 ngày trước tới giờ": mốc bắt đầu của chuyện đang xảy ra
+_SINCE = re.compile(
+    r"\btu( (dau|cuoi|giua|hoi|dot|lan|tran|\d+|may|hai|ba|bon|nam|muoi|chuc))* (thang|tuan|ngay|dot|nam|hoi|lan|tran|con|mua)( \w+)? ?(truoc|roi|ngoai|vua roi)$"
+    r"|\b(\d+|may|hai|ba|bon|nam) ngay truoc$"
+)
 # Có dấu thì không lẫn với "nằm ngoài", "thằng trước nhà": không cần xét chữ đứng sau
 _LONG_AGO_ACCENTED = re.compile(
     r"\bnăm (?:ngoái|kia|trước|rồi)\b|\b(?:tháng|tuần|đợt|trận|mùa|lần|hồi|ngày)(?: (?:lụt|lũ|bão|mưa|ngập))? (?:trước|xưa)\b(?! (?:nhà|cửa|mặt))"
@@ -54,13 +61,13 @@ _RECORD = re.compile(
     r"\b(tien su|di chung|(?<!lung )tung (bi|co|mac|len|dot|tai|trai|nam|phai))( (?!(gio|nay|dang|vua|kho tho|bat tinh|co giat luc)\b)\w+){0,4}"
 )
 _NOW_AGAIN = re.compile(
-    r"\b(gio|bay gio|hom nay|(sang|trua|chieu|toi|dem|khuya) nay|hien|vua|dang|tu nhien|dot nhien|tu (sang|trua|chieu|toi|dem|khuya|hom)|moi (bi|day)|nay (lai|bi|dang|len|tai phat)|(nam|dot|lan|tran|con|thang|tuan) (nay|vua)|tai phat|lai (bi|len)|van con)\b"
+    r"\b(gio|bay gio|hom nay|(sang|trua|chieu|toi|dem|khuya) nay|hien|vua|dang|tu nhien|dot nhien|tu (sang|trua|chieu|toi|dem|khuya|hom)|moi (bi|day)|nay (lai|bi|dang|len|tai phat)|(nam|dot|lan|tran|con|thang|tuan) (nay|vua)|tai phat|lai (bi|len)|van con|(den|toi) (nay|gio)|(may|\d+|hai|ba) (bua|ngay|hom) nay)\b"
 )
 # ---- đã ổn
 _FINE = re.compile(
     r"\b(khoe (re|manh|roi|lai|khoan|ca|ru|nhu)|(dang|van|deu|van con|gio|nay|cung|me con|rat)( \w+)? khoe|khoe$|binh thuong|on (dinh|roi|ca)|da on|van on|deu on|deu tot|do (roi|nhieu|hon)"
     r"|het (dau|sot|ngua|benh|sung|nhuc|kho tho|chong mat|non|oi|chay mau|co giat|han)( (roi|han))?|khong (len|bi|co|thay|tai phat)( \w+)? con( nao| gi)?$|khong can (ai|cuu|cap cuu|toi|den)\b|(?<!bat )tinh (lai roi|roi|queo|tao)|(hien|gio|nay|da) tinh$|da (khoi|qua khoi|tinh|do)|khong (sao|van de gi|nghiem trong|nguy hiem|dang ngai)(?! (keo|nhac|goi|ngu|tho|cuu))"
-    r"|khong (bi|co) (gi|sao)( \w+)?$|khong bi lai|khong ai (bi )?(sao|gi|thuong)|(nhe|so) (thoi|so|ma|hoi)|bi nhe|tray (nhe|so|xuoc|da)|xuoc (nhe|da)"
+    r"|khong (bi|co) (gi|sao)( (?!(an|uong|chich|xai|dung|nau|mac|xit)\b)\w+)?$|khong bi lai|khong ai (bi )?(sao|gi|thuong)|(nhe|so) (thoi|so|ma|hoi)|bi nhe|tray (nhe|so|xuoc|da)|xuoc (nhe|da)"
     r"|da (bang|so cuu|xuat vien|ve nha|khau|ra vien)|(xuat|ra) vien( \w+){0,3}( roi)?$|(bang|dan bang|rua)( \w+){0,3} roi|len da non|lanh (roi|han)|an (ngon|ngu|uong) (tot|duoc|binh thuong)|an (het|to|duoc)( \w+){0,3} (chen|bat|to)"
     r"|cap cuu thanh cong|da( duoc)?( \w+){0,5} (dua|cho|chuyen|cang|khieng|vot|cong)( \w+){0,3} (len bo an toan|benh vien|tram y te|tram xa|nhap vien)|mau( da)? cam( duoc)? (roi|r)|chay (choi|nhay)|choi (binh thuong|nhu thuong)|bu (tot|manh|binh thuong)|thoang (roi|lai)|(xep|het nhuc|het sung)( \w+)?( roi)?|gap (ra )?duoc (lien|roi|ra)|lay ra duoc)\b"
 )
@@ -92,6 +99,11 @@ _ADDRESSING = re.compile(
 # ---- vật nuôi, máy móc, nói đùa
 _ANIMAL = re.compile(
     r"\b(con (cho|meo|bo|trau|heo|lon|ga|vit|de|ngua|cun|mu?c|vang)|(dan|bay|may con) (vit|ga|heo|lon|trau|bo|de|cho|meo|ngan|ngong)|(heo|lon|meo|cun)( (nha|cua))? (em|toi|tui|minh|con|chau)|thu y)\b"
+)
+# "Bà con cho em xin", "ai còn cho mượn": gấp lại thành "con chó". Gõ có dấu thì chó thật đã có ``_DOG``
+_CON_CHO = re.compile(r"\b(?:còn|con) (?:cho|bỏ|bó|để)\b")
+_CON_CHO_PLAIN = re.compile(
+    r"\b(ba|ai|me|noi|ngoai|ong) con (cho|bo)\b|\bcon cho (em|toi|tui|minh|con|chau|xin|muon)\b(?! (bi|an|sua|can))"
 )
 _DOG = re.compile(r"\bchó\b")  # "gọi cho em" gõ không dấu cũng thành "cho em": chỉ nhận khi có dấu
 _ANIMAL_ATTACKS = re.compile(
@@ -126,7 +138,7 @@ _WHAT_IF = re.compile(
     r"\b(?:nếu|giả sử|ví dụ|phòng khi|lỡ)\s+(?:(?!cứu|đang|không|chưa|ko|chẳng)\w+\s+){1,10}?thì\b(?:(?!\b(?:cứu|giúp|gấp)\b)[^.,;!?\n])*"
 )
 _ZODIAC_YEAR = re.compile(r"\bnăm (?:tý|sửu|dần|mão|mẹo|thìn|tỵ|tị|ngọ|mùi|dậu|tuất|hợi)\b")
-_JOKE = re.compile(r"[=:]\)|\b(?:haha|hihi|huhu|kkk|(?:deadline|bài tập|bai tap|cười)\b)")
+_JOKE = re.compile(r"[=:]\)|\b(?:haha|hihi|kkk|(?:deadline|bài tập|bai tap|cười)\b)")
 
 _KIN = re.compile(
     r"\b(ong|ba|bo|cha|tia|me|ma|vo|chong|chu|bac|co|cau|di|mo|thim|anh|chi|em gai|em trai|con (?:em|toi|tui|minh|gai|trai)|chau|be|thang(?: \w+)?|dua|hang xom|nguoi)\b"
@@ -153,6 +165,14 @@ class Clause:
         return not self.raw.isascii()
 
 
+# Đang báo hết thuốc, hết ôxy: chuyện của người khác đã qua hay đã khỏe không làm có thuốc trở lại (``medicine.py`` xét tiếp)
+_DRUG = rf"(thuoc(?! (la|lao|tru|xit muoi)\b)|xit|dich loc|oxy|oxi|o xy|{VITAL_NAMES}|{OTHER_NAMES})"
+_RUN_OUT = re.compile(
+    rf"\b(het|khong con|troi|uot|hu|cuon|mat)\b( \w+){{0,3}} {_DRUG}\b|\b{_DRUG}\b( \w+){{0,6}} (het|khong con|troi|uot|cuon|mat)\b"
+)
+_YES = re.compile(
+    r"\bdạ\b(?! dày)"
+)  # "dạ" gấp thành "da" như "đã": "dạ cho em hỏi trạm y tế" không phải "đã chở tới trạm"
 _CU = re.compile(r"\bcụ\b")  # gấp lại thành "cu" như "cứ": "cụ bà khó thở" không phải "cứ khó thở"
 
 
@@ -162,11 +182,8 @@ def clauses(orig: str) -> list[Clause]:
     for i in range(0, len(parts), 2):
         raw = _SPACES.sub(" ", parts[i]).strip()
         if raw:
-            out.append(
-                Clause(
-                    raw, normalize_for_match(_CU.sub("ông", raw)), parts[i + 1] if i + 1 < len(parts) else ""
-                )
-            )
+            said = _YES.sub("qqq", _CU.sub("ông", raw))
+            out.append(Clause(raw, normalize_for_match(said), parts[i + 1] if i + 1 < len(parts) else ""))
     return out
 
 
@@ -203,12 +220,18 @@ def _past(c: Clause) -> bool:
         return True
     for m in _LONG_AGO_ACCENTED.finditer(c.raw):
         before, after = normalize_for_match(c.raw[: m.start()]), normalize_for_match(c.raw[m.end() :])
+        if _SINCE.search(f"{before} {normalize_for_match(m.group())}"):
+            continue
         if not _COMPARED.search(before + " ") and not _NOW_AGAIN.search(after):
             return True
     for m in _LONG_AGO.finditer(c.said):
         if _A_YEAR.search(m.group()) and (("năm" not in c.raw) if c.marked else m.group().endswith("roi")):
             continue
-        if _COMPARED.search(c.said[: m.start()]) or _NOW_AGAIN.search(c.said[m.end() :]):
+        if (
+            _SINCE.search(c.said[: m.end()])
+            or _COMPARED.search(c.said[: m.start()])
+            or _NOW_AGAIN.search(c.said[m.end() :])
+        ):
             continue
         return True
     return False
@@ -243,7 +266,12 @@ def without_long_ago(orig: str) -> str:
         # không kêu cứu: các vế sau trong cùng câu vẫn là chuyện cũ ("Năm 2020 nhà sập, bố tôi gãy chân")
         for i in range(1, len(said)):
             same_sentence = not re.search(r"[.!?\n]", said[i - 1].end)
-            past[i] = past[i] or (past[i - 1] and same_sentence and not _NOW_AGAIN.search(said[i].said))
+            past[i] = past[i] or (
+                past[i - 1]
+                and same_sentence
+                and not _NOW_AGAIN.search(said[i].said)
+                and not _RUN_OUT.search(said[i].said)
+            )
     return " ".join(("qqq" if gone else c.raw) + (c.end or " ") for gone, c in zip(past, said, strict=True))
 
 
@@ -259,7 +287,16 @@ def _who(c: Clause) -> set[str]:
 
 
 def _fine(c: Clause) -> bool:
-    return bool(_FINE.search(_NOT_FINE.sub(" qqq ", c.said)))
+    said = re.sub(r"\bhet oi\b", "het roi", c.said) if _RUN_OUT.search(c.said) else c.said
+    return bool(_FINE.search(_NOT_FINE.sub(" qqq ", said)))
+
+
+def _about_animal(c: Clause) -> bool:
+    if c.marked:
+        said = normalize_for_match(_CON_CHO.sub(" qqq ", c.raw))
+    else:
+        said = _CON_CHO_PLAIN.sub(" qqq ", c.said)
+    return bool((_ANIMAL.search(said) or _DOG.search(c.raw)) and not _ANIMAL_ATTACKS.search(c.said))
 
 
 def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool], still_bad_from: int) -> bool:
@@ -295,17 +332,18 @@ def _settled(
     c = said[i]
     if (long_ago and _past(c)) or _IF_SOMEBODY.search(c.said):
         return True
-    if fine[i] and not _STILL_BAD.search(c.said):
+    out = bool(_RUN_OUT.search(c.said))
+    if fine[i] and not out and not _STILL_BAD.search(c.said):
         return True
     if _NOBODY.search(c.said):
         return True
     if teaching and not _SOMEBODY_HAS_IT.search(_ADDRESSING.sub(" ", c.said)):
         return True
-    if (_ANIMAL.search(c.said) or _DOG.search(c.raw)) and not _ANIMAL_ATTACKS.search(c.said):
+    if _about_animal(c):
         return True
     if joking and _JOKE.search(c.raw) and not _who(c):
         return True
-    return _recovered_later(i, said, fine, still_bad_from)
+    return not out and _recovered_later(i, said, fine, still_bad_from)
 
 
 # Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này

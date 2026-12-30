@@ -32,6 +32,7 @@ from cuunan.extraction.in_danger import Danger, read_danger, without_aspect, wit
 from cuunan.extraction.landslide_signs import landslide_signs
 from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_crisis
 from cuunan.extraction.medical import Medical, read_medical, something_happened, without_denied_flood
+from cuunan.extraction.medicine import Supply, read_supply
 from cuunan.extraction.needs import read_needs
 from cuunan.extraction.scenes import (
     FLOCK,
@@ -190,7 +191,6 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\b(con go|ri oi|ra nuoc oi)\b",
         r"\bsot( \w+){0,3} (40|41)\b",
         r"\blen con (hen|suyen|dau tim|dong kinh|co giat)\b",
-        r"\b(het|can|sap het|khong con) (binh )?(oxy|oxi|o xy)\b",
         r"\bchan thuong\b",
         r"\bkho tho\b",
         r"\bnoi khong ra hoi\b",
@@ -231,10 +231,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\b(vua|moi|dang|nghi la|hinh nhu) (bi )?(dau tim|dot quy|tai bien|nhoi mau)\b",
         r"\bgay (chan|tay|xuong|co xuong|dui|cang|lung|suon|cot song)\b",
         r"\bbi (phong|bong) (nang|nuoc|lua|dien|hoi|dau)\b",
-        r"\bhet thuoc\b(?! la\b)",
         r"\b(lo|bo|tre|qua) ((lich|buoi|ca|cu|lan|hen|ky|dot|ngay) )?(loc mau|chay than)\b",
         r"\b(chua|khong)( (di|duoc|the|den|toi|ra|kip|dua|cho|co|vien))+ (loc mau|chay than)\b",
-        r"\b(het|khong con|can het) (\w+ )?insulin\b",
         # bệnh nhân sống nhờ máy thở, máy xông mà mất điện
         r"\bmay (tho|tao oxy|oxy|xong|khi dung)\b( \w+){0,8} (cup|mat|het) (dien|pin)\b",
         r"\b(cup|mat|het) (dien|pin)\b( \w+){0,8} may (tho|tao oxy|oxy|xong|khi dung)\b",
@@ -250,9 +248,9 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
     Hazard.THIEU_NHU_YEU_PHAM: _rx(
         r"\bhet (do an|gao|nuoc uong|sua|luong thuc|thuc an|mi)\b",
         r"\b(thieu|can|xin) (\w+ ){0,3}(do an|nuoc uong|nuoc sach|mi tom|mi|gao|sua|luong thuc|nhu yeu pham|thuc pham|do kho|chan|mung|man|ao am|nen|den pin)\b",
-        # thuốc men, đồ cho trẻ: "hết thuốc" là cấp cứu (bên trên); "cần ca nô tới ấp 3 thuộc xã..." không phải "thuốc"
-        r"\b(thieu|can|xin|khong co|khong con|sap het)( \w+){0,4} thuoc\b"
-        r"(?! (xa|phuong|huyen|thi|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve))",
+        # thuốc men, đồ cho trẻ. Hết thuốc sống còn là cấp cứu (``medicine.py``); "cần ca nô tới ấp 3 thuộc xã..." không phải "thuốc"
+        r"\b(thieu|can|xin|khong co|khong con|sap het|het)( \w+){0,4} thuoc\b"
+        r"(?! (xa|phuong|huyen|thi|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve|la\b))",
         r"\b(thieu|can|xin|het)( \w+){0,2} (bim|ta giay|bang ve sinh)\b",
         # "đói" — KHÔNG khớp "đội" (cùng dạng gấp "doi"): chỉ nhận khi có từ đi kèm rõ nghĩa
         r"\bdoi (va |voi )?(lanh|ret|khat|bung|lam|qua|meo|la)\b",
@@ -1091,6 +1089,7 @@ class _Open:
     text: str  # ``without_settled``
     danger: set[Danger]  # người dưới nước, xe bị cuốn, bị vùi: đọc trên cả tin
     danger_open: set[Danger]  # như trên, chỉ đọc trên phần chưa xong chuyện
+    supply: Supply  # hết thuốc, hết ôxy, lỡ buổi chạy thận
 
 
 def _without_figures(orig: str) -> str:
@@ -1099,11 +1098,12 @@ def _without_figures(orig: str) -> str:
     return without_prevention(orig)
 
 
-def _read_open(orig: str) -> _Open:
+def _read_open(orig: str, whole: str) -> _Open:
     orig = _without_figures(orig)
     text = without_settled(orig)
     danger = read_danger(orig, _happening_now)
-    return _Open(text, danger, danger if text == orig else read_danger(text, _happening_now))
+    danger_open = danger if text == orig else read_danger(text, _happening_now)
+    return _Open(text, danger, danger_open, read_supply(text, whole))
 
 
 def _scan(
@@ -1247,7 +1247,10 @@ def _scan(
             again, _ = _scan(normalize_for_match(still_open), still_open, whole=False)
             if Hazard.CAP_CUU_Y_TE not in again:
                 hazards.remove(Hazard.CAP_CUU_Y_TE)
-        if Hazard.CAP_CUU_Y_TE not in hazards and read_medical(still_open) == Medical.CO:
+        if Hazard.CAP_CUU_Y_TE not in hazards and (
+            read_medical(still_open) == Medical.CO
+            or (seen.supply if seen else read_supply(still_open)) == Supply.LIFE
+        ):
             _add(hazards, Hazard.CAP_CUU_Y_TE)
     frail = bool((_CANNOT_SELF_EVACUATE | {Vulnerable.TRE_EM}) & set(vulnerable))
     if _AT_REFUGE.search(t_hz):
@@ -1525,7 +1528,7 @@ def analyse(text: str) -> RuleFindings:
     if recent != orig:
         orig = recent
     t = t_whole if orig == whole else normalize_for_match(orig)
-    seen = _read_open(orig)
+    seen = _read_open(orig, whole)
     hazards, vulnerable = _scan(t, orig, seen=seen)
     f = RuleFindings(hazards=hazards, vulnerable=vulnerable)
     f.told_as_over = (
@@ -1566,7 +1569,9 @@ def analyse(text: str) -> RuleFindings:
     f.sheltering_upstairs = f.water_trend != WaterTrend.DANG_RUT and _sheltering_upstairs(orig)
     f.landslide_signs = landslide_signs(orig)
     needs = read_needs(orig, f.vulnerable)
-    f.needs_care, f.needs_moving, f.cut_off = needs.care, needs.moving, needs.cut_off
+    # đọc cả phần đã bị coi là xong chuyện: bỏ nhầm vế báo hết thuốc thì vẫn còn sàn P2
+    short = seen.supply != Supply.NONE or (seen.text != orig and read_supply(orig) != Supply.NONE)
+    f.needs_care, f.needs_moving, f.cut_off = needs.care or short, needs.moving, needs.cut_off
     _read_situation(f, orig)
     _read_done(f, orig, t_safe)
     if (
