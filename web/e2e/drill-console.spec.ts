@@ -27,12 +27,14 @@ test.beforeEach(async ({ page, request }) => {
 test.afterEach(() => expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]));
 
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
+/** Dòng nói buổi đang ở bước nào. Lọc theo vai trò vì câu "Đang phát lại: bấm..." ở cuối trang cũng mở đầu giống vậy. */
+const playing = (page: Page) => page.getByRole("status").filter({ hasText: /^Đang phát/ });
 async function play(page: Page, speed = "600") {
   await as(page, "chi_huy");
   await page.goto("/dien-tap");
   await page.getByLabel("Tốc độ tùy chọn").fill(speed);
   await button(page, "Bắt đầu phát").click();
-  await expect(page.getByText(/^Đang phát/)).toBeVisible();
+  await expect(playing(page)).toBeVisible();
 }
 
 test("bam nham khong doi buoi phat: nut dung yen, bam dup chi gui mot lenh", async ({ page, request }) => {
@@ -46,7 +48,7 @@ test("bam nham khong doi buoi phat: nut dung yen, bam dup chi gui mot lenh", asy
   await page.getByLabel("Tốc độ tùy chọn").fill("60");
   const spot = (await pause.boundingBox())!;
   await button(page, "Bắt đầu phát").dblclick();
-  await expect(page.getByText(/^Đang phát/)).toBeVisible();
+  await expect(playing(page)).toBeVisible();
   await pause.dblclick();
   await expect(page.getByText("Đang tạm dừng", { exact: true })).toBeVisible();
   expect(await pause.boundingBox(), "Nút không được dời chỗ khi đổi trạng thái").toEqual(spot);
@@ -56,7 +58,7 @@ test("bam nham khong doi buoi phat: nut dung yen, bam dup chi gui mot lenh", asy
   expect((await status(request)).paused).toBe(true);
 
   await button(page, "Chạy tiếp").dblclick();
-  await expect(page.getByText(/^Đang phát/)).toBeVisible();
+  await expect(playing(page)).toBeVisible();
   expect(sent).toEqual(["start", "pause", "resume"]);
 
   // Dừng hẳn không phát tiếp lại được: hỏi trước, tiêu điểm nằm ở "Quay lại", Esc là thôi.
@@ -153,7 +155,7 @@ test("vai khong dieu khien duoc: thay trang thai, van dung han duoc, khong thay 
   await request.post(`${API}/api/replay/start`, { headers: CHI_HUY, data: { scenario: "KB1-lu-mau", speed: 60 } });
   await as(page, "truc_xa");
   await page.goto("/dien-tap");
-  await expect(page.getByText(/^Đang phát/)).toBeVisible();
+  await expect(playing(page)).toBeVisible();
   for (const name of ["Bắt đầu phát", "Tạm dừng", "Chạy tiếp", "Mô phỏng mất mạng"]) {
     await expect(button(page, name), name).toBeDisabled();
   }

@@ -241,9 +241,9 @@ function Progress({ status: s }: { status: ReplayStatus }) {
     <section aria-label="Tiến độ phát lại" className="border-t border-rule pt-5">
       <div className="flex items-baseline justify-between text-ui-sm text-ink-soft tabular">
         <span>
-          <span className="num text-ui-2xl text-ink">{s.sent}</span> / {s.total} tin đã phát
+          <span className="num text-ui-2xl text-ink">{s.sent}</span> {s.total > 0 ? `/ ${s.total} tin đã phát` : "tin đã phát"}
         </span>
-        <span>{pct}%</span>
+        {s.total > 0 && <span>{pct}%</span>}
       </div>
       <div
         role="progressbar"

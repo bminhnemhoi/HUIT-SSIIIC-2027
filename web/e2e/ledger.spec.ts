@@ -42,6 +42,7 @@ test("xuat nhat ky: dau chuoi trong tep trung dau chuoi dang hien", async ({ pag
     localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ role: "chi_huy", actorId: "e2e-chi-huy" })),
   );
   await page.goto("/bao-cao");
+  await expect(page.getByText(/^Đầu chuỗi sau \d+ bản ghi/), "Đầu chuỗi có sẵn khi mở màn, chưa cần bấm").toBeVisible();
   await page.getByRole("button", { name: "Kiểm tra chuỗi" }).click();
   await expect(page.getByText(/Chuỗi hợp lệ, \d+ dòng/)).toBeVisible();
   const shown = await page.getByText(/^Đầu chuỗi sau \d+ bản ghi/).innerText();

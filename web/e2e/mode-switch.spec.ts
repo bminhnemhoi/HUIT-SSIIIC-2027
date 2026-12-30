@@ -110,6 +110,7 @@ test("nguon ket qua live, cached, rules hien bang chu", async ({ page, request }
   });
   const labels = page.locator('[data-design-component="source"]');
   await page.goto(`/?id=${incident_id}`);
+  await page.getByRole("tab", { name: "Lý do" }).click();
   for (const [text, vi] of [["live", /gọi trực tiếp|trực tiếp/i], ["cached", /bộ đệm|lưu/i], ["rules", /quy tắc|luật/i]] as const) {
     const label = labels.filter({ hasText: text }).first();
     await expect(label).toBeVisible();
@@ -117,6 +118,7 @@ test("nguon ket qua live, cached, rules hien bang chu", async ({ page, request }
   }
   sources = ["rules"];
   await page.reload();
+  await page.getByRole("tab", { name: "Lý do" }).click();
   await expect(labels.filter({ hasText: "rules" }).first()).toBeVisible();
   await expect(labels.filter({ hasText: "live" }), "Không ghi live khi mô hình không chạy").toHaveCount(0);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);

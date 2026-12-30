@@ -116,7 +116,7 @@ export function modeNotice(state: ModeState): ModeNoticeText | null {
         ? "Đang mô phỏng mất mạng"
         : "Có thể nâng chế độ",
     detail: state.upgrade_suggested
-      ? "Mạng đã ổn định lại. Máy không tự nâng, cần người có quyền bấm."
+      ? "Mạng đã ổn định. Máy không tự nâng, chờ người có quyền bấm."
       : lowered
         ? sentence(`Lý do: ${reason}`)
         : "Mạng thật không bị ngắt; máy sẽ tự hạ chế độ như khi rút cáp.",

@@ -101,7 +101,9 @@ export function LedgerChain({ verify }: { verify: UseMutationResult<LedgerVerify
           </p>
           <HeadHash label="Đầu chuỗi trong tệp" hash={done.head} />
           {done.anchor ? (
-            <p className={done.anchor.status === "ok" ? "text-ok-ink" : "font-medium text-p1-ink"}>{done.anchor.message_vi}</p>
+            <p className={done.anchor.status === "ok" ? "text-ok-ink" : "font-medium text-p1-ink"}>
+              {done.anchor.status === "ok" ? "Đầu chuỗi trong tệp khớp với nhật ký đang chạy." : done.anchor.message_vi}
+            </p>
           ) : (
             <p className="text-ink-soft">Chưa đối chiếu được tệp với nhật ký hiện tại; bấm “Kiểm tra chuỗi” để kiểm lại.</p>
           )}

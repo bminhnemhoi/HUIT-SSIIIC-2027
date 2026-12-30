@@ -33,18 +33,20 @@ export function ModeNotice() {
             {notice.title}
             {notice.simulated && <SimulatedLabel className="border-review text-review-ink">mô phỏng</SimulatedLabel>}
           </p>
-          {notice.detail && <p>{notice.detail}</p>}
-          {raiseTo && (
-            <button
-              ref={raiseRef}
-              type="button"
-              onClick={() => setChange({ from: state.mode, to: raiseTo })}
-              className="inline-flex h-9 items-center gap-1.5 rounded-control border border-review px-3 font-semibold transition-colors hover:bg-review/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring max-[860px]:min-h-11"
-            >
-              <ArrowUpIcon className="size-4" aria-hidden />
-              {modeActionVi(state.mode, raiseTo)}
-            </button>
-          )}
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0">{notice.detail}</p>
+            {raiseTo && (
+              <button
+                ref={raiseRef}
+                type="button"
+                onClick={() => setChange({ from: state.mode, to: raiseTo })}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-review px-3 font-semibold transition-colors hover:bg-review/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring max-[860px]:min-h-11"
+              >
+                <ArrowUpIcon className="size-4" aria-hidden />
+                {modeActionVi(state.mode, raiseTo)}
+              </button>
+            )}
+          </div>
         </div>
       )}
       <ModeChangeDialog change={change} onChange={setChange} returnFocus={() => raiseRef.current?.focus()} />
