@@ -14,8 +14,14 @@ const mock = async (request: APIRequestContext, step: string) => {
 };
 
 const role = async (page: Page, label: string) => {
-  await page.getByRole("combobox", { name: "Vai trò demo" }).first().click();
+  const picker = page.getByRole("combobox", { name: "Vai trò demo" }).first();
+  // Bấm trước khi mã trang chạy thì danh sách không mở: bấm lại tới khi thấy mục cần chọn.
+  await expect(async () => {
+    if ((await picker.getAttribute("aria-expanded")) !== "true") await picker.click({ timeout: 1000 });
+    await expect(page.getByRole("option", { name: label })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.getByRole("option", { name: label }).click();
+  await expect(picker).toHaveText(label);
 };
 
 const panel = (page: Page) => page.getByRole("region", { name: /điểm danh/ });

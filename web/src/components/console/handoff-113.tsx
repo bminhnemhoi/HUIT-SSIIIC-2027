@@ -107,7 +107,7 @@ function ProposeForm({ incidentId, onSent }: { incidentId: string; onSent: () =>
       )}
       {p?.can_send && (
         <>
-          <HandoffFields fields={p.fields} />
+          <HandoffFields fields={p.fields ?? []} />
           <p className="text-ink-soft">
             Chỉ gửi bảy dòng trên, không có số điện thoại hay tên người. Người chỉ huy duyệt thì thẻ mới đi. Vẫn phải gọi 113.
           </p>
