@@ -45,6 +45,7 @@ from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.routes_interop import handoff_refused
 from cuunan.api.routes_interop import router as interop_router
 from cuunan.api.routes_needs_review import router as needs_review_router
+from cuunan.api.routes_replay_catalog import router as replay_catalog_router
 from cuunan.api.routes_retention import router as retention_router
 from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
@@ -295,6 +296,7 @@ app.include_router(checkins_router)  # F32
 app.include_router(interop_router)  # F36: bàn 113 mô phỏng
 app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc
 app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
+app.include_router(replay_catalog_router)  # F04 T049: vai trò tập và kênh gốc mô phỏng của từng kịch bản
 
 
 @app.exception_handler(NotFoundError)
