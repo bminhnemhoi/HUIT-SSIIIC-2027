@@ -271,3 +271,47 @@ người lớn: một con số thiếu mà trông như đủ thì hại hơn ch�
 
 Hai tin đọc thiếu ở S1 là cùng một nhà: "hai ông bà" được đếm, người em trai ở cùng nhà kể ở câu sau thì không. Không sự vụ nào của ba bộ đổi
 mức ưu tiên.
+
+## R-12. Đọc tin hết thuốc (T055, 25 đến 30/12/2026, Claude, Minh chưa rà)
+
+**Vấn đề**: "má em hết insulin từ hôm qua" là ca cấp cứu, "nhà hết thuốc cảm" thì không. Bản `rules-2026.12.25.3` không phân biệt hai loại, và đọc theo từ khóa
+nên bỏ sót người kể bằng hình ảnh ("còn cái vỏ không", "bấm không ra hơi nữa").
+
+**Quy ước mức** (Vai A quyết ngày 25/12 và 30/12/2026): P1 khi thứ hết là thuốc sống còn (insulin, thuốc tim, chống đông, động kinh, xịt hen, chống thải ghép, ôxy, chạy thận,
+lọc bụng) hoặc người bệnh đang có triệu chứng; thuốc mơ hồ mà nghe nặng (suy thận, thuốc chích tiểu đường) cũng P1; còn lại P2. Để quên ở nhà mà còn quay lại lấy được
+là P2. Không chắc thứ gì đã mất thì người trực đọc.
+
+**Cách làm**: `extraction/drugs.py` đổi tên thuốc, bệnh và cách gọi thường ngày thành nhãn loại thuốc. `extraction/medicine.py` đọc từng vế: hết, sắp hết, bỏ quên, đã có lại, rồi mới xét ai
+đang cần. `extraction/settled.py` bỏ trước các vế không nói về người đang cần (chuyện cũ, con vật, nói ví von, "tưởng mất, ai dè còn").
+
+**Số đo trên người viết mới**. Hai tập, mỗi tập 270 tin, do ba người viết AI khác nhau viết mà không được xem luật, hai người khác gán nhãn độc lập; mã commit trước khi chấm, mỗi bản
+chấm đúng một lần. "Rơi thấp" là ca cấp cứu ra P2 hoặc P3. Khoảng tin cậy Wilson 95%.
+
+Tập thứ hai (105 cấp cứu, 67 cần thuốc trong vài giờ, 98 không có nhu cầu; bản mới ở `6c3ba0ac`, `rules-2026.12.30.2`):
+
+| | Bản cũ `rules-2026.12.25.3` | Bản mới, chỉ quy tắc | Bản mới và người đọc thứ hai |
+|---|---|---|---|
+| Cấp cứu ra P1 | 57 (44,8–63,5%) | 84 (71,4–86,5%) | 84 |
+| Cấp cứu rơi thấp | 39 (28,5–46,7%) | 17 (10,4–24,4%) | 10 (5,3–16,6%) |
+| Cấp cứu sang người trực | 9 | 4 | 11 |
+| Không có nhu cầu mà ra P1 | 13 | 11 | 11 |
+| Không có nhu cầu mà sang người trực | 5 | 5 | 12 |
+| Mức P2 mà rơi P3 | 30 | 17 | 14 |
+
+So từng cặp trên 105 ca cấp cứu (McNemar chính xác): quy tắc mới cứu 22 ca, không làm hỏng ca nào (p = 4,8 × 10⁻⁷); người đọc thứ hai cứu thêm 7 ca, không làm hỏng ca nào
+(p = 0,016). Trong 17 ca rơi thấp có 12 ca do một người viết kiểu trẻ em và cụ già.
+
+Tập thứ nhất (100 cấp cứu; bản mới ở `67d3c9ac`): ra P1 từ 61 lên 76, rơi thấp từ 33 xuống 22, tin không có nhu cầu mà ra P1 từ 14 xuống 12 trên 97. Phải khai: 25 tin đầu của tập này đã
+bị nhìn thấy trước khi chốt luật. Trên 90 ca cấp cứu của phần chưa nhìn thấy: từ 56 lên 69.
+
+**Sau khi chấm** mới đọc các tin sai, sửa luật lần cuối thành `rules-2026.12.30.3` và đưa cả hai tập vào `eval/cases/het-thuoc.yaml`. Trên tệp đó nay có 664 trên 669 ca cấp cứu ra P1, 5 ca sang người
+trực, không ca nào rơi thấp, và 12 trên 741 tin còn lại bị đẩy lên P1; đây là số phát triển, lạc quan, không dùng để kết luận. Bản cuối chưa được chấm trên người viết mới nào nên con số công bố là bảng trên, đo trước lần sửa cuối.
+
+**Không học lại người đọc thứ hai** với tin thuốc. Kiểm chứng chéo theo lượt người viết: thêm tin thuốc làm AUC trên ba lượt tin cấp cứu giảm (0,994 còn 0,983; 0,978 còn 0,941; 0,980 còn
+0,972), dù trên tin thuốc thì tăng (0,771 lên 0,857; 0,868 lên 0,947). Quy tắc đã lo phần thuốc, nên giữ người đọc thứ hai ở chỗ nó mạnh.
+
+**Giới hạn**:
+
+- Tin và nhãn đều do AI viết, chưa có người chuyên môn y rà. Hai người gán nhãn giống nhau cả 270 tin của tập thứ hai vì cùng một họ mô hình; đó không phải độ đồng thuận giữa người với người.
+- Ngày 25/12, lúc tìm trong thư mục ca, người viết luật lỡ thấy một dòng của `doc-cap-cuu-kiem.yaml` và hai dòng của `cap-ho-kiem.yaml`. Không luật nào viết theo ba dòng đó.
+- Danh sách thuốc sống còn chưa được bác sĩ duyệt. Suy thượng thận, nhược cơ, máu khó đông khi chưa có triệu chứng đang là P2; thuốc tim gọi bằng tên thương mại chỉ là P1 khi tin nói bệnh tim.
