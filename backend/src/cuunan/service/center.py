@@ -4281,6 +4281,15 @@ class CommandCenter:
                     self._walk(inc, [S.TRIAGED], actor, "gọi lại xác nhận còn nguy hiểm")
             elif result == CallbackResult.DA_AN_TOAN:
                 path = {
+                    # chưa có vị trí mà đã nói chuyện được, người dân an toàn: không còn lý do hỏi vị trí
+                    S.NEED_INFO: [
+                        S.NORMALISED,
+                        S.CLUSTERED,
+                        S.UNCONFIRMED,
+                        S.TRIAGED,
+                        S.STALE,
+                        S.RESOLVED,
+                    ],
                     S.UNCONFIRMED: [S.TRIAGED, S.STALE, S.RESOLVED],
                     S.TRIAGED: [S.STALE, S.RESOLVED],
                     S.REVIEW: [S.TRIAGED, S.STALE, S.RESOLVED],
