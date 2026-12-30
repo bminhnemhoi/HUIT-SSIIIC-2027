@@ -519,16 +519,14 @@ def test_the_real_pair_file_is_checked_but_not_scored(monkeypatch, tmp_path):
     mo.check_pairs(ROOT)
     pairs = tmp_path / mo.OFFICIAL.pairs
     pairs.parent.mkdir(parents=True)
-    pairs.write_text("khong phai danh sach cap", encoding="utf-8")
-    (tmp_path / "backend").mkdir()
+    pairs.write_text("khong phai danh sach cap", encoding="utf-8")  # chấm tệp này là hỏng
+    readme = pairs.with_name("README.md")
     monkeypatch.setattr(mo, "step_env", lambda root, setup, real=mo.step_env: real(ROOT, setup))
-    for said, ok in ((mo.sha256(pairs), True), ("0" * 64, False)):
-        (pairs.parent / "README.md").write_text(f"sha256: {said}\n", encoding="utf-8")
-        if ok:
-            mo.check_pairs(tmp_path)
-        else:
-            with pytest.raises(mo.RefusedError, match="không khớp băm"):
-                mo.check_pairs(tmp_path)
+    readme.write_text(f"sha256: {mo.sha256(pairs)}\n", encoding="utf-8")
+    mo.check_pairs(tmp_path)
+    readme.write_text(f"sha256: {'0' * 64}\n", encoding="utf-8")
+    with pytest.raises(mo.RefusedError, match="không khớp băm"):
+        mo.check_pairs(tmp_path)
 
 
 def test_a_rehearsal_scores_its_own_pairs(tmp_path):
