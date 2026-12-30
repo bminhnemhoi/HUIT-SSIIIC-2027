@@ -9,6 +9,7 @@
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { handleMedia } from "./da-phuong-tien-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
@@ -25,7 +26,7 @@ const receipts = new Map();
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
+  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, X-Sender-Kind, X-Sender-Phone, Idempotency-Key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
@@ -451,11 +452,13 @@ const server = createServer(async (req, res) => {
       ticket_code: inc.ticket_code,
       ack_vi: `Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: ${inc.ticket_code}. Giữ máy, cán bộ xã có thể gọi lại.`,
       automated: true,
+      images_received: body.attachment_ids?.length ?? 0,
     };
     if (path === "/api/messages" && typeof key === "string") receipts.set(key, receipt);
     return json(res, 201, receipt);
   }
 
+  if (await handleMedia(req, res, url, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;

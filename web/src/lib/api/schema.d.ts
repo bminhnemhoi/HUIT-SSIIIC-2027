@@ -497,6 +497,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Attachment
+         * @description Giữ tạm một ảnh trong bộ nhớ, trả mã để đưa vào ``attachment_ids`` của ``POST /api/messages``.
+         */
+        post: operations["post_attachment_api_attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/retention": {
         parameters: {
             query?: never;
@@ -2653,6 +2673,14 @@ export interface components {
             /** Thon */
             thon?: string[] | null;
         };
+        /**
+         * AttachmentOut
+         * @description Biên nhận của một ảnh tải lên trước (F05 T038): mã là băm nội dung ảnh.
+         */
+        AttachmentOut: {
+            /** Attachment Id */
+            attachment_id: string;
+        };
         /** BlindAssessmentIn */
         BlindAssessmentIn: {
             /**
@@ -3706,6 +3734,11 @@ export interface components {
             /** Images */
             images?: components["schemas"]["ImageIn"][];
             /**
+             * Attachment Ids
+             * @description Mã ảnh do POST /api/attachments trả; mã lạ hoặc hết hạn bị bỏ qua, tin vẫn được nhận
+             */
+            attachment_ids?: string[];
+            /**
              * Address
              * @description Địa chỉ người dân tự gõ (thôn, xã, huyện; tên cũ hay mới đều được). Đã che SĐT, chỉ dùng làm gợi ý giải vị trí cục bộ (ưu tiên hơn địa chỉ do LLM tách), không gửi ra ngoài.
              */
@@ -4597,6 +4630,12 @@ export interface components {
              * @constant
              */
             automated: true;
+            /**
+             * Images Received
+             * @description Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa
+             * @default 0
+             */
+            images_received: number;
         };
         /** UnlinkIn */
         UnlinkIn: {
@@ -4666,6 +4705,12 @@ export interface components {
              * @constant
              */
             automated: true;
+            /**
+             * Images Received
+             * @description Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa
+             * @default 0
+             */
+            images_received: number;
             /**
              * Transcript Status
              * @enum {string}
@@ -5650,6 +5695,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_attachment_api_attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
                 };
             };
         };
