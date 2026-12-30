@@ -155,8 +155,9 @@ def test_water_within_the_uncertainty_is_noted_but_never_counted(tmp_path):
 
 
 def test_a_pinned_dry_point_gets_no_credit_from_water_nearby(tmp_path):
+    """Nhà cách mép nước 50 m, tọa độ sai số 90 m: vẫn là một điểm đã biết và điểm đó khô."""
     layer = _small(tmp_path)
-    inc, req = _told(NEAR, LocationResolution.TOA_DO)
+    inc, req = _told((12.89, 109.26 + 50 / 108_500), LocationResolution.TOA_DO, radius=90.0)
     assert _zone_of(inc, req, layer) is None
 
 
@@ -314,8 +315,11 @@ def test_closure_checks_on_the_real_layer_agree_with_measuring_every_zone(real_j
         lat, lon = rng.uniform(12.85, 13.18), rng.uniform(109.05, 109.40)
         line = [(lat, lon), (lat + rng.uniform(-0.01, 0.01), lon + rng.uniform(-0.01, 0.01))]
         flat = shapely.LineString([project(*p, lat0) for p in line])
-        want = min(z.distance(flat) for z in zones) <= 5.0
+        nearest = min(z.distance(flat) for z in zones)
+        want = nearest <= 5.0
         assert crosses(layer, line, tol_m=5.0) is want, line
+        assert crosses(layer, line, tol_m=nearest + 1) is True, line  # dung sai được tính tới từng mét
+        assert nearest <= 1 or crosses(layer, line, tol_m=nearest - 1) is False, line
         inside = containing(layer, lat, lon)
         assert (inside is not None) is any(z.intersects(shapely.Point(flat.coords[0])) for z in zones)
         answers.add(want)
