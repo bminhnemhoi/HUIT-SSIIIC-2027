@@ -14,7 +14,7 @@ export function WeatherCredit() {
 
 /**
  * Nguồn hình 34 tỉnh của `vn-map-data.json`. Tệp không tự ghi nguồn; đối chiếu 30/12/2026: cả 8.283 đỉnh nằm cách ranh giới
- * trong `public/geo/vn-provinces.geojson` (COD-AB) không quá 110 m, nên đây là cùng bộ đã bớt đỉnh.
+ * trong `public/geo/vn-provinces.geojson` (COD-AB) không quá 115 m, nên đây là cùng bộ đã bớt đỉnh.
  */
 export function BoundaryCredit() {
   return (
