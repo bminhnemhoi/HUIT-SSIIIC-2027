@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import threading
+import wave
 from collections.abc import Iterable, Sequence
 from concurrent.futures import Future, wait
 from dataclasses import dataclass
@@ -125,18 +126,45 @@ class FasterWhisperEngine:
             return "chưa cài gói faster-whisper"
         if model_dir is None or not (model_dir / "model.bin").is_file():
             return "không thấy thư mục mô hình (CUUNAN_ASR_MODEL_DIR)"
-        return None
+        absent = [n for n in ("config.json", "tokenizer.json") if not (model_dir / n).is_file()]
+        if not any(model_dir.glob("vocabulary.*")):
+            absent.append("vocabulary")
+        return f"thư mục mô hình thiếu tệp: {', '.join(absent)}" if absent else None
+
+    @staticmethod
+    def _self_test(module: Any, model: Any) -> None:
+        """Lỗi làm hỏng mọi tin phải dừng bộ nhận dạng ngay lúc nạp, không để từng tin mang nhãn "không nghe ra"."""
+        blank = io.BytesIO()
+        with wave.open(blank, "wb") as f:
+            f.setnchannels(1)
+            f.setsampwidth(2)
+            f.setframerate(16_000)
+            f.writeframes(bytes(3200))
+        blank.seek(0)
+        try:
+            module.decode_audio(blank)
+        except Exception as exc:
+            raise AsrUnavailableError(f"gói giải mã âm thanh (av) không chạy ({type(exc).__name__})") from exc
+        needs, makes = model.model.n_mels, len(model.feature_extractor.mel_filters)
+        if needs != makes:
+            raise AsrUnavailableError(
+                f"mô hình cần {needs} dải mel nhưng đang tạo {makes}: kiểm preprocessor_config.json"
+            )
 
     def _load(self) -> Any:
         if self._model is None:
             os.environ["HF_HUB_OFFLINE"] = "1"  # trước khi nạp gói: thư viện đọc biến này lúc nạp
             try:
                 module = importlib.import_module("faster_whisper")
-                self._model = module.WhisperModel(
+                model = module.WhisperModel(
                     str(self._dir), device="cpu", compute_type=self._compute, local_files_only=True
                 )
+                self._self_test(module, model)
+            except AsrUnavailableError:
+                raise
             except Exception as exc:
                 raise AsrUnavailableError(f"không nạp được mô hình ({type(exc).__name__})") from exc
+            self._model = model
         return self._model
 
     def transcribe(self, audio: bytes, max_seconds: float) -> Recognition:
