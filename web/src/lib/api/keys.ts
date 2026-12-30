@@ -26,4 +26,7 @@ export const qk = {
   geoSuggest: (q: string, live: boolean, limit: number) => ["geo", "suggest", q, live, limit] as const,
   geoPlace: (ref: string) => ["geo", "place", ref] as const,
   locationCandidates: (id: string) => ["location-candidates", id] as const,
+  checkins: ["checkins"] as const,
+  interop: ["interop"] as const,
+  dataRequests: ["data-requests"] as const,
 };
