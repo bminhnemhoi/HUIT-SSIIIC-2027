@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -13,6 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from eval import measure_once as mo  # noqa: E402
+from eval.metrics import METRICS, Row, Table  # noqa: E402
 
 COMMIT = "a" * 40
 
@@ -21,11 +24,13 @@ def metric(value, unit="tỷ lệ", n=30):
     return {"value": value, "unit": unit, "n": n, "ci_low": value, "ci_high": value}
 
 
-def fake_measure(*, violations=0, level="P1", boom=False, only=mo.SETUPS):
-    """Ghi đúng hình dạng tệp của các bước thật, không mở tập nào."""
+def fake_measure(
+    *, violations=0, level="P1", boom=(), only=mo.SETUPS, ident=COMMIT[:12], errors=(), compare=None
+):
+    """Ghi đúng hình dạng tệp của các bước thật, không mở tập nào. ``boom``: các kế hoạch bị hỏng giữa chừng."""
 
-    def run(plan, out, *, jobs):
-        if boom:
+    def run(plan, out, *, jobs, root):
+        if plan in boom:
             raise mo.StepError("bước hỏng")
         for u in mo.SETUPS:
             changed = u in only  # chỉ cấu hình này bị vi phạm hay đổi mức
@@ -34,13 +39,33 @@ def fake_measure(*, violations=0, level="P1", boom=False, only=mo.SETUPS):
                 metrics["true_case_downgraded_as_fake"] = metric(0, "ca")
                 metrics["invariant_violations"] = metric(violations if changed else 0, "vi phạm")
                 rows = [{"msg_id": "X-1", "level": level if changed else "P1"}]
+                run = {"git_commit": ident, "second_reader": u.second_reader}
+                lost = [] if plan is mo.REHEARSAL else list(errors)
                 mo._write(out / u.folder / s / "report.json", {"metrics": metrics})
-                mo._write(out / u.folder / s / "tung-tin.json", {"rows": rows})
-            counts = {"total": 2, "pass": 1, "fail": 1, "known_defect": 0, "violations": 0}
-            for c in plan.cases:
+                body = {"run": run, "replay_errors": lost, "rows": rows}
+                mo._write(out / u.folder / s / "tung-tin.json", body)
+                columns = [
+                    {"label_vi": "Hệ thống", "metrics": metrics},
+                    {"label_vi": "B1 Thứ tự đến", "metrics": {"p1_in_first_n": metric(0.123)}},
+                    {"label_vi": "B3 Mô hình phân loại", "reason": "chưa huấn luyện"},
+                ]
+                broken = compare is not None and plan is not mo.REHEARSAL
                 mo._write(
-                    out / u.folder / f"{Path(c).stem}.json", {"summary": {"counts": counts}, "cases": []}
+                    out / u.folder / s / "so-sanh.json",
+                    {"reason": compare} if broken else {"columns": columns},
                 )
+            summary = {
+                "git_commit": ident,
+                "counts": {"total": 4, "pass": 1, "fail": 3, "known_defect": 0, "violations": 0},
+            }
+            cases = [
+                {"case": f"0{i}", "level": got, "expect": want}
+                for i, (got, want) in enumerate(
+                    [("P1", ["P1"]), ("CHO_NGUOI_DUYET", ["P1"]), ("P3", ["P1"]), ("P1", ["P3"])]
+                )
+            ]
+            for c in plan.cases:
+                mo._write(out / u.folder / f"{Path(c).stem}.json", {"summary": summary, "cases": cases})
         if plan.pairs:
             body = {"pairs": 50, "word_accuracy": 0.9123, "failures": ["N01"]}
             mo._write(out / f"{Path(plan.pairs).stem}.json", body)
@@ -49,10 +74,25 @@ def fake_measure(*, violations=0, level="P1", boom=False, only=mo.SETUPS):
 
 
 @pytest.fixture
-def ready(monkeypatch):
+def ready(monkeypatch, tmp_path):
+    """Mọi điều kiện đều đạt; ``ready`` là danh sách các commit đã được dựng bản chép."""
+    copied = []
+
+    @contextmanager
+    def snapshot(ident):
+        copied.append(ident)
+        yield tmp_path / "ma"
+
     monkeypatch.setattr(mo, "commit", lambda: COMMIT)
-    monkeypatch.setattr(mo, "check_register", lambda: None)
+    monkeypatch.setattr(mo, "snapshot", snapshot)
+    monkeypatch.setattr(mo, "check_register", lambda root: None)
+    monkeypatch.setattr(mo, "check_code", lambda root: None)
     monkeypatch.setattr(mo, "measure", fake_measure())
+    return copied
+
+
+def readme(tmp_path, name="lan-1"):
+    return (tmp_path / name / "README.md").read_text(encoding="utf-8")
 
 
 def run(tmp_path, name="lan-1", **kw):
@@ -66,13 +106,53 @@ def test_the_run_keeps_the_commit_the_notice_and_a_hash_of_every_file(ready, tmp
     assert done["finished_at"] is not None
     kept = {p.relative_to(tmp_path / "lan-1").as_posix() for p in (tmp_path / "lan-1").rglob("*.*")}
     assert set(done["files"]) == kept - {mo.MANIFEST}
-    text = (tmp_path / "lan-1" / "README.md").read_text(encoding="utf-8")
+    text = readme(tmp_path)
     assert mo.NOTICE in text
     assert "91,2%" in text
-    head = next(ln for ln in text.splitlines() if ln.startswith("| Chỉ số"))
-    for s in mo.OFFICIAL.scenarios:  # hai cấu hình đứng cạnh nhau, không giấu cột nào
-        assert f"| {s}, Chung kết | {s}, chỉ quy tắc |" in head
+    heads = [ln for ln in text.splitlines() if ln.startswith("| Chỉ số")]
+    assert len(heads) == len(mo.OFFICIAL.scenarios)  # mỗi kịch bản một bảng (PROTOCOL.md mục 2.1, điều 4)
+    for s, head in zip(mo.OFFICIAL.scenarios, heads, strict=True):
+        assert f"## {s}" in text
+        assert "| Chung kết | chỉ quy tắc | B1 Thứ tự đến |" in head  # đứng cạnh nhau, không giấu cột nào
     assert text.count("giu-rieng-01.yaml") == 2
+
+
+def test_the_published_page_shows_the_bad_numbers(ready, tmp_path):
+    """H2 đặt ngưỡng cho F1 gộp trùng, H5 đòi so với đường cơ sở, H1 đòi độ nhạy P1 trên tệp ca: thiếu cột nào là giấu số xấu."""
+    run(tmp_path)
+    text = readme(tmp_path)
+    by_name = {m[1]: ln for ln in text.splitlines() if (m := re.search(r"\(`(\w+)`\)", ln))}
+    assert "| ≥ 85% | 50,0%" in by_name["dedup_pairwise_f1"]
+    assert by_name["dedup_pairwise_f1"].count("**không đạt**") == 2
+    assert "12,3%" in by_name["p1_in_first_n"]  # cột đường cơ sở
+    assert by_name["invariant_violations"].count(" đạt") == 2
+    assert "không áp dụng" in by_name["invariant_violations"]
+    assert "B3 Mô hình phân loại: chưa huấn luyện" in text
+    # 3 ca phải ra P1: một ra P1, một chuyển người, một bị xếp thấp
+    assert "| giu-rieng-01.yaml | Chung kết | 4 | 1 | 3 | 0 | 0 | 3 | 1 | 1 | 1 |" in text
+
+
+def test_the_thresholds_are_those_of_the_protocol():
+    lines = (ROOT / "eval/PROTOCOL.md").read_text(encoding="utf-8").splitlines()
+    for name, (said, *_) in mo.TARGETS.items():
+        key = "`dedup_pairwise_precision` / `recall` / `f1`" if name == "dedup_pairwise_f1" else f"`{name}`"
+        row = next(ln for ln in lines if ln.startswith(f"| {key} |"))
+        assert said in row.split("|")[-2].replace("*", ""), name
+
+
+def test_the_page_says_what_was_seen_before_the_run(ready, monkeypatch, tmp_path):
+    run(tmp_path, "thu", rehearse=True)
+    assert "17/12/2026" not in readme(tmp_path, "thu")
+    monkeypatch.setattr(mo, "measure", fake_measure(boom=(mo.OFFICIAL,)))
+    with pytest.raises(mo.StepError):
+        run(tmp_path)
+    broken = next(p.name for p in tmp_path.glob("lan-1.hong-*"))
+    (tmp_path / mo.LOG).write_text(f"- {broken}: hết chỗ trên ổ đĩa\n", encoding="utf-8")
+    monkeypatch.setattr(mo, "measure", fake_measure())
+    run(tmp_path, after_failure=True)
+    assert "S2 và S4 đã đo thăm dò hai lần ngày 17/12/2026" in readme(tmp_path)
+    assert broken in readme(tmp_path)
+    assert mo._read(tmp_path / "lan-1" / mo.MANIFEST)["earlier_failed_runs"] == [broken]
 
 
 def test_a_finished_run_can_never_be_repeated(ready, tmp_path):
@@ -95,20 +175,66 @@ def test_rehearsal_opens_no_held_out_file():
 
 
 def test_a_broken_run_leaves_a_trace_and_must_be_declared(ready, monkeypatch, tmp_path):
-    monkeypatch.setattr(mo, "measure", fake_measure(boom=True))
+    monkeypatch.setattr(mo, "measure", fake_measure(boom=(mo.OFFICIAL,)))
     with pytest.raises(mo.StepError):
         run(tmp_path)
-    assert [p.name.startswith("lan-1.hong-") for p in tmp_path.iterdir()] == [True]
+    (broken,) = tmp_path.iterdir()
+    assert broken.name.startswith("lan-1.hong-")
     monkeypatch.setattr(mo, "measure", fake_measure())
+    with pytest.raises(mo.RefusedError, match="kê khai"):
+        run(tmp_path, after_failure=True)  # có cờ mà chưa kê khai
+    (tmp_path / mo.LOG).write_text(f"- {broken.name}: hết chỗ trên ổ đĩa\n", encoding="utf-8")
     with pytest.raises(mo.RefusedError, match="kê khai"):
         run(tmp_path)
     assert run(tmp_path, after_failure=True) == 0
+
+
+def test_the_failure_log_is_not_a_frozen_file():
+    """Kê khai vào tệp đã đóng băng thì lệch băm, và lệnh đo từ chối tiếp."""
+    assert f"eval/results/{mo.LOG}" not in (ROOT / "eval/FROZEN.md").read_text(encoding="utf-8")
+
+
+def test_a_fault_is_found_before_the_held_out_sets_are_opened(ready, monkeypatch, tmp_path):
+    monkeypatch.setattr(mo, "measure", fake_measure(boom=(mo.REHEARSAL,)))
+    with pytest.raises(mo.RefusedError, match="chưa mở tập giữ riêng: bước hỏng"):
+        run(tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_result_the_next_run_cannot_see_is_refused(ready, tmp_path):
+    with pytest.raises(mo.RefusedError, match="phải nằm ngay trong"):
+        run(tmp_path, "con/lan-1")
+    assert run(tmp_path, "con/thu", rehearse=True) == 0
+
+
+def test_paths_are_read_from_where_the_person_stands(monkeypatch, tmp_path):
+    """Bước con chạy ở thư mục khác: đường dẫn tương đối làm kết quả rơi ra ngoài và lần đo hỏng giữa chừng."""
+    seen = []
+    monkeypatch.setattr(mo, "official", lambda out, **kw: seen.append(out) or 0)
+    monkeypatch.setattr(mo, "verify", lambda folder, **kw: seen.append(folder) or 0)
+    (tmp_path / "backend").mkdir()
+    monkeypatch.chdir(tmp_path / "backend")
+    assert mo.main(["--out", "../eval/results/lan-1"]) == mo.main(["--verify", "../eval/results/lan-1"]) == 0
+    assert seen == [tmp_path / "eval/results/lan-1"] * 2
+
+
+@pytest.mark.parametrize("ident", ["b" * 12, COMMIT[:12] + "-dirty"], ids=["commit-khac", "tep-sua-do"])
+def test_a_step_that_ran_other_code_spoils_the_run(ready, monkeypatch, tmp_path, ident):
+    real, other = fake_measure(), fake_measure(ident=ident)
+    monkeypatch.setattr(
+        mo, "measure", lambda plan, *a, **kw: (other if plan is mo.OFFICIAL else real)(plan, *a, **kw)
+    )
+    with pytest.raises(mo.StepError, match="sai commit"):
+        run(tmp_path)
+    assert not (tmp_path / "lan-1").exists()
 
 
 @pytest.mark.parametrize("setup", mo.SETUPS, ids=lambda u: u.folder)
 def test_a_broken_invariant_in_either_setup_stops_publication(ready, monkeypatch, tmp_path, setup):
     monkeypatch.setattr(mo, "measure", fake_measure(violations=1, only=(setup,)))
     assert run(tmp_path) == 1
+    assert mo.STOP_NOTICE in readme(tmp_path)  # bản được trích phải tự nói, không chỉ màn hình
+    assert mo._read(tmp_path / "lan-1" / mo.MANIFEST)["stop_publication"] is True
 
 
 def test_the_measured_final_setup_is_the_one_on_stage():
@@ -119,27 +245,44 @@ def test_the_measured_final_setup_is_the_one_on_stage():
     assert {u.second_reader for u in mo.SETUPS} == {True, False}
 
 
-def test_both_setups_reach_every_step(monkeypatch, tmp_path):
-    seen = []
+def fake_step(seen=None, *, replay_errors=(), broken=None):
+    """Bước giả ghi đúng tệp mà bước thật ghi. ``broken``: công cụ dừng bằng ngoại lệ, không ghi gì."""
 
-    def step(args, setup=mo.FINAL):
-        seen.append((Path(args[0]).name if args[0] != "-m" else args[1], setup.folder))
-        if "--out" in args:
-            out = Path(args[args.index("--out") + 1])
-            for name in ("report.json", "so-sanh.json", "summary.json"):
-                mo._write(out / name, {})
-            mo._write(out / "cases.json", [])
+    def step(args, setup, root, *, ok=mo.MEASURED, stdout=None):
+        tool = args[1] if args[0] == "-m" else Path(args[0]).name
+        if seen is not None:
+            seen.append((tool, setup.folder, root))
+        if tool == broken:
+            if 1 not in ok:
+                raise mo.StepError(f"{args[0]}: mã thoát 1 (RuntimeError)")
+            return 1
+        if "--rows" in args:
+            rows = Path(args[args.index("--rows") + 1])
+            mo._write(rows, {"replay_errors": list(replay_errors), "rows": []})
+            return int(bool(replay_errors))
+        out = Path(args[args.index("--out") + 1])
+        for name in ("report.json", "so-sanh.json", "summary.json"):
+            mo._write(out / name, {})
+        mo._write(out / "cases.json", [])
         return 0
 
-    monkeypatch.setattr(mo, "run_step", step)
-    mo.measure(mo.REHEARSAL, tmp_path, jobs=1)
+    return step
+
+
+def test_both_setups_reach_every_step(monkeypatch, tmp_path):
+    """Mọi bước, ở cả hai cấu hình, chạy trong bản chép được giao."""
+    seen = []
+    monkeypatch.setattr(mo, "run_step", fake_step(seen))
+    monkeypatch.setattr(mo, "without_text", lambda rows, cases: [])
+    mo._write(tmp_path / "ma/eval/cases/tiep-nhan.yaml", [])
+    mo.measure(mo.REHEARSAL, tmp_path / "ra", jobs=1, root=tmp_path / "ma")
     tools = {"cuunan.replay.cli", "metrics.py", "compare.py", "run_cases.py"}
-    assert set(seen) == {(t, u.folder) for t in tools for u in mo.SETUPS}
+    assert set(seen) == {(t, u.folder, tmp_path / "ma") for t in tools for u in mo.SETUPS}
 
 
-@pytest.mark.parametrize("why", ["commit", "check_register"])
+@pytest.mark.parametrize("why", ["commit", "check_register", "check_code"])
 def test_nothing_is_opened_when_refused(ready, monkeypatch, tmp_path, why):
-    def refuse():
+    def refuse(*_):
         raise mo.RefusedError(why)
 
     monkeypatch.setattr(mo, why, refuse)
@@ -148,15 +291,24 @@ def test_nothing_is_opened_when_refused(ready, monkeypatch, tmp_path, why):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_verify_compares_row_by_row_at_the_same_commit(ready, monkeypatch, tmp_path):
+def test_verify_rebuilds_the_measured_commit_and_compares_row_by_row(ready, monkeypatch, tmp_path):
+    """Nhiều ngày sau, khi kết quả đã commit và mã đã đi tiếp: vẫn chạy lại đúng mã đã đo, không cần đổi nhánh."""
     run(tmp_path)
+    monkeypatch.setattr(mo, "commit", lambda: "b" * 40)
     assert mo.verify(tmp_path / "lan-1", jobs=1) == 0
+    assert ready == [COMMIT, COMMIT]
     for setup in mo.SETUPS:
         monkeypatch.setattr(mo, "measure", fake_measure(level="P2", only=(setup,)))
         assert mo.verify(tmp_path / "lan-1", jobs=1) == 1
-    monkeypatch.setattr(mo, "commit", lambda: "b" * 40)
-    with pytest.raises(mo.RefusedError, match="commit khác"):
-        mo.verify(tmp_path / "lan-1", jobs=1)
+
+
+def test_verify_refuses_a_missing_or_edited_result(ready, tmp_path, capsys):
+    assert mo.main(["--verify", str(tmp_path / "khong-co")]) == 2
+    run(tmp_path)
+    rows = tmp_path / "lan-1" / mo.FINAL.folder / mo.OFFICIAL.scenarios[0] / "tung-tin.json"
+    rows.write_text(rows.read_text(encoding="utf-8").replace('"P1"', '"P2"'), encoding="utf-8")
+    assert mo.main(["--verify", str(tmp_path / "lan-1")]) == 2  # không đổ cho mã đo
+    assert "bị sửa sau khi đo" in capsys.readouterr().err
 
 
 def test_case_results_drop_every_sentence():
@@ -170,9 +322,91 @@ def test_case_results_drop_every_sentence():
             "text": "nước tới cổ",
         }
     ]
-    assert mo.without_text(rows) == [
-        {"case": "01", "level": "P2", "pass": False, "violation": False, "codes": ["EXPECT"]}
+    cases = [{"vars": {"text": "nước tới cổ", "expect_priority": "P1", "expect_not_priority": ["P2", "P3"]}}]
+    assert mo.without_text(rows, cases) == [
+        {
+            "case": "01",
+            "level": "P2",
+            "expect": ["P1"],  # ca P1 bị xếp thấp phải phân biệt được với ca chỉ sai mã xã
+            "expect_not": ["P2", "P3"],
+            "pass": False,
+            "violation": False,
+            "codes": ["EXPECT"],
+        }
     ]
+
+
+SENTENCE = "Mọi người cho em hỏi gấp, nước tới cổ rồi"
+
+
+def test_a_message_that_breaks_the_pipeline_is_counted_not_hidden(monkeypatch, tmp_path):
+    """Tin lỗi không có dòng nào thì mọi tỷ lệ tính trên tập thiếu tin: phải thành "chưa xếp mức", và không chép chữ của tin."""
+    scenario = "S1-dong-dak-lak-2025-11"
+    folder = tmp_path / "ma/data/scenarios" / scenario
+    folder.mkdir(parents=True)
+    messages = [{"msg_id": "B-2", "t_offset_s": 5, "text": SENTENCE}, {"msg_id": "A-1", "t_offset_s": 9}]
+    labels = [{"msg_id": "B-2", "urgency": "P1", "incident_id": "I-9"}, {"msg_id": "A-1", "urgency": "P3"}]
+    for name, rows in (("messages.jsonl", messages), ("labels.jsonl", labels)):
+        text = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
+        (folder / name).write_text(text, encoding="utf-8")
+    errors = [f"B-2: RuntimeError: {SENTENCE}: hỏng"]
+    monkeypatch.setattr(mo, "run_step", fake_step(replay_errors=errors))
+    mo.measure_scenario(scenario, tmp_path / "ra", mo.FINAL, tmp_path / "ma")
+    saved = tmp_path / "ra" / mo.FINAL.folder / scenario / "tung-tin.json"
+    assert "nước" not in saved.read_text(encoding="utf-8")
+    body = mo._read(saved)
+    assert body["replay_errors"] == ["B-2: RuntimeError"]
+    assert body["rows"][0] == {
+        "msg_id": "B-2",
+        "order": 0,
+        "gold_incident": "I-9",
+        "gold_urgency": "P1",
+        "gold_false_or_stale": False,
+        "level": None,
+    }
+    lost = Table(Row.read(r) for r in body["rows"])
+    measured = {m.name: m.of(lost, lost.ones) for m in METRICS}
+    assert measured["incident_p1_recall"] == (0.0, 1)
+    assert measured["p1_under_triage_rate"] == (1.0, 1)
+
+
+@pytest.mark.parametrize(
+    ("trouble", "said"),
+    [
+        ({"errors": ["B-2: RuntimeError"]}, "1 tin làm hệ thống ném lỗi (RuntimeError)"),
+        ({"compare": "eval/compare.py: mã thoát 1 (RuntimeError)"}, "không có bảng so sánh"),
+    ],
+    ids=["tin-loi", "so-sanh-hong"],
+)
+def test_a_partial_fault_keeps_the_measured_numbers_and_is_published(
+    ready, monkeypatch, tmp_path, trouble, said
+):
+    monkeypatch.setattr(mo, "measure", fake_measure(**trouble))
+    assert run(tmp_path) == 1
+    text = readme(tmp_path)
+    assert said in text
+    assert "B-2" not in text  # mã tin sai không hiện ra màn hình
+    assert "50,0%" in text
+    monkeypatch.setattr(mo, "gaps", lambda plan, out: ["hỏng"])
+    with pytest.raises(mo.StepError, match="hỏng"):  # chạy thử mà chưa trọn thì phải sửa trước khi đo
+        run(tmp_path, "thu", rehearse=True)
+
+
+def test_a_broken_comparison_does_not_undo_the_main_numbers(monkeypatch, tmp_path):
+    monkeypatch.setattr(mo, "run_step", fake_step(broken="compare.py"))
+    mo.measure_scenario("S1", tmp_path, mo.FINAL, tmp_path)
+    folder = tmp_path / mo.FINAL.folder / "S1"
+    assert (folder / "report.json").is_file()
+    assert "RuntimeError" in mo._read(folder / "so-sanh.json")["reason"]
+
+
+def test_pairs_keep_only_the_ids_of_the_wrong_ones(tmp_path):
+    pairs = tmp_path / "cap.yaml"
+    pairs.write_text("- {id: T1, input: nước lên, reference: lũ rút}\n", encoding="utf-8", newline="\n")
+    (tmp_path / "README.md").write_text(f"sha256: {mo.sha256(pairs)}\n", encoding="utf-8")
+    mo.measure_pairs(str(pairs), tmp_path / "ra", ROOT)
+    report = mo._read(tmp_path / "ra/cap.json")
+    assert (report["pairs"], report["failures"]) == (1, ["T1"])
 
 
 @pytest.mark.parametrize("setup", mo.SETUPS, ids=lambda u: u.folder)
@@ -187,21 +421,72 @@ def test_a_step_ignores_the_settings_of_the_machine(monkeypatch, setup):
         "import os, sys; own = {k: v for k, v in os.environ.items() if k.startswith('CUUNAN_')};"
         f"sys.exit(0 if own == {want!r} else 7)"
     )
-    assert mo.run_step(["-c", probe], setup) == 0
+    assert mo.run_step(["-c", probe], setup, ROOT) == 0
     with pytest.raises(mo.StepError) as caught:
-        mo.run_step(["-c", "raise SystemExit('ValueError: cứu tôi với') if False else exit(5)"])
+        mo.run_step(["-c", "raise SystemExit('ValueError: cứu tôi với') if False else exit(5)"], setup, ROOT)
     assert "mã thoát 5" in str(caught.value)
 
 
-def test_the_settings_file_of_the_machine_stops_the_run(monkeypatch, tmp_path):
-    monkeypatch.setattr(mo, "ROOT", tmp_path)
-    (tmp_path / ".env").touch()
-    with pytest.raises(mo.RefusedError, match=r"\.env"):
-        mo.check_register()
+def test_a_step_loads_the_code_of_the_copy_not_of_the_venv(tmp_path):
+    """Venv chung có thể cài trỏ về một cây khác: khi đó S2, S4 được đo bằng bộ luật khác mà không ai hay."""
+    mo.check_code(ROOT)
+    with pytest.raises(mo.RefusedError, match="không phải từ bản chép"):
+        mo.check_code(tmp_path)
+    package = tmp_path / "backend/src/cuunan"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("MARK = 7\n", encoding="utf-8")
+    mo.check_code(tmp_path)
+    with pytest.raises(mo.StepError, match="mã thoát 7"):
+        mo.run_step(["-c", "import cuunan; raise SystemExit(cuunan.MARK)"], mo.FINAL, tmp_path)
 
 
-def test_a_tool_that_crashes_is_not_taken_for_a_measured_failure(monkeypatch, tmp_path):
+def test_the_copy_is_the_commit_not_the_working_tree(monkeypatch, tmp_path):
+    """Sửa tệp luật trong lúc đo, tệp chưa commit hay ``.env`` của máy đều không lọt vào bản đem đo."""
+    repo = tmp_path / "kho"
+    repo.mkdir()
+    monkeypatch.setattr(mo, "ROOT", repo)
+    author = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+
+    def save(text):
+        (repo / "luat.py").write_text(text, encoding="utf-8")
+        mo.git("add", "luat.py")
+        mo.git(*author, "commit", "-q", "--no-verify", "-m", "x")
+        return mo.commit()
+
+    mo.git("init", "-q")
+    first, second = save("A = 1\n"), save("A = 2\n")
+    (repo / "luat.py").write_text("A = 3\n", encoding="utf-8")
+    (repo / ".env").touch()
+    for ident, text in ((second, "A = 2\n"), (first, "A = 1\n")):  # commit cũ cũng dựng lại được
+        with mo.snapshot(ident) as root:
+            assert (root / "luat.py").read_text(encoding="utf-8") == text
+            assert not (root / ".env").exists()
+        assert not root.exists()
+    with pytest.raises(mo.RefusedError, match="chưa commit"):
+        mo.commit()
+    with pytest.raises(mo.RefusedError, match="không dựng được bản chép"), mo.snapshot("c" * 40):
+        pass
+
+
+@pytest.mark.parametrize(
+    ("broken", "said"), [("cuunan.replay.cli", "trình phát lại dừng"), ("metrics.py", r"report\.json")]
+)
+def test_a_tool_that_crashes_is_not_taken_for_a_measured_failure(monkeypatch, tmp_path, broken, said):
     """Ngoại lệ của Python cũng thoát với mã 1, như "có ca hỏng": phải nhìn vào tệp kết quả."""
-    monkeypatch.setattr(mo, "run_step", lambda args, setup: 1)
-    with pytest.raises(mo.StepError, match=r"report\.json"):
-        mo.measure_scenario("S1-dong-dak-lak-2025-11", tmp_path, mo.FINAL)
+    monkeypatch.setattr(mo, "run_step", fake_step(broken=broken))
+    with pytest.raises(mo.StepError, match=said):
+        mo.measure_scenario("S1", tmp_path, mo.FINAL, tmp_path)
+    monkeypatch.setattr(mo, "run_step", fake_step(broken="run_cases.py"))
+    with pytest.raises(mo.StepError, match=r"run_cases\.py không ghi"):
+        mo.measure_cases("tiep-nhan.yaml", tmp_path, mo.FINAL, tmp_path)
+
+
+def test_an_unexpected_error_shows_its_place_not_its_words(monkeypatch, tmp_path, capsys):
+    def official(*_, **__):
+        raise ValueError(SENTENCE)
+
+    monkeypatch.setattr(mo, "official", official)
+    assert mo.main(["--out", str(tmp_path / "x")]) == 3  # không trùng mã 1 của "có vi phạm"
+    said = capsys.readouterr().err
+    assert "ValueError ở test_measure_once.py:" in said
+    assert "nước" not in said
