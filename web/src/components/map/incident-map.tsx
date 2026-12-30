@@ -25,6 +25,7 @@ import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
 import { SaBanPanel, useSaBan3D } from "@/components/map3d/sa-ban-3d";
 import { SaBanDebug } from "@/components/map3d/sa-ban-debug";
+import { AreaDrawLayer, type AreaDraw } from "./area-draw";
 import { type BasemapFiles, basemapStyle } from "./basemap";
 import {
   type LocationHintProps,
@@ -122,6 +123,8 @@ export interface IncidentMapProps {
   sandbox3d?: boolean;
   /** Yêu cầu mở sa bàn 3D từ ngoài (nút trong phiếu sự vụ). `key` đổi mỗi lần bấm để bấm lại cùng một chỗ vẫn mở. */
   sandboxRequest?: { center: [number, number]; key: number } | null;
+  /** Đang vẽ một vùng (`useAreaDraw`, F32 T045): cú bấm bản đồ đặt đỉnh, không chọn sự vụ hay mở sa bàn. */
+  areaDraw?: AreaDraw | null;
   /** Báo khi sa bàn mở hoặc đóng, để bàn trực thu hai bảng bên cho sa bàn có chỗ. */
   onSandboxActive?: (active: boolean) => void;
 }
@@ -670,6 +673,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         // Sa bàn 3D mở thì các đối tượng 2D nằm dưới cảnh 3D: không hiện chú thích hay con trỏ "bấm được" cho thứ người
         // trực không còn thấy.
         const quiet = () => {
+          if (live.current.areaDraw) {
+            popup.remove(); // Đang vẽ vùng: con trỏ và cú bấm là của công cụ vẽ.
+            return true;
+          }
           if (!sandboxOpenRef.current) return false;
           popup.remove();
           m.getCanvas().style.cursor = "";
@@ -842,6 +849,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         };
 
         m.on("click", (e) => {
+          if (live.current.areaDraw) return;
           const pinMode = live.current.pinMode;
           const f = pinMode ? undefined : m.queryRenderedFeatures(e.point, { layers: clickable })[0];
           // Một đối tượng không phải nhóm mà cũng không có mã sự vụ thì bỏ qua, như trước.
@@ -1208,6 +1216,8 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           </p>
         )}
       </div>
+
+      {props.areaDraw && <AreaDrawLayer map={mapObj} lib={libObj} draw={props.areaDraw} />}
 
       {spot && spotItems.length > 0 && (
         <SpotList
