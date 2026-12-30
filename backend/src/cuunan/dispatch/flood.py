@@ -13,7 +13,8 @@ Mỗi cặp đội–sự vụ đường bộ ra đúng một trong ba kết qu�
   Cặp bị cấm trong bộ giải; KHÔNG thay bằng ước lượng (FR-007).
 - **ước lượng** (``uoc_luong``): bộ định tuyến quá hạn, lỗi, hoặc trả tuyến cắt vùng chặn. Thời gian là đường chim bay
   như GĐ0, cờ ``crosses_closure`` khi đường thẳng cắt lớp chặn, và cặp được đếm vào ``fallback_pairs`` (FR-014).
-  Quá hạn hay lỗi một lần thì bộ định tuyến bị coi là vắng cho cả lượt: không bắt người chỉ huy chờ n lần thời hạn.
+  Quá hạn hay lỗi một lần thì bộ định tuyến bị coi là vắng cho cả lượt: không bắt người chỉ huy chờ n lần thời hạn. Căn cứ
+  ở ngoài vùng có dữ liệu đường thì chỉ các cặp của đội đó phải ước lượng.
 
 Bản gọn: chỉ tính chặng từ căn cứ tới sự vụ, nên khi có tuyến, mỗi đội đường bộ nhận MỘT điểm mỗi phương án (chặng nối
 tiếp giữa hai sự vụ chưa được định tuyến). Ca nô không theo đường bộ (``mat_nuoc``, R7; giữ thời gian ước lượng của GĐ0,
@@ -34,13 +35,23 @@ from cuunan.domain.enums import TeamStatus
 from cuunan.domain.models import ClosureLayer, Incident, Team
 from cuunan.geo.closures import DEFAULT_TOLERANCE_M, access_point, containing, crosses, snapshot
 from cuunan.geo.coords import haversine_m
-from cuunan.geo.routing import LatLon, LonLat, Route, RouteNotFoundError, Router
+from cuunan.geo.routing import (
+    LatLon,
+    LonLat,
+    OutsideRoadDataError,
+    RoadDataMissingError,
+    Route,
+    RouteNotFoundError,
+    Router,
+)
 
 log = logging.getLogger(__name__)
 
 WORKERS = 4  # [Mục tiêu] số lượt gọi bộ định tuyến song song (R2: "gọi song song có giới hạn")
 NOT_APPLIED = "chưa áp dụng vùng ngập: "
 NO_ANSWER = NOT_APPLIED + "bộ định tuyến không trả lời"
+NO_ROAD_DATA = NOT_APPLIED + "thiếu tệp mạng đường"
+OUTSIDE_DATA = NOT_APPLIED + "căn cứ đội ở ngoài vùng có dữ liệu đường"
 BAD_ROUTES = NOT_APPLIED + "tuyến của bộ định tuyến cắt vùng chặn"
 
 Pair = tuple[str, str]  # (team_id, incident_id)
@@ -139,15 +150,20 @@ def prefetch_routes(
             asks.setdefault((base, dest), []).append((pair, at_edge, target))
 
     down = threading.Event()
+    no_data = threading.Event()
 
-    def ask(od: tuple[LatLon, LatLon]) -> Route | Literal["none", "down", "bad"]:
+    def ask(od: tuple[LatLon, LatLon]) -> Route | Literal["none", "down", "bad", "outside"]:
         if down.is_set():
             return "down"
         try:
             route = router.route(od[0], od[1], exclude=exclude)
         except RouteNotFoundError:
             return "none"
-        except Exception:  # quá hạn, lỗi có kiểu hay lỗi lạ của dịch vụ: coi là vắng cho cả lượt
+        except OutsideRoadDataError:
+            return "outside"
+        except Exception as exc:  # quá hạn, lỗi có kiểu hay lỗi lạ của dịch vụ: coi là vắng cho cả lượt
+            if isinstance(exc, RoadDataMissingError):
+                no_data.set()
             log.warning("bộ định tuyến %s không trả lời; dùng ước lượng", router.name, exc_info=True)
             down.set()
             return "down"
@@ -195,7 +211,9 @@ def prefetch_routes(
     if routed or not fallback:
         label = snapshot(layer)
     elif down.is_set():
-        label = NO_ANSWER
+        label = NO_ROAD_DATA if no_data.is_set() else NO_ANSWER
+    elif "bad" not in answers.values():
+        label = OUTSIDE_DATA
     else:
         label = BAD_ROUTES
     return FloodRouting(
@@ -232,4 +250,14 @@ def _mode_of(teams: list[Team], team_id: str):
     return next(t.mode for t in teams if t.team_id == team_id)
 
 
-__all__ = ["BAD_ROUTES", "NOT_APPLIED", "NO_ANSWER", "FloodRouting", "Leg", "drop_moved", "prefetch_routes"]
+__all__ = [
+    "BAD_ROUTES",
+    "NOT_APPLIED",
+    "NO_ANSWER",
+    "NO_ROAD_DATA",
+    "OUTSIDE_DATA",
+    "FloodRouting",
+    "Leg",
+    "drop_moved",
+    "prefetch_routes",
+]

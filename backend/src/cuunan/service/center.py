@@ -202,6 +202,7 @@ from cuunan.geo.locate import GPS_UNCERTAINTY_M
 from cuunan.geo.matrix import CLOSURES_REASON, GoongMatrix, PrefetchedMatrix, closures_block_online
 from cuunan.geo.online.goong import HAMLET_M, STREET_M
 from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundaries, load_risk_layer
+from cuunan.geo.road_router import LocalRoadRouter
 from cuunan.geo.routing import Router
 from cuunan.geo.search_area import HouseMap
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
@@ -5245,10 +5246,22 @@ class CommandCenter:
             return self.plan_view(plan)
 
     def _configured_router(self) -> Router | None:
-        """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
+        """``CUUNAN_ROUTER=local``: mạng đường dựng sẵn trong ``data/reference/road_graph`` (ADR-0010). Thiếu tệp thì vẫn
+        có bộ định tuyến: mỗi lần đề xuất rơi về ước lượng, có cờ cắt vùng ngập và ghi đúng lý do.
+        ``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
         chưa có thì không có bộ định tuyến và phương án như GĐ0; nhãn trên màn điều động vẫn nói đúng."""
         if self.settings.router == "none":
             return None
+        if self.settings.router == "local":
+            local = LocalRoadRouter(
+                self.settings.data_dir / "reference" / "road_graph",
+                timeout_s=self.settings.router_timeout_s,
+                # Xa mép hơn dung sai của phép kiểm lại, để tuyến đi sát vùng chặn không bị chính phép kiểm đó loại
+                clearance_m=self.settings.closure_tolerance_m + 5.0,
+            )
+            if local.missing():
+                log.warning("CUUNAN_ROUTER=local nhưng %s; dùng ước lượng", local.missing())
+            return local
         try:
             module = importlib.import_module("cuunan.geo.valhalla")
             return module.ValhallaRouter(self.settings.router_url, timeout_s=self.settings.router_timeout_s)
@@ -5540,21 +5553,40 @@ class CommandCenter:
     def routing_status(self) -> dict[str, Any]:
         """``GET /api/routing/status`` (contracts/routing-api.md mục 1). ``reachable`` theo lần hỏi gần nhất: chưa hỏi
         lần nào thì coi là tới được nếu đã cấu hình; không gọi mạng ở đây."""
-        last = self._router_last
         with self.store.lock:
             layer = self.closures
         return {
-            "router": self.settings.router if self.router is not None else "none",
-            "reachable": self.router is not None and not (last is not None and last.router_down),
-            "graph_version": last.router_source if last is not None else None,
+            **self.router_health(),
             "closures_snapshot": closures_snapshot(layer),
             "closures_count": len(layer.polygons),
             "mode": self.mode.value,
             "source_label": "live",
         }
 
+    def router_health(self) -> dict[str, Any]:
+        """Bộ định tuyến đang dùng, cho ``/health`` và màn điều động. ``note_vi``: vì sao chưa có tuyến tránh ngập."""
+        last, wanted = self._router_last, self.settings.router
+        missing = self.router.missing() if isinstance(self.router, LocalRoadRouter) else None
+        down = last is not None and last.router_down
+        note = None
+        if wanted == "none":
+            note = "chưa bật bộ định tuyến; thời gian đi chưa tránh vùng ngập"
+        elif self.router is None:
+            note = "chưa có bộ nối dịch vụ định tuyến; thời gian đi là ước lượng"
+        elif missing or down:
+            note = f"{missing or 'bộ định tuyến không trả lời lần gần nhất'}; thời gian đi là ước lượng"
+        return {
+            "router": wanted if self.router is not None else "none",
+            "reachable": self.router is not None and not missing and not down,
+            "graph_version": last.router_source if last is not None else getattr(self.router, "name", None),
+            "note_vi": note,
+        }
+
     def _road_table(self) -> RoadTable | None:
-        return load_road_table(self.settings.data_dir / "reference" / "travel_time" / "travel_times.json")
+        """Bảng của địa bàn đang chạy. Kịch bản có thư mục tham chiếu riêng không mượn bảng của Đắk Lắk: bảng đó không phủ
+        điểm nào ở tỉnh khác mà vẫn làm phương án mang nhãn "theo đường"."""
+        area = self.settings.area_reference_dir or self.settings.data_dir / "reference"
+        return load_road_table(area / "travel_time" / "travel_times.json")
 
     def _open_plans(self) -> dict[str, DispatchPlan]:
         """Phương án DE_XUAT còn chờ duyệt."""

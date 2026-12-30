@@ -485,6 +485,7 @@ def health(center: CenterDep) -> dict[str, Any]:
             "calls_today": geo.calls_today,
             "cache_entries": geo.cache_entries,
         },
+        "routing": center.router_health(),  # F23: đang tránh vùng ngập bằng gì, và vì sao nếu chưa
         # F25 T022 (contracts/health-tracing.md): không có địa chỉ đích hay khóa của dịch vụ truy vết.
         "tracing": center.tracing.health(),
         "asr": center.asr.status(),  # F20: chưa bật thì có câu cho bàn trực; không có đường dẫn trên máy chủ

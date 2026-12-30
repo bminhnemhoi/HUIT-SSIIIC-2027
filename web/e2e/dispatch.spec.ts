@@ -12,7 +12,14 @@ const CHI_HUY = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
 
 interface Plan {
   plan_id: string;
-  assignments: { incident_id: string; team_id: string; people_total: number | null; capacity_warning: string | null }[];
+  assignments: {
+    incident_id: string;
+    team_id: string;
+    mode: string;
+    route_source: string;
+    people_total: number | null;
+    capacity_warning: string | null;
+  }[];
   support_assignments: { incident_id: string; team_id: string }[];
   unassigned: string[];
   unassigned_reasons: Record<string, string>;
@@ -100,7 +107,12 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
     const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" });
     await expect(orders.getByText("ước tính", { exact: true })).toHaveCount(plan.assignments.length);
     await page.getByText("Cách tính thời gian", { exact: true }).click();
-    await expect(page.getByText(/Ước tính theo đường chim bay × 1,4 .*chưa tính đường ngập/)).toBeVisible();
+    // S1 có bảng thời gian theo đường (F14 T028): đội đường bộ theo đường thật, ca nô vẫn ước lượng, và chưa tránh vùng ngập
+    await expect(page.getByText(/Đội đường bộ: theo đường thật .*Chưa tính đường ngập/)).toBeVisible();
+    const byRoad = plan.assignments.filter((a) => a.mode === "duong_bo");
+    expect(byRoad.length).toBeGreaterThan(0);
+    expect(new Set(byRoad.map((a) => a.route_source))).toEqual(new Set(["bang_luu_san"]));
+    await expect(orders.getByText("Thời gian theo bảng đường lưu sẵn, chưa tránh vùng ngập")).toHaveCount(byRoad.length);
     await expect(page.getByText(/ma trận tính sẵn/)).toHaveCount(0);
   });
 

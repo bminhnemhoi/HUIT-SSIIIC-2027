@@ -18,6 +18,8 @@ services:
       CUUNAN_CONTACT_KEY: ${CUUNAN_CONTACT_KEY:-}
       CUUNAN_LLM_PROVIDER: ${CUUNAN_LLM_PROVIDER:-none}
       CUUNAN_SECOND_READER: ${CUUNAN_SECOND_READER:-false}
+      # F23, ADR-0010: local là tìm đường tránh vùng ngập ngay trong API, trên data/reference/road_graph đã có trong ảnh
+      CUUNAN_ROUTER: ${CUUNAN_ROUTER:-none}
       # Ollama chạy trên máy demo (có GPU) là mặc định; đổi sang http://ollama:11434 khi dùng profile ollama
       CUUNAN_OLLAMA_URL: ${CUUNAN_OLLAMA_URL:-http://host.docker.internal:11434}
       CUUNAN_OLLAMA_MODEL: ${CUUNAN_OLLAMA_MODEL:-qwen3:1.7b}

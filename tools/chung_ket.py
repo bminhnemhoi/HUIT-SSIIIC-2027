@@ -5,7 +5,7 @@
     uv run --no-sync python -X utf8 ../tools/chung_ket.py           # kiểm, in cấu hình, rồi chạy ở cổng 8000
     uv run --no-sync python -X utf8 ../tools/chung_ket.py --kiem    # chỉ kiểm; mã thoát 1 khi còn mục chưa đạt
 
-Chế độ, mô hình và người đọc thứ hai lấy từ ``infra/offline/demo.env``, cùng tệp với gói Docker, nên hai cách chạy không lệch
+Chế độ, mô hình, người đọc thứ hai và bộ tìm đường lấy từ ``infra/offline/demo.env``, cùng tệp với gói Docker, nên hai cách chạy không lệch
 nhau. Biến đang đặt sẵn trong cửa sổ lệnh bị ghi đè: quên bật người đọc thứ hai, hay còn sót một biến của lần thử trước, thì máy
 chủ vẫn lên bình thường và không ai thấy. Lệnh không mở, không in tệp ``.env`` nào khác.
 
@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_ENV = ROOT / "infra" / "offline" / "demo.env"
 # Bộ nhớ đệm và địa chỉ Ollama trong demo.env là của vùng chứa Docker, không dùng khi chạy thẳng
-FROM_DEMO = ("CUUNAN_MODE", "CUUNAN_LLM_PROVIDER", "CUUNAN_SECOND_READER")
+FROM_DEMO = ("CUUNAN_MODE", "CUUNAN_LLM_PROVIDER", "CUUNAN_SECOND_READER", "CUUNAN_ROUTER")
 # Ba biến kho đi cùng nhau: thiếu một biến là máy chủ từ chối khởi động (docker-compose.yml đặt cùng giá trị)
 DURABLE = {
     "CUUNAN_STORE_BACKEND": "sqlite",
@@ -92,6 +92,12 @@ def describe(env: dict[str, str]) -> list[str]:
         f"Chế độ {env['CUUNAN_MODE']}; mô hình ngôn ngữ: {env['CUUNAN_LLM_PROVIDER']}",
         "Người đọc thứ hai: "
         + ("BẬT (bộ phân loại thống kê, chỉ chuyển tin P3 sang người trực)" if reader else "tắt"),
+        "Đường đi của xe: "
+        + (
+            "tìm trên mạng đường, tránh vùng ngập"
+            if env["CUUNAN_ROUTER"] == "local"
+            else "chưa tránh vùng ngập"
+        ),
         "Dữ liệu ghi xuống đĩa, tắt máy vẫn còn",
     ]
 

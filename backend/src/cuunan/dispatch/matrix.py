@@ -108,6 +108,12 @@ class TravelTimes:
         self.road_pairs += 1
         return self.road.seconds[mode][i][j]
 
+    def by_table(self, a: Point, b: Point, mode: TeamMode) -> bool:
+        """Thời gian của cặp này đọc từ bảng theo đường, không phải ước lượng."""
+        if self.road is None or mode not in self.road.seconds:
+            return False
+        return a == b or (self._idx(a) is not None and self._idx(b) is not None)
+
     def source(self) -> str:
         if self.road is None:
             return ESTIMATE_SOURCE

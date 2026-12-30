@@ -1,7 +1,8 @@
 """Bộ định tuyến trên một mạng đường nhỏ ghi trong tệp, theo cổng ``cuunan.geo.routing.Router`` (F23 T035, T036).
 
 Chỉ dùng để so sánh các cách điều động (``cuunan-routing-compare``) khi chưa có dịch vụ định tuyến và dữ liệu đường thật.
-Sản phẩm không chọn được bộ này: ``CUUNAN_ROUTER`` chỉ nhận ``none`` hoặc ``valhalla``.
+Sản phẩm không chọn được bộ này: ``CUUNAN_ROUTER`` nhận ``none``, ``local`` (mạng đường thật, ``geo/road_router.py``) hoặc
+``valhalla``.
 
 Mỗi đoạn đường được chia thành mẩu không quá ``PIECE_M`` mét. Mẩu nào chạm vùng bị loại, hoặc cách mép không quá
 ``clearance_m``, thì bị bỏ. Điểm đầu nối thẳng vào mẩu gần nhất còn đi được, điểm cuối vào mẩu gần nhất tới được từ đó;
