@@ -219,6 +219,7 @@ class CheckInService:
             "status_vi": STATUS_VI[rnd.state],
             "simulated_vi": "Mô phỏng" if rnd.simulated else "Kênh thật",
             "deadline_at": deadline.isoformat() if deadline else None,
+            "simulator_on": any(s.round_id == rnd.round_id for s in self._schedule.values()),
             "counts": self._counts(rnd.round_id),
         }
 

@@ -82,9 +82,11 @@ def test_simulator_http(settings, monkeypatch, checkin_template):
     with TestClient(api.app) as client:
         center = api.app.state.center
         rid = sent(center, homes(5))
+        assert client.get(f"/api/checkins/{rid}", headers=TRUC).json()["simulator_on"] is False
         r = client.post(f"/api/checkins/{rid}/simulator", headers=TRUC, json={"seed": 3})
         assert r.status_code == 200, r.text
         assert r.json() == {"scheduled": 5}
+        assert client.get(f"/api/checkins/{rid}", headers=TRUC).json()["simulator_on"] is True
         assert [e.payload["seed"] for e in entries(center, "CHECKIN:SIMULATOR")] == [3]
 
 

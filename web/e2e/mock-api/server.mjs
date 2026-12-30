@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
+import { handleQuanTriData, resetQuanTriData, takeDataRequest } from "./quan-tri-data.mjs";
 import { authMode, guardSession, resetQuanTri } from "./quan-tri-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
@@ -147,6 +148,7 @@ function resetState() {
   resetGd1();
   resetLoad();
   resetQuanTri();
+  resetQuanTriData();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -434,6 +436,11 @@ const server = createServer(async (req, res) => {
     if (path === "/api/messages" && typeof key === "string" && receipts.has(key)) {
       return json(res, 201, receipts.get(key));
     }
+    const about = path === "/api/messages" ? takeDataRequest(body, nowIso()) : null; // F28 T073
+    if (about) {
+      if (typeof key === "string") receipts.set(key, about);
+      return json(res, 201, about);
+    }
     messages += 1;
     const n = incidents.size + 1;
     const inc = makeIncident(n, body.text.slice(0, 80), { urgency: 0.95, first_reported_at: nowIso(), last_update_at: nowIso() });
@@ -461,6 +468,7 @@ const server = createServer(async (req, res) => {
     return json(res, 201, receipt);
   }
 
+  if (await handleQuanTriData(req, res, url, { nowIso, emit, incidents }, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
