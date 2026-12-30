@@ -14,6 +14,8 @@ export type HazardRow = {
   from: string;
   /** Có gì để vẽ lên bản đồ không. */
   drawable: boolean;
+  /** Năm của số liệu Copernicus (ngập GFM, sông GloFAS), để ghi công đúng câu nguồn đòi; dòng khác không có. */
+  year?: string;
 };
 
 type Pos = number[];
@@ -44,6 +46,7 @@ function flood(l: Layer<"flood">) {
     value: !seen.length ? "Vệ tinh chưa chụp vùng này" : ha > 0 ? `${one.format(ha / 100)} km² có nước ngập` : "Không thấy nước ngập ở phần đã chụp",
     from: seen.length ? `Vệ tinh Copernicus, chụp ${a === b ? a : `${a} đến ${b}`}` : "Vệ tinh Copernicus",
     drawable: seen.length > 0,
+    year: isoDay(Date.parse(seen[seen.length - 1] ?? l.fetched_at!)).slice(0, 4),
   };
 }
 
@@ -78,7 +81,7 @@ function river(l: Layer<"river">, now: number) {
   const p = points[0];
   if (!p) return { value: "Không có sông lớn trong vùng", from: `GloFAS ước tính, lấy ${timeOf(l.fetched_at!)}`, drawable: false };
   const when = today ? "" : ` ngày ${day.slice(8)}/${day.slice(5, 7)}`;
-  return { value: `${num.format(p.flow)} m³/s${when}${p.trend ? `, ${p.trend}` : ""}`, from: `GloFAS ước tính, lấy ${timeOf(l.fetched_at!)}`, drawable: true };
+  return { value: `${num.format(p.flow)} m³/s${when}${p.trend ? `, ${p.trend}` : ""}`, from: `GloFAS ước tính, lấy ${timeOf(l.fetched_at!)}`, drawable: true, year: day.slice(0, 4) };
 }
 
 function storm(l: Layer<"storm">, now: number) {

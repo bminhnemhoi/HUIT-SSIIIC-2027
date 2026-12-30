@@ -26,6 +26,7 @@ type Lines = {
 /** Bốn dòng ngập, mưa, sông, bão cùng chú giải; dùng cho cả màn một phường và màn cả nước. */
 export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true, onMask }: Lines) {
   const flood = rows.find((r) => r.kind === "flood");
+  const copernicusYear = rows.find((r) => r.year)?.year;
   return (
     <>
       {state === "loading" ? (
@@ -86,6 +87,13 @@ export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true,
             </ul>
           )}
           {state === "cached" && <p className="text-ui-xs text-ink-soft">Đang dùng bản lưu, có thể đã cũ.</p>}
+          {/* F28 T074: hai câu nguồn bắt buộc, giữ nguyên văn tiếng Anh. */}
+          <p className="text-ui-xs text-ink-soft">
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" lang="en" className="underline underline-offset-2 hover:text-ink">
+              Weather data by Open-Meteo.com
+            </a>
+            {copernicusYear && <span lang="en">. Contains modified Copernicus Emergency Management Service information {copernicusYear}</span>}.
+          </p>
         </>
       )}
     </>
