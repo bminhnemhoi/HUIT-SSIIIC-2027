@@ -30,6 +30,8 @@ Mỗi ca là một tin kêu cứu **tổng hợp** kèm kỳ vọng. Kỳ vọng
 | `compare.py`, `baselines/`, `ablations.py` | So với các đường cơ sở và thí nghiệm cắt bỏ |
 | `commune_risk_effect.py` | Điểm nguy cơ xã đổi gì ở bước xếp mức, chỉ chạy trên S1 (F22, bảng R-12) |
 | `label_sheet.py`, `HUONG-DAN-GAN-NHAN.md` | Phiếu gán nhãn mù cho hai người rà, kappa và danh sách chỗ lệch |
+| `second_review.py` | Phiếu cho người thứ hai rà nhãn cặp tin (F09 T055) và mã xã đúng của tên cũ (F08 T022): phiếu không lộ nhãn đang dùng, lệnh `so` đếm chỗ lệch, ghi người rà và tách riêng các cặp người rà viết thêm |
+| `conformal_report.py` | Hiệu chuẩn conformal trên S3 (F11 T027), và áp ngưỡng đã lưu lên kết quả của lần đo một lần mà không phát lại (`--rows`, F11 T029). Chỉ để báo cáo, không bật ở Chung kết |
 | `asr/manifest.yaml`, `asr/wer.py` | Nhận dạng giọng nói (F20): 30 kịch bản đọc tổng hợp do Claude Code viết, chờ rà, và bộ tính WER theo giọng Bắc, Trung, Nam. Chưa có đoạn ghi âm nào nên chưa có số đo |
 | `geo/` | Đo bước định vị: danh sách tên xã cũ giữ riêng, địa chỉ thật, quy tắc cho tọa độ (F08). Số đo và nguồn ở `geo/README.md` |
 | `routing/` | So phương án có tuyến tránh ngập với luật "đội gần nhất" (F23 US6): mạng đường và 53 kịch bản tổng hợp, do `data/tools/build_routing_scenarios.py` sinh. Chạy bằng `uv run cuunan-routing-compare` trong `backend/`; số đo ở `routing/BAO-CAO.md`. `kich-ban-gio-toi.yaml` là 60 kịch bản khác, dùng một lần để so bộ giải theo giờ tới nơi với bộ giải trước đó (F14 `research.md` quyết định 6): chạy bằng `uv run python ../eval/arrival_compare.py`, số đo ở `routing/BAO-CAO-GIO-TOI.md` |
