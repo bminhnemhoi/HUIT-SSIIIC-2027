@@ -6,9 +6,10 @@
 
 | Tệp | Trong kho mã công khai? | Nội dung |
 |---|---|---|
-| `eval/asr/manifest.yaml` (mới) | Có | `scripts`: 30 kịch bản đọc; `clips`: một dòng mỗi đoạn (mục 2) |
-| `eval/asr/DONG-Y.md` (mới) | Có | mẫu văn bản đồng ý, không có chữ ký |
+| `eval/asr/manifest.yaml` (mới) | Có | `scripts`: 30 kịch bản đọc; `demo_scripts`: kế hoạch ghi âm demo của T025; `clips`: một dòng mỗi đoạn (mục 2) |
+| `eval/asr/DONG-Y.md` (mới) | Có | mẫu văn bản đồng ý, không có chữ ký; ngày 30/12/2026 còn là bản nháp chờ Vai A duyệt |
 | `eval/asr/wer.py` (mới) | Có | bộ tính, thư viện chuẩn; đọc bảng khai bằng PyYAML đã có trong nhóm dev của backend |
+| `eval/asr/mix_noise.py` (mới) | Có | trộn tiếng nền vào đoạn sạch ở SNR định trước, in mã băm, thời lượng và SNR; không ghi vào kho mã, không sinh `consent_ref` |
 | `eval/asr/KET-QUA.md` (mới) | Có | báo cáo trên phần kiểm (mục 4) |
 | Tệp âm thanh | Không | thư mục do Vai E giữ, đường dẫn qua biến môi trường `CUUNAN_ASR_EVAL_DIR` |
 | Bản ký đồng ý | Không | Vai A giữ; trong kho chỉ có `consent_ref` |
@@ -18,6 +19,9 @@
 Mỗi mục của `scripts` có `script_id`, `voice` (giọng hợp với cách nói), `text` (lời đọc, số viết bằng chữ) và `critical`. Đoạn
 không ghi `critical` riêng thì lấy của kịch bản. `reference` luôn là bản chép của chính đoạn đó, không chép từ kịch bản, vì
 người đọc có thể đọc khác một chữ.
+
+Mỗi dòng của `demo_scripts` chỉ có `script_id`, `noise` và `target_snr_db` (mức định trộn, không phải số đo). Bộ tính bỏ qua danh sách này;
+đoạn chỉ được tính khi có dòng trong `clips`. `snr_db` = 20·log10(RMS tiếng nói / RMS tiếng nền) trên cả đoạn.
 
 ```yaml
 - clip_id: trung-03-mua-07

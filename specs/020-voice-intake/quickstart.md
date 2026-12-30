@@ -21,8 +21,8 @@ uv run pytest -q
 
 Khi chỉ cần xem phần của F20, thêm đường dẫn tệp vào cùng lệnh: `uv run pytest -q tests/test_voice_intake.py`.
 
-Mong đợi: các kiểm thử của AC-F20-04, AC-F20-05, AC-F20-06 xanh; kiểm thử của AC-F20-07 báo `xfailed` cho tới khi bản sửa sàn
-P1 của F01 vào, sau đó xanh (bỏ `xfail`).
+Mong đợi: các kiểm thử của AC-F20-04 đến AC-F20-07 xanh. Một ca `xfailed` là đúng: `test_call_transcript_cases[nguoi-gia-tin-thoai]`,
+bộ quy tắc chưa nhận ra người già khi người gọi không nói tuổi (F07).
 
 Phát lại S1 chỉ bằng quy tắc (trong `backend/`):
 
@@ -137,4 +137,4 @@ uv run python ../eval/asr/wer.py --split kiem --hyp nhan-dang-kiem.json --result
 ```
 
 Tệp `--hyp` là bản nhận dạng ghi sẵn (`contracts/asr-eval-set.md` mục 3). Mong đợi: báo cáo theo ba giọng với N và khoảng tin
-cậy; dừng, không in số, nếu mã băm lệch sổ đóng băng. Ngày 24/12/2026 chưa có đoạn ghi âm nào nên cả hai lệnh đều dừng.
+cậy; dừng, không in số, nếu mã băm lệch sổ đóng băng. Đến 30/12/2026 chưa có đoạn ghi âm nào nên cả hai lệnh đều dừng.

@@ -81,5 +81,14 @@ không đổi. `backend/tests/test_app_state_isolation.py` có 3 ca kiểm phầ
 | Máy thi, mô hình thật | T010, T019, T026, T050 |
 | Chờ việc trên xong | T040 (sau ghi âm và chép chuẩn), T048 (sau T049) |
 
-Đề nghị Codex khi tích hợp: ghi cập nhật vào dòng T010, T025, T035 của `tasks.md`; thêm `demo_scripts` vào
-`contracts/asr-eval-set.md`; thêm `mix_noise.py` và `DONG-Y.md` vào `eval/README.md`. Ba tệp này ngoài phạm vi được giao.
+## Rà tài liệu F20
+
+Đã đối chiếu mọi tệp và ca kiểm thử nêu trong `specs/020-voice-intake/` với kho mã và lượt chạy ngày 30/12. Mọi việc đã đánh dấu xong đều có
+chứng cứ tồn tại; tệp duy nhất chưa có là `eval/asr/KET-QUA.md`, đúng vì T040 chưa làm. Đã sửa:
+
+- `spec.md`: đoạn văn còn ghi "0 Đạt, 4 Một phần, 17 Chưa" trong khi bảng là 17 Đạt, 4 Một phần. AC-F20-16 còn thiếu ca e2e sửa trường để gỡ cờ.
+- `quickstart.md`: AC-F20-07 không còn xfail; ca xfail còn lại là `nguoi-gia-tin-thoai` (F07).
+- `contracts/asr-eval-set.md`, `eval/README.md`: thêm `demo_scripts`, `mix_noise.py`, `DONG-Y.md`.
+- `tasks.md`: ghi cập nhật cho T010, T025, T035, không đánh dấu xong.
+
+Lượt này không chạy lại kiểm thử trình duyệt.

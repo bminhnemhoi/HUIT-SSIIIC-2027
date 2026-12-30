@@ -460,6 +460,12 @@ do luồng đó làm, F20 chỉ cung cấp văn bản, độ tin cậy và cờ.
 
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
+**Cập nhật 30/12/2026.** Bảng cuối mục này là trạng thái hiện tại: 17 Đạt, 4 Một phần, 0 Chưa. Hai đoạn văn trước bảng là ghi chép
+lúc bắt đầu, giữ lại làm lịch sử; các dòng "Chưa" trong đó không còn đúng. Mọi ca backend nêu trong bảng có trong lượt chạy toàn bộ
+ngày 30/12 và đạt, trừ một ca con `nguoi-gia-tin-thoai` của `test_call_transcript_cases` là xfail (thuộc F07); số liệu ở
+`docs/HUIT-SSIIC-2026/claude-3-ket-qua.md`. Lượt này không chạy lại `web/e2e/voice-intake.spec.ts`. Bốn dòng Một phần chờ ghi âm có
+đồng ý hoặc bộ nhận dạng thật trên máy thi.
+
 Đối chiếu bằng đọc mã và kiểm thử ở `backend/`, `eval/`, `web/`, `data/` (giống hệt commit f79e2cc; HEAD của nhánh spec chỉ
 thêm kiểm thử của bộ kiểm spec). Chưa chạy lại pytest vì máy phát triển thiếu bộ nhớ; "Đạt" chỉ dùng khi đã đọc kiểm thử
 chứng minh. Ghi chú từ phiên đọc thử ngày 10/12 (ngoài kho mã, chỉ nạp ba tệp `backend/src/cuunan/domain/enums.py`,
@@ -474,9 +480,9 @@ giả; (2) nhóm người già của S1-0043 chỉ đến từ mô tả "NG (gi�
 thì bộ quy tắc ra nước dâng mà không có người già. Ngoài ra, chữ "ngắt" của S1-0008 hiện tạo "cấp cứu y tế" giữ P1 vô điều
 kiện; sau T008, P1 của sự vụ này dựa vào luật người không tự di chuyển trong vùng nước, luật này tắt khi xu hướng nước đổi
 sang "đang rút", nên lỗi tự hạ P1 của F01 lộ ra rõ hơn (T007, T010 kiểm). Gợi ý địa chỉ trực tuyến cho đoạn địa chỉ nghe
-được: đang làm — nhánh feat/goong-geo; F20 không làm lại. Tổng: 0 Đạt, 4 Một phần, 17 Chưa.
+được: đang làm — nhánh feat/goong-geo; F20 không làm lại. Tổng lúc 10/12: 0 Đạt, 4 Một phần, 17 Chưa.
 
-Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng chưa có phần nào của kịch bản):
+Bằng chứng đã đọc ngày 10/12 cho các dòng "Chưa" khi đó (mã liên quan có, nhưng chưa có phần nào của kịch bản):
 
 - AC-F20-01: không có thư viện âm thanh hay bộ nhận dạng nào trong `backend/pyproject.toml:8-19`; tệp đính kèm của tin chỉ là
   danh sách chuỗi (`backend/src/cuunan/domain/models.py:69`); cổng tiếp nhận không nhận tệp đính kèm
@@ -525,9 +531,9 @@ Bằng chứng đã đọc cho các dòng "Chưa" (mã liên quan có, nhưng ch
 | AC-F20-13 | Đạt | `eval/cases/ban-ghi-cuoc-goi.yaml` ca hoi-bi-thuong-dap-khong, hoi-bi-thuong-dap-chua, hoi-bi-thuong-dap-co; `backend/tests/test_voice_intake.py::test_operator_question_counts_only_when_confirmed` (24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F20-14 | Đạt | Phía máy chủ: `backend/tests/test_reread.py::test_self_correction_shows_both_values`, `backend/tests/test_reread.py::test_flag_never_changes_priority` (24/12/2026, Claude, Minh chưa rà). Giao diện `web/e2e/voice-intake.spec.ts` (30/12/2026). Dữ liệu phiên âm và âm thanh giả lập. | — |
 | AC-F20-15 | Đạt | Phía máy chủ: `backend/tests/test_reread.py::test_noisy_location_flagged_not_guessed`; `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (24/12/2026, Claude, Minh chưa rà). Giao diện `web/e2e/voice-intake.spec.ts` (30/12/2026). Dữ liệu phiên âm và âm thanh giả lập. | — |
-| AC-F20-16 | Đạt | `backend/tests/test_reread.py::test_reread_flag_cleared_only_by_human_edit`, `backend/tests/test_reread.py::test_removing_the_heard_danger_does_not_lower_p1` (24/12/2026, Claude, Minh chưa rà) | Nút bấm trên màn hình: T033 |
+| AC-F20-16 | Đạt | `backend/tests/test_reread.py::test_reread_flag_cleared_only_by_human_edit`, `backend/tests/test_reread.py::test_removing_the_heard_danger_does_not_lower_p1` (24/12/2026, Claude, Minh chưa rà) | T033 đã xong phần hiện chip và câu hỏi; chưa có ca e2e sửa trường để gỡ cờ trên màn hình |
 | AC-F20-17 | Đạt | `backend/tests/test_asr_eval.py::test_missing_consent_excluded_and_counted`, `backend/tests/test_asr_eval.py::test_hash_mismatch_refuses_result`, `backend/tests/test_asr_eval.py::test_same_reader_in_both_splits_stops` (24/12/2026, Claude, Minh chưa rà; tập đồ chơi) | T035: mẫu văn bản đồng ý |
 | AC-F20-18 | Một phần | Dạng báo cáo: `backend/tests/test_asr_eval.py::test_wer_reported_per_accent_without_target`, `backend/tests/test_asr_eval.py::test_critical_field_error_and_ci` (24/12/2026, Claude, Minh chưa rà) | T040: báo cáo trên phần kiểm thật |
 | AC-F20-19 | Đạt | `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound`, `backend/tests/test_voice_privacy.py::test_only_the_masked_transcript_may_leave_online`, `backend/tests/test_voice_privacy.py::test_real_voice_never_reaches_a_cloud_model` (24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F20-20 | Đạt | `backend/tests/test_voice_intake.py::test_spoken_phone_is_masked_everywhere`, `backend/tests/test_spoken_numbers.py::test_spoken_phone_is_masked` (24/12/2026, Claude, Minh chưa rà) | — |
-| AC-F20-21 | Đạt | `backend/tests/test_voice_privacy.py::test_purge_requires_quan_tri_and_reason`, `backend/tests/test_voice_privacy.py::test_overdue_counts_from_closing_not_from_receiving` (24/12/2026, Claude, Minh chưa rà) | Màn hình: T024 |
+| AC-F20-21 | Đạt | `backend/tests/test_voice_privacy.py::test_purge_requires_quan_tri_and_reason`, `backend/tests/test_voice_privacy.py::test_overdue_counts_from_closing_not_from_receiving` (24/12/2026, Claude, Minh chưa rà) | — (màn hình: T024 đã xong, `web/e2e/voice-intake.spec.ts`) |
