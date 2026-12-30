@@ -206,7 +206,7 @@ _WILL_BE = re.compile(
 # ---- báo hết, mất, hỏng, để quên
 _VERY = r"(?: (?:sach|ca|nhan|tron|trui|rao|bach|nhen|veo|mat|luon|tieu|troi|kiet|queo|tron trui|ro|hoi|sach bach|trong)){0,6}"
 _GONE = re.compile(
-    rf"\bhet{_VERY}\b|\bkhong qcon\b(?! (?:can|phai|qso)\b)|\bqcon (?:co )?dau\b|\b(?:qcon(?: q?dung)?|(?:ve|nhay|xuong|chi|toi)(?: ve)?(?: so)?) 0\b|\bqcon (?:(?:moi|qchi|tro|1) ){{0,6}}(?:cai |qdung ){{0,6}}vo(?: (?:hop|khong|rong|thuoc|chai|lo))?\b(?! (?:chong|em|toi|tui|con|minh))|\b(?:mat|troi|uot|cuon) (?:nguyen|sach|luon)(?: ca| cai)? (?:boc|tui|hop|lo|goi|bich|thung|bi)\b|\b(?:nha \w+ |da |het )?sach (?:bach|tron|banh|queo)\b|\b(?:xit|dung|uong|chich|tiem|xai)(?: \w+)? not(?: \w+){{0,2}} cuoi\b|\bdut(?= (?:thuoc|D[A-Z]))|\b(?:xit|bam|nhan)(?: \w+)? khong ra\b(?: (?:gi|hoi|thuoc))?|\bkhong ra (?:giot|hoi|thuoc)\b(?: nao)?|\bnhe tenh\b|\bxi ra(?: \w+)? hoi(?: khong)?\b"
+    rf"\bhet{_VERY}\b|\bkhong qcon\b(?! (?:can|phai|qso)\b)|\bqcon (?:co )?dau\b|\b(?:qcon(?: q?dung)?|(?:ve|nhay|xuong|chi|toi)(?: ve)?(?: (?:so|qnum))?) 0\b|\bqcon (?:(?:moi|qchi|tro|1) ){{0,6}}(?:cai |qdung ){{0,6}}vo(?: (?:hop|khong|rong|thuoc|chai|lo))?\b(?! (?:chong|em|toi|tui|con|minh))|\b(?:mat|troi|uot|cuon) (?:nguyen|sach|luon)(?: ca| cai)? (?:boc|tui|hop|lo|goi|bich|thung|bi)\b|\b(?:nha \w+ |da |het )?sach (?:bach|tron|banh|queo)\b|\b(?:xit|dung|uong|chich|tiem|xai)(?: \w+)? not(?: \w+){{0,2}} cuoi\b|\bdut(?= (?:thuoc|D[A-Z]))|\b(?:xit|bam|nhan)(?: \w+)? khong ra\b(?: (?:gi|hoi|thuoc))?|\bkhong ra (?:giot|hoi|thuoc)\b(?: nao)?|\bnhe tenh\b|\bxi ra(?: \w+)? hoi(?: khong)?\b"
     r"|\bcuoi(?: cung)?(?: (?:qda|da|vua|moi|cung)){0,6} (?:dung|xai|uong|chich|tiem|xit|thay|rut)\b"
     # "uống liều chót hồi sáng", "tối qua là viên cuối": đã dùng. "Còn viên cuối" thì chưa
     r"|(?<!qcon )(?<!qcon 1 )(?<!qcon qdung )(?:(?<!\w)(?:lieu|vien|lo|qtui|tui|ong|cu|goi|vi|mui|binh|but|cay) (?:cuoi|chot)(?: cung)?|(?<=D[A-Z] )(?:cuoi|chot)(?: cung)?)\b(?! (?:tuan|thang|nam|cung qcon))"
@@ -401,7 +401,9 @@ _MISSED_DIALYSIS = re.compile(
     r"|\b(?:qlo|tre|bo|bo lo|qua)(?: (?:lich|buoi|ca|cu|hen|lan|ngay|bua|ky|dot|mat|\d+|may))* LOC\b"
     r"|\b(?:khong|chua)(?: (?:di|duoc|the|den|toi|ra|kip|dua|cho|co|vien|ai))* LOC\b|\b\d+ (?:ngay|bua|hom)(?: (?:nay|roi))? (?:chua|khong)(?: duoc)? (?:LOC|loc|chay)\b"
 )
-_DIALYSIS_FINE = re.compile(r"\b(?:van|deu|binh thuong|xong)\b(?!.*\b(?:khong|chua|qlo|tre|bo lo|ket)\b)")
+_DIALYSIS_FINE = re.compile(
+    r"\b(?:van|deu|binh thuong|xong)\b(?!.*\b(?:khong|chua(?! qlo)|(?<!chua )qlo|tre|bo lo|ket)\b)"
+)
 _NEXT_WEEK = re.compile(r"\btuan sau\b(?!.*\b(?:khong|chua) kip\b)")
 _MISSED_SHOT = re.compile(
     r"\b(?:khong|chua)(?: (?:duoc|co|the|ai))* (?:(?:tiem|chich)(?: DV)?\b(?! (?:ngua|thuoc|nua))|DT nao\b)"
@@ -573,7 +575,7 @@ _NOT_REAL = re.compile(
 )
 # Con vật chỉ là người bệnh khi tin nói thuốc của nó hay nó ốm: "đàn heo cũng trôi hết" là mất của
 _ANIMAL_PATIENT = re.compile(
-    r"\bthu y\b|\b(?:qga|(?:con|dan) (?:meo|qdog|heo|lon|qbo|trau|vit|qga))\b(?: \w+){0,5} (?:benh|om|sot|bo an|ho|de|dau|toi|tiem|chich|uong|D[A-Z])\b|\bD[A-Z](?: \w+){0,3} (?:cho|cua) (?:con |dan )?(?:meo|qdog|heo|lon|qbo|trau|vit|qga)\b"
+    r"\bthu y\b|\b(?:qga|(?:con|dan) (?:meo|qdog|heo|lon|qbo|trau|vit|qga))\b(?: \w+){0,5} (?:benh|om|sot|bo an|ho|hen|suyen|de|dau|toi|tiem|chich|uong|D[A-Z])\b|\bD[A-Z](?: \w+){0,3} (?:cho|cua) (?:con |dan )?(?:meo|qdog|heo|lon|qbo|trau|vit|qga)\b"
 )
 _PATIENT = re.compile(
     r"\b(?:qai|me|ba (?:em|toi|tui|minh)|ong|noi|ngoai|(?:con|vo|chong|em) (?:em|toi|tui|gai|trai)|benh nhan)\b"
@@ -690,9 +692,11 @@ def _given_at(said: str) -> int:
     if _WRONG_ONE.search(said) or _OTHER_GOT_IT.search(said):
         return -1
     for m in _GIVEN.finditer(said):
-        given = m.group()
-        if given.startswith("cho"):  # "phát mì tôm cho rồi": đọc cả thứ đứng trước chữ "cho"
-            given = " ".join([*said[: m.start()].split()[-4:], given])
+        # "phát mì tôm cho rồi", "mì thì xin được rồi": đọc cả thứ đứng trước
+        before = [
+            w for w in said[: m.start()].split()[-4:] if w not in ("ghe", "xuong")
+        ]  # "đội xuồng đã đưa tới"
+        given = " ".join([*before, m.group()])
         if _GOODS.search(given) and not re.search(r"\bD[A-Z]\b", given):
             continue
         if not _NOT_YET.search(" ".join(said[: m.start()].split()[-6:])):

@@ -238,7 +238,8 @@ BEHIND_A_PREFILTER = [
         "_IN_TROUBLE", "_HOLDING_ON", "_WRECK", "_FLOOD_TOOK_HOUSES", "_CAR_IN_WATER", "_THROWN", "_CAME_DOWN", "_MAYBE_SOMEONE"
     )),
     *((settled, name, "_MAYBE_SETTLED") for name in (
-        "_LONG_AGO", "_LONG_AGO_ACCENTED", "_ZODIAC_YEAR", "_IF_SOMEBODY", "_FINE", "_NOBODY", "_EDUCATION", "_ANIMAL", "_DOG", "_MACHINE", "_RECORD", "_THOUGHT"
+        "_LONG_AGO", "_LONG_AGO_ACCENTED", "_ZODIAC_YEAR", "_IF_SOMEBODY", "_FINE", "_NOBODY", "_EDUCATION", "_ANIMAL", "_DOG", "_MACHINE", "_RECORD", "_THOUGHT",
+        "_SHARING", "_WHAT_SIGN", "_DRILL_WORDS", "_OUR_ANIMAL"
     )),
 ]  # fmt: skip
 

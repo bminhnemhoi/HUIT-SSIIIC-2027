@@ -1,0 +1,219 @@
+"""Luật bỏ qua (chuyện cũ, đùa, hỏi kiến thức, thú nuôi, đã xong) không được nuốt một ca cấp cứu nằm cùng tin (F07 T055).
+
+Mỗi nhóm có cả hai chiều: câu vô hại mà luật viết ra để bỏ, và câu cấp cứu nằm sát nó mà luật từng bỏ theo.
+"""
+
+import re
+import time
+from collections import Counter
+from pathlib import Path
+
+import pytest
+import yaml
+
+from cuunan.domain.enums import Channel
+from cuunan.extraction.rules import _is_p1, analyse
+from cuunan.extraction.settled import doubtful
+
+LIFE, UNSURE, SHORT, NONE = "P1", "nguoi", "P2", "-"
+
+SIDE_BY_SIDE = {
+    "khong_co_ai": [
+        ("Thôn 3 đã rà hết, không có ai bất tỉnh, không ai bị thương", NONE),
+        ("Mẹ khó thở mà nhà không có ai", LIFE),
+        ("Bà bất tỉnh trong nhà không có ai", LIFE),
+        ("Mẹ em hết insulin từ hôm qua nhà không có ai", LIFE),
+    ],
+    "tuong_ai_de": [
+        ("Tưởng ông bị đột quỵ, ai dè ông ngủ say", NONE),
+        ("Mẹ khó thở tưởng bị cảm ai dè nặng quá môi tím", LIFE),
+        ("me kho tho tuong do lanh ai ngo gio nang qua", LIFE),
+    ],
+    "thu_nuoi": [
+        ("Con mèo nhà em bị hen, thuốc xịt hết rồi", NONE),
+        ("Dắt con bò lai đi tránh lũ ba em ngất xỉu giữa đường", LIFE),
+    ],
+    "hoi_kien_thuc": [
+        ("Dấu hiệu đột quỵ là gì vậy ạ, em muốn biết để canh chừng ba mẹ", NONE),
+        ("Dấu hiệu đột quỵ là gì vậy ạ, tay phải yếu, nói đớ, miệng méo", LIFE),
+        ("Chia sẻ cho mọi người biết giúp, nhà em có mẹ bị đột quỵ méo miệng", LIFE),
+    ],
+    "dien_tap": [
+        ("DIỄN TẬP 14h: giả định ấp 5 có một người bất tỉnh, gãy chân do sập nhà", NONE),
+        ("Không phải diễn tập đâu, có người bất tỉnh ở nhà văn hóa", LIFE),
+        ("dang dien tap thi co nguoi bat tinh that", UNSURE),
+    ],
+    "noi_vi_von": [
+        ("nhìn giá rau mà em muốn lên cơn đau tim tại chỗ", NONE),
+        ("Ba em muốn lên cơn đau tim", LIFE),
+        ("Ba em nằm im như thể ngủ mà gọi không dậy", LIFE),
+        ("con em co giat, may giat ro dien", LIFE),
+    ],
+    "xem_tren_phim": [
+        ("Trên phim có ông hết thuốc tim nằm ôm ngực, coi mà sợ", NONE),
+        ("Đang xem ti vi thấy ba ngã xuống co giật", LIFE),
+        ("Bác sĩ đọc phim có thấy xuất huyết não, ba đang hôn mê", LIFE),
+    ],
+    "chong_co_giat": [
+        ("Xin thuốc chống co giật cho bé, còn đủ 3 ngày", SHORT),
+        ("Chồng co giật, cứu với", LIFE),
+        ("Uống thuốc co giật cho tới giờ chưa dứt", LIFE),
+    ],
+    "xa_la_noi_lam_viec": [
+        ("Gọi ủy ban xã không trả lời, nước lên rồi", NONE),
+        ("Lay gọi bà xã không trả lời, nằm im trên giường", UNSURE),
+    ],
+    # "Con em bị trôi mất dép" là đồ, "con em trôi mất rồi" là người
+    "con_em_troi": [
+        ("Dép của con em trôi mất rồi", NONE),
+        ("con em trôi mất rồi", LIFE),
+        ("Mẹ trôi rồi cứu với", LIFE),
+    ],
+    "da_co_nguoi_dua_toi": [
+        ("Bé nhà em hôm kia hết bình xịt hen, tối qua chú công an chở xuồng đem qua rồi ạ", NONE),
+        ("mẹ em hết insulin, mì thì xin được rồi", LIFE),
+        ("mẹ em hết insulin, đoàn đưa nhầm thuốc huyết áp tới rồi", LIFE),
+        ("Mẹ em hết insulin, nhà bác Tư được cấp rồi", LIFE),
+    ],
+    "tram_het_hang": [
+        ("trạm y tế xã hết insulin, cần chở thêm", SHORT),
+        ("Nhà thuốc đóng cửa, hết insulin 2 ngày rồi", LIFE),
+        ("Nhà cạnh bệnh viện hết insulin, mẹ lả", LIFE),
+        ("Trạm y tế xã hết ôxy, có 3 bệnh nhân đang thở máy", LIFE),
+        ("Khó khăn quá, hết insulin rồi", LIFE),
+    ],
+    "sap_het": [
+        ("Mai mẹ hết insulin, xin thêm", SHORT),
+        ("Hôm nay mẹ hết insulin", LIFE),
+        ("Nhà số 15 Lê Lợi hết insulin cần gấp", LIFE),
+        ("Em sợ lắm ba hết thuốc chống đông từ hôm qua", LIFE),
+    ],
+    "het_thu_khac": [
+        ("Mẹ còn thuốc tim, gạo thì hết rồi", NONE),
+        ("Insulin của bà An hết rồi", LIFE),
+        ("Insulin của ông Thọ hết rồi", LIFE),
+    ],
+    "chay_than": [
+        ("ba em chạy thận vẫn đều, chưa lỡ buổi nào", NONE),
+        ("Ba chạy thận đều đặn, nay lỡ 2 buổi rồi", LIFE),
+        ("Mẹ chạy thận 4 ngày nay vẫn chưa đi được, người phù", LIFE),
+    ],
+    "thuoc_nguoi_khac_con": [
+        ("Mẹ bị hen hết thuốc rồi, thuốc bao tử vẫn còn đủ", LIFE),
+        ("Ba suy thận hết thuốc, thuốc cảm còn nhiều", LIFE),
+    ],
+    "loi_cam_on": [
+        ("Cảm ơn đoàn, bé hết sốt rồi", NONE),
+        ("Bé nhà em sốt 3 ngày chưa đi khám được, cảm ơn cả nhà", SHORT),
+        ("Không cần thêm nước, bà đang ốm phải đi khám", SHORT),
+        ("Nhà em dư 3 thùng nước ai cần qua lấy, bé nhà em sốt 3 ngày chưa đi khám được", SHORT),
+    ],
+    "trieu_chung_khi_het_thuoc": [
+        ("Ba hết thuốc huyết áp, tê nửa người", LIFE),
+        ("me het thuoc huyet ap, mat mo", LIFE),
+        ("Ba hết thuốc tiểu đường, chạy lũ giờ mệt lả", LIFE),
+    ],
+    "dau_hieu_sat_chu_dong_am": [
+        ("Ngực có thắt lại, khó chịu, vã mồ hôi", LIFE),
+        ("Ba em gục tại chỗ", LIFE),
+        ("nghi uon van, mieng khong ha duoc", LIFE),
+        ("be sot, co cung khong gap duoc", LIFE),
+    ],
+    # xuống dòng giữa câu, hai dấu cách, dấu cách cứng
+    "xuong_dong": [
+        ("mẹ em hết metformin,\ninsulin từ hôm qua", LIFE),
+        ("hết thuốc huyết áp,\nthuốc tim,\nđường ngập", LIFE),
+        ("chồng tôi hết\nôxy rồi cứu với", LIFE),
+        ("insulin cua me het tron roi, nuoc ngap k\nra tiem mua dc", LIFE),
+        ("bình ô  xi của nội hết rồi", LIFE),
+        ("my mom ran out\u00a0 of insulin", LIFE),
+    ],
+}
+
+
+def _level(text: str) -> str:
+    f = analyse(text)
+    if _is_p1(f.hazards) or f.life_threat_stated:
+        return LIFE
+    return UNSURE if f.life_threat_unclear else SHORT if f.needs_care else NONE
+
+
+@pytest.mark.parametrize(("text", "level"), [c for group in SIDE_BY_SIDE.values() for c in group])
+def test_a_skip_rule_stops_at_what_it_is_about(text, level):
+    assert _level(text) == level
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # câu nào bị bỏ vì một lý do yếu mà trong đó có người mang dấu hiệu nặng thì người trực đọc
+        "Nghe nói xóm dưới có người bất tỉnh, ai ngờ là bác Ba nhà em, cứu với",
+        "Muốn biết để sơ cứu, có người bất tỉnh không thở ở đây",
+        "Đang phát loa thì bác Ba co giật, không phải thật đùa gì, cứu với",
+    ],
+)
+def test_a_weakly_skipped_clause_about_a_sick_person_goes_to_a_person(text):
+    assert doubtful(text.lower())
+    assert _level(text) == UNSURE
+
+
+@pytest.mark.parametrize("text", ["Thôn 3 đã rà hết, không có ai bất tỉnh", "Dấu hiệu đột quỵ là gì vậy ạ"])
+def test_a_firmly_skipped_clause_does_not(text):
+    assert not doubtful(text.lower())
+
+
+def test_the_sentences_once_swallowed_stay_found():
+    """607 tin viết để luật sai: số ở đây chỉ để không ai làm hỏng lại, không phải độ chính xác."""
+    path = Path(__file__).resolve().parents[2] / "eval" / "cases" / "bo-qua.yaml"
+    seen = Counter(_level(c["vars"]["text"]) for c in yaml.safe_load(path.read_text(encoding="utf-8")))
+    assert seen[LIFE] >= 560
+    assert seen[SHORT] + seen[NONE] <= 9
+
+
+HOSTILE = [
+    "oxy,",
+    "thuoc het,",
+    "binh ",
+    "cay lo ",
+    "em ",
+    "em be ",
+    "aaaa",
+    "chay than ",
+    "tuong ai de ",
+    "khong co ai ",
+]
+
+
+@pytest.mark.parametrize("piece", HOSTILE)
+def test_a_repeated_word_does_not_make_the_reading_quadratic(piece):
+    """So thời gian ở hai độ dài thay vì đo tuyệt đối, để máy bận không làm ca đỏ. Bình phương thì gấp bốn dài ra gấp mười sáu."""
+
+    def cost(length: int) -> float:
+        text = "thuốc hết " + (piece * length)[:length]
+        best = 9e9
+        for _ in range(3):
+            start = time.perf_counter()
+            analyse(text)
+            best = min(best, time.perf_counter() - start)
+        return best
+
+    analyse("làm nóng " + piece)
+    assert cost(8000) / cost(2000) < 9
+
+
+def test_a_very_long_data_request_is_not_read_under_the_store_lock(center, monkeypatch):
+    """Tin "phản ánh" dài hơn phần đọc được thì đi luồng cứu nạn: không giữ khóa kho để đọc, cũng không cất nhầm lời kêu cứu."""
+    import cuunan.service.center as module
+
+    read: list[int] = []
+    original = module.analyse
+    monkeypatch.setattr(module, "analyse", lambda text: read.append(len(text)) or original(text))
+    limit = center.settings.intake_extract_max_chars
+    receipt = center._route_data_request("phản ánh dữ liệu cá nhân " + "em " * limit, Channel.WEB, None, None)
+    assert receipt is None
+    assert read == []
+
+
+def test_every_group_shows_both_sides_or_only_what_was_swallowed():
+    assert all(any(level != NONE for _, level in group) for group in SIDE_BY_SIDE.values())
+    assert not [t for g in SIDE_BY_SIDE.values() for t, _ in g if re.search(r"\d{9}", t)]
