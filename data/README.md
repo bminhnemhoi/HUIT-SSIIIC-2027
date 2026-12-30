@@ -23,13 +23,18 @@ data/
 ├── reference/
 │   ├── teams.json                 8 đội cứu hộ tổng hợp (id uuid4 tất định, ca_no hoặc duong_bo)
 │   ├── flood_zones.geojson        10 đa giác ngập minh họa (source = minh_hoa_tong_hop): bằng chứng hiện ra
-│   │                              nhưng không tính vào độ tin cậy; thay bằng Copernicus EMSR848 khi đã tải
+│   │                              nhưng không tính vào độ tin cậy; dùng cho S5 và kiểm thử
+│   ├── flood_zones_emsr848.geojson 584 vùng nước thật từ ảnh Sentinel-1 lúc 05:36 ngày 21/11/2025 (Copernicus EMS,
+│   │                              EMSR848 AOI17, đã cắt và đơn giản hóa); chỉ S1 dùng, qua suggested_env
+│   ├── rainfall_s1.json           mưa 6 giờ của 11 xã S1, 19–21/11/2025, từ Open-Meteo (CC BY 4.0); số mô hình
 │   └── admin_aliases.csv          77 biến thể tên cũ, không dấu, viết tắt -> xã, phường mới, mã, tọa độ
 └── tools/
     ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)
     ├── build_s2.py                sinh S2, tất định (seed 20240910); --check chạy bộ kiểm với địa bàn S2
     ├── build_s3.py                sinh S3, tất định (seed 20251027); --check còn tìm câu trùng với S1, S2
     ├── build_s4.py                sinh S4, tất định (seed 20250930)
+    ├── build_flood_layer.py       dựng flood_zones_emsr848.geojson từ gói EMSR848 AOI17 tải sẵn, tất định
+    ├── cache_rainfall.py          tải mưa theo giờ của S1 từ Open-Meteo một lần; mạng hỏng thì không ghi tệp
     ├── build_s5.py                sinh S5 và vẽ ảnh, tất định (seed 20251224); --draw vẽ lại ảnh
     └── check_scenario.py          kiểm tra định dạng, PII, thẻ, reference, phân bố; chỉ dùng thư viện chuẩn
 ```
