@@ -371,18 +371,17 @@ test("thẻ của đội và hàng chờ người có thẩm quyền đọc lạ
   const h = harness();
   h.src.open();
   h.src.emit("stream.hello", hello("b1", 0));
-  h.invalidated.length = 0;
-  h.src.emit("card.upserted", { card_id: "c1", team_id: "doi-1", channel_delivered: false }, 1);
-  h.src.emit("card.revoked", { card_id: "c1", team_id: "doi-1" }, 2);
-  mock.timers.tick(400);
-  assert.deepEqual(h.invalidated, [JSON.stringify(qk.teamCards)]);
-  h.invalidated.length = 0;
-  h.src.emit("policy.pending", { action_id: "pa-1" }, 3);
-  mock.timers.tick(400);
-  assert.deepEqual(h.invalidated, [qk.policyPending, qk.ledger].map((k) => JSON.stringify(k)));
-  h.invalidated.length = 0;
-  h.src.emit("policy.decided", { action_id: "pa-1", status: "DA_DUYET" }, 4);
-  mock.timers.tick(400);
-  assert.deepEqual(h.invalidated, [qk.policyPending, qk.ledger, qk.outbox].map((k) => JSON.stringify(k)));
+  // Từng sự kiện một: gộp chung một nhịp thì sự kiện này che sự kiện kia bị bỏ sót.
+  [
+    ["card.upserted", { card_id: "c1", team_id: "doi-1", channel_delivered: false }, [qk.teamCards]],
+    ["card.revoked", { card_id: "c1", team_id: "doi-1" }, [qk.teamCards]],
+    ["policy.pending", { action_id: "pa-1" }, [qk.policyPending, qk.ledger]],
+    ["policy.decided", { action_id: "pa-1", status: "DA_DUYET" }, [qk.policyPending, qk.ledger, qk.outbox]],
+  ].forEach(([event, data, keys], i) => {
+    h.invalidated.length = 0;
+    h.src.emit(event, data, i + 1);
+    mock.timers.tick(400);
+    assert.deepEqual(h.invalidated, keys.map((k) => JSON.stringify(k)), event);
+  });
   h.stop();
 });
