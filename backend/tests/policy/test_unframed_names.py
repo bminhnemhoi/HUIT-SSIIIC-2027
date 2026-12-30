@@ -163,7 +163,11 @@ DEV_CASES = (
     "phan-biet-muc", "tiep-nhan",
 )  # fmt: skip
 # Chỗ che nhầm còn lại, gán tay ngày 30/12/2026: động từ "bảo", "thương", "tính", và "Chau O", "chu HI" gõ lẫn hoa thường.
-WRONG = {"bà bảo", "cụ bảo thế", "chị thương", "Chau O", "chu HI", "cháu tính"}
+# Tám cụm sau thêm ngày 31/12 từ hai lô tin mới của het-thuoc.yaml.
+WRONG = {
+    "bà bảo", "cụ bảo thế", "chị thương", "Chau O", "chu HI", "cháu tính",
+    "Ông bảo", "em bảo", "bác bảo", "bảo", "bác làm", "chi trang", "di Binh Duong", "EM BE LO RA ROI",
+}  # fmt: skip
 
 
 def _dev_messages() -> list[str]:
@@ -188,15 +192,18 @@ def _masked_parts(text: str) -> tuple[str, ...]:
 
 
 def test_what_is_masked_in_the_development_messages():
-    """2.725 tin: 263 cụm bị che, 7 che nhầm. Số này lạc quan: luật đã được sửa theo cả các tin này.
+    """3.265 tin: 470 cụm bị che, 17 che nhầm. Số này lạc quan: luật đã được sửa theo cả các tin này.
+
+    Số gần thực tế nhất: 540 tin viết ngày 31/12 (lô T4, T5 của ``het-thuoc.yaml``) mà luật chưa thấy, chấm lần đầu: 220 cụm,
+    24 nhầm ("chú lái", "ông than"), sót ít nhất 12 tên, phần lớn là thứ bậc kèm tên không có danh xưng ("Bảy Xiêm", "Tám Đởm").
 
     Số ít lạc quan hơn là 1.410 tin ``het-thuoc.yaml`` ở lần chấm đầu, khi người viết luật chưa đọc: 202 cụm, 48 nhầm ("chú công
     an", "chị gửi"), sót ít nhất hai tên ("bác sĩ Ngân"). Trước T051, cùng các tin đó: 368 cụm."""
     messages = _dev_messages()
     parts = [p for t in messages for p in _masked_parts(t)]
-    assert len(messages) == 2725
+    assert len(messages) == 3265
     assert {p for p in parts if p in WRONG} == WRONG, "hết một chỗ che nhầm thì bỏ nó khỏi WRONG"
-    assert (len(parts), sum(p in WRONG for p in parts)) == (263, 7)
+    assert (len(parts), sum(p in WRONG for p in parts)) == (470, 17)
 
 
 @pytest.mark.parametrize("form", [str.upper, str.lower, str.title], ids=["HOA", "thuong", "Hoa Chu Dau"])
@@ -204,7 +211,7 @@ def test_the_same_messages_in_another_case_are_masked_once_and_stay_masked(form)
     """Đổi cả tin sang chữ hoa, chữ thường hay hoa mọi chữ đầu: không che lan sang chữ khác, che lần hai không đổi gì."""
     masked = [(t, mask_for_external(t)) for t in map(form, _dev_messages())]
     changed = [(t, m) for t, m in masked if t != m]
-    assert 170 <= len(changed) <= 200
+    assert 290 <= len(changed) <= 330
     assert [m for _, m in changed if mask_for_external(m) != m] == []
     assert [m for _, m in changed if _verdict(m) != Verdict.CHO_PHEP] == []
     assert max(len(p.split()) for t, _ in changed for p in _masked_parts(t)) <= 5, (

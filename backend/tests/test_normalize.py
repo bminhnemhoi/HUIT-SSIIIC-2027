@@ -508,6 +508,76 @@ def test_places_named_after_people_are_kept(text):
     assert mask_for_external(text) == text
 
 
+# --- F07 T051: hai chữ đứng trần ("Nguyễn Lan"), viết thường ngoài khung "tên", tin viết hoa cả câu.
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        # hai chữ đứng trần
+        ("Nguyễn Lan kẹt ở thôn 3", "[TÊN] kẹt ở thôn 3"),
+        ("cứu Trần Tuấn với", "cứu [TÊN] với"),
+        ("nhà Phạm Hoa có 4 người", "nhà [TÊN] có 4 người"),
+        ("thôn 3 Huỳnh Mai kẹt", "thôn 3 [TÊN] kẹt"),
+        ("cuu Nguyen Lan voi", "cuu [TÊN] voi"),
+        # viết thường ngoài khung "tên"
+        ("tôi là tuấn ở Hòa Thịnh", "tôi là [TÊN] ở Hòa Thịnh"),
+        ("em là hương, nhà ngập", "em là [TÊN], nhà ngập"),
+        ("mình là nguyễn lan ở thôn 2", "mình là [TÊN] ở thôn 2"),
+        ("c.hoa kẹt, gọi a. tuấn", "c.[TÊN] kẹt, gọi a. [TÊN]"),
+        ("cậu minh đang ôm bé na", "cậu [TÊN] đang ôm bé [TÊN]"),
+        ("nhà vợ tuấn ở thôn 2", "nhà vợ [TÊN] ở thôn 2"),
+        ("cứu nguyễn lan ở thôn 3", "cứu [TÊN] ở thôn 3"),
+        ("nhà trần quốc tuấn có 5 người", "nhà [TÊN] có 5 người"),
+        # tin viết hoa cả câu
+        ("CỨU TRẦN QUỐC TUẤN VỚI", "CỨU [TÊN] VỚI"),
+        ("NGUYỄN LAN KẸT Ở THÔN 3", "[TÊN] KẸT Ở THÔN 3"),
+        ("EM TÊN TUẤN NHÀ NGẬP", "EM TÊN [TÊN] NHÀ NGẬP"),
+        ("TÔI LÀ HƯƠNG Ở HÒA THỊNH", "TÔI LÀ [TÊN] Ở HÒA THỊNH"),
+        ("C.HOA KẸT TRÊN MÁI", "C.[TÊN] KẸT TRÊN MÁI"),
+        ("CẬU MINH ÔM BÉ NA", "CẬU [TÊN] ÔM BÉ [TÊN]"),
+        ("CỨU NHÀ BÀ LAN Ở THÔN 3", "CỨU NHÀ [TÊN] Ở THÔN 3"),
+    ],
+)
+def test_t051_bare_lowercase_and_allcaps_names_are_masked(text, masked):
+    from cuunan.nlp.normalize import mask_for_external
+
+    assert mask_for_external(text) == masked
+    assert mask_for_external(masked) == masked
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "đường Nguyễn Huệ ngập sâu",
+        "xã Nguyễn Huệ, thôn Lê Lợi bị cô lập",
+        "trường tiểu học Nguyễn Huệ có 40 người trú",
+        "cầu Trần Phú nước ngập qua mặt",
+        "kẹt ở 12 Nguyễn Huệ",
+        "ngã tư Nguyễn Huệ - Lê Lợi",
+        "Hồ Tây ngập, Phan Thiết mưa lớn, Phan Rang gió mạnh",
+        "đảo Lý Sơn cô lập, Hoàng Sa và Trường Sa",
+        "đường nguyễn huệ ngập sâu",
+        "trường lê lợi đang mở cửa",
+        "xã trần hưng đạo, thôn ngô quyền",
+        "ĐƯỜNG NGUYỄN HUỆ NGẬP SÂU",
+        "XÃ NGUYỄN HUỆ THÔN LÊ LỢI",
+        "TRƯỜNG TRẦN QUỐC TUẤN CÓ NGƯỜI TRÚ",
+        "CỨU VỚI NƯỚC LÊN TỚI MÁI RỒI",
+        "NHÀ TÔI Ở HÒA THỊNH BỊ NGẬP NẶNG",
+        "vợ tui đau bụng sanh rồi",
+        "vợ chồng bác kẹt trên gác",
+        "bé gái 3 tuổi bị sốt, mẹ bầu 8 tháng",
+        "tui là hàng xóm, em là người Hòa Thịnh",
+        "hồ chứa nước xả lũ, trần nhà bị sập",
+        "nước đầm đang tràn vô sân",
+        "Vo con toi o KP4 Hoa Hiep Trung, Binh Duong",
+    ],
+)
+def test_t051_places_and_plain_rescue_sentences_are_kept(text):
+    from cuunan.nlp.normalize import mask_for_external
+
+    assert mask_for_external(text) == text
+
+
 def test_scenario_messages_lose_nothing_to_the_name_frames():
     """Đo trên S1 và S3 (dữ liệu tổng hợp, tập phát triển và hiệu chỉnh): không tin nào bị che thêm vì khung câu."""
     from cuunan.policy.pii_patterns import framed_name_spans

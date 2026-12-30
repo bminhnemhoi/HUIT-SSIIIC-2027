@@ -90,7 +90,7 @@ _ORDINARY = frozenset(
         "khiêng", "vác", "kéo", "đẩy", "bưng", "mang", "nhìn", "ngó", "tưởng", "nghĩ", "muốn", "thường", "hiện", "quay", "trở",
         "dậy", "chịu", "cảm", "thiếu", "tắt", "gục", "tái", "tê", "co", "bơm", "thích", "giải", "bớt", "nghẹn", "sặc", "xoay",
         "gửi", "trữ", "chích", "tiêm", "đỡ", "khỏi", "choáng", "mỏi", "xanh", "phỏng", "bỏng", "rớt", "đầy", "tiểu", "phổi", "vết",
-        "vỉ",
+        "vỉ", "khớp", "mỗi", "than", "xài", "chê", "lái", "đích", "suy", "bạn", "định", "cán",
     }
 )  # fmt: skip
 
@@ -162,7 +162,7 @@ _NOT_A_TITLE_IN = frozenset(
     }
 )  # fmt: skip
 # Chữ sau còn là tên thật ("ông lập", "anh Sĩ"), chỉ đi với đúng danh xưng này mới là từ khác
-_FIXED_PAIRS = frozenset({("cô", "lập"), ("bác", "sĩ"), ("bác", "sỹ")})
+_FIXED_PAIRS = frozenset({("cô", "lập"), ("bác", "sĩ"), ("bác", "sỹ"), ("bác", "tài")})
 _ILLNESSES = frozenset({"copd", "covid"})  # "ông COPD hết thuốc xịt": viết hoa mà không phải tên
 _RANKS = frozenset({"hai", "ba", "tư", "năm", "sáu", "bảy", "tám", "chín", "mười"})
 _COUNTED = frozenset(
@@ -513,7 +513,7 @@ def framed_name_spans(text: str) -> list[tuple[int, int]]:
     - từ chỉ quan hệ không có trong ``HONORIFICS``: "cậu Minh", "vợ Tuấn", "bé Na";
     - họ phổ biến và ít nhất một chữ viết hoa nữa: "Nguyễn Lan", "Trần Quốc Tuấn";
     - khi chữ hoa không giúp được (tin viết thường, tin viết hoa cả câu): họ phổ biến và chữ trong bảng tên gọi, "cứu nguyễn
-      lan với", "TRẦN QUỐC TUẤN KẸT Ở THÔN 3"; "vợ hùng";
+      lan với", "TRẦN QUỐC TUẤN KẸT Ở THÔN 3"; "vợ hùng", "tôi là tuấn", "c.hoa", "bé na" (F07 T051, Luân);
     - tên người Ê Đê, Gia Rai: "H'Hoa Niê", "Y Blô Mlô".
 
     Tên đứng sau từ chỉ nơi ("đường", "trường", "xã", "thôn"), sau số nhà, giới từ nơi chốn, hay trong dãy tên đường thì
@@ -599,6 +599,9 @@ def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) 
     if low in _SELF and _low(words, i + 1) in {"là", "la"}:
         ok = _spaced(text, words, i) and _spaced(text, words, i + 1) and _proper(words, i + 2)
         ok = ok and not _shout(words[i + 2].group())
+        ok = ok or (
+            _spaced(text, words, i) and _spaced(text, words, i + 1) and _lone_given(text, words, i + 2)
+        )
         return i + 2 if ok and (_low(words, i + 2), _low(words, i + 3)) != ("công", "an") else None
     if (low in _KIN or (_low(words, i - 1), low) in _JOB_TITLES) and _spaced(text, words, i):
         named = _proper(words, i + 1) and not _shout(words[i + 1].group())
@@ -613,6 +616,11 @@ def _short_title(text: str, words: list[re.Match[str]], i: int) -> bool:
     letter, gap = words[i].group(), text[words[i].end() : words[i + 1].start()]
     allowed = {"."} if letter.isupper() else {".", ". "} | ({" "} if letter in {"a", "c"} else set())
     before, name = _low(words, i - 1), words[i + 1].group()
+    if (
+        letter.islower() and gap in {".", ". "} and name.islower()
+    ):  # "c.hoa", "a. tuấn"; "khu c. hoa màu" thì không
+        joined = i > 0 and text[words[i].start() - 1] in "./-"
+        return _lone_given(text, words, i + 1) and not joined and before not in _PLACE_TYPES
     if gap not in allowed or (i > 0 and text[words[i].start() - 1] in "./-"):
         return False
     return (
@@ -622,6 +630,18 @@ def _short_title(text: str, words: list[re.Match[str]], i: int) -> bool:
         and not before[-1:].isdigit()
         and (before not in _PLACE_TYPES)
     )
+
+
+# "bé na", "thằng tèo": tên gọi ở nhà, chỉ nhận ngay sau "bé", "thằng"
+_PET_NAMES = frozenset({"na", "bi", "bin", "bon", "bông", "tèo", "tí", "mít"})
+
+
+def _lone_given(text: str, words: list[re.Match[str]], i: int) -> bool:
+    """Chữ viết thường ``i`` đứng một mình có chắc là tên gọi không: "tôi là tuấn" có, "tôi là hòa thịnh" (tên xã) không."""
+    if i >= len(words) or _low(words, i) != words[i].group() or _low(words, i) not in _ALONE:
+        return False
+    more = _spaced(text, words, i) and _given(_low(words, i + 1))
+    return not (more and _is(_low(words, i), _PLACE_HEADS, _PLACE_HEADS_ASCII))
 
 
 _HIGHLAND_PLACES = frozenset({"ea", "ia", "cư", "cu", "chư", "krông", "buôn", "buon"})
@@ -700,7 +720,9 @@ def _plain_name(text: str, words: list[re.Match[str]], i: int, places: set[int])
     given = run - i - 1
     if low in _KIN:
         place = _is(nxt, _PLACE_HEADS, _PLACE_HEADS_ASCII) and given > 1
-        return (i + 1, i + 2) if nxt in _ALONE and not place else None
+        # đã gõ "cậu", "bé" có dấu thì "minh" không phải "mình"
+        name = nxt in _ALONE or nxt == "minh" or (low in {"bé", "thằng"} and nxt in _PET_NAMES)
+        return (i + 1, i + 2) if name and not place else None
     if not given or not _is(low, _BARE_SURNAMES, _CLEAR_SURNAMES_ASCII - {"dang", "ly"}):
         return None
     if given >= 4:  # "nguyễn lan hòa mỹ đông": phần sau là tên xã
