@@ -81,13 +81,19 @@ _AREA_ENV = {
     "CUUNAN_OPERATING_PROVINCES": "operating_provinces",
     "CUUNAN_AREA_HINT_OLD_PROVINCES": "area_hint_old_provinces",
 }
+# Tệp gắn với đúng một sự kiện (ảnh ngập, mưa của những ngày đó): kịch bản nào khai thì chỉ kịch bản đó dùng
+_EVENT_FILES = {
+    "CUUNAN_FLOOD_LAYER_FILE": "flood_layer_file",
+    "CUUNAN_RAINFALL_FILE": "rainfall_file",
+}
 
 
 def settings_for(settings: Settings, scenario: Scenario) -> Settings:
-    """Cấu hình để phát ``scenario``: tỉnh hoạt động, gợi ý tỉnh cũ, đội, tên cũ và vùng ngập của chính kịch bản đó.
+    """Cấu hình để phát ``scenario``: tỉnh hoạt động, gợi ý tỉnh cũ, đội, tên cũ, vùng ngập và mưa của chính kịch bản đó.
 
     Không có bước này thì S2 hay S4 được phát với tỉnh và đội của Đắk Lắk, và số đo vị trí, điều động sai theo. Giá trị
-    người chạy đặt rõ (biến môi trường hay tham số) luôn thắng. S1 không khai gì nên giữ nguyên mặc định.
+    người chạy đặt rõ (biến môi trường hay tham số) luôn thắng. S1 chỉ khai ảnh ngập và mưa của ngày 19 đến 21/11/2025;
+    phần còn lại giữ mặc định.
     """
     env = scenario.meta.get("suggested_env")
     env = env if isinstance(env, dict) else {}
@@ -96,6 +102,10 @@ def settings_for(settings: Settings, scenario: Scenario) -> Settings:
         value = env.get(key)
         if name not in settings.model_fields_set and isinstance(value, list) and value:
             update[name] = [str(v) for v in value]
+    for key, name in _EVENT_FILES.items():
+        value = env.get(key)
+        if name not in settings.model_fields_set and isinstance(value, str) and value.strip():
+            update[name] = settings.data_dir.parent / value  # ghi từ gốc repo, như trong scenario.json
     folder = settings.data_dir / "scenarios" / scenario.scenario_id / "reference"
     if "area_reference_dir" not in settings.model_fields_set and folder.is_dir():
         update["area_reference_dir"] = folder
