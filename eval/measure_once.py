@@ -555,8 +555,8 @@ def table(plan: Plan, out: Path, manifest: Mapping[str, Any]) -> str:
         "",
         "## Tệp ca",
         "",
-        "| Tệp ca | Cấu hình | Số ca | Đạt | Hỏng | Lỗi đã biết | Vi phạm bất biến | Ca phải ra P1 | Ra P1 | Chuyển người | Xếp P2, P3 hay chưa xếp |",
-        "|---" * 11 + "|",
+        "| Tệp ca | Cấu hình | Số ca | Đạt | Hỏng | Lỗi đã biết | Vi phạm bất biến | Chuyển người thay vì xếp mức | Ca phải ra P1 | Ra P1 | P1 chuyển người | P1 xếp P2, P3 hay chưa xếp |",
+        "|---" * 12 + "|",
     ]
     for name, u in product(plan.cases, SETUPS):
         body = _read(out / u.folder / f"{Path(name).stem}.json")
@@ -564,7 +564,9 @@ def table(plan: Plan, out: Path, manifest: Mapping[str, Any]) -> str:
         p1 = [r["level"] for r in body["cases"] if "P1" in r["expect"]]
         right, human = p1.count("P1"), p1.count("CHO_NGUOI_DUYET")
         cells = [c[k] for k in ("total", "pass", "fail", "known_defect", "violations")]
-        cells += [len(p1), right, human, len(p1) - right - human]
+        # Nhãn đòi một mức mà hệ thống chuyển người: ca hỏng, nhưng phải đếm riêng với xếp sai mức (eval/cases/datasheet.md)
+        ranked = [r["level"] for r in body["cases"] if r["expect"] and "CHO_NGUOI_DUYET" not in r["expect"]]
+        cells += [ranked.count("CHO_NGUOI_DUYET"), len(p1), right, human, len(p1) - right - human]
         lines.append(f"| {name} | {u.label} | " + " | ".join(map(str, cells)) + " |")
     p = _read(out / f"{Path(plan.pairs).stem}.json")
     if "reason" not in p:

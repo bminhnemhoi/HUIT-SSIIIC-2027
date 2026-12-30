@@ -68,12 +68,19 @@ def fake_measure(
                 )
             summary = {
                 "git_commit": ident,
-                "counts": {"total": 4, "pass": 1, "fail": 3, "known_defect": 0, "violations": 0},
+                "counts": {"total": 6, "pass": 3, "fail": 3, "known_defect": 0, "violations": 0},
             }
             cases = [
                 {"case": f"0{i}", "level": got, "expect": want}
                 for i, (got, want) in enumerate(
-                    [("P1", ["P1"]), ("CHO_NGUOI_DUYET", ["P1"]), ("P3", ["P1"]), ("P1", ["P3"])]
+                    [
+                        ("P1", ["P1"]),
+                        ("CHO_NGUOI_DUYET", ["P1"]),
+                        ("P3", ["P1"]),
+                        ("CHO_NGUOI_DUYET", ["P3"]),
+                        ("CHO_NGUOI_DUYET", ["CHO_NGUOI_DUYET"]),
+                        ("CHO_NGUOI_DUYET", []),
+                    ]
                 )
             ]
             for c in plan.cases:
@@ -147,8 +154,9 @@ def test_the_published_page_shows_the_bad_numbers(ready, tmp_path):
     assert by_name["invariant_violations"].count(" đạt") == 2
     assert "không áp dụng" in by_name["invariant_violations"]
     assert "B3 Mô hình phân loại: chưa huấn luyện" in text
+    # Hai ca chuyển người dù nhãn đòi P1 hay P3; ca nhãn là chuyển người hay không đòi mức thì không tính.
     # 3 ca phải ra P1: một ra P1, một chuyển người, một bị xếp thấp
-    assert "| giu-rieng-01.yaml | Chung kết | 4 | 1 | 3 | 0 | 0 | 3 | 1 | 1 | 1 |" in text
+    assert "| giu-rieng-01.yaml | Chung kết | 6 | 3 | 3 | 0 | 0 | 2 | 3 | 1 | 1 | 1 |" in text
 
 
 def test_the_thresholds_are_those_of_the_protocol():
