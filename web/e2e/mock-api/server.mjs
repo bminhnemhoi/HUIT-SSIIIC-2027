@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { handleDispatch, resetDispatch } from "./dieu-dong-routes.mjs";
 import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
 import { detailExtras, handleChiTiet, resetChiTiet } from "./chi-tiet-routes.mjs";
+import { handleMedia } from "./da-phuong-tien-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
@@ -31,8 +32,8 @@ const receipts = new Map();
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, X-Sender-Kind, X-Sender-Phone, Idempotency-Key",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 
 const nowIso = () => new Date().toISOString();
@@ -434,6 +435,7 @@ const server = createServer(async (req, res) => {
       ticket_code: inc.ticket_code,
       ack_vi: `Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: ${inc.ticket_code}. Giữ máy, cán bộ xã có thể gọi lại.`,
       automated: true,
+      ...(body.attachment_ids?.length ? { images_received: body.attachment_ids.length } : {}),
     };
     if (path === "/api/messages" && typeof key === "string") receipts.set(key, receipt);
     return json(res, 201, receipt);
@@ -441,6 +443,7 @@ const server = createServer(async (req, res) => {
 
   if (await handleQuanTriData(req, res, url, { nowIso, emit, incidents }, json)) return;
   if (await handleBanDo(req, res, url, { nowIso, emit, incidents }, json)) return;
+  if (await handleMedia(req, res, url, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
   if (await handleChiTiet(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;

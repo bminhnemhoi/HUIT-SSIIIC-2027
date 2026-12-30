@@ -23,6 +23,7 @@ import type {
   LocationCandidates,
   LocationIn,
   MessageIn,
+  MessageReceipt,
   TicketReceipt,
   Meta,
   OutboxMessage,
@@ -352,9 +353,10 @@ export function useDemoReset() {
 
 export function useSendMessage() {
   return useMutation({
+    networkMode: "always", // mất mạng thì báo ngay cho người dân, không treo ở "đang gửi" chờ có mạng (F05 T038)
     // F05 T039: cùng một bản nháp luôn mang cùng Idempotency-Key, nên gửi lại sau khi rớt mạng không tạo tin thứ hai.
     mutationFn: ({ body, idempotencyKey }: { body: MessageIn; idempotencyKey: string }) =>
-      api<TicketReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
+      api<MessageReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
   });
 }
 

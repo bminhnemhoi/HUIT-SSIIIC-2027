@@ -717,3 +717,48 @@ export function describeLedger(
     }
   }
 }
+
+/* ------------------------------------------------------------------ ảnh kèm tin và tin thoại (F21, F20) */
+
+export const IMAGE_WATER_VI: Record<string, string> = {
+  khong_thay_nuoc: "không thấy nước",
+  duoi_dau_goi: "dưới đầu gối",
+  ngang_hong: "ngang hông",
+  ngang_nguc_tro_len: "ngang ngực trở lên",
+  ngap_toi_mai: "ngập tới mái",
+  khong_ro: "không rõ",
+};
+
+export const TRI_STATE_VI: Record<string, string> = { co: "có", khong: "không", khong_ro: "không rõ" };
+
+export const REPOST_SIGN_VI: Record<string, string> = {
+  khung_chup_man_hinh: "khung chụp màn hình",
+  chu_chen: "chữ chèn",
+  bieu_trung_chen: "biểu trưng chèn",
+  vien_hoac_ghep_anh: "viền hoặc ảnh ghép",
+  dau_thoi_gian_chen: "dấu thời gian chèn",
+};
+
+export const IMAGE_FLAG_VI: Record<string, string> = {
+  dau_hieu_tinh_mang_trong_anh: "Dấu hiệu nguy hiểm tính mạng trong ảnh",
+  co_the_dang_lai: "Có thể là ảnh đăng lại",
+  trung_anh_su_vu_khac: "Trùng ảnh của sự vụ khác",
+  anh_chup_truoc_su_vu: "Ảnh chụp trước sự vụ",
+  khong_khop_loi_ke: "Không khớp lời kể",
+  anh_cung_tin_khong_khop: "Hai ảnh cùng tin không khớp nhau",
+  chua_mo_ta_duoc: "Máy chưa mô tả được",
+  dinh_dang_khong_doc_duoc: "Không đọc được định dạng ảnh",
+  anh_vuot_co: "Ảnh quá cỡ, máy không mô tả",
+};
+
+export const IMAGE_CONCLUSION_VI = {
+  dung_hien_truong: "Đúng hiện trường",
+  anh_cu_hoac_noi_khac: "Ảnh cũ hoặc nơi khác",
+  khong_ket_luan_duoc: "Không kết luận được",
+} as const;
+
+export const SPEAKER_VI = {
+  nguoi_goi: "Người gọi",
+  tong_dai_vien: "Người trực",
+  khong_ro: "Chưa rõ ai nói",
+} as const;

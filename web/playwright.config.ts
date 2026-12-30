@@ -37,6 +37,9 @@ export default defineConfig({
         "**/design-honesty.spec.ts",
         "**/design-print.spec.ts",
         "**/design-priority.spec.ts",
+        // Cần kho ảnh, kho âm thanh và quyền xem thật (F21, F20); chạy với `python -m tests.media_fakes_server`.
+        "**/image-evidence.spec.ts",
+        "**/voice-intake.spec.ts",
         // Cần dữ liệu 3D cả nước nằm ngoài repo.
         "**/ca-nuoc-3d.spec.ts",
       ]

@@ -1,16 +1,21 @@
 "use client";
 
 import { classList } from "@/lib/class-list";
-import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CrosshairIcon, Loader2Icon, MicIcon, SearchIcon, SendIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps, type ComponentType, type FormEvent } from "react";
 import { AddressCombobox } from "@/components/address-combobox";
 import { CitizenDataRequest } from "@/components/citizen-data-request";
+import { CitizenPhotos } from "@/components/citizen-photos";
+import type { CitizenVoice } from "@/components/citizen-voice";
 import { composeAddress } from "@/lib/address";
-import { ApiError, describeError } from "@/lib/api/client";
+import { ApiError, NetworkError } from "@/lib/api/client";
 import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
-import type { CitizenReplyKind, SenderKind, TicketReceipt } from "@/lib/api/types";
+import type { CitizenReplyKind, MessageReceipt, SenderKind, TicketReceipt } from "@/lib/api/types";
+import type { VoiceRecording } from "@/lib/api/voice-note";
 import { fmtFull } from "@/lib/format";
 import { newId } from "@/lib/new-id";
+import { photoOutcomeVi } from "@/lib/photo";
+import { usePhotos } from "@/lib/use-photos";
 
 const WHO: { value: SenderKind; label: string }[] = [
   { value: "nan_nhan", label: "Tôi đang gặp nạn" },
@@ -71,6 +76,12 @@ function Guilloche() {
 
 const STEPS = ["Đã ghi nhận", "Đã xác minh", "Đội đang tới", "An toàn"];
 
+/**
+ * Biên nhận, kèm câu nói rõ ảnh hay tin thoại đã tới đâu. `kept`: tin thoại vừa đi riêng, chữ và ảnh ở form chưa gửi nên
+ * còn giữ nguyên.
+ */
+type Sent = Pick<TicketReceipt, "ticket_code"> & { note: string | null; kept?: boolean };
+
 const DRAFT_KEY = "ban-truc.citizen-draft";
 type DraftLocation = { lat: number; lon: number; accuracy_m: number | null };
 
@@ -81,6 +92,8 @@ interface Draft {
   phone: string;
   who: string;
   location?: DraftLocation | null;
+  /** Mã ảnh đã tải lên: gửi lại sau khi tải lại trang vẫn là đúng tin đó, không thành tin thứ hai. */
+  photos?: string[];
 }
 
 function readDraftLocation(place: DraftLocation | null | undefined): DraftLocation | null {
@@ -103,7 +116,15 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
   const [address, setAddress] = useState("");
   const [who, setWho] = useState<SenderKind>("khong_ro");
   const [phone, setPhone] = useState("");
-  const [done, setDone] = useState<TicketReceipt | null>(null);
+  const [done, setDone] = useState<Sent | null>(null);
+  const { collect: collectPhotos, clear: clearPhotos, restore: restorePhotos, ...photo } = usePhotos();
+  const photoIds = photo.photos.flatMap((p) => p.id ?? []).join(" ");
+  const [busy, setBusy] = useState<false | "chu" | "thoai">(false);
+  const sending = useRef(false);
+  const [offline, setOffline] = useState(false);
+  const [Voice, setVoice] = useState<ComponentType<ComponentProps<typeof CitizenVoice>> | null>(null);
+  const [recording, setRecording] = useState<VoiceRecording | null>(null);
+  const [voiceMissing, setVoiceMissing] = useState(false);
   const [place, setPlace] = useState<DraftLocation | null>(null);
   const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
   const locationRequest = useRef(0);
@@ -128,6 +149,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           setPlace(restoredLocation);
           setPlaceState("ok");
         }
+        if (Array.isArray(d.photos)) restorePhotos(d.photos.filter((id) => typeof id === "string" && id));
       }
     } catch {
       /* chế độ riêng tư: bỏ qua bản nháp */
@@ -142,19 +164,20 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     if (WHO.some((w) => w.value === picked)) setWho(picked as SenderKind);
     if (!draftKey.current) draftKey.current = newId();
     setLoaded(true);
-  }, []);
+  }, [restorePhotos]);
   /* eslint-enable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!loaded || done) return;
     try {
-      if (text || address || phone || place) {
-        const draft: Draft = { key: draftKey.current, text, address, phone, who, location: place };
+      if (text || address || phone || place || photoIds) {
+        const photos = photoIds ? photoIds.split(" ") : [];
+        const draft: Draft = { key: draftKey.current, text, address, phone, who, location: place, photos };
         window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
       } else window.sessionStorage.removeItem(DRAFT_KEY);
     } catch {
       /* bỏ qua */
     }
-  }, [done, loaded, text, address, phone, who, place]);
+  }, [done, loaded, text, address, phone, who, place, photoIds]);
 
   // F05 T038 (AC-F05-16): độ chính xác cao, chờ tối đa 15 giây; từ chối hay hết giờ thì form vẫn gửi được.
   const locate = () => {
@@ -180,35 +203,82 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     );
   };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!loaded || send.isPending || text.trim().length < 3) return;
-    send.mutate(
-      {
-        body: {
+  /** Mỗi lúc chỉ một lượt gửi, chữ hay tin thoại: bấm đúp không thành hai tin, biên nhận này không đè biên nhận kia. */
+  const alone = async (what: "chu" | "thoai", task: () => Promise<void>) => {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(what);
+    try {
+      await task();
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  };
+
+  const finish = (receipt: TicketReceipt, note: string | null) => {
+    setDone({ ticket_code: receipt.ticket_code, note });
+    locationRequest.current += 1;
+    setPlace(null);
+    setPlaceState("idle");
+    clearPhotos();
+    draftKey.current = newId();
+    try {
+      window.sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* bỏ qua */
+    }
+  };
+
+  const submit = async () => {
+    if (!loaded || text.trim().length < 3) return;
+    const chosen = photo.photos.length;
+    const idempotencyKey = draftKey.current;
+    await alone("chu", async () => {
+      try {
+        const attachment_ids = await collectPhotos();
+        const words = {
           text: text.trim(),
-          channel: "web",
+          channel: "web" as const,
           sender_kind: who,
           phone: phone.trim() || null,
           address: address.trim().slice(0, 200) || null,
           ...(place ? { location: place } : {}),
-        },
-        idempotencyKey: draftKey.current,
-      },
-      {
-        onSuccess: (r) => {
-          locationRequest.current += 1;
-          setPlace(null);
-          setPlaceState("idle");
-          setDone(r);
-          draftKey.current = newId();
-          try {
-            window.sessionStorage.removeItem(DRAFT_KEY);
-          } catch {
-            /* bỏ qua */
-          }
-        },
-      },
+        };
+        let receipt: MessageReceipt;
+        try {
+          const body = attachment_ids.length ? { ...words, attachment_ids } : words;
+          receipt = await send.mutateAsync({ body, idempotencyKey });
+        } catch (err) {
+          // F21 FR-001: máy chủ từ chối tin có ảnh thì gửi ngay phần chữ. Mất mạng thì chờ bấm "Gửi lại", giữ cả ảnh.
+          if (!attachment_ids.length || !(err instanceof ApiError)) throw err;
+          receipt = await send.mutateAsync({ body: words, idempotencyKey });
+        }
+        finish(receipt, photoOutcomeVi(chosen, receipt.images_received ?? 0));
+      } catch {
+        setOffline(!navigator.onLine); // `send.error` hiện câu lỗi và nút Gửi lại
+      }
+    });
+  };
+
+  // Đã bấm gửi mà mất mạng: có mạng lại thì tự gửi, cùng khóa nên không thành tin thứ hai. Người dân không phải canh máy.
+  const resend = useRef(submit);
+  useEffect(() => {
+    resend.current = submit;
+  });
+  const waitingForNetwork = !busy && offline && send.error instanceof NetworkError;
+  useEffect(() => {
+    if (!waitingForNetwork) return;
+    const onOnline = () => void resend.current();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [waitingForNetwork]);
+
+  const openVoice = () => {
+    setVoiceMissing(false);
+    import("./citizen-voice").then(
+      (m) => setVoice(() => m.CitizenVoice),
+      () => setVoiceMissing(true),
     );
   };
   const addQuick = (q: string) => setText((t) => (t.includes(q) ? t : t.trim() ? `${t.trim()}. ${q}` : q));
@@ -246,6 +316,8 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             <p className="rounded-control bg-review-soft px-4 py-2.5 text-ui-md font-semibold text-review-ink">
               Đây chưa phải xác nhận cứu hộ.
             </p>
+            {done.note && <p className="text-ui-md font-semibold">{done.note}</p>}
+            {recording && <p className="text-ui-md font-semibold">Tin thoại bạn vừa chọn chưa được gửi.</p>}
             <p className="text-ui-md text-ink-soft">
               Tin tự động.{" "}
               <a href="tel:112" className="relative inline-flex min-h-6 items-center font-semibold text-ink underline">
@@ -272,22 +344,25 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             type="button"
             onClick={() => {
               setDone(null);
+              if (done.kept) return;
               setText("");
               setAddress("");
+              send.reset();
+              if (recording) return; // tin thoại còn lại vẫn là của người này: giữ số gọi lại và vai vừa khai
+              setVoice(null);
               setPhone("");
               setWho("khong_ro");
-              send.reset();
             }}
             className="chrome-surface h-12 rounded-full text-ui-md font-semibold hover:bg-secondary"
           >
-            Gửi tin khác
+            {done.kept && text.trim() ? "Gửi phần chữ" : recording ? "Gửi tin thoại đó" : "Gửi tin khác"}
           </button>
         </div>
       </section>
     );
   }
 
-  const err = send.error ? describeError(send.error) : null;
+  const err = busy ? null : send.error;
   return (
     <section aria-labelledby="req" className="space-y-5">
       <h1 id="req" className="font-display text-ui-3xl leading-[1.1]">
@@ -295,7 +370,14 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         <br />
         <em className="text-primary">Viết vài dòng là đủ</em>
       </h1>
-      <form ref={form} onSubmit={submit} className="space-y-5">
+      <form
+        ref={form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+        className="space-y-5"
+      >
         <div className="space-y-2">
           <label htmlFor="msg" className="block text-ui-md font-semibold">
             Bạn ở đâu, chuyện gì đang xảy ra?
@@ -356,7 +438,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           <button
             type="button"
             onClick={locate}
-            disabled={!loaded || send.isPending || placeState === "wait"}
+            disabled={!loaded || !!busy || placeState === "wait"}
             className="chrome-surface flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-ui-md font-semibold hover:bg-secondary disabled:opacity-60"
           >
             {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
@@ -372,6 +454,8 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             {placeState === "idle" || placeState === "wait" ? "Không bắt buộc. Nếu không gửi vị trí, hãy ghi thôn, xã và một mốc gần nhà." : null}
           </p>
         </div>
+
+        <CitizenPhotos {...photo} disabled={!loaded || !!busy} />
 
         <fieldset className="space-y-2">
           <legend className="text-ui-md font-semibold">Bạn là ai?</legend>
@@ -419,11 +503,13 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           <div role="alert" className="rounded-control border border-p1 bg-p1-soft px-4 py-3 text-ui-md text-p1-ink">
             <p className="font-semibold">Chưa gửi được.</p>
             <p>
-              {send.error instanceof ApiError && send.error.status === 422
+              {err instanceof ApiError && err.status === 422
                 ? "Nội dung chưa hợp lệ, hãy viết rõ hơn."
-                : "Không kết nối được hệ thống. Nội dung của bạn vẫn còn. Hãy gọi 112 nếu khẩn cấp."}
+                : waitingForNetwork
+                  ? "Máy đang mất mạng. Nội dung của bạn vẫn còn, có mạng lại thì tin tự gửi. Hãy gọi 112 nếu khẩn cấp."
+                  : "Không kết nối được hệ thống. Nội dung của bạn vẫn còn. Hãy gọi 112 nếu khẩn cấp."}
             </p>
-            {!(send.error instanceof ApiError && send.error.status === 422) && (
+            {!(err instanceof ApiError && err.status === 422) && (
               <button
                 type="submit"
                 className="mt-2 h-12 w-full rounded-full border border-p1-ink bg-panel font-semibold"
@@ -436,13 +522,53 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
 
         <button
           type="submit"
-          disabled={!loaded || send.isPending || text.trim().length < 3}
+          disabled={!loaded || !!busy || text.trim().length < 3}
           className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-ui-lg font-semibold text-primary-foreground transition-transform duration-(--duration-base) hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
         >
-          {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
+          {busy === "chu" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
           Gửi yêu cầu
         </button>
+        {busy === "chu" && photo.photos.some((p) => p.state === "dang_tai") && (
+          <p role="status" className="text-center text-ui-base text-ink-soft">
+            Đang tải ảnh lên, tin sẽ đi sau vài giây kể cả khi ảnh chưa tới.
+          </p>
+        )}
       </form>
+      {Voice ? (
+        <Voice
+          who={who}
+          phone={phone}
+          hasText={text.trim().length > 0 || photo.photos.length > 0}
+          recording={recording}
+          onPick={setRecording}
+          busy={busy}
+          alone={(task) => alone("thoai", task)}
+          onSent={(t) => {
+            setRecording(null);
+            setVoice(null);
+            setDone({ ticket_code: t.ticket_code, note: t.ask_text_vi ?? "Cán bộ xã sẽ nghe tin thoại của bạn.", kept: true });
+          }}
+          onClose={() => {
+            setRecording(null);
+            setVoice(null);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={openVoice}
+          disabled={!loaded || !!busy}
+          className="mx-auto flex min-h-12 items-center gap-2 px-3 text-ui-md font-semibold text-ink underline disabled:opacity-60"
+        >
+          <MicIcon className="size-5" aria-hidden />
+          Không gõ được? Gửi tin thoại
+        </button>
+      )}
+      {voiceMissing && (
+        <p role="alert" className="text-center text-ui-md text-p1-ink">
+          Mạng yếu, chưa mở được phần tin thoại. Hãy viết vài chữ ở ô trên hoặc gọi 112.
+        </p>
+      )}
     </section>
   );
 }

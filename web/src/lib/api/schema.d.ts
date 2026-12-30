@@ -497,6 +497,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Attachment
+         * @description Giữ tạm một ảnh trong bộ nhớ, trả mã để đưa vào ``attachment_ids`` của ``POST /api/messages``.
+         */
+        post: operations["post_attachment_api_attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/retention": {
         parameters: {
             query?: never;
@@ -2673,6 +2693,14 @@ export interface components {
             /** Thon */
             thon?: string[] | null;
         };
+        /**
+         * AttachmentOut
+         * @description Biên nhận của một ảnh tải lên trước (F05 T038): mã là băm nội dung ảnh.
+         */
+        AttachmentOut: {
+            /** Attachment Id */
+            attachment_id: string;
+        };
         /** BlindAssessmentIn */
         BlindAssessmentIn: {
             /**
@@ -3747,11 +3775,37 @@ export interface components {
             /** Images */
             images?: components["schemas"]["ImageIn"][];
             /**
+             * Attachment Ids
+             * @description Mã ảnh do POST /api/attachments trả; mã lạ hoặc hết hạn bị bỏ qua, tin vẫn được nhận
+             */
+            attachment_ids?: string[];
+            /**
              * Address
              * @description Địa chỉ người dân tự gõ (thôn, xã, huyện; tên cũ hay mới đều được). Đã che SĐT, chỉ dùng làm gợi ý giải vị trí cục bộ (ưu tiên hơn địa chỉ do LLM tách), không gửi ra ngoài.
              */
             address?: string | null;
             location?: components["schemas"]["DeviceLocationIn"] | null;
+        };
+        /**
+         * MessageReceiptOut
+         * @description Biên nhận của ``POST /api/messages``. Tin không kèm ảnh vẫn nhận đúng ba trường như cũ (F05 T038).
+         */
+        MessageReceiptOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Ack Vi */
+            ack_vi: string;
+            /**
+             * Automated
+             * @default true
+             * @constant
+             */
+            automated: true;
+            /**
+             * Images Received
+             * @description Chỉ có khi tin kèm ảnh: số ảnh máy chủ đã nhận, để người gửi biết ảnh tới chưa
+             */
+            images_received?: number | null;
         };
         /**
          * ModeChangeRequest
@@ -5695,6 +5749,30 @@ export interface operations {
             };
         };
     };
+    post_attachment_api_attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+        };
+    };
     preview_api_retention_get: {
         parameters: {
             query?: never;
@@ -7461,7 +7539,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TicketReceiptOut"];
+                    "application/json": components["schemas"]["MessageReceiptOut"];
                 };
             };
             /** @description Validation Error */

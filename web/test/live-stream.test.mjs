@@ -376,6 +376,23 @@ test("câu trả lời điểm danh và thẻ gửi 113 mô phỏng làm mới �
   h.stop();
 });
 
+test("ảnh vừa mô tả xong hoặc cờ ảnh vừa có kết luận: đọc lại đúng sự vụ đó", () => {
+  for (const [name, data] of [
+    ["image", { incident_id: "inc-1", image_id: "img_1", status: "da_mo_ta" }],
+    ["image_flag", { incident_id: "inc-1", flag_id: "flg_1", kind: "co_the_dang_lai", status: "da_ket_luan" }],
+  ]) {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 0));
+    h.invalidated.length = 0;
+    h.src.emit(name, data, 5);
+    mock.timers.tick(400);
+    assert.ok(h.invalidated.includes(JSON.stringify(qk.incident("inc-1"))), name);
+    assert.ok(!h.invalidated.includes(ALL), name);
+    h.stop();
+  }
+});
+
 test("dừng: đóng kết nối và không nối lại", () => {
   const h = harness();
   const s = h.src;

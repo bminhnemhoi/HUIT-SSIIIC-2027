@@ -17,7 +17,7 @@ interface LedgerRow {
 }
 
 /** Sự vụ đang mang mã phiếu này, hoặc sự vụ đã nhận tin mang mã này qua bản ghi `MERGE`; chưa xử lý xong thì rỗng. */
-async function findIncident(request: APIRequestContext, api: string, code: string): Promise<Omit<PostedMessage, "ticket_code"> | null> {
+export async function findIncident(request: APIRequestContext, api: string, code: string): Promise<Omit<PostedMessage, "ticket_code"> | null> {
   const list = await request.get(`${api}/api/incidents`);
   if (!list.ok()) return null;
   const rows = (await list.json()) as { incident_id: string; ticket_code?: string | null }[];

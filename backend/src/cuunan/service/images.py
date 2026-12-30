@@ -56,6 +56,7 @@ from cuunan.fusion.image_checks import (
 )
 from cuunan.fusion.image_hash import fingerprints, signature
 from cuunan.store.media import MediaStore, StoredImage
+from cuunan.store.staged import StagedImages
 
 if TYPE_CHECKING:
     from cuunan.domain.models import Incident
@@ -96,6 +97,7 @@ class ImageService:
     ) -> None:
         self._center = center
         self.media = media
+        self.staged = StagedImages()  # ảnh tải lên trước khi gửi tin (F05 T038); phiên mới thì trống
         self.client = client
         self.cache = cache
         self.mode = mode

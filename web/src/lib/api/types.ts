@@ -12,6 +12,7 @@ type Schemas = components["schemas"];
 
 export type MessageIn = Schemas["MessageIn"];
 export type TicketReceipt = Schemas["TicketReceiptOut"];
+export type MessageReceipt = Schemas["MessageReceiptOut"];
 export type PriorityIn = Schemas["PriorityIn"];
 export type CallbackIn = Schemas["CallbackIn"];
 export type LocationIn = Schemas["LocationIn"];
