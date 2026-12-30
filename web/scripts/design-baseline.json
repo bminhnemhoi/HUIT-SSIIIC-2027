@@ -57,5 +57,76 @@
       "src/components/shell/console-shell.tsx": 7
     }
   },
-  "contrast": []
+  "contrast": [
+    {
+      "check": "review ↔ risk-3",
+      "theme": "light",
+      "sim": "thiếu lục",
+      "measured": "10.90",
+      "decision": "H-14"
+    },
+    {
+      "check": "review ↔ risk-3",
+      "theme": "light",
+      "sim": "thiếu đỏ",
+      "measured": "13.06",
+      "decision": "H-14"
+    },
+    {
+      "check": "risk-2 ↔ risk-3",
+      "theme": "light",
+      "sim": "thiếu lục",
+      "measured": "12.14",
+      "decision": "H-15"
+    },
+    {
+      "check": "p1 ↔ p3",
+      "theme": "dark",
+      "sim": "thiếu lục",
+      "measured": "12.09",
+      "decision": "H-16"
+    },
+    {
+      "check": "p1 ↔ p3",
+      "theme": "dark",
+      "sim": "thiếu đỏ",
+      "measured": "14.24",
+      "decision": "H-16"
+    },
+    {
+      "check": "review ↔ risk-3",
+      "theme": "dark",
+      "sim": "thiếu lục",
+      "measured": "10.30",
+      "decision": "H-14"
+    },
+    {
+      "check": "review ↔ risk-3",
+      "theme": "dark",
+      "sim": "thiếu đỏ",
+      "measured": "12.32",
+      "decision": "H-14"
+    },
+    {
+      "check": "p2 ↔ risk-3",
+      "theme": "dark",
+      "sim": "mắt thường",
+      "measured": "13.30",
+      "decision": "H-17"
+    },
+    {
+      "check": "p2 ↔ risk-3",
+      "theme": "dark",
+      "sim": "thiếu lục",
+      "measured": "13.51",
+      "decision": "H-17"
+    },
+    {
+      "check": "risk-2 ↔ risk-3",
+      "theme": "dark",
+      "sim": "thiếu lục",
+      "measured": "12.14",
+      "decision": "H-15"
+    }
+  ]
 }
