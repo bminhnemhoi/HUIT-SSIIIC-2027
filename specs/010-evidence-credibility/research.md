@@ -79,6 +79,23 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 - **Giấy phép, ghi công**: Vai A kiểm trước khi đưa tệp vào repo (T029); câu ghi công hiện ở sổ bằng chứng và ở chú
   giải bản đồ (F12).
 
+**Đã làm ngày 31/12/2026** (Vai A quyết dùng ở Chung kết; phần chữ do Claude soạn, Minh chưa rà):
+
+- **Lớp dùng**: `observedEventA`, `areaOfInterestA` làm vùng phủ. Gói không có lớp nước thường ngày; nơi cấp ghi vùng
+  ngập đã loại nước đó, nên không trừ thêm. Lớp mô hình (`modelledEventA`, `floodDepthA`) và hai sản phẩm ảnh thương mại
+  bị công cụ từ chối.
+- **Kết quả**: 584 vùng, 26 861 đỉnh (gốc 87 160), 800 KB. Đường bờ lệch nhiều nhất 37,6 m, nhỏ hơn sai số vị trí 40 m nơi
+  cấp công bố. Sáu vùng còn trên 500 đỉnh (lớn nhất 4 161): dùng chỉ mục không gian thay vì cắt nhỏ, vì cắt sẽ để lại
+  đường nối giả trên bản đồ.
+- **Ba câu trả lời của lớp**: trong nước, không thấy nước trên ảnh, và không có ảnh. Hai câu sau không sinh bằng chứng,
+  chỉ hiện lời ghi ở chi tiết sự vụ ("Không có ảnh vệ tinh ở vị trí này"); không câu nào nói là không ngập.
+- **Vị trí gần đúng**: hỏi cả vòng sai số quanh điểm đang ghim. Có nước trong vòng đó thì ghi bằng chứng trọng số 0, kèm
+  khoảng cách. Chỉ hỏi đúng điểm thì sai: tâm xã Hòa Thịnh khô trên ảnh, và S1-0020 (nhãn P1) tụt xuống P2.
+- **Thời hạn**: ảnh cách giờ nhận tin quá 48 giờ (trước hay sau) thì không làm bằng chứng [Mục tiêu]. Ảnh chụp 05:36 ngày
+  21/11/2025 giờ Việt Nam, 24 phút trước khi S1 kết thúc, và sản phẩm chỉ có nhiều giờ sau đó. Vì vậy dùng lớp này khi phát
+  lại S1 là nhìn lại sau sự việc; mỗi bằng chứng ghi ảnh chụp trước hay sau tin bao nhiêu giờ.
+- **Chỉ S1 dùng**: khai trong `suggested_env` của `scenario.json`, giá trị đặt tay thắng. S3 và S5 vẫn dùng lớp tổng hợp.
+
 ## R-06. Dữ liệu mưa lưu sẵn (GĐ1)
 
 - **Nguồn**: dữ liệu mưa lịch sử theo giờ từ một dịch vụ thời tiết mở có giấy phép ghi công (ứng viên: Open-Meteo,
@@ -90,6 +107,9 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 - **Khóa của tệp** (bộ nạp `backend/src/cuunan/fusion/rain.py`): `provider`, `licence`, `attribution`, `cached_at`,
   `synthetic`, `communes.<mã xã>[].{start, end, mm}`. Mỗi khoảng dài đúng 6 giờ, thời điểm kèm múi giờ. Chỉ khi tệp ghi
   `"synthetic": false` thì bằng chứng mới được tính; thiếu khóa này là số minh họa, trọng số 0.
+
+- **Đã làm ngày 31/12/2026**: 11 xã, 12 khoảng 6 giờ, lấy từ Open-Meteo, là số của mô hình chứ không phải trạm đo. Lớn nhất
+  61,1 mm. Với ngưỡng 50 mm chỉ Hòa Thịnh và Hòa Mỹ có bằng chứng mưa. Không chỉnh ngưỡng sau khi xem số.
 
 ## R-07. Giao thức đo trước và sau trên S1
 
@@ -104,7 +124,27 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 | Trước (T001) | 7c22ea06 (cha của 406298f8) | 44/59 [Đã đo: 22/12/2026] | 44/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,55) [Đã đo: 22/12/2026] | — |
 | Sau (T047) | 24a6b1a1 | 46/59 [Đã đo: 22/12/2026] | 0/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,629) [Đã đo: 22/12/2026] | 10 sự vụ, không có P1: 6 từ P3 lên P2, 3 từ P2 và 1 từ P3 sang chờ người duyệt; không do F10 (xem dưới) |
 | Chạy lại 24/12 (T047) | 9937839b | 45/59 [Đã đo: 24/12/2026] | 0/59 [Đã đo: 24/12/2026] | 1,0 (precision 0,629) [Đã đo: 24/12/2026] | chưa so từng mã |
-| Lớp thật (T035) | chờ đo | chờ đo | chờ đo | chờ đo | chờ đo |
+| Lớp thật (T035) | f296cd93 | 40/59 [Đã đo: 31/12/2026] | 0/59; kèm mưa 10/59 [Đã đo: 31/12/2026] | 1,0 (precision 0,688) [Đã đo: 31/12/2026] | S1-0024 (nhãn P2) từ P1 sang chờ người duyệt |
+
+**Kết quả đo ngày 31/12/2026** (chỉ bộ quy tắc, bật người đọc thứ hai như cấu hình Chung kết; cùng một commit, chỉ đổi tệp lớp;
+lớp tổng hợp cho cùng số trên mã trước khi sửa, `e64c6809`; Claude đo, Minh chưa rà):
+
+| Lớp | Có bằng chứng vùng ngập | Khớp hiểm họa > 0 | Mức (P1, P2, P3, chờ người duyệt) | p1_recall, precision | Sự vụ theo C |
+|---|---|---|---|---|---|
+| Tổng hợp | 45/59 | 0/59 | 22, 12, 11, 14 | 1,0; 0,667 | 0: 2; 0,05: 7; 0,20: 9; 0,23: 1; 0,35: 29; 0,53: 9; 0,65: 2 |
+| Vệ tinh | 40/59 | 0/59 | 21, 12, 11, 15 | 1,0; 0,688 | như trên |
+| Vệ tinh và mưa | 40/59 | 10/59, đều do mưa | 21, 12, 11, 15 | 1,0; 0,688 | 0,35: 24; 0,53: 6; 0,55: 5; 0,73: 3; 0,85: 2; còn lại như trên |
+
+- **Không sự vụ nhãn P1 nào mất P1.** Một sự vụ thật đổi mức: S1-0024 (La Hai, nhãn P2) từ P1 sang chờ người duyệt. Nơi đó ngoài
+  ảnh nên không còn căn cứ ngập, và tin đầu nói hàng xóm đã cõng bà cụ sang nhà lầu. Lớp tổng hợp trước đây đẩy ca này lên P1.
+- **Ngập vệ tinh không cộng điểm tin cậy cho sự vụ nào của S1**: không sự vụ nào có vị trí rõ tới 100 m. Trong 59 sự vụ, 40 có
+  nước trong vòng sai số, 8 nằm ngoài ảnh, 11 chưa có vị trí. Vòng sai số rộng 3 đến 9 km nên mọi vị trí trong vùng ảnh đều "gần
+  nước": bằng chứng này yếu, và mức P1 chỉ dựa vào nó mang mã `R_VUNG_NGAP_GAN_DUNG` để người trực gọi lại (S1-0020, S1-0072).
+- Theo vị trí trong nhãn (42 sự vụ có tọa độ): 35 trong vùng ảnh, 7 ngoài, 2 nằm trong đa giác gốc, 4 trong đa giác đã đơn giản hóa.
+  Không sự vụ nhãn P1 nào nằm trong nước trên ảnh. Tọa độ nhãn cũng chỉ là tâm xã hay thôn, nên số này không nói ảnh sai.
+- Mưa cộng 0,20 vào C của 10 sự vụ ở Hòa Thịnh và Hòa Mỹ, không đổi mức sự vụ nào.
+- Phương án điều động (18 lệnh mỗi lần): bỏ S1-0024, thêm S1-0023. Bộ định tuyến đang tắt (`CUUNAN_ROUTER=none`) nên vùng chặn chưa
+  đổi đường đi; giờ đến vẫn là đường chim bay nhân 1,4.
 
 **Kết quả đo ngày 22/12/2026** (`cuunan-replay --json` và một bản chụp mức theo ngày giờ tin đầu, tọa độ, số người của sự vụ; chỉ bộ quy tắc, không LLM; ba commit):
 
