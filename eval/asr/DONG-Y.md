@@ -1,72 +1,80 @@
-# Mẫu văn bản đồng ý ghi âm (F20 T035)
+# Mẫu văn bản đồng ý ghi âm cho Kairos (F20)
 
-> **BẢN NHÁP, CHỜ MINH DUYỆT.** Claude Code soạn ngày 30/12/2026. Chưa ai ký và chưa buổi ghi âm nào được làm theo mẫu này. Chỉ dùng sau
-> khi Vai A duyệt qua PR và điền đủ chỗ `[…]`.
->
-> Tệp này nằm trong kho mã công khai: **không ghi tên thật, số điện thoại, chữ ký của ai vào đây.** Bản ký giữ ngoài kho mã (phần B).
+> **BẢN NHÁP, CHƯA DÙNG ĐỂ KÝ.** Claude Code soạn ngày 30/12/2026 cho T035. Vai A phải duyệt, điền hạn lưu (T047) và điền người
+> liên hệ trước khi đưa cho người đọc. Đây không phải tư vấn pháp lý. Tệp này chỉ là mẫu trống: không ghi tên, chữ ký hay
+> số liên lạc vào đây.
 
-## A. Mẫu để in và ký
+## 1. Phần đưa cho người đọc
 
-**PHIẾU ĐỒNG Ý CHO GHI ÂM VÀ DÙNG GIỌNG ĐỌC** · Mã phiếu: `DY-2026-[số]` · Mã người đọc: `[B/T/N + số]`
+**Bạn được mời làm gì.** Đọc thành tiếng một hoặc vài lời cầu cứu **do đội viết ra, không có thật**, mỗi đoạn khoảng 20 đến 40 giây.
+Bạn đọc đúng chữ trong kịch bản, không kể chuyện của mình, không nói tên, số điện thoại hay địa chỉ thật.
 
-**1. Ai xin phép.** Nhóm dự thi HUIT SSIIC 2026, đề tài DT38, sản phẩm Kairos. Người giữ phiếu và trả lời câu hỏi: `[họ tên Vai A]`,
-liên hệ `[số điện thoại hoặc email]`.
+**Ghi âm để làm gì.** Đội Kairos dùng đoạn ghi âm để:
 
-**2. Ghi cái gì.** Giọng đọc của anh/chị khi đọc `[số]` kịch bản cuộc gọi cầu cứu, mỗi đoạn 20 đến 40 giây. Kịch bản do nhóm viết, không
-phải chuyện thật: tên, thôn, số điện thoại trong đó là đặt ra. Anh/chị không kể chuyện riêng và không đọc tên, địa chỉ, số điện thoại
-thật của mình hay của ai. Lỡ nói ra thì đoạn đó bị xóa và ghi lại.
+1. đo mức sai của phần chuyển giọng nói thành chữ theo giọng Bắc, Trung, Nam;
+2. phát trong buổi trình diễn tại cuộc thi HUIT SSIIC 2026, nếu bạn chọn đồng ý ở mục 2.
 
-**3. Để làm gì.** Chỉ một việc: đo xem bộ nhận dạng giọng nói tiếng Việt chép sai bao nhiêu chữ theo giọng Bắc, Trung, Nam, và cho chạy
-thử phần tin thoại của sản phẩm. Nhóm **không** dùng giọng anh/chị để nhận ra anh/chị là ai, không tạo giọng nói giả, không huấn luyện mô
-hình, không bán, không giao cho bên khác. Âm thanh không được gửi lên dịch vụ nào trên mạng.
+Đội không dùng đoạn ghi âm để nhận ra bạn là ai, không dùng để tạo giọng giả hay huấn luyện mô hình, không bán và không gửi lên dịch vụ nhận dạng
+trên mạng. Muốn dùng cho việc khác, đội phải hỏi lại bạn.
 
-**4. Công bố đến đâu.** Mỗi dòng dưới đây chọn riêng. Để trống nghĩa là **không** đồng ý.
+**Ai nghe được.** Thành viên đội làm phần giọng nói. Người dự buổi trình diễn chỉ nghe được khi bạn đồng ý ở mục 2. Giọng nói
+có thể khiến người quen nhận ra bạn, kể cả khi không có tên.
 
-| Việc | Đồng ý | Không đồng ý |
-|---|---|---|
-| a. Nhóm giữ âm thanh trên máy của nhóm để đo như mục 3 (không có dòng này thì không ghi âm) | ☐ | ☐ |
-| b. Đăng công khai **số đo** gộp theo giọng, bản chép chữ của đoạn đọc, mã băm của tệp, giọng vùng và mã người đọc | ☐ | ☐ |
-| c. Mở đoạn ghi cho ban giám khảo nghe tại buổi Chung kết | ☐ | ☐ |
-| d. Giữ âm thanh sau Chung kết để đo lại các bản sau, tới ngày `[ngày/tháng/năm]` | ☐ | ☐ |
+**Có gì được công khai.** Kho mã công khai có: mã người đọc (ví dụ `T03`), vùng giọng, chữ bạn đã đọc, thời lượng, loại tiếng
+nền, mã kiểm tra tệp và mã bản đồng ý. Phần chữ và mã này còn trong lịch sử kho mã kể cả khi bạn rút đồng ý sau đó. Tệp âm
+thanh, tên và chữ ký không có trong kho mã.
 
-Tệp âm thanh **không** được đăng công khai trong mọi trường hợp.
+**Giữ bao lâu.** Đến hết ngày `[Vai A điền sau khi quyết T047]`, rồi xóa tệp gốc, tệp đã trộn tiếng nền và các bản sao.
 
-**5. Giữ bao lâu.** Âm thanh bị xóa trong 7 ngày sau Chung kết, trừ khi anh/chị chọn đồng ý ở dòng 4d. Phiếu này được giữ `[12 tháng]` sau
-khi âm thanh bị xóa, để chứng minh nhóm đã xin phép, rồi hủy. Số đo gộp đã công bố không xóa được, vì trong đó không còn gì của riêng ai.
+**Quyền của bạn.** Bạn được từ chối, dừng giữa chừng hoặc rút đồng ý bất cứ lúc nào, không cần nêu lý do. Không đồng ý
+thì không ảnh hưởng gì tới học tập, công việc hay quan hệ với đội. Lời cầu cứu kể chuyện lũ lụt, thấy nặng nề thì cứ dừng. Muốn rút, báo cho
+`[Vai A điền người liên hệ và cách liên hệ trên bản in]` và đọc mã bản đồng ý. Đội xóa âm thanh của bạn và thôi dùng nó cho các lần đo sau.
+Số đo tổng hợp đã công bố trước đó không tách riêng được phần của bạn nên có thể vẫn còn.
 
-**6. Đổi ý thì làm gì.** Anh/chị rút lại đồng ý lúc nào cũng được, không cần nêu lý do, không mất gì. Báo cho người ở mục 1 bằng tin nhắn,
-email hoặc nói trực tiếp, kèm mã phiếu. Trong 3 ngày nhóm xóa mọi bản của âm thanh, gỡ dòng của đoạn đó khỏi bảng khai và báo lại cho
-anh/chị. Việc đã làm trước lúc rút vẫn hợp lệ; bản chép chữ của kịch bản đã đăng thì còn trong lịch sử của kho mã. Anh/chị cũng có thể
-hỏi nhóm đang giữ những gì, xin nghe lại hoặc xin một bản.
+**Ai được tham gia.** Người đủ 18 tuổi, tự nguyện. `[Vai A quyết nếu muốn mời người dưới 18 tuổi; bản này không áp dụng cho họ.]`
 
-**7. Không ép buộc.** Đọc hay không là tự nguyện. Kịch bản kể chuyện lũ lụt, người gặp nạn; thấy nặng nề thì dừng lúc nào cũng được. Không
-đồng ý thì không ảnh hưởng gì tới học tập, công việc hay quan hệ với nhóm. Người đọc đủ 18 tuổi.
+## 2. Phần ký
 
-| Người đọc | Người xin phép |
+Chỉ ký trên bản in hoặc bản giữ ngoài kho mã.
+
+| Mục | Người đọc điền |
 |---|---|
-| Tôi đã đọc hết phiếu, được hỏi lại và hiểu nội dung. | Tôi đã giải thích phiếu và giao cho người đọc một bản. |
-| Họ tên, chữ ký, ngày: | Họ tên, chữ ký, ngày: |
+| Mã bản đồng ý | `DY-2026-___` hoặc `DY-2027-___` (đội cấp) |
+| Mã người đọc | `___` (đội cấp) |
+| Vùng giọng | Bắc / Trung / Nam |
+| Tôi đủ 18 tuổi, đã đọc mục 1 và được hỏi lại những chỗ chưa rõ | Có / Không |
+| Đồng ý ghi âm và dùng để đo nhận dạng giọng nói | Có / Không |
+| Đồng ý công khai chữ tôi đã đọc, kèm mã người đọc và vùng giọng | Có / Không |
+| Đồng ý phát đoạn ghi âm trong buổi trình diễn của cuộc thi | Có / Không |
+| Họ tên, chữ ký, ngày ký | |
+| Người của đội nhận bản ký, ngày nhận | |
 
-## B. Quy trình giữ phiếu ký ngoài kho mã
+Mỗi dòng "Đồng ý" là một lựa chọn riêng, không đánh dấu sẵn. Nếu không đồng ý công khai chữ đã đọc thì đoạn đó không vào tập đánh giá,
+vì bảng khai có bản chép.
 
-1. **Ký trước, ghi âm sau.** Mỗi người đọc một phiếu, hai bản giấy: người đọc giữ một, Vai A giữ một.
-2. **Vai A giữ bản ký** ở nơi có khóa. Bản chụp nếu có thì để trong thư mục mã hóa trên máy của Vai A, không để trên kho mã, nhóm chat hay ổ
-   đĩa chia sẻ.
-3. **Sổ đối chiếu** mã phiếu ↔ họ tên ↔ mã người đọc cũng do Vai A giữ cùng chỗ. Người ghi âm và người chép chữ chỉ biết mã người đọc.
-4. **Kho mã chỉ có `consent_ref`** (ví dụ `DY-2026-031`) trong dòng `clips` của `manifest.yaml`. Đoạn không có mã này bị `wer.py` loại và
-   đếm riêng.
-5. **Âm thanh** nằm trong thư mục `CUUNAN_ASR_EVAL_DIR` ngoài kho mã, tên tệp là `<clip_id>.wav`, không có tên người trong tên tệp hay trong
-   thông tin kèm theo tệp.
-6. **Khi có người rút đồng ý**: Vai A tra mã phiếu, báo người giữ âm thanh xóa tệp ở mọi máy, xóa dòng `clips`, ghi ngày xóa vào sổ. Nếu tập
-   đã đóng băng thì đóng băng lại và ghi lý do; số đo cũ ghi rõ là đo trước khi rút.
-7. **Sau Chung kết**: trong 7 ngày xóa âm thanh của mọi phiếu không chọn dòng 4d, ghi ngày xóa vào sổ.
+## 3. Quy trình giữ bản ký
 
-## C. Chỗ Minh cần quyết hoặc điền trước khi dùng
+1. Vai A cấp mã bản đồng ý và mã người đọc **sau khi** nhận bản ký. Không cấp trước, không điền mã giữ chỗ vào bảng khai.
+2. Bản ký và bảng nối mã với tên do Vai A giữ ngoài kho mã, ở nơi chỉ Vai A mở được, tách khỏi thư mục âm thanh.
+3. Âm thanh nằm trong thư mục mà biến `CUUNAN_ASR_EVAL_DIR` trỏ tới, ngoài kho mã, không đặt trong thư mục đồng bộ công khai. Tên tệp chỉ
+   có mã đoạn.
+4. Đoạn chỉ vào `clips` của `manifest.yaml` khi có `consent_ref` khớp bản ký. Bộ tính loại và đếm mọi đoạn thiếu mã này.
+5. Trước khi phát một đoạn trong buổi trình diễn, Vai A đối chiếu dòng "phát đoạn ghi âm" của đúng bản ký.
 
-- Người liên hệ ở mục 1, và nơi giữ bản giấy.
-- Ba con số do người soạn đề xuất, chưa ai duyệt: xóa trong 7 ngày sau Chung kết, xử lý yêu cầu rút trong 3 ngày, giữ phiếu 12 tháng.
-- Căn cứ luật: theo mục lục của Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, sự đồng ý ở Điều 9, rút lại đồng ý ở Điều 10. Người soạn **chưa
-  đọc được nguyên văn** hai điều này; cần đối chiếu nội dung phiếu với luật, và xem Điều 4 Nghị định 356/2025/NĐ-CP có xếp bản ghi giọng
-  nói vào dữ liệu nhạy cảm không. Nếu có thì phiếu phải nói rõ điều đó.
-- `DE-AN-SAN-PHAM.md` dòng D2 ghi "đồng ý cho phép công bố"; mẫu này chọn hẹp hơn: không đăng công khai tệp âm thanh, theo
-  `specs/020-voice-intake/research.md`.
+## 4. Khi có người rút đồng ý hoặc hết hạn lưu
+
+1. Vai A tra mã người đọc, lập danh sách mọi đoạn của mã đó.
+2. Xóa tệp gốc, tệp đã trộn, bản sao và bản dự phòng; xóa bản phiên âm lưu đệm của các đoạn đó trên máy demo.
+3. Bỏ các dòng tương ứng khỏi `clips`, đóng băng lại bảng khai. Số đo cũ giữ nguyên ngày chạy và N, không sửa lùi.
+4. Nếu đoạn đã được tải lên bàn trực, quản trị (`quan_tri`) xóa âm thanh trong kho có lý do (AC-F20-21).
+5. Ghi ngày xóa và mã bản đồng ý vào sổ của Vai A. Lịch sử Git vẫn còn chữ và mã đã công khai; người đọc cần được nói trước điều này.
+
+## 5. Chỗ Vai A cần quyết trước khi dùng
+
+- Người liên hệ, nơi giữ bản giấy, và có mời người dưới 18 tuổi không.
+- Ba thời hạn đề xuất, chưa ai duyệt: xóa âm thanh trong 7 ngày sau Chung kết nếu người đọc không cho giữ lâu hơn; làm xong yêu cầu rút trong
+  3 ngày; giữ bản ký 12 tháng sau khi âm thanh bị xóa.
+- Căn cứ luật: theo mục lục của Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15, sự đồng ý ở Điều 9, rút lại đồng ý ở Điều 10. Người soạn **chưa đọc
+  được nguyên văn** hai điều này. Cũng cần xem Điều 4 Nghị định 356/2025/NĐ-CP có xếp bản ghi giọng nói vào dữ liệu nhạy cảm không; nếu có
+  thì mẫu phải nói rõ.
+- `DE-AN-SAN-PHAM.md` dòng D2 ghi "đồng ý cho phép công bố"; mẫu này chọn hẹp hơn: tệp âm thanh không bao giờ được đăng công khai.
