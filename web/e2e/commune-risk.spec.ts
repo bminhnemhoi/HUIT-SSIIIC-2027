@@ -253,6 +253,22 @@ test("lop da tinh: cua so chi tiet du thanh phan, p xap xi khong goi la xac suat
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+test("o ONLINE lop van doc tu tep luu san: 0 yeu cau ra ngoai may, nhan cached", async ({ page }) => {
+  const external = await blockExternal(page);
+  await page.route(`${API}/health`, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), mode: "ONLINE" } });
+  });
+  await serveRisk(page, computed());
+  await page.goto("/");
+  await mapReady(page);
+  await expect(page.getByText("Trực tuyến", { exact: true }).first(), "Màn phải đang ở ONLINE").toBeVisible();
+  await clickHoaThinh(page);
+  await expect(popup(page)).toContainText("lưu sẵn (cached)");
+  await expect(popup(page)).toContainText("Số mưa do đội dựng để diễn tập, không phải số đo hay dự báo.");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
 test("xa chua co tin bao: khong co nghia la an toan", async ({ page }) => {
   await blockExternal(page);
   await serveRisk(page, computed({ props: { n: 0, raw: 0.44, score: 0.44, capped: false, band: "trung_binh" } }));
