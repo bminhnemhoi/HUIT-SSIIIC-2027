@@ -255,7 +255,9 @@ def test_explicit_area_settings_win(tmp_path):
 def test_s1_keeps_the_default_area():
     base = Settings()
     got = settings_for(base, load_scenario(base.data_dir, S1))
-    assert got.model_dump() == base.model_dump()
+    # chỉ khác hai tệp của đúng sự kiện này: ảnh ngập và mưa (F10 T035); địa bàn, đội và mọi khóa khác giữ mặc định
+    changed = {k for k, v in got.model_dump().items() if v != base.model_dump()[k]}
+    assert changed == {"flood_layer_file", "rainfall_file"}
     assert settings_at_startup(base.model_copy(update={"scenario": "khong-co"})).scenario == "khong-co"
 
 

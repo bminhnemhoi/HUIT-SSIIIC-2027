@@ -271,7 +271,7 @@ Phần chữ do Claude soạn ngày 31/12/2026, Minh chưa rà. Vai A quyết ng
 - **Quy ước dữ liệu cá nhân**: Không có dữ liệu cá nhân. Tọa độ là tâm xã, không phải vị trí của hộ hay sự vụ.
 - **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_cache_rainfall.py` kiểm cách cộng giờ và nội dung tệp.
 - **Vai trò trong đánh giá**: `phat-trien`. Chỉ kịch bản S1 dùng, qua `suggested_env` của `scenario.json`.
-- **Giấy phép**: CC BY 4.0 (https://open-meteo.com/en/licence, đọc ngày 31/12/2026). Câu ghi công "Weather data by Open-Meteo.com" kèm liên kết https://open-meteo.com/, và nói rõ đã cộng thành từng 6 giờ; Open-Meteo yêu cầu có liên kết ở nơi hiện số. API miễn phí chỉ cho dùng phi thương mại.
+- **Giấy phép**: CC BY 4.0 (https://open-meteo.com/en/licence, đọc ngày 31/12/2026). Câu ghi công "Weather data by Open-Meteo.com" kèm liên kết https://open-meteo.com/, và nói rõ đã cộng thành từng 6 giờ; Open-Meteo yêu cầu có liên kết ở nơi hiện số. Số liệu được dùng lại theo giấy phép đó; điều kiện của gói API miễn phí lúc tải ghi ở `docs/KHAI-BAO-SU-DUNG-AI.md` mục 4.
 - **Giới hạn**: Ô lưới rộng nhiều km nên mưa đỉnh ở vùng núi thường bị làm nhẹ: khoảng lớn nhất là 61,1 mm (Hòa Thịnh, 00:00 đến 06:00 ngày 20/11). Với ngưỡng 50 mm trong 6 giờ [Mục tiêu] chỉ Hòa Thịnh và Hòa Mỹ có bằng chứng mưa. Mưa dưới ngưỡng không có nghĩa là mưa nhỏ, và số này không dùng để nói về lượng mưa thật của trận lũ.
 
 ---
