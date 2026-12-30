@@ -309,13 +309,21 @@ function TaskCard({ inc, teamId, now, canAct, canCheck }: {
     teamId,
     body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: newId() },
   });
-  const done = (status: TeamUpdateStatus) => {
+  // Chỉ xóa ghi chú vừa gửi: đội trưởng có thể đã gõ câu mới trong lúc chờ máy chủ trả lời lần bấm trước.
+  const done = (status: TeamUpdateStatus, sent: string) => {
     toast.success(ACTION_CONFIRMATION[status]);
-    setNote("");
+    setNote((current) => (current.trim() === sent ? "" : current));
   };
-  const send = (status: TeamUpdateStatus) => m.mutate(vars(status), { onSuccess: () => done(status) });
+  const send = (status: TeamUpdateStatus) => {
+    const v = vars(status);
+    // Không dùng onSuccess của mutate: "Không tiếp cận được" gỡ thẻ khỏi màn, và lời gọi đó không chạy khi thẻ đã gỡ.
+    m.mutateAsync(v).then(() => done(status, v.body.note), () => undefined); // lỗi hiện qua m.error
+  };
   // "Đã an toàn" đóng hẳn sự vụ (RESOLVED không có đường ra), nên phải xác nhận lại đúng phiếu trước khi gửi.
-  const sendSafe = () => m.mutateAsync(vars("da_an_toan")).then(() => done("da_an_toan"));
+  const sendSafe = () => {
+    const v = vars("da_an_toan");
+    return m.mutateAsync(v).then(() => done("da_an_toan", v.body.note));
+  };
   const busy = m.isPending;
   const people = inc.people_count != null ? `${inc.people_count} người` : "chưa rõ số người";
   const step = STEPS.findIndex((s) => s.key === inc.state);
@@ -421,7 +429,7 @@ function TaskCard({ inc, teamId, now, canAct, canCheck }: {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={300}
-          placeholder="Ghi chú cho bàn trực (tùy chọn)"
+          placeholder="Ghi chú (bắt buộc khi không tiếp cận được)"
           aria-label="Ghi chú cho bàn trực"
           className="h-11 text-base"
         />
