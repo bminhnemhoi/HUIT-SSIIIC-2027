@@ -30,6 +30,7 @@ export default defineConfig({
         "**/needs-review.spec.ts",
         "**/citizen-reply-closed.spec.ts",
         "**/reports.spec.ts",
+        "**/policy.spec.ts",
         // Cần sổ hộ, ô im lặng và trình phát lại thật (F38, F15, F04).
         "**/households.spec.ts",
         "**/late-reply.spec.ts",
