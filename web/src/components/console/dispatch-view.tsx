@@ -423,7 +423,7 @@ function PlanSheet({
   const isChief = identity.role === "chi_huy";
   const deciding = planStatus(plan) === "DE_XUAT";
   const canSwapRows = isChief && deciding;
-  const etaBasis = etaBasisVi(plan.closures_snapshot, plan.travel_time_source);
+  const etaBasis = etaBasisVi(plan.closures_snapshot ?? "", plan.travel_time_source);
   // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
   // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
   const aware = floodAware(plan);
