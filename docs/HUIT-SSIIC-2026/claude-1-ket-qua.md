@@ -24,7 +24,7 @@ Cả ba lượt ra cùng số: 78 tin (77 của S1 và 1 tin thực địa), 60 
 - `tools/verify_ledger.py` (viết độc lập với mã sản phẩm) xác nhận cả ba tệp nhật ký xuất ra, mỗi tệp 744 bản ghi. Dòng thứ 745 là bản ghi của chính lần xuất.
 - 334 lần lấy mẫu kết nối TCP của tiến trình API và web trong ba lượt: 0 địa chỉ ngoài máy. Đây là lấy mẫu khoảng mỗi 2 giây, không thay được việc rút mạng.
 - Chromium, `web/e2e/smoke.spec.ts` trên 3101/8101, chạy ngay sau lượt 3: 6/6 đạt trong 16,6 giây, không bỏ qua ca nào.
-- pytest các tệp liên quan (`test_e2e_slice`, `test_offline_start`, `test_offline_bundle`, `test_reset_state`, `test_infra_config`, `test_deploy_smoke`, `test_demo_buoc`, `test_demo_diem_danh`, `test_code_map`): 82 đạt, 18 bỏ qua. 17 ca bỏ qua thuộc `test_offline_start.py` vì cổng 3000 và 8000 đang phục vụ demo. Chưa chạy toàn bộ bộ kiểm thử.
+- pytest các tệp liên quan (`test_e2e_slice`, `test_offline_start`, `test_offline_bundle`, `test_reset_state`, `test_infra_config`, `test_deploy_smoke`, `test_demo_buoc`, `test_demo_diem_danh`, `test_code_map`): 82 đạt, 18 bỏ qua. 17 ca bỏ qua thuộc `test_offline_start.py` vì cổng 3000 và 8000 đang phục vụ demo. Chạy lại lúc 22:30 khi hai cổng trống: 17/17 đạt. Toàn bộ backend, chạy 22:30–22:55 trên mã `55211708`, chia phần song song: 8.466 ca, 8.418 đạt, 35 bỏ qua, 13 thất bại dự kiến, 0 lỗi.
 
 ## Lệnh
 
@@ -43,7 +43,7 @@ Bằng chứng thô nằm ngoài Git, trong worktree này: `backend/.state/t033-
 2. **Quickstart cũ che lỗi CAP.** Lệnh cũ gọi `/api/reports/cap.xml` và bỏ đầu ra. Từ khi có POL-006, lời gọi đó trả 403 nếu chỉ huy chưa duyệt báo cáo. Đã sửa mục 5 theo luồng lập, duyệt rồi xuất.
 3. **Quickstart mục 4 ghi sai đường dẫn** `infra/start.sh`. Đã sửa thành `infra/offline/start.sh`.
 4. Hai lượt thử 2000× trước đó báo lỗi vì phép kiểm P1 của lệnh còn quá chặt, rồi vì vấn đề 2. Đã sửa lệnh trước khi đo; không tính vào kết quả.
-5. Lệnh mới chưa có pytest riêng, vì `backend/tests/` nằm ngoài phạm vi được giao.
+5. Lệnh diễn tập nay có `backend/tests/test_dien_tap_ba_luot.py`, 18 ca: hai lượt trọn vẹn phải ra cùng số; máy chủ lỗi, CAP không phải diễn tập, nhật ký đứt đều làm lượt hỏng; không gửi gì khi thiếu `--yes` hoặc khi máy chủ không ở máy này.
 
 ## Còn chờ người và máy thi (T033)
 
