@@ -54,7 +54,7 @@ _ASKED_BEFORE = re.compile(r"\b(hoi|hom|luc)( \w+){1,4} (nhan|bao|dang|goi)( \w+
 _STILL_ASKS = re.compile(r"\b(xin(?! (loi|cam on))|can(?! nua)|nho|giup|thieu|lam sao|gap|voi)\b")
 # "không cần thuốc", "chưa hết thuốc", "có thuốc rồi": không thiếu
 _NOT_SHORT = re.compile(
-    r"\b(khong|chua|khoi|chang)( co)?( ai)? (can|thieu|het|phai xin)\b|\bai (can|thieu)\b(?=( \w+){1,8} (thi|cu) )|\b(co|du|con nhieu|con du) (thuoc|insulin)( men)? (roi|ca|het|dung)\b"
+    r"\b(khong|chua|khoi|chang)( co)?( ai)? (can|thieu|het|phai xin)\b|\bai (can|thieu)\b(?=( \w+){1,8} (thi|cu) )|\bcon du( \w+){1,2} thang\b|\b(co|du|con nhieu|con du) (thuoc|insulin)( men)? (roi|ca|het|dung)\b"
 )
 # Lời xin, lời nói còn ít. Lời báo hết, mất, hỏng, để quên do ``medicine.py`` đọc.
 _SHORT_OF_MEDICINE = re.compile(

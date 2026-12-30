@@ -110,7 +110,7 @@ _MANY_STINGS = re.compile(
     r"\bong\b(?:\s+\w+){0,3}\s+(?:đốt|chích)(?:\s+\w+){0,5}\s+(?:mũi|vết|nốt|đầy|khắp|nhiều|sưng|quá)\b|\b(?:đàn|bầy|cả tổ)\s+ong\b(?:\s+\w+){0,3}\s+(?:đốt|chích)\b"
 )
 _SNAKE = re.compile(
-    r"\b(?:rắn|hổ\s+(?:đất|mang|chúa|mèo|bướm)|cạp\s+(?:nong|nia)|chàm\s+quạp|lục\s+đuôi)\b(?:\s+\w+){0,4}\s+(?:mổ|cắn|táp|đớp|phập|đốp)\b"
+    r"\bran (?:luc|ho|cap|bien|mai gam|cham quap|cuop)(?: (?:cuop|mang|chua|dat|nong|nia))? (?:\w+ ){0,2}(?:can|cap|mo)\b|\b(?:rắn|hổ\s+(?:đất|mang|chúa|mèo|bướm)|cạp\s+(?:nong|nia)|chàm\s+quạp|lục\s+đuôi)\b(?:\s+\w+){0,4}\s+(?:mổ|cắn|táp|đớp|phập|đốp)\b"
     r"|\b(?:ran|ho (?:dat|mang|chua)|cap (?:nong|nia))( \w+){0,2} (?:mo|tap|dop) (?:o|vao|vo|trung|ngay|chan|tay)\b"
 )
 _FELL = re.compile(
@@ -175,7 +175,7 @@ _HARM_DONE = re.compile(
 _FANGS = re.compile(r"\b(hai|2) (dau|lo) rang\b")
 _SWOLLEN = re.compile(r"\bsung\b(?! (rang|loi|nuou))|\bmi mat( \w+){0,3} sup")
 _BITTEN = re.compile(
-    r"\b(hai|2) (dau|lo) rang\b|\bran( (luc|ho|cap|bien|cuop|luc cuop|mai gam|cap nong|cham quap))+( \w+){0,2} (can|cap|mo)\b|\b(cho|meo|khi|rit|ret|bo cap|nhen|con gi)( \w+){0,2} (can|chich|dot|cao)\b(?! (nhau|do|day|rach|dep|giay|xe|ga|vit|meo|lon|heo))"
+    r"\b(hai|2) (dau|lo) rang\b|\b(cho|meo|khi|rit|ret|bo cap|nhen|con gi)( \w+){0,2} (can|chich|dot|cao)\b(?! (nhau|do|day|rach|dep|giay|xe|ga|vit|meo|lon|heo))"
 )
 
 # ---- dấu hiệu cộng dồn. Loại nặng: đi kèm bất kỳ loại nào khác là đủ
@@ -274,7 +274,7 @@ def without_denied_flood(t: str) -> str:
 
 # "Cần Thơ ngập" gấp thành "thở ngạt", "nước có rút" thành "co rút"
 _SOUNDS_LIKE_SIGN = re.compile(
-    r"\b(?:cần thơ|phú thọ|có (?:rút|thật|thắt|quắp)|thuyền thúng|thúng|đứt (?:dây|neo|cáp|xích)|trôi mất)\b"
+    r"\b(?:cần thơ|phú thọ|có (?:rút|thật|thắt|quắp)|thuyền thúng|thúng|đứt (?:dây|neo|cáp|xích)|trôi mất|chỗ|cho)\b"
 )
 # "Gọi trạm không thấy trả lời": không phải người bệnh lơ mơ
 _NO_ANSWER = re.compile(

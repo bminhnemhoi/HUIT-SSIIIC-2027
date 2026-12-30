@@ -200,7 +200,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\b(lo mo|me man|me sang(?! (nha|ben|truong|tram|cho|o|nay|som|gio|day|do|kia)\b)|hon me|li bi|am u)\b",
         r"\b(lay|goi) (hoai |mai )?khong (tinh|day)\b",
         r"\bnong ham hap\b",
-        r"\b(ngat|bat tinh|co giat|lim)\b",
+        r"\b(ngat|bat tinh|(?<!chong )(?!(?<=thuoc )co giat (?:cua|cho) )co giat|lim)\b",
         # cách nói thường ngày về thở, tim, não, sinh nở, ngộ độc (chỉ các cụm mà dạng gấp không mơ hồ)
         r"\bkhong tho( (duoc|noi|nua|ra)\b|$)",
         r"\btho het noi\b",
