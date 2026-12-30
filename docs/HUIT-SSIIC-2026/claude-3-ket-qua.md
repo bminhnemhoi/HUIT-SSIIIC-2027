@@ -9,6 +9,7 @@ Máy vẫn nối mạng. Không chạy S2, S4. Không cần API nên không mở
 |---|---|---|
 | T010 | Các bước tự động của quickstart mục 1 đạt. **Chưa đánh dấu xong** | Lượt rút mạng thật trên máy thi |
 | T025 | Xong phần 10 kịch bản và mức tiếng mưa. **Chưa đánh dấu xong** | 3 đến 5 đoạn ghi âm, bản ký đồng ý, mã băm |
+| T019, T026 | Mã, lệnh kiểm và ca thử với gói thật đã có. **Chưa đánh dấu xong** | Vai A quyết giấy phép `av` (T049), trọng số trên máy thi, 3 đoạn ghi âm |
 | T035 | Có bản nháp `eval/asr/DONG-Y.md`. **Chưa đánh dấu xong** | Vai A duyệt, điền hạn lưu (T047) và người liên hệ |
 
 Chưa có đoạn ghi âm, `consent_ref` hay số đo WER nào. `clips` trong bảng khai vẫn trống.
@@ -111,3 +112,35 @@ sửa 5 thành 6. Không dùng âm thanh.
 
 `voice-reread.spec.ts` cần backend thật nên không chạy ở CI dùng API giả; ca trong `voice-intake.spec.ts` thay phần đó. Ca `focus ring visible` của
 `design-a11y.spec.ts` lỗi khi chạy với `next dev` vì lớp phủ của Next che nút; mã gốc cũng lỗi y hệt. Chưa chạy lại toàn bộ kiểm thử trình duyệt.
+
+### Xác nhận nhầm giá trị vừa đổi: đã sửa
+
+Rà bảo mật tự động chỉ ra: tin mới có thể đổi giá trị giữa lúc cán bộ đọc lại và lúc bấm lưu, khi đó cờ bị gỡ theo giá trị chưa ai đọc.
+Nay chi tiết sự vụ kèm một dấu cho mỗi trường còn cờ (`reread_marks`). Form gửi lại dấu lúc đánh dấu; giá trị hay cờ đã đổi thì ô tự bỏ chọn,
+và máy chủ trả 409, cờ vẫn mở. Có đổi backend và hợp đồng API. Trên trình duyệt: `voice-reread.spec.ts` 2 đạt, `voice-intake.spec.ts` 4 đạt.
+
+## T019, T026: bộ nhận dạng và cấu hình cục bộ
+
+Thử gói thật trong một môi trường tạm ngoài kho mã: faster-whisper 1.2.1, ctranslate2 4.9.5 và mô hình thử `Systran/faster-whisper-tiny`
+(MIT, 75 MB). Chỉ dùng nốt nhạc và tiếng ồn sinh bằng mã. **Chưa có kết quả nào trên giọng người**, và `tiny` không phải ứng viên cho sản phẩm.
+
+| Phép thử | Kết quả |
+|---|---|
+| Nạp mô hình, giải mã WAV, chạy hết đường | Đạt với `av` 18.1.1; không kết nối mạng, không bịa ra lời nào |
+| `av` 19.1.0 (bản mặc định khi cài hôm nay) | Hỏng mọi tệp: `TypeError ... 'metadata_errors'`. `av` 15 đến 18 giải mã được |
+| Xóa `tokenizer.json` hoặc `vocabulary.*` | Trước khi sửa: `/health` báo sẵn sàng, đến tin đầu tiên mới hỏng |
+| Bộ đặc trưng 128 dải mel với mô hình 80 dải | Trước khi sửa: `/health` báo sẵn sàng, mọi tin mang nhãn "không nghe ra" |
+
+Đã sửa: `/health` nêu tên tệp mô hình bị thiếu. Lỗi giải mã và lệch dải mel làm bộ nhận dạng dừng và nêu lý do ngay khi nạp, không đổ cho từng tin.
+Lệnh mới `python -m cuunan.ops.asr_check` kiểm tất cả trước diễn tập. Ca `@pytest.mark.asr` mặc định bỏ qua, bật bằng `CUUNAN_TEST_ASR_MODEL_DIR`.
+
+**Giấy phép, cần Vai A quyết ở T049:** bánh xe `av` cho Windows (đã mở bản 15 đến 19) kèm `libx264` và `libx265`, hai thư viện GPL. `plan.md` trước
+đây chỉ ghi FFmpeg LGPL. `tools/check_licenses.py` không phát hiện vì chỉ đọc thẻ gói: 24 gói, 0 bị cấm, 1 cần xem (tqdm). faster-whisper nạp `av`
+ngay khi khởi động nên không bỏ qua được bằng cấu hình. Các hướng để chọn: tự dựng `av` với FFmpeg không có hai thư viện này; chạy bộ nhận dạng như
+dịch vụ riêng theo ADR-0007; hoặc không bật tin thoại ở Chung kết. Vì vậy chưa thêm extra `asr`.
+
+**Chờ người:** Vai A quyết T049; tải trọng số (bảng ở `quickstart.md` mục 2), riêng PhoWhisper cần tài khoản Hugging Face chấp nhận điều khoản; chọn mô hình
+theo WER sau khi có bản ghi có đồng ý (T025, T037); chạy lệnh kiểm và diễn tập trên máy thi đã rút mạng (T026, T050). T019 và T026 vẫn để mở.
+
+Toàn bộ kiểm thử backend, 6 phần song song theo thứ tự mặc định: 8.427 đạt, 1 lỗi, 38 bỏ qua, 13 lỗi đã biết. Lỗi đó là lệnh mới in `--help` sập
+với bảng mã cp1252. Đã sửa ở `489ed701`, chạy lại ca đó, các ca nhận dạng và các ca đọc tài liệu: đều đạt. Chưa chạy lại cả bộ sau sửa đổi này.

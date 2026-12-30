@@ -93,10 +93,29 @@ T010 còn lượt diễn tập rút mạng thật trên máy thi.
 
 ## 2. GĐ1: tin thoại trên laptop demo đã rút mạng
 
-Chuẩn bị khi còn mạng (trong `backend/`): cài gói `faster-whisper` vào môi trường của máy đó (gói chưa có trong
-`backend/pyproject.toml`, chờ rà giấy phép ở T049; chưa cài thì tin thoại chờ người nghe), chép thư mục
-trọng số đã đổi sang CTranslate2 vào máy, đặt `CUUNAN_ASR_ENGINE=faster_whisper`, `CUUNAN_ASR_MODEL_DIR=<thư mục>`,
-`HF_HUB_OFFLINE=1` trong `backend/.env`. Sau đó rút mạng.
+Chuẩn bị khi còn mạng (trong `backend/`), **sau khi Vai A quyết T049**:
+
+1. Cài gói vào môi trường của máy đó: `uv pip install "faster-whisper==1.2.1" "av>=15,<19"`. Gói chưa có trong
+   `backend/pyproject.toml`; chưa cài thì tin thoại chờ người nghe. Phải chặn `av` dưới 19: PyAV 19 bỏ tham số mà faster-whisper
+   1.2.1 còn dùng, nên không tệp nào giải mã được. `uv sync` gỡ các gói này; dùng `uv sync --inexact` hoặc cài lại.
+2. Tải trọng số vào một thư mục ngoài kho mã. Thư mục phải có `model.bin`, `config.json`, `tokenizer.json`, `vocabulary.*`; mô hình
+   large-v3 cần thêm `preprocessor_config.json`.
+
+   | Ứng viên | Lấy ở đâu | Dung lượng tải | Việc cần người |
+   |---|---|---|---|
+   | whisper-large-v3-turbo, bản CTranslate2 (MIT) | `dropbox-dash/faster-whisper-large-v3-turbo` (tên cũ `mobiuslabsgmbh/...`), bản `0a363e9161cb`; sha256 của `model.bin` bắt đầu bằng `e76620f83d5f` | 1,6 GB | Tải và chép vào máy thi |
+   | PhoWhisper small, medium, large (BSD-3-Clause) | `vinai/PhoWhisper-small`, `-medium`, `-large` | 1,0; 3,1; 6,2 GB | Đăng nhập Hugging Face, chấp nhận điều khoản, rồi đổi định dạng trên máy dev |
+
+   ```bash
+   hf download dropbox-dash/faster-whisper-large-v3-turbo --revision 0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf --local-dir C:/mo-hinh/whisper-large-v3-turbo
+   ct2-transformers-converter --model vinai/PhoWhisper-medium --output_dir C:/mo-hinh/phowhisper-medium-ct2-int8 --quantization int8 --copy_files tokenizer.json preprocessor_config.json
+   ```
+
+   Lệnh đổi định dạng cần `transformers` và `torch` trong một môi trường riêng trên máy dev, không cài vào sản phẩm. Lệnh này chưa
+   chạy thử vì PhoWhisper đòi đăng nhập.
+3. Đặt `CUUNAN_ASR_ENGINE=faster_whisper`, `CUUNAN_ASR_MODEL_DIR=<thư mục>`, `HF_HUB_OFFLINE=1` trong `backend/.env`.
+4. Rút mạng rồi chạy `uv run python -m cuunan.ops.asr_check`: phải thấy `"ready": true` và đúng `model_version`. Lệnh dùng một nốt
+   nhạc nên chỉ chứng minh đường chạy, không nói gì về chất lượng nghe.
 
 ```bash
 uv run pytest -q
