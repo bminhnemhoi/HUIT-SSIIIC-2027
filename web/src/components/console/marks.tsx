@@ -120,7 +120,7 @@ const CHIP_STYLE: Record<ChipTone, string> = {
   warn: "border-review bg-review-soft text-review-ink",
   danger: "border-p1/50 bg-p1-soft text-p1-ink",
   info: "border-primary/40 bg-select text-primary",
-  ok: "border-ok/40 bg-ok-soft text-ok",
+  ok: "border-ok/40 bg-ok-soft text-ok-ink",
 };
 
 export function Chip({

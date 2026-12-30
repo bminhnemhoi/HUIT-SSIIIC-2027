@@ -221,8 +221,8 @@ export function DeskView() {
   );
   const toggleFull = useCallback(() => setFull((v) => !v), []);
 
-  // Thẻ "Tin cần người xem": đóng thẻ rồi mở sự vụ của tin, kể cả khi bộ lọc hàng đợi đang giấu sự vụ đó (phiếu chi
-  // tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
+  // Thẻ "Tin cần người xem" và mã phiếu ở cờ "có thể trùng": đóng thẻ rồi mở sự vụ đó, kể cả khi bộ lọc hàng đợi đang
+  // giấu nó (phiếu chi tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
   const openFromNeedsReview = useCallback((id: string) => {
     setPanel(null);
     setSelectedId(id);
@@ -328,6 +328,7 @@ export function DeskView() {
       part={part}
       onPart={setPart}
       onClose={closeDetail}
+      onOpenIncident={openFromNeedsReview}
     />
   );
 
