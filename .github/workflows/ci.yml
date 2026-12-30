@@ -245,8 +245,8 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  e2e:
-    name: web e2e (Playwright, máy chủ giả, ${{ matrix.part }}/3)
+  e2e-parts:
+    name: web e2e, phần ${{ matrix.part }}/3
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -286,6 +286,18 @@ jobs:
             web/playwright-report/
             web/test-results/
           if-no-files-found: ignore
+
+  # Tên này nằm trong danh sách bước bắt buộc: ba phần thì GitHub tạo ba tên khác nhau, nên gộp vào một việc như `backend`.
+  e2e:
+    name: web e2e (Playwright, máy chủ giả)
+    needs: [e2e-parts]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ba phần của kiểm thử trình duyệt phải đạt
+        run: |
+          echo "trình duyệt: ${{ needs.e2e-parts.result }}"
+          [ "${{ needs.e2e-parts.result }}" = success ]
 
   eval:
     name: đánh giá trích xuất (quy tắc)

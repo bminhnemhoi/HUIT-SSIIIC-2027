@@ -104,7 +104,28 @@ curl -s http://127.0.0.1:8000/api/ledger/verify     # {"valid": true, …}
 
 Lượt bị coi là lỗi theo định nghĩa ở spec (Clarifications, câu 2).
 
-## 6. Bảo vệ nhánh, AC-F27-09 — (T022)
+## 6. Bảo vệ nhánh, AC-F27-09 — (T022, T054)
+
+Vai A chạy một lần (cần quyền quản trị kho; `gh auth status` phải là tài khoản đó). Lệnh đọc bảy tên ở
+`.github/required-checks.txt`, đòi một người khác tác giả duyệt, cấm đẩy thẳng; quản trị kho vẫn vượt được khi khẩn cấp và
+phải ghi lý do trong PR. `main` chưa có `.github/workflows/ci.yml` (đối chiếu 31/12/2026) nên chỉ thêm `main` vào vòng lặp sau
+khi `feat/khung-du-an` đã gộp vào đó, nếu không thì mọi PR vào `main` chờ mãi bảy bước không bao giờ chạy.
+
+```bash
+python -X utf8 - > "$TMP/bao-ve.json" <<'PY'
+import json, pathlib
+dong = pathlib.Path(".github/required-checks.txt").read_text(encoding="utf-8").splitlines()
+ten = [d for d in dong if d.strip() and not d.startswith("#")]
+print(json.dumps({"required_status_checks": {"strict": False, "contexts": ten}, "enforce_admins": False,
+                  "required_pull_request_reviews": {"required_approving_review_count": 1}, "restrictions": None}))
+PY
+for nhanh in feat%2Fkhung-du-an; do
+  gh api -X PUT "repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/$nhanh/protection" --input "$TMP/bao-ve.json" \
+    --jq '.required_status_checks.contexts'
+done
+```
+
+Đọc lại:
 
 ```bash
 gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
@@ -112,8 +133,8 @@ gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection
 gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/main/protection --jq '.required_status_checks.contexts'
 ```
 
-Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau T054. Ngày 10/12/2026 cả `feat/khung-du-an`, `main` và
-`du-an/mo-ta-va-harness` trả 404 "Branch not protected".
+Mong đợi: bảy tên ở `.github/required-checks.txt`. Ngày 10/12 và 31/12/2026 cả `feat/khung-du-an` và `main` trả 404
+"Branch not protected". Thử bước đỏ: mở một PR nháp vào `feat/khung-du-an` sửa hỏng một kiểm thử, nút gộp phải khóa, rồi đóng PR.
 
 ## 7. Biên bản
 
