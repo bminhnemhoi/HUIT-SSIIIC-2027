@@ -1,7 +1,8 @@
 """Cổng bộ định tuyến đường bộ tránh vùng chặn (F23 GĐ1).
 
-Lời gọi dịch vụ định tuyến thật (Valhalla cục bộ, ``geo/valhalla.py``, T013 của Vai D) và bộ giả lập dạng lưới trong
-kiểm thử (``tests/fakes/grid_router.py``, T006) cùng theo cổng này, nên bộ giải và kiểm thử không phụ thuộc dịch vụ thật.
+Bộ định tuyến trong tiến trình trên mạng đường OpenStreetMap (``geo/road_router.py``, ADR-0010), lời gọi dịch vụ Valhalla
+cục bộ (``geo/valhalla.py``, T013 của Vai D, chưa có) và bộ giả lập dạng lưới trong kiểm thử (``tests/fakes/grid_router.py``,
+T006) cùng theo cổng này, nên bộ giải và kiểm thử không phụ thuộc bộ nào.
 
 - ``route(origin, dest, exclude=...)``: tuyến từ ``origin`` tới ``dest`` (``(vĩ độ, kinh độ)``), tránh các vòng ngoài
   trong ``exclude`` (mỗi vòng là ``[(kinh độ, vĩ độ), ...]`` khép kín, như ``exclude_polygons`` của Valhalla).
@@ -29,6 +30,14 @@ class RouterTimeoutError(RouterError):
     """Quá ``CUUNAN_ROUTER_TIMEOUT_S``."""
 
 
+class RoadDataMissingError(RouterError):
+    """Bộ định tuyến cục bộ không có tệp mạng đường nào dùng được: cả lượt phải ước lượng."""
+
+
+class OutsideRoadDataError(RouterError):
+    """Điểm đi ở ngoài vùng có dữ liệu đường: riêng cặp đó phải ước lượng, các cặp khác vẫn có tuyến."""
+
+
 class RouteNotFoundError(RouterError):
     """Không có đường giữa hai điểm khi tránh các vùng chặn."""
 
@@ -47,4 +56,14 @@ class Router(Protocol):
     def route(self, origin: LatLon, dest: LatLon, *, exclude: Sequence[Sequence[LonLat]]) -> Route: ...
 
 
-__all__ = ["LatLon", "LonLat", "Route", "RouteNotFoundError", "Router", "RouterError", "RouterTimeoutError"]
+__all__ = [
+    "LatLon",
+    "LonLat",
+    "OutsideRoadDataError",
+    "RoadDataMissingError",
+    "Route",
+    "RouteNotFoundError",
+    "Router",
+    "RouterError",
+    "RouterTimeoutError",
+]
