@@ -164,6 +164,26 @@ test("D-PRIO flags violation and accepts valid code", () => {
   );
 });
 
+test("side borders, negative offsets and variable forms do not slip through", () => {
+  const cases = [
+    ["D-COLOR", "border-l-red-500"],
+    ["D-COLOR", "caret-white"],
+    ["D-COLOR", "hsla("],
+    ["D-SPACE", "-mt-[3px]"],
+    ["D-MOTION", "duration-[150ms]"],
+    ["D-PRIO", "border-l-p1"],
+    ["D-PRIO", "divide-review/40"],
+    ["D-PRIO", "bg-(--p1-soft)"],
+    ["D-PRIO", "text-[var(--p1-ink)]"],
+  ];
+  for (const [rule, match] of cases) {
+    assert.deepEqual(scan(`const a = "x ${match} y";`, [rule]).map((hit) => hit.match), [match]);
+  }
+
+  const ok = 'const a = "border-l-rule -mt-[8px] duration-[var(--duration-base)] needs-review inc-p1";';
+  assert.deepEqual(scan(ok), []);
+});
+
 test("comments are ignored", () => {
   const text = [
     "const a = 1; // #c4342c",

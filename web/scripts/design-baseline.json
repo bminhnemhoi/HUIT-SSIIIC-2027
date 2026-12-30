@@ -13,6 +13,9 @@
       "src/components/map3d/sa-ban-preview.tsx": 2,
       "src/components/province3d/palette.ts": 13
     },
+    "D-SPACE": {
+      "src/components/console/incident-detail.tsx": 1
+    },
     "D-TYPE": {
       "src/components/atlas/atlas-view.tsx": 3,
       "src/components/citizen-portal.tsx": 1,

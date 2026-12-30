@@ -9,7 +9,8 @@
  *
  * `--baseline`: so với số vi phạm còn nợ của từng tệp (scripts/design-baseline.json). Đỏ khi một tệp có nhiều hơn số ghi,
  * và đỏ khi số ghi cao hơn thật, nên số nợ chỉ đi xuống. `--update` hạ số ghi về số thật, không bao giờ nâng. `--record`
- * ghi lại đúng số thật, cả chỗ tăng: chỉ dùng khi ghép một nhánh tách ra trước khi có tệp số ghi.
+ * ghi lại đúng số thật, cả chỗ tăng: chỉ dùng khi ghép một nhánh tách ra trước khi có tệp số ghi, hoặc khi đổi tên tệp còn nợ.
+ * Bánh cóc đếm số chỗ, không nhớ từng chỗ: trong một tệp còn nợ, bỏ một chỗ cũ rồi thêm một chỗ mới cùng luật thì vẫn xanh.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -35,19 +36,22 @@ const VALID_SPACE_PX = [4, 8, 12, 16, 24, 32];
 // D-COLOR: màu viết thẳng.
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9A-Za-z])/g;
 // Không dùng `\b`: giá trị tùy ý của Tailwind viết `rgb(…)` ngay sau dấu gạch dưới, ví dụ `shadow-[…_rgb(…)]`.
-const COLOR_FN = /(?<![A-Za-z0-9])(?:rgba?|hsl|oklch)\(/g;
+const COLOR_FN = /(?<![A-Za-z0-9])(?:rgba?|hsla?|oklch)\(/g;
+// Mọi tiện ích nhận màu của Tailwind, kể cả viền một cạnh (`border-l-…`); dùng chung cho D-COLOR và D-PRIO.
+const COLOR_UTILITY =
+  "text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|shadow|divide|decoration|accent|caret|placeholder";
 const PALETTE =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 const SHADE = "50|[1-9]00|950";
 const TAILWIND_COLOR = new RegExp(
-  `(?<![\\w-])(?:text|bg|border|ring|fill|stroke|from|via|to|outline|shadow|divide|decoration)-(?:white|black|(?:${PALETTE})-(?:${SHADE}))(?![\\w-])`,
+  `(?<![\\w-])(?:${COLOR_UTILITY})-(?:white|black|(?:${PALETTE})-(?:${SHADE}))(?![\\w-])`,
   "g",
 );
 
-// D-SPACE: tiện ích khoảng cách dạng giá trị tùy ý, chỉ giá trị px/rem đơn.
+// D-SPACE: tiện ích khoảng cách dạng giá trị tùy ý, chỉ giá trị px/rem đơn; dấu trừ đứng trước (`-mt-[3px]`) cũng bắt.
 const SPACING =
   "px|py|pt|pb|pl|pr|p|mx|my|mt|mb|ml|mr|m|gap-x|gap-y|gap|space-x|space-y|inset-x|inset-y|inset|top|right|bottom|left";
-const SPACE_ARBITRARY = new RegExp(`(?<![\\w-])(?:${SPACING})-\\[(-?[\\d.]+)(px|rem)\\]`, "g");
+const SPACE_ARBITRARY = new RegExp(`(?<![\\w-])-?(?:${SPACING})-\\[(-?[\\d.]+)(px|rem)\\]`, "g");
 
 // D-TYPE: cỡ chữ tùy ý.
 const TYPE_ARBITRARY = /(?<![\w-])text-\[[\d.]+(?:px|rem)\]/g;
@@ -63,13 +67,16 @@ const TITLE_ATTR = /(?<=[\s{(])title\s*=/g;
 const TRANSITION_ALL = /(?<![\w-])transition-all(?![\w-])/g;
 const TRANSITION_CSS_ALL = /\btransition\s*:\s*all\b/g;
 const TRANSITION_ARBITRARY = /(?<![\w-])transition-\[([^\]]*)\]/g;
-const DURATION = /(?<![\w-])duration-\d+(?![\w-])/g;
+const DURATION = /(?<![\w-])duration-(?:\d+(?![\w-])|\[[\d.]+m?s\])/g;
 const EASE_ARBITRARY = /(?<![\w-])ease-\[[^\]]*\]/g;
 const LAYOUT_PROP =
   /^(?:width|height|min-width|max-width|min-height|max-height|margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|inset(?:-[xy])?|top|right|bottom|left|gap(?:-[xy])?|font-size|line-height)$/;
 
-// D-PRIO: token ưu tiên dùng ngoài tệp được khai báo.
-const PRIORITY = /(?<![\w-])(?:text|bg|border|ring|fill|stroke|outline|from|to)-(?:p1|p2|p3|review)(?:-(?:ink|soft|solid))?(?:\/\d+)?(?![\w-])/g;
+// D-PRIO: token ưu tiên dùng ngoài tệp được khai báo, kể cả dạng biến `bg-(--p1)`, `text-[var(--p1-ink)]`.
+const PRIORITY = new RegExp(
+  `(?<![\\w-])(?:${COLOR_UTILITY})-(?:\\(--|\\[var\\(--)?(?:color-)?(?:p1|p2|p3|review)(?:-(?:ink|soft|solid))?\\)?\\]?(?:\\/\\d+)?(?![\\w-])`,
+  "g",
+);
 
 function eachMatch(re, line, visit) {
   re.lastIndex = 0;
