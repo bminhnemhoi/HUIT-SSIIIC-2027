@@ -33,6 +33,7 @@ from cuunan.checkin.connectors import Connector, SimulatedConnector
 from cuunan.checkin.models import (
     ROUND_ALPHABET,
     AreaSpec,
+    CheckInArea,
     CheckInLink,
     CheckInMessage,
     CheckInPreview,
@@ -231,10 +232,32 @@ class CheckInService:
             ]
 
     # ------------------------------------------------------------------ soạn, xem trước
+    def areas(self, viewer: Actor) -> list[CheckInArea]:
+        """Các thôn có trong sổ hộ, chỉ xã của người xem (F26 FR-012), theo tên xã rồi tên thôn."""
+        with self._c.store.lock:
+            seen = Counter(
+                (h.commune_code, h.thon)
+                for h in self._c.households.all_households()
+                if self._c.sees_commune(viewer, h.commune_code)
+            )
+            names = {e.commune_code: e.name for e in commune_catalog(self._c.resolver)}
+            rows = [
+                CheckInArea(commune_code=code, commune_name=names.get(code, "Xã"), thon=thon, households=n)
+                for (code, thon), n in seen.items()
+            ]
+            return sorted(rows, key=lambda r: (r.commune_name, r.commune_code, r.thon))
+
     def draft(
-        self, area: AreaSpec | dict[str, Any], event_kind: str, deadline_minutes: int, actor: Actor
+        self,
+        area: AreaSpec | dict[str, Any],
+        event_kind: str,
+        deadline_minutes: int,
+        actor: Actor,
+        *,
+        commune_code: str | None = None,
     ) -> CheckInRound:
-        """Lưu nháp một đợt (cán bộ trực hoặc người chỉ huy). Không gửi gì; chưa có danh sách nhận tin."""
+        """Lưu nháp một đợt (cán bộ trực hoặc người chỉ huy). Không gửi gì; chưa có danh sách nhận tin. Tên thôn trùng nhau
+        giữa các xã, nên người soạn nêu ``commune_code``; bỏ trống thì lấy xã có nhiều hộ nhất trong vùng."""
         with self._c.store.lock:
             self._c.check_role("checkin.draft", actor, None, "soạn đợt điểm danh")
             # F26 FR-012: chỉ hộ thuộc xã của người soạn, nên vòng luôn thuộc xã đó
@@ -245,6 +268,10 @@ class CheckInService:
                 raise CheckInError(
                     "CHECKIN:SO_HO_TRONG", "Chưa có sổ hộ: nạp sổ hộ trước khi mở đợt điểm danh", 409
                 )
+            if commune_code is not None:
+                households = [h for h in households if h.commune_code == commune_code]
+                if not households:
+                    raise CheckInError("CHECKIN:VUNG", "Sổ hộ của bạn không có hộ nào ở xã đã chọn", 400)
             spec = self._area(area)
             if event_kind not in templates.CHECKIN_EVENTS:
                 allowed = ", ".join(templates.CHECKIN_EVENTS)
@@ -344,8 +371,11 @@ class CheckInService:
             rnd = self._round(round_id)
             groups, in_area = self._classify(rnd)
             msg = self._render(rnd, "xem-truoc")
+            others = [h for h in self._c.households.all_households() if h.commune_code != rnd.commune_code]
             return CheckInPreview(
                 in_area=in_area,
+                # Tên thôn trùng nhau giữa các xã là chuyện thường: chỉ vùng vẽ mới có hộ xã khác bị bỏ ngoài
+                other_commune=len(self._in_area(rnd.area, others)) if rnd.area.kind == "polygon" else 0,
                 **groups,
                 body_vi=msg.body_vi,
                 sms=msg.sms,
