@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 from pathlib import Path
 
 import pytest
@@ -148,3 +149,20 @@ def test_the_first_21_development_cases_carry_an_answer_for_all_seven_fields():
         assert flags.get("says_already_safe", answer["says_already_safe"]) == answer["says_already_safe"], (
             name
         )
+
+
+def test_the_review_sheet_shows_the_answers_as_they_are_now():
+    """Phiếu cho người thứ hai rà (F07 T034): đủ 21 ca, năm ca nên đọc trước đứng đầu, tin và số người khớp tệp ca."""
+    folder = Path(__file__).resolve().parents[2] / "eval" / "cases"
+    cases = yaml.safe_load((folder / "tiep-nhan.yaml").read_text(encoding="utf-8"))[:21]
+    with (folder / "tiep-nhan-phieu-ra.csv").open(encoding="utf-8-sig", newline="") as f:
+        rows = {r["ca"]: r for r in csv.DictReader(f)}
+    assert list(rows)[:5] == ["04", "08", "12", "14", "15"]
+    assert sorted(rows) == [c["description"][:2] for c in cases]
+    for case in cases:
+        row, answer = rows[case["description"][:2]], case["metadata"]["labels"]
+        assert row["tin"] == " ".join(case["vars"]["text"].split())
+        assert row["so_nguoi"] == str(answer["people_count"] or "tin không nói")
+        assert (answer["commune_code"] or "tin không nói") in row["xa_moi"]
+        assert len(row["nguy_hiem"].split(", ")) == max(1, len(answer["hazards"]))
+        assert len(row["de_ton_thuong"].split(", ")) == max(1, len(answer["vulnerable"]))
