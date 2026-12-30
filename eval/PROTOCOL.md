@@ -138,3 +138,4 @@ Mọi thay đổi về định nghĩa chỉ số, ngưỡng hoặc cách lọc m
 |---|---|---|---|
 | 24/12/2026 | — | Thêm mục 2.1: cho phép đo một lần khi nhãn chưa có người thứ hai rà. Không đổi định nghĩa chỉ số, ngưỡng hay cách lọc mẫu | Không |
 | 30/12/2026 | Mọi chỉ số, thêm một cột | Vai A bật người đọc thứ hai ở Chung kết (25/12/2026), nên lần đo chạy hai cấu hình thay vì một: Chung kết và chỉ quy tắc. Sửa trước khi đo, chưa ai xem kết quả nào trên `giu-rieng-01`, `giu-rieng-02`. Không đổi định nghĩa chỉ số, ngưỡng hay cách lọc mẫu | Không |
+| 31/12/2026 | Không chỉ số nào | Vai A quyết giữ nguyên S2 và S4 dù thiếu hai điều so với đặc tả F04: nhãn không có mã hộ và tin sai không ghi thuộc loại nào. Phải nói hai giới hạn này cạnh mọi con số đo trên hai tập. Đồng thời chốt θ1 = 65, θ2 = 40 và trọng số hiện nay; không bật ngưỡng hiệu chuẩn conformal | Không |

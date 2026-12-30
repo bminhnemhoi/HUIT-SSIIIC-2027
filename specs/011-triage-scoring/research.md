@@ -145,7 +145,10 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
   cáo tỷ lệ chuyển cho người cạnh độ chính xác. Viết bằng thư viện chuẩn để không thêm phụ thuộc vào `backend/`.
 - **Phương án đã cân nhắc**: hồi quy logistic đa lớp rồi conformal trên xác suất (cần thư viện học máy, thêm phụ thuộc;
   có thể làm trong `eval/` nếu cần so sánh); bỏ conformal, chỉ dùng θ1 (không có bảo đảm tỷ lệ sai).
-- **Giao thức**: viết trước khi chạy (T026): tách S2 theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng; không
+- **Quyết định ngày 31/12/2026 (Vai A)**: không tách S2, vì S2 nay là tập giữ riêng chỉ đo một lần (`eval/PROTOCOL.md` mục 2). Hiệu chuẩn chạy trên S3,
+  tách theo sự vụ thành hai nửa, chỉ để báo cáo; Chung kết không có tệp ngưỡng nên hệ thống giữ θ1, θ2. Tỷ lệ sai trong phần tự chấp nhận và tỷ lệ chuyển cho
+  người trên tập giữ riêng lấy từ lần đo duy nhất. Đoạn giao thức ngày 19/12 dưới đây được thay bằng câu này ở chỗ nào nói tách S2.
+- **Giao thức ngày 19/12/2026**: viết trước khi chạy (T026): tách S2 theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng; không
   ai chỉnh luật hay ngưỡng trên phần kiểm thử; Vai A duyệt giao thức.
   - **Ngày viết giao thức**: 19/12/2026 (Vai C — Luân; **chờ Vai A duyệt** trước khi chạy đo trên S2).
   - **Cách tách tập**: tách tập sự vụ không trúng luật tính mạng (`P2`, `P3`) của S2 theo `incident_id` bằng `split_by_incident(..., cal_ratio=0.5, seed=2026)` — bảo đảm 0 sự vụ chung giữa phần hiệu chuẩn và phần kiểm thử đóng băng.

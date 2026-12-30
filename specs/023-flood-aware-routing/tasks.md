@@ -45,7 +45,7 @@ thời gian trực tuyến cho đội đường bộ là phần đang làm — n
 
 ### Cài đặt
 
-- [ ] T003 [US1] [GĐ0] [Vai A] [~0.5h] Sửa lời "tuyến tránh ngập tính sẵn" trong kịch bản demo (issue #1), slide và báo cáo ngắn thành mục tiêu Chung kết có nhãn [Mục tiêu]; thêm ghi chú "dời sang GĐ1" cho báo cáo dự án mục 10.1 dòng 7 — reports/ (báo cáo dự án mục 10.1) — DoD: không tài liệu trình bày nào nói tuyến đã tránh vùng ngập; Vai A tự duyệt và ghi vào issue #1
+- [x] T003 [US1] [GĐ0] [Vai A] [~0.5h] Sửa lời "tuyến tránh ngập tính sẵn" trong kịch bản demo (issue #1), slide và báo cáo ngắn thành mục tiêu Chung kết có nhãn [Mục tiêu]; thêm ghi chú "dời sang GĐ1" cho báo cáo dự án mục 10.1 dòng 7 — reports/ (báo cáo dự án mục 10.1) — DoD: không tài liệu trình bày nào nói tuyến đã tránh vùng ngập; Vai A tự duyệt và ghi vào issue #1 — Vai A tự duyệt và ghi vào issue #1 ngày 11/12/2026 (commit 5014de44, 36096f1) — bằng chứng: backend/tests/test_routing_honesty.py::test_plan_without_flood_routing_says_so
 
 **Điểm dừng**: hết phần GĐ0 của F23. Không có mã sản phẩm nào đổi trước giờ đóng băng.
 
@@ -103,7 +103,7 @@ lớp chặn; sự vụ trong vùng ngập có điểm tiếp cận; không tớ
 
 ### Cài đặt
 
-- [ ] T020 [US3] [GĐ1] [Vai D] [~2h] Nguồn thời gian WaterMatrix cho ca nô: đường chim bay, CUUNAN_BOAT_SPEED_KMH, không hệ số đường vòng, hình học là đoạn thẳng — backend/src/cuunan/geo/matrix.py — DoD: T018, T019 xanh; việc bỏ hệ số 1,4 cho ca nô được chủ spec F14 đồng ý trước khi gộp (research.md R7)
+- [x] T020 [US3] [GĐ1] [Vai D] [~2h] Nguồn thời gian WaterMatrix cho ca nô: đường chim bay, CUUNAN_BOAT_SPEED_KMH, không hệ số đường vòng, hình học là đoạn thẳng — backend/src/cuunan/geo/matrix.py — DoD: T018, T019 xanh; việc bỏ hệ số 1,4 cho ca nô được chủ spec F14 đồng ý trước khi gộp (research.md R7) — Vai A quyết 31/12/2026: giữ hệ số 1,4 cho ca nô, vì ca nô phải vòng tránh nhà, cây, dòng xiết; vế "không hệ số đường vòng" của câu việc bỏ. Nhãn tuyến nói rõ hệ số — bằng chứng: backend/tests/test_flood_routing.py::test_boat_cost_is_straight_line_not_road_graph
 
 ---
 

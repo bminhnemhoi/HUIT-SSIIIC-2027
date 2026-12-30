@@ -63,6 +63,9 @@ Chọn **phương án 3**:
   ngoài phân phối.
 - Ưu tiên phân loại thừa hơn phân loại thiếu với ca tính mạng chưa chắc, làm tăng tải cho bàn trực; báo
   cáo cả hai tỷ lệ.
+- **Giá trị cho Chung kết (Vai A chốt ngày 31/12/2026)**: θ1 = 65, θ2 = 40, trọng số giữ như `backend/src/cuunan/triage/scoring.py`. Căn cứ: đổi từng trọng số ±10% và
+  ±20% trên S1 làm nhiều nhất 2 trong 59 sự vụ đổi mức, không ca P1 nào mất (`specs/011-triage-scoring/research.md` R-10). Không bật ngưỡng hiệu chuẩn conformal.
+  Đây vẫn là giá trị minh họa cho tới khi có cán bộ thật cùng định trọng số.
 
 ## Xác nhận tuân thủ
 
