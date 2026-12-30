@@ -24,6 +24,7 @@ import {
   type RejectConfirmSnapshot,
 } from "./confirm-copy";
 import { EditFieldsForm } from "./edit-fields-form";
+import { send, sendAndWait } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { LocationFinder } from "./location-finder";
@@ -339,11 +340,12 @@ function CallbackForm({ id, done }: { id: string; done: () => void }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!result) return;
-    m.mutate(
+    send(
+      m,
       { id, body: { result, note: note.trim() } },
       {
-        onSuccess: () => {
-          toast.success("Đã ghi kết quả gọi lại", { description: CALLBACK_VI[result] });
+        confirm: () => toast.success("Đã ghi kết quả gọi lại", { description: CALLBACK_VI[result] }),
+        close: () => {
           setNote("");
           setResult("");
           done();
@@ -400,11 +402,12 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!p || outside) return;
-    m.mutate(
+    send(
+      m,
       { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim(), source: "ghim" } },
       {
-        onSuccess: () => {
-          toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` });
+        confirm: () => toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` }),
+        close: () => {
           pin.cancel();
           setNote("");
           done();
@@ -515,12 +518,19 @@ function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => vo
   // Dữ liệu tự làm mới: sự vụ không còn là P1 đó nữa thì hộp đóng, không gửi.
   const confirmLive = confirm != null && prioritySnapshotValid(confirm.snap, detail);
   if (confirm && !confirmLive) setConfirm(null);
-  const send = async (to: Priority | "", text: string) => {
+  const sendPriority = async (to: Priority | "", text: string) => {
     if (!to || text.length < 3) return;
-    await m.mutateAsync({ id: detail.incident_id, body: { priority: to, reason: text } });
-    toast.success(`Đã đổi mức sang ${to}`);
-    setReason("");
-    done();
+    await sendAndWait(
+      m,
+      { id: detail.incident_id, body: { priority: to, reason: text } },
+      {
+        confirm: () => toast.success(`Đã đổi mức sang ${to}`),
+        close: () => {
+          setReason("");
+          done();
+        },
+      },
+    );
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -531,7 +541,7 @@ function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => vo
       setConfirm({ snap, copy });
       return;
     }
-    void send(priority, reason.trim()).catch(() => undefined);
+    void sendPriority(priority, reason.trim()).catch(() => undefined);
   };
   return (
     <>
@@ -572,7 +582,7 @@ function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => vo
               setConfirm(null);
               return;
             }
-            await send(confirm.snap.to, confirm.snap.reason);
+            await sendPriority(confirm.snap.to, confirm.snap.reason);
           }}
         >
           <p>{confirm.copy.consequence}</p>
@@ -604,10 +614,17 @@ function ReviewForm({ detail, done }: { detail: IncidentDetail; done: () => void
   const needPriority = action === "doi_muc";
   const valid = reason.trim().length >= 3 && (!needPriority || priority !== "");
   const sendReview = async (body: { action: ReviewAction; priority: Priority | null; reason: string }) => {
-    await m.mutateAsync({ id: detail.incident_id, body });
-    toast.success(body.action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên");
-    setReason("");
-    done();
+    await sendAndWait(
+      m,
+      { id: detail.incident_id, body },
+      {
+        confirm: () => toast.success(body.action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên"),
+        close: () => {
+          setReason("");
+          done();
+        },
+      },
+    );
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();

@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/needs-review-queries";
 import { fmtDateTime } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { PanelHeader } from "./household-review";
 
@@ -81,10 +82,11 @@ function NeedsReviewPanel({
   const rerun = useRerunNeedsReview();
   const rows = q.data ?? [];
   const run = (itemId: string) => {
-    rerun.mutate(
+    send(
+      rerun,
       { itemId },
       {
-        onSuccess: (res) => {
+        confirm: (res) => {
           if (res.new_item_id) toast.warning("Máy vẫn chưa đọc được, tin còn trong hàng này");
           else toast.success("Đã đọc lại tin");
         },

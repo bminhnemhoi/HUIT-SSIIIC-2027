@@ -50,6 +50,7 @@ import {
   type ConfirmCopy,
   type DispatchConfirmSnapshot,
 } from "./confirm-copy";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { QUIET, ReasonField, Submit } from "./incident-actions";
@@ -1072,13 +1073,13 @@ function EscalateForm({ id, ticket, done }: { id: string; ticket: string; done: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || m.isPending) return;
-    m.mutate(
+    send(
+      m,
       { id, reason: reason.trim() },
       {
-        onSuccess: () => {
-          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
-          done();
-        },
+        confirm: () =>
+          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` }),
+        close: done,
       },
     );
   };

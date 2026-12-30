@@ -13,6 +13,7 @@ import {
 } from "@/lib/household-state";
 import { REASON_PII_HINT } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 
 /** Nút phụ trong thẻ rà soát hộ (F38 T049): nền dịu, cao 40 px. Hai biểu mẫu dùng nút phụ để khối chỉ có một nút chính. */
@@ -37,13 +38,10 @@ export function HouseholdStatusForm({ householdId, onDone }: { householdId: stri
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!state) return;
-    // Không dùng onSuccess của mutate: hộ ghi xong rời hàng, biểu mẫu bị gỡ trước khi tải lại xong thì lời gọi đó không chạy.
-    m.mutateAsync({ householdId, state, note: note.trim() }).then(
-      () => {
-        toast.success("Đã ghi tình trạng hộ");
-        onDone();
-      },
-      () => undefined, // lỗi hiện qua m.error
+    send(
+      m,
+      { householdId, state, note: note.trim() },
+      { confirm: () => toast.success("Đã ghi tình trạng hộ"), close: onDone },
     );
   };
 
@@ -113,11 +111,14 @@ export function BulkStatusForm({ onDone }: { onDone: () => void }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (ids.length === 0) return;
-    m.mutate(
+    send(
+      m,
       { ids },
       {
-        onSuccess: (r) => {
+        confirm: (r) => {
           if (r.updated.length > 0) toast.success(`${r.updated.length} hộ đã ghi "đã sơ tán"`);
+        },
+        close: (r) => {
           setRaw("");
           if (r.unknown_ids.length === 0) onDone();
         },

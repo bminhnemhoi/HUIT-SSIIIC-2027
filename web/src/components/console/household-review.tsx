@@ -7,6 +7,7 @@ import { HOUSEHOLD_ROLES } from "@/lib/api/gd1";
 import { useHouseholdCoverage, useHouseholdReview, useRequestHouseholdCheck } from "@/lib/api/gd1-queries";
 import type { HouseholdCoverage, HouseholdReviewRow } from "@/lib/api/gd1-types";
 import { useIdentity } from "@/lib/identity";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { BulkStatusForm, HouseholdStatusForm } from "./household-status-form";
 
@@ -125,10 +126,7 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
   const total = review.data?.total ?? 0;
   const cov = coverage.data;
   const ask = (householdId: string) => {
-    check.mutate(
-      { householdId },
-      { onSuccess: () => toast.success("Đã gửi đề nghị cho người chỉ huy") },
-    );
+    send(check, { householdId }, { confirm: () => toast.success("Đã gửi đề nghị cho người chỉ huy") });
   };
 
   return (
@@ -188,8 +186,7 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
               onToggleStatus={() =>
                 setForm(form?.kind === "row" && form.id === r.household_id ? null : { kind: "row", id: r.household_id })
               }
-              // Câu trả lời có thể về sau khi người trực đã mở biểu mẫu của hộ khác: chỉ đóng đúng biểu mẫu vừa gửi.
-              onStatusDone={() => setForm((f) => (f?.kind === "row" && f.id === r.household_id ? null : f))}
+              onStatusDone={() => setForm(null)}
             />
           ))}
         {total > rows.length && rows.length > 0 && (

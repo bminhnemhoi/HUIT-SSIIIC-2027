@@ -10,6 +10,7 @@ import { useIdentity } from "@/lib/identity";
 import { canDecidePriority } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { PRIORITY_LONG_VI } from "@/lib/vocab";
+import { send, sendAndWait } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { QUIET, ReasonField, SOLID } from "./incident-actions";
 
@@ -60,13 +61,13 @@ function ChooseLevel({ detail }: { detail: IncidentDetail }) {
   const choose = (p: BlindLevel) => {
     if (assess.isPending) return;
     setChoosing(p);
-    assess.mutate(
+    void sendAndWait(
+      assess,
       { id: detail.incident_id, priority: p },
-      {
-        onSuccess: () => toast.success(`Đã ghi mức ${p} bạn chọn`),
-        onSettled: () => setChoosing(null),
-      },
-    );
+      { confirm: () => toast.success(`Đã ghi mức ${p} bạn chọn`) },
+    )
+      .catch(() => undefined)
+      .finally(() => setChoosing(null));
   };
   return (
     <section aria-label="Đánh giá độc lập" className="px-5 pb-4">
@@ -122,18 +123,19 @@ function FinalizeLevel({ detail, blind }: { detail: IncidentDetail; blind: Incid
   const needReason = sys === null || sys !== own;
   const reasonReady = reason.trim().length >= 3;
 
-  const send = (keep: "own" | "system", why = "") => {
+  const finish = (keep: "own" | "system", why = "") => {
     if (finalize.isPending) return;
-    finalize.mutate(
+    send(
+      finalize,
       { id: detail.incident_id, body: { keep, reason: keep === "own" ? why : "" } },
-      { onSuccess: () => toast.success("Đã chốt mức cuối") },
+      { confirm: () => toast.success("Đã chốt mức cuối") },
     );
   };
   const keepOwn = () => {
     if (finalize.isPending) return;
     if (lowersP1 && !mayLowerP1) return;
     if (!needReason) {
-      send("own");
+      finish("own");
       return;
     }
     if (!askReason) {
@@ -141,7 +143,7 @@ function FinalizeLevel({ detail, blind }: { detail: IncidentDetail; blind: Incid
       return;
     }
     if (!reasonReady) return;
-    send("own", reason.trim());
+    finish("own", reason.trim());
   };
 
   const base = blind.base_accuracy;
@@ -168,7 +170,7 @@ function FinalizeLevel({ detail, blind }: { detail: IncidentDetail; blind: Incid
         <button type="button" disabled={keepDisabled} onClick={keepOwn} className={btn(keepSolid)}>
           Giữ mức của tôi ({own})
         </button>
-        <button type="button" disabled={finalize.isPending} onClick={() => send("system")} className={btn(!keepSolid)}>
+        <button type="button" disabled={finalize.isPending} onClick={() => finish("system")} className={btn(!keepSolid)}>
           Theo máy ({sys})
         </button>
       </>

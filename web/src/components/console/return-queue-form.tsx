@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useReturnToQueue } from "@/lib/api/gd1-queries";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { ReasonField, Submit } from "./incident-actions";
 
@@ -15,11 +16,12 @@ export function ReturnQueueForm({ id, done }: { id: string; done: () => void }) 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
+    send(
+      m,
       { id, reason: reason.trim() },
       {
-        onSuccess: () => {
-          toast.success("Đã trả về hàng chờ xã");
+        confirm: () => toast.success("Đã trả về hàng chờ xã"),
+        close: () => {
           setReason("");
           done();
         },

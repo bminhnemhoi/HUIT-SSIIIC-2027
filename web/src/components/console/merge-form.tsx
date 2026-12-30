@@ -8,6 +8,7 @@ import { useIncidents } from "@/lib/api/queries";
 import type { IncidentDetail, IncidentState, IncidentView } from "@/lib/api/types";
 import { fmtTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { FIELD, LABEL, ReasonField, Submit } from "./incident-actions";
 
@@ -82,15 +83,17 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
+    send(
+      m,
       { id: detail.incident_id, body: { absorb_incident_id: choice, reason: reason.trim() } },
       {
-        onSuccess: (res) => {
+        confirm: (res) =>
           toast.success("Đã gộp sự vụ", {
             description: res.absorbed.ticket_code
               ? `Sự vụ ${res.absorbed.ticket_code} đã gộp vào ${res.kept.ticket_code ?? keptLabel}.`
               : undefined,
-          });
+          }),
+        close: () => {
           setReason("");
           setSelected("");
           setLost(false);
