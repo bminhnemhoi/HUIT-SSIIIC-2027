@@ -205,6 +205,15 @@ export function startEventStream(deps: StreamDeps): () => void {
       }
       schedule(qk.reviews, qk.health, qk.ledger, qk.sitrep);
     });
+    source.addEventListener("checkin", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(["checkins"], qk.ledger);
+    });
+    source.addEventListener("card.upserted", (e) => {
+      cursor.track(e.lastEventId);
+      const team = parse<{ team_id?: string }>(e)?.team_id;
+      schedule(team ? ["field", "cards", team] : ["field", "cards"]);
+    });
     source.addEventListener("plan.proposed", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.plans, qk.teams, qk.incidents, qk.ledger);

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { AreaOverlay, type AreaDrawing } from "./area-draw";
 import { BoxIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon, MaximizeIcon, MinusIcon, PanelsLeftRightIcon, PlusIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, MapLayerMouseEvent, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -92,6 +93,7 @@ export type MapInset = { top: number; right: number; bottom: number; left: numbe
 const NO_INSET: MapInset = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface IncidentMapProps {
+  areaDraw?: { drawing: AreaDrawing; pick: (point: [number, number]) => void };
   incidents: IncidentView[];
   teams: Team[];
   flood?: FloodCollection;
@@ -760,7 +762,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
 
         // Ô vùng im lặng: bấm ô hiện nút "Đề nghị khảo sát vùng"; chỉ gửi khi người trực bấm nút.
         m.on("click", SILENCE_FILL_LAYER, (e) => {
-          if (live.current.pinMode || quiet()) return;
+          if (live.current.pinMode || live.current.areaDraw || quiet()) return;
           // Điểm sự vụ, đội hay hộ nằm trên ô thì bấm thuộc về lớp trên.
           if (
             m.queryRenderedFeatures(e.point, {
@@ -842,6 +844,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         };
 
         m.on("click", (e) => {
+          if (live.current.areaDraw) {
+            live.current.areaDraw.pick([Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))]);
+            return;
+          }
           const pinMode = live.current.pinMode;
           const f = pinMode ? undefined : m.queryRenderedFeatures(e.point, { layers: clickable })[0];
           // Một đối tượng không phải nhóm mà cũng không có mã sự vụ thì bỏ qua, như trước.
@@ -1162,6 +1168,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     >
       {/* Không dùng absolute: CSS của MapLibre (ngoài @layer) đặt .maplibregl-map { position: relative }. */}
       <div ref={container} className="h-full w-full" aria-label="Bản đồ sự vụ" role="region" />
+      {mapObj && props.areaDraw && <AreaOverlay map={mapObj} drawing={props.areaDraw.drawing} />}
 
       <div
         className={cn(
