@@ -133,7 +133,7 @@ function Package({ entry, card, open }: { entry: DeskEntry; card: Handoff | unde
           <h2 className="mb-3 text-ui-sm font-semibold">Trả lời (mô phỏng)</h2>
           <ol className="space-y-3 text-ui-sm">
             <Reply at={entry.received_at}>
-              Nhận gói, cấp mã <span className="font-semibold tabular">{entry.acceptance_code}</span>
+              Nhận gói, cấp mã <span className="font-semibold whitespace-nowrap tabular">{entry.acceptance_code}</span>
             </Reply>
             {card?.statuses.map((s) => (
               <Reply key={s.status} at={s.at}>
