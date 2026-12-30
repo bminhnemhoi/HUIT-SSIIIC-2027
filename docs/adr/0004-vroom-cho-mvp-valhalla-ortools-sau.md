@@ -99,7 +99,7 @@ những gì hệ thống làm.
 3. **Tránh vùng ngập ở GĐ1 (F23) là bản gọn.** Cổng `geo/routing.Router` có bộ giả lập dạng lưới cho kiểm thử; bộ nối
    Valhalla (F23 T013) chưa có. Khi có bộ định tuyến, mỗi chặng căn cứ → sự vụ của đội đường bộ được định tuyến ngoài
    khóa kho và kiểm lại bằng phép giao với lớp chặn; mỗi đội đường bộ nhận một điểm mỗi phương án vì chặng nối tiếp
-   chưa được định tuyến; ca nô giữ ước lượng (bỏ hệ số 1,4 cho ca nô còn chờ chủ spec F14); lớp chặn được ghi bằng
+   chưa được định tuyến; ca nô giữ ước lượng, gồm hệ số 1,4 (Vai A quyết giữ ngày 31/12/2026); lớp chặn được ghi bằng
    `closures_snapshot = <layer_id>@<băm>`. Kỹ năng và phương tiện đi vào VROOM bằng `skills` theo bảng ánh xạ
    `data/reference/dispatch_skills.json` khi bảng đã được Vai A duyệt (F14 T025, T026).
 
