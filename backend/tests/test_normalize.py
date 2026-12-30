@@ -532,6 +532,7 @@ def test_places_named_after_people_are_kept(text):
         ("TÔI LÀ HƯƠNG Ở HÒA THỊNH", "TÔI LÀ [TÊN] Ở HÒA THỊNH"),
         ("C.HOA KẸT TRÊN MÁI", "C.[TÊN] KẸT TRÊN MÁI"),
         ("CẬU MINH ÔM BÉ NA", "CẬU [TÊN] ÔM BÉ [TÊN]"),
+        ("CỨU NHÀ BÀ LAN Ở THÔN 3", "CỨU NHÀ [TÊN] Ở THÔN 3"),
     ],
 )
 def test_t051_bare_lowercase_and_allcaps_names_are_masked(text, masked):

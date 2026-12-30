@@ -57,7 +57,7 @@ _NOT_A_NAME = frozenset(
         "xóm", "cũng", "thì", "mà", "đi", "về", "lên", "xuống", "không", "có", "được", "phải", "nhà",
         "mẹ", "bầu", "bé", "em", "chị", "anh", "ý", "giáo", "mấy", "nào", "đâu", "gì", "trong", "ngoài",
         "trên", "dưới", "thôn", "buôn", "ấp", "làng", "khu", "tổ", "xã", "phường", "huyện", "tỉnh",
-        "thị", "đường", "số",
+        "thị", "đường", "số", "lập",
     }
 )  # fmt: skip
 _NOT_A_NAME_ASCII = frozenset(fold(w) for w in _NOT_A_NAME)
@@ -144,14 +144,18 @@ def _bare(word: str) -> str:
 def name_follows(honorific: str, word: str) -> bool:
     """``word`` đứng ngay sau danh xưng ``honorific`` có phải (một phần) tên người không.
 
-    Viết hoa chữ cái đầu thì là tên. Với danh xưng có dấu ("bà", "ông", "chị"...) thì cả tên viết thường
-    ("bà lan") cũng là tên, trừ các cụm thường gặp như "bà con", "ông bà", "bà ở thôn...".
+    Viết hoa chữ cái đầu thì là tên; khi cả danh xưng lẫn từ sau đều viết hoa toàn bộ (tin viết hoa cả câu,
+    F07 T051), từ thường dùng như "EM TÊN", "BÀ CON", "CÔ LẬP" không bị nhận nhầm là tên. Với danh xưng có dấu
+    ("bà", "ông", "chị"...) thì cả tên viết thường ("bà lan") cũng là tên, trừ các cụm thường gặp.
     Viết thường sau danh xưng không dấu ("ba nguoi", "ba thôn") không bị coi là tên.
     """
     bare = _bare(word)
     if not bare[:1].isalpha():
         return False
     if bare[:1].isupper():
+        if _shout(_bare(honorific)) and _shout(bare):
+            low = bare.lower()
+            return low not in (_LOWER_NOT_NAME_ASCII if fold(low) == low else _LOWER_NOT_NAME)
         return True
     if _bare(honorific).lower() not in _DIACRITIC_HONORIFICS:
         return False
@@ -244,30 +248,591 @@ _NOT_A_NAME_HERE = _PLACE_TYPES | frozenset(
         "đầy", "khác", "chưa", "trai", "gái", "nguoi", "ông", "bà", "anh", "chị", "em", "cô", "chú", "bác", "cậu", "mẹ", "bố", "vợ",
     }
 )  # fmt: skip
-# "Hồ Sông Hinh", "Hồ Chí Minh", "Phan Rang Tháp Chàm": mở đầu bằng một họ nhưng là địa danh
+# "Hồ Sông Hinh", "Hồ Chí Minh", "Phan Rang Tháp Chàm", "Lý Sơn", "Hoàng Sa": mở đầu bằng một họ nhưng là địa danh hoặc từ ghép
 _PLACE_STARTS = {
-    "hồ": frozenset({"sông", "hòn", "thủy", "núi", "suối", "đồng", "chứa", "chí", "tây", "gươm"}),
+    "hồ": frozenset(
+        {"sông", "hòn", "thủy", "núi", "suối", "đồng", "chứa", "chí", "tây", "gươm", "nước", "tràm", "cốc"}
+    ),
     "phan": frozenset({"rang", "thiết", "ri", "rí"}),
+    "lý": frozenset({"sơn", "nhân", "do"}),
+    "hoàng": frozenset({"sa", "mai", "hóa", "su", "liên", "hôn", "loạn"}),
+    "lê": frozenset({"chân", "thê", "lết"}),
+    "trần": frozenset({"nhà", "trụi", "gian"}),
+    "phạm": frozenset({"vi"}),
+    "đỗ": frozenset({"xe"}),
+    "bùi": frozenset({"ngùi"}),
+    "ngô": frozenset({"khoai"}),
+    "dương": frozenset({"tính"}),
+    "vũ": frozenset({"bão", "lực", "khí"}),
+    "võ": frozenset({"thuật"}),
 }
-# Không dấu thì "duong", "ho", "do", "vo" còn là đường, hồ, đổ, vỡ
+_PLACE_STARTS_ASCII = {fold(k): frozenset(fold(v) for v in vs) for k, vs in _PLACE_STARTS.items()}
+# Không dấu thì "duong", "ho", "do", "vo", "dang", "tran" còn là đường, hồ, đổ, vô/vợ, đang, tràn
 _CLEAR_SURNAMES_ASCII = SURNAMES_ASCII - {"duong", "ho", "do", "vo"}
+# Họ có dấu ít nhập nhằng khi viết thường toàn bộ (F07 T051): tránh "hồ chứa", "đỗ xe", "lý do", "dương tính", "lê thê"
+_LOWER_SURNAMES = SURNAMES - {"hồ", "đỗ", "lý", "dương", "lê", "vũ", "võ"}
 # Chữ đầu câu viết hoa đứng trước họ tên ("Cứu Trần Quốc Tuấn"); chữ viết hoa khác là phần đầu của một địa danh
 _BEFORE_A_PERSON = frozenset(
-    {"cứu", "cuu", "nhà", "đình", "tìm", "tim", "có", "giúp", "gọi", "người", "báo", "cho"}
+    {
+        "cứu",
+        "cuu",
+        "nhà",
+        "nha",
+        "đình",
+        "tìm",
+        "tim",
+        "có",
+        "co",
+        "giúp",
+        "giup",
+        "gọi",
+        "goi",
+        "người",
+        "báo",
+        "cho",
+    }
 )
+# Từ thường dùng trong tin cứu nạn (đại từ, động từ, giới từ, danh từ chỉ đồ vật/tình trạng) không phải tên người
+# khi xét tên viết thường ngoài khung "tên" hoặc tin viết hoa cả câu (F07 T051). Cố ý KHÔNG đưa các tên riêng phổ biến
+# ("an", "bình", "mai", "nam", "hoa", "lan", "minh", "sơn", "thành", "trung", "nghĩa"...) vào danh sách này.
+_LOWER_NOT_NAME = (
+    _NOT_A_NAME
+    | _NOT_A_NAME_HERE
+    | _SELF
+    | _KIN
+    | _AT
+    | frozenset(
+        {
+            "tui",
+            "bè",
+            "sơ",
+            "nhỏ",
+            "lớn",
+            "dân",
+            "khách",
+            "nạn",
+            "sinh",
+            "tình",
+            "nguyện",
+            "đoàn",
+            "nhóm",
+            "sĩ",
+            "tá",
+            "thợ",
+            "lái",
+            "mọi",
+            "ai",
+            "đây",
+            "vừa",
+            "sắp",
+            "mới",
+            "vẫn",
+            "chỉ",
+            "rất",
+            "quá",
+            "lắm",
+            "hơn",
+            "nhất",
+            "đừng",
+            "hãy",
+            "xin",
+            "làm",
+            "ơn",
+            "ơi",
+            "ôi",
+            "à",
+            "ạ",
+            "nhé",
+            "nha",
+            "vậy",
+            "nữa",
+            "lại",
+            "ra",
+            "vào",
+            "vô",
+            "tới",
+            "đến",
+            "từ",
+            "cho",
+            "của",
+            "bằng",
+            "tự",
+            "sẽ",
+            "ko",
+            "còn",
+            "hết",
+            "thiếu",
+            "muốn",
+            "biết",
+            "thấy",
+            "nghe",
+            "nói",
+            "nhắn",
+            "báo",
+            "hỏi",
+            "cứu",
+            "giúp",
+            "tìm",
+            "chạy",
+            "ngồi",
+            "đứng",
+            "nằm",
+            "sống",
+            "chết",
+            "chìm",
+            "đuối",
+            "rét",
+            "lạnh",
+            "run",
+            "ho",
+            "ói",
+            "nôn",
+            "yếu",
+            "nặng",
+            "nhẹ",
+            "khỏe",
+            "ổn",
+            "vác",
+            "ôm",
+            "bồng",
+            "cõng",
+            "khóc",
+            "đau",
+            "bụng",
+            "sanh",
+            "đẻ",
+            "chảy",
+            "máu",
+            "khó",
+            "thở",
+            "ngất",
+            "sốt",
+            "thuốc",
+            "gạo",
+            "mì",
+            "sữa",
+            "trượt",
+            "té",
+            "ngã",
+            "gãy",
+            "cố",
+            "hộ",
+            "vài",
+            "nhiều",
+            "ít",
+            "một",
+            "hai",
+            "ba",
+            "bốn",
+            "năm",
+            "sáu",
+            "bảy",
+            "tám",
+            "chín",
+            "mười",
+            "chục",
+            "trăm",
+            "nhưng",
+            "hoặc",
+            "hay",
+            "nếu",
+            "vì",
+            "nên",
+            "khi",
+            "lúc",
+            "giờ",
+            "hôm",
+            "nay",
+            "đêm",
+            "sáng",
+            "trưa",
+            "chiều",
+            "tối",
+            "lũ",
+            "lụt",
+            "mưa",
+            "gió",
+            "bão",
+            "sông",
+            "suối",
+            "đầm",
+            "ao",
+            "sân",
+            "giường",
+            "bếp",
+            "cửa",
+            "sổ",
+            "cổng",
+            "vách",
+            "tường",
+            "phòng",
+            "xe",
+            "ghe",
+            "thuyền",
+            "xuồng",
+            "đò",
+            "nô",
+            "điện",
+            "thoại",
+            "sóng",
+            "mạng",
+            "xăng",
+            "đèn",
+            "nước",
+            "lúa",
+            "kho",
+            "chăn",
+            "áo",
+            "quần",
+            "giấy",
+            "tờ",
+            "đồ",
+            "đạc",
+            "rút",
+            "dâng",
+            "xiết",
+            "sâu",
+            "cao",
+            "nhanh",
+            "chậm",
+            "mặt",
+            "cổ",
+            "ngực",
+            "đầu",
+            "gối",
+            "lưng",
+            "chân",
+            "tay",
+            "mái",
+            "nóc",
+            "gác",
+            "lầu",
+            "tầng",
+            "trệt",
+            "lửng",
+            "ngói",
+            "tôn",
+            "gạch",
+            "đất",
+            "đá",
+            "bùn",
+            "cây",
+            "xanh",
+            "đỏ",
+            "trắng",
+            "đen",
+            "sập",
+            "sụp",
+            "sạt",
+            "lở",
+            "cuốn",
+            "trôi",
+            "mất",
+            "liên",
+            "lạc",
+            "pin",
+            "ngập",
+            "gấp",
+            "gọi",
+            "sđt",
+            "rồi",
+            "nhờ",
+            "ghé",
+            "coi",
+            "xem",
+            "đưa",
+            "di",
+            "dời",
+            "tán",
+            "tránh",
+            "trú",
+            "dâu",
+            "rể",
+            "láng",
+            "giềng",
+            "chỗ",
+            "nơi",
+            "bên",
+            "kế",
+            "cạnh",
+            "sau",
+            "trước",
+            "giữa",
+            "cuối",
+            "xong",
+            "thôi",
+            "chừ",
+            "nớ",
+            "mô",
+            "ni",
+            "răng",
+            "chắc",
+            "lỡ",
+            "chính",
+            "riêng",
+            "chung",
+            "cùng",
+            "theo",
+            "tạm",
+            "thời",
+            "đều",
+            "cứ",
+            "để",
+            "mang",
+            "chờ",
+            "đợi",
+            "gửi",
+            "nhận",
+            "chuyển",
+            "hẹn",
+            "tuần",
+            "ngày",
+            "tháng",
+            "tuổi",
+            "mét",
+            "tấc",
+            "phân",
+            "đợt",
+            "lần",
+            "bữa",
+            "bài",
+            "chuyện",
+            "tin",
+            "lời",
+            "câu",
+            "tên",
+            "mã",
+            "phiếu",
+            "lực",
+            "lượng",
+            "quyền",
+            "tế",
+            "cấp",
+            "thương",
+            "tích",
+            "bệnh",
+            "tim",
+            "huyết",
+            "áp",
+            "tiểu",
+            "hen",
+            "suyễn",
+            "thần",
+            "kinh",
+            "tai",
+            "biến",
+            "đột",
+            "quỵ",
+            "thai",
+            "phụ",
+            "sản",
+            "sạc",
+            "máy",
+            "tín",
+            "hiệu",
+            "chập",
+            "chờn",
+            "ngắt",
+            "quãng",
+            "ồn",
+            "kết",
+            "thúc",
+            "giây",
+            "phút",
+            "tổng",
+            "tĩnh",
+            "phào",
+            "cám",
+            "cảm",
+            "đăng",
+            "ký",
+            "hỗ",
+            "trợ",
+            "giống",
+            "vụ",
+            "bảo",
+            "hiểm",
+            "văn",
+            "hóa",
+            "muối",
+            "cá",
+            "khô",
+            "bao",
+            "thùng",
+            "gói",
+            "lít",
+            "đồng",
+            "triệu",
+            "nghìn",
+            "ngàn",
+            "tỷ",
+            "đủ",
+            "rõ",
+            "sẵn",
+            "sàng",
+            "khẩn",
+            "nguy",
+            "thấp",
+            "nhỉ",
+            "chứ",
+            "sao",
+            "nhiêu",
+            "sos",
+            "help",
+            "mn",
+            "ae",
+            "ad",
+            "sdt",
+            "dt",
+            "đt",
+            "tđv",
+            "ng",
+            "tràn",
+            "vỡ",
+            "bị",
+            "với",
+            "trời",
+            "liệt",
+            "dậy",
+            "đỡ",
+            "chừng",
+            "nhịp",
+            "kêu",
+            "mắt",
+            "mở",
+            "rỉ",
+            "chút",
+            "bẩn",
+            "lơ",
+            "mơ",
+            "mải",
+            "mãi",
+            "kịp",
+            "lội",
+            "bơi",
+            "bám",
+            "trèo",
+            "leo",
+            "dắt",
+            "kèm",
+            "ngang",
+            "xoáy",
+            "đục",
+            "ngầu",
+            "cát",
+            "bờ",
+            "đê",
+            "cống",
+            "mương",
+            "ruộng",
+            "vườn",
+            "cầu",
+            "ngầm",
+            "tròn",
+            "vuông",
+            "tụi",
+            "bọn",
+            "chúng",
+        }
+    )
+) - {"minh"}
+# Tên riêng phổ biến khi bỏ dấu trùng với từ thường ("lần"→lan, "hóa"→hoa, "mái"→mai, "mình"→minh, "tuần"→tuan...):
+# chỉ loại khỏi danh sách không dấu để không bỏ sót "Lan", "Hoa", "Mai", "Minh", "Tuấn"...
+_COMMON_GIVEN_ASCII = frozenset(
+    {
+        "an",
+        "anh",
+        "binh",
+        "chi",
+        "cuong",
+        "duc",
+        "dung",
+        "ha",
+        "hai",
+        "hanh",
+        "hien",
+        "hieu",
+        "hoa",
+        "hung",
+        "huong",
+        "huy",
+        "khanh",
+        "khoa",
+        "kien",
+        "lam",
+        "lan",
+        "lien",
+        "linh",
+        "loc",
+        "loi",
+        "long",
+        "luan",
+        "mai",
+        "minh",
+        "my",
+        "na",
+        "nam",
+        "nga",
+        "nghia",
+        "ngoc",
+        "nhi",
+        "nhung",
+        "oanh",
+        "phat",
+        "phong",
+        "phu",
+        "phuc",
+        "phuong",
+        "quan",
+        "quang",
+        "quy",
+        "quynh",
+        "son",
+        "tai",
+        "tam",
+        "tan",
+        "thai",
+        "thang",
+        "thanh",
+        "thao",
+        "thinh",
+        "thu",
+        "thuy",
+        "tien",
+        "toan",
+        "trang",
+        "tri",
+        "trong",
+        "truc",
+        "trung",
+        "tu",
+        "tuan",
+        "tung",
+        "tuyen",
+        "tuyet",
+        "uyen",
+        "van",
+        "viet",
+        "vinh",
+        "vy",
+        "xuan",
+        "yen",
+    }
+)
+_LOWER_NOT_NAME_ASCII = frozenset(fold(w) for w in _LOWER_NOT_NAME) - _COMMON_GIVEN_ASCII
 _MAX_NAME_WORDS = 4
 
 
 def framed_name_spans(text: str) -> list[tuple[int, int]]:
-    """Các đoạn là tên người theo khung câu, ngoài hai dấu hiệu của ``has_person_name``:
+    """Các đoạn là tên người theo khung câu, ngoài hai dấu hiệu của ``has_person_name`` (F18 T038, F07 T051):
 
-    - tự xưng: "em tên Tuấn", "tên em là Hương", "tôi là Tuấn";
-    - danh xưng viết tắt: "c.Hoa", "a. Tuấn", "a Tuấn";
-    - từ chỉ quan hệ không có trong ``HONORIFICS``: "cậu Minh", "vợ Tuấn", "bé Na";
-    - họ phổ biến và ít nhất hai chữ viết hoa nữa: "Trần Quốc Tuấn".
+    - tự xưng: "em tên Tuấn", "tên em là Hương", "tôi là Tuấn", "tôi là tuấn", "EM TÊN TUẤN";
+    - danh xưng viết tắt: "c.Hoa", "c.hoa", "a. Tuấn", "a. tuấn", "a Tuấn", "C.HOA";
+    - từ chỉ quan hệ không có trong ``HONORIFICS``: "cậu Minh", "cậu minh", "vợ tuấn", "bé na", "CẬU MINH";
+    - họ phổ biến đứng trần từ hai chữ trở lên: "Trần Quốc Tuấn", "Nguyễn Lan", "nguyễn lan", "NGUYỄN LAN".
 
-    Tên đứng sau từ chỉ nơi ("đường", "trường", "xã", "thôn"), sau số nhà, giới từ nơi chốn, hay trong dãy tên đường thì
-    bỏ qua. Không thấy được: "Nguyễn Lan" đứng trần, tên viết thường ngoài khung "tên", và tin viết hoa cả câu.
+    Tên đứng sau từ chỉ nơi ("đường", "trường", "xã", "thôn"), sau số nhà, giới từ nơi chốn, trong dãy tên đường hay
+    địa danh bắt đầu bằng một họ ("Hồ Tây", "Phan Thiết", "Lý Sơn", "Hoàng Sa") thì bỏ qua.
     """
     words = list(_WORD.finditer(text))
     found: list[tuple[int, int]] = []
@@ -276,11 +841,12 @@ def framed_name_spans(text: str) -> list[tuple[int, int]]:
     )  # chữ cuối của một họ tên đã nhận là địa danh, để xét tiếp dãy "đường Lê Lợi, Trần Phú"
     i = 0
     while i < len(words):
-        start = _framed_at(text, words, i, places)
-        if start is None:
+        hit = _framed_at(text, words, i, places)
+        if hit is None:
             i += 1
             continue
-        end = _name_end(text, words, start)
+        start, kind = hit
+        end = _name_end(text, words, start, kind)
         found.append((words[start].start(), words[end - 1].end()))
         i = end
     return found
@@ -306,15 +872,62 @@ def _shout(word: str) -> bool:
     return len(word) > 1 and word.isupper()
 
 
+def _in_allcaps(words: list[re.Match[str]], i: int) -> bool:
+    """Từ ``i`` nằm trong một câu hoặc cụm viết hoa toàn bộ."""
+    if not _shout(words[i].group()):
+        return False
+    return any(
+        0 <= k < len(words) and k != i and _shout(words[k].group()) for k in (i - 2, i - 1, i + 1, i + 2)
+    )
+
+
+def _is_not_name_word(words: list[re.Match[str]], i: int) -> bool:
+    """Từ ``i`` là từ thường dùng (không phải tên người) trong ngữ cảnh viết thường hoặc viết hoa cả câu."""
+    low = _low(words, i)
+    if not low or not low.isalpha() or len(low) < 2:
+        return True
+    if low in _LOWER_NOT_NAME:
+        return True
+    if fold(low) == low and low in _LOWER_NOT_NAME_ASCII:
+        return True
+    if low == "an" and (_low(words, i + 1) in {"toàn", "toan"} or _low(words, i - 1) in {"công", "cong"}):
+        return True
+    return low in {"bình", "binh"} and _low(words, i + 1) in {"tĩnh", "tinh", "dương", "duong"}
+
+
 def _proper(words: list[re.Match[str]], i: int) -> bool:
     """Từ viết hoa chữ đầu có thể là tên người."""
+    if not (0 <= i < len(words)):
+        return False
     word = words[i].group()
     return word[0].isupper() and word.isalpha() and word.lower() not in _NOT_A_NAME_HERE
 
 
-def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) -> int | None:
-    """Vị trí chữ đầu của tên nếu khung câu mở ở từ ``i``."""
-    word, low = words[i].group(), _low(words, i)
+def _name_candidate(words: list[re.Match[str]], i: int, *, allow_lower: bool = False) -> str | None:
+    """Kiểu chữ của từ có thể là tên ở vị trí ``i``: ``"title"``, ``"shout"``, ``"lower"`` hoặc ``None``."""
+    if not (0 <= i < len(words)):
+        return None
+    word = words[i].group()
+    if not word.isalpha():
+        return None
+    if _in_allcaps(words, i):
+        return None if _is_not_name_word(words, i) else "shout"
+    if _proper(words, i) and not _shout(word):
+        return "title"
+    if allow_lower and word.islower() and not _is_not_name_word(words, i):
+        return "lower"
+    return None
+
+
+def _is_place_start(low: str, next_low: str) -> bool:
+    if next_low in _PLACE_STARTS.get(low, ()):
+        return True
+    return fold(low) == low and fold(next_low) in _PLACE_STARTS_ASCII.get(low, ())
+
+
+def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) -> tuple[int, str] | None:
+    """(Vị trí chữ đầu của tên, kiểu khớp) nếu khung câu mở ở từ ``i``."""
+    low = _low(words, i)
     if words[i].start() > 0 and text[words[i].start() - 1] == "[":  # "[TÊN]", "[SĐT]"
         return None
     if (
@@ -331,48 +944,79 @@ def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) 
             j, own = j + 1, True
         if _spaced(text, words, j) and _low(words, j + 1) in {"là", "la"}:
             j += 1
-        if _named(text, words, j):
+        if _named(text, words, j) and j + 1 < len(words):
+            kind = _name_candidate(words, j + 1, allow_lower=own)
+            if kind is not None:
+                return j + 1, kind
+            # Trường hợp "em tên tuấn" khi từ sau là chữ thường hợp lệ với danh sách hẹp hơn của khung "tên"
             after = words[j + 1].group()
-            if _proper(words, j + 1) and not (_shout(after) and _shout(word)):
-                return j + 1
             plain = own and after.isalpha() and after.islower() and len(after) > 1
             if plain and after not in _NOT_A_NAME_HERE | _NOT_A_NAME and fold(after) not in _NOT_A_NAME_ASCII:
-                return j + 1
+                return j + 1, "lower"
         return None
     if low in _SELF and _low(words, i + 1) in {"là", "la"}:
-        ok = _spaced(text, words, i) and _spaced(text, words, i + 1) and _proper(words, i + 2)
-        ok = ok and not _shout(words[i + 2].group())
-        return i + 2 if ok and (_low(words, i + 2), _low(words, i + 3)) != ("công", "an") else None
-    if low in _KIN and _spaced(text, words, i):
-        return i + 1 if _proper(words, i + 1) and not _shout(words[i + 1].group()) else None
-    if low in {"a", "b", "c", "e", "o"} and i + 1 < len(words) and _short_title(text, words, i):
-        return i + 1
-    return i if _bare_full_name(text, words, i, places) else None
+        if _spaced(text, words, i) and _spaced(text, words, i + 1) and i + 2 < len(words):
+            if (_low(words, i + 2), _low(words, i + 3)) == ("công", "an"):
+                return None
+            kind = _name_candidate(words, i + 2, allow_lower=True)
+            if kind is not None:
+                return i + 2, kind
+        return None
+    if low in _KIN and _spaced(text, words, i) and i + 1 < len(words):
+        kind = _name_candidate(words, i + 1, allow_lower=True)
+        if kind is not None:
+            return i + 1, kind
+        return None
+    if low in {"a", "b", "c", "e", "o"} and i + 1 < len(words):
+        kind = _short_title(text, words, i)
+        if kind is not None:
+            return i + 1, kind
+    bare = _bare_full_name(text, words, i, places)
+    return (i, bare) if bare is not None else None
 
 
-def _short_title(text: str, words: list[re.Match[str]], i: int) -> bool:
-    """ "c.Hoa", "a. Tuấn", "a Tuấn". Chữ hoa kèm khoảng trắng thì không: "khu B. Nước lên" là hết câu."""
+def _short_title(text: str, words: list[re.Match[str]], i: int) -> str | None:
+    """ "c.Hoa", "c.hoa", "a. Tuấn", "a. tuấn", "a Tuấn", "C.HOA". Chữ hoa kèm khoảng trắng thì không: "khu B. Nước lên"."""
     letter, gap = words[i].group(), text[words[i].end() : words[i + 1].start()]
+    has_dot = gap in {".", ". "}
     allowed = {"."} if letter.isupper() else {".", ". "} | ({" "} if letter in {"a", "c"} else set())
     before, name = _low(words, i - 1), words[i + 1].group()
     if gap not in allowed or (i > 0 and text[words[i].start() - 1] in "./-"):
+        return None
+    if len(name) <= 1 or before[-1:].isdigit() or before in _PLACE_TYPES:
+        return None
+    if _shout(name):
+        # "C.HOA KẸT TRÊN MÁI": chữ cái đầu viết hoa kèm dấu chấm và chữ sau viết hoa toàn bộ
+        return "shout" if letter.isupper() and gap == "." and not _is_not_name_word(words, i + 1) else None
+    # Chữ thường chỉ nhận khi có dấu chấm ("c.hoa", "a. tuấn"): tránh "a homestay", "a boat" trong tin tiếng Anh
+    return _name_candidate(words, i + 1, allow_lower=has_dot)
+
+
+def is_allcaps_stop(word: str) -> bool:
+    """Từ viết hoa toàn bộ là từ thường (không phải phần nối của tên người) trong tin viết hoa cả câu."""
+    if not word.isupper():
         return False
-    return (
-        _proper(words, i + 1)
-        and len(name) > 1
-        and not _shout(name)
-        and not before[-1:].isdigit()
-        and (before not in _PLACE_TYPES)
-    )
+    low = word.lower()
+    return low in (_LOWER_NOT_NAME_ASCII if fold(low) == low else _LOWER_NOT_NAME)
 
 
-def _bare_full_name(text: str, words: list[re.Match[str]], i: int, places: set[int]) -> bool:
-    """Họ phổ biến và hai chữ viết hoa nữa, không đứng sau dấu hiệu của một địa danh."""
+def _bare_full_name(text: str, words: list[re.Match[str]], i: int, places: set[int]) -> str | None:
+    """Họ phổ biến và ít nhất một chữ tên nữa (F07 T051), không đứng sau dấu hiệu của một địa danh."""
     low = _low(words, i)
     word = words[i].group()
-    if not word[0].isupper() or not (low in SURNAMES or (fold(low) == low and low in _CLEAR_SURNAMES_ASCII)):
-        return False
-    n = _run_end(text, words, i)
+    if not word.isalpha():
+        return None
+    allcaps = _in_allcaps(words, i)
+    if word[0].isupper():
+        if not (low in SURNAMES or (fold(low) == low and low in _CLEAR_SURNAMES_ASCII)):
+            return None
+        kind = "shout" if allcaps else "title"
+    elif word.islower() and low in _LOWER_SURNAMES:
+        kind = "lower"
+    else:
+        return None
+
+    n = _run_end(text, words, i, kind)
     before = _low(words, i - 1)
     gap = text[words[i - 1].end() : words[i].start()] if i > 0 else ""
     in_list = i - 1 in places and gap.strip() in {",", "-", "\u2013", "/", ""}
@@ -383,19 +1027,53 @@ def _bare_full_name(text: str, words: list[re.Match[str]], i: int, places: set[i
     named_place = (gap.isspace() or gap in {".", ". "}) and (
         house_number or before in _PLACE_TYPES | _AT or (_low(words, i - 2), before) in _PLACE_PAIRS
     )
-    inside = gap.isspace() and words[i - 1].group()[0].isupper() and before not in _BEFORE_A_PERSON
-    if in_list or joined or named_place or inside or _low(words, i + 1) in _PLACE_STARTS.get(low, ()):
-        places.add(n - 1)
-        return False
-    if n - i < 3 or not all(w.group().isalpha() for w in words[i:n]):
-        return False
-    # Viết hoa cả câu thì chữ hoa không còn là dấu hiệu; chỉ họ tên viết hoa ("cứu TRẦN QUỐC TUẤN với") thì còn
-    around = [w.group() for w in (*words[max(i - 1, 0) : i], *words[i + 3 : i + 4])]
-    return not (all(_shout(w.group()) for w in words[i : i + 3]) and any(map(_shout, around)))
+    inside = (
+        kind == "title"
+        and i > 0
+        and gap.isspace()
+        and words[i - 1].group()[0].isupper()
+        and before not in _BEFORE_A_PERSON
+    )
+    place_start = i + 1 < len(words) and _spaced(text, words, i) and _is_place_start(low, _low(words, i + 1))
+    if in_list or joined or named_place or inside or place_start:
+        places.add(max(n - 1, i + 1))
+        return None
+    if n - i < 2 or not all(w.group().isalpha() for w in words[i:n]):
+        return None
+    if kind == "title":
+        # Hai chữ không dấu đứng trần ("Vo Con", "Dang Ngoi"): tránh ghép nhầm từ thường; có dấu hoặc 3 chữ giữ như cũ
+        if n - i == 2 and _is_not_name_word(words, i + 1):
+            return None
+        # Nếu chỉ cụm họ tên viết hoa trong câu thường ("cứu TRẦN QUỐC TUẤN với"), vẫn giữ kiểu title
+        around = [w.group() for w in (*words[max(i - 1, 0) : i], *words[n : n + 1])]
+        if all(_shout(w.group()) for w in words[i:n]) and any(map(_shout, around)):
+            return None
+    return kind
 
 
-def _run_end(text: str, words: list[re.Match[str]], start: int) -> int:
-    """Hết dãy chữ viết hoa liền nhau từ ``start``; dừng ở chữ thứ sáu, đủ để biết dãy dài hơn một tên người."""
+def _run_end(text: str, words: list[re.Match[str]], start: int, kind: str = "title") -> int:
+    """Hết dãy chữ thuộc tên từ ``start`` theo kiểu chữ (``title``, ``lower``, ``shout``)."""
+    if kind == "lower":
+        if _low(words, start) not in _LOWER_SURNAMES | SURNAMES:
+            return start + 1
+        n = start + 1
+        while n < min(len(words), start + _MAX_NAME_WORDS) and _spaced(text, words, n - 1):
+            w = words[n].group()
+            if not (w.islower() and w.isalpha()) or _is_not_name_word(words, n):
+                break
+            n += 1
+        return n
+    if kind == "shout":
+        is_surname = _low(words, start) in SURNAMES | _CLEAR_SURNAMES_ASCII
+        limit = _MAX_NAME_WORDS if is_surname else 1
+        n = start + 1
+        while n < min(len(words), start + limit) and _spaced(text, words, n - 1):
+            w = words[n].group()
+            if not _shout(w) or _is_not_name_word(words, n):
+                break
+            n += 1
+        return n
+    # title: giữ nguyên hành vi cũ cho tên viết hoa chữ đầu (tối đa 4 chữ; quá 4 chữ thì phần sau là địa danh)
     n = start + 1
     while n < min(len(words), start + _MAX_NAME_WORDS + 2) and _spaced(text, words, n - 1):
         if not words[n].group()[0].isupper():
@@ -404,9 +1082,9 @@ def _run_end(text: str, words: list[re.Match[str]], start: int) -> int:
     return n
 
 
-def _name_end(text: str, words: list[re.Match[str]], start: int) -> int:
+def _name_end(text: str, words: list[re.Match[str]], start: int, kind: str = "title") -> int:
     """Chỉ số ngay sau chữ cuối của tên. Quá bốn chữ viết hoa liền nhau thì phần sau là địa danh: lấy ba chữ."""
-    n = _run_end(text, words, start)
-    if n - start <= _MAX_NAME_WORDS:
+    n = _run_end(text, words, start, kind)
+    if kind != "title" or n - start <= _MAX_NAME_WORDS:
         return n
     return start + (3 if _low(words, start) in SURNAMES | SURNAMES_ASCII else 1)

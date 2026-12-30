@@ -623,6 +623,8 @@ def mask_for_external(text: str) -> str:
             gap = s[words[n - 1].end() : words[n].start()]
             if gap not in {"'", "\u2019"} and not (gap.isspace() and word_strs[n][0].isupper()):
                 break
+            if not full and word_strs[k].isupper() and pii_patterns.is_allcaps_stop(word_strs[n]):
+                break
             n += 1
         return n
 
