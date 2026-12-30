@@ -15,15 +15,17 @@ installSessionGate();
  * lại mật khẩu: cây màn hình giữ nguyên nên chữ đang gõ không mất (AC-F26-17). Chế độ demo: không vẽ gì thêm.
  */
 export function SessionGate({ children }: { children: ReactNode }) {
-  const { phase, session } = useAuth();
+  const { phase, session, leave } = useAuth();
   const router = useRouter();
   const ask = useReauthAsk();
   useEffect(watchOtherTabs, []);
   useEffect(() => {
     if (phase !== "signedOut") return;
+    if (leave === "login") return window.location.replace("/dang-nhap");
+    if (leave === "reload") return window.location.reload();
     const here = window.location.pathname + window.location.search;
     router.replace(here === "/" ? "/dang-nhap" : `/dang-nhap?tiep=${encodeURIComponent(here)}`);
-  }, [phase, router]);
+  }, [phase, leave, router]);
 
   if (phase === "signedOut") return <p className="p-8 text-ui-md text-ink-soft">Đang mở trang đăng nhập…</p>;
   return (

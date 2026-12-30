@@ -37,10 +37,15 @@ export interface Session {
 export interface AuthState {
   phase: AuthPhase;
   session: Session | null;
+  /**
+   * Người ngồi trước đã rời máy, nên phải tải lại cả trang: dữ liệu đã đọc, chữ đang gõ và thông báo của họ không được ở
+   * lại cho người sau. `login`: vừa bấm đăng xuất, về trang đăng nhập. `reload`: cookie đã là của người khác.
+   */
+  leave?: "login" | "reload";
 }
 
 const INITIAL: AuthState = { phase: "unknown", session: null };
-/** Báo cho các thẻ khác của cùng trình duyệt: cookie phiên vừa đổi. Không chứa gì ngoài một mốc giờ. */
+/** Báo cho các thẻ khác của cùng trình duyệt: cookie phiên vừa đổi. Chỉ chứa `vao` hoặc `ra` và một mốc giờ. */
 const TAB_KEY = "ban-truc.phien";
 const MAX_TIMER_MS = 2 ** 31 - 1;
 
@@ -104,7 +109,10 @@ async function fetchSession(): Promise<Session> {
 /** Hỏi lại máy chủ xem phiên còn dùng được không. Mất mạng thì giữ nguyên trạng thái đang có. */
 export async function checkSession(): Promise<void> {
   try {
-    setState({ phase: "signedIn", session: await fetchSession() });
+    const session = await fetchSession();
+    const before = state.session?.identity;
+    const same = !before || (before.actorId === session.identity.actorId && before.role === session.identity.role);
+    setState(same ? { phase: "signedIn", session } : { phase: "signedOut", session: null, leave: "reload" });
   } catch (err) {
     if (!(err instanceof ApiError && err.status === 401)) return;
     setState(state.session ? { phase: "expired", session: state.session } : { phase: "signedOut", session: null });
@@ -137,28 +145,33 @@ export async function signIn(userId: string, password: string, role?: Role): Pro
     throw err;
   }
   setState({ phase: "signedIn", session });
-  notifyTabs();
+  notifyTabs("vao");
   return session;
 }
 
 export async function signOut(): Promise<void> {
   await call("/api/auth/logout", {});
-  setState({ phase: "signedOut", session: null });
-  notifyTabs();
+  setState({ phase: "signedOut", session: null, leave: "login" });
+  notifyTabs("ra");
 }
 
-function notifyTabs(): void {
+function notifyTabs(what: "vao" | "ra"): void {
   try {
-    localStorage.setItem(TAB_KEY, String(Date.now()));
+    localStorage.setItem(TAB_KEY, `${what} ${Date.now()}`);
   } catch {
     /* trình duyệt chặn bộ nhớ: thẻ khác biết khi lần gọi kế tiếp bị từ chối */
   }
 }
 
-/** Thẻ khác vừa đăng nhập hay đăng xuất: cookie dùng chung nên phải đọc lại, kẻo màn hiện tên người này mà ghi tên người kia. */
+/**
+ * Thẻ khác vừa đăng nhập: cookie dùng chung nên phải đọc lại, kẻo màn hiện tên người này mà ghi tên người kia. Thẻ khác vừa
+ * đăng xuất: người đó rời máy, nên thẻ này cũng đóng màn.
+ */
 export function watchOtherTabs(): () => void {
   const onStorage = (e: StorageEvent) => {
-    if (e.key === TAB_KEY && state.phase !== "demo" && state.phase !== "unknown") void checkSession();
+    if (e.key !== TAB_KEY || state.phase === "demo" || state.phase === "unknown") return;
+    if (state.session && e.newValue?.startsWith("ra ")) setState({ phase: "signedOut", session: null, leave: "login" });
+    else void checkSession();
   };
   window.addEventListener("storage", onStorage);
   return () => window.removeEventListener("storage", onStorage);

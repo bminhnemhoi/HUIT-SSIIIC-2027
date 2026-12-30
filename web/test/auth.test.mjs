@@ -12,6 +12,7 @@ let calls;
 let sessionAlive;
 let mode;
 let role;
+let who;
 
 const ME = { user_id: "chi-huy-a", display_name: "Chỉ huy A", communes: ["24130"], team_id: null };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -30,6 +31,7 @@ describe("phiên đăng nhập", () => {
     sessionAlive = false;
     mode = "login";
     role = "chi_huy";
+    who = ME.user_id;
     globalThis.fetch = async (url, init = {}) => {
       const path = String(url).slice(API_BASE.length);
       calls.push({ path, method: init.method ?? "GET", credentials: init.credentials, headers: init.headers });
@@ -40,7 +42,7 @@ describe("phiên đăng nhập", () => {
       }
       if (path === "/api/auth/logout") return new Response(null, { status: 204 });
       if (!sessionAlive) return reply(401, { detail: "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại" });
-      if (path === "/api/auth/me") return reply(200, { ...ME, role, expires_at: new Date(Date.now() + 3600_000).toISOString() });
+      if (path === "/api/auth/me") return reply(200, { ...ME, user_id: who, role, expires_at: new Date(Date.now() + 3600_000).toISOString() });
       return reply(200, { ok: true });
     };
     auth = await import(`../src/lib/auth.ts?luot=${++turn}`);
@@ -73,6 +75,31 @@ describe("phiên đăng nhập", () => {
   });
 
   describe("chế độ đăng nhập", () => {
+    test("cookie thành của người khác, hay của vai khác: phải tải lại trang, không đổi tên ngay trên màn của người trước", async () => {
+      for (const change of [() => (who = "truc-xa-a"), () => (role = "truc_xa")]) {
+        who = ME.user_id;
+        role = "chi_huy";
+        await auth.signOut();
+        await auth.signIn("chi-huy-a", "x");
+        change();
+        await auth.checkSession();
+        const { phase, session, leave } = auth.authState();
+        assert.deepEqual([phase, session, leave], ["signedOut", null, "reload"]);
+      }
+    });
+
+    test("cùng người đăng nhập lại sau khi hết phiên thì giữ nguyên màn; tự đăng xuất thì về trang đăng nhập", async () => {
+      await auth.signIn("chi-huy-a", "x");
+      sessionAlive = false;
+      await auth.checkSession();
+      assert.equal(auth.authState().phase, "expired");
+      await auth.signIn("chi-huy-a", "x");
+      await auth.checkSession();
+      assert.deepEqual([auth.authState().phase, auth.authState().leave], ["signedIn", undefined]);
+      await auth.signOut();
+      assert.deepEqual([auth.authState().phase, auth.authState().leave], ["signedOut", "login"]);
+    });
+
     test("mọi lời gọi mang cookie phiên, chế độ chỉ hỏi một lần", async () => {
       sessionAlive = true;
       await Promise.all([api("/api/incidents"), api("/api/teams"), api("/api/incidents/a/actions", { method: "POST", body: {} })]);

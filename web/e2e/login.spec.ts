@@ -58,7 +58,7 @@ test("dang nhap roi ve dung man dang mo", async ({ page, request }) => {
   await page.getByRole("button", { name: /^Tài khoản Trực xã A/ }).click();
   await expect(page.getByLabel("Tài khoản", { exact: true })).toContainText("truc-xa-a");
   await page.getByRole("button", { name: "Đăng xuất" }).click();
-  await expect(page).toHaveURL(/\/dang-nhap/);
+  await expect(page, "tự đăng xuất thì không giữ đường về của người cũ").toHaveURL(/\/dang-nhap$/);
   await page.goto("/dieu-dong");
   await expect(page).toHaveURL(/\/dang-nhap\?tiep=%2Fdieu-dong$/);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
@@ -75,6 +75,42 @@ test("tai khoan nhieu vai phai chon vai", async ({ page }) => {
   await role.selectOption({ label: "Người chỉ huy" });
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(status(page).getByRole("button", { name: /vai Người chỉ huy$/ })).toBeVisible();
+});
+
+/** Đánh dấu trang đang mở: còn dấu nghĩa là trang chưa được tải lại, nên dữ liệu và chữ của người trước còn trong đó. */
+const mark = (page: Page) => page.evaluate(() => void Object.assign(window, { nguoiTruoc: true }));
+const marked = (page: Page) => page.evaluate(() => "nguoiTruoc" in window).catch(() => true);
+
+test("nguoi sau khong thay man cua nguoi truoc", async ({ page, context, request }) => {
+  await blockExternal(page);
+  await page.goto("/dang-nhap?tiep=/dieu-dong");
+  await signIn(page, "chi-huy-a");
+  await expect(page).toHaveURL(/\/dieu-dong$/);
+  const other = await context.newPage();
+  await blockExternal(other);
+  await other.goto("/bao-cao");
+  const account = (p: Page, name: string) => status(p).getByRole("button", { name: new RegExp(`^Tài khoản ${name}`) });
+  await expect(account(other, "Chỉ huy A")).toBeVisible();
+  await mark(page);
+  await mark(other);
+
+  // Hết phiên rồi người khác dùng máy: thẻ còn lại không được đổi tên ngay trên màn hình của người trước.
+  await mockAuth(request, { expire: true });
+  await expect(expiredDialog(page)).toBeVisible();
+  await page.getByRole("link", { name: "Dùng tài khoản khác" }).click();
+  await signIn(page, "truc-xa-a");
+  await expect(account(page, "Trực xã A")).toBeVisible();
+  await expect(account(other, "Trực xã A")).toBeVisible();
+  expect(await marked(other), "thẻ kia phải tải lại").toBe(false);
+
+  // Tự đăng xuất: mọi thẻ đóng màn, người sau vào trang đầu của vai mình.
+  await mark(page);
+  await mark(other);
+  await account(page, "Trực xã A").click();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expect(other).toHaveURL(/\/dang-nhap$/);
+  await expect.poll(async () => [await marked(page), await marked(other)]).toEqual([false, false]);
 });
 
 test("het phien giua chung khong mat chu dang go", async ({ page, request }) => {
