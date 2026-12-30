@@ -148,6 +148,11 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
 - **Quyết định ngày 31/12/2026 (Vai A)**: không tách S2, vì S2 nay là tập giữ riêng chỉ đo một lần (`eval/PROTOCOL.md` mục 2). Hiệu chuẩn chạy trên S3,
   tách theo sự vụ thành hai nửa, chỉ để báo cáo; Chung kết không có tệp ngưỡng nên hệ thống giữ θ1, θ2. Tỷ lệ sai trong phần tự chấp nhận và tỷ lệ chuyển cho
   người trên tập giữ riêng lấy từ lần đo duy nhất. Đoạn giao thức ngày 19/12 dưới đây được thay bằng câu này ở chỗ nào nói tách S2.
+- **Kết quả trên S3 (31/12/2026, T027)**: commit `f14b1b50`, `rules-2026.12.31.3`, tệp `eval/results/2026-12-31-conformal-s3.json`, lệnh `eval/conformal_report.py`.
+  - Chỉ 19 trong 107 sự vụ có mức do điểm U quyết; các sự vụ còn lại đã được luật tính mạng, sàn mức hay luật chờ người quyết trước nên conformal không được hỏi tới.
+  - Nửa hiệu chuẩn có 10 sự vụ. Muốn bảo đảm mức sai 5% cần ít nhất 19, nên ngưỡng `q_hat` = 1,30 chỉ là điểm lệch lớn nhất đã thấy và **không bảo đảm được mức sai nào**.
+  - Trên 9 sự vụ của nửa còn lại: chuyển cho người 7 (78%, khoảng Wilson 95%: 45–94%), tự chấp nhận 2 và không sai (0–66%). Cách đang chạy (θ2 = 40) tự xếp cả 9 và sai 2.
+  - Kết luận: dữ liệu quá ít để hiệu chuẩn có nghĩa, và ngưỡng này đẩy phần lớn ca P2, P3 sang người trực. Khớp với quyết định không bật ở Chung kết.
 - **Giao thức ngày 19/12/2026**: viết trước khi chạy (T026): tách S2 theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng; không
   ai chỉnh luật hay ngưỡng trên phần kiểm thử; Vai A duyệt giao thức.
   - **Ngày viết giao thức**: 19/12/2026 (Vai C — Luân; **chờ Vai A duyệt** trước khi chạy đo trên S2).
@@ -159,7 +164,7 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
 ## R-10. Phân tích độ nhạy trọng số (GĐ1)
 
 - **Quyết định**: đổi từng trọng số một (one-at-a-time) ±10% và ±20% [Mục tiêu], chuẩn hóa lại tổng bằng 1, chấm lại
-  S1 và S2, đếm sự vụ đổi mức theo hướng (P2↔P3, P2↔`CHO_NGUOI_DUYET`, P3↔`CHO_NGUOI_DUYET`). Thêm một phương án có yếu tố
+  S1 và S3, đếm sự vụ đổi mức theo hướng (P2↔P3, P2↔`CHO_NGUOI_DUYET`, P3↔`CHO_NGUOI_DUYET`). Thêm một phương án có yếu tố
   "ban đêm" trong tiêu chí tính mạng để đội quyết có đưa vào công thức không. Khẳng định bằng kiểm thử: không sự vụ P1
   nào mất P1 khi đổi trọng số, vì sàn P1 chỉ phụ thuộc luật.
 - **Lý do**: ADR-0003 mục Hệ quả ("trọng số minh họa, phải chạy phân tích độ nhạy ở GĐ1"); đề án mục 5.3.
@@ -201,9 +206,79 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
 
 - Không cấu hình nào làm mất P1. Mỗi hướng đổi làm đổi mức nhiều nhất 2 trong 59 sự vụ.
 - Phương án ban đêm đổi 2 sự vụ, trong đó 1 sự vụ sang chờ người. Chưa đủ căn cứ để đưa vào công thức. Vai A quyết ngày 31/12/2026 (T033): giữ trọng số và ngưỡng 65/40 hiện nay.
-- Chưa chạy trên S2: đó là tập giữ riêng chưa đóng băng (F24 T021), và số này có thể ảnh hưởng tới việc chốt θ1, θ2.
+- S2, S4 là tập giữ riêng nên lệnh từ chối chạy; bảng thứ hai dưới đây dùng S3.
 - Công cụ gộp ở #182 tự chép lại một phần luật nên mốc chuẩn lệch bộ chấm thật ở 13/59 sự vụ (thiếu vị trí, đã an toàn, kêu
   cứu chưa rõ). Từ 23/12 nó gọi thẳng `triage()`; bảng trên là số sau khi sửa.
+
+**Đo lại ngày 31/12/2026**, commit `f14b1b50`, bộ luật `rules-2026.12.31.3`, chỉ quy tắc, θ1 = 65, θ2 = 40, chấm tại giờ của tin cuối. Lệnh, chạy ở
+gốc repo: `backend/.venv/Scripts/python.exe eval/weight_sensitivity.py --scenario <mã kịch bản>`. Cả hai tập đã dùng để chỉnh luật hoặc chọn ngưỡng nên đây
+không phải kết quả công bố.
+
+S3-lu-mien-trung-2025-10 (tập hiệu chuẩn): 107 sự vụ, gồm 35 P1, 27 P2, 23 P3, 22 chờ người.
+
+| Cấu hình | P1 giữ | P1 mất | Tổng ca đổi mức | P2→P3 | P3→P2 | Chờ người |
+|---|---|---|---|---|---|---|
+| Mốc chuẩn | 35 | 0 | 0 | 0 | 0 | 22 |
+| L -20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| L -10% | 35 | 0 | 1 | 0 | 0 | 23 |
+| L +10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| L +20% | 35 | 0 | 0 | 0 | 0 | 22 |
+| V -20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| V -10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| V +10% | 35 | 0 | 1 | 0 | 0 | 23 |
+| V +20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| W -20% | 35 | 0 | 0 | 0 | 0 | 22 |
+| W -10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| W +10% | 35 | 0 | 1 | 0 | 0 | 23 |
+| W +20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| R -20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| R -10% | 35 | 0 | 1 | 0 | 0 | 23 |
+| R +10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| R +20% | 35 | 0 | 0 | 0 | 0 | 22 |
+| N -20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| N -10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| N +10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| N +20% | 35 | 0 | 0 | 0 | 0 | 22 |
+| I -20% | 35 | 0 | 1 | 0 | 0 | 23 |
+| I -10% | 35 | 0 | 1 | 0 | 0 | 23 |
+| I +10% | 35 | 0 | 0 | 0 | 0 | 22 |
+| I +20% | 35 | 0 | 0 | 0 | 0 | 22 |
+| Ban đêm (+0.1 L) | 35 | 0 | 8 | 0 | 6 | 24 |
+
+S1-dong-dak-lak-2025-11 (tập phát triển): 59 sự vụ, gồm 22 P1, 12 P2, 11 P3, 14 chờ người. Bảng 23/12 có 24 P1 vì bộ luật khi đó khác.
+
+| Cấu hình | P1 giữ | P1 mất | Tổng ca đổi mức | P2→P3 | P3→P2 | Chờ người |
+|---|---|---|---|---|---|---|
+| Mốc chuẩn | 22 | 0 | 0 | 0 | 0 | 14 |
+| L -20% | 22 | 0 | 2 | 0 | 1 | 13 |
+| L -10% | 22 | 0 | 1 | 0 | 1 | 14 |
+| L +10% | 22 | 0 | 0 | 0 | 0 | 14 |
+| L +20% | 22 | 0 | 1 | 0 | 0 | 15 |
+| V -20% | 22 | 0 | 1 | 0 | 0 | 15 |
+| V -10% | 22 | 0 | 1 | 0 | 0 | 15 |
+| V +10% | 22 | 0 | 1 | 0 | 1 | 14 |
+| V +20% | 22 | 0 | 2 | 0 | 1 | 13 |
+| W -20% | 22 | 0 | 1 | 0 | 1 | 14 |
+| W -10% | 22 | 0 | 1 | 0 | 1 | 14 |
+| W +10% | 22 | 0 | 0 | 0 | 0 | 14 |
+| W +20% | 22 | 0 | 1 | 0 | 0 | 15 |
+| R -20% | 22 | 0 | 0 | 0 | 0 | 14 |
+| R -10% | 22 | 0 | 0 | 0 | 0 | 14 |
+| R +10% | 22 | 0 | 1 | 0 | 1 | 14 |
+| R +20% | 22 | 0 | 3 | 0 | 1 | 14 |
+| N -20% | 22 | 0 | 0 | 0 | 0 | 14 |
+| N -10% | 22 | 0 | 0 | 0 | 0 | 14 |
+| N +10% | 22 | 0 | 1 | 0 | 1 | 14 |
+| N +20% | 22 | 0 | 1 | 0 | 1 | 14 |
+| I -20% | 22 | 0 | 1 | 0 | 1 | 14 |
+| I -10% | 22 | 0 | 1 | 0 | 1 | 14 |
+| I +10% | 22 | 0 | 0 | 0 | 0 | 14 |
+| I +20% | 22 | 0 | 0 | 0 | 0 | 14 |
+| Ban đêm (+0.1 L) | 22 | 0 | 2 | 0 | 1 | 15 |
+
+- Không cấu hình nào làm mất P1 ở cả hai tập.
+- Đổi một trọng số ±10% hay ±20% làm đổi mức nhiều nhất 1 trong 107 sự vụ của S3, luôn là sang chờ người, và nhiều nhất 3 trong 59 sự vụ của S1 (R +20%).
+- Phương án ban đêm đổi 8 sự vụ trên S3: 6 từ P3 lên P2, 2 sang chờ người. Theo quyết định ngày 31/12/2026 (T033), phương án này không đưa vào công thức.
 
 ## R-11. Chấm lại theo thời gian chờ (GĐ1)
 
