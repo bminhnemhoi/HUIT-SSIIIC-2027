@@ -239,7 +239,7 @@ BEHIND_A_PREFILTER = [
     )),
     *((settled, name, "_MAYBE_SETTLED") for name in (
         "_LONG_AGO", "_LONG_AGO_ACCENTED", "_ZODIAC_YEAR", "_IF_SOMEBODY", "_FINE", "_NOBODY", "_EDUCATION", "_ANIMAL", "_DOG", "_MACHINE", "_RECORD", "_THOUGHT",
-        "_SHARING", "_WHAT_SIGN", "_DRILL_WORDS", "_OUR_ANIMAL"
+        "_SHARING", "_WHAT_SIGN", "_DRILL_WORDS", "_IF_SOMEBODY", "_RETRACTS", "_FICTION"
     )),
 ]  # fmt: skip
 

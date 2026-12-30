@@ -79,7 +79,8 @@ _MEDICINE_NAME = re.compile(
 _MEDICAL_STAFF = r"(nguoi )?(y te|bac si|y ta|dieu duong|y si)"
 _WANTS_CARE = re.compile(
     # tiêm phòng sau khi bị thương, bị cắn: cần trong ngày
-    r"\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|muon|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b"
+    r"\b(phai|can|chac)( \w+){0,2} khau( \w+){0,3} mui\b|\bvet( \w+)? ho (mieng|hoac)\b"
+    r"|\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|muon|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b"
     r"|\bchua (tiem|chich) (uon van|ngua|dai)\b|\b(cho nao|o dau)( \w+){0,2} (tiem|chich)( \w+)? duoc\b"
     # vết thương nhẹ, trật khớp, đau răng cần người xem
     r"|\b(chua|can|khong)( \w+){0,2} thay bang\b|\b(ai|nguoi|nho)( \w+){0,4} (bang bo|bang lai|bang giup|kham (rang|giup|gium))\b|"
@@ -97,6 +98,7 @@ _NOT_ILL = re.compile(
 _ILL = re.compile(
     r"\b(bi|dang|con|van|nong|ho|phat|len con|chau|be|con em|ba|me|ma|ong|cu|noi|ngoai|em) sot\b(?! (lai|ten|so))"
     r"|\bsot (cao|nong|ret|li bi|xuat huyet|ca dem|suot|may|\d+|hai|ba|tu|hoai|mai|qua)\b"
+    r"|\b(di ngoai|di cau|di long)( \w+)? \d+( \d+)? lan\b"
     r"|\b(tieu chay|ia chay|non oi|oi mua|kiet suc|met la|chong mat|nhiem trung|lo loet|phat ban|ngo doc nhe|vet thuong"
     r"|tro benh|benh tro|benh nang (len|them)|dau bung|dau rang|ho sot|ho ra)\b"
 )

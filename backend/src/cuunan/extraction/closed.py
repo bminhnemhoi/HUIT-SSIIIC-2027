@@ -47,7 +47,7 @@ _DURING_DRILL = re.compile(
     r"\b(?:đang|giữa|lúc|dang|giua|luc)(?: \w+)? (?:diễn tập|dien tap|tập huấn)(?: \w+){0,3} (?:thì|thi|mà)\b"
 )
 _REAL = re.compile(
-    r"(?<!có )(?<!phải )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
+    r"(?<!có )(?<!phải )(?<!có ca )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
 )
 # Mọi mẫu của ``_OVER`` và ``_DONE_TOPIC`` đều cần một trong các từ này: câu không có thì khỏi gấp từng từ (bước chậm nhất)
 _MAYBE_OVER = re.compile(r"\b(la|xong|giai quyet|cuu|xu ly|ket thuc)\b")

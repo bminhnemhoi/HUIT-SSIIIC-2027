@@ -58,6 +58,7 @@ _FLOOD = re.compile(r"\b(nuoc|ngap|lu|lut)\b")
 _ALWAYS = re.compile(
     r"\b(dau( \w+){0,2} lan (ra|xuong|len|qua|sang)( \w+)? (tay|canh tay|vai|ham|co|lung)|om( \w+)? nguc( \w+){0,3} (mo hoi|nga|guc|la|ren)|nguc( \w+){0,4} lan (ra|xuong|len|sang)|soc (phan ve|nhiet|mat mau)|phan ve"
     r"|hoc (xuong|di vat|hat|keo|thit|com|dong xu|vien bi|cuc|mieng)|(mac|ket|nghen|ngang) (o |trong |ngay |cung )?(co hong|cuong hong)|di vat"
+    r"|nuot( \w+){0,4} (mac|ket|nghen|vuong)( \w+){0,2} (co|hong)|(mat|moi) tim (tai|ngat|ren|den|lai)"
     r"|nuot( \w+){0,3} (dong xu|cuc pin|vien pin|pin|vien bi|cay dinh|cai dinh|kim|nam cham|manh kinh)"
     r"|mau( \w+){0,3} (khong|chua) (cam|ngung|dung|nin)|(khong|chua|kho) cam( duoc| noi)? mau|mau cam( \w+)? khong (duoc|noi)|khong con cam giac"
     r"|len con (co )?giat|uong( \w+){0,2} (hop|vi|lo|nam|dong|chuc vien|nhieu|qua lieu)( \w+)? thuoc|cham( phai| vao| trung)?( day)? dien( \w+){0,8} (nga|te|giat|guc|xiu|khong)|mau( \w+){0,3} uot( \w+)? (het|sung|dam|ca|quan|ao)|mau( \w+){0,2} (phut|phun|xit|tuon|lenh lang|be bet|chay dam dia)|mat( qua)? nhieu mau|dut (lia|gan lia|roi)( \w+)? (tay|chan|ngon)"
@@ -66,7 +67,7 @@ _ALWAYS = re.compile(
     r"|(em be|dua be|be)( \w+){0,2} (tho|loi|chui) (dau|chan) ra|nhau( thai)? (chua|khong) (ra|bong)"
     r"|thai( \w+){0,3} (khong|het|ngung|it) (dap|may|cu dong)|sa day ron|san giat|tien san giat"
     r"|dung (mat|trong)|tron trung|mat( \w+)? (tron nguoc|dung trong|trong nguoc)|giat (dung dung|lien tuc|tung con|ca nguoi)|cung (ham|do|do ca nguoi)|(bi|nhiem|mac|len con) uon van"
-    r"|(khong|het|chang) (bat duoc |thay |con )mach|ep tim|ho hap nhan tao|ha hoi thoi ngat|xuat huyet nao|nhiem trung (mau|huyet)"
+    r"|(khong|het|chang) (bat duoc |thay |con )mach|(?<!hoc )(?<!day )(?<!tap )ep tim|ho hap nhan tao|ha hoi thoi ngat|xuat huyet nao|nhiem trung (mau|huyet)"
     r"|(nguoi|tay chan|minh|toan than)( \w+){0,2} (lanh (ngat|toat|tanh)|tim tai|tim ngat|tim lai)|moi( \w+)? (nhot|trang bech)|khong con run"
     r"|(nam|nga|guc) guc( \w+){0,3} khong|guc (xuong|tai cho)|mi mat( \w+){0,3} sup|(veo|lay|goi|keu|lac|danh|cau)( \w+){0,4} khong (u hu|hu he|ho he|u e|cua quay|mo mat|nhuc nhich|phan ung|biet gi|he hay)|khong mo (duoc )?mat"
     r"|(mieng|ham)( \w+)? (khong|kho)( the)? (ha|mo|khep)\b|(khong|kho)( the)? (ha|mo)( duoc)? (mieng|ham)|ham (bi )?cung( roi| lai| ngac| do|$)"
@@ -89,15 +90,16 @@ _STROKE_OR_OLD = re.compile(
     r"\b(tai bien( mach mau nao)?|nhoi mau( co tim)?|suy tim cap|len con (dau )?tim)\b"
 )
 _FACE = re.compile(
-    r"(?<!lo )(?<!met )(?<!cuoi )(?<!khoc )\bmeo( (han|xech|mot|ben|1|ca)){0,3} (mat|mom|mieng|han|xech)\b|\b(mat|mieng|mom)( \w+){0,2} (meo|xech|lech)\b"
+    r"(?<!lo )(?<!met )(?<!cuoi )(?<!khoc )\bmeo( (han|xech|mot|ben|1|ca)){0,3} (mat|mom|mieng|han|xech)\b|\b(mat|mieng|mom)( \w+){0,2} (meo|xech|lech|xe (mot|1|han|xuong))\b"
     r"|\bnuoc (mieng|dai|bot)( \w+){0,2} (chay|trao)\b"
 )
 _SPEECH = re.compile(
     r"\bnói(?:\s+(?:chuyện|năng))?(?:\s+(?:cứ|bị|hơi))*\s+(?:đớ|ngọng|líu|lắp|khó|không rõ|không ra|không được|không thành)\b|\b(?:đớ|líu|cứng)\s+lưỡi\b|\bú ớ\b|\bấp úng\b"
-    r"|\bnoi (?:ngong|liu|lap|khong ro|khong ra|khong thanh|khong duoc)\b|\bcung luoi\b|\bu o khong\b|\bkhông (?:nói được|ra câu|tròn câu)\b|\bkhong (?:ra|tron) cau\b"
+    r"|\bnoi (?:ngong|liu|lap|khong ro|khong ra|khong thanh|khong duoc)\b|\bcung luoi\b|\bu o khong\b|\bhoi khong noi duoc\b|\bkhông (?:nói được|ra câu|tròn câu)\b|\bkhong (?:ra|tron) cau\b"
 )
 _SIDE = re.compile(
-    r"\btay( \w+){0,2} cam( \w+){1,3} (cung )?(roi|rot|khong (noi|duoc|chac))\b|\b(yeu|liet|te|te liet|te rep|xuoi)( \w+){0,2} (nua nguoi|mot ben|1 ben|ben (phai|trai))\b|\bnua nguoi( \w+){0,3} (mem|yeu|liet|te|xuoi|khong|cung)\b"
+    r"\bcam (ly|chen|dua|muong|bat|coc)( \w+){0,2} (rot|roi)\b|\b(tay|chan) (trai|phai)( \w+){0,2} (te )?liet\b"
+    r"|\btay( \w+){0,2} cam( \w+){1,3} (cung )?(roi|rot|khong (noi|duoc|chac))\b|\b(yeu|liet|te|te liet|te rep|xuoi)( \w+){0,2} (nua nguoi|mot ben|1 ben|ben (phai|trai))\b|\bnua nguoi( \w+){0,3} (mem|yeu|liet|te|xuoi|khong|cung)\b"
     r"|\b(tay|chan)( \w+){0,5} (khong|chang)( \w+)? (nhac|gio|co|cu dong|nhuc nhich|cam|dieu khien|cam giac)\b|\b(mot ben|1 ben)( \w+){0,3} (yeu|liet|te|xuoi|khong|mem)\b"
     r"|\b(tay|chan)( \w+){0,3} (nhac|gio|co|dua)( \w+)? khong (len|noi|duoc)\b|\bkhuyu( \w+)? (chan|goi)\b"
 )
@@ -121,7 +123,7 @@ _FELL = re.compile(
 )
 _CANNOT_MOVE = re.compile(
     r"\bkhong( the)? (day|ngoi|dung|nhuc nhich|cu dong|di|nhac|cua quay|nhuc)( \w+){0,2} (duoc|noi)\b|\bkhong (nhuc nhich|cu dong|cua quay)\b"
-    r"|\bnam (im|bat|luon|giua duong|quay|go|sap|vat)\b|\b(dau|gay|vo|bien dang)( \w+){0,3} (lung|chan|tay|co|dau|hong|suon|dui)\b|\bmau\b|\bbat day\b"
+    r"|\bnam (im|bat|luon|giua duong|quay|go|sap|vat)\b|\b((?<!chi )(?<!con )(?<!co )dau|gay|vo|bien dang)( \w+){0,3} (lung|chan|tay|co|dau|hong|suon|dui)\b|\bmau\b|\bbat day\b"
 )
 _VEHICLE = re.compile(
     rf"{_WHO}( \w+){{0,3}} bi (xe|o ?to|oto|container|tau|cong nong|may cay|may cua)( \w+){{0,2}} (tong|dam|can|hat|dung|cuon|quet|cua|de|chen)\b"
@@ -174,7 +176,7 @@ _HARM = re.compile(
 _HARM_DONE = re.compile(
     r"\b(cat (tay|co tay|mach)|rach tay|uong( \w+){0,3} thuoc|mau( \w+)? chay|treo|nhay|tren (thanh cau|lan can|noc|san thuong))\b"
 )
-_FANGS = re.compile(r"\b(hai|2) (dau|lo) rang\b")
+_FANGS = re.compile(r"\b(hai|2) (dau|lo|vet) (rang|nho|kim|xiu)\b")
 _SWOLLEN = re.compile(r"\bsung\b(?! (rang|loi|nuou))|\bmi mat( \w+){0,3} sup")
 _BITTEN = re.compile(
     r"\b(hai|2) (dau|lo) rang\b|\b(cho|meo|khi|rit|ret|bo cap|nhen|con gi)( \w+){0,2} (can|chich|dot|cao)\b(?! (nhau|do|day|rach|dep|giay|xe|ga|vit|meo|lon|heo))"

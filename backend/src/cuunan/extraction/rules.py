@@ -174,7 +174,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\blandslide\b",
     ),
     Hazard.CAP_CUU_Y_TE: _rx(
-        r"\bcap cuu\b",
+        # lớp sơ cấp cứu, chốt cấp cứu dời chỗ: nói về cơ sở, không phải lời gọi
+        r"\b(?<!so )(?<!chot )(?<!lop )cap cuu\b(?! so \d)",
         r"\bbi thuong\b",
         r"\b(chay|ra|mat) ((rat |qua )?nhieu )?mau\b(?! (len|le|ve|di (ba|moi|em|anh|chi|ca|nha|thoi))\b)",
         r"\bmau (chay|ra|phun|tuon)( \w+)? (nhieu|khong ngung|khong cam|hoai|lai lang|xoi xa)\b",
@@ -224,7 +225,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\blanh tim\b",
         # cần đi viện, hoặc không đi viện được vì nước
         r"\bcan( \w+){0,4} (di|toi|vao|vo|nhap|len|ra) (benh )?vien\b(?! (tham|nuoi|lay|thay|kham)\b)",
-        r"\bkhong( \w+){0,4} (di|toi|vao|vo|len|ra) (benh )?vien( \w+)? (duoc|kip)\b",
+        # "tới ngày thay băng mà không lên viện được" thì cần y tá tới nhà, chưa phải cấp cứu
+        r"(?<!thay bang ma )(?<!thay bang )(?<!tai kham ma )(?<!tai kham )(?<!cat chi ma )(?<!cat chi )\bkhong( \w+){0,4} (di|toi|vao|vo|len|ra) (benh )?vien( \w+)? (duoc|kip)\b",
         r"\bsot cao\b",
         r"\bchuyen da\b",
         r"\bdau (bung )?(de|sanh|sinh)\b",
