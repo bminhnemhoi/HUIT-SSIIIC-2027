@@ -1,6 +1,7 @@
 import type { Assignment, DispatchPlan, IncidentDetail, IncidentState, Priority, Role } from "@/lib/api/types";
 import { roleLabel } from "@/lib/identity";
 import { swapsFor } from "@/lib/plans";
+import { pendingActionVi } from "@/lib/policy-queue";
 
 /** Một dòng chữ người dùng đã nhập ở form, hiện lại trong thân hộp xác nhận. */
 export interface EnteredLine {
@@ -276,4 +277,33 @@ export function capConfirmCopy(input: { role: Role | string }): ConfirmCopy {
     owner: roleLabel(input.role),
     entered: [],
   };
+}
+
+/* ------------------------------------------------------------------ hàng "Chờ người có thẩm quyền" */
+
+/** Việc máy chủ làm ngay khi duyệt (`service/center.py:_run_pending`). */
+const APPROVE_EFFECT: Record<string, string> = {
+  XUAT_BAO_CAO:
+    "Máy lập báo cáo từ số liệu lúc này, ký duyệt bằng danh tính của bạn và phát hành một tệp CAP 1.2 cho người yêu cầu. Lần phát hành được ghi vào nhật ký.",
+  GUI_TIN_DAN: "Tin được chuyển đi gửi cho người dân ngay, không thu hồi được. Quyết định được ghi vào nhật ký.",
+  GUI_DOI_TAC: "Thẻ sự vụ được chuyển đi gửi cho đối tác ngay. Quyết định được ghi vào nhật ký.",
+};
+
+/** Chữ hộp duyệt hoặc từ chối một việc đang chờ (F18 T045). */
+export function pendingConfirmCopy(input: { action: string; approve: boolean; role: Role | string }): ConfirmCopy {
+  const what = pendingActionVi(input.action);
+  const base = { destructive: false, owner: roleLabel(input.role), entered: [] };
+  return input.approve
+    ? {
+        ...base,
+        title: `Duyệt: ${what}?`,
+        consequence: APPROVE_EFFECT[input.action] ?? "Hành động chạy ngay khi duyệt. Quyết định được ghi vào nhật ký.",
+        confirmLabel: "Duyệt và thực hiện",
+      }
+    : {
+        ...base,
+        title: `Từ chối: ${what}?`,
+        consequence: "Hành động bị hủy, không có gì được gửi hay phát hành. Quyết định được ghi vào nhật ký.",
+        confirmLabel: "Từ chối yêu cầu",
+      };
 }

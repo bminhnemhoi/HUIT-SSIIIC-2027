@@ -99,6 +99,19 @@ test("thẻ thay đổi chỉ làm mới đúng đội và nhớ vị trí khi n
   h.stop();
 });
 
+test("việc vào hay ra hàng chờ người có thẩm quyền thì làm mới hàng đó và nhật ký", () => {
+  for (const name of ["policy.pending", "policy.decided"]) {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("boot", 41));
+    h.invalidated.length = 0;
+    h.src.emit(name, { action_id: "pa-1" }, 42);
+    mock.timers.tick(1000);
+    assert.deepEqual(h.invalidated.toSorted(), [JSON.stringify(["ledger"]), JSON.stringify(["policy", "pending"])], name);
+    h.stop();
+  }
+});
+
 describe("lần nối đầu", () => {
   test("first connection opens without since and refreshes after hello", () => {
     const h = harness();

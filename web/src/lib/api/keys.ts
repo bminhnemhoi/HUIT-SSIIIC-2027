@@ -17,6 +17,7 @@ export const qk = {
   householdReview: ["households", "review"] as const,
   householdCoverage: ["households", "coverage"] as const,
   needsReview: ["needs-review"] as const,
+  policyPending: ["policy", "pending"] as const,
   automation: ["automation"] as const,
   blindMode: ["blind-mode"] as const,
   mode: ["mode"] as const,

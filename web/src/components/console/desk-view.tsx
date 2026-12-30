@@ -17,10 +17,11 @@ import { CheckinPanel, useCheckinActor } from "./checkin-panel";
 import { pickVertex, type AreaDrawing } from "@/components/map/area-draw";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
+import { PolicyQueue, PolicyQueueFooter, PolicyQueuePanel } from "./policy-queue";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
 /** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
-type LeftPanel = "households" | "needs-review" | "checkin" | null;
+type LeftPanel = "households" | "needs-review" | "policy" | "checkin" | null;
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -381,6 +382,8 @@ export function DeskView() {
           <HouseholdReview onClose={() => setPanel(null)} />
         ) : panel === "needs-review" ? (
           <NeedsReview onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
+        ) : panel === "policy" ? (
+          <PolicyQueuePanel now={now} onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
         ) : (
           <>
             <Queue
@@ -402,6 +405,11 @@ export function DeskView() {
               onSearchOpen={openSearch}
               teams={teamCount}
             />
+            {narrow ? (
+              <PolicyQueueFooter now={now} onOpen={() => setPanel("policy")} />
+            ) : (
+              <PolicyQueue now={now} onOpenIncident={openFromNeedsReview} />
+            )}
             <NeedsReviewFooter onOpen={() => setPanel("needs-review")} />
             <HouseholdFooter onOpen={() => setPanel("households")} />
             {actor && !pinActive && !pendingPin && (

@@ -6,8 +6,7 @@ import { API, blockExternal, postMessage } from "./helpers";
  * Hàng "Chờ người có thẩm quyền" (F18 T042, AC-F18-19) với máy chủ thật ở OFFLINE: cán bộ trực tải bản tin cảnh báo thì bị
  * hỏi người, yêu cầu vào hàng chờ, và chỉ chạy sau khi người chỉ huy duyệt. Không có máy chủ thì tự bỏ qua.
  *
- * Máy chủ đã có đủ (T043, T044, T046). Bảng trên giao diện là T045, chưa có: ca của nó kiểm phần đã có TRƯỚC `test.fail`,
- * phần sau được mong đợi là đỏ. Làm xong T045 thì ca đó "đạt ngoài mong đợi" và báo lỗi, khi đó bỏ dòng `test.fail`.
+ * Hai ca đầu quyết qua API (T043, T044); các ca sau quyết trên bảng ở bàn trực (T045), luôn qua hộp xác nhận.
  * Dữ liệu TỔNG HỢP. Các ca này XÓA dữ liệu demo.
  */
 const CHI_HUY = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
@@ -122,21 +121,99 @@ test("nguoi chi huy tu choi thi khong co ban tin nao duoc phat hanh", async ({ p
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
-test("nguoi chi huy thay bang cho nguoi co tham quyen va duyet tren man hinh", async ({ page, request, context }) => {
-  const item = await askFromDesk(page, request);
-  const chief = await context.newPage();
-  const external = await blockExternal(chief);
+/** Mở bàn trực của người chỉ huy ở một trang khác, trả về bảng chờ. */
+async function chiefDesk(chief: Page) {
   await openAs(chief, "/", "chi_huy");
   await expect(chief.getByRole("listbox", { name: "Danh sách sự vụ" })).toBeVisible();
+  return chief.getByRole("region", { name: "Chờ người có thẩm quyền" });
+}
 
-  test.fail(true, "chờ F18 T045: bàn trực chưa có bảng “Chờ người có thẩm quyền”");
-  const panel = chief.getByRole("region", { name: "Chờ người có thẩm quyền" });
-  await expect(panel).toBeVisible({ timeout: 5_000 });
+test("nguoi chi huy thay bang cho nguoi co tham quyen va duyet tren man hinh", async ({ page, request, browser }) => {
+  const chief = await (await browser.newContext()).newPage(); // danh tính nằm ở localStorage: hai vai cần hai trình duyệt riêng
+  const external = await blockExternal(chief);
+  const panel = await chiefDesk(chief);
+  await expect(panel, "chưa có việc nào thì bảng không hiện").toHaveCount(0);
+
+  // Yêu cầu tới khi bàn trực đang mở: bảng tự hiện nhờ luồng sự kiện, sớm hơn lượt đọc lại 20 giây.
+  const item = await askFromDesk(page, request);
+  await expect(panel).toBeVisible({ timeout: 8_000 });
+  await expect(panel).toContainText("Xuất bản tin cảnh báo CAP 1.2");
+  await expect(panel).toContainText("e2e-truc-xa yêu cầu lúc");
   await expect(panel).toContainText(RULE.rule_id);
   await expect(panel).toContainText(RULE.reason_vi);
   await expect(panel.getByRole("button", { name: "Từ chối" })).toBeVisible();
+
   await panel.getByRole("button", { name: "Duyệt" }).click();
-  await expect.poll(async () => (await released(request, item.action_id)).status()).toBe(200);
-  await expect(panel.getByText(RULE.reason_vi)).toHaveCount(0);
+  const dialog = chief.getByRole("alertdialog");
+  await expect(dialog).toContainText("ký duyệt bằng danh tính của bạn");
+  await expect(dialog).toContainText("Người chỉ huy");
+  await dialog.getByRole("button", { name: "Quay lại" }).click(); // đổi ý thì chưa có gì xảy ra
+  await expect(dialog).toHaveCount(0);
+  expect((await queue(request))[0].status).toBe("CHO");
+  expect((await released(request, item.action_id)).status()).toBe(404);
+
+  await panel.getByRole("button", { name: "Duyệt" }).click();
+  await dialog.getByRole("button", { name: "Duyệt và thực hiện" }).click();
+  await expect(chief.locator("[data-sonner-toast]").filter({ hasText: "Đã duyệt: Xuất bản tin cảnh báo CAP 1.2" })).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  expect((await released(request, item.action_id)).status()).toBe(200);
+  expect((await trail(request)).filter((a) => a === "REPORT:XUAT_CAP")).toHaveLength(1);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("nguoi chi huy tu choi tren man hinh, can bo truc thay trang thai va khong co nut quyet", async ({ page, request, browser }) => {
+  const external = await blockExternal(page);
+  const item = await askFromDesk(page, request);
+  await page.goto("/");
+  const mine = page.getByRole("region", { name: "Chờ người có thẩm quyền" });
+  await expect(mine.getByRole("status")).toHaveText("Đang chờ người chỉ huy");
+  await expect(mine).toContainText(RULE.reason_vi);
+  await expect(mine.getByRole("button")).toHaveCount(0);
+
+  const chief = await (await browser.newContext()).newPage();
+  const panel = await chiefDesk(chief);
+  await panel.getByRole("button", { name: "Từ chối" }).click();
+  const dialog = chief.getByRole("alertdialog");
+  await dialog.getByLabel(/^Ghi chú/).fill("Số liệu chưa đối chiếu (TỔNG HỢP)");
+  await dialog.getByRole("button", { name: "Từ chối yêu cầu" }).click();
+  await expect(panel).toHaveCount(0);
+
+  // Người yêu cầu thấy kết quả và ghi chú mà không phải tải lại trang.
+  await expect(mine.getByRole("status")).toContainText("Người chỉ huy từ chối", { timeout: 8_000 });
+  await expect(mine.getByRole("status")).toContainText("Số liệu chưa đối chiếu (TỔNG HỢP)");
+  expect((await released(request, item.action_id)).status()).toBe(404);
+  const log = await trail(request);
+  expect(log).toContain("POLICY_QUEUE:TU_CHOI");
+  expect(log).not.toContain("REPORT:XUAT_CAP");
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("ban khac da quyet truoc thi bam duyet bao loi, khong phat hanh", async ({ page, request, browser }) => {
+  const item = await askFromDesk(page, request);
+  const chief = await (await browser.newContext()).newPage();
+  const panel = await chiefDesk(chief);
+  await panel.getByRole("button", { name: "Duyệt" }).click();
+  // Giữ danh sách cũ trên màn để dựng đúng lúc hai người cùng quyết.
+  await chief.route("**/api/policy/pending", (route) => route.abort());
+  expect((await decide(request, item.action_id, false, CHI_HUY)).status()).toBe(200);
+  const dialog = chief.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Duyệt và thực hiện" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("không còn chờ quyết định");
+  expect((await released(request, item.action_id)).status()).toBe(404);
+  await expect(chief.locator("[data-sonner-toast]").filter({ hasText: "Đã duyệt" })).toHaveCount(0);
+});
+
+test("man hep: mot dong o chan mo bang thay cho hang doi, khong de len hang doi", async ({ page, request, browser }) => {
+  await askFromDesk(page, request);
+  const chief = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+  const panel = await chiefDesk(chief);
+  await expect(panel).toHaveCount(0);
+  await chief.getByRole("button", { name: "1 việc ở hàng chờ người có thẩm quyền" }).click();
+  await expect(panel.getByRole("button", { name: "Duyệt" })).toBeVisible();
+  await expect(chief.getByRole("listbox", { name: "Danh sách sự vụ" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Từ chối" }).click();
+  await chief.getByRole("alertdialog").getByRole("button", { name: "Từ chối yêu cầu" }).click();
+  await expect(panel).toContainText("Không còn việc nào chờ.");
+  await panel.getByRole("button", { name: "Về hàng đợi" }).click();
+  await expect(chief.getByRole("listbox", { name: "Danh sách sự vụ" })).toBeVisible();
 });

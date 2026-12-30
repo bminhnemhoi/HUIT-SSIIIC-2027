@@ -242,6 +242,13 @@ export function startEventStream(deps: StreamDeps): () => void {
         schedule(qk.mode, qk.health, qk.ledger);
       });
     }
+    // F18 T045: một việc vừa vào hàng "Chờ người có thẩm quyền", vừa được quyết, hoặc vừa hết hạn.
+    for (const name of ["policy.pending", "policy.decided"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(qk.policyPending, qk.ledger);
+      });
+    }
     // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
     source.addEventListener("automation", (e) => {
       cursor.track(e.lastEventId);
