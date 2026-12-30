@@ -26,6 +26,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -163,6 +164,12 @@ def step_env(root: Path, setup: Setup) -> dict[str, str]:
     return env | setup.env | {"PYTHONIOENCODING": "utf-8", "PYTHONPATH": str(root / "backend" / "src")}
 
 
+def error_name(stderr: bytes) -> str:
+    """Tên lớp của ngoại lệ cuối cùng, không hơn: câu của ngoại lệ có thể chép chữ của tin, và có thể dài nhiều dòng."""
+    kinds = r"(?ma)^(?:TỪ CHỐI|LỖI|[\w.]*(?:Error|Exception|Interrupt|Exit))\b"
+    return ["không rõ loại lỗi", *re.findall(kinds, stderr.decode("utf-8", "replace"))][-1]
+
+
 def run_step(
     args: Sequence[str],
     setup: Setup,
@@ -181,9 +188,7 @@ def run_step(
         check=False,
     )
     if done.returncode not in ok:
-        # Chỉ in loại lỗi: dấu vết có thể chép cả văn bản tin
-        last = done.stderr.decode("utf-8", "replace").strip().splitlines()[-1:] or ["không có thông báo"]
-        raise StepError(f"{args[0]} {args[1]}: mã thoát {done.returncode} ({last[0].split(':')[0][:80]})")
+        raise StepError(f"{args[0]} {args[1]}: mã thoát {done.returncode} ({error_name(done.stderr)})")
     return done.returncode
 
 

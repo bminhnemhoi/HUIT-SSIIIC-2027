@@ -410,6 +410,23 @@ def test_pairs_keep_only_the_ids_of_the_wrong_ones(tmp_path):
     assert (report["pairs"], report["failures"]) == (1, ["T1"])
 
 
+@pytest.mark.parametrize(
+    ("stderr", "name"),
+    [
+        ("Traceback\n  File x\nValueError: không đọc được:\nChị dâu em bầu 9 tháng\n", "ValueError"),
+        ("Traceback\r\njson.decoder.JSONDecodeError: Expecting\r\n", "json.decoder.JSONDecodeError"),
+        ("Traceback\nException: nước tới cổ\n", "Exception"),
+        ("TỪ CHỐI: tệp chưa khai\n", "TỪ CHỐI"),
+        ("Chị dâu em bầu 9 tháng\n", "không rõ loại lỗi"),
+        ("", "không rõ loại lỗi"),
+    ],
+    ids=["nhieu-dong", "ten-day-du", "exception", "tu-choi", "la", "rong"],
+)
+def test_only_the_class_of_an_error_is_kept(stderr, name):
+    """Lý do lỗi nay vào so-sanh.json và README công bố: câu của ngoại lệ có thể chép chữ của tin, ở bất cứ dòng nào."""
+    assert mo.error_name(stderr.encode()) == name
+
+
 @pytest.mark.parametrize("setup", mo.SETUPS, ids=lambda u: u.folder)
 def test_a_step_ignores_the_settings_of_the_machine(monkeypatch, setup):
     """Biến CUUNAN_* đang đặt trên máy (chế độ, mô hình) không được lọt vào lượt đo; lỗi chỉ hiện loại lỗi."""
