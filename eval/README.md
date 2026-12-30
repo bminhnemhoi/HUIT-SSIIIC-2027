@@ -57,6 +57,14 @@ npx promptfoo@0.127.0 view
 
 Bản 0.127.0 đòi Node.js từ 24.15 và dừng ngay nếu Node cũ hơn. Máy có Node 24.14 thì dùng bản 0.126.0 (đòi Node từ 22.22); bản này chạy được cả hai cấu hình ở trên. Khi đo với `llm_provider: ollama`, đặt `CUUNAN_LLM_CACHE_PATH` ra một tệp tạm để lần đo không ghi vào `data/cache/llm_cache.json`.
 
+## Biên bản chạy
+
+| Ngày | Máy và công cụ | Lệnh / phạm vi | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 30/12/2026 | Intel i7-11850H, 31,7 GB RAM, NVIDIA T1200 4 GB, Windows 11; Node `v24.14.1`, `promptfoo@0.126.0` (bản tương thích Node 24.14), commit `476823ef` | F24 T005: `npx promptfoo@0.126.0 eval -c eval/promptfooconfig.ci.yaml --no-cache` (nhà cung cấp `quy-tac`) | **119/119 ca đạt (100%)**, mã thoát **`0`** (28 giây) | Tập phát triển; chạy kèm lượt thử làm hỏng tạm (`expect_priority: P1` → `P3` ở ca `01` của `eval/cases/tiep-nhan.yaml`, lọc `^01 `): **0/1 ca đạt**, mã thoát **`100` (≠ 0)** (4 giây), sau đó hoàn nguyên bằng `git checkout` |
+| 30/12/2026 | Cùng máy trên; Ollama cục bộ `qwen3:1.7b`, `CUUNAN_MODE=OFFLINE`, bộ đệm tạm mỗi lượt, commit `476823efa476` | F24 T039: `eval/e2e_runner.py --provider ollama --runs 5 --out eval/results/2026-12-30-pass5` (10 kịch bản đầu–cuối × 5 lượt) | **pass^5 = 10/10**, **pass^1 = 10/10**, lượt bị loại **0/50**, vi phạm **0**, `live = 80 / cached = 0 / rules = 0`, mã thoát **`0`** (226,6 giây) | Tập phát triển (`eval/results/2026-12-30-pass5/{summary.json,report.json,report.md}`); kiểm kịch bản bằng `--provider none --runs 1` trước đó đạt 10/10, 0 vi phạm. Chạy lại nếu đổi laptop demo khác |
+| 30/12/2026 | Cùng máy trên; `promptfoo@0.126.0`, Ollama cục bộ `qwen3:1.7b`, bộ đệm tạm, commit `476823ef` | F11 T020: `npx promptfoo@0.126.0 eval -c eval/rationale.yaml -j 1 --no-cache` (5 ca `quy-tac` + 5 ca `ollama`) | **10/10 đạt (100%)**, mã thoát **`0`** (31 giây; 2,0–5,8 giây/ca, không quá hạn 5 giây) | Ca `01` (P1 trẻ sơ sinh mắc kẹt nước dâng) ra nhãn **`live`** bằng `qwen3:1.7b` (trích mã bằng chứng hợp lệ `ev-9f37899193`, không đổi P1 / U = 79,1); ca `02`–`05` chạy 2,0–2,6 giây và được cổng `gate_rationale` đưa về mẫu `rules` an toàn khi đầu ra mô hình chưa đạt bộ kiểm |
+
 ## Bảng chỉ số, đường cơ sở và cắt bỏ (F24 US5, US8)
 
 Mọi lệnh chạy ở gốc repo. Trên Linux/macOS, Python của venv là `backend/.venv/bin/python`.
