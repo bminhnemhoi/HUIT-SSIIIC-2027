@@ -52,15 +52,23 @@ Hai chỗ người rà nên xem, chưa sửa vì là luật trích xuất, ngoà
 không sinh `consent_ref`. Đã thử với nốt nhạc và nhiễu ngẫu nhiên, chưa thử với giọng người. Các bước ghi nằm ở mục 2 của
 `specs/020-voice-intake/quickstart.md`.
 
-## Vấn đề có sẵn, cần Codex xử lý
+## Trạng thái đăng nhập rò giữa các tệp kiểm thử: đã sửa
 
-`tests/test_channel_contract.py::test_simulators_no_network_and_labelled` có 3 ca lỗi `KeyError: 'items'` khi chạy ngay sau
-`tests/test_auth_reauth.py`. Tệp đăng nhập để lại `app.state.auth`, còn ca này chỉ thay `app.state.center` nên nhận 401. Cả hai tệp giống
-hệt `bccde856`. Lượt đầu chia tệp xen kẽ nên gặp lỗi. Theo thứ tự mặc định thì không: chạy liền 13 tệp từ `test_auth_scope_reports.py`
-tới `test_channel_contract.py`, 257 ca đạt.
+Lỗi có sẵn ở `bccde856`, chỉ lộ khi đổi thứ tự tệp. `lifespan` trong `backend/src/cuunan/api/main.py` đặt `app.state.auth` và không gỡ khi
+tắt. Kiểm thử nào chỉ thay `app.state.center` mà không qua `lifespan` thì dùng nhầm chế độ đăng nhập của tệp chạy trước và nhận 401.
 
-Tái hiện: `uv run pytest -q tests/test_auth_reauth.py tests/test_channel_contract.py`. Đề xuất: trong ca đó, đặt thêm
-`monkeypatch.setattr(main.app.state, "auth", None, raising=False)`. Chưa thử cách sửa này.
+Chạy ngay sau `tests/test_auth_reauth.py`, 5 ca ở 3 tệp bị lỗi: 3 ca của `test_channel_contract.py`, 1 ca của `test_intake_queue.py`, 1 ca
+của `test_send_queue.py`.
+
+Cách sửa: fixture mức tệp trong `backend/tests/conftest.py` trả `app.state` về như trước mỗi tệp (`backend/tests/app_state.py`). Mã sản phẩm
+không đổi. `backend/tests/test_app_state_isolation.py` có 3 ca kiểm phần dọn này.
+
+| Lượt chạy sau khi sửa | Kết quả |
+|---|---|
+| Ba tệp trên, mỗi tệp chạy ngay sau `test_auth_reauth.py` | 7, 18 và 47 đạt, 0 lỗi |
+| Ba tệp trên, chạy riêng | 3, 14 và 43 đạt, 0 lỗi |
+| Phần chia xen kẽ từng lỗi 3 ca | 1.527 đạt, 0 lỗi, 22 bỏ qua, 1 xfail |
+| Toàn bộ backend, thứ tự mặc định, 6 phần song song | 8.397 đạt, 0 lỗi, 53 bỏ qua, 13 xfail |
 
 ## Việc F20 còn mở
 
