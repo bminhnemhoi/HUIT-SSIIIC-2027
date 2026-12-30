@@ -4,17 +4,16 @@ import { useMemo } from "react";
 import {
   CALLBACK_QUEUE_ROLES,
   SOURCE_FLAG_VI,
+  callbackLevelText,
   joinCallbackQueue,
   useCallbackQueue,
   type CallbackQueueRow,
 } from "@/lib/api/queries-callback-queue";
 import type { IncidentView } from "@/lib/api/types";
 import { verificationMark } from "@/lib/callback";
-import { CREDIBILITY_BAND_VI, credibilityBand } from "@/lib/credibility";
 import { fmtDurationLong, fmtTime } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { cn } from "@/lib/utils";
-import { PRIORITY_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
 import { PanelHeader } from "./household-review";
 import { PriorityGlyph } from "./marks";
@@ -119,7 +118,6 @@ function Row({
   onOpen: (id: string) => void;
 }) {
   const mark = verificationMark({ verification: row.verification, priority: row.priority, closed: false });
-  const band = credibilityBand(row.credibility);
   const notes = [
     row.citizen_reported_safe_at && `dân báo đã an toàn lúc ${fmtTime(row.citizen_reported_safe_at)}`,
     ...row.flags.map((f) => SOURCE_FLAG_VI[f]),
@@ -135,7 +133,7 @@ function Row({
         selected ? "bg-select" : "hover:bg-secondary",
       )}
     >
-      {row.priority ? <PriorityGlyph priority={row.priority} size={11} /> : <span aria-hidden />}
+      {row.credibility == null ? <span aria-hidden /> : <PriorityGlyph priority={row.priority} size={11} />}
       <span className="min-w-0">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-ui-md font-semibold">
@@ -144,11 +142,7 @@ function Row({
           </span>
           {mark && <VerificationText mark={mark} />}
         </span>
-        <span className="mt-0.5 block text-ui-sm text-ink-soft">
-          {row.priority && band
-            ? `${PRIORITY_VI[row.priority]}, độ tin cậy ${CREDIBILITY_BAND_VI[band].toLowerCase()}`
-            : "Chờ bạn đánh giá"}
-        </span>
+        <span className="mt-0.5 block text-ui-sm text-ink-soft">{callbackLevelText(row)}</span>
         {notes.length > 0 && <span className="block text-ui-sm text-review-ink [text-wrap:pretty]">{notes.join(", ")}</span>}
       </span>
       <span className="text-right">

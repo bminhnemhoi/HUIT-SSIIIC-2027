@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { joinCallbackQueue } from "@/lib/api/queries-callback-queue";
+import { callbackLevelText, joinCallbackQueue } from "@/lib/api/queries-callback-queue";
 import { EMPTY_ANSWERS, callbackBody, failedCalls, missingAnswers, verificationMark } from "@/lib/callback";
 import { EVIDENCE_VI, VERIFICATION_VI } from "@/lib/vocab";
 
@@ -97,6 +97,13 @@ describe("thân lệnh ghi gọi lại", () => {
 });
 
 describe("danh sách cần gọi lại", () => {
+  test("mức và độ tin cậy; chưa xếp mức khác với đang chờ người xem tự đánh giá", () => {
+    assert.equal(callbackLevelText({ priority: "P1", credibility: 0.35 }), "P1, độ tin cậy vừa");
+    assert.equal(callbackLevelText({ priority: "CHO_NGUOI_DUYET", credibility: 0.2 }), "Chờ người duyệt, độ tin cậy thấp");
+    assert.equal(callbackLevelText({ priority: null, credibility: 0.2 }), "Chưa xếp mức, độ tin cậy thấp");
+    assert.equal(callbackLevelText({ priority: null, credibility: null }), "Chờ bạn đánh giá");
+  });
+
   test("giữ nguyên thứ tự máy chủ, bỏ sự vụ vừa đóng, không bỏ sự vụ web chưa kịp có", () => {
     const row = (incident_id) => ({ incident_id });
     const rows = [row("b"), row("moi"), row("dong"), row("a")];

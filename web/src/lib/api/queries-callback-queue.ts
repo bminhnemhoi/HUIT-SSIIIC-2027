@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CREDIBILITY_BAND_VI, credibilityBand } from "@/lib/credibility";
 import { useIdentity } from "@/lib/identity";
-import { CLOSED_STATES } from "@/lib/vocab";
+import { CLOSED_STATES, PRIORITY_VI } from "@/lib/vocab";
 import { api } from "./client";
 import { viewerKey } from "./incident-cache";
 import { qk } from "./keys";
@@ -42,6 +43,17 @@ export function joinCallbackQueue(
   return rows
     .map((row) => ({ row, incident: byId.get(row.incident_id) ?? null }))
     .filter(({ incident }) => incident == null || !CLOSED_STATES.includes(incident.state));
+}
+
+/**
+ * Dòng thứ hai của một ca: mức và độ tin cậy. Máy chủ bỏ trống CẢ HAI khi người xem còn phải tự đánh giá; chỉ thiếu mức
+ * là sự vụ chưa được xếp (ví dụ đang chờ hỏi lại vị trí).
+ */
+export function callbackLevelText(row: Pick<CallbackQueueRow, "priority" | "credibility">): string {
+  if (row.credibility == null) return "Chờ bạn đánh giá";
+  const level = row.priority ? PRIORITY_VI[row.priority] : "Chưa xếp mức";
+  const band = credibilityBand(row.credibility);
+  return band ? `${level}, độ tin cậy ${CREDIBILITY_BAND_VI[band].toLowerCase()}` : level;
 }
 
 /** Danh sách cần gọi lại; chỉ gọi khi vai được xem, đọc lại mỗi 20 giây như các thẻ khác trong khối trái. */
