@@ -42,6 +42,7 @@ export function Handoff113({ incidentId }: { incidentId: string }) {
         <div className="space-y-2 text-ui-sm">
           <p className="font-semibold">Thẻ điện tử (mô phỏng)</p>
           <p role="status">{last.state_vi}.</p>
+          {last.call_hint_vi !== last.state_vi && <p>{last.call_hint_vi}.</p>}
           {last.statuses.length > 0 && <p className="text-ink-soft">Bàn kia báo: {last.statuses.at(-1)!.status_vi.toLowerCase()} lúc {fmtTime(last.statuses.at(-1)!.at)}.</p>}
           {last.data_drift.length > 0 && last.state !== "cho_duyet" && <p>Thông tin sự vụ đã đổi từ lúc lập thẻ. Báo lại cho 113 qua điện thoại.</p>}
           <div className="flex flex-wrap gap-4">

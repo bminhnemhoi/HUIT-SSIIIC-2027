@@ -19,7 +19,12 @@ const STATUS_VI = { nhap: "Nháp", da_duyet: "Đã duyệt, chờ gửi", dang_c
 const HANDOFF_STATE_VI = {
   cho_duyet: "Chờ người chỉ huy duyệt, chưa gửi gì",
   da_gui: "Bàn 113 mô phỏng đã nhận thẻ",
-  that_bai: "Chưa gửi được sang 113, hãy gọi 113",
+  dang_gui: "Đang gửi lại",
+};
+const CALL_HINT_VI = {
+  cho_duyet: "Gọi 113 ngay nếu chưa gọi: thẻ điện tử chỉ bổ sung cho cuộc gọi",
+  da_gui: "Đây là bàn mô phỏng, 113 thật chưa biết việc này: gọi 113 nếu chưa gọi",
+  dang_gui: "Chưa gửi được, hãy gọi 113. Hệ thống còn thử lại (đã 1/8 lần)",
 };
 const KINDS = [
   ["trom_cuop", "Trộm cướp", null],
@@ -279,7 +284,7 @@ function previewOf({ incident_id, kind }, ctx) {
     can_send: true,
     refusal_vi: null,
     call: "113",
-    call_hint_vi: "Gọi 113 trước, thẻ chỉ gửi kèm",
+    call_hint_vi: CALL_HINT_VI.cho_duyet,
     fields: [
       field("incident_id", "Mã sự vụ", inc.incident_id),
       field("security_kind", "Loại việc", label_vi),
@@ -365,8 +370,9 @@ function approveHandoff(ctx) {
       statuses: [{ status: "da_nhan", status_vi: "Đã nhận", at: now, source_vi: "bàn mô phỏng" }],
     });
     desk.received.push({ acceptance_code: code, received_at: now, body: {}, deliveries: 1, simulated: true });
-  } else card.state = "that_bai";
+  } else card.state = "dang_gui";
   card.state_vi = HANDOFF_STATE_VI[card.state];
+  card.call_hint_vi = CALL_HINT_VI[card.state];
   ctx.emit("handoff.state", { handoff_id: card.handoff_id, state: card.state });
   return [200, card];
 }

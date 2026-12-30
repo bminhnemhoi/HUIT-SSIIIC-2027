@@ -90,7 +90,7 @@ export function Desk113View() {
                   <li key={c.handoff_id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-ui-sm">
                     <span>
                       <span className="font-medium">{titleOf(c)}</span>
-                      <span className="block text-ink-soft">{c.state_vi}</span>
+                      <span className="block text-ink-soft">{c.state === "dang_gui" ? c.call_hint_vi : c.state_vi}</span>
                     </span>
                     <span className="text-ink-soft">Đề nghị lúc {fmtTime(c.proposed_at)}</span>
                   </li>

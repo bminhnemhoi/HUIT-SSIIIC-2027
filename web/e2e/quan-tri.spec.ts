@@ -105,6 +105,7 @@ test("ban 113 mo phong: de nghi, ben nhan doc dung goi, tra loi; ban hong thi no
   page.on("request", (r) => r.method() === "POST" && r.url().endsWith("/api/interop/handoffs") && proposed++);
   await card.getByRole("button", { name: "Đề nghị gửi thẻ mô phỏng" }).dblclick();
   await expect(card.getByRole("status")).toHaveText("Chờ người chỉ huy duyệt, chưa gửi gì.");
+  await expect(card).toContainText("Gọi 113 ngay nếu chưa gọi");
   expect(proposed, "bấm đúp không lập hai thẻ").toBe(1);
 
   // Chưa duyệt thì bàn kia chưa nhận gì.
@@ -137,7 +138,15 @@ test("ban 113 mo phong: de nghi, ben nhan doc dung goi, tra loi; ban hong thi no
     data: { incident_id: "inc-mock-2", kind: "gay_roi" },
   });
   await mock(request, { step: "duyet-the" });
-  await expect(page.getByRole("region", { name: "Chưa tới bàn này" })).toContainText("Chưa gửi được sang 113, hãy gọi 113");
+  await expect(page.getByRole("region", { name: "Chưa tới bàn này" })).toContainText("Chưa gửi được, hãy gọi 113.");
+
+  // Quay lại sự vụ: thẻ đã tới bàn mô phỏng thì vẫn phải nói 113 thật chưa biết gì.
+  await page.getByRole("link", { name: "Mở sự vụ ở bàn trực" }).click();
+  await page.getByRole("button", { name: "Thao tác khác" }).click();
+  await page.getByRole("menuitem", { name: "Chuyển 113, 114, 115" }).click();
+  await page.getByLabel("Nơi nhận", { exact: true }).selectOption("113");
+  await expect(card.getByRole("status")).toHaveText("Bàn 113 mô phỏng đã nhận thẻ.");
+  await expect(card).toContainText("113 thật chưa biết việc này: gọi 113 nếu chưa gọi");
 });
 
 test("phan anh ve du lieu ca nhan: nguoi dan gui, chi huy tra loi roi dong", async ({ page, request }) => {
