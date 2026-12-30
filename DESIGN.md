@@ -157,6 +157,7 @@ Người chốt: Lâm Tiến · Ngày: 19/12/2026. Luật này thắng mọi m�
 - **N-03** · Người quyết: Lâm Tiến · Bộ màu trạng thái hộ, điểm nguy cơ xã và hai họa tiết ở H-18: xem trước khi nối vào bản đồ. Hiện bản đồ vẽ hộ bằng một màu mực và phân biệt bằng hình.
 - **N-04** · Người quyết: Lâm Tiến · Màu cho lỗi, cảnh báo, hoàn tất, thông tin (`danger`, `warning`, `success`, `info`), để các chỗ đang mượn màu mức ưu tiên chuyển sang.
 - **N-05** · Người quyết: Lâm Tiến · Cho cảnh 3D (`map3d/`, `province3d/palette.ts`) giữ màu viết thẳng thành ngoại lệ ở mục 14, hay đưa về token. Hiện 45 chỗ nằm trong số nợ của `web/scripts/design-baseline.json`.
+- **N-06** · Người quyết: Lâm Tiến · Ba chỗ chữ trong mã chưa đạt 4,5:1 nên chưa khai báo ở mục 17: `ok` trên `ok-soft` chế độ sáng 3,80 (thẻ nhỏ kiểu `ok`, `console/marks.tsx`), `on-solid` trên `ok` chế độ sáng 4,47 (nút "Mọi người đã an toàn", `console/field-view.tsx`), `destructive` trên `secondary` chế độ tối 3,94 (nhãn "Mất kết nối", `design/labels.tsx`). Đề nghị hai chỗ đầu dùng `ok-ink` (4,56 và 5,37); chỗ thứ ba cần `danger-ink` của N-04, lấy bằng giá trị `p1-ink` thì được 6,84.
 
 ## 14. Ngoại lệ
 Chưa có.
@@ -182,7 +183,7 @@ Các nhóm `hazard`, `household`, `water`, `source`, `mode`, `pattern` mới có
 <!-- tokens:start -->
 | Token | Sáng | Tối | Tương phản thấp nhất (sáng / tối) | Dùng cho |
 |---|---|---|---|---|
-| `background` | `#f6f2e9` | `#1a1814` | — | Nền mặt bàn sau cùng. |
+| `background` | `#f6f2e9` | `#1a1814` | 15.20 / 14.39 | Nền mặt bàn sau cùng. |
 | `panel` | `#fbf8f1` | `#211e1a` | — | Nền thanh bên và bộ điều khiển bản đồ. |
 | `card` | `#fffdf8` | `#24211c` | — | Nền thẻ nội dung. |
 | `sheet` | `#fffdf8` | `#2a2621` | — | Nền phiếu sự vụ và tờ báo cáo. |
@@ -194,11 +195,11 @@ Các nhóm `hazard`, `household`, `water`, `source`, `mode`, `pattern` mới có
 | `chrome-foreground` | `#1f1c17` | `#ede7da` | 16.01 / 13.47 | Chữ trên thanh điều hướng. |
 | `chrome-muted` | `#4a453d` | `#b9b1a2` | 8.96 / 7.80 | Chữ phụ trên thanh điều hướng. |
 | `foreground` | `#1f1c17` | `#ede7da` | 15.20 / 14.39 | Chữ thân bài mặc định. |
-| `ink` | `#1f1c17` | `#ede7da` | 15.20 / 12.19 | Chữ chính và nhãn đậm. |
-| `ink-soft` | `#4a453d` | `#c4bcad` | 8.51 / 7.97 | Chữ phụ và mô tả ngắn. |
-| `ink-faint` | `#6b655a` | `#9a9385` | 5.17 / 5.26 | Chữ mờ cho chú thích nhỏ. |
+| `ink` | `#1f1c17` | `#ede7da` | 13.58 / 11.30 | Chữ chính và nhãn đậm. |
+| `ink-soft` | `#4a453d` | `#c4bcad` | 7.60 / 7.39 | Chữ phụ và mô tả ngắn. |
+| `ink-faint` | `#6b655a` | `#9a9385` | 4.62 / 4.57 | Chữ mờ cho chú thích nhỏ. |
 | `on-solid` | `#fffdf8` | `#1a1814` | 6.14 / 4.77 | Chữ trên nền đặc có màu ưu tiên. |
-| `primary` | `#3f3a8f` | `#a9a4f0` | — | Màu nhấn mực tím cho hành động chính. |
+| `primary` | `#3f3a8f` | `#a9a4f0` | 7.59 / 6.14 | Màu nhấn mực tím cho hành động chính. |
 | `primary-foreground` | `#fbf8f1` | `#1a1814` | 8.95 / 7.81 | Chữ trên nền màu nhấn. |
 | `select` | `#e6e4f6` | `#2d2a3c` | — | Nền mục đang chọn. |
 | `ring` | `#3f3a8f` | `#bab6f5` | 8.49 / 8.48 | Vòng tiêu điểm bàn phím. |
@@ -282,10 +283,10 @@ Các nhóm `hazard`, `household`, `water`, `source`, `mode`, `pattern` mới có
 | `vnmap-halo` | `#ffcd7d` | `#ffcd7d` | — | Vòng quầng mưa to và quầng sáng quanh con trỏ; chú giải pha 45% trong suốt. |
 | `vnmap-glow` | `#f2b65a` | `#f2b65a` | — | Quầng sáng vùng mưa vừa trở lên, vẽ bằng ảnh bóng mờ. |
 | `vnmap-glow-base` | `#f6f2e9` | `#f6f2e9` | — | Màu quầng sáng khi tỉnh chưa có cấp rủi ro. |
-| `atlas-risk-ink` | `#1a1814` | `#1a1814` | — | Số cấp rủi ro trên ô màu trong bảng atlas. |
+| `atlas-risk-ink` | `#1a1814` | `#1a1814` | 6.37 / 6.37 | Số cấp rủi ro trên ô màu trong bảng atlas. |
 | `atlas-badge-white` | `#ffffff` | `#ffffff` | — | Chữ trên nhãn Cấp 4 của atlas. |
-| `public-emergency-ink` | `#ffffff` | `#ffffff` | — | Chữ trên nút gọi 112 của trang người dân. |
-| `replay-banner-ink` | `#1a1814` | `#1a1814` | — | Chữ trên dải chéo báo diễn tập. |
+| `public-emergency-ink` | `#ffffff` | `#ffffff` | 7.19 / 7.19 | Chữ trên nút gọi 112 của trang người dân. |
+| `replay-banner-ink` | `#1a1814` | `#1a1814` | 6.62 / 6.62 | Chữ trên dải chéo báo diễn tập. |
 | `replay-banner-stripe` | `#d9a92e` | `#d9a92e` | — | Vạch vàng của dải chéo báo diễn tập. |
 | `replay-banner-stripe-deep` | `#c8961f` | `#c8961f` | — | Vạch vàng sẫm của dải chéo báo diễn tập. |
 | `overlay-scrim` | `#000000` | `#000000` | — | Lớp phủ tối sau hộp thoại xác nhận. |
@@ -361,7 +362,7 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 <!-- scale:end -->
 
 ## 17. Bảng tương phản
-Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đỏ khi có phép trượt mới hoặc khi một số đo khác số đã ghi trong `web/scripts/design-baseline.json`; cặp chữ và nền trượt thì luôn đỏ.
+Bảng chỉ gồm các cặp khai báo ở `web/src/design/contrast-pairs.json`; chỗ trong mã chưa đạt nằm ở N-06. Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đỏ khi có phép trượt mới hoặc khi một số đo khác số đã ghi trong `web/scripts/design-baseline.json`; cặp chữ và nền trượt thì luôn đỏ.
 <!-- contrast:start -->
 | Phép | Chủ đề | Mô phỏng | Số đo | Ngưỡng | Kết quả |
 |---|---|---|---|---|---|
@@ -373,6 +374,12 @@ Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đ
 | ink trên card | dark | — | 13.02 | 4.5 | đạt |
 | ink trên sheet | light | — | 16.70 | 4.5 | đạt |
 | ink trên sheet | dark | — | 12.19 | 4.5 | đạt |
+| ink trên popover | light | — | 16.70 | 4.5 | đạt |
+| ink trên popover | dark | — | 12.19 | 4.5 | đạt |
+| ink trên secondary | light | — | 13.67 | 4.5 | đạt |
+| ink trên secondary | dark | — | 11.89 | 4.5 | đạt |
+| ink trên select | light | — | 13.58 | 4.5 | đạt |
+| ink trên select | dark | — | 11.30 | 4.5 | đạt |
 | ink-soft trên background | light | — | 8.51 | 4.5 | đạt |
 | ink-soft trên background | dark | — | 9.41 | 4.5 | đạt |
 | ink-soft trên panel | light | — | 8.96 | 4.5 | đạt |
@@ -381,16 +388,40 @@ Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đ
 | ink-soft trên card | dark | — | 8.51 | 4.5 | đạt |
 | ink-soft trên sheet | light | — | 9.35 | 4.5 | đạt |
 | ink-soft trên sheet | dark | — | 7.97 | 4.5 | đạt |
+| ink-soft trên popover | light | — | 9.35 | 4.5 | đạt |
+| ink-soft trên popover | dark | — | 7.97 | 4.5 | đạt |
+| ink-soft trên secondary | light | — | 7.65 | 4.5 | đạt |
+| ink-soft trên secondary | dark | — | 7.77 | 4.5 | đạt |
+| ink-soft trên select | light | — | 7.60 | 4.5 | đạt |
+| ink-soft trên select | dark | — | 7.39 | 4.5 | đạt |
 | ink-faint trên background | light | — | 5.17 | 4.5 | đạt |
 | ink-faint trên background | dark | — | 5.81 | 4.5 | đạt |
 | ink-faint trên panel | light | — | 5.45 | 4.5 | đạt |
 | ink-faint trên panel | dark | — | 5.44 | 4.5 | đạt |
 | ink-faint trên card | light | — | 5.68 | 4.5 | đạt |
 | ink-faint trên card | dark | — | 5.26 | 4.5 | đạt |
+| ink-faint trên sheet | light | — | 5.68 | 4.5 | đạt |
+| ink-faint trên sheet | dark | — | 4.93 | 4.5 | đạt |
+| ink-faint trên secondary | light | — | 4.65 | 4.5 | đạt |
+| ink-faint trên secondary | dark | — | 4.80 | 4.5 | đạt |
+| ink-faint trên select | light | — | 4.62 | 4.5 | đạt |
+| ink-faint trên select | dark | — | 4.57 | 4.5 | đạt |
 | foreground trên background | light | — | 15.20 | 4.5 | đạt |
 | foreground trên background | dark | — | 14.39 | 4.5 | đạt |
 | primary-foreground trên primary | light | — | 8.95 | 4.5 | đạt |
 | primary-foreground trên primary | dark | — | 7.81 | 4.5 | đạt |
+| primary trên background | light | — | 8.49 | 4.5 | đạt |
+| primary trên background | dark | — | 7.81 | 4.5 | đạt |
+| primary trên panel | light | — | 8.95 | 4.5 | đạt |
+| primary trên panel | dark | — | 7.31 | 4.5 | đạt |
+| primary trên card | light | — | 9.33 | 4.5 | đạt |
+| primary trên card | dark | — | 7.07 | 4.5 | đạt |
+| primary trên sheet | light | — | 9.33 | 4.5 | đạt |
+| primary trên sheet | dark | — | 6.62 | 4.5 | đạt |
+| primary trên select | light | — | 7.59 | 4.5 | đạt |
+| primary trên select | dark | — | 6.14 | 4.5 | đạt |
+| background trên ink | light | — | 15.20 | 4.5 | đạt |
+| background trên ink | dark | — | 14.39 | 4.5 | đạt |
 | p1-ink trên p1-soft | light | — | 5.75 | 4.5 | đạt |
 | p1-ink trên p1-soft | dark | — | 6.86 | 4.5 | đạt |
 | review-ink trên review-soft | light | — | 5.45 | 4.5 | đạt |
@@ -401,12 +432,66 @@ Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đ
 | p3-ink trên p3-soft | dark | — | 7.68 | 4.5 | đạt |
 | ok-ink trên ok-soft | light | — | 4.56 | 4.5 | đạt |
 | ok-ink trên ok-soft | dark | — | 6.40 | 4.5 | đạt |
+| p1-ink trên background | light | — | 6.55 | 4.5 | đạt |
+| p1-ink trên background | dark | — | 8.28 | 4.5 | đạt |
+| p1-ink trên panel | light | — | 6.90 | 4.5 | đạt |
+| p1-ink trên panel | dark | — | 7.76 | 4.5 | đạt |
+| p1-ink trên card | light | — | 7.20 | 4.5 | đạt |
+| p1-ink trên card | dark | — | 7.49 | 4.5 | đạt |
+| p1-ink trên sheet | light | — | 7.20 | 4.5 | đạt |
+| p1-ink trên sheet | dark | — | 7.02 | 4.5 | đạt |
+| review-ink trên background | light | — | 5.77 | 4.5 | đạt |
+| review-ink trên background | dark | — | 10.45 | 4.5 | đạt |
+| review-ink trên panel | light | — | 6.08 | 4.5 | đạt |
+| review-ink trên panel | dark | — | 9.79 | 4.5 | đạt |
+| review-ink trên card | light | — | 6.34 | 4.5 | đạt |
+| review-ink trên card | dark | — | 9.46 | 4.5 | đạt |
+| review-ink trên sheet | light | — | 6.34 | 4.5 | đạt |
+| review-ink trên sheet | dark | — | 8.86 | 4.5 | đạt |
+| p2-ink trên background | light | — | 5.59 | 4.5 | đạt |
+| p2-ink trên background | dark | — | 7.96 | 4.5 | đạt |
+| p2-ink trên panel | light | — | 5.89 | 4.5 | đạt |
+| p2-ink trên panel | dark | — | 7.46 | 4.5 | đạt |
+| p2-ink trên card | light | — | 6.14 | 4.5 | đạt |
+| p2-ink trên card | dark | — | 7.21 | 4.5 | đạt |
+| p2-ink trên sheet | light | — | 6.14 | 4.5 | đạt |
+| p2-ink trên sheet | dark | — | 6.75 | 4.5 | đạt |
+| p3-ink trên background | light | — | 8.51 | 4.5 | đạt |
+| p3-ink trên background | dark | — | 9.41 | 4.5 | đạt |
+| p3-ink trên panel | light | — | 8.96 | 4.5 | đạt |
+| p3-ink trên panel | dark | — | 8.81 | 4.5 | đạt |
+| p3-ink trên card | light | — | 9.35 | 4.5 | đạt |
+| p3-ink trên card | dark | — | 8.51 | 4.5 | đạt |
+| p3-ink trên sheet | light | — | 9.35 | 4.5 | đạt |
+| p3-ink trên sheet | dark | — | 7.97 | 4.5 | đạt |
+| ok-ink trên background | light | — | 4.88 | 4.5 | đạt |
+| ok-ink trên background | dark | — | 8.30 | 4.5 | đạt |
+| ok-ink trên panel | light | — | 5.14 | 4.5 | đạt |
+| ok-ink trên panel | dark | — | 7.77 | 4.5 | đạt |
+| ok-ink trên card | light | — | 5.37 | 4.5 | đạt |
+| ok-ink trên card | dark | — | 7.51 | 4.5 | đạt |
+| ok-ink trên sheet | light | — | 5.37 | 4.5 | đạt |
+| ok-ink trên sheet | dark | — | 7.03 | 4.5 | đạt |
 | on-solid trên p1-solid | light | — | 7.20 | 4.5 | đạt |
 | on-solid trên p1-solid | dark | — | 4.77 | 4.5 | đạt |
 | on-solid trên p2-solid | light | — | 6.14 | 4.5 | đạt |
 | on-solid trên p2-solid | dark | — | 5.58 | 4.5 | đạt |
 | on-solid trên p3-solid | light | — | 7.05 | 4.5 | đạt |
 | on-solid trên p3-solid | dark | — | 6.44 | 4.5 | đạt |
+| on-solid trên destructive | light | — | 7.20 | 4.5 | đạt |
+| on-solid trên destructive | dark | — | 4.77 | 4.5 | đạt |
+| public-emergency-ink trên emergency | light | — | 7.19 | 4.5 | đạt |
+| public-emergency-ink trên emergency | dark | — | 7.19 | 4.5 | đạt |
+| replay-banner-ink trên replay-banner-stripe | light | — | 8.16 | 4.5 | đạt |
+| replay-banner-ink trên replay-banner-stripe | dark | — | 8.16 | 4.5 | đạt |
+| replay-banner-ink trên replay-banner-stripe-deep | light | — | 6.62 | 4.5 | đạt |
+| replay-banner-ink trên replay-banner-stripe-deep | dark | — | 6.62 | 4.5 | đạt |
+| atlas-risk-ink trên risk-1 | light | — | 6.37 | 4.5 | đạt |
+| atlas-risk-ink trên risk-1 | dark | — | 6.37 | 4.5 | đạt |
+| atlas-risk-ink trên risk-2 | light | — | 14.99 | 4.5 | đạt |
+| atlas-risk-ink trên risk-2 | dark | — | 14.99 | 4.5 | đạt |
+| atlas-risk-ink trên risk-3 | light | — | 8.91 | 4.5 | đạt |
+| atlas-risk-ink trên risk-3 | dark | — | 8.91 | 4.5 | đạt |
 | chrome-foreground trên chrome | light | — | 16.01 | 4.5 | đạt |
 | chrome-foreground trên chrome | dark | — | 13.47 | 4.5 | đạt |
 | chrome-muted trên chrome | light | — | 8.96 | 4.5 | đạt |

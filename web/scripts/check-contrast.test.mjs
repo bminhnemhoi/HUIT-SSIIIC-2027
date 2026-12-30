@@ -214,12 +214,19 @@ test('text pairs meet AA in both themes', () => {
     const themes = rows.filter((r) => r.fg === pair.fg && r.bg === pair.bg).map((r) => r.theme);
     assert.deepEqual(themes, THEMES, `${pair.fg} trên ${pair.bg} phải đo ở cả hai chủ đề`);
   }
-  // Mọi token chữ phải có ít nhất một cặp chữ–nền; thiếu cặp thì màu đó không được canh.
+  // Chữ của giao diện phải được đo trên mọi nền thường dùng; thiếu cặp thì màu đó không được canh.
+  const declared = new Set(REPO_PAIRS.filter((p) => p.kind === 'text').map((p) => `${p.fg} trên ${p.bg}`));
+  const missing = ['ink', 'ink-soft', 'ink-faint', 'primary', 'p1-ink', 'review-ink', 'p2-ink', 'p3-ink', 'ok-ink']
+    .flatMap((fg) => ['background', 'panel', 'card', 'sheet'].map((bg) => `${fg} trên ${bg}`))
+    .filter((pair) => !declared.has(pair));
+  assert.deepEqual(missing, []);
+
+  // Token chữ còn lại phải có ít nhất một cặp. Chữ vẽ trên ảnh bản đồ (map-*, vnmap-*) không có một nền cố định.
   const measured = new Set(REPO_PAIRS.filter((p) => p.kind === 'text').map((p) => p.fg));
   const inks = Object.values(REPO_TOKENS.light.color)
     .flatMap((group) => Object.keys(group))
-    .filter((name) => /^(ink|foreground|on-solid)|^(p1|review|p2|p3|ok)-ink$|^(primary|chrome)-foreground$/.test(name));
-  assert.ok(inks.length >= 11, inks.join(', '));
+    .filter((name) => /^ink|foreground$|-ink$|^on-solid$/.test(name) && !/^(vn)?map-/.test(name));
+  assert.ok(inks.length >= 15, inks.join(', '));
   assert.deepEqual(inks.filter((name) => !measured.has(name)), []);
 });
 
