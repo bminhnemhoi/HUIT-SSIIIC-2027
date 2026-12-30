@@ -207,12 +207,12 @@ function LateReports({ incidentId, count, nameOf }: { incidentId: string; count:
   );
 }
 
-/** Thu hồi lệnh: lý do bắt buộc, rồi một hộp nói rõ hậu quả trước khi gửi (F01 T058). */
 /** Mẫu mở ra ở cuối khung cuộn: kéo cả nút gửi vào tầm nhìn. Hàm đứng ngoài để chỉ chạy lúc mở, không chạy mỗi lần gõ. */
 function showWhole(el: HTMLElement | null) {
   el?.scrollIntoView({ block: "nearest" });
 }
 
+/** Thu hồi lệnh: lý do bắt buộc, rồi một hộp nói rõ hậu quả trước khi gửi (F01 T058). */
 function RecallForm({
   incident,
   teamId,
