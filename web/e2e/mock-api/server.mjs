@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { handleDispatch, resetDispatch } from "./dieu-dong-routes.mjs";
 import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
+import { detailExtras, handleChiTiet, resetChiTiet } from "./chi-tiet-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
@@ -70,6 +71,7 @@ function makeIncident(n, text, overrides = {}) {
     independent_sources: 1,
     result_sources: ["rules"],
     assigned_team_id: null,
+    verification: "chua_xac_minh",
     arrived_at: null,
     first_reported_at: at,
     last_update_at: at,
@@ -152,6 +154,7 @@ function resetState() {
   resetQuanTri();
   resetQuanTriData();
   resetVanHanh();
+  resetChiTiet();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -166,6 +169,7 @@ function restartState(list) {
   seq = 0;
   history.length = 0;
   messages = 0;
+  resetChiTiet();
   incidents.clear();
   for (const inc of list) {
     if (inc && typeof inc.incident_id === "string") incidents.set(inc.incident_id, inc);
@@ -188,6 +192,7 @@ function detail(inc) {
     override_reason: null,
     ledger: ledgerFor(inc.incident_id),
     pending_review: inc.state === "REVIEW",
+    ...detailExtras(inc.incident_id),
   };
 }
 
@@ -437,6 +442,7 @@ const server = createServer(async (req, res) => {
   if (await handleQuanTriData(req, res, url, { nowIso, emit, incidents }, json)) return;
   if (await handleBanDo(req, res, url, { nowIso, emit, incidents }, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
+  if (await handleChiTiet(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
 

@@ -48,6 +48,7 @@ export default defineConfig({
         "**/quan-tri.spec.ts",
         "**/drill-console.spec.ts",
         "**/outbox-delivery.spec.ts",
+        "**/accessibility.spec.ts",
       ],
   // Mọi ca dùng CHUNG trạng thái của một máy chủ, giả hay thật: chín tệp xóa dữ liệu demo, ba tệp phát lại kịch bản. Chạy song song
   // là chúng giẫm lên nhau.

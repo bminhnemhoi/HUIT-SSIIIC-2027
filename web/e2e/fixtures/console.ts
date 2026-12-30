@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import type { IncidentView } from "../../src/lib/api/types";
+import type { IncidentDetail, IncidentView } from "../../src/lib/api/types";
 
 /**
  * Tiện ích cho các ca chạy bằng MÁY CHỦ GIẢ (F12 T016): lối điều khiển `POST /__mock/*` của
@@ -45,6 +45,11 @@ export async function mockRestart(request: APIRequestContext, incidents: Inciden
 /** Phát một sự kiện SSE; `incident.upserted` cũng được ghi vào kho của máy chủ giả. */
 export async function mockEmit(request: APIRequestContext, event: string, data: unknown): Promise<void> {
   await postMock(request, "/__mock/emit", { event, data });
+}
+
+/** Đặt trước phần chỉ có ở chi tiết của một sự vụ (bằng chứng, tin gộp, nguồn lời lý do…); về rỗng khi reset hay restart. */
+export async function mockDetail(request: APIRequestContext, id: string, fields: Partial<IncidentDetail>): Promise<void> {
+  await postMock(request, "/__mock/detail", { incident_id: id, ...fields });
 }
 
 /** Số đo của máy chủ giả sau `POST /__mock/burst`, đọc bằng `GET /__mock/load-status` (F12 T064). */
@@ -128,6 +133,7 @@ export function makeIncident(id: string, ticket: string, overrides: Partial<Inci
     reports: 1,
     independent_sources: 1,
     result_sources: ["rules"],
+    verification: "chua_xac_minh",
     assigned_team_id: null,
     first_reported_at: at,
     last_update_at: at,

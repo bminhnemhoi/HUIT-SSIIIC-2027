@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { communeKey, foldChars } from "@/lib/address";
 import { useMergeIncidents } from "@/lib/api/f09-queries";
@@ -13,7 +13,7 @@ import { FIELD, LABEL, ReasonField, Submit } from "./incident-actions";
 
 const MAX_ROWS = 20;
 /** Máy chủ chỉ cho gộp sự vụ đang chờ điều động (`service/center.py:merge_incidents`). */
-const ABSORBABLE: IncidentState[] = ["TRIAGED", "REVIEW"];
+export const ABSORBABLE: readonly IncidentState[] = ["TRIAGED", "REVIEW"];
 
 /** Khoảng cách gần đúng (bậc hai) tới sự vụ đang mở; `Infinity` khi thiếu tọa độ. */
 function distanceSq(a: IncidentDetail, b: IncidentView): number {
@@ -30,12 +30,15 @@ function distanceSq(a: IncidentDetail, b: IncidentView): number {
 /**
  * Gộp sự vụ khác vào sự vụ đang mở (F13 T048, F09). Danh sách lấy từ `useIncidents()` nên tự cập nhật; lựa chọn
  * giữ nguyên qua các lần cập nhật, chỉ bỏ chọn khi sự vụ đã chọn không còn chờ điều động.
+ * `initial` (F09 T031): mở từ cờ "có thể trùng" thì sự vụ kia đã chọn sẵn, danh sách thu lại còn dòng "Đã chọn" và con
+ * trỏ vào thẳng ô lý do; muốn gộp sự vụ khác thì mở lại danh sách.
  */
-export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
+export function MergeForm({ detail, done, initial = null }: { detail: IncidentDetail; done: () => void; initial?: string | null }) {
   const m = useMergeIncidents();
   const q = useIncidents();
   const [filter, setFilter] = useState("");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initial ?? "");
+  const [listOpen, setListOpen] = useState(initial == null);
   // Sự vụ đã chọn biến mất sau một lần cập nhật: bỏ chọn và giữ dòng báo tới khi người trực chọn lại.
   const [lost, setLost] = useState(false);
   const [reason, setReason] = useState("");
@@ -60,7 +63,11 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
   if (vanished) {
     setSelected("");
     setLost(true);
+    setListOpen(true);
   }
+  useEffect(() => {
+    if (initial != null) document.getElementById("mg-reason")?.focus();
+  }, [initial]);
   const choice = selected;
   const chosen = open.find((i) => i.incident_id === choice);
   const pick = (id: string) => {
@@ -102,95 +109,104 @@ export function MergeForm({ detail, done }: { detail: IncidentDetail; done: () =
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <div>
-        <label htmlFor="mg-filter" className={LABEL}>
-          Lọc theo mã phiếu hoặc tên xã
-        </label>
-        <input
-          id="mg-filter"
-          value={filter}
-          autoComplete="off"
-          onChange={(e) => setFilter(e.target.value)}
-          className={cn(FIELD, "h-10")}
-        />
-      </div>
-      <fieldset>
-        <legend className={LABEL}>Chọn sự vụ cần gộp vào đây</legend>
-        {q.isPending ? (
-          <div className="space-y-2" aria-busy>
-            {[0, 1, 2].map((n) => (
-              <div key={n} className="h-12 animate-pulse rounded-control bg-secondary motion-reduce:animate-none" />
-            ))}
+      {listOpen && (
+        <>
+          <div>
+            <label htmlFor="mg-filter" className={LABEL}>
+              Lọc theo mã phiếu hoặc tên xã
+            </label>
+            <input
+              id="mg-filter"
+              value={filter}
+              autoComplete="off"
+              onChange={(e) => setFilter(e.target.value)}
+              className={cn(FIELD, "h-10")}
+            />
           </div>
-        ) : q.isError && !q.data ? (
-          <ErrorNotice error={q.error} />
-        ) : shown.rows.length === 0 ? (
-          <p className="text-ui-sm text-ink-soft">
-            {filter.trim() ? "Không có sự vụ nào khớp." : "Không có sự vụ nào khác đang chờ điều động để gộp."}
-          </p>
-        ) : (
-          <>
-            <div className="space-y-2">
-              {shown.rows.map((inc) => {
-                const on = choice === inc.incident_id;
-                const ticket = inc.ticket_code ?? inc.incident_id;
-                const people = inc.people_count != null ? `${inc.people_count} người` : "chưa rõ số người";
-                return (
-                  <label
-                    key={inc.incident_id}
-                    className={cn(
-                      "relative flex cursor-pointer items-start gap-3 rounded-control border border-rule-strong px-3 py-2 transition-colors hover:bg-secondary",
-                      "has-checked:border-primary has-checked:bg-select",
-                      "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="merge-target"
-                      value={inc.incident_id}
-                      checked={on}
-                      onChange={() => pick(inc.incident_id)}
-                      className="sr-only"
-                    />
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "mt-1 grid size-4 shrink-0 place-items-center rounded-full border",
-                        on ? "border-primary" : "border-rule-strong bg-panel",
-                      )}
-                    >
-                      {on && <span className="size-2 rounded-full bg-primary" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2 text-ui-sm">
-                        <span className="font-medium text-ink tabular">{ticket}</span>
-                        <span className="truncate text-ink-soft">{inc.location.commune ?? "Chưa rõ xã"}</span>
-                        <span className="ml-auto shrink-0 text-xs text-ink-soft tabular">{fmtTime(inc.first_reported_at)}</span>
-                      </span>
-                      <span className="mt-0.5 block text-xs text-ink-soft tabular">{people}</span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            {shown.total > MAX_ROWS && (
-              <p className="mt-2 text-xs text-ink-soft">
-                Hiện {MAX_ROWS} trên {shown.total} sự vụ, gõ để lọc thêm.
+          <fieldset>
+            <legend className={LABEL}>Chọn sự vụ cần gộp vào đây</legend>
+            {q.isPending ? (
+              <div className="space-y-2" aria-busy>
+                {[0, 1, 2].map((n) => (
+                  <div key={n} className="h-12 animate-pulse rounded-control bg-secondary motion-reduce:animate-none" />
+                ))}
+              </div>
+            ) : q.isError && !q.data ? (
+              <ErrorNotice error={q.error} />
+            ) : shown.rows.length === 0 ? (
+              <p className="text-ui-sm text-ink-soft">
+                {filter.trim() ? "Không có sự vụ nào khớp." : "Không có sự vụ nào khác đang chờ điều động để gộp."}
+              </p>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  {shown.rows.map((inc) => {
+                    const on = choice === inc.incident_id;
+                    const ticket = inc.ticket_code ?? inc.incident_id;
+                    const people = inc.people_count != null ? `${inc.people_count} người` : "chưa rõ số người";
+                    return (
+                      <label
+                        key={inc.incident_id}
+                        className={cn(
+                          "relative flex cursor-pointer items-start gap-3 rounded-control border border-rule-strong px-3 py-2 transition-colors hover:bg-secondary",
+                          "has-checked:border-primary has-checked:bg-select",
+                          "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="merge-target"
+                          value={inc.incident_id}
+                          checked={on}
+                          onChange={() => pick(inc.incident_id)}
+                          className="sr-only"
+                        />
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "mt-1 grid size-4 shrink-0 place-items-center rounded-full border",
+                            on ? "border-primary" : "border-rule-strong bg-panel",
+                          )}
+                        >
+                          {on && <span className="size-2 rounded-full bg-primary" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline gap-2 text-ui-sm">
+                            <span className="font-medium text-ink tabular">{ticket}</span>
+                            <span className="truncate text-ink-soft">{inc.location.commune ?? "Chưa rõ xã"}</span>
+                            <span className="ml-auto shrink-0 text-xs text-ink-soft tabular">{fmtTime(inc.first_reported_at)}</span>
+                          </span>
+                          <span className="mt-0.5 block text-xs text-ink-soft tabular">{people}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {shown.total > MAX_ROWS && (
+                  <p className="mt-2 text-xs text-ink-soft">
+                    Hiện {MAX_ROWS} trên {shown.total} sự vụ, gõ để lọc thêm.
+                  </p>
+                )}
+              </>
+            )}
+            {lost && (
+              <p role="status" className="mt-2 text-ui-sm text-ink-soft">
+                Sự vụ đã chọn không còn chờ điều động, hãy chọn lại.
               </p>
             )}
-          </>
-        )}
-        {lost && (
-          <p role="status" className="mt-2 text-ui-sm text-ink-soft">
-            Sự vụ đã chọn không còn chờ điều động, hãy chọn lại.
-          </p>
-        )}
-      </fieldset>
+          </fieldset>
+        </>
+      )}
       {/* Nói rõ sự vụ sắp gộp, vì ô lọc có thể đang giấu dòng đã chọn. */}
       {chosen && (
         <p className="text-ui-sm text-ink">
           Đã chọn <span className="font-medium tabular">{chosen.ticket_code ?? chosen.incident_id}</span>,{" "}
           {chosen.location.commune ?? "chưa rõ xã"}
+          {!listOpen && (
+            <button type="button" onClick={() => setListOpen(true)} className="ml-3 min-h-6 text-primary underline underline-offset-4 hover:no-underline">
+              Chọn sự vụ khác
+            </button>
+          )}
         </p>
       )}
       <ReasonField id="mg-reason" label="Lý do (bắt buộc)" value={reason} onChange={setReason} />

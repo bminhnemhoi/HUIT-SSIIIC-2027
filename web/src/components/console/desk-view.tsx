@@ -16,13 +16,14 @@ import { useIdentity } from "@/lib/identity";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
 import { useThrottledValue } from "@/lib/use-throttled-value";
+import { CallbackQueue, CallbackQueueFooter } from "./callback-queue";
 import { HouseholdFooter, HouseholdReview } from "./household-review";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
-/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", "Vùng chặn đường", hoặc không có gì (hiện hàng đợi). */
-type LeftPanel = "households" | "needs-review" | "closures" | null;
+/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", "Vùng chặn đường", "Cần gọi lại", hoặc không có gì (hiện hàng đợi). */
+type LeftPanel = "households" | "needs-review" | "closures" | "callback" | null;
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -201,15 +202,21 @@ export function DeskView() {
     setPendingPin(null);
   }, []);
   const select = useCallback((id: string) => setSelectedId(id), []);
+  /** Sự vụ vừa đóng phiếu: con trỏ bàn phím của hàng đợi còn đứng ở đó. */
+  const [lastId, setLastId] = useState<string | null>(null);
   const closeDetail = useCallback(() => {
     const id = shownId;
+    setLastId(id);
     setSelectedId(null);
     setUserClosed(true);
     setPart(null);
     cancelPin();
     if (id) {
       requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true }),
+        // Con trỏ về hàng đợi (hoặc về dòng của danh sách cần gọi lại đang mở) để bàn phím đi tiếp được.
+        document
+          .querySelector<HTMLElement>(`[data-callback-id="${CSS.escape(id)}"], [role="listbox"][aria-label="Danh sách sự vụ"]`)
+          ?.focus({ preventScroll: true }),
       );
     }
   }, [shownId, cancelPin]);
@@ -256,8 +263,8 @@ export function DeskView() {
   );
   const toggleFull = useCallback(() => setFull((v) => !v), []);
 
-  // Thẻ "Tin cần người xem": đóng thẻ rồi mở sự vụ của tin, kể cả khi bộ lọc hàng đợi đang giấu sự vụ đó (phiếu chi
-  // tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
+  // Thẻ "Tin cần người xem" và mã phiếu ở cờ "có thể trùng": đóng thẻ rồi mở sự vụ đó, kể cả khi bộ lọc hàng đợi đang
+  // giấu nó (phiếu chi tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
   const openFromNeedsReview = useCallback((id: string) => {
     setPanel(null);
     setSelectedId(id);
@@ -266,19 +273,28 @@ export function DeskView() {
     cancelPin();
   }, [cancelPin]);
 
+  // Danh sách cần gọi lại (F10 T045): mở phiếu với ô ghi gọi lại bung sẵn, danh sách vẫn đứng đó để gọi ca kế tiếp.
+  const openForCallback = useCallback((id: string) => {
+    setSelectedId(id);
+    setUserClosed(false);
+    setPartFor(id);
+    setPart("goi-lai");
+    cancelPin();
+  }, [cancelPin]);
+
   // Phím tắt: ↑ ↓ (và J K) chuyển sự vụ, / tìm, G ghim vị trí, C nhập cuộc gọi, M ẩn hoặc hiện các khối, Esc lùi từng bước.
-  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel });
+  const state = useRef({ rows, shownId, lastId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel });
   useEffect(() => {
-    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel };
+    state.current = { rows, shownId, lastId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel };
   });
   useEffect(() => {
     const move = (delta: number) => {
-      const { rows: list, shownId: cur } = state.current;
+      const { rows: list, shownId, lastId } = state.current;
+      const cur = shownId ?? lastId;
       if (!list.length) return;
       const i = list.findIndex((r) => r.incident_id === cur);
       const next = i < 0 ? (delta > 0 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, i + delta));
       select(list[next].incident_id);
-      return list[next].incident_id;
     };
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -288,10 +304,12 @@ export function DeskView() {
         if (s.sandboxOn) return;
         if (e.defaultPrevented || popupOpen()) return;
         // Lùi từng bước: bỏ ghim, đóng thẻ (rà soát hộ / tin cần người xem), đóng tìm, đóng form hoặc tab, đóng chi tiết.
+        // Danh sách cần gọi lại mở cùng lúc với ô ghi gọi lại: đóng ô ghi trước, danh sách sau.
         if (s.pinActive || s.pendingPin) {
           cancelPin();
           if (s.part === "ghim") setPart(null);
         } else if (s.panel === "closures") closeClosures();
+        else if (s.panel === "callback" && s.part) setPart(null);
         else if (s.panel) setPanel(null);
         else if (s.searchOpen) openSearch(false);
         else if (s.part) setPart(null);
@@ -315,12 +333,7 @@ export function DeskView() {
       if (s.panel && (e.key === "j" || e.key === "k" || arrow)) return;
       if (e.key === "j" || e.key === "k" || arrow) {
         e.preventDefault();
-        const id = move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);
-        if (id && target?.closest("[role='listbox']")) {
-          requestAnimationFrame(() =>
-            document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true }),
-          );
-        }
+        move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setFull((v) => !v);
@@ -367,6 +380,7 @@ export function DeskView() {
       part={part}
       onPart={setPart}
       onClose={closeDetail}
+      onOpenIncident={openFromNeedsReview}
     />
   );
 
@@ -414,6 +428,8 @@ export function DeskView() {
           <ClosurePanel draft={closureDraft} onClose={closeClosures} onShow={showOnMap} />
         ) : panel === "needs-review" ? (
           <NeedsReview onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
+        ) : panel === "callback" ? (
+          <CallbackQueue incidents={all} selectedId={shownId} onClose={() => setPanel(null)} onOpen={openForCallback} />
         ) : (
           <>
             <Queue
@@ -434,7 +450,9 @@ export function DeskView() {
               searchOpen={searchOpen}
               onSearchOpen={openSearch}
               teams={teamCount}
+              lastId={lastId}
             />
+            <CallbackQueueFooter onOpen={() => setPanel("callback")} />
             <NeedsReviewFooter onOpen={() => setPanel("needs-review")} />
             <HouseholdFooter onOpen={() => setPanel("households")} />
           </>

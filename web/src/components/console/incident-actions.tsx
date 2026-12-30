@@ -6,11 +6,12 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ESCALATION_ROLES, FIELD_EDIT_ROLES, HANDOVER_ROLES } from "@/lib/api/gd1";
-import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
-import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
+import { useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
+import type { IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { canDecidePriority, REASON_PII_HINT, visibleTab, type ActionTab } from "@/lib/permissions";
-import { CALLBACK_VI, CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { CallbackForm } from "./callback-form";
 import { ConfirmDialog } from "./confirm-dialog";
 import {
   priorityConfirmCopy,
@@ -40,14 +41,6 @@ export interface PinControl {
 }
 
 const LEVELS: Priority[] = ["P1", "P2", "P3"];
-const CALLBACKS: CallbackResult[] = ["xac_nhan", "da_an_toan", "chua_lien_lac_duoc", "sai_thong_tin"];
-/** Chữ ngắn trên nút kết quả gọi lại; nhật ký vẫn ghi câu đầy đủ của `CALLBACK_VI`. */
-const CALLBACK_SHORT: Record<CallbackResult, string> = {
-  xac_nhan: "Còn nguy hiểm",
-  da_an_toan: "Đã an toàn",
-  chua_lien_lac_duoc: "Chưa gọi được",
-  sai_thong_tin: "Tin sai",
-};
 
 export const ACTION_LABEL: Record<ActionTab, string> = {
   "goi-lai": "Gọi lại",
@@ -158,11 +151,14 @@ export function IncidentActions({
   pin,
   open,
   onOpen,
+  mergeTarget = null,
 }: {
   detail: IncidentDetail;
   pin: PinControl;
   open: ActionTab | null;
   onOpen: (tab: ActionTab | null) => void;
+  /** F09 T031: sự vụ chọn sẵn cho form gộp khi mở từ cờ "có thể trùng". */
+  mergeTarget?: string | null;
 }) {
   const identity = useIdentity();
   // F13 T013, ma trận F26: bốn thao tác chỉ dành cho cán bộ trực xã và người chỉ huy, đúng với máy chủ (vai khác nhận
@@ -244,16 +240,17 @@ export function IncidentActions({
           role={menuOpen ? "region" : "tabpanel"}
           aria-label={menuOpen ? ACTION_LABEL[current] : undefined}
           aria-labelledby={menuOpen ? undefined : `act-tab-${current}`}
-          className="border-t border-rule px-5 pt-4"
+          // Form dài (bốn câu gọi lại, danh sách gộp) cuộn trong khung của nó: nút gửi không bị đẩy ra ngoài khối chi tiết.
+          className="max-h-[min(58dvh,34rem)] overflow-y-auto overscroll-contain border-t border-rule px-5 pt-4 max-[860px]:max-h-[42dvh]"
         >
-          {current === "goi-lai" && <CallbackForm id={detail.incident_id} done={() => onOpen(null)} />}
+          {current === "goi-lai" && <CallbackForm detail={detail} done={() => onOpen(null)} />}
           {current === "ghim" && <LocationForm detail={detail} pin={pin} done={() => onOpen(null)} />}
           {current === "doi-muc" && <PriorityForm detail={detail} done={() => onOpen(null)} />}
           {current === "duyet" && <ReviewForm detail={detail} done={() => onOpen(null)} />}
           {current === "sua" && <EditFieldsForm detail={detail} done={() => onOpen(null)} />}
           {current === "chuyen" && <HandoffCard id={detail.incident_id} done={() => onOpen(null)} />}
           {current === "tach" && <SplitForm detail={detail} done={() => onOpen(null)} />}
-          {current === "gop" && <MergeForm detail={detail} done={() => onOpen(null)} />}
+          {current === "gop" && <MergeForm key={mergeTarget} detail={detail} initial={mergeTarget} done={() => onOpen(null)} />}
           {current === "tra-ve" && <ReturnQueueForm id={detail.incident_id} done={() => onOpen(null)} />}
         </div>
       )}
@@ -328,61 +325,6 @@ export function IncidentActions({
         )}
       </div>
     </section>
-  );
-}
-
-function CallbackForm({ id, done }: { id: string; done: () => void }) {
-  const m = useCallbackAction();
-  const [result, setResult] = useState<CallbackResult | "">("");
-  // Ghi chú giữ nguyên khi đổi lựa chọn kết quả (hai trạng thái riêng).
-  const [note, setNote] = useState("");
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!result) return;
-    m.mutate(
-      { id, body: { result, note: note.trim() } },
-      {
-        onSuccess: () => {
-          toast.success("Đã ghi kết quả gọi lại", { description: CALLBACK_VI[result] });
-          setNote("");
-          setResult("");
-          done();
-        },
-      },
-    );
-  };
-  return (
-    <form onSubmit={submit} className="space-y-3">
-      <Segmented
-        name="cb-result"
-        legend="Kết quả gọi lại"
-        cols={2}
-        value={result}
-        onChange={setResult}
-        options={CALLBACKS.map((c) => ({ value: c, label: CALLBACK_SHORT[c] }))}
-      />
-      <div>
-        <label htmlFor="cb-note" className={LABEL}>
-          Ghi chú (không ghi số điện thoại)
-        </label>
-        <div className="flex">
-          <input
-            id="cb-note"
-            value={note}
-            maxLength={500}
-            autoComplete="off"
-            onChange={(e) => setNote(e.target.value)}
-            className={cn(FIELD, "h-10 min-w-0 flex-1 rounded-r-none border-r-0")}
-          />
-          <Submit pending={m.isPending} disabled={!result} joined>
-            Ghi kết quả
-          </Submit>
-        </div>
-      </div>
-      {result === "sai_thong_tin" && <p className="text-ui-sm text-ink-soft">Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.</p>}
-      <p className="text-ui-sm text-ink-soft">“Còn nguy hiểm” mới chuyển sang Đã xác minh.</p>
-      <ErrorNotice error={m.error} />
-    </form>
   );
 }
 

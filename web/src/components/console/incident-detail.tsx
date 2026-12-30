@@ -1,17 +1,19 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { memo, useId } from "react";
-import { BotIcon, BoxIcon, CogIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
+import { memo, useId, useState } from "react";
+import { BatteryLowIcon, BotIcon, BoxIcon, CogIcon, CrosshairIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, IncidentRequest, LedgerEntry, Meta } from "@/lib/api/types";
-import type { ActionTab } from "@/lib/permissions";
+import { useIdentity } from "@/lib/identity";
+import { canDecidePriority, type ActionTab } from "@/lib/permissions";
+import { verificationMark } from "@/lib/callback";
 import { CREDIBILITY_BAND_VI, credibilityBand, type CredibilityBand } from "@/lib/credibility";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
-import { decisionProvenance, requestTextVi } from "@/lib/provenance";
+import { decisionProvenance, fieldOrigins, modelOnlyValues, requestTextVi } from "@/lib/provenance";
 import {
   ACTOR_VI,
   CALLBACK_VI,
@@ -20,6 +22,7 @@ import {
   HAZARD_VI,
   MISSING_VI,
   PRIORITY_LONG_VI,
+  RATIONALE_SOURCE_VI,
   SENDER_VI,
   STATE_VI,
   VULNERABLE_VI,
@@ -27,14 +30,15 @@ import {
   describeLedger,
   evidenceDetailVi,
   evidenceSourceVi,
-  label,
   ruleLabel,
 } from "@/lib/vocab";
 import { BlindAssessment } from "./blind-assessment";
+import { DuplicateFlags } from "./duplicate-flags";
 import { HouseholdLink, type LinkedHousehold } from "./household-link";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 import { SearchArea } from "./search-area";
+import { VerificationChip } from "./verification-mark";
 
 /** Tab xem (Lý do, Bằng chứng, Nhật ký). Cùng với `ActionTab` thành "phần đang mở" của khối chi tiết: mỗi lúc một. */
 export type InfoTab = "ly-do" | "bang-chung" | "nhat-ky";
@@ -56,10 +60,12 @@ interface Props {
   part: DetailPart | null;
   onPart: (p: DetailPart | null) => void;
   onClose: () => void;
+  /** Mở sự vụ khác từ phiếu này (mã phiếu ở cờ "có thể trùng", F09 T018). */
+  onOpenIncident: (id: string) => void;
 }
 
 /** Khối chi tiết của Bàn trực (H-05). Không chọn sự vụ thì không vẽ gì: khối chỉ còn dải trạng thái. */
-export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, sandbox, overdue, part, onPart, onClose }: Props) {
+export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, pin, sandbox, overdue, part, onPart, onClose, onOpenIncident }: Props) {
   const q = useIncident(id);
   const meta = useMeta();
 
@@ -81,7 +87,7 @@ export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, 
       </div>
     );
   }
-  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} sandbox={sandbox} overdue={overdue} part={part} onPart={onPart} onClose={onClose} />;
+  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} sandbox={sandbox} overdue={overdue} part={part} onPart={onPart} onClose={onClose} onOpenIncident={onOpenIncident} />;
 });
 
 function CloseButton({ onClose }: { onClose: () => void }) {
@@ -109,6 +115,7 @@ function DetailBody({
   part,
   onPart,
   onClose,
+  onOpenIncident,
 }: {
   d: Detail;
   meta?: Meta;
@@ -119,9 +126,13 @@ function DetailBody({
   part: DetailPart | null;
   onPart: (p: DetailPart | null) => void;
   onClose: () => void;
+  onOpenIncident: (id: string) => void;
 }) {
+  // F09 T031: sự vụ chọn sẵn cho form gộp khi bấm từ cờ "có thể trùng"; mở form từ menu thì không chọn sẵn gì.
+  const [mergeTarget, setMergeTarget] = useState<string | null>(null);
   const sandboxTarget = sandboxTargetOf(d.location);
   const sandboxWhy = useId();
+  const role = useIdentity().role;
   const closed = d.state === "RESOLVED" || d.state === "REJECTED";
   const wait = minutesBetween(d.first_reported_at, now);
   const loc = d.location;
@@ -145,8 +156,10 @@ function DetailBody({
     .join(", ");
   // Nhãn nguồn lưu sẵn / trực tiếp luôn hiện (bất biến 7). Nguồn "bộ quy tắc" nói ở tab Lý do.
   const sources = d.result_sources.filter((s) => s !== "rules");
+  const verified = verificationMark({ verification: d.verification, priority: d.priority, closed });
   const flags = [
     overdue && !closed && <Chip key="od" tone="danger">Quá hạn chưa có đội</Chip>,
+    verified && <VerificationChip key="vf" mark={verified} />,
     d.pending_review && <Chip key="pr" tone="warn">Chờ người duyệt</Chip>,
     outOfArea && (
       <Chip key="oa" tone="warn">
@@ -157,6 +170,11 @@ function DetailBody({
     noLoc && !outOfArea && (
       <Chip key="nl" tone="warn">
         <MapPinOffIcon className="size-3" aria-hidden /> Thiếu vị trí
+      </Chip>
+    ),
+    d.last_seen?.low_battery && (
+      <Chip key="lb" tone="warn">
+        <BatteryLowIcon className="size-3" aria-hidden /> Pin yếu, còn {d.last_seen.battery_pct}%
       </Chip>
     ),
     d.arrived_at && <Chip key="ar" tone="info">Đội tới lúc {fmtTime(d.arrived_at)}</Chip>,
@@ -207,6 +225,29 @@ function DetailBody({
             {d.ticket_code ?? d.incident_id}
             {loc.old_admin ? `, tên cũ ${loc.old_admin}` : ""}
           </p>
+          {d.last_seen && (
+            <p className="text-ui-sm text-ink-soft">
+              Lần cuối thấy lúc {fmtTime(d.last_seen.at)}
+              {!d.last_seen.low_battery && `, pin còn ${d.last_seen.battery_pct}%`}
+            </p>
+          )}
+          {loc.doubt_vi && !closed && (
+            <div className="mt-3 rounded-control border border-review bg-review-soft px-3 py-2.5 text-ui-sm text-review-ink">
+              <p className="[text-wrap:pretty]">{loc.doubt_vi}</p>
+              {canDecidePriority(role) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onPart("ghim");
+                    pin.start();
+                  }}
+                  className="mt-1 inline-flex min-h-6 items-center gap-1.5 font-semibold underline underline-offset-4 hover:no-underline"
+                >
+                  <CrosshairIcon className="size-4" aria-hidden /> Ghim lại vị trí
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-4 px-5 pt-4 pb-4">
@@ -221,6 +262,14 @@ function DetailBody({
           </div>
         </div>
         {flags.length > 0 && <div className="flex flex-wrap gap-1.5 px-5 pb-4">{flags}</div>}
+        <DuplicateFlags
+          detail={d}
+          onOpenIncident={onOpenIncident}
+          onMerge={(id) => {
+            setMergeTarget(id);
+            onPart("gop");
+          }}
+        />
         <BlindAssessment detail={d} />
         <SearchArea incident={d} />
 
@@ -261,7 +310,11 @@ function DetailBody({
         detail={d}
         pin={pin}
         open={tab ? null : (part as ActionTab | null)}
-        onOpen={(t) => onPart(t)}
+        onOpen={(t) => {
+          setMergeTarget(null);
+          onPart(t);
+        }}
+        mergeTarget={mergeTarget}
       />
     </aside>
   );
@@ -317,6 +370,9 @@ function ReasonTab({ d, meta, blindPending }: { d: Detail; meta?: Meta; blindPen
           </ul>
         ) : (
           <p className="text-ui-base text-ink-soft">Chưa xếp mức.</p>
+        )}
+        {reasons.length > 0 && d.rationale_source && (
+          <p className="mt-2 text-xs text-ink-soft">Lời lý do {RATIONALE_SOURCE_VI[d.rationale_source]}.</p>
         )}
         {d.override_reason && (
           <p className="mt-2 text-ui-sm">
@@ -405,6 +461,37 @@ function householdLinksOf(d: Detail): LinkedHousehold[] {
   });
 }
 
+/** Các giá trị đọc được từ tin; giá trị chỉ do mô hình nêu mang dấu bằng chữ ngay cạnh (F07 T045, AC-F07-21). */
+function Values<T extends string>({ codes, names, modelOnly }: { codes: T[]; names: Record<T, string>; modelOnly: ReadonlySet<string> }) {
+  if (codes.length === 0) return <>không nêu</>;
+  return codes.map((c, i) => (
+    <span key={c}>
+      {i > 0 && ", "}
+      {names[c] ?? c}
+      {modelOnly.has(c) && <span className="font-medium whitespace-nowrap text-review-ink"> (chỉ do mô hình)</span>}
+    </span>
+  ));
+}
+
+/** Nguồn từng trường của một tin, đóng sẵn: chỉ cần khi người trực muốn biết máy đọc trường đó bằng gì (F07 T045). */
+function FieldOrigins({ rows }: { rows: IncidentRequest["provenance"] }) {
+  const groups = fieldOrigins(rows);
+  if (groups.length === 0) return null;
+  return (
+    <details className="mt-1.5 text-xs text-ink-soft">
+      <summary className="min-h-6 cursor-pointer rounded-control py-1 hover:text-ink">Nguồn từng trường</summary>
+      <dl className="mt-1 grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-1">
+        {groups.map((g) => (
+          <div key={g.label} className="contents">
+            <dt>{g.label}</dt>
+            <dd className="text-ink">{g.fields}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: boolean; outOfArea: boolean; blindPending?: boolean }) {
   const loc = d.location;
   const uncertainty = uncertaintyMetres(loc);
@@ -460,12 +547,29 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
       <Block title="Người và nguy hiểm">
         <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-ui-sm">
           <dt className="text-ink-soft">Dễ tổn thương</dt>
-          <dd>{d.vulnerable.length ? d.vulnerable.map((v) => VULNERABLE_VI[v] ?? v).join(", ") : "không nêu"}</dd>
+          <dd>
+            <Values codes={d.vulnerable} names={VULNERABLE_VI} modelOnly={modelOnlyValues(d, "vulnerable")} />
+          </dd>
           <dt className="text-ink-soft">Nguy hiểm</dt>
-          <dd>{d.hazards.length ? d.hazards.map((h) => HAZARD_VI[h] ?? h).join(", ") : "không nêu"}</dd>
+          <dd>
+            <Values codes={d.hazards} names={HAZARD_VI} modelOnly={modelOnlyValues(d, "hazards")} />
+          </dd>
           <dt className="text-ink-soft">Mực nước</dt>
-          <dd>{label(WATER_VI, d.water_trend)}</dd>
+          <dd>
+            <Values codes={[d.water_trend]} names={WATER_VI} modelOnly={modelOnlyValues(d, "water_trend")} />
+          </dd>
+          {d.model_only?.includes("contact_lost:true") && (
+            <>
+              <dt className="text-ink-soft">Liên lạc</dt>
+              <dd>
+                <Values codes={["true"]} names={{ true: "mất liên lạc" }} modelOnly={new Set(["true"])} />
+              </dd>
+            </>
+          )}
         </dl>
+        {(d.model_only?.length ?? 0) > 0 && (
+          <p className="mt-2 text-ui-sm text-review-ink">Chỉ do mô hình: quy tắc không thấy trong tin, hỏi lại khi gọi.</p>
+        )}
       </Block>
 
       {!blindPending && (provenance.rulesetVersion || provenance.modelVersion) && (
@@ -539,6 +643,7 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                   {r.has_contact ? "có liên lạc" : "không liên lạc"}
                 </Chip>
               </div>
+              <FieldOrigins rows={r.provenance} />
             </li>
           ))}
         </ol>

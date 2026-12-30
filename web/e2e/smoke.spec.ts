@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { IncidentDetail } from "../src/lib/api/types";
 
 import { API, blockExternal, postMessage } from "./helpers";
 
@@ -47,6 +48,62 @@ test("Bàn trực tải đủ ba vùng, nhãn chế độ và không gọi ra In
   await expect(page.getByRole("tabpanel", { name: "Nhật ký" })).toBeVisible();
   await page.screenshot({ path: "test-results/ban-truc-chi-tiet.png" });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("Phiếu sự vụ: giá trị chỉ do mô hình nêu có dấu, từng tin nói rõ trường nào đọc bằng gì", async ({ page, request }) => {
+  // AC-F07-21. Máy chủ OFFLINE không gọi mô hình nên không tự có giá trị chỉ do mô hình: sửa đúng phần đó trong phản hồi chi
+  // tiết (hình dạng của `service/center.py:incident_detail`), phần còn lại giữ nguyên của máy chủ.
+  const { incident_id: id } = await postMessage(request, {
+    text: "Kiểm thử khói: nước vào nhà nửa mét ở thôn Phú Thứ xã Tây Hòa, 2 người, có cụ già",
+  });
+  await page.route(`**/api/incidents/${id}`, async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as IncidentDetail;
+    const requests: IncidentDetail["requests"] = [
+      {
+        report_id: "msg-khoi-1",
+        channel: "web",
+        received_at: new Date().toISOString(),
+        sender_kind: "khong_ro",
+        people_count: 2,
+        vulnerable: ["nguoi_gia", "benh_nen"],
+        hazards: ["nuoc_dang"],
+        says_already_safe: false,
+        missing_fields: [],
+        extraction_confidence: 0.6,
+        source: "live",
+        model_version: "e2e",
+        has_contact: false,
+        text: "Kiểm thử khói: nước vào nhà nửa mét ở thôn Phú Thứ xã Tây Hòa, 2 người, có cụ già",
+        provenance: [
+          { field: "hazards", origin: "quy_tac", model_only: false },
+          { field: "vulnerable", origin: "ca_hai", model_only: true },
+        ],
+      },
+    ];
+    await route.fulfill({
+      response: res,
+      json: {
+        ...body,
+        vulnerable: ["nguoi_gia", "benh_nen"],
+        hazards: ["nuoc_dang"],
+        model_only: ["vulnerable:benh_nen"],
+        requests,
+      },
+    });
+  });
+  await page.goto(`/?id=${encodeURIComponent(id)}`);
+  const panel = page.getByRole("complementary", { name: /Phiếu sự vụ/ });
+  await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
+  // Dấu đứng ngay sau đúng giá trị, giá trị quy tắc cũng thấy thì không có dấu.
+  await expect(panel.getByText("bệnh nền (chỉ do mô hình)")).toBeVisible();
+  await expect(panel.getByText(/\(chỉ do mô hình\)/)).toHaveCount(1);
+  await expect(panel.getByText("Chỉ do mô hình: quy tắc không thấy trong tin, hỏi lại khi gọi.")).toBeVisible();
+  await panel.getByText("Nguồn từng trường", { exact: true }).click();
+  const term = (name: string) => panel.locator("details dt", { hasText: new RegExp(`^${name}$`) }).locator("xpath=following-sibling::dd[1]");
+  await expect(term("Chỉ do mô hình")).toHaveText("nhóm dễ tổn thương");
+  await expect(term("Quy tắc")).toHaveText("nguy hiểm");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("Cổng người dân hiện biểu mẫu và tra cứu mã không tồn tại", async ({ page }) => {
@@ -192,6 +249,8 @@ test("Ghim vị trí: tìm ứng viên vị trí ở chế độ cục bộ, ng�
   // Không gì tự áp dụng: bấm "Dùng vị trí này" chỉ mở bước xác nhận.
   await first.getByRole("button", { name: "Dùng vị trí này" }).click();
   await expect(first.getByRole("button", { name: "Xác nhận vị trí" })).toBeVisible();
+  // F12 T057: chưa xác nhận thì phiếu chưa được mang nhãn, nếu không người trực tưởng máy đã tự đặt.
+  await expect(page.getByText("Vị trí ứng viên", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: "test-results/ghim-ung-vien.png" });
   await first.getByRole("button", { name: "Xác nhận vị trí" }).click();
   await expect(page.getByText("Đã đặt vị trí theo gợi ý").first()).toBeVisible();

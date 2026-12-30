@@ -173,7 +173,7 @@ test("chiu tai", async ({ page, request }, testInfo) => {
   const scrollMeasure = await takeSnapshot(page, "cuon-hang-doi");
 
   // (b) J 30 lần, K 10 lần, tiêu điểm ở hàng đợi.
-  await page.locator('[role="option"] button').first().focus();
+  await queue.focus();
   for (let i = 0; i < 30; i += 1) await page.keyboard.press("j");
   for (let i = 0; i < 10; i += 1) await page.keyboard.press("k");
   const keyMeasure = await takeSnapshot(page, "phim-jk");
@@ -261,7 +261,7 @@ test("chon dong dau roi cuon xuong", async ({ page, request }) => {
   const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
   await expect(queue).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   const first = queue.locator('[data-index="0"]');
-  await first.getByRole("button").click();
+  await first.click();
   await expect(first).toHaveAttribute("aria-selected", "true");
 
   await queue.evaluate((el) => el.scrollTo({ top: 6_000 }));
@@ -319,7 +319,7 @@ async function selectedRowFit(page: Page): Promise<SelectedRowFit> {
 
 /**
  * F12 T065: bấm J/K thì hàng đợi phải tự cuộn để dòng đang chọn nằm trọn trong khung hàng đợi. Ca này KHÔNG
- * gọi `mockBurst`: chỉ 2 000 sự vụ tĩnh, tiêu điểm ở nút của dòng đầu, bấm "j" 40 lần rồi "k" 40 lần.
+ * gọi `mockBurst`: chỉ 2 000 sự vụ tĩnh, tiêu điểm ở hàng đợi, bấm "j" 40 lần rồi "k" 40 lần.
  */
 test("hang doi cuon theo dong dang chon", async ({ page, request }) => {
   test.setTimeout(120_000);
@@ -336,7 +336,7 @@ test("hang doi cuon theo dong dang chon", async ({ page, request }) => {
     .poll(() => displayedCounts(page), { timeout: 30_000, message: "Hàng đợi đã nạp đủ 2 000 sự vụ" })
     .toEqual({ rows: COUNT, all: COUNT });
 
-  await page.locator('[role="option"] button').first().focus();
+  await queue.focus();
   for (let i = 0; i < 40; i += 1) await page.keyboard.press("j");
   await expect
     .poll(() => selectedRowFit(page), { timeout: 5_000, message: "Sau 40 lần J, dòng đang chọn phải nằm trọn trong hàng đợi" })
