@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field, ValidationError
@@ -2726,13 +2726,15 @@ class CommandCenter:
         scope = self.scope_of(actor) if self.scope_of is not None else None
         return scope.team_id if scope is not None else None
 
-    def _deny_card(self, op: str, actor: Actor, card: TaskCard | None, why: str) -> None:
+    def _deny_card(
+        self, op: str, actor: Actor, card: TaskCard | None, why: str, *, incident_id: str | None = None
+    ) -> None:
         """Đúng vai mà sai đội, hoặc thẻ không còn hiệu lực: một ``AUTH:TU_CHOI`` cùng dạng với nút "Đã kiểm tra"."""
         self.ledger.append(
             actor_kind=actor.kind,
             actor_id=actor.actor_id,
             action=DENIAL_ACTION,
-            incident_id=card.incident_id if card is not None else None,
+            incident_id=card.incident_id if card is not None else incident_id,
             payload={
                 "op": op,
                 "role": actor.role.value if actor.role else None,
@@ -2844,7 +2846,8 @@ class CommandCenter:
             card = self._card(card_id)
             # Đội xét theo tài khoản: ``team_id`` là người gọi tự gửi
             self.check_scope("household.mark_checked", actor, card.incident_id)
-            if card.team_id != team_id:
+            if card.team_id != (self._team_of(actor) or team_id):
+                self._deny_card("household.mark_checked", actor, card, "sai_doi")
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
                 )
@@ -2860,7 +2863,7 @@ class CommandCenter:
             return self.households.mark_checked_by_team(
                 household_id,
                 card.incident_id,
-                team_id,
+                self._team_of(actor) or team_id,
                 actor,
                 card_team_id=card.team_id,
                 card_revoked=card.status == "thu_hoi",
@@ -5908,21 +5911,22 @@ class CommandCenter:
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
             self.check_role("team.update", actor, incident_id)
-            self.team_contact.pressed(self._team_of(actor) or team_id, status, actor)
+            own = self._team_of(actor)
+            if own is not None and own != team_id:
+                # Đội hỗ trợ cũng qua được phạm vi ``doi_minh``: đội xét theo tài khoản, không theo mã người gọi tự gửi
+                self._deny_card(
+                    "team.update",
+                    actor,
+                    self.store.cards.get(self.store.active_card_ids.get(incident_id, "")),
+                    "sai_doi",
+                    incident_id=incident_id,
+                )
+                self._refuse_wrong_team(inc, own)
+            self.team_contact.pressed(own or team_id, status, actor)
             if inc.assigned_team_id != team_id:
                 if inc.assigned_team_id is None:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
-                if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
-                    # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
-                    raise TeamActionError(
-                        "TEAM:DOI_HO_TRO",
-                        f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
-                        "Liên hệ bàn trực nếu cần.",
-                        403,
-                    )
-                raise TeamActionError(
-                    "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
-                )
+                self._refuse_wrong_team(inc, team_id)
             if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             helpers = list(inc.support_team_ids)  # F14 T027: nhả cùng lệnh chính
@@ -5978,6 +5982,20 @@ class CommandCenter:
             if client_action_id is not None:
                 presses.remember(incident_id, team_id, status, actor, client_action_id)
             return result
+
+    def _refuse_wrong_team(self, inc: Incident, team_id: str) -> NoReturn:
+        """403 cho đội không cầm lệnh chính của sự vụ, nói riêng khi đội đang đi hỗ trợ."""
+        if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
+            # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
+            raise TeamActionError(
+                "TEAM:DOI_HO_TRO",
+                f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
+                "Liên hệ bàn trực nếu cần.",
+                403,
+            )
+        raise TeamActionError(
+            "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
+        )
 
     def team_channel_reply(
         self,
