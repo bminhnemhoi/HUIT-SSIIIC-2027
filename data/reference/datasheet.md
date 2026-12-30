@@ -268,6 +268,20 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 
 ---
 
+## `sitrep_template.json`
+
+- **Mục đích**: Mẫu báo cáo nhanh (F17) xếp theo năm nội dung mà điểm b khoản 2 Điều 8 Thông tư 59/2026/TT-BNNMT đòi ở báo cáo nhanh hằng ngày. Mặc định hệ thống dùng mẫu tám mục của đội; đặt `CUUNAN_SITREP_TEMPLATE` để dùng tệp này.
+- **Nguồn và mẫu hình**: Thông tư 59/2026/TT-BNNMT ngày 27/11/2026, hiệu lực 11/01/2027 (<https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/59-bnnmt.signed.pdf>, đọc ngày 31/12/2026).
+- **Cách sinh**: Viết tay trong kho mã nguồn (Claude soạn ngày 31/12/2026, chờ đội rà).
+- **Tổng hợp hay thật**: Tên năm nội dung theo văn bản thật; câu chữ là của đội. Chưa đối chiếu với bản một xã đang dùng (F17 `T023`).
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn phân loại; câu chữ chưa được Vai A duyệt.
+- **Vai trò trong đánh giá**: Không dùng trong đánh giá.
+- **Giấy phép**: CC BY 4.0 (câu chữ của đội); văn bản quy phạm pháp luật không thuộc đối tượng bảo hộ quyền tác giả.
+- **Giới hạn**: Hệ thống không thống kê thiệt hại, sơ tán và hàng cứu trợ nên các phần đó ghi "chưa có, cán bộ điền".
+
+---
+
 ## `teams.json`
 
 - **Mục đích**: Danh sách các đội cứu hộ tổng hợp (sức chứa, kỹ năng, loại phương tiện, tọa độ căn cứ) cho bộ giải điều động VROOM (F14) và mô phỏng S1.

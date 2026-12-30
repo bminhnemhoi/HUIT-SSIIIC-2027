@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 
@@ -75,6 +76,33 @@ def test_custom_template_order_and_empty_lists(tmp_path):
     tpl = load_template(path)
     lines = _numbered(sitrep_text(sitrep_numbers([], [], T0), area="Xã A", template=tpl))
     assert lines == ["1. Đội đang làm nhiệm vụ: 0/0.", "2. Địa bàn có sự vụ: chưa có.", "3. P1 đang mở: 0."]
+
+
+def test_circular_59_template_keeps_the_five_required_parts():
+    """Research R6: tệp mẫu theo điểm b khoản 2 Điều 8 Thông tư 59/2026/TT-BNNMT. Năm nội dung đúng thứ tự văn bản, và phần hệ
+    thống không có số (thiệt hại, sơ tán, hàng cứu trợ) phải ghi "chưa có", không được im lặng hay ghi 0 như thể đã đếm."""
+    from cuunan.reports.template import load_template
+
+    tpl = load_template(Path(__file__).resolve().parents[2] / "data" / "reference" / "sitrep_template.json")
+    incs, teams = twelve_p1_store()
+    lines = _numbered(sitrep_text(sitrep_numbers(incs, teams, T0), area="Xã A", template=tpl))
+    required = [
+        "Diễn biến, phạm vi ảnh hưởng của thiên tai",
+        "Số liệu thiệt hại",
+        "Công tác ứng phó, sơ tán, cứu hộ, cứu nạn, khắc phục hậu quả",
+        "Nhu cầu cứu trợ, hỗ trợ",
+        "Thông tin khác phục vụ chỉ đạo, điều hành",
+    ]
+    assert [line.split(". ", 1)[1].split(":", 1)[0] for line in lines] == required
+    assert "Số liệu thiệt hại: chưa có." in lines[1]
+    assert not re.search(r"\d", lines[1].split(". ", 1)[1]), "Hệ thống không đếm thiệt hại"
+    for line, said in (
+        (2, "Sơ tán, khắc phục hậu quả: chưa có"),
+        (2, "4/6 đội"),
+        (3, "chưa xác minh"),
+        (3, "Hàng cứu trợ: chưa có"),
+    ):
+        assert said in lines[line]
 
 
 @pytest.mark.parametrize(
