@@ -28,7 +28,7 @@
 | Số nói được | 77 tin thành 59 sự vụ, 22 P1; không P1 nào của S1 bị xếp thấp khi tin đến. S1 là tập phát triển |
 | Dữ liệu rối | Diễn tập → **Dừng** → **Làm mới dữ liệu demo** → **Làm mới dữ liệu**, phát lại (khoảng 65 giây) |
 | Backend treo | Cửa sổ 1: `Ctrl+C`, chạy lại. Dữ liệu còn nguyên, trang tự nối lại |
-| Quá 30 giây chưa phục hồi | Mở video dự phòng `demo-du-phong-08-01.webm` **[CHƯA QUAY]** |
+| Quá 30 giây chưa phục hồi | Mở `demo-du-phong-08-01.webm` (Hiếu quay 30/12, 78 giây, giao diện trước bản ghép 31/12; [biên bản](12-kiem-chung-30-12.md)) |
 | Không bao giờ | Bật mô hình ngôn ngữ trên sân khấu; dùng tên thật hay số thật; phê duyệt khi đang phát lại |
 
 ## 1. Buổi thi và cách chấm
@@ -73,8 +73,8 @@ Mã đóng băng ngày 05/01. Sau đó chỉ sửa lỗi chặn demo.
    Chép xong phải khởi động lại web.
 6. [ ] USB: hai thư mục bản đồ kèm `SHA256SUMS.txt` (cách làm ở `08-runbook-demo.md` mục 2.5), slide PDF, video dự phòng,
    `git bundle create` của repo, tài liệu này.
-7. [ ] Quay lại video dự phòng đúng đường ở mục 5, đặt tên `demo-du-phong-08-01.webm`. Video 12/12 là giao diện cũ, chỉ dùng khi
-   không còn cách nào khác.
+7. [ ] Video dự phòng: Hiếu đã quay luồng chính ngày 30/12 (`demo-du-phong-08-01.webm`, có nhãn dữ liệu tổng hợp và phụ đề), nhưng màn hình
+   đã đổi ở bản ghép 31/12. Quay lại sau khi đóng băng mã, giữ tên tệp, rồi mở thử trên máy phụ.
 8. [ ] Ổ đĩa còn chỗ: `Get-PSDrive C, D` phải còn ít nhất 5 GB ở cả ổ hệ thống lẫn ổ chứa repo. Ngày 25/12 ổ C của máy phát triển
    đầy, và nút làm mới dữ liệu demo bị từ chối cho tới khi dọn chỗ.
 9. [ ] Máy: cắm sạc, tắt ngủ, tạm dừng Windows Update, bật "Không làm phiền", thoát mọi ứng dụng nhắn tin. Tỉ lệ màn hình 100%, thử
