@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import ipaddress
 import json
 import logging
@@ -105,7 +106,6 @@ from cuunan.intake.worker import IntakeWorker
 from cuunan.interop.service import HandoffRefusedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
-from cuunan.nlp.normalize import strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.policy.rules import pol_013_mode_change
 from cuunan.replay.frozen import is_held_out, playable_scenarios
@@ -123,7 +123,7 @@ from cuunan.service.center import (
     TeamActionError,
     desk_only,
 )
-from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
+from cuunan.service.images import FlagClosedError, ImagesExpiredError, ImageUpload, flag_view
 from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
@@ -614,29 +614,37 @@ def post_message(
     ] = None,
 ) -> MessageReceiptOut:
     images = [ImageUpload(i.mime, i.data_b64) for i in body.images]
+    image_ids = [hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images]
+    image_ids += dict.fromkeys(body.attachment_ids)
     images += staged_uploads(center.images.staged, body.attachment_ids)
-    if not images and not strip_invisible(body.text).strip():
-        raise HTTPException(422, "Ảnh đã hết hạn giữ tạm. Hãy chọn lại ảnh hoặc nhắn vài chữ")
-    receipt = center.accept(
-        body.text,
-        enums.Channel.WEB,
-        sender_kind=body.sender_kind,
-        phone=body.phone,
-        images=images,
-        reported_location=body.location.to_reported() if body.location else None,  # nút "Gửi vị trí" (T037)
-        # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
-        idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
-        address=body.address,
-    )
+    try:
+        receipt = center.accept(
+            body.text,
+            enums.Channel.WEB,
+            sender_kind=body.sender_kind,
+            phone=body.phone,
+            images=images,
+            image_ids=image_ids,
+            reported_location=body.location.to_reported()
+            if body.location
+            else None,  # nút "Gửi vị trí" (T037)
+            # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
+            idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
+            address=body.address,
+        )
+    except ImagesExpiredError as e:
+        raise HTTPException(422, "Ảnh đã hết hạn giữ tạm. Hãy chọn lại ảnh hoặc nhắn vài chữ") from e
     if isinstance(receipt, RouteResult):
         raise RuntimeError("cổng web không định tuyến câu trả lời bot")
     if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
         return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
+    # Đếm ở tin đã lưu, không ở lần gọi này: lần gửi lặp phải nói đúng số ảnh của lần đầu dù ảnh tạm đã hết hạn.
+    msg = center.store.messages.get(receipt.msg_id)
     return MessageReceiptOut(
         ticket_code=receipt.ticket_code,
         ack_vi=ack.body_vi,
-        images_received=len(images) if body.images or body.attachment_ids else None,
+        images_received=(len(msg.attachments) if msg else len(images)) if image_ids else None,
     )
 
 

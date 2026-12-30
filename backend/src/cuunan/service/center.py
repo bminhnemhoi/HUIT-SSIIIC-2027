@@ -249,7 +249,7 @@ from cuunan.service.blind import BlindService
 from cuunan.service.console_detail import enrich_detail
 from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
-from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
+from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImagesExpiredError, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.plan_undo import remember, undo_half_applied
 from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
@@ -1587,6 +1587,7 @@ class CommandCenter:
         phone: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1604,7 +1605,8 @@ class CommandCenter:
         trả ``DataRequestReceipt`` (``contracts/kenh-phan-anh.md``).
 
         ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
-        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
+        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``.
+        ``image_ids``: mã các ảnh mà bên gửi khai, xem ``_accept``."""
         text = whole_text(text)
         with self.store.lock:
             routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
@@ -1621,6 +1623,7 @@ class CommandCenter:
             phone=phone,
             reported_location=reported_location,
             images=images,
+            image_ids=image_ids,
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
@@ -1648,6 +1651,7 @@ class CommandCenter:
         phone: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1663,6 +1667,7 @@ class CommandCenter:
             phone=phone,
             reported_location=reported_location,
             images=images,
+            image_ids=image_ids,
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
@@ -1973,6 +1978,7 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1984,19 +1990,23 @@ class CommandCenter:
         """Chặng 1 (dưới khóa kho): che SĐT, lưu tin, cấp biên nhận, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
 
         Gửi lặp cùng (kênh, khóa) và cùng nội dung: ``wait_for_first`` thì chờ và trả kết quả của lần đầu (đường đồng
-        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ)."""
+        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ).
+
+        ``image_ids``: mã (băm nội dung) của mọi ảnh bên gửi khai, khi có ảnh không còn trong ``images`` vì kho giữ tạm đã
+        hết hạn. Nhận ra tin lặp theo mã khai, không theo ảnh còn giữ: ảnh tạm hết hạn không biến lần gửi lại thành tin
+        khác. ``None`` thì tính từ chính ``images``."""
         # Nửa emoji không mã hóa được, không được làm mất tin
         text, phone, address, idempotency_key = whole_data((text, phone, address, idempotency_key))
-        if not strip_invisible(text).strip():
-            if not images:
+        if wordless := not strip_invisible(text).strip():
+            if not images and not image_ids:
                 raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
             text = IMAGE_ONLY_TEXT
         idem = (channel.value, idempotency_key) if idempotency_key else None
         # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung (cả ảnh). Trùng khóa mà khác nội dung thì vẫn
         # nhận như tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
-        image_sha = ",".join(
-            [*(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images), *audio_refs]
-        )
+        if image_ids is None:
+            image_ids = [hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images]
+        image_sha = ",".join([*image_ids, *audio_refs])
         body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}"
         if reported_location is not None:  # gửi lại với vị trí đã sửa là tin mới, không phải lần gửi lặp
             body = f"{body}\x1f{reported_location.model_dump_json()}"
@@ -2041,6 +2051,8 @@ class CommandCenter:
                         at=self.now(),
                     )
                     idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
+            if wordless and not images:  # không phải lần gửi lặp, chữ không có và ảnh khai đã hết hạn giữ
+                raise ImagesExpiredError("tin chỉ có ảnh mà không ảnh nào còn giữ")
             # Đưa về NFC và bỏ ký tự vô hình TRƯỚC khi che (F06 AC-F06-09): "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             if (
