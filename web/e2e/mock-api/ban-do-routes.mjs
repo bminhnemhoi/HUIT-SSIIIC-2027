@@ -46,6 +46,56 @@ const risk = {
   })),
 };
 
+/** Dải ô 200 m từ góc tây nam, như `_ring` của `routes_search_area.py`. */
+const strip = (lon, lat, w) => {
+  const [e, n] = [+(lon + w).toFixed(6), +(lat + 0.0018).toFixed(6)];
+  return [[[lon, lat], [e, lat], [e, n], [lon, n], [lon, lat]]];
+};
+
+/** Vùng nên tìm của một sự vụ mới chỉ biết xã. Hai câu dài chép nguyên từ `routes_search_area.py` (NOTE_VI, _ASK_VI). */
+function searchArea({ lat, lon }) {
+  const at = (dx, dy) => [+(lon + dx).toFixed(6), +(lat + dy).toFixed(6)];
+  const strips = (list) => ({ type: "MultiPolygon", coordinates: list.map(([dx, dy, w]) => strip(...at(dx, dy), w)) });
+  const place = (name_vi, dx, dy, plus_code, houses, area_km2, share) => ({
+    name_vi,
+    lat: at(dx, dy)[1],
+    lon: at(dx, dy)[0],
+    plus_code,
+    houses,
+    area_km2,
+    share,
+  });
+  return {
+    available: true,
+    clue: "xa_cu",
+    clue_vi: "Tin nêu tên xã cũ: tính từ tâm xã cũ.",
+    ask_vi: "Hỏi tên thôn, hoặc nhờ gửi vị trí trên điện thoại.",
+    note_vi:
+      "Gợi ý theo số nhà nhìn từ vệ tinh, không phải vị trí đã xác minh. Khi đo trên địa chỉ thật, khoảng 3 trong 10 nhà nằm ngoài vùng này: chưa thấy thì tìm tiếp ra cả vòng tròn. Không tính người ở rẫy, trên thuyền hay trên đường.",
+    first_km2: 1.4,
+    next_km2: 2.6,
+    places: [
+      place("Cụm nhà gần thôn Mỹ Xuân 1", 0.006, 0.003, "7Q3VV7R7+9X", 214, 0.8, 0.41),
+      place("Cụm nhà cách tâm xã cũ 1,5 km về phía bắc", -0.004, 0.0135, "7Q3VW723+4P", 96, 0.6, 0.18),
+    ],
+    geojson: {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: { part: "tim_truoc" },
+          geometry: strips([[0, 0, 0.012], [0, 0.0018, 0.014], [0.002, 0.0036, 0.01], [-0.008, 0.0126, 0.009], [-0.007, 0.0144, 0.007]]),
+        },
+        {
+          type: "Feature",
+          properties: { part: "tim_tiep" },
+          geometry: strips([[-0.012, 0, 0.012], [-0.01, 0.0018, 0.01], [-0.004, 0.0054, 0.02], [0.002, 0.0126, 0.012], [-0.012, 0.0162, 0.02]]),
+        },
+      ],
+    },
+  };
+}
+
 /** @type {{ closure_id: string, ring: number[][], at: string }[]} */
 let closures = [];
 
@@ -85,8 +135,10 @@ export async function handleBanDo(req, res, url, ctx, json) {
 
   const search = path.match(/^\/api\/incidents\/([^/]+)\/search-area$/);
   if (method === "GET" && search) {
-    if (!ctx.incidents.has(decodeURIComponent(search[1]))) json(res, 404, { detail: "Không tìm thấy sự vụ." });
-    else json(res, 200, { available: false, why_not_vi: "Đã có tọa độ, đi thẳng tới điểm đó.", places: [] });
+    const inc = ctx.incidents.get(decodeURIComponent(search[1]));
+    if (!inc) json(res, 404, { detail: "Không tìm thấy sự vụ." });
+    else if (inc.location.resolution === "xa") json(res, 200, searchArea(inc.location));
+    else json(res, 200, { available: false, why_not_vi: "Đã có điểm của thôn: tìm từ đó ra ngoài.", places: [] });
     return true;
   }
 

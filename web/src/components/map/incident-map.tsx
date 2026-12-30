@@ -14,14 +14,14 @@ import {
   useSurveySilenceCell,
   type SilenceCellProps,
 } from "@/lib/api/queries-households";
-import { useClosures, useCommuneRisk } from "@/lib/api/queries-ban-do";
+import { useClosures, useCommuneRisk, useSearchArea } from "@/lib/api/queries-ban-do";
 import { useLightTheme } from "@/lib/console-theme";
 import { householdStateVi } from "@/lib/household-state";
 import { useIdentity } from "@/lib/identity";
 import type { IncidentView, Team } from "@/lib/api/types";
 import { DEFAULT_BOUNDS, DEFAULT_CENTER, E2E_HOOKS, MAP_MAX_BOUNDS, MAP_MAX_ZOOM, VN_MIN_ZOOM, VN_PROVINCES_URL, VN_VIEW_BOUNDS } from "@/lib/config";
 import { attachTestHook, E2E_MAP_KEY } from "@/lib/test-hook";
-import { DEPTH_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
+import { CLOSED_STATES, DEPTH_VI, PRIORITY_VI, depthVi } from "@/lib/vocab";
 import { riskRejectedVi } from "@/lib/vocab-ban-do";
 import type { ZoneCollection } from "@/components/map3d/flood-link";
 import { type MapHit, mapClickAction, maxZoomFor, sandboxTargetOf } from "@/components/map3d/link";
@@ -71,6 +71,7 @@ import { ClosureLegend, ClosureOverlay, drawnClosures, type MapFocus } from "./c
 import { RiskLegend, RiskOverlay } from "./risk-overlay";
 import { RouteKeyItems } from "./route-key";
 import { ROUTE_CROSS_IMAGE, ROUTE_SOURCE, type MapRoute, routeCrossIcon, routeFeatures, routeLayers } from "./route-layers";
+import { SearchLegend, SearchOverlay } from "./search-overlay";
 import {
   HH_ALONE_LAYER,
   HH_ALONE_SOURCE,
@@ -215,6 +216,14 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   // Lớp nguy cơ theo xã (F22): chỉ ở bàn trực, mặc định bật (specs/022 FR-002). Tắt thì không đọc lại nữa.
   const [showRisk, setShowRisk] = useState(true);
   const risk = useCommuneRisk(Boolean(props.deskControls) && showRisk);
+  // Vùng nên tìm trước của sự vụ đang mở (F08 T048). Phiếu sự vụ dùng cùng khóa truy vấn nên chỉ một lượt gọi.
+  const [showSearch, setShowSearch] = useState(true);
+  const opened = useMemo(
+    () => (props.deskControls ? (incidents.find((i) => i.incident_id === selectedId) ?? null) : null),
+    [props.deskControls, incidents, selectedId],
+  );
+  const search = useSearchArea(opened && !CLOSED_STATES.includes(opened.state) ? opened : null);
+  const hasSearch = search.data?.available === true;
   // Vùng chặn đường do người vẽ (F23): hiện ở bàn trực và màn Điều động.
   const [showClosures, setShowClosures] = useState(true);
   const closures = useClosures(Boolean(props.deskControls));
@@ -1237,6 +1246,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           onDetail={onRiskDetail}
         />
       )}
+      {deskControls && <SearchOverlay map={mapObj} area={search.data} on={showSearch} light={light} />}
       {deskControls && (
         <ClosureOverlay map={mapObj} lib={libObj} data={closures.data} on={showClosures} light={light} focus={props.focus ?? null} />
       )}
@@ -1269,7 +1279,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
                 overlay={overlay}
                 floodSource={floodSource}
                 layers={
-                  (hasRisk || closureCount > 0 || Boolean(routes?.length)) && (
+                  (hasRisk || hasSearch || closureCount > 0 || Boolean(routes?.length)) && (
                     <>
                       {routes && routes.length > 0 && (
                         <li className="px-2 py-1">
@@ -1280,6 +1290,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
                         </li>
                       )}
                       {closureCount > 0 && <ClosureLegend count={closureCount} on={showClosures} onToggle={setShowClosures} />}
+                      {hasSearch && <SearchLegend on={showSearch} onToggle={setShowSearch} />}
                       {hasRisk && (
                         <RiskLegend data={risk.data} failed={risk.isError} on={showRisk} onToggle={setShowRisk} />
                       )}

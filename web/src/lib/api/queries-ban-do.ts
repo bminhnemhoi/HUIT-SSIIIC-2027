@@ -85,18 +85,29 @@ export type SearchPlace = Schemas["SearchPlaceOut"];
 /** Hai phần của vùng tìm: `tim_truoc` rồi `tim_tiep`. */
 export type SearchAreaCollection = GeoJSON.FeatureCollection<GeoJSON.MultiPolygon, { part: "tim_truoc" | "tim_tiep" }>;
 
-export function useSearchArea(incidentId: string | null, enabled = true) {
+/** Có tọa độ đo hoặc chưa biết xã thì máy chủ chắc chắn không có vùng nào: khỏi hỏi (`geo/search_area.py:clue_of`). */
+export function mayHaveSearchArea(loc: IncidentLocation): boolean {
+  return loc.lat != null && loc.commune_code != null && loc.resolution !== "toa_do";
+}
+
+/** Khóa mang cả vị trí: ghim lại hay định vị lại thì vùng cũ không còn đúng. */
+export function useSearchArea(incident: Pick<IncidentView, "incident_id" | "location"> | null) {
   const identity = useIdentity();
+  const loc = incident?.location;
+  const id = incident?.incident_id ?? "";
   return useQuery({
-    queryKey: qk.searchArea(incidentId ?? ""),
-    queryFn: ({ signal }) =>
-      api<SearchArea>(`/api/incidents/${encodeURIComponent(incidentId ?? "")}/search-area`, { identity, signal }),
-    enabled: enabled && incidentId !== null,
+    queryKey: [...qk.searchArea(id), loc?.lat, loc?.lon, loc?.resolution, loc?.commune_code],
+    queryFn: ({ signal }) => api<SearchArea>(`/api/incidents/${encodeURIComponent(id)}/search-area`, { identity, signal }),
+    enabled: loc != null && mayHaveSearchArea(loc),
+    staleTime: 60_000,
     retry: retryOnce,
   });
 }
 
 /* ------------------------------------------------------------------ F23: vùng chặn đường và tuyến */
+
+/** Vai được vẽ, gỡ vùng chặn và đọc tuyến (`auth/permissions.py`: `closure.edit`, `routes.view`). Máy chủ vẫn chặn thật. */
+export const CLOSURE_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
 
 /** `properties` của một vùng chặn (`CommandCenter.closures_view`): không có lý do hay người vẽ. */
 export interface ClosureProps {
@@ -106,9 +117,6 @@ export interface ClosureProps {
   depth_class: string | null;
   captured_at: string | null;
   label_vi: string;
-/** Vai được vẽ, gỡ vùng chặn và đọc tuyến (`auth/permissions.py`: `closure.edit`, `routes.view`). Máy chủ vẫn chặn thật. */
-export const CLOSURE_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
-
 }
 
 export interface ClosureCollection {
