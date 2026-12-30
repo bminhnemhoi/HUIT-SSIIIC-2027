@@ -191,7 +191,8 @@ def test_a_broken_run_leaves_a_trace_and_must_be_declared(ready, monkeypatch, tm
 
 def test_the_failure_log_is_not_a_frozen_file():
     """Kê khai vào tệp đã đóng băng thì lệch băm, và lệnh đo từ chối tiếp."""
-    assert f"eval/results/{mo.LOG}" not in (ROOT / "eval/FROZEN.md").read_text(encoding="utf-8")
+    log = (mo.RESULTS / mo.LOG).resolve().relative_to(ROOT).as_posix()
+    assert log not in (ROOT / "eval/FROZEN.md").read_text(encoding="utf-8")
 
 
 def test_a_fault_is_found_before_the_held_out_sets_are_opened(ready, monkeypatch, tmp_path):
