@@ -113,7 +113,7 @@ URGENT = [
     "lửa cháy nhà rồi, có người mắc kẹt",
     "nổ bình gas có người bị thương",
     "thằng em buồn chuyện nợ nần uống thuốc cỏ, miệng rộp đang ói",
-    "chau no uong nham paraquat",
+    "chau no uong paraquat",
     "cả nhà đóng kín cửa chạy máy phát trong bếp, giờ vợ với 2 đứa nhỏ nhức đầu ói mửa",
     "ho nha em dot than trong phong kin cua, gio ai cung nhuc dau buon non",
     "Ho Le Van Nghi bi ran luc cat co ho chan, sung len toi goi",

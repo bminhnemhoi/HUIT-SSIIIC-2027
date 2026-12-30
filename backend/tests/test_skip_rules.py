@@ -57,6 +57,15 @@ SIDE_BY_SIDE = {
             NONE,
         ),
         ("Đang tập huấn sơ cứu mà có người bị co giật thật", LIFE),
+        (
+            "Loa xã: đây là tin diễn tập, tình huống giả định có 1 người ngừng tim tại nhà văn hóa, các tổ không điều xe thật",
+            NONE,
+        ),
+        (
+            "Kế hoạch diễn tập ngày 12: giả định một cụ ông lên cơn đau tim. Chỉ là tập, không có người bệnh thật",
+            NONE,
+        ),
+        ("Không phải diễn tập đâu, có người ngừng tim thật ở nhà văn hóa", LIFE),
     ],
     "noi_vi_von": [
         ("nhìn giá rau mà em muốn lên cơn đau tim tại chỗ", NONE),
@@ -164,6 +173,7 @@ SIDE_BY_SIDE = {
         ("Xin đính chính địa chỉ: ba em khó thở ở thôn 4 chứ không phải thôn 3", LIFE),
         ("Tin lúc nãy nhắn nhầm thôn, mẹ em bất tỉnh ở thôn 5, hoá ra sóng yếu nên mất chữ", LIFE),
         ("Xin lỗi đã làm phiền trạm nửa đêm nhưng ba em khó thở quá", LIFE),
+        ("Nha em nhan de rut lai tin cau cuu luc 1h sang, be het thuoc hen ma sang nay di hoc roi", SHORT),
     ],
     "noi_cap_cuu_la_co_so": [
         ("Chốt cấp cứu số 2 dời từ trường tiểu học sang chùa Long Khánh kể từ chiều nay, bà con lưu ý", NONE),
@@ -199,10 +209,14 @@ SIDE_BY_SIDE = {
         ("Mẹ em ngất hồi sáng, giờ mẹ tỉnh lại rồi, cả nhà ổn", NONE),
         ("Báo tin hộ bà Hoa: hôm qua bà ngất, nay bà đã tỉnh, ăn cháo bình thường", NONE),
         ("Thôn chốt số tối nay: 92 hộ, 341 nhân khẩu, 0 người bị thương, 0 người ốm", NONE),
+        ("Điểm trường: bà Sáu lên cơn co giật, bà con còn lại đều khỏe", LIFE),
+        ("diem truong: ba Sau len con co giat, ba con con lai deu khoe", LIFE),
     ],
     "viec_van_lam_hang_ngay": [
         ("Van tim cơ học thay năm 2019, uống thuốc chống đông hàng ngày, hết từ tối qua", LIFE),
         ("Năm 2020 nhà sập, bố tôi gãy chân", NONE),
+        ("Ba hết thuốc chống đông tuần trước, giờ tê chân", LIFE),
+        ("Em là sinh viên làm bài tập về lũ lụt, hỏi hết insulin thì sao, nhà em không ai bệnh", NONE),
     ],
     "cuoi_chua_phai_la_dua": [
         ("Bình oxy ngoại đang thở còn chừng nửa tiếng, nói vậy chứ ngoại vẫn tỉnh, còn cười với cháu", LIFE),

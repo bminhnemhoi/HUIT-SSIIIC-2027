@@ -16,7 +16,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from cuunan.extraction.closed import NOTHING_REAL
 from cuunan.extraction.drugs import OTHER_NAMES, VITAL_NAMES
 from cuunan.nlp.normalize import normalize_for_match
 
@@ -590,7 +589,7 @@ def _split(orig: str, *, keep_recovered: bool) -> tuple[str, list[Clause]]:
         return orig, []
     said = clauses(text)
     teaching = any(_EDUCATION.search(c.said) or _DRILL_WORDS.search(c.said) for c in said) and not (
-        _FOR_REAL.search(NOTHING_REAL.sub(" ", text))
+        _FOR_REAL.search(text)
     )
     sharing = any(_SHARING.search(c.said) for c in said)
     fine = [_fine(c) for c in said]
