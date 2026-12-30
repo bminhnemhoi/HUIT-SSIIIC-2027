@@ -102,6 +102,7 @@ def ready(monkeypatch, tmp_path):
     monkeypatch.setattr(mo, "check_register", lambda root: None)
     monkeypatch.setattr(mo, "check_code", lambda root: None)
     monkeypatch.setattr(mo, "check_pairs", lambda root: None)
+    monkeypatch.setattr(mo, "head", lambda root: COMMIT)
     monkeypatch.setattr(mo, "git", lambda *args: "")
     log = tmp_path / mo.LOG
     monkeypatch.setattr(mo, "failure_log", lambda: log.read_text(encoding="utf-8") if log.is_file() else "")
@@ -250,6 +251,20 @@ def test_a_step_that_ran_other_code_spoils_the_run(ready, monkeypatch, tmp_path,
     with pytest.raises(mo.StepError, match="sai commit"):
         run(tmp_path)
     assert not (tmp_path / "lan-1").exists()
+
+
+def test_a_slow_git_does_not_throw_the_run_away(ready, monkeypatch, tmp_path):
+    """Máy yếu: ``git describe`` quá 10 giây ở một bước thì bước đó ghi None. Khi đó chính bản chép trả lời thay."""
+    real, silent = fake_measure(), fake_measure(ident=None)
+    monkeypatch.setattr(
+        mo, "measure", lambda plan, *a, **kw: (silent if plan is mo.OFFICIAL else real)(plan, *a, **kw)
+    )
+    assert run(tmp_path) == 0
+    monkeypatch.setattr(mo, "past_runs", lambda results: [])
+    warm = iter([COMMIT, COMMIT + "-dirty"])  # chạy thử xong thì còn sạch, đo xong thì không
+    monkeypatch.setattr(mo, "head", lambda root: next(warm))
+    with pytest.raises(mo.StepError, match="không còn đúng commit"):
+        run(tmp_path, "lan-2")
 
 
 @pytest.mark.parametrize("setup", mo.SETUPS, ids=lambda u: u.folder)
@@ -600,6 +615,9 @@ def test_the_copy_is_the_commit_not_the_working_tree(repo):
         with mo.snapshot(ident) as root:
             assert (root / "luat.py").read_text(encoding="utf-8") == text
             assert not (root / ".env").exists()
+            assert mo.head(root) == ident
+            (root / "luat.py").write_text("A = 4\n", encoding="utf-8")
+            assert mo.head(root) == f"{ident}-dirty"
         assert not root.exists()
     with pytest.raises(mo.RefusedError, match="chưa commit"):
         mo.commit()

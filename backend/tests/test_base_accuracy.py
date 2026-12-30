@@ -37,7 +37,7 @@ def _run_dir(
     readers=(True, False),
     rules_only_rows=None,
     rows=ROWS,
-    commit="a" * 12,
+    commit: str | None = "a" * 12,
     errors=(),
     **manifest,
 ) -> Path:
@@ -101,6 +101,11 @@ def test_exported_file_reaches_the_console(settings, tmp_path, capsys):
         "n": 6,
         "notice_vi": mo.NOTICE,
     }
+
+
+def test_a_step_where_git_was_slow_is_still_exported(tmp_path):
+    """Lệnh đo nhận bước đó sau khi hỏi lại bản chép; ở đây từ chối thì lần đo duy nhất không ra được độ chính xác nền."""
+    assert len(ba.export(_run_dir(tmp_path, commit=None))) == 2
 
 
 @pytest.mark.parametrize(

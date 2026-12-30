@@ -70,7 +70,8 @@ def _row(folder: Path, manifest: dict[str, Any], setup: mo.Setup) -> dict[str, A
         run = replay["run"]
         if run["second_reader"] is not setup.second_reader:
             raise mo.RefusedError(f"{scenario} không chạy đúng cấu hình {setup.label}")
-        if run["git_commit"] != manifest["git_commit"][:12]:
+        # None là git trả lời quá chậm ở bước đó; lệnh đo đã hỏi lại commit của bản chép trước khi ghi sổ
+        if run["git_commit"] not in (None, manifest["git_commit"][:12]):
             raise mo.RefusedError(f"{scenario}, {setup.label}: đo bằng commit khác ({run['git_commit']})")
         if replay["replay_errors"]:
             raise mo.RefusedError(

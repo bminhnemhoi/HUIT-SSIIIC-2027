@@ -142,11 +142,17 @@ def git(*args: str) -> str:
     return done.stdout.strip()
 
 
+def head(root: Path) -> str:
+    """Mã commit đầy đủ của cây ``root``, thêm ``-dirty`` khi có tệp theo dõi đã sửa."""
+    edited = git("-C", str(root), "status", "--porcelain", "--untracked-files=no")
+    return git("-C", str(root), "rev-parse", "HEAD") + ("-dirty" if edited else "")
+
+
 def commit() -> str:
-    """Mã commit đầy đủ; từ chối khi có tệp theo dõi đã sửa, vì khi đó không ai dựng lại được bản đã đo."""
-    if git("status", "--porcelain", "--untracked-files=no"):
+    """Commit sẽ đo; từ chối khi có tệp theo dõi đã sửa, vì khi đó không ai dựng lại được bản đã đo."""
+    if (ident := head(ROOT)).endswith("-dirty"):
         raise RefusedError("còn tệp đã sửa mà chưa commit")
-    return git("rev-parse", "HEAD")
+    return ident
 
 
 @contextmanager
@@ -452,15 +458,17 @@ def measure(plan: Plan, out: Path, *, jobs: int, root: Path) -> None:
 
 
 def strays(plan: Plan, out: Path, ident: str) -> list[str]:
-    """Bước nào ghi commit hay cấu hình khác với lần đo. Đuôi ``-dirty`` cũng là khác."""
+    """Bước nào ghi commit hay cấu hình khác với lần đo. Đuôi ``-dirty`` cũng là khác. ``None`` là git trả lời quá 10 giây ở bước
+    đó, không nói gì về mã: ``complete`` hỏi lại chính bản chép."""
+    known = (None, ident[:12])
     found = []
     for u in SETUPS:
         for s in plan.scenarios:
             run = _read(out / u.folder / s / "tung-tin.json")["run"]
-            if run["git_commit"] != ident[:12] or run["second_reader"] is not u.second_reader:
+            if run["git_commit"] not in known or run["second_reader"] is not u.second_reader:
                 found.append(f"{s}, {u.label}")
         for c in plan.cases:
-            if _read(out / u.folder / f"{Path(c).stem}.json")["summary"]["git_commit"] != ident[:12]:
+            if _read(out / u.folder / f"{Path(c).stem}.json")["summary"]["git_commit"] not in known:
                 found.append(f"{c}, {u.label}")
     return found
 
@@ -597,6 +605,8 @@ def complete(plan: Plan, out: Path, manifest: dict[str, Any], *, jobs: int, root
     measure(plan, out, jobs=jobs, root=root)
     if wrong := strays(plan, out, manifest["git_commit"]):
         raise StepError(f"bước chạy sai commit hay sai cấu hình: {'; '.join(wrong)}")
+    if (now := head(root)) != manifest["git_commit"]:
+        raise StepError(f"bản chép không còn đúng commit sau khi đo: {now}")
     manifest |= {"stop_publication": unsafe(plan, out), "gaps": gaps(plan, out)}
     if manifest["rehearsal"] and manifest["gaps"]:
         raise StepError("; ".join(manifest["gaps"]))
