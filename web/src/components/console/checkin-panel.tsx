@@ -17,6 +17,7 @@ import {
   type CheckInDetail,
   type CheckInRound,
 } from "@/lib/api/queries-checkin";
+import { checkinHeadline } from "@/lib/checkin";
 import { fmtDateTime, fmtTime, shortHash } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { cn } from "@/lib/utils";
@@ -427,22 +428,13 @@ function Counts({ counts }: { counts: CheckInCounts }) {
   );
 }
 
-/** Việc còn phải lo, nặng trước. Chỉ nói "không hộ nào cần giúp" khi mọi hộ đã trả lời rõ là ổn hay đã sơ tán. */
-function headline(counts: CheckInCounts): [string, string] {
-  if (counts.can_giup > 0) return [`${counts.can_giup} hộ`, "cần giúp"];
-  if (counts.chua_tra_loi > 0) return [`${counts.chua_tra_loi} hộ`, "chưa trả lời"];
-  if (counts.tra_loi_khac > 0) return [`${counts.tra_loi_khac} hộ`, "trả lời khác"];
-  if (counts.on + counts.da_so_tan > 0 && counts.chua_gui_duoc === 0) return ["Không hộ nào", "cần giúp"];
-  return [`${counts.chua_gui_duoc + counts.cho_gui + counts.da_huy} hộ`, "chưa nhận được tin"];
-}
-
 function ProgressBody({ detail }: { detail: CheckInDetail }) {
   const { round, counts, deadline_at, simulator_on } = detail;
   const isChief = useIdentity().role === "chi_huy";
   const close = useCheckInCommand(round.round_id);
   const simulate = useCheckInCommand(round.round_id);
   const waiting = round.state === "da_duyet";
-  const [main, em] = waiting ? ["Tin đang chờ", "gửi đi"] : headline(counts);
+  const [main, em] = waiting ? ["Tin đang chờ", "gửi đi"] : checkinHeadline(counts);
   return (
     <>
       <Title main={main} em={em}>
@@ -540,7 +532,7 @@ function SummaryBody({ detail }: { detail: CheckInDetail }) {
   const { round, counts } = detail;
   const summary = useCheckInSummary(round.round_id);
   const s = summary.data;
-  const [main, em] = headline(counts);
+  const [main, em] = checkinHeadline(counts);
   return (
     <>
       <Title main={main} em={em}>

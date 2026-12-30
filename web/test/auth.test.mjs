@@ -1,7 +1,7 @@
 // Phiên đăng nhập của bàn trực (F26 T024, F12 T059): chế độ demo không đổi gì; chế độ đăng nhập gửi cookie ở mọi lời
 // gọi, hết phiên thì lệnh ghi dừng ngay còn yêu cầu đọc chờ đăng nhập lại. Thay fetch bằng bản giả. Chạy: pnpm test.
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, test } from "node:test";
+import { afterEach, beforeEach, describe, test as nodeTest } from "node:test";
 import { ApiError, api, describeError, setSessionGate } from "@/lib/api/client";
 import { API_BASE } from "@/lib/config";
 
@@ -15,6 +15,8 @@ let role;
 
 const ME = { user_id: "chi-huy-a", display_name: "Chỉ huy A", communes: ["24130"], team_id: null };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+/** Mã sai có thể đứng chờ mãi: báo đỏ sau 5 giây thay vì treo cả lượt kiểm thử. */
+const test = (name, run) => nodeTest(name, { timeout: 5000 }, run);
 /** Chờ mọi lời hứa đang dở xong. Không dùng `setTimeout`: `live-stream.test.mjs` thay nó bằng đồng hồ giả cho cả tiến trình. */
 const flush = async () => {
   for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
