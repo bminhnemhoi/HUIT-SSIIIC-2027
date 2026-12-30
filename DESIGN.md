@@ -157,7 +157,7 @@ Người chốt: Lâm Tiến · Ngày: 19/12/2026. Luật này thắng mọi m�
 - **N-03** · Người quyết: Lâm Tiến · Bộ màu trạng thái hộ, điểm nguy cơ xã và hai họa tiết ở H-18: xem trước khi nối vào bản đồ. Hiện bản đồ vẽ hộ bằng một màu mực và phân biệt bằng hình.
 - **N-04** · Người quyết: Lâm Tiến · Màu cho lỗi, cảnh báo, hoàn tất, thông tin (`danger`, `warning`, `success`, `info`), để các chỗ đang mượn màu mức ưu tiên chuyển sang.
 - **N-05** · Người quyết: Lâm Tiến · Cho cảnh 3D (`map3d/`, `province3d/palette.ts`) giữ màu viết thẳng thành ngoại lệ ở mục 14, hay đưa về token. Hiện 45 chỗ nằm trong số nợ của `web/scripts/design-baseline.json`.
-- **N-06** · Người quyết: Lâm Tiến · Ba chỗ chữ trong mã chưa đạt 4,5:1 nên chưa khai báo ở mục 17: `ok` trên `ok-soft` chế độ sáng 3,80 (thẻ nhỏ kiểu `ok`, `console/marks.tsx`), `on-solid` trên `ok` chế độ sáng 4,47 (nút "Mọi người đã an toàn", `console/field-view.tsx`), `destructive` trên `secondary` chế độ tối 3,94 (nhãn "Mất kết nối", `design/labels.tsx`). Đề nghị hai chỗ đầu dùng `ok-ink` (4,56 và 5,37); chỗ thứ ba cần `danger-ink` của N-04, lấy bằng giá trị `p1-ink` thì được 6,84.
+- **N-06** · Người quyết: Lâm Tiến · Ba chỗ chữ trong mã tìm thấy khi soát ngày 31/12/2026 chưa đạt 4,5:1 nên chưa khai báo ở mục 17 (chưa đo chữ trên nền pha trong suốt): `ok` trên `ok-soft` chế độ sáng 3,80 (thẻ nhỏ kiểu `ok`, `console/marks.tsx`), `on-solid` trên `ok` chế độ sáng 4,47 (nút "Mọi người đã an toàn", `console/field-view.tsx`), `destructive` trên `secondary` chế độ tối 3,94 (nhãn "Mất kết nối", `design/labels.tsx`, chưa màn nào dùng). Đề nghị hai chỗ đầu dùng `ok-ink` (4,56 và 5,37); chỗ thứ ba cần `danger-ink` của N-04, lấy bằng giá trị `p1-ink` thì được 6,84.
 
 ## 14. Ngoại lệ
 Chưa có.
@@ -362,7 +362,7 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 <!-- scale:end -->
 
 ## 17. Bảng tương phản
-Bảng chỉ gồm các cặp khai báo ở `web/src/design/contrast-pairs.json`; chỗ trong mã chưa đạt nằm ở N-06. Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đỏ khi có phép trượt mới hoặc khi một số đo khác số đã ghi trong `web/scripts/design-baseline.json`; cặp chữ và nền trượt thì luôn đỏ.
+Bảng chỉ gồm các cặp khai báo ở `web/src/design/contrast-pairs.json`; ba chỗ đã biết chưa đạt nằm ở N-06. Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đỏ khi có phép trượt mới hoặc khi một số đo khác số đã ghi trong `web/scripts/design-baseline.json`; cặp chữ và nền trượt thì luôn đỏ.
 <!-- contrast:start -->
 | Phép | Chủ đề | Mô phỏng | Số đo | Ngưỡng | Kết quả |
 |---|---|---|---|---|---|

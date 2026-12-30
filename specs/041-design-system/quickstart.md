@@ -90,7 +90,7 @@ node scripts/check-contrast.mjs --baseline scripts/design-baseline.json         
 ```
 
 `node scripts/check-contrast.mjs` ngày 31/12/2026: 395 phép đo, 10 trượt (trước khi thêm token của T026 là 227 phép, cũng 10 trượt). Mọi
-cặp chữ và nền đã khai báo đạt AA ở cả hai chủ đề; ba chỗ trong mã chưa đạt nằm ở N-06 của `DESIGN.md`. Mười phép trượt đều là khác biệt màu ΔE2000, ngưỡng 15:
+cặp chữ và nền đã khai báo đạt AA ở cả hai chủ đề; ba chỗ đã biết chưa đạt nằm ở N-06 của `DESIGN.md`. Mười phép trượt đều là khác biệt màu ΔE2000, ngưỡng 15:
 
 | Cặp | Chủ đề | Cách nhìn | Số đo | Mục trong `DESIGN.md` |
 |---|---|---|---:|---|
