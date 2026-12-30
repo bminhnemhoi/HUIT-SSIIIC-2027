@@ -9,26 +9,24 @@ Hợp đồng (``ClosurePolygon``, ``ClosureLayer``) ở ``cuunan.domain.models`
 - ``add_closure``, ``layer_from_flood_geojson``: dựng lớp mới, không sửa lớp cũ.
 
 Tọa độ vào của các phép kiểm là ``(vĩ độ, kinh độ)`` như mọi chỗ khác trong backend; đa giác lưu ``(kinh độ, vĩ độ)``
-như GeoJSON. Không thêm phụ thuộc: hình học phẳng ở ``cuunan.domain.planar``.
+như GeoJSON. Phép giao dùng ``shapely`` (đã là phụ thuộc của lớp thiên tai).
 """
 
 from __future__ import annotations
 
-import itertools
+import threading
 from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
+import shapely
+from shapely import STRtree
+from shapely.geometry import LineString, Point, Polygon
+
 from cuunan.domain.models import ClosureLayer, ClosurePolygon
-from cuunan.domain.planar import (
-    XY,
-    intersection_t,
-    point_in_ring,
-    project,
-    segment_distance,
-    unproject,
-)
+from cuunan.domain.planar import project, unproject
 from cuunan.geo.area import OperatingArea
+from cuunan.geo.coords import image_time
 
 EMPTY_SNAPSHOT = "chưa áp dụng vùng ngập: lớp chặn rỗng"
 
@@ -47,73 +45,92 @@ def snapshot(layer: ClosureLayer) -> str:
     return f"{layer.layer_id}@{layer.content_hash[:12]}"
 
 
-def _rings_xy(poly: ClosurePolygon, lat0: float) -> list[list[XY]]:
-    return [[project(lat, lon, lat0) for lon, lat in ring] for ring in poly.rings]
+class _Shapes:
+    """Hình của một lớp chặn, chiếu phẳng (m) quanh một vĩ độ chung, có chỉ mục không gian.
+
+    Lớp ngập thật có hàng trăm vùng và hàng chục nghìn đỉnh: chiếu và xét lại cả lớp ở mỗi câu hỏi thì một lần đề xuất
+    mất hàng phút."""
+
+    __slots__ = ("_banks", "lat0", "outer", "tree")
+
+    def __init__(self, layer: ClosureLayer) -> None:
+        self.lat0 = layer.polygons[0].rings[0][0][1]
+        rings = [
+            [[project(lat, lon, self.lat0) for lon, lat in ring] for ring in poly.rings]
+            for poly in layer.polygons
+        ]
+        # Lỗ thủng vẽ lệch ra ngoài vòng (người vẽ tay) vẫn phải hỏi được
+        self.tree = STRtree([shapely.make_valid(Polygon(r[0], r[1:])) for r in rings])
+        self.outer = [Polygon(r[0]) for r in rings]
+        shapely.prepare(self.tree.geometries)
+        self._banks: dict[tuple[int, float], shapely.Geometry] = {}
+
+    def bank(self, k: int, metres: float) -> shapely.Geometry:
+        """Vùng thứ ``k`` (vòng ngoài) nới ra ``metres``. Nới một vùng lớn mất cả chục mili giây nên chỉ làm một lần."""
+        if (k, metres) not in self._banks:
+            self._banks[k, metres] = self.outer[k].buffer(metres)
+        return self._banks[k, metres]
+
+    def line(self, points: Sequence[LatLon]) -> Point | LineString:
+        xy = [project(lat, lon, self.lat0) for lat, lon in points]
+        return LineString(xy) if len(xy) > 1 else Point(xy[0])
 
 
-def _inside(p: XY, rings: list[list[XY]]) -> bool:
-    """Trong vòng ngoài và không trong lỗ nào."""
-    return point_in_ring(p, rings[0]) and not any(point_in_ring(p, hole) for hole in rings[1:])
+_SHAPES: dict[str, _Shapes] = {}  # mã băm nội dung lớp → hình; chỉ giữ vài lớp gần nhất
+_KEEP_LAYERS = 4
+_SHAPES_LOCK = threading.Lock()  # đề xuất được giải ngoài khóa của kho, nên nhiều luồng có thể hỏi cùng lúc
 
 
-def _edges(rings: list[list[XY]]) -> list[tuple[XY, XY]]:
-    return [(a, b) for ring in rings for a, b in itertools.pairwise(ring)]
+def _shapes(layer: ClosureLayer) -> _Shapes:
+    with _SHAPES_LOCK:
+        shapes = _SHAPES.get(layer.content_hash)
+        if shapes is None:
+            shapes = _Shapes(layer)
+            while len(_SHAPES) >= _KEEP_LAYERS:
+                del _SHAPES[next(iter(_SHAPES))]
+            _SHAPES[layer.content_hash] = shapes
+        return shapes
 
 
 def crosses(layer: ClosureLayer, line: Sequence[LatLon], tol_m: float = DEFAULT_TOLERANCE_M) -> bool:
-    """``line`` là đường gấp khúc ``[(vĩ độ, kinh độ), ...]`` (một điểm cũng được).
-
-    Chỉ kiểm kỹ những đoạn có khung bao chạm khung bao của vùng (nới ``tol_m``): đoạn nằm ngoài khung đó không thể ở
-    trong vùng hay cách mép dưới ``tol_m``. Tuyến thật có vài trăm điểm, kiểm mọi đoạn với mọi cạnh thì quá chậm."""
-    for poly in layer.polygons:
-        lat0 = poly.rings[0][0][1]
-        rings = _rings_xy(poly, lat0)
-        xs, ys = [x for x, _ in rings[0]], [y for _, y in rings[0]]
-        west, east, south, north = min(xs) - tol_m, max(xs) + tol_m, min(ys) - tol_m, max(ys) + tol_m
-        pts = [project(lat, lon, lat0) for lat, lon in line]
-        near = [
-            (a, b)
-            for a, b in list(itertools.pairwise(pts)) or [(pts[0], pts[0])]
-            if max(a[0], b[0]) >= west
-            and min(a[0], b[0]) <= east
-            and max(a[1], b[1]) >= south
-            and min(a[1], b[1]) <= north
-        ]
-        if any(_inside(a, rings) or _inside(b, rings) for a, b in near):
-            return True
-        edges = _edges(rings) if near else []
-        if any(segment_distance(a, b, c, d) <= tol_m for a, b in near for c, d in edges):
-            return True
-    return False
+    """``line`` là đường gấp khúc ``[(vĩ độ, kinh độ), ...]`` (một điểm cũng được)."""
+    if not layer.polygons:
+        return False
+    shapes = _shapes(layer)
+    return shapes.tree.query(shapes.line(line), predicate="dwithin", distance=tol_m).size > 0
 
 
 def containing(layer: ClosureLayer, lat: float, lon: float) -> ClosurePolygon | None:
-    for poly in layer.polygons:
-        lat0 = poly.rings[0][0][1]
-        if _inside(project(lat, lon, lat0), _rings_xy(poly, lat0)):
-            return poly
-    return None
+    if not layer.polygons:
+        return None
+    shapes = _shapes(layer)
+    found = shapes.tree.query(shapes.line([(lat, lon)]), predicate="intersects")
+    return layer.polygons[int(found.min())] if found.size else None
 
 
 def access_point(
     layer: ClosureLayer, origin: LatLon, dest: LatLon, back_off_m: float = 30.0
 ) -> LatLon | None:
-    """Điểm trên mép đa giác chứa ``dest``, nơi đoạn ``origin → dest`` vào đa giác lần cuối, lùi ra ngoài ``back_off_m``
-    mét về phía ``origin``. ``None`` khi ``dest`` không ở trong vùng chặn nào, hoặc đoạn không cắt mép (điểm đi cũng ở
-    trong cùng vùng)."""
-    poly = containing(layer, *dest)
-    if poly is None:
+    """Điểm khô gần ``dest`` nhất trên đoạn ``origin → dest``, cách mọi vùng nước ít nhất ``back_off_m`` mét. ``None`` khi
+    ``dest`` không ở trong vùng chặn nào, hoặc cả đoạn không có chỗ khô nào (điểm đi cũng ở trong vùng).
+
+    Xét mọi vùng, không chỉ vùng chứa ``dest``: vùng ngập thật vỡ thành nhiều mảnh sát nhau, lùi khỏi mảnh này có thể
+    rơi vào mảnh kia. Xét cả vòng ngoài: khoảng khô nằm lọt trong vùng nước thì xe đường bộ cũng không tới được, và bộ
+    định tuyến tránh nguyên vòng ngoài."""
+    if containing(layer, *dest) is None:
         return None
-    lat0 = poly.rings[0][0][1]
-    o, d = project(*origin, lat0), project(*dest, lat0)
-    hits = [t for c, e in _edges(_rings_xy(poly, lat0)) if (t := intersection_t(o, d, c, e)) is not None]
-    if not hits:
-        return None
-    t = max(hits)  # lần cắt mép gần điểm đến nhất
-    length = ((d[0] - o[0]) ** 2 + (d[1] - o[1]) ** 2) ** 0.5
-    t_back = max(0.0, t - back_off_m / length) if length else 0.0
-    x, y = o[0] + t_back * (d[0] - o[0]), o[1] + t_back * (d[1] - o[1])
-    return unproject(x, y, lat0)
+    shapes = _shapes(layer)
+    path = shapes.line([origin, dest])
+    near = [int(k) for k in shapes.tree.query(path, predicate="dwithin", distance=back_off_m)]
+    left = path
+    for k in near:
+        left = left.difference(shapes.bank(k, back_off_m))
+    dry = [part for part in shapely.get_parts(left) if not part.is_empty]
+    if not dry:  # căn cứ ở sát mép nước: đứng tại đó là chỗ khô duy nhất
+        start = shapes.line([origin])
+        return None if any(shapes.outer[k].intersects(start) for k in near) else origin
+    x, y = max(dry, key=lambda part: path.project(Point(part.coords[-1]))).coords[-1]
+    return unproject(x, y, shapes.lat0)
 
 
 def add_closure(
@@ -161,6 +178,7 @@ def layer_from_flood_geojson(
                     rings=[[(float(x), float(y)) for x, y, *_ in ring] for ring in rings],
                     source=str(props.get("source") or "khong_ro"),
                     depth_class=props.get("depth_class"),
+                    captured_at=image_time(props.get("captured_at")),
                 )
             )
     version = flood_source_version if flood_source_version is not None else str(fc.get("name") or "")
