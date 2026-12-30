@@ -17,7 +17,7 @@ import { DataState } from "@/components/design/data-state";
 import { PrintMeta } from "@/components/design/print-meta";
 import { Button } from "@/components/ui/button";
 import { CAP_ROLES } from "@/lib/api/commands";
-import { downloadCap, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
+import { downloadCap, useDeliveryStatus, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
 import type { ReportFull } from "@/lib/api/queries-reports";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
@@ -255,6 +255,56 @@ function SitrepSection() {
   );
 }
 
+const DELIVERY_LABEL = {
+  cho_gui: "Chờ gửi", dang_gui: "Đang gửi", da_gui: "Đã gửi", chua_gui_duoc: "Chưa gửi được", da_thay: "Đã thay thế",
+};
+
+// Một phiếu có thể dùng lại cùng mẫu nhiều lần. Chỉ ghép theo item_id của hàng đợi gửi.
+function DeliveryTable() {
+  const [failedOnly, setFailedOnly] = useState(false);
+  const delivery = useDeliveryStatus(failedOnly);
+  const items = [...(delivery.data?.items ?? [])].reverse();
+  return (
+    <section className="mb-4 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Trạng thái gửi</h3>
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ui-sm">
+          <input type="checkbox" checked={failedOnly} onChange={(e) => setFailedOnly(e.target.checked)} />
+          Chỉ hiện tin chưa gửi được ({delivery.data?.counts.chua_gui_duoc ?? 0})
+        </label>
+      </div>
+      <ErrorNotice error={delivery.error} />
+      {delivery.isPending && <p role="status">Đang đọc hàng đợi gửi…</p>}
+      {delivery.isSuccess && !items.length && (
+        <p className="text-ui-sm text-ink-soft">{failedOnly ? "Không có tin chưa gửi được." : "Chưa có tin qua kênh nhắn tin."}</p>
+      )}
+      {items.length > 0 && (
+        <div className="max-h-72 overflow-auto">
+          <table aria-label="Trạng thái gửi" className="w-full text-left text-ui-sm">
+            <thead className="sticky top-0 bg-panel text-xs text-ink-soft">
+              <tr><th className="py-2">Phiếu và mẫu tin</th><th>Kênh</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody className="divide-y divide-rule">
+              {items.map((item) => (
+                <tr key={item.item_id}>
+                  <td className="py-2 pr-2"><span className="block font-mono">{item.ticket_code}</span>
+                    {TEMPLATE_VI[item.template_id] ?? "Tin tự động"}</td>
+                  <td className="pr-2">{CHANNEL_VI[item.channel] ?? item.channel}
+                    {item.simulated && <span className="block text-xs text-ink-soft">mô phỏng</span>}
+                    {item.fallback_used && <span className="block text-xs text-ink-soft">kênh dự phòng</span>}</td>
+                  <td><span className={item.status === "chua_gui_duoc" ? "font-semibold text-p1-ink" : ""}>
+                    {DELIVERY_LABEL[item.status] ?? "Chưa rõ"}</span>
+                    <span className="block text-xs text-ink-soft">{item.attempts} lần thử</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function OutboxSection() {
   const q = useOutbox(100);
   const incidents = useIncidents();
@@ -262,6 +312,8 @@ function OutboxSection() {
   const known = new Set((incidents.data ?? []).map((i) => i.ticket_code));
   return (
     <div className="px-5 pt-3 pb-5">
+      <DeliveryTable />
+      <h3 className="mb-2 font-semibold">Nội dung tất cả tin</h3>
       <p className="px-1 text-xs text-ink-soft">
         {rows.length} tin, soạn từ mẫu đã duyệt và đều ghi là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
       </p>

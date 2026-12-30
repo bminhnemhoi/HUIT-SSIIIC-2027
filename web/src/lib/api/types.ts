@@ -183,6 +183,43 @@ export interface EvidenceItem {
   illustrative?: boolean;
 }
 
+export type TranscriptSpeaker = "nguoi_goi" | "tong_dai_vien" | "khong_ro";
+
+export interface TranscriptSegment {
+  start_s: number;
+  end_s: number;
+  text: string;
+  confidence: number;
+  speaker: TranscriptSpeaker;
+  unclear: boolean;
+}
+
+/** Bản phiên âm theo đoạn trong `requests[].transcript` (F20 contracts/transcript-format.md mục 3). */
+export interface TranscriptView {
+  audio_available: boolean;
+  duration_s: number | null;
+  engine: string;
+  model_version: string;
+  source: "live" | "cached";
+  synthetic: boolean;
+  placeholder: boolean;
+  segments: TranscriptSegment[];
+  reread_fields: string[];
+}
+
+export type RereadField = "people_count" | "location" | "age" | "hazard" | "vulnerable";
+export type RereadReason = "low_confidence" | "self_correction" | "noise_adjacent" | "conflicting_values";
+export type RereadStatus = "open" | "confirmed" | "corrected";
+
+export interface RereadFlag {
+  field: RereadField | string;
+  reason: RereadReason | string;
+  heard: string[];
+  chosen: string | null;
+  status: RereadStatus;
+  segment_index: number[];
+}
+
 /** Một tin đã gộp vào sự vụ (bản trích xuất, không chứa SĐT). */
 export interface IncidentRequest {
   report_id: string;
@@ -206,6 +243,8 @@ export interface IncidentRequest {
   merge_reasons?: string[];
   /** F20: số tin thoại của tin, nghe lại qua `GET /api/messages/{msg_id}/audio?index=0…`. */
   voice_count?: number;
+  transcript?: TranscriptView | null;
+  reread?: RereadFlag[];
   /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
   text?: string | null;
 }
@@ -245,6 +284,7 @@ export interface IncidentDetail extends IncidentView {
   model_version?: string | null;
   /** Khối đánh giá độc lập (F13), chỉ có khi người xem đã chọn mức. Backend cũ không gửi. */
   blind?: IncidentBlind | null;
+  callback_questions?: string[];
 }
 
 export interface Team {

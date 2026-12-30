@@ -6,6 +6,8 @@ export interface Identity {
   role: Role;
 }
 
+export const useSessionCookies = process.env.NEXT_PUBLIC_AUTH_MODE === "login";
+
 /**
  * Lỗi từ API, giữ nguyên thông tin để giao diện nói rõ vì sao bị chặn.
  * - 401: thiếu danh tính demo; 403: lá chắn chính sách (kèm `verdict`, `rules`);
@@ -80,7 +82,7 @@ export async function api<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   Object.assign(headers, opts.headers);
-  if (opts.identity) {
+  if (opts.identity && !useSessionCookies) {
     headers["X-Actor-Id"] = opts.identity.actorId;
     headers["X-Actor-Role"] = opts.identity.role;
   }
@@ -92,6 +94,7 @@ export async function api<T>(
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: opts.signal,
       cache: "no-store",
+      credentials: useSessionCookies ? "include" : "same-origin",
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
@@ -100,6 +103,31 @@ export async function api<T>(
   if (!res.ok) throw await toApiError(res);
   const type = res.headers.get("content-type") ?? "";
   return (type.includes("json") ? await res.json() : await res.text()) as T;
+}
+
+/**
+ * Tải byte âm thanh gốc của một tin thoại kèm header vai trò (F20 T024, AC-F20-09, AC-F20-21).
+ * Luôn đặt `cache: "no-store"` để trình duyệt không lưu âm thanh dữ liệu cá nhân trong bộ đệm HTTP.
+ */
+export async function fetchAudioBlob(msgId: string, identity: Identity, signal?: AbortSignal): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/messages/${encodeURIComponent(msgId)}/audio`, {
+      method: "GET",
+      headers: useSessionCookies ? {} : {
+        "X-Actor-Id": identity.actorId,
+        "X-Actor-Role": identity.role,
+      },
+      credentials: useSessionCookies ? "include" : "same-origin",
+      cache: "no-store",
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new NetworkError();
+  }
+  if (!res.ok) throw await toApiError(res);
+  return await res.blob();
 }
 
 /** Câu tiếng Việt ngắn gọn cho mọi lỗi, để hiện trong thông báo. */

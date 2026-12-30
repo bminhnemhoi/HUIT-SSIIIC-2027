@@ -1,6 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, useSessionCookies } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
 import type { Identity } from "@/lib/api/client";
 import type { Role } from "@/lib/api/types";
 
@@ -62,6 +65,16 @@ function subscribe(cb: () => void): () => void {
 
 export function useIdentity(): Identity {
   return useSyncExternalStore(subscribe, read, () => DEFAULT);
+}
+
+export function useFieldSession() {
+  return useQuery({
+    queryKey: ["field", "session"],
+    queryFn: ({ signal }) => api<components["schemas"]["SessionOut"]>("/api/auth/me", { signal }),
+    enabled: useSessionCookies,
+    retry: false,
+    refetchInterval: 30_000,
+  });
 }
 
 export function roleLabel(role: Role | string): string {

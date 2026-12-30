@@ -10,7 +10,11 @@ import type {
   LedgerEntry,
   LocationResolution,
   Priority,
+  RereadField,
+  RereadReason,
+  RereadStatus,
   ResultSource,
+  TranscriptSpeaker,
   SenderKind,
   TeamMode,
   TeamStatus,
@@ -160,6 +164,60 @@ export const SENDER_VI: Record<SenderKind, string> = {
   tinh_nguyen: "tình nguyện viên",
   khong_ro: "chưa rõ người báo",
 };
+
+/** Nhãn người nói trong bản phiên âm tin thoại (F20 T024). */
+export const SPEAKER_VI: Record<TranscriptSpeaker, string> = {
+  nguoi_goi: "Người gọi",
+  tong_dai_vien: "Tổng đài viên",
+  khong_ro: "Chưa rõ người nói",
+};
+
+/** Chuỗi tiếng Việt có dấu cho khối bản phiên âm và trình nghe âm thanh gốc (F20 T024, AC-F20-09, AC-F20-21). */
+export const AUDIO_UI_VI = {
+  sectionTitle: "Bản phiên âm tin thoại",
+  listenButton: "Nghe âm thanh gốc",
+  loadingAudio: "Đang tải âm thanh gốc...",
+  audioPurged: "Âm thanh đã xóa theo hạn lưu",
+  playbackDenied: "Vai này không được nghe âm thanh gốc",
+  unclearSegment: "Khoảng không rõ lời",
+  placeholderNotice: "Không nhận dạng được tin thoại, cần nghe lại",
+  syntheticBadge: "Dữ liệu tổng hợp",
+  audioPlayerLabel: "Trình phát âm thanh gốc của tin thoại",
+  rereadSectionTitle: "Trường cần đọc lại",
+  callbackQuestionsTitle: "Câu hỏi khi gọi lại",
+} as const;
+
+/** Nhãn trường quan trọng mang cờ "Đọc lại" (F20 T033, data-model mục 2.3). */
+export const REREAD_FIELD_VI: Record<RereadField, string> = {
+  people_count: "Số người",
+  location: "Vị trí",
+  age: "Tuổi",
+  hazard: "Nguy hiểm",
+  vulnerable: "Nhóm dễ tổn thương",
+};
+
+/** Lý do gắn cờ "Đọc lại" (F20 T033, AC-F20-14, AC-F20-15). */
+export const REREAD_REASON_VI: Record<RereadReason, string> = {
+  low_confidence: "độ tin cậy thấp",
+  self_correction: "người gọi tự sửa",
+  noise_adjacent: "nhiễu cạnh bên",
+  conflicting_values: "giá trị khác nhau",
+};
+
+/** Trạng thái cờ "Đọc lại" (F20 T033, AC-F20-16). */
+export const REREAD_STATUS_VI: Record<RereadStatus, string> = {
+  open: "Đọc lại",
+  confirmed: "Đã xác nhận",
+  corrected: "Đã sửa",
+};
+
+/** 4 câu hỏi cố định khi gọi lại với sự vụ thiếu/mờ vị trí (F20 AC-F20-15, contracts/voice-intake-api.md mục 4). */
+export const CALLBACK_QUESTIONS_VI: readonly string[] = [
+  "Ai đang gặp nạn?",
+  "Ở đâu, gần mốc nào?",
+  "Mấy người?",
+  "Nguy hiểm gì ngay lúc này?",
+];
 
 export const EVIDENCE_VI: Record<EvidenceType, string> = {
   bao_cao_doc_lap: "Tin báo",
@@ -338,6 +396,16 @@ export const MISSING_VI: Record<string, string> = {
 };
 
 export const TEMPLATE_VI: Record<string, string> = {
+  HUONG_DAN_CHO: "Hướng dẫn trong lúc chờ",
+  HOI_PIN: "Hỏi mức pin",
+  DOI_DANG_DEN_ETA: "Giờ đến dự kiến",
+  DA_XAC_MINH: "Đã xác minh",
+  PHAN_CONG_LAI: "Phân công lại",
+  CHON_MA: "Chọn mã phiếu",
+  XIN_NHAN_CHU: "Đề nghị nhắn chữ",
+  KHONG_DOC_DUOC: "Không đọc được tin",
+  PHAN_ANH_DA_NHAN: "Đã nhận phản ánh",
+  DIEM_DANH: "Điểm danh",
   TIEP_NHAN: "Đã tiếp nhận",
   HOI_VI_TRI: "Hỏi vị trí",
   DA_GIAO_DOI: "Đã giao đội",
@@ -676,6 +744,24 @@ export function describeLedger(
         title: "Nghi trùng, chưa gộp",
         detail: mergeReasonsVi(p.reasons),
       };
+    case "TRANSCRIBE": {
+      const src = p.source === "live" ? "trực tiếp" : p.source === "cached" ? "bộ đệm" : asText(p.source);
+      const parts = [
+        src && `nguồn ${src}`,
+        p.segments != null && `${asText(p.segments)} đoạn`,
+        p.placeholder ? "văn bản giữ chỗ" : p.min_confidence != null && `độ tin cậy nhỏ nhất ${asText(p.min_confidence)}`,
+      ].filter(Boolean);
+      return { title: "Phiên âm tin thoại", detail: parts.join(" · ") };
+    }
+    case "AUDIO_PURGED": {
+      const reasonMap: Record<string, string> = {
+        het_han_luu: "hết hạn lưu",
+        rut_dong_y: "người ghi âm rút đồng ý",
+        khac: "lý do khác",
+      };
+      const r = asText(p.reason);
+      return { title: "Xóa âm thanh gốc", detail: reasonMap[r] ?? r };
+    }
     default: {
       // Không in JSON ra màn (DESIGN.md, luật 7). Bản ghi đầy đủ vẫn nằm trong tệp nhật ký xuất ra.
       const household = p.household_id ? `hộ ${asText(p.household_id)}` : "";

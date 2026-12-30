@@ -336,8 +336,8 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F15-14 | Đạt | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route`; `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-15 | Đạt | `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-16 | Đạt | `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules` (bản mô phỏng); `backend/tests/test_team_channel_adapter.py::test_channel_replies_use_same_rules` (bộ nối Telegram trên máy chủ Bot API giả, chưa thử với Telegram thật) (24/12, Claude, Minh chưa rà) | — |
-| AC-F15-17 | Một phần | `backend/tests/test_team_channel.py::test_channel_down_flags_console` (24/12, Claude, Minh chưa rà): máy chủ báo cờ cho bàn trực | T026 (hiện cờ, Vai D) |
-| AC-F15-18 | Một phần | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38 | T029 (nút "Đã kiểm tra" trên thẻ, Vai D) |
+| AC-F15-17 | Đạt | `backend/tests/test_team_channel.py::test_channel_down_flags_console` (24/12, Claude, Minh chưa rà): máy chủ báo cờ cho bàn trực. Giao diện `web/e2e/field-card.spec.ts` (30/12/2026). Dữ liệu tổng hợp, giả lập riêng phản hồi kênh lỗi. | — |
+| AC-F15-18 | Đạt | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38. Giao diện `web/e2e/field-card.spec.ts` (30/12/2026). Dữ liệu tổng hợp, giả lập riêng phản hồi kênh lỗi. | — |
 | AC-F15-19 | Đạt | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
 | AC-F15-20 | Đạt | `backend/tests/test_place_note.py::test_the_team_reads_what_the_point_is_and_which_hamlet_was_named`, `::test_a_pin_from_the_desk_takes_the_note_off_the_card` (25/12, Claude, Minh chưa rà) | — |
 

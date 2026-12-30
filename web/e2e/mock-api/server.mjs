@@ -261,6 +261,8 @@ const server = createServer(async (req, res) => {
     if (path === "/api/teams") return json(res, 200, teams);
     if (path === "/api/dispatch/plans") return json(res, 200, []);
     if (path === "/api/outbox") return json(res, 200, []);
+    if (path === "/api/outbox/delivery") return json(res, 200, { items: [], counts: {} });
+    if (/^\/api\/teams\/[^/]+\/cards$/.test(path)) return json(res, 200, []);
     if (path === "/api/ledger") return json(res, 200, ledger);
     if (path === "/api/ledger/verify") return json(res, 200, { valid: true, entries: ledger.length });
     if (path === "/api/replay")

@@ -1,17 +1,63 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, useSessionCookies } from "./client";
 import type { LedgerEntry } from "./types";
-import { useIdentity } from "@/lib/identity";
+import { useFieldSession, useIdentity } from "@/lib/identity";
+import type { components } from "./schema";
+import type { IncidentView } from "./types";
 
-/**
- * Màn Đội (F15 T020, T026, T029): hộ trong phạm vi thẻ nhiệm vụ và dấu "Đã kiểm tra".
- *
- * Mã thẻ không có trong `IncidentView` và máy chủ chưa mở đường đọc thẻ, nên lấy mã thẻ đang hiệu lực từ nhật ký
- * quyết định của chính sự vụ: bản ghi `CARD:TAO` mang `card_id`, `team_id`; `CARD:THU_HOI` đánh dấu thẻ đã thu hồi.
- * Chỉ đọc, không đoán mã.
- */
+export type TeamCard = components["schemas"]["TaskCard"];
+export type FieldSession = components["schemas"]["SessionOut"];
+export type Contact = components["schemas"]["ContactReveal"];
+
+export function activeCardFor(cards: TeamCard[], incident: IncidentView) {
+  if (incident.state !== "ASSIGNED" && incident.state !== "EN_ROUTE") return;
+  return cards.find((card) => card.status === "hieu_luc" && card.incident_id === incident.incident_id &&
+    card.team_id === incident.assigned_team_id);
+}
+
+const changes: Record<string, string> = {
+  lat: "tọa độ", lon: "tọa độ", plus_code: "Plus Code", people_count: "số người", vulnerable: "nhóm dễ tổn thương",
+  address_new: "địa chỉ mới", address_old: "địa chỉ cũ", place_note_vi: "lưu ý vị trí", hazards: "nguy hiểm",
+  priority: "mức ưu tiên", route_ref: "tuyến", eta_minutes: "giờ đến", mode: "phương tiện",
+};
+
+export function cardChangesVi(card: TeamCard) {
+  return [...new Set((card.changed_fields ?? []).map((field) => changes[field]).filter(Boolean))].join(", ");
+}
+
+export function cardPositionVi({ lat, lon }: TeamCard) {
+  return lat == null || lon == null ? "chưa có tọa độ" : `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+}
+
+export function channelWarningVi(card: TeamCard) {
+  return card.channel_delivered === false ? "Đội chưa nhận qua kênh nhắn tin" : "";
+}
+
+export function canRevealContact(card: TeamCard, session?: FieldSession, now = Date.now()) {
+  return card.has_contact && card.status === "hieu_luc" && session?.role === "doi_truong" &&
+    session.team_id === card.team_id && Date.parse(session.expires_at) > now;
+}
+
+export function contactUntil(card: TeamCard, session: FieldSession, contact: Contact, now = Date.now()) {
+  if (contact.card_id !== card.card_id || !canRevealContact(card, session, now)) return null;
+  const until = Math.min(Date.parse(contact.valid_until), Date.parse(session.expires_at));
+  return until > now ? until : null;
+}
+
+export function useTeamCards(teamId: string) {
+  const identity = useIdentity();
+  const session = useFieldSession();
+  const viewer = useSessionCookies ? session.data?.user_id : identity.actorId;
+  return useQuery({
+    queryKey: ["field", "cards", teamId, viewer, useSessionCookies ? session.data?.role : identity.role],
+    queryFn: ({ signal }) => api<TeamCard[]>(`/api/teams/${encodeURIComponent(teamId)}/cards`, { identity, signal }),
+    enabled: Boolean(teamId && viewer && (!useSessionCookies || session.isSuccess)),
+    retry: false,
+    refetchInterval: 5000,
+  });
+}
 
 export interface CardHousehold {
   household_id: string;
@@ -55,33 +101,17 @@ export function findCardId(entries: readonly LedgerEntry[], incidentId: string, 
 }
 
 const key = {
-  card: (incidentId: string, teamId: string) => ["field", "card", incidentId, teamId] as const,
   households: (cardId: string, teamId: string) => ["field", "households", cardId, teamId] as const,
 };
-
-/** Mã thẻ đang hiệu lực của đội cho một sự vụ đang mở. */
-export function useActiveCardId(incidentId: string, teamId: string) {
-  const identity = useIdentity();
-  return useQuery({
-    queryKey: key.card(incidentId, teamId),
-    queryFn: async ({ signal }) => {
-      const entries = await api<LedgerEntry[]>(
-        `/api/ledger?incident_id=${encodeURIComponent(incidentId)}&limit=5000`,
-        { signal, identity },
-      );
-      return findCardId(entries, incidentId, teamId);
-    },
-    enabled: Boolean(incidentId && teamId),
-    staleTime: 30_000,
-    retry: false,
-  });
-}
 
 /** Hộ trong phạm vi thẻ. Máy chủ chỉ trả cho đội trưởng của đúng đội cầm thẻ; lỗi hiện nguyên câu của máy chủ. */
 export function useCardHouseholds(cardId: string | null, teamId: string) {
   const identity = useIdentity();
+  const session = useFieldSession();
+  const viewer = useSessionCookies ? session.data?.user_id : identity.actorId;
+  const role = useSessionCookies ? session.data?.role : identity.role;
   return useQuery({
-    queryKey: key.households(cardId ?? "", teamId),
+    queryKey: [...key.households(cardId ?? "", teamId), role, viewer],
     queryFn: async ({ signal }) => {
       const rows = await api<unknown[]>(
         `/api/cards/${encodeURIComponent(cardId ?? "")}/households?team_id=${encodeURIComponent(teamId)}`,
@@ -89,7 +119,7 @@ export function useCardHouseholds(cardId: string | null, teamId: string) {
       );
       return rows.map(parseCardHousehold).filter((row): row is CardHousehold => row !== null);
     },
-    enabled: Boolean(cardId && teamId),
+    enabled: Boolean(cardId && teamId && viewer && (!useSessionCookies || session.isSuccess)),
     retry: false,
   });
 }

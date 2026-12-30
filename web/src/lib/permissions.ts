@@ -11,6 +11,16 @@ export function canDecidePriority(role: Role | string | null | undefined): boole
   return role != null && PRIORITY_DECIDER_ROLES.has(role as Role);
 }
 
+/**
+ * Vai được nghe âm thanh gốc của tin thoại (F20 AC-F20-09, contracts/voice-intake-api.md mục 2):
+ * chỉ `truc_xa` và `chi_huy`; `doi_truong` và `quan_tri` bị máy chủ từ chối 403.
+ */
+export const AUDIO_PLAYBACK_ROLES: ReadonlySet<Role> = new Set<Role>(["truc_xa", "chi_huy"]);
+
+export function canListenAudio(role: Role | string | null | undefined): boolean {
+  return role != null && AUDIO_PLAYBACK_ROLES.has(role as Role);
+}
+
 /** Lời nhắc dưới ô lý do của "Đổi mức" và "Duyệt": lý do vào nhật ký nên không được chứa dữ liệu cá nhân. */
 export const REASON_PII_HINT = "Không ghi họ tên, số điện thoại";
 
