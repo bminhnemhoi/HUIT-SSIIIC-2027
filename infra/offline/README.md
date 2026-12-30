@@ -53,6 +53,7 @@ Kiểm theo thứ tự:
 |---|---|---|---|---|---|
 | 11/12/2026 | `--rules-only`, commit `d253933` | 0,29 GB | 806 | 00:21 | Máy sạch là VM Ubuntu (Docker 29.10), nạp lại cả hai ảnh; `/basemap-status` `tiles=true, labels=true`; Range trả 206 |
 | 11/12/2026 | kèm mô hình `qwen3:1.7b`, `--skip-warm` (bộ đệm 77 mục sẵn có) | 4,79 GB | 810 | 00:53, **mạng ra bị chặn** | Dựng mất khoảng 8 phút. VM sạch (xóa mọi ảnh và vùng lưu của dự án), chặn mạng ra bằng iptables cả ở máy và vùng chứa; nạp ba ảnh và vùng lưu mô hình; ID ảnh khớp trường `pinned`; ollama báo `qwen3:1.7b`; `/health` OFFLINE, sổ cái hợp lệ; nền `tiles=true, labels=true`; Range 206 |
+| 30/12/2026 | `--rules-only`, commit `71c19a00` | 0,39 GB | 809 | 00:32, **không có mạng ra** | Dựng 3 phút 40 giây. Máy sạch là Docker lồng (dind 29.10.2) trong VM Ubuntu, 0 ảnh, 0 vùng lưu, đã ngắt khỏi mạng. Nền, nhãn, Range 206; một lượt S1 2000× qua API đạt; `reset.sh --yes` mất 16 giây |
 
 Lưu ý: trên máy dùng Docker trong VM qua SSH, cổng và thư mục gắn nằm trong VM, nên hãy chạy `start.sh` ngay trong VM.
 Bộ đệm và vùng lưu mô hình đi qua `docker cp`, nên `build-bundle.sh` chạy được cả khi Docker nằm ở máy khác.
