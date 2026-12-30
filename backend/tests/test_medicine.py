@@ -2,7 +2,11 @@
 
 Mỗi nhóm trong ``READINGS`` là một cách bản đầu đọc sai, tìm ra khi cho một người đọc khác cố bác bỏ nó (30/12/2026)."""
 
+from collections import Counter
+from pathlib import Path
+
 import pytest
+import yaml
 
 from cuunan.domain.enums import Channel, Hazard
 from cuunan.extraction.medicine import read_supply
@@ -67,7 +71,7 @@ NOT_OUT_OF_MEDICINE = [
 ]
 
 
-LIFE, SHORT, NONE = "P1", "P2", "-"
+LIFE, UNSURE, SHORT, NONE = "P1", "nguoi", "P2", "-"
 READINGS = {
     # "còn" gõ có dấu, tên thuốc gõ không dấu, "của con em" không phải "còn"
     "con_va_còn": [
@@ -172,6 +176,49 @@ READINGS = {
         ("Nhà em ở Cần Thơ ngập 40 phân, bà em hết thuốc huyết áp, bà vẫn khỏe", SHORT),
         ("Má em hết thuốc huyết áp, gọi xã không trả lời, má vẫn khỏe", SHORT),
     ],
+    # chấm trên tin của người viết mới (30/12/2026): 24 trên 100 ca cấp cứu còn sót, đây là các kiểu đã sót
+    "noi_bang_hinh_anh": [
+        ("Thuốc động kinh Keppra của bé Su uống liều chót hồi sáng, tối nay là không có gì uống", LIFE),
+        ("Ông nội đang thở ôxy bình, kim đồng hồ xuống vạch đỏ rồi", LIFE),
+        ("mấy cây bút insulin của ông xã em ngâm nước lũ, sáng nay đục ngầu, không dám chích", LIFE),
+        ("Bố em bị phổi tắc nghẽn, ống Seretide đếm về số 0 từ sáng rồi", LIFE),
+        ("em tiểu đường tuýp 1, tối nay không còn gì để tiêm", LIFE),
+        ("Ba em mổ thay van tim, liều cuối uống hôm kia rồi", LIFE),
+        ("Hiện tại nhà em không ai đau ngực khó thở gì hết, chỉ hết thuốc huyết áp của ông thôi", SHORT),
+        ("ba em hết thuốc huyết áp, ba không đau bụng, không sốt, đi lại bình thường", SHORT),
+        ("vỉ thuốc động kinh của cháu rỗng trơn từ hôm kia", LIFE),
+        ("bút insulin của mẹ em ướt nhẹp mà chưa sao, mẹ vẫn chích được", NONE),
+        ("còn viên Sintrom cuối cùng để sáng mai uống, nhờ mua thêm", SHORT),
+    ],
+    "van_khoe_khong_lam_co_thuoc_lai": [
+        (
+            "Dịch lọc màng bụng của anh tôi hôm qua xài bịch cuối cùng, xe hàng không vô được. Ảnh vẫn tỉnh táo nói chuyện",
+            LIFE,
+        ),
+        ("bố tôi tiêm tiểu đường mà mấy hôm nay không còn mũi nào, ông cụ bảo vẫn khỏe", LIFE),
+    ],
+    "khong_quay_lai_lay_duoc": [
+        ("nhà ngập, ba em để quên thuốc tim ở nhà", LIFE),
+        ("ba em để quên thuốc tim ở nhà, lát nữa mới về", SHORT),
+        (
+            "bỏ quên bịch thuốc động kinh của con gái ở nhà, giờ nhà ngập tới nóc rồi không về lấy được nữa",
+            LIFE,
+        ),
+        ("thuốc tim ông để dưới nhà cũ, hồi hôm chạy gấp không kịp cầm, giờ hết đường quay lại", LIFE),
+    ],
+    # thuốc cất trong một vật, vật đó trôi, sập: không chắc thuốc còn hay mất, người trực gọi lại
+    "khong_chac_mat_gi": [
+        ("insulin của má cất trong cái tủ ở dưới nhà, cái tủ trôi theo nước ra sông", UNSURE),
+        ("thuốc động kinh của con em để trong cặp, cặp thì cuốn theo dòng nước", UNSURE),
+        ("ba em xài insulin, sáng nay nước vô, trôi đồ đạc lung tung", UNSURE),
+    ],
+    "chuyen_khac": [
+        ("Phát miễn phí bình xịt hen cho người bệnh tại trạm, số lượng có hạn, hết sớm nghỉ sớm", NONE),
+        ("Kho nhà ngập, 3 thùng thuốc trừ sâu trôi hết rồi, bà con đừng vớt", NONE),
+        ("Em còn dư 2 hộp Panadol với ít thuốc ho, nhà nào cần thì qua lấy", NONE),
+        ("Hồi sáng tôi nhắn xin insulin cho má, giờ đội đã đem tới 2 lọ rồi, cảm ơn xã", NONE),
+        ("Tối coi lại clip lũ năm ngoái, đoạn ông cụ hết thuốc hen mà đội cứu hộ tới kịp", NONE),
+    ],
     # ``settled``: mốc thời gian và lời "đã ổn" không được xóa lời báo hết
     "chuyen_cu": [
         ("mẹ em hết insulin từ tuần trước", LIFE),
@@ -184,6 +231,12 @@ READINGS = {
         ("mẹ em hết insulin hai hôm rồi, giờ vẫn khỏe", LIFE),
     ],
 }
+
+
+def _level(f) -> str:
+    if Hazard.CAP_CUU_Y_TE in f.hazards:
+        return LIFE
+    return UNSURE if f.life_threat_unclear else SHORT if f.needs_care else NONE
 
 
 def _emergency(text: str) -> bool:
@@ -205,8 +258,7 @@ def test_other_medicine_needs_someone_within_hours_but_is_not_an_emergency(text)
 @pytest.mark.parametrize(("text", "level"), [c for group in READINGS.values() for c in group])
 def test_each_way_of_saying_it_is_read_as_meant(text, level):
     findings = analyse(text)
-    got = LIFE if Hazard.CAP_CUU_Y_TE in findings.hazards else SHORT if findings.needs_care else NONE
-    assert got == level
+    assert _level(findings) == level
 
 
 @pytest.mark.parametrize(
@@ -219,6 +271,45 @@ def test_each_way_of_saying_it_is_read_as_meant(text, level):
 )
 def test_neighbouring_misreadings_found_with_the_medicine_ones(center, text, level):
     assert center.ingest(text, Channel.WEB).priority == level
+
+
+SIGNS_ONCE_MISSED = [
+    "Có bác trai ôm ngực vã mồ hôi, đau lan ra cánh tay",
+    "Bố tôi từ sáng nói năng cứ ngọng ngọng, tay phải cầm cái bát cũng rơi",
+    "Vợ em bầu 8 tháng, hôm qua ra chút máu rồi ngưng, giờ ra lại nhiều lắm ướt hết hai cái khăn",
+    "Chị Duyên mới sinh được 5 ngày, máu ra ướt mấy cái khăn chưa cầm",
+    "Nay chú mệt lả, hỏi gì cũng ừ ừ rồi nhắm mắt",
+]
+SOUNDED_LIKE_ONE = [
+    ("Em giẫm phải cái đinh gỉ, cho hỏi ở đâu tiêm được uốn ván", True),
+    ("Dấu hiệu đột quỵ là gì vậy ạ, em muốn biết để canh chừng ba mẹ", False),
+    ("Thôn Đoài báo cáo: 42 hộ ngập, không ai bị thương, không có ca cấp cứu", False),
+    ("Bé Cún khỏi hẳn rồi, cảm ơn các cô hỏi thăm", False),
+]
+
+
+@pytest.mark.parametrize("text", SIGNS_ONCE_MISSED)
+def test_signs_the_blind_writers_used_and_the_rules_had_missed(text):
+    assert _emergency(text)
+
+
+@pytest.mark.parametrize(("text", "care"), SOUNDED_LIKE_ONE)
+def test_words_that_sounded_like_an_emergency(text, care):
+    findings = analyse(text)
+    assert Hazard.CAP_CUU_Y_TE not in findings.hazards
+    assert findings.needs_care == care
+
+
+def test_the_development_set_keeps_its_level():
+    """1.140 tin đã dùng để viết luật: số ở đây chỉ để không ai làm hỏng lại, không phải độ chính xác."""
+    path = Path(__file__).resolve().parents[2] / "eval" / "cases" / "het-thuoc.yaml"
+    table = Counter()
+    for case in yaml.safe_load(path.read_text(encoding="utf-8")):
+        table[case["vars"]["nhu_cau"], _level(analyse(case["vars"]["text"]))] += 1
+    assert table["P1", LIFE] == 564
+    assert table["khong", LIFE] <= 2
+    assert table["P2", LIFE] <= 3
+    assert table["P2", NONE] <= 13
 
 
 @pytest.mark.parametrize("text", NOT_OUT_OF_MEDICINE)

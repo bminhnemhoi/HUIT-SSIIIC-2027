@@ -475,7 +475,9 @@ _SYMPTOM = (
     r"|(dau|tuc) nguc|dien giat|ngo doc|nguy kich|xiu|dot quy|tai bien|nhoi mau|co giat)"
 )
 _NEGATED = re.compile(
-    r"\b(khong|chua|chang)( co)?( ai| nguoi nao| nguoi| ghi nhan( ai| nguoi( nao)?)?)?( bi| thay| con| can| phai)* "
+    # "không ai đau ngực khó thở gì hết": kể liền không có "hay", chỉ nhận khi có "gì", "hết" khép lại
+    rf"\b(khong|chua|chang)( co)? ai( bi)?( {_SYMPTOM})+ (gi|het|ca)\b"
+    r"|\b(khong|chua|chang)( co)?( ai| nguoi nao| nguoi| ghi nhan( ai| nguoi( nao)?)?)?( bi| thay| con| can| phai)* "
     rf"{_SYMPTOM}( (hay|hoac|va)( bi)? {_SYMPTOM})*\b"
     # "không ai cần cấp cứu"; còn "chưa thấy cấp cứu tới", "không cấp cứu kịp" là đang cần
     r"|\b(khong|chua|chang)( co)?( ai| nguoi nao)?( (can|phai|den muc))+( (di|goi|dua di))? cap cuu\b"
@@ -1103,7 +1105,8 @@ def _read_open(orig: str, whole: str) -> _Open:
     text = without_settled(orig)
     danger = read_danger(orig, _happening_now)
     danger_open = danger if text == orig else read_danger(text, _happening_now)
-    return _Open(text, danger, danger_open, read_supply(text, whole))
+    supply = read_supply(without_settled(orig, keep_recovered=True), whole, open_text=text)
+    return _Open(text, danger, danger_open, supply)
 
 
 def _scan(
@@ -1582,6 +1585,9 @@ def analyse(text: str) -> RuleFindings:
     ):
         f.life_threat_unclear = True
         f.hits.append("canh:ke_do")
+    if seen.supply == Supply.UNSURE and not f.life_threat_stated and not _is_p1(f.hazards):
+        f.life_threat_unclear = True
+        f.hits.append("thuoc:chua_ro")
     still_open, danger = seen.text, seen.danger_open
     fire = danger & {Danger.CHAY_CO_NGUOI, Danger.CHAY}
     if Danger.CHAY_CO_NGUOI in fire and f.says_already_safe:

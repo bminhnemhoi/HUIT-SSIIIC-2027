@@ -56,7 +56,7 @@ _FLOOD = re.compile(r"\b(nuoc|ngap|lu|lut)\b")
 
 # ---- nói đủ nghĩa ngay cả khi đứng một mình
 _ALWAYS = re.compile(
-    r"\b(soc (phan ve|nhiet|mat mau)|phan ve"
+    r"\b(dau( \w+){0,2} lan (ra|xuong|len|qua|sang)( \w+)? (tay|canh tay|vai|ham|co|lung)|om( \w+)? nguc( \w+){0,3} (mo hoi|nga|guc|la|ren)|nguc( \w+){0,4} lan (ra|xuong|len|sang)|soc (phan ve|nhiet|mat mau)|phan ve"
     r"|hoc (xuong|di vat|hat|keo|thit|com|dong xu|vien bi|cuc|mieng)|(mac|ket|nghen|ngang) (o |trong |ngay |cung )?(co hong|cuong hong)|di vat"
     r"|nuot( \w+){0,3} (dong xu|cuc pin|vien pin|pin|vien bi|cay dinh|cai dinh|kim|nam cham|manh kinh)"
     r"|mau( \w+){0,3} (khong|chua) (cam|ngung|dung|nin)|(khong|chua|kho) cam( duoc| noi)? mau|mau cam( \w+)? khong (duoc|noi)|khong con cam giac"
@@ -65,7 +65,7 @@ _ALWAYS = re.compile(
     r"|(dau|chan|mong|tay) (cua )?(em be|dua be|be|con|chau|thai)( \w+)? (ra|tho|loi|chui|lo)( ra)?( ngoai)?( roi)?|(em be|dua be|be|con) (sap|dang|gan) (ra|chui ra|lot long)( roi)?$"
     r"|(em be|dua be|be)( \w+){0,2} (tho|loi|chui) (dau|chan) ra|nhau( thai)? (chua|khong) (ra|bong)"
     r"|thai( \w+){0,3} (khong|het|ngung|it) (dap|may|cu dong)|sa day ron|san giat|tien san giat"
-    r"|dung (mat|trong)|tron trung|mat( \w+)? (tron nguoc|dung trong|trong nguoc)|giat (dung dung|lien tuc|tung con|ca nguoi)|cung (ham|do|do ca nguoi)|uon van"
+    r"|dung (mat|trong)|tron trung|mat( \w+)? (tron nguoc|dung trong|trong nguoc)|giat (dung dung|lien tuc|tung con|ca nguoi)|cung (ham|do|do ca nguoi)|(bi|nhiem|mac|len con) uon van"
     r"|(khong|het|chang) (bat duoc |thay |con )mach|ep tim|ho hap nhan tao|ha hoi thoi ngat|xuat huyet nao|nhiem trung (mau|huyet)"
     r"|(nguoi|tay chan|minh|toan than)( \w+){0,2} (lanh (ngat|toat|tanh)|tim tai|tim ngat|tim lai)|moi( \w+)? (nhot|trang bech)|khong con run"
     r"|(veo|lay|goi|keu|lac|danh|cau)( \w+){0,4} khong (mo mat|nhuc nhich|phan ung|biet gi|he hay)|khong mo (duoc )?mat"
@@ -91,11 +91,11 @@ _FACE = re.compile(
     r"|\bnuoc (mieng|dai|bot)( \w+){0,2} (chay|trao)\b"
 )
 _SPEECH = re.compile(
-    r"\bnói(?:\s+chuyện)?(?:\s+cứ)?\s+(?:đớ|ngọng|líu|lắp|khó|không rõ|không ra|không được|không thành)\b|\b(?:đớ|líu|cứng)\s+lưỡi\b|\bú ớ\b|\bấp úng\b"
+    r"\bnói(?:\s+(?:chuyện|năng))?(?:\s+(?:cứ|bị|hơi))*\s+(?:đớ|ngọng|líu|lắp|khó|không rõ|không ra|không được|không thành)\b|\b(?:đớ|líu|cứng)\s+lưỡi\b|\bú ớ\b|\bấp úng\b"
     r"|\bnoi (?:ngong|liu|lap|khong ro|khong ra|khong thanh|khong duoc)\b|\bcung luoi\b|\bu o khong\b|\bkhông (?:nói được|ra câu|tròn câu)\b|\bkhong (?:ra|tron) cau\b"
 )
 _SIDE = re.compile(
-    r"\b(yeu|liet|te|te liet|te rep|xuoi)( \w+){0,2} (nua nguoi|mot ben|1 ben|ben (phai|trai))\b|\bnua nguoi( \w+){0,3} (mem|yeu|liet|te|xuoi|khong|cung)\b"
+    r"\btay( \w+){0,2} cam( \w+){1,3} (cung )?(roi|rot|khong (noi|duoc|chac))\b|\b(yeu|liet|te|te liet|te rep|xuoi)( \w+){0,2} (nua nguoi|mot ben|1 ben|ben (phai|trai))\b|\bnua nguoi( \w+){0,3} (mem|yeu|liet|te|xuoi|khong|cung)\b"
     r"|\b(tay|chan)( \w+){0,5} (khong|chang)( \w+)? (nhac|gio|co|cu dong|nhuc nhich|cam|dieu khien|cam giac)\b|\b(mot ben|1 ben)( \w+){0,3} (yeu|liet|te|xuoi|khong|mem)\b"
     r"|\b(tay|chan)( \w+){0,3} (nhac|gio|co|dua)( \w+)? khong (len|noi|duoc)\b|\bkhuyu( \w+)? (chan|goi)\b"
 )
@@ -142,6 +142,13 @@ _CHILD_BAD = re.compile(
     r"|\b(?:không|khong|chưa|chua) (?:đi )?(?:tiểu|tieu|đái|dai)\b"
 )
 _SICK_CHILD = re.compile(r"\b(sot|tieu chay|ia chay|di ngoai|non|oi|mat nuoc|tim|kho|ho)\b")
+# Ra máu khi mang thai hay sau sinh: "máu ra ướt mấy cái khăn", "ra máu nhiều lắm"
+_PREGNANT = re.compile(
+    r"\b(bau|mang thai|co thai|co bau|(moi |vua )?(sinh|de|sanh)( \w+){0,2} (xong|roi|\d+ (ngay|tuan|hom))|san phu|ba de|sau sinh|hau san)\b"
+)
+_BLEEDS = re.compile(
+    r"\b(mau( \w+){0,2} ra|ra( \w+)? mau|bang huyet|ra( lai)?( \w+)? nhieu( \w+){0,2} uot|uot( \w+){0,3} khan|xuat huyet)\b"
+)
 _WOUND = re.compile(
     r"(?<!duong )(?<!day )(?<!cau )(?<!cap )\b(dut|dam|cua|chem|rach|thung|dap|nat|ket|cat (vao|vo|trung|phai|sau))( \w+){0,4} (tay|chan|dau|bung|dui|co|nguc|ngon|mat)\b|\bvet thuong\b"
 )
@@ -173,7 +180,7 @@ _BITTEN = re.compile(
 _SERIOUS: dict[str, re.Pattern[str]] = {
     "nguc": re.compile(r"\b(dau|that|nang|bop|de)( \w+)? (that )?nguc\b(?! xuong)"),
     "lu_lan": re.compile(
-        r"\btra loi( \w+)? (lung tung|lan lon|linh tinh|khong ra)|\bhoi (thi |gi |cung |ma )*(khong biet (gi|dang o dau|minh la ai)|khong( thay| con)? (thua|dap|tra loi|noi))"
+        r"\btra loi( \w+)? (lung tung|lan lon|linh tinh|khong ra)|\bhoi gi( cung)?( \w+)? (u|um|o)\b|\bhoi (thi |gi |cung |ma )*(khong biet (gi|dang o dau|minh la ai)|khong( thay| con)? (thua|dap|tra loi|noi))"
         r"|\bkhong biet gi (het|nua|ca|roi)\b|\bnoi( chuyen)?( cu)? (nham|sang|lan|lam nham|bay ba)\b|\b(lo do|lu du|lu lan|lo ngo|mat dai|ngu ga|li bi|u o|nua tinh nua me)\b|\bkhong (nhan ra|con tinh tao|tinh tao)\b"
         r"|\b(keu|goi|lay|kiu|danh thuc)( \w+){0,2} khong( thay)? (tra loi|thua|dap|day|nhuc nhich|mo mat)\b"
     ),
@@ -191,7 +198,7 @@ _SERIOUS: dict[str, re.Pattern[str]] = {
         r"\bmach( \w+){0,2} (yeu|nhanh|cham|nhe|loan)\b|\btim dap( \w+){0,2} (nhanh|loan|yeu|cham|thinh thich)\b"
     ),
     "mau_da": re.compile(
-        r"\bmat( \w+){0,2} (hoi )?xanh\b(?! (la|da troi))|\b(da|mat|nguoi|moi|mat mui)( \w+){0,2} (tai met|tai nhot|tai xanh|nhot|trang (bech|nhot|toat)|xanh (xao|met|le)|xam|tham( het| den)?)\b|\btai (met|nhot|xanh)\b|\bxanh (xao|met)\b"
+        r"\bmat( \w+){0,2} (hoi )?xanh\b(?! (la|da troi))|\b(da|mat|nguoi|moi|mat mui)( \w+){0,2} (tai met|tai nhot|tai xanh|nhot|trang (bech|nhot|toat)|xanh (xao|met|le)|xam|(?<!hoi )(?<!di )(?<!ghe )(?<!qua )(?<!vieng )tham(?! (hoi|nha|vieng))( het| den)?)\b|\btai (met|nhot|xanh)\b|\bxanh (xao|met)\b"
     ),
     "mau": re.compile(
         r"\b(ho|oi|non|tieu|di ngoai|khac)( \w+)? ra( \w+)? (mau|bot hong)\b|\bbot hong\b|\bmau( \w+)? (dang )?chay\b|\bmau( \w+){0,4} ra( \w+)? nhieu\b"
@@ -334,6 +341,8 @@ def _clause(said: str, raw: str, has: Callable[[re.Pattern[str]], bool], strokes
         if _INFECTED.search(said) and not has(_WOUND_BAD):
             return Medical.KHONG
         return Medical.CO if has(_WOUND_BAD) else Medical.CHUA_RO
+    if _BLEEDS.search(said) and has(_PREGNANT) and not has(_BLEEDING_STOPPED):
+        return Medical.CO
     if _BELLY.search(said) and has(_BELLY_BAD):
         return Medical.CO
     if _CHEST.search(said):

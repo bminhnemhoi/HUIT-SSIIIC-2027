@@ -32,7 +32,9 @@ PREVENTED = re.compile(
     r"|\b(?:sợ|so)(?: (?:bị|bi))? (?:rắn cắn|ran can|điện giật|dien giat|đuối nước|duoi nuoc)\b(?! (?:rồi|roi)\b)"
 )
 # "Không có ai bị giật hay bị gì hết", "hiện không có ca nào"
-_NOBODY = re.compile(r"\b(khong|chua|chang)( (co|thay))? (ai|nguoi nao|ca nao)\b( (bi|sao|gi|het|ca)\b.*)?$")
+_NOBODY = re.compile(
+    r"\b(khong|chua|chang)( (co|thay))? ((ai|nguoi nao|ca nao)\b( (bi|sao|gi|het|ca)\b.*)?|ca (cap cuu|nang|benh|nguy kich)( nao)?)$"
+)
 
 # ---- chuyện đã qua
 # "thằng trước nhà", "chị Lan trước cổng": chỉ chỗ đứng, không phải thời gian
@@ -85,7 +87,7 @@ _ABOUT_PLACE = re.compile(
 )
 # ---- hỏi để tuyên truyền, làm bài, in tờ rơi
 _EDUCATION = re.compile(
-    r"\b(to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|dien tap|lop( \w+)? (hoc|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)|phat (them |lai )?(loa|cau))\b"
+    r"\b((chia se|dang)( \w+)? (de|cho)( \w+){0,3} biet|dau hieu( \w+){1,4} la gi|phong khi can|muon biet de|to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|dien tap|lop( \w+)? (hoc|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)|phat (them |lai )?(loa|cau))\b"
 )
 # "Nếu người bị nạn không thở thì hô hấp nhân tạo": lời chỉ dẫn, chưa có ai bị
 _IF_SOMEBODY = re.compile(r"\b(neu|khi|gap)( (co|gap|thay))? (nguoi|ai|nan nhan)( \w+){1,8} thi\b")
@@ -114,6 +116,7 @@ _MACHINE = re.compile(
 )
 _LIKE = re.compile(r"\bnhu( la)?( \w+)? (len con|bi|sap)( \w+){1,3}")
 _FIGURE = re.compile(
+    r"\bnhư thể(?: \w+){1,9}|\b(?:xem|coi) lại (?:clip|video|phim)\b[^.!?\n]*|\b(?:gửi|nhắn|bấm) bậy\b[^.!?\n]*|"
     r"\b(?:muốn|muon) (?:ngất |ngat )?(?:xỉu|xiu|ngất|ngat)(?: (?:luôn|ngang|ngửa|luon|ngua|trời|troi|quá trời|đây))+\b"
     r"|\b(?:nóng|buồn|chán|thơm|ngon|cười|mắc cười|rét|cắn|ngứa|buồn ngủ|nong|buon|chan|cuoi|ret|ngua) (?:muốn |muon )?(?:chết|chet)(?: (?:đi|được|mất|luôn|di|duoc|mat|luon))*\b"
     r"|\b(?:đói|xót|buồn cười|thèm|nóng|doi|them|nong) (?:muốn )?(?:xỉu|xiu)\b"
@@ -165,7 +168,7 @@ class Clause:
         return not self.raw.isascii()
 
 
-# Đang báo hết thuốc, hết ôxy: chuyện của người khác đã qua hay đã khỏe không làm có thuốc trở lại (``medicine.py`` xét tiếp)
+# Vế báo hết thuốc đứng sau một vế kể chuyện cũ: "đặt stent năm ngoái, hết thuốc chống đông rồi" là chuyện bây giờ
 _DRUG = rf"(thuoc(?! (la|lao|tru|xit muoi)\b)|xit|dich loc|oxy|oxi|o xy|{VITAL_NAMES}|{OTHER_NAMES})"
 _RUN_OUT = re.compile(
     rf"\b(het|khong con|troi|uot|hu|cuon|mat)\b( \w+){{0,3}} {_DRUG}\b|\b{_DRUG}\b( \w+){{0,6}} (het|khong con|troi|uot|cuon|mat)\b"
@@ -287,8 +290,7 @@ def _who(c: Clause) -> set[str]:
 
 
 def _fine(c: Clause) -> bool:
-    said = re.sub(r"\bhet oi\b", "het roi", c.said) if _RUN_OUT.search(c.said) else c.said
-    return bool(_FINE.search(_NOT_FINE.sub(" qqq ", said)))
+    return bool(_FINE.search(_NOT_FINE.sub(" qqq ", c.said)))
 
 
 def _about_animal(c: Clause) -> bool:
@@ -328,12 +330,12 @@ def _settled(
     teaching: bool,
     long_ago: bool,
     joking: bool,
+    keep_recovered: bool,
 ) -> bool:
     c = said[i]
     if (long_ago and _past(c)) or _IF_SOMEBODY.search(c.said):
         return True
-    out = bool(_RUN_OUT.search(c.said))
-    if fine[i] and not out and not _STILL_BAD.search(c.said):
+    if fine[i] and not keep_recovered and not _STILL_BAD.search(c.said):
         return True
     if _NOBODY.search(c.said):
         return True
@@ -343,18 +345,21 @@ def _settled(
         return True
     if joking and _JOKE.search(c.raw) and not _who(c):
         return True
-    return not out and _recovered_later(i, said, fine, still_bad_from)
+    return not keep_recovered and _recovered_later(i, said, fine, still_bad_from)
 
 
 # Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này
 _MAYBE_SETTLED = re.compile(
     r"\b(truoc|nam|xua|nho|roi|hoi (\w+ )?\d+ tuoi|\d{4}|tien su|di chung|tung|khoe|on|binh|tot|do|het|tinh|khoi|khong|chua|chang|nhe|so|tray|xuoc|bang|cuu|vien|lanh|an|chay|choi|bu|thoang|gap|lay|xep"
-    r"|to roi|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq|khau|da non|(ve|vo|den|toi|qua) (nha|tram|truong)|tram|wifi|quat|laptop|dien thoai)\b|[=:]\)"
+    r"|to roi|dau hieu|muon biet|chia se|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq|khau|da non|(ve|vo|den|toi|qua) (nha|tram|truong)|tram|wifi|quat|laptop|dien thoai)\b|[=:]\)"
 )
 
 
-def without_settled(orig: str) -> str:
-    """``orig``: bản NFC chữ thường. Trả về phần còn mở; không có gì để bỏ thì trả lại chính ``orig``."""
+def without_settled(orig: str, *, keep_recovered: bool = False) -> str:
+    """``orig``: bản NFC chữ thường. Trả về phần còn mở; không có gì để bỏ thì trả lại chính ``orig``.
+
+    ``keep_recovered``: giữ các vế về người đã đỡ. Dùng cho chuyện hết thuốc: "vẫn khỏe", "vẫn tỉnh táo" không làm có thuốc trở lại.
+    """
     text = without_prevention(orig)
     if text == orig and not (_MAYBE_SETTLED.search(normalize_for_match(orig)) or _JOKE.search(orig)):
         return orig
@@ -376,6 +381,7 @@ def without_settled(orig: str) -> str:
             teaching=teaching,
             long_ago=long_ago,
             joking=joked,
+            keep_recovered=keep_recovered,
         ) or (joking and (_MACHINE.search(c.said) or not _who(c))):
             dropped = True
             kept.append("qqq" + (c.end or " "))
