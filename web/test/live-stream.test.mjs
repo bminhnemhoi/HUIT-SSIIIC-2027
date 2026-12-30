@@ -366,3 +366,23 @@ test("dừng: đóng kết nối và không nối lại", () => {
   mock.timers.tick(10_000);
   assert.equal(h.sources.length, 1);
 });
+
+test("thẻ của đội và hàng chờ người có thẩm quyền đọc lại ngay khi máy chủ báo đổi (F15, F18 T045)", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 0));
+  h.invalidated.length = 0;
+  h.src.emit("card.upserted", { card_id: "c1", team_id: "doi-1", channel_delivered: false }, 1);
+  h.src.emit("card.revoked", { card_id: "c1", team_id: "doi-1" }, 2);
+  mock.timers.tick(400);
+  assert.deepEqual(h.invalidated, [JSON.stringify(qk.teamCards)]);
+  h.invalidated.length = 0;
+  h.src.emit("policy.pending", { action_id: "pa-1" }, 3);
+  mock.timers.tick(400);
+  assert.deepEqual(h.invalidated, [qk.policyPending, qk.ledger].map((k) => JSON.stringify(k)));
+  h.invalidated.length = 0;
+  h.src.emit("policy.decided", { action_id: "pa-1", status: "DA_DUYET" }, 4);
+  mock.timers.tick(400);
+  assert.deepEqual(h.invalidated, [qk.policyPending, qk.ledger, qk.outbox].map((k) => JSON.stringify(k)));
+  h.stop();
+});

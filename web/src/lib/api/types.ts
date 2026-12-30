@@ -35,6 +35,10 @@ export type Channel = "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay"
 export type SenderKind = Schemas["SenderKind"];
 export type CallbackResult = Schemas["CallbackResult"];
 export type TeamUpdateStatus = TeamUpdateIn["status"];
+export type TeamContactResult = Schemas["TeamContactIn"]["result"];
+/** F15: thẻ nhiệm vụ của đội. Không bao giờ mang số điện thoại, chỉ mang cờ `has_contact`. */
+export type TaskCard = Schemas["TaskCard"];
+export type ContactReveal = Schemas["ContactReveal"];
 export type ReviewAction = ReviewDecision["action"];
 
 export type IncidentState =
@@ -169,6 +173,33 @@ export interface IncidentView {
    * Backend cũ không gửi.
    */
   blind_pending?: boolean;
+  /** F29 AC-F29-15: lần báo đội im lặng đang mở của lệnh hiện tại. Backend cũ không gửi. */
+  team_silence?: TeamSilence | null;
+  /** F01 T058: đội vừa bị thu hồi lệnh, chưa được đề xuất lại cho sự vụ này. Backend cũ không gửi. */
+  teams_held_off?: string[];
+  /** F01: số lần đội của lệnh cũ bấm nút sau khi lệnh đã rút. Backend cũ không gửi. */
+  late_report_count?: number;
+}
+
+export interface TeamSilence {
+  alert_id: string;
+  team_id: string;
+  /** `chua_nhan`: chưa bấm Nhận (10 phút); `dang_lam`: đã nhận nhưng không có tin mới (30 phút). */
+  stage: "chua_nhan" | "dang_lam";
+  silent_since: string;
+  raised_at: string;
+  checked_at: string | null;
+  check_result: TeamContactResult | null;
+}
+
+/** Một lần đội của lệnh cũ bấm nút sau khi lệnh đã rút; bàn trực đọc, máy không đổi trạng thái theo lần bấm đó. */
+export interface LateReport {
+  report_id: string;
+  card_id: string;
+  team_id: string;
+  status: TeamUpdateStatus;
+  at: string;
+  note: string;
 }
 
 export interface EvidenceItem {
@@ -245,6 +276,8 @@ export interface IncidentDetail extends IncidentView {
   model_version?: string | null;
   /** Khối đánh giá độc lập (F13), chỉ có khi người xem đã chọn mức. Backend cũ không gửi. */
   blind?: IncidentBlind | null;
+  /** F01: các lần đội của lệnh cũ báo muộn. Backend cũ không gửi. */
+  late_reports?: LateReport[];
 }
 
 export interface Team {
@@ -303,6 +336,10 @@ export interface DispatchPlan {
   unassigned_reasons?: Record<string, UnassignedReason>;
   /** P1 đang chờ người trực xem lại mà solver đã chọn được đội: đội đó được giữ cho nó. Backend cũ không gửi. */
   held_for_review?: string[];
+  /** F14: phiên bản của phương án và dữ kiện các lệnh dựa vào; gửi lại ở `seen_version` khi duyệt. Backend cũ không gửi. */
+  version?: string;
+  /** F14 T034: lời diễn giải, không đổi được lệnh nào; `null` khi chưa viết được. Backend cũ không gửi. */
+  explanation?: { text_vi: string; source: ResultSource; model_version?: string | null } | null;
   /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */
   status: "DE_XUAT" | "DA_DUYET" | "TU_CHOI" | "KHONG_CO_LENH";
   approver_id: string | null;

@@ -8,6 +8,8 @@ export const qk = {
   teams: ["teams"] as const,
   hazards: (bbox: string) => ["hazards", bbox] as const,
   plans: ["plans"] as const,
+  teamCards: ["team-cards"] as const,
+  policyPending: ["policy-pending"] as const,
   outbox: ["outbox"] as const,
   ledger: ["ledger"] as const,
   sitrep: ["sitrep"] as const,
