@@ -266,8 +266,9 @@ class Settings(BaseSettings):
     dispatch_max_km: float = Field(default=80.0, gt=0)
 
     # --- Định tuyến tránh vùng ngập (F23 GĐ1). Mặc định ``none``: bộ giải dùng ước lượng như GĐ0, nhãn "ước lượng,
-    # chưa tránh vùng ngập". ``valhalla``: dịch vụ định tuyến chạy cục bộ (profile routing của infra/docker-compose).
-    router: Literal["none", "valhalla"] = "none"
+    # chưa tránh vùng ngập". ``local``: tìm đường ngay trong tiến trình, trên mạng đường dựng sẵn ở
+    # data/reference/road_graph (ADR-0010). ``valhalla``: dịch vụ định tuyến chạy cục bộ, bộ nối chưa có (T013).
+    router: Literal["none", "local", "valhalla"] = "none"
     # Chỉ dịch vụ trong máy hoặc trong mạng nội bộ của compose: định tuyến không bao giờ gọi ra Internet (F23).
     router_url: str = "http://127.0.0.1:8002"
     router_timeout_s: float = Field(default=3.0, gt=0, le=60)
