@@ -26,7 +26,7 @@ from cuunan.config import EPHEMERAL_STATE, LlmProvider, OperatingMode, Settings 
 from cuunan.replay.cli import _commit  # noqa: E402
 from cuunan.replay.frozen import is_held_out  # noqa: E402
 from cuunan.replay.runner import ReplayRunner  # noqa: E402
-from cuunan.replay.scenario import load_scenario, settings_for  # noqa: E402
+from cuunan.replay.scenario import Scenario, load_scenario, settings_for  # noqa: E402
 from cuunan.service.center import CommandCenter  # noqa: E402
 from cuunan.triage.sensitivity import (  # noqa: E402
     SensitivityReport,
@@ -35,7 +35,8 @@ from cuunan.triage.sensitivity import (  # noqa: E402
 )
 
 
-def measure(scenario_id: str, limit: int | None = None) -> SensitivityReport:
+def play(scenario_id: str, limit: int | None = None) -> tuple[Scenario, Settings, CommandCenter]:
+    """Phát hết một kịch bản phát triển ở OFFLINE, chỉ quy tắc, trạng thái tạm."""
     scenario = load_scenario(ROOT / "data", scenario_id)
     with tempfile.TemporaryDirectory(prefix="do-nhay-") as tmp:
         base = Settings(_env_file=None, mode=OperatingMode.OFFLINE, llm_provider=LlmProvider.NONE)
@@ -45,6 +46,11 @@ def measure(scenario_id: str, limit: int | None = None) -> SensitivityReport:
         center = CommandCenter(settings, use_configured_client=False)
         if errors := ReplayRunner(center).run_sync(scenario, limit).errors:
             raise RuntimeError(f"lượt phát lại có lỗi: {errors[:3]}")
+    return scenario, settings, center
+
+
+def measure(scenario_id: str, limit: int | None = None) -> SensitivityReport:
+    scenario, settings, center = play(scenario_id, limit)
     return run_sensitivity(
         [i for i in center.store.incidents.values() if i.triage],
         now=max(map(scenario.at, scenario.messages)),
