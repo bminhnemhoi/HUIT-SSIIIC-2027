@@ -23,10 +23,12 @@ import subprocess
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from cuunan.domain.enums import ActorKind, Priority
 from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.ledger.audit import audit
 from cuunan.nlp.normalize import fold
@@ -34,7 +36,7 @@ from cuunan.replay.frozen import require_frozen
 from cuunan.replay.runner import Arrival
 from cuunan.replay.scenario import Scenario
 from cuunan.service.center import CommandCenter
-from cuunan.triage.scoring import LOW_CREDIBILITY
+from cuunan.triage.scoring import LOW_CREDIBILITY, triage
 
 # Trường trích xuất được chấm F1 (data-model F04 mục 5). Hai trường đầu là tập nhãn, còn lại là một giá trị.
 FIELDS = ("vulnerable", "hazards", "people_count", "water_trend", "reporter_is_victim", "ward_code")
@@ -341,6 +343,25 @@ def _judged(
     )
 
 
+def _score_u(center: CommandCenter, inc: Incident, now: datetime) -> float | None:
+    """Điểm U của sự vụ khi chính điểm đó quyết mức; ``None`` khi luật, sàn mức hay người đã quyết trước."""
+    if inc.triage is None or inc.triage.decided_by == ActorKind.HUMAN:
+        return None
+    s = center.settings
+    # θ2 thấp nhất cho P2, cao nhất cho P3: mức đổi theo θ2 nghĩa là không gì khác quyết trước
+    low, high = (
+        triage(
+            inc,
+            now,
+            abstain_below_confidence=s.abstain_below_extraction_confidence,
+            theta1=s.triage_theta1,
+            theta2=theta2,
+        )
+        for theta2 in (0.0, s.triage_theta1 - 0.001)
+    )
+    return low.urgency if (low.category, high.category) == (Priority.P2, Priority.P3) else None
+
+
 def message_rows(
     center: CommandCenter, scenario: Scenario, arrivals: Mapping[str, Arrival] | None = None
 ) -> list[dict[str, Any]]:
@@ -349,12 +370,16 @@ def message_rows(
     Đầu vào của script chỉ số F24 (``eval/metrics.py``), nơi cần từng tin để lấy mẫu lại theo sự vụ. ``level`` là mức
     lúc tin đến (thiếu ảnh chụp thì là mức cuối); ``system_cluster`` là mã tin đầu tiên của sự vụ do hệ thống gộp
     (mã sự vụ sinh ngẫu nhiên mỗi lượt nên không dùng); ``queue_rank`` là chỗ của sự vụ trong hàng đợi sau tin cuối;
-    ``commune`` là mã xã máy đọc từ chính tin đó, để đặt cạnh xã người làm tay chọn (``eval/human_baseline.py``).
+    ``commune`` là mã xã máy đọc từ chính tin đó, để đặt cạnh xã người làm tay chọn (``eval/human_baseline.py``);
+    ``score_u`` là điểm U của sự vụ sau tin cuối khi mức do điểm đó quyết, để áp ngưỡng conformal lên kết quả đã lưu mà
+    không phát lại (``eval/conformal_report.py``).
     """
     require_frozen(center.settings.data_dir, scenario)
     src_to_msg = {m.source_ref: m.msg_id for m in center.store.messages.values() if m.source_ref}
     ranks = {r["incident_id"]: i for i, r in enumerate(center.queue())}
     snaps = arrivals or {}
+    end = max(map(scenario.at, scenario.messages))
+    scores = {i.incident_id: _score_u(center, i, end) for i in center.store.incidents.values()}
     first_of: dict[str, str] = {}
     out: list[dict[str, Any]] = []
     for order, m in enumerate(scenario.messages):
@@ -386,6 +411,7 @@ def message_rows(
                 "system_cluster": first_of.setdefault(iid, m.msg_id) if iid else None,
                 "final_level": inc.triage.category.value if inc and inc.triage else None,
                 "queue_rank": ranks.get(iid) if iid else None,
+                "score_u": scores.get(iid) if iid else None,
             }
         )
     return out
