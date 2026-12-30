@@ -299,11 +299,11 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 ## `travel_time/travel_times.json`
 
 - **Mục đích**: Thời gian đi theo đường cho kịch bản S1 khi không bật bộ tìm đường (F14 T028).
-- **Nguồn và mẫu hình**: Tính từ `road_graph/dak-lak.npz`; điểm lấy từ `teams.json` và nhãn S1.
+- **Nguồn và mẫu hình**: Tính từ `road_graph/dak-lak.npz`; điểm lấy từ `teams.json`, nhãn S1 và danh bạ xã (tâm xã mới và cũ của 11 xã trong nhãn).
 - **Cách sinh**: `data/tools/build_travel_times.py` (tất định).
 - **Tổng hợp hay thật**: Đường có thật; căn cứ đội và tọa độ sự vụ là dữ liệu tổng hợp; tốc độ là giả định của đội, chưa đo.
 - **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; tên điểm là mã đội và mã tin tổng hợp.
-- **Trạng thái rà nhãn**: Không có nhãn riêng; `backend/tests/test_road_data.py` kiểm bảng phủ đủ 50 điểm và khớp mạng đường.
+- **Trạng thái rà nhãn**: Không có nhãn riêng; `backend/tests/test_road_data.py` kiểm bảng phủ đủ điểm, khớp mạng đường, và phủ mọi sự vụ khi phát lại S1.
 - **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng cho S1; kịch bản có thư mục tham chiếu riêng không đọc bảng này.
 - **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors (dữ liệu dẫn xuất).
 - **Giới hạn**: Chưa tránh vùng ngập; chỉ đúng với tọa độ có trong bảng; không có ca nô.

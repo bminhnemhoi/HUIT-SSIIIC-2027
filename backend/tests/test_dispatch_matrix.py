@@ -4,7 +4,8 @@
 - Bảng thiếu một điểm: cặp điểm đó quay về ước lượng đường chim bay, và nhãn nói rõ phương án có phần ước lượng.
 - Chưa có bảng: như GĐ0, nhãn ước lượng.
 
-Bảng ở đây là bảng tổng hợp ba điểm, số giây chọn tay để khác hẳn ước lượng. Bảng thật cho S1 là việc T028 (Vai D).
+Bảng ở đây là bảng tổng hợp ba điểm, số giây chọn tay để khác hẳn ước lượng. Bảng thật của S1 được kiểm ở
+``test_road_data.py``.
 """
 
 from __future__ import annotations
@@ -15,8 +16,9 @@ import pytest
 
 from cuunan.dispatch import plan_dispatch
 from cuunan.dispatch.matrix import ESTIMATE_SOURCE, RoadTable, load_road_table
-from cuunan.dispatch.solver import _travel_s
+from cuunan.dispatch.solver import _travel_s, order_for
 from cuunan.domain.enums import Channel, SenderKind, TeamMode
+from cuunan.geo.matrix import ModeResult, PrefetchedMatrix, point_key
 from cuunan.service import PlanDecision
 from tests.conftest import T0
 from tests.test_dispatch import TEAM, _inc
@@ -69,6 +71,32 @@ def test_missing_point_falls_back_to_estimate():
     plan = plan_dispatch([at_a], [car], T0, road=ROAD)
     assert _eta(plan, at_a) == pytest.approx(_travel_s(BASE, A, TeamMode.DUONG_BO) / 60.0, abs=0.1)
     assert "uoc-luong" in plan.travel_time_source
+
+
+def test_each_order_says_whether_its_time_came_from_the_table():
+    """Mỗi lệnh ghi đúng nguồn của nó. Chuyến có một chặng ước lượng thì mọi lệnh từ chặng đó trở đi là ước lượng."""
+    road = RoadTable.model_validate(
+        {**TABLE, "seconds": dict.fromkeys(("ca_no", "duong_bo"), TABLE["seconds"]["ca_no"])}
+    )
+    car = TEAM.model_copy(update={"team_id": "xe", "mode": TeamMode.DUONG_BO})
+    off = (BASE[0] + 0.002, BASE[1])  # bảng không có điểm này
+    plan = plan_dispatch([_inc("P1", *A), _inc("P1", *B)], [car], T0, road=road)
+    assert [a.route_source for a in plan.assignments] == ["bang_luu_san"] * 2
+    # Căn cứ ngoài bảng: chặng đầu ước lượng, chặng A – B có trong bảng nhưng giờ tới vẫn cộng cả chặng đầu.
+    outside = car.model_copy(update={"lat": off[0], "lon": off[1]})
+    plan = plan_dispatch([_inc("P1", *A), _inc("P1", *B)], [outside], T0, road=road)
+    assert [a.route_source for a in plan.assignments] == ["uoc_luong"] * 2
+    [boat] = plan_dispatch([_inc("P1", *A)], [TEAM], T0, road=road).assignments
+    assert boat.route_source == "uoc_luong"  # ca nô không bao giờ mang nhãn đường bộ
+    assert order_for(_inc("P1", *A), car, road).route_source == "bang_luu_san"  # người chỉ huy đổi đội
+    assert order_for(_inc("P1", *off), car, road).route_source == "uoc_luong"
+    assert order_for(_inc("P1", *A), car).route_source == "uoc_luong"
+    # Có cả ma trận Goong: thời gian lấy từ Goong nên không được ghi là của bảng.
+    cell = {(point_key(BASE), point_key(A)): 1234}
+    goong = PrefetchedMatrix({TeamMode.DUONG_BO: ModeResult([], "Goong car (live)", cell, live_calls=1)})
+    [a] = plan_dispatch([_inc("P1", *A)], [car], T0, road=road, matrix=goong).assignments
+    assert a.eta_minutes == pytest.approx(1234 / 60, abs=0.1)
+    assert a.route_source != "bang_luu_san"
 
 
 def test_without_a_table_the_label_is_the_estimate():

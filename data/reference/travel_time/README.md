@@ -1,7 +1,8 @@
 # Bảng thời gian đi theo đường cho S1
 
-`travel_times.json`, phiên bản `s1-dak-lak-osm-2026-12-22`: số giây giữa mọi cặp trong 50 điểm (8 căn cứ đội trong
-`data/reference/teams.json`, 42 tọa độ trong nhãn của kịch bản S1), cho đội đi đường bộ và đội đi bộ (F14 T028).
+`travel_times.json`, phiên bản `s1-dak-lak-osm-2026-12-22`: số giây giữa mọi cặp trong 93 điểm, cho đội đi đường bộ và đội đi bộ (F14 T028).
+Các điểm gồm căn cứ mọi đội trong `data/reference/teams.json`, mọi tọa độ trong nhãn của kịch bản S1, và tâm của 11 xã có trong nhãn
+(cả tâm xã cũ): tin chỉ nêu tên xã được hệ thống đặt ở tâm xã chứ không ở tọa độ trong nhãn.
 `backend/src/cuunan/dispatch/matrix.py` đọc bảng.
 
 **Khi nào được dùng:** lúc không bật bộ tìm đường (`CUUNAN_ROUTER=none`). Có tuyến tránh ngập thì bảng bị bỏ qua, vì bảng

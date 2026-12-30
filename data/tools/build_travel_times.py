@@ -3,7 +3,8 @@
     cd backend && uv run python ../data/tools/build_travel_times.py
 
 Ra ``data/reference/travel_time/travel_times.json``, đúng định dạng ``cuunan.dispatch.matrix.RoadTable`` đọc. Điểm của bảng là
-mọi căn cứ đội trong ``teams.json`` và mọi tọa độ trong nhãn S1. Thời gian KHÔNG tránh vùng ngập: phương án dùng bảng luôn mang
+mọi căn cứ đội trong ``teams.json``, mọi tọa độ trong nhãn S1, và tâm các xã có trong nhãn (tâm xã mới và xã cũ), vì tin chỉ nêu
+tên xã được hệ thống đặt ở tâm xã, không phải ở tọa độ trong nhãn. Thời gian KHÔNG tránh vùng ngập: phương án dùng bảng luôn mang
 nhãn "chưa tránh vùng ngập". Ca nô không có trong bảng (không đi đường bộ), nên phương án vẫn ước lượng ca nô và ghi rõ.
 
 Không gọi mạng. Cùng mạng đường, đội và nhãn thì ra đúng từng byte.
@@ -16,8 +17,10 @@ import json
 import sys
 from pathlib import Path
 
+from cuunan.config import get_settings
 from cuunan.dispatch.matrix import RoadTable
 from cuunan.domain.enums import TeamMode
+from cuunan.geo.admin import AdminResolver
 from cuunan.geo.road_router import LocalRoadRouter
 from cuunan.geo.routing import RouteNotFoundError
 
@@ -37,6 +40,11 @@ def table_points() -> list[dict[str, str | float]]:
     for row in labels:
         if row["lat"] is not None:
             at.setdefault((row["lat"], row["lon"]), row["msg_id"])
+    communes = {row["ward_code"] for row in labels if row["ward_code"]}
+    for place in AdminResolver.for_area(get_settings())._places:
+        m = place.match
+        if m.ward_code in communes:
+            at.setdefault((m.lat, m.lon), f"xa {m.ward_code} {(m.old_text or m.ward).split(',')[0]}")
     return [{"id": name, "lat": lat, "lon": lon} for (lat, lon), name in at.items()]
 
 

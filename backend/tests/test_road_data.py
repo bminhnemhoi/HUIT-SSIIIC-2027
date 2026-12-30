@@ -196,9 +196,7 @@ def test_another_province_does_not_borrow_the_dak_lak_table():
         assert (center._road_table() is not None) is has_table
 
 
-@pytest.fixture(scope="module")
-def s1_center(tmp_path_factory) -> CommandCenter:
-    tmp = tmp_path_factory.mktemp("s1")
+def _replayed_s1(tmp: Path, router: str) -> CommandCenter:
     settings = get_settings().model_copy(
         update={
             "mode": OperatingMode.OFFLINE,
@@ -206,13 +204,31 @@ def s1_center(tmp_path_factory) -> CommandCenter:
             "persist_ledger": False,
             "llm_cache_path": tmp / "llm.json",
             "state_dir": tmp / "state",
-            "router": "local",
+            "router": router,
         }
     )
     center = CommandCenter(settings, use_configured_client=False)
     status = ReplayRunner(center).run_sync(load_scenario(settings.data_dir, S1))
     assert not status.errors
     return center
+
+
+@pytest.fixture(scope="module")
+def s1_center(tmp_path_factory) -> CommandCenter:
+    return _replayed_s1(tmp_path_factory.mktemp("s1"), "local")
+
+
+def test_s1_without_the_router_takes_every_road_time_from_the_table(tmp_path, operator):
+    """Cấu hình Chung kết hiện tại. Tin chỉ nêu tên xã được đặt ở tâm xã, nên bảng phải có cả tâm xã, không chỉ tọa độ nhãn."""
+    plan = _replayed_s1(tmp_path, "none").propose_dispatch(operator)
+    assert plan["travel_time_source"].startswith("bang-theo-duong:s1-dak-lak-osm-")
+    assert plan["travel_time_source"].endswith(
+        "+uoc-luong(ca_no)"
+    )  # chỉ ca nô phải ước lượng, không điểm nào thiếu
+    assert "chua tranh vung ngap" in plan["closures_snapshot"]
+    by_road = [a["route_source"] for a in plan["assignments"] if a["mode"] == "duong_bo"]
+    assert by_road
+    assert set(by_road) == {"bang_luu_san"}
 
 
 def test_s1_orders_follow_real_roads_and_move_when_a_road_closes(s1_center, operator):

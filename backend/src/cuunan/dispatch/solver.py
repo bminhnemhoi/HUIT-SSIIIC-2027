@@ -142,6 +142,9 @@ class _MatrixTimes(TravelTimes):
                 return hit
         return super().seconds(a, b, mode)
 
+    def by_table(self, a: tuple[float, float], b: tuple[float, float], mode: TeamMode) -> bool:
+        return mode not in self.tables and super().by_table(a, b, mode)
+
     def source(self) -> str:
         rest = super().source()
         if not self.tables:
@@ -285,8 +288,10 @@ def _screen(
     return out
 
 
-def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
-    """Một lệnh, ghi số người thật và cảnh báo khi vượt sức chứa của đội nhận lệnh (AC-F14-10; không cắt)."""
+def _order(inc: Incident, team: Team, eta_minutes: float, *, by_table: bool = False) -> Assignment:
+    """Một lệnh, ghi số người thật và cảnh báo khi vượt sức chứa của đội nhận lệnh (AC-F14-10; không cắt).
+
+    ``by_table``: mọi chặng từ căn cứ tới đây đều đọc từ bảng theo đường; thiếu một chặng thì cả thời gian là ước lượng."""
     people = inc.people_count if inc.people_count and inc.people_count >= 1 else None
     warning = None
     if people is not None and people > team.capacity:
@@ -298,6 +303,7 @@ def _order(inc: Incident, team: Team, eta_minutes: float) -> Assignment:
         eta_minutes=max(round(eta_minutes, 1), 1.0),
         people_total=people,
         capacity_warning=warning,
+        route_source="bang_luu_san" if by_table and team.mode != TeamMode.CA_NO else "uoc_luong",
     )
 
 
@@ -317,7 +323,7 @@ def order_with_source(inc: Incident, team: Team, road: RoadTable | None = None) 
     travel = _travel(road)
     seconds = travel.seconds((team.lat, team.lon), (lat, lon), team.mode)
     estimated = road is None or bool(travel.missing_points or travel.missing_modes)
-    return _order(inc, team, seconds / 60.0), estimated
+    return _order(inc, team, seconds / 60.0, by_table=not estimated), estimated
 
 
 def _plan(
@@ -528,6 +534,9 @@ def _support(
             for t in spare
             if t.team_id in allowed and (t.team_id, iid) not in failed
         }
+        by_table = {
+            t.team_id for t in spare if t.team_id in eta and travel.by_table((t.lat, t.lon), dest, t.mode)
+        }
         left = people - team.capacity
         picked: list[tuple[Team, int]] = []
         for t in sorted((t for t in spare if t.team_id in eta), key=lambda t: (eta[t.team_id], t.team_id)):
@@ -547,7 +556,7 @@ def _support(
         )
         main[k] = a.model_copy(update={"people_carried": team.capacity, "capacity_warning": warning})
         support += [
-            _order(inc, t, eta[t.team_id] / 60.0).model_copy(
+            _order(inc, t, eta[t.team_id] / 60.0, by_table=t.team_id in by_table).model_copy(
                 update={"people_carried": carried, "capacity_warning": None}
             )
             for t, carried in picked
@@ -579,6 +588,7 @@ class _Leg:
     free_at_s: int = 0  # giây kể từ lúc đề xuất tới khi đội xong việc cuối
     load: int = 0  # số người đã nhận lên
     tasks: int = 0
+    by_table: bool = True  # mọi chặng tới giờ đều đọc từ bảng theo đường
     limit: int = (
         MAX_TASKS  # F23: đội đường bộ có tuyến tránh ngập nhận một điểm (chặng nối tiếp chưa định tuyến)
     )
@@ -687,6 +697,9 @@ def _solve_tier(
             )
         )
     orders: list[Assignment] = []
+    places = [(t.lat, t.lon) for t in p.teams] + [
+        (i.location.lat or 0.0, i.location.lon or 0.0) for i in p.jobs
+    ]
     # Bậc P1 được tìm kỹ gấp đôi: để sót một P1 nặng hơn để sót một P2.
     budget = MAX_WORK if _tier(tier_jobs[0][1]) == 0 else MAX_WORK // 2
     trips = improve(needs, crews, start(p, tier_jobs, legs, seconds), budget)
@@ -694,7 +707,8 @@ def _solve_tier(
         for j in trip:
             point, inc = tier_jobs[j]
             arrival = leg.free_at_s + seconds[leg.team.mode][leg.at][point]
-            orders.append(_order(inc, leg.team, arrival / 60.0))
+            leg.by_table &= p.travel.by_table(places[leg.at], places[point], leg.team.mode)
+            orders.append(_order(inc, leg.team, arrival / 60.0, by_table=leg.by_table))
             leg.at, leg.free_at_s = point, arrival + SERVICE_S
             leg.load += needs[j].people
             leg.tasks += 1
