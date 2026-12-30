@@ -30,17 +30,22 @@ def test_the_settings_are_the_ones_agreed_for_the_final(monkeypatch):
     s = Settings(_env_file=None)
     assert (s.mode.value, s.llm_provider.value) == ("OFFLINE", "none")
     assert s.second_reader is True  # Vai A quyết 25/12/2026
+    assert (
+        s.router == "none"
+    )  # bật "local" là việc Vai A quyết (ADR-0010): xe đi đường thật nhưng mỗi đội xe chỉ nhận một điểm
     assert (s.store_backend, s.checkpoint_backend, s.persist_ledger) == ("sqlite", "sqlite", True)
 
 
 def test_leftover_variables_do_not_change_the_final_settings(monkeypatch, capsys):
     monkeypatch.setenv("CUUNAN_SECOND_READER", "false")
     monkeypatch.setenv("CUUNAN_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("CUUNAN_ROUTER", "local")
     monkeypatch.setattr(chung_ket, "port_free", lambda: True)
     seen = {}
     monkeypatch.setattr(api, "run", lambda: seen.update(os.environ))
     assert chung_ket.main([]) == 0
     assert (seen["CUUNAN_SECOND_READER"], seen["CUUNAN_LLM_PROVIDER"]) == ("true", "none")
+    assert seen["CUUNAN_ROUTER"] == "none"
     out = capsys.readouterr().out
     assert "Người đọc thứ hai: BẬT (bộ phân loại thống kê" in out
 
