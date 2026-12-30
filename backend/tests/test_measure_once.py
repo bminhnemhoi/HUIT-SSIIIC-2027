@@ -88,7 +88,8 @@ def fake_measure(
 
 @pytest.fixture
 def ready(monkeypatch, tmp_path):
-    """Mọi điều kiện đều đạt; ``ready`` là danh sách các commit đã được dựng bản chép."""
+    """Mọi điều kiện đều đạt; ``ready`` là danh sách các commit đã được dựng bản chép. Không hỏi git của kho thật: sau lần đo thật
+    thì kho có kết quả, và mọi ca ở đây sẽ bị từ chối."""
     copied = []
 
     @contextmanager
@@ -101,6 +102,9 @@ def ready(monkeypatch, tmp_path):
     monkeypatch.setattr(mo, "check_register", lambda root: None)
     monkeypatch.setattr(mo, "check_code", lambda root: None)
     monkeypatch.setattr(mo, "check_pairs", lambda root: None)
+    monkeypatch.setattr(mo, "git", lambda *args: "")
+    log = tmp_path / mo.LOG
+    monkeypatch.setattr(mo, "failure_log", lambda: log.read_text(encoding="utf-8") if log.is_file() else "")
     monkeypatch.setattr(mo, "measure", fake_measure())
     return copied
 
@@ -197,8 +201,10 @@ def test_a_broken_run_leaves_a_trace_and_must_be_declared(ready, monkeypatch, tm
     (broken,) = tmp_path.iterdir()
     assert broken.name.startswith("lan-1.hong-")
     monkeypatch.setattr(mo, "measure", fake_measure())
-    with pytest.raises(mo.RefusedError, match="kê khai"):
-        run(tmp_path, after_failure=True)  # có cờ mà chưa kê khai
+    for log in ("", f"- {broken.name}1: lần khác\n", f"- {broken.name}.hong-000000: lần khác\n"):
+        (tmp_path / mo.LOG).write_text(log, encoding="utf-8")
+        with pytest.raises(mo.RefusedError, match="kê khai"):
+            run(tmp_path, after_failure=True)  # có cờ mà chưa kê khai đúng thư mục này
     (tmp_path / mo.LOG).write_text(f"- {broken.name}: hết chỗ trên ổ đĩa\n", encoding="utf-8")
     with pytest.raises(mo.RefusedError, match="kê khai"):
         run(tmp_path)
@@ -525,21 +531,69 @@ def test_a_step_loads_the_code_of_the_copy_not_of_the_venv(tmp_path):
         mo.run_step(["-c", "import cuunan; raise SystemExit(cuunan.MARK)"], mo.FINAL, tmp_path)
 
 
-def test_the_copy_is_the_commit_not_the_working_tree(monkeypatch, tmp_path):
-    """Sửa tệp luật trong lúc đo, tệp chưa commit hay ``.env`` của máy đều không lọt vào bản đem đo."""
-    repo = tmp_path / "kho"
-    repo.mkdir()
-    monkeypatch.setattr(mo, "ROOT", repo)
-    author = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
-
-    def save(text):
-        (repo / "luat.py").write_text(text, encoding="utf-8")
-        mo.git("add", "luat.py")
-        mo.git(*author, "commit", "-q", "--no-verify", "-m", "x")
-        return mo.commit()
-
+@pytest.fixture
+def repo(monkeypatch, tmp_path):
+    """Một kho git nhỏ thay cho kho thật."""
+    root = tmp_path / "kho"
+    root.mkdir()
+    monkeypatch.setattr(mo, "ROOT", root)
     mo.git("init", "-q")
-    first, second = save("A = 1\n"), save("A = 2\n")
+    return root
+
+
+def save(repo, name, text):
+    """Ghi một tệp rồi commit; trả mã commit."""
+    path = repo / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text if isinstance(text, bytes) else text.encode())
+    mo.git("add", name)
+    author = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    mo.git(*author, "commit", "-q", "--no-verify", "-m", "x")
+    return mo.commit()
+
+
+def test_a_run_kept_anywhere_in_the_repository_is_seen(repo, tmp_path):
+    """Nhiều cây làm việc chung một kho: kết quả ở cây khác, hay ở một commit mà cây này không đứng, vẫn là đã đo."""
+    here, other = repo / "eval/results", tmp_path / "cay-khac"
+    first = save(repo, "luat.py", "A = 1\n")
+    mo.git("worktree", "add", "-q", "-b", "nhanh-khac", str(other))
+    assert mo.refuse_second_run(here, after_failure=False) == []
+
+    done = {"rehearsal": False, "finished_at": "2027-01-05T00:00:00+00:00"}
+    mo._write(other / "eval/results/lan-1" / mo.MANIFEST, done)
+    with pytest.raises(mo.RefusedError, match=r"chỉ đo một lần.*cay-khac"):
+        mo.refuse_second_run(here, after_failure=True)
+    mo.git("worktree", "remove", "--force", str(other))
+    assert mo.refuse_second_run(here, after_failure=False) == []
+
+    save(repo, f"eval/results/lần-2/{mo.MANIFEST}", json.dumps(done))
+    mo.git("branch", "da-do")
+    mo.git("checkout", "-q", "--detach", first)
+    assert not here.exists()
+    with pytest.raises(mo.RefusedError, match=r"chỉ đo một lần.*lần-2"):
+        mo.refuse_second_run(here, after_failure=True)
+
+
+def test_a_failed_run_is_declared_only_by_a_committed_utf8_log(repo):
+    """``>>`` của Windows PowerShell ghi UTF-16; và kê khai chưa commit thì chưa ai khác thấy."""
+    here, name = repo / "eval/results", "lan-3.hong-101500"
+    line, log = f"- {name}: đầy ổ\n", f"eval/results/{mo.LOG}"
+    mo._write(here / name / mo.MANIFEST, {"rehearsal": False, "finished_at": None})
+    save(repo, "luat.py", "A = 1\n")
+    (repo / log).write_text(line, encoding="utf-8")
+    with pytest.raises(mo.RefusedError, match="kê khai"):
+        mo.refuse_second_run(here, after_failure=True)
+    for text in (line.encode("utf-16"), line.encode("cp1258", "replace")):
+        save(repo, log, text)
+        with pytest.raises(mo.RefusedError, match="không phải UTF-8"):
+            mo.refuse_second_run(here, after_failure=True)
+    save(repo, log, line)
+    assert mo.refuse_second_run(here, after_failure=True) == [name]
+
+
+def test_the_copy_is_the_commit_not_the_working_tree(repo):
+    """Sửa tệp luật trong lúc đo, tệp chưa commit hay ``.env`` của máy đều không lọt vào bản đem đo."""
+    first, second = save(repo, "luat.py", "A = 1\n"), save(repo, "luat.py", "A = 2\n")
     (repo / "luat.py").write_text("A = 3\n", encoding="utf-8")
     (repo / ".env").touch()
     for ident, text in ((second, "A = 2\n"), (first, "A = 1\n")):  # commit cũ cũng dựng lại được

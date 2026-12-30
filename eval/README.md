@@ -95,7 +95,7 @@ Chế độ `ket-qua` chỉ chạy khi đủ bốn điều: tập giữ riêng, 
 ```bash
 # Chạy thử trên tập phát triển: kiểm lệnh, không mở tập giữ riêng nào (vài phút; máy yếu thì thêm --jobs 2)
 $PY eval/measure_once.py --rehearse --out <thư mục tạm>
-# Đo thật, sau khi mọi thay đổi luật đã vào khung. Chỉ chạy được một lần
+# Đo thật, sau khi mọi thay đổi luật đã vào khung. Chỉ chạy được một lần. git fetch trước, để thấy lần đo ở máy khác nếu có
 $PY eval/measure_once.py --out eval/results/<ngày>-do-mot-lan
 # Khi nhãn đã có người rà: dựng lại commit đã đo rồi so từng tin, phải trùng. Đứng ở commit nào cũng chạy được
 $PY eval/measure_once.py --verify eval/results/<ngày>-do-mot-lan
@@ -105,13 +105,13 @@ $PY eval/base_accuracy.py eval/results/<ngày>-do-mot-lan
 
 Mọi bước chạy trong một bản chép sạch của commit đang đứng, ở thư mục tạm (khoảng 110 MB, xong thì xóa). Sửa tệp trong lúc đo, tệp chưa commit hay venv cài trỏ về cây khác đều không chạm tới phép đo. Lần đo thật tự chạy thử mọi bước trên tập phát triển trước (bước cặp chuẩn hóa dùng hai cặp ở `backend/tests/data/cap-thu/`) và so băm của tệp cặp thật với `eval/normalise/README.md`; có gì hỏng thì dừng khi chưa mở tập giữ riêng.
 
-Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, kết quả đo thật không nằm ngay trong `eval/results/`, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức, mức mong đợi và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
+Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, kết quả đo thật không nằm ngay trong `eval/results/`, hoặc đã có một lần đo. Nó tìm lần đo trước ở cây này, ở `eval/results/` của mọi cây làm việc trong `git worktree list` và trong lịch sử của mọi nhánh. Bản sao kho ở máy khác mà chưa đẩy lên thì không thấy được. Thư mục kết quả chỉ có mã tin, mã ca, mức, mức mong đợi và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
 
 `README.md` của kết quả là bản để trích. Nó ghi đạt hay không đạt từng ngưỡng của giao thức, các đường cơ sở, số ca P1 bị xếp thấp trong hai tệp ca, và ở đầu trang: điều kiện dừng công bố, các lần đo hỏng trước đó, phần chưa trọn. Tin làm hệ thống ném lỗi được tính là chưa xếp mức, không bỏ ra khỏi tỷ lệ.
 
 `--verify` so mức của từng tin, từng ca và từng cặp chuẩn hóa. Nó không so `so-sanh.md`: ba dòng điều đội ở đó (`p1_served_rate`, `p1_within_60_min`, `p1_eta_median_min`) đổi giữa hai lượt, vì khi hai phương án ngang nhau thì mã sự vụ, vốn ngẫu nhiên, quyết định. Hai lượt chạy thử ngày 31/12 trên S3 lệch nhau 9,4 điểm phần trăm ở hàng "Đội gần nhất còn chỗ thay bộ giải", đủ để đổi dấu so sánh. Không kết luận từ ba số này của một lượt.
 
-Lần đo hỏng giữa chừng để lại thư mục `<tên>.hong-<giờ>`. Muốn chạy lại thì ghi tên thư mục đó và lý do vào `eval/results/NHAT-KY-DO.md`, commit cả hai, rồi thêm `--after-failure`. Không ghi vào `PROTOCOL.md`: tệp đó nằm trong sổ đóng băng, thêm một dòng là lệch băm.
+Một bước hỏng, hay bấm Ctrl+C, thì các bước chưa bắt đầu không chạy nữa. Lần đo hỏng giữa chừng để lại thư mục `<tên>.hong-<giờ>`. Muốn chạy lại thì ghi tên thư mục đó và lý do vào `eval/results/NHAT-KY-DO.md` (UTF-8; `>>` của Windows PowerShell ghi UTF-16 và bị từ chối), commit cả hai, rồi thêm `--after-failure`. Lệnh đọc nhật ký ở commit đang đứng nên kê khai chưa commit thì chưa tính. Không ghi vào `PROTOCOL.md`: tệp đó nằm trong sổ đóng băng, thêm một dòng là lệch băm.
 
 `base_accuracy.py` từ chối lượt chạy thử, nên số trên S1 không lên được bàn trực. Nó cũng từ chối khi có bước chạy bằng commit khác, có tin làm hệ thống ném lỗi, hay tệp kết quả bị sửa. Tệp có hai dòng, mỗi cấu hình một dòng; bàn trực chỉ lấy dòng trùng bộ luật, mô hình và người đọc thứ hai đang chạy, không có dòng trùng thì ghi "chưa đo".
 

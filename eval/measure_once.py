@@ -10,7 +10,7 @@ Lần đo thật chạy thử mọi bước trên tập phát triển trước; 
 hỏng hay người chạy bấm Ctrl+C thì các bước chưa bắt đầu không chạy nữa, để không mở thêm tập nào.
 
 Lệnh từ chối chạy khi: cây mã còn tệp chưa commit, sổ đóng băng lệch, kết quả không nằm trong ``eval/results``, hoặc đã có một lần
-đo trước đó.
+đo trước đó, ở cây này, ở cây làm việc khác của kho hay trong lịch sử git.
 
 Chạy bằng venv của backend, đứng ở đâu cũng được:
   python eval/measure_once.py --rehearse --out <thư mục tạm>          # chạy thử trên tập phát triển, không mở tập giữ riêng
@@ -241,19 +241,46 @@ def check_pairs(root: Path) -> None:
         raise RefusedError(f"{pairs} không khớp băm ghi ở {_readme(pairs)}") from exc
 
 
+def past_runs(results: Path) -> Iterator[tuple[Path, dict[str, Any]]]:
+    """Mọi lần đo mà kho này còn thấy: (thư mục, sổ). Một cây làm việc khác, hay chính cây này khi về commit cũ, không có kết quả
+    trên đĩa; vì vậy đọc cả các cây khác (kể cả chưa commit) và cả lịch sử của mọi nhánh."""
+    listed = git("worktree", "list", "--porcelain").splitlines()
+    trees = [Path(ln.removeprefix("worktree ")) for ln in listed if ln.startswith("worktree ")]
+    for folder in (results, *(t / "eval" / "results" for t in trees)):
+        for path in sorted(folder.glob(f"*/{MANIFEST}")):
+            yield path.parent, _read(path)
+    # Mỗi dòng: ":<quyền> <quyền> <băm cũ> <băm mới> A<tab><đường dẫn>"
+    log = ["log", "--all", "--full-history", "--diff-filter=d", "--raw", "--no-abbrev", "--format="]
+    for line in git("-c", "core.quotepath=off", *log, "--", f"eval/results/*/{MANIFEST}").splitlines():
+        meta, *names = line.split("\t")
+        yield Path(names[-1]).parent, json.loads(git("cat-file", "-p", meta.split()[3]))
+
+
+def failure_log() -> str:
+    """Nhật ký lần đo hỏng, đọc ở commit đang đứng: kê khai mà chưa commit thì chưa tính."""
+    show = ["git", "show", f"HEAD:eval/results/{LOG}"]
+    raw = subprocess.run(show, cwd=ROOT, capture_output=True, check=False).stdout
+    try:
+        if b"\0" in raw:  # ">>" của Windows PowerShell ghi UTF-16
+            raise UnicodeError
+        return raw.decode("utf-8")
+    except UnicodeError as exc:
+        raise RefusedError(f"eval/results/{LOG} không phải UTF-8: ghi lại bằng UTF-8 rồi commit") from exc
+
+
 def refuse_second_run(results: Path, *, after_failure: bool) -> list[str]:
     """Một lần đo đã xong thì không có lần thứ hai. Lần hỏng giữa chừng thì chạy lại được khi đã kê khai; trả tên các lần đó."""
-    failed = []
-    for path in sorted(results.glob(f"*/{MANIFEST}")):
-        before = _read(path)
+    found = set()
+    for folder, before in past_runs(results):
         if before["rehearsal"]:
             continue
         if before["finished_at"] is not None:
-            raise RefusedError(f"tập giữ riêng chỉ đo một lần, đã đo ở {path.parent.name}")
-        failed.append(path.parent.name)
-    log = results / LOG
-    declared = log.read_text(encoding="utf-8") if log.is_file() else ""
-    missing = [name for name in failed if name not in declared]
+            raise RefusedError(f"tập giữ riêng chỉ đo một lần, đã đo ở {folder}")
+        found.add(folder.name)
+    failed = sorted(found)
+    # Tên phải đứng riêng: dòng cho lan-3.hong-101500 không kê khai cho lan-3
+    log = failure_log() if failed else ""
+    missing = [f for f in failed if not re.search(rf"(?<![\w.-]){re.escape(f)}(?![\w-]|\.\w)", log)]
     if missing or (failed and not after_failure):
         raise RefusedError(
             f"lần đo {', '.join(missing or failed)} hỏng giữa chừng: kê khai tên thư mục đó và lý do ở eval/results/{LOG}, commit, "
