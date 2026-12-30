@@ -463,7 +463,7 @@ do luồng đó làm, F20 chỉ cung cấp văn bản, độ tin cậy và cờ.
 **Cập nhật 30/12/2026.** Bảng cuối mục này là trạng thái hiện tại: 17 Đạt, 4 Một phần, 0 Chưa. Hai đoạn văn trước bảng là ghi chép
 lúc bắt đầu, giữ lại làm lịch sử; các dòng "Chưa" trong đó không còn đúng. Mọi ca backend nêu trong bảng có trong lượt chạy toàn bộ
 ngày 30/12 và đạt, trừ một ca con `nguoi-gia-tin-thoai` của `test_call_transcript_cases` là xfail (thuộc F07); số liệu ở
-`docs/HUIT-SSIIC-2026/claude-3-ket-qua.md`. Lượt này không chạy lại `web/e2e/voice-intake.spec.ts`. Bốn dòng Một phần chờ ghi âm có
+`docs/HUIT-SSIIC-2026/claude-3-ket-qua.md`. `web/e2e/voice-intake.spec.ts` và `web/e2e/voice-reread.spec.ts` cũng đạt ngày 30/12. Bốn dòng Một phần chờ ghi âm có
 đồng ý hoặc bộ nhận dạng thật trên máy thi.
 
 Đối chiếu bằng đọc mã và kiểm thử ở `backend/`, `eval/`, `web/`, `data/` (giống hệt commit f79e2cc; HEAD của nhánh spec chỉ
@@ -531,7 +531,7 @@ Bằng chứng đã đọc ngày 10/12 cho các dòng "Chưa" khi đó (mã liê
 | AC-F20-13 | Đạt | `eval/cases/ban-ghi-cuoc-goi.yaml` ca hoi-bi-thuong-dap-khong, hoi-bi-thuong-dap-chua, hoi-bi-thuong-dap-co; `backend/tests/test_voice_intake.py::test_operator_question_counts_only_when_confirmed` (24/12/2026, Claude, Minh chưa rà) | — |
 | AC-F20-14 | Đạt | Phía máy chủ: `backend/tests/test_reread.py::test_self_correction_shows_both_values`, `backend/tests/test_reread.py::test_flag_never_changes_priority` (24/12/2026, Claude, Minh chưa rà). Giao diện `web/e2e/voice-intake.spec.ts` (30/12/2026). Dữ liệu phiên âm và âm thanh giả lập. | — |
 | AC-F20-15 | Đạt | Phía máy chủ: `backend/tests/test_reread.py::test_noisy_location_flagged_not_guessed`; `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` (24/12/2026, Claude, Minh chưa rà). Giao diện `web/e2e/voice-intake.spec.ts` (30/12/2026). Dữ liệu phiên âm và âm thanh giả lập. | — |
-| AC-F20-16 | Đạt | `backend/tests/test_reread.py::test_reread_flag_cleared_only_by_human_edit`, `backend/tests/test_reread.py::test_removing_the_heard_danger_does_not_lower_p1` (24/12/2026, Claude, Minh chưa rà) | T033 đã xong phần hiện chip và câu hỏi; chưa có ca e2e sửa trường để gỡ cờ trên màn hình |
+| AC-F20-16 | Đạt | `backend/tests/test_reread.py::test_reread_flag_cleared_only_by_human_edit`, `backend/tests/test_reread.py::test_removing_the_heard_danger_does_not_lower_p1` (24/12/2026, Claude, Minh chưa rà) | — (màn hình, 30/12/2026, chờ người rà: `web/e2e/voice-reread.spec.ts` với backend thật, `web/e2e/voice-intake.spec.ts` với API giả lập) |
 | AC-F20-17 | Đạt | `backend/tests/test_asr_eval.py::test_missing_consent_excluded_and_counted`, `backend/tests/test_asr_eval.py::test_hash_mismatch_refuses_result`, `backend/tests/test_asr_eval.py::test_same_reader_in_both_splits_stops` (24/12/2026, Claude, Minh chưa rà; tập đồ chơi) | T035: mẫu văn bản đồng ý |
 | AC-F20-18 | Một phần | Dạng báo cáo: `backend/tests/test_asr_eval.py::test_wer_reported_per_accent_without_target`, `backend/tests/test_asr_eval.py::test_critical_field_error_and_ci` (24/12/2026, Claude, Minh chưa rà) | T040: báo cáo trên phần kiểm thật |
 | AC-F20-19 | Đạt | `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound`, `backend/tests/test_voice_privacy.py::test_only_the_masked_transcript_may_leave_online`, `backend/tests/test_voice_privacy.py::test_real_voice_never_reaches_a_cloud_model` (24/12/2026, Claude, Minh chưa rà) | — |

@@ -86,9 +86,28 @@ không đổi. `backend/tests/test_app_state_isolation.py` có 3 ca kiểm phầ
 Đã đối chiếu mọi tệp và ca kiểm thử nêu trong `specs/020-voice-intake/` với kho mã và lượt chạy ngày 30/12. Mọi việc đã đánh dấu xong đều có
 chứng cứ tồn tại; tệp duy nhất chưa có là `eval/asr/KET-QUA.md`, đúng vì T040 chưa làm. Đã sửa:
 
-- `spec.md`: đoạn văn còn ghi "0 Đạt, 4 Một phần, 17 Chưa" trong khi bảng là 17 Đạt, 4 Một phần. AC-F20-16 còn thiếu ca e2e sửa trường để gỡ cờ.
+- `spec.md`: đoạn văn còn ghi "0 Đạt, 4 Một phần, 17 Chưa" trong khi bảng là 17 Đạt, 4 Một phần.
 - `quickstart.md`: AC-F20-07 không còn xfail; ca xfail còn lại là `nguoi-gia-tin-thoai` (F07).
 - `contracts/asr-eval-set.md`, `eval/README.md`: thêm `demo_scripts`, `mix_noise.py`, `DONG-Y.md`.
 - `tasks.md`: ghi cập nhật cho T010, T025, T035, không đánh dấu xong.
 
-Lượt này không chạy lại kiểm thử trình duyệt.
+
+## AC-F20-16: gỡ cờ "Đọc lại" trên bàn trực
+
+Kiểm bằng Chromium với backend thật (cổng 8103, dữ liệu trong bộ nhớ, web ở 3103), phát lại S1 tới S1-0022, bản ghi cuộc gọi có người gọi tự
+sửa 5 thành 6. Không dùng âm thanh.
+
+- **Sửa giá trị:** đã đúng từ trước. Cờ thành "Đã sửa", tin gốc không đổi, sự vụ vẫn P1.
+- **Xác nhận giá trị đúng:** có lỗi. Máy chủ nhận `confirmed` nhưng form "Sửa thông tin" không có chỗ chọn và khóa nút lưu khi không đổi gì,
+  nên cán bộ không gỡ được cờ. Đã thêm nhóm "Đã đọc lại với người gọi, giá trị đúng" vào form. Trường đang sửa hoặc chưa có giá trị thì
+  không hiện để xác nhận. Không đổi backend.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `voice-reread.spec.ts`, backend thật | Trước khi sửa: 1 đạt, 1 lỗi. Sau khi sửa: 2 đạt |
+| `voice-intake.spec.ts`, API giả lập | 4 đạt, gồm 1 ca mới |
+| `pnpm test` | 787 đạt, 0 lỗi, 2 TODO |
+| `pnpm typecheck`, `pnpm lint` | 0 lỗi; còn cảnh báo `useVirtualizer` có sẵn |
+
+`voice-reread.spec.ts` cần backend thật nên không chạy ở CI dùng API giả; ca trong `voice-intake.spec.ts` thay phần đó. Ca `focus ring visible` của
+`design-a11y.spec.ts` lỗi khi chạy với `next dev` vì lớp phủ của Next che nút; mã gốc cũng lỗi y hệt. Chưa chạy lại toàn bộ kiểm thử trình duyệt.
