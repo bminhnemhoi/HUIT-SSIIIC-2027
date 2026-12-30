@@ -153,7 +153,7 @@ def page(sink: Receiver, notice: str = NOTICE) -> str:
         traces.setdefault(span.trace_id, []).append(span)
     blocks = []
     for trace_id, spans in sorted(traces.items(), key=lambda t: -min(s.start for s in t[1])):
-        spans.sort(key=lambda s: s.start)
+        spans.sort(key=lambda s: (s.start, -s.end))  # cùng tích tắc thì đoạn cha (dài hơn) đứng trước
         first, last = spans[0].start, max(s.end for s in spans)
         parents = {s.span_id: s.parent_id for s in spans}
         rows = []

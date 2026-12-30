@@ -42,3 +42,18 @@ def test_viewer_escapes_span_text():
     sink = Receiver()
     sink.add(request.SerializeToString())
     assert "<script>" not in page(sink)
+
+
+def test_viewer_puts_parent_first_when_starts_tie():
+    from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
+
+    request = ExportTraceServiceRequest()
+    spans = request.resource_spans.add().scope_spans.add().spans
+    spans.add(
+        name="con", span_id=b"2" * 8, parent_span_id=b"1" * 8, start_time_unix_nano=5, end_time_unix_nano=6
+    )
+    spans.add(name="cha", span_id=b"1" * 8, start_time_unix_nano=5, end_time_unix_nano=9)
+    sink = Receiver()
+    sink.add(request.SerializeToString())
+    html = page(sink)
+    assert html.index(">cha<") < html.index(">con<")
