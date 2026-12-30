@@ -28,3 +28,13 @@ for (const valid of [true, false]) {
     await page.unrouteAll({ behavior: "ignoreErrors" }); // lượt hỏi cuối có thể còn dở khi ca đã xong
   });
 }
+
+test("chua co du lieu suc khoe thi khong noi nhat ky hop le", async ({ page }) => {
+  // Bàn trực mở lúc máy chủ chưa trả lời: chưa kiểm chuỗi băm thì không được đọc là hợp lệ.
+  await page.route("**/health", (route) => route.fulfill({ status: 503, json: { detail: "chưa sẵn sàng" } }));
+  await page.goto("/bao-cao");
+  const bar = page.getByLabel("Trạng thái hệ thống");
+  await expect(bar.getByLabel("Chưa kiểm tra được nhật ký")).toBeVisible();
+  await expect(bar.getByLabel("Nhật ký hợp lệ")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

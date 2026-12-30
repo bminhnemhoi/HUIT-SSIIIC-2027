@@ -15,6 +15,7 @@ import {
   RadarIcon,
   RouteIcon,
   ShieldCheckIcon,
+  ShieldQuestionMarkIcon,
   SunIcon,
   UsersRoundIcon,
 } from "lucide-react";
@@ -411,18 +412,20 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
       </AutomationSwitch>
       <Pill
         hint={
-          !h || apiDown
-            ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
-            : h.ledger_valid === false
-              ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+          h?.ledger_valid === false
+            ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+            : !h || apiDown
+              ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
               : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
         }
         className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
       >
         {h?.ledger_valid === false ? (
           <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
+        ) : !h || apiDown ? (
+          <ShieldQuestionMarkIcon className="size-4 text-ink-faint" aria-label="Chưa kiểm tra được nhật ký" />
         ) : (
-          <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
+          <ShieldCheckIcon className="size-4 text-ok-ink" aria-label="Nhật ký hợp lệ" />
         )}
         <span>
           <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span
