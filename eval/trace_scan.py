@@ -1,6 +1,6 @@
 """Quét dữ liệu cá nhân trong vết đã gửi đi khi phát lại một kịch bản phát triển (F25 T016, tiêu chí SC-002).
 
-    CUUNAN_LLM_CACHE_PATH=<tệp tạm> backend/.venv/Scripts/python.exe eval/trace_scan.py --provider ollama
+    backend/.venv/Scripts/python.exe eval/trace_scan.py --provider ollama
 
 Truy vết bật ở OFFLINE, gửi OTLP tới một bộ nhận chạy trong chính lệnh này trên 127.0.0.1. Vết được giải mã từ đúng những byte
 bộ gửi đã đẩy ra, rồi mọi tên đoạn, thuộc tính, sự kiện và tài nguyên được quét bằng ``backend/tests/obs_scan.py``.
