@@ -36,5 +36,36 @@
 
   { "fg": "focus-ring", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
   { "fg": "focus-ring", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
-  { "fg": "focus-ring", "bg": "chrome", "kind": "ui", "themes": ["light", "dark"] }
+  { "fg": "focus-ring", "bg": "chrome", "kind": "ui", "themes": ["light", "dark"] },
+
+  { "fg": "vnmap-on-risk", "bg": "risk-1", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "vnmap-on-risk", "bg": "risk-2", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "vnmap-on-risk", "bg": "risk-3", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "vnmap-on-risk-light", "bg": "risk-4", "kind": "text", "themes": ["light", "dark"] },
+  { "fg": "vnmap-on-risk-light", "bg": "risk-5", "kind": "text", "themes": ["light", "dark"] },
+
+  { "fg": "mode-online", "bg": "secondary", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "mode-degraded", "bg": "secondary", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "mode-offline", "bg": "secondary", "kind": "ui", "themes": ["light", "dark"] },
+
+  { "fg": "source-live", "bg": "card", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "source-cached", "bg": "card", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "source-rules", "bg": "card", "kind": "ui", "themes": ["light", "dark"] },
+
+  { "fg": "household-chua-ro", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-chua-ro", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-mat-lien-lac", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-mat-lien-lac", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-o-lai-an-toan", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-o-lai-an-toan", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-da-so-tan", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-da-so-tan", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-can-ho-tro", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-can-ho-tro", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-da-kiem-tra", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "household-da-kiem-tra", "bg": "panel", "kind": "ui", "themes": ["light", "dark"] },
+
+  { "fg": "water-line", "bg": "map-paper", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "pattern-silent-stroke", "bg": "background", "kind": "ui", "themes": ["light", "dark"] },
+  { "fg": "pattern-no-data", "bg": "background", "kind": "ui", "themes": ["light", "dark"] }
 ]
