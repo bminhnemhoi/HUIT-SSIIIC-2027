@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { pendingConfirmCopy } from "@/components/console/confirm-copy";
-import { pendingActionVi, requesterName, visiblePending } from "@/lib/policy-queue";
+import { approveBlockedVi, pendingActionVi, requesterName, visiblePending } from "@/lib/policy-queue";
 
 const NOW = "2025-11-19T22:00:00+07:00";
 const item = (over = {}) => ({
@@ -55,5 +55,32 @@ describe("chữ hộp xác nhận", () => {
   test("từ chối nói rõ không có gì được gửi; hành động lạ không bị đoán hậu quả", () => {
     assert.match(pendingConfirmCopy({ action: "GUI_TIN_DAN", approve: false, role: "chi_huy" }).consequence, /không có gì được gửi/);
     assert.match(pendingConfirmCopy({ action: "VIEC_MOI", approve: true, role: "chi_huy" }).consequence, /chạy ngay khi duyệt/);
+  });
+});
+
+describe("phải đọc đủ nội dung mới duyệt được", () => {
+  const card = (over = {}) => ({
+    kind: "GUI_DOI_TAC",
+    partner_name_vi: "Bàn 113 (mô phỏng)",
+    simulated: true,
+    card_version: 1,
+    fields: [],
+    hidden_fields: [],
+    data_drift: [],
+    ...over,
+  });
+  const blocked = (action, preview) => approveBlockedVi(item({ action, preview }));
+
+  test("tin dân hay thẻ đối tác thiếu bản xem trước thì không duyệt được", () => {
+    for (const action of ["GUI_TIN_DAN", "GUI_DOI_TAC"]) {
+      for (const none of [null, undefined]) assert.match(blocked(action, none), /Chưa đọc được nội dung/);
+    }
+    assert.equal(blocked("XUAT_BAO_CAO", null), null);
+  });
+  test("thẻ có mức đang che hoặc dữ liệu đã đổi thì không duyệt được; đủ thì được", () => {
+    assert.match(blocked("GUI_DOI_TAC", card({ hidden_fields: ["priority"] })), /đánh giá trước khi duyệt/);
+    assert.match(blocked("GUI_DOI_TAC", card({ data_drift: ["people_count"] })), /đề xuất lại/);
+    assert.equal(blocked("GUI_DOI_TAC", card()), null);
+    assert.equal(blocked("GUI_TIN_DAN", { kind: "GUI_TIN_DAN" }), null);
   });
 });

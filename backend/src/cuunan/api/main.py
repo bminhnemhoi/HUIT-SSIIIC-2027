@@ -875,7 +875,7 @@ def location_candidates(
 
 
 # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3).
-def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
+def _pending_view(p: PendingPolicyAction, preview: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "action_id": p.action_id,
         "action": p.action.action,
@@ -889,6 +889,7 @@ def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
         "decided_at": p.decided_at.isoformat() if p.decided_at else None,
         "note": p.note,
         "result": p.result,
+        "preview": preview,  # F18 T063: chỉ khi còn chờ và người gọi có quyền đọc
     }
 
 
@@ -897,7 +898,9 @@ def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
     with center.store.lock:  # F26 T022, T010: hành động gắn sự vụ ngoài phạm vi thì không hiện
         return [
-            _pending_view(p) for p in center.pending_actions() if center.sees(actor, p.action.incident_id)
+            _pending_view(p, center.pending_preview(p, actor))
+            for p in center.pending_actions()
+            if center.sees(actor, p.action.incident_id)
         ]
 
 

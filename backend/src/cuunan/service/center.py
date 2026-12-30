@@ -3879,6 +3879,74 @@ class CommandCenter:
             self.store.emit("policy.decided", now, {"action_id": action_id, "status": status})
             return item
 
+    def _pending_message(self, item: PendingPolicyAction) -> tuple[CitizenMessage, str]:
+        """Tin của một mục ``GUI_TIN_DAN`` và sự vụ nhận nó. Bản xem trước và lần gửi cùng dựng ở đây nên không lệch nhau."""
+        payload = item.action.payload
+        inc = self.incident(str(item.action.incident_id))
+        ticket = payload.get("ticket_code") or inc.ticket_code or ""
+        if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
+            inc = self.incident(now_at)
+        own = next(
+            (
+                m
+                for rid in inc.report_ids
+                if (m := self.store.messages.get(rid)) is not None
+                and self._receipt_for(rid).ticket_code == ticket
+            ),
+            None,
+        )
+        to = own
+        if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
+            holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
+            to = holder.requests[0] if holder is not None and holder.requests else None
+        msg = CitizenMessage(
+            ticket_code=ticket,
+            contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
+            channel=to.channel if to else Channel.WEB,
+            template_id=payload["template_id"],
+            body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
+        )
+        return msg, inc.incident_id
+
+    def pending_preview(self, item: PendingPolicyAction, actor: Actor) -> dict[str, Any] | None:
+        """(Dưới khóa kho) Nội dung sẽ rời hệ thống nếu mục được duyệt (F18 T063), theo đúng quyền ở nơi nội dung đó vốn
+        hiện: tin gửi dân theo ``outbox.read``, thẻ đối tác theo F36 và phần che của đánh giá độc lập (F13).
+
+        ``None`` khi mục không còn chờ, người gọi không có quyền, loại việc không có bản xem trước, hoặc không dựng được
+        nội dung. Không bao giờ có khóa liên lạc hay số điện thoại.
+        """
+        if item.status != "CHO":
+            return None
+        kind = item.action.action
+        try:
+            if kind == "GUI_TIN_DAN" and is_allowed("outbox.read", actor):
+                msg, _ = self._pending_message(item)
+                pushed = msg.channel in _REPLY_CHANNELS and msg.contact_ref is not None
+                by_sms = pushed and (msg.channel == Channel.SMS or self._can_sms(msg.contact_ref))
+                return {
+                    "kind": kind,
+                    "template_id": msg.template_id,
+                    "ticket_code": msg.ticket_code,
+                    "channel": msg.channel.value,
+                    "pushed": pushed,  # False: tin chỉ nằm ở hộp thư đi, không kênh nào đẩy tới máy người báo
+                    "body_vi": msg.body_vi,
+                    "sms": sms_text(msg) if by_sms else None,  # kênh SMS, hoặc dự phòng khi kênh chính hỏng
+                }
+            if kind == "GUI_DOI_TAC" and is_allowed("interop.send.propose", actor):
+                card = self.interop.card(str(item.action.payload.get("handoff_id")), actor)
+                shown = {
+                    "partner_name_vi",
+                    "simulated",
+                    "card_version",
+                    "fields",
+                    "hidden_fields",
+                    "data_drift",
+                }
+                return {"kind": kind, **card.model_dump(mode="json", include=shown)}
+        except (NotFoundError, ValueError):
+            log.exception("không dựng được bản xem trước của mục %s", item.action_id)
+        return None
+
     def _run_pending(
         self, item: PendingPolicyAction, approver: Actor
     ) -> tuple[dict[str, Any], tuple[str, str] | None]:
@@ -3892,33 +3960,10 @@ class CommandCenter:
             xml, meta = self._release_cap(approver, extra, payload.get("communes"))
             return meta, ("application/xml", xml)
         if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
-            inc = self.incident(action.incident_id)
-            ticket = payload.get("ticket_code") or inc.ticket_code or ""
-            if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
-                inc = self.incident(now_at)
-            own = next(
-                (
-                    m
-                    for rid in inc.report_ids
-                    if (m := self.store.messages.get(rid)) is not None
-                    and self._receipt_for(rid).ticket_code == ticket
-                ),
-                None,
-            )
-            to = own
-            if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
-                holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
-                to = holder.requests[0] if holder is not None and holder.requests else None
-            msg = CitizenMessage(
-                ticket_code=ticket,
-                contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
-                channel=to.channel if to else Channel.WEB,
-                template_id=payload["template_id"],
-                body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
-            )
+            msg, incident_id = self._pending_message(item)
             extra = {"pending_action_id": item.action_id, "approved_by": approver.actor_id}
             asked = PolicyDecision(Verdict.HOI_NGUOI, tuple(item.rules))
-            self._deliver(msg, inc.incident_id, asked, extra)
+            self._deliver(msg, incident_id, asked, extra)
             return {"template_id": msg.template_id}, None
         if action.action == "GUI_DOI_TAC":  # F36: duyệt chỉ ghi thẻ là đã duyệt; ``interop.pump`` gửi sau
             return self.interop.approved(item, approver), None

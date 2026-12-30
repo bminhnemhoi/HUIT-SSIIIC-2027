@@ -8,8 +8,9 @@ import { fmtTime } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { sendAndWait } from "@/lib/late-reply";
 import { REASON_PII_HINT } from "@/lib/permissions";
-import { PENDING_STATUS_VI, pendingActionVi, requesterName, visiblePending } from "@/lib/policy-queue";
+import { PENDING_STATUS_VI, approveBlockedVi, pendingActionVi, requesterName, visiblePending } from "@/lib/policy-queue";
 import { cn } from "@/lib/utils";
+import { CHANNEL_VI } from "@/lib/vocab";
 import { pendingConfirmCopy } from "./confirm-copy";
 import { ConfirmDialog } from "./confirm-dialog";
 import { PanelHeader } from "./household-review";
@@ -104,7 +105,9 @@ function PolicyRow({
   const [asking, setAsking] = useState<"approve" | "reject" | null>(null);
   const [note, setNote] = useState("");
   const noteId = useId();
+  const blockedId = useId();
   const waiting = p.status === "CHO";
+  const blocked = approveBlockedVi(p);
   // Giữ câu chữ của lần mở gần nhất để hộp không đổi chữ trong lúc đang đóng.
   const [approve, setApprove] = useState(true);
   const copy = pendingConfirmCopy({ action: p.action, approve, role: identity.role });
@@ -131,8 +134,10 @@ function PolicyRow({
           <span className="font-semibold">{r.rule_id}</span>: {r.reason_vi}
         </p>
       ))}
-      {canDecide && p.action === "GUI_TIN_DAN" && (
-        <p className="mt-1 text-xs text-ink-soft">Bảng này chưa hiện nguyên văn tin sẽ gửi.</p>
+      {canDecide && blocked && (
+        <p id={blockedId} className="mt-1 text-xs text-ink-soft">
+          {blocked}
+        </p>
       )}
       {!canDecide && (
         <p role="status" className="mt-1 text-ui-sm font-medium text-ink-soft">
@@ -145,7 +150,13 @@ function PolicyRow({
         <div className="mt-2 flex flex-wrap gap-2">
           {canDecide && (
             <>
-              <button type="button" onClick={() => ask("approve")} className={cn(BUTTON, SOLID)}>
+              <button
+                type="button"
+                onClick={() => ask("approve")}
+                disabled={blocked !== null}
+                aria-describedby={blocked ? blockedId : undefined}
+                className={cn(BUTTON, SOLID, "disabled:cursor-not-allowed disabled:opacity-50")}
+              >
                 Duyệt
               </button>
               <button type="button" onClick={() => ask("reject")} className={cn(BUTTON, QUIET)}>
@@ -171,6 +182,7 @@ function PolicyRow({
         onConfirm={decide}
       >
         <p>{copy.consequence}</p>
+        {p.preview && <PendingPreview preview={p.preview} />}
         <div>
           <label htmlFor={noteId} className="mb-1 block text-ui-sm font-medium text-ink-soft">
             Ghi chú (không bắt buộc). {REASON_PII_HINT}
@@ -185,5 +197,46 @@ function PolicyRow({
         </div>
       </ConfirmDialog>
     </li>
+  );
+}
+
+const QUOTE = "mt-1 rounded-control border border-rule bg-panel px-3 py-2 whitespace-pre-wrap text-ui-sm text-ink";
+
+/** Nguyên văn thứ sẽ rời hệ thống nếu duyệt (F18 T063). Máy chủ dựng bằng đúng hàm lúc gửi. */
+function PendingPreview({ preview: v }: { preview: NonNullable<PendingAction["preview"]> }) {
+  const titleId = useId();
+  if (v.kind === "GUI_DOI_TAC") {
+    return (
+      <div role="group" aria-labelledby={titleId}>
+        <p id={titleId} className="text-ui-sm font-medium text-ink-soft">
+          Nội dung thẻ gửi {v.partner_name_vi}, bản {v.card_version}
+        </p>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-control border border-rule bg-panel px-3 py-2 text-ui-sm">
+          {v.fields.map((f) => (
+            <div key={f.name} className="contents">
+              <dt className="text-ink-soft">{f.label_vi}</dt>
+              <dd className="min-w-0 break-words text-ink tabular">{f.value_vi}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  }
+  const bySms = v.channel === "sms" && v.sms !== null;
+  return (
+    <div role="group" aria-labelledby={titleId}>
+      <p id={titleId} className="text-ui-sm font-medium text-ink-soft">
+        {v.pushed
+          ? `Tin gửi người báo có mã ${v.ticket_code} qua ${CHANNEL_VI[v.channel]}`
+          : `Tin cho người báo có mã ${v.ticket_code}, chỉ lưu ở hộp thư đi vì không có kênh gửi tới máy họ`}
+      </p>
+      <p className={QUOTE}>{bySms ? v.sms : v.body_vi}</p>
+      {!bySms && v.sms !== null && (
+        <>
+          <p className="mt-2 text-ui-sm font-medium text-ink-soft">Nếu kênh trên hỏng, SMS gửi bản này</p>
+          <p className={QUOTE}>{v.sms}</p>
+        </>
+      )}
+    </div>
   );
 }
