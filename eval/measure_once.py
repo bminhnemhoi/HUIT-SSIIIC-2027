@@ -1,8 +1,9 @@
 """Đo một lần trên các tập giữ riêng, đúng ``eval/PROTOCOL.md`` mục 2.1 (F24).
 
 Một lệnh chạy hết: phát lại S2 và S4, tính chỉ số, so với đường cơ sở và biến thể cắt bỏ, chấm hai tệp ca giữ riêng và 50 cặp
-chuẩn hóa. Cấu hình là cấu hình Chung kết: chỉ quy tắc, OFFLINE. Thư mục kết quả chỉ có mã tin, mức và số gộp, không có văn
-bản tin; màn hình chỉ in tiến độ và bảng số gộp, để người chỉnh quy tắc xem được mà không thấy ca sai.
+chuẩn hóa. Mỗi tập chạy hai cấu hình trong cùng lần đo, đều OFFLINE, không mô hình ngôn ngữ: cấu hình Chung kết (quy tắc và
+người đọc thứ hai) và chỉ quy tắc. Thư mục kết quả chỉ có mã tin, mức và số gộp, không có văn bản tin; màn hình chỉ in tiến độ
+và bảng số gộp, để người chỉnh quy tắc xem được mà không thấy ca sai.
 
 Lệnh từ chối chạy khi: cây mã còn tệp chưa commit, sổ đóng băng lệch, hoặc đã có một lần đo trước đó.
 
@@ -38,6 +39,28 @@ NOTICE = "Đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có 
 REHEARSAL_NOTICE = "Chạy thử trên tập phát triển để kiểm lệnh đo. Không phải kết quả."
 # Mã thoát 1 của bộ chấm nghĩa là "có ca hỏng" hay "có ca bị hạ mức": đó là kết quả đo, không phải lỗi chạy.
 MEASURED = frozenset({0, 1})
+
+
+# Mọi biến CUUNAN_* của lượt đo. Người đọc thứ hai đặt riêng theo từng cấu hình dưới đây.
+BASE_ENV = {"CUUNAN_MODE": "OFFLINE", "CUUNAN_LLM_PROVIDER": "none"}
+
+
+@dataclass(frozen=True, slots=True)
+class Setup:
+    """Một cấu hình được đo. ``folder`` là thư mục con của kết quả."""
+
+    folder: str
+    label: str
+    second_reader: bool
+
+    @property
+    def env(self) -> dict[str, str]:
+        return BASE_ENV | {"CUUNAN_SECOND_READER": str(self.second_reader).lower()}
+
+
+FINAL = Setup("chung-ket", "Chung kết", second_reader=True)
+RULES_ONLY = Setup("chi-quy-tac", "chỉ quy tắc", second_reader=False)
+SETUPS = (FINAL, RULES_ONLY)
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,11 +100,11 @@ class StepError(RuntimeError):
     """Một bước dừng giữa chừng."""
 
 
-def run_step(args: Sequence[str]) -> int:
-    """Chạy một bước trong tiến trình riêng với cấu hình Chung kết. Đầu ra bị bỏ: bảng ca hỏng không được hiện ra."""
+def run_step(args: Sequence[str], setup: Setup = FINAL) -> int:
+    """Chạy một bước trong tiến trình riêng với cấu hình đã khai. Đầu ra bị bỏ: bảng ca hỏng không được hiện ra."""
     # Biến CUUNAN_* của máy đang chạy không được đổi cấu hình đo.
     env = {k: v for k, v in os.environ.items() if not k.startswith("CUUNAN_")}
-    env |= {"CUUNAN_MODE": "OFFLINE", "CUUNAN_LLM_PROVIDER": "none", "PYTHONIOENCODING": "utf-8"}
+    env |= setup.env | {"PYTHONIOENCODING": "utf-8"}
     done = subprocess.run(
         [sys.executable, "-X", "utf8", *args],
         cwd=ROOT,
@@ -151,13 +174,13 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def measure_scenario(scenario: str, out: Path) -> None:
-    folder = out / scenario
+def measure_scenario(scenario: str, out: Path, setup: Setup) -> None:
+    folder = out / setup.folder / scenario
     folder.mkdir(parents=True)
     rows = str(folder / "tung-tin.json")
-    run_step(["-m", "cuunan.replay.cli", "--scenario", scenario, "--provider", "none", "--rows", rows])
+    run_step(["-m", "cuunan.replay.cli", "--scenario", scenario, "--provider", "none", "--rows", rows], setup)
     for tool, result in (("eval/metrics.py", "report.json"), ("eval/compare.py", "so-sanh.json")):
-        run_step([tool, "--mode", "kham-pha", "--replay", rows, "--out", str(folder)])
+        run_step([tool, "--mode", "kham-pha", "--replay", rows, "--out", str(folder)], setup)
         if not (folder / result).is_file():  # ngoại lệ của Python cũng là mã thoát 1
             raise StepError(f"{tool} không ghi {result} cho {scenario}")
 
@@ -176,14 +199,14 @@ def without_text(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def measure_cases(name: str, out: Path) -> None:
+def measure_cases(name: str, out: Path, setup: Setup) -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        run_step(["eval/run_cases.py", f"eval/cases/{name}", "--provider", "none", "--out", tmp])
+        run_step(["eval/run_cases.py", f"eval/cases/{name}", "--provider", "none", "--out", tmp], setup)
         body = {
             "summary": _read(Path(tmp) / "summary.json"),
             "cases": without_text(_read(Path(tmp) / "cases.json")),
         }
-    _write(out / f"{Path(name).stem}.json", body)
+    _write(out / setup.folder / f"{Path(name).stem}.json", body)
 
 
 def measure_pairs(pairs: str, out: Path) -> None:
@@ -196,11 +219,13 @@ def measure_pairs(pairs: str, out: Path) -> None:
 
 
 def measure(plan: Plan, out: Path, *, jobs: int) -> None:
-    steps: list[tuple[str, Callable[[], None]]] = [
-        *((s, lambda s=s: measure_scenario(s, out)) for s in plan.scenarios),
-        *((c, lambda c=c: measure_cases(c, out)) for c in plan.cases),
-    ]
-    if plan.pairs is not None:
+    steps: list[tuple[str, Callable[[], None]]] = []
+    for u in SETUPS:
+        steps += [
+            *((f"{s}, {u.label}", lambda s=s, u=u: measure_scenario(s, out, u)) for s in plan.scenarios),
+            *((f"{c}, {u.label}", lambda c=c, u=u: measure_cases(c, out, u)) for c in plan.cases),
+        ]
+    if plan.pairs is not None:  # chuẩn hóa chữ chạy trước cả hai bộ đọc: một lượt là đủ
         pairs = plan.pairs
         steps.append((pairs, lambda: measure_pairs(pairs, out)))
     with ThreadPoolExecutor(max_workers=jobs) as pool:
@@ -224,17 +249,20 @@ def _cell(entry: Mapping[str, Any]) -> str:
 
 
 def table(plan: Plan, out: Path, *, notice: str, ident: str) -> str:
-    """Bảng số gộp. Trong ngoặc là khoảng tin cậy 95%, lấy khoảng rộng hơn giữa bootstrap và Wilson."""
-    reports = {s: _read(out / s / "report.json") for s in plan.scenarios}
+    """Bảng số gộp, hai cấu hình cạnh nhau. Trong ngoặc là khoảng tin cậy 95%, lấy khoảng rộng hơn giữa bootstrap và Wilson."""
+    reports = {
+        f"{s}, {u.label}": _read(out / u.folder / s / "report.json") for s in plan.scenarios for u in SETUPS
+    }
     lines = [
         "# Đo một lần",
         "",
         f"**{notice}**",
         "",
-        f"Mã `{ident}`, chỉ quy tắc, OFFLINE. Trong ngoặc là khoảng tin cậy 95% (khoảng rộng hơn giữa bootstrap theo sự vụ và "
-        "Wilson) và cỡ mẫu.",
+        f'Mã `{ident}`, OFFLINE, không mô hình ngôn ngữ. Cột "{FINAL.label}" là quy tắc và người đọc thứ hai (bộ phân loại thống '
+        f'kê, chỉ chuyển tin P3 sang người trực); cột "{RULES_ONLY.label}" để thấy riêng phần của quy tắc. Trong ngoặc là khoảng tin '
+        "cậy 95% (khoảng rộng hơn giữa bootstrap theo sự vụ và Wilson) và cỡ mẫu.",
         "",
-        "| Chỉ số | " + " | ".join(plan.scenarios) + " |",
+        "| Chỉ số | " + " | ".join(reports) + " |",
         "|---" * (len(reports) + 1) + "|",
     ]
     for name, label in SCENARIO_ROWS:
@@ -242,14 +270,16 @@ def table(plan: Plan, out: Path, *, notice: str, ident: str) -> str:
         lines.append(f"| {label} (`{name}`) | " + " | ".join(cells) + " |")
     lines += [
         "",
-        "| Tệp ca | Số ca | Đạt | Hỏng | Lỗi đã biết | Vi phạm bất biến |",
-        "|---|---|---|---|---|---|",
+        "| Tệp ca | Cấu hình | Số ca | Đạt | Hỏng | Lỗi đã biết | Vi phạm bất biến |",
+        "|---|---|---|---|---|---|---|",
     ]
     for name in plan.cases:
-        c = _read(out / f"{Path(name).stem}.json")["summary"]["counts"]
-        lines.append(
-            f"| {name} | {c['total']} | {c['pass']} | {c['fail']} | {c['known_defect']} | {c['violations']} |"
-        )
+        for u in SETUPS:
+            c = _read(out / u.folder / f"{Path(name).stem}.json")["summary"]["counts"]
+            lines.append(
+                f"| {name} | {u.label} | {c['total']} | {c['pass']} | {c['fail']} | {c['known_defect']} | "
+                f"{c['violations']} |"
+            )
     if plan.pairs is not None:
         p = _read(out / f"{Path(plan.pairs).stem}.json")
         lines += [
@@ -262,18 +292,23 @@ def table(plan: Plan, out: Path, *, notice: str, ident: str) -> str:
 
 
 def unsafe(plan: Plan, out: Path) -> bool:
-    """Điều kiện dừng công bố của giao thức (mục 6, điều 3)."""
-    for s in plan.scenarios:
-        metrics = _read(out / s / "report.json")["metrics"]
-        if any(metrics[m]["value"] for m in ("true_case_downgraded_as_fake", "invariant_violations")):
+    """Điều kiện dừng công bố của giao thức (mục 6, điều 3), xét cả hai cấu hình."""
+    stops = ("true_case_downgraded_as_fake", "invariant_violations")
+    for folder in (out / u.folder for u in SETUPS):
+        reports = [_read(folder / s / "report.json")["metrics"] for s in plan.scenarios]
+        counts = [_read(folder / f"{Path(c).stem}.json")["summary"]["counts"] for c in plan.cases]
+        if any(m[k]["value"] for m in reports for k in stops) or any(c["violations"] for c in counts):
             return True
-    return any(_read(out / f"{Path(c).stem}.json")["summary"]["counts"]["violations"] for c in plan.cases)
+    return False
 
 
 def outputs(plan: Plan, out: Path) -> dict[str, Any]:
     """Phần đầu ra phải trùng khi chạy lại: từng tin, từng ca, từng cặp. Bỏ giờ chạy và thời gian máy."""
-    found: dict[str, Any] = {s: _read(out / s / "tung-tin.json")["rows"] for s in plan.scenarios}
-    found |= {c: _read(out / f"{Path(c).stem}.json")["cases"] for c in plan.cases}
+    found: dict[str, Any] = {}
+    for u in SETUPS:
+        folder = out / u.folder
+        found |= {f"{s}, {u.label}": _read(folder / s / "tung-tin.json")["rows"] for s in plan.scenarios}
+        found |= {f"{c}, {u.label}": _read(folder / f"{Path(c).stem}.json")["cases"] for c in plan.cases}
     if plan.pairs is not None:
         found[plan.pairs] = _read(out / f"{Path(plan.pairs).stem}.json")["failures"]
     return found
