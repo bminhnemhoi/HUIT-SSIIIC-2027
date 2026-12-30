@@ -136,7 +136,9 @@ Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau
 | 30/12/2026 | T033, lượt 2/3 qua API, **chưa rút mạng** | máy phát triển, API riêng 8101, OFFLINE, SQLite, bộ quy tắc | Đạt. 78 tin (77 của S1, 1 tin thực địa), 60 sự vụ, 23 P1, 19 lệnh, 10 chưa có đội (`THIEU_DOI`), CAP `Exercise`, nhật ký 745 dòng hợp lệ. Ngoài phương án: 1 P1 thiếu vị trí, 1 P1 chờ người xem | 214,2 giây (phát S1 212,5 giây) | Vai E |
 | 30/12/2026 | T033, lượt 3/3 qua API, **chưa rút mạng** | máy phát triển, API riêng 8101, OFFLINE, SQLite, bộ quy tắc | Đạt. 78 tin (77 của S1, 1 tin thực địa), 60 sự vụ, 23 P1, 19 lệnh, 10 chưa có đội (`THIEU_DOI`), CAP `Exercise`, nhật ký 745 dòng hợp lệ. Ngoài phương án: 1 P1 thiếu vị trí, 1 P1 chờ người xem | 215,6 giây (phát S1 212,6 giây) | Vai E |
 | 30/12/2026 | T033, kiểm thử khói Chromium sau ba lượt | như trên, web riêng 3101 | `smoke.spec.ts` 6/6 đạt, không bỏ qua ca nào | 16,6 giây | Vai E |
-| | Diễn tập máy sạch (T017) | | | ≤ 10 phút `[Mục tiêu]` | Vai E |
+| 30/12/2026 | T016, dựng gói `--rules-only` từ `71c19a00`, **chưa chép ra USB** | máy phát triển, Docker 29.10 trong VM Ubuntu | 0,39 GB, 809 tệp; `sha256sum -c` qua trên ổ máy | Dựng 3 phút 40 giây | Vai E |
+| 30/12/2026 | T017, kiểm một phần, **chưa phải máy thứ hai** | Docker lồng trong VM, trống, không mạng | SẴN SÀNG, nền và nhãn, Range 206, OFFLINE. Một lượt S1 2000× qua API cùng số với T033; tin thực địa hiện sau 0,33 giây, P1, Xã Hòa Thịnh. `reset.sh` cất phiên cũ. Chưa mở bằng trình duyệt | 32 giây tới SẴN SÀNG | Vai E |
+| | Diễn tập máy sạch (T017), máy thứ hai có Docker Desktop | | | ≤ 10 phút `[Mục tiêu]` | Vai E |
 | | Lượt 1/3 (T033), máy thi, đã rút mạng | | | | Vai E |
 | | Lượt 2/3 (T033), máy thi, đã rút mạng | | | | Vai E |
 | | Lượt 3/3 (T033), máy thi, đã rút mạng | | | | Vai E |

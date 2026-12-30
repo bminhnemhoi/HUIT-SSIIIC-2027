@@ -1,10 +1,10 @@
-# Kết quả F27 T033: ba lượt S1 600× qua API
+# Kết quả F27 T033, T016, T017
 
 Ngày 30/12/2026, nhánh `hieuhcod0904/kairos-claude-1`, mã ứng dụng `bccde856`. Dữ liệu tổng hợp, OFFLINE, bộ quy tắc, SQLite, thư mục trạng thái tạm riêng. API ở 8101, web ở 3101. Không đụng cổng 3000 và 8000.
 
 **Kết luận: 3/3 lượt đạt trên máy phát triển khi máy vẫn nối mạng. T033 chưa đóng**, còn chờ lượt trên máy thi đã rút mạng.
 
-## Số đo
+## T033: số đo
 
 | | Lượt 1 | Lượt 2 | Lượt 3 |
 |---|---|---|---|
@@ -51,3 +51,34 @@ Bằng chứng thô nằm ngoài Git, trong worktree này: `backend/.state/t033-
 2. Chạy lệnh ở quickstart mục 5 với `--may-chu http://127.0.0.1:8000`. Lệnh xóa phiên đang có, nên cất dữ liệu cần giữ trước.
 3. Chạy kiểm thử khói trình duyệt và bấm tay đường chính một lần.
 4. Điền ba dòng "máy thi, đã rút mạng" ở quickstart mục 7. Đủ 3/3 mới đánh dấu T033.
+
+## T016 và T017: gói ngoại tuyến
+
+**Phần làm được trên máy này đã qua; cả hai việc vẫn mở** vì chưa có USB và máy thứ hai.
+
+| Việc | Kết quả |
+|---|---|
+| Dựng gói `--rules-only` từ `71c19a00` | 0,39 GB, 809 tệp, 3 phút 40 giây. `check_offline_bundle.py` và `sha256sum -c` qua. `BUNDLE.txt` có commit, chế độ, `PROMPT_VERSION` `extract-v2`, thẻ ảnh |
+| Máy sạch giả lập | Docker lồng (dind 29.10.2) trong VM `Docker-Local`: 0 ảnh, 0 vùng lưu, đã ngắt mạng, `curl` ra ngoài thất bại |
+| `start.sh` | SẴN SÀNG sau 32 giây, mã ảnh khớp bảng kê. `/basemap-status` đủ nền và nhãn, Range 206, `/health` OFFLINE |
+| Một lượt S1 2000× qua API trong gói | Đạt sau 67,8 giây, cùng số với ba lượt T033. Tin thực địa hiện sau 0,33 giây |
+| `reset.sh --yes` | 16 giây; phiên cũ nằm trong `/state/archive/`, phiên mới trống |
+| Bản dự phòng `demo-assets/chung-ket-30-12` | 793/793 tệp nền khớp `SHA256SUMS.txt`; gói Git có đủ lịch sử, trỏ `bccde856` |
+
+Gói nằm ở `backend/.state/goi-t016/` trong worktree này, ngoài Git.
+
+```bash
+bash infra/offline/build-bundle.sh --out backend/.state/goi-t016 --rules-only
+bash infra/offline/start.sh && bash infra/offline/reset.sh --yes      # trong thư mục gói, trên máy sạch
+```
+
+Giới hạn: Docker lồng trên Linux không phải Docker Desktop trên Windows, và gói chưa được mở bằng trình duyệt. Gói không kèm `dien_tap_ba_luot.py`; lệnh đó cần chép riêng cùng `demo_diem_danh.py` và cần Python 3.12.
+
+### Cần USB hoặc máy thứ hai
+
+1. **T016.** Khi nhóm chốt commit bản thi, dựng lại gói từ commit đó. Chép ra USB, chạy `sha256sum -c SHA256SUMS --quiet` ngay trên USB, ghi dung lượng vào quickstart mục 7.
+2. **T017.** Máy thứ hai có Docker Desktop, chưa có mã hay ảnh của dự án. Chép gói từ USB, tắt mạng, chạy `bash infra/offline/start.sh` trong Git Bash và bấm giờ.
+3. Mở bàn trực bằng trình duyệt, phát S1 600×, gửi tin thực địa qua biểu mẫu, bấm giờ tới khi sự vụ hiện.
+4. Nếu báo "Ảnh … không khớp bảng kê", xem mục Lỗi mã ghim ở `infra/offline/README.md`. Lần này cả hai phía đều dùng kho containerd nên chưa thử được ca đó.
+
+Runbook Chung kết hiện chọn đường chạy thẳng, không Docker. Gói này là phương án phụ cho tới khi T017 đạt trên máy thật.
