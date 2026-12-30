@@ -4,9 +4,10 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useEditIncidentFields } from "@/lib/api/gd1-queries";
 import type { EditFieldsIn } from "@/lib/api/gd1-types";
-import type { Hazard, IncidentDetail, Vulnerable } from "@/lib/api/types";
+import type { Hazard, IncidentDetail, RereadField, Vulnerable } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { HAZARD_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { AUDIO_UI_VI, HAZARD_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { openRereadFields, rereadFieldLabel } from "@/lib/voice-transcript";
 import { ErrorNotice } from "./error-notice";
 import { FIELD, LABEL, ReasonField, Submit } from "./incident-actions";
 
@@ -69,9 +70,26 @@ function ChipGroup<T extends string>({
   );
 }
 
+/** Giá trị đang có của trường mang cờ "Đọc lại"; `null` là chưa có gì để xác nhận, phải sửa hoặc ghim vị trí. */
+function currentValue(detail: IncidentDetail, field: RereadField): string | null {
+  const names = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
+    values.map((v) => labels[v] ?? v).join(", ") || "không ghi nhận";
+  switch (field) {
+    case "people_count":
+      return detail.people_count != null ? String(detail.people_count) : null;
+    case "location":
+      return detail.location?.commune ?? null;
+    case "hazard":
+      return names(detail.hazards, HAZARD_VI);
+    case "age":
+    case "vulnerable":
+      return names(detail.vulnerable, VULNERABLE_VI);
+  }
+}
+
 /**
  * Sửa số người, loại nguy hiểm và nhóm cần ưu tiên (F13 T048). Giá trị đầu chốt một lần lúc mở form: dữ liệu tự
- * cập nhật không ghi đè thứ đang sửa. Chỉ gửi trường đã đổi; tin gốc của người dân không bị sửa.
+ * cập nhật không ghi đè thứ đang sửa. Trường có cờ "Đọc lại" còn đúng thì xác nhận ở đây để gỡ cờ (F20 AC-F20-16). Chỉ gửi trường đã đổi; tin gốc của người dân không bị sửa.
  */
 export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done: () => void }) {
   const m = useEditIncidentFields();
@@ -83,6 +101,7 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
   const [people, setPeople] = useState(() => (initial.people != null ? String(initial.people) : ""));
   const [hazards, setHazards] = useState<Hazard[]>(() => [...initial.hazards]);
   const [vulnerable, setVulnerable] = useState<Vulnerable[]>(() => [...initial.vulnerable]);
+  const [ticked, setTicked] = useState<RereadField[]>([]);
   const [reason, setReason] = useState("");
 
   const trimmedPeople = people.trim();
@@ -93,7 +112,17 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
   const hazardsChanged = !sameList(hazards, initial.hazards);
   const vulnerableChanged = !sameList(vulnerable, initial.vulnerable);
   const changed = peopleChanged || hazardsChanged || vulnerableChanged;
-  const valid = changed && peopleValid && reason.trim().length >= 3;
+  // Trường đang sửa thì máy chủ tự chuyển cờ sang "Đã sửa"; "Tuổi" nằm trong nhóm cần ưu tiên.
+  const editing: Record<RereadField, boolean> = {
+    people_count: !peopleValid || peopleChanged,
+    location: false,
+    age: vulnerableChanged,
+    hazard: hazardsChanged,
+    vulnerable: vulnerableChanged,
+  };
+  const confirmable = openRereadFields(detail.requests).filter((f) => !editing[f] && currentValue(detail, f) != null);
+  const confirmed = confirmable.filter((f) => ticked.includes(f));
+  const valid = (changed || confirmed.length > 0) && peopleValid && reason.trim().length >= 3;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -102,11 +131,12 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
     if (peopleChanged) body.people_count = parsedPeople;
     if (hazardsChanged) body.hazards = hazards;
     if (vulnerableChanged) body.vulnerable = vulnerable;
+    if (confirmed.length > 0) body.confirmed = confirmed;
     m.mutate(
       { id: detail.incident_id, body },
       {
         onSuccess: () => {
-          toast.success("Đã sửa thông tin, máy xếp lại mức");
+          toast.success(changed ? "Đã sửa thông tin, máy xếp lại mức" : AUDIO_UI_VI.confirmSaved);
           setReason("");
           done();
         },
@@ -136,6 +166,25 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
       </div>
       <ChipGroup legend="Nguy hiểm" options={HAZARDS} labels={HAZARD_VI} value={hazards} onChange={setHazards} />
       <ChipGroup legend="Người cần ưu tiên" options={VULNERABLES} labels={VULNERABLE_VI} value={vulnerable} onChange={setVulnerable} />
+      {confirmable.length > 0 && (
+        <fieldset>
+          <legend className={LABEL}>{AUDIO_UI_VI.confirmTitle}</legend>
+          <div className="space-y-1">
+            {confirmable.map((f) => (
+              <label key={f} className="flex min-h-10 cursor-pointer items-center gap-2 text-ui-sm text-ink">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={ticked.includes(f)}
+                  onChange={(e) => setTicked(e.target.checked ? [...ticked, f] : ticked.filter((x) => x !== f))}
+                />
+                {rereadFieldLabel(f)}: {currentValue(detail, f)}
+              </label>
+            ))}
+          </div>
+          <p className="text-xs text-ink-soft">{AUDIO_UI_VI.confirmHint}</p>
+        </fieldset>
+      )}
       <ReasonField id="ed-reason" label="Lý do sửa (bắt buộc)" value={reason} onChange={setReason} />
       <p className="text-ui-sm text-ink-soft">Tin gốc của người dân không bị sửa.</p>
       <div className="flex justify-end">

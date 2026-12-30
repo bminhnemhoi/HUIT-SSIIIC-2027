@@ -57,6 +57,12 @@ export function formatRereadHeard(flag: Pick<RereadFlag, "reason" | "heard" | "c
   return `${joined} (${reasonLabel})`;
 }
 
+/** Các trường còn cờ "Đọc lại" đang mở trên mọi tin của sự vụ, mỗi trường một lần, theo thứ tự nhãn (AC-F20-16). */
+export function openRereadFields(requests: readonly Pick<IncidentRequest, "reread">[]): RereadField[] {
+  const open = new Set(requests.flatMap((r) => (r.reread ?? []).filter((f) => f.status === "open").map((f) => f.field)));
+  return (Object.keys(REREAD_FIELD_VI) as RereadField[]).filter((f) => open.has(f));
+}
+
 /** Kiểm tra sự vụ có cờ "Đọc lại" cho vị trí đang mở hay không. */
 export function hasOpenLocationReread(requests: readonly Pick<IncidentRequest, "reread">[]): boolean {
   return requests.some((r) => (r.reread ?? []).some((f) => f.field === "location" && f.status === "open"));

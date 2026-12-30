@@ -394,3 +394,42 @@ test("F20 T030: bàn trực hiện chip Đọc lại, giá trị tự sửa 5 �
 
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("F20 AC-F20-16: xác nhận Số người chỉ gửi trường đó, cờ Vị trí vẫn mở, và chip chuyển sang Đã xác nhận", async ({
+  page,
+}) => {
+  const external = await blockExternal(page);
+  await stubVoiceConsole(page, "truc_xa", []);
+  // Máy chủ giả giữ trạng thái: sau PATCH, chi tiết sự vụ mang cờ đã xác nhận.
+  let current = INCIDENT_DETAIL;
+  const sent: unknown[] = [];
+  await page.route("**/api/incidents/inc-voice-1", (route) => route.fulfill({ json: current }));
+  await page.route("**/api/incidents/inc-voice-1/fields", async (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    current = {
+      ...INCIDENT_DETAIL,
+      requests: INCIDENT_DETAIL.requests.map((r) => ({
+        ...r,
+        reread: (r.reread ?? []).map((f) => (f.field === "people_count" ? { ...f, status: "confirmed" as const } : f)),
+      })),
+    };
+    return route.fulfill({ json: current });
+  });
+
+  const detail = await openVoiceEvidence(page);
+  await detail.getByRole("button", { name: "Thao tác khác" }).click();
+  await page.getByRole("menuitem", { name: "Sửa thông tin" }).click();
+  const save = detail.getByRole("button", { name: "Lưu thay đổi" });
+  await detail.getByLabel("Lý do sửa (bắt buộc)").fill("đã đọc lại với người gọi");
+  await expect(save, "chưa đổi, chưa xác nhận thì không có gì để lưu").toBeDisabled();
+  await detail.getByRole("checkbox", { name: "Số người: 4" }).check();
+  await save.click();
+  await detail.getByRole("tab", { name: /Bằng chứng/ }).click();
+
+  const flags = detail.getByRole("region", { name: "Trường cần đọc lại" }).getByRole("listitem");
+  await expect(flags.filter({ hasText: "Số người" })).toContainText("Đã xác nhận");
+  await expect(flags.filter({ hasText: "Vị trí" })).toContainText("Đọc lại");
+  expect(sent).toEqual([{ reason: "đã đọc lại với người gọi", confirmed: ["people_count"] }]);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
