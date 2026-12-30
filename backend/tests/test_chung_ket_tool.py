@@ -137,28 +137,45 @@ def test_a_port_reserved_by_windows_is_not_called_busy(monkeypatch):
 
 
 class _Web(http.server.BaseHTTPRequestHandler):
-    body = b'{"tiles":true,"labels":true}'
+    """Web nhà của bản dựng ``build``; web lạ (``build`` là None) trả cùng một trang cho mọi đường dẫn."""
+
+    build: str | None = None
 
     def do_GET(self):
-        self.send_response(200)
+        pages = {"/basemap-status": b'{"tiles":true}', f"/_next/static/{self.build}/_buildManifest.js": b""}
+        page = b"<html>" if self.build is None else pages.get(self.path)
+        self.send_response(404 if page is None else 200)
         self.end_headers()
-        self.wfile.write(self.body)
+        self.wfile.write(page or b"")
 
     def log_message(self, format, *args):
         pass
 
 
-@pytest.mark.parametrize(("body", "ours"), [(_Web.body, True), (b"<html>", False)], ids=["web-nha", "web-la"])
-def test_our_own_web_on_its_port_is_not_a_fault(monkeypatch, body, ours):
-    """Khởi động lại máy chủ giữa buổi thì web đang chạy sẵn ở cổng 3000."""
-    monkeypatch.setattr(_Web, "body", body)
+@pytest.mark.parametrize(
+    ("serving", "built", "said"),
+    [
+        ("MOI", "MOI\n", "đúng bản vừa dựng"),
+        ("CU", "MOI", "là bản khác"),
+        ("CU", None, "là bản khác"),
+        (None, "MOI", "ĐANG BẬN"),
+    ],
+    ids=["web-nha", "chua-tat-ban-cu", "cay-chua-dung", "web-la"],
+)
+def test_only_the_build_of_this_tree_may_hold_the_web_port(monkeypatch, tmp_path, serving, built, said):
+    """Khởi động lại máy chủ giữa buổi thì web đang chạy sẵn ở cổng 3000. Dựng lại mà quên tắt web cũ thì sáng thi chạy bản cũ."""
+    if built is not None:
+        (tmp_path / "web/.next").mkdir(parents=True)
+        (tmp_path / "web/.next/BUILD_ID").write_text(built, encoding="utf-8")
+    monkeypatch.setattr(_Web, "build", serving)
     monkeypatch.setattr(chung_ket, "port_problem", real_port_problem)
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Web) as web:
         threading.Thread(target=web.serve_forever, daemon=True).start()
         monkeypatch.setattr(chung_ket, "WEB_PORT", web.server_address[1])
-        ok, said = chung_ket.check_web_port()
+        ok, shown = chung_ket.check_web_port(tmp_path)
         web.shutdown()
-    assert (ok, "ĐANG BẬN" in said) == (ours, not ours)
+    assert said in shown
+    assert ok is (serving == "MOI")
 
 
 def test_a_web_build_older_than_the_source_is_not_ready(tmp_path):

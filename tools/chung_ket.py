@@ -88,25 +88,32 @@ def port_problem(port: int, host: str = "127.0.0.1") -> str | None:
         return None if s.connect_ex(("127.0.0.1", port)) else BUSY
 
 
-def our_web_answers() -> bool:
+def ask_web(path: str) -> bytes | None:
+    """Nội dung web ở cổng 3000 trả cho ``path``; ``None`` khi không trả lời hay không có trang đó."""
     web = http.client.HTTPConnection("127.0.0.1", WEB_PORT, timeout=2)
     try:
-        web.request("GET", "/basemap-status")
-        return b'"tiles"' in web.getresponse().read()
+        web.request("GET", path)
+        said = web.getresponse()
+        return said.read() if said.status == http.client.OK else None
     except (OSError, http.client.HTTPException):
-        return False
+        return None
     finally:
         web.close()
 
 
-def check_web_port() -> Check:
-    """Khởi động lại máy chủ giữa buổi thì web đang chạy ở cổng này: đó là đúng, không phải lỗi."""
+def check_web_port(root: Path = ROOT) -> Check:
+    """Khởi động lại máy chủ giữa buổi thì web đang chạy ở cổng này: đó là đúng, miễn là nó phục vụ bản vừa dựng. Máy chủ bật từ
+    trước lần dựng cuối, hay của một cây khác, không có tệp mang mã của bản này."""
     problem = port_problem(WEB_PORT)
     if problem is None:
         return True, f"Cổng {WEB_PORT} của web còn trống"
-    if our_web_answers():
-        return True, f"Web đang chạy ở cổng {WEB_PORT}"
-    return False, f"Cổng {WEB_PORT} của web {problem}"
+    if b'"tiles"' not in (ask_web("/basemap-status") or b""):
+        return False, f"Cổng {WEB_PORT} của web {problem}"
+    build = root / "web/.next/BUILD_ID"
+    ident = build.read_text(encoding="utf-8").strip() if build.is_file() else ""
+    if ident and ask_web(f"/_next/static/{ident}/_buildManifest.js") is not None:
+        return True, f"Web đang chạy ở cổng {WEB_PORT}, đúng bản vừa dựng"
+    return False, f"Web ở cổng {WEB_PORT} là bản khác với bản dựng ở cây này: tắt đi rồi chạy lại pnpm start"
 
 
 def check_disks() -> list[Check]:
