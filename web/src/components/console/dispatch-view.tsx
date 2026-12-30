@@ -54,6 +54,7 @@ import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { QUIET, ReasonField, Submit } from "./incident-actions";
 import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
+import { PlanRouteKey, usePlanMapRoutes } from "./plan-routes";
 import { TeamSwap, teamDisplayName } from "./team-swap";
 
 /** Thẻ nổi che bản đồ: cột trái 88 + 352 + 12, cột phải 16 + 432 + 12, thanh trên 72, dải đội 72. */
@@ -124,13 +125,15 @@ export function DispatchView() {
 
   const routes = useMemo<MapRoute[]>(() => {
     if (!plan) return [];
-    return plan.assignments.flatMap((a) => {
+    // Đội hỗ trợ của sự vụ tách nhiều đội (F14 T027) cũng có tuyến riêng.
+    return [...plan.assignments, ...(plan.support_assignments ?? [])].flatMap((a) => {
       const inc = incById.get(a.incident_id);
       const team = teamById.get(a.team_id);
       if (!inc || !team || inc.location.lat == null || inc.location.lon == null) return [];
       return [
         {
           id: a.incident_id,
+          team: a.team_id,
           from: [team.lon, team.lat] as [number, number],
           to: [inc.location.lon, inc.location.lat] as [number, number],
           on: picked.has(a.incident_id),
@@ -139,6 +142,7 @@ export function DispatchView() {
       ];
     });
   }, [plan, incById, teamById, picked, focus]);
+  const mapRoutes = usePlanMapRoutes(plan, routes);
 
   const doPropose = () =>
     propose.mutate(undefined, {
@@ -169,6 +173,7 @@ export function DispatchView() {
     <PlanSheet
       key={plan.plan_id}
       plan={plan}
+      routes={mapRoutes}
       otherPlans={plans.data ?? []}
       incById={incById}
       teamById={teamById}
@@ -194,7 +199,7 @@ export function DispatchView() {
       pendingPin={null}
       onPick={() => {}}
       inset={insetFor(narrow, Boolean(plan))}
-      routes={routes}
+      routes={mapRoutes}
       deskControls
     />
   );
@@ -362,6 +367,7 @@ function PlanSummary({
 /** Tờ lệnh: mỗi lệnh một dòng giấy với thời gian đi viết to; chỉ huy chọn rồi phê duyệt. */
 function PlanSheet({
   plan,
+  routes,
   otherPlans,
   incById,
   teamById,
@@ -373,6 +379,7 @@ function PlanSheet({
   onApproved,
 }: {
   plan: DispatchPlan;
+  routes: MapRoute[];
   otherPlans: DispatchPlan[];
   incById: Map<string, IncidentView>;
   teamById: Map<string, Team>;
@@ -677,6 +684,7 @@ function PlanSheet({
           </ul>
         )}
 
+        <PlanRouteKey plan={plan} routes={routes} />
         <UnassignedBlock plan={plan} incById={incById} panel={panel} onPanel={setPanel} />
 
         {canDecide(plan) && (

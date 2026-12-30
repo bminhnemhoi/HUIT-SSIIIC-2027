@@ -56,3 +56,14 @@ export function riskPKindVi(kind: string | null | undefined): string {
 
 /** Ghi công số nhà của vùng nên tìm trước (F08 US8, CDLA-Permissive-2.0). */
 export const HOUSE_COUNT_SOURCE_VI = "Số nhà: Microsoft Building Footprints (CDLA-Permissive-2.0)";
+
+/** Phiên bản lớp chặn "<lớp>@<mã>"; chuỗi khác (phương án chưa áp dụng lớp nào) thì `null`. */
+export function closureVersion(snapshot: string | null | undefined): string | null {
+  const s = (snapshot ?? "").trim();
+  return /^\S+@\S+$/.test(s) ? s : null;
+}
+
+/** Báo sau khi lớp chặn đổi, cùng lời với màn Điều động (AC-F23-11). */
+export function stalePlansVi(plans: number): string {
+  return `${plans} phương án đang chờ duyệt lập trước khi lớp chặn đường đổi, nên đề xuất lại.`;
+}

@@ -9,7 +9,7 @@ import { useIdentity } from "@/lib/identity";
 import { ApiError, api } from "./client";
 import { qk } from "./keys";
 import type { components } from "./schema";
-import type { Assignment, TeamMode } from "./types";
+import type { Assignment, IncidentLocation, IncidentView, Role, TeamMode } from "./types";
 
 type Schemas = components["schemas"];
 
@@ -106,6 +106,9 @@ export interface ClosureProps {
   depth_class: string | null;
   captured_at: string | null;
   label_vi: string;
+/** Vai được vẽ, gỡ vùng chặn và đọc tuyến (`auth/permissions.py`: `closure.edit`, `routes.view`). Máy chủ vẫn chặn thật. */
+export const CLOSURE_ROLES: readonly Role[] = ["truc_xa", "chi_huy"];
+
 }
 
 export interface ClosureCollection {

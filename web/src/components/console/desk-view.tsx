@@ -4,11 +4,15 @@ import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ManualCallDialog } from "@/components/manual-call-dialog";
+import { ClosurePanel, closureLink, useClosureDraft } from "@/components/map/closure-draw";
+import type { MapFocus } from "@/components/map/closure-layer";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
 import { NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
+import { CLOSURE_ROLES } from "@/lib/api/queries-ban-do";
 import { useEventStream } from "@/lib/events";
+import { useIdentity } from "@/lib/identity";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
 import { useThrottledValue } from "@/lib/use-throttled-value";
@@ -17,8 +21,8 @@ import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
-/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
-type LeftPanel = "households" | "needs-review" | null;
+/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", "Vùng chặn đường", hoặc không có gì (hiện hàng đợi). */
+type LeftPanel = "households" | "needs-review" | "closures" | null;
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -93,7 +97,32 @@ export function DeskView() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [part, setPart] = useState<DetailPart | null>(null);
   // Thẻ "Rà soát hộ" / "Tin cần người xem" thay chỗ hàng đợi trong khối trái khi người trực bấm dòng đếm ở cuối.
-  const [panel, setPanel] = useState<LeftPanel>(null);
+  const [panel, setPanel] = useState<LeftPanel>(() => (closureLink(params) ? "closures" : null));
+  // F23 T027: vẽ vùng chặn đường. Màn khác mở sẵn công cụ bằng `/?ve=chan&lat=…&lng=…`; đang đứng ở đây mà địa chỉ đổi thì
+  // cũng mở, như liên kết `?id=`.
+  const canClose = CLOSURE_ROLES.includes(useIdentity().role);
+  const closureDraft = useClosureDraft();
+  const drawing = panel === "closures";
+  const [mapFocus, setMapFocus] = useState<MapFocus | null>(() => {
+    const at = closureLink(params)?.at;
+    return at ? { at, reported: true, key: 1 } : null;
+  });
+  const linkKey = closureLink(params) ? params.toString() : null;
+  const [seenClosureLink, setSeenClosureLink] = useState(linkKey);
+  if (linkKey !== seenClosureLink) {
+    setSeenClosureLink(linkKey);
+    const at = closureLink(params)?.at;
+    if (linkKey) setPanel("closures");
+    if (at) setMapFocus((f) => ({ at, reported: true, key: (f?.key ?? 0) + 1 }));
+  }
+  const closeClosures = useCallback(() => {
+    setPanel(null);
+    setMapFocus(null);
+  }, []);
+  const showOnMap = useCallback(
+    (at: [number, number]) => setMapFocus((f) => ({ at, reported: false, key: (f?.key ?? 0) + 1 })),
+    [],
+  );
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -188,6 +217,12 @@ export function DeskView() {
     setPendingPin(p);
     setPinActive(false);
   }, []);
+  const toggleClosures = useCallback(() => {
+    cancelPin();
+    setFull(false);
+    setPanel((p) => (p === "closures" ? null : "closures"));
+    setMapFocus(null);
+  }, [cancelPin]);
   const startPin = useCallback(() => {
     setPendingPin(null);
     setPinActive(true);
@@ -256,7 +291,8 @@ export function DeskView() {
         if (s.pinActive || s.pendingPin) {
           cancelPin();
           if (s.part === "ghim") setPart(null);
-        } else if (s.panel) setPanel(null);
+        } else if (s.panel === "closures") closeClosures();
+        else if (s.panel) setPanel(null);
         else if (s.searchOpen) openSearch(false);
         else if (s.part) setPart(null);
         else if (s.shownId) s.closeDetail();
@@ -269,6 +305,8 @@ export function DeskView() {
       if (state.current.sandboxOn) return;
       const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio'], [role='dialog']");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Đang vẽ vùng chặn: chỉ còn phím M, để một phím gõ nhầm không thay thẻ vẽ bằng việc khác.
+      if (s.panel === "closures" && e.key !== "m" && e.key !== "M") return;
       const arrow = e.key === "ArrowDown" || e.key === "ArrowUp";
       // Mũi tên trên bản đồ đang có tiêu điểm là để di chuyển bản đồ.
       if (arrow && target?.closest(".maplibregl-canvas-container, [role='tablist'], [role='toolbar']")) return;
@@ -301,9 +339,10 @@ export function DeskView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [select, cancelPin, openSearch]);
+  }, [select, cancelPin, openSearch, closeClosures]);
 
-  const detailOpen = deferredId != null && !hidden;
+  // Đang vẽ vùng chặn thì phiếu sự vụ thu lại: bản đồ có chỗ để vẽ, và chỉ còn một nút chính trên màn.
+  const detailOpen = deferredId != null && !hidden && !drawing;
   const inset: MapInset = useMemo(() => {
     if (narrow) {
       // Bản đồ nằm giữa dải trạng thái và thanh icon đáy; tấm dưới che phần cuối bản đồ.
@@ -353,6 +392,9 @@ export function DeskView() {
           onToggleFull={toggleFull}
           hoverId={hoverId}
           onHover={setHoverId}
+          areaDraw={drawing && canClose && !sandboxOn ? closureDraft.draw : null}
+          onDrawClosure={canClose ? toggleClosures : undefined}
+          focus={drawing ? mapFocus : null}
         />
       </div>
 
@@ -368,6 +410,8 @@ export function DeskView() {
       >
         {panel === "households" ? (
           <HouseholdReview onClose={() => setPanel(null)} />
+        ) : panel === "closures" ? (
+          <ClosurePanel draft={closureDraft} onClose={closeClosures} onShow={showOnMap} />
         ) : panel === "needs-review" ? (
           <NeedsReview onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
         ) : (
@@ -406,10 +450,10 @@ export function DeskView() {
       >
         <StatusCluster strip />
         {/* Chỉ ẩn, không gỡ: mở sa bàn hay "Mở rộng" không được làm mất ghi chú đang gõ. */}
-        {!narrow && <div className={hidden ? "hidden" : "contents"}>{detail}</div>}
+        {!narrow && <div className={hidden || drawing ? "hidden" : "contents"}>{detail}</div>}
       </div>
 
-      {narrow && !sandboxOn && deferredId && (
+      {narrow && !sandboxOn && !drawing && deferredId && (
         <div ref={sheetRef} className="fixed inset-x-0 bottom-13 z-30 flex max-h-[62dvh] flex-col overflow-hidden rounded-t-frame bg-panel shadow-float">
           {detail}
         </div>

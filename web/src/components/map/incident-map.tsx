@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { BoxIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon, MaximizeIcon, MinusIcon, PanelsLeftRightIcon, PlusIcon } from "lucide-react";
+import { BoxIcon, ConstructionIcon, CrosshairIcon, ExpandIcon, MapPinOffIcon, MaximizeIcon, MinusIcon, PanelsLeftRightIcon, PlusIcon } from "lucide-react";
 import type { GeoJSONSource, MapGeoJSONFeature, MapLayerMouseEvent, Map as MLMap, Marker, Popup } from "maplibre-gl";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import {
   useSurveySilenceCell,
   type SilenceCellProps,
 } from "@/lib/api/queries-households";
-import { useCommuneRisk } from "@/lib/api/queries-ban-do";
+import { useClosures, useCommuneRisk } from "@/lib/api/queries-ban-do";
 import { useLightTheme } from "@/lib/console-theme";
 import { householdStateVi } from "@/lib/household-state";
 import { useIdentity } from "@/lib/identity";
@@ -67,7 +67,10 @@ import {
   parsePinImage,
 } from "./incident-layers";
 import { LegendList, MapLegend, type OverlayLegend } from "./map-legend";
+import { ClosureLegend, ClosureOverlay, drawnClosures, type MapFocus } from "./closure-layer";
 import { RiskLegend, RiskOverlay } from "./risk-overlay";
+import { RouteKeyItems } from "./route-key";
+import { ROUTE_CROSS_IMAGE, ROUTE_SOURCE, type MapRoute, routeCrossIcon, routeFeatures, routeLayers } from "./route-layers";
 import {
   HH_ALONE_LAYER,
   HH_ALONE_SOURCE,
@@ -78,18 +81,18 @@ import {
   HOUSEHOLD_CLUSTER,
   HOUSEHOLD_STATES,
   SILENCE_FILL_LAYER,
+  SILENCE_HATCH_IMAGE,
   SILENCE_LINE_LAYER,
   SILENCE_SOURCE,
   householdClusterIcon,
   householdIcon,
-  SILENCE_HATCH_IMAGE,
   householdLayers,
   parseHouseholdClusterImage,
+  silenceHatch,
   silenceLayers,
   silenceSourceVi,
   splitHouseholds,
 } from "./silence-layers";
-  silenceHatch,
 import { SpotList } from "./spot-list";
 
 /** Thứ nằm trên lớp nguy cơ: bấm trúng chúng thì không mở cửa sổ chi tiết của xã. */
@@ -141,6 +144,10 @@ export interface IncidentMapProps {
   sandboxRequest?: { center: [number, number]; key: number } | null;
   /** Đang vẽ một vùng (`useAreaDraw`, F32 T045): cú bấm bản đồ đặt đỉnh, không chọn sự vụ hay mở sa bàn. */
   areaDraw?: AreaDraw | null;
+  /** Có hàm này thì thanh nút bàn trực có nút mở công cụ vẽ vùng chặn đường (F23 T027). */
+  onDrawClosure?: () => void;
+  /** Chỗ cần nhìn khi mở công cụ vẽ vùng chặn; có thì không tự đưa bản đồ về sự vụ đang chọn. */
+  focus?: MapFocus | null;
   /** Báo khi sa bàn mở hoặc đóng, để bàn trực thu hai bảng bên cho sa bàn có chỗ. */
   onSandboxActive?: (active: boolean) => void;
 }
@@ -151,33 +158,7 @@ const DESK_CTL =
 /** Vòng sai số chỉ vẽ khi vị trí là ước lượng (từ địa danh); ghim tay hoặc tọa độ đo thì không vẽ. */
 const ESTIMATE_RING_MIN_M = 250;
 
-export type MapRoute = { id: string; from: [number, number]; to: [number, number]; on: boolean; focus: boolean };
-
-function routeFeatures(routes: MapRoute[]): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features: routes.map((r) => {
-      // Cung cong nhẹ giữa hai điểm để tuyến không trùng đường thẳng ranh giới.
-      const [x1, y1] = r.from;
-      const [x2, y2] = r.to;
-      const mx = (x1 + x2) / 2 - (y2 - y1) * 0.18;
-      const my = (y1 + y2) / 2 + (x2 - x1) * 0.18;
-      const pts: [number, number][] = [];
-      for (let i = 0; i <= 24; i++) {
-        const t = i / 24;
-        pts.push([
-          (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2,
-          (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2,
-        ]);
-      }
-      return {
-        type: "Feature",
-        properties: { id: r.id, on: r.on, focus: r.focus },
-        geometry: { type: "LineString", coordinates: pts },
-      };
-    }),
-  };
-}
+export type { MapRoute } from "./route-layers";
 
 const FLOOD_OPACITY: unknown[] = [
   "match",
@@ -234,6 +215,10 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   // Lớp nguy cơ theo xã (F22): chỉ ở bàn trực, mặc định bật (specs/022 FR-002). Tắt thì không đọc lại nữa.
   const [showRisk, setShowRisk] = useState(true);
   const risk = useCommuneRisk(Boolean(props.deskControls) && showRisk);
+  // Vùng chặn đường do người vẽ (F23): hiện ở bàn trực và màn Điều động.
+  const [showClosures, setShowClosures] = useState(true);
+  const closures = useClosures(Boolean(props.deskControls));
+  const closureCount = drawnClosures(closures.data).length;
   /** Cửa sổ chi tiết của một xã đang mở: chú thích vùng ngập khi rê chuột không được đè lên nó. */
   const detailOpen = useRef(false);
   const identity = useIdentity();
@@ -419,13 +404,13 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         }
         for (const mode of TEAM_MODES) {
           m.addImage(`team:${mode}:0`, teamIcon(mode, false), { pixelRatio: 2 });
-        m.addImage(SILENCE_HATCH_IMAGE, silenceHatch(), { pixelRatio: 2 });
           m.addImage(`team:${mode}:1`, teamIcon(mode, true), { pixelRatio: 2 });
         }
         m.addImage(P1_TAG_IMAGE, p1TagIcon(), { pixelRatio: 2 });
         for (const state of HOUSEHOLD_STATES) {
           m.addImage(`${HH_ICON_PREFIX}${state}`, householdIcon(state), { pixelRatio: 2 });
         }
+        m.addImage(SILENCE_HATCH_IMAGE, silenceHatch(), { pixelRatio: 2 });
         // Dấu nhóm (số sự vụ hoặc số hộ) vẽ khi lần đầu cần tới, không cần phông glyph.
         m.setMissingStyleImageResolver((id) => {
           const c = parseClusterImage(id);
@@ -632,31 +617,9 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             ? { "line-color": light ? MAP_COLORS.ink : MAP_COLORS.cream, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 1 }
             : { "line-color": ["get", "color"], "line-width": 1, "line-dasharray": [2, 3], "line-opacity": 0.4 },
         });
-        m.addSource("routes", { type: "geojson", data: empty, lineMetrics: true });
-        m.addLayer({
-          id: "routes-glow",
-          type: "line",
-          source: "routes",
-          layout: { "line-cap": "round" },
-          paint: {
-            "line-color": MAP_COLORS.route,
-            "line-width": ["case", ["get", "focus"], 12, 7],
-            "line-blur": 6,
-            "line-opacity": ["case", ["get", "on"], 0.35, 0.08],
-          },
-        });
-        m.addLayer({
-          id: "routes",
-          type: "line",
-          source: "routes",
-          layout: { "line-cap": "round" },
-          paint: {
-            "line-color": MAP_COLORS.route,
-            "line-width": ["case", ["get", "focus"], 2.6, 1.6],
-            "line-opacity": ["case", ["get", "on"], 0.95, 0.35],
-            "line-dasharray": [1, 1.6],
-          },
-        });
+        m.addImage(ROUTE_CROSS_IMAGE, routeCrossIcon(), { pixelRatio: 2 });
+        m.addSource(ROUTE_SOURCE, { type: "geojson", data: empty });
+        for (const layer of routeLayers()) m.addLayer(layer);
         // Hai lớp F38 (T037, T038) nằm dưới điểm sự vụ và dưới đội, mặc định ẩn; tắt thì không có dữ liệu.
         m.addSource(SILENCE_SOURCE, { type: "geojson", data: empty });
         for (const layer of silenceLayers()) m.addLayer(layer);
@@ -913,7 +876,6 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
               setSpot(null);
               openSandboxRef.current([e.lngLat.lng, e.lngLat.lat]);
               return;
-  const floodSource = useMemo(() => floodSourcesVi(flood), [flood]);
           }
         });
         setReady(true);
@@ -939,6 +901,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   }, [light]);
 
   const deskControls = Boolean(props.deskControls);
+  const floodSource = useMemo(() => floodSourcesVi(flood), [flood]);
   // Không có tệp lớp thì chú giải không có mục này, và cũng không phải lỗi.
   const hasRisk = risk.isError || (risk.data !== undefined && risk.data.layer.status !== "khong_co");
   const riskBusy = useCallback(
@@ -1118,6 +1081,8 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
   useEffect(() => {
     const m = mapRef.current;
     if (!ready || !m || !selectedId) return;
+    // Đang vẽ vùng, hoặc vừa mở từ liên kết tới một điểm: camera là của người đang vẽ.
+    if (live.current.areaDraw || live.current.focus) return;
     // Sa bàn đang bay tới hoặc đang mở thì camera là của sa bàn: easeTo ở đây sẽ đè lên chuyến bay nghiêng 55° của nó.
     // `sandboxOpenRef` chỉ đúng từ lần kết xuất sau; còn nhấn một sự vụ ở chế độ 3D vừa chọn vừa mở sa bàn trong CÙNG
     // một lần cập nhật, ngay sau effect bay ở trên, nên cần thêm cờ `flightStartedRef` cho đúng lần đó.
@@ -1272,6 +1237,9 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           onDetail={onRiskDetail}
         />
       )}
+      {deskControls && (
+        <ClosureOverlay map={mapObj} lib={libObj} data={closures.data} on={showClosures} light={light} focus={props.focus ?? null} />
+      )}
       {props.areaDraw && <AreaDrawLayer map={mapObj} lib={libObj} draw={props.areaDraw} />}
 
       {spot && spotItems.length > 0 && (
@@ -1280,7 +1248,6 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           items={spotItems}
           samePlace={spot.samePlace}
           selectedId={selectedId}
-                floodSource={floodSource}
           onSelect={props.onSelect}
           onClose={() => {
             setSpot(null);
@@ -1300,8 +1267,24 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             >
               <LegendList
                 overlay={overlay}
+                floodSource={floodSource}
                 layers={
-                  hasRisk && <RiskLegend data={risk.data} failed={risk.isError} on={showRisk} onToggle={setShowRisk} />
+                  (hasRisk || closureCount > 0 || Boolean(routes?.length)) && (
+                    <>
+                      {routes && routes.length > 0 && (
+                        <li className="px-2 py-1">
+                          <p className="mb-1 font-semibold">Tuyến của phương án</p>
+                          <ul className="space-y-1">
+                            <RouteKeyItems routes={routes} />
+                          </ul>
+                        </li>
+                      )}
+                      {closureCount > 0 && <ClosureLegend count={closureCount} on={showClosures} onToggle={setShowClosures} />}
+                      {hasRisk && (
+                        <RiskLegend data={risk.data} failed={risk.isError} on={showRisk} onToggle={setShowRisk} />
+                      )}
+                    </>
+                  )
                 }
               />
             </div>
@@ -1340,6 +1323,17 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
                 className={cn(DESK_CTL, "px-3", mode3d && "font-semibold text-primary")}
               >
                 <BoxIcon className="size-4" aria-hidden /> 3D
+              </button>
+            )}
+            {props.onDrawClosure && !sandboxOpen && (
+              <button
+                type="button"
+                aria-pressed={Boolean(props.areaDraw)}
+                aria-label="Vẽ vùng chặn đường"
+                onClick={props.onDrawClosure}
+                className={cn(DESK_CTL, "px-3", props.areaDraw && "font-semibold")}
+              >
+                <ConstructionIcon className="size-4" aria-hidden /> <span className="max-[860px]:hidden">Chặn đường</span>
               </button>
             )}
             {props.onToggleFull && !sandboxOpen && (
