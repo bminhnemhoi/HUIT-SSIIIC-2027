@@ -385,3 +385,22 @@ test("dừng: đóng kết nối và không nối lại", () => {
   mock.timers.tick(10_000);
   assert.equal(h.sources.length, 1);
 });
+
+test("thẻ của đội và hàng chờ người có thẩm quyền đọc lại ngay khi máy chủ báo đổi (F15, F18 T045)", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 0));
+  // Từng sự kiện một: gộp chung một nhịp thì sự kiện này che sự kiện kia bị bỏ sót.
+  [
+    ["card.upserted", { card_id: "c1", team_id: "doi-1", channel_delivered: false }, [qk.teamCards]],
+    ["card.revoked", { card_id: "c1", team_id: "doi-1" }, [qk.teamCards]],
+    ["policy.pending", { action_id: "pa-1" }, [qk.policyPending, qk.ledger]],
+    ["policy.decided", { action_id: "pa-1", status: "DA_DUYET" }, [qk.policyPending, qk.ledger, qk.outbox]],
+  ].forEach(([event, data, keys], i) => {
+    h.invalidated.length = 0;
+    h.src.emit(event, data, i + 1);
+    mock.timers.tick(400);
+    assert.deepEqual(h.invalidated, keys.map((k) => JSON.stringify(k)), event);
+  });
+  h.stop();
+});

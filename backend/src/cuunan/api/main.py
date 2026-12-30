@@ -888,6 +888,8 @@ def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
         "requested_at": p.requested_at.isoformat(),
         "expires_at": p.expires_at.isoformat() if p.expires_at else None,  # F18 T056
         "rules": [r.model_dump(mode="json") for r in p.rules],
+        # Nguyên văn tin chờ gửi người dân: người chỉ huy phải đọc đúng câu sẽ gửi trước khi duyệt (F18 T045)
+        "body_vi": p.action.payload.get("body_vi"),
         "status": p.status,
         "decided_by": p.decided_by,
         "decided_at": p.decided_at.isoformat() if p.decided_at else None,

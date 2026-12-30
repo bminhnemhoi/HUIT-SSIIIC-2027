@@ -217,6 +217,18 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       schedule(qk.outbox);
     });
+    // F15: thẻ của đội đổi (cập nhật, thu hồi, đội nhận qua kênh nhắn tin); F18: hàng chờ người có thẩm quyền.
+    for (const [name, keys] of [
+      ["card.upserted", [qk.teamCards]],
+      ["card.revoked", [qk.teamCards]],
+      ["policy.pending", [qk.policyPending, qk.ledger]],
+      ["policy.decided", [qk.policyPending, qk.ledger, qk.outbox]],
+    ] as const) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(...keys);
+      });
+    }
     source.addEventListener("replay", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.replay, qk.health);

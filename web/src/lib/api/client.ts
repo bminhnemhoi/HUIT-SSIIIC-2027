@@ -17,8 +17,14 @@ export class ApiError extends Error {
   readonly verdict?: string;
   readonly rules: string[];
   readonly fields: string[];
+  /** F18 T045: máy chủ đã đưa yêu cầu vào hàng "Chờ người có thẩm quyền". */
+  readonly queued: boolean;
 
-  constructor(status: number, detail: string, opts: { verdict?: string; rules?: string[]; fields?: string[] } = {}) {
+  constructor(
+    status: number,
+    detail: string,
+    opts: { verdict?: string; rules?: string[]; fields?: string[]; queued?: boolean } = {},
+  ) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
@@ -26,6 +32,7 @@ export class ApiError extends Error {
     this.verdict = opts.verdict;
     this.rules = opts.rules ?? [];
     this.fields = opts.fields ?? [];
+    this.queued = opts.queued ?? false;
   }
 
   get isPolicy(): boolean {
@@ -75,7 +82,13 @@ export async function toApiError(res: Response): Promise<ApiError> {
   const type = res.headers.get("content-type") ?? "";
   if (type.includes("json")) {
     try {
-      const body = (await res.json()) as { detail?: unknown; message_vi?: string; verdict?: string; rules?: string[] };
+      const body = (await res.json()) as {
+        detail?: unknown;
+        message_vi?: string;
+        verdict?: string;
+        rules?: string[];
+        action_id?: string;
+      };
       if (Array.isArray(body.detail)) {
         const items = body.detail as ValidationItem[];
         const fields = items.map((d) => `${(d.loc ?? []).filter((p) => p !== "body").join(".")}: ${d.msg ?? ""}`);
@@ -84,6 +97,7 @@ export async function toApiError(res: Response): Promise<ApiError> {
       return new ApiError(res.status, String(body.message_vi ?? body.detail ?? res.statusText), {
         verdict: body.verdict,
         rules: body.rules,
+        queued: Boolean(body.action_id),
       });
     } catch {
       /* rơi xuống đọc văn bản */
@@ -147,7 +161,10 @@ export function describeError(err: unknown): { title: string; lines: string[] } 
           const verdict = err.verdict === "HOI_NGUOI" ? "cần người có thẩm quyền" : "chặn";
           return {
             title: `Lá chắn chính sách: ${verdict}`,
-            lines: err.rules.length ? err.rules : [err.detail],
+            lines: [
+              ...(err.rules.length ? err.rules : [err.detail]),
+              ...(err.queued ? ["Yêu cầu đã vào hàng “Chờ người có thẩm quyền” ở màn Điều động."] : []),
+            ],
           };
         }
         return { title: "Không có quyền", lines: [err.detail] };

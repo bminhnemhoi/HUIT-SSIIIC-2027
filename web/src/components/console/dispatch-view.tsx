@@ -38,6 +38,7 @@ import {
   routeNoteVi,
   unassignedReasonVi,
 } from "@/lib/plans";
+import { fillFacts, planChanges, planFacts } from "@/lib/plan-change";
 import { describeTravelSource } from "@/lib/travel-source";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
@@ -54,6 +55,9 @@ import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { QUIET, ReasonField, Submit } from "./incident-actions";
 import { Chip, PriorityBadge, PriorityGlyph, SourceLabel } from "./marks";
+import { OrderWatch } from "./order-watch";
+import { PlanChangedNotice, PlanExplanation } from "./plan-notices";
+import { PolicyQueue } from "./policy-queue";
 import { TeamSwap, teamDisplayName } from "./team-swap";
 
 /** Thẻ nổi che bản đồ: cột trái 88 + 352 + 12, cột phải 16 + 432 + 12, thanh trên 72, dải đội 72. */
@@ -177,6 +181,8 @@ export function DispatchView() {
       onPicked={setPicked}
       focus={focus}
       onFocus={setFocus}
+      reloading={plans.isFetching}
+      onReload={() => void plans.refetch()}
       onApproved={(n) => n > 0 && setStamp(n)}
     />
   ) : null;
@@ -200,6 +206,12 @@ export function DispatchView() {
   );
 
   const teamLine = <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />;
+  const watch = (
+    <>
+      <PolicyQueue />
+      <OrderWatch incidents={incidents.data ?? []} teams={teams.data ?? []} />
+    </>
+  );
 
   if (narrow) {
     return (
@@ -230,6 +242,7 @@ export function DispatchView() {
           >
             {sheet}
           </DataState>
+          {watch}
           {teamLine}
           {historyCard}
         </div>
@@ -257,6 +270,7 @@ export function DispatchView() {
           {sheetStatus === "empty" && (
             <DataState status="empty" skeleton={null} empty={emptySheet} className={sheetPad} />
           )}
+          {watch}
           {teamLine}
           {historyCard}
         </div>
@@ -370,6 +384,8 @@ function PlanSheet({
   onPicked,
   focus,
   onFocus,
+  reloading,
+  onReload,
   onApproved,
 }: {
   plan: DispatchPlan;
@@ -381,6 +397,8 @@ function PlanSheet({
   onPicked: (s: Set<string>) => void;
   focus: string | null;
   onFocus: (id: string | null) => void;
+  reloading: boolean;
+  onReload: () => void;
   onApproved: (n: number) => void;
 }) {
   const identity = useIdentity();
@@ -423,7 +441,26 @@ function PlanSheet({
     if (supportOf(plan, a.incident_id).length > 0) return false;
     return !swapOptions(plan, a.incident_id, teams, otherPlans).some((t) => t.team_id === chosenId);
   });
-  const locked = conflicts.size > 0 || stalePicked;
+  // F14 (`seen_version`): dữ kiện của phương án lúc người chỉ huy mở xem. Khác bản đang có thì khóa nút duyệt cho tới khi
+  // người đó bấm đã xem lại; quyết định của chính mình đang gửi thì không tính là phương án bị đổi.
+  const facts = planFacts(plan, (id) => incById.get(id));
+  const [seen, setSeen] = useState(facts);
+  const filled = fillFacts(seen, facts);
+  if (filled !== seen) setSeen(filled);
+  const changes = planChanges(filled, facts);
+  const outdated = canSwapRows && !decide.isPending && (changes.length > 0 || filled.version !== facts.version);
+  // Sự vụ đổi qua luồng sự kiện mà phương án chưa đọc lại: lấy phiên bản mới để lần duyệt sau không bị từ chối oan.
+  const changeKey = JSON.stringify(changes);
+  useEffect(() => {
+    if (changeKey !== "[]") onReload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đọc lại khi có thay đổi mới, không theo từng lần vẽ
+  }, [changeKey]);
+  const markSeen = () => {
+    decide.reset();
+    setSeen(facts);
+  };
+  const changedIds = new Set(changes.map((c) => c.incidentId));
+  const locked = conflicts.size > 0 || stalePicked || outdated;
 
   const setSwap = (incidentId: string, teamId: string) => {
     const proposed = plan.assignments.find((a) => a.incident_id === incidentId)?.team_id;
@@ -439,7 +476,10 @@ function PlanSheet({
   const send = (approve: string[]) =>
     void sendDecision(
       decide.mutateAsync,
-      { planId: plan.plan_id, body: { approve, note: note.trim(), swaps: swapsFor(plan, approve, chosen) } },
+      {
+        planId: plan.plan_id,
+        body: { approve, note: note.trim(), swaps: swapsFor(plan, approve, chosen), seen_version: plan.version },
+      },
       (p) => {
         const { title, description } = decisionToastVi(p, approve.length);
         toast.success(title, { description });
@@ -451,7 +491,7 @@ function PlanSheet({
   const sendConfirmed = async (snap: DispatchConfirmSnapshot) => {
     const p = await decide.mutateAsync({
       planId: snap.planId,
-      body: { approve: snap.approve, note: snap.note, swaps: snap.swaps },
+      body: { approve: snap.approve, note: snap.note, swaps: snap.swaps, seen_version: snap.seenVersion },
     });
     const { title, description } = decisionToastVi(p, snap.approve.length);
     toast.success(title, { description });
@@ -465,6 +505,7 @@ function PlanSheet({
       support: plan.support_assignments,
       stateOf: (id) => incById.get(id)?.state,
       locked,
+      version: plan.version,
     });
   // Phương án hoặc sự vụ đổi tới mức nội dung trong hộp không còn đúng (dữ liệu tự làm mới) thì đóng hộp, không gửi.
   const confirmLive = confirm != null && snapshotValid(confirm.snap);
@@ -502,6 +543,15 @@ function PlanSheet({
         </div>
         <Chip tone={planStatusVi(plan).tone}>{planStatusVi(plan).text}</Chip>
       </header>
+      {outdated && (
+        <PlanChangedNotice
+          changes={changes}
+          nameOf={(id) => incById.get(id)?.location.commune ?? incById.get(id)?.ticket_code ?? id}
+          reloading={reloading}
+          onSeen={markSeen}
+        />
+      )}
+      <PlanExplanation explanation={plan.explanation} />
 
       <ul className="mt-3" aria-label="Các lệnh phân công đề xuất">
         {plan.assignments.map((a, i) => {
@@ -544,6 +594,7 @@ function PlanSheet({
                 <p className="flex items-center gap-2 text-ui-md font-semibold">
                   <PriorityGlyph priority={inc?.priority ?? null} size={11} />
                   <span className="min-w-0 break-words">{inc?.location.commune ?? inc?.ticket_code ?? a.incident_id}</span>
+                  {outdated && changedIds.has(a.incident_id) && <Chip tone="info">vừa đổi</Chip>}
                 </p>
                 {!(canSwapRows && support.length === 0) && (
                   <>
@@ -642,9 +693,9 @@ function PlanSheet({
       <div className="tear mx-6 my-1" aria-hidden />
 
       <div className="space-y-3 px-6 pt-3 pb-5">
-        <p className="flex items-start gap-2 text-xs text-ink-soft">
+        <div className="flex items-start gap-2 text-xs text-ink-soft">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
-          <span>
+          <div>
             Thời gian đi chỉ để tham khảo.{travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
             {etaBasis && (
               <details className="mt-1">
@@ -652,8 +703,8 @@ function PlanSheet({
                 <span className="mt-1 block">{etaBasis}</span>
               </details>
             )}
-          </span>
-        </p>
+          </div>
+        </div>
         {travel && (
           <dl
             aria-label="Nguồn thời gian di chuyển theo phương tiện"
@@ -716,7 +767,7 @@ function PlanSheet({
                 <button
                   type="button"
                   className="font-medium text-primary underline underline-offset-2 disabled:opacity-50"
-                  disabled={decide.isPending || picked.size === 0}
+                  disabled={decide.isPending || picked.size === 0 || outdated}
                   onClick={() => send([...picked])}
                 >
                   Gửi thử để xem lá chắn chính sách
@@ -725,12 +776,15 @@ function PlanSheet({
             )}
             {locked && (
               <p role="status" className="text-xs font-medium text-p1-ink">
-                {conflicts.size > 0
-                  ? "Chưa phê duyệt được: có đội trùng giữa các lệnh được duyệt."
-                  : "Chưa phê duyệt được: đội đã chọn không còn sẵn sàng."}
+                {outdated
+                  ? "Chưa phê duyệt được: phương án vừa đổi, xem lại phần đã đổi ở đầu tờ lệnh."
+                  : conflicts.size > 0
+                    ? "Chưa phê duyệt được: có đội trùng giữa các lệnh được duyệt."
+                    : "Chưa phê duyệt được: đội đã chọn không còn sẵn sàng."}
               </p>
             )}
-            <ErrorNotice error={decide.error} />
+            {/* Phương án đã đổi thì thông báo ở đầu tờ lệnh nói đủ, không lặp lại lỗi 409 ở đây. */}
+            {!outdated && <ErrorNotice error={decide.error} />}
           </>
         )}
       </div>
@@ -1072,14 +1126,13 @@ function EscalateForm({ id, ticket, done }: { id: string; ticket: string; done: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || m.isPending) return;
-    m.mutate(
-      { id, reason: reason.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
-          done();
-        },
+    // Sự vụ rời danh sách thiếu đội thì mẫu này bị gỡ trước khi `onSuccess` của `mutate` chạy: gắn vào lời hứa.
+    void m.mutateAsync({ id, reason: reason.trim() }).then(
+      () => {
+        toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
+        done();
       },
+      () => undefined,
     );
   };
   return (

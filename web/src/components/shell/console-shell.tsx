@@ -26,12 +26,14 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
+import { usePolicyWaiting } from "@/lib/api/queries-policy";
 import type { GeoStatus, Health, Role } from "@/lib/api/types";
 import { AccountMenu } from "@/components/auth/account-menu";
 import { AutomationSwitch } from "@/components/console/automation-switch";
 import { MoreMenu } from "@/components/shell/more-menu";
 import { useAuth } from "@/lib/auth";
 import { ModeNotice } from "@/components/console/mode-notice";
+import { WaitingBubble, waitingVi } from "@/components/console/policy-queue";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -102,17 +104,21 @@ function RailTip({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function RailLink({ item, active }: { item: NavItem; active: boolean }) {
+/** Màn Điều động có hàng "Chờ người có thẩm quyền" (F18 T045): số việc đang chờ hiện ngay trên lối vào. */
+const DISPATCH = "/dieu-dong";
+
+function RailLink({ item, active, waiting }: { item: NavItem; active: boolean; waiting: number }) {
   const Icon = item.icon;
   return (
     <RailTip label={item.label}>
       <Link
         href={item.href}
-        aria-label={item.label}
+        aria-label={item.label + waitingVi(waiting)}
         aria-current={active ? "page" : undefined}
-        className={cn(RAIL_BUTTON, active && "bg-ink text-background hover:bg-ink hover:text-background")}
+        className={cn(RAIL_BUTTON, "relative", active && "bg-ink text-background hover:bg-ink hover:text-background")}
       >
         <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+        <WaitingBubble n={waiting} />
       </Link>
     </RailTip>
   );
@@ -208,6 +214,7 @@ function BrandMark({ className }: { className?: string }) {
 
 function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: () => void; keysOpen: boolean }) {
   const { light, toggle } = useConsoleTheme();
+  const waiting = usePolicyWaiting();
   return (
     <nav
       aria-label="Màn hình"
@@ -222,11 +229,11 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
       </Link>
       <div className="flex flex-col items-center gap-1">
         {NAV.slice(0, 5).map((n) => (
-          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
+          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} waiting={n.href === DISPATCH ? waiting : 0} />
         ))}
         <span className="my-2 h-px w-6 bg-rule-strong" aria-hidden />
         {NAV.slice(5).map((n) => (
-          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
+          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} waiting={0} />
         ))}
         <MoreMenu side="right" className={RAIL_BUTTON} />
       </div>
@@ -266,6 +273,7 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
 }
 
 function BottomNav({ pathname }: { pathname: string }) {
+  const waiting = usePolicyWaiting();
   return (
     <nav
       aria-label="Màn hình"
@@ -280,12 +288,18 @@ function BottomNav({ pathname }: { pathname: string }) {
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium transition-colors",
+              "relative flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium transition-colors",
               active ? "bg-ink text-background" : "text-ink-soft",
             )}
           >
             <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
             {n.short}
+            {n.href === DISPATCH && waiting > 0 && (
+              <>
+                <span className="sr-only">{waitingVi(waiting)}</span>
+                <WaitingBubble n={waiting} />
+              </>
+            )}
           </Link>
         );
       })}

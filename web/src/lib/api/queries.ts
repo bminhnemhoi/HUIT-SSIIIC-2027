@@ -298,7 +298,7 @@ export function useDecidePlan() {
         identity,
         headers: await reauthHeaders(planId), // chế độ đăng nhập: hỏi lại mật khẩu trước khi duyệt (F26 FR-013)
       }),
-    onSettled: () => invalidate(qk.plans, qk.teams, ...AFTER_INCIDENT_CHANGE),
+    onSettled: () => invalidate(qk.plans, qk.teams, qk.teamCards, ...AFTER_INCIDENT_CHANGE),
   });
 }
 
@@ -308,7 +308,7 @@ export function useTeamStatus() {
   return useMutation({
     mutationFn: ({ teamId, body }: { teamId: string; body: TeamUpdateIn }) =>
       api<IncidentDetail>(`/api/teams/${encodeURIComponent(teamId)}/status`, { method: "POST", body, identity }),
-    onSettled: (_d, _e, v) => invalidate(qk.teams, qk.incident(v.body.incident_id), ...AFTER_INCIDENT_CHANGE),
+    onSettled: (_d, _e, v) => invalidate(qk.teams, qk.teamCards, qk.incident(v.body.incident_id), ...AFTER_INCIDENT_CHANGE),
   });
 }
 
