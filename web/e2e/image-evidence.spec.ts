@@ -5,7 +5,7 @@ import { actorOf, detailOf, HOW_TO_RUN, incidentOf, openEvidence, resetDesk, ser
 import { photo, type UploadFile, withCaptureTime } from "./media-fixtures";
 
 /**
- * F21 T031 (AC-F21-10, AC-F21-14, AC-F21-15): người dân gửi tin kèm ảnh trên form, cán bộ trực thấy khối Ảnh, cờ và ghi kết
+ * F21 T031 (AC-F21-10, AC-F21-14, AC-F21-15, AC-F21-16): người dân gửi tin kèm ảnh trên form, cán bộ trực thấy khối Ảnh, cờ và ghi kết
  * luận. Đi qua máy chủ THẬT: kho ảnh xóa EXIF, quyền xem ảnh, cờ, nhật ký. Ảnh là hình màu có chữ do ca kiểm thử vẽ.
  * Riêng bản quan sát do bộ mô tả GIẢ trả về (`tests/media_fakes_server.py`), không nói gì về độ chính xác đọc ảnh.
  */
@@ -109,7 +109,7 @@ test("người khác vừa ghi kết luận: nói rõ và hiện kết luận đ
   const flag = panel.getByRole("listitem").filter({ hasText: /^Ảnh chụp trước sự vụ/ });
   await flag.getByRole("button", { name: "Ghi kết luận" }).click();
   await flag.getByRole("radio", { name: "Đúng hiện trường" }).check();
-  // Bàn khác ghi trước; chặn luồng sự kiện không cần thiết: bấm ngay
+  // Kết luận của bàn khác tới máy chủ ngay trước kết luận này
   const open = (await (await request.get(`${API}/api/image-flags?status=mo&incident_id=${id}`, { headers: actorOf("chi_huy") })).json()) as { flag_id: string; kind: string }[];
   const target = open.find((f) => f.kind === "anh_chup_truoc_su_vu")!;
   await page.route("**/api/image-flags/*/review", async (route) => {
@@ -121,10 +121,28 @@ test("người khác vừa ghi kết luận: nói rõ và hiện kết luận đ
   await expect(flag.getByText("người chỉ huy ghi", { exact: false })).toBeVisible();
 });
 
+test("ảnh có ghi tọa độ: bàn trực chỉ thấy lời gợi ý, không thấy tọa độ và vị trí sự vụ không đổi theo ảnh", async ({ page, request }) => {
+  await page.goto("/gui-yeu-cau");
+  // Tọa độ bịa, cách xã trong tin vài trăm kilômét
+  const placed = withCaptureTime(await photo(page, "ANH THU CO VI TRI"), new Date(), 1, { lat: 10.654321, lon: 106.123456 });
+  const id = await incidentOf(request, await sendFromForm(page, TEXT, [placed]));
+  const panel = await openEvidence(page, "truc_xa", id);
+  const card = panel.getByRole("listitem", { name: "Ảnh 1" });
+  await expect(card.getByText("Vị trí ghi trong ảnh — gợi ý, cần hỏi lại")).toBeVisible();
+  await expect(panel.getByText(/10[.,]65|106[.,]12/)).toHaveCount(0);
+
+  const detail = await detailOf(request, id);
+  expect(JSON.stringify(detail)).not.toMatch(/10\.65\d|106\.12\d/);
+  const stored = await request.get(`${API}${detail.images[0].media_url}`, { headers: actorOf("truc_xa") });
+  expect((await stored.body()).includes("Exif")).toBe(false);
+});
+
 test("đội trưởng không xem được ảnh và không ghi được kết luận; phiếu tra cứu của người dân không có ảnh", async ({ page, request }) => {
   await page.goto("/gui-yeu-cau");
   const ticket = await sendFromForm(page, TEXT, [withCaptureTime(await photo(page, "ANH THU"), new Date(Date.now() - 2 * DAY))]);
   const id = await incidentOf(request, ticket);
+  // Cờ do việc nền ghi, có thể tới sau biên nhận
+  await expect.poll(async () => (await detailOf(request, id)).images[0].flags.length).toBeGreaterThan(0);
   const [image] = (await detailOf(request, id)).images;
 
   const wanted: string[] = [];
