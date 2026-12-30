@@ -96,6 +96,17 @@ máy chủ trả `CHAN`, ca đơn vị giả lập sai phán quyết của vai `
   `pnpm lint` 0 lỗi; `pnpm typecheck` đạt.
 - **Còn nên làm:** một người trong đội tự bấm lại một lần với vai cán bộ trực xã (màn Báo cáo, "Gửi thử để xem lá chắn chính sách").
 
+## F18 T042: kiểm thử hàng "Chờ người có thẩm quyền", đã viết; bảng trên màn hình chưa có
+
+- **Đạt với máy chủ thật:** `truc_xa` tải CAP thì thấy thông báo chính sách và yêu cầu vào hàng chờ kèm POL-006. Người yêu cầu không
+  tự duyệt được (403). Người chỉ huy duyệt thì bản tin phát hành đúng một lần; từ chối thì không có tệp và không duyệt lại được (409).
+- **Chưa đạt:** `chi_huy` chưa thấy và chưa duyệt được trên màn hình, vì giao diện chưa có bảng này. Đó là T045 của Vai D, không phải
+  lỗi hồi quy. Ca kiểm đã viết, đỏ đúng tại chỗ tìm bảng, đánh dấu `test.fail` để bộ kiểm thử không hỏng; có bảng thì ca này tự nhắc bỏ
+  dấu. AC-F18-19 giữ "Một phần".
+- **Ca bảng giả định:** vùng tên "Chờ người có thẩm quyền" hiện sẵn ở bàn trực (`/`), có nút "Duyệt" và "Từ chối". Đặc tả chưa nói bảng
+  nằm ở đâu, nên người làm T045 cần chốt; đặt chỗ khác thì sửa ca theo.
+- **Kết quả:** `policy.spec.ts` 3 ca đúng mong đợi (2 xanh, 1 đỏ có chủ đích). Không thấy lỗi máy chủ nên không sửa mã sản phẩm.
+
 ## Điểm cần biết, chưa đổi
 
 - Hộ rời hàng rà soát ngay khi được gắn vào sự vụ, trước cả khi đội đánh dấu. Vì vậy câu "hàng rà soát không còn hộ đó" ở bước

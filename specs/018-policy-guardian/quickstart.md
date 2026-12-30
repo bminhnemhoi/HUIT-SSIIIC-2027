@@ -142,7 +142,7 @@ Cách chạy: nhánh `feat/f01-regression-locks` ở commit `b4f1d3f` (PR #91, c
 | 1 | `tests/policy`: 124 đạt, 5 xfail, 2,0 giây |
 | 2 | Toàn bộ: 1.654 đạt, 0 hỏng. Ruff sạch; pyright `src`: 0 lỗi |
 | 3 | Phát lại S1 qua API, đề xuất 23 lệnh, chỉ huy duyệt, một đội nhận. SC-004: 0 lần hệ thống hạ P1. SC-005: 23 tin `DA_GIAO_DOI`, 0 tin có "dự kiến tới". SC-006: `ledger/verify` `valid: true`; mọi bản ghi `POLICY:*` có `payload.policy_version` và mang giờ kịch bản 21/11/2025. Bản ghi `POLICY_QUEUE:DA_DUYET` không mang `policy_version` (không thuộc `POLICY:*`; ghi lại để chủ F18 cân nhắc) |
-| 4 | Không danh tính 401; `truc_xa` 403 `HOI_NGUOI` POL-006; `chi_huy` 403 `HOI_NGUOI` rồi duyệt mục chờ và tải được CAP 200, có `REPORT:XUAT_CAP` (xem đoạn mới ở bước 4). Phần tải CAP trên giao diện đạt ngày 30/12/2026 (T025); phần T042, T045 của Vai D chưa thử |
+| 4 | Không danh tính 401; `truc_xa` 403 `HOI_NGUOI` POL-006; `chi_huy` 403 `HOI_NGUOI` rồi duyệt mục chờ và tải được CAP 200, có `REPORT:XUAT_CAP` (xem đoạn mới ở bước 4). Phần tải CAP trên giao diện đạt ngày 30/12/2026 (T025); hàng chờ đạt qua API, bảng trên màn hình chưa có (T045 của Vai D) |
 | 5 | `check_specs` không lỗi |
 | 6 | Bộ kiểm thử GĐ1: 275 đạt, 5 xfail. Lệnh promptfoo chưa chạy lại trong lần này |
 

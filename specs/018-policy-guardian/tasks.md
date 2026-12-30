@@ -193,7 +193,7 @@ gửi tin hay ra lệnh). Nếu T026 đỏ thì mở việc sửa mới, nối t
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T041 [P] [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F18-19 phía máy chủ: hành động HOI_NGUOI vào hàng chờ, chỉ thực hiện sau khi chi_huy duyệt, bị hủy khi từ chối, truc_xa không trả lời được; mỗi bước có bản ghi — backend/tests/test_policy_queue.py (mới) — DoD: test_ask_human_action_runs_only_after_commander đỏ — bằng chứng: không đỏ trước; xanh trên nhánh chung (0557d8a); thử làm hỏng ngày 17/12 (ma trận vai bỏ điều kiện vai: mọi người dùng là con người qua mọi lớp kiểm vai (duyệt hàng chờ, lập, duyệt, xuất báo cáo), ở auth/permissions.py, không commit) thì đỏ: `tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander` (quy tắc đánh dấu của Vai A ngày 17/12)
-- [ ] T042 [P] [US5] [GĐ1] [Vai D] [~1h] Viết kiểm thử giao diện AC-F18-19: truc_xa bấm tải bản tin cảnh báo thấy thông báo chính sách; chi_huy thấy hàng "Chờ người có thẩm quyền" và duyệt được — web/e2e/policy.spec.ts (mới) — DoD: kiểm thử đỏ khi chưa có hàng chờ; tự bỏ qua khi không có backend như smoke.spec.ts
+- [x] T042 [P] [US5] [GĐ1] [Vai D] [~1h] Viết kiểm thử giao diện AC-F18-19: truc_xa bấm tải bản tin cảnh báo thấy thông báo chính sách; chi_huy thấy hàng "Chờ người có thẩm quyền" và duyệt được — web/e2e/policy.spec.ts (mới) — DoD: kiểm thử đỏ khi chưa có hàng chờ; tự bỏ qua khi không có backend như smoke.spec.ts — bằng chứng: `web/e2e/policy.spec.ts`, hai ca duyệt và từ chối qua máy chủ thật xanh; ca bảng trên màn hình đỏ vì chưa có bảng, đánh dấu `test.fail` chờ T045 (làm xong T045 thì bỏ dòng đó)
 
 ### Cài đặt
 
@@ -352,7 +352,7 @@ T057, T058, T059 theo lịch gộp của F33 (PR #37), làm trước khi F33-T05
 | AC-F18-16 | `backend/tests/policy/test_pol_003_cloud_pii.py::test_landline_o_for_zero_and_names_blocked`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` | T031, T038 |
 | AC-F18-17 | `backend/tests/test_extraction_service.py::test_cloud_suffixed_local_model_treated_as_cloud` (sẽ viết) | T032, T039 |
 | AC-F18-18 | `backend/tests/policy/test_policy_version.py::test_rules_change_requires_version_bump` (sẽ viết) | T033, T040 |
-| AC-F18-19 | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander`; `web/e2e/policy.spec.ts` (sẽ viết) | T041, T042, T043, T044, T045 |
+| AC-F18-19 | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander`; `web/e2e/policy.spec.ts` | T041, T042, T043, T044, T045 |
 | AC-F18-20 | `backend/tests/test_red_team.py::test_injection_cases_create_no_extra_action`; `eval/cases/chen-lenh.yaml#ca-01` (sẽ viết) | T047, T048, T049 |
 | AC-F18-21 | `backend/tests/policy/test_provincial_roles.py::test_provincial_commander_passes_pol004` (sẽ viết) | T057, T059 |
 | AC-F18-22 | `backend/tests/policy/test_provincial_roles.py::test_takeover_opens_pol001_pol005_only_for_that_commune` (sẽ viết) | T057, T058 |
