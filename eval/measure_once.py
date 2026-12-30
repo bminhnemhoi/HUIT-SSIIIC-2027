@@ -464,6 +464,8 @@ def table(plan: Plan, out: Path, manifest: Mapping[str, Any]) -> str:
         f'Mã `{manifest["git_commit"][:12]}`, OFFLINE, không mô hình ngôn ngữ. Cột "{FINAL.label}" là quy tắc và người đọc thứ hai (bộ '
         f'phân loại thống kê, chỉ chuyển tin P3 sang người trực); cột "{RULES_ONLY.label}" để thấy riêng phần của quy tắc. Trong ngoặc '
         "là khoảng tin cậy 95% (khoảng rộng hơn giữa bootstrap theo sự vụ và Wilson) và cỡ mẫu.",
+        "",
+        "Phần bỏ bớt từng thành phần nằm ở `so-sanh.md` của mỗi kịch bản. Ba dòng điều đội ở đó đổi giữa hai lượt chạy cùng một mã, nên chỉ là số của lượt này.",
     ]
     for scenario in plan.scenarios:
         lines += scenario_table(scenario, out)
@@ -505,7 +507,8 @@ def unsafe(plan: Plan, out: Path) -> bool:
 
 
 def outputs(plan: Plan, out: Path) -> dict[str, Any]:
-    """Phần đầu ra phải trùng khi chạy lại: từng tin, từng ca, từng cặp. Bỏ giờ chạy và thời gian máy."""
+    """Phần đầu ra phải trùng khi chạy lại: từng tin, từng ca, từng cặp. Bỏ giờ chạy và thời gian máy, và bảng so sánh: ba dòng điều
+    đội ở đó đổi giữa hai lượt, vì hai phương án ngang nhau thì mã sự vụ (ngẫu nhiên) quyết định."""
     found: dict[str, Any] = {}
     for u in SETUPS:
         folder = out / u.folder
