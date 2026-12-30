@@ -16,8 +16,8 @@ Mỗi cặp đội–sự vụ đường bộ ra đúng một trong ba kết qu�
   Quá hạn hay lỗi một lần thì bộ định tuyến bị coi là vắng cho cả lượt: không bắt người chỉ huy chờ n lần thời hạn.
 
 Bản gọn: chỉ tính chặng từ căn cứ tới sự vụ, nên khi có tuyến, mỗi đội đường bộ nhận MỘT điểm mỗi phương án (chặng nối
-tiếp giữa hai sự vụ chưa được định tuyến). Ca nô không theo đường bộ (``mat_nuoc``, R7; giữ thời gian ước lượng của GĐ0
-vì bỏ hệ số 1,4 còn chờ chủ spec F14). Đội đi bộ giữ ước lượng, kèm cờ cắt vùng chặn.
+tiếp giữa hai sự vụ chưa được định tuyến). Ca nô không theo đường bộ (``mat_nuoc``, R7; giữ thời gian ước lượng của GĐ0,
+gồm hệ số 1,4: Vai A quyết giữ ngày 31/12/2026). Đội đi bộ giữ ước lượng, kèm cờ cắt vùng chặn.
 """
 
 from __future__ import annotations

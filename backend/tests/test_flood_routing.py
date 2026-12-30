@@ -245,7 +245,7 @@ def test_boat_goes_on_water_and_keeps_its_estimate():
 
 def test_boat_cost_is_straight_line_not_road_graph():
     """T018, AC-F23-03: thời gian ca nô chỉ phụ thuộc khoảng cách chim bay và tốc độ ca nô; không hỏi bộ định tuyến
-    đường bộ. Hệ số 1,4 đang giữ (T020 chờ chủ spec F14), nên nhãn tuyến phải nói hệ số đó."""
+    đường bộ. Hệ số 1,4 giữ theo quyết định của Vai A ngày 31/12/2026 (T020), nên nhãn tuyến phải nói hệ số đó."""
     from cuunan.dispatch.routes import build_routes
     from cuunan.dispatch.solver import DETOUR, SPEED_KMH
     from cuunan.geo.coords import haversine_m

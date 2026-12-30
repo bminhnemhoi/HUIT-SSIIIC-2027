@@ -200,7 +200,7 @@ tại giờ của tin cuối (05:20 ngày 21/11/2025, nên phương án ban đê
 | Ban đêm (+0.1 L) | 24 | 0 | 2 | 0 | 1 | 15 |
 
 - Không cấu hình nào làm mất P1. Mỗi hướng đổi làm đổi mức nhiều nhất 2 trong 59 sự vụ.
-- Phương án ban đêm đổi 2 sự vụ, trong đó 1 sự vụ sang chờ người. Chưa đủ căn cứ để đưa vào công thức; đội quyết ở T033.
+- Phương án ban đêm đổi 2 sự vụ, trong đó 1 sự vụ sang chờ người. Chưa đủ căn cứ để đưa vào công thức. Vai A quyết ngày 31/12/2026 (T033): giữ trọng số và ngưỡng 65/40 hiện nay.
 - Chưa chạy trên S2: đó là tập giữ riêng chưa đóng băng (F24 T021), và số này có thể ảnh hưởng tới việc chốt θ1, θ2.
 - Công cụ gộp ở #182 tự chép lại một phần luật nên mốc chuẩn lệch bộ chấm thật ở 13/59 sự vụ (thiếu vị trí, đã an toàn, kêu
   cứu chưa rõ). Từ 23/12 nó gọi thẳng `triage()`; bảng trên là số sau khi sửa.
