@@ -23,7 +23,7 @@ export function BoundaryCredit() {
       <a href="https://data.humdata.org/dataset/cod-ab-vnm" target="_blank" rel="noreferrer">
         OCHA, Cục Thống kê
       </a>{' '}
-      (CC BY-IGO 3.0), đã giản lược nét
+      (CC BY-IGO 3.0), đã giản lược nét. Sơ đồ minh họa, không phải bản đồ chính thức.
     </p>
   );
 }

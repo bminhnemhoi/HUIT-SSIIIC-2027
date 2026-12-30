@@ -29,7 +29,8 @@ const NO_DATA_CODES = PROVINCES.filter((p) => !RISK_CODES.has(p.code)).map((p) =
 const PROVINCE_SHAPE = "svg [data-province]";
 const RISK_SHAPE = "svg [data-province][data-risk-level]";
 const PROVINCE_ITEM = "[data-province-item]";
-const NO_DATA_MARK = 'svg :is(.pattern-no-data, [fill*="pattern-no-data"])';
+const NO_DATA_MARK = "svg .prov.pattern-no-data";
+const PAINTED = "svg .prov[data-lvl]";
 
 test.beforeAll(async ({ request }) => {
   const res = await request.get(`${API}/health`, { timeout: 5_000 });
@@ -123,12 +124,16 @@ test("no data pattern", async ({ page }) => {
   const external = await openAtlas(page);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 
-  test.fail(true, "chờ F41 T074: họa tiết pattern-no-data và chữ “chưa có dữ liệu” chưa có");
-
   await expect(page.locator(NO_DATA_MARK), "mỗi tỉnh không có dòng mang họa tiết riêng").toHaveCount(NO_DATA_CODES.length);
-  await expect(page.getByText(/chưa có dữ liệu/).first()).toBeVisible();
-  // Tỉnh vắng mặt không được tô màu của cấp nào.
-  await expect(page.locator(RISK_SHAPE)).toHaveCount(RISK.entries.length);
+  await expect(page.locator(NO_DATA_MARK).first()).toHaveCSS("fill", /pattern-no-data/);
+  await expect(page.locator(".legend").getByText("chưa có dữ liệu")).toBeVisible();
+  // Tỉnh vắng mặt không được tô màu của cấp nào, và không chỗ nào gọi nó là "cấp 0" hay "chưa có cảnh báo".
+  await expect(page.locator(PAINTED)).toHaveCount(RISK.entries.length);
+  const missing = PROVINCES.find((p) => p.code === NO_DATA_CODES[0])!;
+  await page.getByRole("button", { name: /Xem cả 34 tỉnh/ }).click();
+  await page.locator(`.zone-list button[data-code="${missing.code}"]`).click();
+  await expect(page.locator(".panel .lvl-chip")).toHaveText("–Chưa có dữ liệu cấp rủi ro");
+  await expect(page.locator("main")).not.toContainText(/cấp 0|chưa có cảnh báo/i);
 });
 
 test("invalid risk file rejected whole", async ({ page }) => {
@@ -221,4 +226,19 @@ test.describe("atlas with reduced motion", () => {
     });
     expect(drawing, "giảm chuyển động: nét tỉnh phải hiện ngay, không bị cắt để vẽ dần").toBe(0);
   });
+});
+
+test("full province list keeps the heading and the collapse button in view", async ({ page }) => {
+  await openAtlas(page);
+  await page.getByRole("button", { name: /Xem cả 34 tỉnh/ }).click();
+  await expect(page.locator(".zone-list button")).toHaveCount(PROVINCES.length);
+
+  // Đi tới tỉnh cuối bằng bàn phím: danh sách cuộn bên trong, khung trang đứng yên.
+  await page.locator(".zone-list button").last().focus();
+  await expect(page.locator(".zone-list button").last()).toBeInViewport();
+  expect(await page.locator(".home-page").evaluate((e) => e.scrollTop), "khung trang bị cuộn lệch").toBe(0);
+  await expect(page.locator("#hero-title")).toBeInViewport();
+
+  await page.getByRole("button", { name: "Thu gọn" }).click();
+  await expect(page.getByRole("button", { name: /Xem cả 34 tỉnh/ })).toBeInViewport();
 });
