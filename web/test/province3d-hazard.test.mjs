@@ -53,6 +53,13 @@ test("vùng chưa thấy: khung trừ vùng đã chụp, lỗ bên trong vẫn l
   assert.equal(unseen(undefined, [100, 4, 120, 25]).features[0].geometry.coordinates.length, 1);
 });
 
+test("năm ghi công Copernicus là năm của ảnh vệ tinh hoặc của lưu lượng sông, không phải năm đang xem", () => {
+  const r = rowsAt(full, "2027-01-08T02:00:00Z");
+  assert.deepEqual([r.flood.year, r.river.year, r.rain.year, r.storm.year], ["2026", "2026", undefined, undefined]);
+  const blind = { layers: [{ ...full.layers[0], coverage: fc([]), data: fc([]) }] };
+  assert.equal(rowsAt(blind, "2027-01-08T02:00:00Z").flood.year, "2026", "chưa chụp vùng này thì lấy năm tải số liệu");
+});
+
 test("sông: ngày trống không thành số 0", () => {
   const l = { ...full.layers[3], data: fc([point([109, 13], { name: null, peak_m3s: 5, days: days(null, 5) })]) };
   assert.equal(rivers(l, Date.parse("2026-12-22T15:00:00Z")).points.length, 0);

@@ -22,6 +22,7 @@ export function SightCard({ sight, photo, onClose }: { sight: Landmark; photo?: 
             <a href={photo.trang_goc} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
               Ảnh {photo.nam ? `năm ${photo.nam}` : "chụp thật"}: {photo.tac_gia}, {photo.giay_phep}
             </a>
+            . Đã thu nhỏ và cắt.
           </p>
         ) : (
           <p className="text-ui-xs text-ink-soft">Chưa có ảnh thật dùng được cho nơi này.</p>

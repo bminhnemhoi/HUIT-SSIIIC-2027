@@ -16,6 +16,13 @@ test("ca nuoc 3d: so ngap theo dung ranh gioi, tim xa va lui ve ca nuoc", async 
   await unseen.click();
   await panel.getByRole("button", { name: "Ẩn vùng vệ tinh chưa thấy" }).click();
 
+  // F28 T074: ghi công cạnh số liệu, và nguồn ranh giới ở hộp Nguồn dữ liệu.
+  await expect(panel.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toBeVisible();
+  await expect(panel).toContainText(/Copernicus Emergency Management Service information \d{4}/);
+  await page.getByRole("button", { name: "Nguồn dữ liệu" }).click();
+  await expect(page.getByRole("dialog", { name: "Nguồn dữ liệu" })).toContainText("sapnhap.bando.com.vn");
+  await page.getByRole("button", { name: "Nguồn dữ liệu" }).click();
+
   // Ba mức nhìn, và quay lại từng bước.
   const levels = page.getByRole("group", { name: "Mức nhìn" });
   await levels.getByRole("button", { name: "Xã" }).click();
@@ -31,6 +38,7 @@ test("ca nuoc 3d: so ngap theo dung ranh gioi, tim xa va lui ve ca nuoc", async 
   const card = page.getByRole("region", { name: "Danh thắng đang xem" });
   await expect(card.getByRole("img", { name: /Chùa Cầu/ })).toBeVisible();
   await expect(card.getByRole("link", { name: /Gary Todd.*CC0/ })).toBeVisible();
+  await expect(card).toContainText("Đã thu nhỏ và cắt.");
   await page.getByLabel("Tìm xã, tỉnh").fill("chua dau");
   await page.keyboard.press("Enter");
   await expect(card.getByText("Chưa có ảnh thật dùng được cho nơi này.")).toBeVisible();
