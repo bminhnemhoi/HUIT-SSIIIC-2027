@@ -61,8 +61,14 @@ test("cau bao vi tri con chua chac hien nguyen van, bam mot lan la sang ghim lai
   await page.goto(`/?id=${encodeURIComponent(d.incident_id)}`);
   const panel = panelOf(page, d);
   await expect(panel.getByText(said!, { exact: true })).toBeVisible();
+  // Đang đọc bằng chứng mà bấm ghim lại: tab thu lại nhường chỗ cho ô ghim, bản đồ chờ bấm điểm ngay.
+  const evidence = panel.getByRole("tab", { name: /^Bằng chứng/ });
+  await evidence.click();
+  await expect(evidence).toHaveAttribute("aria-selected", "true");
   await panel.getByRole("button", { name: "Ghim lại vị trí" }).click();
+  await expect(evidence).toHaveAttribute("aria-selected", "false");
   await expect(panel.getByRole("tab", { name: "Ghim vị trí" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByRole("status").getByText("Bấm vào bản đồ để đặt điểm.", { exact: false })).toBeVisible();
   await expect(panel.getByRole("region", { name: "Tìm vị trí chi tiết" })).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

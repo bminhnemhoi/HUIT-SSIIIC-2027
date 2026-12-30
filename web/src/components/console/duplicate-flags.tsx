@@ -55,7 +55,7 @@ export function DuplicateFlags({
               onClick={() => onMerge(f.incident_id)}
               className="ml-auto inline-flex h-9 shrink-0 items-center justify-center rounded-control bg-panel px-3 font-semibold text-ink transition-colors hover:bg-select"
             >
-              Gộp vào sự vụ này<span className="sr-only">, mã {code}</span>
+              Gộp vào sự vụ này <span className="sr-only">mã {code}</span>
             </button>
           )}
         </div>

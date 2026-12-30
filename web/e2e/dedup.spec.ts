@@ -99,7 +99,7 @@ test("AC-F09-18: gop tay tu co, khong co ly do thi khong gop", async ({ page, re
     if (r.method() === "POST" && r.url().endsWith("/merge")) sent.push(r.postDataJSON());
   });
 
-  await flagsOf(page, kept).getByRole("button", { name: `Gộp vào sự vụ này, mã ${other.ticket_code}` }).click();
+  await flagsOf(page, kept).getByRole("button", { name: `Gộp vào sự vụ này mã ${other.ticket_code}` }).click();
   const form = panelOf(page, kept).getByRole("region", { name: "Gộp sự vụ khác vào đây" });
   // Sự vụ kia đã chọn sẵn, con trỏ ở ô lý do; bấm từ cờ chưa gộp gì cả.
   await expect(form).toContainText(other.ticket_code!);

@@ -83,7 +83,7 @@ for (const theme of ["dark", "light"] as const) {
     await actions.getByLabel("Ai đang gặp nạn?").fill("bà Tư");
     await actions.getByText("Tin sai", { exact: true }).click();
     await scan("ô ghi gọi lại");
-    await panel.getByRole("button", { name: "Gộp vào sự vụ này, mã MUCP2A" }).click();
+    await panel.getByRole("button", { name: "Gộp vào sự vụ này mã MUCP2A" }).click();
     await scan("gộp từ cờ");
     await page.getByRole("button", { name: /nơi cần gọi lại/ }).click();
     await expect(page.getByRole("list", { name: "Danh sách cần gọi lại" }).getByRole("listitem")).toHaveCount(3);
