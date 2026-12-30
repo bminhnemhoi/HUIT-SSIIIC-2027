@@ -273,12 +273,16 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
   );
 }
 
+/** Rộng theo chữ của từng mục: chia đều sáu cột thì "Điều động" xuống hai dòng và bị cắt ở màn 390. */
+const BOTTOM_ITEM =
+  "flex min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium whitespace-nowrap transition-colors";
+
 function BottomNav({ pathname }: { pathname: string }) {
   const waiting = usePolicyWaiting();
   return (
     <nav
       aria-label="Màn hình"
-      className="fixed inset-x-0 bottom-0 z-40 grid h-13 auto-cols-fr grid-flow-col gap-1 border-t border-rule bg-panel px-2 pt-0.5 pb-1 min-[861px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex h-13 gap-0.5 border-t border-rule bg-panel px-1 pt-0.5 pb-1 min-[861px]:hidden"
     >
       {NAV.filter((n) => n.mobile).map((n) => {
         const Icon = n.icon;
@@ -289,7 +293,8 @@ function BottomNav({ pathname }: { pathname: string }) {
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium transition-colors",
+              BOTTOM_ITEM,
+              "relative",
               active ? "bg-ink text-background" : "text-ink-soft",
             )}
           >
@@ -306,7 +311,7 @@ function BottomNav({ pathname }: { pathname: string }) {
       })}
       <MoreMenu
         side="top"
-        className="flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium text-ink-soft transition-colors"
+        className={cn(BOTTOM_ITEM, "text-ink-soft")}
       >
         Khác
       </MoreMenu>

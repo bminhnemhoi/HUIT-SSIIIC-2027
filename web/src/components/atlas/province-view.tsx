@@ -185,7 +185,7 @@ function OverviewTable({ data, hover, onHover }: { data: ProvinceOverview; hover
               <th scope="col" className={cn(TH, "w-9 text-right")}>
                 P1
               </th>
-              <th scope="col" className={cn(TH, "w-16 text-right")}>
+              <th scope="col" className={cn(TH, "w-18 pl-3 text-right")}>
                 P1 chưa có đội
               </th>
             </tr>

@@ -290,7 +290,7 @@ function previewOf({ incident_id, kind }, ctx) {
       field("security_kind", "Loại việc", label_vi),
       field("priority", "Mức", inc.priority),
       field("people_count", "Số người", inc.people_count ? String(inc.people_count) : null),
-      field("location", "Vị trí", `${inc.location.lat}, ${inc.location.lon}`),
+      field("location", "Vị trí", `${inc.location.lat.toFixed(5)}, ${inc.location.lon.toFixed(5)}`),
       field("commune_name", "Xã", inc.location.commune),
       field("first_report_at", "Báo lần đầu", "08:12 ngày 30/12"),
     ],

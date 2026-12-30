@@ -54,6 +54,24 @@ test("viec khac chi hien viec cua vai dang ngoi", async ({ page }) => {
   // Màn hẹp: cùng nút đó nằm ở thanh đáy.
   await page.setViewportSize({ width: 390, height: 844 });
   await role(page, "Cán bộ trực xã");
+  // Sáu mục vẫn nằm trên một dòng và trong màn hình, kể cả máy nhỏ 360.
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const nav = page.getByRole("navigation", { name: "Màn hình" }).filter({ visible: true });
+    const spill = await nav.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return [...el.querySelectorAll("a, button")]
+        .filter((n) => {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          const r = range.getBoundingClientRect();
+          return r.top < box.top || r.bottom > box.bottom || r.left < 0 || r.right > window.innerWidth || r.height > 40;
+        })
+        .map((n) => n.textContent);
+    });
+    expect(spill, `thanh đáy ở ${width}: mục bị cắt`).toEqual([]);
+    await expect(nav.locator("a, button")).toHaveCount(6);
+  }
   await page.getByRole("button", { name: "Việc khác" }).click();
   await menu.getByRole("link", { name: "Tổng quan theo xã" }).click();
   await expect(page).toHaveURL(/\/tinh$/);
