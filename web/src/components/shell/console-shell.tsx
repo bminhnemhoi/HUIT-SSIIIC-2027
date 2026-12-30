@@ -29,6 +29,7 @@ import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
 import type { GeoStatus, Health, Role } from "@/lib/api/types";
 import { AutomationSwitch } from "@/components/console/automation-switch";
+import { ModeNotice } from "@/components/console/mode-notice";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -482,6 +483,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           {account}
         </div>
         {stoppedLabel}
+        <ModeNotice />
       </div>
     );
   }
@@ -490,6 +492,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
       <div className="chrome-surface flex h-9 items-stretch divide-x divide-rule overflow-hidden rounded-full">{pills}</div>
       {account}
       {stoppedLabel}
+      <ModeNotice />
     </div>
   );
 }
@@ -509,10 +512,19 @@ export const DOCK_SHEET = "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame bor
 const MAP_ROUTES = ["/", "/dieu-dong", "/doi", "/tinh"];
 
 /** Màn không có bản đồ: dải trạng thái dính mép trên phải; tên màn chỉ cho trình đọc màn hình. */
-function TopBar({ pathname }: { pathname: string }) {
+function TopBar({ pathname, onHeight }: { pathname: string; onHeight: (px: number) => void }) {
   const key = Object.keys(CONTEXT).find((k) => isActive(pathname, k)) ?? "";
+  const bar = useRef<HTMLElement>(null);
+  // Dải này cao thêm khi có dòng "ĐÃ DỪNG" hay dòng chế độ (F19 T021): đo thật để nội dung bên dưới không bị che.
+  useEffect(() => {
+    if (!bar.current) return;
+    const seen = new ResizeObserver(([e]) => e && onHeight(Math.round(e.borderBoxSize[0]?.blockSize ?? 44)));
+    seen.observe(bar.current);
+    return () => seen.disconnect();
+  }, [onHeight]);
   return (
     <header
+      ref={bar}
       className={cn(
         DOCK_RIGHT,
         "w-[424px] rounded-bl-frame border-l max-[1180px]:w-[372px] max-[860px]:left-0 max-[860px]:w-auto max-[860px]:rounded-none max-[860px]:border-l-0",
@@ -534,15 +546,16 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const fullMap = MAP_ROUTES.some((r) => (r === "/" ? pathname === "/" : isActive(pathname, r)));
   const main = useRef<HTMLElement>(null);
   const keys = useShortcutHelp(desk);
-  const stopped = useAutomation().data?.state === "DA_DUNG";
+  const [barHeight, setBarHeight] = useState(44);
   usePageEntrance(main, pathname);
   return (
     <div className="relative min-h-dvh bg-background">
       <SideRail pathname={pathname} onKeys={desk ? keys.toggle : undefined} keysOpen={keys.open} />
-      {!fullMap && <TopBar pathname={pathname} />}
+      {!fullMap && <TopBar pathname={pathname} onHeight={setBarHeight} />}
       <main
         ref={main}
-        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pb-24 min-[861px]:pb-0 min-[861px]:pl-14", !fullMap && (stopped ? "pt-19" : "pt-11"))}
+        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pb-24 min-[861px]:pb-0 min-[861px]:pl-14")}
+        style={fullMap ? undefined : { paddingTop: barHeight }}
       >
         {children}
       </main>
