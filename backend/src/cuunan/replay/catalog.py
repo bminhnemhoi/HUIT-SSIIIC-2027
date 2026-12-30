@@ -18,10 +18,11 @@ from cuunan.replay.scenario import Scenario, load_scenario
 
 
 def scenario_card(scenario: Scenario) -> dict[str, Any]:
-    """Mô tả một kịch bản đã nạp. ``last_message_at`` là mốc xa nhất còn tin để tua tới."""
+    """Mô tả một kịch bản đã nạp. ``last_message_at`` là mốc xa nhất còn tin để tua tới; ``offsets_s`` là giờ của từng tin
+    (giây từ giờ gốc, theo thứ tự phát) để màn Diễn tập vẽ nhịp tin và nói trước bao nhiêu tin sẽ vào khi tua."""
     header = dataset_header(scenario)
     channels = Counter(m.origin_channel.value for m in scenario.messages)
-    last = max((m.t_offset_s for m in scenario.messages), default=0)
+    offsets = [m.t_offset_s for m in scenario.messages]
     return {
         "scenario_id": scenario.scenario_id,
         "title": str(scenario.meta.get("title") or scenario.scenario_id),
@@ -30,9 +31,10 @@ def scenario_card(scenario: Scenario) -> dict[str, Any]:
         "label_review_status": header["label_review_status"],
         "warning_vi": header["warning"],
         "base_time": scenario.base_time.isoformat(),
-        "last_message_at": (scenario.base_time + timedelta(seconds=last)).isoformat(),
+        "last_message_at": (scenario.base_time + timedelta(seconds=max(offsets, default=0))).isoformat(),
         "message_count": len(scenario.messages),
         "origin_channels": dict(channels.most_common()),
+        "offsets_s": offsets,
     }
 
 

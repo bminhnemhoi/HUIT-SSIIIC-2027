@@ -1345,7 +1345,13 @@ def export_report(
 # ------------------------------------------------------------------ trình phát lại
 @app.get("/api/replay", dependencies=[Depends(require("replay.read", read=True))])
 def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
-    return {**runner.status.__dict__, "available": playable_scenarios(center.settings.data_dir)}
+    st = runner.status
+    return {
+        **st.__dict__,
+        "available": playable_scenarios(center.settings.data_dir),
+        # F04 T049: giờ kịch bản đang chạy; ``scenario_time`` chỉ là giờ của tin vừa tiêm nên đứng yên giữa hai tin
+        "clock_now": center.now().isoformat() if st.scenario_id else None,
+    }
 
 
 @app.post("/api/replay/start")

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import time
+from datetime import datetime
 
 from cuunan.config import get_settings
 from cuunan.replay import catalog
@@ -48,6 +50,7 @@ def test_card_says_dataset_role_channels_and_hours(client, data_dir):  # noqa: F
         "last_message_at": "2025-11-19T19:30:00+07:00",
         "message_count": 3,
         "origin_channels": {"zalo": 2, "sms": 1},
+        "offsets_s": [0, 60, 5400],
     }
 
 
@@ -90,3 +93,35 @@ def test_cards_match_the_playable_list_of_the_repo():
     assert all(c["dataset_role"] != "giu_rieng" for c in cards)
     s1 = cards[0]
     assert sum(s1["origin_channels"].values()) == s1["message_count"] == 77
+
+
+def test_status_carries_the_running_scenario_clock(client, data_dir):  # noqa: F811
+    """Màn Diễn tập hiện giờ kịch bản đang chạy, không phải giờ của tin vừa tiêm: giữa hai tin đồng hồ vẫn đi."""
+    assert client.get("/api/replay").json()["clock_now"] is None  # chưa phát thì chưa có giờ kịch bản
+    base = "2025-11-19T18:00:00+07:00"
+    _scenario(
+        data_dir,
+        "T-1",
+        {"base_time": base},
+        rows=[
+            {"msg_id": "a", "t_offset_s": 0, "text": "nước lên"},
+            {"msg_id": "b", "t_offset_s": 360000, "text": "nước lên nữa"},
+        ],
+    )
+    body = {"scenario": "T-1", "speed": 3600}
+    assert client.post("/api/replay/start", json=body, headers=CHI_HUY).status_code == 200
+    try:
+        deadline = time.monotonic() + 10
+        while client.get("/api/replay").json()["sent"] < 1 and time.monotonic() < deadline:
+            time.sleep(0.02)
+        first = client.get("/api/replay").json()
+        time.sleep(0.2)
+        client.post("/api/replay/pause", headers=CHI_HUY)
+        held = client.get("/api/replay").json()
+        assert held["sent"] == first["sent"] == 1  # chưa tới tin thứ hai
+        assert held["scenario_time"] == base  # giờ của tin vừa tiêm đứng yên
+        assert datetime.fromisoformat(held["clock_now"]) > datetime.fromisoformat(first["clock_now"])
+        time.sleep(0.1)
+        assert client.get("/api/replay").json()["clock_now"] == held["clock_now"]  # tạm dừng thì đứng
+    finally:
+        client.post("/api/replay/stop", headers=CHI_HUY)
