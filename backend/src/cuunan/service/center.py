@@ -246,6 +246,7 @@ from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
 from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
+from cuunan.service.citizen_danger import CitizenDanger
 from cuunan.service.console_detail import enrich_detail
 from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
@@ -977,6 +978,7 @@ class CommandCenter:
         self._citizen_safe_at: dict[str, datetime] = {}
         # Báo "đã an toàn" khi tin còn chờ lập sự vụ (mã tin → thời điểm báo): gắn vào sự vụ lúc lập xong (``step_fuse``)
         self._early_safe: dict[str, datetime] = {}
+        self.citizen_danger = CitizenDanger(self)  # F16: người dân báo vẫn còn nguy hiểm, chờ người liên lạc
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
@@ -1253,6 +1255,7 @@ class CommandCenter:
         # F16 AC-F16-21: giờ và pin của câu trả lời gần nhất, cờ pin yếu; chỉ đọc, không vào điểm xếp mức
         view["last_seen"] = last_seen_view(self.store.last_seen.get(inc.incident_id))
         view |= self.team_contact.view(inc)  # đội im lặng đang báo, đội vừa bị thu hồi lệnh
+        view |= self.citizen_danger.view(inc)
         view["late_report_count"] = self.team_presses.count(inc.incident_id)
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
@@ -1327,6 +1330,7 @@ class CommandCenter:
             )
         if inc.state in CLOSED:
             self.needs_review.close_for(inc)
+            self.citizen_danger.settle(inc)
         if not _QUEUE_LEFT.isdisjoint(path):
             self.store.alerts_sent.discard(inc.incident_id)  # quay lại hàng chờ thì cảnh báo quá hạn lần nữa
         if inc.state in (S.RESOLVED, S.REJECTED):
@@ -4259,6 +4263,8 @@ class CommandCenter:
                 payload=payload,
                 at=now,
             )
+            if result != CallbackResult.CHUA_LIEN_LAC_DUOC:
+                self.citizen_danger.settle(inc)
             if result == CallbackResult.XAC_NHAN:
                 inc.last_confirmed_at = now
                 if inc.state == S.UNCONFIRMED:
@@ -4321,6 +4327,7 @@ class CommandCenter:
             note = redact_free_text(note)
             inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
             inc.independent_sources = count_sources(inc)
+            self.citizen_danger.settle(inc)
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -4337,7 +4344,8 @@ class CommandCenter:
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
-        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
+        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước. Người dân
+        vừa báo "đã an toàn" hay "vẫn còn nguy hiểm" thì sự vụ có mặt ở đây dù đã xác minh.
 
         Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags``: cờ nguồn của sự vụ (đồng loạt, số từng báo sai).
         """
@@ -4349,9 +4357,10 @@ class CommandCenter:
                 if not self.sees(actor, inc.incident_id):  # F26 T022, T010
                     continue
                 safe_at = self._citizen_safe_at.get(inc.incident_id)
+                danger_at = self.citizen_danger.last_at(inc)
                 status = verification_status(inc)
                 if inc.state in (S.RESOLVED, S.REJECTED) or (
-                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None
+                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None and danger_at is None
                 ):
                     continue
                 waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
@@ -4373,6 +4382,7 @@ class CommandCenter:
                             "flags": sorted({f.kind.value for f in inc.source_flags}),
                             # F16: người giữ mã phiếu báo "đã an toàn"; gọi lại xác nhận rồi mới đóng
                             "citizen_reported_safe_at": safe_at.isoformat() if safe_at else None,
+                            "citizen_reported_danger_at": danger_at.isoformat() if danger_at else None,
                         },
                     )
                 )
@@ -6834,7 +6844,8 @@ class CommandCenter:
         Tác nhân là người, không có vai nội bộ (research.md R-03), nên không vượt được I1, I6 hay kiểm vai của F13.
         Báo an toàn không bao giờ tự đóng: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà (spec mục
         Clarifications). Báo còn nguy hiểm thì sự vụ ``STALE`` hay đã bị bác bỏ (I6) về lại hàng chờ; sự vụ đã đóng không
-        mở lại được nên lời báo vào cổng như một tin mới. Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
+        mở lại được nên lời báo vào cổng như một tin mới; mọi trường hợp chưa đóng thì bàn trực được báo ngay và lời báo ở
+        lại trên phiếu tới khi có người liên lạc (``service/citizen_danger.py``). Mọi câu trả lời đều vào nhật ký.
         """
         with self.store.lock:
             waiting = self._waiting_message(code.strip().upper())
@@ -6846,13 +6857,17 @@ class CommandCenter:
             before = inc.state
             follow_up: str | None = None
             back = kind == "con_nguy_hiem" and before in (S.STALE, S.REJECTED)
+            still_open = before != S.RESOLVED
             if kind == "con_nguy_hiem":  # hai câu trái nhau: câu sau thắng (spec mục Trường hợp biên)
                 self._citizen_safe_at.pop(inc.incident_id, None)
+                if still_open:
+                    # I5 tính mốc xác nhận lại từ lúc này, không đưa sự vụ về STALE
+                    inc.last_confirmed_at = now
+            else:
+                self.citizen_danger.withdraw(norm)
             if back:
-                # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
-                # STALE ngay ở nhịp tick kế tiếp. Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ
-                # thống chuyển theo lời báo; bản ghi CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
-                inc.last_confirmed_at = now
+                # Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ thống chuyển theo lời báo; bản ghi
+                # CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
                 self._walk(inc, [S.TRIAGED], SYSTEM, "người dân báo vẫn còn nguy hiểm")
                 ack = "DA_DUA_LAI_HANG_DOI"
             elif before == S.RESOLVED:
@@ -6880,9 +6895,11 @@ class CommandCenter:
                 },
                 at=now,
             )
+            if kind == "con_nguy_hiem" and still_open:
+                self.citizen_danger.report(norm, inc)
             if back:
                 self._retriage(inc)
-            elif inc.state != before:
+            elif still_open:  # cờ trên phiếu và danh sách gọi lại vừa đổi
                 self._emit(inc)
             return {
                 "ticket_code": norm,
@@ -6895,12 +6912,14 @@ class CommandCenter:
         self, norm: str, msg_id: str, kind: Literal["an_toan", "con_nguy_hiem"]
     ) -> dict[str, Any]:
         """(Dưới khóa kho) Trả lời khi tin đã có mã phiếu mà sự vụ chưa lập xong (đang trích xuất, chờ thử lại hay chờ xử
-        lý tay). Lời báo an toàn chờ theo mã tin rồi thành cờ gọi lại của sự vụ; câu sau thắng."""
+        lý tay). Lời báo chờ rồi thành cờ trên phiếu và danh sách gọi lại khi lập xong; câu sau thắng."""
         now = self.now()
         if kind == "an_toan":
             self._early_safe.setdefault(msg_id, now)
+            self.citizen_danger.withdraw(norm)
         else:
             self._early_safe.pop(msg_id, None)
+            self.citizen_danger.report(norm, None)
         ack = "SE_GOI_LAI" if kind == "an_toan" else "DANG_XU_LY"
         self.ledger.append(
             actor_kind=ActorKind.HUMAN,

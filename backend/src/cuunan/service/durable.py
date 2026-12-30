@@ -104,6 +104,7 @@ class SessionKeeper:
         keep("text_contacts", tuple[str, ...], lambda: c._text_contacts, c._text_contacts.update)
         keep("citizen_safe_at", datetime, lambda: c._citizen_safe_at, c._citizen_safe_at.update)
         keep("early_safe", datetime, lambda: c._early_safe, c._early_safe.update)
+        c.citizen_danger.attach(keep)  # người dân báo vẫn còn nguy hiểm, chưa ai liên lạc
         # Phương án đang chờ: mã luồng của đồ thị và đội giữ cho P1 chờ xem lại
         keep("plan_threads", str, lambda: c._plan_threads, c._plan_threads.update)
         keep("held_teams", dict[str, str], lambda: c._held_teams, c._held_teams.update)
