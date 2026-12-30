@@ -7,6 +7,7 @@ import re
 import sys
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -25,7 +26,15 @@ def metric(value, unit="tỷ lệ", n=30):
 
 
 def fake_measure(
-    *, violations=0, level="P1", boom=(), only=mo.SETUPS, ident=COMMIT[:12], errors=(), compare=None
+    *,
+    violations=0,
+    level="P1",
+    boom=(),
+    only=mo.SETUPS,
+    ident: str | None = COMMIT[:12],
+    errors=(),
+    compare=None,
+    pairs=None,
 ):
     """Ghi đúng hình dạng tệp của các bước thật, không mở tập nào. ``boom``: các kế hoạch bị hỏng giữa chừng."""
 
@@ -66,9 +75,10 @@ def fake_measure(
             ]
             for c in plan.cases:
                 mo._write(out / u.folder / f"{Path(c).stem}.json", {"summary": summary, "cases": cases})
-        if plan.pairs:
-            body = {"pairs": 50, "word_accuracy": 0.9123, "failures": ["N01"]}
-            mo._write(out / f"{Path(plan.pairs).stem}.json", body)
+        body = {"pairs": 50, "word_accuracy": 0.9123, "failures": ["N01"]}
+        if pairs and plan is not mo.REHEARSAL:
+            body = {"reason": pairs}
+        mo._write(out / f"{Path(plan.pairs).stem}.json", body)
 
     return run
 
@@ -87,6 +97,7 @@ def ready(monkeypatch, tmp_path):
     monkeypatch.setattr(mo, "snapshot", snapshot)
     monkeypatch.setattr(mo, "check_register", lambda root: None)
     monkeypatch.setattr(mo, "check_code", lambda root: None)
+    monkeypatch.setattr(mo, "check_pairs", lambda root: None)
     monkeypatch.setattr(mo, "measure", fake_measure())
     return copied
 
@@ -171,7 +182,7 @@ def test_a_rehearsal_does_not_use_up_the_run(ready, tmp_path):
 def test_rehearsal_opens_no_held_out_file():
     held_out = {*mo.OFFICIAL.scenarios, *mo.OFFICIAL.cases}
     assert not held_out & {*mo.REHEARSAL.scenarios, *mo.REHEARSAL.cases}
-    assert mo.REHEARSAL.pairs is None
+    assert Path(mo.REHEARSAL.pairs).name != Path(mo.OFFICIAL.pairs).name
 
 
 def test_a_broken_run_leaves_a_trace_and_must_be_declared(ready, monkeypatch, tmp_path):
@@ -249,7 +260,7 @@ def test_the_measured_final_setup_is_the_one_on_stage():
 def fake_step(seen=None, *, replay_errors=(), broken=None):
     """Bước giả ghi đúng tệp mà bước thật ghi. ``broken``: công cụ dừng bằng ngoại lệ, không ghi gì."""
 
-    def step(args, setup, root, *, ok=mo.MEASURED, stdout=None):
+    def step(args, setup, root, *, ok=mo.MEASURED, stdout: Any = None):
         tool = args[1] if args[0] == "-m" else Path(args[0]).name
         if seen is not None:
             seen.append((tool, setup.folder, root))
@@ -257,6 +268,9 @@ def fake_step(seen=None, *, replay_errors=(), broken=None):
             if 1 not in ok:
                 raise mo.StepError(f"{args[0]}: mã thoát 1 (RuntimeError)")
             return 1
+        if "--json" in args:
+            stdout.write(b'{"pairs": 2, "word_accuracy": 0.6, "failures": [{"id": "T2", "input": "x"}]}')
+            return 0
         if "--rows" in args:
             rows = Path(args[args.index("--rows") + 1])
             mo._write(rows, {"replay_errors": list(replay_errors), "rows": []})
@@ -278,10 +292,11 @@ def test_both_setups_reach_every_step(monkeypatch, tmp_path):
     mo._write(tmp_path / "ma/eval/cases/tiep-nhan.yaml", [])
     mo.measure(mo.REHEARSAL, tmp_path / "ra", jobs=1, root=tmp_path / "ma")
     tools = {"cuunan.replay.cli", "metrics.py", "compare.py", "run_cases.py"}
-    assert set(seen) == {(t, u.folder, tmp_path / "ma") for t in tools for u in mo.SETUPS}
+    pairs = ("cuunan.nlp.evaluate", mo.FINAL.folder, tmp_path / "ma")  # lượt chạy thử cũng đi qua bước cặp
+    assert set(seen) == {(t, u.folder, tmp_path / "ma") for t in tools for u in mo.SETUPS} | {pairs}
 
 
-@pytest.mark.parametrize("why", ["commit", "check_register", "check_code"])
+@pytest.mark.parametrize("why", ["commit", "check_register", "check_code", "check_pairs"])
 def test_nothing_is_opened_when_refused(ready, monkeypatch, tmp_path, why):
     def refuse(*_):
         raise mo.RefusedError(why)
@@ -376,8 +391,9 @@ def test_a_message_that_breaks_the_pipeline_is_counted_not_hidden(monkeypatch, t
     [
         ({"errors": ["B-2: RuntimeError"]}, "1 tin làm hệ thống ném lỗi (RuntimeError)"),
         ({"compare": "eval/compare.py: mã thoát 1 (RuntimeError)"}, "không có bảng so sánh"),
+        ({"pairs": "mã thoát 1 (KeyError)"}, "cap-chuan-hoa.yaml: chưa chấm được (mã thoát 1 (KeyError))"),
     ],
-    ids=["tin-loi", "so-sanh-hong"],
+    ids=["tin-loi", "so-sanh-hong", "cap-hong"],
 )
 def test_a_partial_fault_keeps_the_measured_numbers_and_is_published(
     ready, monkeypatch, tmp_path, trouble, said
@@ -388,6 +404,7 @@ def test_a_partial_fault_keeps_the_measured_numbers_and_is_published(
     assert said in text
     assert "B-2" not in text  # mã tin sai không hiện ra màn hình
     assert "50,0%" in text
+    assert ("Chuẩn hóa 50 cặp" in text) is ("pairs" not in trouble)
     monkeypatch.setattr(mo, "gaps", lambda plan, out: ["hỏng"])
     with pytest.raises(mo.StepError, match="hỏng"):  # chạy thử mà chưa trọn thì phải sửa trước khi đo
         run(tmp_path, "thu", rehearse=True)
@@ -408,6 +425,31 @@ def test_pairs_keep_only_the_ids_of_the_wrong_ones(tmp_path):
     mo.measure_pairs(str(pairs), tmp_path / "ra", ROOT)
     report = mo._read(tmp_path / "ra/cap.json")
     assert (report["pairs"], report["failures"]) == (1, ["T1"])
+    pairs.write_text("- {id: T1, input: nước lên, reference: nước lên}\n", encoding="utf-8", newline="\n")
+    mo.measure_pairs(str(pairs), tmp_path / "ra", ROOT)  # băm lệch: ghi lý do, không bỏ các tập đã đo
+    assert mo._read(tmp_path / "ra/cap.json") == {"reason": "-m cuunan.nlp.evaluate: mã thoát 1 (LỖI)"}
+
+
+def test_the_real_pair_file_is_checked_but_not_scored(monkeypatch, tmp_path):
+    """Sổ đóng băng không kiểm băm ghi ở README của tệp cặp, mà bộ chấm cặp thì đòi."""
+    mo.check_pairs(ROOT)
+    pairs = tmp_path / mo.OFFICIAL.pairs
+    pairs.parent.mkdir(parents=True)
+    pairs.write_text("khong phai danh sach cap", encoding="utf-8")
+    (tmp_path / "backend").mkdir()
+    monkeypatch.setattr(mo, "step_env", lambda root, setup, real=mo.step_env: real(ROOT, setup))
+    for said, ok in ((mo.sha256(pairs), True), ("0" * 64, False)):
+        (pairs.parent / "README.md").write_text(f"sha256: {said}\n", encoding="utf-8")
+        if ok:
+            mo.check_pairs(tmp_path)
+        else:
+            with pytest.raises(mo.RefusedError, match="không khớp băm"):
+                mo.check_pairs(tmp_path)
+
+
+def test_a_rehearsal_scores_its_own_pairs(tmp_path):
+    mo.measure_pairs(mo.REHEARSAL.pairs, tmp_path, ROOT)
+    assert mo._read(tmp_path / "cap-thu.json")["failures"] == ["T2"]
 
 
 @pytest.mark.parametrize(

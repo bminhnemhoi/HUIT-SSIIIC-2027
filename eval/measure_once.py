@@ -85,7 +85,7 @@ SETUPS = (FINAL, RULES_ONLY)
 class Plan:
     scenarios: tuple[str, ...]
     cases: tuple[str, ...]
-    pairs: str | None
+    pairs: str
 
 
 OFFICIAL = Plan(
@@ -93,7 +93,11 @@ OFFICIAL = Plan(
     ("giu-rieng-01.yaml", "giu-rieng-02.yaml"),
     "eval/normalise/cap-chuan-hoa.yaml",
 )
-REHEARSAL = Plan(("S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10"), ("tiep-nhan.yaml",), None)
+REHEARSAL = Plan(
+    ("S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10"),
+    ("tiep-nhan.yaml",),
+    "backend/tests/data/cap-thu/cap-thu.yaml",  # hai cặp tự đặt, một đúng một sai
+)
 
 SCENARIO_ROWS: tuple[tuple[str, str], ...] = (
     ("incident_p1_recall", "Sự vụ P1 được xếp P1 ngay khi tin P1 đầu tiên đến"),
@@ -216,6 +220,23 @@ def check_register(root: Path) -> None:
     )
     if done.returncode:
         raise RefusedError("sổ đóng băng eval/FROZEN.md không khớp: chạy eval/freeze.py --check để xem")
+
+
+def _readme(pairs: str) -> str:
+    return Path(pairs).with_name("README.md").as_posix()
+
+
+def check_pairs(root: Path) -> None:
+    """Bộ chấm cặp đòi băm ở README của tệp cặp, sổ đóng băng không kiểm điều đó. Chỉ so băm, chưa chấm."""
+    pairs = OFFICIAL.pairs
+    probe = (
+        "import sys; from pathlib import Path; from cuunan.nlp.evaluate import read_frozen_sha256;"
+        "sys.exit(read_frozen_sha256(Path(sys.argv[1])) != sys.argv[2])"
+    )
+    try:
+        run_step(["-c", probe, _readme(pairs), sha256(root / pairs)], FINAL, root, ok=frozenset({0}))
+    except StepError as exc:
+        raise RefusedError(f"{pairs} không khớp băm ghi ở {_readme(pairs)}") from exc
 
 
 def refuse_second_run(results: Path, *, after_failure: bool) -> list[str]:
@@ -351,19 +372,17 @@ def measure_cases(name: str, out: Path, setup: Setup, root: Path) -> None:
 
 
 def measure_pairs(pairs: str, out: Path, root: Path) -> None:
-    readme = Path(pairs).with_name("README.md").as_posix()
+    saved = out / f"{Path(pairs).stem}.json"
+    args = ["-m", "cuunan.nlp.evaluate", pairs, "--readme", _readme(pairs), "--json"]
     with tempfile.TemporaryFile() as said:
-        run_step(
-            ["-m", "cuunan.nlp.evaluate", pairs, "--readme", readme, "--json"],
-            FINAL,
-            root,
-            ok=frozenset({0}),
-            stdout=said,
-        )
+        try:  # hỏng ở đây không được bỏ các tập giữ riêng đã đo xong
+            run_step(args, FINAL, root, ok=frozenset({0}), stdout=said)
+        except StepError as exc:
+            _write(saved, {"reason": str(exc)})
+            return
         said.seek(0)
         report = json.loads(said.read())
-    report["failures"] = [f["id"] for f in report["failures"]]
-    _write(out / f"{Path(pairs).stem}.json", report)
+    _write(saved, report | {"failures": [f["id"] for f in report["failures"]]})
 
 
 def measure(plan: Plan, out: Path, *, jobs: int, root: Path) -> None:
@@ -376,9 +395,8 @@ def measure(plan: Plan, out: Path, *, jobs: int, root: Path) -> None:
             ),
             *((f"{c}, {u.label}", lambda c=c, u=u: measure_cases(c, out, u, root)) for c in plan.cases),
         ]
-    if plan.pairs is not None:  # chuẩn hóa chữ chạy trước cả hai bộ đọc: một lượt là đủ
-        pairs = plan.pairs
-        steps.append((pairs, lambda: measure_pairs(pairs, out, root)))
+    # Chuẩn hóa chữ chạy trước cả hai bộ đọc: một lượt là đủ
+    steps.append((plan.pairs, lambda: measure_pairs(plan.pairs, out, root)))
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         running = [(name, pool.submit(step)) for name, step in steps]
         for name, job in running:
@@ -401,7 +419,7 @@ def strays(plan: Plan, out: Path, ident: str) -> list[str]:
 
 
 def gaps(plan: Plan, out: Path) -> list[str]:
-    """Chỗ lần đo không trọn: tin làm hệ thống ném lỗi, bảng so sánh không chạy được. Mã tin chỉ nằm trong ``tung-tin.json``."""
+    """Chỗ lần đo không trọn: tin làm hệ thống ném lỗi, bảng so sánh hay tệp cặp không chạy được. Mã tin chỉ nằm trong ``tung-tin.json``."""
     found = []
     for s, u in product(plan.scenarios, SETUPS):
         folder = out / u.folder / s
@@ -412,6 +430,8 @@ def gaps(plan: Plan, out: Path) -> list[str]:
             )
         if reason := _read(folder / "so-sanh.json").get("reason"):
             found.append(f"{s}, {u.label}: không có bảng so sánh ({reason})")
+    if reason := _read(out / f"{Path(plan.pairs).stem}.json").get("reason"):
+        found.append(f"{plan.pairs}: chưa chấm được ({reason})")
     return found
 
 
@@ -489,8 +509,8 @@ def table(plan: Plan, out: Path, manifest: Mapping[str, Any]) -> str:
         cells = [c[k] for k in ("total", "pass", "fail", "known_defect", "violations")]
         cells += [len(p1), right, human, len(p1) - right - human]
         lines.append(f"| {name} | {u.label} | " + " | ".join(map(str, cells)) + " |")
-    if plan.pairs is not None:
-        p = _read(out / f"{Path(plan.pairs).stem}.json")
+    p = _read(out / f"{Path(plan.pairs).stem}.json")
+    if "reason" not in p:
         lines += [
             "",
             f"Chuẩn hóa {p['pairs']} cặp: đúng {100 * p['word_accuracy']:.1f}% số từ, {len(p['failures'])} cặp còn sai.".replace(
@@ -519,8 +539,7 @@ def outputs(plan: Plan, out: Path) -> dict[str, Any]:
         folder = out / u.folder
         found |= {f"{s}, {u.label}": _read(folder / s / "tung-tin.json")["rows"] for s in plan.scenarios}
         found |= {f"{c}, {u.label}": _read(folder / f"{Path(c).stem}.json")["cases"] for c in plan.cases}
-    if plan.pairs is not None:
-        found[plan.pairs] = _read(out / f"{Path(plan.pairs).stem}.json")["failures"]
+    found[plan.pairs] = _read(out / f"{Path(plan.pairs).stem}.json").get("failures")
     return found
 
 
@@ -602,6 +621,7 @@ def official(
     with snapshot(ident) as root:
         check_register(root)
         check_code(root)
+        check_pairs(root)
         if not rehearse:
             warm_up(ident, jobs=jobs, root=root)
         manifest = new_manifest(ident, rehearse=rehearse, failed=failed)

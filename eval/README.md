@@ -103,7 +103,7 @@ $PY eval/measure_once.py --verify eval/results/<ngày>-do-mot-lan
 $PY eval/base_accuracy.py eval/results/<ngày>-do-mot-lan
 ```
 
-Mọi bước chạy trong một bản chép sạch của commit đang đứng, ở thư mục tạm (khoảng 110 MB, xong thì xóa). Sửa tệp trong lúc đo, tệp chưa commit hay venv cài trỏ về cây khác đều không chạm tới phép đo. Lần đo thật tự chạy thử trọn vẹn trên tập phát triển trước; có gì hỏng thì dừng khi chưa mở tập giữ riêng.
+Mọi bước chạy trong một bản chép sạch của commit đang đứng, ở thư mục tạm (khoảng 110 MB, xong thì xóa). Sửa tệp trong lúc đo, tệp chưa commit hay venv cài trỏ về cây khác đều không chạm tới phép đo. Lần đo thật tự chạy thử mọi bước trên tập phát triển trước (bước cặp chuẩn hóa dùng hai cặp ở `backend/tests/data/cap-thu/`) và so băm của tệp cặp thật với `eval/normalise/README.md`; có gì hỏng thì dừng khi chưa mở tập giữ riêng.
 
 Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, kết quả đo thật không nằm ngay trong `eval/results/`, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức, mức mong đợi và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
 
