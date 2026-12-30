@@ -79,8 +79,8 @@ const idsIn = (page: Page, layer: string) =>
     layer,
   );
 
-function fulfil(page: Page, path: string, body: unknown | (() => unknown)): Promise<void> {
-  return page.route(`${API}${path}`, (route) =>
+async function fulfil(page: Page, path: string, body: unknown | (() => unknown)): Promise<void> {
+  await page.route(`${API}${path}`, (route) =>
     route.request().method() === "GET"
       ? route.fulfill({ status: 200, contentType: "application/json", headers: CORS, body: JSON.stringify(typeof body === "function" ? (body as () => unknown)() : body) })
       : route.fallback(),

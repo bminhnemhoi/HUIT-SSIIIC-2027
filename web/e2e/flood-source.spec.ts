@@ -59,7 +59,7 @@ for (const { name, zones, legend } of [
     await page.getByRole("button", { name: "Chú giải" }).click();
 
     for (const z of zones) {
-      const [[lon, lat]] = z.geometry.coordinates;
+      const [[[lon, lat]]] = z.geometry.coordinates;
       const p = await page.evaluate((c) => {
         const m = (window as unknown as Required<Win>).__cuunanMap;
         m.jumpTo({ center: c, zoom: 12 });

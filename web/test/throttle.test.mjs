@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, mock, test } from "node:test";
 import { createThrottle } from "@/lib/throttle";
 
 describe("tiết lưu nguồn dữ liệu bản đồ", () => {
-  beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 }));
+  beforeEach(() => {
+    mock.timers.reset(); // chạy chung tiến trình với live-stream.test.mjs, tệp đó bật đồng hồ giả cho mọi ca
+    mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  });
   afterEach(() => mock.timers.reset());
 
   test("giá trị đầu sau khoảng lặng đẩy ngay, không chờ hết nhịp", () => {
