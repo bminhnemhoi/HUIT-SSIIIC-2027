@@ -12,6 +12,7 @@ import { scanSource } from "./check-design.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-design.mjs", import.meta.url));
 const WEB_ROOT = fileURLToPath(new URL("..", import.meta.url));
+const BASELINE = fileURLToPath(new URL("./design-baseline.json", import.meta.url));
 
 const scan = (text, rules, filePath = "src/x.tsx") => scanSource(filePath, text, rules);
 
@@ -234,12 +235,70 @@ test("allowlist entry needs a reason", () => {
   }
 });
 
-test("src tree is clean (colour, space, type, radius)", { todo: "chờ Tiến chọn bậc cho 92 giá trị ngoài thang (F41 T020)" }, () => {
-  const result = runCli(["--root", WEB_ROOT, "--rules", "D-COLOR,D-SPACE,D-TYPE,D-RADIUS"]);
+/** Dựng cây tạm một tệp `src/x.tsx` và tệp số ghi, chạy bộ quét với `--baseline`. */
+function runBaseline(source, design, extra = []) {
+  const dir = mkdtempSync(join(tmpdir(), "check-design-"));
+  try {
+    mkdirSync(join(dir, "src"), { recursive: true });
+    writeFileSync(join(dir, "src", "x.tsx"), source);
+    const file = join(dir, "baseline.json");
+    writeFileSync(file, JSON.stringify({ design, contrast: [{ giữ: "nguyên" }] }));
+    const result = runCli(["--root", dir, "--baseline", file, ...extra]);
+    return { ...result, saved: JSON.parse(readFileSync(file, "utf8")) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
-  assert.equal(result.status, 0, result.stdout.split("\n").slice(-2).join("\n"));
-  assert.match(result.stdout, /Tổng: D-COLOR 0 · D-SPACE 0 · D-TYPE 0 · D-RADIUS 0/);
+test("baseline: a new violation fails and prints file and line", () => {
+  const known = runBaseline('const a = "#fff";\n', { "D-COLOR": { "src/x.tsx": 1 } });
+  assert.equal(known.status, 0, known.stdout + known.stderr);
+
+  const added = runBaseline('const a = "#fff";\nconst b = "#ff0000";\n', { "D-COLOR": { "src/x.tsx": 1 } });
+  assert.equal(added.status, 1);
+  assert.match(added.stdout, /D-COLOR \S*src\/x\.tsx:2:12 "#ff0000"/);
+  assert.match(added.stdout, /2 chỗ, số ghi 1/);
+
+  // Tệp không có trong số ghi thì số ghi là 0.
+  assert.equal(runBaseline('const a = "#fff";\n', {}).status, 1);
 });
+
+test("baseline: a count above the real one fails and --update only lowers it", () => {
+  const source = 'const a = "#fff";\nconst b = "p-[3px]";\n';
+  const design = { "D-COLOR": { "src/x.tsx": 3 }, "D-TYPE": { "src/da-xoa.tsx": 2 } };
+
+  const stale = runBaseline(source, { ...design, "D-SPACE": { "src/x.tsx": 1 } });
+  assert.equal(stale.status, 1);
+  assert.match(stale.stdout, /D-COLOR src\/x\.tsx: còn 1 chỗ, số ghi 3/);
+  assert.match(stale.stdout, /D-TYPE src\/da-xoa\.tsx: còn 0 chỗ, số ghi 2/);
+
+  // D-SPACE chưa có trong số ghi: --update hạ hai luật kia, không thêm luật này, và vẫn đỏ.
+  const updated = runBaseline(source, design, ["--update"]);
+  assert.equal(updated.status, 1);
+  assert.deepEqual(updated.saved, { design: { "D-COLOR": { "src/x.tsx": 1 } }, contrast: [{ giữ: "nguyên" }] });
+});
+
+test("baseline: --rules leaves the other rules out", () => {
+  const result = runBaseline('const a = "#fff";\n', { "D-TYPE": { "src/x.tsx": 9 } }, ["--rules", "D-TITLE"]);
+  assert.equal(result.status, 0, result.stdout);
+});
+
+// Bốn ca "cây mã sạch" (T016, T025, T033, T060) đọc cây mã thật và chạy theo kiểu bánh cóc: design-baseline.json ghi số chỗ
+// còn nợ của từng tệp, thêm một chỗ là đỏ, sửa bớt mà không hạ số ghi cũng đỏ. Một luật chỉ thật sự sạch khi không còn dòng
+// nào trong tệp đó.
+for (const [group, rules, tasks] of [
+  ["colour, space, type, radius", "D-COLOR,D-SPACE,D-TYPE,D-RADIUS", "T020"],
+  ["priority tokens", "D-PRIO", "T029"],
+  ["native tooltips", "D-TITLE", "T035"],
+  ["motion", "D-MOTION", "T062"],
+]) {
+  test(`src tree is clean (${group}), apart from the recorded debt of ${tasks}`, () => {
+    const result = runCli(["--root", WEB_ROOT, "--rules", rules, "--baseline", BASELINE]);
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    for (const rule of rules.split(",")) assert.match(result.stdout, new RegExp(`${rule} \\d+`));
+  });
+}
 
 test("unknown rule exits 2", () => {
   const result = runCli(["--rules", "D-NOPE"]);

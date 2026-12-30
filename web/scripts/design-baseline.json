@@ -1,0 +1,61 @@
+{
+  "note": "Số vi phạm còn nợ của từng tệp và các phép đo màu còn trượt, đo ngày 31/12/2026. Chỉ được hạ: node scripts/check-design.mjs --baseline scripts/design-baseline.json --update",
+  "design": {
+    "D-COLOR": {
+      "src/components/map3d/build-scene.ts": 2,
+      "src/components/map3d/drought.ts": 1,
+      "src/components/map3d/fire.ts": 2,
+      "src/components/map3d/flash-flood-fx.ts": 2,
+      "src/components/map3d/hazard-fx.ts": 2,
+      "src/components/map3d/landslide.ts": 1,
+      "src/components/map3d/palette.ts": 17,
+      "src/components/map3d/sa-ban-layer.ts": 3,
+      "src/components/map3d/sa-ban-preview.tsx": 2,
+      "src/components/province3d/palette.ts": 13
+    },
+    "D-TYPE": {
+      "src/components/atlas/atlas-view.tsx": 3,
+      "src/components/citizen-portal.tsx": 1,
+      "src/components/console/dispatch-view.tsx": 3,
+      "src/components/console/field-view.tsx": 1,
+      "src/components/console/incident-detail.tsx": 1,
+      "src/components/console/reports-view.tsx": 2
+    },
+    "D-RADIUS": {
+      "src/components/console/dispatch-view.tsx": 1,
+      "src/components/ui/tooltip.tsx": 1
+    },
+    "D-TITLE": {
+      "src/components/console/dispatch-view.tsx": 1,
+      "src/components/nation3d/nation-view.tsx": 1
+    },
+    "D-MOTION": {
+      "src/components/console/dispatch-view.tsx": 1,
+      "src/components/console/reports-view.tsx": 1
+    },
+    "D-PRIO": {
+      "src/components/atlas/province-view.tsx": 2,
+      "src/components/atlas/simulated.tsx": 2,
+      "src/components/citizen-portal.tsx": 17,
+      "src/components/console/dispatch-view.tsx": 12,
+      "src/components/console/edit-fields-form.tsx": 1,
+      "src/components/console/error-notice.tsx": 3,
+      "src/components/console/field-view.tsx": 5,
+      "src/components/console/household-review.tsx": 1,
+      "src/components/console/incident-actions.tsx": 5,
+      "src/components/console/incident-detail.tsx": 13,
+      "src/components/console/location-finder.tsx": 5,
+      "src/components/console/marks.tsx": 17,
+      "src/components/console/queue.tsx": 12,
+      "src/components/console/replay-view.tsx": 3,
+      "src/components/console/reports-view.tsx": 5,
+      "src/components/console/team-swap.tsx": 1,
+      "src/components/manual-call-dialog.tsx": 3,
+      "src/components/map/incident-map.tsx": 2,
+      "src/components/nation3d/nation-view.tsx": 3,
+      "src/components/province3d/province-3d-view.tsx": 7,
+      "src/components/shell/console-shell.tsx": 7
+    }
+  },
+  "contrast": []
+}

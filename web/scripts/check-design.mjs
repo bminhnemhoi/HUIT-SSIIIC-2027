@@ -4,10 +4,13 @@
  * thuộc tính title và token ưu tiên trong `web/src`. Định nghĩa 7 luật: specs/041-design-system/contracts/
  * design-checks.md mục 1.
  *
- * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>]
+ * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>] [--baseline <tệp> [--update]]
  * Mã thoát: 0 sạch, 1 có vi phạm, 2 cấu hình sai. Không thêm phụ thuộc: chỉ dùng mô-đun `node:`.
+ *
+ * `--baseline`: so với số vi phạm còn nợ của từng tệp (scripts/design-baseline.json). Đỏ khi một tệp có nhiều hơn số ghi,
+ * và đỏ khi số ghi cao hơn thật, nên số nợ chỉ đi xuống. `--update` hạ số ghi về số thật, không bao giờ nâng.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -377,10 +380,86 @@ function isAllowedColor(hit, sourceLines, entries, fileKey) {
   );
 }
 
+const describe = (hit) => `${hit.rule} ${hit.path}:${hit.line}:${hit.col} "${hit.match}" — ${MESSAGES[hit.rule]}`;
+
+/**
+ * So số vi phạm thật với số ghi. `actual` và `recorded` cùng dạng `{ luật: { "src/…": số } }`; chỉ xét các luật trong `rules`.
+ * Trả hai danh sách `{ rule, file, recorded, actual }`: `over` là tệp vượt số ghi, `stale` là số ghi cao hơn thật.
+ */
+export function compareBaseline(actual, recorded, rules = RULES) {
+  const over = [];
+  const stale = [];
+  for (const rule of rules) {
+    const now = actual[rule] ?? {};
+    const then = recorded[rule] ?? {};
+    for (const file of [...new Set([...Object.keys(now), ...Object.keys(then)])].sort()) {
+      const row = { rule, file, recorded: then[file] ?? 0, actual: now[file] ?? 0 };
+      if (row.actual > row.recorded) over.push(row);
+      else if (row.actual < row.recorded) stale.push(row);
+    }
+  }
+  return { over, stale };
+}
+
+function loadBaseline(file) {
+  let data;
+  try {
+    data = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    die(`không đọc được ${toPosix(file)}: ${error.message}`);
+  }
+  const design = data?.design;
+  if (design === null || typeof design !== "object" || Array.isArray(design)) {
+    die(`${toPosix(file)} thiếu phần "design"`);
+  }
+  for (const [rule, files] of Object.entries(design)) {
+    if (!RULES.includes(rule)) die(`số ghi có mã luật lạ: ${rule}`);
+    for (const [name, count] of Object.entries(files)) {
+      if (!Number.isInteger(count) || count < 1) die(`số ghi ${rule} ${name} phải là số nguyên từ 1`);
+    }
+  }
+  return data;
+}
+
+function runBaseline(file, update, rules, violations) {
+  const data = loadBaseline(file);
+  const actual = {};
+  for (const hit of violations) {
+    actual[hit.rule] ??= {};
+    actual[hit.rule][hit.file] = (actual[hit.rule][hit.file] ?? 0) + 1;
+  }
+  const { over, stale } = compareBaseline(actual, data.design, rules);
+
+  for (const row of over) {
+    for (const hit of violations) {
+      if (hit.rule === row.rule && hit.file === row.file) console.log(describe(hit));
+    }
+    console.log(`${row.rule} ${row.file}: ${row.actual} chỗ, số ghi ${row.recorded}. Sửa chỗ mới thêm, đừng nâng số ghi.`);
+  }
+  if (update) {
+    for (const { rule, file: name, actual: count } of stale) {
+      if (count > 0) data.design[rule][name] = count;
+      else delete data.design[rule][name];
+      if (Object.keys(data.design[rule]).length === 0) delete data.design[rule];
+    }
+    if (stale.length > 0) writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+    console.log(`Đã hạ ${stale.length} số ghi.`);
+  } else {
+    for (const row of stale) {
+      console.log(`${row.rule} ${row.file}: còn ${row.actual} chỗ, số ghi ${row.recorded}. Thêm --update vào lệnh này để hạ số ghi.`);
+    }
+  }
+  const total = (rule) => Object.values(actual[rule] ?? {}).reduce((sum, count) => sum + count, 0);
+  console.log(`Còn nợ: ${rules.map((rule) => `${rule} ${total(rule)}`).join(" · ")}`);
+  process.exitCode = over.length > 0 || (!update && stale.length > 0) ? 1 : 0;
+}
+
 function main(argv) {
   const here = path.dirname(fileURLToPath(import.meta.url));
   let root = path.resolve(here, "..");
   let rules = RULES;
+  let baseline = null;
+  let update = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -399,10 +478,17 @@ function main(argv) {
       const value = arg === "--root" ? argv[(i += 1)] : arg.slice("--root=".length);
       if (value === undefined) die("--root cần một đường dẫn");
       root = path.resolve(value);
+    } else if (arg === "--baseline" || arg.startsWith("--baseline=")) {
+      const value = arg === "--baseline" ? argv[(i += 1)] : arg.slice("--baseline=".length);
+      if (value === undefined) die("--baseline cần một đường dẫn");
+      baseline = path.resolve(value);
+    } else if (arg === "--update") {
+      update = true;
     } else {
       die(`tham số không hợp lệ: ${arg}`);
     }
   }
+  if (update && baseline === null) die("--update chỉ dùng cùng --baseline");
 
   if (!existsSync(root)) die(`không thấy thư mục: ${root}`);
 
@@ -423,15 +509,17 @@ function main(argv) {
     for (const hit of scanSource(displayPath(root, file), text, rules)) {
       if (hit.rule === "D-PRIO" && allow.priority.has(fileKey)) continue;
       if (hit.rule === "D-COLOR" && isAllowedColor(hit, sourceLines, allow.color, fileKey)) continue;
-      violations.push(hit);
+      violations.push({ ...hit, file: relPosix });
       counts[hit.rule] += 1;
     }
   }
 
   violations.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.col - b.col);
-  for (const hit of violations) {
-    console.log(`${hit.rule} ${hit.path}:${hit.line}:${hit.col} "${hit.match}" — ${MESSAGES[hit.rule]}`);
+  if (baseline !== null) {
+    runBaseline(baseline, update, rules, violations);
+    return;
   }
+  for (const hit of violations) console.log(describe(hit));
   console.log(`Tổng: ${rules.map((rule) => `${rule} ${counts[rule]}`).join(" · ")}`);
   process.exitCode = violations.length > 0 ? 1 : 0;
 }
