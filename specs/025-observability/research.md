@@ -187,6 +187,8 @@ Trả lời Q3 trên cấu hình đã đo: máy 4 GiB không chạy nổi Langfu
 
 **Quyết định Q3, 11/12/2026 (Hiếu Nguyễn):** demo Chung kết chạy Langfuse đầy đủ trên máy từ 8 GiB RAM trở lên. Trước Chung kết phải đo lại T003 trên chính máy đó, với cùng kịch bản và cùng mô hình. Nếu số đo vẫn cạn RAM hoặc rơi vết thì dùng Jaeger. Máy 4 GiB không dùng Langfuse.
 
+**T003, 30/12/2026, chưa đủ để đóng:** [Đã đo: 30/12/2026, máy Windows 16 GiB, i5-12500H, `uv run python -m tests.obs_loopback api`, 20 tin, mô hình giả lập, bộ nhận OTLP loopback] API dùng tối đa 187 MiB RAM, 20/20 vết tới. Máy này không có Ollama, Langfuse hay Jaeger, nên Q3 chưa được đo lại. Chi tiết ở `docs/HUIT-SSIIC-2026/claude-4-ket-qua.md`.
+
 ## R9. Đo chi phí của truy vết
 
 - **Quyết định**: so thời gian xử lý trung vị mỗi tin khi phát lại S1 (77 tin, chỉ quy tắc) giữa ba cấu hình: tắt; bật với
