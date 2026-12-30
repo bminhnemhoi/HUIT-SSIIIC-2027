@@ -3747,7 +3747,7 @@ export interface components {
         };
         /**
          * MessageReceiptOut
-         * @description Biên nhận tin chữ: chỉ cổng này nhận ảnh kèm nên chỉ biên nhận này đếm ảnh (F05 T038).
+         * @description Biên nhận của ``POST /api/messages``. Tin không kèm ảnh vẫn nhận đúng ba trường như cũ (F05 T038).
          */
         MessageReceiptOut: {
             /** Ticket Code */
@@ -3762,10 +3762,9 @@ export interface components {
             automated: true;
             /**
              * Images Received
-             * @description Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa
-             * @default 0
+             * @description Chỉ có khi tin kèm ảnh: số ảnh máy chủ đã nhận, để người gửi biết ảnh tới chưa
              */
-            images_received: number;
+            images_received?: number | null;
         };
         /**
          * ModeChangeRequest

@@ -253,7 +253,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           if (!attachment_ids.length || !(err instanceof ApiError)) throw err;
           receipt = await send.mutateAsync({ body: words, idempotencyKey });
         }
-        finish(receipt, photoOutcomeVi(chosen, receipt.images_received));
+        finish(receipt, photoOutcomeVi(chosen, receipt.images_received ?? 0));
       } catch {
         setOffline(!navigator.onLine); // `send.error` hiện câu lỗi và nút Gửi lại
       }

@@ -452,7 +452,7 @@ const server = createServer(async (req, res) => {
       ticket_code: inc.ticket_code,
       ack_vi: `Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: ${inc.ticket_code}. Giữ máy, cán bộ xã có thể gọi lại.`,
       automated: true,
-      images_received: body.attachment_ids?.length ?? 0,
+      ...(body.attachment_ids?.length ? { images_received: body.attachment_ids.length } : {}),
     };
     if (path === "/api/messages" && typeof key === "string") receipts.set(key, receipt);
     return json(res, 201, receipt);

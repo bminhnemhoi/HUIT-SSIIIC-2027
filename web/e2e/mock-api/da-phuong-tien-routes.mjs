@@ -29,7 +29,6 @@ export async function handleMedia(req, res, url, json) {
         ticket_code: "MOCKTT",
         ack_vi: "Đã ghi nhận tin thoại (máy chủ giả)",
         automated: true,
-        images_received: 0,
         transcript_status: "giu_cho",
         ask_text_vi: "Máy chưa nghe được tin thoại của bạn. Nếu gõ được, hãy nhắn vài chữ. (máy chủ giả)",
       });

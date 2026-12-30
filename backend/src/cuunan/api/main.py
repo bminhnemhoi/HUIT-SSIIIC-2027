@@ -592,7 +592,9 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-@app.post("/api/messages", response_model=MessageReceiptOut, status_code=201)
+@app.post(
+    "/api/messages", response_model=MessageReceiptOut, response_model_exclude_none=True, status_code=201
+)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -626,7 +628,11 @@ def post_message(
     if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
         return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
-    return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi, images_received=len(images))
+    return MessageReceiptOut(
+        ticket_code=receipt.ticket_code,
+        ack_vi=ack.body_vi,
+        images_received=len(images) if body.images or body.attachment_ids else None,
+    )
 
 
 @app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)

@@ -171,10 +171,12 @@ class TicketReceiptOut(Strict):
 
 
 class MessageReceiptOut(TicketReceiptOut):
-    """Biên nhận tin chữ: chỉ cổng này nhận ảnh kèm nên chỉ biên nhận này đếm ảnh (F05 T038)."""
+    """Biên nhận của ``POST /api/messages``. Tin không kèm ảnh vẫn nhận đúng ba trường như cũ (F05 T038)."""
 
-    images_received: int = Field(
-        default=0, ge=0, description="Số ảnh đã nhận kèm tin, để người gửi biết ảnh đã tới chưa"
+    images_received: int | None = Field(
+        default=None,
+        ge=0,
+        description="Chỉ có khi tin kèm ảnh: số ảnh máy chủ đã nhận, để người gửi biết ảnh tới chưa",
     )
 
 
