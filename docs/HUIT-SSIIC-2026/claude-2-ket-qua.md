@@ -83,6 +83,19 @@ chủ thật: `human-review` 5/5, `blind-first` 1/1, `dispatch` 4/4, `households
 **Đã xem, không đổi:** đề xuất phương án, công tắc tự động hóa, nhập cuộc gọi, phát lại, báo cáo, khảo sát trên bản đồ và nút "Đã kiểm
 tra" trên thẻ đội. Dữ liệu mới về không gỡ các phần này; chỉ mất lời báo nếu người dùng tự rời trang khi đang gửi.
 
+## F18 T025: tải bản tin CAP có gửi danh tính, đạt
+
+Mã đã có sẵn và đúng, nên không sửa mã sản phẩm. Phần thiếu là bằng chứng, và hai ca kiểm cũ còn lỏng: ca trình duyệt vẫn xanh nếu
+máy chủ trả `CHAN`, ca đơn vị giả lập sai phán quyết của vai `truc_xa`.
+
+- **`truc_xa`:** yêu cầu mang đúng danh tính, nhận 403 `HOI_NGUOI`. Màn hình hiện "Lá chắn chính sách: cần người có thẩm quyền" và
+  "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt". Không có tệp tải về; nhật ký có một bản ghi `POLICY:HOI_NGUOI`.
+- **`chi_huy`:** chưa duyệt báo cáo thì cũng bị hỏi; duyệt xong thì tải được, yêu cầu mang danh tính người chỉ huy.
+- **Thử phá mã:** đổi cách đọc `HOI_NGUOI` hoặc gửi sai danh tính thì ca mới đỏ.
+- **Kết quả:** `reports.spec.ts` 5/5 với máy chủ thật; bốn tệp pytest về báo cáo và chính sách 106 đạt; `pnpm test` 786 đạt;
+  `pnpm lint` 0 lỗi; `pnpm typecheck` đạt.
+- **Còn nên làm:** một người trong đội tự bấm lại một lần với vai cán bộ trực xã (màn Báo cáo, "Gửi thử để xem lá chắn chính sách").
+
 ## Điểm cần biết, chưa đổi
 
 - Hộ rời hàng rà soát ngay khi được gắn vào sự vụ, trước cả khi đội đánh dấu. Vì vậy câu "hàng rà soát không còn hộ đó" ở bước

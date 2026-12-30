@@ -55,6 +55,7 @@ Thể lệ HUIT SSIIC 2026 (Điều 2.4) yêu cầu tuân thủ quy định về
 
 | Ngày | Công cụ AI | Phần mã (đường dẫn) | Mức độ (gợi ý / viết nháp / viết chính) | Người rà soát | Kiểm thử đi kèm |
 |---|---|---|---|---|---|
+| 30/12/2026 | Claude Code (Opus 5.6) | F18 T025: siết kiểm thử tải bản tin CAP theo vai, bù bằng chứng cho AC-F18-10 | Rà mã, viết kiểm thử, tài liệu | *(chờ Hiếu rà)* | `web/e2e/reports.spec.ts`, `web/test/commands.test.mjs` |
 | 30/12/2026 | Claude Code (Opus 5.6) | F09, F12, F13, F14, F38: câu trả lời về muộn không còn làm mất lời xác nhận, đóng nhầm biểu mẫu hay giấu lỗi (`web/src/lib/late-reply.ts` và các biểu mẫu trong `web/src/components/console/`) | Rà mã, sửa mã, viết kiểm thử, tài liệu | *(chờ Hiếu rà)* | `web/e2e/late-reply.spec.ts` |
 | 30/12/2026 | Claude Code (Opus 5.6) | F12, F38: lời xác nhận khi ghi tình trạng hộ và gắn hộ không còn mất khi biểu mẫu rời màn trước (`web/src/components/console/household-status-form.tsx`, `household-link.tsx`, `household-review.tsx`) | Tìm nguyên nhân, sửa mã, viết kiểm thử, tài liệu | *(chờ Hiếu rà)* | `web/e2e/households.spec.ts` |
 | 30/12/2026 | Claude Code (Opus 5.6) | F15 T031, T032, F26: đội trưởng đội hỗ trợ không còn bấm nút, xem hộ hay đánh dấu hộ thay đội chính (`backend/src/cuunan/service/center.py`); trang đội giữ ghi chú đang gõ và luôn hiện lời xác nhận (`web/src/components/console/field-view.tsx`) | Tìm lỗi, sửa mã, viết kiểm thử, chạy quickstart, tài liệu | *(chờ Hiếu rà)* | `backend/tests/test_team_scope_support.py`, `web/e2e/field-card.spec.ts` |

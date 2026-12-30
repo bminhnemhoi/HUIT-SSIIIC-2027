@@ -117,17 +117,19 @@ và câu chữ của T013, T018 được viết lại theo đó.
 
 - [x] T023 [US2] [GĐ0] [Vai B] [~1.5h] Thêm luật POL-009 không hứa giờ đến trước EN_ROUTE; _send đưa trạng thái sự vụ và danh sách khe của mẫu vào payload; bỏ khe giờ đến khỏi mẫu DA_GIAO_DOI (câu chữ mẫu do F16 chốt) — backend/src/cuunan/policy/rules/pol_009_no_eta_before_en_route.py — DoD: T021 xanh; test_template_slots_enforced cập nhật; test_full_rescue_flow xanh; POLICY_VERSION nâng — bằng chứng: backend/tests/test_center_flow.py::test_full_rescue_flow (9cf4e27), backend/tests/policy/test_pol_002_citizen_template.py::test_template_slots_enforced (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T024 [US2] [GĐ0] [Vai B] [~1.5h] Nối POL-006 vào điểm xuất bản tin cảnh báo: thêm CommandCenter.export_cap(actor) gọi policy.enforce với XUAT_BAO_CAO audience cap_tren trước khi dựng tệp và ghi bản ghi REPORT:XUAT_CAP (người xuất, vai, mã luật, các sự vụ trong tệp, băm SHA-256 của tệp) khi cho phép; điểm cuối /api/reports/cap và đường cũ cap.xml đều đòi ActorDep; phối hợp F17 — backend/src/cuunan/api/main.py, backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_api.py::test_cap_export_is_for_the_commander_only (kiểm thử của T022, chạy cho cả hai đường); backend/tests/test_api.py::test_reports_and_ledger (báo cáo nhanh không cần danh tính); backend/tests/test_policy_gates.py::test_cap_export_by_anyone_but_the_commander_is_refused_and_logged; backend/tests/test_policy_gates.py::test_cap_export_by_the_commander_is_logged_with_what_was_released; commit 4c0c4b2, gộp vào feat/khung-du-an ở 756a361 (PR #46)
-- [ ] T025 [US2] [GĐ0] [Vai D] [~1h] Giao diện gửi danh tính khi tải bản tin cảnh báo và hiện "Lá chắn chính sách: cần người có thẩm quyền" khi bị HOI_NGUOI — web/src/lib/api/queries.ts — DoD: downloadCap nhận identity từ useIdentity trong reports-view.tsx; thử tay với truc_xa thấy thông báo tiếng Việt; pnpm lint và pnpm typecheck xanh
+- [x] T025 [US2] [GĐ0] [Vai D] [~1h] Giao diện gửi danh tính khi tải bản tin cảnh báo và hiện "Lá chắn chính sách: cần người có thẩm quyền" khi bị HOI_NGUOI — web/src/lib/api/queries.ts — DoD: downloadCap nhận identity từ useIdentity trong reports-view.tsx; thử tay với truc_xa thấy thông báo tiếng Việt; pnpm lint và pnpm typecheck xanh — bằng chứng: `web/e2e/reports.spec.ts` (ca "can bo truc thu tai CAP thi thay la chan chinh sach" và "nguoi chi huy tai CAP: chua duyet thi bi hoi, duyet roi thi tai duoc"); `web/test/commands.test.mjs`; ghi chú 30/12/2026 bên dưới
 
-**Trạng thái 11/12 (feat/khung-du-an d2cbf13)**: hai việc còn mở dù mã đã gộp.
+**Trạng thái 12/12 (30/12/2026)**: T025 đóng sau T022.
 
 - T022: `test_api.py::test_cap_export_is_for_the_commander_only` có và xanh, `test_reports_and_ledger` đã gửi danh
   tính chi_huy, nhưng kiểm thử vào cùng commit 4c0c4b2 với bản sửa nên chưa từng đỏ trước. Như F01 T007 và F12 T012
   (#40, tối 10/12), Vai A đánh `[x]` khi chấp nhận.
 - T025: mã gộp ở #47 (d2cbf13): `downloadCap(identity)` ở `queries.ts:242`, gọi từ `reports-view.tsx:86` với danh tính
   lấy ở dòng 77; câu "Lá chắn chính sách: cần người có thẩm quyền" ở `client.ts:104-109`; CI web (lint, typecheck,
-  build) xanh. Nút tải tắt với vai khác chi_huy, kèm liên kết "gửi thử với vai trò hiện tại" để thấy lá chắn. Còn thiếu
-  bằng chứng thử tay với truc_xa: mục kiểm tương ứng cho người duyệt trên #47 chưa đánh.
+  build) xanh. Nút tải tắt với vai khác chi_huy, kèm liên kết "gửi thử với vai trò hiện tại" để thấy lá chắn. Ngày
+  30/12/2026 bù bằng chứng còn thiếu: chạy trình duyệt thật (Chromium, điều khiển bằng Playwright) với máy chủ thật ở OFFLINE,
+  vai truc_xa; yêu cầu mang đúng danh tính, máy chủ trả `HOI_NGUOI`, màn hình hiện đúng câu trên kèm lý do POL-006, không có
+  tệp nào tải về, nhật ký có một bản ghi `POLICY:HOI_NGUOI`. Claude chạy và xem ảnh chụp màn hình; người trong đội chưa tự bấm lại.
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
