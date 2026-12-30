@@ -185,7 +185,8 @@ class RoadNetwork:
             (self.shape[:, 1] * kx, self.shape[:, 0] * project(1.0, 0.0, self.lat0)[1])
         )
         self.lines = shapely.linestrings(self.flat, indices=np.repeat(np.arange(m), count))
-        self.length = shapely.length(self.lines)
+        # Hai nút cách nhau dưới 1 m có thể trùng tọa độ sau khi làm tròn: đoạn dài 0, không được đem làm mẫu số
+        self.length = np.maximum(shapely.length(self.lines), 1e-6)
 
     @cached_property
     def index(self) -> shapely.STRtree:

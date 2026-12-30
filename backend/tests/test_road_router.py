@@ -202,6 +202,19 @@ def test_the_last_stretch_never_crosses_the_flood(folder):
     assert not crosses(_layer(strip), got.coords)  # nối từ ngõ b-f hoặc e-c, không vượt dải ngập
 
 
+def test_two_junctions_rounded_to_the_same_point_do_not_break_the_route(tmp_path):
+    """Nút a và q cách nhau 0,3 m: trong tệp chúng trùng tọa độ, và đoạn dài 0 giữa chúng là đoạn gần điểm đi nhất."""
+    nodes = {**NODES, "q": (13.000002, 109.100002)}
+    ways = [({"highway": "tertiary"}, "aq"), ({"highway": "primary"}, "qbc")]
+    router = LocalRoadRouter(write_network(tmp_path / "g", ways, nodes))
+    assert router.route(NODES["a"], NODES["c"], exclude=()).meters == pytest.approx(
+        _length("a", "b", "c"), abs=2
+    )
+    assert router.route(NODES["c"], NODES["a"], exclude=()).meters == pytest.approx(
+        _length("a", "b", "c"), abs=2
+    )
+
+
 def test_same_question_same_route_in_any_order(folder):
     asks = [("a", "c"), ("a", "f"), ("e", "b"), ("c", "d")]
     one, two = LocalRoadRouter(folder), LocalRoadRouter(folder)

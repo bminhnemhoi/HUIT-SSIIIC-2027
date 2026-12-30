@@ -19,6 +19,7 @@ import json
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -313,8 +314,10 @@ def main() -> None:
     args = parser.parse_args()
 
     index = args.index or args.osm.with_suffix(".nodes.tmp")
+    # Đọc trong tiến trình con: osmium giữ tệp tạm tới khi tiến trình thoát, và Windows không cho xóa tệp đang giữ
     try:
-        found = read_ways(args.osm, index)
+        with ProcessPoolExecutor(1) as pool:
+            found = pool.submit(read_ways, args.osm, index).result()
     finally:
         index.unlink(missing_ok=True)
     source = {
