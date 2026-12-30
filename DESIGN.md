@@ -135,7 +135,7 @@ Người chốt: Lâm Tiến · Ngày: 19/12/2026. Luật này thắng mọi m�
 ## 12. Hướng đã chốt
 - **H-01** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bộ màu "sổ sách" đang dùng trong mã, tối là mặc định; giá trị ở bảng token.
 - **H-02** · Người chốt: Lâm Tiến · Ngày: 14/12/2026 · Bản đồ bàn trực mở được ra cả nước, không khóa trong Đắk Lắk.
-- **H-03** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Không có bộ nào đạt ΔE2000 15 với người mù màu (cam cấp 3 gần vàng "Chờ duyệt"), nên số cấp luôn viết cạnh màu.
+- **H-03** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 14/12/2026 · Cấp rủi ro 2, 3, 4 dùng #f4efa8, #f5a57b, #811839. Với bộ này cam cấp 3 gần vàng "Chờ duyệt" dưới mắt người mù màu (số đo ở H-14, H-15, H-17), nên số cấp luôn viết cạnh màu. Bộ đạt đủ ngưỡng tìm được ngày 31/12/2026 nằm ở N-02.
 - **H-05** · Người chốt: Lâm Tiến · Ngày: 18/12/2026 · Sắp lại Bàn trực theo `docs/design/ban-truc-xa-layout-v3.html`: khối dính mép, cao vừa nội dung, ba bậc bo góc `radius-frame` 18 px, `radius-control` 8 px, `radius-full`; bỏ kính mờ, vân giấy và mép xé ở Bàn trực và thanh icon. Các màn khác giữ nguyên tới khi làm lại.
 - **H-07** · Người chốt: Lâm Tiến · Ngày: 19/12/2026 · Phông, bóng, ký hiệu và tên. (1) Cả ứng dụng chỉ dùng Be Vietnam Pro; bỏ Lora và IBM Plex Mono. (2) Khối nổi trên bản đồ và hộp nổi có một kiểu bóng mềm `shadow-float`; nút, dòng danh sách và thẻ không có bóng; vẫn không kính mờ, vân nền, chuyển màu (sửa phần "không bóng đổ" của H-05, H-06). (3) Bản đồ và hàng đợi dùng chung bộ hình: P1 tam giác, chờ duyệt thoi, P2 tròn, P3 vòng rỗng; đội là ô vuông bo nhẹ có hình phương tiện; vùng ngập ghi độ sâu bằng lời. (4) Tên sản phẩm là Kairos; logo tạm dùng hướng B của `design/logo/`, chờ Lâm Tiến xác nhận.
 - **H-08** · Người chốt: Lâm Tiến · Ngày: 20/12/2026 · Màn Toàn cảnh 3D (`/toan-canh`, làm Đông Hòa trước, cả tỉnh sau). (1) Cảnh là chính, chữ ít: một số lớn, một thanh tỉ lệ ba mức sâu, một thanh ngày; bấm vào nhà mới hiện thẻ nhỏ. (2) Nắng chiều muộn sau mưa; mái nhà phủ ảnh vệ tinh thật (không có mạng thì màu kem), chỉ nhà ngập được nhuộm màu mức nước; nước trong dần theo độ nông để thấy mặt đất. (3) Cột sáng chỉ dựng ở vị trí chính xác; tin chỉ biết tới xã thì gom thành nhãn theo xã. (4) Giữa hai ngày đo ghi "Nội suy". (5) Cảnh bay chỉ chạy khi bấm "Xem demo", có nhãn Diễn tập và nút Bỏ qua. Màu cảnh nằm ở `web/src/components/province3d/palette.ts`.
@@ -145,14 +145,40 @@ Người chốt: Lâm Tiến · Ngày: 19/12/2026. Luật này thắng mọi m�
 - **H-12** · Người chốt: Lâm Tiến · Ngày: 21/12/2026 · Toàn cảnh 3D có ba công cụ, mỗi lúc chỉ mở một, Esc để đóng: khoanh vùng (đếm nhà ngập theo mức), nơi bị cô lập (nhà trong phường mà mọi đường ra đều qua đoạn ngập từ 0,5 m, gồm cả nhà khô, luôn kèm "Đội cần xác minh"), so hai ngày bằng vạch kéo. Hộ cần ưu tiên có biểu tượng tại nhà, chỉ hiện với vai có quyền xem sổ hộ và luôn có nhãn dữ liệu tổng hợp.
 - **H-13** · Người chốt: Lâm Tiến (phạm vi và kiểu hình), chi tiết do Claude đề xuất · Ngày: 22/12/2026 · Màn 3D cả nước (`/toan-canh/ca-nuoc`). (1) Lùi ra chỉ hiện vùng ngập, bão và số nơi cần cứu mỗi tỉnh; mưa, sông là lớp bật thêm. (2) Mọi con số cắt theo ranh giới Việt Nam, không theo khung chữ nhật của nguồn. (3) Phần vệ tinh chưa nhìn rõ phủ mờ theo hình đất nước, tan dần khi lại gần; bảng luôn ghi vệ tinh nhìn rõ bao nhiêu phần trăm. (4) Hoàng Sa và Trường Sa luôn có tên, ở mọi mức nhìn xa.
 - **H-04** · Người chốt: Claude (điều phối), Lâm Tiến giao quyền, chưa xem lại · Ngày: 15/12/2026 · Thang chữ, khoảng cách, bo góc, bóng và chuyển động theo giá trị đề xuất trong spec F41 (data-model mục 2.2). Mới có trong tệp token, chưa nối vào giao diện.
+- **H-14** · Người chốt: Claude tạm chốt, Lâm Tiến chưa xem lại · Ngày: 31/12/2026 · Giữ màu đang dùng cho "Chờ duyệt" (`review`) và rủi ro cấp 3 (`risk-3`) dù khác biệt màu dưới ngưỡng 15 với người mù màu: chế độ sáng 10,90 (thiếu lục) và 13,06 (thiếu đỏ); chế độ tối 10,30 và 12,32. Phân biệt bằng hình thoi kèm chữ ở ca chờ duyệt và số cấp ở vùng rủi ro. Giá trị đề nghị ở N-02.
+- **H-15** · Người chốt: Claude tạm chốt, Lâm Tiến chưa xem lại · Ngày: 31/12/2026 · Giữ màu rủi ro cấp 2 và cấp 3 (`risk-2`, `risk-3`) dù với người thiếu sắc tố lục chỉ cách nhau 12,14 ở cả hai chế độ, ngưỡng 15. Phân biệt bằng số cấp viết trên màu. Giá trị đề nghị ở N-02.
+- **H-16** · Người chốt: Claude tạm chốt, Lâm Tiến chưa xem lại · Ngày: 31/12/2026 · Giữ màu P1 và P3 ở chế độ tối (`p1`, `p3`) dù chỉ cách nhau 12,09 (thiếu lục) và 14,24 (thiếu đỏ), ngưỡng 15. Phân biệt bằng hình: P1 tam giác viền dày có chữ "P1", P3 tròn rỗng. Chế độ sáng đạt. Giá trị đề nghị ở N-02.
+- **H-17** · Người chốt: Claude tạm chốt, Lâm Tiến chưa xem lại · Ngày: 31/12/2026 · Giữ màu P2 và rủi ro cấp 3 ở chế độ tối (`p2`, `risk-3`) dù chỉ cách nhau 13,30 (mắt thường) và 13,51 (thiếu lục), ngưỡng 15. Phân biệt bằng hình tròn đặc của P2 và số cấp ở vùng rủi ro. Chế độ sáng đạt. Giá trị đề nghị ở N-02.
+- **H-18** · Người chốt: Claude tạm chốt, Lâm Tiến chưa xem lại · Ngày: 31/12/2026 · Giá trị khởi đầu cho các token chưa màn nào dùng. Trạng thái hộ: chưa rõ và mất liên lạc thuộc họ tím mận, ở lại an toàn và đã sơ tán thuộc họ xanh lục và xanh mòng két, cần hỗ trợ màu nâu vàng, đã kiểm tra màu xám mực. Điểm nguy cơ xã: một sắc nâu đất, năm bậc. Vùng im lặng: gạch chéo 45°, cách 6 px, màu chữ mờ. Tỉnh chưa có dữ liệu: gạch ngược chiều. Màu luôn đi kèm hình hoặc chữ.
 
 ## 13. Chưa chốt
 - **N-01** · Người quyết: Lâm Tiến · Xác nhận logo Kairos hướng B (đang dùng tạm) hay chọn A, C trong `design/logo/`.
+- **N-02** · Người quyết: Lâm Tiến · Đổi `risk-3` thành `#e0a28c` (cả hai chế độ) cùng lúc với `p3` chế độ tối thành `#8d8182`, hay giữ như H-14 đến H-17. Đo trên bản sao tệp token, cả 10 phép đang trượt đều đạt, số thấp nhất 15,07. Hai giá trị phải đổi cùng nhau: chỉ đổi `risk-3` thì `p3` với `risk-3` ở chế độ tối còn 11,69. Cần nhìn bằng mắt xem `#e0a28c` còn đúng "da cam" của Quyết định 18/2021 không, vì nó nhạt và ngả hồng hơn.
+- **N-03** · Người quyết: Lâm Tiến · Bộ màu trạng thái hộ, điểm nguy cơ xã và hai họa tiết ở H-18: xem trước khi nối vào bản đồ. Hiện bản đồ vẽ hộ bằng một màu mực và phân biệt bằng hình.
+- **N-04** · Người quyết: Lâm Tiến · Màu cho lỗi, cảnh báo, hoàn tất, thông tin (`danger`, `warning`, `success`, `info`), để các chỗ đang mượn màu mức ưu tiên chuyển sang.
+- **N-05** · Người quyết: Lâm Tiến · Cho cảnh 3D (`map3d/`, `province3d/palette.ts`) giữ màu viết thẳng thành ngoại lệ ở mục 14, hay đưa về token. Hiện 45 chỗ nằm trong số nợ của `web/scripts/design-baseline.json`.
 
 ## 14. Ngoại lệ
 Chưa có.
 
 ## 15. Bảng token
+### Hướng dẫn chọn token
+| Nhóm | Vì sao tách riêng | Dùng ở |
+|---|---|---|
+| Nền: `background`, `panel`, `card`, `sheet`, `popover`, `chrome` | Phân lớp bằng độ sáng và nét 1 px, không cần bóng | Nền trang, khối, tờ phiếu, hộp nổi |
+| Chữ: `ink`, `ink-soft`, `ink-faint` | Ba bậc là đủ phân vai, cả ba đạt 4,5:1 trên nền thường dùng | Chữ chính, chữ phụ, chú thích |
+| Nhấn: `primary`, `select`, `ring`, `focus-ring` | Một màu cho hành động nên không lẫn với cảnh báo | Nút chính, mục đang chọn, vòng tiêu điểm |
+| Mức ưu tiên: `p1`, `review`, `p2`, `p3` | Người trực phải thấy ca nặng ngay; dùng ở chỗ khác thì màu mất nghĩa | Chỉ ở nhãn mức, ghim, dòng sự vụ, chú giải và bộ lọc mức, luôn kèm hình và chữ. Lỗi, cảnh báo, luật chặn và nút khẩn cấp không dùng nhóm này |
+| Trạng thái: `ok`, `destructive`, `emergency` | Tách việc xong, lỗi và nút gọi 112 khỏi mức ưu tiên | Dấu hoàn tất, thao tác xóa, nút "Gọi 112" |
+| Cấp rủi ro: `risk-1` đến `risk-5` | Theo tên màu của Quyết định 18/2021, khác thang ưu tiên | Tô tỉnh, luôn ghi số cấp. Chữ trên cấp 1–3 dùng `vnmap-on-risk`, trên cấp 4–5 dùng `vnmap-on-risk-light` |
+| Điểm nguy cơ xã: `hazard-1` đến `hazard-5` | Là số 0–1 do hệ thống tính, không phải cấp rủi ro đã công bố, nên không dùng chung thang màu | Tô xã, một sắc, không xanh lá |
+| Trạng thái hộ: `household-*` | Hộ chưa rõ không được trông giống hộ an toàn | Điểm hộ trên bản đồ và chú giải, luôn kèm hình |
+| Độ sâu: `water-*` | Một sắc xanh đậm dần, không dùng vàng và đỏ | Vùng ngập, luôn ghi độ sâu bằng chữ |
+| Nguồn, chế độ: `source-*`, `mode-*` | Nhãn trung thực phải đọc được khi mất màu | Kiểu viền hoặc chấm, luôn kèm chữ |
+| Họa tiết: `pattern-*` | "Không có tin" và "chưa có dữ liệu" không phải là an toàn, cũng không phải một cấp | Ô vùng im lặng, tỉnh chưa có dữ liệu |
+
+Các nhóm `hazard`, `household`, `water`, `source`, `mode`, `pattern` mới có giá trị và số đo, chưa xuất ra CSS: `tokens.json` đánh dấu `"css": false`. Nối vào màn nào thì bỏ dấu rồi chạy `pnpm tokens`.
+
 <!-- tokens:start -->
 | Token | Sáng | Tối | Tương phản thấp nhất (sáng / tối) | Dùng cho |
 |---|---|---|---|---|
@@ -176,6 +202,7 @@ Chưa có.
 | `primary-foreground` | `#fbf8f1` | `#1a1814` | 8.95 / 7.81 | Chữ trên nền màu nhấn. |
 | `select` | `#e6e4f6` | `#2d2a3c` | — | Nền mục đang chọn. |
 | `ring` | `#3f3a8f` | `#bab6f5` | 8.49 / 8.48 | Vòng tiêu điểm bàn phím. |
+| `focus-ring` | `#3f3a8f` | `#bab6f5` | 8.49 / 8.77 | Vòng tiêu điểm bàn phím theo chủ đề (F41 T036): dày 2 px, lệch 2 px, tương phản ≥ 3:1 với nền, panel, thanh icon. |
 | `secondary` | `#ede6d8` | `#2c2822` | — | Nền nút và thẻ phụ. |
 | `muted` | `#ede6d8` | `#2c2822` | — | Nền vùng làm mờ. |
 | `accent` | `#e6e4f6` | `#2e2a35` | — | Nền nhấn nhẹ cho trạng thái chọn. |
@@ -239,8 +266,8 @@ Chưa có.
 | `vignette-base` | `#000000` | `#000000` | — | Màu bóng tối ở rìa khung bản đồ; globals.css pha 35% trong suốt. |
 | `vnmap-mask` | `#000000` | `#000000` | — | Đen đặc cho điểm dừng mặt nạ và vùng khoét của canvas; không theo chủ đề. |
 | `vnmap-mask-white` | `#ffffff` | `#ffffff` | — | Trắng đặc cho mặt nạ ảnh tỉnh trong canvas. |
-| `vnmap-on-risk` | `#1a1814` | `#1a1814` | — | Chữ số cấp rủi ro 1–3 trên nền màu cấp của bản đồ toàn quốc. |
-| `vnmap-on-risk-light` | `#f4f0e6` | `#f4f0e6` | — | Chữ số cấp rủi ro 4–5 trên nền màu cấp của bản đồ toàn quốc. |
+| `vnmap-on-risk` | `#1a1814` | `#1a1814` | 6.37 / 6.37 | Chữ số cấp rủi ro 1–3 trên nền màu cấp của bản đồ toàn quốc. |
+| `vnmap-on-risk-light` | `#f4f0e6` | `#f4f0e6` | 5.83 / 5.83 | Chữ số cấp rủi ro 4–5 trên nền màu cấp của bản đồ toàn quốc. |
 | `vnmap-pin-ink` | `#fbf8f1` | `#fbf8f1` | — | Chữ quanh nút ghim vẽ trên ảnh địa hình. |
 | `vnmap-ink` | `#1f1c17` | `#1f1c17` | — | Mực ấm của viền chữ vẽ trên ảnh và bóng đổ các nút bản đồ. |
 | `vnmap-key-stroke` | `#6fa6c8` | `#6fa6c8` | — | Nét ký hiệu thời tiết trong chú giải bản đồ. |
@@ -262,6 +289,31 @@ Chưa có.
 | `replay-banner-stripe` | `#d9a92e` | `#d9a92e` | — | Vạch vàng của dải chéo báo diễn tập. |
 | `replay-banner-stripe-deep` | `#c8961f` | `#c8961f` | — | Vạch vàng sẫm của dải chéo báo diễn tập. |
 | `overlay-scrim` | `#000000` | `#000000` | — | Lớp phủ tối sau hộp thoại xác nhận. |
+| `source-live` | `#00785e` | `#3cc79a` | 5.37 / 7.51 | Nguồn kết quả "live": viền đặc của nhãn nguồn, cùng giá trị với ok-ink. |
+| `source-cached` | `#6b655a` | `#9a9385` | 5.68 / 5.26 | Nguồn kết quả "cached": viền liền của nhãn nguồn, cùng giá trị với ink-faint. |
+| `source-rules` | `#3f3a8f` | `#a9a4f0` | 9.33 / 7.07 | Nguồn kết quả "rules": viền gạch của nhãn nguồn, cùng giá trị với primary. |
+| `mode-online` | `#00866a` | `#3cc79a` | 3.66 / 6.86 | Chấm chế độ trực tuyến, cùng giá trị với ok. Luôn đi kèm chữ. |
+| `mode-degraded` | `#4a453d` | `#c4bcad` | 7.65 / 7.77 | Chấm chế độ suy giảm, cùng giá trị với ink-soft. Không dùng màu mức ưu tiên. |
+| `mode-offline` | `#6b655a` | `#9a9385` | 4.65 / 4.80 | Chấm chế độ ngoại tuyến, cùng giá trị với ink-faint. Không dùng màu mức ưu tiên. |
+| `hazard-1` | `#e3d3c1` | `#4a3a2e` | — | Điểm nguy cơ xã, bậc thấp nhất. Một sắc nâu đất, không xanh lá. |
+| `hazard-2` | `#cbb095` | `#6a503c` | — | Điểm nguy cơ xã, bậc 2. |
+| `hazard-3` | `#ac8a6a` | `#8d6b50` | — | Điểm nguy cơ xã, bậc 3. |
+| `hazard-4` | `#876345` | `#b28c6d` | — | Điểm nguy cơ xã, bậc 4. |
+| `hazard-5` | `#5f4029` | `#d8b698` | — | Điểm nguy cơ xã, bậc cao nhất. |
+| `household-chua-ro` | `#451c3d` | `#926287` | 12.64 / 3.41 | Hộ chưa rõ tình trạng. Họ tím mận, khác họ xanh của hộ an toàn; luôn kèm hình và chữ. |
+| `household-mat-lien-lac` | `#80257b` | `#d476cd` | 7.61 / 5.75 | Hộ mất liên lạc. Họ tím mận, đậm hơn hộ chưa rõ. |
+| `household-o-lai-an-toan` | `#00866a` | `#3cc79a` | 4.07 / 7.77 | Hộ ở lại an toàn, cùng giá trị với ok. |
+| `household-da-so-tan` | `#3f8c9e` | `#9bddee` | 3.44 / 11.04 | Hộ đã sơ tán. Xanh mòng két, cùng họ với hộ an toàn. |
+| `household-can-ho-tro` | `#7b5a24` | `#c8a96a` | 5.64 / 7.38 | Hộ cần hỗ trợ. Nâu vàng, không dùng cam của P2. |
+| `household-da-kiem-tra` | `#4a453d` | `#c4bcad` | 8.51 / 8.81 | Hộ đã kiểm tra, cùng giá trị với ink-soft. |
+| `water-duoi-0-5m` | `#d2dce1` | `#2e3940` | — | Vùng ngập sâu dưới 0,5 m, bằng map-flood 25% trên panel như chú giải đang hiện. Luôn ghi độ sâu bằng chữ. |
+| `water-0-5-1m` | `#adc4d2` | `#3a5061` | — | Vùng ngập sâu 0,5 đến 1 m, bằng map-flood 47% trên panel như chú giải đang hiện. Luôn ghi độ sâu bằng chữ. |
+| `water-1-2m` | `#89abc4` | `#466882` | — | Vùng ngập sâu 1 đến 2 m, bằng map-flood 69% trên panel như chú giải đang hiện. Luôn ghi độ sâu bằng chữ. |
+| `water-tren-2m` | `#6593b6` | `#517fa3` | — | Vùng ngập sâu trên 2 m, bằng map-flood 91% trên panel như chú giải đang hiện. Luôn ghi độ sâu bằng chữ. |
+| `water-line` | `#7fb0d6` | `#7fb0d6` | 7.44 / 7.44 | Đường viền vùng ngập trên nền giấy của bản đồ, cùng giá trị với map-flood-line. |
+| `pattern-silent-stroke` | `#6b655a` | `#9a9385` | 5.17 / 5.81 | Nét gạch chéo của ô "vùng im lặng", cùng giá trị với ink-faint. Không đỏ, không cam. |
+| `pattern-no-data` | `#8a8273` | `#7a7264` | 3.40 / 3.73 | Nét gạch của tỉnh chưa có dữ liệu, gạch ngược chiều ô im lặng. Luôn kèm chữ "chưa có dữ liệu". |
+| `shadow-float` | `0 1px 2px rgb(31 28 23 / 0.06), 0 16px 36px -12px rgb(31 28 23 / 0.22)` | `0 1px 2px rgb(0 0 0 / 0.3), 0 16px 36px -12px rgb(0 0 0 / 0.6)` | — | Bóng mềm duy nhất của khối nổi trên bản đồ và hộp nổi (H-07). |
 | `shadow-raised` | `0 1px 2px rgb(31 28 23 / 0.08), 0 18px 36px -18px rgb(31 28 23 / 0.28)` | `none` | — | Bóng cho vật nổi trên mặt bàn: thẻ kính, tờ phiếu, xấp giấy. Chép từ --drop của chủ đề sáng. |
 | `shadow-overlay` | `0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)` | `none` | — | Bóng cho lớp phủ: hộp chọn và hộp thoại xác nhận. Chép từ bóng đậm nhất đang dùng trong components/ui. |
 | `shadow-glass-rim` | `inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(31 28 23 / 0.06)` | `inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.45)` | — | Viền sáng và viền tối bên trong mặt kính, chủ đề sáng. |
@@ -295,6 +347,8 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 | `radius-sm` | `0.45rem` | dispatch-view, province-view, spot-list, tooltip |
 | `radius-md` | `0.6rem` | incident-actions, atlas-view, dispatch-view, error-notice |
 | `radius-lg` | `0.75rem` | incident-detail, button, select, atlas-view |
+| `radius-frame` | `18px` | desk-view, map-legend, incident-map |
+| `radius-control` | `8px` | console-shell, queue, incident-actions, incident-detail |
 | `radius-full` | `999px` | console-shell, citizen-portal, incident-detail, queue |
 | `duration-fast` | `120ms` | vietnam-map |
 | `duration-base` | `160ms` | nút bấm (globals.css) |
@@ -302,9 +356,12 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 | `duration-theme` | `200ms` | vn-isl-label, incident-detail |
 | `ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | map-controller, vietnam-map |
 | `ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | map-controller, vietnam-map |
+| `pattern-silent-gap` | `6px` | chưa nối |
+| `pattern-silent-angle` | `45` | chưa nối |
 <!-- scale:end -->
 
 ## 17. Bảng tương phản
+Dòng ghi "KHÔNG" là phép còn trượt, đã ghi ở H-14 đến H-17. CI đỏ khi có phép trượt mới hoặc khi một số đo khác số đã ghi trong `web/scripts/design-baseline.json`; cặp chữ và nền trượt thì luôn đỏ.
 <!-- contrast:start -->
 | Phép | Chủ đề | Mô phỏng | Số đo | Ngưỡng | Kết quả |
 |---|---|---|---|---|---|
@@ -360,6 +417,64 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 | ring trên panel | dark | — | 8.77 | 3 | đạt |
 | ring trên card | light | — | 9.33 | 3 | đạt |
 | ring trên card | dark | — | 8.48 | 3 | đạt |
+| focus-ring trên background | light | — | 8.49 | 3 | đạt |
+| focus-ring trên background | dark | — | 9.37 | 3 | đạt |
+| focus-ring trên panel | light | — | 8.95 | 3 | đạt |
+| focus-ring trên panel | dark | — | 8.77 | 3 | đạt |
+| focus-ring trên chrome | light | — | 8.95 | 3 | đạt |
+| focus-ring trên chrome | dark | — | 8.77 | 3 | đạt |
+| vnmap-on-risk trên risk-1 | light | — | 6.37 | 4.5 | đạt |
+| vnmap-on-risk trên risk-1 | dark | — | 6.37 | 4.5 | đạt |
+| vnmap-on-risk trên risk-2 | light | — | 14.99 | 4.5 | đạt |
+| vnmap-on-risk trên risk-2 | dark | — | 14.99 | 4.5 | đạt |
+| vnmap-on-risk trên risk-3 | light | — | 8.91 | 4.5 | đạt |
+| vnmap-on-risk trên risk-3 | dark | — | 8.91 | 4.5 | đạt |
+| vnmap-on-risk-light trên risk-4 | light | — | 8.69 | 4.5 | đạt |
+| vnmap-on-risk-light trên risk-4 | dark | — | 8.69 | 4.5 | đạt |
+| vnmap-on-risk-light trên risk-5 | light | — | 5.83 | 4.5 | đạt |
+| vnmap-on-risk-light trên risk-5 | dark | — | 5.83 | 4.5 | đạt |
+| mode-online trên secondary | light | — | 3.66 | 3 | đạt |
+| mode-online trên secondary | dark | — | 6.86 | 3 | đạt |
+| mode-degraded trên secondary | light | — | 7.65 | 3 | đạt |
+| mode-degraded trên secondary | dark | — | 7.77 | 3 | đạt |
+| mode-offline trên secondary | light | — | 4.65 | 3 | đạt |
+| mode-offline trên secondary | dark | — | 4.80 | 3 | đạt |
+| source-live trên card | light | — | 5.37 | 3 | đạt |
+| source-live trên card | dark | — | 7.51 | 3 | đạt |
+| source-cached trên card | light | — | 5.68 | 3 | đạt |
+| source-cached trên card | dark | — | 5.26 | 3 | đạt |
+| source-rules trên card | light | — | 9.33 | 3 | đạt |
+| source-rules trên card | dark | — | 7.07 | 3 | đạt |
+| household-chua-ro trên background | light | — | 12.64 | 3 | đạt |
+| household-chua-ro trên background | dark | — | 3.65 | 3 | đạt |
+| household-chua-ro trên panel | light | — | 13.32 | 3 | đạt |
+| household-chua-ro trên panel | dark | — | 3.41 | 3 | đạt |
+| household-mat-lien-lac trên background | light | — | 7.61 | 3 | đạt |
+| household-mat-lien-lac trên background | dark | — | 6.14 | 3 | đạt |
+| household-mat-lien-lac trên panel | light | — | 8.02 | 3 | đạt |
+| household-mat-lien-lac trên panel | dark | — | 5.75 | 3 | đạt |
+| household-o-lai-an-toan trên background | light | — | 4.07 | 3 | đạt |
+| household-o-lai-an-toan trên background | dark | — | 8.30 | 3 | đạt |
+| household-o-lai-an-toan trên panel | light | — | 4.29 | 3 | đạt |
+| household-o-lai-an-toan trên panel | dark | — | 7.77 | 3 | đạt |
+| household-da-so-tan trên background | light | — | 3.44 | 3 | đạt |
+| household-da-so-tan trên background | dark | — | 11.79 | 3 | đạt |
+| household-da-so-tan trên panel | light | — | 3.63 | 3 | đạt |
+| household-da-so-tan trên panel | dark | — | 11.04 | 3 | đạt |
+| household-can-ho-tro trên background | light | — | 5.64 | 3 | đạt |
+| household-can-ho-tro trên background | dark | — | 7.88 | 3 | đạt |
+| household-can-ho-tro trên panel | light | — | 5.95 | 3 | đạt |
+| household-can-ho-tro trên panel | dark | — | 7.38 | 3 | đạt |
+| household-da-kiem-tra trên background | light | — | 8.51 | 3 | đạt |
+| household-da-kiem-tra trên background | dark | — | 9.41 | 3 | đạt |
+| household-da-kiem-tra trên panel | light | — | 8.96 | 3 | đạt |
+| household-da-kiem-tra trên panel | dark | — | 8.81 | 3 | đạt |
+| water-line trên map-paper | light | — | 7.44 | 3 | đạt |
+| water-line trên map-paper | dark | — | 7.44 | 3 | đạt |
+| pattern-silent-stroke trên background | light | — | 5.17 | 3 | đạt |
+| pattern-silent-stroke trên background | dark | — | 5.81 | 3 | đạt |
+| pattern-no-data trên background | light | — | 3.40 | 3 | đạt |
+| pattern-no-data trên background | dark | — | 3.73 | 3 | đạt |
 | p1 ↔ p2 | light | mắt thường | 20.89 | 10 | đạt |
 | p1 ↔ p2 | light | thiếu lục | 20.04 | 10 | đạt |
 | p1 ↔ p2 | light | thiếu đỏ | 21.89 | 10 | đạt |
@@ -441,6 +556,18 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 | risk-4 ↔ risk-5 | light | mắt thường | 22.71 | 15 | đạt |
 | risk-4 ↔ risk-5 | light | thiếu lục | 23.84 | 15 | đạt |
 | risk-4 ↔ risk-5 | light | thiếu đỏ | 19.77 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan | light | mắt thường | 49.51 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan | light | thiếu lục | 18.29 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan | light | thiếu đỏ | 33.85 | 15 | đạt |
+| household-chua-ro ↔ household-da-so-tan | light | mắt thường | 49.08 | 15 | đạt |
+| household-chua-ro ↔ household-da-so-tan | light | thiếu lục | 27.86 | 15 | đạt |
+| household-chua-ro ↔ household-da-so-tan | light | thiếu đỏ | 33.91 | 15 | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan | light | mắt thường | 47.40 | 15 | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan | light | thiếu lục | 15.66 | 15 | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan | light | thiếu đỏ | 36.30 | 15 | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan | light | mắt thường | 41.37 | 15 | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan | light | thiếu lục | 19.00 | 15 | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan | light | thiếu đỏ | 28.58 | 15 | đạt |
 | p1 ↔ p2 | dark | mắt thường | 16.20 | 10 | đạt |
 | p1 ↔ p2 | dark | thiếu lục | 10.55 | 10 | đạt |
 | p1 ↔ p2 | dark | thiếu đỏ | 15.05 | 10 | đạt |
@@ -522,6 +649,26 @@ Nhóm token không theo chủ đề (nhánh `base`) cộng hai bóng theo chủ 
 | risk-4 ↔ risk-5 | dark | mắt thường | 22.71 | 15 | đạt |
 | risk-4 ↔ risk-5 | dark | thiếu lục | 23.84 | 15 | đạt |
 | risk-4 ↔ risk-5 | dark | thiếu đỏ | 19.77 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan | dark | mắt thường | 49.90 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan | dark | thiếu lục | 18.92 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan | dark | thiếu đỏ | 35.38 | 15 | đạt |
+| household-chua-ro ↔ household-da-so-tan | dark | mắt thường | 47.22 | 15 | đạt |
+| household-chua-ro ↔ household-da-so-tan | dark | thiếu lục | 28.41 | 15 | đạt |
+| household-chua-ro ↔ household-da-so-tan | dark | thiếu đỏ | 33.18 | 15 | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan | dark | mắt thường | 48.98 | 15 | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan | dark | thiếu lục | 18.98 | 15 | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan | dark | thiếu đỏ | 37.35 | 15 | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan | dark | mắt thường | 37.04 | 15 | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan | dark | thiếu lục | 15.83 | 15 | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan | dark | thiếu đỏ | 23.99 | 15 | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan: chênh sắc | light | — | 164° | 60° | đạt |
+| household-chua-ro ↔ household-da-so-tan: chênh sắc | light | — | 120° | 60° | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan: chênh sắc | light | — | 159° | 60° | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan: chênh sắc | light | — | 115° | 60° | đạt |
+| household-chua-ro ↔ household-o-lai-an-toan: chênh sắc | dark | — | 168° | 60° | đạt |
+| household-chua-ro ↔ household-da-so-tan: chênh sắc | dark | — | 120° | 60° | đạt |
+| household-mat-lien-lac ↔ household-o-lai-an-toan: chênh sắc | dark | — | 163° | 60° | đạt |
+| household-mat-lien-lac ↔ household-da-so-tan: chênh sắc | dark | — | 114° | 60° | đạt |
 | background không tuyền sắc | light | — | #f6f2e9 | ≠ #000000, ≠ #ffffff | đạt |
 | panel không tuyền sắc | light | — | #fbf8f1 | ≠ #000000, ≠ #ffffff | đạt |
 | chrome không tuyền sắc | light | — | #fbf8f1 | ≠ #000000, ≠ #ffffff | đạt |

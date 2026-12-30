@@ -318,3 +318,22 @@ test('write fills both tables and keeps the rest', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('repo DESIGN.md in sync', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const tokens = JSON.parse(read('../src/design/tokens.json'));
+  const pairs = JSON.parse(read('../src/design/contrast-pairs.json'));
+  const markdown = read('../../DESIGN.md');
+
+  assert.deepEqual(checkDoc({ tokens, pairs, markdown }), []);
+
+  // Mỗi phép màu còn trượt có một mục "Hướng đã chốt" ghi đúng số đo.
+  const lines = markdown.split(/\r?\n/);
+  const settled = lines.slice(lines.indexOf('## 12. Hướng đã chốt'), lines.indexOf('## 13. Chưa chốt'));
+  for (const row of JSON.parse(read('./design-baseline.json')).contrast) {
+    const entry = settled.find((line) => line.startsWith(`- **${row.decision}**`));
+    assert.ok(entry, `DESIGN.md thiếu ${row.decision} cho ${row.check}`);
+    const measured = row.measured.replace('.', ',');
+    assert.ok(entry.includes(measured), `${row.decision} chưa ghi số đo ${measured} của ${row.check} [${row.theme}, ${row.sim}]`);
+  }
+});
