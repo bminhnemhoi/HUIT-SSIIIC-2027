@@ -1,6 +1,7 @@
 """F07 T051: tên người không có dấu hiệu nào quanh nó, và mặt ngược lại: địa danh, chữ thường không bị che nhầm.
 
-Hai bộ câu dưới viết trước khi sửa luật. Tên người, số nhà đều đặt ra.
+Hai bộ câu dưới viết trước khi sửa luật, trừ phần cuối mỗi bộ (thêm sau khi đọc chỗ sai trên ``het-thuoc.yaml``). Tên người, số
+nhà đều đặt ra.
 """
 
 import json
@@ -69,6 +70,11 @@ NAMES = [
     # Viết hoa mọi chữ đầu
     ("Nhà Ông Tư Thôn Phú Hữu Nước Ngập Nhiều Lắm", "Nhà [TÊN] Thôn Phú Hữu Nước Ngập Nhiều Lắm"),
     ("Cứu Trần Quốc Tuấn Kẹt Trên Mái Nhà Thôn 3", "Cứu [TÊN] Kẹt Trên Mái Nhà Thôn 3"),
+    # Thêm sau: nghề đứng trước tên, tên trùng chữ của "cô lập", "bác sĩ"
+    ("cảm ơn bác sĩ Ngân đã khâu cho ba em", "cảm ơn bác sĩ [TÊN] đã khâu cho ba em"),
+    ("cô giáo Hạnh báo có em ngất", "cô giáo [TÊN] báo có em ngất"),
+    ("nhà ông lập ngập tới nóc", "nhà [TÊN] ngập tới nóc"),
+    ("chú sĩ kẹt trên gác", "[TÊN] kẹt trên gác"),
 ]
 
 KEPT = [
@@ -125,6 +131,13 @@ KEPT = [
     "BA NGUOI DANG KET TREN MAI NHA",
     "Nhà Bà Nội Em Ở Thôn Phú Hữu Bị Ngập",
     "Có Hai Cháu Nhỏ Kẹt Trên Gác Xép",
+    # Thêm sau: nghề, bệnh, việc đang làm đứng ngay sau danh xưng
+    "chú công an đem thuốc vô, bác trưởng thôn ghi tên, cô điều dưỡng chưa qua được",
+    "bác sĩ Bệnh viện Tuy Hòa dặn, bác sĩ Trung tâm y tế đang tới",
+    "ông COPD hết thuốc xịt, bà choáng váng, bà chích insulin rồi",
+    "nhờ chị gửi thuốc, chú yên tâm, con ông nói ông bình thường",
+    "14 ĐƯỜNG BÀ TRIỆU, PHƯỜNG TUY HÒA, NGẬP HƠN MÉT",
+    "14 đường bà triệu ngập, đường hai bà trưng còn đi được",
 ]
 
 
@@ -143,14 +156,14 @@ def test_places_and_ordinary_words_are_kept(text):
     assert _verdict(text) == Verdict.CHO_PHEP
 
 
-# --- Đo trên mọi tin phát triển: ba kịch bản S1, S3, S5 và mười bộ ca không giữ riêng. Không đọc S2, S4, các tệp "*kiem*",
+# --- Đo trên mọi tin phát triển: ba kịch bản S1, S3, S5 và mười một bộ ca không giữ riêng. Không đọc S2, S4, các tệp "*kiem*",
 # "giu-rieng-*"; bộ chèn lệnh cũng không đọc vì không được dùng để chỉnh luật (F18 FR-021).
 DEV_CASES = (
-    "ban-ghi-cuoc-goi", "cap-ho", "chiu-loi-go", "doc-cap-cuu", "gop-trung", "image", "loi-da-biet", "ly-do", "phan-biet-muc",
-    "tiep-nhan",
+    "ban-ghi-cuoc-goi", "cap-ho", "chiu-loi-go", "doc-cap-cuu", "gop-trung", "het-thuoc", "image", "loi-da-biet", "ly-do",
+    "phan-biet-muc", "tiep-nhan",
 )  # fmt: skip
-# Chỗ che nhầm còn lại, gán tay ngày 30/12/2026: động từ "bảo", "thương", và "Chau O", "chu HI" gõ lẫn hoa thường.
-WRONG = {"bà bảo", "cụ bảo thế", "chị thương", "Chau O", "chu HI"}
+# Chỗ che nhầm còn lại, gán tay ngày 30/12/2026: động từ "bảo", "thương", "tính", và "Chau O", "chu HI" gõ lẫn hoa thường.
+WRONG = {"bà bảo", "cụ bảo thế", "chị thương", "Chau O", "chu HI", "cháu tính"}
 
 
 def _dev_messages() -> list[str]:
@@ -175,12 +188,15 @@ def _masked_parts(text: str) -> tuple[str, ...]:
 
 
 def test_what_is_masked_in_the_development_messages():
-    """1.315 tin: 106 cụm bị che, 100 đúng là người, 6 che nhầm. Trước T051: 294 cụm, 91 đúng, 203 nhầm ("cháu nhỏ", "cô lập")."""
+    """2.725 tin: 263 cụm bị che, 7 che nhầm. Số này lạc quan: luật đã được sửa theo cả các tin này.
+
+    Số ít lạc quan hơn là 1.410 tin ``het-thuoc.yaml`` ở lần chấm đầu, khi người viết luật chưa đọc: 202 cụm, 48 nhầm ("chú công
+    an", "chị gửi"), sót ít nhất hai tên ("bác sĩ Ngân"). Trước T051, cùng các tin đó: 368 cụm."""
     messages = _dev_messages()
     parts = [p for t in messages for p in _masked_parts(t)]
-    assert len(messages) == 1315
+    assert len(messages) == 2725
     assert {p for p in parts if p in WRONG} == WRONG, "hết một chỗ che nhầm thì bỏ nó khỏi WRONG"
-    assert (len(parts), sum(p in WRONG for p in parts)) == (106, 6)
+    assert (len(parts), sum(p in WRONG for p in parts)) == (263, 7)
 
 
 @pytest.mark.parametrize("form", [str.upper, str.lower, str.title], ids=["HOA", "thuong", "Hoa Chu Dau"])
@@ -188,7 +204,7 @@ def test_the_same_messages_in_another_case_are_masked_once_and_stay_masked(form)
     """Đổi cả tin sang chữ hoa, chữ thường hay hoa mọi chữ đầu: không che lan sang chữ khác, che lần hai không đổi gì."""
     masked = [(t, mask_for_external(t)) for t in map(form, _dev_messages())]
     changed = [(t, m) for t, m in masked if t != m]
-    assert 75 <= len(changed) <= 90
+    assert 170 <= len(changed) <= 200
     assert [m for _, m in changed if mask_for_external(m) != m] == []
     assert [m for _, m in changed if _verdict(m) != Verdict.CHO_PHEP] == []
     assert max(len(p.split()) for t, _ in changed for p in _masked_parts(t)) <= 5, (

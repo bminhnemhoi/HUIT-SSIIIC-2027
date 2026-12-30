@@ -70,13 +70,14 @@ _NOT_A_NAME = frozenset(
 _ORDINARY = frozenset(
     {
         # vai trong nhà, nghề, cụm cố định
-        "dâu", "rể", "gái", "trai", "họ", "ruột", "nhỏ", "lớn", "trẻ", "sĩ", "lập", "đơn", "bộ", "cố", "mụ", "bố", "má", "vợ",
-        "chồng", "cô", "chú", "bác", "dì", "cậu", "thím", "mợ", "tôi", "tui", "tớ", "ai", "tuổi", "người", "đứa", "thể",
+        "dâu", "rể", "gái", "trai", "họ", "ruột", "nhỏ", "lớn", "trẻ", "đơn", "bộ", "cố", "mụ", "bố", "má", "vợ",
+        "chồng", "cô", "chú", "bác", "dì", "cậu", "thím", "mợ", "mệ", "tôi", "tui", "tớ", "ai", "tuổi", "người", "đứa", "thể",
+        "ck", "trưởng", "trực", "dược", "hộ", "thợ", "thú", "trời",
         # từ nối, từ đệm, phó từ
         "ơi", "à", "ạ", "nhé", "nha", "nghen", "hen", "hả", "của", "cho", "từ", "đến", "tới", "qua", "vào", "vô", "ra", "theo",
         "như", "bằng", "nếu", "vì", "nên", "để", "khi", "lúc", "trước", "sau", "giữa", "bên", "cạnh", "gần", "sát", "kế",
         "đầu", "cuối", "vừa", "mới", "sẽ", "vẫn", "còn", "chưa", "chỉ", "cứ", "hay", "rất", "quá", "lại", "nữa", "đều", "thôi",
-        "rồi", "xong", "hết", "nhiều", "ít", "bao", "đừng", "hãy", "là", "lấy", "cùng", "tự", "toàn",
+        "rồi", "xong", "hết", "nhiều", "ít", "bao", "đừng", "hãy", "là", "lấy", "cùng", "tự", "toàn", "một", "lần", "giờ", "lỡ",
         # việc đang làm, tình trạng
         "nằm", "ngồi", "đứng", "leo", "trèo", "bám", "ôm", "bơi", "chạy", "ngã", "té", "kêu", "la", "khóc", "nói", "kể", "hỏi",
         "gọi", "nhắn", "báo", "xem", "nghe", "thấy", "biết", "nhớ", "nhờ", "xin", "giúp", "cứu", "ăn", "uống", "ngủ", "thức",
@@ -88,6 +89,8 @@ _ORDINARY = frozenset(
         "nước", "ghe", "xuồng", "thuyền", "ca", "sao", "níu", "chừng", "giùm", "trả", "hồi", "từng", "riêng", "vịn", "đu",
         "khiêng", "vác", "kéo", "đẩy", "bưng", "mang", "nhìn", "ngó", "tưởng", "nghĩ", "muốn", "thường", "hiện", "quay", "trở",
         "dậy", "chịu", "cảm", "thiếu", "tắt", "gục", "tái", "tê", "co", "bơm", "thích", "giải", "bớt", "nghẹn", "sặc", "xoay",
+        "gửi", "trữ", "chích", "tiêm", "đỡ", "khỏi", "choáng", "mỏi", "xanh", "phỏng", "bỏng", "rớt", "đầy", "tiểu", "phổi", "vết",
+        "vỉ",
     }
 )  # fmt: skip
 
@@ -153,10 +156,14 @@ _PLACE_HEADS_ASCII = frozenset(map(fold, _PLACE_HEADS))
 _NOT_A_TITLE_IN = frozenset(
     {
         "ba vì", "ba đình", "ba bể", "ba tơ", "ba tri", "ba đồn", "bà rịa", "bà nà", "bà đen", "cô tô", "chi lăng", "chi nê",
+        "bà triệu", "ba trieu", "bà trưng", "ba trung",
         "ba vi", "ba dinh", "ba be", "ba to", "ba don", "ba ria", "ba den", "co to", "chi lang", "chi ne", "anh huong",
-        "bảo vệ", "bao ve", "bất tỉnh", "sinh viên",
+        "bảo vệ", "bao ve", "bất tỉnh", "sinh viên", "công an", "công nhân", "quân y", "điều dưỡng", "yên tâm", "bình thường",
     }
 )  # fmt: skip
+# Chữ sau còn là tên thật ("ông lập", "anh Sĩ"), chỉ đi với đúng danh xưng này mới là từ khác
+_FIXED_PAIRS = frozenset({("cô", "lập"), ("bác", "sĩ"), ("bác", "sỹ")})
+_ILLNESSES = frozenset({"copd", "covid"})  # "ông COPD hết thuốc xịt": viết hoa mà không phải tên
 _RANKS = frozenset({"hai", "ba", "tư", "năm", "sáu", "bảy", "tám", "chín", "mười"})
 _COUNTED = frozenset(
     {"mươi", "mười", "chục", "tuổi", "tháng", "người", "đứa", "cháu", "con", "nhà", "hộ", "mẹ", "vợ"}
@@ -293,11 +300,12 @@ def name_follows(honorific: str, word: str, after: str = "") -> bool:
     """
     bare = _bare(word)
     title, low, then = _bare(honorific).lower(), bare.lower(), _bare(after).lower()
-    if not bare[:1].isalpha() or f"{title} {low}" in _NOT_A_TITLE_IN or f"{low} {then}" in _NOT_A_TITLE_IN:
+    if not bare[:1].isalpha() or low in _ILLNESSES or {f"{title} {low}", f"{low} {then}"} & _NOT_A_TITLE_IN:
         return False
     if bare[:1].isupper():
         return True
-    if low in _RANKS and then in _COUNTED:  # "bà sáu mươi tuổi", "một bà hai cháu"
+    counted = low in _RANKS and then in _COUNTED  # "bà sáu mươi tuổi", "một bà hai cháu"
+    if counted or (title, low) in _FIXED_PAIRS:
         return False
     at_hamlet = then in {"thôn", "xóm", "ấp", "buôn", "thon", "xom", "ap", "buon"}
     if at_hamlet and low in _RANKS_ASCII and (title in {"ong", "ba", "chu", "bac", "chi"} or low == "ut"):
@@ -398,6 +406,12 @@ _SELF = frozenset(
     {"tôi", "tui", "mình", "em", "con", "cháu", "anh", "chị", "cô", "chú", "bác", "toi", "minh", "chau"}
 )
 _KIN = frozenset({"cậu", "dượng", "mự", "bé", "thầy", "bố", "mẹ", "má", "vợ", "chồng", "bạn", "thằng"})
+# "bác sĩ Ngân", "cô giáo Hạnh"
+_JOB_TITLES = frozenset(
+    {
+        ("bác", "sĩ"), ("bác", "sỹ"), ("y", "sĩ"), ("y", "sỹ"), ("y", "tá"), ("dược", "sĩ"), ("cô", "giáo"), ("thầy", "giáo"),
+    }
+)  # fmt: skip
 # Từ chỉ loại địa danh hay công trình: tên người đứng sau là tên của nơi đó ("trường THPT Trần Quốc Tuấn"). Không có
 # "nhà", "gia đình", "cho": "nhà Trần Quốc Tuấn" là nhà của một người.
 _HAMLETS = frozenset(
@@ -417,7 +431,11 @@ _PLACE_TYPES = _STREET_WORDS | _NAMED_AFTER | frozenset(
         "block", "tòa", "lớp",
     }
 )  # fmt: skip
-_PLACE_PAIRS = frozenset({("ngã", "tư"), ("ngã", "ba"), ("nga", "tu"), ("nga", "ba"), ("công", "viên")})
+_PLACE_PAIRS = frozenset(
+    {
+        ("ngã", "tư"), ("ngã", "ba"), ("nga", "tu"), ("nga", "ba"), ("công", "viên"), ("bệnh", "viện"), ("trung", "tâm"),
+    }
+)  # fmt: skip
 # Giới từ nơi chốn: "ở Trần Hưng Đạo" là con đường, không phải một người
 _AT = frozenset(
     {"ở", "o", "tại", "tai", "gần", "gan", "trên", "dưới", "dọc", "ngoài", "qua", "đoạn", "tuyến", "ngay"}
@@ -582,8 +600,9 @@ def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) 
         ok = _spaced(text, words, i) and _spaced(text, words, i + 1) and _proper(words, i + 2)
         ok = ok and not _shout(words[i + 2].group())
         return i + 2 if ok and (_low(words, i + 2), _low(words, i + 3)) != ("công", "an") else None
-    if low in _KIN and _spaced(text, words, i):
-        return i + 1 if _proper(words, i + 1) and not _shout(words[i + 1].group()) else None
+    if (low in _KIN or (_low(words, i - 1), low) in _JOB_TITLES) and _spaced(text, words, i):
+        named = _proper(words, i + 1) and not _shout(words[i + 1].group())
+        return i + 1 if named and (_low(words, i + 1), _low(words, i + 2)) not in _PLACE_PAIRS else None
     if low in {"a", "b", "c", "e", "o"} and i + 1 < len(words) and _short_title(text, words, i):
         return i + 1
     return i if _bare_full_name(text, words, i, places) else None
