@@ -131,6 +131,20 @@ test("the hien du truong va danh dau phan vua doi", async ({ page, request }) =>
   expect(external).toEqual([]);
 });
 
+test("dien thoai 390 px: nut Nhan luon trong tam tay, khong tran ngang", async ({ page, request }) => {
+  await reset(request);
+  await blockExternal(page);
+  const inc = await assignIncident(request, CRY);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTeam(page, request, inc.assigned_team_id);
+  const accept = taskOf(page, inc.ticket_code).getByRole("button", { name: "Nhận nhiệm vụ, lên đường" });
+  await expect(accept).toBeInViewport({ ratio: 1 });
+  expect((await accept.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await accept.click();
+  await expect(page.getByText("Đã nhận nhiệm vụ")).toBeVisible();
+});
+
 test("the thieu toa do thi noi ro, khong de trong", async ({ page, request }) => {
   await reset(request);
   const external = await blockExternal(page);

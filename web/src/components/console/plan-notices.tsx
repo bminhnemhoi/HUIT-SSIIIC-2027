@@ -21,8 +21,10 @@ export function PlanChangedNotice({
   onSeen: () => void;
 }) {
   const box = useRef<HTMLElement>(null);
-  // Nút duyệt nằm cuối tờ lệnh, thông báo nằm đầu tờ: đưa người đọc tới chỗ phải xem lại.
+  // Nút duyệt nằm cuối tờ lệnh, thông báo nằm đầu tờ: đưa người đọc tới chỗ phải xem lại. Đang gõ ghi chú thì để yên con trỏ,
+  // dòng cạnh nút duyệt đã nói phương án vừa đổi.
   useEffect(() => {
+    if (document.activeElement?.matches("input, textarea, select")) return;
     box.current?.scrollIntoView({ block: "nearest" });
     box.current?.focus({ preventScroll: true });
   }, []);

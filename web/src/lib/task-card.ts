@@ -20,6 +20,11 @@ export function changedVi(fields: readonly string[] | undefined): string[] {
   return [...new Set((fields ?? []).map((f) => FIELD_VI[f] ?? "thông tin khác"))];
 }
 
+/** Lý do xếp mức của máy chủ kèm công thức điểm ("U=80/100 (...). C=0.35."); thẻ của đội chỉ cần câu giải thích đứng trước. */
+export function reasonForTeam(rationale: string | null): string {
+  return rationale?.split(/\s*U\s*=\s*\d/)[0].trim() || "chưa có lý do xếp mức";
+}
+
 /** Lý do máy chủ ghi khi đội tự báo xong; đội đã biết nên không nhắc lại. */
 const DONE_BY_TEAM: ReadonlySet<string | null | undefined> = new Set(["đã xong", CARD_NOT_REACHED]);
 

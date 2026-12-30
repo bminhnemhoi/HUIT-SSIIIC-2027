@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { CARD_NOT_REACHED, blockedReports, drawClosureHref, silenceVi, watchRows } from "@/lib/order-watch";
-import { changedVi, contactAccess, withdrawnCards } from "@/lib/task-card";
+import { changedVi, contactAccess, reasonForTeam, withdrawnCards } from "@/lib/task-card";
 
 const inc = (id, over = {}) => ({ incident_id: id, state: "ASSIGNED", assigned_team_id: "doi-1", ...over });
 const card = (id, over = {}) => ({
@@ -100,6 +100,13 @@ describe("thẻ trên màn Đội (F15)", () => {
     assert.deepEqual(changedVi(["lat", "lon", "people_count"]), ["vị trí", "số người"]);
     assert.deepEqual(changedVi(["truong_moi"]), ["thông tin khác"]);
     assert.deepEqual(changedVi(undefined), []);
+  });
+
+  test("lý do xếp mức bỏ công thức điểm, giữ trọn câu giải thích", () => {
+    const said = "P1 vì mắc kẹt trong khi nước chưa rút; người già khi nước đang lên.";
+    assert.equal(reasonForTeam(`${said} U=80/100 (nguy hiểm tính mạng 1.00). C=0.35.`), said);
+    assert.equal(reasonForTeam(said), said);
+    assert.equal(reasonForTeam(null), "chưa có lý do xếp mức");
   });
 
   test("báo lệnh bị rút, không báo lại việc đội tự bấm xong", () => {

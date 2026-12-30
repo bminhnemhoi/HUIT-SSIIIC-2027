@@ -208,6 +208,11 @@ function LateReports({ incidentId, count, nameOf }: { incidentId: string; count:
 }
 
 /** Thu hồi lệnh: lý do bắt buộc, rồi một hộp nói rõ hậu quả trước khi gửi (F01 T058). */
+/** Mẫu mở ra ở cuối khung cuộn: kéo cả nút gửi vào tầm nhìn. Hàm đứng ngoài để chỉ chạy lúc mở, không chạy mỗi lần gõ. */
+function showWhole(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "nearest" });
+}
+
 function RecallForm({
   incident,
   teamId,
@@ -235,7 +240,7 @@ function RecallForm({
     onClose();
   };
   return (
-    <form onSubmit={submit} className="mt-2 space-y-2">
+    <form ref={showWhole} onSubmit={submit} className="mt-2 space-y-2">
       <ReasonField id={`recall-${incident.incident_id}`} label="Lý do thu hồi lệnh (bắt buộc)" value={reason} onChange={setReason} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" className="h-10" onClick={onClose}>

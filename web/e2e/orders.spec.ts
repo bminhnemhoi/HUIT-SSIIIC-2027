@@ -125,8 +125,8 @@ test("may chu tra 409 vi phuong an da doi: noi ro cai gi doi, bat xem lai, khong
     await expect(notice(page)).toHaveCount(0);
     await page.getByRole("button", { name: /^Phê duyệt \d+ lệnh$/ }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: /^Giao \d+ nhiệm vụ$/ }).click();
-    await expect.poll(async () => (await incidentOf(request, id)).state).toBe("ASSIGNED");
-    expect(answers).toEqual([409, 200]);
+    await expect.poll(() => answers).toEqual([409, 200]);
+    expect((await incidentOf(request, id)).state).toBe("ASSIGNED");
     expect(sent[0].seen_version).toBeTruthy();
     expect(sent[1].seen_version).toBeTruthy();
     expect(sent[1].seen_version).not.toBe(sent[0].seen_version);

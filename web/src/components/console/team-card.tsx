@@ -15,7 +15,7 @@ import type { IncidentView, TaskCard, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { newId } from "@/lib/new-id";
-import { changedVi, contactAccess } from "@/lib/task-card";
+import { changedVi, contactAccess, reasonForTeam } from "@/lib/task-card";
 import { HAZARD_VI, SENDER_VI, TEAM_MODE_VI, VULNERABLE_VI, WATER_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
@@ -161,7 +161,7 @@ export function TeamCard({
             <>
               <Field label="Người duyệt">{card.approver_id}</Field>
               <Field label="Vì sao xếp mức này" wide>
-                {card.rationale_vi ?? "chưa có lý do xếp mức"}
+                {reasonForTeam(card.rationale_vi)}
               </Field>
               {(card.support_teams ?? []).length > 0 && (
                 <Field label="Đi cùng" wide>
@@ -240,8 +240,8 @@ function Contact({ card, now }: { card: TaskCard; now?: string }) {
                 Ẩn số
               </Button>
             </div>
-            <p className="mt-1 text-xs text-ink-soft">
-              Số của {SENDER_VI[shown.sender_kind]}, tự ẩn lúc {fmtTime(shown.valid_until)}.
+            <p className="mt-1 text-xs text-ink-soft first-letter:uppercase">
+              {SENDER_VI[shown.sender_kind]}, số tự ẩn lúc {fmtTime(shown.valid_until)}.
             </p>
           </div>
         ) : (
@@ -298,7 +298,7 @@ function Households({ card, teamId }: { card: TaskCard; teamId: string }) {
       </h3>
       <ul className="mt-1 divide-y divide-rule">
         {rows.map((h) => (
-          <li key={h.household_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <li key={h.household_id} className="flex items-center justify-between gap-3 py-2">
             <div className="min-w-0 text-ui-sm">
               <p className="font-semibold">
                 Hộ <span className="font-mono">{h.household_id}</span>
@@ -314,7 +314,7 @@ function Households({ card, teamId }: { card: TaskCard; teamId: string }) {
               )}
             </div>
             {h.checked ? (
-              <span className="inline-flex h-11 items-center gap-1.5 text-ui-sm font-semibold text-ok-ink">
+              <span className="inline-flex h-11 shrink-0 items-center gap-1.5 text-ui-sm font-semibold text-ok-ink">
                 <CheckCheckIcon className="size-4" aria-hidden /> Đã kiểm tra
               </span>
             ) : (
@@ -363,113 +363,119 @@ function Progress({ inc, teamId, people, vulnerable }: { inc: IncidentView; team
   const step = STEPS.findIndex((s) => s.key === inc.state);
   const reasonId = `blocked-${inc.incident_id}`;
   return (
-    <div className="mt-4 space-y-3 border-t border-rule px-5 pt-4 pb-5">
-      <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
-        {STEPS.map((s, i) => (
-          <li key={s.key} className="text-center text-xs" aria-current={i === step ? "step" : undefined}>
-            <span className={cn("mb-1.5 block h-1 rounded-full", i <= step ? "bg-primary" : "bg-rule")} aria-hidden />
-            <span className={cn(i === step ? "font-semibold text-ink" : "text-ink-soft")}>{s.label}</span>
-          </li>
-        ))}
-      </ol>
-      {inc.state === "EN_ROUTE" && blocked ? (
-        <form
-          aria-label="Báo không tiếp cận được"
-          className="space-y-3"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            if (note.trim() && !busy) send("khong_tiep_can");
-          }}
-        >
-          <p className="text-ui-sm">
-            Đội được nhả khỏi nhiệm vụ này và sự vụ về bàn trực để giao đội khác. Người ở đó vẫn đang chờ, nên ghi rõ vì sao
-            và ở đâu.
-          </p>
-          <div role="group" aria-label="Lý do hay gặp" className="flex flex-wrap gap-2">
-            {BLOCKED_REASONS.map((r) => (
-              <Button key={r} type="button" variant="outline" className="h-11" aria-pressed={note === r} onClick={() => setNote(r)}>
-                {r}
-              </Button>
-            ))}
-          </div>
-          <div>
-            <label htmlFor={reasonId} className={LABEL}>
-              Lý do và chỗ bị chặn (bắt buộc)
-            </label>
-            <textarea
-              id={reasonId}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={300}
-              rows={2}
-              required
-              className={cn(FIELD, "min-h-16 py-2 text-base")}
-            />
-          </div>
-          <Button type="submit" className="h-12 w-full bg-destructive text-base text-on-solid hover:bg-destructive/90" disabled={busy || !note.trim()}>
-            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <OctagonXIcon aria-hidden />}
-            Báo bàn trực không tiếp cận được
-          </Button>
-          <Button type="button" variant="ghost" className="h-11 w-full text-base" disabled={busy} onClick={() => setBlocked(false)}>
-            Quay lại
-          </Button>
-        </form>
-      ) : (
-        <Input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={300}
-          placeholder="Ghi chú cho bàn trực (tùy chọn)"
-          aria-label="Ghi chú cho bàn trực"
-          className="h-11 text-base"
-        />
-      )}
-      {inc.state === "ASSIGNED" && (
-        <Button className="h-12 w-full text-base" disabled={busy} onClick={() => send("nhan")}>
-          {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <NavigationIcon aria-hidden />}
-          Nhận nhiệm vụ, lên đường
-        </Button>
-      )}
-      {inc.state === "EN_ROUTE" && !blocked && (
-        <div className="grid gap-2">
-          {!inc.arrived_at && (
-            <Button variant="outline" className="h-12 w-full rounded-full text-base" disabled={busy} onClick={() => send("da_toi")}>
-              <MapPinIcon aria-hidden /> Đã tới
+    <>
+      <div className="mt-4 space-y-3 border-t border-rule px-5 py-4">
+        <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
+          {STEPS.map((s, i) => (
+            <li key={s.key} className="text-center text-xs" aria-current={i === step ? "step" : undefined}>
+              <span className={cn("mb-1.5 block h-1 rounded-full", i <= step ? "bg-primary" : "bg-rule")} aria-hidden />
+              <span className={cn(i === step ? "font-semibold text-ink" : "text-ink-soft")}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+        {inc.state === "EN_ROUTE" && blocked ? (
+          <form
+            aria-label="Báo không tiếp cận được"
+            className="space-y-3"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              if (note.trim() && !busy) send("khong_tiep_can");
+            }}
+          >
+            <p className="text-ui-sm">
+              Đội được nhả khỏi nhiệm vụ này và sự vụ về bàn trực để giao đội khác. Người ở đó vẫn đang chờ, nên ghi rõ vì sao
+              và ở đâu.
+            </p>
+            <div role="group" aria-label="Lý do hay gặp" className="flex flex-wrap gap-2">
+              {BLOCKED_REASONS.map((r) => (
+                <Button key={r} type="button" variant="outline" className="h-11" aria-pressed={note === r} onClick={() => setNote(r)}>
+                  {r}
+                </Button>
+              ))}
+            </div>
+            <div>
+              <label htmlFor={reasonId} className={LABEL}>
+                Lý do và chỗ bị chặn (bắt buộc)
+              </label>
+              <textarea
+                id={reasonId}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={300}
+                rows={2}
+                required
+                className={cn(FIELD, "min-h-16 py-2 text-base")}
+              />
+            </div>
+            <Button type="submit" className="h-12 w-full bg-destructive text-base text-on-solid hover:bg-destructive/90" disabled={busy || !note.trim()}>
+              {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <OctagonXIcon aria-hidden />}
+              Báo bàn trực không tiếp cận được
             </Button>
-          )}
-          <ConfirmDialog
-            title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
-            confirmLabel="Xác nhận đã an toàn"
-            confirmClassName="bg-ok text-on-solid hover:bg-ok/90"
-            onConfirm={sendSafe}
-            trigger={
-              <Button className="h-12 w-full bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
-                <CheckCheckIcon aria-hidden /> Mọi người đã an toàn
+            <Button type="button" variant="ghost" className="h-11 w-full text-base" disabled={busy} onClick={() => setBlocked(false)}>
+              Quay lại
+            </Button>
+          </form>
+        ) : (
+          <Input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={300}
+            placeholder="Ghi chú cho bàn trực (tùy chọn)"
+            aria-label="Ghi chú cho bàn trực"
+            className="h-11 text-base"
+          />
+        )}
+        {inc.state === "EN_ROUTE" && !blocked && (
+          <div className="grid gap-2">
+            {!inc.arrived_at && (
+              <Button variant="outline" className="h-12 w-full rounded-full text-base" disabled={busy} onClick={() => send("da_toi")}>
+                <MapPinIcon aria-hidden /> Đã tới
               </Button>
-            }
-          >
-            <p>
-              <span className="font-mono font-semibold">{inc.ticket_code}</span> · {inc.location.commune ?? "chưa rõ xã"} ·{" "}
-              {people != null ? `${people} người` : "chưa rõ số người"}
-              {vulnerable && ` · ${vulnerable}`}
-            </p>
-            <p>
-              Chỉ xác nhận khi mọi người của phiếu này đã ở nơi an toàn. Sự vụ sẽ chuyển sang “Đã an toàn” và đóng lại; thao
-              tác này không hoàn tác được.
-            </p>
-            {note.trim() && <p className="text-ink-soft">Ghi chú gửi kèm: {note.trim()}</p>}
-          </ConfirmDialog>
-          <Button
-            variant="outline"
-            className="h-11 w-full border-p1/60 text-base text-p1-ink hover:bg-p1-soft"
-            disabled={busy}
-            onClick={() => setBlocked(true)}
-          >
-            <OctagonXIcon aria-hidden /> Không tiếp cận được
+            )}
+            <ConfirmDialog
+              title={`Báo phiếu ${inc.ticket_code} đã an toàn?`}
+              confirmLabel="Xác nhận đã an toàn"
+              confirmClassName="bg-ok text-on-solid hover:bg-ok/90"
+              onConfirm={sendSafe}
+              trigger={
+                <Button className="h-12 w-full bg-ok text-base text-on-solid hover:bg-ok/90" disabled={busy}>
+                  <CheckCheckIcon aria-hidden /> Mọi người đã an toàn
+                </Button>
+              }
+            >
+              <p>
+                <span className="font-mono font-semibold">{inc.ticket_code}</span> · {inc.location.commune ?? "chưa rõ xã"} ·{" "}
+                {people != null ? `${people} người` : "chưa rõ số người"}
+                {vulnerable && ` · ${vulnerable}`}
+              </p>
+              <p>
+                Chỉ xác nhận khi mọi người của phiếu này đã ở nơi an toàn. Sự vụ sẽ chuyển sang “Đã an toàn” và đóng lại; thao
+                tác này không hoàn tác được.
+              </p>
+              {note.trim() && <p className="text-ink-soft">Ghi chú gửi kèm: {note.trim()}</p>}
+            </ConfirmDialog>
+            <Button
+              variant="outline"
+              className="h-11 w-full border-p1/60 text-base text-p1-ink hover:bg-p1-soft"
+              disabled={busy}
+              onClick={() => setBlocked(true)}
+            >
+              <OctagonXIcon aria-hidden /> Không tiếp cận được
+            </Button>
+          </div>
+        )}
+        {inc.state !== "ASSIGNED" && <ErrorNotice error={m.error} />}
+      </div>
+      {/* Thẻ dài hơn màn điện thoại: nút Nhận luôn trong tầm ngón tay, vì đội chưa nhận thì bàn trực phải gọi. */}
+      {inc.state === "ASSIGNED" && (
+        <div className="sticky bottom-0 border-t border-rule bg-panel px-5 py-3">
+          <Button className="h-12 w-full text-base" disabled={busy} onClick={() => send("nhan")}>
+            {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <NavigationIcon aria-hidden />}
+            Nhận nhiệm vụ, lên đường
           </Button>
+          <ErrorNotice error={m.error} />
         </div>
       )}
-      <ErrorNotice error={m.error} />
-    </div>
+    </>
   );
 }
