@@ -4,6 +4,7 @@ import { classList } from "@/lib/class-list";
 import { CrosshairIcon, Loader2Icon, SearchIcon, SendIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddressCombobox } from "@/components/address-combobox";
+import { CitizenDataRequest } from "@/components/citizen-data-request";
 import { composeAddress } from "@/lib/address";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/queries";
@@ -535,6 +536,7 @@ function TicketLookup() {
           </p>
         )}
       </div>
+      <CitizenDataRequest ticket={lookup.data?.ticket_code} />
     </section>
   );
 }
