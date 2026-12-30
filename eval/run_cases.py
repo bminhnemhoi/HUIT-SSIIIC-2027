@@ -50,6 +50,7 @@ OTHER_PIPELINES = frozenset(
         "cap-ho-kiem-2.yaml",
         "chiu-loi-go.yaml",
         "doc-cap-cuu.yaml",
+        "het-thuoc.yaml",
         "doc-cap-cuu-kiem.yaml",
     }
 )
