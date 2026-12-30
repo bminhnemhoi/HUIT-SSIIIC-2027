@@ -99,3 +99,15 @@ def test_draft_only_counts_own_communes_households(scoped):
     r = client.post("/api/checkins", json=DRAFT)  # "Thôn 9" chỉ có ở xã Sơn Thành
     assert r.status_code != 201, r.text
     assert len(client.app.state.center.checkin._rounds) == before  # pyright: ignore
+
+
+def test_the_hamlet_list_and_the_chosen_commune_stay_inside_the_officers_own_communes(scoped):
+    """Danh sách thôn để chọn chỉ có xã của người soạn; nêu mã xã khác thì không mở được đợt, dù trùng tên thôn."""
+    client, _ = scoped
+    rows = client.get("/api/checkins/areas").json()
+    assert [(r["commune_code"], r["thon"], r["households"]) for r in rows] == [(HOA_THINH, "Thôn 1", 1)]
+    own = {**DRAFT, "area": {"kind": "thon", "thon": ["Thôn 1"]}}
+    refused = client.post("/api/checkins", json={**own, "commune_code": SON_THANH})
+    assert refused.status_code == 400, refused.text
+    assert refused.json()["message_vi"] == "Sổ hộ của bạn không có hộ nào ở xã đã chọn"
+    assert client.post("/api/checkins", json={**own, "commune_code": HOA_THINH}).status_code == 201
