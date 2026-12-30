@@ -96,6 +96,12 @@ test("Toàn quốc: bấm Đắk Lắk mở ngăn tỉnh có nút sang bàn tr�
   await page.locator(".pin-tag").first().click();
   const cta = page.getByRole("link", { name: /Mở bàn trực Đắk Lắk/ });
   await expect(cta).toBeVisible();
+  // F28 T055: số mưa có liên kết Open-Meteo đứng cạnh, ảnh tỉnh nói đã sửa gì, hình tỉnh nói lấy từ đâu.
+  const panel = page.getByRole("complementary", { name: "Đắk Lắk" });
+  await expect(panel).toContainText("mưa 72 giờ");
+  await expect(panel.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute("href", "https://open-meteo.com/");
+  await expect(panel.getByText(/^Ảnh: .*Đã cắt theo hình tỉnh/)).toBeVisible();
+  await expect(page.getByText(/^Ranh tỉnh: OCHA, Cục Thống kê \(CC BY-IGO 3\.0\)/)).toBeVisible();
   await page.screenshot({ path: "test-results/toan-quoc.png" });
   await cta.click();
   await expect(page).toHaveURL(/\/$/);

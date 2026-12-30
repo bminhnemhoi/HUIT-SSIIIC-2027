@@ -6,7 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { SimulatedLabel } from '@/components/atlas/simulated';
 import { t } from './dict';
 import { createMapController, type MapCallbacks, type MapController, type MapData } from './map-controller';
-import { photoOf } from './photos';
+import { photoOf, shotsOf } from './photos';
+import { BoundaryCredit, WeatherCredit } from './credits';
 import { createWeatherFx, dir8, provinceNow, rateTier, type RainCell, type WeatherInput } from './weather-fx';
 import { formatDegree, project } from './projection';
 import { levelName, pad2, unitName, zoneOrder } from './regions-view';
@@ -685,6 +686,7 @@ export function VietnamMap({
               {t.wxUpdated(wxTime, wxCached)}
               <span className={wxCached ? 'src-tag' : 'src-tag live'}>{wxCached ? 'cached' : 'live'}</span>
             </span>
+            <WeatherCredit />
           </div>
         )}
         <div className="legend">
@@ -715,6 +717,7 @@ export function VietnamMap({
           </span>
           <span className="sat-credit">{t.relief}</span>
         </div>
+        <BoundaryCredit />
       </div>
 
       <aside ref={zonesRef} className={expanded ? 'zones expanded' : 'zones'} aria-labelledby="zones-label" onTouchStart={onSwipeStart} onTouchEnd={onZonesSwipeEnd}>
@@ -870,7 +873,8 @@ function ProvinceBody({
 }) {
   const lv = region.severity;
   const chip = lv ? { background: `var(--lvl-${lv})`, color: `var(--on-lvl-${lv})` } : { border: '1px solid var(--rule)' };
-  const photo = photoOf(region.code);
+  const photos = shotsOf(region.code);
+  const hasWeather = region.rain72mm != null || now != null || rivers.length > 0;
   return (
     <>
       <h2 id={titleId} className="panel-title">
@@ -915,12 +919,25 @@ function ProvinceBody({
           ))}
         </ul>
       )}
-      {photo && (
+      {hasWeather && (
         <p className="panel-credit">
-          Ảnh: {photo.scene}, {photo.author},{' '}
-          <a href={photo.page} target="_blank" rel="noreferrer">
-            {photo.license}
-          </a>
+          Mưa, gió, sông: <WeatherCredit />
+        </p>
+      )}
+      {photos.length > 0 && (
+        <p className="panel-credit">
+          Ảnh:{' '}
+          {/* Mọi ảnh luân phiên, không chỉ ảnh đầu: ảnh nào hiện lên cũng phải có tên tác giả và nói rõ đã sửa gì. */}
+          {photos.map((photo, i) => (
+            <span key={photo.href}>
+              {i > 0 && '; '}
+              {photo.scene}, {photo.author},{' '}
+              <a href={photo.page} target="_blank" rel="noreferrer">
+                {photo.license}
+              </a>
+            </span>
+          ))}
+          . Đã {[...new Set(photos.map((photo) => photo.edit))].join('; ')}.
         </p>
       )}
     </>
