@@ -12,6 +12,7 @@ import {
 } from "@/lib/api/needs-review-queries";
 import { fmtDateTime } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
+import { filterByReason, reasonOptions } from "@/lib/needs-review";
 import { ErrorNotice } from "./error-notice";
 import { PanelHeader } from "./household-review";
 
@@ -79,7 +80,11 @@ function NeedsReviewPanel({
 }) {
   const q = useNeedsReview();
   const rerun = useRerunNeedsReview();
-  const rows = q.data ?? [];
+  const [reason, setReason] = useState("");
+  const all = q.data ?? [];
+  const options = reasonOptions(all);
+  const picked = options.some((o) => o.reason === reason) ? reason : "";
+  const rows = filterByReason(all, picked);
   const run = (itemId: string) => {
     rerun.mutate(
       { itemId },
@@ -95,6 +100,26 @@ function NeedsReviewPanel({
   return (
     <section aria-label="Tin cần người xem" className="flex min-h-0 flex-auto flex-col">
       <PanelHeader title="Tin cần người xem" onClose={onClose} />
+      {all.length > 0 && (
+        <div className="shrink-0 space-y-1 border-b border-rule px-5 py-3">
+          <label htmlFor="needs-review-reason" className="block text-xs font-medium text-ink-soft">
+            Lý do máy không đọc được
+          </label>
+          <select
+            id="needs-review-reason"
+            value={picked}
+            onChange={(e) => setReason(e.target.value)}
+            className="h-10 w-full rounded-control border border-rule-strong bg-panel px-3 text-ui-sm text-ink"
+          >
+            <option value="">Mọi lý do ({all.length})</option>
+            {options.map((o) => (
+              <option key={o.reason} value={o.reason}>
+                {o.label} ({o.count})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <ul
         aria-label="Danh sách tin cần người xem"
