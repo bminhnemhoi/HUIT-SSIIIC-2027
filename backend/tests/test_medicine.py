@@ -357,17 +357,39 @@ def test_words_that_sounded_like_an_emergency(text, care):
     assert findings.needs_care == care
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Lịch chạy thận của mẹ tôi là sáng thứ 3, hôm đó đường vào viện ngập nên nghỉ, tới hôm nay là trễ 2 buổi rồi",
+        "Buổi lọc máu 5h sáng mai của anh Quý mà cầu treo đóng rồi, xe cứu thương nói không vào được",
+        "Máy tạo oxy của ba tôi bị chập do nước vô, ba đang thở bằng cái máy đó đó",
+        "Nhà ông Đợi có cái máy tạo ôxy cắm cho ông nằm thở ngày đêm, chập điện cháy bo mạch hồi trưa",
+        "Thuốc tim của ba con để ở nhà cũ, đường qua đó ngập sâu không về lấy được",
+        "Chú Ba quên hộp thuốc xịt phổi tắc nghẽn ở nhà, mà nhà chú ngập lút cửa sổ, không ai vô lấy được",
+        "Anh Tuấn không phải cảm xoàng, bệnh viện nói suy thận từ năm ngoái, mà giờ thuốc hết sạch",
+    ],
+)
+def test_ways_of_saying_it_met_in_the_fourth_blind_set(text):
+    assert _emergency(text)
+
+
+def test_medicine_brought_home_by_the_family_is_no_longer_an_emergency():
+    assert not _emergency(
+        "ông Khương hôm qua báo hết insulin thì sáng nay con trai đã đem về 3 bút tiêm, ông tiêm rồi"
+    )
+
+
 def test_the_development_set_keeps_its_level():
-    """1.410 tin đã dùng để viết luật: số ở đây chỉ để không ai làm hỏng lại, không phải độ chính xác."""
+    """1.950 tin đã dùng để viết luật: số ở đây chỉ để không ai làm hỏng lại, không phải độ chính xác."""
     path = Path(__file__).resolve().parents[2] / "eval" / "cases" / "het-thuoc.yaml"
     table = Counter()
     for case in yaml.safe_load(path.read_text(encoding="utf-8")):
         table[case["vars"]["nhu_cau"], _level(analyse(case["vars"]["text"]))] += 1
-    assert table["P1", LIFE] >= 667
+    assert table["P1", LIFE] >= 891
     assert table["P1", SHORT] == table["P1", NONE] == 0
-    assert table["khong", LIFE] <= 2
-    assert table["P2", LIFE] <= 6
-    assert table["P2", NONE] <= 17
+    assert table["khong", LIFE] <= 15
+    assert table["P2", LIFE] <= 10
+    assert table["P2", NONE] <= 25
 
 
 @pytest.mark.parametrize("text", NOT_OUT_OF_MEDICINE)

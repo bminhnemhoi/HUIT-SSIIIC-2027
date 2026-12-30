@@ -98,7 +98,7 @@ SIDE_BY_SIDE = {
         ("Mẹ em hết insulin, nhà bác Tư được cấp rồi", LIFE),
         (
             "Báo tin vui với xã: ba con hôm qua hết sạch insulin, sáng nay anh dân quân đã mang tới tận nhà hai cây rồi ạ. Con cảm ơn nhiều lắm",
-            NONE,
+            UNSURE,
         ),
         ("Hết insulin, trạm đưa thuốc tới rồi mà không phải insulin", LIFE),
     ],
@@ -184,6 +184,28 @@ SIDE_BY_SIDE = {
             "Mất điện từ đêm, mấy cây bút tiêm tiểu đường của má để trong thùng đá, đá gần tan. Xã có chỗ nào gửi tủ mát không ạ?",
             SHORT,
         ),
+    ],
+    # báo cáo nhiều hộ: người khỏe ở nhà này không xóa người nguy kịch ở nhà kia
+    "nhieu_ho_trong_mot_tin": [
+        (
+            "Hộ ông Pao có cháu 14 tháng, đang giật tay chân, mắt trợn ngược. Bản còn 12 hộ khác không có gì",
+            LIFE,
+        ),
+        ("Số nhà 15: ông Khiết lên cơn co giật. Số nhà 19: ông Lý khỏe, ăn uống bình thường", LIFE),
+        ("Bao cao: so nha 15 ong Khiet bat tinh. So nha 19 ong Ly khoe manh binh thuong", LIFE),
+        ("Tổ 3: bà Sáu khó thở tím môi. Tổ 4: bà Bảy khỏe. Tổ 5 không ai sao", LIFE),
+        ("Số nhà 15 hết insulin từ hôm qua. Số nhà 19 đã được cấp insulin rồi", LIFE),
+        ("Nhà em hết insulin, trạm đã đưa tới nhà em rồi", NONE),
+        ("Mẹ em ngất hồi sáng, giờ mẹ tỉnh lại rồi, cả nhà ổn", NONE),
+        ("Báo tin hộ bà Hoa: hôm qua bà ngất, nay bà đã tỉnh, ăn cháo bình thường", NONE),
+        ("Thôn chốt số tối nay: 92 hộ, 341 nhân khẩu, 0 người bị thương, 0 người ốm", NONE),
+    ],
+    "viec_van_lam_hang_ngay": [
+        ("Van tim cơ học thay năm 2019, uống thuốc chống đông hàng ngày, hết từ tối qua", LIFE),
+        ("Năm 2020 nhà sập, bố tôi gãy chân", NONE),
+    ],
+    "cuoi_chua_phai_la_dua": [
+        ("Bình oxy ngoại đang thở còn chừng nửa tiếng, nói vậy chứ ngoại vẫn tỉnh, còn cười với cháu", LIFE),
     ],
     # xuống dòng giữa câu, hai dấu cách, dấu cách cứng
     "xuong_dong": [

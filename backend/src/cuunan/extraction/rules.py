@@ -773,8 +773,33 @@ _BOAT = r"(?:ghe|xuồng|thuyền|đò|ca\s*nô|thúng)"
 _CAPSIZED = re.compile(rf"\b{_BOAT}(?:\s+\w+){{0,5}}\s+lật\b|\blật\s+(?:úp\s+)?{_BOAT}\b")
 _CAPSIZED_PLAIN = re.compile(r"\b(ghe|xuong|thuyen|do|ca ?no|thung)( \w+){0,2} (bi lat|lat (up|chim))\b")
 # Rắn cắn: dạng gấp "can" cũng là "cần" ("rắn vô nhà cần người bắt")
-_SNAKEBITE = re.compile(r"\brắn(?:\s+\w+){0,3}\s+cắn\b")
-_SNAKEBITE_PLAIN = re.compile(r"\bbi ran( \w+){0,2} can\b|\bran (doc |luc )?can (vo|vao|trung|chan|tay)\b")
+# "Uống thuốc cỏ" gấp lại thành "uống thuốc có" nên phải còn dấu; tên hoạt chất thì không lẫn với chữ nào
+_WEEDKILLER = re.compile(
+    r"\b(?:uống|nuốt|hớp|tu)(?:\s+\w+){0,2}\s+(?:thuốc\s+(?:cỏ|cháy|rầy|sâu|chuột|khai hoang|xịt cỏ)|xăng|dầu hỏa|axit|a xít)\b"
+)
+_WEEDKILLER_PLAIN = re.compile(
+    r"\b(uong|nuot|hop)( \w+){0,2} (thuoc (ray|chuot|khai hoang|xit co)|paraquat|diquat|gramoxone|glyphosate)\b"
+)
+# Ngạt khí: máy phát, bếp than chạy trong chỗ kín rồi người trong nhà nhức đầu, ói, lơ mơ
+_FUMES = re.compile(r"\b(may phat|may no|bep than|than to ong|(dot|suoi|u|quat) than)\b")
+_SHUT_IN = re.compile(r"\btrong (nha|bep|phong|buong)\b|\bkin (cua|mit)\b|\bdong (kin|cua|het cua)\b")
+_POISONED = re.compile(
+    r"\b(nhuc dau|dau dau|(bi|dang|deu|non) oi|oi (mua|ra)|non mua|buon non|chong mat|lo mo|la di|la nguoi|mo mat|choang|quay quay|kho tho)\b"
+)
+
+
+def _fumes_indoors(t: str) -> bool:
+    return any(
+        _SHUT_IN.search(t[max(0, m.start() - 50) : m.end() + 50])
+        and _POISONED.search(t[m.end() : m.end() + 200])
+        for m in _FUMES.finditer(t)
+    )
+
+
+_SNAKEBITE = re.compile(r"\brắn(?:\s+\w+){0,3}\s+cắn\b|\bbị\s+rắn(?:\s+\w+){0,3}\s+(?:cắt|táp|mổ|phập)\b")
+_SNAKEBITE_PLAIN = re.compile(
+    r"\bbi ran( \w+){0,2} (can|tap|cat(?! (dien|nuoc)))\b|\bran (doc |luc )?can (vo|vao|trung|chan|tay)\b"
+)
 # Nước ngang người (đùi tới bụng) hoặc phải đứng, ngồi lên giường, bàn: người lớn khỏe còn lội được, người khó tự sơ tán
 # và trẻ em thì không, kể cả khi tin không nói nước đang lên.
 _WAIST_DEEP = re.compile(
@@ -1245,7 +1270,9 @@ def _scan(
     if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(unaccented):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
-    if _LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain):
+    if _WEEDKILLER.search(orig) or _WEEDKILLER_PLAIN.search(unaccented) or _fumes_indoors(t_hz):
+        _add(hazards, Hazard.CAP_CUU_Y_TE)
+    if (_LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain)) and "me tron con vuong" not in t:
         _add(hazards, Hazard.CAP_CUU_Y_TE)
         _add(vulnerable, Vulnerable.THAI_PHU)
     if _HEART.search(plain_words(_NOT_HEART.sub(" ", orig))):

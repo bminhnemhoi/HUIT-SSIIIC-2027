@@ -224,13 +224,13 @@ _MISSING = re.compile(
     r"\bthieu(?= DV\b)|\b(?:khong|chua) co\b(?! (?:dung|xai|gi|ca|benh|trieu|ai|xe|ghe|xuong|dien|nuoc|gao))"
 )
 _LEFT_BEHIND = re.compile(
-    r"\bkhong kip (?:cam|lay|mang|dem|vo)\b|\b(?:bo|de) (?:quen|lai)\b|\bquen(?: (?:mang|dem|lay|cam))?(?: theo)?\b(?= (?:(?:tui|boc|bich|hop|goi|bi) )?(?:D[A-Z]|theo|o))"
+    r"\bkhong kip (?:cam|lay|mang|dem|vo)\b|\b(?:bo|de) (?:quen|lai)\b|\b(?:de|nam|qcon) o nha (?:qcu|kia|duoi|ben|que)\b|\bquen(?: (?:mang|dem|lay|cam))?(?: theo)?\b(?= (?:(?:tui|boc|bich|hop|goi|bi) )?(?:D[A-Z]|theo|o))"
 )
 _WENT_BACK = re.compile(
     r"\bai(?: \w+){0,3} (?:lay|dem|mang|cho)\b|\b(?:qua|ghe|ve|quay lai) lay\b|\blay (?:gium|dum|giup|ho)\b"
 )
 _CANNOT_RETURN = re.compile(
-    r"\bnha(?: (?:qai|em|toi|tui))? (?:bi |qda )?(?:qsap|troi|cuon)\b|\b(?:khong|chua|het duong)(?: \w+){0,3} (?:ve|quay ve|quay lai|qua)(?: nha)?(?: (?:lay|duoc|do|noi))+\b|\bhet duong (?:ve|quay)\b|\bve sao (?:duoc|noi)\b|\bsao(?: ma)? ve (?:duoc|noi)\b"
+    r"\bnha(?: (?:qai|em|toi|tui))? (?:bi |qda )?(?:qsap|troi|cuon)\b|\b(?:khong|chua|het duong)(?: \w+){0,3} (?:ve|quay ve|quay lai|qua)(?: nha)?(?: (?:lay|duoc|do|noi))+\b|\bhet duong (?:ve|quay)\b|\bkhong (?:ai )?(?:\w+ )?lay duoc\b|\bve sao (?:duoc|noi)\b|\bsao(?: ma)? ve (?:duoc|noi)\b"
 )
 _CANNOT_GO_BACK = re.compile(r"\b(?:ngap|ket|lut|lu|so tan|co lap|ma (?:xit|uong|chich|tiem|dung))\b")
 
@@ -336,7 +336,7 @@ _GIVEN = re.compile(
     r"\b(?<!khan )(?<!nguy )(?<!chua )(?<!khong )(?<!\bai )(?:dua|mang|cap|phat|chuyen|dem|cho(?! nha)|giao|tiep te)(?! (?:qai|em|me|ma|ong|noi|ngoai|be|chau|vo|chong|bo|ba)\b)(?: (?:D[A-Z]|qua|toi|den|len|vo|vao|ve|cho|nha|duoc|em|moi|xuong|du|binh|them|hop|noi|qnoi|tan|tay|\d+|lo|vi|tui|cay|but|hai|ba|vien|thuoc|thang|tuan)){0,7} roi\b"
     r"|\bqda (?:dua|mang|cho|dem|giao|chuyen|cap)(?: \w+){0,4} (?:toi|den|vao|len)(?: (?:noi|qnoi|nha|tan))?(?: (?:luc|hoi|roi)\b|$)|\bdong phieu\b"
     r"|\b(?<!chua )(?<!khong )duoc(?: \w+){0,2} (?:dua|mang|cap|phat|cho|dem|giao)(?: (?:D[A-Z]|toi|vo|vao|qua))+(?! (?:truong|diem|noi|tram|benh vien|vien|nha van hoa|cho|uy ban|chua|hoi truong|PLACE)\b)"
-    r"|\b(?:qda|da|moi|vua)(?: (?:duoc|moi|vua))? (?:nhan|lanh)(?: (?:du|duoc|them|\d+))*(?: D[A-Z]| \w+ D[A-Z]| roi|$)"
+    r"|\bqda (?:mang|dem|mua)(?: (?!qai\b)\w+){0,2} ve(?: (?:\d+|D[A-Z]|lo|vi|cay|but|du|them))+|\b(?:qda|da|moi|vua)(?: (?:duoc|moi|vua))? (?:nhan|lanh)(?: (?:du|duoc|them|\d+))*(?: D[A-Z]| \w+ D[A-Z]| roi|$)"
     r"|\b(?<!chua )(?<!khong )(?:mua|xin|nhan|kiem|qkiem|lanh) (?:duoc|du)(?: D[A-Z])?(?: (?!(?:ghe|xuong|pin|qnum|so|tin|xe|gao|mi|qao|ao|phao|den|nuoc|sim|the|tien|qgoods|sua|com|mot|cho)\b)\w+){0,2}? (?:roi|$)|\b(?<!chua )(?<!khong )(?:mua|xin|nhan|kiem|qkiem|lanh) duoc(?: roi)?$"
     r"|\b(?:nay|gio)(?: thi)? co(?: D[A-Z])?(?: lai)? roi\b|\b(?<!khong )(?<!chua )co D[A-Z](?: \w+)? roi\b|\bco nguoi (?:dem|dua|mang|cho)(?: \w+){0,2} roi\b"
 )
@@ -361,7 +361,7 @@ _BREATHING = re.compile(
     r"\b(?:suyen|copd|phe quan|tac nghen|(?:benh|xo|xit) phoi|phoi man|(?:xit|DP)(?: \w+){0,4} de tho)\b"
 )
 _VITAL_ILLNESS = re.compile(
-    r"\b(?:dong kinh|khoi (?:co )?giat|len con giat|mach vanh|kinh phong|(?:benh|binh|bi|suy|van|mo|yeu|dau|that|thong|co) qheart|qheart (?:mach|bam sinh)|stent|mach vanh|nhoi mau|loan nhip|rung nhi|van hai la|(?:hep|ho|thay) van"
+    r"\b(?:dong kinh|khoi (?:co )?giat|len con giat|mach vanh|kinh phong|(?:benh|binh|bi|suy|van|mo|yeu|dau|that|thong|co) qheart|qheart (?:mach|bam sinh|yeu)|stent|mach vanh|nhoi mau|loan nhip|rung nhi|van hai la|(?:hep|ho|thay) van"
     r"|ghep (?:qthan|qgan|gan)|suy (?:qthan|than)|LOC|(?:qthan|than) man|benh qthan|tac mach|(?:tiem|chich|xai|dung|uong|phai)(?: \w+)? DV|(?:tuyp|tip|typ|type|loai) (?:1|mot))\b"
 )
 _DIABETES = re.compile(
@@ -380,16 +380,16 @@ _LITTLE_OXYGEN = re.compile(
 )
 _NEW_BOTTLE = re.compile(r"\b(?:DO|binh)\b")
 # "Thở oxy bằng máy ở nhà, cái máy kêu tít tít rồi tắt luôn"
-_ON_MACHINE = re.compile(r"\bDO bang may\b|\btho may\b")
+_ON_MACHINE = re.compile(r"\bDO bang may\b|\btho may\b|\bDM(?: \w+){0,6} tho\b")
 _THE_MACHINE_DOWN = re.compile(
-    r"^(?:cai |con |ma |qma )*may(?: \w+){0,8} (?:hu|tat|ngung|khong (?:chay|len|hoat dong))\b"
+    r"^(?:cai |con |ma |qma )*may(?: \w+){0,8} (?:hu|tat|ngung|chap|khong (?:chay|len|hoat dong))\b|^(?:bi )?chap (?:dien|mach|chay)\b"
 )
 # Mất điện, đá sắp tan: insulin chưa hỏng nhưng cần chỗ lạnh trong vài giờ
 _KEEP_COLD = re.compile(
     r"\b(?:giu lanh|tu mat|tu qmat|tu lanh nho|da (?:sap |gan )?tan|khong giu (?:duoc )?lau|gui (?:nho )?(?:tu|qtu))\b"
 )
 _MACHINE_DOWN = re.compile(
-    r"\bDM(?: \w+){0,4} (?:hu|tat|ngung|chay (?!duoc|tot|on)|khong (?:chay|len|hoat dong))|\bDM(?: \w+){0,2} (?:hu|tat|ngung)$"
+    r"\bDM(?: \w+){0,4} (?:hu|tat|ngung|chap|chay (?!duoc|tot|on)|khong (?:chay|len|hoat dong))|\bDM(?: \w+){0,2} (?:hu|tat|ngung)$"
 )
 _NOT_A_PATIENT = re.compile(
     r"\b(?:mien phi|qca|ao|tom|ho ca|tho lan|mini|gia re|thanh ly|si le)\b|\b(?:qsell|ban)(?: (?:re|gap|lai|si|le|1|\d+|cai|may))* (?:DO|DM|binh|si)\b|\b(?:gia|mua) si\b"
@@ -405,8 +405,8 @@ _LASTS = re.compile(
     r"|\b(?:qcon|con|xai|uong|chich|tiem)(?: \w+){0,2} (?:du|duoc|dc)(?: (?:uong|xai|dung|tiem|chich))? (?:toi|den)\b"
 )
 _MISSED_DIALYSIS = re.compile(
-    r"\bLOC(?: [\w,]+){0,14}? (?:qlo|hut|tre|bo lo|tre lich)(?: (?:mat|lich|hen))?(?: (?:\d+|mot|hai|ba|may|vai))? (?:buoi|lan|bua|ngay|hom|lich|cu|ca)\b"
-    r"|\bLOC(?: [\w,]+){0,14}? (?:khong|chua)(?: \w+){0,4}? (?:di (?:duoc|vien|dau)|(?:qua|toi|den|ra)(?: \w+)? (?:duoc|noi|cau)|(?:qua|toi|den|ra) noi|duoc(?: (?:chay|loc|di))?|co (?:xe|ghe|xuong)|chay|loc|LOC)\b"
+    r"\bLOC(?: [\w,]+){0,24}? (?:qlo|hut|tre|bo lo|tre lich)(?: (?:mat|lich|hen))?(?: (?:\d+|mot|hai|ba|may|vai))? (?:buoi|lan|bua|ngay|hom|lich|cu|ca)\b"
+    r"|\bLOC(?: [\w,]+){0,20}? (?:khong|chua)(?: \w+){0,4}? (?:di (?:duoc|vien|dau)|(?:qua|toi|den|ra|vao|len)(?: \w+)? (?:duoc|noi|cau)|(?:qua|toi|den|ra) noi|duoc(?: (?:chay|loc|di))?|co (?:xe|ghe|xuong)|chay|loc|LOC)\b"
     r"|\bLOC(?: [\w,]+){0,10}? ket duong\b|\bLOC(?: [\w,]+){0,22}? qlo (?:roi|mat)\b|\bLOC(?: \w+){0,4} (?:dong cua|ngung hoat dong|bi ngap)\b"
     r"|\b(?:qlo|tre|bo|bo lo|qua)(?: (?:lich|buoi|ca|cu|hen|lan|ngay|bua|ky|dot|mat|\d+|may))* LOC\b"
     r"|\b(?:khong|chua)(?: (?:di|duoc|the|den|toi|len|ra|kip|dua|cho|co|vien|ai))* LOC\b|\b\d+ (?:ngay|bua|hom)(?: (?:nay|roi))? (?:chua|khong)(?: duoc)? (?:LOC|loc|chay)\b"
@@ -597,6 +597,7 @@ _PATIENT = re.compile(
 # người hết thuốc là người gửi
 _NOT_THE_SUPPLIER = re.compile(
     r"\bPLACE(?: \w+){0,4} (?:dong cua|nghi|xa(?= (?:qua|lam|nha))|o xa|cach|khong mo|chua mo|cho ve|xuat vien|hen|co lap)\b|\b(?:gan|canh|sat|ke|cach|xa|ghe|ra|len|xuong)(?: \w+)? PLACE\b(?!.*\bPLACE\b)|\bPLACE(?: \w+){0,4} (?:qma|ma)\b"
+    r"|\bPLACE (?:qnoi|bao|chan doan|ket luan)(?: \w+){0,3} (?:suy|benh|qheart|tieu duong|huyet ap|qthan)\b"  # "bệnh viện nói suy thận"
 )
 _FLOODED_PLACE = re.compile(r"\bPLACE(?: \w+){0,4} ngap\b")
 _RESTOCK = re.compile(r"\b(?:cap|bo sung|tiep te|nhap|chi vien|dieu|cho vo|qkho|kho)\b")
@@ -693,9 +694,17 @@ def _losses(clauses: list[_Clause]) -> list[_Loss]:
             lost = [
                 x
                 for x in lost
-                if (still and x.at == n) or (given and x.drug not in given and "DU" not in given)
+                if any(_NEXT_HOUSE.search(d.said) for d in clauses[x.at + 1 : n + 1])
+                or (still and x.at == n)
+                or (given and x.drug not in given and "DU" not in given)
             ]
     return lost
+
+
+# Báo cáo nhiều hộ: "số nhà 19 đã được cấp insulin" không có nghĩa là số nhà 15 cũng có
+_NEXT_HOUSE = re.compile(
+    r"\b(?:qnum nha|(?:nha|ho) (?:qnum )?\d+|(?:nha|ho) qai (?!(?:qai|qda|da|dang|van|gio|nay|cung|deu|thi|duoc|co)\b)\w+|(?:to|ap|thon|doi) \d+)\b"
+)
 
 
 def _given_at(said: str) -> int:

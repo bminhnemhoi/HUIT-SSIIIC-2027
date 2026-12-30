@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+from cuunan.extraction.closed import NOTHING_REAL
 from cuunan.extraction.drugs import OTHER_NAMES, VITAL_NAMES
 from cuunan.nlp.normalize import normalize_for_match
 
@@ -37,7 +38,7 @@ PREVENTED = re.compile(
 )
 # "Không có ai bị giật hay bị gì hết", "hiện không có ca nào"
 _NOBODY = re.compile(
-    r"\b(khong|chua|chang)( (co|thay))? ((ai|nguoi nao|ca nao)\b( (bi|sao|gi|het|ca)\b.*)?|ca (cap cuu|nang|benh|nguy kich)( nao)?)$"
+    r"\b0 (?:nguoi|ca|ai|ho)(?: \w+){1,4}$|\b(khong|chua|chang)( (co|thay))? ((ai|nguoi nao|ca nao)\b( (bi|sao|gi|het|ca)\b.*)?|ca (cap cuu|nang|benh|nguy kich)( nao)?)$"
 )
 
 # ---- chuyện đã qua
@@ -184,13 +185,15 @@ _ZODIAC_YEAR = re.compile(r"\bnăm (?:tý|sửu|dần|mão|mẹo|thìn|tỵ|tị
 # "Xin đính chính: ông chỉ ngủ say", "con em bị rắn cắn, coi kỹ lại là sợi dây chun": lời báo trước đó không đúng. Phải có cả lời
 # rút lại lẫn chuyện thật ra là gì, và không kêu gấp; bỏ vì lý do yếu nên người trực vẫn đọc.
 _RETRACTS = re.compile(
-    r"\b(dinh chinh|rut lai tin|xin loi( \w+){0,3} (lam phien|lam hoang|hoang mang)|lam phien( \w+){0,4} (nua dem|mat ngu)|(nhan|bao) nham(?! (thon|ap|xom|xa|dia chi|cho|duong|khu|nha))|nhin nham|hoang qua nhan|nghich dien thoai|nhan gion|gion voi|lon (qua )?so|khong phai cu nguoi|khoi cu nguoi)\b"
+    r"\b(dinh chinh|rut lai tin|xin loi( \w+){0,3} (lam phien|lam hoang|hoang mang)|xin loi (ca nhom|ba con|moi nguoi)|lam phien( \w+){0,4} (nua dem|mat ngu)|(nhan|bao) nham(?! (thon|ap|xom|xa|dia chi|cho|duong|khu|nha))|nhin nham|hoang qua nhan|nghich dien thoai|nhan gion|gion voi|lon (qua )?so|khong phai cu nguoi|khoi cu nguoi)\b"
 )
 _CALLED_BEFORE = re.compile(r"\b(tin|loi) (cau cuu|keu cuu)\b|\b(so|cap) cuu\b")
 _REALLY = re.compile(
     r"\b(chi (la|ngu|dau|tray)|(?<!co )(?<!khong )la do|hoa ra|coi( ky)? lai|khong co (vet )?gi|khong co ai benh|dang ngoi|di ngu|di hoc|an com roi|tinh queo|ngu (say|ngay|trua)|binh thuong)\b"
 )
-_JOKE = re.compile(r"[=:]\)|\b(?:haha|hihi|kkk|(?:deadline|bài tập|bai tap|cười)\b)")
+_JOKE = re.compile(
+    r"[=:]\)|\b(?:haha|hihi|kkk|(?:deadline|bài tập|bai tap|(?<!còn )(?<!vẫn )(?<!đang )(?<!mỉm )cười(?! (?:với|nói|được|tươi|đùa))))\b"
+)
 
 _KIN = re.compile(
     r"\b(ong|ba|bo|cha|tia|me|ma|vo|chong|chu|bac|co|cau|di|mo|thim|anh|chi|em gai|em trai|con (?:em|toi|tui|minh|gai|trai)|chau|be|thang(?: \w+)?|dua|hang xom|nguoi)\b"
@@ -361,6 +364,12 @@ def _without_story(sentence: str) -> str:
     return " ".join(out)
 
 
+# "Van tim thay năm 2019, uống thuốc chống đông hàng ngày": vế sau là việc đang làm, không theo vế "năm 2019"
+_EVERY_DAY = re.compile(
+    r"\b(?:hang|moi) (?:ngay|bua|toi|sang|tuan)\b|\bngay (?:nao cung|(?:\d+|mot|hai|ba) (?:lan|cu|vien))\b|\b(?:hien|dang|van|phai) (?:uong|chich|tiem|xit|tho|dung|xai|chay than|loc)\b"
+)
+
+
 def without_long_ago(orig: str) -> str:
     """Bỏ vế kể chuyện năm trước, đợt trước, và lời nói quá, trước khi dò MỌI dấu hiệu nguy hiểm."""
     text = _WHAT_IF.sub(" qqq ", _FIGURE.sub(" qqq ", _HEART_JOKE.sub(_unless_a_patient, orig)))
@@ -386,6 +395,7 @@ def without_long_ago(orig: str) -> str:
                 and same_sentence
                 and not _NOW_AGAIN.search(said[i].said)
                 and not _RUN_OUT.search(said[i].said)
+                and not _EVERY_DAY.search(said[i].said)
             )
     return " ".join(("qqq" if gone else c.raw) + (c.end or " ") for gone, c in zip(past, said, strict=True))
 
@@ -446,6 +456,23 @@ def _about_animal(c: Clause) -> bool:
     return not (lost and animal and lost.end() < animal.start())
 
 
+# Báo cáo nhiều hộ: "bản còn 12 hộ khác không có gì", "bà con còn lại ổn" nói về người khác, không phải người vừa kể
+_OTHERS = re.compile(
+    r"\b(khac|con lai|kia|\d+ (ho|nha|khau|nguoi)|cac (ho|nha)|(may|nhung) (ho|nha|nguoi)|ca (thon|xom|ban|ap|lang|to|diem)|ba con)\b"
+)
+_GROUP_WORDS = re.compile(r"\b(?:bà con|ba con|người|nguoi|hộ|ho)\b")
+_NEXT_HOUSE = re.compile(
+    r"\b(so nha|nha so|can so|ho (so )?\d+|(ho|nha) (ong|ba|anh|chi|chu|bac|co|cu|di|em) (?!(em|toi|tui|minh|con|chau|noi|ngoai|da|dang|van|gio|nay|cung|deu)\b)\w+|(to|ap|thon|doi) \d+)\b"
+)
+
+
+def _about_others(c: Clause, sick: set[str]) -> bool:
+    if not _OTHERS.search(c.said):
+        return False
+    raw = _GROUP_WORDS.sub(" ", c.raw)
+    return not (_who(Clause(raw, normalize_for_match(raw), c.end)) & sick)
+
+
 def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool], still_bad_from: int) -> bool:
     """``still_bad_from``: vế cuối cùng còn kể dấu hiệu nặng (-1 nếu không có); trước vế đó thì chưa ai khỏi."""
     if i < still_bad_from or not any(fine[i + 1 :]):
@@ -453,7 +480,13 @@ def _recovered_later(i: int, said: Sequence[Clause], fine: Sequence[bool], still
     sick = _who(said[i])
     for j in range(i + 1, len(said)):
         c = said[j]
-        if not fine[j] or (_ABOUT_PLACE.search(c.said) and not _ANYONE.search(c.said)):
+        if _NEXT_HOUSE.search(c.said):  # sang nhà khác: "số nhà 19: ông Lý khỏe" không nói về ông ở số nhà 15
+            return False
+        if (
+            not fine[j]
+            or _about_others(c, sick)
+            or (_ABOUT_PLACE.search(c.said) and not _ANYONE.search(c.said))
+        ):
             continue
         well = _who(c)
         if (
@@ -532,7 +565,7 @@ def _without_thought(i: int, said: Sequence[Clause]) -> str:
 
 # Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này
 _MAYBE_SETTLED = re.compile(
-    r"\b(truoc|nam|xua|nho|roi|dinh chinh|xin loi|lam phien|nham|gion|nghich|hoang|lon|ven|milu|mun|vi sao|phim|thi|hoi (\w+ )?\d+ tuoi|\d{4}|tien su|di chung|tung|khoe|on|binh|tot|do|het|tinh|khoi|khong|chua|chang|nhe|so|tray|xuoc|bang|cuu|vien|lanh|an|chay|choi|bu|thoang|gap|lay|xep"
+    r"\b(0|truoc|nam|xua|nho|roi|rut lai|dinh chinh|xin loi|lam phien|nham|gion|nghich|hoang|lon|ven|milu|mun|vi sao|phim|thi|hoi (\w+ )?\d+ tuoi|\d{4}|tien su|di chung|tung|khoe|on|binh|tot|do|het|tinh|khoi|khong|chua|chang|nhe|so|tray|xuoc|bang|cuu|vien|lanh|an|chay|choi|bu|thoang|gap|lay|xep"
     r"|tuong|nghe|ngo|phong khi|biet|to roi|dau hieu|muon biet|chia se|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq|khau|da non|(ve|vo|den|toi|qua) (nha|tram|truong)|tram|wifi|quat|laptop|dien thoai)\b|[=:]\)"
 )
 
@@ -557,7 +590,7 @@ def _split(orig: str, *, keep_recovered: bool) -> tuple[str, list[Clause]]:
         return orig, []
     said = clauses(text)
     teaching = any(_EDUCATION.search(c.said) or _DRILL_WORDS.search(c.said) for c in said) and not (
-        _FOR_REAL.search(text)
+        _FOR_REAL.search(NOTHING_REAL.sub(" ", text))
     )
     sharing = any(_SHARING.search(c.said) for c in said)
     fine = [_fine(c) for c in said]

@@ -46,6 +46,8 @@ _DRILL = re.compile(
 _DURING_DRILL = re.compile(
     r"\b(?:đang|giữa|lúc|dang|giua|luc)(?: \w+)? (?:diễn tập|dien tap|tập huấn)(?: \w+){0,3} (?:thì|thi|mà)\b"
 )
+# "không điều xe thật", "không có người bệnh thật": nói rõ là không thật
+NOTHING_REAL = re.compile(r"\bkhông (?:có|điều|đưa|gọi|dùng)(?: (?!tập|diễn)\w+){1,3} (?:thật|thiệt)\b")
 _REAL = re.compile(
     r"(?<!có )(?<!phải )(?<!có ca )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
 )
@@ -114,7 +116,11 @@ def open_part(orig: str) -> str:
     kept: list[str] = []
     drill = False
     for k, raw in enumerate(parts):
-        if _DRILL.search(raw) and not _REAL.search(orig) and not _DURING_DRILL.search(raw):
+        if (
+            _DRILL.search(raw)
+            and not _REAL.search(NOTHING_REAL.sub(" ", orig))
+            and not _DURING_DRILL.search(raw)
+        ):
             drill = drill or k == 0  # "Diễn tập: ..." ở đầu tin là nói về cả tin
             continue
         t = normalize_for_match(raw)
