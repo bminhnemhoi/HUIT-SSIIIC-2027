@@ -174,12 +174,12 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   const external = await blockExternal(page);
   await become(page, "truc_xa", "e2e-truc-xa");
   const households = await householdsOf(request);
-  // Một điểm cách mọi hộ hơn 100 m (máy không tự gắn) nhưng có hộ trong 1 km (có ứng viên để chọn).
+  // Một điểm cách mọi hộ hơn 100 m (máy không tự gắn) nhưng có ít nhất HAI hộ trong 1 km, để người trực thật sự phải chọn.
   const all = households.map((h) => h.geometry.coordinates);
   let spot: [number, number] | undefined;
   for (const [lon, lat] of all) {
     const at: [number, number] = [lon, lat + 0.0025];
-    if (all.every((o) => metres(o, at) > 150)) {
+    if (all.every((o) => metres(o, at) > 150) && all.filter((o) => metres(o, at) < 900).length >= 2) {
       spot = at;
       break;
     }
@@ -192,7 +192,10 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   const near = (await (
     await request.get(`${API}/api/incidents/${id}/household-candidates`, { headers: TRUC_XA })
   ).json()) as { household_id: string; distance_m: number }[];
-  expect(near.length, "Phải có hộ gần đó để chọn").toBeGreaterThan(0);
+  expect(near.length, "Phải có ít nhất hai hộ gần đó để chọn").toBeGreaterThanOrEqual(2);
+  // Chọn ứng viên thứ HAI: chọn hộ đầu thì giao diện luôn gửi hộ gần nhất cũng vẫn xanh.
+  const chosen = near[1];
+  expect(chosen.household_id).not.toBe(near[0].household_id);
 
   await page.goto(`/?id=${encodeURIComponent(id)}`);
   await page.getByRole("tab", { name: /^Bằng chứng/ }).click();
@@ -202,11 +205,11 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   await expect(options).toHaveCount(near.length);
   const button = page.getByRole("button", { name: "Gắn hộ này" });
   await expect(button).toBeDisabled(); // máy không chọn hộ
-  const row = group.locator("label").filter({ hasText: near[0].household_id });
-  await expect(row).toContainText(`${Math.round(near[0].distance_m)} m`);
+  const row = group.locator("label").filter({ hasText: chosen.household_id });
+  await expect(row).toContainText(`${Math.round(chosen.distance_m)} m`);
   await row.click();
   await button.click();
-  await expect(page.getByText(`Đã gắn hộ ${near[0].household_id}`).first()).toBeVisible();
+  await expect(page.getByText(`Đã gắn hộ ${chosen.household_id}`).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hộ gắn với sự vụ" })).toBeVisible();
   await expect(group).toHaveCount(0);
 
@@ -217,7 +220,7 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   // F08 T018: vị trí từ máy của người gửi có Plus Code để đọc qua điện thoại hoặc bộ đàm.
   expect(detail.location.plus_code).toMatch(/^[2-9A-Z]{8}\+[2-9A-Z]{2,}$/);
   await expect(page.getByText(detail.location.plus_code, { exact: true })).toBeVisible();
-  expect(detail.household_links).toMatchObject([{ household_id: near[0].household_id, method: "nguoi_chon" }]);
+  expect(detail.household_links).toMatchObject([{ household_id: chosen.household_id, method: "nguoi_chon" }]);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
