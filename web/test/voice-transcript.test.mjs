@@ -18,6 +18,7 @@ import {
   hasOpenLocationReread,
   openRereadFields,
   resolveCallbackQuestions,
+  stillAsRead,
 } from "../src/lib/voice-transcript.ts";
 
 const originalFetch = globalThis.fetch;
@@ -219,5 +220,13 @@ describe("F20 T033: cờ Đọc lại, giá trị tự sửa và 4 câu hỏi g�
     ];
     assert.deepEqual(openRereadFields(requests), ["people_count", "hazard"]);
     assert.deepEqual(openRereadFields([]), []);
+  });
+
+  it("chỉ xác nhận thứ còn y như lúc đánh dấu; giá trị hay cờ đổi thì phải đánh dấu lại (AC-F20-16)", () => {
+    const ticked = { people_count: "sau-nguoi", hazard: "nuoc-dang", location: undefined };
+    assert.deepEqual(stillAsRead(ticked, { people_count: "sau-nguoi", hazard: "nuoc-dang" }), ["people_count", "hazard"]);
+    assert.deepEqual(stillAsRead(ticked, { people_count: "tam-nguoi", hazard: "nuoc-dang" }), ["hazard"]);
+    assert.deepEqual(stillAsRead(ticked, {}), []);
+    assert.deepEqual(stillAsRead(ticked, undefined), []);
   });
 });

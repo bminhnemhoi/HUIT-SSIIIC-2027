@@ -63,6 +63,14 @@ export function openRereadFields(requests: readonly Pick<IncidentRequest, "rerea
   return (Object.keys(REREAD_FIELD_VI) as RereadField[]).filter((f) => open.has(f));
 }
 
+/** Những trường đã đánh dấu mà giá trị và cờ vẫn y như lúc đánh dấu; thứ gì đổi giữa chừng thì phải đánh dấu lại. */
+export function stillAsRead(
+  ticked: Partial<Record<RereadField, string>>,
+  marks: Partial<Record<RereadField, string>> | undefined,
+): RereadField[] {
+  return (Object.keys(ticked) as RereadField[]).filter((f) => ticked[f] !== undefined && ticked[f] === marks?.[f]);
+}
+
 /** Kiểm tra sự vụ có cờ "Đọc lại" cho vị trí đang mở hay không. */
 export function hasOpenLocationReread(requests: readonly Pick<IncidentRequest, "reread">[]): boolean {
   return requests.some((r) => (r.reread ?? []).some((f) => f.field === "location" && f.status === "open"));

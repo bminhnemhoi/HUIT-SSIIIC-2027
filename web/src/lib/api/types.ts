@@ -285,6 +285,8 @@ export interface IncidentDetail extends IncidentView {
   /** Khối đánh giá độc lập (F13), chỉ có khi người xem đã chọn mức. Backend cũ không gửi. */
   blind?: IncidentBlind | null;
   callback_questions?: string[];
+  /** Dấu của giá trị và cờ đang mở ở từng trường; gửi lại khi xác nhận, lệch thì máy chủ từ chối (F20 AC-F20-16). */
+  reread_marks?: Partial<Record<RereadField, string>>;
 }
 
 export interface Team {

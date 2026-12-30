@@ -7,7 +7,7 @@ import type { EditFieldsIn } from "@/lib/api/gd1-types";
 import type { Hazard, IncidentDetail, RereadField, Vulnerable } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { AUDIO_UI_VI, HAZARD_VI, VULNERABLE_VI } from "@/lib/vocab";
-import { openRereadFields, rereadFieldLabel } from "@/lib/voice-transcript";
+import { openRereadFields, rereadFieldLabel, stillAsRead } from "@/lib/voice-transcript";
 import { ErrorNotice } from "./error-notice";
 import { FIELD, LABEL, ReasonField, Submit } from "./incident-actions";
 
@@ -101,7 +101,8 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
   const [people, setPeople] = useState(() => (initial.people != null ? String(initial.people) : ""));
   const [hazards, setHazards] = useState<Hazard[]>(() => [...initial.hazards]);
   const [vulnerable, setVulnerable] = useState<Vulnerable[]>(() => [...initial.vulnerable]);
-  const [ticked, setTicked] = useState<RereadField[]>([]);
+  // Giữ dấu của thứ đang hiện lúc đánh dấu: tin mới đổi giá trị hay cờ thì ô tự bỏ chọn, không xác nhận theo giá trị mới.
+  const [ticked, setTicked] = useState<Partial<Record<RereadField, string>>>({});
   const [reason, setReason] = useState("");
 
   const trimmedPeople = people.trim();
@@ -120,8 +121,10 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
     hazard: hazardsChanged,
     vulnerable: vulnerableChanged,
   };
-  const confirmable = openRereadFields(detail.requests).filter((f) => !editing[f] && currentValue(detail, f) != null);
-  const confirmed = confirmable.filter((f) => ticked.includes(f));
+  const marks = detail.reread_marks ?? {};
+  const confirmable = openRereadFields(detail.requests).filter((f) => !editing[f] && marks[f] && currentValue(detail, f) != null);
+  const asRead = stillAsRead(ticked, marks);
+  const confirmed = confirmable.filter((f) => asRead.includes(f));
   const valid = (changed || confirmed.length > 0) && peopleValid && reason.trim().length >= 3;
 
   const submit = (e: FormEvent) => {
@@ -131,7 +134,10 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
     if (peopleChanged) body.people_count = parsedPeople;
     if (hazardsChanged) body.hazards = hazards;
     if (vulnerableChanged) body.vulnerable = vulnerable;
-    if (confirmed.length > 0) body.confirmed = confirmed;
+    if (confirmed.length > 0) {
+      body.confirmed = confirmed;
+      body.confirmed_marks = Object.fromEntries(confirmed.map((f) => [f, marks[f]!]));
+    }
     m.mutate(
       { id: detail.incident_id, body },
       {
@@ -175,8 +181,8 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
                 <input
                   type="checkbox"
                   className="size-4 accent-primary"
-                  checked={ticked.includes(f)}
-                  onChange={(e) => setTicked(e.target.checked ? [...ticked, f] : ticked.filter((x) => x !== f))}
+                  checked={confirmed.includes(f)}
+                  onChange={(e) => setTicked({ ...ticked, [f]: e.target.checked ? marks[f] : undefined })}
                 />
                 {rereadFieldLabel(f)}: {currentValue(detail, f)}
               </label>

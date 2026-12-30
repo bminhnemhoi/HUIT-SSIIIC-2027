@@ -69,6 +69,7 @@ const INCIDENT_DETAIL: IncidentDetail = {
     "Mấy người?",
     "Nguy hiểm gì ngay lúc này?",
   ],
+  reread_marks: { people_count: "dau-so-nguoi-4", location: "dau-vi-tri" },
   requests: [
     {
       report_id: "msg-voice-1",
@@ -430,6 +431,6 @@ test("F20 AC-F20-16: xác nhận Số người chỉ gửi trường đó, cờ 
   const flags = detail.getByRole("region", { name: "Trường cần đọc lại" }).getByRole("listitem");
   await expect(flags.filter({ hasText: "Số người" })).toContainText("Đã xác nhận");
   await expect(flags.filter({ hasText: "Vị trí" })).toContainText("Đọc lại");
-  expect(sent).toEqual([{ reason: "đã đọc lại với người gọi", confirmed: ["people_count"] }]);
+  expect(sent).toEqual([{ reason: "đã đọc lại với người gọi", confirmed: ["people_count"], confirmed_marks: { people_count: "dau-so-nguoi-4" } }]);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
