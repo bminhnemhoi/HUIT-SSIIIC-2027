@@ -32,6 +32,7 @@ import {
 } from "@/lib/vocab";
 import { BlindAssessment } from "./blind-assessment";
 import { HouseholdLink, type LinkedHousehold } from "./household-link";
+import { ImageEvidence } from "./image-evidence";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
 
@@ -465,6 +466,8 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
           <dd>{label(WATER_VI, d.water_trend)}</dd>
         </dl>
       </Block>
+
+      <ImageEvidence detail={d} />
 
       {!blindPending && (provenance.rulesetVersion || provenance.modelVersion) && (
         <p className="text-xs text-ink-soft">

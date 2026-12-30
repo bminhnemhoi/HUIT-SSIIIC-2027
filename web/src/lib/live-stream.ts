@@ -233,6 +233,14 @@ export function startEventStream(deps: StreamDeps): () => void {
         schedule(qk.mode, qk.health, qk.ledger);
       });
     }
+    // F21: máy vừa mô tả xong ảnh, hoặc bàn khác vừa ghi kết luận cờ ảnh. Sự kiện chỉ mang mã, khối Ảnh đọc lại chi tiết.
+    for (const name of ["image", "image_flag"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        const id = parse<{ incident_id?: string }>(e)?.incident_id;
+        schedule(id ? qk.incident(id) : ["incident"], qk.ledger);
+      });
+    }
     // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
     source.addEventListener("automation", (e) => {
       cursor.track(e.lastEventId);
