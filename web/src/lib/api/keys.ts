@@ -10,8 +10,12 @@ export const qk = {
   plans: ["plans"] as const,
   outbox: ["outbox"] as const,
   ledger: ["ledger"] as const,
+  /** Không nằm dưới `ledger`: mỗi sự kiện đều làm mới nhật ký, còn đây là một lượt kiểm cả chuỗi. */
+  ledgerHead: ["ledger-head"] as const,
   sitrep: ["sitrep"] as const,
   replay: ["replay"] as const,
+  scenarios: ["replay-scenarios"] as const,
+  drillReport: ["drill-report"] as const,
   flood: ["flood-zones"] as const,
   communes: ["communes"] as const,
   householdReview: ["households", "review"] as const,

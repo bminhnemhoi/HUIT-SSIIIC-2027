@@ -28,7 +28,6 @@ export default defineConfig({
         "**/kill-switch.spec.ts",
         "**/final-rehearsal.spec.ts",
         "**/dispatch.spec.ts",
-        "**/needs-review.spec.ts",
         "**/citizen-reply-closed.spec.ts",
         "**/reports.spec.ts",
         // Cần sổ hộ, ô im lặng và trình phát lại thật (F38, F15, F04).
@@ -47,6 +46,8 @@ export default defineConfig({
         "**/login.spec.ts",
         "**/checkin.spec.ts",
         "**/quan-tri.spec.ts",
+        "**/drill-console.spec.ts",
+        "**/outbox-delivery.spec.ts",
       ],
   // Mọi ca dùng CHUNG trạng thái của một máy chủ, giả hay thật: chín tệp xóa dữ liệu demo, ba tệp phát lại kịch bản. Chạy song song
   // là chúng giẫm lên nhau.

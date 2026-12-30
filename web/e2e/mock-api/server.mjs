@@ -14,6 +14,7 @@ import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
 import { handleQuanTriData, resetQuanTriData, takeDataRequest } from "./quan-tri-data.mjs";
 import { authMode, guardSession, resetQuanTri } from "./quan-tri-routes.mjs";
+import { handleVanHanh, mockMode, resetVanHanh } from "./van-hanh-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 const HOST = "127.0.0.1";
@@ -149,6 +150,7 @@ function resetState() {
   resetLoad();
   resetQuanTri();
   resetQuanTriData();
+  resetVanHanh();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -222,13 +224,15 @@ const server = createServer(async (req, res) => {
     return res.end();
   }
 
+  if (await handleVanHanh(req, res, url, { emit, incidents, ledger }, json)) return;
+
   if (method === "GET") {
     if (path === "/__mock") return json(res, 200, { mock: true });
     if (path === "/health")
       return json(res, 200, {
         status: "ok",
         version: "mock",
-        mode: "OFFLINE",
+        mode: mockMode(),
         llm_provider: "none",
         llm_cache_entries: 0,
         incidents: incidents.size,

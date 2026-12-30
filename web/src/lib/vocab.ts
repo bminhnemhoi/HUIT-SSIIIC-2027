@@ -17,7 +17,7 @@ import type {
   Vulnerable,
   WaterTrend,
 } from "@/lib/api/types";
-import { fmtNum } from "@/lib/format";
+import { fmtDateTime, fmtNum } from "@/lib/format";
 
 export const PRIORITY_VI: Record<Priority, string> = {
   P1: "P1",
@@ -344,6 +344,15 @@ export const TEMPLATE_VI: Record<string, string> = {
   DOI_DANG_DEN: "Đội đang tới",
   XAC_NHAN_AN_TOAN: "Xác nhận an toàn",
   CON_NGUY_HIEM: "Hỏi còn nguy hiểm",
+  HUONG_DAN_CHO: "Hướng dẫn trong lúc chờ",
+  HOI_PIN: "Hỏi pin điện thoại",
+  DOI_DANG_DEN_ETA: "Đội đang tới, có ước lượng giờ",
+  DA_XAC_MINH: "Đã xác minh yêu cầu",
+  PHAN_CONG_LAI: "Đang phân công lại đội",
+  CHON_MA: "Hỏi mã phiếu cần trả lời",
+  XIN_NHAN_CHU: "Xin nhắn lại bằng chữ",
+  KHONG_DOC_DUOC: "Không đọc được tin",
+  PHAN_ANH_DA_NHAN: "Đã nhận phản ánh dữ liệu cá nhân",
 };
 
 export const DEPTH_VI: Record<string, string> = {
@@ -556,6 +565,8 @@ const LEDGER_TITLE_VI: Record<string, string> = {
   RATIONALE_FALLBACK: "Dùng lý do theo mẫu thay lời mô hình",
   "REPLAY:BAT_DAU": "Bắt đầu phát lại kịch bản",
   "REPLAY:DUNG": "Dừng phát lại kịch bản",
+  "REPLAY:TAM_DUNG": "Tạm dừng phát lại kịch bản",
+  "REPLAY:CHAY_TIEP": "Phát tiếp kịch bản",
   "REPLAY:TUA": "Tua kịch bản phát lại",
   "REPLAY:TU_CHOI": "Từ chối lệnh phát lại kịch bản",
   "REPORT:NHAP": "Lưu báo cáo nháp",
@@ -671,6 +682,10 @@ export function describeLedger(
         title: "Cảnh báo P1 chờ người trực xem lại",
         detail: `giữ đội ${asText(p.reserved_team_id)} · phương án ${asText(p.plan_id)}`,
       };
+    case "MODE:MO_PHONG":
+      return { title: "Mô phỏng mất mạng khi diễn tập", detail: p.on ? "bắt đầu, mạng thật không bị ngắt" : "kết thúc" };
+    case "REPLAY:TUA":
+      return { title: "Tua kịch bản phát lại", detail: `tới ${fmtDateTime(asText(p.to))}, ${asText(p.injected)} tin vào ngay` };
     case "DEDUP_FLAG":
       return {
         title: "Nghi trùng, chưa gộp",
