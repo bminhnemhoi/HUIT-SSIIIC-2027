@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
 import { mergeIncident } from "@/lib/api/incident-cache";
 import { qk } from "@/lib/api/keys";
 import type { IncidentView } from "@/lib/api/types";
@@ -28,12 +29,18 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
   const grouped = useRef(new Set<string>());
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [overdue, setOverdue] = useState<OverdueAlert[]>([]);
+  // F12 T059: biết chế độ xác thực rồi mới mở luồng. Ở chế độ đăng nhập luồng mang cookie phiên, đóng khi hết phiên và mở
+  // lại khi có phiên mới; đổi người (`viewer`) cũng mở lại, vì máy chủ lọc sự kiện theo xã của người xem.
+  const { phase, session } = useAuth();
+  const withCredentials = phase === "signedIn";
+  const live = withCredentials || phase === "demo";
+  const viewer = session ? `${session.identity.actorId}/${session.identity.role}` : null;
 
   useEffect(
     () =>
-      startEventStream({
+      live ? startEventStream({
         open: (since) =>
-          new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`),
+          new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`, { withCredentials }),
         invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
         upsertIncidents: (views) =>
           qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) =>
@@ -64,8 +71,8 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
             onAutoClose: forget,
           });
         },
-      }),
-    [qc, router],
+      }) : undefined,
+    [qc, router, live, withCredentials, viewer],
   );
 
   const value = useMemo(() => ({ status, overdue }), [status, overdue]);

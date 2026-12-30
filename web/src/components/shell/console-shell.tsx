@@ -28,7 +28,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
 import type { GeoStatus, Health, Role } from "@/lib/api/types";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { AutomationSwitch } from "@/components/console/automation-switch";
+import { useAuth } from "@/lib/auth";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -378,6 +380,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
   const replay = useReplay();
   const { status } = useEventStream();
   const identity = useIdentity();
+  const { session } = useAuth();
   const automation = useAutomation();
   const h = health.data;
   const apiDown = health.isError;
@@ -442,7 +445,9 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
     </>
   );
 
-  const account = (
+  const account = session ? (
+    <AccountMenu session={session} className={strip ? "ml-auto h-full pr-1.5 pl-2" : "chrome-surface h-9 rounded-full px-3"} />
+  ) : (
     <Select value={identity.role} onValueChange={(v) => setIdentity(v as Role)}>
       <SelectTrigger
         size="sm"

@@ -535,6 +535,7 @@ def meta(center: CenterDep) -> dict[str, Any]:
         "hazards": [h.value for h in enums.Hazard],
         "vulnerable": [v.value for v in enums.Vulnerable],
         "roles": [r.value for r in enums.Role],
+        "auth_mode": s.auth_mode,  # F26 T024: giao diện hỏi trước để biết có phải đăng nhập và gửi cookie phiên không
         "callback_results": [c.value for c in enums.CallbackResult],
         "urgency_weights": WEIGHTS,
         "credibility_weights": CREDIBILITY_WEIGHTS,  # F10 T048: công thức C công khai

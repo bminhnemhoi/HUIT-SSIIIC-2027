@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
+import { authMode, guardSession, resetQuanTri } from "./quan-tri-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 const HOST = "127.0.0.1";
@@ -145,6 +146,7 @@ function resetState() {
   plans.clear();
   resetGd1();
   resetLoad();
+  resetQuanTri();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -211,6 +213,8 @@ const server = createServer(async (req, res) => {
   const path = url.pathname;
   const method = req.method ?? "GET";
 
+  if (await guardSession(req, res, url, json)) return; // F26: chế độ đăng nhập
+
   if (method === "OPTIONS") {
     res.writeHead(204, CORS);
     return res.end();
@@ -246,6 +250,7 @@ const server = createServer(async (req, res) => {
         hazards: ["nuoc_dang", "mac_ket", "sat_lo", "cap_cuu_y_te", "thieu_nhu_yeu_pham", "khac"],
         vulnerable: ["tre_so_sinh", "tre_em", "nguoi_gia", "thai_phu", "khuyet_tat", "benh_nen", "nam_liet"],
         roles: ["truc_xa", "chi_huy", "doi_truong", "quan_tri"],
+        auth_mode: authMode(),
         callback_results: [],
         urgency_weights: {},
         criteria_vi: { tinh_mang: "Nguy cơ tính mạng", thoi_gian: "Thời gian chờ" },
