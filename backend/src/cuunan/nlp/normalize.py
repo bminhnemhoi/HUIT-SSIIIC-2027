@@ -603,7 +603,7 @@ def mask_for_external(text: str) -> str:
     from cuunan.policy import pii_patterns
 
     s = to_nfc_clean(text)
-    words = list(_WORD_TOKEN.finditer(s))
+    words = list(_WORD_TOKEN.finditer(pii_patterns.without_shouting(s)))  # cùng độ dài: vị trí dùng cho ``s``
     word_strs = [m.group() for m in words]
     spans: list[tuple[int, int]] = []
 
@@ -617,14 +617,25 @@ def mask_for_external(text: str) -> str:
         """Chỉ số ngay sau từ cuối của tên bắt đầu ở ``k``: che hết tên, không để lại tên riêng sau họ và đệm."""
         full = full_name(k)
         n = k + (3 if full else 1)
-        # Họ tên đủ được dài thêm một từ ("Nguyễn Thị Lan Anh Thư"); tin viết hoa cả câu thì không, để khỏi che lan
+        # Họ tên đủ được dài thêm một từ ("Nguyễn Thị Lan Anh Thư"); chữ in hoa cả từ thì không, để khỏi che lan
         limit = _MAX_NAME_WORDS + (full and not word_strs[k].isupper())
         while n < len(words) and n - k < limit:
             gap = s[words[n - 1].end() : words[n].start()]
-            if gap not in {"'", "\u2019"} and not (gap.isspace() and word_strs[n][0].isupper()):
+            word = word_strs[n]
+            in_name = word[0].isupper() and word.isalpha() and word.lower() not in pii_patterns.PLACE_MARKERS
+            if gap not in {"'", "\u2019"} and not (gap.isspace() and in_name):
                 break
             n += 1
+        if word_strs[n - 1].islower():  # viết thường: "nguyễn thị mỹ lan", "chị lan anh"
+            rest = n
+            while rest < len(words) and s[words[rest - 1].end() : words[rest].start()].isspace():
+                rest += 1
+            n += pii_patterns.trailing_given_name(word_strs[n:rest])
         return n
+
+    def following(k: int) -> str:
+        spaced = k + 1 < len(words) and s[words[k].end() : words[k + 1].start()].isspace()
+        return word_strs[k + 1] if spaced else ""
 
     i = 0
     while i < len(words):
@@ -633,12 +644,14 @@ def mask_for_external(text: str) -> str:
         if w.start() > 0 and s[w.start() - 1] == "[":
             i += 1
             continue
-        if w.group().lower() in pii_patterns.HONORIFICS:
+        before = word_strs[i - 1] if i and s[words[i - 1].end() : w.start()].isspace() else ""
+        title = w.group()
+        if title.lower() in pii_patterns.HONORIFICS and not pii_patterns.titles_a_place(before, title):
             j = i + 1
             if (
                 j < len(words)
                 and s[words[j - 1].end() : words[j].start()].isspace()
-                and pii_patterns.name_follows(w.group(), words[j].group())
+                and pii_patterns.name_follows(title, words[j].group(), following(j))
             ):
                 j = name_end(j)
                 span_end = words[j - 1].end()

@@ -450,10 +450,12 @@ def test_a_recognised_name_is_masked_to_its_last_word(name):
 
 
 def test_a_message_in_capitals_keeps_its_place_after_a_full_name():
-    """Tin viết hoa cả câu: chữ hoa không còn là dấu hiệu của tên, nên không che lan thêm sau họ tên đủ."""
+    """Tin viết hoa cả câu: chữ hoa không còn là dấu hiệu của tên, nên không che lan thêm sau họ tên đủ.
+
+    Trước F07 T051 chữ "KẸT" bị che theo; mất đúng chữ cho biết người này đang gặp nạn."""
     from cuunan.nlp.normalize import mask_for_external
 
-    assert mask_for_external("NGUYỄN VĂN AN KẸT Ở THÔN 3") == "[TÊN] Ở THÔN 3"
+    assert mask_for_external("NGUYỄN VĂN AN KẸT Ở THÔN 3") == "[TÊN] KẸT Ở THÔN 3"
 
 
 # --- Tên nhận ra nhờ khung câu (24/12/2026): tự xưng, danh xưng viết tắt, từ quan hệ, họ tên ba chữ không có "Văn", "Thị".
