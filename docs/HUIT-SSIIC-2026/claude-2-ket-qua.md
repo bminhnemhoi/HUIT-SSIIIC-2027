@@ -47,11 +47,23 @@ Toàn bộ backend, chạy 5 phần song song: 8.386 đạt, 53 bỏ qua, 13 xfa
 đạt. Năm ca `perf` chạy riêng: đạt. `ruff`, `pyright src`, `pnpm lint` (0 lỗi, 1 cảnh báo), `pnpm typecheck`,
 `check_specs.py --strict` của F15: đạt.
 
-## Vấn đề ngoài phạm vi, chưa sửa
+## Hồi quy hàng rà soát hộ (F12, F38), đã sửa
 
-- `web/e2e/households.spec.ts`, ca "ghi tinh trang mot ho thi ho roi hang ra soat": đỏ 2/2 lần. Máy chủ ghi đúng và hộ rời
-  hàng, nhưng lời "Đã ghi tình trạng hộ" không hiện. Nguyên nhân có khả năng nhất: `household-status-form.tsx` báo trong
-  `onSuccess` của `mutate`, như lỗi 3. Ba ca khác của tệp đạt. Thuộc F12, F38.
+Ca "ghi tinh trang mot ho thi ho roi hang ra soat" của `web/e2e/households.spec.ts` đỏ 2/2 lần khi máy đang chạy nhiều bộ kiểm
+thử, xanh 3/3 lần khi máy rảnh. Máy chủ luôn ghi đúng; chỉ lời "Đã ghi tình trạng hộ" bị mất.
+
+- **Nguyên nhân:** sau khi ghi, trang tải lại hàng rà soát, độ phủ và nhật ký rồi mới gọi `onSuccess` của `mutate()`. Hàng rà
+  soát về trước thì dòng của hộ, cùng biểu mẫu, đã rời màn, và React Query không gọi `onSuccess` của biểu mẫu đã gỡ.
+- **Cùng lỗi ở form gắn hộ** (`household-link.tsx`): mất lời "Đã gắn hộ". Ca cũ không thấy, vì câu đó cũng nằm trong khối hộ đã gắn.
+- **Sửa:** hai form báo kết quả theo lời hứa của `mutateAsync`. Câu trả lời về muộn chỉ đóng biểu mẫu của đúng hộ vừa ghi, không
+  đóng biểu mẫu người trực vừa mở cho hộ khác (điểm này chưa có ca kiểm riêng).
+- **Kiểm thử:** hai ca giữ câu trả lời tải lại tới khi biểu mẫu rời màn, nên đỏ chắc chắn trước khi sửa. Sau khi sửa: đạt, lặp 3
+  lần. Thêm bước gỡ hộ, trước đây chưa có. Form gỡ không tái hiện được lỗi nên giữ nguyên mã.
+- **Ca liên quan:** `households.spec.ts` 4/4 và `field-card.spec.ts` 2/2 với máy chủ thật; `household-review.spec.ts` và
+  `field-card.spec.ts` 2/2 với máy chủ giả; `pnpm lint` 0 lỗi, `tsc` đạt. Không đổi mã backend nên không chạy lại pytest.
+
+## Điểm cần biết, chưa đổi
+
 - Hộ rời hàng rà soát ngay khi được gắn vào sự vụ, trước cả khi đội đánh dấu. Vì vậy câu "hàng rà soát không còn hộ đó" ở bước
   6 không tự nó chứng minh dấu của đội; bằng chứng là trạng thái `da_kiem_tra` trong sổ hộ.
 - `web/playwright.config.ts` cố định cổng 3000. Lần này dùng một cấu hình tạm không commit, trỏ tới 3102.
