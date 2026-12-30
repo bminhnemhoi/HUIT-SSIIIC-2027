@@ -509,5 +509,5 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |
 | AC-F07-23 | Đạt | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level`, `::test_where_somebody_lies_is_not_read_as_a_past_year` (25/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết; chưa thử với tin thật |
-| AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A quyết có bật ở Chung kết không |
+| AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A cho bật ở Chung kết (25/12/2026) |
 | AC-F07-25 | Đạt | `backend/tests/test_headcount.py::test_people_are_counted_as_said`, `::test_a_count_nobody_gave_stays_unknown` (25/12, Claude, Minh chưa rà) | Tin kể thêm người ở câu khác ("thằng em ở nhà") vẫn chỉ đếm nhóm có nói số |
