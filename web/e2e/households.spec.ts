@@ -117,6 +117,46 @@ test("tang ho va vung im lang tren ban do", async ({ page, request }) => {
     for (const p of await drawn(page, "hh-points")) expect(p.state).toBe(known.get(String(p.household_id)));
   });
 
+  await test.step("hinh cua moi ho theo dung trang thai; ho chua ro noi hon ho da ro (AC-F38-18)", async () => {
+    // Hình MapLibre thật sự vẽ, không phải thuộc tính của điểm: mọi hộ dùng chung một hình thì ca này phải đỏ.
+    const marks = async (state: string, layer: string) => {
+      const h = households.find((x) => x.properties.state === state && !(state === "mat_lien_lac" && x.properties.cannot_self_move !== (layer === "hh-alone")));
+      if (!h) return null;
+      await page.evaluate((c) => {
+        (window as unknown as { __cuunanMap: MLMap }).__cuunanMap.jumpTo({ center: c, zoom: 17 });
+      }, h.geometry.coordinates);
+      await mapReady(page);
+      return page.evaluate((id) => {
+        const m = (window as unknown as { __cuunanMap: MLMap }).__cuunanMap;
+        return m.queryRenderedFeatures({ layers: [id] }).map((f) => {
+          const look = f.layer as unknown as { layout: Record<string, unknown>; paint: Record<string, unknown> };
+          const image = look.layout["icon-image"] as string | { name: string };
+          return {
+            state: String(f.properties.state),
+            image: typeof image === "string" ? image : image.name,
+            size: Number(look.layout["icon-size"]),
+            opacity: Number(look.paint["icon-opacity"] ?? 1),
+          };
+        });
+      }, layer);
+    };
+    const seen = new Map<string, { image: string; size: number; opacity: number }>();
+    for (const [state, layer] of [["chua_ro", "hh-points"], ["da_so_tan", "hh-points"], ["mat_lien_lac", "hh-alone"]] as const) {
+      const list = await marks(state, layer);
+      expect(list?.length, `S1 phải có hộ ${state} để so hình`).toBeGreaterThan(0);
+      for (const it of list!) {
+        expect(it.image).toBe(`hh:${it.state}`);
+        seen.set(it.state, it);
+      }
+    }
+    expect(new Set([...seen.values()].map((v) => v.image)).size).toBe(seen.size);
+    const quiet = seen.get("da_so_tan")!;
+    for (const state of ["chua_ro", "mat_lien_lac"]) {
+      expect(seen.get(state)!.size).toBeGreaterThan(quiet.size);
+      expect(seen.get(state)!.opacity).toBeGreaterThan(quiet.opacity);
+    }
+  });
+
   await test.step("vung im lang: noi ro du lieu tong hop, de nghi khao sat khong bam hai lan", async () => {
     await page.getByRole("switch", { name: /^Hộ dân/ }).click(); // tắt tầng hộ để cú bấm rơi vào ô
     await expect.poll(async () => (await drawn(page, "hh-points")).length).toBe(0);
@@ -146,6 +186,14 @@ test("tang ho va vung im lang tren ban do", async ({ page, request }) => {
       await page.mouse.click(at.x, at.y);
     };
     for (const p of await drawn(page, "silence-fill")) expect(p.is_silent).toBe(true);
+    // Gạch chéo theo hệ thiết kế (T037): thiếu tin thì không được tô như một mức.
+    expect(
+      await page.evaluate(() => {
+        const m = (window as unknown as { __cuunanMap: MLMap }).__cuunanMap;
+        const pattern = m.getPaintProperty("silence-fill", "fill-pattern") as string;
+        return { pattern, loaded: m.hasImage(pattern) };
+      }),
+    ).toEqual({ pattern: "silence-hatch", loaded: true });
     await clickCell();
     const popup = page.locator(".maplibregl-popup");
     await expect(popup).toContainText(/Vùng im lặng · \d+ nhà trong vùng ngập/);

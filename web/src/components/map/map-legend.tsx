@@ -136,6 +136,16 @@ export function MapLegend({
   );
 }
 
+/** Ô gạch chéo một chiều như `silenceLayers`: thiếu dữ liệu, không phải an toàn. */
+function SilenceSwatch() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-ink-soft" aria-hidden>
+      <path d="M0 6 6 0M0 11 11 0M0 16 16 0M5 16 16 5M10 16l6-6" stroke="currentColor" strokeWidth="1" />
+      <rect x="0.75" y="0.75" width="14.5" height="14.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2" />
+    </svg>
+  );
+}
+
 const LEVELS: { priority: Priority; text: string }[] = [
   { priority: "P1", text: "P1 · nguy hiểm tính mạng" },
   { priority: "CHO_NGUOI_DUYET", text: "Chờ người duyệt" },
@@ -148,8 +158,11 @@ const ROW = "flex items-center gap-2.5";
 export function LegendList({
   overlay,
   layers,
+  floodSource,
 }: {
   overlay?: OverlayLegend;
+  /** Nguồn của các vùng ngập đang vẽ (`floodSourcesVi`); `null` khi chưa có vùng nào. */
+  floodSource: string | null;
   /** Mục `<li>` của các lớp vẽ bằng thành phần riêng (nguy cơ theo xã…), đứng trước hai lớp F38. */
   layers?: ReactNode;
 }) {
@@ -158,11 +171,8 @@ export function LegendList({
       {layers && (
         <div>
           <p className="mb-2 font-semibold">Lớp dữ liệu</p>
-  floodSource,
           <ul className="space-y-1">{layers}</ul>
         </div>
-  /** Nguồn của các vùng ngập đang vẽ (`floodSourcesVi`); `null` khi chưa có vùng nào. */
-  floodSource: string | null;
       )}
       {overlay && (
         <div>
@@ -182,7 +192,7 @@ export function LegendList({
               note={overlay.silenceNote}
               onChange={overlay.onToggleSilence}
             >
-              <span className="size-4 shrink-0 border border-dashed border-ink-soft" aria-hidden />
+              <SilenceSwatch />
             </LayerSwitch>
           </ul>
           {overlay.households && (
@@ -198,8 +208,8 @@ export function LegendList({
           )}
           {overlay.silence && (
             <p className="mt-2 flex items-center gap-2 border-t border-rule pt-2 text-ink-soft">
-              <span className="size-4 shrink-0 border border-dashed border-ink-soft bg-secondary" aria-hidden />
-              Ô nền mờ, viền nét đứt: vùng im lặng
+              <SilenceSwatch />
+              Ô gạch chéo, viền nét đứt: có nhà trong vùng ngập mà chưa có tin
             </p>
           )}
         </div>

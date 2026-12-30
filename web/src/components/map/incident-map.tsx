@@ -82,12 +82,14 @@ import {
   SILENCE_SOURCE,
   householdClusterIcon,
   householdIcon,
+  SILENCE_HATCH_IMAGE,
   householdLayers,
   parseHouseholdClusterImage,
   silenceLayers,
   silenceSourceVi,
   splitHouseholds,
 } from "./silence-layers";
+  silenceHatch,
 import { SpotList } from "./spot-list";
 
 /** Thứ nằm trên lớp nguy cơ: bấm trúng chúng thì không mở cửa sổ chi tiết của xã. */
@@ -417,6 +419,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         }
         for (const mode of TEAM_MODES) {
           m.addImage(`team:${mode}:0`, teamIcon(mode, false), { pixelRatio: 2 });
+        m.addImage(SILENCE_HATCH_IMAGE, silenceHatch(), { pixelRatio: 2 });
           m.addImage(`team:${mode}:1`, teamIcon(mode, true), { pixelRatio: 2 });
         }
         m.addImage(P1_TAG_IMAGE, p1TagIcon(), { pixelRatio: 2 });
