@@ -13,6 +13,10 @@ vào `main` và `workflow_dispatch`, quyền `contents: read`, không dùng bí 
 | `web` | web (lint, typecheck, build) | `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm build` | 83-98 |
 | `secrets` | quét bí mật (gitleaks) | gitleaks v8.30.1 `git . --redact --verbose`; tự nạp `.gitleaks.toml` ở gốc kho khi tệp có mặt (tệp đang làm ở nhánh `feat/goong-geo`) | 100-111 |
 
+Cập nhật 31/12/2026: `pytest` chạy khoảng 30 phút trên một máy nên job `backend` được chia. `backend-lint` chạy ruff, pyright, bộ
+kiểm kịch bản và phát lại S1; `backend-tests` chạy `pytest` theo bốn phần tệp; `backend` giữ nguyên tên hiển thị trong danh sách bắt
+buộc, gộp độ phủ và đỏ khi một phần đỏ. Job `e2e` chia ba phần (`--shard`).
+
 Kiểm thử mới của F27 (`test_infra_config.py`, `test_llm_cache.py`, `test_deploy_smoke.py`, `test_e2e_slice.py`,
 `test_reset_state.py`, thêm ca ở `test_check_licenses.py`) chạy trong job `backend` qua `pytest`, không cần job mới.
 
