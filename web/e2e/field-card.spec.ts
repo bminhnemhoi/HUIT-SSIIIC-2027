@@ -61,7 +61,7 @@ test("Đội báo đã tới và bàn trực thấy giờ tới ở chế độ 
   await page.getByRole("button", { name: /^Tìm/ }).first().click();
   await page.getByRole("searchbox").or(page.getByPlaceholder(/mã/i)).first().fill(incident.ticket_code);
   await page.getByRole("listbox", { name: "Danh sách sự vụ" })
-    .getByRole("button", { name: new RegExp(incident.ticket_code) }).click();
+    .getByRole("option", { name: new RegExp(incident.ticket_code) }).click();
   const detail = page.getByRole("complementary", { name: `Phiếu sự vụ ${incident.ticket_code}` });
   await expect(detail.getByText(/Đội tới lúc \d{2}:\d{2}/)).toBeVisible();
   expect(external).toEqual([]);

@@ -212,7 +212,7 @@ test("ngoai dia ban", async ({ page, request }) => {
   // Đếm vào "chưa có vị trí dùng được": tăng đúng một chỗ so với trước khi có sự vụ.
   await expect(label).toHaveCount(beforeCount + 1);
   // F12 T057: mở phiếu thì nhãn nói phải hỏi lại, và khung vị trí dặn gọi xác minh trước khi điều động.
-  await page.locator('[data-id="inc-ngoai-dia-ban"]').getByRole("button").first().click();
+  await page.locator('[data-id="inc-ngoai-dia-ban"]').click();
   const panel = page.getByRole("complementary", { name: "Phiếu sự vụ MOCKHN" });
   await expect(panel.getByText("Ngoài địa bàn, hỏi lại")).toBeVisible();
   await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
@@ -290,7 +290,7 @@ test("phim tat", async ({ page, request }) => {
   const search = page.getByLabel("Tìm theo mã phiếu hoặc địa danh");
   await search.fill("PHT");
   await expect(queue.getByRole("option")).toHaveCount(2);
-  await queue.getByRole("option").first().getByRole("button").click();
+  await queue.getByRole("option").first().click();
   await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-1");
 
   // Phần đã có (AC-F12-21): J/K theo danh sách đang lọc, "/" vào ô tìm, gõ trong ô nhập không chuyển dòng.
@@ -303,13 +303,17 @@ test("phim tat", async ({ page, request }) => {
   await search.fill("");
   await page.keyboard.type("j");
   await expect(search).toHaveValue("j");
-  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-1");
+  // Gõ "j" trong ô tìm không đổi sự vụ đang mở. Không dòng nào khớp chữ "j" nên danh sách rỗng, và F12 T056: danh sách rỗng
+  // không được trỏ `aria-activedescendant` tới một dòng không còn trên trang.
+  await expect(page.getByRole("complementary", { name: /Phiếu sự vụ/ })).toHaveAccessibleName("Phiếu sự vụ PHT1");
+  await expect(queue.getByRole("option")).toHaveCount(0);
+  await expect(queue).not.toHaveAttribute("aria-activedescendant");
 
-  // Dựng chỗ đã có cho bảng phím tắt: bỏ lọc, chọn dòng đầu, tiêu điểm ở nút của dòng.
+  // Dựng chỗ đã có cho bảng phím tắt: bỏ lọc, chọn dòng đầu. F12 T056: dòng không còn nút, tiêu điểm đứng ở danh sách và
+  // `aria-activedescendant` chỉ dòng đang chọn.
   await search.fill("");
-  const firstRow = queue.getByRole("option").first().getByRole("button");
-  await firstRow.click();
-  await expect(firstRow).toBeFocused();
+  await queue.getByRole("option").first().click();
+  await expect(queue).toBeFocused();
 
   await page.keyboard.press("Shift+Slash");
   const help = page.getByRole("dialog", { name: /Phím tắt/ });
@@ -317,7 +321,25 @@ test("phim tat", async ({ page, request }) => {
   await expect(help).toContainText("chuyển sự vụ");
   await page.keyboard.press("Escape");
   await expect(help).toBeHidden();
-  await expect(firstRow).toBeFocused();
+  await expect(queue).toBeFocused();
+  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-1");
+
+  // Esc đóng phiếu: tiêu điểm về danh sách, con trỏ còn ở dòng vừa đóng; Enter mở lại, ↓ đi tiếp từ đó.
+  await page.keyboard.press("ArrowDown");
+  const panel = page.getByRole("complementary", { name: /Phiếu sự vụ/ });
+  await expect(panel).toHaveAccessibleName("Phiếu sự vụ PHT2");
+  await page.keyboard.press("Escape"); // ô tìm đang mở: lùi một bước
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(queue).toBeFocused();
+  await expect(queue).toHaveAttribute("aria-activedescendant", "q-inc-phim-2");
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveAccessibleName("Phiếu sự vụ PHT2");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await expect(panel).toHaveAccessibleName("Phiếu sự vụ ZZZ3");
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
