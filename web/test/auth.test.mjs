@@ -15,7 +15,10 @@ let role;
 
 const ME = { user_id: "chi-huy-a", display_name: "Chỉ huy A", communes: ["24130"], team_id: null };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const flush = () => new Promise((resolve) => setTimeout(resolve, 5));
+/** Chờ mọi lời hứa đang dở xong. Không dùng `setTimeout`: `live-stream.test.mjs` thay nó bằng đồng hồ giả cho cả tiến trình. */
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await new Promise((resolve) => setImmediate(resolve));
+};
 
 // Mọi thứ nằm trong một khối: `beforeEach` ở ngoài sẽ chạy cho cả các tệp kiểm thử khác cùng tiến trình.
 describe("phiên đăng nhập", () => {
