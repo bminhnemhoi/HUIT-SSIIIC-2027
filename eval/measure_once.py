@@ -6,7 +6,8 @@ người đọc thứ hai) và chỉ quy tắc. Thư mục kết quả chỉ có
 và bảng số gộp, để người chỉnh quy tắc xem được mà không thấy ca sai.
 
 Mọi bước chạy trong một bản chép sạch của đúng commit, ở thư mục tạm: ai sửa tệp ở cây này giữa chừng cũng không chạm tới phép đo.
-Lần đo thật chạy thử trọn vẹn trên tập phát triển trước; có gì hỏng thì dừng khi chưa mở tập giữ riêng.
+Lần đo thật chạy thử mọi bước trên tập phát triển trước; có gì hỏng thì dừng khi chưa mở tập giữ riêng. Đã mở rồi mà một bước
+hỏng hay người chạy bấm Ctrl+C thì các bước chưa bắt đầu không chạy nữa, để không mở thêm tập nào.
 
 Lệnh từ chối chạy khi: cây mã còn tệp chưa commit, sổ đóng băng lệch, kết quả không nằm trong ``eval/results``, hoặc đã có một lần
 đo trước đó.
@@ -30,9 +31,10 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import traceback
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -52,7 +54,7 @@ REHEARSAL_NOTICE = "Chạy thử trên tập phát triển để kiểm lệnh �
 STOP_NOTICE = "DỪNG CÔNG BỐ: có vi phạm bất biến hoặc ca thật bị hạ mức vì nghi giả (PROTOCOL.md mục 6)."
 # Hai điều phải nói cạnh mọi số trên bốn tập (PROTOCOL.md mục 2.1 điều 4, mục 7.1 và 7.2)
 SEEN_BEFORE = (
-    "S2 và S4 đã đo thăm dò hai lần ngày 17/12/2026; `giu-rieng-01` và `giu-rieng-02` đo lần đầu. Nhãn của S2 và S4 không có mã hộ, "
+    "S2 và S4 đã đo thăm dò hai lần ngày 17/12/2026; `giu-rieng-01` và `giu-rieng-02` {cases}. Nhãn của S2 và S4 không có mã hộ, "
     "tin sai không ghi thuộc loại nào."
 )
 # Mã thoát 1 của bộ chấm nghĩa là "có ca hỏng" hay "có ca bị hạ mức": đó là kết quả đo, không phải lỗi chạy.
@@ -397,11 +399,29 @@ def measure(plan: Plan, out: Path, *, jobs: int, root: Path) -> None:
         ]
     # Chuẩn hóa chữ chạy trước cả hai bộ đọc: một lượt là đủ
     steps.append((plan.pairs, lambda: measure_pairs(plan.pairs, out, root)))
+    stop = threading.Event()  # một bước hỏng hay Ctrl+C: không mở thêm tập giữ riêng nào cho một lần đo đã bỏ
+
+    def go(name: str, step: Callable[[], None]) -> None:
+        if stop.is_set():
+            return
+        try:
+            step()
+        except BaseException:
+            stop.set()
+            raise
+        print(f"xong {name}", flush=True)
+
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        running = [(name, pool.submit(step)) for name, step in steps]
-        for name, job in running:
-            job.result()
-            print(f"xong {name}", flush=True)
+        try:
+            running = [pool.submit(go, name, step) for name, step in steps]
+            # Chờ từng nhịp: Windows không cho Ctrl+C cắt ngang một lần chờ dài
+            while wait(running, timeout=0.5).not_done:
+                pass
+        except BaseException:
+            stop.set()
+            raise
+    for job in running:
+        job.result()
 
 
 def strays(plan: Plan, out: Path, ident: str) -> list[str]:
@@ -484,7 +504,9 @@ def table(plan: Plan, out: Path, manifest: Mapping[str, Any]) -> str:
         names = ", ".join(manifest["earlier_failed_runs"])
         lines += [f"**Trước lần này đã có lần đo hỏng giữa chừng: {names} (kê khai ở `{LOG}`).**", ""]
     if plan is OFFICIAL:
-        lines += [SEEN_BEFORE, ""]
+        broken = manifest["earlier_failed_runs"]
+        cases = "có thể đã được chấm trong lần hỏng nói trên" if broken else "đo lần đầu"
+        lines += [SEEN_BEFORE.format(cases=cases), ""]
     lines += [
         f'Mã `{manifest["git_commit"][:12]}`, OFFLINE, không mô hình ngôn ngữ. Cột "{FINAL.label}" là quy tắc và người đọc thứ hai (bộ '
         f'phân loại thống kê, chỉ chuyển tin P3 sang người trực); cột "{RULES_ONLY.label}" để thấy riêng phần của quy tắc. Trong ngoặc '

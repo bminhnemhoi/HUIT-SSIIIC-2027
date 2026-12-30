@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import _thread
 import json
 import re
 import sys
+import threading
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -163,11 +166,13 @@ def test_the_page_says_what_was_seen_before_the_run(ready, monkeypatch, tmp_path
     run(tmp_path, after_failure=True)
     assert "S2 và S4 đã đo thăm dò hai lần ngày 17/12/2026" in readme(tmp_path)
     assert broken in readme(tmp_path)
+    assert "đo lần đầu" not in readme(tmp_path)  # lần hỏng có thể đã chấm hai tệp ca
     assert mo._read(tmp_path / "lan-1" / mo.MANIFEST)["earlier_failed_runs"] == [broken]
 
 
 def test_a_finished_run_can_never_be_repeated(ready, tmp_path):
     run(tmp_path)
+    assert "`giu-rieng-01` và `giu-rieng-02` đo lần đầu" in readme(tmp_path)
     for flag in (False, True):
         with pytest.raises(mo.RefusedError, match="chỉ đo một lần"):
             run(tmp_path, "lan-2", after_failure=flag)
@@ -294,6 +299,26 @@ def test_both_setups_reach_every_step(monkeypatch, tmp_path):
     tools = {"cuunan.replay.cli", "metrics.py", "compare.py", "run_cases.py"}
     pairs = ("cuunan.nlp.evaluate", mo.FINAL.folder, tmp_path / "ma")  # lượt chạy thử cũng đi qua bước cặp
     assert set(seen) == {(t, u.folder, tmp_path / "ma") for t in tools for u in mo.SETUPS} | {pairs}
+
+
+@pytest.mark.parametrize("how", ["hong", "ctrl-c"])
+def test_an_abandoned_run_opens_no_further_set(monkeypatch, tmp_path, how):
+    """Lần đo đã chắc chắn bỏ thì không mở thêm tập giữ riêng nào nữa."""
+    opened = []
+
+    def scenario(name, *_):
+        opened.append(name)
+        if how == "hong":
+            raise mo.StepError("bước hỏng")
+        threading.Timer(0.1, _thread.interrupt_main).start()
+        time.sleep(1)
+
+    monkeypatch.setattr(mo, "measure_scenario", scenario)
+    monkeypatch.setattr(mo, "measure_cases", lambda name, *_: opened.append(name))
+    monkeypatch.setattr(mo, "measure_pairs", lambda name, *_: opened.append(name))
+    with pytest.raises(mo.StepError if how == "hong" else KeyboardInterrupt):
+        mo.measure(mo.OFFICIAL, tmp_path, jobs=1, root=tmp_path)
+    assert opened == [mo.OFFICIAL.scenarios[0]]
 
 
 @pytest.mark.parametrize("why", ["commit", "check_register", "check_code", "check_pairs"])
