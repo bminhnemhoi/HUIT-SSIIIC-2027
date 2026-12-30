@@ -219,6 +219,36 @@ READINGS = {
         ("Hồi sáng tôi nhắn xin insulin cho má, giờ đội đã đem tới 2 lọ rồi, cảm ơn xã", NONE),
         ("Tối coi lại clip lũ năm ngoái, đoạn ông cụ hết thuốc hen mà đội cứu hộ tới kịp", NONE),
     ],
+    # chấm trên tin của người viết mới lần hai (30/12/2026): các kiểu còn sót
+    "noi_bang_hinh_anh_2": [
+        ("Mạ tui bị mạch vành. Mấy viên ngậm dưới lưỡi hết sạch rồi", LIFE),
+        ("Ông nhà tôi chích thuốc đường ngày hai mũi. Nay còn cái vỏ không", LIFE),
+        ("con bé nhà mình hen từ nhỏ, ventolin xịt nốt nhát cuối hồi sáng rồi", LIFE),
+        ("Bịch nước để lọc bụng của ba hết rồi, mỗi ngày ba thay bốn bịch", LIFE),
+        ("bác uống đê pa kin cho khỏi giật, lũ cuốn cả cái túi, từ sáng chưa có viên nào", LIFE),
+        ("cây bút chích tiểu đường của ba bấm không ra giọt nào nữa", LIFE),
+        ("Tôi báo mua được thuốc tim cho má là nhầm. Má vẫn chưa có viên nào uống từ hôm qua", LIFE),
+        ("Ông hết viên huyết áp ba bữa. Sáng nay choáng, đứng dậy là xiêu vẹo", LIFE),
+        ("Hộp thuốc huyết áp của bà giờ còn mỗi cái vỏ. Bà vẫn khỏe", SHORT),
+        ("bút insulin của ba em xài được tầm 3 bữa nữa thôi, xin thêm 1 cây", SHORT),
+        ("Sintrom của má tui đếm lại còn 4 viên", SHORT),
+        ("bệnh lao phải uống đủ cữ mà sáng nay dốc cái bọc ra không còn viên nào", SHORT),
+        ("thuốc của ba còn đủ 2 tuần nữa lận, không cần gửi thêm đâu", NONE),
+    ],
+    "lich_chay_than": [
+        (
+            "Lịch của em là thứ 3, 5, 7 trên khoa thận nhân tạo. Thứ 5 đò không chạy, thứ 7 cũng không chạy",
+            LIFE,
+        ),
+        ("Ba tui chạy thận hai tư sáu. Bữa ni thứ sáu mà nước chảy xiết không qua nổi cầu", LIFE),
+        ("Toi loc mau tren benh vien huyen. Lo hai buoi roi", LIFE),
+    ],
+    "tuong_mat_ma_con": [
+        ("Tưởng nước cuốn mất túi thuốc động kinh của em gái, ai dè nó nằm dưới đáy ba lô", NONE),
+        ("Tưởng còn insulin, hóa ra hết sạch từ hôm qua", LIFE),
+        ("bình ôxy của ông sắp cạn, đội xuồng đã đưa 2 bình mới tới lúc 14h30", NONE),
+        ("Năm 2020 lũ lớn, bà cụ hết thuốc tim. Giờ kể lại cho các cháu nghe thôi", NONE),
+    ],
     # ``settled``: mốc thời gian và lời "đã ổn" không được xóa lời báo hết
     "chuyen_cu": [
         ("mẹ em hết insulin từ tuần trước", LIFE),
@@ -279,12 +309,25 @@ SIGNS_ONCE_MISSED = [
     "Vợ em bầu 8 tháng, hôm qua ra chút máu rồi ngưng, giờ ra lại nhiều lắm ướt hết hai cái khăn",
     "Chị Duyên mới sinh được 5 ngày, máu ra ướt mấy cái khăn chưa cầm",
     "Nay chú mệt lả, hỏi gì cũng ừ ừ rồi nhắm mắt",
+    "Anh rể đụng dây điện vẫn nằm dưới nền, kêu không ừ hử gì",
+    "Chú Tư bị con gì phập một phát vô mu bàn chân, có hai dấu răng, giờ sưng lên tới gối",
+    "Ba ôm ngực, mồ hôi ướt áo, mặt tái mét",
+    "Ba hộ chạy máy phát điện trong nhà đóng kín cửa, hai người nằm gục không trả lời, một người ói với nhức đầu dữ",
 ]
 SOUNDED_LIKE_ONE = [
     ("Em giẫm phải cái đinh gỉ, cho hỏi ở đâu tiêm được uốn ván", True),
     ("Dấu hiệu đột quỵ là gì vậy ạ, em muốn biết để canh chừng ba mẹ", False),
     ("Thôn Đoài báo cáo: 42 hộ ngập, không ai bị thương, không có ca cấp cứu", False),
     ("Bé Cún khỏi hẳn rồi, cảm ơn các cô hỏi thăm", False),
+    ("nha toi bi ngat tu 5h chieu toi gio, ca xom toi thui, dien luc bao may gio dong lai", False),
+    ("nhìn giá rau mà em muốn lên cơn đau tim tại chỗ", False),
+    (
+        "Con bò cái nhà tui đang chuyển dạ mà chuồng ngập ngang bụng, xin hai ba người phụ dắt nó lên đê",
+        False,
+    ),
+    ("DIỄN TẬP 14h: giả định ấp 5 có một người bất tỉnh, gãy chân do sập nhà. Không có ai bị thật", False),
+    ("Bác bảo vệ giẫm phải đinh gỉ, máu cầm rồi, chưa chích uốn ván, hỏi chỗ nào còn tiêm được", True),
+    ("Vết mổ ruột thừa của anh tôi năm ngày rồi chưa ai thay băng", True),
 ]
 
 
@@ -301,15 +344,16 @@ def test_words_that_sounded_like_an_emergency(text, care):
 
 
 def test_the_development_set_keeps_its_level():
-    """1.140 tin đã dùng để viết luật: số ở đây chỉ để không ai làm hỏng lại, không phải độ chính xác."""
+    """1.410 tin đã dùng để viết luật: số ở đây chỉ để không ai làm hỏng lại, không phải độ chính xác."""
     path = Path(__file__).resolve().parents[2] / "eval" / "cases" / "het-thuoc.yaml"
     table = Counter()
     for case in yaml.safe_load(path.read_text(encoding="utf-8")):
         table[case["vars"]["nhu_cau"], _level(analyse(case["vars"]["text"]))] += 1
-    assert table["P1", LIFE] == 564
+    assert table["P1", LIFE] >= 667
+    assert table["P1", SHORT] == table["P1", NONE] == 0
     assert table["khong", LIFE] <= 2
-    assert table["P2", LIFE] <= 3
-    assert table["P2", NONE] <= 13
+    assert table["P2", LIFE] <= 6
+    assert table["P2", NONE] <= 17
 
 
 @pytest.mark.parametrize("text", NOT_OUT_OF_MEDICINE)

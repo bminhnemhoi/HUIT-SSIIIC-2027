@@ -47,7 +47,7 @@ _OFFER = re.compile(
 _WHO_NEEDS = re.compile(r"\b(ai|nha nao|ba con( nao)?|nguoi nao)( \w+){0,2} (can|thieu|het)\b")
 # Lời cảm ơn, báo xong việc mà không xin gì thêm
 _THANKS = re.compile(
-    r"\b(cam on|do lo|khoi (cu|lo|can|tim)|gach ten|bao tin vui|khong can( \w+)? (don|xe|ai|nua))\b"
+    r"\b(khong can (gui|cap|them)( them)?|cam on|doi on|yen tam|do lo|khoi (cu|lo|can|tim)|gach ten|bao tin vui|khong can( \w+)? (don|xe|ai|nua))\b"
 )
 # "Hồi sáng tôi nhắn xin insulin cho má": lời xin đã qua
 _ASKED_BEFORE = re.compile(r"\b(hoi|hom|luc)( \w+){1,4} (nhan|bao|dang|goi)( \w+){0,2} (xin|can|nho|hoi)\b")
@@ -75,7 +75,10 @@ _MEDICINE_NAME = re.compile(
 _MEDICAL_STAFF = r"(nguoi )?(y te|bac si|y ta|dieu duong|y si)"
 _WANTS_CARE = re.compile(
     # tiêm phòng sau khi bị thương, bị cắn: cần trong ngày
-    r"\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b|"
+    r"\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|muon|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b"
+    r"|\bchua (tiem|chich) (uon van|ngua|dai)\b|\b(cho nao|o dau)( \w+){0,2} (tiem|chich)( \w+)? duoc\b"
+    # vết thương nhẹ, trật khớp, đau răng cần người xem
+    r"|\b(chua|can|khong)( \w+){0,2} thay bang\b|\b(ai|nguoi|nho)( \w+){0,4} (bang bo|bang lai|bang giup|kham (rang|giup|gium))\b|"
     rf"\b(can|nho|xin|cho|moi|goi|kiem|co)( \w+){{0,4}} {_MEDICAL_STAFF}\b( \w+){{0,4}} (kham|xem|coi|toi|den|ghe|giup|gium|ho|vo|vao|qua|gap|voi|duoc khong)\b"
     r"|\b(can|phai|nho|xin|muon|cho|dua|cho toi|bao gio|duong nao)( \w+){0,6} (di kham|tai kham|nhap vien|di vien|di benh vien|toi (benh )?vien"
     r"|len (benh )?vien|ra (benh )?vien|vo (benh )?vien|chay than|loc mau|thay bang|chich thuoc|tiem thuoc|truyen dich|hoa tri|xa tri)\b"

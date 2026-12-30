@@ -91,7 +91,7 @@ _EDUCATION = re.compile(
 )
 # "Nếu người bị nạn không thở thì hô hấp nhân tạo": lời chỉ dẫn, chưa có ai bị
 _IF_SOMEBODY = re.compile(r"\b(neu|khi|gap)( (co|gap|thay))? (nguoi|ai|nan nhan)( \w+){1,8} thi\b")
-_FOR_REAL = re.compile(r"\b(?:thật|thiệt)\b(?! (?:là|ra|sự))")
+_FOR_REAL = re.compile(r"(?<!ai bị )(?<!không bị )(?<!không phải )\b(?:thật|thiệt)\b(?! (?:là|ra|sự))")
 _SOMEBODY_HAS_IT = re.compile(
     r"\b(ong|ba|bo|me|ma|cha|vo|chong|chu|bac|co|con|chau|be|anh|chi|em)( (toi|em|tui|minh|con|chau|noi|ngoai|nha|gai|trai|ut|hai))+( (dang|vua|moi|tu nhien|lai))* (bi|len con|kho|ngat|sot)\b"
 )
@@ -100,7 +100,7 @@ _ADDRESSING = re.compile(
 )
 # ---- vật nuôi, máy móc, nói đùa
 _ANIMAL = re.compile(
-    r"\b(con (cho|meo|bo|trau|heo|lon|ga|vit|de|ngua|cun|mu?c|vang)|(dan|bay|may con) (vit|ga|heo|lon|trau|bo|de|cho|meo|ngan|ngong)|(heo|lon|meo|cun)( (nha|cua))? (em|toi|tui|minh|con|chau)|thu y)\b"
+    r"\b(con (bo (cai|sua|me|vang|lai|duc)|cho|meo|bo|trau|heo|lon|ga|vit|de|ngua|cun|mu?c|vang)|(dan|bay|may con) (vit|ga|heo|lon|trau|bo|de|cho|meo|ngan|ngong)|(heo|lon|meo|cun)( (nha|cua))? (em|toi|tui|minh|con|chau)|thu y)\b"
 )
 # "Bà con cho em xin", "ai còn cho mượn": gấp lại thành "con chó". Gõ có dấu thì chó thật đã có ``_DOG``
 _CON_CHO = re.compile(r"\b(?:còn|con) (?:cho|bỏ|bó|để)\b")
@@ -114,8 +114,14 @@ _ANIMAL_ATTACKS = re.compile(
 _MACHINE = re.compile(
     r"\b(may (giat|bom|phat|no|tinh|cay|say|lanh)|tu lanh|quat|dien thoai|laptop|wifi|xe may)\b"
 )
+# "Tưởng nước cuốn mất túi thuốc, ai dè nó nằm dưới đáy ba lô": vế "tưởng" là chuyện không có thật
+_THOUGHT = re.compile(r"\b(tuong|nghe la|nghe noi|nghe dau|cu ngo)\b")
+_THOUGHT_FINE = re.compile(r"\b(?:còn|vẫn|ổn|khỏe|đủ|bình thường|không sao|van|binh thuong|khong sao)\b")
+_TURNS_OUT = re.compile(r"\b(te ra|hoa ra|thi ra|ai de|ai ngo|ai dau|hoa ra la)\b")
 _LIKE = re.compile(r"\bnhu( la)?( \w+)? (len con|bi|sap)( \w+){1,3}")
 _FIGURE = re.compile(
+    r"\b(?:muốn|muon) (?:lên cơn |len con )(?:đau tim|dau tim|đột quỵ|dot quy)\b|\bnh[àa](?: \w+)? b[ịi] ng[ắa]t\b(?= (?:từ|tu|điện|dien))|\btrên phim\b[^.!?\n]*"
+    r"|\bco giat(?: tay)?\b(?=[^.!?\n]*\b(?:phoi|may giat)\b)|"
     r"\bnhư thể(?: \w+){1,9}|\b(?:xem|coi) lại (?:clip|video|phim)\b[^.!?\n]*|\b(?:gửi|nhắn|bấm) bậy\b[^.!?\n]*|"
     r"\b(?:muốn|muon) (?:ngất |ngat )?(?:xỉu|xiu|ngất|ngat)(?: (?:luôn|ngang|ngửa|luon|ngua|trời|troi|quá trời|đây))+\b"
     r"|\b(?:nóng|buồn|chán|thơm|ngon|cười|mắc cười|rét|cắn|ngứa|buồn ngủ|nong|buon|chan|cuoi|ret|ngua) (?:muốn |muon )?(?:chết|chet)(?: (?:đi|được|mất|luôn|di|duoc|mat|luon))*\b"
@@ -339,6 +345,12 @@ def _settled(
         return True
     if _NOBODY.search(c.said):
         return True
+    if (
+        _THOUGHT.search(c.said)
+        and not _THOUGHT_FINE.search(c.raw)
+        and any(_TURNS_OUT.search(d.said) for d in said[i : i + 3])
+    ):
+        return True
     if teaching and not _SOMEBODY_HAS_IT.search(_ADDRESSING.sub(" ", c.said)):
         return True
     if _about_animal(c):
@@ -351,7 +363,7 @@ def _settled(
 # Dò rẻ trước: mọi mẫu ở trên đều cần ít nhất một trong các từ này
 _MAYBE_SETTLED = re.compile(
     r"\b(truoc|nam|xua|nho|roi|hoi (\w+ )?\d+ tuoi|\d{4}|tien su|di chung|tung|khoe|on|binh|tot|do|het|tinh|khoi|khong|chua|chang|nhe|so|tray|xuoc|bang|cuu|vien|lanh|an|chay|choi|bu|thoang|gap|lay|xep"
-    r"|to roi|dau hieu|muon biet|chia se|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq|khau|da non|(ve|vo|den|toi|qua) (nha|tram|truong)|tram|wifi|quat|laptop|dien thoai)\b|[=:]\)"
+    r"|tuong|nghe|ngo|phong khi|biet|to roi|dau hieu|muon biet|chia se|truyen|thuyet|tap|huan|nhan biet|ky nang|tai lieu|bai|lich|hoc|day|dang ky|cam nang|poster|ap phich|loa|phat|neu|khi|con|dan|bay|may|heo|lon|meo|cun|thu y|cho|haha|hihi|huhu|kkk|deadline|cuoi|qqq|khau|da non|(ve|vo|den|toi|qua) (nha|tram|truong)|tram|wifi|quat|laptop|dien thoai)\b|[=:]\)"
 )
 
 

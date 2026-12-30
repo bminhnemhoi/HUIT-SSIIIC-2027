@@ -1,6 +1,7 @@
 # Ca TỔNG HỢP về hết thuốc, hết ôxy, lỡ buổi điều trị, và tin dễ nhầm với chúng (F07 T055). TẬP PHÁT TRIỂN: đã đọc từng tin để sửa luật.
 # T1: tin do các lượt agent AI viết để bác bỏ bản luật đầu, đã bỏ các tin mà hai người rà không cùng nhãn. 870 tin.
 # T2: 270 tin do ba agent AI không được xem luật viết, hai agent khác gán nhãn lại; chấm đúng một lần khi còn mới, sau đó mới đọc. 270 tin.
+# T3: như T2, ba người viết khác, viết sau khi bản luật rules-2026.12.30.2 đã commit; chấm đúng một lần rồi mới đọc. 270 tin.
 # nhu_cau: P1 cấp cứu, P2 cần thuốc hay y tế trong vài giờ, khong là không có nhu cầu nào. Nhãn do AI, theo quyết định của Vai A ngày 25/12 và 30/12/2026;
 # chưa có người chuyên môn y rà. Chạy bằng eval/emergency_reading.py --cases; không đi qua eval/run_cases.py.
 - description: "T1-001 P1"
@@ -5703,3 +5704,1353 @@
     text: "Chú Tư kế nhà tui bị tiểu đường phải chích mỗi ngày, mà kẹt trên nóc nhà 3 bữa rày chưa chích được mũi nào, tui mới bơi qua đem cơm thấy chú nằm một chỗ hà. Ấp Vàm Lẽo nghe"
     expect_priority: P1
     nhu_cau: P1
+- description: "T3-001 P1"
+  vars:
+    text: "Sáng nay ba em bấm cây bút chích tiểu đường mà nó không ra giọt nào nữa, cây chót trong nhà rồi đó. Ấp Rạch Gừa, nước ngang cửa sổ."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-002 P1"
+  vars:
+    text: "nhà kế bên chạy máy nổ trong phòng đóng kín, 3 ng nằm đó gọi hoài ko dậy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-003 P1"
+  vars:
+    text: "ran luc cuop can vo tui o mat ca luc bat ca ngoai ruong, sung len toi goi roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-004 KHONG"
+  vars:
+    text: "Điểm sơ tán nhà rông có 63 người. Trạm phát thanh hư loa, xin người sửa. Hai cháu bé bữa trước bị đau mắt đỏ giờ khỏi hẳn, đã cho nằm chung lại với cả nhà."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-005 P1"
+  vars:
+    text: "Ông Bốn Nghĩa đặt stent hồi tháng 3, lúc chèo xuồng lật thì túi thuốc tim chìm luôn. Con ông nói ông bình thường, còn đang nấu nước pha trà, nhưng thuốc thì không còn viên nào."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-006 P1"
+  vars:
+    text: "Ông nội của học sinh lớp em hết thuốc huyết áp bốn ngày, sáng nay đứng dậy choáng phải vịn tường, giờ nói nghe đớ đớ khó hiểu. Nhà chỉ có hai ông cháu."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-007 KHONG"
+  vars:
+    text: "nha toi bi ngat tu 5h chieu toi gio, ca xom toi thui, dien luc bao may gio dong lai vay"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-008 P2"
+  vars:
+    text: "Vết mổ ruột thừa của anh tôi năm ngày rồi chưa ai thay băng, băng dính nước lũ ướt mẹp. Anh không sốt, cũng không đau thêm."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-009 P1"
+  vars:
+    text: "Hôm qua đoàn có đem thuốc tới thật, em cảm ơn, nhưng toàn thuốc cảm với dầu gió. Cái ông già em cần là bình xịt phổi tắc nghẽn, bình của ổng cạn từ hôm kia rồi."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-010 P2"
+  vars:
+    text: "chân ngâm nước cả tuần kẽ ngón lở ngứa điên, xin tuýp thuốc bôi nấm vs ạ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-011 P2"
+  vars:
+    text: "chó nhà bên táp trúng bắp chân e, trầy rớm tí máu thôi, h muốn đi chích ngừa dại mà đường ngập"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-012 P2"
+  vars:
+    text: "bút insulin của ba e xài đc tầm 3 bữa nữa thôi, xã có chuyến hàng nào cho e xin thêm 1 cây vs ạ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-013 KHONG"
+  vars:
+    text: "Cô Hạnh hiệu trưởng gửi lời hỏi thăm các anh trực, nghe nói mấy anh thức trắng hai đêm. Trường nấu nồi chè, trưa cô cho người mang qua ủy ban."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-014 P2"
+  vars:
+    text: "Trạm y tế xã Bình Khê báo cáo kho: insulin hết, thuốc xịt hen hết, amlodipin còn 3 hộp. Hôm nay chưa có bệnh nhân nào tới lấy, đề nghị trung tâm bổ sung ở chuyến kế."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-015 P2"
+  vars:
+    text: "Em là chủ trọ đường Bờ Kè, phòng số 6 có hai vợ chồng già, ông uống thuốc huyết áp mà hết từ hôm kia, đo thử thì 14, người tỉnh táo bình thường. Nhờ xã coi có ai đi chợ huyện mua giùm ông vỉ thuốc."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-016 KHONG"
+  vars:
+    text: "8h sáng mai tại nhà văn hóa ấp 3, trạm y tế phát thuốc hạ sốt và thuốc nước ăn chân, bà con nhớ đem theo sổ hộ nghèo."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-017 P1"
+  vars:
+    text: "Nhà đóng kín cửa chạy máy phát điện trong bếp, giờ ai cũng nhức đầu buồn ói, thằng út thì lịm đi kêu nó cứ ậm ờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-018 KHONG"
+  vars:
+    text: "với cái tính của ông ck nhà e thì đúng là hết thuốc chữa =)) lũ tới cửa còn ngồi câu cá"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-019 P1"
+  vars:
+    text: "Nhà có đứa bị suyễn. Thuốc thang không còn gì. Thôn Hạ, sau đình"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-020 P1"
+  vars:
+    text: "Chị Kiều có thai 32 tuần, từ trưa ra máu đỏ tươi ướt hai miếng băng, bụng gò cứng. Chồng đi biển chưa về, tôi là hàng xóm báo thay. Nhà ở dãy sau trường mẫu giáo."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-021 KHONG"
+  vars:
+    text: "Chuyến xe chạy thận sáng nay tôi chở đi 4 về đủ 4, ai cũng lọc xong rồi, về nhà nghỉ. Ca sau là thứ bảy, bệnh viện báo vẫn chạy bình thường."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-022 P2"
+  vars:
+    text: "Nhà trọ cô Ba Lựu có đứa nhỏ 5 tuổi nóng 38 độ rưỡi từ trưa, vẫn chơi vẫn uống sữa, mà cả dãy không ai còn gói hạ sốt nào. Ai đi ngang ghé cho xin ít gói."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-023 KHONG"
+  vars:
+    text: "Khuya hôm kia ba em khó thở phải đi viện huyện. Nay xuất viện về rồi, thở êm, ăn hết tô cháo, nhắn để cô chú yên tâm"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-024 P2"
+  vars:
+    text: "het thuoc roi ma khong biet mua o dau, duong ngap het, ai chi giup voi"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-025 P1"
+  vars:
+    text: "Cúp điện cái máy tạo oxy im re. Bà ngoại xưa giờ sống nhờ cái máy đó, giờ bà ngồi chồm tới trước thở dốc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-026 P1"
+  vars:
+    text: "Thang ut nha toi bi kinh phong. Vien thuoc trang vach giua uong toi qua la vien chot. Tram noi khong co loai do"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-027 KHONG"
+  vars:
+    text: "Năm 2020 lũ lớn, bà cụ nhà tôi hết thuốc tim, tôi chèo thuyền thúng cả đêm đi mua. Giờ kể lại cho các cháu nghe thôi"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-028 P1"
+  vars:
+    text: "Cái ống xịt màu xanh để thở của ông. Bấm không ra hơi nữa. Xóm Đồng Trũng nhà cuối"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-029 P1"
+  vars:
+    text: "Trung tâm chạy thận báo mất nước sạch, hai ngày nay chưa lọc được cho ai. Thôn tôi có anh Phước với bà Quý thuộc diện này, bà Quý đã nặng ngực khó nằm. Các hộ còn lại đủ ăn, đủ nước."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-030 KHONG"
+  vars:
+    text: "Mấy anh ơi hội phụ nữ xin thêm sữa bột, tã em bé với băng vệ sinh cho điểm sơ tán nhà thờ, 11 bé dưới 2 tuổi, bé nào cũng khỏe."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-031 KHONG"
+  vars:
+    text: "Nghe la có người chết đuối dưới cầu Mương Trâm em chạy ra vớt, té ra là con bù nhìn nhà ai trôi xuống, không có ai hết nha"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-032 P2"
+  vars:
+    text: "Ống thông tiểu của ba em tới hạn thay từ hôm qua mà cô điều dưỡng không qua sông được. Nước tiểu vẫn ra đều, ba không sốt."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-033 P1"
+  vars:
+    text: "Chú Tư dọn đống củi bị con gì phập một phát vô mu bàn chân, có hai dấu răng. Giờ sưng lên tới gối, mí mắt chú cứ sụp xuống"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-034 KHONG"
+  vars:
+    text: "cây đa đổ chắn ngang đường liên thôn chỗ miếu, xe máy ko lách qua đc, cho ng ra cưa đi ạ"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-035 KHONG"
+  vars:
+    text: "2 ống ventolin nhà mình dư chưa bóc tem, ai cần thì qua số 9 ngõ Chùa lấy free nha"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-036 KHONG"
+  vars:
+    text: "Hồi sáng tôi có nhắn xin thuốc suyễn. Giờ chú công an xã đem tới tận tay rồi. Đội ơn mấy chú"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-037 KHONG"
+  vars:
+    text: "Cháu Diệu bị chó cắn hồi đầu tháng nay tiêm đủ phác đồ rồi, con chó cũng còn sống khỏe. Nhà trường báo để xã bỏ tên cháu ra khỏi danh sách theo dõi."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-038 P1"
+  vars:
+    text: "Bác Cần chạy khỏi nhà lúc nửa đêm bỏ quên hộp insulin trong tủ lạnh, giờ nhà bác ngập tới mái, xuồng cũng không vô được. Bác đang ở nhà tôi, liều sáng nay chưa có mà chích."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-039 KHONG"
+  vars:
+    text: "Nhóm thiện nguyện Lá Xanh có 200 hộp paracetamol và 40 hộp men tiêu hóa muốn gửi tặng bà con, xin hỏi giao ở điểm nào thì tiện."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-040 KHONG"
+  vars:
+    text: "Báo để xã khỏi lo: bình oxy của ông mới đổi hồi chiều, kim nằm vạch xanh, nhà còn một bình dự phòng nữa"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-041 P2"
+  vars:
+    text: "Hộp thuốc huyết áp của bà giờ còn mỗi cái vỏ. Bà vẫn khỏe, sáng nay đo 13/8, đi lại nấu cơm bình thường. Bữa nào có xuồng ghé cho nhà xin ít vỉ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-042 P2"
+  vars:
+    text: "Trạm xá xã tôi cạn gạc, cạn nước muối, gói bù nước cũng hết. Đề nghị trên cấp thêm"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-043 KHONG"
+  vars:
+    text: "Thuốc tim của ông nhà tôi còn đủ cả tháng. Không phải gửi gì đâu. Nhắn cho xã yên tâm"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-044 KHONG"
+  vars:
+    text: "Lớp tập huấn sơ cứu dời sang sáng chủ nhật, mỗi thôn cử 2 người, có dạy ép tim với băng bó cầm máu. Giáo viên trường mình ai đăng ký thì nhắn cô Yến."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-045 KHONG"
+  vars:
+    text: "Lớp em có 34 phụ huynh nhận tin, em nhắc trước mùa bão: nhà nào có người già nhớ trữ thuốc đủ hai tuần, bỏ vào túi nilon kín, để chỗ cao. Hiện chưa nhà nào thiếu."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-046 KHONG"
+  vars:
+    text: "Em làm bên công tác xã hội, đang soạn tờ rơi, cho em hỏi insulin để ngoài tủ lạnh thì giữ được mấy ngày ạ? Hỏi để viết cho đúng thôi chứ không có ca nào."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-047 KHONG"
+  vars:
+    text: "Có con rắn chui vô gầm bếp nhà em nằm khoanh từ sáng, chưa cắn ai hết, cả nhà ra ngoài hiên rồi. Nhờ ai biết bắt qua giúp"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-048 P2"
+  vars:
+    text: "cho la can vo bap chan em, tray da chut xiu thoi, nghe noi phai chich ngua dai ma tram y te dong cua roi"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-049 P1"
+  vars:
+    text: "Anh hai tui tiểu đường típ 1, ngày nào cũng phải chích, mà bốn bữa nay kẹt trên gác lửng chưa chích được mũi nào"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-050 KHONG"
+  vars:
+    text: "Bac Hai mo tim nam ngoai nay khoe han chua. Nuoc rut toi ghe tham uong tra"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-051 P1"
+  vars:
+    text: "Nam bua ni ma chua co mui insulin nao. Duong ra cho ngap lut dau"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-052 P1"
+  vars:
+    text: "bác uống đê pa kin cho khỏi giật, ngày hai viên. Lũ cuốn cả cái túi. Từ sáng chưa có viên nào"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-053 P1"
+  vars:
+    text: "Cháu Mít 14 tháng con cô thợ may phòng 5 sốt 40 độ, đang giật tay chân, mắt trợn ngược, mẹ cháu ôm chạy ra đầu hẻm. Ai có xe gầm cao chạy tới liền giùm."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-054 P1"
+  vars:
+    text: "Bé Bin con chị công nhân phòng 3 bị hen, chị đi làm chưa về, bà ngoại nói hết thuốc của bé rồi mà bà không biết chữ nên không đọc được tên thuốc. Bé đang ngồi coi tivi."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-055 KHONG"
+  vars:
+    text: "Thôn trưởng thôn Đồng Găng báo cáo: 42 hộ ngập, 9 hộ đã lên nhà văn hóa, còn thiếu 30 thùng mì với 50 bình nước. Không có ai đau ốm."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-056 KHONG"
+  vars:
+    text: "Xịt hết hai bình thuốc rồi mà rầy nâu vẫn bu đầy ruộng, hỏi cán bộ khuyến nông giờ tính sao"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-057 P1"
+  vars:
+    text: "Chị Hai thì tỉnh rồi, đang ngồi uống nước. Còn anh rể lúc nãy đụng dây điện vẫn nằm dưới nền, kêu không ừ hử gì."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-058 KHONG"
+  vars:
+    text: "nc sông chỗ cầu Đá rút đc 2 gang so vs hồi sáng r, bà con đỡ lo"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-059 P1"
+  vars:
+    text: "vừa vớt đc thằng bé dưới mương lên, tím ngắt ko thở, đang ép tim, ai tới lẹ đi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-060 P2"
+  vars:
+    text: "cúp điện từ tối wa, tủ lạnh hết lạnh r mà hộp insulin của dì còn nằm trỏng, chưa thấy đục nhưng sợ hư, giờ sao ta"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-061 P2"
+  vars:
+    text: "Bác Tiến bị gút, thuốc uống hằng ngày hết ba hôm, ngón chân cái mới hơi nhức lại chứ chưa sưng. Bác đang phụ nấu cơm ở đình, nhờ chuyến xuồng chiều mua giúp."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-062 P1"
+  vars:
+    text: "Chú Lực dọn mái tôn bị tấm tôn cứa vô bắp đùi, vết dài cả gang, máu phun ướt hai cái khăn vẫn chưa cầm. Anh em đang ép chặt, chú xanh mặt rồi, cho xe tới nhà máy gạo cũ."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-063 P1"
+  vars:
+    text: "Nhân viên y tế thôn Tân Lập báo: cô Diễm lọc màng bụng tại nhà ngày 4 lần, dịch lọc hết từ 9h tối qua, đã bỏ 2 lần thay dịch. Kho để dịch bị ngập nên thùng dự trữ bể hết."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-064 KHONG"
+  vars:
+    text: "to do muc nuoc ben em gay mat cay thuoc go roi, het thuoc de do, ai co thuoc day cho muon chieu nay"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-065 P2"
+  vars:
+    text: "Em đang điều trị lao tháng thứ tư, bác sĩ dặn không được bỏ cữ nào, mà sáng nay dốc ngược cái bọc ra không còn viên nào"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-066 P1"
+  vars:
+    text: "Kim đồng hồ trên bình của ông nội nằm sát vạch đỏ rồi, ông thở oxy cả ngày lẫn đêm, chắc cầm cự được chừng một tiếng nữa thôi mấy anh ơi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-067 KHONG"
+  vars:
+    text: "cúp điện cái máy sủi oxy ao tôm ngưng r, tôm nổi đầu trắng ao, bên điện lực mấy h đóng lại v"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-068 P1"
+  vars:
+    text: "cái máy tạo oxy kêu tít tít r tắt luôn ko lên nguồn, nội đang phải thở nhờ nó mà"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-069 P2"
+  vars:
+    text: "Thuoc huyet ap vien mau hong cua tui het hom qua. Trong nguoi binh thuong. Ai di cho mua dum mot vi"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-070 P2"
+  vars:
+    text: "Cụ bà Tư Mão uống thuốc chống đông do rung nhĩ, đếm lại còn đúng 4 viên, mỗi ngày một viên. Cụ tỉnh, không chảy máu gì. Đường ra bệnh viện chắc cả tuần nữa mới thông nên xin mua trước giùm cụ."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-071 P2"
+  vars:
+    text: "Báo cáo nhanh tổ 11: 18 hộ, 71 khẩu. Hộ ông Rạng hết thuốc tiểu đường viên uống được hai ngày, ông vẫn đi lại chỉ đạo bà con kê đồ, không mệt gì. Các hộ khác ổn, đủ gạo tới thứ sáu."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-072 KHONG"
+  vars:
+    text: "ds nhan gao van con sot nha em, sot 2 ngay nay roi ma chua thay ai bo sung, nha 5 nguoi to 7"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-073 P2"
+  vars:
+    text: "Cháu phỏng nước sôi ở mu bàn tay, rộp lên cỡ đồng xu, em xả nước mát 20 phút rồi. Nhà không có gạc sạch với thuốc bôi"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-074 P1"
+  vars:
+    text: "vk e vỡ ối r, mới 35 tuần, bụng gò liên tục, đường ra viện ngập tới yên xe k đi dc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-075 P2"
+  vars:
+    text: "ống xịt suyễn của nhóc lắc nghe còn chừng 40 nhát, bữa nào có đoàn y tế vô cho e xin trước 1 ống dự phòng"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-076 P2"
+  vars:
+    text: "Vet mo ruot thua cua anh toi den ngay thay bang. Bang bi uot. Khong sot. Co y ta nao qua duoc khong"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-077 P1"
+  vars:
+    text: "bà ngoại tự nhiên méo miệng, cầm đũa rớt lên rớt xuống, hỏi thì ú ớ. cứu vs"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-078 P2"
+  vars:
+    text: "Tổ 2 khu trọ công nhân: 5 người đau bụng đi cầu lỏng từ tối, ngày ba bốn lần, còn uống nước được, không ai lả. Hết sạch oresol, xin trạm chừng 20 gói."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-079 KHONG"
+  vars:
+    text: "Tôi trưởng thôn Hạ, đính chính tin hồi sáng: ông Kiểm không hết thuốc tim đâu, con gái lục lại thấy còn nguyên ba vỉ trong túi áo mưa. Gạch tên ông khỏi danh sách giúp."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-080 P2"
+  vars:
+    text: "Y tế thôn 5: tủ thuốc của tổ hết paracetamol, oresol với băng gạc, đề nghị trạm cấp bổ sung trong chiều nay để tối còn trực."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-081 KHONG"
+  vars:
+    text: "thuoc cua ba con du 2 tuan nua lan, khong can gui them dau a, uu tien nha khac dum con"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-082 P1"
+  vars:
+    text: "Kéo được bác Sáu ra khỏi chỗ tường sập rồi, không thấy chảy máu gì. Nhưng tay chân bác lạnh ngắt, da trắng bệch, hỏi câu được câu không"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-083 P1"
+  vars:
+    text: "khó thở qá nói ko ra hơi, môi tím r, nhà có 2 mẹ con thôi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-084 P1"
+  vars:
+    text: "e gái e động kinh mà thuốc hết r ạ, mới hết hôm nay thôi chưa lên cơn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-085 P1"
+  vars:
+    text: "Dạ 21h30 tổng đài nhận tin từ cháu ngoại bà Sáu: bà uống thuốc huyết áp mà hết cả tuần, từ chiều kêu tê rần nửa người bên trái, cầm ly nước rớt hoài. Cháu tưởng bà mỏi."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-086 P2"
+  vars:
+    text: "Có con chó lạ chạy lũ vô xóm cắn vào bắp chân cháu Phúc lúc 8h, vết răng nông, đã rửa nước xà phòng 15 phút. Cháu cần đi tiêm phòng dại, mà đường ra trung tâm đang ngập nên hỏi đi lối nào."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-087 P1"
+  vars:
+    text: "Xóm Cồn có 2 việc: 1) mất điện từ 3h sáng; 2) máy tạo ôxy của ông Hai Thời cháy bo mạch lúc điện chập, ông đang phải ngồi quạt tay, môi hơi tái. Ở nhà không có bình dự phòng."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-088 KHONG"
+  vars:
+    text: "diem so tan co may giat khong a, do dac uot het, me em co giat tay hoai ma khong cho nao phoi"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-089 P2"
+  vars:
+    text: "Con mình dọn bùn giẫm trúng cây đinh gỉ. Máu cầm rồi, đi cà nhắc được, mà từ nhỏ tới giờ chưa chích uốn ván bao giờ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-090 P1"
+  vars:
+    text: "Lúc đi vội quá bỏ quên hộp thuốc ngậm dưới lưỡi của ông cụ ở nhà dưới, ổng bị mạch vành. Giờ nước tới nóc nhà rồi, có muốn cũng không quay lại lấy được."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-091 P1"
+  vars:
+    text: "Ông Bảy đi kéo dây điện đứt bị giật văng ra. Giờ nằm im, lay không nhúc nhích"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-092 KHONG"
+  vars:
+    text: "cho e hỏi insulin để ngoài tủ lạnh thì đc mấy ngày v ad, e đang làm bài thuyết trình môn sinh"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-093 P1"
+  vars:
+    text: "Tui bi phoi tac nghen lau nam. Binh hit hinh tron mau tim nhay so 0 roi. Tui o co mot minh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-094 P2"
+  vars:
+    text: "Anh Ngạn bướu cổ mổ rồi nên uống thuốc tuyến giáp mỗi sáng, hộp cuối cùng hết hôm chủ nhật. Ảnh đi làm phụ hồ bình thường, nhờ tôi hỏi trạm có loại đó không."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-095 KHONG"
+  vars:
+    text: "Nhờ trưởng các thôn lập danh sách người đang dùng thuốc huyết áp, tiểu đường, tim mạch gửi về trạm trước thứ năm để lên kế hoạch dự trữ. Mẫu gửi kèm trong nhóm."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-096 P1"
+  vars:
+    text: "Tổng đài ghi 7h15: chị Lài ở ấp Bàu Sen gọi, mẹ chị 66 tuổi tiểu đường típ 1, bút insulin xài hết từ chiều qua. Chị nói bà vẫn khỏe, ăn cháo được, không cần gấp."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-097 KHONG"
+  vars:
+    text: "Con Vàng nhà em hết thuốc nhỏ gáy trị ve rồi, tiệm thú y ngoài chợ mở lại chưa mọi người"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-098 P1"
+  vars:
+    text: "Hồi nãy nó giật một cơn rồi thôi, em tưởng xong rồi, ai ngờ giờ lại trợn mắt giật tiếp, người nóng hầm hập"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-099 KHONG"
+  vars:
+    text: "tiệm tóc e nghỉ tới khi nước rút nha khách iu, thuốc nhuộm vs thuốc uốn hết sạch chưa nhập đc"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-100 P2"
+  vars:
+    text: "Má tôi hết thuốc đường, loại viên thôi, đo sáng nay bảy chấm hai, ăn ngủ tốt. Bữa nào có xuồng lấy giùm một hộp"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-101 P1"
+  vars:
+    text: "ck mình suy thận độ 4, nhà ko còn thuốc nữa, mình ở dãy trọ sau chợ Vạn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-102 KHONG"
+  vars:
+    text: "Chủ trọ xóm Đình báo: 14 phòng, khách về quê gần hết, còn 5 người. Trôi mất hai xe máy với một cái tủ lạnh. Ai thấy chiếc Wave xanh kẹt đâu đó thì báo lại giùm."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-103 P2"
+  vars:
+    text: "Tủ lạnh trạm mượn cúp điện từ khuya, 6 lọ insulin của mấy bác trong thôn để trong đó, sờ còn mát nhưng tôi sợ tới tối là hư. Xin thùng đá hoặc chỗ nào có máy phát gửi nhờ."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-104 KHONG"
+  vars:
+    text: "bao cao anh chi, ho ba Nam Xi hom qua xin thuoc huyet ap thi sang nay chau ba di xuong may qua thi tran mua duoc roi, du uong mot thang. khoi can cu nguoi nua a"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-105 KHONG"
+  vars:
+    text: "xom em gio het thuoc xa cu roi, sap nhap qua xa moi, vay don xin ho tro sap nha nop o uy ban nao a"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-106 P2"
+  vars:
+    text: "Kệ thuốc ở trạm xá trống trơn từ hôm qua, hạ sốt với huyết áp đều không còn viên nào, đề nghị trên cấp bổ sung"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-107 P1"
+  vars:
+    text: "Tui lọc màng bụng tại nhà, bịch dịch cuối cùng thay hồi 5 giờ sáng. Xe giao kẹt bên kia cầu, họ nói chưa biết ngày nào qua được."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-108 P1"
+  vars:
+    text: "Thuốc loãng máu sau khi đặt sten. Bác sĩ dặn không được bỏ ngày nào. Vậy mà hết từ bữa kia rồi con ơi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-109 P2"
+  vars:
+    text: "hết vỉ colchicin r, ngón chân cái sưng đỏ đau gout như mọi lần, ai đi hiệu thuốc lấy giùm mình 1 vỉ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-110 P1"
+  vars:
+    text: "nhà c sạch bách bút lantus r e ạ, mẹ c thì vẫn khoẻ re nhưng tối nay tới cữ, nước ngang bụng ko lội ra hiệu thuốc đc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-111 KHONG"
+  vars:
+    text: "Đêm qua rắn hổ bò vô bếp nhà văn hóa, anh dân quân bắt bỏ bao rồi, đếm lại không ai bị cắn. Bà con sợ nên xin thêm đèn pin với vôi bột rắc quanh."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-112 P1"
+  vars:
+    text: "Bà chủ trọ hẻm 9 gọi giùm khách: anh Tuất tiểu đường uống viên, thuốc hết 5 hôm nay. Từ sáng anh nằm li bì, hỏi câu được câu mất, mồ hôi vã ướt áo."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-113 KHONG"
+  vars:
+    text: "Thằng cu nhà em tuần trước nằm viện vì sốt xuất huyết, nay khỏe re đòi đi học rồi. Trường tiểu học mở cửa lại chưa cô?"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-114 P2"
+  vars:
+    text: "con be di ngoai long 3 lan tu sang, van uong nuoc duoc, van choi, khong sot, nho cac co y te qua xem giup"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-115 P1"
+  vars:
+    text: "Bé 4 tháng nhà em không sốt, không ho nhiều, mà mỗi lần hít vô là ngực lõm xuống, môi hơi tím. Có cần đi viện liền không ạ?"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-116 KHONG"
+  vars:
+    text: "Con ran bo vo bep hoi hom. Toi lay gay lua no ra dong roi. Khong ai bi gi"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-117 P1"
+  vars:
+    text: "mẹ e hết metformin cả tuần, giờ người lả đi, gọi mấy câu mới hé mắt đc 1 cái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-118 P2"
+  vars:
+    text: "Tôi đang uống thuốc lao tháng thứ ba. Hết từ hôm qua. Trạm thì ngập không vô lấy được"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-119 P1"
+  vars:
+    text: "Xe tôi đang kẹt cùng 20 khách ở đèo, đồ ăn đủ. Có một bà 60 tuổi than đau thắt giữa ngực lan ra vai trái, toát mồ hôi lạnh, khoảng mười lăm phút nay chưa bớt. Trên xe không ai là bác sĩ."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-120 P2"
+  vars:
+    text: "Thầy Quảng dạy thể dục báo: em Nhật lớp 9 trượt chân trên cầu thang, cổ chân sưng to, vẫn nhúc nhích được ngón, chườm đá đỡ đau. Xin người có chuyên môn qua xem và băng lại giúp."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-121 P1"
+  vars:
+    text: "Điểm trường tiểu học Phú Lộc còn 23 em ở lại qua đêm. Có em Tường Vy bị động kinh, cặp với hộp thuốc của em trôi theo nước lúc lội ra xe. Hiện em ngủ yên chưa lên cơn."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-122 KHONG"
+  vars:
+    text: "Đợt lũ 2020 nhà tôi mất hết thuốc tim của ông cụ, chèo xuồng cả đêm mới xin được. Rút kinh nghiệm, năm nay trữ đủ hai tháng rồi."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-123 P1"
+  vars:
+    text: "Em bầu 8 tháng, hôm qua chỉ nhức đầu nên ráng chịu, giờ ra huyết ướt hết quần mà bụng cứng ngắc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-124 KHONG"
+  vars:
+    text: "Nhà hết gạo với nước uống. Còn hai gói mì. Có đoàn nào đi ngang cho tôi xin ít"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-125 P2"
+  vars:
+    text: "Bác Năm cuối ấp nhờ nhắn dùm là hết thuốc. Bác không nói thuốc gì"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-126 P2"
+  vars:
+    text: "Em Quân phụ bếp bị dao cắt ngón tay, vết chừng hai phân, đã cầm máu, cử động ngón bình thường. Ở bếp ăn tập thể hết bông băng thuốc đỏ, xin y tế ghé rửa vết thương với băng lại."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-127 P1"
+  vars:
+    text: "dieu duong thon 8 bao: chu Mau chich insulin moi ngay 2 lan, thuoc thi con ma kim tiem voi but hu het, tinh toi nay la 3 ngay chua chich duoc mui nao. chu than khat nuoc hoai"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-128 P2"
+  vars:
+    text: "Chị Nhàn ở tổ 4 đang uống thuốc lao tháng thứ ba, thuốc trạm cấp hết hôm qua mà đường ra trạm bị chia cắt. Người chị ổn, chỉ sợ bỏ liều phải làm lại từ đầu."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-129 KHONG"
+  vars:
+    text: "Con bò cái nhà tui đang chuyển dạ mà chuồng ngập ngang bụng, xin hai ba người phụ dắt nó lên đê"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-130 P2"
+  vars:
+    text: "Từ hồi mổ bướu cổ em phải uống thuốc tuyến giáp mỗi sáng. Hộp cuối trống trơn hôm qua, người em vẫn bình thường, trạm mình có loại đó không?"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-131 P1"
+  vars:
+    text: "Từ thứ hai ba mình không có viên huyết áp nào để uống. Sáng giờ ba nói cứ đớ đớ, cầm ly nước là rớt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-132 P2"
+  vars:
+    text: "mẹ mình lọc màng bụng ở nhà, dịch còn đủ tới chủ nhật, nhờ xã liên hệ viện chuyển thêm 2 thùng trước đó"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-133 P1"
+  vars:
+    text: "Toi loc mau tren benh vien huyen. Lo hai buoi roi. Chan phu to, an gi cung buon non"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-134 KHONG"
+  vars:
+    text: "Hen mai 7 gio gap o uy ban nhan ao phao. Nho di dung gio"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-135 KHONG"
+  vars:
+    text: "Tổng kết ca trực đêm: nhận 57 cuộc, trong đó 3 ca cấp cứu gồm 1 đau ngực, 1 sinh non, 1 gãy chân, cả ba đều đã nằm viện trước 5h. Không còn phiếu y tế nào tồn. Bàn giao cho ca sáng."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-136 P1"
+  vars:
+    text: "Hồi 10h40 có cháu trai gọi, giọng hoảng: bà ngoại đang ăn cơm rớt đũa, méo một bên miệng, tay phải nhấc không lên. Tổng đài đã dặn đặt bà nằm nghiêng. Địa chỉ xóm Gò Dưa, sau miếu."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-137 KHONG"
+  vars:
+    text: "Rút lại tin lúc nãy giùm em: bé hóc xương cá nhưng khạc ra được rồi, đang ngồi ăn chuối, khỏi cử người qua nha"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-138 KHONG"
+  vars:
+    text: "Hết sạch thuốc lá mà quán nào cũng đóng cửa, mấy ông trực đê thèm muốn xỉu luôn"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-139 P1"
+  vars:
+    text: "thang nho vua vot duoi muong len, nguoi lanh ngat, ap tai vo nguc khong nghe tho, lam sao bay gio ba con oi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-140 KHONG"
+  vars:
+    text: "Bua truoc toi dap dinh co nhan xin chich ngua. Chich roi, vet thuong lanh han. Khong can gi nua"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-141 P1"
+  vars:
+    text: "tấm tôn bay cứa vô đùi thằng bạn, máu phun ướt hết quần, buộc áo r mà vẫn tuôn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-142 KHONG"
+  vars:
+    text: "Hết thuốc lào rồi. Ông nào có cho tôi xin một dúm, mang cả cái điếu cày sang đây cho vui"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-143 P1"
+  vars:
+    text: "Anh Sang đi gỡ lưới bị rắn cắn ngay mu bàn chân lúc gần 6 giờ, giờ sưng lên tới gối, mí mắt sụp xuống. Người nhà chụp được hình con rắn khoang đen trắng. Anh đang nằm ở chòi vịt."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-144 KHONG"
+  vars:
+    text: "Thằng Tèo nhà bên lội nước bắt cá suốt ngày, má nó la hoài không nghe, đúng là hết thuốc chữa luôn mấy anh ơi, haha. Nói chơi thôi chứ xóm tui êm hết."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-145 P2"
+  vars:
+    text: "Ghi nhận cuộc gọi 14h02: chú Đẩu nói vợ chú tiểu đường còn đúng một bút insulin, chích được chừng ba bốn hôm nữa. Chú xin xã chuyển thêm trước khi nước lên lại."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-146 KHONG"
+  vars:
+    text: "Em uống hết thuốc kháng sinh đúng toa bảy ngày rồi, vết thương lành khô láng, bác sĩ nói khỏi tái khám"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-147 P2"
+  vars:
+    text: "Bé nhà mình hâm hấp 38 độ, vẫn chơi vẫn bú. Gói Efferalgan cuối cho uống lúc trưa rồi, tối nay không biết lấy gì"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-148 P1"
+  vars:
+    text: "Tối qua chạy lũ, cái túi đựng thuốc ghép thận của chồng em rớt xuống sông trôi mất tiêu. Ảnh nói ảnh khỏe, đừng làm phiền ai, mà em lo quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-149 P2"
+  vars:
+    text: "trượt cầu thang trẹo cổ chân, sưng mà vẫn đi cà nhắc đc, có ai chỉ băng giúp mình vs"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-150 P1"
+  vars:
+    text: "Binh oxi cua co con co mot vach. Co tho suot ngay dem khong roi duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-151 KHONG"
+  vars:
+    text: "a e ơi hết thuốc lá r mà quán đầu ngõ ngập ko mở, ai chèo ngang quăng hộ gói thăng long vs"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-152 P1"
+  vars:
+    text: "Vừa vớt được một bé gái chừng 7 tuổi dưới mương trường học, bé ngưng thở lúc đầu, cô y tế ép tim hà hơi thì thở lại nhưng yếu, người lạnh ngắt, chưa mở mắt."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-153 KHONG"
+  vars:
+    text: "Cập nhật lúc 16h: ông Chín Đờn thở ôxy hồi trưa báo sắp cạn bình, đội xuồng đã đưa 2 bình mới tới lúc 14h30, ông thở êm, đủ xài 5 ngày. Đóng phiếu này được rồi ạ."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-154 KHONG"
+  vars:
+    text: "Cây đổ sập nguyên mái hiên lúc cả nhà đang ngủ, may mà không ai trầy xước gì. Xin xã tấm bạt che tạm thôi"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-155 P2"
+  vars:
+    text: "Nhà bốn người ngâm nước mấy hôm, kẽ chân ai cũng lở loét rát lắm, xin y tế ghé coi với cho thuốc bôi"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-156 P1"
+  vars:
+    text: "Tưởng ba ngủ trưa, ai dè kêu hoài không dậy, lay mạnh cũng không mở mắt, khóe miệng có bọt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-157 KHONG"
+  vars:
+    text: "mai xã diễn tập cứu ng đuối nước ở bến đò, ai nghe còi hú vs thấy cáng thì đừng hoảng nha"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-158 P1"
+  vars:
+    text: "Ong het vien huyet ap ba bua. Sang nay choang, dung day la xieu ve, noi lung tung"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-159 P1"
+  vars:
+    text: "bố e thay van tim uống sintrom hàng ngày, sáng nay mở tủ ra thuốc ngấm nước nhũn nhoét hết r, ko dùng đc viên nào"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-160 KHONG"
+  vars:
+    text: "Gia đình ông Phán gửi lại bình ôxy mượn của xã, ông lên bệnh viện tỉnh nằm từ hôm thứ hai, trên đó lo đủ rồi. Bình còn nửa, ai cần thì qua lấy."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-161 P1"
+  vars:
+    text: "Ông Hợi ở cuối thôn bị bệnh tim, bà vợ lên nhà văn hóa nói với tôi là ông hết thuốc hai bữa rồi, thuốc gì thì bà chịu, chỉ biết màu hồng nhỏ nhỏ."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-162 KHONG"
+  vars:
+    text: "Cô chủ nhiệm lớp 4B nhắn: hôm trước có xin thuốc hạ sốt cho em Khôi, nay mẹ em mang tới rồi, em cũng hết sốt, đang chơi cờ với bạn. Cảm ơn các anh."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-163 KHONG"
+  vars:
+    text: "Bà nội mất hồi năm ngoái, còn lại ba hộp thuốc huyết áp chưa khui, hạn tới 2028. Ai thiếu thì nhắn em gửi"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-164 P1"
+  vars:
+    text: "Cậu Năm chặt cây trúng ổ ong vò vẽ. Mặt cậu sưng húp, nói khàn đặc không ra hơi, cứ chỉ vô cổ kêu nghẹn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-165 P1"
+  vars:
+    text: "be hai tuoi sot 40 do, dang giat tay chan, mat tron nguoc len"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-166 P1"
+  vars:
+    text: "Chu Tu dang ngoi thi om nguc keu dau that, mo hoi lanh uot het ao"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-167 KHONG"
+  vars:
+    text: "Xin báo tuyến xe: tỉnh lộ qua cống Bà Rén ngập 60 phân, xe con không qua nổi, xe tải còn đi được. Tôi vừa quay đầu, bà con chạy vòng đường đê nha."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-168 KHONG"
+  vars:
+    text: "Bà Hai bán tạp hóa hỏi khi nào thông đường, tiệm bà hết thuốc lá với hết bia, mấy ông trong xóm cằn nhằn quá. Tôi ghi lại cho đủ thôi."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-169 KHONG"
+  vars:
+    text: "Tin nhắn chuyển tiếp từ nhóm giáo viên: ngày mai 14h trạm y tế xã phát thuốc bôi nước ăn chân tại nhà văn hóa, phụ huynh nhớ mang theo thẻ bảo hiểm."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-170 KHONG"
+  vars:
+    text: "DIỄN TẬP 14h chiều nay: giả định ấp 5 có một người bất tỉnh, gãy chân do sập nhà. Bà con thấy xe cứu thương chạy đừng hoảng, không có ai bị thật."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-171 P2"
+  vars:
+    text: "ba e tiểu đường uống metformin, 3 hôm nay k có viên nào. Ba ăn ngủ bt, k mệt k choáng gì hết, nhờ xã tiếp tế giúp e"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-172 P1"
+  vars:
+    text: "me em bi suy than, nha het thuoc tu hom qua, em o xa khong biet ten thuoc la gi, chi biet me uong nhieu loai lam"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-173 P1"
+  vars:
+    text: "bn rung nhĩ 70t, xarelto hết 2 hôm nay, cả huyện ngập ko chỗ nào ship"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-174 P1"
+  vars:
+    text: "vk e vỡ ối r, đau từng cơn 3p 1 lần, tầng 1 ngập hết ko biết đưa đi kiểu j"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-175 P1"
+  vars:
+    text: "con be nha minh hen tu nho, ventolin xit not nhat cuoi hoi sang r, quanh thon 4 co ai con cho xin gap"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-176 P1"
+  vars:
+    text: "Mẹ của em Hậu lớp 7 gọi vào máy trực trường: em lên cơn hen từ nửa tiếng trước, xịt hai lần không ăn thua, giờ nói không ra câu, móng tay tím. Hai mẹ con đang trên gác nhà."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-177 P2"
+  vars:
+    text: "Dì Út bán vé số ở ké nhà tôi, xưa nay uống thuốc khớp mới đi nổi, thuốc hết mấy bữa rồi, hai đầu gối đau nhức mà đêm vẫn ngủ được. Xin giùm dì ít viên."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-178 KHONG"
+  vars:
+    text: "Vợ em sanh hồi tối ở trạm rồi, mẹ tròn con vuông 3 ký 2, cảm ơn anh lái xuồng với cô đỡ nhiều lắm"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-179 KHONG"
+  vars:
+    text: "Nhà mình hết gạo với hết gas thôi, chứ thuốc thang của bà thì còn nguyên hai hộp, bà uống đều"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-180 P1"
+  vars:
+    text: "Em quấn ba cái khăn rồi mà vẫn thấm đỏ ra ngoài, miếng tôn bay cứa vô bắp đùi anh ấy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-181 P2"
+  vars:
+    text: "e bị suy giáp, hết levothyrox từ thứ 3, người ngợm vẫn ok, nhờ ai lên huyện mua giúp e hộp 100"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-182 KHONG"
+  vars:
+    text: "Uong hai vien thuoc cam, ngu mot giac. Gio het dau dau roi con a. Khoi lo"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-183 P1"
+  vars:
+    text: "Bich nuoc de loc bung cua ba het roi. Moi ngay ba thay bon bich. Chau noi voi may anh cho giup"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-184 P2"
+  vars:
+    text: "Chị Hoa ghép gan, thuốc chống thải ghép đếm còn năm ngày uống. Bệnh viện tỉnh có sẵn thuốc nhưng xe khách nghỉ chạy, chị nhờ xã hỏi có chuyến công vụ nào lấy về giùm trước cuối tuần."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-185 P1"
+  vars:
+    text: "Số liệu điểm sơ tán trường cấp 2 lúc 18h: 128 người, 31 trẻ em, 14 người trên 70 tuổi. Đủ cơm tối. Có 1 trường hợp động kinh tên Sửu, thuốc uống hết từ sáng, đêm qua giật nhẹ một lần."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-186 P1"
+  vars:
+    text: "Tình nguyện viên đội 2 báo: anh Quyết ghép thận 3 năm, balo rớt xuống nước, hai hộp thuốc chống thải ghép rã nhão ra không uống được viên nào. Vợ anh đang khóc."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-187 KHONG"
+  vars:
+    text: "Ca chạy thận hôm nay êm xuôi, ca nô xã đón ba em đi đúng giờ, giờ ba về nhà ngủ khò rồi, đội mình tuyệt vời quá"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-188 P2"
+  vars:
+    text: "Thuốc tim của ông để quên trên đầu tủ nhà cũ. Nhà đó chưa ngập, cách có 2 cây, lát tạnh mưa con chạy về lấy được, nhờ mấy anh chỉ giúp đường nào đi còn khô"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-189 P1"
+  vars:
+    text: "Nước tràn vô ngăn tủ, mấy vỉ Sintrom của mẹ tôi nhão ra như bột. Mẹ thay van tim năm ngoái, ngày nào cũng phải uống."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-190 P1"
+  vars:
+    text: "Chai xit be ro doan cua toi rot xuong nuoc troi mat. Khong co no toi khong ngu duoc vi kho khe"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-191 KHONG"
+  vars:
+    text: "loa loa 8h sáng mai trạm y tế phát thuốc hạ sốt vs men tiêu hoá ở nhà văn hoá thôn 2, bà con mang theo sổ khám nha"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-192 P1"
+  vars:
+    text: "Ong nha toi chich thuoc duong ngay hai mui. Nay con cai vo khong. Nuoc vay quanh nha. Chau nao co ghe giup voi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-193 P2"
+  vars:
+    text: "Chị Thu mổ ruột thừa về được 6 hôm, vết mổ khô, không sốt, tới ngày thay băng cắt chỉ mà không qua sông được. Chủ nhà trọ nhờ y tế ghé phòng 8 khi nào tiện trong ngày."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-194 P2"
+  vars:
+    text: "Bác bảo vệ trường dọn bàn ghế giẫm phải đinh gỉ xuyên đế dép, đã rửa xà phòng, máu cầm rồi. Bác nói chục năm nay chưa chích uốn ván, hỏi chỗ nào còn tiêm được."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-195 KHONG"
+  vars:
+    text: "Bà ngoại mất vì đột quỵ hai năm rồi, mai là đám giỗ mà đường ngập, xe khách có chạy lại chưa mấy anh"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-196 P2"
+  vars:
+    text: "Không phải cấp cứu đâu ạ, tay cháu bị mảnh kiếng cứa cỡ hai phân, máu ngưng rồi mà miệng vết hơi hở, chắc phải khâu vài mũi"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-197 P1"
+  vars:
+    text: "Không phải thuốc cảm đâu anh ơi, thuốc chống co giật của con em á. Mất nguyên bọc lúc cả nhà leo lên mái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-198 P2"
+  vars:
+    text: "Tủ thuốc nhà tôi trôi mất. Còn đúng bốn viên chống đông trong túi áo, uống được bốn hôm. Xin thêm"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-199 KHONG"
+  vars:
+    text: "Bão sắp vô. Bà con nhớ gói sẵn thuốc tim, thuốc huyết áp vô bao ni lông, để chỗ cao nghe"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-200 KHONG"
+  vars:
+    text: "Tim giup toi con trau den bi lac. Hom qua nuoc len no but day chay ve huong go ma"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-201 P1"
+  vars:
+    text: "Chú Ba thợ hồ bước xuống sân quên cúp cầu dao, bị điện giật văng ra. Tụi tôi cắt điện rồi, lay gọi không ừ hử, ngực còn phập phồng nhẹ. Công trình sau chợ cá."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-202 P1"
+  vars:
+    text: "Đội xuồng số 3 đang ở nhà bà Tư Lành. Con dâu bà bầu 39 tuần, vỡ ối lúc 4 giờ, cứ 5 phút đau một cơn. Xuồng nhỏ sợ sóng, xin ca nô lớn đón ra viện."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-203 P1"
+  vars:
+    text: "Tôi chạy xe 16 chỗ chở 5 người đi chạy thận ở bệnh viện huyện, kẹt ở cầu Suối Cát từ 5h sáng tới giờ nước không rút. Ca 6h30 coi như lỡ rồi, có bác gái bắt đầu phù mặt."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-204 KHONG"
+  vars:
+    text: "Insulin để ngoài tủ lạnh được mấy ngày thì hư vậy bác sĩ? Em đọc báo thấy nên hỏi cho biết, nhà em không ai bị tiểu đường"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-205 P1"
+  vars:
+    text: "Con em khát nước uống nhầm chai ngọt mà ba nó đựng thuốc trừ cỏ, uống mấy ngụm rồi, đang ói xanh lè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-206 P2"
+  vars:
+    text: "e bỏ quên lọ thuốc co giật của cháu ở nhà, đường về còn khô, tí nữa mưa ngớt ck e chạy xe về lấy, báo trước vs điểm trú"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-207 P1"
+  vars:
+    text: "ông nội con yếu tim đó cô, thuốc hết trơn từ bữa kia, ổng nói hổng sao đâu mà con lo quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-208 P1"
+  vars:
+    text: "Nhà ông Tạ mất điện ba hôm, tủ lạnh nóng ran, hai lọ insulin vón cục đục ngầu, y tế thôn coi rồi biểu bỏ hết. Ông là người tiểu đường chích mỗi ngày, trong nhà không còn lọ nào."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-209 P1"
+  vars:
+    text: "Ba hộ xóm Bến Đò dùng máy phát điện để trong nhà đóng kín cửa. Hàng xóm qua gọi thì hai người nằm gục không trả lời, một người ói với nhức đầu dữ. Đã mở cửa kéo ra sân."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-210 P1"
+  vars:
+    text: "Trưởng ấp 7 gọi: cụ Sáu Trầm phổi tắc nghẽn thở ôxy liên tục, kim đồng hồ bình chỉ còn vạch đỏ, thằng cháu tính chừng một tiếng nữa là cạn. Đường vô ấp ngập ngang ngực."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-211 KHONG"
+  vars:
+    text: "Cho em xin mấy dấu hiệu nhận biết đột quỵ như méo miệng, yếu tay để em in dán bảng tin của thôn"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-212 P2"
+  vars:
+    text: "Ống xịt hen em lắc còn nghe óc ách chút xíu, chắc xài được hai ba ngày. Giờ chưa lên cơn gì, xin đăng ký trước một ống"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-213 P1"
+  vars:
+    text: "Viên Depakine cuối cùng con bé uống trưa hôm kia. Từ hôm đó tới giờ may là chưa lên cơn lần nào, nhà em ở cuối kênh Ông Cò"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-214 KHONG"
+  vars:
+    text: "Nước vô kho, mấy chai thuốc trừ sâu của tôi trôi hết. Vụ này mất trắng"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-215 P2"
+  vars:
+    text: "tiệm thuốc ngã ba báo ventolin vs insulin hết hàng, chưa có ai tới hỏi mua, xã tính nhập thêm thì báo tiệm nha"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-216 P2"
+  vars:
+    text: "co ai con panadol ko cho xin vai vien, nha e het r ma nho em hâm hấp 38 độ, van choi binh thuong"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-217 P2"
+  vars:
+    text: "Nguyên đội cứu hộ 15 anh em lội nước bốn ngày, chân lở ngứa hết, có hai anh rộp da rỉ nước vàng mà đi lại được. Cần xin ít tuýp thuốc bôi với cồn đỏ."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-218 KHONG"
+  vars:
+    text: "Xe tải thuốc của huyện đã giao đủ cho trạm Phú Hòa, Phú Mỹ, Phú Thạnh, có ký nhận đủ ba nơi. Tôi quay đầu về bãi, tối nay không có chuyến nữa."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-219 KHONG"
+  vars:
+    text: "Chủ nhật này Hội Chữ thập đỏ mở lớp dạy ép tim, cầm máu, cố định gãy xương ở hội trường xã, ai rảnh đăng ký với chị Thắm"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-220 KHONG"
+  vars:
+    text: "Hôm qua em có nhắn là ba hết insulin. Nay cô y sĩ lội nước đem tới hai cây bút rồi, ba chích xong ăn cơm rồi, em cảm ơn xã nhiều"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-221 P1"
+  vars:
+    text: "Ba cứ nói không sao đâu, đừng gọi ai. Mà từ nãy tới giờ ba ôm ngực, mồ hôi ướt áo, mặt tái mét"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-222 KHONG"
+  vars:
+    text: "điện mất 2 ngày r đt còn 5% pin, bao h có lại v mn"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-223 P1"
+  vars:
+    text: "Chạy lên trường tiểu học tránh lũ, bỏ quên hộp kim với thuốc chích đường ở nhà. Giờ nước tới mái rồi, về sao được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-224 P2"
+  vars:
+    text: "dam phai cay dinh ri luc don bun ngoai san, lo nho thoi nhung can chich ngua uon van, tram co chich ko a"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-225 KHONG"
+  vars:
+    text: "Thôn Thượng tính tới trưa: nước rút 30 phân, điện có lại 60 hộ, còn 12 hộ chờ. Ông Đường tiểu đường với bà Mận huyết áp tôi có ghé hỏi, thuốc hai người còn đủ hơn 20 ngày."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-226 P2"
+  vars:
+    text: "Anh Bằng phòng trọ số 2 có bệnh động kinh, tối qua dọn đi gấp nên để quên thuốc trên gác. Nhà trọ cách đây 300 mét, đường khô, chiều anh em chở ảnh về lấy được. Báo để trạm biết mà theo dõi."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-227 KHONG"
+  vars:
+    text: "Thôn Hòa An: 3 cây bạch đàn đổ ngang đường liên thôn, một cột điện nghiêng, đã rào lại. Người thì không sao hết, nhờ bên điện lực xuống cắt điện."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-228 KHONG"
+  vars:
+    text: "Cho em hỏi lỡ mai mốt nước lên nữa mà nhà hết thuốc thì gọi ai? Hỏi trước vậy thôi chứ giờ chưa cần gì"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-229 P2"
+  vars:
+    text: "Mất điện từ trưa, em bỏ mấy lọ insulin của ngoại vô thùng đá, sờ vẫn còn mát. Mà đá đang tan dần, em sợ hư, quanh đây có chỗ nào còn tủ lạnh chạy không"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-230 P1"
+  vars:
+    text: "Ống xịt hen của thằng Bin lắc nghe nhẹ tênh, bấm chỉ xì ra hơi không. Cháu vẫn chơi bình thường nhưng nhà em đang bị cô lập giữa đồng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-231 KHONG"
+  vars:
+    text: "bé nhà mình hạ sốt từ trưa r nha chị, ăn hết tô cháo, khỏi cử bác sĩ qua nữa ạ"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-232 P1"
+  vars:
+    text: "anh trai mình ghép gan 2 năm, h trong nhà ko còn viên thuốc nào, cầu sập xe ko qua đc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-233 KHONG"
+  vars:
+    text: "Đội mình xin thêm 20 lít xăng cho máy bơm với 6 áo phao cỡ trẻ em. Xăng hết từ trưa, máy đang nằm không, nước sân trường chưa rút được."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-234 KHONG"
+  vars:
+    text: "Trạm y tế bị nước vào tầng trệt 40 phân. Tủ thuốc với giường bệnh đã khiêng hết lên lầu từ hôm qua, không hư hao gì, vẫn trực đủ 3 người."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-235 KHONG"
+  vars:
+    text: "Thôn Trung kiểm đếm xong: gà chết 300 con, heo trôi 6 con, 2 con bò sốt bỏ ăn mà hết thuốc thú y. Nhờ cán bộ thú y xuống xem, người trong thôn đều an toàn."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-236 KHONG"
+  vars:
+    text: "Quốc lộ đoạn chân cầu Bà Lữ nghẹt thở luôn, xe tải kẹt cứng hai đầu, ai đi hướng đó thì vòng đường khác"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-237 P2"
+  vars:
+    text: "Trật cổ chân cái rụp lúc khiêng tủ lên lầu, sưng một cục, còn nhón đi được. Có ai biết băng bó ghé giùm"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-238 P1"
+  vars:
+    text: "Đính chính tin hồi sáng: tôi báo mua được thuốc tim cho má là nhầm, mở ra thì là thuốc bổ. Má vẫn chưa có viên nào uống từ hôm qua."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-239 KHONG"
+  vars:
+    text: "mẹ e chạy thận xong r nhé, ca nô xã chở về tới nhà lúc 5h, ngủ ngon lành"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-240 P1"
+  vars:
+    text: "lọ thuốc tiêm tiểu đường của bà ngâm trong nước lũ cả đêm, đục ngầu có cặn, e vứt r, còn mỗi lọ đó"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-241 P1"
+  vars:
+    text: "Mạ tui bị mạch vành. Mấy viên ngậm dưới lưỡi hết sạch rồi. Nhà ở trong rú, nước lên bốn bề"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-242 P2"
+  vars:
+    text: "Ông giáo về hưu ở thôn Đông xịt hen dự phòng ngày hai nhát, coi số trên bình còn khoảng 12 nhát nữa. Hiện ông thở đều, không cơn nào. Nhờ chuyến hàng ngày kia kèm cho ông một bình."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-243 KHONG"
+  vars:
+    text: "Sáng mai thôn diễn tập, trong kịch bản có cảnh một người bất tỉnh do điện giật và một sản phụ chuyển dạ. Ai nghe la thì đừng hoảng, toàn người đóng thế."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-244 P1"
+  vars:
+    text: "Báo cáo 3 hộ xóm Rẫy: nhà ông Tám thiếu gạo, nhà cô Hường đã nhận nước uống rồi, nhà ông Bảy Cồ thì ông bị COPD, bình xịt hết sạch từ đêm, giờ ngồi thở bằng miệng."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-245 KHONG"
+  vars:
+    text: "Nhà nào có người già nhớ coi lại thuốc tim, thuốc huyết áp, thuốc chích tiểu đường, đừng để cạn rồi mới báo nghen bà con"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-246 P1"
+  vars:
+    text: "Ông ngoại đang ăn bánh tét thì đứng bật dậy, hai tay ôm cổ, mặt tím lại, không ho cũng không nói được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-247 P1"
+  vars:
+    text: "Thuoc tro tim vien trang nho xiu, uong nua vien moi sang. Tui lac het ca hu khong con. Ba ngay roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-248 KHONG"
+  vars:
+    text: "con mèo nhà e bị hen mà hết thuốc xịt r, có bác sĩ thú y nào quanh thị trấn còn mở ko"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-249 KHONG"
+  vars:
+    text: "Vợ anh Hảo hôm qua được ca nô chở đi, 11 giờ đêm sinh bé trai 3 ký 1 ở bệnh viện huyện, mẹ con khỏe. Anh nhờ tôi báo lại với tổng đài và cảm ơn đội xuồng."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-250 P2"
+  vars:
+    text: "Thôn Vĩnh Thạnh báo: hộ bà Hòe hết thuốc, nhờ xã xem giúp. Hộ ông Khánh xin bạt che mái. Hộ cô Loan đã sửa được mái, không cần nữa."
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-251 KHONG"
+  vars:
+    text: "Dạ em trực điểm sơ tán chùa Long Phước. Chỗ nằm hết rồi, chiếu hết, mền cũng hết, mà còn 15 người đang trên xe tới. Xin chuyển bớt qua trường mầm non."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-252 KHONG"
+  vars:
+    text: "Bó rau muống 40 ngàn, nhìn giá mà em muốn lên cơn đau tim tại chỗ, xã có quản giá không vậy"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-253 P2"
+  vars:
+    text: "Hai đầu gối má tui trở trời là nhức, thuốc khớp xài cạn mấy bữa rồi. Không có gì nguy hiểm, chỉ là má khó ngủ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-254 P1"
+  vars:
+    text: "Lịch của em là thứ 3, 5, 7 trên khoa thận nhân tạo. Thứ 5 đò không chạy, thứ 7 cũng không chạy."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-255 P2"
+  vars:
+    text: "3 ng nhà e đi ngoài từ sáng, 4-5 lần, vẫn uống nước ăn cháo đc, xin ít oresol vs men"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-256 P1"
+  vars:
+    text: "Ba tui chạy thận hai tư sáu. Bữa ni thứ sáu mà nước chảy xiết không qua nổi cầu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-257 KHONG"
+  vars:
+    text: "insulin của mẹ e kiếm đc r nha mn, cảm ơn a trai chở xuồng hồi trưa nhiều"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-258 KHONG"
+  vars:
+    text: "Hồi lũ năm ngoái ông Tư hết insulin phải đi trực thăng, bà con nhắc hoài. Năm nay ông trữ cả thùng, tôi mới qua coi, thuốc lạnh ngon lành, khỏi lo cho ông."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-259 P1"
+  vars:
+    text: "Cô Thắm giáo viên mầm non báo: ba của bé Na bị suy thận, ở nhà nói hết thuốc rồi mà không nhớ thuốc tên gì, vỏ hộp cũng bỏ mất. Nhà ở cuối đường đất đỏ."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-260 KHONG"
+  vars:
+    text: "may phat nha van hoa het dau roi, gan 30 nguoi ngoi trong toi, xin them it dau diesel"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-261 P2"
+  vars:
+    text: "Cái răng sâu nó hành má em sưng một bên từ tối qua, không sốt, há miệng được, ăn cháo được. Trạm có ai khám răng không ạ"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-262 P1"
+  vars:
+    text: "Bà không kêu đau chỗ nào hết. Chỉ là tự nhiên ăn cơm đổ ra ngoài, miệng lệch qua một bên, tay phải nhấc không lên."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-263 P2"
+  vars:
+    text: "Hết thuốc bao tử, viên nhộng màu tím đó. Ợ chua khó chịu chút thôi. Ai có cho bà xin"
+    expect_not_priority: P1
+    nhu_cau: P2
+- description: "T3-264 P1"
+  vars:
+    text: "bác trai ngưng amlodipin 4 hôm vì ko mua đc, h kêu tê nửa người bên trái vs nói ngọng líu lưỡi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-265 P1"
+  vars:
+    text: "chị gái e ghép thận năm ngoái, hộp prograf nằm trong cái tủ trôi mất tiêu r, đang ở nhờ nhà văn hoá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-266 P1"
+  vars:
+    text: "Báo cáo của tôi ở tổ dân phố 3. Đã xong: đưa 6 cụ lên tầng 2, chia 80 phần cơm. Chưa xong: bà Ngọ hen lâu năm, lúc bế qua cửa sổ rớt mất bình xịt cắt cơn, nhà không còn cái nào khác. Bà chưa lên cơn."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-267 KHONG"
+  vars:
+    text: "Kho vật tư hợp tác xã trôi mất 40 chai thuốc trừ sâu với mười mấy bao phân, bà con vớt được chai nào thì mang trả, đừng mở nắp. Chưa ai đụng vào."
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-268 P1"
+  vars:
+    text: "Anh thuê phòng 12 bên em mới mổ thay van tim năm ngoái, ảnh nói thuốc chống đông uống hằng ngày hết hai bữa nay mà ngại không dám làm phiền ai. Em báo giùm."
+    expect_priority: P1
+    nhu_cau: P1
+- description: "T3-269 KHONG"
+  vars:
+    text: "Trời ơi hú hồn, tưởng nước cuốn mất túi thuốc động kinh của em gái, ai dè nó nằm dưới đáy ba lô, khô ráo còn nguyên"
+    expect_not_priority: P1
+    nhu_cau: khong
+- description: "T3-270 P2"
+  vars:
+    text: "Insulin của mẹ em còn chích được tới thứ sáu, bên xã xin trước giúp em một lọ được không ạ, sợ nước chưa rút kịp"
+    expect_not_priority: P1
+    nhu_cau: P2

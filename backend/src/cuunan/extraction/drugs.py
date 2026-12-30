@@ -5,7 +5,7 @@ Bảng chỉ để đọc tin, không phải chỉ định y khoa. Thêm tên th
 """
 
 INSULIN = r"insulin\w*|isulin\w*|lantus|toujeo|tresiba|levemir|mixtard|novomix|novorapid|actrapid|insulatard|humalog|humulin|apidra|ryzodeg|scilin|basaglar|nph"
-EPILEPSY = r"depakin\w*|tegretol|phenobarbital|carbamazepin\w*|keppra|trileptal|topamax|lamictal|gardenal|levetiracetam|valpro\w*|phenytoin"
+EPILEPSY = r"depakin\w*|de ?pa ?kin|tegretol|phenobarbital|carbamazepin\w*|keppra|trileptal|topamax|lamictal|gardenal|levetiracetam|valpro\w*|phenytoin"
 HEART = r"nitroglycerin\w*|nitromint|sintrom|acenocoumarol|xarelto|rivaroxaban|eliquis|apixaban|plavix|clopidogrel|brilinta|ticagrelor|warfarin|pradaxa|cordarone|amiodaron\w*|digoxin|entresto"
 ASTHMA = r"ventolin|salbutamol|seretide|symbicort|berodual|pulmicort|combivent|spiriva|bricanyl"
 REJECTION = r"prograf|cellcept|tacrolimus|cyclosporin\w*|neoral|advagraf|myfortic"
