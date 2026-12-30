@@ -14,6 +14,7 @@ import type {
   SenderKind,
   TeamMode,
   TeamStatus,
+  Verification,
   Vulnerable,
   WaterTrend,
 } from "@/lib/api/types";
@@ -171,6 +172,15 @@ export const EVIDENCE_VI: Record<EvidenceType, string> = {
   doi_hien_truong: "Đội hiện trường",
   mau_thuan: "Mâu thuẫn",
   ho_so_ho: "Rà soát, không phải tin báo",
+  nguoi_tai_cho: "Người tại chỗ xác nhận",
+};
+
+/** Nhãn xác minh của sự vụ (F10 T011), khớp `VERIFICATION_LABEL_VI` ở backend/src/cuunan/fusion/evidence.py. */
+export const VERIFICATION_VI: Record<Verification, string> = {
+  chua_xac_minh: "chưa xác minh",
+  da_xac_minh: "đã xác minh bằng gọi lại",
+  goi_lai_bao_sai: "gọi lại báo sai thông tin",
+  da_an_toan: "gọi lại: đã an toàn",
 };
 
 /**
@@ -228,6 +238,13 @@ export const SOURCE_VI: Record<ResultSource, string> = {
   live: "Kết quả mô hình chạy trực tiếp",
   cached: "Kết quả mô hình lấy từ bộ đệm đã lưu",
   rules: "Kết quả của bộ quy tắc, không dùng mô hình",
+};
+
+/** F11 T023: ai viết câu lý do xếp mức; mức vẫn do bộ quy tắc xếp. */
+export const RATIONALE_SOURCE_VI: Record<ResultSource, string> = {
+  rules: "viết theo quy tắc",
+  live: "do mô hình viết, chạy trực tiếp",
+  cached: "do mô hình viết, lấy từ bản lưu sẵn",
 };
 
 export const TEAM_MODE_VI: Record<TeamMode, string> = {

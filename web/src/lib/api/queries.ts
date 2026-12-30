@@ -255,7 +255,7 @@ function useInvalidate() {
   return (...keys: QueryKey[]) => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: k })));
 }
 
-const AFTER_INCIDENT_CHANGE: QueryKey[] = [qk.incidents, qk.reviews, qk.ledger, qk.sitrep, qk.outbox, qk.health];
+const AFTER_INCIDENT_CHANGE: QueryKey[] = [qk.incidents, qk.callbackQueue, qk.reviews, qk.ledger, qk.sitrep, qk.outbox, qk.health];
 
 export function useIncidentAction<TBody>(kind: "callback" | "location" | "priority" | "review") {
   const identity = useIdentity();

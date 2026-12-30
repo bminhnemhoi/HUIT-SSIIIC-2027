@@ -76,7 +76,12 @@ export type EvidenceType =
   | "anh"
   | "doi_hien_truong"
   | "mau_thuan"
-  | "ho_so_ho";
+  | "ho_so_ho"
+  | "nguoi_tai_cho";
+/** F10: nhãn xác minh tính từ sổ bằng chứng (`fusion/evidence.py:VerificationStatus`), không ai đặt tay. */
+export type Verification = "chua_xac_minh" | "da_xac_minh" | "goi_lai_bao_sai" | "da_an_toan";
+/** F09: loại nghi trùng của cờ "có thể trùng" (`domain/models.py:DuplicateCandidate`). */
+export type DuplicateKind = "VUNG_BIEN" | "KHAC_NGUOI" | "CUNG_SO_KHAC_HO" | "CUNG_HO";
 export type ActorKind = "human" | "system" | "model";
 export type Role = "truc_xa" | "chi_huy" | "doi_truong" | "quan_tri";
 export type TeamMode = "duong_bo" | "ca_no" | "di_bo";
@@ -110,6 +115,35 @@ export interface IncidentLocation {
   commune_centre?: boolean;
   /** F08 T050: câu nói điểm trên bản đồ là gì; `null` khi điểm là tọa độ đo hoặc ghim. */
   place_note_vi?: string | null;
+  /** F08 T038: điều còn chưa chắc về vị trí, câu nguyên văn báo người trực; `null` khi không có. */
+  doubt_vi?: string | null;
+}
+
+/** F09: một sự vụ khác có thể là cùng một nhà. Cờ có ở cả hai sự vụ và không đổi mức hay trạng thái nào. */
+export interface PossibleDuplicate {
+  incident_id: string;
+  ticket_code: string | null;
+  /** Điểm gộp trong [0; 1]. */
+  score: number;
+  kind: DuplicateKind;
+  /** Lý do bằng tiếng Việt, chỉ hiện trên bàn trực. */
+  reasons: string[];
+}
+
+/** F16: câu trả lời về pin gần nhất của người dân. */
+export interface LastSeen {
+  at: string;
+  battery_pct: number;
+  low_battery: boolean;
+}
+
+/** F07: nơi ra giá trị của một trường: quy tắc, mô hình, cả hai, hay sổ hộ (điểm danh). */
+export type FieldOrigin = "quy_tac" | "mo_hinh" | "ca_hai" | "so_ho";
+export interface FieldProvenance {
+  field: string;
+  origin: FieldOrigin;
+  /** Có giá trị chỉ do mô hình nêu, quy tắc không thấy trong tin. */
+  model_only: boolean;
 }
 
 /** Mức của con người trong đánh giá độc lập (F13); `CHO_NGUOI_DUYET` không phải một mức. */
@@ -169,6 +203,14 @@ export interface IncidentView {
    * Backend cũ không gửi.
    */
   blind_pending?: boolean;
+  /** F10: nhãn xác minh bằng gọi lại. */
+  verification?: Verification;
+  /** F09: các sự vụ có thể trùng, chưa gộp. */
+  possible_duplicates?: PossibleDuplicate[];
+  /** F16 T047: lần cuối người dân trả lời về pin; `null` khi chưa trả lời. */
+  last_seen?: LastSeen | null;
+  /** F07: giá trị chỉ do mô hình nêu, dạng `trường:mã` ("vulnerable:tre_so_sinh"); rỗng khi không có. */
+  model_only?: string[];
 }
 
 export interface EvidenceItem {
@@ -208,6 +250,8 @@ export interface IncidentRequest {
   voice_count?: number;
   /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
   text?: string | null;
+  /** F07 T045: nguồn từng trường đọc được từ tin; rỗng khi máy chủ đã khởi động lại. */
+  provenance?: FieldProvenance[];
 }
 
 export interface LedgerEntry {
@@ -243,6 +287,8 @@ export interface IncidentDetail extends IncidentView {
   /** Phiên bản bộ luật và mô hình của quyết định (F12 T026). Backend cũ không gửi. */
   ruleset_version?: string | null;
   model_version?: string | null;
+  /** F11 T023: câu lý do do bộ quy tắc viết (`rules`), mô hình viết trực tiếp (`live`) hay lấy từ bản lưu (`cached`). */
+  rationale_source?: ResultSource | null;
   /** Khối đánh giá độc lập (F13), chỉ có khi người xem đã chọn mức. Backend cũ không gửi. */
   blind?: IncidentBlind | null;
 }
