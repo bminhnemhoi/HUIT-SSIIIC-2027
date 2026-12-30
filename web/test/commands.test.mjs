@@ -3,7 +3,7 @@
 // Thay fetch bằng bản giả để kiểm đường dẫn, header và cách nói lỗi, không cần backend. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, describeError } from "@/lib/api/client";
 import {
   CAP_PATH,
   LEGACY_CAP_PATH,
@@ -66,17 +66,19 @@ describe("tải CAP 1.2 (C3)", () => {
     assert.equal(calls[1].headers["X-Actor-Role"], "chi_huy");
   });
 
-  test("lá chắn chính sách chặn (403) thì báo lỗi, không thử đường khác", async () => {
-    replies.push(() =>
-      json(403, { detail: "POL-006: Chỉ người chỉ huy được xuất CAP", verdict: "CHAN", rules: ["POL-006: Chỉ người chỉ huy được xuất CAP"] }),
-    );
+  test("cán bộ trực bị hỏi người (403 HOI_NGUOI): báo cần người có thẩm quyền, không thử đường khác", async () => {
+    const rule = "POL-006: Gửi báo cáo ra ngoài cần chỉ huy ký duyệt";
+    replies.push(() => json(403, { detail: rule, verdict: "HOI_NGUOI", rules: [rule] }));
     await assert.rejects(fetchCapXml({ actorId: "truc-xa-demo", role: "truc_xa" }), (err) => {
       assert.ok(err instanceof ApiError);
       assert.equal(err.status, 403);
       assert.equal(err.isPolicy, true);
+      assert.deepEqual(describeError(err), { title: "Lá chắn chính sách: cần người có thẩm quyền", lines: [rule] });
       return true;
     });
     assert.equal(calls.length, 1);
+    assert.equal(calls[0].headers["X-Actor-Id"], "truc-xa-demo");
+    assert.equal(calls[0].headers["X-Actor-Role"], "truc_xa");
   });
 });
 
