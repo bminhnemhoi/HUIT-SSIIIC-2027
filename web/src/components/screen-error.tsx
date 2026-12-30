@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
  */
 export function ScreenError({ error, children }: { error: Error; children: React.ReactNode }) {
   return (
-    <main role="alert" className="mx-auto max-w-[36rem] space-y-3 px-4 py-12">
+    <div role="alert" className="mx-auto max-w-[36rem] space-y-3 px-4 py-12">
       <h1 className="font-display text-ui-2xl leading-tight">Trang này vừa gặp lỗi</h1>
       <div className="text-ink">{children}</div>
       <Button size="lg" onClick={() => window.location.reload()}>
@@ -18,6 +18,6 @@ export function ScreenError({ error, children }: { error: Error; children: React
         <summary className="cursor-pointer">Chi tiết cho người kỹ thuật</summary>
         <p className="mt-1 break-words font-mono">{error.message}</p>
       </details>
-    </main>
+    </div>
   );
 }

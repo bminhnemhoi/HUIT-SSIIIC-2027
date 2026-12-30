@@ -22,8 +22,8 @@ test("trang nguoi dan hong thi van chi so 112 va noi tin da gui khong mat", asyn
   );
   await page.goto("/gui-yeu-cau");
   await page.getByLabel("Bạn ở đâu, chuyện gì đang xảy ra?").fill("Nước lên tới gác, nhà 4 người ở thôn Phú Hữu");
-  await page.getByRole("button", { name: /^Gửi/ }).first().click();
-  const screen = page.getByRole("main").filter({ hasText: "Trang này vừa gặp lỗi" });
+  await page.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
+  const screen = page.getByRole("alert").filter({ hasText: "Trang này vừa gặp lỗi" });
   await expect(screen.getByRole("link", { name: "112" })).toHaveAttribute("href", "tel:112");
   await expect(screen).toContainText("Tin đã gửi không mất");
 });
