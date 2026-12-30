@@ -65,7 +65,8 @@ Langfuse còn trống 31 MiB và tới 17/20 vết; Jaeger 13 MiB và 20/20 vế
 - Không có Langfuse hay Jaeger thì dùng trang xem loopback ở cổng 8114 (chế độ `xem`).
 - Video dự phòng: `hinh/f25-vet-du-phong.webm`, ảnh `hinh/f25-vet-du-phong.png`. Dải đầu trang ghi "GHI HÌNH TRƯỚC",
   mô hình giả lập, không phải Langfuse. Video không quay bàn trực. Không giới thiệu video này là vết Langfuse.
-- `11-runbook-chung-ket.md` chưa có bước mở vết (bước 9 của đề án). Cần Codex quyết định có đưa vào hay không.
+- Codex quyết ngày 30/12/2026: lượt diễn tập hiện tại dùng trang xem cổng 8114, ghi rõ bộ nhận loopback; Langfuse đo riêng
+  khi máy thi sẵn sàng. Đã thêm mục 6.13 vào `11-runbook-chung-ket.md` theo quyết định này.
 
 ## Lệnh
 
@@ -100,3 +101,14 @@ Toàn bộ 307 tệp kiểm thử backend chạy theo bốn nhóm song song, c�
    rơi vết thì dùng Jaeger. Ghi bảng vào R8 rồi đóng T003.
 3. Diễn tập có người: chạy `xem` hoặc Langfuse, bấm giờ từ lúc tin hiện trên bàn trực tới lúc mở đúng vết, ghi vào
    biên bản T028 trong quickstart.
+
+## Yêu cầu đang chờ phản hồi
+
+| Người nhận | Kênh | Cần gì | Trạng thái, 30/12/2026 |
+|---|---|---|---|
+| Codex (điều phối) | Orca | Có thêm bước mở vết vào runbook không, dùng công cụ nào | Đã quyết |
+| Hiếu | Phiên làm việc Claude 4 | Laptop nào là laptop demo và lúc nào dùng được để đo T003 | Chờ |
+| Hiếu | Phiên làm việc Claude 4 | Cài Ollama và `qwen3:1.7b` trên laptop đó cho T016, T003 | Chờ |
+| Hiếu | Phiên làm việc Claude 4 | Một người đóng vai giám khảo cho T028, khoảng 15 phút | Chờ |
+
+Hạn đề nghị: 04/01/2027, để còn thời gian đo lại trước Chung kết dự kiến 08/01/2027.
