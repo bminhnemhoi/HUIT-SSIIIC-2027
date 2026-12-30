@@ -67,6 +67,10 @@ ILLUSTRATIVE_FLOOD_VI = "Vùng ngập minh họa (dữ liệu tổng hợp)"
 # Có luật tính mạng chỉ kích hoạt nhờ vùng ngập minh họa (dữ liệu tổng hợp). Không bắt đầu bằng R_TINH_MANG nên
 # tự nó không bao giờ là căn cứ của P1 (validator TriageDecision, POL-005). Sàn P1 vẫn giữ nó trên quyết định đã giữ.
 ILLUSTRATIVE_ZONE_RULE = "R_VUNG_NGAP_MINH_HOA"
+# Như trên, khi căn cứ là ảnh vệ tinh thật nhưng vị trí mới là gần đúng (tâm xã, tâm thôn): quanh đó có nước, chưa chắc
+# đúng chỗ người báo tin.
+APPROXIMATE_ZONE_RULE = "R_VUNG_NGAP_GAN_DUNG"
+ZONE_BASIS_RULES = frozenset({ILLUSTRATIVE_ZONE_RULE, APPROXIMATE_ZONE_RULE})
 
 
 def new_id(prefix: str) -> str:

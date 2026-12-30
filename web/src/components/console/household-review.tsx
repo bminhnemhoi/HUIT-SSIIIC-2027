@@ -20,12 +20,13 @@ const QUIET_BUTTON =
   "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select disabled:cursor-default disabled:text-ink-faint";
 
 /** Dòng độ phủ "Đã rõ X / Y hộ trong vùng ngập"; tỉ lệ dưới 0,8 thì cảnh báo bằng chữ và data-tone. */
-function CoverageText({ coverage }: { coverage: Pick<HouseholdCoverage, "known" | "in_flood" | "ratio"> }) {
+function CoverageText({ coverage }: { coverage: Pick<HouseholdCoverage, "known" | "in_flood" | "ratio" | "outside_image"> }) {
   if (coverage.in_flood <= 0) return null;
   const warn = coverage.ratio != null && coverage.ratio < COVERAGE_WARN_BELOW;
   return (
     <span data-tone={warn ? "warn" : undefined} className={warn ? "font-medium text-review-ink" : "text-ink-soft"}>
       Đã rõ {coverage.known} / {coverage.in_flood} hộ trong vùng ngập
+      {(coverage.outside_image ?? 0) > 0 && `; ${coverage.outside_image} hộ ngoài ảnh vệ tinh, chưa biết`}
     </span>
   );
 }

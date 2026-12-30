@@ -378,6 +378,7 @@ export const RULE_VI: Record<string, string> = {
   R_THIEU_VI_TRI: "thiếu vị trí",
   R_NGOAI_DIA_BAN: "vị trí ngoài địa bàn phụ trách",
   R_VUNG_NGAP_MINH_HOA: "dựa trên vùng ngập minh họa: gọi lại xác minh",
+  R_VUNG_NGAP_GAN_DUNG: "ảnh vệ tinh thấy nước quanh vị trí gần đúng: gọi lại xác minh",
   R_CHI_DO_MO_HINH: "chỉ mô hình đọc ra nguy hiểm, tin không nhắc tới: gọi lại hỏi rõ",
   R_TRU_TREN_GAC: "người đang trú trên gác hoặc tầng trên của nhà ngập",
   R_DAU_HIEU_SAT_LO: "có dấu hiệu sắp sạt lở phía trên nhà dân",

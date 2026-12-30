@@ -143,6 +143,9 @@ class ReviewRow(Strict):
 class Coverage(Strict):
     known: int = Field(ge=0)  # hộ trong vùng ngập đã rõ tình trạng
     in_flood: int = Field(ge=0)  # hộ trong vùng ngập
+    outside_image: int = Field(
+        default=0, ge=0
+    )  # hộ ngoài vùng phủ của lớp ngập: chưa biết, không phải không ngập
     ratio: float | None  # None khi in_flood = 0
     has_registry: bool
     flood_layer_version: str

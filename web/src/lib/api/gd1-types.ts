@@ -77,6 +77,8 @@ export interface HouseholdCoverage {
   known: number;
   /** Số hộ trong vùng ngập. */
   in_flood: number;
+  /** Hộ ngoài ảnh vệ tinh của lớp ngập: chưa biết có ngập hay không. Backend cũ không gửi. */
+  outside_image?: number;
   /** `known / in_flood`; `null` khi chưa có hộ trong vùng. */
   ratio: number | null;
   has_registry: boolean;

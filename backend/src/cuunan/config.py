@@ -295,6 +295,8 @@ class Settings(BaseSettings):
     # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
     # Đường dẫn tương đối tính từ gốc repo khi không có ở thư mục đang chạy.
     flood_layer_file: Path | None = None
+    # Ảnh vệ tinh chụp cách tin quá chừng này giờ (trước hay sau) thì không làm bằng chứng cho tin đó [Mục tiêu], đặt tay
+    flood_image_max_gap_h: float = Field(default=48.0, gt=0)
     # F10 T033: bản lưu lượng mưa theo xã (research.md R-06). Trống: không sinh bằng chứng mưa. Chỉ đọc tệp.
     rainfall_file: Path | None = None
     rain_threshold_mm: float = Field(default=50.0, gt=0)  # [Mục tiêu], đặt tay, chưa hiệu chỉnh

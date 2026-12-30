@@ -497,6 +497,11 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
           </ol>
         </Block>
       )}
+      {d.flood_note && (
+        <p data-testid="flood-note" className="text-ui-sm text-ink-soft">
+          {d.flood_note}
+        </p>
+      )}
 
       <HouseholdLink incidentId={d.incident_id} linked={householdLinksOf(d)} />
 

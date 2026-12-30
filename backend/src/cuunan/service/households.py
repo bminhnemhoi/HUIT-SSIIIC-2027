@@ -387,6 +387,14 @@ class HouseholdService:
                 for hid, h in self._households.items()
                 if flooded[hid] and self._c.sees_commune(viewer, h.commune_code)
             ]
+            outside = sum(  # ngoài ảnh là chưa biết, không phải không ngập (F10 AC-F10-16)
+                1
+                for h in self._households.values()
+                if h.lat is not None
+                and h.lon is not None
+                and self._c.sees_commune(viewer, h.commune_code)
+                and not self._c.flood.covers(h.lat, h.lon)
+            )
             known = sum(1 for hid in in_flood if self._effective(hid, now) in KNOWN_STATES)
             ratio = known / len(in_flood) if in_flood else None
             if not self._households:
@@ -395,9 +403,12 @@ class HouseholdService:
                 label = "Chưa có hộ nào trong vùng ngập"
             else:
                 label = f"{round(ratio * 100)}% ({known}/{len(in_flood)} hộ trong vùng ngập đã rõ tình trạng)"
+            if outside:
+                label += f". {outside} hộ ở ngoài ảnh vệ tinh, chưa biết có ngập hay không"
             return Coverage(
                 known=known,
                 in_flood=len(in_flood),
+                outside_image=outside,
                 ratio=ratio,
                 has_registry=bool(self._households),
                 flood_layer_version=self._c.flood.version,

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from cuunan.domain.enums import ActorKind, IncidentState, Priority, Role
-from cuunan.domain.models import ILLUSTRATIVE_ZONE_RULE, Incident, TriageDecision, state_unlocked
+from cuunan.domain.models import ZONE_BASIS_RULES, Incident, TriageDecision, state_unlocked
 from cuunan.ledger import DecisionLedger
 from cuunan.nlp.normalize import strip_invisible
 
@@ -237,8 +237,8 @@ def keep_p1_floor(old: TriageDecision | None, new: TriageDecision) -> tuple[Tria
         f"P1 (giữ nguyên{who}): {P1_HOLD_VI}. Tin mới khiến hệ thống tính lại ra {shown}, nhưng chỉ con người"
         " được hạ P1 (POL-001). Lần tính lại: "
     )
-    # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa
-    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
+    # căn cứ của P1 vẫn hiện, kèm nhãn nếu căn cứ đó chỉ dựa vào vùng ngập minh họa hay vị trí gần đúng
+    life = [h for h in old.rule_hits if h.startswith("R_TINH_MANG") or h in ZONE_BASIS_RULES]
     held = old.model_dump()
     held.update(
         urgency=new.urgency,
