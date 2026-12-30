@@ -11,7 +11,7 @@ from tests.obs_loopback import FIELD_TEXT, PHONE, Receiver, leaks, page, run_sca
 
 def test_wire_scan_covers_model_calls_without_leaks():
     result = run_scan(limit=4)
-    assert result["mo_hinh"].startswith("gia_lap")
+    assert result["mo_hinh"].startswith("giả lập")
     assert result["vet_du_goc_va_bon_doan"] == result["tin"] == 5
     assert result["goi_mo_hinh"] >= 5
     assert result["goi_mo_hinh_co_token"] == result["goi_mo_hinh"]

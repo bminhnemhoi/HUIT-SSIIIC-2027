@@ -16,6 +16,7 @@ Chạy trong ``backend/``:
 from __future__ import annotations
 
 import argparse
+import base64
 import ctypes
 import gzip
 import json
@@ -30,12 +31,13 @@ import time
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
+from datetime import UTC, datetime, timedelta
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -246,10 +248,10 @@ def _model(ollama_url: str | None, model: str) -> Iterator[tuple[str, str, str]]
     if ollama_url:
         _require_loopback(ollama_url)
         httpx.get(f"{ollama_url}/api/version", timeout=5).raise_for_status()
-        yield ollama_url, model, f"that: Ollama {model}"
+        yield ollama_url, model, f"Ollama {model} (thật)"
         return
     with fake_ollama() as (url, _):
-        yield url, FAKE_MODEL, "gia_lap (không phải mô hình thật)"
+        yield url, FAKE_MODEL, "giả lập, không phải mô hình thật"
 
 
 def leaks(sink: Receiver, texts: list[str]) -> dict[str, int]:
@@ -426,16 +428,171 @@ def _api(env: dict[str, str], cwd: Path) -> Iterator[tuple[str, int]]:
             proc.wait(10)
 
 
-def run_api(messages: int = 20, ollama_url: str | None = None, model: str = "qwen3:1.7b") -> dict:
+# Mã hex ngẫu nhiên do OpenTelemetry sinh: có thể chứa chín chữ số liền nhau mà không phải dữ liệu cá nhân.
+_OTEL_IDS = {"id", "traceId", "parentObservationId"}
+
+
+def _langfuse_attrs(row: dict[str, Any]) -> dict[str, Any]:
+    """Trải phẳng một hàng của Langfuse, giữ nguyên kiểu số như khi quét vết ở bộ nhận loopback."""
+    flat: dict[str, Any] = {}
+    for key, value in row.items():
+        if key in _OTEL_IDS:
+            continue
+        if isinstance(value, dict):
+            flat |= {
+                f"{key}.{k}": v if not isinstance(v, dict | list) else json.dumps(v) for k, v in value.items()
+            }
+        else:
+            flat[key] = value
+    return flat
+
+
+class _Polled:
+    """Dịch vụ truy vết thật trên máy này, đọc lại bằng cách hỏi API của nó."""
+
+    spans: list[Any]
+    payloads: list[bytes]
+
+    def fetch(self) -> None:
+        raise NotImplementedError
+
+    def wait_roots(self, count: int, timeout: float) -> list[Any]:
+        deadline = time.perf_counter() + timeout
+        while True:
+            self.fetch()
+            roots = [s for s in self.spans if s.name == ROOT_SPAN]
+            if len(roots) >= count or time.perf_counter() > deadline:
+                return roots
+            time.sleep(0.25)
+
+
+class Jaeger(_Polled):
+    """Jaeger v2 chạy gộp: nhận OTLP ở cổng 4318, đọc lại qua ``/api/v3/traces`` (OTLP JSON) ở cổng 16686."""
+
+    endpoint = "http://127.0.0.1:4318/v1/traces"
+    query = "http://127.0.0.1:16686/api/v3/traces"
+
+    def __init__(self) -> None:
+        self.spans, self.payloads = [], []
+        self.since = datetime.now(UTC)
+
+    def fetch(self) -> None:
+        from google.protobuf import json_format
+        from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
+
+        params: dict[str, Any] = {
+            "query.service_name": "cuunan",
+            "query.search_depth": 1500,
+            "query.start_time_min": self.since.isoformat(),
+            "query.start_time_max": (datetime.now(UTC) + timedelta(minutes=1)).isoformat(),
+        }
+        answer = httpx.get(self.query, params=params, timeout=30)
+        if answer.status_code == 404:  # Jaeger trả 404 khi chưa có vết nào
+            return
+        answer.raise_for_status()
+        # Mã vết ở dạng hex được json_format đọc như base64: giá trị khác đi nhưng vẫn phân biệt được từng vết.
+        request = json_format.ParseDict(
+            answer.json()["result"], ExportTraceServiceRequest(), ignore_unknown_fields=True
+        )
+        fresh = Receiver()
+        fresh.add(request.SerializeToString())
+        for (
+            span
+        ) in fresh.spans:  # chữ Jaeger tự thêm cho đoạn dài 0 ns, có mốc nano giây; không do bàn trực gửi
+            span.attributes.pop("@jaeger@warnings", None)
+        self.spans, self.payloads = fresh.spans, fresh.payloads
+
+
+class Langfuse(_Polled):
+    """Đọc lại đoạn từ Langfuse thật trên máy này, cùng hình dạng với ``Receiver`` để quét bằng ``leaks``.
+
+    Khóa lấy từ biến môi trường ``F25_LANGFUSE_KEYS`` dạng ``pk:sk``, không in ra và không ghi vào tệp nào.
+    """
+
+    def __init__(self, url: str) -> None:
+        _require_loopback(url)
+        self.url = url.rstrip("/")
+        pk, _, sk = os.environ["F25_LANGFUSE_KEYS"].partition(":")
+        self.auth = (pk, sk)
+        self.since = datetime.now(UTC).isoformat()
+        self.spans: list[Any] = []
+        self.payloads: list[bytes] = []
+
+    @property
+    def endpoint(self) -> str:
+        return f"{self.url}/api/public/otel/v1/traces"
+
+    @property
+    def headers(self) -> str:
+        token = base64.b64encode(":".join(self.auth).encode()).decode()
+        return f"Authorization=Basic {quote(token)}"
+
+    def fetch(self) -> None:
+        rows: list[dict[str, Any]] = []
+        cursor = None
+        while True:
+            params: dict[str, Any] = {
+                "limit": 1000,
+                "fromStartTime": self.since,
+                "fields": "core,basic,time,io,metadata,model,usage,prompt,metrics",
+            }
+            if cursor:
+                params["cursor"] = cursor
+            answer = httpx.get(
+                f"{self.url}/api/public/v2/observations", params=params, auth=self.auth, timeout=30
+            )
+            answer.raise_for_status()
+            page_ = answer.json()
+            rows += page_["data"]
+            cursor = page_.get("meta", {}).get("cursor")
+            if not cursor:
+                break
+        self.payloads = [json.dumps(rows, ensure_ascii=False).encode()]
+        now = time.perf_counter()
+        self.spans = [
+            SimpleNamespace(
+                name=row["name"],
+                trace_id=row["traceId"],
+                start=datetime.fromisoformat(row["startTime"]).timestamp(),
+                attributes=_langfuse_attrs(row),
+                events=[],
+                resource=None,
+                status_message=row.get("statusMessage") or "",
+                received=now,
+            )
+            for row in rows
+        ]
+
+
+@contextmanager
+def _sink(langfuse_url: str | None, jaeger: bool) -> Iterator[tuple[Any, str, dict[str, str], str]]:
+    if jaeger:
+        yield Jaeger(), Jaeger.endpoint, {}, "Jaeger thật tại 127.0.0.1:16686"
+        return
+    if langfuse_url:
+        lf = Langfuse(langfuse_url)
+        yield lf, lf.endpoint, {"CUUNAN_TRACE_HEADERS": lf.headers}, f"Langfuse thật tại {langfuse_url}"
+        return
+    with receiver() as (sink, endpoint):
+        yield sink, endpoint, {}, "OTLP loopback trong tiến trình đo, không phải Langfuse hay Jaeger"
+
+
+def run_api(
+    messages: int = 20,
+    ollama_url: str | None = None,
+    model: str = "qwen3:1.7b",
+    langfuse_url: str | None = None,
+    jaeger: bool = False,
+) -> dict:
     """T003 và phần tự động của T028: gửi từng tin qua API thật, đo tới lúc bộ nhận có vết của tin đó."""
     if sys.platform != "win32":
         raise SystemExit("phép đo RAM, CPU ở đây dùng API Windows")
     with (
         tempfile.TemporaryDirectory(prefix="kairos-f25-", ignore_cleanup_errors=True) as tmp,
-        receiver() as (sink, endpoint),
+        _sink(langfuse_url, jaeger) as (sink, endpoint, headers, where),
         _model(ollama_url, model) as (url, name, label),
     ):
-        env = _env(tmp, url, name, endpoint)
+        env = _env(tmp, url, name, endpoint) | headers
         total, free_before = machine_memory_mib()
         lowest = free_before
         posts: list[float] = []
@@ -450,7 +607,7 @@ def run_api(messages: int = 20, ollama_url: str | None = None, model: str = "qwe
                 answered = time.perf_counter()
                 roots = sink.wait_roots(i + 1, 15)
                 if len(roots) > i:
-                    visible.append(roots[i].received - answered)
+                    visible.append(max(r.received for r in roots) - answered)
                 posts.append(answered - sent)
                 lowest = min(lowest, machine_memory_mib()[1])
             wall = time.perf_counter() - started
@@ -459,7 +616,7 @@ def run_api(messages: int = 20, ollama_url: str | None = None, model: str = "qwe
         return {
             "may": f"{platform.platform()}, {os.cpu_count()} luồng, {total} MiB RAM",
             "mo_hinh": label,
-            "bo_nhan": "OTLP loopback trong tiến trình đo, không phải Langfuse hay Jaeger",
+            "bo_nhan": where,
             "tin": messages,
             "ram_trong_truoc_mib": free_before,
             "ram_trong_thap_nhat_mib": lowest,
@@ -550,6 +707,8 @@ def main() -> int:
     )
     ap.add_argument("--model", default="qwen3:1.7b")
     ap.add_argument("--limit", type=int, default=None, help="số tin (scan: mặc định cả S1; api: 20)")
+    ap.add_argument("--langfuse-url", default=None, help="api: gửi tới Langfuse thật trên máy này")
+    ap.add_argument("--jaeger", action="store_true", help="api: gửi tới Jaeger đang chạy trên máy này")
     ap.add_argument("--out", type=Path, default=None, help="video: thư mục ghi .webm và .png")
     args = ap.parse_args()
     # Biến môi trường của máy không được đổi cấu hình phép đo.
@@ -564,7 +723,7 @@ def main() -> int:
     elif args.che_do == "xem":
         result = run_view(args.ollama_url, args.model)
     else:
-        result = run_api(args.limit or 20, args.ollama_url, args.model)
+        result = run_api(args.limit or 20, args.ollama_url, args.model, args.langfuse_url, args.jaeger)
     sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False, indent=2).encode() + b"\n")
     clean = not any(result["ro_ri"].values())
     return 0 if clean and result["vet_du_goc_va_bon_doan"] == result["tin"] else 1
