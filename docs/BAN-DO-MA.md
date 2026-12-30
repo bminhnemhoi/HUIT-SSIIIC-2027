@@ -36,7 +36,7 @@ Mọi lần đổi trạng thái đi qua `backend/src/cuunan/domain/state_machin
 
 | Việc | Tệp | Kiểm thử chạy lại |
 |---|---|---|
-| Thêm cách nói của một tình huống nguy hiểm | `backend/src/cuunan/extraction/rules.py` và các tệp dấu hiệu cạnh nó (`medical.py`, `scenes.py`, `in_danger.py`, `landslide_signs.py`) | `backend/tests/test_eval_cases.py`, rồi `eval/emergency_reading.py` |
+| Thêm cách nói của một tình huống nguy hiểm | `backend/src/cuunan/extraction/rules.py` và các tệp dấu hiệu cạnh nó (`medical.py`, `medicine.py` cho chuyện hết thuốc, `scenes.py`, `in_danger.py`, `landslide_signs.py`) | `backend/tests/test_eval_cases.py`, rồi `eval/emergency_reading.py` |
 | Đổi trọng số hay ngưỡng xếp mức | `backend/src/cuunan/triage/scoring.py`, `backend/src/cuunan/config.py` | `backend/tests/test_triage.py`, `backend/tests/test_replay.py` |
 | Thêm từ viết tắt, teencode | `backend/src/cuunan/nlp/normalize.py`, `backend/src/cuunan/extraction/casual_typing.py` | `backend/tests/test_normalize.py`, `eval/robustness.py` |
 | Sửa cách gộp trùng | `backend/src/cuunan/fusion/dedup.py` | `backend/tests/test_dedup.py`, `eval/household_pairs.py` |
@@ -112,7 +112,8 @@ Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/sc
 - `eval/PROTOCOL.md`: cách đo chính thức. `eval/FROZEN.md`: băm của các tập giữ riêng. `eval/measure_once.py`: lần đo duy nhất.
 - `eval/human-baseline/HUONG-DAN.md`: cách tổ chức buổi đo người làm tay; `eval/human_baseline.py`: sinh trang ghi phiếu và so người với máy.
 - `tools/check_specs.py`: kiểm đặc tả. `tools/verify_ledger.py`: kiểm nhật ký không cần mã sản phẩm. `tools/check_licenses.py`: chặn giấy phép
-  không hợp lệ. `tools/demo_buoc.py`: diễn các bước chưa có nút trên màn hình.
+  không hợp lệ. `tools/demo_buoc.py`: diễn các bước chưa có nút trên màn hình. `tools/chung_ket.py`: kiểm laptop
+  rồi bật máy chủ bằng đúng cấu hình Chung kết.
 - `infra/`: Docker Compose, `infra/db/schema.sql`, gói chạy ngoại tuyến.
 
 ## 6. Kiểm thử

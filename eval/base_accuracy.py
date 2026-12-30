@@ -1,7 +1,8 @@
 """Xuất độ chính xác nền cho bàn trực từ lần đo một lần trên tập giữ riêng (F13 T029, AC-F13-20).
 
 Độ chính xác nền là phần mức hệ thống tự xếp trùng với nhãn, trên S2 và S4 gộp lại: 1 trừ ``accepted_error_rate``. Tin chuyển
-cho người không tính, vì ở đó hệ thống không đề xuất mức nào.
+cho người không tính, vì ở đó hệ thống không đề xuất mức nào. Lần đo có hai cấu hình nên tệp có hai dòng; bàn trực chọn dòng
+trùng cấu hình đang chạy.
 
 Lệnh chỉ đọc kết quả đã lưu (mã tin và mức), không chạy lại và không mở văn bản tin. Nó từ chối khi: thư mục là lượt chạy thử
 trên tập phát triển, lần đo chưa xong, tệp đã bị sửa sau khi đo, hoặc lần đo gặp điều kiện dừng công bố.
@@ -42,7 +43,8 @@ def _agreement(rows: Sequence[dict[str, Any]]) -> tuple[int, int]:
     return sum(r.level == r.gold for r in own), len(own)
 
 
-def export(folder: Path) -> dict[str, Any]:
+def export(folder: Path) -> list[dict[str, Any]]:
+    """Mỗi cấu hình đã đo một dòng, cấu hình Chung kết trước."""
     manifest = json.loads((folder / mo.MANIFEST).read_text(encoding="utf-8"))
     if manifest["rehearsal"]:
         raise mo.RefusedError("đây là lượt chạy thử trên tập phát triển, không phải số đo")
@@ -55,12 +57,19 @@ def export(folder: Path) -> dict[str, Any]:
         raise mo.RefusedError(
             "lần đo có vi phạm bất biến hoặc ca thật bị hạ mức: dừng công bố (PROTOCOL.md mục 6)"
         )
+    return [_row(folder, manifest, setup) for setup in mo.SETUPS]
+
+
+def _row(folder: Path, manifest: dict[str, Any], setup: mo.Setup) -> dict[str, Any]:
     runs, counts = [], {}
     for scenario in mo.OFFICIAL.scenarios:
-        replay = json.loads((folder / scenario / "tung-tin.json").read_text(encoding="utf-8"))
+        replay = json.loads((folder / setup.folder / scenario / "tung-tin.json").read_text(encoding="utf-8"))
         if replay["dataset_role"] != HELD_OUT:
             raise mo.RefusedError(f"{scenario} không phải tập giữ riêng")
-        runs.append((replay["run"]["ruleset_version"], replay["run"]["requested_provider"]))
+        run = replay["run"]
+        if run["second_reader"] is not setup.second_reader:
+            raise mo.RefusedError(f"{scenario} không chạy đúng cấu hình {setup.label}")
+        runs.append((run["ruleset_version"], run["requested_provider"]))
         counts[scenario] = _agreement(replay["rows"])
     if len(set(runs)) != 1:
         raise mo.RefusedError("các kịch bản không được đo bằng cùng một cấu hình")
@@ -77,6 +86,8 @@ def export(folder: Path) -> dict[str, Any]:
         "notice_vi": manifest["notice_vi"],
         "ruleset_version": ruleset,
         "provider": provider,
+        "second_reader": setup.second_reader,
+        "setup_vi": setup.label,
         "git_commit": manifest["git_commit"],
         "source": folder.name,
         "by_scenario": {s: {"right": r, "n": k} for s, (r, k) in counts.items()},
@@ -97,7 +108,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"TỪ CHỐI: {exc}", file=sys.stderr)
         return 2
     mo._write(args.out, body)
-    print(f"Đã ghi {args.out}: {body['accuracy']} (n = {body['n']}, đo ngày {body['measured_on']})")
+    for row in body:
+        print(f"{row['setup_vi']}: {row['accuracy']} (n = {row['n']}, đo ngày {row['measured_on']})")
+    print(f"Đã ghi {args.out}")
     return 0
 
 

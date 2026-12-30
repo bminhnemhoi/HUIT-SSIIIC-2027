@@ -5,7 +5,7 @@
 | `docker-compose.yml` | Chạy API, web (profile `web`), Ollama (profile `ollama`, ảnh ghim SHA-256). Không đòi biến bí mật nào |
 | `docker-compose.pilot.yml` | Postgres thí điểm GĐ1 (profile `pilot`), tệp riêng vì đòi `CUUNAN_DB_PASSWORD` |
 | `docker-compose.observability.yml` | Langfuse tự lưu trữ (profile `observability`), chạy riêng khỏi bàn trực |
-| `offline/demo.env` | Cấu hình gói demo ngoại tuyến, không bí mật: OFFLINE, chỉ bộ quy tắc, `COMPOSE_PROFILES=web` |
+| `offline/demo.env` | Cấu hình gói demo ngoại tuyến, không bí mật: OFFLINE, bộ quy tắc và người đọc thứ hai, không mô hình ngôn ngữ, `COMPOSE_PROFILES=web` |
 | `../backend/Dockerfile` | Ảnh API: Python 3.12 + uv, chạy bằng người dùng không phải root, có healthcheck |
 | `db/Dockerfile` | PostgreSQL 17 + pgvector (ảnh `pgvector/pgvector:pg17`) + PostGIS 3 từ kho PGDG |
 | `db/require-password.sh` | Chặn CSDL thí điểm khởi động khi chưa đặt mật khẩu, rồi chuyển cho entrypoint gốc của postgres |
@@ -17,7 +17,7 @@
 # từ thư mục gốc repo
 docker compose -f infra/docker-compose.yml up --build                  # chỉ API, cổng 127.0.0.1:8000
 docker compose -f infra/docker-compose.yml --profile web up --build     # thêm bàn trực web, cổng 3000
-docker compose --env-file infra/offline/demo.env -f infra/docker-compose.yml up -d     # gói demo: API + web, chỉ bộ quy tắc, OFFLINE
+docker compose --env-file infra/offline/demo.env -f infra/docker-compose.yml up -d     # gói demo: API + web, OFFLINE, không mô hình ngôn ngữ
 docker compose -f infra/docker-compose.yml config -q                    # chỉ kiểm cú pháp, không cần Docker daemon
 # CSDL thí điểm (GĐ1): đặt CUUNAN_DB_PASSWORD trong infra/.env trước, thiếu thì lệnh dừng và nêu tên biến
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.pilot.yml --profile pilot up -d db

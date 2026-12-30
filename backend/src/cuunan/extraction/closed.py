@@ -42,8 +42,14 @@ _OLD = re.compile(
 _DRILL = re.compile(
     r"\bdiễn\s+tập\b|\bdien tap\b|\bgiả\s+định\b|\btin\s+(?:thử|test)\b|\btập\s+huấn\b|\bkịch\s+bản\s+(?:tập|diễn)\b"
 )
+# "Đang diễn tập thì có người bất tỉnh": chuyện xảy ra giữa buổi tập là chuyện thật
+_DURING_DRILL = re.compile(
+    r"\b(?:đang|giữa|lúc|dang|giua|luc)(?: \w+)? (?:diễn tập|dien tap|tập huấn)(?: \w+){0,3} (?:thì|thi|mà)\b"
+)
+# "không điều xe thật", "không có người bệnh thật": nói rõ là không thật
+_NOTHING_REAL = re.compile(r"\bkhông (?:có|điều|đưa|gọi|dùng)(?: (?!tập|diễn)\w+){1,3} (?:thật|thiệt)\b")
 _REAL = re.compile(
-    r"(?<!có )(?<!phải )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
+    r"(?<!có )(?<!phải )(?<!có ca )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
 )
 # Mọi mẫu của ``_OVER`` và ``_DONE_TOPIC`` đều cần một trong các từ này: câu không có thì khỏi gấp từng từ (bước chậm nhất)
 _MAYBE_OVER = re.compile(r"\b(la|xong|giai quyet|cuu|xu ly|ket thuc)\b")
@@ -110,7 +116,11 @@ def open_part(orig: str) -> str:
     kept: list[str] = []
     drill = False
     for k, raw in enumerate(parts):
-        if _DRILL.search(raw) and not _REAL.search(orig):
+        if (
+            _DRILL.search(raw)
+            and not _REAL.search(_NOTHING_REAL.sub(" ", orig))
+            and not _DURING_DRILL.search(raw)
+        ):
             drill = drill or k == 0  # "Diễn tập: ..." ở đầu tin là nói về cả tin
             continue
         t = normalize_for_match(raw)

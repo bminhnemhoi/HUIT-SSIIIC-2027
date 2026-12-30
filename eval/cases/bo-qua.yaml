@@ -1,0 +1,3039 @@
+# Ca TỔNG HỢP: tin cấp cứu mà các luật bỏ qua (chuyện cũ, đùa, hỏi kiến thức, thú nuôi, đã có người đưa thuốc tới, hết hàng ở trạm) từng nuốt mất
+# (F07 T055). TẬP PHÁT TRIỂN: 607 tin do agent AI viết sau khi ĐỌC luật, cố ý viết để luật sai, rồi luật được sửa theo chính các tin này. Tỷ lệ
+# trên tệp này không nói gì về độ chính xác ngoài đời; tệp chỉ để không ai làm hỏng lại. Nhãn do AI, chưa có người chuyên môn y rà.
+# Chạy bằng eval/emergency_reading.py --cases; không đi qua eval/run_cases.py.
+- description: "BQ-001 P1"
+  vars:
+    text: "Em đăng cho mọi người biết, ba em đang khó thở ở thôn 4, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-002 P1"
+  vars:
+    text: "Chia sẻ cho mọi người biết giúp, nhà em có mẹ bị đột quỵ méo miệng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-003 P1"
+  vars:
+    text: "Nhờ chia sẻ để ai biết, có người đuối nước bất tỉnh ở ngã ba Phú Mỹ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-004 P1"
+  vars:
+    text: "em dang cho moi nguoi biet, bo em dang kho tho, nuoc ngap khong ra duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-005 P1"
+  vars:
+    text: "chia se cho ba con biet co nguoi bat tinh ngoai de"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-006 P1"
+  vars:
+    text: "Dấu hiệu nặng nhất là gì ạ, chồng đang khó thở tím môi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-007 P1"
+  vars:
+    text: "Dấu hiệu đột quỵ là gì vậy ạ, tay phải yếu, nói đớ, miệng méo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-008 P1"
+  vars:
+    text: "Phòng khi cần em nhắn luôn địa chỉ: 12 Lê Lợi, có người khó thở nặng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-009 P1"
+  vars:
+    text: "Hết insulin rồi, em đăng để bà con biết ai có cho xin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-010 P1"
+  vars:
+    text: "em dang de ba con biet, me het insulin tu hom qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-011 P1"
+  vars:
+    text: "Muốn biết để sơ cứu, có người bất tỉnh không thở ở đây"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-012 P1"
+  vars:
+    text: "muon biet de cuu, nguoi bi dien giat nam bat tinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-013 P1"
+  vars:
+    text: "Đang cho mẹ uống nước thì thấy biết là khó thở, tím môi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-014 P1"
+  vars:
+    text: "Đang chở ba đi viện cho bác sĩ biết là ba bị co giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-015 P1"
+  vars:
+    text: "Lớp học ở trường xã sập, không phải thật đâu mọi người tưởng, có người bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-016 P1"
+  vars:
+    text: "Đang diễn tập thì có người ngất, ai bị thật thì cứu giúp, bất tỉnh rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-017 P1"
+  vars:
+    text: "Đang tập huấn sơ cứu mà có người bị co giật thật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-018 P1"
+  vars:
+    text: "Nhà không có ai, mẹ khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-019 P1"
+  vars:
+    text: "Ông nội khó thở trạm nói không có ca nặng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-020 P1"
+  vars:
+    text: "Chồng em bất tỉnh mà trên xã nói chưa có ca cấp cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-021 P1"
+  vars:
+    text: "Trạm không nhận ca cấp cứu, mẹ em khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-022 P1"
+  vars:
+    text: "tram y te noi khong co ca nang me em kho tho"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-023 P1"
+  vars:
+    text: "Xin cứu ba em khó thở quá mà không ai giúp hết"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-024 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, không khó thở nhưng chóng mặt, tê tay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-025 P1"
+  vars:
+    text: "Bà hết thuốc huyết áp, hết chóng mặt rồi lại xỉu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-026 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, nằm hoài không dậy, mệt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-027 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp 3 ngày, thức cả đêm mệt lả choáng váng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-028 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, chạy lũ cả đêm giờ mệt lắm, tức ngực"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-029 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, không mệt mà nhức đầu dữ dội"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-030 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, chưa thấy đau đầu bớt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-031 P1"
+  vars:
+    text: "ba het thuoc huyet ap, te nua nguoi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-032 P1"
+  vars:
+    text: "Bà hết thuốc huyết áp, không còn mệt nữa mà lịm đi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-033 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, choáng, mắt mờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-034 P1"
+  vars:
+    text: "me het thuoc huyet ap, choang, mat mo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-035 P1"
+  vars:
+    text: "Không ai khó thở co giật gì, chỉ có ba em bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-036 P1"
+  vars:
+    text: "Không ai biết ba em khó thở hết, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-037 P1"
+  vars:
+    text: "Chưa ai bị co giật hết, chỉ có mẹ khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-038 P1"
+  vars:
+    text: "khong ai kho tho het, co ong ngoai bat tinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-039 P1"
+  vars:
+    text: "Không ai bất tỉnh hết, nhưng ông đột quỵ yếu nửa người"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-040 P1"
+  vars:
+    text: "Sao không ai cấp cứu hết, ba khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-041 P1"
+  vars:
+    text: "khong ai cuu, bat tinh het ca nha"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-042 P1"
+  vars:
+    text: "Không ai trả lời, bất tỉnh hết rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-043 P1"
+  vars:
+    text: "Nhà em ngộ độc không ai tỉnh, co giật hết cả"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-044 P1"
+  vars:
+    text: "Kêu không ai nghe chắc bất tỉnh hết rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-045 P1"
+  vars:
+    text: "khong ai bat tinh het chi co me kho tho"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-046 P1"
+  vars:
+    text: "Em còn dư 2 hộp thuốc ho, ai cần thì lấy, mà mẹ em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-047 P1"
+  vars:
+    text: "Nhà em còn dư 3 thùng mì, nhà nào cần qua lấy, mẹ em đang sốt cao li bì cần bác sĩ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-048 P1"
+  vars:
+    text: "Nhà dư 5 áo phao cho ai cần, ba em cần đi viện chạy thận"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-049 P1"
+  vars:
+    text: "Cảm ơn anh chị, ba em bị gãy tay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-050 P1"
+  vars:
+    text: "Đội ơn các anh, bé nhà em sốt cao 3 ngày"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-051 P1"
+  vars:
+    text: "Mẹ em sốt cao, cảm ơn anh chị"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-052 P1"
+  vars:
+    text: "Xin yên tâm giúp, em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-053 P1"
+  vars:
+    text: "Không cần xe đâu, mẹ sốt li bì"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-054 P1"
+  vars:
+    text: "ba em het thuoc chua suyen"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-055 P1"
+  vars:
+    text: "Tưởng ông ngủ, ai dè ông bất tỉnh rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-056 P1"
+  vars:
+    text: "Tưởng ba bất tỉnh do say rượu, ai dè ba bị đột quỵ thật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-057 P1"
+  vars:
+    text: "Tưởng mẹ ngất do đói, hóa ra bị nhồi máu cơ tim, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-058 P1"
+  vars:
+    text: "Mẹ khó thở tưởng bị cảm ai dè nặng quá môi tím"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-059 P1"
+  vars:
+    text: "Mẹ khó thở mà tưởng do lạnh, ai ngờ giờ nằm im gọi không dậy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-060 P1"
+  vars:
+    text: "me kho tho tuong do lanh ai ngo gio nang qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-061 P1"
+  vars:
+    text: "Nghe nói xóm dưới có người bất tỉnh, ai ngờ là bác Ba nhà em, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-062 P1"
+  vars:
+    text: "Nghe la lên thì chạy qua thấy chú co giật, ai dè chú bị điện giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-063 P1"
+  vars:
+    text: "nghe la len chay qua thi thay chu co giat, ai de chu bi dien giat"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-064 P1"
+  vars:
+    text: "Bà khó thở cả đêm cứ tưởng qua khỏi, ai ngờ sáng nay tím tái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-065 P1"
+  vars:
+    text: "Tưởng ba ngủ quên gọi không dậy, té ra ba uống thuốc ngủ quá liều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-066 P1"
+  vars:
+    text: "Tưởng con sốt nhẹ mà co giật, té ra sốt 41 độ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-067 P1"
+  vars:
+    text: "Tuong con bi say nang bat tinh, hoa ra bi dien giat, giup voi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-068 P1"
+  vars:
+    text: "Bé bị đuối nước mà tưởng chơi, ai dè nằm im không thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-069 P1"
+  vars:
+    text: "Tưởng hết thuốc hen rồi ai ngờ còn 1 ống, xịt xong hết luôn, bé vẫn khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-070 P1"
+  vars:
+    text: "Con bò cái nhà em húc ba em gãy chân, máu chảy nhiều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-071 P1"
+  vars:
+    text: "con bo me di roi, chau kho tho"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-072 P1"
+  vars:
+    text: "Con bỏ mẹ ở nhà một mình, mẹ khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-073 P1"
+  vars:
+    text: "Chở con bò sang chỗ cao thì ba em ngã đập đầu bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-074 P1"
+  vars:
+    text: "Con bò vàng kéo ba té xuống mương ngất xỉu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-075 P1"
+  vars:
+    text: "Đang cứu con chó thì chồng em bị điện giật bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-076 P1"
+  vars:
+    text: "Đi cứu đàn heo ba em đuối nước bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-077 P1"
+  vars:
+    text: "con bo lai me o nha, me len con hen"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-078 P1"
+  vars:
+    text: "con bo lai thuoc o nha, me len con hen"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-079 P1"
+  vars:
+    text: "Nhà nuôi thú y, em bị chó cắn máu chảy nhiều khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-080 P1"
+  vars:
+    text: "Nhà bị ngắt điện, máy thở của ba sắp hết pin, ba khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-081 P1"
+  vars:
+    text: "Nhà em bị ngắt từ tối qua, ba khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-082 P1"
+  vars:
+    text: "Trên phim chụp thấy ba bị xuất huyết não, giờ bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-083 P1"
+  vars:
+    text: "bac si noi tren phim thay xuat huyet nao, gio ba bat tinh, can xe cap cuu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-084 P1"
+  vars:
+    text: "Trên phim X quang gãy xương đùi, máu chảy nhiều quá cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-085 P1"
+  vars:
+    text: "Ông co giật như máy giặt, sùi bọt mép"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-086 P1"
+  vars:
+    text: "Em đang phơi đồ thì ba co giật ngã xuống"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-087 P1"
+  vars:
+    text: "ba co giat luc dang phoi do, sui bot mep"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-088 P1"
+  vars:
+    text: "Bé co giật tay chân lúc mẹ đang phơi lúa"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-089 P1"
+  vars:
+    text: "Nó co giật khi rút phích máy giặt, chắc bị điện giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-090 P1"
+  vars:
+    text: "Ba đau ngực như thể có ai bóp tim, khó thở vã mồ hôi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-091 P1"
+  vars:
+    text: "Mẹ thở dốc như thể sắp ngạt thở, tím môi rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-092 P1"
+  vars:
+    text: "Người lạnh như thể không còn mạch, bất tỉnh rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-093 P1"
+  vars:
+    text: "me nam im nhu the bat tinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-094 P1"
+  vars:
+    text: "Tay phải tê như thể liệt nửa người, miệng méo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-095 P1"
+  vars:
+    text: "Con em ngã, xem lại camera thấy đập đầu bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-096 P1"
+  vars:
+    text: "Xem lại video mới thấy bé bị đuối nước, giờ bé không thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-097 P1"
+  vars:
+    text: "Xem lại clip thấy có người đang kẹt dưới nước bất tỉnh ở cầu Ông Bố"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-098 P1"
+  vars:
+    text: "Ba tôi muốn lên cơn đau tim rồi, đau ngực vã mồ hôi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-099 P1"
+  vars:
+    text: "Ông có tiền sử tim, giờ đau ngực, muốn đột quỵ, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-100 P1"
+  vars:
+    text: "Bác Tư muốn đột quỵ rồi, tay chân yếu một bên"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-101 P1"
+  vars:
+    text: "bac tu muon dot quy roi, meo mieng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-102 P1"
+  vars:
+    text: "Không phải nhắn bậy đâu, có người bất tỉnh thật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-103 P1"
+  vars:
+    text: "Em không bấm bậy đâu mẹ em bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-104 P1"
+  vars:
+    text: "Ba méo miệng nói đớ, sợ để lâu đột quỵ nặng, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-105 P1"
+  vars:
+    text: "Ba tê nửa người bên trái, sợ lâu quá đột quỵ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-106 P1"
+  vars:
+    text: "Mẹ đau ngực nãy giờ sợ để lâu nhồi máu cơ tim"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-107 P1"
+  vars:
+    text: "Ông nói đớ yếu tay phải, sợ để lâu là tai biến"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-108 P1"
+  vars:
+    text: "Nhà có người co giật, đang phơi lúa thì bị điện giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-109 P1"
+  vars:
+    text: "Bé co giật tay chân vì điện giật khi đứng cạnh máy giặt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-110 P1"
+  vars:
+    text: "Ông co giật trong lúc phơi lúa"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-111 P1"
+  vars:
+    text: "ba em co giat ngoai san phoi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-112 P1"
+  vars:
+    text: "Co giật rồi, bé nằm ở sân phơi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-113 P1"
+  vars:
+    text: "Có người co giật ở sân phơi lúa thôn 3"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-114 P1"
+  vars:
+    text: "co nguoi co giat o san phoi lua thon 3"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-115 P1"
+  vars:
+    text: "Con co giật, đang nằm cạnh máy giặt, sàn ướt có điện"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-116 P1"
+  vars:
+    text: "Ba em nằm im như thể ngủ mà gọi không dậy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-117 P1"
+  vars:
+    text: "Đau như thể có ai đâm vào ngực, khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-118 P1"
+  vars:
+    text: "Nó thở như thể hụt hơi, môi tím"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-119 P1"
+  vars:
+    text: "Môi nó như thể tím tái hết rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-120 P1"
+  vars:
+    text: "Bà nằm như thể bất tỉnh, gọi không trả lời"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-121 P1"
+  vars:
+    text: "Mẹ em như thể bị đột quỵ, nói đớ, liệt tay phải"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-122 P1"
+  vars:
+    text: "Em gái như thể hôn mê, chích insulin xong lả đi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-123 P1"
+  vars:
+    text: "Thằng nhỏ như thể đang co giật, mắt trợn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-124 P1"
+  vars:
+    text: "Trên phim MRI ba em bị nhồi máu não, xã cô lập không đi viện được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-125 P1"
+  vars:
+    text: "Bác sĩ nói trên phim phổi trắng xóa, ba khó thở lắm rồi, không có oxy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-126 P1"
+  vars:
+    text: "Trên phim chụp ở trạm gãy cột sống, chân không nhúc nhích được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-127 P1"
+  vars:
+    text: "tren phim chup thay gay cot song khong cu dong duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-128 P1"
+  vars:
+    text: "Coi lại camera thấy ba té lầu nằm bất động"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-129 P1"
+  vars:
+    text: "Coi lại video cô giáo gửi thấy có học sinh bị điện giật bất tỉnh ở sân trường"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-130 P1"
+  vars:
+    text: "Em gửi bậy số nhà, số đúng là 15, mẹ em bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-131 P1"
+  vars:
+    text: "Nãy nhắn bậy địa chỉ, đúng là thôn 5, ba đang co giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-132 P1"
+  vars:
+    text: "Hồi nãy bấm bậy chưa nhắn hết, mẹ khó thở lắm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-133 P1"
+  vars:
+    text: "nay bam bay chua nhan het, me kho tho lam"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-134 P1"
+  vars:
+    text: "xin lỗi nãy em nhắn bậy số nhà, nhà em 24 Trần Phú có người đuối nước bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-135 P1"
+  vars:
+    text: "Nếu trễ thì ba em chết mất, đang khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-136 P1"
+  vars:
+    text: "Trạm xá báo chưa có ca nặng, nhưng thôn 4 có người bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-137 P1"
+  vars:
+    text: "Bà ngoại khó thở mà trạm nói không phải ca cấp cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-138 P1"
+  vars:
+    text: "Bà ngoại khó thở mà trạm bảo chưa thấy ca nặng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-139 P1"
+  vars:
+    text: "Ba em đột quỵ méo miệng mà họ nói không có ca cấp cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-140 P1"
+  vars:
+    text: "Chú Tư đuối nước bất tỉnh trạm bảo không có ca cấp cứu nào"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-141 P1"
+  vars:
+    text: "chu tu duoi nuoc bat tinh tram bao khong co ca cap cuu nao"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-142 P1"
+  vars:
+    text: "Hết insulin mà trạm bảo không có ca nặng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-143 P1"
+  vars:
+    text: "Mẹ em hết insulin, có người đem cơm cho rồi mà thuốc chưa có"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-144 P1"
+  vars:
+    text: "Mẹ hết insulin từ hôm qua, thuyền đã đưa ba tới bệnh viện rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-145 P1"
+  vars:
+    text: "Mẹ hết insulin 2 ngày, xã phát mì tôm cho rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-146 P1"
+  vars:
+    text: "Mẹ hết insulin 2 ngày, xã đã phát áo phao cho nhà rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-147 P1"
+  vars:
+    text: "Hết insulin, đã chuyển tin lên xã rồi, chưa thấy ai"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-148 P1"
+  vars:
+    text: "Hết insulin rồi, em đã đưa mẹ lên gác rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-149 P1"
+  vars:
+    text: "Ba hết thuốc chống đông, em mới nhận tin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-150 P1"
+  vars:
+    text: "Ba hết thuốc chống đông, em mới nhận được tin nhắn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-151 P1"
+  vars:
+    text: "Mẹ hết insulin từ tối qua, em vừa nhận được tin mẹ gọi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-152 P1"
+  vars:
+    text: "Hết ventolin, bé đang khò khè, đã báo xã cho người tới rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-153 P1"
+  vars:
+    text: "Bà hết thuốc động kinh, nay có mưa lớn rồi, không ra được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-154 P1"
+  vars:
+    text: "Bà hết thuốc động kinh, gọi trạm rồi, trạm nói giờ có nước ngập rồi không tới được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-155 P1"
+  vars:
+    text: "Hết insulin 2 ngày rồi, hôm qua mua được 1 lọ xài hết rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-156 P1"
+  vars:
+    text: "Ông hết thuốc tim, đã xin được xe rồi nhưng ngập không ra được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-157 P1"
+  vars:
+    text: "Ông hết thuốc tim, kiếm được ghe rồi mà nước xiết quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-158 P1"
+  vars:
+    text: "me het insulin hom qua, xa da phat ao phao cho nha roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-159 P1"
+  vars:
+    text: "me het insulin, em da nhan duoc tin roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-160 P1"
+  vars:
+    text: "Nhà bên có insulin rồi, còn mẹ em hết insulin từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-161 P1"
+  vars:
+    text: "Mẹ em hết insulin từ hôm qua, nhà bên có người đem insulin cho rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-162 P1"
+  vars:
+    text: "Nhà em hết insulin, nhà bác Tư được cấp insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-163 P1"
+  vars:
+    text: "Hết insulin rồi, có insulin rồi cũng không có kim, mẹ lả rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-164 P1"
+  vars:
+    text: "Mẹ hết insulin. Hôm trước xin được 1 ống rồi, nay hết"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-165 P1"
+  vars:
+    text: "Hết oxy, đã đưa ba qua nhà bên rồi, ba khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-166 P1"
+  vars:
+    text: "Ba hết bình oxy rồi, đã đưa ba lên lầu rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-167 P1"
+  vars:
+    text: "Oxy hết, xe đã đưa ông tới trạm, trạm cũng hết oxy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-168 P1"
+  vars:
+    text: "Hết thuốc hen, bé đã được đưa lên thuyền rồi, bé khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-169 P1"
+  vars:
+    text: "Mẹ em hết insulin 2 ngày rồi, không phải tin giả đâu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-170 P1"
+  vars:
+    text: "Tin thật không phải tin giả, ba em hết thuốc chống đông"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-171 P1"
+  vars:
+    text: "me em het insulin that, khong phai tin gia dau"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-172 P1"
+  vars:
+    text: "Mẹ hết insulin, em gửi ảnh lọ thuốc cũ cho dễ tìm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-173 P1"
+  vars:
+    text: "Mẹ hết insulin, em gửi hình toa cũ kèm theo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-174 P1"
+  vars:
+    text: "Ba hết thuốc tim, đây là ảnh toa thuốc cũ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-175 P1"
+  vars:
+    text: "ba het thuoc tim, day la hinh toa cu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-176 P1"
+  vars:
+    text: "Kể lại cho xã nghe thôi, mẹ hết insulin từ hôm qua rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-177 P1"
+  vars:
+    text: "Ba hết thuốc hen, tưởng còn mất cả ngày tìm, hóa ra không còn ống nào"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-178 P1"
+  vars:
+    text: "Tưởng thuốc tim chỉ ướt vỏ, ai dè tan hết, ba đang đau ngực"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-179 P1"
+  vars:
+    text: "Nãy em gửi bậy số, mẹ em hết insulin ở số 15 Lê Lợi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-180 P1"
+  vars:
+    text: "nay gui bay so nha, me het insulin o so 15"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-181 P1"
+  vars:
+    text: "Đọc báo thấy có đoàn cứu trợ, mẹ em hết insulin cần gấp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-182 P1"
+  vars:
+    text: "doc bao thay co doan cuu tro, me em het insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-183 P1"
+  vars:
+    text: "Xem phim xong thì phát hiện ông hết thuốc xịt hen, đang khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-184 P1"
+  vars:
+    text: "Hết insulin rồi, đàn heo cũng trôi hết"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-185 P1"
+  vars:
+    text: "Hết insulin rồi, đàn gà cũng trôi hết, xin cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-186 P1"
+  vars:
+    text: "het insulin roi, dan heo troi het, cuu voi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-187 P1"
+  vars:
+    text: "Hết thuốc xịt hen, nhà có con mèo làm bé lên cơn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-188 P1"
+  vars:
+    text: "Bé hết thuốc xịt hen, con mèo làm bé khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-189 P1"
+  vars:
+    text: "Chị ấy hết insulin từ hôm qua, nhà chỉ còn con chó"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-190 P1"
+  vars:
+    text: "Chi Lan het insulin tu hom qua, nha con dan ga"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-191 P1"
+  vars:
+    text: "Hết insulin 2 ngày, chuồng con heo ngập hết rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-192 P1"
+  vars:
+    text: "Hết oxy rồi, con bò cũng chết trôi, ba yếu lắm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-193 P1"
+  vars:
+    text: "Mẹ hết insulin rồi mà sợ lũ cuốn trôi nhà"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-194 P1"
+  vars:
+    text: "Insulin chắc hết hồi hôm qua mà mẹ giấu, giờ mẹ lơ mơ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-195 P1"
+  vars:
+    text: "Thuốc tim sắp hết mà giờ ba đau ngực"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-196 P1"
+  vars:
+    text: "Hôm nay thì hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-197 P1"
+  vars:
+    text: "Hôm nay mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-198 P1"
+  vars:
+    text: "hom nay me het insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-199 P1"
+  vars:
+    text: "Hôm nay ba hết thuốc chống đông"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-200 P1"
+  vars:
+    text: "Tối nay là hết insulin, sáng mẹ chích liều cuối rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-201 P1"
+  vars:
+    text: "Hôm nay em hết thuốc hen, đang khó thở nhẹ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-202 P1"
+  vars:
+    text: "Sợ quá, mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-203 P1"
+  vars:
+    text: "so qua me het insulin roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-204 P1"
+  vars:
+    text: "Em sợ lắm, ba hết thuốc chống đông từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-205 P1"
+  vars:
+    text: "Em sợ lắm ba hết thuốc chống đông từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-206 P1"
+  vars:
+    text: "Em sợ mẹ hết insulin không qua khỏi đêm nay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-207 P1"
+  vars:
+    text: "Hết insulin chạy khắp nơi không ai có"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-208 P1"
+  vars:
+    text: "Hết insulin mua khắp nơi không có"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-209 P1"
+  vars:
+    text: "Thuốc hen dùng hết rồi, bé khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-210 P1"
+  vars:
+    text: "Bà uống hết thuốc động kinh từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-211 P1"
+  vars:
+    text: "Bé xịt hết ống ventolin rồi mà vẫn khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-212 P1"
+  vars:
+    text: "Ngập hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-213 P1"
+  vars:
+    text: "Hết phải insulin của mẹ rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-214 P1"
+  vars:
+    text: "Tủ lạnh ngập hết insulin rồi, mẹ em chích ngày 2 lần"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-215 P1"
+  vars:
+    text: "Nhà ngập hết thuốc tim của ba rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-216 P1"
+  vars:
+    text: "nha ngap het thuoc tim cua ba roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-217 P1"
+  vars:
+    text: "Đừng để mẹ em chết, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-218 P1"
+  vars:
+    text: "Dung de me chet, het insulin roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-219 P1"
+  vars:
+    text: "Đừng có hỏi nữa hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-220 P1"
+  vars:
+    text: "Em không quên thuốc mà lũ cuốn hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-221 P1"
+  vars:
+    text: "Hết can insulin, mẹ xỉu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-222 P1"
+  vars:
+    text: "Hết đau nhưng hết thuốc chống đông"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-223 P1"
+  vars:
+    text: "Hết liều insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-224 P1"
+  vars:
+    text: "het lieu insulin roi, me lo mo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-225 P1"
+  vars:
+    text: "Hết cữ insulin rồi mẹ lả đi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-226 P1"
+  vars:
+    text: "Cả ấp hết sạch, mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-227 P1"
+  vars:
+    text: "Hết lo được rồi, mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-228 P1"
+  vars:
+    text: "Không hết insulin sao được, 3 ngày rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-229 P1"
+  vars:
+    text: "Mẹ khỏe hết hôm qua, giờ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-230 P1"
+  vars:
+    text: "Mẹ hết insulin chưa ai cho"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-231 P1"
+  vars:
+    text: "Hết insulin chưa có ai giúp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-232 P1"
+  vars:
+    text: "Hết insulin chưa"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-233 P1"
+  vars:
+    text: "Mẹ hết insulin rồi chưa anh chị nào tới"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-234 P1"
+  vars:
+    text: "Ai cũng hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-235 P1"
+  vars:
+    text: "Ai cho em xin, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-236 P1"
+  vars:
+    text: "ai cuu voi het insulin roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-237 P1"
+  vars:
+    text: "Ai giúp với hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-238 P1"
+  vars:
+    text: "Ai giúp em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-239 P1"
+  vars:
+    text: "Ai cứu mẹ em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-240 P1"
+  vars:
+    text: "Bao giờ có người tới, mẹ hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-241 P1"
+  vars:
+    text: "Bao giờ tới mẹ em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-242 P1"
+  vars:
+    text: "Khi nào tới được mẹ hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-243 P1"
+  vars:
+    text: "Gia đình em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-244 P1"
+  vars:
+    text: "Gia đình hết thuốc chống đông từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-245 P1"
+  vars:
+    text: "gia dinh em het insulin tu hom qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-246 P1"
+  vars:
+    text: "Từ khi lũ về hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-247 P1"
+  vars:
+    text: "Phát hiện mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-248 P1"
+  vars:
+    text: "Phát hiện hết insulin từ sáng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-249 P1"
+  vars:
+    text: "Trạm phát hết insulin rồi, mẹ em không có"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-250 P1"
+  vars:
+    text: "Khi lũ tới thì hết insulin, giờ mẹ lả"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-251 P1"
+  vars:
+    text: "Mẹ đang nguy vì khi mất điện hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-252 P1"
+  vars:
+    text: "Không ai cho hết insulin hết thuốc rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-253 P1"
+  vars:
+    text: "Bà con hết thuốc tim cứ gọi cho em, còn mẹ em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-254 P1"
+  vars:
+    text: "Ba suy thận hết thuốc, thuốc cảm còn nhiều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-255 P1"
+  vars:
+    text: "Mẹ bị hen hết thuốc rồi, thuốc bao tử vẫn còn đủ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-256 P1"
+  vars:
+    text: "Hết insulin vẫn chưa ai tới"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-257 P1"
+  vars:
+    text: "Hết insulin vẫn không ai giúp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-258 P1"
+  vars:
+    text: "Hết thuốc hen kho thở quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-259 P1"
+  vars:
+    text: "het thuoc hen kho tho qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-260 P1"
+  vars:
+    text: "Hết ventolin khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-261 P1"
+  vars:
+    text: "het insulin nguoi kho chiu lam"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-262 P1"
+  vars:
+    text: "Hết insulin mẹ nguyên ngày nay nằm li bì"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-263 P1"
+  vars:
+    text: "Hết thuốc tim ông vẫn đau"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-264 P1"
+  vars:
+    text: "Hết insulin mẹ vẫn sốt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-265 P1"
+  vars:
+    text: "het insulin du da xin khap noi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-266 P1"
+  vars:
+    text: "Hết insulin dù đã xin khắp nơi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-267 P1"
+  vars:
+    text: "Hết insulin nhiều ngày rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-268 P1"
+  vars:
+    text: "het insulin nhieu ngay roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-269 P1"
+  vars:
+    text: "Hết thuốc chống đông đầy lo lắng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-270 P1"
+  vars:
+    text: "Hết thuốc chống đông vẫn bình tĩnh chờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-271 P1"
+  vars:
+    text: "Hết thuốc động kinh, kho thuốc trạm cũng trống"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-272 P1"
+  vars:
+    text: "Hết insulin mấy hôm vẫn chưa ai đem"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-273 P1"
+  vars:
+    text: "Mẹ hết insulin vẫn tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-274 P1"
+  vars:
+    text: "Trạm y tế không tới được, mẹ em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-275 P1"
+  vars:
+    text: "Trạm xa quá, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-276 P1"
+  vars:
+    text: "Trạm y tế ngập, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-277 P1"
+  vars:
+    text: "tram y te ngap roi, het insulin roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-278 P1"
+  vars:
+    text: "Nhà ở gần trạm y tế, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-279 P1"
+  vars:
+    text: "Nhà cạnh bệnh viện hết insulin, mẹ lả"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-280 P1"
+  vars:
+    text: "Ở gần trạm mà hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-281 P1"
+  vars:
+    text: "Em ở trạm bơm, hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-282 P1"
+  vars:
+    text: "Ghé trạm mua mà không có, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-283 P1"
+  vars:
+    text: "Nhà thuốc đóng cửa, hết insulin 2 ngày rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-284 P1"
+  vars:
+    text: "Nhà thuốc đóng cửa mà hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-285 P1"
+  vars:
+    text: "nha thuoc dong cua, het insulin 2 ngay roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-286 P1"
+  vars:
+    text: "Hết insulin mà trạm cũng không có"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-287 P1"
+  vars:
+    text: "Kho lương thực cách nhà 1km, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-288 P1"
+  vars:
+    text: "Tủ thuốc nhà em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-289 P1"
+  vars:
+    text: "Tủ thuốc hết insulin rồi, mẹ em chích ngày 2 lần"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-290 P1"
+  vars:
+    text: "Phòng khám đóng cửa, hết thuốc động kinh rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-291 P1"
+  vars:
+    text: "Bệnh viện cho về, hết thuốc chống đông rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-292 P1"
+  vars:
+    text: "Bệnh viện hết oxy rồi, 5 bệnh nhân thở oxy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-293 P1"
+  vars:
+    text: "Trạm y tế hết oxy, đang có 2 ca khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-294 P1"
+  vars:
+    text: "Trạm hết oxy, bệnh nhân tím tái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-295 P1"
+  vars:
+    text: "Trạm y tế xã hết ôxy, có 3 bệnh nhân đang thở máy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-296 P1"
+  vars:
+    text: "Hết oxy, bình dự phòng cũng hết, ba khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-297 P1"
+  vars:
+    text: "Hết insulin dự phòng, mẹ chưa chích được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-298 P1"
+  vars:
+    text: "Ba bán vé số hết oxy ở nhà"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-299 P1"
+  vars:
+    text: "Ông bán tôm hết bình oxy rồi, ông bị phổi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-300 P1"
+  vars:
+    text: "Hết oxy cho ba rồi, ba nuôi cá mà giờ nằm một chỗ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-301 P1"
+  vars:
+    text: "Ba hết oxy, có ai bán không"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-302 P1"
+  vars:
+    text: "Cần oxy gấp cho ba, có ai bán hay cho mượn mini cũng được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-303 P1"
+  vars:
+    text: "Mẹ hết bình oxy, mua ở đâu bán giá rẻ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-304 P1"
+  vars:
+    text: "Lỡ buổi chạy thận hôm qua, vẫn chưa đi được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-305 P1"
+  vars:
+    text: "Lỡ chạy thận tuần này, tuần sau mới có lịch"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-306 P1"
+  vars:
+    text: "Ba lỡ buổi lọc máu, bác sĩ nói tuần sau mới chạy lại, ba phù khó thở"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-307 P1"
+  vars:
+    text: "Ở Cần Thơ nhà em ngập, ba bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-308 P1"
+  vars:
+    text: "Đứa bé tay chân có rút lại, mắt trợn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-309 P1"
+  vars:
+    text: "Bé có rút tay chân, sùi bọt mép"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-310 P1"
+  vars:
+    text: "Ông bị có rút cả hai tay, thở hổn hển"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-311 P1"
+  vars:
+    text: "Ngực có thắt lại, khó chịu, vã mồ hôi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-312 P1"
+  vars:
+    text: "Tay ba bị đứt dây chằng máu chảy nhiều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-313 P1"
+  vars:
+    text: "Ba bị đứt dây chằng gối không đứng được, chân đứt dây thần kinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-314 P1"
+  vars:
+    text: "Bị lưỡi cưa đứt dây gân tay, máu chảy không cầm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-315 P1"
+  vars:
+    text: "Đứt cáp thang máy, có người rớt xuống bất động"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-316 P1"
+  vars:
+    text: "Đứt dây điện rớt trúng chú Ba, chú nằm bất động"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-317 P1"
+  vars:
+    text: "Đứt xích xe cuốn vào tay, máu phun"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-318 P1"
+  vars:
+    text: "Con em trôi mất rồi cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-319 P1"
+  vars:
+    text: "Gọi bà ở trạm xá không nghe, bà nằm im thở yếu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-320 P1"
+  vars:
+    text: "Gọi ba số nào cũng không nghe, hồi nãy ba nói đau ngực"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-321 P1"
+  vars:
+    text: "Gọi ông xã không trả lời, ông xã nằm úp mặt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-322 P1"
+  vars:
+    text: "Gọi ông xã em không trả lời, nằm im, thở khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-323 P1"
+  vars:
+    text: "goi ong xa khong nghe, ong xa nam im tho kho khe"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-324 P1"
+  vars:
+    text: "Gọi bà xã không thấy trả lời, bà xã nằm bất động dưới sàn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-325 P1"
+  vars:
+    text: "goi ba xa khong tra loi, mat trang bech"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-326 P1"
+  vars:
+    text: "Gọi anh đội trưởng không trả lời, ảnh nằm thở khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-327 P1"
+  vars:
+    text: "Gọi 115 không ai nghe, ba em lơ mơ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-328 P1"
+  vars:
+    text: "Gọi 115 không nghe, ba nằm thở khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-329 P1"
+  vars:
+    text: "Tay của ba bị máy cưa của chú Tư, máu chảy nhiều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-330 P1"
+  vars:
+    text: "Ba lấy cưa cua trúng chân, máu chảy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-331 P1"
+  vars:
+    text: "Bé uống nhầm thuốc co giật liên tục"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-332 P1"
+  vars:
+    text: "Uống thuốc co giật toàn thân"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-333 P1"
+  vars:
+    text: "Uống nhầm thuốc co giật, mắt trợn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-334 P1"
+  vars:
+    text: "Con uống nhầm thuốc chống co giật của bà, giờ lơ mơ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-335 P1"
+  vars:
+    text: "Em bé chích thuốc co giật sùi bọt mép"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-336 P1"
+  vars:
+    text: "Mẹ quên uống thuốc co giật nãy giờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-337 P1"
+  vars:
+    text: "Bé sốt, uống thuốc co giật vẫn không hết"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-338 P1"
+  vars:
+    text: "Hết thuốc co giật, bé co giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-339 P1"
+  vars:
+    text: "Mẹ sốt cao, co cung lai, ói liên tục"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-340 P1"
+  vars:
+    text: "me sot cao co cung do ra, oi mua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-341 P1"
+  vars:
+    text: "be sot cao, co be cung do"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-342 P1"
+  vars:
+    text: "be sot co cung nghac khong cui duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-343 P1"
+  vars:
+    text: "chan co cung khong cu dong duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-344 P1"
+  vars:
+    text: "co cung het roi, ham khong mo duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-345 P1"
+  vars:
+    text: "Giẫm đinh mấy hôm, uốn ván rồi, miệng không há được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-346 P1"
+  vars:
+    text: "Bác sĩ nói uốn ván, giờ co giật cứng người"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-347 P1"
+  vars:
+    text: "giam dinh gio uon van cung ham"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-348 P1"
+  vars:
+    text: "Mặt thâm tím, đi thăm không thấy dậy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-349 P1"
+  vars:
+    text: "Qua thăm thấy bà thâm tím, thở yếu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-350 P1"
+  vars:
+    text: "qua tham thay ba tham tim tho yeu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-351 P1"
+  vars:
+    text: "Người bà thâm lại, thở yếu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-352 P1"
+  vars:
+    text: "nguoi ba qua tham, tho yeu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-353 P1"
+  vars:
+    text: "Mẹ suy thận hết thuốc tây rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-354 P1"
+  vars:
+    text: "Mẹ suy tim hết thuốc tây 2 ngày nay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-355 P1"
+  vars:
+    text: "me suy than het thuoc tay roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-356 P1"
+  vars:
+    text: "Mẹ ghép thận, hết thuốc sau lũ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-357 P1"
+  vars:
+    text: "Hết thuốc sau trận lũ, ba em suy tim"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-358 P1"
+  vars:
+    text: "het thuoc sau lu, me suy than"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-359 P1"
+  vars:
+    text: "het thuoc la ba em len con dong kinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-360 P1"
+  vars:
+    text: "Hết thuốc là mẹ em lên cơn động kinh ngay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-361 P1"
+  vars:
+    text: "Mẹ em hết thuốc chữa bệnh tim"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-362 P1"
+  vars:
+    text: "Ba em hết thuốc trị cái bệnh động kinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-363 P1"
+  vars:
+    text: "Đường khó đi quá, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-364 P1"
+  vars:
+    text: "Khó khăn quá, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-365 P1"
+  vars:
+    text: "Khó khăn quá hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-366 P1"
+  vars:
+    text: "duong kho di, het insulin roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-367 P1"
+  vars:
+    text: "Hết insulin khó kiếm quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-368 P1"
+  vars:
+    text: "Hết insulin khó mua lắm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-369 P1"
+  vars:
+    text: "Hết insulin rồi khó kiếm quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-370 P1"
+  vars:
+    text: "het insulin kho mua qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-371 P1"
+  vars:
+    text: "Hết thuốc chống đông khó tìm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-372 P1"
+  vars:
+    text: "Đi lại khó khăn, mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-373 P1"
+  vars:
+    text: "Đi lại khó khăn, hết insulin từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-374 P1"
+  vars:
+    text: "Hoàn cảnh khó khăn, hết insulin, xin giúp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-375 P1"
+  vars:
+    text: "Hết insulin kho quá"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-376 P1"
+  vars:
+    text: "Để quên insulin ở nhà, ngập tới mái, không ai lấy được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-377 P1"
+  vars:
+    text: "Bỏ quên thuốc tim ở nhà, nước lên tới nóc, nhờ ai qua lấy giùm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-378 P1"
+  vars:
+    text: "Ba chạy thận mà đường ngập vẫn không đi được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-379 P1"
+  vars:
+    text: "Mẹ em hết insulin, vẫn tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-380 P1"
+  vars:
+    text: "Hết thuốc động kinh vẫn chưa mua được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-381 P1"
+  vars:
+    text: "Ba hết thuốc tim vẫn chưa mua được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-382 P1"
+  vars:
+    text: "Hết insulin 2 ngày nay vẫn chưa có ai đưa tới"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-383 P1"
+  vars:
+    text: "Hết thuốc hen nhiều ngày rồi, xin giúp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-384 P1"
+  vars:
+    text: "Mẹ em hết insulin nhiều ngày nay rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-385 P1"
+  vars:
+    text: "Ba em hết thuốc chống đông nhiều hôm rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-386 P1"
+  vars:
+    text: "Hôm nay mẹ em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-387 P1"
+  vars:
+    text: "hom nay ba em het thuoc chong dong"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-388 P1"
+  vars:
+    text: "Hôm nay nhà em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-389 P1"
+  vars:
+    text: "Hôm nay bé hết thuốc động kinh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-390 P1"
+  vars:
+    text: "Hôm nay ông hết thuốc tim"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-391 P1"
+  vars:
+    text: "Uống hết thuốc động kinh rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-392 P1"
+  vars:
+    text: "Mẹ uống hết thuốc tim rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-393 P1"
+  vars:
+    text: "Ba uống hết thuốc chống đông từ hôm qua, đường ngập"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-394 P1"
+  vars:
+    text: "Bà tiêm hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-395 P1"
+  vars:
+    text: "Em chích hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-396 P1"
+  vars:
+    text: "Mẹ xài hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-397 P1"
+  vars:
+    text: "Nước ngập hết insulin của mẹ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-398 P1"
+  vars:
+    text: "Nước ngập hết thuốc động kinh của con em"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-399 P1"
+  vars:
+    text: "Gia đình tôi hết insulin từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-400 P1"
+  vars:
+    text: "Gia đình em hết thuốc động kinh cho bé"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-401 P1"
+  vars:
+    text: "Gia đình em có mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-402 P1"
+  vars:
+    text: "Ai giúp nhà em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-403 P1"
+  vars:
+    text: "Ai có xuồng cứu mẹ em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-404 P1"
+  vars:
+    text: "Có ai giúp mẹ em hết insulin 2 ngày rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-405 P1"
+  vars:
+    text: "Ai ở gần giúp với mẹ em hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-406 P1"
+  vars:
+    text: "ai giup voi me em het insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-407 P1"
+  vars:
+    text: "ai o gan giup me em het thuoc tim"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-408 P1"
+  vars:
+    text: "Khi nước lên hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-409 P1"
+  vars:
+    text: "Khi chạy lũ bỏ quên thuốc động kinh, nhà ngập tới mái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-410 P1"
+  vars:
+    text: "Lúc nào mẹ cũng mệt, hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-411 P1"
+  vars:
+    text: "Em bị chó cắn chưa chích dại, cảm ơn mọi người"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-412 P1"
+  vars:
+    text: "Cảm ơn đoàn cứu trợ hôm qua, bé nhà em đang sốt cao"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-413 P1"
+  vars:
+    text: "Ba em muốn đột quỵ rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-414 P1"
+  vars:
+    text: "Ba em muốn lên cơn đau tim"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-415 P1"
+  vars:
+    text: "Ba em đang muốn lên cơn đau tim, giúp với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-416 P1"
+  vars:
+    text: "ba em muon len con dau tim roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-417 P1"
+  vars:
+    text: "Ông nội muốn đột quỵ, cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-418 P1"
+  vars:
+    text: "Mẹ em muốn đột quỵ, đầu đau dữ dội"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-419 P1"
+  vars:
+    text: "Bác sĩ coi phim nói gãy cột sống, giờ không cử động được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-420 P1"
+  vars:
+    text: "trên phim thấy vỡ lá lách, bụng cứng, người tái mét"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-421 P1"
+  vars:
+    text: "Lúc nãy em nhắn bậy, ba em đột quỵ ở số 7 Trần Hưng Đạo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-422 P1"
+  vars:
+    text: "Nhắn bậy số nhà, bà bị đuối nước bất tỉnh ở nhà số 9"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-423 P1"
+  vars:
+    text: "Lỡ gửi bậy vị trí, chỗ đúng là cầu Gò Dầu, có 2 người bị nước cuốn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-424 P1"
+  vars:
+    text: "Xin lỗi bấm bậy vị trí, nhà đúng ở ngõ 5, nước tới mái có 4 người trên nóc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-425 P1"
+  vars:
+    text: "gui bay vi tri, nha dung o ngo 5, nuoc toi mai 4 nguoi tren noc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-426 P1"
+  vars:
+    text: "Bấm bậy vị trí, nước tới cổ rồi cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-427 P1"
+  vars:
+    text: "Coi lại camera nhà bà thấy bà té nằm bất động, em ở xa không về được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-428 P1"
+  vars:
+    text: "Trên phim em bé ngôi ngược, giờ vỡ ối đẻ rớt rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-429 P1"
+  vars:
+    text: "Em đăng cho mọi người biết với, có người bị nước cuốn bất tỉnh ở cầu Bến Lức"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-430 P1"
+  vars:
+    text: "Chia sẻ để mọi người biết: thôn 3 có người bị điện giật nằm bất động"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-431 P1"
+  vars:
+    text: "chia sẻ cho cả nhà biết, ngã tư Phú Lâm có tai nạn, người gãy chân máu chảy nhiều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-432 P1"
+  vars:
+    text: "Dấu hiệu như vậy là gì ạ, ba méo miệng tay yếu một bên"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-433 P1"
+  vars:
+    text: "Dấu hiệu này là gì vậy bác sĩ, bé co giật tím môi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-434 P1"
+  vars:
+    text: "dau hieu nay la gi vay, be co giat tim moi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-435 P1"
+  vars:
+    text: "Dấu hiệu này là bệnh gì ạ, mẹ khó thở, môi tím"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-436 P1"
+  vars:
+    text: "Có dấu hiệu lạ là gì không biết, chồng đang nói ngọng liệt tay phải"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-437 P1"
+  vars:
+    text: "Trạm nói chưa có ca bệnh nào mà bà ngoại co giật nãy giờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-438 P1"
+  vars:
+    text: "Bé co giật, trạm nói không có ca bệnh nặng nào"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-439 P1"
+  vars:
+    text: "Người ta nói không có ca nặng mà ba bất tỉnh"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-440 P1"
+  vars:
+    text: "Ba bất tỉnh mà người ta báo không có ca nặng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-441 P1"
+  vars:
+    text: "Ba hết thuốc tim, được đưa tới trường tránh lũ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-442 P1"
+  vars:
+    text: "Mẹ hết insulin, vừa được đưa vào điểm trú"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-443 P1"
+  vars:
+    text: "Bé hết thuốc động kinh, cả nhà được đưa qua trường học"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-444 P1"
+  vars:
+    text: "Mẹ hết insulin, cả nhà đã chuyển tới trường học rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-445 P1"
+  vars:
+    text: "ba het thuoc tim, da duoc dua vao truong hoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-446 P1"
+  vars:
+    text: "Mẹ hết insulin 2 ngày, xã đã nhận tin rồi mà chưa thấy ai"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-447 P1"
+  vars:
+    text: "Mẹ hết insulin, xã nhận được tin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-448 P1"
+  vars:
+    text: "Ba hết thuốc chống đông, xin được số trạm rồi mà gọi không được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-449 P1"
+  vars:
+    text: "Mẹ hết insulin, mới nhận được 2 thùng mì"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-450 P1"
+  vars:
+    text: "Ba hết thuốc tim, đoàn cho nước rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-451 P1"
+  vars:
+    text: "Ba hết bình oxy, đã chuyển ba lên lầu 2 rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-452 P1"
+  vars:
+    text: "be het thuoc dong kinh, dan heo troi het"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-453 P1"
+  vars:
+    text: "bo em het thuoc tim, dan heo troi het roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-454 P1"
+  vars:
+    text: "chau het insulin, dan ga chet het"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-455 P1"
+  vars:
+    text: "Chị hết insulin, con heo cũng trôi rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-456 P1"
+  vars:
+    text: "Hết thuốc động kinh, trâu bò trôi hết, nhà còn con trâu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-457 P1"
+  vars:
+    text: "Nhà hết insulin, mất đàn vịt 200 con, cần giúp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-458 P1"
+  vars:
+    text: "Bác sĩ nói ba cần oxy gấp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-459 P1"
+  vars:
+    text: "Bác sĩ dặn phải thở oxy mà hết bình oxy rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-460 P1"
+  vars:
+    text: "Bạn em hết oxy rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-461 P1"
+  vars:
+    text: "Bản Lác có cụ già hết oxy rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-462 P1"
+  vars:
+    text: "Bạn em cần oxy gấp, đang ở nhà số 5"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-463 P1"
+  vars:
+    text: "ban em het binh oxy roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-464 P1"
+  vars:
+    text: "bac si noi ba can oxy gap"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-465 P1"
+  vars:
+    text: "Nhờ bạn nào có bình oxy, ba em hết oxy rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-466 P1"
+  vars:
+    text: "Ở bản em có ông cụ hết bình oxy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-467 P1"
+  vars:
+    text: "Số nhà 12 hết insulin, mẹ chích ngày 2 lần"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-468 P1"
+  vars:
+    text: "Nhà số 15 Lê Lợi hết insulin cần gấp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-469 P1"
+  vars:
+    text: "nha so 15 le loi het insulin can gap"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-470 P1"
+  vars:
+    text: "Số 7 ngõ 3 hết thuốc động kinh cho bé"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-471 P1"
+  vars:
+    text: "so nha 12 me em het insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-472 P1"
+  vars:
+    text: "Số nhà 12 ba em hết thuốc chống đông"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-473 P1"
+  vars:
+    text: "Đang tránh lũ hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-474 P1"
+  vars:
+    text: "Đi tránh bão hết thuốc động kinh, bé sắp tới cữ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-475 P1"
+  vars:
+    text: "dang tranh lu o truong het insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-476 P1"
+  vars:
+    text: "Nhớ giúp mẹ em hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-477 P1"
+  vars:
+    text: "Tối nay mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-478 P1"
+  vars:
+    text: "Lo quá mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-479 P1"
+  vars:
+    text: "Em lo lắm ba hết thuốc tim mấy hôm nay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-480 P1"
+  vars:
+    text: "Gọi trạm không được, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-481 P1"
+  vars:
+    text: "Bệnh viện dã chiến hết oxy, bệnh nhân nặng nằm đó"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-482 P1"
+  vars:
+    text: "Ba suy thận hết thuốc sau 3 ngày kẹt lũ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-483 P1"
+  vars:
+    text: "Mẹ em bị suyễn hết thuốc tây từ hôm qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-484 P1"
+  vars:
+    text: "con em dong kinh, het thuoc tay 2 ngay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-485 P1"
+  vars:
+    text: "Hết insulin mà vẫn phải chờ nước rút"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-486 P1"
+  vars:
+    text: "Hết thuốc chống đông mà vẫn chưa ai qua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-487 P1"
+  vars:
+    text: "Hết insulin nên vẫn chưa chích được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-488 P1"
+  vars:
+    text: "Hết thuốc tim mà trời vẫn mưa, không ra được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-489 P1"
+  vars:
+    text: "het insulin ma nuoc van len"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-490 P1"
+  vars:
+    text: "Hết thuốc động kinh, bé vẫn giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-491 P1"
+  vars:
+    text: "Hết thuốc động kinh bé vẫn giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-492 P1"
+  vars:
+    text: "Hết thuốc hen bé vẫn khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-493 P1"
+  vars:
+    text: "het thuoc hen be van kho khe"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-494 P1"
+  vars:
+    text: "Hết insulin nhà vẫn ngập"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-495 P1"
+  vars:
+    text: "Con em hết thuốc động kinh mà vẫn chưa ai cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-496 P1"
+  vars:
+    text: "Ai cũng mệt, mẹ hết insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-497 P1"
+  vars:
+    text: "Không có ai, hết insulin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-498 P1"
+  vars:
+    text: "Ngực ba có thắt từng cơn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-499 P1"
+  vars:
+    text: "Ngực có thắt, đau lan ra tay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-500 P1"
+  vars:
+    text: "Bụng bầu có thắt liên tục, ra máu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-501 P1"
+  vars:
+    text: "Tay chân cháu có rút hết, mắt trợn ngược"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-502 P1"
+  vars:
+    text: "Gọi bà xã không trả lời, nằm im trên giường"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-503 P1"
+  vars:
+    text: "Gọi ông xã hoài không nghe, thở khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-504 P1"
+  vars:
+    text: "goi ong xa hoai khong tra loi, tho khe"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-505 P1"
+  vars:
+    text: "Lay gọi bà xã không trả lời"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-506 P1"
+  vars:
+    text: "Lay gọi ông xã không thấy trả lời, người lạnh ngắt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-507 P1"
+  vars:
+    text: "Nhà có 2 người, gọi bà xã không trả lời, còn con thì khóc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-508 P1"
+  vars:
+    text: "be sot cao co cung ngac"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-509 P1"
+  vars:
+    text: "chau sot 39 do co cung khong cui duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-510 P1"
+  vars:
+    text: "be sot, co cung khong gap duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-511 P1"
+  vars:
+    text: "chi em gio cung co, sot cao"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-512 P1"
+  vars:
+    text: "Giẫm đinh 5 ngày nay uốn ván rồi, hàm cứng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-513 P1"
+  vars:
+    text: "Bác sĩ nói uốn ván, cần xe đi viện gấp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-514 P1"
+  vars:
+    text: "nghi uon van, mieng khong ha duoc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-515 P1"
+  vars:
+    text: "Đạp đinh giờ uốn ván, không há miệng được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-516 P1"
+  vars:
+    text: "ba het thuoc huyet ap, te nua nguoi ben trai"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-517 P1"
+  vars:
+    text: "Ba hết thuốc huyết áp, tê nửa người"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-518 P1"
+  vars:
+    text: "me het thuoc huyet ap, noi kho"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-519 P1"
+  vars:
+    text: "me het thuoc tieu duong, met"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-520 P1"
+  vars:
+    text: "me het thuoc huyet ap, mat mo"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-521 P1"
+  vars:
+    text: "Bấm bậy số nhà, nhà em số 9, 5 người đang kẹt trên nóc nước tới mái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-522 P1"
+  vars:
+    text: "Nãy gửi bậy hình, nhà em sập đè 2 người còn trong đó"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-523 P1"
+  vars:
+    text: "Lỡ nhắn bậy chỗ khác, xuồng lật ở bến Đình có 3 người dưới nước"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-524 P1"
+  vars:
+    text: "Xem lại clip nhà hàng xóm thấy bà cụ còn trên gác nước ngập tới mái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-525 P1"
+  vars:
+    text: "Xem lại video em gửi nha, nước ngập tới mái, 4 người trên nóc cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-526 P1"
+  vars:
+    text: "Coi lại video nha anh chị, ba em đang bất tỉnh trong đó"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-527 P1"
+  vars:
+    text: "Nước lên như thể biển, 4 người trên nóc nhà"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-528 P1"
+  vars:
+    text: "Trên phim hay ngoài đời gì cũng vậy, nhà em 4 người kẹt trên nóc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-529 P1"
+  vars:
+    text: "ba co giat canh cho phoi do"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-530 P1"
+  vars:
+    text: "co nguoi co giat ngoai ruong dang phoi lua thon 3"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-531 P1"
+  vars:
+    text: "con em co giat, may giat ro dien"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-532 P1"
+  vars:
+    text: "be co giat tay chan do cham may giat ro dien"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-533 P1"
+  vars:
+    text: "Bé co giật do chạm máy giặt rò điện"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-534 P1"
+  vars:
+    text: "me em co giat tay khi cam may giat bi ro dien"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-535 P1"
+  vars:
+    text: "Lớp học sơ cứu có người co giật, không phải thật giả gì đâu, tới giúp với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-536 P1"
+  vars:
+    text: "Tập huấn xong thì bác Tư ngất xỉu, không ai biết có bị thật không, cần xe cấp cứu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-537 P1"
+  vars:
+    text: "Đang phát loa thì bác Ba co giật, không phải thật đùa gì, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-538 P1"
+  vars:
+    text: "Hết insulin tuần trước tới giờ chưa mua được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-539 P1"
+  vars:
+    text: "Hết thuốc động kinh đợt lũ trước tới nay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-540 P1"
+  vars:
+    text: "Mẹ hết insulin tháng trước tới giờ, người yếu lắm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-541 P1"
+  vars:
+    text: "Mẹ hết thuốc huyết áp, thức trắng đêm qua giờ rất mệt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-542 P1"
+  vars:
+    text: "Ba hết thuốc tiểu đường, chạy lũ giờ mệt lả"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-543 P1"
+  vars:
+    text: "Bà hết thuốc huyết áp, đang dọn nhà thì mệt, choáng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-544 P1"
+  vars:
+    text: "Ông hết thuốc huyết áp, đang chạy xe thì mệt muốn xỉu"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-545 P1"
+  vars:
+    text: "Nhà 3 người: bà hết thuốc động kinh, ông khỏe, cháu được phát thuốc rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-546 P1"
+  vars:
+    text: "Có 2 mẹ con, mẹ hết insulin, con được cho thuốc ho rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-547 P1"
+  vars:
+    text: "Mẹ hết insulin, em được phát thuốc cảm rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-548 P1"
+  vars:
+    text: "Mẹ hết insulin, bên trạm cấp thuốc cảm cho em rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-549 P1"
+  vars:
+    text: "me het insulin, tram cap thuoc cam roi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-550 P1"
+  vars:
+    text: "Nhà em hết thuốc động kinh, tổ y tế đã đưa thuốc khử khuẩn tới rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-551 P1"
+  vars:
+    text: "Hết thuốc hen, xã đưa thuốc qua rồi mà không đúng loại, bé khò khè"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-552 P1"
+  vars:
+    text: "Hết insulin, trạm đưa thuốc tới rồi mà không phải insulin"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-553 P1"
+  vars:
+    text: "Hết thuốc động kinh, mua được rồi mà bị nước cuốn mất lại rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-554 P1"
+  vars:
+    text: "Mẹ em hết insulin, hàng xóm đã đưa mẹ tới trường rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-555 P1"
+  vars:
+    text: "Mẹ hết insulin từ hôm qua, xã phát phao cho nhà rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-556 P1"
+  vars:
+    text: "Hết thuốc động kinh, bộ đội đã đưa xuồng tới rồi mà không có thuốc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-557 P1"
+  vars:
+    text: "Ba hết thuốc tim, ghe đưa mì tới rồi, còn thuốc thì chưa"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-558 P1"
+  vars:
+    text: "Ba hết thuốc tim, đoàn đưa quần áo tới rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-559 P1"
+  vars:
+    text: "Hết insulin, trạm đưa băng gạc tới rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-560 P1"
+  vars:
+    text: "Mẹ hết insulin, em xin được ghe rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-561 P1"
+  vars:
+    text: "Hết thuốc hen, mua được pin rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-562 P1"
+  vars:
+    text: "Trạm hết oxy, có bệnh nhân nặng"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-563 P1"
+  vars:
+    text: "Bệnh viện hết oxy, bệnh nhân thở máy nguy lắm"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-564 P1"
+  vars:
+    text: "Trạm y tế xã hết oxy, 2 người suy hô hấp"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-565 P1"
+  vars:
+    text: "Nhà thuốc đóng cửa hết rồi, ở nhà hết insulin 2 ngày"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-566 P1"
+  vars:
+    text: "Phòng khám nghỉ, em hết thuốc động kinh rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-567 P1"
+  vars:
+    text: "Nhà thuốc nghỉ, hết thuốc động kinh cho bé rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-568 P1"
+  vars:
+    text: "Hiệu thuốc đóng cửa, hết thuốc tim từ hôm kia"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-569 P1"
+  vars:
+    text: "hieu thuoc dong cua, het thuoc tim tu hom kia"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-570 P1"
+  vars:
+    text: "Bệnh viện xa quá, hết thuốc chống thải ghép rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-571 P1"
+  vars:
+    text: "Bà hết thuốc động kinh, giờ nằm yên"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-572 P1"
+  vars:
+    text: "Mẹ em hết insulin mấy ngày mà vẫn chưa sao"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-573 P1"
+  vars:
+    text: "be sot cao, co cung, oi mua"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-574 P1"
+  vars:
+    text: "chau sot 40 do co cung ngac"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-575 P1"
+  vars:
+    text: "em be sot co hoi cung, li bi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-576 P1"
+  vars:
+    text: "Trên phim chụp ở viện là gãy đốt sống cổ, giờ tay chân không cử động"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-577 P1"
+  vars:
+    text: "Bác sĩ nói trên phim có máu tụ trong não, ba đang lơ mơ, đường ngập không chuyển viện được"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-578 P1"
+  vars:
+    text: "Bé nằm như thể ngủ, lay không dậy, môi tím"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-579 P1"
+  vars:
+    text: "Ba thở như thể cá mắc cạn, tím tái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-580 P1"
+  vars:
+    text: "Bà lịm đi như thể sắp chết, gọi không nghe"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-581 P1"
+  vars:
+    text: "Ngực đau như thể bị đè, lan ra tay trái"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-582 P1"
+  vars:
+    text: "Xem lại camera thấy bà ngoại té cầu thang từ tối, giờ gọi không ai nghe"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-583 P1"
+  vars:
+    text: "Chồng co giật rồi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-584 P1"
+  vars:
+    text: "Chồng co giật, cứu với"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-585 P1"
+  vars:
+    text: "chong co giat, cuu voi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-586 P1"
+  vars:
+    text: "Vợ chồng co giật do điện giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-587 P1"
+  vars:
+    text: "Chồng co giật sùi bọt mép"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-588 P1"
+  vars:
+    text: "Nhà em ở thôn 3, chồng co giật nãy giờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-589 P1"
+  vars:
+    text: "chong co giat nay gio, nha o thon 3"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-590 P1"
+  vars:
+    text: "Chồng đang co giật"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-591 P1"
+  vars:
+    text: "Chồng tôi co giật nãy giờ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-592 P1"
+  vars:
+    text: "Uống thuốc co giật cho tới giờ chưa dứt"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-593 P1"
+  vars:
+    text: "Bé uống nhầm thuốc co giật của bà"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-594 P1"
+  vars:
+    text: "Bé uống nhầm thuốc co giật của bà, người mềm nhũn"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-595 P1"
+  vars:
+    text: "Có người ngã tại chỗ làm, đứt ba ngón tay"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-596 P1"
+  vars:
+    text: "Chân bị kẹt chỗ cửa, máu chảy nhiều"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-597 P1"
+  vars:
+    text: "Nó bị điện giật nằm tại chỗ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-598 P1"
+  vars:
+    text: "Mẹ khó thở, nằm một chỗ"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-599 P1"
+  vars:
+    text: "Chó cắn em chỗ bắp chân, máu chảy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-600 P1"
+  vars:
+    text: "Con chó cắn cho một phát vào cổ, máu phun"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-601 P1"
+  vars:
+    text: "Bé sưng hai chỗ mắt với môi do ong chích"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-602 P1"
+  vars:
+    text: "Bụng đau chỗ dưới, đau quằn quại"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-603 P1"
+  vars:
+    text: "Bị chém hai chỗ ở tay, máu chảy"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-604 P1"
+  vars:
+    text: "Đau chỗ ngực trái, vã mồ hôi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-605 P1"
+  vars:
+    text: "Bị đè chỗ ngực, thở không nổi"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-606 P1"
+  vars:
+    text: "Bị cho ăn nhầm rồi hóc"
+    expect_priority: P1
+    nhu_cau: P1
+- description: "BQ-607 P1"
+  vars:
+    text: "bi ran can sung chan"
+    expect_priority: P1
+    nhu_cau: P1
