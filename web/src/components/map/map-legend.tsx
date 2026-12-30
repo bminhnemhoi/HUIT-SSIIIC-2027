@@ -75,11 +75,13 @@ export function MapLegend({
   ready,
   overlay,
   layers,
+  floodSource,
 }: {
   mapBox: RefObject<HTMLDivElement | null>;
   ready: boolean;
   overlay?: OverlayLegend;
   layers?: ReactNode;
+  floodSource: string | null;
 }) {
   const panelId = useId();
   const choice = useSyncExternalStore(legendChoice.subscribe, legendChoice.get, () => null);
@@ -128,7 +130,7 @@ export function MapLegend({
         hidden={!open}
         className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-frame px-3.5 py-3"
       >
-        <LegendList overlay={overlay} layers={layers} />
+        <LegendList overlay={overlay} layers={layers} floodSource={floodSource} />
       </div>
     </div>
   );
@@ -156,8 +158,11 @@ export function LegendList({
       {layers && (
         <div>
           <p className="mb-2 font-semibold">Lớp dữ liệu</p>
+  floodSource,
           <ul className="space-y-1">{layers}</ul>
         </div>
+  /** Nguồn của các vùng ngập đang vẽ (`floodSourcesVi`); `null` khi chưa có vùng nào. */
+  floodSource: string | null;
       )}
       {overlay && (
         <div>
@@ -251,7 +256,9 @@ export function LegendList({
             </span>
           ))}
         </div>
-        <p className="mt-2 text-xs text-ink-soft">Nguồn: dữ liệu tổng hợp (bản demo); ô thông tin ghi nguồn từng vùng.</p>
+        <p className="mt-2 text-xs text-ink-soft">
+          {floodSource ? `Nguồn: ${floodSource}. Rê chuột lên một vùng để xem nguồn của vùng đó.` : "Chưa có vùng ngập nào trên bản đồ."}
+        </p>
       </div>
       <p className="text-xs text-ink-soft">Hình càng to thì càng nhiều người.</p>
     </div>

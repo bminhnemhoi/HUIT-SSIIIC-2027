@@ -60,6 +60,7 @@ import {
   clusterClickAction,
   clusterSummaryVi,
   floodSourceVi,
+  floodSourcesVi,
   incidentLayers,
   orderSpot,
   parseClusterImage,
@@ -558,7 +559,8 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
         m.addSource("flood", {
           type: "geojson",
           data: empty,
-          attribution: "Ngập: dữ liệu tổng hợp",
+          // Đặt theo nguồn thật của các vùng ở effect nạp vùng ngập (F12 T058).
+          attribution: "",
         });
         m.addLayer({
           id: "flood-fill",
@@ -908,6 +910,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
               setSpot(null);
               openSandboxRef.current([e.lngLat.lng, e.lngLat.lat]);
               return;
+  const floodSource = useMemo(() => floodSourcesVi(flood), [flood]);
           }
         });
         setReady(true);
@@ -1050,8 +1053,12 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
     const m = mapRef.current;
     if (!ready || !m || !flood) return;
     floodRef.current = (flood as GeoJSON.FeatureCollection).features;
-    (m.getSource("flood") as GeoJSONSource | undefined)?.setData(flood as GeoJSON.FeatureCollection);
-  }, [ready, flood]);
+    const src = m.getSource("flood") as GeoJSONSource | undefined;
+    if (!src) return;
+    // Dòng nguồn đọc lại `attribution` mỗi khi nguồn nạp dữ liệu, nên đặt trước `setData`.
+    src.attribution = floodSource ? `Ngập: ${floodSource}` : "";
+    src.setData(flood as GeoJSON.FeatureCollection);
+  }, [ready, flood, floodSource]);
 
   // Tầng hộ (T037): hộ mất liên lạc có người không tự di chuyển được đi nguồn riêng, không gom cụm.
   useEffect(() => {
@@ -1270,6 +1277,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           items={spotItems}
           samePlace={spot.samePlace}
           selectedId={selectedId}
+                floodSource={floodSource}
           onSelect={props.onSelect}
           onClose={() => {
             setSpot(null);
@@ -1364,7 +1372,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           >
             <ExpandIcon className="size-4" aria-hidden />
           </button>
-          <MapLegend mapBox={container} ready={ready} overlay={overlay} />
+          <MapLegend mapBox={container} ready={ready} overlay={overlay} floodSource={floodSource} />
         </>
       )}
 
