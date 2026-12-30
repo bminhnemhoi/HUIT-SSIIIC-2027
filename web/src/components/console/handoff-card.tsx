@@ -11,6 +11,7 @@ import { REASON_PII_HINT } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { plainSummaryVi } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
+import { Handoff113 } from "./handoff-113";
 import { FIELD, LABEL, QUIET, Submit } from "./incident-actions";
 
 /**
@@ -142,6 +143,7 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
         </div>
         <ErrorNotice error={m.error} />
       </form>
+      {target === "113" && <Handoff113 incidentId={id} />}
     </div>
   );
 }
