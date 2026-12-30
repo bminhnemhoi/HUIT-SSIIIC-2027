@@ -120,7 +120,7 @@ export function ProvinceView() {
 }
 
 const TH = "sticky top-0 bg-panel pb-2 align-bottom text-xs leading-tight font-medium text-ink-soft";
-const TD = "py-2.5 text-right text-ui-base tabular";
+const TD = "py-2.5 text-right text-ui-base";
 
 function OverviewTable({ data, hover, onHover }: { data: ProvinceOverview; hover: string | null; onHover: (name: string | null) => void }) {
   const [all, setAll] = useState(false);
@@ -172,7 +172,7 @@ function OverviewTable({ data, hover, onHover }: { data: ProvinceOverview; hover
       )}
       {busy.length === 0 && data.unknown.open === 0 && <p className="mt-4 text-ui-md">Không xã nào có sự vụ đang mở.</p>}
       {(rows.length > 0 || data.unknown.open > 0) && (
-        <table className="mt-4 w-full border-collapse">
+        <table className="tabular mt-4 w-full border-collapse">
           <caption className="sr-only">Sự vụ đang mở theo xã, xã quá tải đứng đầu</caption>
           <thead>
             <tr>
