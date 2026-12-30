@@ -35,4 +35,8 @@ export const qk = {
   checkins: ["checkins"] as const,
   interop: ["interop"] as const,
   dataRequests: ["data-requests"] as const,
+  communeRisk: ["commune-risk"] as const,
+  searchArea: (id: string) => ["search-area", id] as const,
+  closures: ["closures"] as const,
+  planRoutes: (id: string) => ["plan-routes", id] as const,
 };

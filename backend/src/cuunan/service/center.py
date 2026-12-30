@@ -5532,7 +5532,8 @@ class CommandCenter:
             self.check_role("routes.view", actor, None)
             plan = self.store.plans[plan_id]
             self.check_plan_scope("routes.view", actor, plan)  # F26 T022, T010
-            live = {a.route_ref for a in plan.assignments if a.route_ref is not None}
+            orders = (*plan.assignments, *plan.support_assignments)
+            live = {a.route_ref for a in orders if a.route_ref is not None}
             routes = [r for r in self.store.routes.get(plan_id, []) if r.route_ref in live]
             return feature_collection(plan, routes)
 

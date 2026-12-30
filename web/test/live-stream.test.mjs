@@ -402,5 +402,21 @@ test("thẻ của đội và hàng chờ người có thẩm quyền đọc lạ
     mock.timers.tick(400);
     assert.deepEqual(h.invalidated, keys.map((k) => JSON.stringify(k)), event);
   });
+});
+
+test("lớp chặn đường đổi: đọc lại lớp và phương án, báo khi có phương án nên đề xuất lại (F23 T027)", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 5));
+  h.invalidated.length = 0;
+  // Sự kiện cũ phát lại lúc nối: đọc lại dữ liệu nhưng không báo.
+  h.src.emit("closures.changed", { closures_snapshot: "l@1", pending_plans_flagged: ["p-1"] }, 4);
+  h.src.emit("closures.changed", { closures_snapshot: "l@2", pending_plans_flagged: [] }, 6);
+  assert.deepEqual(h.warnings, []);
+  h.src.emit("closures.changed", { closures_snapshot: "l@3", pending_plans_flagged: ["p-1", "p-2"] }, 7);
+  assert.equal(h.warnings.length, 1);
+  assert.match(h.warnings[0].description, /^2 phương án .*nên đề xuất lại\.$/);
+  mock.timers.tick(400);
+  assert.deepEqual(h.invalidated, [qk.closures, qk.plans, qk.ledger].map((k) => JSON.stringify(k)));
   h.stop();
 });

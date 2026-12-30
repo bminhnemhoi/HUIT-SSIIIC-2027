@@ -34,6 +34,7 @@ import { BlindAssessment } from "./blind-assessment";
 import { HouseholdLink, type LinkedHousehold } from "./household-link";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
+import { SearchArea } from "./search-area";
 
 /** Tab xem (Lý do, Bằng chứng, Nhật ký). Cùng với `ActionTab` thành "phần đang mở" của khối chi tiết: mỗi lúc một. */
 export type InfoTab = "ly-do" | "bang-chung" | "nhat-ky";
@@ -221,6 +222,7 @@ function DetailBody({
         </div>
         {flags.length > 0 && <div className="flex flex-wrap gap-1.5 px-5 pb-4">{flags}</div>}
         <BlindAssessment detail={d} />
+        <SearchArea incident={d} />
 
         <div role="tablist" aria-label="Chi tiết phiếu" className="grid grid-cols-3 border-t border-rule">
           {INFO_TABS.map((t, i) => {

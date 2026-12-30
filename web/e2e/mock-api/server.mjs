@@ -10,6 +10,7 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { handleDispatch, resetDispatch } from "./dieu-dong-routes.mjs";
+import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
@@ -30,7 +31,7 @@ const receipts = new Map();
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
 
 const nowIso = () => new Date().toISOString();
@@ -106,7 +107,7 @@ const floodZones = {
   features: [
     {
       type: "Feature",
-      properties: { zone_id: "mock-zone-1", source: "synthetic", depth_class: "1_2m", note: "Dữ liệu tổng hợp" },
+      properties: { zone_id: "mock-zone-1", source: "minh_hoa_tong_hop", depth_class: "1_2m", note: "Dữ liệu tổng hợp" },
       geometry: {
         type: "Polygon",
         coordinates: [[[109.15, 13.0], [109.25, 13.0], [109.25, 13.1], [109.15, 13.1], [109.15, 13.0]]],
@@ -146,6 +147,7 @@ function emit(event, data) {
 function resetState() {
   resetDispatch();
   resetGd1();
+  resetBanDo();
   resetLoad();
   resetQuanTri();
   resetQuanTriData();
@@ -433,6 +435,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (await handleQuanTriData(req, res, url, { nowIso, emit, incidents }, json)) return;
+  if (await handleBanDo(req, res, url, { nowIso, emit, incidents }, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;

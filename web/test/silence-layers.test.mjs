@@ -5,9 +5,13 @@ import { describe, test } from "node:test";
 import { householdStateVi } from "@/lib/household-state";
 import {
   HOUSEHOLD_STATES,
+  SETTLED_STATES,
+  SILENCE_HATCH_IMAGE,
   householdAlone,
+  householdLayers,
   householdShape,
   parseHouseholdClusterImage,
+  silenceLayers,
   silenceSourceVi,
   splitHouseholds,
 } from "@/components/map/silence-layers";
@@ -72,5 +76,35 @@ describe("nhãn nguồn và mã ảnh dấu nhóm", () => {
     assert.equal(householdStateVi("mat_lien_lac"), "Mất liên lạc");
     assert.equal(householdStateVi("can_ho_tro"), "Cần hỗ trợ");
     assert.equal(householdStateVi("ma_la"), "Chưa rõ tình trạng");
+  });
+});
+
+describe("lớp bản đồ: hộ vẽ theo trạng thái, vùng im lặng gạch chéo (T034, T037)", () => {
+  const layer = (id) => [...householdLayers(), ...silenceLayers()].find((l) => l.id === id);
+  /** Giá trị của biểu thức ["match", ["get", "state"], [...], a, b] cho một trạng thái. */
+  const pick = (expr, state) => (expr[2].includes(state) ? expr[3] : expr[4]);
+
+  test("hình của mỗi hộ lấy theo trạng thái của chính hộ đó, không dùng một hình chung", () => {
+    for (const id of ["hh-points", "hh-alone"]) {
+      assert.deepEqual(layer(id).layout["icon-image"], ["concat", "hh:", ["get", "state"]]);
+    }
+  });
+
+  test("hộ chưa rõ và mất liên lạc nổi hơn hộ đã rõ: to hơn, đậm hơn, vẽ trên (AC-F38-18)", () => {
+    const { layout, paint } = layer("hh-points");
+    for (const loud of ["chua_ro", "mat_lien_lac"]) {
+      for (const quiet of SETTLED_STATES) {
+        assert.ok(pick(layout["icon-size"], loud) > pick(layout["icon-size"], quiet));
+        assert.ok(pick(paint["icon-opacity"], loud) > pick(paint["icon-opacity"], quiet));
+        assert.ok(pick(layout["symbol-sort-key"], loud) > pick(layout["symbol-sort-key"], quiet));
+      }
+    }
+  });
+
+  test("ô im lặng tô gạch chéo, chỉ ô thật sự im lặng, không tô màu mức", () => {
+    const fill = layer("silence-fill");
+    assert.equal(fill.paint["fill-pattern"], SILENCE_HATCH_IMAGE);
+    assert.equal(fill.paint["fill-color"], undefined);
+    assert.deepEqual(fill.filter, ["==", ["get", "is_silent"], true]);
   });
 });

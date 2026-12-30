@@ -4,6 +4,7 @@ import type { IncidentView } from "@/lib/api/types";
 import { stillOverdue } from "@/lib/overdue";
 import { StreamCursor, parseStreamHello } from "@/lib/stream";
 import { ALERT_TITLE_VI } from "@/lib/vocab";
+import { stalePlansVi } from "@/lib/vocab-ban-do";
 
 export type StreamStatus = "connecting" | "open" | "closed";
 
@@ -212,6 +213,13 @@ export function startEventStream(deps: StreamDeps): () => void {
     source.addEventListener("plan.decided", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.plans, qk.teams, qk.incidents, qk.ledger, qk.outbox);
+    });
+    // F23: vùng chặn đường vừa thêm hoặc gỡ: phương án chờ duyệt có thể đã mang cờ "nên đề xuất lại".
+    source.addEventListener("closures.changed", (e) => {
+      const seq = cursor.track(e.lastEventId);
+      const flagged = parse<{ pending_plans_flagged?: unknown[] }>(e)?.pending_plans_flagged?.length ?? 0;
+      if (flagged > 0 && !isHistory(seq)) deps.warn("Lớp chặn đường vừa đổi", stalePlansVi(flagged));
+      schedule(qk.closures, qk.plans, qk.ledger);
     });
     source.addEventListener("outbox", (e) => {
       cursor.track(e.lastEventId);
