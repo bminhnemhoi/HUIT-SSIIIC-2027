@@ -9,6 +9,7 @@
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { handleDispatch, resetDispatch } from "./dieu-dong-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
@@ -112,8 +113,6 @@ const floodZones = {
 };
 
 const ledger = [];
-/** @type {Map<string, any>} phương án điều động (F14): DE_XUAT → DA_DUYET */
-const plans = new Map();
 // Câu trả lời đã duyệt sẵn, chép từ backend/src/cuunan/comms/templates.py (F16).
 const REPLY_VI = {
   SE_GOI_LAI: "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận.",
@@ -142,7 +141,7 @@ function emit(event, data) {
  * - emit: phát một sự kiện SSE; `incident.upserted` thì ghi luôn vào kho như máy chủ thật.
  */
 function resetState() {
-  plans.clear();
+  resetDispatch();
   resetGd1();
   resetLoad();
   incidents.clear();
@@ -216,6 +215,9 @@ const server = createServer(async (req, res) => {
     return res.end();
   }
 
+  // Điều động, thẻ của đội, hàng chờ chính sách. Đứng trước vì nhật ký của riêng một sự vụ cũng do phần này trả.
+  if (await handleDispatch(req, res, url, { nowIso, emit, incidents, teams, ledger, detail, readBody }, json)) return;
+
   if (method === "GET") {
     if (path === "/__mock") return json(res, 200, { mock: true });
     if (path === "/health")
@@ -259,7 +261,6 @@ const server = createServer(async (req, res) => {
     }
     if (path === "/api/reviews") return json(res, 200, []);
     if (path === "/api/teams") return json(res, 200, teams);
-    if (path === "/api/dispatch/plans") return json(res, 200, []);
     if (path === "/api/outbox") return json(res, 200, []);
     if (path === "/api/ledger") return json(res, 200, ledger);
     if (path === "/api/ledger/verify") return json(res, 200, { valid: true, entries: ledger.length });
@@ -347,46 +348,6 @@ const server = createServer(async (req, res) => {
     if (path === "/api/demo/reset") {
       resetState();
       return json(res, 200, { ok: true });
-    }
-    // F14: đề xuất phân công mọi sự vụ đang chờ cho đội đầu tiên; chỉ huy duyệt từng sự vụ.
-    if (path === "/api/dispatch/propose") {
-      const plan_id = `plan-mock-${plans.size + 1}`;
-      const assignments = [...incidents.values()]
-        .filter((i) => i.state === "TRIAGED")
-        .map((i) => ({ incident_id: i.incident_id, team_id: teams[0].team_id }));
-      const plan = { plan_id, status: "DE_XUAT", created_at: nowIso(), assignments };
-      plans.set(plan_id, plan);
-      return json(res, 200, plan);
-    }
-    const decision = path.match(/^\/api\/dispatch\/([^/]+)\/decision$/);
-    if (decision) {
-      const plan = plans.get(decodeURIComponent(decision[1]));
-      if (!plan) return json(res, 404, { detail: "Không tìm thấy phương án." });
-      const body = await readBody(req);
-      for (const a of plan.assignments) {
-        const inc = incidents.get(a.incident_id);
-        if (!inc || !(body.approve ?? []).includes(a.incident_id)) continue;
-        Object.assign(inc, { state: "ASSIGNED", assigned_team_id: a.team_id, last_update_at: nowIso() });
-        emit("incident.upserted", inc);
-      }
-      plan.status = "DA_DUYET";
-      return json(res, 200, plan);
-    }
-    // F15: đội bấm Nhận (ASSIGNED → EN_ROUTE), Đã tới (ghi giờ tới), Đã an toàn (RESOLVED).
-    const team = path.match(/^\/api\/teams\/([^/]+)\/status$/);
-    if (team) {
-      const body = await readBody(req);
-      const inc = incidents.get(body.incident_id);
-      if (!inc || inc.assigned_team_id !== decodeURIComponent(team[1])) {
-        return json(res, 409, { detail: "Sự vụ không giao cho đội này." });
-      }
-      if (body.status === "nhan" && inc.state === "ASSIGNED") inc.state = "EN_ROUTE";
-      else if (body.status === "da_toi" && inc.state === "EN_ROUTE" && !inc.arrived_at) inc.arrived_at = nowIso();
-      else if (body.status === "da_an_toan" && inc.state === "EN_ROUTE") inc.state = "RESOLVED";
-      else return json(res, 409, { detail: "Thao tác không đúng bước." });
-      inc.last_update_at = nowIso();
-      emit("incident.upserted", inc);
-      return json(res, 200, detail(inc));
     }
   }
 

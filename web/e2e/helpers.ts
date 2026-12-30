@@ -72,3 +72,43 @@ export async function blockExternal(page: Page): Promise<string[]> {
   });
   return external;
 }
+
+export interface AssignedIncident {
+  incident_id: string;
+  state: string;
+  ticket_code: string;
+  assigned_team_id: string;
+  location: { lat: number; lon: number };
+}
+
+/** Gửi một tin, đề xuất rồi duyệt đúng lệnh của tin đó dưới tên người chỉ huy; trả về sự vụ đã giao đội. */
+export async function assignIncident(
+  request: APIRequestContext,
+  data: Record<string, unknown>,
+  { beforeDispatch }: { beforeDispatch?: (incidentId: string) => Promise<void> } = {},
+): Promise<AssignedIncident> {
+  const headers = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
+  const { incident_id: id } = await postMessage(request, data);
+  await beforeDispatch?.(id);
+  const proposed = await request.post(`${API}/api/dispatch/propose`, { headers });
+  expect(proposed.ok(), await proposed.text()).toBeTruthy();
+  const { plan_id } = (await proposed.json()) as { plan_id: string };
+  const decided = await request.post(`${API}/api/dispatch/${plan_id}/decision`, { headers, data: { approve: [id] } });
+  expect(decided.ok(), await decided.text()).toBeTruthy();
+  const incident = (await (await request.get(`${API}/api/incidents/${id}`, { headers })).json()) as AssignedIncident;
+  expect(incident.state, "Sự vụ phải được giao đội").toBe("ASSIGNED");
+  return incident;
+}
+
+/** Đổi danh tính demo rồi mở màn Đội ở đúng đội. Nút chọn đội hiện tên ngắn như `shortName` trong field-view.tsx. */
+export async function openTeam(page: Page, request: APIRequestContext, teamId: string, role = "doi_truong"): Promise<void> {
+  const teams = (await (await request.get(`${API}/api/teams`)).json()) as { team_id: string; name: string }[];
+  const name = teams.find((t) => t.team_id === teamId)!.name;
+  const shown = name.replace(/\s*\(TỔNG HỢP\)/i, "").replace(/\s*mô phỏng.*$/i, "").trim();
+  await page.addInitScript(
+    (value) => localStorage.setItem("ban-truc.demo-identity", value),
+    JSON.stringify({ role, actorId: `e2e-${role.replace("_", "-")}` }),
+  );
+  await page.goto("/doi");
+  await page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio", { name: shown }).first().click();
+}

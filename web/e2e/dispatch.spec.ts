@@ -234,3 +234,36 @@ test("ly do ngoai dia ban hien bang loi", async ({ page, request }) => {
   await expect(page.getByText("· ngoài địa bàn, cần kiểm lại vị trí")).toBeVisible();
   await page.unrouteAll({ behavior: "ignoreErrors" }); // lượt hỏi cuối có thể còn dở khi ca đã xong
 });
+
+/** AC-F14-17, T034: lời diễn giải đứng cạnh bảng lệnh, có nhãn nguồn, và không chạm được vào lệnh nào. */
+test("loi dien giai canh bang lenh", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await postMessage(request, {
+    text: "Nước ngập tới mái, 3 người kẹt trên nóc nhà ở thôn Mỹ Xuân xã Hòa Thịnh, cứu với",
+    channel: "web",
+  });
+  const plan = (await propose(page, request)) as Plan & { explanation: { text_vi: string; source: string } };
+  const why = page.getByRole("region", { name: "Vì sao ghép như vậy" });
+  expect(plan.explanation.text_vi).not.toBe("");
+  await expect(why.locator("p")).toHaveText(plan.explanation.text_vi, { useInnerText: true });
+  expect(plan.explanation.source).toBe("rules");
+  await expect(why.getByLabel("Nguồn kết quả: Kết quả của bộ quy tắc, không dùng mô hình")).toBeVisible();
+
+  // Lời văn sai hoặc thiếu cũng không đổi được lệnh: bảng lệnh vẫn lấy từ phương án.
+  const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" });
+  const before = await orders.innerText();
+  for (const [explanation, shown] of [
+    [{ text_vi: "Giao đội khác, 99 người, 1 phút.", source: "llm", model_version: "x" }, "Giao đội khác, 99 người, 1 phút."],
+    [null, "Chưa viết được lời diễn giải"],
+  ] as const) {
+    await page.route("**/api/dispatch/plans", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: ((await res.json()) as Plan[]).map((p) => ({ ...p, explanation })) });
+    });
+    await page.reload();
+    await expect(why).toContainText(shown);
+    expect(await orders.innerText()).toBe(before);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
