@@ -1,7 +1,7 @@
 """F23 (ADR-0010): bộ định tuyến cục bộ trên mạng đường dựng sẵn, và công cụ dựng mạng đường.
 
-Phần đầu chạy trên một mạng nhỏ vẽ tay, đi qua đúng công cụ ``data/tools/build_road_graph.py`` như dữ liệu thật. Phần sau chạy
-trên tệp thật ``data/reference/road_graph/`` với lớp ngập minh họa của S1 (dữ liệu tổng hợp).
+Chạy trên một mạng nhỏ vẽ tay, đi qua đúng công cụ ``data/tools/build_road_graph.py`` như dữ liệu thật. Tệp thật được kiểm ở
+``test_road_data.py``.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib.util
 import itertools
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -169,26 +170,63 @@ def test_speed_follows_the_road_class_surface_and_the_last_stretch_is_walked(tmp
     assert r.meters == pytest.approx(_length("b", "f") + walk, rel=0.002)
 
 
-def test_a_point_joins_the_nearest_road_it_can_reach_within_the_limit(folder):
+def test_a_place_with_no_road_nearby_is_walked_to_up_to_a_limit(folder):
+    """Tâm xã giữa rừng: tới con đường gần nhất rồi đi bộ, có tính giờ. Quá 5 km thì coi là không có đường."""
     router = LocalRoadRouter(folder)
-    beside_the_loose_road = (
-        13.0301,
-        109.165,
-    )  # cạnh g-h, đường rời không xe nào tới được; mạng chính cách 2,7 km
+    forest = (13.0301, 109.165)  # cạnh g-h, đường rời đã bị bỏ lúc dựng tệp; mạng chính cách 2,7 km
+    r = router.route(NODES["a"], forest, exclude=())
+    assert r.coords[-2] == pytest.approx((13.0301, 109.14), abs=2e-4)  # chỗ nối nằm trên e-c
+    by_road = router.route(NODES["a"], r.coords[-2], exclude=())
+    assert r.seconds - by_road.seconds == pytest.approx(
+        haversine_m(*r.coords[-2], *forest) / OFF_ROAD_KMH * 3.6, rel=0.01
+    )
     with pytest.raises(RouteNotFoundError):
-        router.route(NODES["a"], beside_the_loose_road, exclude=())
-    far = LocalRoadRouter(folder, snap_m=3000).route(NODES["a"], beside_the_loose_road, exclude=())
-    assert far.coords[-1] == beside_the_loose_road
-    assert far.coords[-2] == pytest.approx((13.0301, 109.14), abs=2e-4)  # chỗ nối nằm trên e-c
+        router.route(NODES["a"], (13.0301, 109.19), exclude=())
+
+
+# Ngõ b-f như trên; a-p-q là đường ở phía bên kia, cách đầu trong của ngõ chừng 170 m tới 780 m tùy vĩ độ của p, q
+MOUTH = [(109.115, 13.003), (109.125, 13.003), (109.125, 13.005), (109.115, 13.005), (109.115, 13.003)]
+
+
+def _across(folder: Path, lat: float) -> LocalRoadRouter:
+    nodes = {**NODES, "p": (lat, 109.10), "q": (lat, 109.13)}
+    ways = [
+        ({"highway": "primary"}, "abc"),
+        ({"highway": "residential"}, "bf"),
+        ({"highway": "tertiary"}, "apq"),
+    ]
+    return LocalRoadRouter(write_network(folder, ways, nodes))
+
+
+def test_a_village_cut_off_from_its_road_is_not_reached_on_foot_from_the_far_side(tmp_path):
+    """Đầu ngõ ngập. Đường bên kia chỉ cách nhà 780 m, nhưng giữa hai bên có thể là sông: báo không tới được."""
+    router, house = _across(tmp_path / "g", 13.026), (13.019, 109.1202)
+    assert router.route(NODES["a"], house, exclude=()).meters == pytest.approx(
+        _length("a", "b") + haversine_m(*NODES["b"], *house), rel=0.01
+    )
+    with pytest.raises(RouteNotFoundError):
+        router.route(NODES["a"], house, exclude=[MOUTH])
+
+
+def test_a_base_on_a_cut_off_lane_leaves_by_the_road_behind_it(tmp_path):
+    """Căn cứ nằm sát ngõ đã ngập đầu ra, nhưng sau lưng 170 m có đường khác: xe đi được, không kẹt cả đội."""
+    router, base = _across(tmp_path / "g", 13.0205), (13.019, 109.1202)
+    r = router.route(base, NODES["a"], exclude=[MOUTH])
+    assert r.coords[1] == pytest.approx((13.0205, 109.1202), abs=2e-4)
+    walk = haversine_m(*base, *r.coords[1])
+    road = r.meters - walk
+    assert r.seconds == pytest.approx(
+        walk / OFF_ROAD_KMH * 3.6 + road / SPEED_KMH[TeamMode.DUONG_BO]["tertiary"] * 3.6, rel=0.01
+    )
+    assert not crosses(_layer(MOUTH), r.coords)
 
 
 def test_a_cut_off_lane_is_skipped_for_the_next_road(folder):
     """Nhà sát ngõ b-f nhưng đầu ngõ ngập: xe không vào được ngõ thì nối từ đường e-c xa hơn, không báo "không có đường"."""
-    mouth = [(109.115, 13.003), (109.125, 13.003), (109.125, 13.005), (109.115, 13.005), (109.115, 13.003)]
     house = (13.018, 109.121)
     router = LocalRoadRouter(folder, snap_m=3000)
     assert router.route(NODES["a"], house, exclude=()).coords[-2] == pytest.approx((13.018, 109.12), abs=2e-4)
-    assert router.route(NODES["a"], house, exclude=[mouth]).coords[-2] == pytest.approx(
+    assert router.route(NODES["a"], house, exclude=[MOUTH]).coords[-2] == pytest.approx(
         (13.018, 109.14), abs=2e-4
     )
 
@@ -213,6 +251,32 @@ def test_two_junctions_rounded_to_the_same_point_do_not_break_the_route(tmp_path
     assert router.route(NODES["c"], NODES["a"], exclude=()).meters == pytest.approx(
         _length("a", "b", "c"), abs=2
     )
+
+
+def test_a_dry_house_at_the_edge_of_the_water_is_reached_a_few_metres_short(folder):
+    """Nhà khô cách mép vùng ngập 3 m: xe dừng lùi ra ngoài khoảng an toàn, không báo "không tới được". Nhà trong vùng thì có."""
+    house = (13.002, 109.108 - 3 / 108_350)
+    r = LocalRoadRouter(folder).route(NODES["a"], house, exclude=[CUT_AB])
+    assert haversine_m(*r.coords[-1], *house) < 10
+    assert not crosses(_layer(CUT_AB), r.coords, 5.0)
+    back = LocalRoadRouter(folder).route(house, NODES["a"], exclude=[CUT_AB])
+    assert back.meters == pytest.approx(r.meters, abs=1)
+    for inside in ((13.002, 109.1081), (13.002, 109.11)):
+        with pytest.raises(RouteNotFoundError):
+            LocalRoadRouter(folder).route(NODES["a"], inside, exclude=[CUT_AB])
+
+
+def test_a_busy_machine_answers_later_but_keeps_the_flood_route(folder, monkeypatch):
+    """Đồng hồ chạy vọt (máy đang bận việc khác) không làm mất tuyến; chỉ lần tìm tốn quá nhiều giờ CPU mới bị ngắt."""
+    monkeypatch.setattr("cuunan.geo.road_router._CHECK_EVERY", 1)
+    want = LocalRoadRouter(folder).route(NODES["a"], NODES["b"], exclude=[CUT_AB])
+    wall = itertools.count(0, 100)
+    monkeypatch.setattr(time, "monotonic", lambda: next(wall))
+    assert LocalRoadRouter(folder).route(NODES["a"], NODES["b"], exclude=[CUT_AB]) == want
+    cpu = itertools.count(0, 100)
+    monkeypatch.setattr(time, "thread_time", lambda: next(cpu))
+    with pytest.raises(RouterTimeoutError):
+        LocalRoadRouter(folder).route(NODES["a"], NODES["b"], exclude=[CUT_AB])
 
 
 def test_same_question_same_route_in_any_order(folder):

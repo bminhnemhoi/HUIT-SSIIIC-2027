@@ -27,15 +27,16 @@ import numpy as np
 import shapely
 from cuunan.domain.enums import TeamMode
 from cuunan.domain.planar import project
-from cuunan.geo.road_router import BRIDGE, CLASSES, MAIN, ONEWAY, SPEED_KMH, TUNNEL, UNPAVED
+from cuunan.geo.road_router import BRIDGE, CLASSES, MAIN, ONEWAY, SPEED_KMH, TUNNEL, UNPAVED, pack
 
 OUT = Path(__file__).resolve().parents[1] / "reference" / "road_graph"
-# nam, tây, bắc, đông. Phủ mọi căn cứ đội và mọi tọa độ trong nhãn của S1, S3, cộng lề để đi vòng (README.md của thư mục ra)
+# nam, tây, bắc, đông. "dak-lak" phủ trọn 102 xã của tỉnh cộng lề để đi vòng, vì sự vụ ngoài vùng có dữ liệu đường không bao
+# giờ được giao cho xe. "mien-trung" chỉ phủ căn cứ đội và tọa độ trong nhãn của S3.
 REGIONS = {
-    "dak-lak": (12.6, 108.6, 13.8, 109.5),
+    "dak-lak": (12.1, 107.4, 13.75, 109.5),
     "mien-trung": (14.6, 107.2, 16.8, 109.1),
 }
-SIMPLIFY_M = 3.0
+SIMPLIFY_M = 5.0
 FOOT = {"path", "footway", "pedestrian", "cycleway", "steps", "bridleway"}
 UNPAVED_SURFACES = {
     "unpaved",
@@ -257,16 +258,13 @@ def arrays(edges: list[Edge], at: dict[int, tuple[float, float]], lat0: float) -
         for a, b, cls, flag, inner in rows
     ]
     rows.sort()
-    node = np.array([[round(c * 1e5) for c in at[ref]] for ref in refs], dtype=np.int32)
-    points = np.array([p for row in rows for p in row[4]], dtype=np.int32).reshape(-1, 2)
     return {
-        "node": np.diff(node, axis=0, prepend=np.zeros((1, 2), np.int32)),
-        "u": np.diff(np.array([r[0] for r in rows], np.int32), prepend=np.int32(0)),
-        "v": np.diff(np.array([r[1] for r in rows], np.int32), prepend=np.int32(0)),
-        "cls": np.array([r[2] for r in rows], np.uint8),
-        "flag": np.array([r[3] for r in rows], np.uint8),
-        "npt": np.array([len(r[4]) for r in rows], np.uint16),
-        "pts": np.diff(points, axis=0, prepend=np.zeros((1, 2), np.int32)),
+        "node": pack(np.array([[round(c * 1e5) for c in at[ref]] for ref in refs])),
+        # nút đầu, nút cuối, số điểm uốn
+        "edge": pack(np.array([(a, b, len(inner)) for a, b, _, _, inner in rows])),
+        "pts": pack(np.array([p for row in rows for p in row[4]], dtype=np.int64).reshape(-1, 2)),
+        "cls": np.array([row[2] for row in rows], np.uint8),
+        "flag": np.array([row[3] for row in rows], np.uint8),
     }
 
 
@@ -293,8 +291,8 @@ def build(name: str, ways: list[Way]) -> tuple[dict[str, np.ndarray], dict[str, 
         "classes": list(CLASSES),
         "simplify_m": SIMPLIFY_M,
         "ways": len(ways),
-        "nodes": len(data["node"]),
-        "edges": len(data["u"]),
+        "nodes": data["node"].shape[2],
+        "edges": len(data["cls"]),
         "km": after,
         "km_dropped_islands": sum(before.values()) - sum(after.values()),
     }

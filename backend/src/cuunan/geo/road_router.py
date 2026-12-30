@@ -9,8 +9,9 @@ hỏi sáu mươi sự vụ chỉ tốn một lần tìm. Cùng đầu vào thì
 
 - **Vùng chặn**: xét hình thật của từng đoạn đường, không chỉ hai đầu. Đoạn nào chạm vùng (nới ``clearance_m``) thì không đi
   qua được, nhưng phần khô ở mỗi đầu vẫn dùng được để tới một điểm nằm trên đó.
-- **Nối vào đường**: điểm hỏi nối thẳng vào chỗ gần nhất trên đường còn tới được, không quá ``snap_m`` mét và không cắt vùng
-  chặn. Quãng nối tính theo tốc độ đi bộ, vì ở đó bản đồ không có đường cho xe.
+- **Nối vào đường**: điểm hỏi nối thẳng vào chỗ gần nhất trên đường còn tới được. Chỗ đó chỉ được xa hơn con đường khô gần
+  nhất ``snap_m`` mét: làng có đường nhưng bị cô lập thì phải báo không tới được, không cho đội "đi bộ" qua sông từ bờ bên
+  kia. Quãng nối không cắt vùng chặn và tính theo tốc độ đi bộ, vì ở đó bản đồ không có đường cho xe.
 - **Một chiều** áp dụng cho xe, không áp dụng cho người đi bộ.
 - **Không xét**: cấm rẽ, tải trọng và bề rộng cầu, cổng chắn, đường đang hỏng mà chưa ai vẽ vùng chặn.
 """
@@ -25,7 +26,7 @@ import math
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -91,7 +92,11 @@ SPEED_KMH: dict[TeamMode, dict[str, float]] = {
 UNPAVED_FACTOR = 0.7  # đường đất, sỏi: xe chậm lại; người đi bộ thì không
 OFF_ROAD_KMH = 3.5  # quãng nối từ đường tới điểm hỏi
 
-SNAP_M = 1000.0
+SNAP_M = 300.0  # chỗ nối được xa hơn con đường khô gần nhất chừng này
+# Tin chỉ nêu tên xã được đặt ở tâm xã, có khi giữa rừng (ở Đắk Lắk 5 trong 102 tâm xã cách đường hơn 2 km). Xa hơn mức này
+# thì coi như không có đường tới.
+FAR_M = 5000.0
+_NEAR_M = 1000.0  # vòng tìm đầu tiên, đủ cho gần hết các điểm; chỉ để nhanh
 TREES = 32  # số lần tìm giữ lại (mỗi căn cứ một lần, với một lớp chặn)
 _CHECK_EVERY = 4096  # số nút xét giữa hai lần xem đồng hồ
 
@@ -102,6 +107,18 @@ def _haversine(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     d = p2 - p1
     h = np.sin(d[:, 0] / 2) ** 2 + np.cos(p1[:, 0]) * np.cos(p2[:, 0]) * np.sin(d[:, 1] / 2) ** 2
     return 2 * EARTH_R_M * np.arcsin(np.sqrt(h))
+
+
+def pack(table: np.ndarray) -> np.ndarray:
+    """Bảng số nguyên ``(dòng, cột)`` → dạng nén tốt: hiệu của hai dòng liền nhau, mỗi byte của số một mặt ``(cột, 4, dòng)``."""
+    step = np.diff(table.astype(np.int64).T, axis=1, prepend=0)
+    folded = ((step << 1) ^ (step >> 63)).astype("<u4")  # số âm nhỏ thành số dương nhỏ
+    return folded[..., None].view(np.uint8).transpose(0, 2, 1)
+
+
+def unpack(packed: np.ndarray) -> np.ndarray:
+    folded = np.ascontiguousarray(packed.transpose(0, 2, 1)).view("<u4")[..., 0].astype(np.int64)
+    return np.cumsum((folded >> 1) ^ -(folded & 1), axis=1).T
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,7 +134,9 @@ class _Spot:
 class _Closed:
     """Mạng đường khi có vùng chặn. ``dry``: đoạn bị chặn → độ dài phần khô tính từ đầu và từ cuối đoạn."""
 
-    zone: BaseGeometry | None
+    flooded: BaseGeometry | None
+    zone: BaseGeometry | None  # ``flooded`` nới thêm ``clearance_m``
+    rim: BaseGeometry | None  # đường viền ngay ngoài ``zone``: chỗ khô gần mép nước nhất
     blocked: bytearray
     dry: dict[int, tuple[float, float]]
     stub_edges: np.ndarray
@@ -126,11 +145,14 @@ class _Closed:
 
 @dataclass(frozen=True, slots=True)
 class _Tree:
-    """Kết quả một lần tìm từ một điểm đi."""
+    """Kết quả một lần tìm từ một điểm đi. ``starts`` là các chỗ lên đường quanh điểm đó: chỗ gần nhất có thể là ngõ cụt đã bị
+    ngập hai đầu."""
 
-    start: _Spot
-    exits: dict[int, tuple[float, float]]  # nút đầu tiên gặp → (giây, vị trí của nút trên đoạn xuất phát)
-    seconds: list[float]  # theo nút
+    starts: list[_Spot]
+    exits: dict[
+        int, tuple[float, _Spot, float]
+    ]  # nút đầu tiên gặp → (giây, lên đường ở đâu, vị trí của nút trên đoạn đó)
+    seconds: list[float]  # theo nút, gồm cả quãng nối từ điểm đi
     via: list[int]  # cung đi vào nút; -1 khi đi thẳng từ điểm đi
 
 
@@ -139,10 +161,9 @@ class RoadNetwork:
 
     def __init__(self, data: Any, meta: dict[str, Any], mode: TeamMode) -> None:
         self.version: str = meta["version"]
-        node = np.cumsum(data["node"], axis=0, dtype=np.int64) / 1e5  # tệp lưu hiệu của hai dòng liền nhau
-        self.u, self.v = np.cumsum(data["u"], dtype=np.int64), np.cumsum(data["v"], dtype=np.int64)
-        inner = np.cumsum(data["pts"], axis=0, dtype=np.int64) / 1e5
-        count = data["npt"].astype(np.int64) + 2
+        node, inner = unpack(data["node"]) / 1e5, unpack(data["pts"]) / 1e5
+        self.u, self.v, inside = unpack(data["edge"]).T
+        count = inside + 2
         self.first = np.concatenate(([0], np.cumsum(count)))  # đoạn e có các đỉnh first[e] : first[e + 1]
         ends = np.zeros(self.first[-1], dtype=bool)
         ends[self.first[:-1]] = ends[self.first[1:] - 1] = True
@@ -195,20 +216,22 @@ class RoadNetwork:
     def close(self, exclude: Sequence[Sequence[LonLat]], clearance_m: float) -> _Closed:
         """Những đoạn chạm vùng chặn, và phần khô còn lại ở hai đầu của từng đoạn đó."""
         blocked = bytearray(len(self.lines))
-        nothing = _Closed(None, blocked, {}, np.empty(0, dtype=np.int64), np.empty(0, dtype=object))
+        nothing = _Closed(
+            None, None, None, blocked, {}, np.empty(0, dtype=np.int64), np.empty(0, dtype=object)
+        )
         if not exclude:
             return nothing
         rings = [[project(lat, lon, self.lat0) for lon, lat in ring] for ring in exclude]
-        zone = shapely.union_all(shapely.polygons([shapely.linearrings(r) for r in rings])).buffer(
-            clearance_m
-        )
+        flooded = shapely.union_all(shapely.polygons([shapely.linearrings(r) for r in rings]))
+        zone = flooded.buffer(clearance_m)
+        rim = flooded.buffer(clearance_m + 0.5).boundary
         shapely.prepare(zone)
         hit = np.sort(self.index.query(zone, predicate="intersects"))
         hit = hit[self.open[hit]]
         for e in hit.tolist():
             blocked[e] = 1
         if not len(hit):
-            return _Closed(zone, blocked, {}, nothing.stub_edges, nothing.stubs)
+            return _Closed(flooded, zone, rim, blocked, {}, nothing.stub_edges, nothing.stubs)
         lines = self.lines[hit]
         wet, owner = shapely.get_coordinates(shapely.intersection(lines, zone), return_index=True)
         at = shapely.points(wet)
@@ -225,12 +248,39 @@ class RoadNetwork:
                 if part[1] - part[0] > 1.0:
                     edges.append(e)
                     stubs.append(substring(line, *part))
-        return _Closed(zone, blocked, dry, np.array(edges, dtype=np.int64), np.array(stubs, dtype=object))
+        return _Closed(
+            flooded, zone, rim, blocked, dry, np.array(edges, dtype=np.int64), np.array(stubs, dtype=object)
+        )
 
-    def spots(self, p: LatLon, closed: _Closed, allowed: np.ndarray, snap_m: float):
-        """Chỗ còn đi được trên các đoạn quanh ``p``, gần trước, mà quãng nối không cắt vùng chặn."""
+    def dry_point(self, p: LatLon, closed: _Closed) -> LatLon | None:
+        """Chỗ khô để xe đứng cho điểm ``p``: chính nó, hoặc lùi vài mét khi ``p`` khô mà nằm sát mép nước (điểm tiếp cận ở
+        mép vùng ngập thường như vậy). ``None``: ``p`` nằm trong vùng chặn."""
         at = shapely.Point(project(*p, self.lat0))
-        near = np.sort(self.index.query(at, predicate="dwithin", distance=snap_m))
+        if closed.zone is None or not closed.zone.intersects(at):
+            return p
+        if closed.flooded.intersects(at):
+            return None
+        x, y = shapely.get_coordinates(shapely.shortest_line(at, closed.rim))[1]
+        return unproject(float(x), float(y), self.lat0)
+
+    def spots(self, p: LatLon, closed: _Closed, allowed: np.ndarray, snap_m: float) -> Iterator[_Spot]:
+        """Chỗ còn đi được trên các đoạn quanh ``p``, gần trước, không xa hơn chỗ đầu tiên quá ``snap_m``."""
+        at = shapely.Point(project(*p, self.lat0))
+        for reach in (_NEAR_M, FAR_M):
+            dry = self._dry_spots(at, closed, allowed, reach)
+            first = next(dry, None)
+            if first is not None and (reach == FAR_M or first.gap_m + snap_m <= reach):
+                yield first
+                for spot in dry:
+                    if spot.gap_m > first.gap_m + snap_m:
+                        return
+                    yield spot
+                return
+
+    def _dry_spots(
+        self, at: BaseGeometry, closed: _Closed, allowed: np.ndarray, reach: float
+    ) -> Iterator[_Spot]:
+        near = np.sort(self.index.query(at, predicate="dwithin", distance=reach))
         near = near[allowed[near] & (np.frombuffer(closed.blocked, dtype=np.uint8)[near] == 0)]
         edges, lines = near, self.lines[near]
         if len(closed.stubs):
@@ -238,7 +288,7 @@ class RoadNetwork:
             lines = np.concatenate((lines, closed.stubs))
         gaps = shapely.distance(lines, at)
         for k in np.lexsort((edges, gaps)).tolist():
-            if gaps[k] > snap_m:
+            if gaps[k] > reach:
                 return
             e = int(edges[k])
             if not allowed[e]:
@@ -257,20 +307,26 @@ class RoadNetwork:
         lo, hi, eps = min(a, b), max(a, b), 0.5
         return hi <= head + eps or lo >= float(self.length[e]) - tail - eps
 
-    def exits(self, s: _Spot, closed: _Closed) -> dict[int, tuple[float, float]]:
-        """Từ chỗ ``s`` ra tới hai đầu đoạn. Đoạn khép kín có hai đầu là một nút thì giữ đầu tới sớm hơn."""
-        e, size = s.edge, float(self.length[s.edge])
-        out: dict[int, tuple[float, float]] = {}
-        for node, whole, end in ((self.u[e], self.backward[e], 0.0), (self.v[e], self.forward[e], size)):
-            t = abs(end - s.along) / size * float(whole)
-            if math.isfinite(t) and self._clear(closed, e, s.along, end):
-                out[int(node)] = min(out.get(int(node), (math.inf, 0.0)), (t, end))
+    def exits(self, starts: list[_Spot], closed: _Closed) -> dict[int, tuple[float, _Spot, float]]:
+        """Từ các chỗ lên đường ra tới hai đầu đoạn; nút nào ra được từ nhiều chỗ thì giữ chỗ tới sớm nhất."""
+        out: dict[int, tuple[float, _Spot, float]] = {}
+        for s in starts:
+            e, size = s.edge, float(self.length[s.edge])
+            for node, whole, end in ((self.u[e], self.backward[e], 0.0), (self.v[e], self.forward[e], size)):
+                t = s.gap_m / OFF_ROAD_KMH * 3.6 + abs(end - s.along) / size * float(whole)
+                known = out.get(int(node))
+                if (
+                    math.isfinite(t)
+                    and (known is None or t < known[0])
+                    and self._clear(closed, e, s.along, end)
+                ):
+                    out[int(node)] = (t, s, end)
         return out
 
-    def search(self, start: _Spot, closed: _Closed, deadline: float) -> _Tree:
+    def search(self, starts: list[_Spot], closed: _Closed, deadline: float) -> _Tree:
         seconds, via = [math.inf] * (len(self.ptr) - 1), [-1] * (len(self.ptr) - 1)
-        exits = self.exits(start, closed)
-        heap = sorted((t, node) for node, (t, _) in exits.items())
+        exits = self.exits(starts, closed)
+        heap = sorted((t, node) for node, (t, _, _) in exits.items())
         for t, node in heap:
             seconds[node] = t
         ptr, head, cost, arc_edge, blocked = self.ptr, self.head, self.cost, self.arc_edge, closed.blocked
@@ -280,29 +336,30 @@ class RoadNetwork:
             if d > seconds[a]:
                 continue
             seen += 1
-            if not seen % _CHECK_EVERY and time.monotonic() >= deadline:
+            if not seen % _CHECK_EVERY and time.thread_time() >= deadline:
                 raise RouterTimeoutError("bộ định tuyến cục bộ quá thời hạn")
             for k in range(ptr[a], ptr[a + 1]):
                 b, t = head[k], d + cost[k]
                 if t < seconds[b] and not blocked[arc_edge[k]]:
                     seconds[b], via[b] = t, k
                     heapq.heappush(heap, (t, b))
-        return _Tree(start, exits, seconds, via)
+        return _Tree(starts, exits, seconds, via)
 
-    def arrive(self, tree: _Tree, s: _Spot, closed: _Closed) -> tuple[float, int | None, float] | None:
-        """``(giây, nút cuối đi qua, vị trí của nút đó trên đoạn)`` để tới chỗ ``s``; nút ``None`` là đi dọc chính đoạn
-        xuất phát. ``None``: không tới được."""
+    def arrive(self, tree: _Tree, s: _Spot, closed: _Closed) -> tuple[float, int | _Spot, float] | None:
+        """``(giây, nút cuối đi qua, vị trí của nút đó trên đoạn)`` để tới chỗ ``s``. Đi dọc một đoạn duy nhất thì thay nút
+        bằng chỗ lên đường. ``None``: không tới được."""
         e, size = s.edge, float(self.length[s.edge])
-        ways: list[tuple[float, int | None, float]] = []
+        ways: list[tuple[float, int | _Spot, float]] = []
         for node, whole, end in ((self.u[e], self.forward[e], 0.0), (self.v[e], self.backward[e], size)):
             t = tree.seconds[node] + abs(s.along - end) / size * float(whole)
             if math.isfinite(t) and self._clear(closed, e, end, s.along):
                 ways.append((t, int(node), end))
-        if e == tree.start.edge and self._clear(closed, e, tree.start.along, s.along):
-            ahead = s.along - tree.start.along
-            t = abs(ahead) / size * float(self.forward[e] if ahead >= 0 else self.backward[e])
-            if math.isfinite(t):
-                ways.append((t, None, 0.0))
+        for start in tree.starts:
+            if start.edge == e and self._clear(closed, e, start.along, s.along):
+                ahead = s.along - start.along
+                t = abs(ahead) / size * float(self.forward[e] if ahead >= 0 else self.backward[e])
+                if math.isfinite(t):
+                    ways.append((start.gap_m / OFF_ROAD_KMH * 3.6 + t, start, start.along))
         return min(ways, key=lambda w: w[0], default=None)
 
     def _part(self, e: int, a: float, b: float) -> list[LatLon]:
@@ -315,17 +372,17 @@ class RoadNetwork:
         line = [ends[0], *((float(x), float(y)) for x, y in inner), ends[1]]
         return [unproject(x, y, self.lat0) for x, y in (line if a <= b else reversed(line))]
 
-    def trace(self, tree: _Tree, s: _Spot, node: int | None, end: float) -> list[LatLon]:
-        """Hình của tuyến từ điểm đi trên đường tới chỗ ``s``."""
-        begin = tree.start
-        if node is None:
-            return self._part(s.edge, begin.along, s.along)
+    def trace(self, tree: _Tree, s: _Spot, node: int | _Spot, end: float) -> list[LatLon]:
+        """Hình của tuyến từ chỗ lên đường tới chỗ ``s``."""
+        if isinstance(node, _Spot):
+            return self._part(s.edge, end, s.along)
         arcs: list[int] = []
         while tree.via[node] >= 0:
             arcs.append(tree.via[node])
             e = self.arc_edge[arcs[-1]]
             node = int(self.v[e] if self.arc_back[arcs[-1]] else self.u[e])
-        out = self._part(begin.edge, begin.along, tree.exits[node][1])
+        _, begin, first = tree.exits[node]
+        out = self._part(begin.edge, begin.along, first)
         for k in reversed(arcs):
             e = self.arc_edge[k]
             shape = self.shape[self.first[e] : self.first[e + 1]].tolist()
@@ -395,31 +452,33 @@ class LocalRoadRouter:
     def route(self, origin: LatLon, dest: LatLon, *, exclude: Sequence[Sequence[LonLat]]) -> Route:
         with self._lock:
             net = self._network(origin, dest)
-            deadline = time.monotonic() + self.timeout_s
+            # Giờ CPU của chính lần hỏi này, không phải giờ đồng hồ: máy đang bận thì trả lời chậm hơn, chứ không bỏ tuyến
+            # tránh ngập để về ước lượng. Nhờ vậy cùng đầu vào vẫn cùng tuyến.
+            deadline = time.thread_time() + self.timeout_s
             rings = tuple(tuple((float(x), float(y)) for x, y in ring) for ring in exclude)
             closed = self._closed.get((net.version, rings))
             if closed is None:
                 closed = net.close(rings, self.clearance_m)
                 _keep(self._closed, (net.version, rings), closed, 2)
-            tree = self._tree(net, origin, rings, closed, deadline)
-            for spot in net.spots(dest, closed, net.stops, self.snap_m):
+            begin, end = net.dry_point(origin, closed), net.dry_point(dest, closed)
+            if begin is None or end is None:
+                raise RouteNotFoundError("điểm đi hoặc điểm đến nằm trong vùng chặn")
+            tree = self._tree(net, begin, rings, closed, deadline)
+            for spot in net.spots(end, closed, net.stops, self.snap_m):
                 way = net.arrive(tree, spot, closed)
                 if way is not None:
                     break
             else:
-                raise RouteNotFoundError(
-                    f"không có đường tới được trong vòng {self.snap_m:.0f} m quanh điểm đến"
-                )
-            line = [origin, *net.trace(tree, spot, *way[1:]), dest]
+                raise RouteNotFoundError("các đường quanh điểm đến đều không tới được từ điểm đi")
+            line = [begin, *net.trace(tree, spot, *way[1:]), end]
         coords = tuple(p for p, q in itertools.pairwise([*line, None]) if p != q) or (origin,)
         if len(coords) == 1:
-            coords = (origin, dest)
+            coords = (begin, end)
         points = np.array(coords)
-        gap = tree.start.gap_m + spot.gap_m
         return Route(
             coords=coords,
             meters=float(_haversine(points[:-1], points[1:]).sum()),
-            seconds=way[0] + gap / OFF_ROAD_KMH * 3.6,
+            seconds=way[0] + spot.gap_m / OFF_ROAD_KMH * 3.6,
             source=f"local:{net.version}",
         )
 
@@ -429,12 +488,10 @@ class LocalRoadRouter:
         key = (net.version, origin, rings)
         tree = self._trees.get(key)
         if tree is None:
-            start = next(net.spots(origin, closed, net.starts, self.snap_m), None)
-            if start is None:
-                raise RouteNotFoundError(
-                    f"không có đường nào dùng được trong vòng {self.snap_m:.0f} m quanh điểm đi"
-                )
-            tree = net.search(start, closed, deadline)
+            starts = list(net.spots(origin, closed, net.starts, self.snap_m))
+            if not starts:
+                raise RouteNotFoundError("không có đường nào dùng được quanh điểm đi")
+            tree = net.search(starts, closed, deadline)
             _keep(self._trees, key, tree, TREES)
         return tree
 
@@ -445,4 +502,4 @@ def _keep(cache: OrderedDict[Any, Any], key: Any, value: Any, size: int) -> None
         cache.popitem(last=False)
 
 
-__all__ = ["CLASSES", "OFF_ROAD_KMH", "SPEED_KMH", "LocalRoadRouter", "RoadNetwork"]
+__all__ = ["CLASSES", "OFF_ROAD_KMH", "SPEED_KMH", "LocalRoadRouter", "RoadNetwork", "pack"]
