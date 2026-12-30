@@ -13,13 +13,12 @@ payload ``interrupt()`` của đồ thị duyệt. Chế độ chỉ đổi nh�
 
 from __future__ import annotations
 
-import json
 import logging
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from cuunan import RULESET_VERSION
 from cuunan.domain.enums import ActorKind, Hazard, IncidentState, Priority, Role
@@ -88,7 +87,7 @@ class BlindAssessment(Strict):
 
 
 class BaseAccuracy(BaseModel):
-    """Tệp ``eval/results/base_accuracy.json`` do ``eval/base_accuracy.py`` xuất: con số không đi một mình."""
+    """Một dòng của ``eval/results/base_accuracy.json`` do ``eval/base_accuracy.py`` xuất: con số không đi một mình."""
 
     model_config = ConfigDict(extra="ignore")
     accuracy: float = Field(ge=0, le=1)
@@ -96,21 +95,25 @@ class BaseAccuracy(BaseModel):
     n: int = Field(gt=0)
     role: Literal["giu_rieng"]  # số đo trên S1 hay S3 không được hiện (AG8)
     ruleset_version: str
-    provider: str  # nhà cung cấp mô hình lúc đo; "none" là chỉ quy tắc
+    provider: str  # nhà cung cấp mô hình lúc đo; "none" là không dùng mô hình ngôn ngữ
+    second_reader: bool
     notice_vi: str = Field(min_length=1)  # câu phải kèm mỗi khi trích số (eval/PROTOCOL.md mục 2.1)
 
 
-def load_base_accuracy(path: Path, provider: str = "none") -> dict[str, Any]:
-    """Độ chính xác nền đo trên tập giữ riêng, bằng đúng bộ luật và mô hình đang chạy (research R8).
+def load_base_accuracy(path: Path, provider: str = "none", *, second_reader: bool = False) -> dict[str, Any]:
+    """Độ chính xác nền đo trên tập giữ riêng, bằng đúng cấu hình đang chạy (research R8).
 
+    Lần đo có hai cấu hình, mỗi cấu hình một dòng; chỉ dòng trùng cả bộ luật, mô hình và người đọc thứ hai được lên màn.
     Thiếu tệp, tệp hỏng hoặc phiên bản lệch thì trả ``{"measured": False, "label_vi": "chưa đo"}``, không có con số nào
     (AC-F13-20, AG8).
     """
     try:
-        data = BaseAccuracy.model_validate(json.loads(path.read_text(encoding="utf-8")))
+        rows = TypeAdapter(list[BaseAccuracy]).validate_json(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, ValidationError):
         return dict(UNMEASURED)
-    if (data.ruleset_version, data.provider) != (RULESET_VERSION, provider):
+    running = (RULESET_VERSION, provider, second_reader)
+    data = next((r for r in rows if (r.ruleset_version, r.provider, r.second_reader) == running), None)
+    if data is None:
         return dict(UNMEASURED)
     return {"measured": True, **data.model_dump(include={"accuracy", "measured_on", "n", "notice_vi"})}
 
@@ -201,7 +204,7 @@ class BlindService:
 
     def _base_accuracy(self) -> dict[str, Any]:
         s = self._c.settings
-        return load_base_accuracy(s.base_accuracy_path, s.llm_provider.value)
+        return load_base_accuracy(s.base_accuracy_path, s.llm_provider.value, second_reader=s.second_reader)
 
     def decorate(self, view: dict[str, Any], inc: Incident, viewer_id: str | None) -> dict[str, Any]:
         """Bổ sung khối ``blind`` cho người đã đánh giá (mức độc lập, đề xuất vừa hiện ra, mức cuối)."""

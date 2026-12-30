@@ -24,7 +24,7 @@ Chép cả thư mục gói ra máy demo, bật Docker Desktop, rồi:
 bash infra/offline/start.sh            # chạy từ thư mục gói
 ```
 
-Bản Chung kết chạy chỉ bộ quy tắc (Vai A chọn ngày 24/12/2026). Gói có kèm mô hình thì trình diễn mô hình riêng bằng:
+Bản Chung kết chạy bộ quy tắc và người đọc thứ hai (bộ phân loại thống kê), không có mô hình ngôn ngữ (Vai A chọn ngày 24/12 và 25/12/2026). Gói có kèm mô hình thì trình diễn mô hình riêng bằng:
 
 ```bash
 CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh

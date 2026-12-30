@@ -454,6 +454,7 @@ def health(center: CenterDep) -> dict[str, Any]:
         "mode_changed_at": mode.changed_at.isoformat(),
         "llm_provider": center.llm_provider,
         "llm_model": center.llm_model,  # F07 T009: mô hình đang ghim; None khi chỉ dùng quy tắc
+        "second_reader": second_reader().version if center.settings.second_reader else None,  # F07 T053
         "llm_cache_entries": len(center.cache),
         "incidents": len(center.store.incidents),
         "messages": len(center.store.messages),  # mọi tin đã nhận từ đầu phiên, kể cả tin đã gộp (F12 T018)

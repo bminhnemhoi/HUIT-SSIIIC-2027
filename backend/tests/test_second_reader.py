@@ -138,3 +138,4 @@ def test_meta_says_whether_it_is_on(settings, monkeypatch, flag, shown):
     monkeypatch.setattr(api, "get_settings", lambda: settings.model_copy(update={"second_reader": flag}))
     with TestClient(api.app) as client:
         assert client.get("/api/meta").json()["second_reader"] == shown
+        assert client.get("/health").json()["second_reader"] == shown

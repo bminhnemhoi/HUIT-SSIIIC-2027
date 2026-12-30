@@ -75,7 +75,7 @@ Giám khảo muốn thấy: phần thông minh thực chất, khác biệt rõ v
 
 ### 6. AI làm gì, con người quyết gì?
 
-Máy làm phần đọc và sắp xếp: tách số điện thoại, trích nơi ở, số người, nhóm dễ tổn thương, gộp tin trùng, đề xuất mức ưu tiên kèm lý do, và đề xuất phương án điều đội bằng bộ giải VROOM. Con người quyết mọi việc có hậu quả: duyệt hay sửa mức, hạ P1, bác bỏ sự vụ, phê duyệt từng lệnh điều động, xuất báo cáo ra ngoài. Các bước đó đi qua luật chính sách dạng mã và vào nhật ký; ví dụ cán bộ trực bấm phê duyệt thì POL-004 chặn, chỉ người chỉ huy duyệt được.
+Máy làm phần đọc và sắp xếp: tách số điện thoại, trích nơi ở, số người, nhóm dễ tổn thương, gộp tin trùng, đề xuất mức ưu tiên kèm lý do, và đề xuất phương án điều đội bằng bộ giải VROOM. Mức do luật đặt; một bộ soát thống kê nhỏ chỉ được chuyển tin P3 sang người trực. Con người quyết mọi việc có hậu quả: duyệt hay sửa mức, hạ P1, bác bỏ sự vụ, phê duyệt từng lệnh điều động, xuất báo cáo ra ngoài. Các bước đó đi qua luật chính sách dạng mã và vào nhật ký; ví dụ cán bộ trực bấm phê duyệt thì POL-004 chặn, chỉ người chỉ huy duyệt được.
 
 **Bằng chứng:** `docs/kien-truc/README.md` mục 4 (chuỗi quyết định sáu tầng L0–L5); `docs/POLICY.md`; `backend/tests/policy/test_pol_004_dispatch_approval.py::test_operator_role_cannot_assign`.
 
@@ -99,7 +99,7 @@ Người dân vẫn viết "xã Hòa Thịnh, huyện Tây Hòa, Phú Yên" dù 
 
 ### 10. Demo không chạy LLM thì "thông minh" ở đâu? Bỏ AI đi còn gì?
 
-Phần lớn giá trị nằm ở quy trình: gộp trùng, máy trạng thái, sàn P1, bộ giải phân công, luật chính sách và nhật ký; những phần này chạy không cần LLM. Phần xử lý ngôn ngữ hôm nay là bộ quy tắc tiếng Việt: hiểu không dấu, teencode, tên xã cũ, người thân báo hộ, tin "đã an toàn" mà vế sau còn người kẹt, đuối nước, người bị lũ cuốn, nhà sập đè người, nước tới ngực hay cổ, và một số câu kêu cứu tiếng Anh. Đường LLM (Ollama trên máy hoặc mô hình đám mây, đầu ra qua schema, có bộ đệm và nhãn nguồn) đã có trong mã và mới đo một lần trên tập phát triển ngày 11/12, nên đội không nêu số như kết quả. Chung kết chạy chỉ bộ quy tắc, không bật mô hình.
+Phần lớn giá trị nằm ở quy trình: gộp trùng, máy trạng thái, sàn P1, bộ giải phân công, luật chính sách và nhật ký; những phần này chạy không cần LLM. Phần xử lý ngôn ngữ hôm nay là bộ quy tắc tiếng Việt: hiểu không dấu, teencode, tên xã cũ, người thân báo hộ, tin "đã an toàn" mà vế sau còn người kẹt, đuối nước, người bị lũ cuốn, nhà sập đè người, nước tới ngực hay cổ, và một số câu kêu cứu tiếng Anh. Đường LLM (Ollama trên máy hoặc mô hình đám mây, đầu ra qua schema, có bộ đệm và nhãn nguồn) đã có trong mã và mới đo một lần trên tập phát triển ngày 11/12, nên đội không nêu số như kết quả. Chung kết không bật mô hình ngôn ngữ. Bên cạnh bộ quy tắc có một bộ soát thống kê nhỏ ("người đọc thứ hai"): nó đọc lại các tin quy tắc xếp P3 và khi nghi có người đang nguy thì chuyển tin sang người trực. Nói thẳng khi được hỏi: đây là học máy, học từ tin do AI viết, chưa thử với tin thật.
 
 **Bằng chứng:** `backend/README.md` (bản đồ mã); `backend/src/cuunan/extraction/llm.py`; `backend/tests/test_rules_extractor.py::test_diacritics_do_not_change_findings`, `::test_drowning_and_people_swept_away`; trường `extraction_sources` (`rules`: 77); `eval/results/2026-12-11-mo-hinh-cuc-bo.md` (lượt đo mô hình trên máy); `infra/offline/demo.env` (cấu hình Chung kết).
 
@@ -185,7 +185,7 @@ Demo không có dữ liệu thật; số điện thoại bị tách sang kho ri�
 
 ### 23. Chi phí vận hành bao nhiêu? Ai trả?
 
-Ở chế độ chỉ bộ quy tắc như demo, không tốn tiền gọi mô hình, chỉ tốn máy. Với cấu hình lai (mô hình nhỏ cho mọi tin, khoảng 15% ca khó lên mô hình lớn), ước tính khoảng 160 đồng mỗi yêu cầu, một năm thí điểm một tỉnh khoảng 80–140 triệu đồng chưa gồm nhân sự, tỷ giá giả định 26.000 đ/USD [Mục tiêu]; khoản biến động lớn nhất là SMS, 650–900 đồng một tin [AMIS MISA, S]. Người trả tiền tiềm năng là quỹ phòng, chống thiên tai cấp tỉnh hoặc nhiệm vụ khoa học công nghệ; đội chưa có khách hàng.
+Ở chế độ không có mô hình ngôn ngữ như demo, không tốn tiền gọi mô hình, chỉ tốn máy. Với cấu hình lai (mô hình nhỏ cho mọi tin, khoảng 15% ca khó lên mô hình lớn), ước tính khoảng 160 đồng mỗi yêu cầu, một năm thí điểm một tỉnh khoảng 80–140 triệu đồng chưa gồm nhân sự, tỷ giá giả định 26.000 đ/USD [Mục tiêu]; khoản biến động lớn nhất là SMS, 650–900 đồng một tin [AMIS MISA, S]. Người trả tiền tiềm năng là quỹ phòng, chống thiên tai cấp tỉnh hoặc nhiệm vụ khoa học công nghệ; đội chưa có khách hàng.
 
 **Bằng chứng:** `docs/DE-AN-SAN-PHAM.md` mục 10.3 (cấu hình B, một năm thí điểm) và 10.4 (nguồn tài trợ).
 
@@ -219,7 +219,7 @@ Giám khảo muốn thấy: kể chuyện mạch lạc, trả lời thẳng, dem
 
 ### 28. Tin giám khảo tự gõ được xử lý thế nào?
 
-Tin gõ ở Cổng người dân đi đúng đường của mọi tin khác: nhận mã theo dõi, hiện trên bàn trực với mức, lý do và luật đã khớp; nếu đủ dấu hiệu cùng hộ với một tin phát lại (câu 8) thì được gộp, và cổng báo cho người gửi. Trên sân khấu chỉ chạy bộ quy tắc, không có LLM, nên kết quả tái lập được và không dữ liệu nào ra khỏi máy. Xin thầy cô đừng nhập tên hay số điện thoại thật; cần số thì dùng dạng 0900000xxx. Tin chỉ kêu cứu mà không nêu nguy hiểm nhận ra được ("cứu với, xã Hòa Thịnh") không bị tự xếp P2, P3 mà chờ người duyệt, kèm lý do cần gọi lại hỏi rõ. Bộ quy tắc vẫn có thể xếp sai tin chưa gặp (câu 39 và 48); gặp thì người trực đổi mức, ghi lý do, vào nhật ký.
+Tin gõ ở Cổng người dân đi đúng đường của mọi tin khác: nhận mã theo dõi, hiện trên bàn trực với mức, lý do và luật đã khớp; nếu đủ dấu hiệu cùng hộ với một tin phát lại (câu 8) thì được gộp, và cổng báo cho người gửi. Trên sân khấu chỉ chạy bộ quy tắc và bộ soát thống kê, không có LLM, nên kết quả tái lập được và không dữ liệu nào ra khỏi máy. Xin thầy cô đừng nhập tên hay số điện thoại thật; cần số thì dùng dạng 0900000xxx. Tin chỉ kêu cứu mà không nêu nguy hiểm nhận ra được ("cứu với, xã Hòa Thịnh") không bị tự xếp P2, P3 mà chờ người duyệt, kèm lý do cần gọi lại hỏi rõ. Bộ quy tắc vẫn có thể xếp sai tin chưa gặp (câu 39 và 48); gặp thì người trực đổi mức, ghi lý do, vào nhật ký.
 
 **Bằng chứng:** `docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md` mục 5 (bảng tin mẫu, chạy lại ngày 25/12); trường `extraction_sources`; `backend/tests/test_triage.py::test_cry_for_help_without_a_recognised_danger_is_never_auto_p2_or_p3`; `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault`.
 
@@ -237,7 +237,7 @@ Là dữ liệu tổng hợp và đội nói rõ như vậy. Kịch bản S1 có
 
 ### 31. Phần nào trong demo là thật, phần nào mô phỏng?
 
-Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động, thu hồi lệnh, nhật ký, sitrep và CAP 1.2. Mô phỏng: dữ liệu đầu vào, đội cứu hộ, hộ dân và câu trả lời điểm danh, bàn 113, cổng SMS, trang tổng quan tỉnh trên web. Minh họa hoặc ước lượng: vùng ngập là 10 đa giác tổng hợp, giờ tới nơi tính theo đường chim bay nhân 1,4; tệp CAP mang trạng thái `Exercise`. Video dự phòng chỉ dùng khi máy hỏng quá 30 giây.
+Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, người đọc thứ hai (bộ soát thống kê), giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động, thu hồi lệnh, nhật ký, sitrep và CAP 1.2. Mô phỏng: dữ liệu đầu vào, đội cứu hộ, hộ dân và câu trả lời điểm danh, bàn 113, cổng SMS, trang tổng quan tỉnh trên web. Minh họa hoặc ước lượng: vùng ngập là 10 đa giác tổng hợp, giờ tới nơi tính theo đường chim bay nhân 1,4; tệp CAP mang trạng thái `Exercise`. Video dự phòng chỉ dùng khi máy hỏng quá 30 giây.
 
 **Bằng chứng:** `docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md` mục 6 và 9; `backend/tests/test_api.py::test_reports_and_ledger` (CAP `Exercise`); `backend/tests/test_channel_adapters.py`; `backend/src/cuunan/dispatch/matrix.py` (`ESTIMATE_SOURCE`); `backend/src/cuunan/extraction/asr.py` (chú thích đầu tệp).
 
@@ -283,7 +283,7 @@ Dùng nhiều, và khai báo từng việc trong `docs/KHAI-BAO-SU-DUNG-AI.md` t
 
 ### 38. Hệ thống có gửi gì ra ngoài không?
 
-Lúc chạy demo thì không: ở OFFLINE, chỉ bộ quy tắc, backend không mở kết nối nào ra ngoài máy. Ngày 25/12 đội phát hết S1 và đi trọn đường demo trên máy vẫn nối mạng, tiến trình máy chủ không có kết nối nào ra ngoài. Lượt chạy 72 giờ mô phỏng cũng đếm được 0 kết nối. Ở chế độ có mạng, backend có thêm các đường ra có chủ ý: nguồn thiên tai mở, dịch vụ bản đồ Goong, bộ nối kênh và LLM đám mây; ở OFFLINE các đường này đóng. Thử rút mạng thật trên laptop demo là ba lượt ở runbook mục 3; chưa có dòng nào trong bảng đó thì đừng nói là đã thử.
+Lúc chạy demo thì không: ở OFFLINE, không có mô hình ngôn ngữ, backend không mở kết nối nào ra ngoài máy. Ngày 25/12 đội phát hết S1 và đi trọn đường demo trên máy vẫn nối mạng, tiến trình máy chủ không có kết nối nào ra ngoài. Lượt chạy 72 giờ mô phỏng cũng đếm được 0 kết nối. Ở chế độ có mạng, backend có thêm các đường ra có chủ ý: nguồn thiên tai mở, dịch vụ bản đồ Goong, bộ nối kênh và LLM đám mây; ở OFFLINE các đường này đóng. Thử rút mạng thật trên laptop demo là ba lượt ở runbook mục 3; chưa có dòng nào trong bảng đó thì đừng nói là đã thử.
 
 **Bằng chứng:** `backend/README.md` mục "OFFLINE: không kết nối nào ra ngoài máy"; `backend/tests/netguard.py`; `backend/tests/test_offline_network.py::test_offline_s1_replay_makes_no_outbound_connection`, `::test_portal_message_through_the_api_makes_no_outbound_connection`; `backend/src/cuunan/geo/admin.py` (`disable_online_geocoder`, chặn đường gọi `geocode.arcgis.com` của thư viện đổi địa chỉ, phát hiện trước Vòng Loại); `web/e2e/smoke.spec.ts` (trang gọi ra ngoài là đỏ); runbook mục 10; `specs/034-commune-edge-node/quickstart.md` T110. Khi bật LLM đám mây (không dùng trên sân khấu), POL-003 chặn gửi số điện thoại: `backend/tests/policy/test_pol_003_cloud_pii.py::test_unmasked_phone_blocked`.
 

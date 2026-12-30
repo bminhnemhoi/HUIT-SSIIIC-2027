@@ -2,9 +2,11 @@
 
 > Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`, sửa theo lượt bấm thử ở `adfe03b3`. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
 >
-> - **Cách chạy [CHỜ VAI A CHỐT]:** một laptop có tên, chạy thẳng bằng `uv` và `pnpm`, OFFLINE, không Docker. Điện thoại qua mạng
+> - **Cách chạy** (Vai A chốt ngày 25/12/2026): một laptop có tên, chạy thẳng bằng `uv` và `pnpm`, OFFLINE, không Docker. Điện thoại qua mạng
 >   LAN chỉ là phần thêm. Laptop demo: `____________________`. Laptop dự phòng: `____________________`.
-> - **Chỉ chạy bộ quy tắc** (Vai A chọn ngày 24/12/2026, `infra/offline/README.md`). Mô hình ngôn ngữ trình diễn riêng, khi được hỏi.
+> - **Bộ quy tắc và người đọc thứ hai** (Vai A chốt ngày 25/12/2026, `infra/offline/demo.env`). Người đọc thứ hai là bộ phân loại thống kê
+>   học từ tin do AI viết; nó chỉ chuyển một tin P3 sang người trực, không đặt và không hạ mức. Không có mô hình ngôn ngữ; muốn xem thì trình diễn riêng.
+>   Các số ghi ở mục 10 đo trước khi bật người đọc thứ hai: chạy lại ở mục 2 bước 3 rồi mới nói.
 > - Đường chính và các đường ngắn trên web đã được trình duyệt tự động bấm hết ngày 25/12, trên máy chủ thật ở chế độ OFFLINE
 >   (`web/e2e/final-rehearsal.spec.ts`; cách chạy ở mục 10). **Chưa có người nào bấm tay.** Chỗ nào còn nhãn **(chưa bấm thử)** thì máy
 >   cũng chưa bấm.
@@ -15,10 +17,10 @@
 
 | Việc | Làm gì |
 |---|---|
-| Cửa sổ 1, backend | Khối lệnh ở mục 4. Chờ tới một phút |
+| Cửa sổ 1, backend | `cd backend` rồi `uv run --no-sync python -X utf8 ../tools/chung_ket.py`. Chờ tới một phút |
 | Cửa sổ 2, web | `cd web` rồi `pnpm start -H 127.0.0.1` |
 | Cửa sổ 3, lệnh diễn | Khối lệnh ở mục 4, sau đó gõ `buoc lenh`, `buoc tinh`… |
-| Kiểm backend | `curl.exe -s http://127.0.0.1:8000/health`: `OFFLINE`, `"llm_provider":"none"`, `"ledger_valid":true`, `"store_durable":true` |
+| Kiểm backend | `curl.exe -s http://127.0.0.1:8000/health`: `OFFLINE`, `"llm_provider":"none"`, `"second_reader":"second-reader-1"`, `"ledger_valid":true`, `"store_durable":true` |
 | Kiểm bản đồ | `curl.exe -s http://127.0.0.1:3000/basemap-status`: `{"tiles":true,"labels":true}` |
 | Bàn trực | http://127.0.0.1:3000, vai **Người chỉ huy** |
 | Cổng người dân | http://127.0.0.1:3000/gui-yeu-cau, cửa sổ hẹp bên phải |
@@ -27,7 +29,7 @@
 | Dữ liệu rối | Diễn tập → **Dừng** → **Làm mới dữ liệu demo** → **Làm mới dữ liệu**, phát lại (khoảng 65 giây) |
 | Backend treo | Cửa sổ 1: `Ctrl+C`, chạy lại. Dữ liệu còn nguyên, trang tự nối lại |
 | Quá 30 giây chưa phục hồi | Mở video dự phòng `demo-du-phong-08-01.webm` **[CHƯA QUAY]** |
-| Không bao giờ | Bật mô hình trên sân khấu; dùng tên thật hay số thật; phê duyệt khi đang phát lại |
+| Không bao giờ | Bật mô hình ngôn ngữ trên sân khấu; dùng tên thật hay số thật; phê duyệt khi đang phát lại |
 
 ## 1. Buổi thi và cách chấm
 
@@ -54,7 +56,7 @@ Mã đóng băng ngày 05/01. Sau đó chỉ sửa lỗi chặn demo.
 3. [ ] Trong `backend`, lấy lại số của S1 trên đúng bản này:
 
    ```powershell
-   $env:PYTHONIOENCODING="utf-8"; $env:CUUNAN_MODE="OFFLINE"; $env:CUUNAN_LLM_PROVIDER="none"
+   $env:PYTHONIOENCODING="utf-8"; $env:CUUNAN_MODE="OFFLINE"; $env:CUUNAN_LLM_PROVIDER="none"; $env:CUUNAN_SECOND_READER="true"
    uv run --no-sync cuunan-replay --provider none --json
    ```
 
@@ -107,8 +109,8 @@ Các việc OFFLINE khác cần đúng laptop demo và người làm. Làm chung
 - [ ] F02 T048 và T050: `specs/002-decision-ledger/quickstart.md` mục 1 tới 8.
 - [ ] F05: `specs/005-multichannel-intake/quickstart.md` mục 1 tới 3.
 - [ ] F06: `specs/006-vi-text-normalise/quickstart.md` mục 1 tới 3.
-- [ ] F07 T049: `specs/007-typed-extraction/quickstart.md` mục 1 và 4. Mục 4 và việc T020 cần mô hình cục bộ. Bản Chung kết chỉ chạy
-  bộ quy tắc nên Vai A quyết có làm hay không.
+- [ ] F07 T049: `specs/007-typed-extraction/quickstart.md` mục 1 và 4. Mục 4 và việc T020 cần mô hình cục bộ. Bản Chung kết không chạy
+  mô hình ngôn ngữ nên Vai A quyết có làm hay không.
 - [ ] F08 T031: `specs/008-admin-unit-location/quickstart.md` mục 1 tới 5.
 - [ ] F09 T047: `specs/009-dedup-clustering/quickstart.md` mục 1 tới 5.
 - [ ] F27 T033: ba lượt ở bảng trên, đối chiếu `specs/027-deploy-ci/quickstart.md` mục 5, rồi chép vào mục 7 của tệp đó. Lệnh
@@ -120,14 +122,12 @@ Các việc OFFLINE khác cần đúng laptop demo và người làm. Làm chung
 
 ```powershell
 cd backend
-$env:PYTHONIOENCODING = "utf-8"
-$env:CUUNAN_MODE = "OFFLINE"
-$env:CUUNAN_LLM_PROVIDER = "none"
-$env:CUUNAN_STORE_BACKEND = "sqlite"        # ba dòng này đi cùng nhau: thiếu một dòng là máy chủ không lên
-$env:CUUNAN_CHECKPOINT_BACKEND = "sqlite"
-$env:CUUNAN_PERSIST_LEDGER = "true"
-uv run --no-sync cuunan-api                 # http://127.0.0.1:8000
+uv run --no-sync python -X utf8 ../tools/chung_ket.py     # http://127.0.0.1:8000
 ```
+
+Lệnh tự đặt cấu hình Chung kết (OFFLINE, không mô hình ngôn ngữ, bật người đọc thứ hai, lưu xuống đĩa), kiểm cổng, ổ đĩa, nền bản đồ, bản dựng web và
+commit, rồi mới bật máy chủ. Thêm `--kiem` để chỉ kiểm. Lên xong thì mở `http://127.0.0.1:8000/health`, phải thấy `"mode":"OFFLINE"` và
+`"second_reader":"second-reader-1"`. Không thấy dòng sau là người đọc thứ hai chưa bật.
 
 **Cửa sổ 2, web.**
 
@@ -162,8 +162,8 @@ giây. Vì vậy chạy thử một vòng trước khi ra sân khấu:
 
 Phần máy chủ của cả đường này đã chạy liền một mạch hai lần ngày 25/12 (mục 10). Thời gian người bấm và nói chưa ai đo.
 
-Mở lời: "Kairos giúp bàn trực cấp xã xử lý tin kêu cứu trong lũ. Hôm nay sản phẩm chạy trên một laptop, không có mạng, chỉ bằng bộ
-quy tắc. Mọi dữ liệu là tổng hợp."
+Mở lời: "Kairos giúp bàn trực cấp xã xử lý tin kêu cứu trong lũ. Hôm nay sản phẩm chạy trên một laptop, không có mạng, bằng bộ
+quy tắc và một bộ soát thống kê nhỏ, không có mô hình ngôn ngữ. Mọi dữ liệu là tổng hợp."
 
 | Bước, giờ | Bấm gì | Hiện ra | Nói gì | Hỏng thì |
 |---|---|---|---|---|
@@ -195,7 +195,10 @@ quy tắc. Mọi dữ liệu là tổng hợp."
 | F. Địa chỉ ngoài tỉnh, xin nước uống | Chờ người duyệt, thiếu vị trí | "Ngoài địa bàn thì hỏi lại, không tự điều đội." |
 
 Tin của giám khảo bị xếp sai mức thì nói thẳng: "Bộ quy tắc còn sai với câu lạ. Vì vậy người trực luôn xem lại." Bấm **Đổi mức**, chọn mức
-đúng, ghi lý do. Đừng tự gõ tin chỉ có ý "hết thuốc": mức của câu này chưa được chốt.
+đúng, ghi lý do.
+
+Tin "hết thuốc" (Vai A chốt ngày 25/12 và 30/12): hết thuốc sống còn (insulin, thuốc hen, tim, động kinh, chống đông, chống thải ghép, dịch lọc, ôxy) là P1,
+kể cả khi người nhà nói vẫn khỏe. Hết thuốc bệnh mạn tính khác là P2, có triệu chứng thì P1. Hết thuốc thông thường là P2.
 
 ## 6. Đường ngắn cho phần hỏi đáp
 

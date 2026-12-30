@@ -129,7 +129,7 @@ tập phát triển. Cột bộ đệm đo cùng ngày ở commit `6815f6e` vớ
 
 [Đã đo: 23/12/2026; S1 là tập phát triển và bộ quy tắc đã được chỉnh trên S1, nên phép so này có lợi cho quy tắc. Cần đo
 trên tập giữ riêng trước khi kết luận chung.] Recall P1 bằng nhau. Kịch bản demo (`08-runbook-demo.md`) chạy
-`CUUNAN_LLM_PROVIDER=none`. Vai A chọn ngày 24/12/2026: Chung kết cũng chạy chỉ quy tắc, nên `infra/offline/demo.env` đã
+`CUUNAN_LLM_PROVIDER=none`. Vai A chọn ngày 24/12/2026: Chung kết cũng không bật mô hình ngôn ngữ (từ 25/12 có thêm người đọc thứ hai, R-10), nên `infra/offline/demo.env` đã
 đổi sang `none`; mô hình được trình diễn riêng bằng `CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh`.
 
 ## R-08. Gọi mô hình ngoài khóa kho sự vụ
@@ -220,7 +220,8 @@ chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ
 **Quyết định, phần người đọc thứ hai** (T053): mỗi lần đưa cho người viết mới, quy tắc vẫn sót một phần, vì danh sách từ không bao giờ đủ. Nên thêm một bộ đọc
 **sai theo kiểu khác**: hồi quy logistic trên n-gram ký tự và từ đã băm (65.536 ô, khoảng 25.000 ô khác 0, 118 KB), chỉ dùng numpy, chạy tại chỗ. Nó không
 được quyết mức. Việc duy nhất: khi quy tắc nói P3 mà nó nghi có người đang nguy thì tin sang người trực, mã `R_NGUOI_DOC_THU_HAI`. Bất biến 2 và 4 giữ
-nguyên. Mặc định tắt (`CUUNAN_SECOND_READER=false`) vì Vai A đã quyết Chung kết chạy chỉ quy tắc.
+nguyên. Mặc định trong mã là tắt (`CUUNAN_SECOND_READER=false`). Vai A quyết ngày 25/12/2026: bật ở Chung kết (`infra/offline/demo.env`) và nói rõ đây là
+thống kê học máy, không phải quy tắc.
 
 **Số đo trên người viết mới** (`eval/cases/doc-cap-cuu-kiem.yaml`: 240 tin, hai mô hình AI khác nhau viết theo 12 kiểu người viết, không được xem luật; mã commit ở
 `941ee0b5` trước khi chấm; chấm đúng một lần, chưa ai đọc nội dung để sửa luật). "Bỏ sót" là ca cấp cứu ra P2 hoặc P3; khoảng tin cậy Wilson 95%:

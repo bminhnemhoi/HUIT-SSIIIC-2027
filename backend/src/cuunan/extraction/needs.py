@@ -14,6 +14,7 @@ from collections.abc import Collection
 from dataclasses import dataclass
 
 from cuunan.domain.enums import Vulnerable
+from cuunan.extraction.drugs import OTHER_NAMES, VITAL_NAMES
 from cuunan.nlp.normalize import normalize_for_match
 
 
@@ -28,24 +29,37 @@ _ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
 _SENTENCE = re.compile(r"[.;!?…]+(?=\s|$)|\n+")
 # Từ có dấu mà dạng gấp trùng với từ cần dò
 _NOT_MEDICINE = re.compile(
-    r"\bthuộc\b|\bthuốc\s+(?:lá|lào|nổ|nhuộm|trừ|diệt|sâu|chuột|tẩy|khử)\b"
-    r"|\bthuoc\s+(?:la|no|nhuom|tru|diet|sau|chuot|tay|khu)\b(?!\s+(?:khuan|vuc))"
+    r"\bthuộc\b|\bhết\s+thuốc\s+chữa\b(?!\s+(?:bệnh|cho|trị|tim))|\bthuốc\s+(?:lá|lào|nổ|nhuộm|trừ|diệt|sâu|chuột|tẩy|khử|xịt\s+(?:muỗi|côn\s+trùng|ruồi|kiến|gián))\b"
+    r"|\bthuoc\s+(?:la|no|nhuom|tru|diet|sau|chuot|tay|khu|xit\s+(?:muoi|con\s+trung|ruoi|kien|gian))\b(?!\s+(?:khuan|vuc))"
 )
 _NOT_FEVER = re.compile(
     r"\bsót\b|\bsọt\b|\bsốt\s+(?:ruột|đất|giá|vé|cà|me)\b|\b(?:nước|cơn)\s+sốt\s+(?:cà|giá|đất)\b"
 )
 _MEDICINE = (
-    r"(thuoc(?! (xa|phuong|huyen|thi|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve|doi|nhom)\b)|insulin"
-    r"|khang sinh|(lo|binh|ong|chai) xit|oresol|bong bang|bang gac|dich truyen|dich loc)"
+    r"(thuoc(?! (xa|phuong|huyen|thi (xa|tran)|tinh|thon|to|khu|ap|dia|dien|thanh pho|quan|quyen|loai|ve|doi|nhom)\b)|insulin"
+    rf"|khang sinh|(lo|binh|ong|chai) xit|oresol|bong bang|bang gac|dich truyen|dich loc|{VITAL_NAMES}|{OTHER_NAMES})"
 )
-_AMOUNT = r"(\d+|mot|hai|ba|bon|nam|vai|may|it|nua|duoc|du|dung|chung)"
+_AMOUNT = r"(\d+|mot|hai|ba|bon|nam|vai|may|it|nua|duoc|du(?= (\d+|mot|hai|ba|bon|nam|may|vai|den|toi|mai|hom|trong)\b)|dung|chung)"
+# "Em còn dư 2 hộp thuốc ho, nhà nào cần thì qua lấy": đang cho, không phải đang xin
+_OFFER = re.compile(
+    r"\b(du|con du)( \w+){0,2} (\d+|may|vai|it|hai|ba|nhieu)\b|\b(tang|cho chu khong ban|cho khong)\b"
+)
+_WHO_NEEDS = re.compile(r"\b(ai|nha nao|ba con( nao)?|nguoi nao)( \w+){0,2} (can|thieu|het)\b")
+# Lời cảm ơn, báo xong việc mà không xin gì thêm
+_THANKS = re.compile(
+    r"\b(khong can (gui|cap|them)( them)?|cam on|doi on|yen tam|do lo|khoi (cu|lo|can|tim)|gach ten|bao tin vui|khong can( \w+)? (don|xe|ai|nua))\b"
+)
+# "Hồi sáng tôi nhắn xin insulin cho má": lời xin đã qua
+_ASKED_BEFORE = re.compile(r"\b(hoi|hom|luc)( \w+){1,4} (nhan|bao|dang|goi)( \w+){0,2} (xin|can|nho|hoi)\b")
+_STILL_ASKS = re.compile(r"\b(xin(?! (loi|cam on))|can(?! nua)|nho|giup|thieu|lam sao|gap|voi)\b")
 # "không cần thuốc", "chưa hết thuốc", "có thuốc rồi": không thiếu
 _NOT_SHORT = re.compile(
-    r"\b(khong|chua|khoi|chang) (can|thieu|het|phai xin)\b|\b(co|du|con nhieu|con du) (thuoc|insulin)( men)? (roi|ca|het|dung)\b"
+    r"\b(khong|chua|khoi|chang)( co)?( ai)? (can|thieu|het|phai xin)\b|\bai (can|thieu)\b(?=( \w+){1,8} (thi|cu) )|\b(co|du|con nhieu|con du) (thuoc|insulin)( men)? (roi|ca|het|dung)\b"
 )
+# Lời xin, lời nói còn ít. Lời báo hết, mất, hỏng, để quên do ``medicine.py`` đọc.
 _SHORT_OF_MEDICINE = re.compile(
-    rf"\b(het|can|thieu|xin|khong con|khong co|khong du|chua co|con it|con {_AMOUNT}|troi|uot|hu|mat|quen)( \w+){{0,4}} {_MEDICINE}\b"
-    rf"|\b{_MEDICINE}( \w+){{0,6}} (het|uot|troi|mat|hu|hong|con {_AMOUNT}|chi {_AMOUNT}|bo quen|de quen|khong con|khong co|khong mua)\b"
+    rf"\b(can|thieu|xin|khong du|con it|con {_AMOUNT})( \w+){{0,4}} {_MEDICINE}\b"
+    rf"|\b{_MEDICINE}( \w+){{0,6}} (con {_AMOUNT}|chi {_AMOUNT}|khong mua)\b"
 )
 # Thuốc thông thường nằm trong danh sách xin tiếp tế ("cần đèn sạc với thuốc cảm") mà không nói ai ốm thì là đồ dùng. "Hết",
 # "thiếu" thuốc thì vẫn là cần thuốc: có người đang dùng.
@@ -60,6 +74,11 @@ _MEDICINE_NAME = re.compile(
 )
 _MEDICAL_STAFF = r"(nguoi )?(y te|bac si|y ta|dieu duong|y si)"
 _WANTS_CARE = re.compile(
+    # tiêm phòng sau khi bị thương, bị cắn: cần trong ngày
+    r"\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|muon|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b"
+    r"|\bchua (tiem|chich) (uon van|ngua|dai)\b|\b(cho nao|o dau)( \w+){0,2} (tiem|chich)( \w+)? duoc\b"
+    # vết thương nhẹ, trật khớp, đau răng cần người xem
+    r"|\b(chua|can|khong)( \w+){0,2} thay bang\b|\b(ai|nguoi|nho)( \w+){0,4} (bang bo|bang lai|bang giup|kham (rang|giup|gium))\b|"
     rf"\b(can|nho|xin|cho|moi|goi|kiem|co)( \w+){{0,4}} {_MEDICAL_STAFF}\b( \w+){{0,4}} (kham|xem|coi|toi|den|ghe|giup|gium|ho|vo|vao|qua|gap|voi|duoc khong)\b"
     r"|\b(can|phai|nho|xin|muon|cho|dua|cho toi|bao gio|duong nao)( \w+){0,6} (di kham|tai kham|nhap vien|di vien|di benh vien|toi (benh )?vien"
     r"|len (benh )?vien|ra (benh )?vien|vo (benh )?vien|chay than|loc mau|thay bang|chich thuoc|tiem thuoc|truyen dich|hoa tri|xa tri)\b"
@@ -166,13 +185,17 @@ def read_needs(orig: str, vulnerable: Collection[Vulnerable]) -> Needs:
     whole = normalize_for_match(orig)
     water = bool(_WATER.search(whole))
     not_urgent = bool(_NOT_URGENT.search(whole))
+    offering = bool(_OFFER.search(whole) and _WHO_NEEDS.search(whole))
+    thanking = bool(_THANKS.search(whole)) and not _STILL_ASKS.search(
+        _ASKED_BEFORE.sub(" ", _THANKS.sub(" ", whole))
+    )
     frail = bool(_FRAIL & set(vulnerable)) or bool(_HARD_TO_MOVE.search(whole))
     care = moving = cut_off = False
     for raw in _SENTENCE.split(orig):
         if not raw.strip():
             continue
         medical = normalize_for_match(_NOT_FEVER.sub(" qqq ", _NOT_MEDICINE.sub(" qqq ", raw)))
-        care = care or _care(medical, raw, not_urgent)
+        care = care or (not (offering or thanking) and _care(medical, raw, not_urgent))
         s = _with_moves(raw)
         if water and not moving:
             asked = _MOVED_ALREADY.sub(" ", _THINGS.sub(" ", s))

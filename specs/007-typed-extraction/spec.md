@@ -224,6 +224,10 @@ giảm khi tin không dấu hoặc teencode.
 5. **AC-F07-25** — **Given** tin kể số người theo quan hệ ("2 mẹ con", "hai ông bà", "8 đứa") hoặc cộng nhiều nhóm có nói số ("3 người
    và 1 em bé"), không dùng mô hình ngôn ngữ, **When** đọc tin, **Then** số người là tổng người gửi nói; tin chỉ nhắc một phần
    ("nhà có 2 cháu nhỏ") hoặc không nói số thì số người để trống; phần kể lại người đã tính ("trong đó có") không cộng thêm.
+6. **AC-F07-26** — **Given** tin báo hết, mất, hỏng hay bỏ quên thuốc, không dùng mô hình ngôn ngữ, **When** đọc tin, **Then** thuốc sống
+   còn (insulin, thuốc hen, động kinh, tim, chống đông, chống thải ghép, dịch lọc, ôxy) hoặc bệnh mạn tính đang có triệu chứng ra P1;
+   thuốc khác, thuốc sắp hết hay còn quay lại lấy được ra P2; chuyện đã có người đưa tới, thuốc còn đủ, tặng thuốc ra không có nhu cầu;
+   tin nhắc thuốc sống còn mà không chắc thứ gì đã mất thì sang người trực. "Vẫn khỏe" không làm tin báo hết thuốc thành xong chuyện.
 
 ---
 
@@ -333,9 +337,11 @@ treo bàn trực, mô hình tự thêm nhóm dễ tổn thương không có tron
 - **FR-017**: Bộ quy tắc PHẢI đọc được ca cấp cứu, người dưới nước, người bị vùi, xe chìm và cháy có người kể bằng lời thường
   ngày; dấu hiệu chưa đủ rõ thì chuyển người trực, không xếp P3 (AC-F07-23).
 - **FR-018**: Bộ soát thống kê ("người đọc thứ hai"), khi được bật, CHỈ ĐƯỢC chuyển tin P3 sang người trực; KHÔNG ĐƯỢC đặt hay hạ
-  mức nào, và mặc định tắt (AC-F07-24).
+  mức nào, và mặc định tắt trong mã; gói demo Chung kết bật (AC-F07-24).
 - **FR-019**: Bộ quy tắc PHẢI đọc được số người kể theo quan hệ hoặc cộng nhiều nhóm; KHÔNG ĐƯỢC báo một phần như thể là tổng: chưa đủ
   căn cứ thì để trống (AC-F07-25).
+- **FR-020**: Bộ quy tắc PHẢI phân biệt hết thuốc sống còn (P1), hết thuốc khác (P2) và chuyện đã có thuốc lại; không chắc thứ gì đã mất thì
+  chuyển người trực (AC-F07-26).
 
 ### Thực thể chính (Key Entities)
 
@@ -509,5 +515,6 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |
 | AC-F07-23 | Đạt | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level`, `::test_where_somebody_lies_is_not_read_as_a_past_year` (25/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết; chưa thử với tin thật |
-| AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A quyết có bật ở Chung kết không |
+| AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A cho bật ở Chung kết (25/12/2026) |
 | AC-F07-25 | Đạt | `backend/tests/test_headcount.py::test_people_are_counted_as_said`, `::test_a_count_nobody_gave_stays_unknown` (25/12, Claude, Minh chưa rà) | Tin kể thêm người ở câu khác ("thằng em ở nhà") vẫn chỉ đếm nhóm có nói số |
+| AC-F07-26 | Đạt | `backend/tests/test_medicine.py::test_each_way_of_saying_it_is_read_as_meant`, `::test_the_development_set_keeps_its_level` (30/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết, chưa có người chuyên môn y rà; số đo trên tin của người viết mới ở research R-12 |
