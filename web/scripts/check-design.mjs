@@ -4,11 +4,12 @@
  * thuộc tính title và token ưu tiên trong `web/src`. Định nghĩa 7 luật: specs/041-design-system/contracts/
  * design-checks.md mục 1.
  *
- * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>] [--baseline <tệp> [--update]]
+ * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>] [--baseline <tệp> [--update | --record]]
  * Mã thoát: 0 sạch, 1 có vi phạm, 2 cấu hình sai. Không thêm phụ thuộc: chỉ dùng mô-đun `node:`.
  *
  * `--baseline`: so với số vi phạm còn nợ của từng tệp (scripts/design-baseline.json). Đỏ khi một tệp có nhiều hơn số ghi,
- * và đỏ khi số ghi cao hơn thật, nên số nợ chỉ đi xuống. `--update` hạ số ghi về số thật, không bao giờ nâng.
+ * và đỏ khi số ghi cao hơn thật, nên số nợ chỉ đi xuống. `--update` hạ số ghi về số thật, không bao giờ nâng. `--record`
+ * ghi lại đúng số thật, cả chỗ tăng: chỉ dùng khi ghép một nhánh tách ra trước khi có tệp số ghi.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -421,7 +422,7 @@ function loadBaseline(file) {
   return data;
 }
 
-function runBaseline(file, update, rules, violations) {
+function runBaseline(file, write, rules, violations) {
   const data = loadBaseline(file);
   const actual = {};
   for (const hit of violations) {
@@ -430,20 +431,22 @@ function runBaseline(file, update, rules, violations) {
   }
   const { over, stale } = compareBaseline(actual, data.design, rules);
 
-  for (const row of over) {
+  for (const row of write === "record" ? [] : over) {
     for (const hit of violations) {
       if (hit.rule === row.rule && hit.file === row.file) console.log(describe(hit));
     }
     console.log(`${row.rule} ${row.file}: ${row.actual} chỗ, số ghi ${row.recorded}. Sửa chỗ mới thêm, đừng nâng số ghi.`);
   }
-  if (update) {
-    for (const { rule, file: name, actual: count } of stale) {
-      if (count > 0) data.design[rule][name] = count;
-      else delete data.design[rule][name];
-      if (Object.keys(data.design[rule]).length === 0) delete data.design[rule];
+  if (write !== null) {
+    const changed = write === "record" ? [...stale, ...over] : stale;
+    for (const { rule, file: name, actual: count } of changed) {
+      const files = { ...data.design[rule], [name]: count };
+      const kept = Object.entries(files).filter(([, value]) => value > 0);
+      if (kept.length > 0) data.design[rule] = Object.fromEntries(kept.sort(([a], [b]) => (a < b ? -1 : 1)));
+      else delete data.design[rule];
     }
-    if (stale.length > 0) writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-    console.log(`Đã hạ ${stale.length} số ghi.`);
+    if (changed.length > 0) writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+    console.log(`Đã sửa ${changed.length} số ghi.`);
   } else {
     for (const row of stale) {
       console.log(`${row.rule} ${row.file}: còn ${row.actual} chỗ, số ghi ${row.recorded}. Thêm --update vào lệnh này để hạ số ghi.`);
@@ -451,7 +454,8 @@ function runBaseline(file, update, rules, violations) {
   }
   const total = (rule) => Object.values(actual[rule] ?? {}).reduce((sum, count) => sum + count, 0);
   console.log(`Còn nợ: ${rules.map((rule) => `${rule} ${total(rule)}`).join(" · ")}`);
-  process.exitCode = over.length > 0 || (!update && stale.length > 0) ? 1 : 0;
+  const pending = write === "record" ? 0 : over.length + (write === null ? stale.length : 0);
+  process.exitCode = pending > 0 ? 1 : 0;
 }
 
 function main(argv) {
@@ -459,7 +463,7 @@ function main(argv) {
   let root = path.resolve(here, "..");
   let rules = RULES;
   let baseline = null;
-  let update = false;
+  let write = null;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -482,13 +486,13 @@ function main(argv) {
       const value = arg === "--baseline" ? argv[(i += 1)] : arg.slice("--baseline=".length);
       if (value === undefined) die("--baseline cần một đường dẫn");
       baseline = path.resolve(value);
-    } else if (arg === "--update") {
-      update = true;
+    } else if (arg === "--update" || arg === "--record") {
+      write = arg.slice(2);
     } else {
       die(`tham số không hợp lệ: ${arg}`);
     }
   }
-  if (update && baseline === null) die("--update chỉ dùng cùng --baseline");
+  if (write !== null && baseline === null) die(`--${write} chỉ dùng cùng --baseline`);
 
   if (!existsSync(root)) die(`không thấy thư mục: ${root}`);
 
@@ -516,7 +520,7 @@ function main(argv) {
 
   violations.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.col - b.col);
   if (baseline !== null) {
-    runBaseline(baseline, update, rules, violations);
+    runBaseline(baseline, write, rules, violations);
     return;
   }
   for (const hit of violations) console.log(describe(hit));

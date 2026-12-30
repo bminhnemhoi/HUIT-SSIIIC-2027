@@ -276,6 +276,11 @@ test("baseline: a count above the real one fails and --update only lowers it", (
   const updated = runBaseline(source, design, ["--update"]);
   assert.equal(updated.status, 1);
   assert.deepEqual(updated.saved, { design: { "D-COLOR": { "src/x.tsx": 1 } }, contrast: [{ giữ: "nguyên" }] });
+
+  // --record ghi đúng số thật, kể cả chỗ tăng (dùng khi ghép nhánh).
+  const recorded = runBaseline(source, design, ["--record"]);
+  assert.equal(recorded.status, 0, recorded.stdout);
+  assert.deepEqual(recorded.saved.design, { "D-COLOR": { "src/x.tsx": 1 }, "D-SPACE": { "src/x.tsx": 1 } });
 });
 
 test("baseline: --rules leaves the other rules out", () => {
