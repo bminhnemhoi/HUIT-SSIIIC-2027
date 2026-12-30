@@ -63,6 +63,11 @@ Hệ thống **Kairos** là kiến trúc lai có máy trạng thái tất địn
 | 23/12/2026 | Phát lại S1, 77 tin | `qwen3:1.7b` | `cached` | `specs/007-typed-extraction/research.md` R-07 |
 | 11, 22 và 23/12/2026 | 24 ca chèn lệnh | Không có; `qwen3:1.7b` | `rules`; `live` | `eval/README.md` |
 | 11/12/2026 | 5 ca viết lại báo cáo | `qwen3:1.7b` | `live` | `eval/README.md` |
+| 30/12/2026 | 119 ca bộ ca phát triển (F24 T005) | Không có | `rules` | `eval/README.md` |
+| 30/12/2026 | 10 kịch bản đầu–cuối, `pass^5` (F24 T039) | `qwen3:1.7b` | `live` | `eval/results/2026-12-30-pass5/report.md` |
+| 30/12/2026 | 5 ca viết lý do xếp mức (F11 T020) | Không có; `qwen3:1.7b` | `rules`; `live` / `rules` (rơi mẫu an toàn) | `eval/README.md` |
+| 30/12/2026 | 8 cặp gộp trùng biên (F09 T041) và 8 ca diễn giải điều động (F14 T031) | Không có; `qwen3:1.7b` | `rules`; `live` / `rules` (rơi mẫu an toàn) | `eval/README.md` |
+| 30/12/2026 | 2 tin gõ trực tiếp qua API đo thời gian hàng đợi (F07 T020) | `qwen3:1.7b` | `live` | `specs/007-typed-extraction/research.md` R-04 |
 
 ---
 
