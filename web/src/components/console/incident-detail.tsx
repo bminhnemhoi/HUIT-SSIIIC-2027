@@ -35,6 +35,7 @@ import { HouseholdLink, type LinkedHousehold } from "./household-link";
 import { ImageEvidence } from "./image-evidence";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
+import { VoiceEvidence } from "./voice-evidence";
 
 /** Tab xem (Lý do, Bằng chứng, Nhật ký). Cùng với `ActionTab` thành "phần đang mở" của khối chi tiết: mỗi lúc một. */
 export type InfoTab = "ly-do" | "bang-chung" | "nhat-ky";
@@ -467,6 +468,7 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
         </dl>
       </Block>
 
+      <VoiceEvidence detail={d} />
       <ImageEvidence detail={d} />
 
       {!blindPending && (provenance.rulesetVersion || provenance.modelVersion) && (
