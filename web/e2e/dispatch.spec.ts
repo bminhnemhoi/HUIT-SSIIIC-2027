@@ -127,6 +127,7 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
     await page.getByLabel("Lý do chuyển lên cấp trên (bắt buộc)").fill("Hết đội ca nô (TỔNG HỢP)");
     await rowOf(first.ticket_code).getByRole("button", { name: "Chuyển lên cấp trên" }).click();
     await expect.poll(async () => (await incident(request, first.incident_id)).state).toBe("ESCALATED");
+    await expect(page.getByText("Đã chuyển lên cấp trên"), "Sự vụ rời danh sách vẫn phải thấy câu xác nhận").toBeVisible();
     const trail = await get<Entry[]>(request, "/api/ledger?limit=5000");
     const up = trail.filter((e) => e.incident_id === first.incident_id && e.action === "STATE:TRIAGED->ESCALATED");
     expect(up.map((e) => e.actor_id)).toEqual(["e2e-chi-huy"]);

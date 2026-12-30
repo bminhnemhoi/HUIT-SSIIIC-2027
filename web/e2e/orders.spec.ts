@@ -231,7 +231,9 @@ test("doi im lang: can bo truc ghi ket qua goi, goi duoc thi het canh bao", asyn
 
   await row.getByRole("button", { name: "Chưa gọi được" }).click();
   await expect(row).toContainText("không gọi được.");
+  await expect(page.getByText(/Đã ghi: chưa gọi được/)).toBeVisible();
   await row.getByRole("button", { name: "Đã liên lạc được đội" }).click();
+  await expect(page.getByText(/Đã ghi: liên lạc được/), "Hàng rời danh sách vẫn phải thấy câu xác nhận").toBeVisible();
   await expect(row.getByText(/Đội im lặng/)).toHaveCount(0);
   await expect(row.getByRole("button", { name: "Đã liên lạc được đội" })).toHaveCount(0);
   expect(results).toEqual(["khong_lien_lac_duoc", "lien_lac_duoc"]);
@@ -240,6 +242,13 @@ test("doi im lang: can bo truc ghi ket qua goi, goi duoc thi het canh bao", asyn
 
 test("doi bao khong tiep can duoc: goi y ve vung chan, khong tu them", async ({ page, request }) => {
   await blockExternal(page);
+  /** Số vùng chặn do người vẽ trong kho của máy chủ; máy chủ giả không có lớp này. */
+  const drawnLayer = async () => {
+    if (!real) return 0;
+    const layer = (await (await request.get(`${API}/api/reference/closures`)).json()) as { features: { properties: { kind: string } }[] };
+    return layer.features.filter((f) => f.properties.kind === "nguoi_ve").length;
+  };
+  const before = await drawnLayer();
   const inc = await assignIncident(request, { text: CRY, channel: "web" });
   const team = inc.assigned_team_id;
   expect((await press(request, inc, team, "nhan")).ok()).toBeTruthy();
@@ -256,19 +265,20 @@ test("doi bao khong tiep can duoc: goi y ve vung chan, khong tu them", async ({ 
   const { lat, lon } = inc.location;
   await expect(hint.getByRole("link", { name: "Mở bản đồ để vẽ vùng chặn" })).toHaveAttribute("href", `/?ve=chan&lat=${lat}&lng=${lon}`);
   expect(drawn, "Lớp chặn không đổi cho tới khi người lưu").toEqual([]);
+  expect(await drawnLayer()).toBe(before);
 
   if (real) {
-    const layer = async () =>
-      ((await (await request.get(`${API}/api/reference/closures`)).json()) as { features: { properties: { kind: string } }[] }).features.filter(
-        (f) => f.properties.kind === "nguoi_ve",
-      ).length;
-    expect(await layer()).toBe(0);
     const d = 0.002;
     const polygon = [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]];
-    await post(request, "/api/closures", TRUC_XA, { polygon, reason: "Cầu tràn ngập sâu" });
-    await page.reload();
-    await expect(page.getByRole("heading", { name: /sự vụ/ }).first()).toBeVisible();
-    await expect(hint, "Người đã vẽ vùng chặn quanh đó thì thôi gợi ý").toHaveCount(0);
+    const added = await (await post(request, "/api/closures", TRUC_XA, { polygon, reason: "Cầu tràn ngập sâu" })).json();
+    try {
+      await page.reload();
+      await expect(page.getByRole("heading", { name: /sự vụ/ }).first()).toBeVisible();
+      await expect(hint, "Người đã vẽ vùng chặn quanh đó thì thôi gợi ý").toHaveCount(0);
+    } finally {
+      // Vùng chặn người vẽ sống qua lần khởi động lại máy chủ, nên ca kiểm tự gỡ thứ mình thêm.
+      await request.delete(`${API}/api/closures/${added.closure_id}`, { headers: TRUC_XA, data: { reason: "Dọn sau kiểm thử" } });
+    }
   } else {
     await hint.getByRole("button", { name: "Bỏ qua" }).click();
     await expect(hint).toHaveCount(0);

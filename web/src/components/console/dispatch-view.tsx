@@ -1126,14 +1126,13 @@ function EscalateForm({ id, ticket, done }: { id: string; ticket: string; done: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || m.isPending) return;
-    m.mutate(
-      { id, reason: reason.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
-          done();
-        },
+    // Sự vụ rời danh sách thiếu đội thì mẫu này bị gỡ trước khi `onSuccess` của `mutate` chạy: gắn vào lời hứa.
+    void m.mutateAsync({ id, reason: reason.trim() }).then(
+      () => {
+        toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
+        done();
       },
+      () => undefined,
     );
   };
   return (

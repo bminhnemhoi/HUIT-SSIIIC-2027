@@ -156,19 +156,15 @@ function OrderRow({
 /** Bàn trực ghi kết quả cuộc gọi. Hệ thống không tự gọi: người bấm sau khi đã gọi đội bằng điện thoại hay bộ đàm. */
 function ContactButtons({ teamId, team }: { teamId: string; team: string }) {
   const m = useTeamContact();
+  // Ghi xong thì dòng cảnh báo mất, kéo theo thành phần này: câu xác nhận phải gắn vào lời hứa. Lỗi hiện ở `m.error`.
   const record = (result: TeamContactResult) =>
-    m.mutate(
-      { teamId, result },
-      {
-        onSuccess: () =>
-          toast.success(
-            result === "lien_lac_duoc" ? `Đã ghi: liên lạc được ${team}` : `Đã ghi: chưa gọi được ${team}`,
-            {
-              description:
-                result === "lien_lac_duoc" ? "Hết cảnh báo cho đội này." : "Thử bộ đàm hoặc gọi lại; cần thì giao đội khác.",
-            },
-          ),
-      },
+    void m.mutateAsync({ teamId, result }).then(
+      () =>
+        toast.success(result === "lien_lac_duoc" ? `Đã ghi: liên lạc được ${team}` : `Đã ghi: chưa gọi được ${team}`, {
+          description:
+            result === "lien_lac_duoc" ? "Hết cảnh báo cho đội này." : "Thử bộ đàm hoặc gọi lại; cần thì giao đội khác.",
+        }),
+      () => undefined,
     );
   return (
     <div role="group" aria-label={`Kết quả gọi ${team}`} className="mt-2">

@@ -118,7 +118,7 @@ export function TeamCard({
               ) : (
                 "chưa có tọa độ"
               )}
-              <span className="block text-xs">{precisionVi(loc)}</span>
+              {(loc.resolution !== "toa_do" || loc.commune_centre) && <span className="block text-xs">{precisionVi(loc)}</span>}
             </span>
             {card?.raw_place_text && <span className="block">Lời người báo: {card.raw_place_text}</span>}
             {(card?.place_note_vi ?? loc.place_note_vi) && (
@@ -356,7 +356,9 @@ function Progress({ inc, teamId, people, vulnerable }: { inc: IncidentView; team
     setNote("");
     setBlocked(false);
   };
-  const send = (status: TeamUpdateStatus) => m.mutate(vars(status), { onSuccess: () => done(status) });
+  // Báo xong thì thẻ rời màn hình trước khi `mutate` kịp gọi `onSuccess` (hàm đó bị bỏ khi thành phần đã gỡ), nên câu xác nhận
+  // gắn vào lời hứa. Lỗi hiện ở `m.error`.
+  const send = (status: TeamUpdateStatus) => void m.mutateAsync(vars(status)).then(() => done(status), () => undefined);
   // "Đã an toàn" đóng hẳn sự vụ (RESOLVED không có đường ra), nên phải xác nhận lại đúng phiếu trước khi gửi.
   const sendSafe = () => m.mutateAsync(vars("da_an_toan")).then(() => done("da_an_toan"));
   const busy = m.isPending;
