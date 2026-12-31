@@ -17,6 +17,7 @@ services:
       # F05: bắt buộc khi CUUNAN_MODE=ONLINE; để trống thì OFFLINE tự sinh khóa trong vùng lưu api-state
       CUUNAN_CONTACT_KEY: ${CUUNAN_CONTACT_KEY:-}
       CUUNAN_LLM_PROVIDER: ${CUUNAN_LLM_PROVIDER:-none}
+      CUUNAN_SECOND_READER: ${CUUNAN_SECOND_READER:-false}
       # Ollama chạy trên máy demo (có GPU) là mặc định; đổi sang http://ollama:11434 khi dùng profile ollama
       CUUNAN_OLLAMA_URL: ${CUUNAN_OLLAMA_URL:-http://host.docker.internal:11434}
       CUUNAN_OLLAMA_MODEL: ${CUUNAN_OLLAMA_MODEL:-qwen3:1.7b}

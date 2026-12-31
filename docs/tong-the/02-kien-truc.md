@@ -169,7 +169,7 @@ chỉ còn cắm kết nối thật và làm việc ngoài mã. Luật được 
 
 ## 9. LLM và dữ liệu cá nhân
 
-- Khi demo ở Chung kết: chỉ bộ quy tắc (`infra/offline/demo.env`). LLM cục bộ (Ollama) phải bật riêng. LLM đám mây chỉ nhận dữ liệu tổng hợp
+- Khi demo ở Chung kết: bộ quy tắc và người đọc thứ hai (bộ phân loại thống kê, chỉ chuyển tin P3 sang người trực), không có mô hình ngôn ngữ (`infra/offline/demo.env`). LLM cục bộ (Ollama) phải bật riêng. LLM đám mây chỉ nhận dữ liệu tổng hợp
   hoặc đã che dữ liệu cá nhân, và mọi lời gọi qua luật `POL-003` (`GOI_LLM_DAM_MAY`).
 - Nhà cung cấp đám mây nối qua cổng tương thích OpenAI (thêm ở F07): địa chỉ, khóa và tên mô hình đọc từ
   biến môi trường; khóa không bao giờ vào repo.

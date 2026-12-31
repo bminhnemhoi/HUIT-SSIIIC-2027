@@ -33,7 +33,7 @@ PERSON = (
 # "chuồng heo nhà anh", "hoa màu của bà con"
 NOT_SUBJECT = r"(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
 PERSON_MODS = (
-    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em)))*"
+    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em))){0,4}"
 )
 
 # Danh xưng mà dạng gấp trùng từ khác ("đi", "cứ", "có", "mà", "cầu"): gõ có dấu thì đọc là "người"
@@ -48,7 +48,7 @@ _PEOPLE_ACCENTED = re.compile(
     r"người|ngừơi|ngưòi|ông|bà|bá|bố|mẹ|cháu|chaú|chị|bé|vợ|chồng|thằng|bê"
 )  # "bê" của "bê tông"
 _PEOPLE_PLAIN = re.compile(r"nguoi|ong|ba|anh|chi|em|chau|con|be|me|bo|cha|vo|chong|thang")
-_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+_ACCENTED_WORD = re.compile(r"(?<!\w)[0-9A-Za-z_]*[^\W\x00-\x7f]\w*")
 
 
 def only_real_people(orig: str) -> str:

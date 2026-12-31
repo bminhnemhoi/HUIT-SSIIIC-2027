@@ -680,11 +680,12 @@ def test_base_accuracy_absent_reports_unmeasured(blind_center, tmp_path):
         "role": "giu_rieng",
         "ruleset_version": RULESET_VERSION,
         "provider": "none",
+        "second_reader": False,
         "notice_vi": "số dựng cho kiểm thử",
     }
-    broken.write_text(json.dumps(good | {"accuracy": 1.7}), encoding="utf-8")
+    broken.write_text(json.dumps([good | {"accuracy": 1.7}]), encoding="utf-8")
     assert load_base_accuracy(broken) == base  # số ngoài [0, 1] không phải số đo
-    broken.write_text(json.dumps(good), encoding="utf-8")
+    broken.write_text(json.dumps([good]), encoding="utf-8")
     got = load_base_accuracy(broken)
     assert (got["measured"], got["accuracy"], got["measured_on"], got["n"]) == (True, 0.85, "2026-12-20", 40)
 

@@ -45,7 +45,8 @@ Hệ thống **Kairos** là kiến trúc lai có máy trạng thái tất địn
 
 | Mô hình / Thành phần | Phiên bản / Mã | Giấy phép | Nơi chạy | Trạng thái & Nhãn nguồn |
 |---|---|---|---|---|
-| Bộ trích xuất quy tắc + chuẩn hóa tiếng Việt | `rules` + `vi-norm-2026.12.11` | Nội bộ dự án | Cục bộ (OFFLINE) | **Dùng ở Chung kết**, một mình (`rules`); cũng là lưới an toàn khi bật mô hình |
+| Bộ trích xuất quy tắc + chuẩn hóa tiếng Việt | `rules` + `vi-norm-2026.12.11` | Nội bộ dự án | Cục bộ (OFFLINE) | **Dùng ở Chung kết** (`rules`); cũng là lưới an toàn khi bật mô hình |
+| Người đọc thứ hai: hồi quy logistic trên n-gram ký tự và từ | `second-reader-1`, `backend/src/cuunan/extraction/second_reader.py` | Nội bộ dự án | Cục bộ (OFFLINE) | **Dùng ở Chung kết** (Vai A chốt ngày 25/12/2026). Đây là thống kê học máy, không phải quy tắc. Chỉ chuyển một tin P3 sang người trực, không đặt hay hạ mức. Học từ 420 tin do AI viết, nhãn do AI gán, chưa thử với tin thật (`specs/007-typed-extraction/research.md` R-10) |
 | `qwen3:1.7b` (Ollama) | digest `8f68893c685c`…, Q4_K_M | Apache-2.0 | Cục bộ (OFFLINE) | **Tắt ở Chung kết.** Đã dùng trên máy dev để đo và làm nóng bộ đệm S1 (`live` / `cached`). Là mô hình khai ở `CUUNAN_OLLAMA_MODEL` |
 | `gemma4:e4b` (Ollama) | Mô hình chính theo ADR-0006 | Apache-2.0 | Cục bộ | **Chưa dùng**: chưa kéo về máy dev, chưa có số đo; không nằm trong cấu hình Chung kết |
 | Mô hình đám mây (`anthropic`, hoặc dịch vụ tương thích OpenAI) | Cấu hình `CUUNAN_LLM_PROVIDER` | Thương mại (API ngoài) | Máy chủ ngoài | **Chưa dùng**; tùy chọn, chỉ ở ONLINE, tắt trong demo; khi bật luôn qua `POL-003` + `mask_for_external` |
