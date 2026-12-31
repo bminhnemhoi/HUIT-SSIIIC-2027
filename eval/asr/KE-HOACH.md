@@ -1,7 +1,7 @@
 # Kế hoạch ghi âm và chép chuẩn (F20 T025, T037, T038, T051, T052)
 
 > **Mới là kế hoạch.** Đến 31/12/2026 chưa có người đọc, bản ký đồng ý, đoạn ghi âm, bản chép hay số đo nào. Số lượng dưới đây là
-> [Mục tiêu]. Danh sách từng đoạn ở `ke-hoach.yaml`.
+> [Mục tiêu]. Danh sách từng đoạn ở `ke-hoach.yaml`. Người đi thu dùng bản ngắn `HUONG-DAN-THU-AM.md`.
 
 ## 1. Cần ai và cần gì
 
@@ -59,7 +59,9 @@ uv run python ../eval/asr/transcripts.py settle --agreed <…>/thong-nhat.csv   
 - Chép đúng điều nghe được, kể cả từ địa phương, chỗ lặp và chỗ nói sai. Không sửa cho đúng ngữ pháp. Số viết bằng chữ hay chữ số đều được.
 - `compare` đếm số từ khác nhau sau cùng một bước chuẩn hóa với bộ tính WER. Đoạn giống nhau được điền sẵn; đoạn khác để trống, hai
   người nghe lại cùng nhau rồi điền `thong_nhat`.
-- `compare` từ chối khi hai phiếu cùng một mã người chép, còn ô trống, hoặc giống nhau từng ký tự.
+- `compare` từ chối khi hai phiếu cùng một mã người chép, còn ô trống, hoặc giống nhau từng ký tự. Lệnh in số đoạn giống nhau từng ký
+  tự; gần hết tập thì hỏi lại hai người.
+- Phiếu lưu bằng Excel phải là CSV UTF-8; dấu phẩy hay dấu chấm phẩy đều đọc được. Chỉ phát phiếu khi tập đã đủ đoạn.
 - `settle` ghi `reference`, `ref_passes: 2` và `ref_diff` vào bảng khai. Nó từ chối cả tập khi có một dòng chưa hợp lệ. Người đọc
   đọc khác kịch bản ở trường quan trọng thì phải ghi `critical` riêng cho đoạn đó trước.
 - Tỉ lệ khác nhau giữa hai lượt tự hiện trong `KET-QUA.md`.
