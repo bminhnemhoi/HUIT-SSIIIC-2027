@@ -203,3 +203,20 @@ Chỉ dùng nốt nhạc và tiếng ồn sinh bằng mã, mô hình thử `tiny
   cứ cho tập đánh giá và đoạn demo; `eval/asr/DONG-Y.md` đang chờ con số đó. Phần giải mã mới không tạo thêm bản sao âm thanh nào cần xóa.
 - **Claude 4 (tập đánh giá):** ghi WAV PCM thì không cần FFmpeg. Phiên bản tham số đổi từ `r5.1` sang `r5.2`, nên bản phiên âm lưu trước đó không
   dùng lại. Khi có 3 đoạn có đồng ý trong `clips`, đặt `CUUNAN_TEST_ASR_MODEL_DIR` và `CUUNAN_ASR_EVAL_DIR` rồi chạy `tests/test_asr_real.py` để đóng T019.
+
+### Rà bộ công cụ đánh giá của Claude 4 với bộ nhận dạng này
+
+Đã rà nhánh `hieuhcod0904/kairos-claude-4` tới `e7cb1527`, cùng các sửa đổi chưa commit lúc rà. 55 ca của `test_asr_prepare.py` và
+`test_asr_eval.py` ở `e7cb1527` đạt khi chạy với bộ nhận dạng của nhánh này. `git merge-tree` không báo xung đột giữa hai nhánh.
+
+| Điểm | Bằng chứng | Đề nghị |
+|---|---|---|
+| **Tệp không đọc được bị chấm là nghe sai hết, không báo.** `recognise.py` (`listen`) không đọc `Heard.unheard` | Chạy thật với mô hình `tiny`: WAV bị cắt, và WAV 48 kHz dài 110 giây (quá 10 MB), đều ra chữ rỗng trong khi `ready` vẫn là `True`. Ở phần `kiem` thì mất lượt chạy duy nhất | Dừng khi `heard.duration_s is None`: bộ nhận dạng chỉ để trống trường này khi chưa nghe được tệp. Thử giải mã và kiểm cỡ mọi tệp trước khi ghi `kiem-da-chay.json` |
+| **`choose.py` tính tỉ lệ bắt lỗi cao hơn sản phẩm.** Cụm nghe sai được coi là có cờ khi đoạn chứa nó dưới ngưỡng | `reread.py` chỉ gắn cờ độ tin cậy thấp khi còn đọc ra một giá trị trong đoạn. Thử một câu sai cả ba trường, độ tin cậy 0,2: `choose.py` tính bắt được 3/3, sản phẩm không có giá trị nào để gắn cờ | Tính cờ bằng chính `reread_flags`, hoặc ghi rõ trong `GIAO-THUC.md` rằng 90% là theo đoạn lời, không phải cờ người trực thấy |
+| Phiên bản tham số là `r5.2`, nhánh kia còn `r5.1` | Lựa chọn làm với `r5.1` sẽ bị phần `kiem` từ chối | Gộp nhánh giọng nói trước khi chạy phần `chon` |
+| Tên bộ nhận dạng gồm tên thư mục mô hình | `tiny@dcb76c6586fc` | Giữ nguyên tên thư mục khi chép sang máy khác |
+| `test_asr_real.py` lấy 3 đoạn đầu bảng khai, có thể trúng phần `kiem` | Claude 4 đang sửa đúng dòng này, nên nhánh này không sửa trùng | Giữ bản của Claude 4 |
+
+Khớp: dấu so ngưỡng (`<`), giới hạn 120 giây, WAV PCM 16 bit không cần FFmpeg, `uv run` không gỡ extra `asr`.
+
+Gói quyết định T049 một trang cho Vai A: `T049-goi-quyet-dinh.md`.
