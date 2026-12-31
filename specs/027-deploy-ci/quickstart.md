@@ -151,3 +151,7 @@ TCP của tiến trình API và web không thấy địa chỉ nào ngoài máy.
 Hai dòng 11/12 ghi lại bằng chứng trước nghiệm thu để phân biệt thời gian khởi động gói và thời gian đi hết luồng.
 Nguồn cho T017 là ghi chú cùng mã việc trong `tasks.md`. Nguồn cho ba lượt API là
 [cập nhật trong issue #42](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/issues/42).
+
+**Xác nhận ngày 31/12/2026:** Hiếu báo đã hoàn thành T016, T017 và T033, nên ba ô việc đã được đánh dấu xong trong `tasks.md`.
+Biên bản ở trên vẫn chỉ chứa các phép đo đến ngày 30/12; chưa có số đo, mã băm USB và thời gian của các lượt chạy mới để ghi vào
+các dòng còn trống. Không dùng các số đo ngày 30/12 làm bằng chứng cho lượt trên máy thi đã rút mạng.
