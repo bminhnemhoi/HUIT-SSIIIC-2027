@@ -1484,6 +1484,17 @@ class CommandCenter:
         """Phương án hiện cho người gọi khi mọi sự vụ trong đó thuộc phạm vi của họ: đúng tập phương án họ được quyết."""
         return all(self.sees(actor, iid) for iid in self._plan_incidents(plan))
 
+    def sees_entry(self, actor: Actor | None, entry: DecisionLogEntry) -> bool:
+        """Bản ghi nhật ký của sự vụ, tin hay phương án ngoài phạm vi thì không hiện (F26 FR-012), như chính sự vụ đó. Bản
+        ghi không gắn sự vụ nào (chế độ, tài khoản, chuỗi băm) hiện cho mọi vai đọc được nhật ký."""
+        if self.scope_of is None or actor is None:
+            return True
+        data = entry.payload
+        if not self.sees(actor, entry.incident_id or self.store.msg_to_incident.get(str(data.get("msg_id")))):
+            return False
+        plan = self.store.plans.get(str(data.get("plan_id")))
+        return plan is None or self.sees_plan(actor, plan)
+
     def check_plan_scope(self, op: str, actor: Actor, plan: DispatchPlan) -> None:
         """Quyết hay xem tuyến của một phương án đòi mọi sự vụ trong đó thuộc phạm vi (lần từ chối mang mã sự vụ đầu
         tiên ngoài phạm vi). Duyệt một phần cũng trả các sự vụ còn lại về hàng chờ, nên xét cả phương án."""

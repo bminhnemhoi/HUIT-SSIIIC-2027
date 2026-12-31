@@ -1161,6 +1161,7 @@ def ledger(
     limit: int = Query(200, ge=1, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
+    entries = [e for e in entries if center.sees_entry(viewer, e)]  # F26 FR-012
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
     if not _is_desk(viewer):  # F10 research.md R-09
         entries = [e for e in entries if not desk_only(e)]

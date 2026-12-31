@@ -348,3 +348,39 @@ def test_the_account_command_writes_a_hash_and_the_server_logs_the_change_once(
     dumped = json.dumps(entry.payload, ensure_ascii=False)
     assert "scrypt" not in dumped
     assert "Chỉ huy thử" not in dumped
+
+
+def test_changing_the_password_ends_the_sessions_opened_with_the_old_one(
+    settings: Settings, tmp_path: Path, accounts_file: Path, monkeypatch
+):
+    """Đổi mật khẩu vì nghi lộ thì cookie đang nằm trong tay người khác phải hết dùng được, không đợi hết 8 giờ."""
+    configured = login_settings(settings, tmp_path)
+    monkeypatch.setattr(api, "get_settings", lambda: configured)
+    with TestClient(api.app) as c:
+        changed = login(c, "chi-huy-a").cookies["cuunan_phien"]
+        untouched = login(c, "truc-xa-a").cookies["cuunan_phien"]
+    book = AccountBook.load(accounts_file)
+    account = book.get("chi-huy-a")
+    assert account is not None
+    book.put(account.model_copy(update={"password_hash": hash_password("mat-khau-tong-hop-2")}))
+    book.save(accounts_file)
+    with TestClient(api.app) as c:  # tệp tài khoản chỉ được đọc lúc khởi động
+        old = c.get("/api/auth/me", headers={"Cookie": f"cuunan_phien={changed}"})
+        assert (old.status_code, old.json()["detail"]) == (401, EXPIRED)
+        assert c.get("/api/auth/me", headers={"Cookie": f"cuunan_phien={untouched}"}).status_code == 200
+        assert login(c, "chi-huy-a", "mat-khau-tong-hop-2").status_code == 200
+        assert c.get("/api/auth/me").status_code == 200
+
+
+@pytest.mark.parametrize("command", ["start", "pause", "resume", "seek"])
+def test_replay_controls_need_a_session_in_login_mode(client: TestClient, command: str):
+    """FR-007, AC-F26-10: phát lại bơm tin tổng hợp vào bàn trực và đổi đồng hồ, nên người chưa đăng nhập không điều khiển
+    được. Nút dừng vẫn mở (hướng an toàn, F04)."""
+    body = {"to": "2025-11-19T18:00:00+07:00"} if command == "seek" else {"speed": 600}
+    refused = client.post(f"/api/replay/{command}", json=body)
+    assert (refused.status_code, refused.json()["detail"]) == (401, EXPIRED)
+    assert not [e for e in ledger_actions(client) if e.action.startswith("REPLAY:")]
+    assert client.post("/api/replay/stop").status_code == 200
+
+    login(client, "chi-huy-a")
+    assert client.post(f"/api/replay/{command}", json=body).status_code in {404, 409}  # qua được cổng quyền

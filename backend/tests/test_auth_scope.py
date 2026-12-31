@@ -299,3 +299,37 @@ def test_every_incident_route_refuses_another_commune_first(scoped, method: str,
         r = client.request(method, url, json={} if method != "GET" else None)
         answers.append((r.status_code, r.json().get("detail") if r.status_code == 403 else None))
     assert (403, OUT_OF_SCOPE) in answers, answers
+
+
+def test_ledger_shows_only_rows_of_own_communes(scoped):
+    """FR-012: nhật ký của sự vụ xã khác là dữ liệu của sự vụ đó (mức, lý do, tin gửi người báo), nên lọc như danh sách."""
+    c, ids = scoped
+    login(c, "truc-hoa-thinh")
+    assert c.get(f"/api/incidents/{ids['son_thanh']}").status_code == 403
+    assert c.get("/api/ledger", params={"incident_id": ids["son_thanh"]}).json() == []
+
+    center = c.app.state.center
+    foreign = {m for m, i in center.store.msg_to_incident.items() if i == ids["son_thanh"]}
+    rows = c.get("/api/ledger", params={"limit": 5000}).json()
+    assert ids["son_thanh"] not in {e["incident_id"] for e in rows}
+    assert not foreign & {e["payload"].get("msg_id") for e in rows}
+    assert {ids["hoa_thinh"], ids["no_place"]} <= {e["incident_id"] for e in rows}
+
+    login(c, "chi-huy-hai-xa")
+    assert c.get("/api/ledger", params={"incident_id": ids["son_thanh"]}).json()
+
+
+def test_ledger_hides_a_plan_with_another_communes_incident(scoped):
+    c, ids = scoped
+    login(c, "chi-huy-hai-xa")
+    plan = c.post("/api/dispatch/propose").json()
+    assert ids["son_thanh"] in _plan_ids(plan)
+    plan_id = plan["plan_id"]
+
+    def plans_in_ledger() -> set[str]:
+        rows = c.get("/api/ledger", params={"limit": 5000}).json()
+        return {e["payload"].get("plan_id") for e in rows} - {None}
+
+    assert plan_id in plans_in_ledger()
+    login(c, "chi-huy-hoa-thinh")
+    assert plan_id not in plans_in_ledger()
