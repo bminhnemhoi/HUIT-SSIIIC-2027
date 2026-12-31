@@ -1,4 +1,4 @@
-# Phiếu chờ duyệt: F16 T056, F20 T035 và T047, F25 T001
+# Phiếu chờ duyệt: F16 T056, F20 T035 và T047, F25 T001, F32 T051
 
 Soạn ngày 31/12/2026 trên nhánh `hieuhcod0904/kairos-claude-2`. **Chưa mục nào ở đây được duyệt.** Người duyệt trả lời ở issue #42; sau đó
 mới ghi quyết định, ngày và vai vào tệp tương ứng rồi đánh dấu việc.
@@ -11,6 +11,7 @@ mới ghi quyết định, ngày và vai vào tệp tương ứng rồi đánh d
 | T056 a | Thêm từ khóa trả lời | danh sách ở R-13 | Vai C, Luân; Vai A duyệt | `specs/016-citizen-feedback/research.md` R-13 |
 | T056 b | Câu `DA_GIAO_DOI` | bản 2, bỏ "Ở nơi cao" | Vai A | như trên |
 | T056 c | Năm câu `REPLY_ACK` chưa ghi người duyệt | duyệt nguyên văn | Vai A | như trên |
+| F32 T051 | DoD ghi "kiểm thử của F32 xanh khi chạy với Postgres", nhưng backend chưa có kho Postgres cho F32 | thu DoD về hợp đồng lược đồ (đã xanh trên CI) và tách kho Postgres thành việc của bản thí điểm | Minh | `specs/032-safety-check-in/tasks.md` T051 |
 
 T035 và T047 phải xong trước buổi ghi âm đầu tiên. Hạn 30 ngày cho tin thoại của người dân đã được Vai A duyệt ngày 23/12/2026, không cần
 quyết lại.
