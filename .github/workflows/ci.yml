@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -69,7 +69,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -113,7 +113,7 @@ jobs:
     name: giấy phép phụ thuộc (ADR-0007)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
       # --all-extras: check_licenses.py đọc giấy phép từ gói đã cài, nên nhóm tùy chọn (cloud, pilot) phải được cài thì
       # mới được kiểm; trước đây chúng bị bỏ qua mà không báo.
@@ -150,7 +150,7 @@ jobs:
     name: cấu trúc spec (Spec Kit, FEATURES.md mục 5)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -165,7 +165,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -189,7 +189,7 @@ jobs:
       # Máy chủ API giả (web/e2e/mock-api/server.mjs): không cần backend thật, không cần mạng ngoài.
       E2E_MOCK: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -223,7 +223,7 @@ jobs:
       PROMPTFOO_DISABLE_TELEMETRY: '1'
       PROMPTFOO_DISABLE_UPDATE: '1'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Xác định phạm vi đánh giá
@@ -273,7 +273,7 @@ jobs:
     env:
       PILOT_CONTAINER: cuunan-pilot-test
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -323,7 +323,7 @@ jobs:
     name: quét bí mật (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Dùng bản phát hành chính thức (MIT) thay cho action cần giấy phép khi repo thuộc tổ chức
