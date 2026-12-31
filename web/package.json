@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^20",
     "@types/react": "^19",
