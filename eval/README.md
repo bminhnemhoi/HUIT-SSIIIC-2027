@@ -95,7 +95,7 @@ $PY eval/base_accuracy.py eval/results/<ngày>-do-mot-lan
 
 Lệnh từ chối khi cây mã còn tệp chưa commit, sổ đóng băng lệch, có tệp `.env` ở gốc repo, hoặc đã có một lần đo. Thư mục kết quả chỉ có mã tin, mã ca, mức và số gộp. Màn hình chỉ in số gộp, để người chỉnh quy tắc không thấy ca sai.
 
-`base_accuracy.py` từ chối lượt chạy thử, nên số trên S1 không lên được bàn trực. Khi chưa có tệp, hoặc bộ luật đang chạy khác bộ luật lúc đo, bàn trực ghi "chưa đo".
+`base_accuracy.py` từ chối lượt chạy thử, nên số trên S1 không lên được bàn trực. Tệp có hai dòng, mỗi cấu hình một dòng; bàn trực chỉ lấy dòng trùng bộ luật, mô hình và người đọc thứ hai đang chạy, không có dòng trùng thì ghi "chưa đo".
 
 ## Rà nhãn bằng hai người (F24 US4)
 

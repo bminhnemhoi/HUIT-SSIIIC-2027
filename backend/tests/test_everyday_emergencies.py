@@ -112,8 +112,16 @@ URGENT = [
     "nước dâng tới cổ rồi cứu em với",
     "lửa cháy nhà rồi, có người mắc kẹt",
     "nổ bình gas có người bị thương",
+    "thằng em buồn chuyện nợ nần uống thuốc cỏ, miệng rộp đang ói",
+    "chau no uong paraquat",
+    "cả nhà đóng kín cửa chạy máy phát trong bếp, giờ vợ với 2 đứa nhỏ nhức đầu ói mửa",
+    "ho nha em dot than trong phong kin cua, gio ai cung nhuc dau buon non",
+    "Ho Le Van Nghi bi ran luc cat co ho chan, sung len toi goi",
 ]
 HARMLESS = [
+    "em mua thuốc cỏ về xịt ruộng mà nước ngập hết rồi",
+    "nhà em có máy phát trong nhà kho, ai cần sạc điện thoại thì ghé",
+    "tường nhà em bị rạn lúc cắt điện, nhờ xã qua coi",
     "bố tôi bị đột quỵ năm ngoái, giờ đi lại bình thường, xin mì gói",
     "Bà tôi từng bị tai biến, nay khỏe, hỏi khi nào có điện",
     "ông nội di chứng tai biến 3 năm nay, xin tã người lớn",
@@ -238,7 +246,8 @@ BEHIND_A_PREFILTER = [
         "_IN_TROUBLE", "_HOLDING_ON", "_WRECK", "_FLOOD_TOOK_HOUSES", "_CAR_IN_WATER", "_THROWN", "_CAME_DOWN", "_MAYBE_SOMEONE"
     )),
     *((settled, name, "_MAYBE_SETTLED") for name in (
-        "_LONG_AGO", "_LONG_AGO_ACCENTED", "_ZODIAC_YEAR", "_IF_SOMEBODY", "_FINE", "_NOBODY", "_EDUCATION", "_ANIMAL", "_DOG", "_MACHINE", "_RECORD"
+        "_LONG_AGO", "_LONG_AGO_ACCENTED", "_ZODIAC_YEAR", "_IF_SOMEBODY", "_FINE", "_NOBODY", "_EDUCATION", "_ANIMAL", "_DOG", "_MACHINE", "_RECORD", "_THOUGHT",
+        "_SHARING", "_WHAT_SIGN", "_DRILL_WORDS", "_RETRACTS"
     )),
 ]  # fmt: skip
 

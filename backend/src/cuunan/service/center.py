@@ -1733,6 +1733,8 @@ class CommandCenter:
         để một lời kêu cứu không bao giờ nằm lại ở hàng phản ánh."""
         if channel not in DATA_REQUEST_CHANNELS or not is_data_request(text):
             return None
+        if len(text) > self.settings.intake_extract_max_chars:
+            return None  # không đọc hết được tin dài dưới khóa kho thì để nó đi luồng cứu nạn
         clean = to_nfc_clean(text)
         findings = analyse(clean)
         # Hazard.KHAC là nhãn bộ quy tắc gán khi không nhận ra mối nguy cụ thể, nên không tính; mối nguy cụ thể, nhóm dễ
@@ -2217,7 +2219,8 @@ class CommandCenter:
         times.append(msg.received_at)
         if len(times) <= self.settings.intake_flood_max:
             return False
-        deferred = not life_danger(msg.text)
+        # tin quá dài không đọc hết dưới khóa kho được: coi như có thể nguy hiểm, không xếp sau
+        deferred = len(msg.text) <= self.settings.intake_extract_max_chars and not life_danger(msg.text)
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="cong-tiep-nhan",

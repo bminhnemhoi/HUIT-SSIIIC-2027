@@ -87,6 +87,16 @@
   owner: F07
   area: [Đắk Lắk]
   note: "tập phát triển: đã dùng để chỉnh quy tắc và để học người đọc thứ hai, không phải số giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/emergency_reading.py"
+- file: het-thuoc.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: 1.950 tin về hết thuốc và tin dễ nhầm, đã đọc để chỉnh quy tắc, không phải số giữ riêng; nhãn đề xuất do AI, chưa rà; chạy bằng eval/emergency_reading.py --cases"
+- file: bo-qua.yaml
+  role: phat-trien
+  owner: F07
+  area: [Đắk Lắk]
+  note: "tập phát triển: 607 tin cấp cứu viết sau khi ĐỌC luật, cố ý để luật bỏ qua nuốt mất, rồi luật được sửa theo; không nói gì về độ chính xác; nhãn do AI, chưa rà; chạy bằng eval/emergency_reading.py --cases"
 - file: doc-cap-cuu-kiem.yaml
   role: phat-trien
   owner: F07

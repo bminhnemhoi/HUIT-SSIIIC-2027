@@ -73,7 +73,7 @@ Kênh (Zalo Bot / web form / SMS / bản ghi tổng đài / trình phát lại)
 | Địa chỉ | `vietnamadminunits` (MIT) + bảng bí danh và danh bạ thôn trong `data/reference/` |
 | Bản đồ trực tuyến (tùy chọn) | Goong REST API V2 sau cổng `geo/`: thôn/xóm, địa giới cũ → mới, ma trận ô tô cho đội đường bộ. Chỉ khi `CUUNAN_MODE=ONLINE` và đã bật; mặc định tắt. Là dịch vụ, không thêm thư viện, gọi bằng `httpx` (ADR-0009) |
 | Phân công đội | VROOM (pyvroom), thời gian đi ước lượng đường chim bay × 1,4, có phần tránh vùng ngập (ADR-0004) |
-| LLM cục bộ (tùy chọn) | Ollama `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`. Bản Chung kết chạy bằng quy tắc, không bật mô hình |
+| LLM cục bộ (tùy chọn) | Ollama `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`. Bản Chung kết không bật mô hình ngôn ngữ: chạy bằng quy tắc và người đọc thứ hai (bộ phân loại thống kê, chỉ chuyển tin P3 sang người trực) |
 | LLM đám mây (tùy chọn) | Chỉ khi ONLINE, văn bản đã che PII, qua POL-003 |
 | Giọng nói (tùy chọn) | faster-whisper (`uv sync --extra asr`, chờ Vai A duyệt giấy phép ở F20 T049), mô hình để sẵn trên máy (`backend/env.example`); chưa đo với giọng thật |
 | Kiểm thử | pytest, promptfoo, Playwright |

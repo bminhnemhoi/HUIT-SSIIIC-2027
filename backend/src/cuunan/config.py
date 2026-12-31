@@ -227,7 +227,7 @@ class Settings(BaseSettings):
 
     # --- Triage
     # F07 T053: bộ phân loại chữ nhỏ, chạy tại chỗ, soát lại các tin quy tắc xếp P3. Nghi có người đang nguy thì đưa tin
-    # sang người trực; không đặt hay hạ mức nào. Tắt cho tới khi Vai A quyết bật (Chung kết chạy chỉ quy tắc, 24/12/2026).
+    # sang người trực; không đặt hay hạ mức nào. Mặc định tắt; Chung kết bật (Vai A, 25/12/2026, infra/offline/demo.env).
     second_reader: bool = False
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa

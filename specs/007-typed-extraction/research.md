@@ -129,7 +129,7 @@ tập phát triển. Cột bộ đệm đo cùng ngày ở commit `6815f6e` vớ
 
 [Đã đo: 23/12/2026; S1 là tập phát triển và bộ quy tắc đã được chỉnh trên S1, nên phép so này có lợi cho quy tắc. Cần đo
 trên tập giữ riêng trước khi kết luận chung.] Recall P1 bằng nhau. Kịch bản demo (`08-runbook-demo.md`) chạy
-`CUUNAN_LLM_PROVIDER=none`. Vai A chọn ngày 24/12/2026: Chung kết cũng chạy chỉ quy tắc, nên `infra/offline/demo.env` đã
+`CUUNAN_LLM_PROVIDER=none`. Vai A chọn ngày 24/12/2026: Chung kết cũng không bật mô hình ngôn ngữ (từ 25/12 có thêm người đọc thứ hai, R-10), nên `infra/offline/demo.env` đã
 đổi sang `none`; mô hình được trình diễn riêng bằng `CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh`.
 
 ## R-08. Gọi mô hình ngoài khóa kho sự vụ
@@ -220,7 +220,8 @@ chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ
 **Quyết định, phần người đọc thứ hai** (T053): mỗi lần đưa cho người viết mới, quy tắc vẫn sót một phần, vì danh sách từ không bao giờ đủ. Nên thêm một bộ đọc
 **sai theo kiểu khác**: hồi quy logistic trên n-gram ký tự và từ đã băm (65.536 ô, khoảng 25.000 ô khác 0, 118 KB), chỉ dùng numpy, chạy tại chỗ. Nó không
 được quyết mức. Việc duy nhất: khi quy tắc nói P3 mà nó nghi có người đang nguy thì tin sang người trực, mã `R_NGUOI_DOC_THU_HAI`. Bất biến 2 và 4 giữ
-nguyên. Mặc định tắt (`CUUNAN_SECOND_READER=false`) vì Vai A đã quyết Chung kết chạy chỉ quy tắc.
+nguyên. Mặc định trong mã là tắt (`CUUNAN_SECOND_READER=false`). Vai A quyết ngày 25/12/2026: bật ở Chung kết (`infra/offline/demo.env`) và nói rõ đây là
+thống kê học máy, không phải quy tắc.
 
 **Số đo trên người viết mới** (`eval/cases/doc-cap-cuu-kiem.yaml`: 240 tin, hai mô hình AI khác nhau viết theo 12 kiểu người viết, không được xem luật; mã commit ở
 `941ee0b5` trước khi chấm; chấm đúng một lần, chưa ai đọc nội dung để sửa luật). "Bỏ sót" là ca cấp cứu ra P2 hoặc P3; khoảng tin cậy Wilson 95%:
@@ -270,3 +271,68 @@ người lớn: một con số thiếu mà trông như đủ thì hại hơn ch�
 
 Hai tin đọc thiếu ở S1 là cùng một nhà: "hai ông bà" được đếm, người em trai ở cùng nhà kể ở câu sau thì không. Không sự vụ nào của ba bộ đổi
 mức ưu tiên.
+
+## R-12. Đọc tin hết thuốc (T055, 25 đến 30/12/2026, Claude, Minh chưa rà)
+
+**Vấn đề**: "má em hết insulin từ hôm qua" là ca cấp cứu, "nhà hết thuốc cảm" thì không. Bản `rules-2026.12.25.3` không phân biệt hai loại, và đọc theo từ khóa
+nên bỏ sót người kể bằng hình ảnh ("còn cái vỏ không", "bấm không ra hơi nữa").
+
+**Quy ước mức** (Vai A quyết ngày 25/12 và 30/12/2026): P1 khi thứ hết là thuốc sống còn (insulin, thuốc tim, chống đông, động kinh, xịt hen, chống thải ghép, ôxy, chạy thận,
+lọc bụng) hoặc người bệnh đang có triệu chứng; thuốc mơ hồ mà nghe nặng (suy thận, thuốc chích tiểu đường) cũng P1; còn lại P2. Để quên ở nhà mà còn quay lại lấy được
+là P2. Không chắc thứ gì đã mất thì người trực đọc.
+
+**Cách làm**: `extraction/drugs.py` đổi tên thuốc, bệnh và cách gọi thường ngày thành nhãn loại thuốc. `extraction/medicine.py` đọc từng vế: hết, sắp hết, bỏ quên, đã có lại, rồi mới xét ai
+đang cần. `extraction/settled.py` bỏ trước các vế không nói về người đang cần (chuyện cũ, con vật, nói ví von, "tưởng mất, ai dè còn").
+
+**Số đo trên người viết mới**. Bốn tập, mỗi tập 270 tin, do ba người viết AI khác nhau viết mà không được xem luật, hai người khác gán nhãn độc lập; mã commit trước khi chấm, mỗi bản
+chấm đúng một lần. "Rơi thấp" là ca cấp cứu ra P2 hoặc P3. Khoảng tin cậy Wilson 95%.
+
+Tập thứ hai (105 cấp cứu, 67 cần thuốc trong vài giờ, 98 không có nhu cầu; bản mới ở `6c3ba0ac`, `rules-2026.12.30.2`):
+
+| | Bản cũ `rules-2026.12.25.3` | Bản mới, chỉ quy tắc | Bản mới và người đọc thứ hai |
+|---|---|---|---|
+| Cấp cứu ra P1 | 57 (44,8–63,5%) | 84 (71,4–86,5%) | 84 |
+| Cấp cứu rơi thấp | 39 (28,5–46,7%) | 17 (10,4–24,4%) | 10 (5,3–16,6%) |
+| Cấp cứu sang người trực | 9 | 4 | 11 |
+| Không có nhu cầu mà ra P1 | 13 | 11 | 11 |
+| Không có nhu cầu mà sang người trực | 5 | 5 | 12 |
+| Mức P2 mà rơi P3 | 30 | 17 | 14 |
+
+So từng cặp trên 105 ca cấp cứu (McNemar chính xác): quy tắc mới cứu 22 ca, không làm hỏng ca nào (p = 4,8 × 10⁻⁷); người đọc thứ hai cứu thêm 7 ca, không làm hỏng ca nào
+(p = 0,016). Trong 17 ca rơi thấp có 12 ca do một người viết kiểu trẻ em và cụ già.
+
+Tập thứ nhất (100 cấp cứu; bản mới ở `67d3c9ac`): ra P1 từ 61 lên 76, rơi thấp từ 33 xuống 22, tin không có nhu cầu mà ra P1 từ 14 xuống 12 trên 97. Phải khai: 25 tin đầu của tập này đã
+bị nhìn thấy trước khi chốt luật. Trên 90 ca cấp cứu của phần chưa nhìn thấy: từ 56 lên 69.
+
+**Lỗi nặng tìm ra khi soát: luật bỏ qua nuốt ca thật.** Các luật ở `settled.py` bỏ vế kể chuyện cũ, đùa, hỏi kiến thức, thú nuôi, đã khỏi. Ngày 31/12/2026 ba lượt soát độc lập đọc luật rồi cố ý
+viết 607 tin cấp cứu để luật sai: nhiều tin bị bỏ qua trong im lặng, có cả lỗi đã nằm sẵn trong khung ("con em trôi mất rồi"; báo cáo nhiều hộ kiểu "số nhà 15 ông Khiết co giật, số nhà 19 ông Lý khỏe"
+mất luôn ca ở nhà 15). Cách sửa: mỗi vế bị bỏ phải nêu lý do chắc hay yếu (`_Why`); bỏ vì lý do yếu mà vế đó kể một người cụ thể có dấu hiệu nặng thì tin sang người trực (`doubtful`); người khỏe ở nhà này không
+xóa người nguy ở nhà kia. 607 tin nằm ở `eval/cases/bo-qua.yaml`: 563 tin ra P1, 37 sang người trực, 7 tin vẫn bị đọc thấp.
+
+**Hai tập mới sau lần sửa này**, cùng cách làm: 270 tin, ba người viết mới, commit luật trước, chấm đúng một lần, chấm xong mới đọc.
+
+| | Tập thứ ba: 113 cấp cứu, 57 mức P2, 100 vô hại | Tập thứ tư: 112 cấp cứu, 61 mức P2, 97 vô hại |
+|---|---|---|
+| Bản luật được chấm | `rules-2026.12.31.1` (`88eeea49`) | `rules-2026.12.31.2` (`a820b8ed`) |
+| Cấp cứu ra P1, bản cũ `rules-2026.12.25.3` | 70 (52,7–70,4%) | 74 (56,9–74,2%) |
+| Cấp cứu ra P1, bản mới | 97 (78,2–91,1%) | 98 (80,1–92,4%) |
+| Cấp cứu rơi P2 hoặc P3, bản cũ | 35 | 34 (22,6–39,4%) |
+| Cấp cứu rơi P2 hoặc P3, bản mới | 9 (4,2–14,4%) | 11 (5,6–16,7%) |
+| Như trên, thêm người đọc thứ hai | 9 | 8 (3,7–13,5%) |
+| Vô hại mà ra P1, bản cũ → bản mới | 26 → 23 | 22 → 18 (12,1–27,4%) |
+| Vô hại mà sang người trực, bản cũ → bản mới | 15 → 14 | 10 → 8 |
+
+So từng cặp với bản cũ: tập thứ ba cứu 27 ca, làm hỏng 1 (p = 2,2 × 10⁻⁷); tập thứ tư cứu 23, không làm hỏng ca nào (p = 2,4 × 10⁻⁷). Người đọc thứ hai không thêm được gì có ý nghĩa thống kê ở hai tập này (0 và 3 ca).
+
+**Số công bố là cột tập thứ tư.** Sau khi đọc các tin sai của nó, luật được sửa một lần cuối thành `rules-2026.12.31.3` (uống thuốc cỏ, ngạt khí máy phát, máy ôxy chập, báo cáo nhiều hộ). Bản cuối chưa được chấm trên
+người viết mới nào. Cả bốn tập nằm trong `eval/cases/het-thuoc.yaml` (1.950 tin): 892 trên 894 ca cấp cứu ra P1, 2 ca sang người trực, 25 trên 1.056 tin còn lại bị đẩy lên P1; đây là số phát triển, lạc quan, không dùng để kết luận.
+
+**Không học lại người đọc thứ hai** với tin thuốc. Kiểm chứng chéo theo lượt người viết: thêm tin thuốc làm AUC trên ba lượt tin cấp cứu giảm (0,994 còn 0,983; 0,978 còn 0,941; 0,980 còn
+0,972), dù trên tin thuốc thì tăng (0,771 lên 0,857; 0,868 lên 0,947). Quy tắc đã lo phần thuốc, nên giữ người đọc thứ hai ở chỗ nó mạnh.
+
+**Giới hạn**:
+
+- Báo động giả còn cao: khoảng một phần năm tin vô hại viết cho giống cấp cứu vẫn ra P1 (thú nuôi ốm, phim, lời mời dự lớp sơ cứu). Tin vô hại thường ngày không như vậy; tập này cố ý chọn tin khó.
+- Tin và nhãn đều do AI viết, chưa có người chuyên môn y rà. Hai người gán nhãn giống nhau cả 270 tin của tập thứ hai, thứ ba và thứ tư vì cùng một họ mô hình; đó không phải độ đồng thuận giữa người với người.
+- Ngày 25/12, lúc tìm trong thư mục ca, người viết luật lỡ thấy một dòng của `doc-cap-cuu-kiem.yaml` và hai dòng của `cap-ho-kiem.yaml`. Không luật nào viết theo ba dòng đó.
+- Danh sách thuốc sống còn chưa được bác sĩ duyệt. Suy thượng thận, nhược cơ, máu khó đông khi chưa có triệu chứng đang là P2; thuốc tim gọi bằng tên thương mại chỉ là P1 khi tin nói bệnh tim.
