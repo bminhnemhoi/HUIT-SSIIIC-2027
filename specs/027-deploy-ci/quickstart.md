@@ -118,7 +118,7 @@ Sau ba lượt, chạy kiểm thử khói trình duyệt như mục 4 bước 7.
 
 Chỉ quản trị kho (Vai A) bật được; tài khoản quyền ghi không gọi được lệnh này. Quy tắc nằm ở `.github/ruleset-bao-ve-nhanh.json`,
 áp cho `feat/khung-du-an` và `main`: đủ bảy bước trong `.github/required-checks.txt`, một người khác tác giả duyệt, không đẩy thẳng,
-không ghi đè lịch sử, không xóa nhánh. Quản trị kho chỉ vượt được qua PR, và ghi lý do trong PR đó.
+không ghi đè lịch sử, không xóa nhánh. Đẩy thêm mã sau khi duyệt thì phải duyệt lại, và người đẩy cuối không tự duyệt được. Quản trị kho chỉ vượt được qua PR, và ghi lý do trong PR đó.
 
 **Trước khi bật:**
 

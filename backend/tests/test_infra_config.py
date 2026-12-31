@@ -329,6 +329,9 @@ def test_ruleset_requires_the_listed_checks():
     assert [c["context"] for c in checks] == _required_checks()
     assert {c["integration_id"] for c in checks} == {15368}  # chỉ nhận kết quả do GitHub Actions gửi
     assert rules["pull_request"]["required_approving_review_count"] == 1
+    # Đẩy thêm mã sau khi duyệt thì phải duyệt lại, và người đẩy cuối không tự duyệt được phần mình đẩy.
+    assert rules["pull_request"]["dismiss_stale_reviews_on_push"] is True
+    assert rules["pull_request"]["require_last_push_approval"] is True
     # CODEOWNERS chỉ có một người, nên đòi chủ mã duyệt thì PR của chính người đó không ai duyệt được.
     assert rules["pull_request"]["require_code_owner_review"] is False
     # Quản trị kho (vai trò 5) chỉ vượt được qua PR, không đẩy thẳng.
