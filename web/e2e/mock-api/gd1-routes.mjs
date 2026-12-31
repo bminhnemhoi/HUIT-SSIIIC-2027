@@ -92,6 +92,11 @@ const TARGETS = [
 /** @type {Map<string, {target: string, target_name_vi: string, handed_over_by: string, at: string}[]>} */
 const handovers = new Map();
 
+/** Dòng rà soát theo mô phỏng của sa bàn (F40), xếp sau các hộ ở vùng ngập như máy chủ thật. */
+export function setSimulatedRows(rows) {
+  households = [...households.filter((r) => r.basis !== "mo_phong"), ...rows];
+}
+
 /** Về dữ liệu đầu; `server.mjs` gọi trong khối `POST /__mock/reset`. */
 export function resetGd1() {
   households = initialHouseholds();

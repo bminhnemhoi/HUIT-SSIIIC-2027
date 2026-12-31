@@ -39,6 +39,8 @@ export default defineConfig({
         "**/design-priority.spec.ts",
         // Cần dữ liệu 3D cả nước nằm ngoài repo.
         "**/ca-nuoc-3d.spec.ts",
+        // Cần gói địa hình đã dựng và card đồ họa thật (F40).
+        "**/sandbox-perf.spec.ts",
       ]
     : ["**/operator-console-mock.spec.ts", "**/household-review.spec.ts"],
   // Mọi ca dùng CHUNG trạng thái của một máy chủ, giả hay thật: chín tệp xóa dữ liệu demo, ba tệp phát lại kịch bản. Chạy song song
