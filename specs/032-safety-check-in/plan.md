@@ -30,7 +30,7 @@ vào sổ của F38. Một luật mới của F18 chặn mọi tin điểm danh 
 
 **Kiểm thử (Testing)**: pytest `backend/tests/test_checkin_models.py`, `test_checkin_rounds.py`, `test_checkin_replies.py`,
 `test_checkin_api.py`, `test_checkin_simulator.py`, `test_checkin_perf.py`, `tests/policy/test_pol_012_checkin_approval.py`
-(đều mới); Playwright `web/e2e/checkin.spec.ts` (mới); hồi quy `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`,
+(đều mới); Playwright `web/e2e/checkin-live.spec.ts` (mới); hồi quy `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`,
 `backend/tests/policy/test_pol_002_citizen_template.py`, `backend/tests/test_replay.py::test_s1_scenario_safety_bar`. Không cần ca
 promptfoo vì F32 không dùng LLM
 
@@ -76,7 +76,7 @@ máy cục bộ (AG7); không đổi hợp đồng `ProposedAction`, `RawMessage
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | F32 không dùng LLM; mức của sự vụ "Cần giúp" do bộ quy tắc của F11 (T023); gợi ý hộ chỉ điền trường trống, không đặt mức (data-model.md mục 4) |
 | CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | Mỗi tin qua luật mới và POL-002 (`backend/tests/policy/test_pol_012_checkin_approval.py::test_checkin_needs_commander`, T005); gửi sau bước người chỉ huy duyệt; khóa chống gửi trùng theo đợt (`backend/tests/test_checkin_rounds.py::test_each_contact_gets_one_message`, T015) |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | `CHECKIN:*` mỗi việc một bản ghi (data-model.md mục 6); `backend/tests/test_checkin_replies.py::test_later_reply_wins` (T032) kiểm mỗi câu trả lời một bản ghi |
-| CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Soạn, duyệt, bộ giả lập chạy trên máy; kênh thật chờ mạng, thời hạn chưa chạy (`backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery`, T037); nhãn "mô phỏng" (`web/e2e/checkin.spec.ts`, T040); mọi ngưỡng có [Mục tiêu] |
+| CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Soạn, duyệt, bộ giả lập chạy trên máy; kênh thật chờ mạng, thời hạn chưa chạy (`backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery`, T037); nhãn "mô phỏng" (`web/e2e/checkin-live.spec.ts`, T040); mọi ngưỡng có [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Chỉ khóa liên lạc trong đợt và nhật ký; `CHECKIN:REPLY` không có nguyên văn; bản tổng kết không lộ danh tính (`backend/tests/test_checkin_rounds.py::test_summary_after_close`, T042) |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` trong CI |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Mã, câu chữ mẫu và câu trả lời tổng hợp do đội viết; khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T052) |
@@ -127,7 +127,7 @@ infra/db/schema.sql                            # bốn bảng F32, hai cột rep
 data/reference/checkin_sim_replies.json        # (mới) câu trả lời tổng hợp cho bộ giả lập
 web/src/components/console/checkin-panel.tsx   # (mới) khung điểm danh
 web/src/components/map/area-draw.tsx           # (mới) vẽ vùng
-web/e2e/checkin.spec.ts                        # (mới)
+web/e2e/checkin-live.spec.ts                        # (mới)
 ```
 
 **Bố cục thật (18/12/2026, Claude, Minh chưa rà)**: khác cây trên ở các điểm sau, hành vi giữ nguyên.

@@ -162,20 +162,20 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 **Mục tiêu**: sáu số đếm sống; chỉ người chỉ huy hủy hoặc đóng; bản tổng kết không lộ danh tính.
 
-**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_checkin_api.py` và `cd web && pnpm test:e2e e2e/checkin.spec.ts`
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_checkin_api.py` và `cd web && pnpm test:e2e e2e/checkin-live.spec.ts`
 (khi API đang chạy)
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [x] T040 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F32-20 (đỏ): chặn mạng ngoài; mở đợt với bộ giả lập; khung điểm danh cập nhật sáu số trong ≤ 2 giây sau mỗi câu trả lời; tổng bằng số người nhận; nút duyệt không hiện với vai cán bộ trực — web/e2e/checkin.spec.ts — DoD: kiểm thử đỏ khi API chạy — bằng chứng: `web/e2e/checkin.spec.ts`
+- [x] T040 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F32-20 (đỏ): chặn mạng ngoài; mở đợt với bộ giả lập; khung điểm danh cập nhật sáu số trong ≤ 2 giây sau mỗi câu trả lời; tổng bằng số người nhận; nút duyệt không hiện với vai cán bộ trực — web/e2e/checkin-live.spec.ts — DoD: kiểm thử đỏ khi API chạy — bằng chứng: `web/e2e/checkin-live.spec.ts`
 - [x] T041 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F32-21 (đỏ): người chỉ huy hủy đợt chưa giao tin thì mọi tin chờ gửi bị hủy, 0 tin ra, có `CHECKIN:CANCELLED`; cán bộ trực hủy hay đóng đều nhận 403 — backend/tests/test_checkin_api.py — DoD: test_cancel_and_close_commander_only đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules` (đỏ ở eb0f82f)
 - [x] T042 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F32-22 (đỏ): bản tổng kết của đợt đã đóng có số theo kết quả, hộ "Cần giúp" kèm sự vụ, hộ không trả lời, mã băm bản ghi duyệt và đóng; không khóa nào ngoài danh sách cho phép, không chuỗi trông như số điện thoại — backend/tests/test_checkin_api.py — DoD: test_summary_has_no_identity đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_rounds.py::test_summary_after_close` (đỏ ở eb0f82f)
 
 ### Cài đặt
 
 - [x] T043 [US6] [GĐ1] [Vai B] [~2h] Điểm hủy, đóng, danh sách, chi tiết, tổng kết; sự kiện `checkin` trên luồng SSE hiện có — backend/src/cuunan/api/checkins.py — DoD: T041, T042 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules`, `backend/tests/test_checkin_rounds.py::test_summary_after_close`, `backend/tests/test_checkin_api.py::test_checkin_http_flow`
-- [x] T044 [US6] [GĐ1] [Vai D] [~3h] Khung điểm danh: soạn (chọn thôn hoặc vẽ vùng), bản xem trước năm loại, nút "Duyệt và gửi" chỉ cho người chỉ huy, sáu số đếm, nút đóng và hủy (phối hợp chủ F12, token của F41) — web/src/components/console/checkin-panel.tsx — DoD: phần số đếm và nút của T040 xanh; `pnpm lint && pnpm typecheck` sạch — bằng chứng: `web/e2e/checkin.spec.ts`
-- [x] T045 [US6] [GĐ1] [Vai D] [~2h] Vẽ vùng đa giác trên bản đồ bàn trực, đóng vòng, sửa đỉnh, xóa; xuất `AreaSpec` — web/src/components/map/area-draw.tsx — DoD: phần vẽ vùng của T040 xanh — bằng chứng: `web/e2e/checkin.spec.ts`
+- [x] T044 [US6] [GĐ1] [Vai D] [~3h] Khung điểm danh: soạn (chọn thôn hoặc vẽ vùng), bản xem trước năm loại, nút "Duyệt và gửi" chỉ cho người chỉ huy, sáu số đếm, nút đóng và hủy (phối hợp chủ F12, token của F41) — web/src/components/console/checkin-panel.tsx — DoD: phần số đếm và nút của T040 xanh; `pnpm lint && pnpm typecheck` sạch — bằng chứng: `web/e2e/checkin-live.spec.ts`
+- [x] T045 [US6] [GĐ1] [Vai D] [~2h] Vẽ vùng đa giác trên bản đồ bàn trực, đóng vòng, sửa đỉnh, xóa; xuất `AreaSpec` — web/src/components/map/area-draw.tsx — DoD: phần vẽ vùng của T040 xanh — bằng chứng: `web/e2e/checkin-live.spec.ts`
 
 **Điểm dừng**: User Story 6 kiểm được độc lập.
 
@@ -307,7 +307,7 @@ Tên kiểm thử cập nhật theo mã ngày 18/12/2026 (Claude, Minh chưa rà
 | AC-F32-17 | `backend/tests/test_checkin_replies.py::test_later_reply_wins` | T032, T034 |
 | AC-F32-18 | `backend/tests/test_checkin_rounds.py::test_evacuated_silent_household_unchanged` | T036, T038 |
 | AC-F32-19 | `backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery` | T037, T038 |
-| AC-F32-20 | `web/e2e/checkin.spec.ts` | T040, T043, T044, T045 |
+| AC-F32-20 | `web/e2e/checkin-live.spec.ts` | T040, T043, T044, T045 |
 | AC-F32-21 | `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules` | T041, T043 |
 | AC-F32-22 | `backend/tests/test_checkin_rounds.py::test_summary_after_close` | T042, T043 |
 | AC-F32-23 | `backend/tests/test_checkin_simulator.py::test_simulator_is_deterministic` | T046, T048 |

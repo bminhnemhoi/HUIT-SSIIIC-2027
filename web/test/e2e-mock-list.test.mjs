@@ -17,3 +17,8 @@ test("tệp có ca bỏ qua ở chế độ máy chủ giả đều nằm trong 
   assert.deepEqual(skipping.filter((name) => !ignored.has(name)), []);
   assert.deepEqual([...ignored].filter((name) => !specs.includes(name)), [], "testIgnore ghi tệp không còn");
 });
+
+test("tệp viết cho máy chủ giả không nằm trong testIgnore, nếu không CI xanh mà ca không chạy", () => {
+  const forMock = [...ignored].filter((name) => /\bmockReset\(|\/__mock\//.test(readFileSync(new URL(`e2e/${name}`, WEB), "utf8")));
+  assert.deepEqual(forMock, []);
+});
