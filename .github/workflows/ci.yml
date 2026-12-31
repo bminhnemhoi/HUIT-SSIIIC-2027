@@ -24,7 +24,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -70,7 +70,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -114,7 +114,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
       # --all-extras: check_licenses.py đọc giấy phép từ gói đã cài, nên nhóm tùy chọn (cloud, pilot) phải được cài thì
       # mới được kiểm; trước đây chúng bị bỏ qua mà không báo.
       - run: uv sync --frozen --project backend --all-extras
@@ -245,7 +245,7 @@ jobs:
           if [[ "$changed" == false ]]; then
             echo "Bỏ qua đánh giá vì không đổi mã trích xuất hoặc bộ ca."
           fi
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         if: steps.scope.outputs.changed == 'true'
         with:
           enable-cache: true
@@ -274,7 +274,7 @@ jobs:
       PILOT_CONTAINER: cuunan-pilot-test
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
