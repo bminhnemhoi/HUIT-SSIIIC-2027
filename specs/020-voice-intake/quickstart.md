@@ -95,9 +95,13 @@ T010 còn lượt diễn tập rút mạng thật trên máy thi.
 
 Chuẩn bị khi còn mạng (trong `backend/`), **sau khi Vai A quyết T049**:
 
-1. Cài gói vào môi trường của máy đó: `uv pip install "faster-whisper==1.2.1" "av>=15,<19"`. Gói chưa có trong
-   `backend/pyproject.toml`; chưa cài thì tin thoại chờ người nghe. Phải chặn `av` dưới 19: PyAV 19 bỏ tham số mà faster-whisper
-   1.2.1 còn dùng, nên không tệp nào giải mã được. `uv sync` gỡ các gói này; dùng `uv sync --inexact` hoặc cài lại.
+1. Cài gói: `uv sync --extra asr`. Không cài `av`: gói đó kèm mã GPL nên bị loại, phần giải mã do sản phẩm tự làm. Lần `uv sync` sau
+   mà thiếu `--extra asr` sẽ gỡ gói; khi đó tin thoại chờ người nghe.
+   - Máy không có GPU NVIDIA: xóa `.venv/Lib/site-packages/ctranslate2/cudnn64_9.dll`. Điều khoản NVIDIA chỉ cho dùng tệp này trên máy
+     có GPU của họ; chạy bằng CPU không cần nó (đã thử 31/12).
+   - Để đọc tin thoại Zalo (aac), ogg, m4a, mp3: giải nén một bản FFmpeg **LGPL** ra ngoài kho mã, giữ nguyên tệp `LICENSE.txt`, đặt
+     `CUUNAN_ASR_FFMPEG=<đường dẫn ffmpeg.exe>`. Bản đã thử: `ffmpeg-n9.1-latest-win64-lgpl-shared-9.1.zip` của
+     `BtbN/FFmpeg-Builds`, sha256 bắt đầu bằng `4247a44c4688`. Bản có GPL bị từ chối. Bỏ qua bước này thì chỉ WAV được phiên âm.
 2. Tải trọng số vào một thư mục ngoài kho mã. Thư mục phải có `model.bin`, `config.json`, `tokenizer.json`, `vocabulary.*`; mô hình
    large-v3 cần thêm `preprocessor_config.json`.
 
@@ -114,7 +118,7 @@ Chuẩn bị khi còn mạng (trong `backend/`), **sau khi Vai A quyết T049**:
    Lệnh đổi định dạng cần `transformers` và `torch` trong một môi trường riêng trên máy dev, không cài vào sản phẩm. Lệnh này chưa
    chạy thử vì PhoWhisper đòi đăng nhập.
 3. Đặt `CUUNAN_ASR_ENGINE=faster_whisper`, `CUUNAN_ASR_MODEL_DIR=<thư mục>`, `HF_HUB_OFFLINE=1` trong `backend/.env`.
-4. Rút mạng rồi chạy `uv run python -m cuunan.ops.asr_check`: phải thấy `"ready": true` và đúng `model_version`. Lệnh dùng một nốt
+4. Rút mạng rồi chạy `uv run python -m cuunan.ops.asr_check`: phải thấy `"ready": true`, đúng `model_version`, `"av": null`, và `"reads_compressed": true` nếu đã đặt FFmpeg. Lệnh dùng một nốt
    nhạc nên chỉ chứng minh đường chạy, không nói gì về chất lượng nghe.
 
 ```bash

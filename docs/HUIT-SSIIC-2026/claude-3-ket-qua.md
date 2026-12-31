@@ -9,7 +9,9 @@ Máy vẫn nối mạng. Không chạy S2, S4. Không cần API nên không mở
 |---|---|---|
 | T010 | Các bước tự động của quickstart mục 1 đạt. **Chưa đánh dấu xong** | Lượt rút mạng thật trên máy thi |
 | T025 | Xong phần 10 kịch bản và mức tiếng mưa. **Chưa đánh dấu xong** | 3 đến 5 đoạn ghi âm, bản ký đồng ý, mã băm |
-| T019, T026 | Mã, lệnh kiểm và ca thử với gói thật đã có. **Chưa đánh dấu xong** | Vai A quyết giấy phép `av` (T049), trọng số trên máy thi, 3 đoạn ghi âm |
+| T019, T026 | Mã, lệnh kiểm, extra `asr` và ca thử với gói thật đã có. **Chưa đánh dấu xong** | 3 đoạn ghi âm có đồng ý, trọng số trên máy thi; Vai A quyết T049 |
+| T048 | Xong 31/12 | Người rà |
+| T049 | Đã kiểm và có khuyến nghị, xem mục 31/12 cuối trang. **Chưa đánh dấu xong** | Vai A quyết và ký |
 | T035 | Có bản nháp `eval/asr/DONG-Y.md`. **Chưa đánh dấu xong** | Vai A duyệt, điền hạn lưu (T047) và người liên hệ |
 
 Chưa có đoạn ghi âm, `consent_ref` hay số đo WER nào. `clips` trong bảng khai vẫn trống.
@@ -134,7 +136,7 @@ Thử gói thật trong một môi trường tạm ngoài kho mã: faster-whispe
 Đã sửa: `/health` nêu tên tệp mô hình bị thiếu. Lỗi giải mã và lệch dải mel làm bộ nhận dạng dừng và nêu lý do ngay khi nạp, không đổ cho từng tin.
 Lệnh mới `python -m cuunan.ops.asr_check` kiểm tất cả trước diễn tập. Ca `@pytest.mark.asr` mặc định bỏ qua, bật bằng `CUUNAN_TEST_ASR_MODEL_DIR`.
 
-**Giấy phép, cần Vai A quyết ở T049:** bánh xe `av` cho Windows (đã mở bản 15 đến 19) kèm `libx264` và `libx265`, hai thư viện GPL. `plan.md` trước
+**Giấy phép (ghi ngày 30/12; ngày 31/12 đã loại `av`, xem mục cuối trang):** bánh xe `av` cho Windows (đã mở bản 15 đến 19) kèm `libx264` và `libx265`, hai thư viện GPL. `plan.md` trước
 đây chỉ ghi FFmpeg LGPL. `tools/check_licenses.py` không phát hiện vì chỉ đọc thẻ gói: 24 gói, 0 bị cấm, 1 cần xem (tqdm). faster-whisper nạp `av`
 ngay khi khởi động nên không bỏ qua được bằng cấu hình. Các hướng để chọn: tự dựng `av` với FFmpeg không có hai thư viện này; chạy bộ nhận dạng như
 dịch vụ riêng theo ADR-0007; hoặc không bật tin thoại ở Chung kết. Vì vậy chưa thêm extra `asr`.
@@ -144,3 +146,60 @@ theo WER sau khi có bản ghi có đồng ý (T025, T037); chạy lệnh kiểm
 
 Toàn bộ kiểm thử backend, 6 phần song song theo thứ tự mặc định: 8.427 đạt, 1 lỗi, 38 bỏ qua, 13 lỗi đã biết. Lỗi đó là lệnh mới in `--help` sập
 với bảng mã cp1252. Đã sửa ở `489ed701`, chạy lại ca đó, các ca nhận dạng và các ca đọc tài liệu: đều đạt. Chưa chạy lại cả bộ sau sửa đổi này.
+
+## 31/12/2026: T019, T048, T049
+
+| Việc | Trạng thái | Còn chờ |
+|---|---|---|
+| T019 | Phần mã xong. **Để mở** vì DoD cần 3 đoạn có đồng ý trên laptop demo | T025 |
+| T048 | Xong: mục 4 và 4.2 của khai báo AI | Người rà |
+| T049 | Đã kiểm, có khuyến nghị. **Vai A chưa quyết** | Bốn câu hỏi dưới đây |
+
+### Đã đổi
+
+- `av` bị loại khỏi tệp khóa vì bánh xe kèm `libx264`, `libx265` (GPL). Extra mới `asr` chỉ có faster-whisper 1.2.1.
+- `backend/src/cuunan/extraction/audio_decode.py` giải mã thay `av`: WAV đọc ngay trong sản phẩm; tệp nén cần FFmpeg bản LGPL đặt ngoài qua
+  `CUUNAN_ASR_FFMPEG`. Chưa đặt thì tin nén, gồm tin thoại Zalo (aac), chờ người nghe.
+- Bản FFmpeg có GPL hoặc nonfree bị từ chối, `/health` nêu lý do. Giọng người gọi không bị ghi ra tệp tạm.
+- Tệp bị cắt giữa chừng không được coi là đã nghe hết: tin chờ người nghe.
+
+### Câu hỏi cho Vai A (T049)
+
+| Câu hỏi | Khuyến nghị | Chứng cứ |
+|---|---|---|
+| 1. GPL: có dùng `av` không? | **Không.** Đã loại, không cần ngoại lệ | Bánh xe `av` 18.1.1 cho Windows và Linux đều có tệp `libx264`, `libx265`; ADR-0007 xếp GPL nhúng vào nhóm cấm |
+| 2. LGPL: có dùng FFmpeg bản LGPL không? | **Duyệt**, với điều kiện: chương trình riêng, nguyên bản, giữ `LICENSE.txt`, không đưa vào kho mã hay gói phát hành | Bản đã thử tự khai LGPL-3.0 trở lên, dựng không có `--enable-gpl`. [Trang pháp lý của FFmpeg](https://www.ffmpeg.org/legal.html); [bản dựng BtbN](https://github.com/BtbN/FFmpeg-Builds) |
+| 3. ctranslate2 cho Windows kèm thư viện Intel và NVIDIA (mới phát hiện) | **Duyệt để chạy tại chỗ**, xóa `cudnn64_9.dll` sau khi cài, không phát hành lại bánh xe | NVIDIA chỉ cho dùng trên máy có GPU của họ ([điều khoản cuDNN](https://docs.nvidia.com/cudnn/reference/eula)). Đã xóa thử: bộ nhận dạng vẫn chạy. Giấy phép Intel cho phân phối lại nguyên bản kèm thông báo ([ISSL 10/2022](https://open.windriver.com/info/uni-license-list/licenses/issl-2022.html)); chưa xác minh `libiomp5md.dll` trong bánh xe theo đúng giấy phép này, trang [intel-openmp](https://pypi.org/project/intel-openmp/) ghi một EULA khác |
+| 4. MPL: tqdm | **Không cần quyết lại**, Vai A đã duyệt 23/12/2026 cho cả kho | `docs/minh-bach/giay-phep-anh-xa.json` |
+
+Nếu đồng ý, Vai A điền `vai_duyet` và `ngay_duyet` cho 5 dòng ánh xạ (ctranslate2, flatbuffers, hf-xet, huggingface-hub, tokenizers) và 1 ngoại lệ
+(ctranslate2) trong `docs/minh-bach/giay-phep-anh-xa.json`, rồi sinh lại bảng bằng `tools/transparency_pack.py deps`. **Trước khi ký, bước
+kiểm giấy phép của CI đỏ trên nhánh này**, đúng như thiết kế. Đã thử ký giả trên một bản sao ngoài kho mã: bước đó đạt.
+Nếu không duyệt câu 3, gỡ dòng `asr` trong `backend/pyproject.toml` rồi chạy `uv lock`; sản phẩm chạy như cũ, tin thoại chờ người nghe.
+
+Đây là kết quả đọc tài liệu, không phải tư vấn pháp lý.
+
+### Kiểm thử
+
+| Lệnh | Kết quả |
+|---|---|
+| Toàn bộ backend, 6 phần song song, ca đo thời gian chạy riêng | 8.522 ca: 8.462 đạt, 47 bỏ qua, 13 lỗi đã biết, 0 lỗi còn lại |
+| `test_asr_real.py` với gói thật, mô hình `tiny`, FFmpeg LGPL | 9 đạt, 1 bỏ qua. Đủ 7 dạng: aac, ogg, webm, mp3, flac, m4a, WAV G.711 |
+| `python -m cuunan.ops.asr_check` | Sẵn sàng với bản LGPL; từ chối bản GPL; vẫn sẵn sàng khi xóa `cudnn64_9.dll` |
+| `check_licenses.py`, mọi extra | 88 gói, 0 bị cấm, 2 cần xem (certifi, tqdm) |
+| `transparency_pack.py check --only deps` | **Đỏ**: thiếu chữ ký của Vai A cho 5 gói |
+| `cuunan-replay --json` (S1), `check_scenario.py` | `p1_recall` 1,0; 632 bản ghi, chuỗi hợp lệ; 0 lỗi |
+| `ruff`, `pyright src`, `check_specs.py --strict` cho F20 | 0 lỗi |
+
+Lượt chạy toàn bộ có 2 ca của `test_khai_bao.py` lỗi vì đang sửa khai báo giữa chừng; đã sửa và chạy lại đạt. Sau lượt đó có thêm bản vá giới hạn
+bảng mục lục MP4 (rà bảo mật tự động chỉ ra tệp cố ý có thể làm máy chạy rất lâu) và 2 ca mới; đã chạy lại các tệp liên quan, không chạy lại cả bộ.
+
+Chỉ dùng nốt nhạc và tiếng ồn sinh bằng mã, mô hình thử `tiny`. **Chưa có kết quả nào trên giọng người, chưa có số đo WER.** Ca 3 đoạn có
+đồng ý bị bỏ qua vì chưa có bản ghi. Máy thử vẫn nối mạng; ca thử chặn socket của Python, chưa phải diễn tập rút mạng (T050).
+
+### Phối hợp
+
+- **Claude 2 (hạn lưu, T047):** `docs/minh-bach/chinh-sach-luu-giu.md` đã có hạn 30 ngày cho tin thoại, Vai A duyệt 23/12. T047 còn thiếu hạn và căn
+  cứ cho tập đánh giá và đoạn demo; `eval/asr/DONG-Y.md` đang chờ con số đó. Phần giải mã mới không tạo thêm bản sao âm thanh nào cần xóa.
+- **Claude 4 (tập đánh giá):** ghi WAV PCM thì không cần FFmpeg. Phiên bản tham số đổi từ `r5.1` sang `r5.2`, nên bản phiên âm lưu trước đó không
+  dùng lại. Khi có 3 đoạn có đồng ý trong `clips`, đặt `CUUNAN_TEST_ASR_MODEL_DIR` và `CUUNAN_ASR_EVAL_DIR` rồi chạy `tests/test_asr_real.py` để đóng T019.
