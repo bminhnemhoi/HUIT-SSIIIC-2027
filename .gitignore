@@ -31,3 +31,15 @@ data/cache/*.corrupt.*
 coverage.xml
 htmlcov/
 .ruff_cache/
+
+# Tập ghi âm F20: giọng người và phiếu chép chưa thống nhất không bao giờ vào kho mã
+*.[wW][aA][vV]
+*.[mM][pP]3
+*.[mM]4[aA]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[fF][lL][aA][cC]
+*.[aA][aA][cC]
+*.[aA][mM][rR]
+eval/asr/*.csv
+eval/asr/*.xlsx

@@ -71,13 +71,15 @@ def toy(tmp_path):
             clips.append(
                 {
                     "clip_id": clip_id,
-                    "speaker_code": f"nguoi-{clip_id}",
+                    "speaker_code": f"{clip_id[0]}0{clip_id[1]}",
                     "accent": accent,
                     "split": split,
                     "sha256": hashlib.sha256(data).hexdigest(),
                     "reference": reference,
                     "critical": CRITICAL.get(clip_id, {}),
-                    "consent_ref": f"DY-{clip_id}",
+                    "consent_ref": f"DY-2026-9{len(clips):02d}",
+                    "ref_passes": 2,
+                    "ref_diff": 1 if clip_id == "B1" else 0,
                 }
             )
         change(clips)
@@ -167,6 +169,18 @@ def test_hash_mismatch_refuses_result(toy):
         evaluate(manifest, HEARD, split="kiem", result=True, **{**where, "audio_dir": None})
 
 
+def test_result_needs_two_transcript_passes(toy):
+    """T052: ra kết quả chỉ khi mọi đoạn đã thống nhất từ hai lượt chép; báo cáo ghi tỉ lệ khác nhau."""
+    manifest, where = toy(lambda clips: clips[2].update(ref_passes=1))
+    with pytest.raises(EvalError, match="T1"):
+        evaluate(manifest, HEARD, split="kiem", result=True, **where)
+
+    manifest, where = toy()
+    report = evaluate(manifest, HEARD, split="kiem", result=True, **where)
+    assert report.ref_diff == 1 / 26  # một từ khác trên 26 từ của sáu bản chép
+    assert "khác nhau: 3,8% số từ" in render(report, manifest_sha256="a" * 64, today=date(2026, 12, 31))
+
+
 def test_test_split_only_runs_for_results(toy):
     manifest, where = toy()
     with pytest.raises(EvalError, match="--result"):
@@ -179,11 +193,11 @@ def test_test_split_only_runs_for_results(toy):
 
 def test_same_reader_in_both_splits_stops(toy):
     def share_reader(clips):
-        clips[0].update(split="chon", speaker_code="nguoi-B2")
+        clips[0].update(split="chon", speaker_code="B02")
 
     manifest, where = toy(share_reader)
     for split, result in (("chon", False), ("kiem", True)):
-        with pytest.raises(EvalError, match="nguoi-B2"):
+        with pytest.raises(EvalError, match="B02"):
             evaluate(manifest, HEARD, split=split, result=result, **where)
 
 
@@ -282,6 +296,41 @@ def test_demo_scripts_survive_the_voice_path_when_heard_perfectly(center):
         [req] = [q for i in center.store.incidents.values() for q in i.requests if q.report_id == msg_id]
         assert req.people_count == int(script["critical"]["people_count"]), script["script_id"]
         assert {req.location.commune_code} == _old_wards(script["text"]), script["script_id"]
+
+
+def test_a_placeholder_is_not_consent(toy):
+    """Chữ điền tạm trong ``consent_ref`` không phải mã của một bản ký."""
+    manifest, where = toy(lambda clips: clips[5].update(consent_ref="chờ ký"))
+    report = evaluate(manifest, HEARD, split="kiem", result=True, **where)
+    assert (report.clips, report.without_consent) == (5, 1)
+
+
+def test_result_is_only_for_the_test_split_and_its_own_recognition(toy):
+    manifest, where = toy(split="chon")
+    with pytest.raises(EvalError, match="phần kiểm"):
+        evaluate(manifest, HEARD, split="chon", result=True, **where)
+    # Đưa nhầm tệp của phần kia thì mọi đoạn thành "không ra chữ": dừng, không in WER 100%
+    with pytest.raises(EvalError, match="phần kiem"):
+        evaluate(manifest, HEARD | {"split": "kiem"}, split="chon")
+
+
+@pytest.mark.parametrize(
+    ("body", "why"),
+    [
+        ("- clip_id: a\n  reference: Nguyễn: Văn: A\n", "dòng 3"),
+        ("- abc\n", "không phải danh sách các cột"),
+        ("- {clip_id: a, critical: }\n", "critical"),
+        ("- {clip_id: a, critical: {so_nguoi: 6}}\n", "critical"),
+        ("- {clip_id: a, critical: {location: [' ']}}\n", "critical"),
+        ("- clip_id: a\n  accent: bac\n  clip_id: b\n", "lặp cột clip_id"),
+    ],
+)
+def test_hand_editing_mistakes_stop_with_a_place_not_a_traceback(tmp_path, body, why):
+    manifest = tmp_path / "m.yaml"
+    manifest.write_text("clips:\n" + body, encoding="utf-8")
+    with pytest.raises(EvalError, match=why) as stopped:
+        load_clips(manifest)
+    assert "Nguyễn" not in str(stopped.value), "không in lại chữ trong bảng khai"
 
 
 def test_command_line_stops_calmly_without_recordings(tmp_path, capsys):

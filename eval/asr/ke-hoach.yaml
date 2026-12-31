@@ -1,0 +1,79 @@
+# Kế hoạch ghi âm tập đánh giá nhận dạng giọng nói (F20 T025, T037, T038). Cách làm: eval/asr/KE-HOACH.md
+#
+# CHỈ LÀ KẾ HOẠCH: chưa có người đọc, chưa có đoạn ghi âm. `slot` là chỗ trống cho một người đọc, không phải mã người. Mã người
+# đọc và mã đồng ý do Vai A cấp sau khi nhận bản ký (DONG-Y.md) và chỉ nằm ở `clips` của manifest.yaml.
+# `target_snr_db` là mức định trộn; mức đo được do mix_noise.py in ra. Kịch bản của phần chọn và phần kiểm không trùng nhau.
+# Bốn bản mưa của trung-1 đúng bằng bốn dòng đầu của `demo_scripts`, nên cùng một buổi ghi dùng được cho T025.
+
+slots:
+  - {slot: bac-1, accent: bac, split: chon}
+  - {slot: bac-2, accent: bac, split: kiem}
+  - {slot: bac-3, accent: bac, split: kiem}
+  - {slot: trung-1, accent: trung, split: chon}
+  - {slot: trung-2, accent: trung, split: kiem}
+  - {slot: trung-3, accent: trung, split: kiem}
+  - {slot: nam-1, accent: nam, split: chon}
+  - {slot: nam-2, accent: nam, split: kiem}
+  - {slot: nam-3, accent: nam, split: kiem}
+
+clips:
+  - {slot: bac-1, script_id: KB-11, noise: sach}
+  - {slot: bac-1, script_id: KB-11, noise: mua, target_snr_db: 15}
+  - {slot: bac-1, script_id: KB-12, noise: sach}
+  - {slot: bac-1, script_id: KB-12, noise: gio, target_snr_db: 10}
+  - {slot: bac-1, script_id: KB-13, noise: sach}
+  - {slot: bac-1, script_id: KB-13, noise: may_no, target_snr_db: 15}
+  - {slot: bac-1, script_id: KB-14, noise: sach}
+  - {slot: bac-1, script_id: KB-14, noise: mua, target_snr_db: 20}
+  - {slot: bac-2, script_id: KB-15, noise: sach}
+  - {slot: bac-2, script_id: KB-16, noise: mua, target_snr_db: 15}
+  - {slot: bac-2, script_id: KB-17, noise: gio, target_snr_db: 15}
+  - {slot: bac-2, script_id: KB-18, noise: may_no, target_snr_db: 10}
+  - {slot: bac-2, script_id: KB-19, noise: sach}
+  - {slot: bac-2, script_id: KB-20, noise: mua, target_snr_db: 10}
+  - {slot: bac-3, script_id: KB-15, noise: mua, target_snr_db: 10}
+  - {slot: bac-3, script_id: KB-16, noise: sach}
+  - {slot: bac-3, script_id: KB-17, noise: may_no, target_snr_db: 15}
+  - {slot: bac-3, script_id: KB-18, noise: sach}
+  - {slot: bac-3, script_id: KB-19, noise: mua, target_snr_db: 20}
+  - {slot: bac-3, script_id: KB-20, noise: gio, target_snr_db: 10}
+  - {slot: trung-1, script_id: KB-01, noise: sach}
+  - {slot: trung-1, script_id: KB-01, noise: mua, target_snr_db: 15}
+  - {slot: trung-1, script_id: KB-02, noise: sach}
+  - {slot: trung-1, script_id: KB-02, noise: mua, target_snr_db: 10}
+  - {slot: trung-1, script_id: KB-03, noise: sach}
+  - {slot: trung-1, script_id: KB-03, noise: mua, target_snr_db: 15}
+  - {slot: trung-1, script_id: KB-04, noise: sach}
+  - {slot: trung-1, script_id: KB-04, noise: mua, target_snr_db: 20}
+  - {slot: trung-2, script_id: KB-05, noise: sach}
+  - {slot: trung-2, script_id: KB-06, noise: mua, target_snr_db: 15}
+  - {slot: trung-2, script_id: KB-07, noise: gio, target_snr_db: 15}
+  - {slot: trung-2, script_id: KB-08, noise: may_no, target_snr_db: 10}
+  - {slot: trung-2, script_id: KB-09, noise: sach}
+  - {slot: trung-2, script_id: KB-10, noise: mua, target_snr_db: 10}
+  - {slot: trung-3, script_id: KB-05, noise: mua, target_snr_db: 10}
+  - {slot: trung-3, script_id: KB-06, noise: sach}
+  - {slot: trung-3, script_id: KB-07, noise: may_no, target_snr_db: 15}
+  - {slot: trung-3, script_id: KB-08, noise: sach}
+  - {slot: trung-3, script_id: KB-09, noise: mua, target_snr_db: 20}
+  - {slot: trung-3, script_id: KB-10, noise: gio, target_snr_db: 10}
+  - {slot: nam-1, script_id: KB-21, noise: sach}
+  - {slot: nam-1, script_id: KB-21, noise: may_no, target_snr_db: 10}
+  - {slot: nam-1, script_id: KB-22, noise: sach}
+  - {slot: nam-1, script_id: KB-22, noise: mua, target_snr_db: 15}
+  - {slot: nam-1, script_id: KB-23, noise: sach}
+  - {slot: nam-1, script_id: KB-23, noise: gio, target_snr_db: 15}
+  - {slot: nam-1, script_id: KB-24, noise: sach}
+  - {slot: nam-1, script_id: KB-24, noise: mua, target_snr_db: 10}
+  - {slot: nam-2, script_id: KB-25, noise: sach}
+  - {slot: nam-2, script_id: KB-26, noise: mua, target_snr_db: 15}
+  - {slot: nam-2, script_id: KB-27, noise: gio, target_snr_db: 15}
+  - {slot: nam-2, script_id: KB-28, noise: may_no, target_snr_db: 10}
+  - {slot: nam-2, script_id: KB-29, noise: sach}
+  - {slot: nam-2, script_id: KB-30, noise: mua, target_snr_db: 10}
+  - {slot: nam-3, script_id: KB-25, noise: mua, target_snr_db: 10}
+  - {slot: nam-3, script_id: KB-26, noise: sach}
+  - {slot: nam-3, script_id: KB-27, noise: may_no, target_snr_db: 15}
+  - {slot: nam-3, script_id: KB-28, noise: sach}
+  - {slot: nam-3, script_id: KB-29, noise: mua, target_snr_db: 20}
+  - {slot: nam-3, script_id: KB-30, noise: gio, target_snr_db: 10}

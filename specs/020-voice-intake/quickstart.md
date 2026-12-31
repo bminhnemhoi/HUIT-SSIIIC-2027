@@ -149,15 +149,11 @@ Ghi đoạn demo (T025, cần người đọc và bản ký đồng ý thật):
    uv run python ../eval/asr/mix_noise.py --speech sach.wav --noise mua.wav --snr 15 --clip-id trung-01-mua-01
    ```
 
-4. Nghe lại bản đã trộn. Chép `sha256`, `duration_s`, `snr_db` mà lệnh in ra vào một dòng của `clips`, thêm `consent_ref` thật và
-   `reference` chép từ chính đoạn đó.
+4. Nghe lại bản đã trộn. Chép `sha256`, `duration_s`, `snr_db` mà lệnh in ra vào một dòng của `clips`, thêm `consent_ref` thật;
+   `demo_consent: true` chỉ khi bản ký đồng ý phát trong buổi trình diễn. Chưa ghi `reference`: hai lượt chép độc lập điền sau.
+5. Kiểm: `uv run python ../eval/asr/check_set.py --audio-dir <thư mục>`. Hướng dẫn đầy đủ cho người đi thu ở
+   `eval/asr/HUONG-DAN-THU-AM.md`.
 
-Đo WER (trong `backend/`, để dùng PyYAML của nhóm dev; sau khi Vai A duyệt bảng khai):
-
-```bash
-uv run python ../eval/asr/wer.py --split chon --hyp nhan-dang-chon.json
-uv run python ../eval/asr/wer.py --split kiem --hyp nhan-dang-kiem.json --result --out ../eval/asr/KET-QUA.md
-```
-
-Tệp `--hyp` là bản nhận dạng ghi sẵn (`contracts/asr-eval-set.md` mục 3). Mong đợi: báo cáo theo ba giọng với N và khoảng tin
-cậy; dừng, không in số, nếu mã băm lệch sổ đóng băng. Đến 30/12/2026 chưa có đoạn ghi âm nào nên cả hai lệnh đều dừng.
+Đo WER: làm đúng thứ tự và lệnh ở `eval/asr/GIAO-THUC.md` (chép hai lượt, đóng băng, nghe phần `chon` rồi chọn, nghe phần `kiem` một
+lần, tính). `wer.py --split kiem --result` chỉ nhận bản nhận dạng của đúng lượt `recognise.py --split kiem` đó. Mong đợi: báo cáo theo ba
+giọng với N và khoảng tin cậy; dừng, không in số, nếu mã băm lệch. Đến 31/12/2026 chưa có đoạn ghi âm nào nên mọi lệnh đo đều dừng.

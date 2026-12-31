@@ -11,7 +11,6 @@ Cách dùng (trong backend/):
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import random
@@ -31,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from eval.freeze import DEFAULT_FROZEN_MD, FreezeError, sha256_file, verify  # noqa: E402
+from eval.freeze import DEFAULT_FROZEN_MD, FreezeError, sha256_file, sha256_lf, verify  # noqa: E402
 
 ACCENTS = {"bac": "Bắc", "trung": "Trung", "nam": "Nam"}
 SPLITS = ("chon", "kiem")
@@ -40,6 +39,10 @@ BOOTSTRAP = 2000
 SEED = 20
 WORST = 3
 AUDIO_DIR_ENV = "CUUNAN_ASR_EVAL_DIR"
+MARK = Path(__file__).resolve().parent / "kiem-da-chay.json"  # recognise.py để lại khi nghe phần kiểm
+CONSENT = re.compile(r"DY-20\d\d-\d{3}")
+CODE = re.compile(r"[BTN]\d\d")
+CLIP_ID = re.compile(r"(bac|trung|nam)(-\d+|-sach|-mua|-gio|-may-no)+")
 
 
 class EvalError(ValueError):
@@ -113,27 +116,37 @@ def word_errors(reference: Sequence[str], heard: Sequence[str]) -> int:
     return row[-1]
 
 
-def _contains(heard: Sequence[str], phrase: Sequence[str], *, whole_number: bool = False) -> bool:
+def phrase_starts(heard: Sequence[str], phrase: Sequence[str], *, whole_number: bool = False) -> list[int]:
+    """Các chỗ cụm từ đứng nguyên vẹn."""
     size = len(phrase)
+    found: list[int] = []
     for i in range(len(heard) - size + 1):
         if list(heard[i : i + size]) != list(phrase):
             continue
         around = {*heard[max(0, i - 1) : i], *heard[i + size : i + size + 1]}
         # "sáu" trong "sáu mươi" hay "sáu tuổi" không phải là sáu người
         if not whole_number or not around & (_NUMBER_WORDS | {"tuổi"}):
-            return True
-    return False
+            found.append(i)
+    return found
+
+
+def critical_phrases(critical: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """Từng cụm phải nghe đúng: (tên trường, các từ)."""
+    out: list[tuple[str, list[str]]] = []
+    for name in CRITICAL:
+        wanted = critical.get(name) or []
+        out += [(name, words(str(v))) for v in (wanted if isinstance(wanted, list) else [wanted])]
+    return out
 
 
 def critical_misses(critical: dict[str, Any], heard: Sequence[str]) -> list[str]:
     """Các trường quan trọng không còn nguyên trong bản nhận dạng."""
-    missed: list[str] = []
-    for name in CRITICAL:
-        wanted = critical.get(name) or []
-        values = wanted if isinstance(wanted, list) else [wanted]
-        if not all(_contains(heard, words(str(v)), whole_number=name == "people_count") for v in values):
-            missed.append(name)
-    return missed
+    lost = {
+        name
+        for name, phrase in critical_phrases(critical)
+        if not phrase_starts(heard, phrase, whole_number=name == "people_count")
+    }
+    return [name for name in CRITICAL if name in lost]
 
 
 @dataclass(frozen=True)
@@ -189,6 +202,7 @@ class Report:
     not_heard: int
     engine: str = "không ghi"
     params: str = "không ghi"
+    ref_diff: float | None = None  # số từ hai lượt chép khác nhau / số từ bản chép; None khi chưa đủ hai lượt
 
     @property
     def clips(self) -> int:
@@ -229,28 +243,80 @@ def by_accent(scores: Iterable[ClipScore], *, seed: int = SEED) -> tuple[AccentR
 
 
 # ---------------------------------------------------------------- bảng khai và luật
+def consented(clip: dict[str, Any]) -> bool:
+    """Có mã của một bản ký. Chữ điền tạm như "chờ ký" không phải là đồng ý."""
+    return bool(CONSENT.fullmatch(str(clip.get("consent_ref") or "")))
+
+
+def shown(value: object) -> str:
+    """Mã để in ra màn hình hay nhật ký CI. Giá trị không đúng dạng có thể là tên thật nên không in lại."""
+    text = str(value)
+    return text if any(p.fullmatch(text) for p in (CONSENT, CODE, CLIP_ID)) else "(mã không đúng dạng)"
+
+
+class _Loader(yaml.SafeLoader):
+    """Như ``safe_load`` nhưng từ chối cột lặp: quên dấu gạch đầu dòng thì đoạn sau đè mất đoạn trước."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        keys = Counter(k.value for k, _ in node.value if isinstance(k, yaml.ScalarNode))
+        if twice := [k for k, n in keys.items() if n > 1]:
+            line = node.start_mark.line + 1
+            raise EvalError(
+                f"bảng khai, mục ở dòng {line}: lặp cột {', '.join(twice)} (quên dấu '-' đầu đoạn?)"
+            )
+        return super().construct_mapping(node, deep)
+
+
+def read_manifest(manifest: Path) -> dict[str, Any]:
+    """Đọc bảng khai sửa tay. Lỗi cú pháp chỉ báo số dòng, không in lại nội dung dòng đó."""
+    try:
+        data = yaml.load(manifest.read_text(encoding="utf-8"), Loader=_Loader) or {}
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        where = f" ở dòng {mark.line + 1}" if mark else ""
+        raise EvalError(f"bảng khai sai cú pháp YAML{where}") from None
+    except UnicodeDecodeError:
+        raise EvalError("bảng khai phải lưu dạng UTF-8") from None
+    if not isinstance(data, dict):
+        raise EvalError("bảng khai phải có các phần scripts, demo_scripts, clips")
+    return data
+
+
+def _critical_ok(critical: object) -> bool:
+    """Tên trường gõ sai mà lọt qua thì trường đó không bao giờ bị chấm sai."""
+    if not isinstance(critical, dict) or not set(critical) <= set(CRITICAL):
+        return False
+    values = [v for value in critical.values() for v in (value if isinstance(value, list) else [value])]
+    return all(isinstance(v, str | int) and words(str(v)) for v in values)
+
+
 def load_clips(manifest: Path) -> list[dict[str, Any]]:
-    """Các đoạn ghi âm của bảng khai; bản chép và trường quan trọng lấy từ kịch bản khi đoạn không ghi riêng."""
-    data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+    """Các đoạn ghi âm của bảng khai; trường quan trọng lấy từ kịch bản khi đoạn không ghi riêng."""
+    data = read_manifest(manifest)
     scripts = {s["script_id"]: s for s in data.get("scripts") or []}
+    rows = data.get("clips") or []
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise EvalError("clips không phải danh sách các cột: mỗi đoạn bắt đầu bằng '- clip_id: …'")
     clips: list[dict[str, Any]] = []
-    for row in data.get("clips") or []:
-        script = scripts.get(row.get("script_id"), {})
+    for i, row in enumerate(rows, 1):
+        script = scripts.get(str(row.get("script_id")), {})
         clip = {"critical": script.get("critical", {}), **row}
+        if not _critical_ok(clip["critical"]):
+            raise EvalError(f"đoạn thứ {i}: critical chỉ gồm {', '.join(CRITICAL)} và không để trống giá trị")
         for key in ("clip_id", "speaker_code", "accent", "split"):
             if not clip.get(key):
-                raise EvalError(f"đoạn {clip.get('clip_id', '?')} thiếu {key}")
+                raise EvalError(f"đoạn thứ {i} thiếu {key}")
         if clip["accent"] not in ACCENTS or clip["split"] not in SPLITS:
-            raise EvalError(f"đoạn {clip['clip_id']}: accent hay split không hợp lệ")
+            raise EvalError(f"đoạn thứ {i}: accent hay split không hợp lệ")
         clips.append(clip)
     twice = [c for c, n in Counter(c["clip_id"] for c in clips).items() if n > 1]
     if twice:
-        raise EvalError(f"clip_id lặp: {', '.join(sorted(twice))}")
+        raise EvalError(f"clip_id lặp: {', '.join(sorted(map(shown, twice)))}")
     both = {c["speaker_code"] for c in clips if c["split"] == "chon"} & {
         c["speaker_code"] for c in clips if c["split"] == "kiem"
     }
     if both:
-        raise EvalError(f"người đọc có ở cả phần chọn và phần kiểm: {', '.join(sorted(both))}")
+        raise EvalError(f"người đọc có ở cả phần chọn và phần kiểm: {', '.join(sorted(map(shown, both)))}")
     return clips
 
 
@@ -278,8 +344,12 @@ def evaluate(
     """Chạy trọn các luật của contracts/asr-eval-set.md mục 3 rồi tính. Sai luật nào thì ném lỗi trước khi có số."""
     if split == "kiem" and not result:
         raise EvalError("phần kiểm chỉ chạy ở chế độ ra kết quả (--result), sau khi đã chốt bộ nhận dạng")
+    if result and split != "kiem":
+        raise EvalError("chế độ ra kết quả chỉ dành cho phần kiểm; số của phần chọn là số khám phá")
+    if recognised.get("split") not in (None, split):
+        raise EvalError(f"bản nhận dạng là của phần {recognised['split']}, không phải phần {split}")
     clips = [c for c in load_clips(manifest) if c["split"] == split]
-    agreed = [c for c in clips if c.get("consent_ref")]
+    agreed = [c for c in clips if consented(c)]
     if not agreed:
         raise EvalError(f"phần {split} chưa có đoạn ghi âm nào có đồng ý")
     if result:
@@ -290,6 +360,9 @@ def evaluate(
         if audio_dir is None:
             raise EvalError(f"chế độ ra kết quả cần thư mục âm thanh ({AUDIO_DIR_ENV})")
         check_audio(agreed, audio_dir)
+        once = [c["clip_id"] for c in agreed if c.get("ref_passes") != 2]
+        if once:
+            raise EvalError(f"chưa có bản chép thống nhất từ hai lượt: {', '.join(once)}")
     heard: dict[str, str] = recognised.get("clips") or {}
     # Đoạn không có bản nhận dạng là đoạn hỏng hoàn toàn, không được bỏ ra khỏi phép tính.
     scores = [score_clip(c, heard.get(c["clip_id"]) or "") for c in agreed]
@@ -301,7 +374,28 @@ def evaluate(
         not_heard=sum(not s.heard.strip() for s in scores),
         engine=str(recognised.get("engine") or "không ghi"),
         params=str(recognised.get("params") or "không ghi"),
+        ref_diff=(
+            sum(int(c["ref_diff"]) for c in agreed) / sum(s.n_words for s in scores)
+            if all(c.get("ref_passes") == 2 and "ref_diff" in c for c in agreed)
+            else None
+        ),
     )
+
+
+def check_final_run(manifest: Path, hyp: Path, mark: Path = MARK) -> None:
+    """Kết quả chỉ tính từ đúng lượt nghe phần kiểm đã để lại dấu, trên đúng bảng khai lúc đó.
+
+    Sổ đóng băng có thể ghi lại được; dấu này giữ cho bản chép và bản nhận dạng không đổi sau khi đã thấy số.
+    """
+    if not mark.is_file():
+        raise EvalError("phần kiem chưa chạy: chạy recognise.py --split kiem trước")
+    done = json.loads(mark.read_text(encoding="utf-8"))
+    if "hyp_sha256" not in done:
+        raise EvalError(f"lượt chạy phần kiem chưa xong ({mark.name} chưa có mã băm bản nhận dạng)")
+    if done["hyp_sha256"] != sha256_file(hyp):
+        raise EvalError("bản nhận dạng không phải bản của lượt chạy phần kiem")
+    if done["sha256"][manifest.name] != sha256_lf(manifest):
+        raise EvalError("bảng khai đã đổi sau lượt chạy phần kiem: số mới chỉ là số khám phá")
 
 
 # ---------------------------------------------------------------- báo cáo
@@ -328,6 +422,8 @@ def render(report: Report, *, manifest_sha256: str, today: date) -> str:
         f"- Bảng khai: sha256 `{manifest_sha256[:16]}`",
         f"- Đoạn bị loại vì thiếu đồng ý: {report.without_consent}; đoạn không ra chữ nào: {report.not_heard}"
         " (vẫn tính là sai hết)",
+        "- Hai lượt chép chuẩn khác nhau: "
+        + (f"{_pct(report.ref_diff)} số từ" if report.ref_diff is not None else "chưa đủ hai lượt chép"),
         "",
         "| Giọng | N đoạn | WER | WER bỏ dấu thanh | Lỗi trường quan trọng | Khoảng tin cậy 95% của WER | Ghi chú |",
         "|---|---|---|---|---|---|---|",
@@ -368,6 +464,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     folder = args.audio_dir or (Path(os.environ[AUDIO_DIR_ENV]) if os.environ.get(AUDIO_DIR_ENV) else None)
     try:
+        if args.result:
+            check_final_run(args.manifest, args.hyp)
+            if args.out and args.out.exists():
+                raise EvalError(f"{args.out.name} đã có: không ghi đè báo cáo kết quả")
         report = evaluate(
             args.manifest,
             json.loads(args.hyp.read_text(encoding="utf-8")),
@@ -376,13 +476,13 @@ def main(argv: list[str] | None = None) -> int:
             audio_dir=folder,
             frozen=args.frozen,
         )
-    except (EvalError, OSError, json.JSONDecodeError) as exc:
+    except (EvalError, OSError, json.JSONDecodeError, KeyError) as exc:
         print(f"DỪNG: {exc}", file=sys.stderr)
         return 2
-    sha = hashlib.sha256(args.manifest.read_bytes()).hexdigest()
-    text = render(report, manifest_sha256=sha, today=date.today())
+    # Cùng cách băm với sổ đóng băng, để mã trong báo cáo khớp dòng trong sổ trên cả Windows
+    text = render(report, manifest_sha256=sha256_lf(args.manifest), today=date.today())
     if args.out:
-        args.out.write_text(text, encoding="utf-8")
+        args.out.write_text(text, encoding="utf-8", newline="\n")
     print(text)
     return 0
 
