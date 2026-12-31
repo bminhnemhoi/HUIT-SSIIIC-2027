@@ -2,9 +2,9 @@
 
 > Sinh bằng `uv run --project backend python tools/transparency_pack.py deps`; không sửa tay. Kiểm lệch bằng lệnh `check` (F28).
 
-- Tệp khóa Python: `backend/uv.lock`, SHA-256 `2903110c015f975bd9abe9c4f553916c56e074d0ccd3cf5bac980609793738cc`
+- Tệp khóa Python: `backend/uv.lock`, SHA-256 `8f7f7a41d8e0f444f636608936aeb94e49d0bbbfb32454d1912635e0cc4b618c`
 - Tệp khóa Node: `web/pnpm-lock.yaml`, SHA-256 `ba33e66f60ab1b821f105ff4a6930488e645155b0fbe1232744ae400c51f0df7`
-- Tổng: 92 gói Python, 715 gói Node; cấm 0, cần duyệt 31, chưa xác định 0.
+- Tổng: 101 gói Python, 715 gói Node; cấm 0, cần duyệt 31, chưa xác định 5.
 - Nhóm `san-pham` và `tuy-chon` bị chặn khi có giấy phép cấm (ADR-0007); `phat-trien` chỉ liệt kê.
 - "chưa xác định": gói không khai mã SPDX, chỉ có nhãn mơ hồ hoặc văn bản tự do; công cụ không đoán, Vai A ánh xạ trong `docs/minh-bach/giay-phep-anh-xa.json` sau khi đọc tệp giấy phép của gói.
 
@@ -23,20 +23,27 @@
 | click | 8.5.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | colorama | 0.4.6 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform == 'win32' |  |  |
 | coverage | 7.18.0 | phat-trien | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
+| ctranslate2 | 4.9.5 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | distro | 1.9.0 | san-pham | không | Apache-2.0 | ánh xạ | cho-phep |  |  |  |
 | docstring-parser | 0.18.0 | tuy-chon | không | MIT | ánh xạ | cho-phep |  |  |  |
 | elementpath | 5.1.4 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | fastapi | 0.166.0 | san-pham | có | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| faster-whisper | 1.2.1 | tuy-chon | có | MIT | ánh xạ | cho-phep |  |  |  |
+| filelock | 4.7.0 | tuy-chon | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
+| flatbuffers | 26.12.11 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
+| fsspec | 2026.9.0 | tuy-chon | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | geographiclib | 2.1 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | geopy | 2.5.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
 | googleapis-common-protos | 1.76.0 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | h11 | 0.16.0 | san-pham | không | MIT | ánh xạ | cho-phep |  |  |  |
+| hf-xet | 1.8.2 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh | platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' |  |  |
 | httpcore | 1.0.9 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | httpcore2 | 2.18.1 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform != 'emscripten' |  |  |
 | httptools | 0.9.0 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | httpx | 0.29.0 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | httpx2 | 2.18.1 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | httpx2-jsfetch | 1.0 | san-pham | không | BSD-3-Clause | ánh xạ | cho-phep | sys_platform == 'emscripten' |  |  |
+| huggingface-hub | 2.9.0 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | idna | 3.21 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | iniconfig | 2.3.1 | phat-trien | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | jiter | 0.19.0 | tuy-chon | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
@@ -52,6 +59,7 @@
 | langsmith | 0.16.10 | san-pham | không | MIT | siêu dữ liệu | cho-phep |  |  |  |
 | nodeenv | 1.12.0 | phat-trien | không | BSD-3-Clause | ánh xạ | cho-phep |  |  |  |
 | numpy | 2.5.5 | san-pham | có | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | siêu dữ liệu | cho-phep |  |  |  |
+| onnxruntime | 1.32.0 | tuy-chon | không | MIT | ánh xạ | cho-phep |  |  |  |
 | opentelemetry-api | 1.46.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-exporter-http-transport | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
 | opentelemetry-exporter-otlp-common | 0.67b1 | tuy-chon | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
@@ -89,6 +97,7 @@
 | sse-starlette | 3.7.1 | san-pham | có | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | starlette | 1.10.0 | san-pham | không | BSD-3-Clause | siêu dữ liệu | cho-phep |  |  |  |
 | tenacity | 9.2.1 | san-pham | không | Apache-2.0 | siêu dữ liệu | cho-phep |  |  |  |
+| tokenizers | 0.23.3 | tuy-chon | không | chưa xác định | không có | chua-xac-dinh |  |  |  |
 | tqdm | 4.70.1 | san-pham | không | MPL-2.0 AND MIT | ánh xạ | can-duyet |  | gián tiếp qua vietnamadminunits; dùng nguyên bản, không sửa mã | Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép) |
 | truststore | 0.10.5 | san-pham | không | MIT | ánh xạ | cho-phep | sys_platform != 'emscripten' |  |  |
 | typing-extensions | 4.16.0 | san-pham | không | PSF-2.0 | siêu dữ liệu | cho-phep |  |  |  |

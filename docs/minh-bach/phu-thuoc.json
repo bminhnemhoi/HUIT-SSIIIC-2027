@@ -9442,6 +9442,19 @@
       "he_sinh_thai": "python",
       "ly_do": null,
       "nen_tang": null,
+      "nguon_spdx": "không có",
+      "nhom": "tuy-chon",
+      "phan_loai": "chua-xac-dinh",
+      "phien_ban": "4.9.5",
+      "spdx": "chưa xác định",
+      "ten": "ctranslate2",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
       "nguon_spdx": "ánh xạ",
       "nhom": "san-pham",
       "phan_loai": "cho-phep",
@@ -9495,6 +9508,58 @@
       "ly_do": null,
       "nen_tang": null,
       "nguon_spdx": "ánh xạ",
+      "nhom": "tuy-chon",
+      "phan_loai": "cho-phep",
+      "phien_ban": "1.2.1",
+      "spdx": "MIT",
+      "ten": "faster-whisper",
+      "truc_tiep": true,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "siêu dữ liệu",
+      "nhom": "tuy-chon",
+      "phan_loai": "cho-phep",
+      "phien_ban": "4.7.0",
+      "spdx": "MIT",
+      "ten": "filelock",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "không có",
+      "nhom": "tuy-chon",
+      "phan_loai": "chua-xac-dinh",
+      "phien_ban": "26.12.11",
+      "spdx": "chưa xác định",
+      "ten": "flatbuffers",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "siêu dữ liệu",
+      "nhom": "tuy-chon",
+      "phan_loai": "cho-phep",
+      "phien_ban": "2026.9.0",
+      "spdx": "BSD-3-Clause",
+      "ten": "fsspec",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "ánh xạ",
       "nhom": "san-pham",
       "phan_loai": "cho-phep",
       "phien_ban": "2.1",
@@ -9539,6 +9604,19 @@
       "phien_ban": "0.16.0",
       "spdx": "MIT",
       "ten": "h11",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": "platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'",
+      "nguon_spdx": "không có",
+      "nhom": "tuy-chon",
+      "phan_loai": "chua-xac-dinh",
+      "phien_ban": "1.8.2",
+      "spdx": "chưa xác định",
+      "ten": "hf-xet",
       "truc_tiep": false,
       "vai_duyet": null
     },
@@ -9617,6 +9695,19 @@
       "phien_ban": "1.0",
       "spdx": "BSD-3-Clause",
       "ten": "httpx2-jsfetch",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "không có",
+      "nhom": "tuy-chon",
+      "phan_loai": "chua-xac-dinh",
+      "phien_ban": "2.9.0",
+      "spdx": "chưa xác định",
+      "ten": "huggingface-hub",
       "truc_tiep": false,
       "vai_duyet": null
     },
@@ -9813,6 +9904,19 @@
       "spdx": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
       "ten": "numpy",
       "truc_tiep": true,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "ánh xạ",
+      "nhom": "tuy-chon",
+      "phan_loai": "cho-phep",
+      "phien_ban": "1.32.0",
+      "spdx": "MIT",
+      "ten": "onnxruntime",
+      "truc_tiep": false,
       "vai_duyet": null
     },
     {
@@ -10298,6 +10402,19 @@
     },
     {
       "he_sinh_thai": "python",
+      "ly_do": null,
+      "nen_tang": null,
+      "nguon_spdx": "không có",
+      "nhom": "tuy-chon",
+      "phan_loai": "chua-xac-dinh",
+      "phien_ban": "0.23.3",
+      "spdx": "chưa xác định",
+      "ten": "tokenizers",
+      "truc_tiep": false,
+      "vai_duyet": null
+    },
+    {
+      "he_sinh_thai": "python",
       "ly_do": "gián tiếp qua vietnamadminunits; dùng nguyên bản, không sửa mã",
       "nen_tang": null,
       "nguon_spdx": "ánh xạ",
@@ -10494,13 +10611,13 @@
   ],
   "nguon": {
     "pnpm_lock_sha256": "ba33e66f60ab1b821f105ff4a6930488e645155b0fbe1232744ae400c51f0df7",
-    "uv_lock_sha256": "2903110c015f975bd9abe9c4f553916c56e074d0ccd3cf5bac980609793738cc"
+    "uv_lock_sha256": "8f7f7a41d8e0f444f636608936aeb94e49d0bbbfb32454d1912635e0cc4b618c"
   },
   "tong": {
     "cam": 0,
     "can_duyet": 31,
-    "chua_xac_dinh": 0,
+    "chua_xac_dinh": 5,
     "node": 715,
-    "python": 92
+    "python": 101
   }
 }

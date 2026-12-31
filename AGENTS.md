@@ -75,7 +75,7 @@ Kênh (Zalo Bot / web form / SMS / bản ghi tổng đài / trình phát lại)
 | Phân công đội | VROOM (pyvroom), thời gian đi ước lượng đường chim bay × 1,4, có phần tránh vùng ngập (ADR-0004) |
 | LLM cục bộ (tùy chọn) | Ollama `qwen3:1.7b`, đổi bằng `CUUNAN_OLLAMA_MODEL`. Bản Chung kết chạy bằng quy tắc, không bật mô hình |
 | LLM đám mây (tùy chọn) | Chỉ khi ONLINE, văn bản đã che PII, qua POL-003 |
-| Giọng nói (tùy chọn) | faster-whisper cài riêng, mô hình để sẵn trên máy (`backend/env.example`, F20); chưa đo với giọng thật |
+| Giọng nói (tùy chọn) | faster-whisper (`uv sync --extra asr`, chờ Vai A duyệt giấy phép ở F20 T049), mô hình để sẵn trên máy (`backend/env.example`); chưa đo với giọng thật |
 | Kiểm thử | pytest, promptfoo, Playwright |
 | Truy vết | OpenTelemetry, gửi tới Langfuse cục bộ khi bật; mặc định tắt |
 
