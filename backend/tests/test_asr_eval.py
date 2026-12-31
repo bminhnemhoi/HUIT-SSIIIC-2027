@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import re
@@ -35,6 +36,7 @@ from eval.freeze import record_freeze  # noqa: E402
 
 from cuunan.nlp.normalize import PHONE  # noqa: E402
 from cuunan.nlp.spoken_numbers import digits_from_speech  # noqa: E402
+from tests.asr_tools import said, send, tone, use_fake  # noqa: E402
 
 # clip, giọng, bản chép, bản nhận dạng. Lỗi tính tay: B1 0/6, B2 1/4 (thay), T1 2/5 (thay một, xóa một), T2 1/3 (chèn),
 # N1 0/4 (chỉ khác cách viết số và dấu câu), N2 4/4 (không ra chữ nào).
@@ -240,6 +242,46 @@ def test_scripts_are_synthetic_and_complete():
     assert all(re.fullmatch(r"0900000\d{3}", p) for p in phones), phones
     assert sum(not s["critical"]["hazard"] for s in scripts) == 3
     assert load_clips(path) == []
+
+
+def _demo_plan() -> list[tuple[dict, dict]]:
+    """Các cặp (dòng kế hoạch ghi âm, kịch bản) của T025."""
+    data = yaml.safe_load((ROOT / "eval" / "asr" / "manifest.yaml").read_text(encoding="utf-8"))
+    scripts = {s["script_id"]: s for s in data["scripts"]}
+    return [(row, scripts[row["script_id"]]) for row in data["demo_scripts"]]
+
+
+def _old_wards(text: str) -> set[str]:
+    """Mã xã mới của những cặp (xã cũ, huyện cũ) cùng có trong lời đọc."""
+    with (ROOT / "data" / "reference" / "admin_aliases.csv").open(encoding="utf-8", newline="") as f:
+        return {
+            r["ward_code"]
+            for r in csv.DictReader(f)
+            if r["old_ward"].lower() in text.lower() and r["old_district"].lower() in text.lower()
+        }
+
+
+def test_demo_plan_is_ten_central_scripts_in_rain_without_recordings():
+    """T025: mười kịch bản giọng Trung, tên đơn vị cũ, trộn tiếng mưa; chỉ là kế hoạch, không mang mã băm hay đồng ý."""
+    plan = _demo_plan()
+    assert len({row["script_id"] for row, _ in plan}) == len(plan) == 10
+    for row, script in plan:
+        assert set(row) == {"script_id", "noise", "target_snr_db"}, row["script_id"]
+        assert (row["noise"], script["voice"]) == ("mua", "trung"), row["script_id"]
+        assert row["target_snr_db"] in (10, 15, 20), row["script_id"]
+        assert len(_old_wards(script["text"])) == 1, row["script_id"]
+
+
+def test_demo_scripts_survive_the_voice_path_when_heard_perfectly(center):
+    """T025: nghe đúng từng chữ (bộ nhận dạng giả) thì ra đúng số người và xã; không nói gì về nhận dạng giọng thật."""
+    plan = _demo_plan()
+    audio = {row["script_id"]: tone(i) for i, (row, _) in enumerate(plan, 1)}
+    use_fake(center, {audio[s["script_id"]]: said(s["text"]) for _, s in plan})
+    for _, script in plan:
+        msg_id = send(center, audio[script["script_id"]])
+        [req] = [q for i in center.store.incidents.values() for q in i.requests if q.report_id == msg_id]
+        assert req.people_count == int(script["critical"]["people_count"]), script["script_id"]
+        assert {req.location.commune_code} == _old_wards(script["text"]), script["script_id"]
 
 
 def test_command_line_stops_calmly_without_recordings(tmp_path, capsys):
