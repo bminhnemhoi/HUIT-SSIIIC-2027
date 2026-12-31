@@ -89,6 +89,8 @@ TEENCODE: dict[str, str] = {
     "dt": "dien thoai",
     "bn": "bao nhieu",
     "ntn": "nhu the nao",
+    "bthuong": "binh thuong",
+    "bthg": "binh thuong",
     "vs": "voi",
     "j": "gi",
     "r": "roi",

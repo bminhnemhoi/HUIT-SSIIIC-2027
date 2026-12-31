@@ -110,11 +110,19 @@ T042 (`7f706f6c`) viết kiểm thử trước, ca bảng trên màn hình đỏ
   `blind-first` 1/1, `operator-console` 5/5, `households` 4/4, `late-reply` 13/13, `design-honesty` 2/2 trên bản build; với máy chủ giả:
   `household-review` 1/1, `operator-console-mock` 8/8. `pnpm test` 793 đạt, 0 hỏng, 2 ca ghi sẵn "todo"; `pnpm lint` 0 lỗi;
   `pnpm typecheck` và `pnpm build` đạt; `test_policy_queue.py` 9 đạt.
-- **Thiếu ở API:** mục `GUI_TIN_DAN` không trả nguyên văn tin sẽ gửi, nên người chỉ huy duyệt mà chưa đọc được tin. Bảng nói rõ điều này.
-  Cần thêm trường nội dung vào `GET /api/policy/pending`.
 - **Lỗi có sẵn, chưa sửa:** `dispatch-view.tsx:651` đặt `<details>` trong `<p>`. Với `next dev`, lớp phủ báo lỗi gửi thêm một POST và làm
   ca "consequential actions confirm" của `design-honesty` đỏ; trên bản build ca này xanh.
-- **Chưa thử trên trình duyệt:** duyệt `GUI_TIN_DAN` và `GUI_DOI_TAC`; các ca chỉ dùng xuất CAP.
+
+## F18 T063: đọc đủ nội dung trước khi duyệt, đạt
+
+- **Hộp duyệt** hiện nguyên văn tin gửi người báo, gồm bản SMS không dấu khi có thể dùng, hoặc từng trường của thẻ gửi bàn 113 mô
+  phỏng. Kiểm thử xác nhận nội dung đã đọc trùng với thứ được gửi.
+- **Quyền đọc giữ như cũ:** đội trưởng không đọc được tin của người báo; người chưa đánh giá độc lập thấy mức đang che. Không có số
+  điện thoại hay khóa liên lạc.
+- **Khóa nút duyệt** khi chưa có nội dung, còn trường đang che, hoặc dữ liệu sự vụ đã đổi.
+- **Cách chạy ca tin dân:** mọi mẫu trong repo đã duyệt, nên cần bản chép `data/` với mẫu `TIEP_NHAN` chưa duyệt; xem đầu
+  `web/e2e/policy-preview.spec.ts`. Kênh SMS và Zalo trên trình duyệt dùng câu trả lời đã đổi kênh; nội dung từng kênh do pytest kiểm.
+- **Chờ quyết định:** máy chủ chưa tự từ chối duyệt thẻ khi mức còn che với người duyệt; hiện chỉ giao diện chặn.
 
 ## Điểm cần biết, chưa đổi
 

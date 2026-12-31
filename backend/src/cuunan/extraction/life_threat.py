@@ -112,8 +112,13 @@ _STARVING = re.compile(
 )
 _FIGURE = re.compile(
     rf"\b{_FEELING}( (qua|lam|toi|den|muon|nhu|dien))? {_TO_DEATH}"
-    rf"|\b{_THING}{_FILLER} {_DYING}|\b{_DYING} (met|nong|cuoi|chim|may|pin|nguon|cay|lua|ruong|rau|hoa|ca|ga|vit|heo|trau|voi)\b"
+    rf"|\b(dien thoai|laptop|pin)( cua)? (em|toi|tui|minh)( (cung|dang|bi))* {_DYING}|\b{_THING}{_FILLER} {_DYING}|\b{_DYING} (met|nong|cuoi|chim|may|pin|nguon|cay|lua|ruong|rau|hoa|ca|ga|vit|heo|trau|voi)\b"
     r"|\b(loai|dong vat|thuc vat)( \w+){0,3} nguy cap\b|\bkhong song noi voi\b"
+)
+# "Cây mai của ba tôi úng nước, rụng lá, sắp chết tới nơi", "điện thoại em sắp tắt thở": cả câu nói về đồ vật, cây cối
+_THING_SENTENCE = re.compile(
+    rf"^(?!.*\b(de trung|do|nga|sap (nha|xuong)|cuon|lat|de|tong|dam|trung|lun|dien giat|bi giat|can|huc|kho tho|bat tinh)\b)(?:\w+ ){{0,3}}?(cay|vuon|lua|ruong|rau|hoa|dien thoai|xe|may bom|may no|pin|thuoc (tru sau|oc))\b"
+    rf"(?!.*\b(nguoi|dua|benh nhan)\b)(?!.*\b{_KIN} (sap|gan|dang|cung sap)\b)(?!.*, {_KIN} (em|toi|tui|minh)\b)"
 )
 _NETWORK = re.compile(r"\b(internet|wifi|3g|4g|song|viettel|vina|mobi|data)\b")
 _DEAD = re.compile(
@@ -143,6 +148,8 @@ _LIFE_WORD = re.compile(
 
 def _read(sentence: str, whole: str, raw: str) -> LifeThreat:
     if not _LIFE_WORD.search(sentence):
+        return LifeThreat.KHONG
+    if _THING_SENTENCE.search(sentence):
         return LifeThreat.KHONG
     s = _FIGURE.sub(" qqq ", _NOBODY_DIED.sub(" qqq ", _NEGATED.sub(" qqq ", sentence)))
     hardship = _HARDSHIP.search(s)

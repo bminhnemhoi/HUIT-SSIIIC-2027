@@ -38,6 +38,15 @@ Chấm theo **những gì có tại lúc tin đến**, gồm chính tin đó và
 
 Đã tới chỗ an toàn nhưng vẫn cần thuốc hoặc y tế thì là P2, không phải P3.
 
+**Hết thuốc** (Vai A chốt ngày 25/12 và 30/12/2026):
+
+- **P1** khi đã hết, mất hoặc hỏng thứ sống còn: insulin và thuốc chích tiểu đường, thuốc hen, động kinh, tim, chống đông, chống thải ghép, dịch
+  lọc; ôxy đã hết hay sắp hết; lỡ buổi chạy thận. Người nhà nói "vẫn khỏe" thì vẫn P1.
+- **P1** khi người suy thận, ghép tạng, bệnh tim, hen, động kinh nói "hết thuốc" mà không rõ thuốc gì.
+- **P1** khi hết thuốc bệnh mạn tính khác và người bệnh đang có triệu chứng: choáng, đau ngực, tê yếu, nói khó, lơ mơ.
+- **P2** khi hết thuốc khác, thuốc sống còn mới sắp hết, hoặc để quên ở nhà mà còn quay lại lấy được. Không quay lại được vì ngập, kẹt thì là P1.
+- Đã có người đưa thuốc tới, thuốc còn đủ, tặng thuốc: không tính là cần thuốc.
+
 Nếu thật sự không chọn được giữa hai mức, chọn mức cao hơn và ghi lý do vào `ghi_chu`.
 
 ## Trùng hay không

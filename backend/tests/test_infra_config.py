@@ -96,7 +96,9 @@ def test_demo_env_is_offline_and_has_no_secret():
     assert len(env) == len(pairs), "biến lặp lại"
     assert not [k for k in env if re.search(r"KEY|TOKEN|SECRET|PASSWORD", k)]
     assert env["CUUNAN_MODE"] == "OFFLINE"
-    assert env["CUUNAN_LLM_PROVIDER"] == "none"  # Chung kết chỉ quy tắc (Vai A, 24/12/2026)
+    assert env["CUUNAN_LLM_PROVIDER"] == "none"  # Chung kết không bật mô hình ngôn ngữ (Vai A, 24/12/2026)
+    assert env["CUUNAN_SECOND_READER"] == "true"  # Vai A, 25/12/2026
+    assert "${CUUNAN_SECOND_READER:-false}" in COMPOSE.read_text(encoding="utf-8")  # biến tới được máy chủ
     assert _this_machine(env["CUUNAN_OLLAMA_URL"])  # OFFLINE chỉ gọi mô hình trên chính máy này
     assert env["CUUNAN_OLLAMA_URL"] == "http://ollama:11434"  # tên dịch vụ trong vùng chứa
     profiles = env["COMPOSE_PROFILES"].split(",")

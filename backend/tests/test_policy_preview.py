@@ -1,4 +1,4 @@
-"""F18 T063 (AC-F18-23, contracts/policy-api.md mục 3): người chỉ huy đọc đủ nội dung sẽ gửi trước khi duyệt.
+"""F18 T063 (AC-F18-19, contracts/policy-api.md mục 3): người chỉ huy đọc đủ nội dung sẽ gửi trước khi duyệt.
 
 Bản xem trước phải trùng với thứ thật sự rời hệ thống, và không nới quyền đọc của ai: đội trưởng không đọc tin của người
 báo, người chưa đánh giá độc lập không thấy mức.

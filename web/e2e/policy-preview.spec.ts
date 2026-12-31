@@ -3,7 +3,7 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
 import { API, blockExternal, postMessage } from "./helpers";
 
 /**
- * F18 T063 (AC-F18-23) với máy chủ thật ở OFFLINE: người chỉ huy đọc đủ nội dung sẽ gửi ngay trong hộp duyệt, và thứ được
+ * F18 T063 (AC-F18-19) với máy chủ thật ở OFFLINE: người chỉ huy đọc đủ nội dung sẽ gửi ngay trong hộp duyệt, và thứ được
  * gửi đúng là thứ đã đọc. Hai loại việc: thẻ gửi bàn 113 mô phỏng, và tin gửi người dân.
  *
  * Mọi mẫu tin trong repo đã duyệt nên tin dân không vào hàng chờ. Các ca tin dân cần máy chủ đọc một bản chép của `data/`

@@ -70,7 +70,7 @@ flowchart LR
     REF[("data/: kịch bản, ánh xạ hành chính,<br/>vùng ngập tổng hợp, bộ đệm LLM")]
   end
   subgraph MH["Mô hình và công cụ"]
-    OLL["Ollama cục bộ, tùy chọn<br/>qwen3:1.7b;<br/>Chung kết chỉ dùng quy tắc"]
+    OLL["Ollama cục bộ, tùy chọn<br/>qwen3:1.7b;<br/>tắt ở Chung kết"]
     CLOUD["LLM đám mây<br/>ONLINE"]
     VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4,<br/>cộng phần vòng tránh ngập"]
   end

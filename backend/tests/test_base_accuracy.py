@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sys
+from itertools import product
 from pathlib import Path
 
 import pytest
@@ -33,15 +34,20 @@ def _run_dir(
     role="giu_rieng",
     rulesets=(RULESET_VERSION, RULESET_VERSION),
     violations=0,
+    readers=(True, False),
+    rules_only_rows=None,
     rows=ROWS,
     **manifest,
 ) -> Path:
     folder = tmp_path / "2026-12-30-do-mot-lan"
     metrics = {"true_case_downgraded_as_fake": {"value": 0}, "invariant_violations": {"value": violations}}
-    for scenario, ruleset in zip(mo.OFFICIAL.scenarios, rulesets, strict=True):
+    for (setup, reader), (scenario, ruleset) in product(
+        zip(mo.SETUPS, readers, strict=True), zip(mo.OFFICIAL.scenarios, rulesets, strict=True)
+    ):
+        said = rules_only_rows if rules_only_rows and setup is mo.RULES_ONLY else rows
         body = {
             "dataset_role": role,
-            "run": {"ruleset_version": ruleset, "requested_provider": "none"},
+            "run": {"ruleset_version": ruleset, "requested_provider": "none", "second_reader": reader},
             "rows": [
                 {
                     "msg_id": f"X-{i}",
@@ -50,13 +56,15 @@ def _run_dir(
                     "gold_urgency": gold,
                     "level": level,
                 }
-                for i, (level, gold) in enumerate(rows)
+                for i, (level, gold) in enumerate(said)
             ],
         }
-        mo._write(folder / scenario / "tung-tin.json", body)
-        mo._write(folder / scenario / "report.json", {"metrics": metrics})
-    for name in mo.OFFICIAL.cases:
-        mo._write(folder / f"{Path(name).stem}.json", {"summary": {"counts": {"violations": 0}}})
+        mo._write(folder / setup.folder / scenario / "tung-tin.json", body)
+        mo._write(folder / setup.folder / scenario / "report.json", {"metrics": metrics})
+    for setup, name in product(mo.SETUPS, mo.OFFICIAL.cases):
+        mo._write(
+            folder / setup.folder / f"{Path(name).stem}.json", {"summary": {"counts": {"violations": 0}}}
+        )
     body = {
         "notice_vi": mo.NOTICE,
         "rehearsal": False,
@@ -72,7 +80,8 @@ def test_exported_file_reaches_the_console(settings, tmp_path):
     out = tmp_path / "base.json"
     assert ba.main([str(_run_dir(tmp_path)), "--out", str(out)]) == 0
     body = json.loads(out.read_text(encoding="utf-8"))
-    assert body["by_scenario"] == {s: {"right": 2, "n": 3} for s in mo.OFFICIAL.scenarios}
+    assert [r["second_reader"] for r in body] == [True, False]
+    assert body[0]["by_scenario"] == {s: {"right": 2, "n": 3} for s in mo.OFFICIAL.scenarios}
     center = CommandCenter(
         settings.model_copy(update={"base_accuracy_path": out}), use_configured_client=False
     )
@@ -94,8 +103,9 @@ def test_exported_file_reaches_the_console(settings, tmp_path):
         ({"violations": 1}, "dừng công bố"),
         ({"rulesets": (RULESET_VERSION, "rules-khac")}, "cùng một cấu hình"),
         ({"rows": [("CHO_NGUOI_DUYET", "P1")]}, "không tự xếp mức"),
+        ({"readers": (True, True)}, "không chạy đúng cấu hình chỉ quy tắc"),
     ],
-    ids=["chay-thu", "tap-phat-trien", "do-dang", "vi-pham", "lech-luat", "khong-mau"],
+    ids=["chay-thu", "tap-phat-trien", "do-dang", "vi-pham", "lech-luat", "khong-mau", "nham-cau-hinh"],
 )
 def test_export_refuses(tmp_path, capsys, change, why):
     out = tmp_path / "base.json"
@@ -106,7 +116,7 @@ def test_export_refuses(tmp_path, capsys, change, why):
 
 def test_export_refuses_a_result_edited_after_the_run(tmp_path, capsys):
     folder = _run_dir(tmp_path)
-    path = folder / mo.OFFICIAL.scenarios[0] / "tung-tin.json"
+    path = folder / mo.FINAL.folder / mo.OFFICIAL.scenarios[0] / "tung-tin.json"
     path.write_text(path.read_text(encoding="utf-8").replace('"P2"', '"P3"'), encoding="utf-8")
     assert ba.main([str(folder), "--out", str(tmp_path / "base.json")]) == 2
     assert "bị sửa sau khi đo" in capsys.readouterr().err
@@ -128,8 +138,22 @@ def test_export_refuses_a_result_edited_after_the_run(tmp_path, capsys):
 def test_console_shows_no_number_from_an_unfit_file(tmp_path, change):
     """Số đo trên S1, của bộ luật khác hay thiếu câu phải kèm: bàn trực ghi "chưa đo", không có con số nào."""
     path = tmp_path / "base.json"
-    mo._write(path, ba.export(_run_dir(tmp_path)) | change)
+    mo._write(path, [row | change for row in ba.export(_run_dir(tmp_path))])
     assert load_base_accuracy(path) == UNMEASURED
+
+
+def test_console_shows_the_number_of_the_setup_it_runs(settings, tmp_path):
+    """Chung kết bật người đọc thứ hai: không mượn số của cấu hình chỉ quy tắc, và ngược lại."""
+    path = tmp_path / "base.json"
+    mo._write(path, ba.export(_run_dir(tmp_path, rules_only_rows=[("P1", "P1"), ("P3", "P1")])))
+    shown = {}
+    for on in (True, False):
+        update = {"base_accuracy_path": path, "second_reader": on}
+        center = CommandCenter(settings.model_copy(update=update), use_configured_client=False)
+        shown[on] = center.blind.stats()["base_accuracy"]["accuracy"]
+    assert shown == {True: 0.6667, False: 0.5}
+    mo._write(path, json.loads(path.read_text(encoding="utf-8"))[1:])
+    assert load_base_accuracy(path, second_reader=True) == UNMEASURED
 
 
 def test_running_a_model_does_not_borrow_the_rules_only_number(settings, tmp_path):

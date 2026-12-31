@@ -9,7 +9,7 @@ Giới hạn cố ý:
 
 - chỉ có một việc: chuyển P3 thành "Cần người xem". Không đặt mức nào, không hạ mức nào, không đụng P1 và P2;
 - không phải mô hình ngôn ngữ: hồi quy logistic trên n-gram đã băm, chạy tại chỗ bằng numpy, không gọi mạng, cùng tin cùng điểm;
-- mặc định TẮT (``CUUNAN_SECOND_READER``): Vai A quyết Chung kết chạy chỉ quy tắc (24/12/2026), bật hay không là quyết định riêng.
+- mặc định TẮT (``CUUNAN_SECOND_READER``). Vai A quyết bật ở Chung kết (25/12/2026) và phải nói rõ đây là thống kê học máy.
 
 Học lại và kiểm trọng số: ``eval/train_second_reader.py``."""
 
