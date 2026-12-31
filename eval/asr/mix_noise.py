@@ -37,9 +37,12 @@ def read_wav(path: Path) -> tuple[int, array[int]]:
         with wave.open(str(path), "rb") as f:
             if (f.getnchannels(), f.getsampwidth()) != (1, 2):
                 raise MixError(f"{path.name}: cần WAV một kênh, 16 bit")
-            rate, raw = f.getframerate(), f.readframes(f.getnframes())
+            rate, declared = f.getframerate(), f.getnframes()
+            raw = f.readframes(declared)
     except (wave.Error, EOFError) as exc:
         raise MixError(f"{path.name}: không đọc được WAV ({exc})") from exc
+    if len(raw) != declared * 2:
+        raise MixError(f"{path.name}: tệp WAV bị cắt, ngắn hơn phần đầu tệp khai")
     samples = array("h", raw)
     if sys.byteorder == "big":
         samples.byteswap()

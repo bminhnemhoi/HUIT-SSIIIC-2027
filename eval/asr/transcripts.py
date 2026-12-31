@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import re
 import sys
 from collections import Counter
@@ -30,7 +31,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from eval.asr.check_set import MANIFEST, clip_problems  # noqa: E402
-from eval.asr.wer import EvalError, load_clips, word_errors, words  # noqa: E402
+from eval.asr.wer import (  # noqa: E402
+    EvalError,
+    consented,
+    load_clips,
+    read_manifest,
+    shown,
+    word_errors,
+    words,
+)
 
 SHEET = ("clip_id", "nguoi_chep", "ban_chep")
 AGREED = ("clip_id", "luot_1", "luot_2", "so_tu_khac", "thong_nhat")
@@ -42,7 +51,7 @@ class SheetError(ValueError):
 
 
 def _consented(manifest: Path) -> list[dict[str, Any]]:
-    clips = [c for c in load_clips(manifest) if c.get("consent_ref")]
+    clips = [c for c in load_clips(manifest) if consented(c)]
     if not clips:
         raise SheetError("chưa có đoạn ghi âm nào có đồng ý để chép")
     return clips
@@ -56,15 +65,33 @@ def _write(path: Path, header: Sequence[str], rows: Sequence[Sequence[object]]) 
 
 
 def _read(path: Path, header: Sequence[str]) -> list[dict[str, str]]:
-    with path.open(encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        if tuple(reader.fieldnames or ()) != tuple(header):
-            raise SheetError(f"{path.name}: cần đúng các cột {', '.join(header)}")
-        rows = [{k: (v or "").strip() for k, v in r.items()} for r in reader]
+    try:
+        text = path.read_bytes().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise SheetError(f"{path.name}: lưu lại dạng CSV UTF-8, dạng khác làm mất dấu tiếng Việt") from None
+    # Excel cài tiếng Việt lưu CSV bằng dấu chấm phẩy
+    first = text.partition("\n")[0]
+    mark = next((d for d in ";\t" if d in first), ",")
+    lines = [
+        r for r in csv.reader(io.StringIO(text, newline=""), delimiter=mark) if any(c.strip() for c in r)
+    ]
+    if not lines or tuple(c.strip() for c in lines[0]) != tuple(header):
+        raise SheetError(f"{path.name}: cần đúng các cột {', '.join(header)}")
+    if odd := [shown(r[0]) for r in lines[1:] if len(r) != len(header)]:
+        raise SheetError(
+            f"{path.name}: thừa hoặc thiếu ô ở {', '.join(odd)}; câu có dấu phẩy phải nằm trong ngoặc kép"
+        )
+    rows = [dict(zip(header, (c.strip() for c in r), strict=True)) for r in lines[1:]]
     twice = [c for c, n in Counter(r["clip_id"] for r in rows).items() if n > 1]
     if twice:
         raise SheetError(f"{path.name}: đoạn lặp: {', '.join(sorted(twice))}")
     return rows
+
+
+def _same_clips(name: str, got: set[str], wanted: set[str]) -> None:
+    if got != wanted:
+        differ = ", ".join(sorted(map(shown, got ^ wanted)))
+        raise SheetError(f"{name}: danh sách đoạn khác bảng khai ở {differ}")
 
 
 def blank_sheet(manifest: Path, by: str, out: Path) -> int:
@@ -89,8 +116,7 @@ class Pair:
 
 def _pass(path: Path, wanted: set[str]) -> tuple[str, dict[str, str]]:
     rows = _read(path, SHEET)
-    if {r["clip_id"] for r in rows} != wanted:
-        raise SheetError(f"{path.name}: danh sách đoạn khác bảng khai")
+    _same_clips(path.name, {r["clip_id"] for r in rows}, wanted)
     if empty := [r["clip_id"] for r in rows if not words(r["ban_chep"])]:
         raise SheetError(f"{path.name}: chưa chép {', '.join(empty)}")
     who = {r["nguoi_chep"] for r in rows}
@@ -123,14 +149,13 @@ def settle(manifest: Path, agreed: Path) -> int:
     """Ghi ``reference``, ``ref_passes`` và ``ref_diff`` vào phần ``clips`` của bảng khai; phần trên giữ nguyên từng byte."""
     rows = {r["clip_id"]: r for r in _read(agreed, AGREED)}
     clips = {c["clip_id"]: c for c in _consented(manifest)}
-    if set(rows) != set(clips):
-        raise SheetError("danh sách đoạn khác bảng khai")
+    _same_clips(agreed.name, set(rows), set(clips))
     if open_rows := [c for c, r in rows.items() if not words(r["thong_nhat"])]:
         raise SheetError(f"chưa thống nhất: {', '.join(open_rows)}")
     text = manifest.read_text(encoding="utf-8")
     head, found, tail = text.partition("\nclips:")
-    data = yaml.safe_load(text)
-    if not found or list(data)[-1] != "clips" or re.search(r"^#", tail, re.M):
+    data = read_manifest(manifest)
+    if not found or list(data)[-1] != "clips" or re.search(r"(^|\s)#", tail):
         raise SheetError("clips phải là phần cuối của bảng khai và không có chú thích xen giữa")
     scripts = {s["script_id"] for s in data["scripts"]}
     bad: list[str] = []
@@ -170,6 +195,10 @@ def main(argv: list[str] | None = None) -> int:
             pairs = compare(args.manifest, args.first, args.second)
             write_agreed(pairs, args.out)
             print(f"Hai lượt khác nhau {difference_rate(pairs):.1%} số từ.")
+            same = sum(p.first == p.second for p in pairs)
+            print(
+                f"{same}/{len(pairs)} đoạn giống nhau từng ký tự; gần hết thì hỏi lại hai người có nghe riêng không."
+            )
             print("Cần nghe lại:", ", ".join(p.clip_id for p in pairs if p.diff) or "không đoạn nào")
         else:
             print(f"Đã ghi bản chép thống nhất của {settle(args.manifest, args.agreed)} đoạn.")

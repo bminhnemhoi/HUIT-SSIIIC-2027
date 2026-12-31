@@ -6,10 +6,13 @@ Mọi đoạn là nốt nhạc, mọi mã người và mã đồng ý là đồ 
 from __future__ import annotations
 
 import csv
+import functools
 import hashlib
+import io
 import json
 import subprocess
 import sys
+import wave
 from pathlib import Path
 
 import pytest
@@ -60,6 +63,8 @@ def full(tmp_path, tones):
             }
             if row["noise"] != "sach":
                 clip["snr_db"] = row["target_snr_db"]
+            if row["slot"] == "trung-1":
+                clip["demo_consent"] = True
             if passes:
                 clip |= {
                     "reference": SCRIPTS[row["script_id"]]["text"],
@@ -114,6 +119,12 @@ def test_real_set_is_valid_and_honestly_empty(capsys):
     assert check_set.main(["--complete"]) == 1
 
 
+@pytest.mark.parametrize("name", ["sach.wav", "goc.m4a", "luot-1.csv", "goc.MP3"])
+def test_git_ignores_recordings_and_sheets_left_in_the_repo(name):
+    ran = subprocess.run(["git", "check-ignore", "-q", f"eval/asr/{name}"], cwd=ROOT, check=False)
+    assert ran.returncode == 0
+
+
 def test_no_recording_is_tracked_by_git():
     listed = subprocess.run(
         ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True
@@ -149,6 +160,14 @@ def _set(**values):
         (lambda clips: clips[0].update(sha256=clips[1]["sha256"]), "trùng tệp"),
         (lambda clips: clips[-1].update(consent_ref=clips[0]["consent_ref"]), "consent_ref dùng cho nhiều"),
         (lambda clips: clips[-1].update(split="chon"), "phần chọn và phần kiểm"),
+        (_set(clip_id="nguyen-van-a-01"), "clip_id"),
+        (_set(ten="Nguyễn Văn A"), "cột lạ: ten"),
+        (_set(ref_diff=None), "ref_diff"),
+        (_set(snr_db=float("nan")), "snr_db"),
+        (_set(demo_consent="có"), "demo_consent"),
+        (lambda clips: [c.update(speaker_code="Nguyễn Văn A") for c in clips[:9]], "phần chọn và phần kiểm"),
+        (lambda clips: [c.update(consent_ref="Nguyễn Văn A") for c in clips[7:9]], "dùng cho nhiều"),
+        (lambda clips: clips[8].update(script_id="KB-11"), "KB-11: kịch bản có ở cả phần chọn và phần kiểm"),
     ],
 )
 def test_bad_rows_are_named(full, change, why):
@@ -172,6 +191,57 @@ def test_describe_prints_what_a_clean_clip_row_needs(full, capsys):
     assert check_set.main(["--describe", str(audio / f"{clip['clip_id']}.wav")]) == 0
     assert yaml.safe_load(capsys.readouterr().out) == {"sha256": clip["sha256"], "duration_s": 0.2}
     assert check_set.main(["--describe", str(manifest)]) == 2
+
+
+def test_demo_needs_its_own_consent(full):
+    """Đồng ý đo nhận dạng không phải là đồng ý phát trong buổi trình diễn (DONG-Y.md mục 2)."""
+    manifest, audio = full(lambda clips: [c.pop("demo_consent", None) for c in clips])
+    assert [w for w in check_set.not_ready(manifest, audio) if "T025" in w]
+
+
+def _wav(path: Path, channels: int, samples: bytes) -> Path:
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(channels)
+        f.setsampwidth(2)
+        f.setframerate(16_000)
+        f.writeframes(samples)
+    return path
+
+
+def test_recordings_in_the_wrong_format_or_silent_are_refused(tmp_path, full, capsys):
+    stereo = _wav(tmp_path / "hai-kenh.wav", 2, b"\x10\x00" * 3200)
+    muted = _wav(tmp_path / "tat-mic.wav", 1, bytes(3200))
+    for path, why in ((stereo, "một kênh"), (muted, "im lặng")):
+        assert check_set.main(["--describe", str(path)]) == 2
+        assert why in capsys.readouterr().err
+    manifest, audio = full()
+    clip = wer.load_clips(manifest)[0]
+    data = stereo.read_bytes()
+    (audio / f"{clip['clip_id']}.wav").write_bytes(data)
+    changed, _ = full(_first_sha(data))
+    (audio / f"{clip['clip_id']}.wav").write_bytes(data)
+    [found] = check_set.problems(changed, audio)
+    assert "một kênh" in found
+
+
+def _first_sha(data: bytes):
+    return lambda clips: clips[0].update(sha256=hashlib.sha256(data).hexdigest())
+
+
+def test_audio_without_a_row_is_pointed_out(full, capsys):
+    """Sau khi rút đồng ý, dòng đã bỏ mà tệp còn nằm lại thì phải thấy."""
+    manifest, audio = full(lambda clips: clips.pop())
+    assert check_set.main(["--manifest", str(manifest), "--audio-dir", str(audio)]) == 0
+    assert "nam-3-59.wav" in capsys.readouterr().out
+
+
+def test_complete_needs_the_audio_and_says_why(full, monkeypatch, capsys):
+    monkeypatch.delenv(wer.AUDIO_DIR_ENV, raising=False)
+    manifest, audio = full()
+    args = ["--manifest", str(manifest), "--complete"]
+    assert check_set.main(args) == 1
+    assert "thư mục âm thanh" in capsys.readouterr().err
+    assert check_set.main([*args, "--audio-dir", str(audio)]) == 0
 
 
 def test_audio_is_compared_with_the_row(full):
@@ -267,29 +337,100 @@ def test_sheets_never_overwrite_or_enter_the_repo(sheets):
         transcripts.blank_sheet(manifest, "Hoa", one.with_name("x.csv"))
 
 
+def test_sheets_saved_by_excel_are_read_or_refused_calmly(sheets, tmp_path, capsys):
+    """Excel tiếng Việt lưu CSV bằng dấu chấm phẩy; "CSV" thường làm mất dấu tiếng Việt."""
+    manifest, texts, one, two = sheets
+    _fill(one, texts)
+    _fill(two, {c: t.replace(".", ",") for c, t in texts.items()})
+    rows = list(csv.reader(two.read_text(encoding="utf-8-sig").splitlines()))
+    with two.open("w", encoding="utf-8-sig", newline="") as f:
+        csv.writer(f, delimiter=";").writerows([*rows, ["", "", ""]])
+    assert len(transcripts.compare(manifest, one, two)) == 60
+
+    def refused(data: bytes) -> str:
+        two.write_bytes(data)
+        out = tmp_path / "ra.csv"
+        args = ["compare", "--first", str(one), "--second", str(two), "--out", str(out)]
+        assert transcripts.main(["--manifest", str(manifest), *args]) == 2
+        assert not out.exists()
+        return capsys.readouterr().err
+
+    head = "clip_id,nguoi_chep,ban_chep\n"
+    assert "CSV UTF-8" in refused((head + "bac-1-00,C2,cứu với\n").encode("utf-16"))
+    assert "CSV UTF-8" in refused(head.encode() + "bac-1-00,C2,à".encode("cp1252"))
+    assert "bac-1-00" in refused((head + "bac-1-00,C2,alo, cứu với\n").encode())
+
+
+def test_a_sheet_from_another_set_names_the_clips(sheets):
+    manifest, texts, one, two = sheets
+    _fill(one, texts)
+    _fill(two, texts)
+    lines = two.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    two.write_text("".join(lines[:-1]), encoding="utf-8-sig")
+    with pytest.raises(transcripts.SheetError, match="nam-3-59"):
+        transcripts.compare(manifest, one, two)
+
+
+def test_no_sheet_for_a_clip_without_a_signed_form(full, tmp_path):
+    manifest, _ = full(lambda clips: clips[0].update(consent_ref="chờ ký"), passes=None)
+    out = tmp_path / "luot-1.csv"
+    assert transcripts.blank_sheet(manifest, "C1", out) == 59
+    assert "bac-1-00" not in out.read_text(encoding="utf-8-sig")
+
+
+def test_settling_never_drops_a_note_in_the_manifest(sheets, tmp_path):
+    manifest, texts, one, two = sheets
+    _fill(one, texts)
+    _fill(two, {c: t.replace(".", ",") for c, t in texts.items()})
+    agreed = tmp_path / "thong-nhat.csv"
+    transcripts.write_agreed(transcripts.compare(manifest, one, two), agreed)
+    text = manifest.read_text(encoding="utf-8")
+    manifest.write_text(
+        text.replace("  accent: bac\n", "  accent: bac  # ghi lại lần hai\n", 1), encoding="utf-8"
+    )
+    with pytest.raises(transcripts.SheetError, match="chú thích"):
+        transcripts.settle(manifest, agreed)
+
+
 # ---------------------------------------------------------------- chọn trên phần chọn
-def test_alignment_follows_deleted_and_inserted_words():
-    assert choose.align(["a", "b", "c", "d", "e"], ["a", "x", "b", "c", "e"]) == [0, 2, 3, None, 4]
-    assert choose.align([], ["a"]) == []
-    assert choose.align(["a"], []) == [None]
+def _segments(*parts: tuple[str, float]) -> list[dict]:
+    return [{"text": t, "confidence": c, "unclear": not t} for t, c in parts]
 
 
-def test_units_take_the_confidence_of_the_segment_that_holds_them():
-    clip = {
-        "clip_id": "c",
-        "reference": "năm à không sáu người ở xã hòa thịnh nước lên tới giường",
-        "critical": {"people_count": "6", "location": ["hòa thịnh"], "hazard": ["nước lên tới giường"]},
-    }
-    parts = [("năm à không sáu người", 0.9), ("ở xã hòa thình", 0.4), ("nước lên giường", 0.7)]
-    segments = [{"text": t, "confidence": c, "unclear": False} for t, c in parts]
-    got = [(u.field, u.wrong, u.confidence) for u in choose.units(clip, segments)]
-    assert got == [("people_count", False, 0.9), ("location", True, 0.4), ("hazard", True, 0.7)]
-    silent = choose.units(clip, [{"text": "", "confidence": 0.0, "unclear": True}])
-    assert all(u.wrong and u.confidence == 0 for u in silent)
+SPOKEN = "nhà có sáu người ở xã hòa thịnh nước lên tới giường"
+FIELDS = {"people_count": "6", "location": ["hòa thịnh"], "hazard": ["nước lên tới giường"]}
+
+
+def test_a_wrong_field_is_caught_only_when_the_product_would_flag_it():
+    """Độ tin cậy thấp chưa đủ: bàn trực chỉ có cờ khi còn đọc ra một giá trị để đọc lại."""
+    clip = {"clip_id": "c", "reference": SPOKEN, "critical": FIELDS}
+
+    def flags(*parts: tuple[str, float]) -> dict[str, tuple[bool, float | None]]:
+        return {u.field: (u.wrong, u.flag_at) for u in choose.units(clip, _segments(*parts))}
+
+    # Nghe ra số khác, độ tin cậy 0,42: có cờ từ ngưỡng 0,45
+    got = flags(("nhà có bảy người", 0.42), ("ở xã hòa thịnh", 0.97), ("nước lên tới giường", 0.97))
+    assert got["people_count"] == (True, 0.45)
+    assert got["location"] == (False, None)
+    # Ca của Claude 3: sai cả ba trường, độ tin cậy 0,2, không còn giá trị nào để gắn cờ
+    got = flags(("nhà cá sấu ngồi ở xa hoa thinh nuoc len toi giuong", 0.2))
+    assert {f: w for f, (w, _) in got.items()} == dict.fromkeys(FIELDS, True)
+    rows = choose.units(clip, _segments(("alo a lô gì đó không rõ lắm", 0.2)))
+    assert all(u.wrong and u.flag_at is None for u in rows)
+    assert {r.caught for r in choose.threshold_table(rows)} == {0.0}
+
+
+def test_a_clip_with_nothing_heard_does_not_steer_the_threshold():
+    """Sản phẩm đưa cả tin sang người nghe, ngưỡng nào cũng vậy."""
+    clip = {"clip_id": "c", "reference": SPOKEN, "critical": FIELDS}
+    assert choose.units(clip, _segments(("", 0.0))) == []
 
 
 def _units(wrong: list[float], right: list[float]) -> list[choose.Unit]:
-    return [choose.Unit("c", "hazard", w, c) for w, cs in ((True, wrong), (False, right)) for c in cs]
+    def first(confidence: float) -> float | None:
+        return next((t for t in choose.THRESHOLDS if confidence < t), None)
+
+    return [choose.Unit("c", "hazard", w, first(c)) for w, cs in ((True, wrong), (False, right)) for c in cs]
 
 
 def test_threshold_rule_is_fixed_and_falls_back_when_data_is_thin():
@@ -337,6 +478,8 @@ def test_choice_refuses_the_test_split_and_partial_runs(full):
     heard = recognise.run(_recogniser(manifest, audio), "chon", audio, manifest=manifest)
     with pytest.raises(wer.EvalError, match="phần chon"):
         choose.judge(manifest, heard | {"split": "kiem"})
+    with pytest.raises(wer.EvalError, match="bảng khai khác"):
+        choose.judge(manifest, heard | {"manifest_sha256": "0" * 64})
     heard["clips"].popitem()
     with pytest.raises(wer.EvalError, match="không phủ đúng"):
         choose.judge(manifest, heard)
@@ -348,9 +491,11 @@ def frozen(full, tmp_path):
     manifest, audio = full()
     protocol, choice = tmp_path / "GIAO-THUC.md", tmp_path / "lua-chon.json"
     protocol.write_text("giao thức\n", encoding="utf-8")
-    choice.write_text(json.dumps({"engine": "fake@1", "params": "p1"}), encoding="utf-8")
     ledger = tmp_path / "FROZEN.md"
-    record_freeze([manifest, protocol, choice], ledger, root=tmp_path)
+    record_freeze([manifest, protocol], ledger, root=tmp_path)
+    inputs = recognise.frozen_inputs((manifest, protocol), frozen=ledger, root=tmp_path)
+    choice.write_text(json.dumps({"engine": "fake@1", "params": "p1", "sha256": inputs}), encoding="utf-8")
+    record_freeze([choice], ledger, root=tmp_path)
     where = {
         "manifest": manifest,
         "mark": tmp_path / "kiem-da-chay.json",
@@ -385,6 +530,116 @@ def test_test_split_runs_once_and_feeds_the_report(frozen):
     ]
     with pytest.raises(wer.EvalError, match="đã chạy một lần"):
         recognise.run(_recogniser(manifest, audio), "kiem", audio, **where)
+
+
+def test_choice_made_on_other_rules_is_refused_even_when_refrozen(frozen):
+    """Sửa giao thức sau khi thấy số của phần chọn rồi đóng băng lại: lựa chọn cũ hết giá trị."""
+    manifest, audio, where = frozen
+    where["protocol"].write_text("luật mới\n", encoding="utf-8")
+    record_freeze([where["protocol"]], where["frozen"], root=where["root"])
+    with pytest.raises(wer.EvalError, match=r"choose\.py"):
+        recognise.run(_recogniser(manifest, audio), "kiem", audio, **where)
+    assert not where["mark"].exists()
+
+
+def test_result_only_from_the_one_sealed_run(frozen, tmp_path):
+    manifest, audio, where = frozen
+    mark, hyp = where["mark"], tmp_path / "kiem.json"
+    with pytest.raises(wer.EvalError, match="chưa chạy"):
+        wer.check_final_run(manifest, hyp, mark)
+    heard = recognise.run(_recogniser(manifest, audio), "kiem", audio, **where)
+    hyp.write_text(json.dumps(heard, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(wer.EvalError, match="chưa xong"):
+        wer.check_final_run(manifest, hyp, mark)
+    recognise.seal(mark, hyp)
+    wer.check_final_run(manifest, hyp, mark)
+    before = hyp.read_text(encoding="utf-8")
+    hyp.write_text(before.replace("sáu", "bảy"), encoding="utf-8")
+    with pytest.raises(wer.EvalError, match="bản nhận dạng"):
+        wer.check_final_run(manifest, hyp, mark)
+    hyp.write_text(before, encoding="utf-8")
+    # Sửa bản chép sau khi thấy số rồi đóng băng lại: vẫn không ra kết quả mới
+    manifest.write_text(manifest.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    record_freeze([manifest], where["frozen"], root=where["root"])
+    with pytest.raises(wer.EvalError, match="bảng khai"):
+        wer.check_final_run(manifest, hyp, mark)
+
+
+def _broken(kind: str) -> tuple[bytes, float]:
+    """Tệp đúng mã băm mà bộ nhận dạng không nghe được, và thời lượng người thu sẽ khai."""
+    out = io.BytesIO()
+    with wave.open(out, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(48_000)
+        f.writeframes(b"\x10\x00" * 48_000 * (110 if kind == "qua-lon" else 2))
+    data = out.getvalue()
+    return (data[: len(data) // 2 // 2 * 2], 1.0) if kind == "bi-cat" else (data, 110.0)
+
+
+@pytest.mark.parametrize(("kind", "why"), [("bi-cat", "bị cắt"), ("qua-lon", "10 MB")])
+def test_a_file_nobody_can_hear_stops_before_the_only_run_is_spent(full, tmp_path, kind, why, capsys):
+    """WAV bị cắt và WAV 48 kHz dài 110 giây từng ra chữ rỗng, bị chấm là sai hết và mất lượt chạy phần kiểm."""
+    data, seconds = _broken(kind)
+    bad = "bac-2-08"
+    manifest, audio = full(
+        lambda clips: clips[8].update(sha256=hashlib.sha256(data).hexdigest(), duration_s=seconds)
+    )
+    recogniser = _recogniser(manifest, audio)
+    (audio / f"{bad}.wav").write_bytes(data)
+    mark = tmp_path / "kiem-da-chay.json"
+    with pytest.raises(wer.EvalError, match=why) as stopped:
+        recognise.run(recogniser, "kiem", audio, manifest=manifest, mark=mark)
+    assert bad in str(stopped.value)
+    assert not mark.exists()
+    assert check_set.main(["--describe", str(audio / f"{bad}.wav")]) == 2
+    assert why in capsys.readouterr().err
+
+
+def test_a_file_the_engine_could_not_read_is_never_scored(full):
+    manifest, audio = full()
+    clip = next(c for c in wer.load_clips(manifest) if c["split"] == "chon")
+    recogniser = _recogniser(manifest, audio)
+    script = recogniser._engine.script
+    heard = (audio / f"{clip['clip_id']}.wav").read_bytes()
+    # Nghe được mà không ra lời: vẫn có mặt, tính là sai hết
+    script[heard] = []
+    assert recognise.run(recogniser, "chon", audio, manifest=manifest)["clips"][clip["clip_id"]] == ""
+    script[heard] = ValueError("không giải mã được")
+    fresh = Recogniser(recogniser._engine)
+    with pytest.raises(wer.EvalError, match=clip["clip_id"]):
+        recognise.run(fresh, "chon", audio, manifest=manifest)
+
+
+def test_an_engine_that_cannot_read_silence_is_not_ready(full):
+    manifest, audio = full()
+    recogniser = _recogniser(manifest, audio)
+    recogniser._engine.script[recognise._silence()] = ValueError("hỏng bộ giải mã")
+    with pytest.raises(wer.EvalError, match="giải mã"):
+        recognise.run(recogniser, "chon", audio, manifest=manifest)
+
+
+def test_the_whole_final_run_from_the_command_line(frozen, tmp_path, monkeypatch, capsys):
+    """Đường lệnh thật của lượt chạy duy nhất: nghe, để dấu, khóa mã băm, ra báo cáo; không ghi đè báo cáo."""
+    manifest, audio, where = frozen
+    mark = where["mark"]
+    monkeypatch.setattr(recognise, "MARK", mark)
+    monkeypatch.setattr(recognise, "run", functools.partial(recognise.run, **where))
+    monkeypatch.setattr(recognise, "open_recogniser", lambda *_, **__: _recogniser(manifest, audio))
+    monkeypatch.setattr(wer, "check_final_run", functools.partial(wer.check_final_run, mark=mark))
+    hyp, out = tmp_path / "kiem.json", tmp_path / "KET-QUA.md"
+    listen = ["--split", "kiem", "--model-dir", str(tmp_path), "--audio-dir", str(audio), "--out", str(hyp)]
+    score = ["--manifest", str(manifest), "--split", "kiem", "--hyp", str(hyp), "--result"]
+    score += ["--audio-dir", str(audio), "--frozen", str(where["frozen"]), "--out", str(out)]
+    assert wer.main(score) == 2, "chưa nghe thì chưa có kết quả"
+    assert recognise.main(listen) == 0
+    assert wer.main(score) == 0
+    report = out.read_text(encoding="utf-8")
+    assert json.loads(mark.read_text(encoding="utf-8"))["sha256"]["manifest.yaml"][:16] in report
+    capsys.readouterr()
+    assert wer.main(score) == 2
+    assert "không ghi đè" in capsys.readouterr().err
+    assert out.read_text(encoding="utf-8") == report
 
 
 @pytest.mark.parametrize("name", ["manifest", "protocol", "choice"])
