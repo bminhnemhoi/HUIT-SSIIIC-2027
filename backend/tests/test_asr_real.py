@@ -61,7 +61,8 @@ def test_real_engine_runs_offline_on_synthetic_sound(no_network, tmp_path):
 def test_real_engine_transcribes_three_consented_clips(no_network):
     """DoD của T019. Chỉ kiểm có lời, không chấm đúng sai: chất lượng nghe do ``eval/asr/wer.py`` đo."""
     folder = os.environ.get(wer.AUDIO_DIR_ENV, "")
-    clips = wer.load_clips(MANIFEST)[:3]
+    # Chỉ phần chọn: nghe thử một đoạn của phần kiểm là làm lộ nó trước lượt chạy duy nhất
+    clips = [c for c in wer.load_clips(MANIFEST) if c["split"] == "chon" and wer.consented(c)][:3]
     if len(clips) < 3 or not folder:
         pytest.skip(f"cần 3 đoạn có đồng ý trong manifest.yaml và {wer.AUDIO_DIR_ENV} (T025)")
     wer.check_audio(clips, Path(folder))

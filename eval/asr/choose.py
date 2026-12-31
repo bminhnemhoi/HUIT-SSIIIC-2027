@@ -11,8 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -20,97 +22,109 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from cuunan.config import LlmProvider, OperatingMode, Settings  # noqa: E402
+from cuunan.domain.enums import Channel, ResultSource  # noqa: E402
+from cuunan.domain.models import RawMessage, Transcript, TranscriptSegment  # noqa: E402
+from cuunan.extraction.reread import reread_flags  # noqa: E402
+from cuunan.extraction.service import ExtractionService  # noqa: E402
+from cuunan.geo import AdminResolver  # noqa: E402
+from cuunan.nlp.normalize import PiiVault  # noqa: E402
+from cuunan.service.voice import masked  # noqa: E402
+
 from eval.asr.check_set import MANIFEST  # noqa: E402
+from eval.asr.recognise import PROTOCOL, frozen_inputs  # noqa: E402
 from eval.asr.wer import (  # noqa: E402
     ACCENTS,
     EvalError,
+    consented,
+    critical_misses,
     critical_phrases,
     evaluate,
     load_clips,
-    phrase_starts,
     words,
 )
+from eval.freeze import sha256_lf  # noqa: E402
 
 DEFAULT_THRESHOLD = 0.6  # bằng CUUNAN_ASR_REREAD_BELOW mặc định
 THRESHOLDS = tuple(round(0.3 + 0.05 * i, 2) for i in range(14))  # 0,30 đến 0,95
 CATCH = 0.9  # [Mục tiêu], chờ Vai A duyệt cùng giao thức
-MIN_WRONG = 10  # ít cụm sai hơn thì không đủ để chọn ngưỡng
+MIN_WRONG = 10  # ít trường sai hơn thì không đủ để chọn ngưỡng
 
 
-def align(reference: Sequence[str], heard: Sequence[str]) -> list[int | None]:
-    """Mỗi từ của bản chép ứng với từ thứ mấy của bản nhận dạng; ``None`` khi bị bỏ mất. Đường đi có ít lỗi nhất."""
-    n, m = len(reference), len(heard)
-    cost = [[i + j if not i or not j else 0 for j in range(m + 1)] for i in range(n + 1)]
-    for i in range(1, n + 1):
-        for j in range(1, m + 1):
-            same = reference[i - 1] == heard[j - 1]
-            cost[i][j] = min(cost[i - 1][j - 1] + (not same), cost[i - 1][j] + 1, cost[i][j - 1] + 1)
-    out: list[int | None] = [None] * n
-    i, j = n, m
-    while i and j:
-        if cost[i][j] == cost[i - 1][j - 1] + (reference[i - 1] != heard[j - 1]):
-            i, j = i - 1, j - 1
-            out[i] = j
-        elif cost[i][j] == cost[i - 1][j] + 1:
-            i -= 1
-        else:
-            j -= 1
-    return out
+@lru_cache(maxsize=1)
+def _product() -> tuple[ExtractionService, PiiVault]:
+    """Bộ trích xuất của sản phẩm ở cấu hình Chung kết: chỉ quy tắc, không mô hình ngôn ngữ."""
+    settings = Settings(_env_file=None, mode=OperatingMode.OFFLINE, llm_provider=LlmProvider.NONE)
+    return ExtractionService(settings, AdminResolver.for_area(settings)), PiiVault()
+
+
+def product_flags(segments: Sequence[dict[str, Any]]) -> Callable[[float], set[str]]:
+    """Trường nào mang cờ "đọc lại" ở một ngưỡng, tính bằng chính ``reread_flags`` như lúc tin thoại vào bàn trực."""
+    extraction, vault = _product()
+    # Cờ chỉ xét chữ, độ tin cậy và thứ tự đoạn; mốc giờ ở đây chỉ để dựng được bản phiên âm hợp lệ
+    raw = [
+        TranscriptSegment(
+            start_s=i,
+            end_s=i + 1,
+            text=s["text"],
+            confidence=s["confidence"],
+            speaker="khong_ro",
+            unclear=s["unclear"],
+        )
+        for i, s in enumerate(segments)
+    ]
+    kept, _ = masked(raw, vault)
+    transcript = Transcript(
+        msg_id="do",
+        duration_s=min(len(raw), 120),
+        segments=[
+            s.model_copy(update={"start_s": i / 100, "end_s": (i + 1) / 100}) for i, s in enumerate(kept)
+        ],
+        engine="do",
+        model_version="do",
+        params_version="do",
+        source=ResultSource.LIVE,
+        synthetic=True,
+    )
+    msg = RawMessage(msg_id="do", channel=Channel.WEB, received_at=datetime.now(UTC), text=transcript.text)
+    req = extraction.extract(msg, rules_only=True).request
+    return lambda below: {f.field for f in reread_flags(msg.text, req, transcript, below=below)}
 
 
 @dataclass(frozen=True, slots=True)
 class Unit:
-    """Một cụm quan trọng trong một đoạn: nghe đúng hay sai, và độ tin cậy thấp nhất của các đoạn lời chứa nó."""
+    """Một trường quan trọng trong một đoạn: nghe đúng hay sai, và ngưỡng thấp nhất làm bàn trực thấy cờ ở trường đó."""
 
     clip_id: str
     field: str
     wrong: bool
-    confidence: float
+    flag_at: float | None  # None: không ngưỡng nào có cờ
 
 
 def units(clip: dict[str, Any], segments: Sequence[dict[str, Any]]) -> list[Unit]:
-    heard: list[str] = []
-    owner: list[float] = []  # độ tin cậy của đoạn lời chứa từng từ
-    for s in segments:
-        if s["unclear"]:
-            continue
-        said = words(s["text"])
-        heard += said
-        owner += [float(s["confidence"])] * len(said)
-    reference = words(clip["reference"])
-    where = align(reference, heard)
-    out: list[Unit] = []
-    for field, phrase in critical_phrases(clip["critical"]):
-        number = field == "people_count"
-        starts = phrase_starts(reference, phrase, whole_number=number)
-        if not starts:
-            raise EvalError(f"đoạn {clip['clip_id']}: trường {field} không có trong bản chép")
-        at = starts[-1]  # người gọi tự sửa: con số nói sau cùng
-        spots: list[int] = []
-        for k in range(at, at + len(phrase)):
-            if (j := where[k]) is not None:
-                spots.append(j)
-                continue
-            # Từ bị bỏ mất: xét hai từ nghe được gần nhất ở hai bên chỗ mất
-            spots += [j for j in where[:k] if j is not None][-1:] + [j for j in where[k:] if j is not None][
-                :1
-            ]
-        out.append(
-            Unit(
-                clip_id=clip["clip_id"],
-                field=field,
-                wrong=not phrase_starts(heard, phrase, whole_number=number),
-                confidence=min((owner[j] for j in spots), default=0.0),
-            )
-        )
-    return out
+    if absent := critical_misses(clip["critical"], words(clip["reference"])):
+        raise EvalError(f"đoạn {clip['clip_id']}: trường {', '.join(absent)} không có trong bản chép")
+    said = " ".join(s["text"] for s in segments if not s["unclear"])
+    if not said.strip():
+        return []  # sản phẩm đưa cả tin sang người nghe, ngưỡng nào cũng vậy
+    missed = critical_misses(clip["critical"], words(said))
+    flags = product_flags(segments)
+    at = {t: flags(t) for t in THRESHOLDS}
+    return [
+        Unit(clip["clip_id"], field, field in missed, next((t for t in THRESHOLDS if field in at[t]), None))
+        for field in dict.fromkeys(name for name, _ in critical_phrases(clip["critical"]))
+    ]
 
 
 @dataclass(frozen=True, slots=True)
 class ThresholdRow:
     threshold: float
-    caught: float  # phần cụm sai có cờ
-    flagged: float  # phần mọi cụm có cờ: việc thêm cho người trực
+    caught: float  # phần trường sai có cờ trên bàn trực
+    flagged: float  # phần mọi trường có cờ: việc thêm cho người trực
+
+
+def _seen(rows: Sequence[Unit], below: float) -> int:
+    return sum(u.flag_at is not None and u.flag_at <= below for u in rows)
 
 
 def threshold_table(rows: Sequence[Unit]) -> list[ThresholdRow]:
@@ -118,8 +132,8 @@ def threshold_table(rows: Sequence[Unit]) -> list[ThresholdRow]:
     return [
         ThresholdRow(
             t,
-            sum(u.confidence < t for u in wrong) / len(wrong) if wrong else 0.0,
-            sum(u.confidence < t for u in rows) / len(rows) if rows else 0.0,
+            _seen(wrong, t) / len(wrong) if wrong else 0.0,
+            _seen(rows, t) / len(rows) if rows else 0.0,
         )
         for t in THRESHOLDS
     ]
@@ -128,11 +142,11 @@ def threshold_table(rows: Sequence[Unit]) -> list[ThresholdRow]:
 def choose_threshold(rows: Sequence[Unit]) -> tuple[float, str]:
     wrong = sum(u.wrong for u in rows)
     if wrong < MIN_WRONG:
-        return DEFAULT_THRESHOLD, f"chỉ có {wrong} cụm sai, ít hơn {MIN_WRONG}: giữ mặc định"
+        return DEFAULT_THRESHOLD, f"chỉ có {wrong} trường sai, ít hơn {MIN_WRONG}: giữ mặc định"
     table = threshold_table(rows)
     for row in table:
         if row.caught >= CATCH:
-            return row.threshold, f"ngưỡng thấp nhất bắt được ít nhất {CATCH:.0%} trong {wrong} cụm sai"
+            return row.threshold, f"ngưỡng thấp nhất bắt được ít nhất {CATCH:.0%} trong {wrong} trường sai"
     best = max(table, key=lambda r: (r.caught, -r.threshold))
     return best.threshold, f"không ngưỡng nào bắt được {CATCH:.0%}: lấy ngưỡng bắt nhiều nhất"
 
@@ -147,6 +161,8 @@ class Candidate:
     threshold: float
     why: str
     table: tuple[ThresholdRow, ...]
+    wrong: int = 0
+    never_flagged: int = 0  # trường sai mà không ngưỡng nào làm hiện cờ: người trực không được nhắc
 
     @property
     def rank(self) -> tuple[float, float, float]:
@@ -157,7 +173,11 @@ class Candidate:
 def judge(manifest: Path, hyp: dict[str, Any]) -> Candidate:
     if hyp.get("split") != "chon":
         raise EvalError("chỉ được chọn trên phần chon")
-    clips = [c for c in load_clips(manifest) if c["split"] == "chon" and c.get("consent_ref")]
+    if hyp.get("manifest_sha256") != sha256_lf(manifest):
+        raise EvalError(
+            f"{hyp['engine']} đã nghe theo một bản bảng khai khác: chạy lại recognise.py --split chon"
+        )
+    clips = [c for c in load_clips(manifest) if c["split"] == "chon" and consented(c)]
     if {c["clip_id"] for c in clips} != set(hyp["clips"]):
         raise EvalError(f"bản nhận dạng của {hyp['engine']} không phủ đúng các đoạn của phần chon")
     report = evaluate(manifest, hyp, split="chon")
@@ -176,19 +196,27 @@ def judge(manifest: Path, hyp: dict[str, Any]) -> Candidate:
         threshold=threshold,
         why=why,
         table=tuple(threshold_table(rows)),
+        wrong=sum(u.wrong for u in rows),
+        never_flagged=sum(u.wrong and u.flag_at is None for u in rows),
     )
 
 
-def choice(candidates: Sequence[Candidate]) -> dict[str, Any]:
-    """Nội dung ``lua-chon.json``. Số trong đó là số khám phá trên phần chọn, không công bố."""
+def choice(candidates: Sequence[Candidate], inputs: dict[str, str] | None = None) -> dict[str, Any]:
+    """Nội dung ``lua-chon.json``. Số trong đó là số khám phá trên phần chọn, không công bố.
+
+    ``inputs`` là mã băm bảng khai và giao thức lúc chọn; lượt chạy phần kiểm đòi đúng hai bản đó.
+    """
     ranked = sorted(candidates, key=lambda c: c.rank)
     best = ranked[0]
     return {
         "note": "Chọn trên phần chon; số khám phá, không công bố. Đóng băng tệp này trước khi chạy phần kiem.",
+        "sha256": inputs or {},
         "engine": best.engine,
         "params": best.params,
         "reread_below": best.threshold,
         "reread_why": best.why,
+        "wrong_fields": best.wrong,
+        "wrong_fields_never_flagged": best.never_flagged,
         "compared": [
             {
                 "engine": c.engine,
@@ -214,7 +242,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         hyps = [json.loads(p.read_text(encoding="utf-8")) for p in args.hyp]
-        picked = choice([judge(args.manifest, h) for h in hyps])
+        inputs = frozen_inputs((args.manifest, PROTOCOL))
+        picked = choice([judge(args.manifest, h) for h in hyps], inputs)
         text = json.dumps(picked, ensure_ascii=False, indent=2) + "\n"
         with args.out.open(
             "x", encoding="utf-8", newline="\n"
