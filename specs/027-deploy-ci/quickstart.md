@@ -114,16 +114,46 @@ Ba điều cần biết khi đọc kết quả:
 
 Sau ba lượt, chạy kiểm thử khói trình duyệt như mục 4 bước 7. Lượt bị coi là lỗi theo định nghĩa ở spec (Clarifications, câu 2).
 
-## 6. Bảo vệ nhánh, AC-F27-09 — (T022)
+## 6. Bảo vệ nhánh, AC-F27-09, AC-F27-17 — (T022, T054)
+
+Chỉ quản trị kho (Vai A) bật được; tài khoản quyền ghi không gọi được lệnh này. Quy tắc nằm ở `.github/ruleset-bao-ve-nhanh.json`,
+áp cho `feat/khung-du-an` và `main`: đủ bảy bước trong `.github/required-checks.txt`, một người khác tác giả duyệt, không đẩy thẳng,
+không ghi đè lịch sử, không xóa nhánh. Quản trị kho chỉ vượt được qua PR, và ghi lý do trong PR đó.
+
+**Trước khi bật:**
+
+1. PR #276 chia job `e2e` thành ba phần và đổi tên hiển thị, nên bước `web e2e (Playwright, máy chủ giả)` không còn. Thêm vào nhánh
+   đó một job gộp giữ tên cũ, như job `backend` ở cùng nhánh. Đổi id job chia phần thành `e2e-parts`:
+
+   ```yaml
+     e2e:
+       name: web e2e (Playwright, máy chủ giả)
+       needs: [e2e-parts]
+       if: ${{ !cancelled() }}
+       runs-on: ubuntu-latest
+       steps:
+         - run: '[ "${{ needs.e2e-parts.result }}" = success ]'
+   ```
+
+2. Báo cả nhóm: từ lúc bật, mọi thay đổi vào hai nhánh phải qua PR. Ngày 31/12/2026 `main` vẫn nhận đẩy thẳng.
+
+**Bật** (hoặc *Settings → Rules → Rulesets → Import a ruleset* rồi chọn tệp):
 
 ```bash
-gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
-# sau khi PR #5 đã gộp vào du-an/mo-ta-va-harness:
-gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/main/protection --jq '.required_status_checks.contexts'
+gh api -X POST repos/bminhnemhoi/HUIT-SSIIIC-2027/rulesets --input .github/ruleset-bao-ve-nhanh.json
 ```
 
-Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau T054. Ngày 10/12/2026 cả `feat/khung-du-an`, `main` và
-`du-an/mo-ta-va-harness` trả 404 "Branch not protected".
+**Kiểm** (ai có quyền đọc cũng chạy được):
+
+```bash
+for b in feat%2Fkhung-du-an main; do
+  gh api "repos/bminhnemhoi/HUIT-SSIIIC-2027/rules/branches/$b" \
+    --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
+done
+```
+
+Mong đợi: bảy tên cho mỗi nhánh. Điểm `/branches/<nhánh>/protection` chỉ đọc bảo vệ kiểu cũ nên vẫn trả 404 khi dùng ruleset. Sau đó
+mở một PR thử có bước đỏ, xác nhận không gộp được rồi đóng. Ngày 31/12/2026 cả hai nhánh trả danh sách rỗng: chưa bật.
 
 ## 7. Biên bản
 

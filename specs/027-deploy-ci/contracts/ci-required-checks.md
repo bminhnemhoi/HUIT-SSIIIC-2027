@@ -33,6 +33,11 @@ Yêu cầu: bắt buộc bốn bước (GĐ0), bắt buộc một lượt duyệ
 `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` khẳng định mỗi dòng không phải chú thích trong
 `.github/required-checks.txt` khớp đúng một `jobs.<id>.name` trong `ci.yml`.
 
+Cập nhật 31/12/2026 (T054): danh sách có đủ bảy job, thêm `eval`, `e2e`, `specs`, và áp cho cả `main` vì `main` đã có `ci.yml`. Quy
+tắc để Vai A nhập nằm ở `.github/ruleset-bao-ve-nhanh.json`; cách bật và lệnh kiểm mới ở `quickstart.md` mục 6. Mỗi job bắt buộc phải
+luôn chạy: không lọc theo nhánh hay đường dẫn, không `continue-on-error`, tên không chứa biến ma trận, và có `needs` thì phải có
+`if: ${{ !cancelled() }}` (GitHub coi job bị bỏ qua là đạt).
+
 ## Job thêm ở GĐ1
 
 | Id job (dự kiến) | Tên hiển thị | Ghi chú |
