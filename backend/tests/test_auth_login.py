@@ -195,6 +195,12 @@ def test_logout_ends_the_session(client: TestClient):
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_logout_with_an_unreadable_cookie_still_answers(client: TestClient):
+    for cookie in ("khong-phai-phien", "a.b"):
+        r = client.post("/api/auth/logout", headers={"Cookie": f"cuunan_phien={cookie}"})
+        assert r.status_code == 204
+
+
 def test_a_forged_cookie_is_refused(client: TestClient):
     login(client, "truc-xa-a")
     cookie = client.cookies.get("cuunan_phien")
@@ -297,6 +303,11 @@ def test_a_demo_account_cannot_log_in_during_actual_operation(
         assert r.status_code == 403
         assert r.json()["detail"] == "Không dùng tài khoản demo khi vận hành với dữ liệu thật"
         assert login(c, "truc-xa-a").status_code == 200
+
+
+def test_a_demo_account_keeps_its_session_during_an_exercise(client: TestClient):
+    assert login(client, "demo-truc").status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
 
 
 def test_the_server_refuses_to_start_with_demo_identity_during_actual_operation(
