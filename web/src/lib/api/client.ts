@@ -70,7 +70,7 @@ async function toApiError(res: Response): Promise<ApiError> {
 export async function api<T>(
   path: string,
   opts: {
-    method?: "GET" | "POST" | "PATCH";
+    method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
     body?: unknown;
     identity?: Identity | null;
     signal?: AbortSignal;
