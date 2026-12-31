@@ -48,6 +48,8 @@ from cuunan.api.routes_needs_review import router as needs_review_router
 from cuunan.api.routes_retention import router as retention_router
 from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
+from cuunan.api.sandbox import router as sandbox_router
+from cuunan.api.sandbox import sandbox_unavailable
 from cuunan.api.schemas import (
     CallbackIn,
     CallIn,
@@ -107,6 +109,7 @@ from cuunan.replay.frozen import is_held_out, playable_scenarios
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
+from cuunan.sandbox.dataset import SandboxDataError
 from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
@@ -291,6 +294,8 @@ app.include_router(retention_router)  # F28: xóa dữ liệu theo hạn lưu
 app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
+app.include_router(sandbox_router)  # F40
+app.add_exception_handler(SandboxDataError, sandbox_unavailable)
 app.include_router(checkins_router)  # F32
 app.include_router(interop_router)  # F36: bàn 113 mô phỏng
 app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc

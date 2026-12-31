@@ -295,6 +295,8 @@ class Settings(BaseSettings):
     # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
     # Đường dẫn tương đối tính từ gốc repo khi không có ở thư mục đang chạy.
     flood_layer_file: Path | None = None
+    # F40: thư mục gói dữ liệu sa bàn nước dâng (không nằm trong Git). Trống: <data_dir>/sandbox/build.
+    sandbox_dir: Path | None = None
     # F10 T033: bản lưu lượng mưa theo xã (research.md R-06). Trống: không sinh bằng chứng mưa. Chỉ đọc tệp.
     rainfall_file: Path | None = None
     rain_threshold_mm: float = Field(default=50.0, gt=0)  # [Mục tiêu], đặt tay, chưa hiệu chỉnh
@@ -388,20 +390,31 @@ class Settings(BaseSettings):
         return self
 
     @field_validator(
-        "flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir", mode="before"
+        "flood_layer_file",
+        "rainfall_file",
+        "commune_risk_file",
+        "area_reference_dir",
+        "sandbox_dir",
+        mode="before",
     )
     @classmethod
     def _blank_is_unset(cls, v: object) -> object:
         """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir")
+    @field_validator(
+        "flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir", "sandbox_dir"
+    )
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:
         """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""
         if v is None or v.is_absolute() or v.exists():
             return v
         return REPO_ROOT / v
+
+    @property
+    def sandbox_folder(self) -> Path:
+        return self.sandbox_dir or self.data_dir / "sandbox" / "build"
 
     def reference_file(self, name: str) -> Path:
         """Tệp tham chiếu của địa bàn: ưu tiên thư mục của kịch bản, không có thì ``data/reference``."""
