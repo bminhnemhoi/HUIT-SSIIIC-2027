@@ -441,21 +441,19 @@ def evaluate(
     )
     main = _priority_block(scored)
 
-    # --- mức ưu tiên theo SỰ VỤ: sự vụ vàng là P1 nếu có tin P1; hệ thống bắt được nếu sự vụ chứa tin
-    # đầu tiên của nó đang ở P1. Đo đúng câu hỏi vận hành "có bỏ sót hộ nguy hiểm tính mạng không".
-    gold_inc_p1: dict[str, bool] = defaultdict(bool)
-    first_row: dict[str, tuple] = {}
-    for r in rows:
-        gid = r[1].get("incident_id") or r[0]
-        gold_inc_p1[gid] |= r[1].get("urgency") == "P1"
-        first_row.setdefault(gid, r)
-    inc_tp = sum(1 for gid, is_p1 in gold_inc_p1.items() if is_p1 and _is_p1(first_row[gid][2]))
-    inc_missed = [gid for gid, is_p1 in gold_inc_p1.items() if is_p1 and not _is_p1(first_row[gid][2])]
+    # --- mức ưu tiên theo SỰ VỤ, như eval/PROTOCOL.md 3.1 và eval/metrics.py: sự vụ vàng P1 được bắt nếu tin P1 ĐẦU
+    # TIÊN của nó được xếp P1. Đo đúng câu hỏi vận hành "có bỏ sót hộ nguy hiểm tính mạng không".
+    order = {sid: i for i, sid in enumerate(scenario_ids)}
+    first_p1: dict[str, Judged] = {}
+    for j in sorted(scored, key=lambda j: order.get(j.msg_id, len(order))):
+        if j.gold.get("urgency") == "P1":
+            first_p1.setdefault(j.gold.get("incident_id") or j.msg_id, j)
+    inc_missed = [gid for gid, j in first_p1.items() if j.level != "P1"]
     sys_p1_incs: dict[str, set[str]] = defaultdict(set)
     for r in rows:
         if _is_p1(r[2]):
             sys_p1_incs[r[2].incident_id].add(r[1].get("incident_id") or r[0])
-    inc_fp = sum(1 for golds in sys_p1_incs.values() if not any(gold_inc_p1[g] for g in golds))
+    inc_fp = sum(1 for golds in sys_p1_incs.values() if golds.isdisjoint(first_p1))
 
     # --- vị trí (theo tin, dùng kết quả trích xuất của chính tin đó)
     with_gold_loc = [r for r in rows if r[1].get("admin_new")]
@@ -501,9 +499,7 @@ def evaluate(
         "p1_precision": main["p1_precision"],
         "p1_missed": main["p1_missed"],
         "p1_undertriage_rate": main["p1_undertriage_rate"],
-        "incident_p1_recall": round(inc_tp / sum(gold_inc_p1.values()), 3)
-        if any(gold_inc_p1.values())
-        else None,
+        "incident_p1_recall": round(1 - len(inc_missed) / len(first_p1), 3) if first_p1 else None,
         "incident_p1_precision": round((len(sys_p1_incs) - inc_fp) / len(sys_p1_incs), 3)
         if sys_p1_incs
         else None,
