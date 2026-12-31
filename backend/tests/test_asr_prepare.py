@@ -26,6 +26,7 @@ from eval.asr import check_set, choose, recognise, transcripts, wer  # noqa: E40
 from eval.freeze import record_freeze  # noqa: E402
 
 from cuunan.extraction.asr import RawSegment, Recogniser  # noqa: E402
+from cuunan.extraction.audio_decode import RATE, Decoder  # noqa: E402
 from tests.asr_tools import FakeAsrEngine, said, tone  # noqa: E402
 
 REAL = yaml.safe_load(check_set.MANIFEST.read_text(encoding="utf-8"))
@@ -199,11 +200,11 @@ def test_demo_needs_its_own_consent(full):
     assert [w for w in check_set.not_ready(manifest, audio) if "T025" in w]
 
 
-def _wav(path: Path, channels: int, samples: bytes) -> Path:
+def _wav(path: Path, channels: int, samples: bytes, rate: int = 16_000) -> Path:
     with wave.open(str(path), "wb") as f:
         f.setnchannels(channels)
         f.setsampwidth(2)
-        f.setframerate(16_000)
+        f.setframerate(rate)
         f.writeframes(samples)
     return path
 
@@ -594,6 +595,22 @@ def test_a_file_nobody_can_hear_stops_before_the_only_run_is_spent(full, tmp_pat
     assert not mark.exists()
     assert check_set.main(["--describe", str(audio / f"{bad}.wav")]) == 2
     assert why in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("cut", [0, 1, 2, 16_000])
+@pytest.mark.parametrize(
+    ("rate", "seconds"), [(16_000, 0), (16_000, 2), (16_000, 120.5), (48_000, 2), (48_000, 100)]
+)
+def test_every_file_the_set_accepts_is_one_the_product_can_decode(tmp_path, rate, seconds, cut):
+    """Kiểm tệp của bảng khai không được dễ hơn bộ giải mã của sản phẩm: dễ hơn là mất lượt chạy phần kiểm."""
+    path = _wav(tmp_path / "a.wav", 1, b"\x10\x00" * int(rate * seconds), rate)
+    path.write_bytes(path.read_bytes()[: -cut or None])
+    try:
+        said = check_set.playable_seconds(path)
+    except check_set.MixError:
+        return
+    samples = Decoder()(path.read_bytes(), check_set.MAX_SECONDS)
+    assert len(samples) / RATE == pytest.approx(said, abs=0.01)
 
 
 def test_a_file_the_engine_could_not_read_is_never_scored(full):
