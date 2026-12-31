@@ -31,7 +31,7 @@ cloud = ["anthropic>=0.60"]    # LLM đám mây cho chế độ ONLINE (tùy ch�
 pilot = ["pg8000>=1.31"]       # BSD-3-Clause; kho nhật ký trên CSDL thí điểm Postgres (F02 T043), bản demo không cần
 obs = [
     "opentelemetry-exporter-otlp-proto-http==1.46.1",
-    "opentelemetry-sdk==1.46.1",
+    "opentelemetry-sdk==1.46.2",
 ]
 
 [project.scripts]
@@ -50,7 +50,7 @@ dev = [
   "pyright>=1.1.400",
   "pyyaml>=6.0",
   "xmlschema>=3.4",            # MIT; kiểm CAP theo lược đồ OASIS, chỉ ở kiểm thử (F17 T011)
-  "opentelemetry-sdk==1.46.1",
+  "opentelemetry-sdk==1.46.2",
   "opentelemetry-exporter-otlp-proto-http==1.46.1",
 ]
 
