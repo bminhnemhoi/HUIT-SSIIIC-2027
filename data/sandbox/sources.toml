@@ -25,7 +25,7 @@ source = "glo30"
 bbox = [108.6, 12.6, 109.5, 13.8]  # Tây, Nam, Đông, Bắc
 buffer_km = 5                      # [Mục tiêu] vùng đệm để lưu vực chạm mép không bị cắt cụt
 # Diện tích lưu vực tối thiểu của một lòng sông. Plan đề nghị 1 km²; đo với vùng ngập EMSR848 ở Đông Hòa (20, 22, 26/11/2025)
-# thì 5 km² trùng khớp hơn: 0,76 / 0,73 / 0,37 so với 0,71 / 0,68 / 0,33 (data/sandbox/README.md).
+# thì 5 km² trùng khớp hơn: 0,76 / 0,73 / 0,37 so với 0,71 / 0,68 / 0,33, đo khi chưa tách mặt hồ (data/sandbox/README.md).
 stream_threshold_km2 = 5.0
 minzoom = 8
 maxzoom = 12

@@ -118,12 +118,22 @@ def cell_area_m2(grid: Grid, rows: int) -> np.ndarray:
     return (grid.cell * M_PER_DEG) ** 2 * np.cos(np.radians(lat))
 
 
+def still_water(dem_m: np.ndarray) -> np.ndarray:
+    """Mặt hồ và sông rộng: Copernicus DEM ghi cùng một độ cao cho cả mặt nước. Chín ô kề nhau bằng đúng nhau thì là mặt nước."""
+    flat = np.zeros(dem_m.shape, dtype=bool)
+    flat[1:-1, 1:-1] = np.isfinite(dem_m[1:-1, 1:-1])
+    shifts = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]
+    for dy, dx in shifts:
+        flat &= np.roll(dem_m, (dy, dx), (0, 1)) == dem_m
+    return np.logical_or.reduce([np.roll(flat, s, (0, 1)) for s in shifts])
+
+
 def hand_cm(dem_m: np.ndarray, area_m2: np.ndarray, stream_km2: float) -> np.ndarray:
     """HAND (cm, int16) của lưới độ cao ``dem_m`` (m; NaN là trống). Biển (đúng 0 m) và ô trống trả ``NODATA``.
 
     1. Loang theo độ cao tăng dần từ mép lưới và mặt biển (Barnes 2014): mỗi ô chảy về ô đã loang tới nó, nên vùng trũng kín
        luôn có đường ra. Ô có hàng xóm thấp hơn hẳn thì đổi sang hướng dốc nhất (D8).
-    2. Cộng dồn diện tích lưu vực ngược dòng; ô có lưu vực đạt ngưỡng là lòng sông.
+    2. Cộng dồn diện tích lưu vực ngược dòng; ô có lưu vực đạt ngưỡng, hoặc là mặt hồ, mặt sông rộng, là lòng sông.
     3. Dọc lòng sông, độ cao không được tăng khi đi xuôi dòng (đào kênh qua cầu, bờ kè lẫn trong mô hình bề mặt).
     4. HAND = độ cao của ô trừ độ cao lòng sông mà nước từ ô đó chảy tới, không âm.
     """
@@ -187,7 +197,9 @@ def hand_cm(dem_m: np.ndarray, area_m2: np.ndarray, stream_km2: float) -> np.nda
         p = down[c]
         if p != c:
             acc[p] += acc[c]
-    stream = np.frombuffer(acc, dtype=np.float64) >= stream_km2 * 1e6
+    lake = np.zeros((h + 2, W), dtype=bool)
+    lake[1:-1, 1:-1] = still_water(dem_m) & ~dry
+    stream = (np.frombuffer(acc, dtype=np.float64) >= stream_km2 * 1e6) | lake.ravel()
     is_stream, bed = bytearray(stream.astype(np.uint8).tobytes()), array("i", zl)
     for c in reversed(order):
         if is_stream[c]:

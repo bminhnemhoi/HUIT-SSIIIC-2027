@@ -119,6 +119,15 @@ def test_closed_basin_drains_and_barrier_is_cut():
     assert hand[29, STREAM_COL + 5] == pytest.approx(500, abs=60)
 
 
+def test_lake_surface_is_water_not_high_ground():
+    """Mặt hồ (chín ô kề nhau cùng độ cao) là nước, HAND bằng 0; bờ hồ so với mặt hồ, không so với sông dưới đập."""
+    dem = valley()
+    dem[20:30, 45:55] = 40.0
+    hand = build.hand_cm(dem, np.full(64, 900.0), 0.5)
+    assert (hand[20:30, 45:55] == 0).all()
+    assert build.still_water(dem).sum() == 100  # sườn dốc không bị nhận nhầm là mặt nước
+
+
 def test_sea_and_missing_cells_never_flood():
     dem = valley()
     dem[60:, :] = 0.0
