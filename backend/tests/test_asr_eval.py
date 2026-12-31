@@ -78,6 +78,8 @@ def toy(tmp_path):
                     "reference": reference,
                     "critical": CRITICAL.get(clip_id, {}),
                     "consent_ref": f"DY-{clip_id}",
+                    "ref_passes": 2,
+                    "ref_diff": 1 if clip_id == "B1" else 0,
                 }
             )
         change(clips)
@@ -165,6 +167,18 @@ def test_hash_mismatch_refuses_result(toy):
     manifest, where = toy()
     with pytest.raises(EvalError, match="thư mục âm thanh"):
         evaluate(manifest, HEARD, split="kiem", result=True, **{**where, "audio_dir": None})
+
+
+def test_result_needs_two_transcript_passes(toy):
+    """T052: ra kết quả chỉ khi mọi đoạn đã thống nhất từ hai lượt chép; báo cáo ghi tỉ lệ khác nhau."""
+    manifest, where = toy(lambda clips: clips[2].update(ref_passes=1))
+    with pytest.raises(EvalError, match="T1"):
+        evaluate(manifest, HEARD, split="kiem", result=True, **where)
+
+    manifest, where = toy()
+    report = evaluate(manifest, HEARD, split="kiem", result=True, **where)
+    assert report.ref_diff == 1 / 26  # một từ khác trên 26 từ của sáu bản chép
+    assert "khác nhau: 3,8% số từ" in render(report, manifest_sha256="a" * 64, today=date(2026, 12, 31))
 
 
 def test_test_split_only_runs_for_results(toy):

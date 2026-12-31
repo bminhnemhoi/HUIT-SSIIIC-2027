@@ -113,27 +113,37 @@ def word_errors(reference: Sequence[str], heard: Sequence[str]) -> int:
     return row[-1]
 
 
-def _contains(heard: Sequence[str], phrase: Sequence[str], *, whole_number: bool = False) -> bool:
+def phrase_starts(heard: Sequence[str], phrase: Sequence[str], *, whole_number: bool = False) -> list[int]:
+    """Các chỗ cụm từ đứng nguyên vẹn."""
     size = len(phrase)
+    found: list[int] = []
     for i in range(len(heard) - size + 1):
         if list(heard[i : i + size]) != list(phrase):
             continue
         around = {*heard[max(0, i - 1) : i], *heard[i + size : i + size + 1]}
         # "sáu" trong "sáu mươi" hay "sáu tuổi" không phải là sáu người
         if not whole_number or not around & (_NUMBER_WORDS | {"tuổi"}):
-            return True
-    return False
+            found.append(i)
+    return found
+
+
+def critical_phrases(critical: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """Từng cụm phải nghe đúng: (tên trường, các từ)."""
+    out: list[tuple[str, list[str]]] = []
+    for name in CRITICAL:
+        wanted = critical.get(name) or []
+        out += [(name, words(str(v))) for v in (wanted if isinstance(wanted, list) else [wanted])]
+    return out
 
 
 def critical_misses(critical: dict[str, Any], heard: Sequence[str]) -> list[str]:
     """Các trường quan trọng không còn nguyên trong bản nhận dạng."""
-    missed: list[str] = []
-    for name in CRITICAL:
-        wanted = critical.get(name) or []
-        values = wanted if isinstance(wanted, list) else [wanted]
-        if not all(_contains(heard, words(str(v)), whole_number=name == "people_count") for v in values):
-            missed.append(name)
-    return missed
+    lost = {
+        name
+        for name, phrase in critical_phrases(critical)
+        if not phrase_starts(heard, phrase, whole_number=name == "people_count")
+    }
+    return [name for name in CRITICAL if name in lost]
 
 
 @dataclass(frozen=True)
@@ -189,6 +199,7 @@ class Report:
     not_heard: int
     engine: str = "không ghi"
     params: str = "không ghi"
+    ref_diff: float | None = None  # số từ hai lượt chép khác nhau / số từ bản chép; None khi chưa đủ hai lượt
 
     @property
     def clips(self) -> int:
@@ -290,6 +301,9 @@ def evaluate(
         if audio_dir is None:
             raise EvalError(f"chế độ ra kết quả cần thư mục âm thanh ({AUDIO_DIR_ENV})")
         check_audio(agreed, audio_dir)
+        once = [c["clip_id"] for c in agreed if c.get("ref_passes") != 2]
+        if once:
+            raise EvalError(f"chưa có bản chép thống nhất từ hai lượt: {', '.join(once)}")
     heard: dict[str, str] = recognised.get("clips") or {}
     # Đoạn không có bản nhận dạng là đoạn hỏng hoàn toàn, không được bỏ ra khỏi phép tính.
     scores = [score_clip(c, heard.get(c["clip_id"]) or "") for c in agreed]
@@ -301,6 +315,11 @@ def evaluate(
         not_heard=sum(not s.heard.strip() for s in scores),
         engine=str(recognised.get("engine") or "không ghi"),
         params=str(recognised.get("params") or "không ghi"),
+        ref_diff=(
+            sum(int(c["ref_diff"]) for c in agreed) / sum(s.n_words for s in scores)
+            if all(c.get("ref_passes") == 2 and "ref_diff" in c for c in agreed)
+            else None
+        ),
     )
 
 
@@ -328,6 +347,8 @@ def render(report: Report, *, manifest_sha256: str, today: date) -> str:
         f"- Bảng khai: sha256 `{manifest_sha256[:16]}`",
         f"- Đoạn bị loại vì thiếu đồng ý: {report.without_consent}; đoạn không ra chữ nào: {report.not_heard}"
         " (vẫn tính là sai hết)",
+        "- Hai lượt chép chuẩn khác nhau: "
+        + (f"{_pct(report.ref_diff)} số từ" if report.ref_diff is not None else "chưa đủ hai lượt chép"),
         "",
         "| Giọng | N đoạn | WER | WER bỏ dấu thanh | Lỗi trường quan trọng | Khoảng tin cậy 95% của WER | Ghi chú |",
         "|---|---|---|---|---|---|---|",
