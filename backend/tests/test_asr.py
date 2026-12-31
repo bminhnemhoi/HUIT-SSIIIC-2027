@@ -287,7 +287,7 @@ class FakeWhisper:
         self.feature_extractor = SimpleNamespace(mel_filters=[[0.0]] * self.bands[1])
 
     def transcribe(self, audio: Any, **params: Any) -> tuple[Any, SimpleNamespace]:
-        type(self).seen |= {"audio": audio.read(), "params": params}
+        type(self).seen |= {"audio": audio, "params": params}
         return iter(self.segments), SimpleNamespace(duration=self.duration)
 
 
@@ -295,7 +295,6 @@ def install_whisper(monkeypatch, *, there: bool = True) -> None:
     module = ModuleType("faster_whisper")
     module.__spec__ = ModuleSpec("faster_whisper", None)
     module.WhisperModel = FakeWhisper  # pyright: ignore[reportAttributeAccessIssue]
-    module.decode_audio = lambda audio: audio.read()  # pyright: ignore[reportAttributeAccessIssue]
     monkeypatch.setitem(sys.modules, "faster_whisper", module if there else None)
 
 
@@ -328,10 +327,11 @@ def test_faster_whisper_runs_from_local_files_with_fixed_params(whisper, model_d
         ),
     ]
     engine = FasterWhisperEngine(model_dir, "int8")
-    heard = engine.transcribe(b"wav", 120)
+    heard = engine.transcribe(tone(1), 120)
     assert whisper.seen["path"] == str(model_dir)
     assert whisper.seen["options"] == {"device": "cpu", "compute_type": "int8", "local_files_only": True}
-    assert whisper.seen["audio"] == b"wav"
+    given = whisper.seen["audio"]
+    assert (given.dtype.name, given.shape) == ("float32", (3200,)), "0,2 giây ở 16 kHz, đã giải mã sẵn"
     params = whisper.seen["params"]
     assert (params["language"], params["temperature"], params["word_timestamps"]) == ("vi", 0.0, True)
     assert params["condition_on_previous_text"] is False
@@ -355,7 +355,7 @@ def test_faster_whisper_stops_before_decoding_a_long_file(whisper, model_dir):
     whisper.duration = 121.0
     whisper.segments = never()  # pyright: ignore[reportAttributeAccessIssue]
     with pytest.raises(AsrTooLongError):
-        FasterWhisperEngine(model_dir, "int8").transcribe(b"wav", 120)
+        FasterWhisperEngine(model_dir, "int8").transcribe(tone(1), 120)
 
 
 @pytest.mark.parametrize(
@@ -399,18 +399,26 @@ def test_older_conversion_with_a_text_vocabulary_is_ready(whisper, model_dir):
     assert open_recogniser("faster_whisper", model_dir=model_dir).status()["ready"] is True
 
 
-def test_broken_decoder_stops_the_recogniser_instead_of_blaming_the_message(whisper, model_dir, monkeypatch):
-    """PyAV 19 bỏ một tham số mà faster-whisper 1.2.1 dùng: mọi tin đều hỏng, nên phải báo lỗi máy chứ không phải tin."""
-
-    def decode(_audio: Any) -> None:
-        raise TypeError("open() got an unexpected keyword argument 'metadata_errors'")
-
-    monkeypatch.setattr(sys.modules["faster_whisper"], "decode_audio", decode)
+def test_compressed_note_without_ffmpeg_waits_and_wav_still_works(whisper, model_dir):
+    """Tin aac của Zalo khi máy chưa có FFmpeg: tin đó chờ người nghe, không mang tiếng "máy đã nghe", tin WAV vẫn chạy."""
+    whisper.segments = [
+        SimpleNamespace(
+            start=0.0, end=0.2, text="cứu", words=words(0.9), no_speech_prob=0.1, compression_ratio=1.0
+        )
+    ]
     recogniser = open_recogniser("faster_whisper", model_dir=model_dir)
-    assert recogniser.recognise(tone(1), "a" * 64).unheard == "chua_bat_nhan_dang"
-    status = recogniser.status()
+    heard = recogniser.recognise(b"\xff\xf1" + b"\0" * 64, "a" * 64)
+    assert (heard.unheard, heard.model_version) == ("chua_bat_nhan_dang", "-")
+    assert recogniser.status()["cache_entries"] == 0
+    assert recogniser.status()["ready"] is True
+    assert recogniser.recognise(tone(1), "b" * 64).unheard is None
+
+
+def test_refused_ffmpeg_is_named_by_health_without_its_path(whisper, model_dir, tmp_path):
+    status = open_recogniser("faster_whisper", model_dir=model_dir, ffmpeg=tmp_path / "khong-co.exe").status()
     assert status["ready"] is False
-    assert "giải mã âm thanh" in status["reason"]
+    assert "CUUNAN_ASR_FFMPEG" in status["reason"]
+    assert str(tmp_path) not in status["reason"]
 
 
 def test_model_that_needs_other_features_stops_the_recogniser(whisper, model_dir, monkeypatch):

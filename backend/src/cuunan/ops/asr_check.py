@@ -20,6 +20,7 @@ from typing import Any
 
 from cuunan.config import Settings
 from cuunan.extraction.asr import AsrTooLongError, AsrUnavailableError, FasterWhisperEngine
+from cuunan.extraction.audio_decode import NoDecoderError
 
 PACKAGES = ("faster-whisper", "ctranslate2", "av", "onnxruntime", "tokenizers")
 
@@ -62,7 +63,9 @@ def check(settings: Settings, audio: bytes | None = None) -> dict[str, Any]:
         if (why := FasterWhisperEngine.missing(settings.asr_model_dir)) is not None:
             return report | {"reason": why}
         assert settings.asr_model_dir is not None
-        engine = FasterWhisperEngine(settings.asr_model_dir, settings.asr_compute_type)
+        engine = FasterWhisperEngine(settings.asr_model_dir, settings.asr_compute_type, settings.asr_ffmpeg)
+        # ``False``: tin thoại Zalo (aac), ogg, m4a, mp3 chờ người nghe; chỉ WAV được phiên âm
+        report["reads_compressed"] = engine.reads_compressed
         report |= {"model_version": engine.model_version, "params_version": engine.params_version}
         started = time.perf_counter()
         engine.transcribe(_note(), settings.asr_max_seconds)  # lần đầu: gồm cả lúc nạp mô hình
@@ -77,6 +80,8 @@ def check(settings: Settings, audio: bytes | None = None) -> dict[str, Any]:
             }
     except AsrTooLongError:
         return report | {"reason": "tệp dài hơn CUUNAN_ASR_MAX_SECONDS"}
+    except NoDecoderError:
+        return report | {"reason": "tệp nén cần FFmpeg (CUUNAN_ASR_FFMPEG)"}
     except AsrUnavailableError as exc:
         return report | {"reason": str(exc)}
     except Exception as exc:  # thư viện ngoài: chỉ nêu tên lỗi, thông điệp có thể chứa đường dẫn

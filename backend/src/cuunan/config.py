@@ -181,11 +181,13 @@ class Settings(BaseSettings):
         default=10, ge=1
     )  # từ tin thứ max+1 của một số trong cửa sổ thì gắn cờ nghi gửi lặp
 
-    # --- Tin thoại (F20): phiên âm trên máy này, không gửi âm thanh đi đâu. faster-whisper là gói cài riêng; thiếu gói
+    # --- Tin thoại (F20): phiên âm trên máy này, không gửi âm thanh đi đâu. faster-whisper là gói tùy chọn; thiếu gói
     # hay thiếu mô hình thì hệ thống vẫn chạy, tin thoại được giữ và chờ người nghe.
     asr_engine: Literal["none", "faster_whisper"] = "none"
     asr_model_dir: Path | None = None  # thư mục mô hình CTranslate2 có sẵn trên đĩa; không tải gì qua mạng
     asr_compute_type: str = "int8"
+    # Chương trình FFmpeg bản LGPL để đọc tệp nén (aac của Zalo, ogg, m4a, mp3). Trống: chỉ phiên âm WAV, tệp nén chờ người
+    asr_ffmpeg: Path | None = None
     # Có chữ của người dân. Trống: kho bền dùng <state_dir>/asr_cache.json, kho trong bộ nhớ không ghi ra đĩa
     asr_cache_path: Path | None = None
     asr_max_seconds: float = Field(default=120, gt=0, le=120)  # [Mục tiêu]

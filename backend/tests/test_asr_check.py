@@ -41,6 +41,7 @@ def test_check_reports_version_and_time_but_never_the_words(
     assert report["ready"] is True
     assert report["model_version"].startswith("phowhisper-thu@")
     assert report["file"]["segments"] == 1
+    assert report["reads_compressed"] is False, "chưa có FFmpeg: chỉ WAV được phiên âm"
     assert "nước" not in printed
     assert str(tmp_path) not in printed
 
@@ -57,3 +58,9 @@ def test_check_says_when_it_is_switched_off(engine):
     report = asr_check.check(Settings(asr_engine=engine))
     assert report["ready"] is False
     assert "CUUNAN_ASR_ENGINE" in report["reason"]
+
+
+def test_check_says_a_compressed_file_needs_ffmpeg(whisper, model_dir):
+    report = asr_check.check(_settings(model_dir), b"OggS" + bytes(64))
+    assert report["ready"] is False
+    assert "CUUNAN_ASR_FFMPEG" in report["reason"]
