@@ -5,7 +5,7 @@ import { reauthHeaders } from "@/lib/auth";
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
-import { readQueue, viewerKey } from "./incident-cache";
+import { viewerKey } from "./incident-cache";
 import { qk } from "./keys";
 import type { components } from "./schema";
 import type {
@@ -69,7 +69,7 @@ export function useIncidents() {
   const identity = useIdentity();
   return useQuery({
     queryKey: [...qk.incidents, ...viewerKey(identity)],
-    queryFn: ({ signal }) => readQueue(() => api<IncidentView[]>("/api/incidents", { signal, identity })),
+    queryFn: ({ signal }) => api<IncidentView[]>("/api/incidents", { signal, identity }),
     refetchInterval: 20000,
   });
 }
