@@ -54,7 +54,7 @@ jobs:
       - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
         shell: bash
         run: uv run cuunan-replay --provider none --json | tee replay-s1.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: replay-s1
           path: backend/replay-s1.json
@@ -207,7 +207,7 @@ jobs:
       - name: Số ca bỏ qua phải bằng 0
         if: ${{ !cancelled() }}
         run: node e2e/report-skips.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: e2e-report
@@ -260,7 +260,7 @@ jobs:
           uv sync --frozen --project backend
           export PROMPTFOO_PYTHON="$PWD/backend/.venv/bin/python"
           npx --yes promptfoo@0.127.0 eval --no-cache --no-table -c eval/promptfooconfig.ci.yaml -o eval-ci.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && steps.scope.outputs.changed == 'true'
         with:
           name: eval-ci
