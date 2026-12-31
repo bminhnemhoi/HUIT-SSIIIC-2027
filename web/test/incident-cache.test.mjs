@@ -4,7 +4,7 @@
 // Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { mergeIncident, viewerKey } from "@/lib/api/incident-cache";
+import { mergeIncident, noteLive, readQueue, viewerKey } from "@/lib/api/incident-cache";
 
 function inc(id, over = {}) {
   return {
@@ -104,5 +104,45 @@ describe("mergeIncident", () => {
   test("sự vụ mới mà SSE có cờ che thì vẫn thêm, ở nhóm chờ đánh giá", () => {
     const next = mergeIncident([inc("a")], inc("b", { blind_pending: true }));
     assert.deepEqual(next?.map((x) => x.incident_id), ["b", "a"]);
+  });
+});
+
+describe("readQueue", () => {
+  /** Lượt đọc chờ tới khi gọi `answer`, như một máy chủ trả lời chậm. */
+  const slowRead = () => {
+    let answer;
+    const rows = new Promise((resolve) => (answer = resolve));
+    return { queue: readQueue(() => rows), answer };
+  };
+
+  test("sự vụ tới trong lúc đọc không bị bản chụp cũ đè mất", async () => {
+    const { queue, answer } = slowRead();
+    noteLive([inc("moi")]);
+    answer([inc("cu", { priority: "P2" })]);
+    assert.deepEqual((await queue).map((x) => x.incident_id), ["moi", "cu"]);
+  });
+
+  test("ca vừa lên P1 không tụt lại mức cũ; sự kiện sau cùng thắng", async () => {
+    const { queue, answer } = slowRead();
+    noteLive([inc("a", { priority: "P2", urgency: 0.6 })]);
+    noteLive([inc("a", { priority: "P1", urgency: 0.9 })]);
+    answer([inc("b", { priority: "P2" }), inc("a", { priority: "P3" })]);
+    assert.deepEqual((await queue).map((x) => [x.incident_id, x.priority]), [["a", "P1"], ["b", "P2"]]);
+  });
+
+  test("sự kiện trước lượt đọc không quay lại: làm mới demo thì sự vụ cũ mất hẳn", async () => {
+    const before = slowRead();
+    noteLive([inc("cua-lan-truoc")]);
+    const after = slowRead();
+    after.answer([inc("a")]);
+    assert.deepEqual((await after.queue).map((x) => x.incident_id), ["a"]);
+    before.answer([]);
+    await before.queue;
+  });
+
+  test("đọc hỏng thì ném đúng lỗi, lượt sau không dính sự kiện của lượt hỏng", async () => {
+    await assert.rejects(readQueue(() => Promise.reject(new Error("mất mạng"))), /mất mạng/);
+    noteLive([inc("lac")]);
+    assert.deepEqual(await readQueue(async () => []), []);
   });
 });

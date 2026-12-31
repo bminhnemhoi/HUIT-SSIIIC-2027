@@ -57,3 +57,26 @@ export function mergeIncident(
   next[i] = view;
   return next.sort(compareQueue);
 }
+
+/** Mỗi lượt đọc hàng đợi đang chạy giữ riêng các sự kiện tới trong lúc nó chờ máy chủ. */
+const reading = new Set<Map<string, IncidentView>>();
+
+/** Luồng trực tiếp vừa ghi các sự vụ này vào hàng đợi. */
+export function noteLive(views: IncidentView[]): void {
+  for (const arrived of reading) for (const view of views) arrived.set(view.incident_id, view);
+}
+
+/**
+ * Đọc hàng đợi rồi gộp lại các sự kiện tới trong lúc chờ. Bản máy chủ trả về có thể chụp TRƯỚC các sự kiện đó; ghi thẳng
+ * nó vào bộ đệm thì sự vụ vừa hiện sẽ biến mất, hoặc ca vừa lên P1 tụt lại mức cũ, tới lần đọc kế tiếp (20 giây).
+ */
+export async function readQueue(read: () => Promise<IncidentView[]>): Promise<IncidentView[]> {
+  const arrived = new Map<string, IncidentView>();
+  reading.add(arrived);
+  try {
+    const rows = await read();
+    return Array.from(arrived.values()).reduce((queue, view) => mergeIncident(queue, view) ?? queue, rows);
+  } finally {
+    reading.delete(arrived);
+  }
+}

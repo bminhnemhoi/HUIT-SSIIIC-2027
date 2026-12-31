@@ -379,3 +379,42 @@ test("the chuyen giao", async ({ page, request }) => {
   await expect(panel.getByText("P1", { exact: true }).first()).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+// Bản danh sách chụp trước sự kiện mà về sau sự kiện: sự vụ vừa hiện không được biến mất chờ lượt đọc 20 giây kế tiếp.
+test("su vu toi dung luc danh sach dang tai", async ({ page, request }) => {
+  await blockExternal(page);
+  await mockRestart(request, [makeIncident("inc-dua-cu", "MOCKDUA", { priority: "P2" })]);
+  /** Việc làm giữa lúc máy chủ đã chụp danh sách và lúc trang nhận được; mỗi việc dùng cho một lượt đọc. */
+  let meanwhile: (() => Promise<unknown>) | undefined;
+  await page.route((url) => url.pathname === "/api/incidents", async (route) => {
+    const work = meanwhile;
+    meanwhile = undefined;
+    if (!work) return route.continue();
+    const response = await route.fetch();
+    await work();
+    return route.fulfill({ response }).catch(() => undefined); // trang đã bỏ lượt đọc này
+  });
+  const row = (id: string) => page.locator(`[data-id="${id}"]`);
+
+  // Trang vừa mở, luồng trực tiếp nối xong trước khi danh sách đầu tiên về.
+  meanwhile = async () => {
+    await mockEmit(request, "incident.upserted", makeIncident("inc-dua-1", "MOCKDU1", { priority: "P1" }));
+    await page.waitForTimeout(1_000);
+  };
+  await page.goto("/");
+  await expect(row("inc-dua-cu")).toBeVisible();
+  await expect(row("inc-dua-1"), "P1 tới lúc trang đang mở").toBeVisible({ timeout: 5_000 });
+
+  // Trang đang chạy, một phương án mới làm hàng đợi đọc lại.
+  const reread = new Promise<void>((resolve) => {
+    meanwhile = async () => {
+      await mockEmit(request, "incident.upserted", makeIncident("inc-dua-2", "MOCKDU2", { priority: "P1" }));
+      await expect(row("inc-dua-2")).toBeVisible();
+      resolve();
+    };
+  });
+  await mockEmit(request, "plan.proposed", {});
+  await reread;
+  await page.waitForTimeout(1_000);
+  await expect(row("inc-dua-2"), "bản chụp cũ đè mất P1 vừa hiện").toBeVisible({ timeout: 1_000 });
+});
