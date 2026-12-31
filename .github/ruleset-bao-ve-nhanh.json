@@ -1,0 +1,75 @@
+{
+  "name": "Bảo vệ nhánh tích hợp và main (F27)",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "pull_request"
+    }
+  ],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/feat/khung-du-an",
+        "refs/heads/main"
+      ],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": false
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          {
+            "context": "backend (ruff, pyright, pytest, replay S1)",
+            "integration_id": 15368
+          },
+          {
+            "context": "giấy phép phụ thuộc (ADR-0007)",
+            "integration_id": 15368
+          },
+          {
+            "context": "web (lint, typecheck, build)",
+            "integration_id": 15368
+          },
+          {
+            "context": "quét bí mật (gitleaks)",
+            "integration_id": 15368
+          },
+          {
+            "context": "đánh giá trích xuất (quy tắc)",
+            "integration_id": 15368
+          },
+          {
+            "context": "web e2e (Playwright, máy chủ giả)",
+            "integration_id": 15368
+          },
+          {
+            "context": "cấu trúc spec (Spec Kit, FEATURES.md mục 5)",
+            "integration_id": 15368
+          }
+        ]
+      }
+    }
+  ]
+}
