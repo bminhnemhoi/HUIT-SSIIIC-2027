@@ -64,6 +64,23 @@ test("dang nhap roi ve dung man dang mo", async ({ page, request }) => {
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+test("duong quay lai tro sang trang khac thi dang nhap xong van o trong he thong", async ({ page }) => {
+  const external = await blockExternal(page);
+  // Trình duyệt bỏ ký tự tab: "/<tab>/xau.example" thành "//xau.example", tức một trang khác.
+  await page.goto("/dang-nhap?tiep=/%09/xau.example/dang-nhap");
+  await signIn(page, "truc-xa-a");
+  await expect(status(page)).toBeVisible();
+  expect(external).toEqual([]);
+});
+
+test("trang khac khong nhung duoc ban truc vao khung", async ({ request }) => {
+  for (const path of ["/", "/dang-nhap", "/gui-yeu-cau"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"], path).toBe("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+  }
+});
+
 test("tai khoan nhieu vai phai chon vai", async ({ page }) => {
   await blockExternal(page);
   await page.goto("/dang-nhap");
