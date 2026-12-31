@@ -495,7 +495,7 @@ CREATE INDEX citizen_outbox_due ON citizen_outbox (status, next_attempt_at);
 -- -----------------------------------------------------------------------------
 CREATE TABLE checkin_round (
   round_id           text PRIMARY KEY CHECK (round_id ~ '^DD[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'),
-  commune_code       text NOT NULL,
+  commune_code       text NOT NULL CHECK (length(commune_code) BETWEEN 1 AND 16),
   area               jsonb NOT NULL,                -- AreaSpec: đa giác [[kinh, vĩ], ...] hoặc danh sách thôn
   event_kind         text NOT NULL CHECK (event_kind IN ('mua_lu', 'bao', 'sat_lo', 'trieu_cuong', 'ngap')),
   template_id        text NOT NULL,
@@ -513,11 +513,14 @@ CREATE TABLE checkin_round (
   simulated          boolean NOT NULL,
   approval_hash      char(64),
   close_hash         char(64),
-  -- POL-012 ở tầng lưu trữ: đợt đã duyệt luôn có người duyệt vai chỉ huy (AC-F32-01)
+  -- POL-012 ở tầng lưu trữ: đợt đã duyệt luôn có người duyệt vai chỉ huy (AC-F32-01). CHECK cho qua kết quả NULL, nên
+  -- mọi vế phải ra đúng hoặc sai kể cả khi cột trống: "approved_role = 'chi_huy'" với vai trống sẽ lọt.
   CHECK (state NOT IN ('da_duyet', 'dang_cho', 'da_dong')
-         OR (approved_by IS NOT NULL AND approved_role = 'chi_huy' AND approved_at IS NOT NULL)),
+         OR (coalesce(approved_by, '') <> '' AND approved_role IS NOT DISTINCT FROM 'chi_huy'
+             AND approved_at IS NOT NULL)),
   CHECK (state <> 'dang_cho' OR first_delivered_at IS NOT NULL),
-  CHECK ((state = 'da_dong') = (close_reason IS NOT NULL))
+  CHECK ((state = 'da_dong') = (close_reason IS NOT NULL)),
+  CHECK (state <> 'da_dong' OR closed_at IS NOT NULL)
 );
 CREATE INDEX checkin_round_commune_state ON checkin_round (commune_code, state);
 
@@ -570,6 +573,28 @@ CREATE TABLE checkin_message_link (               -- R-05: tin của cổng sinh
   round_id       text NOT NULL REFERENCES checkin_round,
   incident_id    text
 );
+
+-- Hệ thống vừa hỏi ai câu gì (F16 mục 3, hai cột kind và round_id của F32 R-04): câu trả lời ngắn thuộc câu hỏi gần nhất
+-- của liên hệ. Mỗi liên hệ một dòng cho mỗi mã phiếu, mỗi đợt; hỏi lại thì cập nhật sent_at. Lúc chạy, bộ định tuyến
+-- comms/replies.py còn giữ các lần hỏi trong phiên. Không khóa ngoại tới incident, cùng lý do với citizen_outbox.
+CREATE TABLE reply_prompt (
+  prompt_id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kind         text NOT NULL CHECK (kind IN ('su_vu', 'diem_danh')),
+  contact_ref  text NOT NULL,                       -- khóa liên lạc, không phải số thô
+  incident_id  text,
+  ticket_code  text CHECK (ticket_code ~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'),
+  round_id     text REFERENCES checkin_round,
+  template_id  text NOT NULL CHECK (template_id ~ '^[A-Z][A-Z0-9_]*$'),
+  sent_at      timestamptz NOT NULL,
+  CONSTRAINT reply_prompt_ticket UNIQUE (contact_ref, ticket_code),
+  CONSTRAINT reply_prompt_round UNIQUE (contact_ref, round_id),
+  -- Đúng một chủ: sự vụ (kèm mã phiếu) hoặc đợt điểm danh
+  CONSTRAINT reply_prompt_owner CHECK (
+    (kind = 'su_vu' AND incident_id IS NOT NULL AND ticket_code IS NOT NULL AND round_id IS NULL)
+    OR (kind = 'diem_danh' AND round_id IS NOT NULL AND incident_id IS NULL AND ticket_code IS NULL)
+  )
+);
+CREATE INDEX reply_prompt_contact_sent ON reply_prompt (contact_ref, sent_at);
 
 -- -----------------------------------------------------------------------------
 -- 10. Nhật ký quyết định — chỉ ghi thêm, băm nối chuỗi (ledger/ledger.py)
