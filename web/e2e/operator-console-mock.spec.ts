@@ -411,3 +411,31 @@ test("the chuyen giao", async ({ page, request }) => {
   await expect(panel.getByText("P1", { exact: true }).first()).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+// Danh sách ĐẦU TIÊN chụp trước khi luồng trực tiếp nối, về sau khi nối: sự vụ tới ở giữa không nằm trong cả hai.
+test("su vu toi luc trang vua mo", async ({ page, request }) => {
+  await blockExternal(page);
+  await mockRestart(request, [makeIncident("inc-co-san", "MOCKSAN", { priority: "P2" })]);
+  let streams = 0;
+  page.on("request", (r) => (streams += Number(r.url().includes("/api/events"))));
+  let emitted = () => {};
+  const beforeStream = new Promise<void>((done) => (emitted = done));
+  await page.route("**/api/events*", async (route) => {
+    await beforeStream;
+    await route.continue();
+  });
+  let first = true;
+  await page.route("**/api/incidents", async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    const snapshot = await route.fetch();
+    await mockEmit(request, "incident.upserted", makeIncident("inc-luc-mo", "MOCKMO", { priority: "P1" }));
+    emitted();
+    await expect.poll(() => streams).toBeGreaterThan(0);
+    await page.waitForTimeout(1_000);
+    return route.fulfill({ response: snapshot }).catch(() => undefined); // trang đã bỏ lượt đọc này
+  });
+  await page.goto("/");
+  await expect(page.locator('[data-id="inc-co-san"]')).toBeVisible();
+  await expect(page.locator('[data-id="inc-luc-mo"]')).toBeVisible({ timeout: 5_000 });
+});

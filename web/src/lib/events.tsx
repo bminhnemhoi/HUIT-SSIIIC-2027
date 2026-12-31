@@ -41,7 +41,11 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       live ? startEventStream({
         open: (since) =>
           new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`, { withCredentials }),
-        invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
+        invalidate: (key) => {
+          // `invalidateQueries` không đọc lại lượt đọc ĐẦU còn dở, mà lượt đó có thể chụp trước khi nối luồng: bỏ nó, đọc mới.
+          if (!key) void qc.cancelQueries({ queryKey: qk.incidents });
+          void qc.invalidateQueries(key ? { queryKey: key } : undefined);
+        },
         upsertIncidents: (views) => {
           noteLiveIncidents(views);
           qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) =>
