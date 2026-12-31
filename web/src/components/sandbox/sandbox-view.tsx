@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorNotice } from "@/components/console/error-notice";
 import { MAP_COLORS } from "@/components/map/geo";
 import { DOCK_LEFT, NARROW_QUERY } from "@/components/shell/console-shell";
+import { TOKENS } from "@/design/tokens";
 import { useSandboxCurves, useSandboxHomes, useSandboxMeta } from "@/lib/api/queries-sandbox";
 import { indexHomes, numbersAt } from "@/lib/sandbox";
 import { useMedia } from "@/lib/use-media";
@@ -32,7 +33,10 @@ function Legend() {
     <ul aria-label="Chú giải" className="grid gap-1 text-ui-xs text-ink-soft">
       {DEPTH_STEPS.map((s) => (
         <li key={s.code} className="flex items-center gap-2">
-          <span className="h-3 w-5 rounded-sm" style={{ background: s.color, opacity: s.alpha }} aria-hidden />
+          {/* Lót màu đất của bản đồ dưới màu nước trong, để ô màu giống hệt trên cảnh ở cả hai giao diện */}
+          <span className="h-3 w-5 overflow-hidden rounded-sm" style={{ background: TOKENS.dark["map-base-minor"] }} aria-hidden>
+            <span className="block size-full" style={{ background: s.color, opacity: s.alpha }} />
+          </span>
           {DEPTH_VI[s.code]}
         </li>
       ))}

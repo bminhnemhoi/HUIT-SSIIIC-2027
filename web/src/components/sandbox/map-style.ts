@@ -218,7 +218,7 @@ export function sandboxStyle(
       type: "circle",
       source: HOMES_SOURCE,
       filter: ["==", ["get", "id"], ""],
-      paint: { "circle-radius": 14, "circle-color": MAP_COLORS.primary, "circle-opacity": 0.35, "circle-stroke-width": 2, "circle-stroke-color": MAP_COLORS.primary },
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 14, 18, 26], "circle-color": MAP_COLORS.primary, "circle-opacity": 0.15, "circle-stroke-width": 2, "circle-stroke-color": MAP_COLORS.primary },
     },
     {
       id: DOT_LAYER,

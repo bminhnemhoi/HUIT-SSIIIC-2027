@@ -40,6 +40,6 @@ test("reduced motion: picking a home never moves the map", async ({ page }) => {
   expect(await view()).toEqual({ ...before, moving: false });
   // Bấm nút phóng tới thì nhảy thẳng, không bay
   await page.getByRole("button", { name: "Phóng tới chỗ này" }).click();
-  await expect.poll(async () => (await view()).zoom).toBeGreaterThanOrEqual(17);
+  await expect.poll(async () => (await view()).zoom).toBeGreaterThanOrEqual(18);
   expect((await view()).moving).toBe(false);
 });

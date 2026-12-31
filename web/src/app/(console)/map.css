@@ -151,6 +151,9 @@
   max-width: min(520px, calc(100vw - 24px));
   text-align: right;
 }
+.sa-ban-nuoc .maplibregl-ctrl-attrib a {
+  color: var(--ghi-cong) !important;
+}
 @media (min-width: 861px) {
   .sa-ban-nuoc .maplibregl-ctrl-attrib {
     max-width: min(640px, calc(100vw - 460px));

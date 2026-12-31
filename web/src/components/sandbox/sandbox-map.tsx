@@ -236,7 +236,7 @@ export function SandboxMap(props: Props) {
     const { homes: h, reduced: still, insetLeft } = live.current;
     const at = focus && h.features.find((f) => f.properties.household_id === focus.id)?.geometry;
     if (!map || !at) return;
-    const zoom = Math.max(map.getZoom(), 17);
+    const zoom = Math.max(map.getZoom(), 18);
     const offset: [number, number] = [insetLeft / 2, 0];
     if (still) map.jumpTo({ center: at.coordinates, zoom });
     else map.flyTo({ center: at.coordinates, zoom, offset, duration: 1600 });
