@@ -31,3 +31,7 @@ data/cache/*.corrupt.*
 coverage.xml
 htmlcov/
 .ruff_cache/
+# F40: dữ liệu sa bàn dựng tại máy bằng data/tools/sandbox (khoảng 60 MB, và 116 MB ô độ cao gốc)
+data/sandbox/raw/
+data/sandbox/build/
+web/public/sandbox/

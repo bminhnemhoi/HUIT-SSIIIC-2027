@@ -1,0 +1,32 @@
+# Nguồn độ cao của sa bàn nước dâng (F40, specs/040-flood-sandbox-3d/contracts/sandbox-dataset.md).
+# Script dựng dừng khi giấy phép của nguồn không có trong allowed_licences, câu ghi nguồn rỗng, hoặc mã kiểm ô nguồn lệch.
+allowed_licences = ["copernicus-dem-glo30", "public-domain"]
+
+[sources.glo30]
+name = "Copernicus DEM GLO-30"
+release = "s3://copernicus-dem-30m, COG 05/2022"
+licence = "copernicus-dem-glo30"
+licence_url = "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf"
+# Nguyên văn Điều 6(b) và 6(c), cùng câu với web/public/dem/NOTICE.md
+attribution = "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+disclaimer = "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30."
+url = "https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
+resolution_m = 30
+vertical_error_cm = 150  # [Mục tiêu], chờ Vai A chốt
+
+[sources.glo30.tiles]
+Copernicus_DSM_COG_10_N12_00_E108_00_DEM = "810f6f6e535633b3486f31337cb07e8a92e6b8f07a87d8f68ad64e04f152b9f4"
+Copernicus_DSM_COG_10_N12_00_E109_00_DEM = "c403edf672bd212c70f47e2cdc2f0505ae5e7df9d4f17b21fea3c5f9d1d02db4"
+Copernicus_DSM_COG_10_N13_00_E108_00_DEM = "a6772373d92007b26b8b1b1d24f26b567c40a49f15e2c4c5d8cc02ba286617e2"
+Copernicus_DSM_COG_10_N13_00_E109_00_DEM = "61c16c17c83b5315ed393b7a8d664d106a3e0f9e0f381021ada5613f57216eb4"
+
+[build]
+source = "glo30"
+bbox = [108.6, 12.6, 109.5, 13.8]  # Tây, Nam, Đông, Bắc
+buffer_km = 5                      # [Mục tiêu] vùng đệm để lưu vực chạm mép không bị cắt cụt
+# Diện tích lưu vực tối thiểu của một lòng sông. Plan đề nghị 1 km²; đo với vùng ngập EMSR848 ở Đông Hòa (20, 22, 26/11/2025)
+# thì 5 km² trùng khớp hơn: 0,76 / 0,73 / 0,37 so với 0,71 / 0,68 / 0,33 (data/sandbox/README.md).
+stream_threshold_km2 = 5.0
+minzoom = 8
+maxzoom = 12
+tile_format = "png"                # chỉ định dạng không mất dữ liệu
