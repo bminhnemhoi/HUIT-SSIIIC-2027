@@ -268,7 +268,8 @@ def model_dir(tmp_path) -> Path:
     folder = tmp_path / "phowhisper-thu"
     folder.mkdir()
     (folder / "model.bin").write_bytes(b"trong so gia")
-    (folder / "config.json").write_text("{}", encoding="utf-8")
+    for name in ("config.json", "tokenizer.json", "vocabulary.json"):
+        (folder / name).write_text("{}", encoding="utf-8")
     return folder
 
 
@@ -278,9 +279,12 @@ class FakeWhisper:
     seen: ClassVar[dict[str, Any]] = {}
     segments: ClassVar[list[SimpleNamespace]] = []
     duration: ClassVar[float] = 9.0
+    bands: ClassVar[tuple[int, int]] = (80, 80)  # số dải mel mô hình cần, số dải bộ đặc trưng tạo ra
 
     def __init__(self, path: str, **options: Any) -> None:
         type(self).seen = {"path": path, "options": options}
+        self.model = SimpleNamespace(n_mels=self.bands[0])
+        self.feature_extractor = SimpleNamespace(mel_filters=[[0.0]] * self.bands[1])
 
     def transcribe(self, audio: Any, **params: Any) -> tuple[Any, SimpleNamespace]:
         type(self).seen |= {"audio": audio.read(), "params": params}
@@ -291,6 +295,7 @@ def install_whisper(monkeypatch, *, there: bool = True) -> None:
     module = ModuleType("faster_whisper")
     module.__spec__ = ModuleSpec("faster_whisper", None)
     module.WhisperModel = FakeWhisper  # pyright: ignore[reportAttributeAccessIssue]
+    module.decode_audio = lambda audio: audio.read()  # pyright: ignore[reportAttributeAccessIssue]
     monkeypatch.setitem(sys.modules, "faster_whisper", module if there else None)
 
 
@@ -299,6 +304,7 @@ def whisper(monkeypatch) -> type[FakeWhisper]:
     install_whisper(monkeypatch)
     monkeypatch.setattr(FakeWhisper, "segments", [])
     monkeypatch.setattr(FakeWhisper, "duration", 9.0)
+    monkeypatch.setattr(FakeWhisper, "bands", (80, 80))
     return FakeWhisper
 
 
@@ -376,6 +382,45 @@ def test_health_says_what_is_missing(monkeypatch, tmp_path, model_dir, installed
         assert word in status["reason"]
         assert status["note"] == NOT_READY_VI
         assert str(tmp_path) not in status["reason"], "không lộ đường dẫn trên máy chủ"
+
+
+@pytest.mark.parametrize("name", ["config.json", "tokenizer.json", "vocabulary.json"])
+def test_half_copied_model_folder_is_not_ready(whisper, model_dir, name):
+    """T026: chép thiếu tệp thì ``/health`` nói ngay thiếu tệp nào, không đợi đến tin thoại đầu tiên."""
+    (model_dir / name).unlink()
+    status = open_recogniser("faster_whisper", model_dir=model_dir).status()
+    assert status["ready"] is False
+    assert name.split(".")[0] in status["reason"]
+    assert str(model_dir) not in status["reason"]
+
+
+def test_older_conversion_with_a_text_vocabulary_is_ready(whisper, model_dir):
+    (model_dir / "vocabulary.json").rename(model_dir / "vocabulary.txt")
+    assert open_recogniser("faster_whisper", model_dir=model_dir).status()["ready"] is True
+
+
+def test_broken_decoder_stops_the_recogniser_instead_of_blaming_the_message(whisper, model_dir, monkeypatch):
+    """PyAV 19 bỏ một tham số mà faster-whisper 1.2.1 dùng: mọi tin đều hỏng, nên phải báo lỗi máy chứ không phải tin."""
+
+    def decode(_audio: Any) -> None:
+        raise TypeError("open() got an unexpected keyword argument 'metadata_errors'")
+
+    monkeypatch.setattr(sys.modules["faster_whisper"], "decode_audio", decode)
+    recogniser = open_recogniser("faster_whisper", model_dir=model_dir)
+    assert recogniser.recognise(tone(1), "a" * 64).unheard == "chua_bat_nhan_dang"
+    status = recogniser.status()
+    assert status["ready"] is False
+    assert "giải mã âm thanh" in status["reason"]
+
+
+def test_model_that_needs_other_features_stops_the_recogniser(whisper, model_dir, monkeypatch):
+    """Mô hình large-v3 cần 128 dải mel; thiếu ``preprocessor_config.json`` thì gói tạo 80 và mọi tin đều hỏng."""
+    monkeypatch.setattr(whisper, "bands", (128, 80))
+    recogniser = open_recogniser("faster_whisper", model_dir=model_dir)
+    assert recogniser.recognise(tone(1), "a" * 64).unheard == "chua_bat_nhan_dang"
+    status = recogniser.status()
+    assert status["ready"] is False
+    assert "preprocessor_config.json" in status["reason"]
 
 
 def test_turned_off_is_the_default_and_says_so(center):

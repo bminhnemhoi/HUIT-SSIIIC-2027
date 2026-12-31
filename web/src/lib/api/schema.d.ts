@@ -3150,6 +3150,13 @@ export interface components {
              * @description trường có cờ "đọc lại" mà người trực đã đọc lại với người gọi và thấy đúng (F20)
              */
             confirmed?: ("people_count" | "location" | "age" | "hazard" | "vulnerable")[];
+            /**
+             * Confirmed Marks
+             * @description dấu `reread_marks` của chi tiết sự vụ lúc người trực đọc lại, cho từng trường ở `confirmed`; lệch thì 409
+             */
+            confirmed_marks?: {
+                [key: string]: string;
+            };
             /** Reason */
             reason: string;
         };

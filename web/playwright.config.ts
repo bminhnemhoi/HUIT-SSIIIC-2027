@@ -28,6 +28,7 @@ export default defineConfig({
         "**/final-rehearsal.spec.ts",
         "**/dispatch.spec.ts",
         "**/needs-review.spec.ts",
+        "**/voice-reread.spec.ts",
         "**/citizen-reply-closed.spec.ts",
         "**/reports.spec.ts",
         "**/policy.spec.ts",

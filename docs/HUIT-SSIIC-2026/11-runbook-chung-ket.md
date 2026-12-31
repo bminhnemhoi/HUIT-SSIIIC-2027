@@ -326,6 +326,33 @@ Tệp CAP ghi `Exercise`. Đội tải tệp về máy, không gửi tới hệ 
 `uv run --no-sync python -m cuunan.intake.channels.sms_sim "CUU nha toi ngap toi mai, 3 nguoi, thon Phu Huu xa Hoa Thinh" --from 0900000155`. Lệnh chạy ở
 cửa sổ mới đã đặt **cùng các biến** như cửa sổ 1. Tin hiện trên bàn trực; lệnh in hai tin trả lời tự động. Chưa nối nhà mạng nào.
 
+### 6.13. Mở vết của một tin (**dự phòng, mô phỏng; chỉ có lệnh**)
+
+Bước 9 của đề án. Lượt diễn tập hiện tại dùng **trang xem dự phòng với bộ nhận loopback và mô hình giả lập**, không phải
+Langfuse. Langfuse chỉ đưa vào sau khi đo riêng trên laptop thi (F25 T003). Không thuộc đường chính ở mục 5.
+
+Trước buổi thi, còn mạng: trong `backend/` chạy `uv sync --extra obs`. Khi diễn, mở một cửa sổ mới trong `backend/`:
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+uv run --no-sync python -m tests.obs_loopback xem
+```
+
+Lệnh mở một API riêng ở cổng 8104, trang xem vết ở http://127.0.0.1:8114, không đụng cổng 8000 và 3000. Tin gửi vào đây
+**không hiện trên bàn trực** đang diễn. Gửi tin tổng hợp ở cửa sổ 3:
+
+```powershell
+$tin = @{ text = "nha ngap toi mai o thon 2 xa hoa thinh, 3 nguoi" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8104/api/messages -ContentType "application/json; charset=utf-8" -Body $tin
+```
+
+Khoảng 2 giây sau vết hiện ở đầu trang: Tiếp nhận tin, Trích xuất, Gọi mô hình, Gộp, Xếp mức, Phản hồi. Bấm Enter ở cửa
+sổ lệnh để dừng; dữ liệu của lượt đó bị xóa.
+
+Lời nói: "Đây là trang xem dự phòng trên máy này, mô hình trong vết là giả lập. Vết chỉ có mã, thời gian và mức, không có
+số điện thoại hay chữ của người dân." Trang không lên thì mở `hinh/f25-vet-du-phong.webm`,
+nói rõ là ghi hình trước, với mô hình `qwen3:1.7b` thật và trang xem dự phòng, không phải Langfuse.
+
 ## 7. Sự cố và cách lui
 
 | Dấu hiệu | Làm gì | Lui về |

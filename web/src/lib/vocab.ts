@@ -185,6 +185,9 @@ export const AUDIO_UI_VI = {
   audioPlayerLabel: "Trình phát âm thanh gốc của tin thoại",
   rereadSectionTitle: "Trường cần đọc lại",
   callbackQuestionsTitle: "Câu hỏi khi gọi lại",
+  confirmTitle: "Đã đọc lại với người gọi, giá trị đúng",
+  confirmHint: "Chỉ đánh dấu trường bạn đã đọc lại. Trường đang sửa ở trên thì không cần đánh dấu.",
+  confirmSaved: "Đã ghi xác nhận, cờ đọc lại được gỡ",
 } as const;
 
 /** Nhãn trường quan trọng mang cờ "Đọc lại" (F20 T033, data-model mục 2.3). */
