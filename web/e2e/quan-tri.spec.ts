@@ -1,6 +1,6 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
 import { blockExternal, makeIncident, mockEmit, mockReset } from "./fixtures/console";
-import { API } from "./helpers";
+import { API, chooseRole } from "./helpers";
 
 /**
  * Ba màn ít mở hằng ngày, gom sau nút "Việc khác": tổng quan theo xã (F33, bản chỉ đọc), bàn 113 mô phỏng (F36), phản ánh
@@ -10,17 +10,6 @@ import { API } from "./helpers";
 const mock = async (request: APIRequestContext, data: Record<string, unknown>) => {
   const res = await request.post(`${API}/__mock/quan-tri`, { data });
   expect(res.ok(), await res.text()).toBeTruthy();
-};
-
-const role = async (page: Page, label: string) => {
-  const picker = page.getByRole("combobox", { name: "Vai trò demo" }).first();
-  // Bấm trước khi mã trang chạy thì danh sách không mở: bấm lại tới khi thấy mục cần chọn.
-  await expect(async () => {
-    if ((await picker.getAttribute("aria-expanded")) !== "true") await picker.click({ timeout: 1000 });
-    await expect(page.getByRole("option", { name: label })).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
-  await page.getByRole("option", { name: label }).click();
-  await expect(picker).toHaveText(label);
 };
 
 let external: string[];
@@ -44,16 +33,16 @@ test("viec khac chi hien viec cua vai dang ngoi", async ({ page }) => {
     return links;
   };
   expect(await seen()).toEqual(["Điểm danh an toàn", "Tổng quan theo xã", "Bàn 113 (mô phỏng)"]);
-  await role(page, "Người chỉ huy");
+  await chooseRole(page, "Người chỉ huy");
   expect(await seen()).toEqual(["Điểm danh an toàn", "Tổng quan theo xã", "Bàn 113 (mô phỏng)", "Phản ánh về dữ liệu cá nhân"]);
-  await role(page, "Quản trị viên");
+  await chooseRole(page, "Quản trị viên");
   expect(await seen()).toEqual(["Tổng quan theo xã", "Phản ánh về dữ liệu cá nhân"]);
-  await role(page, "Đội trưởng");
+  await chooseRole(page, "Đội trưởng");
   await expect(page.getByRole("button", { name: "Việc khác" })).toHaveCount(0);
 
   // Màn hẹp: cùng nút đó nằm ở thanh đáy.
   await page.setViewportSize({ width: 390, height: 844 });
-  await role(page, "Cán bộ trực xã");
+  await chooseRole(page, "Cán bộ trực xã");
   // Sáu mục vẫn nằm trên một dòng và trong màn hình, kể cả máy nhỏ 360.
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: 844 });
@@ -103,7 +92,7 @@ test("tong quan theo xa: moi xa mot hang, qua tai len dau, noi ro so tu mot ban 
   await mockEmit(request, "incident.upserted", makeIncident("inc-kr", "KR1", { priority: "P2", location: at("") }));
   await expect(cells("Chưa rõ xã")).toHaveText(["1", "0", "0"]);
 
-  await role(page, "Đội trưởng");
+  await chooseRole(page, "Đội trưởng");
   await expect(page.getByText("mới xem được tổng quan theo xã")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });
@@ -152,7 +141,7 @@ test("ban 113 mo phong: de nghi, ben nhan doc dung goi, tra loi; ban hong thi no
 
   // Người chỉ huy diễn tập lúc bàn kia hỏng: gói sau báo chưa gửi được, không im lặng.
   await expect(page.getByText("Diễn tập lúc bàn nhận trục trặc")).toHaveCount(0);
-  await role(page, "Người chỉ huy");
+  await chooseRole(page, "Người chỉ huy");
   await page.getByText("Diễn tập lúc bàn nhận trục trặc").click();
   const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/api/interop/desk"));
   await page.getByLabel("Bàn nhận mô phỏng đang").selectOption({ label: "Không trả lời kịp" });
@@ -193,7 +182,7 @@ test("phan anh ve du lieu ca nhan: nguoi dan gui, chi huy tra loi roi dong", asy
 
   await page.goto("/phan-anh");
   await expect(page.getByText("Người chỉ huy và quản trị viên mới xem được các phản ánh này.")).toBeVisible();
-  await role(page, "Người chỉ huy");
+  await chooseRole(page, "Người chỉ huy");
   const waiting = page.getByRole("list", { name: "Đang chờ" }).locator("> li");
   await expect(waiting).toHaveCount(2);
   await expect(waiting.first()).toContainText("xin xóa số cũ của tôi");
@@ -223,7 +212,7 @@ test("phan anh ve du lieu ca nhan: nguoi dan gui, chi huy tra loi roi dong", asy
   await expect(page.getByRole("list", { name: "Đã đóng" })).toContainText("Đã gọi báo chưa có bản dữ liệu");
 
   // Quản trị viên xử lý được nhưng không xem được số.
-  await role(page, "Quản trị viên");
+  await chooseRole(page, "Quản trị viên");
   await waiting.first().getByLabel("Người này yêu cầu gì").selectOption({ label: "Xóa dữ liệu (hạn 20 ngày)" });
   await waiting.first().getByRole("button", { name: "Ghi là đã trả lời" }).click();
   await expect(waiting.first().getByLabel("Không áp dụng khi đang ứng phó thiên tai")).toBeVisible();
