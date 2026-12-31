@@ -31,9 +31,14 @@ import {
   ruleLabel,
 } from "@/lib/vocab";
 import { BlindAssessment } from "./blind-assessment";
+import { IncidentLastSeen } from "./incident-last-seen";
+import { DeskCardChannel } from "./card-channel";
 import { HouseholdLink, type LinkedHousehold } from "./household-link";
 import { IncidentActions, type PinControl } from "./incident-actions";
 import { Chip, Meter, PriorityBadge, SourceLabel, SourceLabels } from "./marks";
+import { CallbackQuestionsCard, RereadFlagsList } from "./reread-flags";
+import { TranscriptBlock } from "./transcript-block";
+import { resolveCallbackQuestions } from "@/lib/voice-transcript";
 
 /** Tab xem (Lý do, Bằng chứng, Nhật ký). Cùng với `ActionTab` thành "phần đang mở" của khối chi tiết: mỗi lúc một. */
 export type InfoTab = "ly-do" | "bang-chung" | "nhat-ky";
@@ -220,6 +225,8 @@ function DetailBody({
           </div>
         </div>
         {flags.length > 0 && <div className="flex flex-wrap gap-1.5 px-5 pb-4">{flags}</div>}
+        <IncidentLastSeen detail={d} />
+        {d.assigned_team_id && <DeskCardChannel incident={d} />}
         <BlindAssessment detail={d} />
 
         <div role="tablist" aria-label="Chi tiết phiếu" className="grid grid-cols-3 border-t border-rule">
@@ -500,6 +507,8 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
 
       <HouseholdLink incidentId={d.incident_id} linked={householdLinksOf(d)} />
 
+      <CallbackQuestionsCard questions={resolveCallbackQuestions(d)} />
+
       <Block title={`Tin đã gộp · ${d.requests.length}`}>
         <ol className="space-y-1.5">
           {d.requests.map((r) => (
@@ -520,6 +529,8 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                   {requestTextVi(r)}
                 </blockquote>
               )}
+              {r.transcript && <TranscriptBlock msgId={r.report_id} transcript={r.transcript} />}
+              <RereadFlagsList flags={r.reread} />
               <div className="mt-1 flex flex-wrap items-center gap-1">
                 {r.missing_fields.length > 0 && <Chip tone="warn">thiếu: {r.missing_fields.map((m) => MISSING_VI[m] ?? m).join(", ")}</Chip>}
                 {r.says_already_safe && (

@@ -10,10 +10,13 @@ import { Button } from "@/components/ui/button";
 import { SimulatedLabel } from "@/components/design/labels";
 import { Input } from "@/components/ui/input";
 import { useFloodZones, useHealth, useIncidents, useTeamStatus, useTeams } from "@/lib/api/queries";
-import { useActiveCardId, useCardHouseholds, useMarkHouseholdChecked } from "@/lib/api/queries-field";
+import { activeCardFor, cardChangesVi, cardPositionVi, useTeamCards, useCardHouseholds, useMarkHouseholdChecked } from "@/lib/api/queries-field";
+import { useSessionCookies } from "@/lib/api/client";
+import { CardChannel } from "./card-channel";
+import { CardContact } from "./card-contact";
 import type { IncidentView, TeamUpdateStatus } from "@/lib/api/types";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
-import { roleLabel, useIdentity } from "@/lib/identity";
+import { roleLabel, useFieldSession, useIdentity } from "@/lib/identity";
 import { newId } from "@/lib/new-id";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
@@ -31,14 +34,19 @@ const ACTION_CONFIRMATION: Record<TeamUpdateStatus, string> = {
 };
 
 /** Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. Thiết kế cho điện thoại. */
-export function FieldView() {
+export function FieldView({ initialTeam = "" }: { initialTeam?: string }) {
   const teams = useTeams();
   const incidents = useIncidents();
   const health = useHealth();
   const identity = useIdentity();
-  const [teamId, setTeamId] = useState<string>("");
+  const session = useFieldSession();
+  const actor = useSessionCookies ? (session.isSuccess ? session.data : null) : identity;
+  const [selection, setTeamId] = useState(initialTeam);
+  const teamId = useSessionCookies && actor?.role === "doi_truong" ? session.data?.team_id ?? "" : selection;
 
-  const list = teams.data ?? [];
+  const list = (teams.data ?? []).filter((team) => actor && (
+    !useSessionCookies || actor.role !== "doi_truong" || team.team_id === teamId
+  ));
   const team = list.find((t) => t.team_id === teamId) ?? null;
   const tasks = useMemo(
     () => (incidents.data ?? []).filter((i) => i.assigned_team_id === teamId && ACTIVE.includes(i.state)),
@@ -55,7 +63,7 @@ export function FieldView() {
       .flatMap((i) => [i.assigned_team_id, ...(i.support_team_ids ?? [])])
       .filter(Boolean),
   );
-  const canAct = identity.role === "doi_truong" || identity.role === "chi_huy";
+  const canAct = actor?.role === "doi_truong" || actor?.role === "chi_huy";
   const flood = useFloodZones();
   const narrow = useMedia(NARROW_QUERY);
 
@@ -151,7 +159,7 @@ export function FieldView() {
           <ul className="mt-3">
             {tasks.map((i) => (
               <li key={i.incident_id}>
-                <TaskCard inc={i} teamId={teamId} now={health.data?.now} canCheck={identity.role === "doi_truong"} />
+                <TaskCard inc={i} teamId={teamId} now={health.data?.now} canAct={canAct} canCheck={actor?.role === "doi_truong"} />
               </li>
             ))}
           </ul>
@@ -185,7 +193,8 @@ export function FieldView() {
 
           {team && !canAct && (
             <p className="px-5 pb-4 text-xs text-ink-soft">
-              Bạn đang là {roleLabel(identity.role)}: chỉ đội trưởng hoặc chỉ huy báo được trạng thái. Đổi vai trò demo ở góc trên.
+              {actor && <>Bạn đang là {roleLabel(actor.role)}. </>}Chỉ đội trưởng hoặc chỉ huy báo được trạng thái.
+              {!useSessionCookies && " Đổi vai trò demo ở góc trên."}
             </p>
           )}
         </div>
@@ -215,19 +224,13 @@ const HOUSEHOLD_STATE_VI: Record<string, string> = {
   da_kiem_tra: "đã kiểm tra",
 };
 
-/**
- * Hộ cần kiểm tra trên thẻ (F15 T020, T029): mã thẻ lấy từ nhật ký của sự vụ, danh sách hộ và nút "Đã kiểm tra"
- * lấy từ máy chủ. Không hiện số điện thoại; chưa có đăng nhập nên hộ có liên lạc được coi như gọi qua bàn trực.
- */
-function Households({ incidentId, teamId, canCheck }: { incidentId: string; teamId: string; canCheck: boolean }) {
-  const card = useActiveCardId(canCheck ? incidentId : "", canCheck ? teamId : "");
-  const list = useCardHouseholds(card.data ?? null, teamId);
+function Households({ cardId, teamId }: { cardId: string; teamId: string }) {
+  const list = useCardHouseholds(cardId, teamId);
   const mark = useMarkHouseholdChecked();
   const [marking, setMarking] = useState<string | null>(null);
-  if (!canCheck) return null;
   const rows = list.data ?? [];
-  const error = card.error ?? list.error ?? mark.error;
-  const loading = card.isFetching || list.isFetching;
+  const error = list.error ?? mark.error;
+  const loading = list.isFetching;
   // Chưa có hộ nào và không có lỗi thì không chiếm chỗ; lỗi và danh sách có hộ thì hiện đủ ba trạng thái.
   if (!error && !loading && rows.length === 0) return null;
   return (
@@ -266,7 +269,7 @@ function Households({ incidentId, teamId, canCheck }: { incidentId: string; team
                   onClick={() => {
                     setMarking(h.household_id);
                     mark.mutate(
-                      { cardId: card.data ?? "", householdId: h.household_id, teamId },
+                      { cardId, householdId: h.household_id, teamId },
                       {
                         onSuccess: () => toast.success(`Đã ghi hộ ${h.household_id} đã kiểm tra`),
                         onSettled: () => setMarking(null),
@@ -291,8 +294,15 @@ function Households({ incidentId, teamId, canCheck }: { incidentId: string; team
   );
 }
 
-function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: string; now?: string; canCheck: boolean }) {
+function TaskCard({ inc, teamId, now, canAct, canCheck }: {
+  inc: IncidentView; teamId: string; now?: string; canAct: boolean; canCheck: boolean;
+}) {
   const m = useTeamStatus();
+  const session = useFieldSession();
+  const actor = useSessionCookies && session.isSuccess ? session.data : undefined;
+  const cards = useTeamCards(teamId);
+  const card = cards.isSuccess ? activeCardFor(cards.data, inc) : undefined;
+  const changes = card && cardChangesVi(card);
   const [note, setNote] = useState("");
   const loc = inc.location;
   const vars = (status: TeamUpdateStatus) => ({
@@ -319,6 +329,12 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
           <span className="font-mono tracking-wide">{inc.ticket_code}</span>
           <span className="ml-auto">Chỉ huy đã duyệt</span>
         </p>
+        {card && <div className="mt-2 space-y-1.5 text-xs">
+          {card.drill && <p className="font-semibold text-review-ink">DIỄN TẬP: không phải tình hình thật</p>}
+          <CardChannel card={card} />
+          {changes && <p className="text-review-ink" role="status">Vừa đổi · {changes}</p>}
+        </div>}
+        <ErrorNotice error={cards.error} />
         <h2 className="mt-2 font-display text-ui-xl leading-tight text-balance">{loc.commune ?? "Chưa rõ xã"}</h2>
         {loc.old_admin && <p className="mt-0.5 text-xs text-ink-soft">Tên cũ: {loc.old_admin}</p>}
 
@@ -351,7 +367,7 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
           <div className="col-span-2">
             <dt className="text-xs text-ink-soft">Vị trí</dt>
             <dd className={cn(coarse && "text-review-ink")}>
-              {loc.lat != null ? (
+              {card ? <span className="font-mono text-xs">{cardPositionVi(card)}</span> : loc.lat != null ? (
                 <span className="font-mono text-xs">
                   {loc.lat.toFixed(5)}, {loc.lon?.toFixed(5)}
                 </span>
@@ -359,19 +375,40 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
                 "chưa có tọa độ"
               )}
               <span className="block text-xs">{precisionVi(loc)}</span>
-              {loc.place_note_vi && (
+              {(card ? card.place_note_vi : loc.place_note_vi) && (
                 <span className="mt-1 block text-ui-sm" role="note">
-                  {loc.place_note_vi} Gọi bàn trực để hỏi đường.
+                  {card ? card.place_note_vi : loc.place_note_vi} Gọi bàn trực để hỏi đường.
                 </span>
               )}
             </dd>
           </div>
         </dl>
 
-        <Households incidentId={inc.incident_id} teamId={teamId} canCheck={canCheck} />
+        {card && (
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-ui-sm wrap-anywhere">
+            {[
+              ["Địa chỉ mới", card.address_new], ["Địa chỉ cũ", card.address_old],
+              ["Vị trí người báo", card.raw_place_text], ["Plus Code", card.plus_code],
+              ["Lý do ưu tiên", card.rationale_vi], ["Phương tiện", TEAM_MODE_VI[card.mode]],
+              ["Tuyến", card.route_ref ?? "Chưa có tuyến"], ["Thời gian đến ước tính", `${card.eta_minutes} phút`],
+              ["Người duyệt", card.approver_id], ["Giờ duyệt", fmtTime(card.approved_at)],
+            ].map(([label, value]) => value && (
+              <div key={label} className={value.length > 22 ? "col-span-2" : undefined}>
+                <dt className="text-xs text-ink-soft">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+            <div className="col-span-2">
+              <dt className="text-xs text-ink-soft">Liên lạc</dt>
+              <dd><CardContact key={JSON.stringify([card.card_id, card.version, actor?.user_id, actor?.expires_at])}
+                card={card} session={actor} /></dd>
+            </div>
+          </dl>
+        )}
+        {canCheck && card && <Households cardId={card.card_id} teamId={teamId} />}
       </div>
 
-      <div className="mt-4 space-y-3 border-t border-rule px-5 pt-4 pb-5">
+      {canAct && <div className="mt-4 space-y-3 border-t border-rule px-5 pt-4 pb-5">
         <ol className="grid grid-cols-3 gap-1" aria-label="Tiến độ">
           {STEPS.map((s, i) => (
             <li key={s.key} className="text-center text-xs" aria-current={i === step ? "step" : undefined}>
@@ -433,7 +470,7 @@ function TaskCard({ inc, teamId, now, canCheck }: { inc: IncidentView; teamId: s
           </div>
         )}
         <ErrorNotice error={m.error} />
-      </div>
+      </div>}
     </article>
   );
 }

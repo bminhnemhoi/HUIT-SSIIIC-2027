@@ -10,6 +10,7 @@ import { useCitizenReply, useSendMessage, useTicketLookup } from "@/lib/api/quer
 import type { CitizenReplyKind, SenderKind, TicketReceipt } from "@/lib/api/types";
 import { fmtFull } from "@/lib/format";
 import { newId } from "@/lib/new-id";
+import { checkPhotos, PHOTO_TYPES, postCitizenRequest, readPhoto } from "@/lib/citizen-photos";
 
 const WHO: { value: SenderKind; label: string }[] = [
   { value: "nan_nhan", label: "Tôi đang gặp nạn" },
@@ -106,6 +107,10 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
   const [place, setPlace] = useState<DraftLocation | null>(null);
   const [placeState, setPlaceState] = useState<"idle" | "wait" | "ok" | "denied">("idle");
   const locationRequest = useRef(0);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoError, setPhotoError] = useState("");
+  const [omitted, setOmitted] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   // F05 T039: bản nháp giữ trong bộ nhớ phiên của trình duyệt; mỗi bản nháp một khóa, đổi khi gửi xong.
   const draftKey = useRef<string>("");
   const [loaded, setLoaded] = useState(false);
@@ -157,18 +162,20 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
 
   // F05 T038 (AC-F05-16): độ chính xác cao, chờ tối đa 15 giây; từ chối hay hết giờ thì form vẫn gửi được.
   const locate = () => {
-    if (!("geolocation" in navigator)) {
+    if (!navigator.geolocation) {
       setPlaceState("denied");
       return;
     }
     const request = ++locationRequest.current;
+    setPlace(null);
     setPlaceState("wait");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (request !== locationRequest.current) return;
         const { latitude, longitude, accuracy } = pos.coords;
-        setPlace({ lat: latitude, lon: longitude, accuracy_m: accuracy > 0 ? accuracy : null });
-        setPlaceState("ok");
+        const valid = readDraftLocation({ lat: latitude, lon: longitude, accuracy_m: accuracy > 0 ? accuracy : null });
+        setPlace(valid);
+        setPlaceState(valid ? "ok" : "denied");
       },
       () => {
         if (request !== locationRequest.current) return;
@@ -179,11 +186,19 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
     );
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!loaded || send.isPending || text.trim().length < 3) return;
-    send.mutate(
-      {
+    if (!loaded || submitting || text.trim().length < 3) return;
+    setSubmitting(true);
+    setOmitted("");
+    locationRequest.current += 1;
+    if (placeState === "wait") setPlaceState("idle");
+    try {
+      const images = await Promise.all(photos.map(readPhoto)).catch(() => {
+        setOmitted("Không đọc được ảnh");
+        return [];
+      });
+      const receipt = await postCitizenRequest({
         body: {
           text: text.trim(),
           channel: "web",
@@ -191,24 +206,26 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           phone: phone.trim() || null,
           address: address.trim().slice(0, 200) || null,
           ...(place ? { location: place } : {}),
+          ...(images.length ? { images } : {}),
         },
         idempotencyKey: draftKey.current,
-      },
-      {
-        onSuccess: (r) => {
-          locationRequest.current += 1;
-          setPlace(null);
-          setPlaceState("idle");
-          setDone(r);
-          draftKey.current = newId();
-          try {
-            window.sessionStorage.removeItem(DRAFT_KEY);
-          } catch {
-            /* bỏ qua */
-          }
-        },
-      },
-    );
+      }, send.mutateAsync, setOmitted);
+      setPhotos([]);
+      setPhotoError("");
+      setPlace(null);
+      setPlaceState("idle");
+      setDone(receipt);
+      draftKey.current = newId();
+      try {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* Trình duyệt đang chặn bộ nhớ phiên. */
+      }
+    } catch {
+      // useSendMessage giữ lỗi để hiện nút gửi lại. Giữ ảnh trong bộ nhớ cho lần thử tiếp.
+    } finally {
+      setSubmitting(false);
+    }
   };
   const addQuick = (q: string) => setText((t) => (t.includes(q) ? t : t.trim() ? `${t.trim()}. ${q}` : q));
 
@@ -245,6 +262,7 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
             <p className="rounded-control bg-review-soft px-4 py-2.5 text-ui-md font-semibold text-review-ink">
               Đây chưa phải xác nhận cứu hộ.
             </p>
+            {omitted && <p className="text-review-ink">{omitted}. Tin đã được gửi không kèm ảnh.</p>}
             <p className="text-ui-md text-ink-soft">
               Tin tự động.{" "}
               <a href="tel:112" className="relative inline-flex min-h-6 items-center font-semibold text-ink underline">
@@ -352,15 +370,19 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
         </div>
 
         <div className="space-y-1.5">
-          <button
+          {loaded && navigator.geolocation && <button
             type="button"
             onClick={locate}
-            disabled={!loaded || send.isPending || placeState === "wait"}
+            disabled={submitting || placeState === "wait"}
             className="chrome-surface flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-ui-md font-semibold hover:bg-secondary disabled:opacity-60"
           >
             {placeState === "wait" ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <CrosshairIcon className="size-5" aria-hidden />}
             Gửi vị trí của tôi
-          </button>
+          </button>}
+          {place && <button type="button" className="min-h-10 underline" disabled={submitting}
+            onClick={() => { locationRequest.current++; setPlace(null); setPlaceState("idle"); }}>
+            Bỏ vị trí
+          </button>}
           <p aria-live="polite" className="text-ui-base text-ink-soft">
             {placeState === "ok" && place
               ? place.accuracy_m === null
@@ -414,6 +436,27 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
           <p className="text-ui-base text-ink-soft">Số điện thoại lưu riêng, không gửi cho mô hình AI.</p>
         </div>
 
+        <div className="space-y-1.5">
+          <label htmlFor="photos" className="text-ui-md font-semibold">Thêm ảnh (ảnh không bắt buộc)</label>
+          <input id="photos" type="file" multiple accept={PHOTO_TYPES.join(",")} disabled={!loaded || submitting}
+            className="block w-full text-ui-sm text-ink-soft file:mr-3 file:min-h-11 file:rounded-full file:bg-secondary file:px-4 file:text-ink"
+            onChange={(event) => {
+              const selected = Array.from(event.currentTarget.files ?? []);
+              const error = checkPhotos(selected);
+              setPhotoError(error ?? "");
+              setPhotos(error ? [] : selected);
+              if (error) event.currentTarget.value = "";
+            }} />
+          <p className="text-ui-sm text-ink-soft">Tối đa 3 ảnh JPEG, PNG hoặc WebP, mỗi ảnh tối đa 10 MB. Ảnh không lưu trong bản nháp.</p>
+          {photos.length > 0 && <button className="min-h-10 underline" type="button" disabled={submitting}
+            onClick={() => {
+              const input = form.current?.querySelector<HTMLInputElement>("#photos");
+              if (input) input.value = "";
+              setPhotos([]);
+            }}>Bỏ ảnh đã chọn</button>}
+          {photoError && <p role="alert" className="text-p1-ink">{photoError} Bạn vẫn có thể gửi tin không kèm ảnh.</p>}
+        </div>
+
         {err && (
           <div role="alert" className="rounded-control border border-p1 bg-p1-soft px-4 py-3 text-ui-md text-p1-ink">
             <p className="font-semibold">Chưa gửi được.</p>
@@ -435,10 +478,10 @@ function RequestForm({ onLookup }: { onLookup: () => void }) {
 
         <button
           type="submit"
-          disabled={!loaded || send.isPending || text.trim().length < 3}
+          disabled={!loaded || submitting || text.trim().length < 3}
           className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-ui-lg font-semibold text-primary-foreground transition-transform duration-(--duration-base) hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60"
         >
-          {send.isPending ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
+          {submitting ? <Loader2Icon className="size-5 animate-spin" aria-hidden /> : <SendIcon className="size-5" aria-hidden />}
           Gửi yêu cầu
         </button>
       </form>

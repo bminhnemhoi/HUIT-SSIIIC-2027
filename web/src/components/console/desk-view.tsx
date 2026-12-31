@@ -13,12 +13,14 @@ import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
 import { useThrottledValue } from "@/lib/use-throttled-value";
 import { HouseholdFooter, HouseholdReview } from "./household-review";
+import { CheckinPanel, useCheckinActor } from "./checkin-panel";
+import { pickVertex, type AreaDrawing } from "@/components/map/area-draw";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
 /** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
-type LeftPanel = "households" | "needs-review" | null;
+type LeftPanel = "households" | "needs-review" | "checkin" | null;
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -94,6 +96,9 @@ export function DeskView() {
   const [part, setPart] = useState<DetailPart | null>(null);
   // Thẻ "Rà soát hộ" / "Tin cần người xem" thay chỗ hàng đợi trong khối trái khi người trực bấm dòng đếm ở cuối.
   const [panel, setPanel] = useState<LeftPanel>(null);
+  const actor = useCheckinActor();
+  const [drawing, setDrawing] = useState<AreaDrawing | null>(null);
+  const checkinOpen = panel === "checkin" && actor !== null;
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -335,6 +340,10 @@ export function DeskView() {
     <>
       <div className={cn("fixed z-0", narrow ? "inset-x-0 top-11 bottom-13" : "inset-y-0 right-0 left-14")}>
         <IncidentMap
+          areaDraw={checkinOpen && drawing ? {
+            drawing,
+            pick: (point) => setDrawing((prev) => prev && pickVertex(prev, point)),
+          } : undefined}
           incidents={mapIncidents}
           teams={teams.data ?? []}
           flood={flood.data}
@@ -366,7 +375,9 @@ export function DeskView() {
           (sandboxOn || (full && !narrow)) && "hidden",
         )}
       >
-        {panel === "households" ? (
+        {checkinOpen ? (
+          <CheckinPanel actor={actor} drawing={drawing} onDraw={setDrawing} onClose={() => setPanel(null)} />
+        ) : panel === "households" ? (
           <HouseholdReview onClose={() => setPanel(null)} />
         ) : panel === "needs-review" ? (
           <NeedsReview onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
@@ -393,6 +404,10 @@ export function DeskView() {
             />
             <NeedsReviewFooter onOpen={() => setPanel("needs-review")} />
             <HouseholdFooter onOpen={() => setPanel("households")} />
+            {actor && !pinActive && !pendingPin && (
+              <button type="button" className="min-h-10 shrink-0 border-t border-rule px-5 text-left text-ui-sm font-semibold text-ink hover:bg-secondary"
+                onClick={() => { setDrawing(null); setPanel("checkin"); }}>Điểm danh an toàn</button>
+            )}
           </>
         )}
       </div>

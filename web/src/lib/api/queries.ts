@@ -116,9 +116,29 @@ export function usePlans() {
 }
 
 export function useOutbox(limit = 100) {
+  const identity = useIdentity();
   return useQuery({
-    queryKey: [...qk.outbox, limit],
-    queryFn: ({ signal }) => api<OutboxMessage[]>(`/api/outbox?limit=${limit}`, { signal }),
+    queryKey: [...qk.outbox, limit, ...viewerKey(identity)],
+    queryFn: ({ signal }) => api<OutboxMessage[]>(`/api/outbox?limit=${limit}`, { signal, identity }),
+  });
+}
+
+type Delivery = Pick<OutboxMessage, "channel" | "ticket_code" | "template_id"> & {
+  item_id: string;
+  status: "cho_gui" | "dang_gui" | "da_gui" | "chua_gui_duoc" | "da_thay";
+  attempts: number;
+  simulated: boolean;
+  fallback_used: boolean;
+};
+
+export function useDeliveryStatus(failedOnly: boolean) {
+  const identity = useIdentity();
+  return useQuery({
+    queryKey: [...qk.outbox, "delivery", failedOnly, ...viewerKey(identity)],
+    queryFn: ({ signal }) => api<{ items: Delivery[]; counts: Record<string, number> }>(
+      "/api/outbox/delivery?limit=100" + (failedOnly ? "&status=chua_gui_duoc" : ""), { signal, identity },
+    ),
+    refetchInterval: 10_000,
   });
 }
 

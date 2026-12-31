@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { newId } from "../src/lib/new-id.ts";
 
@@ -20,7 +21,7 @@ test("trình duyệt có randomUUID thì dùng luôn", () => {
 });
 
 test("không màn hình nào gọi thẳng crypto.randomUUID", () => {
-  const src = new URL("../src", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+  const src = fileURLToPath(new URL("../src", import.meta.url));
   const direct = readdirSync(src, { recursive: true, encoding: "utf8" })
     .filter((f) => /\.tsx?$/.test(f) && !f.endsWith("new-id.ts"))
     .filter((f) => readFileSync(join(src, f), "utf8").includes("randomUUID"));

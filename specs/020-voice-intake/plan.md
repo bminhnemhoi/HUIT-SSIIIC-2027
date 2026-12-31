@@ -34,8 +34,8 @@ bản giữ chỗ và vào hàng "Cần người xem".
 khối bản phiên âm, chip "Đọc lại", trình nghe)
 
 **Phụ thuộc chính (Primary Dependencies)**: GĐ0: chỉ thư viện chuẩn (`re`, `unicodedata`) và mã sẵn có. GĐ1: faster-whisper
-(extra `asr`, kéo theo ctranslate2, av, onnxruntime, tokenizers, huggingface-hub, tqdm); python-multipart cho tải tệp lên
-FastAPI; Pydantic v2 cho `Transcript`; thư viện chuẩn (`hashlib`, `random`, `statistics`) cho bộ tính WER, đọc bảng khai bằng PyYAML đã có trong nhóm dev của `backend/pyproject.toml`, không thêm jiwer
+(extra `asr`, kéo theo ctranslate2, onnxruntime, tokenizers, huggingface-hub, tqdm; `av` bị loại vì kèm mã GPL), numpy để giải mã
+WAV, chương trình FFmpeg bản LGPL đặt ngoài (tùy chọn) để đọc tệp nén; Pydantic v2 cho `Transcript`; thư viện chuẩn (`hashlib`, `random`, `statistics`) cho bộ tính WER, đọc bảng khai bằng PyYAML đã có trong nhóm dev của `backend/pyproject.toml`, không thêm jiwer
 
 **Lưu trữ (Storage)**: GĐ0: không đổi; bản ghi cuộc gọi là `RawMessage.text` trong `MemoryStore`
 (`backend/src/cuunan/store/memory.py:25-36`). GĐ1: `MemoryStore.transcripts` (mới) theo `msg_id`; kho âm thanh
@@ -96,19 +96,19 @@ bản bản ghi cuộc gọi [Mục tiêu]
 
 ### Phụ thuộc mới và giấy phép (CC-09)
 
-Tất cả là phụ thuộc GĐ1, nằm trong extra `asr` của `backend/pyproject.toml` (trừ python-multipart). GĐ0 không thêm phụ thuộc.
-Giấy phép ghi theo thẻ gói lúc tra ngày 10/12/2026; T049 chạy `tools/check_licenses.py` để xác nhận trước khi gộp.
+Tất cả là phụ thuộc GĐ1, nằm trong extra `asr` của `backend/pyproject.toml`. GĐ0 không thêm phụ thuộc. Rà lại 31/12/2026 bằng cách mở
+từng bánh xe, không chỉ đọc thẻ gói; `tools/check_licenses.py` trên mọi extra: 88 gói, 0 bị cấm, 2 cần xem (certifi, tqdm, đã duyệt 23/12).
 
 | Gói hoặc trọng số | Giấy phép | Dùng cho | Phân loại của `tools/check_licenses.py` |
 |---|---|---|---|
 | faster-whisper | MIT | Bộ nhận dạng chạy CTranslate2, có lọc khoảng lặng | ok |
-| ctranslate2 | MIT | Chạy mô hình int8 trên CPU | ok |
-| av (PyAV) | BSD-3-Clause; bánh xe đóng gói kèm thư viện FFmpeg giấy phép LGPL-2.1+ | Giải mã ogg, mp3, m4a, webm | cần duyệt riêng (LGPL, liên kết động); Vai A ghi ngoại lệ |
+| ctranslate2 | MIT; bánh xe Windows kèm `libiomp5md.dll`, oneMKL (Intel) và `cudnn64_9.dll` (NVIDIA cuDNN), giấy phép riêng | Chạy mô hình int8 trên CPU | công cụ báo ok vì chỉ đọc thẻ gói; **cần duyệt riêng, chờ Vai A** (T049) |
+| ~~av (PyAV)~~ | Bánh xe kèm `libx264`, `libx265` (GPL) | **Không dùng.** Bị loại ở `exclude-dependencies`; `audio_decode.py` thay phần giải mã | không có trong tệp khóa |
+| FFmpeg bản LGPL (chương trình riêng, tùy chọn) | LGPL-3.0 trở lên với bản dựng đã thử (BtbN n9.1 `lgpl-shared`) | Đọc aac, ogg, m4a, mp3, webm, flac, WAV nén; chạy ở tiến trình riêng, không nằm trong kho mã | ngoài phạm vi công cụ; **cần duyệt riêng, chờ Vai A** (T049). Mã từ chối bản có GPL hoặc nonfree |
 | onnxruntime | MIT | Mô hình lọc khoảng lặng (Silero VAD, MIT) bên trong faster-whisper | ok |
 | tokenizers, huggingface-hub | Apache-2.0 | Bộ tách từ; chỉ nạp từ thư mục cục bộ khi chạy | ok |
-| tqdm | MPL-2.0 AND MIT | Phụ thuộc kéo theo, không dùng trực tiếp | cần duyệt riêng (MPL, không sửa mã) |
+| tqdm | MPL-2.0 AND MIT | Phụ thuộc kéo theo, không dùng trực tiếp | cần duyệt riêng (MPL, không sửa mã); Vai A đã duyệt 23/12/2026 cho cả kho |
 | numpy | BSD-3-Clause | Mảng âm thanh | ok (đã có gián tiếp) |
-| python-multipart | Apache-2.0 | Nhận tệp tải lên ở FastAPI | ok |
 | Trọng số whisper-large-v3-turbo (bản đổi sang CTranslate2) | MIT | Ứng viên bộ nhận dạng | ok (không phải gói, ghi vào khai báo AI) |
 | Trọng số PhoWhisper (small, medium hoặc large) | BSD-3-Clause | Ứng viên bộ nhận dạng tiếng Việt | ok; công cụ đổi định dạng chỉ dùng trên máy dev |
 
@@ -130,13 +130,13 @@ mô hình trước khi nhắc tới trên slide): ChunkFormer, Zipformer tiếng
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | Một `TRANSCRIBE` mỗi lần phiên âm, một `EXTRACT` mỗi tin như hiện nay (`backend/src/cuunan/service/center.py:252-272`), một `AUDIO_PURGED` mỗi lần xóa; `backend/tests/test_voice_intake.py::test_s1_call_transcripts_each_yield_one_request` (mới), `backend/tests/test_asr.py::test_one_transcribe_entry_hash_only` (mới) |
 | CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Nhận dạng cục bộ, `HF_HUB_OFFLINE=1`, nhãn `live` rồi `cached`; mọi ngưỡng và thời gian là [Mục tiêu]; `backend/tests/test_asr.py::test_offline_no_network_live_then_cached` (mới) chặn socket |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Âm thanh chỉ trong `AudioVault` (mới) và `pii.audio` (mới); nhật ký chỉ mã băm; số đọc bằng lời được che trước khi lưu. Lỗi đã biết ngoài F20: bước che (F06) và POL-003 (`backend/src/cuunan/policy/rules/pol_003_cloud_pii.py:12-13`) chưa bắt tên, địa chỉ, số máy bàn, nên FR-017 chặn gửi bản phiên âm không mang dấu tổng hợp ra mô hình nước ngoài (kiểm trong T041); `backend/tests/test_voice_privacy.py::test_audio_never_in_ledger_or_outbound` (mới), `backend/tests/test_spoken_numbers.py::test_spoken_phone_is_masked` (mới) |
-| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không gói nào GPL, AGPL, SSPL, NC (bảng "Phụ thuộc mới và giấy phép"). Hai mục cần duyệt riêng (FFmpeg LGPL trong bánh xe av, tqdm MPL-2.0): Vai A ghi ngoại lệ ở `tools/check_licenses.py` qua PR riêng và ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T049) |
+| CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | `av` (kèm `libx264`, `libx265`, GPL) bị loại khỏi tệp khóa; `backend/tests/test_audio_decode.py::test_av_is_kept_out_of_the_dependency_tree`. Còn hai mục cần duyệt riêng, chờ Vai A ở T049: thư viện Intel và NVIDIA trong bánh xe ctranslate2, FFmpeg bản LGPL chạy ngoài. Đề xuất chưa ký nằm ở `docs/minh-bach/giay-phep-anh-xa.json`; chưa ký thì bước kiểm giấy phép của CI còn đỏ |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Kịch bản ghi âm do đội viết mới, tổng hợp; khai báo AI ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T009 cho GĐ0, T048 cho mô hình nhận dạng ở GĐ1) |
 | CC-11 | XI | Kịch bản chấp nhận có kiểm thử viết trước, đủ định nghĩa hoàn thành? | ĐẠT | Mỗi phase của `specs/020-voice-intake/tasks.md` có "Kiểm thử (viết trước)" trước "Cài đặt"; ma trận AC → kiểm thử phủ 21 kịch bản; kiểm thử GĐ0 ở `backend/tests/test_voice_intake.py` (mới) |
 | CC-12 | XII | Chuỗi giao diện tiếng Việt có dấu; đầu vào thực địa có trong kịch bản? | ĐẠT | Chuỗi mới ("Đọc lại", "Âm thanh đã xóa theo hạn lưu", văn bản giữ chỗ) có dấu trong `web/src/lib/vocab.ts`; đầu vào thực địa: tên đơn vị cũ (AC-F20-05, AC-F20-12), số đọc bằng chữ (AC-F20-12, AC-F20-20), người gọi tự sửa (AC-F20-14), giọng miền Trung có tiếng mưa (tập ghi âm) |
 
 **Kiểm lại sau Phase 1**: 10/12/2026 — giữ nguyên kết luận. Thiết kế ở data-model.md và contracts/ không thêm tác dụng phụ ra
-ngoài; mục LGPL/MPL của CC-09 chuyển cho Vai A (câu hỏi gửi trưởng nhóm).
+ngoài; các mục cần duyệt riêng của CC-09 chuyển cho Vai A (T049).
 
 ## Cấu trúc dự án (Project Structure)
 

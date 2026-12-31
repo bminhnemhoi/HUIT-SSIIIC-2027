@@ -741,6 +741,7 @@ class CommandCenter:
             s.asr_engine,
             model_dir=s.asr_model_dir,
             compute_type=s.asr_compute_type,
+            ffmpeg=s.asr_ffmpeg,
             cache_path=s.asr_cache_path
             or (s.state_dir / "asr_cache.json" if s.store_backend == "sqlite" else None),
             max_seconds=s.asr_max_seconds,

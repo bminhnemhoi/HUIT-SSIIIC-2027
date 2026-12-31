@@ -1,16 +1,14 @@
 """Nhận dạng giọng nói trên máy của trung tâm (F20 T019, research.md R3–R6).
 
-Âm thanh không rời máy: mô hình nạp từ thư mục cục bộ, không tải gì qua mạng. faster-whisper là gói tùy chọn, chưa nằm
-trong bộ phụ thuộc: thiếu gói hoặc thiếu thư mục mô hình thì ``Recogniser`` báo chưa sẵn sàng, tin thoại vẫn được giữ và
-chờ người nghe. ``Recogniser.recognise`` không bao giờ ném lỗi ra luồng tiếp nhận.
+Âm thanh không rời máy: mô hình nạp từ thư mục cục bộ, không tải gì qua mạng. faster-whisper là gói tùy chọn (``--extra
+asr``): thiếu gói hoặc thiếu thư mục mô hình thì ``Recogniser`` báo chưa sẵn sàng, tin thoại vẫn được giữ và chờ người nghe.
+Giải mã âm thanh nằm ở ``audio_decode``, không dùng PyAV. ``Recogniser.recognise`` không bao giờ ném lỗi ra luồng tiếp nhận.
 """
 
 from __future__ import annotations
 
 import hashlib
-import importlib
 import importlib.util
-import io
 import json
 import logging
 import math
@@ -26,6 +24,13 @@ from pydantic import ConfigDict, Field
 
 from cuunan.domain.enums import ResultSource
 from cuunan.domain.models import Speaker, Strict, TranscriptSegment
+from cuunan.extraction.audio_decode import (
+    AsrTooLongError,
+    Decoder,
+    FfmpegRefusedError,
+    NoDecoderError,
+    import_faster_whisper,
+)
 
 log = logging.getLogger(__name__)
 
@@ -33,10 +38,6 @@ log = logging.getLogger(__name__)
 UnheardReason = Literal["chua_bat_nhan_dang", "khong_nghe_ra", "tin_thoai_qua_lon", "khong_co_am_thanh"]
 NOT_READY_VI = "Chưa bật nhận dạng giọng nói, tin thoại chờ người nghe"
 MAX_SEGMENT_CHARS = 2000
-
-
-class AsrTooLongError(ValueError):
-    """Âm thanh dài hơn ``asr_max_seconds``: không phiên âm một phần rồi coi như đã nghe hết."""
 
 
 class AsrHungError(RuntimeError):
@@ -104,19 +105,27 @@ class FasterWhisperEngine:
 
     name = "faster_whisper"
     # Đổi tham số nào ở ``transcribe`` thì đổi số này: nó nằm trong khóa bộ đệm
-    PARAMS = "r5.1"
+    PARAMS = "r5.2"
     NO_SPEECH = 0.6  # ngưỡng mặc định của Whisper
     COMPRESSION = 2.4
 
-    def __init__(self, model_dir: Path, compute_type: str = "int8") -> None:
+    def __init__(self, model_dir: Path, compute_type: str = "int8", ffmpeg: Path | None = None) -> None:
         if (why := self.missing(model_dir)) is not None:
             raise AsrUnavailableError(why)
+        try:
+            self._decode = Decoder(ffmpeg)
+        except FfmpegRefusedError as exc:
+            raise AsrUnavailableError(str(exc)) from exc
         self._dir, self._compute = model_dir, compute_type
         with (model_dir / "model.bin").open("rb") as weights:
             self.model_version = f"{model_dir.name}@{hashlib.file_digest(weights, 'sha256').hexdigest()[:12]}"
         self.params_version = f"{self.PARAMS}+{compute_type}"
         self._model: Any = None
         self._busy = threading.Lock()  # một tin một lúc: phiên âm song song chỉ làm cả hai chậm
+
+    @property
+    def reads_compressed(self) -> bool:
+        return self._decode.reads_compressed
 
     @staticmethod
     def missing(model_dir: Path | None) -> str | None:
@@ -125,24 +134,40 @@ class FasterWhisperEngine:
             return "chưa cài gói faster-whisper"
         if model_dir is None or not (model_dir / "model.bin").is_file():
             return "không thấy thư mục mô hình (CUUNAN_ASR_MODEL_DIR)"
-        return None
+        absent = [n for n in ("config.json", "tokenizer.json") if not (model_dir / n).is_file()]
+        if not any(model_dir.glob("vocabulary.*")):
+            absent.append("vocabulary")
+        return f"thư mục mô hình thiếu tệp: {', '.join(absent)}" if absent else None
+
+    @staticmethod
+    def _self_test(model: Any) -> None:
+        """Lỗi làm hỏng mọi tin phải dừng bộ nhận dạng ngay lúc nạp, không để từng tin mang nhãn "không nghe ra"."""
+        needs, makes = model.model.n_mels, len(model.feature_extractor.mel_filters)
+        if needs != makes:
+            raise AsrUnavailableError(
+                f"mô hình cần {needs} dải mel nhưng đang tạo {makes}: kiểm preprocessor_config.json"
+            )
 
     def _load(self) -> Any:
         if self._model is None:
             os.environ["HF_HUB_OFFLINE"] = "1"  # trước khi nạp gói: thư viện đọc biến này lúc nạp
             try:
-                module = importlib.import_module("faster_whisper")
-                self._model = module.WhisperModel(
+                model = import_faster_whisper().WhisperModel(
                     str(self._dir), device="cpu", compute_type=self._compute, local_files_only=True
                 )
+                self._self_test(model)
+            except AsrUnavailableError:
+                raise
             except Exception as exc:
                 raise AsrUnavailableError(f"không nạp được mô hình ({type(exc).__name__})") from exc
+            self._model = model
         return self._model
 
     def transcribe(self, audio: bytes, max_seconds: float) -> Recognition:
         with self._busy:
-            segments, info = self._load().transcribe(
-                io.BytesIO(audio),
+            model = self._load()
+            segments, info = model.transcribe(
+                self._decode(audio, max_seconds),
                 language="vi",
                 beam_size=5,
                 temperature=0.0,
@@ -327,6 +352,10 @@ class Recogniser:
                     raise AsrTooLongError
             except AsrTooLongError:
                 return Heard(*made_by, unheard="tin_thoai_qua_lon")
+            except NoDecoderError:
+                # Tệp nén mà máy chưa có FFmpeg: chưa nghe tin này, các tin WAV vẫn nghe được
+                log.warning("chưa giải mã được dạng âm thanh này: cần CUUNAN_ASR_FFMPEG")
+                return Heard(engine.name, "-", "-", unheard="chua_bat_nhan_dang")
             except AsrUnavailableError as exc:
                 self._problem = str(exc)
                 log.error("nhận dạng giọng nói ngừng: %s", exc)
@@ -344,6 +373,7 @@ def open_recogniser(
     *,
     model_dir: Path | None = None,
     compute_type: str = "int8",
+    ffmpeg: Path | None = None,
     cache_path: Path | None = None,
     max_seconds: float = 120,
     max_bytes: int = 10_000_000,
@@ -356,8 +386,10 @@ def open_recogniser(
         try:
             problem = FasterWhisperEngine.missing(model_dir)
             if problem is None and model_dir is not None:
-                made = FasterWhisperEngine(model_dir, compute_type)
-        except (AsrUnavailableError, OSError) as exc:
+                made = FasterWhisperEngine(model_dir, compute_type, ffmpeg)
+        except AsrUnavailableError as exc:
+            problem = str(exc)
+        except OSError as exc:
             problem = f"không đọc được mô hình ({type(exc).__name__})"
         if problem is not None:
             log.warning("nhận dạng giọng nói chưa bật: %s", problem)

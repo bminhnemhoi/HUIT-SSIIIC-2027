@@ -85,6 +85,20 @@ const alert = (incident_id) => ({ kind: "P1_QUA_HAN", incident_id });
 beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 }));
 afterEach(() => mock.timers.reset());
 
+test("thẻ thay đổi chỉ làm mới đúng đội và nhớ vị trí khi nối lại", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("boot", 41));
+  h.invalidated.length = 0;
+  h.src.emit("card.upserted", { team_id: "doi-1" }, 42);
+  mock.timers.tick(1000);
+  assert.deepEqual(h.invalidated, [JSON.stringify(["field", "cards", "doi-1"])]);
+  h.src.fail();
+  mock.timers.tick(3000);
+  assert.equal(h.src.since, 42);
+  h.stop();
+});
+
 describe("lần nối đầu", () => {
   test("first connection opens without since and refreshes after hello", () => {
     const h = harness();
@@ -355,6 +369,18 @@ describe("gộp cập nhật sự vụ theo khung hình (F12 T066)", () => {
     assert.equal(h.batches.length, 0, "cập nhật của kho cũ không được ghi sau khi làm mới");
     h.stop();
   });
+});
+
+test("điểm danh: phản hồi mới cập nhật danh sách đợt và nhật ký", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("boot", 11));
+  h.invalidated.length = 0;
+  h.src.emit("checkin", { round_id: "DD01" }, 12);
+  mock.timers.tick(1000);
+  assert.ok(h.invalidated.includes(JSON.stringify(["checkins"])));
+  assert.ok(h.invalidated.includes(JSON.stringify(qk.ledger)));
+  h.stop();
 });
 
 test("dừng: đóng kết nối và không nối lại", () => {

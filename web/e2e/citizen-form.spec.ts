@@ -50,6 +50,92 @@ async function usableAfterMs(browser: Browser, baseURL: string | undefined): Pro
 
 const TEXT = "Kiểm thử vị trí: nước lên tới mái, 3 người kẹt ở thôn 2 xã Hòa Thịnh";
 
+// PNG tổng hợp 1 × 1, không có dữ liệu cá nhân.
+const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const PHOTO = { name: "anh-thu.png", mimeType: "image/png", buffer: Buffer.from(PIXEL, "base64") };
+
+test.describe("ảnh không bắt buộc (F05 T038, F21 T034)", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test("gửi lại giữ ảnh và khóa, bản nháp không lưu ảnh, gửi tin khác bỏ ảnh", async ({ page }) => {
+    const external = await blockExternal(page);
+    const sent: { key?: string; body: unknown }[] = [];
+    await page.route("**/api/messages", (route) => {
+      const request = route.request();
+      if (request.method() !== "POST") return route.continue();
+      sent.push({ key: request.headers()["idempotency-key"], body: request.postDataJSON() });
+      return sent.length === 1 ? route.abort("connectionreset") : route.continue();
+    });
+    await page.goto("/gui-yeu-cau");
+    const message = page.getByLabel("Bạn ở đâu, chuyện gì đang xảy ra?");
+    const send = page.getByRole("button", { name: "Gửi yêu cầu", exact: true });
+    await message.fill(TEXT);
+    await page.getByLabel(/ảnh không bắt buộc/i).setInputFiles(PHOTO);
+    await send.click();
+    await expect(page.getByText("Chưa gửi được.")).toBeVisible();
+    const draft = await page.evaluate(() => sessionStorage.getItem("ban-truc.citizen-draft"));
+    expect(draft).toContain(TEXT);
+    expect(draft).not.toContain(PIXEL);
+    expect(draft).not.toContain(PHOTO.name);
+    await page.getByRole("button", { name: "Gửi lại" }).click();
+    await expect(page.getByText("Mã phiếu của bạn")).toBeVisible();
+    expect(sent).toHaveLength(2);
+    expect(sent[0].key).toBeTruthy();
+    expect(sent[0].body).toMatchObject({ text: TEXT, images: [{ mime: "image/png", data_b64: PIXEL }] });
+    expect(sent[1]).toEqual(sent[0]);
+    await page.getByRole("button", { name: "Gửi tin khác" }).click();
+    await message.fill(TEXT + " (không kèm ảnh)");
+    await send.click();
+    await expect(page.getByText("Mã phiếu của bạn")).toBeVisible();
+    expect(sent[2].body).not.toHaveProperty("images");
+    expect(external).toEqual([]);
+  });
+
+  test("máy chủ trả 413 thì phần chữ vẫn đến nơi và phiếu ghi rõ đã bỏ ảnh", async ({ page }) => {
+    await blockExternal(page);
+    const keys: (string | undefined)[] = [];
+    await page.route("**/api/messages", (route) => {
+      const request = route.request();
+      if (request.method() !== "POST") return route.continue();
+      keys.push(request.headers()["idempotency-key"]);
+      return request.postDataJSON().images
+        ? route.fulfill({ status: 413, json: { detail: "Ảnh quá lớn" } })
+        : route.continue();
+    });
+    await page.goto("/gui-yeu-cau");
+    await page.getByLabel("Bạn ở đâu, chuyện gì đang xảy ra?").fill(TEXT);
+    await page.getByLabel(/ảnh không bắt buộc/i).setInputFiles(PHOTO);
+    await page.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
+    await expect(page.getByText("Mã phiếu của bạn")).toBeVisible();
+    await expect(page.getByText(/đã được gửi không kèm ảnh/i)).toBeVisible();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toEqual(keys[0]);
+  });
+
+  test("không có GPS và chọn quá số ảnh vẫn gửi được chữ cùng đường dẫn bản đồ", async ({ page }) => {
+    const external = await blockExternal(page);
+    await page.addInitScript(() => Object.defineProperty(navigator, "geolocation", { value: undefined }));
+    await page.goto("/gui-yeu-cau");
+    const photos = page.getByLabel(/ảnh không bắt buộc/i);
+    await expect(photos).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Gửi vị trí của tôi" })).toHaveCount(0);
+    await expect(page.getByText(/thôn, xã và một mốc gần nhà/i)).toBeVisible();
+    const text = TEXT + " https://maps.google.com/?q=13.0912,109.2345";
+    await page.getByLabel("Bạn ở đâu, chuyện gì đang xảy ra?").fill(text);
+    await photos.setInputFiles([PHOTO, PHOTO, PHOTO, PHOTO]);
+    await expect(page.locator("form").getByRole("alert")).toContainText("3 ảnh");
+    const posted = page.waitForRequest((r) => r.url().endsWith("/api/messages") && r.method() === "POST");
+    await page.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
+    const body = (await posted).postDataJSON();
+    expect(body.text).toBe(text);
+    expect(body.images).toBeUndefined();
+    expect(body.location).toBeUndefined();
+    await expect(page.getByText("Mã phiếu của bạn")).toBeVisible();
+    expect(external).toEqual([]);
+  });
+});
+
 test.describe("cấp quyền vị trí", () => {
   test.use({
     permissions: ["geolocation"],

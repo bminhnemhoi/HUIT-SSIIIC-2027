@@ -81,6 +81,15 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
 - **Phương án đã cân nhắc**: chạy thêm một bộ nhận dạng thứ hai để đối chiếu: gấp đôi thời gian và bộ nhớ trên laptop; để
   GĐ2+.
 
+### Bổ sung R5, 31/12/2026: giải mã âm thanh
+
+- **Quyết định**: không dùng PyAV. WAV PCM đọc bằng thư viện chuẩn và numpy; tệp nén đưa qua stdin của một FFmpeg bản LGPL đặt ngoài.
+  Tệp bị cắt giữa chừng không được coi là đã nghe hết: chờ người nghe.
+- **Lý do**: bánh xe `av` kèm `libx264`, `libx265` (GPL, ADR-0007 cấm). faster-whisper nhận thẳng mảng đã giải mã nên không cần sửa
+  thư viện. Tiến trình riêng tách giấy phép LGPL khỏi mã sản phẩm và một tệp hỏng không làm sập máy chủ.
+- **Phương án đã cân nhắc**: tự dựng `av` không có hai thư viện GPL (phải giữ một chuỗi dựng riêng); `soundfile` (không đọc được aac
+  của Zalo); ghi tệp tạm cho FFmpeg (giọng người gọi có thể sót trên đĩa).
+
 ## R6. Bộ đệm và nhãn nguồn
 
 - **Quyết định**: khóa bộ đệm `sha256(âm thanh)|tên mô hình|phiên bản tham số`; tệp `asr_cache_path` riêng, không chung với bộ
@@ -155,8 +164,8 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
 2. Ai ghi ba giọng, mẫu đồng ý và thời hạn lưu? Mặc định: thành viên và tình nguyện viên đọc kịch bản tổng hợp, ký mẫu của
    Vai A; âm thanh để ngoài kho mã công khai; kho mã chỉ giữ bản chép chuẩn, nhãn, mã băm và bản ghi đồng ý đã ẩn danh; xóa
    âm thanh sau Chung kết trừ khi người ghi đồng ý giữ.
-3. Chọn bộ nhận dạng nào, và chấp nhận thư viện giải mã LGPL đóng kèm không? Mặc định: chọn theo R3 trên phần chọn; chấp nhận
-   liên kết động; Vai A ghi ngoại lệ.
+3. Chọn bộ nhận dạng nào, và chấp nhận FFmpeg bản LGPL chạy ngoài không? Mặc định: chọn theo R3 trên phần chọn; FFmpeg chờ Vai A
+   quyết ở T049, chưa đặt thì chỉ phiên âm WAV.
 4. Tin thoại thật từ bot nhắn tin có thuộc GĐ1 không? Mặc định: không; GĐ1 chỉ có phát lại và tải tệp trên web; tin thoại từ
    bot thuộc F05.
 5. S1-0046 (nhãn P3, chỉ xin gạo) đang thành P1 giả vì "cấp cứu y tế" lấy từ câu hỏi của tổng đài viên; GĐ0 có kéo bản sửa

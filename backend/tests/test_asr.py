@@ -268,7 +268,8 @@ def model_dir(tmp_path) -> Path:
     folder = tmp_path / "phowhisper-thu"
     folder.mkdir()
     (folder / "model.bin").write_bytes(b"trong so gia")
-    (folder / "config.json").write_text("{}", encoding="utf-8")
+    for name in ("config.json", "tokenizer.json", "vocabulary.json"):
+        (folder / name).write_text("{}", encoding="utf-8")
     return folder
 
 
@@ -278,12 +279,15 @@ class FakeWhisper:
     seen: ClassVar[dict[str, Any]] = {}
     segments: ClassVar[list[SimpleNamespace]] = []
     duration: ClassVar[float] = 9.0
+    bands: ClassVar[tuple[int, int]] = (80, 80)  # số dải mel mô hình cần, số dải bộ đặc trưng tạo ra
 
     def __init__(self, path: str, **options: Any) -> None:
         type(self).seen = {"path": path, "options": options}
+        self.model = SimpleNamespace(n_mels=self.bands[0])
+        self.feature_extractor = SimpleNamespace(mel_filters=[[0.0]] * self.bands[1])
 
     def transcribe(self, audio: Any, **params: Any) -> tuple[Any, SimpleNamespace]:
-        type(self).seen |= {"audio": audio.read(), "params": params}
+        type(self).seen |= {"audio": audio, "params": params}
         return iter(self.segments), SimpleNamespace(duration=self.duration)
 
 
@@ -299,6 +303,7 @@ def whisper(monkeypatch) -> type[FakeWhisper]:
     install_whisper(monkeypatch)
     monkeypatch.setattr(FakeWhisper, "segments", [])
     monkeypatch.setattr(FakeWhisper, "duration", 9.0)
+    monkeypatch.setattr(FakeWhisper, "bands", (80, 80))
     return FakeWhisper
 
 
@@ -322,10 +327,11 @@ def test_faster_whisper_runs_from_local_files_with_fixed_params(whisper, model_d
         ),
     ]
     engine = FasterWhisperEngine(model_dir, "int8")
-    heard = engine.transcribe(b"wav", 120)
+    heard = engine.transcribe(tone(1), 120)
     assert whisper.seen["path"] == str(model_dir)
     assert whisper.seen["options"] == {"device": "cpu", "compute_type": "int8", "local_files_only": True}
-    assert whisper.seen["audio"] == b"wav"
+    given = whisper.seen["audio"]
+    assert (given.dtype.name, given.shape) == ("float32", (3200,)), "0,2 giây ở 16 kHz, đã giải mã sẵn"
     params = whisper.seen["params"]
     assert (params["language"], params["temperature"], params["word_timestamps"]) == ("vi", 0.0, True)
     assert params["condition_on_previous_text"] is False
@@ -349,7 +355,7 @@ def test_faster_whisper_stops_before_decoding_a_long_file(whisper, model_dir):
     whisper.duration = 121.0
     whisper.segments = never()  # pyright: ignore[reportAttributeAccessIssue]
     with pytest.raises(AsrTooLongError):
-        FasterWhisperEngine(model_dir, "int8").transcribe(b"wav", 120)
+        FasterWhisperEngine(model_dir, "int8").transcribe(tone(1), 120)
 
 
 @pytest.mark.parametrize(
@@ -376,6 +382,53 @@ def test_health_says_what_is_missing(monkeypatch, tmp_path, model_dir, installed
         assert word in status["reason"]
         assert status["note"] == NOT_READY_VI
         assert str(tmp_path) not in status["reason"], "không lộ đường dẫn trên máy chủ"
+
+
+@pytest.mark.parametrize("name", ["config.json", "tokenizer.json", "vocabulary.json"])
+def test_half_copied_model_folder_is_not_ready(whisper, model_dir, name):
+    """T026: chép thiếu tệp thì ``/health`` nói ngay thiếu tệp nào, không đợi đến tin thoại đầu tiên."""
+    (model_dir / name).unlink()
+    status = open_recogniser("faster_whisper", model_dir=model_dir).status()
+    assert status["ready"] is False
+    assert name.split(".")[0] in status["reason"]
+    assert str(model_dir) not in status["reason"]
+
+
+def test_older_conversion_with_a_text_vocabulary_is_ready(whisper, model_dir):
+    (model_dir / "vocabulary.json").rename(model_dir / "vocabulary.txt")
+    assert open_recogniser("faster_whisper", model_dir=model_dir).status()["ready"] is True
+
+
+def test_compressed_note_without_ffmpeg_waits_and_wav_still_works(whisper, model_dir):
+    """Tin aac của Zalo khi máy chưa có FFmpeg: tin đó chờ người nghe, không mang tiếng "máy đã nghe", tin WAV vẫn chạy."""
+    whisper.segments = [
+        SimpleNamespace(
+            start=0.0, end=0.2, text="cứu", words=words(0.9), no_speech_prob=0.1, compression_ratio=1.0
+        )
+    ]
+    recogniser = open_recogniser("faster_whisper", model_dir=model_dir)
+    heard = recogniser.recognise(b"\xff\xf1" + b"\0" * 64, "a" * 64)
+    assert (heard.unheard, heard.model_version) == ("chua_bat_nhan_dang", "-")
+    assert recogniser.status()["cache_entries"] == 0
+    assert recogniser.status()["ready"] is True
+    assert recogniser.recognise(tone(1), "b" * 64).unheard is None
+
+
+def test_refused_ffmpeg_is_named_by_health_without_its_path(whisper, model_dir, tmp_path):
+    status = open_recogniser("faster_whisper", model_dir=model_dir, ffmpeg=tmp_path / "khong-co.exe").status()
+    assert status["ready"] is False
+    assert "CUUNAN_ASR_FFMPEG" in status["reason"]
+    assert str(tmp_path) not in status["reason"]
+
+
+def test_model_that_needs_other_features_stops_the_recogniser(whisper, model_dir, monkeypatch):
+    """Mô hình large-v3 cần 128 dải mel; thiếu ``preprocessor_config.json`` thì gói tạo 80 và mọi tin đều hỏng."""
+    monkeypatch.setattr(whisper, "bands", (128, 80))
+    recogniser = open_recogniser("faster_whisper", model_dir=model_dir)
+    assert recogniser.recognise(tone(1), "a" * 64).unheard == "chua_bat_nhan_dang"
+    status = recogniser.status()
+    assert status["ready"] is False
+    assert "preprocessor_config.json" in status["reason"]
 
 
 def test_turned_off_is_the_default_and_says_so(center):

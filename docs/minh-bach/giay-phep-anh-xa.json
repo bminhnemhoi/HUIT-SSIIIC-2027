@@ -942,6 +942,46 @@
       "phien_ban": "2.1.2",
       "spdx": "LicenseRef-GSAP-Standard-No-Charge",
       "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 31/12/2026, chờ Vai A duyệt (F20 T049): trường License ghi MIT (đúng với tệp LICENSE trong kho mã; gói cài không kèm tệp giấy phép). Bánh xe cho Windows đóng kèm libiomp5md.dll (Intel OpenMP), cudnn64_9.dll (NVIDIA cuDNN) và mã oneMKL nằm trong ctranslate2.dll, đều là giấy phép riêng. Bánh xe cho Linux kèm libgomp (GPL-3.0 có ngoại lệ GCC Runtime Library)",
+      "goi": "ctranslate2",
+      "ngay_duyet": "",
+      "phien_ban": "4.9.5",
+      "spdx": "MIT AND LicenseRef-Intel-Simplified AND LicenseRef-NVIDIA-cuDNN",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 31/12/2026, chờ Vai A duyệt (F20 T049): trường License ghi Apache 2.0; tệp LICENSE là Apache License 2.0",
+      "goi": "flatbuffers",
+      "ngay_duyet": "",
+      "phien_ban": "26.12.11",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 31/12/2026, chờ Vai A duyệt (F20 T049): License-Expression ghi Apache-2.0; tệp LICENSE là Apache License 2.0; gói chỉ có trên một số nền tảng nên phải ánh xạ",
+      "goi": "hf-xet",
+      "ngay_duyet": "",
+      "phien_ban": "1.8.2",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 31/12/2026, chờ Vai A duyệt (F20 T049): trường License ghi Apache-2.0; tệp LICENSE là Apache License 2.0",
+      "goi": "huggingface-hub",
+      "ngay_duyet": "",
+      "phien_ban": "2.9.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
+    },
+    {
+      "ghi_chu": "Claude đề xuất 31/12/2026, chờ Vai A duyệt (F20 T049): chỉ có nhãn phân loại PyPI Apache Software License, gói cài không kèm tệp giấy phép; bản 1.0.1 cùng dự án khai License-Expression Apache-2.0",
+      "goi": "tokenizers",
+      "ngay_duyet": "",
+      "phien_ban": "0.23.3",
+      "spdx": "Apache-2.0",
+      "vai_duyet": ""
     }
   ],
   "ngoai_le": [
@@ -1088,6 +1128,14 @@
       "ngay_duyet": "23/12/2026",
       "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
       "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 31/12/2026, chờ Vai A duyệt (F20 T049): điều khoản NVIDIA chỉ cho dùng cuDNN trên máy có GPU NVIDIA",
+      "goi": "ctranslate2",
+      "ly_do": "chạy mô hình giọng nói trên CPU, dùng nguyên bản; xóa cudnn64_9.dll sau khi cài (đã thử: bộ nhận dạng vẫn chạy); không đóng gói lại hay phát hành bánh xe này cùng sản phẩm",
+      "ngay_duyet": "",
+      "spdx": "MIT AND LicenseRef-Intel-Simplified AND LicenseRef-NVIDIA-cuDNN",
+      "vai_duyet": ""
     }
   ]
 }
