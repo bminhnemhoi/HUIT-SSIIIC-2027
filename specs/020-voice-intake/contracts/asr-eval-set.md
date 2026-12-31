@@ -10,6 +10,12 @@
 | `eval/asr/DONG-Y.md` (mới) | Có | mẫu văn bản đồng ý, không có chữ ký; ngày 30/12/2026 còn là bản nháp chờ Vai A duyệt |
 | `eval/asr/wer.py` (mới) | Có | bộ tính, thư viện chuẩn; đọc bảng khai bằng PyYAML đã có trong nhóm dev của backend |
 | `eval/asr/mix_noise.py` (mới) | Có | trộn tiếng nền vào đoạn sạch ở SNR định trước, in mã băm, thời lượng và SNR; không ghi vào kho mã, không sinh `consent_ref` |
+| `eval/asr/KE-HOACH.md`, `eval/asr/ke-hoach.yaml` (mới) | Có | kế hoạch 60 đoạn [Mục tiêu] cho 9 người đọc; chỗ trống, không phải mã người |
+| `eval/asr/check_set.py` (mới) | Có | kiểm bảng khai, báo còn thiếu gì theo từng việc; chỉ đọc |
+| `eval/asr/transcripts.py` (mới) | Có | phát phiếu chép trống, so hai lượt, ghi bản thống nhất; phiếu nằm ngoài kho mã |
+| `eval/asr/GIAO-THUC.md` (mới) | Có | luật chọn bộ nhận dạng, chọn ngưỡng và đóng băng; đề xuất, chờ Vai A duyệt |
+| `eval/asr/recognise.py`, `eval/asr/choose.py` (mới) | Có | nghe tập bằng bộ nhận dạng của sản phẩm; chọn trên phần `chon` |
+| `eval/asr/lua-chon.json`, `eval/asr/kiem-da-chay.json` | Có, chỉ khi đã chạy thật | lựa chọn đã đóng băng; dấu phần `kiem` đã chạy |
 | `eval/asr/KET-QUA.md` (mới) | Có | báo cáo trên phần kiểm (mục 4) |
 | Tệp âm thanh | Không | thư mục do Vai E giữ, đường dẫn qua biến môi trường `CUUNAN_ASR_EVAL_DIR` |
 | Bản ký đồng ý | Không | Vai A giữ; trong kho chỉ có `consent_ref` |
@@ -36,6 +42,8 @@ Mỗi dòng của `demo_scripts` chỉ có `script_id`, `noise` và `target_snr_
   reference: "alo cứu với nhà tui ở thôn mỹ xuân xã hòa thịnh huyện tây hòa ..."
   critical: {people_count: "6", location: ["mỹ xuân", "hòa thịnh", "tây hòa"], hazard: ["nước lên tới giường"]}
   consent_ref: DY-2026-031     # có thì mới được tính
+  ref_passes: 2                # số lượt chép độc lập đã thống nhất; transcripts.py ghi
+  ref_diff: 1                  # số từ hai lượt chép khác nhau trước khi thống nhất
 ```
 
 ## 3. Luật của bộ tính
@@ -48,6 +56,8 @@ Mỗi dòng của `demo_scripts` chỉ có `script_id`, `noise` và `target_snr_
    bản}}` và đưa vào bằng `--hyp`. Đoạn không có bản nhận dạng tính là sai hết, được đếm riêng, không bị bỏ ra. Tệp âm thanh
    tên `<clip_id>.wav` trong thư mục `CUUNAN_ASR_EVAL_DIR`.
 6. Chuẩn hóa văn bản và cách tính WER, lỗi trường quan trọng, khoảng tin cậy theo `research.md` R9; hạt giống cố định.
+7. Chế độ ra kết quả từ chối khi có đoạn chưa đủ `ref_passes: 2`. Báo cáo ghi tỉ lệ từ khác nhau giữa hai lượt chép.
+8. `recognise.py --split kiem` chỉ chạy một lần, sau khi bảng khai, giao thức và lựa chọn đã vào sổ đóng băng.
 
 ## 4. Báo cáo `eval/asr/KET-QUA.md`
 
