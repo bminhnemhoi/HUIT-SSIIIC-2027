@@ -189,7 +189,6 @@ test("ngoai dia ban", async ({ page, request }) => {
   const point = { lat: 21.0285, lon: 105.8542 };
   const label = page.getByText(/chưa có vị trí dùng được/i);
   const beforeCount = await label.count();
-  const centerBefore = await mapCenter(page);
 
   await mockEmit(
     request,
@@ -203,7 +202,8 @@ test("ngoai dia ban", async ({ page, request }) => {
   // Phần đã có: sự vụ vẫn có mặt ở hàng đợi, và bản đồ không tự bay tới tọa độ đó.
   await expect(page.locator('[data-id="inc-ngoai-dia-ban"]')).toBeVisible();
   await waitMapSettled(page);
-  expect(await mapCenter(page), "Bản đồ tự bay tới tọa độ ngoài địa bàn").toEqual(centerBefore);
+  // Không so với tâm lúc đầu: máy chậm thì bản đồ còn bay tới sự vụ tự mở đầu tiên. Hà Nội cách địa bàn 8 độ vĩ.
+  expect((await mapCenter(page)).lat, "Bản đồ tự bay tới tọa độ ngoài địa bàn").toBeLessThan(point.lat - 5);
 
   // Điểm Hà Nội không được đưa vào nguồn dữ liệu bản đồ.
   await expect
