@@ -125,8 +125,12 @@ def _index_first(audio: bytes) -> bytes:
                 b"stco",
                 b"co64",
             ):  # bảng vị trí dữ liệu: dữ liệu lùi lại đúng cỡ mục lục
-                count = struct.unpack_from(">I", index, box + 12)[0]
-                places = np.frombuffer(index, ">u4" if kind == b"stco" else ">u8", count, box + 16)
+                width = 4 if kind == b"stco" else 8
+                count = struct.unpack_from(">I", index, box + 12)[0] if length >= 16 else 0
+                # Bảng phải nằm gọn trong hộp của nó: nhiều hộp nhỏ cùng khai bảng dài sẽ làm máy cộng lại cả tệp mỗi hộp
+                if length < 16 or count > (length - 16) // width:
+                    raise ValueError("tệp MP4 hỏng")
+                places = np.frombuffer(index, f">u{width}", count, box + 16)
                 places += size
 
     shift(8, size, (b"trak", b"mdia", b"minf", b"stbl"))

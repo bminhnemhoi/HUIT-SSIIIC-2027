@@ -224,6 +224,17 @@ def test_phone_m4a_gets_its_index_first_and_still_points_at_the_sound(monkeypatc
         Decoder(program)((head + sound + spots(9))[:-3], 120)
 
 
+@pytest.mark.parametrize("table", [struct.pack(">II", 0, 2) + bytes(4), bytes(4)])
+def test_mp4_table_cannot_reach_outside_its_own_box(monkeypatch, program, table):
+    """Nhiều hộp nhỏ cùng khai bảng dài tới cuối tệp từng làm việc giải mã tăng theo bình phương cỡ tệp."""
+    calls = fake(monkeypatch, stdout=bytes(400))
+    rows = box(b"stco", table) + box(b"free", bytes(64))
+    index = box(b"moov", box(b"trak", box(b"mdia", box(b"minf", box(b"stbl", rows)))))
+    with pytest.raises(ValueError, match="MP4 hỏng"):
+        Decoder(program)(box(b"ftyp", b"M4A ") + box(b"mdat", b"TIENG") + index, 120)
+    assert len(calls) == 1, "chỉ có lần kiểm giấy phép, FFmpeg không nhận tệp hỏng"
+
+
 def test_ffmpeg_failure_and_long_file(monkeypatch, program):
     fake(monkeypatch, returncode=1, stdout=bytes(400))
     with pytest.raises(ValueError, match="không giải mã được"):
