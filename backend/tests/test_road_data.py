@@ -22,7 +22,7 @@ from cuunan.domain.enums import TeamMode
 from cuunan.geo.closures import containing, crosses, layer_from_flood_geojson
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.road_router import CLASSES, LocalRoadRouter
-from cuunan.geo.routing import RouteNotFoundError
+from cuunan.geo.routing import OutsideRoadDataError, RouteNotFoundError
 from cuunan.replay import ReplayRunner, load_scenario
 from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
@@ -33,7 +33,7 @@ DATA = Path(__file__).resolve().parents[2] / "data"
 ROADS = DATA / "reference" / "road_graph"
 TABLE = DATA / "reference" / "travel_time" / "travel_times.json"
 S1, S3 = "S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10"
-# Nơi duy nhất trong nhãn không có đường nào trong vòng 5 km (vùng núi, 6,2 km): không giao cho xe, không đoán thời gian.
+# Nơi duy nhất trong nhãn không có đường nào trong vòng 5 km (vùng núi, 6,2 km): thiếu dữ liệu, cặp đó về ước lượng.
 NO_ROAD = {S1: set(), S3: {(16.004362, 107.597858)}}
 
 
@@ -76,7 +76,7 @@ def test_every_road_base_reaches_every_labelled_place(router, scenario_id):
     ratios = []
     for a, b in itertools.product(bases, places):
         if b in NO_ROAD[scenario_id]:
-            with pytest.raises(RouteNotFoundError):
+            with pytest.raises(OutsideRoadDataError):
                 router.route(a, b, exclude=())
             continue
         r = router.route(a, b, exclude=())

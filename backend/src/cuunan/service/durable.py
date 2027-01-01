@@ -30,6 +30,7 @@ from cuunan.ledger import GENESIS
 from cuunan.service.automation import AutomationSwitch
 from cuunan.service.blind import BlindAssessment, BlindSwitch
 from cuunan.service.images import ImageStatus
+from cuunan.service.plan_version import ProposedPlan
 from cuunan.store.checkpoints import clear_checkpoints
 
 if TYPE_CHECKING:
@@ -107,6 +108,7 @@ class SessionKeeper:
         # Phương án đang chờ: mã luồng của đồ thị và đội giữ cho P1 chờ xem lại
         keep("plan_threads", str, lambda: c._plan_threads, c._plan_threads.update)
         keep("held_teams", dict[str, str], lambda: c._held_teams, c._held_teams.update)
+        keep("plans_proposed", ProposedPlan, lambda: c._proposed, c._proposed.update)
         keep("pending_docs", tuple[str, str], lambda: c._pending_docs, c._pending_docs.update)
         keep("report_areas", list[str], lambda: c._report_areas, c._report_areas.update)
         keep("cap_status_reasons", str, lambda: c._cap_status_reasons, c._cap_status_reasons.update)

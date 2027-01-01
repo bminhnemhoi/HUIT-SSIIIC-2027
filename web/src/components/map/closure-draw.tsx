@@ -103,7 +103,8 @@ function DrawForm({ draft: { draw, reason, setReason } }: { draft: ClosureDraft 
   return (
     <form onSubmit={submit} className="space-y-4">
       <p className="text-ui-sm text-ink-soft [text-wrap:pretty]">
-        Vẽ chỗ xe không qua được. Phương án lập sau khi lưu sẽ xét vùng này.
+        Vẽ chỗ xe không qua được. Phương án lập sau khi lưu sẽ cảnh báo lệnh đường bộ nào cắt qua vùng này. Máy có thể
+        chưa tìm được đường tránh, nên hỏi đội trước khi duyệt.
       </p>
       <AreaDrawPanel draw={draw} />
       <ReasonField id={id} label="Lý do chặn đường" value={reason} onChange={setReason} />

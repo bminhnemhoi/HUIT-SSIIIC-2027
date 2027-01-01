@@ -42,6 +42,8 @@ class TaskCard(BaseModel):
     mode: TeamMode
     route_ref: str | None
     eta_minutes: float = Field(gt=0)
+    # Vị trí đã đổi sau khi duyệt: thời gian ở trên là của chỗ cũ. Không tự tính lại, vì đội có thể đã rời căn cứ.
+    eta_outdated: bool = False
     has_contact: bool
     approver_id: str
     approved_at: AwareDatetime
@@ -152,6 +154,8 @@ def update_card(card: TaskCard, inc: Incident, now: datetime, *, has_contact: bo
     changed = [name for name in _VERSIONED if fields[name] != getattr(card, name)]
     if not any(value != getattr(card, name) for name, value in fields.items()):
         return card
+    if "lat" in changed or "lon" in changed:
+        fields |= {"eta_outdated": True, "route_ref": None}  # tuyến cũ cũng dẫn tới chỗ cũ
     return TaskCard.model_validate(
         {
             **card.model_dump(),

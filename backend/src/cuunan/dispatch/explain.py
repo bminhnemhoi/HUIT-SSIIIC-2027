@@ -83,6 +83,7 @@ class OrderFact:
     earliest: bool
     access_point_only: bool
     crosses_closure: bool
+    crosses_drawn: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +195,7 @@ def plan_facts(
             earliest=n < SHOWN and stop == 1 and _is_earliest(a, incidents[a.incident_id], available, road),
             access_point_only=a.access_point_only,
             crosses_closure=a.crosses_closure,
+            crosses_drawn=a.crosses_drawn,
         )
         for n, (a, stop) in enumerate(rows)
     ]
@@ -267,6 +269,8 @@ def _order_vi(o: OrderFact, hide: bool) -> str:
         text += f" Sự vụ này đông hơn sức chở của đội ({o.capacity} người): cần thêm chuyến hoặc thêm đội."
     if o.access_point_only:
         text += " Xe chỉ tới được mép vùng ngập."
+    elif o.crosses_drawn:
+        text += " Đường thẳng tới đó cắt vùng chặn người trực vẽ, máy chưa tìm đường tránh: hỏi đội trước khi duyệt."
     elif o.crosses_closure:
         text += " Đường thẳng tới đó cắt vùng ngập nên có thể lâu hơn."
     return text

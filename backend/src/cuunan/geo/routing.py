@@ -31,11 +31,11 @@ class RouterTimeoutError(RouterError):
 
 
 class RoadDataMissingError(RouterError):
-    """Bộ định tuyến cục bộ không có tệp mạng đường nào dùng được: cả lượt phải ước lượng."""
+    """Thiếu hay hỏng tệp mạng đường: cặp đó phải ước lượng. Thông điệp là lý do cho người trực đọc."""
 
 
 class OutsideRoadDataError(RouterError):
-    """Điểm đi ở ngoài vùng có dữ liệu đường: riêng cặp đó phải ước lượng, các cặp khác vẫn có tuyến."""
+    """Điểm đi hoặc điểm đến ở ngoài vùng có dữ liệu đường: riêng cặp đó phải ước lượng, các cặp khác vẫn có tuyến."""
 
 
 class RouteNotFoundError(RouterError):

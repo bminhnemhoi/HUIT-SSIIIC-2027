@@ -22,13 +22,14 @@ function Stroke({ kind }: { kind: RouteKind }) {
 export function RouteKeyItems({ routes }: { routes: readonly MapRoute[] }) {
   const kinds = new Set(routes.map((r) => r.kind ?? "uoc_luong"));
   const last = routes.some((r) => r.edge);
+  const outdated = routes.some((r) => r.outdated);
   const crossing = routes.filter((r) => r.crosses).length;
   return (
     <>
       {KINDS.filter((k) => kinds.has(k)).map((k) => (
         <li key={k} className="flex items-center gap-2">
           <Stroke kind={k} />
-          {KIND_VI[k]}
+          {k === "duong_bo" && outdated ? "Đường bộ, tính trước khi lớp chặn đổi" : KIND_VI[k]}
         </li>
       ))}
       {last && (
@@ -40,7 +41,7 @@ export function RouteKeyItems({ routes }: { routes: readonly MapRoute[] }) {
       {crossing > 0 && (
         <li className="flex items-center gap-2">
           <TriangleAlertIcon className="mx-1.5 size-4 shrink-0 text-review-ink" aria-hidden />
-          Đường thẳng cắt vùng chặn, kiểm với đội
+          Đường thẳng cắt vùng ngập hoặc vùng chặn, kiểm với đội
         </li>
       )}
     </>

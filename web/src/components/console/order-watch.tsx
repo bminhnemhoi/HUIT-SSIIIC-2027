@@ -20,6 +20,7 @@ import type { IncidentView, TaskCard, Team, TeamContactResult } from "@/lib/api/
 import { fmtTime } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import {
+  CARD_NOT_REACHED_BY_DESK,
   LATE_STATUS_VI,
   blockedReports,
   channelMissed,
@@ -44,10 +45,10 @@ export function OrderWatch({ incidents, teams }: { incidents: IncidentView[]; te
   const desk = DESK_ROLES.includes(identity.role);
   const canRecall = RECALL_ROLES.includes(identity.role);
   const now = useHealth().data?.now;
-  const cards = useAllCards(teams.map((t) => t.team_id));
+  const { cards, unread } = useAllCards(teams.map((t) => t.team_id));
   const closures = useClosures(desk);
   if (!desk) return null;
-  const rows = watchRows(incidents, cards);
+  const rows = watchRows(incidents, cards, unread);
   // Chưa đọc được lớp chặn thì chưa biết đã vẽ hay chưa: vẫn gợi ý, thừa một lời nhắc hơn là thiếu.
   const blocked = blockedReports(cards, incidents, closures.data?.features ?? []);
   if (rows.length === 0 && blocked.length === 0) return null;
@@ -86,7 +87,7 @@ function Alert({ children }: { children: ReactNode }) {
 }
 
 function OrderRow({
-  row: { incident: inc, card, running, toCall },
+  row: { incident: inc, card, running, unread, toCall },
   now,
   nameOf,
   canRecall,
@@ -120,6 +121,7 @@ function OrderRow({
           {silence.check_result === "khong_lien_lac_duoc" && ` Đã gọi lúc ${fmtTime(silence.checked_at)}, không gọi được.`}
         </Alert>
       )}
+      {unread && <Alert>Chưa đọc được thẻ của đội này, gọi đội để hỏi đã nhận lệnh chưa.</Alert>}
       {channelMissed(card) && (
         <Alert>
           Đội chưa nhận qua kênh nhắn tin, gọi đội để báo lệnh. {card?.channel_simulated && <SimulatedLabel>kênh mô phỏng</SimulatedLabel>}
@@ -232,7 +234,13 @@ function RecallForm({
   };
   const recall = async () => {
     await m.mutateAsync({ incidentId: incident.incident_id, teamId, reason: reason.trim() });
-    toast.success(`Đã thu hồi lệnh ${ticket}`, { description: "Sự vụ về hàng chờ điều động. Đề xuất phương án để giao đội khác." });
+    toast.success(`Đã thu hồi lệnh ${ticket}`, {
+      description:
+        // Đội hỗ trợ không có thẻ riêng nên không máy nào báo cho họ dừng: chỉ còn cuộc gọi của người trực.
+        (support.length > 0 ? `Gọi báo cả đội hỗ trợ dừng lại: ${support.join(", ")}. ` : "") +
+        "Sự vụ về hàng chờ điều động. Đề xuất phương án để giao đội khác.",
+      duration: support.length > 0 ? Infinity : undefined,
+    });
     onClose();
   };
   return (
@@ -277,18 +285,19 @@ function ClosureHint({ card, team }: { card: TaskCard; team: string }) {
   if (hidden) return null;
   const last = (ledger.data ?? []).findLast((e) => e.action === "STATE:EN_ROUTE->BLOCKED");
   const said = typeof last?.payload.reason === "string" ? last.payload.reason : "";
+  const byDesk = card.revoked_reason === CARD_NOT_REACHED_BY_DESK;
   return (
     <li className="py-3 text-ui-sm" aria-label={`Đường tới ${card.ticket_code} có thể bị chặn`}>
       <p className="font-semibold">
-        {team} báo không tiếp cận được <span className="font-mono text-xs font-normal">{card.ticket_code}</span>
+        {byDesk ? `Chỉ huy báo ${team} không tới được` : `${team} báo không tiếp cận được`} <span className="font-mono text-xs font-normal">{card.ticket_code}</span>
       </p>
       <p className="text-ink-soft">
         {fmtTime(card.updated_at)}
-        {said && `, đội ghi: ${said}`}
+        {said && `, ${byDesk ? "chỉ huy" : "đội"} ghi: ${said}`}
       </p>
       <p className="mt-1">
-        Nếu đường bị ngập hoặc sạt lở, vẽ vùng chặn quanh chỗ đó để phương án sau tránh ra. Hệ thống không tự thêm vùng
-        chặn.
+        Nếu đường bị ngập hoặc sạt lở, vẽ vùng chặn quanh chỗ đó: lệnh nào cắt qua sẽ có cảnh báo. Hệ thống không tự
+        thêm vùng chặn.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <Button asChild variant="outline" className="h-10">

@@ -14,7 +14,8 @@ Mỗi cặp đội–sự vụ đường bộ ra đúng một trong ba kết qu�
 - **ước lượng** (``uoc_luong``): bộ định tuyến quá hạn, lỗi, hoặc trả tuyến cắt vùng chặn. Thời gian là đường chim bay
   như GĐ0, cờ ``crosses_closure`` khi đường thẳng cắt lớp chặn, và cặp được đếm vào ``fallback_pairs`` (FR-014).
   Quá hạn hay lỗi một lần thì bộ định tuyến bị coi là vắng cho cả lượt: không bắt người chỉ huy chờ n lần thời hạn. Căn cứ
-  ở ngoài vùng có dữ liệu đường thì chỉ các cặp của đội đó phải ước lượng.
+  hoặc sự vụ ở ngoài vùng có dữ liệu đường, hay tệp mạng đường thiếu hoặc hỏng, thì chỉ các cặp đó phải ước lượng: thiếu dữ
+  liệu không phải là không tới được.
 
 Bản gọn: chỉ tính chặng từ căn cứ tới sự vụ, nên khi có tuyến, mỗi đội đường bộ nhận MỘT điểm mỗi phương án (chặng nối
 tiếp giữa hai sự vụ chưa được định tuyến). Ca nô không theo đường bộ (``mat_nuoc``, R7; giữ thời gian ước lượng của GĐ0,
@@ -25,14 +26,14 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from cuunan.dispatch.solver import DEFAULT_MAX_KM, DETOUR, ROUTED_MODES, _travel_s, _within, eligible
-from cuunan.domain.enums import TeamStatus
-from cuunan.domain.models import ClosureLayer, Incident, Team
+from cuunan.domain.enums import TeamMode, TeamStatus
+from cuunan.domain.models import Assignment, ClosureLayer, DispatchPlan, Incident, Team
 from cuunan.geo.closures import DEFAULT_TOLERANCE_M, access_point, containing, crosses, snapshot
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.routing import (
@@ -50,8 +51,7 @@ log = logging.getLogger(__name__)
 WORKERS = 4  # [Mục tiêu] số lượt gọi bộ định tuyến song song (R2: "gọi song song có giới hạn")
 NOT_APPLIED = "chưa áp dụng vùng ngập: "
 NO_ANSWER = NOT_APPLIED + "bộ định tuyến không trả lời"
-NO_ROAD_DATA = NOT_APPLIED + "thiếu tệp mạng đường"
-OUTSIDE_DATA = NOT_APPLIED + "căn cứ đội ở ngoài vùng có dữ liệu đường"
+OUTSIDE_DATA = NOT_APPLIED + "căn cứ đội hoặc nơi cần cứu ở ngoài vùng có dữ liệu đường"
 BAD_ROUTES = NOT_APPLIED + "tuyến của bộ định tuyến cắt vùng chặn"
 
 Pair = tuple[str, str]  # (team_id, incident_id)
@@ -150,9 +150,9 @@ def prefetch_routes(
             asks.setdefault((base, dest), []).append((pair, at_edge, target))
 
     down = threading.Event()
-    no_data = threading.Event()
+    no_data: set[str] = set()  # lý do thiếu dữ liệu, theo lời bộ định tuyến
 
-    def ask(od: tuple[LatLon, LatLon]) -> Route | Literal["none", "down", "bad", "outside"]:
+    def ask(od: tuple[LatLon, LatLon]) -> Route | Literal["none", "down", "bad", "outside", "missing"]:
         if down.is_set():
             return "down"
         try:
@@ -161,9 +161,10 @@ def prefetch_routes(
             return "none"
         except OutsideRoadDataError:
             return "outside"
-        except Exception as exc:  # quá hạn, lỗi có kiểu hay lỗi lạ của dịch vụ: coi là vắng cho cả lượt
-            if isinstance(exc, RoadDataMissingError):
-                no_data.set()
+        except RoadDataMissingError as exc:
+            no_data.add(str(exc))
+            return "missing"
+        except Exception:  # quá hạn, lỗi có kiểu hay lỗi lạ của dịch vụ: coi là vắng cho cả lượt
             log.warning("bộ định tuyến %s không trả lời; dùng ước lượng", router.name, exc_info=True)
             down.set()
             return "down"
@@ -211,11 +212,13 @@ def prefetch_routes(
     if routed or not fallback:
         label = snapshot(layer)
     elif down.is_set():
-        label = NO_ROAD_DATA if no_data.is_set() else NO_ANSWER
-    elif "bad" not in answers.values():
-        label = OUTSIDE_DATA
-    else:
+        label = NO_ANSWER
+    elif "bad" in answers.values():
         label = BAD_ROUTES
+    elif no_data:
+        label = NOT_APPLIED + min(no_data)
+    else:
+        label = OUTSIDE_DATA
     return FloodRouting(
         layer=layer,
         snapshot=label,
@@ -246,6 +249,45 @@ def drop_moved(flood: FloodRouting, teams: Iterable[Team], incidents: Iterable[I
     )
 
 
+def mark_crossing(
+    a: Assignment, line: Sequence[LatLon], layer: ClosureLayer, tolerance_m: float = DEFAULT_TOLERANCE_M
+) -> Assignment:
+    """Lệnh kèm cờ cắt vùng của ``line``: đường thẳng từ căn cứ, qua các điểm dừng trước, tới sự vụ. Ca nô và lệnh đã có
+    tuyến tránh thì giữ nguyên."""
+    if a.mode == TeamMode.CA_NO or a.route_source == "tranh_ngap":
+        return a
+    crossed = {
+        "crosses_closure": crosses(layer, line, tolerance_m),
+        "crosses_drawn": crosses(layer, line, tolerance_m, drawn_only=True),
+    }
+    return Assignment(**(a.model_dump() | crossed))
+
+
+def mark_crossings(
+    plan: DispatchPlan,
+    layer: ClosureLayer,
+    teams: Mapping[str, Team],
+    incidents: Mapping[str, Incident],
+    tolerance_m: float = DEFAULT_TOLERANCE_M,
+) -> DispatchPlan:
+    """Cờ cắt vùng cho mọi lệnh đường bộ và đi bộ chưa có tuyến tránh, cả lệnh hỗ trợ. Khi không có bộ định tuyến, đây là
+    thứ duy nhất cho người chỉ huy biết một lệnh đi qua vùng chặn vừa vẽ: máy chưa tránh được, chỉ báo.
+
+    Đội nhận nhiều điểm đi lần lượt theo giờ tới, nên chặng trước đã cắt vùng thì các lệnh sau cũng cắt."""
+    lines = {t.team_id: [(t.lat, t.lon)] for t in teams.values()}
+    marked: dict[Pair, Assignment] = {}
+    for a in sorted((*plan.assignments, *plan.support_assignments), key=lambda a: a.eta_minutes):
+        line = lines[a.team_id]
+        line.append(_point(incidents[a.incident_id]))
+        marked[(a.team_id, a.incident_id)] = mark_crossing(a, line, layer, tolerance_m)
+    return plan.model_copy(
+        update={
+            "assignments": [marked[(a.team_id, a.incident_id)] for a in plan.assignments],
+            "support_assignments": [marked[(a.team_id, a.incident_id)] for a in plan.support_assignments],
+        }
+    )
+
+
 def _mode_of(teams: list[Team], team_id: str):
     return next(t.mode for t in teams if t.team_id == team_id)
 
@@ -254,10 +296,11 @@ __all__ = [
     "BAD_ROUTES",
     "NOT_APPLIED",
     "NO_ANSWER",
-    "NO_ROAD_DATA",
     "OUTSIDE_DATA",
     "FloodRouting",
     "Leg",
     "drop_moved",
+    "mark_crossing",
+    "mark_crossings",
     "prefetch_routes",
 ]

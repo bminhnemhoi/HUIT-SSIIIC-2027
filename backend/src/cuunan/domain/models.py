@@ -585,8 +585,10 @@ class Assignment(Strict):
     route_source: Literal["tranh_ngap", "uoc_luong", "mat_nuoc", "bang_luu_san"] = "uoc_luong"
     # Sự vụ nằm trong vùng ngập: tuyến đường bộ dừng ở mép, thời gian chỉ tính chặng đường bộ (research.md R3)
     access_point_only: bool = False
-    # Ước lượng mà đường thẳng cắt lớp chặn: người chỉ huy thấy thời gian này có thể sai (F23 FR-014)
+    # Lệnh chưa có tuyến tránh mà đường thẳng cắt lớp chặn: người chỉ huy thấy thời gian này có thể sai (F23 FR-014).
+    # ``crosses_drawn``: trong các vùng bị cắt có vùng chặn do người trực vẽ, không chỉ vùng ngập lưu sẵn.
     crosses_closure: bool = False
+    crosses_drawn: bool = False
 
     @model_validator(mode="after")
     def _route(self) -> Assignment:
@@ -595,10 +597,12 @@ class Assignment(Strict):
             raise ValueError("lệnh tránh ngập phải có route_ref tới kho tuyến")
         if boat and self.route_source not in {"mat_nuoc", "uoc_luong"}:
             raise ValueError("lệnh ca nô chỉ tính theo mặt nước hoặc ước lượng, không theo đường bộ")
-        if self.crosses_closure and self.route_source != "uoc_luong":
+        if self.crosses_closure and self.route_source in {"tranh_ngap", "mat_nuoc"}:
             raise ValueError(
-                "crosses_closure chỉ dành cho lệnh ước lượng: tuyến tránh ngập không được cắt lớp chặn"
+                "crosses_closure chỉ dành cho lệnh chưa có tuyến tránh: tuyến tránh ngập không được cắt lớp chặn"
             )
+        if self.crosses_drawn and not self.crosses_closure:
+            raise ValueError("crosses_drawn phải đi cùng crosses_closure")
         if self.access_point_only and boat:
             raise ValueError("access_point_only chỉ dành cho đội đường bộ: ca nô đi được vào vùng ngập")
         if self.people_carried is not None and (

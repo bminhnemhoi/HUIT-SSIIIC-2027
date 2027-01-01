@@ -69,6 +69,21 @@ def test_a_missing_map_warns_but_does_not_stop_the_server(monkeypatch, capsys):
     assert "[CHƯA] Nền và nhãn bản đồ" in capsys.readouterr().out
 
 
+def test_road_files_are_checked_only_when_routing_is_on(tmp_path):
+    """Bật tìm đường mà một tệp cụt thì cả vùng đó về ước lượng, dù tệp còn lại vẫn tốt."""
+    env = chung_ket.final_env()
+    assert chung_ket.check_roads(env, tmp_path) == []
+    local = env | {"CUUNAN_ROUTER": "local"}
+    [(ok, text)] = chung_ket.check_roads(local, tmp_path)
+    assert (ok, "thiếu tệp" in text) == (False, True)
+    good = ROOT / "data/reference/road_graph/mien-trung.npz"
+    (tmp_path / good.name).write_bytes(good.read_bytes())
+    assert chung_ket.check_roads(local, tmp_path) == [(True, "Mạng đường: đọc được cả 1 tệp")]
+    (tmp_path / "dak-lak.npz").write_bytes(b"")
+    [(ok, text)] = chung_ket.check_roads(local, tmp_path)
+    assert (ok, "dak-lak.npz" in text) == (False, True)
+
+
 def test_port_check_sees_a_listening_server():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))

@@ -13,11 +13,14 @@ export function PlanChangedNotice({
   changes,
   nameOf,
   reloading,
+  sinceProposed,
   onSeen,
 }: {
   changes: PlanChange[];
   nameOf: (incidentId: string) => string;
   reloading: boolean;
+  /** Đổi trước khi người này mở màn: mốc so là lúc lập phương án. */
+  sinceProposed: boolean;
   onSeen: () => void;
 }) {
   const box = useRef<HTMLElement>(null);
@@ -38,7 +41,7 @@ export function PlanChangedNotice({
     >
       <h3 className="flex items-start gap-2 font-semibold">
         <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Phương án đã đổi từ lúc bạn mở xem
+        {sinceProposed ? "Phương án đã đổi từ lúc máy lập" : "Phương án đã đổi từ lúc bạn xem"}
       </h3>
       {changes.length > 0 ? (
         <ul aria-label="Phần đã đổi" className="mt-2 space-y-1">

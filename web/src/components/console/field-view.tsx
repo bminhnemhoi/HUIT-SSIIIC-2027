@@ -44,6 +44,8 @@ export function FieldView() {
       .filter(Boolean),
   );
   const cards = useTeamCards(teamId);
+  // Chưa đọc được thì phải nói là chưa đọc được: "chưa có nhiệm vụ" làm đội có lệnh ở lại căn cứ.
+  const unread = incidents.data ? null : incidents.isError ? "loi" : "dang_tai";
   const cardOf = new Map((cards.data ?? []).filter((c) => c.status === "hieu_luc").map((c) => [c.incident_id, c]));
   const withdrawn = withdrawnCards(cards.data ?? []);
   const nameOf = (id: string) => {
@@ -91,7 +93,11 @@ export function FieldView() {
         <div className="min-h-0 overflow-y-auto overscroll-contain">
           <header className="px-5 pt-4 pb-3">
             <h1 className="font-display text-ui-xl leading-tight [text-wrap:balance]">
-              {team ? (
+              {team && unread ? (
+                <>
+                  Nhiệm vụ <em className="text-primary">{unread === "loi" ? "chưa đọc được" : "đang tải"}</em>
+                </>
+              ) : team ? (
                 <>
                   {tasks.length} nhiệm vụ <em className="text-primary">{tasks.length ? "đang chờ đội" : "lúc này"}</em>
                 </>
@@ -149,7 +155,28 @@ export function FieldView() {
             </section>
           )}
 
-          {(!team || tasks.length + helping.length === 0) && (
+          {team && tasks.length === 0 && cards.isError && !cards.data && (
+            <p role="alert" className="flex items-start gap-2 px-5 pt-3 text-ui-sm font-medium">
+              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Chưa đọc được lệnh đã thu hồi, gọi bàn trực trước khi đi.
+            </p>
+          )}
+
+          {unread === "loi" && (
+            <div role="alert" className="px-5 py-4">
+              <p className="text-ui-base font-semibold">
+                {team ? "Chưa đọc được nhiệm vụ của đội. Gọi bàn trực." : "Chưa đọc được nhiệm vụ của các đội"}
+              </p>
+              <p className="mt-1 text-ui-sm text-ink-soft">Đội có thể đang có lệnh. Màn hình tự đọc lại khi có mạng.</p>
+            </div>
+          )}
+          {unread === "dang_tai" && (
+            <p role="status" className="px-5 py-4 text-ui-sm text-ink-soft">
+              Đang tải nhiệm vụ…
+            </p>
+          )}
+
+          {!unread && (!team || tasks.length + helping.length === 0) && (
             <div className="px-5 py-4">
               <p className="text-ui-base font-semibold">
                 {team ? "Đội chưa có nhiệm vụ" : withTasks.size > 0 ? `${withTasks.size} đội đang có nhiệm vụ` : "Chưa đội nào có nhiệm vụ"}
