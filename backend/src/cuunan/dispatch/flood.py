@@ -67,6 +67,7 @@ class Leg:
     meters: float
     access_point_only: bool = False
     crosses_closure: bool = False
+    off_road_m: float = 0.0
 
 
 @dataclass
@@ -196,6 +197,7 @@ def prefetch_routes(
                     coords=tuple(answer.coords),
                     meters=answer.meters,
                     access_point_only=at_edge,
+                    off_road_m=answer.off_road_m,
                 )
             else:
                 fallback += 1
@@ -256,11 +258,9 @@ def mark_crossing(
     tuyến tránh thì giữ nguyên."""
     if a.mode == TeamMode.CA_NO or a.route_source == "tranh_ngap":
         return a
-    crossed = {
-        "crosses_closure": crosses(layer, line, tolerance_m),
-        "crosses_drawn": crosses(layer, line, tolerance_m, drawn_only=True),
-    }
-    return Assignment(**(a.model_dump() | crossed))
+    crossed = crosses(layer, line, tolerance_m)
+    drawn = crossed and crosses(layer, line, tolerance_m, drawn_only=True)
+    return Assignment.model_validate({**a.model_dump(), "crosses_closure": crossed, "crosses_drawn": drawn})
 
 
 def mark_crossings(

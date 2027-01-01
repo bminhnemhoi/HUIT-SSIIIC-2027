@@ -288,17 +288,35 @@ def test_a_reply_may_quote_the_reason_of_a_waiting_incident():
     assert _verdict(facts, "doi-1 đi inc-a. inc-c chưa có đội vì thiếu đội.") == "unknown_word"
 
 
-@pytest.mark.parametrize("warning", ["left_out", "over_capacity", "access_point_only", "crosses_closure"])
+@pytest.mark.parametrize(
+    "warning", ["left_out", "over_capacity", "access_point_only", "crosses_closure", "off_road_m"]
+)
 def test_a_plan_with_a_warning_keeps_the_template(warning):
     """Mô hình không được viết các cảnh báo này, nên lời của nó sẽ làm mất cảnh báo: dùng câu theo mẫu, không hỏi."""
     _, facts = _sample()
     if warning == "left_out":
         facts = replace(facts, left_out=True)
     else:
-        facts = replace(facts, orders=(replace(facts.orders[0], **{warning: True}), *facts.orders[1:]))
+        facts = replace(
+            facts,
+            orders=(
+                replace(facts.orders[0], **{warning: 900 if warning == "off_road_m" else True}),
+                *facts.orders[1:],
+            ),
+        )
     writer = Writer(_reply(), cloud=False)
     got, reason = explain_plan(facts, writer=writer, mode=OperatingMode.ONLINE, cloud_check=lambda _: None)
     assert (got, reason, writer.calls) == (template_explanation(facts), None, [])
+
+
+def test_the_template_says_when_a_truck_cannot_drive_all_the_way():
+    _, facts = _sample()
+    for metres, said in ((499, None), (640, "còn cách 640 m"), (3437, "còn cách 3,4 km")):
+        text = template_explanation(
+            replace(facts, orders=(replace(facts.orders[0], off_road_m=metres), *facts.orders[1:]))
+        ).text_vi
+        assert ("Xe không vào tới nơi" in text) is (said is not None)
+        assert said is None or said in text
 
 
 def test_an_accepted_reply_leaves_room_for_the_note_added_after_a_swap():

@@ -48,6 +48,7 @@ class Route:
     meters: float
     seconds: float
     source: str  # tên và phiên bản mạng đường, ví dụ "valhalla:dak-lak-osm-2026-12-15" hay "luoi-gia-lap"
+    off_road_m: float = 0.0  # từ chỗ cuối cùng xe còn ở trên đường tới điểm đến
 
 
 class Router(Protocol):

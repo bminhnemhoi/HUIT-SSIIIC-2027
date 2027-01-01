@@ -227,7 +227,8 @@ Hỏng thì: chỉ vào sự vụ "4 tin gộp" có sẵn của S1.
 Nói: "Bản trước chọn tổng quãng đường ngắn nhất. Bản này lo cho nhiều sự vụ có đội nhất, rồi chọn cách tới sớm nhất. Trên 60 kịch bản tổng hợp, P1 được tới sớm
 hơn trung bình 2,8 phút, khoảng tin cậy 95% từ 0,7 tới 5,5 phút." Nguồn: `eval/routing/BAO-CAO-GIO-TOI.md`, 24/12/2026, mã ở commit
 `bf707681`; bộ giải còn được sửa sau đó và bộ 60 kịch bản không chạy lại.
-Phút tới nơi là ước lượng: đường chim bay nhân 1,4. Không có tuyến đường thật trong bản demo.
+Phút tới nơi, nói đúng như màn hình: "Ca nô: đường chim bay nhân 1,4. Xe: theo đường OpenStreetMap lưu sẵn, tốc độ giả định, chưa tránh vùng ngập. Chỗ nào xe
+không vào tới nơi thì dòng lệnh ghi còn cách bao xa." Bản demo không tự tìm đường vòng; vẽ một vùng chặn thì các lệnh cắt qua nó có cảnh báo.
 Hỏng thì: nói từ ảnh chụp phương án.
 
 ### 6.3. Đội im lặng, thu hồi lệnh (**thu hồi: chỉ có API**)

@@ -354,6 +354,8 @@ export interface Assignment {
   crosses_closure?: boolean;
   /** Trong các vùng bị cắt có vùng chặn do người trực vẽ. Backend cũ không gửi. */
   crosses_drawn?: boolean;
+  /** Xe dừng ở con đường gần nhất, còn chừng này mét tới nơi; thời gian tính quãng đó như đi bộ. Backend cũ không gửi. */
+  off_road_m?: number;
   /** Số người thật của sự vụ, không cắt (F14 data-model, GĐ0). Backend cũ không gửi. */
   people_total?: number | null;
   /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */

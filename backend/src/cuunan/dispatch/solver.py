@@ -288,10 +288,13 @@ def _screen(
     return out
 
 
-def _order(inc: Incident, team: Team, eta_minutes: float, *, by_table: bool = False) -> Assignment:
+def _order(
+    inc: Incident, team: Team, eta_minutes: float, *, by_table: bool = False, off_road_m: int = 0
+) -> Assignment:
     """Một lệnh, ghi số người thật và cảnh báo khi vượt sức chứa của đội nhận lệnh (AC-F14-10; không cắt).
 
-    ``by_table``: mọi chặng từ căn cứ tới đây đều đọc từ bảng theo đường; thiếu một chặng thì cả thời gian là ước lượng."""
+    ``by_table``: mọi chặng từ căn cứ tới đây đều đọc từ bảng theo đường; thiếu một chặng thì cả thời gian là ước lượng.
+    ``off_road_m``: xe dừng cách nơi cần tới bao xa; chỉ biết khi có bảng, và chỉ có nghĩa với đội đi xe."""
     people = inc.people_count if inc.people_count and inc.people_count >= 1 else None
     warning = None
     if people is not None and people > team.capacity:
@@ -304,6 +307,7 @@ def _order(inc: Incident, team: Team, eta_minutes: float, *, by_table: bool = Fa
         people_total=people,
         capacity_warning=warning,
         route_source="bang_luu_san" if by_table and team.mode != TeamMode.CA_NO else "uoc_luong",
+        off_road_m=off_road_m if by_table and team.mode == TeamMode.DUONG_BO else 0,
     )
 
 
@@ -323,7 +327,8 @@ def order_with_source(inc: Incident, team: Team, road: RoadTable | None = None) 
     travel = _travel(road)
     seconds = travel.seconds((team.lat, team.lon), (lat, lon), team.mode)
     estimated = road is None or bool(travel.missing_points or travel.missing_modes)
-    return _order(inc, team, seconds / 60.0, by_table=not estimated), estimated
+    far = travel.off_road_m((lat, lon))
+    return _order(inc, team, seconds / 60.0, by_table=not estimated, off_road_m=far), estimated
 
 
 def _plan(
@@ -393,6 +398,7 @@ def _flood_plan(
                 "route_source": leg.source,
                 "access_point_only": leg.access_point_only,
                 "crosses_closure": leg.crosses_closure,
+                "off_road_m": round(leg.off_road_m) if a.mode == TeamMode.DUONG_BO else 0,
             }
         else:
             missing += a.mode in ROUTED_MODES
@@ -558,9 +564,13 @@ def _support(
         )
         main[k] = a.model_copy(update={"people_carried": team.capacity, "capacity_warning": warning})
         support += [
-            _order(inc, t, eta[t.team_id] / 60.0, by_table=t.team_id in by_table).model_copy(
-                update={"people_carried": carried, "capacity_warning": None}
-            )
+            _order(
+                inc,
+                t,
+                eta[t.team_id] / 60.0,
+                by_table=t.team_id in by_table,
+                off_road_m=travel.off_road_m(dest),
+            ).model_copy(update={"people_carried": carried, "capacity_warning": None})
             for t, carried in picked
         ]
     return main, support
@@ -710,7 +720,8 @@ def _solve_tier(
             point, inc = tier_jobs[j]
             arrival = leg.free_at_s + seconds[leg.team.mode][leg.at][point]
             leg.by_table &= p.travel.by_table(places[leg.at], places[point], leg.team.mode)
-            orders.append(_order(inc, leg.team, arrival / 60.0, by_table=leg.by_table))
+            far = p.travel.off_road_m(places[point])
+            orders.append(_order(inc, leg.team, arrival / 60.0, by_table=leg.by_table, off_road_m=far))
             leg.at, leg.free_at_s = point, arrival + SERVICE_S
             leg.load += needs[j].people
             leg.tasks += 1

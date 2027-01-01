@@ -153,14 +153,13 @@ def test_later_stops_and_support_teams_are_flagged_too():
         _boat("ca-no", 13.0, 109.08),
     )
 
-    def order(team, inc, eta, **kw):
+    def order(team, inc, eta):
         return {
             "incident_id": inc.incident_id,
             "team_id": team.team_id,
             "mode": team.mode,
             "eta_minutes": eta,
             "route_source": "mat_nuoc" if team.mode == TeamMode.CA_NO else "bang_luu_san",
-            **kw,
         }
 
     plan = DispatchPlan(
@@ -169,8 +168,8 @@ def test_later_stops_and_support_teams_are_flagged_too():
         closures_snapshot="bang",
         assignments=[order(truck, second, 30.0), order(truck, first, 10.0)],
         support_assignments=[
-            order(helper, first, 12.0, role="ho_tro"),
-            order(boat, first, 14.0, role="ho_tro"),
+            order(helper, first, 12.0),
+            order(boat, first, 14.0),
         ],
         created_at=T0,
     )

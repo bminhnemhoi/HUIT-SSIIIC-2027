@@ -1,4 +1,5 @@
 import type { Assignment, DispatchPlan, IncidentView, Priority, Team, TeamMode } from "@/lib/api/types";
+import { fmtMetres } from "@/lib/format";
 import { ALERT_TITLE_VI, UNASSIGNED_REASON_VI } from "@/lib/vocab";
 
 /**
@@ -27,6 +28,8 @@ export interface RouteNote {
 const NOT_APPLIED = "chưa áp dụng vùng ngập";
 /** Phương án lấy thời gian đường bộ từ bảng lưu sẵn (`travel_time/travel_times.json`). */
 const ROAD_TABLE = "bang-theo-duong:";
+/** Dưới mức này thì xe dừng gần như tại chỗ, báo thêm chỉ làm rối dòng lệnh. */
+const FAR_FROM_ROAD_M = 500;
 
 /**
  * Phương án có xét lớp chặn đường (F23): có tuyến tránh ngập, có cặp phải ước lượng, hoặc ghi chú lớp chặn là
@@ -54,9 +57,21 @@ export function usesRoadTable(plan: Pick<DispatchPlan, "closures_snapshot">): bo
  * `table`: phương án dùng bảng đường, câu chung nói "theo đường thật", nên lệnh xe không có trong bảng phải tự nói khác.
  */
 export function routeNoteVi(
-  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "crosses_drawn" | "mode">,
+  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "crosses_drawn" | "off_road_m" | "mode">,
   aware: boolean,
   table = false,
+): RouteNote | null {
+  const note = sourceNoteVi(a, aware, table);
+  const far = a.off_road_m ?? 0;
+  if (far < FAR_FROM_ROAD_M) return note;
+  const walk = `xe không vào tới nơi: đường gần nhất còn cách ${fmtMetres(far)}, quãng đó tính như đi bộ`;
+  return { text: note ? `${note.text}; ${walk}` : walk, warn: true };
+}
+
+function sourceNoteVi(
+  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "crosses_drawn" | "mode">,
+  aware: boolean,
+  table: boolean,
 ): RouteNote | null {
   if (a.crosses_drawn) {
     // Người trực vừa vẽ vùng này nên dòng lệnh phải trả lời đúng việc đó, trước cả nguồn thời gian.

@@ -10,6 +10,9 @@ Các điểm gồm căn cứ mọi đội trong `data/reference/teams.json`, m�
 đa 50 m); điểm khác vẫn ước lượng, và nhãn nguồn đếm số điểm đó. Ca nô không có trong bảng vì không đi đường bộ. Kịch bản có thư mục
 tham chiếu riêng (S3) không mượn bảng này.
 
+`off_road_m` của mỗi điểm là số mét từ con đường xe chạy gần nhất tới điểm đó. Số giây đã gồm quãng này, tính như đi bộ. 23 trong 93
+điểm cách đường hơn 500 m, xa nhất 4,4 km; lệnh của đội đi xe tới các điểm đó ghi "xe không vào tới nơi" trên màn Điều động.
+
 ## Nguồn và giấy phép
 
 - Tính từ `data/reference/road_graph/dak-lak.npz`: OpenStreetMap, dữ liệu ngày 22/12/2026, **© OpenStreetMap contributors**, Open

@@ -589,6 +589,8 @@ class Assignment(Strict):
     # ``crosses_drawn``: trong các vùng bị cắt có vùng chặn do người trực vẽ, không chỉ vùng ngập lưu sẵn.
     crosses_closure: bool = False
     crosses_drawn: bool = False
+    # Xe chỉ tới được con đường gần nhất, còn chừng này mét tới nơi. Thời gian đã tính quãng đó như đi bộ.
+    off_road_m: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def _route(self) -> Assignment:

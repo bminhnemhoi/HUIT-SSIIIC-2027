@@ -509,6 +509,7 @@ class LocalRoadRouter:
             meters=float(_haversine(points[:-1], points[1:]).sum()),
             seconds=way[0] + spot.gap_m / OFF_ROAD_KMH * 3.6,
             source=f"local:{net.version}",
+            off_road_m=spot.gap_m,
         )
 
     def _tree(
