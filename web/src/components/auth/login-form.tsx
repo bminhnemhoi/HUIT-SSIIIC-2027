@@ -33,12 +33,10 @@ export function LoginForm() {
   useEffect(() => void resolveAuth(), []);
   // Trình quản lý mật khẩu, hay người gõ nhanh, điền trước khi mã trang chạy: lấy lại chữ đang có trong ô, nếu không lần vẽ
   // sau xóa trắng. Chỉ đọc được sau khi gắn vào trình duyệt.
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (userInput.current?.value) setUserId(userInput.current.value);
     if (passwordInput.current?.value) setPassword(passwordInput.current.value);
   }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
   // Đã có phiên (vừa đăng nhập, hoặc mở lại trang này) thì vào thẳng: đội trưởng về thẻ của đội, người khác về bàn trực.
   useEffect(() => {
     if (signedInRole) router.replace(next ?? (signedInRole === "doi_truong" ? "/doi" : "/"));
