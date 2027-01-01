@@ -113,14 +113,13 @@ function CandidatePicker({ incidentId }: { incidentId: string }) {
     e.preventDefault();
     const pick = q.data?.find((c) => c.household_id === chosen);
     if (!pick) return;
-    link.mutate(
-      { incidentId, householdId: pick.household_id },
-      {
-        onSuccess: () => {
-          toast.success(`Đã gắn hộ ${pick.household_id}`);
-          setChosen("");
-        },
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void link.mutateAsync({ incidentId, householdId: pick.household_id }).then(
+      () => {
+        toast.success(`Đã gắn hộ ${pick.household_id}`);
+        setChosen("");
       },
+      () => undefined,
     );
   };
 
@@ -182,14 +181,13 @@ function UnlinkForm({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
-      { incidentId, householdId, reason: reason.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã gỡ gắn hộ");
-          onDone();
-        },
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void m.mutateAsync({ incidentId, householdId, reason: reason.trim() }).then(
+      () => {
+        toast.success("Đã gỡ gắn hộ");
+        onDone();
       },
+      () => undefined,
     );
   };
 

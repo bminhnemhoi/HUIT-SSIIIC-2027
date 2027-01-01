@@ -37,14 +37,13 @@ export function HouseholdStatusForm({ householdId, onDone }: { householdId: stri
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!state) return;
-    m.mutate(
-      { householdId, state, note: note.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã ghi tình trạng hộ");
-          onDone();
-        },
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void m.mutateAsync({ householdId, state, note: note.trim() }).then(
+      () => {
+        toast.success("Đã ghi tình trạng hộ");
+        onDone();
       },
+      () => undefined,
     );
   };
 
