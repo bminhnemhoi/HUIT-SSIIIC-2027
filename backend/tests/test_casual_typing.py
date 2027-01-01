@@ -51,6 +51,66 @@ def test_life_danger_in_hurried_typing_is_p1(text):
     assert decide(text).category == P1, analyse(text).hits
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "cứuuuu với nuocccc dâng tới cổ rồi",
+        "nướcccc tới cổooo rồiiii",
+        "nuocccc ngap toi nocccc roiiii",
+        "NƯỚCCCC LÊN TỚI NGỰCCC RỒI",
+        "con tui bị cuốnnnn trôiiii rồi",
+    ],
+)
+def test_one_word_with_held_down_letters_reads_like_the_plain_word(text):
+    """Người hoảng hay giữ phím: trước 02/01/2027 chỉ chữ dính mới được rút, từ đứng riêng ("nướcccc") thì mất luôn mối nguy."""
+    assert decide(text).category == P1, analyse(text).hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nuoc dâng tới cổ rồi",
+        "ngap toi cổ",
+        "nc len tới ngực rồi, cứu em",
+        "Nước dang den cằm",
+        "nuoc qua đầu người rồi",
+    ],
+)
+def test_depth_typed_half_with_marks_half_without_is_p1(text):
+    assert decide(text).category == P1, analyse(text).hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nuoc tới đầu thôn",
+        "nuoc chảy qua miệng cống",
+        "toi cổ vũ đội bóng",
+        "chở nuoc den đầu ngõ",
+        "nuoc uong tôi có rồi",
+    ],
+)
+def test_places_named_after_a_body_part_are_not_deep_water(text):
+    assert decide(text).category != P1, analyse(text).hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "an toànnnn rồi",
+        "nước rúttttt rồi",
+        "nhà ổnnnnn",
+        "hahahaaaa",
+        "Zzzzz",
+        "xem www.nuocccc.vn",
+        "#nuocccc",
+    ],
+)
+def test_held_down_letters_never_make_a_message_look_calmer(text):
+    """Từ làm nhẹ tin không nằm trong bộ từ nên giữ nguyên, người trực đọc; địa chỉ mạng và thẻ cũng giữ nguyên."""
+    assert spell_out(text)[0] == text
+
+
 @pytest.mark.parametrize("text", ["cuuvoithonbinhan", "Lancuutoi", "xincuuho xomduoi", "cuuhoaoi chayroi"])
 def test_a_cry_inside_a_word_that_cannot_be_split_waits_for_a_person(text):
     assert spell_out(text)[1]

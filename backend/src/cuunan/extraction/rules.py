@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
+from cuunan.extraction.cannot_move import cannot_move
 from cuunan.extraction.casual_typing import spell_out
 from cuunan.extraction.closed import (
     clauses_without_commas,
@@ -302,6 +303,9 @@ VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
         r"\b(ba|ong) (noi|ngoai|cu|co)\b",
         r"\bcu (ong|ba)\b",
         r"\b(ong ba|bo me) (gia|lon tuoi|yeu)\b",
+        # kể bằng chân yếu thay cho tuổi: "chân bà yếu lắm", "ông bà ở nhà một mình, chân yếu"
+        r"\bchan (ong|ba|cu|me|ma|noi|ngoai|bo|cha|tia)( \w+)? yeu\b(?! tay\b)",
+        r"\b(ong|ba|cu|me|ma|noi|ngoai|bo|cha|tia)( \w+){0,6} chan (cang |tay )?yeu\b(?! tay\b)",
         r"\b(elderly|grand(ma|pa|mother|father|parents?))\b",
         r"\bold (man|woman|lady|people)\b",
     ),
@@ -538,7 +542,8 @@ _VICTIM = _rx(
 # "nước lên tới cổ" / "ngập quá đầu": người không lội ra được. Dạng gấp "toi co" cũng là "tôi có", "den dau" là
 # "đến đâu", nên chỉ nhận khi có dấu và có "nước"/"ngập" đứng trước ("chạy đến đầu thôn" không phải nước sâu).
 # Từ ghép không phải độ sâu tới cổ/quá đầu: "cổ chân", "cổ tay", "đầu gối", "đầu ngõ", "đầu thôn", "đầu năm"...
-_NECK = r"(?:cổ(?!\s+(?:chân|tay))|cằm|vai|miệng(?!\s+(?:cống|giếng|hố|hầm|bể|mương|hang|cầu)))"
+_NECK_MARKED = r"cổ(?!\s+(?:chân|tay))|cằm|miệng(?!\s+(?:cống|giếng|hố|hầm|bể|mương|hang|cầu))"
+_NECK = rf"(?:{_NECK_MARKED}|vai)"
 _HEAD = (
     r"đầu(?!\s+(?:gối|ngõ|hẻm|kiệt|làng|xóm|thôn|ấp|bản|phố|đường|cầu|dốc|hồi|tiên|năm|tháng|tuần|buổi|mùa|nguồn"
     r"|sông|suối|kênh|mương|cống|đập|đê|bờ|hàng|ruộng|vườn|bãi|khu|tổ|xã|lối|ngách|cổng|bên|kia|này|đó))"
@@ -546,6 +551,11 @@ _HEAD = (
 _DIACRITIC_DEEP = re.compile(
     r"\b(?:nước|ngập)(?:\s+(?:đã|đang|lên|dâng|ngập|vô|vào|rồi|cao|sâu))*\s+(?:tới|đến|ngang|quá|qua|lên)\s+"
     rf"(?:{_NECK}|{_HEAD})\b|\bngập\s+(?:{_NECK}|{_HEAD})\b"
+    # "cổ", "đầu" có dấu thì hết mơ hồ, nên các từ đứng trước gõ thiếu dấu vẫn nhận ("nuoc dang tới cổ"). "vai" thì không:
+    # "ngap toi vai nha" là "tới vài nhà"
+    r"|\b(?:nước|nuoc|nc|ngập|ngap)(?:\s+(?:đã|da|đang|dang|lên|len|dâng|ngập|ngap|vô|vo|vào|vao|rồi|roi|cao|sâu|sau))*"
+    r"\s+(?:tới|toi|đến|den|ngang|quá|qua|lên|len)\s+"
+    rf"(?:{_NECK_MARKED}|{_HEAD})\b|\bngap\s+(?:{_NECK_MARKED}|{_HEAD})\b"
 )
 # Cũng các độ sâu đó khi gõ KHÔNG dấu. "co" còn là "có", "dau" còn là "đâu", "cam" còn là "cám (ơn)", nên giữa "nuoc" và
 # "toi" chỉ được có từ chỉ nước lên ("nuoc uong toi co roi" thì không), và sau đó phải hết vế hoặc là "roi", "luon"...
@@ -1287,6 +1297,8 @@ def _scan(
     if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(unaccented):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(said_t)]
+    if cannot_move(said, said_t):
+        _add(vulnerable, Vulnerable.NAM_LIET)
     if _WEEDKILLER.search(orig) or _WEEDKILLER_PLAIN.search(unaccented) or _fumes_indoors(t_hz):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if (_LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain)) and "me tron con vuong" not in t:

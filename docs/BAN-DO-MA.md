@@ -114,7 +114,8 @@ Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/sc
 ## 5. Dữ liệu, đánh giá, công cụ
 
 - `data/scenarios/`: năm kịch bản tổng hợp. S1 và S5 để phát triển, S3 để hiệu chuẩn, S2 và S4 giữ riêng.
-- `data/reference/`: danh bạ xã, thôn, đội, vùng ngập minh họa, mẫu tin. `data/tools/`: công cụ sinh ra chúng.
+- `data/reference/`: danh bạ xã, thôn, đội, lớp ngập vệ tinh Copernicus của S1, vùng ngập minh họa, mẫu tin. `data/tools/`: công cụ sinh ra
+  chúng, ví dụ `build_flood_layer.py` (lớp ngập) và `cache_rainfall.py` (lượng mưa lưu sẵn).
 - `data/sandbox/`: mô tả nguồn và mã băm của gói địa hình sa bàn; `data/tools/sandbox/` tải và dựng gói đó.
 - `eval/PROTOCOL.md`: cách đo chính thức. `eval/FROZEN.md`: băm của các tập giữ riêng. `eval/measure_once.py`: lần đo duy nhất.
 - `eval/human-baseline/HUONG-DAN.md`: cách tổ chức buổi đo người làm tay; `eval/human_baseline.py`: sinh trang ghi phiếu và so người với máy.
