@@ -118,7 +118,7 @@ class Canvas:
     def _node_boxes(self, dot: str) -> dict[str, tuple[float, float, float, float]]:
         """Lượt dựng thử: hộp bao (trái, trên, phải, dưới) của từng nút, gốc trên trái."""
         out = subprocess.run(
-            ["neato", "-n2", "-Tjson"], input=dot, capture_output=True, encoding="utf-8", check=True
+            ["dot", "-Kneato", "-n2", "-Tjson"], input=dot, capture_output=True, encoding="utf-8", check=True
         ).stdout
         boxes = {}
         for o in json.loads(out).get("objects", []):

@@ -6,6 +6,6 @@ Nhóm cảm ơn các cộng đồng mã nguồn mở và dữ liệu mở mà s�
 
 Nhóm mong nhận được góp ý của Hội đồng giám khảo để hoàn thiện sản phẩm.
 
-TP. Hồ Chí Minh, tháng 12 năm 2026
+TP. Hồ Chí Minh, tháng 01 năm 2027
 
 Nhóm tác giả

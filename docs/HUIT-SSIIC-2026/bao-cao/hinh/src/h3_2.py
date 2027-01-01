@@ -4,7 +4,7 @@
     ngoài khóa kho, không ghi gì; phần sau chạy dưới khóa theo thứ tự nhận tin (CommandCenter.ingest).
 (b) review: START → ask (gọi interrupt()) → apply → END; apply_review bác bỏ hoặc chốt mức.
 (c) dispatch: START → propose → route: có lệnh → await_approval (interrupt()) → apply → END; không có lệnh → END.
-Cả ba compile với checkpointer InMemorySaver (GĐ0); SQLite hoặc Postgres ở GĐ1 (ADR-0005).
+Cả ba compile với checkpointer SQLite trên máy trực; bộ nhớ khi kiểm thử; Postgres cho thí điểm (ADR-0005).
 """
 
 from __future__ import annotations
@@ -153,8 +153,8 @@ c.node(
     150,
     '<B>Điểm khôi phục</B><BR/><FONT POINT-SIZE="9">(checkpointer)</FONT><BR/><BR/>'
     + '<FONT POINT-SIZE="9">'
-    + code("InMemorySaver")
-    + "</FONT><BR/>GĐ0<BR/>↓<BR/>SQLite hoặc<BR/>Postgres<BR/>GĐ1",
+    + code("SqliteSaver")
+    + "</FONT><BR/>máy trực<BR/>↓<BR/>Postgres<BR/>cho thí điểm",
     html=True,
     shape="box",
     style="filled",

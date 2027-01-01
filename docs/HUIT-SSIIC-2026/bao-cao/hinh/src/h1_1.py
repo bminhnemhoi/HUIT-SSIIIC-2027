@@ -1,4 +1,4 @@
-"""Hình 1.1 — Quy trình tiếp nhận và xử lý tin cứu nạn hiện nay (dựng lại từ báo chí [3, 6, 15, 16])."""
+"""Hình 1.1 — Quy trình tiếp nhận và xử lý tin cứu nạn hiện nay (dựng lại từ báo chí [1, 4, 13, 14])."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ c.text(
     "foot",
     W / 2,
     H - FOOT / 2,
-    "<I>Dựng lại từ báo chí [3, 6, 15, 16], không phải quan sát trực tiếp.</I>",
+    "<I>Dựng lại từ báo chí [1, 4, 13, 14], không phải quan sát trực tiếp.</I>",
     html=True,
     fontsize=10,
 )

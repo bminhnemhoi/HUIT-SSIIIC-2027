@@ -1,6 +1,6 @@
 """Hình 2.2 — Quy trình nghiệp vụ đề xuất (làn bơi dọc, luồng từ trên xuống).
 
-Bám mã: ngưỡng P2 là U >= 40 (triage/scoring.py, P2_MIN_U); phương án không có lệnh được lưu ở KHONG_CO_LENH
+Bám mã: theta2 = 40 tách P2 với P3, theta1 = 65 đưa ca chưa khớp luật tính mạng sang người (triage/scoring.py); phương án không có lệnh được lưu ở KHONG_CO_LENH
 (service/center.py, hợp đồng C7); báo cáo gửi ra ngoài cần chỉ huy duyệt (POL-006); tin gửi người dân dùng mẫu
 đã duyệt (POL-002). Hai điểm dừng interrupt(): duyệt ca hệ thống từ chối tự quyết (chỉ ca "chờ người duyệt") và duyệt từng lệnh
 (graph/pipelines.py). Ca đã có mức (P1, P2, P3) vào hàng đợi, không dừng chờ ai; cán bộ trực sửa được bất cứ lúc nào.
@@ -27,7 +27,7 @@ LANES = [  # (tiêu đề, bề rộng)
     ("Cấp<BR/>trên", 52),
 ]
 W = sum(w for _, w in LANES)
-r = [52, 94, 130, 166, 212, 266, 318, 370, 424, 474, 518, 562]
+r = [58, 96, 130, 166, 212, 266, 318, 370, 424, 474, 518, 562]
 LEGEND = 34
 H = r[-1] + 24 + LEGEND
 c = Canvas(W, H)
@@ -75,7 +75,7 @@ c.node(
     "score",
     XM,
     r[6],
-    'Tính điểm U<BR/><FONT POINT-SIZE="10">U ≥ 40: P2; U &lt; 40: P3</FONT>',
+    'Sàn P2 và điểm U<BR/><FONT POINT-SIZE="10">U ≥ 40: P2; U &lt; 40: P3</FONT>',
     html=True,
     **SYS,
 )
@@ -98,7 +98,7 @@ c.node(
     fontsize=10,
     **ACT,
 )
-c.node("propose", XP, r[7], "Đề xuất phương án<BR/>(VROOM)", html=True, **SYS)
+c.node("propose", XP, r[7], "Đề xuất phương án<BR/>(VROOM, giờ tới)", html=True, **SYS)
 c.node("d_any", XP, r[8], "Có lệnh?", width=0.82, height=0.46, **DIA)
 c.node("none", XP, r[9], "Lưu<BR/>KHONG_CO_LENH", html=True, fontsize=9.5, **SYS)
 c.node("approve", XH, r[8], "<B>Duyệt từng</B><BR/><B>lệnh</B>", html=True, **HUM)

@@ -1,4 +1,4 @@
-// Hình 1.1 — Quy trình tiếp nhận và xử lý tin cứu nạn hiện nay (dựng lại từ báo chí [3, 6, 15, 16]).
+// Hình 1.1 — Quy trình tiếp nhận và xử lý tin cứu nạn hiện nay (dựng lại từ báo chí [1, 4, 13, 14]).
 digraph G {
   graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,462,342", pad=0.06,
          splines=false, outputorder=edgesfirst, bgcolor="white",
@@ -12,7 +12,7 @@ digraph G {
   lane4 [pos="34.0,51.0!", label=<<B>Cấp trên</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
   hdr_note [pos="417.0,332.0!", label=<<B>Điểm nghẽn</B>>, fontsize="10.5", fontcolor="#C0392B", shape="plaintext", style="", margin="0", width="0", height="0"];
   hdr_proc [pos="220.0,332.0!", label=<<B>Các bước xử lý</B>>, fontsize="10.5", shape="plaintext", style="", margin="0", width="0", height="0"];
-  foot [pos="231.0,13.0!", label=<<I>Dựng lại từ báo chí [3, 6, 15, 16], không phải quan sát trực tiếp.</I>>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
+  foot [pos="231.0,13.0!", label=<<I>Dựng lại từ báo chí [1, 4, 13, 14], không phải quan sát trực tiếp.</I>>, fontsize="10", shape="plaintext", style="", margin="0", width="0", height="0"];
   s1 [pos="132.0,293.0!", label=<<B>1.</B> Gửi tin cầu cứu<BR/><FONT POINT-SIZE="10">gọi, nhắn tin, đăng bài</FONT>>, fontsize="11", fillcolor="white"];
   ch1 [pos="104.0,231.0!", label=<Điện thoại<BR/>cán bộ>, fontsize="10", width="0.76", height="0.44", fixedsize="true", style="filled", fillcolor="white"];
   ch2 [pos="166.0,231.0!", label=<Trang mạng<BR/>xã hội>, fontsize="10", width="0.76", height="0.44", fixedsize="true", style="filled", fillcolor="white"];
