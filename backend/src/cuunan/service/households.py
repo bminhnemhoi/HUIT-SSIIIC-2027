@@ -111,6 +111,7 @@ class HouseholdService:
         self._c = center
         self._households: dict[str, Household] = {}
         self._in_flood: dict[str, bool] = {}
+        self._unseen: set[str] = set()
         self._events: dict[str, list[HouseholdStatus]] = {}
         self._requests: dict[str, CheckRequest] = {}  # request_id → đề nghị
         self._episodes: dict[str, Episode] = {}  # mọi đợt, đợt đang mở là đợt chưa có closed_at
@@ -175,8 +176,23 @@ class HouseholdService:
                 hid: h.lat is not None and h.lon is not None and flood.zone_at(h.lat, h.lon) is not None
                 for hid, h in self._households.items()
             }
+            self._unseen = {
+                hid
+                for hid, h in self._households.items()
+                if h.lat is not None and h.lon is not None and not flood.covers(h.lat, h.lon)
+            }
             self._flood_key = key
         return self._in_flood
+
+    def _outside_image(self) -> set[str]:
+        """Hộ có tọa độ mà nằm ngoài vùng phủ của ảnh vệ tinh: chưa biết có ngập hay không (F10 AC-F10-16)."""
+        self._flooded()
+        return self._unseen
+
+    def in_flood(self, household_id: str) -> bool:
+        """Hộ đang nằm trong vùng ngập của lớp ngập hiện tại."""
+        with self._c.store.lock:
+            return self._flooded().get(household_id, False)
 
     def household(self, household_id: str) -> Household:
         """Hộ theo mã; hộ lạ thì ``NotFoundError``."""
@@ -299,19 +315,30 @@ class HouseholdService:
         return latest.state
 
     def review_queue(self, now: datetime | None = None) -> list[ReviewRow]:
-        """Hộ trong vùng ngập chưa rõ tình trạng hoặc đã mất liên lạc, đã xếp theo thứ tự rà soát."""
+        """Hộ trong vùng ngập chưa rõ tình trạng hoặc đã mất liên lạc, đã xếp theo thứ tự rà soát.
+
+        Sau mọi hộ đang ở vùng ngập thật là hộ của danh sách theo dõi mô phỏng (F40, ``basis = mo_phong``) còn chưa rõ, theo
+        cùng thứ tự: hộ sắp ngập cần được gọi trước, nhưng không chen lên trên hộ đang ngập. Cuối hàng là hộ nằm ngoài ảnh
+        vệ tinh (``basis = ngoai_anh``): lớp ngập không nói gì về họ, và thiếu bằng chứng không phải là an toàn (FR-002).
+        Họ không vào độ phủ."""
         with self._c.store.lock:
             now = now or self._c.now()
             open_requests = {r.household_id: r.request_id for r in self._requests.values()}
             picked: list[tuple[Household, HouseholdState]] = []
             flooded = self._flooded()
+            simulated = self._c.sandbox.active_ids()
+            unseen = self._outside_image()
+
+            def rank(hid: str) -> int:
+                return 0 if flooded[hid] else 1 if hid in simulated else 2
+
             for hid, h in self._households.items():
-                if not flooded[hid]:
+                if not flooded[hid] and hid not in simulated and hid not in unseen:
                     continue
                 state = self._effective(hid, now)
                 if state in REVIEW_STATES:
                     picked.append((h, state))
-            picked.sort(key=lambda p: self._order_key(p[0]))
+            picked.sort(key=lambda p: (rank(p[0].household_id), self._order_key(p[0])))
             checks = {
                 hid: self.open_check_incident(hid)
                 for hid in {lk.household_id for lk in self._links if lk.active}
@@ -325,6 +352,8 @@ class HouseholdService:
                     open_requests.get(h.household_id),
                     checks.get(h.household_id),
                     checkin.silent_note(h.household_id) if checkin is not None else None,
+                    None if flooded[h.household_id] else simulated.get(h.household_id),
+                    outside_image=rank(h.household_id) == 2,
                 )
                 for h, state in picked
             ]
@@ -349,6 +378,9 @@ class HouseholdService:
         request_id: str | None,
         check_id: str | None = None,
         checkin_note: str | None = None,
+        simulated_delta_cm: int | None = None,
+        *,
+        outside_image: bool = False,
     ) -> ReviewRow:
         flags = [label for attr, label in _FLAG_LABELS if getattr(h, attr)]
         silent = (
@@ -360,6 +392,15 @@ class HouseholdService:
         parts.append(_silence_vi(silent))
         if checkin_note:
             parts.append(checkin_note)
+        why = (
+            "ngoài ảnh vệ tinh, chưa biết có ngập"
+            if outside_image
+            else f"theo mô phỏng {simulated_delta_cm:+d} cm"
+            if simulated_delta_cm is not None
+            else None
+        )
+        if why is not None:
+            parts = [why, parts[0][0].upper() + parts[0][1:], *parts[1:]]
         reason = " · ".join(parts)
         return ReviewRow(
             household_id=h.household_id,
@@ -373,6 +414,8 @@ class HouseholdService:
             suggestion="goi_xac_minh" if h.contact_ref else "di_kiem_tra",
             open_check_request_id=request_id,
             open_check_incident_id=check_id,  # F38: sự vụ kiểm tra đang mở của hộ, nếu có
+            basis="ngoai_anh" if outside_image else "vung_ngap" if simulated_delta_cm is None else "mo_phong",
+            simulated_stage_delta_cm=simulated_delta_cm,
         )
 
     def coverage(self, now: datetime | None = None, *, viewer: Actor | None = None) -> Coverage:
@@ -388,12 +431,8 @@ class HouseholdService:
                 if flooded[hid] and self._c.sees_commune(viewer, h.commune_code)
             ]
             outside = sum(  # ngoài ảnh là chưa biết, không phải không ngập (F10 AC-F10-16)
-                1
-                for h in self._households.values()
-                if h.lat is not None
-                and h.lon is not None
-                and self._c.sees_commune(viewer, h.commune_code)
-                and not self._c.flood.covers(h.lat, h.lon)
+                self._c.sees_commune(viewer, self._households[hid].commune_code)
+                for hid in self._outside_image()
             )
             known = sum(1 for hid in in_flood if self._effective(hid, now) in KNOWN_STATES)
             ratio = known / len(in_flood) if in_flood else None
@@ -493,6 +532,7 @@ class HouseholdService:
                 payload={"episode_id": old.episode_id, "next_episode_id": new.episode_id, "note": note},
                 at=now,
             )
+            self._c.sandbox.expire(old.episode_id, actor)
             return old.episode_id
 
     # ------------------------------------------------------------------ cho API (có kiểm vai)

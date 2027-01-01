@@ -52,14 +52,17 @@ mục phiên âm trong bộ đệm của sự vụ đã đóng 30 ngày ở phi�
 | `Assignment.access_point_only` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.capacity_warning` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.crosses_closure` | không phải cá nhân |  |  |  |  |  |  |
+| `Assignment.crosses_drawn` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.eta_minutes` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.mode` | không phải cá nhân |  |  |  |  |  |  |
+| `Assignment.off_road_m` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.people_carried` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.people_total` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.route_ref` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.route_source` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.team_id` | không phải cá nhân |  |  |  |  |  |  |
+| `AttachmentOut.attachment_id` | cá nhân | mã của ảnh tải lên trước khi gửi tin, là băm nội dung ảnh (F05 T038) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | bộ nhớ của máy chạy hệ thống, cùng ảnh gốc, không ghi ra đĩa | tối đa 30 phút `[Mục tiêu]` hoặc tới khi tắt máy chủ; tin gửi kèm mã này thì ảnh vào kho ảnh theo dòng `MessageIn.images` | người gửi tin | không |
 | `CAPAlert.area_count` | không phải cá nhân |  |  |  |  |  |  |
 | `CAPAlert.identifier` | không phải cá nhân |  |  |  |  |  |  |
 | `CAPAlert.msg_type` | không phải cá nhân |  |  |  |  |  |  |
@@ -369,12 +372,17 @@ mục phiên âm trong bộ đệm của sự vụ đã đóng 30 ngày ở phi�
 | `MergeIncidentsIn.absorb_incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `MergeIncidentsIn.reason` | cá nhân | ghi lý do của người dùng hệ thống để truy vết | phục vụ hoạt động của Ban Chỉ huy theo quy định của pháp luật (Luật 91/2025/QH15 Điều 19 khoản 1 điểm c); truy vết quyết định là nghĩa vụ lưu nhật ký của nhà cung cấp (Luật 134/2025/QH15 Điều 14 khoản 1 điểm c), không phải cơ sở xử lý | nhật ký quyết định (chữ tự do đã che số, tên, tọa độ: F02) | [Mục tiêu] theo chinh-sach-luu-giu.md (nhật ký quyết định) | bàn trực xã, chỉ huy, quản trị | không |
 | `MessageIn.address` | cá nhân nhạy cảm | địa chỉ người dân tự gõ ở biểu mẫu web, gợi ý cho bước giải vị trí | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc (đã che số điện thoại) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | không gửi nguyên văn; thẻ địa danh rút ra chỉ tới Goong khi người trực xin ứng viên vị trí, sau POL-007 |
+| `MessageIn.attachment_ids` | cá nhân | mã các ảnh đã tải lên trước, để gắn ảnh vào tin kêu cứu (F05 T038) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: ảnh tìm được theo mã đi vào kho ảnh như `MessageIn.images` | không lưu | bàn trực xã, chỉ huy | không |
 | `MessageIn.channel` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageIn.images` | cá nhân nhạy cảm | ảnh hiện trường kèm tin kêu cứu, để người trực xem và mô hình cục bộ mô tả (F21) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho ảnh trên đĩa của máy chạy hệ thống (`CUUNAN_MEDIA_DIR`, đã xóa EXIF, tên tệp là băm) | [Mục tiêu] theo chinh-sach-luu-giu.md, cùng hạn với tin mang ảnh; lệnh xóa theo hạn xóa tệp khi không tin nào chưa tới hạn còn dùng nó. Làm mới dữ liệu demo và `cuunan.ops.reset` không xóa tệp ảnh | bàn trực xã, chỉ huy | chỉ tới mô hình cục bộ (Ollama trên máy chạy hệ thống); không bao giờ tới mô hình đám mây |
 | `MessageIn.location` | cá nhân nhạy cảm | định vị người cần cứu từ nút "Gửi vị trí của tôi" của form người dân (F05 T037) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc (`RawMessage.reported_location`); nhật ký chỉ giữ băm có muối | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, đội được giao | không |
 | `MessageIn.phone` | cá nhân | liên lạc lại người báo tin; gộp trùng theo số đã băm | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho dữ liệu cá nhân (PiiVault; bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, đội được giao (tra số có ghi nhật ký) | không |
 | `MessageIn.sender_kind` | không phải cá nhân |  |  |  |  |  |  |
 | `MessageIn.text` | cá nhân nhạy cảm | trích xuất yêu cầu cứu nạn từ tin gốc | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc (bộ nhớ ở GĐ0) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy | văn bản đã che số và tên tới mô hình đám mây chỉ ở ONLINE, qua POL-003 |
+| `MessageReceiptOut.ack_vi` | cá nhân | câu xác nhận đã nhận tin từ mẫu `TIEP_NHAN` đã duyệt, có mã phiếu của người gửi | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | không lưu riêng: dựng lại từ mẫu và mã phiếu | không lưu | người gửi tin | không |
+| `MessageReceiptOut.automated` | không phải cá nhân |  |  |  |  |  |  |
+| `MessageReceiptOut.images_received` | không phải cá nhân |  |  |  |  |  |  |
+| `MessageReceiptOut.ticket_code` | cá nhân | mã phiếu cấp ngay khi nhận tin, để người dân tra trạng thái (F05 GĐ1) | bảo vệ tính mạng, sức khỏe của người gặp nạn hoặc người khác trong trường hợp cấp bách (Luật 91/2025/QH15 Điều 19 khoản 1 điểm a) | kho tin gốc và kho sự vụ (bộ nhớ ở GĐ0; Postgres thí điểm) | [Mục tiêu] theo chinh-sach-luu-giu.md; GĐ0 trong bộ nhớ, mất khi tắt máy chủ | bàn trực xã, chỉ huy, người giữ mã | không |
 | `NeedsReviewItem.attempts` | không phải cá nhân |  |  |  |  |  |  |
 | `NeedsReviewItem.created_at` | không phải cá nhân |  |  |  |  |  |  |
 | `NeedsReviewItem.incident_id` | không phải cá nhân |  |  |  |  |  |  |
@@ -645,6 +653,8 @@ Bàn 113 mô phỏng (F36, từ 24/12/2026) không có dòng ở bảng trên v�
 Dịch vụ bản đồ Goong gộp từ #16 ngày 18/12/2026 (F28 T037): hai dòng trên và các dòng `GeoCandidateOut`, `SuggestionOut`, `GeoSuggestOut`, `GeoStatusOut`, `LocationCandidatesOut`, `LocationIn.label`, `LocationIn.place_ref`, `MessageIn.address`, `RawMessage.address_hint` ở mục Trường dữ liệu do Claude đề xuất khi gộp; Vai A rà. Điều kiện trước khi gửi dữ liệu thật tới Goong (F28 research.md câu hỏi 3, giả định mặc định; Vai A chưa duyệt): có hợp đồng xử lý dữ liệu, vì bên xử lý "Chỉ được tiếp nhận dữ liệu cá nhân sau khi có thỏa thuận, hợp đồng" (Luật 91/2025/QH15 Điều 37 khoản 2 điểm a, đã đọc bản gốc; `tu-phan-loai-ai.md`). Tới khi có hợp đồng, kênh này chỉ dùng với dữ liệu tổng hợp. Vị trí máy chủ của Goong chưa xác minh.
 
 Nhánh F05 GĐ1 và F25 chuyển sang nền chung ngày 19/12/2026 (PR #85, #98, #100–#102): dòng truy vết OpenTelemetry ở bảng trên và các dòng `CallIn`, `DeviceLocationIn`, `MessageIn.location`, `TicketReceiptOut` ở mục Trường dữ liệu do Claude đề xuất khi chuyển; bỏ các dòng `MessageOut` và `MessageIn.received_at` vì hai trường đó không còn trong hợp đồng (form người dân nhận biên nhận, giờ nhận do hệ thống đặt). Vai A rà.
+
+Ảnh tải lên trước (F05 T038), ngày 31/12/2026: các dòng `AttachmentOut`, `MessageIn.attachment_ids`, `MessageReceiptOut` do Claude đề xuất. Vai A rà.
 
 ## Rủi ro mở
 

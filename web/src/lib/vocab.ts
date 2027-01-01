@@ -14,10 +14,11 @@ import type {
   SenderKind,
   TeamMode,
   TeamStatus,
+  Verification,
   Vulnerable,
   WaterTrend,
 } from "@/lib/api/types";
-import { fmtNum } from "@/lib/format";
+import { fmtDateTime, fmtNum } from "@/lib/format";
 
 export const PRIORITY_VI: Record<Priority, string> = {
   P1: "P1",
@@ -171,6 +172,15 @@ export const EVIDENCE_VI: Record<EvidenceType, string> = {
   doi_hien_truong: "Đội hiện trường",
   mau_thuan: "Mâu thuẫn",
   ho_so_ho: "Rà soát, không phải tin báo",
+  nguoi_tai_cho: "Người tại chỗ xác nhận",
+};
+
+/** Nhãn xác minh của sự vụ (F10 T011), khớp `VERIFICATION_LABEL_VI` ở backend/src/cuunan/fusion/evidence.py. */
+export const VERIFICATION_VI: Record<Verification, string> = {
+  chua_xac_minh: "chưa xác minh",
+  da_xac_minh: "đã xác minh bằng gọi lại",
+  goi_lai_bao_sai: "gọi lại báo sai thông tin",
+  da_an_toan: "gọi lại: đã an toàn",
 };
 
 /**
@@ -230,6 +240,13 @@ export const SOURCE_VI: Record<ResultSource, string> = {
   rules: "Kết quả của bộ quy tắc, không dùng mô hình",
 };
 
+/** F11 T023: ai viết câu lý do xếp mức; mức vẫn do bộ quy tắc xếp. */
+export const RATIONALE_SOURCE_VI: Record<ResultSource, string> = {
+  rules: "viết theo quy tắc",
+  live: "do mô hình viết, chạy trực tiếp",
+  cached: "do mô hình viết, lấy từ bản lưu sẵn",
+};
+
 export const TEAM_MODE_VI: Record<TeamMode, string> = {
   duong_bo: "Đường bộ",
   ca_no: "Ca nô",
@@ -247,12 +264,31 @@ export const ETA_SPEED_KMH: Record<TeamMode, number> = {
 export const ETA_SERVICE_MIN = 15;
 
 /**
- * Câu giải thích cách tính ETA từ mã `closures_snapshot` của phương án. Backend hiện tính lúc chạy: khoảng cách
- * đường chim bay × hệ số đường vòng ÷ tốc độ giả định; chưa có ma trận đường thật hay tuyến tránh ngập. Mã lạ thì
- * trả `null` để giao diện hiện nguyên mã, không đoán.
+ * Câu giải thích cách tính ETA từ mã `closures_snapshot` của phương án. Ca nô: đường chim bay nhân 1,4. Xe: theo đường
+ * OpenStreetMap lưu sẵn, tốc độ giả định, chưa tránh vùng ngập; nơi không có trong bảng thì vẫn chim bay nhân 1,4. Mã
+ * lạ thì trả `null` để giao diện hiện nguyên mã, không đoán.
  */
-export function etaBasisVi(snapshot: string): string | null {
-  const m = /duong-chim-bay-x(\d+(?:\.\d+)?)/.exec(snapshot);
+export function etaBasisVi(snapshot: string, travelSource = ""): string | null {
+  const stops =
+    `Đội nhận nhiều điểm thì ETA của điểm sau đã cộng các chặng trước và ${ETA_SERVICE_MIN} phút xử lý ở mỗi điểm ` +
+    "trước đó (thứ tự điểm ghi cạnh ETA). Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã, không phải tới chỗ " +
+    "người cần cứu.";
+  // F14 T028, F23 (ADR-0010): đội đường bộ đi theo đường OpenStreetMap lưu trên máy; phương tiện khác vẫn ước tính.
+  const avoids = travelSource.startsWith("tranh-ngap:local:");
+  if (avoids || snapshot.startsWith("bang-theo-duong:")) {
+    return (
+      "Đội đường bộ: theo đường thật trên bản đồ OpenStreetMap lưu trong máy, tốc độ giả định theo loại đường" +
+      (avoids ? ", tránh vùng ngập đang có. " : ". Chưa tính đường ngập hay đường bị chia cắt. ") +
+      `Quãng từ đường tới chỗ người cần cứu tính như đi bộ thẳng ${fmtNum(ETA_SPEED_KMH.di_bo, 1)} km/h, có nơi dài ` +
+      "vài km; xe có thể không vào tới nơi. " +
+      `Ca nô: ước tính theo đường chim bay × 1,4 với ${ETA_SPEED_KMH.ca_no} km/h. ` +
+      `Lệnh xe có ghi “ước lượng” cũng tính theo đường chim bay × 1,4, với ${ETA_SPEED_KMH.duong_bo} km/h. ` +
+      "Bản đồ có thể thiếu đường hỏng, cầu yếu. " +
+      stops
+    );
+  }
+  // Phương án chưa áp dụng được vùng ngập thì mã cách tính nằm ở nguồn thời gian, không ở ghi chú lớp chặn.
+  const m = [snapshot, travelSource].map((s) => /duong-chim-bay-x(\d+(?:\.\d+)?)/.exec(s)).find(Boolean);
   if (!m) return null;
   const speeds = (Object.keys(ETA_SPEED_KMH) as TeamMode[])
     .map((mode) => `${TEAM_MODE_VI[mode].toLowerCase()} ${fmtNum(ETA_SPEED_KMH[mode], 1)} km/h`)
@@ -260,9 +296,7 @@ export function etaBasisVi(snapshot: string): string | null {
   return (
     `Ước tính theo đường chim bay × ${fmtNum(Number(m[1]), 1)} (bù cho đường vòng) với tốc độ giả định: ${speeds}; ` +
     "chưa tính đường ngập hay đường bị chia cắt. " +
-    `Đội nhận nhiều điểm thì ETA của điểm sau đã cộng các chặng trước và ${ETA_SERVICE_MIN} phút xử lý ở mỗi điểm ` +
-    "trước đó (thứ tự điểm ghi cạnh ETA). Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã, không phải tới chỗ " +
-    "người cần cứu."
+    stops
   );
 }
 
@@ -306,6 +340,7 @@ export const ALERT_TITLE_VI = {
   P1_CHO_DUYET: "P1 chờ người trực xem lại",
   DOI_IM_LANG: "Đội im lặng",
   DOI_BAO_MUON: "Đội cũ báo muộn",
+  DAN_CON_NGUY_HIEM: "Dân báo còn nguy hiểm",
 } as const;
 
 export const TEAM_STATUS_VI: Record<TeamStatus, string> = {
@@ -344,6 +379,15 @@ export const TEMPLATE_VI: Record<string, string> = {
   DOI_DANG_DEN: "Đội đang tới",
   XAC_NHAN_AN_TOAN: "Xác nhận an toàn",
   CON_NGUY_HIEM: "Hỏi còn nguy hiểm",
+  HUONG_DAN_CHO: "Hướng dẫn trong lúc chờ",
+  HOI_PIN: "Hỏi pin điện thoại",
+  DOI_DANG_DEN_ETA: "Đội đang tới, có ước lượng giờ",
+  DA_XAC_MINH: "Đã xác minh yêu cầu",
+  PHAN_CONG_LAI: "Đang phân công lại đội",
+  CHON_MA: "Hỏi mã phiếu cần trả lời",
+  XIN_NHAN_CHU: "Xin nhắn lại bằng chữ",
+  KHONG_DOC_DUOC: "Không đọc được tin",
+  PHAN_ANH_DA_NHAN: "Đã nhận phản ánh dữ liệu cá nhân",
 };
 
 export const DEPTH_VI: Record<string, string> = {
@@ -520,6 +564,10 @@ const LEDGER_TITLE_VI: Record<string, string> = {
   "HOUSEHOLD:CHECK_REQUESTED": "Đề nghị cử người kiểm tra hộ",
   "HOUSEHOLD:KIEM_TRA_DE_NGHI": "Đề nghị kiểm tra hộ",
   "HOUSEHOLD:EPISODE_CLOSED": "Kết thúc đợt rà soát hộ",
+  "SANDBOX:WATCH_CREATED": "Đưa hộ theo mô phỏng vào rà soát",
+  "SANDBOX:WATCH_REPLACED": "Thay danh sách hộ theo mô phỏng",
+  "SANDBOX:WATCH_CLEARED": "Xóa danh sách hộ theo mô phỏng",
+  "SANDBOX:WATCH_EXPIRED": "Hết hạn danh sách hộ theo mô phỏng",
   "IMAGE:RECEIVED": "Nhận ảnh kèm tin",
   "IMAGE:DESCRIBED": "Mô hình mô tả ảnh",
   "IMAGE:FLAG": "Ảnh cần người xem",
@@ -557,6 +605,8 @@ const LEDGER_TITLE_VI: Record<string, string> = {
   RATIONALE_FALLBACK: "Dùng lý do theo mẫu thay lời mô hình",
   "REPLAY:BAT_DAU": "Bắt đầu phát lại kịch bản",
   "REPLAY:DUNG": "Dừng phát lại kịch bản",
+  "REPLAY:TAM_DUNG": "Tạm dừng phát lại kịch bản",
+  "REPLAY:CHAY_TIEP": "Phát tiếp kịch bản",
   "REPLAY:TUA": "Tua kịch bản phát lại",
   "REPLAY:TU_CHOI": "Từ chối lệnh phát lại kịch bản",
   "REPORT:NHAP": "Lưu báo cáo nháp",
@@ -672,6 +722,10 @@ export function describeLedger(
         title: "Cảnh báo P1 chờ người trực xem lại",
         detail: `giữ đội ${asText(p.reserved_team_id)} · phương án ${asText(p.plan_id)}`,
       };
+    case "MODE:MO_PHONG":
+      return { title: "Mô phỏng mất mạng khi diễn tập", detail: p.on ? "bắt đầu, mạng thật không bị ngắt" : "kết thúc" };
+    case "REPLAY:TUA":
+      return { title: "Tua kịch bản phát lại", detail: `tới ${fmtDateTime(asText(p.to))}, ${asText(p.injected)} tin vào ngay` };
     case "DEDUP_FLAG":
       return {
         title: "Nghi trùng, chưa gộp",
@@ -686,3 +740,48 @@ export function describeLedger(
     }
   }
 }
+
+/* ------------------------------------------------------------------ ảnh kèm tin và tin thoại (F21, F20) */
+
+export const IMAGE_WATER_VI: Record<string, string> = {
+  khong_thay_nuoc: "không thấy nước",
+  duoi_dau_goi: "dưới đầu gối",
+  ngang_hong: "ngang hông",
+  ngang_nguc_tro_len: "ngang ngực trở lên",
+  ngap_toi_mai: "ngập tới mái",
+  khong_ro: "không rõ",
+};
+
+export const TRI_STATE_VI: Record<string, string> = { co: "có", khong: "không", khong_ro: "không rõ" };
+
+export const REPOST_SIGN_VI: Record<string, string> = {
+  khung_chup_man_hinh: "khung chụp màn hình",
+  chu_chen: "chữ chèn",
+  bieu_trung_chen: "biểu trưng chèn",
+  vien_hoac_ghep_anh: "viền hoặc ảnh ghép",
+  dau_thoi_gian_chen: "dấu thời gian chèn",
+};
+
+export const IMAGE_FLAG_VI: Record<string, string> = {
+  dau_hieu_tinh_mang_trong_anh: "Dấu hiệu nguy hiểm tính mạng trong ảnh",
+  co_the_dang_lai: "Có thể là ảnh đăng lại",
+  trung_anh_su_vu_khac: "Trùng ảnh của sự vụ khác",
+  anh_chup_truoc_su_vu: "Ảnh chụp trước sự vụ",
+  khong_khop_loi_ke: "Không khớp lời kể",
+  anh_cung_tin_khong_khop: "Hai ảnh cùng tin không khớp nhau",
+  chua_mo_ta_duoc: "Máy chưa mô tả được",
+  dinh_dang_khong_doc_duoc: "Không đọc được định dạng ảnh",
+  anh_vuot_co: "Ảnh quá cỡ, máy không mô tả",
+};
+
+export const IMAGE_CONCLUSION_VI = {
+  dung_hien_truong: "Đúng hiện trường",
+  anh_cu_hoac_noi_khac: "Ảnh cũ hoặc nơi khác",
+  khong_ket_luan_duoc: "Không kết luận được",
+} as const;
+
+export const SPEAKER_VI = {
+  nguoi_goi: "Người gọi",
+  tong_dai_vien: "Người trực",
+  khong_ro: "Chưa rõ ai nói",
+} as const;

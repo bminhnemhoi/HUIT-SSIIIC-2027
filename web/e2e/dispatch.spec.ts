@@ -12,7 +12,14 @@ const CHI_HUY = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
 
 interface Plan {
   plan_id: string;
-  assignments: { incident_id: string; team_id: string; people_total: number | null; capacity_warning: string | null }[];
+  assignments: {
+    incident_id: string;
+    team_id: string;
+    mode: string;
+    route_source: string;
+    people_total: number | null;
+    capacity_warning: string | null;
+  }[];
   support_assignments: { incident_id: string; team_id: string }[];
   unassigned: string[];
   unassigned_reasons: Record<string, string>;
@@ -100,7 +107,12 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
     const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" });
     await expect(orders.getByText("ước tính", { exact: true })).toHaveCount(plan.assignments.length);
     await page.getByText("Cách tính thời gian", { exact: true }).click();
-    await expect(page.getByText(/Ước tính theo đường chim bay × 1,4 .*chưa tính đường ngập/)).toBeVisible();
+    // S1 có bảng thời gian theo đường (F14 T028): đội đường bộ theo đường thật, ca nô vẫn ước lượng, và chưa tránh vùng ngập
+    await expect(page.getByText(/Đội đường bộ: theo đường thật .*Chưa tính đường ngập/)).toBeVisible();
+    const byRoad = plan.assignments.filter((a) => a.mode === "duong_bo");
+    expect(byRoad.length).toBeGreaterThan(0);
+    expect(new Set(byRoad.map((a) => a.route_source))).toEqual(new Set(["bang_luu_san"]));
+    await expect(orders.getByText("Thời gian theo bảng đường lưu sẵn, chưa tránh vùng ngập")).toHaveCount(byRoad.length);
     await expect(page.getByText(/ma trận tính sẵn/)).toHaveCount(0);
   });
 
@@ -127,6 +139,7 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
     await page.getByLabel("Lý do chuyển lên cấp trên (bắt buộc)").fill("Hết đội ca nô (TỔNG HỢP)");
     await rowOf(first.ticket_code).getByRole("button", { name: "Chuyển lên cấp trên" }).click();
     await expect.poll(async () => (await incident(request, first.incident_id)).state).toBe("ESCALATED");
+    await expect(page.getByText("Đã chuyển lên cấp trên"), "Sự vụ rời danh sách vẫn phải thấy câu xác nhận").toBeVisible();
     const trail = await get<Entry[]>(request, "/api/ledger?limit=5000");
     const up = trail.filter((e) => e.incident_id === first.incident_id && e.action === "STATE:TRIAGED->ESCALATED");
     expect(up.map((e) => e.actor_id)).toEqual(["e2e-chi-huy"]);
@@ -233,4 +246,37 @@ test("ly do ngoai dia ban hien bang loi", async ({ page, request }) => {
   await expect(page.getByRole("heading", { name: "Chưa có đội phù hợp: 1 sự vụ" })).toBeVisible();
   await expect(page.getByText("· ngoài địa bàn, cần kiểm lại vị trí")).toBeVisible();
   await page.unrouteAll({ behavior: "ignoreErrors" }); // lượt hỏi cuối có thể còn dở khi ca đã xong
+});
+
+/** AC-F14-17, T034: lời diễn giải đứng cạnh bảng lệnh, có nhãn nguồn, và không chạm được vào lệnh nào. */
+test("loi dien giai canh bang lenh", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await postMessage(request, {
+    text: "Nước ngập tới mái, 3 người kẹt trên nóc nhà ở thôn Mỹ Xuân xã Hòa Thịnh, cứu với",
+    channel: "web",
+  });
+  const plan = (await propose(page, request)) as Plan & { explanation: { text_vi: string; source: string } };
+  const why = page.getByRole("region", { name: "Vì sao ghép như vậy" });
+  expect(plan.explanation.text_vi).not.toBe("");
+  await expect(why.locator("p")).toHaveText(plan.explanation.text_vi, { useInnerText: true });
+  expect(plan.explanation.source).toBe("rules");
+  await expect(why.getByLabel("Nguồn kết quả: Kết quả của bộ quy tắc, không dùng mô hình")).toBeVisible();
+
+  // Lời văn sai hoặc thiếu cũng không đổi được lệnh: bảng lệnh vẫn lấy từ phương án.
+  const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" });
+  const before = await orders.innerText();
+  for (const [explanation, shown] of [
+    [{ text_vi: "Giao đội khác, 99 người, 1 phút.", source: "llm", model_version: "x" }, "Giao đội khác, 99 người, 1 phút."],
+    [null, "Chưa viết được lời diễn giải"],
+  ] as const) {
+    await page.route("**/api/dispatch/plans", async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: ((await res.json()) as Plan[]).map((p) => ({ ...p, explanation })) });
+    });
+    await page.reload();
+    await expect(why).toContainText(shown);
+    expect(await orders.innerText()).toBe(before);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

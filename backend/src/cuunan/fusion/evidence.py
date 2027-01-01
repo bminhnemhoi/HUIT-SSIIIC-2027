@@ -105,10 +105,38 @@ def unreachable_after_confirmation(inc: Incident) -> bool:
     )
 
 
+STILL_IN_DANGER_VI = "Người dân báo vẫn còn nguy hiểm"
+
+
+def still_in_danger_evidence(ticket: str, at: datetime) -> EvidenceItem:
+    """Người giữ mã phiếu trả lời "vẫn còn nguy hiểm" (F16): lời của người đã báo tin, không phải một nguồn độc lập mới."""
+    return EvidenceItem(
+        type=EvidenceType.BAO_CAO_DOC_LAP,
+        detail=f"{STILL_IN_DANGER_VI} (mã phiếu {ticket})",
+        source="trả lời theo mã phiếu",
+        at=at,
+    )
+
+
+def _reported_after(inc: Incident, call: EvidenceItem) -> bool:
+    """Sau lần gọi lại ``call`` có tin mới, hay người dân báo vẫn còn nguy hiểm. Tin nói đã an toàn thì không tính. So theo
+    giờ của lời báo rồi thứ tự trong sổ: tin nhận trước cuộc gọi mà xử lý xong sau cuộc gọi không phải tin mới."""
+    said_safe = tuple(f"Tin {r.report_id} " for r in inc.requests if r.says_already_safe)
+    order = next(i for i, e in enumerate(inc.evidence) if e is call)
+    return any(
+        e.type == EvidenceType.BAO_CAO_DOC_LAP
+        and (e.at, i) > (call.at, order)
+        and not e.detail.startswith(said_safe)
+        for i, e in enumerate(inc.evidence)
+    )
+
+
 def verification_status(inc: Incident) -> VerificationStatus:
     last = latest_informative_callback(inc)
     if last is None or last.callback_result is None:
         return VerificationStatus.CHUA_XAC_MINH
+    if last.callback_result == CallbackResult.DA_AN_TOAN and _reported_after(inc, last):
+        return VerificationStatus.CHUA_XAC_MINH  # lời "đã an toàn" cũ hơn lời kêu cứu: phải gọi lại
     return _STATUS_OF.get(last.callback_result, VerificationStatus.CHUA_XAC_MINH)
 
 

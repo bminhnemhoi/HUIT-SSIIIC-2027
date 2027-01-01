@@ -144,8 +144,9 @@ lớp tổng hợp cho cùng số trên mã trước khi sửa, `e64c6809`; Clau
   Không sự vụ nhãn P1 nào nằm trong nước trên ảnh. Tọa độ nhãn cũng chỉ là tâm xã hay thôn, nên số này không nói ảnh sai.
 - Mưa cộng 0,20 vào C của 10 sự vụ ở Hòa Thịnh và Hòa Mỹ, không đổi mức sự vụ nào.
 - **Sổ hộ (F38) đổi nhiều hơn sự vụ**: số hộ trong vùng ngập từ 92/132 xuống 24/132, 30 hộ nằm ngoài ảnh. Hòa Thịnh có 24 hộ mà
-  không hộ nào trong nước: 18 hộ khô trên ảnh, 6 hộ ngoài ảnh. Hàng rà soát theo FR-003 của F38 chỉ gồm hộ trong vùng ngập, nên các
-  hộ này không còn vào hàng; hiện chỉ đếm và ghi số hộ ngoài ảnh. Có nên đưa hộ ngoài ảnh vào hàng rà soát hay không là câu hỏi cho Minh.
+  không hộ nào trong nước: 18 hộ khô trên ảnh, 6 hộ ngoài ảnh. Từ 02/01/2027 hộ ngoài ảnh đứng cuối hàng rà soát với nhãn "Ngoài
+  ảnh vệ tinh, chưa biết có ngập" (FR-002 của F38: thiếu bằng chứng không phải là an toàn; Claude làm, Minh chưa rà). Hộ khô trên ảnh
+  thì không vào hàng, dù ảnh loại này hay sót nước trong khu nhà: có đưa họ vào hay không là câu hỏi cho Minh.
   Đợt điểm danh mở ở xã 22015 nâng độ phủ từ 11/24 lên 14/24 sau 20 phút; mở ở Hòa Thịnh thì độ phủ không đổi.
 - Phương án điều động (18 lệnh mỗi lần): bỏ S1-0024, thêm S1-0023. Bộ định tuyến đang tắt (`CUUNAN_ROUTER=none`) nên vùng chặn chưa
   đổi đường đi; giờ đến vẫn là đường chim bay nhân 1,4.

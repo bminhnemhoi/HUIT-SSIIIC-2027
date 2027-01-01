@@ -75,3 +75,14 @@ làm kết quả".
 ```bash
 PYTHONIOENCODING=utf-8 python tools/check_specs.py --strict specs/007-typed-extraction   # kiểm gói F07 như gói đầy đủ: mọi luật là lỗi
 ```
+
+## Lần đo trực tiếp hai tin qua API ngày 30/12/2026 (bước 4 / T020)
+
+Cách chạy: commit `476823ef`, máy phát triển Intel i7-11850H / 31,7 GB RAM / NVIDIA T1200 4 GB (Windows 11, chưa rút cáp mạng vật lý), máy chủ `uvicorn` cục bộ với `CUUNAN_MODE=OFFLINE`, `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_MODEL=qwen3:1.7b`, bộ đệm rỗng ở thư mục tạm. Gửi 2 tin qua `POST /api/messages` đồng thời chạy luồng đọc `GET /api/incidents` mỗi 50 ms để đo trực tiếp thời gian phản hồi bàn trực:
+
+| Tin | Biên nhận (`POST`) | Xong toàn luồng | Mức / Trạng thái / Nguồn | Hàng đợi song song (`GET /api/incidents`) |
+|---|---|---|---|---|
+| AC-F07-09 (không dấu, teencode, huyện cũ) | 23,7 ms | 3.948,4 ms | `P1` / `TRIAGED` / `live` (`qwen3:1.7b`) | 55 lượt, trung vị 19,1 ms, tối đa 89,5 ms, 0 lỗi |
+| Tin có dấu (trẻ sơ sinh trên mái) | 69,4 ms | 3.410,6 ms | `P1` / `TRIAGED` / `live` (`qwen3:1.7b`) | 47 lượt, trung vị 20,4 ms, tối đa 142,5 ms, 0 lỗi |
+
+`/api/ledger/verify`: hợp lệ (`20` bản ghi); `/health` sau khi gửi: `llm_cache_entries: 2`. Diễn tập rút mạng vật lý trên laptop thi sân khấu vẫn giữ ở T020/T049.

@@ -10,6 +10,16 @@ const nextConfig: NextConfig = {
   // Playwright và người trực có thể mở bằng 127.0.0.1 (khớp CORS của backend).
   allowedDevOrigins: ["127.0.0.1"],
   devIndicators: false,
+  // Trang khác không được nhúng bàn trực vào khung rồi lừa người trực bấm duyệt; trình duyệt không đoán lại kiểu tệp.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
+  ],
   // Repo đã có AGENTS.md ở gốc; không để `next dev` sinh thêm web/AGENTS.md.
   agentRules: false,
   experimental: { agentUpgrade: false },

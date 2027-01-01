@@ -4,7 +4,7 @@
 // Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { mergeIncident, viewerKey } from "@/lib/api/incident-cache";
+import { mergeIncident, noteLiveIncidents, readIncidents, viewerKey } from "@/lib/api/incident-cache";
 
 function inc(id, over = {}) {
   return {
@@ -45,6 +45,14 @@ describe("mergeIncident", () => {
     const next = mergeIncident(old, view);
     assert.equal(next, old);
     assert.equal(next?.[0].priority, "P1");
+  });
+
+  test("dòng SSE không mang số ảnh và số cờ ảnh: giữ số của lần đọc hàng đợi, có số mới thì theo số mới", () => {
+    const old = [inc("a", { image_count: 2, open_image_flags: 1 })];
+    const kept = mergeIncident(old, inc("a", { urgency: 0.9 }));
+    assert.deepEqual([kept[0].urgency, kept[0].image_count, kept[0].open_image_flags], [0.9, 2, 1]);
+    const read = mergeIncident(old, inc("a", { image_count: 2, open_image_flags: 0 }));
+    assert.equal(read[0].open_image_flags, 0);
   });
 
   test("d. thay dòng cũ thì mảng mới được sắp lại: P2 lên P1 nhảy lên đầu", () => {
@@ -104,5 +112,29 @@ describe("mergeIncident", () => {
   test("sự vụ mới mà SSE có cờ che thì vẫn thêm, ở nhóm chờ đánh giá", () => {
     const next = mergeIncident([inc("a")], inc("b", { blind_pending: true }));
     assert.deepEqual(next?.map((x) => x.incident_id), ["b", "a"]);
+  });
+});
+
+describe("readIncidents", () => {
+  const ids = (rows) => rows.map((x) => x.incident_id).sort();
+
+  test("giữ sự vụ tới trong lúc danh sách cũ còn trên đường về", async () => {
+    let answer;
+    const reading = readIncidents(() => new Promise((done) => (answer = done)));
+    noteLiveIncidents([inc("b"), inc("a", { priority: "P1" })]);
+    answer([inc("a", { priority: "P3" })]);
+    const rows = await reading;
+    assert.deepEqual(ids(rows), ["a", "b"]);
+    assert.equal(rows.find((x) => x.incident_id === "a").priority, "P1");
+  });
+
+  test("lượt đọc sau không mang theo cập nhật của lượt trước, kể cả khi lượt trước lỗi", async () => {
+    let fail;
+    const broken = readIncidents(() => new Promise((_, no) => (fail = no)));
+    noteLiveIncidents([inc("cu")]);
+    fail(new Error("mất mạng"));
+    await assert.rejects(broken, /mất mạng/);
+    noteLiveIncidents([inc("cu")]);
+    assert.deepEqual(ids(await readIncidents(async () => [inc("a")])), ["a"]);
   });
 });

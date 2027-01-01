@@ -18,6 +18,7 @@ import shapely
 
 from cuunan.config import get_settings
 from cuunan.domain.enums import EvidenceType, Hazard, LocationResolution, Priority, Vulnerable
+from cuunan.domain.households import HouseholdState, StatusSource
 from cuunan.domain.models import ClosureLayer, ClosurePolygon
 from cuunan.domain.planar import project, ring_self_intersects, segments_intersect
 from cuunan.fusion import evidence_for_report
@@ -385,6 +386,35 @@ def test_households_outside_the_image_are_unknown_not_dry(settings, tmp_path):
     cov = svc.coverage()
     assert (cov.in_flood, cov.outside_image) == (1, 2)
     assert "2 hộ ở ngoài ảnh vệ tinh, chưa biết có ngập hay không" in cov.label_vi
+
+
+def test_households_outside_the_image_wait_at_the_end_of_the_review_queue(settings, tmp_path):
+    """Thiếu bằng chứng không phải là an toàn (F38 FR-002): hộ ngoài ảnh vẫn phải có người hỏi, sau hộ đang ở trong nước."""
+    center = CommandCenter(
+        settings.model_copy(update={"flood_layer_file": _small(tmp_path).path}), use_configured_client=False
+    )
+    svc = load(
+        center,
+        hh("H-NGOAI", at=NO_IMAGE, cannot_self_move=True),
+        hh("H-KHO", at=FAR, cannot_self_move=True),
+        hh("H-UOT", at=WET),
+    )
+    rows = svc.review_queue()
+    assert [(r.household_id, r.basis) for r in rows] == [("H-UOT", "vung_ngap"), ("H-NGOAI", "ngoai_anh")]
+    assert rows[1].reason_vi.startswith(
+        "Ngoài ảnh vệ tinh, chưa biết có ngập · Người không tự di chuyển được"
+    )
+    svc.record_status("H-NGOAI", HouseholdState.DA_SO_TAN, StatusSource.CAN_BO, "truc-a", center.now())
+    assert [r.household_id for r in svc.review_queue()] == ["H-UOT"]
+    assert svc.coverage().in_flood == 1  # mẫu số độ phủ vẫn chỉ là hộ trong vùng nước
+
+
+def test_a_layer_without_a_known_footprint_adds_nobody(settings):
+    """Lớp minh họa không khai vùng phủ thì không nói được ai ở ngoài ảnh."""
+    center = CommandCenter(settings, use_configured_client=False)
+    svc = load(center, hh("H-XA", at=NO_IMAGE))
+    assert not center.flood.coverage
+    assert svc.review_queue() == []
 
 
 # ------------------------------------------------------------------ S1 phát lại, chỉ bộ quy tắc

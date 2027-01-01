@@ -28,7 +28,7 @@
 | Số nói được | 77 tin thành 59 sự vụ, 22 P1; không P1 nào của S1 bị xếp thấp khi tin đến. S1 là tập phát triển |
 | Dữ liệu rối | Diễn tập → **Dừng** → **Làm mới dữ liệu demo** → **Làm mới dữ liệu**, phát lại (khoảng 65 giây) |
 | Backend treo | Cửa sổ 1: `Ctrl+C`, chạy lại. Dữ liệu còn nguyên, trang tự nối lại |
-| Quá 30 giây chưa phục hồi | Mở video dự phòng `demo-du-phong-08-01.webm` **[CHƯA QUAY]** |
+| Quá 30 giây chưa phục hồi | Mở `demo-du-phong-08-01.webm` (Hiếu quay 30/12, 78 giây, giao diện trước bản ghép 31/12; [biên bản](12-kiem-chung-30-12.md)) |
 | Không bao giờ | Bật mô hình ngôn ngữ trên sân khấu; dùng tên thật hay số thật; phê duyệt khi đang phát lại |
 
 ## 1. Buổi thi và cách chấm
@@ -73,8 +73,8 @@ Mã đóng băng ngày 05/01. Sau đó chỉ sửa lỗi chặn demo.
    Chép xong phải khởi động lại web.
 6. [ ] USB: hai thư mục bản đồ kèm `SHA256SUMS.txt` (cách làm ở `08-runbook-demo.md` mục 2.5), slide PDF, video dự phòng,
    `git bundle create` của repo, tài liệu này.
-7. [ ] Quay lại video dự phòng đúng đường ở mục 5, đặt tên `demo-du-phong-08-01.webm`. Video 12/12 là giao diện cũ, chỉ dùng khi
-   không còn cách nào khác.
+7. [ ] Video dự phòng: Hiếu đã quay luồng chính ngày 30/12 (`demo-du-phong-08-01.webm`, có nhãn dữ liệu tổng hợp và phụ đề), nhưng màn hình
+   đã đổi ở bản ghép 31/12. Quay lại sau khi đóng băng mã, giữ tên tệp, rồi mở thử trên máy phụ.
 8. [ ] Ổ đĩa còn chỗ: `Get-PSDrive C, D` phải còn ít nhất 5 GB ở cả ổ hệ thống lẫn ổ chứa repo. Ngày 25/12 ổ C của máy phát triển
    đầy, và nút làm mới dữ liệu demo bị từ chối cho tới khi dọn chỗ.
 9. [ ] Máy: cắm sạc, tắt ngủ, tạm dừng Windows Update, bật "Không làm phiền", thoát mọi ứng dụng nhắn tin. Tỉ lệ màn hình 100%, thử
@@ -227,7 +227,8 @@ Hỏng thì: chỉ vào sự vụ "4 tin gộp" có sẵn của S1.
 Nói: "Bản trước chọn tổng quãng đường ngắn nhất. Bản này lo cho nhiều sự vụ có đội nhất, rồi chọn cách tới sớm nhất. Trên 60 kịch bản tổng hợp, P1 được tới sớm
 hơn trung bình 2,8 phút, khoảng tin cậy 95% từ 0,7 tới 5,5 phút." Nguồn: `eval/routing/BAO-CAO-GIO-TOI.md`, 24/12/2026, mã ở commit
 `bf707681`; bộ giải còn được sửa sau đó và bộ 60 kịch bản không chạy lại.
-Phút tới nơi là ước lượng: đường chim bay nhân 1,4. Không có tuyến đường thật trong bản demo.
+Phút tới nơi, nói đúng như màn hình: "Ca nô: đường chim bay nhân 1,4. Xe: theo đường OpenStreetMap lưu sẵn, tốc độ giả định, chưa tránh vùng ngập. Chỗ nào xe
+không vào tới nơi thì dòng lệnh ghi còn cách bao xa." Bản demo không tự tìm đường vòng; vẽ một vùng chặn thì các lệnh cắt qua nó có cảnh báo.
 Hỏng thì: nói từ ảnh chụp phương án.
 
 ### 6.3. Đội im lặng, thu hồi lệnh (**thu hồi: chỉ có API**)
@@ -331,6 +332,7 @@ cửa sổ mới đã đặt **cùng các biến** như cửa sổ 1. Tin hiện
 | Dấu hiệu | Làm gì | Lui về |
 |---|---|---|
 | Backend không lên, báo lỗi `ValidationError` về kho | Thiếu một trong ba biến kho ở mục 4 | Đặt cả ba về `memory`, `memory`, `false`: chạy bằng bộ nhớ, tắt là mất dữ liệu |
+| Lệnh kiểm báo web ở cổng 3000 "là bản khác" | Tắt cửa sổ web rồi `pnpm start -H 127.0.0.1` lại: máy chủ web bật trước lần dựng cuối không có mã mới | Khởi động lại máy |
 | Cổng 8000 hoặc 3000 đang bị dùng | `Get-NetTCPConnection -LocalPort 8000 -State Listen \| Select-Object OwningProcess`, rồi `Stop-Process -Id <số>` | Khởi động lại máy |
 | Thanh trên báo mất luồng quá 5 giây, hoặc backend đứng | Cửa sổ 1: `Ctrl+C`, chạy lại. Sự vụ, tin, phương án chờ duyệt và giờ kịch bản còn nguyên; lượt phát đang dở không tự chạy tiếp | Video |
 | **Bắt đầu phát** báo 409 | Đọc câu báo. "Đang có … sự vụ" hoặc "đồng hồ lùi": làm mới dữ liệu demo | Tắt backend, `uv run --no-sync python -m cuunan.ops.reset --yes` (cùng biến như cửa sổ 1), chạy lại |

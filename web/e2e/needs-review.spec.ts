@@ -3,8 +3,9 @@ import { type APIRequestContext, expect, type Page, test } from "@playwright/tes
 import { API, blockExternal, postMessage } from "./helpers";
 
 /**
- * Hàng "Cần người xem" (F03 T026) với máy chủ thật ở OFFLINE. Ca này tự dựng một máy chủ mô hình GIẢ trên chính máy này,
- * nói giao thức của Ollama nhưng trả lời hỏng theo ý kiểm thử, nên cần máy chủ Kairos bật trỏ vào đó:
+ * Hàng "Cần người xem" (F03 T026). Trong CI (`E2E_MOCK=1`) máy chủ giả tự dựng tin mô hình đọc hỏng. Với máy chủ thật ở
+ * OFFLINE, ca này tự dựng một máy chủ mô hình GIẢ trên chính máy này, nói giao thức của Ollama nhưng trả lời hỏng theo ý
+ * kiểm thử, nên cần máy chủ Kairos bật trỏ vào đó:
  *
  *   CUUNAN_MODE=OFFLINE CUUNAN_LLM_PROVIDER=ollama CUUNAN_OLLAMA_URL=http://127.0.0.1:11999 \
  *   CUUNAN_LLM_CACHE_PATH=<tệp tạm> uv run cuunan-api
@@ -38,8 +39,19 @@ const FIELDS = {
 let usable = false;
 let model: Server | undefined;
 let healthy = false; // mô hình đã "khỏi": trả lời đúng cho mọi tin
+const MOCK = process.env.E2E_MOCK === "1";
+
+/** Đặt mô hình hỏng hay khỏi, ở máy chủ mô hình giả (máy chủ thật) hoặc ở máy chủ API giả (CI). */
+async function setModel(request: APIRequestContext, ok: boolean) {
+  healthy = ok;
+  if (MOCK) await request.post(`${API}/__mock/van-hanh`, { data: { modelBroken: !ok } });
+}
 
 test.beforeAll(async ({ request }) => {
+  if (MOCK) {
+    usable = true;
+    return;
+  }
   try {
     const res = await request.get(`${API}/health`, { timeout: 3000 });
     const health = (await res.json()) as { mode: string; llm_provider: string };
@@ -74,11 +86,11 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ request }) => {
   test.skip(!usable, `Máy chủ ở ${API} không bật mô hình cục bộ giả; xem đầu tệp.`);
-  healthy = false;
   await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
   await expect
     .poll(async () => (await request.post(`${API}/api/demo/reset`, { headers: CHI_HUY })).status(), { timeout: 20_000 })
     .toBe(200);
+  await setModel(request, false); // sau khi làm mới: máy chủ giả về trạng thái đầu là mô hình không hỏng
 });
 
 const get = async <T>(request: APIRequestContext, path: string): Promise<T> => {
@@ -98,6 +110,7 @@ async function openDesk(page: Page, role: string) {
 
 test("danh sach, mo su vu va doc lai", async ({ page, request }) => {
   const external = await blockExternal(page);
+  const seeded = (await get<unknown[]>(request, "/api/incidents")).length; // máy chủ giả có sẵn hai sự vụ
   const first = await postMessage(request, { text: BROKEN, channel: "web" });
   const second = await postMessage(request, { text: CONTRADICTORY, channel: "web" });
   await openDesk(page, "truc_xa");
@@ -115,6 +128,20 @@ test("danh sach, mo su vu va doc lai", async ({ page, request }) => {
     await expect(row(second.ticket_code).getByText(/^Mô hình trả kết quả tự mâu thuẫn 3 lần/)).toBeVisible();
   });
 
+  await test.step("AC-F03-13: loc theo ly do, so dem khop, bo loc thi thay lai tat ca", async () => {
+    const reason = page.getByLabel("Lý do máy không đọc được");
+    await expect(reason.getByRole("option")).toHaveText([
+      "Mọi lý do (2)",
+      "Mô hình trả sai cấu trúc (1)",
+      "Mô hình tự mâu thuẫn (1)",
+    ]);
+    await reason.selectOption({ label: "Mô hình tự mâu thuẫn (1)" });
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(row(second.ticket_code)).toBeVisible();
+    await reason.selectOption({ label: "Mọi lý do (2)" });
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+  });
+
   const rerun = (code: string) => row(code).getByRole("button", { name: "Đọc lại bằng máy" }).click();
   await test.step("AC-F03-14: mo hinh van hong thi tin o lai, khong nhan doi", async () => {
     await rerun(first.ticket_code);
@@ -123,7 +150,7 @@ test("danh sach, mo su vu va doc lai", async ({ page, request }) => {
   });
 
   await test.step("AC-F03-14: mo hinh da khoi thi tin roi hang, nhat ky ghi nguoi bam", async () => {
-    healthy = true;
+    await setModel(request, true);
     await rerun(first.ticket_code);
     await expect(row(first.ticket_code)).toHaveCount(0);
     await expect(row(second.ticket_code)).toHaveCount(1);
@@ -133,7 +160,7 @@ test("danh sach, mo su vu va doc lai", async ({ page, request }) => {
       ["e2e-truc-xa", first.incident_id],
       ["e2e-truc-xa", first.incident_id],
     ]);
-    expect((await get<unknown[]>(request, "/api/incidents")).length, "Đọc lại không được tạo sự vụ thứ ba").toBe(2);
+    expect((await get<unknown[]>(request, "/api/incidents")).length, "Đọc lại không được tạo sự vụ thứ ba").toBe(seeded + 2);
   });
 
   await row(second.ticket_code).getByRole("button", { name: "Mở sự vụ" }).click();
@@ -144,7 +171,8 @@ test("danh sach, mo su vu va doc lai", async ({ page, request }) => {
 
 test("doi truong khong thay hang nay", async ({ page, request }) => {
   await postMessage(request, { text: BROKEN, channel: "web" });
+  const open = (await get<unknown[]>(request, "/api/incidents")).length;
   await openDesk(page, "doi_truong");
-  await expect(page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("option")).toHaveCount(1);
+  await expect(page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("option")).toHaveCount(open);
   await expect(page.getByRole("button", { name: /tin cần người xem/ })).toHaveCount(0);
 });

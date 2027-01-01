@@ -89,6 +89,7 @@ Bàn trực ghi tay (US8, `POST /api/households/{id}/status`; cài đặt 18/12/
 | `reason_vi` | `str` | Ví dụ "Người không tự di chuyển được · nhà một tầng · im lặng 6 giờ 20 phút" |
 | `suggestion` | `Literal["goi_xac_minh", "di_kiem_tra"]` | `goi_xac_minh` khi có khóa liên lạc |
 | `open_check_incident_id` | `str \| None` | Sự vụ kiểm tra đang mở, nếu có |
+| `basis` | `Literal["vung_ngap", "mo_phong", "ngoai_anh"]` | Vì sao hộ có trong hàng. `mo_phong` của F40. `ngoai_anh` (02/01/2027, Claude, Minh chưa rà): hộ ngoài ảnh vệ tinh, đứng cuối hàng, `reason_vi` bắt đầu bằng "Ngoài ảnh vệ tinh, chưa biết có ngập" |
 
 ### 2.4 `Coverage`
 
@@ -96,6 +97,7 @@ Bàn trực ghi tay (US8, `POST /api/households/{id}/status`; cài đặt 18/12/
 |---|---|---|
 | `known` | `int` | ≤ `in_flood` |
 | `in_flood` | `int` | ≥ 0 |
+| `outside_image` | `int` | Hộ có tọa độ nằm ngoài vùng phủ của ảnh vệ tinh: chưa biết có ngập hay không. Không vào `in_flood` (F10 AC-F10-16) |
 | `ratio` | `float \| None` | `None` khi `in_flood = 0` hoặc chưa có sổ hộ |
 | `has_registry` | `bool` | |
 | `flood_layer_version` | `str` | |

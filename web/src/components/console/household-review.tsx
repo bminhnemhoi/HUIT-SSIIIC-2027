@@ -7,6 +7,7 @@ import { HOUSEHOLD_ROLES } from "@/lib/api/gd1";
 import { useHouseholdCoverage, useHouseholdReview, useRequestHouseholdCheck } from "@/lib/api/gd1-queries";
 import type { HouseholdCoverage, HouseholdReviewRow } from "@/lib/api/gd1-types";
 import { useIdentity } from "@/lib/identity";
+import { signedCm } from "@/lib/sandbox";
 import { ErrorNotice } from "./error-notice";
 import { BulkStatusForm, HouseholdStatusForm } from "./household-status-form";
 
@@ -93,8 +94,10 @@ export function PanelHeader({ title, onClose }: { title: string; onClose: () => 
  * Lý do do máy chủ ghép "cờ · cờ · im lặng X giờ · ghi chú": cờ đã có dòng riêng nên bỏ khỏi đây, và im lặng từ hai
  * ngày trở lên thì nói bằng ngày.
  */
-export function householdReason(r: Pick<HouseholdReviewRow, "reason_vi" | "flags" | "silent_minutes">): string {
-  const rest = r.reason_vi.split(" · ").slice(r.flags.length).join(" · ") || r.reason_vi;
+export function householdReason(r: Pick<HouseholdReviewRow, "reason_vi" | "flags" | "silent_minutes" | "basis">): string {
+  // Dòng mô phỏng (F40) và dòng ngoài ảnh vệ tinh có thêm một phần đứng đầu; phần đó hiện thành nhãn riêng.
+  const skip = r.flags.length + (r.basis === "mo_phong" || r.basis === "ngoai_anh" ? 1 : 0);
+  const rest = r.reason_vi.split(" · ").slice(skip).join(" · ") || r.reason_vi;
   const days = Math.floor((r.silent_minutes ?? 0) / 1440);
   const text = days >= 2 ? rest.replace(/im lặng \d+ giờ( \d+ phút)?/i, `im lặng ${days} ngày`) : rest;
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -226,6 +229,16 @@ function HouseholdRow({
         <span className="min-w-0 text-ui-md font-semibold text-ink">{thonLabel(r.thon)} <span className="text-ui-sm font-normal text-ink-soft">{r.household_id}</span></span>
         <span className="shrink-0 text-ui-sm text-ink-soft tabular">{r.members} người</span>
       </div>
+      {r.simulated_stage_delta_cm != null && (
+        <p className="mt-1 w-fit rounded-control bg-secondary px-2 py-1 text-ui-xs font-semibold text-ink">
+          Theo mô phỏng {signedCm(r.simulated_stage_delta_cm)}, chưa ngập
+        </p>
+      )}
+      {r.basis === "ngoai_anh" && (
+        <p className="mt-1 w-fit rounded-control bg-secondary px-2 py-1 text-ui-xs font-semibold text-ink">
+          Ngoài ảnh vệ tinh, chưa biết có ngập
+        </p>
+      )}
       {r.flags.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{r.flags.join(", ")}</p>}
       <p className="mt-1 text-ui-sm text-ink">{householdReason(r)}</p>
       <div className="mt-2 flex flex-wrap gap-2">

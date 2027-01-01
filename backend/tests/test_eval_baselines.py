@@ -176,6 +176,20 @@ def test_patches_are_removed_when_the_run_fails():
     assert center_module.credibility is before
 
 
+def test_a_failed_run_names_the_message_not_its_words(monkeypatch):
+    """Lần đo trên tập giữ riêng chạy qua đây: câu ngoại lệ mang chữ của tin không được đi tiếp ra ngoài."""
+
+    def ingest(_self, text, *_, **__):
+        raise ValueError(f"không đọc được: {text}")
+
+    monkeypatch.setattr(center_module.CommandCenter, "ingest", ingest)
+    with pytest.raises(RuntimeError) as caught:
+        ablations.run_variant(SMALL)
+    assert str(caught.value).startswith("lượt phát lại có 4 tin lỗi (T-0: ValueError; T-1: ValueError")
+    assert "nước" not in str(caught.value)
+    assert "không đọc được" not in str(caught.value)
+
+
 def test_dispatch_delta_counts_unserved_and_late_incidents():
     full = {
         "a": {"level": "P1", "eta_minutes": 10.0},

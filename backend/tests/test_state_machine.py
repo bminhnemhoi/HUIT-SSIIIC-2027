@@ -118,6 +118,24 @@ def test_i4_p1_overdue(settings):
     assert not p1_overdue(assigned, T0 + timedelta(minutes=10 * t), t)
 
 
+@pytest.mark.parametrize("category", [c for c in Priority if c != Priority.P1])
+def test_i4_only_p1_is_ever_overdue(settings, category):
+    """Chỉ P1 mới báo quá hạn: báo cả P2, P3 thì cảnh báo thật chìm giữa cảnh báo thừa."""
+    late = T0 + timedelta(days=1)
+    lower = _inc(S.TRIAGED, triage=_p1().model_copy(update={"category": category}))
+    assert not p1_overdue(lower, late, settings.p1_escalation_minutes)
+    assert not p1_overdue(_inc(S.TRIAGED), late, settings.p1_escalation_minutes)  # chưa xếp mức
+
+
+def test_transition_moves_the_update_time_and_never_back():
+    """Giờ cập nhật quyết định khi nào tin cũ hết hạn (I5); đồng hồ máy chủ bị chỉnh lùi thì nó đứng yên."""
+    inc, ledger, later = _inc(S.TRIAGED), DecisionLedger(), T0 + timedelta(minutes=5)
+    transition(inc, S.STALE, actor=SYSTEM, ledger=ledger, reason="x", at=later)
+    assert inc.last_update_at == later
+    transition(inc, S.TRIAGED, actor=SYSTEM, ledger=ledger, reason="x", at=T0)
+    assert inc.last_update_at == later
+
+
 def test_i4_escalated_p1_is_still_without_a_team(settings):
     # Đề nghị cấp trên hỗ trợ chưa phải là có đội: P1 ở ESCALATED vẫn tính quá hạn.
     t = settings.p1_escalation_minutes

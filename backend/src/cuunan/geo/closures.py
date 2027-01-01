@@ -92,12 +92,20 @@ def _shapes(layer: ClosureLayer) -> _Shapes:
         return shapes
 
 
-def crosses(layer: ClosureLayer, line: Sequence[LatLon], tol_m: float = DEFAULT_TOLERANCE_M) -> bool:
-    """``line`` là đường gấp khúc ``[(vĩ độ, kinh độ), ...]`` (một điểm cũng được)."""
+def crosses(
+    layer: ClosureLayer,
+    line: Sequence[LatLon],
+    tol_m: float = DEFAULT_TOLERANCE_M,
+    *,
+    drawn_only: bool = False,
+) -> bool:
+    """``line`` là đường gấp khúc ``[(vĩ độ, kinh độ), ...]`` (một điểm cũng được). ``drawn_only``: chỉ xét vùng do người
+    trực vẽ, bỏ vùng ngập lưu sẵn."""
     if not layer.polygons:
         return False
     shapes = _shapes(layer)
-    return shapes.tree.query(shapes.line(line), predicate="dwithin", distance=tol_m).size > 0
+    hits = shapes.tree.query(shapes.line(line), predicate="dwithin", distance=tol_m)
+    return any(not drawn_only or layer.polygons[k].kind == "nguoi_ve" for k in hits)
 
 
 def containing(layer: ClosureLayer, lat: float, lon: float) -> ClosurePolygon | None:

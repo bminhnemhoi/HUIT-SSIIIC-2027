@@ -252,17 +252,31 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 ---
 
-## `het-thuoc.yaml`: 1.410 tin nói về thuốc, ôxy, chạy thận (F07 T055)
+## `het-thuoc.yaml`: 1.950 tin nói về thuốc, ôxy, chạy thận (F07 T055)
 
 - **Mục đích:** tìm ca hết thuốc sống còn bị đọc thấp, ca hết thuốc thường bị đọc cao, và tin có chữ "thuốc" mà không ai cần cứu.
-- **Nguồn và mẫu hình:** ba lô T1 (870 tin), T2 (270), T3 (270); 669 tin P1, 359 tin P2, 382 tin không có nhu cầu y tế. Nhóm chính: insulin, thuốc tim, thuốc hen, động kinh, chống đông, ôxy, chạy thận, lọc màng bụng, thuốc huyết áp, thuốc thường, để quên thuốc, hỏi đáp, con vật, nói ví von.
-- **Cách sinh:** agent AI (Claude Code) viết từ 25 đến 30/12/2026, không được xem luật. T2 và T3 do sáu người viết khác nhau viết, mỗi lô được chấm đúng một lần trên bản luật đã commit, sau đó mới đọc để sửa luật (`specs/007-typed-extraction/research.md`, R-12).
+- **Nguồn và mẫu hình:** năm lô T1 (870 tin), T2, T3, T4, T5 (mỗi lô 270); 894 tin P1, 477 tin P2, 579 tin không có nhu cầu y tế. Nhóm chính: insulin, thuốc tim, thuốc hen, động kinh, chống đông, ôxy, chạy thận, lọc màng bụng, thuốc huyết áp, thuốc thường, để quên thuốc, hỏi đáp, con vật, nói ví von.
+- **Cách sinh:** agent AI (Claude Code) viết từ 25 đến 31/12/2026, không được xem luật. T2 đến T5 do mười hai lượt người viết khác nhau viết, mỗi lô được chấm đúng một lần trên bản luật đã commit, sau đó mới đọc để sửa luật (`specs/007-typed-extraction/research.md`, R-12).
 - **Tổng hợp hay thật:** tổng hợp hoàn toàn.
 - **Dữ liệu cá nhân:** không có số điện thoại; tên người là tên gọi trong nhà do agent đặt.
-- **Rà nhãn:** nhãn do AI gán theo quy ước "Hết thuốc" trong `eval/HUONG-DAN-GAN-NHAN.md`; T2 và T3 có hai lượt gán nhãn độc lập, chưa có người chuyên môn y tế rà.
-- **Vai trò:** tập phát triển (`phat-trien`). Luật đã được sửa theo cả ba lô, nên số đo hiện nay trên tệp này là số phát triển, lạc quan.
+- **Rà nhãn:** nhãn do AI gán theo quy ước "Hết thuốc" trong `eval/HUONG-DAN-GAN-NHAN.md`; T2 đến T5 có hai lượt gán nhãn độc lập, chưa có người chuyên môn y tế rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Luật đã được sửa theo cả năm lô, nên số đo hiện nay trên tệp này là số phát triển, lạc quan.
 - **Giấy phép:** cùng giấy phép với repo.
 - **Giới hạn:** tỷ lệ tin cấp cứu cao hơn hẳn thực tế; người viết và người gán nhãn cùng họ mô hình.
+
+---
+
+## `bo-qua.yaml`: 607 tin cấp cứu mà luật bỏ qua từng nuốt (F07 T055)
+
+- **Mục đích:** giữ cho các luật bỏ qua (chuyện cũ, đùa, hỏi kiến thức, thú nuôi, đã có người đưa thuốc tới) không nuốt ca thật lần nữa.
+- **Nguồn và mẫu hình:** 607 tin, tất cả là cấp cứu, mỗi tin mang đúng chữ mà một luật bỏ qua bắt vào.
+- **Cách sinh:** agent AI (Claude Code) đọc luật rồi cố ý viết để luật sai, ngày 31/12/2026.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn.
+- **Dữ liệu cá nhân:** không có số điện thoại; tên người là tên gọi trong nhà do agent đặt.
+- **Rà nhãn:** nhãn do AI, chưa có người chuyên môn y tế rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Người viết đã đọc luật và luật được sửa theo chính các tin này, nên tỷ lệ trên tệp không nói gì về độ chính xác.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** không có tin vô hại nào, nên không cho thấy giá phải trả về báo động giả; xem lô T4 và T5 của `het-thuoc.yaml`.
 
 ---
 

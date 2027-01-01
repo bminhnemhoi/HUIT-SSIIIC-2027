@@ -6,6 +6,11 @@
 Cả ba chạy bằng Node có sẵn (không thêm trình chạy kiểm thử mới); kiểm thử của chúng chạy bằng `node --test`. CI gọi
 `pnpm design:check`, lệnh này chạy lần lượt `pnpm tokens --check`, ba bộ kiểm dưới đây, rồi `node --test scripts/`.
 
+**Số ghi nợ** (31/12/2026): `check-design.mjs` và `check-contrast.mjs` nhận `--baseline scripts/design-baseline.json`. Tệp này ghi
+số chỗ còn vi phạm theo từng luật, từng tệp, và các phép đo màu đã biết là trượt; CI đỏ khi số tăng, khi có phép trượt mới, hoặc
+khi số đã giảm mà tệp chưa hạ theo (`--update` chỉ hạ, `--record` ghi lại từ đầu). Giới hạn: trong một tệp còn nợ, bỏ một chỗ cũ
+rồi thêm một chỗ mới cùng luật thì không bị bắt, nên người rà xem mọi thay đổi của tệp số ghi. Mục tiêu vẫn là 0.
+
 ## 1. `check-design.mjs`: quét mã
 
 **Phạm vi**: `web/src/**/*.{ts,tsx,css}`, trừ `src/app/tokens.css`, `src/design/tokens.ts`, `src/lib/api/schema.d.ts`.

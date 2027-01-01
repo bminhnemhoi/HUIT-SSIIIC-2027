@@ -1,4 +1,5 @@
-import type { Assignment, DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
+import type { Assignment, DispatchPlan, IncidentView, Priority, Team, TeamMode } from "@/lib/api/types";
+import { fmtMetres } from "@/lib/format";
 import { ALERT_TITLE_VI, UNASSIGNED_REASON_VI } from "@/lib/vocab";
 
 /**
@@ -25,6 +26,10 @@ export interface RouteNote {
 }
 
 const NOT_APPLIED = "chưa áp dụng vùng ngập";
+/** Phương án lấy thời gian đường bộ từ bảng lưu sẵn (`travel_time/travel_times.json`). */
+const ROAD_TABLE = "bang-theo-duong:";
+/** Dưới mức này thì xe dừng gần như tại chỗ, báo thêm chỉ làm rối dòng lệnh. */
+const FAR_FROM_ROAD_M = 500;
 
 /**
  * Phương án có xét lớp chặn đường (F23): có tuyến tránh ngập, có cặp phải ước lượng, hoặc ghi chú lớp chặn là
@@ -42,15 +47,38 @@ export function floodAware(
   );
 }
 
+export function usesRoadTable(plan: Pick<DispatchPlan, "closures_snapshot">): boolean {
+  return (plan.closures_snapshot ?? "").startsWith(ROAD_TABLE);
+}
+
 /**
  * Nguồn tuyến của một lệnh. Phương án GĐ0 (mọi lệnh là ước lượng, câu chung đã nói) thì chỉ có câu khi đường thẳng
- * cắt vùng chặn; phương án có xét lớp chặn thì lệnh ước lượng ghi rõ "ước lượng, chưa tránh vùng ngập".
+ * cắt vùng ngập hay vùng chặn; phương án có xét lớp chặn thì lệnh ước lượng ghi rõ "ước lượng, chưa tránh vùng ngập".
+ * `table`: phương án dùng bảng đường, câu chung nói "theo đường thật", nên lệnh xe không có trong bảng phải tự nói khác.
  */
 export function routeNoteVi(
-  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "mode">,
+  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "crosses_drawn" | "off_road_m" | "mode">,
   aware: boolean,
+  table = false,
 ): RouteNote | null {
+  const note = sourceNoteVi(a, aware, table);
+  const far = a.off_road_m ?? 0;
+  if (far < FAR_FROM_ROAD_M) return note;
+  const walk = `xe không vào tới nơi: đường gần nhất còn cách ${fmtMetres(far)}, quãng đó tính như đi bộ`;
+  return { text: note ? `${note.text}; ${walk}` : walk, warn: true };
+}
+
+function sourceNoteVi(
+  a: Pick<Assignment, "route_source" | "access_point_only" | "crosses_closure" | "crosses_drawn" | "mode">,
+  aware: boolean,
+  table: boolean,
+): RouteNote | null {
+  if (a.crosses_drawn) {
+    // Người trực vừa vẽ vùng này nên dòng lệnh phải trả lời đúng việc đó, trước cả nguồn thời gian.
+    return { text: "Đường thẳng cắt vùng chặn người trực vẽ, máy chưa tìm đường tránh. Hỏi đội trước khi duyệt", warn: true };
+  }
   const cross = a.crosses_closure === true;
+  const note = (text: string) => ({ text: cross ? `${text}: đường thẳng cắt vùng ngập, kiểm với đội` : text, warn: cross });
   switch (a.route_source) {
     case "tranh_ngap":
       return a.access_point_only
@@ -59,12 +87,28 @@ export function routeNoteVi(
     case "mat_nuoc":
       return { text: "Ca nô theo mặt nước, ước lượng đường chim bay", warn: false };
     case "bang_luu_san":
-      return { text: "Thời gian theo bảng đường lưu sẵn, chưa tránh vùng ngập", warn: cross };
+      return note("Thời gian theo bảng đường lưu sẵn, chưa tránh vùng ngập");
     default:
+      if (table && a.mode !== "ca_no") return note("Ước lượng đường chim bay × 1,4, chưa tránh vùng ngập");
       // câu cờ theo AC-F23-13
-      if (cross) return { text: "Ước lượng, chưa tránh vùng ngập: đường thẳng cắt vùng ngập, kiểm với đội", warn: true };
-      return aware ? { text: "Ước lượng, chưa tránh vùng ngập", warn: false } : null;
+      return cross || aware ? note("Ước lượng, chưa tránh vùng ngập") : null;
   }
+}
+
+/** Đội vừa đổi trên màn, chưa duyệt: máy chỉ tính cờ cắt vùng cho đội mới lúc duyệt, nên trước đó phải nói là chưa xét. */
+export function swapNoteVi(mode: TeamMode | undefined): RouteNote | null {
+  if (mode === undefined || mode === "ca_no") return null;
+  return { text: "Máy chưa xét vùng ngập, vùng chặn cho đội vừa đổi, hỏi đội đường đi", warn: true };
+}
+
+/**
+ * Câu chung khi không lệnh đường bộ nào có tuyến tránh (F23). Máy chỉ so đường thẳng với các vùng, nên con đường thật có
+ * thể đi qua vùng chặn mà không có cờ: phải nói ra, nếu không dòng không có cờ sẽ bị đọc thành "đường thông".
+ */
+export function noDetourVi(plan: Pick<DispatchPlan, "assignments" | "support_assignments">): string | null {
+  const byRoad = [...plan.assignments, ...(plan.support_assignments ?? [])].filter((a) => a.mode !== "ca_no");
+  if (byRoad.length === 0 || byRoad.some((a) => a.route_source === "tranh_ngap")) return null;
+  return "Máy chưa tìm đường tránh vùng ngập hay vùng chặn, chỉ báo khi đường thẳng cắt qua; đường đi thật có thể khác.";
 }
 
 /**
@@ -80,7 +124,7 @@ export function floodNotesVi(
     out.push(`Chưa áp dụng vùng ngập: ${snap.slice(NOT_APPLIED.length + 2)}.`);
   }
   const n = plan.fallback_pairs ?? 0;
-  if (n > 0) out.push(`${n} cặp đội–sự vụ đường bộ phải ước lượng vì bộ định tuyến không trả lời kịp.`);
+  if (n > 0) out.push(`${n} cặp đội–sự vụ đường bộ phải ước lượng.`);
   if (plan.closures_changed) out.push("Lớp chặn đường đã đổi sau khi lập phương án, nên đề xuất lại.");
   return out;
 }

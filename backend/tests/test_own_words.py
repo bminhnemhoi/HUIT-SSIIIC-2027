@@ -8,12 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from cuunan.domain.enums import Channel, SenderKind
-from cuunan.nlp.own_words import QUICK_PHRASES, own_words
+from cuunan.domain.enums import Channel, IncidentState, Priority, SenderKind
+from cuunan.domain.models import ReportedLocation
+from cuunan.nlp.own_words import QUICK_PHRASES, WORDLESS_PHRASE, own_words
 from cuunan.service.center import CommandCenter
 from tests.durable_tools import durable, kill
 
 FORM = Path(__file__).resolve().parents[2] / "web" / "src" / "components" / "citizen-portal.tsx"
+MESSAGE = FORM.parents[1] / "lib" / "citizen-message.ts"
+WORDLESS = [
+    f"[Không kèm lời nhắn] {WORDLESS_PHRASE}.",
+    f"{WORDLESS_PHRASE}. [Gửi thêm cho mã phiếu AT2S7S]",
+]
 MY_XUAN, PHU_THU = "thôn Mỹ Xuân, xã Hòa Thịnh", "thôn Phú Thứ, xã Hòa Thịnh"
 QUICK = "Mắc kẹt, không ra được"
 OWN = "Nước vào nhà rồi, cả nhà đang trên gác lửng"
@@ -146,6 +152,27 @@ def test_own_words_keeps_what_the_sender_wrote():
     ]
     # người dân tự viết câu dài hơn có chứa cụm từ của nút thì giữ nguyên
     assert own_words("Nước lên tới mái nhà ông Tư rồi") == "Nước lên tới mái nhà ông Tư rồi"
+
+
+@pytest.mark.parametrize("text", WORDLESS)
+@pytest.mark.parametrize("address", [None, "xã Hòa Thịnh", MY_XUAN], ids=["khong_dia_chi", "xa", "thon"])
+def test_two_homes_that_only_sent_a_place_stay_apart(center, clock, text, address):
+    """Không gõ được, chỉ gửi vị trí hay ảnh: câu máy ghi hộ giống nhau ở mọi nhà, không phải dấu hiệu cùng một hộ."""
+    a, b = _two(center, clock, text, address, address)
+    assert a != b
+    assert own_words(text) == ""
+
+
+@pytest.mark.parametrize("text", WORDLESS)
+def test_a_place_without_words_waits_for_a_person(center, text):
+    """Chỉ có vị trí, không có chữ: máy không tự xếp là việc thường, người trực phải xem."""
+    here = ReportedLocation(lat=12.8896, lon=109.257, accuracy_m=20, source="device")
+    done = center.ingest(text, Channel.WEB, reported_location=here)
+    assert (done.state, done.priority) == (IncidentState.REVIEW, Priority.CHO_NGUOI_DUYET)
+
+
+def test_the_wordless_call_matches_the_form():
+    assert f'CALL_VI = "{WORDLESS_PHRASE}"' in MESSAGE.read_text(encoding="utf-8")
 
 
 def test_quick_phrases_match_the_form():

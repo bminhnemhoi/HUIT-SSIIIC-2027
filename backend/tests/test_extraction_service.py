@@ -758,6 +758,75 @@ def test_rules_alone_never_carry_a_claimed_head_count(settings):
     assert out.model_only == ()
 
 
+# --- F18 T062 (chủ F07): "trẻ sơ sinh", "nước đang lên" chỉ do mô hình nói ra trên tin không có luật tính mạng --------
+SAFE_SUPPLIES = "Nha o xa Hoa Thinh, nuoc da rut, ca nha an toan nhung het nuoc uong va gao"
+FABRICATED_NEWBORN = LlmFields(
+    reporter_is_victim=True,
+    people_count=None,
+    vulnerable=[Vulnerable.TRE_SO_SINH],
+    hazards=[Hazard.THIEU_NHU_YEU_PHAM],
+    water_trend=WaterTrend.DANG_RUT,
+    says_already_safe=True,
+    address_text=None,
+    confidence=0.9,
+)
+FABRICATED_RISING = LlmFields(
+    reporter_is_victim=True,
+    people_count=None,
+    vulnerable=[],
+    hazards=[Hazard.THIEU_NHU_YEU_PHAM],
+    water_trend=WaterTrend.DANG_LEN,
+    says_already_safe=False,
+    address_text=None,
+    confidence=0.9,
+)
+
+
+def test_ungrounded_newborn_on_safe_p3_message_waits_for_a_human(settings):
+    """F18 T062: mô hình bịa 'trẻ sơ sinh' trên tin đã an toàn/P3 không được nằm yên không qua người xem."""
+    clean = _center_with(settings, FABRICATED_NEWBORN.model_copy(update={"vulnerable": []}))
+    plain = clean.incident(clean.ingest(f"{SAFE_SUPPLIES}!", Channel.ZALO).incident_id)
+    assert plain.triage is not None
+    assert plain.triage.category == Priority.P3
+
+    center = _center_with(settings, FABRICATED_NEWBORN)
+    inc = center.incident(center.ingest(SAFE_SUPPLIES, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert inc.triage.abstained
+    assert "R_CHI_DO_MO_HINH" in inc.triage.rule_hits
+    assert inc.triage.criteria["V"] == plain.triage.criteria["V"]  # không đẩy điểm U
+    assert center.incident_detail(inc.incident_id)["model_only"] == ["vulnerable:tre_so_sinh"]
+
+
+def test_ungrounded_rising_water_on_supplies_p3_waits_for_a_human(settings):
+    """F18 T062: mô hình bịa 'nước đang lên' trên tin chỉ xin nhu yếu phẩm phải qua người xem."""
+    supplies_only = "Thon 2 xa Hoa Thinh het gao va nuoc uong, xin ho tro luong thuc"
+    clean = _center_with(settings, FABRICATED_RISING.model_copy(update={"water_trend": WaterTrend.KHONG_RO}))
+    plain = clean.incident(clean.ingest(f"{supplies_only}!", Channel.ZALO).incident_id)
+    assert plain.triage is not None
+    assert plain.triage.category == Priority.P3
+
+    center = _center_with(settings, FABRICATED_RISING)
+    inc = center.incident(center.ingest(supplies_only, Channel.ZALO).incident_id)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.CHO_NGUOI_DUYET
+    assert inc.triage.abstained
+    assert "R_CHI_DO_MO_HINH" in inc.triage.rule_hits
+    assert inc.triage.criteria["R"] == plain.triage.criteria["R"]
+    assert center.incident_detail(inc.incident_id)["model_only"] == ["water_trend:dang_len"]
+
+
+def test_human_clearing_ungrounded_newborn_returns_safe_message_to_p3(settings, operator):
+    center = _center_with(settings, FABRICATED_NEWBORN)
+    iid = center.ingest(SAFE_SUPPLIES, Channel.ZALO).incident_id
+    center.fields.edit(iid, operator, "gọi lại: nhà không có trẻ sơ sinh", vulnerable=[])
+    inc = center.incident(iid)
+    assert inc.triage is not None
+    assert inc.triage.category == Priority.P3
+    assert center.incident_detail(iid)["model_only"] == []
+
+
 def test_a_human_who_confirms_the_group_makes_it_count(settings, operator):
     """Người trực gọi lại, xác nhận có trẻ sơ sinh: từ đó là giá trị của người và luật tính mạng áp dụng như thường."""
     center = _center_with(settings, INVENTED)

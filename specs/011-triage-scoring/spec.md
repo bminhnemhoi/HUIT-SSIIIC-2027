@@ -148,7 +148,7 @@ và báo cáo; chấm sự vụ có tập dự đoán nhiều mức.
 
 **Kịch bản chấp nhận**:
 
-1. **AC-F11-12** — **Given** tập có nhãn S2 được tách theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng (không ai chỉnh luật trên phần kiểm thử), **When** hiệu chuẩn rồi chạy trên phần kiểm thử, **Then** trong các sự vụ hệ thống tự chấp nhận, tỷ lệ sai mức ≤ 5% [Mục tiêu], và báo cáo ghi kèm tỷ lệ chuyển cho người, số ca và khoảng tin cậy.
+1. **AC-F11-12** — **Given** S3 làm tập hiệu chuẩn, tách theo sự vụ, và S2, S4 là tập giữ riêng chỉ đo một lần (Vai A quyết 31/12/2026), **When** đo trên tập giữ riêng, **Then** trong các sự vụ hệ thống tự chấp nhận, tỷ lệ sai mức ≤ 5% [Mục tiêu], và báo cáo ghi kèm tỷ lệ chuyển cho người, số ca và khoảng tin cậy.
 2. **AC-F11-13** — **Given** sự vụ không có luật tính mạng mà tập dự đoán của bộ hiệu chuẩn chứa từ hai mức trở lên, **When** chấm, **Then** `category = CHO_NGUOI_DUYET` và `abstained = true`; **Given** sự vụ có luật tính mạng, **Then** vẫn P1 bất kể tập dự đoán.
 
 ---
@@ -237,7 +237,7 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
 - **FR-011**: Lý do PHẢI bằng tiếng Việt có dấu, tối đa 800 ký tự, nêu mức, các luật đã kích hoạt, U, từng tiêu chí, C và cấp vị trí; KHÔNG ĐƯỢC chứa số điện thoại, họ tên hay địa chỉ chi tiết của người dân (AC-F11-01, AC-F11-11).
 - **FR-012**: Từ GĐ1, lý do do mô hình viết PHẢI trích ít nhất một mã bằng chứng và mọi mã trích phải thuộc sự vụ; sai thì thay bằng lý do theo mẫu và ghi một bản ghi nhật ký; lý do KHÔNG ĐƯỢC là đầu vào của bước quyết định mức (AC-F11-04, AC-F11-10).
 - **FR-013**: Lý do PHẢI mang nhãn nguồn (`rules` cho lý do theo mẫu; `live` hoặc `cached` cho lý do do mô hình viết); ở OFFLINE và DEGRADED chỉ dùng lý do theo mẫu (AC-F11-11).
-- **FR-014**: Từ GĐ1, ngưỡng chuyển cho người PHẢI được hiệu chuẩn trên phần hiệu chuẩn của tập giữ riêng và báo cáo kèm tỷ lệ chuyển cho người; tập dự đoán có từ hai mức trở lên thì `CHO_NGUOI_DUYET`; sàn P1 luôn đứng trước (AC-F11-12, AC-F11-13).
+- **FR-014**: Từ GĐ1, ngưỡng hiệu chuẩn PHẢI tính trên S3, không bao giờ trên tập giữ riêng, và báo cáo kèm tỷ lệ chuyển cho người; Chung kết không bật ngưỡng này (Vai A quyết 31/12/2026). Khi bật, tập dự đoán có từ hai mức trở lên thì `CHO_NGUOI_DUYET`; sàn P1 luôn đứng trước (AC-F11-12, AC-F11-13).
 - **FR-015**: Từ GĐ1, đội PHẢI có công cụ phân tích độ nhạy trọng số cho biết số sự vụ đổi mức theo từng tiêu chí, và chứng minh sàn P1 không phụ thuộc trọng số (AC-F11-14).
 - **FR-016**: Từ GĐ1, vòng kiểm tra định kỳ PHẢI chấm lại sự vụ do hệ thống xếp để cập nhật thời gian chờ; chỉ được nâng mức, không đụng quyết định của người, chỉ ghi bản ghi khi mức đổi (AC-F11-15).
 - **FR-017**: F11 KHÔNG ĐƯỢC tự đổi trạng thái sự vụ ngoài hai chuyển (`UNCONFIRMED` hoặc `CONFIRMED`) sang `TRIAGED` và `TRIAGED` sang `REVIEW`, cả hai qua hàm chuyển trung tâm; mỗi lần chấm sinh đúng một bản ghi xếp mức trong nhật ký (AC-F11-03, AC-F11-08).
@@ -342,7 +342,7 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
 - **SC-003**: 100% cặp tin có dấu và không dấu trong bộ kiểm công bằng cho cùng U và cùng mức [Mục tiêu].
 - **SC-004**: 100% quyết định P1 của hệ thống có ít nhất một luật tính mạng và đủ sáu tiêu chí [Mục tiêu].
 - **SC-005**: Trước giờ đóng băng 16:00 ngày 11/12/2026, tỷ lệ chuyển cho người và độ khớp mức trên S1 được đo trước và sau khi bật θ1 và ghi lại; recall P1 không đổi [Mục tiêu].
-- **SC-006**: GĐ1: trong phần hệ thống tự chấp nhận trên phần kiểm thử của S2, tỷ lệ sai mức ≤ 5% [Mục tiêu], báo cáo kèm tỷ lệ chuyển cho người.
+- **SC-006**: GĐ1: trong phần hệ thống tự chấp nhận trên tập giữ riêng S2 và S4, tỷ lệ sai mức ≤ 5% [Mục tiêu], báo cáo kèm tỷ lệ chuyển cho người.
 - **SC-007**: GĐ1: 100% lý do do mô hình viết đi qua cổng kiểm mã bằng chứng; 0 lần đổi mức do văn bản lý do [Mục tiêu].
 - **SC-008**: Chấm một sự vụ không cần mạng và mất không quá 50 ms trên laptop demo [Mục tiêu].
 
@@ -374,7 +374,7 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
 ## Giả định (Assumptions)
 
 - Trọng số và ngưỡng (θ1 = 65, θ2 = 40) là giá trị khởi đầu minh họa, chưa hiệu chuẩn; mọi lần trình bày ghi rõ như
-  vậy.
+  vậy. Vai A chốt giữ các giá trị này cho Chung kết ngày 31/12/2026 (ADR-0003).
 - Đầu vào của F11 là sự vụ đã qua hợp đồng và validator của F07, F09, F10; F11 không kiểm lại văn bản gốc.
 - Sự vụ chỉ có tin chia sẻ lại mang dấu hiệu tính mạng giữ hành vi hiện tại (`CHO_NGUOI_DUYET`, đứng ngay sau P1, mã
   luật tính mạng hiển thị, không bao giờ tự bác bỏ), khớp nhãn vàng của S1 và ca 10 của bộ ca tiếp nhận. Bảng ở
@@ -407,7 +407,7 @@ không tính là bằng chứng "Đạt".
 | AC-F11-09 | Đạt | `backend/tests/test_triage.py::test_reshare_with_life_signal_goes_to_human_not_p1`; `backend/tests/test_center_flow.py::test_review_flow_human_decides`; `backend/tests/test_center_flow.py::test_review_reject_requires_human`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; nhánh `backend/src/cuunan/triage/scoring.py:222-225`; chuyển `REVIEW` `backend/src/cuunan/service/center.py:362-365` | — |
 | AC-F11-10 | Đạt | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_rationale_text_never_changes_category` | — |
 | AC-F11-11 | Một phần | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_offline_uses_template_rationale_with_rules_label`; API trả nhãn nguồn của lý do, giao diện chưa hiện | T023 |
-| AC-F11-12 | Một phần | `backend/tests/test_triage_conformal.py::test_calibration_split_is_disjoint_and_reports_handoff_rate` (cập nhật 23/12, Claude, Minh chưa rà) | T026, T027, T029: chưa chạy trên S2 đóng băng |
+| AC-F11-12 | Một phần | `backend/tests/test_triage_conformal.py::test_calibration_split_is_disjoint_and_reports_handoff_rate` (cập nhật 23/12, Claude, Minh chưa rà) | T029: đã hiệu chuẩn trên S3 (research R-09, mẫu quá nhỏ để bảo đảm mức sai), chưa áp lên lần đo duy nhất |
 | AC-F11-13 | Đạt | Cập nhật 23/12, với ngưỡng giả định: `backend/tests/test_triage_conformal.py::test_multi_label_prediction_set_abstains`, `backend/tests/test_triage_conformal.py::test_center_uses_calibrated_thresholds_when_the_file_exists`, `backend/tests/test_triage_conformal.py::test_life_rule_still_wins_in_the_center` (chưa có ngưỡng thật nên hệ thống đang chạy bằng θ1, θ2) | — |
-| AC-F11-14 | Một phần | Cập nhật 23/12: `backend/tests/test_triage_sensitivity.py::test_weight_perturbation_never_loses_p1`, `backend/tests/test_triage_sensitivity.py::test_baseline_is_exactly_what_the_scorer_decides`; bảng S1 ở research R-10 | T031 |
+| AC-F11-14 | Đạt | Cập nhật 31/12: `backend/tests/test_triage_sensitivity.py::test_weight_perturbation_never_loses_p1`, `backend/tests/test_triage_sensitivity.py::test_baseline_is_exactly_what_the_scorer_decides`; bảng S1 và S3 ở research R-10 | — |
 | AC-F11-15 | Đạt | `backend/tests/test_center_flow.py::test_tick_rescores_waiting_time_only_upward`; `backend/tests/test_center_flow.py::test_tick_rescoring_never_lowers_the_level`; `backend/tests/test_center_flow.py::test_tick_rescoring_scores_and_logs_like_ingest` (cập nhật 23/12, Claude, Minh chưa rà) | — |

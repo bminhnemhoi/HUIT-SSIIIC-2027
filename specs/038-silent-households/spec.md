@@ -254,6 +254,8 @@ nhanh được các kết quả đó.
   lạc (AC-F38-01, AC-F38-04).
 - **FR-003** [GĐ1]: Hàng rà soát PHẢI gồm hộ trong vùng ngập ở chưa rõ hoặc mất liên lạc, xếp theo người không tự di chuyển
   được, người sống một mình, nhà một tầng, im lặng lâu nhất, rồi mã hộ; PHẢI tách khỏi hàng sự vụ (AC-F38-02, AC-F38-09).
+  Khi lớp ngập là ảnh vệ tinh có vùng phủ, hộ nằm ngoài ảnh đứng cuối hàng với nhãn nói rõ là chưa biết (theo FR-002; thêm
+  02/01/2027, Claude, Minh chưa rà).
 - **FR-004** [GĐ1]: Hàng rà soát KHÔNG ĐƯỢC tự tạo sự vụ, gửi tin hay điều đội; mỗi dòng chỉ gợi ý (AC-F38-10).
 - **FR-005** [GĐ1]: "Đi kiểm tra" và "đề nghị khảo sát vùng" PHẢI tạo đúng một sự vụ kiểm tra cho mỗi hộ hoặc ô, đi qua máy
   trạng thái, xếp ưu tiên bằng bộ quy tắc của F11 và cổng duyệt điều động của F14 (AC-F38-03, AC-F38-11, AC-F38-12, AC-F38-19).

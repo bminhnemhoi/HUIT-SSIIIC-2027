@@ -660,6 +660,9 @@ def test_p1_message_held_by_the_monthly_quota_surfaces_once_and_keeps_trying(set
     server.quota_exhausted = True
     runtime = _slow_runtime(center, clock, fake_zalo_adapter(server))
     monkeypatch.setattr(main.app.state, "center", center, raising=False)
+    monkeypatch.setattr(
+        main.app.state, "auth", None, raising=False
+    )  # bài khác có thể để lại chế độ đăng nhập
     client = TestClient(main.app)
 
     def listed() -> list[dict]:

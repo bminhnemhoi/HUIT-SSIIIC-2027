@@ -143,6 +143,23 @@ def test_resend_with_the_same_key_returns_the_first_receipt(center):
     assert len(_dsr(center, "DSR:RECEIVED")) == 1
 
 
+def test_edited_resend_with_the_same_key_is_not_swallowed(center):
+    """Trả lời lần đầu bị rớt, người dân sửa lại rồi gửi: cùng khóa mà khác chữ hay khác số thì là phản ánh mới, như
+    luồng tin cứu nạn. Trả biên nhận cũ thì họ thấy "đã nhận" mà xã không bao giờ đọc được bản sửa."""
+    see = center.accept("Phản ánh: tôi muốn xem dữ liệu", Channel.WEB, idempotency_key="http:khoa-1")
+    delete = center.accept("Phản ánh: tôi muốn xóa dữ liệu", Channel.WEB, idempotency_key="http:khoa-1")
+    with_phone = center.accept(
+        "Phản ánh: tôi muốn xóa dữ liệu", Channel.WEB, phone=PHONE, idempotency_key="http:khoa-1"
+    )
+    assert len({see.request_id, delete.request_id, with_phone.request_id}) == 3
+    saved = center.store.data_requests
+    assert saved[delete.request_id].text == "Phản ánh: tôi muốn xóa dữ liệu"
+    assert saved[with_phone.request_id].contact_ref is not None
+    again = center.accept("Phản ánh: tôi muốn xem dữ liệu", Channel.WEB, idempotency_key="http:khoa-1")
+    assert again == see  # gửi lại y nguyên thì vẫn là đúng phản ánh đó
+    assert len(saved) == 3
+
+
 # ------------------------------------------------------------------ mục 2: biên nhận, hạn phản hồi, tin xác nhận
 def test_reply_due_skips_the_weekend():
     friday = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)

@@ -5,11 +5,8 @@ import {
   CheckIcon,
   ClipboardCopyIcon,
   FileDownIcon,
-  Loader2Icon,
   LockIcon,
   RefreshCwIcon,
-  ShieldCheckIcon,
-  ShieldXIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -17,16 +14,18 @@ import { DataState } from "@/components/design/data-state";
 import { PrintMeta } from "@/components/design/print-meta";
 import { Button } from "@/components/ui/button";
 import { CAP_ROLES } from "@/lib/api/commands";
-import { downloadCap, useIncidents, useLedger, useOutbox, useSitrep, useVerifyLedger } from "@/lib/api/queries";
+import { downloadCap, useLedger, useSitrep, useVerifyLedger } from "@/lib/api/queries";
 import type { ReportFull } from "@/lib/api/queries-reports";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { previewPrintAnchor, printAnchorOf } from "@/lib/report-state";
-import { ACTOR_VI, CHANNEL_VI, PRIORITY_VI, TEMPLATE_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
+import { ACTOR_VI, PRIORITY_VI, VULNERABLE_VI, describeLedger } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { capConfirmCopy } from "./confirm-copy";
 import { ErrorNotice } from "./error-notice";
+import { LedgerChain } from "./ledger-chain";
+import { OutboxSection } from "./outbox-section";
 import { ReportApproval } from "./report-approval";
 
 /** Báo cáo (F17, F16, F02): tờ sitrep từ số liệu kho + CAP 1.2; sổ nhật ký chuỗi băm và hộp thư tin tự động. */
@@ -255,70 +254,15 @@ function SitrepSection() {
   );
 }
 
-function OutboxSection() {
-  const q = useOutbox(100);
-  const incidents = useIncidents();
-  const rows = [...(q.data ?? [])].reverse();
-  const known = new Set((incidents.data ?? []).map((i) => i.ticket_code));
-  return (
-    <div className="px-5 pt-3 pb-5">
-      <p className="px-1 text-xs text-ink-soft">
-        {rows.length} tin, soạn từ mẫu đã duyệt và đều ghi là tin tự động. Không hứa giờ đến khi đội chưa lên đường.
-      </p>
-      <ErrorNotice error={q.error} />
-      {q.data && rows.length === 0 && <p className="mt-3 px-1 text-ui-sm text-ink-soft">Chưa có tin nào được gửi.</p>}
-      <ol className="mt-3 divide-y divide-rule border-y border-rule">
-        {rows.map((m, i) => (
-          <li key={`${m.ticket_code}-${m.template_id}-${i}`} className="px-1 py-3 text-ui-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono font-semibold tracking-wide">{m.ticket_code}</span>
-              <span className="text-ink-soft">{TEMPLATE_VI[m.template_id] ?? m.template_id}</span>
-              <span className="ml-auto text-xs text-ink-soft">{CHANNEL_VI[m.channel] ?? m.channel}</span>
-            </div>
-            <p className="mt-1.5 whitespace-pre-line text-ink">{m.body_vi}</p>
-            {!m.contact_ref && (
-              <p className="mt-1 text-xs text-ink-soft">Không có số liên lạc, người dân tra bằng mã phiếu.</p>
-            )}
-            {!known.has(m.ticket_code) && (
-              <p className="text-xs text-ink-soft">Mã phiếu không còn trong hàng đợi hiện tại.</p>
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 /** Sổ nhật ký: lề đỏ đánh số dòng, mỗi dòng một quyết định. Kiểm tra chuỗi thì dấu tích chạy dọc theo từng dòng. */
 function LedgerSection() {
   const q = useLedger(200);
   const verify = useVerifyLedger();
   const rows = [...(q.data ?? [])].reverse();
-  const v = verify.data;
+  const v = verify.data; // dấu tích chỉ cho dòng nằm trong lượt kiểm; dòng ghi sau đó chưa được kiểm
   return (
     <div className="flex flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-6 pt-4 pb-3">
-        <p className="text-xs text-ink-soft">
-          {v ? (
-            v.valid ? (
-              <span className="inline-flex items-center gap-1.5 text-ok-ink">
-                <ShieldCheckIcon className="size-4" aria-hidden /> Chuỗi hợp lệ, {v.entries} dòng · đầu chuỗi{" "}
-                <span className="font-mono">{shortHash(v.head, 10)}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-p1-ink">
-                <ShieldXIcon className="size-4" aria-hidden /> Chuỗi KHÔNG hợp lệ{v.error ? `: ${v.error}` : ""}
-              </span>
-            )
-          ) : (
-            "Chỉ ghi thêm. Mỗi dòng chứa băm của dòng trước; sửa một dòng là đứt chuỗi."
-          )}
-        </p>
-        <Button variant="outline" className="h-9" onClick={() => verify.mutate()} disabled={verify.isPending}>
-          {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
-          Kiểm tra chuỗi
-        </Button>
-      </div>
+      <LedgerChain verify={verify} />
       <ErrorNotice error={verify.error ?? q.error} />
       <ol className="border-t border-rule">
         {rows.map((e, i) => {
@@ -348,7 +292,7 @@ function LedgerSection() {
               <span className="flex items-center gap-2 font-mono text-[0.6875rem] text-ink-faint">
                 {shortHash(e.hash, 6)}
                 <span className="grid size-4 place-items-center" aria-hidden>
-                  {v?.valid && (
+                  {v?.valid && e.seq < (v.entries ?? 0) && (
                     <CheckIcon
                       className="size-3.5 animate-[stamp-check_320ms_cubic-bezier(0.23,1,0.32,1)_both] text-ok"
                       style={{ animationDelay: `${Math.min(i, 40) * 35}ms` }}

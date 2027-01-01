@@ -74,4 +74,5 @@ lượt bị loại và số vi phạm.
 
 | Ngày | Máy | Lệnh | Kết quả | Người chạy (vai) |
 |---|---|---|---|---|
-| — | — | — | Chưa chạy (T045) | Vai E |
+| 30/12/2026 | Intel i7-11850H, 31,7 GB RAM, NVIDIA T1200 4 GB, Windows 11 (Node `v24.14.1`, commit `476823ef`; máy phát triển, chưa rút cáp mạng) | T005: `npx promptfoo@0.126.0 eval -c eval/promptfooconfig.ci.yaml --no-cache` (`quy-tac`) + thử làm hỏng ca `01`; T039: `eval/e2e_runner.py --provider ollama --runs 5 --out eval/results/2026-12-30-pass5` (`qwen3:1.7b`, `OFFLINE`) | T005: 119/119 đạt mã thoát `0`, ca làm hỏng tạm mã thoát `100` (hoàn nguyên sạch). T039: `pass^5 = 10/10`, `pass^1 = 10/10`, `0/50` lượt bị loại, `0` vi phạm, `80/80` lượt `live` (tập phát triển) | Vai C/E (Luân) |
+| — | Laptop demo (đã rút mạng) | Toàn bộ mục GĐ0 (bước 1–4) | Chưa chạy (T045) | Vai E |

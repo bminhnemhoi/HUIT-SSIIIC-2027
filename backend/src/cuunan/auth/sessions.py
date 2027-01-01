@@ -34,7 +34,7 @@ from cuunan.domain.state_machine import Actor
 from cuunan.ledger.ledger import DecisionLedger
 
 SESSION_COOKIE = "cuunan_phien"
-SESSION_VERSION = 1
+SESSION_VERSION = 2
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 MSG_BAD_LOGIN = "Mã người dùng hoặc mật khẩu không đúng"
@@ -63,6 +63,7 @@ class Session:
     uid: str
     role: Role
     exp: int  # giây kể từ mốc Unix
+    pw: str  # dấu của mật khẩu lúc đăng nhập: đổi mật khẩu thì phiên cũ hết dùng được
     v: int = SESSION_VERSION
 
 
@@ -85,9 +86,19 @@ class SessionCodec:
     def _sign(self, body: bytes) -> bytes:
         return hmac.new(self._secret, body, hashlib.sha256).digest()
 
+    def password_mark(self, account: Account) -> str:
+        """Có khóa phiên, nên người giữ cookie không dò ngược được mã băm."""
+        return _b64url(self._sign(b"mat-khau\0" + account.password_hash.encode("utf-8"))[:16])
+
     def encode(self, session: Session) -> str:
         body = json.dumps(
-            {"uid": session.uid, "role": session.role.value, "exp": session.exp, "v": session.v},
+            {
+                "uid": session.uid,
+                "role": session.role.value,
+                "exp": session.exp,
+                "pw": session.pw,
+                "v": session.v,
+            },
             separators=(",", ":"),
             sort_keys=True,
         ).encode("utf-8")
@@ -111,7 +122,11 @@ class SessionCodec:
         try:
             data = json.loads(body)
             session = Session(
-                uid=str(data["uid"]), role=Role(data["role"]), exp=int(data["exp"]), v=int(data["v"])
+                uid=str(data["uid"]),
+                role=Role(data["role"]),
+                exp=int(data["exp"]),
+                pw=str(data["pw"]),
+                v=int(data["v"]),
             )
         except (ValueError, KeyError, TypeError):
             return None
@@ -344,7 +359,14 @@ class AuthService:
         elif role not in account.roles:
             raise AuthError(400, MSG_PICK_ROLE)
         expires_at = (self._clock() + self._ttl).replace(microsecond=0)
-        cookie = self._codec.encode(Session(uid=account.user_id, role=role, exp=int(expires_at.timestamp())))
+        cookie = self._codec.encode(
+            Session(
+                uid=account.user_id,
+                role=role,
+                exp=int(expires_at.timestamp()),
+                pw=self._codec.password_mark(account),
+            )
+        )
         return LoginResult(account, role, cookie, expires_at)
 
     def session_actor(self, cookie: str | None) -> tuple[Actor, Account, datetime]:
@@ -357,6 +379,7 @@ class AuthService:
             or self._is_revoked(cookie)
             or account is None
             or account.disabled
+            or session.pw != self._codec.password_mark(account)
             or session.role not in account.roles
             or (account.is_demo and self.actual_operation)
         ):

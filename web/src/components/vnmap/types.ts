@@ -1,6 +1,6 @@
 /** Kiểu dữ liệu của bản đồ cả nước (trang Toàn quốc). */
 
-/** Một tỉnh trên bản đồ: cấp rủi ro lũ 0–5 (0 là chưa có cảnh báo) và số nơi cần cứu đang mở. */
+/** Một tỉnh trên bản đồ: cấp rủi ro lũ 1–5, 0 là chưa có dữ liệu (không phải an toàn), và số nơi cần cứu đang mở. */
 export type RegionSummary = {
   code: string;
   name: string;

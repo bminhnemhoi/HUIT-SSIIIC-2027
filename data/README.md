@@ -28,6 +28,7 @@ data/
 │   │                              EMSR848 AOI17, đã cắt và đơn giản hóa); chỉ S1 dùng, qua suggested_env
 │   ├── rainfall_s1.json           mưa 6 giờ của 11 xã S1, 19–21/11/2025, từ Open-Meteo (CC BY 4.0); số mô hình
 │   └── admin_aliases.csv          77 biến thể tên cũ, không dấu, viết tắt -> xã, phường mới, mã, tọa độ
+├── sandbox/                       sa bàn nước dâng (F40): nguồn độ cao, mã kiểm; dữ liệu dựng tại máy, không ở Git
 └── tools/
     ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)
     ├── build_s2.py                sinh S2, tất định (seed 20240910); --check chạy bộ kiểm với địa bàn S2

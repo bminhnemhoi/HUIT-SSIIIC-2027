@@ -11,7 +11,10 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 MAX_MESSAGE_BODY = 40 * 1024 * 1024  # chống lạm dụng [Mục tiêu]; form web chặn ảnh quá cỡ trước
 # Form web nhận 413 thì gửi lại phần chữ không kèm ảnh.
-TOO_LARGE_VI = {"/api/messages": "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh"}
+TOO_LARGE_VI = {
+    "/api/messages": "Ảnh quá lớn: hãy gửi lại tin không kèm ảnh",
+    "/api/attachments": "Ảnh quá lớn (tối đa 10 MB). Tin vẫn gửi được khi không có ảnh",
+}
 OWN_LIMIT = frozenset({"/api/messages/audio"})  # tự đọc theo khúc; tệp quá lớn vẫn được ghi nhận (AC-F20-10)
 
 

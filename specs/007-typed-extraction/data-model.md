@@ -87,6 +87,14 @@ người khi gọi. Người trực sửa số người thì hết chờ. "Trẻ
 tính mạng vẫn chỉ được đánh dấu như trước, chưa chuyển cho người. Chưa đo lại với mô hình thật: mới kiểm bằng mô hình giả
 (`backend/tests/test_extraction_service.py`).
 
+Quyết định chủ F07 ngày 30/12/2026 (Luân, F18 T062, `mcda-v9`): đóng nốt khoảng hở này — mọi giá trị chỉ do mô hình nói ra không
+có căn cứ còn nằm trên sự vụ không có luật tính mạng (gồm nhóm dễ tổn thương như "trẻ sơ sinh", mối nguy, "nước đang lên",
+"mất liên lạc" và số người) đều chuyển sang chờ người duyệt với mã `R_CHI_DO_MO_HINH` và không được tính vào điểm U, kể cả trên
+tin báo đã an toàn hoặc chỉ xin nhu yếu phẩm. Sự vụ đã có luật tính mạng từ quy tắc vẫn giữ P1 ngay lập tức. Khi người trực sửa
+hoặc xác nhận trường đó thì hết chờ. Đo trên S1 (tập phát triển): đường chỉ quy tắc không đổi; đường bộ đệm `qwen3:1.7b` đưa
+4 sự vụ P2/P3 từng giữ "trẻ sơ sinh" bịa về hàng chờ duyệt (số ca P2/P3 mang giá trị bịa không qua người: 4 → 0; `abstained_rate`
+0,364 → 0,416; `p1_recall` giữ 1,0). Kiểm thử đỏ trước ở `backend/tests/test_extraction_service.py`.
+
 ## 6. Bản ghi bộ đệm (mới về định dạng; tệp đã có)
 
 Khóa: sha256 hex của `provider|model|PROMPT_VERSION|fingerprint|text` (thêm `fingerprint` ở T007). Giá trị: `{"model": str,

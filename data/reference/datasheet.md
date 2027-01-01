@@ -290,6 +290,20 @@ Phần chữ do Claude soạn ngày 31/12/2026, Minh chưa rà. Vai A quyết ng
 
 ---
 
+## `road_graph/*.npz`
+
+- **Mục đích**: Mạng đường cho bộ tìm đường cục bộ (F23, ADR-0010): tuyến xe tránh vùng ngập, không cần mạng.
+- **Nguồn và mẫu hình**: OpenStreetMap, bản trích Việt Nam của Geofabrik ngày 22/12/2026, md5 `aedfc6eebffdb9898b0316e0687ae9bf`.
+- **Cách sinh**: `data/tools/build_road_graph.py` (tất định); cách rút gọn và lệnh dựng ở `road_graph/README.md`.
+- **Tổng hợp hay thật**: Dữ liệu địa lý công khai có thật. Tốc độ theo loại đường không nằm trong tệp mà là giả định của đội trong mã.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; chỉ có hình, loại và chiều của đường.
+- **Trạng thái rà nhãn**: Không có nhãn. Chưa có người địa phương rà đường. `backend/tests/test_road_data.py` kiểm mọi căn cứ đội xe tới được mọi điểm trong nhãn S1, S3, trừ một điểm vùng núi không có đường.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định; so với cách ước lượng cũ bằng `eval/road_estimate_compare.py`.
+- **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors. Hai tệp là cơ sở dữ liệu dẫn xuất nên giữ nguyên ODbL.
+- **Giới hạn**: Không có cấm rẽ, tải trọng cầu, cầu tràn hay đường hỏng; thiếu đường ở vùng xa; `mien-trung.npz` chỉ phủ vùng của S3.
+
+---
+
 ## `teams.json`
 
 - **Mục đích**: Danh sách các đội cứu hộ tổng hợp (sức chứa, kỹ năng, loại phương tiện, tọa độ căn cứ) cho bộ giải điều động VROOM (F14) và mô phỏng S1.
@@ -315,3 +329,17 @@ Phần chữ do Claude soạn ngày 31/12/2026, Minh chưa rà. Vai A quyết ng
 - **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định của bước định vị; số đo trên địa chỉ thật ở `eval/geo/README.md`.
 - **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors. Tệp này là cơ sở dữ liệu dẫn xuất nên giữ nguyên ODbL.
 - **Giới hạn**: Thiếu khoảng một nửa số thôn; 8 xã không có thôn nào. Năm 2026 tỉnh sắp xếp lại thôn, tên mới có thể chưa có trên bản đồ.
+
+---
+
+## `travel_time/travel_times.json`
+
+- **Mục đích**: Thời gian đi theo đường cho kịch bản S1 khi không bật bộ tìm đường (F14 T028).
+- **Nguồn và mẫu hình**: Tính từ `road_graph/dak-lak.npz`; điểm lấy từ `teams.json`, nhãn S1 và danh bạ xã (tâm xã mới và cũ của 11 xã trong nhãn).
+- **Cách sinh**: `data/tools/build_travel_times.py` (tất định).
+- **Tổng hợp hay thật**: Đường có thật; căn cứ đội và tọa độ sự vụ là dữ liệu tổng hợp; tốc độ là giả định của đội, chưa đo.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; tên điểm là mã đội và mã tin tổng hợp.
+- **Trạng thái rà nhãn**: Không có nhãn riêng; `backend/tests/test_road_data.py` kiểm bảng phủ đủ điểm, khớp mạng đường, và phủ mọi sự vụ khi phát lại S1.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng cho S1; kịch bản có thư mục tham chiếu riêng không đọc bảng này.
+- **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors (dữ liệu dẫn xuất).
+- **Giới hạn**: Chưa tránh vùng ngập; chỉ đúng với tọa độ có trong bảng; không có ca nô.

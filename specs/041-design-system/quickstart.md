@@ -70,14 +70,43 @@ grep -rnoE "#[0-9a-fA-F]{6}\b" --include=*.ts --include=*.tsx . | wc -l         
 
 | Bước | Số đo ở 3b461f6 | Số đo ở d2cbf13 | Số đo sau GĐ1 | Ngày, mã commit |
 |---|---|---|---|---|
-| Vi phạm D-COLOR (T012 ghi) | | | | |
-| Vi phạm D-SPACE, D-TYPE, D-RADIUS (T012 ghi) | 2, 103, 10 (đếm tay; `size-[29px]` ở `incident-map.tsx:409` không thuộc luật nào) | 2, 111, 12 (đếm tay; `size-[29px]` ở `incident-map.tsx:476` không thuộc luật nào) | | |
-| Vi phạm D-TITLE | 12 | 17 | | |
-| Vi phạm D-MOTION | 4 | 4 | | |
-| Vi phạm D-PRIO | 28 dòng trong 12 tệp (đếm tay) | 28 cộng 2 dòng cảnh báo mới ở `incident-detail.tsx:169`, `dispatch-view.tsx:411`; 12 tệp (đếm tay; T012 ghi số đúng) | | |
-| Dòng có lớp `p1`/`review` ngoài `components/map/` (theo dõi) | 35 | 37 | | |
-| Mã màu hex 6 chữ số trong `.ts`/`.tsx` (theo dõi) | 17 | 21 | | |
-| Cặp tương phản không đạt ở chủ đề sáng (T013 ghi) | | | | |
+| Vi phạm D-COLOR (T012 ghi) | | | 45, đều ở `map3d/` (32) và `province3d/` (13) | 31/12/2026, `303ad0cb` |
+| Vi phạm D-SPACE, D-TYPE, D-RADIUS (T012 ghi) | 2, 103, 10 (đếm tay; `size-[29px]` ở `incident-map.tsx:409` không thuộc luật nào) | 2, 111, 12 (đếm tay; `size-[29px]` ở `incident-map.tsx:476` không thuộc luật nào) | 1, 11, 2 (bộ quét trước 31/12 bỏ sót `-left-[1.4rem]` ở `incident-detail.tsx`, nên từng ghi D-SPACE 0) | 31/12/2026, `303ad0cb` |
+| Vi phạm D-TITLE | 12 | 17 | 2 | 31/12/2026, `303ad0cb` |
+| Vi phạm D-MOTION | 4 | 4 | 2 | 31/12/2026, `303ad0cb` |
+| Vi phạm D-PRIO | 28 dòng trong 12 tệp (đếm tay) | 28 cộng 2 dòng cảnh báo mới ở `incident-detail.tsx:169`, `dispatch-view.tsx:411`; 12 tệp (đếm tay; T012 ghi số đúng) | 126 trong 21 tệp | 31/12/2026, `303ad0cb` |
+| Dòng có lớp `p1`/`review` ngoài `components/map/` (theo dõi) | 35 | 37 | 74 | 31/12/2026, `303ad0cb` |
+| Mã màu hex 6 chữ số trong `.ts`/`.tsx` (theo dõi) | 17 | 21 | 149 | 31/12/2026, `303ad0cb` |
+| Cặp tương phản không đạt ở chủ đề sáng (T013 ghi) | | | 0 cặp chữ và nền đã khai báo; 3 phép khác biệt màu, xem bảng dưới | 31/12/2026, `303ad0cb` |
+
+Cột "Số đo sau GĐ1" ghi ngày 31/12/2026, khi T020, T029, T035, T062 chưa xong; số nợ của từng tệp nằm ở `web/scripts/design-baseline.json`.
+CI chạy hai bộ kiểm với tệp đó, nên số nợ chỉ đi xuống:
+
+```bash
+node scripts/check-design.mjs --baseline scripts/design-baseline.json            # đỏ khi thêm chỗ mới, hoặc khi số ghi cao hơn thật
+node scripts/check-design.mjs --baseline scripts/design-baseline.json --update   # sau khi sửa bớt: hạ số ghi, không bao giờ nâng
+node scripts/check-design.mjs --baseline scripts/design-baseline.json --record   # chỉ khi ghép nhánh tách ra trước tệp này: ghi lại số thật
+node scripts/check-contrast.mjs --baseline scripts/design-baseline.json          # đỏ khi có phép màu trượt mới, hoặc số đo đổi
+```
+
+`node scripts/check-contrast.mjs` ngày 31/12/2026: 395 phép đo, 10 trượt (trước khi thêm token của T026 là 227 phép, cũng 10 trượt). Mọi
+cặp chữ và nền đã khai báo đạt AA ở cả hai chủ đề; ba chỗ đã biết chưa đạt nằm ở N-06 của `DESIGN.md`. Mười phép trượt đều là khác biệt màu ΔE2000, ngưỡng 15:
+
+| Cặp | Chủ đề | Cách nhìn | Số đo | Mục trong `DESIGN.md` |
+|---|---|---|---:|---|
+| `review` ↔ `risk-3` | sáng | thiếu lục | 10,90 | H-14 |
+| `review` ↔ `risk-3` | sáng | thiếu đỏ | 13,06 | H-14 |
+| `review` ↔ `risk-3` | tối | thiếu lục | 10,30 | H-14 |
+| `review` ↔ `risk-3` | tối | thiếu đỏ | 12,32 | H-14 |
+| `risk-2` ↔ `risk-3` | sáng | thiếu lục | 12,14 | H-15 |
+| `risk-2` ↔ `risk-3` | tối | thiếu lục | 12,14 | H-15 |
+| `p1` ↔ `p3` | tối | thiếu lục | 12,09 | H-16 |
+| `p1` ↔ `p3` | tối | thiếu đỏ | 14,24 | H-16 |
+| `p2` ↔ `risk-3` | tối | mắt thường | 13,30 | H-17 |
+| `p2` ↔ `risk-3` | tối | thiếu lục | 13,51 | H-17 |
+
+Giá trị đề nghị (`risk-3` `#e0a28c` ở cả hai chủ đề, cùng lúc với `p3` tối `#8d8182`) đo trên bản sao cho 0 phép trượt, số thấp nhất
+15,07; chờ Tiến chọn ở mục N-02 của `DESIGN.md`.
 
 Số vi phạm của `node scripts/check-design.mjs` (đủ bảy luật) trên mã ở commit `a528db7`, chạy ngày 14/12/2026:
 

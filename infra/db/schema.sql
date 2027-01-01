@@ -572,6 +572,27 @@ CREATE TABLE checkin_message_link (               -- R-05: tin của cổng sinh
 );
 
 -- -----------------------------------------------------------------------------
+-- 9c. Danh sách theo dõi mô phỏng của sa bàn nước dâng (F40, specs/040-flood-sandbox-3d/data-model.md mục 3). Lúc chạy dùng
+--     kho SQLite của backend/src/cuunan/store/sqlite.py; bảng này là hợp đồng lưu trữ khi F27 bật Postgres. Không tọa độ,
+--     không tên, không số điện thoại; mã hộ trỏ về sổ hộ của F38.
+-- -----------------------------------------------------------------------------
+CREATE TABLE sandbox_watch (
+  watch_id             text PRIMARY KEY,
+  commune_code         text NOT NULL,               -- mã xã của tài khoản đã chốt; 'tat_ca' khi không giới hạn xã
+  stage_abs_cm         integer NOT NULL CHECK (stage_abs_cm >= 0 AND stage_abs_cm % 10 = 0),
+  delta_cm_at_creation integer NOT NULL,
+  dataset_version      text NOT NULL,
+  household_ids        text[] NOT NULL CHECK (cardinality(household_ids) > 0),
+  created_by           text NOT NULL,
+  created_at           timestamptz NOT NULL,
+  active               boolean NOT NULL,
+  ended_reason         text CHECK (ended_reason IN ('bi_thay', 'bi_xoa', 'dong_dot')),
+  ended_at             timestamptz,
+  CHECK (active = (ended_reason IS NULL) AND active = (ended_at IS NULL))
+);
+CREATE UNIQUE INDEX sandbox_watch_one_active ON sandbox_watch (commune_code) WHERE active;
+
+-- -----------------------------------------------------------------------------
 -- 10. Nhật ký quyết định — chỉ ghi thêm, băm nối chuỗi (ledger/ledger.py)
 -- -----------------------------------------------------------------------------
 CREATE TABLE audit_log (
