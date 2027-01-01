@@ -75,6 +75,7 @@ cờ `--warm-cache` hiện không cần (và không có tác dụng, T047).
 | Số mục trong tệp | 77 (77 lời gọi `live`, 0 lỗi, tổng 2 phút 17 giây) [Đã đo: PR #62] |
 | Thời gian một tin `live` | 4.912 ms (tin của AC-F07-09) và 1.255 ms (tin có dấu), gửi qua form ngày 11/12/2026, cùng mô hình [Đã đo: `eval/results/2026-12-11-mo-hinh-cuc-bo.md`, bản mã `1914888`]. Khi làm nóng bộ đệm: 2 phút 17 giây cho 77 tin, trung bình khoảng 1,8 giây một tin (tính từ hàng trên) |
 | Bàn trực trong lúc mô hình trả lời | Hàng đợi trả lời chậm nhất 10 ms và 3 ms trong lúc hai tin đang xử lý [Đã đo: cùng tệp]. Đây là phép đo gián tiếp qua API, không phải bấm giờ trên màn hình. Tệp không ghi máy nào đã chạy, nên T020 chờ Vai E xác nhận đó là laptop demo hoặc chạy lại |
+| Đo lại trực tiếp qua API (30/12/2026, máy phát triển) | Máy Intel i7-11850H, 31,7 GB RAM, NVIDIA T1200 4 GB, Windows 11, commit `476823ef`, `uvicorn` `OFFLINE` + `qwen3:1.7b`, bộ đệm rỗng: tin AC-F07-09 biên nhận 23,7 ms, xong toàn luồng 3.948,4 ms (`P1`, `live`), 55 lượt `GET /api/incidents` song song trả trung vị 19,1 ms, tối đa 89,5 ms (0 lỗi); tin có dấu biên nhận 69,4 ms, xong toàn luồng 3.410,6 ms (`P1`, `live`), 47 lượt `GET /api/incidents` song song trả trung vị 20,4 ms, tối đa 142,5 ms (0 lỗi); nhật ký hợp lệ 20/20 dòng. Xác nhận tách trích xuất ngoài khóa kho không làm đứng bàn trực; T020 và T049 vẫn giữ mở cho buổi diễn tập rút mạng vật lý trên laptop thi sân khấu |
 
 **Phương án đã cân nhắc**: làm nóng bằng mô hình đám mây: vi phạm điều kiện chỉ dùng mô hình cục bộ cho demo OFFLINE và
 không trung thực về mô hình chạy trực tiếp.
@@ -199,6 +200,42 @@ các từ nặng mất 37 đến 75 ms, tùy tải máy, nên có thể vượt 
 
 **Phương án đã cân nhắc**: cho mô hình ngôn ngữ đọc lại các tin P3 (không chạy được khi tắt mô hình, và mô hình không được quyết mức);
 chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ đầy tin vô hại, người trực bỏ sót tin thật).
+
+**Bổ sung 02/01/2027 (`rules-2027.01.02.3`, Claude, Minh chưa rà).** Ba chỗ lọt, thấy khi thử lại các ca ghi ở `docs/minh-bach/the-mo-hinh.md` mục 7.2:
+
+- Một từ bị giữ phím ("nướcccc tới cổ") trước đây chỉ được rút khi nó dính với từ khác, nên mất luôn dấu hiệu nước dâng. Nay rút về từ thường nếu ra đúng một từ của bộ từ đóng về lũ. Bộ từ đó không có từ làm nhẹ tin, nên "an toànnnn", "rúttttt" vẫn để nguyên cho người đọc.
+- Độ sâu gõ nửa có dấu nửa không ("nuoc dang tới cổ", "ngap toi cổ") trước đây chỉ ra P2 hoặc sang người trực; nay là P1 như bản gõ đủ dấu. "nuoc tới đầu thôn", "qua miệng cống" vẫn không phải nước sâu.
+- Người không tự leo, tự đi được kể theo trật tự "đi không nổi", "leo lên gác không được" trước đây không khớp luật nào (luật cũ chỉ có "không đi được"): "má tui chân yếu, leo không nổi, nước lên" ra P2, "ông bà ở nhà có một mình, chân yếu, nước vô nhà" ra P3. Nay câu đầu là P1, câu sau là P2 và có dấu người già. Xe, ghe, con vật và "bỏ đi không nói gì" không tính (`backend/src/cuunan/extraction/cannot_move.py`).
+
+So mã cũ và mới trên 3.669 tin phát triển (16 bộ ca cùng S1, S3, S5; không mở tập giữ riêng hay các tập kiểm chấm một lần): **một tin đổi mức**, từ chờ người lên P1, đúng nhãn: lời người gọi của S1-0043 kể trong tin thoại (`eval/cases/ban-ghi-cuoc-goi.yaml`, trước đó ghi là lỗi đã biết). Các tập hiện có gần như không có tin kể kiểu này, nên chưa có số nào về tần suất của nó. Kiểm thử: `backend/tests/test_casual_typing.py`, `backend/tests/test_rules_cannot_move.py`.
+
+**Bổ sung lần hai 02/01/2027 (`rules-2027.01.02.4`, Claude, Minh chưa rà).** Thử mỗi câu theo hai trật tự từ thì lộ ra một lỗ hổng chung: "không thoát ra được" là P1 mà "thoát ra không được" chỉ P2, "không ra ngoài được" là P1 mà "ra ngoài không được" là P3. 12 trong 25 cặp câu cho hai mức khác nhau.
+
+- Nay tin được đưa về trật tự "không … được" một lần trước khi các luật đọc (`backend/src/cuunan/extraction/word_order.py`): "ra không được", "thoát không nổi", "không thể thoát ra", "không cách nào ra", "ra không kịp", "hết thở được". Chỉ áp cho chuyện thoát thân, đi viện, liên lạc và thở; chủ ngữ là xe, ghe, con vật thì để nguyên. Mỗi tin tốn thêm khoảng 0,4 ms.
+- Thêm các cách kể "nước phủ nóc", "mấp mé mái", "cháu không thấy đâu, nước cuốn", "thở khó lắm", "phải có người cõng", "dậy không nổi".
+- Bớt báo động giả do trùng dạng gấp: "nước cuốn chậu cây" (chậu, cháu), "bè cá" (bè, bé), "bờ kè" (bờ, bố), và việc chằng chống nhà ("phủ bạt lên mái", "chất bao cát lên mái").
+
+So trên cùng 3.669 tin phát triển, tính cả lần bổ sung trước: hai tin đổi mức, đều từ chờ người lên P1 (một tin có nhãn và đúng nhãn; một tin không có nhãn, kể cụ bà 70 tuổi một mình, "dậy không nổi"). Trên S1 các chỉ số mức ưu tiên giữ nguyên; độ chính xác của nhóm dễ tổn thương giảm từ 0,908 xuống 0,896 vì S1-0030 ("ông già 81 tuổi đi không nổi") nay có thêm dấu không tự di chuyển, trong khi nhãn chỉ ghi người già. Giữ cách đọc mới vì dấu này quyết định việc cử người khiêng. Kiểm thử: `backend/tests/test_word_order.py`, `backend/tests/test_rules_cannot_move.py`, `backend/tests/test_rules_swept_and_roof.py`; các câu trong đó do Claude viết cùng lúc với luật nên không đo được độ chính xác trên tin thật.
+
+**Cách gõ không đổi nghĩa thì mức không được đổi.** Từ lỗ hổng trật tự từ, đội viết lại mọi tin phát triển theo 11 thói quen nhắn tin rồi so mức của tin với chính nó lúc chưa viết lại (`eval/robustness.py --habits`, 24 tệp ca, 3.426 tin, chỉ quy tắc). Trước và sau khi sửa:
+
+| Thói quen | Tin P1 rơi xuống P2, P3: trước → sau | Tin không P1 bị đẩy lên P1: trước → sau |
+|---|---|---|
+| Gạch ngang thay dấu câu | 52 → 1 (trên 1.553) | 19 → 1 (trên 1.400) |
+| Địa chỉ có dấu đứng trước lời không dấu | 94 → 39 (trên 1.918) | 59 → 58 (trên 1.508) |
+| Thêm lời cảm ơn viết liền | 17 → 1 (trên 1.918) | 14 → 5 (trên 1.508) |
+| "Chẳng" thay "không" | 13 → 2 (trên 488) | 7 → 0 (trên 376) |
+| Thêm lời chào | 10 → 1 (trên 1.918) | 7 → 6 (trên 1.508) |
+| Thêm biểu tượng | 6 → 0 (trên 1.918) | 3 → 0 (trên 1.508) |
+| Thêm số điện thoại viết liền | 4 → 1 (trên 1.918) | 0 → 0 (trên 1.508) |
+| Xuống dòng thay dấu câu | 3 → 1 (trên 1.555) | 12 → 0 (trên 1.405) |
+| Bỏ hết dấu câu, chữ thường | 69 → 54 (trên 1.755) | 25 → 25 (trên 1.461) |
+
+- `backend/src/cuunan/extraction/chat_layout.py` đưa dấu ngắt kiểu nhắn tin về dấu câu thường, đọc "chẳng" như "không", và xét "gõ có dấu hay không" theo từng vế thay vì cả tin. 39 tin còn rơi ở dòng địa chỉ có dấu là những tin đã rơi khi gõ không dấu.
+- Tin dài không có dấu câu nào được đọc thêm một lượt với dấu ngắt đoán. Lượt này không tự xếp P1, chỉ chuyển người trực: thử cho nó tự xếp thì 1.062 tin thường có thêm 8 tin lên P1 sai.
+- Còn yếu: 54 trên 1.755 tin P1 (3,1%) rơi khi viết liền không dấu câu, phần lớn là tin hết thuốc; 39 trên 1.918 (2,0%) rơi khi gõ không dấu.
+- Thời gian đọc: bản đầu chậm hơn 23% (chuỗi 4.000 ký tự từ 34 lên 42 ms) và làm đỏ ca 50 ms mỗi tin (AC-F06-03) trên CI. Đã sửa bằng cách gấp dấu một lần cho mỗi vế và kiểm đầu từ trước các điều kiện lùi: còn 34,5 ms, kết quả đọc giống hệt ở 9.707 lượt so sánh. Hạn 50 ms giữ nguyên.
+- Đây là tập phát triển và các phép viết lại do máy làm, nên số này chỉ để tìm lỗi, không phải kết quả đánh giá. Kiểm thử: `backend/tests/test_same_meaning.py`, `backend/tests/test_robustness.py`.
 
 ## R-10. Ca cấp cứu kể bằng lời thường ngày và người đọc thứ hai (25/12/2026, Claude, Minh chưa rà)
 

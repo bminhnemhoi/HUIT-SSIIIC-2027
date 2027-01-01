@@ -23,6 +23,7 @@ from cuunan.domain.models import (
     EvidenceItem,
     ExtractedRequest,
     Incident,
+    Location,
 )
 from cuunan.fusion.rain import RainCache, RainReading
 from cuunan.fusion.sources import (
@@ -32,7 +33,7 @@ from cuunan.fusion.sources import (
     tally_sources,
 )
 from cuunan.geo.coords import FloodLayer, FloodZone
-from cuunan.geo.precision import PRECISE_MAX_M, is_precise
+from cuunan.geo.precision import PRECISE_MAX_M, is_precise, uncertainty_m
 
 W_BASE, W_INDEP, W_HAZARD, W_CONSIST, W_CALLBACK, W_CONTRA = 0.20, 0.30, 0.20, 0.15, 0.30, 0.30
 # Bằng chứng vùng ngập chỉ được tính khi vị trí là một điểm đã biết (F10 GĐ1); tâm xã, kể cả nhãn số nhà: chỉ ghi
@@ -104,10 +105,38 @@ def unreachable_after_confirmation(inc: Incident) -> bool:
     )
 
 
+STILL_IN_DANGER_VI = "Người dân báo vẫn còn nguy hiểm"
+
+
+def still_in_danger_evidence(ticket: str, at: datetime) -> EvidenceItem:
+    """Người giữ mã phiếu trả lời "vẫn còn nguy hiểm" (F16): lời của người đã báo tin, không phải một nguồn độc lập mới."""
+    return EvidenceItem(
+        type=EvidenceType.BAO_CAO_DOC_LAP,
+        detail=f"{STILL_IN_DANGER_VI} (mã phiếu {ticket})",
+        source="trả lời theo mã phiếu",
+        at=at,
+    )
+
+
+def _reported_after(inc: Incident, call: EvidenceItem) -> bool:
+    """Sau lần gọi lại ``call`` có tin mới, hay người dân báo vẫn còn nguy hiểm. Tin nói đã an toàn thì không tính. So theo
+    giờ của lời báo rồi thứ tự trong sổ: tin nhận trước cuộc gọi mà xử lý xong sau cuộc gọi không phải tin mới."""
+    said_safe = tuple(f"Tin {r.report_id} " for r in inc.requests if r.says_already_safe)
+    order = next(i for i, e in enumerate(inc.evidence) if e is call)
+    return any(
+        e.type == EvidenceType.BAO_CAO_DOC_LAP
+        and (e.at, i) > (call.at, order)
+        and not e.detail.startswith(said_safe)
+        for i, e in enumerate(inc.evidence)
+    )
+
+
 def verification_status(inc: Incident) -> VerificationStatus:
     last = latest_informative_callback(inc)
     if last is None or last.callback_result is None:
         return VerificationStatus.CHUA_XAC_MINH
+    if last.callback_result == CallbackResult.DA_AN_TOAN and _reported_after(inc, last):
+        return VerificationStatus.CHUA_XAC_MINH  # lời "đã an toàn" cũ hơn lời kêu cứu: phải gọi lại
     return _STATUS_OF.get(last.callback_result, VerificationStatus.CHUA_XAC_MINH)
 
 
@@ -142,14 +171,10 @@ def evidence_for_report(
         )
     out = [first]
     loc = req.location
-    if (
-        loc.lat is not None
-        and loc.lon is not None
-        and not any(e.type == EvidenceType.VUNG_NGAP and e.active for e in inc.evidence)
-    ):
-        zone = flood.zone_at(loc.lat, loc.lon)
-        if zone is not None:
-            out.append(_zone_evidence(zone, flood.version, now, precise=is_precise(loc, PRECISE_MAX_M)))
+    if not any(e.type == EvidenceType.VUNG_NGAP and e.active for e in inc.evidence):
+        water = _water_evidence(flood, loc, req.received_at, now)
+        if water is not None:
+            out.append(water)
     if loc.resolution != LocationResolution.KHONG_RO:
         out.append(
             EvidenceItem(
@@ -203,9 +228,8 @@ def refresh_zone_evidence(inc: Incident, flood: FloodLayer, now: datetime, by_vi
     lệnh gọi hàm này ghi bản ghi của chính nó.
     """
     loc = inc.location
-    zone = flood.zone_at(loc.lat, loc.lon) if loc.lat is not None and loc.lon is not None else None
-    precise = is_precise(loc, PRECISE_MAX_M)
-    fresh = _zone_evidence(zone, flood.version, now, by_vi, precise=precise) if zone is not None else None
+    told_at = max((r.received_at for r in inc.requests), default=now)
+    fresh = _water_evidence(flood, loc, told_at, now, by_vi)
     changed = False
     kept: list[EvidenceItem] = []
     for e in inc.evidence:
@@ -232,7 +256,11 @@ def sync_rain_evidence(inc: Incident, rain: RainCache, now: datetime) -> None:
     """
     commune = inc.location.commune_code
     readings = [r for req in inc.requests if (r := rain.over_threshold(commune, req.received_at))]
-    wanted = [_rain_item(rain, commune, r, now) for r in sorted(set(readings), key=lambda r: r.start)]
+    place = (
+        inc.location.commune_name or f"xã {commune}"
+    )  # người trực đọc tên; mã chỉ đứng thay khi chưa có tên
+    place = place[:1].lower() + place[1:]
+    wanted = [_rain_item(rain, place, r, now) for r in sorted(set(readings), key=lambda r: r.start)]
     valid = {w.detail for w in wanted}
     held = False
     kept: list[EvidenceItem] = []
@@ -248,19 +276,20 @@ def sync_rain_evidence(inc: Incident, rain: RainCache, now: datetime) -> None:
     inc.evidence = kept
 
 
-def _rain_item(rain: RainCache, commune: str | None, reading: RainReading, now: datetime) -> EvidenceItem:
+def _rain_item(rain: RainCache, place: str, reading: RainReading, now: datetime) -> EvidenceItem:
     """Lượng mưa là số của cả xã, nên vị trí chỉ chính xác tới xã vẫn tính. Số dựng thì chỉ ghi, không tính (AG8)."""
     start, end, cached = (t.astimezone(VN_TZ) for t in (reading.start, reading.end, rain.cached_at))
+    mm, threshold = (f"{v:g}".replace(".", ",") for v in (reading.mm, rain.threshold_mm))
     detail = (
-        f"Mưa {reading.mm:g} mm ở xã {commune} từ {start:%H:%M %d/%m} đến {end:%H:%M %d/%m} (giờ Việt Nam),"
-        f" vượt ngưỡng {rain.threshold_mm:g} mm. {rain.attribution} ({rain.licence})"
+        f"Mưa {mm} mm ở {place} từ {start:%H:%M %d/%m} đến {end:%H:%M %d/%m} (giờ Việt Nam),"
+        f" vượt ngưỡng {threshold} mm. {rain.attribution} ({rain.licence})"
     )
     if rain.synthetic:
         detail = f"{ILLUSTRATIVE_RAIN_VI}: {detail}. Không tính vào độ tin cậy."
     return EvidenceItem(
         type=EvidenceType.MUA,
         detail=detail,
-        source=f"bản lưu mưa, {rain.provider}, lưu {cached:%d/%m/%Y %H:%M} [xã {commune}]",
+        source=f"bản lưu mưa, {rain.provider}, lưu {cached:%d/%m/%Y %H:%M} [{place}]",
         at=now,
         weight=0.0 if rain.synthetic else W_HAZARD,
         illustrative=rain.synthetic,
@@ -283,9 +312,70 @@ def _same_zone(old: EvidenceItem, fresh: EvidenceItem) -> bool:
     )
 
 
+def _water_evidence(
+    flood: FloodLayer, loc: Location, told_at: datetime, now: datetime, by_vi: str = ""
+) -> EvidenceItem | None:
+    """Lớp ngập nói gì về một vị trí: điểm nằm trong vùng nước, hoặc (vị trí gần đúng) có nước trong phạm vi sai số."""
+    if loc.lat is None or loc.lon is None:
+        return None
+    precise = is_precise(loc, PRECISE_MAX_M)
+    zone = flood.zone_at(loc.lat, loc.lon, told_at)
+    if zone is not None:
+        return _zone_evidence(zone, flood.version, now, by_vi, told_at=told_at, precise=precise)
+    radius = uncertainty_m(loc)
+    if precise or radius is None:
+        return None
+    near = flood.water_within(loc.lat, loc.lon, radius, told_at)
+    if near is None:
+        return None
+    found, metres = near
+    return _zone_evidence(
+        found, flood.version, now, by_vi, told_at=told_at, precise=False, around=(radius, metres)
+    )
+
+
+def _km(metres: float) -> str:
+    return (
+        f"{metres / 1000:.1f} km".replace(".", ",") if metres >= 950 else f"{round(metres, -1) or 10:.0f} m"
+    )
+
+
+def flood_image_note(inc: Incident, flood: FloodLayer) -> str | None:
+    """Vì sao sự vụ không có bằng chứng vùng ngập, khi lớp đang dùng là ảnh vệ tinh thật (AC-F10-16).
+
+    Không phải bằng chứng, không vào sổ, không đổi C hay mức. Chỉ để người trực không đọc chỗ trống thành "không ngập"."""
+    loc, taken = inc.location, flood.captured_at
+    if taken is None or loc.lat is None or loc.lon is None:
+        return None
+    if any(e.type == EvidenceType.VUNG_NGAP and e.active for e in inc.evidence):
+        return None
+    if not flood.covers(loc.lat, loc.lon):
+        return "Không có ảnh vệ tinh ở vị trí này. Chưa biết ở đây có ngập hay không."
+    shot = f"Ảnh vệ tinh lúc {taken.astimezone(VN_TZ):%H:%M ngày %d/%m/%Y}"
+    if inc.requests and all(abs(r.received_at - taken) > flood.max_gap for r in inc.requests):
+        gap = f"{flood.max_gap / timedelta(hours=1):g}".replace(".", ",")
+        return f"{shot} chụp cách tin này quá {gap} giờ nên không dùng. Chưa biết ở đây có ngập hay không."
+    here = "ở vị trí này" if is_precise(loc, PRECISE_MAX_M) else "quanh vị trí gần đúng này"
+    return f"{shot} không thấy nước {here}. Ảnh loại này hay sót nước trong khu nhà và dưới tán cây, nên vẫn có thể đang ngập."
+
+
+def _image_gap_vi(taken: datetime, told_at: datetime) -> str:
+    """Ảnh chụp trước hay sau tin bao lâu. Kịch bản phát lại dùng ảnh có sau, người xem phải thấy điều đó."""
+    hours = round(abs(taken - told_at) / timedelta(hours=1))
+    return f"ảnh chụp {'sau' if taken > told_at else 'trước'} tin {f'{hours} giờ' if hours else 'chưa tới 1 giờ'}"
+
+
 def _zone_evidence(
-    zone: FloodZone, layer_version: str, now: datetime, located_by: str = "", *, precise: bool = True
+    zone: FloodZone,
+    layer_version: str,
+    now: datetime,
+    located_by: str = "",
+    *,
+    told_at: datetime | None = None,
+    precise: bool = True,
+    around: tuple[float, float] | None = None,
 ) -> EvidenceItem:
+    """``around``: (sai số của vị trí, khoảng cách tới vùng nước), khi điểm đang ghim khô mà quanh nó có nước."""
     depth = zone.depth_label or zone.depth_class or "không rõ độ sâu"
     suffix = f" — theo {located_by}" if located_by else ""
     if zone.illustrative:
@@ -299,8 +389,15 @@ def _zone_evidence(
             illustrative=True,
         )
     detail = f"Vị trí nằm trong vùng ngập {zone.zone_id} ({depth})"
+    if around is not None:
+        detail = (
+            f"Vị trí mới biết trong khoảng {_km(around[0])}; trong khoảng đó có vùng ngập, gần nhất là {zone.zone_id}"
+            f" cách điểm đang ghim {_km(around[1])}"
+        )
     if zone.attribution:
         detail += f". {zone.attribution}"
+    if zone.captured_at is not None and told_at is not None:
+        detail += f" — {_image_gap_vi(zone.captured_at, told_at)}"
     detail += suffix
     if not precise:
         # F10 GĐ1 (spec, trường hợp biên): tâm xã hay thôn nằm trong vùng ngập không xác nhận được hộ nào; chỉ ghi

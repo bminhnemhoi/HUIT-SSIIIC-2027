@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 from typing import Any, Literal, TypedDict
+from zoneinfo import ZoneInfo
 
 from cuunan.domain.enums import IncidentState, Priority
 from cuunan.domain.models import DRILL_LINE_VI, Incident, Team
@@ -16,6 +17,12 @@ from cuunan.reports.template import VULNERABLE_VI, SitrepTemplate, default_templ
 
 S = IncidentState
 _OPEN = set(IncidentState) - {S.RESOLVED, S.REJECTED}
+_VN = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+def report_time_vi(iso: str) -> str:
+    """Giờ trên báo cáo: "01:30 ngày 20/11/2025 (giờ Việt Nam)". Bảng số giữ giờ dạng ISO cho máy đọc."""
+    return f"{datetime.fromisoformat(iso).astimezone(_VN):%H:%M ngày %d/%m/%Y} (giờ Việt Nam)"
 
 
 def sitrep_numbers(incidents: list[Incident], teams: list[Team], now: datetime) -> dict[str, Any]:
@@ -124,7 +131,7 @@ def sitrep_text(
     """
     tpl = template or default_template()
     lines = [DRILL_LINE_VI] if drill else []
-    lines += [tpl.render_title(area), f"Thời điểm: {n['at']}"]
+    lines += [tpl.render_title(area), f"Thời điểm: {report_time_vi(n['at'])}"]
     if mode is not None:
         lines.append(f"Chế độ vận hành: {mode}")
     if scenario is not None:  # F04, R9: báo cáo lập trong lúc phát lại không được trông như tình hình thật

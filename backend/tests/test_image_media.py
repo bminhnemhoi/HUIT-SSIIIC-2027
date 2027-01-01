@@ -177,3 +177,47 @@ def test_webp_is_rotated_and_stripped(store, vault):
     with Image.open(store.path_of(img)) as saved:
         assert len(saved.getexif()) == 0
         assert "icc_profile" not in saved.info
+
+
+def _with_broken_gps_tag(data: bytes) -> bytes:
+    """Thẻ ``GPSLatitudeRef`` khai kiểu SHORT thay vì ASCII: máy ảnh hay ứng dụng sửa ảnh ghi lệch chuẩn là gặp."""
+    good = b"\x00\x01\x00\x02\x00\x00\x00\x02N\x00"
+    assert data.count(good) == 1
+    return data.replace(good, b"\x00\x01\x00\x03\x00\x00\x00\x02N\x00")
+
+
+def test_a_photo_with_a_malformed_exif_tag_is_still_readable(store):
+    """Thẻ EXIF hỏng không được làm mất tin hay che ảnh: ảnh vẫn xoay đúng, vẫn xóa EXIF, chỉ bỏ dữ liệu của thẻ hỏng."""
+    img = _put(store, _with_broken_gps_tag(_jpeg()))
+    assert (img.mime, img.problem) == ("image/jpeg", None)
+    assert (img.width, img.height) == (20, 40)  # đã xoay theo thẻ Orientation = 6
+    with Image.open(store.path_of(img)) as kept:
+        assert not kept.getexif()
+        assert "icc_profile" not in kept.info
+
+
+def test_a_phone_jpeg_with_an_extra_picture_inside_is_a_normal_photo(store):
+    """iPhone ghi thêm một ảnh phụ vào tệp JPEG; Pillow gọi loại đó là MPO. Bàn trực phải xem được ảnh chính."""
+    buf = io.BytesIO()
+    first = Image.new("RGB", (40, 20), (200, 30, 30))
+    first.save(buf, "MPO", save_all=True, append_images=[Image.new("RGB", (10, 5))])
+    with Image.open(io.BytesIO(buf.getvalue())) as opened:
+        assert opened.format == "MPO"
+    img = _put(store, buf.getvalue())
+    assert (img.mime, img.problem, img.width, img.height) == ("image/jpeg", None, 40, 20)
+    with Image.open(store.path_of(img)) as kept:
+        assert (kept.format, kept.getpixel((5, 5))[0] > 150) == ("JPEG", True)
+
+
+@pytest.mark.parametrize("step", ["getexif", "transpose", "save"])
+def test_no_image_content_can_raise_out_of_the_store(store, monkeypatch, step):
+    """Bộ giải mã ném lỗi ở bước nào thì ảnh cũng chỉ thành tệp đính kèm, không thành lỗi 500 của tin cầu cứu."""
+
+    def fail(*args, **kwargs):
+        raise TypeError("lỗi lạ của thư viện ảnh")
+
+    data = _jpeg()
+    monkeypatch.setattr(Image.Image, step, fail)
+    img = _put(store, data)
+    assert img.mime in ("image/jpeg", "khac")
+    assert store.path_of(img).exists()

@@ -3,7 +3,8 @@ nhận ("kt trong nhà", "ck e", "dj", "dag") (F07 T036).
 
 Chữ dính chỉ được tách khi mọi mảnh đều thuộc một bộ từ ĐÓNG về lũ lụt và chỉ có đúng một cách tách. Bộ từ không có từ
 nào làm nhẹ tin đi ("an toàn", "rút", "ổn"): chữ dính chỉ được làm lộ ra nguy hiểm, không được hạ mức. Chữ dính có cụm kêu
-cứu mà không tách chắc được thì báo cho người trực đọc, không đoán.
+cứu mà không tách chắc được thì báo cho người trực đọc, không đoán. Một từ bị giữ phím ("nướcccc", "cứuuuu") được rút về từ
+thường theo cùng bộ từ đó.
 
 Chỉ bộ quy tắc đọc bản đã viết lại; tin lưu lại, ô địa chỉ và việc gộp tin trùng vẫn dùng nguyên văn.
 """
@@ -118,6 +119,17 @@ def _chunk_around(text: str, start: int, end: int) -> str:
     return text[start:end]
 
 
+def _released(word: str, plain: str) -> str | None:
+    """Từ bị giữ phím rút về từ thường, giữ dấu đã gõ; None khi không ra từ nào của bộ từ. Thử giữ một rồi hai chữ cái của
+    đoạn lặp vì "cứu" gấp dấu có hai chữ u liền nhau."""
+    runs = [m.span() for m in _STRETCHED.finditer(plain)]
+    for keep in (1, 2) if runs else ():
+        dropped = {i for a, b in runs for i in range(a + keep, b)}
+        if "".join(c for i, c in enumerate(plain) if i not in dropped) in _WORDS:
+            return "".join(c for i, c in enumerate(word) if i not in dropped)
+    return None
+
+
 def spell_out(text: str) -> tuple[str, bool]:
     """(tin đã viết lại chữ tắt và tách chữ dính, còn chữ dính nào có cụm kêu cứu mà không tách chắc được không)"""
     text = _expand(text)
@@ -135,6 +147,8 @@ def spell_out(text: str) -> tuple[str, bool]:
             return word
         if _NOT_SPEECH.search(_chunk_around(text, m.start(), m.end())):
             return word
+        if (one := _released(word, plain)) is not None:
+            return one
         ways = _pieces(plain)
         if not ways:  # "cuuuvoiii": bỏ chữ kéo dài rồi thử lại, không giữ dấu
             short = _STRETCHED.sub(r"\1", re.sub(r"cu{2,}", "cuu", plain))

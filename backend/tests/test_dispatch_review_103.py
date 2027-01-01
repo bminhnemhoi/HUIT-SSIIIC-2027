@@ -14,6 +14,7 @@ Mọi tin, số điện thoại và đội là dữ liệu tổng hợp.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -82,7 +83,9 @@ def test_swap_onto_a_team_with_another_approved_order_is_rejected(center, comman
     before = center.store.plans[plan["plan_id"]].model_dump()
     seen = len(center.ledger)
 
-    with pytest.raises(ValueError, match=f"đội {tc}.*lệnh khác được duyệt"):
+    with pytest.raises(
+        ValueError, match=re.escape(f"{center.store.teams[tc].name} đã có lệnh khác được duyệt")
+    ):
         center.decide_plan(plan["plan_id"], PlanDecision(approve=[a, c], swaps={a: tc}), commander)
 
     assert center.store.plans[plan["plan_id"]].model_dump() == before  # phương án không đổi, còn chờ duyệt

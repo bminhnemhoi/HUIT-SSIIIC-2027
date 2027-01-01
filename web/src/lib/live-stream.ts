@@ -4,6 +4,7 @@ import type { IncidentView } from "@/lib/api/types";
 import { stillOverdue } from "@/lib/overdue";
 import { StreamCursor, parseStreamHello } from "@/lib/stream";
 import { ALERT_TITLE_VI } from "@/lib/vocab";
+import { stalePlansVi } from "@/lib/vocab-ban-do";
 
 export type StreamStatus = "connecting" | "open" | "closed";
 
@@ -30,8 +31,11 @@ export interface StreamDeps {
   findIncident(id: string): IncidentView | undefined;
   setStatus(status: StreamStatus): void;
   updateOverdue(update: (prev: OverdueAlert[]) => OverdueAlert[]): void;
-  /** `overdueId`: cảnh báo P1 quá hạn của sự vụ này, để nơi hiển thị gộp nhiều cái làm một. */
-  warn(title: string, description: string, overdueId?: string): void;
+  /**
+   * `overdueId`: cảnh báo P1 quá hạn của sự vụ này, để nơi hiển thị gộp nhiều cái làm một. `incidentId`: cảnh báo phải
+   * làm ngay ở một sự vụ, kèm lối mở phiếu.
+   */
+  warn(title: string, description: string, overdueId?: string, incidentId?: string): void;
 }
 
 /** Tiêu đề thông báo cho các cảnh báo backend gửi kèm `message_vi`; loại chưa biết dùng tiêu đề chung. */
@@ -213,10 +217,29 @@ export function startEventStream(deps: StreamDeps): () => void {
       cursor.track(e.lastEventId);
       schedule(qk.plans, qk.teams, qk.incidents, qk.ledger, qk.outbox);
     });
+    // F23: vùng chặn đường vừa thêm hoặc gỡ: phương án chờ duyệt có thể đã mang cờ "nên đề xuất lại".
+    source.addEventListener("closures.changed", (e) => {
+      const seq = cursor.track(e.lastEventId);
+      const flagged = parse<{ pending_plans_flagged?: unknown[] }>(e)?.pending_plans_flagged?.length ?? 0;
+      if (flagged > 0 && !isHistory(seq)) deps.warn("Lớp chặn đường vừa đổi", stalePlansVi(flagged));
+      schedule(qk.closures, qk.plans, qk.ledger);
+    });
     source.addEventListener("outbox", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.outbox);
     });
+    // F15: thẻ của đội đổi (cập nhật, thu hồi, đội nhận qua kênh nhắn tin); F18: hàng chờ người có thẩm quyền.
+    for (const [name, keys] of [
+      ["card.upserted", [qk.teamCards]],
+      ["card.revoked", [qk.teamCards]],
+      ["policy.pending", [qk.policyPending, qk.ledger]],
+      ["policy.decided", [qk.policyPending, qk.ledger, qk.outbox]],
+    ] as const) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(...keys);
+      });
+    }
     source.addEventListener("replay", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.replay, qk.health);
@@ -233,14 +256,38 @@ export function startEventStream(deps: StreamDeps): () => void {
         schedule(qk.mode, qk.health, qk.ledger);
       });
     }
+    // F21: máy vừa mô tả xong ảnh, hoặc bàn khác vừa ghi kết luận cờ ảnh. Sự kiện chỉ mang mã, khối Ảnh đọc lại chi tiết.
+    for (const name of ["image", "image_flag"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        const id = parse<{ incident_id?: string }>(e)?.incident_id;
+        schedule(id ? qk.incident(id) : ["incident"], qk.ledger);
+        if (name === "image_flag") schedule(qk.incidents); // cờ "Ảnh cần xem" trên dòng hàng đợi
+      });
+    }
     // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
     source.addEventListener("automation", (e) => {
       cursor.track(e.lastEventId);
       schedule(qk.automation, qk.ledger);
     });
+    // F32 T044: có câu trả lời, hay một đợt điểm danh vừa đổi trạng thái (AC-F32-20).
+    source.addEventListener("checkin", (e) => {
+      cursor.track(e.lastEventId);
+      schedule(qk.checkins, ["households"], qk.ledger);
+    });
+    // F36: thẻ gửi bàn 113 mô phỏng vừa đổi trạng thái, hoặc bàn đó vừa trả lời.
+    for (const name of ["handoff.state", "handoff.status"]) {
+      source.addEventListener(name, (e: MessageEvent<string>) => {
+        cursor.track(e.lastEventId);
+        schedule(qk.interop);
+      });
+    }
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);
       const data = parse<{ kind?: string; incident_id?: string; message_vi?: string }>(e);
+      const inDanger = data?.kind === "DAN_CON_NGUY_HIEM" ? data.incident_id : undefined;
+      // Dòng SSE của sự vụ có thể bị che (đánh giá độc lập) nên không tới được hàng đợi: đọc lại để cờ hiện ngay.
+      if (inDanger) schedule(qk.incidents, qk.callbackQueue, qk.incident(inDanger));
       if (data?.kind === "P1_QUA_HAN" && data.incident_id) {
         const id = data.incident_id;
         deps.updateOverdue((prev) =>
@@ -259,7 +306,7 @@ export function startEventStream(deps: StreamDeps): () => void {
         // Cảnh báo khác của backend (ví dụ khi lập phương án) đã kèm lời tiếng Việt: báo nguyên văn.
         const inc = data.incident_id ? deps.findIncident(data.incident_id) : undefined;
         const who = data.incident_id ? `Sự vụ ${inc?.ticket_code ?? data.incident_id}: ` : "";
-        deps.warn(ALERT_TITLES[data.kind] ?? "Cảnh báo từ hệ thống", `${who}${data.message_vi}`);
+        deps.warn(ALERT_TITLES[data.kind] ?? "Cảnh báo từ hệ thống", `${who}${data.message_vi}`, undefined, inDanger);
       }
       schedule(qk.ledger);
     });

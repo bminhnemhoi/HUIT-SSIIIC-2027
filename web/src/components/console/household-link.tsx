@@ -8,6 +8,7 @@ import { useHouseholdCandidates, useLinkHousehold, useUnlinkHousehold } from "@/
 import { formatHouseholdDistance, householdThonLabel } from "@/lib/household-state";
 import { useIdentity } from "@/lib/identity";
 import { REASON_PII_HINT } from "@/lib/permissions";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 
 /** Nút phụ: nền dịu, cao 40 px, cùng kiểu với thẻ rà soát hộ. */
@@ -113,14 +114,10 @@ function CandidatePicker({ incidentId }: { incidentId: string }) {
     e.preventDefault();
     const pick = q.data?.find((c) => c.household_id === chosen);
     if (!pick) return;
-    link.mutate(
+    send(
+      link,
       { incidentId, householdId: pick.household_id },
-      {
-        onSuccess: () => {
-          toast.success(`Đã gắn hộ ${pick.household_id}`);
-          setChosen("");
-        },
-      },
+      { confirm: () => toast.success(`Đã gắn hộ ${pick.household_id}`), close: () => setChosen("") },
     );
   };
 
@@ -182,14 +179,10 @@ function UnlinkForm({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
+    send(
+      m,
       { incidentId, householdId, reason: reason.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã gỡ gắn hộ");
-          onDone();
-        },
-      },
+      { confirm: () => toast.success("Đã gỡ gắn hộ"), close: onDone },
     );
   };
 

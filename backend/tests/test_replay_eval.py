@@ -13,6 +13,7 @@ import pytest
 from cuunan.replay import ReplayRunner, evaluate, load_scenario
 from cuunan.replay.evaluate import (
     FIELDS,
+    Arrival,
     Judged,
     downgraded_as_suspect,
     duplicate_handling,
@@ -379,6 +380,36 @@ def test_report_has_per_field_f1_and_p1_undertriage(settings):
     # Bảng chỉ số chỉ chứa mã tin kịch bản và số, không chứa văn bản tin
     dumped = json.dumps(report, ensure_ascii=False)
     assert all(m.text not in dumped for m in scenario.messages)
+
+
+def test_incident_recall_looks_at_the_first_p1_message_when_it_arrives(settings):
+    """Như eval/PROTOCOL.md 3.1: sự vụ P1 được bắt khi tin P1 ĐẦU TIÊN của nó được xếp P1 ngay lúc đến. Tin nhẹ hơn đến
+    trước và nằm ở sự vụ khác thì không tính là sót; mức chỉ được nâng sau đó thì không tính là bắt được."""
+    _write(
+        settings.data_dir,
+        "SPLIT",
+        [
+            ("B-1", 0, "web", "nan_nhan", "khu pho 3 phuong 9 tp tuy hoa het do an 2 ngay roi"),
+            (
+                "B-2",
+                2400,
+                "zalo",
+                "nguoi_than",
+                "Cứu với nước lên tới mái, thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa Phú Yên, có bà 85 tuổi nằm liệt",
+            ),
+        ],
+        [_gold("P3", "H1") | {"msg_id": "B-1"}, _gold("P1", "H1") | {"msg_id": "B-2"}],
+    )
+    center = CommandCenter(settings, use_configured_client=False)
+    scenario = load_scenario(settings.data_dir, "SPLIT")
+    runner = ReplayRunner(center)
+    assert not runner.run_sync(scenario).errors
+    assert len(center.store.incidents) == 2
+
+    report = evaluate(center, scenario, arrivals=runner.arrivals)
+    assert (report["incident_p1_recall"], report["incident_p1_missed"]) == (1.0, [])
+    late = evaluate(center, scenario, arrivals={**runner.arrivals, "B-2": Arrival("P2")})
+    assert (late["incident_p1_recall"], late["incident_p1_missed"]) == (0.0, ["H1"])
 
 
 # --- T022 (AC-F04-15): mức tại thời điểm tin đến ----------------------------------------------------------------------

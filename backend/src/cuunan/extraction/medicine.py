@@ -17,6 +17,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import IntEnum
 
+from cuunan.extraction.chat_layout import typed_runs
 from cuunan.extraction.drugs import COMMON, HEART_OR_PRESSURE, INSULIN, LONG_TERM, OTHER_NAMES, VITAL_NAMES
 from cuunan.extraction.medical import shows_symptoms
 from cuunan.nlp.normalize import normalize_for_match
@@ -430,6 +431,10 @@ class _Clause:
 
 def _canonical(text: str) -> str:
     """Đổi các chữ dễ lẫn thành ký hiệu riêng. Chưa bỏ dấu, chưa cắt vế."""
+    return "".join(map(_canonical_run, typed_runs(text)))
+
+
+def _canonical_run(text: str) -> str:
     for rx, to in _PHRASES:
         text = rx.sub(to, text)
     words = _WORD.findall(text)

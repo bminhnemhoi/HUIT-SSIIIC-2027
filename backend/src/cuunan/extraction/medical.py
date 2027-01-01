@@ -43,7 +43,7 @@ _NOWHERE_DRY = re.compile(r"\b(khong|chang)( \w+){0,2} (nao|dau|ai)( la)?( ma)? 
 # "nằm liệt 3 năm nay", "bệnh nền": người yếu từ trước, không phải cơn đột quỵ hôm nay
 _CHRONIC = re.compile(
     r"\b(benh nen|man tinh|lau (nay|roi|nam)|(\d+|may|hai|ba|bon|muoi|gan|hon|chuc) nam( (nay|roi|lien))?|sau (con |khi |lan |dot )?(dot quy|tai bien|nhoi mau|mo)"
-    r"|nam (liet|mot cho|1 cho)|nguoi (benh|bi) (tai bien|dot quy)|tu (nho|be)|bam sinh|da mo)\b"
+    r"|nam (liet|mot cho|1 cho)|nguoi (benh|bi) tai bien|nguoi benh dot quy|(?<!co )(?<!mot )(?<!hai )(?<!ba )(?<!\d )nguoi bi dot quy|tu (nho|be)|bam sinh|da mo)\b"
 )
 _NOW = re.compile(
     r"\b(tu (nhien|dung)|dot (nhien|ngot)|bong (dung|nhien)|vua( moi)?|moi (nay|day|bi)|dang|hoi nay|luc nay|nay gio|bay gio|gio|nua tieng|(sang|trua|chieu|toi|dem|khuya|hom) (nay|qua)|tu (sang|trua|chieu|toi|dem|khuya|hoi|nay|luc))\b"
@@ -77,7 +77,7 @@ _ALWAYS = re.compile(
 _ALWAYS_ACCENTED = re.compile(
     r"\bcổ\s+(?:bị\s+|gáy\s+)?cứng\b|\bcứng\s+cổ\b|^co (?:bi |gay )?cung(?: (?:do|ngac|lai|roi|lam|qua))?$|\b(?:sắp|đang|chuẩn bị|mới|vừa|muốn)\s+(?:đẻ|đẻ rớt|đẻ rơi)\b|\bđẻ\s+(?:rớt|rơi)\b|\brặn\b|\b(?:mắc|kẹt|nghẹn|vướng)(?:\s+\w+){0,3}\s+(?:cổ|họng)\b(?!\s+áo)|\bhóc\b(?!\s+búa)"
     r"|\bsặc\s+(?:sữa|cháo|bột|nước)\b|\btreo cổ\b|\b(?:cắt|rạch|cứa)\s+(?:cổ )?(?:tay|mạch)(?:\s+\w+){0,3}\s+(?:tự tử|tự sát|tự vẫn|chết)\b|\bnhảy\s+(?:cầu|sông|lầu|giếng)\b"
-    r"|\b(?:uống|nuốt)(?:\s+\w+){0,5}\s+(?:tự tử|tự sát|tự vẫn|quá liều)\b|\b(?:tự tử|tự sát|tự vẫn)(?:\s+\w+){0,4}\s+(?:máu|thuốc|bất|cứu|rồi)\b"
+    r"|\b(?:uống|nuốt)(?:\s+\w+){0,5}\s+(?:tự tử|tự sát|tự vẫn|quá liều)\b|\b(?:tự tử|tự sát|tự vẫn)(?:\s+\w+){0,4}\s+(?:máu|thuốc|bất|cứu|rồi)\b|\bđang\s+(?:tự tử|tự sát|tự vẫn)\b"
     r"|\bbị\s+(?:đâm|chém|bắn)\b|\bnói\s+(?:sảng|nhảm)\b|\b(?:mặt|môi|người)\s+(?:\w+\s+){0,2}tím\b|\btím\s+(?:tái|ngắt|lại|lịm|đen|mặt|rịm|môi)\b|\btrợn\s+(?:mắt|trừng|ngược)\b|\b[sx]ùi\s+bọt\b"
 )
 # Người sống nhờ máy: máy sắp hết pin là cấp cứu dù lúc này chưa sao
@@ -124,6 +124,10 @@ _FELL = re.compile(
 _CANNOT_MOVE = re.compile(
     r"\bkhong( the)? (day|ngoi|dung|nhuc nhich|cu dong|di|nhac|cua quay|nhuc)( \w+){0,2} (duoc|noi)\b|\bkhong (nhuc nhich|cu dong|cua quay)\b"
     r"|\bnam (im|bat|luon|giua duong|quay|go|sap|vat)\b|\b((?<!chi )(?<!con )(?<!co )dau|gay|vo|bien dang)( \w+){0,3} (lung|chan|tay|co|dau|hong|suon|dui)\b|\bmau\b|\bbat day\b"
+)
+# Nằm im mà không kể vì sao: chưa biết nặng nhẹ. "Xe không nhúc nhích được" là chuyện xe
+_STILL = re.compile(
+    r"\bkhong( the| con)? (cu dong|dong day|cua quay)( \w+)?( duoc| noi)?\b|(?<!xe )\bkhong( the)? nhuc nhich( \w+)? (duoc|noi)\b"
 )
 _VEHICLE = re.compile(
     rf"{_WHO}( \w+){{0,3}} bi (xe|o ?to|oto|container|tau|cong nong|may cay|may cua)( \w+){{0,2}} (tong|dam|can|hat|dung|cuon|quet|cua|de|chen)\b"
@@ -369,6 +373,8 @@ def _clause(said: str, raw: str, has: Callable[[re.Pattern[str]], bool], strokes
     if _FANGS.search(said) and has(_SWOLLEN):
         return Medical.CO
     if _BITTEN.search(said) or _SWELLING.search(said) or (signs and not chronic):
+        return Medical.CHUA_RO
+    if _STILL.search(said) and has(_SOMEONE) and not chronic:
         return Medical.CHUA_RO
     return Medical.KHONG
 

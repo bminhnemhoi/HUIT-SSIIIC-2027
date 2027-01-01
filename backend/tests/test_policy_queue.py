@@ -286,6 +286,27 @@ def client(settings, monkeypatch) -> Iterator[TestClient]:
         yield c
 
 
+def test_pending_message_shows_its_exact_words_to_the_commander(client, monkeypatch):
+    """F18 T045: người chỉ huy đọc nguyên văn tin trước khi duyệt; việc không phải tin gửi dân thì không có nội dung."""
+    from cuunan.policy.rules import pol_002_citizen_template
+
+    monkeypatch.setattr(pol_002_citizen_template, "CATALOGUE", {})  # coi mọi mẫu là ngoài bộ mẫu
+    submit(client, {"text": MSG_A})
+    client.get("/api/reports/cap", headers=TRUC)
+    items = client.get("/api/policy/pending", headers=CHI_HUY).json()
+    messages = [p for p in items if p["action"] == "GUI_TIN_DAN"]
+    assert messages
+    assert [p["preview"] for p in items if p["action"] == "XUAT_BAO_CAO"] == [None]
+
+    first = messages[0]
+    ok = client.post(
+        f"/api/policy/pending/{first['action_id']}/decision", json={"approve": True}, headers=CHI_HUY
+    )
+    assert ok.status_code == 200
+    sent = client.get("/api/outbox", headers=CHI_HUY).json()
+    assert [m["body_vi"] for m in sent] == [first["preview"]["body_vi"]]
+
+
 def test_pending_api(client):
     submit(client, {"text": MSG_A})
     assert client.get("/api/policy/pending").status_code == 401

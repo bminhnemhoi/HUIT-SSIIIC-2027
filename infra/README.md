@@ -38,6 +38,7 @@ build hay chạy ảnh nào** trên máy dựng khung vì Docker daemon không b
 
 - **LLM cục bộ:** mặc định API gọi Ollama chạy trực tiếp trên máy demo (`host.docker.internal:11434`) để dùng GPU. Muốn chạy Ollama trong container thì thêm `--profile ollama` và đặt `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_URL=http://ollama:11434` (`offline/demo.env` đặt sẵn địa chỉ này, không bật mô hình). Ảnh `ollama/ollama` ghim SHA-256 của thẻ `0.40.21`. Khi đổi phiên bản, cập nhật mã băm, kéo lại mô hình và làm nóng lại bộ đệm.
 - **Không có LLM** (`CUUNAN_LLM_PROVIDER=none`, mặc định): hệ thống dùng bộ trích xuất quy tắc. Mọi kết quả trên giao diện mang nhãn `rules`.
+- **Đường đi của xe:** `CUUNAN_ROUTER=none` (mặc định, cả trong `offline/demo.env`) chưa tránh vùng ngập. `CUUNAN_ROUTER=local` tìm đường tránh vùng ngập ngay trong API trên `data/reference/road_graph/`, không thêm dịch vụ, tốn thêm khoảng 260 MB bộ nhớ (ADR-0010). Thiếu tệp mạng đường thì API vẫn chạy, ước lượng như cũ và nói rõ ở `GET /health` cùng nhãn của phương án.
 - **Bộ đệm LLM trong ảnh API:** kết quả mới ghi vào `CUUNAN_LLM_CACHE_PATH=/state/cache/llm_cache.json`, nằm trong vùng lưu `api-state` nên còn sau khi tạo lại container. Bộ đệm đã làm nóng (`data/cache/llm_cache.json`) được chép vào ảnh lúc build và nạp làm **hạt chỉ đọc** từ `CUUNAN_LLM_CACHE_SEED_PATH=/data/cache/llm_cache.json`; `/data` thuộc root, không bao giờ bị ghi. Tệp bộ đệm hỏng hay mục sai lược đồ được coi là chưa có, kèm một cảnh báo; không ghi được bộ đệm thì tin vẫn được nhận (201) và kết quả dùng từ bộ nhớ.
 - **Nền bản đồ cho web:** ảnh web không chứa nền bản đồ (`web/.dockerignore`). Dịch vụ `web` gắn `web/public/tiles` và `web/public/basemaps-assets` của máy chủ vào `/app/public/`, chỉ đọc. Tạo hai thư mục này trước bằng `node scripts/fetch-tiles.mjs --run --assets` (xem `web/README.md`); thiếu thì bản đồ dùng nền giấy có lưới. Thêm tệp khi dịch vụ đang chạy thì phải khởi động lại `web`. Kiểm: `GET http://127.0.0.1:3000/basemap-status` trả `{"tiles":true,"labels":true}`.
 - **CSDL thí điểm:** nằm ở `docker-compose.pilot.yml`, cần đặt `CUUNAN_DB_PASSWORD` trong `infra/.env`. File này đã bị `.gitignore` chặn, không commit. Tệp thí điểm dùng `${CUUNAN_DB_PASSWORD:?…}`: chỉ lệnh có thêm tệp này mới đòi mật khẩu, và dừng với lời nhắc tiếng Việt nêu đúng tên biến. `docker-compose.yml` không được có biến bắt buộc nào, vì compose nội suy cả file trước khi lọc profile. `db/require-password.sh` kiểm lần nữa khi container khởi động. Bản demo 12/12 **không** cần CSDL vì chạy bộ nhớ trong (ADR-0005).
@@ -76,13 +77,10 @@ Không đặt dòng này vào tệp được commit.
 
 ## CI và bước bắt buộc
 
-`.github/required-checks.txt` liệt kê tên hiển thị của bốn job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
-`feat/khung-du-an` (F27 AC-F27-09); `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` kiểm danh sách
-khớp tên job. Tệp này không tự bật gì: bảo vệ nhánh do quản trị kho cài. Kiểm bảo vệ đang bật:
-
-```bash
-gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
-```
+`.github/required-checks.txt` liệt kê tên hiển thị của bảy job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
+`feat/khung-du-an` và `main` (F27 AC-F27-09). `.github/ruleset-bao-ve-nhanh.json` là quy tắc tương ứng để quản trị kho nhập vào
+GitHub. `backend/tests/test_infra_config.py` kiểm hai tệp khớp nhau và khớp tên job. Hai tệp này không tự bật gì; cách nhập và
+kiểm ở `specs/027-deploy-ci/quickstart.md` mục 6.
 
 ## Lược đồ CSDL
 
@@ -99,7 +97,7 @@ gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection
 | Thành phần | Giấy phép | Ghi chú |
 |---|---|---|
 | PostgreSQL | PostgreSQL License | |
-| PostGIS | GPL-2.0 | Dịch vụ CSDL tách rời, mã sản phẩm không liên kết vào. Xem ADR-0007 |
+| PostGIS | GPL-2.0-or-later | Dịch vụ CSDL tách rời, mã sản phẩm không liên kết vào. Xem ADR-0007 |
 | pgvector | PostgreSQL License | |
 | Ollama | MIT | |
 
@@ -120,3 +118,35 @@ thành phần chính. Các gói hệ điều hành có giấy phép đi kèm ri�
 | `clickhouse/clickhouse-server:26.3.62.3` | Apache-2.0 | [ClickHouse](https://github.com/ClickHouse/ClickHouse/blob/master/LICENSE) |
 | `valkey/valkey:8.1.13` | BSD-3-Clause | [Valkey](https://github.com/valkey-io/valkey/blob/8.1.13/COPYING) |
 | `chrislusf/seaweedfs:4.57` | Apache-2.0 | [SeaweedFS](https://github.com/seaweedfs/seaweedfs/blob/4.57/LICENSE) |
+
+### Bảng duyệt (F27 T045)
+
+Đánh giá ngày 31/12/2026 theo ADR-0007, đối chiếu tệp giấy phép ở kho gốc của từng thành phần. Đây là đề xuất, **chưa phải phê
+duyệt**: Vai A đổi ô "Chờ Vai A" thành `Vai A, dd/mm/yyyy` cho từng dòng đồng ý. Đây không phải tư vấn pháp lý.
+
+| Ảnh | Nhóm ADR-0007 | Dùng ở đâu | Điều cần biết | Duyệt |
+|---|---|---|---|---|
+| `docker/dockerfile:1.7` | Cho phép | Lúc dựng ảnh | Không nằm trong ảnh phát hành | Chờ Vai A |
+| `docker/dockerfile:1` | Cho phép | Lúc dựng ảnh | Không nằm trong ảnh phát hành | Chờ Vai A |
+| `python:3.12-slim` | Cho phép | Ảnh `api`, có trong gói USB | Nền Debian, xem lưu ý 1 | Chờ Vai A |
+| `ghcr.io/astral-sh/uv:0.10` | Cho phép | Chép `uv`, `uvx` vào ảnh `api` | Chọn nhánh MIT | Chờ Vai A |
+| `node:24-slim` | Cho phép | Ảnh `web`, có trong gói USB | Nền Debian, xem lưu ý 1 | Chờ Vai A |
+| `pgvector/pgvector:pg17` | Ngoại lệ GPL | Chỉ CSDL thí điểm, không có trong gói USB | PostGIS cài thêm là GPL-2.0-or-later, xem lưu ý 2 | Chờ Vai A |
+| `ollama/ollama:0.40.21` | Cho phép | Tùy chọn; gói Chung kết chỉ dùng bộ quy tắc nên không kèm | Dịch vụ riêng | Chờ Vai A |
+| `langfuse/langfuse:4.97.0` | Cần duyệt riêng | Chỉ hồ sơ quan sát, mặc định tắt, không có trong gói USB | Lõi MIT, các thư mục `ee/` theo giấy phép thương mại, xem lưu ý 3 | Chờ Vai A |
+| `langfuse/langfuse-worker:4.97.0` | Cần duyệt riêng | Như dòng trên | Như dòng trên | Chờ Vai A |
+| `postgres:17` | Cho phép | Chỉ hồ sơ quan sát | | Chờ Vai A |
+| `clickhouse/clickhouse-server:26.3.62.3` | Cho phép | Chỉ hồ sơ quan sát | | Chờ Vai A |
+| `valkey/valkey:8.1.13` | Cho phép | Chỉ hồ sơ quan sát | Thay Redis 8 (có AGPL) | Chờ Vai A |
+| `chrislusf/seaweedfs:4.57` | Cho phép | Chỉ hồ sơ quan sát | Thay MinIO (AGPL) | Chờ Vai A |
+
+Không thấy thành phần nhóm cấm nhúng vào mã sản phẩm. Trong ảnh `api` dựng ngày 30/12 không có PostGIS hay trình điều khiển
+PostgreSQL. Ba điều Vai A cần quyết:
+
+1. **Gói hệ điều hành trong ảnh `api` và `web`.** Tệp bản quyền của 77/87 gói (`api`) và 80/88 gói (`web`) có nhắc GPL, vì đó là
+   nền Debian. Mã của đội không nhúng các gói này. Nhưng đưa gói USB cho người ngoài đội là phân phối lại chúng. Đề xuất: chấp nhận
+   cho máy của đội; trước khi giao ảnh cho đơn vị thí điểm thì kèm danh sách gói và nơi lấy mã nguồn.
+2. **PostGIS.** Đề xuất: giữ ngoại lệ đã ghi trong ADR-0007, vì PostGIS chạy nguyên bản trong dịch vụ CSDL riêng. Bản PostGIS không
+   ghim: ảnh dựng ngày 30/12 có 3.7.1.
+3. **Langfuse.** Đề xuất: chấp nhận cho máy phát triển, không đặt khóa Enterprise (tệp Compose hiện không có biến này) và không đưa vào
+   gói phát hành. Phương án khác: bỏ hồ sơ quan sát, chỉ giữ truy vết tắt như mặc định.

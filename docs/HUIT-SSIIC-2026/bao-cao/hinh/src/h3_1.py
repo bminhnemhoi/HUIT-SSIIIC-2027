@@ -2,11 +2,11 @@
 
 Đối chiếu mã: cổng người dân là trang web/src/app/(public)/gui-yeu-cau, bàn trực là nhóm (console) dùng MapLibre với
 nền /tiles/vn-dak-lak.pmtiles; API FastAPI + SSE ở api/; máy trạng thái domain/state_machine.py, ba đồ thị ở graph/,
-điều phối ở service/center.py; các bước nlp, extraction, geo, fusion, triage, dispatch; cổng policy/ (7 luật);
-nhật ký ledger/ ghi tệp JSONL; kho trong bộ nhớ store/memory.py; kho PII riêng (PiiVault ở nlp/normalize.py);
+điều phối ở service/center.py; các bước nlp, extraction, geo, fusion, triage, dispatch; cổng policy/ (15 luật);
+nhật ký ledger/ ghi tệp JSONL; kho SQLite trên máy trực store/sqlite.py; kho PII riêng (PiiVault ở nlp/normalize.py);
 Postgres + PostGIS + pgvector theo infra/db/schema.sql cho thí điểm; LLM qua Ollama cục bộ hoặc đám mây (POL-003
 chặn nội dung còn SĐT, email); reports/ sinh báo cáo nhanh và CAP 1.2, gửi ra ngoài cần chỉ huy duyệt (POL-006).
-Nét đứt xám: chưa cài đặt ở GĐ0 hoặc tùy chọn. Nét chấm: đọc tệp cục bộ.
+Nét đứt xám: tùy chọn, hoặc mới chạy với mô phỏng. Nét chấm: đọc tệp cục bộ.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def cluster(
 # hàng 1: kênh vào và trình duyệt
 cluster(0, 0, 166, 64, "<B>Kênh vào</B>", "in")
 c.node("replay", 44, 40, "Trình phát lại<BR/>kịch bản " + SMALL.format("(replay/)"), html=True)
-c.node("chan", 125, 40, "Zalo, SMS,<BR/>tổng đài (GĐ1)", html=True, **OPT)
+c.node("chan", 127, 40, "Zalo, Telegram,<BR/>SMS (giả lập)", html=True, fontsize=9.5, **OPT)
 cluster(174, 0, 456, 64, "<B>Trình duyệt</B>", "ui")
 c.node("portal", 217, 40, "Cổng người dân<BR/>" + SMALL.format("/gui-yeu-cau"), html=True)
 c.node("desk", 314, 40, "Bàn trực xã<BR/>" + SMALL.format("Next.js + MapLibre"), html=True)
@@ -64,7 +64,7 @@ c.node("tiles", 410, 40, "Nền bản đồ<BR/>PMTiles cục bộ", html=True, 
 # hàng 2: backend
 cluster(0, 84, 456, 250, "<B>Backend cuunan</B> (Python 3.12)", "be", fill="#EEF4FB", line=BLUE_LINE)
 c.node("admin", 64, 128, "Bảng đơn vị<BR/>hành chính", html=True, **FOLDER)
-c.node("api", 228, 122, "API FastAPI + SSE<BR/>" + SMALL.format("(api/)"), html=True, **SYS)
+c.node("api", 228, 122, "API FastAPI + SSE<BR/>" + SMALL.format("(api/, auth/)"), html=True, **SYS)
 c.node(
     "steps",
     64,
@@ -81,7 +81,7 @@ c.node(
     html=True,
     **SYS,
 )
-c.node("policy", 410, 182, "Cổng chính sách<BR/>" + SMALL.format("(policy/, 7 luật)"), html=True, **SYS)
+c.node("policy", 410, 182, "Cổng chính sách<BR/>" + SMALL.format("(policy/, 15 luật)"), html=True, **SYS)
 c.node("ledger", 322, 232, "Nhật ký chuỗi băm " + SMALL.format("(ledger/)"), html=True, **SYS)
 
 # hàng 3: mô hình, lưu trữ, tệp ra; tiêu đề đặt dưới vì mũi tên đi vào từ trên
@@ -93,7 +93,7 @@ c.node(
 )
 cluster(136, R3, 372, R3B, "<B>Lưu trữ</B>", "store", bottom=True)
 c.node("pii", 176, R3 + 30, "Kho PII<BR/>riêng", html=True, **CYL)
-c.node("mem", 250, R3 + 30, "Kho trong<BR/>bộ nhớ (GĐ0)", html=True, **CYL)
+c.node("mem", 250, R3 + 30, "SQLite trên<BR/>máy trực", html=True, **CYL)
 c.node("jsonl", 330, R3 + 30, "Tệp nhật ký<BR/>JSONL", html=True, **CYL)
 c.node(
     "pg",
@@ -132,7 +132,6 @@ c.edge("sm", "mem")
 c.edge("steps", "pii", tailport="se", headport="n")
 c.edge("ledger", "jsonl")
 c.edge("mem", "pg", **DASH)
-c.text("l_gd1", 234, R3 + 60, "GĐ1", fontsize=9.5, fontcolor="#555555")
 c.waypoint("w_model", 64, R3)
 c.edge("steps", "w_model", **DASH)
 c.text(
@@ -153,11 +152,11 @@ c.text(
 # chú giải
 LY = H - 8
 c.line([(4, LY), (28, LY)], color=GREY, width=0.9, dashed=True)
-c.text_left("lg1", 32, LY, "chưa cài đặt ở GĐ0 hoặc tùy chọn", 150, fontsize=9.5)
-c.waypoint("lg_a", 196, LY)
-c.waypoint("lg_b", 220, LY)
+c.text_left("lg1", 32, LY, "tùy chọn, hoặc mới chạy với mô phỏng", 160, fontsize=9.5)
+c.waypoint("lg_a", 216, LY)
+c.waypoint("lg_b", 240, LY)
 c.edge("lg_a", "lg_b", **DOT)
-c.text_left("lg2", 224, LY, "đọc tệp dữ liệu cục bộ", 150, fontsize=9.5)
+c.text_left("lg2", 244, LY, "đọc tệp dữ liệu cục bộ", 150, fontsize=9.5)
 
 dot = c.build(splines="false", comment=__doc__ or "")
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]

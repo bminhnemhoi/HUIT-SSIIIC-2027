@@ -27,7 +27,7 @@ RouteResult:
 3. Một sự vụ khớp: ghi `CitizenReply`, rồi
    - `an_toan`: ở `STALE` thì ghi lời báo và đưa vào danh sách gọi lại, không tự đóng; khác thì thêm bằng chứng "người dân báo đã an toàn" và đưa vào hàng chờ
      duyệt của F13.
-   - `con_nguy_hiem`: ở `STALE` thì `STALE → TRIAGED`; khác thì chỉ ghi.
+   - `con_nguy_hiem`: ở `STALE` thì `STALE → TRIAGED`; khác thì ghi và báo bàn trực (`service/citizen_danger.py`).
    - `pin`: ghi `LastSeen` (câu mới hơn ghi đè) và làm mới sự vụ trên bàn trực (`incident.upserted`); không đổi trạng
      thái, không đổi ưu tiên.
 4. Nhiều sự vụ khớp: gửi `CHON_MA` liệt kê mã; câu trả lời tiếp theo dạng mã phiếu được ghi `chon_ma` và áp lại câu trả lời

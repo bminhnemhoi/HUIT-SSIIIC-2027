@@ -117,6 +117,16 @@ def test_p1_unassigned_includes_escalated():
     assert "trong đó đã đề nghị cấp trên hỗ trợ: 1" in text
 
 
+def test_commune_name_ending_in_a_digit_is_not_run_into_its_count():
+    """ "Xã Phú Hòa 1 5" đọc thành xã "Phú Hòa 15"; giờ báo cáo là câu chữ, không phải chuỗi cho máy."""
+    from cuunan.reports import sitrep_text
+
+    numbers = sitrep_numbers([], [], T0) | {"by_commune": {"Xã Phú Hòa 1": 5, "Xã Hòa Thịnh": 9}}
+    text = sitrep_text(numbers | {"at": "2025-11-20T22:21:18.813000+00:00"})
+    assert "Theo xã/phường: Xã Phú Hòa 1: 5; Xã Hòa Thịnh: 9." in text
+    assert "Thời điểm: 05:21 ngày 21/11/2025 (giờ Việt Nam)" in text
+
+
 def test_empty_store_text_complete():
     """AC-F17-04: kho trống thì mục nào cũng có câu trọn vẹn; danh sách rỗng ghi "chưa có", không bỏ số mục."""
     from cuunan.reports import sitrep_text

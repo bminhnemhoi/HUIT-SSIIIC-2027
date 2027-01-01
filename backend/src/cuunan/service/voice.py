@@ -11,6 +11,8 @@ Nhật ký chỉ giữ mã băm và lý do. Hạn lưu là 30 ngày SAU KHI ĐÓ
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
@@ -385,6 +387,30 @@ class VoiceService:
         flags = self._c.store.reread_flags
         return {f.field for r in inc.requests for f in flags.get(r.report_id, ()) if f.status == "open"}
 
+    def reread_marks(self, inc: Incident) -> dict[RereadField, str]:
+        """Dấu của thứ người trực đang thấy ở mỗi trường còn cờ mở: giá trị hiện tại và nội dung các cờ. Xác nhận phải
+        kèm đúng dấu này, để tin mới đến giữa lúc đọc lại và lúc bấm lưu không được xác nhận theo."""
+        loc = inc.location
+        values: dict[RereadField, Any] = {
+            "people_count": inc.people_count,
+            "location": [loc.commune_code, loc.lat, loc.lon],
+            "hazard": [h.value for h in inc.hazards],
+            "vulnerable": [v.value for v in inc.vulnerable],
+            "age": [v.value for v in inc.vulnerable],
+        }
+        flags = self._c.store.reread_flags
+        seen: dict[RereadField, list[list[Any]]] = {}
+        for msg_id in sorted({r.report_id for r in inc.requests} & set(flags)):
+            for f in flags[msg_id]:
+                if f.status == "open":
+                    seen.setdefault(f.field, []).append([msg_id, f.reason, f.heard, f.chosen])
+        return {
+            field: hashlib.sha256(json.dumps([values[field], rows], ensure_ascii=False).encode()).hexdigest()[
+                :16
+            ]
+            for field, rows in seen.items()
+        }
+
     def unsure_fields(self, msg_id: str) -> list[str]:
         """Tên các trường còn cờ mở của tin, cho bản ghi ``EXTRACT``."""
         return [f.field for f in self._c.store.reread_flags.get(msg_id, ()) if f.status == "open"]
@@ -411,6 +437,8 @@ class VoiceService:
             f["field"] == "location" and f["status"] == "open" for r in view["requests"] for f in r["reread"]
         ):
             view["callback_questions"] = list(CALLBACK_QUESTIONS)
+        if marks := self.reread_marks(store.incidents[view["incident_id"]]):
+            view["reread_marks"] = marks
 
     # ------------------------------------------------------------------ nghe lại, xóa (AC-F20-09, AC-F20-21)
     def _message(self, msg_id: str) -> RawMessage:

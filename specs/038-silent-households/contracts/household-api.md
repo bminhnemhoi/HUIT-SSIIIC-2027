@@ -8,7 +8,7 @@ Mọi điểm cần đăng nhập với vai `truc_xa` hoặc `chi_huy` (F26); kh
 |---|---|---|---|---|
 | `GET /api/households/review?page=&size=` | `truc_xa`, `chi_huy` | — | `{rows: ReviewRow[], total, computed_at}` theo thứ tự research.md R-02 | AC-F38-02, AC-F38-09, AC-F38-10 |
 | `GET /api/households/coverage` | `truc_xa`, `chi_huy` | — | `Coverage` | AC-F38-05, AC-F38-16, AC-F38-17 |
-| `GET /api/households/map` | `truc_xa`, `chi_huy` | — | GeoJSON điểm hộ trong vùng ngập: `household_id`, `state`, `cannot_self_move`, `location_resolution` | AC-F38-18 |
+| `GET /api/households/map` | `truc_xa`, `chi_huy` | — | GeoJSON điểm hộ trong vùng ngập và hộ ngoài ảnh vệ tinh: `household_id`, `thon`, `members`, `state`, `cannot_self_move`, `location_resolution`, `outside_image` (chưa biết có ngập) | AC-F38-18 |
 | `GET /api/silence-cells` | `truc_xa`, `chi_huy` | — | GeoJSON ô: các trường `SilenceCell` | AC-F38-06 |
 | `POST /api/households/{id}/status` | `truc_xa`, `chi_huy` | `{state, source, note}` | `HouseholdStatus` | AC-F38-23, AC-F38-25 |
 | `POST /api/households/status:bulk` | `truc_xa`, `chi_huy` | `{household_ids[], state: "da_so_tan", source: "diem_so_tan"}` | `{updated[], unknown_ids[]}` | AC-F38-24 |

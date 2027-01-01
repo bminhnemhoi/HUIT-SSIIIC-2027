@@ -715,7 +715,8 @@ class Deduplicator:
         if score < self.flag_threshold:
             return None
         how = "mô hình nhúng trên máy" if best.source == "nhung" else "so chuỗi ký tự"
-        why = Reason(f"giống nghĩa {best.score:.2f} ({how})", R.GIONG_NGHIA)
+        alike = f"{best.score:.2f}".replace(".", ",")
+        why = Reason(f"giống nghĩa {alike} ({how})", R.GIONG_NGHIA)
         capped = min(score, self.threshold)  # điểm hiện cho người trực không vượt ngưỡng tự gộp
         return FlagCandidate(m.incident_id, capped, (*m.reasons, why), FlagKind.VUNG_BIEN, adjudicable=True)
 
@@ -917,7 +918,8 @@ class Deduplicator:
             sim = jaccard(new.text_tokens, prof.text_tokens)
             if sim > 0.12:
                 score += 0.6 * sim
-                reasons.append(Reason(f"văn bản giống {sim:.2f}", R.VAN_BAN_GIONG))
+                alike = f"{sim:.2f}".replace(".", ",")
+                reasons.append(Reason(f"văn bản giống {alike}", R.VAN_BAN_GIONG))
         if req.people_count and inc.people_count and req.people_count == inc.people_count:
             score += 0.1
             reasons.append(Reason(f"cùng {req.people_count} người", R.CUNG_SO_NGUOI))

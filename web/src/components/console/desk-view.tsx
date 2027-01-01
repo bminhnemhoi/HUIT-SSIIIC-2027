@@ -4,21 +4,26 @@ import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ManualCallDialog } from "@/components/manual-call-dialog";
+import { ClosurePanel, closureLink, useClosureDraft } from "@/components/map/closure-draw";
+import type { MapFocus } from "@/components/map/closure-layer";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
 import { NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
+import { CLOSURE_ROLES } from "@/lib/api/queries-ban-do";
 import { useEventStream } from "@/lib/events";
+import { useIdentity } from "@/lib/identity";
 import { activeOverdueIds } from "@/lib/overdue";
 import { useMedia } from "@/lib/use-media";
 import { useThrottledValue } from "@/lib/use-throttled-value";
+import { CallbackQueue, CallbackQueueFooter } from "./callback-queue";
 import { HouseholdFooter, HouseholdReview } from "./household-review";
 import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
-/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", hoặc không có gì (hiện hàng đợi). */
-type LeftPanel = "households" | "needs-review" | null;
+/** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", "Vùng chặn đường", "Cần gọi lại", hoặc không có gì (hiện hàng đợi). */
+type LeftPanel = "households" | "needs-review" | "closures" | "callback" | null;
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -62,6 +67,14 @@ function useBox(el: HTMLElement | null) {
 /** Popup của Radix (menu tài khoản, chọn) đang mở: Esc là của nó, Bàn trực không lùi bước. */
 const popupOpen = () => document.querySelector("[data-radix-popper-content-wrapper]") != null;
 
+/** Con trỏ đang ở trong một form của phiếu sự vụ, và form đó đã có ô có chữ. */
+const hasTypedText = (target: HTMLElement) =>
+  Array.from(
+    target.closest('aside[aria-label^="Phiếu sự vụ"] form')?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      "input:not([type='radio'], [type='checkbox']), textarea",
+    ) ?? [],
+  ).some((field) => field.value.trim() !== "");
+
 /**
  * Bàn trực xã (F12, bố cục H-05 theo docs/design/ban-truc-xa-layout-v3.html): bản đồ phủ hết phần bên phải thanh
  * icon; hàng đợi dính góc trên trái, trạng thái và chi tiết dính góc trên phải, cả hai cao vừa nội dung. Từ 860 px trở
@@ -93,7 +106,32 @@ export function DeskView() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [part, setPart] = useState<DetailPart | null>(null);
   // Thẻ "Rà soát hộ" / "Tin cần người xem" thay chỗ hàng đợi trong khối trái khi người trực bấm dòng đếm ở cuối.
-  const [panel, setPanel] = useState<LeftPanel>(null);
+  const [panel, setPanel] = useState<LeftPanel>(() => (closureLink(params) ? "closures" : null));
+  // F23 T027: vẽ vùng chặn đường. Màn khác mở sẵn công cụ bằng `/?ve=chan&lat=…&lng=…`; đang đứng ở đây mà địa chỉ đổi thì
+  // cũng mở, như liên kết `?id=`.
+  const canClose = CLOSURE_ROLES.includes(useIdentity().role);
+  const closureDraft = useClosureDraft();
+  const drawing = panel === "closures";
+  const [mapFocus, setMapFocus] = useState<MapFocus | null>(() => {
+    const at = closureLink(params)?.at;
+    return at ? { at, reported: true, key: 1 } : null;
+  });
+  const linkKey = closureLink(params) ? params.toString() : null;
+  const [seenClosureLink, setSeenClosureLink] = useState(linkKey);
+  if (linkKey !== seenClosureLink) {
+    setSeenClosureLink(linkKey);
+    const at = closureLink(params)?.at;
+    if (linkKey) setPanel("closures");
+    if (at) setMapFocus((f) => ({ at, reported: true, key: (f?.key ?? 0) + 1 }));
+  }
+  const closeClosures = useCallback(() => {
+    setPanel(null);
+    setMapFocus(null);
+  }, []);
+  const showOnMap = useCallback(
+    (at: [number, number]) => setMapFocus((f) => ({ at, reported: false, key: (f?.key ?? 0) + 1 })),
+    [],
+  );
   const [pinActive, setPinActive] = useState(false);
   const [full, setFull] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
@@ -172,15 +210,30 @@ export function DeskView() {
     setPendingPin(null);
   }, []);
   const select = useCallback((id: string) => setSelectedId(id), []);
+  // Phiếu đang hiện có thể là phiếu tự mở của dòng đầu hàng (chưa ai chọn). Mở một form hay một tab ở đó là đã chọn nó: sự
+  // vụ mới chen lên đầu hàng không được đổi phiếu và xóa chữ đang gõ.
+  const openPart = useCallback(
+    (p: DetailPart | null) => {
+      if (p) setSelectedId((id) => id ?? shownId);
+      setPart(p);
+    },
+    [shownId],
+  );
+  /** Sự vụ vừa đóng phiếu: con trỏ bàn phím của hàng đợi còn đứng ở đó. */
+  const [lastId, setLastId] = useState<string | null>(null);
   const closeDetail = useCallback(() => {
     const id = shownId;
+    setLastId(id);
     setSelectedId(null);
     setUserClosed(true);
     setPart(null);
     cancelPin();
     if (id) {
       requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true }),
+        // Con trỏ về hàng đợi (hoặc về dòng của danh sách cần gọi lại đang mở) để bàn phím đi tiếp được.
+        document
+          .querySelector<HTMLElement>(`[data-callback-id="${CSS.escape(id)}"], [role="listbox"][aria-label="Danh sách sự vụ"]`)
+          ?.focus({ preventScroll: true }),
       );
     }
   }, [shownId, cancelPin]);
@@ -188,6 +241,12 @@ export function DeskView() {
     setPendingPin(p);
     setPinActive(false);
   }, []);
+  const toggleClosures = useCallback(() => {
+    cancelPin();
+    setFull(false);
+    setPanel((p) => (p === "closures" ? null : "closures"));
+    setMapFocus(null);
+  }, [cancelPin]);
   const startPin = useCallback(() => {
     setPendingPin(null);
     setPinActive(true);
@@ -221,8 +280,8 @@ export function DeskView() {
   );
   const toggleFull = useCallback(() => setFull((v) => !v), []);
 
-  // Thẻ "Tin cần người xem": đóng thẻ rồi mở sự vụ của tin, kể cả khi bộ lọc hàng đợi đang giấu sự vụ đó (phiếu chi
-  // tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
+  // Thẻ "Tin cần người xem" và mã phiếu ở cờ "có thể trùng": đóng thẻ rồi mở sự vụ đó, kể cả khi bộ lọc hàng đợi đang
+  // giấu nó (phiếu chi tiết đọc từ toàn bộ danh sách, không từ danh sách đã lọc).
   const openFromNeedsReview = useCallback((id: string) => {
     setPanel(null);
     setSelectedId(id);
@@ -231,19 +290,28 @@ export function DeskView() {
     cancelPin();
   }, [cancelPin]);
 
+  // Danh sách cần gọi lại (F10 T045): mở phiếu với ô ghi gọi lại bung sẵn, danh sách vẫn đứng đó để gọi ca kế tiếp.
+  const openForCallback = useCallback((id: string) => {
+    setSelectedId(id);
+    setUserClosed(false);
+    setPartFor(id);
+    setPart("goi-lai");
+    cancelPin();
+  }, [cancelPin]);
+
   // Phím tắt: ↑ ↓ (và J K) chuyển sự vụ, / tìm, G ghim vị trí, C nhập cuộc gọi, M ẩn hoặc hiện các khối, Esc lùi từng bước.
-  const state = useRef({ rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel });
+  const state = useRef({ rows, shownId, lastId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel });
   useEffect(() => {
-    state.current = { rows, shownId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel };
+    state.current = { rows, shownId, lastId, pinActive, pendingPin, searchOpen, part, closeDetail, sandboxOn, panel };
   });
   useEffect(() => {
     const move = (delta: number) => {
-      const { rows: list, shownId: cur } = state.current;
+      const { rows: list, shownId, lastId } = state.current;
+      const cur = shownId ?? lastId;
       if (!list.length) return;
       const i = list.findIndex((r) => r.incident_id === cur);
       const next = i < 0 ? (delta > 0 ? 0 : list.length - 1) : Math.min(list.length - 1, Math.max(0, i + delta));
       select(list[next].incident_id);
-      return list[next].incident_id;
     };
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -252,11 +320,20 @@ export function DeskView() {
         // Sa bàn 3D đang mở thì Esc là để đóng sa bàn (sa-ban-3d.tsx tự nghe), không đóng chi tiết đang ẩn bên dưới.
         if (s.sandboxOn) return;
         if (e.defaultPrevented || popupOpen()) return;
+        // Đang gõ trong form của phiếu mà đã có chữ: lần bấm đầu chỉ rời ô, không đóng form và xóa chữ vừa nghe qua máy.
+        if (target && hasTypedText(target)) {
+          target.blur();
+          e.preventDefault();
+          return;
+        }
         // Lùi từng bước: bỏ ghim, đóng thẻ (rà soát hộ / tin cần người xem), đóng tìm, đóng form hoặc tab, đóng chi tiết.
+        // Danh sách cần gọi lại mở cùng lúc với ô ghi gọi lại: đóng ô ghi trước, danh sách sau.
         if (s.pinActive || s.pendingPin) {
           cancelPin();
           if (s.part === "ghim") setPart(null);
-        } else if (s.panel) setPanel(null);
+        } else if (s.panel === "closures") closeClosures();
+        else if (s.panel === "callback" && s.part) setPart(null);
+        else if (s.panel) setPanel(null);
         else if (s.searchOpen) openSearch(false);
         else if (s.part) setPart(null);
         else if (s.shownId) s.closeDetail();
@@ -269,6 +346,8 @@ export function DeskView() {
       if (state.current.sandboxOn) return;
       const typing = target?.closest("input, textarea, select, [contenteditable='true'], [role='combobox'], [role='radio'], [role='dialog']");
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      // Đang vẽ vùng chặn: chỉ còn phím M, để một phím gõ nhầm không thay thẻ vẽ bằng việc khác.
+      if (s.panel === "closures" && e.key !== "m" && e.key !== "M") return;
       const arrow = e.key === "ArrowDown" || e.key === "ArrowUp";
       // Mũi tên trên bản đồ đang có tiêu điểm là để di chuyển bản đồ.
       if (arrow && target?.closest(".maplibregl-canvas-container, [role='tablist'], [role='toolbar']")) return;
@@ -277,12 +356,7 @@ export function DeskView() {
       if (s.panel && (e.key === "j" || e.key === "k" || arrow)) return;
       if (e.key === "j" || e.key === "k" || arrow) {
         e.preventDefault();
-        const id = move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);
-        if (id && target?.closest("[role='listbox']")) {
-          requestAnimationFrame(() =>
-            document.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true }),
-          );
-        }
+        move(e.key === "j" || e.key === "ArrowDown" ? 1 : -1);
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         setFull((v) => !v);
@@ -294,6 +368,7 @@ export function DeskView() {
         openSearch(true);
       } else if ((e.key === "g" || e.key === "G") && s.shownId) {
         e.preventDefault();
+        select(s.shownId);
         setPart("ghim");
         setPendingPin(null);
         setPinActive(true);
@@ -301,9 +376,10 @@ export function DeskView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [select, cancelPin, openSearch]);
+  }, [select, cancelPin, openSearch, closeClosures]);
 
-  const detailOpen = deferredId != null && !hidden;
+  // Đang vẽ vùng chặn thì phiếu sự vụ thu lại: bản đồ có chỗ để vẽ, và chỉ còn một nút chính trên màn.
+  const detailOpen = deferredId != null && !hidden && !drawing;
   const inset: MapInset = useMemo(() => {
     if (narrow) {
       // Bản đồ nằm giữa dải trạng thái và thanh icon đáy; tấm dưới che phần cuối bản đồ.
@@ -326,8 +402,9 @@ export function DeskView() {
       pin={pinControl}
       sandbox={sandboxControl}
       part={part}
-      onPart={setPart}
+      onPart={openPart}
       onClose={closeDetail}
+      onOpenIncident={openFromNeedsReview}
     />
   );
 
@@ -353,6 +430,9 @@ export function DeskView() {
           onToggleFull={toggleFull}
           hoverId={hoverId}
           onHover={setHoverId}
+          areaDraw={drawing && canClose && !sandboxOn ? closureDraft.draw : null}
+          onDrawClosure={canClose ? toggleClosures : undefined}
+          focus={drawing ? mapFocus : null}
         />
       </div>
 
@@ -368,8 +448,12 @@ export function DeskView() {
       >
         {panel === "households" ? (
           <HouseholdReview onClose={() => setPanel(null)} />
+        ) : panel === "closures" ? (
+          <ClosurePanel draft={closureDraft} onClose={closeClosures} onShow={showOnMap} />
         ) : panel === "needs-review" ? (
           <NeedsReview onClose={() => setPanel(null)} onOpenIncident={openFromNeedsReview} />
+        ) : panel === "callback" ? (
+          <CallbackQueue incidents={all} selectedId={shownId} onClose={() => setPanel(null)} onOpen={openForCallback} />
         ) : (
           <>
             <Queue
@@ -390,7 +474,9 @@ export function DeskView() {
               searchOpen={searchOpen}
               onSearchOpen={openSearch}
               teams={teamCount}
+              lastId={lastId}
             />
+            <CallbackQueueFooter onOpen={() => setPanel("callback")} />
             <NeedsReviewFooter onOpen={() => setPanel("needs-review")} />
             <HouseholdFooter onOpen={() => setPanel("households")} />
           </>
@@ -406,10 +492,10 @@ export function DeskView() {
       >
         <StatusCluster strip />
         {/* Chỉ ẩn, không gỡ: mở sa bàn hay "Mở rộng" không được làm mất ghi chú đang gõ. */}
-        {!narrow && <div className={hidden ? "hidden" : "contents"}>{detail}</div>}
+        {!narrow && <div className={hidden || drawing ? "hidden" : "contents"}>{detail}</div>}
       </div>
 
-      {narrow && !sandboxOn && deferredId && (
+      {narrow && !sandboxOn && !drawing && deferredId && (
         <div ref={sheetRef} className="fixed inset-x-0 bottom-13 z-30 flex max-h-[62dvh] flex-col overflow-hidden rounded-t-frame bg-panel shadow-float">
           {detail}
         </div>

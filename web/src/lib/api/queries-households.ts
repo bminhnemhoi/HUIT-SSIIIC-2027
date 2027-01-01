@@ -6,7 +6,7 @@
  */
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { API_BASE } from "@/lib/config";
-import { ApiError, NetworkError, api, type Identity } from "./client";
+import { ApiError, NetworkError, api, requestCredentials, type Identity } from "./client";
 import type { components } from "./schema";
 import { qk } from "./keys";
 import { useIdentity } from "@/lib/identity";
@@ -118,6 +118,7 @@ export async function unlinkHousehold(
       `${API_BASE}/api/incidents/${encodeURIComponent(incidentId)}/household-link/${encodeURIComponent(householdId)}`,
       {
         method: "DELETE",
+        credentials: await requestCredentials(),
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
@@ -215,6 +216,8 @@ export interface HouseholdMapProps {
   state: string;
   cannot_self_move: boolean;
   location_resolution?: string;
+  /** Hộ nằm ngoài vùng phủ của ảnh vệ tinh: chưa biết có ngập hay không. */
+  outside_image?: boolean;
 }
 
 export interface HouseholdMapCollection {

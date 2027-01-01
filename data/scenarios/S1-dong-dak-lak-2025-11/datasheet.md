@@ -201,7 +201,7 @@ Bảng do `data/tools/check_scenario.py` tính và ghi vào. Tỷ lệ tính tr�
 - Nhãn do một AI đề xuất, chưa có người gán độc lập, chưa có hệ số đồng thuận Cohen's kappa. Ranh giới P1 và P2 ở vài tin có thể còn tranh luận (ghi trong `notes`).
 - Thôn, khu phố và mốc nhỏ là mô phỏng; tọa độ chỉ là tâm xã cũ cộng nhiễu, không phải địa chỉ thật.
 - Hai tin lỗi thời dựa vào 'nhật ký đội' không có trong luồng tin; hệ thống chỉ phát hiện được nhờ tuổi của tin hoặc gọi lại xác minh.
-- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp (`source = minh_hoa_tong_hop`) đặt quanh chính các tâm xã mà sự vụ bám vào. Hệ thống hiện bằng chứng từ lớp này là "Vùng ngập minh họa (dữ liệu tổng hợp)" và không tính vào độ tin cậy. Phải thay bằng sản phẩm Copernicus EMS (EMSR848) khi đã tải về và kiểm tra giấy phép.
+- Phát lại S1 dùng ảnh vệ tinh thật `data/reference/flood_zones_emsr848.geojson` (Copernicus EMS, EMSR848 AOI17, Sentinel-1) và mưa mô hình `data/reference/rainfall_s1.json` (Open-Meteo), khai ở `suggested_env` của `scenario.json`. Ảnh chụp 05:36 ngày 21/11/2025, gần cuối kịch bản, nên với hầu hết tin đây là nhìn lại sau sự việc; bằng chứng ghi rõ ảnh chụp sau tin bao nhiêu giờ. Vị trí trong tin tổng hợp chỉ tới tâm xã hay thôn, nên nước trên ảnh chỉ được ghi, không tính vào độ tin cậy; chỗ ngoài ảnh thì ghi là không có ảnh. Lớp tổng hợp `data/reference/flood_zones.geojson` (đa giác đặt quanh chính các tâm xã, `source = minh_hoa_tong_hop`) còn dùng cho S5 và kiểm thử; bằng chứng từ lớp này mang nhãn "Vùng ngập minh họa (dữ liệu tổng hợp)" và không tính vào độ tin cậy.
 - Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.
 
 ## 9. Rà soát nhãn và Vai trò trong đánh giá

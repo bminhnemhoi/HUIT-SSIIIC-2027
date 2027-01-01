@@ -49,6 +49,6 @@ test("Sự vụ đã đóng mà người dân báo vẫn nguy hiểm thì bàn t
   await expect(page.getByRole("listbox", { name: "Danh sách sự vụ" })).toBeVisible();
   if (!(await search.isVisible())) await page.getByRole("button", { name: /^Tìm/ }).first().click();
   await search.fill(fresh!.ticket_code);
-  await page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("button", { name: new RegExp(fresh!.ticket_code) }).click();
+  await page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("option", { name: new RegExp(fresh!.ticket_code) }).click();
   await expect(page.getByText(new RegExp(`Trả lời theo mã phiếu ${ticket}, sự vụ đã đóng`)).first()).toBeVisible();
 });

@@ -39,6 +39,7 @@ Mọi lần đổi trạng thái đi qua `backend/src/cuunan/domain/state_machin
 | Thêm cách nói của một tình huống nguy hiểm | `backend/src/cuunan/extraction/rules.py` và các tệp dấu hiệu cạnh nó (`medical.py`, `medicine.py` cho chuyện hết thuốc, `scenes.py`, `in_danger.py`, `landslide_signs.py`) | `backend/tests/test_eval_cases.py`, rồi `eval/emergency_reading.py` |
 | Đổi trọng số hay ngưỡng xếp mức | `backend/src/cuunan/triage/scoring.py`, `backend/src/cuunan/config.py` | `backend/tests/test_triage.py`, `backend/tests/test_replay.py` |
 | Thêm từ viết tắt, teencode | `backend/src/cuunan/nlp/normalize.py`, `backend/src/cuunan/extraction/casual_typing.py` | `backend/tests/test_normalize.py`, `eval/robustness.py` |
+| Thêm thói quen nhắn tin không đổi nghĩa (dấu ngắt, lời chào, trật tự từ) | `backend/src/cuunan/extraction/chat_layout.py`, `backend/src/cuunan/extraction/word_order.py` | `backend/tests/test_same_meaning.py`, `backend/tests/test_word_order.py`, `eval/robustness.py --habits` |
 | Sửa cách gộp trùng | `backend/src/cuunan/fusion/dedup.py` | `backend/tests/test_dedup.py`, `eval/household_pairs.py` |
 | Thêm tên thôn, tên xã cũ | `data/reference/thon.csv`, `data/reference/admin_aliases.csv` | `backend/tests/test_geo.py` |
 | Sửa câu gửi người dân | `data/reference/mau-tin-nguoi-dan.toml` (cần trưởng nhóm duyệt) | `backend/tests/test_templates.py` |
@@ -80,6 +81,7 @@ các tệp giữ riêng (`eval/cases/giu-rieng-*`, nhãn của S2 và S4).
 | `province/` | Bảng đếm theo xã cho cấp tỉnh, chỉ đọc |
 | `replay/` | Phát lại kịch bản, tính chỉ số, chạy 72 giờ tăng tốc |
 | `reports/` | Báo cáo nhanh và CAP 1.2 |
+| `sandbox/` | Sa bàn nước dâng: đọc gói HAND, đếm hộ ngập ở một mực giả định, danh sách theo dõi mô phỏng |
 | `service/` | `CommandCenter` và các dịch vụ quanh nó: hộ dân, ảnh, giọng nói, thu hồi lệnh, đội im lặng, thời hạn lưu |
 | `store/` | Kho trong bộ nhớ, SQLite, Postgres thí điểm, kho dữ liệu cá nhân |
 | `triage/` | Luật tính mạng, điểm đa tiêu chí, ngưỡng chuyển người |
@@ -97,8 +99,13 @@ các tệp giữ riêng (`eval/cases/giu-rieng-*`, nhãn của S2 và S4).
 | Diễn tập | `/dien-tap` | `web/src/components/console/replay-view.tsx` |
 | Tổng quan tỉnh | `/tinh` | `web/src/components/atlas/province-view.tsx` |
 | Toàn cảnh 3D | `/toan-canh`, `/toan-canh/ca-nuoc` | `web/src/components/province3d/province-3d-view.tsx`, `web/src/components/nation3d/nation-view.tsx` |
+| Sa bàn nước dâng | `/sa-ban` | `web/src/components/sandbox/sandbox-view.tsx`; phép tính ở `web/src/lib/sandbox.ts` |
 | Bản đồ cả nước | `/ca-nuoc` | `web/src/components/vnmap/national-map.tsx` |
 | Sa bàn 3D | `/sa-ban-3d` | `web/src/components/map3d/sa-ban-3d.tsx` |
+| Điểm danh an toàn | `/diem-danh` | `web/src/components/console/checkin-view.tsx` |
+| Bàn 113 mô phỏng | `/ban-113` | `web/src/components/console/desk-113-view.tsx` |
+| Phản ánh về dữ liệu cá nhân | `/phan-anh` | `web/src/components/console/data-requests-view.tsx` |
+| Đăng nhập | `/dang-nhap` | `web/src/components/auth/login-form.tsx` |
 | Người dân | `/gui-yeu-cau` | `web/src/components/citizen-portal.tsx` |
 
 Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/schema.d.ts` (kiểu sinh từ máy chủ, không sửa tay),
@@ -108,7 +115,9 @@ Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/sc
 ## 5. Dữ liệu, đánh giá, công cụ
 
 - `data/scenarios/`: năm kịch bản tổng hợp. S1 và S5 để phát triển, S3 để hiệu chuẩn, S2 và S4 giữ riêng.
-- `data/reference/`: danh bạ xã, thôn, đội, vùng ngập minh họa, mẫu tin. `data/tools/`: công cụ sinh ra chúng.
+- `data/reference/`: danh bạ xã, thôn, đội, lớp ngập vệ tinh Copernicus của S1, vùng ngập minh họa, mẫu tin. `data/tools/`: công cụ sinh ra
+  chúng, ví dụ `build_flood_layer.py` (lớp ngập) và `cache_rainfall.py` (lượng mưa lưu sẵn).
+- `data/sandbox/`: mô tả nguồn và mã băm của gói địa hình sa bàn; `data/tools/sandbox/` tải và dựng gói đó.
 - `eval/PROTOCOL.md`: cách đo chính thức. `eval/FROZEN.md`: băm của các tập giữ riêng. `eval/measure_once.py`: lần đo duy nhất.
 - `eval/human-baseline/HUONG-DAN.md`: cách tổ chức buổi đo người làm tay; `eval/human_baseline.py`: sinh trang ghi phiếu và so người với máy.
 - `tools/check_specs.py`: kiểm đặc tả. `tools/verify_ledger.py`: kiểm nhật ký không cần mã sản phẩm. `tools/check_licenses.py`: chặn giấy phép

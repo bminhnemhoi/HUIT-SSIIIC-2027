@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field, ValidationError
@@ -79,7 +79,7 @@ from cuunan.dispatch.explain import (
     plan_facts,
     template_explanation,
 )
-from cuunan.dispatch.flood import FloodRouting, drop_moved, prefetch_routes
+from cuunan.dispatch.flood import FloodRouting, drop_moved, mark_crossing, mark_crossings, prefetch_routes
 from cuunan.dispatch.handover import HandoverRecord, HandoverTable, build_card, load_table
 from cuunan.dispatch.matrix import RoadTable, load_road_table
 from cuunan.dispatch.proposal import Proposal, ProposalInputs, mark_busy, solve, solver_view, still_fits
@@ -182,6 +182,7 @@ from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, rebuild
 from cuunan.fusion.evidence import (
     VerificationStatus,
     count_sources,
+    flood_image_note,
     latest_informative_callback,
     on_site_evidence,
     refresh_zone_evidence,
@@ -192,9 +193,9 @@ from cuunan.fusion.place_reply import place_in_known_commune
 from cuunan.fusion.rain import RainCache
 from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
-from cuunan.fusion.sources import burst_report_ids, tally_sources, text_fingerprint
+from cuunan.fusion.sources import burst_report_ids, first_wording, tally_sources, text_fingerprint
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
-from cuunan.geo.closures import ClosureRejectedError, crosses, layer_from_flood_geojson
+from cuunan.geo.closures import ClosureRejectedError, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
 from cuunan.geo.closures import snapshot as closures_snapshot
 from cuunan.geo.grid import cell_center, parse_cell_id
@@ -202,6 +203,7 @@ from cuunan.geo.locate import GPS_UNCERTAINTY_M
 from cuunan.geo.matrix import CLOSURES_REASON, GoongMatrix, PrefetchedMatrix, closures_block_online
 from cuunan.geo.online.goong import HAMLET_M, STREET_M
 from cuunan.geo.risk_layer import RiskLayerResult, layer_geojson, load_boundaries, load_risk_layer
+from cuunan.geo.road_router import LocalRoadRouter
 from cuunan.geo.routing import Router
 from cuunan.geo.search_area import HouseMap
 from cuunan.geo.service import ACTOR_ID as GEO_ACTOR_ID
@@ -245,13 +247,14 @@ from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
 from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
+from cuunan.service.citizen_danger import CitizenDanger
 from cuunan.service.console_detail import enrich_detail
 from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
-from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
+from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImagesExpiredError, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.plan_undo import remember, undo_half_applied
-from cuunan.service.plan_version import PLAN_CHANGED_VI, plan_version
+from cuunan.service.plan_version import PLAN_CHANGED_VI, ProposedPlan, moved_since, plan_version
 from cuunan.service.recall import RecallService
 from cuunan.service.regroup import carry_over, give_back, restore_edits
 from cuunan.service.retention import RetentionService
@@ -615,6 +618,11 @@ def _actor_ref(actor: Actor | None) -> str | None:
 # P1 ở lại hàng chờ nên lần đề xuất sau (khi có đội rảnh) vẫn xét nó.
 # GĐ0 chưa có lệnh API đưa sự vụ vào ESCALATED, nên lời nhắc nói rõ việc đề nghị cấp trên làm ngoài hệ thống.
 CARD_NOT_REACHED_VI = "đội báo không tiếp cận được"
+# Chỉ huy bấm hộ đội không gọi được: đội chưa biết lệnh đã rút, nên lý do phải khác lý do đội tự báo. Màn của đội dựa vào
+# đó để báo "Dừng lại" khi đội có sóng trở lại.
+CARD_NOT_REACHED_BY_DESK_VI = "chỉ huy báo đội không tới được"
+CARD_CLOSED_BY_DESK_VI = "chỉ huy đã đóng sự vụ"
+NOT_REACHED_REASONS = frozenset({CARD_NOT_REACHED_VI, CARD_NOT_REACHED_BY_DESK_VI})
 P1_NO_TEAM_VI = (
     "P1 chưa có đội phù hợp trong phương án này. Sự vụ vẫn ở hàng chờ và được xét lại ở lần đề xuất"
     " sau. Chỉ huy cân nhắc đề nghị cấp trên hỗ trợ qua kênh chỉ huy (điện thoại, văn bản), ngoài hệ thống:"
@@ -628,7 +636,7 @@ P1_OVERDUE_VI = "P1 quá {minutes} phút chưa có đội: cần điều động
 # P1 đang chờ người xem lại (REVIEW, ví dụ gọi lại báo thông tin sai; lần giữ P1 không đưa sự vụ vào đây) không rơi
 # khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ khác trong phương án này.
 P1_WAITING_REVIEW_VI = (
-    "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
+    "P1 đang chờ người trực xem lại nên chưa được đề xuất. {team} được giữ cho sự vụ này, không giao cho sự vụ"
     " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
 )
 
@@ -698,7 +706,10 @@ class CommandCenter:
         if s.flood_layer_file is not None and not s.flood_layer_file.is_file():
             # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
             log.warning("không thấy tệp lớp ngập đã cấu hình: %s", s.flood_layer_file)
-        self.flood = FloodLayer.load(s.flood_layer_file or s.reference_file("flood_zones.geojson"))
+        self.flood = FloodLayer.load(
+            s.flood_layer_file or s.reference_file("flood_zones.geojson"),
+            max_gap=timedelta(hours=s.flood_image_max_gap_h),
+        )
         self.rain = (
             RainCache.load(s.rainfall_file, threshold_mm=s.rain_threshold_mm) if s.rainfall_file else None
         )
@@ -871,6 +882,7 @@ class CommandCenter:
         from cuunan.checkin.service import CheckInService
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
         from cuunan.interop.service import InteropService
+        from cuunan.sandbox.service import SandboxService
         from cuunan.service.households import HouseholdService
         from cuunan.service.silence import SilenceLayer
 
@@ -937,7 +949,7 @@ class CommandCenter:
         # nằm trong kho (bản SQLite giữ qua lần khởi động); lời hỏi và lựa chọn đang chờ chỉ sống trong phiên.
         self._bot_reply_results: dict[tuple[Channel, str, str, str], RouteResult] = {}
         # F28 T073: biên nhận phản ánh theo (kênh, khóa gửi lặp), chỉ sống trong phiên
-        self._data_request_receipts: dict[tuple[Channel, str], DataRequestReceipt] = {}
+        self._data_request_receipts: dict[tuple[Channel, str, str], DataRequestReceipt] = {}
         self.reply_router = ReplyRouter(
             state_for=self._state_for_reply,
             apply_reply=self._apply_bot_reply,
@@ -976,6 +988,7 @@ class CommandCenter:
         self._citizen_safe_at: dict[str, datetime] = {}
         # Báo "đã an toàn" khi tin còn chờ lập sự vụ (mã tin → thời điểm báo): gắn vào sự vụ lúc lập xong (``step_fuse``)
         self._early_safe: dict[str, datetime] = {}
+        self.citizen_danger = CitizenDanger(self)  # F16: người dân báo vẫn còn nguy hiểm, chờ người liên lạc
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
@@ -988,6 +1001,7 @@ class CommandCenter:
         # F14 T021: đội giữ cho P1 đang chờ người xem lại, theo phương án còn chờ duyệt (incident_id → team_id). Cùng
         # vòng đời với ``_plan_threads``: phương án được quyết thì nhả.
         self._held_teams: dict[str, dict[str, str]] = {}
+        self._proposed: dict[str, ProposedPlan] = {}  # dữ kiện lúc lập, cùng vòng đời với ``_plan_threads``
         self._propose_requester: dict[str, Actor | None] = {}
         # F26 T022, T010: phạm vi xã hoặc đội của người đăng nhập; API đặt khi chạy ở chế độ đăng nhập. ``None`` (demo,
         # phát lại, kiểm thử gọi thẳng) thì không lọc gì.
@@ -1008,6 +1022,7 @@ class CommandCenter:
         self.load_teams()
         self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.silence = SilenceLayer(self)  # F38 US6: tầng vùng im lặng, chỉ đọc
+        self.sandbox = SandboxService(self)  # F40: sa bàn nước dâng, không phải đầu vào của quyết định nào
         # F32: đợt điểm danh; bộ nối kênh đã đăng ký là cấu hình nên được giữ qua lần làm mới dữ liệu demo
         old_checkin = getattr(self, "checkin", None)
         self.checkin = CheckInService(self, old_checkin.connectors if old_checkin is not None else None)
@@ -1234,6 +1249,9 @@ class CommandCenter:
         shown |= {f"water_trend:{inc.water_trend}", "contact_lost:true"}
         view["model_only"] = sorted({c for cs in self._unsupported(inc).values() for c in cs} & shown)
         view["needs_review"] = self.needs_review.mark(inc)  # F03: tin mô hình đọc hỏng, cần người xem tin gốc
+        # Mọi tin của sự vụ đều từ kênh giả lập hay hộ giả thì hàng đợi ghi "mô phỏng"; lẫn một tin thật là sự vụ thật
+        msgs = [self.store.messages.get(report_id) for report_id in inc.report_ids]
+        view["simulated"] = bool(msgs) and all(m is not None and m.simulated for m in msgs)
         for row in view.get("requests", []):
             claims = {c.partition(":")[0] for c in self._model_only.get(row["report_id"], ())}
             row["provenance"] = [
@@ -1252,6 +1270,7 @@ class CommandCenter:
         # F16 AC-F16-21: giờ và pin của câu trả lời gần nhất, cờ pin yếu; chỉ đọc, không vào điểm xếp mức
         view["last_seen"] = last_seen_view(self.store.last_seen.get(inc.incident_id))
         view |= self.team_contact.view(inc)  # đội im lặng đang báo, đội vừa bị thu hồi lệnh
+        view |= self.citizen_danger.view(inc)
         view["late_report_count"] = self.team_presses.count(inc.incident_id)
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
@@ -1284,6 +1303,9 @@ class CommandCenter:
                     if show_text or why != SourceExclusion.BAO_SAI
                 },
             }
+            view["flood_note"] = flood_image_note(
+                inc, self.flood
+            )  # F10 AC-F10-16: không có ảnh khác không ngập
             view["pending_review"] = incident_id in self.pending_reviews()
             view["late_reports"] = self.team_presses.of_incident(incident_id)  # đội cũ bấm sau khi rút lệnh
             view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
@@ -1326,6 +1348,7 @@ class CommandCenter:
             )
         if inc.state in CLOSED:
             self.needs_review.close_for(inc)
+            self.citizen_danger.settle(inc)
         if not _QUEUE_LEFT.isdisjoint(path):
             self.store.alerts_sent.discard(inc.incident_id)  # quay lại hàng chờ thì cảnh báo quá hạn lần nữa
         if inc.state in (S.RESOLVED, S.REJECTED):
@@ -1484,6 +1507,17 @@ class CommandCenter:
         """Phương án hiện cho người gọi khi mọi sự vụ trong đó thuộc phạm vi của họ: đúng tập phương án họ được quyết."""
         return all(self.sees(actor, iid) for iid in self._plan_incidents(plan))
 
+    def sees_entry(self, actor: Actor | None, entry: DecisionLogEntry) -> bool:
+        """Bản ghi nhật ký của sự vụ, tin hay phương án ngoài phạm vi thì không hiện (F26 FR-012), như chính sự vụ đó. Bản
+        ghi không gắn sự vụ nào (chế độ, tài khoản, chuỗi băm) hiện cho mọi vai đọc được nhật ký."""
+        if self.scope_of is None or actor is None:
+            return True
+        data = entry.payload
+        if not self.sees(actor, entry.incident_id or self.store.msg_to_incident.get(str(data.get("msg_id")))):
+            return False
+        plan = self.store.plans.get(str(data.get("plan_id")))
+        return plan is None or self.sees_plan(actor, plan)
+
     def check_plan_scope(self, op: str, actor: Actor, plan: DispatchPlan) -> None:
         """Quyết hay xem tuyến của một phương án đòi mọi sự vụ trong đó thuộc phạm vi (lần từ chối mang mã sự vụ đầu
         tiên ngoài phạm vi). Duyệt một phần cũng trả các sự vụ còn lại về hàng chờ, nên xét cả phương án."""
@@ -1526,6 +1560,7 @@ class CommandCenter:
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
+        simulated: bool = False,
         on_stored: Callable[[RawMessage], None] | None = None,
     ) -> IngestResult:
         """Nhận tin và xử lý ngay (trình phát lại, bộ nối kênh, kiểm thử): cấp biên nhận, rồi qua đồ thị tiếp nhận
@@ -1567,6 +1602,7 @@ class CommandCenter:
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
+            simulated=simulated,
             on_stored=on_stored,
             wait_for_first=True,
         )
@@ -1586,6 +1622,7 @@ class CommandCenter:
         phone: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1603,7 +1640,8 @@ class CommandCenter:
         trả ``DataRequestReceipt`` (``contracts/kenh-phan-anh.md``).
 
         ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
-        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
+        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``.
+        ``image_ids``: mã các ảnh mà bên gửi khai, xem ``_accept``."""
         text = whole_text(text)
         with self.store.lock:
             routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
@@ -1620,6 +1658,7 @@ class CommandCenter:
             phone=phone,
             reported_location=reported_location,
             images=images,
+            image_ids=image_ids,
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
@@ -1647,6 +1686,7 @@ class CommandCenter:
         phone: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1662,6 +1702,7 @@ class CommandCenter:
             phone=phone,
             reported_location=reported_location,
             images=images,
+            image_ids=image_ids,
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
@@ -1745,7 +1786,9 @@ class CommandCenter:
             or life_danger(clean)
         ):
             return None
-        key = (channel, idempotency_key) if idempotency_key else None
+        # Như ``_accept``: chỉ là lần gửi lặp khi CÙNG nội dung. Người dân sửa lại rồi gửi thì là phản ánh mới.
+        body_sha = hashlib.sha256(f"{clean}\x1f{phone or ''}\x1f{contact_ref or ''}".encode()).hexdigest()
+        key = (channel, idempotency_key, body_sha) if idempotency_key else None
         if key is not None and key in self._data_request_receipts:
             return self._data_request_receipts[key]
         redacted, refs = redact_phones(clean, self.vault)
@@ -1972,6 +2015,7 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1983,19 +2027,23 @@ class CommandCenter:
         """Chặng 1 (dưới khóa kho): che SĐT, lưu tin, cấp biên nhận, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
 
         Gửi lặp cùng (kênh, khóa) và cùng nội dung: ``wait_for_first`` thì chờ và trả kết quả của lần đầu (đường đồng
-        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ)."""
+        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ).
+
+        ``image_ids``: mã (băm nội dung) của mọi ảnh bên gửi khai, khi có ảnh không còn trong ``images`` vì kho giữ tạm đã
+        hết hạn. Nhận ra tin lặp theo mã khai, không theo ảnh còn giữ: ảnh tạm hết hạn không biến lần gửi lại thành tin
+        khác. ``None`` thì tính từ chính ``images``."""
         # Nửa emoji không mã hóa được, không được làm mất tin
         text, phone, address, idempotency_key = whole_data((text, phone, address, idempotency_key))
-        if not strip_invisible(text).strip():
-            if not images:
+        if wordless := not strip_invisible(text).strip():
+            if not images and not image_ids:
                 raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
             text = IMAGE_ONLY_TEXT
         idem = (channel.value, idempotency_key) if idempotency_key else None
         # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung (cả ảnh). Trùng khóa mà khác nội dung thì vẫn
         # nhận như tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
-        image_sha = ",".join(
-            [*(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images), *audio_refs]
-        )
+        if image_ids is None:
+            image_ids = [hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images]
+        image_sha = ",".join([*image_ids, *audio_refs])
         body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}"
         if reported_location is not None:  # gửi lại với vị trí đã sửa là tin mới, không phải lần gửi lặp
             body = f"{body}\x1f{reported_location.model_dump_json()}"
@@ -2040,6 +2088,8 @@ class CommandCenter:
                         at=self.now(),
                     )
                     idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
+            if wordless and not images:  # không phải lần gửi lặp, chữ không có và ảnh khai đã hết hạn giữ
+                raise ImagesExpiredError("tin chỉ có ảnh mà không ảnh nào còn giữ")
             # Đưa về NFC và bỏ ký tự vô hình TRƯỚC khi che (F06 AC-F06-09): "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             if (
@@ -2656,6 +2706,7 @@ class CommandCenter:
             known := self.store.msg_to_incident.get(msg_id)
         ) is not None:  # F03 T022: chạy lại một tin đã có sự vụ
             inc = self.incident(known)
+            req = self._one_wording(inc, req)
             self.needs_review.replace_report(inc, req, now)
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
@@ -2671,6 +2722,7 @@ class CommandCenter:
         if match is not None:
             inc = self.incident(match.incident_id)
             located_before = inc.location
+            req = self._one_wording(inc, req)
             merge_into(inc, req, now)
             if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
                 refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
@@ -2729,13 +2781,15 @@ class CommandCenter:
         scope = self.scope_of(actor) if self.scope_of is not None else None
         return scope.team_id if scope is not None else None
 
-    def _deny_card(self, op: str, actor: Actor, card: TaskCard | None, why: str) -> None:
+    def _deny_card(
+        self, op: str, actor: Actor, card: TaskCard | None, why: str, *, incident_id: str | None = None
+    ) -> None:
         """Đúng vai mà sai đội, hoặc thẻ không còn hiệu lực: một ``AUTH:TU_CHOI`` cùng dạng với nút "Đã kiểm tra"."""
         self.ledger.append(
             actor_kind=actor.kind,
             actor_id=actor.actor_id,
             action=DENIAL_ACTION,
-            incident_id=card.incident_id if card is not None else None,
+            incident_id=card.incident_id if card is not None else incident_id,
             payload={
                 "op": op,
                 "role": actor.role.value if actor.role else None,
@@ -2847,7 +2901,8 @@ class CommandCenter:
             card = self._card(card_id)
             # Đội xét theo tài khoản: ``team_id`` là người gọi tự gửi
             self.check_scope("household.mark_checked", actor, card.incident_id)
-            if card.team_id != team_id:
+            if card.team_id != (self._team_of(actor) or team_id):
+                self._deny_card("household.mark_checked", actor, card, "sai_doi")
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
                 )
@@ -2863,7 +2918,7 @@ class CommandCenter:
             return self.households.mark_checked_by_team(
                 household_id,
                 card.incident_id,
-                team_id,
+                self._team_of(actor) or team_id,
                 actor,
                 card_team_id=card.team_id,
                 card_revoked=card.status == "thu_hoi",
@@ -3879,6 +3934,74 @@ class CommandCenter:
             self.store.emit("policy.decided", now, {"action_id": action_id, "status": status})
             return item
 
+    def _pending_message(self, item: PendingPolicyAction) -> tuple[CitizenMessage, str]:
+        """Tin của một mục ``GUI_TIN_DAN`` và sự vụ nhận nó. Bản xem trước và lần gửi cùng dựng ở đây nên không lệch nhau."""
+        payload = item.action.payload
+        inc = self.incident(str(item.action.incident_id))
+        ticket = payload.get("ticket_code") or inc.ticket_code or ""
+        if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
+            inc = self.incident(now_at)
+        own = next(
+            (
+                m
+                for rid in inc.report_ids
+                if (m := self.store.messages.get(rid)) is not None
+                and self._receipt_for(rid).ticket_code == ticket
+            ),
+            None,
+        )
+        to = own
+        if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
+            holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
+            to = holder.requests[0] if holder is not None and holder.requests else None
+        msg = CitizenMessage(
+            ticket_code=ticket,
+            contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
+            channel=to.channel if to else Channel.WEB,
+            template_id=payload["template_id"],
+            body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
+        )
+        return msg, inc.incident_id
+
+    def pending_preview(self, item: PendingPolicyAction, actor: Actor) -> dict[str, Any] | None:
+        """(Dưới khóa kho) Nội dung sẽ rời hệ thống nếu mục được duyệt (F18 T063), theo đúng quyền ở nơi nội dung đó vốn
+        hiện: tin gửi dân theo ``outbox.read``, thẻ đối tác theo F36 và phần che của đánh giá độc lập (F13).
+
+        ``None`` khi mục không còn chờ, người gọi không có quyền, loại việc không có bản xem trước, hoặc không dựng được
+        nội dung. Không bao giờ có khóa liên lạc hay số điện thoại.
+        """
+        if item.status != "CHO":
+            return None
+        kind = item.action.action
+        try:
+            if kind == "GUI_TIN_DAN" and is_allowed("outbox.read", actor):
+                msg, _ = self._pending_message(item)
+                pushed = msg.channel in _REPLY_CHANNELS and msg.contact_ref is not None
+                by_sms = pushed and (msg.channel == Channel.SMS or self._can_sms(msg.contact_ref))
+                return {
+                    "kind": kind,
+                    "template_id": msg.template_id,
+                    "ticket_code": msg.ticket_code,
+                    "channel": msg.channel.value,
+                    "pushed": pushed,  # False: tin chỉ nằm ở hộp thư đi, không kênh nào đẩy tới máy người báo
+                    "body_vi": msg.body_vi,
+                    "sms": sms_text(msg) if by_sms else None,  # kênh SMS, hoặc dự phòng khi kênh chính hỏng
+                }
+            if kind == "GUI_DOI_TAC" and is_allowed("interop.send.propose", actor):
+                card = self.interop.card(str(item.action.payload.get("handoff_id")), actor)
+                shown = {
+                    "partner_name_vi",
+                    "simulated",
+                    "card_version",
+                    "fields",
+                    "hidden_fields",
+                    "data_drift",
+                }
+                return {"kind": kind, **card.model_dump(mode="json", include=shown)}
+        except (NotFoundError, ValueError):
+            log.exception("không dựng được bản xem trước của mục %s", item.action_id)
+        return None
+
     def _run_pending(
         self, item: PendingPolicyAction, approver: Actor
     ) -> tuple[dict[str, Any], tuple[str, str] | None]:
@@ -3892,33 +4015,10 @@ class CommandCenter:
             xml, meta = self._release_cap(approver, extra, payload.get("communes"))
             return meta, ("application/xml", xml)
         if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
-            inc = self.incident(action.incident_id)
-            ticket = payload.get("ticket_code") or inc.ticket_code or ""
-            if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
-                inc = self.incident(now_at)
-            own = next(
-                (
-                    m
-                    for rid in inc.report_ids
-                    if (m := self.store.messages.get(rid)) is not None
-                    and self._receipt_for(rid).ticket_code == ticket
-                ),
-                None,
-            )
-            to = own
-            if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
-                holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
-                to = holder.requests[0] if holder is not None and holder.requests else None
-            msg = CitizenMessage(
-                ticket_code=ticket,
-                contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
-                channel=to.channel if to else Channel.WEB,
-                template_id=payload["template_id"],
-                body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
-            )
+            msg, incident_id = self._pending_message(item)
             extra = {"pending_action_id": item.action_id, "approved_by": approver.actor_id}
             asked = PolicyDecision(Verdict.HOI_NGUOI, tuple(item.rules))
-            self._deliver(msg, inc.incident_id, asked, extra)
+            self._deliver(msg, incident_id, asked, extra)
             return {"template_id": msg.template_id}, None
         if action.action == "GUI_DOI_TAC":  # F36: duyệt chỉ ghi thẻ là đã duyệt; ``interop.pump`` gửi sau
             return self.interop.approved(item, approver), None
@@ -4149,6 +4249,18 @@ class CommandCenter:
                 out |= {r.contact_ref for r in inc.requests if r.contact_ref and r.received_at <= call.at}
         return out
 
+    def _one_wording(self, inc: Incident, req: ExtractedRequest) -> ExtractedRequest:
+        """F10 T052: tin chép lại một tin đã có trong sự vụ rồi sửa vài chữ thì không thành nguồn mới (research.md R-11)."""
+        texts = self.store.messages
+        if (msg := texts.get(req.report_id)) is None:  # sự vụ kiểm tra (F38) không có tin gốc
+            return req
+        earlier = [
+            (r.text_fingerprint, texts[r.report_id].text)
+            for r in inc.requests
+            if r.report_id != req.report_id and r.report_id in texts
+        ]
+        return req.model_copy(update={"text_fingerprint": first_wording(msg.text, earlier)})
+
     def _live_incidents(self) -> list[Incident]:
         """Sự vụ chưa bị gộp vào sự vụ khác: tin của sự vụ bị gộp đã nằm ở sự vụ giữ lại."""
         return [i for i in self.store.incidents.values() if i.merged_into is None]
@@ -4246,6 +4358,8 @@ class CommandCenter:
                 payload=payload,
                 at=now,
             )
+            if result != CallbackResult.CHUA_LIEN_LAC_DUOC:
+                self.citizen_danger.settle(inc)
             if result == CallbackResult.XAC_NHAN:
                 inc.last_confirmed_at = now
                 if inc.state == S.UNCONFIRMED:
@@ -4268,6 +4382,15 @@ class CommandCenter:
                     self._walk(inc, [S.TRIAGED], actor, "gọi lại xác nhận còn nguy hiểm")
             elif result == CallbackResult.DA_AN_TOAN:
                 path = {
+                    # chưa có vị trí mà đã nói chuyện được, người dân an toàn: không còn lý do hỏi vị trí
+                    S.NEED_INFO: [
+                        S.NORMALISED,
+                        S.CLUSTERED,
+                        S.UNCONFIRMED,
+                        S.TRIAGED,
+                        S.STALE,
+                        S.RESOLVED,
+                    ],
                     S.UNCONFIRMED: [S.TRIAGED, S.STALE, S.RESOLVED],
                     S.TRIAGED: [S.STALE, S.RESOLVED],
                     S.REVIEW: [S.TRIAGED, S.STALE, S.RESOLVED],
@@ -4299,6 +4422,7 @@ class CommandCenter:
             note = redact_free_text(note)
             inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
             inc.independent_sources = count_sources(inc)
+            self.citizen_danger.settle(inc)
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -4315,7 +4439,8 @@ class CommandCenter:
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
-        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
+        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước. Người dân
+        vừa báo "đã an toàn" hay "vẫn còn nguy hiểm" thì sự vụ có mặt ở đây dù đã xác minh.
 
         Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags``: cờ nguồn của sự vụ (đồng loạt, số từng báo sai).
         """
@@ -4327,9 +4452,10 @@ class CommandCenter:
                 if not self.sees(actor, inc.incident_id):  # F26 T022, T010
                     continue
                 safe_at = self._citizen_safe_at.get(inc.incident_id)
+                danger_at = self.citizen_danger.last_at(inc)
                 status = verification_status(inc)
                 if inc.state in (S.RESOLVED, S.REJECTED) or (
-                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None
+                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None and danger_at is None
                 ):
                     continue
                 waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
@@ -4351,6 +4477,7 @@ class CommandCenter:
                             "flags": sorted({f.kind.value for f in inc.source_flags}),
                             # F16: người giữ mã phiếu báo "đã an toàn"; gọi lại xác nhận rồi mới đóng
                             "citizen_reported_safe_at": safe_at.isoformat() if safe_at else None,
+                            "citizen_reported_danger_at": danger_at.isoformat() if danger_at else None,
                         },
                     )
                 )
@@ -4531,7 +4658,7 @@ class CommandCenter:
                     pin is not None
                 ):  # điểm người trực đã ghim đi theo tin: sang sự vụ giữ lại, và theo ra nếu sau này tách
                     req = req.model_copy(update={"location": pin})
-                merge_into(kept, req, now)
+                merge_into(kept, self._one_wording(kept, req), now)
                 self.store.msg_to_incident[req.report_id] = kept_id
                 if (
                     absorbed_msg := self.store.messages.get(req.report_id)
@@ -4851,18 +4978,15 @@ class CommandCenter:
         return self.settings.state_dir / "closures.jsonl"
 
     def _load_closures(self) -> None:
-        """Lớp chặn lúc khởi động: vùng ngập lưu sẵn, rồi phát lại tệp vùng do người vẽ (chỉ nối thêm, lý do đã che).
+        """Lớp chặn lúc khởi động: vùng ngập lưu sẵn (đúng tệp đang dùng làm bằng chứng), rồi phát lại tệp vùng do
+        người vẽ (chỉ nối thêm, lý do đã che).
 
         Tệp hỏng ở bất kỳ dòng nào thì không dùng vùng người vẽ nào (``closures_restored = False``, màn điều động báo
         chưa khôi phục): lớp đang dùng chỉ là vùng ngập lưu sẵn, và ``closures_snapshot`` nói đúng lớp đó."""
         now = self.now()
-        flood_path = self.settings.reference_file("flood_zones.geojson")
+        flood_path = self.flood.path  # None: không có lớp ngập nào
         try:
-            fc = (
-                json.loads(flood_path.read_text(encoding="utf-8"))
-                if flood_path.is_file()
-                else {"features": []}
-            )
+            fc = json.loads(flood_path.read_text(encoding="utf-8")) if flood_path else {"features": []}
             base = layer_from_flood_geojson(fc, CLOSURE_LAYER_ID, created_at=now)
         except (ValueError, KeyError, TypeError):
             log.exception("lớp vùng ngập không dựng được thành lớp chặn: %s", flood_path)
@@ -5245,10 +5369,22 @@ class CommandCenter:
             return self.plan_view(plan)
 
     def _configured_router(self) -> Router | None:
-        """``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
+        """``CUUNAN_ROUTER=local``: mạng đường dựng sẵn trong ``data/reference/road_graph`` (ADR-0010). Thiếu tệp thì vẫn
+        có bộ định tuyến: mỗi lần đề xuất rơi về ước lượng, có cờ cắt vùng ngập và ghi đúng lý do.
+        ``CUUNAN_ROUTER=valhalla``: dịch vụ cục bộ ở ``router_url`` qua ``cuunan.geo.valhalla`` (T013, Vai D). Mô-đun
         chưa có thì không có bộ định tuyến và phương án như GĐ0; nhãn trên màn điều động vẫn nói đúng."""
         if self.settings.router == "none":
             return None
+        if self.settings.router == "local":
+            local = LocalRoadRouter(
+                self.settings.data_dir / "reference" / "road_graph",
+                timeout_s=self.settings.router_timeout_s,
+                # Xa mép hơn dung sai của phép kiểm lại, để tuyến đi sát vùng chặn không bị chính phép kiểm đó loại
+                clearance_m=self.settings.closure_tolerance_m + 5.0,
+            )
+            if local.missing():
+                log.warning("CUUNAN_ROUTER=local nhưng %s; nơi đó dùng ước lượng", local.missing())
+            return local
         try:
             module = importlib.import_module("cuunan.geo.valhalla")
             return module.ValhallaRouter(self.settings.router_url, timeout_s=self.settings.router_timeout_s)
@@ -5265,7 +5401,7 @@ class CommandCenter:
             frozenset(
                 (c.team_id, c.incident_id)
                 for c in self.store.cards.values()
-                if c.revoked_reason == CARD_NOT_REACHED_VI
+                if c.revoked_reason in NOT_REACHED_REASONS
             )
             | self.team_presses.not_reached()
         )
@@ -5390,6 +5526,11 @@ class CommandCenter:
         # Có thay đổi trong lúc giải (hoặc gọi thẳng bước này) thì giải trên số liệu đang có, trong khóa.
         solved = before[1] if before and still_fits(before[0], inputs) else solve(inputs, now)
         plan, waiting = solved.plan, solved.waiting
+        # Lớp chặn mà phương án đã xét: bản chụp của bộ định tuyến, hoặc lớp đang dùng khi không có tuyến tránh nào
+        layer = flood.layer if flood is not None else self.closures
+        plan = mark_crossings(
+            plan, layer, self.store.teams, self.store.incidents, self.settings.closure_tolerance_m
+        )
         reserved = {
             iid: team_id for iid, team_id in self._kept_teams().items() if self.sees(requester, iid)
         } | solved.reserved
@@ -5402,8 +5543,7 @@ class CommandCenter:
                 # C7: không có lệnh nào thì không có gì để duyệt: kết thúc ngay, không đăng ký chờ quyết định.
                 "status": "DE_XUAT" if plan.assignments else "KHONG_CO_LENH",
                 # F23 FR-004: lớp chặn đổi trong lúc chờ bộ định tuyến; phương án vẫn dùng phiên bản đã chụp
-                "closures_changed": flood is not None
-                and flood.layer.content_hash != self.closures.content_hash,
+                "closures_changed": layer.content_hash != self.closures.content_hash,
             }
         )
         # F14 T032: lời theo mẫu có ngay cùng phương án. Chỉ so "đội tới sớm nhất" khi thời gian tính lại được ở đây.
@@ -5419,6 +5559,9 @@ class CommandCenter:
         if plan.assignments:
             self._plan_threads[plan.plan_id] = thread
             self._held_teams[plan.plan_id] = reserved
+            self._proposed[plan.plan_id] = ProposedPlan.of(
+                plan, self.store.incidents, self._plan_version(plan)
+            )
         self.ledger.append(
             actor_kind=ActorKind.SYSTEM,
             actor_id="dieu-dong",
@@ -5482,7 +5625,7 @@ class CommandCenter:
                 "incident_id": inc.incident_id,
                 "plan_id": plan_id,
                 "team_id": team_id,
-                "message_vi": P1_WAITING_REVIEW_VI.format(team=team_id),
+                "message_vi": P1_WAITING_REVIEW_VI.format(team=self.store.teams[team_id].name),
             },
         )
 
@@ -5510,20 +5653,17 @@ class CommandCenter:
             },
         )
 
-    def _unrouted_swap(self, a: Assignment, inc: Incident) -> Assignment:
-        """Lệnh sau khi đổi đội trong phương án có tuyến (F23): chưa có tuyến cho đội mới, nên thời gian là ước lượng,
-        không mang ``route_ref`` của đội cũ, và cờ cắt vùng chặn tính trên lớp đang dùng."""
-        fields = a.model_dump() | {"route_ref": None, "access_point_only": False}
-        if a.mode == TeamMode.CA_NO:
-            fields |= {"route_source": "mat_nuoc", "crosses_closure": False}
-        else:
-            team = self.store.teams[a.team_id]
-            line = [(team.lat, team.lon), (inc.location.lat or 0.0, inc.location.lon or 0.0)]
-            fields |= {
-                "route_source": "uoc_luong",
-                "crosses_closure": crosses(self.closures, line, self.settings.closure_tolerance_m),
-            }
-        return Assignment(**fields)
+    def _swapped_order(self, a: Assignment, inc: Incident, *, routed_plan: bool) -> Assignment:
+        """Lệnh sau khi đổi đội: cờ cắt vùng chặn tính cho đội mới, trên lớp đang dùng. Trong phương án có tuyến (F23) đội
+        mới chưa có tuyến nào, nên thời gian là ước lượng và lệnh không mang ``route_ref`` của đội cũ."""
+        if routed_plan:
+            source = "mat_nuoc" if a.mode == TeamMode.CA_NO else "uoc_luong"
+            a = Assignment(
+                **(a.model_dump() | {"route_ref": None, "access_point_only": False, "route_source": source})
+            )
+        team = self.store.teams[a.team_id]
+        line = [(team.lat, team.lon), (inc.location.lat or 0.0, inc.location.lon or 0.0)]
+        return mark_crossing(a, line, self.closures, self.settings.closure_tolerance_m)
 
     def plan_routes(self, plan_id: str, actor: Actor) -> dict[str, Any]:
         """``GET /api/dispatch/{plan_id}/routes`` (contracts/routing-api.md mục 5): chỉ bàn trực. Chỉ trả tuyến của lệnh
@@ -5532,28 +5672,53 @@ class CommandCenter:
             self.check_role("routes.view", actor, None)
             plan = self.store.plans[plan_id]
             self.check_plan_scope("routes.view", actor, plan)  # F26 T022, T010
-            live = {a.route_ref for a in plan.assignments if a.route_ref is not None}
+            orders = (*plan.assignments, *plan.support_assignments)
+            live = {a.route_ref for a in orders if a.route_ref is not None}
             routes = [r for r in self.store.routes.get(plan_id, []) if r.route_ref in live]
             return feature_collection(plan, routes)
 
     def routing_status(self) -> dict[str, Any]:
         """``GET /api/routing/status`` (contracts/routing-api.md mục 1). ``reachable`` theo lần hỏi gần nhất: chưa hỏi
         lần nào thì coi là tới được nếu đã cấu hình; không gọi mạng ở đây."""
-        last = self._router_last
         with self.store.lock:
             layer = self.closures
         return {
-            "router": self.settings.router if self.router is not None else "none",
-            "reachable": self.router is not None and not (last is not None and last.router_down),
-            "graph_version": last.router_source if last is not None else None,
+            **self.router_health(),
             "closures_snapshot": closures_snapshot(layer),
             "closures_count": len(layer.polygons),
             "mode": self.mode.value,
             "source_label": "live",
         }
 
+    def router_health(self) -> dict[str, Any]:
+        """Bộ định tuyến đang dùng, cho ``/health`` và màn điều động. ``note_vi``: vì sao chưa có tuyến tránh ngập."""
+        last, wanted = self._router_last, self.settings.router
+        local = self.router if isinstance(self.router, LocalRoadRouter) else None
+        missing = local.missing() if local is not None else None
+        partly = local is not None and bool(local.regions)  # hỏng một tệp, vùng của tệp khác vẫn có tuyến
+        down = last is not None and last.router_down
+        note = None
+        if wanted == "none":
+            note = "chưa bật bộ định tuyến; thời gian đi chưa tránh vùng ngập"
+        elif self.router is None:
+            note = "chưa có bộ nối dịch vụ định tuyến; thời gian đi là ước lượng"
+        elif down:
+            note = "bộ định tuyến không trả lời lần gần nhất; thời gian đi là ước lượng"
+        elif missing:
+            where = "trong vùng của tệp đó, " if partly else ""
+            note = f"{missing}; {where}thời gian đi là ước lượng"
+        return {
+            "router": wanted if self.router is not None else "none",
+            "reachable": self.router is not None and (partly or not missing) and not down,
+            "graph_version": last.router_source if last is not None else getattr(self.router, "name", None),
+            "note_vi": note,
+        }
+
     def _road_table(self) -> RoadTable | None:
-        return load_road_table(self.settings.data_dir / "reference" / "travel_time" / "travel_times.json")
+        """Bảng của địa bàn đang chạy. Kịch bản có thư mục tham chiếu riêng không mượn bảng của Đắk Lắk: bảng đó không phủ
+        điểm nào ở tỉnh khác mà vẫn làm phương án mang nhãn "theo đường"."""
+        area = self.settings.area_reference_dir or self.settings.data_dir / "reference"
+        return load_road_table(area / "travel_time" / "travel_times.json")
 
     def _open_plans(self) -> dict[str, DispatchPlan]:
         """Phương án DE_XUAT còn chờ duyệt."""
@@ -5631,27 +5796,28 @@ class CommandCenter:
                     f"không đổi được đội: sự vụ {incident_id} đã tách cho nhiều đội, GĐ1 chưa đổi đội cho sự vụ "
                     "đã tách; bỏ duyệt lệnh này rồi đề xuất lại"
                 )
-            if team_id in helpers:
-                raise ValueError(
-                    f"không đổi được đội: đội {team_id} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
-                )
             team = self.store.teams.get(team_id)
             if team is None:
                 raise ValueError(f"không đổi được đội: không có đội {team_id}")
+            # Người chỉ huy đọc câu này trên màn điều động nên câu nêu tên đội, không nêu mã.
+            if team_id in helpers:
+                raise ValueError(
+                    f"không đổi được đội: {team.name} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
+                )
             if team.status != TeamStatus.SAN_SANG:
-                raise ValueError(f"không đổi được đội: đội {team_id} đang làm nhiệm vụ, chưa sẵn sàng")
+                raise ValueError(f"không đổi được đội: {team.name} đang làm nhiệm vụ, chưa sẵn sàng")
             if team_id in others:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
+                    f"không đổi được đội: {team.name} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
                 )
             if team_id in held_here:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
+                    f"không đổi được đội: {team.name} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
                 )
             clash = sorted(iid for iid, t in final.items() if t == team_id and iid != incident_id)
             if clash:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đã có lệnh khác được duyệt trong phương án này "
+                    f"không đổi được đội: {team.name} đã có lệnh khác được duyệt trong phương án này "
                     f"(sự vụ {', '.join(clash)}); đổi chéo hoặc bỏ duyệt lệnh kia trước"
                 )
 
@@ -5711,11 +5877,27 @@ class CommandCenter:
             return self.plan_view(self.store.plans[plan_id])
 
     def _plan_version(self, plan: DispatchPlan) -> str:
-        return plan_version(plan, self.store.incidents)
+        return plan_version(plan, self.store.incidents, self._closures_now(plan))
+
+    def _closures_now(self, plan: DispatchPlan) -> str | None:
+        """Lớp chặn đang dùng, khi nó đã khác lớp phương án đã xét."""
+        return closures_snapshot(self.closures) if plan.closures_changed else None
 
     def plan_view(self, plan: DispatchPlan) -> dict[str, Any]:
-        """Phương án cho màn hình, kèm ``version`` để bản duyệt nói đúng bản đã xem. Gọi trong khóa kho."""
-        return {**plan_view(plan), "version": self._plan_version(plan)}
+        """Phương án cho màn hình, kèm ``version`` để bản duyệt nói đúng bản đã xem. Gọi trong khóa kho.
+
+        Phương án còn chờ duyệt có thêm ``proposed_version`` và ``moved_m`` (sự vụ → số mét đã dời, ``None`` khi mất vị trí):
+        người chỉ huy mở màn sau khi dữ kiện đã đổi vẫn phải được báo, không phụ thuộc màn hình đã mở từ lúc nào."""
+        view = {
+            **plan_view(plan),
+            "version": self._plan_version(plan),
+            "closures_now": self._closures_now(plan),
+        }
+        proposed = self._proposed.get(plan.plan_id) if plan.status == "DE_XUAT" else None
+        if proposed is not None:
+            view["proposed_version"] = proposed.version
+            view["moved_m"] = moved_since(proposed, self.store.incidents)
+        return view
 
     def _decided_at(self, plan_id: str) -> datetime | None:
         """Thời điểm phương án được quyết, theo nhật ký."""
@@ -5762,9 +5944,8 @@ class CommandCenter:
             new_team = d.swaps.get(a.incident_id)
             if new_team is not None and new_team != a.team_id and a.incident_id in d.approve:
                 a, by_estimate = order_with_source(inc, self.store.teams[new_team], road)
-                if routed_plan:
-                    a, by_estimate = self._unrouted_swap(a, inc), a.mode in ROUTED_MODES
-                estimated += by_estimate
+                a = self._swapped_order(a, inc, routed_plan=routed_plan)
+                estimated += a.mode in ROUTED_MODES if routed_plan else by_estimate
                 swapped[a.incident_id] = {"from": proposed.team_id, "to": new_team}
             final.append(a)
             if inc.state != S.PROPOSED:
@@ -5815,6 +5996,7 @@ class CommandCenter:
             self._emit(inc)
         status = "DA_DUYET" if approved else "TU_CHOI"
         self._held_teams.pop(plan_id, None)
+        self._proposed.pop(plan_id, None)
         source = plan.travel_time_source
         if estimated and (source.startswith(("bang-theo-duong:", "goong-ma-tran:")) or routed_plan):
             source = f"{source}+doi-doi-uoc-luong({estimated} lenh)"
@@ -5911,24 +6093,26 @@ class CommandCenter:
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
             self.check_role("team.update", actor, incident_id)
-            self.team_contact.pressed(self._team_of(actor) or team_id, status, actor)
+            own = self._team_of(actor)
+            if own is not None and own != team_id:
+                # Đội hỗ trợ cũng qua được phạm vi ``doi_minh``: đội xét theo tài khoản, không theo mã người gọi tự gửi
+                self._deny_card(
+                    "team.update",
+                    actor,
+                    self.store.cards.get(self.store.active_card_ids.get(incident_id, "")),
+                    "sai_doi",
+                    incident_id=incident_id,
+                )
+                self._refuse_wrong_team(inc, own)
+            self.team_contact.pressed(own or team_id, status, actor)
             if inc.assigned_team_id != team_id:
                 if inc.assigned_team_id is None:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
-                if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
-                    # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
-                    raise TeamActionError(
-                        "TEAM:DOI_HO_TRO",
-                        f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
-                        "Liên hệ bàn trực nếu cần.",
-                        403,
-                    )
-                raise TeamActionError(
-                    "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
-                )
+                self._refuse_wrong_team(inc, team_id)
             if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             helpers = list(inc.support_team_ids)  # F14 T027: nhả cùng lệnh chính
+            by_team = actor.role == Role.DOI_TRUONG
             revoked: str | None = None
             if status == "nhan":
                 if inc.state != S.ASSIGNED:
@@ -5962,6 +6146,7 @@ class CommandCenter:
                 inc.independent_sources = count_sources(inc)
                 self._walk(inc, [S.RESOLVED], actor, note or "đội báo đã đưa người tới nơi an toàn")
                 inc.credibility, _ = credibility(inc)
+                revoked = None if by_team else CARD_CLOSED_BY_DESK_VI
             else:
                 if not note.strip():
                     raise TeamActionError(
@@ -5973,7 +6158,8 @@ class CommandCenter:
                 inc.assigned_team_id = None
                 inc.support_team_ids = []  # về hàng chờ: lần đề xuất sau tách lại từ đầu
                 inc.arrived_at = None
-                revoked = CARD_NOT_REACHED_VI  # thẻ giữ cặp đội–sự vụ này cho lần đề xuất sau
+                # thẻ giữ cặp đội–sự vụ này cho lần đề xuất sau
+                revoked = CARD_NOT_REACHED_VI if by_team else CARD_NOT_REACHED_BY_DESK_VI
             for released in (team_id, *helpers):
                 self.free_team(released)
             self._emit(inc, actor, revoked)
@@ -5981,6 +6167,20 @@ class CommandCenter:
             if client_action_id is not None:
                 presses.remember(incident_id, team_id, status, actor, client_action_id)
             return result
+
+    def _refuse_wrong_team(self, inc: Incident, team_id: str) -> NoReturn:
+        """403 cho đội không cầm lệnh chính của sự vụ, nói riêng khi đội đang đi hỗ trợ."""
+        if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
+            # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
+            raise TeamActionError(
+                "TEAM:DOI_HO_TRO",
+                f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
+                "Liên hệ bàn trực nếu cần.",
+                403,
+            )
+        raise TeamActionError(
+            "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
+        )
 
     def team_channel_reply(
         self,
@@ -6780,7 +6980,8 @@ class CommandCenter:
         Tác nhân là người, không có vai nội bộ (research.md R-03), nên không vượt được I1, I6 hay kiểm vai của F13.
         Báo an toàn không bao giờ tự đóng: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà (spec mục
         Clarifications). Báo còn nguy hiểm thì sự vụ ``STALE`` hay đã bị bác bỏ (I6) về lại hàng chờ; sự vụ đã đóng không
-        mở lại được nên lời báo vào cổng như một tin mới. Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
+        mở lại được nên lời báo vào cổng như một tin mới; mọi trường hợp chưa đóng thì bàn trực được báo ngay và lời báo ở
+        lại trên phiếu tới khi có người liên lạc (``service/citizen_danger.py``). Mọi câu trả lời đều vào nhật ký.
         """
         with self.store.lock:
             waiting = self._waiting_message(code.strip().upper())
@@ -6792,13 +6993,17 @@ class CommandCenter:
             before = inc.state
             follow_up: str | None = None
             back = kind == "con_nguy_hiem" and before in (S.STALE, S.REJECTED)
+            still_open = before != S.RESOLVED
             if kind == "con_nguy_hiem":  # hai câu trái nhau: câu sau thắng (spec mục Trường hợp biên)
                 self._citizen_safe_at.pop(inc.incident_id, None)
+                if still_open:
+                    # I5 tính mốc xác nhận lại từ lúc này, không đưa sự vụ về STALE
+                    inc.last_confirmed_at = now
+            else:
+                self.citizen_danger.withdraw(norm)
             if back:
-                # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
-                # STALE ngay ở nhịp tick kế tiếp. Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ
-                # thống chuyển theo lời báo; bản ghi CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
-                inc.last_confirmed_at = now
+                # Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ thống chuyển theo lời báo; bản ghi
+                # CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
                 self._walk(inc, [S.TRIAGED], SYSTEM, "người dân báo vẫn còn nguy hiểm")
                 ack = "DA_DUA_LAI_HANG_DOI"
             elif before == S.RESOLVED:
@@ -6826,9 +7031,11 @@ class CommandCenter:
                 },
                 at=now,
             )
+            if kind == "con_nguy_hiem" and still_open:
+                self.citizen_danger.report(norm, inc)
             if back:
                 self._retriage(inc)
-            elif inc.state != before:
+            elif still_open:  # cờ trên phiếu và danh sách gọi lại vừa đổi
                 self._emit(inc)
             return {
                 "ticket_code": norm,
@@ -6841,12 +7048,14 @@ class CommandCenter:
         self, norm: str, msg_id: str, kind: Literal["an_toan", "con_nguy_hiem"]
     ) -> dict[str, Any]:
         """(Dưới khóa kho) Trả lời khi tin đã có mã phiếu mà sự vụ chưa lập xong (đang trích xuất, chờ thử lại hay chờ xử
-        lý tay). Lời báo an toàn chờ theo mã tin rồi thành cờ gọi lại của sự vụ; câu sau thắng."""
+        lý tay). Lời báo chờ rồi thành cờ trên phiếu và danh sách gọi lại khi lập xong; câu sau thắng."""
         now = self.now()
         if kind == "an_toan":
             self._early_safe.setdefault(msg_id, now)
+            self.citizen_danger.withdraw(norm)
         else:
             self._early_safe.pop(msg_id, None)
+            self.citizen_danger.report(norm, None)
         ack = "SE_GOI_LAI" if kind == "an_toan" else "DANG_XU_LY"
         self.ledger.append(
             actor_kind=ActorKind.HUMAN,

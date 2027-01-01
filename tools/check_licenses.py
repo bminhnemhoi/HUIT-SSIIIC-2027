@@ -39,6 +39,9 @@ KNOWN_OK = re.compile(
 )
 # Ngoại lệ đã duyệt: tên gói → lý do (ghi cả vào docs/KHAI-BAO-SU-DUNG-AI.md)
 EXCEPTIONS: dict[str, str] = {}
+# Gói kèm sẵn thư viện nhị phân có giấy phép chặt hơn giấy phép ghi trong siêu dữ liệu, nên phải nêu tay (F20 T049).
+# av: mở bánh xe Windows bản 12.3 đến 19.1 ngày 31/12/2026, bản nào cũng có libx264 và libx265 mà libavcodec gọi tới.
+BUNDLED: dict[str, str] = {"av": "GPL-2.0-or-later (libx264, libx265 kèm trong bánh xe)"}
 
 
 def classify(expr: str) -> str:
@@ -93,7 +96,8 @@ def python_rows(only: Path | None) -> list[tuple[str, str]]:
         name = dist.metadata.get("Name") or "?"
         if wanted is not None and _norm(name) not in wanted:
             continue
-        rows.append((f"{name}=={dist.version}", _python_license(dist)))
+        parts = (_python_license(dist), BUNDLED.get(_norm(name), ""))
+        rows.append((f"{name}=={dist.version}", " AND ".join(p for p in parts if p)))
     return sorted(set(rows))
 
 

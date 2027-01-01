@@ -125,6 +125,11 @@ CATALOGUE = frozenset(
         "HOUSEHOLD:CHECK_REQUESTED",  # F38 T022 (AC-F38-03, AC-F38-12), 18/12/2026
         "HOUSEHOLD:LINK",  # F38 T042 (AC-F38-20, AC-F38-21), 18/12/2026
         "HOUSEHOLD:UNLINK",  # F38 T042 (AC-F38-22), 18/12/2026
+        # F40 T040: danh sách theo dõi mô phỏng của sa bàn, 31/12/2026
+        "SANDBOX:WATCH_CREATED",
+        "SANDBOX:WATCH_REPLACED",
+        "SANDBOX:WATCH_CLEARED",
+        "SANDBOX:WATCH_EXPIRED",
         # F32 điểm danh an toàn, 18/12/2026: vòng đời đợt, câu trả lời (không nguyên văn), bộ giả lập
         "CHECKIN:DRAFT",
         "CHECKIN:APPROVED",

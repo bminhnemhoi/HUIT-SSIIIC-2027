@@ -1,7 +1,7 @@
 """Đếm nguồn theo người quan sát gốc (F10 US5, research.md R-08, contracts/credibility-function.md).
 
-Một người quan sát là các tin cùng số liên lạc, cùng dấu vân tay văn bản (tin trùng chữ) hoặc cùng bức ảnh. Nguồn trực tiếp là người
-tự báo, người tại chỗ, đội cứu hộ; người thân là nguồn gián tiếp. Tin chia sẻ lại, tin "đồng loạt" và tin của số từng
+Một người quan sát là các tin cùng số liên lạc, cùng dấu vân tay văn bản (tin trùng chữ) hoặc cùng bức ảnh. Tin chép lại
+rồi sửa vài chữ mang dấu vân tay của tin gốc (``first_wording``, research.md R-11). Nguồn trực tiếp là người tự báo, người tại chỗ, đội cứu hộ; người thân là nguồn gián tiếp. Tin chia sẻ lại, tin "đồng loạt" và tin của số từng
 báo sai không cộng nguồn. Đồng loạt và số từng báo sai cần lịch sử của cả đợt, nên trung tâm phát hiện rồi ghi lên sự vụ
 (``Incident.excluded_reports``); các hàm ở đây chỉ đọc sự vụ, tất định, không gọi mạng.
 
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from datetime import timedelta
+from itertools import pairwise
 
 from cuunan.domain.enums import Channel, EvidenceType, SenderKind
 from cuunan.domain.models import (
@@ -21,7 +22,8 @@ from cuunan.domain.models import (
     SourceExclusion,
     SourceTally,
 )
-from cuunan.nlp.normalize import fingerprint, normalize_for_match, replace_phones, to_nfc_clean
+from cuunan.fusion.named_people import people, person_keys, shared_people
+from cuunan.nlp.normalize import fingerprint, jaccard, normalize_for_match, replace_phones, to_nfc_clean
 from cuunan.nlp.own_words import own_words
 
 # Người có mặt ở hiện trường (F10 GĐ1): mỗi người là một nguồn trực tiếp, khóa theo ``source``; không phải gọi lại (I2)
@@ -31,6 +33,11 @@ RECORDED_BY_VI = " (ghi bởi "  # ngăn người quan sát với cán bộ ghi 
 RELATIVE_ONLY_CAP = 0.6
 # Tin ngắn hơn chừng này từ không lấy dấu vân tay: "cứu với" của ba hộ khác nhau không phải một người hay một đợt dựng
 MIN_FINGERPRINT_WORDS = 6
+# Tin chép sửa vài chữ (research.md R-11): độ giống Broder (1997) trên các cặp từ liền nhau. Hai hộ cạnh nhau tả cùng cảnh
+# ngập bằng một câu ngắn giống nhau tới 0,8, nên chỉ xét tin dài, như ``COPY_WORDS`` của bước gộp trùng [Mục tiêu]
+NEAR_COPY_SIM, NEAR_COPY_WORDS = 0.6, 20
+# Một sự vụ rất đông tin thì chỉ so với chừng này nội dung khác nhau gần nhất, để một tin không giữ khóa kho lâu
+NEAR_COPY_COMPARED = 50
 
 
 def text_fingerprint(text: str) -> str | None:
@@ -42,6 +49,41 @@ def text_fingerprint(text: str) -> str | None:
     if len(normalize_for_match(words).split()) < MIN_FINGERPRINT_WORDS:
         return None
     return fingerprint(words)
+
+
+def same_wording(a: str, b: str) -> bool:
+    """Hai tin là một bài chép rồi sửa vài chữ, thêm đầu đuôi hay đảo vế câu.
+
+    Khác bất kỳ con số nào (số người, tuổi, số nhà, giờ) hay nêu hai người khác nhau thì không phải: có thể là lời của hộ
+    bên cạnh."""
+    x, y = (normalize_for_match(replace_phones(own_words(to_nfc_clean(t)), " ")).split() for t in (a, b))
+    if min(len(x), len(y)) < NEAR_COPY_WORDS:
+        return False
+    if sorted(filter(_has_digit, x)) != sorted(filter(_has_digit, y)):
+        return False
+    if jaccard({f"{v} {w}" for v, w in pairwise(x)}, {f"{v} {w}" for v, w in pairwise(y)}) < NEAR_COPY_SIM:
+        return False
+    named, other = person_keys(a), person_keys(b)
+    return not (people(named) and people(other)) or bool(shared_people(named, other))
+
+
+def _has_digit(word: str) -> bool:
+    return any(c.isdigit() for c in word)
+
+
+def first_wording(text: str, earlier: Iterable[tuple[str | None, str]]) -> str | None:
+    """Dấu vân tay để đếm người quan sát: của tin sớm hơn mà ``text`` chép lại, không có thì của chính ``text``.
+
+    ``earlier`` là (dấu vân tay, chữ) của các tin đã có trong CÙNG sự vụ, cũ trước. Không so qua sự vụ khác: hai hộ cùng
+    thôn có câu chữ gần giống nhau là chuyện thường."""
+    own = text_fingerprint(text)
+    if own is None:
+        return None
+    wordings = {said: words for said, words in earlier if said is not None}
+    if own in wordings:
+        return own
+    recent = list(wordings.items())[-NEAR_COPY_COMPARED:]
+    return next((said for said, words in recent if same_wording(text, words)), own)
 
 
 def _is_relative(req: ExtractedRequest) -> bool:

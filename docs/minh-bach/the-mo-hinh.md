@@ -64,6 +64,11 @@ Hệ thống **Kairos** là kiến trúc lai có máy trạng thái tất địn
 | 23/12/2026 | Phát lại S1, 77 tin | `qwen3:1.7b` | `cached` | `specs/007-typed-extraction/research.md` R-07 |
 | 11, 22 và 23/12/2026 | 24 ca chèn lệnh | Không có; `qwen3:1.7b` | `rules`; `live` | `eval/README.md` |
 | 11/12/2026 | 5 ca viết lại báo cáo | `qwen3:1.7b` | `live` | `eval/README.md` |
+| 30/12/2026 | 119 ca bộ ca phát triển (F24 T005) | Không có | `rules` | `eval/README.md` |
+| 30/12/2026 | 10 kịch bản đầu–cuối, `pass^5` (F24 T039) | `qwen3:1.7b` | `live` | `eval/results/2026-12-30-pass5/report.md` |
+| 30/12/2026 | 5 ca viết lý do xếp mức (F11 T020) | Không có; `qwen3:1.7b` | `rules`; `live` / `rules` (rơi mẫu an toàn) | `eval/README.md` |
+| 30/12/2026 | 8 cặp gộp trùng biên (F09 T041) và 8 ca diễn giải điều động (F14 T031) | Không có; `qwen3:1.7b` | `rules`; `live` / `rules` (rơi mẫu an toàn) | `eval/README.md` |
+| 30/12/2026 | 2 tin gõ trực tiếp qua API đo thời gian hàng đợi (F07 T020) | `qwen3:1.7b` | `live` | `specs/007-typed-extraction/research.md` R-04 |
 
 ---
 
@@ -87,7 +92,7 @@ Các chỉ số dưới đây hiện chỉ nêu ngưỡng thiết kế mang nhã
 - **Dữ liệu phát triển là dữ liệu tổng hợp**: Kịch bản `S1` (77 tin) và bộ `eval/cases/tiep-nhan.yaml` là tập phát triển tổng hợp, không đại diện đầy đủ cho ngôn ngữ địa phương thực tế mọi vùng miền và không được dùng làm số đo cuối.
 - **Chất lượng trên tiếng Việt thực địa chưa đo**: mọi tin đang có đều là tin tổng hợp. Chưa có số nào trên tin thật của người dân.
 - **Tiếng Việt thực địa không dấu & chữ nhập nhằng**: Hệ thống cố ý không đoán dấu cho các chữ nhập nhằng (`ba tôi`, `năm nay`, `hông`) để tránh đổi sai nhóm dễ tổn thương; các ca mơ hồ được giữ nguyên hoặc chuyển người duyệt.
-- **Vùng ngập tham chiếu ở GĐ0 là vùng tổng hợp**: Cho tới khi F10 tích hợp dữ liệu ngập thực địa/vệ tinh, bằng chứng vùng ngập quanh tâm xã chỉ phục vụ kiểm thử và minh họa.
+- **Vùng ngập của S1 là ảnh vệ tinh, nhưng chưa giúp được nhiều**: từ 31/12/2026, S1 dùng lớp ngập thật Copernicus EMSR848 (ảnh Sentinel-1). Tin thường chỉ cho biết vị trí tới cấp xã, nên lớp này chưa làm tăng độ tin cậy của sự vụ nào; hộ nằm ngoài vùng ngập trên ảnh không có nghĩa là hộ khô. Các kịch bản khác vẫn dùng vùng tổng hợp, chỉ để kiểm thử và minh họa.
 - **Môi trường Windows có chính sách kiểm soát ứng dụng**: Một số thư viện biên dịch native (`_vroom`, `ormsgpack`) có thể bị chặn cục bộ trên máy cá nhân; kiểm chứng đầy đủ chạy trên Linux CI và máy demo chuẩn.
 
 ---
@@ -106,9 +111,9 @@ Cả ba đã sửa trong mã. Mỗi lỗi có kiểm thử chạy lại ở CI �
 
 ### 7.2 Chưa sửa
 
-- **F06, F07 — Chữ kéo dài lúc hoảng loạn**: bộ quy tắc không rút gọn chữ kéo dài. Tin "cứuuuu với nuocccc dâng tới cổ rồi" hiện không ra dấu hiệu nguy hiểm tính mạng.
-- **F07 — Người già tự xưng mà không nói tuổi**: người gọi xưng "bà", nói "chân bà yếu" thì bộ quy tắc chưa nhận ra người già. Ca này nằm trong `eval/cases/ban-ghi-cuoc-goi.yaml` với dấu `known_defect`.
-- **F07 — Mô hình nhỏ bịa chi tiết (chỉ khi bật mô hình)**: `qwen3:1.7b` từng gắn "trẻ sơ sinh", "5 người" cho tin không nói vậy (`eval/README.md`, lượt đo ngày 23/12/2026). Nhóm dễ tổn thương và nguy cơ được đối chiếu lại với chữ của tin (`backend/src/cuunan/extraction/grounding.py`). Số người thì chưa được đối chiếu: hệ thống lấy số lớn hơn giữa mô hình và quy tắc.
+Hai ca chữ viết từng nằm ở đây đã sửa ngày 02/01/2027: chữ kéo dài ("cứuuuu với nuocccc dâng tới cổ rồi", `backend/tests/test_casual_typing.py`) và người già tự xưng "bà", chân yếu, không leo lên được (`backend/tests/test_rules_cannot_move.py`).
+
+- **F07 — Mô hình nhỏ bịa chi tiết (chỉ khi bật mô hình)**: `qwen3:1.7b` từng gắn "trẻ sơ sinh", "5 người" cho tin không nói vậy (`eval/README.md`, lượt đo ngày 23/12/2026). Nhóm dễ tổn thương và nguy cơ được đối chiếu lại với chữ của tin (`backend/src/cuunan/extraction/grounding.py`). Số người mà chỉ mô hình nói ra, tin không có con số nào đếm người, thì sự vụ chờ người duyệt (từ `mcda-v8`).
 - **F08 — Địa chỉ chỉ có tên thôn hoặc mốc dân gian ngoài danh bạ**: khi tin không có tọa độ GPS, Plus Code và tên xã rõ ràng, vị trí chỉ đạt mức `KHONG_RO` hoặc rơi về tâm xã với bán kính bất định lớn; cán bộ trực phải gọi lại và ghim bản đồ.
 - **F11 — Tin vừa báo "đã an toàn" vừa báo nguy hiểm**: hệ thống đánh dấu `partly_safe` và không tự xếp là tin đã an toàn. Tin không rõ ai đang nói thì vẫn cần người đọc. Ca hàng xóm an toàn, nhà mình còn người trên mái đã có trong `eval/cases/loi-da-biet.yaml`.
 

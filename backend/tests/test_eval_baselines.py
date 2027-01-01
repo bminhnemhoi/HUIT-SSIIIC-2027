@@ -176,6 +176,20 @@ def test_patches_are_removed_when_the_run_fails():
     assert center_module.credibility is before
 
 
+def test_a_failed_run_names_the_message_not_its_words(monkeypatch):
+    """Lần đo trên tập giữ riêng chạy qua đây: câu ngoại lệ mang chữ của tin không được đi tiếp ra ngoài."""
+
+    def ingest(_self, text, *_, **__):
+        raise ValueError(f"không đọc được: {text}")
+
+    monkeypatch.setattr(center_module.CommandCenter, "ingest", ingest)
+    with pytest.raises(RuntimeError) as caught:
+        ablations.run_variant(SMALL)
+    assert str(caught.value).startswith("lượt phát lại có 4 tin lỗi (T-0: ValueError; T-1: ValueError")
+    assert "nước" not in str(caught.value)
+    assert "không đọc được" not in str(caught.value)
+
+
 def test_dispatch_delta_counts_unserved_and_late_incidents():
     full = {
         "a": {"level": "P1", "eta_minutes": 10.0},
@@ -255,7 +269,9 @@ def test_explicit_area_settings_win(tmp_path):
 def test_s1_keeps_the_default_area():
     base = Settings()
     got = settings_for(base, load_scenario(base.data_dir, S1))
-    assert got.model_dump() == base.model_dump()
+    # chỉ khác hai tệp của đúng sự kiện này: ảnh ngập và mưa (F10 T035); địa bàn, đội và mọi khóa khác giữ mặc định
+    changed = {k for k, v in got.model_dump().items() if v != base.model_dump()[k]}
+    assert changed == {"flood_layer_file", "rainfall_file"}
     assert settings_at_startup(base.model_copy(update={"scenario": "khong-co"})).scenario == "khong-co"
 
 

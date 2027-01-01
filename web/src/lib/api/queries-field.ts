@@ -2,16 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
-import type { LedgerEntry } from "./types";
 import { useIdentity } from "@/lib/identity";
 
-/**
- * Màn Đội (F15 T020, T026, T029): hộ trong phạm vi thẻ nhiệm vụ và dấu "Đã kiểm tra".
- *
- * Mã thẻ không có trong `IncidentView` và máy chủ chưa mở đường đọc thẻ, nên lấy mã thẻ đang hiệu lực từ nhật ký
- * quyết định của chính sự vụ: bản ghi `CARD:TAO` mang `card_id`, `team_id`; `CARD:THU_HOI` đánh dấu thẻ đã thu hồi.
- * Chỉ đọc, không đoán mã.
- */
+/** Màn Đội (F15 T029): hộ trong phạm vi thẻ nhiệm vụ và dấu "Đã kiểm tra". Thẻ đọc ở `queries-orders.ts`. */
 
 export interface CardHousehold {
   household_id: string;
@@ -40,51 +33,18 @@ export function parseCardHousehold(raw: unknown): CardHousehold | null {
   };
 }
 
-/** Mã thẻ đang hiệu lực của đội trong nhật ký của sự vụ; `null` khi chưa có thẻ hoặc thẻ đã thu hồi. */
-export function findCardId(entries: readonly LedgerEntry[], incidentId: string, teamId: string): string | null {
-  let candidate: string | null = null;
-  const revoked = new Set<string>();
-  for (const entry of entries) {
-    if (entry.incident_id !== null && entry.incident_id !== incidentId) continue;
-    const cardId = entry.payload?.card_id;
-    if (typeof cardId !== "string" || cardId === "") continue;
-    if (entry.action === "CARD:THU_HOI") revoked.add(cardId);
-    if (entry.action === "CARD:TAO" && entry.payload?.team_id === teamId) candidate = cardId;
-  }
-  return candidate !== null && !revoked.has(candidate) ? candidate : null;
-}
-
 const key = {
-  card: (incidentId: string, teamId: string) => ["field", "card", incidentId, teamId] as const,
   households: (cardId: string, teamId: string) => ["field", "households", cardId, teamId] as const,
 };
 
-/** Mã thẻ đang hiệu lực của đội cho một sự vụ đang mở. */
-export function useActiveCardId(incidentId: string, teamId: string) {
-  const identity = useIdentity();
-  return useQuery({
-    queryKey: key.card(incidentId, teamId),
-    queryFn: async ({ signal }) => {
-      const entries = await api<LedgerEntry[]>(
-        `/api/ledger?incident_id=${encodeURIComponent(incidentId)}&limit=5000`,
-        { signal, identity },
-      );
-      return findCardId(entries, incidentId, teamId);
-    },
-    enabled: Boolean(incidentId && teamId),
-    staleTime: 30_000,
-    retry: false,
-  });
-}
-
 /** Hộ trong phạm vi thẻ. Máy chủ chỉ trả cho đội trưởng của đúng đội cầm thẻ; lỗi hiện nguyên câu của máy chủ. */
-export function useCardHouseholds(cardId: string | null, teamId: string) {
+export function useCardHouseholds(cardId: string, teamId: string) {
   const identity = useIdentity();
   return useQuery({
-    queryKey: key.households(cardId ?? "", teamId),
+    queryKey: key.households(cardId, teamId),
     queryFn: async ({ signal }) => {
       const rows = await api<unknown[]>(
-        `/api/cards/${encodeURIComponent(cardId ?? "")}/households?team_id=${encodeURIComponent(teamId)}`,
+        `/api/cards/${encodeURIComponent(cardId)}/households?team_id=${encodeURIComponent(teamId)}`,
         { signal, identity },
       );
       return rows.map(parseCardHousehold).filter((row): row is CardHousehold => row !== null);
@@ -104,8 +64,7 @@ export function useMarkHouseholdChecked() {
         `/api/cards/${encodeURIComponent(cardId)}/households/${encodeURIComponent(householdId)}/checked`,
         { method: "POST", body: { team_id: teamId }, identity },
       ),
-    onSuccess: (_data, vars) => {
-      void qc.invalidateQueries({ queryKey: key.households(vars.cardId, vars.teamId) });
-    },
+    // Chờ đọc lại xong: nút của hộ vừa ghi không mở lại trong lúc danh sách còn cũ.
+    onSuccess: (_data, vars) => qc.invalidateQueries({ queryKey: key.households(vars.cardId, vars.teamId) }),
   });
 }

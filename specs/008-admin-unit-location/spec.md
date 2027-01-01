@@ -566,7 +566,7 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-08 | Đạt | `backend/tests/test_geo.py::test_locate_coordinates_give_full_plus_code`; dữ liệu sự vụ: `backend/tests/test_api.py::test_incident_view_has_precision_and_plus_code` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-09 | Đạt | `backend/tests/test_geo.py::test_short_plus_code_far_from_commune_rejected`; `backend/tests/test_geo.py::test_short_plus_code_is_stored_in_full` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-10 | Đạt | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` (đúng tin của tiêu chí qua cả luồng; cập nhật 22/12, Claude, Minh chưa rà); `backend/tests/test_location_area.py::test_old_names_with_out_of_area_pin_asks_again` (mức bước định vị) | — |
-| AC-F08-11 | Một phần | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` (đúng tin của tiêu chí qua cả luồng; cập nhật 22/12, Claude, Minh chưa rà) | Bàn trực hiện lý do: T034 |
+| AC-F08-11 | Đạt | `backend/tests/test_center_flow.py::test_out_of_area_pin_with_in_area_commune_waits_for_operator` (đúng tin của tiêu chí qua cả luồng; cập nhật 22/12, Claude, Minh chưa rà); trên màn hình: `web/test/ledger-vocab.test.mjs`, `web/test/location.test.mjs` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F08-12 | Đạt | `backend/tests/test_center_flow.py::test_province_only_needs_info`; `backend/tests/test_geo.py::test_ward_named_like_province_needs_unit_word`; `backend/tests/test_geo.py::test_province_name_alone_names_no_commune` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-13 | Đạt | `backend/tests/test_geo.py::test_ambiguous_bare_name_needs_evidence_or_hint`; hòa điểm thì không đoán: `backend/src/cuunan/geo/admin.py:217-219` | — |
 | AC-F08-14 | Đạt | `backend/tests/test_center_flow.py::test_citizen_reply_unblocks_need_info` (cập nhật 23/12, Claude, Minh chưa rà) | — |
@@ -581,15 +581,15 @@ vị trí trong địa bàn, có bán kính bất định trung thực.
 | AC-F08-23 | Đạt | `backend/tests/test_geo_boundaries.py::test_pin_recomputes_commune` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-24 | Đạt | `backend/tests/test_geo_boundaries.py::test_bbox_point_outside_province_is_out_of_area` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F08-25 | Đạt | `backend/tests/test_geo_boundaries.py::test_device_accuracy_sets_uncertainty` (độ chính xác 350 m cho độ phân giải tọa độ và bán kính 350 m); hợp đồng `Location.accuracy_m` chủ F01 duyệt 19/12/2026 (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
-| AC-F08-26 | Một phần | `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`, `::test_phone_far_away_does_not_replace_the_commune_in_the_message` (23/12, Claude, Minh chưa rà) | T038 (bàn trực hiện câu báo, Vai D); chủ F01 duyệt trường mới |
-| AC-F08-27 | Một phần | `backend/tests/test_geo_split_communes.py` (23/12, Claude, Minh chưa rà) | T038 (bàn trực hiện câu báo, Vai D) |
+| AC-F08-26 | Đạt | `backend/tests/test_geo_boundaries.py::test_pin_far_from_the_commune_named_is_flagged`, `::test_phone_far_away_does_not_replace_the_commune_in_the_message` (23/12, Claude, Minh chưa rà); trên màn hình: ca "cau bao vi tri con chua chac" `web/e2e/detail-marks.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F08-27 | Đạt | `backend/tests/test_geo_split_communes.py` (23/12, Claude, Minh chưa rà); trên màn hình: ca "cau bao vi tri con chua chac" `web/e2e/detail-marks.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F08-28 | Đạt | `backend/tests/test_geo_hamlets.py::test_named_hamlet_moves_the_point_and_narrows_the_circle`, `::test_a_pin_still_beats_the_hamlet` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-29 | Đạt | `backend/tests/test_geo_hamlets.py::test_numbered_hamlet_keeps_the_commune_centre`, `::test_two_places_with_the_name_keep_the_commune_centre`, `::test_a_name_the_map_does_not_have_says_nothing` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-30 | Đạt | `backend/tests/test_geo_hamlets.py::test_hamlet_tells_which_half_of_a_split_commune` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-31 | Đạt | `backend/tests/test_search_area.py::test_api_returns_places_and_shapes`, `::test_first_part_is_a_small_piece_of_the_commune`, `::test_split_commune_searches_both_halves` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-32 | Đạt | `backend/tests/test_search_area.py::test_api_says_why_there_is_no_area`, `::test_small_commune_keeps_the_circle` (24/12, Claude, Minh chưa rà) | — |
 | AC-F08-33 | Đạt | `backend/tests/test_search_area.py::test_asking_changes_nothing` (24/12, Claude, Minh chưa rà) | — |
-| AC-F08-34 | Chưa | Máy chủ đã trả đủ dữ liệu để vẽ | T048 (Vai D) |
+| AC-F08-34 | Đạt | Máy chủ đã trả đủ dữ liệu để vẽ; trên màn hình: `web/e2e/vung-tim.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F08-35 | Đạt | `backend/tests/test_place_note.py`, `web/test/location.test.mjs`, `web/e2e/final-rehearsal.spec.ts` bước 6 (25/12, Claude, Minh chưa rà) | — |
 
 Ghi chú đối chiếu:

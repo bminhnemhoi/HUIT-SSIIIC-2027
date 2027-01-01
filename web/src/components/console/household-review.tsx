@@ -7,6 +7,8 @@ import { HOUSEHOLD_ROLES } from "@/lib/api/gd1";
 import { useHouseholdCoverage, useHouseholdReview, useRequestHouseholdCheck } from "@/lib/api/gd1-queries";
 import type { HouseholdCoverage, HouseholdReviewRow } from "@/lib/api/gd1-types";
 import { useIdentity } from "@/lib/identity";
+import { signedCm } from "@/lib/sandbox";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { BulkStatusForm, HouseholdStatusForm } from "./household-status-form";
 
@@ -19,13 +21,15 @@ const REVIEW_PAGE_SIZE = 200;
 const QUIET_BUTTON =
   "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-secondary px-4 text-ui-sm font-semibold text-ink transition-colors hover:bg-select disabled:cursor-default disabled:text-ink-faint";
 
-/** Dòng độ phủ "Đã rõ X / Y hộ trong vùng ngập"; tỉ lệ dưới 0,8 thì cảnh báo bằng chữ và data-tone. */
-function CoverageText({ coverage }: { coverage: Pick<HouseholdCoverage, "known" | "in_flood" | "ratio"> }) {
-  if (coverage.in_flood <= 0) return null;
+/** Dòng độ phủ "Đã rõ X / Y hộ trong vùng ngập", kèm số hộ ngoài ảnh vệ tinh; tỉ lệ dưới 0,8 thì cảnh báo bằng chữ và data-tone. */
+function CoverageText({ coverage }: { coverage: Pick<HouseholdCoverage, "known" | "in_flood" | "ratio" | "outside_image"> }) {
+  const outside = coverage.outside_image ?? 0;
+  if (coverage.in_flood <= 0 && outside <= 0) return null;
   const warn = coverage.ratio != null && coverage.ratio < COVERAGE_WARN_BELOW;
   return (
     <span data-tone={warn ? "warn" : undefined} className={warn ? "font-medium text-review-ink" : "text-ink-soft"}>
       Đã rõ {coverage.known} / {coverage.in_flood} hộ trong vùng ngập
+      {outside > 0 && `; ${outside} hộ ngoài ảnh vệ tinh, chưa biết có ngập hay không`}
     </span>
   );
 }
@@ -91,8 +95,10 @@ export function PanelHeader({ title, onClose }: { title: string; onClose: () => 
  * Lý do do máy chủ ghép "cờ · cờ · im lặng X giờ · ghi chú": cờ đã có dòng riêng nên bỏ khỏi đây, và im lặng từ hai
  * ngày trở lên thì nói bằng ngày.
  */
-export function householdReason(r: Pick<HouseholdReviewRow, "reason_vi" | "flags" | "silent_minutes">): string {
-  const rest = r.reason_vi.split(" · ").slice(r.flags.length).join(" · ") || r.reason_vi;
+export function householdReason(r: Pick<HouseholdReviewRow, "reason_vi" | "flags" | "silent_minutes" | "basis">): string {
+  // Dòng mô phỏng (F40) và dòng ngoài ảnh vệ tinh có thêm một phần đứng đầu; phần đó hiện thành nhãn riêng.
+  const skip = r.flags.length + (r.basis === "mo_phong" || r.basis === "ngoai_anh" ? 1 : 0);
+  const rest = r.reason_vi.split(" · ").slice(skip).join(" · ") || r.reason_vi;
   const days = Math.floor((r.silent_minutes ?? 0) / 1440);
   const text = days >= 2 ? rest.replace(/im lặng \d+ giờ( \d+ phút)?/i, `im lặng ${days} ngày`) : rest;
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -125,10 +131,7 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
   const total = review.data?.total ?? 0;
   const cov = coverage.data;
   const ask = (householdId: string) => {
-    check.mutate(
-      { householdId },
-      { onSuccess: () => toast.success("Đã gửi đề nghị cho người chỉ huy") },
-    );
+    send(check, { householdId }, { confirm: () => toast.success("Đã gửi đề nghị cho người chỉ huy") });
   };
 
   return (
@@ -224,6 +227,16 @@ function HouseholdRow({
         <span className="min-w-0 text-ui-md font-semibold text-ink">{thonLabel(r.thon)} <span className="text-ui-sm font-normal text-ink-soft">{r.household_id}</span></span>
         <span className="shrink-0 text-ui-sm text-ink-soft tabular">{r.members} người</span>
       </div>
+      {r.simulated_stage_delta_cm != null && (
+        <p className="mt-1 w-fit rounded-control bg-secondary px-2 py-1 text-ui-xs font-semibold text-ink">
+          Theo mô phỏng {signedCm(r.simulated_stage_delta_cm)}, chưa ngập
+        </p>
+      )}
+      {r.basis === "ngoai_anh" && (
+        <p className="mt-1 w-fit rounded-control bg-secondary px-2 py-1 text-ui-xs font-semibold text-ink">
+          Ngoài ảnh vệ tinh, chưa biết có ngập
+        </p>
+      )}
       {r.flags.length > 0 && <p className="mt-0.5 text-xs text-ink-soft">{r.flags.join(", ")}</p>}
       <p className="mt-1 text-ui-sm text-ink">{householdReason(r)}</p>
       <div className="mt-2 flex flex-wrap gap-2">

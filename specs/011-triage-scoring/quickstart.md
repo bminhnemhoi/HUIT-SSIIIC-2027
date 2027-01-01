@@ -88,5 +88,13 @@ Mã ở commit `6815f6e` (đã có khối θ1, θ2), `CUUNAN_MODE=OFFLINE`, ch�
 |---|---|
 | 1 | Bộ lệnh đầu của F06 và F11 chạy chung: 921 đạt, 4 xfail, 0 hỏng |
 | 2 | Phát lại S1: `p1_recall` 1,0; `incident_p1_recall` 1,0; `urgency_accuracy` 0,545; `abstained_rate` 0,169 |
-| 3 | `/api/meta` có `triage_thresholds` (65, 40) và `triage_model_version` `mcda-v8`; tin 12 người ra `CHO_NGUOI_DUYET`, `REVIEW`, lý do có "xem xét P1" |
+| 3 | `/api/meta` có `triage_thresholds` (65, 40) và `triage_model_version` `mcda-v10`; tin 12 người ra `CHO_NGUOI_DUYET`, `REVIEW`, lý do có "xem xét P1" |
 | 5 | `check_specs --strict` không lỗi |
+
+## Lần chạy bộ ca lý do bằng mô hình cục bộ ngày 30/12/2026 (T020)
+
+Cách chạy: commit `476823ef`, máy phát triển Intel i7-11850H / 31,7 GB RAM / NVIDIA T1200 4 GB (Windows 11, Node `v24.14.1`), Ollama cục bộ `qwen3:1.7b`, `CUUNAN_LLM_CACHE_PATH` đặt ra tệp tạm.
+
+| Bước | Kết quả |
+|---|---|
+| 4 (`eval/rationale.yaml`) | `npx promptfoo@0.126.0 eval -c eval/rationale.yaml -j 1 --no-cache`: 10/10 đạt (5 quy tắc + 5 Ollama), mã thoát `0`, 31 giây (2,0–5,8 giây/ca, không quá hạn 5 giây). Ca `01` (P1 trẻ sơ sinh mắc kẹt nước dâng) ra nhãn `live` với `qwen3:1.7b` (trích mã bằng chứng hợp lệ `ev-9f37899193`, giữ nguyên P1 và U = 79,1); ca `02`–`05` chạy 2,0–2,6 giây và được cổng `gate_rationale` rơi về mẫu `rules` an toàn khi đầu ra mô hình chưa đạt bộ kiểm |

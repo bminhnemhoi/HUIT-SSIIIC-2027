@@ -1,0 +1,3 @@
+# Cặp tự đặt để lượt chạy thử của eval/measure_once.py đi hết mọi bước. T2 sai có chủ ý. Không phải tập đo.
+- {id: T1, input: "nuoc len nhanh", reference: "Nước lên nhanh"}
+- {id: T2, input: "nước lên", reference: "Lũ rút"}

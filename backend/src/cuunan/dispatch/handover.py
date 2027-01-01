@@ -148,13 +148,14 @@ def summary_vi(inc: Incident, *, hide_proposal: bool = False) -> str:
     if inc.vulnerable:
         people += " (có " + ", ".join(VULNERABLE_VI[v] for v in inc.vulnerable) + ")"
     level = inc.triage.category.value if inc.triage else "chưa xếp mức"
+    sure = f"{inc.credibility:.2f}".replace(".", ",")
     hazards = ", ".join(HAZARD_VI[h] for h in inc.hazards) or "chưa rõ loại nguy hiểm"
     evidence = ", ".join(f"{e.type.value} {e.evidence_id}" for e in inc.evidence) or "chưa có"
     if hide_proposal:
         return f"Vị trí: {place}. Số người: {people}. Nguy hiểm: {hazards}. Bằng chứng: {evidence}."
     return (
         f"Vị trí: {place}. Số người: {people}. Mức: {level}; nguy hiểm: {hazards}. "
-        f"Bằng chứng: {evidence}. Độ tin cậy: {inc.credibility:.2f}."
+        f"Bằng chứng: {evidence}. Độ tin cậy: {sure}."
     )
 
 

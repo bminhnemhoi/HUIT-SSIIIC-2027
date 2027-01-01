@@ -296,6 +296,7 @@ def test_medical_message_of_the_acceptance_criterion_with_the_shipped_table(cent
         "Độ tin cậy: ",
     ):
         assert part in card["summary_vi"], part
+    assert re.search(r"Độ tin cậy: 0,\d\d\.$", card["summary_vi"]), "số thập phân đọc theo kiểu Việt Nam"
 
     center.record_handover(iid, "115", operator)
     [entry] = [e for e in center.ledger.for_incident(iid) if e.action == "HANDOVER"]

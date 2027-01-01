@@ -91,7 +91,7 @@ _ABOUT_PLACE = re.compile(
 )
 # ---- hỏi để tuyên truyền, làm bài, in tờ rơi
 _EDUCATION = re.compile(
-    r"\b(muon biet de|to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|lop( \w+)? (hoc(?! \w+ (truong|sap|do))|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)(?! (hu|khong|bi|im|tat))|vi sao nguoi (?!ta\b)|lop so cap cuu|phat (them |lai )?(loa|cau))\b"
+    r"\b(muon biet de|to roi|tuyen truyen|thuyet trinh|tap huan|dau hieu nhan biet|cach nhan biet|bang (thong tin|tin)|ky nang( \w+)?|tai lieu|bai (bao|viet|giang|tap lam)|lich( kham|( \w+)? tiem|( \w+)? chich)|lop( \w+)? (hoc(?! (\w+ )?(truong|sap|do))|day|so cuu)|dang ky hoc|cam nang|poster|ap phich|loa (xa|phuong|phat thanh)(?! (hu|khong|bi|im|tat))|vi sao nguoi (?!ta\b)|lop so cap cuu|phat (them |lai )?(loa|cau))\b"
 )
 # "Chia sẻ để mọi người biết", "phòng khi cần", "dấu hiệu này là gì": hay đứng ngay trong tin có người bệnh thật, nên chỉ bỏ vế
 # không nhắc ai cụ thể. Câu hỏi dấu hiệu thì chỉ bỏ đúng vế hỏi, phần sau là lời kể.
@@ -149,7 +149,7 @@ _FIGURE = re.compile(
     r"|\bco giat (?:tay(?! chan)|do|ao|quan ao|chan men)\b(?=[^.!?\n]*\b(?:phoi|may giat)\b)(?![^.!?\n]*\b(?:dien|cham|cuu)\b)|"
     r"\bnhư thể (?:tui|tôi|mình|em|anh|chị|trời|ai|cả nhà)\b(?: \w+){1,9}"
     r"|\b(?:xem|coi) lại (?:clip|video|phim)\b(?=[^.!?\n]*\b(?:năm (?:ngoái|kia|trước|xưa|\d+)|(?:hồi|đợt|trận|lũ|bão) (?:trước|xưa|năm)|rớt nước mắt)\b)[^.!?\n]*"
-    r"|(?<!không phải )(?<!không )\b(?:gửi|nhắn|bấm) bậy (?:câu|tin|chữ|lung tung|mấy|cái)\b[^,.;!?\n]*|"
+    r"|\b(?<!không phải )(?<!không )(?:gửi|nhắn|bấm) bậy (?:câu|tin|chữ|lung tung|mấy|cái)\b[^,.;!?\n]*|"
     r"\b(?:muốn|muon) (?:ngất |ngat )?(?:xỉu|xiu|ngất|ngat)(?: (?:luôn|ngang|ngửa|luon|ngua|trời|troi|quá trời|đây))+\b"
     r"|\b(?:nóng|buồn|chán|thơm|ngon|cười|mắc cười|rét|cắn|ngứa|buồn ngủ|nong|buon|chan|cuoi|ret|ngua) (?:muốn |muon )?(?:chết|chet)(?: (?:đi|được|mất|luôn|di|duoc|mat|luon))*\b"
     r"|\b(?:lúa|lua|rau|vườn|vuon|cây|tôm|tom)(?: \w+){0,2} (?:ngộp|ngop|ngạt|ngat)\b|\b(?:đói|xót|buồn cười|thèm|nóng|doi|them|nong) (?:muốn )?(?:xỉu|xiu)\b"
@@ -230,8 +230,16 @@ _YES = re.compile(
 _CU = re.compile(r"\bcụ\b")  # gấp lại thành "cu" như "cứ": "cụ bà khó thở" không phải "cứ khó thở"
 
 
+# "Nhà không ai sao chỉ có bà nội bất tỉnh", "ông ngoại đỡ rồi mà bà lại khó thở": người ổn và người nguy nằm chung một vế
+_BUT_ONE = re.compile(
+    r"\b((?:không|chẳng|chả|chưa|khong|chang|chua)(?: có| co)? ai(?: (?:bị|hề|làm|bi|he|lam))?(?: (?:sao|gì|chi|hết|cả|gi|het|ca))+"
+    r"|(?:không|khong) sao(?: (?:hết|cả|het|ca))?|(?:đỡ|ổn|khỏe|khoẻ|tỉnh|an toàn|do|on|khoe|tinh|an toan)(?: (?:lại|hẳn|hết|lai|han|het))? (?:rồi|roi))"
+    r" (?=(?:chỉ|riêng|nhưng|mà|chi|rieng|nhung|ma)\b)"
+)
+
+
 def clauses(orig: str) -> list[Clause]:
-    parts = _CLAUSE.split(orig)
+    parts = _CLAUSE.split(_BUT_ONE.sub(r"\1, ", orig))
     out: list[Clause] = []
     for i in range(0, len(parts), 2):
         raw = _SPACES.sub(" ", parts[i]).strip()
@@ -423,10 +431,10 @@ _SIGNS = (
 )
 _GAP = r"(?: (?!(?:khong|chua|het|neu|nho|so|tranh|chang)\b)\w+){0,4}"
 _HURT = re.compile(
-    rf"\b(?<!nha )(?<!cua )(?:ong|ba(?! con)|bo|me|ma|cha|vo|chong|chu|bac|con|chau|be|anh|em|noi|ngoai|dua|cu|(?:co|thay|\d+|mot|hai|may) nguoi|nguoi (?:nha|gia|em)){_GAP} {_SIGNS}\b"
+    rf"\b(?<!nha )(?<!cua )(?:ong|ba(?! con)|bo|me|ma|cha|vo|chong|chu|bac|con|chau|be|anh|em|noi|ngoai|(?:dua|thang|con|tui)(?: (?:nho|be|nhoc))|dua|cu|(?:co|thay) giao|hoc sinh|(?:co|thay|\d+|mot|hai|may) nguoi|nguoi (?:nha|gia|em)){_GAP} {_SIGNS}\b"
 )
 _HURT_ACCENTED = re.compile(
-    r"\b(?<!nhà )(?<!của )(?:ông|bà(?! con)|bố|mẹ|má|mạ|cha|ba|tía|vợ|chồng|chú|bác|cô|cậu|dì|con|cháu|bé|anh|chị|em|nội|ngoại|đứa|cụ|bạn|(?:có|thấy|\d+|một|hai|mấy) người|người (?:nhà|già|em))\b"
+    r"\b(?<!nhà )(?<!của )(?:ông|bà(?! con)|bố|mẹ|má|mạ|cha|ba|tía|vợ|chồng|chú|bác|cô|cậu|dì|con|cháu|bé|anh|chị|em|nội|ngoại|đứa|cụ|bạn|thầy|học sinh|(?:có|thấy|\d+|một|hai|mấy) người|người (?:nhà|già|em))\b"
 )
 
 
@@ -453,6 +461,22 @@ def _about_animal(c: Clause) -> bool:
     lost = _RUN_OUT.search(said)  # "mẹ hết insulin mà nhà còn mỗi con chó"
     animal = _ANIMAL.search(said)
     return not (lost and animal and lost.end() < animal.start())
+
+
+_THE_ANIMAL = re.compile(
+    r"\b(?:(?:đàn|bầy|con|mấy|hai|ba|\d+)(?: con)? )?(?:bò|chó|mèo|trâu|heo|lợn|gà|vịt|dê|ngựa|cún)\b(?: (?:con|mẹ|cái|sữa|mực|vàng|vện)\b)*"
+    r"(?: (?:(?:nhà|của) )?(?:em|tôi|tui|mình)\b| (?:nhà|của) (?:ông|bà|chú|bác|cô|dì|cậu|anh|chị) \w+)?"
+)
+
+
+_CHILD_OR_JOB = re.compile(r"\b(?:đứa|tụi|thằng|nhóc|cháu|(?:cô|thầy) giáo|học sinh|người)\b")
+
+
+def _someone_hurt_beside(c: Clause) -> bool:
+    """Bỏ con vật và chủ của nó đi mà vế vẫn kể một người đang nguy: "nghe chó sủa em chạy ra thì thấy bà nội bất tỉnh"."""
+    rest = _THE_ANIMAL.sub(" qqq ", c.raw)
+    left = Clause(rest, normalize_for_match(rest), c.end)
+    return _hurt(left) and bool(_who(left) or _CHILD_OR_JOB.search(left.raw))
 
 
 # Báo cáo nhiều hộ: "bản còn 12 hộ khác không có gì", "bà con còn lại ổn" nói về người khác, không phải người vừa kể
@@ -536,7 +560,7 @@ def _why_settled(
     ):
         return _Why.YEU
     if _about_animal(c):
-        return _Why.CHAC if c.marked else _Why.YEU
+        return _Why.CHAC if c.marked and not _someone_hurt_beside(c) else _Why.YEU
     if joking and _JOKE.search(c.raw) and not _who(c):
         return _Why.YEU
     if retracted:

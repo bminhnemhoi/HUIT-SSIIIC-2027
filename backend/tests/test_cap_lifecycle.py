@@ -162,7 +162,7 @@ def test_times_in_the_outgoing_report_are_vietnam_time(center, commander, clock)
     second = _export(center, commander)
     assert second.findtext(f"{Q}references") == _ref(first)
     report = center.create_report(commander)
-    assert "Thời điểm: 2025-11-20T01:30:00+07:00" in report.text_vi
+    assert "Thời điểm: 01:30 ngày 20/11/2025 (giờ Việt Nam)" in report.text_vi
     center.approve_report(report.report_id, report.fingerprint, commander)
     with pytest.raises(ValueError, match="đã được duyệt lúc 01:30"):
         center.approve_report(report.report_id, report.fingerprint, commander)
