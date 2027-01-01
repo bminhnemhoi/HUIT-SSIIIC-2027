@@ -17,10 +17,19 @@ import pytest
 import shapely
 
 from cuunan.config import get_settings
-from cuunan.domain.enums import EvidenceType, Hazard, LocationResolution, Priority, Vulnerable
+from cuunan.domain.enums import (
+    ActorKind,
+    EvidenceType,
+    Hazard,
+    LocationResolution,
+    Priority,
+    Role,
+    Vulnerable,
+)
 from cuunan.domain.households import HouseholdState, StatusSource
 from cuunan.domain.models import ClosureLayer, ClosurePolygon
 from cuunan.domain.planar import project, ring_self_intersects, segments_intersect
+from cuunan.domain.state_machine import Actor
 from cuunan.fusion import evidence_for_report
 from cuunan.fusion.evidence import flood_image_note, refresh_zone_evidence
 from cuunan.geo import FloodLayer
@@ -407,6 +416,19 @@ def test_households_outside_the_image_wait_at_the_end_of_the_review_queue(settin
     svc.record_status("H-NGOAI", HouseholdState.DA_SO_TAN, StatusSource.CAN_BO, "truc-a", center.now())
     assert [r.household_id for r in svc.review_queue()] == ["H-UOT"]
     assert svc.coverage().in_flood == 1  # mẫu số độ phủ vẫn chỉ là hộ trong vùng nước
+
+
+def test_households_outside_the_image_stay_on_the_map(settings, tmp_path):
+    """Hộ mất liên lạc có người không tự đi được mà nằm ngoài ảnh thì bản đồ vẫn phải hiện, kèm dấu chưa biết có ngập."""
+    center = CommandCenter(
+        settings.model_copy(update={"flood_layer_file": _small(tmp_path).path}), use_configured_client=False
+    )
+    svc = load(center, hh("H-NGOAI", at=NO_IMAGE), hh("H-KHO", at=FAR), hh("H-UOT", at=WET))
+    shown = svc.map_view(Actor(ActorKind.HUMAN, "truc-a", Role.TRUC_XA))["features"]
+    assert {f["properties"]["household_id"]: f["properties"]["outside_image"] for f in shown} == {
+        "H-NGOAI": True,
+        "H-UOT": False,
+    }
 
 
 def test_a_layer_without_a_known_footprint_adds_nobody(settings):

@@ -185,7 +185,7 @@ Trung bình.
 **Kịch bản chấp nhận**:
 
 1. **AC-F38-06** (tiêu chí 6) — **Given** một ô lưới có ≥ 30 nhà trong vùng ngập và 0 tin trong 6 giờ `[Mục tiêu]`, **When** tính tầng vùng, **Then** ô được tô là "vùng im lặng" kèm số nhà và thời điểm, và không hành động nào được tạo tự động.
-2. **AC-F38-18** — **Given** tầng hộ được bật, **When** hiển thị bản đồ, **Then** mỗi hộ trong vùng ngập là một điểm tô theo trạng thái; hộ "chưa rõ" và "mất liên lạc" nổi hơn hộ đã rõ; ở mức thu nhỏ cả xã, các điểm gom cụm nhưng cụm có hộ "mất liên lạc" có người không tự di chuyển được vẫn hiện riêng.
+2. **AC-F38-18** — **Given** tầng hộ được bật, **When** hiển thị bản đồ, **Then** mỗi hộ trong vùng ngập, và mỗi hộ nằm ngoài ảnh vệ tinh (chưa biết có ngập, chú giải đếm riêng), là một điểm tô theo trạng thái; hộ "chưa rõ" và "mất liên lạc" nổi hơn hộ đã rõ; ở mức thu nhỏ cả xã, các điểm gom cụm nhưng cụm có hộ "mất liên lạc" có người không tự di chuyển được vẫn hiện riêng.
 3. **AC-F38-19** — **Given** cán bộ chọn một vùng im lặng, **When** bấm "đề nghị khảo sát vùng", **Then** hệ thống tạo một sự vụ kiểm tra ở tâm ô với độ phân giải cấp thôn/tổ và bán kính 142 m (nửa đường chéo ô; Vai A chọn ngày 22/12/2026 thay cho mức "vùng" riêng), đi theo đúng đường của AC-F38-03.
 
 ---

@@ -148,14 +148,16 @@ công đúng nguyên văn (T011).
 
 **Lý do**: ADR-0007 yêu cầu ghi công trên giao diện với dữ liệu CC BY 4.0; đề án mục 5.6 liệt kê điều khoản của các nguồn.
 
-**Bảng nguồn** (theo đề án mục 5.6, chưa mở lại trang gốc trong lần soạn này):
+**Bảng nguồn** (cập nhật 02/01/2027, Claude, Minh chưa rà). Kết luận giấy phép lấy từ F10 T029 và
+`docs/minh-bach/ghi-cong.md`, không kiểm lại ở đây:
 
-| Nguồn | Dùng ở F22 | Điều khoản | Việc |
-|---|---|---|---|
-| Open-Meteo (qua F10) | p | CC BY 4.0; miễn phí cho dùng phi thương mại | Ghi công; Vai A xác nhận điều khoản gói miễn phí cho cuộc thi |
-| Google Flood Forecasting | Không, trừ khi Vai A quyết | CC BY 4.0; có danh sách chờ | Câu hỏi mở |
-| Copernicus GFM, EMSR848 | Đối chứng sau sự kiện | Điều khoản Copernicus, ghi công | Không làm đầu vào |
-| Bản tin khí tượng thủy văn | Không ở GĐ1 | Nhập tay | Để thí điểm |
+| Nguồn | Dùng ở F22 | Điều khoản | Câu ghi công | Kết luận |
+|---|---|---|---|---|
+| Open-Meteo (qua F10) | p | CC BY 4.0, API miễn phí chỉ cho dùng phi thương mại (F10 T029; `specs/010-evidence-credibility/research.md` R-05) | "Weather data by Open-Meteo.com" kèm liên kết https://open-meteo.com/ | **Được dùng.** Lớp đang chạy lấy mưa dựng (`rainfall_s1_tong_hop.json`), ghi "tổng hợp của đội"; đổi sang mưa thật thì trường `attribution` của tệp phải mang đúng câu này |
+| Google Flood Forecasting | Không | CC BY 4.0; có danh sách chờ | Không cần | **Không dùng ở Chung kết**: chưa xin quyền truy cập và mã không gọi nguồn này. Muốn dùng khi thí điểm thì Vai A quyết lại |
+| Copernicus EMSR848 (Sentinel-1) | Đối chứng sau sự kiện | Điều khoản Copernicus EMS bản sửa 07/06/2023, đọc 31/12/2026 | "Ngập: Copernicus EMSR848" ở ô ghi công của bản đồ | **Không làm đầu vào** của điểm nguy cơ |
+| Ranh giới xã COD-AB của OCHA | Hình đa giác của lớp | CC BY-IGO 3.0 | "Ranh giới: OCHA, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (CC BY-IGO 3.0)" | **Đang dùng**, câu hiện khi lớp bật |
+| Bản tin khí tượng thủy văn | Không ở GĐ1 | Nhập tay | Không áp dụng | Để thí điểm |
 
 ## R-10 Bậc hiển thị, màu, vị trí lớp
 
