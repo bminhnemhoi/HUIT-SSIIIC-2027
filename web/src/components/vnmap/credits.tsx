@@ -1,12 +1,12 @@
 /**
  * Câu ghi công của trang Toàn quốc (F28 T055), đứng cạnh đúng thứ nó nói tới: Open-Meteo (CC BY 4.0) đòi liên kết cạnh mọi
- * chỗ hiện số liệu, nên bảng thiên tai của hai màn 3D (T074) dùng chung `WeatherCredit`. Câu ghi công ảnh nằm trong ngăn tỉnh ở `vietnam-map.tsx`.
+ * chỗ hiện số liệu. Câu ghi công ảnh nằm trong ngăn tỉnh ở `vietnam-map.tsx`.
  */
 
 /** Câu tiếng Anh giữ nguyên văn theo yêu cầu của Open-Meteo. */
-export function WeatherCredit({ className }: { className?: string }) {
+export function WeatherCredit() {
   return (
-    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" lang="en" className={className}>
+    <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" lang="en">
       Weather data by Open-Meteo.com
     </a>
   );
