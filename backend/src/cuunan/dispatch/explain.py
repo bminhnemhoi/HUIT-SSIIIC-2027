@@ -36,6 +36,7 @@ EXPLAIN_PROMPT_VERSION = "dispatch-explain-2026.12.24.2"
 EXPLAIN_TIMEOUT_S = 4.0
 MAX_TEXT_CHARS = 800
 READABLE_CHARS = 600  # câu theo mẫu dài hơn thì kể bớt lệnh: bảng lệnh đã nằm ngay bên cạnh
+FAR_FROM_ROAD_M = 500  # xe dừng xa nơi cần tới hơn mức này thì phải nói; khớp ``web/src/lib/plans.ts``
 SHOWN = 3  # số lệnh, số P1 chưa có đội được kể từng cái; phần còn lại chỉ đếm
 CLOSING = "Thời gian là ước tính. Người chỉ huy quyết định."
 LEFT_OUT = "Chưa kể sự vụ khác chưa có đội, như sự vụ chưa rõ vị trí, chờ xem lại hoặc ở phương án khác."
@@ -83,6 +84,8 @@ class OrderFact:
     earliest: bool
     access_point_only: bool
     crosses_closure: bool
+    crosses_drawn: bool
+    off_road_m: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +197,8 @@ def plan_facts(
             earliest=n < SHOWN and stop == 1 and _is_earliest(a, incidents[a.incident_id], available, road),
             access_point_only=a.access_point_only,
             crosses_closure=a.crosses_closure,
+            crosses_drawn=a.crosses_drawn,
+            off_road_m=a.off_road_m,
         )
         for n, (a, stop) in enumerate(rows)
     ]
@@ -267,9 +272,17 @@ def _order_vi(o: OrderFact, hide: bool) -> str:
         text += f" Sự vụ này đông hơn sức chở của đội ({o.capacity} người): cần thêm chuyến hoặc thêm đội."
     if o.access_point_only:
         text += " Xe chỉ tới được mép vùng ngập."
+    elif o.crosses_drawn:
+        text += " Đường thẳng tới đó cắt vùng chặn người trực vẽ, máy chưa tìm đường tránh: hỏi đội trước khi duyệt."
     elif o.crosses_closure:
         text += " Đường thẳng tới đó cắt vùng ngập nên có thể lâu hơn."
+    if o.off_road_m >= FAR_FROM_ROAD_M:
+        text += f" Xe không vào tới nơi: đường gần nhất còn cách {_km_vi(o.off_road_m)}."
     return text
+
+
+def _km_vi(metres: int) -> str:
+    return f"{metres} m" if metres < 1000 else f"{metres / 1000:.1f} km".replace(".", ",")
 
 
 def _render(facts: PlanFacts, shown: int, shown_orders: int) -> tuple[str, list[str]]:
@@ -547,7 +560,8 @@ def explain_plan(
         return fallback, None
     # Mô hình không được viết các cảnh báo này (thiếu chỗ, vùng ngập, sự vụ chưa kể), nên lời của nó sẽ làm mất cảnh báo
     if facts.left_out or any(
-        o.over_capacity or o.access_point_only or o.crosses_closure for o in facts.orders
+        o.over_capacity or o.access_point_only or o.crosses_closure or o.off_road_m >= FAR_FROM_ROAD_M
+        for o in facts.orders
     ):
         return fallback, None
     cloud = writer.cloud

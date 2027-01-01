@@ -22,7 +22,7 @@ from cuunan.domain.enums import TeamMode
 from cuunan.geo.closures import containing, crosses, layer_from_flood_geojson
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.road_router import CLASSES, LocalRoadRouter
-from cuunan.geo.routing import RouteNotFoundError
+from cuunan.geo.routing import OutsideRoadDataError, RouteNotFoundError
 from cuunan.replay import ReplayRunner, load_scenario
 from cuunan.replay.scenario import settings_for
 from cuunan.service import CommandCenter
@@ -33,7 +33,7 @@ DATA = Path(__file__).resolve().parents[2] / "data"
 ROADS = DATA / "reference" / "road_graph"
 TABLE = DATA / "reference" / "travel_time" / "travel_times.json"
 S1, S3 = "S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10"
-# Nơi duy nhất trong nhãn không có đường nào trong vòng 5 km (vùng núi, 6,2 km): không giao cho xe, không đoán thời gian.
+# Nơi duy nhất trong nhãn không có đường nào trong vòng 5 km (vùng núi, 6,2 km): thiếu dữ liệu, cặp đó về ước lượng.
 NO_ROAD = {S1: set(), S3: {(16.004362, 107.597858)}}
 
 
@@ -76,7 +76,7 @@ def test_every_road_base_reaches_every_labelled_place(router, scenario_id):
     ratios = []
     for a, b in itertools.product(bases, places):
         if b in NO_ROAD[scenario_id]:
-            with pytest.raises(RouteNotFoundError):
+            with pytest.raises(OutsideRoadDataError):
                 router.route(a, b, exclude=())
             continue
         r = router.route(a, b, exclude=())
@@ -136,7 +136,11 @@ def test_the_travel_table_covers_s1_and_matches_the_road_files(router):
     assert "© OpenStreetMap contributors" in readme
     cells = table.seconds[TeamMode.DUONG_BO]
     for a, b in itertools.product(road_bases, places[::7]):
-        assert cells[at[a]][at[b]] == pytest.approx(router.route(a, b, exclude=()).seconds, abs=1)
+        route = router.route(a, b, exclude=())
+        assert cells[at[a]][at[b]] == pytest.approx(route.seconds, abs=1)
+        assert table.points[at[b] or 0].off_road_m >= round(route.off_road_m) - 1
+    # Có nơi trong nhãn cách đường xe chạy gần nhất hơn 4 km: màn hình phải nói, không để phút trong bảng nói thay
+    assert sum(table.points[at[b] or 0].off_road_m > 500 for b in places) >= 10
 
 
 def test_a_plan_without_the_router_uses_the_table_and_says_so():
@@ -171,6 +175,7 @@ def test_the_flood_route_wins_over_the_table(router):
     detour = router.route(base, place, exclude=exclude).seconds
     assert detour > by_table + 60
     assert a.eta_minutes == pytest.approx(detour / 60, abs=0.1)
+    assert a.off_road_m == round(router.route(base, place, exclude=exclude).off_road_m)
     source = plan_dispatch([inc], [team], now, road=table, flood=flood).travel_time_source
     assert source.startswith("tranh-ngap:local:dak-lak-osm-")
     assert "bang-theo-duong" not in source

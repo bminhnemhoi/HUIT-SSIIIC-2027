@@ -47,6 +47,26 @@ def _eta(plan, inc):
     return a.eta_minutes
 
 
+def test_an_order_says_how_far_the_truck_stops_from_the_place():
+    """Thời gian trong bảng đã gồm quãng nối ngoài đường, nên lệnh phải nói quãng đó dài bao nhiêu. Chỉ với đội đi xe."""
+    points = [p | {"off_road_m": 3400 if p["id"] == "diem-a" else 0} for p in TABLE["points"]]
+    seconds = TABLE["seconds"]["ca_no"]
+    road = RoadTable.model_validate(
+        TABLE | {"points": points, "seconds": {m.value: seconds for m in TeamMode}}
+    )
+    far, near = _inc("P1", *A), _inc("P1", *B)
+    for mode, want in ((TeamMode.DUONG_BO, 3400), (TeamMode.DI_BO, 0), (TeamMode.CA_NO, 0)):
+        team = TEAM.model_copy(update={"mode": mode})
+        plan = plan_dispatch([far], [team], T0, road=road)
+        assert [a.off_road_m for a in plan.assignments] == [want], mode
+        assert order_for(far, team, road).off_road_m == want
+        assert order_for(near, team, road).off_road_m == 0
+    truck = TEAM.model_copy(update={"mode": TeamMode.DUONG_BO})
+    assert (
+        order_for(far, truck).off_road_m == 0
+    )  # ước lượng chim bay: không biết đường ở đâu thì không bịa số
+
+
 def test_road_table_used_and_versioned():
     inc = _inc("P1", *A)
     plan = plan_dispatch([inc], [TEAM], T0, road=ROAD)

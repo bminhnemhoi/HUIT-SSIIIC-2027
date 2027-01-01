@@ -4848,6 +4848,11 @@ export interface components {
             route_ref: string | null;
             /** Eta Minutes */
             eta_minutes: number;
+            /**
+             * Eta Outdated
+             * @default false
+             */
+            eta_outdated: boolean;
             /** Has Contact */
             has_contact: boolean;
             /** Approver Id */

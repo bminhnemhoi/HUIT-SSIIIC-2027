@@ -182,9 +182,15 @@ test("xem so: ban truc bam moi thay va co nhat ky, doi truong goi qua ban truc",
   expect(await contactViews(request), "Mở thẻ chưa phải là xem số").toBe(0);
   await contact.getByRole("button", { name: "Xem số" }).click();
   await expect(contact.getByRole("link", { name: "Gọi 0900000111" })).toHaveAttribute("href", "tel:0900000111");
-  await expect(contact).toContainText(/tự ẩn lúc \d{2}:\d{2}/);
+  await expect(contact).toContainText("số tự ẩn sau 5 phút");
   expect(await contactViews(request)).toBe(1);
   await contact.getByRole("button", { name: "Ẩn số" }).click();
+  await expect(page.getByText("0900000111")).toHaveCount(0);
+  // Giờ máy chủ có thể đứng yên (hết kịch bản, mất mạng): máy này vẫn tự ẩn số khi hết hạn.
+  await page.clock.install();
+  await contact.getByRole("button", { name: "Xem số" }).click();
+  await expect(contact.getByRole("link", { name: "Gọi 0900000111" })).toBeVisible();
+  await page.clock.fastForward("05:01");
   await expect(page.getByText("0900000111")).toHaveCount(0);
   expect(external).toEqual([]);
 });

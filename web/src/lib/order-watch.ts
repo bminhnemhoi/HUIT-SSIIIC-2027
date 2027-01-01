@@ -6,6 +6,9 @@ import { CLOSED_STATES } from "@/lib/vocab";
 
 /** Lý do thu hồi thẻ khi đội báo không tới được; chép nguyên `CARD_NOT_REACHED_VI` của máy chủ (`service/center.py`). */
 export const CARD_NOT_REACHED = "đội báo không tiếp cận được";
+/** Chỉ huy bấm hộ đội mất liên lạc (`CARD_NOT_REACHED_BY_DESK_VI`): đội chưa biết lệnh đã rút. */
+export const CARD_NOT_REACHED_BY_DESK = "chỉ huy báo đội không tới được";
+const NOT_REACHED: ReadonlySet<string | null | undefined> = new Set([CARD_NOT_REACHED, CARD_NOT_REACHED_BY_DESK]);
 
 export const LATE_STATUS_VI: Record<TeamUpdateStatus, string> = {
   nhan: "Nhận nhiệm vụ",
@@ -20,6 +23,8 @@ export interface WatchRow {
   card: TaskCard | null;
   /** Lệnh còn chạy (đã giao hoặc đội đang tới); `false` là lệnh đã rút mà còn việc phải xử lý. */
   running: boolean;
+  /** Đọc thẻ của đội này bị lỗi: không biết đội đã nhận lệnh qua kênh nhắn tin chưa, và không được im lặng về việc đó. */
+  unread: boolean;
   /** Đội bàn trực cần gọi: đang im lặng, hoặc vừa bị thu hồi lệnh. */
   toCall: string[];
 }
@@ -29,7 +34,11 @@ export function channelMissed(card: Pick<TaskCard, "channel_delivered"> | null):
 }
 
 /** Lệnh đang chạy và lệnh đã rút còn vướng việc; dòng cần xử lý đứng trước, trong mỗi nhóm giữ thứ tự hàng đợi. */
-export function watchRows(incidents: readonly IncidentView[], cards: readonly TaskCard[]): WatchRow[] {
+export function watchRows(
+  incidents: readonly IncidentView[],
+  cards: readonly TaskCard[],
+  unreadTeams: readonly string[] = [],
+): WatchRow[] {
   const active = new Map(cards.filter((c) => c.status === "hieu_luc").map((c) => [c.incident_id, c]));
   const rows = incidents.flatMap((incident) => {
     if (CLOSED_STATES.includes(incident.state)) return [];
@@ -38,9 +47,11 @@ export function watchRows(incidents: readonly IncidentView[], cards: readonly Ta
     const toCall = [...new Set([...(silent ? [silent] : []), ...(incident.teams_held_off ?? [])])];
     if (!running && toCall.length === 0 && !incident.late_report_count) return [];
     const card = active.get(incident.incident_id);
-    return [{ incident, card: card && card.team_id === incident.assigned_team_id ? card : null, running, toCall }];
+    const team = incident.assigned_team_id;
+    const unread = running && team !== null && unreadTeams.includes(team);
+    return [{ incident, card: card && card.team_id === team ? card : null, running, unread, toCall }];
   });
-  const urgent = (r: WatchRow) => r.toCall.length > 0 || channelMissed(r.card) || Boolean(r.incident.late_report_count);
+  const urgent = (r: WatchRow) => r.unread || r.toCall.length > 0 || channelMissed(r.card) || Boolean(r.incident.late_report_count);
   return [...rows.filter(urgent), ...rows.filter((r) => !urgent(r))];
 }
 
@@ -88,7 +99,7 @@ export function blockedReports(
   );
   const latest = new Map<string, TaskCard>();
   for (const card of cards) {
-    if (card.status !== "thu_hoi" || card.revoked_reason !== CARD_NOT_REACHED || !open.has(card.incident_id)) continue;
+    if (card.status !== "thu_hoi" || !NOT_REACHED.has(card.revoked_reason) || !open.has(card.incident_id)) continue;
     const known = latest.get(card.incident_id);
     if (!known || Date.parse(known.updated_at) < Date.parse(card.updated_at)) latest.set(card.incident_id, card);
   }

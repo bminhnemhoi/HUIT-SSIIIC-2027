@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { CARD_NOT_REACHED, blockedReports, drawClosureHref, silenceVi, watchRows } from "@/lib/order-watch";
+import { CARD_NOT_REACHED, CARD_NOT_REACHED_BY_DESK, blockedReports, drawClosureHref, silenceVi, watchRows } from "@/lib/order-watch";
 import { changedVi, contactAccess, reasonForTeam, withdrawnCards } from "@/lib/task-card";
 
 const inc = (id, over = {}) => ({ incident_id: id, state: "ASSIGNED", assigned_team_id: "doi-1", ...over });
@@ -53,6 +53,11 @@ describe("lệnh đã giao", () => {
   test("thẻ của đội cũ không được coi là thẻ của lệnh mới", () => {
     const [row] = watchRows([inc("a", { assigned_team_id: "doi-2" })], [card("a", { channel_delivered: false })]);
     assert.equal(row.card, null);
+  });
+
+  test("đọc thẻ của đội bị lỗi: lệnh đó đứng trước và được đánh dấu, không im lặng", () => {
+    const rows = watchRows([inc("yen"), inc("loi", { assigned_team_id: "doi-2" })], [card("yen")], ["doi-2"]);
+    assert.deepEqual(rows.map((r) => [r.incident.incident_id, r.unread]), [["loi", true], ["yen", false]]);
   });
 
   test("câu im lặng nói số phút theo giờ máy chủ và nói rõ đã nhận hay chưa", () => {
@@ -114,6 +119,12 @@ describe("thẻ trên màn Đội (F15)", () => {
     const done = card("b", { status: "thu_hoi", revoked_reason: "đã xong" });
     assert.deepEqual(withdrawnCards([recalled, done, notReached("c"), card("d")]), [recalled]);
     assert.deepEqual(withdrawnCards([card("a", { card_id: "lenh-moi" }), recalled]), [], "đã được giao lại đúng sự vụ đó");
+  });
+
+  test("chỉ huy bấm hộ đội mất liên lạc: đội vẫn được báo phải dừng, bàn trực vẫn được gợi ý vẽ vùng chặn", () => {
+    const byDesk = notReached("a", { revoked_reason: CARD_NOT_REACHED_BY_DESK });
+    assert.deepEqual(withdrawnCards([byDesk]), [byDesk]);
+    assert.equal(blockedReports([byDesk], [inc("a", { state: "TRIAGED", assigned_team_id: null })], []).length, 1);
   });
 
   test("số người báo: bàn trực bấm xem, đội trưởng chưa đăng nhập gọi qua bàn trực", () => {

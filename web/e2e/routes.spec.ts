@@ -126,7 +126,7 @@ test("tuyen cua phuong an: duong bo net lien, ca no net dut, uoc luong co co, ke
     await expect(key).toContainText("Đường bộ, tránh vùng chặn");
     await expect(key).toContainText("Ca nô, đường thẳng trên mặt nước");
     await expect(key).toContainText("Ước lượng đường chim bay");
-    await expect(key).toContainText("Đường thẳng cắt vùng chặn, kiểm với đội");
+    await expect(key).toContainText("Đường thẳng cắt vùng ngập hoặc vùng chặn, kiểm với đội");
     await expect(key).toContainText("lop-chan-S1@3f9a0c1d2e4b");
     const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" }).getByRole("listitem");
     await expect(orders.filter({ hasText: "Xã Hòa Mỹ" })).toContainText("chặng cuối phải đi đường thủy");

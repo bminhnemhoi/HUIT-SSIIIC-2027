@@ -31,14 +31,17 @@ import {
   splitSummaryVi,
   supportOf,
   swapConflicts,
+  swapNoteVi,
   swapOptions,
   swapsFor,
   floodAware,
   floodNotesVi,
+  noDetourVi,
   routeNoteVi,
   unassignedReasonVi,
+  usesRoadTable,
 } from "@/lib/plans";
-import { fillFacts, planChanges, planFacts } from "@/lib/plan-change";
+import { fillFacts, openingFacts, planChanges, planFacts, rememberSeen, seenBefore } from "@/lib/plan-change";
 import { describeTravelSource } from "@/lib/travel-source";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
@@ -66,6 +69,8 @@ import { TeamSwap, teamDisplayName } from "./team-swap";
 const insetFor = (narrow: boolean, sheet: boolean): MapInset =>
   narrow ? { top: 0, right: 0, bottom: 0, left: 0 } : { top: 0, right: sheet ? 400 : 0, bottom: 40, left: 348 };
 
+const NO_SWAPS: Readonly<Record<string, string>> = {};
+
 /** Điều động (F14): solver đề xuất, chỉ người chỉ huy phê duyệt từng lệnh (I1). Bản đồ vẽ tuyến đề xuất. */
 export function DispatchView() {
   const plans = usePlans();
@@ -76,6 +81,8 @@ export function DispatchView() {
   const narrow = useMedia(NARROW_QUERY);
   const [focus, setFocus] = useState<string | null>(null);
   const [checked, setChecked] = useState<Record<string, Set<string>>>({});
+  // F14 T022: đội chỉ huy đổi trước khi duyệt (plan_id → incident_id → team_id). Nằm ở đây vì bản đồ cũng phải vẽ theo.
+  const [swaps, setSwaps] = useState<Record<string, Record<string, string>>>({});
   const [stamp, setStamp] = useState<number | null>(null);
 
   const incById = useMemo(() => new Map((incidents.data ?? []).map((i) => [i.incident_id, i])), [incidents.data]);
@@ -89,6 +96,7 @@ export function DispatchView() {
     () => (plan ? (checked[plan.plan_id] ?? new Set(plan.assignments.map((a) => a.incident_id))) : new Set<string>()),
     [plan, checked],
   );
+  const swapped = plan ? swaps[plan.plan_id] : undefined;
   const setPicked = (next: Set<string>) => plan && setChecked((c) => ({ ...c, [plan.plan_id]: next }));
 
   useEffect(() => {
@@ -130,22 +138,29 @@ export function DispatchView() {
   const routes = useMemo<MapRoute[]>(() => {
     if (!plan) return [];
     // Đội hỗ trợ của sự vụ tách nhiều đội (F14 T027) cũng có tuyến riêng.
-    return [...plan.assignments, ...(plan.support_assignments ?? [])].flatMap((a) => {
+    // Lệnh đã đổi đội vẽ từ căn cứ đội mới. Tuyến và cờ của máy chủ là của đội cũ nên không mang theo.
+    return [
+      ...plan.assignments.map((a) => ({ a, teamId: swapped?.[a.incident_id] ?? a.team_id })),
+      ...(plan.support_assignments ?? []).map((a) => ({ a, teamId: a.team_id })),
+    ].flatMap(({ a, teamId }) => {
       const inc = incById.get(a.incident_id);
-      const team = teamById.get(a.team_id);
+      const team = teamById.get(teamId);
       if (!inc || !team || inc.location.lat == null || inc.location.lon == null) return [];
       return [
         {
           id: a.incident_id,
-          team: a.team_id,
+          team: teamId,
           from: [team.lon, team.lat] as [number, number],
           to: [inc.location.lon, inc.location.lat] as [number, number],
           on: picked.has(a.incident_id),
           focus: focus === a.incident_id,
+          crosses: teamId === a.team_id && a.crosses_closure === true,
+          outdated: plan.closures_changed === true,
+          moved: plan.moved_m?.[a.incident_id] !== undefined,
         },
       ];
     });
-  }, [plan, incById, teamById, picked, focus]);
+  }, [plan, swapped, incById, teamById, picked, focus]);
   const mapRoutes = usePlanMapRoutes(plan, routes);
 
   const doPropose = () =>
@@ -184,6 +199,15 @@ export function DispatchView() {
       teams={teams.data ?? []}
       picked={picked}
       onPicked={setPicked}
+      swapped={swapped ?? NO_SWAPS}
+      onSwap={(incidentId, teamId) =>
+        setSwaps((all) => {
+          const next = { ...all[plan.plan_id] };
+          if (teamId === null) delete next[incidentId];
+          else next[incidentId] = teamId;
+          return { ...all, [plan.plan_id]: next };
+        })
+      }
       focus={focus}
       onFocus={setFocus}
       reloading={plans.isFetching}
@@ -388,6 +412,8 @@ function PlanSheet({
   teams,
   picked,
   onPicked,
+  swapped,
+  onSwap,
   focus,
   onFocus,
   reloading,
@@ -402,6 +428,10 @@ function PlanSheet({
   teams: Team[];
   picked: Set<string>;
   onPicked: (s: Set<string>) => void;
+  /** Đội đã đổi trước khi duyệt (incident_id → team_id). Giữ nguyên qua các lần danh sách đội tự cập nhật. */
+  swapped: Readonly<Record<string, string>>;
+  /** `null`: dùng lại đội máy đề xuất. */
+  onSwap: (incidentId: string, teamId: string | null) => void;
   focus: string | null;
   onFocus: (id: string | null) => void;
   reloading: boolean;
@@ -411,8 +441,6 @@ function PlanSheet({
   const identity = useIdentity();
   const decide = useDecidePlan();
   const [note, setNote] = useState("");
-  // F14 T022: đổi đội trước khi duyệt (incident_id → team_id). Giữ nguyên qua các lần danh sách đội tự cập nhật.
-  const [swapped, setSwapped] = useState<Record<string, string>>({});
   // F41 T053: duyệt điều động mở hộp xác nhận; hộp chốt sẵn lệnh, đổi đội, ghi chú đang hiển thị để gửi đúng nội dung đó.
   const [confirm, setConfirm] = useState<{ snap: DispatchConfirmSnapshot; copy: ConfirmCopy } | null>(null);
   // F14 T040: bảng leo thang/chuyển giao đang mở cho một sự vụ chưa có đội; mở bảng đó thì ẩn hàng nút duyệt để chỉ
@@ -427,7 +455,9 @@ function PlanSheet({
   // Ma trận Goong (#16): nguồn thời gian ghi theo từng phương tiện ("duong_bo: Goong car (live) · ca_no: …").
   // F23 T031: nguồn tuyến từng lệnh và câu chung về lớp chặn
   const aware = floodAware(plan);
+  const byTable = usesRoadTable(plan);
   const floodNotes = floodNotesVi(plan);
+  const noDetour = noDetourVi(plan);
   const travel =
     !etaBasis && /(^|· )(duong_bo|ca_no|di_bo): /.test(plan.closures_snapshot ?? "")
       ? describeTravelSource(plan.closures_snapshot)
@@ -448,11 +478,11 @@ function PlanSheet({
     if (supportOf(plan, a.incident_id).length > 0) return false;
     return !swapOptions(plan, a.incident_id, teams, otherPlans).some((t) => t.team_id === chosenId);
   });
-  // F14 (`seen_version`): dữ kiện của phương án lúc người chỉ huy mở xem. Khác bản đang có thì khóa nút duyệt cho tới khi
-  // người đó bấm đã xem lại; quyết định của chính mình đang gửi thì không tính là phương án bị đổi.
+  // F14 (`seen_version`): dữ kiện người chỉ huy đã xem, hoặc dữ kiện lúc lập nếu phương án đã đổi trước khi mở. Khác bản đang
+  // có thì khóa nút duyệt cho tới khi người đó bấm đã xem lại; quyết định của chính mình đang gửi thì không tính là bị đổi.
   const facts = planFacts(plan, (id) => incById.get(id));
-  const [seen, setSeen] = useState(facts);
-  const filled = fillFacts(seen, facts);
+  const [seen, setSeen] = useState(() => seenBefore(plan.plan_id, identity.actorId) ?? openingFacts(plan, facts));
+  const filled = fillFacts(seen, seen.asProposed ? openingFacts(plan, facts) : facts);
   if (filled !== seen) setSeen(filled);
   const changes = planChanges(filled, facts);
   const outdated = canSwapRows && !decide.isPending && (changes.length > 0 || filled.version !== facts.version);
@@ -464,6 +494,7 @@ function PlanSheet({
   }, [changeKey]);
   const markSeen = () => {
     decide.reset();
+    rememberSeen(plan.plan_id, identity.actorId, facts);
     setSeen(facts);
   };
   const changedIds = new Set(changes.map((c) => c.incidentId));
@@ -471,12 +502,7 @@ function PlanSheet({
 
   const setSwap = (incidentId: string, teamId: string) => {
     const proposed = plan.assignments.find((a) => a.incident_id === incidentId)?.team_id;
-    setSwapped((prev) => {
-      const next = { ...prev };
-      if (teamId === proposed) delete next[incidentId];
-      else next[incidentId] = teamId;
-      return next;
-    });
+    onSwap(incidentId, teamId === proposed ? null : teamId);
   };
 
   // Báo theo lời hứa của lần gửi: `plan.decided` có thể gỡ thẻ này trước khi có phản hồi (xem `sendDecision`).
@@ -555,6 +581,7 @@ function PlanSheet({
           changes={changes}
           nameOf={(id) => incById.get(id)?.location.commune ?? incById.get(id)?.ticket_code ?? id}
           reloading={reloading}
+          sinceProposed={filled.asProposed === true}
           onSeen={markSeen}
         />
       )}
@@ -570,11 +597,11 @@ function PlanSheet({
           // F14 T027: sự vụ tách cho nhiều đội: đội hỗ trợ đi cùng lệnh này, duyệt chung một ô.
           const support = supportOf(plan, a.incident_id);
           const split = splitSummaryVi(a, support);
-          const route = routeNoteVi(a, aware);
           // F14 T022: chỉ huy đổi đội cho lệnh (trừ sự vụ đã tách cho nhiều đội).
           const chosenId = chosen[a.incident_id] ?? a.team_id;
           const changed = chosenId !== a.team_id;
           const chosenTeam = teamById.get(chosenId);
+          const route = changed ? swapNoteVi(chosenTeam?.mode) : routeNoteVi(a, aware, byTable);
           const options = canSwapRows && support.length === 0 ? swapOptions(plan, a.incident_id, teams, otherPlans) : [];
           const stale = canSwapRows && changed && !options.some((t) => t.team_id === chosenId);
           const clash = conflicts.has(a.incident_id);
@@ -648,7 +675,7 @@ function PlanSheet({
                     Vượt sức chứa: {capWarn}
                   </p>
                 )}
-                {!changed && route && (
+                {route && (
                   <p className={cn("flex items-start gap-1 text-xs", route.warn ? "font-medium text-ink" : "text-ink-soft")}>
                     {route.warn && <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />}
                     {route.text}
@@ -703,7 +730,8 @@ function PlanSheet({
         <div className="flex items-start gap-2 text-xs text-ink-soft">
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-review" aria-hidden />
           <div>
-            Thời gian đi chỉ để tham khảo.{travel?.floodIgnored ? " Chưa tính đường ngập hay sạt lở lúc này." : ""} Hỏi đội trước khi duyệt.
+            Thời gian đi chỉ để tham khảo. Hỏi đội trước khi duyệt.
+            {noDetour ? ` ${noDetour}` : travel?.floodIgnored && " Chưa tính đường ngập hay sạt lở lúc này."}
             {etaBasis && (
               <details className="mt-1">
                 <summary className="cursor-pointer font-medium text-ink">Cách tính thời gian</summary>
