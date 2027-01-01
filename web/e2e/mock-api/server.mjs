@@ -14,6 +14,7 @@ import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
 import { detailExtras, handleChiTiet, resetChiTiet } from "./chi-tiet-routes.mjs";
 import { handleMedia } from "./da-phuong-tien-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
+import { handleSandbox, resetSandbox } from "./sandbox-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
 import { handleQuanTriData, resetQuanTriData, takeDataRequest } from "./quan-tri-data.mjs";
@@ -151,6 +152,7 @@ function resetState() {
   resetDispatch();
   resetGd1();
   resetBanDo();
+  resetSandbox();
   resetLoad();
   resetQuanTri();
   resetQuanTriData();
@@ -446,6 +448,7 @@ const server = createServer(async (req, res) => {
   if (await handleMedia(req, res, url, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
   if (await handleChiTiet(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
+  if (await handleSandbox(req, res, url, { nowIso }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
 

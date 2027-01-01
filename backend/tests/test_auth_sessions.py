@@ -85,7 +85,7 @@ def test_a_new_grant_does_not_cancel_one_that_is_still_good():
 def test_a_cookie_ends_at_its_expiry_second():
     codec = SessionCodec(b"khoa-chi-dung-cho-kiem-thu-" * 2)
     exp = int((T0 + TTL).timestamp())
-    session = Session(uid="truc-xa-a", role=Role.TRUC_XA, exp=exp)
+    session = Session(uid="truc-xa-a", role=Role.TRUC_XA, exp=exp, pw="dau-mat-khau")
     cookie = codec.encode(session)
     assert codec.decode(cookie, T0 + TTL - SECOND) == session
     assert codec.decode(cookie, T0 + TTL) is None

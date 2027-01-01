@@ -872,6 +872,7 @@ class CommandCenter:
         from cuunan.checkin.service import CheckInService
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
         from cuunan.interop.service import InteropService
+        from cuunan.sandbox.service import SandboxService
         from cuunan.service.households import HouseholdService
         from cuunan.service.silence import SilenceLayer
 
@@ -1009,6 +1010,7 @@ class CommandCenter:
         self.load_teams()
         self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.silence = SilenceLayer(self)  # F38 US6: tầng vùng im lặng, chỉ đọc
+        self.sandbox = SandboxService(self)  # F40: sa bàn nước dâng, không phải đầu vào của quyết định nào
         # F32: đợt điểm danh; bộ nối kênh đã đăng ký là cấu hình nên được giữ qua lần làm mới dữ liệu demo
         old_checkin = getattr(self, "checkin", None)
         self.checkin = CheckInService(self, old_checkin.connectors if old_checkin is not None else None)
