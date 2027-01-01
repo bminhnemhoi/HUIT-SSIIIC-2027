@@ -41,7 +41,7 @@ Mong đợi: mỗi sự vụ đã duyệt có đúng một thẻ `hieu_luc` cho 
 ### Bước 4 — Đã tới và bấm sai lúc (AC-F15-07, AC-F15-10)
 
 ```bash
-uv run pytest -q tests/test_team_arrived.py tests/test_team_button_errors.py
+uv run pytest -q tests/test_team_arrived.py
 ```
 
 Trên giao diện: bấm "Đã tới" trước "Nhận" thì thấy "Bấm Nhận trước khi báo tiến độ."; sau "Nhận" thì bàn trực thấy giờ tới.

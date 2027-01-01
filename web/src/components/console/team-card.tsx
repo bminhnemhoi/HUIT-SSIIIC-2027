@@ -12,6 +12,7 @@ import { useTeamStatus } from "@/lib/api/queries";
 import { useCardHouseholds, useMarkHouseholdChecked } from "@/lib/api/queries-field";
 import { useRevealContact } from "@/lib/api/queries-orders";
 import type { IncidentView, TaskCard, TeamUpdateStatus } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { newId } from "@/lib/new-id";
@@ -218,7 +219,7 @@ const CONTACT_MS = 5 * 60_000;
  * màn hình khi hết hạn máy chủ cho.
  */
 function Contact({ card, now }: { card: TaskCard; now?: string }) {
-  const access = contactAccess(useIdentity().role, card);
+  const access = contactAccess(useIdentity().role, card, useAuth().phase === "signedIn");
   const reveal = useRevealContact();
   // Đồng hồ máy chủ đứng yên khi hết kịch bản phát lại hay khi mất mạng, nên máy này tự đếm thêm một hạn của mình.
   const { data, reset } = reveal;

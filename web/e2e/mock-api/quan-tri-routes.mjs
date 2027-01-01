@@ -10,6 +10,7 @@ const PASSWORD = "chuoi-thu-nghiem";
 const ACCOUNTS = {
   "truc-xa-a": { display_name: "Trực xã A", roles: ["truc_xa"], communes: ["24130"], team_id: null },
   "chi-huy-a": { display_name: "Chỉ huy A", roles: ["chi_huy"], communes: ["24130"], team_id: null },
+  "doi-truong-a": { display_name: "Đội trưởng A", roles: ["doi_truong"], communes: ["24130"], team_id: "team-mock-1" },
   "hai-vai": { display_name: "Người hai vai", roles: ["truc_xa", "chi_huy"], communes: ["24130", "24133"], team_id: null },
 };
 const PUBLIC = new Set(["/health", "/api/meta", "/api/reference/flood-zones", "/api/messages", "/api/auth/login"]);

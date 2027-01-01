@@ -6,6 +6,7 @@
  * `handleDispatch` trả `true` khi đã trả lời. `resetDispatch` đưa phần này về dữ liệu đầu.
  */
 import { createHash, randomUUID } from "node:crypto";
+import { authMode } from "./quan-tri-routes.mjs";
 
 const NOT_REACHED = "đội báo không tiếp cận được";
 const NOT_REACHED_BY_DESK = "chỉ huy báo đội không tới được";
@@ -119,7 +120,7 @@ export async function handleDispatch(req, res, url, ctx, json) {
     }
     const contact = path.match(/^\/api\/cards\/([^/]+)\/contact$/);
     if (contact) {
-      if (roleOf(req) === "doi_truong") return reply(403, { detail: "Đăng nhập bằng tài khoản của đội để xem số, hoặc gọi qua bàn trực." });
+      if (roleOf(req) === "doi_truong" && authMode() === "demo") return reply(403, { detail: "Đăng nhập bằng tài khoản của đội để xem số, hoặc gọi qua bàn trực." });
       log(req, "CONTACT:XEM", null, { card_id: contact[1] });
       const valid_until = new Date(Date.now() + 5 * 60_000).toISOString();
       return reply(200, { card_id: contact[1], phone: "0900000111", sender_kind: "nan_nhan", valid_until });

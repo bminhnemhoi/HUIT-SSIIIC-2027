@@ -41,10 +41,15 @@ export function withdrawnCards(cards: readonly TaskCard[]): TaskCard[] {
 }
 
 /**
- * Lối lấy số người báo (F15 T020). Màn này dùng danh tính tự khai, máy chủ chỉ cho đội trưởng xem số khi đăng nhập
- * bằng tài khoản của đội, nên đội trưởng gọi qua bàn trực; bàn trực bấm xem được.
+ * Lối lấy số người báo (F15 T020). Máy chủ chỉ cho đội trưởng xem số khi đăng nhập bằng tài khoản của đội; danh tính tự
+ * khai thì gọi qua bàn trực. Bàn trực bấm xem được. Đăng nhập nhầm đội thì máy chủ vẫn từ chối.
  */
-export function contactAccess(role: Role, card: Pick<TaskCard, "has_contact">): "xem" | "qua_ban_truc" | "khong_co_so" {
+export function contactAccess(
+  role: Role,
+  card: Pick<TaskCard, "has_contact">,
+  signedIn: boolean,
+): "xem" | "qua_ban_truc" | "khong_co_so" {
   if (!card.has_contact) return "khong_co_so";
-  return role === "truc_xa" || role === "chi_huy" ? "xem" : "qua_ban_truc";
+  if (role === "truc_xa" || role === "chi_huy") return "xem";
+  return role === "doi_truong" && signedIn ? "xem" : "qua_ban_truc";
 }

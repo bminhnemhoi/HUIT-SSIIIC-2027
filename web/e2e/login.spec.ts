@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { API } from "./helpers";
+import { API, assignIncident } from "./helpers";
 import { blockExternal, makeIncident, mockEmit, mockReset } from "./fixtures/console";
 
 /**
@@ -224,6 +224,23 @@ test("het phien khi dang ngoi xem thi man hinh giu nguyen", async ({ page, reque
   await expect(expiredDialog(page)).toBeVisible();
   await expect(page.locator('[data-id="inc-mock-1"]')).toBeAttached();
   await expect(page.getByText("Thiếu danh tính demo")).toHaveCount(0);
+});
+
+test("doi truong dang nhap thi bam xem duoc so nguoi bao", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  // Dựng lệnh ở chế độ demo rồi mới bật đăng nhập: phương án của máy chủ giả đòi nhập lại mật khẩu khi duyệt.
+  await mockAuth(request, { mode: "demo" });
+  const inc = await assignIncident(request, { text: "Nước ngập tới mái, 3 người kẹt trên nóc nhà", phone: "0900000111" });
+  await mockAuth(request, { mode: "login" });
+  await page.goto("/dang-nhap?tiep=/doi");
+  await signIn(page, "doi-truong-a");
+  await page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio", { name: /Đội xuồng/ }).first().click();
+  const contact = page.getByRole("article", { name: `Nhiệm vụ ${inc.ticket_code}` }).getByRole("region", { name: "Liên lạc" });
+  await expect(contact.getByText("Gọi qua bàn trực")).toHaveCount(0);
+  await expect(page.getByText("0900000111")).toHaveCount(0);
+  await contact.getByRole("button", { name: "Xem số" }).click();
+  await expect(contact.getByRole("link", { name: "Gọi 0900000111" })).toBeVisible();
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
 test("nhap lai mat khau truoc khi duyet dieu dong", async ({ page, request }) => {

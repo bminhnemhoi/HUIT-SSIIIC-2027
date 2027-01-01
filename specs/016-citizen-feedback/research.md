@@ -194,6 +194,26 @@ nêu 112; không câu nào nêu 115, kể cả cho ca cấp cứu.
 **Còn mở**: `DA_GIAO_DOI` có đoạn "Ở nơi cao, giữ pin điện thoại" và đi cho mọi sự vụ được giao đội, không xét loại nguy hiểm.
 Lời đó có thể sai với ca sạt lở, nhà sập, và thừa với ca cấp cứu, ca xin nhu yếu phẩm. Câu đã duyệt nên chưa đổi, chờ Vai A.
 
+## R-13 Phiếu trả lời Q5 cho Vai C và Luân (soạn 31/12/2026, chờ trả lời)
+
+Ghi "có" hoặc "không" vào cột cuối, thêm câu quê mình hay nhắn nếu bảng thiếu. Danh sách đang chạy
+(`backend/src/cuunan/comms/replies.py`): an toàn gồm "an toàn", "đã an toàn", "an toàn rồi"; còn nguy hiểm gồm "còn", "còn nguy hiểm",
+"vẫn còn". So không phân biệt dấu và hoa thường, phải trùng cả câu. Câu trả lời "đã an toàn" chỉ đưa sự vụ vào hàng chờ duyệt, người
+trực vẫn là người đóng.
+
+| Người dân nhắn | Đề xuất hiểu là | Hại gì nếu hiểu sai | Vai C, Luân trả lời |
+|---|---|---|---|
+| "an toàn rồi ạ", "đã an toàn rồi" | đã an toàn | Thấp: còn người trực duyệt | |
+| "còn nha", "còn ạ", "dạ còn" | còn nguy hiểm | Thấp: sự vụ vẫn mở | |
+| "pin còn 15%", "15 phần trăm" | pin 15% | Thấp: không đổi mức ưu tiên | |
+| "ổn rồi", "hổng sao", "không sao rồi", "hông sao hết" | đã an toàn? | Trung bình: có thể chỉ là người báo ổn, không phải người gặp nạn | |
+| "chưa", "chưa ai tới" | còn nguy hiểm? | Thấp: hiểu là còn nguy hiểm thì sự vụ vẫn mở | |
+| "ok", "cảm ơn" | không hiểu là câu trả lời, giữ như tin thường | Cao nếu coi là an toàn: có thể chỉ là đã đọc tin | |
+
+Tám dạng có ở R-11 đã đo (0/8 được hiểu); các dạng thêm ("dạ còn", "ổn rồi", "hổng sao", "không sao rồi", "hông sao hết", "chưa", "chưa ai
+tới") là đoán, chưa có tin thật nào làm chứng. Có trả lời thì thêm từ vào hai tập ở `replies.py`, thêm ca vào
+`backend/tests/test_f16_success_criteria.py`, rồi đóng T056.
+
 ## Câu hỏi chờ người khác trả lời
 
 | Mã | Câu hỏi | Ai trả lời | Giả định mặc định nếu chưa có |
@@ -202,4 +222,4 @@ Lời đó có thể sai với ca sạt lở, nhà sập, và thừa với ca c�
 | Q2 | Ngưỡng "pin yếu" và khung chờ câu hỏi pin | Vai A | 20%, 10 phút. Đã trả lời 19/12/2026: Vai A duyệt 20%, hỏi tối đa một lần mỗi sự vụ |
 | Q3 | Bot Zalo của đội có gửi tin chủ động ngoài cửa sổ trả lời được không? | Luân, Minh (#2) | Không; ngoài cửa sổ thì rơi về SMS |
 | Q4 | Mẫu tin chủ động của nhà cung cấp nhắn tin có được duyệt trước Chung kết không? | Vai A (F30) | Không; chạy bản giả lập có nhãn "mô phỏng" |
-| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11 |
+| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11; phiếu trả lời ở R-13 |
