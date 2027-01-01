@@ -246,7 +246,7 @@ if (process.env.E2E_MOCK !== "1" && process.env.NEXT_PUBLIC_AUTH_MODE !== "login
     await test.step("không màn nào hiện số, chuỗi nhật ký hợp lệ", async () => {
       await becomes("Người chỉ huy");
       await page.goto("/");
-      await expect(page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("button").first()).toBeVisible();
+      await expect(page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("option").first()).toBeVisible();
       await noPhone(page, "Bàn trực");
       await page.goto("/bao-cao");
       await page.getByRole("tab", { name: "Nhật ký quyết định" }).click();

@@ -5,8 +5,9 @@ import { API, blockExternal, postMessage } from "./helpers";
 
 /**
  * Các dấu trên phiếu chi tiết: câu báo vị trí còn chưa chắc kèm lối ghim lại (F08 T038), pin yếu và lần cuối thấy (F16 T048),
- * ai viết lời lý do (F11 T023), máy đọc tin không dấu thành gì (F06). Chạy được ở CẢ HAI chế độ; phần máy chủ OFFLINE không tự sinh được (pin do dân trả lời qua
- * kênh nhắn tin, lời lý do do mô hình viết) thì sửa đúng trường đó trong phản hồi chi tiết. Mọi tin đều TỔNG HỢP.
+ * ai viết lời lý do (F11 T023), máy đọc tin không dấu thành gì (F06), quyết định trích bằng chứng nào (F12). Chạy được ở CẢ HAI
+ * chế độ; phần máy chủ OFFLINE không tự sinh được (pin do dân trả lời qua kênh nhắn tin, lời lý do do mô hình viết) thì sửa đúng
+ * trường đó trong phản hồi chi tiết. Mọi tin đều TỔNG HỢP.
  */
 const MOCK = process.env.E2E_MOCK === "1";
 const CHI_HUY = { "X-Actor-Id": "chi-huy-demo", "X-Actor-Role": "chi_huy" };
@@ -153,4 +154,24 @@ test("AC-F06-17: nguyen van giu nguyen, ben duoi la cac cum may doc ra theo quy 
   const message = page.getByRole("listitem").filter({ has: page.getByText(text, { exact: true }) }).last();
   await expect(message.getByText("Máy đọc theo quy tắc: “nước lên tới mái”, “bà ngoại 80 tuổi”")).toBeVisible();
   await expect(page.getByText("0900000123")).toHaveCount(0);
+});
+
+test("AC-F12-10: dung hai tren ba bang chung mang dau duoc trich, kem phien ban cua chinh quyet dinh do", async ({ page, request }) => {
+  const d = await doubtful(request);
+  const at = new Date().toISOString();
+  const evidence = [0, 1, 2].map((i) => ({
+    ...(d.evidence[0] ?? { type: "doc_lap", detail: "Nguồn thử", source: "nguon", at, weight: 0.2, callback_result: null }),
+    evidence_id: `ev-trich-${i}`,
+  })) as IncidentDetail["evidence"];
+  await patchDetail(page, d.incident_id, { evidence, evidence_ids: ["ev-trich-0", "ev-trich-2"], ruleset_version: "rules-thu.1", model_version: "mcda-thu" });
+  await page.goto(`/?id=${encodeURIComponent(d.incident_id)}`);
+  const panel = panelOf(page, d);
+  await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
+  const marked = panel.getByRole("listitem").filter({ has: page.getByText("được trích trong lý do", { exact: true }) });
+  await expect(panel.getByText("Bằng chứng · 3")).toBeVisible();
+  await expect(marked).toHaveCount(2);
+  await expect(panel.getByText("Quyết định xếp mức theo bộ luật rules-thu.1 · mô hình mcda-thu")).toBeVisible();
+  await panel.getByRole("tab", { name: /^Lý do/ }).click();
+  await expect(panel.getByText("rules-thu.1")).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
