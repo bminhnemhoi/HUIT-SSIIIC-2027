@@ -193,7 +193,7 @@ from cuunan.fusion.place_reply import place_in_known_commune
 from cuunan.fusion.rain import RainCache
 from cuunan.fusion.reasons import Reason, ReasonCode, ledger_codes
 from cuunan.fusion.semantic import OllamaEmbedder, SemanticMatcher
-from cuunan.fusion.sources import burst_report_ids, tally_sources, text_fingerprint
+from cuunan.fusion.sources import burst_report_ids, first_wording, tally_sources, text_fingerprint
 from cuunan.geo import AdminResolver, FloodLayer, pluscode
 from cuunan.geo.closures import ClosureRejectedError, layer_from_flood_geojson
 from cuunan.geo.closures import add_closure as add_closure_to_layer
@@ -2706,6 +2706,7 @@ class CommandCenter:
             known := self.store.msg_to_incident.get(msg_id)
         ) is not None:  # F03 T022: chạy lại một tin đã có sự vụ
             inc = self.incident(known)
+            req = self._one_wording(inc, req)
             self.needs_review.replace_report(inc, req, now)
             if inc.state == S.NEED_INFO:
                 self._after_new_info(inc, req)
@@ -2721,6 +2722,7 @@ class CommandCenter:
         if match is not None:
             inc = self.incident(match.incident_id)
             located_before = inc.location
+            req = self._one_wording(inc, req)
             merge_into(inc, req, now)
             if inc.location is not located_before:  # tin gộp mang vị trí tốt hơn (F10 T034)
                 refresh_zone_evidence(inc, self.flood, now, f"vị trí tốt hơn từ tin {req.report_id}")
@@ -4199,6 +4201,18 @@ class CommandCenter:
                 out |= {r.contact_ref for r in inc.requests if r.contact_ref and r.received_at <= call.at}
         return out
 
+    def _one_wording(self, inc: Incident, req: ExtractedRequest) -> ExtractedRequest:
+        """F10 T052: tin chép lại một tin đã có trong sự vụ rồi sửa vài chữ thì không thành nguồn mới (research.md R-11)."""
+        texts = self.store.messages
+        if (msg := texts.get(req.report_id)) is None:  # sự vụ kiểm tra (F38) không có tin gốc
+            return req
+        earlier = [
+            (r.text_fingerprint, texts[r.report_id].text)
+            for r in inc.requests
+            if r.report_id != req.report_id and r.report_id in texts
+        ]
+        return req.model_copy(update={"text_fingerprint": first_wording(msg.text, earlier)})
+
     def _live_incidents(self) -> list[Incident]:
         """Sự vụ chưa bị gộp vào sự vụ khác: tin của sự vụ bị gộp đã nằm ở sự vụ giữ lại."""
         return [i for i in self.store.incidents.values() if i.merged_into is None]
@@ -4596,7 +4610,7 @@ class CommandCenter:
                     pin is not None
                 ):  # điểm người trực đã ghim đi theo tin: sang sự vụ giữ lại, và theo ra nếu sau này tách
                     req = req.model_copy(update={"location": pin})
-                merge_into(kept, req, now)
+                merge_into(kept, self._one_wording(kept, req), now)
                 self.store.msg_to_incident[req.report_id] = kept_id
                 if (
                     absorbed_msg := self.store.messages.get(req.report_id)
