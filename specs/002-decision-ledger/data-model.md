@@ -150,6 +150,10 @@ hash      = sha256(canonical).hexdigest()
 | `HOUSEHOLD:CHECK_REQUESTED` (có, F38) | human (bàn trực) | `service/center.py` (`create_check_incident`) | `target` (mã hộ), `incident_id`, `note` (đã che) | — | — |
 | `HOUSEHOLD:LINK` (có, F38) | system (`khoang_cach`); human (`nguoi_chon`, `kiem_tra`, gộp tay) | `service/households.py` | `household_id`, `incident_id`, `method`, `distance_m`; khi gộp tay thêm `from_incident_id`; không tọa độ | — | — |
 | `HOUSEHOLD:UNLINK` (có, F38) | human (bàn trực) | `service/households.py` | `household_id`, `incident_id`, `reason` (đã che) | — | — |
+| `SANDBOX:WATCH_CREATED` (có, F40) | human (`chi_huy`) | `sandbox/service.py` | `watch_id`, `commune_code`, `stage_abs_cm`, `delta_cm`, `dataset_version`, `count`; không mã hộ, không tọa độ | — | — |
+| `SANDBOX:WATCH_REPLACED` (có, F40) | human (`chi_huy`) | `sandbox/service.py` | như trên, thêm `replaced_watch_id` | — | — |
+| `SANDBOX:WATCH_CLEARED` (có, F40) | human (`chi_huy`) | `sandbox/service.py` | `watch_id` | — | — |
+| `SANDBOX:WATCH_EXPIRED` (có, F40) | human (`chi_huy`, khi đóng đợt của sổ hộ) | `sandbox/service.py` | `watch_id`, `episode_id` | — | — |
 | `CHECKIN:DRAFT` (có, F32) | human (bàn trực) | `checkin/service.py` | `round_id`, `area_kind`, `area_size`, `event_kind`, `deadline_minutes`, `in_area`; không đa giác, không tên thôn | — | — |
 | `CHECKIN:APPROVED` (có, F32) | human (`chi_huy`) | `checkin/service.py` | `round_id`, `approver_id`, `approver_role`, `recipients`, `template_version` | `approver_id` | — |
 | `CHECKIN:SENT` (có, F32) | system `diem-danh` | `checkin/service.py` | `round_id`, `simulated`; một lần cho mỗi đợt, lúc tin đầu tiên được giao | — | — |

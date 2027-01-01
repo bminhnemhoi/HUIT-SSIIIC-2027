@@ -108,6 +108,10 @@ Máy chủ production (`pnpm start`, Docker) chỉ phục vụ những tệp có
 thì khởi động lại máy chủ web. Chế độ `pnpm dev` thấy tệp mới ngay. Kiểm nhanh: `GET /basemap-status` phải trả
 `{"tiles":true,"labels":true}`.
 
+**Sa bàn nước dâng (`/sa-ban`, F40)** đọc thêm địa hình và mặt nước ở `public/sandbox/`, dựng một lần trên từng máy theo
+`data/sandbox/README.md`, cũng phải có trước khi khởi động máy chủ web. Thiếu hai tệp này thì các con số vẫn đúng, bản đồ báo thiếu
+tệp; thiếu cả gói `data/sandbox/build/` của máy chủ thì màn báo cách dựng.
+
 Lớp vùng ngập lấy từ `GET /api/reference/flood-zones` và luôn ghi chú **dữ liệu tổng hợp, không phải ranh ngập
 thật**. MapLibre v6 tự dò worker qua `import.meta.url`, bộ đóng gói không lần theo được, nên `pnpm dev`/`pnpm build`
 chép `maplibre-gl-worker.mjs` vào `public/vendor/` (đã gitignore) và ứng dụng gọi `setWorkerUrl`.

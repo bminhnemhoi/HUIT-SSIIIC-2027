@@ -28,6 +28,8 @@ REVIEW_KEYS = {
     "suggestion",
     "open_check_request_id",
     "open_check_incident_id",
+    "basis",  # F40: vùng ngập thật hay danh sách theo dõi mô phỏng
+    "simulated_stage_delta_cm",
 }
 MAP_KEYS = {"household_id", "thon", "members", "state", "cannot_self_move", "location_resolution"}
 TRUC_ACTOR_B = Actor(ActorKind.HUMAN, "truc-b", Role.TRUC_XA)

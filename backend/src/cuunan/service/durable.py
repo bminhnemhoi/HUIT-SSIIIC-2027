@@ -27,6 +27,7 @@ from cuunan.domain.models import CAPAlert, DecisionLogEntry, Incident
 from cuunan.extraction.image_models import ImageAttachment, ImageFlag, ImageObservation
 from cuunan.extraction.service import Origin
 from cuunan.ledger import GENESIS
+from cuunan.sandbox.models import SimulatedWatch
 from cuunan.service.automation import AutomationSwitch
 from cuunan.service.blind import BlindAssessment, BlindSwitch
 from cuunan.service.images import ImageStatus
@@ -157,6 +158,9 @@ class SessionKeeper:
         # F38 US6: sự vụ khảo sát vùng theo ô (lớp số nhà nạp lại từ tệp kịch bản mỗi lần mở)
         si = self._c.silence
         keep("silence_checks", str, lambda: si._checks, si._checks.update)
+        # F40: danh sách theo dõi mô phỏng của sa bàn
+        sb = self._c.sandbox
+        keep("sandbox_watches", SimulatedWatch, lambda: sb._watches, sb._watches.update)
         # F32: đợt, danh sách nhận tin, hàng đợi tin (tắt ngang thì gửi tiếp đúng tin còn chờ), câu trả lời, liên kết
         self._c.checkin.attach(keep)
         self._c.interop.attach(keep)

@@ -15,15 +15,14 @@ export function ReturnQueueForm({ id, done }: { id: string; done: () => void }) 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
-      { id, reason: reason.trim() },
-      {
-        onSuccess: () => {
-          toast.success("Đã trả về hàng chờ xã");
-          setReason("");
-          done();
-        },
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void m.mutateAsync({ id, reason: reason.trim() }).then(
+      () => {
+        toast.success("Đã trả về hàng chờ xã");
+        setReason("");
+        done();
       },
+      () => undefined,
     );
   };
 

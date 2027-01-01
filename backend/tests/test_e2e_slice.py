@@ -167,6 +167,7 @@ def test_gd0_slice_no_p1_stuck(three_runs):
         center.now(),
         max_km=center.settings.dispatch_max_km,
         skills=skills,
+        road=center._road_table(),  # cùng bảng thời gian với phương án đang so
     )
     assert {a.incident_id: (a.team_id, a.eta_minutes) for a in alone.assignments} == {
         a["incident_id"]: (a["team_id"], a["eta_minutes"])

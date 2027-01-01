@@ -17,6 +17,7 @@ import {
   ShieldQuestionMarkIcon,
   SunIcon,
   UsersRoundIcon,
+  WavesIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -48,6 +49,7 @@ const NAV: NavItem[] = [
   { href: "/doi", label: "Thẻ nhiệm vụ của đội", short: "Đội", icon: UsersRoundIcon, mobile: true },
   { href: "/bao-cao", label: "Báo cáo và nhật ký", short: "Báo cáo", icon: FileTextIcon, mobile: true },
   { href: "/dien-tap", label: "Diễn tập và phát lại", short: "Diễn tập", icon: HistoryIcon, mobile: true },
+  { href: "/sa-ban", label: "Sa bàn nước dâng (mô phỏng)", short: "Sa bàn", icon: WavesIcon },
   { href: "/toan-canh", label: "Toàn cảnh 3D Đông Hòa", short: "Toàn cảnh", icon: BoxIcon },
   { href: "/ca-nuoc", label: "Atlas cả nước (mô phỏng)", short: "Cả nước", icon: GlobeIcon },
 ];
@@ -65,6 +67,7 @@ const CONTEXT: Record<string, string> = {
   "/doi": "Hiện trường",
   "/bao-cao": "Báo cáo",
   "/dien-tap": "Diễn tập",
+  "/sa-ban": "Sa bàn nước dâng",
   "/toan-canh": "Toàn cảnh 3D",
   "/ca-nuoc": "Toàn quốc",
   "/tinh": "Tổng quan theo xã",

@@ -25,6 +25,7 @@ data/
 │   ├── flood_zones.geojson        10 đa giác ngập minh họa (source = minh_hoa_tong_hop): bằng chứng hiện ra
 │   │                              nhưng không tính vào độ tin cậy; thay bằng Copernicus EMSR848 khi đã tải
 │   └── admin_aliases.csv          77 biến thể tên cũ, không dấu, viết tắt -> xã, phường mới, mã, tọa độ
+├── sandbox/                       sa bàn nước dâng (F40): nguồn độ cao, mã kiểm; dữ liệu dựng tại máy, không ở Git
 └── tools/
     ├── build_s1.py                sinh S1 và reference, tất định (seed 20251119)
     ├── build_s2.py                sinh S2, tất định (seed 20240910); --check chạy bộ kiểm với địa bàn S2
