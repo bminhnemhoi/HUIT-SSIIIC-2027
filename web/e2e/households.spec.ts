@@ -301,6 +301,28 @@ test("ghi tinh trang mot ho thi ho roi hang ra soat", async ({ page, request }) 
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+test("dan danh sach ma ho da so tan: ho co trong so roi hang, ma la bao lai", async ({ page, request }) => {
+  await blockExternal(page);
+  await become(page, "truc_xa", "e2e-truc-xa");
+  const review = async () =>
+    (await (await request.get(`${API}/api/households/review`, { headers: TRUC_XA })).json()) as {
+      total: number;
+      rows: { household_id: string }[];
+    };
+  const before = await review();
+  const ids = before.rows.slice(0, 2).map((r) => r.household_id);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /hộ chưa rõ tình trạng/ }).click();
+  const card = page.getByRole("region", { name: "Rà soát hộ" });
+  await card.getByRole("button", { name: "Ghi hàng loạt cho điểm sơ tán" }).click();
+  await card.getByLabel("Mã hộ đã có mặt (mỗi dòng một mã)").fill([...ids, "HO-KHONG-CO"].join("\n"));
+  await card.getByRole("button", { name: "Ghi 3 hộ đã sơ tán" }).click();
+  await expect(card.getByRole("status").filter({ hasText: "HO-KHONG-CO" }), "mã không có trong sổ phải được nêu ra").toBeVisible();
+  for (const id of ids) await expect(card.getByRole("listitem").filter({ hasText: id })).toHaveCount(0);
+  expect((await review()).total).toBe(before.total - 2);
+});
+
 test("doi danh dau ho da kiem tra tren the", async ({ page, request }) => {
   const external = await blockExternal(page);
   await become(page, "doi_truong", "e2e-doi-truong");

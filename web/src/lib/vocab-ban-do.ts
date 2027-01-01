@@ -57,6 +57,9 @@ export function riskPKindVi(kind: string | null | undefined): string {
 /** Ghi công số nhà của vùng nên tìm trước (F08 US8, CDLA-Permissive-2.0). */
 export const HOUSE_COUNT_SOURCE_VI = "Số nhà: Microsoft Building Footprints (CDLA-Permissive-2.0)";
 
+/** Ghi công đa giác xã COD-AB mà lớp nguy cơ theo xã tô màu (F28 T053). */
+export const COMMUNE_SHAPE_SOURCE_VI = "Ranh giới: OCHA, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (CC BY-IGO 3.0)";
+
 /** Phiên bản lớp chặn "<lớp>@<mã>"; chuỗi khác (phương án chưa áp dụng lớp nào) thì `null`. */
 export function closureVersion(snapshot: string | null | undefined): string | null {
   const s = (snapshot ?? "").trim();
