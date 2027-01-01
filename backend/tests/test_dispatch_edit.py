@@ -10,6 +10,7 @@ lại (AC-F14-03, AC-F14-13; hợp đồng ``contracts/dispatch-api.md``, ``POST
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 import pytest
@@ -132,13 +133,14 @@ def test_swap_to_busy_or_reserved_team_rejected(center, commander, case):
         second = center.propose_dispatch(commander)
         assert second["status"] == "DE_XUAT"
         target_plan, target_inc = second, c
-        team, message = _team_of(first, a), "đang được giữ cho phương án"
+        team = _team_of(first, a)
+        message = f"{center.store.teams[team].name} đang được giữ cho phương án"  # tên đội, không phải mã
     elif case == "khong_co":
         team, message = "doi-khong-co-that", "không có đội"
     elif case == "dang_lam":
         team = _other(_team_of(first, a))
         _set_status(center, team, TeamStatus.DANG_LAM_NHIEM_VU)
-        message = "đang làm nhiệm vụ"
+        message = f"{center.store.teams[team].name} đang làm nhiệm vụ"
     elif case == "ngoai_phuong_an":
         team, message = _other(_team_of(first, a)), "không có trong phương án"
         target_inc = "inc-khong-co"
@@ -150,7 +152,7 @@ def test_swap_to_busy_or_reserved_team_rejected(center, commander, case):
     incidents = [x["incident_id"] for x in target_plan["assignments"]]
     before = _snapshot(center, pid, incidents)
 
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ValueError, match=re.escape(message)):
         center.decide_plan(pid, PlanDecision(approve=approve, swaps={target_inc: team}), commander)
 
     assert _snapshot(center, pid, incidents) == before

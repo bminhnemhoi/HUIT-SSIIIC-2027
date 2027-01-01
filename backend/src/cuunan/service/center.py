@@ -636,7 +636,7 @@ P1_OVERDUE_VI = "P1 quá {minutes} phút chưa có đội: cần điều động
 # P1 đang chờ người xem lại (REVIEW, ví dụ gọi lại báo thông tin sai; lần giữ P1 không đưa sự vụ vào đây) không rơi
 # khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ khác trong phương án này.
 P1_WAITING_REVIEW_VI = (
-    "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
+    "P1 đang chờ người trực xem lại nên chưa được đề xuất. {team} được giữ cho sự vụ này, không giao cho sự vụ"
     " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
 )
 
@@ -5625,7 +5625,7 @@ class CommandCenter:
                 "incident_id": inc.incident_id,
                 "plan_id": plan_id,
                 "team_id": team_id,
-                "message_vi": P1_WAITING_REVIEW_VI.format(team=team_id),
+                "message_vi": P1_WAITING_REVIEW_VI.format(team=self.store.teams[team_id].name),
             },
         )
 
@@ -5796,27 +5796,28 @@ class CommandCenter:
                     f"không đổi được đội: sự vụ {incident_id} đã tách cho nhiều đội, GĐ1 chưa đổi đội cho sự vụ "
                     "đã tách; bỏ duyệt lệnh này rồi đề xuất lại"
                 )
-            if team_id in helpers:
-                raise ValueError(
-                    f"không đổi được đội: đội {team_id} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
-                )
             team = self.store.teams.get(team_id)
             if team is None:
                 raise ValueError(f"không đổi được đội: không có đội {team_id}")
+            # Người chỉ huy đọc câu này trên màn điều động nên câu nêu tên đội, không nêu mã.
+            if team_id in helpers:
+                raise ValueError(
+                    f"không đổi được đội: {team.name} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
+                )
             if team.status != TeamStatus.SAN_SANG:
-                raise ValueError(f"không đổi được đội: đội {team_id} đang làm nhiệm vụ, chưa sẵn sàng")
+                raise ValueError(f"không đổi được đội: {team.name} đang làm nhiệm vụ, chưa sẵn sàng")
             if team_id in others:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
+                    f"không đổi được đội: {team.name} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
                 )
             if team_id in held_here:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
+                    f"không đổi được đội: {team.name} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
                 )
             clash = sorted(iid for iid, t in final.items() if t == team_id and iid != incident_id)
             if clash:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đã có lệnh khác được duyệt trong phương án này "
+                    f"không đổi được đội: {team.name} đã có lệnh khác được duyệt trong phương án này "
                     f"(sự vụ {', '.join(clash)}); đổi chéo hoặc bỏ duyệt lệnh kia trước"
                 )
 
