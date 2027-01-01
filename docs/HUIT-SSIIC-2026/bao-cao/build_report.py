@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dựng báo cáo Vòng Loại HUIT SSIIC 2026 (đội DT38) trên biểu mẫu Word của Ban Tổ chức.
+"""Dựng báo cáo HUIT SSIIC 2026 (đội DT38) trên biểu mẫu Word của Ban Tổ chức.
 
 Đầu vào (cùng thư mục với tệp này):
     mau/bieu-mau-btc.docx        bản sao biểu mẫu BTC (giữ khổ giấy, lề, kiểu chữ, bìa chính và bìa phụ)
@@ -9,8 +9,8 @@
 
 Cách chạy:
     python build_report.py                                  # token {{...}} để nguyên trên bìa và trong bài
-    python build_report.py --config bia.local.json --out BaoCao_VongLoai_DT38_nop.docx
-    python build_report.py --word --pdf BaoCao_VongLoai_DT38.pdf   # Windows có Word: cập nhật mục lục, xuất PDF
+    python build_report.py --config bia.local.json --out BaoCao_ChungKet_DT38_nop.docx
+    python build_report.py --word --pdf BaoCao_ChungKet_DT38.pdf   # Windows có Word: cập nhật mục lục, xuất PDF
 
 Chỉ cần Python 3.11+ và python-docx (kèm lxml). Tùy chọn --word cần Microsoft Word và pywin32.
 Không cài thêm phụ thuộc nào vào dự án.
@@ -41,7 +41,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 PLAN = HERE / "plan"
 TEMPLATE_DEFAULT = HERE / "mau" / "bieu-mau-btc.docx"
-OUT_DEFAULT = HERE / "BaoCao_VongLoai_DT38.docx"
+OUT_DEFAULT = HERE / "BaoCao_ChungKet_DT38.docx"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Cấu hình bìa và token. Giá trị mặc định giữ nguyên token để nhóm thấy chỗ còn phải điền.
@@ -82,10 +82,8 @@ ACK_FILE = "00-loi-cam-on.md"
 # Ký hiệu, chữ viết tắt có trong bài nhưng chưa có trong plan/abbreviations.md; người dựng chèn đúng thứ tự chữ cái.
 EXTRA_ABBR = [
     ("BSD", "Berkeley Software Distribution License", "Giấy phép BSD (bản 2 điều khoản và 3 điều khoản)"),
-    ("JSONL", "JSON Lines", "Định dạng tệp mỗi dòng một bản ghi JSON"),
     ("M1–M6", "Objectives M1–M6", "Mã sáu mục tiêu cụ thể của đề tài (ký hiệu)"),
     ("MIT", "MIT License", "Giấy phép MIT"),
-    ("PEP", "Python Enhancement Proposal", "Đề xuất cải tiến Python"),
     ("SSPL", "Server Side Public License", "Giấy phép công cộng phía máy chủ"),
 ]
 
@@ -1196,12 +1194,12 @@ class Builder:
     # ----- hoàn tất --------------------------------------------------------------------------------------------
     def finish(self, out: Path):
         props = self.doc.core_properties
-        props.title = "Báo cáo Vòng Loại HUIT SSIIC 2026 – Đề tài DT38"
+        props.title = "Báo cáo Chung kết HUIT SSIIC 2026 – Đề tài DT38"
         de_tai = self.fill(self.cfg["TEN_DE_TAI"])
         props.subject = "" if "{{" in de_tai else de_tai
         props.author = "Nhóm DT38"
         props.last_modified_by = "Nhóm DT38"
-        props.keywords = "HUIT SSIIC 2026; Vòng Loại; DT38"
+        props.keywords = "HUIT SSIIC 2026; Chung kết; DT38"
         props.comments = ""
         props.category = "Báo cáo cuộc thi"
         props.revision = 1
@@ -1328,7 +1326,7 @@ def fix_package(path: Path, update_fields: bool) -> None:
 
 # ===============================================================================================================
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Dựng báo cáo Vòng Loại DT38 trên biểu mẫu BTC.")
+    ap = argparse.ArgumentParser(description="Dựng báo cáo DT38 trên biểu mẫu BTC.")
     ap.add_argument(
         "--config", type=Path, help="tệp JSON điền bìa và token (TEN_SAN_PHAM, TEN_DE_TAI, GVHD, SV1..SV5)"
     )
