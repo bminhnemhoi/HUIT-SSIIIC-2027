@@ -24,7 +24,7 @@ plt.rcParams.update(
 )
 
 LEVELS = ["P1", "Chờ người duyệt", "P2", "P3"]
-S1 = {"P1": [22, 0, 0, 0], "P2": [8, 9, 18, 0], "P3": [3, 4, 1, 12]}
+S1 = {"P1": [22, 0, 0, 0], "P2": [7, 10, 18, 0], "P3": [3, 4, 1, 12]}
 # tên, số ca bỏ sót trên 120, khoảng tin cậy Wilson 95 %
 MISSED = [
     ("Quy tắc trước ngày 25/12", 44, 28.6, 45.6),

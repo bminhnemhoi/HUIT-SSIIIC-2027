@@ -11,7 +11,8 @@ import { join, resolve } from "node:path";
 const { chromium } = createRequire(join(process.cwd(), "package.json"))("@playwright/test");
 const OUT = resolve(process.argv[2] ?? "shots");
 const WEB = "http://127.0.0.1:3000";
-const API = "http://127.0.0.1:8000";
+// Cổng 8000 bận thì đặt CUUNAN_API_PORT cho máy chủ, NEXT_PUBLIC_API_BASE lúc dựng web và API_BASE cho lệnh này
+const API = process.env.API_BASE ?? "http://127.0.0.1:8000";
 const CHIEF = { "X-Actor-Id": "chi-huy-demo", "X-Actor-Role": "chi_huy" };
 const OLD_NAME = "nuoc len toi mai roi, nha co 3 nguoi va 1 em be 6 thang, xa Hoa My Dong, cuu voi";
 const FAR_AWAY = "Nhà tôi ở phố Hàng Bông, Hà Nội, nước ngập vào nhà, cần giúp";
@@ -75,6 +76,10 @@ async function closeToasts() {
   for (let n = await close.count(); n > 0; n -= 1) await close.first().click({ timeout: 2000 }).catch(() => {});
   await page.waitForTimeout(500);
 }
+
+// Cổng có thể đang là chương trình khác: chỉ gửi lệnh xóa dữ liệu khi đúng máy chủ này đang chạy OFFLINE
+const health = await get("/health").catch(() => ({}));
+if (health.mode !== "OFFLINE") throw new Error(`${API} không phải máy chủ Chung kết đang chạy OFFLINE`);
 
 // 0. Dữ liệu sạch, phát S1
 await page.goto(`${WEB}/dien-tap`);
