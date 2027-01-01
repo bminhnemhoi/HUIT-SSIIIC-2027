@@ -2,7 +2,7 @@
 
 ## 1.1 Mục tiêu hệ thống
 
-Mục này nêu mục tiêu của hệ thống theo góc nhìn người dùng. Nhóm chưa phỏng vấn người dùng thật; Bảng 1.1 tổng hợp nhu cầu và khó khăn của từng nhóm người dùng từ pháp luật và báo chí, kèm nguồn; phỏng vấn được xếp vào GĐ1.
+Mục này nêu mục tiêu của hệ thống theo góc nhìn người dùng. Nhóm chưa phỏng vấn người dùng thật; Bảng 1.1 tổng hợp nhu cầu và khó khăn của từng nhóm người dùng từ pháp luật và báo chí, kèm nguồn. Bộ câu hỏi phỏng vấn đã soạn nhưng đến ngày 02/01/2027 chưa phỏng vấn được ai; đây là việc đầu tiên của thí điểm.
 
 Bảng 1.1: Người dùng, nhu cầu và khó khăn hiện tại
 
@@ -15,7 +15,7 @@ Bảng 1.1: Người dùng, nhu cầu và khó khăn hiện tại
 
 Từ Bảng 1.1, hệ thống phải đạt bốn điều: hàng đợi sự vụ đã gộp và xếp mức có lý do; phương án điều động có căn cứ để người chỉ huy duyệt; mã theo dõi cho người gửi tin; chạy được khi mất mạng mà không thêm việc nhập liệu cho bàn trực.
 
-Chỉ số định hướng là thời gian đến người chịu trách nhiệm, định nghĩa trên nhật ký quyết định: từ thời điểm của tin sớm nhất trong một sự vụ đến mục nhật ký đầu tiên do một người có vai trò ghi trên sự vụ đó (duyệt, ghi kết quả gọi lại, đổi mức hoặc giao đội). Chỉ số này đo đúng thất bại hay gặp nhất, khi người gửi không biết đã có ai nhận tin, và nằm trong tầm kiểm soát của phần mềm. Bản hiện tại đã tính được chỉ số từ nhật ký cho 23 trong 24 sự vụ P1 của lượt phát lại S1, nhưng giá trị khi phát lại không có ý nghĩa vận hành vì 77 tin được gửi trong vài giây. Mục tiêu khi thí điểm là trung vị không quá 10 phút và phân vị 90 không quá 30 phút với sự vụ P1 [Mục tiêu]. Hai chỉ số bảo vệ là tỷ lệ xếp thiếu P1 không quá 5% [Mục tiêu] và số vi phạm luật chính sách bằng 0 [Mục tiêu].
+Chỉ số định hướng là thời gian đến người chịu trách nhiệm, định nghĩa trên nhật ký quyết định: từ thời điểm của tin sớm nhất trong một sự vụ đến mục nhật ký đầu tiên do một người có vai trò ghi trên sự vụ đó (duyệt, ghi kết quả gọi lại, đổi mức hoặc giao đội). Chỉ số này đo đúng thất bại hay gặp nhất, khi người gửi không biết đã có ai nhận tin, và nằm trong tầm kiểm soát của phần mềm. Báo cáo sau diễn tập tính được chỉ số này từ nhật ký, nhưng giá trị khi phát lại không có ý nghĩa vận hành, vì 77 tin của 35 giờ được gửi trong khoảng một phút. Mục tiêu khi thí điểm là trung vị không quá 10 phút và phân vị 90 không quá 30 phút với sự vụ P1 [Mục tiêu]. Hai chỉ số bảo vệ là tỷ lệ xếp thiếu P1 không quá 5% [Mục tiêu] và số vi phạm luật chính sách bằng 0 [Mục tiêu].
 
 ## 1.2 Hiện trạng
 
@@ -89,7 +89,7 @@ Trong một thử nghiệm ngẫu nhiên có đối chứng về nhận diện n
 
 Trên bộ đánh giá DORA về tác tử LLM trong điều hành thảm họa, tác tử tốt nhất đạt 53,74% so với 80,48% của lộ trình chuẩn, và khoảng cách tăng từ khoảng 7% ở tác vụ hai, ba bước lên khoảng 56% ở tác vụ từ 11 bước [30]. Phân tích 1.642 vết chạy của các hệ nhiều tác tử LLM xếp lỗi vào ba nhóm: thiết kế hệ thống (khoảng 44%), lệch nhau giữa các tác tử (khoảng 32%) và kiểm chứng kết quả (khoảng 24%) [31]. Hai kết quả này dẫn nhóm tới chuỗi xử lý ngắn, điều phối bằng máy trạng thái tất định và kiểm chứng tập trung.
 
-El Fekih Zguir và cộng sự tách mức "khẩn" với mức "hành động được", vì không phải tin khẩn nào cũng đủ vị trí và liên lạc để điều đội [32]; sản phẩm vì thế tính riêng điểm khả thi hành động. Các máy dò văn bản do AI sinh chỉ đạt diện tích dưới đường cong ROC (AUROC) từ 0,402 đến 0,517 trên văn bản thảm họa [33]; nhóm không dựa vào máy dò mà dựa vào gọi lại. AgentSpec cưỡng chế luật lúc chạy, bên ngoài mô hình, bằng các hành động như dừng hoặc hỏi người dùng [34]; đây là cơ sở của cổng luật chính sách. Với tiếng Việt, tài nguyên công khai gần nhất nhóm tìm được là bộ 1.492 bình luận được gán nhãn tự động "cầu cứu" hoặc "không cầu cứu" [35]. Nhóm chưa tìm thấy bộ dữ liệu điều phối cứu nạn tiếng Việt do người gán nhãn, nên tự sinh kịch bản tổng hợp S1 và nêu rõ giới hạn.
+El Fekih Zguir và cộng sự tách mức "khẩn" với mức "hành động được", vì không phải tin khẩn nào cũng đủ vị trí và liên lạc để điều đội [32]; sản phẩm vì thế tính riêng điểm khả thi hành động. Các máy dò văn bản do AI sinh chỉ đạt diện tích dưới đường cong ROC (AUROC) từ 0,402 đến 0,517 trên văn bản thảm họa [33]; nhóm không dựa vào máy dò mà dựa vào gọi lại. AgentSpec cưỡng chế luật lúc chạy, bên ngoài mô hình, bằng các hành động như dừng hoặc hỏi người dùng [34]; đây là cơ sở của cổng luật chính sách. Với tiếng Việt, tài nguyên công khai gần nhất nhóm tìm được là bộ 1.492 bình luận được gán nhãn tự động "cầu cứu" hoặc "không cầu cứu" [35]. Nhóm chưa tìm thấy bộ dữ liệu điều phối cứu nạn tiếng Việt do người gán nhãn, nên tự sinh các kịch bản tổng hợp S1–S5 và nêu rõ giới hạn.
 
 ## 1.5 So sánh và khoảng trống
 
@@ -106,16 +106,16 @@ Bảng 1.3: So sánh các giải pháp liên quan
 | Ushahidi [25] | Có | KCB | KCB | KCB | KCB | KCB | KCB | KCB |
 | Spectee [20] | Một phần | KCB | KCB | Không | KCB | KCB | KCB | Thử nghiệm |
 | Trợ lý AI tổng đài 911 [23, 24] | Có | KCB | Không | Có | Có | Một phần | KCB | Có |
-| {{TEN_SAN_PHAM}} (GĐ0) | Một phần | Có | Có | Có | Một phần | Có | Có | Chưa |
+| {{TEN_SAN_PHAM}} | Một phần | Có | Có | Có | Một phần | Có | Có | Chưa |
 
-Về các ô "Một phần": bản đồ Zalo để người cứu tự đánh dấu "đã hỗ trợ", không có người duyệt chung; nền tảng tình nguyện loại tin trùng và sắp theo mức khẩn nhưng chưa nối với ban chỉ huy [7]; PetaBencana được dùng làm ý kiến tham khảo [21]; Spectee giám sát mạng xã hội, không nhận yêu cầu cứu; trợ lý 911 giúp kiểm tra chất lượng mọi cuộc gọi [23]. Với {{TEN_SAN_PHAM}}, kênh vào hiện là cổng web và trình phát lại (Zalo, SMS mới là thiết kế), nối chỉ huy mới ở mức xuất báo cáo CAP 1.2, và sản phẩm chưa có người dùng thật.
+Về các ô "Một phần": bản đồ Zalo để người cứu tự đánh dấu "đã hỗ trợ", không có người duyệt chung; nền tảng tình nguyện loại tin trùng và sắp theo mức khẩn nhưng chưa nối với ban chỉ huy [7]; PetaBencana được dùng làm ý kiến tham khảo [21]; Spectee giám sát mạng xã hội, không nhận yêu cầu cứu; trợ lý 911 giúp kiểm tra chất lượng mọi cuộc gọi [23]. Với {{TEN_SAN_PHAM}}, kênh vào chạy thật là cổng web và cán bộ trực nhập hộ (bộ nối Zalo, Telegram, SMS mới chạy với máy chủ giả lập), nối chỉ huy mới ở mức xuất báo cáo CAP 1.2 và một bàn 113 mô phỏng, và sản phẩm chưa có người dùng thật.
 
 Kênh nhận tin đã có nhiều. Khoảng trống nằm ở lớp điều hành giữa lời cầu cứu thô và mệnh lệnh: gộp trùng giữa các kênh, kiểm chứng, theo dõi người chịu trách nhiệm và bàn giao vào chuỗi chỉ huy chính thức. Bối cảnh Việt Nam thêm hai điều kiện: địa danh đổi sau sắp xếp năm 2025 và mất mạng diện rộng khi lũ lớn. {{TEN_SAN_PHAM}} nhắm vào lớp đó với năm điểm khác biệt:
 
-1. **Sàn P1 tất định và từ chối tự quyết:** một luật tính mạng khớp là đủ xếp P1, chỉ con người được hạ mức, tin bất định hay mâu thuẫn chuyển cho người duyệt.
-2. **Gộp trùng giải thích được:** mỗi lần gộp có lý do đọc được và giữ tin gốc.
+1. **Sàn P1 tất định và từ chối tự quyết:** một luật tính mạng khớp là đủ xếp P1, chỉ con người được hạ mức, tin bất định hay mâu thuẫn chuyển cho người duyệt. Một bộ soát thống kê đọc lại các tin P3 và chỉ được làm một việc: chuyển tin đáng ngờ cho người.
+2. **Gộp trùng giải thích được:** mỗi lần gộp có lý do đọc được và giữ tin gốc; chỉ chung số điện thoại hay chung thôn thì gắn cờ chứ không tự gộp; người trực gộp và tách được.
 3. **Giải địa danh cũ – mới:** tên xã, huyện, tỉnh trước ngày 01/07/2025 được đổi sang đơn vị mới kèm mức chính xác của vị trí.
-4. **Cổng luật chính sách và nhật ký chuỗi băm:** mọi hành động có hệ quả được kiểm theo luật trước khi chạy; sửa hay xóa một mục giữa chuỗi bị phát hiện khi kiểm tra.
+4. **Cổng luật chính sách và nhật ký chuỗi băm:** mọi hành động có hệ quả được kiểm theo luật trước khi chạy; sửa, xóa một mục hay cắt đuôi chuỗi bị phát hiện khi đối chiếu với băm in trên báo cáo.
 5. **Chạy OFFLINE trên một máy:** bản đồ, bảng đơn vị hành chính, bộ quy tắc đều nằm trên máy.
 
 Từng thành phần không mới; điểm mới là cách ghép chúng cho bàn trực cấp xã Việt Nam, với con người giữ mọi quyết định có hệ quả.

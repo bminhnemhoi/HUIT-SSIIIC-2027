@@ -10,26 +10,27 @@ Trong bão Harvey (Mỹ, 2017), gần 40% bài đăng xin cứu trên Twitter th
 
 Từ ngày 01/07/2025 cả nước còn 3.321 đơn vị hành chính cấp xã, giảm gần 67% [8]; từ ngày 23/08/2025, Chủ tịch Ủy ban nhân dân (UBND) xã là Trưởng Ban Chỉ huy Phòng thủ dân sự (PTDS) cấp xã [9]. Xã nay rộng hơn, trong khi người dân vẫn viết tên xã, huyện cũ [4]. Luật Trí tuệ nhân tạo số 134/2025/QH15 xác định trí tuệ nhân tạo (AI) không thay thẩm quyền quyết định của con người trong cơ quan nhà nước [10]. Tổng đài 112 đã được xác lập là số tiếp nhận thông tin sự cố, thiên tai trên toàn quốc [11], còn tổng đài 113 hợp nhất đang được xây dựng [12].
 
-Từ các lý do trên, nhóm chọn đề tài "{{TEN_DE_TAI}}" và xây dựng {{TEN_SAN_PHAM}}, một trợ lý hỗ trợ ra quyết định cho bàn trực của Ban Chỉ huy PTDS cấp xã. Mỗi tin cầu cứu được tách số điện thoại, trích xuất, đổi địa danh cũ sang mới, gộp trùng, xếp mức ưu tiên kèm lý do, rồi chờ người duyệt trước khi điều động; mọi bước được ghi nhật ký. AI và bộ giải đề xuất, con người quyết định. Sản phẩm bổ sung cho tổng đài 112 và 113, không thay thế các tổng đài này. Kết quả chính ở Vòng Loại gồm:
+Từ các lý do trên, nhóm chọn đề tài "{{TEN_DE_TAI}}" và xây dựng {{TEN_SAN_PHAM}}, một trợ lý hỗ trợ ra quyết định cho bàn trực của Ban Chỉ huy PTDS cấp xã. Mỗi tin cầu cứu được tách số điện thoại, trích xuất, đổi địa danh cũ sang mới, gộp trùng, xếp mức ưu tiên kèm lý do, rồi chờ người duyệt trước khi điều động; mọi bước được ghi nhật ký. AI và bộ giải đề xuất, con người quyết định. Sản phẩm bổ sung cho tổng đài 112 và 113, không thay thế các tổng đài này. Kết quả chính của bản Chung kết gồm:
 
-- Bàn trực xã chạy trọn chuỗi từ tin cầu cứu tới lệnh điều động có người chỉ huy duyệt, ở chế độ ngoại tuyến trên một máy tính xách tay (0 kết nối ra ngoài qua 698 yêu cầu HTTP).
-- Trên kịch bản tổng hợp S1 gồm 77 tin (số trong mẫu): không bỏ sót tin mức ưu tiên 1 (P1) nào (22/22), độ chính xác (precision) gộp trùng 0,958, độ đúng xã mới 0,955.
-- Mọi hành động có hệ quả đi qua bảy luật chính sách dạng mã; mỗi chuyển trạng thái ghi một mục nhật ký chuỗi băm (568 mục sau phát lại S1, chuỗi hợp lệ).
-- 721 ca kiểm thử máy chủ và 142 ca kiểm thử web đều đạt; đợt thử đối kháng 139 tin tìm ra 14 vấn đề, đã sửa 12.
-- Giới hạn chính: số đo là số trong mẫu trên dữ liệu tổng hợp, chưa có người dùng thật; tập giữ riêng và diễn tập cùng cán bộ là việc của giai đoạn 1 (GĐ1).
+- Bàn trực xã chạy trọn chuỗi từ tin cầu cứu tới lệnh điều động có người chỉ huy duyệt, trên một máy tính xách tay ở chế độ ngoại tuyến. Trong lượt chạy ngày 02/01/2027, trình duyệt gửi 852 yêu cầu, không yêu cầu nào ra ngoài máy.
+- Trên kịch bản tổng hợp S1 gồm 77 tin (số trong mẫu): không bỏ sót tin mức ưu tiên 1 (P1) nào (22/22). So với bản Vòng Loại, độ chính xác (precision) P1 theo tin tăng từ 0,55 lên 0,667 và độ đúng mức tăng từ 0,519 lên 0,675.
+- Trên 240 tin viết mới theo lời kể thường ngày, chấm đúng một lần, tỷ lệ ca cấp cứu bị bỏ sót giảm từ 36,7% xuống 8,3%.
+- Mọi hành động có hệ quả đi qua 15 luật chính sách dạng mã. Nhật ký chuỗi băm có công cụ kiểm độc lập, và báo cáo nhanh in kèm băm của mục cuối để phát hiện việc cắt đuôi.
+- 9.372 ca kiểm thử máy chủ và 988 ca kiểm thử web đều đạt; lượt chạy mô phỏng 72 giờ ngoại tuyến nhận 879 tin, không mất tin nào.
+- Giới hạn chính: dữ liệu là tổng hợp, nhãn chưa có người rà độc lập, tập giữ riêng đã đóng băng nhưng chưa chấm, và chưa có cán bộ xã nào dùng thử.
 
 ## 2. Mục tiêu đề tài
 
 Mục tiêu tổng quát là xây dựng và kiểm chứng một bàn trực xã chạy được khi không có mạng, rút ngắn thời gian từ lúc tin cầu cứu đến tới lúc có người chịu trách nhiệm, mà quyền quyết định vẫn thuộc về con người. Sáu mục tiêu cụ thể đều có thước đo.
 
-1. **M1, tiếp nhận.** Nhận tin qua cổng web và trình phát lại; tách số điện thoại ngay khi nhận; trả mã theo dõi. Thước đo: mọi tin hợp lệ có mã theo dõi; văn bản chuyển cho các bước xử lý không còn số điện thoại.
+1. **M1, tiếp nhận.** Nhận tin qua cổng web, qua cán bộ trực nhập hộ và qua trình phát lại; tách số điện thoại ngay khi nhận; trả mã theo dõi. Thước đo: mọi tin hợp lệ có mã theo dõi; văn bản chuyển cho các bước xử lý không còn số điện thoại.
 2. **M2, xử lý thông minh.** Trích xuất trường thông tin có kiểu, đổi địa danh cũ sang mới, gộp trùng có lý do, xếp mức ưu tiên có giải thích. Thước đo: trên kịch bản phát lại tổng hợp S1, không bỏ sót tin P1 nào, và precision gộp trùng theo cặp từ 0,95 trở lên [Mục tiêu].
 3. **M3, điều động có người duyệt.** Bộ giải đề xuất phương án điều động, người chỉ huy duyệt từng lệnh; chỉ con người được hạ mức P1. Thước đo: kiểm thử tự động cho thấy không thể giao nhiệm vụ khi người chỉ huy chưa duyệt.
 4. **M4, giải trình.** Mọi hành động có hệ quả đi qua cổng luật chính sách dạng mã (policy-as-code); mỗi lần chuyển trạng thái sự vụ ghi đúng một mục vào nhật ký quyết định chuỗi băm. Thước đo: không vi phạm luật chính sách nào; chuỗi nhật ký hợp lệ sau mỗi lượt phát lại [Mục tiêu].
 5. **M5, hoạt động ngoại tuyến.** Toàn bộ lượt trình diễn chạy ở chế độ OFFLINE (ngoại tuyến hoàn toàn) trên một máy. Thước đo: không có kết nối nào ra ngoài máy trong lượt trình diễn [Mục tiêu].
-6. **M6, trung thực về số đo.** Công bố số đo kèm điều kiện đo và giới hạn; lập kế hoạch đo trên dữ liệu chưa dùng để chỉnh quy tắc. Thước đo: mọi số đo đều ghi rõ đo trên dữ liệu nào; có thêm kịch bản S2 khoảng 75 tin, tổng S1–S4 khoảng 300 tin, và tập ca giữ riêng ít nhất 50 ca do người gán nhãn độc lập [Mục tiêu].
+6. **M6, trung thực về số đo.** Công bố số đo kèm điều kiện đo và giới hạn; đo trên dữ liệu chưa dùng để chỉnh quy tắc. Thước đo: mọi số đo đều ghi rõ đo trên dữ liệu nào; có bốn kịch bản S1–S4 với khoảng 300 tin, và tập ca giữ riêng ít nhất 50 ca do người gán nhãn độc lập [Mục tiêu].
 
-Mục 4.4.6 (Bảng 4.5) đối chiếu kết quả với từng mục tiêu.
+Mục 4.4.8 (Bảng 4.7) đối chiếu kết quả với từng mục tiêu.
 
 ## 3. Đối tượng và phạm vi đề tài
 
@@ -39,27 +40,23 @@ Mục 4.4.6 (Bảng 4.5) đối chiếu kết quả với từng mục tiêu.
 
 ### Phạm vi
 
-- **Đã làm ở Vòng Loại (giai đoạn 0, GĐ0):** một bàn trực xã chạy trên một máy tính xách tay ở chế độ OFFLINE; kênh vào là cổng web và trình phát lại; kịch bản tổng hợp S1 gồm 77 tin ở 11 xã, phường, thị trấn cũ phía đông tỉnh Đắk Lắk, dựng theo đợt lũ 19–21/11/2025; trích xuất bằng bộ quy tắc, còn mô hình ngôn ngữ lớn (LLM) chạy cục bộ là tùy chọn.
-- **Đã thiết kế, chưa cài đặt:** kênh Zalo, tin nhắn ngắn (SMS), bản ghi tổng đài và giọng nói; cơ sở dữ liệu PostgreSQL; đăng nhập và phân quyền theo xã; định tuyến theo đường thật và tránh vùng ngập.
+- **Đã chạy trong bản Chung kết:** một bàn trực xã trên một máy tính xách tay ở chế độ OFFLINE, lưu dữ liệu xuống đĩa; kênh vào là cổng web, cán bộ trực nhập hộ và trình phát lại; trích xuất bằng bộ quy tắc cùng một bộ soát thống kê nhỏ; điều động, màn của đội, báo cáo nhanh, điểm danh an toàn. Kịch bản chính S1 gồm 77 tin ở 11 xã, phường, thị trấn cũ phía đông tỉnh Đắk Lắk, dựng theo đợt lũ 19–21/11/2025.
+- **Đã có mã, mới chạy với máy chủ giả lập hoặc tự kiểm:** kênh Zalo, Telegram, tin nhắn ngắn (SMS); bàn 113; đăng nhập và phân quyền theo xã (trình diễn không bật); giọng nói, hình ảnh và mô hình ngôn ngữ lớn (LLM) chạy cục bộ; cơ sở dữ liệu PostgreSQL cho thí điểm.
+- **Chưa làm:** nối thật với nhà mạng, Zalo hay tổng đài 112, 113; đồng bộ nhiều xã lên tỉnh; ứng dụng hiện trường ngoại tuyến cho đội.
 - **Không làm (chủ ý):** không thay thế tổng đài 112, 113; không giao nhiệm vụ khi chưa có người duyệt; không tự thu thập tin từ mạng xã hội; không dùng dữ liệu cá nhân thật.
 
-Mười một đơn vị cũ trong S1 nay thuộc nhiều xã, phường mới; bản trình diễn đặt chúng trên một bàn trực, tương ứng với một xã mới rộng hoặc khi cấp tỉnh tiếp quản (mục 3.9.2). Các đội của tỉnh và lực lượng vũ trang trong danh sách đội là dữ liệu minh họa; khi thí điểm, mỗi bàn trực xã chỉ thấy sự vụ của xã mình (tính năng F26).
+Mười một đơn vị cũ trong S1 nay thuộc nhiều xã, phường mới; bản trình diễn đặt chúng trên một bàn trực, tương ứng với một xã mới rộng hoặc khi cấp tỉnh tiếp quản (mục 3.9.2). Các đội của tỉnh và lực lượng vũ trang trong danh sách đội là dữ liệu minh họa; khi thí điểm, mỗi bàn trực xã chỉ thấy sự vụ của xã mình và sự vụ chưa rõ xã (tính năng F26).
 
 ## 4. Cấu trúc báo cáo
 
-Chương 1 khảo sát người dùng, hiện trạng, giải pháp và nghiên cứu liên quan. Chương 2 phân tích yêu cầu, quy trình và thuật toán. Chương 3 trình bày thiết kế. Chương 4 mô tả phần đã cài đặt, kiểm thử và số đo. Kết luận nêu hạn chế, lộ trình và mô hình triển khai. Bảng MĐ.1 chỉ ra mục ứng với từng tiêu chí con của phiếu chấm Vòng Loại.
+Chương 1 khảo sát người dùng, hiện trạng, giải pháp và nghiên cứu liên quan. Chương 2 phân tích yêu cầu, quy trình và thuật toán. Chương 3 trình bày thiết kế. Chương 4 mô tả phần đã cài đặt, kiểm thử và số đo. Kết luận nêu hạn chế, lộ trình và mô hình triển khai. Trong báo cáo, "bản Vòng Loại" là bản trình diễn ngày 12/12/2026 và "bản Chung kết" là mã ngày 02/01/2027. Bảng MĐ.1 chỉ ra mục ứng với năm tiêu chí của thể lệ.
 
-Bảng MĐ.1: Ánh xạ tiêu chí chấm Vòng Loại sang các mục của báo cáo
+Bảng MĐ.1: Ánh xạ năm tiêu chí đánh giá sang các mục của báo cáo
 
-| Tiêu chí | Nội dung được chấm | Mục chính trong báo cáo | Mục bổ trợ |
+| Tiêu chí | Nội dung | Mục chính trong báo cáo | Mục bổ trợ |
 |---|---|---|---|
-| 1.1 | Bài toán, nhu cầu người sử dụng, tính cấp thiết | Mở đầu 1; 1.1 (Bảng 1.1); 1.2.2; 1.2.3 | 2.1 |
-| 1.2 | Hiện trạng, mục tiêu, phạm vi | 1.2; Mở đầu 2 và 3 | 1.5; 4.4.6 |
-| 2.1 | Tính thông minh của giải pháp | 2.8 (Bảng 2.6, 2.8); 3.2; 4.4.2; 4.4.3 | 4.3 |
-| 2.2 | Tính mới, khác biệt, sáng tạo | 1.3; 1.5 (Bảng 1.3) | 3.5; 3.6 |
-| 3.1 | Phân tích, thiết kế, kiến trúc, công nghệ | Chương 2; 3.1–3.4 | 3.7; 3.9 |
-| 3.2 | Hoàn thiện chức năng, giao diện, ổn định, bảo mật | 4.3; 4.4; 3.5; 3.6; 3.8 | 2.4; Bảng 4.5 |
-| 4.1 | Khả năng triển khai thực tế, giá trị ứng dụng | 3.9; Kết luận 4 (mô hình triển khai, chi phí) | 1.1; 4.4.2 |
-| 4.2 | Khả năng hoàn thiện, mở rộng, định hướng phát triển | Kết luận 3 và 4 (lộ trình, thí điểm) | 3.9; 4.2 |
-| 5.1 | Chất lượng báo cáo, thuyết trình, demo | Toàn bộ báo cáo; 4.5 | Các danh mục |
-| 5.2 | Vấn đáp, làm chủ sản phẩm | 4.4 (điều kiện đo); 4.6; Kết luận 3 | Bảng 3.1 (lý do chọn công nghệ) |
+| 1 | Phân tích bài toán và tính cấp thiết | Mở đầu 1; 1.1 (Bảng 1.1); 1.2 | Mở đầu 2, 3; 2.1 |
+| 2 | Tính thông minh và đổi mới sáng tạo | 1.5 (Bảng 1.3); 2.8 (Bảng 2.6) | 3.5; 3.6; 4.4.2–4.4.4 |
+| 3 | Chất lượng kỹ thuật và mức độ hoàn thiện sản phẩm | Chương 3; 4.3; 4.4 | Chương 2; Bảng 4.7 |
+| 4 | Tính khả thi, giá trị ứng dụng và định hướng phát triển | 3.9; Kết luận 3 và 4 | 1.1; 4.4.5 |
+| 5 | Báo cáo, thuyết trình, demo và vấn đáp | Toàn bộ báo cáo; 4.5 | 4.4 (điều kiện đo); 4.6 |
