@@ -74,9 +74,9 @@ pnpm install && pnpm dev     # http://localhost:3000, cần API ở bước 3
 pnpm test:e2e human-review   # AC-F13-05, 08, 09 (GĐ0); AC-F13-12, 16 (GĐ1)
 ```
 
-`human-review.spec.ts` nằm trên nhánh PR #112 (`feat/f12-f13-gd1-web-api`, commit 959ccdb) cho tới khi gộp; bản
-checkout từ main chỉ có `smoke.spec.ts`. Playwright tự bật `pnpm dev` ở cổng 3000 (dùng lại tiến trình đang chạy nếu
-có), nên không cần mở thêm cửa sổ cho `pnpm dev`. Ca AC-F13-16 còn là `test.fail` (chờ T021, T022).
+Playwright tự bật `pnpm dev` ở cổng 3000 (dùng lại tiến trình đang chạy nếu có), nên không cần mở thêm cửa sổ cho
+`pnpm dev`. Các ca này cần máy chủ thật ở bước 3; không với tới máy chủ thì chúng tự bỏ qua, đọc số ca "skipped" trước khi
+kết luận.
 
 Kiểm tay: đổi vai trò demo sang đội trưởng thì thẻ "Đổi mức" và "Duyệt" biến mất; ô lý do có lời nhắc "Không ghi họ
 tên, số điện thoại"; gõ lý do toàn khoảng trắng thì nút gửi bị tắt.

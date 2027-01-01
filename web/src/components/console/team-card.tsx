@@ -12,6 +12,7 @@ import { useTeamStatus } from "@/lib/api/queries";
 import { useCardHouseholds, useMarkHouseholdChecked } from "@/lib/api/queries-field";
 import { useRevealContact } from "@/lib/api/queries-orders";
 import type { IncidentView, TaskCard, TeamUpdateStatus } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { newId } from "@/lib/new-id";
@@ -211,7 +212,7 @@ function Field({ label, wide, mark, children }: { label: string; wide?: boolean;
  * màn hình khi hết hạn máy chủ cho.
  */
 function Contact({ card, now }: { card: TaskCard; now?: string }) {
-  const access = contactAccess(useIdentity().role, card);
+  const access = contactAccess(useIdentity().role, card, useAuth().phase === "signedIn");
   const reveal = useRevealContact();
   const shown =
     reveal.data && !(now && Date.parse(now) >= Date.parse(reveal.data.valid_until)) ? reveal.data : null;

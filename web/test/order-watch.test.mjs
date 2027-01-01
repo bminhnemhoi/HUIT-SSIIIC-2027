@@ -117,10 +117,16 @@ describe("thẻ trên màn Đội (F15)", () => {
   });
 
   test("số người báo: bàn trực bấm xem, đội trưởng chưa đăng nhập gọi qua bàn trực", () => {
-    assert.equal(contactAccess("chi_huy", { has_contact: true }), "xem");
-    assert.equal(contactAccess("truc_xa", { has_contact: true }), "xem");
-    assert.equal(contactAccess("doi_truong", { has_contact: true }), "qua_ban_truc");
-    assert.equal(contactAccess("quan_tri", { has_contact: true }), "qua_ban_truc");
-    assert.equal(contactAccess("chi_huy", { has_contact: false }), "khong_co_so");
+    assert.equal(contactAccess("chi_huy", { has_contact: true }, false), "xem");
+    assert.equal(contactAccess("truc_xa", { has_contact: true }, false), "xem");
+    assert.equal(contactAccess("doi_truong", { has_contact: true }, false), "qua_ban_truc");
+    assert.equal(contactAccess("quan_tri", { has_contact: true }, false), "qua_ban_truc");
+    assert.equal(contactAccess("chi_huy", { has_contact: false }, false), "khong_co_so");
+  });
+
+  test("số người báo: đội trưởng đăng nhập bằng tài khoản của đội thì bấm xem được, quản trị thì không", () => {
+    assert.equal(contactAccess("doi_truong", { has_contact: true }, true), "xem");
+    assert.equal(contactAccess("quan_tri", { has_contact: true }, true), "qua_ban_truc");
+    assert.equal(contactAccess("doi_truong", { has_contact: false }, true), "khong_co_so");
   });
 });
