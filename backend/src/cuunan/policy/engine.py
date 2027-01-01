@@ -23,6 +23,7 @@ from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import PolicyVerdict, ProposedAction
 from cuunan.ledger import DecisionLedger
 from cuunan.policy import context as policy_context
+from cuunan.policy import pii_patterns
 from cuunan.policy.rules import (
     pol_001_p1_downgrade,
     pol_002_citizen_template,
@@ -60,7 +61,7 @@ RULES: tuple[Rule, ...] = (
     pol_019_gui_doi_tac.evaluate,
     pol_024_automation_resume.evaluate,
 )
-POLICY_VERSION = "policy-2026.12.24.4"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
+POLICY_VERSION = "policy-2027.01.02.1"  # FR-019 (spec F18): thêm, sửa hay đổi mã luật đều phải nâng
 # Dấu vân tay mã nguồn bộ luật của từng phiên bản (F18 T040, AC-F18-18). Sửa luật mà không nâng phiên bản thì
 # tests/policy/test_policy_version.py đỏ và in dấu mới; ghi dấu đó dưới phiên bản MỚI, không sửa dòng cũ.
 POLICY_FINGERPRINTS: dict[str, str] = {
@@ -81,6 +82,7 @@ POLICY_FINGERPRINTS: dict[str, str] = {
     "policy-2026.12.24.2": "026d30a56b97a6c53b454a59cbee2c55a825b20b082317a3da59164cfa7eabfd",
     "policy-2026.12.24.3": "2165fc77282df5279bce53b0655116d556113f8609ecd71182f36bf06787ac7b",
     "policy-2026.12.24.4": "aed2639baedbcf5ef8402006f2f4a1ef7a87713e699e30b097861f3231fc2617",
+    "policy-2027.01.02.1": "80cc27ebbd36aedbe73a6cbe3f792cf6e641f03bd8ffe72fde359ed25282a976",
 }
 _RANK = {Verdict.CHO_PHEP: 0, Verdict.HOI_NGUOI: 1, Verdict.CHAN: 2}
 
@@ -94,13 +96,15 @@ def ruleset_fingerprint(rules: tuple[Rule, ...] = RULES) -> str:
     """SHA-256 của mã luật và mã nguồn từng mô-đun luật, theo thứ tự đăng ký (đổi thứ tự cũng là đổi bộ luật).
 
     Gồm cả mã nguồn bộ nạp ngữ cảnh (``cuunan.policy.context``): bộ nạp quyết định luật đọc giá trị nào, nên sửa nó cũng
-    là đổi bộ luật và phải nâng phiên bản.
+    là đổi bộ luật và phải nâng phiên bản. Gồm cả bộ nhận tên và số điện thoại (``cuunan.policy.pii_patterns``): POL-003 và
+    POL-007 chặn hay cho qua đúng theo nó.
     """
     digest = hashlib.sha256()
     for rule in rules:
         module = sys.modules[rule.__module__]
         digest.update(f"{module.RULE_ID}\n{_rule_source(module)}\n".encode())
     digest.update(f"context\n{_rule_source(policy_context)}\n".encode())
+    digest.update(f"pii_patterns\n{_rule_source(pii_patterns)}\n".encode())
     return digest.hexdigest()
 
 

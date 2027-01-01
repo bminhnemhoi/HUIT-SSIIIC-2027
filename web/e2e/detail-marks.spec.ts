@@ -116,3 +116,21 @@ for (const [source, text] of [
     await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 }
+
+test("may chu tu choi mot su vu thi hien dung ly do, khong bao di kiem tra may chu", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  const { incident_id } = await doubtful(request);
+  let reply = { status: 403, detail: "Sự vụ này không thuộc xã (hoặc đội) bạn phụ trách" };
+  await page.route(`**/api/incidents/${incident_id}`, (route) =>
+    route.fulfill({ status: reply.status, json: { detail: reply.detail }, headers: { "Access-Control-Allow-Origin": "*" } }),
+  );
+  await page.goto(`/?id=${incident_id}`);
+  await expect(page.getByText(reply.detail)).toBeVisible();
+  await expect(page.getByText(/Kiểm tra máy chủ/)).toHaveCount(0);
+
+  reply = { status: 500, detail: "lỗi nội bộ" };
+  await page.reload();
+  await expect(page.getByText("Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ.")).toBeVisible();
+  await expect(page.getByText(reply.detail)).toHaveCount(0);
+  expect(external).toEqual([]);
+});

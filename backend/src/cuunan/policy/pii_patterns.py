@@ -321,7 +321,21 @@ def name_follows(honorific: str, word: str, after: str = "") -> bool:
     return title in {"anh", "em"} and low in (_GIVEN if at_hamlet else _ALONE)
 
 
-_TITLE_INSIDE_WORD = frozenset({"dinh cu", "dan cu", "chung cu", "công cụ", "dụng cụ", "ghi chú", "ghi chu"})
+_TITLE_INSIDE_WORD = frozenset(
+    {
+        "dinh cu",
+        "dan cu",
+        "chung cu",
+        "ngã ba",
+        "nga ba",
+        "sông ba",
+        "song ba",
+        "công cụ",
+        "dụng cụ",
+        "ghi chú",
+        "ghi chu",
+    }
+)
 
 
 def titles_a_place(before: str, honorific: str) -> bool:
@@ -360,6 +374,22 @@ def has_honorific_name(text: str) -> bool:
     return False
 
 
+_OFFICE = frozenset({"trưởng", "phó", "thư", "tịch"})
+
+
+def after_office(two_before: str, before: str) -> bool:
+    """ "trưởng thôn", "bí thư xã", "chủ tịch xã": chức danh, chữ sau là tên người."""
+    return _bare(two_before).lower() in _OFFICE and _bare(before).lower() in {
+        "thôn",
+        "xã",
+        "ấp",
+        "xóm",
+        "buôn",
+        "khóm",
+        "phường",
+    }
+
+
 def full_name_at(words: list[str], i: int) -> bool:
     """``words[i:i+3]`` có phải họ tên đầy đủ "Nguyễn Văn A" / "lê thị hoa" / "nguyen van a" không.
 
@@ -384,6 +414,8 @@ def full_name_at(words: list[str], i: int) -> bool:
         return False
     if fold(sb) == "thi" and fold(_bare(c)) in {"tran", "xa", "sat"}:  # "thị trấn", "thị xã", "đoàn thị sát"
         return False
+    if i > 1 and after_office(words[i - 2], words[i - 1]):
+        return True
     return not (i > 0 and _bare(words[i - 1]).lower() in _STREET_WORDS | _NAMED_AFTER)
 
 
@@ -482,7 +514,9 @@ _PLACE_NAMES_ASCII = frozenset(map(fold, _PLACE_NAMES))
 # Viết thường thì các họ này còn là từ thường ("xử lý", "hồ thủy điện", "đỗ xe", "ngô đông xuân", "không đặng"): cần hai chữ
 # trong bảng tên gọi theo sau; "hồ", "lý" còn cần một chữ gọi người đứng trước ("cứu hồ lan").
 _COMMON_WORD_SURNAMES = frozenset({"đặng", "đỗ", "ngô", "dương", "vũ"})
-_CALLS_A_PERSON = frozenset({"cứu", "tìm", "tên", "nhân", "cuu", "tim", "ten"})
+_CALLS_A_PERSON = frozenset(
+    {"cứu", "tìm", "tên", "nhân", "cuu", "tim", "ten", "anh", "chị", "ông", "bà", "chú", "bác", "cô"}
+)
 # Đứng trước một họ thì chữ đó không còn là họ: "vi phạm", "kinh hoàng", "phu huynh", "sập trần"
 _NOT_BEFORE_SURNAME = frozenset(
     {"vi", "xâm", "tội", "kinh", "bàng", "huy", "phu", "phụ", "sập", "cởi", "đại", "hải", "bình"}
@@ -577,7 +611,7 @@ def _framed_at(text: str, words: list[re.Match[str]], i: int, places: set[int]) 
     if (
         low in {"tên", "ten"}
         and _low(words, i - 1) not in _PLACE_TYPES
-        and _low(words, i - 2) not in _PLACE_TYPES
+        and (_low(words, i - 1) in _SELF or _low(words, i - 2) not in _PLACE_TYPES)
     ):
         j, own = i, _low(words, i - 1) in _SELF
         if (
@@ -667,6 +701,8 @@ def _names_a_place(text: str, words: list[re.Match[str]], i: int, n: int, places
     """Họ tên bắt đầu ở ``i``, hết trước ``n``, là tên đường, trường, xã, thôn: xem chữ đứng trước và bảng tên đường."""
     low, before = _low(words, i), _low(words, i - 1)
     gap = text[words[i - 1].end() : words[i].start()] if i > 0 else ""
+    if gap.isspace() and after_office(_low(words, i - 2), before):
+        return False
     in_list = i - 1 in places and gap.strip() in {",", "-", "\u2013", "/", ""}
     joined = i - 2 in places and before in {"và", "với", "va", "voi"}
     house_number = (
@@ -752,6 +788,14 @@ def _run_end(text: str, words: list[re.Match[str]], start: int) -> int:
 def _name_end(text: str, words: list[re.Match[str]], start: int) -> int:
     """Chỉ số ngay sau chữ cuối của tên. Quá bốn chữ viết hoa liền nhau thì phần sau là địa danh: lấy ba chữ."""
     n = _run_end(text, words, start)
+    if words[start].group().islower() and n == start + 1:  # "tôi tên lê minh quân", và câu HOA đã hạ chữ
+        while (
+            n < min(len(words), start + _MAX_NAME_WORDS)
+            and _spaced(text, words, n - 1)
+            and _given(_low(words, n))
+        ):
+            n += 1
+        return n
     if n - start <= _MAX_NAME_WORDS:
         return n
     return start + (3 if _low(words, start) in SURNAMES | SURNAMES_ASCII else 1)

@@ -877,6 +877,7 @@ class CommandCenter:
         from cuunan.checkin.service import CheckInService
         from cuunan.graph import build_dispatch_graph, build_intake_graph, build_review_graph
         from cuunan.interop.service import InteropService
+        from cuunan.sandbox.service import SandboxService
         from cuunan.service.households import HouseholdService
         from cuunan.service.silence import SilenceLayer
 
@@ -1015,6 +1016,7 @@ class CommandCenter:
         self.load_teams()
         self.households = HouseholdService(self)  # F12 US5: sổ hộ và hàng rà soát, không đường nào sang sự vụ
         self.silence = SilenceLayer(self)  # F38 US6: tầng vùng im lặng, chỉ đọc
+        self.sandbox = SandboxService(self)  # F40: sa bàn nước dâng, không phải đầu vào của quyết định nào
         # F32: đợt điểm danh; bộ nối kênh đã đăng ký là cấu hình nên được giữ qua lần làm mới dữ liệu demo
         old_checkin = getattr(self, "checkin", None)
         self.checkin = CheckInService(self, old_checkin.connectors if old_checkin is not None else None)
@@ -1490,6 +1492,17 @@ class CommandCenter:
     def sees_plan(self, actor: Actor | None, plan: DispatchPlan) -> bool:
         """Phương án hiện cho người gọi khi mọi sự vụ trong đó thuộc phạm vi của họ: đúng tập phương án họ được quyết."""
         return all(self.sees(actor, iid) for iid in self._plan_incidents(plan))
+
+    def sees_entry(self, actor: Actor | None, entry: DecisionLogEntry) -> bool:
+        """Bản ghi nhật ký của sự vụ, tin hay phương án ngoài phạm vi thì không hiện (F26 FR-012), như chính sự vụ đó. Bản
+        ghi không gắn sự vụ nào (chế độ, tài khoản, chuỗi băm) hiện cho mọi vai đọc được nhật ký."""
+        if self.scope_of is None or actor is None:
+            return True
+        data = entry.payload
+        if not self.sees(actor, entry.incident_id or self.store.msg_to_incident.get(str(data.get("msg_id")))):
+            return False
+        plan = self.store.plans.get(str(data.get("plan_id")))
+        return plan is None or self.sees_plan(actor, plan)
 
     def check_plan_scope(self, op: str, actor: Actor, plan: DispatchPlan) -> None:
         """Quyết hay xem tuyến của một phương án đòi mọi sự vụ trong đó thuộc phạm vi (lần từ chối mang mã sự vụ đầu

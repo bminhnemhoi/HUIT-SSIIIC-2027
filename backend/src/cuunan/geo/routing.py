@@ -51,7 +51,8 @@ class Route:
 
 
 class Router(Protocol):
-    name: str
+    @property
+    def name(self) -> str: ...
 
     def route(self, origin: LatLon, dest: LatLon, *, exclude: Sequence[Sequence[LonLat]]) -> Route: ...
 

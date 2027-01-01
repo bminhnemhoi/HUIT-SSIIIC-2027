@@ -31,7 +31,7 @@ Các dòng của F26 (theo ma trận ở spec):
 | `team.update` | `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong` |
 | `card.read` (F15 T007, bổ sung 23/12/2026): thẻ nhiệm vụ của một đội | `truc_xa`, `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong`; còn lại `xa_minh` |
 | `card.contact` (F15 T018, bổ sung 23/12/2026): xem số liên lạc trên thẻ; `doi_truong` phải đăng nhập | `truc_xa`, `chi_huy`, `doi_truong` | `doi_minh` với `doi_truong`; còn lại `xa_minh` |
-| `ledger.read`, `outbox.read` | `truc_xa`, `chi_huy`, `quan_tri` | `tat_ca` |
+| `ledger.read`, `outbox.read` | `truc_xa`, `chi_huy`, `quan_tri` | `tat_ca`; dòng gắn với sự vụ, tin hay phương án thì theo phạm vi của sự vụ đó (FR-012, sửa 31/12/2026) |
 | `ledger.verify_export` (F02, nội bộ) | `chi_huy`, `quan_tri` | `tat_ca` |
 | `report.draft` | `truc_xa`, `chi_huy`, `quan_tri` | `xa_minh` |
 | `report.release` (F17) | `chi_huy` | `xa_minh` |
@@ -87,10 +87,11 @@ tiến trình khác ghi chen sẽ giành số thứ tự của chuỗi băm. Lú
 | `uid` | `str` | `user_id` |
 | `role` | `Role` | vai hiệu lực của phiên (một vai) |
 | `exp` | `int` | giờ hết hạn, giây kể từ mốc Unix; mặc định 8 giờ [Mục tiêu] |
-| `v` | `int` | phiên bản định dạng, bắt đầu từ 1 |
+| `pw` | `str` | dấu của mật khẩu lúc đăng nhập: HMAC của mã băm bằng khóa phiên, 16 byte đầu (bổ sung 31/12/2026) |
+| `v` | `int` | phiên bản định dạng; từ 31/12/2026 là 2, phiên bản cũ phải đăng nhập lại |
 
-Cookie = base64url(JSON) + "." + base64url(HMAC-SHA256(khóa, JSON)). Sai chữ ký, hết hạn, tài khoản đã tắt hoặc vai không
-còn trong tài khoản thì 401.
+Cookie = base64url(JSON) + "." + base64url(HMAC-SHA256(khóa, JSON)). Sai chữ ký, hết hạn, tài khoản đã tắt, vai không
+còn trong tài khoản hoặc mật khẩu đã đổi thì 401.
 
 ## 5. Mã xác thực lại `ReauthGrant` (trong bộ nhớ)
 

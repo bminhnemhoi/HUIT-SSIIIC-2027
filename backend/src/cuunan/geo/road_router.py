@@ -211,7 +211,7 @@ class RoadNetwork:
         self.flat = np.column_stack(
             (self.shape[:, 1] * kx, self.shape[:, 0] * project(1.0, 0.0, self.lat0)[1])
         )
-        self.lines = shapely.linestrings(self.flat, indices=np.repeat(np.arange(m), count))
+        self.lines: Any = shapely.linestrings(self.flat, indices=np.repeat(np.arange(m), count))
         # Hai nút cách nhau dưới 1 m có thể trùng tọa độ sau khi làm tròn: đoạn dài 0, không được đem làm mẫu số
         self.length = np.maximum(shapely.length(self.lines), 1e-6)
 
@@ -264,7 +264,7 @@ class RoadNetwork:
         at = shapely.Point(project(*p, self.lat0))
         if closed.zone is None or not closed.zone.intersects(at):
             return p
-        if closed.flooded.intersects(at):
+        if closed.flooded is not None and closed.flooded.intersects(at):
             return None
         x, y = shapely.get_coordinates(shapely.shortest_line(at, closed.rim))[1]
         return unproject(float(x), float(y), self.lat0)
@@ -289,7 +289,7 @@ class RoadNetwork:
                 return
 
     def _dry_spots(
-        self, at: BaseGeometry, closed: _Closed, allowed: np.ndarray, reach: float
+        self, at: shapely.Point, closed: _Closed, allowed: np.ndarray, reach: float
     ) -> Iterator[_Spot]:
         near = np.sort(self.index.query(at, predicate="dwithin", distance=reach))
         near = near[allowed[near] & (np.frombuffer(closed.blocked, dtype=np.uint8)[near] == 0)]
@@ -304,7 +304,7 @@ class RoadNetwork:
             e = int(edges[k])
             if not allowed[e]:
                 continue
-            foot = shapely.line_interpolate_point(lines[k], shapely.line_locate_point(lines[k], at))
+            foot: Any = shapely.line_interpolate_point(lines[k], shapely.line_locate_point(lines[k], at))
             if closed.zone is not None and closed.zone.intersects(shapely.LineString([at, foot])):
                 continue
             along = float(shapely.line_locate_point(self.lines[e], foot))
@@ -500,7 +500,7 @@ class LocalRoadRouter:
             else:
                 raise RouteNotFoundError("các đường quanh điểm đến đều không tới được từ điểm đi")
             line = [begin, *net.trace(tree, spot, *way[1:]), end]
-        coords = tuple(p for p, q in itertools.pairwise([*line, None]) if p != q) or (origin,)
+        coords = tuple(p for p, q in itertools.pairwise([*line, None]) if p and p != q) or (origin,)
         if len(coords) == 1:
             coords = (begin, end)
         points = np.array(coords)

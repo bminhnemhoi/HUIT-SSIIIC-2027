@@ -227,16 +227,14 @@ function ReviewForm({ flag, incidentId, onClose }: { flag: ImageFlag; incidentId
     if (!conclusion || sent.current) return;
     sent.current = true;
     const body: FlagReview = { conclusion, note: note.trim() || null };
-    review.mutate(
-      { flagId: flag.flag_id, body },
-      {
-        onSuccess: (r) => {
-          toast.success(`Đã ghi kết luận: ${IMAGE_CONCLUSION_VI[conclusion].toLowerCase()}`, { description: r.hint_vi });
-          onClose();
-        },
-        onError: () => {
-          sent.current = false;
-        },
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void review.mutateAsync({ flagId: flag.flag_id, body }).then(
+      (r) => {
+        toast.success(`Đã ghi kết luận: ${IMAGE_CONCLUSION_VI[conclusion].toLowerCase()}`, { description: r.hint_vi });
+        onClose();
+      },
+      () => {
+        sent.current = false;
       },
     );
   };

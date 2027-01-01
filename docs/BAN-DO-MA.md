@@ -80,6 +80,7 @@ các tệp giữ riêng (`eval/cases/giu-rieng-*`, nhãn của S2 và S4).
 | `province/` | Bảng đếm theo xã cho cấp tỉnh, chỉ đọc |
 | `replay/` | Phát lại kịch bản, tính chỉ số, chạy 72 giờ tăng tốc |
 | `reports/` | Báo cáo nhanh và CAP 1.2 |
+| `sandbox/` | Sa bàn nước dâng: đọc gói HAND, đếm hộ ngập ở một mực giả định, danh sách theo dõi mô phỏng |
 | `service/` | `CommandCenter` và các dịch vụ quanh nó: hộ dân, ảnh, giọng nói, thu hồi lệnh, đội im lặng, thời hạn lưu |
 | `store/` | Kho trong bộ nhớ, SQLite, Postgres thí điểm, kho dữ liệu cá nhân |
 | `triage/` | Luật tính mạng, điểm đa tiêu chí, ngưỡng chuyển người |
@@ -97,6 +98,7 @@ các tệp giữ riêng (`eval/cases/giu-rieng-*`, nhãn của S2 và S4).
 | Diễn tập | `/dien-tap` | `web/src/components/console/replay-view.tsx` |
 | Tổng quan tỉnh | `/tinh` | `web/src/components/atlas/province-view.tsx` |
 | Toàn cảnh 3D | `/toan-canh`, `/toan-canh/ca-nuoc` | `web/src/components/province3d/province-3d-view.tsx`, `web/src/components/nation3d/nation-view.tsx` |
+| Sa bàn nước dâng | `/sa-ban` | `web/src/components/sandbox/sandbox-view.tsx`; phép tính ở `web/src/lib/sandbox.ts` |
 | Bản đồ cả nước | `/ca-nuoc` | `web/src/components/vnmap/national-map.tsx` |
 | Sa bàn 3D | `/sa-ban-3d` | `web/src/components/map3d/sa-ban-3d.tsx` |
 | Điểm danh an toàn | `/diem-danh` | `web/src/components/console/checkin-view.tsx` |
@@ -113,6 +115,7 @@ Chỗ dùng chung: `web/src/lib/api/queries.ts` (gọi API), `web/src/lib/api/sc
 
 - `data/scenarios/`: năm kịch bản tổng hợp. S1 và S5 để phát triển, S3 để hiệu chuẩn, S2 và S4 giữ riêng.
 - `data/reference/`: danh bạ xã, thôn, đội, vùng ngập minh họa, mẫu tin. `data/tools/`: công cụ sinh ra chúng.
+- `data/sandbox/`: mô tả nguồn và mã băm của gói địa hình sa bàn; `data/tools/sandbox/` tải và dựng gói đó.
 - `eval/PROTOCOL.md`: cách đo chính thức. `eval/FROZEN.md`: băm của các tập giữ riêng. `eval/measure_once.py`: lần đo duy nhất.
 - `eval/human-baseline/HUONG-DAN.md`: cách tổ chức buổi đo người làm tay; `eval/human_baseline.py`: sinh trang ghi phiếu và so người với máy.
 - `tools/check_specs.py`: kiểm đặc tả. `tools/verify_ledger.py`: kiểm nhật ký không cần mã sản phẩm. `tools/check_licenses.py`: chặn giấy phép

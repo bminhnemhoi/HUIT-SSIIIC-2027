@@ -35,6 +35,13 @@ NAMES = [
     ("thôn 3 Bùi Páo kẹt", "thôn 3 [TÊN] kẹt"),
     ("Nguyen Lan ket o thon 2", "[TÊN] ket o thon 2"),
     ("tìm giúp Đặng Khoa 12 tuổi", "tìm giúp [TÊN] 12 tuổi"),
+    # Sau chức danh có chữ "thôn", "xã"; tự giới thiệu ngay sau một nơi chốn
+    ("Gọi trưởng thôn Nguyễn Tấn Đạt giúp em", "Gọi trưởng thôn [TÊN] giúp em"),
+    ("Báo bí thư xã Lê Văn Bảy rồi", "Báo bí thư xã [TÊN] rồi"),
+    ("Kẹt gần cầu, em tên Tuấn", "Kẹt gần cầu, em tên [TÊN]"),
+    ("nước ngập tới chợ. Em tên Hương", "nước ngập tới chợ. Em tên [TÊN]"),
+    ("Ông xã em tên Quyền", "Ông xã em tên [TÊN]"),
+    ("tôi tên lê minh quân ở thôn 3", "tôi tên [TÊN] ở thôn 3"),
     # Viết thường ngoài khung "tên"
     ("cứu nguyễn lan với", "cứu [TÊN] với"),
     ("trần quốc tuấn kẹt ở thôn 3", "[TÊN] kẹt ở thôn 3"),
@@ -108,6 +115,8 @@ KEPT = [
     "Ba Vì sạt lở, Bà Rịa mưa lớn, Trương Định ngập",
     "Ea H'Leo ngập, Y Tý sạt lở",
     "đoàn thị sát của huyện đang tới",
+    "trưởng thôn Phú Hữu báo nước lên, Bí thư xã Hòa Thịnh đang tới",
+    "kẹt ở ngã ba Hòa Thịnh, nước sông Ba lên nhanh",
     # Chữ thường trùng họ hay danh xưng
     "trần nhà sập, đỗ xe ngoài sân, hồ nước tràn",
     "cả nhà đang an toàn, xử lý an toàn rồi",
@@ -192,7 +201,7 @@ def _masked_parts(text: str) -> tuple[str, ...]:
 
 
 def test_what_is_masked_in_the_development_messages():
-    """3.265 tin: 470 cụm bị che, 17 che nhầm. Số này lạc quan: luật đã được sửa theo cả các tin này.
+    """3.265 tin: 471 cụm bị che, 17 che nhầm. Số này lạc quan: luật đã được sửa theo cả các tin này.
 
     Số gần thực tế nhất: 540 tin viết ngày 31/12 (lô T4, T5 của ``het-thuoc.yaml``) mà luật chưa thấy, chấm lần đầu: 220 cụm,
     24 nhầm ("chú lái", "ông than"), sót ít nhất 12 tên, phần lớn là thứ bậc kèm tên không có danh xưng ("Bảy Xiêm", "Tám Đởm").
@@ -203,7 +212,7 @@ def test_what_is_masked_in_the_development_messages():
     parts = [p for t in messages for p in _masked_parts(t)]
     assert len(messages) == 3265
     assert {p for p in parts if p in WRONG} == WRONG, "hết một chỗ che nhầm thì bỏ nó khỏi WRONG"
-    assert (len(parts), sum(p in WRONG for p in parts)) == (470, 17)
+    assert (len(parts), sum(p in WRONG for p in parts)) == (471, 17)
 
 
 @pytest.mark.parametrize("form", [str.upper, str.lower, str.title], ids=["HOA", "thuong", "Hoa Chu Dau"])

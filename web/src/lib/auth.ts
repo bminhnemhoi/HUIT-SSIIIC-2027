@@ -177,9 +177,16 @@ export function watchOtherTabs(): () => void {
   return () => window.removeEventListener("storage", onStorage);
 }
 
-/** Đường quay lại sau khi đăng nhập: chỉ nhận đường dẫn trong chính trang này. */
+/**
+ * Đường quay lại sau khi đăng nhập: chỉ nhận đường dẫn trong trang. Đọc bằng `URL` như trình duyệt sẽ đọc: nó bỏ tab và
+ * xuống dòng, nên "/<tab>/xau.example" là một trang khác; và "/..//xau.example" rút gọn thành "//xau.example".
+ */
 export function safeNext(raw: string | null | undefined): string | null {
-  return raw && /^\/(?![/\\])/.test(raw) && !raw.startsWith("/dang-nhap") ? raw : null;
+  const here = "http://trang-nay.invalid";
+  if (!raw?.startsWith("/") || !URL.canParse(raw, here)) return null;
+  const { origin, pathname, search, hash } = new URL(raw, here);
+  if (origin !== here || pathname.startsWith("//") || pathname.startsWith("/dang-nhap")) return null;
+  return pathname + search + hash;
 }
 
 /* ------------------------------------------------------------------ cửa phiên của `api()` */

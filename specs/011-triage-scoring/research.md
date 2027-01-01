@@ -148,11 +148,13 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
 - **Quyết định ngày 31/12/2026 (Vai A)**: không tách S2, vì S2 nay là tập giữ riêng chỉ đo một lần (`eval/PROTOCOL.md` mục 2). Hiệu chuẩn chạy trên S3,
   tách theo sự vụ thành hai nửa, chỉ để báo cáo; Chung kết không có tệp ngưỡng nên hệ thống giữ θ1, θ2. Tỷ lệ sai trong phần tự chấp nhận và tỷ lệ chuyển cho
   người trên tập giữ riêng lấy từ lần đo duy nhất. Đoạn giao thức ngày 19/12 dưới đây được thay bằng câu này ở chỗ nào nói tách S2.
-- **Kết quả trên S3 (31/12/2026, T027)**: commit `f14b1b50`, `rules-2026.12.31.3`, tệp `eval/results/2026-12-31-conformal-s3.json`, lệnh `eval/conformal_report.py`.
+- **Kết quả trên S3 (02/01/2027, T027)**: commit `53ff0c3d`, `rules-2027.01.02.1`, tệp `eval/results/2027-01-02-conformal-s3.json`, lệnh `eval/conformal_report.py`.
   - Chỉ 19 trong 107 sự vụ có mức do điểm U quyết; các sự vụ còn lại đã được luật tính mạng, sàn mức hay luật chờ người quyết trước nên conformal không được hỏi tới.
-  - Nửa hiệu chuẩn có 10 sự vụ. Muốn bảo đảm mức sai 5% cần ít nhất 19, nên ngưỡng `q_hat` = 1,30 chỉ là điểm lệch lớn nhất đã thấy và **không bảo đảm được mức sai nào**.
-  - Trên 9 sự vụ của nửa còn lại: chuyển cho người 7 (78%, khoảng Wilson 95%: 45–94%), tự chấp nhận 2 và không sai (0–66%). Cách đang chạy (θ2 = 40) tự xếp cả 9 và sai 2.
-  - Kết luận: dữ liệu quá ít để hiệu chuẩn có nghĩa, và ngưỡng này đẩy phần lớn ca P2, P3 sang người trực. Khớp với quyết định không bật ở Chung kết.
+  - Nửa hiệu chuẩn có 10 sự vụ. Muốn bảo đảm mức sai 5% cần ít nhất 19, nên ngưỡng `q_hat` = 0,38 chỉ là điểm lệch lớn nhất đã thấy và **không bảo đảm được mức sai nào**.
+  - Trên 9 sự vụ của nửa còn lại: chuyển cho người 2 (22%, khoảng Wilson 95%: 6–55%), tự chấp nhận 7 và sai 2 (29%, 8–64%). Cách đang chạy (θ2 = 40) tự xếp cả 9 và cũng sai 2: ở lần tách này conformal không bớt được ca sai nào.
+  - Một lần tách mười sự vụ không nói được gì chắc: qua 500 cách chia, tỷ lệ chuyển người trung bình 31% (0–67%), tỷ lệ sai trong phần tự nhận trung bình 12% (0–44%).
+  - Kết luận: dữ liệu quá ít để hiệu chuẩn có nghĩa. Khớp với quyết định không bật ở Chung kết.
+  - **Đính chính**: bản 31/12 (commit `f14b1b50`) ghi chuyển người 78%, tự nhận không sai ca nào. Số đó sai vì điểm U được chấm lại ở giờ cuối kịch bản, khi phần thời gian chờ đã kịch trần, cao hơn điểm hệ thống đã ghi khoảng 15. Nay báo cáo lấy đúng điểm ghi lúc xếp mức.
 - **Giao thức ngày 19/12/2026**: viết trước khi chạy (T026): tách S2 theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng; không
   ai chỉnh luật hay ngưỡng trên phần kiểm thử; Vai A duyệt giao thức.
   - **Ngày viết giao thức**: 19/12/2026 (Vai C — Luân; **chờ Vai A duyệt** trước khi chạy đo trên S2).

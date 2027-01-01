@@ -146,3 +146,16 @@
     bottom: 40px;
   }
 }
+/* Sa bàn nước dâng: câu ghi công của Copernicus dài, tự xuống dòng để không chui dưới bảng số. */
+.sa-ban-nuoc .maplibregl-ctrl-attrib {
+  max-width: min(520px, calc(100vw - 24px));
+  text-align: right;
+}
+.sa-ban-nuoc .maplibregl-ctrl-attrib a {
+  color: var(--ghi-cong) !important;
+}
+@media (min-width: 861px) {
+  .sa-ban-nuoc .maplibregl-ctrl-attrib {
+    max-width: min(640px, calc(100vw - 460px));
+  }
+}

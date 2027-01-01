@@ -29,6 +29,7 @@ def solver_view(inc: Incident) -> Incident:
         location=Location.model_construct(
             lat=at.lat, lon=at.lon, resolution=at.resolution, in_area=at.in_area
         ),
+        first_reported_at=inc.first_reported_at,  # bộ giải xếp sự vụ theo giờ báo
         people_count=inc.people_count,
         hazards=list(inc.hazards),
         vulnerable=list(inc.vulnerable),
