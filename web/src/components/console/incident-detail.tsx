@@ -16,7 +16,7 @@ import { verificationMark } from "@/lib/callback";
 import { CREDIBILITY_BAND_VI, credibilityBand, type CredibilityBand } from "@/lib/credibility";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
 import { imageNoticeVi, imagesOf } from "@/lib/media-evidence";
-import { decisionProvenance, fieldOrigins, modelOnlyValues, requestTextVi } from "@/lib/provenance";
+import { decisionProvenance, fieldOrigins, modelOnlyValues, readAsVi, requestTextVi } from "@/lib/provenance";
 import {
   ACTOR_VI,
   CALLBACK_VI,
@@ -685,6 +685,11 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                   {requestTextVi(r)}
                 </blockquote>
               )}
+              {readAsVi(r).length > 0 && (
+                <p className="mt-1 text-xs text-ink-soft" lang="vi">
+                  Máy đọc theo quy tắc: {readAsVi(r).map((k) => `“${k}”`).join(", ")}
+                </p>
+              )}
               <div className="mt-1 flex flex-wrap items-center gap-1">
                 {r.missing_fields.length > 0 && <Chip tone="warn">thiếu: {r.missing_fields.map((m) => MISSING_VI[m] ?? m).join(", ")}</Chip>}
                 {r.says_already_safe && (
@@ -765,7 +770,8 @@ function CriteriaSection({ d, meta }: { d: Detail; meta?: Meta }) {
       </table>
       <p className="mt-1.5 text-xs text-ink-soft">
         U = Σ trọng số × giá trị × 100. Trọng số công khai, bộ luật{" "}
-        <span className="font-mono">{meta?.ruleset_version ?? "…"}</span>. Mô hình ngôn ngữ không quyết mức ưu tiên.
+        <span className="font-mono">{d.ruleset_version ?? meta?.ruleset_version ?? "…"}</span>, bảng điểm{" "}
+        <span className="font-mono">{d.model_version ?? "…"}</span>. Mô hình ngôn ngữ không quyết mức ưu tiên.
       </p>
     </section>
   );

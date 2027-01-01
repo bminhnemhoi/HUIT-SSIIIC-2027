@@ -9,7 +9,7 @@ import { ALERT_TITLE_VI, UNASSIGNED_REASON_VI } from "@/lib/vocab";
  */
 export function unassignedReasonVi(plan: Pick<DispatchPlan, "unassigned_reasons">, incidentId: string): string | null {
   const code = plan.unassigned_reasons?.[incidentId];
-  if (typeof code === "string" && code) return UNASSIGNED_REASON_VI[code] ?? code;
+  if (typeof code === "string" && code) return (UNASSIGNED_REASON_VI as Record<string, string>)[code] ?? code;
   return null;
 }
 

@@ -204,6 +204,7 @@ function FinalizeLevel({ detail, blind }: { detail: IncidentDetail; blind: Incid
         <div className="flex flex-wrap gap-2">{actions}</div>
         <ErrorNotice error={finalize.error} />
         <p className="text-xs text-ink-soft">Độ chính xác nền trên tập đánh giá: {accText}</p>
+        {base.measured && <p className="text-xs text-ink-soft">{base.notice_vi}</p>}
       </div>
     </section>
   );

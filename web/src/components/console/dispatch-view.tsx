@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { DataState } from "@/components/design/data-state";
+import { roughPlaceVi } from "@/components/map/geo";
 import { IncidentMap, type MapInset, type MapRoute } from "@/components/map/incident-map";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -670,6 +671,7 @@ function PlanSheet({
                     Đội chở {chosenTeam.capacity} người, sự vụ có {people} người
                   </p>
                 )}
+                {inc && roughPlaceVi(inc.location) && <p className="text-xs text-ink-soft">{roughPlaceVi(inc.location)}</p>}
                 {!changed && capWarn && (
                   <p className="flex items-start gap-1 text-xs font-medium text-ink">
                     <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />

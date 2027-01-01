@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { capacityWarningVi, splitSummaryVi, supportOf, unassignedReasonVi } from "../src/lib/plans.ts";
 import { UNASSIGNED_REASON_VI } from "../src/lib/vocab.ts";
 
+const SOLVER = readFileSync(new URL("../../backend/src/cuunan/dispatch/solver.py", import.meta.url), "utf8");
+
 describe("lý do chưa có đội (F14 T014)", () => {
-  it("nhãn đúng bảng UnassignedReason của F14 data-model", () => {
-    assert.deepEqual(UNASSIGNED_REASON_VI, {
-      THIEU_DOI: "thiếu đội",
-      NGOAI_DIA_BAN: "ngoài địa bàn, cần kiểm lại vị trí",
-      NGOAI_TAM_VOI: "ngoài tầm với của đội xã",
-      THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
-    });
+  it("nhãn đúng bảng UNASSIGNED_REASON_VI của máy chủ, không thiếu lý do nào", () => {
+    const table = SOLVER.split("UNASSIGNED_REASON_VI")[1].split("\n}")[0];
+    const server = Object.fromEntries([...table.matchAll(/UnassignedReason\.(\w+): "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    assert.ok(Object.keys(server).length >= 5, "không đọc được bảng ở solver.py");
+    assert.deepEqual(UNASSIGNED_REASON_VI, server);
   });
 
   it("đọc lý do backend gửi trong unassigned_reasons", () => {

@@ -14,6 +14,11 @@ const CHI_HUY = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
 const COUNTS = ["can_giup", "chua_tra_loi", "tra_loi_khac", "on", "da_so_tan", "chua_gui_duoc"] as const;
 type Round = { round: { round_id: string }; counts: Record<(typeof COUNTS)[number] | "cho_gui" | "da_huy", number> };
 
+// Để ở đây, không để trong ca: ca hết giờ thì trình phát lại vẫn phải dừng, nếu không mọi tệp sau bị 409 khi làm mới dữ liệu.
+test.afterEach(async ({ request }) => {
+  await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
+});
+
 test("bo gia lap that: sau so tren man theo kip may chu, cong lai van bang so ho nhan tin", async ({ page, request }) => {
   test.setTimeout(150_000);
   const external = await blockExternal(page);
@@ -33,50 +38,47 @@ test("bo gia lap that: sau so tren man theo kip may chu, cong lai van bang so ho
   await page.addInitScript(() =>
     localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ role: "chi_huy", actorId: "e2e-chi-huy" })),
   );
-  try {
-    await seek(180);
-    await page.goto("/diem-danh");
-    await page.getByRole("button", { name: "Soạn đợt mới" }).click();
-    for (const n of [1, 2, 3, 4]) await page.getByRole("checkbox", { name: new RegExp(`^Thôn ${n}\\b`) }).check();
-    await page.getByRole("button", { name: "Xem trước người nhận" }).click();
-    const title = page.getByRole("heading", { name: /^\d+ hộ sẽ nhận tin$/ });
-    await expect(title).toBeVisible();
-    const total = Number((await title.textContent())?.match(/^\d+/)?.[0]);
-    expect(total).toBeGreaterThan(3);
-    await page.getByRole("button", { name: "Duyệt và gửi" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: `Gửi cho ${total} hộ` }).click();
-    await page.getByRole("button", { name: "Cho hộ giả trả lời (mô phỏng)" }).click();
-    await expect(page.getByText("Câu trả lời đang tới là mô phỏng, không phải người thật.")).toBeVisible();
+  await seek(180);
+  await page.goto("/diem-danh");
+  await page.getByRole("button", { name: "Soạn đợt mới" }).click();
+  await page.getByLabel("Xã", { exact: true }).selectOption({ label: "Xã Hòa Thịnh" });
+  for (const n of [1, 2, 3, 4]) await page.getByRole("checkbox", { name: new RegExp(`^Thôn ${n}\\b`) }).check();
+  await page.getByRole("button", { name: "Xem trước người nhận" }).click();
+  const title = page.getByRole("heading", { name: /^\d+ hộ sẽ nhận tin$/ });
+  await expect(title).toBeVisible();
+  const total = Number((await title.textContent())?.match(/^\d+/)?.[0]);
+  expect(total).toBeGreaterThan(3);
+  await page.getByRole("button", { name: "Duyệt và gửi" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: `Gửi cho ${total} hộ` }).click();
+  await page.getByRole("button", { name: "Cho hộ giả trả lời (mô phỏng)" }).click();
+  await expect(page.getByText("Câu trả lời đang tới là mô phỏng, không phải người thật.")).toBeVisible();
 
-    const server = async () => {
-      const { counts } = ((await (await request.get(`${API}/api/checkins`, { headers: CHI_HUY })).json()) as Round[]).at(-1)!;
-      return COUNTS.map((k) => counts[k]);
-    };
-    const shown = async () => (await page.getByLabel("Kết quả điểm danh").locator("dd").allTextContents()).map(Number);
-    const before = await server();
-    // Bộ giả lập trả lời theo nhịp máy chủ; chỉ đo phần của màn hình, từ lúc máy chủ đã có số mới.
-    await seek(215);
-    await expect.poll(server, { timeout: 40_000, intervals: [200] }).not.toEqual(before);
-    const same = async () => JSON.stringify(await server()) === JSON.stringify(await shown());
-    await expect.poll(same, { message: "màn hình phải theo kịp trong 2 giây", timeout: 2_000, intervals: [100] }).toBe(true);
-    const after = await shown();
-    expect(after.reduce((a, b) => a + b, 0), "sáu số cộng lại bằng số hộ nhận tin").toBe(total);
-    expect(after[1], "số hộ chưa trả lời phải giảm").toBeLessThan(before[1]);
+  const server = async () => {
+    const { counts } = ((await (await request.get(`${API}/api/checkins`, { headers: CHI_HUY })).json()) as Round[]).at(-1)!;
+    return COUNTS.map((k) => counts[k]);
+  };
+  const shown = async () => (await page.getByLabel("Kết quả điểm danh").locator("dd").allTextContents()).map(Number);
+  const before = await server();
+  // Bộ giả lập trả lời theo nhịp máy chủ; chỉ đo phần của màn hình, từ lúc máy chủ đã có số mới.
+  await seek(215);
+  await expect.poll(server, { timeout: 40_000, intervals: [200] }).not.toEqual(before);
+  const same = async () => JSON.stringify(await server()) === JSON.stringify(await shown());
+  await expect.poll(same, { message: "màn hình phải theo kịp trong 2 giây", timeout: 2_000, intervals: [100] }).toBe(true);
+  const after = await shown();
+  expect(after.reduce((a, b) => a + b, 0), "sáu số cộng lại bằng số hộ nhận tin").toBe(total);
+  expect(after[1], "số hộ chưa trả lời phải giảm").toBeLessThan(before[1]);
 
-    await page.getByRole("button", { name: "Đóng đợt" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Đóng đợt" }).click();
-    await expect(page.getByText("do người chỉ huy đóng sớm")).toBeVisible();
-    await page.getByText("Dấu trong nhật ký, để kiểm lại sau này").click();
-    // Hai dấu băm trên màn là của đúng đợt này, máy chủ tính, không phải chữ dựng sẵn.
-    const rounds = (await (await request.get(`${API}/api/checkins`, { headers: CHI_HUY })).json()) as Round[];
-    const summary = await request.get(`${API}/api/checkins/${rounds.at(-1)!.round.round_id}/summary`, { headers: CHI_HUY });
-    const { approval_hash, close_hash } = (await summary.json()) as { approval_hash: string; close_hash: string };
-    for (const hash of [approval_hash, close_hash]) {
-      expect(hash).toMatch(/^[a-f0-9]{64}$/);
-      await expect(page.getByText(hash.slice(0, 8))).toBeVisible();
-    }
-  } finally {
-    await call("/api/replay/stop");
+  await page.getByRole("button", { name: "Đóng đợt" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Đóng đợt" }).click();
+  await expect(page.getByText("do người chỉ huy đóng sớm")).toBeVisible();
+  await page.getByText("Dấu trong nhật ký, để kiểm lại sau này").click();
+  // Hai dấu băm trên màn là của đúng đợt này, máy chủ tính, không phải chữ dựng sẵn.
+  const rounds = (await (await request.get(`${API}/api/checkins`, { headers: CHI_HUY })).json()) as Round[];
+  const summary = await request.get(`${API}/api/checkins/${rounds.at(-1)!.round.round_id}/summary`, { headers: CHI_HUY });
+  const { approval_hash, close_hash } = (await summary.json()) as { approval_hash: string; close_hash: string };
+  for (const hash of [approval_hash, close_hash]) {
+    expect(hash).toMatch(/^[a-f0-9]{64}$/);
+    await expect(page.getByText(hash.slice(0, 8))).toBeVisible();
   }
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });

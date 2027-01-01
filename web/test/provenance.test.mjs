@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { decisionProvenance, fieldOrigins, modelOnlyValues, requestTextVi } from "../src/lib/provenance.ts";
+import { decisionProvenance, fieldOrigins, modelOnlyValues, readAsVi, requestTextVi } from "../src/lib/provenance.ts";
 
 const evidence = [{ evidence_id: "ev-1" }, { evidence_id: "ev-2" }, { evidence_id: "ev-3" }];
 const triage = (seq, ruleset, model) => ({ seq, action: "TRIAGE", ruleset_version: ruleset, model_version: model });
@@ -48,6 +48,16 @@ describe("requestTextVi", () => {
   });
   it("thiếu, rỗng hoặc sai kiểu thì null", () => {
     for (const v of [undefined, null, "", "  ", 1]) assert.equal(requestTextVi({ text: v }), null, String(v));
+  });
+});
+
+describe("readAsVi (F06 AC-F06-17)", () => {
+  it("lấy cụm đã khôi phục dấu theo thứ tự trong tin, mỗi cụm một lần", () => {
+    const key_phrases = ["nước lên tới mái", "bà ngoại 80 tuổi", "nước lên tới mái"].map((restored) => ({ restored }));
+    assert.deepEqual(readAsVi({ normalised: { key_phrases } }), ["nước lên tới mái", "bà ngoại 80 tuổi"]);
+  });
+  it("bộ chuẩn hóa hỏng hoặc backend cũ không gửi thì không có gì", () => {
+    for (const normalised of [undefined, null, { key_phrases: [] }]) assert.deepEqual(readAsVi({ normalised }), []);
   });
 });
 

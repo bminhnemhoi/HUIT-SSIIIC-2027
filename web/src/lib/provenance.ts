@@ -43,6 +43,14 @@ export function requestTextVi(r: { text?: unknown }): string | null {
   return text(r.text);
 }
 
+/**
+ * Các cụm từ khóa máy đọc ra từ tin, đã khôi phục dấu và viết tắt (F06 AC-F06-17). Tin gõ không dấu dễ đọc nhầm, nên người
+ * trực cần thấy máy hiểu cụm nào thành gì, cạnh nguyên văn.
+ */
+export function readAsVi(r: { normalised?: { key_phrases: { restored: string }[] } | null }): string[] {
+  return [...new Set((r.normalised?.key_phrases ?? []).map((k) => k.restored.trim()).filter(Boolean))];
+}
+
 /** Tên trường đọc từ tin (`extraction/service.py:_TRACED`). */
 const FIELD_VI: Record<string, string> = {
   reporter_is_victim: "người báo là nạn nhân",

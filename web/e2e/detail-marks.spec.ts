@@ -5,7 +5,7 @@ import { API, blockExternal, postMessage } from "./helpers";
 
 /**
  * Các dấu trên phiếu chi tiết: câu báo vị trí còn chưa chắc kèm lối ghim lại (F08 T038), pin yếu và lần cuối thấy (F16 T048),
- * ai viết lời lý do (F11 T023). Chạy được ở CẢ HAI chế độ; phần máy chủ OFFLINE không tự sinh được (pin do dân trả lời qua
+ * ai viết lời lý do (F11 T023), máy đọc tin không dấu thành gì (F06). Chạy được ở CẢ HAI chế độ; phần máy chủ OFFLINE không tự sinh được (pin do dân trả lời qua
  * kênh nhắn tin, lời lý do do mô hình viết) thì sửa đúng trường đó trong phản hồi chi tiết. Mọi tin đều TỔNG HỢP.
  */
 const MOCK = process.env.E2E_MOCK === "1";
@@ -133,4 +133,24 @@ test("may chu tu choi mot su vu thi hien dung ly do, khong bao di kiem tra may c
   await expect(page.getByText("Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ.")).toBeVisible();
   await expect(page.getByText(reply.detail)).toHaveCount(0);
   expect(external).toEqual([]);
+});
+
+test("AC-F06-17: nguyen van giu nguyen, ben duoi la cac cum may doc ra theo quy tac", async ({ page, request }) => {
+  const d = await doubtful(request);
+  const text = "Kiem thu: nha o thon 2 xa Hoa Thinh, nuoc len toi mai, co ba ngoai 80t, goi [SĐT]";
+  const row = { ...(d.requests[0] ?? { report_id: "r1", channel: "web_form", received_at: new Date().toISOString(), sender_kind: "nan_nhan", hazards: [], vulnerable: [], missing_fields: [], says_already_safe: false, source: "rules", has_contact: true }), text };
+  let sent = { ...row, normalised: { source: "rules", key_phrases: [{ surface: "nuoc len toi mai", restored: "nước lên tới mái" }, { surface: "ba ngoai 80t", restored: "bà ngoại 80 tuổi" }] } };
+  if (!MOCK) {
+    const { incident_id } = await postMessage(request, { text: text.replace("[SĐT]", "0900000123") });
+    const real = (await (await request.get(`${API}/api/incidents/${incident_id}`, { headers: CHI_HUY })).json()) as IncidentDetail;
+    sent = real.requests.at(-1) as typeof sent;
+    await page.goto(`/?id=${encodeURIComponent(incident_id)}`);
+  } else {
+    await patchDetail(page, d.incident_id, { requests: [sent as IncidentDetail["requests"][number]] });
+    await page.goto(`/?id=${encodeURIComponent(d.incident_id)}`);
+  }
+  await page.getByRole("complementary").getByRole("tab", { name: /^Bằng chứng/ }).click();
+  const message = page.getByRole("listitem").filter({ has: page.getByText(text, { exact: true }) }).last();
+  await expect(message.getByText("Máy đọc theo quy tắc: “nước lên tới mái”, “bà ngoại 80 tuổi”")).toBeVisible();
+  await expect(page.getByText("0900000123")).toHaveCount(0);
 });

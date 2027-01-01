@@ -132,6 +132,8 @@ test("tuyen cua phuong an: duong bo net lien, ca no net dut, uoc luong co co, ke
     await expect(orders.filter({ hasText: "Xã Hòa Mỹ" })).toContainText("chặng cuối phải đi đường thủy");
     await expect(orders.filter({ hasText: "Phường Tuy Hòa" })).toContainText("Ca nô theo mặt nước");
     await expect(orders.filter({ hasText: "Xã Phú Hòa" })).toContainText("Ước lượng, chưa tránh vùng ngập");
+    // AC-F23-08: lệnh tới điểm ước lượng phải nói rõ, để đội hỏi lại đường trước khi đi.
+    await expect(orders.filter({ hasText: "Xã Hòa Mỹ" })).toContainText("Vị trí: cấp thôn/tổ (ước lượng), chưa phải điểm chính xác");
     await expect(page.getByText(STALE)).toHaveCount(0);
   });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);

@@ -115,6 +115,12 @@ export function precisionVi(loc: IncidentLocation): string {
   return `tin nêu ${loc.hamlet ?? (loc.resolution === "so_nha" ? "số nhà" : "tên thôn")}, điểm mới là tâm xã`;
 }
 
+/** Nhãn trên lệnh điều động khi đội sẽ tới một điểm ước lượng, không phải đúng nhà (F23 AC-F23-08). Đủ chính xác thì null. */
+export function roughPlaceVi(loc: IncidentLocation): string | null {
+  const exact = (loc.resolution === "toa_do" || loc.resolution === "so_nha") && !loc.commune_centre;
+  return exact ? null : `Vị trí: ${precisionVi(loc)}, chưa phải điểm chính xác`;
+}
+
 /** Vị trí ước lượng theo tâm xã/thôn: `uncertainty_m` của máy chủ từ ngưỡng `ESTIMATED_FROM_M` trở lên. */
 export function estimatedFromCommune(loc: IncidentLocation): boolean {
   const m = uncertaintyMetres(loc);

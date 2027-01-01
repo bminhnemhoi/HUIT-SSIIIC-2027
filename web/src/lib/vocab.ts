@@ -14,6 +14,7 @@ import type {
   SenderKind,
   TeamMode,
   TeamStatus,
+  UnassignedReason,
   Verification,
   Vulnerable,
   WaterTrend,
@@ -324,11 +325,12 @@ export function stopOrder(
 }
 
 /** Nhãn lý do chưa có đội, đúng bảng `UnassignedReason` của F14 data-model. */
-export const UNASSIGNED_REASON_VI: Record<string, string> = {
+export const UNASSIGNED_REASON_VI: Record<UnassignedReason, string> = {
   THIEU_DOI: "thiếu đội",
   NGOAI_DIA_BAN: "ngoài địa bàn, cần kiểm lại vị trí",
   NGOAI_TAM_VOI: "ngoài tầm với của đội xã",
   THIEU_KY_NANG: "thiếu đội đủ kỹ năng",
+  KHONG_TOI_DUOC: "không đội nào tới được",
 };
 
 /**
