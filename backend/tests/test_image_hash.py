@@ -7,6 +7,7 @@ import random
 import time
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 
 from cuunan.fusion.image_hash import (
@@ -57,6 +58,22 @@ def test_phash_robust_to_recompress_and_crop():
         d = match_distance(h, fingerprints(data))
         assert d <= 10, f"{name}: khoảng cách {d}"
         assert match_distance(fingerprints(data), h) == d
+
+
+@pytest.mark.parametrize("page", [(255, 255, 255), (18, 18, 20)])
+def test_photo_inside_a_phone_screenshot_is_still_recognised(page):
+    """Chụp màn hình bài đăng: ảnh gốc chỉ chiếm một phần, trên dưới là chữ và nút trên nền trơn (SC-003)."""
+    for seed in range(6):
+        photo = _scene(seed)
+        w = 460
+        small = photo.resize((w, round(photo.height * w / photo.width)))
+        shot = Image.new("RGB", (w, 750), page)
+        shot.paste(small, (0, 150))
+        draw = ImageDraw.Draw(shot)
+        ink = tuple(255 - c for c in page)
+        for y in (12, 60, 95, 120, 150 + small.height + 25, 150 + small.height + 70):
+            draw.rectangle((18, y, 190, y + 9), fill=ink)
+        assert match_distance(fingerprints(_jpeg(photo)), fingerprints(_jpeg(shot, 80))) <= 10
 
 
 def test_different_images_are_far_apart():
