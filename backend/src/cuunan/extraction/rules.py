@@ -34,6 +34,7 @@ from cuunan.extraction.life_threat import LifeThreat, life_threat, without_past_
 from cuunan.extraction.medical import Medical, read_medical, something_happened, without_denied_flood
 from cuunan.extraction.medicine import Supply, read_supply
 from cuunan.extraction.needs import read_needs
+from cuunan.extraction.people import common_people
 from cuunan.extraction.scenes import (
     FLOCK,
     NOT_SUBJECT,
@@ -555,7 +556,7 @@ _NECK_PLAIN = re.compile(
 )
 _TO_THE_HEAD_PLAIN = re.compile(rf"\b{_UP_TO}\s+dau{_ENDS}")
 _PEOPLE_THERE = re.compile(
-    r"\b(cuu|\d+ (nguoi|me con|cha con|ba chau|dua|chau)|(hai|ba|may) (me con|cha con|ba chau)|em be)\b"
+    r"\b(cuu|\d+ (nguoi|me con|cha con|ba chau|dua|chau)|(hai|ba|may) (me con|cha con|ba chau)|em be|me em|chau be)\b"
 )
 # Đuối nước: dạng gấp "duoi nuoc" cũng là "dưới nước" (lúa ngâm dưới nước), "chet duoi" cũng là "chết dưới (đáy)".
 # Có dấu thì đọc "đuối nước", "chết đuối", "sặc nước"; gõ không dấu thì chỉ nhận cụm không mơ hồ ("bi duoi nuoc").
@@ -1142,8 +1143,8 @@ def _without_figures(orig: str) -> str:
 def _read_open(orig: str, whole: str) -> _Open:
     orig = _without_figures(orig)
     text = without_settled(orig)
-    danger = read_danger(orig, _happening_now)
-    danger_open = danger if text == orig else read_danger(text, _happening_now)
+    danger = read_danger(common_people(orig), _happening_now)
+    danger_open = danger if text == orig else read_danger(common_people(text), _happening_now)
     supply = read_supply(without_settled(orig, keep_recovered=True), whole, open_text=text)
     return _Open(text, danger, danger_open, supply)
 
@@ -1159,6 +1160,7 @@ def _scan(
     """
     t = without_past_crisis(t)
     orig = _without_figures(orig)
+    clean = orig
     if "qqq" in orig or any(
         rx.search(orig) for rx in (_LOOK_ALIKE, _QUICKLY, _TOMORROW, _TILL_MAI, _NOT_TAKING_REFUGE)
     ):
@@ -1166,6 +1168,11 @@ def _scan(
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
             clean = _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", clean))
         t = normalize_for_match(clean)
+    said, said_t = orig, t
+    if (known := common_people(clean)) != clean:
+        # từ đây chỉ dò nguy hiểm; trẻ em, người già, phần đã xong chuyện vẫn đọc trên lời gốc ``said``
+        t = normalize_for_match(known)
+        orig, t = common_people(orig), t if clean != orig else without_past_crisis(t)
     plain_words = cache(_plain_words)  # chỉ sống trong lần gọi này: không giữ lại lời tin nào
     unaccented = plain_words(orig)
     t_hz = without_denied_flood(_happening_now(FLOCK.sub(" ", _LIFTED_THINGS.sub(" ", t))))
@@ -1269,7 +1276,7 @@ def _scan(
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(unaccented):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
-    vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(t)]
+    vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(said_t)]
     if _WEEDKILLER.search(orig) or _WEEDKILLER_PLAIN.search(unaccented) or _fumes_indoors(t_hz):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if (_LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain)) and "me tron con vuong" not in t:
@@ -1286,13 +1293,13 @@ def _scan(
     if Vulnerable.THAI_PHU in vulnerable and _PREGNANT_PAIN.search(t_hz):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if whole:
-        still_open = seen.text if seen else without_settled(orig)
-        if Hazard.CAP_CUU_Y_TE in hazards and still_open != orig:
+        still_open = seen.text if seen else without_settled(said)
+        if Hazard.CAP_CUU_Y_TE in hazards and still_open != said:
             again, _ = _scan(normalize_for_match(still_open), still_open, whole=False)
             if Hazard.CAP_CUU_Y_TE not in again:
                 hazards.remove(Hazard.CAP_CUU_Y_TE)
         if Hazard.CAP_CUU_Y_TE not in hazards and (
-            read_medical(still_open) == Medical.CO
+            read_medical(common_people(still_open)) == Medical.CO
             or (seen.supply if seen else read_supply(still_open)) == Supply.LIFE
         ):
             _add(hazards, Hazard.CAP_CUU_Y_TE)
@@ -1598,7 +1605,8 @@ def analyse(text: str) -> RuleFindings:
     if unread_glued:  # chữ dính có cụm kêu cứu mà không tách chắc được: người trực đọc
         f.asks_for_help = True
         f.hits.append("chu_dinh:keu_cuu")
-    threat = life_threat(orig)
+    known = common_people(orig)
+    threat = life_threat(known)
     f.life_threat_stated, f.life_threat_unclear = threat == LifeThreat.CO, threat == LifeThreat.CHUA_RO
     t_safe = _safe_text(orig)
     rel, vic = bool(_RELATIVE.search(t)), bool(_VICTIM.search(t))
@@ -1623,7 +1631,7 @@ def analyse(text: str) -> RuleFindings:
         not f.life_threat_stated
         and not f.says_already_safe
         and not _is_p1(f.hazards)  # đã là P1 thì khỏi dò cảnh kể dở
-        and half_told(orig, t, _happening_now)
+        and half_told(known, t if known == orig else normalize_for_match(known), _happening_now)
     ):
         f.life_threat_unclear = True
         f.hits.append("canh:ke_do")
@@ -1644,11 +1652,11 @@ def analyse(text: str) -> RuleFindings:
         not (f.life_threat_stated or f.life_threat_unclear or f.says_already_safe or f.told_as_over)
         and not _is_p1(f.hazards)
         and (
-            (read_medical(still_open) == Medical.CHUA_RO and not f.needs_care)
+            (read_medical(common_people(still_open)) == Medical.CHUA_RO and not f.needs_care)
             or Danger.CON_NGUOI_KHONG_RO in danger
             or (
                 not (f.hazards or f.asks_for_help or _reads_as_something(f))
-                and something_happened(still_open)
+                and something_happened(common_people(still_open))
             )
         )
     ):
