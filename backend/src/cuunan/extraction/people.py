@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from cuunan.extraction.retold import retell
 from cuunan.nlp.normalize import fold, once_per_message
 
 _POSS = (
@@ -48,11 +49,15 @@ _COUNTED = re.compile(r"\b(?:\d+|một|mot|hai|ba|bốn|bon|năm|nam|mấy|may|c
 _COMPOUND = re.compile(r" (?:ý|thích|trọng|lập|đơn|đặc|độc|dâu|rể|sĩ|chú|cô|bác|cậu|dì|cháu|anh|chị|em)\b")
 # Tên riêng đứng sau danh xưng: chỉ khi ngay sau đó là chuyện xảy ra ("bác Hùng bị cuốn"), hoặc ngay trước là chuyện xảy ra và tên
 # đứng cuối vế ("nước cuốn cô Lan rồi"). Chữ tả người thì không phải tên: nuốt mất là mất dấu hiệu ("chị ngộp rồi").
-_ORDINARY_WORDS = """ý thích trọng lập đơn đặc độc dâu rể sĩ chú cô bác cậu dì cháu anh chị em ơi à ạ nhé nha hả ấy kia này đó giúp cứu gọi cho nào có không thì là và
-    với cũng còn nhà ở đi về ra vô vào lên xuống qua tới đến nói bảo báo thấy nghe biết hỏi xin nhờ đỡ hết trai gái nội ngoại nhỏ lớn già con tôi tui
-    mình của mà rồi xã trẻ trong ngoài trên dưới đang đã vừa mới bị chưa sắp té rớt rơi ngã trượt sẩy lọt trôi chìm đuối kẹt mắc mất bất ngất xỉu co
-    khó hôn đột tím nằm hấp nguy chết ngưng ngừng thở gục ngộp ngạt sốt yếu mệt đau run liệt mê lịm ói nôn ho hen gãy bỏng phỏng kiệt nặng ngập đói
-    khát lạnh cóng sưng chảy tỉnh ổn khỏe bầu mang ngủ say ngồi đứng bơi lội chạy leo trèo bám ôm đu nhảy lặn đâu""".split()
+_ORDINARY_WORDS = (  # noqa: SIM905 — viết thành dòng chữ dễ soát hơn danh sách
+    "ý thích trọng lập đơn đặc độc dâu rể sĩ chú cô bác cậu dì cháu anh chị em ơi à ạ nhé nha hả ấy kia "
+    "này đó giúp cứu gọi cho nào có không thì là và với cũng còn nhà ở đi về ra vô vào lên xuống qua tới "
+    "đến nói bảo báo thấy nghe biết hỏi xin nhờ đỡ hết trai gái nội ngoại nhỏ lớn già con tôi tui mình "
+    "của mà rồi xã trẻ trong ngoài trên dưới đang đã vừa mới bị chưa sắp té rớt rơi ngã trượt sẩy lọt "
+    "trôi chìm đuối kẹt mắc mất bất ngất xỉu co khó hôn đột tím nằm hấp nguy chết ngưng ngừng thở gục "
+    "ngộp ngạt sốt yếu mệt đau run liệt mê lịm ói nôn ho hen gãy bỏng phỏng kiệt nặng ngập đói khát lạnh "
+    "cóng sưng chảy tỉnh ổn khỏe bầu mang ngủ say ngồi đứng bơi lội chạy leo trèo bám ôm đu nhảy lặn đâu"
+).split(" ")
 _NOT_A_NAME = rf"(?!(?:{'|'.join(dict.fromkeys(_ORDINARY_WORDS + [fold(w) for w in _ORDINARY_WORDS]))})\b)"
 _NAMED_THEN = re.compile(
     rf" {_NOT_A_NAME}[^\W\d]\w*(?= (?:đang|đã|vừa|mới|bị|chưa|té|rớt|rơi|ngã|trượt|sẩy chân|lọt|trôi|chìm|đuối|kẹt|mắc kẹt|mất tích|bất tỉnh|ngất|xỉu)\b)"
@@ -83,10 +88,10 @@ def _owner(m: re.Match[str]) -> bool:
     return bool(_OWNED.search(m.string, max(0, m.start() - 12), m.start()))
 
 
-def _called(m: re.Match[str], end: int, accented: str, plain: str) -> str:
+def _called(m: re.Match[str], accented: str, plain: str) -> str:
     """Tên gọi mới: "hai mẹ em" không mẫu nào nhận, "hai người" thì có."""
     counted = _COUNTED.search(m.string, max(0, m.start() - 8), m.start())
-    if m.string[m.start() : end].isascii():
+    if m.string.isascii():  # xét cả tin: "anh", "ba" gõ có dấu cũng không có dấu
         return "nguoi" if counted else plain
     return "người" if counted else accented
 
@@ -104,16 +109,20 @@ def _titled(text: str) -> str:
         if m["plain"]:
             person = near and bool(m["which"] or (m["mine"] and m["plain"] in ("ma", "tia", "chu", "bac")))
         else:
-            name = not m["mine"] and (_NAMED_THEN.match(text, end) or (struck and _NAMED_LAST.match(text, end)))
+            name = not m["mine"] and (
+                _NAMED_THEN.match(text, end) or (struck and _NAMED_LAST.match(text, end))
+            )
             if name:
                 person, end = True, name.end()
             elif m["rare"]:
                 person = bool(m["which"] or m["mine"]) or (near and not _COMPOUND.match(text, end))
             else:
                 counted = _COUNTED.search(text, max(0, m.start() - 8), m.start())
-                person = near and bool(m["which"] or (counted and m["known"] in ("ông", "bà", "anh", "chị", "cụ")))
+                person = near and bool(
+                    m["which"] or (counted and m["known"] in ("ông", "bà", "anh", "chị", "cụ"))
+                )
         if person:
-            out += [text[at : m.start()], _called(m, end, "mẹ em", "me em")]
+            out += [text[at : m.start()], _called(m, "mẹ em", "me em")]
             at = end
     return "".join([*out, text[at:]])
 
@@ -124,8 +133,6 @@ def common_people(text: str) -> str:
 
 
 def _rewrite(text: str) -> str:
-    text = _CHILD.sub(
-        lambda m: m.group() if _owner(m) else "chau be" if m.group().isascii() else "cháu bé", text
-    )
-    text = _ADULT.sub(lambda m: m.group() if _owner(m) else _called(m, m.end(), "mẹ em", "me em"), text)
-    return _TWICE.sub(r"\1", _titled(text))
+    text = _CHILD.sub(lambda m: m.group() if _owner(m) else "chau be" if text.isascii() else "cháu bé", text)
+    text = _ADULT.sub(lambda m: m.group() if _owner(m) else _called(m, "mẹ em", "me em"), text)
+    return retell(_TWICE.sub(r"\1", _titled(text)))

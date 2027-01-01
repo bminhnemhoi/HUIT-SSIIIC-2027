@@ -240,6 +240,8 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         # bệnh nhân sống nhờ máy thở, máy xông mà mất điện
         r"\bmay (tho|tao oxy|oxy|xong|khi dung)\b( \w+){0,8} (cup|mat|het) (dien|pin)\b",
         r"\b(cup|mat|het) (dien|pin)\b( \w+){0,8} may (tho|tao oxy|oxy|xong|khi dung)\b",
+        r"\b(may (tho|tao oxy|oxy|xong|khi dung)|tho (may|oxy|oxi|o xy))\b( \w+){0,8} dien (bi |da )?(cup|mat|cat|ngat)\b",
+        r"\bdien (bi |da )?(cup|mat|cat|ngat)\b( \w+){0,8} (may (tho|tao oxy|oxy|xong|khi dung)|tho (may|oxy|oxi|o xy))\b",
         r"\btho (may|oxy|oxi|o xy|binh oxy)\b( \w+){0,8} (cup|mat|het) (dien|pin|binh)\b",
         r"\b(cup|mat|het) (dien|pin)\b( \w+){0,8} tho (may|oxy|oxi|o xy|binh oxy)\b",
         r"\bsap (sinh|sanh)\b",
@@ -583,12 +585,15 @@ _FELL_IN_PLAIN = re.compile(
 _HAS_PERSON = re.compile(rf"{_NOT_SUBJECT}\b{_PERSON}\b")
 # Người bị cuốn trôi mà không nói "nước"/"lũ" ("ông tôi bị cuốn trôi theo dòng lũ", "lũ cuốn trôi ông tôi"): người đó
 # đang ở trong dòng nước, như "bị nước cuốn"
+_WASHED_AWAY = re.compile(
+    r"\btrôi mất (?:luôn )?(?:ông|bà|bố|mẹ|má|cha|ba|tía|vợ|chồng|anh|chị|em|con|cháu|bé|(?:\d+|một|hai|ba|bốn|mấy) (?:người|đứa|em|cháu))\b(?! (?:bò|chó|mèo|heo|lợn|gà|vịt|trâu|dê|xe|ghe|xuồng)\b)"
+)
 _SWEPT_PERSON = _rx(
     rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} (bi |da bi |vua bi )?cuon (troi|di|mat)\b",
     rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS} bi cuon roi\b(?! (theo|vao|hut|phim|truyen|game))",
     # "có người bị cuốn rồi", "xe chở 20 người bị cuốn": đếm được người thì không phải mê phim, mê trò chơi
     r"\b(co|\d+|hai|ba|bon|may)( \w+)? (nguoi|em be|dua nho|hoc sinh|hanh khach) (vua |moi |da )?bi cuon\b(?! (hut|vao|theo|cuon))",
-    rf"\b(nuoc|lu|dong nuoc|dong lu|vo dap|vo de)( \w+)? cuon (troi |di |mat )?(?!\w+ con (bo|cho|meo|heo|lon|ga|vit|trau|de|ca)\b)((\d+|hai|ba|bon|may) (nguoi|em|chau|hoc sinh)|{_PERSON})\b"
+    rf"\b(nuoc|lu|dong nuoc|dong lu|vo dap|vo de)( \w+)? cuon (troi |di |mat ){{0,2}}(?!\w+ con (bo|cho|meo|heo|lon|ga|vit|trau|de|ca)\b)((\d+|hai|ba|bon|may) (nguoi|em|chau|hoc sinh)|{_PERSON})\b"
     # "xe bị nước cuốn, người đã lên bờ": người đứng sau là vế khác và đã an toàn
     r"(?! (da |deu |thi )*(len|vao|vo) bo\b| (da |deu |van |thi )*(an toan|khong sao|on|thoat)\b)",
 )
@@ -680,7 +685,7 @@ _ANIMAL_DROWNED = re.compile(
 # _COLLAPSE_PLAIN trên dạng gấp chỉ còn các từ đó (_plain_words), loại "đã sắp ngập", "đã sắp hết".
 _POURED = r"(?!\s*(?:bê\s*tông|betong|móng|nước|rác|đất|cát|xăng|dầu|sơn|đầy|mưa|bùn))"
 _COLLAPSE = re.compile(
-    r"\b(?:nhà|vách|tường|mái|trần|trường(?!\s+hợp))(?:\s+\w+){0,2}\s+(?:đã\s+|bị\s+|vừa\s+|bắt\s+đầu\s+)?(?:sập|sụp|đổ)\b"
+    r"\b(?:nhà|vách|tường|mái|trần|trường(?!\s+hợp)|lớp học|phòng học)(?:\s+\w+){0,2}\s+(?:đã\s+|bị\s+|vừa\s+|bắt\s+đầu\s+)?(?:sập|sụp|đổ)\b"
     rf"{_POURED}|\b(?:sập|sụp)\s+(?:(?:một|1|nửa|hết|cả|luôn)\s+)?(?:nhà|vách|tường|mái|góc\s+nhà)\b"
 )
 _COLLAPSE_PLAIN = _rx(
@@ -706,7 +711,7 @@ _BURIED_BY_EARTH = re.compile(
     rf"\b(nha|ho|{_PERSON})( (toi|em|tui|minh|ong|ba|chi|anh|nho|noi|ngoai))* bi (dat|nui|bun|da|cat)( \w+)? (vui|lap|chon)\b"
 )
 _SOMEONE_INSIDE = re.compile(
-    r"\b(?<!khong )(?<!chua )(co|con|nghe)( (?!(khong|chua)\b)\w+){0,2} (nguoi|ai|tieng keu|tieng la|tieng khoc)( \w+){0,3}"
+    r"\b(?<!khong )(?<!chua )(co|con|nghe)( (?!(khong|chua)\b)\w+){0,2} (nguoi|ai|hoc sinh|em|chau|dua|tieng keu|tieng la|tieng khoc)( \w+){0,3}"
     r" (trong|ben duoi|o duoi)\b"
     rf"|{_PERSON}( (toi|em|tui|minh|nho|noi|ngoai))*( (con|dang|bi|van))* mac( lai| ket)?( o)?( ben)? (trong|duoi)\b"
     rf"|\bket (lai )?(ma (toi|tui|em|con)|{_PERSON})\b|\b(chua|khong) (co )?(ai|nguoi nao) (thoat|chay|ra) (ra )?(duoc|kip)\b"
@@ -903,6 +908,7 @@ _SLID_INTO_HOUSE = re.compile(
 _STILL_INSIDE = re.compile(
     rf"{_PERSON}( (toi|em|tui|minh|nho|noi|ngoai))*( (van|dang|con))+( (o|nam|ket))?( ben)? trong\b"
     r"|\btrong( nha)?( van)? (con|co) (\d+|hai|ba|bon|nam|may)? ?(nguoi|chau|em|dua)\b"
+    r"|\b(\d+|hai|ba|bon|nam|sau|may) (nguoi|chau|em|dua)( (be|nho|van|dang|con|bi))* (o|nam|ket)( ben| o)? trong\b"
 )
 # Nhà nghiêng, lung lay mà tin nói sắp đổ: chưa có chữ "sập"
 _ABOUT_TO_FALL = re.compile(
@@ -1218,10 +1224,9 @@ def _scan(
     )
     slide = bool(_LANDSLIDE.search(t_hz))
     # mẫu chậm nhất trong hàm này với tin dài: chỉ dò khi có sập, lở
-    inside = (slid_in or slide or collapsed) and _SOMEONE_INSIDE.search(
-        _IN_THE_AREA_FOLDED.sub(" ", t_hz) if _IN_THE_AREA.search(orig) else t_hz
-    )
-    if slid_in and (_STILL_INSIDE.search(t_hz) or inside):
+    indoors = _IN_THE_AREA_FOLDED.sub(" ", t_hz) if _IN_THE_AREA.search(orig) else t_hz
+    inside = (slid_in or slide or collapsed) and _SOMEONE_INSIDE.search(indoors)
+    if slid_in and (_STILL_INSIDE.search(indoors) or inside):
         _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
     if collapsed:
         _add(hazards, Hazard.SAT_LO)
@@ -1229,7 +1234,7 @@ def _scan(
         (slide and _BURIED.search(t_hz))
         or _BURIED_BY_EARTH.search(t_hz)
         or ((slide or collapsed) and inside)
-        or (collapsed and _STILL_INSIDE.search(t_hz) and not _OUTBUILDING.search(t_hz))
+        or (collapsed and _STILL_INSIDE.search(indoors) and not _OUTBUILDING.search(t_hz))
     ):
         _add(hazards, Hazard.SAT_LO, Hazard.MAC_KET)
     if _ON_A_ROPE.search(orig) and (_FLOWING.search(t_hz) or _LOSING_GRIP.search(t_hz)):
@@ -1241,7 +1246,7 @@ def _scan(
     if _PINNED.search(o_hz) or _fell_on_person(orig, t_hz) or _UNDER_RUBBLE.search(t_hz):
         _add(hazards, Hazard.MAC_KET, Hazard.SAT_LO)
     people = _NO_ONE_MISSING.sub(" ", (_CATTLE if "bò" in orig else _CATTLE_PLAIN).sub(" ", t_hz))
-    if _SWEPT_PERSON.search(t_hz):
+    if _SWEPT_PERSON.search(t_hz) or _WASHED_AWAY.search(orig):
         _add(hazards, Hazard.NUOC_DANG, Hazard.MAC_KET)
     if (
         (
