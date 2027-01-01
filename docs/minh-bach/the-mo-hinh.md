@@ -111,9 +111,8 @@ Cả ba đã sửa trong mã. Mỗi lỗi có kiểm thử chạy lại ở CI �
 
 ### 7.2 Chưa sửa
 
-Ngày 02/01/2027 chạy lại hai ca chữ viết của mục này: ca "người già tự xưng" vẫn hỏng; ca "cứuuuu với nuocccc dâng tới cổ rồi" từng nằm ở đây đã sửa (`backend/tests/test_casual_typing.py`).
+Hai ca chữ viết từng nằm ở đây đã sửa ngày 02/01/2027: chữ kéo dài ("cứuuuu với nuocccc dâng tới cổ rồi", `backend/tests/test_casual_typing.py`) và người già tự xưng "bà", chân yếu, không leo lên được (`backend/tests/test_rules_cannot_move.py`).
 
-- **F07 — Người già tự xưng mà không nói tuổi**: người gọi xưng "bà", nói "chân bà yếu" thì bộ quy tắc chưa nhận ra người già. Ca này nằm trong `eval/cases/ban-ghi-cuoc-goi.yaml` với dấu `known_defect`.
 - **F07 — Mô hình nhỏ bịa chi tiết (chỉ khi bật mô hình)**: `qwen3:1.7b` từng gắn "trẻ sơ sinh", "5 người" cho tin không nói vậy (`eval/README.md`, lượt đo ngày 23/12/2026). Nhóm dễ tổn thương và nguy cơ được đối chiếu lại với chữ của tin (`backend/src/cuunan/extraction/grounding.py`). Số người mà chỉ mô hình nói ra, tin không có con số nào đếm người, thì sự vụ chờ người duyệt (từ `mcda-v8`).
 - **F08 — Địa chỉ chỉ có tên thôn hoặc mốc dân gian ngoài danh bạ**: khi tin không có tọa độ GPS, Plus Code và tên xã rõ ràng, vị trí chỉ đạt mức `KHONG_RO` hoặc rơi về tâm xã với bán kính bất định lớn; cán bộ trực phải gọi lại và ghim bản đồ.
 - **F11 — Tin vừa báo "đã an toàn" vừa báo nguy hiểm**: hệ thống đánh dấu `partly_safe` và không tự xếp là tin đã an toàn. Tin không rõ ai đang nói thì vẫn cần người đọc. Ca hàng xóm an toàn, nhà mình còn người trên mái đã có trong `eval/cases/loi-da-biet.yaml`.
