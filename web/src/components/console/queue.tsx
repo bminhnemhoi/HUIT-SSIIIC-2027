@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { BellRingIcon, CopyIcon, SearchIcon, XIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
+import { SimulatedLabel } from "@/components/design/labels";
 import { isOutOfArea } from "@/components/map/geo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { communeKey } from "@/lib/address";
@@ -270,6 +271,7 @@ const QueueRow = memo(function QueueRow({
             {verified && <VerificationText mark={verified} />}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-ui-sm text-ink-soft">
+            {r.simulated && <SimulatedLabel className="shrink-0" />}
             {blind && (
               <span className="shrink-0 rounded-full bg-review-soft px-1.5 text-xs font-medium text-review-ink">
                 Chờ bạn đánh giá

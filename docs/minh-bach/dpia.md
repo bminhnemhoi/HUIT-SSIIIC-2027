@@ -52,9 +52,11 @@ mục phiên âm trong bộ đệm của sự vụ đã đóng 30 ngày ở phi�
 | `Assignment.access_point_only` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.capacity_warning` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.crosses_closure` | không phải cá nhân |  |  |  |  |  |  |
+| `Assignment.crosses_drawn` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.eta_minutes` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.incident_id` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.mode` | không phải cá nhân |  |  |  |  |  |  |
+| `Assignment.off_road_m` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.people_carried` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.people_total` | không phải cá nhân |  |  |  |  |  |  |
 | `Assignment.route_ref` | không phải cá nhân |  |  |  |  |  |  |

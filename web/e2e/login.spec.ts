@@ -64,6 +64,52 @@ test("dang nhap roi ve dung man dang mo", async ({ page, request }) => {
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+test("mo so nhat ky khong tu goi viec vai do khong duoc lam", async ({ page }) => {
+  await blockExternal(page);
+  const verified: string[] = [];
+  page.on("request", (r) => r.url().endsWith("/api/ledger/verify") && verified.push(r.method()));
+  // Máy chủ ghi mỗi lần gọi trái vai vào chính sổ nhật ký, nên chỉ mở màn thôi thì không được gọi.
+  await page.goto("/dang-nhap?tiep=/bao-cao?muc=nhat-ky");
+  await signIn(page, "truc-xa-a");
+  await expect(page.getByText("Người chỉ huy và quản trị kiểm tra được chuỗi.")).toBeVisible();
+  await expect(status(page)).toContainText("Luồng trực tiếp đang mở");
+  await expect(page.getByRole("button", { name: "Kiểm tra chuỗi" })).toHaveCount(0);
+  expect(verified).toEqual([]);
+  // Cũng không bảo đổi "vai trò demo" khi ô đó không còn trên màn.
+  await page.goto("/dien-tap");
+  await expect(page.getByText("Nhờ người có vai đó thao tác.")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Tài khoản Trực xã A/ }).click();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await signIn(page, "chi-huy-a");
+  await page.goto("/bao-cao?muc=nhat-ky");
+  await expect(page.getByRole("button", { name: "Kiểm tra chuỗi" })).toBeVisible();
+  await expect.poll(() => verified.length, "người chỉ huy vẫn thấy đầu chuỗi mà không phải bấm").toBeGreaterThan(0);
+});
+
+test("dien truoc khi ma trang tai xong: chu con nguyen, mat khau khong len dia chi", async ({ page }) => {
+  await blockExternal(page);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/dang-nhap", { waitUntil: "commit" });
+  await expect(page.locator("form")).toHaveAttribute("method", "post");
+  await page.getByLabel("Mã người dùng").fill("truc-xa-a");
+  await page.getByLabel("Mật khẩu").fill("sai-chuoi");
+  release();
+  // Trang chưa gắn xong thì nút gửi theo cách của trình duyệt; đợi tới khi mã trang đang chạy.
+  await expect(page.getByText("Quên mật khẩu hay chưa có tài khoản")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByLabel("Mã người dùng")).toHaveValue("truc-xa-a");
+  await expect(page.getByLabel("Mật khẩu")).toHaveValue("sai-chuoi");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByText("Mã người dùng hoặc mật khẩu không đúng")).toBeVisible();
+  await expect(page.getByLabel("Mã người dùng")).toHaveValue("truc-xa-a");
+});
+
 test("duong quay lai tro sang trang khac thi dang nhap xong van o trong he thong", async ({ page }) => {
   const external = await blockExternal(page);
   // Trình duyệt bỏ ký tự tab: "/<tab>/xau.example" thành "//xau.example", tức một trang khác.

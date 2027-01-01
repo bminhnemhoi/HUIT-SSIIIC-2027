@@ -1,7 +1,7 @@
 // Dòng báo chế độ vận hành (F19 T021, T022, AC-F19-15): khi nào hiện, nói gì, và nhãn "mô phỏng". Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { modeChangeVi, modeNotice } from "@/lib/api/mode";
+import { modeChangeVi, modeNotice, outageDrillVi } from "@/lib/api/mode";
 
 const state = (extra = {}) => ({
   mode: "ONLINE",
@@ -38,6 +38,19 @@ describe("dòng báo dưới dải trạng thái", () => {
     const lowered = state({ mode: "OFFLINE", kind: "tu_dong", reason: "Mất kết nối Internet (mô phỏng)" });
     assert.equal(modeNotice({ ...lowered, simulated_outage: true }).simulated, true);
     assert.equal(modeNotice(lowered).simulated, true); // đã tắt công tắc nhưng lần hạ này vẫn do mô phỏng
+  });
+  test("đã ở Offline từ trước thì không hứa máy tự hạ, cũng không hứa đề nghị nâng", () => {
+    for (const kind of ["tay", "khoi_dong"]) {
+      const before = state({ mode: "OFFLINE", kind, simulated_outage: true });
+      assert.equal(modeNotice(before).simulated, true);
+      assert.match(modeNotice(before).detail, /chế độ không đổi/);
+      assert.doesNotMatch(modeNotice(before).detail, /tự hạ/);
+      assert.match(outageDrillVi(before), /chế độ không đổi, và máy sẽ không đề nghị nâng/);
+    }
+    // Máy tự hạ trong lúc mô phỏng thì mới có lời đề nghị nâng về sau.
+    assert.match(outageDrillVi(state({ mode: "OFFLINE", kind: "tu_dong", simulated_outage: true })), /máy đề nghị nâng lại/);
+    assert.match(outageDrillVi(state({ simulated_outage: true })), /tự hạ từ Trực tuyến/);
+    assert.match(outageDrillVi(state({ mode: "OFFLINE" })), /nâng chế độ trước/);
   });
   test("máy chủ cũ không gửi cờ mô phỏng thì không báo nhầm", () => {
     assert.equal(modeNotice(state({ simulated_outage: undefined })), null);

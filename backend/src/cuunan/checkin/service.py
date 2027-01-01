@@ -214,13 +214,17 @@ class CheckInService:
 
     def _detail(self, rnd: CheckInRound) -> dict[str, Any]:
         deadline = rnd.deadline_at
+        excluded = self._excluded.get(rnd.round_id, {})
         return {
             "round": rnd.model_dump(mode="json"),
             "status_vi": STATUS_VI[rnd.state],
             "simulated_vi": "Mô phỏng" if rnd.simulated else "Kênh thật",
             "deadline_at": deadline.isoformat() if deadline else None,
             "simulator_on": any(s.round_id == rnd.round_id for s in self._schedule.values()),
+            "simulator_allowed": rnd.simulated and self._c.rehearsal_mode,
             "counts": self._counts(rnd.round_id),
+            # Hộ trong vùng không được nhắn, theo lý do. Không cộng vào ``counts``: đó là số của các hộ có tin
+            "excluded": {g: len(excluded.get(g, ())) for g in GROUPS if g != "recipients"},
         }
 
     def details(self, viewer: Actor | None = None) -> list[dict[str, Any]]:
@@ -772,7 +776,7 @@ class CheckInService:
                     "late": reply.late,
                 }
         if target is None:
-            res = self._c.ingest(text, channel, at, contact_ref=contact_ref)
+            res = self._c.ingest(text, channel, at, contact_ref=contact_ref, simulated=simulated)
             return {
                 "kind": "intake",
                 "msg_id": res.msg_id,
@@ -794,6 +798,7 @@ class CheckInService:
             at,
             contact_ref=contact_ref,
             source_ref=f"mo-phong:{target.round_id}" if simulated else None,
+            simulated=simulated,
             on_stored=stored,
         )
         return {
@@ -1011,6 +1016,13 @@ class CheckInService:
             if not rnd.simulated:
                 raise CheckInError(
                     "CHECKIN:KENH_THAT", "Đợt có người nhận trên kênh thật: không bật bộ giả lập trả lời", 409
+                )
+            # Chưa có cổng SMS thật thì đợt nào cũng là mô phỏng, kể cả khi đang trực thật: phải xét riêng
+            if not self._c.rehearsal_mode:
+                raise CheckInError(
+                    "CHECKIN:VAN_HANH_THAT",
+                    "Đang vận hành thật: hộ giả không được trả lời, vì sự vụ giả sẽ lẫn vào hàng cứu nạn",
+                    409,
                 )
             if rnd.state != "dang_cho":
                 raise CheckInError(

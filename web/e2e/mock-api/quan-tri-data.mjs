@@ -71,6 +71,10 @@ function detailOf(r) {
     simulated_vi: "Mô phỏng",
     deadline_at: deadline ?? null,
     simulator_on: r.simulatorOn,
+    simulator_allowed: true,
+    excluded: Object.fromEntries(
+      ["shared_contact", "no_contact", "open_incident", "other_round"].map((g) => [g, r.round.state === "nhap" ? 0 : r.groups[g].length]),
+    ),
     counts: {
       da_gui: sent,
       chua_gui_duoc: r.targets.length - sent,
@@ -297,6 +301,13 @@ function previewOf({ incident_id, kind }, ctx) {
   };
 }
 
+/** Tên các trường của thẻ nay khác với sự vụ. */
+function driftOf(card, ctx) {
+  const now = previewOf({ incident_id: card.incident_id, kind: card.kind }, ctx)?.fields ?? card.fields;
+  return now.filter((f, i) => f.value_vi !== card.fields[i].value_vi).map((f) => f.name);
+}
+const shownHandoff = ({ kind, ...card }, ctx) => ({ ...card, data_drift: driftOf({ kind, ...card }, ctx) });
+
 function interop(path, method, body, actor, ctx) {
   const now = ctx.nowIso();
   if (path === "/api/interop/handoff-targets") {
@@ -309,8 +320,13 @@ function interop(path, method, body, actor, ctx) {
   if (path === "/api/interop/handoffs" && method === "POST") {
     const p = previewOf(body, ctx);
     if (!p?.can_send) return [409, { detail: p?.refusal_vi ?? "Không tìm thấy sự vụ", call: p?.call ?? "112" }];
+    // Như máy chủ thật: đúng nội dung đang chờ thì trả lại thẻ đó, khác thì thẻ mới thay thẻ cũ.
+    const waiting = handoffs.find((c) => c.incident_id === body.incident_id && c.state === "cho_duyet");
+    if (waiting && waiting.kind === body.kind && driftOf(waiting, ctx).length === 0) return [200, shownHandoff(waiting, ctx)];
     const n = handoffs.length + 1;
+    if (waiting) Object.assign(waiting, { state: "het_han", state_vi: "Hết hạn chờ duyệt, không gửi", replaced_by: `hf-mock-${n}` });
     const card = {
+      kind: body.kind,
       handoff_id: `hf-mock-${n}`,
       incident_id: body.incident_id,
       partner_id: p.partner_id,
@@ -339,11 +355,11 @@ function interop(path, method, body, actor, ctx) {
     };
     handoffs.push(card);
     ctx.emit("handoff.state", { handoff_id: card.handoff_id, state: card.state });
-    return [202, card];
+    return [202, shownHandoff(card, ctx)];
   }
   if (path === "/api/interop/handoffs") {
     const only = ctx.query.get("incident_id");
-    return [200, handoffs.filter((c) => !only || c.incident_id === only)];
+    return [200, handoffs.filter((c) => !only || c.incident_id === only).map((c) => shownHandoff(c, ctx))];
   }
   if (path === "/api/interop/desk") {
     if (method === "PUT") {

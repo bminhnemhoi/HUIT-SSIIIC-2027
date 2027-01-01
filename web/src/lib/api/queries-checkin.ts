@@ -21,6 +21,9 @@ export type CheckInCounts = Record<
   number
 >;
 
+/** Số hộ trong vùng không được nhắn, theo lý do; chốt lúc duyệt, không nằm trong `counts`. */
+export type CheckInExcluded = Record<"shared_contact" | "no_contact" | "open_incident" | "other_round", number>;
+
 /** `service.py:_detail` (máy chủ trả dict nên OpenAPI không có kiểu). */
 export interface CheckInDetail {
   round: CheckInRound;
@@ -28,7 +31,10 @@ export interface CheckInDetail {
   deadline_at: string | null;
   /** Bộ giả lập trả lời đã bật cho đợt này. */
   simulator_on: boolean;
+  /** Đang vận hành thật thì `false`: hộ giả không được đẩy sự vụ giả vào hàng cứu nạn. */
+  simulator_allowed: boolean;
   counts: CheckInCounts;
+  excluded: CheckInExcluded;
 }
 
 /** `service.py:summary`: chỉ mã hộ, mã sự vụ, số đếm và mã băm nhật ký. */

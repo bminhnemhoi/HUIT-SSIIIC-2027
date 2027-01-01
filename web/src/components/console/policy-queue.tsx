@@ -179,7 +179,7 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
         </p>
       )}
       {item.body_vi && (
-        <blockquote aria-label="Nội dung tin" className="mt-1 rounded-control bg-secondary px-3 py-2 whitespace-pre-line">
+        <blockquote aria-label="Nội dung sẽ gửi" className="mt-1 rounded-control bg-secondary px-3 py-2 whitespace-pre-line">
           {item.body_vi}
         </blockquote>
       )}

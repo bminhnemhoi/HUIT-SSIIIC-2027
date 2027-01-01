@@ -13,11 +13,10 @@ import {
   useCheckInSummary,
   useDraftCheckIn,
   type CheckInArea,
-  type CheckInCounts,
   type CheckInDetail,
   type CheckInRound,
 } from "@/lib/api/queries-checkin";
-import { checkinHeadline } from "@/lib/checkin";
+import { checkinHeadline, notAskedVi } from "@/lib/checkin";
 import { fmtDateTime, fmtTime, shortHash } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { cn } from "@/lib/utils";
@@ -398,8 +397,11 @@ function Homes({ label, ids, children }: { label: string; ids: string[]; childre
   );
 }
 
-/** Sáu số chia hết số hộ nhận tin (AC-F32-20): năm kết quả của tin đã gửi, và số hộ tin không tới được. */
-function Counts({ counts }: { counts: CheckInCounts }) {
+/**
+ * Sáu số chia hết số hộ nhận tin (AC-F32-20): năm kết quả của tin đã gửi, và số hộ tin không tới được. Hộ không được nhắn
+ * nằm ngoài sáu số này, nên nói riêng ở dòng dưới.
+ */
+function Counts({ counts, excluded }: Pick<CheckInDetail, "counts" | "excluded">) {
   const tiles: [string, number][] = [
     ["Cần giúp", counts.can_giup],
     ["Chưa trả lời", counts.chua_tra_loi],
@@ -409,6 +411,7 @@ function Counts({ counts }: { counts: CheckInCounts }) {
     ["Chưa gửi được", counts.chua_gui_duoc],
   ];
   const total = counts.da_gui + counts.chua_gui_duoc + counts.cho_gui + counts.da_huy;
+  const notAsked = notAskedVi(excluded);
   return (
     <>
       <dl aria-label="Kết quả điểm danh" className="mt-4 grid grid-cols-3 gap-x-3 gap-y-4 border-t border-rule pt-4">
@@ -424,17 +427,18 @@ function Counts({ counts }: { counts: CheckInCounts }) {
         {counts.cho_gui > 0 && ` ${counts.cho_gui} tin còn chờ gửi.`}
         {counts.da_huy > 0 && ` ${counts.da_huy} tin chưa gửi thì đợt đã đóng.`}
       </p>
+      {notAsked && <p className="mt-1 text-ui-sm">{notAsked}</p>}
     </>
   );
 }
 
 function ProgressBody({ detail }: { detail: CheckInDetail }) {
-  const { round, counts, deadline_at, simulator_on } = detail;
+  const { round, counts, excluded, deadline_at, simulator_on, simulator_allowed } = detail;
   const isChief = useIdentity().role === "chi_huy";
   const close = useCheckInCommand(round.round_id);
   const simulate = useCheckInCommand(round.round_id);
   const waiting = round.state === "da_duyet";
-  const [main, em] = waiting ? ["Tin đang chờ", "gửi đi"] : checkinHeadline(counts);
+  const [main, em] = waiting ? ["Tin đang chờ", "gửi đi"] : checkinHeadline(counts, excluded);
   return (
     <>
       <Title main={main} em={em}>
@@ -444,7 +448,7 @@ function ProgressBody({ detail }: { detail: CheckInDetail }) {
             ? "Các hộ này đã thành sự vụ ở Bàn trực, xếp hàng như mọi tin cầu cứu."
             : `Nhận trả lời tới ${fmtTime(deadline_at)}.`}
       </Title>
-      <Counts counts={counts} />
+      <Counts counts={counts} excluded={excluded} />
       {counts.can_giup > 0 && (
         <p className="mt-2 text-ui-sm">
           <Link href="/" className="font-medium text-primary underline underline-offset-2">
@@ -454,7 +458,7 @@ function ProgressBody({ detail }: { detail: CheckInDetail }) {
         </p>
       )}
       <div className="mt-5 flex flex-wrap items-start gap-2">
-        {round.simulated && !waiting && !simulator_on && (
+        {simulator_allowed && !waiting && !simulator_on && (
           <button
             type="button"
             className={QUIET}
@@ -479,7 +483,7 @@ function ProgressBody({ detail }: { detail: CheckInDetail }) {
           >
             {counts.chua_tra_loi > 0
               ? `${counts.chua_tra_loi} hộ chưa trả lời vẫn là chưa rõ tình trạng và ở lại hàng rà soát hộ.`
-              : "Mọi hộ đã trả lời."}{" "}
+              : "Mọi hộ nhận được tin đã trả lời."}{" "}
             Đóng rồi thì không mở lại được.
           </ConfirmDialog>
         )}
@@ -529,16 +533,16 @@ function CancelRound({ roundId, label }: { roundId: string; label: string }) {
 }
 
 function SummaryBody({ detail }: { detail: CheckInDetail }) {
-  const { round, counts } = detail;
+  const { round, counts, excluded } = detail;
   const summary = useCheckInSummary(round.round_id);
   const s = summary.data;
-  const [main, em] = checkinHeadline(counts);
+  const [main, em] = checkinHeadline(counts, excluded);
   return (
     <>
       <Title main={main} em={em}>
         Đợt đã đóng lúc {fmtTime(round.closed_at)}, {round.close_reason === "het_han" ? "vì hết hạn trả lời" : "do người chỉ huy đóng sớm"}.
       </Title>
-      <Counts counts={counts} />
+      <Counts counts={counts} excluded={excluded} />
       <DataState
         status={summary.isPending ? "loading" : summary.isError ? "error" : "ready"}
         skeleton={<div className="h-24 animate-pulse rounded-control bg-secondary" />}

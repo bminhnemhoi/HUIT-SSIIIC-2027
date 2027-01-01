@@ -214,6 +214,8 @@ export interface IncidentView {
   teams_held_off?: string[];
   /** F01: số lần đội của lệnh cũ bấm nút sau khi lệnh đã rút. Backend cũ không gửi. */
   late_report_count?: number;
+  /** F32: mọi tin của sự vụ đều từ hộ giả hay kênh giả lập, không phải người dân thật. Backend cũ không gửi. */
+  simulated?: boolean;
   /** F10: nhãn xác minh bằng gọi lại. */
   verification?: Verification;
   /** F09: các sự vụ có thể trùng, chưa gộp. */

@@ -26,10 +26,17 @@ export function LoginForm() {
   const [role, setRole] = useState<Role | "">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const userInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
   const signedInRole = phase === "signedIn" ? session?.identity.role : undefined;
 
   useEffect(() => void resolveAuth(), []);
+  // Trình quản lý mật khẩu, hay người gõ nhanh, điền trước khi mã trang chạy: lấy lại chữ đang có trong ô, nếu không lần vẽ
+  // sau xóa trắng. Chỉ đọc được sau khi gắn vào trình duyệt.
+  useEffect(() => {
+    if (userInput.current?.value) setUserId(userInput.current.value);
+    if (passwordInput.current?.value) setPassword(passwordInput.current.value);
+  }, []);
   // Đã có phiên (vừa đăng nhập, hoặc mở lại trang này) thì vào thẳng: đội trưởng về thẻ của đội, người khác về bàn trực.
   useEffect(() => {
     if (signedInRole) router.replace(next ?? (signedInRole === "doi_truong" ? "/doi" : "/"));
@@ -68,10 +75,12 @@ export function LoginForm() {
           </Button>
         </div>
       ) : (
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        // `post`: bấm Enter trước khi mã trang chạy thì trình duyệt tự gửi form, và mật khẩu không được nằm trên địa chỉ.
+        <form method="post" onSubmit={submit} className="mt-6 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="dn-ma">Mã người dùng</Label>
             <Input
+              ref={userInput}
               id="dn-ma"
               name="username"
               autoComplete="username"

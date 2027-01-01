@@ -119,8 +119,27 @@ export function modeNotice(state: ModeState): ModeNoticeText | null {
       ? "Mạng đã ổn định. Máy không tự nâng, chờ người có quyền bấm."
       : lowered
         ? sentence(`Lý do: ${reason}`)
-        : "Mạng thật không bị ngắt; máy sẽ tự hạ chế độ như khi rút cáp.",
+        : state.mode === "OFFLINE"
+          ? "Hệ thống đã ở Offline từ trước nên chế độ không đổi. Mạng thật không bị ngắt."
+          : "Mạng thật không bị ngắt; máy sẽ tự hạ chế độ như khi rút cáp.",
     simulated: simulated || (lowered && /mô phỏng/i.test(reason)),
     raiseTo: state.upgrade_suggested && state.mode !== "ONLINE" ? "ONLINE" : null,
   };
+}
+
+/**
+ * Dòng trạng thái của công tắc mô phỏng mất mạng (F19 T022): đang xảy ra gì, và sẽ xảy ra gì. Máy chỉ đề nghị nâng lại khi
+ * chính nó đã hạ (`tu_dong`); người trực đặt Offline từ trước, hay máy khởi động ở Offline, thì không có gì xảy ra cả.
+ */
+export function outageDrillVi(state: Pick<ModeState, "mode" | "kind" | "simulated_outage">): string {
+  const offline = state.mode === "OFFLINE";
+  if (!state.simulated_outage)
+    return offline
+      ? "Hệ thống đang ở Offline sẵn nên bật lên cũng không thấy máy tự hạ. Muốn diễn tập cảnh này thì nâng chế độ trước."
+      : "Máy coi như mất mạng rồi tự hạ xuống Offline, như khi rút cáp. Mạng thật không bị ngắt.";
+  if (!offline)
+    return `Máy đang dò mạng và chưa thấy phản hồi. Sau vài lần dò lỗi liên tiếp, máy tự hạ từ ${MODE_VI[state.mode]} xuống Offline.`;
+  return state.kind === "tu_dong"
+    ? "Máy đang chạy Offline. Kết thúc mô phỏng thì máy đề nghị nâng lại khi mạng ổn định, người có quyền bấm mới nâng."
+    : "Hệ thống đã ở Offline từ trước nên chế độ không đổi, và máy sẽ không đề nghị nâng. Muốn thấy máy tự hạ thì nâng chế độ trước.";
 }

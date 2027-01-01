@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePageEntrance } from "@/lib/motion";
 import { useLightTheme } from "@/lib/console-theme";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -594,7 +594,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
       <main
         ref={main}
         className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pb-24 min-[861px]:pb-0 min-[861px]:pl-14")}
-        style={fullMap ? undefined : { paddingTop: barHeight }}
+        // `--bar-h`: phần tử dính (`sticky`) trong màn đứng ngay dưới thanh trên, thanh cao thêm thì nó xuống theo.
+        style={fullMap ? undefined : ({ paddingTop: barHeight, "--bar-h": `${barHeight}px` } as CSSProperties)}
       >
         {children}
       </main>

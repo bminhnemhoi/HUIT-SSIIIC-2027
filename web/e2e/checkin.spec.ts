@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { blockExternal, mockReset } from "./fixtures/console";
+import { blockExternal, makeIncident, mockEmit, mockReset } from "./fixtures/console";
 import { API, chooseRole } from "./helpers";
 
 /**
@@ -83,6 +83,9 @@ test("soan, duyet, sau so chay theo tung cau tra loi, dong dot", async ({ page, 
     expect(values.reduce((a, b) => a + b, 0), "sáu số cộng lại bằng số hộ nhận tin").toBe(4);
   }
   await expect(panel(page)).toContainText("Tổng 4 hộ nhận tin.");
+  await expect(panel(page), "hộ không được nhắn vẫn phải hiện ở màn theo dõi").toContainText(
+    "Còn 4 hộ trong vùng không được nhắn: 1 chưa có số, 1 dùng chung một số, 1 đang có sự vụ, 1 ở đợt khác. Phải có người tới hỏi.",
+  );
   await expect(page.getByRole("heading", { name: "1 hộ cần giúp" })).toBeVisible();
 
   // Còn một hộ im lặng: đóng đợt phải nói rõ hộ đó vẫn chưa rõ tình trạng, và tổng kết không coi im lặng là an toàn.
@@ -95,6 +98,44 @@ test("soan, duyet, sau so chay theo tung cau tra loi, dong dot", async ({ page, 
   await expect(panel(page).getByRole("link", { name: "Mở sự vụ" })).toHaveAttribute("href", "/?id=inc-mock-1");
   await expect(page.getByRole("button", { name: "Đóng đợt" })).toHaveCount(0);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("dang van hanh that thi khong co nut cho ho gia tra loi", async ({ page, request }) => {
+  const as = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
+  const draft = await request.post(`${API}/api/checkins`, {
+    headers: as,
+    data: { area: { kind: "thon", thon: ["Thôn Mỹ Xuân 1"] }, event_kind: "mua_lu", deadline_minutes: 60, commune_code: "24130" },
+  });
+  const { round_id } = (await draft.json()) as { round_id: string };
+  expect((await request.post(`${API}/api/checkins/${round_id}:approve`, { headers: as, data: {} })).ok()).toBeTruthy();
+  let allowed = false;
+  await page.route("**/api/checkins", async (route) => {
+    const res = await route.fetch();
+    const rows = (await res.json()) as object[];
+    await route.fulfill({ response: res, json: rows.map((r) => ({ ...r, simulator_allowed: allowed })) });
+  });
+  // Đợt đang chạy tự mở ra, không phải bấm vào danh sách.
+  const open = async () => {
+    await page.goto("/diem-danh");
+    await expect(page.getByLabel("Kết quả điểm danh")).toBeVisible();
+  };
+  const button = page.getByRole("button", { name: "Cho hộ giả trả lời (mô phỏng)" });
+  await open();
+  await expect(button).toHaveCount(0);
+  allowed = true;
+  await open();
+  await expect(button).toBeVisible();
+});
+
+test("su vu do ho gia tao mang nhan mo phong o hang doi va o phieu", async ({ page, request }) => {
+  await mockEmit(request, "incident.upserted", makeIncident("inc-ho-gia", "GIA001", { simulated: true }));
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  const row = queue.locator('[data-id="inc-ho-gia"]');
+  await expect(row.getByText("mô phỏng", { exact: true })).toBeVisible();
+  await expect(queue.locator('[data-id="inc-mock-1"]').getByText("mô phỏng")).toHaveCount(0);
+  await row.click();
+  await expect(page.getByRole("complementary", { name: "Phiếu sự vụ GIA001" }).getByText("mô phỏng", { exact: true })).toBeVisible();
 });
 
 test("huy ban nhap phai ghi ly do", async ({ page }) => {

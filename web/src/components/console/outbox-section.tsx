@@ -60,7 +60,7 @@ export function OutboxSection() {
           Tất cả ({all.length})
         </FilterButton>
         <FilterButton on={onlyFailed} onClick={() => setOnlyFailed(true)} alert={stuck > 0}>
-          Chưa gửi được ({stuck})
+          Chưa gửi được{delivery.data && ` (${stuck})`}
         </FilterButton>
       </div>
       <ErrorNotice error={q.error ?? delivery.error} />
@@ -69,7 +69,11 @@ export function OutboxSection() {
       )}
       {!loading && rows.length === 0 && (
         <p className="mt-3 px-1 text-ui-sm text-ink-soft">
-          {onlyFailed ? "Không có tin nào chưa gửi được." : "Chưa có tin nào cho người dân."}
+          {!onlyFailed
+            ? "Chưa có tin nào cho người dân."
+            : delivery.data
+              ? "Không có tin nào chưa gửi được."
+              : "Chưa đọc được trạng thái gửi, nên chưa biết tin nào chưa tới người dân."}
         </p>
       )}
       {rows.length > 0 && (

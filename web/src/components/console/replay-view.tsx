@@ -13,7 +13,7 @@ import { useScenarios } from "@/lib/api/queries-replay";
 import type { ScenarioCard } from "@/lib/api/replay";
 import type { ReplayStatus } from "@/lib/api/types";
 import { fmtDateTime, fmtNum } from "@/lib/format";
-import { roleLabel, useIdentity } from "@/lib/identity";
+import { roleHint, roleLabel, useIdentity } from "@/lib/identity";
 import { STAGE_VI, datasetRoleVi, drillStage, playTime, scenarioSpan, type DrillStage } from "@/lib/replay-state";
 import { CHANNEL_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -361,7 +361,7 @@ function DemoReset({ running }: { running: boolean }) {
   const h = health.data;
   const reasons = [
     !allowed &&
-      `Chỉ người chỉ huy hoặc quản trị mở được phiên mới. Bạn đang là ${roleLabel(identity.role)}; đổi vai trò demo ở thanh trên.`,
+      `Chỉ người chỉ huy hoặc quản trị mở được phiên mới. Bạn đang là ${roleLabel(identity.role)}. ${roleHint()}`,
     running && "Đang phát lại: bấm “Dừng hẳn” trước khi mở phiên mới.",
   ].filter((r): r is string => Boolean(r));
 

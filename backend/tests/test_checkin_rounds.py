@@ -324,6 +324,28 @@ def test_shared_contact_skipped(center, checkin_template):
     assert not touched & {"S-0", "S-1", "S-2"}
 
 
+def test_detail_counts_the_homes_that_were_not_asked(center, checkin_template):
+    """AC-F32-20: màn theo dõi biết ngay hộ nào trong vùng không được nhắn và vì sao, không đợi bản tổng kết sau khi
+    đóng; số này đứng riêng, không lẫn vào kết quả của các hộ có tin."""
+    center.households.load(
+        [
+            *homes(2),
+            hh("N-1"),
+            hh("S-1", contact_ref="ref-chung"),
+            hh("S-2", contact_ref="ref-chung"),
+            hh("I-1", contact_ref="ref-i1"),
+        ]
+    )
+    center.create_check_incident("I-1", TRUC_ACTOR)
+    rid = center.checkin.draft(AreaSpec(kind="thon", thon=["Thôn 1"]), "mua_lu", 60, TRUC_ACTOR).round_id
+    assert set(center.checkin.detail(rid)["excluded"].values()) == {0}  # chưa duyệt thì chưa chốt danh sách
+    center.checkin.approve(rid, CMD)
+    center.checkin.pump()
+    d = center.checkin.detail(rid)
+    assert d["excluded"] == {"shared_contact": 2, "no_contact": 1, "open_incident": 1, "other_round": 0}
+    assert d["counts"]["da_gui"] == 2
+
+
 def test_open_incident_and_other_round_skipped(center, checkin_template):
     """AC-F32-08: hộ có sự vụ mở và hộ đang trong đợt khác chưa đóng không nhận tin của đợt mới."""
     center.households.load(

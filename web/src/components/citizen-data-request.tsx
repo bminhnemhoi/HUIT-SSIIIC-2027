@@ -18,23 +18,20 @@ export function CitizenDataRequest({ ticket }: { ticket: string | undefined }) {
   const send = useSendMessage();
   const [text, setText] = useState("");
   const [phone, setPhone] = useState("");
-  const key = useRef("");
+  const last = useRef({ content: "", key: "" });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (send.isPending || text.trim().length < 3) return;
-    key.current ||= newId(); // gửi lại sau khi rớt mạng vẫn là đúng phản ánh đó
-    send.mutate(
-      {
-        body: {
-          text: `Phản ánh${ticket ? ` về phiếu ${ticket}` : ""}: ${text.trim()}`,
-          channel: "web",
-          sender_kind: "khong_ro",
-          phone: phone.trim() || null,
-        },
-        idempotencyKey: key.current,
-      },
-      { onSuccess: () => (key.current = "") },
-    );
+    const body = {
+      text: `Phản ánh${ticket ? ` về phiếu ${ticket}` : ""}: ${text.trim()}`,
+      channel: "web" as const,
+      sender_kind: "khong_ro" as const,
+      phone: phone.trim() || null,
+    };
+    // Gửi lại y nguyên sau khi rớt mạng vẫn là đúng phản ánh đó; sửa chữ hay số rồi mới gửi thì là phản ánh khác.
+    const content = JSON.stringify(body);
+    if (last.current.content !== content) last.current = { content, key: newId() };
+    send.mutate({ body, idempotencyKey: last.current.key });
   };
   return (
     <details className="border-t border-rule pt-4">
