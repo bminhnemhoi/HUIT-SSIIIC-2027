@@ -194,6 +194,8 @@ export interface IncidentView {
   vulnerable: Vulnerable[];
   hazards: Hazard[];
   water_trend: WaterTrend;
+  /** F21: số cờ ảnh chưa có người kết luận. */
+  open_image_flags?: number;
   reports: number;
   independent_sources: number;
   result_sources: ResultSource[];

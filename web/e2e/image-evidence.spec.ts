@@ -78,9 +78,11 @@ test("bản quan sát bằng tiếng Việt, có câu cảnh báo và nhãn ngu�
   test.skip(server !== "fakes", HOW_TO_RUN);
   await page.goto("/gui-yeu-cau");
   const same = await photo(page, "ANH THU MAI NHA", { hue: 200 });
-  const first = await incidentOf(request, await sendFromForm(page, TEXT, [same]));
+  const firstCode = await sendFromForm(page, TEXT, [same]);
+  const first = await incidentOf(request, firstCode);
   // Cùng một ảnh gửi cho một nơi khác: máy dùng lại mô tả đã lưu và gắn cờ trùng ảnh
-  const second = await incidentOf(request, await sendFromForm(page, "Sạt lở sau nhà, 1 người bị thương ở xã Xuân Lãnh", [same]));
+  const secondCode = await sendFromForm(page, "Sạt lở sau nhà, 1 người bị thương ở xã Xuân Lãnh", [same]);
+  const second = await incidentOf(request, secondCode);
   expect(second).not.toBe(first);
 
   let panel = await openEvidence(page, "chi_huy", first);
@@ -92,13 +94,39 @@ test("bản quan sát bằng tiếng Việt, có câu cảnh báo và nhãn ngu�
     await expect(card.locator("dt", { hasText: name }).locator("+ dd")).toHaveText(value);
   }
   await expect(card.getByText("Không rõ thời điểm chụp")).toBeVisible();
+  // AC-F21-09: cả hai sự vụ cùng nói ảnh trùng với sự vụ nào
+  await expect(card.getByText(`Ảnh trùng với sự vụ ${secondCode}`)).toBeVisible();
 
   panel = await openEvidence(page, "chi_huy", second);
   card = panel.getByRole("listitem", { name: "Ảnh 1" });
   await expect(card.getByText("cached", { exact: true })).toBeVisible();
   await expect(card.getByText("Trùng ảnh của sự vụ khác")).toBeVisible();
+  await expect(card.getByText(`Ảnh trùng với sự vụ ${firstCode}`)).toBeVisible();
   // Không mã nào của máy chủ lọt ra màn hình
   expect(await card.innerText()).not.toMatch(/[a-z]+_[a-z]+/);
+});
+
+test("chỉ ảnh cho thấy người trên mái: hàng đợi báo cần xem ảnh, mức không đổi (AC-F21-07)", async ({ page, request }) => {
+  test.skip(server !== "fakes", HOW_TO_RUN);
+  await page.goto("/gui-yeu-cau");
+  const words = "Nhà em ở thôn Mỹ Xuân xã Hòa Thịnh, nước đang lên ngoài sân";
+  const id = await incidentOf(request, await sendFromForm(page, words, [await photo(page, "MAI NHA CO NGUOI", { hue: 30 })]));
+  const level = (await detailOf(request, id)).priority;
+  expect(level).not.toBe("P1");
+
+  const panel = await openEvidence(page, "truc_xa", id);
+  const row = page.locator(`#q-${id}`);
+  await expect(row.getByText("Ảnh cần người xem", { exact: true })).toBeVisible();
+  const card = panel.getByRole("listitem", { name: "Ảnh 1" });
+  const flag = card.getByRole("listitem").filter({ hasText: "Dấu hiệu nguy hiểm tính mạng trong ảnh" });
+  await expect(flag).toBeVisible();
+  expect((await detailOf(request, id)).priority, "Ảnh không được tự đổi mức").toBe(level);
+
+  await flag.getByRole("button", { name: "Ghi kết luận" }).click();
+  await flag.getByRole("radio", { name: "Đúng hiện trường" }).check();
+  await flag.getByRole("button", { name: "Ghi kết luận" }).click();
+  await expect(page.getByText("Đã ghi kết luận: đúng hiện trường")).toBeVisible();
+  await expect(row.getByText("Ảnh cần người xem", { exact: true })).toHaveCount(0);
 });
 
 test("người khác vừa ghi kết luận: nói rõ và hiện kết luận đó", async ({ page, request }) => {

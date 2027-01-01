@@ -165,12 +165,15 @@ function duplicateText(r: IncidentView): string | null {
 /** Một cờ quan trọng nhất của dòng (không xếp chồng nhiều nhãn). */
 function flag(
   r: IncidentView,
-  o: { pending: boolean; overdue: boolean; outOfArea: boolean; noLoc: boolean; duplicate: string | null },
+  o: { pending: boolean; overdue: boolean; outOfArea: boolean; noLoc: boolean; image: boolean; duplicate: string | null },
 ): { text: string; tone: "danger" | "warn" | "info" } | null {
   if (o.overdue) return { text: "Quá hạn", tone: "danger" };
+  // AC-F21-07: lời kể chưa thành P1 thì ảnh có thể là thứ duy nhất cho thấy nguy hiểm, nên đứng trước các nhãn còn lại.
+  if (o.image && r.priority !== "P1") return { text: "Ảnh cần người xem", tone: "warn" };
   if (o.outOfArea) return { text: "Ngoài địa bàn", tone: "warn" };
   if (o.noLoc) return { text: "Thiếu vị trí", tone: "warn" };
   if (o.pending) return { text: "Chờ duyệt", tone: "warn" };
+  if (o.image) return { text: "Ảnh cần người xem", tone: "warn" };
   if (o.duplicate) return { text: o.duplicate, tone: "warn" };
   if (r.reports > 1) return { text: `${r.reports} tin`, tone: "info" };
   return null;
@@ -237,6 +240,7 @@ const QueueRow = memo(function QueueRow({
         overdue: overdue.has(r.incident_id),
         outOfArea,
         noLoc,
+        image: (r.open_image_flags ?? 0) > 0,
         // Hai nhãn dài không đứng chung một dòng được: khi đó cờ trùng rút thành biểu tượng có gợi ý.
         duplicate: lifeSign || blind ? null : duplicate,
       });
