@@ -3,8 +3,8 @@ import type { Map as MLMap } from "maplibre-gl";
 import { API, blockExternal } from "./helpers";
 
 /**
- * Nguồn của lớp vùng ngập theo từng vùng (F12 T058, AC-F12-16). Lớp quan trắc EMSR848 chưa có trong repo (F10 T030), nên ca này
- * thay phản hồi bằng hai vùng cùng dạng: một vùng tổng hợp như bản demo, một vùng mang nguồn Copernicus.
+ * Nguồn của lớp vùng ngập theo từng vùng (F12 T058, AC-F12-16). Máy chủ phát S1 trả lớp vệ tinh
+ * EMSR848, kịch bản khác trả lớp tổng hợp; ca này thay phản hồi bằng một vùng mỗi loại để kiểm cả hai cách ghi.
  */
 type Win = { __cuunanMap?: MLMap };
 const zone = (zone_id: string, source: string, lon: number) => ({
@@ -16,7 +16,7 @@ const zone = (zone_id: string, source: string, lon: number) => ({
   },
 });
 const SYNTHETIC = zone("z-1", "minh_hoa_tong_hop", 108.9);
-const REAL = zone("z-2", "copernicus_emsr848", 109.05);
+const REAL = zone("z-2", "copernicus_emsr848_aoi17_sentinel1", 109.05);
 
 let apiUp = false;
 test.beforeAll(async ({ request }) => {

@@ -56,3 +56,33 @@ test("the ra soat ho", async ({ page, request }) => {
 
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
+
+test("ho ngoai anh ve tinh: co nhan rieng, khong noi la khong ngap", async ({ page }) => {
+  await blockExternal(page);
+  // Lớp ngập là ảnh vệ tinh thật (F10 T035): hộ ngoài ảnh đứng cuối hàng, độ phủ kể riêng số hộ chưa biết.
+  await page.route(`${API}/api/households/review*`, async (route) => {
+    const res = await route.fetch();
+    const data = (await res.json()) as { rows: Record<string, unknown>[]; total: number };
+    const unseen = {
+      ...data.rows[0],
+      household_id: "ho-tong-hop-0099",
+      basis: "ngoai_anh",
+      flags: ["Người không tự di chuyển được"],
+      reason_vi: "Ngoài ảnh vệ tinh, chưa biết có ngập · Người không tự di chuyển được · im lặng 50 phút",
+      silent_minutes: 50,
+    };
+    await route.fulfill({ response: res, json: { ...data, rows: [...data.rows, unseen], total: data.total + 1 } });
+  });
+  await page.route(`${API}/api/households/coverage*`, async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...((await res.json()) as object), outside_image: 1 } });
+  });
+  await page.goto("/");
+  const footer = page.getByRole("button", { name: /3 hộ chưa rõ tình trạng/ });
+  await expect(footer).toContainText("1 hộ ngoài ảnh vệ tinh, chưa biết có ngập hay không");
+  await footer.click();
+  const row = page.getByRole("region", { name: "Rà soát hộ" }).getByRole("listitem").filter({ hasText: "ho-tong-hop-0099" });
+  await expect(row.getByText("Ngoài ảnh vệ tinh, chưa biết có ngập", { exact: true })).toBeVisible();
+  // Lý do không lặp lại nhãn và cờ đã hiện ở trên.
+  await expect(row.getByText("Im lặng 50 phút", { exact: true })).toBeVisible();
+});

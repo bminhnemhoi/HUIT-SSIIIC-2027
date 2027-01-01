@@ -2,7 +2,7 @@
 
 import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { ErrorNotice } from "@/components/console/error-notice";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,6 @@ import { DEMO_ROLES } from "@/lib/identity";
 export function LoginForm() {
   const { phase, session } = useAuth();
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("tiep"));
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   /** Tài khoản nhiều vai: máy chủ đòi chọn thì ô này mới hiện. */
@@ -38,9 +37,13 @@ export function LoginForm() {
     if (passwordInput.current?.value) setPassword(passwordInput.current.value);
   }, []);
   // Đã có phiên (vừa đăng nhập, hoặc mở lại trang này) thì vào thẳng: đội trưởng về thẻ của đội, người khác về bàn trực.
+  // Đường quay lại đọc ở đây, không bằng `useSearchParams`: hàm đó làm bản dựng bỏ cả form ra khỏi HTML ban đầu, và người
+  // dùng mạng chậm thấy trang trắng cho tới khi mã tải xong.
   useEffect(() => {
-    if (signedInRole) router.replace(next ?? (signedInRole === "doi_truong" ? "/doi" : "/"));
-  }, [signedInRole, next, router]);
+    if (!signedInRole) return;
+    const next = safeNext(new URLSearchParams(window.location.search).get("tiep"));
+    router.replace(next ?? (signedInRole === "doi_truong" ? "/doi" : "/"));
+  }, [signedInRole, router]);
 
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
