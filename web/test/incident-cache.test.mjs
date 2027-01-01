@@ -4,7 +4,7 @@
 // Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { mergeIncident, viewerKey } from "@/lib/api/incident-cache";
+import { mergeIncident, noteLiveIncidents, readIncidents, viewerKey } from "@/lib/api/incident-cache";
 
 function inc(id, over = {}) {
   return {
@@ -104,5 +104,29 @@ describe("mergeIncident", () => {
   test("sự vụ mới mà SSE có cờ che thì vẫn thêm, ở nhóm chờ đánh giá", () => {
     const next = mergeIncident([inc("a")], inc("b", { blind_pending: true }));
     assert.deepEqual(next?.map((x) => x.incident_id), ["b", "a"]);
+  });
+});
+
+describe("readIncidents", () => {
+  const ids = (rows) => rows.map((x) => x.incident_id).sort();
+
+  test("giữ sự vụ tới trong lúc danh sách cũ còn trên đường về", async () => {
+    let answer;
+    const reading = readIncidents(() => new Promise((done) => (answer = done)));
+    noteLiveIncidents([inc("b"), inc("a", { priority: "P1" })]);
+    answer([inc("a", { priority: "P3" })]);
+    const rows = await reading;
+    assert.deepEqual(ids(rows), ["a", "b"]);
+    assert.equal(rows.find((x) => x.incident_id === "a").priority, "P1");
+  });
+
+  test("lượt đọc sau không mang theo cập nhật của lượt trước, kể cả khi lượt trước lỗi", async () => {
+    let fail;
+    const broken = readIncidents(() => new Promise((_, no) => (fail = no)));
+    noteLiveIncidents([inc("cu")]);
+    fail(new Error("mất mạng"));
+    await assert.rejects(broken, /mất mạng/);
+    noteLiveIncidents([inc("cu")]);
+    assert.deepEqual(ids(await readIncidents(async () => [inc("a")])), ["a"]);
   });
 });

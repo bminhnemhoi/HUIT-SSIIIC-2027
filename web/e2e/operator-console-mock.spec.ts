@@ -189,7 +189,6 @@ test("ngoai dia ban", async ({ page, request }) => {
   const point = { lat: 21.0285, lon: 105.8542 };
   const label = page.getByText(/chưa có vị trí dùng được/i);
   const beforeCount = await label.count();
-  const centerBefore = await mapCenter(page);
 
   await mockEmit(
     request,
@@ -203,7 +202,8 @@ test("ngoai dia ban", async ({ page, request }) => {
   // Phần đã có: sự vụ vẫn có mặt ở hàng đợi, và bản đồ không tự bay tới tọa độ đó.
   await expect(page.locator('[data-id="inc-ngoai-dia-ban"]')).toBeVisible();
   await waitMapSettled(page);
-  expect(await mapCenter(page), "Bản đồ tự bay tới tọa độ ngoài địa bàn").toEqual(centerBefore);
+  // Không so với tâm lúc đầu: máy chậm thì bản đồ còn bay tới sự vụ tự mở đầu tiên. Hà Nội cách địa bàn 8 độ vĩ.
+  expect((await mapCenter(page)).lat, "Bản đồ tự bay tới tọa độ ngoài địa bàn").toBeLessThan(point.lat - 5);
 
   // Điểm Hà Nội không được đưa vào nguồn dữ liệu bản đồ.
   await expect
@@ -218,6 +218,38 @@ test("ngoai dia ban", async ({ page, request }) => {
   await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
   await expect(panel.getByText(/Gọi lại xác minh trước khi điều động/)).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("su vu moi toi luc dang doc lai danh sach", async ({ page, request }) => {
+  await blockExternal(page);
+  // Giữ câu trả lời của mọi lần đọc danh sách: máy chủ đã chốt nội dung, nhưng trang nhận trễ, như khi mạng chậm.
+  let held = 0;
+  let release = () => {};
+  const gate = new Promise<void>((done) => (release = done));
+  await page.goto("/");
+  const queue = page.getByRole("listbox", { name: "Danh sách sự vụ" });
+  await expect(queue).toHaveAttribute("aria-busy", "false");
+  await waitMapSettled(page);
+  await page.route("**/api/incidents", async (route) => {
+    const answer = await route.fetch();
+    held += 1;
+    await gate;
+    await route.fulfill({ response: answer });
+  });
+  // Có phương án mới thì trang đọc lại danh sách.
+  await mockEmit(request, "plan.proposed", {});
+  await expect.poll(() => held, { message: "Chờ trang đọc lại danh sách" }).toBeGreaterThan(0);
+
+  const row = page.locator('[data-id="inc-den-giua-chung"]');
+  await mockEmit(request, "incident.upserted", makeIncident("inc-den-giua-chung", "MOCKGIUA", { location: locationAt("Hòa Thịnh") }));
+  await expect(row).toBeVisible();
+
+  // Danh sách cũ về sau không được xóa sự vụ vừa tới.
+  const late = page.waitForResponse("**/api/incidents");
+  release();
+  await (await late).finished();
+  await page.waitForTimeout(500);
+  await expect(row).toBeVisible({ timeout: 1_000 });
 });
 
 test("loc nhieu xa", async ({ page, request }) => {
@@ -378,4 +410,32 @@ test("the chuyen giao", async ({ page, request }) => {
   await expect(card.getByRole("button", { name: "Đã chuyển" })).toBeEnabled();
   await expect(panel.getByText("P1", { exact: true }).first()).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+// Danh sách ĐẦU TIÊN chụp trước khi luồng trực tiếp nối, về sau khi nối: sự vụ tới ở giữa không nằm trong cả hai.
+test("su vu toi luc trang vua mo", async ({ page, request }) => {
+  await blockExternal(page);
+  await mockRestart(request, [makeIncident("inc-co-san", "MOCKSAN", { priority: "P2" })]);
+  let streams = 0;
+  page.on("request", (r) => (streams += Number(r.url().includes("/api/events"))));
+  let emitted = () => {};
+  const beforeStream = new Promise<void>((done) => (emitted = done));
+  await page.route("**/api/events*", async (route) => {
+    await beforeStream;
+    await route.continue();
+  });
+  let first = true;
+  await page.route("**/api/incidents", async (route) => {
+    if (!first) return route.continue();
+    first = false;
+    const snapshot = await route.fetch();
+    await mockEmit(request, "incident.upserted", makeIncident("inc-luc-mo", "MOCKMO", { priority: "P1" }));
+    emitted();
+    await expect.poll(() => streams).toBeGreaterThan(0);
+    await page.waitForTimeout(1_000);
+    return route.fulfill({ response: snapshot }).catch(() => undefined); // trang đã bỏ lượt đọc này
+  });
+  await page.goto("/");
+  await expect(page.locator('[data-id="inc-co-san"]')).toBeVisible();
+  await expect(page.locator('[data-id="inc-luc-mo"]')).toBeVisible({ timeout: 5_000 });
 });

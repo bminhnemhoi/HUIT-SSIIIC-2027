@@ -173,5 +173,9 @@ describe("phiên đăng nhập", () => {
     for (const bad of [null, "", "//xau.example", "/\\xau.example", "https://xau.example", "javascript:alert(1)", "/dang-nhap?tiep=/"]) {
       assert.equal(auth.safeNext(bad), null, String(bad));
     }
+    // Trình duyệt bỏ tab và xuống dòng, coi "\\" là "/", rút gọn "." và "..": đọc như nó đọc, không so chuỗi thô.
+    for (const bad of ["/\t/xau.example", "/\n/xau.example", "/\r\\xau.example", "/..//xau.example", "/.//xau.example", "/./dang-nhap"]) {
+      assert.equal(auth.safeNext(bad), null, JSON.stringify(bad));
+    }
   });
 });

@@ -5,6 +5,7 @@ import { memo, useId, useState } from "react";
 import { BatteryLowIcon, BotIcon, BoxIcon, CogIcon, CrosshairIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
+import { ApiError } from "@/lib/api/client";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, IncidentRequest, LedgerEntry, Meta } from "@/lib/api/types";
@@ -82,9 +83,11 @@ export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, 
     );
   }
   if (q.isError || !q.data) {
+    // Máy chủ vẫn chạy và đã nói lý do (sự vụ của xã khác, không còn sự vụ): nói đúng lý do, đừng bảo đi kiểm tra máy chủ.
+    const refusal = q.error instanceof ApiError && [403, 404].includes(q.error.status) ? q.error.detail : null;
     return (
       <div className="flex items-start justify-between gap-3 border-t border-rule px-5 py-4 text-ui-sm text-ink-soft" role="status">
-        <p>Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ.</p>
+        <p>{refusal ?? "Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ."}</p>
         <CloseButton onClose={onClose} />
       </div>
     );

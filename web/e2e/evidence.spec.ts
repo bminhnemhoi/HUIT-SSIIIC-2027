@@ -132,7 +132,8 @@ test("ca P1 chua xac minh: goi lai roi nhan doi o hang doi va phieu", async ({ p
     await expect(row).toContainText("đã xác minh bằng gọi lại");
     await expect(row.getByText("chưa xác minh", { exact: true })).toHaveCount(0);
     await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
-    await expect(panel.getByText(/Ai: chị Lan và hai con; Ở đâu: sau trường mẫu giáo thôn 2; 3 người; Nguy hiểm: nước sắp tới mái/)).toBeVisible();
+    // Máy chủ che tên trước khi ghi vào sổ bằng chứng (F02)
+    await expect(panel.getByText(/Ai: chị \[TÊN\] và hai con; Ở đâu: sau trường mẫu giáo thôn 2; 3 người; Nguy hiểm: nước sắp tới mái/)).toBeVisible();
   });
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
