@@ -139,7 +139,11 @@ def _open(data: bytes | Image.Image) -> Image.Image:
     img = data if isinstance(data, Image.Image) else Image.open(io.BytesIO(data))
     if img.format == "JPEG":
         img.draft("L", (SIZE * 8, SIZE * 8))  # giải mã JPEG ở cỡ nhỏ: dấu chỉ cần ảnh 32×32
-    return ImageOps.exif_transpose(img).convert("L")
+    gray = ImageOps.exif_transpose(img).convert("L")
+    shrink = min(gray.size) // (
+        SIZE * 8
+    )  # PNG, WebP không có bước trên: thu nhỏ để ``_photo_area`` không quét cả ảnh
+    return gray.reduce(shrink) if shrink > 1 else gray
 
 
 def _phash(gray_img: Image.Image) -> int:

@@ -11,6 +11,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageEnhance
 
 from cuunan.fusion.image_hash import (
+    _open,
     fingerprint,
     fingerprints,
     from_signed,
@@ -150,6 +151,17 @@ def test_fingerprint_is_fast_enough():
         fingerprint(data)
     # Ngưỡng 50 ms là DoD trên máy dev; CI dùng chung máy nên nới gấp ba để không đỏ ngẫu nhiên
     assert (time.perf_counter() - t0) / 5 < 0.15
+
+
+def test_a_phone_sized_png_is_shrunk_before_it_is_scanned():
+    """Ảnh chụp màn hình thường là PNG lớn, không giải mã nhỏ được như JPEG: quét từng điểm ảnh mất gần một giây."""
+    page = Image.new("RGB", (1440, 3200), (255, 255, 255))
+    page.paste(_dev(1).resize((1440, 1080)), (0, 800))
+    out = io.BytesIO()
+    page.save(out, "PNG")
+    assert min(_open(out.getvalue()).size) < 512
+    assert in_plain_frame(out.getvalue())
+    assert match_distance(fingerprints(_jpeg(_dev(1))), fingerprints(out.getvalue())) <= 10
 
 
 def test_fingerprint_module_does_not_import_numpy():
