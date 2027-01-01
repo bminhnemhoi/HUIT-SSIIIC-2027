@@ -21,7 +21,7 @@ _THANKS = re.compile(
 )
 # "mẹ hết thuốc, mệt 0900…": số để lại sau câu báo. Sau "gọi", "số" thì số thuộc về câu
 _PHONE = re.compile(
-    r"(?<=\w)(?<!gọi)(?<!goi)(?<!số)(?<!so)(?<!đt)(?<!dt)(?<!zalo)(?<!hệ)(?<!he)(?<!lh)(?<!máy)(?<!may)[^\S\n]+(?=0\d{8,10}\b)",
+    r"(?=\s)(?<=\w)(?<!gọi)(?<!goi)(?<!số)(?<!so)(?<!đt)(?<!dt)(?<!zalo)(?<!hệ)(?<!he)(?<!lh)(?<!máy)(?<!may)[^\S\n]+(?=0\d{8,10}\b)",
     re.IGNORECASE,
 )
 # "chẳng hạn", "chẳng qua" không phải lời phủ định; "chang" không dấu còn là "chàng", "chặng"
