@@ -6,7 +6,6 @@ import { API, blockExternal, postMessage } from "./helpers";
  * Công tắc chế độ vận hành (F19 T010, T017): chỉ hiện với vai được đổi, nhãn đổi trong 2 giây ở mọi bàn trực, nguồn kết quả
  * ghi bằng chữ. Chạy được với cả máy chủ giả lẫn máy chủ thật ở OFFLINE; ca đổi chế độ rồi trả về OFFLINE.
  */
-const WEB = "http://127.0.0.1:3000";
 const CHI_HUY = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
 type Mode = "ONLINE" | "DEGRADED" | "OFFLINE";
 
@@ -40,7 +39,7 @@ test.afterEach(async ({ request }) => setMode(request, "OFFLINE"));
 
 test("cong tac chi hien voi vai duoc doi", async ({ browser, request }) => {
   const names = async (role: string) => {
-    const ctx = await browser.newContext({ baseURL: WEB });
+    const ctx = await browser.newContext();
     const { panel, external } = await desk(ctx, role);
     await expect(panel.getByText(/^Chế độ vận hành: /)).toBeVisible();
     const found = await panel.getByRole("button", { name: /^(Hạ xuống|Nâng lên) / }).allInnerTexts();
@@ -62,8 +61,8 @@ test("cong tac chi hien voi vai duoc doi", async ({ browser, request }) => {
 });
 
 test("doi co ly do, nhan doi trong 2 giay o moi ban truc", async ({ browser, request }) => {
-  const a = await browser.newContext({ baseURL: WEB });
-  const b = await browser.newContext({ baseURL: WEB });
+  const a = await browser.newContext();
+  const b = await browser.newContext();
   const chief = await desk(a, "chi_huy");
   const other = await desk(b, "truc_xa");
 
