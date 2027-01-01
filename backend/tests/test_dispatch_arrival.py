@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import random
 from collections import Counter
+from datetime import timedelta
 from functools import cache
 from itertools import permutations, product
 from pathlib import Path
@@ -203,6 +204,28 @@ def test_forty_runs_and_any_input_order_give_one_plan(seed):
             rng.shuffle(rows)
             rng.shuffle(crew)
         assert _dump(plan_dispatch(rows, crew, T0, **options)) == first
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_random_incident_ids_do_not_change_the_plan(seed):
+    """Mã sự vụ sinh ngẫu nhiên mỗi lần phát lại: cùng sự vụ và cùng đội thì vẫn phải ra cùng một phương án."""
+    incs, teams, options = _problem(seed)
+    incs = [
+        i.model_copy(update={"first_reported_at": i.first_reported_at + timedelta(seconds=k)})
+        for k, i in enumerate(incs)
+    ]
+    options = {
+        k: v for k, v in options.items() if k not in {"flood", "failed", "held_off"}
+    }  # ba thứ này ghi theo mã
+
+    def orders(rng: random.Random) -> list[tuple[int, str, float]]:
+        new = {i.incident_id: f"inc-{rng.getrandbits(40):010x}" for i in incs}
+        back = {code: k for k, code in enumerate(new.values())}
+        rows = [i.model_copy(update={"incident_id": new[i.incident_id]}) for i in incs]
+        plan = plan_dispatch(rows, teams, T0, **options)
+        return sorted((back[a.incident_id], a.team_id, a.eta_minutes) for a in plan.assignments)
+
+    assert len({str(orders(random.Random(n))) for n in range(12)}) == 1
 
 
 def test_large_queue_uses_vroom_and_repeats():
@@ -446,7 +469,7 @@ def test_vroom_start_is_never_made_worse(monkeypatch, seed):
     assert all(after <= before for before, after in seen)
 
 
-@pytest.mark.parametrize("seed", range(8))
+@pytest.mark.parametrize("seed", [*range(8), 13, 16, 27, 33])  # bốn số cuối từng dừng sớm một, hai bước
 def test_unreached_incidents_leave_work_for_arrival_times(monkeypatch, seed):
     """Hàng chờ đông hơn số chỗ thì việc tìm đội cho sự vụ chưa ai tới có thể ăn hết phần việc. Vẫn phải còn phần cho giờ
     tới: phương án cuối không còn bước chuyển hay đổi chỗ đơn nào làm nó tốt hơn."""

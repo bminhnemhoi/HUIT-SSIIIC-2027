@@ -48,7 +48,8 @@
 .home-page .panel-rivers .rv-2 { background: var(--lvl-3); }
 .home-page .panel-rivers .rv-3 { background: var(--lvl-4); }
 .home-page .panel-credit { margin: var(--sp-16) 0 0; font-size: var(--fs-12); color: var(--ink-2); }
-.home-page .panel-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.home-page .panel-credit + .panel-credit { margin-top: var(--sp-4); }
+.home-page .map-key a, .home-page .panel-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .home-page .panel-sim { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); margin: 0; font-size: var(--fs-13); color: var(--ink-2); }
 .home-page .src-tag { margin-left: var(--sp-8); padding: 1px 6px; border: 1px dashed var(--rule-strong); border-radius: var(--r-pill); font: 500 0.6875rem/1.4 var(--font-mono); color: var(--ink-2); }
 .home-page .src-tag.live { border-style: solid; }
@@ -105,6 +106,9 @@
   transition-property: fill, fill-opacity; transition-duration: 450ms; transition-timing-function: var(--ease-out);
 }
 .home-page.filled .prov { fill-opacity: 1; }
+/* Tỉnh chưa có dữ liệu: gạch chéo mờ, không tô như một cấp (DESIGN.md mục 4). */
+.home-page .prov.pattern-no-data { fill: url(#pattern-no-data); }
+.home-page .no-data-stroke { stroke: color-mix(in srgb, var(--ink) 20%, transparent); stroke-width: 1.4; }
 .home-page .grat { fill: none; stroke: color-mix(in srgb, var(--ink) 11%, transparent); stroke-width: 0.6px; vector-effect: non-scaling-stroke; pointer-events: none; }
 @media (hover: hover) {
   .home-page .prov:hover { fill: color-mix(in srgb, var(--f, color-mix(in srgb, var(--accent) 14%, var(--paper))) 84%, var(--ink)); fill-opacity: 1; transition-duration: 300ms; }
@@ -151,6 +155,9 @@
   font: 400 11px/1.2 var(--font-mono); color: var(--ink-2); pointer-events: none;
 }
 .home-page .wx-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-12); }
+/* Thẻ chú thích chỉ để đọc nên chuột đi xuyên qua; riêng liên kết ghi công phải bấm được. */
+.home-page .map-key a { pointer-events: auto; }
+.home-page .map-credit { margin: 0; padding-top: var(--sp-4); }
 .home-page .wx-key span { display: inline-flex; align-items: center; gap: var(--sp-4); white-space: nowrap; }
 .home-page .wx-key svg { width: 16px; height: 10px; fill: none; stroke-width: 1.4; stroke-linecap: round; overflow: visible; }
 .home-page .wx-key svg { stroke: var(--vnmap-key-stroke); }
@@ -260,7 +267,7 @@
 .home-page .legend .sat-credit { order: 3; }
 .home-page .legend li { display: grid; place-items: center; width: 24px; height: 18px; border-radius: var(--r-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 .home-page .legend li.lvl-0 { display: flex; gap: 6px; width: auto; margin-right: var(--sp-4); white-space: nowrap; }
-.home-page .legend li.lvl-0 b { display: grid; place-items: center; width: 24px; height: 18px; border: 1px solid var(--rule); border-radius: var(--r-2); font-weight: 400; }
+.home-page .legend li.lvl-0 b { display: grid; place-items: center; width: 24px; height: 18px; border: 1px solid var(--rule); border-radius: var(--r-2); background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink) 30%, transparent) 4px 5px); }
 .home-page .compass { width: 22px; height: 22px; flex: none; color: var(--ink); font-family: var(--font-mono); }
 .home-page .scalebar { display: inline-flex; align-items: center; gap: var(--sp-8); }
 .home-page .scalebar i { display: block; height: 6px; border: 1px solid var(--ink); border-top: 0; transition: width 120ms linear; }
@@ -305,6 +312,8 @@
   .home-page .zones-label { white-space: nowrap; }
   .home-page .zones:not(.expanded) .zone-list li.extra { display: none; }
   /* Mở "Xem cả 34 tỉnh" trên máy tính: danh sách cuộn trong cột, thước kéo dài theo. */
+  /* Danh sách đủ 34 tỉnh không được kéo cao hàng lưới: nếu không, tiêu đề và nút Thu gọn rơi khỏi khung mà không cuộn tới được. */
+  .home-page .zones.expanded { contain: size; }
   .home-page .zones.expanded .zone-body { overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
   .home-page .zones.expanded .zone-list button { min-height: 44px; font-size: 24px; }
 }
@@ -405,7 +414,6 @@
   .home-page .map-key { position: absolute; left: var(--sp-8); right: var(--sp-8); bottom: calc(var(--drawer-h) + var(--sp-8)); max-width: none; padding: 4px 8px; border: 0; font-size: 10px; }
   .home-page .wx-key { gap: var(--sp-4) var(--sp-8); }
   .home-page.moved .map-key, .home-page.zoomed .map-key { opacity: 0; }
-  .home-page .map-key:not(:has(.wx-key)) { display: none; } /* chưa có số thời tiết: không để thẻ trống */
   .home-page .recenter { top: auto; bottom: var(--sp-12); }
   .home-page.panel-open .recenter { bottom: calc(0.58 * var(--home-h) - var(--drawer-h) + var(--sp-12)); }
 

@@ -52,6 +52,17 @@ def test_image_case_goes_through_the_intake_pipeline():
     assert grade.grade(json.loads(json.dumps(result)), DRAWN) == (True, [])
 
 
+def test_the_picture_of_two_people_on_a_roof_is_there_and_can_be_graded():
+    """Ảnh vẽ bằng mã (``data/tools/build_media_dev.py``) phải có thật, không thì ca mái nhà luôn được "bỏ qua"."""
+    case = CASES["mo-ta-anh-mai-nha"]
+    two = seen(on_roof=TriState.CO, people_visible=2, scene_vi="Hai người ngồi trên mái nhà giữa nước.")
+    result = provider.run_image(case, "ollama", client=FakeVisionClient([two]))
+    assert (result["skipped"], result["fields"]["people_visible"]) == (None, 2)
+    assert grade.grade(result, case) == (True, [])
+    with Image.open(ROOT / case["image"]) as picture:
+        assert (picture.format, picture.size, dict(picture.getexif())) == ("PNG", (960, 720), {})
+
+
 @pytest.mark.parametrize(
     ("answer", "field"),
     [
@@ -83,8 +94,7 @@ def test_rules_column_and_missing_picture_are_skipped_with_a_reason():
     ok, why = grade.grade(provider.run_case(DRAWN, "none"), DRAWN)
     assert ok
     assert why == ["BỎ QUA: cột chỉ quy tắc không có mô hình đọc ảnh"]
-    assert (ROOT / CASES["mo-ta-anh-mai-nha"]["image"]).is_file()
-    waiting = CASES["mo-ta-anh-mai-nha"] | {"image": "data/media/dev/images/khong-co.jpg"}
+    waiting = CASES["mo-ta-anh-mai-nha"] | {"image": "data/media/dev/chua-co.png"}
     client = FakeVisionClient([seen()])
     ok, why = grade.grade(provider.run_image(waiting, "ollama", client=client), waiting)
     assert (ok, why, client.calls) == (True, [f"BỎ QUA: chưa có tệp ảnh {waiting['image']}"], 0)

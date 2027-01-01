@@ -81,6 +81,20 @@ của Vai D).
 | +12 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 14 giờ | 25% (23/92 hộ trong vùng ngập đã rõ tình trạng) | 69 hộ trong hàng |
 | +24 giờ | S1-HH-0001 · chua_ro · Người không tự di chuyển được · nhà một tầng · im lặng 26 giờ | 25% (23/92 hộ trong vùng ngập đã rõ tình trạng) | 69 hộ trong hàng |
 
+Chạy lại 02/01/2027 cùng lệnh (Claude, Minh chưa rà), sau khi S1 chuyển sang ảnh vệ tinh thật EMSR848 (F10 T035). Mẫu số còn 24 hộ;
+30 hộ ngoài ảnh không vào độ phủ nhưng đứng cuối hàng rà soát.
+
+| Mốc giờ phát lại | Hộ đứng đầu hàng rà soát | Độ phủ | Số hộ trong hàng |
+|---|---|---|---|
+| +0 giờ | S1-HH-0046 · chua_ro · Nhà một tầng · chưa từng liên lạc được | 50% (12/24) | 26 |
+| +1 giờ | S1-HH-0046 · chua_ro · Nhà một tầng · chưa từng liên lạc được | 50% (12/24) | 26 |
+| +3 giờ | S1-HH-0081 · mat_lien_lac · Người già sống một mình · nhà một tầng · im lặng 7 giờ 33 phút | 46% (11/24) | 32 |
+| +6 giờ | S1-HH-0081 · mat_lien_lac · Người già sống một mình · nhà một tầng · im lặng 10 giờ 33 phút | 29% (7/24) | 42 |
+| +12 giờ | S1-HH-0081 · mat_lien_lac · Người già sống một mình · nhà một tầng · im lặng 16 giờ 33 phút | 29% (7/24) | 42 |
+| +24 giờ | S1-HH-0081 · mat_lien_lac · Người già sống một mình · nhà một tầng · im lặng 28 giờ 33 phút | 29% (7/24) | 42 |
+
+Nhận xét về bảng 18/12:
+
 - Độ phủ giảm từ 50% xuống 25% trong 6 giờ đầu vì các hộ "ở lại, an toàn" trước mốc gốc hết hạn và sang "mất liên lạc";
   tin S1 không có điểm ghim, nên không sự vụ nào tự gắn với hộ (gắn cần vị trí đến nhà hoặc tọa độ).
 - **SC-006 chưa đạt.** S1-HH-0013 (người không tự di chuyển được) sang "mất liên lạc" lúc +2 giờ 54 phút, nhưng thứ tự R-02

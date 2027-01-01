@@ -65,7 +65,7 @@ Nếu chưa làm nóng được bộ đệm: thêm `--rules-only` (bàn trực h
 3. Bấm đồng hồ, chạy:
 
    ```bash
-   bash /d/cuunan-demo-20261210/infra/start.sh
+   bash /d/cuunan-demo-20261210/infra/offline/start.sh
    ```
 
 4. Dừng đồng hồ khi lệnh in "SẴN SÀNG sau mm:ss" và trang http://127.0.0.1:3000 hiện hàng đợi, nhãn OFFLINE và nền bản đồ.
@@ -90,21 +90,52 @@ Nếu chưa làm nóng được bộ đệm: thêm `--rules-only` (bàn trực h
 
 ## 5. Diễn tập ba lượt liên tiếp, AC-F27-03 — (T033)
 
-Trên laptop demo theo đường demo đã chốt (gói hoặc chạy trực tiếp), mạng đã rút. Mỗi lượt:
+Trên laptop demo theo đường demo đã chốt (gói hoặc chạy trực tiếp), mạng đã rút. Lệnh dưới chạy đủ ba lượt qua API, mỗi lượt
+khoảng bốn phút, và ghi số đo từng bước. Lệnh **xóa phiên đang có** trên máy chủ được chỉ ra (nhật ký cũ được cất vào
+`ledger-archive/`), nên phải ghi rõ `--may-chu` và `--yes`:
 
 ```bash
-bash infra/offline/reset.sh --yes            # (mới, T032) đường gói: lưu trữ phiên, giữ mô hình
-# đường chạy trực tiếp: dừng `uv run cuunan-api` rồi chạy lại (kho bộ nhớ, nhật ký không ghi tệp)
-curl -s http://127.0.0.1:8000/health          # ledger_entries = 0, ledger_valid = true, mode = OFFLINE
-curl -s -X POST http://127.0.0.1:8000/api/replay/start -H 'Content-Type: application/json' -d '{"speed": 600}'
-# chờ phát xong (GET /api/replay), rồi trên bàn trực: đề xuất điều động, chỉ huy duyệt, đội "nhận" và "đã an toàn"
-curl -s http://127.0.0.1:8000/api/reports/sitrep > /dev/null && curl -s http://127.0.0.1:8000/api/reports/cap.xml > /dev/null
-curl -s http://127.0.0.1:8000/api/ledger/verify     # {"valid": true, …}
+python -X utf8 tools/dien_tap_ba_luot.py --may-chu http://127.0.0.1:8000 --yes --ra bang-chung-t033
+python -X utf8 tools/verify_ledger.py bang-chung-t033/luot-1-nhat-ky.jsonl   # tương tự lượt 2, 3: kiểm độc lập
 ```
 
-Lượt bị coi là lỗi theo định nghĩa ở spec (Clarifications, câu 2).
+Mỗi lượt gồm: đặt lại, kiểm OFFLINE và phiên trống, phát S1 600×, gửi tin thực địa ở mục 4, đề xuất, chỉ huy duyệt mọi lệnh,
+một đội báo nhận rồi báo an toàn, báo cáo nhanh, cán bộ trực lập nháp và chỉ huy duyệt, xuất CAP, xuất và kiểm nhật ký.
+Muốn thử trên máy đang phục vụ demo mà không đụng phiên đó thì bật API riêng: `CUUNAN_API_PORT=8101` và `CUUNAN_STATE_DIR`
+trỏ tới một thư mục tạm.
 
-## 6. Bảo vệ nhánh, AC-F27-09 — (T022)
+Ba điều cần biết khi đọc kết quả:
+
+- CAP chỉ xuất được sau khi chỉ huy duyệt báo cáo (POL-006). Gọi thẳng `/api/reports/cap` khi chưa duyệt trả 403. Đừng chuyển
+  đầu ra vào `/dev/null` mà không xem mã trả về.
+- P1 thiếu vị trí (`NEED_INFO`) hoặc chờ người xem lại (`REVIEW`) không vào phương án. Lệnh không tính là "kẹt" nhưng liệt kê
+  ở `p1_ngoai_phuong_an`; người trực phải gọi lại hoặc xem lại các ca đó.
+- Lệnh không thử giao diện và không biết máy đã rút mạng hay chưa. Người diễn tập ghi hai việc này vào biên bản.
+
+Sau ba lượt, chạy kiểm thử khói trình duyệt như mục 4 bước 7. Lượt bị coi là lỗi theo định nghĩa ở spec (Clarifications, câu 2).
+
+## 6. Bảo vệ nhánh, AC-F27-09 — (T022, T054)
+
+Vai A chạy một lần (cần quyền quản trị kho; `gh auth status` phải là tài khoản đó). Lệnh đọc bảy tên ở
+`.github/required-checks.txt`, đòi một người khác tác giả duyệt, cấm đẩy thẳng; quản trị kho vẫn vượt được khi khẩn cấp và
+phải ghi lý do trong PR. `main` chưa có `.github/workflows/ci.yml` (đối chiếu 31/12/2026) nên chỉ thêm `main` vào vòng lặp sau
+khi `feat/khung-du-an` đã gộp vào đó, nếu không thì mọi PR vào `main` chờ mãi bảy bước không bao giờ chạy.
+
+```bash
+python -X utf8 - > "$TMP/bao-ve.json" <<'PY'
+import json, pathlib
+dong = pathlib.Path(".github/required-checks.txt").read_text(encoding="utf-8").splitlines()
+ten = [d for d in dong if d.strip() and not d.startswith("#")]
+print(json.dumps({"required_status_checks": {"strict": False, "contexts": ten}, "enforce_admins": False,
+                  "required_pull_request_reviews": {"required_approving_review_count": 1}, "restrictions": None}))
+PY
+for nhanh in feat%2Fkhung-du-an; do
+  gh api -X PUT "repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/$nhanh/protection" --input "$TMP/bao-ve.json" \
+    --jq '.required_status_checks.contexts'
+done
+```
+
+Đọc lại:
 
 ```bash
 gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
@@ -112,8 +143,8 @@ gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection
 gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/main/protection --jq '.required_status_checks.contexts'
 ```
 
-Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau T054. Ngày 10/12/2026 cả `feat/khung-du-an`, `main` và
-`du-an/mo-ta-va-harness` trả 404 "Branch not protected".
+Mong đợi: bảy tên ở `.github/required-checks.txt`. Ngày 10/12 và 31/12/2026 cả `feat/khung-du-an` và `main` trả 404
+"Branch not protected". Thử bước đỏ: mở một PR nháp vào `feat/khung-du-an` sửa hỏng một kiểm thử, nút gộp phải khóa, rồi đóng PR.
 
 ## 7. Biên bản
 
@@ -122,12 +153,21 @@ Mong đợi: bốn tên ở `.github/required-checks.txt` (GĐ0), bảy tên sau
 | 10/12/2026 | Đọc mã, chưa dựng thử (Docker không chạy trên máy đối chiếu) | máy dev | AC-F27-01: Chưa | — | Vai E |
 | 11/12/2026 | T017, kiểm một phần trên máy sạch | VM Ubuntu, Docker 29.10, chặn mạng ra | Nạp ba ảnh và vùng lưu mô hình, `/basemap-status` có nền và nhãn, truy vấn Range trả 206. Còn phát S1 và gửi tin hiện trường trên máy thứ hai. | 53 giây tới thông báo SẴN SÀNG | Vai E |
 | 11/12/2026 | T033, lượt chạy sơ bộ theo ghi nhận issue #42 | laptop demo, OFFLINE, bộ quy tắc | 3/3 lượt qua luồng API. Mỗi lượt có 77 tin, 59 sự vụ, 24 P1, 23 lệnh, 7 sự vụ chưa có đội, nhật ký hợp lệ. Còn kiểm trình duyệt và xác nhận rút mạng. | Khoảng 215 giây/lượt | Vai E |
-| | Diễn tập máy sạch (T017) | | | ≤ 10 phút `[Mục tiêu]` | Vai E |
-| | Lượt 1/3 (T033) | | | | Vai E |
-| | Lượt 2/3 (T033) | | | | Vai E |
-| | Lượt 3/3 (T033) | | | | Vai E |
+| 30/12/2026 | T033, lượt 1/3 qua API, **chưa rút mạng** | máy phát triển, API riêng 8101, OFFLINE, SQLite, bộ quy tắc | Đạt. 78 tin (77 của S1, 1 tin thực địa), 60 sự vụ, 23 P1, 19 lệnh, 10 chưa có đội (`THIEU_DOI`), CAP `Exercise`, nhật ký 745 dòng hợp lệ. Ngoài phương án: 1 P1 thiếu vị trí, 1 P1 chờ người xem | 214,7 giây (phát S1 212,8 giây) | Vai E |
+| 30/12/2026 | T033, lượt 2/3 qua API, **chưa rút mạng** | máy phát triển, API riêng 8101, OFFLINE, SQLite, bộ quy tắc | Đạt. 78 tin (77 của S1, 1 tin thực địa), 60 sự vụ, 23 P1, 19 lệnh, 10 chưa có đội (`THIEU_DOI`), CAP `Exercise`, nhật ký 745 dòng hợp lệ. Ngoài phương án: 1 P1 thiếu vị trí, 1 P1 chờ người xem | 214,2 giây (phát S1 212,5 giây) | Vai E |
+| 30/12/2026 | T033, lượt 3/3 qua API, **chưa rút mạng** | máy phát triển, API riêng 8101, OFFLINE, SQLite, bộ quy tắc | Đạt. 78 tin (77 của S1, 1 tin thực địa), 60 sự vụ, 23 P1, 19 lệnh, 10 chưa có đội (`THIEU_DOI`), CAP `Exercise`, nhật ký 745 dòng hợp lệ. Ngoài phương án: 1 P1 thiếu vị trí, 1 P1 chờ người xem | 215,6 giây (phát S1 212,6 giây) | Vai E |
+| 30/12/2026 | T033, kiểm thử khói Chromium sau ba lượt | như trên, web riêng 3101 | `smoke.spec.ts` 6/6 đạt, không bỏ qua ca nào | 16,6 giây | Vai E |
+| 30/12/2026 | T016, dựng gói `--rules-only` từ `71c19a00`, **chưa chép ra USB** | máy phát triển, Docker 29.10 trong VM Ubuntu | 0,39 GB, 809 tệp; `sha256sum -c` qua trên ổ máy | Dựng 3 phút 40 giây | Vai E |
+| 30/12/2026 | T017, kiểm một phần, **chưa phải máy thứ hai** | Docker lồng trong VM, trống, không mạng | SẴN SÀNG, nền và nhãn, Range 206, OFFLINE. Một lượt S1 2000× qua API cùng số với T033; tin thực địa hiện sau 0,33 giây, P1, Xã Hòa Thịnh. `reset.sh` cất phiên cũ. Chưa mở bằng trình duyệt | 32 giây tới SẴN SÀNG | Vai E |
+| | Diễn tập máy sạch (T017), máy thứ hai có Docker Desktop | | | ≤ 10 phút `[Mục tiêu]` | Vai E |
+| | Lượt 1/3 (T033), máy thi, đã rút mạng | | | | Vai E |
+| | Lượt 2/3 (T033), máy thi, đã rút mạng | | | | Vai E |
+| | Lượt 3/3 (T033), máy thi, đã rút mạng | | | | Vai E |
 
 Khi có số đo thật, ghi vào spec ở SC tương ứng dạng `[Đã đo: biên bản quickstart F27, <ngày>]`.
+
+Các dòng 30/12 chưa thay được nghiệm thu T033: máy còn nối mạng và chưa phải máy thi. Trong ba lượt, 334 lần lấy mẫu kết nối
+TCP của tiến trình API và web không thấy địa chỉ nào ngoài máy.
 
 Hai dòng 11/12 ghi lại bằng chứng trước nghiệm thu để phân biệt thời gian khởi động gói và thời gian đi hết luồng.
 Nguồn cho T017 là ghi chú cùng mã việc trong `tasks.md`. Nguồn cho ba lượt API là

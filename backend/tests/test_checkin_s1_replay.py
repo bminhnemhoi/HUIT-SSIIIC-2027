@@ -7,6 +7,7 @@ kiểm thử (đồ gá ``checkin_template``): câu chữ thật còn chờ Vai 
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import timedelta
 
 import pytest
@@ -44,8 +45,16 @@ def test_s1_checkin_raises_coverage(settings, checkin_template):
     center.tick()
     before = hh.coverage(open_at)
     queue_before = len(hh.review_queue(open_at))
-    villages = sorted({h.thon for h in hh.all_households()})
-    rid = center.checkin.draft(AreaSpec(kind="thon", thon=villages), "mua_lu", 60, TRUC).round_id
+    # Mỗi đợt thuộc một xã. Trên ảnh vệ tinh của S1, Hòa Thịnh (xã đông hộ nhất) không có hộ nào nằm trong nước, nên
+    # đợt mở ở đó không đổi được độ phủ. Người chỉ huy khoanh xã có nhiều hộ trong nước nhất (F10 T035).
+    homes = [h for h in hh.all_households() if h.lat is not None and h.lon is not None]
+    wet = Counter(h.commune_code for h in homes if center.flood.zone_at(h.lat, h.lon) is not None)
+    commune = wet.most_common(1)[0][0]
+    lats, lons = zip(*((h.lat, h.lon) for h in homes if h.commune_code == commune), strict=True)
+    west, east = min(lons) - 0.001, max(lons) + 0.001
+    south, north = min(lats) - 0.001, max(lats) + 0.001
+    box = [[west, south], [east, south], [east, north], [west, north], [west, south]]
+    rid = center.checkin.draft(AreaSpec(kind="polygon", polygon=box), "mua_lu", 60, TRUC).round_id
     preview = center.checkin.preview(rid)
     center.checkin.approve(rid, CMD)
     center.checkin.pump()
@@ -69,7 +78,7 @@ def test_s1_checkin_raises_coverage(settings, checkin_template):
             )
     after = hh.coverage(now[0])
     counts = center.checkin.counts(rid)
-    print(f"\nT050 (S1, mở đợt ở +{OPEN_AT_H} giờ, hạt giống {SEED}, chỉ quy tắc)")
+    print(f"\nT050 (S1, mở đợt ở +{OPEN_AT_H} giờ, hạt giống {SEED}, chỉ quy tắc, xã {commune})")
     print(
         f"Bản xem trước: {preview.in_area} hộ trong vùng, {len(preview.recipients)} nhận tin, "
         f"{len(preview.shared_contact)} dùng chung liên hệ, {len(preview.no_contact)} không có liên hệ, "

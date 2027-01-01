@@ -54,6 +54,34 @@ export function mergeIncident(
   // SSE luôn che (không có danh tính người xem): giữ nguyên bản người này đã được xem, không đè bằng bản che.
   if (view.blind_pending === true && old[i].blind_pending !== true) return old;
   const next = old.slice();
-  next[i] = view;
+  // Dòng SSE không mang hai số đếm ảnh (tính lúc đọc hàng đợi): giữ số cũ tới lần đọc sau.
+  next[i] = {
+    ...view,
+    image_count: view.image_count ?? old[i].image_count,
+    open_image_flags: view.open_image_flags ?? old[i].open_image_flags,
+  };
   return next.sort(compareQueue);
+}
+
+/** Cập nhật SSE tới trong lúc từng lượt đọc danh sách còn chờ máy chủ. */
+const waitingReads = new Set<IncidentView[]>();
+
+/** Luồng SSE gọi mỗi khi có cập nhật sự vụ, cùng lúc ghi vào bộ đệm. */
+export function noteLiveIncidents(views: IncidentView[]): void {
+  for (const live of waitingReads) live.push(...views);
+}
+
+/**
+ * Đọc danh sách sự vụ rồi gộp lại các cập nhật tới trong lúc chờ. Thiếu bước này thì danh sách máy chủ chốt TRƯỚC khi sự
+ * vụ tới sẽ ghi đè bộ đệm, và sự vụ mới biến khỏi hàng đợi cho tới lượt đọc sau (20 giây).
+ */
+export async function readIncidents(fetchList: () => Promise<IncidentView[]>): Promise<IncidentView[]> {
+  const live: IncidentView[] = [];
+  waitingReads.add(live);
+  try {
+    const rows = await fetchList();
+    return live.reduce((all, view) => mergeIncident(all, view) ?? all, rows);
+  } finally {
+    waitingReads.delete(live);
+  }
 }

@@ -18,6 +18,7 @@ from cuunan.domain.state_machine import Actor
 from cuunan.ledger import DecisionLedger
 from cuunan.service import CommandCenter
 from cuunan.store import sqlite as sqlite_store
+from tests.app_state import app_state_restored
 from tests.netguard import NetworkGuard
 from tests.pilot_db import pilot_db  # noqa: F401  (fixture CSDL thí điểm, F02 US4)
 
@@ -99,6 +100,13 @@ def _no_outbound_network(network_guard: NetworkGuard) -> Iterator[None]:
     network_guard.check_before_test()
     yield
     network_guard.check_after_test()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _app_state_stays_in_its_file() -> Iterator[None]:
+    """Mức tệp: dựng trước và dọn sau cả các ``TestClient`` mở cho cả tệp."""
+    with app_state_restored():
+        yield
 
 
 @pytest.fixture(autouse=True)

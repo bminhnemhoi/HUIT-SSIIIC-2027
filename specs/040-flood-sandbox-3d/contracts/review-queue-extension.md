@@ -10,6 +10,7 @@ rows = [dòng của hộ trong vùng ngập thật ở "chưa rõ" hoặc "mất
      + [dòng của hộ trong SimulatedWatch hiệu lực của xã
           mà trạng thái HIỆN TẠI là "chưa rõ" hoặc "mất liên lạc"
           và KHÔNG có trong phần trên]                                              # basis = mo_phong
+     + [dòng của hộ nằm ngoài ảnh vệ tinh, cùng hai trạng thái, KHÔNG có ở hai phần trên]   # basis = ngoai_anh (F38, 02/01/2027)
 ```
 
 - Mỗi phần xếp theo đúng thứ tự của F38 (người không tự di chuyển được, người sống một mình hoặc trẻ sơ sinh, nhà một tầng, im

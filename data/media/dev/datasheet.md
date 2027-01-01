@@ -1,6 +1,6 @@
 # Datasheet: bộ ảnh phát triển của F21
 
-> **Ảnh TỔNG HỢP.** 32 cảnh dựng 3D bằng Blender và 8 bản "đăng lại" sinh từ chúng. Không có ảnh chụp, không có người thật, không có căn
+> **Ảnh TỔNG HỢP.** 32 cảnh dựng 3D bằng Blender, 8 bản "đăng lại" sinh từ chúng, và một hình vẽ bằng mã (mục 6). Không có ảnh chụp, không có người thật, không có căn
 > nhà thật nào. Mỗi tệp mang lời ghi `ANH TONG HOP` trong phần chú thích JPEG.
 >
 > **Tập PHÁT TRIỂN.** Đội được dùng bộ này để chỉnh câu lệnh và quy tắc, nên **không bao giờ** báo cáo số đo trên nó như kết quả của tập giữ
@@ -16,7 +16,7 @@
 
 ## 1. Mục đích
 
-- Đo mô hình đọc ảnh cục bộ chạy được không, nhanh chậm ra sao (T003) và chạy ca `mo-ta-anh-mai-nha` (T016).
+- Đo mô hình đọc ảnh cục bộ chạy được không, nhanh chậm ra sao (T003).
 - Chỉnh câu lệnh mô tả ảnh.
 
 ## 2. Cách sinh
@@ -52,3 +52,18 @@ Rà điều khoản (T006): *(chờ Vai A)*.
 - Một kiểu nhà, một kiểu người, một kiểu xuồng, không có cảnh trong nhà. Ảnh sạch hơn ảnh điện thoại thật: ít nhòe, ít ngược sáng, không có vật che.
 - Mực nước nằm ở năm cao độ cố định, không có ca sát ranh giới giữa hai bậc.
 - 40 ảnh là ít: mỗi tỷ lệ kèm khoảng tin cậy Wilson 95% rộng khoảng 10–30 điểm phần trăm.
+
+## 6. Hình vẽ `mai-nha-hai-nguoi.png`
+
+Có trước bộ 40 ảnh, không nằm trong `labels.jsonl` và không dùng để chỉnh câu lệnh.
+
+| Tệp | Nội dung, do người viết mã vẽ ghi | Dùng ở |
+|---|---|---|
+| `mai-nha-hai-nguoi.png` | Nhà ngập tới mái; một người lớn, một trẻ em ngồi trên nóc, tay giơ cao; trời mưa. 2 người, `on_roof = co`, `water_level = ngap_toi_mai` | `eval/cases/image.yaml`, ca `mo-ta-anh-mai-nha` (F21 T016) |
+
+- **Nguồn và công cụ**: `data/tools/build_media_dev.py` (Pillow), do Claude Code viết ngày 30/12/2026. Không dùng mô hình tạo ảnh. Góc
+  dưới có chữ `HINH VE TONG HOP`.
+- **Vẽ trước, chạy sau**: hình được vẽ một lần trước khi đưa cho mô hình nào, và không sửa theo câu trả lời của mô hình.
+- **Giới hạn**: hình vẽ rõ nét, đủ sáng, khác xa ảnh chụp bằng điện thoại trong mưa đêm. Mô hình đọc đúng hình này không nói gì về ảnh
+  thật.
+- **Giấy phép**: CC BY 4.0. **Rà**: chưa có người rà.

@@ -51,21 +51,6 @@ def segments_intersect(a: XY, b: XY, c: XY, d: XY) -> bool:
     )
 
 
-def intersection_t(a: XY, b: XY, c: XY, d: XY) -> float | None:
-    """Tham số t (0..1) trên đoạn ab nơi nó cắt đoạn cd; song song thì ``None``."""
-    rx, ry = b[0] - a[0], b[1] - a[1]
-    sx, sy = d[0] - c[0], d[1] - c[1]
-    den = rx * sy - ry * sx
-    if abs(den) < _EPS:
-        return None
-    qx, qy = c[0] - a[0], c[1] - a[1]
-    t = (qx * sy - qy * sx) / den
-    u = (qx * ry - qy * rx) / den
-    if -_EPS <= t <= 1 + _EPS and -_EPS <= u <= 1 + _EPS:
-        return min(max(t, 0.0), 1.0)
-    return None
-
-
 def point_segment_distance(p: XY, a: XY, b: XY) -> float:
     dx, dy = b[0] - a[0], b[1] - a[1]
     length2 = dx * dx + dy * dy
@@ -99,12 +84,23 @@ def point_in_ring(p: XY, ring: list[XY]) -> bool:
 
 
 def ring_self_intersects(ring: list[XY]) -> bool:
-    """Hai cạnh không kề nhau của vòng khép kín có điểm chung."""
+    """Hai cạnh không kề nhau của vòng khép kín có điểm chung.
+
+    Quét cạnh theo hoành độ: hai cạnh có khung bao rời nhau thì không cắt, nên không xét. Vùng ngập thật có vòng hàng
+    nghìn đỉnh, xét mọi cặp cạnh thì mất nhiều giây."""
     edges = list(itertools.pairwise(ring))
     n = len(edges)
-    for i in range(n):
-        for j in range(i + 1, n):
-            if j == i + 1 or (i == 0 and j == n - 1):  # cạnh kề nhau chung một đỉnh
+    box = [(min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])) for a, b in edges]
+    order = sorted(range(n), key=lambda k: box[k][0])
+    for at, i in enumerate(order):
+        _, right, low, high = box[i]
+        for k in range(at + 1, n):
+            j = order[k]
+            if box[j][0] > right + _EPS:
+                break
+            if box[j][2] > high + _EPS or box[j][3] < low - _EPS:
+                continue
+            if abs(i - j) in {1, n - 1}:  # cạnh kề nhau chung một đỉnh
                 continue
             if segments_intersect(*edges[i], *edges[j]):
                 return True
@@ -113,7 +109,6 @@ def ring_self_intersects(ring: list[XY]) -> bool:
 
 __all__ = [
     "XY",
-    "intersection_t",
     "point_in_ring",
     "point_segment_distance",
     "project",

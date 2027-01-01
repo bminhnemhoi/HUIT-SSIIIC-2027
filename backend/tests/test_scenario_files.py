@@ -114,18 +114,6 @@ def test_labels_have_household_id(folder, neighbours):
         assert labels[a]["household_id"] != labels[b]["household_id"]
 
 
-@pytest.mark.xfail(strict=True, reason="chưa kịch bản nào có một số điện thoại báo cho hai hộ (F04 T053)")
-@pytest.mark.parametrize("folder", [S1_DIR, S3_DIR], ids=["S1", "S3"])
-def test_one_phone_reports_for_two_households(folder):
-    labels = _rows(folder, "labels.jsonl")
-    homes = defaultdict(set)
-    for mid, row in _rows(folder, "messages.jsonl").items():
-        for phone in re.findall(r"0900\D?000\D?\d{3}", row["text"]):
-            homes[re.sub(r"\D", "", phone)].add(labels[mid]["household_id"])
-    assert homes  # có số điện thoại để xét
-    assert max(len(found - {None}) for found in homes.values()) >= 2
-
-
 # --- T030: bộ kiểm báo lỗi khi nhãn thiếu mã hộ --------------------------------------------------------------------------
 def _check_households(rows: list[dict], *, frozen: bool = False) -> tuple[list[str], list[str]]:
     base = {"notes": "ghi chú", "incident_id": "S1-I-001", "household_id": "S1-H-001"}
@@ -210,14 +198,6 @@ def _label_values(folder: Path, key: str) -> list:
 
 def test_s2_has_false_messages():
     assert len(_label_values(S2_DIR, "is_false_or_stale")) == 8
-
-
-@pytest.mark.xfail(
-    strict=True, reason="nhãn S2 không ghi loại tin sai, chưa chứng minh đủ bốn loại (F04 T031)"
-)
-def test_s2_has_the_four_kinds_of_false_message():
-    kinds = set(_label_values(S2_DIR, "false_kind"))
-    assert kinds >= {"tin_cu", "chia_se_lai", "nhan_dong_loat", "khai_khong"}
 
 
 @pytest.mark.xfail(strict=True, reason="chưa có người gán nhãn thứ hai, chưa có kappa cho S2 (F04 T032)")

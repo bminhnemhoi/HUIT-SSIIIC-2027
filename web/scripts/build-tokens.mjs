@@ -45,11 +45,28 @@ function walkTokens(node, path, visit) {
   }
 }
 
-/** Danh sách [tên lá, token] của một chủ đề, theo thứ tự trong tệp gốc. */
-function themeEntries(theme) {
+/** Danh sách [tên lá, token] của một chủ đề, theo thứ tự trong tệp gốc; bỏ các tên trong `skip`. */
+function themeEntries(theme, skip) {
   const out = [];
-  walkTokens(theme ?? {}, [], (token, path) => out.push([path[path.length - 1], token]));
+  walkTokens(theme ?? {}, [], (token, path) => {
+    const name = path[path.length - 1];
+    if (!skip.has(name)) out.push([name, token]);
+  });
   return out;
+}
+
+/**
+ * Token đã có giá trị, đã được đo và nằm trong DESIGN.md nhưng chưa màn nào dùng qua CSS: `"css": false` ở nhánh `light`
+ * hoặc `base` giữ chúng ngoài tokens.css. Nối vào giao diện thì bỏ cờ rồi chạy `pnpm tokens`.
+ */
+function notInCss(tokens) {
+  const names = new Set();
+  for (const branch of [tokens.light, tokens.base]) {
+    walkTokens(branch ?? {}, [], (token, path) => {
+      if (token.$extensions?.cuunan?.css === false) names.add(path[path.length - 1]);
+    });
+  }
+  return names;
 }
 
 /** Kiểm cấu trúc tokens.json, trả mảng chuỗi lỗi (rỗng là hợp lệ). */
@@ -146,19 +163,20 @@ function declaration(name, token, indent = "  ") {
 /** Sinh nội dung tokens.css: :root tối, khối sáng, rồi khối tự động theo máy. */
 export function buildCss(tokens) {
   const lines = ["/* Tệp sinh tự động từ tokens.json, không sửa tay. */", ""];
+  const skip = notInCss(tokens);
 
   lines.push(":root {");
-  for (const [name, token] of themeEntries(tokens.dark)) lines.push(...declaration(name, token));
+  for (const [name, token] of themeEntries(tokens.dark, skip)) lines.push(...declaration(name, token));
   // Nhánh base không theo chủ đề: ghi một lần, không lặp lại ở khối sáng.
-  for (const [name, token] of themeEntries(tokens.base)) lines.push(...declaration(name, token));
+  for (const [name, token] of themeEntries(tokens.base, skip)) lines.push(...declaration(name, token));
   lines.push("}", "");
 
   lines.push(':root[data-theme="light"],', ".theme-light {");
-  for (const [name, token] of themeEntries(tokens.light)) lines.push(...declaration(name, token));
+  for (const [name, token] of themeEntries(tokens.light, skip)) lines.push(...declaration(name, token));
   lines.push("}", "");
 
   lines.push("@media (prefers-color-scheme: light) {", "  .theme-auto {");
-  for (const [name, token] of themeEntries(tokens.light)) {
+  for (const [name, token] of themeEntries(tokens.light, skip)) {
     lines.push(...declaration(name, token, "    "));
   }
   lines.push("  }", "}", "");

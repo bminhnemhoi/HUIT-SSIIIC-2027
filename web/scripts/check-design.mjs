@@ -4,10 +4,15 @@
  * thuộc tính title và token ưu tiên trong `web/src`. Định nghĩa 7 luật: specs/041-design-system/contracts/
  * design-checks.md mục 1.
  *
- * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>]
+ * Chạy: node scripts/check-design.mjs [--rules D-COLOR,D-SPACE] [--root <thư mục web>] [--baseline <tệp> [--update | --record]]
  * Mã thoát: 0 sạch, 1 có vi phạm, 2 cấu hình sai. Không thêm phụ thuộc: chỉ dùng mô-đun `node:`.
+ *
+ * `--baseline`: so với số vi phạm còn nợ của từng tệp (scripts/design-baseline.json). Đỏ khi một tệp có nhiều hơn số ghi,
+ * và đỏ khi số ghi cao hơn thật, nên số nợ chỉ đi xuống. `--update` hạ số ghi về số thật, không bao giờ nâng. `--record`
+ * ghi lại đúng số thật, cả chỗ tăng: chỉ dùng khi ghép một nhánh tách ra trước khi có tệp số ghi, hoặc khi đổi tên tệp còn nợ.
+ * Bánh cóc đếm số chỗ, không nhớ từng chỗ: trong một tệp còn nợ, bỏ một chỗ cũ rồi thêm một chỗ mới cùng luật thì vẫn xanh.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -31,19 +36,22 @@ const VALID_SPACE_PX = [4, 8, 12, 16, 24, 32];
 // D-COLOR: màu viết thẳng.
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9A-Za-z])/g;
 // Không dùng `\b`: giá trị tùy ý của Tailwind viết `rgb(…)` ngay sau dấu gạch dưới, ví dụ `shadow-[…_rgb(…)]`.
-const COLOR_FN = /(?<![A-Za-z0-9])(?:rgba?|hsl|oklch)\(/g;
+const COLOR_FN = /(?<![A-Za-z0-9])(?:rgba?|hsla?|oklch)\(/g;
+// Mọi tiện ích nhận màu của Tailwind, kể cả viền một cạnh (`border-l-…`); dùng chung cho D-COLOR và D-PRIO.
+const COLOR_UTILITY =
+  "text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|shadow|divide|decoration|accent|caret|placeholder";
 const PALETTE =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 const SHADE = "50|[1-9]00|950";
 const TAILWIND_COLOR = new RegExp(
-  `(?<![\\w-])(?:text|bg|border|ring|fill|stroke|from|via|to|outline|shadow|divide|decoration)-(?:white|black|(?:${PALETTE})-(?:${SHADE}))(?![\\w-])`,
+  `(?<![\\w-])(?:${COLOR_UTILITY})-(?:white|black|(?:${PALETTE})-(?:${SHADE}))(?![\\w-])`,
   "g",
 );
 
-// D-SPACE: tiện ích khoảng cách dạng giá trị tùy ý, chỉ giá trị px/rem đơn.
+// D-SPACE: tiện ích khoảng cách dạng giá trị tùy ý, chỉ giá trị px/rem đơn; dấu trừ đứng trước (`-mt-[3px]`) cũng bắt.
 const SPACING =
   "px|py|pt|pb|pl|pr|p|mx|my|mt|mb|ml|mr|m|gap-x|gap-y|gap|space-x|space-y|inset-x|inset-y|inset|top|right|bottom|left";
-const SPACE_ARBITRARY = new RegExp(`(?<![\\w-])(?:${SPACING})-\\[(-?[\\d.]+)(px|rem)\\]`, "g");
+const SPACE_ARBITRARY = new RegExp(`(?<![\\w-])-?(?:${SPACING})-\\[(-?[\\d.]+)(px|rem)\\]`, "g");
 
 // D-TYPE: cỡ chữ tùy ý.
 const TYPE_ARBITRARY = /(?<![\w-])text-\[[\d.]+(?:px|rem)\]/g;
@@ -59,13 +67,16 @@ const TITLE_ATTR = /(?<=[\s{(])title\s*=/g;
 const TRANSITION_ALL = /(?<![\w-])transition-all(?![\w-])/g;
 const TRANSITION_CSS_ALL = /\btransition\s*:\s*all\b/g;
 const TRANSITION_ARBITRARY = /(?<![\w-])transition-\[([^\]]*)\]/g;
-const DURATION = /(?<![\w-])duration-\d+(?![\w-])/g;
+const DURATION = /(?<![\w-])duration-(?:\d+(?![\w-])|\[[\d.]+m?s\])/g;
 const EASE_ARBITRARY = /(?<![\w-])ease-\[[^\]]*\]/g;
 const LAYOUT_PROP =
   /^(?:width|height|min-width|max-width|min-height|max-height|margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|inset(?:-[xy])?|top|right|bottom|left|gap(?:-[xy])?|font-size|line-height)$/;
 
-// D-PRIO: token ưu tiên dùng ngoài tệp được khai báo.
-const PRIORITY = /(?<![\w-])(?:text|bg|border|ring|fill|stroke|outline|from|to)-(?:p1|p2|p3|review)(?:-(?:ink|soft|solid))?(?:\/\d+)?(?![\w-])/g;
+// D-PRIO: token ưu tiên dùng ngoài tệp được khai báo, kể cả dạng biến `bg-(--p1)`, `text-[var(--p1-ink)]`.
+const PRIORITY = new RegExp(
+  `(?<![\\w-])(?:${COLOR_UTILITY})-(?:\\(--|\\[var\\(--)?(?:color-)?(?:p1|p2|p3|review)(?:-(?:ink|soft|solid))?\\)?\\]?(?:\\/\\d+)?(?![\\w-])`,
+  "g",
+);
 
 function eachMatch(re, line, visit) {
   re.lastIndex = 0;
@@ -377,10 +388,89 @@ function isAllowedColor(hit, sourceLines, entries, fileKey) {
   );
 }
 
+const describe = (hit) => `${hit.rule} ${hit.path}:${hit.line}:${hit.col} "${hit.match}" — ${MESSAGES[hit.rule]}`;
+
+/**
+ * So số vi phạm thật với số ghi. `actual` và `recorded` cùng dạng `{ luật: { "src/…": số } }`; chỉ xét các luật trong `rules`.
+ * Trả hai danh sách `{ rule, file, recorded, actual }`: `over` là tệp vượt số ghi, `stale` là số ghi cao hơn thật.
+ */
+export function compareBaseline(actual, recorded, rules = RULES) {
+  const over = [];
+  const stale = [];
+  for (const rule of rules) {
+    const now = actual[rule] ?? {};
+    const then = recorded[rule] ?? {};
+    for (const file of [...new Set([...Object.keys(now), ...Object.keys(then)])].sort()) {
+      const row = { rule, file, recorded: then[file] ?? 0, actual: now[file] ?? 0 };
+      if (row.actual > row.recorded) over.push(row);
+      else if (row.actual < row.recorded) stale.push(row);
+    }
+  }
+  return { over, stale };
+}
+
+function loadBaseline(file) {
+  let data;
+  try {
+    data = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    die(`không đọc được ${toPosix(file)}: ${error.message}`);
+  }
+  const design = data?.design;
+  if (design === null || typeof design !== "object" || Array.isArray(design)) {
+    die(`${toPosix(file)} thiếu phần "design"`);
+  }
+  for (const [rule, files] of Object.entries(design)) {
+    if (!RULES.includes(rule)) die(`số ghi có mã luật lạ: ${rule}`);
+    for (const [name, count] of Object.entries(files)) {
+      if (!Number.isInteger(count) || count < 1) die(`số ghi ${rule} ${name} phải là số nguyên từ 1`);
+    }
+  }
+  return data;
+}
+
+function runBaseline(file, write, rules, violations) {
+  const data = loadBaseline(file);
+  const actual = {};
+  for (const hit of violations) {
+    actual[hit.rule] ??= {};
+    actual[hit.rule][hit.file] = (actual[hit.rule][hit.file] ?? 0) + 1;
+  }
+  const { over, stale } = compareBaseline(actual, data.design, rules);
+
+  for (const row of write === "record" ? [] : over) {
+    for (const hit of violations) {
+      if (hit.rule === row.rule && hit.file === row.file) console.log(describe(hit));
+    }
+    console.log(`${row.rule} ${row.file}: ${row.actual} chỗ, số ghi ${row.recorded}. Sửa chỗ mới thêm, đừng nâng số ghi.`);
+  }
+  if (write !== null) {
+    const changed = write === "record" ? [...stale, ...over] : stale;
+    for (const { rule, file: name, actual: count } of changed) {
+      const files = { ...data.design[rule], [name]: count };
+      const kept = Object.entries(files).filter(([, value]) => value > 0);
+      if (kept.length > 0) data.design[rule] = Object.fromEntries(kept.sort(([a], [b]) => (a < b ? -1 : 1)));
+      else delete data.design[rule];
+    }
+    if (changed.length > 0) writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+    console.log(`Đã sửa ${changed.length} số ghi.`);
+  } else {
+    for (const row of stale) {
+      console.log(`${row.rule} ${row.file}: còn ${row.actual} chỗ, số ghi ${row.recorded}. Thêm --update vào lệnh này để hạ số ghi.`);
+    }
+  }
+  const total = (rule) => Object.values(actual[rule] ?? {}).reduce((sum, count) => sum + count, 0);
+  console.log(`Còn nợ: ${rules.map((rule) => `${rule} ${total(rule)}`).join(" · ")}`);
+  const pending = write === "record" ? 0 : over.length + (write === null ? stale.length : 0);
+  process.exitCode = pending > 0 ? 1 : 0;
+}
+
 function main(argv) {
   const here = path.dirname(fileURLToPath(import.meta.url));
   let root = path.resolve(here, "..");
   let rules = RULES;
+  let baseline = null;
+  let write = null;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -399,10 +489,17 @@ function main(argv) {
       const value = arg === "--root" ? argv[(i += 1)] : arg.slice("--root=".length);
       if (value === undefined) die("--root cần một đường dẫn");
       root = path.resolve(value);
+    } else if (arg === "--baseline" || arg.startsWith("--baseline=")) {
+      const value = arg === "--baseline" ? argv[(i += 1)] : arg.slice("--baseline=".length);
+      if (value === undefined) die("--baseline cần một đường dẫn");
+      baseline = path.resolve(value);
+    } else if (arg === "--update" || arg === "--record") {
+      write = arg.slice(2);
     } else {
       die(`tham số không hợp lệ: ${arg}`);
     }
   }
+  if (write !== null && baseline === null) die(`--${write} chỉ dùng cùng --baseline`);
 
   if (!existsSync(root)) die(`không thấy thư mục: ${root}`);
 
@@ -423,15 +520,17 @@ function main(argv) {
     for (const hit of scanSource(displayPath(root, file), text, rules)) {
       if (hit.rule === "D-PRIO" && allow.priority.has(fileKey)) continue;
       if (hit.rule === "D-COLOR" && isAllowedColor(hit, sourceLines, allow.color, fileKey)) continue;
-      violations.push(hit);
+      violations.push({ ...hit, file: relPosix });
       counts[hit.rule] += 1;
     }
   }
 
   violations.sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line || a.col - b.col);
-  for (const hit of violations) {
-    console.log(`${hit.rule} ${hit.path}:${hit.line}:${hit.col} "${hit.match}" — ${MESSAGES[hit.rule]}`);
+  if (baseline !== null) {
+    runBaseline(baseline, write, rules, violations);
+    return;
   }
+  for (const hit of violations) console.log(describe(hit));
   console.log(`Tổng: ${rules.map((rule) => `${rule} ${counts[rule]}`).join(" · ")}`);
   process.exitCode = violations.length > 0 ? 1 : 0;
 }

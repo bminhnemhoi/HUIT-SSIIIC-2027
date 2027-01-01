@@ -5,7 +5,8 @@ cho người không tính, vì ở đó hệ thống không đề xuất mức n
 trùng cấu hình đang chạy.
 
 Lệnh chỉ đọc kết quả đã lưu (mã tin và mức), không chạy lại và không mở văn bản tin. Nó từ chối khi: thư mục là lượt chạy thử
-trên tập phát triển, lần đo chưa xong, tệp đã bị sửa sau khi đo, hoặc lần đo gặp điều kiện dừng công bố.
+trên tập phát triển, lần đo chưa xong, tệp đã bị sửa hay thêm bớt sau khi đo, có bước chạy bằng commit khác, có tin làm hệ thống
+ném lỗi, hoặc lần đo gặp điều kiện dừng công bố.
 
 Chạy ở gốc repo, bằng venv của backend, sau ``eval/measure_once.py``:
 
@@ -25,8 +26,9 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+for _p in (str(ROOT), str(ROOT / "backend" / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from cuunan.replay.frozen import HELD_OUT  # noqa: E402
 
@@ -50,8 +52,7 @@ def export(folder: Path) -> list[dict[str, Any]]:
         raise mo.RefusedError("đây là lượt chạy thử trên tập phát triển, không phải số đo")
     if manifest["finished_at"] is None:
         raise mo.RefusedError("lần đo chưa chạy xong")
-    changed = [f for f, digest in manifest["files"].items() if mo.sha256(folder / f) != digest]
-    if changed:
+    if changed := mo.changed_files(folder, manifest):
         raise mo.RefusedError(f"tệp kết quả đã bị sửa sau khi đo: {', '.join(changed)}")
     if mo.unsafe(mo.OFFICIAL, folder):
         raise mo.RefusedError(
@@ -69,6 +70,13 @@ def _row(folder: Path, manifest: dict[str, Any], setup: mo.Setup) -> dict[str, A
         run = replay["run"]
         if run["second_reader"] is not setup.second_reader:
             raise mo.RefusedError(f"{scenario} không chạy đúng cấu hình {setup.label}")
+        # None là git trả lời quá chậm ở bước đó; lệnh đo đã hỏi lại commit của bản chép trước khi ghi sổ
+        if run["git_commit"] not in (None, manifest["git_commit"][:12]):
+            raise mo.RefusedError(f"{scenario}, {setup.label}: đo bằng commit khác ({run['git_commit']})")
+        if replay["replay_errors"]:
+            raise mo.RefusedError(
+                f"{scenario}, {setup.label}: {len(replay['replay_errors'])} tin làm hệ thống ném lỗi"
+            )
         runs.append((run["ruleset_version"], run["requested_provider"]))
         counts[scenario] = _agreement(replay["rows"])
     if len(set(runs)) != 1:
@@ -109,7 +117,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     mo._write(args.out, body)
     for row in body:
-        print(f"{row['setup_vi']}: {row['accuracy']} (n = {row['n']}, đo ngày {row['measured_on']})")
+        share = f"{100 * row['accuracy']:.1f}%".replace(".", ",")
+        print(f"{row['setup_vi']}: {share} (n = {row['n']}, đo ngày {row['measured_on']})")
     print(f"Đã ghi {args.out}")
     return 0
 

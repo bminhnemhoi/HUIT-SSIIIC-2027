@@ -21,7 +21,7 @@ from cuunan.domain.enums import ActorKind, IncidentState, Priority
 from cuunan.domain.models import ProposedAction, TriageDecision
 from cuunan.domain.state_machine import Actor
 from cuunan.nlp.normalize import strip_invisible
-from cuunan.triage import ILLUSTRATIVE_ZONE_RULE
+from cuunan.triage import ZONE_BASIS_RULES
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -147,7 +147,7 @@ class AutomationControl:
         """Quyết định khi đang dừng, hoặc ``None`` nếu sự vụ đã có mức (giữ nguyên, không xếp lại)."""
         if inc_triage is not None and not is_stop_decision(inc_triage):
             return None
-        keep = [h for h in computed.rule_hits if h.startswith("R_TINH_MANG") or h == ILLUSTRATIVE_ZONE_RULE]
+        keep = [h for h in computed.rule_hits if h.startswith("R_TINH_MANG") or h in ZONE_BASIS_RULES]
         return computed.model_copy(
             update={
                 "category": Priority.CHO_NGUOI_DUYET,

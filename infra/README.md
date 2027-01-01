@@ -38,6 +38,7 @@ build hay chạy ảnh nào** trên máy dựng khung vì Docker daemon không b
 
 - **LLM cục bộ:** mặc định API gọi Ollama chạy trực tiếp trên máy demo (`host.docker.internal:11434`) để dùng GPU. Muốn chạy Ollama trong container thì thêm `--profile ollama` và đặt `CUUNAN_LLM_PROVIDER=ollama`, `CUUNAN_OLLAMA_URL=http://ollama:11434` (`offline/demo.env` đặt sẵn địa chỉ này, không bật mô hình). Ảnh `ollama/ollama` ghim SHA-256 của thẻ `0.40.21`. Khi đổi phiên bản, cập nhật mã băm, kéo lại mô hình và làm nóng lại bộ đệm.
 - **Không có LLM** (`CUUNAN_LLM_PROVIDER=none`, mặc định): hệ thống dùng bộ trích xuất quy tắc. Mọi kết quả trên giao diện mang nhãn `rules`.
+- **Đường đi của xe:** `CUUNAN_ROUTER=none` (mặc định, cả trong `offline/demo.env`) chưa tránh vùng ngập. `CUUNAN_ROUTER=local` tìm đường tránh vùng ngập ngay trong API trên `data/reference/road_graph/`, không thêm dịch vụ, tốn thêm khoảng 260 MB bộ nhớ (ADR-0010). Thiếu tệp mạng đường thì API vẫn chạy, ước lượng như cũ và nói rõ ở `GET /health` cùng nhãn của phương án.
 - **Bộ đệm LLM trong ảnh API:** kết quả mới ghi vào `CUUNAN_LLM_CACHE_PATH=/state/cache/llm_cache.json`, nằm trong vùng lưu `api-state` nên còn sau khi tạo lại container. Bộ đệm đã làm nóng (`data/cache/llm_cache.json`) được chép vào ảnh lúc build và nạp làm **hạt chỉ đọc** từ `CUUNAN_LLM_CACHE_SEED_PATH=/data/cache/llm_cache.json`; `/data` thuộc root, không bao giờ bị ghi. Tệp bộ đệm hỏng hay mục sai lược đồ được coi là chưa có, kèm một cảnh báo; không ghi được bộ đệm thì tin vẫn được nhận (201) và kết quả dùng từ bộ nhớ.
 - **Nền bản đồ cho web:** ảnh web không chứa nền bản đồ (`web/.dockerignore`). Dịch vụ `web` gắn `web/public/tiles` và `web/public/basemaps-assets` của máy chủ vào `/app/public/`, chỉ đọc. Tạo hai thư mục này trước bằng `node scripts/fetch-tiles.mjs --run --assets` (xem `web/README.md`); thiếu thì bản đồ dùng nền giấy có lưới. Thêm tệp khi dịch vụ đang chạy thì phải khởi động lại `web`. Kiểm: `GET http://127.0.0.1:3000/basemap-status` trả `{"tiles":true,"labels":true}`.
 - **CSDL thí điểm:** nằm ở `docker-compose.pilot.yml`, cần đặt `CUUNAN_DB_PASSWORD` trong `infra/.env`. File này đã bị `.gitignore` chặn, không commit. Tệp thí điểm dùng `${CUUNAN_DB_PASSWORD:?…}`: chỉ lệnh có thêm tệp này mới đòi mật khẩu, và dừng với lời nhắc tiếng Việt nêu đúng tên biến. `docker-compose.yml` không được có biến bắt buộc nào, vì compose nội suy cả file trước khi lọc profile. `db/require-password.sh` kiểm lần nữa khi container khởi động. Bản demo 12/12 **không** cần CSDL vì chạy bộ nhớ trong (ADR-0005).
@@ -76,7 +77,7 @@ Không đặt dòng này vào tệp được commit.
 
 ## CI và bước bắt buộc
 
-`.github/required-checks.txt` liệt kê tên hiển thị của bốn job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
+`.github/required-checks.txt` liệt kê tên hiển thị của bảy job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
 `feat/khung-du-an` (F27 AC-F27-09); `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` kiểm danh sách
 khớp tên job. Tệp này không tự bật gì: bảo vệ nhánh do quản trị kho cài. Kiểm bảo vệ đang bật:
 

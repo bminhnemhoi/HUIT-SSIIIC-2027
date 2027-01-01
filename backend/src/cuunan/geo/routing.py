@@ -1,7 +1,8 @@
 """Cổng bộ định tuyến đường bộ tránh vùng chặn (F23 GĐ1).
 
-Lời gọi dịch vụ định tuyến thật (Valhalla cục bộ, ``geo/valhalla.py``, T013 của Vai D) và bộ giả lập dạng lưới trong
-kiểm thử (``tests/fakes/grid_router.py``, T006) cùng theo cổng này, nên bộ giải và kiểm thử không phụ thuộc dịch vụ thật.
+Bộ định tuyến trong tiến trình trên mạng đường OpenStreetMap (``geo/road_router.py``, ADR-0010), lời gọi dịch vụ Valhalla
+cục bộ (``geo/valhalla.py``, T013 của Vai D, chưa có) và bộ giả lập dạng lưới trong kiểm thử (``tests/fakes/grid_router.py``,
+T006) cùng theo cổng này, nên bộ giải và kiểm thử không phụ thuộc bộ nào.
 
 - ``route(origin, dest, exclude=...)``: tuyến từ ``origin`` tới ``dest`` (``(vĩ độ, kinh độ)``), tránh các vòng ngoài
   trong ``exclude`` (mỗi vòng là ``[(kinh độ, vĩ độ), ...]`` khép kín, như ``exclude_polygons`` của Valhalla).
@@ -29,6 +30,14 @@ class RouterTimeoutError(RouterError):
     """Quá ``CUUNAN_ROUTER_TIMEOUT_S``."""
 
 
+class RoadDataMissingError(RouterError):
+    """Thiếu hay hỏng tệp mạng đường: cặp đó phải ước lượng. Thông điệp là lý do cho người trực đọc."""
+
+
+class OutsideRoadDataError(RouterError):
+    """Điểm đi hoặc điểm đến ở ngoài vùng có dữ liệu đường: riêng cặp đó phải ước lượng, các cặp khác vẫn có tuyến."""
+
+
 class RouteNotFoundError(RouterError):
     """Không có đường giữa hai điểm khi tránh các vùng chặn."""
 
@@ -39,12 +48,24 @@ class Route:
     meters: float
     seconds: float
     source: str  # tên và phiên bản mạng đường, ví dụ "valhalla:dak-lak-osm-2026-12-15" hay "luoi-gia-lap"
+    off_road_m: float = 0.0  # từ chỗ cuối cùng xe còn ở trên đường tới điểm đến
 
 
 class Router(Protocol):
-    name: str
+    @property
+    def name(self) -> str: ...
 
     def route(self, origin: LatLon, dest: LatLon, *, exclude: Sequence[Sequence[LonLat]]) -> Route: ...
 
 
-__all__ = ["LatLon", "LonLat", "Route", "RouteNotFoundError", "Router", "RouterError", "RouterTimeoutError"]
+__all__ = [
+    "LatLon",
+    "LonLat",
+    "OutsideRoadDataError",
+    "RoadDataMissingError",
+    "Route",
+    "RouteNotFoundError",
+    "Router",
+    "RouterError",
+    "RouterTimeoutError",
+]

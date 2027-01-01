@@ -456,3 +456,24 @@ def test_too_many_images_rejected(img_settings, clock):
     center, _ = make(img_settings, clock, [])
     with pytest.raises(ValueError):
         center.ingest(AC_F21_04, Channel.ZALO, images=[ImageUpload("image/jpeg", jpeg_b64())] * 11)
+
+
+@pytest.mark.parametrize("broken", ["write", "read_back"])
+def test_a_message_is_kept_when_its_image_cannot_be_stored(img_settings, clock, monkeypatch, broken):
+    """Kho ảnh hỏng (thư mục không ghi được, tệp bị chương trình diệt vi-rút giữ): tin vẫn được xếp mức như khi chỉ có chữ, và
+    bàn trực thấy có một ảnh chưa đọc được."""
+    center, _client = make(img_settings, clock, [])
+    if broken == "write":
+        img_settings.media_dir.write_text("một tệp nằm đúng chỗ của thư mục ảnh", encoding="utf-8")
+    else:
+        monkeypatch.setattr(center.images, "_fingerprints", lambda stored: ())
+    res = center.ingest(AC_F21_04, Channel.WEB, images=[ImageUpload(mime="image/jpeg", data_b64=jpeg_b64())])
+    inc = center.incident(res.incident_id)
+    alone, _ = make(
+        img_settings.model_copy(update={"media_dir": img_settings.media_dir.parent / "m2"}), clock, []
+    )
+    text_only = alone.incident(alone.ingest(AC_F21_04, Channel.WEB).incident_id)
+    assert inc.triage.category == text_only.triage.category
+    (att,) = center.images.attachments.values()
+    assert att.mime == "khac"
+    assert [f.kind for f in center.images.flags()] == [ImageFlagKind.DINH_DANG_KHONG_DOC_DUOC]

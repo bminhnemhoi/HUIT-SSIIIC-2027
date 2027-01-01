@@ -182,6 +182,7 @@ thành phần nguồn độc lập của C và cờ.
 1. **AC-F10-12** — **Given** ba người thân ở xa dùng ba số khác nhau báo cùng một hộ và không ai ở tại chỗ, **When** đếm nguồn, **Then** sổ ghi ba nguồn gián tiếp và thành phần nguồn độc lập của C không vượt mức của hai nguồn; **When** chính nạn nhân nhắn thêm từ số của mình, **Then** sổ có một nguồn trực tiếp và thành phần này được tính đủ.
 2. **AC-F10-13** — **Given** hai số khác nhau gửi cùng một nội dung, một bản có dấu "Cứu với, nhà ông Tư thôn Phú Thứ nước lên tới nóc" và một bản không dấu "cuu voi, nha ong Tu thon Phu Thu nuoc len toi noc", **When** đếm nguồn, **Then** hai tin được tính là một nguồn, ghi lý do "tin trùng chữ".
 3. **AC-F10-14** — **Given** trong 10 phút có từ 3 số chưa từng gửi tin trong đợt cùng gửi một nội dung (ngưỡng đặt tay, công khai), **When** đếm nguồn, **Then** các tin này mang nhãn "đồng loạt" và không cộng vào số nguồn; sự vụ vẫn ở hàng đợi, mức không bị hạ vì nhãn này, và người duyệt thấy nhãn cùng số tin.
+4. **AC-F10-22** — **Given** một sự vụ đã có tin dài từ 20 từ và một số khác gửi bản chép của tin đó, sửa vài chữ, thêm đầu đuôi hay đảo vế câu, **When** đếm nguồn, **Then** hai tin được tính là một nguồn, ghi lý do `trung_chu`, và mức không đổi; **When** hai tin khác một con số (số người, tuổi, số nhà) hoặc nêu hai người khác nhau, **Then** vẫn là hai nguồn.
 
 ---
 
@@ -303,6 +304,7 @@ báo tin mới, sau đó đọc sổ, cờ, nhãn xác minh và danh sách cần
   và đội cứu hộ. Nguồn gián tiếp là người thân. Khi chỉ có nguồn gián tiếp, thành phần nguồn độc lập không vượt mức của
   hai nguồn (AC-F10-12).
 - **FR-011**: Các tin trùng chữ PHẢI được tính là một nguồn, so sau khi bỏ dấu và chuẩn hóa (AC-F10-13).
+  Trong cùng một sự vụ, tin chép lại rồi sửa vài chữ cũng PHẢI được tính là một nguồn (AC-F10-22, research.md R-11).
 - **FR-012**: Nhiều số chưa từng gửi tin trong đợt mà cùng gửi một nội dung trong một khoảng ngắn PHẢI được gắn nhãn
   "đồng loạt" và không cộng vào số nguồn. Ngưỡng nằm trong cấu hình và được công khai. Nhãn KHÔNG ĐƯỢC chặn số, bỏ tin
   hay hạ mức (AC-F10-14).
@@ -539,13 +541,14 @@ lấy từ phiên đối chiếu độc lập ngày 10/12/2026.
 | AC-F10-12 | Đạt | `backend/tests/test_sources.py::test_relatives_only_capped_at_two_sources` | — |
 | AC-F10-13 | Đạt | `backend/tests/test_sources.py::test_identical_text_counts_once`; `backend/tests/test_sources.py::test_detail_says_why_a_message_did_not_add_a_source` (lý do nằm ở `source_tally.excluded` của chi tiết sự vụ; tin dưới 6 từ, không tính nhãn hệ thống và số điện thoại, không so trùng chữ) | — |
 | AC-F10-14 | Đạt | `backend/tests/test_sources.py::test_burst_from_new_numbers_labelled_dong_loat` (cập nhật 24/12, Claude, Minh chưa rà) | Nhãn trên bàn trực (Vai D) |
-| AC-F10-15 | Một phần | `backend/tests/test_evidence.py::test_cached_rain_evidence`; `backend/tests/test_evidence.py::test_center_keeps_rain_evidence_right_through_intake_and_pin` (dữ liệu dựng) | T029, T032: kiểm điều khoản và lưu sẵn mưa thật |
-| AC-F10-16 | Đạt | `backend/tests/test_evidence.py::test_outside_layer_coverage_no_flood_evidence` (điểm ngoài vùng phủ không có bằng chứng vùng ngập, cũng không có bằng chứng phủ định; đối chiếu 24/12, Claude, Minh chưa rà) | — |
+| AC-F10-15 | Đạt | `backend/tests/test_evidence.py::test_cached_rain_evidence`; `backend/tests/test_evidence.py::test_center_keeps_rain_evidence_right_through_intake_and_pin` (dữ liệu dựng); `backend/tests/test_cache_rainfall.py`; `backend/tests/test_observed_flood_layer.py` (mưa thật của S1, Open-Meteo; 31/12/2026, Claude, Minh chưa rà) | Kịch bản khác S1 chưa có bảng mưa |
+| AC-F10-16 | Đạt | `backend/tests/test_evidence.py::test_outside_layer_coverage_no_flood_evidence` ; `backend/tests/test_observed_flood_layer.py::test_households_outside_the_image_wait_at_the_end_of_the_review_queue`; chi tiết sự vụ ghi "Không có ảnh vệ tinh ở vị trí này" (`flood_note`) (điểm ngoài vùng phủ không có bằng chứng vùng ngập, cũng không có bằng chứng phủ định; đối chiếu 24/12, Claude, Minh chưa rà) | — |
 | AC-F10-17 | Một phần | `backend/tests/test_api.py::test_callback_with_four_questions` (cập nhật 23/12, Claude, Minh chưa rà) | T041: ô ghi có bốn câu cố định |
 | AC-F10-18 | Đạt | `backend/tests/test_evidence.py::test_on_site_confirmation_counts_direct_not_confirmed`; `backend/tests/test_evidence.py::test_team_report_counts_as_direct_source_not_confirmation`; `backend/tests/test_evidence.py::test_the_team_button_safe_is_a_field_report` (đội bấm "Đã đưa ra an toàn"); `backend/tests/test_evidence.py::test_one_team_is_one_source_whoever_writes_it_down` (cập nhật 24/12, Claude, Minh chưa rà) | Màn hình: chưa có lựa chọn "đội cứu hộ" (Vai D) |
 | AC-F10-19 | Một phần | `backend/tests/test_center_flow.py::test_number_with_false_history_flagged_not_blocked` (cập nhật 24/12, Claude, Minh chưa rà) | T045: nhãn trên bàn trực (Vai D); cờ tắt mặc định tới khi Vai A rà căn cứ (research.md R-09) |
 | AC-F10-20 | Một phần | `backend/tests/test_api.py::test_callback_queue_order` (cập nhật 23/12, Claude, Minh chưa rà) | T045: danh sách trên bàn trực |
 | AC-F10-21 | Đạt | `backend/tests/test_center_flow.py::test_pin_location_refreshes_flood_evidence` (ghim ra ngoài vùng ngập: bằng chứng cũ "đã thay bởi vị trí ghim", trọng số 0, C giảm, P1 giữ), `backend/tests/test_center_flow.py::test_pin_into_flood_zone_adds_evidence` (thiếu vị trí, ghim vào vùng ngập: có bằng chứng mới) (đối chiếu 19/12/2026, Claude, Minh chưa rà) | — |
+| AC-F10-22 | Đạt | `backend/tests/test_sources.py::test_a_copy_with_a_few_words_changed_adds_no_source`; `backend/tests/test_sources.py::test_another_witness_still_counts`; `backend/tests/test_sources.py::test_neighbours_describing_the_same_flood_are_not_copies` (01/01/2027, Claude, Minh chưa rà) | Chưa đo trên S2 (SC-005, SC-006) |
 
 Ghi chú đối chiếu (có trích đường dẫn và tên mã):
 

@@ -1,10 +1,13 @@
 /** Chữ của trang Toàn quốc. Một ngôn ngữ (tiếng Việt), giữ cấu trúc để bản đồ đọc như cũ. */
 export const t = {
   /** Tên cấp độ rủi ro thiên tai theo Quyết định 18/2021/QĐ-TTg. */
-  levels: ["chưa có cảnh báo", "rủi ro thấp", "rủi ro trung bình", "rủi ro lớn", "rủi ro rất lớn", "thảm họa"],
+  levels: ["chưa có dữ liệu", "rủi ro thấp", "rủi ro trung bình", "rủi ro lớn", "rủi ro rất lớn", "thảm họa"],
   province: (name: string) => `tỉnh ${name}`,
   city: (name: string) => (name === "Hồ Chí Minh" ? `Thành phố ${name}` : `thành phố ${name}`),
   level: (n: number) => `Cấp ${n}`,
+  noLevel: "Chưa có dữ liệu cấp rủi ro",
+  /** Chữ trong ô cấp. Không có số 0: vắng dữ liệu không phải là một cấp, càng không phải an toàn (F41 T074). */
+  mark: (n: number) => (n ? String(n) : "–"),
 
   map: "Bản đồ Việt Nam: 34 tỉnh, quần đảo Hoàng Sa và Trường Sa, tô màu theo cấp độ rủi ro lũ",
   sea: {
@@ -37,9 +40,9 @@ export const t = {
   needMost: "Nơi cần nhất lúc này",
   collapse: "Thu gọn",
   showAll: (n: number) => `Xem cả ${n} tỉnh`,
-  calmList: "Chưa tỉnh nào có cảnh báo lũ.",
+  calmList: "Chưa có dữ liệu cấp rủi ro lũ của tỉnh nào.",
   row: (level: number, incidents: number | null) =>
-    level ? `cấp ${level}${incidents ? `, ${incidents} nơi cần cứu` : ""}` : "chưa có cảnh báo",
+    level ? `cấp ${level}${incidents ? `, ${incidents} nơi cần cứu` : ""}` : "chưa có dữ liệu",
   pickByName: "Chọn tên tỉnh",
   center: (unit: string) => `Tâm ${unit}`,
   list: "Danh sách",

@@ -34,6 +34,8 @@ export interface DispatchConfirmSnapshot {
   swaps: Record<string, string>;
   /** Lệnh, đội đề xuất và đội hỗ trợ của phương án lúc mở hộp. */
   planKey: string;
+  /** Phiên bản phương án lúc mở hộp, gửi lại ở `seen_version`. Backend cũ không có. */
+  seenVersion?: string;
 }
 
 function planKeyOf(plan: Pick<DispatchPlan, "assignments" | "support_assignments">): string {
@@ -48,7 +50,7 @@ function planKeyOf(plan: Pick<DispatchPlan, "assignments" | "support_assignments
  * `chosen` là đội sẽ nhận mỗi lệnh sau khi chỉ huy đổi đội (incident_id → team_id).
  */
 export function dispatchConfirmSnapshot(
-  plan: Pick<DispatchPlan, "plan_id" | "assignments" | "support_assignments">,
+  plan: Pick<DispatchPlan, "plan_id" | "assignments" | "support_assignments" | "version">,
   picked: Iterable<string>,
   chosen: Readonly<Record<string, string>>,
   note: string,
@@ -61,6 +63,7 @@ export function dispatchConfirmSnapshot(
     note: note.trim(),
     swaps: swapsFor(plan, approve, chosen),
     planKey: planKeyOf(plan),
+    ...(plan.version ? { seenVersion: plan.version } : {}),
   };
 }
 
@@ -71,8 +74,9 @@ export interface DispatchLiveState {
   support?: readonly Pick<Assignment, "incident_id" | "team_id">[];
   /** Trạng thái hiện tại của sự vụ; chưa tải được danh sách thì trả null/undefined (chưa biết, không đóng hộp). */
   stateOf?: (incidentId: string) => IncidentState | null | undefined;
-  /** Nút duyệt đang bị khóa (đội trùng sau khi đổi, đội đã chọn không còn sẵn sàng). */
+  /** Nút duyệt đang bị khóa (đội trùng sau khi đổi, đội đã chọn không còn sẵn sàng, phương án vừa đổi). */
   locked?: boolean;
+  version?: string;
 }
 
 /**
@@ -87,6 +91,7 @@ export function dispatchSnapshotValid(snap: DispatchConfirmSnapshot, live: Dispa
     (live.support ?? []).map((s) => [s.incident_id, s.team_id]),
   ]);
   if (key !== snap.planKey) return false;
+  if (snap.seenVersion && live.version && live.version !== snap.seenVersion) return false;
   for (const a of live.assignments) {
     const state = live.stateOf?.(a.incident_id);
     if (state != null && state !== "PROPOSED") return false;

@@ -69,3 +69,16 @@ trong vùng, 88 nhận tin, 44 không có liên hệ (sổ hộ mẫu cố ý c�
 Độ phủ chỉ tính hộ trong vùng ngập (92/132), nên không tăng bằng số câu "Ổn" và "Đã sơ tán": hộ ngoài vùng ngập trả lời vẫn
 được ghi tình trạng nhưng không làm đổi tử số. 14 hộ im lặng vẫn ở "chưa trả lời" (SC-004). Đây là số của bộ giả lập với phân
 bố cố định (research.md R-08), không phải số đo trên người thật.
+
+Đo lại 02/01/2027 (Claude, Minh chưa rà) cùng lệnh, sau khi S1 chuyển sang ảnh vệ tinh thật EMSR848 (F10 T035). Số hộ trong vùng
+ngập còn 24/132, thêm 30 hộ ngoài ảnh; ở Hòa Thịnh không hộ nào nằm trong nước nên đợt được mở ở xã 22015, xã có nhiều hộ trong nước
+nhất: 12 hộ, 8 nhận tin, 4 không có liên hệ.
+
+| Mốc | Độ phủ | Hàng rà soát (gồm hộ ngoài ảnh) | Ổn | Cần giúp | Đã sơ tán | Trả lời khác | Chưa trả lời |
+|---|---|---|---|---|---|---|---|
+| 0 phút (mở đợt) | 46% (11/24) | 32 | 0 | 0 | 0 | 0 | 8 |
+| 5 phút | 46% (11/24) | 32 | 0 | 0 | 1 | 0 | 7 |
+| 10 phút | 50% (12/24) | 32 | 1 | 0 | 1 | 0 | 6 |
+| 20 phút | 58% (14/24) | 31 | 4 | 1 | 1 | 1 | 1 |
+
+SC-005 vẫn đạt nhưng với mẫu nhỏ: độ phủ 11/24 → 14/24 hộ. Không so trực tiếp với bảng 18/12 vì lớp ngập và vùng mở đợt đều khác.

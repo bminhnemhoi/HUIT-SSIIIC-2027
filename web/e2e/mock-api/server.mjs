@@ -9,9 +9,17 @@
  */
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import { handleDispatch, resetDispatch } from "./dieu-dong-routes.mjs";
+import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
+import { citizenReplied, detailExtras, handleChiTiet, resetChiTiet } from "./chi-tiet-routes.mjs";
+import { handleMedia } from "./da-phuong-tien-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
+import { handleSandbox, resetSandbox } from "./sandbox-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
 import { handleLoad, resetLoad } from "./load-routes.mjs";
+import { handleQuanTriData, resetQuanTriData, takeDataRequest } from "./quan-tri-data.mjs";
+import { authMode, guardSession, resetQuanTri } from "./quan-tri-routes.mjs";
+import { handleVanHanh, mockMode, resetVanHanh } from "./van-hanh-routes.mjs";
 
 const PORT = Number(process.env.MOCK_API_PORT ?? 8000);
 const HOST = "127.0.0.1";
@@ -25,8 +33,8 @@ const receipts = new Map();
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, Idempotency-Key",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, X-Actor-Id, X-Actor-Role, X-Sender-Kind, X-Sender-Phone, Idempotency-Key",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 
 const nowIso = () => new Date().toISOString();
@@ -65,6 +73,7 @@ function makeIncident(n, text, overrides = {}) {
     independent_sources: 1,
     result_sources: ["rules"],
     assigned_team_id: null,
+    verification: "chua_xac_minh",
     arrived_at: null,
     first_reported_at: at,
     last_update_at: at,
@@ -102,7 +111,7 @@ const floodZones = {
   features: [
     {
       type: "Feature",
-      properties: { zone_id: "mock-zone-1", source: "synthetic", depth_class: "1_2m", note: "Dữ liệu tổng hợp" },
+      properties: { zone_id: "mock-zone-1", source: "minh_hoa_tong_hop", depth_class: "1_2m", note: "Dữ liệu tổng hợp" },
       geometry: {
         type: "Polygon",
         coordinates: [[[109.15, 13.0], [109.25, 13.0], [109.25, 13.1], [109.15, 13.1], [109.15, 13.0]]],
@@ -112,8 +121,6 @@ const floodZones = {
 };
 
 const ledger = [];
-/** @type {Map<string, any>} phương án điều động (F14): DE_XUAT → DA_DUYET */
-const plans = new Map();
 // Câu trả lời đã duyệt sẵn, chép từ backend/src/cuunan/comms/templates.py (F16).
 const REPLY_VI = {
   SE_GOI_LAI: "Cảm ơn, cán bộ xã sẽ gọi lại để xác nhận.",
@@ -142,9 +149,15 @@ function emit(event, data) {
  * - emit: phát một sự kiện SSE; `incident.upserted` thì ghi luôn vào kho như máy chủ thật.
  */
 function resetState() {
-  plans.clear();
+  resetDispatch();
   resetGd1();
+  resetBanDo();
+  resetSandbox();
   resetLoad();
+  resetQuanTri();
+  resetQuanTriData();
+  resetVanHanh();
+  resetChiTiet();
   incidents.clear();
   for (const inc of initialIncidents()) incidents.set(inc.incident_id, inc);
   ledger.length = 0;
@@ -159,6 +172,7 @@ function restartState(list) {
   seq = 0;
   history.length = 0;
   messages = 0;
+  resetChiTiet();
   incidents.clear();
   for (const inc of list) {
     if (inc && typeof inc.incident_id === "string") incidents.set(inc.incident_id, inc);
@@ -181,6 +195,7 @@ function detail(inc) {
     override_reason: null,
     ledger: ledgerFor(inc.incident_id),
     pending_review: inc.state === "REVIEW",
+    ...detailExtras(inc.incident_id),
   };
 }
 
@@ -211,10 +226,16 @@ const server = createServer(async (req, res) => {
   const path = url.pathname;
   const method = req.method ?? "GET";
 
+  if (await guardSession(req, res, url, json)) return; // F26: chế độ đăng nhập
+
   if (method === "OPTIONS") {
     res.writeHead(204, CORS);
     return res.end();
   }
+
+  if (await handleVanHanh(req, res, url, { emit, incidents, ledger }, json)) return;
+  // Điều động, thẻ của đội, hàng chờ chính sách. Đứng trước vì nhật ký của riêng một sự vụ cũng do phần này trả.
+  if (await handleDispatch(req, res, url, { nowIso, emit, incidents, teams, ledger, detail, readBody }, json)) return;
 
   if (method === "GET") {
     if (path === "/__mock") return json(res, 200, { mock: true });
@@ -222,7 +243,7 @@ const server = createServer(async (req, res) => {
       return json(res, 200, {
         status: "ok",
         version: "mock",
-        mode: "OFFLINE",
+        mode: mockMode(),
         llm_provider: "none",
         llm_cache_entries: 0,
         incidents: incidents.size,
@@ -246,6 +267,7 @@ const server = createServer(async (req, res) => {
         hazards: ["nuoc_dang", "mac_ket", "sat_lo", "cap_cuu_y_te", "thieu_nhu_yeu_pham", "khac"],
         vulnerable: ["tre_so_sinh", "tre_em", "nguoi_gia", "thai_phu", "khuyet_tat", "benh_nen", "nam_liet"],
         roles: ["truc_xa", "chi_huy", "doi_truong", "quan_tri"],
+        auth_mode: authMode(),
         callback_results: [],
         urgency_weights: {},
         criteria_vi: { tinh_mang: "Nguy cơ tính mạng", thoi_gian: "Thời gian chờ" },
@@ -259,7 +281,6 @@ const server = createServer(async (req, res) => {
     }
     if (path === "/api/reviews") return json(res, 200, []);
     if (path === "/api/teams") return json(res, 200, teams);
-    if (path === "/api/dispatch/plans") return json(res, 200, []);
     if (path === "/api/outbox") return json(res, 200, []);
     if (path === "/api/ledger") return json(res, 200, ledger);
     if (path === "/api/ledger/verify") return json(res, 200, { valid: true, entries: ledger.length });
@@ -340,6 +361,7 @@ const server = createServer(async (req, res) => {
       if (body.kind !== "an_toan" && body.kind !== "con_nguy_hiem") {
         return json(res, 422, { detail: [{ loc: ["body", "kind"], msg: "Input should be 'an_toan' or 'con_nguy_hiem'" }] });
       }
+      citizenReplied({ nowIso, emit, incidents }, inc, body.kind);
       const message = body.kind === "an_toan" ? REPLY_VI.SE_GOI_LAI : REPLY_VI.DANG_XU_LY;
       return json(res, 200, { ticket_code: code, status_vi: "Đã nhận", message_vi: message, closed: false });
     }
@@ -347,46 +369,6 @@ const server = createServer(async (req, res) => {
     if (path === "/api/demo/reset") {
       resetState();
       return json(res, 200, { ok: true });
-    }
-    // F14: đề xuất phân công mọi sự vụ đang chờ cho đội đầu tiên; chỉ huy duyệt từng sự vụ.
-    if (path === "/api/dispatch/propose") {
-      const plan_id = `plan-mock-${plans.size + 1}`;
-      const assignments = [...incidents.values()]
-        .filter((i) => i.state === "TRIAGED")
-        .map((i) => ({ incident_id: i.incident_id, team_id: teams[0].team_id }));
-      const plan = { plan_id, status: "DE_XUAT", created_at: nowIso(), assignments };
-      plans.set(plan_id, plan);
-      return json(res, 200, plan);
-    }
-    const decision = path.match(/^\/api\/dispatch\/([^/]+)\/decision$/);
-    if (decision) {
-      const plan = plans.get(decodeURIComponent(decision[1]));
-      if (!plan) return json(res, 404, { detail: "Không tìm thấy phương án." });
-      const body = await readBody(req);
-      for (const a of plan.assignments) {
-        const inc = incidents.get(a.incident_id);
-        if (!inc || !(body.approve ?? []).includes(a.incident_id)) continue;
-        Object.assign(inc, { state: "ASSIGNED", assigned_team_id: a.team_id, last_update_at: nowIso() });
-        emit("incident.upserted", inc);
-      }
-      plan.status = "DA_DUYET";
-      return json(res, 200, plan);
-    }
-    // F15: đội bấm Nhận (ASSIGNED → EN_ROUTE), Đã tới (ghi giờ tới), Đã an toàn (RESOLVED).
-    const team = path.match(/^\/api\/teams\/([^/]+)\/status$/);
-    if (team) {
-      const body = await readBody(req);
-      const inc = incidents.get(body.incident_id);
-      if (!inc || inc.assigned_team_id !== decodeURIComponent(team[1])) {
-        return json(res, 409, { detail: "Sự vụ không giao cho đội này." });
-      }
-      if (body.status === "nhan" && inc.state === "ASSIGNED") inc.state = "EN_ROUTE";
-      else if (body.status === "da_toi" && inc.state === "EN_ROUTE" && !inc.arrived_at) inc.arrived_at = nowIso();
-      else if (body.status === "da_an_toan" && inc.state === "EN_ROUTE") inc.state = "RESOLVED";
-      else return json(res, 409, { detail: "Thao tác không đúng bước." });
-      inc.last_update_at = nowIso();
-      emit("incident.upserted", inc);
-      return json(res, 200, detail(inc));
     }
   }
 
@@ -429,6 +411,11 @@ const server = createServer(async (req, res) => {
     if (path === "/api/messages" && typeof key === "string" && receipts.has(key)) {
       return json(res, 201, receipts.get(key));
     }
+    const about = path === "/api/messages" ? takeDataRequest(body, nowIso()) : null; // F28 T073
+    if (about) {
+      if (typeof key === "string") receipts.set(key, about);
+      return json(res, 201, about);
+    }
     messages += 1;
     const n = incidents.size + 1;
     const inc = makeIncident(n, body.text.slice(0, 80), { urgency: 0.95, first_reported_at: nowIso(), last_update_at: nowIso() });
@@ -451,12 +438,18 @@ const server = createServer(async (req, res) => {
       ticket_code: inc.ticket_code,
       ack_vi: `Đã ghi nhận, chưa phải xác nhận cứu hộ. Mã theo dõi: ${inc.ticket_code}. Giữ máy, cán bộ xã có thể gọi lại.`,
       automated: true,
+      ...(body.attachment_ids?.length ? { images_received: body.attachment_ids.length } : {}),
     };
     if (path === "/api/messages" && typeof key === "string") receipts.set(key, receipt);
     return json(res, 201, receipt);
   }
 
+  if (await handleQuanTriData(req, res, url, { nowIso, emit, incidents }, json)) return;
+  if (await handleBanDo(req, res, url, { nowIso, emit, incidents }, json)) return;
+  if (await handleMedia(req, res, url, json)) return;
   if (await handleGd1(req, res, url, { nowIso }, json)) return;
+  if (await handleChiTiet(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
+  if (await handleSandbox(req, res, url, { nowIso }, json)) return;
   if (await handleGeo(req, res, url, { nowIso, emit, incidents, ledger, detail }, json)) return;
   if (await handleLoad(req, res, url, { nowIso, emit, incidents, bootId: () => bootId, lastSeq: () => seq }, json)) return;
 

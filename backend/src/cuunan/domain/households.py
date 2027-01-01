@@ -138,11 +138,24 @@ class ReviewRow(Strict):
     suggestion: Literal["goi_xac_minh", "di_kiem_tra"]  # goi_xac_minh khi có khóa liên lạc
     open_check_request_id: str | None = None  # đề nghị cử người đang chờ người chỉ huy
     open_check_incident_id: str | None = None  # F38 US3: sự vụ kiểm tra đang mở của hộ, nếu có
+    # Vì sao hộ có trong hàng: đang ở vùng ngập thật; ở danh sách theo dõi mô phỏng (F40, nước lên thêm chừng này thì tới
+    # hộ); hay ở ngoài ảnh vệ tinh, chưa biết có ngập không (FR-002: thiếu bằng chứng không phải là an toàn)
+    basis: Literal["vung_ngap", "mo_phong", "ngoai_anh"] = "vung_ngap"
+    simulated_stage_delta_cm: int | None = None
+
+    @model_validator(mode="after")
+    def _simulated(self) -> Self:
+        if (self.basis == "mo_phong") != (self.simulated_stage_delta_cm is not None):
+            raise ValueError("dòng mô phỏng, và chỉ dòng mô phỏng, ghi độ lệch mực nước")
+        return self
 
 
 class Coverage(Strict):
     known: int = Field(ge=0)  # hộ trong vùng ngập đã rõ tình trạng
     in_flood: int = Field(ge=0)  # hộ trong vùng ngập
+    outside_image: int = Field(
+        default=0, ge=0
+    )  # hộ ngoài vùng phủ của lớp ngập: chưa biết, không phải không ngập
     ratio: float | None  # None khi in_flood = 0
     has_registry: bool
     flood_layer_version: str

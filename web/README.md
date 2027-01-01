@@ -108,6 +108,10 @@ Máy chủ production (`pnpm start`, Docker) chỉ phục vụ những tệp có
 thì khởi động lại máy chủ web. Chế độ `pnpm dev` thấy tệp mới ngay. Kiểm nhanh: `GET /basemap-status` phải trả
 `{"tiles":true,"labels":true}`.
 
+**Sa bàn nước dâng (`/sa-ban`, F40)** đọc thêm địa hình và mặt nước ở `public/sandbox/`, dựng một lần trên từng máy theo
+`data/sandbox/README.md`, cũng phải có trước khi khởi động máy chủ web. Thiếu hai tệp này thì các con số vẫn đúng, bản đồ báo thiếu
+tệp; thiếu cả gói `data/sandbox/build/` của máy chủ thì màn báo cách dựng.
+
 Lớp vùng ngập lấy từ `GET /api/reference/flood-zones` và luôn ghi chú **dữ liệu tổng hợp, không phải ranh ngập
 thật**. MapLibre v6 tự dò worker qua `import.meta.url`, bộ đóng gói không lần theo được, nên `pnpm dev`/`pnpm build`
 chép `maplibre-gl-worker.mjs` vào `public/vendor/` (đã gitignore) và ứng dụng gọi `setWorkerUrl`.
@@ -148,16 +152,25 @@ các tâm xã không còn gộp chung, nên vòng trùng dấu của sự vụ (
 tiếp thì vòng có thể nằm lệch khỏi dấu nhóm, vì dấu nhóm đặt ở trọng tâm các thành viên. Dấu nhóm và nhãn P1 vẽ bằng canvas
 (`src/components/map/geo.ts`), không cần phông glyph, nên chạy cả khi chưa có `public/basemaps-assets/`.
 
-## Danh tính và vai trò (demo GĐ0)
+## Danh tính và vai trò
 
-Không có đăng nhập. Bộ chọn ở góc phải thanh trên lưu danh tính trong `localStorage` và gửi hai header
-`X-Actor-Id`, `X-Actor-Role` với mọi lệnh ghi. Nhãn trên giao diện: “Danh tính demo — GĐ1 thay bằng đăng nhập”.
+Máy chủ chọn một trong hai chế độ lúc khởi động (`CUUNAN_AUTH_MODE`); web đọc `auth_mode` ở `GET /api/meta` rồi theo.
+
+**`demo` (mặc định).** Không có đăng nhập. Bộ chọn ở góc phải thanh trên lưu danh tính trong `localStorage` và gửi hai
+header `X-Actor-Id`, `X-Actor-Role`. Danh sách chọn mang nhãn “Danh tính demo”.
+
+**`login` (F26).** Mọi màn nội bộ đòi đăng nhập ở `/dang-nhap`; vai lấy từ tài khoản, không chọn được trên màn hình.
+Phiên nằm trong cookie HttpOnly nên phải mở web ở `http://127.0.0.1:3000`: mở bằng `localhost` thì trình duyệt coi
+API ở `127.0.0.1` là trang khác và không gửi cookie (trang đăng nhập báo đúng lỗi này). Phiên hết hạn giữa ca thì một
+hộp hỏi lại mật khẩu ngay trên màn đang mở, chữ đang gõ còn nguyên. Người chỉ huy nhập lại mật khẩu trước khi quyết định
+một phương án điều động. Trang người dân không cần đăng nhập ở cả hai chế độ.
 
 | Vai trò | Mã | Làm được |
 |---|---|---|
 | Cán bộ trực xã | `truc_xa` | Gọi lại, ghim vị trí, đổi mức có lý do, duyệt ca bất định, yêu cầu đề xuất điều động |
 | Người chỉ huy | `chi_huy` | Như trên, và **phê duyệt hoặc từ chối phương án điều động**, tải CAP 1.2, bắt đầu phát lại diễn tập, làm mới dữ liệu demo |
 | Đội trưởng | `doi_truong` | Báo trạng thái nhiệm vụ ở màn Hiện trường |
+| Quản trị viên | `quan_tri` | Xem tổng quan theo xã, trả lời phản ánh về dữ liệu cá nhân (không xem được số gọi lại) |
 
 Backend là nơi quyết quyền. Nút “Phê duyệt” bị khóa (có chú thích) khi vai trò không phải `chi_huy`, nhưng màn
 Điều động vẫn có liên kết “gửi thử với vai trò hiện tại” để thấy lá chắn chính sách trả 403. Mọi lỗi 403 của
@@ -176,8 +189,15 @@ lý do, với vai trò khác; “Dừng” mở cho mọi vai trò vì dừng l�
 | `/doi` | Hiện trường (mô phỏng ứng dụng đội, dùng tốt trên điện thoại); “Đã an toàn” phải xác nhận | F15 | `POST /api/teams/{team_id}/status` |
 | `/bao-cao` | Sitrep, tải CAP 1.2 (chỉ người chỉ huy), hộp thư đi “Tin tự động”, nhật ký và kiểm tra chuỗi băm | F17, F16, F02 | `GET /api/reports/sitrep`, `/api/reports/cap` (có danh tính; backend chưa có thì `/api/reports/cap.xml`), `/api/outbox`, `/api/ledger`, `/api/ledger/verify` |
 | `/dien-tap` | Điều khiển trình phát lại kịch bản, làm mới dữ liệu demo (chỉ người chỉ huy) | F04 | `GET /api/replay`, `POST /api/replay/start`, `/api/replay/stop`, `/api/demo/reset` |
-| `/tinh`, `/ca-nuoc`, `/toan-canh`, `/toan-canh/ca-nuoc`, `/sa-ban-3d` | Tổng quan tỉnh, bản đồ cả nước, các màn 3D; số liệu minh họa có nhãn trên màn hình | F33, F40, F41 | Tệp dựng sẵn trong `public/`; lớp thiên tai từ `GET /api/hazards` |
-| `/gui-yeu-cau` | Cổng người dân: gửi yêu cầu (kèm ô địa chỉ có gợi ý), tra cứu mã theo dõi | F05, F16 | `POST /api/messages`, `GET /api/geo/suggest?live=false`, `GET /api/tickets/{code}` |
+| `/dang-nhap` | Đăng nhập; chỉ dùng khi máy chủ chạy chế độ `login` | F26 | `POST /api/auth/login`, `/api/auth/logout`, `/api/auth/reauth`, `GET /api/auth/me` |
+| `/diem-danh` | Đợt điểm danh an toàn: chọn thôn hoặc vẽ vùng, xem trước, người chỉ huy duyệt và gửi, sáu số đếm, tổng kết | F32 | `GET /api/checkins`, `/api/checkins/areas`, `…/{id}/preview`, `…/{id}/summary`; `POST /api/checkins`, `…:approve`, `…:cancel`, `…:close`, `…/simulator` |
+| `/tinh` | Tổng quan theo xã, chỉ đọc: số đếm của một bàn trực chia theo xã, xã quá tải lên đầu | F33 | `GET /api/province/overview` |
+| `/ban-113` | Bàn 113 mô phỏng: gói bên nhận đọc được và câu trả lời; đề nghị gửi nằm ở thẻ chuyển giao của sự vụ | F36 | `GET /api/interop/desk`, `/api/interop/handoffs`, `PUT /api/interop/desk` |
+| `/phan-anh` | Phản ánh về dữ liệu cá nhân: hạn trả lời, hạn làm xong, đóng | F28 | `GET /api/data-requests`, `…/{id}/contact`; `POST …/{id}/respond`, `…/{id}/close` |
+| `/ca-nuoc`, `/toan-canh`, `/toan-canh/ca-nuoc`, `/sa-ban-3d` | Bản đồ cả nước, các màn 3D; số liệu minh họa có nhãn trên màn hình | F40, F41 | Tệp dựng sẵn trong `public/`; lớp thiên tai từ `GET /api/hazards` |
+| `/gui-yeu-cau` | Cổng người dân: gửi yêu cầu (kèm ô địa chỉ có gợi ý), tra cứu mã theo dõi, phản ánh về dữ liệu của mình | F05, F16, F28 | `POST /api/messages`, `GET /api/geo/suggest?live=false`, `GET /api/tickets/{code}` |
+
+Bốn màn `/diem-danh`, `/tinh`, `/ban-113`, `/phan-anh` nằm sau nút “Việc khác” trên thanh icon; mỗi vai chỉ thấy việc của mình.
 
 Thanh trạng thái (mọi màn nội bộ): chế độ vận hành, nhà cung cấp mô hình, dịch vụ địa chỉ (`/health` và
 `GET /api/geo/status`), tình trạng chuỗi băm, kết nối SSE (`GET /api/events`), đồng hồ hệ thống (giờ kịch bản khi
@@ -233,8 +253,9 @@ nhận chữ bình thường, không báo gì.
   chỉ”. Ghim tay trên bản đồ vẫn gửi `source: "ghim"`.
 
 **Điều động.** Khung cảnh báo ETA đọc `closures_snapshot` của phương án và nói nguồn thời gian di chuyển theo từng
-phương tiện: ước lượng đường chim bay ×1,4 ở tốc độ của phương tiện, hoặc đường thật theo Goong cho đội đường bộ (trực
-tiếp, bộ đệm, hay cả hai). Nếu không dùng được Goong, khung ghi kèm lý do. Chuỗi gốc nằm trong tooltip để đối chiếu nhật
+phương tiện: ước lượng đường chim bay ×1,4 ở tốc độ của phương tiện, bảng đường OpenStreetMap lưu sẵn, hoặc đường thật theo
+Goong cho đội đường bộ (trực tiếp, bộ đệm, hay cả hai). Dòng lệnh ghi riêng khi số phút là ước lượng, khi đường thẳng cắt vùng
+chặn, và khi xe dừng cách nơi cần tới từ 500 m. Nếu không dùng được Goong, khung ghi kèm lý do. Chuỗi gốc nằm trong tooltip để đối chiếu nhật
 ký.
 
 Phím tắt ở Bàn trực: `J`/`K` (hoặc `↑`/`↓` khi đang ở hàng đợi) chuyển sự vụ, `/` tìm, `G` ghim vị trí cho sự vụ
@@ -378,8 +399,9 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 - **Hiện trường là mô phỏng:** chưa có thẻ nhiệm vụ riêng của đội (Plus Code, liên lạc chỉ cho đội được giao), chưa
   có nút “Đã tới”; dữ liệu lấy từ hàng đợi chung.
 - **Chưa có công tắc chế độ** ONLINE/DEGRADED/OFFLINE trên giao diện (F19 GĐ0): chỉ hiển thị.
-- **ETA chỉ là ước tính:** backend tính lúc chạy bằng khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định
-  (ca nô 12, đường bộ 20, đi bộ 3,5 km/h); chưa có ma trận đường thật (OSRM) hay tuyến tránh ngập như ADR-0004. Màn
+- **ETA chỉ là ước tính:** đội đi xe và đi bộ lấy từ bảng đường OpenStreetMap lưu sẵn (tốc độ theo loại đường là giả định, chưa
+  tránh vùng ngập); ca nô và điểm ngoài bảng là khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định (ca nô 12, đường
+  bộ 20, đi bộ 3,5 km/h). Tuyến tránh ngập chỉ có khi máy chủ chạy với `CUUNAN_ROUTER=local`. Màn
   Điều động ghi rõ cách tính này (`etaBasisVi` trong `src/lib/vocab.ts`, kiểm thử đối chiếu với `solver.py`). Một đội
   nhận tới ba điểm: ETA của điểm sau đã cộng các chặng trước và 15 phút xử lý ở mỗi điểm trước (`SERVICE_S`), nên
   bảng lệnh ghi “điểm 2/3 của đội” cạnh ETA. Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã.

@@ -105,6 +105,21 @@ def test_multiline_license_metadata_is_flagged_for_review(tmp_path):
     assert check_licenses.classify(check_licenses._python_license(PathDistribution(dist))) == "review"
 
 
+def test_bundled_gpl_libraries_count_even_when_metadata_says_bsd(monkeypatch):
+    """F20 T049: PyAV khai BSD-3-Clause nhưng bánh xe kèm libx264, libx265 (GPL)."""
+
+    class Dist(_FakeDist):
+        version = "1.0"
+
+    fakes = [
+        Dist({"Name": "av", "License": "BSD-3-Clause"}),
+        Dist({"Name": "numpy", "License": "BSD-3-Clause"}),
+    ]
+    monkeypatch.setattr(check_licenses.metadata, "distributions", lambda: fakes)
+    verdicts = {name: check_licenses.classify(lic) for name, lic in check_licenses.python_rows(None)}
+    assert verdicts == {"av==1.0": "forbidden", "numpy==1.0": "ok"}
+
+
 # F27 T020: mã thoát của bộ kiểm (khóa hành vi đang có). Gói cấm cho mã 1, chỉ cần xem hay hợp lệ cho mã 0.
 def _run_main(monkeypatch, capsys, argv, *, python_rows=None, stdin=""):
     import io

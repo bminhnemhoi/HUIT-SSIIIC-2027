@@ -21,6 +21,7 @@ SPEC_PUBLIC_ROUTES = {
     ("GET", "/api/reference/flood-zones"),
     ("POST", "/api/messages"),
     ("POST", "/api/messages/audio"),  # F20 T022, thêm 24/12/2026
+    ("POST", "/api/attachments"),  # F05 T038, thêm 30/12/2026
     ("GET", "/api/tickets/{code}"),
     ("POST", "/api/auth/login"),
     ("GET", "/docs"),

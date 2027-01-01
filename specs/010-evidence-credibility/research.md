@@ -79,6 +79,23 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 - **Giấy phép, ghi công**: Vai A kiểm trước khi đưa tệp vào repo (T029); câu ghi công hiện ở sổ bằng chứng và ở chú
   giải bản đồ (F12).
 
+**Đã làm ngày 31/12/2026** (Vai A quyết dùng ở Chung kết; phần chữ do Claude soạn, Minh chưa rà):
+
+- **Lớp dùng**: `observedEventA`, `areaOfInterestA` làm vùng phủ. Gói không có lớp nước thường ngày; nơi cấp ghi vùng
+  ngập đã loại nước đó, nên không trừ thêm. Lớp mô hình (`modelledEventA`, `floodDepthA`) và hai sản phẩm ảnh thương mại
+  bị công cụ từ chối.
+- **Kết quả**: 584 vùng, 26 861 đỉnh (gốc 87 160), 800 KB. Đường bờ lệch nhiều nhất 37,6 m, nhỏ hơn sai số vị trí 40 m nơi
+  cấp công bố. Sáu vùng còn trên 500 đỉnh (lớn nhất 4 161): dùng chỉ mục không gian thay vì cắt nhỏ, vì cắt sẽ để lại
+  đường nối giả trên bản đồ.
+- **Ba câu trả lời của lớp**: trong nước, không thấy nước trên ảnh, và không có ảnh. Hai câu sau không sinh bằng chứng,
+  chỉ hiện lời ghi ở chi tiết sự vụ ("Không có ảnh vệ tinh ở vị trí này"); không câu nào nói là không ngập.
+- **Vị trí gần đúng**: hỏi cả vòng sai số quanh điểm đang ghim. Có nước trong vòng đó thì ghi bằng chứng trọng số 0, kèm
+  khoảng cách. Chỉ hỏi đúng điểm thì sai: tâm xã Hòa Thịnh khô trên ảnh, và S1-0020 (nhãn P1) tụt xuống P2.
+- **Thời hạn**: ảnh cách giờ nhận tin quá 48 giờ (trước hay sau) thì không làm bằng chứng [Mục tiêu]. Ảnh chụp 05:36 ngày
+  21/11/2025 giờ Việt Nam, 24 phút trước khi S1 kết thúc, và sản phẩm chỉ có nhiều giờ sau đó. Vì vậy dùng lớp này khi phát
+  lại S1 là nhìn lại sau sự việc; mỗi bằng chứng ghi ảnh chụp trước hay sau tin bao nhiêu giờ.
+- **Chỉ S1 dùng**: khai trong `suggested_env` của `scenario.json`, giá trị đặt tay thắng. S3 và S5 vẫn dùng lớp tổng hợp.
+
 ## R-06. Dữ liệu mưa lưu sẵn (GĐ1)
 
 - **Nguồn**: dữ liệu mưa lịch sử theo giờ từ một dịch vụ thời tiết mở có giấy phép ghi công (ứng viên: Open-Meteo,
@@ -90,6 +107,9 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 - **Khóa của tệp** (bộ nạp `backend/src/cuunan/fusion/rain.py`): `provider`, `licence`, `attribution`, `cached_at`,
   `synthetic`, `communes.<mã xã>[].{start, end, mm}`. Mỗi khoảng dài đúng 6 giờ, thời điểm kèm múi giờ. Chỉ khi tệp ghi
   `"synthetic": false` thì bằng chứng mới được tính; thiếu khóa này là số minh họa, trọng số 0.
+
+- **Đã làm ngày 31/12/2026**: 11 xã, 12 khoảng 6 giờ, lấy từ Open-Meteo, là số của mô hình chứ không phải trạm đo. Lớn nhất
+  61,1 mm. Với ngưỡng 50 mm chỉ Hòa Thịnh và Hòa Mỹ có bằng chứng mưa. Không chỉnh ngưỡng sau khi xem số.
 
 ## R-07. Giao thức đo trước và sau trên S1
 
@@ -104,7 +124,32 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 | Trước (T001) | 7c22ea06 (cha của 406298f8) | 44/59 [Đã đo: 22/12/2026] | 44/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,55) [Đã đo: 22/12/2026] | — |
 | Sau (T047) | 24a6b1a1 | 46/59 [Đã đo: 22/12/2026] | 0/59 [Đã đo: 22/12/2026] | 1,0 (precision 0,629) [Đã đo: 22/12/2026] | 10 sự vụ, không có P1: 6 từ P3 lên P2, 3 từ P2 và 1 từ P3 sang chờ người duyệt; không do F10 (xem dưới) |
 | Chạy lại 24/12 (T047) | 9937839b | 45/59 [Đã đo: 24/12/2026] | 0/59 [Đã đo: 24/12/2026] | 1,0 (precision 0,629) [Đã đo: 24/12/2026] | chưa so từng mã |
-| Lớp thật (T035) | chờ đo | chờ đo | chờ đo | chờ đo | chờ đo |
+| Lớp thật (T035) | f296cd93 | 40/59 [Đã đo: 31/12/2026] | 0/59; kèm mưa 10/59 [Đã đo: 31/12/2026] | 1,0 (precision 0,688) [Đã đo: 31/12/2026] | S1-0024 (nhãn P2) từ P1 sang chờ người duyệt |
+
+**Kết quả đo ngày 31/12/2026** (chỉ bộ quy tắc, bật người đọc thứ hai như cấu hình Chung kết; cùng một commit, chỉ đổi tệp lớp;
+lớp tổng hợp cho cùng số trên mã trước khi sửa, `e64c6809`; Claude đo, Minh chưa rà):
+
+| Lớp | Có bằng chứng vùng ngập | Khớp hiểm họa > 0 | Mức (P1, P2, P3, chờ người duyệt) | p1_recall, precision | Sự vụ theo C |
+|---|---|---|---|---|---|
+| Tổng hợp | 45/59 | 0/59 | 22, 12, 11, 14 | 1,0; 0,667 | 0: 2; 0,05: 7; 0,20: 9; 0,23: 1; 0,35: 29; 0,53: 9; 0,65: 2 |
+| Vệ tinh | 40/59 | 0/59 | 21, 12, 11, 15 | 1,0; 0,688 | như trên |
+| Vệ tinh và mưa | 40/59 | 10/59, đều do mưa | 21, 12, 11, 15 | 1,0; 0,688 | 0,35: 24; 0,53: 6; 0,55: 5; 0,73: 3; 0,85: 2; còn lại như trên |
+
+- **Không sự vụ nhãn P1 nào mất P1.** Một sự vụ thật đổi mức: S1-0024 (La Hai, nhãn P2) từ P1 sang chờ người duyệt. Nơi đó ngoài
+  ảnh nên không còn căn cứ ngập, và tin đầu nói hàng xóm đã cõng bà cụ sang nhà lầu. Lớp tổng hợp trước đây đẩy ca này lên P1.
+- **Ngập vệ tinh không cộng điểm tin cậy cho sự vụ nào của S1**: không sự vụ nào có vị trí rõ tới 100 m. Trong 59 sự vụ, 40 có
+  nước trong vòng sai số, 8 nằm ngoài ảnh, 11 chưa có vị trí. Vòng sai số rộng 3 đến 9 km nên mọi vị trí trong vùng ảnh đều "gần
+  nước": bằng chứng này yếu, và mức P1 chỉ dựa vào nó mang mã `R_VUNG_NGAP_GAN_DUNG` để người trực gọi lại (S1-0020, S1-0072).
+- Theo vị trí trong nhãn (42 sự vụ có tọa độ): 35 trong vùng ảnh, 7 ngoài, 2 nằm trong đa giác gốc, 4 trong đa giác đã đơn giản hóa.
+  Không sự vụ nhãn P1 nào nằm trong nước trên ảnh. Tọa độ nhãn cũng chỉ là tâm xã hay thôn, nên số này không nói ảnh sai.
+- Mưa cộng 0,20 vào C của 10 sự vụ ở Hòa Thịnh và Hòa Mỹ, không đổi mức sự vụ nào.
+- **Sổ hộ (F38) đổi nhiều hơn sự vụ**: số hộ trong vùng ngập từ 92/132 xuống 24/132, 30 hộ nằm ngoài ảnh. Hòa Thịnh có 24 hộ mà
+  không hộ nào trong nước: 18 hộ khô trên ảnh, 6 hộ ngoài ảnh. Từ 02/01/2027 hộ ngoài ảnh đứng cuối hàng rà soát với nhãn "Ngoài
+  ảnh vệ tinh, chưa biết có ngập" (FR-002 của F38: thiếu bằng chứng không phải là an toàn; Claude làm, Minh chưa rà). Hộ khô trên ảnh
+  thì không vào hàng, dù ảnh loại này hay sót nước trong khu nhà: có đưa họ vào hay không là câu hỏi cho Minh.
+  Đợt điểm danh mở ở xã 22015 nâng độ phủ từ 11/24 lên 14/24 sau 20 phút; mở ở Hòa Thịnh thì độ phủ không đổi.
+- Phương án điều động (18 lệnh mỗi lần): bỏ S1-0024, thêm S1-0023. Bộ định tuyến đang tắt (`CUUNAN_ROUTER=none`) nên vùng chặn chưa
+  đổi đường đi; giờ đến vẫn là đường chim bay nhân 1,4.
 
 **Kết quả đo ngày 22/12/2026** (`cuunan-replay --json` và một bản chụp mức theo ngày giờ tin đầu, tọa độ, số người của sự vụ; chỉ bộ quy tắc, không LLM; ba commit):
 
@@ -147,6 +192,64 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 - Khóa sắp: mức (P1, chờ người duyệt, P2, P3), rồi C tăng dần, rồi thời gian chờ giảm dần.
 - Hàng đợi chính giữ `sort_key` của F11 (`backend/src/cuunan/triage/scoring.py:274-279`). Danh sách cần gọi lại là điểm
   cuối riêng `GET /api/callback-queue` (mới).
+
+## R-11. Tin chép sửa vài chữ (01/01/2027)
+
+- **Hiện trạng trước khi sửa**: dấu vân tay (R-08) chỉ bắt tin trùng từng chữ. Một người có ba SIM gửi một bài, mỗi lần đổi
+  hai ba chữ, được tính là ba người quan sát độc lập và không có nhãn đồng loạt.
+- **Cơ sở**: Dong, Berti-Équille và Srivastava (2009) chỉ ra rằng đếm số nguồn để tìm điều đúng sẽ sai khi nguồn chép của
+  nhau, nên phải xét sự phụ thuộc giữa các nguồn trước khi đếm. Broder (1997) định nghĩa độ giống của hai văn bản là tỷ lệ
+  chung giữa hai tập cụm từ liền nhau; định nghĩa này chịu được đổi chữ, thêm đầu đuôi và đảo đoạn.
+- **Chọn**: trong CÙNG một sự vụ, hai tin là một bài chép khi đủ bốn điều: mỗi tin từ 20 từ (bằng `COPY_WORDS` của F09);
+  cùng mọi con số; không nêu hai người khác nhau; độ giống trên các cặp từ liền nhau từ 0,6. Tin chép mang dấu vân tay của
+  tin gốc, nên cách đếm, lý do `trung_chu` và nhãn đồng loạt giữ nguyên, không thêm trường nào.
+- **Vì sao không chỉ dùng ngưỡng giống nhau**: hai hộ cạnh nhau tả cùng cảnh ngập bằng câu ngắn giống nhau tới 0,81
+  (`eval/cases/cap-ho.yaml`). Chỉ dùng ngưỡng 0,6 thì 32 trên 52 cặp hai hộ của tập này bị coi là chép; đủ bốn điều thì 0 trên 52.
+- **Số đo** (quy tắc, không mô hình; tin tổng hợp; S2 và S4 không mở):
+
+| Đo gì | Trước | Sau |
+|---|---|---|
+| Nhận ra bản sửa 1 chữ, 2 chữ, 3 chữ (216 tin dài của S1, S3, S5) | 3%, 0%, 0% | 100%, 99%, 92% |
+| Nhận ra bản thêm đầu đuôi, đảo vế câu | 0%, 0% | 100%, 99% |
+| Số nguồn trung bình khi một tin thật bị chép ba lần từ ba số lạ (27 sự vụ S1) | 3,48 | 0,48 |
+| C tăng trung bình trong 27 sự vụ đó | 0,287 | 0,031 |
+| Trong đó có nhãn đồng loạt | 0 | 21 |
+| Sự vụ đổi C, số nguồn hay mức khi phát lại S1, S3, S5 (187 sự vụ) | – | 0 |
+
+- **Tập viết sau, đo một lần sau khi chốt ngưỡng** (`cap-ho-kiem.yaml`, `cap-ho-kiem-2.yaml`): 0 trên 40 cặp hai hộ bị coi
+  là chép; với 0 lỗi trên 40, cận trên 95% là khoảng 7,5% (quy tắc số ba, Hanley và Lippman-Hand 1983). Hai cặp chia sẻ lại
+  trong hai tập đều được nhận ra.
+- **Giá phải trả**: một phép so khoảng 0,6 ms; mỗi tin so tối đa 50 nội dung khác nhau trong sự vụ.
+- **Nhầm thì sao**: hai nhân chứng thật viết gần giống hệt nhau bị tính là một. C thấp đi tối đa 0,30, mức không bị hạ
+  (POL-005), và C thấp chỉ đẩy ca về người duyệt.
+- **Chưa bắt được**: bản chép viết lại hẳn bằng lời khác, đổi số người, đổi tên người, hoặc tin dưới 20 từ.
+
+## R-12. Trọng số đặt tay của C có bền không (01/01/2027)
+
+- **Câu hỏi**: sáu trọng số của C do người đặt, chưa học từ dữ liệu. Lệch một chút thì kết quả có đổi nhiều không?
+- **Cơ sở**: Dawes (1979) cho thấy mô hình tuyến tính có trọng số đặt tay hoặc bằng nhau vẫn dự đoán bền, với điều kiện các
+  biến đầu vào được chọn đúng. Bài đó nói về dự đoán nói chung, không chứng minh C đúng; phần dưới đo riêng cho C.
+- **Cách đo**: nhân mỗi trọng số với một số ngẫu nhiên đều trong khoảng ±q, 4.000 lần cho mỗi q, trên 187 sự vụ của S1, S3, S5.
+
+| Lay mỗi trọng số | Sự vụ đổi phía ngưỡng 0,25 | Đổi bậc Thấp, Vừa, Cao trên màn hình | Kendall tau với thứ tự gốc |
+|---|---|---|---|
+| ±10% | 0,48% | 1,06% | 0,993 |
+| ±20% | 0,76% | 1,32% | 0,980 |
+| ±30% | 2,35% | 3,65% | 0,973 |
+| ±50% | 11,34% | 12,71% | 0,944 |
+
+- **Kết luận**: lệch tới 20% gần như không đổi gì. C chỉ tác động tới mức qua một ngưỡng 0,25 và chỉ theo hướng đưa ca về
+  người duyệt; 8 ca P1 có C dưới ngưỡng vẫn là P1. Không đổi trọng số nào.
+- **Điểm nằm sát ngưỡng**: có vùng ngập quan trắc, tin nhất quán, gọi lại được trả lời "sai thông tin" thì C đúng bằng 0,25. Ca này
+  không lọt: kết quả gọi lại đó tự đưa sự vụ đang chờ điều động về `REVIEW`.
+- **Giới hạn**: ba kịch bản đều tổng hợp và chỉ có 8 tổ hợp thành phần khác nhau. Phép đo nói C bền, không nói C đúng.
+
+### Nguồn của R-11 và R-12
+
+- X. L. Dong, L. Berti-Équille, D. Srivastava. Integrating conflicting data: the role of source dependence. PVLDB 2(1), 550–561, 2009. https://doi.org/10.14778/1687627.1687690
+- A. Z. Broder. On the resemblance and containment of documents. Compression and Complexity of Sequences, 21–29, 1997. https://doi.org/10.1109/SEQUEN.1997.666900
+- R. M. Dawes. The robust beauty of improper linear models in decision making. American Psychologist 34(7), 571–582, 1979. https://doi.org/10.1037/0003-066X.34.7.571
+- J. A. Hanley, A. Lippman-Hand. If nothing goes wrong, is everything all right? Interpreting zero numerators. JAMA 249(13), 1743–1745, 1983. https://doi.org/10.1001/jama.1983.03330370053031
 
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 

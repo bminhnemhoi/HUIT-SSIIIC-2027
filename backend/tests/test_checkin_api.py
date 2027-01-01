@@ -34,6 +34,8 @@ def test_checkin_http_flow(client):
     assert r.status_code == 201, r.text
     rid = r.json()["round_id"]
     assert r.json()["state"] == "nhap"
+    [hamlet] = client.get("/api/checkins/areas", headers=TRUC).json()  # không bị hiểu là một mã đợt
+    assert (hamlet["commune_code"], hamlet["thon"], hamlet["households"]) == ("22276", "Thôn 1", 3)
     p = client.get(f"/api/checkins/{rid}/preview", headers=TRUC)
     assert p.status_code == 200
     assert len(p.json()["recipients"]) == 3

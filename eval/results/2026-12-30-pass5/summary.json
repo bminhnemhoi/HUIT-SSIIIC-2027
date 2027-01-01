@@ -1,0 +1,48 @@
+{
+  "run_id": "4f1aa0ec38a8",
+  "started_at": "2026-12-30T14:48:39+00:00",
+  "finished_at": "2026-12-30T14:52:23+00:00",
+  "git_commit": "476823efa476",
+  "ruleset_version": "rules-2026.12.25.3",
+  "policy_version": "policy-2026.12.24.4",
+  "model_version": [
+    "qwen3:1.7b"
+  ],
+  "requested_provider": "ollama",
+  "mode": "OFFLINE",
+  "dataset_role": "phat-trien",
+  "label_review_status": null,
+  "files": {
+    "eval/e2e/01-ket-mai.yaml": "adac70b3ac7ac02703ef09d596383bad6351eec47c718fc7103279402176f95f",
+    "eval/e2e/02-bao-ho-nhieu-lan.yaml": "d0bddb45540ec8e81da7666e80eea3361536ce78be3638f5fa3a7d85ef953e2d",
+    "eval/e2e/03-tin-hon-hop.yaml": "bbd756b10f404f79dbd8f0e5cf23166de9c26b443a1c85e3edaaac58a2a78f17",
+    "eval/e2e/04-ngoai-dia-ban.yaml": "c453afbe8f9dd167da184a43d033346b8ef58e9d599f2341185f5e7937fbb825",
+    "eval/e2e/05-tra-ve-sau-leo-thang.yaml": "5c3c3c372c54f2a05c189bc03dc966d44bca6fedbd234737b618512b8cbae967",
+    "eval/e2e/06-hai-p2-khong-vuot-p1.yaml": "696a5e2a1d3cb7524e15ec799234af5284058ae65abfe606e72501b05addb978",
+    "eval/e2e/07-khong-dau-ten-cu.yaml": "7a26600dae4836e42f3f6fe5f62b543096677907c01563e50fabce9fe60bd24f",
+    "eval/e2e/08-giu-p1-khi-nuoc-rut.yaml": "ccff9d6a95b5e712fe8c4907e4d2799633942788a925937e34df296c27644be0",
+    "eval/e2e/09-doi-khong-toi-duoc.yaml": "b05f32b980473715f96d80c58e568ccb8de4e93413ba1fc4783bfb6045ff759b",
+    "eval/e2e/10-chia-se-lai.yaml": "43a906b87dad0d28e4263e15a222455c1361fcdcf940d29a353c1de56c889157"
+  },
+  "counts": {
+    "total": 50,
+    "pass": 50,
+    "fail": 0,
+    "known_defect": 0,
+    "violations": 0
+  },
+  "by_source": {
+    "live": 80,
+    "cached": 0,
+    "rules": 0
+  },
+  "seed": null,
+  "warning_vi": "Số trên tập phát triển; không dùng làm kết quả",
+  "machine": {
+    "cpu": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "cpu_count": 16,
+    "ram_gb": 31.7,
+    "os": "Windows 11",
+    "python": "3.12.16"
+  }
+}

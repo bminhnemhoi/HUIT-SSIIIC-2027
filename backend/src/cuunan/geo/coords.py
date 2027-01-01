@@ -6,8 +6,12 @@ import json
 import math
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from functools import cached_property
 from pathlib import Path
+
+import shapely
+from shapely import STRtree
 
 # "13.0912, 109.2345" hoặc link ...@13.09,109.23 / ?q=13.09,109.23 / ll=13.09,109.23
 _COORD = re.compile(r"(?<![\d.])(-?\d{1,2}\.\d{3,8})\s*[,;\s]\s*(-?\d{2,3}\.\d{3,8})(?![\d.])")
@@ -36,6 +40,9 @@ ILLUSTRATIVE_SOURCES = frozenset({ILLUSTRATIVE_SOURCE, "synthetic"})
 # F10 R-04: vùng khai ``source_type`` = ``quan_trac`` là quan trắc (sản phẩm ảnh vệ tinh lưu sẵn). Vùng khai loại khác là
 # tổng hợp. Vùng không khai ``source_type`` giữ cách cũ (theo ``source``) cho tới khi F10 T006 của Vai C chốt mặc định.
 OBSERVED_SOURCE_TYPE = "quan_trac"
+# Ảnh chụp cách tin quá lâu, trước hay sau, không nói được gì về chỗ đó lúc người dân báo (mặc định của
+# ``Settings.flood_image_max_gap_h``)
+MAX_IMAGE_GAP = timedelta(hours=48)
 
 
 def find_coordinates(text: str) -> tuple[float, float] | None:
@@ -113,6 +120,10 @@ class FloodZone:
     def contains(self, lat: float, lon: float) -> bool:
         return any(in_polygon(lon, lat, poly) for poly in self.polygons)
 
+    def speaks_of(self, at: datetime | None, max_gap: timedelta) -> bool:
+        """Ảnh có còn nói được về thời điểm ``at`` không. Vùng không ghi thời điểm ảnh (lớp minh họa) thì không xét."""
+        return at is None or self.captured_at is None or abs(at - self.captured_at) <= max_gap
+
 
 class FloodLayer:
     """Lớp vùng ngập (GeoJSON Polygon/MultiPolygon). Dùng làm bằng chứng ``vung_ngap``.
@@ -126,8 +137,12 @@ class FloodLayer:
         version: str,
         coverage: Polygons = (),
         path: Path | None = None,
+        max_gap: timedelta = MAX_IMAGE_GAP,
     ) -> None:
         self.zones = zones
+        self.max_gap = max_gap
+        # Khung bao của từng vùng: lớp thật có hàng nghìn đỉnh, mỗi điểm chỉ xét kỹ vài vùng có khung chứa nó
+        self._boxes = [_bounds(z.polygons) for z in zones]
         self.version = version
         # Vùng phủ cấp lớp (F10 GĐ1): ranh vùng quan sát của sản phẩm. Rỗng: không có vùng phủ. Điểm ngoài vùng phủ thì
         # lớp không kết luận gì, kể cả khi một đa giác ngập tràn ra ngoài ranh (AC-F10-16).
@@ -141,8 +156,13 @@ class FloodLayer:
             return "khong_co"
         return "minh_hoa" if all(z.illustrative for z in self.zones) else "quan_trac"
 
+    @property
+    def captured_at(self) -> datetime | None:
+        """Thời điểm ảnh của lớp quan trắc (mới nhất khi lớp ghép nhiều ảnh)."""
+        return max((z.captured_at for z in self.zones if z.captured_at is not None), default=None)
+
     @classmethod
-    def load(cls, path: Path) -> FloodLayer:
+    def load(cls, path: Path, *, max_gap: timedelta = MAX_IMAGE_GAP) -> FloodLayer:
         if not path.exists():
             return cls([], "none")
         gj = json.loads(path.read_text(encoding="utf-8"))
@@ -162,16 +182,63 @@ class FloodLayer:
                     depth_label=depth_labels.get(props.get("depth_class")),
                     source_type=_opt_str(props.get("source_type")),
                     provider=_opt_str(props.get("provider")),
-                    captured_at=_opt_time(props.get("captured_at")),
+                    captured_at=image_time(props.get("captured_at")),
                     attribution=_opt_str(props.get("attribution")),
                 )
             )
-        return cls(zones, f"{path.name}:{len(zones)}", polygons_of(gj.get("coverage") or {}), path)
+        coverage = polygons_of(gj.get("coverage") or {})
+        return cls(zones, f"{path.name}:{len(zones)}", coverage, path, max_gap)
 
-    def zone_at(self, lat: float, lon: float) -> FloodZone | None:
-        if self.coverage and not any(in_polygon(lon, lat, poly) for poly in self.coverage):
+    def covers(self, lat: float, lon: float) -> bool:
+        """Có ảnh ở điểm này không. Lớp không khai vùng phủ thì không biết ranh ảnh, coi như có."""
+        return not self.coverage or any(in_polygon(lon, lat, poly) for poly in self.coverage)
+
+    def zone_at(self, lat: float, lon: float, at: datetime | None = None) -> FloodZone | None:
+        """Vùng ngập chứa điểm. ``at``: thời điểm của tin; vùng có ảnh chụp cách thời điểm đó quá ``max_gap`` thì bỏ qua,
+        như điểm ngoài vùng phủ: không có bằng chứng, cũng không có kết luận "không ngập"."""
+        if not self.covers(lat, lon):
             return None
-        return next((z for z in self.zones if z.contains(lat, lon)), None)
+        for zone, (west, south, east, north) in zip(self.zones, self._boxes, strict=True):
+            in_box = west <= lon <= east and south <= lat <= north
+            if in_box and zone.contains(lat, lon) and zone.speaks_of(at, self.max_gap):
+                return zone
+        return None
+
+    @cached_property
+    def _observed(self) -> tuple[float, list[FloodZone], STRtree]:
+        """Các vùng quan trắc trên mặt phẳng mét, có chỉ mục: chỉ dựng khi có vị trí gần đúng cần hỏi."""
+        zones = [z for z in self.zones if not z.illustrative]
+        lat0 = zones[0].polygons[0][0][0][1] if zones else 0.0
+        shapes = []
+        for zone in zones:
+            flat = [[[_flat(x, y, lat0) for x, y in ring] for ring in poly] for poly in zone.polygons]
+            shapes.append(shapely.MultiPolygon([(rings[0], rings[1:]) for rings in flat]))
+        return lat0, zones, STRtree(shapes)
+
+    def water_within(
+        self, lat: float, lon: float, radius_m: float, at: datetime | None = None
+    ) -> tuple[FloodZone, float] | None:
+        """Vùng nước quan trắc gần điểm nhất trong bán kính ``radius_m``, kèm khoảng cách (m). Dùng cho vị trí gần đúng:
+        tâm xã khô không có nghĩa là hộ báo tin khô. Lớp minh họa không trả lời câu này."""
+        if not self.covers(lat, lon):
+            return None
+        lat0, zones, tree = self._observed
+        if not zones:
+            return None
+        found, metres = tree.query_nearest(
+            shapely.Point(_flat(lon, lat, lat0)),
+            max_distance=radius_m,
+            return_distance=True,
+            all_matches=False,
+        )
+        near = [(zones[k], float(m)) for k, m in zip(found, metres, strict=True)]
+        return next(((z, m) for z, m in near if z.speaks_of(at, self.max_gap)), None)
+
+
+def _flat(lon: float, lat: float, lat0: float) -> tuple[float, float]:
+    """Mét, chiếu phẳng quanh ``lat0``: đủ cho khoảng cách vài chục km."""
+    scale = math.radians(1) * EARTH_R_M
+    return lon * scale * math.cos(math.radians(lat0)), lat * scale
 
 
 def polygons_of(geom: dict) -> Polygons:
@@ -185,11 +252,19 @@ def polygons_of(geom: dict) -> Polygons:
     return tuple(tuple(tuple((float(x), float(y)) for x, y, *_ in ring) for ring in p) for p in polys)
 
 
+def _bounds(polygons: Polygons) -> tuple[float, float, float, float]:
+    outer = [p for poly in polygons if poly for p in poly[0]]
+    if not outer:
+        return (math.inf, math.inf, -math.inf, -math.inf)
+    xs, ys = [x for x, _ in outer], [y for _, y in outer]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 def _opt_str(value: object) -> str | None:
     return str(value).strip() or None if value is not None else None
 
 
-def _opt_time(value: object) -> datetime | None:
+def image_time(value: object) -> datetime | None:
     """Thời điểm ảnh ISO 8601 có múi giờ; thiếu hay sai dạng thì rỗng (không đoán múi giờ)."""
     if not isinstance(value, str):
         return None

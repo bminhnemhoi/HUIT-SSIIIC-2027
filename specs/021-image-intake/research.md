@@ -193,6 +193,8 @@ dự án; chưa có số đo của đội. Riêng R-01 có số đo từ 02/01/2
 
 - **Xóa EXIF**: Pillow mở ảnh, áp xoay theo thẻ Orientation, rồi lưu lại không kèm `exif` và `icc_profile`. Tệp được đặt
   tên theo sha256 của bản đã xóa. `exif_stripped = True` là điều kiện của validator trước mọi bước AI.
+- **Thẻ EXIF hỏng, ảnh hỏng, kho ảnh không ghi được** (31/12/2026): tin vẫn được nhận. EXIF không đọc được thì bỏ giờ chụp
+  và GPS, giữ hình; hình không giải mã hay không lưu được thì thành tệp đính kèm có cờ `dinh_dang_khong_doc_duoc`.
 - **GPS**: đọc `GPSInfo`, đổi ra độ thập phân, lưu vào `PiiVault` dạng `pii://geo/<hash>`, gắn với mã ảnh. Bàn trực chỉ
   hiện dòng "vị trí ghi trong ảnh — gợi ý, cần hỏi lại" kèm nút xem (chỉ `truc_xa`, `chi_huy`). Hệ thống không gọi
   `set_location`; cán bộ tự ghim nếu muốn.

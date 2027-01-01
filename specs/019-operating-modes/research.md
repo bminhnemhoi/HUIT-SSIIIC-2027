@@ -131,3 +131,25 @@ Mỗi mục có câu hỏi, quyết định, lý do và phương án đã loại
 - **Lý do**: số kế tiếp chưa ai giữ. Công tắc cần loại hành động mới, luật mới, API và giao diện (khoảng 13 giờ), trong
   khi đường găng trước giờ đóng băng đã kín và demo chạy cố định ở OFFLINE (README mục 4.1, D8).
 - **Đã loại**: dùng chung POL-003 cho việc đổi chế độ: POL-003 là luật về dữ liệu cá nhân gửi đám mây, khác mục đích.
+
+## R10. Chất lượng phát hiện mất mạng của bộ theo dõi (01/01/2027)
+
+- **Câu hỏi**: vì sao ba lần lỗi, nhịp 15 giây, chờ ổn định 10 phút? Mạng chập chờn thì bao lâu hạ nhầm một lần?
+- **Cơ sở**: Chen, Toueg và Aguilera (2002) đo một bộ phát hiện lỗi bằng hai thứ: phát hiện lỗi thật nhanh tới đâu, và tránh
+  báo nhầm tốt tới đâu. Hai điều này kéo ngược nhau, nên phải nói rõ cả hai.
+- **Cách đo**: chạy chính `ConnectivityMonitor` với hàm dò giả rớt ngẫu nhiên, 300 lần mỗi mức, đối chiếu công thức số lần
+  thử trung bình tới k lần lỗi liên tiếp: (1 − p^k) / ((1 − p) · p^k). Lần chạy lệch công thức tối đa 9%.
+
+| Tỷ lệ lời dò bị rớt dù mạng còn | Trung bình giữa hai lần hạ nhầm, k = 3 | Nếu k = 2 | Nếu k = 4 |
+|---|---|---|---|
+| 10% | 4,6 giờ | 0,5 giờ | 46 giờ |
+| 30% | 13 phút | 3,6 phút | 44 phút |
+
+- **Phát hiện mất mạng thật**: 30–45 giây khi lời dò lỗi ngay, 45–60 giây khi mỗi lời dò phải chờ hết 5 giây.
+- **Kết luận**: giữ k = 3. k = 2 hạ nhầm nhiều gấp mười lần ở mạng rớt 10%; k = 4 phát hiện chậm thêm 15–20 giây. Hạ nhầm
+  là hướng an toàn vì OFFLINE vẫn chạy đủ bằng quy tắc và mô hình cục bộ. Không đổi tham số nào.
+- **Hệ quả cần biết**: đề nghị nâng lại cần 40 lời dò tốt liền nhau. Ở mạng rớt 10%, mỗi khoảng 10 phút chỉ có 1,5% cơ hội đạt, nên
+  máy gần như không tự đề nghị; người chỉ huy vẫn nâng tay được.
+- **Giới hạn**: coi các lời dò rớt độc lập. Mạng thật rớt theo cụm, nên số giờ thật sẽ khác.
+
+Nguồn: W. Chen, S. Toueg, M. K. Aguilera. On the quality of service of failure detectors. IEEE Transactions on Computers 51(5), 561–580, 2002. https://doi.org/10.1109/TC.2002.1004595

@@ -170,7 +170,7 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 - [x] T036 [US6] [GĐ1] [Vai B] [~2h] Tầng vùng: lưới vuông 200 m, đếm tin có vị trí trong khung giờ, ngưỡng cấu hình; điểm `GET /api/silence-cells` và `POST /api/silence-cells/{cell_id}/check` — backend/src/cuunan/households/silence.py — DoD: T033, T035 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action, backend/tests/test_households_check.py::test_survey_cell_creates_area_check (mã ở `backend/src/cuunan/service/silence.py` và `CommandCenter.create_area_check`)
 - [ ] T037 [US6] [GĐ1] [Vai D] [~3h] Lớp "vùng im lặng" (ô tô gạch chéo theo hệ thiết kế F41) và "tầng hộ" (điểm theo trạng thái), nút bật tắt, chú giải, nhãn nguồn — web/src/components/map/silence-layers.tsx — DoD: phần hiển thị của T034 xanh
-- [ ] T038 [US6] [GĐ1] [Vai D] [~1.5h] Gom cụm có ngoại lệ cho hộ mất liên lạc không tự di chuyển được; cửa sổ ô có nút "đề nghị khảo sát vùng" — web/src/components/map/silence-layers.tsx — DoD: T034 xanh; `pnpm lint && pnpm typecheck` sạch
+- [x] T038 [US6] [GĐ1] [Vai D] [~1.5h] Gom cụm có ngoại lệ cho hộ mất liên lạc không tự di chuyển được; cửa sổ ô có nút "đề nghị khảo sát vùng" — web/src/components/map/silence-layers.tsx — DoD: T034 xanh; `pnpm lint && pnpm typecheck` sạch — Người soát độc lập xác nhận 30/12 (Claude, Minh chưa rà) — bằng chứng: web/src/components/map/silence-layers.ts, web/e2e/households.spec.ts, web/test/silence-layers.test.mjs
 
 **Điểm dừng**: User Story 6 kiểm được độc lập.
 

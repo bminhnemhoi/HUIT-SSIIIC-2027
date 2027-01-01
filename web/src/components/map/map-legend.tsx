@@ -1,11 +1,12 @@
 import { cn } from "@/lib/utils";
 import { ChevronUpIcon, SailboatIcon } from "lucide-react";
-import { type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { PriorityGlyph } from "@/components/console/marks";
 import type { Priority } from "@/lib/api/types";
 import { householdStateVi } from "@/lib/household-state";
 import { DEPTH_VI } from "@/lib/vocab";
 import { MAP_COLORS } from "./geo";
+import { LayerSwitch } from "./layer-switch";
 import { type ChoiceStorage, createLegendChoiceStore, legendBottomPx, legendOpen } from "./legend-state";
 import { HOUSEHOLD_STATES, type HouseholdShape, householdShape } from "./silence-layers";
 
@@ -43,53 +44,6 @@ export interface OverlayLegend {
   silenceNote: string;
 }
 
-/** Công tắc lớp: cả hàng bấm được, cao 40 px; trạng thái nói bằng chữ và hình, không chỉ màu. */
-function LayerSwitch({
-  label,
-  on,
-  note,
-  onChange,
-  children,
-}: {
-  label: string;
-  on: boolean;
-  note: string;
-  onChange: (on: boolean) => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        onClick={() => onChange(!on)}
-        className="flex min-h-10 w-full items-center gap-2 rounded-control px-2 py-1 text-left text-ink transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {children}
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{label}</span>
-          <span className="block text-xs text-ink-soft">{note}</span>
-        </span>
-        <span
-          className={cn(
-            "relative h-5 w-9 shrink-0 rounded-full border transition-colors",
-            on ? "border-ink bg-ink" : "border-rule-strong bg-secondary",
-          )}
-          aria-hidden
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 left-0.5 size-3.5 rounded-full transition-transform",
-              on ? "translate-x-4 bg-panel" : "bg-ink-soft",
-            )}
-          />
-        </span>
-      </button>
-    </li>
-  );
-}
-
 /** Hình trạng thái hộ trong chú giải, cùng bảng hình với điểm trên bản đồ. */
 function HouseholdGlyph({ shape, className }: { shape: HouseholdShape; className?: string }) {
   return (
@@ -120,10 +74,14 @@ export function MapLegend({
   mapBox,
   ready,
   overlay,
+  layers,
+  floodSource,
 }: {
   mapBox: RefObject<HTMLDivElement | null>;
   ready: boolean;
   overlay?: OverlayLegend;
+  layers?: ReactNode;
+  floodSource: string | null;
 }) {
   const panelId = useId();
   const choice = useSyncExternalStore(legendChoice.subscribe, legendChoice.get, () => null);
@@ -172,9 +130,19 @@ export function MapLegend({
         hidden={!open}
         className="glass legend-pop pointer-events-auto min-h-0 w-[19rem] max-w-full overflow-y-auto rounded-frame px-3.5 py-3"
       >
-        <LegendList overlay={overlay} />
+        <LegendList overlay={overlay} layers={layers} floodSource={floodSource} />
       </div>
     </div>
+  );
+}
+
+/** Ô gạch chéo một chiều như `silenceLayers`: thiếu dữ liệu, không phải an toàn. */
+function SilenceSwatch() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-ink-soft" aria-hidden>
+      <path d="M0 6 6 0M0 11 11 0M0 16 16 0M5 16 16 5M10 16l6-6" stroke="currentColor" strokeWidth="1" />
+      <rect x="0.75" y="0.75" width="14.5" height="14.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2" />
+    </svg>
   );
 }
 
@@ -187,12 +155,28 @@ const LEVELS: { priority: Priority; text: string }[] = [
 const ROW = "flex items-center gap-2.5";
 
 /** Nội dung chú giải (đủ các mục), dùng chung cho chú giải nổi và bảng chú giải ở thanh nút của Bàn trực. */
-export function LegendList({ overlay }: { overlay?: OverlayLegend }) {
+export function LegendList({
+  overlay,
+  layers,
+  floodSource,
+}: {
+  overlay?: OverlayLegend;
+  /** Nguồn của các vùng ngập đang vẽ (`floodSourcesVi`); `null` khi chưa có vùng nào. */
+  floodSource: string | null;
+  /** Mục `<li>` của các lớp vẽ bằng thành phần riêng (nguy cơ theo xã…), đứng trước hai lớp F38. */
+  layers?: ReactNode;
+}) {
   return (
     <div className="space-y-3 text-ui-sm">
-      {overlay && (
+      {layers && (
         <div>
           <p className="mb-2 font-semibold">Lớp dữ liệu</p>
+          <ul className="space-y-1">{layers}</ul>
+        </div>
+      )}
+      {overlay && (
+        <div>
+          {!layers && <p className="mb-2 font-semibold">Lớp dữ liệu</p>}
           <ul className="space-y-1">
             <LayerSwitch
               label="Hộ dân"
@@ -208,7 +192,7 @@ export function LegendList({ overlay }: { overlay?: OverlayLegend }) {
               note={overlay.silenceNote}
               onChange={overlay.onToggleSilence}
             >
-              <span className="size-4 shrink-0 border border-dashed border-ink-soft" aria-hidden />
+              <SilenceSwatch />
             </LayerSwitch>
           </ul>
           {overlay.households && (
@@ -224,8 +208,8 @@ export function LegendList({ overlay }: { overlay?: OverlayLegend }) {
           )}
           {overlay.silence && (
             <p className="mt-2 flex items-center gap-2 border-t border-rule pt-2 text-ink-soft">
-              <span className="size-4 shrink-0 border border-dashed border-ink-soft bg-secondary" aria-hidden />
-              Ô nền mờ, viền nét đứt: vùng im lặng
+              <SilenceSwatch />
+              Ô gạch chéo, viền nét đứt: có nhà trong vùng ngập mà chưa có tin
             </p>
           )}
         </div>
@@ -282,7 +266,9 @@ export function LegendList({ overlay }: { overlay?: OverlayLegend }) {
             </span>
           ))}
         </div>
-        <p className="mt-2 text-xs text-ink-soft">Nguồn: dữ liệu tổng hợp (bản demo); ô thông tin ghi nguồn từng vùng.</p>
+        <p className="mt-2 text-xs text-ink-soft">
+          {floodSource ? `Nguồn: ${floodSource}. Rê chuột lên một vùng để xem nguồn của vùng đó.` : "Chưa có vùng ngập nào trên bản đồ."}
+        </p>
       </div>
       <p className="text-xs text-ink-soft">Hình càng to thì càng nhiều người.</p>
     </div>

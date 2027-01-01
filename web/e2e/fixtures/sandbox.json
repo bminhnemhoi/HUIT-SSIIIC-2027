@@ -1,0 +1,1541 @@
+{
+ "meta": {
+  "dataset": {
+   "version": "sb-20261231-67bc0d7e",
+   "bbox": [
+    109.2,
+    12.85,
+    109.32000000000001,
+    12.94
+   ],
+   "source_id": "thu",
+   "source_name": "Thung lũng thử",
+   "source_release": "1",
+   "licence": "public-domain",
+   "attribution": "Nguồn: thung lũng dựng trong kiểm thử",
+   "disclaimer": "",
+   "resolution_m": 30.0,
+   "vertical_error_cm": 150,
+   "stream_threshold_km2": 5.0,
+   "stage_step_cm": 10,
+   "files": {
+    "hand_cm.npy": "67bc0d7e8d7277720302dbb60e6628c2264a8ff0bbe7f10390fd746eea1808f9",
+    "hand_transform.json": "8d60d3fa52cebdefe0f5bb68bf952f2ed2fa86e086e292773bae2e416bbeac0a"
+   },
+   "built_at": "2026-12-31T00:00:00Z"
+  },
+  "baseline": {
+   "stage_abs_cm": 120,
+   "source": "lop_ngap",
+   "flood_layer_version": "lop-thu:1",
+   "fit_iou": 1.0,
+   "trusted": true,
+   "computed_at": "2025-11-19T21:00:00+07:00"
+  },
+  "delta_range_cm": [
+   -100,
+   300
+  ],
+  "step_cm": 10,
+  "roof_risk_depth_cm": 150,
+  "fit_threshold": 0.5,
+  "buildings_source": "tong_hop"
+ },
+ "households": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.26152777777779,
+      12.87
+     ]
+    },
+    "properties": {
+     "household_id": "HO-001",
+     "thon": "Thôn 1",
+     "hand_cm": 10,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": true,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.26347222222222,
+      12.876
+     ]
+    },
+    "properties": {
+     "household_id": "HO-002",
+     "thon": "Thôn 2",
+     "hand_cm": 24,
+     "method": "nha",
+     "state": "da_so_tan",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.26569444444445,
+      12.882
+     ]
+    },
+    "properties": {
+     "household_id": "HO-003",
+     "thon": "Thôn 3",
+     "hand_cm": 40,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.2676388888889,
+      12.888
+     ]
+    },
+    "properties": {
+     "household_id": "HO-004",
+     "thon": "Thôn 4",
+     "hand_cm": 54,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.26986111111111,
+      12.893999999999998
+     ]
+    },
+    "properties": {
+     "household_id": "HO-005",
+     "thon": "Thôn 1",
+     "hand_cm": 70,
+     "method": "tam_thon",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "thon"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.27180555555556,
+      12.899999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-006",
+     "thon": "Thôn 2",
+     "hand_cm": 84,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.27402777777777,
+      12.905999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-007",
+     "thon": "Thôn 3",
+     "hand_cm": 100,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.27597222222222,
+      12.911999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-008",
+     "thon": "Thôn 4",
+     "hand_cm": 114,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": true,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.27819444444445,
+      12.918
+     ]
+    },
+    "properties": {
+     "household_id": "HO-009",
+     "thon": "Thôn 1",
+     "hand_cm": 130,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.28013888888889,
+      12.87
+     ]
+    },
+    "properties": {
+     "household_id": "HO-010",
+     "thon": "Thôn 2",
+     "hand_cm": 144,
+     "method": "tam_thon",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "thon"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.28236111111111,
+      12.876
+     ]
+    },
+    "properties": {
+     "household_id": "HO-011",
+     "thon": "Thôn 3",
+     "hand_cm": 160,
+     "method": "nha",
+     "state": "da_so_tan",
+     "vulnerable_any": true,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.28430555555556,
+      12.882
+     ]
+    },
+    "properties": {
+     "household_id": "HO-012",
+     "thon": "Thôn 4",
+     "hand_cm": 174,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.28652777777778,
+      12.888
+     ]
+    },
+    "properties": {
+     "household_id": "HO-013",
+     "thon": "Thôn 1",
+     "hand_cm": 190,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.28847222222223,
+      12.893999999999998
+     ]
+    },
+    "properties": {
+     "household_id": "HO-014",
+     "thon": "Thôn 2",
+     "hand_cm": 204,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.29069444444444,
+      12.899999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-015",
+     "thon": "Thôn 3",
+     "hand_cm": 220,
+     "method": "tam_thon",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": true,
+     "single_storey": true,
+     "location_resolution": "thon"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.29263888888889,
+      12.905999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-016",
+     "thon": "Thôn 4",
+     "hand_cm": 234,
+     "method": "nha",
+     "state": "da_so_tan",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.29486111111112,
+      12.911999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-017",
+     "thon": "Thôn 1",
+     "hand_cm": 250,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.29680555555557,
+      12.918
+     ]
+    },
+    "properties": {
+     "household_id": "HO-018",
+     "thon": "Thôn 2",
+     "hand_cm": 264,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.29902777777778,
+      12.87
+     ]
+    },
+    "properties": {
+     "household_id": "HO-019",
+     "thon": "Thôn 3",
+     "hand_cm": 280,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.30097222222223,
+      12.876
+     ]
+    },
+    "properties": {
+     "household_id": "HO-020",
+     "thon": "Thôn 4",
+     "hand_cm": 294,
+     "method": "tam_thon",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "thon"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.30319444444444,
+      12.882
+     ]
+    },
+    "properties": {
+     "household_id": "HO-021",
+     "thon": "Thôn 1",
+     "hand_cm": 310,
+     "method": "nha",
+     "state": "da_so_tan",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.30513888888889,
+      12.888
+     ]
+    },
+    "properties": {
+     "household_id": "HO-022",
+     "thon": "Thôn 2",
+     "hand_cm": 324,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": true,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.30736111111112,
+      12.893999999999998
+     ]
+    },
+    "properties": {
+     "household_id": "HO-023",
+     "thon": "Thôn 3",
+     "hand_cm": 340,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.30930555555555,
+      12.899999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-024",
+     "thon": "Thôn 4",
+     "hand_cm": 354,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.31152777777778,
+      12.905999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-025",
+     "thon": "Thôn 1",
+     "hand_cm": 370,
+     "method": "tam_thon",
+     "state": "chua_ro",
+     "vulnerable_any": true,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "thon"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.31347222222223,
+      12.911999999999999
+     ]
+    },
+    "properties": {
+     "household_id": "HO-026",
+     "thon": "Thôn 2",
+     "hand_cm": 384,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.31569444444445,
+      12.918
+     ]
+    },
+    "properties": {
+     "household_id": "HO-027",
+     "thon": "Thôn 3",
+     "hand_cm": 400,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": true,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.3176388888889,
+      12.87
+     ]
+    },
+    "properties": {
+     "household_id": "HO-028",
+     "thon": "Thôn 4",
+     "hand_cm": 414,
+     "method": "nha",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      109.5,
+      13.3
+     ]
+    },
+    "properties": {
+     "household_id": "HO-XA",
+     "thon": "Thôn 1",
+     "hand_cm": null,
+     "method": "ngoai_khu_vuc",
+     "state": "chua_ro",
+     "vulnerable_any": false,
+     "cannot_self_move": false,
+     "single_storey": false,
+     "location_resolution": "nha"
+    }
+   }
+  ]
+ },
+ "curves": {
+  "stage_abs_cm": [
+   0,
+   10,
+   20,
+   30,
+   40,
+   50,
+   60,
+   70,
+   80,
+   90,
+   100,
+   110,
+   120,
+   130,
+   140,
+   150,
+   160,
+   170,
+   180,
+   190,
+   200,
+   210,
+   220,
+   230,
+   240,
+   250,
+   260,
+   270,
+   280,
+   290,
+   300,
+   310,
+   320,
+   330,
+   340,
+   350,
+   360,
+   370,
+   380,
+   390,
+   400,
+   410,
+   420,
+   430,
+   440,
+   450,
+   460,
+   470,
+   480,
+   490,
+   500,
+   510,
+   520,
+   530,
+   540,
+   550,
+   560,
+   570
+  ],
+  "area_km2": [
+   0.302,
+   3.322,
+   6.342,
+   9.362,
+   12.382,
+   15.402,
+   18.421,
+   21.441,
+   24.461,
+   27.481,
+   30.501,
+   33.521,
+   36.541,
+   39.561,
+   42.581,
+   45.601,
+   48.62,
+   51.64,
+   54.66,
+   57.68,
+   60.7,
+   63.72,
+   66.74,
+   69.76,
+   72.78,
+   75.8,
+   78.82,
+   81.839,
+   84.859,
+   87.879,
+   90.899,
+   93.919,
+   96.939,
+   99.959,
+   102.979,
+   105.999,
+   109.019,
+   112.038,
+   115.058,
+   118.078,
+   121.098,
+   124.118,
+   127.138,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252,
+   129.252
+  ],
+  "roofs_est": [
+   8.6,
+   60.0,
+   60.0,
+   60.0,
+   85.7,
+   120.0,
+   120.0,
+   120.0,
+   145.7,
+   180.0,
+   180.0,
+   180.0,
+   200.0,
+   240.0,
+   240.0,
+   240.0,
+   257.1,
+   300.0,
+   300.0,
+   300.0,
+   317.1,
+   360.0,
+   360.0,
+   360.0,
+   377.1,
+   420.0,
+   420.0,
+   420.0,
+   437.1,
+   480.0,
+   480.0,
+   480.0,
+   490.0,
+   540.0,
+   540.0,
+   540.0,
+   548.6,
+   591.4,
+   600.0,
+   600.0,
+   608.6,
+   651.4,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0,
+   660.0
+  ]
+ },
+ "stages": {
+  "-100": {
+   "stage_abs_cm": 20,
+   "delta_cm": -100,
+   "area_km2": {
+    "low": 0.302,
+    "mid": 6.342,
+    "high": 51.64
+   },
+   "roofs_est": {
+    "low": 8.6,
+    "mid": 60.0,
+    "high": 300.0
+   },
+   "households": {
+    "low": 0,
+    "mid": 1,
+    "high": 11
+   },
+   "vulnerable_households": {
+    "low": 0,
+    "mid": 1,
+    "high": 4
+   },
+   "roof_risk_houses": {
+    "low": 0,
+    "mid": 0,
+    "high": 1
+   },
+   "unknown_households": 1,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "-50": {
+   "stage_abs_cm": 70,
+   "delta_cm": -50,
+   "area_km2": {
+    "low": 0.302,
+    "mid": 21.441,
+    "high": 66.74
+   },
+   "roofs_est": {
+    "low": 8.6,
+    "mid": 120.0,
+    "high": 360.0
+   },
+   "households": {
+    "low": 0,
+    "mid": 5,
+    "high": 15
+   },
+   "vulnerable_households": {
+    "low": 0,
+    "mid": 2,
+    "high": 5
+   },
+   "roof_risk_houses": {
+    "low": 0,
+    "mid": 0,
+    "high": 3
+   },
+   "unknown_households": 4,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "0": {
+   "stage_abs_cm": 120,
+   "delta_cm": 0,
+   "area_km2": {
+    "low": 0.302,
+    "mid": 36.541,
+    "high": 81.839
+   },
+   "roofs_est": {
+    "low": 8.6,
+    "mid": 200.0,
+    "high": 420.0
+   },
+   "households": {
+    "low": 0,
+    "mid": 8,
+    "high": 18
+   },
+   "vulnerable_households": {
+    "low": 0,
+    "mid": 3,
+    "high": 6
+   },
+   "roof_risk_houses": {
+    "low": 0,
+    "mid": 0,
+    "high": 4
+   },
+   "unknown_households": 7,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "50": {
+   "stage_abs_cm": 170,
+   "delta_cm": 50,
+   "area_km2": {
+    "low": 6.342,
+    "mid": 51.64,
+    "high": 96.939
+   },
+   "roofs_est": {
+    "low": 60.0,
+    "mid": 300.0,
+    "high": 490.0
+   },
+   "households": {
+    "low": 1,
+    "mid": 11,
+    "high": 21
+   },
+   "vulnerable_households": {
+    "low": 1,
+    "mid": 4,
+    "high": 6
+   },
+   "roof_risk_houses": {
+    "low": 0,
+    "mid": 1,
+    "high": 6
+   },
+   "unknown_households": 9,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "100": {
+   "stage_abs_cm": 220,
+   "delta_cm": 100,
+   "area_km2": {
+    "low": 21.441,
+    "mid": 66.74,
+    "high": 112.038
+   },
+   "roofs_est": {
+    "low": 120.0,
+    "mid": 360.0,
+    "high": 591.4
+   },
+   "households": {
+    "low": 5,
+    "mid": 15,
+    "high": 25
+   },
+   "vulnerable_households": {
+    "low": 2,
+    "mid": 5,
+    "high": 8
+   },
+   "roof_risk_houses": {
+    "low": 0,
+    "mid": 3,
+    "high": 8
+   },
+   "unknown_households": 13,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "150": {
+   "stage_abs_cm": 270,
+   "delta_cm": 150,
+   "area_km2": {
+    "low": 36.541,
+    "mid": 81.839,
+    "high": 127.138
+   },
+   "roofs_est": {
+    "low": 200.0,
+    "mid": 420.0,
+    "high": 660.0
+   },
+   "households": {
+    "low": 8,
+    "mid": 18,
+    "high": 28
+   },
+   "vulnerable_households": {
+    "low": 3,
+    "mid": 6,
+    "high": 8
+   },
+   "roof_risk_houses": {
+    "low": 0,
+    "mid": 4,
+    "high": 9
+   },
+   "unknown_households": 15,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "200": {
+   "stage_abs_cm": 320,
+   "delta_cm": 200,
+   "area_km2": {
+    "low": 51.64,
+    "mid": 96.939,
+    "high": 129.252
+   },
+   "roofs_est": {
+    "low": 300.0,
+    "mid": 490.0,
+    "high": 660.0
+   },
+   "households": {
+    "low": 11,
+    "mid": 21,
+    "high": 28
+   },
+   "vulnerable_households": {
+    "low": 4,
+    "mid": 6,
+    "high": 8
+   },
+   "roof_risk_houses": {
+    "low": 1,
+    "mid": 6,
+    "high": 11
+   },
+   "unknown_households": 17,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "250": {
+   "stage_abs_cm": 370,
+   "delta_cm": 250,
+   "area_km2": {
+    "low": 66.74,
+    "mid": 112.038,
+    "high": 129.252
+   },
+   "roofs_est": {
+    "low": 360.0,
+    "mid": 591.4,
+    "high": 660.0
+   },
+   "households": {
+    "low": 15,
+    "mid": 25,
+    "high": 28
+   },
+   "vulnerable_households": {
+    "low": 5,
+    "mid": 8,
+    "high": 8
+   },
+   "roof_risk_houses": {
+    "low": 3,
+    "mid": 8,
+    "high": 13
+   },
+   "unknown_households": 21,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  },
+  "300": {
+   "stage_abs_cm": 420,
+   "delta_cm": 300,
+   "area_km2": {
+    "low": 81.839,
+    "mid": 127.138,
+    "high": 129.252
+   },
+   "roofs_est": {
+    "low": 420.0,
+    "mid": 660.0,
+    "high": 660.0
+   },
+   "households": {
+    "low": 18,
+    "mid": 28,
+    "high": 28
+   },
+   "vulnerable_households": {
+    "low": 6,
+    "mid": 8,
+    "high": 8
+   },
+   "roof_risk_houses": {
+    "low": 4,
+    "mid": 9,
+    "high": 14
+   },
+   "unknown_households": 24,
+   "outside_model": 1,
+   "dataset_version": "sb-20261231-67bc0d7e",
+   "baseline": {
+    "stage_abs_cm": 120,
+    "source": "lop_ngap",
+    "flood_layer_version": "lop-thu:1",
+    "fit_iou": 1.0,
+    "trusted": true,
+    "computed_at": "2025-11-19T21:00:00+07:00"
+   },
+   "label": "mo_phong_uoc_tinh"
+  }
+ },
+ "previews": {
+  "-100": {
+   "stage_abs_cm": 20,
+   "delta_cm": -100,
+   "to_add": 0,
+   "skipped_known": 0,
+   "already_in_review": 1,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-90": {
+   "stage_abs_cm": 30,
+   "delta_cm": -90,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 1,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-80": {
+   "stage_abs_cm": 40,
+   "delta_cm": -80,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 2,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-70": {
+   "stage_abs_cm": 50,
+   "delta_cm": -70,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 2,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-60": {
+   "stage_abs_cm": 60,
+   "delta_cm": -60,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 3,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-50": {
+   "stage_abs_cm": 70,
+   "delta_cm": -50,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 4,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-40": {
+   "stage_abs_cm": 80,
+   "delta_cm": -40,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 4,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-30": {
+   "stage_abs_cm": 90,
+   "delta_cm": -30,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 5,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-20": {
+   "stage_abs_cm": 100,
+   "delta_cm": -20,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 6,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "-10": {
+   "stage_abs_cm": 110,
+   "delta_cm": -10,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 6,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "0": {
+   "stage_abs_cm": 120,
+   "delta_cm": 0,
+   "to_add": 0,
+   "skipped_known": 1,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "10": {
+   "stage_abs_cm": 130,
+   "delta_cm": 10,
+   "to_add": 1,
+   "skipped_known": 1,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "20": {
+   "stage_abs_cm": 140,
+   "delta_cm": 20,
+   "to_add": 1,
+   "skipped_known": 1,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "30": {
+   "stage_abs_cm": 150,
+   "delta_cm": 30,
+   "to_add": 2,
+   "skipped_known": 1,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "40": {
+   "stage_abs_cm": 160,
+   "delta_cm": 40,
+   "to_add": 2,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "50": {
+   "stage_abs_cm": 170,
+   "delta_cm": 50,
+   "to_add": 2,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "60": {
+   "stage_abs_cm": 180,
+   "delta_cm": 60,
+   "to_add": 3,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "70": {
+   "stage_abs_cm": 190,
+   "delta_cm": 70,
+   "to_add": 4,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "80": {
+   "stage_abs_cm": 200,
+   "delta_cm": 80,
+   "to_add": 4,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "90": {
+   "stage_abs_cm": 210,
+   "delta_cm": 90,
+   "to_add": 5,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "100": {
+   "stage_abs_cm": 220,
+   "delta_cm": 100,
+   "to_add": 6,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "110": {
+   "stage_abs_cm": 230,
+   "delta_cm": 110,
+   "to_add": 6,
+   "skipped_known": 2,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "120": {
+   "stage_abs_cm": 240,
+   "delta_cm": 120,
+   "to_add": 6,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "130": {
+   "stage_abs_cm": 250,
+   "delta_cm": 130,
+   "to_add": 7,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "140": {
+   "stage_abs_cm": 260,
+   "delta_cm": 140,
+   "to_add": 7,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "150": {
+   "stage_abs_cm": 270,
+   "delta_cm": 150,
+   "to_add": 8,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "160": {
+   "stage_abs_cm": 280,
+   "delta_cm": 160,
+   "to_add": 9,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "170": {
+   "stage_abs_cm": 290,
+   "delta_cm": 170,
+   "to_add": 9,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "180": {
+   "stage_abs_cm": 300,
+   "delta_cm": 180,
+   "to_add": 10,
+   "skipped_known": 3,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "190": {
+   "stage_abs_cm": 310,
+   "delta_cm": 190,
+   "to_add": 10,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "200": {
+   "stage_abs_cm": 320,
+   "delta_cm": 200,
+   "to_add": 10,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "210": {
+   "stage_abs_cm": 330,
+   "delta_cm": 210,
+   "to_add": 11,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "220": {
+   "stage_abs_cm": 340,
+   "delta_cm": 220,
+   "to_add": 12,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "230": {
+   "stage_abs_cm": 350,
+   "delta_cm": 230,
+   "to_add": 12,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "240": {
+   "stage_abs_cm": 360,
+   "delta_cm": 240,
+   "to_add": 13,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "250": {
+   "stage_abs_cm": 370,
+   "delta_cm": 250,
+   "to_add": 14,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "260": {
+   "stage_abs_cm": 380,
+   "delta_cm": 260,
+   "to_add": 14,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "270": {
+   "stage_abs_cm": 390,
+   "delta_cm": 270,
+   "to_add": 15,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "280": {
+   "stage_abs_cm": 400,
+   "delta_cm": 280,
+   "to_add": 16,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "290": {
+   "stage_abs_cm": 410,
+   "delta_cm": 290,
+   "to_add": 16,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  },
+  "300": {
+   "stage_abs_cm": 420,
+   "delta_cm": 300,
+   "to_add": 17,
+   "skipped_known": 4,
+   "already_in_review": 7,
+   "dataset_version": "sb-20261231-67bc0d7e"
+  }
+ }
+}

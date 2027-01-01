@@ -117,6 +117,46 @@ test("tang ho va vung im lang tren ban do", async ({ page, request }) => {
     for (const p of await drawn(page, "hh-points")) expect(p.state).toBe(known.get(String(p.household_id)));
   });
 
+  await test.step("hinh cua moi ho theo dung trang thai; ho chua ro noi hon ho da ro (AC-F38-18)", async () => {
+    // Hình MapLibre thật sự vẽ, không phải thuộc tính của điểm: mọi hộ dùng chung một hình thì ca này phải đỏ.
+    const marks = async (state: string, layer: string) => {
+      const h = households.find((x) => x.properties.state === state && !(state === "mat_lien_lac" && x.properties.cannot_self_move !== (layer === "hh-alone")));
+      if (!h) return null;
+      await page.evaluate((c) => {
+        (window as unknown as { __cuunanMap: MLMap }).__cuunanMap.jumpTo({ center: c, zoom: 17 });
+      }, h.geometry.coordinates);
+      await mapReady(page);
+      return page.evaluate((id) => {
+        const m = (window as unknown as { __cuunanMap: MLMap }).__cuunanMap;
+        return m.queryRenderedFeatures({ layers: [id] }).map((f) => {
+          const look = f.layer as unknown as { layout: Record<string, unknown>; paint: Record<string, unknown> };
+          const image = look.layout["icon-image"] as string | { name: string };
+          return {
+            state: String(f.properties.state),
+            image: typeof image === "string" ? image : image.name,
+            size: Number(look.layout["icon-size"]),
+            opacity: Number(look.paint["icon-opacity"] ?? 1),
+          };
+        });
+      }, layer);
+    };
+    const seen = new Map<string, { image: string; size: number; opacity: number }>();
+    for (const [state, layer] of [["chua_ro", "hh-points"], ["da_so_tan", "hh-points"], ["mat_lien_lac", "hh-alone"]] as const) {
+      const list = await marks(state, layer);
+      expect(list?.length, `S1 phải có hộ ${state} để so hình`).toBeGreaterThan(0);
+      for (const it of list!) {
+        expect(it.image).toBe(`hh:${it.state}`);
+        seen.set(it.state, it);
+      }
+    }
+    expect(new Set([...seen.values()].map((v) => v.image)).size).toBe(seen.size);
+    const quiet = seen.get("da_so_tan")!;
+    for (const state of ["chua_ro", "mat_lien_lac"]) {
+      expect(seen.get(state)!.size).toBeGreaterThan(quiet.size);
+      expect(seen.get(state)!.opacity).toBeGreaterThan(quiet.opacity);
+    }
+  });
+
   await test.step("vung im lang: noi ro du lieu tong hop, de nghi khao sat khong bam hai lan", async () => {
     await page.getByRole("switch", { name: /^Hộ dân/ }).click(); // tắt tầng hộ để cú bấm rơi vào ô
     await expect.poll(async () => (await drawn(page, "hh-points")).length).toBe(0);
@@ -146,6 +186,14 @@ test("tang ho va vung im lang tren ban do", async ({ page, request }) => {
       await page.mouse.click(at.x, at.y);
     };
     for (const p of await drawn(page, "silence-fill")) expect(p.is_silent).toBe(true);
+    // Gạch chéo theo hệ thiết kế (T037): thiếu tin thì không được tô như một mức.
+    expect(
+      await page.evaluate(() => {
+        const m = (window as unknown as { __cuunanMap: MLMap }).__cuunanMap;
+        const pattern = m.getPaintProperty("silence-fill", "fill-pattern") as string;
+        return { pattern, loaded: m.hasImage(pattern) };
+      }),
+    ).toEqual({ pattern: "silence-hatch", loaded: true });
     await clickCell();
     const popup = page.locator(".maplibregl-popup");
     await expect(popup).toContainText(/Vùng im lặng · \d+ nhà trong vùng ngập/);
@@ -174,12 +222,12 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   const external = await blockExternal(page);
   await become(page, "truc_xa", "e2e-truc-xa");
   const households = await householdsOf(request);
-  // Một điểm cách mọi hộ hơn 100 m (máy không tự gắn) nhưng có hộ trong 1 km (có ứng viên để chọn).
+  // Một điểm cách mọi hộ hơn 100 m (máy không tự gắn) nhưng có ít nhất HAI hộ trong 1 km, để người trực thật sự phải chọn.
   const all = households.map((h) => h.geometry.coordinates);
   let spot: [number, number] | undefined;
   for (const [lon, lat] of all) {
     const at: [number, number] = [lon, lat + 0.0025];
-    if (all.every((o) => metres(o, at) > 150)) {
+    if (all.every((o) => metres(o, at) > 150) && all.filter((o) => metres(o, at) < 900).length >= 2) {
       spot = at;
       break;
     }
@@ -192,7 +240,10 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   const near = (await (
     await request.get(`${API}/api/incidents/${id}/household-candidates`, { headers: TRUC_XA })
   ).json()) as { household_id: string; distance_m: number }[];
-  expect(near.length, "Phải có hộ gần đó để chọn").toBeGreaterThan(0);
+  expect(near.length, "Phải có ít nhất hai hộ gần đó để chọn").toBeGreaterThanOrEqual(2);
+  // Chọn ứng viên thứ HAI: chọn hộ đầu thì giao diện luôn gửi hộ gần nhất cũng vẫn xanh.
+  const chosen = near[1];
+  expect(chosen.household_id).not.toBe(near[0].household_id);
 
   await page.goto(`/?id=${encodeURIComponent(id)}`);
   await page.getByRole("tab", { name: /^Bằng chứng/ }).click();
@@ -202,11 +253,11 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   await expect(options).toHaveCount(near.length);
   const button = page.getByRole("button", { name: "Gắn hộ này" });
   await expect(button).toBeDisabled(); // máy không chọn hộ
-  const row = group.locator("label").filter({ hasText: near[0].household_id });
-  await expect(row).toContainText(`${Math.round(near[0].distance_m)} m`);
+  const row = group.locator("label").filter({ hasText: chosen.household_id });
+  await expect(row).toContainText(`${Math.round(chosen.distance_m)} m`);
   await row.click();
   await button.click();
-  await expect(page.getByText(`Đã gắn hộ ${near[0].household_id}`).first()).toBeVisible();
+  await expect(page.getByText(`Đã gắn hộ ${chosen.household_id}`).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hộ gắn với sự vụ" })).toBeVisible();
   await expect(group).toHaveCount(0);
 
@@ -217,7 +268,7 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   // F08 T018: vị trí từ máy của người gửi có Plus Code để đọc qua điện thoại hoặc bộ đàm.
   expect(detail.location.plus_code).toMatch(/^[2-9A-Z]{8}\+[2-9A-Z]{2,}$/);
   await expect(page.getByText(detail.location.plus_code, { exact: true })).toBeVisible();
-  expect(detail.household_links).toMatchObject([{ household_id: near[0].household_id, method: "nguoi_chon" }]);
+  expect(detail.household_links).toMatchObject([{ household_id: chosen.household_id, method: "nguoi_chon" }]);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -248,6 +299,28 @@ test("ghi tinh trang mot ho thi ho roi hang ra soat", async ({ page, request }) 
   expect(after.total).toBe(before.total - 1);
   expect(after.rows.map((r) => r.household_id)).not.toContain(target);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("dan danh sach ma ho da so tan: ho co trong so roi hang, ma la bao lai", async ({ page, request }) => {
+  await blockExternal(page);
+  await become(page, "truc_xa", "e2e-truc-xa");
+  const review = async () =>
+    (await (await request.get(`${API}/api/households/review`, { headers: TRUC_XA })).json()) as {
+      total: number;
+      rows: { household_id: string }[];
+    };
+  const before = await review();
+  const ids = before.rows.slice(0, 2).map((r) => r.household_id);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: /hộ chưa rõ tình trạng/ }).click();
+  const card = page.getByRole("region", { name: "Rà soát hộ" });
+  await card.getByRole("button", { name: "Ghi hàng loạt cho điểm sơ tán" }).click();
+  await card.getByLabel("Mã hộ đã có mặt (mỗi dòng một mã)").fill([...ids, "HO-KHONG-CO"].join("\n"));
+  await card.getByRole("button", { name: "Ghi 3 hộ đã sơ tán" }).click();
+  await expect(card.getByRole("status").filter({ hasText: "HO-KHONG-CO" }), "mã không có trong sổ phải được nêu ra").toBeVisible();
+  for (const id of ids) await expect(card.getByRole("listitem").filter({ hasText: id })).toHaveCount(0);
+  expect((await review()).total).toBe(before.total - 2);
 });
 
 test("doi danh dau ho da kiem tra tren the", async ({ page, request }) => {

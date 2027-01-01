@@ -8,7 +8,7 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 - **Mục đích**: Bộ ca hồi quy đường ống tiếp nhận — trích xuất — vị trí — xếp mức ưu tiên chạy tự động trong CI (`test_eval_cases.py`) và promptfoo.
 - **Nguồn và mẫu hình**: 111 ca tổng hợp; 43 ca đầu gồm 21 ca ban đầu (tiếng Việt có dấu, không dấu, teencode, tên hành chính cũ, che SĐT) và ca 22–43 từ phiên dò thử gõ trực tiếp ngày 10/12/2026 (tiếng Anh, tọa độ độ-phút-giây, câu hỗn hợp "đã an toàn nhưng..."). Ca 109–111 trộn tiếng Việt và tiếng Anh trong một câu (24/12/2026).
-- **Đáp án từng trường** (F07 T034): ca 01–21 có `metadata.labels` với đúng 7 khóa `hazards`, `vulnerable` (danh sách mã), `people_count` (số hoặc null), `water_trend` (mã), `reporter_is_victim` (đúng, sai hoặc null), `says_already_safe` (đúng hoặc sai), `commune_code` (chuỗi 5 chữ số hoặc null). null là tin không nói. Tập giữ riêng của F24 dùng cùng định dạng thì `cuunan.replay.field_f1.score_field_f1` đọc thẳng được. Nhãn đề xuất do AI ngày 24/12/2026, chưa ai rà.
+- **Đáp án từng trường** (F07 T034): ca 01–21 có `metadata.labels` với đúng 7 khóa `hazards`, `vulnerable` (danh sách mã), `people_count` (số hoặc null), `water_trend` (mã), `reporter_is_victim` (đúng, sai hoặc null), `says_already_safe` (đúng hoặc sai), `commune_code` (chuỗi 5 chữ số hoặc null). null là tin không nói. Tập giữ riêng của F24 dùng cùng định dạng thì `cuunan.replay.field_f1.score_field_f1` đọc thẳng được. Nhãn đề xuất do AI ngày 24/12/2026, chưa ai rà. Phiếu cho người thứ hai: `eval/cases/tiep-nhan-phieu-ra.csv` (mở bằng Excel, đọc ít nhất năm dòng đầu, ghi trường sai và đáp án đúng vào hai cột cuối; dòng nào đúng cả thì ghi "đúng").
 - **Cách sinh**: Đội viết tay (có hỗ trợ AI rà cấu trúc, đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md`).
 - **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
 - **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dùng dải tổng hợp `0900000xxx`, tên người chỉ dạng viết tắt `"chị H."`, không chứa PII thật (quét bởi `scan_pii.py` và kiểm AG6 trong `eval/grade.py`).
@@ -104,10 +104,10 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 ## `image.yaml`
 
 - **Mục đích**: Ca mô tả ảnh bằng mô hình đọc ảnh cục bộ (F21, `T016`): mức nước, có người trên mái hay không, số người. Chạy trong `eval/promptfooconfig.yaml`, chấm bằng `grade_image` của `eval/grade.py`. Không có mô hình hoặc chưa có tệp ảnh thì ca được bỏ qua kèm lý do.
-- **Nguồn và mẫu hình**: 2 ca. Ca `mai-nha-khong-nguoi` dùng hình vẽ của kịch bản S5. Ca `mo-ta-anh-mai-nha` theo `specs/021-image-intake/contracts/vision-output.md`, dùng ảnh `th-01` của bộ phát triển (`data/media/dev/`, F21 `T005`).
-- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Hình vẽ bằng mã trong `data/tools/build_s5.py`; ảnh `th-01` dựng bằng Blender, mã ở `data/tools/render_image_dev.py`.
-- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp; hình vẽ và ảnh dựng 3D, không phải ảnh chụp.
-- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người, không có người thật: hai người trên mái của `th-01` là hình dựng 3D.
+- **Nguồn và mẫu hình**: 2 ca. Ca `mai-nha-khong-nguoi` dùng hình vẽ của kịch bản S5. Ca `mo-ta-anh-mai-nha` theo `specs/021-image-intake/contracts/vision-output.md`, dùng hình vẽ `data/media/dev/mai-nha-hai-nguoi.png`.
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Hình vẽ bằng mã trong `data/tools/build_s5.py` và `data/tools/build_media_dev.py`.
+- **Tổng hợp hay thật**: 100% dữ liệu tổng hợp; hình vẽ, không phải ảnh chụp.
+- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người, không có người thật: hai người trên mái là hình vẽ.
 - **Trạng thái rà nhãn**: Kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
 - **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
 - **Giấy phép**: CC BY 4.0.

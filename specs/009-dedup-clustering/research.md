@@ -260,6 +260,7 @@ thường sót lại ("vách", "rẫy", "vườn"): không liệt kê hết đư
   chặn được trích dẫn bịa, không chặn được suy luận sai. Đề nghị cho Q2: không bật `gop`; nếu cần thì chỉ `goi_y`.
 - **Đã quyết ngày 23/12/2026 (Vai A, qua câu hỏi): chỉ gợi ý** (Q2). Chế độ `gop` bị bỏ: công tắc
   `CUUNAN_DEDUP_ADJUDICATION` chỉ còn `tat` (mặc định) và `goi_y`; cấu hình cũ đặt `gop` thì hệ thống không khởi động.
+- **Đo lại với mô hình ghim `qwen3:1.7b` ngày 30/12/2026** (`npx promptfoo@0.126.0 eval -c eval/dedup-pairs.yaml -j 1 --no-cache`, commit `476823ef`, máy Intel i7-11850H / 31,7 GB RAM / NVIDIA T1200 4 GB, tập phát triển): lượt `gia-lap` đạt **8/8**; lượt `ollama` đạt **6/8**, mất 1,2–1,9 giây mỗi cặp sau khi nạp mô hình (dưới hạn 5 giây). Trên 3 cặp cùng hộ chỉ 1/3 ra `CO` (ca 08), 2/3 ra `KHONG_CHAC` (giữ cờ an toàn); trên 5 cặp khác hộ vẫn **gộp nhầm 2/5** (ca 03 và 07). Kết quả này củng cố quyết định Q2 của Vai A là giữ tắt mặc định và không cho phép tự gộp.
 
 ## R9 — Đo trên kịch bản giữ riêng (GĐ1)
 
