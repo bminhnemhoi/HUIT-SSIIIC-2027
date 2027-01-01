@@ -465,7 +465,9 @@ def plan_dispatch(
     single = (
         frozenset(t.team_id for t in free if t.mode in ROUTED_MODES) if flood is not None else frozenset()
     )
-    jobs = sorted(s.jobs, key=lambda i: i.incident_id)  # thứ tự mã: kết quả không theo thứ tự dòng đầu vào
+    # Theo giờ báo và chỗ, không theo mã: mã sự vụ sinh ngẫu nhiên, xếp theo nó thì hai lần phát lại cùng một kịch bản cho
+    # hai phương án khác nhau. Mã chỉ để phá hòa cuối cùng, để kết quả không theo thứ tự dòng đầu vào.
+    jobs = sorted(s.jobs, key=lambda i: (i.first_reported_at, i.location.lat, i.location.lon, i.incident_id))
     teams_by_id = sorted(free, key=lambda t: t.team_id)
     # Cặp (đội, sự vụ) mà lệnh không đưa đội tới tận nơi: xe dừng ở mép nước, hoặc đội đã báo không tiếp cận được.
     short = failed
