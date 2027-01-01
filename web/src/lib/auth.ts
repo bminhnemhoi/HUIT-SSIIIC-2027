@@ -31,6 +31,8 @@ export interface Session {
   identity: Identity;
   displayName: string;
   communes: string[];
+  /** Đội mà tài khoản đội trưởng thuộc về; vai khác thì null. */
+  teamId: string | null;
   expiresAt: string;
 }
 
@@ -102,6 +104,7 @@ async function fetchSession(): Promise<Session> {
     identity: { actorId: me.user_id, role: me.role },
     displayName: me.display_name || me.user_id,
     communes: me.communes,
+    teamId: me.team_id ?? null,
     expiresAt: me.expires_at,
   };
 }

@@ -7,6 +7,7 @@ import { IncidentMap, type MapRoute } from "@/components/map/incident-map";
 import { SimulatedLabel } from "@/components/design/labels";
 import { useFloodZones, useHealth, useIncidents, useTeams } from "@/lib/api/queries";
 import { useTeamCards } from "@/lib/api/queries-orders";
+import { useAuth } from "@/lib/auth";
 import { fmtTime } from "@/lib/format";
 import { roleHint, roleLabel, useIdentity } from "@/lib/identity";
 import { withdrawnCards } from "@/lib/task-card";
@@ -18,15 +19,23 @@ import { TeamCard } from "./team-card";
 
 const ACTIVE = ["ASSIGNED", "EN_ROUTE"];
 
-/** Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. Thiết kế cho điện thoại. */
-export function FieldView() {
+/**
+ * Hiện trường (F15, mô phỏng GĐ0): đội trưởng xem nhiệm vụ được giao và báo trạng thái. Thiết kế cho điện thoại.
+ * Có đăng nhập thì đội trưởng chỉ thấy đội của tài khoản mình (phần của Hiếu Nguyễn); `initialTeam` (`/doi?team=`) chỉ có nghĩa
+ * với người được chọn đội.
+ */
+export function FieldView({ initialTeam = "" }: { initialTeam?: string }) {
   const teams = useTeams();
   const incidents = useIncidents();
   const health = useHealth();
   const identity = useIdentity();
-  const [teamId, setTeamId] = useState<string>("");
+  const { session } = useAuth();
+  const bound = session?.identity.role === "doi_truong";
+  const [selection, setTeamId] = useState(initialTeam);
+  const teamId = bound ? (session.teamId ?? "") : selection;
 
-  const list = teams.data ?? [];
+  const all = teams.data ?? [];
+  const list = bound ? all.filter((t) => t.team_id === teamId) : all;
   const team = list.find((t) => t.team_id === teamId) ?? null;
   const tasks = useMemo(
     () => (incidents.data ?? []).filter((i) => i.assigned_team_id === teamId && ACTIVE.includes(i.state)),
@@ -49,7 +58,7 @@ export function FieldView() {
   const cardOf = new Map((cards.data ?? []).filter((c) => c.status === "hieu_luc").map((c) => [c.incident_id, c]));
   const withdrawn = withdrawnCards(cards.data ?? []);
   const nameOf = (id: string) => {
-    const t = list.find((x) => x.team_id === id);
+    const t = all.find((x) => x.team_id === id);
     return t ? shortName(t.name) : id;
   };
   const canAct = identity.role === "doi_truong" || identity.role === "chi_huy";
@@ -132,6 +141,11 @@ export function FieldView() {
             })}
           </div>
 
+          {bound && !team && teams.data && (
+            <p role="alert" className="px-5 pt-3 text-ui-sm font-medium">
+              Tài khoản này chưa gắn với đội nào. Nhờ quản trị viên gắn đội, trong lúc đó gọi bàn trực để nhận lệnh.
+            </p>
+          )}
           {team && (
             <p className="px-5 pt-3 text-ui-sm text-ink-soft">
               {TEAM_MODE_VI[team.mode]}, chở {team.capacity} người · <span className="text-ink">{TEAM_STATUS_VI[team.status]}</span>

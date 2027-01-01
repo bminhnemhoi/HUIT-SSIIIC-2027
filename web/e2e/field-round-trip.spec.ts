@@ -10,33 +10,8 @@ import { API as api, blockExternal, postMessage } from "./helpers";
 const commander = { "X-Actor-Id": "field-e2e-commander", "X-Actor-Role": "chi_huy" };
 const desk = { "X-Actor-Id": "field-e2e-desk", "X-Actor-Role": "truc_xa" };
 
-// Máy chủ đăng nhập riêng, có tài khoản tổng hợp. Ca đầu cần một thẻ đã duyệt, ca "Đội khác" tự tạo thẻ đó. Không đặt lại dữ liệu của máy chủ này.
+// Máy chủ đăng nhập riêng, có tài khoản tổng hợp. Ca "Đội khác" chạy trước vì nó tạo thẻ đã duyệt mà ca sau cần. Không đặt lại dữ liệu của máy chủ này.
 if (process.env.NEXT_PUBLIC_AUTH_MODE === "login") {
-  test("Đội trưởng đăng nhập xem rồi ẩn số trên thẻ được giao", async ({ page }) => {
-    const external = await blockExternal(page);
-    const health = await page.request.get(`${api}/health`);
-    expect((await health.json()).mode).toBe("OFFLINE");
-    const login = await page.request.post(`${api}/api/auth/login`, {
-      data: { user_id: process.env.FIELD_CONTACT_TEST_USER, password: process.env.FIELD_CONTACT_TEST_PASSWORD },
-    });
-    expect(login.ok()).toBeTruthy();
-    const actor = (await login.json()) as components["schemas"]["SessionOut"];
-    expect(actor.role).toBe("doi_truong");
-    expect(actor.team_id).toBeTruthy();
-    await page.goto("/doi?team=doi-khac");
-    const reveal = page.getByRole("button", { name: "Xem số", exact: true }).first();
-    const phone = page.locator('a[href^="tel:"]');
-    await expect(reveal).toBeVisible();
-    await expect(phone).toHaveCount(0);
-    const response = page.waitForResponse((r) => /\/api\/cards\/[^/]+\/contact$/.test(r.url()) && r.request().method() === "GET");
-    await reveal.click();
-    expect((await response).headers()["cache-control"]).toBe("no-store");
-    await expect(phone).toHaveText(/^\+?\d{9,15}$/);
-    await page.getByRole("button", { name: "Ẩn số" }).click();
-    await expect(phone).toHaveCount(0);
-    expect(external).toEqual([]);
-  });
-
   // Quickstart F15 bước 5 (AC-F15-03, AC-F15-11). Ba tài khoản tổng hợp dùng chung mật khẩu thử: chỉ huy và hai đội trưởng.
   const chief = process.env.FIELD_CONTACT_TEST_COMMANDER;
   const otherLead = process.env.FIELD_CONTACT_TEST_OTHER_USER;
@@ -107,7 +82,7 @@ if (process.env.NEXT_PUBLIC_AUTH_MODE === "login") {
       const task = page.getByRole("article", { name: `Nhiệm vụ ${code}` });
       await expect(task).not.toContainText(phone);
       await task.getByRole("button", { name: "Xem số", exact: true }).click();
-      await expect(task.locator('a[href^="tel:"]')).toHaveText(phone);
+      await expect(task.locator('a[href^="tel:"]')).toHaveAttribute("href", `tel:${phone}`);
 
       const after = await trail();
       const seen = seenBy(after).slice(seenBy(before).length);
@@ -119,6 +94,31 @@ if (process.env.NEXT_PUBLIC_AUTH_MODE === "login") {
       await Promise.all([boss, leadA, leadB].map((c) => c.dispose()));
     });
   }
+
+  test("Đội trưởng đăng nhập xem rồi ẩn số trên thẻ được giao", async ({ page }) => {
+    const external = await blockExternal(page);
+    const health = await page.request.get(`${api}/health`);
+    expect((await health.json()).mode).toBe("OFFLINE");
+    const login = await page.request.post(`${api}/api/auth/login`, {
+      data: { user_id: process.env.FIELD_CONTACT_TEST_USER, password: process.env.FIELD_CONTACT_TEST_PASSWORD },
+    });
+    expect(login.ok()).toBeTruthy();
+    const actor = (await login.json()) as components["schemas"]["SessionOut"];
+    expect(actor.role).toBe("doi_truong");
+    expect(actor.team_id).toBeTruthy();
+    await page.goto("/doi?team=doi-khac");
+    const reveal = page.getByRole("button", { name: "Xem số", exact: true }).first();
+    const phone = page.locator('a[href^="tel:"]');
+    await expect(reveal).toBeVisible();
+    await expect(phone).toHaveCount(0);
+    const response = page.waitForResponse((r) => /\/api\/cards\/[^/]+\/contact$/.test(r.url()) && r.request().method() === "GET");
+    await reveal.click();
+    expect((await response).headers()["cache-control"]).toBe("no-store");
+    await expect(phone).toHaveAttribute("href", /^tel:\+?\d{9,15}$/);
+    await page.getByRole("button", { name: "Ẩn số" }).click();
+    await expect(phone).toHaveCount(0);
+    expect(external).toEqual([]);
+  });
 }
 
 // Quickstart F15 bước 2: cần bộ giải, sổ hộ và nhật ký thật nên không khai báo khi chạy với máy chủ giả.
