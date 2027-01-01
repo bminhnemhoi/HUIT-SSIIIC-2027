@@ -16,7 +16,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel, EvidenceType, Hazard, ResultSource
-from cuunan.extraction.image_models import ImageFlagKind, TriState, VisionFields, WaterLevel
+from cuunan.extraction.image_models import ImageFlagKind, RepostSign, TriState, VisionFields, WaterLevel
 from cuunan.extraction.vision import (
     SIGN_LABELS,
     WATER_QUESTIONS,
@@ -450,6 +450,36 @@ def test_same_file_twice_in_incident_adds_no_evidence(img_settings, clock):
     photos = [e for e in center.incident(r1.incident_id).evidence if e.type == EvidenceType.ANH]
     assert len(photos) == 1
     assert client.calls == 1
+
+
+def screenshot_b64() -> str:
+    """Ảnh chụp màn hình: ảnh gốc nằm giữa một trang nền trắng."""
+    photo = Image.open(io.BytesIO(base64.b64decode(jpeg_b64(7))))
+    page = Image.new("RGB", (640, 1000), (255, 255, 255))
+    page.paste(photo, (0, 200))
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=80)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+@pytest.mark.parametrize("answer", ["missed", "seen", "no_model"])
+def test_a_screenshot_is_flagged_even_when_the_model_misses_it(img_settings, clock, answer):
+    """AC-F21-08: khung chụp màn hình do luật nhận ra; mô hình đã nói dấu hiệu rồi thì không gắn hai cờ cùng ý."""
+    signs = [RepostSign.KHUNG_CHUP_MAN_HINH] if answer == "seen" else []
+    center = (
+        CommandCenter(img_settings, use_configured_client=False, clock=clock)
+        if answer == "no_model"
+        else make(img_settings, clock, [roof(repost_signs=signs)])[0]
+    )
+    r = center.ingest(AC_F21_04, Channel.ZALO, images=[ImageUpload("image/jpeg", screenshot_b64())])
+    (flag,) = [
+        f for f in center.images.flags(incident_id=r.incident_id) if f.kind is ImageFlagKind.CO_THE_DANG_LAI
+    ]
+    assert (flag.origin is ResultSource.RULES) == (answer != "seen")
+    assert "chụp màn hình" in flag.reason_vi.lower()
+    plain = CommandCenter(img_settings, use_configured_client=False, clock=clock)
+    text_only = plain.incident(plain.ingest(AC_F21_04, Channel.ZALO).incident_id)
+    assert snapshot(center, r.incident_id)[:3] == snapshot(plain, text_only.incident_id)[:3]
 
 
 def test_too_many_images_rejected(img_settings, clock):

@@ -85,6 +85,11 @@ IMAGE_RULES: tuple[dict[str, str], ...] = (
         "when_vi": "Ảnh trùng ảnh của sự vụ khác trong vòng 24 giờ: liên kết, không gộp",
     },
     {
+        "rule_id": "IMG-K1",
+        "flag": ImageFlagKind.CO_THE_DANG_LAI.value,
+        "when_vi": "Ảnh nằm trong khung nền trơn có mép thẳng, như ảnh chụp màn hình, mà mô hình không nói dấu hiệu nào",
+    },
+    {
         "rule_id": "IMG-T1",
         "flag": ImageFlagKind.ANH_CHUP_TRUOC_SU_VU.value,
         "when_vi": "Giờ chụp trong ảnh (coi là giờ Việt Nam) sớm hơn tin đầu tiên của sự vụ quá 24 giờ",
@@ -108,6 +113,13 @@ def repost_signs_flag(fields: VisionFields) -> FlagDraft | None:
         return None
     detail = ", ".join(REPOST_SIGN_VI[s] for s in fields.repost_signs)
     return FlagDraft(ImageFlagKind.CO_THE_DANG_LAI, "IMG-M1", detail=detail)
+
+
+def frame_flag() -> FlagDraft:
+    """IMG-K1: khung chụp màn hình do luật nhận ra (``image_hash.in_plain_frame``), không cần mô hình đọc ảnh."""
+    return FlagDraft(
+        ImageFlagKind.CO_THE_DANG_LAI, "IMG-K1", detail="ảnh nằm trong khung nền trơn, như ảnh chụp màn hình"
+    )
 
 
 def narrative_flags(fields: VisionFields, *, text: str, people_count: int | None) -> list[FlagDraft]:

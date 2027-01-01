@@ -129,7 +129,7 @@ def test_two_images_same_message_disagree(img_settings, clock):
 
 def test_rule_table_is_public_and_vietnamese():
     ids = {r["rule_id"] for r in IMAGE_RULES}
-    assert {"IMG-R1", "IMG-R2", "IMG-R3", "IMG-L1", "IMG-D1", "IMG-D2", "IMG-T1"} <= ids
+    assert {"IMG-R1", "IMG-R2", "IMG-R3", "IMG-L1", "IMG-D1", "IMG-D2", "IMG-K1", "IMG-T1"} <= ids
     assert all(r["when_vi"] for r in IMAGE_RULES)
 
 

@@ -31,6 +31,9 @@ LOW = 8
 CENTER_SCALES = (0.9, 0.8)
 PLAIN_SHARE = 0.55  # [Mục tiêu] hàng có từng này điểm ảnh trùng màu nền là hàng của giao diện (chữ, nút), không phải ảnh
 PLAIN_TOLERANCE = 6  # mức xám
+# [Mục tiêu] mép khung thẳng và sắc: qua mép, từng này điểm ảnh của hàng cùng lúc thôi là màu nền. Đo trên ảnh dựng:
+# 256/256 ảnh chụp màn hình đạt; 0/576 ảnh soi đèn pin, cháy sáng, thiếu sáng đạt (cao nhất 0,32).
+FRAME_EDGE = 0.5
 # So lại từng ô khi cần biết hai tệp có phải cùng một bức (đếm nguồn): dấu vân tay chỉ giữ bố cục thô, nên hai cảnh khác
 # nhau cùng "trời trên, nước dưới" cũng gần nhau. [Mục tiêu] đo trên ảnh dựng: bản sao qua ứng dụng nhắn tin lệch không
 # quá 2,3 mức xám ở ô lệch nhất, hai cảnh khác nhau lệch từ 32.
@@ -83,6 +86,28 @@ def _photo_area(gray: Image.Image) -> tuple[int, int, int, int] | None:
             best, end = y - start, y
         start = y + 1
     return (0, end - best, w, end) if h * 0.2 <= best else None
+
+
+def in_plain_frame(data: bytes | Image.Image) -> bool:
+    """Ảnh nằm trong một khung nền trơn: ảnh chụp màn hình bài đăng, ảnh thêm viền.
+
+    ``_photo_area`` một mình không đủ để nói vậy: ảnh đêm soi đèn pin và ảnh cháy sáng cũng có mép trên, mép dưới trơn.
+    Ở hai loại đó màu nền loang dần vào hình; khung thật thì cả hàng đổi màu cùng lúc, ở cả hai mép."""
+    gray = _open(data)
+    if (area := _photo_area(gray)) is None:
+        return False
+    w, h = gray.size
+    px = gray.tobytes()
+    page = px[0]
+    _, top, _, bottom = area
+
+    def share(y: int) -> float:
+        return sum(abs(v - page) <= PLAIN_TOLERANCE for v in px[y * w : (y + 1) * w]) / w
+
+    # Lùi hai hàng mỗi bên vì nén JPEG và thu nhỏ làm nhòe đúng hàng ở mép
+    above = share(max(top - 2, 0)) - share(top + 2)
+    below = share(min(bottom + 1, h - 1)) - share(bottom - 3)
+    return min(above, below) >= FRAME_EDGE
 
 
 def signature(data: bytes | Image.Image) -> bytes:

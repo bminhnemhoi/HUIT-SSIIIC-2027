@@ -8,12 +8,13 @@ import time
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 
 from cuunan.fusion.image_hash import (
     fingerprint,
     fingerprints,
     from_signed,
+    in_plain_frame,
     match_distance,
     nearest,
     to_signed,
@@ -74,6 +75,46 @@ def test_photo_inside_a_phone_screenshot_is_still_recognised(page):
         for y in (12, 60, 95, 120, 150 + small.height + 25, 150 + small.height + 70):
             draw.rectangle((18, y, 190, y + 9), fill=ink)
         assert match_distance(fingerprints(_jpeg(photo)), fingerprints(_jpeg(shot, 80))) <= 10
+
+
+DEV = Path(__file__).resolve().parents[2] / "data" / "media" / "dev" / "images"
+
+
+def _dev(number: int) -> Image.Image:
+    return Image.open(DEV / f"th-{number:02d}.jpg").convert("RGB")
+
+
+def _torch(photo: Image.Image, radius: float) -> Image.Image:
+    """Ảnh đêm soi đèn pin: giữa sáng, tối dần ra bốn mép."""
+    lit = Image.radial_gradient("L").point(
+        lambda v: max(0, min(255, round(255 * (radius + 0.35 - v / 181) / 0.35)))
+    )
+    return Image.composite(photo, Image.new("RGB", photo.size, (3, 3, 4)), lit.resize(photo.size))
+
+
+@pytest.mark.parametrize("page", [(255, 255, 255), (24, 25, 26), (0, 0, 0)])
+def test_a_photo_pasted_on_a_plain_page_is_seen_as_framed(page):
+    for number in (1, 10, 22, 31):
+        photo = _dev(number).resize((760, 570))
+        shot = Image.new("RGB", (760, 1150), page)
+        shot.paste(photo, (0, 250))
+        assert in_plain_frame(_jpeg(shot, 50)), number
+        assert not in_plain_frame(_jpeg(photo)), number
+
+
+@pytest.mark.parametrize("number", [1, 9, 10, 22, 24, 28, 31])
+def test_a_torch_lit_or_overexposed_photo_is_not_a_frame(number):
+    """Người kẹt trong đêm soi đèn pin, hay ảnh cháy sáng, không được mang tiếng là ảnh đăng lại."""
+    photo = _dev(number)
+    for radius in (0.3, 0.5, 0.7):
+        assert not in_plain_frame(_jpeg(_torch(photo, radius))), radius
+    for gain in (0.15, 0.5, 1.5, 2.5, 3, 4):
+        assert not in_plain_frame(_jpeg(ImageEnhance.Brightness(photo).enhance(gain))), gain
+
+
+def test_an_all_black_or_all_white_picture_is_not_a_frame():
+    for shade in (0, 255):
+        assert not in_plain_frame(_jpeg(Image.new("RGB", (640, 480), (shade,) * 3)))
 
 
 def test_different_images_are_far_apart():
