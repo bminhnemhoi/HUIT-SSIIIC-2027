@@ -56,3 +56,17 @@ def test_context_loader_is_part_of_the_fingerprint(monkeypatch):
 
     monkeypatch.setattr(engine, "_rule_source", edited)
     assert engine.ruleset_fingerprint() != engine.POLICY_FINGERPRINTS[engine.POLICY_VERSION]
+
+
+def test_the_name_and_phone_recogniser_is_part_of_the_fingerprint(monkeypatch):
+    """POL-003 và POL-007 chặn đúng theo bộ nhận tên: sửa nó mà quên nâng phiên bản thì nhật ký ghi sai luật đã xét."""
+    from cuunan.policy import pii_patterns
+
+    original = engine._rule_source
+
+    def edited(module):
+        src = original(module)
+        return src + "\n# sửa bộ nhận tên\n" if module is pii_patterns else src
+
+    monkeypatch.setattr(engine, "_rule_source", edited)
+    assert engine.ruleset_fingerprint() != engine.POLICY_FINGERPRINTS[engine.POLICY_VERSION]

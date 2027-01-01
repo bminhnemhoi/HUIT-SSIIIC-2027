@@ -311,7 +311,7 @@ _FELL_NEARBY = re.compile(
 _STRANDED = re.compile(
     rf"{WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,2}} (mac|ket|bam|om|du|niu|vin)( \w+){{0,2}} ((tru|chan|gam|mong|thanh|lan can) cau|ngon cay|cot dien"
     r"|giua (dong|song|lu|nuoc))\b"
-    rf"|{WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} troi\b"
+    rf"|{WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} (?<!qua )troi\b"
 )
 _ON_BOARD = re.compile(
     r"\b(\d+|may|hai|ba|bon|nam|con) (nguoi|dua|chau|em|anh|chi|me con|cha con|ong|ba)\b|\btren (do|ghe|xuong|thuyen|tau|ca ?no)\b"

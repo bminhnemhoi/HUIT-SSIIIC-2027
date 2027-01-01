@@ -227,6 +227,10 @@ def test_the_report_uses_only_incidents_whose_level_comes_from_the_score(monkeyp
     assert 0 < len(rows) < labelled
     assert {r["level"] for r in rows} <= {"P2", "P3"}
     assert all((r["u"] >= TRIAGE_THETA2_DEFAULT) == (r["level"] == "P2") for r in rows)
+    # đúng điểm đã ghi lúc hệ thống xếp mức, không chấm lại ở giờ cuối kịch bản (phần thời gian chờ khi đó đã kịch trần)
+    _, _, center = conformal_report.play("S1-dong-dak-lak-2025-11", 40)
+    said = {(i.triage.urgency, i.triage.category.value) for i in center.store.incidents.values() if i.triage}
+    assert {(r["u"], r["level"]) for r in rows} <= said
     few = [
         {"incident_id": f"x{i}", "u": 30.0 + i, "gold": g, "level": "P3"}
         for i, g in enumerate(["P2", "P3", "P3", "P2", "P1"])

@@ -6,6 +6,10 @@ Phát lại kịch bản ở OFFLINE, chỉ quy tắc. Lấy các sự vụ mà 
 người), tách làm hai nửa theo sự vụ: một nửa tính ngưỡng, nửa kia đo tỷ lệ chuyển cho người và tỷ lệ sai trong phần tự
 chấp nhận, đặt cạnh cách đang chạy (chỉ θ2). Nhãn của sự vụ là mức cao nhất trong các tin của nó.
 
+Điểm U và mức lấy đúng bản ghi lúc hệ thống xếp mức (``Incident.triage``). Chấm lại ở giờ cuối kịch bản thì phần thời gian
+chờ đã kịch trần, U cao hơn bản ghi khoảng 15 điểm và tỷ lệ chuyển người không còn là của hệ thống đang chạy. Một lần tách
+mười sự vụ cũng chưa nói được gì, nên báo cáo kèm khoảng dao động qua nhiều hạt giống.
+
 Vai A quyết ngày 31/12/2026: không bật ở Chung kết. Lõi điều phối tự nạp ``data/reference/conformal_thresholds.json`` nếu
 tệp có mặt, nên lệnh này không ghi vào ``data/``.
 
@@ -17,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import statistics
 import sys
 from pathlib import Path
 from typing import Any
@@ -40,6 +45,7 @@ from cuunan.triage.scoring import triage  # noqa: E402
 from eval.weight_sensitivity import play  # noqa: E402
 
 SEED = 2026
+SPLITS = 500
 ORDER = ("P1", "P2", "P3")
 
 
@@ -52,7 +58,7 @@ def scored_incidents(scenario_id: str, limit: int | None = None) -> tuple[list[d
     for inc in center.store.incidents.values():
         refs = [source.get(r.report_id) for r in inc.requests]
         golds = [scenario.labels[ref]["urgency"] for ref in refs if ref in scenario.labels]
-        if not golds:
+        if not golds or inc.triage is None:
             continue
         labelled += 1
         # θ2 thấp nhất cho P2, cao nhất cho P3: mức đổi theo θ2 nghĩa là không luật hay sàn nào đã quyết trước
@@ -64,20 +70,35 @@ def scored_incidents(scenario_id: str, limit: int | None = None) -> tuple[list[d
                 theta1=settings.triage_theta1,
                 theta2=theta2,
             )
-            for theta2 in (0.0, settings.triage_theta2, 64.999)
+            for theta2 in (0.0, 64.999)
         }
         if (level[0.0].category, level[64.999].category) != (Priority.P2, Priority.P3):
             continue
-        now_level = level[settings.triage_theta2]
         rows.append(
             {
                 "incident_id": min(ref for ref in refs if ref),
-                "u": now_level.urgency,
+                "u": inc.triage.urgency,
                 "gold": min(golds, key=ORDER.index),
-                "level": now_level.category.value,
+                "level": inc.triage.category.value,
             }
         )
     return sorted(rows, key=lambda r: r["incident_id"]), labelled
+
+
+def over_splits(rows: list[dict[str, Any]], splits: int = SPLITS) -> dict[str, Any]:
+    """Tỷ lệ chuyển người và tỷ lệ sai trong phần tự nhận dao động thế nào khi chỉ đổi cách chia đôi."""
+    handoff, wrong = [], []
+    for seed in range(splits):
+        cal, test = split_by_incident(rows, seed=seed)
+        got = evaluate_conformal(test, calibrate_split_conformal(cal))
+        handoff.append(got["handoff_rate"])
+        if got["accepted_count"]:
+            wrong.append(got["accepted_error_rate"])
+
+    def spread(values: list[float]) -> dict[str, float]:
+        return {"mean": round(statistics.mean(values), 3), "min": min(values), "max": max(values)}
+
+    return {"splits": splits, "handoff_rate": spread(handoff), "accepted_error_rate": spread(wrong)}
 
 
 def report(scenario_id: str, limit: int | None = None) -> dict[str, Any]:
@@ -100,6 +121,7 @@ def report(scenario_id: str, limit: int | None = None) -> dict[str, Any]:
         "calibration_n_needed": math.ceil(1 / thresholds.alpha) - 1,
         "thresholds": thresholds.model_dump(),
         "conformal": evaluate_conformal(test, thresholds),
+        "over_splits": over_splits(rows),
         "theta_only": {"n": len(judged), "errors": sum(r["level"] != r["gold"] for r in judged)},
     }
 
