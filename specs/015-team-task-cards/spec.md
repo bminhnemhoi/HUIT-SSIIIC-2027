@@ -350,6 +350,6 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | Kiểm tra sự vụ có đúng đang giao cho đội được nêu | Đã có từ F26 T010 ở chế độ đăng nhập: đội lấy từ tài khoản. Ở chế độ demo đội là do người gọi tự khai |
 | Plus Code đọc được khi người dân gửi mã vào; thẻ có Plus Code sinh từ tọa độ (`backend/src/cuunan/geo/pluscode.py`, T004) | — |
 | Số điện thoại nằm ở kho riêng, mọi nơi chỉ thấy `contact_ref`; giao diện chỉ biết "có liên lạc hay không" | Máy chủ đã có `GET /api/cards/{card_id}/contact` (T018, 23/12/2026); còn nút "Xem số" trên trang hiện trường (T020) |
-| Trang "Hiện trường" trên giao diện web có nút Nhận, Đã tới, báo an toàn, không tiếp cận được; thẻ có khóa chống lặp (T002, T005); gửi được qua bot Telegram của đội (T025, tắt mặc định) | Bàn trực chưa hiện cờ "đội chưa nhận qua kênh nhắn tin" và nhãn "mô phỏng" (T026) |
+| Trang "Hiện trường" trên giao diện web có nút Nhận, Đã tới, báo an toàn, không tiếp cận được; thẻ có khóa chống lặp (T002, T005); gửi được qua bot Telegram của đội (T025, tắt mặc định) | — |
 
 **Phát hiện chéo cho F16 (Tiến).** Mẫu tin gửi người dân lúc giao đội đang hứa "dự kiến tới trong khoảng N phút" ngay khi đội được phân công, trước khi đội bấm Nhận. Hiến pháp nguyên tắc XII quy định tin gửi người dân "không hứa giờ đến khi đội chưa lên đường". F15 quy định thời điểm (FR-010); nội dung mẫu thuộc F16.

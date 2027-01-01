@@ -116,3 +116,23 @@ Rút mạng, chạy lại bước 3 đến 7 trên laptop demo bằng bản đã
 | SC-006: số thông báo lỗi bản đồ, số yêu cầu ra Internet khi chạy hết S1 | 0; 0 | chưa đo | |
 
 Sau khi đo, cập nhật mục "Hiện trạng" của spec.md và chạy lại bước 0.
+
+## Chịu tải (AC-F12-23, T064 đến T066)
+
+Ca "chiu tai" của `web/e2e/console-load.spec.ts`: máy chủ giả trả 2.000 sự vụ rồi đẩy 600 sự kiện, 20 sự kiện mỗi giây, trong lúc ca
+cuộn hàng đợi, bấm J/K 40 lần và kéo bản đồ. Số lấy là giá trị xấu nhất của mỗi nhóm, không phải trung vị. Phải chạy trên bản build:
+bản `pnpm dev` chậm hơn nhiều nên không dùng để kết luận.
+
+```bash
+cd web && NEXT_PUBLIC_E2E=1 pnpm build && pnpm exec next start -p 3000   # cửa sổ 1
+cd web && E2E_MOCK=1 pnpm exec playwright test e2e/console-load.spec.ts -g "chiu tai"   # cửa sổ 2
+```
+
+| Ngày, máy | Cuộn (ms) | J/K (ms) | Kéo bản đồ (ms) | Tác vụ dài nhất (ms) | P1 mới hiện (ms) |
+|---|---|---|---|---|---|
+| 02/01/2027, máy phát triển, lượt 1 | 176 | 168 | 96 | 192 | 328 |
+| lượt 2 | 144 | 216 | 112 | 189 | 196 |
+| lượt 3 | 112 | 152 | 104 | 199 | 268 |
+| 02/01/2027, CI (không card đồ họa) | 256 | 600 | 376 | 313 | 1.090 |
+
+Mục tiêu 200 ms: cuộn và kéo bản đồ đạt cả ba lượt, J/K đạt hai trong ba. [Mục tiêu] trên laptop demo chưa đo.

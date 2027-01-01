@@ -158,18 +158,18 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 **Mục tiêu**: tầng vùng không cần sổ hộ; tầng hộ tô theo trạng thái; khảo sát vùng đi đúng đường sự vụ kiểm tra.
 
 **Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_households_silence.py tests/test_households_check.py -k survey` và
-`cd web && pnpm test:e2e e2e/silence-map.spec.ts` (khi API đang chạy)
+`cd web && pnpm test:e2e e2e/households.spec.ts` (khi API đang chạy)
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T033 [P] [US6] [GĐ1] [Vai E] [~1h] Kiểm thử AC-F38-06 (đỏ): một ô 35 nhà trong vùng ngập không có tin có vị trí trong 6 giờ được đánh dấu im lặng kèm số nhà và thời điểm; ô có một tin thì không; tính tầng vùng không tạo sự vụ hay tin nào — backend/tests/test_households_silence.py — DoD: test_silent_cell_flagged_no_action đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action
-- [ ] T034 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F38-18 (đỏ): chặn mạng ngoài; bật tầng hộ thì điểm có màu theo trạng thái; thu nhỏ cả xã thì có cụm nhưng hộ mất liên lạc có người không tự di chuyển được vẫn là điểm riêng; bật tầng vùng thì ô im lặng có nhãn "tổng hợp" — web/e2e/silence-map.spec.ts — DoD: kiểm thử đỏ khi API chạy
+- [x] T034 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F38-18 (đỏ): chặn mạng ngoài; bật tầng hộ thì điểm có màu theo trạng thái; thu nhỏ cả xã thì có cụm nhưng hộ mất liên lạc có người không tự di chuyển được vẫn là điểm riêng; bật tầng vùng thì ô im lặng có nhãn "tổng hợp" — web/e2e/households.spec.ts — DoD: kiểm thử đỏ khi API chạy — bằng chứng: `web/e2e/households.spec.ts` ca "tang ho va vung im lang tren ban do" (máy chủ thật, 02/01/2027)
 - [x] T035 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F38-19 (đỏ): khảo sát một ô im lặng tạo sự vụ kiểm tra ở tâm ô với độ phân giải vùng, đi qua cùng các cổng như T017 — backend/tests/test_households_check.py — DoD: test_survey_cell_creates_area_check đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_check.py::test_survey_cell_creates_area_check
 
 ### Cài đặt
 
 - [x] T036 [US6] [GĐ1] [Vai B] [~2h] Tầng vùng: lưới vuông 200 m, đếm tin có vị trí trong khung giờ, ngưỡng cấu hình; điểm `GET /api/silence-cells` và `POST /api/silence-cells/{cell_id}/check` — backend/src/cuunan/households/silence.py — DoD: T033, T035 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_silence.py::test_silent_cell_flagged_no_action, backend/tests/test_households_check.py::test_survey_cell_creates_area_check (mã ở `backend/src/cuunan/service/silence.py` và `CommandCenter.create_area_check`)
-- [ ] T037 [US6] [GĐ1] [Vai D] [~3h] Lớp "vùng im lặng" (ô tô gạch chéo theo hệ thiết kế F41) và "tầng hộ" (điểm theo trạng thái), nút bật tắt, chú giải, nhãn nguồn — web/src/components/map/silence-layers.tsx — DoD: phần hiển thị của T034 xanh
+- [x] T037 [US6] [GĐ1] [Vai D] [~3h] Lớp "vùng im lặng" (ô tô gạch chéo theo hệ thiết kế F41) và "tầng hộ" (điểm theo trạng thái), nút bật tắt, chú giải, nhãn nguồn — web/src/components/map/silence-layers.tsx — DoD: phần hiển thị của T034 xanh — bằng chứng: `web/e2e/households.spec.ts` ca "tang ho va vung im lang tren ban do" (máy chủ thật, 02/01/2027)
 - [x] T038 [US6] [GĐ1] [Vai D] [~1.5h] Gom cụm có ngoại lệ cho hộ mất liên lạc không tự di chuyển được; cửa sổ ô có nút "đề nghị khảo sát vùng" — web/src/components/map/silence-layers.tsx — DoD: T034 xanh; `pnpm lint && pnpm typecheck` sạch — Người soát độc lập xác nhận 30/12 (Claude, Minh chưa rà) — bằng chứng: web/src/components/map/silence-layers.ts, web/e2e/households.spec.ts, web/test/silence-layers.test.mjs
 
 **Điểm dừng**: User Story 6 kiểm được độc lập.
@@ -192,7 +192,7 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 - [x] T042 [US7] [GĐ1] [Vai B] [~2h] Gắn hộ theo research.md R-04 dùng chỉ mục lưới; gọi khi sự vụ mới có vị trí và khi cán bộ ghim lại vị trí — backend/src/cuunan/households/linking.py — DoD: T039 xanh; phần tự động của T040 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_link.py::test_link_single_household_within_radius, backend/tests/test_households_link.py::test_repin_links_household, backend/tests/test_households_link.py::test_manual_merge_moves_household_link (mã trong `backend/src/cuunan/service/households.py`)
 - [x] T043 [US7] [GĐ1] [Vai B] [~1h] Điểm ứng viên, gắn tay, gỡ gắn — backend/src/cuunan/api/households.py — DoD: T040, T041 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_link.py::test_ambiguous_link_left_to_human, backend/tests/test_households_link.py::test_unlink_restores_previous_state (điểm ở `backend/src/cuunan/api/routes_households.py`)
-- [ ] T044 [US7] [GĐ1] [Vai D] [~1.5h] Hộp chọn hộ trong chi tiết sự vụ khi gắn không chắc, kèm khoảng cách (phối hợp chủ F12, F13) — web/src/components/console/incident-detail.tsx — DoD: kiểm thử giao diện chọn được hộ và thấy nhãn đã gắn; `pnpm lint && pnpm typecheck` sạch
+- [x] T044 [US7] [GĐ1] [Vai D] [~1.5h] Hộp chọn hộ trong chi tiết sự vụ khi gắn không chắc, kèm khoảng cách (phối hợp chủ F12, F13) — web/src/components/console/incident-detail.tsx — DoD: kiểm thử giao diện chọn được hộ và thấy nhãn đã gắn; `pnpm lint && pnpm typecheck` sạch — bằng chứng: `web/e2e/households.spec.ts` ca "chon ho cho su vu khi gan khong chac" (máy chủ thật, 02/01/2027)
 - [x] T056 [US7] [GĐ1] [Vai B] [~1h] Gắn hộ tự động và ô im lặng xét sai số của tọa độ thay cho nhãn số nhà — backend/src/cuunan/service/households.py, backend/src/cuunan/service/silence.py — DoD: AC-F38-30 đỏ trước, xanh sau — Cập nhật 25/12 (Claude, Minh chưa rà): xong — bằng chứng: backend/tests/test_households_link.py, backend/tests/test_households_silence.py
 
 **Điểm dừng**: User Story 7 kiểm được độc lập.
@@ -214,7 +214,7 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 ### Cài đặt
 
 - [x] T048 [US8] [GĐ1] [Vai B] [~1.5h] Điểm ghi trạng thái một hộ và theo danh sách; trả 409 khi ghi "ở lại, an toàn" cho hộ đang có sự vụ mở — backend/src/cuunan/api/households.py — DoD: T045, T046, T047 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: backend/tests/test_households_api.py::test_record_status_from_team_leader, backend/tests/test_households_api.py::test_bulk_evacuation_reports_unknown_ids, backend/tests/test_households_api.py::test_status_write_requires_role, backend/tests/test_households_api.py::test_safe_stay_conflicts_with_open_incident (điểm ở `backend/src/cuunan/api/routes_households.py`)
-- [ ] T049 [US8] [GĐ1] [Vai D] [~2h] Biểu mẫu ghi tình trạng hộ (một hộ, dán danh sách mã) trong thẻ rà soát của bàn trực (phối hợp chủ F12) — web/src/components/console/household-status-form.tsx — DoD: kiểm thử giao diện ghi được và thấy dòng rời hàng rà soát; `pnpm lint && pnpm typecheck` sạch
+- [x] T049 [US8] [GĐ1] [Vai D] [~2h] Biểu mẫu ghi tình trạng hộ (một hộ, dán danh sách mã) trong thẻ rà soát của bàn trực (phối hợp chủ F12) — web/src/components/console/household-status-form.tsx — DoD: kiểm thử giao diện ghi được và thấy dòng rời hàng rà soát; `pnpm lint && pnpm typecheck` sạch — bằng chứng: `web/e2e/households.spec.ts` ca "ghi tinh trang mot ho", "dan danh sach ma ho" (máy chủ thật, 02/01/2027)
 
 **Điểm dừng**: User Story 8 kiểm được độc lập.
 
@@ -327,7 +327,7 @@ Tuần 4 (03–07/01): ghi từ tổ trưởng, điểm sơ tán, giao diện, �
 | AC-F38-15 | `backend/tests/test_households_status.py::test_evacuated_does_not_expire_in_episode` | T026, T028 |
 | AC-F38-16 | `backend/tests/test_households_coverage.py::test_coverage_recomputes_on_flood_change` | T030, T032 |
 | AC-F38-17 | `backend/tests/test_households_coverage.py::test_coverage_without_registry` | T031, T032 |
-| AC-F38-18 | `web/e2e/silence-map.spec.ts` | T034, T037, T038 |
+| AC-F38-18 | `web/e2e/households.spec.ts` | T034, T037, T038 |
 | AC-F38-19 | `backend/tests/test_households_check.py::test_survey_cell_creates_area_check` | T035, T036, T038 |
 | AC-F38-20 | `backend/tests/test_households_link.py::test_link_single_household_within_radius` | T039, T042 |
 | AC-F38-21 | `backend/tests/test_households_link.py::test_ambiguous_link_left_to_human` | T040, T042, T043, T044 |
