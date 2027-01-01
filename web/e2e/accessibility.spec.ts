@@ -29,6 +29,9 @@ type AxeWindow = Window & { axe?: { run(root: Document, options: unknown): Promi
 async function severe(page: Page): Promise<string[]> {
   if (!(await page.evaluate(() => Boolean((window as AxeWindow).axe)))) await page.evaluate(AXE);
   const found = await page.evaluate(async () => {
+    // Nút vừa bấm được còn đang chuyển từ mờ sang rõ (120 ms): đợi xong, không đo tương phản giữa chừng.
+    const moving = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.allSettled(moving.map((a) => a.finished));
     const res = await (window as AxeWindow).axe!.run(document, { resultTypes: ["violations"] });
     return res.violations;
   });
