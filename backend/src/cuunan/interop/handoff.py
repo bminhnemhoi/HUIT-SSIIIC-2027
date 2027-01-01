@@ -118,7 +118,10 @@ def _place_vi(place: HandoffLocation | None) -> str:
     if place is None:
         return "chưa có tọa độ"
     out = f"{place.lat:.5f}, {place.lon:.5f} ({RESOLUTION_VI[place.resolution]}"
-    return out + (f", sai số khoảng {place.uncertainty_m:.0f} m)" if place.uncertainty_m is not None else ")")
+    if place.uncertainty_m is None:
+        return out + ")"
+    metres = f"{place.uncertainty_m:,.0f}".replace(",", ".")  # 7.118 m, viết theo lối Việt
+    return f"{out}, sai số khoảng {metres} m)"
 
 
 _VALUE_VI: dict[str, Callable[[HandoffBody], Any]] = {

@@ -35,7 +35,10 @@ def test_report_prints_anchor_and_time(center, report):
     assert (report.ledger_anchor.seq, report.ledger_anchor.hash) == (before.seq, before.hash)
     assert report.anchor_taken_at == report.created_at
     assert anchor_line_vi({"seq": before.seq, "hash": before.hash}) in report.text_vi
-    assert report.created_at.isoformat() in report.text_vi
+    assert (
+        f"Thời điểm: {report.created_at:%H:%M} ngày {report.created_at:%d/%m/%Y} (giờ Việt Nam)"
+        in report.text_vi
+    )
     note = ET.fromstring(report.cap.xml).findtext(f"{Q}note") or ""
     assert f"#{before.seq}" in note
     assert before.hash in note  # băm đầy đủ: bên nhận đối chiếu được với bản xuất nhật ký
