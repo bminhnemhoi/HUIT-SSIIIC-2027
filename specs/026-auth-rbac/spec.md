@@ -387,10 +387,10 @@ Tính năng không dùng LLM.
 | AC-F26-11 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ đăng nhập; giao diện sự vụ không mang số điện thoại, chỉ cờ `has_contact`): `backend/tests/test_rbac_team_scope.py::test_team_leader_sees_only_own_team` | — |
 | AC-F26-12 | Đạt | `backend/tests/test_rbac_admin.py::test_admin_cannot_approve_downgrade_reject`, `::test_admin_cannot_approve_a_report_for_release`; `backend/tests/policy/test_pol_001_p1_downgrade.py`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py` | T011 (19/12/2026); ở chế độ demo danh tính còn tự khai; chế độ đăng nhập lấy vai từ phiên (US5) |
 | AC-F26-13 | Đạt | `backend/tests/test_rbac_admin.py::test_admin_operations_logged_with_user_id` | T011, T013 (19/12/2026); ở chế độ demo danh tính còn tự khai; chế độ đăng nhập lấy vai từ phiên (US5) |
-| AC-F26-14 | Chưa | `web/src/lib/identity.ts:14` (giao diện chỉ có ba vai trò demo, chưa có quản trị) | T012, T014 (GĐ1) |
+| AC-F26-14 | Đạt | `web/e2e/identity.spec.ts` (01/01/2027, Claude, Minh chưa rà) | — |
 | AC-F26-15 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; ở chế độ `CUUNAN_AUTH_MODE=login`, demo vẫn dùng tiêu đề): `backend/tests/test_auth_login.py::test_role_comes_from_the_account_not_the_header`, `backend/tests/test_auth_login.py::test_headers_alone_are_not_an_identity_in_login_mode` | — |
 | AC-F26-16 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà; phía máy chủ, giao diện nhập lại mật khẩu thuộc T024): `backend/tests/test_auth_reauth.py::test_dispatch_approval_requires_reauth`, `backend/tests/test_auth_reauth.py::test_a_reauth_token_is_single_use_and_bound_to_its_plan` | — |
-| AC-F26-17 | Một phần | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_an_expired_session_is_refused_and_nothing_is_logged_under_it` (401 và không ghi gì dưới danh tính cũ) | T018, T024: giao diện yêu cầu đăng nhập lại mà không mất nội dung đang gõ (Vai D) |
+| AC-F26-17 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_an_expired_session_is_refused_and_nothing_is_logged_under_it` (401 và không ghi gì dưới danh tính cũ); `web/e2e/login.spec.ts` (đăng nhập lại mà không mất chữ đang gõ) (01/01/2027, Claude, Minh chưa rà) | — |
 | AC-F26-18 | Đạt | Cập nhật 19/12 (Claude, Minh chưa rà): `backend/tests/test_auth_login.py::test_repeated_failures_lock_the_account_and_are_logged` | — |
 
 ### Đối chiếu chi tiết
