@@ -31,8 +31,11 @@ export interface StreamDeps {
   findIncident(id: string): IncidentView | undefined;
   setStatus(status: StreamStatus): void;
   updateOverdue(update: (prev: OverdueAlert[]) => OverdueAlert[]): void;
-  /** `overdueId`: cảnh báo P1 quá hạn của sự vụ này, để nơi hiển thị gộp nhiều cái làm một. */
-  warn(title: string, description: string, overdueId?: string): void;
+  /**
+   * `overdueId`: cảnh báo P1 quá hạn của sự vụ này, để nơi hiển thị gộp nhiều cái làm một. `incidentId`: cảnh báo phải
+   * làm ngay ở một sự vụ, kèm lối mở phiếu.
+   */
+  warn(title: string, description: string, overdueId?: string, incidentId?: string): void;
 }
 
 /** Tiêu đề thông báo cho các cảnh báo backend gửi kèm `message_vi`; loại chưa biết dùng tiêu đề chung. */
@@ -259,6 +262,7 @@ export function startEventStream(deps: StreamDeps): () => void {
         cursor.track(e.lastEventId);
         const id = parse<{ incident_id?: string }>(e)?.incident_id;
         schedule(id ? qk.incident(id) : ["incident"], qk.ledger);
+        if (name === "image_flag") schedule(qk.incidents); // cờ "Ảnh cần xem" trên dòng hàng đợi
       });
     }
     // F13 T039: bàn khác vừa dừng hoặc bật lại tự động hóa thì nhãn "ĐÃ DỪNG" phải đổi ngay, không chờ lượt đọc lại.
@@ -281,6 +285,9 @@ export function startEventStream(deps: StreamDeps): () => void {
     source.addEventListener("alert", (e) => {
       const seq = cursor.track(e.lastEventId);
       const data = parse<{ kind?: string; incident_id?: string; message_vi?: string }>(e);
+      const inDanger = data?.kind === "DAN_CON_NGUY_HIEM" ? data.incident_id : undefined;
+      // Dòng SSE của sự vụ có thể bị che (đánh giá độc lập) nên không tới được hàng đợi: đọc lại để cờ hiện ngay.
+      if (inDanger) schedule(qk.incidents, qk.callbackQueue, qk.incident(inDanger));
       if (data?.kind === "P1_QUA_HAN" && data.incident_id) {
         const id = data.incident_id;
         deps.updateOverdue((prev) =>
@@ -299,7 +306,7 @@ export function startEventStream(deps: StreamDeps): () => void {
         // Cảnh báo khác của backend (ví dụ khi lập phương án) đã kèm lời tiếng Việt: báo nguyên văn.
         const inc = data.incident_id ? deps.findIncident(data.incident_id) : undefined;
         const who = data.incident_id ? `Sự vụ ${inc?.ticket_code ?? data.incident_id}: ` : "";
-        deps.warn(ALERT_TITLES[data.kind] ?? "Cảnh báo từ hệ thống", `${who}${data.message_vi}`);
+        deps.warn(ALERT_TITLES[data.kind] ?? "Cảnh báo từ hệ thống", `${who}${data.message_vi}`, undefined, inDanger);
       }
       schedule(qk.ledger);
     });

@@ -189,6 +189,134 @@ test.describe("ảnh kèm tin", () => {
   });
 });
 
+test.describe("không gõ được chữ", () => {
+  const HERE = { latitude: 13.0123, longitude: 109.1234, accuracy: 25 };
+  test.use({ geolocation: HERE, permissions: ["geolocation"] });
+  const locate = async (page: Page) => {
+    await page.getByRole("button", { name: "Gửi vị trí của tôi" }).click();
+    await expect(page.getByText(/Đã lấy vị trí/)).toBeVisible();
+  };
+
+  test("chỉ có ảnh và vị trí: gửi được, tin là lời kêu cứu nói rõ không kèm lời nhắn", async ({ page }) => {
+    const seen = await openForm(page);
+    await expect(send(page)).toBeDisabled();
+    await picker(page).setInputFiles(await photo(page, "ANH KHONG CHU"));
+    await expect(uploaded(page)).toHaveCount(1);
+    await locate(page);
+    await send(page).click();
+    await expect(ticket(page)).toBeVisible();
+    await expect(page.getByText("Đã gửi kèm 1 ảnh.", { exact: true })).toBeVisible();
+    const body = seen.messages[0].postDataJSON();
+    expect(body).toMatchObject({ text: "[Không kèm lời nhắn] Cần cứu hộ.", location: { lat: HERE.latitude, lon: HERE.longitude } });
+    expect(body.attachment_ids).toHaveLength(1);
+  });
+
+  test("chỉ có ảnh: biên nhận nói bàn trực chưa biết ở đâu, gửi tiếp nhắc đúng mã phiếu và còn số gọi lại", async ({ page }) => {
+    const seen = await openForm(page);
+    await picker(page).setInputFiles(await photo(page, "ANH KHONG NOI O"));
+    await expect(uploaded(page)).toHaveCount(1);
+    await page.getByLabel(/Số để cán bộ gọi lại/).fill("0900000789");
+    await send(page).click();
+    await expect(page.getByText("Bàn trực chưa biết bạn ở đâu, hãy gửi thêm vị trí hoặc vài chữ.")).toBeVisible();
+    const code = await page.getByText(/^[A-Z0-9]{6}$/).innerText();
+    await page.getByRole("button", { name: "Gửi thêm nơi bạn ở" }).click();
+    await expect(box(page)).toHaveValue(`Cần cứu hộ. [Gửi thêm cho mã phiếu ${code}]`);
+    await locate(page);
+    await send(page).click();
+    await expect(ticket(page)).toBeVisible();
+    expect(seen.messages[1].postDataJSON()).toMatchObject({ phone: "0900000789", location: { lat: HERE.latitude } });
+    expect(seen.messages[1].postDataJSON()).not.toHaveProperty("attachment_ids"); // ảnh đã tới rồi, không gửi lại
+  });
+
+  test("gửi tin thoại khi đã lấy vị trí và ghi địa chỉ: nói rõ phần chưa đi kèm, gửi tiếp được ngay", async ({ page }) => {
+    const seen = await openForm(page);
+    await locate(page);
+    await page.getByLabel("Thôn/xóm, xã (tên cũ cũng được)").fill("thôn Mỹ Xuân, xã Hòa Thịnh");
+    await page.getByRole("button", { name: "Không gõ được? Gửi tin thoại" }).click();
+    const panel = page.getByRole("region", { name: "Gửi tin thoại" });
+    await expect(panel.getByText("Tin thoại đi riêng, chưa kèm vị trí và địa chỉ ở trên. Gửi xong hãy gửi tiếp phần đó.")).toBeVisible();
+    await panel.locator("input[type=file]").setInputFiles(tone(2, 9));
+    await panel.getByRole("button", { name: "Gửi tin thoại" }).click();
+    await expect(page.getByText(/Tin thoại chưa kèm vị trí và địa chỉ bạn đã nhập, hãy gửi tiếp\./)).toBeVisible();
+    await page.getByRole("button", { name: "Gửi phần còn lại" }).click();
+    await expect(page.getByText(/Đã lấy vị trí/)).toBeVisible();
+    await send(page).click();
+    await expect(ticket(page)).toBeVisible();
+    expect(seen.messages[0].postDataJSON()).toMatchObject({
+      address: "thôn Mỹ Xuân, xã Hòa Thịnh",
+      location: { lat: HERE.latitude, lon: HERE.longitude },
+    });
+  });
+});
+
+test.describe("mạng chập chờn không làm mất gì, không làm thành hai tin", () => {
+  test("mất trả lời rồi ảnh mới tải xong: gửi lại đúng tin cũ, ảnh còn lại gửi tiếp được", async ({ page }) => {
+    const seen = await openForm(page);
+    const attachments = (url: URL) => url.pathname === "/api/attachments";
+    await page.route(attachments, () => undefined); // ảnh treo
+    await picker(page).setInputFiles(await photo(page, "ANH LEN SAU"));
+    await box(page).fill(TEXT);
+    let first: string | undefined;
+    const messages = (url: URL) => url.pathname === "/api/messages";
+    await page.route(messages, async (route) => {
+      if (route.request().method() !== "POST" || first) return route.continue();
+      first = ((await (await route.fetch()).json()) as { ticket_code: string }).ticket_code;
+      return route.abort("connectionreset"); // máy chủ đã nhận, trả lời rớt trên đường về
+    });
+    await send(page).click();
+    await expect(page.getByText("Chưa gửi được.")).toBeVisible();
+    await page.unroute(attachments);
+    await page.getByRole("button", { name: "Thử tải lại ảnh 1" }).click();
+    await expect(uploaded(page)).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Gửi lại", exact: true }).click();
+    await expect(page.getByText(first!, { exact: true })).toBeVisible(); // đúng phiếu cũ
+    expect(seen.messages[1].postDataJSON()).toEqual(seen.messages[0].postDataJSON());
+    await expect(page.getByText("Ảnh chưa tới được bàn trực, tin của bạn đã được gửi không kèm ảnh.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Gửi ảnh còn lại" }).click();
+    await expect(uploaded(page)).toHaveCount(1);
+    await expect(box(page)).toHaveValue(`${TEXT} [Gửi thêm cho mã phiếu ${first}]`);
+    await send(page).click();
+    await expect(page.getByText("Đã gửi kèm 1 ảnh.")).toBeVisible();
+    expect(seen.messages[2].postDataJSON().attachment_ids).toHaveLength(1);
+  });
+
+  test("sửa nội dung lúc mất mạng: có mạng lại thì chờ bấm Gửi lại, không gửi câu đang sửa dở", async ({ page, context }) => {
+    const seen = await openForm(page);
+    await box(page).fill(TEXT);
+    await context.setOffline(true);
+    await send(page).click();
+    await expect(page.getByText("có mạng lại thì tin tự gửi")).toBeVisible();
+    const before = seen.messages.length;
+    await box(page).fill("Nhà số");
+    await expect(page.getByText("có mạng lại thì bấm Gửi lại")).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByText("Bạn đã sửa nội dung nên tin chưa tự gửi, hãy bấm Gửi lại.")).toBeVisible();
+    expect(seen.messages).toHaveLength(before);
+    await box(page).fill("Nhà số 12 thôn 2 xã Hòa Thịnh, nước ngập nửa nhà");
+    await page.getByRole("button", { name: "Gửi lại", exact: true }).click();
+    await expect(ticket(page)).toBeVisible();
+    expect(seen.messages).toHaveLength(before + 1);
+    expect(seen.messages.at(-1)!.postDataJSON().text).toBe("Nhà số 12 thôn 2 xã Hòa Thịnh, nước ngập nửa nhà");
+  });
+
+  test("sang tab tra mã rồi quay lại: tin thoại đã thu và ảnh chưa tải xong vẫn còn", async ({ page }) => {
+    await openForm(page);
+    await page.route("**/api/attachments", (route) => route.abort("connectionreset"));
+    await picker(page).setInputFiles(await photo(page, "ANH CHUA LEN"));
+    await page.getByRole("button", { name: "Không gõ được? Gửi tin thoại" }).click();
+    const panel = page.getByRole("region", { name: "Gửi tin thoại" });
+    await panel.locator("input[type=file]").setInputFiles(tone(2, 11));
+    await page.getByRole("tab", { name: "Tra mã phiếu" }).click();
+    await expect(box(page)).toBeHidden();
+    await expect(page.getByRole("textbox", { name: "Mã phiếu" })).toBeVisible();
+    await page.getByRole("tab", { name: "Gửi yêu cầu" }).click();
+    await expect(panel.getByLabel("Nghe lại tin thoại trước khi gửi")).toBeVisible();
+    await expect(page.getByRole("img", { name: "Ảnh 1 bạn vừa chọn" })).toBeVisible();
+  });
+});
+
 test.describe("tin thoại", () => {
   test("chọn bản ghi âm, nghe lại, gửi: nhận mã phiếu; số điện thoại đi ở tiêu đề", async ({ page }) => {
     await openForm(page);

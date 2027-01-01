@@ -1,4 +1,4 @@
-import type { CallbackIn, CallbackResult, EvidenceItem, Priority, Verification } from "@/lib/api/types";
+import type { CallbackIn, CallbackResult, EvidenceItem, IncidentState, Priority, Verification } from "@/lib/api/types";
 import { VERIFICATION_VI } from "@/lib/vocab";
 
 /**
@@ -27,7 +27,8 @@ const SHORT: Record<Verification, string> = {
 /**
  * Nhãn của một sự vụ (AC-F10-04, AC-F10-08, SC-003). Ca P1 chưa xác minh dùng tông cảnh báo; mức khác, hay mức đang bị
  * che (đánh giá độc lập, `priority` là `null`), dùng tông thường để màu không nói thay mức. Sự vụ đã đóng mà chưa gọi
- * lại thì không còn việc phải gọi nên không có nhãn. Máy chủ cũ không gửi trường này: `null`.
+ * lại thì không còn việc phải gọi nên không có nhãn. Gọi lại báo an toàn mà sự vụ còn mở (đang có lệnh) thì vẫn là việc
+ * phải làm: tông cảnh báo, và chữ nói rõ đó là lời qua điện thoại. Máy chủ cũ không gửi trường này: `null`.
  */
 export function verificationMark(i: {
   verification?: Verification;
@@ -37,9 +38,37 @@ export function verificationMark(i: {
   const v = i.verification;
   if (!v || !Object.hasOwn(VERIFICATION_VI, v)) return null;
   if (v === "chua_xac_minh" && i.closed) return null;
-  const warn = v === "goi_lai_bao_sai" || (v === "chua_xac_minh" && i.priority === "P1");
+  const safeButOpen = v === "da_an_toan" && !i.closed;
+  const warn = v === "goi_lai_bao_sai" || safeButOpen || (v === "chua_xac_minh" && i.priority === "P1");
   const tone: VerificationTone = warn ? "warn" : v === "chua_xac_minh" ? "quiet" : "ok";
-  return { status: v, text: VERIFICATION_VI[v], short: SHORT[v], tone };
+  return { status: v, text: VERIFICATION_VI[v], short: safeButOpen ? "gọi lại: an toàn" : SHORT[v], tone };
+}
+
+/** Đang có lệnh thì gọi lại không gỡ được lệnh; đây là người phải gỡ. */
+const ORDER_STEP: Partial<Record<IncidentState, string>> = {
+  PROPOSED: "Báo người chỉ huy bỏ sự vụ này khỏi phương án đang chờ duyệt.",
+  ASSIGNED: "Báo người chỉ huy thu hồi lệnh của đội.",
+  EN_ROUTE: "Gọi báo đội đang tới; đội bấm “Đã an toàn” thì sự vụ đóng.",
+};
+/** Trạng thái mà kết quả "đã an toàn" đóng được sự vụ: `record_callback`, kiểm ở backend/tests/test_callback_close.py. */
+const SAFE_CLOSES: readonly IncidentState[] = ["NEED_INFO", "UNCONFIRMED", "TRIAGED", "REVIEW", "STALE", "ESCALATED"];
+
+/**
+ * Ghi kết quả này khi sự vụ ở trạng thái `state` thì điều gì xảy ra với sự vụ; `null` khi không có gì cần nói thêm. Dùng
+ * trước khi ghi (trạng thái đang có) và sau khi ghi (trạng thái máy chủ trả về), để form không hứa điều máy chủ không làm.
+ */
+export function callbackOutcome(result: CallbackResult, state: IncidentState): string | null {
+  const step = ORDER_STEP[state] ? ` ${ORDER_STEP[state]}` : "";
+  if (result === "da_an_toan") {
+    if (state === "RESOLVED") return "Sự vụ đã đóng.";
+    return SAFE_CLOSES.includes(state) ? "Ghi xong thì sự vụ đóng lại." : `Sự vụ chưa đóng.${step}`;
+  }
+  if (result === "sai_thong_tin") {
+    if (state === "TRIAGED") return "Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.";
+    if (state === "REVIEW") return "Sự vụ đang ở hàng chờ duyệt để bác bỏ.";
+    return `Chỉ ghi nhãn báo sai, sự vụ chưa vào hàng chờ duyệt.${step}`;
+  }
+  return null;
 }
 
 /** Số lần gọi "chưa liên lạc được" và giờ của lần gần nhất, đếm từ sổ bằng chứng (F10 T041). */

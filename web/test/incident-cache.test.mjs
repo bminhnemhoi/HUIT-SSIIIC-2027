@@ -47,6 +47,14 @@ describe("mergeIncident", () => {
     assert.equal(next?.[0].priority, "P1");
   });
 
+  test("dòng SSE không mang số ảnh và số cờ ảnh: giữ số của lần đọc hàng đợi, có số mới thì theo số mới", () => {
+    const old = [inc("a", { image_count: 2, open_image_flags: 1 })];
+    const kept = mergeIncident(old, inc("a", { urgency: 0.9 }));
+    assert.deepEqual([kept[0].urgency, kept[0].image_count, kept[0].open_image_flags], [0.9, 2, 1]);
+    const read = mergeIncident(old, inc("a", { image_count: 2, open_image_flags: 0 }));
+    assert.equal(read[0].open_image_flags, 0);
+  });
+
   test("d. thay dòng cũ thì mảng mới được sắp lại: P2 lên P1 nhảy lên đầu", () => {
     const old = [inc("a", { priority: "P2" }), inc("b", { priority: "P1", urgency: 0.4 })];
     const next = mergeIncident(old, inc("a", { priority: "P1", urgency: 0.6 }));

@@ -336,6 +336,7 @@ export const ALERT_TITLE_VI = {
   P1_CHO_DUYET: "P1 chờ người trực xem lại",
   DOI_IM_LANG: "Đội im lặng",
   DOI_BAO_MUON: "Đội cũ báo muộn",
+  DAN_CON_NGUY_HIEM: "Dân báo còn nguy hiểm",
 } as const;
 
 export const TEAM_STATUS_VI: Record<TeamStatus, string> = {

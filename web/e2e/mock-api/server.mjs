@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { handleDispatch, resetDispatch } from "./dieu-dong-routes.mjs";
 import { handleBanDo, resetBanDo } from "./ban-do-routes.mjs";
-import { detailExtras, handleChiTiet, resetChiTiet } from "./chi-tiet-routes.mjs";
+import { citizenReplied, detailExtras, handleChiTiet, resetChiTiet } from "./chi-tiet-routes.mjs";
 import { handleMedia } from "./da-phuong-tien-routes.mjs";
 import { handleGd1, resetGd1 } from "./gd1-routes.mjs";
 import { handleGeo, healthGeo } from "./geo-routes.mjs";
@@ -359,6 +359,7 @@ const server = createServer(async (req, res) => {
       if (body.kind !== "an_toan" && body.kind !== "con_nguy_hiem") {
         return json(res, 422, { detail: [{ loc: ["body", "kind"], msg: "Input should be 'an_toan' or 'con_nguy_hiem'" }] });
       }
+      citizenReplied({ nowIso, emit, incidents }, inc, body.kind);
       const message = body.kind === "an_toan" ? REPLY_VI.SE_GOI_LAI : REPLY_VI.DANG_XU_LY;
       return json(res, 200, { ticket_code: code, status_vi: "Đã nhận", message_vi: message, closed: false });
     }

@@ -65,7 +65,7 @@ function harness() {
     updateOverdue: (fn) => {
       h.overdue = fn(h.overdue);
     },
-    warn: (title, description) => h.warnings.push({ title, description }),
+    warn: (title, description, overdueId, incidentId) => h.warnings.push({ title, description, incidentId }),
   });
   Object.defineProperty(h, "src", { get: () => h.sources.at(-1) });
   return h;
@@ -147,6 +147,40 @@ describe("lần nối đầu", () => {
       ["P1 chưa có đội phù hợp", "P1 chờ người trực xem lại"],
     );
     assert.equal(h.warnings[0].description, "Sự vụ A: P1 chưa có đội phù hợp.");
+    h.stop();
+  });
+
+  test("người dân báo vẫn còn nguy hiểm: báo có lối mở phiếu, hàng đợi và danh sách gọi lại đọc lại ngay", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 1));
+    h.src.emit("incident.upserted", p1("a"), 1);
+    mock.timers.tick(400);
+    h.invalidated.length = 0;
+    const said = "người dân báo vẫn còn nguy hiểm. Gọi lại để kiểm tra.";
+    h.src.emit("alert", { kind: "DAN_CON_NGUY_HIEM", incident_id: "a", message_vi: said }, 2);
+    assert.deepEqual(h.warnings, [
+      { title: "Dân báo còn nguy hiểm", description: `Sự vụ A: ${said}`, incidentId: "a" },
+    ]);
+    mock.timers.tick(400);
+    // Kể cả khi dòng SSE bị che ở chế độ đánh giá độc lập, lần đọc lại vẫn đưa cờ vào hàng đợi.
+    for (const key of ['["incidents"]', '["callback-queue"]', '["incident","a"]']) {
+      assert.ok(h.invalidated.includes(key), `${key} không có trong ${h.invalidated.join(" ")}`);
+    }
+    h.stop();
+  });
+
+  test("cờ ảnh vừa mở hay vừa kết luận: hàng đợi đọc lại số cờ", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 1));
+    h.invalidated.length = 0;
+    h.src.emit("image", { incident_id: "a", image_id: "img-1", status: "da_mo_ta" }, 2);
+    mock.timers.tick(400);
+    assert.ok(!h.invalidated.includes('["incidents"]'), "mô tả ảnh không đổi dòng nào của hàng đợi");
+    h.src.emit("image_flag", { incident_id: "a", flag_id: "f1", kind: "DAU_HIEU_TINH_MANG", status: "mo" }, 3);
+    mock.timers.tick(400);
+    assert.ok(h.invalidated.includes('["incidents"]'));
     h.stop();
   });
 

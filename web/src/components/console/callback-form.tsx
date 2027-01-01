@@ -9,6 +9,7 @@ import {
   EMPTY_ANSWERS,
   NOTE_MAX,
   callbackBody,
+  callbackOutcome,
   failedCalls,
   missingAnswers,
   type AnswerDraft,
@@ -43,6 +44,7 @@ export function CallbackForm({ detail, done }: { detail: IncidentDetail; done: (
   const missing = talked ? missingAnswers(answers) : [];
   const body = result ? callbackBody(result, answers, note) : null;
   const tooLong = body != null && body.note.length > NOTE_MAX;
+  const outcome = result ? callbackOutcome(result, detail.state) : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -50,8 +52,11 @@ export function CallbackForm({ detail, done }: { detail: IncidentDetail; done: (
     m.mutate(
       { id: detail.incident_id, body },
       {
-        onSuccess: () => {
-          toast.success("Đã ghi kết quả gọi lại", { description: CALLBACK_VI[result] });
+        onSuccess: (saved) => {
+          const outcome = callbackOutcome(result, saved.state);
+          toast.success("Đã ghi kết quả gọi lại", {
+            description: outcome ? `${CALLBACK_VI[result]}. ${outcome}` : CALLBACK_VI[result],
+          });
           setNote("");
           setAnswers(EMPTY_ANSWERS);
           setResult("");
@@ -125,7 +130,7 @@ export function CallbackForm({ detail, done }: { detail: IncidentDetail; done: (
       <div aria-live="polite" className="space-y-1 text-ui-sm text-ink-soft">
         {missing.length > 0 && <p>Còn thiếu {missing.join(", ")}. Vẫn ghi được, phần đã nghe chuyển vào ghi chú.</p>}
         {tooLong && <p className="font-medium text-p1-ink">Rút ngắn câu trả lời hoặc ghi chú: tối đa {NOTE_MAX} ký tự.</p>}
-        {result === "sai_thong_tin" && <p>Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.</p>}
+        {outcome && <p className="text-ink">{outcome}</p>}
       </div>
       <p className="text-ui-sm text-ink-soft">Chỉ kết quả còn nguy hiểm mới đánh dấu sự vụ là đã xác minh bằng gọi lại.</p>
       <ErrorNotice error={m.error} />
