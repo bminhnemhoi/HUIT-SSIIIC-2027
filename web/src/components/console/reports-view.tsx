@@ -14,7 +14,7 @@ import { DataState } from "@/components/design/data-state";
 import { PrintMeta } from "@/components/design/print-meta";
 import { Button } from "@/components/ui/button";
 import { CAP_ROLES } from "@/lib/api/commands";
-import { downloadCap, useLedger, useSitrep, useVerifyLedger } from "@/lib/api/queries";
+import { downloadCap, useLedger, useSitrep, useTeamNames, useVerifyLedger } from "@/lib/api/queries";
 import type { ReportFull } from "@/lib/api/queries-reports";
 import type { Priority, SitrepNumbers } from "@/lib/api/types";
 import { fmtDuration, fmtFull, fmtTime, shortHash } from "@/lib/format";
@@ -257,6 +257,7 @@ function SitrepSection() {
 /** Sổ nhật ký: lề đỏ đánh số dòng, mỗi dòng một quyết định. Kiểm tra chuỗi thì dấu tích chạy dọc theo từng dòng. */
 function LedgerSection() {
   const q = useLedger(200);
+  const teamNames = useTeamNames();
   const verify = useVerifyLedger();
   const rows = [...(q.data ?? [])].reverse();
   const v = verify.data; // dấu tích chỉ cho dòng nằm trong lượt kiểm; dòng ghi sau đó chưa được kiểm
@@ -266,7 +267,7 @@ function LedgerSection() {
       <ErrorNotice error={verify.error ?? q.error} />
       <ol className="border-t border-rule">
         {rows.map((e, i) => {
-          const d = describeLedger(e);
+          const d = describeLedger(e, {}, teamNames);
           const policy = e.action.startsWith("POLICY:");
           return (
             <li

@@ -316,6 +316,17 @@ export function DispatchView() {
 }
 
 /** Thẻ tóm tắt: một câu lớn và bốn con số; khi chưa có phương án thì là nút đề xuất. */
+/** "17/19": mẫu số nhỏ hơn để bốn con số đứng trọn trên một hàng. */
+function Ratio({ value }: { value: string }) {
+  const [part, whole] = value.split("/");
+  return (
+    <>
+      {part}
+      {whole && <span className="text-ui-sm text-ink-soft">/{whole}</span>}
+    </>
+  );
+}
+
 function PlanSummary({
   plan,
   ready,
@@ -382,7 +393,9 @@ function PlanSummary({
       <dl className="mt-4 flex justify-between gap-3 border-t border-rule pt-4">
         {stats.map(([v, l]) => (
           <div key={l} className="min-w-0">
-            <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+            <dd className="num text-ui-2xl whitespace-nowrap">
+              {/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : <Ratio value={v} />}
+            </dd>
             <dt className="mt-1.5 text-xs leading-tight whitespace-nowrap text-ink-soft">{l}</dt>
           </div>
         ))}

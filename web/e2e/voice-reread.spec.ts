@@ -167,6 +167,36 @@ test("AC-F20-16: sửa số người thì cờ chuyển thành Đã sửa, tin g
   expect(external).toEqual([]);
 });
 
+test("AC-F20-16: dấu gửi kèm là của lúc mở hộp, dù phiếu đã đọc lại giá trị mới", async ({ page, request }) => {
+  await blockExternal(page);
+  const before = await flaggedIncident(request);
+  const detail = await openIncident(page, before.ticket_code!);
+  await detail.getByRole("tab", { name: /Bằng chứng/ }).click();
+  await rereads(detail).getByRole("listitem").filter({ hasText: "Số người" }).getByRole("button", { name: "Người gọi nói đúng" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  // Hộp đang mở thì phiếu đọc lại từ máy chủ: số người đã là số khác, nên dấu của nó cũng là dấu khác.
+  await page.route(`**/api/incidents/${before.incident_id}`, async (route) => {
+    const response = await route.fetch();
+    const json = (await response.json()) as IncidentDetail;
+    for (const flag of flags(json)) if (flag.field === "people_count") flag.heard = ["99"];
+    await route.fulfill({ response, json: { ...json, reread_marks: { ...json.reread_marks, people_count: "0000000000000000" } } });
+  });
+  const noted = await request.post(`${API}/api/incidents/${before.incident_id}/callback`, {
+    headers: COMMANDER,
+    data: { result: "chua_lien_lac_duoc", note: "Ca thử (TỔNG HỢP)" },
+  });
+  expect(noted.ok(), await noted.text()).toBeTruthy();
+  // Hộp che phiếu khỏi cây trợ năng nên dò bằng bộ chọn thường. Thấy số mới là phiếu đã vẽ lại theo dữ liệu mới.
+  await expect(page.locator("li").filter({ hasText: /99.*người gọi tự sửa/ })).toBeVisible();
+  const sent = page.waitForRequest((r) => r.method() === "PATCH" && r.url().endsWith(`/api/incidents/${before.incident_id}/fields`));
+  await dialog.getByRole("button", { name: "Ghi là đúng" }).click();
+  expect(((await sent).postDataJSON() as { confirmed_marks: Record<string, string> }).confirmed_marks.people_count).toBe(
+    before.reread_marks?.people_count,
+  );
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("AC-F20-16: số người đổi trong lúc hộp xác nhận đang mở thì máy chủ không ghi theo giá trị mới", async ({ page, request }) => {
   await blockExternal(page);
   const before = await flaggedIncident(request);

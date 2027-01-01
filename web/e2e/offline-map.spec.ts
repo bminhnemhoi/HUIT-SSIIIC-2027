@@ -527,6 +527,17 @@ test("nhan tong hop: chu giai", async ({ page, request }) => {
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+/** Các điểm trên từng dòng chữ mà một khối khác đang đè lên, hoặc nằm ngoài khung nhìn; rỗng là đọc được trọn. */
+function hiddenText(el: Element): string[] {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return [...range.getClientRects()]
+    .filter((r) => r.width > 4)
+    .flatMap((r) => [0.02, 0.25, 0.5, 0.75, 0.98].map((k) => [r.left + r.width * k, r.top + r.height / 2]))
+    .filter(([x, y]) => !document.elementFromPoint(x, y)?.closest(".maplibregl-map"))
+    .map(([x, y]) => `${Math.round(x)},${Math.round(y)}`);
+}
+
 test("nhan tong hop: dong nguon ban do", async ({ page, request }) => {
   const flood = await floodSource(request);
   const external = await blockExternal(page);
@@ -538,6 +549,22 @@ test("nhan tong hop: dong nguon ban do", async ({ page, request }) => {
   console.log(`nhan tong hop: dong nguon ban do — ${JSON.stringify(text)}`);
   // AC-F12-16
   expect(text).toContain(`Ngập: ${flood}`);
+
+  // Ghi công phải đọc được trọn ở mọi cỡ màn, cả khi hàng đợi và phiếu cùng mở: không khối nào đè lên chữ.
+  await page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("option").first().click();
+  await expect(page.getByRole("complementary", { name: /^Phiếu sự vụ/ })).toBeVisible();
+  for (const [width, height] of [
+    [1280, 720],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => attribution.locator(".maplibregl-ctrl-attrib-inner").evaluate(hiddenText), {
+        message: `Chữ ghi công bị che ở cỡ ${width}×${height}`,
+      })
+      .toEqual([]);
+  }
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 

@@ -13,7 +13,7 @@ const TRUC_XA = { "X-Actor-Id": "e2e-truc-xa", "X-Actor-Role": "truc_xa" };
 
 interface HouseholdFeature {
   geometry: { coordinates: [number, number] };
-  properties: { household_id: string; state: string; cannot_self_move: boolean };
+  properties: { household_id: string; state: string; cannot_self_move: boolean; outside_image?: boolean };
 }
 
 let backendUp = false;
@@ -170,6 +170,37 @@ test("tang ho va vung im lang tren ban do", async ({ page, request }) => {
     for (const state of ["chua_ro", "mat_lien_lac"]) {
       expect(seen.get(state)!.size).toBeGreaterThan(quiet.size);
       expect(seen.get(state)!.opacity).toBeGreaterThan(quiet.opacity);
+    }
+  });
+
+  await test.step("bam mot ho ngoai anh ve tinh: noi ro chua biet co ngap; ho trong anh thi khong noi", async () => {
+    const popup = page.locator(".maplibregl-popup");
+    for (const outside of [true, false]) {
+      const wanted = households.filter((h) => Boolean(h.properties.outside_image) === outside);
+      expect(wanted.length, outside ? "S1 phải có hộ ngoài ảnh vệ tinh" : "S1 phải có hộ trong ảnh").toBeGreaterThan(0);
+      const at = await test.step(outside ? "ngoai anh" : "trong anh", async () => {
+        for (const h of wanted) {
+          await page.evaluate((c) => {
+            (window as unknown as { __cuunanMap: MLMap }).__cuunanMap.jumpTo({ center: c, zoom: 18 });
+          }, h.geometry.coordinates);
+          await mapReady(page);
+          const hit = await page.evaluate((c) => {
+            const m = (window as unknown as { __cuunanMap: MLMap }).__cuunanMap;
+            const p = m.project(c as [number, number]);
+            const box = m.getCanvas().getBoundingClientRect();
+            const ids = m.queryRenderedFeatures([p.x, p.y]).map((f) => f.layer.id);
+            return ids.length && ids[0].startsWith("hh-") ? { x: box.left + p.x, y: box.top + p.y } : null;
+          }, h.geometry.coordinates);
+          if (hit) return hit;
+        }
+        return null;
+      });
+      expect(at, "Phải có một hộ không bị dấu khác che").not.toBeNull();
+      await page.mouse.click(at!.x, at!.y);
+      await expect(popup).toContainText("người");
+      const unseen = popup.getByText("Ngoài ảnh vệ tinh, chưa biết có ngập");
+      if (outside) await expect(unseen).toBeVisible();
+      else await expect(unseen).toHaveCount(0);
     }
   });
 

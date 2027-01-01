@@ -8,7 +8,7 @@ import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { ApiError } from "@/lib/api/client";
 import { uncertaintyMetres } from "@/lib/api/guards";
-import { useMeta, useIncident } from "@/lib/api/queries";
+import { useMeta, useIncident, useTeamNames } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, IncidentRequest, LedgerEntry, Meta } from "@/lib/api/types";
 import { useIdentity } from "@/lib/identity";
 import { canDecidePriority, type ActionTab } from "@/lib/permissions";
@@ -780,6 +780,7 @@ function CriteriaSection({ d, meta }: { d: Detail; meta?: Meta }) {
 const ACTOR_ICON = { human: UserRoundCheckIcon, system: CogIcon, model: BotIcon } as const;
 
 function LedgerTimeline({ entries, requests }: { entries: LedgerEntry[]; requests: IncidentRequest[] }) {
+  const teamNames = useTeamNames();
   const mergeReasons = Object.fromEntries(
     requests.flatMap((r) => (r.merge_reasons?.length ? [[r.report_id, r.merge_reasons]] : [])),
   );
@@ -790,7 +791,7 @@ function LedgerTimeline({ entries, requests }: { entries: LedgerEntry[]; request
       ) : (
         <ol className="relative space-y-2 border-l border-rule-strong/50 pl-4">
           {entries.map((e) => {
-            const { title, detail } = describeLedger(e, mergeReasons);
+            const { title, detail } = describeLedger(e, mergeReasons, teamNames);
             const Icon = ACTOR_ICON[e.actor_kind] ?? CogIcon;
             const human = e.actor_kind === "human";
             const policy = e.action.startsWith("POLICY:");

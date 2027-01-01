@@ -82,16 +82,17 @@
   left: var(--mi-l);
 }
 
-/* Bàn trực (H-05): thước tỉ lệ và dòng nguồn nằm một hàng ở góc dưới trái, không khối nào che; chữ đủ đậm để đọc trọn.
- * Từ 860 px trở xuống chúng lên góc trên trái (nửa dưới màn là tấm hàng đợi). */
+/* Bàn trực (H-05): thước tỉ lệ và dòng nguồn nằm một hàng trong khoảng bản đồ còn trống, giữa hàng đợi và phiếu, ngay trên
+ * thanh nút, nên dài mấy dòng cũng không khối nào che. Từ 860 px trở xuống chúng lên góc trên trái (nửa dưới màn là tấm
+ * hàng đợi). */
 .map-inset.desk-map .maplibregl-ctrl-bottom-left {
-  bottom: 0;
-  left: 0;
-  right: 420px;
+  bottom: 40px;
+  left: var(--mi-l);
+  right: var(--mi-r);
   display: flex;
   align-items: flex-end;
-  gap: 12px;
-  padding: 0 0 8px 12px;
+  gap: 8px;
+  padding-bottom: 8px;
 }
 .desk-map .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
   margin: 0;
@@ -100,6 +101,12 @@
 .desk-map .maplibregl-ctrl-attrib {
   font-size: 11.5px;
   color: var(--ink-soft);
+  border-radius: var(--radius-control);
+  /* Dòng nguồn không được chặn cú bấm vào sự vụ nằm dưới nó; chỉ liên kết trong dòng nhận chuột. */
+  pointer-events: none;
+}
+.desk-map .maplibregl-ctrl-attrib a {
+  pointer-events: auto;
 }
 .desk-map .maplibregl-ctrl-attrib-inner {
   opacity: 1;

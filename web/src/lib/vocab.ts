@@ -458,6 +458,7 @@ export function label<T extends string>(map: Record<T, string>, key: T | null | 
 
 function asText(v: unknown): string {
   if (v == null) return "";
+  if (typeof v === "number") return fmtNum(v);
   return typeof v === "string" ? v : JSON.stringify(v);
 }
 
@@ -633,10 +634,20 @@ const LEDGER_TITLE_VI: Record<string, string> = {
  *
  * `mergeReasons` (mã tin → câu lý do gộp trong chi tiết sự vụ): có thì dòng gộp tin hiện câu đầy đủ cho người trực,
  * không có thì hiện loại lý do của nhật ký. Báo cáo xuất ra ngoài không truyền, vì câu đầy đủ nêu thôn, mốc, tuổi.
+ * `teamNames` (mã đội → tên): bản ghi chỉ giữ mã đội, màn hình thay mã bằng tên để người trực đọc được.
  */
 export function describeLedger(
   e: LedgerEntry,
   mergeReasons: Readonly<Record<string, string[]>> = {},
+  teamNames: Readonly<Record<string, string>> = {},
+): { title: string; detail: string } {
+  const { title, detail } = ledgerLine(e, mergeReasons);
+  return { title, detail: Object.entries(teamNames).reduce((text, [id, name]) => text.replaceAll(id, name), detail) };
+}
+
+function ledgerLine(
+  e: LedgerEntry,
+  mergeReasons: Readonly<Record<string, string[]>>,
 ): { title: string; detail: string } {
   const p = e.payload ?? {};
   const a = e.action;
