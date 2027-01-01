@@ -1,7 +1,7 @@
 """Hình 3.5 — Cổng chính sách (backend/src/cuunan/policy/engine.py, policy/rules/, api/main.py).
 
-Mọi ProposedAction (tác nhân, vai trò, loại hành động, sự vụ, dữ liệu) qua PolicyEngine.check: 7 luật POL-001…006,
-POL-011, phiên bản policy-2026.12.10.2. Nhiều luật cùng áp dụng thì lấy phán quyết nặng nhất: CHAN > HOI_NGUOI >
+Mọi ProposedAction (tác nhân, vai trò, loại hành động, sự vụ, dữ liệu) qua PolicyEngine.check: 15 luật đang dùng
+(POL-001…013, 019, 024), phiên bản policy-2027.01.02.1. Nhiều luật cùng áp dụng thì lấy phán quyết nặng nhất: CHAN > HOI_NGUOI >
 CHO_PHEP; không luật nào áp dụng thì CHO_PHEP. enforce() ném PolicyViolationError khi không phải CHO_PHEP, API trả
 403 kèm verdict và mã luật. Phán quyết khác CHO_PHEP được cổng ghi vào nhật ký ("POLICY:<phán quyết>"); hành động
 được phép thì bước thực hiện ghi nhật ký. Hình dùng ba màu xanh lá, cam, đỏ cho ba phán quyết.
@@ -14,8 +14,8 @@ import sys
 from figlib import BLUE_FILL, BLUE_LINE, ORANGE_FILL, ORANGE_LINE, RED, Canvas
 
 GREEN = "#2E7D32"
-W, H = 456, 292
-MY = 98  # trục giữa của luồng chính
+W, H = 456, 384
+MY = 142  # trục giữa của luồng chính
 c = Canvas(W, H)
 
 c.node(
@@ -32,10 +32,18 @@ RULES = [
     ("POL-001", "hạ mức P1"),
     ("POL-002", "mẫu tin cho dân"),
     ("POL-003", "PII và LLM đám mây"),
-    ("POL-004", "duyệt giao nhiệm vụ"),
-    ("POL-005", "ca nguy tính mạng"),
+    ("POL-004", "giao nhiệm vụ"),
+    ("POL-005", "không tự bác bỏ"),
     ("POL-006", "báo cáo ra ngoài"),
+    ("POL-007", "PII và dịch vụ bản đồ"),
+    ("POL-008", "xác minh cần gọi lại"),
+    ("POL-009", "không hứa giờ đến"),
+    ("POL-010", "chỉ điều sự vụ đã kiểm"),
     ("POL-011", "làm mới dữ liệu demo"),
+    ("POL-012", "đợt điểm danh"),
+    ("POL-013", "đổi chế độ vận hành"),
+    ("POL-019", "gửi sang bàn 113"),
+    ("POL-024", "bật lại tự động hóa"),
 ]
 rows = "".join(f'<TR><TD ALIGN="LEFT"><B>{rid}</B> {txt}</TD></TR>' for rid, txt in RULES)
 c.node(
@@ -44,7 +52,7 @@ c.node(
     MY,
     '<TABLE BORDER="0" CELLSPACING="0" CELLPADDING="1">'
     "<TR><TD><B>Bộ máy luật</B></TD></TR>"
-    '<TR><TD><FONT FACE="Courier New" POINT-SIZE="9.5">policy-2026.12.10.2</FONT></TD></TR>'
+    '<TR><TD><FONT FACE="Courier New" POINT-SIZE="9.5">policy-2027.01.02.1</FONT></TD></TR>'
     '<TR><TD HEIGHT="4"></TD></TR>'
     f"{rows}</TABLE>",
     html=True,
@@ -55,7 +63,7 @@ c.node(
 )
 c.node(
     "dia",
-    251,
+    262,
     MY,
     "phán<BR/>quyết",
     html=True,
@@ -70,7 +78,7 @@ c.node(
 c.edge("act", "eng")
 c.edge("eng", "dia")
 
-OX = 382  # tâm cột kết quả
+OX = 390  # tâm cột kết quả
 Y_OK, Y_ASK, Y_NO = MY - 58, MY, MY + 58
 c.node("ok", OX, Y_OK, "Thực hiện", fillcolor="white", color=GREEN, penwidth=1.4, fontsize=10.5, width=1.3)
 c.node(
@@ -98,28 +106,29 @@ c.node(
     width=1.3,
 )
 # nhánh: lên, ngang, xuống rồi rẽ phải
-c.waypoint("d_top", 251, MY - 26)
-c.waypoint("d_bot", 251, MY + 26)
-c.waypoint("k_top", 251, Y_OK)
-c.waypoint("k_bot", 251, Y_NO)
+c.waypoint("d_top", 262, MY - 26)
+c.waypoint("d_bot", 262, MY + 26)
+c.waypoint("k_top", 262, Y_OK)
+c.waypoint("k_bot", 262, Y_NO)
 c.edge("d_top", "k_top", arrowhead="none", color=GREEN, penwidth=1.3)
 c.edge("k_top", "ok", color=GREEN, penwidth=1.3)
 c.edge("dia", "ask", color=ORANGE_LINE, penwidth=1.3)
 c.edge("d_bot", "k_bot", arrowhead="none", color=RED, penwidth=1.3)
 c.edge("k_bot", "no", color=RED, penwidth=1.3)
-c.text("l_ok", 288, Y_OK - 8, f'<FONT COLOR="{GREEN}"><B>CHO_PHEP</B></FONT>', html=True, fontsize=9.5)
+c.text("l_ok", 296, Y_OK - 8, f'<FONT COLOR="{GREEN}"><B>CHO_PHEP</B></FONT>', html=True, fontsize=9.5)
 c.text(
-    "l_ask", 303, Y_ASK - 8, f'<FONT COLOR="{ORANGE_LINE}"><B>HOI_NGUOI</B></FONT>', html=True, fontsize=9.5
+    "l_ask", 311, Y_ASK - 8, f'<FONT COLOR="{ORANGE_LINE}"><B>HOI_NGUOI</B></FONT>', html=True, fontsize=9.5
 )
-c.text("l_no", 282, Y_NO - 8, f'<FONT COLOR="{RED}"><B>CHAN</B></FONT>', html=True, fontsize=9.5)
+c.text("l_no", 292, Y_NO - 8, f'<FONT COLOR="{RED}"><B>CHAN</B></FONT>', html=True, fontsize=9.5)
 
 # ghi chú thứ tự ưu tiên
 c.node(
     "prec",
-    120,
-    186,
-    "<I>Nhiều luật cùng áp dụng: lấy phán quyết nặng nhất,</I><BR/>"
-    "<I><B>CHAN</B> thắng <B>HOI_NGUOI</B>, <B>HOI_NGUOI</B> thắng <B>CHO_PHEP</B>.</I>",
+    336,
+    262,
+    "<I>Nhiều luật cùng áp dụng: lấy phán quyết</I><BR/>"
+    "<I>nặng nhất. <B>CHAN</B> thắng <B>HOI_NGUOI</B>,</I><BR/>"
+    "<I><B>HOI_NGUOI</B> thắng <B>CHO_PHEP</B>.</I>",
     html=True,
     shape="note",
     style="filled",
@@ -129,7 +138,7 @@ c.node(
 )
 
 # nhật ký chuỗi băm: ba ô nối nhau
-LT, LB = 212, 268
+LT, LB = 304, 360
 c.rect(4, LT, 452, LB, fill="#F2F2F2", line="#555555", width=0.9)
 c.text(
     "l_title",
@@ -164,7 +173,7 @@ c.edge("c1:h:e", "c2:p:w", arrowsize=0.55)
 c.edge("c2:h:e", "c3:p:w", arrowsize=0.55)
 
 # ba nhánh cùng đổ vào nhật ký: đường gom bên phải
-BUS = 446
+BUS = 450
 for _key, y in [("ok", Y_OK), ("ask", Y_ASK), ("no", Y_NO)]:
     c.line([(OX + 47, y), (BUS, y)], color="#555555", width=0.9)
 c.line([(BUS, Y_OK), (BUS, LT - 5)], color="#555555", width=0.9)

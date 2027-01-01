@@ -1,9 +1,9 @@
 // Hình 3.3 — Lược đồ dữ liệu cho thí điểm (infra/db/schema.sql, PostgreSQL 17 + PostGIS + pgvector).
 // 
-// 17 bảng; mỗi bảng chỉ ghi khóa chính (gạch chân), khóa ngoại (nghiêng) và vài cột chính. Đường nối dùng ký hiệu chân quạ
+// 17 bảng lõi trong 31 bảng của lược đồ; mỗi bảng chỉ ghi khóa chính (gạch chân), khóa ngoại (nghiêng) và vài cột chính. Đường nối dùng ký hiệu chân quạ
 // (17 khóa ngoại). Bảng pii.contact nằm ở schema riêng `pii` (khung đỏ).
 // audit_log không có khóa ngoại (nhật ký phải sống lâu hơn dữ liệu nghiệp vụ); trigger chặn UPDATE, DELETE, TRUNCATE
-// và kiểm nối chuỗi khi chèn. hazard_snapshot cũng không có khóa ngoại. Bản demo 12/12 dùng kho trong bộ nhớ.
+// và kiểm nối chuỗi khi chèn. hazard_snapshot cũng không có khóa ngoại. Máy trực dùng SQLite; lược đồ này cho thí điểm.
 digraph G {
   graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,456,451", pad=0.06,
          splines=false, outputorder=edgesfirst, bgcolor="white",
@@ -49,5 +49,5 @@ digraph G {
   audit_note -> audit_log [style="dotted", arrowhead="none", color="#7F7F7F"];
   lg [pos="229.0,33.0!", label="Gạch chân: khóa chính; nghiêng: khóa ngoại. Ký hiệu chân quạ: phía bảng có khóa ngoại 0..n;\l", fontsize="9.5", fixedsize="true", width="6.250", height="0.2", shape="plaintext", style="", margin="0"];
   lg2 [pos="229.0,20.0!", label="phía bảng được tham chiếu: || đúng một, o| không hoặc một.\l", fontsize="9.5", fixedsize="true", width="6.250", height="0.2", shape="plaintext", style="", margin="0"];
-  cap [pos="229.0,7.0!", label="Lược đồ cho thí điểm (infra/db/schema.sql); bản demo dùng kho trong bộ nhớ.\l", fontsize="9.5", fixedsize="true", width="6.250", height="0.2", shape="plaintext", style="", margin="0"];
+  cap [pos="229.0,7.0!", label="17 bảng lõi trong 31 bảng của lược đồ thí điểm (infra/db/schema.sql); máy trực dùng SQLite.\l", fontsize="9.5", fixedsize="true", width="6.250", height="0.2", shape="plaintext", style="", margin="0"];
 }

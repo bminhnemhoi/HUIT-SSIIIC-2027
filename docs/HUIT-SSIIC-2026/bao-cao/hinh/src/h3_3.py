@@ -1,9 +1,9 @@
 """Hình 3.3 — Lược đồ dữ liệu cho thí điểm (infra/db/schema.sql, PostgreSQL 17 + PostGIS + pgvector).
 
-17 bảng; mỗi bảng chỉ ghi khóa chính (gạch chân), khóa ngoại (nghiêng) và vài cột chính. Đường nối dùng ký hiệu chân quạ
+17 bảng lõi trong 31 bảng của lược đồ; mỗi bảng chỉ ghi khóa chính (gạch chân), khóa ngoại (nghiêng) và vài cột chính. Đường nối dùng ký hiệu chân quạ
 (17 khóa ngoại). Bảng pii.contact nằm ở schema riêng `pii` (khung đỏ).
 audit_log không có khóa ngoại (nhật ký phải sống lâu hơn dữ liệu nghiệp vụ); trigger chặn UPDATE, DELETE, TRUNCATE
-và kiểm nối chuỗi khi chèn. hazard_snapshot cũng không có khóa ngoại. Bản demo 12/12 dùng kho trong bộ nhớ.
+và kiểm nối chuỗi khi chèn. hazard_snapshot cũng không có khóa ngoại. Máy trực dùng SQLite; lược đồ này cho thí điểm.
 """
 
 from __future__ import annotations
@@ -159,7 +159,7 @@ c.text_left(
     "cap",
     4,
     LY + 26,
-    "Lược đồ cho thí điểm (infra/db/schema.sql); bản demo dùng kho trong bộ nhớ.",
+    "17 bảng lõi trong 31 bảng của lược đồ thí điểm (infra/db/schema.sql); máy trực dùng SQLite.",
     450,
     fontsize=9.5,
 )
