@@ -3,7 +3,7 @@
 Tác nhân trái: Người dân, Cán bộ trực xã, Người chỉ huy (tổng quát hóa tới Cán bộ trực xã, nên kế thừa UC03–UC07,
 UC10). Tác nhân phải: Đội trưởng đội cứu hộ, Người điều khiển diễn tập, Cấp trên (hệ thống ngoài).
 «include» "Kiểm tra chính sách" từ UC05, UC08, UC11, UC13: các thao tác này đi qua cổng policy/ (POL-001, POL-005,
-POL-004, POL-006, POL-011). UC14 nét đứt xám: thiết kế cho GĐ1, chưa cài đặt.
+POL-004, POL-006, POL-011). UC14 nét đứt xám: bộ nối đã có, mới chạy với máy chủ giả lập.
 20 cạnh: 15 liên kết tác nhân, 1 tổng quát hóa, 4 «include».
 """
 
@@ -27,16 +27,16 @@ UC = {
     "UC02": "Tra cứu trạng thái<BR/>bằng mã",
     "UC03": "Theo dõi hàng đợi<BR/>và bản đồ",
     "UC04": "Xem bằng chứng và<BR/>lý do xếp mức",
-    "UC05": "Duyệt, sửa vị trí,<BR/>đổi mức, bác bỏ",
+    "UC05": "Duyệt, sửa, đổi mức,<BR/>gộp, tách, bác bỏ",
     "UC06": "Ghi kết quả gọi lại",
     "UC07": "Yêu cầu đề xuất<BR/>điều động",
-    "UC08": "Duyệt từng lệnh<BR/>điều động",
+    "UC08": "Duyệt, đổi đội,<BR/>thu hồi lệnh",
     "UC09": "Cập nhật trạng thái<BR/>nhiệm vụ",
     "UC10": "Xem và kiểm tra<BR/>nhật ký",
     "UC11": "Lập báo cáo nhanh,<BR/>xuất CAP 1.2",
     "UC12": "Phát lại kịch bản<BR/>diễn tập",
     "UC13": "Đặt lại dữ liệu<BR/>diễn tập",
-    "UC14": "Gửi tin qua Zalo,<BR/>SMS, tổng đài",
+    "UC14": "Gửi tin qua Zalo,<BR/>Telegram, SMS",
 }
 # nhóm: (tiêu đề, cột x, y đầu, danh sách UC)
 GROUPS = [
@@ -114,14 +114,15 @@ ACTORS = {
     "a_dientap": (
         "R",
         (pos["UC12"][1] + pos["UC13"][1]) / 2,
-        'Người điều khiển<BR/>diễn tập<BR/><FONT POINT-SIZE="9">(chỉ huy hoặc quản trị)</FONT>',
+        'Người điều<BR/>khiển diễn tập<BR/><FONT POINT-SIZE="9">(chỉ huy,<BR/>quản trị)</FONT>',
     ),
     "a_captren": ("R", pos["UC11"][1] + 6, "Cấp trên<BR/>(hệ thống ngoài)"),
 }
 for name, (side, ay, label) in ACTORS.items():
     ax = AX_L if side == "L" else AX_R
     c.actor(ax, ay)
-    c.text(f"{name}_lab", ax, ay + 29, label, html=True, fontsize=10)
+    lines = 1 + label.count("<BR/>")
+    c.text(f"{name}_lab", ax, ay + 29 + 5 * max(0, lines - 2), label, html=True, fontsize=10)
     c.waypoint(name, ax + (11 if side == "L" else -11), ay - 2)
 
 ASSOC = {"fontsize": 9.5, "arrowhead": "none", "penwidth": 0.9}
@@ -155,7 +156,7 @@ c.text("i3", 316, (ky + pos["UC11"][1]) / 2 + 12, "«include»", **inc_lab)
 # chú giải
 ly = box_bottom + 15
 c.line([(BOX[0] + 4, ly), (BOX[0] + 30, ly)], color=GREY, width=0.9, dashed=True)
-c.text_left("lg", BOX[0] + 36, ly, "thiết kế cho GĐ1, chưa cài đặt", 150, fontsize=9.5)
+c.text_left("lg", BOX[0] + 36, ly, "bộ nối đã có, mới chạy với máy chủ giả lập", 210, fontsize=9.5)
 
 dot = c.build(splines="false", comment=__doc__ or "")
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]

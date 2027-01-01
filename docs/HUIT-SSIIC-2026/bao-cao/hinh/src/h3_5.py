@@ -1,9 +1,9 @@
 """Hình 3.6 — Mô hình triển khai thí điểm (docs/DE-AN-SAN-PHAM.md mục 4.4; backend/src/cuunan/config.py).
 
-Ba tầng: kết nối ngoài (112/113, Ban Chỉ huy PTDS tỉnh, kênh Zalo và SMS; nét đứt vì chưa nối ở GĐ0), máy chủ
+Ba tầng: kết nối ngoài (112/113, Ban Chỉ huy PTDS tỉnh, kênh Zalo và SMS; nét đứt vì chưa nối thật), máy chủ
 trong nước phục vụ theo tỉnh (cụm ứng dụng tách dữ liệu theo tỉnh, Postgres + PostGIS, dịch vụ đồng bộ), nút biên
 cấp xã (máy mini hoặc laptop, UPS, router 4G, vệ tinh tùy chọn; chạy bàn trực, mô hình cục bộ, bản đồ PMTiles).
-Ba chế độ vận hành theo OperatingMode trong config.py và bảng chế độ của đề án. Bản demo 12/12 chạy trên một máy.
+Ba chế độ vận hành theo OperatingMode trong config.py và bảng chế độ của đề án. Bản trình diễn chạy trên một máy.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def frame(
 
 
 # tầng 1: kết nối ngoài
-frame("ext", 0, 0, TX, 62, "<B>Kết nối ngoài</B> (thiết kế; chưa nối ở GĐ0)", "#FAFAFA", GREY, dashed=True)
+frame("ext", 0, 0, TX, 62, "<B>Kết nối ngoài</B> (thiết kế; chưa nối thật)", "#FAFAFA", GREY, dashed=True)
 c.node("e112", 52, 40, "Tổng đài<BR/>112, 113", html=True, **DASHN)
 c.node("ebch", 160, 40, "Ban Chỉ huy<BR/>PTDS tỉnh", html=True, **DASHN)
 c.node("ech", 266, 40, "Kênh Zalo OA,<BR/>cổng SMS", html=True, **DASHN)
@@ -152,7 +152,7 @@ c.text_left(
     "foot",
     4,
     H - 10,
-    "Thiết kế cho giai đoạn thí điểm; bản demo 12/12 chạy trên một máy ở chế độ OFFLINE.",
+    "Thiết kế cho giai đoạn thí điểm; bản trình diễn chạy trên một máy ở chế độ OFFLINE.",
     450,
     fontsize=9.5,
 )

@@ -1,4 +1,4 @@
-"""Các bước trình diễn chưa có màn hình (tools/demo_buoc.py): chạy với chính ứng dụng trong tiến trình, qua API công khai."""
+"""Các bước trình diễn bằng dòng lệnh (tools/demo_buoc.py): chạy với chính ứng dụng trong tiến trình, qua API công khai."""
 
 from __future__ import annotations
 

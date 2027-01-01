@@ -209,6 +209,10 @@ kết quả của hệ thống.
 - **Không thấy lợi trên S1**: 6 sự vụ đổi mức. Ba ca P3 lên P2, trong đó nhãn của hai ca là P3. Ba ca P2 chuyển sang chờ người
   duyệt, nhãn là P2, P2 và P3. Đúng mức lúc tin đến giảm từ 0,584 xuống 0,571; đúng mức sau tin cuối giảm từ 0,532 xuống
   0,494 (`cuunan-replay --provider none --json`, tắt lớp ở `097310a9`, bật lớp ở `737f74f4`). Người trực có thêm 3 ca phải xem.
+- **Đo lại ngày 02/01/2027** ở commit `0915a53c` (bộ luật `rules-2027.01.02.2`, lớp ngập vệ tinh thật), cùng lệnh: đúng mức lúc tin
+  đến 0,675 khi tắt, 0,636 khi bật, 0,623 ở trần; ca chờ người duyệt 15, 17, 17; recall P1 theo sự vụ vẫn 1,0, U tăng nhiều nhất
+  13,6, không hành động nào sinh thêm. Bốn sự vụ đổi mức: hai ca P2 sang chờ người duyệt (nhãn P2), hai ca P3 lên P2 (nhãn P3). Lớp
+  vẫn không có lợi trên S1, nên `commune_risk_in_triage` giữ mặc định tắt.
 - **Điểm xã thường chạm trần**: 540 trong 680 lần chấm (gồm cả chấm lại định kỳ) có điểm xã đúng bằng 1, vì (1 + n) tăng
   nhanh theo số sự vụ đang mở trong xã. Khi đã chạm trần, điểm không còn phân biệt được xã nặng với xã nhẹ. Công thức ở R-03
   giữ nguyên trong lần này; có đổi dạng của n hay không là việc của Vai A.

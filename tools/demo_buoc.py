@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Các bước trình diễn CHƯA CÓ MÀN HÌNH, làm qua API công khai của máy chủ đang chạy và in ra câu tiếng Việt.
+"""Các bước trình diễn bằng dòng lệnh, làm qua API công khai của máy chủ đang chạy và in ra câu tiếng Việt.
 
-Web chưa có nút thu hồi lệnh, nút ghi kết quả gọi đội, bàn 113 mô phỏng, bảng cả tỉnh, báo cáo sau diễn tập và nhãn người
-sửa. Runbook chung kết (docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md) dùng lệnh này cho các bước đó.
+Từ 31/12/2026 web đã có màn cho các bước này, trừ ``nhan`` (nhãn người sửa). Runbook chung kết
+(docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md mục 6) giữ lệnh làm đường lui khi web hỏng.
 
 Cách dùng (Python 3.12, chỉ thư viện chuẩn, không cần mạng). MÃ là mã phiếu sáu ký tự đang hiện trên bàn trực::
 

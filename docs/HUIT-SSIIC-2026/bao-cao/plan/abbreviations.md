@@ -30,10 +30,10 @@ Quy tắc cho người viết:
 | CI | Continuous Integration | Tích hợp liên tục |
 | CN01–CN14 | Functional requirement identifiers | Mã yêu cầu chức năng (ký hiệu) |
 | DPIA | Data Protection Impact Assessment | Đánh giá tác động xử lý dữ liệu cá nhân |
+| EMS | Emergency Management Service (Copernicus) | Dịch vụ quản lý tình huống khẩn cấp của Liên minh châu Âu |
 | ERD | Entity–Relationship Diagram | Sơ đồ thực thể – liên kết |
 | ETA | Estimated Time of Arrival | Thời gian dự kiến đến nơi |
-| F01–F28 | Feature identifiers | Mã tính năng trong danh mục tính năng của dự án (ký hiệu) |
-| GĐ0–GĐ3 | Phase 0–3 | Giai đoạn 0 đến 3 của lộ trình phát triển (ký hiệu) |
+| F01–F43 | Feature identifiers | Mã tính năng trong danh mục tính năng của dự án (ký hiệu) |
 | GPL | GNU General Public License | Giấy phép công cộng GNU |
 | GPS | Global Positioning System | Hệ thống định vị toàn cầu |
 | HTTP | Hypertext Transfer Protocol | Giao thức truyền siêu văn bản |
@@ -41,26 +41,26 @@ Quy tắc cho người viết:
 | JSON | JavaScript Object Notation | Định dạng dữ liệu JSON |
 | KCB | Not disclosed | Không công bố (dùng trong Bảng 1.3) |
 | L0–L5 | Decision layers L0–L5 | Sáu tầng của chuỗi quyết định (ký hiệu) |
+| LGPL | GNU Lesser General Public License | Giấy phép công cộng GNU hạn chế |
 | LLM | Large Language Model | Mô hình ngôn ngữ lớn |
 | MĐ, KL | Introduction, Conclusion | Tiền tố số hình, bảng thuộc phần Mở đầu và phần Kết luận (ký hiệu) |
 | MPL | Mozilla Public License | Giấy phép công cộng Mozilla |
 | NĐ-CP | Government Decree | Nghị định của Chính phủ |
 | OA | Official Account (Zalo) | Tài khoản chính thức trên Zalo |
 | OFFLINE, DEGRADED, ONLINE | Operating modes | Ba chế độ vận hành: ngoại tuyến hoàn toàn, suy giảm, trực tuyến (ký hiệu) |
+| OSM | OpenStreetMap | Bản đồ mở do cộng đồng đóng góp |
 | P1, P2, P3 | Priority levels 1–3 | Mức ưu tiên 1 (có dấu hiệu nguy hiểm tính mạng), mức 2, mức 3 (ký hiệu) |
 | PCN01–PCN10 | Non-functional requirement identifiers | Mã yêu cầu phi chức năng (ký hiệu) |
 | PMTiles | Protomaps Tiles | Định dạng lưu ô bản đồ trong một tệp duy nhất |
-| POL-001…POL-011 | Policy rule identifiers | Mã luật chính sách dạng mã (ký hiệu) |
+| POL-001…POL-024 | Policy rule identifiers | Mã luật chính sách dạng mã (ký hiệu) |
 | PTDS | Civil Defence | Phòng thủ dân sự |
 | QĐ-TTg | Decision of the Prime Minister | Quyết định của Thủ tướng Chính phủ |
-| RBAC | Role-Based Access Control | Kiểm soát truy cập theo vai trò |
 | ROC | Receiver Operating Characteristic | Đường đặc trưng hoạt động của bộ thu |
-| S1, S2 | Scenario 1, Scenario 2 | Kịch bản phát lại tổng hợp số 1 (đã có) và số 2 (giữ riêng, kế hoạch) (ký hiệu) |
+| S1–S5 | Scenarios 1–5 | Năm kịch bản phát lại tổng hợp; S2 và S4 là phần giữ riêng (ký hiệu) |
 | SHA-256 | Secure Hash Algorithm, 256-bit | Hàm băm an toàn 256 bit |
 | SMS | Short Message Service | Tin nhắn ngắn |
 | SSE | Server-Sent Events | Sự kiện đẩy một chiều từ máy chủ |
 | START | Simple Triage and Rapid Treatment | Quy trình phân loại đơn giản và điều trị nhanh |
-| TCP | Transmission Control Protocol | Giao thức điều khiển truyền vận |
 | TP. | City | Thành phố |
 | U | Urgency score | Điểm khẩn cấp, thang 0–100 (ký hiệu) |
 | UBND | People's Committee | Ủy ban nhân dân |

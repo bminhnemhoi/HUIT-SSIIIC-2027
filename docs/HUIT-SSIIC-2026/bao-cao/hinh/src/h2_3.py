@@ -1,12 +1,11 @@
-"""Hình 2.3 — Máy trạng thái sự vụ: 16 trạng thái, 26 chuyển hợp lệ.
+"""Hình 2.3 — Máy trạng thái sự vụ: 16 trạng thái, 28 chuyển hợp lệ.
 
 Cạnh sinh tự động từ bảng ALLOWED trong backend/src/cuunan/domain/state_machine.py (đọc bằng ast, không chép
-tay); script dừng nếu bảng không còn đúng 16 trạng thái và 26 chuyển. Đường dẫn tới cây mã HUIT-fix lấy từ biến môi
-trường HUIT_FIX, mặc định D:/Huit_cuocthi02_duanmoi/HUIT-fix.
-Cạnh chỉ con người được làm (nét xanh đậm) theo check_invariants() cùng tệp: I1 vào ASSIGNED, I2 vào CONFIRMED,
-I6 vào REJECTED, I4 vào ESCALATED, đóng sự vụ đã đề nghị cấp trên; thêm REVIEW → TRIAGED (người quyết mức, I3 chỉ
-người hạ P1) theo dòng 10 bảng chuyển ở docs/kien-truc/README.md. TRIAGED → ESCALATED nét đứt: GĐ0 chưa có lệnh API.
-Bố cục: lưới 4 cột × 5 hàng đặt tay (neato -n2), vùng nhóm vẽ nền, đường nối do neato định tuyến tránh nút.
+tay); script dừng nếu bảng không còn đúng 16 trạng thái và 28 chuyển. Mặc định đọc cây mã chứa tệp này; biến môi trường
+HUIT_FIX trỏ sang cây mã khác.
+Cạnh chỉ con người được làm (nét xanh đậm) cũng đọc từ bảng ALLOWED_ACTORS cùng tệp. Nhãn I1, I2, I4, I5, I6 là bất biến gắn
+với cạnh đó; ESCALATED → TRIAGED (rút đề nghị) và ASSIGNED → TRIAGED (thu hồi lệnh) do người chỉ huy làm, kèm lý do.
+Bố cục: lưới 4 cột × 5 hàng đặt tay (neato -n2), vùng nhóm vẽ nền, đường nối là đoạn thẳng.
 """
 
 from __future__ import annotations
@@ -19,7 +18,7 @@ from pathlib import Path
 from figlib import Canvas
 
 HUMAN = "#1F4E79"
-ROOT = Path(os.environ.get("HUIT_FIX", "D:/Huit_cuocthi02_duanmoi/HUIT-fix"))
+ROOT = Path(os.environ.get("HUIT_FIX", Path(__file__).resolve().parents[5]))
 SM = ROOT / "backend/src/cuunan/domain/state_machine.py"
 
 
@@ -50,7 +49,7 @@ def read_allowed(path: Path) -> dict[str, list[str]]:
 
 ALLOWED = read_allowed(SM)
 EDGES = [(a, b) for a, bs in ALLOWED.items() for b in bs]
-if len(ALLOWED) != 16 or len(EDGES) != 26:
+if len(ALLOWED) != 16 or len(EDGES) != 28:
     raise SystemExit(f"bảng ALLOWED đã đổi: {len(ALLOWED)} trạng thái, {len(EDGES)} chuyển; cập nhật hình")
 
 VI = {
@@ -80,6 +79,7 @@ W, LEG = 454, 40
 H = YB[-1] + LEG
 CX = [(XB[i] + XB[i + 1]) / 2 for i in range(4)]
 CY = [(YB[j] + YB[j + 1]) / 2 + 6 for j in range(5)]
+CY[2] += 7  # chừa chỗ cho đường BLOCKED → TRIAGED đi phía trên PROPOSED
 CELL = {  # trạng thái → (cột, hàng)
     "RECEIVED": (0, 0),
     "NORMALISED": (1, 0),
@@ -154,15 +154,29 @@ c.node(
 )
 c.edge("start", "RECEIVED")
 
-HUMAN_EDGES = {
-    ("PROPOSED", "ASSIGNED"),
-    ("ESCALATED", "ASSIGNED"),
-    ("UNCONFIRMED", "CONFIRMED"),
-    ("REVIEW", "REJECTED"),
-    ("REVIEW", "TRIAGED"),
-    ("TRIAGED", "ESCALATED"),
-    ("ESCALATED", "RESOLVED"),
-}
+
+def read_human_only(path: Path) -> set[tuple[str, str]]:
+    """Chuyển chỉ con người làm được: giá trị trong ALLOWED_ACTORS không chứa tác nhân hệ thống."""
+    human_sets = {"_HUM", "_DESK", "_FIELD", "_CMD"}
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "ALLOWED_ACTORS"
+            and isinstance(node.value, ast.Dict)
+        ):
+            out = set()
+            for k, v in zip(node.value.keys, node.value.values, strict=True):
+                assert isinstance(k, ast.Tuple) and isinstance(v, ast.Name)
+                if v.id in human_sets:
+                    out.add((k.elts[0].attr, k.elts[1].attr))  # type: ignore[attr-defined]
+                else:
+                    assert v.id in {"_SYS", "_BOTH"}, v.id
+            return out
+    raise SystemExit("không tìm thấy ALLOWED_ACTORS")
+
+
+HUMAN_EDGES = read_human_only(SM)
 # cổng ra/vào để tách các cặp chuyển hai chiều
 PORTS = {
     ("NORMALISED", "NEED_INFO"): ("ne", "nw"),
@@ -172,14 +186,23 @@ PORTS = {
     ("TRIAGED", "REVIEW"): ("e", "w"),
     ("REVIEW", "TRIAGED"): ("nw", "ne"),
     ("TRIAGED", "ESCALATED"): ("s", "n"),
-    ("BLOCKED", "TRIAGED"): ("n", "nw"),
+    ("ESCALATED", "TRIAGED"): ("ne", "se"),
+    ("ASSIGNED", "TRIAGED"): ("ne", "sw"),
     ("TRIAGED", "STALE"): ("se", "n"),
     ("STALE", "TRIAGED"): ("nw", ""),
     ("REJECTED", "TRIAGED"): ("w", ""),
 }
 for e in [*HUMAN_EDGES, *PORTS]:
     assert e in EDGES, e
+# BLOCKED → TRIAGED đi vòng phía trên PROPOSED, không cắt qua nút này
+c.waypoint("b1", CX[0], CY[2] - 27)
+c.waypoint("b2", CX[2] - 20, CY[2] - 27)
+c.edge("BLOCKED", "b1", tailport="n", arrowhead="none")
+c.edge("b1", "b2", arrowhead="none")
+c.edge("b2", "TRIAGED")
 for a, b in EDGES:
+    if (a, b) == ("BLOCKED", "TRIAGED"):
+        continue
     attrs: dict[str, object] = {}
     if (a, b) in PORTS:
         tp, hp = PORTS[(a, b)]
@@ -189,8 +212,6 @@ for a, b in EDGES:
             attrs["headport"] = hp
     if (a, b) in HUMAN_EDGES:
         attrs.update(color=HUMAN, penwidth=2)
-        if (a, b) == ("TRIAGED", "ESCALATED"):
-            attrs["style"] = "dashed"
     c.edge(a, b, **attrs)
 
 # nhãn bất biến cạnh cạnh liên quan (vị trí đặt theo hình dựng thử, đơn vị điểm, gốc trên trái)
@@ -199,7 +220,7 @@ c.text("t_i2", 338, CY[1] - 9, "<B>I2</B>", html=True, **TAG)
 c.text("t_i1a", CX[1] + 11, (CY[2] + CY[3]) / 2, "<B>I1</B>", html=True, **TAG)
 c.text("t_i1b", 219, CY[3] - 9, "<B>I1</B>", html=True, **TAG)
 c.text("t_i4", CX[2] - 11, (CY[2] + CY[3]) / 2, "<B>I4</B>", html=True, **TAG)
-c.text("t_i3", 333, CY[2] - 21, "<B>duyệt</B>", html=True, **TAG)
+c.text("t_i3", 333, CY[2] - 20, "<B>duyệt</B>", html=True, **TAG)
 c.text("t_i6", CX[3] + 11, (CY[2] + CY[3]) / 2, "<B>I6</B>", html=True, **TAG)
 c.text("t_i5", 404, CY[4] - 30, "<B>I5</B>", html=True, fontsize=9.5, fontcolor="#333333")
 
@@ -210,13 +231,15 @@ c.text_left(
     "lg1",
     40,
     ly,
-    "chỉ con người, hoặc cần bằng chứng do người ghi (kiểm trong transition() hay ở bước duyệt)",
+    "chỉ con người làm được (bảng ALLOWED_ACTORS, kiểm trong transition())",
     330,
     fontsize=9,
 )
-c.line([(8, ly + 14), (34, ly + 14)], color=HUMAN, width=2, dashed=True)
-c.text_left("lg2", 40, ly + 14, "chưa có lệnh API ở GĐ0", 110, fontsize=9)
+c.line([(8, ly + 14), (34, ly + 14)], color="#222222", width=0.9)
+c.text_left(
+    "lg2", 40, ly + 14, "hệ thống hoặc người làm được, vẫn qua transition() và ghi nhật ký", 300, fontsize=9
+)
 
-dot = c.build(splines="true", comment=__doc__ or "")
+dot = c.build(splines="false", comment=__doc__ or "")
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
 sys.stdout.write(dot)
