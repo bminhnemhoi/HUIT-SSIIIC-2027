@@ -1,6 +1,7 @@
 "use client";
 
 import { ImageOffIcon, Loader2Icon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ApiError, describeError } from "@/lib/api/client";
@@ -205,6 +206,14 @@ function FlagRow({
     <li className="rounded-control border border-review bg-review-soft px-3 py-2 text-review-ink">
       <p className="font-semibold">{title}</p>
       {flag.reason_vi.toLowerCase() !== title.toLowerCase() && <p>{upper(flag.reason_vi)}</p>}
+      {flag.related_incident_id && (
+        <Link
+          href={`/?id=${encodeURIComponent(flag.related_incident_id)}`}
+          className="mr-4 inline-flex min-h-8 items-center font-semibold text-ink underline"
+        >
+          Mở sự vụ có ảnh trùng
+        </Link>
+      )}
       {open ? (
         <ReviewForm flag={flag} incidentId={incidentId} onClose={() => onOpen(false)} />
       ) : (
