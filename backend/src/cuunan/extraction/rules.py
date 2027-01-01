@@ -382,7 +382,7 @@ WATER_TREND: list[tuple[WaterTrend, re.Pattern[str]]] = [
         ),
     ),
 ]
-
+_NOT_YET = re.compile(r"\bchua can (cuu|giup)\b")
 _SAFE = _rx(
     r"\bda (duoc )?(cuu|so tan|dua (ra|di|ve)|ra ngoai|an toan|ve nha|lien lac duoc)\b",
     r"\b(dung|khong can|thoi) (share|chia se|dang|dang lai)\b",
@@ -396,7 +396,7 @@ _SAFE = _rx(
     # "làm ơn", "cảm ơn", "đội ơn" cùng dạng gấp với "ổn"
     r"\b(moi nguoi|ca nha|ai cung|nha toi|nha em)( \w+){0,3} (deu )?"
     r"(khoe|(?<!lam )(?<!cam )(?<!doi )(?<!mang )on(?! (ao|dinh))|an toan|khong sao(?! chep))\b",
-    r"\bchua can (cuu|giup)\b",
+    _NOT_YET.pattern,
     r"\bvot duoc (ca|het|du)( \w+){0,3} roi\b",
     r"\bda xuong (ghe|thuyen|xuong|ca no) (du|het)\b",
     r"\bda (duoc )?(cang|khieng|bong)( \w+){0,8} (benh vien|phong benh|tram y te|tram xa|truong|nha van hoa|uy ban)\b",
@@ -935,6 +935,11 @@ _NOT_UPSTAIRS = re.compile(r"\btr[àảãáạ]\b|\blâu\b|\btặng\b|\b(?:đứ
 _BELONGINGS_UP = re.compile(
     r"\b(ke|chat|don|dua|de|khieng|chuyen|bo|keo)( (het|duoc|xong|tam|may|cai))*"
     rf" (do dac|do|tai san|lua|gao|xe|may|tu lanh|tivi|ga|heo|vit|cho|sach vo)( \w+){{0,4}} (len|tren) {_FLOOR_UP}\b"
+)
+# Chỉ đồ đạc ở trên gác, không phải người: "đồ đạc còn trên gác từ tuần trước" (S3-0115)
+_THINGS_UP = re.compile(
+    r"(?<!va )(?<!voi )(?<!cung )(?<!lan )\bdo dac( (da|con|van|dang|de|ke|chat|dua|don|chuyen|khieng|het|o)){0,4}"
+    rf" (len|tren) {_FLOOR_UP}\b"
 )
 _FLOOD_WORD = re.compile(r"\b(nuoc|ngap|lu|lut|water|flood(ed|ing)?)\b")
 _NOT_FLOODED = re.compile(r"\b(khong|chua) (bi )?ngap\b")
@@ -1537,11 +1542,12 @@ def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
         or f.water_trend == WaterTrend.DANG_LEN
         or bool(_STILL_WAITING.search(t_safe))
     )
+    # "4 người đã lên gác, chưa cần cứu ngay": chưa xin cứu là lời hẹn, không phải đã an toàn (S5-0005)
+    upstairs = f.sheltering_upstairs and _UPSTAIRS.search(_THINGS_UP.sub(" ", t_safe))
+    safe = _SAFE.search(_NOT_YET.sub(" qqq ", t_safe) if upstairs else t_safe)
     # Một dấu hiệu "đã xong" kiểu mới (closed.py) chỉ đủ khi tin không kể nguy hiểm hay việc còn chờ. Có từ nguy hiểm thì cần
     # hai loại khác nhau ("đã cáng xuống thuyền" và "quay đầu nhường ca khác"), không thì giữ mức cao.
-    f.says_already_safe = bool(
-        _SAFE.search(t_safe) or (signals and not danger and not still_needs) or len(signals) >= 2
-    )
+    f.says_already_safe = bool(safe or (signals and not danger and not still_needs) or len(signals) >= 2)
     if not f.says_already_safe:
         return
     other_in_danger, same_case_done = _who_is_done(orig) if danger else (False, False)

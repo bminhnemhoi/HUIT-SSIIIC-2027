@@ -139,6 +139,12 @@ def test_blocks_a_phone_or_email_in_any_text(name, value):
     assert _verdict(body=_body(**{name: value})) == (Verdict.CHAN, "PARTNER_PERSONAL_DATA")
 
 
+def test_blocks_a_phone_inside_a_list():
+    """Bảy trường hiện nay không trường nào là danh sách; thêm một trường như vậy thì số điện thoại trong đó vẫn bị chặn."""
+    body = _body(commune_name=["Xã Hòa Thịnh", "gọi 0900000123"])
+    assert _verdict(body=body) == (Verdict.CHAN, "PARTNER_PERSONAL_DATA")
+
+
 def test_blocks_a_phone_in_the_location():
     place = CARD_BODY["location"] | {"resolution": "0900000123"}
     assert _verdict(body=_body(location=place)) == (Verdict.CHAN, "PARTNER_PERSONAL_DATA")

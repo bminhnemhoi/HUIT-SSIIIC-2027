@@ -1,7 +1,7 @@
 import pytest
 
 from cuunan.comms import FOOTER, TemplateError, render
-from cuunan.comms.templates import CATALOGUE
+from cuunan.comms.templates import CATALOGUE, CHECKIN_SMS_FOOTER, CHECKIN_TEMPLATES
 from cuunan.domain.enums import ActorKind, Channel, Verdict
 from cuunan.domain.models import ProposedAction
 from cuunan.policy.rules.pol_002_citizen_template import evaluate
@@ -27,6 +27,28 @@ def test_approved_template_allowed():
 
 def test_edge_missing_automated_footer_blocked():
     assert evaluate(_a("TIEP_NHAN", "Đã nhận")).verdict == Verdict.CHAN
+
+
+@pytest.mark.parametrize(
+    ("body", "sms", "expected"),
+    [
+        (FOOTER, CHECKIN_SMS_FOOTER, Verdict.CHO_PHEP),
+        ("", CHECKIN_SMS_FOOTER, Verdict.CHAN),
+        (FOOTER, "", Verdict.CHAN),
+    ],
+)
+def test_check_in_must_say_it_is_automated_in_both_versions(body, sms, expected):
+    """Tin điểm danh có hai bản, đầy đủ và SMS không dấu: bản nào thiếu dòng ghi rõ tin tự động cũng bị chặn."""
+    tpl = CHECKIN_TEMPLATES["DIEM_DANH"]
+    payload = {
+        "kind": "diem_danh",
+        "template_id": tpl.template_id,
+        "template_version": tpl.version,
+        "body_vi": f"Xã Hòa Thịnh đang điểm danh an toàn. {body}",
+        "sms": f"Xa Hoa Thinh diem danh an toan. {sms}",
+    }
+    action = ProposedAction(action="GUI_TIN_DAN", actor_kind=ActorKind.SYSTEM, actor_id="s", payload=payload)
+    assert evaluate(action).verdict == expected
 
 
 def test_template_slots_enforced():
