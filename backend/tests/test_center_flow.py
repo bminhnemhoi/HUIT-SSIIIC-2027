@@ -1183,7 +1183,12 @@ def test_merge_with_better_location_refreshes_flood_evidence(center):
     center.flood = _observed_layer(around_pin=True)
     r = center.ingest("cứu với nước lên nhanh quá có em bé 2 tháng ở thôn Mỹ Xuân xã Hòa Thịnh", Channel.ZALO)
     inc = center.incident(r.incident_id)
-    assert _zone_items(inc) == []  # tâm xã nằm ngoài ô ngập thử
+    # tâm xã khô, nhưng ô ngập nằm trong vòng sai số của nó: chỉ ghi, không tính (F10 T035)
+    [near] = _zone_items(inc)
+    assert near.weight == 0.0
+    assert "Vị trí mới biết trong khoảng" in near.detail
+    assert near.superseded_by is None
+    c_before = inc.credibility
     lat, lon = PIN
     center.ingest(
         f"cứu với nước lên nhanh quá có em bé 2 tháng ở thôn Mỹ Xuân xã Hòa Thịnh, tọa độ {lat}, {lon}",
@@ -1191,9 +1196,14 @@ def test_merge_with_better_location_refreshes_flood_evidence(center):
     )
     assert len(inc.requests) == 2  # tin sau gộp vào sự vụ
     assert (inc.location.lat, inc.location.lon) == (lat, lon)  # và mang vị trí tốt hơn
-    [zone] = _zone_items(inc)
+    old, zone = _zone_items(inc)
+    assert old.evidence_id == near.evidence_id
+    assert old.superseded_by.startswith("vị trí tốt hơn từ tin")
     assert zone.superseded_by is None
+    assert zone.weight > 0
+    assert "Vị trí nằm trong vùng ngập" in zone.detail
     assert "vị trí tốt hơn từ tin" in zone.detail
+    assert inc.credibility > c_before
 
 
 def test_pin_precise_point_in_the_same_zone_makes_it_count(center, operator):

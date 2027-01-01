@@ -317,6 +317,8 @@ export interface LedgerEntry {
 export interface IncidentDetail extends IncidentView {
   criteria: Record<string, number>;
   evidence: EvidenceItem[];
+  /** Vì sao không có bằng chứng vùng ngập khi đang dùng ảnh vệ tinh thật (F10 AC-F10-16). Backend cũ không gửi. */
+  flood_note?: string | null;
   requests: IncidentRequest[];
   override_reason: string | null;
   ledger: LedgerEntry[];

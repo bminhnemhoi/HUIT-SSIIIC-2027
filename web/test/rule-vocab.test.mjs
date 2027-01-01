@@ -11,7 +11,7 @@ const VIET_MARK = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽ�
 
 describe("mô tả mã luật xếp mức", () => {
   test("mã kêu cứu và các mã chỉ dẫn người trực có mô tả riêng", () => {
-    for (const code of ["R_KEU_CUU", "R_TIN_LAN_TRUYEN", "R_NGOAI_DIA_BAN", "R_VUNG_NGAP_MINH_HOA"]) {
+    for (const code of ["R_KEU_CUU", "R_TIN_LAN_TRUYEN", "R_NGOAI_DIA_BAN", "R_VUNG_NGAP_MINH_HOA", "R_VUNG_NGAP_GAN_DUNG"]) {
       assert.ok(RULE_VI[code], code);
       assert.match(ruleLabel(code), VIET_MARK, code);
     }

@@ -643,11 +643,24 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                 <p className="text-ink">{evidenceDetailVi(e)}</p>
                 <p data-design-component="source" className="text-xs text-ink-faint">
                   {evidenceSourceVi(e.source)}
+                  {/open-meteo\.com/i.test(e.detail ?? "") && (
+                    <>
+                      {" · "}
+                      <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" lang="en" className="underline underline-offset-2">
+                        Weather data by Open-Meteo.com
+                      </a>
+                    </>
+                  )}
                 </p>
               </li>
             ))}
           </ol>
         </Block>
+      )}
+      {d.flood_note && (
+        <p data-testid="flood-note" className="text-ui-sm text-ink-soft">
+          {d.flood_note}
+        </p>
       )}
 
       <HouseholdLink incidentId={d.incident_id} linked={householdLinksOf(d)} />

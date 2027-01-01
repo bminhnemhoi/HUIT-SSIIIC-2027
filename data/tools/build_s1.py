@@ -1579,10 +1579,9 @@ def render_datasheet(communes, messages, labels, msg_id, inc_id, dist_table) -> 
         "hoặc gọi lại xác minh."
     )
     add(
-        "- Vùng ngập trong `data/reference/flood_zones.geojson` là đa giác tổng hợp (`source = minh_hoa_tong_hop`) đặt "
-        'quanh chính các tâm xã mà sự vụ bám vào. Hệ thống hiện bằng chứng từ lớp này là "Vùng ngập minh họa (dữ liệu '
-        'tổng hợp)" và không tính vào độ tin cậy. Phải thay bằng sản phẩm Copernicus EMS (EMSR848) khi đã tải về và '
-        "kiểm tra giấy phép."
+        "- Phát lại S1 dùng ảnh vệ tinh thật `data/reference/flood_zones_emsr848.geojson` (Copernicus EMS, EMSR848 AOI17, Sentinel-1) và mưa mô hình `data/reference/rainfall_s1.json` (Open-Meteo), khai ở `suggested_env` của `scenario.json`. "
+        "Ảnh chụp 05:36 ngày 21/11/2025, gần cuối kịch bản, nên với hầu hết tin đây là nhìn lại sau sự việc; bằng chứng ghi rõ ảnh chụp sau tin bao nhiêu giờ. Vị trí trong tin tổng hợp chỉ tới tâm xã hay thôn, nên nước trên ảnh chỉ được ghi, không tính vào độ tin cậy; chỗ ngoài ảnh thì ghi là không có ảnh. "
+        'Lớp tổng hợp `data/reference/flood_zones.geojson` (đa giác đặt quanh chính các tâm xã, `source = minh_hoa_tong_hop`) còn dùng cho S5 và kiểm thử; bằng chứng từ lớp này mang nhãn "Vùng ngập minh họa (dữ liệu tổng hợp)" và không tính vào độ tin cậy.'
     )
     add("- Tên mới và tâm đơn vị phụ thuộc phiên bản `vietnamadminunits`; đổi phiên bản có thể đổi tọa độ.")
     add("")
@@ -1676,6 +1675,11 @@ def main() -> int:
             "teams": "../../reference/teams.json",
             "flood_zones": "../../reference/flood_zones.geojson",
             "admin_aliases": "../../reference/admin_aliases.csv",
+        },
+        # ảnh ngập và mưa thật của đúng ba ngày này; lớp tổng hợp ở "reference" vẫn giữ cho kịch bản khác và cho kiểm thử
+        "suggested_env": {
+            "CUUNAN_FLOOD_LAYER_FILE": "data/reference/flood_zones_emsr848.geojson",
+            "CUUNAN_RAINFALL_FILE": "data/reference/rainfall_s1.json",
         },
         "generator": "data/tools/build_s1.py",
         "vietnamadminunits_version": PKG_VERSION,

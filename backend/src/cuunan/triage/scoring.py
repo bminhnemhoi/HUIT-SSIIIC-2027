@@ -27,7 +27,8 @@ theo cách viết prompt (báo cáo mục 5.2, [104]). Vì vậy:
 * **Công bằng** — công thức không dùng văn phong, dấu, kênh hay việc người báo là người thân.
 * **Vùng ngập minh họa** — điểm nằm trong lớp ngập vẫn được coi là dấu hiệu ở trong vùng nước, kể cả khi lớp đó là
   dữ liệu tổng hợp của bản demo: sàn P1 thà xếp thừa còn hơn bỏ sót. Khi một luật tính mạng chỉ đứng được nhờ lớp
-  minh họa, quyết định mang thêm mã ``R_VUNG_NGAP_MINH_HOA`` và lý do nói rõ cần gọi lại xác minh.
+  minh họa, quyết định mang thêm mã ``R_VUNG_NGAP_MINH_HOA`` và lý do nói rõ cần gọi lại xác minh. Lớp ngập thật mà vị
+  trí mới là gần đúng thì cũng vậy, với mã ``R_VUNG_NGAP_GAN_DUNG``.
 """
 
 from __future__ import annotations
@@ -47,6 +48,7 @@ from cuunan.domain.enums import (
     WaterTrend,
 )
 from cuunan.domain.models import (
+    APPROXIMATE_ZONE_RULE,
     ILLUSTRATIVE_FLOOD_VI,
     ILLUSTRATIVE_ZONE_RULE,
     OUT_OF_AREA_VI,
@@ -103,7 +105,9 @@ WAIT_SATURATE_MIN = 360.0
 # mcda-v8: số người chỉ do mô hình nói ra thì sự vụ không có luật tính mạng chờ người duyệt (F18 T062).
 # mcda-v9: mọi giá trị chỉ do mô hình đọc ra không có căn cứ ("trẻ sơ sinh", "nước đang lên"…) còn trên sự vụ không có
 # luật tính mạng đều chờ người duyệt, không để nằm yên trên sự vụ P2/P3 (F18 T062, chủ F07).
-TRIAGE_MODEL_VERSION = "mcda-v9"
+# mcda-v10: vị trí gần đúng mà quanh đó có nước trên ảnh vệ tinh vẫn là dấu hiệu ở trong vùng nước, kèm mã nói rõ căn cứ ấy
+# (F10 T035).
+TRIAGE_MODEL_VERSION = "mcda-v10"
 
 H, V = Hazard, Vulnerable
 
@@ -249,13 +253,16 @@ def _life_rules_hit(view: Incident | None) -> list[tuple[str, str]]:
     ]
 
 
-def _rests_on_illustrative_zone(i: Incident, hits: list[str]) -> bool:
-    """Có luật tính mạng đã kích hoạt mà bỏ vùng ngập minh họa đi thì không còn kích hoạt."""
-    kept = [e for e in i.evidence if not (e.type == EvidenceType.VUNG_NGAP and e.illustrative)]
-    if len(kept) == len(i.evidence):
-        return False
-    observed = i.model_copy(update={"evidence": kept})
-    return any(code in hits and not cond(observed) for code, cond, _ in LIFE_RULES)
+def _weak_zone_basis(i: Incident, hits: list[str]) -> str | None:
+    """Có luật tính mạng đã kích hoạt mà bỏ bằng chứng vùng ngập không tính điểm đi thì không còn kích hoạt: trả mã nói
+    bằng chứng đó yếu vì đâu (lớp minh họa, hay vị trí gần đúng)."""
+    weak = [e for e in i.evidence if e.type == EvidenceType.VUNG_NGAP and e.active and e.weight == 0]
+    if not weak:
+        return None
+    observed = i.model_copy(update={"evidence": [e for e in i.evidence if e not in weak]})
+    if not any(code in hits and not cond(observed) for code, cond, _ in LIFE_RULES):
+        return None
+    return ILLUSTRATIVE_ZONE_RULE if any(e.illustrative for e in weak) else APPROXIMATE_ZONE_RULE
 
 
 def _active_view(i: Incident) -> Incident | None:
@@ -475,9 +482,9 @@ def triage(
     model_only_basis = bool(claimed) and not hits
     if model_only_basis or (has_ungrounded and not hits):
         extra.append(MODEL_ONLY_RULE)
-    illustrative_basis = view is not None and _rests_on_illustrative_zone(view, hits)
-    if illustrative_basis:
-        extra.append(ILLUSTRATIVE_ZONE_RULE)
+    zone_basis = _weak_zone_basis(view, hits) if view is not None else None
+    if zone_basis:
+        extra.append(zone_basis)
     safe_reports = [r for r in i.requests if r.says_already_safe]
     active_reports = [r for r in i.requests if not r.says_already_safe]
     partly_safe = any(r.partly_safe for r in i.requests)
@@ -616,7 +623,12 @@ def triage(
     parts = ", ".join(f"{CRITERIA_VI[k]} {v:.2f}" for k, v in crit.items() if v > 0)
     lines = [f"{category.value}" + (f" vì {'; '.join(reasons)}." if reasons else ".")]
     lines.append(f"U={u:.0f}/100 ({parts}). C={i.credibility:.2f}.")
-    if illustrative_basis:
+    if zone_basis == APPROXIMATE_ZONE_RULE:
+        lines.append(
+            "Ảnh vệ tinh thấy nước quanh đây nhưng vị trí mới là gần đúng: vẫn tính để không bỏ sót người gặp nguy, cần"
+            " gọi lại xác minh."
+        )
+    elif zone_basis:
         lines.append(
             f"{ILLUSTRATIVE_FLOOD_VI} là căn cứ duy nhất cho dấu hiệu ở trong vùng nước, chưa phải quan trắc:"
             " vẫn tính để không bỏ sót người gặp nguy, cần gọi lại xác minh."

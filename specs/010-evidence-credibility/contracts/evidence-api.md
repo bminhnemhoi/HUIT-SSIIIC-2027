@@ -21,6 +21,9 @@ Thêm vào mỗi phần tử (từ `incident_view`):
 - `verification` thuộc tập `chua_xac_minh`, `da_xac_minh`, `goi_lai_bao_sai`, `da_an_toan`.
 - Chi tiết (`/api/incidents/{id}`) vẫn trả `evidence[]`. Mỗi mục có `weight`, và mục vùng ngập từ lớp tổng hợp có
   `source` ghi "lớp ngập tổng hợp, minh họa — không phải ranh ngập thật" và `weight` = 0.
+- Chi tiết có thêm `flood_note` (31/12/2026): chuỗi hoặc `null`. Khi lớp ngập là ảnh vệ tinh mà sự vụ không có bằng chứng vùng
+  ngập, câu này nói vì sao: không có ảnh ở vị trí này, ảnh chụp cách tin quá lâu, hay ảnh không thấy nước. Không phải bằng chứng,
+  không đổi C hay mức.
 - Thứ tự danh sách không đổi (`sort_key` của F11).
 - Kiểu TypeScript: thêm `verification`, `verification_vi` vào `IncidentView` ở `web/src/lib/api/types.ts`.
 

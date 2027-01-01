@@ -182,6 +182,7 @@ from cuunan.fusion.dedup import FlagCandidate, MatchDecision, MatchKind, rebuild
 from cuunan.fusion.evidence import (
     VerificationStatus,
     count_sources,
+    flood_image_note,
     latest_informative_callback,
     on_site_evidence,
     refresh_zone_evidence,
@@ -705,7 +706,10 @@ class CommandCenter:
         if s.flood_layer_file is not None and not s.flood_layer_file.is_file():
             # thiếu lớp ngập thì hệ thống vẫn chạy, nhưng mất bằng chứng vùng ngập: phải nói ra, không im lặng
             log.warning("không thấy tệp lớp ngập đã cấu hình: %s", s.flood_layer_file)
-        self.flood = FloodLayer.load(s.flood_layer_file or s.reference_file("flood_zones.geojson"))
+        self.flood = FloodLayer.load(
+            s.flood_layer_file or s.reference_file("flood_zones.geojson"),
+            max_gap=timedelta(hours=s.flood_image_max_gap_h),
+        )
         self.rain = (
             RainCache.load(s.rainfall_file, threshold_mm=s.rain_threshold_mm) if s.rainfall_file else None
         )
@@ -1299,6 +1303,9 @@ class CommandCenter:
                     if show_text or why != SourceExclusion.BAO_SAI
                 },
             }
+            view["flood_note"] = flood_image_note(
+                inc, self.flood
+            )  # F10 AC-F10-16: không có ảnh khác không ngập
             view["pending_review"] = incident_id in self.pending_reviews()
             view["late_reports"] = self.team_presses.of_incident(incident_id)  # đội cũ bấm sau khi rút lệnh
             view["household_links"] = [  # F38 US7: hộ gắn với sự vụ, cách gắn và khoảng cách
@@ -4909,18 +4916,15 @@ class CommandCenter:
         return self.settings.state_dir / "closures.jsonl"
 
     def _load_closures(self) -> None:
-        """Lớp chặn lúc khởi động: vùng ngập lưu sẵn, rồi phát lại tệp vùng do người vẽ (chỉ nối thêm, lý do đã che).
+        """Lớp chặn lúc khởi động: vùng ngập lưu sẵn (đúng tệp đang dùng làm bằng chứng), rồi phát lại tệp vùng do
+        người vẽ (chỉ nối thêm, lý do đã che).
 
         Tệp hỏng ở bất kỳ dòng nào thì không dùng vùng người vẽ nào (``closures_restored = False``, màn điều động báo
         chưa khôi phục): lớp đang dùng chỉ là vùng ngập lưu sẵn, và ``closures_snapshot`` nói đúng lớp đó."""
         now = self.now()
-        flood_path = self.settings.reference_file("flood_zones.geojson")
+        flood_path = self.flood.path  # None: không có lớp ngập nào
         try:
-            fc = (
-                json.loads(flood_path.read_text(encoding="utf-8"))
-                if flood_path.is_file()
-                else {"features": []}
-            )
+            fc = json.loads(flood_path.read_text(encoding="utf-8")) if flood_path else {"features": []}
             base = layer_from_flood_geojson(fc, CLOSURE_LAYER_ID, created_at=now)
         except (ValueError, KeyError, TypeError):
             log.exception("lớp vùng ngập không dựng được thành lớp chặn: %s", flood_path)

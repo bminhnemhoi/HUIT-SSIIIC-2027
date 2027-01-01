@@ -183,6 +183,10 @@
     "flood_zones": "../../reference/flood_zones.geojson",
     "admin_aliases": "../../reference/admin_aliases.csv"
   },
+  "suggested_env": {
+    "CUUNAN_FLOOD_LAYER_FILE": "data/reference/flood_zones_emsr848.geojson",
+    "CUUNAN_RAINFALL_FILE": "data/reference/rainfall_s1.json"
+  },
   "generator": "data/tools/build_s1.py",
   "vietnamadminunits_version": "1.0.4",
   "license": "CC BY 4.0"

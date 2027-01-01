@@ -153,5 +153,5 @@ Máy dev của đội (Windows 11), chỉ bộ quy tắc, không mô hình, khô
 | SC-002 | `backend/tests/test_checkin_rounds.py::test_each_contact_gets_one_message`: 200 hộ, dừng sau 80 tin, dựng lại dịch vụ từ kho, gửi tiếp | 200/200 hộ nhận đúng một tin, 0 trùng |
 | SC-003 | `backend/tests/test_checkin_perf.py::test_checkin_latency_and_preview`: 40 câu "2" | p95 12 ms, trung vị 9 ms từ lúc nhận tới lúc sự vụ vào hàng đợi |
 | SC-004 | `backend/tests/test_checkin_rounds.py::test_silence_is_not_safety` và phát lại S1 | 0 hộ thành "an toàn" vì im lặng; S1: 14 hộ im lặng vẫn "chưa trả lời" |
-| SC-005 | `backend/tests/test_checkin_s1_replay.py::test_s1_checkin_raises_coverage` | Độ phủ 34/92 → 61/92 sau 20 phút (bảng ở quickstart.md bước 4) |
+| SC-005 | `backend/tests/test_checkin_s1_replay.py::test_s1_checkin_raises_coverage` | Độ phủ 34/92 → 61/92 sau 20 phút trên lớp ngập minh họa (18/12); 11/24 → 14/24 trên ảnh vệ tinh (02/01/2027) (hai bảng ở quickstart.md bước 4) |
 | SC-006 | `backend/tests/test_checkin_perf.py::test_checkin_latency_and_preview`: 2.000 hộ | Bản xem trước 2 ms |
