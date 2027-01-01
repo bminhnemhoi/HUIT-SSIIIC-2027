@@ -13,6 +13,7 @@ import {
 import { fmtDateTime } from "@/lib/format";
 import { useIdentity } from "@/lib/identity";
 import { filterByReason, reasonOptions } from "@/lib/needs-review";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { PanelHeader } from "./household-review";
 
@@ -86,10 +87,11 @@ function NeedsReviewPanel({
   const picked = options.some((o) => o.reason === reason) ? reason : "";
   const rows = filterByReason(all, picked);
   const run = (itemId: string) => {
-    rerun.mutate(
+    send(
+      rerun,
       { itemId },
       {
-        onSuccess: (res) => {
+        confirm: (res) => {
           if (res.new_item_id) toast.warning("Máy vẫn chưa đọc được, tin còn trong hàng này");
           else toast.success("Đã đọc lại tin");
         },

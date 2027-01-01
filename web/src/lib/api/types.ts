@@ -334,6 +334,8 @@ export interface IncidentDetail extends IncidentView {
   blind?: IncidentBlind | null;
   /** F01: các lần đội của lệnh cũ báo muộn. Backend cũ không gửi. */
   late_reports?: LateReport[];
+  /** F20: dấu của thứ đang hiện ở mỗi trường còn cờ "Đọc lại"; xác nhận phải gửi kèm, lệch thì máy chủ trả 409. */
+  reread_marks?: Partial<Record<string, string>>;
 }
 
 export interface Team {

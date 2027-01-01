@@ -54,6 +54,7 @@ import {
   type ConfirmCopy,
   type DispatchConfirmSnapshot,
 } from "./confirm-copy";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { QUIET, ReasonField, Submit } from "./incident-actions";
@@ -1162,13 +1163,14 @@ function EscalateForm({ id, ticket, done }: { id: string; ticket: string; done: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || m.isPending) return;
-    // Sự vụ rời danh sách thiếu đội thì mẫu này bị gỡ trước khi `onSuccess` của `mutate` chạy: gắn vào lời hứa.
-    void m.mutateAsync({ id, reason: reason.trim() }).then(
-      () => {
-        toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
-        done();
+    send(
+      m,
+      { id, reason: reason.trim() },
+      {
+        confirm: () =>
+          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` }),
+        close: done,
       },
-      () => undefined,
     );
   };
   return (

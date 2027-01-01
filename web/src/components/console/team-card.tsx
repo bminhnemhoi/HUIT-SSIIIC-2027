@@ -366,16 +366,21 @@ function Progress({ inc, teamId, people, vulnerable }: { inc: IncidentView; team
     teamId,
     body: { incident_id: inc.incident_id, status, note: note.trim(), client_action_id: newId() },
   });
-  const done = (status: TeamUpdateStatus) => {
+  // Chỉ xóa ghi chú vừa gửi: đội trưởng có thể đã gõ câu mới trong lúc chờ máy chủ trả lời lần bấm trước.
+  const done = (status: TeamUpdateStatus, sent: string) => {
     toast.success(ACTION_CONFIRMATION[status]);
-    setNote("");
+    setNote((current) => (current.trim() === sent ? "" : current));
     setBlocked(false);
   };
   // Báo xong thì thẻ rời màn hình trước khi `mutate` kịp gọi `onSuccess` (hàm đó bị bỏ khi thành phần đã gỡ), nên câu xác nhận
   // gắn vào lời hứa. Lỗi hiện ở `m.error`.
-  const send = (status: TeamUpdateStatus) => void m.mutateAsync(vars(status)).then(() => done(status), () => undefined);
+  const post = (status: TeamUpdateStatus) => {
+    const v = vars(status);
+    return m.mutateAsync(v).then(() => done(status, v.body.note));
+  };
+  const send = (status: TeamUpdateStatus) => void post(status).catch(() => undefined);
   // "Đã an toàn" đóng hẳn sự vụ (RESOLVED không có đường ra), nên phải xác nhận lại đúng phiếu trước khi gửi.
-  const sendSafe = () => m.mutateAsync(vars("da_an_toan")).then(() => done("da_an_toan"));
+  const sendSafe = () => post("da_an_toan");
   const busy = m.isPending;
   const step = STEPS.findIndex((s) => s.key === inc.state);
   const reasonId = `blocked-${inc.incident_id}`;

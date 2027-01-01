@@ -89,10 +89,16 @@ test("ca P1 chua xac minh: goi lai roi nhan doi o hang doi va phieu", async ({ p
     expect(await row.getByText("chưa xác minh", { exact: true }).locator("..").evaluate(bg)).not.toBe("rgba(0, 0, 0, 0)");
   });
 
-  await test.step("sổ bằng chứng nói rõ lớp ngập là dữ liệu tổng hợp, không phải quan trắc", async () => {
+  await test.step("sổ bằng chứng nói rõ lớp ngập từ đâu ra, hoặc vì sao tin này không có bằng chứng ngập", async () => {
     await panel.getByRole("tab", { name: /^Bằng chứng/ }).click();
     const book = panel.getByRole("tabpanel", { name: /^Bằng chứng/ });
-    await expect(book.getByText(/Vùng ngập minh họa \(dữ liệu tổng hợp\): .*Không phải quan trắc/)).toBeVisible();
+    const zones = (await (await request.get(`${API}/api/reference/flood-zones`)).json()) as { features: { properties: { source: string } }[] };
+    // Lớp vệ tinh thật chỉ làm bằng chứng cho tin gần giờ chụp; tin vừa gửi phải được nói rõ là chưa biết có ngập.
+    const observed = zones.features.some((z) => z.properties.source.includes("emsr848"));
+    const told = observed
+      ? /^Ảnh vệ tinh lúc .* chụp cách tin này quá \d+ giờ nên không dùng\. Chưa biết ở đây có ngập hay không\.$/
+      : /Vùng ngập minh họa \(dữ liệu tổng hợp\): .*Không phải quan trắc/;
+    await expect(book.getByText(told)).toBeVisible();
   });
 
   await test.step("AC-F10-17: bốn câu cố định; chưa gọi được thì ẩn bốn câu và chỉ ghi số lần gọi", async () => {

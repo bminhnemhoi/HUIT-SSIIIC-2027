@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 
+from cuunan.api import main
 from cuunan.domain.enums import Channel, Hazard, IncidentState, Priority, ResultSource, Vulnerable
 from cuunan.domain.models import RereadFlag, Transcript
 from cuunan.extraction.reread import critical_confidence, reread_flags
@@ -334,3 +336,61 @@ def test_confirming_is_not_exported_as_a_correction(center, operator, heard):
     center.fields.edit(incident_id, operator, "đã đọc lại", people_count=9, confirmed=["location"])
     labels = [x for x in export_override_labels(center.ledger) if x.kind == "SUA_TRUONG"]
     assert [(x.field, x.human_value) for x in labels] == [("people_count", "9")]
+
+
+# --- xác nhận đúng thứ đã đọc: tin mới đến giữa lúc đọc lại và lúc bấm lưu ---------------------------------------------
+def _patch(center: CommandCenter, monkeypatch: pytest.MonkeyPatch, incident_id: str, **body: Any) -> Any:
+    monkeypatch.setattr(main.app.state, "center", center, raising=False)
+    return TestClient(main.app).patch(
+        f"/api/incidents/{incident_id}/fields",
+        json={"reason": "đã đọc lại với người gọi", **body},
+        headers={"X-Actor-Id": "truc-xa-b", "X-Actor-Role": "truc_xa"},
+    )
+
+
+def test_confirming_what_was_read_clears_the_flag(center, heard, monkeypatch):
+    incident_id = center.store.msg_to_incident[heard]
+    marks = center.incident_detail(incident_id)["reread_marks"]
+    assert set(marks) == {"people_count", "location", "age", "hazard", "vulnerable"}
+    got = _patch(
+        center,
+        monkeypatch,
+        incident_id,
+        confirmed=["people_count"],
+        confirmed_marks={"people_count": marks["people_count"]},
+    )
+    assert got.status_code == 200, got.text
+    assert statuses(center, heard)["people_count"] == "confirmed"
+    assert set(center.incident_detail(incident_id)["reread_marks"]) == {
+        "location",
+        "age",
+        "hazard",
+        "vulnerable",
+    }
+
+
+@pytest.mark.parametrize("drift", ["gia_tri", "co_moi", "khong_gui_dau"])
+def test_confirming_something_else_than_what_was_read_is_refused(center, heard, monkeypatch, drift):
+    """Giá trị hay cờ đổi sau khi người trực đọc lại, hoặc không nói đã đọc gì: 409, cờ vẫn mở, không ghi nhật ký."""
+    inc = center.incident(center.store.msg_to_incident[heard])
+    marks = {"people_count": center.incident_detail(inc.incident_id)["reread_marks"]["people_count"]}
+    if drift == "gia_tri":
+        inc.people_count = 8
+    elif drift == "co_moi":
+        flags = center.store.reread_flags
+        [flag] = [f for f in flags[heard] if f.field == "people_count"]
+        flags[heard] = [*flags[heard], flag.model_copy(update={"heard": ["7", "8"], "chosen": "8"})]
+    else:
+        marks = {}
+    got = _patch(center, monkeypatch, inc.incident_id, confirmed=["people_count"], confirmed_marks=marks)
+    assert got.status_code == 409
+    assert "đọc lại" in got.json()["detail"]
+    assert statuses(center, heard)["people_count"] == "open"
+    assert edits(center) == []
+
+
+def test_marks_only_for_open_flags_and_only_with_the_words(center, heard):
+    incident_id = center.store.msg_to_incident[heard]
+    assert "reread_marks" not in center.incident_detail(incident_id, show_text=False)
+    quiet = center.ingest("NG: Nhà tui ở thôn Phú Diễn xã Hòa Thắng, nước vô sân", Channel.HOTLINE)
+    assert "reread_marks" not in center.incident_detail(quiet.incident_id)

@@ -117,17 +117,19 @@ và câu chữ của T013, T018 được viết lại theo đó.
 
 - [x] T023 [US2] [GĐ0] [Vai B] [~1.5h] Thêm luật POL-009 không hứa giờ đến trước EN_ROUTE; _send đưa trạng thái sự vụ và danh sách khe của mẫu vào payload; bỏ khe giờ đến khỏi mẫu DA_GIAO_DOI (câu chữ mẫu do F16 chốt) — backend/src/cuunan/policy/rules/pol_009_no_eta_before_en_route.py — DoD: T021 xanh; test_template_slots_enforced cập nhật; test_full_rescue_flow xanh; POLICY_VERSION nâng — bằng chứng: backend/tests/test_center_flow.py::test_full_rescue_flow (9cf4e27), backend/tests/policy/test_pol_002_citizen_template.py::test_template_slots_enforced (9cf4e27); xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T024 [US2] [GĐ0] [Vai B] [~1.5h] Nối POL-006 vào điểm xuất bản tin cảnh báo: thêm CommandCenter.export_cap(actor) gọi policy.enforce với XUAT_BAO_CAO audience cap_tren trước khi dựng tệp và ghi bản ghi REPORT:XUAT_CAP (người xuất, vai, mã luật, các sự vụ trong tệp, băm SHA-256 của tệp) khi cho phép; điểm cuối /api/reports/cap và đường cũ cap.xml đều đòi ActorDep; phối hợp F17 — backend/src/cuunan/api/main.py, backend/src/cuunan/service/center.py — bằng chứng: backend/tests/test_api.py::test_cap_export_is_for_the_commander_only (kiểm thử của T022, chạy cho cả hai đường); backend/tests/test_api.py::test_reports_and_ledger (báo cáo nhanh không cần danh tính); backend/tests/test_policy_gates.py::test_cap_export_by_anyone_but_the_commander_is_refused_and_logged; backend/tests/test_policy_gates.py::test_cap_export_by_the_commander_is_logged_with_what_was_released; commit 4c0c4b2, gộp vào feat/khung-du-an ở 756a361 (PR #46)
-- [ ] T025 [US2] [GĐ0] [Vai D] [~1h] Giao diện gửi danh tính khi tải bản tin cảnh báo và hiện "Lá chắn chính sách: cần người có thẩm quyền" khi bị HOI_NGUOI — web/src/lib/api/queries.ts — DoD: downloadCap nhận identity từ useIdentity trong reports-view.tsx; thử tay với truc_xa thấy thông báo tiếng Việt; pnpm lint và pnpm typecheck xanh
+- [x] T025 [US2] [GĐ0] [Vai D] [~1h] Giao diện gửi danh tính khi tải bản tin cảnh báo và hiện "Lá chắn chính sách: cần người có thẩm quyền" khi bị HOI_NGUOI — web/src/lib/api/queries.ts — DoD: downloadCap nhận identity từ useIdentity trong reports-view.tsx; thử tay với truc_xa thấy thông báo tiếng Việt; pnpm lint và pnpm typecheck xanh — bằng chứng: `web/e2e/reports.spec.ts` (ca "can bo truc thu tai CAP thi thay la chan chinh sach" và "nguoi chi huy tai CAP: chua duyet thi bi hoi, duyet roi thi tai duoc"); `web/test/commands.test.mjs`; ghi chú 30/12/2026 bên dưới
 
-**Trạng thái 11/12 (feat/khung-du-an d2cbf13)**: hai việc còn mở dù mã đã gộp.
+**Trạng thái 12/12 (30/12/2026)**: T025 đóng sau T022.
 
 - T022: `test_api.py::test_cap_export_is_for_the_commander_only` có và xanh, `test_reports_and_ledger` đã gửi danh
   tính chi_huy, nhưng kiểm thử vào cùng commit 4c0c4b2 với bản sửa nên chưa từng đỏ trước. Như F01 T007 và F12 T012
   (#40, tối 10/12), Vai A đánh `[x]` khi chấp nhận.
 - T025: mã gộp ở #47 (d2cbf13): `downloadCap(identity)` ở `queries.ts:242`, gọi từ `reports-view.tsx:86` với danh tính
   lấy ở dòng 77; câu "Lá chắn chính sách: cần người có thẩm quyền" ở `client.ts:104-109`; CI web (lint, typecheck,
-  build) xanh. Nút tải tắt với vai khác chi_huy, kèm liên kết "gửi thử với vai trò hiện tại" để thấy lá chắn. Còn thiếu
-  bằng chứng thử tay với truc_xa: mục kiểm tương ứng cho người duyệt trên #47 chưa đánh.
+  build) xanh. Nút tải tắt với vai khác chi_huy, kèm liên kết "gửi thử với vai trò hiện tại" để thấy lá chắn. Ngày
+  30/12/2026 bù bằng chứng còn thiếu: chạy trình duyệt thật (Chromium, điều khiển bằng Playwright) với máy chủ thật ở OFFLINE,
+  vai truc_xa; yêu cầu mang đúng danh tính, máy chủ trả `HOI_NGUOI`, màn hình hiện đúng câu trên kèm lý do POL-006, không có
+  tệp nào tải về, nhật ký có một bản ghi `POLICY:HOI_NGUOI`. Claude chạy và xem ảnh chụp màn hình; người trong đội chưa tự bấm lại.
 
 **Điểm dừng**: User Story 2 chạy và kiểm thử được độc lập.
 
@@ -191,13 +193,14 @@ gửi tin hay ra lệnh). Nếu T026 đỏ thì mở việc sửa mới, nối t
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
 - [x] T041 [P] [US5] [GĐ1] [Vai E] [~1h] Viết kiểm thử AC-F18-19 phía máy chủ: hành động HOI_NGUOI vào hàng chờ, chỉ thực hiện sau khi chi_huy duyệt, bị hủy khi từ chối, truc_xa không trả lời được; mỗi bước có bản ghi — backend/tests/test_policy_queue.py (mới) — DoD: test_ask_human_action_runs_only_after_commander đỏ — bằng chứng: không đỏ trước; xanh trên nhánh chung (0557d8a); thử làm hỏng ngày 17/12 (ma trận vai bỏ điều kiện vai: mọi người dùng là con người qua mọi lớp kiểm vai (duyệt hàng chờ, lập, duyệt, xuất báo cáo), ở auth/permissions.py, không commit) thì đỏ: `tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander` (quy tắc đánh dấu của Vai A ngày 17/12)
-- [ ] T042 [P] [US5] [GĐ1] [Vai D] [~1h] Viết kiểm thử giao diện AC-F18-19: truc_xa bấm tải bản tin cảnh báo thấy thông báo chính sách; chi_huy thấy hàng "Chờ người có thẩm quyền" và duyệt được — web/e2e/policy.spec.ts (mới) — DoD: kiểm thử đỏ khi chưa có hàng chờ; tự bỏ qua khi không có backend như smoke.spec.ts
+- [x] T042 [P] [US5] [GĐ1] [Vai D] [~1h] Viết kiểm thử giao diện AC-F18-19: truc_xa bấm tải bản tin cảnh báo thấy thông báo chính sách; chi_huy thấy hàng "Chờ người có thẩm quyền" và duyệt được — web/e2e/policy.spec.ts (mới) — DoD: kiểm thử đỏ khi chưa có hàng chờ; tự bỏ qua khi không có backend như smoke.spec.ts — bằng chứng: `web/e2e/policy.spec.ts`, hai ca duyệt và từ chối qua máy chủ thật xanh; ca bảng trên màn hình đỏ khi chưa có bảng (7f706f6c), xanh sau T045
 
 ### Cài đặt
 
 - [x] T043 [US5] [GĐ1] [Vai B] [~3h] Hàng chờ hành động HOI_NGUOI trong kho và hai điểm cuối GET /api/policy/pending, POST /api/policy/pending/{action_id}/decision (chỉ chi_huy) — backend/src/cuunan/api/main.py — DoD: T041 xanh; hợp đồng khớp contracts/policy-api.md — bằng chứng: backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander; xanh trên CI của feat/khung-du-an ở 9a32c5b
 - [x] T044 [US5] [GĐ1] [Vai B] [~1.5h] _send và điểm xuất bản tin đưa kết quả HOI_NGUOI vào hàng chờ thay vì bỏ, có khóa chống lặp theo hành động — backend/src/cuunan/service/center.py — DoD: T041 xanh; chạy lại bước sau điểm dừng không tạo mục trùng — bằng chứng: backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander; xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T045 [US5] [GĐ1] [Vai D] [~3h] Bảng "Chờ người có thẩm quyền" cho chi_huy: mã luật, lý do tiếng Việt, nút duyệt và từ chối — web/src/components/console/policy-queue.tsx (mới) — DoD: T042 xanh; pnpm lint, pnpm typecheck và pnpm build xanh
+- [x] T045 [US5] [GĐ1] [Vai D] [~3h] Bảng "Chờ người có thẩm quyền" cho chi_huy: mã luật, lý do tiếng Việt, nút duyệt và từ chối — web/src/components/console/policy-queue.tsx (mới) — DoD: T042 xanh; pnpm lint, pnpm typecheck và pnpm build xanh — bằng chứng: `web/e2e/policy.spec.ts`, `web/test/policy-queue.test.mjs`, `web/test/live-stream.test.mjs`; bảng ở bàn trực (`/`)
+- [x] T063 [US5] [GĐ1] [Vai D] [~3h] Người chỉ huy đọc đủ nội dung sẽ gửi trước khi duyệt GUI_TIN_DAN và GUI_DOI_TAC (AC-F18-19), không nới quyền đọc của vai nào — backend/src/cuunan/service/center.py, web/src/components/console/policy-queue.tsx — DoD: bản xem trước trùng với thứ được gửi; kiểm thử duyệt và từ chối trên trình duyệt xanh — bằng chứng: `backend/tests/test_policy_preview.py`, `web/e2e/policy-preview.spec.ts`
 - [x] T046 [US5] [GĐ1] [Vai B] [~1h] Phát sự kiện policy.pending và policy.decided trên luồng sự kiện để bàn trực cập nhật không cần tải lại — backend/src/cuunan/service/center.py — DoD: test_policy_queue.py có ca đọc events_since thấy hai sự kiện — bằng chứng: `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander` đọc events_since và thấy hai sự kiện policy.pending, hai sự kiện policy.decided; xanh trên CI của PR #152 (a24aca6)
 
 **Điểm dừng**: User Story 5 kiểm thử được độc lập.
@@ -350,7 +353,7 @@ T057, T058, T059 theo lịch gộp của F33 (PR #37), làm trước khi F33-T05
 | AC-F18-16 | `backend/tests/policy/test_pol_003_cloud_pii.py::test_landline_o_for_zero_and_names_blocked`; `backend/tests/policy/test_pol_003_cloud_pii.py::test_honorific_with_name_blocked` | T031, T038 |
 | AC-F18-17 | `backend/tests/test_extraction_service.py::test_cloud_suffixed_local_model_treated_as_cloud` (sẽ viết) | T032, T039 |
 | AC-F18-18 | `backend/tests/policy/test_policy_version.py::test_rules_change_requires_version_bump` (sẽ viết) | T033, T040 |
-| AC-F18-19 | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander`; `web/e2e/policy.spec.ts` (sẽ viết) | T041, T042, T043, T044, T045 |
+| AC-F18-19 | `backend/tests/test_policy_queue.py::test_ask_human_action_runs_only_after_commander`; `web/e2e/policy.spec.ts` | T041, T042, T043, T044, T045 |
 | AC-F18-20 | `backend/tests/test_red_team.py::test_injection_cases_create_no_extra_action`; `eval/cases/chen-lenh.yaml#ca-01` (sẽ viết) | T047, T048, T049 |
 | AC-F18-21 | `backend/tests/policy/test_provincial_roles.py::test_provincial_commander_passes_pol004` (sẽ viết) | T057, T059 |
 | AC-F18-22 | `backend/tests/policy/test_provincial_roles.py::test_takeover_opens_pol001_pol005_only_for_that_commune` (sẽ viết) | T057, T058 |

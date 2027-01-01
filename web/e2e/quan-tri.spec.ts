@@ -196,7 +196,11 @@ test("the 113 dang cho duyet ma su vu doi: noi ro va de nghi lai duoc ngay", asy
 });
 
 test("nguoi chi huy doc duoc the 113 se gui gi ngay o hang cho duyet va trong hop xac nhan", async ({ page }) => {
-  const card = "Mã sự vụ: inc-mock-1\nLoại việc: Trộm cướp\nMức: P1\nVị trí: 13.06000, 109.19000";
+  const fields = [
+    { name: "incident_id", label_vi: "Mã sự vụ", value_vi: "inc-mock-1" },
+    { name: "security_kind", label_vi: "Loại việc", value_vi: "Trộm cướp" },
+    { name: "location", label_vi: "Vị trí", value_vi: "13.06000, 109.19000" },
+  ];
   await page.route("**/api/policy/pending", (route) =>
     route.fulfill({
       json: [
@@ -208,7 +212,10 @@ test("nguoi chi huy doc duoc the 113 se gui gi ngay o hang cho duyet va trong ho
           requested_at: new Date().toISOString(),
           expires_at: null,
           rules: [{ rule_id: "POL-010", verdict: "HOI_NGUOI", reason_vi: "Gửi thông tin ra ngoài phải có người duyệt." }],
-          body_vi: card,
+          preview: {
+            kind: "GUI_DOI_TAC", partner_name_vi: "Bàn 113 (mô phỏng)", simulated: true, card_version: 1, fields,
+            hidden_fields: [], data_drift: [],
+          },
           status: "CHO",
           decided_by: null,
           decided_at: null,
@@ -220,10 +227,12 @@ test("nguoi chi huy doc duoc the 113 se gui gi ngay o hang cho duyet va trong ho
   await page.addInitScript(() => localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ role: "chi_huy", actorId: "e2e-chi-huy" })));
   await page.goto("/dieu-dong");
   const item = page.getByRole("region", { name: /^Chờ người có thẩm quyền/ }).getByRole("list", { name: "Việc đang chờ quyết" }).getByRole("listitem").first();
-  await expect(item.getByLabel("Nội dung sẽ gửi")).toHaveText(card, { useInnerText: true });
+  await expect(item.getByRole("group", { name: "Nội dung thẻ gửi Bàn 113 (mô phỏng), bản 1" }).getByRole("definition")).toHaveText(
+    fields.map((f) => f.value_vi),
+  );
   await item.getByRole("button", { name: /^Duyệt/ }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("Loại việc: Trộm cướp");
-  await expect(page.getByRole("alertdialog")).toContainText("Vị trí: 13.06000, 109.19000");
+  await expect(page.getByRole("alertdialog")).toContainText("Trộm cướp");
+  await expect(page.getByRole("alertdialog")).toContainText("13.06000, 109.19000");
 });
 
 test("dong mo phong cua ban 113 khong bi thanh tren che khi thanh cao them", async ({ page, request }) => {

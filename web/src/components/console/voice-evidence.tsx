@@ -86,8 +86,13 @@ function Rereads({ detail, requests }: { detail: IncidentDetail; requests: Voice
   const open = rows.filter((r) => r.flag.status === "open");
   const settled = rows.filter((r) => r.flag.status !== "open");
   const mayConfirm = canDecidePriority(identity.role) && !CLOSED_STATES.includes(detail.state);
+  // Dấu của giá trị đang hiện lúc mở hộp: tin mới đổi giá trị trong lúc hộp đang mở thì máy chủ trả 409, không ghi nhầm.
+  const [seen, setSeen] = useState<Record<string, string>>({});
   const confirm = async (flag: RereadFlag) => {
-    await edit.mutateAsync({ id: detail.incident_id, body: { confirmed: [flag.field], reason: REREAD_REASON } });
+    await edit.mutateAsync({
+      id: detail.incident_id,
+      body: { confirmed: [flag.field], confirmed_marks: seen, reason: REREAD_REASON },
+    });
     toast.success(`${REREAD_FIELD_VI[flag.field]}: đã ghi là đúng theo người gọi`);
   };
   return (
@@ -106,7 +111,11 @@ function Rereads({ detail, requests }: { detail: IncidentDetail; requests: Voice
             {mayConfirm && (
               <ConfirmDialog
                 trigger={
-                  <button type="button" className="mt-1 min-h-8 font-semibold text-ink underline">
+                  <button
+                    type="button"
+                    className="mt-1 min-h-8 font-semibold text-ink underline"
+                    onClick={() => setSeen({ [flag.field]: detail.reread_marks?.[flag.field] ?? "" })}
+                  >
                     Người gọi nói đúng
                   </button>
                 }

@@ -4,11 +4,37 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/identity";
 import { api } from "./client";
 import { qk } from "./keys";
-import type { Role } from "./types";
+import type { Channel, Role } from "./types";
 
 /** Hàng "Chờ người có thẩm quyền" (F18 US5, contracts/policy-api.md mục 3 và 4). */
 
 export type PendingStatus = "CHO" | "DA_DUYET" | "TU_CHOI" | "HET_HAN";
+
+/** Tin sẽ gửi người dân (F18 T063). */
+export interface MessagePreview {
+  kind: "GUI_TIN_DAN";
+  template_id: string;
+  ticket_code: string;
+  channel: Channel;
+  /** `false`: tin chỉ nằm ở hộp thư đi, không kênh nào đẩy tới máy người báo. */
+  pushed: boolean;
+  body_vi: string;
+  /** Bản không dấu cho SMS: kênh chính là SMS, hoặc dự phòng khi kênh chính hỏng. */
+  sms: string | null;
+}
+
+/** Thẻ sẽ gửi đối tác (F18 T063, F36). */
+export interface PartnerPreview {
+  kind: "GUI_DOI_TAC";
+  partner_name_vi: string;
+  simulated: boolean;
+  card_version: number;
+  fields: { name: string; label_vi: string; value_vi: string }[];
+  /** Trường đang che với người xem vì chưa đánh giá độc lập (F13). */
+  hidden_fields: string[];
+  /** Trường mà dữ liệu sự vụ hiện nay đã khác thẻ: máy chủ sẽ không cho duyệt. */
+  data_drift: string[];
+}
 
 export interface PendingAction {
   action_id: string;
@@ -21,8 +47,8 @@ export interface PendingAction {
   expires_at: string | null;
   rules: { rule_id: string; reason_vi: string }[];
   status: PendingStatus;
-  /** Nguyên văn tin sắp gửi người dân; loại khác thì `null`. */
-  body_vi?: string | null;
+  /** Nội dung sẽ gửi nếu duyệt; `null` khi mục đã quyết, người xem không có quyền, hoặc loại việc không có bản xem. */
+  preview?: MessagePreview | PartnerPreview | null;
   decided_by: string | null;
   decided_at: string | null;
   note: string | null;

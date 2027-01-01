@@ -83,6 +83,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers"
 markers = [
+  "asr: cần gói faster-whisper và mô hình thật trên đĩa; bật bằng CUUNAN_TEST_ASR_MODEL_DIR",
   "llm: cần LLM thật (Ollama hoặc đám mây); bỏ qua mặc định trong CI",
   "asr: cần faster-whisper và mô hình giọng nói trên máy; tự bỏ qua khi thiếu",
   "perf: đo thời gian (in trung vị và p95); ngưỡng là [Mục tiêu], chạy trong bộ mặc định",

@@ -14,7 +14,7 @@ khi đó nhóm và nguy hiểm tính từ các tin ấy chứ không từ giá t
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, Any
 
 from cuunan.domain.enums import ActorKind, Hazard, IncidentState, Vulnerable
@@ -57,6 +57,7 @@ class FieldEditService:
         vulnerable: list[Vulnerable] | None = None,
         hazards: list[Hazard] | None = None,
         confirmed: Collection[RereadField] = (),
+        marks: Mapping[RereadField, str] | None = None,
     ) -> dict[str, Any]:
         """Đặt lại các trường được nêu (``None`` là không đụng tới); ``vulnerable`` và ``hazards`` thay cả danh sách.
 
@@ -83,6 +84,12 @@ class FieldEditService:
             confirmed = [f for f in dict.fromkeys(confirmed) if f not in edited]
             if closed := set(confirmed) - c.voice.open_flags(inc):
                 raise ValueError(f"trường không có cờ đọc lại đang mở: {', '.join(sorted(closed))}")
+            if marks is not None:  # API luôn gửi, kể cả rỗng; ``None`` chỉ dành cho lời gọi trong tiến trình
+                now = c.voice.reread_marks(inc)
+                if any(marks.get(f) != now[f] for f in confirmed):
+                    raise ValueError(
+                        "thông tin đã đổi sau khi bạn đọc lại với người gọi; xem giá trị mới rồi xác nhận lại"
+                    )
             if not changes and not confirmed:
                 raise ValueError("không có trường nào thay đổi")
 

@@ -316,6 +316,8 @@ test("lop bi tu choi: ban truc noi ly do va van chay", async ({ page }) => {
 
 test("chua co ranh gioi xa: ve o tam xa va chu giai noi ro", async ({ page }) => {
   await blockExternal(page);
+  // Lớp ngập vệ tinh của S1 phủ đúng tâm xã và nhận cú bấm trước; ca này chỉ kiểm vòng tròn ở tâm xã.
+  await page.route("**/api/reference/flood-zones", (route) => route.fulfill({ json: { type: "FeatureCollection", features: [] } }));
   await serveRisk(
     page,
     computed({ layer: { geometry: "tam_xa" }, geometry: { type: "Point", coordinates: HOA_THINH } }),

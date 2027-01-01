@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useReturnToQueue } from "@/lib/api/gd1-queries";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { ReasonField, Submit } from "./incident-actions";
 
@@ -15,14 +16,16 @@ export function ReturnQueueForm({ id, done }: { id: string; done: () => void }) 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
-    void m.mutateAsync({ id, reason: reason.trim() }).then(
-      () => {
-        toast.success("Đã trả về hàng chờ xã");
-        setReason("");
-        done();
+    send(
+      m,
+      { id, reason: reason.trim() },
+      {
+        confirm: () => toast.success("Đã trả về hàng chờ xã"),
+        close: () => {
+          setReason("");
+          done();
+        },
       },
-      () => undefined,
     );
   };
 

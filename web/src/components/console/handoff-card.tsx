@@ -10,6 +10,7 @@ import { fmtTime } from "@/lib/format";
 import { REASON_PII_HINT } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { plainSummaryVi } from "@/lib/vocab";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { Handoff113 } from "./handoff-113";
 import { FIELD, LABEL, QUIET, Submit } from "./incident-actions";
@@ -57,13 +58,15 @@ function HandoffForm({ id, card, done }: { id: string; card: Card; done: () => v
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!target || m.isPending) return;
-    m.mutate(
+    send(
+      m,
       { id, body: { target, note: note.trim() } },
       {
-        onSuccess: (res) => {
+        confirm: (res) =>
           toast.success("Đã ghi nhận chuyển giao", {
             description: res.target_name_vi ? `Đã chuyển cho ${res.target_name_vi}.` : undefined,
-          });
+          }),
+        close: () => {
           setNote("");
           done();
         },

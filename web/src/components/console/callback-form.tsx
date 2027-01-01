@@ -15,6 +15,7 @@ import {
   type AnswerDraft,
 } from "@/lib/callback";
 import { fmtTime } from "@/lib/format";
+import { send } from "@/lib/late-reply";
 import { cn } from "@/lib/utils";
 import { CALLBACK_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
@@ -49,14 +50,17 @@ export function CallbackForm({ detail, done }: { detail: IncidentDetail; done: (
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!result || !body || tooLong) return;
-    m.mutate(
+    send(
+      m,
       { id: detail.incident_id, body },
       {
-        onSuccess: (saved) => {
+        confirm: (saved) => {
           const outcome = callbackOutcome(result, saved.state);
           toast.success("Đã ghi kết quả gọi lại", {
             description: outcome ? `${CALLBACK_VI[result]}. ${outcome}` : CALLBACK_VI[result],
           });
+        },
+        close: () => {
           setNote("");
           setAnswers(EMPTY_ANSWERS);
           setResult("");

@@ -89,17 +89,16 @@ def test_waiting_card_shows_the_approver_what_will_be_sent(client, ask):
     vẫn không chép thẻ. Vai không xem được thẻ 113 thì ở đây cũng không thấy nội dung."""
     card = client.post("/api/interop/handoffs", json=ask, headers=TRUC).json()
 
-    def body_for(headers) -> str | None:
+    def shown_to(headers) -> dict | None:
         (item,) = client.get("/api/policy/pending", headers=headers).json()
         assert item["action"] == "GUI_DOI_TAC"
-        return item["body_vi"]
+        return item["preview"]
 
-    lines = [f"{f['label_vi']}: {f['value_vi']}" for f in card["fields"]]
-    assert len(lines) == 7
-    assert body_for(CHI_HUY) == body_for(TRUC) == "\n".join(lines)
-    assert body_for(QUAN_TRI) is None
+    assert len(card["fields"]) == 7
+    assert shown_to(CHI_HUY)["fields"] == shown_to(TRUC)["fields"] == card["fields"]
+    assert shown_to(QUAN_TRI) is None
     (stored,) = api.app.state.center.store.pending.values()
-    assert "body_vi" not in stored.action.payload
+    assert "fields" not in stored.action.payload
 
 
 def test_refusals_carry_the_number_to_call(client, ask):

@@ -140,7 +140,7 @@ export async function handleDispatch(req, res, url, ctx, json) {
           requested_at: nowIso(),
           expires_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
           rules: [POL_006],
-          body_vi: null,
+          preview: null,
           status: "CHO",
           decided_by: null,
           decided_at: null,
