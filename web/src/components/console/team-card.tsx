@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { CheckCheckIcon, EyeIcon, Loader2Icon, MapPinIcon, NavigationIcon, OctagonXIcon, PhoneIcon } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { precisionVi } from "@/components/map/geo";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -150,7 +150,11 @@ export function TeamCard({
               <Field label="Thời gian đi">
                 khoảng {Math.round(card.eta_minutes)} phút
                 <span className="block text-xs text-ink-soft">
-                  {card.route_ref ? "theo tuyến đã tính, vẫn là ước tính" : "ước tính, chưa có tuyến đường cụ thể"}
+                  {card.eta_outdated
+                    ? "tính cho vị trí cũ, hỏi bàn trực"
+                    : card.route_ref
+                      ? "theo tuyến đã tính, vẫn là ước tính"
+                      : "ước tính, chưa có tuyến đường cụ thể"}
                 </span>
               </Field>
             </>
@@ -206,6 +210,9 @@ function Field({ label, wide, mark, children }: { label: string; wide?: boolean;
   );
 }
 
+/** Khớp `_CONTACT_VALID` của máy chủ (`service/center.py`). */
+const CONTACT_MS = 5 * 60_000;
+
 /**
  * Số của người báo (F15 T020). Số không nằm trên thẻ: bấm mới gọi máy chủ, mỗi lần xem có một dòng nhật ký, và số rời
  * màn hình khi hết hạn máy chủ cho.
@@ -213,6 +220,13 @@ function Field({ label, wide, mark, children }: { label: string; wide?: boolean;
 function Contact({ card, now }: { card: TaskCard; now?: string }) {
   const access = contactAccess(useIdentity().role, card);
   const reveal = useRevealContact();
+  // Đồng hồ máy chủ đứng yên khi hết kịch bản phát lại hay khi mất mạng, nên máy này tự đếm thêm một hạn của mình.
+  const { data, reset } = reveal;
+  useEffect(() => {
+    if (!data) return;
+    const t = setTimeout(reset, CONTACT_MS);
+    return () => clearTimeout(t);
+  }, [data, reset]);
   const shown =
     reveal.data && !(now && Date.parse(now) >= Date.parse(reveal.data.valid_until)) ? reveal.data : null;
   return (
@@ -241,7 +255,7 @@ function Contact({ card, now }: { card: TaskCard; now?: string }) {
               </Button>
             </div>
             <p className="mt-1 text-xs text-ink-soft first-letter:uppercase">
-              {SENDER_VI[shown.sender_kind]}, số tự ẩn lúc {fmtTime(shown.valid_until)}.
+              {SENDER_VI[shown.sender_kind]}, số tự ẩn sau 5 phút.
             </p>
           </div>
         ) : (

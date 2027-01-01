@@ -108,6 +108,10 @@ Máy chủ production (`pnpm start`, Docker) chỉ phục vụ những tệp có
 thì khởi động lại máy chủ web. Chế độ `pnpm dev` thấy tệp mới ngay. Kiểm nhanh: `GET /basemap-status` phải trả
 `{"tiles":true,"labels":true}`.
 
+**Sa bàn nước dâng (`/sa-ban`, F40)** đọc thêm địa hình và mặt nước ở `public/sandbox/`, dựng một lần trên từng máy theo
+`data/sandbox/README.md`, cũng phải có trước khi khởi động máy chủ web. Thiếu hai tệp này thì các con số vẫn đúng, bản đồ báo thiếu
+tệp; thiếu cả gói `data/sandbox/build/` của máy chủ thì màn báo cách dựng.
+
 Lớp vùng ngập lấy từ `GET /api/reference/flood-zones` và luôn ghi chú **dữ liệu tổng hợp, không phải ranh ngập
 thật**. MapLibre v6 tự dò worker qua `import.meta.url`, bộ đóng gói không lần theo được, nên `pnpm dev`/`pnpm build`
 chép `maplibre-gl-worker.mjs` vào `public/vendor/` (đã gitignore) và ứng dụng gọi `setWorkerUrl`.
@@ -249,8 +253,9 @@ nhận chữ bình thường, không báo gì.
   chỉ”. Ghim tay trên bản đồ vẫn gửi `source: "ghim"`.
 
 **Điều động.** Khung cảnh báo ETA đọc `closures_snapshot` của phương án và nói nguồn thời gian di chuyển theo từng
-phương tiện: ước lượng đường chim bay ×1,4 ở tốc độ của phương tiện, hoặc đường thật theo Goong cho đội đường bộ (trực
-tiếp, bộ đệm, hay cả hai). Nếu không dùng được Goong, khung ghi kèm lý do. Chuỗi gốc nằm trong tooltip để đối chiếu nhật
+phương tiện: ước lượng đường chim bay ×1,4 ở tốc độ của phương tiện, bảng đường OpenStreetMap lưu sẵn, hoặc đường thật theo
+Goong cho đội đường bộ (trực tiếp, bộ đệm, hay cả hai). Dòng lệnh ghi riêng khi số phút là ước lượng, khi đường thẳng cắt vùng
+chặn, và khi xe dừng cách nơi cần tới từ 500 m. Nếu không dùng được Goong, khung ghi kèm lý do. Chuỗi gốc nằm trong tooltip để đối chiếu nhật
 ký.
 
 Phím tắt ở Bàn trực: `J`/`K` (hoặc `↑`/`↓` khi đang ở hàng đợi) chuyển sự vụ, `/` tìm, `G` ghim vị trí cho sự vụ
@@ -394,8 +399,9 @@ Dữ liệu nền bản đồ (khi tải): © OpenStreetMap contributors (ODbL),
 - **Hiện trường là mô phỏng:** chưa có thẻ nhiệm vụ riêng của đội (Plus Code, liên lạc chỉ cho đội được giao), chưa
   có nút “Đã tới”; dữ liệu lấy từ hàng đợi chung.
 - **Chưa có công tắc chế độ** ONLINE/DEGRADED/OFFLINE trên giao diện (F19 GĐ0): chỉ hiển thị.
-- **ETA chỉ là ước tính:** backend tính lúc chạy bằng khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định
-  (ca nô 12, đường bộ 20, đi bộ 3,5 km/h); chưa có ma trận đường thật (OSRM) hay tuyến tránh ngập như ADR-0004. Màn
+- **ETA chỉ là ước tính:** đội đi xe và đi bộ lấy từ bảng đường OpenStreetMap lưu sẵn (tốc độ theo loại đường là giả định, chưa
+  tránh vùng ngập); ca nô và điểm ngoài bảng là khoảng cách đường chim bay × 1,4 chia cho tốc độ giả định (ca nô 12, đường
+  bộ 20, đi bộ 3,5 km/h). Tuyến tránh ngập chỉ có khi máy chủ chạy với `CUUNAN_ROUTER=local`. Màn
   Điều động ghi rõ cách tính này (`etaBasisVi` trong `src/lib/vocab.ts`, kiểm thử đối chiếu với `solver.py`). Một đội
   nhận tới ba điểm: ETA của điểm sau đã cộng các chặng trước và 15 phút xử lý ở mỗi điểm trước (`SERVICE_S`), nên
   bảng lệnh ghi “điểm 2/3 của đội” cạnh ETA. Vị trí chỉ biết tới cấp xã thì ETA tính tới tâm xã.

@@ -87,6 +87,10 @@ class SilenceLayer:
     def source(self) -> BuildingsSource:
         return self._source
 
+    def buildings(self) -> Mapping[Cell, int]:
+        """Số nhà theo ô 200 m (F40 đọc để ước số nóc nhà); nạp lại thì là một bảng khác, không sửa tại chỗ."""
+        return self._cells
+
     def has_cell(self, value: str) -> bool:
         cell = parse_cell_id(value)
         return cell is not None and cell in self._cells

@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { blockExternal, mockReset } from "./fixtures/console";
-import { API } from "./helpers";
+import { API, chooseRole } from "./helpers";
 
 /**
  * F32 T040 (AC-F32-20, phần màn hình của AC-F32-06, 21, 22): soạn một đợt điểm danh, xem trước, người chỉ huy gửi, sáu số
@@ -11,17 +11,6 @@ const mock = async (request: APIRequestContext, step: string) => {
   const res = await request.post(`${API}/__mock/quan-tri`, { data: { step } });
   expect(res.ok(), await res.text()).toBeTruthy();
   return (await res.json()) as { result: string };
-};
-
-const role = async (page: Page, label: string) => {
-  const picker = page.getByRole("combobox", { name: "Vai trò demo" }).first();
-  // Bấm trước khi mã trang chạy thì danh sách không mở: bấm lại tới khi thấy mục cần chọn.
-  await expect(async () => {
-    if ((await picker.getAttribute("aria-expanded")) !== "true") await picker.click({ timeout: 1000 });
-    await expect(page.getByRole("option", { name: label })).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
-  await page.getByRole("option", { name: label }).click();
-  await expect(picker).toHaveText(label);
 };
 
 const panel = (page: Page) => page.getByRole("region", { name: /điểm danh/ });
@@ -65,7 +54,7 @@ test("soan, duyet, sau so chay theo tung cau tra loi, dong dot", async ({ page, 
   // Cán bộ trực soạn được nhưng không gửi được.
   await expect(page.getByRole("button", { name: "Duyệt và gửi" })).toHaveCount(0);
   await expect(panel(page)).toContainText("Báo người chỉ huy mở màn này để xem và gửi.");
-  await role(page, "Người chỉ huy");
+  await chooseRole(page, "Người chỉ huy");
   await page.getByRole("button", { name: "Duyệt và gửi" }).click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Gửi tin điểm danh cho 4 hộ ở Xã Hòa Thịnh?");
@@ -110,7 +99,7 @@ test("soan, duyet, sau so chay theo tung cau tra loi, dong dot", async ({ page, 
 
 test("huy ban nhap phai ghi ly do", async ({ page }) => {
   await page.goto("/diem-danh");
-  await role(page, "Người chỉ huy");
+  await chooseRole(page, "Người chỉ huy");
   await draftByHamlet(page);
   await page.getByRole("button", { name: "Bỏ nháp này" }).click();
   await expect(page.getByRole("button", { name: "Bỏ nháp này" })).toBeDisabled();
@@ -145,7 +134,7 @@ test("ve vung tren ban do roi soan dot", async ({ page }) => {
 test("doi truong khong xem duoc diem danh", async ({ page }) => {
   await page.goto("/diem-danh");
   const asked: string[] = [];
-  await role(page, "Đội trưởng");
+  await chooseRole(page, "Đội trưởng");
   await expect(page.getByText("Cán bộ trực và người chỉ huy mới xem được đợt điểm danh.")).toBeVisible();
   page.on("request", (r) => r.url().includes("/api/checkins") && asked.push(r.url()));
   await page.waitForTimeout(1500);

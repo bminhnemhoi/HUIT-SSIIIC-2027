@@ -73,6 +73,17 @@ def check_files(root: Path = ROOT) -> list[Check]:
     return out
 
 
+def check_roads(env: dict[str, str], folder: Path = ROOT / "data/reference/road_graph") -> list[Check]:
+    """Bật tìm đường mà một tệp mạng đường cụt hay trống thì cả vùng của tệp đó âm thầm về ước lượng."""
+    if env["CUUNAN_ROUTER"] != "local":
+        return []
+    from cuunan.geo.road_router import LocalRoadRouter
+
+    router = LocalRoadRouter(folder)
+    missing = router.missing()
+    return [(missing is None, f"Mạng đường: {missing or f'đọc được cả {len(router.regions)} tệp'}")]
+
+
 def check_commit() -> Check:
     def git(*args: str) -> str:
         return subprocess.run(
@@ -113,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         (free, f"Cổng {PORT} " + ("còn trống" if free else "ĐANG BẬN: đóng máy chủ cũ rồi chạy lại")),
         *check_disks(),
         *check_files(),
+        *check_roads(env),
         check_commit(),
     ]
     print("Cấu hình Chung kết")

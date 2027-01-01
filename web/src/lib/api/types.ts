@@ -355,8 +355,12 @@ export interface Assignment {
   route_source?: "tranh_ngap" | "uoc_luong" | "mat_nuoc" | "bang_luu_san";
   /** F23: sự vụ trong vùng ngập, tuyến đường bộ dừng ở mép. */
   access_point_only?: boolean;
-  /** F23: ước lượng mà đường thẳng cắt vùng chặn: thời gian có thể sai. */
+  /** F23: lệnh chưa có tuyến tránh mà đường thẳng cắt vùng ngập hoặc vùng chặn: thời gian có thể sai. */
   crosses_closure?: boolean;
+  /** Trong các vùng bị cắt có vùng chặn do người trực vẽ. Backend cũ không gửi. */
+  crosses_drawn?: boolean;
+  /** Xe dừng ở con đường gần nhất, còn chừng này mét tới nơi; thời gian tính quãng đó như đi bộ. Backend cũ không gửi. */
+  off_road_m?: number;
   /** Số người thật của sự vụ, không cắt (F14 data-model, GĐ0). Backend cũ không gửi. */
   people_total?: number | null;
   /** Ví dụ "cần nhiều chuyến hoặc nhiều đội: 60 người, đội chở 20" (F14 data-model, GĐ0). Backend cũ không gửi. */
@@ -378,6 +382,8 @@ export interface DispatchPlan {
   fallback_pairs?: number;
   /** F23 T024: lớp chặn đường đổi sau khi lập phương án; người chỉ huy nên đề xuất lại. Backend cũ không gửi. */
   closures_changed?: boolean;
+  /** Phiên bản lớp chặn đang dùng khi đã khác lúc lập phương án; `null` khi chưa đổi. Backend cũ không gửi. */
+  closures_now?: string | null;
   /** F14 T029, F23: nguồn thời gian, ví dụ `tranh-ngap:<bộ định tuyến>` hay `uoc-luong-duong-chim-bay-x1.4`. */
   travel_time_source?: string;
   assignments: Assignment[];
@@ -390,6 +396,10 @@ export interface DispatchPlan {
   held_for_review?: string[];
   /** F14: phiên bản của phương án và dữ kiện các lệnh dựa vào; gửi lại ở `seen_version` khi duyệt. Backend cũ không gửi. */
   version?: string;
+  /** Phiên bản lúc lập phương án: khác `version` là dữ kiện đã đổi, dù màn hình mở từ lúc nào. Chỉ có khi còn chờ duyệt. */
+  proposed_version?: string;
+  /** Sự vụ đã đổi vị trí từ lúc lập phương án → số mét đã dời; `null`: không còn vị trí. */
+  moved_m?: Record<string, number | null>;
   /** F14 T034: lời diễn giải, không đổi được lệnh nào; `null` khi chưa viết được. Backend cũ không gửi. */
   explanation?: { text_vi: string; source: ResultSource; model_version?: string | null } | null;
   /** `KHONG_CO_LENH` (hợp đồng C7): solver không giao được lệnh nào; trạng thái cuối, không cần ai duyệt. */

@@ -60,13 +60,14 @@ function ChooseLevel({ detail }: { detail: IncidentDetail }) {
   const choose = (p: BlindLevel) => {
     if (assess.isPending) return;
     setChoosing(p);
-    assess.mutate(
-      { id: detail.incident_id, priority: p },
-      {
-        onSuccess: () => toast.success(`Đã ghi mức ${p} bạn chọn`),
-        onSettled: () => setChoosing(null),
-      },
-    );
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void assess
+      .mutateAsync({ id: detail.incident_id, priority: p })
+      .then(
+        () => toast.success(`Đã ghi mức ${p} bạn chọn`),
+        () => undefined,
+      )
+      .finally(() => setChoosing(null));
   };
   return (
     <section aria-label="Đánh giá độc lập" className="px-5 pb-4">
@@ -124,9 +125,10 @@ function FinalizeLevel({ detail, blind }: { detail: IncidentDetail; blind: Incid
 
   const send = (keep: "own" | "system", why = "") => {
     if (finalize.isPending) return;
-    finalize.mutate(
-      { id: detail.incident_id, body: { keep, reason: keep === "own" ? why : "" } },
-      { onSuccess: () => toast.success("Đã chốt mức cuối") },
+    // Ghi xong thì biểu mẫu này rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void finalize.mutateAsync({ id: detail.incident_id, body: { keep, reason: keep === "own" ? why : "" } }).then(
+      () => toast.success("Đã chốt mức cuối"),
+      () => undefined,
     );
   };
   const keepOwn = () => {

@@ -42,6 +42,8 @@ export default defineConfig({
         "**/voice-intake.spec.ts",
         // Cần dữ liệu 3D cả nước nằm ngoài repo.
         "**/ca-nuoc-3d.spec.ts",
+        // Cần gói địa hình đã dựng và card đồ họa thật (F40).
+        "**/sandbox-perf.spec.ts",
       ]
     : [
         "**/operator-console-mock.spec.ts",

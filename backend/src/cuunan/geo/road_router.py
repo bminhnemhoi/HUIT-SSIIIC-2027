@@ -25,6 +25,8 @@ import logging
 import math
 import threading
 import time
+import zipfile
+import zlib
 from collections import OrderedDict
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -94,11 +96,15 @@ OFF_ROAD_KMH = 3.5  # quãng nối từ đường tới điểm hỏi
 
 SNAP_M = 300.0  # chỗ nối được xa hơn con đường khô gần nhất chừng này
 # Tin chỉ nêu tên xã được đặt ở tâm xã, có khi giữa rừng (ở Đắk Lắk 5 trong 102 tâm xã cách đường hơn 2 km). Xa hơn mức này
-# thì coi như không có đường tới.
+# thì dữ liệu không trả lời được: cặp đó về ước lượng, không phải "không tới được".
 FAR_M = 5000.0
 _NEAR_M = 1000.0  # vòng tìm đầu tiên, đủ cho gần hết các điểm; chỉ để nhanh
 TREES = 32  # số lần tìm giữ lại (mỗi căn cứ một lần, với một lớp chặn)
 _CHECK_EVERY = 4096  # số nút xét giữa hai lần xem đồng hồ
+
+
+# Những gì ``np.load`` ném khi tệp hỏng: tệp cụt ra BadZipFile hay zlib.error, tệp 0 byte ra EOFError
+BROKEN_FILE = (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile, zlib.error)
 
 
 def _haversine(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -205,7 +211,7 @@ class RoadNetwork:
         self.flat = np.column_stack(
             (self.shape[:, 1] * kx, self.shape[:, 0] * project(1.0, 0.0, self.lat0)[1])
         )
-        self.lines = shapely.linestrings(self.flat, indices=np.repeat(np.arange(m), count))
+        self.lines: Any = shapely.linestrings(self.flat, indices=np.repeat(np.arange(m), count))
         # Hai nút cách nhau dưới 1 m có thể trùng tọa độ sau khi làm tròn: đoạn dài 0, không được đem làm mẫu số
         self.length = np.maximum(shapely.length(self.lines), 1e-6)
 
@@ -258,10 +264,15 @@ class RoadNetwork:
         at = shapely.Point(project(*p, self.lat0))
         if closed.zone is None or not closed.zone.intersects(at):
             return p
-        if closed.flooded.intersects(at):
+        if closed.flooded is not None and closed.flooded.intersects(at):
             return None
         x, y = shapely.get_coordinates(shapely.shortest_line(at, closed.rim))[1]
         return unproject(float(x), float(y), self.lat0)
+
+    def has_road(self, p: LatLon, allowed: np.ndarray) -> bool:
+        """Quanh ``p`` có đường trong dữ liệu không, kể cả đường đang bị chặn."""
+        at = shapely.Point(project(*p, self.lat0))
+        return bool(allowed[self.index.query(at, predicate="dwithin", distance=FAR_M)].any())
 
     def spots(self, p: LatLon, closed: _Closed, allowed: np.ndarray, snap_m: float) -> Iterator[_Spot]:
         """Chỗ còn đi được trên các đoạn quanh ``p``, gần trước, không xa hơn chỗ đầu tiên quá ``snap_m``."""
@@ -278,7 +289,7 @@ class RoadNetwork:
                 return
 
     def _dry_spots(
-        self, at: BaseGeometry, closed: _Closed, allowed: np.ndarray, reach: float
+        self, at: shapely.Point, closed: _Closed, allowed: np.ndarray, reach: float
     ) -> Iterator[_Spot]:
         near = np.sort(self.index.query(at, predicate="dwithin", distance=reach))
         near = near[allowed[near] & (np.frombuffer(closed.blocked, dtype=np.uint8)[near] == 0)]
@@ -293,7 +304,7 @@ class RoadNetwork:
             e = int(edges[k])
             if not allowed[e]:
                 continue
-            foot = shapely.line_interpolate_point(lines[k], shapely.line_locate_point(lines[k], at))
+            foot: Any = shapely.line_interpolate_point(lines[k], shapely.line_locate_point(lines[k], at))
             if closed.zone is not None and closed.zone.intersects(shapely.LineString([at, foot])):
                 continue
             along = float(shapely.line_locate_point(self.lines[e], foot))
@@ -407,6 +418,7 @@ class LocalRoadRouter:
         self.timeout_s = timeout_s
         self.clearance_m = clearance_m
         self.snap_m = snap_m
+        self._broken: list[str] = []  # tên các tệp có mặt mà không đọc được
         self._lock = threading.Lock()  # một lần tìm một lúc; cặp cùng căn cứ chờ rồi dùng chung kết quả
         self._loaded: dict[Path, RoadNetwork] = {}
         self._closed: OrderedDict[tuple[Any, ...], _Closed] = OrderedDict()
@@ -423,31 +435,43 @@ class LocalRoadRouter:
                 if meta["classes"] != list(CLASSES):
                     raise ValueError("bảng loại đường của tệp khác với mã đang chạy")
                 out[path] = meta
-            except (OSError, ValueError, KeyError):
-                log.exception("tệp mạng đường hỏng, bỏ qua: %s", path)
+            except BROKEN_FILE:
+                self._skip(path)
         return out
+
+    def _skip(self, path: Path) -> None:
+        self._broken.append(path.name)
+        log.exception("tệp mạng đường hỏng, bỏ qua: %s", path)
 
     @property
     def name(self) -> str:
         return "local:" + ("+".join(m["version"] for m in self.regions.values()) or "thieu-tep")
 
     def missing(self) -> str | None:
-        """Lý do không dùng được mạng đường, để ``/health`` và phương án nói rõ."""
-        return None if self.regions else f"thiếu tệp mạng đường trong {self.folder.name}/"
+        """Dữ liệu đường đang thiếu gì, để ``/health`` và phương án nói rõ. Còn vùng khác dùng được thì vẫn nêu tệp hỏng."""
+        regions = self.regions
+        if self._broken:
+            return f"tệp mạng đường hỏng: {', '.join(self._broken)}"
+        return None if regions else f"thiếu tệp mạng đường trong {self.folder.name}/"
 
     def _network(self, origin: LatLon, dest: LatLon) -> RoadNetwork:
-        if not self.regions:
-            raise RoadDataMissingError(f"không có tệp mạng đường nào dùng được trong {self.folder}")
-        for path, meta in self.regions.items():
+        for path, meta in list(self.regions.items()):
             south, west, north, east = meta["bbox"]
-            if south <= origin[0] <= north and west <= origin[1] <= east:
-                if not (south <= dest[0] <= north and west <= dest[1] <= east):
-                    raise RouteNotFoundError("điểm đến ở ngoài vùng có dữ liệu đường")
+            if all(south <= lat <= north and west <= lon <= east for lat, lon in (origin, dest)):
                 if path not in self._loaded:
-                    with np.load(path) as data:
-                        self._loaded[path] = RoadNetwork(data, meta, self.mode)
+                    try:
+                        with np.load(path) as data:
+                            self._loaded[path] = RoadNetwork(data, meta, self.mode)
+                    except BROKEN_FILE:  # phần mô tả đọc được mà phần mạng đường thì hỏng
+                        del self.regions[path]
+                        self._skip(path)
+                        continue
                 return self._loaded[path]
-        raise OutsideRoadDataError("điểm đi ở ngoài vùng có dữ liệu đường")
+        # Không vùng nào phủ cả hai điểm. Có tệp hỏng thì có thể chính tệp đó phủ, nên nói tệp hỏng, không nói ngoài vùng
+        missing = self.missing()
+        if missing:
+            raise RoadDataMissingError(missing)
+        raise OutsideRoadDataError("điểm đi hoặc điểm đến ở ngoài vùng có dữ liệu đường")
 
     def route(self, origin: LatLon, dest: LatLon, *, exclude: Sequence[Sequence[LonLat]]) -> Route:
         with self._lock:
@@ -463,6 +487,11 @@ class LocalRoadRouter:
             begin, end = net.dry_point(origin, closed), net.dry_point(dest, closed)
             if begin is None or end is None:
                 raise RouteNotFoundError("điểm đi hoặc điểm đến nằm trong vùng chặn")
+            if not net.has_road(origin, net.starts) or not net.has_road(dest, net.stops):
+                # Không phải do vùng chặn: OpenStreetMap ở đó không có đường. Báo "không tới được" thì một P1 mất đội xe
+                raise OutsideRoadDataError(
+                    f"quanh điểm đi hoặc điểm đến không có đường nào trong {FAR_M:.0f} m"
+                )
             tree = self._tree(net, begin, rings, closed, deadline)
             for spot in net.spots(end, closed, net.stops, self.snap_m):
                 way = net.arrive(tree, spot, closed)
@@ -471,7 +500,7 @@ class LocalRoadRouter:
             else:
                 raise RouteNotFoundError("các đường quanh điểm đến đều không tới được từ điểm đi")
             line = [begin, *net.trace(tree, spot, *way[1:]), end]
-        coords = tuple(p for p, q in itertools.pairwise([*line, None]) if p != q) or (origin,)
+        coords = tuple(p for p, q in itertools.pairwise([*line, None]) if p and p != q) or (origin,)
         if len(coords) == 1:
             coords = (begin, end)
         points = np.array(coords)
@@ -480,6 +509,7 @@ class LocalRoadRouter:
             meters=float(_haversine(points[:-1], points[1:]).sum()),
             seconds=way[0] + spot.gap_m / OFF_ROAD_KMH * 3.6,
             source=f"local:{net.version}",
+            off_road_m=spot.gap_m,
         )
 
     def _tree(

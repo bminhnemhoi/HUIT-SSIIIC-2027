@@ -222,4 +222,20 @@ scripts:
       đang ấn ngực cho nó mà không biết đúng chưa. Anh chỉ tụi em làm liền đi, xe cứu thương tới chưa?
     critical: {people_count: "4", location: [sơn thành đông, tây hòa], hazard: [rớt xuống nước, không thở]}
 
+# demo_scripts: kế hoạch ghi âm demo của T025, do Claude Code lập ngày 30/12/2026, CHỜ NGƯỜI RÀ. Mười kịch bản giọng Trung ở trên
+# (T036) đã có tên đơn vị cũ và số bằng chữ nên dùng lại, không viết thêm lời đọc; phần còn thiếu là tiếng mưa. `target_snr_db`
+# là mức định trộn (20 mưa nhỏ, 15 mưa vừa, 10 mưa to), không phải số đo. Chọn 3 đến 5 kịch bản để ghi. Khi đã có tệp và bản ký
+# đồng ý thật thì mới thêm dòng vào `clips` với sha256, consent_ref và snr_db của bản đã trộn.
+demo_scripts:
+  - {script_id: KB-01, noise: mua, target_snr_db: 15}
+  - {script_id: KB-02, noise: mua, target_snr_db: 10}
+  - {script_id: KB-03, noise: mua, target_snr_db: 15}
+  - {script_id: KB-04, noise: mua, target_snr_db: 20}
+  - {script_id: KB-05, noise: mua, target_snr_db: 10}
+  - {script_id: KB-06, noise: mua, target_snr_db: 10}
+  - {script_id: KB-07, noise: mua, target_snr_db: 15}
+  - {script_id: KB-08, noise: mua, target_snr_db: 20}
+  - {script_id: KB-09, noise: mua, target_snr_db: 10}
+  - {script_id: KB-10, noise: mua, target_snr_db: 20}
+
 clips: []

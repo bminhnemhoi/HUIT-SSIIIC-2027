@@ -221,6 +221,34 @@ def test_everyday_waiting_and_upstairs_stay_p3(text):
     assert d.category == P3, d.rule_hits
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước vào nhà tới đầu gối, 4 người đã lên gác. Chưa cần cứu ngay, nhờ theo dõi giúp.",
+        "Nha ngap nua met, ca nha dang o tren lau, chua can giup gap, co gi goi lai",
+        "Nước vào nhà rồi, đồ đạc đã đưa lên gác, cả nhà cũng đang ở trên gác, chưa cần cứu",
+        "Nước ngập nhà, cả nhà và đồ đạc còn trên gác, chưa cần cứu ngay",
+    ],
+)
+def test_not_asking_for_rescue_yet_does_not_empty_the_upstairs_floor(text):
+    """ "Chưa cần cứu" là lời hẹn: người vẫn ở trên gác trong nhà ngập, nên giữ mức P2 và vẫn được xét điều đội."""
+    d = decide(text)
+    assert d.category == P2, d.rationale_vi
+    assert "R_TRU_TREN_GAC" in d.rule_hits
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Nước mới tới ngõ, nhà 6 người có gác, gạo đủ hai ngày. Chưa cần cứu, chỉ nhắn để theo dõi.",
+        "Lần này nước mới tới sân, nhà tôi 4 người, đồ đạc còn trên gác từ tuần trước, chưa cần giúp chi",
+        "Hồi khuya nhà ngập phải lên gác, giờ cả nhà đã qua trường học an toàn rồi, chưa cần giúp gì",
+    ],
+)
+def test_not_asking_for_rescue_yet_stays_p3_when_nobody_is_upstairs(text):
+    assert decide(text).category == P3
+
+
 # ---- ca đã xong, lời nhờ đã rút lại, tin cũ, diễn tập
 
 

@@ -255,7 +255,7 @@ def fold_words(text: str) -> str:
 
 # Một lần đọc tin gấp đi gấp lại cùng một đoạn hơn mười lần. Bộ nhớ này chỉ sống trong một lần đọc rồi bỏ: không giữ nội dung
 # tin của dân trong tiến trình.
-_FOLDED: ContextVar[dict[str, str] | None] = ContextVar("folded_texts", default=None)
+_FOLDED: ContextVar[dict[Any, str] | None] = ContextVar("folded_texts", default=None)
 
 
 @contextmanager
@@ -269,6 +269,16 @@ def folding_each_text_once() -> Iterator[None]:
         yield
     finally:
         _FOLDED.reset(token)
+
+
+def once_per_message(rewrite: Callable[[str], str], text: str) -> str:
+    """``rewrite(text)``, nhớ lại trong khối ``folding_each_text_once`` như ``normalize_for_match``."""
+    known = _FOLDED.get()
+    if known is None:
+        return rewrite(text)
+    if (rewrite, text) not in known:
+        known[rewrite, text] = rewrite(text)
+    return known[rewrite, text]
 
 
 def normalize_for_match(text: str) -> str:

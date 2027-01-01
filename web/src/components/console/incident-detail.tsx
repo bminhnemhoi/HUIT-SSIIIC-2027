@@ -5,8 +5,8 @@ import { memo, useId, useState } from "react";
 import { BatteryLowIcon, BotIcon, BoxIcon, CogIcon, CrosshairIcon, ImageIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
-import { uncertaintyMetres } from "@/lib/api/guards";
 import { ApiError } from "@/lib/api/client";
+import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, IncidentRequest, LedgerEntry, Meta } from "@/lib/api/types";
 import { useIdentity } from "@/lib/identity";
@@ -83,13 +83,13 @@ export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, 
       </div>
     );
   }
-  // Đọc lại hỏng (máy chủ khởi động lại, mất mạng) thì giữ bản đang có: form đang gõ dở nằm trong phiếu này. Chỉ khi máy
-  // chủ nói sự vụ không còn hay vai này không được xem thì mới bỏ bản cũ.
-  const refused = q.error instanceof ApiError && q.error.status < 500;
-  if (!q.data || refused) {
+  // Máy chủ vẫn chạy và đã nói lý do (sự vụ của xã khác, không còn sự vụ): bỏ bản cũ, nói đúng lý do. Đọc lại hỏng vì lý do
+  // khác (máy chủ khởi động lại, mất mạng) thì giữ bản đang có: form đang gõ dở nằm trong phiếu này.
+  const refusal = q.error instanceof ApiError && [403, 404].includes(q.error.status) ? q.error.detail : null;
+  if (!q.data || refusal) {
     return (
       <div className="flex items-start justify-between gap-3 border-t border-rule px-5 py-4 text-ui-sm text-ink-soft" role="status">
-        <p>Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ.</p>
+        <p>{refusal ?? "Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ."}</p>
         <CloseButton onClose={onClose} />
       </div>
     );

@@ -27,9 +27,11 @@ from cuunan.domain.models import CAPAlert, DecisionLogEntry, Incident
 from cuunan.extraction.image_models import ImageAttachment, ImageFlag, ImageObservation
 from cuunan.extraction.service import Origin
 from cuunan.ledger import GENESIS
+from cuunan.sandbox.models import SimulatedWatch
 from cuunan.service.automation import AutomationSwitch
 from cuunan.service.blind import BlindAssessment, BlindSwitch
 from cuunan.service.images import ImageStatus
+from cuunan.service.plan_version import ProposedPlan
 from cuunan.store.checkpoints import clear_checkpoints
 
 if TYPE_CHECKING:
@@ -108,6 +110,7 @@ class SessionKeeper:
         # Phương án đang chờ: mã luồng của đồ thị và đội giữ cho P1 chờ xem lại
         keep("plan_threads", str, lambda: c._plan_threads, c._plan_threads.update)
         keep("held_teams", dict[str, str], lambda: c._held_teams, c._held_teams.update)
+        keep("plans_proposed", ProposedPlan, lambda: c._proposed, c._proposed.update)
         keep("pending_docs", tuple[str, str], lambda: c._pending_docs, c._pending_docs.update)
         keep("report_areas", list[str], lambda: c._report_areas, c._report_areas.update)
         keep("cap_status_reasons", str, lambda: c._cap_status_reasons, c._cap_status_reasons.update)
@@ -158,6 +161,9 @@ class SessionKeeper:
         # F38 US6: sự vụ khảo sát vùng theo ô (lớp số nhà nạp lại từ tệp kịch bản mỗi lần mở)
         si = self._c.silence
         keep("silence_checks", str, lambda: si._checks, si._checks.update)
+        # F40: danh sách theo dõi mô phỏng của sa bàn
+        sb = self._c.sandbox
+        keep("sandbox_watches", SimulatedWatch, lambda: sb._watches, sb._watches.update)
         # F32: đợt, danh sách nhận tin, hàng đợi tin (tắt ngang thì gửi tiếp đúng tin còn chờ), câu trả lời, liên kết
         self._c.checkin.attach(keep)
         self._c.interop.attach(keep)

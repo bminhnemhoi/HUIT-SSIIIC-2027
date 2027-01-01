@@ -105,7 +105,7 @@ test("nguon ket qua live, cached, rules hien bang chu", async ({ page, request }
   // Ba nguồn không cùng có ở một máy không mạng, nên chỉ sửa đúng trường nguồn trong lời đáp của máy chủ.
   let sources = ["live", "cached", "rules"];
   await page.route(`**/api/incidents/${incident_id}`, async (route) => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 2 }); // máy chủ thật đóng kết nối rảnh sau 5 giây
     await route.fulfill({ response: res, json: { ...((await res.json()) as object), result_sources: sources } });
   });
   const labels = page.locator('[data-design-component="source"]');

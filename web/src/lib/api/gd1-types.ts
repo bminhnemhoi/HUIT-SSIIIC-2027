@@ -61,6 +61,10 @@ export interface HouseholdReviewRow {
   suggestion: "goi_xac_minh" | "di_kiem_tra";
   /** Đề nghị cử người đang chờ người chỉ huy, nếu có. */
   open_check_request_id: string | null;
+  /** `mo_phong`: hộ của danh sách theo dõi từ sa bàn nước dâng, chưa ở vùng ngập thật (F40). */
+  basis?: "vung_ngap" | "mo_phong";
+  /** Độ lệch mực nước lúc chốt danh sách; chỉ có ở dòng `mo_phong`. */
+  simulated_stage_delta_cm?: number | null;
 }
 
 /** `GET /api/households/review` — `service/households.py:review_page`. */

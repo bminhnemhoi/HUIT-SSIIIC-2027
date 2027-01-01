@@ -8,7 +8,7 @@ Sản phẩm chỉ đọc bảng, không gọi dịch vụ định tuyến nào,
 
 - ``version``, ``source``, ``license``: ghi vào phương án và nhật ký;
 - ``snap_m``: tọa độ cách một điểm của bảng không quá chừng này mét thì dùng điểm đó (mặc định 50);
-- ``points``: danh sách ``{id, lat, lon}`` (căn cứ đội, điểm trong nhãn kịch bản);
+- ``points``: danh sách ``{id, lat, lon, off_road_m}`` (căn cứ đội, điểm trong nhãn kịch bản; mét tới đường xe chạy gần nhất);
 - ``seconds``: theo phương tiện (``ca_no``, ``duong_bo``, ``di_bo``), ma trận vuông giây, hàng là điểm đi, cột là điểm đến,
   theo thứ tự ``points``. Phương tiện vắng mặt thì ước lượng.
 
@@ -43,6 +43,7 @@ class RoadPoint(Strict):
     id: str = Field(min_length=1)
     lat: float
     lon: float
+    off_road_m: int = Field(default=0, ge=0)  # đường xe chạy gần nhất cách điểm này chừng này mét
 
 
 class RoadTable(Strict):
@@ -113,6 +114,11 @@ class TravelTimes:
         if self.road is None or mode not in self.road.seconds:
             return False
         return a == b or (self._idx(a) is not None and self._idx(b) is not None)
+
+    def off_road_m(self, p: Point) -> int:
+        """Xe dừng cách điểm này bao xa, theo bảng. 0 khi bảng không có điểm đó."""
+        k = self._idx(p) if self.road is not None else None
+        return self.road.points[k].off_road_m if self.road is not None and k is not None else 0
 
     def source(self) -> str:
         if self.road is None:

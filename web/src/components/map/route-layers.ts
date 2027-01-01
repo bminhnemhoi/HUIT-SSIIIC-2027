@@ -22,8 +22,12 @@ export type MapRoute = {
   kind?: RouteKind;
   /** Hình học của máy chủ. Thiếu thì vẽ cung chấm giữa hai điểm. */
   path?: [number, number][];
-  /** Đường thẳng cắt vùng chặn: cần hỏi đội. */
+  /** Đường thẳng cắt vùng ngập hoặc vùng chặn: cần hỏi đội. */
   crosses?: boolean;
+  /** Lớp chặn đã đổi sau khi tính tuyến: nét liền không còn nghĩa là đã tránh. */
+  outdated?: boolean;
+  /** Nơi cần tới đã đổi chỗ sau khi tính tuyến: tuyến của máy chủ dẫn tới chỗ cũ, không vẽ. */
+  moved?: boolean;
   /** Đường bộ dừng ở mép vùng ngập, chặng cuối phải đi đường thủy. */
   edge?: boolean;
 };
@@ -47,7 +51,7 @@ export function withPlanRoutes(
 ): MapRoute[] {
   const byPair = new Map((geometry?.features ?? []).map((f) => [`${f.properties.incident_id}|${f.properties.team_id}`, f]));
   return routes.map((r) => {
-    const f = byPair.get(`${r.id}|${r.team}`);
+    const f = r.moved ? undefined : byPair.get(`${r.id}|${r.team}`);
     if (!f || f.geometry.coordinates.length < 2) return r;
     const p = f.properties;
     return {

@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.config import Settings
-from cuunan.dispatch.flood import NO_ROAD_DATA, OUTSIDE_DATA
+from cuunan.dispatch.flood import NOT_APPLIED, OUTSIDE_DATA
 from cuunan.domain.enums import Channel, TeamMode, TeamStatus
 from cuunan.geo.closures import crosses
 from cuunan.geo.road_router import LocalRoadRouter
@@ -87,9 +87,37 @@ def test_missing_road_file_estimates_and_says_why(settings, clock, commander):
     plan = center.propose_dispatch(commander)
     [a] = plan["assignments"]
     assert a["route_source"] == "uoc_luong"
-    assert plan["closures_snapshot"] == NO_ROAD_DATA
+    assert plan["closures_snapshot"] == NOT_APPLIED + "thiếu tệp mạng đường trong road_graph/"
     assert plan["fallback_pairs"] == 1
     assert "khong tranh duoc vung ngap" in plan["travel_time_source"]
+
+
+@pytest.mark.parametrize("body", [b"", b"PK\x03\x04 cut"], ids=["0-byte", "cut"])
+def test_a_damaged_road_file_does_not_stop_the_server(settings, clock, commander, body):
+    folder = settings.data_dir / "reference" / "road_graph"
+    write_network(folder, TOWN_ROADS, {k: (lat, lon + 2) for k, (lat, lon) in TOWN.items()}, "xa")
+    (folder / "thu.npz").write_bytes(body)
+    s = settings.model_copy(update={"router": "local"})
+    center = CommandCenter(s, use_configured_client=False, clock=clock)
+    center.ingest(MSG_A, Channel.ZALO, phone="0900000123")
+    _only_the_truck(center)
+    status = center.routing_status()
+    assert status["reachable"] is True  # vùng của tệp còn lại vẫn có tuyến
+    assert status["note_vi"].startswith("tệp mạng đường hỏng: thu.npz")
+    plan = center.propose_dispatch(commander)
+    assert plan["closures_snapshot"] == NOT_APPLIED + "tệp mạng đường hỏng: thu.npz"
+    assert [a["route_source"] for a in plan["assignments"]] == ["uoc_luong"]
+
+
+def test_a_case_outside_the_road_data_still_gets_a_truck(tmp_path):
+    """A Lưới 1 nằm ngoài hộp dữ liệu của S3: trước đây mọi xe bị cấm và P1 mất đội duy nhất."""
+    router = LocalRoadRouter(write_network(tmp_path / "g"))
+    inc = _p("P1", 13.0, 109.22)
+    plan, flood = _solve([inc], [_road("xe-1", *NODES["a"])], _layer(CUT_AB), router=router)
+    assert not flood.unreachable
+    [a] = plan.assignments
+    assert (a.route_source, a.crosses_closure) == ("uoc_luong", True)
+    assert flood.snapshot == OUTSIDE_DATA
 
 
 def test_health_says_which_router_is_in_use(client):

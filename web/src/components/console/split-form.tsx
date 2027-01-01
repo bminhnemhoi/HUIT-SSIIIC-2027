@@ -23,19 +23,18 @@ export function SplitForm({ detail, done }: { detail: IncidentDetail; done: () =
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
-      { id: detail.incident_id, body: { report_id: reportId, reason: reason.trim() } },
-      {
-        onSuccess: (res) => {
-          toast.success("Đã tách thành sự vụ mới", {
-            description:
-              [res.new.ticket_code && `Mã phiếu ${res.new.ticket_code}`, ...res.warnings].filter(Boolean).join(". ") || undefined,
-          });
-          setReason("");
-          setReportId("");
-          done();
-        },
+    // Còn một tin thì mục "Tách" rời màn hình trước khi `mutate` kịp gọi `onSuccess`: gắn câu báo vào lời hứa.
+    void m.mutateAsync({ id: detail.incident_id, body: { report_id: reportId, reason: reason.trim() } }).then(
+      (res) => {
+        toast.success("Đã tách thành sự vụ mới", {
+          description:
+            [res.new.ticket_code && `Mã phiếu ${res.new.ticket_code}`, ...res.warnings].filter(Boolean).join(". ") || undefined,
+        });
+        setReason("");
+        setReportId("");
+        done();
       },
+      () => undefined,
     );
   };
 

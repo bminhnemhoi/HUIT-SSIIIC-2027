@@ -134,7 +134,9 @@ export async function handleChiTiet(req, res, url, state, json) {
     const bad = answersError(body.answers);
     if (bad) return (json(res, 422, { detail: [{ loc: ["body", "answers", bad], msg: "Field required" }] }), true);
     const a = body.answers;
-    const said = a ? `Ai: ${a.who}; Ở đâu: ${a.where}; ${a.people} người; Nguy hiểm: ${a.danger}` : "";
+    // Che tên như `redact_free_text` của máy chủ thật, đủ cho câu của bài thử
+    const who = a?.who.replace(/(anh|chị|ông|bà) \p{Lu}\p{L}*/gu, "$1 [TÊN]");
+    const said = a ? `Ai: ${who}; Ở đâu: ${a.where}; ${a.people} người; Nguy hiểm: ${a.danger}` : "";
     const extra = detailExtras(inc.incident_id);
     extras.set(inc.incident_id, {
       ...extra,

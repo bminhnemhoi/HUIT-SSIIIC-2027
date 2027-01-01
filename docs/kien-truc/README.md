@@ -72,7 +72,7 @@ flowchart LR
   subgraph MH["Mô hình và công cụ"]
     OLL["Ollama cục bộ, tùy chọn<br/>qwen3:1.7b;<br/>tắt ở Chung kết"]
     CLOUD["LLM đám mây<br/>ONLINE"]
-    VR["VROOM, ETA ước lượng<br/>đường chim bay × 1,4,<br/>cộng phần vòng tránh ngập"]
+    VR["VROOM. Xe: bảng đường OSM lưu sẵn;<br/>ca nô: đường chim bay × 1,4;<br/>tránh ngập khi bật bộ tìm đường"]
   end
   WEB["Bàn trực xã<br/>web/: Next.js, shadcn/ui,<br/>MapLibre GL, PMTiles"]
   EVAL["eval/: promptfoo,<br/>tập phát triển, chỉ số"]

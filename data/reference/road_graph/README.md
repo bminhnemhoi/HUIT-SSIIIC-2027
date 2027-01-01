@@ -39,6 +39,6 @@ làm tròn tọa độ tới khoảng 1 m, chỉ giữ phần mạng liền nhau
 - Không xét cấm rẽ, tải trọng và bề rộng cầu, cổng chắn. Không biết cầu tràn hay đường hỏng cho tới khi người trực vẽ vùng chặn.
 - OpenStreetMap thiếu đường ở vùng xa. Quãng từ đường tới nhà được tính như đi bộ theo đường thẳng, dài nhất 5 km, và có thể băng
   qua suối mà dữ liệu không có. Trong 102 tâm xã của tỉnh, trung vị cách đường 124 m nhưng 5 tâm xã cách hơn 2 km, trong đó một
-  tâm xã cách 8 km nên coi như không có đường tới.
-- `mien-trung.npz` không phủ trọn tỉnh nào. Căn cứ ngoài các vùng này thì phương án ước lượng như trước và nhãn nói rõ; điểm đến
-  ngoài vùng thì không giao cho xe.
+  tâm xã cách 8 km: dữ liệu không trả lời được, nên cặp đó ước lượng theo đường chim bay và có nhãn.
+- `mien-trung.npz` không phủ trọn tỉnh nào. Căn cứ hoặc nơi cần cứu ở ngoài các vùng này thì cặp đó ước lượng như trước và
+  nhãn nói rõ: thiếu dữ liệu không có nghĩa là không tới được.
