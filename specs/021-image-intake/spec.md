@@ -467,7 +467,8 @@ báo cáo. Bảng dưới nêu các hành động gần với ảnh và ai làm.
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
 Các dòng ghi "cập nhật 24/12" được đối chiếu lại ngày 24/12/2026 trên nhánh `feat/f21-danh-gia-anh`, bằng cách chạy đúng
-kiểm thử được trích (Claude, Minh chưa rà). Đoạn dưới đây và mục "Ghi chú đối chiếu" là kết quả của lần đầu, 10/12/2026.
+kiểm thử được trích (Claude, Minh chưa rà). Các dòng ghi 02/01/2027 được đối chiếu ở commit `3e1576cd`, sau khi chạy
+`quickstart.md` bước 1, 2, 3, 5 với mô hình đọc ảnh thật (T043; Claude, Hiếu Ngô chưa rà). Đoạn dưới đây và mục "Ghi chú đối chiếu" là kết quả của lần đầu, 10/12/2026.
 
 Đối chiếu bằng cách đọc mã và kiểm thử ở commit trên; máy thiếu bộ nhớ nên chưa chạy lại bộ kiểm thử. Chưa có bước nào
 xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ảnh trong `backend/src` và `backend/tests` không ra kết quả.
