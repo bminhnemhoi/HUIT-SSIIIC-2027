@@ -83,7 +83,8 @@ def test_rules_column_and_missing_picture_are_skipped_with_a_reason():
     ok, why = grade.grade(provider.run_case(DRAWN, "none"), DRAWN)
     assert ok
     assert why == ["BỎ QUA: cột chỉ quy tắc không có mô hình đọc ảnh"]
-    waiting = CASES["mo-ta-anh-mai-nha"]
+    assert (ROOT / CASES["mo-ta-anh-mai-nha"]["image"]).is_file()
+    waiting = CASES["mo-ta-anh-mai-nha"] | {"image": "data/media/dev/images/khong-co.jpg"}
     client = FakeVisionClient([seen()])
     ok, why = grade.grade(provider.run_image(waiting, "ollama", client=client), waiting)
     assert (ok, why, client.calls) == (True, [f"BỎ QUA: chưa có tệp ảnh {waiting['image']}"], 0)
@@ -188,6 +189,29 @@ def test_report_has_ci_and_heldout_label(tmp_path):
     sealed = image_eval.evaluate(labels, answers(), **where)
     assert sealed["held_out"] is True
     assert "**Tập giữ riêng**" in image_eval.render(sealed)
+
+
+def test_life_flag_is_scored_the_way_the_console_shows_it(tmp_path):
+    """Cờ tính mạng tính lại từ đáp án và từ mô tả bằng đúng luật IMG-L1: bắt được, bỏ sót, gắn oan, không mô tả được."""
+    folder = tmp_path / "anh"
+    labels = six_pictures(folder)
+    safe = seen(on_roof=TriState.KHONG, water_level=WaterLevel.DUOI_DAU_GOI)
+    danger = seen(people_visible=2, on_roof=TriState.CO)
+    truth = [danger, danger, danger, safe, safe, danger]  # bốn ảnh nguy hiểm, hai ảnh không
+    rows = [json.loads(line) for line in labels.read_text(encoding="utf-8").splitlines()]
+    labels.write_text(
+        "".join(
+            json.dumps(r | {"fields": t.model_dump(mode="json")}) + "\n"
+            for r, t in zip(rows, truth, strict=True)
+        ),
+        encoding="utf-8",
+    )
+    said = [danger, safe, danger, danger, safe, *[VisionError("đầu ra sai cấu trúc")] * 3]
+    report = image_eval.evaluate(labels, FakeVisionClient(said), frozen=tmp_path / "FROZEN.md", root=tmp_path)
+    life = report["life_flag"]
+    assert (life["recall"]["hits"], life["recall"]["n"]) == (2, 4)  # ảnh không mô tả được là bỏ sót
+    assert (life["precision"]["hits"], life["precision"]["n"]) == (2, 3)
+    assert "| Cờ tính mạng IMG-L1: độ nhạy | 2/4 |" in image_eval.render(report)
 
 
 def test_changed_labels_or_picture_stop_before_any_number(tmp_path):

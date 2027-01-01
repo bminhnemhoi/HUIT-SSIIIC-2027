@@ -17,7 +17,15 @@ from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel, EvidenceType, Hazard, ResultSource
 from cuunan.extraction.image_models import ImageFlagKind, TriState, VisionFields, WaterLevel
-from cuunan.extraction.vision import FakeVisionClient, OllamaVisionClient, VisionError
+from cuunan.extraction.vision import (
+    SIGN_LABELS,
+    WATER_QUESTIONS,
+    WATER_SCHEMA,
+    YES_NO_LABELS,
+    FakeVisionClient,
+    OllamaVisionClient,
+    VisionError,
+)
 from cuunan.service import CommandCenter
 from cuunan.service.images import ImageUpload
 
@@ -51,6 +59,35 @@ def roof(**kw) -> VisionFields:
         "confidence": 0.85,
     }
     return VisionFields(**(base | kw))
+
+
+# Câu trả lời năm câu hỏi vật mốc cho từng bậc mực nước, theo thứ tự của ``WATER_QUESTIONS``
+WATER_ANSWERS = {
+    WaterLevel.KHONG_THAY_NUOC: "có không có có có",
+    WaterLevel.DUOI_DAU_GOI: "có có có có có",
+    WaterLevel.NGANG_HONG: "có có có không có",
+    WaterLevel.NGANG_NGUC_TRO_LEN: "có có có không không",
+    WaterLevel.NGAP_TOI_MAI: "có có không không không",
+    WaterLevel.KHONG_RO: "không có không không không",
+}
+
+
+def as_answer(fields: VisionFields, **kw) -> dict:
+    """Câu trả lời thô của mô hình mà hệ thống phải đọc ra đúng ``fields``."""
+
+    def label(labels: dict, value):
+        return next(k for k, v in labels.items() if v is value)
+
+    return {
+        "scene_vi": fields.scene_vi,
+        **dict(zip(WATER_QUESTIONS, WATER_ANSWERS[fields.water_level].split(), strict=True)),
+        "people_visible": fields.people_visible,
+        "people_on_roof": fields.people_visible if fields.on_roof is TriState.CO else 0,
+        "boat_visible": label(YES_NO_LABELS, fields.boat_visible),
+        "structural_damage": label(YES_NO_LABELS, fields.structural_damage),
+        "repost_signs": [label(SIGN_LABELS, s) for s in fields.repost_signs],
+        "confidence": fields.confidence,
+    } | kw
 
 
 @pytest.fixture
@@ -300,19 +337,25 @@ def test_raw_broken_json_three_times_records_no_observation(img_settings, clock,
     """AC-F21-06 với chữ thô mô hình trả về, qua đúng máy khách cục bộ: chữ thường, JSON tự mâu thuẫn, rồi JSON cụt.
 
     Câu trả lời thứ tư hợp lệ không bao giờ được hỏi tới: tối đa hai lần thử lại."""
-    contradictory = roof().model_dump(mode="json") | {"people_visible": 0}
     answers = [
         "Xin lỗi, tôi không đọc được ảnh này.",
-        json.dumps(contradictory),
-        '{"water_level": "ngap_toi_mai", "people_visible": 2, "on_',
-        roof().model_dump_json(),
+        json.dumps(as_answer(roof(), people_visible=0)),
+        '{"scene_vi": "Mái nhà giữa nước.", "building_visible": "có", "people_on_',
+        json.dumps(as_answer(roof())),
     ]
     asked: list[str] = []
+    water = json.dumps(
+        dict(zip(WATER_QUESTIONS, WATER_ANSWERS[WaterLevel.NGAP_TOI_MAI].split(), strict=True))
+    )
 
     def answer(url, json=None, timeout=None):
-        del json, timeout
-        asked.append(url)
-        body = {"message": {"content": answers[len(asked) - 1]}}
+        del timeout
+        body = {}
+        if json.get("format") == WATER_SCHEMA:  # lượt hỏi mực nước luôn trả lời đúng
+            body = {"message": {"content": water}}
+        elif url.endswith("/api/chat"):  # lời gọi /api/generate chỉ để nạp mô hình
+            asked.append(url)
+            body = {"message": {"content": answers[len(asked) - 1]}}
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "post", answer)

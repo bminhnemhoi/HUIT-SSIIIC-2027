@@ -44,9 +44,10 @@ Validator ngữ nghĩa:
 - `stored_ref` không chứa `://` và `..`;
 - không có trường tọa độ.
 
-## 3. `VisionFields` (mới, đầu ra thô của mô hình)
+## 3. `VisionFields` (mới, đầu ra của mô hình đã đổi về mã nội bộ)
 
-JSON Schema của kiểu này được gửi cho mô hình qua `format`. Đầy đủ ở `contracts/vision-output.md`.
+Từ 02/01/2027 mô hình trả lời theo `VISION_SCHEMA`, rồi `read_answer` đổi về kiểu này (contracts/vision-output.md, mục "Gọi mô
+hình").
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|

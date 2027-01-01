@@ -5,7 +5,7 @@ thời gian thật. Lần gọi đầu tính riêng vì còn phải nạp mô h�
 thiếu bộ nhớ thì Ollama phải đẩy mô hình này ra để nạp mô hình kia, và thời gian tăng vọt.
 
 Chạy ở gốc repo trên đúng máy sẽ dùng ở buổi trình bày, khi không có việc nặng nào khác:
-  backend/.venv/Scripts/python.exe eval/image_timing.py --labels data/media/dev/labels.jsonl --model gemma4:e2b [--with-text qwen2.5:7b]
+  backend/.venv/Scripts/python.exe eval/image_timing.py --labels data/media/dev/labels.jsonl --model gemma4:e4b [--with-text qwen3:1.7b]
 """
 
 from __future__ import annotations

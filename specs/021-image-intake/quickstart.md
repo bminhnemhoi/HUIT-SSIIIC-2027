@@ -64,13 +64,22 @@ uv run cuunan-replay --provider ollama    # phát lại với LLM cục bộ
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # ở gốc repo; gồm eval/cases/image.yaml
 ```
 
-- Ca `mai-nha-khong-nguoi` qua. Ca `mo-ta-anh-mai-nha` ghi "BỎ QUA" tới khi có ảnh của T005.
+- Cả hai ca `mai-nha-khong-nguoi` và `mo-ta-anh-mai-nha` chạy được từ 02/01/2027 (bộ ảnh phát triển ở `data/media/dev/`). Máy không có
+  mô hình đọc ảnh thì hai ca ghi "BỎ QUA" kèm lý do.
+- Đo tốc độ và bộ nhớ trên máy sẽ dùng ở buổi trình bày, khi không có việc nặng nào khác:
+
+  ```bash
+  backend/.venv/Scripts/python.exe eval/image_timing.py --labels data/media/dev/labels.jsonl --model gemma4:e4b --with-text qwen3:1.7b
+  ```
+
 - T003 ghi bộ nhớ đỉnh và thời gian mỗi ảnh vào research.md R-01.
 - Lệnh đánh giá (`eval/image_eval.py`, T039), chạy ở gốc repo:
 
   ```bash
   # tập phát triển, không cần mô hình: chỉ đo ảnh trùng
   backend/.venv/Scripts/python.exe eval/image_eval.py --labels data/scenarios/S5-anh-kem-tin-2025-11/image_labels.jsonl
+  # tập phát triển, có mô hình đọc ảnh
+  backend/.venv/Scripts/python.exe eval/image_eval.py --labels data/media/dev/labels.jsonl --provider ollama --out <bảng.md>
   # tập giữ riêng của T038, sau khi đóng băng và Vai A duyệt
   backend/.venv/Scripts/python.exe eval/image_eval.py --labels eval/images/heldout/labels.jsonl --provider ollama --out <bảng.md>
   ```

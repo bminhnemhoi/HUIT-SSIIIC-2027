@@ -19,7 +19,7 @@ from cuunan.domain.enums import ResultSource, Role
 from cuunan.domain.models import Strict
 from cuunan.nlp.normalize import LANDLINE, PHONE
 
-VISION_PROMPT_VERSION = "vision-2026.12.16.1"
+VISION_PROMPT_VERSION = "vision-2027.01.02.1"
 MAX_FINGERPRINT = 2**64 - 1
 
 
