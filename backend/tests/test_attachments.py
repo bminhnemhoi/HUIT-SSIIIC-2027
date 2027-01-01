@@ -192,3 +192,44 @@ def test_an_unsent_photo_leaves_memory_even_when_nobody_uploads_again(settings):
     now[0] = 60
     asyncio.run(some_beats())
     assert not staged._items
+
+
+@pytest.mark.parametrize("text", [TEXT, ""], ids=["co_chu", "chi_anh"])
+def test_resending_after_the_waiting_photos_expired_is_still_one_message(client, text):
+    """Trả lời của lần đầu bị mất, người dân có mạng lại sau 30 phút: ảnh tạm đã hết hạn nhưng tin thì đã nhận rồi."""
+    now = [0.0]
+    center(client).images.staged = StagedImages(ttl_s=60, clock=lambda: now[0])
+    body = {"text": text, "attachment_ids": [upload(client, jpeg(6)), upload(client, jpeg(7))]}
+    head = {"Idempotency-Key": "gui-lai-sau-han-01"}
+    first = client.post("/api/messages", json=body, headers=head)
+    assert first.json()["images_received"] == 2
+    now[0] = 61.0
+    again = client.post("/api/messages", json=body, headers=head)
+    assert again.status_code == 201, again.text
+    assert again.json() == first.json()  # cùng mã phiếu, và vẫn nói đúng là đã nhận hai ảnh
+    assert len(center(client).store.messages) == 1
+    actions = [e.action for e in center(client).ledger]
+    assert "MSG:IDEMPOTENCY_MISMATCH" not in actions
+
+
+def test_the_same_key_with_other_photos_is_a_new_message(client):
+    """Cùng khóa mà ảnh khác là tin khác: không bao giờ nuốt một tin kêu cứu."""
+    head = {"Idempotency-Key": "gui-lai-anh-0002"}
+    first = client.post(
+        "/api/messages", json={"text": TEXT, "attachment_ids": [upload(client, jpeg(8))]}, headers=head
+    )
+    other = client.post(
+        "/api/messages", json={"text": TEXT, "attachment_ids": [upload(client, jpeg(9))]}, headers=head
+    )
+    assert other.json()["ticket_code"] != first.json()["ticket_code"]
+    assert len(center(client).store.messages) == 2
+
+
+def test_a_known_key_does_not_let_an_empty_message_in(client):
+    """Khóa đã dùng mà nội dung là ảnh khác, đã hết hạn: không còn gì để nhận, phải bảo người dân chọn lại ảnh."""
+    head = {"Idempotency-Key": "gui-lai-anh-0003"}
+    client.post("/api/messages", json={"attachment_ids": [upload(client, jpeg(10))]}, headers=head)
+    r = client.post("/api/messages", json={"attachment_ids": ["0" * 64]}, headers=head)
+    assert r.status_code == 422
+    assert "Hãy chọn lại ảnh" in r.json()["detail"]
+    assert len(center(client).store.messages) == 1

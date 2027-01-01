@@ -222,6 +222,11 @@ export interface IncidentView {
   last_seen?: LastSeen | null;
   /** F07: giá trị chỉ do mô hình nêu, dạng `trường:mã` ("vulnerable:tre_so_sinh"); rỗng khi không có. */
   model_only?: string[];
+  /** F16: lần gần nhất người dân bấm "Tôi vẫn còn nguy hiểm" mà chưa ai liên lạc lại. Backend cũ không gửi. */
+  citizen_danger_at?: string | null;
+  /** F21: số ảnh và số cờ ảnh chưa có người kết luận. Chỉ có khi đọc hàng đợi, dòng SSE không mang. */
+  image_count?: number;
+  open_image_flags?: number;
 }
 
 export interface TeamSilence {

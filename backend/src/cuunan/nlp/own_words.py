@@ -16,11 +16,13 @@ QUICK_PHRASES = (
     "Có người già, trẻ nhỏ",
     "Có người bị thương",
 )
+# Câu máy ghi hộ khi người dân chỉ gửi vị trí hay ảnh (``CALL_VI`` trong web/src/lib/citizen-message.ts)
+WORDLESS_PHRASE = "Cần cứu hộ"
 # Nhãn máy ghi: "[SĐT]", "[Vị trí ghim]", "[Tin thoại không tải được]"
 _LABEL = re.compile(r"\[[^\[\]]*\]")
 # Chỉ bỏ khi cụm từ đứng thành một câu riêng, như nút bấm viết ra; "Nước lên tới mái nhà ông Tư" là lời người gửi
 _QUICK = re.compile(
-    rf"(?:^|(?<=[.!?\n])|(?<=[.!?\n]\s))(?:{'|'.join(map(re.escape, QUICK_PHRASES))})\s*(?:[.!?\n]|$)"
+    rf"(?:^|(?<=[.!?\n])|(?<=[.!?\n]\s))(?:{'|'.join(map(re.escape, (*QUICK_PHRASES, WORDLESS_PHRASE)))})\s*(?:[.!?\n]|$)"
 )
 
 

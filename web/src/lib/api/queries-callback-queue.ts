@@ -29,6 +29,8 @@ export interface CallbackQueueRow {
   flags: string[];
   /** Người giữ mã phiếu báo đã an toàn lúc này; phải gọi lại mới đóng được. */
   citizen_reported_safe_at: string | null;
+  /** Người giữ mã phiếu bấm "Tôi vẫn còn nguy hiểm" lúc này, chưa ai liên lạc lại. Backend cũ không gửi. */
+  citizen_reported_danger_at?: string | null;
 }
 
 /**

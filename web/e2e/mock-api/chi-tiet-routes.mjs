@@ -19,6 +19,7 @@ export const detailExtras = (id) => extras.get(id) ?? {};
 
 const RANK = { P1: 0, CHO_NGUOI_DUYET: 1, P2: 2, P3: 3 };
 const CLOSED = ["RESOLVED", "REJECTED"];
+const IN_PROGRESS = ["PROPOSED", "ASSIGNED", "EN_ROUTE", "BLOCKED"];
 const VERIFIED_BY = { xac_nhan: "da_xac_minh", da_an_toan: "da_an_toan", sai_thong_tin: "goi_lai_bao_sai" };
 const OPERATORS = ["truc_xa", "chi_huy"];
 
@@ -54,6 +55,21 @@ function touch(state, inc) {
   state.emit("incident.upserted", inc);
 }
 
+/** Người dân trả lời theo mã phiếu của một sự vụ đang mở (`service/citizen_danger.py`): báo bàn trực, không đổi mức hay trạng thái. */
+export function citizenReplied(state, inc, kind) {
+  if (CLOSED.includes(inc.state)) return;
+  inc.citizen_danger_at = kind === "con_nguy_hiem" ? state.nowIso() : null;
+  if (kind === "con_nguy_hiem") {
+    if (inc.verification === "da_an_toan") inc.verification = "chua_xac_minh"; // lời "an toàn" cũ hơn lời kêu cứu
+    state.emit("alert", {
+      kind: "DAN_CON_NGUY_HIEM",
+      incident_id: inc.incident_id,
+      message_vi: "người dân báo vẫn còn nguy hiểm. Gọi lại để kiểm tra.",
+    });
+  }
+  touch(state, inc);
+}
+
 /** Bốn câu cố định: thiếu hẳn thì được, có thì phải đủ và đúng dạng (`api/schemas.py:CallbackAnswers`). */
 function answersError(a) {
   if (a == null) return null;
@@ -84,7 +100,7 @@ export async function handleChiTiet(req, res, url, state, json) {
     if (!role) return (json(res, 401, { detail: "Thiếu danh tính" }), true);
     if (!OPERATORS.includes(role)) return (json(res, 403, { detail: "Vai này không xem được danh sách cần gọi lại" }), true);
     const rows = [...state.incidents.values()]
-      .filter((i) => !CLOSED.includes(i.state) && i.verification === "chua_xac_minh")
+      .filter((i) => !CLOSED.includes(i.state) && (i.verification === "chua_xac_minh" || i.citizen_danger_at))
       .map((i) => ({
         incident_id: i.incident_id,
         priority: i.priority,
@@ -93,6 +109,7 @@ export async function handleChiTiet(req, res, url, state, json) {
         verification: i.verification,
         flags: (i.source_flags ?? []).map((f) => f.kind),
         citizen_reported_safe_at: null,
+        citizen_reported_danger_at: i.citizen_danger_at ?? null,
       }))
       .sort(
         (a, b) =>
@@ -136,9 +153,13 @@ export async function handleChiTiet(req, res, url, state, json) {
         },
       ],
     });
-    // Như máy thật: "chưa liên lạc được" không đổi nhãn xác minh; "đã an toàn" đóng sự vụ.
-    if (VERIFIED_BY[body.result]) inc.verification = VERIFIED_BY[body.result];
-    if (body.result === "da_an_toan") inc.state = "RESOLVED";
+    // Như máy thật: "chưa liên lạc được" không đổi nhãn xác minh, không gỡ lời báo còn nguy hiểm; "đã an toàn" đóng sự vụ,
+    // trừ khi lệnh điều động đang chạy.
+    if (VERIFIED_BY[body.result]) {
+      inc.verification = VERIFIED_BY[body.result];
+      inc.citizen_danger_at = null;
+    }
+    if (body.result === "da_an_toan" && !IN_PROGRESS.includes(inc.state)) inc.state = "RESOLVED";
     if (body.result === "sai_thong_tin" && inc.state === "TRIAGED") inc.state = "REVIEW";
     log(state, req, inc.incident_id, "CALLBACK", { result: body.result, note: body.note ?? "", ...(a ? { answers: a } : {}) });
     touch(state, inc);

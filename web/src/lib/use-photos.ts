@@ -123,10 +123,15 @@ export function usePhotos() {
     [drop],
   );
 
-  const clear = useCallback(() => {
-    for (const { key } of list.current) drop(key);
-    setNote(null);
-  }, [drop]);
+  /** Bỏ ảnh khỏi form sau khi gửi, trừ ảnh `keep` giữ lại. Trả số ảnh còn lại. */
+  const clear = useCallback(
+    (keep: (photo: Photo) => boolean = () => false): number => {
+      for (const p of list.current) if (!keep(p)) drop(p.key);
+      setNote(null);
+      return list.current.length;
+    },
+    [drop],
+  );
 
   /** Ảnh đã tải lên trước khi trang bị tải lại: còn mã, không còn hình xem trước. */
   const restore = useCallback(

@@ -13,7 +13,7 @@ import { newId } from "@/lib/new-id";
 export function CitizenVoice({
   who,
   phone,
-  hasText,
+  notIncluded,
   recording,
   onPick,
   busy,
@@ -23,7 +23,8 @@ export function CitizenVoice({
 }: {
   who: SenderKind;
   phone: string;
-  hasText: boolean;
+  /** Phần đã nhập ở form mà tin thoại không mang theo, ví dụ "ảnh và vị trí". */
+  notIncluded: string | null;
   /** Bản ghi âm do form giữ, để gửi phần chữ trước thì bản ghi không mất theo. */
   recording: VoiceRecording | null;
   onPick: (recording: VoiceRecording | null) => void;
@@ -111,8 +112,8 @@ export function CitizenVoice({
         </p>
       )}
       <p className="text-ui-base text-ink-soft">
-        {hasText
-          ? "Tin thoại đi riêng. Chữ và ảnh ở trên vẫn còn đó, gửi xong bạn gửi tiếp được."
+        {notIncluded
+          ? `Tin thoại đi riêng, chưa kèm ${notIncluded} ở trên. Gửi xong hãy gửi tiếp phần đó.`
           : "Cán bộ xã sẽ nghe tin này. Số điện thoại bạn ghi ở trên được gửi kèm."}
       </p>
     </section>

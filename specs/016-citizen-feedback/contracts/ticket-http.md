@@ -37,7 +37,7 @@ Thân yêu cầu (`CitizenReplyIn`):
 | Có mã phiếu, sự vụ chưa lập xong | `an_toan` | Ghi `CITIZEN:REPLY`; thành cờ gọi lại khi lập xong (AC-F16-26, 25/12) | `SE_GOI_LAI` | `false` |
 | Có mã phiếu, sự vụ chưa lập xong | `con_nguy_hiem` | Ghi `CITIZEN:REPLY`; bỏ lời báo an toàn trước đó nếu có | `DANG_XU_LY` | `false` |
 | Trạng thái khác | `an_toan` | Không đổi; ghi `CITIZEN:REPLY`; GĐ1 thêm bằng chứng và đưa vào hàng chờ duyệt (AC-F16-14) | `SE_GOI_LAI` | `false` |
-| Trạng thái khác | `con_nguy_hiem` | Không đổi; ghi `CITIZEN:REPLY` | `DANG_XU_LY` | `false` |
+| Trạng thái khác | `con_nguy_hiem` | Mức, trạng thái, đội không đổi; ghi `CITIZEN:REPLY`; báo bàn trực (sự kiện `alert` loại `DAN_CON_NGUY_HIEM`) và giữ `citizen_danger_at` trên sự vụ, hàng đợi, danh sách gọi lại tới khi có người liên lạc (02/01) | `DANG_XU_LY` | `false` |
 
 - **200**: `CitizenReplyOut` (data-model.md mục 2.2).
 - **404**: như mục 1.

@@ -246,10 +246,11 @@ from cuunan.reports.service import ReportConflictError, ReportFormat
 from cuunan.reports.template import default_template, load_template
 from cuunan.service.automation import AutomationControl, is_stop_decision
 from cuunan.service.blind import BlindService
+from cuunan.service.citizen_danger import CitizenDanger
 from cuunan.service.console_detail import enrich_detail
 from cuunan.service.durable import SessionKeeper
 from cuunan.service.fields import CLOSED, FieldEditService
-from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImageUpload
+from cuunan.service.images import IMAGE_ONLY_TEXT, ImageService, ImagesExpiredError, ImageUpload
 from cuunan.service.needs_review import NeedsReviewService
 from cuunan.service.plan_undo import remember, undo_half_applied
 from cuunan.service.plan_version import PLAN_CHANGED_VI, ProposedPlan, moved_since, plan_version
@@ -983,6 +984,7 @@ class CommandCenter:
         self._citizen_safe_at: dict[str, datetime] = {}
         # Báo "đã an toàn" khi tin còn chờ lập sự vụ (mã tin → thời điểm báo): gắn vào sự vụ lúc lập xong (``step_fuse``)
         self._early_safe: dict[str, datetime] = {}
+        self.citizen_danger = CitizenDanger(self)  # F16: người dân báo vẫn còn nguy hiểm, chờ người liên lạc
         self.fields = FieldEditService(self)  # F13 sửa trường trên sự vụ
         self.needs_review = NeedsReviewService(self)  # F03 hàng "Cần người xem"
         self.voice = VoiceService(self)  # F20: nghe lại và xóa tin thoại
@@ -1261,6 +1263,7 @@ class CommandCenter:
         # F16 AC-F16-21: giờ và pin của câu trả lời gần nhất, cờ pin yếu; chỉ đọc, không vào điểm xếp mức
         view["last_seen"] = last_seen_view(self.store.last_seen.get(inc.incident_id))
         view |= self.team_contact.view(inc)  # đội im lặng đang báo, đội vừa bị thu hồi lệnh
+        view |= self.citizen_danger.view(inc)
         view["late_report_count"] = self.team_presses.count(inc.incident_id)
         return view if hide is None else self.blind.decorate(view, inc, viewer)
 
@@ -1335,6 +1338,7 @@ class CommandCenter:
             )
         if inc.state in CLOSED:
             self.needs_review.close_for(inc)
+            self.citizen_danger.settle(inc)
         if not _QUEUE_LEFT.isdisjoint(path):
             self.store.alerts_sent.discard(inc.incident_id)  # quay lại hàng chờ thì cảnh báo quá hạn lần nữa
         if inc.state in (S.RESOLVED, S.REJECTED):
@@ -1606,6 +1610,7 @@ class CommandCenter:
         phone: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1623,7 +1628,8 @@ class CommandCenter:
         trả ``DataRequestReceipt`` (``contracts/kenh-phan-anh.md``).
 
         ``contact_ref``: tài khoản nhắn tin của người gửi (``PiiVault.store_account``), khi kênh không cho số điện thoại.
-        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``."""
+        ``audio_refs``: khóa của tin thoại đã cất ở ``self.audio``.
+        ``image_ids``: mã các ảnh mà bên gửi khai, xem ``_accept``."""
         text = whole_text(text)
         with self.store.lock:
             routed = self._route_reply(text, channel, phone, idempotency_key, contact_ref)
@@ -1640,6 +1646,7 @@ class CommandCenter:
             phone=phone,
             reported_location=reported_location,
             images=images,
+            image_ids=image_ids,
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
@@ -1667,6 +1674,7 @@ class CommandCenter:
         phone: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -1682,6 +1690,7 @@ class CommandCenter:
             phone=phone,
             reported_location=reported_location,
             images=images,
+            image_ids=image_ids,
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
@@ -1992,6 +2001,7 @@ class CommandCenter:
         source_ref: str | None = None,
         reported_location: ReportedLocation | None = None,
         images: Sequence[ImageUpload] = (),
+        image_ids: Sequence[str] | None = None,
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
@@ -2003,19 +2013,23 @@ class CommandCenter:
         """Chặng 1 (dưới khóa kho): che SĐT, lưu tin, cấp biên nhận, ghi ``MSG:RECEIVED``, lấy số thứ tự nhận tin.
 
         Gửi lặp cùng (kênh, khóa) và cùng nội dung: ``wait_for_first`` thì chờ và trả kết quả của lần đầu (đường đồng
-        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ)."""
+        bộ), không thì trả ngay biên nhận của lần đầu (đường hàng chờ).
+
+        ``image_ids``: mã (băm nội dung) của mọi ảnh bên gửi khai, khi có ảnh không còn trong ``images`` vì kho giữ tạm đã
+        hết hạn. Nhận ra tin lặp theo mã khai, không theo ảnh còn giữ: ảnh tạm hết hạn không biến lần gửi lại thành tin
+        khác. ``None`` thì tính từ chính ``images``."""
         # Nửa emoji không mã hóa được, không được làm mất tin
         text, phone, address, idempotency_key = whole_data((text, phone, address, idempotency_key))
-        if not strip_invisible(text).strip():
-            if not images:
+        if wordless := not strip_invisible(text).strip():
+            if not images and not image_ids:
                 raise ValueError("tin phải có nội dung hoặc ít nhất một ảnh")
             text = IMAGE_ONLY_TEXT
         idem = (channel.value, idempotency_key) if idempotency_key else None
         # Khóa do bên gửi chọn: chỉ coi là "tin lặp" khi CÙNG nội dung (cả ảnh). Trùng khóa mà khác nội dung thì vẫn
         # nhận như tin mới: không bao giờ nuốt một tin kêu cứu, cũng không trả mã phiếu của người khác.
-        image_sha = ",".join(
-            [*(hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images), *audio_refs]
-        )
+        if image_ids is None:
+            image_ids = [hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images]
+        image_sha = ",".join([*image_ids, *audio_refs])
         body = f"{text}\x1f{phone or ''}\x1f{sender_kind.value}\x1f{image_sha}\x1f{address or ''}"
         if reported_location is not None:  # gửi lại với vị trí đã sửa là tin mới, không phải lần gửi lặp
             body = f"{body}\x1f{reported_location.model_dump_json()}"
@@ -2060,6 +2074,8 @@ class CommandCenter:
                         at=self.now(),
                     )
                     idem = None  # nhận như tin thường; khóa vẫn thuộc về tin đầu
+            if wordless and not images:  # không phải lần gửi lặp, chữ không có và ảnh khai đã hết hạn giữ
+                raise ImagesExpiredError("tin chỉ có ảnh mà không ảnh nào còn giữ")
             # Đưa về NFC và bỏ ký tự vô hình TRƯỚC khi che (F06 AC-F06-09): "0900\u200b000123" dán từ Zalo không khớp mẫu SĐT, số thô lọt vào bản
             # lưu, tới LLM và qua cả POL-003. Bản lưu không có ký tự vô hình; quy tắc vốn đã bỏ chúng khi so khớp.
             if (
@@ -4266,6 +4282,8 @@ class CommandCenter:
                 payload=payload,
                 at=now,
             )
+            if result != CallbackResult.CHUA_LIEN_LAC_DUOC:
+                self.citizen_danger.settle(inc)
             if result == CallbackResult.XAC_NHAN:
                 inc.last_confirmed_at = now
                 if inc.state == S.UNCONFIRMED:
@@ -4288,6 +4306,15 @@ class CommandCenter:
                     self._walk(inc, [S.TRIAGED], actor, "gọi lại xác nhận còn nguy hiểm")
             elif result == CallbackResult.DA_AN_TOAN:
                 path = {
+                    # chưa có vị trí mà đã nói chuyện được, người dân an toàn: không còn lý do hỏi vị trí
+                    S.NEED_INFO: [
+                        S.NORMALISED,
+                        S.CLUSTERED,
+                        S.UNCONFIRMED,
+                        S.TRIAGED,
+                        S.STALE,
+                        S.RESOLVED,
+                    ],
                     S.UNCONFIRMED: [S.TRIAGED, S.STALE, S.RESOLVED],
                     S.TRIAGED: [S.STALE, S.RESOLVED],
                     S.REVIEW: [S.TRIAGED, S.STALE, S.RESOLVED],
@@ -4319,6 +4346,7 @@ class CommandCenter:
             note = redact_free_text(note)
             inc.evidence = [*inc.evidence, on_site_evidence(who_role, actor.actor_id, note, now)]
             inc.independent_sources = count_sources(inc)
+            self.citizen_danger.settle(inc)
             self.ledger.append(
                 actor_kind=actor.kind,
                 actor_id=actor.actor_id,
@@ -4335,7 +4363,8 @@ class CommandCenter:
             return self._view(inc, detail=True, viewer=actor.actor_id)
 
     def callback_queue(self, actor: Actor) -> list[dict[str, Any]]:
-        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước.
+        """Danh sách cần gọi lại (F10 GĐ1): sự vụ mở chưa xác minh, theo mức, rồi C tăng dần, rồi chờ lâu trước. Người dân
+        vừa báo "đã an toàn" hay "vẫn còn nguy hiểm" thì sự vụ có mặt ở đây dù đã xác minh.
 
         Chỉ đọc; không đổi thứ tự danh sách sự vụ chính. ``flags``: cờ nguồn của sự vụ (đồng loạt, số từng báo sai).
         """
@@ -4347,9 +4376,10 @@ class CommandCenter:
                 if not self.sees(actor, inc.incident_id):  # F26 T022, T010
                     continue
                 safe_at = self._citizen_safe_at.get(inc.incident_id)
+                danger_at = self.citizen_danger.last_at(inc)
                 status = verification_status(inc)
                 if inc.state in (S.RESOLVED, S.REJECTED) or (
-                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None
+                    status != VerificationStatus.CHUA_XAC_MINH and safe_at is None and danger_at is None
                 ):
                     continue
                 waiting = max(0, int((now - inc.first_reported_at).total_seconds() // 60))
@@ -4371,6 +4401,7 @@ class CommandCenter:
                             "flags": sorted({f.kind.value for f in inc.source_flags}),
                             # F16: người giữ mã phiếu báo "đã an toàn"; gọi lại xác nhận rồi mới đóng
                             "citizen_reported_safe_at": safe_at.isoformat() if safe_at else None,
+                            "citizen_reported_danger_at": danger_at.isoformat() if danger_at else None,
                         },
                     )
                 )
@@ -6860,7 +6891,8 @@ class CommandCenter:
         Tác nhân là người, không có vai nội bộ (research.md R-03), nên không vượt được I1, I6 hay kiểm vai của F13.
         Báo an toàn không bao giờ tự đóng: đóng nhầm một sự vụ đang xử lý là có thể bỏ sót người kẹt cùng nhà (spec mục
         Clarifications). Báo còn nguy hiểm thì sự vụ ``STALE`` hay đã bị bác bỏ (I6) về lại hàng chờ; sự vụ đã đóng không
-        mở lại được nên lời báo vào cổng như một tin mới. Mọi câu trả lời đều vào nhật ký, kể cả khi không đổi gì.
+        mở lại được nên lời báo vào cổng như một tin mới; mọi trường hợp chưa đóng thì bàn trực được báo ngay và lời báo ở
+        lại trên phiếu tới khi có người liên lạc (``service/citizen_danger.py``). Mọi câu trả lời đều vào nhật ký.
         """
         with self.store.lock:
             waiting = self._waiting_message(code.strip().upper())
@@ -6872,13 +6904,17 @@ class CommandCenter:
             before = inc.state
             follow_up: str | None = None
             back = kind == "con_nguy_hiem" and before in (S.STALE, S.REJECTED)
+            still_open = before != S.RESOLVED
             if kind == "con_nguy_hiem":  # hai câu trái nhau: câu sau thắng (spec mục Trường hợp biên)
                 self._citizen_safe_at.pop(inc.incident_id, None)
+                if still_open:
+                    # I5 tính mốc xác nhận lại từ lúc này, không đưa sự vụ về STALE
+                    inc.last_confirmed_at = now
+            else:
+                self.citizen_danger.withdraw(norm)
             if back:
-                # Người báo vừa xác nhận còn nguy hiểm: tính mốc xác nhận lại từ lúc này, để I5 không đưa sự vụ về
-                # STALE ngay ở nhịp tick kế tiếp. Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ
-                # thống chuyển theo lời báo; bản ghi CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
-                inc.last_confirmed_at = now
+                # Người dân không có vai nội bộ (bảng tác nhân F01 FR-014), nên hệ thống chuyển theo lời báo; bản ghi
+                # CITIZEN:REPLY bên dưới giữ người báo là tác nhân.
                 self._walk(inc, [S.TRIAGED], SYSTEM, "người dân báo vẫn còn nguy hiểm")
                 ack = "DA_DUA_LAI_HANG_DOI"
             elif before == S.RESOLVED:
@@ -6906,9 +6942,11 @@ class CommandCenter:
                 },
                 at=now,
             )
+            if kind == "con_nguy_hiem" and still_open:
+                self.citizen_danger.report(norm, inc)
             if back:
                 self._retriage(inc)
-            elif inc.state != before:
+            elif still_open:  # cờ trên phiếu và danh sách gọi lại vừa đổi
                 self._emit(inc)
             return {
                 "ticket_code": norm,
@@ -6921,12 +6959,14 @@ class CommandCenter:
         self, norm: str, msg_id: str, kind: Literal["an_toan", "con_nguy_hiem"]
     ) -> dict[str, Any]:
         """(Dưới khóa kho) Trả lời khi tin đã có mã phiếu mà sự vụ chưa lập xong (đang trích xuất, chờ thử lại hay chờ xử
-        lý tay). Lời báo an toàn chờ theo mã tin rồi thành cờ gọi lại của sự vụ; câu sau thắng."""
+        lý tay). Lời báo chờ rồi thành cờ trên phiếu và danh sách gọi lại khi lập xong; câu sau thắng."""
         now = self.now()
         if kind == "an_toan":
             self._early_safe.setdefault(msg_id, now)
+            self.citizen_danger.withdraw(norm)
         else:
             self._early_safe.pop(msg_id, None)
+            self.citizen_danger.report(norm, None)
         ack = "SE_GOI_LAI" if kind == "an_toan" else "DANG_XU_LY"
         self.ledger.append(
             actor_kind=ActorKind.HUMAN,

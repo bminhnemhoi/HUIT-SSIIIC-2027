@@ -71,6 +71,17 @@ export type VoiceRequest = IncidentRequest & { transcript?: Transcript | null; r
 
 /** Ảnh của sự vụ; máy chủ cũ không gửi thì coi như không có. */
 export const imagesOf = (d: IncidentDetail): IncidentImage[] => (d as { images?: IncidentImage[] }).images ?? [];
+/**
+ * Câu nhắc trên phiếu khi ảnh còn cờ chưa ai kết luận, để cờ không nằm khuất trong tab Bằng chứng. Dấu hiệu tính mạng nói
+ * trước; `null` khi mọi cờ đã có kết luận.
+ */
+export function imageNoticeVi(images: readonly IncidentImage[]): string | null {
+  const open = images.flatMap((i) => i.flags).filter((f) => f.status === "mo");
+  if (open.some((f) => f.kind === "dau_hieu_tinh_mang_trong_anh")) {
+    return "Ảnh có dấu hiệu nguy hiểm tính mạng, chưa có người xem.";
+  }
+  return open.length ? "Ảnh kèm tin có điều cần người xem." : null;
+}
 /** Bốn câu cố định cho lần gọi lại; máy chủ chỉ gửi khi vị trí nghe không chắc. */
 export const callbackQuestionsOf = (d: IncidentDetail): string[] =>
   (d as { callback_questions?: string[] | null }).callback_questions ?? [];

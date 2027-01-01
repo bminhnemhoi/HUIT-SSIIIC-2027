@@ -47,6 +47,7 @@ export default defineConfig({
       ]
     : [
         "**/operator-console-mock.spec.ts",
+        "**/phieu-dang-mo.spec.ts",
         "**/household-review.spec.ts",
         "**/login.spec.ts",
         "**/checkin.spec.ts",

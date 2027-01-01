@@ -119,6 +119,7 @@ function Row({
 }) {
   const mark = verificationMark({ verification: row.verification, priority: row.priority, closed: false });
   const notes = [
+    row.citizen_reported_danger_at && `dân báo vẫn còn nguy hiểm lúc ${fmtTime(row.citizen_reported_danger_at)}`,
     row.citizen_reported_safe_at && `dân báo đã an toàn lúc ${fmtTime(row.citizen_reported_safe_at)}`,
     ...row.flags.map((f) => SOURCE_FLAG_VI[f]),
   ].filter(Boolean);

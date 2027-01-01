@@ -61,9 +61,15 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         },
         setStatus,
         updateOverdue: setOverdue,
-        warn: (title, description, overdueId) => {
+        warn: (title, description, overdueId, incidentId) => {
+          const open = (id: string) => router.push(`/?id=${encodeURIComponent(id)}`);
           if (!overdueId) {
-            toast.warning(title, { description });
+            toast.warning(
+              title,
+              incidentId
+                ? { description, duration: 10_000, action: { label: "Xem", onClick: () => open(incidentId) } }
+                : { description },
+            );
             return;
           }
           const ids = grouped.current.add(overdueId);
@@ -72,7 +78,7 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
           toast.warning(one ? "Nơi cần cứu ngay chưa có đội" : `${ids.size} nơi cần cứu ngay chưa có đội`, {
             id: "p1-qua-han",
             duration: 10_000,
-            action: { label: "Xem", onClick: () => router.push(one ? `/?id=${encodeURIComponent(overdueId)}` : "/") },
+            action: { label: "Xem", onClick: () => (one ? open(overdueId) : router.push("/")) },
             onDismiss: forget,
             onAutoClose: forget,
           });

@@ -79,6 +79,10 @@ class ImageUpload:
     data_b64: str
 
 
+class ImagesExpiredError(ValueError):
+    """Tin chỉ có ảnh, mà mọi ảnh đã khai đều hết hạn giữ tạm: không còn gì để nhận (422)."""
+
+
 class FlagClosedError(ValueError):
     """Cờ đã có kết luận (409)."""
 

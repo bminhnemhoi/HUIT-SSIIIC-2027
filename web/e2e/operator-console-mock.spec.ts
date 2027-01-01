@@ -438,4 +438,5 @@ test("su vu toi luc trang vua mo", async ({ page, request }) => {
   await page.goto("/");
   await expect(page.locator('[data-id="inc-co-san"]')).toBeVisible();
   await expect(page.locator('[data-id="inc-luc-mo"]')).toBeVisible({ timeout: 5_000 });
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // trang không chờ lượt đọc bị giữ 1 giây ở trên
 });
