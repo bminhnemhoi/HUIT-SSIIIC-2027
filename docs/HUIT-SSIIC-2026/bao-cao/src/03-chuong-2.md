@@ -1,6 +1,6 @@
 # CHƯƠNG 2: PHÂN TÍCH HỆ THỐNG
 
-Chương này phân tích {{TEN_SAN_PHAM}} ở mức nghiệp vụ, rồi phân tích các thuật toán xử lý thông minh; mọi công thức và ngưỡng đều lấy từ mã nguồn của bản Chung kết (bộ luật xếp mức `rules-2027.01.02.1`).
+Chương này phân tích {{TEN_SAN_PHAM}} ở mức nghiệp vụ, rồi phân tích các thuật toán xử lý thông minh; mọi công thức và ngưỡng đều lấy từ mã nguồn của bản Chung kết (bộ luật xếp mức `rules-2027.01.02.2`).
 
 Cách đọc các mã dùng trong chương: UC01–UC14 là ca sử dụng; CN01–CN14 là yêu cầu chức năng; PCN01–PCN10 là yêu cầu phi chức năng; F01–F43 là mã tính năng trong danh mục của nhóm; POL-001… là luật chính sách; I1–I7 là bất biến của máy trạng thái; mã bắt đầu bằng `R_` là luật xếp mức. Mã chữ in hoa như `TRIAGED` là tên trạng thái trong mã nguồn, có diễn giải tiếng Việt ở Hình 2.3.
 
@@ -53,7 +53,7 @@ Bảng 2.2: Danh sách ca sử dụng
 
 Bảng 2.3 liệt kê 14 yêu cầu chức năng của phần lõi, mỗi yêu cầu gắn với mã tính năng trong danh mục của nhóm (mục 4.2). Cột trạng thái dùng bốn mức: "Đã có" là đã cài đặt và có kiểm thử tự động; "Một phần" là còn thiếu phần đã nêu; "Mô phỏng" là có giao diện nhưng dữ liệu chưa đến từ kênh thật.
 
-Ba chỗ chưa đầy đủ: màn của đội (CN10) là trang web cần nối tới bàn trực, chưa phải ứng dụng chạy được khi mất sóng; phản hồi người dân (CN11) được soạn theo mẫu và nằm trong hộp thư đi, chưa gửi qua kênh thật; lớp vùng ngập của sổ bằng chứng (CN06) là dữ liệu minh họa nên không được cộng vào điểm tin cậy. Ngoài 14 yêu cầu lõi, bản Chung kết có thêm điểm danh an toàn theo đợt (F32), sổ trạng thái hộ (F38), bảng tổng quan tỉnh chỉ đọc (F33) và bàn 113 mô phỏng (F36); mục 4.3.5 mô tả các phần này.
+Ba chỗ chưa đầy đủ: màn của đội (CN10) là trang web cần nối tới bàn trực, chưa phải ứng dụng chạy được khi mất sóng; phản hồi người dân (CN11) được soạn theo mẫu và nằm trong hộp thư đi, chưa gửi qua kênh thật; sổ bằng chứng (CN06) đã dùng ảnh vệ tinh và lượng mưa thật cho S1, nhưng vùng ngập chưa cộng được vào điểm tin cậy vì vị trí trong tin mới tới mức xã, còn các kịch bản khác vẫn dùng lớp minh họa. Ngoài 14 yêu cầu lõi, bản Chung kết có thêm điểm danh an toàn theo đợt (F32), sổ trạng thái hộ (F38), bảng tổng quan tỉnh chỉ đọc (F33) và bàn 113 mô phỏng (F36); mục 4.3.5 mô tả các phần này.
 
 Bảng 2.3: Yêu cầu chức năng
 
@@ -64,7 +64,7 @@ Bảng 2.3: Yêu cầu chức năng
 | CN03 | Trích xuất trường có kiểu từ văn bản tin | F07 | Đã có (bộ quy tắc và bộ soát thống kê; LLM tùy chọn) |
 | CN04 | Giải địa danh cũ sang đơn vị hành chính mới | F08 | Đã có |
 | CN05 | Gộp trùng tin về cùng một hộ, kèm lý do; gộp, tách bằng tay | F09 | Đã có |
-| CN06 | Sổ bằng chứng, điểm tin cậy, ghi kết quả gọi lại | F10 | Một phần (vùng ngập là dữ liệu minh họa) |
+| CN06 | Sổ bằng chứng, điểm tin cậy, ghi kết quả gọi lại | F10 | Một phần (ảnh vệ tinh và lượng mưa mới có cho S1) |
 | CN07 | Xếp ưu tiên có sàn P1 và từ chối tự quyết | F11 | Đã có |
 | CN08 | Duyệt, sửa, đổi mức, bác bỏ có lý do | F13 | Đã có |
 | CN09 | Đề xuất phương án, duyệt, đổi đội, thu hồi từng lệnh | F14 | Đã có |
@@ -90,20 +90,20 @@ Bảng 2.4: Yêu cầu phi chức năng
 | PCN02 | Giám sát của con người | Tác động ra ngoài đặt sau điểm dừng `interrupt()` và qua cổng luật chính sách | Kiểm thử: không có đường giao việc khi chưa duyệt (I1, POL-004) |
 | PCN03 | Bảo vệ dữ liệu cá nhân | Tách số điện thoại khi nhận; bước xử lý chỉ thấy mã tham chiếu; không gửi số, email, tên người hay ảnh chưa che tới LLM đám mây | POL-003; kiểm thử che số, kể cả số bị chèn ký tự vô hình |
 | PCN04 | Phân quyền | Quyền kiểm ở máy chủ theo vai trò: lệnh nghiệp vụ thiếu danh tính trả 401, bị luật chặn trả 403, sai trạng thái trả 409; lệnh phát lại ở chế độ demo là ngoại lệ (mục 2.1) | Kiểm thử API; cán bộ trực xã duyệt lệnh nhận 403 (Hình 4.7) |
-| PCN05 | Truy vết, giải trình | Mỗi chuyển trạng thái đúng một mục nhật ký; quyết định ghi lý do, mã luật, phiên bản bộ luật | Kiểm tra chuỗi sau phát lại S1: 631 mục, hợp lệ |
-| PCN06 | Hoạt động ngoại tuyến | Chạy trọn quy trình ở chế độ OFFLINE trên một máy | Bộ chặn mạng trong mọi ca kiểm thử; trình duyệt 0 yêu cầu ra ngoài trên 852 (mục 4.4.6) |
+| PCN05 | Truy vết, giải trình | Mỗi chuyển trạng thái đúng một mục nhật ký; quyết định ghi lý do, mã luật, phiên bản bộ luật | Kiểm tra chuỗi sau phát lại S1: 630 mục, hợp lệ |
+| PCN06 | Hoạt động ngoại tuyến | Chạy trọn quy trình ở chế độ OFFLINE trên một máy | Bộ chặn mạng trong mọi ca kiểm thử; trình duyệt 0 yêu cầu ra ngoài trên 856 (mục 4.4.6) |
 | PCN07 | Ổn định khi đầu ra LLM lỗi | Đầu ra LLM qua schema và kiểm tra ngữ nghĩa; lỗi thì dùng kết quả bộ quy tắc, không mất tin | Kiểm thử dịch vụ trích xuất |
 | PCN08 | Hiệu năng | Cấp mã theo dõi ≤ 5 giây; có mức ưu tiên ≤ 90 giây (phân vị 90); lập phương án ≤ 10 giây với 200 sự vụ, 50 đội [Mục tiêu] | Số đo trong phòng và lượt dồn 50 tin ở mục 4.4.5; chưa đo cỡ 200 sự vụ, 50 đội |
-| PCN09 | Khả dụng giao diện | Tiếng Việt; bàn trực ba vùng cho màn hình từ 1366 px; mọi quyết định hiện lý do, mã luật, nhãn nguồn | 988 kiểm thử web; ca trình duyệt đầu–cuối; ảnh ở mục 4.3 |
+| PCN09 | Khả dụng giao diện | Tiếng Việt; bàn trực ba vùng cho màn hình từ 1366 px; mọi quyết định hiện lý do, mã luật, nhãn nguồn | 1.000 kiểm thử web; 208 ca trình duyệt; ảnh ở mục 4.3 |
 | PCN10 | Giấy phép, bảo trì | Không dùng phụ thuộc AGPL, GPL hay phi thương mại trong `backend/`, `web/`; mã đạt ruff, pyright | Kiểm giấy phép tự động trên hệ thống tích hợp liên tục (CI); ruff, pyright 0 lỗi |
 
 ## 2.5 Quy trình nghiệp vụ đề xuất
 
 Hình 2.2 vẽ quy trình đề xuất dưới dạng sơ đồ làn bơi, cùng cách vẽ với Hình 1.1. Người dân gửi tin qua cổng web và nhận ngay mã theo dõi; hệ thống tách số điện thoại trước mọi bước khác, rồi tự chạy các bước xử lý. Cán bộ trực cũng nhập hộ được tin từ điện thoại; tin đó đi cùng một đường. Tin chưa có vị trí dùng được sang nhánh `NEED_INFO`: vẫn được xếp mức, nhưng chưa vào phương án điều động cho tới khi cán bộ trực gọi lại và ghim vị trí.
 
-![Hình 2.2: Quy trình nghiệp vụ đề xuất với hai điểm dừng chờ người duyệt](../hinh/h2-2-quy-trinh-de-xuat.png)
-
 Hệ thống có hai điểm dừng chờ người (ô cam trong Hình 2.2). Điểm dừng thứ nhất chỉ dành cho ca hệ thống từ chối tự quyết, chờ cán bộ trực gọi lại, sửa vị trí, chọn mức hoặc bác bỏ có lý do; các ca đã có mức vào thẳng hàng đợi và vẫn sửa được bất cứ lúc nào. Phương án điều động do bộ giải lập dừng ở điểm dừng thứ hai, nơi người chỉ huy duyệt từng lệnh, có thể đổi đội trước khi duyệt; lệnh được duyệt sinh thẻ nhiệm vụ, tin phản hồi theo mẫu và mục nhật ký. Lệnh đã giao vẫn thu hồi được, kèm lý do, và sự vụ trở lại hàng đợi.
+
+![Hình 2.2: Quy trình nghiệp vụ đề xuất với hai điểm dừng chờ người duyệt](../hinh/h2-2-quy-trinh-de-xuat.png)
 
 So với Hình 1.1, ba điểm nghẽn được xử lý trực tiếp: ghi chép tay (hàng đợi chung có mã), một hộ được báo nhiều lần (gộp trùng có lý do) và không biết ai đã nhận (trạng thái sự vụ, nhật ký có tên người duyệt). Gọi lại xác minh và quyết định điều động vẫn thuộc về con người, vì đó là nơi trách nhiệm pháp lý nằm.
 
@@ -137,7 +137,7 @@ Bảng 2.5: Bất biến của máy trạng thái sự vụ
 
 ## 2.8 Phân tích các thuật toán xử lý thông minh
 
-Phần thông minh gồm bốn việc máy làm thay người, mỗi việc có số đo trên kịch bản S1 (số trong mẫu, mục 4.4): gom 77 tin thành 59 thẻ sự vụ không cần nhập tay; giải đúng xã mới cho 0,955 số tin có nhãn xã; đưa cả 22 tin P1 lên đầu hàng đợi kèm lý do và chuyển 13 tin bất định sang chờ người duyệt; lập phương án 18 lệnh cho 7 đội trong chưa tới một giây. Bộ giải chia tầng để thêm hay bớt sự vụ P2 không đổi được việc giao của P1 nào; tính chất này có hai kiểm thử tự động riêng.
+Phần thông minh gồm bốn việc máy làm thay người, mỗi việc có số đo trên kịch bản S1 (số trong mẫu, mục 4.4): gom 77 tin thành 59 thẻ sự vụ không cần nhập tay; giải đúng xã mới cho 0,955 số tin có nhãn xã; đưa cả 22 tin P1 lên đầu hàng đợi kèm lý do và chuyển 14 tin bất định sang chờ người duyệt; lập phương án 18 lệnh cho 7 đội trong chưa tới một giây. Bộ giải chia tầng để thêm hay bớt sự vụ P2 không đổi được việc giao của P1 nào; tính chất này có hai kiểm thử tự động riêng.
 
 Bảng 2.6 ánh xạ sáu khả năng "thông minh" của phiếu chấm sang thành phần của hệ thống và mức độ ở bản Chung kết. Số đo trên S1 chỉ cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa: S1 do nhóm tự sinh, tự gán nhãn, nhãn chưa rà soát độc lập, và quy tắc được chỉnh trên chính tập này.
 
@@ -146,7 +146,7 @@ Bảng 2.6: Sáu khả năng "thông minh" và thành phần đáp ứng
 | Khả năng | Thành phần | Cách làm | Mức độ ở bản Chung kết |
 |---|---|---|---|
 | Tự động hóa | `nlp/`, `extraction/`, `geo/`, `fusion/` | Tách số điện thoại, cấp mã theo dõi, chuẩn hóa, trích xuất, giải địa danh, gộp trùng không cần nhập tay | Đã có; chạy cho 77/77 tin của S1 |
-| Phân tích | `fusion/evidence.py`, `triage/`, `extraction/` | Sổ bằng chứng, điểm tin cậy C, phát hiện mâu thuẫn "đã an toàn" và tin chia sẻ lại; bộ soát thống kê đọc lại tin P3 | Đã có; vùng ngập minh họa có trọng số 0 |
+| Phân tích | `fusion/evidence.py`, `triage/`, `extraction/` | Sổ bằng chứng, điểm tin cậy C, phát hiện mâu thuẫn "đã an toàn" và tin chia sẻ lại; bộ soát thống kê đọc lại tin P3 | Đã có; vùng ngập minh họa hoặc vị trí gần đúng có trọng số 0 |
 | Dự đoán | `triage/` (tiêu chí R, W); I4, I5 | Nguy cơ xấu đi theo xu hướng nước trong tin; cờ tin cũ; cảnh báo P1 quá hạn, đội im lặng | Một phần; điểm nguy cơ theo xã (F22) đã có mã, mặc định không dùng khi xếp mức |
 | Đề xuất | `triage/`, `dispatch/`, `comms/` | Mức ưu tiên kèm lý do; phương án điều động kèm thời gian dự kiến đến nơi (ETA); tin phản hồi theo mẫu | Đã có; ETA là ước tính |
 | Tối ưu hóa | `dispatch/` | VROOM lập phương án đầu theo tầng P1 rồi P2, sau đó sửa dần để người nguy hiểm nhất được tới sớm | Đã có; thời gian đi theo đường lưu sẵn hoặc ước tính |
@@ -200,7 +200,7 @@ Dấu hiệu chỉ đến từ tin chia sẻ lại thì chuyển người xác m
 
 Bước thứ ba áp cho các ca còn lại. Sáu sàn P2 giữ ở mức P2 các ca cần thuốc hoặc y tế, cần đưa đi, bị cắt đường ra, đang trú trên gác, có dấu hiệu sạt lở, hoặc mất liên lạc ở chỗ ngập. Ca chỉ thiếu nhu yếu phẩm, không có nhóm dễ tổn thương, là P3; các ca khác có U ≥ 40 là P2, dưới 40 là P3. Cuối cùng, P3 mà bộ soát thứ hai nghi ngờ thì chuyển người trực đọc. Hàng đợi xếp P1, chờ người duyệt, P2 rồi P3; trong cùng mức, xếp theo U giảm dần. Điểm khẩn cấp U tính theo công thức (2.1), với sáu tiêu chí ở Bảng 2.7; trọng số hiện là minh họa, sẽ hiệu chỉnh cùng cán bộ bằng phương pháp phân tích thứ bậc (AHP) [Mục tiêu].
 
-U = 100 × (0,30 × L + 0,20 × V + 0,15 × W + 0,15 × R + 0,10 × N + 0,10 × I)     (2.1)
+U = 100 × (0,3L + 0,2V + 0,15W + 0,15R + 0,1N + 0,1I)     (2.1)
 
 Bảng 2.7: Các tiêu chí của điểm khẩn cấp U
 
@@ -222,16 +222,16 @@ Bảng 2.8: Thành phần của điểm tin cậy C và điểm khả thi hành 
 | Điểm | Thành phần | Giá trị |
 |---|---|---|
 | C | Đ: nguồn độc lập | 0 với một nguồn; 0,6 với hai nguồn; 1 với từ ba nguồn |
-| C | K: khớp vùng ngập | 1 khi có bằng chứng vùng ngập không phải dữ liệu minh họa; hiện luôn bằng 0 |
+| C | K: khớp mưa, vùng ngập | 1 khi mưa 6 giờ ở xã vượt 50 mm [Mục tiêu], hoặc vị trí chính xác tới 100 m nằm trong vùng ngập quan trắc; lớp minh họa và vị trí gần đúng tính 0 |
 | C | T: nhất quán nội tại | 1 khi vị trí trong tin giải được sang xã mới |
 | C | G: gọi lại | 1 khi kết quả gọi lại gần nhất là xác nhận; −1 khi sai thông tin; 0 khi chưa gọi |
 | C | M: mâu thuẫn | 1 khi có tin báo "đã an toàn" mâu thuẫn với sự vụ |
 | A | Mức phân giải vị trí | Tọa độ 0,7; số nhà 0,6; thôn, tổ 0,45; xã 0,3; không rõ hoặc ngoài địa bàn 0 |
 | A | Có liên lạc | Cộng 0,3; A tối đa bằng 1 |
 | Kiểm lại | Sự vụ ở Hình 4.3 | Một nguồn, vị trí giải tới xã: C = 0,20 + 0,15 = 0,35; A = 0,3 |
-| Kiểm lại | Sự vụ ở Hình 4.4 | Ba nguồn độc lập, vị trí giải được: C = 0,20 + 0,30 + 0,15 = 0,65 |
+| Kiểm lại | Sự vụ ở Hình 4.4 | Ba nguồn độc lập, mưa vượt ngưỡng, vị trí giải được: C = 0,20 + 0,30 + 0,20 + 0,15 = 0,85 |
 
-C không dùng để loại tin hay hạ P1. Lớp vùng ngập minh họa không cộng vào C, nhưng sàn P1 vẫn coi nó là dấu hiệu ở trong vùng nước, vì xếp thừa an toàn hơn bỏ sót; khi đó quyết định mang thêm mã `R_VUNG_NGAP_MINH_HOA`. Tin mới làm mức tính lại thấp hơn P1 thì đề nghị hạ bị POL-001 chặn. Công thức không dùng văn phong, dấu hay kênh gửi. Trên S1 (trong mẫu), hệ thống không bỏ sót tin P1 nào (22/22 tin), với precision P1 theo tin 0,667: đây là đánh đổi có chủ ý của sàn P1 (mục 4.4.2). Từ chối kiểu conformal theo [43] đã có mã nhưng để tắt, vì kịch bản hiệu chuẩn S3 chỉ cho 10 sự vụ dùng được trong khi cần ít nhất 19.
+C không dùng để loại tin hay hạ P1. Vùng ngập minh họa hoặc vị trí gần đúng không cộng vào C, nhưng sàn P1 vẫn coi đó là dấu hiệu ở trong vùng nước, vì xếp thừa an toàn hơn bỏ sót; khi đó quyết định mang thêm mã `R_VUNG_NGAP_MINH_HOA` hoặc `R_VUNG_NGAP_GAN_DUNG` để người trực biết mức này dựa trên căn cứ yếu. Tin mới làm mức tính lại thấp hơn P1 thì đề nghị hạ bị POL-001 chặn. Công thức không dùng văn phong, dấu hay kênh gửi. Trên S1 (trong mẫu), hệ thống không bỏ sót tin P1 nào (22/22 tin), với precision P1 theo tin 0,688: đây là đánh đổi có chủ ý của sàn P1 (mục 4.4.2). Từ chối kiểu conformal theo [43] đã có mã nhưng để tắt, vì kịch bản hiệu chuẩn S3 chỉ cho 10 sự vụ dùng được trong khi cần ít nhất 19.
 
 ### 2.8.5 Đề xuất điều động theo tầng
 
@@ -239,6 +239,6 @@ Phân công được mô hình hóa thành bài toán định tuyến phương t
 
 VROOM tối đa hóa tổng điểm ưu tiên của các việc được giao, nên nếu giải một lần, hai sự vụ P2 gần đội có thể đẩy một P1 ở xa ra ngoài. Vì vậy tầng P1 được giải trước với mọi đội rảnh, tầng P2 giải sau trên phần năng lực còn lại, xuất phát từ điểm P1 sau cùng của đội. Nếu VROOM lỗi, hệ thống khởi đầu bằng phương án dự phòng tham lam: P1 trước, mỗi sự vụ nhận đội rảnh gần nhất.
 
-Tổng quãng đường ngắn chưa chắc là người nguy hiểm nhất được tới sớm. Vì vậy mô-đun `arrival.py` sửa dần phương án khởi đầu của từng tầng theo danh sách mục tiêu có thứ tự: ít sự vụ không có đội nhất; nếu buộc phải để lại thì để lại ca có U thấp; sau đó mới tới tổng thời gian tới nơi có nhân với U. Kết quả không bao giờ kém phương án khởi đầu theo thứ tự này, và phần việc có trần để thời gian giải không kéo dài. Nhóm đông hơn sức chứa của một đội được tách thành lệnh chính và đội hỗ trợ.
+Tổng quãng đường ngắn chưa chắc là người nguy hiểm nhất được tới sớm. Vì vậy mô-đun `arrival.py` sửa dần phương án khởi đầu của từng tầng theo danh sách mục tiêu có thứ tự: ít sự vụ không có đội nhất; nếu buộc phải để lại thì để lại ca có U thấp; sau đó mới tới tổng thời gian tới nơi có nhân với U. Kết quả không bao giờ kém phương án khởi đầu theo thứ tự này. Nhóm đông hơn sức chứa của một đội được tách thành lệnh chính và đội hỗ trợ.
 
-Với đội đường bộ trên S1, thời gian đi lấy từ bảng tính sẵn theo mạng đường OpenStreetMap (OSM), lưu trên máy; bảng này chưa tránh vùng ngập. Đội ca nô và các chặng không có trong bảng dùng ước tính: khoảng cách đường chim bay nhân 1,4, chia tốc độ giả định (ca nô 12 km/h, đường bộ 20 km/h, đi bộ 3,5 km/h). Mỗi điểm trước cộng 15 phút xử lý. Bộ tìm đường tránh vùng ngập đã có mã, mới kiểm bằng dữ liệu thử, trình diễn không bật. Giao diện luôn ghi nguồn của thời gian. Phương án không có lệnh nào vẫn được lưu, với trạng thái `KHONG_CO_LENH`. P1 không có đội phù hợp ở lại `TRIAGED` kèm cảnh báo `ALERT:P1_KHONG_DU_DOI` cho người chỉ huy, và màn điều động ghi lý do từng sự vụ chưa có đội; hệ thống không tự leo thang.
+Với đội đường bộ trên S1, thời gian đi lấy từ bảng tính sẵn theo mạng đường OpenStreetMap (OSM), lưu trên máy; bảng này chưa tránh vùng ngập. Đội ca nô và các chặng không có trong bảng dùng ước tính: khoảng cách đường chim bay nhân 1,4, chia tốc độ giả định (ca nô 12 km/h, đường bộ 20 km/h, đi bộ 3,5 km/h). Mỗi điểm trước cộng 15 phút xử lý. Bộ tìm đường tránh vùng ngập đã có mã, mới kiểm bằng dữ liệu thử, trình diễn không bật. Giao diện luôn ghi nguồn của thời gian. P1 không có đội phù hợp ở lại `TRIAGED` kèm cảnh báo `ALERT:P1_KHONG_DU_DOI` cho người chỉ huy, và màn điều động ghi lý do từng sự vụ chưa có đội; hệ thống không tự leo thang.
